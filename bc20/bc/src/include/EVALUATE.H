@@ -17,10 +17,10 @@
 #define EOP_MEMBER	0x39		/* EXPR_LEFT is the place in the object */
 #define VALUE_AT(node)	MK_FP(EXPR_POOL_SEG, (node) + EXPR_VALUE)
 
-extern unsigned char evalDepth;		/* DS:A944 */
-extern unsigned INIT_OPTION;		/* DS:C7EE: a number of a heap owner; the name is that of bcc/src */
-extern signed char showFlags;		/* DS:A70A: SHOW_ */
-#define SHOW_CHARS	1		/* the letters behind an expression, from here on (131A:040D reads them): C */
+extern unsigned char evalDepth;
+extern unsigned INIT_OPTION;		/* a number of a heap owner; the name is that of bcc/src */
+extern signed char showFlags;		/* SHOW_ */
+#define SHOW_CHARS	1		/* the letters behind an expression, from here on: C */
 #define SHOW_DECIMAL	2		/* D */
 #define SHOW_MEMORY	4		/* M: the bytes */
 #define SHOW_AREA	8		/* P: a pointer with what lies there */
@@ -28,7 +28,7 @@ extern signed char showFlags;		/* DS:A70A: SHOW_ */
 #define SHOW_TEXT	0x20		/* S */
 #define SHOW_HEX	0x40		/* H or X */
 
-extern void putChar(char c);			/* 1329:0000 */
+extern void putChar(char c);
 
 /* ---- EVALUATE.C; what the windows call is in INSPITEM.H */
 extern char registerPlaces[];		/* of a symbol in a register, by its number: the register's place in `registers' */

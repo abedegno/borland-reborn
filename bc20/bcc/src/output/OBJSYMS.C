@@ -565,7 +565,7 @@ void far pascal C_DEBUG_PARAMETERS(void)
 {
     register unsigned int variable;
     register int count;
-    for(variable=2;variable<VARIABLE_TABLE_END;variable+=29) {
+    for(variable=2;variable<VARIABLE_TABLE_END;variable+=VAR_SIZE) {
         if(VAR_B(variable,VAR_SYMBOL_KIND)!=SC_PARAM)
             continue;
         _ES=VARIABLE_TABLE_SEG;
@@ -578,7 +578,7 @@ void far pascal C_DEBUG_PARAMETERS(void)
     count=1;
     variable=VARIABLE_TABLE_END;
     while(variable>2) {
-        variable-=29;
+        variable-=VAR_SIZE;
         if(VAR_B(variable,VAR_SYMBOL_KIND)!=SC_PARAM) continue;
         if(!CSYM_W(VAR_W(variable,VAR_SYMBOL),CSYM_NAME)) continue;
         if(VAR_W(variable,VAR_SCOPE_BLOCK)!=FUNCTION_OUTER_SCOPE_BLOCK) continue;

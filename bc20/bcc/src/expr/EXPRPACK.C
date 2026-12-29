@@ -143,6 +143,6 @@ unsigned int far pascal EXPR_BANK_MARK(void)
    EXPR_BANK_MARK). */
 void far pascal EXPR_BANK_RESET(unsigned int position)
 {
-    BANK.word6=0;
+    BANK.free_list=0;
     BANK.used=position;
 }

@@ -11,12 +11,12 @@
    ENV_BUFFER and a pointer to that buffer is returned, so each call
    overwrites the previous result.  RTL_SEARCHPATH (SEARCHP.C) uses it to
    read PATH. */
-/* Segment 0A8E:0006..0098, Borland run-time library getenv with pascal
+/* Borland run-time library getenv with pascal
    calling (Turbo C 2.01).  Walks the environment block for "name=" and
    copies the value to a static buffer; returns the buffer or NULL. */
 #include <dos.h>
-extern unsigned int ENVIRONMENT_SEG;         /* DS:0014, environment segment */
-extern char near ENV_BUFFER[];          /* DS:8B4E */
+extern unsigned int ENVIRONMENT_SEG;         /* environment segment */
+extern char near ENV_BUFFER[];
 
 char far * far pascal RTL_GETENV(char far *name)
 {

@@ -9,15 +9,15 @@
    the extender path into a byte count from EXTENDER_BASE.  A failed resize
    is how callers find out how much memory there is: RESTORE_MEMORY_AFTER_EXEC
    asks for top FFFFh on purpose and uses the answer. */
-/* Segment 05C5:0170..01D1 (CODE_5, through CODE_6:0001), BCC's own C with
+/* BCC's own C with
    inline assembly (BC 2.0, -Y like the overlay modules: hence the
    inc bp / dec bp around the frame), called near by EXECMEM.C:
      unsigned near pascal SET_PROGRAM_TOP(unsigned top)
-   Resizes the program's memory so it ends at paragraph top.  Under DOS (the
-   byte at DS:001A is not 8) it uses DOS 4Ah on the PSP and on failure
+   Resizes the program's memory so it ends at paragraph top.  Under DOS
+   (DOS_HOST_MODE is not 8) it uses DOS 4Ah on the PSP and on failure
    returns the largest possible top (PSP + the size DOS offers).  Under the
-   DOS extender it uses int 21h AX=E905h (handle DS:001B, size in bytes in
-   CX:DX from the base paragraph DS:001D) and on failure returns the size it
+   DOS extender it uses int 21h AX=E905h (BX = EXTENDER_HEAP_TOP, size in bytes in
+   CX:DX from the base paragraph EXTENDER_BASE) and on failure returns the size it
    offers in paragraphs.  0 means success; both successes share one
    `xor ax,ax` through -O's tail merging. */
 #include "DATA.H"

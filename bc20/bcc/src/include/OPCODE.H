@@ -264,7 +264,11 @@
 #define REGS_ANY          0x1355  /* AX, DX, BX, CX, SI, DI, ES */
 #define REGS_CALL         0x1055  /* AX, DX, BX, CX, ES: a call may change them */
 #define REGS_GENERAL      0x0055  /* AX, DX, BX, CX */
+#define REGS_SI           0x0100
+#define REGS_DI           0x0200
 #define REGS_SI_DI        0x0300
+#define REGS_CX_ES        0x1040
+#define REGS_BX_CX_ES     0x1050
 #define REGS_CX           0x0040
 
 /* jumps at the end of a flow block (CNODE_JUMP_KIND) */
@@ -325,11 +329,24 @@
 /* VAR_FLAGS of a variable */
 #define VARF_IN_REGISTER  0x02
 #define VARF_IN_MEMORY    0x04  /* it must stay in memory: its address is taken */
+#define VARF_ASSIGNED     0x20  /* given a value; a parameter always */
+#define VARF_READ         0x40
 
 /* CNODE_FLAGS of a flow block */
+#define BLOCKF_JUMP_TABLE 0x0002   /* the switch goes through a table of jumps */
 #define BLOCKF_LONG_SWITCH 0x0004  /* the selector of the switch is a long */
+#define BLOCKF_VALUES_PENDING 0x0008 /* registers keep values past its end, for the next block */
 #define BLOCKF_REGS_UNKNOWN 0x0010 /* nothing is known of the registers at its beginning */
 #define BLOCKF_JUMP_FIXED 0x0100
 #define BLOCKF_UNSIGNED_SWITCH 0x0200
+
+/* SYMBOL_INDEX_HOOK of an intrinsic function (SC_INTRINSIC) */
+#define INTRINSIC_INT      0
+#define INTRINSIC_ABS      1
+#define INTRINSIC_OUTPORTB 2
+#define INTRINSIC_INPORTB  3
+#define INTRINSIC_OUTPORTW 4
+#define INTRINSIC_INPORTW  5
+#define INTRINSIC_EMIT     6
 
 #endif

@@ -38,7 +38,7 @@
 #include "NUMTEXT.H"
 #include "WATCH.H"
 
-extern void afterDebugger(void);		/* 0596:44B1: does nothing */
+extern void afterDebugger(void);		/* does nothing */
 
 #define VIDEO		0x10
 #define STANDARD_FILES	5
@@ -139,7 +139,7 @@ int showLineOfFile(sourceLine at)
 			break;
 		}
 		tried = 1;
-		if (!findOnPath(name, fileFromSwitch, 0)) {
+		if (!findOnPath(name, sourceDirectories, 0)) {
 			STRING_COPY(name, getFileName(at.file));
 			if ((answer = runFileDialog(name, name, dottedExtension, &findSourceDialog)) == -1) {
 				result = NO_LINE;
@@ -418,12 +418,14 @@ int announceTheStop(sourceLine stop)
 	else if (findTopmost())
 		markExecutionLine();
 	if (stop.file == 0 || stop.file < 0 && stop.line <= 0) {
-		restoreDebugger();
+		programReset();
 		checkNewerFiles();
 	}
 	return DONE;
 }
 
+/* RUNDEBUG.ASM calls it before an instruction of the program that may write to the screen: shows the program's screen when
+   the screens are swapped and it does not show yet, and starts the stopwatch */
 void startStepping(void)
 {
 	if (!dualMonitor && !userShown && displaySwapping) {
@@ -433,6 +435,7 @@ void startStepping(void)
 	startStopwatch();
 }
 
+/* the IDE's screen again when the program's shows: after an expression was worked out, which can run a function of the program */
 void leaveProgram(void)
 {
 	if (userShown) {
@@ -446,7 +449,7 @@ sourceLine runToStop(int how)
 {
 	struct trap traps[101];
 	sourceLine result;
-	int where;
+	int trapNumber;			/* the user's trap that stopped it, from 1, or 0 */
 	int mode;
 	int count;
 
@@ -468,20 +471,20 @@ sourceLine runToStop(int how)
 		restoreMouse(mouseAtStart);
 	switch (how) {
 	case GO_RUN:
-		mode = 2;
+		mode = HOW_RUN;
 		break;
 	case GO_STEP:
-		mode = 1;
+		mode = HOW_STEP;
 		break;
 	default:
-		mode = 0;
+		mode = HOW_TRACE;
 	}
 	keysOff();
 	afterHeap();
 	releaseBreak(1);
 	setTimerMode(2);
 	startStopwatch();
-	result = runUntilStop(count, traps, mode, &where);
+	result = runUntilStop(count, traps, mode, &trapNumber);
 	totalRunTime += lastTime = readStopwatch();
 	setTimerMode(3);
 	if (userShown) {
@@ -500,7 +503,7 @@ sourceLine runToStop(int how)
 	afterDebugger();
 	RTL_MEMSET(farAddress(breakpoints), 0, sizeof(struct breakpoint));
 	dropKeys();
-	if (where)
+	if (trapNumber)
 		tellConditionalStop(result);
 	return result;
 }

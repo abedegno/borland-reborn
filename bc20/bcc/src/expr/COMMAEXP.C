@@ -35,7 +35,7 @@ unsigned int far pascal ANALYZE_COMMA_EXPR(unsigned int node,unsigned int mode,u
     /* Descend: push a comma found in the left operand, else analyse the left operand. */
     for(;;) {
         child=EXPR_W(node,EXPR_LEFT);
-        if(!(EXPR_B(child,EXPR_NODE_FLAGS)&1)) {
+        if(!(EXPR_B(child,EXPR_NODE_FLAGS)&NODEF_ANALYSED)) {
             if(EXPR_W(child,EXPR_OP)==EOP_COMMA) {
                 EXPR_W(node,EXPR_LEFT)=left_chain;
                 left_chain=node;
@@ -46,22 +46,22 @@ unsigned int far pascal ANALYZE_COMMA_EXPR(unsigned int node,unsigned int mode,u
         }
         /* Then the right operand: push a comma found there (marked 0x80), else analyse it. */
         child=EXPR_W(node,EXPR_RIGHT);
-        if(!(EXPR_B(child,EXPR_NODE_FLAGS)&1)) {
+        if(!(EXPR_B(child,EXPR_NODE_FLAGS)&NODEF_ANALYSED)) {
             if(EXPR_W(child,EXPR_OP)==EOP_COMMA) {
                 EXPR_W(node,EXPR_RIGHT)=right_chain;
                 right_chain=node;
                 node=child;
-                EXPR_B(node,EXPR_NODE_FLAGS)|=0x80;
+                EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_PUSHED;
                 continue;
             }
             EXPR_W(node,EXPR_RIGHT)=DECAY_TO_POINTER(ANALYZE_EXPRESSION(child,left_chain?0:leaf_mode,0));
         }
         /* Both operands done: the comma takes its right operand's type. */
         EXPR_W(node,EXPR_TYPE)=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
-        EXPR_B(node,EXPR_NODE_FLAGS)|=1;
-        saved=EXPR_B(node,EXPR_NODE_FLAGS)&0x80;
-        EXPR_B(node,EXPR_NODE_FLAGS)&=0x7F;
-        if(CPP_MODE && (EXPR_B(node,EXPR_NODE_FLAGS)&0x20))
+        EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
+        saved=EXPR_B(node,EXPR_NODE_FLAGS)&NODEF_PUSHED;
+        EXPR_B(node,EXPR_NODE_FLAGS)&=~NODEF_PUSHED;
+        if(CPP_MODE && (EXPR_B(node,EXPR_NODE_FLAGS)&NODEF_OPERATOR))
             TRY_BINARY_OPERATOR_CALL(&node,0,(left_chain || right_chain)?0:mode);
         /* Pop: a node pushed from right_chain gets this result as its right operand... */
         if(saved) {

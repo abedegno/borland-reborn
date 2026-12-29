@@ -1,7 +1,7 @@
 ; /* target: CODE_0_RSTACK */
 ; /* opts: /ml */
 ;
-; CODE_0:03C2..03E3, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; BCC_RUNTIME_BUILD (Borland's struct push helper): makes room for CX
 ; bytes on the caller's stack below the return address and copies them
 ; there from DX:AX, for passing a structure by value.

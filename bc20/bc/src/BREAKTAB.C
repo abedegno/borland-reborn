@@ -22,7 +22,6 @@
 #include "EDITOR.H"
 #include "LOADPROG.H"
 #include "DIALOGS.H"
-#include "DLGVARS.H"
 #include "DLGFUNCS.H"
 #include "DIALOG.H"
 #include "INPUTLIN.H"
@@ -39,7 +38,7 @@
 #define NUMBERED(number)	(LOCKED(breakpoints) + (number))
 
 #define BREAK_COLOUR	13			/* in it */
-extern void enableControl(void far *control, int on);	/* 1168:00C6 */
+extern void enableControl(void far *control, int on);	/* OPTFUNCS.C */
 
 /* the list of coloured runs of an editor's text; its handle is for the word in the text's record */
 #define DELETED	(-2)				/* as a column */
@@ -171,7 +170,7 @@ static struct breakpoint far * near findSameLine(struct breakpoint far *b, int n
 	return 0;
 }
 
-/* finds the first character of the breakpoint's line */
+/* finds the first character of the breakpoint's line that is not a blank: the place of its coloured run */
 static void near findPlace(struct breakpoint far *b, windowHandle window)
 {
 	register int c, number;
@@ -800,7 +799,7 @@ static void near saveTable(void)
 	size = blockSize(FP_SEG(breakpoints));
 	savedBreakpoints = MK_FP(allocOwnMemory(size), 0);
 	savedBreakpointCount = breakpointCount;
-	RTL_MEMMOVE((char far *)lockHandle(FP_SEG(savedBreakpoints)) + FP_OFF(savedBreakpoints), farAddress(breakpoints), size);
+	RTL_MEMMOVE((char far *)fixHandle(FP_SEG(savedBreakpoints)) + FP_OFF(savedBreakpoints), farAddress(breakpoints), size);
 	unfixHandle(FP_SEG(savedBreakpoints));
 }
 
@@ -816,7 +815,7 @@ static void near endChanges(int keep)
 	size = blockSize(FP_SEG(savedBreakpoints));
 	breakpointCount = savedBreakpointCount;
 	resizeHandle(FP_SEG(breakpoints), size);
-	RTL_MEMMOVE((char far *)lockHandle(FP_SEG(breakpoints)) + FP_OFF(breakpoints), farAddress(savedBreakpoints), size);
+	RTL_MEMMOVE((char far *)fixHandle(FP_SEG(breakpoints)) + FP_OFF(breakpoints), farAddress(savedBreakpoints), size);
 	unfixHandle(FP_SEG(breakpoints));
 	freeHandle(FP_SEG(savedBreakpoints));
 }

@@ -27,7 +27,7 @@ typedef void far *fileNumber;
 
 /* match: here and below in the order of the overlay's stub. The linker takes these names by a key */
 
-/* ---- EDFILE.C (1205) */
+/* ---- EDFILE.C */
 extern int closingAll;			/* above 0 while all windows are closed */
 extern int namesUsed;			/* by newNoName() */
 extern int keyIsWaiting(void);		/* for the engine, which then stops painting */
@@ -40,7 +40,7 @@ extern void setTextTime(char far *name, long time);
 extern void placeEditCursor(int column, int line);	/* column 0 hides it */
 extern void dropBlock(unsigned far *block);	/* one of takeEditMemory() */
 
-/* ---- EDBUFFER.C (120A) */
+/* ---- EDBUFFER.C */
 extern int printBlock(void);
 extern void printWhole(void);
 extern fileNumber recordOfEditor(windowHandle window);	/* or 0 */
@@ -53,7 +53,7 @@ extern void markExecutionLine(void);		/* where the program has stopped, if the w
 extern int mayOverwriteChanged(char *name);	/* asks when the file on the disk is not the one that was read */
 extern void wordInText(windowHandle window, char *to, char *letters, unsigned size);	/* the word at the cursor */
 extern void dropRecordOfFile(windowHandle window);
-extern char charFrom(windowHandle window, int n);	/* the nth character behind the cursor, blanks counted once; 0: the text ends */
+extern char charFrom(windowHandle window, int n);	/* the nth character from the engine's temporary place on, blanks counted once; 0: the text ends */
 extern int openToRead(void);			/* asks for the name. The file, or -1 */
 extern void stepAgain(windowHandle window);	/* Redo */
 extern void clearRunBar(void);
@@ -77,8 +77,8 @@ extern struct window near *placeBelowText(void);
 extern void addNewFileEntry(char *name, unsigned far *text);
 extern windowHandle findTopmost(void);		/* the first window with a file, or 0 */
 
-/* ---- SAVEFILE.C (1219) */
-extern char dottedExtension[];			/* DS:220E: .CPP, or what the user has chosen */
+/* ---- SAVEFILE.C */
+extern char dottedExtension[];			/* .CPP, or what the user has chosen */
 extern int setDirectory(char *path);		/* 0; 1: PATH is empty; 2: there is none */
 extern int offerSave(windowHandle window);	/* 0: the window has to stay */
 extern int openFileInTopWindow(char *name);	/* 0: not possible */

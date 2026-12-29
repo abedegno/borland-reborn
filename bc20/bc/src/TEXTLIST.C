@@ -1,6 +1,7 @@
 /* target: ovr184 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* TEXTLIST.C: long texts in linked blocks, as the output of a program that the Transfer menu starts */
+/* TEXTLIST.C: long texts in linked blocks: a text on its way from one window into another (movedBlockText, EDITOR.H), as the lines of the
+   message window for the clipboard, and the notes of a project between its file and their window */
 #include <dos.h>
 #include "RTL.H"
 #include "HANDLES.H"
@@ -26,6 +27,10 @@ int allocTextBlock(int size)
 	return block;
 }
 
+/* SIZE bytes from the start of the block *POOL go to the end of the list, into its last block or a new one. Gives SIZE, or 0 when
+   there is no memory. With SIZE 0 it only makes the list.
+   The text is put at the offset `end', which takeOutputAt() lowers with each part that it takes: this holds only as long as nothing
+   has been taken from the last block (read, not run: whether a caller appends after it has taken a part is not followed) */
 int appendOutputList(int *list, unsigned far *pool, unsigned size)
 {
 	int block = *list;
@@ -53,7 +58,8 @@ int appendOutputList(int *list, unsigned far *pool, unsigned size)
 	return size;
 }
 
-/* what is taken leaves the list. The only callers are takeOutput(), with the offset 0, and this function itself for the rest from
+/* Up to SIZE bytes from the front of the list go to the block *TO, from OFFSET on; gives how many. What is taken leaves the list, and
+   blocks that are empty are freed. The only callers are takeOutput(), with the offset 0, and this function itself for the rest from
    the next block.
    bug (read, not run): that call passes PART, not OFFSET + PART. The two are the same for the second block, but text from a third one is
    put too low, over that of the second */
@@ -89,11 +95,13 @@ int takeOutputAt(int *list, unsigned far *to, unsigned size, unsigned offset)
 	return part;
 }
 
+/* up to SIZE bytes from the front of the list, to the start of the block *TO; gives how many */
 int takeOutput(int *list, unsigned far *to, unsigned size)
 {
 	return takeOutputAt(list, to, size, 0);
 }
 
+/* frees all blocks; the list is empty */
 void clearOutputList(int *list)
 {
 	int block, next;
@@ -109,6 +117,8 @@ void clearOutputList(int *list)
 	}
 }
 
+/* The first block leaves the list and is the caller's: its handle as the segment, and the offset of its text. The list must not
+   be empty */
 char far *detachFirstBlock(int *list)
 {
 	int block;
@@ -122,6 +132,8 @@ char far *detachFirstBlock(int *list)
 	return 0;
 }
 
+/* A new block of SIZE bytes at the end of the list, counted as full; the caller fills it. Gives its handle as the segment, and the
+   offset of the text; 0 when there is no memory */
 char far *extendOutputList(int *list, int size)
 {
 	int block, other;

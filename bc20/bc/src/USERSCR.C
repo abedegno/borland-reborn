@@ -22,6 +22,8 @@
 #define OUTPUT_HELP	9
 #define LONGEST_LINE	80
 #define CELL		2		/* bytes in video memory for a character and its colour */
+#define FIRST_GRAPHICS	4		/* the BIOS's modes from here on have no text, but for MONO_MODE */
+#define FULL_WIDTH	78		/* the columns in a window that is as wide as the screen */
 
 int leftHidden = 0;			/* the column and row of the user's screen that the window begins with */
 int topHidden = 0;
@@ -33,11 +35,13 @@ static int columnsHidden(register unsigned width)
 	return width >= userScreen.columns ? 0 : userScreen.columns - width;
 }
 
+/* and how many rows one of this height cannot show */
 static int rowsHidden(register int height)
 {
 	return userScreen.rows <= height ? 0 : userScreen.rows - height;
 }
 
+/* keeps leftHidden between 0 and the last column that leaves the window full */
 static void limitColumn(int width)
 {
 	register int last;
@@ -49,6 +53,7 @@ static void limitColumn(int width)
 	}
 }
 
+/* the same for topHidden */
 static void limitRow(int height)
 {
 	register int last;
@@ -60,6 +65,8 @@ static void limitRow(int height)
 	}
 }
 
+/* writes the part of the user's screen from leftHidden and topHidden on into window W, whose page is in use, and puts the cursor
+   where the program has it, when that is in the window. SLIDERS: moves the sliders of the scroll bars too */
 static void drawUserScreen(register struct window near *w, int sliders)
 {
 	unsigned line, width, height, columns, rows, size, first;
@@ -72,7 +79,7 @@ static void drawUserScreen(register struct window near *w, int sliders)
 	height = windowLines(w);
 	limitRow(height);
 	_CL = userScreen.mode;
-	if (dualMonitor || _CL >= 4 && _CL != 7) {	/* another screen, or graphics */
+	if (dualMonitor || _CL >= FIRST_GRAPHICS && _CL != MONO_MODE) {	/* another screen, or graphics */
 		clearPage();
 		return;
 	}
@@ -100,7 +107,7 @@ static void drawUserScreen(register struct window near *w, int sliders)
 	_CX = userScreen.cursors[userScreen.page];
 	columns = _CL - leftHidden;
 	rows = _CH - topHidden;
-	if (columns < 0 || rows < 0 || columns >= width || rows >= height) setCursor(cursorShape(0));
+	if (columns < 0 || rows < 0 || columns >= width || rows >= height) setCursor(cursorShape(CURSOR_HIDDEN));
 	else {
 		setCursor(userScreen.shape);
 		moveCursor(columns + 1, rows + 1);
@@ -111,11 +118,13 @@ static void drawUserScreen(register struct window near *w, int sliders)
 	}
 }
 
+/* draws the contents of the Output window W when it opens (windowKinds[]) */
 void drawOutput(struct window near *w)
 {
 	drawUserScreen(w, 0);
 }
 
+/* the Output window is the active one: draws it and its sliders */
 static void redrawOutput(void)
 {
 	drawUserScreen(activeWindow, 1);
@@ -212,7 +221,7 @@ int keyInOutput(void)
 		statusText = scrollStatus;
 		key = keyOf(READ_KEY());
 		if (key < -1) break;
-		if (userScreen.mode < 4 || userScreen.mode == 7) {
+		if (userScreen.mode < FIRST_GRAPHICS || userScreen.mode == MONO_MODE) {
 			if ((key = moveOutput(w, key)) < -1) break;
 		} else if (key == MOUSE_DOWN && pageAt(lastKey->at, &place) != OF(w, page)) {
 			key = PRESSED_OUTSIDE;
@@ -222,13 +231,14 @@ int keyInOutput(void)
 	return key;
 }
 
-/* scrolls so that the cursor is in the window */
+/* Scrolls so that the cursor is in the window. bug (read, not run): the width of the window is not asked. In an Output window
+   of 40 columns a cursor in column 60 of the user's screen stays outside of it */
 static void showCursor(struct window near *w)
 {
 	struct { char column, row; } cursor;
 
 	*(unsigned *)&cursor = userScreen.cursors[userScreen.page];
-	leftHidden = cursor.column - 77;
+	leftHidden = cursor.column - (FULL_WIDTH - 1);
 	if (leftHidden < 0) leftHidden = 0;
 	topHidden = cursor.row + 1 - (unsigned char)windowLines(w);
 	if (topHidden < 0) topHidden = 0;
@@ -266,7 +276,7 @@ void copyUserScreen(int where)
 	register unsigned at, size;
 
 	_CL = userScreen.mode;
-	if (dualMonitor || _CL >= 4 && _CL != 7) return;
+	if (dualMonitor || _CL >= FIRST_GRAPHICS && _CL != MONO_MODE) return;
 	if (where == TO_EDITOR) {
 		POOL_INIT(&block, sizeof(text));
 		if (memoryShort()) {
@@ -300,7 +310,7 @@ void copyUserScreen(int where)
 		at += size;
 	}
 	if (where == TO_EDITOR) {
-		appendOutput(0);
+		toEndOfClipboard(0);
 		FREE_HANDLE_BLOCK(&block);
 	}
 }

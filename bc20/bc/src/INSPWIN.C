@@ -32,7 +32,7 @@
 #include "INSPECT.H"
 #include "WATCH.H"
 
-extern void setScreenCursor(unsigned at);			/* 0EE6:0202, LOWSCR.ASM */
+extern void setScreenCursor(unsigned at);			/* LOWSCR.ASM */
 
 #define INSPECTOR(handle)	(*(struct inspector far *)handleAddress(handle))
 /* the beginning of an item's block is all that is needed here */
@@ -137,7 +137,7 @@ static void far closeLinesPane(register unsigned inspector, int keep)
 		hidePage(keep);
 		closePage();
 		checkDisplay();
-		clearRecord(it.linesPane);
+		removeThenActivateNext(it.linesPane);
 		it.linesPane = 0;
 		INSPECTOR(inspector) = it;
 	}
@@ -204,7 +204,7 @@ static void far closeFunctionsPane(register unsigned inspector, int keep)
 		hidePage(keep);
 		closePage();
 		checkDisplay();
-		clearRecord(it.functionsPane);
+		removeThenActivateNext(it.functionsPane);
 		it.functionsPane = 0;
 		INSPECTOR(inspector) = it;
 	}

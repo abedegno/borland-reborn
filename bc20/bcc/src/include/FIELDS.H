@@ -1,8 +1,6 @@
 /* FIELDS.H: field offsets of BCC's pool records, for the accessors of POOL.H
    (EXPR_W(node, EXPR_LEFT) is a node's left operand).  The evidence for each name
-   is in the comment after each name, read from the code that uses the field; offsets without a name are
-   still literals (only accesses through ES remain so).  Generated during
-   the readability pass. */
+   is in the comment after each name, read from the code that uses the field; offsets without a name are still numbers in the sources. */
 #ifndef FIELDS_H
 #define FIELDS_H
 #include "EXPROP.H"
@@ -292,7 +290,7 @@
    weight. Scope entry blocks reuse 0x04 (register mask), 0x10 (enclosing scope), 0x12
    (scope record), 0x14, 0x16 (first child scope), 0x18 (next sibling); switch blocks use
    0x12 (case list), 0x16/0x18 (selector op low/high). Prefix CNODE_. */
-#define CNODE_KIND                   0x00   /* block kind: 0 code, 1 scope entry, 2 scope exit, 3 label, 4 switch, 5 asm label */
+#define CNODE_KIND                   0x00   /* kind of the block: BLOCK_ of OPCODE.H; of a switch table: SWITCH.C */
 #define CNODE_JUMP_REFS              0x02   /* number of jumps and case entries targeting the block */
 #define CNODE_FIRST_OP               0x04   /* number of the block's first code op */
 #define CNODE_SCOPE_REG_MASK         0x04   /* scope entry block: registers taken by register variables in it or nested scopes */
@@ -314,7 +312,7 @@
 #define CNODE_SWITCH_LOW_OP          0x16   /* switch block: op of the selector (low word) */
 #define CNODE_SCOPE_SIBLING          0x18   /* scope entry block: next scope with the same parent */
 #define CNODE_SWITCH_HIGH_OP         0x18   /* switch block: op of the selector high word (0 for an int switch) */
-#define CNODE_FLAGS                  0x1C   /* block flag word (1, 2, 4 long switch, 8 pending, 0x10 registers unknown, 0x100 jump fixed, 0x200 unsigned switch) */
+#define CNODE_FLAGS                  0x1C   /* flags: BLOCKF_ of OPCODE.H */
 #define CNODE_PRED_LIST              0x20   /* cross-jump pass: first block that ends by reaching this one */
 #define CNODE_PRED_NEXT              0x22   /* cross-jump pass: next block in the same CNODE_PRED_LIST */
 #define CNODE_LOOP_WEIGHT            0x24   /* loop weight added to the use counts of the block's variables */
@@ -352,7 +350,7 @@
 #define LINENUM_LINE                 0x00   /* source line number */
 #define LINENUM_OFFSET               0x02   /* code offset of the line */
 /* LIVE_VALUE_POOL_SEG records (reached through ES): live value slot of the register
-   allocator, 4 bytes (REGALLOC.C:930-932: value op, use count). Prefix LVAL_. */
+   allocator, 4 bytes (REGALLOC.C: value op, use count). Prefix LVAL_. */
 #define LVAL_OP                      0x00   /* the live value (an op number) */
 /* PCH_INDEX_POOL_SEG records (reached through ES): the pool holds the preamble trie nodes
    (PCH.C NEW_PREAMBLE_TRIE_NODE) and also 10-byte free-space blocks of the .SYM file
@@ -365,9 +363,9 @@
 /* REG_HISTORY_POOL_SEG records (reached through ES): register history entry, 9 bytes
    (REGALLOC.C RECORD_REGISTER_MOVE; SAVEREGS.C SPILL_EVAL_STACK_TO_TEMPS,
    RELOAD_SPILLED_EVAL_ENTRY): an action to replay before an instruction (EMITHIST.C
-   EMIT_REGISTER_HISTORY: 1 push, 2 pop, 3 move to another register, 4 spill to a temp, 5
-   reload from a temp, 6 exchange). Prefix RHIST_. */
-#define RHIST_ACTION                 0x00   /* action: 1 push, 2 pop, 3 move, 4 spill to temp, 5 reload, 6 exchange */
+   EMIT_REGISTER_HISTORY). Prefix RHIST_. */
+#define RHIST_SIZE                   9
+#define RHIST_ACTION                 0x00   /* HIST_ of OPCODE.H */
 #define RHIST_IS_WORD                0x01   /* 1 when the moved value is a word (else byte) */
 #define RHIST_REGISTER               0x02   /* register the value goes to (0xFF none); reload: swap flag */
 #define RHIST_INSN_INDEX             0x03   /* number of the code op before which the action happens */
@@ -415,8 +413,7 @@
    filled (at most 0x400), 4 relocation list, 8 next block. Prefix SEGBLK_. */
 #define SEGBLK_LENGTH                0x02   /* bytes filled in the block (max 0x400) */
 #define SEGBLK_RELOCS                0x04   /* relocation list of the block (RELOCATION_POOL_SEG) */
-/* STRING_POOL_SEG records (reached through ES): not a record: the ES sites (BLKLAYOT.C)
-   read the character at a text cursor in the string pool. Prefix STRPOOL_. */
+/* STRING_POOL_SEG records (reached through ES): not a record: BLKLAYOT.C reads the character at a text cursor in the string pool. Prefix STRPOOL_. */
 #define STRPOOL_CHAR                 0x00   /* character at a text cursor (not a record) */
 /* TYPE_x records, C layout: two more fields (struct records: members list, tag symbol) */
 #define TYPE_C_MEMBERS               0x05   /* struct/union first member (MEMBER_SEGMENT list) */
@@ -424,11 +421,8 @@
 /* VARIABLE_TABLE_SEG records (reached through ES): code generator variable table, one
    29-byte (0x1D) record per local, parameter, global or temporary used by the function
    (REGVARS.C FIND_OR_ADD_VARIABLE allocates and fills it; FRAME.C, REGVARS.C, PEEPHOLE.C
-   walk it from 2 to VARIABLE_TABLE_END in steps of 29). Prefix VAR_. Offsets 0x04 and 0x0C
-   have no real VARIABLE_TABLE_SEG site: CGCALL.C:181 and INTRINS.C:204 read EXPR_POOL_SEG,
-   PEEPHOLE.C:158 reads FLOW_BLOCK_POOL_SEG (see es-wrong-1.tsv). Words 0x13, 0x15, 0x17 and
-   0x1B are read only through REGVARS.C's WORD() macro (register-class use weights and a
-   register mask), not through ES_x. */
+   walk it from 2 to VARIABLE_TABLE_END in steps of VAR_SIZE). Prefix VAR_. */
+#define VAR_SIZE                     29
 #define VAR_SYMBOL                   0x00   /* front-end symbol of the variable (0 for a temporary) */
 #define VAR_SCOPE_BLOCK              0x02   /* code block (scope) that owns the variable */
 #define VAR_TYPE_KIND                0x06   /* type kind byte of the variable */
@@ -437,7 +431,7 @@
 #define VAR_SEGMENT                  0x09   /* segment id of a static/global variable */
 #define VAR_TYPE                     0x0B   /* type of the variable */
 #define VAR_SYMBOL_KIND              0x0D   /* symbol kind: 3/4 global, 5 auto or temp, 6 parameter */
-#define VAR_FLAGS                    0x0E   /* flags byte (2 in register, 4 in memory, 0x80 ...) */
+#define VAR_FLAGS                    0x0E   /* flags: VARF_ of OPCODE.H */
 #define VAR_FRAME_OFFSET             0x0F   /* BP-relative frame offset */
 #define VAR_USE_COUNT                0x11   /* use count / weight of the variable */
 #define VAR_STORE_STAMP              0x19   /* peephole stamp of the last store */
@@ -475,8 +469,7 @@
 /* PCH_INDEX_POOL_SEG records: besides the 10-byte free blocks (PCHFREE_), the pool holds
    the preamble trie nodes (PCH.C NEW_PREAMBLE_TRIE_NODE, 14 bytes + text): 0 next sibling,
    2 first child, 4 file position of the saved state (long), 8 space reserved for it
-   (long), 0x0C directive kind, 0x0E directive text. Prefix PCHTRIE_. Note: PCH.C:55-57,
-   86-92, 127-133 already use PCHFREE_NEXT/FILE_POS/SIZE on trie nodes (really sibling,
+   (long), 0x0C directive kind, 0x0E directive text. Prefix PCHTRIE_. Note: PCH.C also uses PCHFREE_NEXT/FILE_POS/SIZE on trie nodes (really sibling,
    child, high word of the file position). */
 #define PCHTRIE_NEXT                 0x00   /* trie node: next sibling */
 #define PCHTRIE_CHILD                0x02   /* trie node: first child */
@@ -485,8 +478,7 @@
 #define PCHTRIE_ALLOC_SIZE           0x08   /* trie node: file space reserved for the saved state (long, low word) */
 #define PCHTRIE_ALLOC_SIZE_HI        0x0A   /* trie node: high word of PCHTRIE_ALLOC_SIZE */
 #define PCHTRIE_KIND                 0x0C   /* trie node: directive kind (copy of PDIR_KIND) */
-/* POOL_A records: macro-call argument entry (LEXER.C:493-496: word, then the argument
-   text; INPUT.C FIND_ARGUMENT walks them): 0 offset of the argument's source text. Prefix
+/* POOL_A records: macro-call argument entry (LEXER.C: word, then the argument text; INPUT.C FIND_ARGUMENT walks them): 0 offset of the argument's source text. Prefix
    MARG_. */
 #define MARG_TEXT_OFFSET             0x00   /* macro argument: offset of its source text */
 /* POOL_E records: macro definition record (MACROS.C MACRO_DEFINE: byte 0 parameter count
@@ -506,8 +498,7 @@
 #define PDIR_KIND                    0x06   /* directive kind (0 include <>, 1 include "", 3-5 if, 6 endif, 7/8 ...) */
 #define PDIR_TEXT                    0x08   /* directive text (file name, macro text ...) */
 #endif
-/* QUEUED_WORD_POOL_SEG records: not a record: an array of words queued by OMFWRITE.C:86-87
-   and written into a COMENT 0xEE record. Prefix QWORD_. */
+/* QUEUED_WORD_POOL_SEG records: not a record: an array of words queued by OMFWRITE.C and written into a COMENT 0xEE record. Prefix QWORD_. */
 #define QWORD_VALUE                  0x00   /* a queued word (not a record) */
 /* SEGDEF_POOL_SEG records: segment record (existing prefix SEGDEF_): alignment byte and
    the segment offset where the in-memory data buffer (handle at 0x13) starts. */
@@ -527,11 +518,10 @@
    loaded with TYPE_POOL. */
 #define TYPE_C_DEBUG_INDEX           0x01   /* C layout: debug type index (0 none yet) */
 /* VARIABLE_TABLE_SEG records: code generator variable table (existing prefix VAR_):
-   register-class use weights tallied by VARUSES.C TALLY_WEIGHTED_USES and read by
-   REGVARS.C REGISTER_VARIABLE_SCORE (WORD(symbol,19/21/23/27)). */
+   register-class use weights tallied by VARUSES.C TALLY_WEIGHTED_USES and read by REGVARS.C REGISTER_VARIABLE_SCORE. */
 #define VAR_ES_CLASS_WEIGHT          0x13   /* loop-weighted uses favouring REG_MASK_ES registers */
 #define VAR_INDEX_WEIGHT             0x15   /* loop-weighted uses favouring BX/SI/DI */
-#define VAR_SHIFT_COUNT_USES         0x17   /* uses as a count of ops 0x44-0x49 (favours CX) */
+#define VAR_SHIFT_COUNT_USES         0x17   /* uses as the count of a shift (favours CX) */
 #define VAR_EXCLUDED_REGS            0x1B   /* registers the variable may not be given */
 /* CACHE_POOL records: function cache entry (cpp/CLASSDEF.C CACHE_ADD, 6 bytes, CACHE_HEAD
    list; looked up by FUNCDEF.C and INLINEXP.C): 0 next, 2 function symbol (key), 4 list of
@@ -656,7 +646,7 @@
    the heap handle of the in-memory data buffer. */
 #define SEGDEF_BUFFER_HANDLE         0x13   /* far pointer to the heap handle of the in-memory data buffer */
 /* STRING_POOL_SEG records: besides plain strings, OPTIONS.C keeps the SOURCE_FILE_LIST
-   nodes here: 0 next (STRPOOL_CHAR site), 2 file name text. Prefix STRPOOL_. */
+   nodes here: 0 next, 2 file name text. Prefix STRPOOL_. */
 #define STRPOOL_SRCLIST_NAME         0x02   /* SOURCE_FILE_LIST node: file name text */
 /* TOKEN_POOL records: macro argument token text; offset+1 is the byte after a text cursor
    (not a record). Prefix TOKPOOL_. */

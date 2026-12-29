@@ -68,25 +68,24 @@ typedef unsigned block;
 extern unsigned INIT_HEAP(unsigned from, unsigned to, unsigned handles, void (far *trouble)(int, int), char far *swapFile);
 extern unsigned SHRINK_HEAP_TO(unsigned paragraphs);
 extern void GROW_HEAP_TO(unsigned top);
-extern unsigned largestOverlay(void);			/* 0596:001D: its bytes */
+extern unsigned largestOverlay(void);			/* its bytes */
 extern int CHANGE_HEAP_NODE_MODE(unsigned mask, unsigned mode, block far *, unsigned size);
 extern int MOVE_HANDLE_OUT(block far *);
 extern void CHANGE_TAG_NODES_MODE(unsigned mask, unsigned mode, int tag);
 extern void START_SWAP_BANK(char far *file);
-extern void SHUTDOWN_HEAP_BANKS(void);			/* 0596:2DC1 */
-extern void OVR_TOGGLE_TRAP(void);			/* 0596:48CD: puts INT 3Fh back, or in again */
+extern void SHUTDOWN_HEAP_BANKS(void);
+extern void OVR_TOGGLE_TRAP(void);			/* puts INT 3Fh back, or in again */
 
 /* vectors, keyboard, errors */
-extern int emulatorInterrupt;				/* DS:00A2 */
+extern int dispatchInterrupt;
 extern unsigned far HANDLER_TABLE[];
 extern void C0_INT_DISPATCH_HANDLER(void);			/* C0.ASM: goes on by the table */
 
-/* names, boxes */
 
 /* the compiler, the linker, the debugger, the windows */
 extern int far HEAP_STATUS;
-extern int beginEvaluation(void);			/* 1322:0000 */
-extern void noMemoryInLinker(void);			/* 157A:B473 */
+extern int beginEvaluation(void);
+extern void noMemoryInLinker(void);
 
 char swapDiskName[14] = "\0:\\TC000x.SWP";
 static int okButton[] = { OK_BUTTON, NO_BUTTON };
@@ -128,19 +127,19 @@ void closeEvaluator(void)
 	}
 }
 
-void installEmulatorVector(void)
+void installDispatchVector(void)
 {
 	int i;
 
-	oldMathVector = RTL_GETVECT(emulatorInterrupt);
+	oldMathVector = RTL_GETVECT(dispatchInterrupt);
 	for (i = 0; i < 128; i++)
 		if (HANDLER_TABLE[i] != 0x9090) break;
-	if (i < 128) RTL_SETVECT(emulatorInterrupt, (void interrupt (far *)())C0_INT_DISPATCH_HANDLER);
+	if (i < 128) RTL_SETVECT(dispatchInterrupt, (void interrupt (far *)())C0_INT_DISPATCH_HANDLER);
 }
 
-void restoreEmulatorVector(void)
+void restoreDispatchVector(void)
 {
-	if (oldMathVector) RTL_SETVECT(emulatorInterrupt, oldMathVector);
+	if (oldMathVector) RTL_SETVECT(dispatchInterrupt, oldMathVector);
 }
 
 void leaveScreen(int toUserScreen)
@@ -170,7 +169,7 @@ void restoreSystem(void)
 	releaseBreak(1);
 	restoreErrorHandler();
 	switchInt9();
-	restoreEmulatorVector();
+	restoreDispatchVector();
 	restoreKeyboard();
 	SHUTDOWN_HEAP_BANKS();
 	afterHeap();
@@ -311,7 +310,7 @@ void endIde(int code)
 
 	if (!leaving) {
 		leaving = 1;
-		restoreDebugger();
+		programReset();
 		pageTrouble = takePageError();
 		catchDepth = -1;
 		if (code || pageTrouble) {
@@ -396,8 +395,8 @@ void giveMemory(unsigned size, int flags)
 	unsigned needed;
 
 	wholeHeapLimit = GET_MEMORY_LIMIT();
-	if (flags & 2) CHANGE_TAG_NODES_MODE(TAG_IN_MEMORY, TAG_IN_MEMORY, keptOwner);
-	if (flags & 1) {
+	if (flags & GIVE_KEEP_OWNED) CHANGE_TAG_NODES_MODE(TAG_IN_MEMORY, TAG_IN_MEMORY, keptOwner);
+	if (flags & GIVE_KEEP_OVERLAY) {
 		if (!haveExtended) {
 			SET_MEMORY_LIMIT((unsigned long)largestOverlay());
 			if ((needed = (unsigned)((unsigned long)(HEAP_SPACE_BELOW_LIMIT() + 15) >> 4) + 0xF000) < size)
@@ -415,8 +414,9 @@ void takeMemory(void)
 	CHANGE_TAG_NODES_MODE(0, TAG_IN_MEMORY, keptOwner);
 }
 
-/* Runs program, with kilobytes of the heap kept.  Returns 0, or -1 when it could not be loaded; without
-   RUN_NOW it is loaded for the debugger. */
+/* Runs program, with kilobytes of the heap kept.  Returns -1 when it could not be loaded.  With RUN_NOW it
+   runs to its end, and startProgram()'s answer comes back; without, it runs under the debugger until it
+   stops, is ended, and 0 comes back. */
 int runProgram(char near *program, char near *arguments, int flags, int kilobytes)
 {
 	int result;
@@ -446,7 +446,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 		releaseBreak(!(flags & RUN_NOW) || flags & DOS_SHELL ? 1 : 0);
 		restoreErrorHandler();
 		switchInt9();
-		restoreEmulatorVector();
+		restoreDispatchVector();
 	} else {
 		saveMouse(savedMouse);
 		hideMouse();
@@ -456,9 +456,9 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 	}
 	if (flags & DOS_SHELL) writeText(howToReturn);
 	if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) {
-		restoreDebugger();
+		programReset();
 		endTracking(EDITED_WINDOW);
-		giveMemory(kilobytes << 6, 2);
+		giveMemory(kilobytes << 6, GIVE_KEEP_OWNED);
 	}
 	loadCommandLine(arguments);
 	if (flags & RUN_NOW) {
@@ -473,7 +473,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 			takeMemory();
 			SET_MEMORY_LIMIT(wholeHeapLimit);
 		}
-		installEmulatorVector();
+		installDispatchVector();
 		switchInt9();
 		installErrorHandler();
 		catchBreak(flags & RUN_NOW && !(flags & DOS_SHELL) ? 1 : 0);

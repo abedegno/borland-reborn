@@ -47,35 +47,35 @@ typedef struct {
 #define CHOSEN_COLOUR	4		/* the item under the mouse */
 #define DESKTOP_COLOUR	5		/* not for this line: the empty screen */
 
-extern statusItem far *statusText;		/* DS:2238: what it shows now */
+extern statusItem far *statusText;		/* what it shows now */
 
-/* ---- STATLINE.C (12A4) */
-extern statusItem far usualStatus[];			/* 0097 */
-extern statusItem far hintStatus[];			/* 00D2 */
-extern statusItem far nextMessageStatus[];		/* 011E */
-extern statusItem far messageStatus[];			/* 0184 */
-extern statusItem far debugStatus[];			/* 01AC */
-extern statusItem far helpStatus[];			/* 023D */
-extern statusItem far savingConfigStatus[];		/* 0286 */
-extern statusItem far loadingConfigStatus[];		/* 02B8 */
-extern statusItem far savingDesktopStatus[];		/* 02E3 */
-extern statusItem far loadingDesktopStatus[];		/* 030F */
-extern statusItem far savingProjectStatus[];		/* 033A */
-extern statusItem far loadingProjectStatus[];		/* 0366 */
-extern statusItem far makingStatus[];			/* 03B7 */
-extern statusItem far scrollStatus[];			/* 03F5 */
-extern statusItem far moveStatus[];			/* 043C */
-extern statusItem far dragTitleStatus[];		/* 0489 */
-extern statusItem far dragCornerStatus[];		/* 04CC */
-extern statusItem far watchStatus[];			/* 04F3 */
-extern statusItem far fileStatus[];			/* 0533 */
-extern statusItem far projectStatus[];			/* 0578 */
-extern char far helpKey[];				/* 0000 */
-extern char far menuKey[];				/* 004D */
-extern char far outOfScopeText[];			/* 05B8 */
-extern char far inspectKey[];				/* 05ED */
-extern char far modifyFieldKey[];			/* 05FF */
-extern char far setIndexRangeKey[];			/* 0618 */
-extern char far viewFunctionKey[];			/* 0634 */
+/* ---- STATLINE.C */
+extern statusItem far usualStatus[];
+extern statusItem far hintStatus[];
+extern statusItem far nextMessageStatus[];
+extern statusItem far messageStatus[];
+extern statusItem far debugStatus[];
+extern statusItem far helpStatus[];
+extern statusItem far savingConfigStatus[];
+extern statusItem far loadingConfigStatus[];
+extern statusItem far savingDesktopStatus[];
+extern statusItem far loadingDesktopStatus[];
+extern statusItem far savingProjectStatus[];
+extern statusItem far loadingProjectStatus[];
+extern statusItem far makingStatus[];
+extern statusItem far scrollStatus[];
+extern statusItem far moveStatus[];
+extern statusItem far dragTitleStatus[];
+extern statusItem far dragCornerStatus[];
+extern statusItem far watchStatus[];
+extern statusItem far fileStatus[];
+extern statusItem far projectStatus[];
+extern char far helpKey[];
+extern char far menuKey[];
+extern char far outOfScopeText[];
+extern char far inspectKey[];
+extern char far modifyFieldKey[];
+extern char far setIndexRangeKey[];
+extern char far viewFunctionKey[];
 
 #endif

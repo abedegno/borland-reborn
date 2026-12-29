@@ -1,5 +1,5 @@
-/* VIDEO.H: the state of the video adapter, which is saved and set again when the screens change (0C25, VIDEO.C; 053C, ADAPTER.C;
-   15DA). It is an older form of the debugger's record (td/src/include/VIDEO.H) */
+/* VIDEO.H: the state of the video adapter, which is saved and set again when the screens change (VIDEO.C, ADAPTER.C and
+   the screen library). It is an older form of the debugger's record (td/src/include/VIDEO.H) */
 #ifndef VIDEO_H
 #define VIDEO_H
 
@@ -27,7 +27,7 @@ typedef struct {
 	int characterHeight;
 	unsigned char egaInfo;		/* 8F: 0040:0087 */
 	char more[8];
-	/* found out by 15DA */
+	/* found out by getScreenState() */
 	unsigned segment;		/* 98: of the screen's memory */
 	unsigned char realMode;		/* 9A: the mode, but some modes of EGA cards have a number of their own; and NO_CLEAR */
 	unsigned char rows;		/* 9B */
@@ -85,75 +85,75 @@ typedef struct {
 #define BD_PALETTE	0x66
 #define BD_LAST_ROW	0x84		/* and what follows: 12 bytes */
 
-extern videoState originalScreen;		/* DS:A39C: when the IDE started */
-extern videoState userScreen;		/* DS:A440: the user program's */
-extern videoState ideScreen;		/* DS:A4E4 */
+extern videoState originalScreen;		/* when the IDE started */
+extern videoState userScreen;		/* the user program's */
+extern videoState ideScreen;
 
-extern void VIDEO_CALL(void);		/* 02C3:0091: INT 10h; keeps SI, DI and BP */
-extern void getScreenState(videoState far *to);	/* 15DA:0000: TO may have a handle for its segment */
+extern void VIDEO_CALL(void);		/* INT 10h; keeps SI, DI and BP */
+extern void getScreenState(videoState far *to);	/* TO may have a handle for its segment */
 
-/* ---- ADAPTER.C (053C) */
-extern void screenOff(videoState *v);	/* 0005: of an MDA or CGA */
-extern void screenOn(videoState *v);	/* 004D */
-extern void savePlane(void);		/* 00DB: the font, to savedPlane */
-extern void restorePlane(void);		/* 0159 */
-extern void setMode(videoState *from, videoState *to);	/* 01C9 */
-extern void readPalette(char far *to);		/* 0286: 17 bytes */
-extern void writePalette(char far *from);	/* 02C3 */
+/* ---- ADAPTER.C */
+extern void screenOff(videoState *v);	/* of an MDA or CGA */
+extern void screenOn(videoState *v);
+extern void savePlane(void);		/* the font, to savedPlane */
+extern void restorePlane(void);
+extern void setMode(videoState *from, videoState *to);
+extern void readPalette(char far *to);		/* 17 bytes */
+extern void writePalette(char far *from);
 #define PALETTE		17		/* bytes: the 16 registers and the colour of the border */
 
-/* ---- 0F0B: in protected mode, a selector for a segment of real mode; in real mode only the segment */
-extern unsigned selectorOf(unsigned segment, unsigned size);	/* 0004 */
-extern void freeSelector(unsigned selector);	/* 0036 */
+/* ---- SELECTOR.ASM: in protected mode, a selector for a segment of real mode; in real mode only the segment */
+extern unsigned selectorOf(unsigned segment, unsigned size);
+extern void freeSelector(unsigned selector);
 
 /* Graphics modes overwrite plane 2 of the adapter's memory, which has the shapes of the characters in text modes. It is saved */
-extern unsigned char egaPlanes;		/* DS:A398: PS_ */
+extern unsigned char egaPlanes;		/* PS_ */
 #define PS_64K		1		/* an EGA with 64 KB in a mode of 350 lines. Nothing looks at it */
 #define PS_ODD_EVEN	2		/* bytes of plane 2 have to be taken in twos */
 #define PS_FONT_SAVED	4
 #define PS_ALL		7
-extern unsigned savedPlane;		/* DS:2AA8: handle of 8 KB */
+extern unsigned savedPlane;		/* handle of 8 KB */
 
 /* ---- addresses in the BIOS's data, and of interrupt 1Dh */
-extern char far * far *timings;			/* DS:2A8E: 0000:0074: the BIOS's tables of the 6845's registers */
-extern unsigned char far *biosData;		/* DS:2A92: 0040:0000 */
-extern unsigned char far *biosEquipment;	/* DS:2A96: 0040:0010 */
-extern unsigned char far *biosModeControl;	/* DS:2A9A: 0040:0065 */
-extern unsigned char far *biosEgaInfo;		/* DS:2A9E: 0040:0087 */
+extern char far * far *timings;			/* 0000:0074: the BIOS's tables of the 6845's registers */
+extern unsigned char far *biosData;		/* 0040:0000 */
+extern unsigned char far *biosEquipment;	/* 0040:0010 */
+extern unsigned char far *biosModeControl;	/* 0040:0065 */
+extern unsigned char far *biosEgaInfo;		/* 0040:0087 */
 
-/* ---- VIDEO.C (0C25) */
+/* ---- VIDEO.C */
 #define SCREEN_COLUMNS	80
 #define USUAL_ROWS	25
 #define EGA_ROWS	43		/* with small letters */
 #define VGA_ROWS	50
-extern int userShown;			/* DS:2AB4: the user program's screen is the one that shows */
-extern int userScreenLost;		/* DS:2AB6: its mode may be wrong: repairUserScreen() is needed */
-extern int restorePalette;		/* DS:2AB0 */
-extern videoState *shownState;		/* DS:2AB8 */
-extern void restorePage(videoState *v);		/* 0004 */
-extern void setBiosData(videoState *v);		/* 004D */
-extern void changeMode(videoState *from, videoState *to);	/* 009F */
-extern void switchVideo(videoState *to);	/* 014A */
-extern int takeScreenRoom(void);		/* 01AE: 0 is not enough memory */
-extern void dropPalettes(void);			/* 0454: at the end of the IDE */
-extern void clearHiddenCells(void);		/* 0602 */
-extern void clearIdeScreen(void);		/* 0695 */
-extern void showIdeScreen(void);		/* 0787 */
-extern void repairUserScreen(void);		/* 07EB */
-extern void showUserScreen(void);		/* 086D */
-extern void endIdeScreen(void);			/* 08C1 */
-extern void startIdeScreen(int always);		/* 090D */
-extern void setRows(unsigned char rows);	/* 0976 */
-extern void useLargeLetters(void);		/* 0999: 25 lines */
-extern void useSmallLetters(void);		/* 09A5: 43 or 50 lines */
-extern void resetIdeScreen(int always);		/* 09CA */
-extern int sameAdapter(void);			/* 09DC */
-extern void openStatusLine(void);		/* 09F1 */
-extern void drawDesktop(void);			/* 0A12 */
+extern int userShown;			/* the user program's screen is the one that shows */
+extern int userScreenLost;		/* its mode may be wrong: repairUserScreen() is needed */
+extern int restorePalette;
+extern videoState *shownState;
+extern void restorePage(videoState *v);
+extern void setBiosData(videoState *v);
+extern void changeMode(videoState *from, videoState *to);
+extern void switchVideo(videoState *to);
+extern int takeScreenRoom(void);		/* 0 is not enough memory */
+extern void dropPalettes(void);			/* at the end of the IDE */
+extern void clearHiddenCells(void);
+extern void clearIdeScreen(void);
+extern void showIdeScreen(void);
+extern void repairUserScreen(void);
+extern void showUserScreen(void);
+extern void endIdeScreen(void);
+extern void startIdeScreen(int always);
+extern void setRows(unsigned char rows);
+extern void useLargeLetters(void);		/* 25 lines */
+extern void useSmallLetters(void);		/* 43 or 50 lines */
+extern void resetIdeScreen(int always);
+extern int sameAdapter(void);
+extern void openStatusLine(void);
+extern void drawDesktop(void);
 
-extern void waitForRetrace(char how);		/* 15DA:001F: against snow on a CGA: 0 no, 1 yes, 2 as the adapter needs it */
+extern void waitForRetrace(char how);		/* against snow on a CGA: 0 no, 1 yes, 2 as the adapter needs it */
 
 /* ---- FILLWORD.C */
-extern void fillWords(void far *to, int value, int count);	/* 0BFC:0008 */
+extern void fillWords(void far *to, int value, int count);
 
 #endif

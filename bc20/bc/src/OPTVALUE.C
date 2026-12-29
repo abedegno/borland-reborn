@@ -1,8 +1,7 @@
 /* target: seg010 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* OPTVALUE.C: the options of the menu Options that are neither the compiler's nor the linker's, with the values they have in a new project, and
-   the texts of the fields in which an option is typed. PRJCFG has the same data (bc20/prjcfg, PRJDATA.C). A file without code: its
-   segment is one of seg007 to seg010, and which cannot be seen */
+   the texts of the fields in which an option is typed. PRJCFG has the same data (bc20/prjcfg, PRJDATA.C). A file without code */
 #include "OPTIONS.H"
 #include "MENUS.H"
 

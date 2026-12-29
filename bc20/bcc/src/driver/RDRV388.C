@@ -1,6 +1,7 @@
 /* target: CODE_1_RDRV388 */
 /* opts: -mm -G -O -Z -p */
-/* Role: run-time library. Map of all sources: docs/SOURCE-MAP.md. */
+/* Role: driver: RUN_PROGRAM runs TASM or TLINK as a child program. Map of all sources:
+   docs/SOURCE-MAP.md. */
 /* context: RVECSET.C */
 /* context: REXIT09F.C */
 /* context-helper-entry: RVECSET.C RVECSET */
@@ -27,11 +28,12 @@
 #pragma option -G
 
 typedef void far *VectorAddress;
+/* The parameter block of DOS function 4Bh (EXEC). */
 struct ExecutionBlock {
     unsigned int environment;
     char far *command_tail;
-    void far *first_control;
-    void far *second_control;
+    void far *first_fcb;
+    void far *second_fcb;
 };
 extern unsigned int ENVIRONMENT_SEG;
 extern VectorAddress SAVED_INT23_VECTOR,SAVED_INT18_VECTOR,SAVED_INT1B_VECTOR;
@@ -46,7 +48,7 @@ extern void far pascal SHRINK_MEMORY_FOR_EXEC(void);
 extern void far pascal RESTORE_MEMORY_AFTER_EXEC(void);
 extern void far cdecl REPORT_ERROR(int,...);
 extern void far pascal SHUTDOWN_HEAP_BANKS(void);
-/* Runs pathname (searched along PATH) with the command tail command.
+/* RUN_PROGRAM: runs pathname (searched along PATH) with the command tail command.
    On entry command[0] is a spare byte and the text starts at command+1; the first byte is
    filled with the text length, as DOS wants in a command tail. Returns the DOS exit status
    of the child (RTL_EXEC's value: low byte the child's code, high byte how it ended). */

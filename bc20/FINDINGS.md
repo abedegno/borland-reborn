@@ -30,19 +30,39 @@ byte, so XMS is always tried.
   field twice and the base never (`FIND_EQUIVALENT_TYPE`, [CPPSCOPE.C](bcc/src/cpp/CPPSCOPE.C)). It takes the undocumented
   form with the base in quotation marks. Seen by compiling with the original `BCC.EXE`.
 
+- **Some legal inline functions hang the compiler.** After `int h(int); inline void f(int a) { int(h(a)); }` a call `f(1);`
+  never compiles: BCC stops there for ever, without a message. A statement in an inline function that starts with the name of a
+  built-in type has no value in the code that expands it (`PARSE_INLINE_STATEMENT`, [INLINEXP.C](bcc/src/expr/INLINEXP.C)). `(int)h(a);`
+  is all right, and so is the same function with `-vi-` or `-v`, which do not expand it. Seen by compiling with the original `BCC.EXE`.
+
+- **`__emit__` with a long constant is a fatal error** ("Bad call of intrinsic function"), though the code for it is there: a
+  `return` is missing. With an argument that is no constant the same error comes again and again until the error limit; with `-j0` it
+  never stops ([INTRINS.C](bcc/src/codegen/INTRINS.C)). Both seen by running.
+
+- **In C, comparisons that are always true get no warning.** `u >= 0`, with an unsigned `u`, and `c <= 127`, with a `char`, are
+  silent; as C++ both give "Constant out of range in comparison". The check gets the operator of the left operand, not of the comparison
+  ([EXPRPARS.C](bcc/src/expr/EXPRPARS.C)), so `(a <= b) == 32767` gets the warning and `(a < b) == 32767` does not. Seen by running.
+
 ## TLINK and TLINKX.OVY's core
+
+The entries marked (run) were seen by running TLINK.EXE on small modules ([tests/bugs](tests/bugs)).
+
 
 - SUM_DEBUG_COUNTS (TLINK 04AD1; TLINKX.OVY 04AA1) adds the modules' coverage-record count to `es:[3E6h]`, which
   is RECORD_DATA_SEGMENT. All the other totals go to the debug header at 4D8h, and pass 2
   overwrites 3E6h before anything reads it, so this total is lost.
-- Unknown OMF record types are skipped without a message: BAD_RECORD and SKIP_TYPDEF fall into
+- Unknown OMF record types are skipped without a message (run): BAD_RECORD and SKIP_TYPDEF fall into
   LEAVE_REST_OF_RECORD. SKIPPED_RECORD_COUNT is counted and cleared but never read.
 - WRITE_FAR_STRING reads OUTPUT_POINTER through the string's segment. It works only because its
   one caller passes a string in TLINK's own tables.
 - An EXPDEF export keeps the raw OMF flag byte, which later code reads with the `.DEF` meanings,
-  so its resident flag and ordinal seem to be lost (inferred). ORDINAL_BELOW compares ordinals
-  as signed numbers.
-- A number after the class on a `.DEF` SEGMENTS line is stored but never read.
+  so its ordinal is lost and its name is always resident (run).
+- **Export ordinals with a gap of more than 255 go wrong** (run). A `.DEF` file with the ordinals 1, 2 and 300 gives an entry
+  table in which the third entry is number 44, without a message, while the table of names says 300. The gap is
+  written as one byte (`SKIP_ORDINALS_BUNDLE`, [DEFFILE.ASM](tlink/src/core/DEFFILE.ASM)).
+- Ordinals from 32768 up are compared as signed numbers (run): with 1, 2 and 40000 TLINK warns of "Duplicate ordinal (1)" and
+  leaves 1 and 2 out of the entry table.
+- A number after the class on a `.DEF` SEGMENTS line is stored but never read (run: it changes nothing).
 - P1_COMDEF_NAMES (TLINK 022C4; TLINKX.OVY 02294) gives each COMDEF or LCOMDEF name its
   externals-table slot in one place only. When a name is already communal with the other kind
   (typed segment against far or near), it warns "%s conflicts with module %s" and jumps to the next
@@ -50,30 +70,32 @@ byte, so XMS is always tried.
   the module's first one, and pass 2 skips EXTDEF and COMDEF records and uses the pass 1 table
   (DECODE_FIXUP has no bounds check). So after a conflict, every later external index of that
   module, and any fixup to the dropped name, gets the next slot's symbol. The module's last index
-  reads the next module's first slot. A warning leaves the exit code at 0, so wrong fixups can be
-  written with no error. Library modules read through an extended dictionary are not affected:
+  reads the next module's first slot. A warning leaves the exit code at 0, so wrong fixups are
+  written with no error (run: `_one` got the address of `_two`, and `_two` that of `_three`). Library modules read through an extended dictionary are not affected:
   their slots come from ADDEXTERN, which drops nothing.
 - Frame threads are decoded with `shl` where `shr` was needed (TLINK 0212E in P1_FIXUPP_NE and
   04117 in FIXUPP2; TLINKX.OVY 020FE and 040E7). The stored method is the thread number's low
   bit times 4, so 0 or 4. An F3, F4 or F5 thread then puts the parse out of step, and in pass 2
-  only an F0 thread on an even number or an F1 thread on an odd number gets the right frame. This
-  is on the new-executable path only: the DOS path of FIXUPP1 uses `shr`.
+  only an F0 thread on an even number or an F1 thread on an odd number gets the right frame (run).
+  Programs for DOS suffer too, for only their pass 1 (FIXUPP1) uses `shr`: with the group in thread 0 a word got the
+  offset 35h in place of 25h without a message. For Windows the same module gave "Fixup overflow".
 - Pass 1 masks a fixup's data offset with `and di,3Fh` (TLINK 01E92 and 02174; TLINKX.OVY 01E62
   and 02144), keeping 6 of its 10 bits, before it looks up the LIDATA repeat count. A fixup past
-  byte 63 of LIDATA data can get the wrong repeat count, so the relocation totals that size each
-  frame can be wrong.
+  byte 63 of LIDATA data can get the wrong repeat count, so the relocation totals are wrong. Run: with 200
+  segment addresses in a repeated block after the 64th byte, the EXE got a header of 512 bytes for a table of 800, and the
+  rest of the table lay over the start of the program. There was no message.
 - Every segment index is turned into its 10-byte entry with an 8-bit `mul ah` (first at TLINK
   016DA; TLINKX.OVY 016AA), so only the low byte of the index counts. A module with more than 256
-  segments would get wrong segments without an error.
+  segments gets wrong segments without an error (run: the data of segment 257 lay over that of segment 1).
 - DEF_CLASS_NUMBER (TLINK 0A8F9; TLINKX.OVY 0A609): in a `.DEF` file, a decimal number that starts
-  with 0 counts its next digit twice ("012" reads as 112). Hex numbers (0x...) are read correctly.
+  with 0 counts its next digit twice (run: `HEAPSIZE 012` gives 112). Hex numbers (0x...) are read correctly.
 - SEGMENT_OVER_64K_REPORTED is tested (TLINK 06C2E; TLINKX.OVY 06A5E) but nothing sets it, so the
   "segment over 64K" error is not limited to one report.
 - ASSIGN_FRAMES never resets its current group (CG_CURRENT_GROUP) when a group ends, so a later
-  ungrouped frame over 64K is reported as a group over 64K, with the old group's name (from
-  reading the code, not tested).
+  ungrouped frame over 64K is reported as a group over 64K, with the old group's name (run: "Group GRP exceeds 64K"
+  for a group of 4 bytes).
 - FAIL_EXIT (formerly FINISH) always ends with errorlevel 2. The usage screen (/h, /?, or no
-  object file) ends there too.
+  object file) ends there too (run).
 
 ## TASM and TASMX
 
@@ -96,17 +118,19 @@ byte, so XMS is always tried.
   boundary is probably not at 0F9B0 (inferred).
 - Bugs in TASM.EXE found by the full review of its names and comments (each checked against the
   code by a second reader; TASMX not checked for them unless said):
-  - WRITE_LINNUM's 32-bit path: `les di` at 13CC2 overwrites the group index in DI. When the
+  - (Run.) WRITE_LINNUM's 32-bit path: `les di` at 13CC2 overwrites the group index in DI. When the
     record is full (13CCC), the new LINNUM record gets that buffer offset as its group index
     (13D05, 13D18). The 16-bit path reloads DI and is right.
   - WRITE_HEX_BYTES: with fewer than 2 hex digits, HEX_BYTES_SETUP returns with CX = 0 (`jcxz` at
-    13D6F) and the LOOP at 13D4F runs 65536 times. Harmless if ?DEBUG C text always has digits.
+    13D6F) and the LOOP at 13D4F runs 65536 times. Run: after `?debug S "x.c"` the line `?debug C E` makes TASM crash
+    and leave an empty object file.
   - MEMBER_SIZE_DATA adds the carry back into the low word of INIT_MEMBER_SIZE (`adc [56A4h],0`
     at 0B6E0) instead of the high word at 56A6h.
   - END_RESPONSE_FILE: when a nested @file ends and the enclosing one is resumed with a full
     200h-byte read, it returns with the zero flag of `cmp ax,cx` at 15AEA set. NEXT_ARG_CHAR
     (15B9A) then gives AL = 0 once, and the command line parse stops if that comes between two
-    arguments (the usual case, since @files end in CR LF).
+    arguments (the usual case, since @files end in CR LF). Run: with a nested @file in the first line and more than 512 bytes
+    of options after it, TASM shows its help text, for it has not seen the file name; without the nested line it assembles.
   - OPERAND_TYPE_KIND jumps past its `pop` at 0593C (from 05937) for a size of 64K or more, so it
     would return through the saved BX. Such a size cannot occur in practice.
   - OFFSET_BODY's tests for address kinds 2 and 3 (066B1 to 066D1) never run: AL is still 0 from
@@ -203,6 +227,15 @@ byte, so XMS is always tried.
 
 ## MAKE and the run-time library
 
+The first four were seen by running MAKE.EXE.
+
+- **After one `$(name:old=new)`, every macro after it gets the same replacement.** With `A=one.c` and `B=two.c`, the command
+  `echo $(A) $(B)` after a line with `$(A:.c=.obj)` becomes `echo one.obj two.obj`, without a message ([MACRO.C](make/src/MACRO.C)).
+- **`.IGNORE` in a makefile stops all commands from running.** They are shown but not executed, as with `-n`; it
+  should do what `-i` does ([PARSE.C](make/src/PARSE.C)).
+- A blank before the `)` in `$(name )` hangs MAKE.
+- A makefile that ends in a comment after blanks, with no line end behind it, hangs MAKE. A comment at the start of the line does not.
+
 - MACRO.C `expand()` writes a `:old=new` replacement into the stored macro value without moving
   the rest, so a longer replacement overruns the text after it.
 - MACRO.C `put()` writes the closing 0 one byte past the 2,048-byte `expbuf` when it is full.
@@ -228,6 +261,17 @@ Seen running:
 - **`write`** in text mode returns -2, not -1, when the file cannot be written.
 - **`fputs("")`** returns EOF, as if it had failed.
 - **`strxfrm`** does not end its result with a 0.
+- **Scrolling a text window by one line leaves the old text in the last row.** `cprintf("\r\n")` in the last row, or `delline`,
+  shows that row twice; with `directvideo = 0` it is blank, as it should be. `puttext` writes outside the
+  screen and says 1 where `gettext` says 0.
+- **`fwrite`** to an unbuffered stream reports success when the write failed. **`fgetc`** of an unbuffered stream returns the last character
+  again when the read failed. `ftell` after an error gives -20, or some such number, in place of -1.
+- **`spawnv`** writes past the end of its block when the arguments are longer than DOS allows; with 252 characters
+  `heapcheck` reported a corrupt heap.
+- **`new T[n]`** multiplies in 16 bits: `new Four[16385]`, 4 bytes each, gives a block for one object, and 16,385 constructors run.
+- A command line of `a"b"` gives two arguments, and `""` none.
+- `fread` of a text stream with a one-byte buffer read nothing. `isatty` of a bad handle gives a bit of the old DX. `open` with
+  neither read nor write permission makes the file all the same.
 - **`realloc`** and **`farrealloc`** do not check for overflow: a request for 65,534 bytes, or
   for 4 GB, gives a small block as if it had worked. `farcalloc` does not check its product.
 - **`heapcheckfree`** reports a corrupt heap (-1) where a wrong value (-3) was meant.
@@ -244,7 +288,9 @@ Seen running:
   the variable unset when the number is out of range. `filebuf::sync()` on a text file does not
   count the carriage returns, so text is lost or read again. An unbuffered `filebuf` returns an old
   character on the read after the end of the file. `istream(int size, char *, int)` ignores
-  the size. `istream::get` does not find a delimiter above 127.
+  the size. `istream::get` does not find a delimiter above 127. 70000 read into an `int` or `unsigned` is 4464,
+  without an error; text that is no number sets a `long` to 0. Writing an infinity ends the program with "Floating point
+  error: Overflow" (with the 8087 emulator).
 
 - **The 8087 emulator**, compared with a coprocessor:
   - Storing a 32-bit integer (`FIST` and `FISTP dword`) with the default rounding, to nearest, gives
@@ -268,21 +314,17 @@ Seen running:
 
 Read in the code only:
 
-- `ftell` changes an error from `tell`; `fopen` can look past the table of streams when all are in
-  use; `fread` of a text stream with a one-byte buffer may never end.
-- `open` with neither read nor write permission sets `errno` and goes on; `chsize` gives a
+- `fopen` can look past the table of streams when all are in use.
+- `chsize` gives a
   byte count as the error code when the disk is full, and leaves the file position moved.
 - `absread` and `abswrite` keep the drive's kind 12 bytes past their own variable. `hardretn`
   loses its argument. `clock` misses a second midnight. `delay` can be wrong when the timer wraps.
-- A one-line scroll of the text window never writes the blank line. `puttext` does not check
-  its box as `gettext` does. `cgets` takes a size of 128 or more for a negative one.
+- `cgets` takes a size of 128 or more for a negative one.
 - `printf("%.5s")` reads on to the end of an unterminated string.
-- `farheapchecknode` can walk past the end of the heap. `new` of an array multiplies in 16 bits.
-- The argument parser takes a quote inside an argument as its end, so `a"b"` is two arguments.
+- `farheapchecknode` can walk past the end of the heap.
 - `atan2` passes its arguments to `matherr` the wrong way round.
 - `strstreambuf` never sets `next_alloc`; when its array grows the old one is not freed.
-  `stdiobuf`'s buffer end is 4 bytes past the memory. Float output does not recognise infinity or
-  NaN.
+  `stdiobuf`'s buffer end is 4 bytes past the memory.
 
 ## The run-time libraries for Windows (CWINS, CWINC, CWINM, CWINL.LIB)
 
@@ -401,6 +443,90 @@ Seen running. Their READMEs list more, some found in the code only.
   for the symbol's name.
 - TDDEV shows segment 0000 for every driver's entry points, and counts unused interrupt vectors as
   the NUL device's.
+
+## TD.EXE and TPROF.EXE (Turbo Debugger 2.51, Turbo Profiler 1.11)
+
+"Seen" means seen by running Borland's file; [td/tests](td/tests/README.md) shows it again. The rest is read in the code only and
+marked so. The sources in `td/src` and `tprof/src` have a comment `bug (seen by running):` or `bug (read, not run):` at each place, more
+than this list.
+
+What a user of the profiler meets:
+
+- **"% of total" is wrong after 36 seconds** in active mode. For a program in which one line takes 99 % of the time, seen: 99 % after
+  10 seconds, 19 % after 45 and 27 % after 99. The product 100 * time no longer fits into a `long` (`collectAreas`, PROFWIN.C). Above
+  90 seconds the bars are too short as well: 6 characters instead of 43 at 99 seconds.
+- **In passive mode with a clock speed from 19 to 36 the clock of DOS stands still** while the program runs, and a program that waits
+  for it hangs. Seen at 19, 25 and 36; at 18, 37 and 100 it goes on (`setTimer`, TIMER.C: the divisor goes through an `int`).
+- **"When full" does the opposite of what it says.** Seen with 1,500 files: with "Wrap", which is the setting at the start, the list
+  stops at 223; with "Stop" the oldest ones go (`whenFullSetting`, FILESWIN.C).
+- **"Sort: Frequency" in the Callers window does not sort by frequency.** Seen: callers with 5, 50, 2, 30 and 10 calls come out as 5,
+  10, 30, 2, 50: the first caller, then the others from the last to the second (`compareCallFrequency`, CALLWIN.C). The window also
+  keeps the old order until something draws it again.
+- **A printed list of interrupt events has the two times exchanged.** Seen: "at 0.1004 sec for 0.0127 sec" on the screen is "at 0.0127
+  sec for 0.1004 sec" on paper (`printCount`, INTWIN.C). With "Both time and calls" as many lines follow without a name as there were
+  real ones, seen too (`printInterrupts`).
+- **The last area is missing in the printed list of areas**, and the last module in the module summary. Both seen (`printAreaList`,
+  AREAWIN.C; `collectAreas`, PROFWIN.C).
+- **A file that could not be opened counts as handle 2.** DOS's error code is taken for the handle, and "File not found" is 2. Seen:
+  what the program then writes to its standard error output is listed under the name of the missing file (`fileWithHandle`, FILESWIN.C).
+- In the Execution Profile window with "Both", Filter / Current hides another area than the selected one, and what it has hidden comes
+  back when the display is changed, though "Filter: Partial" is still there. Both seen (`hideSelectedArea`, `collectAreas`).
+- After a wrong address in the CPU window's Goto, the message comes and then the first line of the window is selected. Seen
+  (`getCodePlace`, CODEWIN.C).
+- The Interrupts window refuses the number 121 but takes 8021, as 21h. Seen (`watchNumber`, INTWIN.C).
+- The text in the last line for Print / Options is that of an item of its dialog, and the other way round. Seen (MAINCMDS.C).
+- **`-r`, `-rp` and `-rs` do nothing in TPROF.EXE.** The help text offers them ("Use remote analysis"), they are accepted, and the
+  code for the serial link is in the file; but nothing starts it. Seen with `-rs1`: the profiler starts on this machine and leaves the
+  port alone, where TD.EXE with the same option sets it and waits for the other machine (CMDLINE.C). This was looked at only in the
+  TPROF.EXE of Borland C++ 2.0. What these options set is not written by Options / Save either, in both programs: the
+  configuration file gets the values from before the command line (CONFIG.C, read).
+- In active mode the module summary has 0 seconds for the modules. Seen for the end of the list, after a short run; the code counts for it
+  only in passive mode (`sampleProgram`, COLLECT.C).
+- Once a very short time was shown as 3599.5 seconds: a write in the File Activity window, in QEMU. It looks like a negative time. The
+  cause was not looked for, a later run did not show it again, and it may need this emulator.
+
+What a user of the debugger meets:
+
+- **The assembler of the CPU window makes other instructions than the ones typed**, without a message. All seen (ASSEMBLE.C, ASMOPER.C):
+  `push -200d` becomes `push 38h`; `imul ax,bx,200d` multiplies by -56; `mov ax,[bx+cx]` becomes `mov ax,[bx]` and `mov ax,[bx+dx]`
+  becomes `mov ax,[si]`, addresses that the processor does not have; `mov eax,[eax*4+10h]` gets EBP as its base.
+- **A watch can change the program.** `number++` and `number += 1` are refused in a watch, but `++number` is taken, and counts up each time
+  the watch is shown. Seen: 105 instead of 101 after three steps (`unaryLevel`, CPARSE.C).
+- **Search in the Dump window misses a text whose first letters repeat.** "aab" is not found in "aaab"; "aaab" and "aby" are. Seen
+  (`findBytes`, CPUWIN.C).
+- **`-sm256` is the same as `-sm0`**, though the help text gives 256 as the most: the number is kept in a byte. Seen: 4 KB for symbols with
+  0, 256 and 300, but 104 KB with 100 (CMDLINE.C).
+- After a complete `? :` an address with a `:` is refused for the rest of a C expression: `(1 ? 0 : 1) + *(int *)(ds:4)` gives "')'
+  expected". Seen (`conditionLevel`, CPARSE.C).
+- 32767 has the type `unsigned int` and not `int`. Seen (CPARSE.C).
+
+Read in the code only, not tried:
+
+- When the file of the keystroke log (`-k`) cannot be made, the debugger does not notice: it looks for 0, but `open()` gives -1
+  (`startRecording`, KEYLOG.C). Reading a block of memory from a file does not look at all (`loadBlock`, DUMPCMDS.C).
+- When there is no memory for the tables of the symbols, SYMLOAD.C goes on with a pointer of 0; in the profiler zeros then go over the
+  interrupt vectors, 4 bytes for each module.
+- A wait that goes over midnight never ends: the count of the BIOS starts at 0 again and does not reach the end (`waitTicks`, CLOCK.C).
+- The name of a DLL is used as the format of `sprintf()`, so a `%` in it does harm (`dllListLine`, MODWIN.C).
+- With a remote machine, a block that is read from a file into memory goes in parts of 122 bytes to addresses only 112 apart, so what
+  follows lies too low; a block that is written to a file has 10 bytes twice after each 122 (REMOTE.C).
+- Texts that can be longer than their room: the arguments of a mangled name above 128 bytes (UNMANGLE.C), a line of the log file above
+  119 characters (LOGWIN.C), a watch above 80 (WATCHES.C), the text of a breakpoint above 127 (BREAKWIN.C).
+- The profiler writes a `.TFA` file even when there is nothing to keep (AREAWIN.C), and after "Sort: Address" selects the line below the
+  area (`selectArea`).
+- More than five interrupts in a saved file go over the end of a table (INTCOUNT.C).
+
+## TDW.EXE and TD286.EXE
+
+All of this is read in the code, not tried. The places have a comment `bug (read, not run):`.
+
+- **F11 and F12 with a shift key are other keys in TDW.** Their codes are computed as if they followed F10's: Shift-F11 and Shift-F12 arrive as
+  Ctrl-F1 and Ctrl-F2, with Ctrl as Alt-F1 and Alt-F2, and Alt-F12 as Ctrl-Left (WINKEYS.C).
+- A command line of 32 words or more goes over the end of `argv[]` in TDW (WINMAIN.C).
+- A text of 80 characters or more that the program sends to the debugger's console goes over the end of `text[80]` (`remoteConsole`, TOOLS.C).
+- Addresses whose segments are 8000h or more apart are compared the wrong way round (`compareAddresses`, PROGMEM.C).
+- TD286's real-mode part: with `--s0` it tests a variable that has no value (`swapOut`), and it reads back as many bytes as the option says, not as many
+  as it has written (`swapIn`, TD286L.C). The two words of one interrupt vector are stored the wrong way round (SWITREAL.C).
 
 ## TD386, TDH386 and TDNMI
 

@@ -1,6 +1,7 @@
 /* target: ovr170_C222UNIT */
-/* Role: inline assembly encoder. Entry points: C_ENCODE_ASM_SYMBOL. Map of all sources:
-   docs/SOURCE-MAP.md. */
+/* Role: inline assembly: what the C front end does for names, members and jumps to labels
+   in asm statements. Entry points: C_ENCODE_ASM_SYMBOL, C_PARSE_ASM_MEMBER,
+   C_PARSE_ASM_JUMP. Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: front-end support for asm statements in C compiles (the C front end's
    symbol records, CSYM_POOL_SEG; ASMENC2.C holds the same three jobs for C++). The asm
@@ -21,10 +22,12 @@
    label known and adds a jump block to the function's flow graph. */
 #include <dos.h>
 #include "DATA.H"
+#include "OPCODE.H"
 #include "TOKEN.H"
 #include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "SYMCLASS.H"
 
 
 extern signed char COMPILER_MODE;
@@ -41,64 +44,65 @@ extern void far pascal RTL_ITOA10(int,char far *);
 extern unsigned int far pascal RTL_TOUPPER(int);
 extern void far cdecl REPORT_ERROR(unsigned int);
 #define NIB(n,s) ((unsigned char)(((n)>>(s))&15)+'a')
-/* Replaces the identifier in TOKEN_TEXT_BUFFER by its coded form (see the overview), if it
-   names a symbol of the current C scopes. The symbol is marked used and assigned
-   (CSYM_FLAGS 0xC0) and, unless flag 8 is set, 0x100 (probably "address taken"); its
-   variable entry gets one more use and VAR_FLAGS bit 2 ("in memory"), probably so the
-   register allocator keeps it out of registers. In assembly mode: a public data symbol
-   gets the data group prefix ("DGROUP:", string 0x38F8 is ":") and falls into the
-   external case, which writes the linker spelling (upper case for pascal, '@' for flag
-   0x2000, '_' under -u); statics, autos and parameters become the 1Ah marker; any other
-   class is "Improper use of a typedef symbol". Nothing changes for an unknown name. */
+/* C_ENCODE_ASM_SYMBOL: replaces the identifier in TOKEN_TEXT_BUFFER by its coded form
+   (see the overview), if it names a symbol of the current C scopes. The symbol is
+   marked used and assigned (CFLAG_USED, CFLAG_ASSIGNED) and, unless it was declared
+   register (CFLAG_REGISTER), gets flag 0x100 (probably "address taken"); its variable
+   entry gets one more use and VARF_IN_MEMORY, which keeps it out of registers. In
+   assembly mode: a public data symbol gets the data group prefix ("DGROUP:") and falls
+   into the external case, which writes the linker spelling (upper case for pascal, '@'
+   in front for flag 0x2000, else '_' in front unless underscores are switched off);
+   statics, autos and parameters become the 1Ah marker; any other class is "Improper
+   use of a typedef symbol". Nothing changes for an unknown name. */
 void far pascal C_ENCODE_ASM_SYMBOL(void)
 {
     long number;
     char far *p;
-    unsigned int entry,symbol;
+    unsigned int entry,name;
     register unsigned int record;
     register char near *dest;
-    symbol=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,0x31);
-    record=LOOKUP_SYMBOL(symbol,C_DECL_SCOPE,0);
+    name=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,TOK_IDENT);
+    record=LOOKUP_SYMBOL(name,C_DECL_SCOPE,0);
     if (record) {
-        CSYM_W(record,CSYM_FLAGS)|=0xC0;
-        if (!(CSYM_W(record,CSYM_FLAGS)&8)) CSYM_W(record,CSYM_FLAGS)|=0x100;
+        CSYM_W(record,CSYM_FLAGS)|=(CFLAG_ASSIGNED|CFLAG_USED);
+        if (!(CSYM_W(record,CSYM_FLAGS)&CFLAG_REGISTER)) CSYM_W(record,CSYM_FLAGS)|=0x100;
         TOKEN_TEXT_BUFFER[0]=0;
         entry=FIND_OR_ADD_VARIABLE(record,0,CSYM_B(record,CSYM_FLAGS));
         ++VAR_W(entry,VAR_USE_COUNT);
-        VAR_B(entry,VAR_FLAGS)|=4;
+        VAR_B(entry,VAR_FLAGS)|=VARF_IN_MEMORY;
         if (!COMPILER_MODE) {
             switch((unsigned int)CSYM_B(record,CSYM_CLASS)) {
-            case 1: case 2: case 3: case 4:
+            case SC_GLOBAL: case SC_EXTERN: case SC_STATIC: case SC_BLOCK_STATIC:
                 TOKEN_TEXT_BUFFER[0]='@';TOKEN_TEXT_BUFFER[1]='S';
                 TOKEN_TEXT_BUFFER[2]=NIB(record,12);TOKEN_TEXT_BUFFER[3]=NIB(record,8);
                 TOKEN_TEXT_BUFFER[4]=NIB(record,4);TOKEN_TEXT_BUFFER[5]=NIB(record,0);
                 TOKEN_TEXT_BUFFER[6]=(unsigned char)SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE))+'a';
                 TOKEN_TEXT_BUFFER[7]=0;
                 break;
-            case 5: case 6:
+            case SC_AUTO: case SC_PARAM:
                 TOKEN_TEXT_BUFFER[0]='@';TOKEN_TEXT_BUFFER[1]='V';
                 TOKEN_TEXT_BUFFER[2]=NIB(entry,12);TOKEN_TEXT_BUFFER[3]=NIB(entry,8);
                 TOKEN_TEXT_BUFFER[4]=NIB(entry,4);TOKEN_TEXT_BUFFER[5]=NIB(entry,0);
                 TOKEN_TEXT_BUFFER[6]=(unsigned char)SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE))+'a';
                 TOKEN_TEXT_BUFFER[7]=0;
                 break;
-            case 9:
+            case SC_ENUM_CONST:
                 RTL_ITOA10(CSYM_W(record,CSYM_OFFSET),TOKEN_TEXT_BUFFER);
                 break;
             }
         } else {
             switch((unsigned int)CSYM_B(record,CSYM_CLASS)) {
-                /* Falls into case 2 on purpose. */
-            case 1:
+                /* Falls into SC_EXTERN on purpose. */
+            case SC_GLOBAL:
                 if (TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)!=TK_FUNCTION && DATA_GROUP_NAME) {
                     STRING_COPY(TOKEN_TEXT_BUFFER,(char far *)MK_FP(STRING_POOL_SEG,DATA_GROUP_NAME));
                     STRING_APPEND(TOKEN_TEXT_BUFFER,(char near *)(STR_COLON_2));
                 }
-            case 2:
+            case SC_EXTERN:
                 dest=TOKEN_TEXT_BUFFER+STRING_LENGTH(TOKEN_TEXT_BUFFER);
                 p=(char far *)MK_FP(*((unsigned int near *)NAME_W(CSYM_W(record,CSYM_NAME),NAME_TEXT_BANK)),
                                    NAME_W(CSYM_W(record,CSYM_NAME),NAME_TEXT_OFFSET));
-                if (CSYM_W(record,CSYM_FLAGS)&0x400) {
+                if (CSYM_W(record,CSYM_FLAGS)&CFLAG_PASCAL) {
                     while (*p) *dest++=RTL_TOUPPER((int)*p++);
                     *dest++=0;
                 } else if (CSYM_W(record,CSYM_FLAGS)&0x2000) {
@@ -110,14 +114,14 @@ void far pascal C_ENCODE_ASM_SYMBOL(void)
                     STRING_COPY(dest,p);
                 }
                 break;
-            case 3: case 4: case 5: case 6:
+            case SC_STATIC: case SC_BLOCK_STATIC: case SC_AUTO: case SC_PARAM:
                 TOKEN_TEXT_BUFFER[0]=0x1A;
                 number=(unsigned int)entry;
                 TOKEN_TEXT_BUFFER[1]=NIB(number,12);TOKEN_TEXT_BUFFER[2]=NIB(number,8);
                 TOKEN_TEXT_BUFFER[3]=NIB(number,4);TOKEN_TEXT_BUFFER[4]=((unsigned char)number&15)+'a';
                 TOKEN_TEXT_BUFFER[5]=0;
                 break;
-            case 9:
+            case SC_ENUM_CONST:
                 RTL_ITOA10(CSYM_W(record,CSYM_OFFSET),TOKEN_TEXT_BUFFER);
                 break;
             default:
@@ -129,7 +133,6 @@ void far pascal C_ENCODE_ASM_SYMBOL(void)
 #undef NIB
 
 
-extern unsigned int NAME_POOL_SEG;
 extern int TOKEN_TYPE;
 extern long TOKEN_CONST_VALUE;
 extern unsigned char TOKEN_PUSHED_BACK;
@@ -139,29 +142,30 @@ extern int far pascal TOKEN_STARTS_TYPE(int);
 extern unsigned int far pascal PARSE_TYPE_NAME_PAREN(void);
 extern unsigned int far pascal LOOKUP_MEMBER(unsigned int,unsigned int,unsigned int);
 extern void far pascal BCC_LEX_SPECIAL(unsigned char);
-/* Handles '.' in an asm operand. Forms: ".member" or "(type).member" (token 1 is the
-   '('; the type must be a struct or union). If the name after the dot is a member (looked
-   up in the given type or the C scopes), TOKEN_TEXT_BUFFER becomes "+offset" (for C member
-   records MEMB_FLAGS holds the offset). Otherwise the '.' is passed on as an ordinary
-   character (BCC_LEX_SPECIAL). Returns 1 when done, 0 at end of line or ';' (tokens 7Ch
-   and 7), 2 after a syntax error. The token numbers are the asm scanner's (0x31 a name,
-   0x74..0x81 keyword classes). */
+/* C_PARSE_ASM_MEMBER: handles '.' in an asm operand. Forms: ".member" or
+   "(type).member" (the type must be a struct or union). If the name
+   after the dot is a member (looked up in the given type or the C scopes),
+   TOKEN_TEXT_BUFFER becomes "+offset" (for C member records MEMB_FLAGS holds the
+   offset). Otherwise the '.' is passed on as an ordinary character (BCC_LEX_SPECIAL).
+   Returns 1 when done, 0 at end of line (token 7Ch) or ';', 2 after a syntax error. The
+   token numbers are the asm scanner's (SCAN_ASM_TOKEN: TOK_IDENT a name, 74h to 81h
+   its classes of assembler words, which may also be member names). */
 int far pascal C_PARSE_ASM_MEMBER(void)
 {
-    unsigned int first,second;
-    register unsigned int node;
+    unsigned int name,member;
+    register unsigned int type;
     register int token;
     token=SCAN_ASM_TOKEN();
-    if(token==1) {
+    if(token==TOK_LPAREN) {
         if(!TOKEN_STARTS_TYPE(TOKEN_PUSHED_BACK!=0 ? (TOKEN_PUSHED_BACK=0,TOKEN_TYPE) : LEX_NEXT_TOKEN())) {
             REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
             return 2;
         }
-        node=PARSE_TYPE_NAME_PAREN();
-        if(!node) return 0;
-        if(TYPE_B(node,TYPE_KIND)!=TK_STRUCT && TYPE_B(node,TYPE_KIND)!=TK_UNION) {
+        type=PARSE_TYPE_NAME_PAREN();
+        if(!type) return 0;
+        if(TYPE_B(type,TYPE_KIND)!=TK_STRUCT && TYPE_B(type,TYPE_KIND)!=TK_UNION) {
             REPORT_ERROR(MSG_NOT_ALLOWED_TYPE);
-            node=0;
+            type=0;
         }
         if(TOKEN_TYPE!=TOK_IDENT) {
             REPORT_ERROR(MSG_INVALID_USE_DOT);
@@ -170,23 +174,23 @@ int far pascal C_PARSE_ASM_MEMBER(void)
         STRING_COPY(TOKEN_TEXT_BUFFER,(char far *)MK_FP(
             *((unsigned int near *)NAME_W((unsigned int)TOKEN_CONST_VALUE,NAME_TEXT_BANK)),
             NAME_W((unsigned int)TOKEN_CONST_VALUE,NAME_TEXT_OFFSET)));
-        token=49;
-    } else node=0;
+        token=TOK_IDENT;
+    } else type=0;
     switch(token) {
-    case 49: case 116: case 118: case 119: case 120: case 121:
+    case TOK_IDENT: case 116: case 118: case 119: case 120: case 121:
     case 122: case 123: case 124: case 125: case 126: case 127:
     case 128: case 129:
-        first=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,49);
-        second=LOOKUP_MEMBER(first,C_DECL_SCOPE,node);
-        if(second!=0) {
+        name=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,TOK_IDENT);
+        member=LOOKUP_MEMBER(name,C_DECL_SCOPE,type);
+        if(member!=0) {
             TOKEN_TEXT_BUFFER[0]='+';
-            RTL_ITOA10(MEMBER_W(second,MEMB_FLAGS),TOKEN_TEXT_BUFFER+1);
+            RTL_ITOA10(MEMBER_W(member,MEMB_FLAGS),TOKEN_TEXT_BUFFER+1);
         } else BCC_LEX_SPECIAL('.');
         break;
     default:
         BCC_LEX_SPECIAL('.');
         if(token==124) return 0;
-        else if(token==7) return 0;
+        else if(token==TOK_SEMICOLON) return 0;
     }
     return 1;
 }
@@ -197,25 +201,26 @@ extern unsigned int far pascal DECLARE_SYMBOL(unsigned int,unsigned int,unsigned
 extern unsigned int far pascal NEW_LABEL(void);
 extern unsigned int far pascal NEW_JUMP_BLOCK(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int);
 extern void far pascal APPEND_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int);
-/* A jump in asm code to the C label named in TOKEN_TEXT_BUFFER: appends '@' to the statement
-   text, finds or declares the label in the function scope (with a new code label), marks
-   it used, and adds a jump block of jump kind value (flag 0x100) at the current line to
-   the function's block chain. */
-void far pascal C_PARSE_ASM_JUMP(unsigned int value)
+/* C_PARSE_ASM_JUMP: a jump in asm code to the C label named in TOKEN_TEXT_BUFFER:
+   appends '@' to the statement text, finds or declares the label in the function scope
+   (with a new code label), marks it used, and adds a jump block of jump kind jump_kind
+   (a JUMP_ of OPCODE.H; the block gets BLOCKF_JUMP_FIXED) at the current line to the
+   function's block chain. */
+void far pascal C_PARSE_ASM_JUMP(unsigned int jump_kind)
 {
     unsigned int name;
     register unsigned int symbol;
-    register unsigned int node;
-    BCC_LEX_SPECIAL(0x40);
-    name=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,0x31);
+    register unsigned int block;
+    BCC_LEX_SPECIAL('@');
+    name=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,TOK_IDENT);
     symbol=LOOKUP_SYMBOL(name,C_FUNCTION_SCOPE,1);
     if(symbol==0) {
-        symbol=DECLARE_SYMBOL(name,C_FUNCTION_SCOPE,1,3,0,0,0);
+        symbol=DECLARE_SYMBOL(name,C_FUNCTION_SCOPE,1,SC_STATIC,0,0,0);
         CSYM_W(symbol,CSYM_LABEL)=NEW_LABEL();
     }
-    CSYM_W(symbol,CSYM_FLAGS)|=0x80;
-    node=NEW_JUMP_BLOCK(CSYM_W(symbol,CSYM_LABEL),TOKEN_FILE_NODE,TOKEN_LINE,TOKEN_FILE_NODE,TOKEN_LINE);
-    CNODE_W(node,CNODE_JUMP_KIND)=value;
-    CNODE_W(node,CNODE_FLAGS)|=0x100;
-    APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,node,LOOP_BLOCK_WEIGHT);
+    CSYM_W(symbol,CSYM_FLAGS)|=CFLAG_USED;
+    block=NEW_JUMP_BLOCK(CSYM_W(symbol,CSYM_LABEL),TOKEN_FILE_NODE,TOKEN_LINE,TOKEN_FILE_NODE,TOKEN_LINE);
+    CNODE_W(block,CNODE_JUMP_KIND)=jump_kind;
+    CNODE_W(block,CNODE_FLAGS)|=BLOCKF_JUMP_FIXED;
+    APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,block,LOOP_BLOCK_WEIGHT);
 }

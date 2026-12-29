@@ -459,8 +459,8 @@ WRITE_LINNUM_ENTRY:	inc	ax
 ; LINNUM_APPEND_ENTRY: add the line entry AX, BX (BX:DX with DX not 0) to the pending LINNUM
 ; record: 4 bytes in a 94h record, or 6 bytes in a 95h record when DX is not 0; a record of the
 ; other kind, or one with no room left, is flushed and a new one begun (NEXT_LINNUM_RECORD,
-; WRITE_LINNUM). On the 32-bit full-record path DI was already overwritten by the LES, so the new
-; record gets a wrong group index (an original bug).
+; WRITE_LINNUM). bug (seen by running): on the 32-bit full-record path DI was already
+; overwritten by the LES, so the new record gets a wrong group index.
 LINNUM_APPEND_ENTRY:	mov	cx, word ptr ds:[OBJ_BUFFER_USED]
 	and	dx, dx
 	je	@@1
@@ -528,8 +528,9 @@ FLUSH_PENDING_RECORD:	cmp	byte ptr ds:[PENDING_RECORD_TYPE], 0
 ; WRITE_HEX_BYTES, HEX_DIGIT: the hex text (handle AX, CL digits) added as CL/2 bytes to the
 ; pending record, which is begun as a COMENT (88h, attribute 40h, the class byte coming from the
 ; text) when none is pending; the record is left open. With CL below 2, HEX_BYTES_SETUP returns
-; with CX 0 and nothing set up, and the LOOP then runs 65536 times (an original bug, harmless if
-; ?DEBUG C text always has digits). HEX_DIGIT: AL = the value of the hex digit at DS:SI (upper or
+; with CX 0 and nothing set up, and the LOOP then runs 65536 times.
+; bug (seen by running): `?debug C E`, one digit, makes TASM crash and leaves an empty object file.
+; HEX_DIGIT: AL = the value of the hex digit at DS:SI (upper or
 ; lower case), SI advanced.
 WRITE_HEX_BYTES:	call	HEX_BYTES_SETUP
 @@1:	call	HEX_DIGIT

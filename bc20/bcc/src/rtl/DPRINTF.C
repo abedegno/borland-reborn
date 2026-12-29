@@ -14,7 +14,7 @@
    through stdio.  Callers: the diagnostic printer in diag/DIAGFMT.C (file
    name, line number and message of each error or warning) and the driver
    (DRVLINK prints the error total).  Nothing here has state. */
-/* CODE_39:000B..0030, Borland run-time library (Turbo C 2.01):
+/* Borland run-time library (Turbo C 2.01):
    void cdecl dprintf(char far *format, ...): passes the argument list to the
    console printf RTL_DVPRINTF (DVPRINTF). */
 extern void far pascal RTL_DVPRINTF(char far *format,char far *args);

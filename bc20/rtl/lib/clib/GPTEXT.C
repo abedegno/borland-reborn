@@ -20,7 +20,7 @@ int gettext(int left, int top, int right, int bottom, void *dest)
 }
 
 /* copies to the screen.
-   bug: it does not check the box as gettext does, so a wrong one writes outside the
+   bug (seen by running): it does not check the box as gettext does, so a wrong one writes outside the
    screen, and the result is always 1. */
 int puttext(int left, int top, int right, int bottom, void *source)
 {

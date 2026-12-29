@@ -50,7 +50,7 @@
 #define EMPTY_PLACE	5			/* column and row for an input that no menu opens (inferred) */
 #define DRAWING_PAUSE	10			/* milliseconds */
 
-extern int waitInRegisters(void);		/* 129E:0449 */
+extern int waitInRegisters(void);
 
 static int selectedLine;			/* of the list of windows: 1 is the user's screen */
 int saveProjectNow;			/* the boxes of the dialog Save */
@@ -117,7 +117,7 @@ static int near pressMouse(int order)
 			else if (OF(w, inspector) && pressed) shownInspector = OF(w, inspector);
 			else obeyWithoutText(order);
 			if (ROW_OF(at) == 0 && pressed) pushKey(command(ORDER_DRAG_TITLE));
-			return OF(w, kind)->help;
+			return OF(w, kind)->part;
 		}
 	}
 	obeyWithoutText(order);
@@ -200,7 +200,7 @@ int doOrder(register int order)
 		case ORDER_NOTHING:
 			return STAY;
 		case DONE:
-			return windowCount ? OF(activeWindow, kind)->help : PART_MENUS;
+			return windowCount ? OF(activeWindow, kind)->part : PART_MENUS;
 		case ORDER_WINDOW_1:
 		case ORDER_WINDOW_1 + 1:
 		case ORDER_WINDOW_1 + 2:
@@ -215,7 +215,7 @@ int doOrder(register int order)
 				if (OF(w, number) == number) {
 					if (OF(w, editor)) EDITED_WINDOW = OF(w, editor);
 					if (OF(w, inspector)) shownInspector = OF(w, inspector);
-					return OF(w, kind)->help;
+					return OF(w, kind)->part;
 				}
 			}
 			break;
@@ -236,7 +236,7 @@ int doOrder(register int order)
 			if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) return runFromStart(order);
 			return continueProgram(order);
 		case ORDER_RESET:
-			restoreDebugger();
+			programReset();
 			checkNewerFiles();
 			return DONE;
 		case ORDER_EVALUATE:
@@ -447,7 +447,7 @@ int commandListWindows(void)
 			w = windowOfLine(line);
 			if (OF(w, editor)) EDITED_WINDOW = OF(w, editor);
 			if (OF(w, inspector)) shownInspector = OF(w, inspector);
-			return OF(w, kind)->help;
+			return OF(w, kind)->part;
 		}
 		reopenRecord(recordCount(EDITOR_WINDOW) - (line - windowCount - 1), EDITOR_WINDOW);
 		return DONE;
@@ -732,7 +732,7 @@ int sizeMoveCommand(void)
 	done = 0;
 	kind = OF(activeWindow, kind);
 	closeMenus(-1);
-	raiseNewWindow(activeWindow);
+	putWindowOnTop(activeWindow);
 	flags = allowed = OF(activeWindow, flags);
 	OF(activeWindow, flags) = allowed = flags & (CAN_MOVE | HAS_CORNER);
 	if (kind->flags & HAS_SHADOW) closeBothShadows();
@@ -969,7 +969,7 @@ void runMenusAndWindows(register int part)
 
 	if (CATCH_ERROR()) part = PART_MENUS;
 	for (;;) {
-		if (part == STAY || part == PART_WINDOW) part = windowCount ? OF(activeWindow, kind)->help : PART_MENUS;
+		if (part == STAY || part == PART_WINDOW) part = windowCount ? OF(activeWindow, kind)->part : PART_MENUS;
 		if (part < 0) {
 			enableEditing();
 			part = doOrder(part);
@@ -1005,7 +1005,7 @@ void runMenusAndWindows(register int part)
 					break;
 				}
 				for (w = 0; OF(w, editor) != EDITED_WINDOW; w++);
-				raiseNewWindow(w);
+				putWindowOnTop(w);
 				part = workEdit(EDITED_WINDOW);
 				break;
 			case PART_MESSAGES:
@@ -1017,7 +1017,7 @@ void runMenusAndWindows(register int part)
 				part = keyInOutput();
 				break;
 			case PART_WATCHES:
-				raiseNewWindow(topOfKind(WATCH_WINDOW));
+				putWindowOnTop(topOfKind(WATCH_WINDOW));
 				part = visitWatches();
 				break;
 			case PART_HELP:
@@ -1036,7 +1036,7 @@ void runMenusAndWindows(register int part)
 				break;
 			case PART_INSPECTOR:
 				for (w = 0; OF(w, inspector) != shownInspector; w++);
-				raiseNewWindow(w);
+				putWindowOnTop(w);
 				part = useInspector();
 				break;
 			case PART_PROJECT:

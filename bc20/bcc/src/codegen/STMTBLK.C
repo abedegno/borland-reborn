@@ -13,11 +13,10 @@
    them do nothing (and release the expression pool with RESET_EXPR_POOL_ALT) while
    NO_ERRORS_YET is clear, i.e. once an error has stopped code generation. Expressions go
    through LOWER_EXPRESSION (expr/LOWEREXP.C) first, which turns C++ trees into the shapes
-   the back end knows. The existing comment above each function starts with its offset in
-   the original module.
-   A 'record' argument (struct SourceLocation) is a source location: 'first' the file,
-   'second' the line (0 for none); together with CURRENT_TOKEN_FILE/LINE it becomes the
-   line-mark ops (op 1) at the start of the new block. BCC_PARSE_BUFFER holds what
+   the back end knows.
+   A 'record' argument (struct SourceLocation) is a source location: 'file' the file,
+   'line' the line (0 for none); together with CURRENT_TOKEN_FILE/LINE it becomes the
+   line-mark ops (OP_LINE) at the start of the new block. BCC_PARSE_BUFFER holds what
    INIT_FUNCTION_STATE returned (always 1) and only says that a function is open.
    The MAKE_* functions return the new block without appending it (the caller places it
    later, e.g. with SPLICE_STATEMENT_CHAIN); the APPEND_* ones append it at once. */
@@ -26,7 +25,7 @@
 #include "POOL.H"
 #define STORAGE_FLAGS(n) (*(unsigned char far *)MK_FP(STORAGE_POOL_SEG,((n)&0xFFFE)+8))
 
-/* A new label block (NEW_LABEL), or zero while code generation is off. */
+/* NEW_LABEL_IF_ENABLED: a new label block (NEW_LABEL), or zero while code generation is off. */
 unsigned int far pascal NEW_LABEL_IF_ENABLED(void)
 {
     return NO_ERRORS_YET ? NEW_LABEL() : 0;
@@ -39,19 +38,19 @@ unsigned int far pascal NEW_LABEL_IF_ENABLED(void)
    -V mode, see cpp/CPPCTOR.C), that segment becomes CODE_SEGMENT_ID first. */
 void far pascal START_FUNCTION_STATE(void)
 {
-    unsigned int type,name,stream;
+    unsigned int type,storage,segment;
 
     if(NO_ERRORS_YET) {
         type=SYM_W(BCC_TREE_SPECIAL,SYM_TYPE);
-        name=PREPARE_SYMBOL(BCC_TREE_SPECIAL);
+        storage=PREPARE_SYMBOL(BCC_TREE_SPECIAL);
         if(VTABLE_MODE==3) {
-            stream=(unsigned int)GET_SYMBOL_SEGMENT_HOOK(name);
-            if(stream!=0xFFFF && stream!=CODE_SEGMENT_ID) {
-                CODE_SEGMENT_ID=stream;
+            segment=(unsigned int)GET_SYMBOL_SEGMENT_HOOK(storage);
+            if(segment!=0xFFFF && segment!=CODE_SEGMENT_ID) {
+                CODE_SEGMENT_ID=segment;
                 CURRENT_SOURCE_FILE=CLONE_NODE_KEEP_SERIAL(CURRENT_SOURCE_FILE);
             }
         }
-        BCC_PARSE_BUFFER=INIT_FUNCTION_STATE(name,TYPE_W(type,TYPE_TARGET),TYPE_W(type,TYPE_PARAMS),
+        BCC_PARSE_BUFFER=INIT_FUNCTION_STATE(storage,TYPE_W(type,TYPE_TARGET),TYPE_W(type,TYPE_PARAMS),
             TYPE_B(type,TYPE_CALL_CONV),TYPE_B(type,TYPE_FUNC_FLAGS),CODE_SEGMENT_ID,CURRENT_SOURCE_FILE,
             FUNCTION_DEF_LINE,FUNCTION_DEF_POSITION);
         POOL_TRIM((unsigned int far *)&CONTEXT_SEG,100);
@@ -67,9 +66,9 @@ void far pascal FINISH_FUNCTION_STATE(void)
         FINISH_FUNCTION_BLOCKS(BCC_PARSE_BUFFER,CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
 }
 
-/* Makes the scope entry block of CURRENT_SCOPE, linked under the parent scope's entry block,
-   stores it in SCOPE_ENTER_BLOCK and appends it to the function's block list. Zero while code
-   generation is off. */
+/* APPEND_SCOPE_ENTER_BLOCK: makes the scope entry block of CURRENT_SCOPE, linked under
+   the parent scope's entry block, stores it in SCOPE_ENTER_BLOCK and appends it to the
+   function's block list. Zero while code generation is off. */
 void far pascal APPEND_SCOPE_ENTER_BLOCK(void)
 {
     if(NO_ERRORS_YET) {
@@ -78,21 +77,21 @@ void far pascal APPEND_SCOPE_ENTER_BLOCK(void)
     } else SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK)=0;
 }
 
-/* Appends the scope exit block that belongs to CURRENT_SCOPE's entry block. */
+/* APPEND_SCOPE_EXIT_BLOCK: appends the scope exit block that belongs to CURRENT_SCOPE's entry block. */
 void far pascal APPEND_SCOPE_EXIT_BLOCK(void)
 {
     if(NO_ERRORS_YET)
         APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,NEW_SCOPE_EXIT_BLOCK(SCOPE_W(CURRENT_SCOPE,SCOPE_ENTER_BLOCK)),LOOP_NEST_FACTOR);
 }
 
-/* APPEND_SWITCH_BLOCK: switch statement head: a switch block evaluating selector 'value'
+/* APPEND_SWITCH_BLOCK: switch statement head: a switch block evaluating selector 'selector'
    (NEW_SWITCH_BLOCK). Returns the block, later completed by SET_SWITCH_INFO_IF_ENABLED. */
-unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int value,struct SourceLocation record)
+unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int selector,struct SourceLocation record)
 {
     unsigned int result;
 
     if(NO_ERRORS_YET) {
-        result=NEW_SWITCH_BLOCK(LOWER_EXPRESSION(value),record.file,record.line,
+        result=NEW_SWITCH_BLOCK(LOWER_EXPRESSION(selector),record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
         APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
     } else {
@@ -102,63 +101,64 @@ unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int value,struct SourceLoca
     return result;
 }
 
-/* Gives the first switch block of the chain at start its default target (value1, as an
-   unconditional jump) and its case list (value2). */
-void far pascal SET_SWITCH_INFO_IF_ENABLED(unsigned int start,unsigned int value1,unsigned int value2)
+/* SET_SWITCH_INFO_IF_ENABLED: gives the first switch block of block chain 'chain' its
+   default target ('default_label', as an unconditional jump) and its case list
+   ('case_list'). */
+void far pascal SET_SWITCH_INFO_IF_ENABLED(unsigned int chain,unsigned int default_label,unsigned int case_list)
 {
-    if(NO_ERRORS_YET) SET_SWITCH_BLOCK_INFO(start,value1,value2);
+    if(NO_ERRORS_YET) SET_SWITCH_BLOCK_INFO(chain,default_label,case_list);
 }
 
-/* APPEND_JUMP_IF_FALSE_BLOCK: appends 'if condition 'first' is false, jump to label
-   block 'second'' (NEW_BRANCH_BLOCK with 0). */
-void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int first,unsigned int second,struct SourceLocation record)
+/* APPEND_JUMP_IF_FALSE_BLOCK: appends 'if condition 'condition' is false, jump to label
+   block 'label'' (NEW_BRANCH_BLOCK with 0). */
+void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int condition,unsigned int label,struct SourceLocation record)
 {
     unsigned int result;
 
     if(NO_ERRORS_YET) {
-        result=NEW_BRANCH_BLOCK(0,LOWER_EXPRESSION(first),second,record.file,record.line,
+        result=NEW_BRANCH_BLOCK(0,LOWER_EXPRESSION(condition),label,record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
         APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
     } else RESET_EXPR_POOL_ALT();
 }
 
 /* MAKE_JUMP_IF_TRUE_BLOCK: returns, without appending, the blocks for 'if condition
-   'first' is true, jump to label block 'second''; line marks only when 'record' has a
+   'condition' is true, jump to label block 'label''; line marks only when 'record' has a
    line. */
-unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int first,unsigned int second,struct SourceLocation record)
+unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int condition,unsigned int label,struct SourceLocation record)
 {
     unsigned int converted;
 
     if(NO_ERRORS_YET) {
-        converted=LOWER_EXPRESSION(first);
+        converted=LOWER_EXPRESSION(condition);
         return record.line ?
-            NEW_BRANCH_BLOCK(1,converted,second,record.file,record.line,
+            NEW_BRANCH_BLOCK(1,converted,label,record.file,record.line,
                 CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE) :
-            NEW_BRANCH_BLOCK(1,converted,second,0,0,0,0);
+            NEW_BRANCH_BLOCK(1,converted,label,0,0,0,0);
     } else RESET_EXPR_POOL_ALT();
     return 0;
 }
 
 /* APPEND_JUMP_IF_TRUE_BLOCK: the same, appended at once. */
-void far pascal APPEND_JUMP_IF_TRUE_BLOCK(unsigned int first,unsigned int second,struct SourceLocation record)
+void far pascal APPEND_JUMP_IF_TRUE_BLOCK(unsigned int condition,unsigned int label,struct SourceLocation record)
 {
     unsigned int result;
 
     if(NO_ERRORS_YET) {
-        result=NEW_BRANCH_BLOCK(1,LOWER_EXPRESSION(first),second,record.file,record.line,
+        result=NEW_BRANCH_BLOCK(1,LOWER_EXPRESSION(condition),label,record.file,record.line,
             CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE);
         APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
     } else RESET_EXPR_POOL_ALT();
 }
 
-/* APPEND_JUMP_BLOCK: appends an unconditional jump to label block 'value' (goto, break,
+/* APPEND_JUMP_BLOCK: appends an unconditional jump to label block 'label' (goto, break,
    continue), with 'record' as both line marks. */
-void far pascal APPEND_JUMP_BLOCK(unsigned int value,struct SourceLocation record)
+void far pascal APPEND_JUMP_BLOCK(unsigned int label,struct SourceLocation record)
 {
     unsigned int result;
 
     if(NO_ERRORS_YET) {
-        result=NEW_JUMP_BLOCK(value,record.file,record.line,
+        result=NEW_JUMP_BLOCK(label,record.file,record.line,
             record.file,record.line);
         APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,result,LOOP_NEST_FACTOR);
     }
@@ -229,19 +229,19 @@ void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int node,struct SourceLocation
     } else RESET_EXPR_POOL_ALT();
 }
 
-/* APPEND_BLOCK_IF_NONZERO: appends block (chain) 'value' when it is not 0. */
-void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int value)
+/* APPEND_BLOCK_IF_NONZERO: appends block (chain) 'block' when it is not 0. */
+void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int block)
 {
-    if(NO_ERRORS_YET && value) APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,value,LOOP_NEST_FACTOR);
+    if(NO_ERRORS_YET && block) APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,block,LOOP_NEST_FACTOR);
 }
 
-/* APPEND_BLOCK_AND_MARK: appends block 'value' and sets its CNODE_FLAGS bit 1
+/* APPEND_BLOCK_AND_MARK: appends block 'block' and sets its CNODE_FLAGS bit 1
    (SET_BLOCK_1C_FLAG_1). */
-void far pascal APPEND_BLOCK_AND_MARK(unsigned int value)
+void far pascal APPEND_BLOCK_AND_MARK(unsigned int block)
 {
     if(NO_ERRORS_YET) {
-        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,value,LOOP_NEST_FACTOR);
-        SET_BLOCK_1C_FLAG_1(value);
+        APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,block,LOOP_NEST_FACTOR);
+        SET_BLOCK_1C_FLAG_1(block);
     }
 }
 
@@ -288,14 +288,14 @@ unsigned int far pascal SELECT_SYMBOL_STREAM(register unsigned int symbol)
     return previous;
 }
 
-/* SET_STREAM: switches output to segment 'value' (STREAM_HOOK). */
-void far pascal SET_STREAM(unsigned int value)
+/* SET_STREAM: switches output to segment 'segment' (STREAM_HOOK). */
+void far pascal SET_STREAM(unsigned int segment)
 {
-    if(NO_ERRORS_YET) STREAM_HOOK(value);
+    if(NO_ERRORS_YET) STREAM_HOOK(segment);
 }
 
-/* EMIT_ZERO_BYTES: emits 'count' zero bytes to the current output (as
-   the existing comment says); cpp/CPPINIT.C uses it to fill uninitialised parts of data. */
+/* EMIT_ZERO_BYTES: emits 'count' zero bytes to the current output; cpp/CPPINIT.C uses it
+   to fill uninitialised parts of data. */
 void far pascal EMIT_ZERO_BYTES(unsigned int count)
 {
     unsigned int index;

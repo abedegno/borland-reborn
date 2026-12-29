@@ -24,7 +24,7 @@
 #define PART_INSPECTOR	17		/* shownInspector */
 #define PART_PROJECT	18
 
-/* Orders are the numbers of keys that no part uses itself; the table at DS:235E gives them, statusItem.key and
+/* Orders are the numbers of keys that no part uses itself; the table of KEYTABLE.C gives them, statusItem.key and
    rightButtonDoes have them, too. STATLINE.H has the names of those that stand in the last line of the screen,
    DEBUGGER.H and TRANSFER.H of others */
 #define ORDER_QUIT		(-126)
@@ -74,16 +74,16 @@
 #define ORDER_ADD_WATCH_EMPTY	(-45)
 #define ORDER_INSPECT_EMPTY	(-44)
 
-/* ---- MAINLOOP.C (1268). match: in the order of the overlay's stub */
-extern int doOrder(int order);				/* 024B: gives what comes next */
-extern int isSpecialWindow(windowHandle window);	/* 1486: clipboard, notes, or the output of a transfer program */
-extern int shiftActiveWindow(int top, int bottom, int left, int right);	/* 0E04: moves its edges, down or to the right. 1: draw its contents */
-extern int moveWindow(int order);			/* 0E5A: follows the mouse, that is down on the frame: one of ORDER_DRAG_ */
-extern void runMenusAndWindows(int part);		/* 17AB: does not return */
+/* ---- MAINLOOP.C. match: in the order of the overlay's stub */
+extern int doOrder(int order);				/* gives what comes next */
+extern int isSpecialWindow(windowHandle window);	/* clipboard, notes, or the output of a transfer program */
+extern int shiftActiveWindow(int top, int bottom, int left, int right);	/* moves its edges, down or to the right. 1: draw its contents */
+extern int moveWindow(int order);			/* follows the mouse, that is down on the frame: one of ORDER_DRAG_ */
+extern void runMenusAndWindows(int part);		/* does not return */
 
-/* ---- COMMANDS.C (1270); MENUCMDS.H has the others */
-extern int toErrorLine(int step);			/* 000A: the next message (1) or the one before (-1), and its place in the editor */
-extern void fillTransfers(menu far *opening);		/* 007C */
-extern int switchOptionCommand(void);			/* 00C6 */
+/* ---- COMMANDS.C; MENUCMDS.H has the others */
+extern int toErrorLine(int step);			/* the next message (1) or the one before (-1), and its place in the editor */
+extern void fillTransfers(menu far *opening);
+extern int switchOptionCommand(void);
 
 #endif

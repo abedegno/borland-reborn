@@ -36,10 +36,11 @@
 #include "ERRORBOX.H"
 #include "PROJFILE.H"
 #include "MENUCMDS.H"
+#include "MENUS.H"
 #include "BREAKS.H"
 #include "TRANSFER.H"
 
-extern int screenMode;				/* DS:009C: the video mode that the user wants, or ANY_MODE */
+extern int screenMode;				/* the video mode that the user wants, or ANY_MODE */
 #define ANY_MODE	0xFF
 
 static int creditsShown;	/* the second page of the dialog About */
@@ -47,6 +48,7 @@ int lcdColours;			/* the switch /L: grey instead of colours */
 
 static int secondChosen = 0;
 
+/* makes the other adapter the one in use, by the bit of the BIOS's equipment word that says colour or monochrome, and sets MODE on it */
 static void near setVideoMode(int mode)
 {
 	*(int far *)(biosData + BD_EQUIPMENT) ^= 0x10;
@@ -109,6 +111,7 @@ static int near chooseMode(void)
 	return 1;
 }
 
+/* keeps the state of the screen as it was found, and chooses the IDE's mode */
 static void near startVideo(void)
 {
 	getScreenState(&originalScreen);
@@ -124,7 +127,7 @@ void leaveForGood(register int code)
 		releaseBreak(1);
 		restoreErrorHandler();
 		switchInt9();
-		restoreEmulatorVector();
+		restoreDispatchVector();
 		C0_TERMINATE(1);
 	}
 	endIde(code);
@@ -140,6 +143,7 @@ int commandAbout(void)
 #define NAMES_LETTER	'I'		/* Alt-I shows more text */
 #define NAMES_SCAN_CODE	0x1700
 
+/* the control of the dialog About that draws itself: its two texts appear only after Alt-I */
 void drawAbout(void far *control, register int event)
 {
 	addLetter(NAMES_LETTER);
@@ -211,7 +215,7 @@ static int near openFirstProject(void)
 	struct ffblk found;
 	register int command;
 
-	disabledCommands |= 0xE0000L;
+	disabledCommands |= COMMAND_BIT(CB_ADD_ITEM) | COMMAND_BIT(CB_DELETE_ITEM) | COMMAND_BIT(CB_INCLUDES);
 	GET_DTA(&dta);
 	SET_DTA(&found);
 	if (givenFile[0]) {
@@ -259,8 +263,8 @@ int startDesktop(void)
 	makeBreakpoints();
 	activeWindow = NO_WINDOW;
 	if ((command = openFirstFiles(openFirstProject())) == -1 && !configured && !batchMode && !(int)anyProjectLoaded) {
-		readTransfers();
+		countInstalledPrograms();
 		command = commandAbout();
-	} else readTransfers();
+	} else countInstalledPrograms();
 	return command;
 }

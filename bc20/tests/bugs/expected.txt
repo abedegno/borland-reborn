@@ -1,0 +1,319 @@
+=== bcc
+--- inline functions
+CASE 0
+inlstmt.cpp:
+	call	near ptr @h$qi
+CASE 1
+inlstmt.cpp:
+[stopped after 10 seconds]
+CASE 2
+inlstmt.cpp:
+[stopped after 10 seconds]
+CASE 3
+inlstmt.cpp:
+	call	near ptr @h$qi
+CASE 4
+inlstmt.cpp:
+	call	near ptr @Foo@$bctr$qi
+CASE 1 with -vi-, without expansion
+inlstmt.cpp:
+	call	near ptr @@f$qi
+	call	near ptr @h$qi
+inlelse.cpp:
+inlelse.cpp:
+Error inlelse.cpp 2: Misplaced else in function f(int)
+*** 1 errors in Compile ***
+--- comparisons with a constant at the end of the range
+cmp.c:
+Warning cmp.c 11: Constant out of range in comparison in function f
+Warning cmp.c 12: Constant out of range in comparison in function f
+Warning cmp.c 18: Constant out of range in comparison in function f
+Warning cmp.c 32: Constant out of range in comparison in function left
+cmpcpp.cpp:
+Warning cmpcpp.cpp 6: Constant out of range in comparison in function f(char,unsigned char,int,unsigned int,char near*)
+Warning cmpcpp.cpp 13: Constant out of range in comparison in function f(char,unsigned char,int,unsigned int,char near*)
+Warning cmpcpp.cpp 17: Constant out of range in comparison in function f(char,unsigned char,int,unsigned int,char near*)
+Warning cmpcpp.cpp 20: Constant out of range in comparison in function f(char,unsigned char,int,unsigned int,char near*)
+--- __emit__
+CASE 0
+emit.c:
+Warning emit.c 18: Parameter 'a' is never used in function f
+CASE 1
+emit.c:
+Fatal emit.c 6: Bad call of intrinsic function in function f
+*** 1 errors in Compile ***
+CASE 2
+emit.c:
+Warning emit.c 18: Parameter 'a' is never used in function f
+CASE 6
+emit.c:
+Fatal emit.c 16: Bad call of intrinsic function in function f
+*** 1 errors in Compile ***
+CASE 3, -j4
+emit.c:
+Error emit.c 10: Illegal parameter to __emit__ in function f
+Error emit.c 10: Illegal parameter to __emit__ in function f
+Error emit.c 10: Illegal parameter to __emit__ in function f
+Error emit.c 10: Illegal parameter to __emit__ in function f
+Error emit.c 10: Too many error or warning messages in function f
+*** 5 errors in Compile ***
+CASE 3, -j0
+more than 1000 times: Error emit.c 10: Illegal parameter to __emit__ in function f
+   1 Error emit.c 10: Illegal parameter to __emi
+--- options after the first file name
+-v: 
+-v-: 
+-Yo: Error main.c: Overlays only supported in medium, large, and huge memory models
+Error second.c: Overlays only supported in medium, large, and huge memory models
+-a: Error: Incorrect command line option: -a
+-d: Error: Incorrect command line option: -d
+-f: Error: Incorrect command line option: -f
+-k: Error: Incorrect command line option: -k
+-l: Error: Incorrect command line option: -l
+-p: Error: Incorrect command line option: -p
+-w: Error: Incorrect command line option: -w
+-y: Error: Incorrect command line option: -y
+-G: Error: Incorrect command line option: -G
+-K: Error: Incorrect command line option: -K
+-O: Error: Incorrect command line option: -O
+-Z: Error: Incorrect command line option: -Z
+-Dx: Error: Incorrect command line option: -Dx
+-Ix: Error: Incorrect command line option: -Ix
+-e: Error: Incorrect command line option: -e
+--- an unknown name in #pragma warn
+warn.c:
+=== tlink
+--- a communal name of two kinds
+exit code 0
+Warning: _SHARED conflicts with module DEFS in module USER
+exit code 0
+SAME the offsets of _one, _two, _three: ['0x19', '0x2a', '0x3b']
+OTHER the offsets of _one, _two, _three: ['0x2a', '0x3b', '0x48']
+--- segments, repeated data, unknown records
+Assembling file:   MANY.ASM
+Error messages:    None
+Warning messages:  None
+Passes:            1
+Remaining memory:  438k
+MANY:
+exit code 0
+FIRST:
+exit code 0
+SECOND:
+exit code 0
+ODD:
+exit code 0
+MANY: segments 1 to 4: (257, 258, 259, 260)  segments 256 to 260: (256,)
+FIRST relocations: 200  bytes of the header: 1024  the program starts with eb fe 34 12
+SECOND relocations: 200  bytes of the header: 512  the program starts with 01 00 ca 03
+ODD: the image is 
+GROUP:
+Error: Segment BIG exceeds 64K
+Error: Group GRP exceeds 64K
+exit code 2
+ALONE:
+Error: Segment BIG exceeds 64K
+exit code 2
+/?: exit code 2
+=== tlwin
+HEAPDEC:
+exit code 0
+HEAPZERO:
+exit code 0
+HEAPHEX:
+exit code 0
+HEAP08:
+exit code 0
+ORDGAP:
+exit code 0
+ORDLOW:
+exit code 0
+ORDHIGH:
+Warning: Duplicate ordinal (1) in exports
+Warning: Duplicate ordinal (2) in exports
+exit code 0
+SEGPLAIN:
+exit code 0
+SEGNUM:
+exit code 0
+EXPNAME:
+exit code 0
+EXPORD:
+exit code 0
+EXPRES:
+exit code 0
+NOTHR:
+exit code 0
+THR0F1:
+Error: Fixup overflow at _TEXT:0004, target = _BSS:0025 in module THR0F1
+exit code 1
+THR1F1:
+exit code 0
+THR0F0:
+exit code 0
+THR1F0:
+Error: Fixup overflow at _TEXT:0004, target = _DATA:0025 in module THR1F0
+exit code 1
+HEAPSIZE 12: the header has 12
+HEAPSIZE 012: the header has 112
+HEAPSIZE 0x12: the header has 18
+HEAPSIZE 08: the header has 88
+ORDGAP (1, 2, 250) entry table: 02 01 03 01 00 03 02 00 f7 00 01 01 03 03 00 00 00 names: [('ORDGAP', 0), ('ONE', 1), ('TWO', 2), ('THREE', 250)] [('x', 0)]
+ORDLOW (1, 2, 300) entry table: 02 01 03 01 00 03 02 00 29 00 01 01 03 03 00 00 00 names: [('ORDLOW', 0), ('ONE', 1), ('TWO', 2), ('THREE', 300)] [('x', 0)]
+ORDHIGH (1, 2, 40000) entry table: 3f 00 01 01 03 03 00 00 00 names: [('ORDHIGH', 0), ('ONE', 1), ('TWO', 2), ('THREE', 40000)] [('x', 0)]
+SEGPLAIN segment table: [('0x1', '0x10', '0xc40', '0x10'), ('0x2', '0x10', '0xc61', '0x10')]
+SEGNUM segment table: [('0x1', '0x10', '0xc40', '0x10'), ('0x2', '0x10', '0xc61', '0x10')]
+EXPNAME resident: [('EXPNAME', 0), ('ONE', 1)] not resident: [('x', 0)] entry table: 01 01 03 01 00 00 00
+EXPORD resident: [('EXPORD', 0), ('ONE', 1)] not resident: [('x', 0)] entry table: 01 01 03 01 00 00 00
+EXPRES resident: [('EXPRES', 0), ('ONE', 1)] not resident: [('x', 0)] entry table: 01 01 03 01 00 00 00
+NOTHR the word is 2500
+THR0F1 the word is 0000
+THR1F1 the word is 2500
+THR0F0 the word is 2500
+THR1F0 the word is 0000
+NOTHR as a DOS program: the word is 2500
+THR0F1 as a DOS program: the word is 3500
+THR1F1 as a DOS program: the word is 2500
+THR0F0 as a DOS program: the word is 0500
+THR1F0 as a DOS program: the word is 3500
+=== tasm
+LINELOW: exit code 0
+LINEHIGH: exit code 0
+COMENT0: exit code 0
+emu2: error, unimplemented opcode FF at cs:ip = 1DFD:03CB
+COMENT1: exit code 1
+LINELOW
+   record 94h, group 0001h, segment 1, 254 lines
+   record 94h, group 0001h, segment 1, 146 lines
+LINEHIGH
+   record 95h, group 0001h, segment 1, 169 lines
+   record 95h, group 049Fh, segment 1, 1 lines
+   record 95h, group 0001h, segment 1, 169 lines
+   record 95h, group 08A8h, segment 1, 1 lines
+   record 95h, group 0001h, segment 1, 60 lines
+COMENT0
+   80: 03 58 2e 43
+   88: 00 00 54 75 72 62 6f 20 41 73 73 65 6d 62 6c 65 72 20 20 56 65 72 73 69 6f 6e 20 32 2e 35 31
+   88: 40 e9
+   96: 00
+   88: 40 a1
+   96: 05 5f 54 45 58 54 04 43 4f 44 45
+   98: 28 01 00 02 03 01
+   88: 40 e9 41 42
+   A0: 01 00 00 90
+   8A: 00
+COMENT1
+PLAINL:
+LAST is defined
+NESTS:
+LAST is defined
+NESTL:
+Syntax:  TASM [options] source [,object] [,listing] [,xref]
+=== make
+--- .IGNORE
+PLAIN.MAK: 
+Touch  Version 3.0  Copyright (c) 1991 Borland International
+Unable to open file A.OUT
+MAKE  Version 3.5  Copyright (c) 1991 Borland International
+	D:\BIN\TOUCH.COM A.OUT
+IGNORE.MAK: 
+MAKE  Version 3.5  Copyright (c) 1991 Borland International
+	D:\BIN\TOUCH.COM B.OUT
+--- a space before the )
+SPACE0.MAK: -n
+MAKE  Version 3.5  Copyright (c) 1991 Borland International
+	echo abc
+SPACE1.MAK: -n
+MAKE  Version 3.5  Copyright (c) 1991 Borland International
+[stopped after 5 seconds]
+--- a replacement
+SUBST.MAK: -n
+MAKE  Version 3.5  Copyright (c) 1991 Borland International
+	echo one.c two.c
+	echo one.obj
+	echo one.obj two.obj
+--- a comment at the end
+END0.MAK: -n
+MAKE  Version 3.5  Copyright (c) 1991 Borland International
+	echo x
+END1.MAK: -n
+MAKE  Version 3.5  Copyright (c) 1991 Borland International
+[stopped after 5 seconds]
+END2.MAK: -n
+MAKE  Version 3.5  Copyright (c) 1991 Borland International
+	echo x
+=== rtl
+Warning rtl1.c 37: Code has no effect in function main
+ftell: 1 (right: 1), after the handle is closed -20 (right: -1)
+fgetc, unbuffered: 65 66, when read gives -1: 66 (right: -1)
+fgetc, buffered, after the handle is closed: -1 (right: -1)
+fwrite, unbuffered, text, after the handle is closed: 3 (right: 0)
+fwrite, unbuffered, binary, after the handle is closed: 3 (right: 0)
+isatty(99): 0, and with another value in DX 128 (right: 0 and 0), errno 0 (right: 6)
+open with permission 0: handle 5, errno 2, file there
+calloc(16385, 4): NULL
+fdopen gave 10 streams; the last is entry 19 of 20
+4 arguments: [one] [two] [three four] [five]
+2 arguments: [a] [b]
+1 arguments: [x]
+a buffer of 5: 5 characters read
+a buffer of 2: 5 characters read
+a buffer of 1: 0 characters read
+Floating point error: Overflow.
+Abnormal program termination
+new Four[100]: 404 bytes for it, 100 made
+new Four[16385]: a block of 4 bytes, 16385 made (right: NULL)
+70000 read as an int is 4464, as unsigned 4464
+x read into a long that was 5: 0, state 2
+get(char&) at the end leaves -1 (it was 97)
+9.94 in scientific form with one decimal: 9.9e+00
+9.95 in scientific form with one decimal: 1e+01
+9.96 in scientific form with one decimal: 1e+01
+infinity: printf gives +INF, 3 arguments: [abcdefghijklmnopqrst] [abcdefghijklmnopqrst] [abcdefghijklmnopqrst]
+3 arguments, heap before 2, spawnv 0, heap after 2 (2: right, -1: damaged)
+6 arguments: [abcdefghijklmnopqrst] [abcdefghijklmnopqrst] [abcdefghijklmnopqrst] [abcdefghijklmnopqrst] [abcdefghijklmnopqrst] [abcdefghij]
+Null pointer assignment
+12 arguments, heap before 2, spawnv 0, heap after -1 (2: right, -1: damaged)
+Warning rtl5.c 36: Parameter 'argv' is never used in function main
+directvideo 1
+before
+   row 1: "line 1    "
+   row 2: "line 2    "
+   row 3: "line 3    "
+   row 4: "line 4    "
+   row 5: "line 5    "
+after a line feed in the last row
+   row 1: "line 2    "
+   row 2: "line 3    "
+   row 3: "line 4    "
+   row 4: "line 5    "
+   row 5: "line 5    "
+after delline in the first
+   row 1: "line 3    "
+   row 2: "line 4    "
+   row 3: "line 5    "
+   row 4: "line 5    "
+   row 5: "line 5    "
+gettext of a box outside the screen: 0
+puttext of it: 1
+directvideo 0
+before
+   row 1: "line 1    "
+   row 2: "line 2    "
+   row 3: "line 3    "
+   row 4: "line 4    "
+   row 5: "line 5    "
+after a line feed in the last row
+   row 1: "line 2    "
+   row 2: "line 3    "
+   row 3: "line 4    "
+   row 4: "line 5    "
+   row 5: "          "
+after delline in the first
+   row 1: "line 3    "
+   row 2: "line 4    "
+   row 3: "line 5    "
+   row 4: "          "
+   row 5: "          "
+gettext of a box outside the screen: 0
+puttext of it: 1

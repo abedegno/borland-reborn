@@ -3,15 +3,14 @@
 /* COPYPROG.C: the evaluator's way to the memory of the debugged program, and two small functions about a program that is gone */
 #include <dos.h>
 #include "RTL.H"
-#include "DATA.H"
 #include "DEBUGTAB.H"
 #include "INSPITEM.H"
 #include "IDE.H"
 
 #define VECTORS		0x400		/* bytes that the interrupt vectors take, from 0:0 */
 
-extern unsigned long IDE_MEMORY_LIMIT;	/* DS:C7EA */
-extern char programVectors[VECTORS];	/* DS:1906: the program's, while the IDE's are set */
+extern unsigned long IDE_MEMORY_LIMIT;
+extern char programVectors[VECTORS];	/* the program's, while the IDE's are set */
 
 /* there is no program, and no symbols */
 void far forgetProgram(void)

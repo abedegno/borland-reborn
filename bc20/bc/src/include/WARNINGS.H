@@ -1,9 +1,9 @@
-/* WARNINGS.H: the warnings of the compiler, by the letters of the switch -w (WARNING_SWITCH_TABLE, DS:5A9F): each has 4 bytes there,
+/* WARNINGS.H: the warnings of the compiler, by the letters of the switch -w (WARNING_SWITCH_TABLE): each has 4 bytes there,
    the letters and 1 when it is on */
 #ifndef WARNINGS_H
 #define WARNINGS_H
 
-extern unsigned char WARNING_SWITCH_TABLE[];	/* DS:5A9F */
+extern unsigned char WARNING_SWITCH_TABLE[];
 #define WARNING(n)	&WARNING_SWITCH_TABLE[(n) * 4 + 3]	/* where the switch of the warning is */
 
 #define WARN_ATT	0

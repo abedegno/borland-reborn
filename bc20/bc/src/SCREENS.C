@@ -22,8 +22,8 @@
 #define EDITORS_KEPT	15		/* so many records of closed files, at most */
 #define LINES_AROUND	3		/* rows of the screen that are not for windows: the menus, the last line and one more */
 
-extern int helpPlace(char far **at, int *size);		/* 12D8:0438: what the help window needs to show the same again; 0 is nothing */
-extern void reopenHelp(char far *at, int size);		/* 12D8:04A5 */
+extern int helpPlace(char far **at, int *size);		/* HELPCMD.C: what the help window needs to show the same again; 0 is nothing */
+extern void reopenHelp(char far *at, int size);
 
 char restoring = 0;
 int savedList = 0;
@@ -52,6 +52,7 @@ static struct saved far *newRecord(int size)
 	return (struct saved far *)(handleAddress(savedHandle[savedList]) + at);
 }
 
+/* takes the record P out of the list in use; 0: nothing to do */
 void forgetRecord(struct saved far *p)
 {
 	int size;
@@ -79,11 +80,13 @@ struct saved far *getRecord(int n, int kind, int state)
 	}
 }
 
+/* the same, of the state SAVED_FILE */
 struct saved far *usualRecord(int n, int kind)
 {
 	return getRecord(n, kind, 0);
 }
 
+/* how many records of this kind and of the state SAVED_FILE the list in use has */
 int recordCount(int kind)
 {
 	int at, n;
@@ -121,6 +124,7 @@ static struct saved far *addRecord(struct window near *w, int kind, int size, in
 	return p;
 }
 
+/* for a kind that has one window: its record gets the new place */
 static struct saved far *saveRecord(struct window near *w, int kind, int size)
 {
 	return addRecord(w, kind, size, 0);
@@ -208,6 +212,7 @@ void beginSavedList(void)
 	savedHandle[savedList] = usedInList[savedList] = 0;
 }
 
+/* frees the list in use; list 0 is in use again */
 void forgetSaving(void)
 {
 	if (savedHandle[savedList]) freeHandle(savedHandle[savedList]);
@@ -292,13 +297,14 @@ void reopenNext(struct saved far *p, char *name)
 	openingAgain = 0;
 }
 
-/* opens all windows of list 1; returns the help of the one in front, as a menu command does */
+/* opens all windows of list 1; returns the part of the main loop (PART_) of the one in front, as a menu command does; -1 when
+   no window is open then, DONE when list 1 is empty and list 0 is not */
 int reopenAllKept(void)
 {
 	char name[PATH_SIZE];
-	register int help;
+	register int part;
 
-	help = -1;
+	part = -1;
 	if (!savedHandle[1] || !usedInList[1]) {
 		if (!savedHandle[0]) return -1;
 		return DONE;
@@ -307,9 +313,9 @@ int reopenAllKept(void)
 	restoring = 1;
 	reopenNext(ADDRESS(savedHandle[savedList], 0), name);
 	restoring = 0;
-	if (activeWindow != NO_WINDOW) help = OF(activeWindow, kind)->help;
+	if (activeWindow != NO_WINDOW) part = OF(activeWindow, kind)->part;
 	forgetSaving();
-	return help;
+	return part;
 }
 
 /* a row for a screen with NEWLINES lines */
@@ -415,7 +421,7 @@ void takeOldPlace(register struct window near *w)
 }
 
 /* CLOSE is 0: keeps all windows in list 1, and leaves them open; else closes them, and each is kept as it goes */
-void saveAll(int close)
+void keepAll(int close)
 {
 	register struct window near *w;
 	register unsigned count;
@@ -456,6 +462,7 @@ void reopenRecord(int n, int kind)
 	}
 }
 
+/* frees the lists from FROM on: 0 both, 1 only the one of all windows */
 void dropLists(register int from)
 {
 	for (; from <= 1; ++from) {

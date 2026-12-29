@@ -37,20 +37,20 @@ typedef struct {
 #define LOGICAL_LINE		reportedLine
 #define DIAGNOSTIC_COUNT	reportedCount
 
-extern unsigned LOGICAL_LINE;		/* DS:A6BA: the line of a message */
-extern int DIAGNOSTIC_COUNT;		/* DS:A6CA: errors and warnings of this run */
-extern pool allMessages;			/* DS:A6E2: all messages, see MESSAGE.C */
-extern int countedLines;		/* DS:A6D6: messages and headings */
-extern int messagesFull;		/* DS:A6C8: 1 when there is no room; the last line then says so */
-extern unsigned messageIndex;		/* DS:A6B8: segment of the index, 0 when there is none */
-extern unsigned trackedLines;		/* DS:A6BE: segment of the lines followed in an editor window, or 0 */
-extern unsigned messagePosition;	/* DS:A6E0: the reading place in the pool */
-extern unsigned messageFile;		/* DS:A6DC: offset of the file name that holds at that place, or 0 */
-extern unsigned messageFunction;	/* DS:A6DE: likewise the function, or the module when linking */
-extern unsigned messageGroup;		/* DS:A6BC: the group it belongs to */
-extern unsigned messageNumber;		/* DS:A6C4: the number of its text */
-extern char far *linkModule;		/* DS:A6D8: the module being linked, or 0 */
-extern unsigned linkLimitNumber;	/* DS:A6C6: the linker's message that there are too many messages */
+extern unsigned LOGICAL_LINE;		/* the line of a message */
+extern int DIAGNOSTIC_COUNT;		/* errors and warnings of this run */
+extern pool allMessages;			/* all messages, see MESSAGE.C */
+extern int countedLines;		/* messages and headings */
+extern int messagesFull;		/* 1 when there is no room; the last line then says so */
+extern unsigned messageIndex;		/* segment of the index, 0 when there is none */
+extern unsigned trackedLines;		/* segment of the lines followed in an editor window, or 0 */
+extern unsigned messagePosition;	/* the reading place in the pool */
+extern unsigned messageFile;		/* offset of the file name that holds at that place, or 0 */
+extern unsigned messageFunction;	/* likewise the function, or the module when linking */
+extern unsigned messageGroup;		/* the group it belongs to */
+extern unsigned messageNumber;		/* the number of its text */
+extern char far *linkModule;		/* the module being linked, or 0 */
+extern unsigned linkLimitNumber;	/* the linker's message that there are too many messages */
 extern int firstWarning, firstError;	/* the message numbers below firstError are fatal */
 
 extern void far prepareMessageText(void);
@@ -71,8 +71,8 @@ extern void far SHOW_FILE_IN_MESSAGES(char far *file);
 extern void far showLinkModule(char far *module, int ask);
 extern void far beginLinkerMessages(void);
 
-extern char far * far groupTitle(int group);			/* 117C:07AC */
-extern char far * far formatOfMessage(int group, unsigned number);	/* 117C:082A */
+extern char far * far groupTitle(int group);
+extern char far * far formatOfMessage(int group, unsigned number);
 
 
 #endif

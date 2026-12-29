@@ -329,7 +329,7 @@ void far pascal C_BEGIN_OUTPUT(void)
 }
 
 
-struct PoolBank { unsigned int segment,capacity,used,extra; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };
 struct Keyword { unsigned int token; char near *text; };
 struct KeywordGroup { struct Keyword far *entries; int count; };
 struct PseudoRegister {
@@ -388,49 +388,49 @@ static void near pascal INIT_COMPILER_TABLES(void)
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);
     SET_DEFAULT_OWNER_TAG((unsigned char)INIT_OPTION);
     BANK(TYPE_POOL).used=BANK(TYPE_POOL).capacity=0x82;
-    BANK(TYPE_POOL).extra=0;
+    BANK(TYPE_POOL).free_list=0;
     POOL_INIT(&BANK(TYPE_POOL).segment,0x82);
     BANK(DECLARATOR_NODE_POOL_SEG).used=BANK(DECLARATOR_NODE_POOL_SEG).capacity=2;
-    BANK(DECLARATOR_NODE_POOL_SEG).extra=0;
+    BANK(DECLARATOR_NODE_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(DECLARATOR_NODE_POOL_SEG).segment,2);
     RTL_MEMMOVE(MK_FP(TYPE_POOL,0),(void far *)INITIAL_TYPE_POOL_IMAGE,0x82);
     BANK(CSYM_POOL_SEG).used=BANK(CSYM_POOL_SEG).capacity=2;
-    BANK(CSYM_POOL_SEG).extra=0;
+    BANK(CSYM_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(CSYM_POOL_SEG).segment,2);
     BANK(MEMBER_SEGMENT).used=BANK(MEMBER_SEGMENT).capacity=2;
-    BANK(MEMBER_SEGMENT).extra=0;
+    BANK(MEMBER_SEGMENT).free_list=0;
     POOL_INIT(&BANK(MEMBER_SEGMENT).segment,2);
     BANK(SCOPE_POOL_SEG).used=BANK(SCOPE_POOL_SEG).capacity=2;
-    BANK(SCOPE_POOL_SEG).extra=0;
+    BANK(SCOPE_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(SCOPE_POOL_SEG).segment,2);
     BANK(NAME_POOL_SEG).used=BANK(NAME_POOL_SEG).capacity=2;
-    BANK(NAME_POOL_SEG).extra=0;
+    BANK(NAME_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(NAME_POOL_SEG).segment,2);
     BANK(HASH_CHAIN_LINK_SEG).used=BANK(HASH_CHAIN_LINK_SEG).capacity=2;
-    BANK(HASH_CHAIN_LINK_SEG).extra=0;
+    BANK(HASH_CHAIN_LINK_SEG).free_list=0;
     POOL_INIT(&BANK(HASH_CHAIN_LINK_SEG).segment,2);
     BANK(POOL_HASH).used=BANK(POOL_HASH).capacity=1;
-    BANK(POOL_HASH).extra=0;
+    BANK(POOL_HASH).free_list=0;
     POOL_INIT(&BANK(POOL_HASH).segment,1);
     /* Documented exception (undefined behaviour in standard C, predictable in BC): the
        macro sets CURRENT_BANK_INDEX on every use of the bank, so it is stored four
        times. */
 #define CURRENT_BANK(i) TEXT_BANKS[CURRENT_BANK_INDEX=(i)]
     CURRENT_BANK(0).used=CURRENT_BANK(0).capacity=1;
-    CURRENT_BANK(0).extra=0;
+    CURRENT_BANK(0).free_list=0;
     POOL_INIT(&CURRENT_BANK(0).segment,1);
 #undef CURRENT_BANK
     BANK(C_PARAM_POOL_SEG).used=BANK(C_PARAM_POOL_SEG).capacity=2;
-    BANK(C_PARAM_POOL_SEG).extra=0;
+    BANK(C_PARAM_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(C_PARAM_POOL_SEG).segment,2);
     BANK(EXPR_POOL_SEG).used=BANK(EXPR_POOL_SEG).capacity=2;
-    BANK(EXPR_POOL_SEG).extra=0;
+    BANK(EXPR_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(EXPR_POOL_SEG).segment,2);
     BANK(STRING_POOL_SEG).used=BANK(STRING_POOL_SEG).capacity=1;
-    BANK(STRING_POOL_SEG).extra=0;
+    BANK(STRING_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(STRING_POOL_SEG).segment,1);
     BANK(SRCFILE_POOL_SEG).used=BANK(SRCFILE_POOL_SEG).capacity=2;
-    BANK(SRCFILE_POOL_SEG).extra=0;
+    BANK(SRCFILE_POOL_SEG).free_list=0;
     POOL_INIT(&BANK(SRCFILE_POOL_SEG).segment,2);
     /* Pseudo-register symbols: CSYM_OFFSET holds the register number; 10 and 11 are _BP
        and _SP, remembered because the code generator treats them specially. */

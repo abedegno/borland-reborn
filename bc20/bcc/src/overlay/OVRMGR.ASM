@@ -1,7 +1,7 @@
 ; /* target: CODE_2_RG2CEND */
 ; /* opts: /ml */
 ;
-; CODE_2:4694..5060, hand-written assembly: the overlay manager (Borland's
+; Hand-written assembly: the overlay manager (Borland's
 ; VROOMM, OVERLAY.LIB-like; the publics __OVRINIT, __OVRGROUP and
 ; __OvrPrepare keep Borland's names).
 ;
@@ -20,37 +20,37 @@
 ; move the code.  An entry of an unloaded overlay is "int 3Fh, offset"; the trap
 ; handler has the heap load the code and rewrites the entries as "jmp far".
 ;
-;   4694  __OVRGROUP (the manager's data segment), HEAP_PROGRAM_DS, PATH_PREFIX,
+;   __OVRGROUP (the manager's data segment), HEAP_PROGRAM_DS, PATH_PREFIX,
 ;         PROGRAM_LOAD_SEGMENT
-;   469F  __OVRINIT              open the overlay file, find the FBOV header, set up
-;                                the overlays and the memory limit
-;   47DA  OVR_TOGGLE_TRAP        swap the INT 3Fh vector, open/close the file
-;   482F  OVR_SHUTDOWN
-;   4847  OVR_OPEN_BY_NAME, 4853 OVR_OPEN_IN_EXE_DIR, 4893 OVR_OPEN_ALONG_PATH,
-;   48F0  OVR_COPY_NAME_AND_OPEN, 4916 OVR_READ_HEADER
-;   4924  OVR_INIT_SEGMENTS      a heap block for each overlay
-;   49FB  OVR_READ_AT_OFFSET     read a run of overlays to a segment
-;   4A87  __OvrPrepare           fix up a loaded overlay and patch its entries
-;   4AE4  LINEAR_TO_PARAGRAPHS   (not called)
-;   4AF1  OVR_LOAD_OVERLAY_FAR, 4AFC OVR_SEEK_AND_READ
-;   4B3D  OVR_RELOCATE_LOADED, 4B4A OVR_RELOCATE, 4B7A OVR_FIX_THUNK
-;   4BDA  OVR_LOAD_SEGMENT       read and fix up an overlay
-;   4C08  OVR_TRAP_HANDLER       INT 3Fh: a call to an overlay not loaded
-;   4C71  OVR_MAKE_RESIDENT, 4CAE OVR_PRELOAD_SEGMENT
-;   4CF0  OVR_PATCH_TRAPS, 4D2F OVR_UNPATCH_TRAPS   entries to jmp far / back to int 3Fh
-;   4D62  OVR_FIX_RETURNS, 4D6E OVR_SCAN_RETURNS    return frames on the stack
-;   4D94  OVR_SPACE_LEFT, 4DB0 OVR_CODE_PARAGRAPHS, 4DBC OVR_LOAD_PARAGRAPHS
+;   __OVRINIT               open the overlay file, find the FBOV header, set up
+;                           the overlays and the memory limit
+;   OVR_TOGGLE_TRAP         swap the INT 3Fh vector, open/close the file
+;   OVR_SHUTDOWN
+;   OVR_OPEN_BY_NAME, OVR_OPEN_IN_EXE_DIR, OVR_OPEN_ALONG_PATH,
+;   OVR_COPY_NAME_AND_OPEN, OVR_READ_HEADER
+;   OVR_INIT_SEGMENTS       a heap block for each overlay
+;   OVR_READ_AT_OFFSET      read a run of overlays to a segment
+;   __OvrPrepare            fix up a loaded overlay and patch its entries
+;   LINEAR_TO_PARAGRAPHS    (not called)
+;   OVR_LOAD_OVERLAY_FAR, OVR_SEEK_AND_READ
+;   OVR_RELOCATE_LOADED, OVR_RELOCATE, OVR_FIX_THUNK
+;   OVR_LOAD_SEGMENT        read and fix up an overlay
+;   OVR_TRAP_HANDLER        INT 3Fh: a call to an overlay not loaded
+;   OVR_MAKE_RESIDENT, OVR_PRELOAD_SEGMENT
+;   OVR_PATCH_TRAPS, OVR_UNPATCH_TRAPS  entries to jmp far / back to int 3Fh
+;   OVR_FIX_RETURNS, OVR_SCAN_RETURNS  return frames on the stack
+;   OVR_SPACE_LEFT, OVR_CODE_PARAGRAPHS, OVR_LOAD_PARAGRAPHS
 ;         (sizes; not called)
-;   4DD4  OVR_SEGMENT_TO_STUB    the header of a loaded overlay's segment
-;   4E0B  SET_JUMP            overlay-aware setjmp
-;   4E3C  LONG_JUMP           overlay-aware longjmp
-;   4F4D  OVR_HEAP_EVENT         the heap's callback, dispatching through the word
-;         table OVR_EVENT_HANDLERS (ds:76h): 4F73 OVR_EVENT_LOAD, 4FF7
-;         OVR_EVENT_DISCARD, 5011 OVR_EVENT_SET_ADDRESS, 501A OVR_EVENT_MOVED
-;   504A  OVR_IMAGE_SIZE         overlay image size
+;   OVR_SEGMENT_TO_STUB     the header of a loaded overlay's segment
+;   SET_JUMP                overlay-aware setjmp
+;   LONG_JUMP               overlay-aware longjmp
+;   OVR_HEAP_EVENT          the heap's callback, dispatching through the word
+;         table OVR_EVENT_HANDLERS: OVR_EVENT_LOAD,
+;         OVR_EVENT_DISCARD, OVR_EVENT_SET_ADDRESS, OVR_EVENT_MOVED
+;   OVR_IMAGE_SIZE          overlay image size
 ;
-; Bytes kept as db: call word ptr [bx+76h] at 4F64 has a 16-bit displacement,
-; which TASM never emits for a small constant (no fixup in the baseline).
+; Bytes kept as db: call word ptr [bx+76h] has a 16-bit displacement,
+; which TASM never emits for a small constant.
 ;
 ; The offsets below are plain numbers, so "ds:[NAME]" assembles exactly as
 ; "ds:[number]" did.  They are bcc's offsets.  BCCX's OVRDATA.INC has the same names
@@ -135,7 +135,7 @@ ENVIRONMENT_SEG		equ	0014h	; DGROUP word: the environment's segment
 PROGRAM_PSP		equ	0016h	; DGROUP word: the PSP's segment
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
-		extrn	OVERLAY_DATA_SIZE:word	; DS:06FE: the overlay data size, from the FBOV header (inferred)
+		extrn	OVERLAY_DATA_SIZE:word	; the overlay data size, from the FBOV header (inferred)
 _DATA		ends
 _BSS		segment word public 'BSS'
 _BSS		ends
@@ -166,13 +166,13 @@ CODE2		segment byte public 'CODE'
 		public	HEAP_PROGRAM_DS
 		public	__OVRGROUP
 
-__OVRGROUP	dw	seg BCC_SEG_46		; 4694: the overlay manager's data segment
-HEAP_PROGRAM_DS	dw	DGROUP		; 4696: the program's DS (DGROUP)
-PATH_PREFIX	db	'PATH='		; 4698
-PROGRAM_LOAD_SEGMENT	dw	0		; 469D: the program's load segment (PSP+10h)
+__OVRGROUP	dw	seg BCC_SEG_46		; the overlay manager's data segment
+HEAP_PROGRAM_DS	dw	DGROUP		; the program's DS (DGROUP)
+PATH_PREFIX	db	'PATH='
+PROGRAM_LOAD_SEGMENT	dw	0		; the program's load segment (PSP+10h)
 
 ; ---------------------------------------------------------------------------
-; 469F __OVRINIT(start_seg, end_seg, name): far pascal (RHINIT.C's INIT_HEAP).
+; __OVRINIT(start_seg, end_seg, name): far pascal (RHINIT.C's INIT_HEAP).
 ; start_seg..end_seg is the far heap, name a far pointer to the overlay file's
 ; name (0: SEGTABLE_OVR_NAME).  Does nothing if the manager is disabled or there
 ; are no overlays.  Opens the file (from the directory of argv[0], by its name as
@@ -184,387 +184,387 @@ PROGRAM_LOAD_SEGMENT	dw	0		; 469D: the program's load segment (PSP+10h)
 ; enough memory), -2 (no file), -3 (cannot read) or -4 (no overlay data).
 ; [bp-14h]: the header buffer.
 __OVRINIT:
-		push	bp		; 469F
-		mov	bp, sp		; 46A0
-		sub	sp, 14h		; 46A2
-		push	ds		; 46A5
-		mov	ds, word ptr cs:__OVRGROUP		; 46A6
-		push	si		; 46AB
-		push	di		; 46AC
-		cmp	word ptr ds:[OVR_DISABLED], 0		; 46AD
-		je	@@enabled		; 46B2
-		jmp	@@ok		; 46B4
+		push	bp
+		mov	bp, sp
+		sub	sp, 14h
+		push	ds
+		mov	ds, word ptr cs:__OVRGROUP
+		push	si
+		push	di
+		cmp	word ptr ds:[OVR_DISABLED], 0
+		je	@@enabled
+		jmp	@@ok
 @@enabled:
-		cld		; 46B7
-		cmp	word ptr ds:[OVR_TRAP_INSN], 0		; 46B8
-		jne	@@have_overlays		; 46BD
-		jmp	@@ok		; 46BF
+		cld
+		cmp	word ptr ds:[OVR_TRAP_INSN], 0
+		jne	@@have_overlays
+		jmp	@@ok
 @@have_overlays:
-		call	OVR_OPEN_IN_EXE_DIR		; 46C2
-		jae	@@opened		; 46C5
-		mov	ax, word ptr [bp+6]		; 46C7
-		or	ax, word ptr [bp+8]		; 46CA
-		jne	@@have_name		; 46CD
-		mov	word ptr [bp+6], SEGTABLE_OVR_NAME		; 46CF
-		mov	word ptr [bp+8],seg __SEGTABLE__		; 46D4
+		call	OVR_OPEN_IN_EXE_DIR
+		jae	@@opened
+		mov	ax, word ptr [bp+6]
+		or	ax, word ptr [bp+8]
+		jne	@@have_name
+		mov	word ptr [bp+6], SEGTABLE_OVR_NAME
+		mov	word ptr [bp+8],seg __SEGTABLE__
 @@have_name:
-		call	OVR_OPEN_BY_NAME		; 46D9
-		jae	@@opened		; 46DC
-		call	OVR_OPEN_ALONG_PATH		; 46DE
-		jae	@@opened		; 46E1
-		mov	ax, 0FFFEh		; 46E3: no file
-		jmp	@@return		; 46E6
+		call	OVR_OPEN_BY_NAME
+		jae	@@opened
+		call	OVR_OPEN_ALONG_PATH
+		jae	@@opened
+		mov	ax, 0FFFEh		; no file
+		jmp	@@return
 @@close_fail:
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 46E9
-		call	RH_DOS_CLOSE		; 46ED
-		mov	ax, 0FFFFh		; 46F0
-		jmp	@@return		; 46F3
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		call	RH_DOS_CLOSE
+		mov	ax, 0FFFFh
+		jmp	@@return
 @@opened:
-		mov	bx, ax		; 46F6
-		mov	word ptr ds:[OVR_FILE_HANDLE], bx		; 46F8
-		mov	cx, 14h		; 46FC
-		call	OVR_READ_HEADER		; 46FF
-		mov	cx, 0FFFDh		; 4702
-		jb	@@close_fail		; 4705
-		xor	ax, ax		; 4707
-		xor	dx, dx		; 4709
-		cmp	word ptr [bp-14h], 5A4Dh		; 470B: 'MZ'
-		je	@@mz		; 4710
-		mov	cx, 0FFFCh		; 4712
-		jmp	@@close_fail		; 4715
+		mov	bx, ax
+		mov	word ptr ds:[OVR_FILE_HANDLE], bx
+		mov	cx, 14h
+		call	OVR_READ_HEADER
+		mov	cx, 0FFFDh
+		jb	@@close_fail
+		xor	ax, ax
+		xor	dx, dx
+		cmp	word ptr [bp-14h], 5A4Dh		; 'MZ'
+		je	@@mz
+		mov	cx, 0FFFCh
+		jmp	@@close_fail
 @@mz:
-		mov	ax, word ptr [bp-10h]		; 4717: pages
-		mov	cx, word ptr [bp-12h]		; 471A: bytes in the last page
-		jcxz	@@whole_pages		; 471D
-		dec	ax		; 471F
+		mov	ax, word ptr [bp-10h]		; pages
+		mov	cx, word ptr [bp-12h]		; bytes in the last page
+		jcxz	@@whole_pages
+		dec	ax
 @@whole_pages:
-		mov	dx, 200h		; 4720
-		mul	dx		; 4723
-		add	ax, cx		; 4725
+		mov	dx, 200h
+		mul	dx
+		add	ax, cx
 ifdef IDE
 		add	ax, 0Fh		; the IDE's overlay data starts at a multiple of 16
 		adc	dx, 0
 		and	ax, 0FFF0h
 endif
 @@next_block:
-		push	dx		; 4727: DX:AX = the next block
-		push	ax		; 4728
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 4729
-		push	dx		; 472D
-		push	ax		; 472E
-		xor	ax, ax		; 472F
-		push	ax		; 4731
-		call	RH_DOS_SEEK		; 4732
-		mov	cx, 10h		; 4735
-		call	OVR_READ_HEADER		; 4738
-		pop	ax		; 473B
-		pop	dx		; 473C
-		mov	cx, 0FFFDh		; 473D
-		jb	@@close_fail		; 4740
-		add	ax, 10h		; 4742
-		adc	dx, 0		; 4745
-		cmp	word ptr [bp-14h], 4246h		; 4748: 'FB'
-		mov	cx, 0FFFCh		; 474D
+		push	dx		; DX:AX = the next block
+		push	ax
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		push	dx
+		push	ax
+		xor	ax, ax
+		push	ax
+		call	RH_DOS_SEEK
+		mov	cx, 10h
+		call	OVR_READ_HEADER
+		pop	ax
+		pop	dx
+		mov	cx, 0FFFDh
+		jb	@@close_fail
+		add	ax, 10h
+		adc	dx, 0
+		cmp	word ptr [bp-14h], 4246h		; 'FB'
+		mov	cx, 0FFFCh
 ifdef IDE
 		je	@@block		; the jump below, written the long way round
 		jmp	@@close_fail
 @@block:
 else
-		jne	@@close_fail		; 4750
+		jne	@@close_fail
 endif
-		cmp	word ptr [bp-12h], 564Fh		; 4752: 'OV'
-		je	@@found		; 4757
-		add	ax, word ptr [bp-10h]		; 4759: skip this block
-		adc	dx, word ptr [bp-0Eh]		; 475C
-		jmp	@@next_block		; 475F
+		cmp	word ptr [bp-12h], 564Fh		; 'OV'
+		je	@@found
+		add	ax, word ptr [bp-10h]		; skip this block
+		adc	dx, word ptr [bp-0Eh]
+		jmp	@@next_block
 @@found:
-		mov	word ptr ds:[OVR_DATA_OFFSET], ax		; 4761
-		mov	word ptr ds:[OVR_DATA_OFFSET+2], dx		; 4764
-		mov	es, word ptr cs:HEAP_PROGRAM_DS		; 4768
+		mov	word ptr ds:[OVR_DATA_OFFSET], ax
+		mov	word ptr ds:[OVR_DATA_OFFSET+2], dx
+		mov	es, word ptr cs:HEAP_PROGRAM_DS
 		assume	es:DGROUP
-		mov	ax, word ptr [bp-10h]		; 476D
-		mov	word ptr es:OVERLAY_DATA_SIZE, ax		; 4770
-		mov	ax, word ptr [bp-0Eh]		; 4774
-		mov	word ptr es:OVERLAY_DATA_SIZE+2, ax		; 4777
+		mov	ax, word ptr [bp-10h]
+		mov	word ptr es:OVERLAY_DATA_SIZE, ax
+		mov	ax, word ptr [bp-0Eh]
+		mov	word ptr es:OVERLAY_DATA_SIZE+2, ax
 		assume	es:nothing
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 477B
-		call	RH_DOS_CLOSE		; 477F
-		mov	word ptr ds:[OVR_FILE_HANDLE], 0		; 4782
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		call	RH_DOS_CLOSE
+		mov	word ptr ds:[OVR_FILE_HANDLE], 0
 		nosmart
 		call	far ptr OVR_TOGGLE_TRAP
-		smart		; 4788
-		mov	ax, word ptr [bp+0Ch]		; 478D
-		mov	word ptr ds:[OVR_HEAP_START], ax		; 4790
-		mov	ax, word ptr [bp+0Ah]		; 4793
-		mov	word ptr ds:[OVR_HEAP_END], ax		; 4796
-		call	OVR_INIT_SEGMENTS		; 4799
-		or	ax, ax		; 479C
-		jne	@@return		; 479E
-		mov	ax, word ptr ds:[OVR_MAX_SIZE]		; 47A0: the largest block, paragraphs to bytes
-		xor	dx, dx		; 47A3
-		shl	ax, 1		; 47A5
-		rcl	dx, 1		; 47A7
-		shl	ax, 1		; 47A9
-		rcl	dx, 1		; 47AB
-		shl	ax, 1		; 47AD
-		rcl	dx, 1		; 47AF
-		shl	ax, 1		; 47B1
-		rcl	dx, 1		; 47B3
-		push	dx		; 47B5
-		push	ax		; 47B6
-		mov	di, dx		; 47B7
-		mov	si, ax		; 47B9
-		call	far ptr SET_MEMORY_LIMIT		; 47BB
-		cmp	dx, di		; 47C0
-		jb	@@no_memory		; 47C2
-		ja	@@ok		; 47C4
-		cmp	ax, si		; 47C6
-		jae	@@ok		; 47C8
+		smart
+		mov	ax, word ptr [bp+0Ch]
+		mov	word ptr ds:[OVR_HEAP_START], ax
+		mov	ax, word ptr [bp+0Ah]
+		mov	word ptr ds:[OVR_HEAP_END], ax
+		call	OVR_INIT_SEGMENTS
+		or	ax, ax
+		jne	@@return
+		mov	ax, word ptr ds:[OVR_MAX_SIZE]		; the largest block, paragraphs to bytes
+		xor	dx, dx
+		shl	ax, 1
+		rcl	dx, 1
+		shl	ax, 1
+		rcl	dx, 1
+		shl	ax, 1
+		rcl	dx, 1
+		shl	ax, 1
+		rcl	dx, 1
+		push	dx
+		push	ax
+		mov	di, dx
+		mov	si, ax
+		call	far ptr SET_MEMORY_LIMIT
+		cmp	dx, di
+		jb	@@no_memory
+		ja	@@ok
+		cmp	ax, si
+		jae	@@ok
 @@no_memory:
-		mov	ax, 0FFFFh		; 47CA
-		jmp	short @@return		; 47CD
+		mov	ax, 0FFFFh
+		jmp	short @@return
 @@ok:
-		xor	ax, ax		; 47CF
+		xor	ax, ax
 @@return:
-		pop	di		; 47D1
-		pop	si		; 47D2
-		pop	ds		; 47D3
-		mov	sp, bp		; 47D4
-		pop	bp		; 47D6
-		retf	8		; 47D7
+		pop	di
+		pop	si
+		pop	ds
+		mov	sp, bp
+		pop	bp
+		retf	8
 
 ; ---------------------------------------------------------------------------
-; 47DA OVR_TOGGLE_TRAP: far, no arguments (called far from this segment).
+; OVR_TOGGLE_TRAP: far, no arguments (called far from this segment).
 ; Swaps the INT 3Fh vector with OVR_TRAP_VECTOR, then closes the overlay file if it
 ; is open, else opens it (OVR_FILE_NAME, read-only).  So the first call installs
 ; the trap handler and opens the file, the second undoes both.
 OVR_TOGGLE_TRAP:
-		push	bp		; 47DA
-		mov	bp, sp		; 47DB
-		push	ds		; 47DD
-		mov	ds, word ptr cs:__OVRGROUP		; 47DE
-		mov	al, byte ptr ds:[OVR_TRAP_NUMBER]		; 47E3
-		mov	ah, 35h		; 47E6
-		int	21h		; 47E8
-		push	es		; 47EA
-		push	bx		; 47EB
-		push	ds		; 47EC
-		mov	al, byte ptr ds:[OVR_TRAP_NUMBER]		; 47ED
-		mov	dx, word ptr ds:[OVR_TRAP_VECTOR]		; 47F0
-		mov	ds, word ptr ds:[OVR_TRAP_VECTOR+2]		; 47F4
-		mov	ah, 25h		; 47F8
-		int	21h		; 47FA
-		pop	ds		; 47FC
-		pop	word ptr ds:[OVR_TRAP_VECTOR]		; 47FD
-		pop	word ptr ds:[OVR_TRAP_VECTOR+2]		; 4801
-		cmp	word ptr ds:[OVR_FILE_HANDLE], 0		; 4805
-		je	@@open		; 480A
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 480C
-		call	RH_DOS_CLOSE		; 4810
-		mov	word ptr ds:[OVR_FILE_HANDLE], 0		; 4813
-		jmp	short @@done		; 4819
+		push	bp
+		mov	bp, sp
+		push	ds
+		mov	ds, word ptr cs:__OVRGROUP
+		mov	al, byte ptr ds:[OVR_TRAP_NUMBER]
+		mov	ah, 35h
+		int	21h
+		push	es
+		push	bx
+		push	ds
+		mov	al, byte ptr ds:[OVR_TRAP_NUMBER]
+		mov	dx, word ptr ds:[OVR_TRAP_VECTOR]
+		mov	ds, word ptr ds:[OVR_TRAP_VECTOR+2]
+		mov	ah, 25h
+		int	21h
+		pop	ds
+		pop	word ptr ds:[OVR_TRAP_VECTOR]
+		pop	word ptr ds:[OVR_TRAP_VECTOR+2]
+		cmp	word ptr ds:[OVR_FILE_HANDLE], 0
+		je	@@open
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		call	RH_DOS_CLOSE
+		mov	word ptr ds:[OVR_FILE_HANDLE], 0
+		jmp	short @@done
 @@open:
-		mov	ax,seg BCC_SEG_46		; 481B
-		push	ax		; 481E
-		mov	ax, OVR_FILE_NAME		; 481F
-		push	ax		; 4822
-		xor	ax, ax		; 4823
-		push	ax		; 4825
-		call	RH_DOS_OPEN		; 4826
-		mov	word ptr ds:[OVR_FILE_HANDLE], ax		; 4829
+		mov	ax,seg BCC_SEG_46
+		push	ax
+		mov	ax, OVR_FILE_NAME
+		push	ax
+		xor	ax, ax
+		push	ax
+		call	RH_DOS_OPEN
+		mov	word ptr ds:[OVR_FILE_HANDLE], ax
 @@done:
-		pop	ds		; 482C
-		pop	bp		; 482D
-		retf		; 482E
+		pop	ds
+		pop	bp
+		retf
 
 ; ---------------------------------------------------------------------------
-; 482F OVR_SHUTDOWN: far, no arguments (HPSHUTDN.C).  Takes the trap handler out and
+; OVR_SHUTDOWN: far, no arguments (HPSHUTDN.C).  Takes the trap handler out and
 ; closes the file, if __OVRINIT put them in.
 OVR_SHUTDOWN:
-		push	bp		; 482F
-		mov	bp, sp		; 4830
-		push	ds		; 4832
-		mov	ds, word ptr cs:__OVRGROUP		; 4833
-		cmp	word ptr ds:[OVR_FILE_HANDLE], 0		; 4838
-		je	@@done		; 483D
+		push	bp
+		mov	bp, sp
+		push	ds
+		mov	ds, word ptr cs:__OVRGROUP
+		cmp	word ptr ds:[OVR_FILE_HANDLE], 0
+		je	@@done
 		nosmart
 		call	far ptr OVR_TOGGLE_TRAP
-		smart		; 483F
+		smart
 @@done:
-		pop	ds		; 4844
-		pop	bp		; 4845
-		retf		; 4846
+		pop	ds
+		pop	bp
+		retf
 
 ; ---------------------------------------------------------------------------
-; 4847 OVR_OPEN_BY_NAME: near, in __OVRINIT's frame.  Opens the name argument as
+; OVR_OPEN_BY_NAME: near, in __OVRINIT's frame.  Opens the name argument as
 ; it is.  Returns the handle in AX, or carry set.
 OVR_OPEN_BY_NAME:
-		push	ds		; 4847
+		push	ds
 		nosmart
-		lea	di, ds:[OVR_FILE_NAME]		; 4848
+		lea	di, ds:[OVR_FILE_NAME]
 		smart
-		push	ds		; 484C
-		pop	es		; 484D
-		call	OVR_COPY_NAME_AND_OPEN		; 484E
-		pop	ds		; 4851
-		ret		; 4852
+		push	ds
+		pop	es
+		call	OVR_COPY_NAME_AND_OPEN
+		pop	ds
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4853 OVR_OPEN_IN_EXE_DIR: near, in __OVRINIT's frame.  Under DOS 3 or later,
+; OVR_OPEN_IN_EXE_DIR: near, in __OVRINIT's frame.  Under DOS 3 or later,
 ; takes the program's path from after its environment, keeps its directory and
 ; opens the name argument there.  Returns the handle in AX, or carry set (also
 ; under DOS 2, with AL from function 30h).
 OVR_OPEN_IN_EXE_DIR:
-		mov	ah, 30h		; 4853
-		int	21h		; 4855
-		cmp	al, 3		; 4857
-		jb	@@done		; 4859
-		push	ds		; 485B
-		mov	ax,DGROUP		; 485C
-		mov	ds, ax		; 485F
-		mov	ds, word ptr ds:[ENVIRONMENT_SEG]		; 4861
-		xor	si, si		; 4865
-		cld		; 4867
+		mov	ah, 30h
+		int	21h
+		cmp	al, 3
+		jb	@@done
+		push	ds
+		mov	ax,DGROUP
+		mov	ds, ax
+		mov	ds, word ptr ds:[ENVIRONMENT_SEG]
+		xor	si, si
+		cld
 @@skip_variable:
-		lodsb		; 4868: to the empty string at the end
-		or	al, al		; 4869
-		jne	@@skip_variable		; 486B
-		lodsb		; 486D
-		or	al, al		; 486E
-		jne	@@skip_variable		; 4870
-		lodsw		; 4872: the string count
+		lodsb		; to the empty string at the end
+		or	al, al
+		jne	@@skip_variable
+		lodsb
+		or	al, al
+		jne	@@skip_variable
+		lodsw		; the string count
 		nosmart
-		lea	di, ds:[OVR_FILE_NAME]		; 4873
+		lea	di, ds:[OVR_FILE_NAME]
 		smart
-		mov	ax,seg BCC_SEG_46		; 4877
-		mov	es, ax		; 487A
-		mov	bx, di		; 487C
+		mov	ax,seg BCC_SEG_46
+		mov	es, ax
+		mov	bx, di
 @@copy_path:
-		lodsb		; 487E
-		stosb		; 487F
-		or	al, al		; 4880
-		je	@@end_of_path		; 4882
-		cmp	al, '\'		; 4884
-		jne	@@copy_path		; 4886
-		mov	bx, di		; 4888: after the last backslash
-		jmp	@@copy_path		; 488A
+		lodsb
+		stosb
+		or	al, al
+		je	@@end_of_path
+		cmp	al, '\'
+		jne	@@copy_path
+		mov	bx, di		; after the last backslash
+		jmp	@@copy_path
 @@end_of_path:
-		mov	di, bx		; 488C
-		call	OVR_COPY_NAME_AND_OPEN		; 488E
-		pop	ds		; 4891
+		mov	di, bx
+		call	OVR_COPY_NAME_AND_OPEN
+		pop	ds
 @@done:
-		ret		; 4892
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4893 OVR_OPEN_ALONG_PATH: near, in __OVRINIT's frame.  Finds PATH= in the
+; OVR_OPEN_ALONG_PATH: near, in __OVRINIT's frame.  Finds PATH= in the
 ; environment and tries the name argument in each of its directories.  Returns the
 ; handle in AX, or carry set.
 OVR_OPEN_ALONG_PATH:
-		push	ds		; 4893
-		mov	ax,DGROUP		; 4894
-		mov	ds, ax		; 4897
-		mov	ds, word ptr ds:[ENVIRONMENT_SEG]		; 4899
-		xor	si, si		; 489D
+		push	ds
+		mov	ax,DGROUP
+		mov	ds, ax
+		mov	ds, word ptr ds:[ENVIRONMENT_SEG]
+		xor	si, si
 @@compare:
-		mov	di, offset PATH_PREFIX		; 489F
-		push	cs		; 48A2
-		pop	es		; 48A3
-		mov	cx, 5		; 48A4
-		cld		; 48A7
-		repe cmpsb		; 48A8
-		je	@@next_dir		; 48AA
-		dec	si		; 48AC
+		mov	di, offset PATH_PREFIX
+		push	cs
+		pop	es
+		mov	cx, 5
+		cld
+		repe cmpsb
+		je	@@next_dir
+		dec	si
 @@skip_variable:
-		lodsb		; 48AD
-		or	al, al		; 48AE
-		jne	@@skip_variable		; 48B0
-		cmp	al, byte ptr [si]		; 48B2: the empty string: no PATH
-		jne	@@compare		; 48B4
+		lodsb
+		or	al, al
+		jne	@@skip_variable
+		cmp	al, byte ptr [si]		; the empty string: no PATH
+		jne	@@compare
 @@fail:
-		pop	ds		; 48B6
-		stc		; 48B7
-		ret		; 48B8
+		pop	ds
+		stc
+		ret
 @@next_dir:
-		cmp	byte ptr [si], 0		; 48B9
-		je	@@fail		; 48BC
+		cmp	byte ptr [si], 0
+		je	@@fail
 		nosmart
-		lea	di, ds:[OVR_FILE_NAME]		; 48BE
+		lea	di, ds:[OVR_FILE_NAME]
 		smart
-		mov	ax,seg BCC_SEG_46		; 48C2
-		mov	es, ax		; 48C5
-		xor	al, al		; 48C7
+		mov	ax,seg BCC_SEG_46
+		mov	es, ax
+		xor	al, al
 @@copy_dir:
-		mov	ah, al		; 48C9
-		lodsb		; 48CB
-		or	al, al		; 48CC
-		je	@@last_dir		; 48CE
-		cmp	al, ';'		; 48D0
-		je	@@end_of_dir		; 48D2
-		stosb		; 48D4
-		jmp	@@copy_dir		; 48D5
+		mov	ah, al
+		lodsb
+		or	al, al
+		je	@@last_dir
+		cmp	al, ';'
+		je	@@end_of_dir
+		stosb
+		jmp	@@copy_dir
 @@last_dir:
-		dec	si		; 48D7
+		dec	si
 @@end_of_dir:
-		cmp	ah, ':'		; 48D8
-		je	@@try		; 48DB
-		cmp	ah, '\'		; 48DD
-		je	@@try		; 48E0
-		mov	al, '\'		; 48E2
-		stosb		; 48E4
+		cmp	ah, ':'
+		je	@@try
+		cmp	ah, '\'
+		je	@@try
+		mov	al, '\'
+		stosb
 @@try:
-		push	ds		; 48E5
-		push	si		; 48E6
-		call	OVR_COPY_NAME_AND_OPEN		; 48E7
-		pop	si		; 48EA
-		pop	ds		; 48EB
-		jb	@@next_dir		; 48EC
-		pop	ds		; 48EE
-		ret		; 48EF
+		push	ds
+		push	si
+		call	OVR_COPY_NAME_AND_OPEN
+		pop	si
+		pop	ds
+		jb	@@next_dir
+		pop	ds
+		ret
 
 ; ---------------------------------------------------------------------------
-; 48F0 OVR_COPY_NAME_AND_OPEN: near, in __OVRINIT's frame.  Appends the name
+; OVR_COPY_NAME_AND_OPEN: near, in __OVRINIT's frame.  Appends the name
 ; argument (up to 12 characters) at ES:DI, then opens OVR_FILE_NAME read-only.
 ; Returns the handle in AX, or carry set.
 OVR_COPY_NAME_AND_OPEN:
-		lds	si, dword ptr [bp+6]		; 48F0
-		mov	ax, ds		; 48F3
-		or	ax, si		; 48F5
-		je	@@open		; 48F7
-		mov	cx, 0Ch		; 48F9
+		lds	si, dword ptr [bp+6]
+		mov	ax, ds
+		or	ax, si
+		je	@@open
+		mov	cx, 0Ch
 @@copy:
-		lodsb		; 48FC
-		stosb		; 48FD
-		or	al, al		; 48FE
-		je	@@open		; 4900
-		loop	@@copy		; 4902
-		sub	al, al		; 4904
-		stosb		; 4906
+		lodsb
+		stosb
+		or	al, al
+		je	@@open
+		loop	@@copy
+		sub	al, al
+		stosb
 @@open:
-		mov	ax,seg BCC_SEG_46		; 4907
-		push	ax		; 490A
-		mov	ax, OVR_FILE_NAME		; 490B
-		push	ax		; 490E
-		xor	ax, ax		; 490F
-		push	ax		; 4911
-		call	RH_DOS_OPEN		; 4912
-		ret		; 4915
+		mov	ax,seg BCC_SEG_46
+		push	ax
+		mov	ax, OVR_FILE_NAME
+		push	ax
+		xor	ax, ax
+		push	ax
+		call	RH_DOS_OPEN
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4916 OVR_READ_HEADER: near, in __OVRINIT's frame.  Reads CX bytes of the
+; OVR_READ_HEADER: near, in __OVRINIT's frame.  Reads CX bytes of the
 ; overlay file into the header buffer at [bp-14h].  Carry set on error.
 OVR_READ_HEADER:
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 4916
-		push	ss		; 491A
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		push	ss
 		nosmart
-		lea	ax, [bp-14h]		; 491B
+		lea	ax, [bp-14h]
 		smart
-		push	ax		; 491E
-		push	cx		; 491F
-		call	RH_DOS_READ		; 4920
-		ret		; 4923
+		push	ax
+		push	cx
+		call	RH_DOS_READ
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4924 OVR_INIT_SEGMENTS: near, DS = __OVRGROUP.  Notes the program's load segment
+; OVR_INIT_SEGMENTS: near, DS = __OVRGROUP.  Notes the program's load segment
 ; (PSP+10h) in PROGRAM_LOAD_SEGMENT.  For each overlay in TLINK's segment table:
 ; links its header into the list that starts at BCC_SEG_47, makes its file position
 ; absolute, sets OVR_LOAD_SEGMENT as its loader and makes a heap block for it with
@@ -576,162 +576,162 @@ OVR_READ_HEADER:
 ; OVR_HEAP_HOOK and leaves the entries as int 3Fh.
 ; Returns AX = 0; stops the program (abort, 0F000h) if a block cannot be made.
 OVR_INIT_SEGMENTS:
-		mov	ax,DGROUP		; 4924
-		mov	es, ax		; 4927
-		mov	ax, word ptr es:[PROGRAM_PSP]		; 4929
-		add	ax, 10h		; 492D
-		mov	word ptr cs:PROGRAM_LOAD_SEGMENT, ax		; 4930: the PSP is 10h paragraphs below the image
-		mov	ax,seg BCC_SEG_47		; 4934
-		mov	es, ax		; 4937
-		xor	bx, bx		; 4939: the largest block
-		xor	di, di		; 493B: the largest separate fixups
+		mov	ax,DGROUP
+		mov	es, ax
+		mov	ax, word ptr es:[PROGRAM_PSP]
+		add	ax, 10h
+		mov	word ptr cs:PROGRAM_LOAD_SEGMENT, ax		; the PSP is 10h paragraphs below the image
+		mov	ax,seg BCC_SEG_47
+		mov	es, ax
+		xor	bx, bx		; the largest block
+		xor	di, di		; the largest separate fixups
 		nosmart
-		lea	si, ds:[OVR_SEGMENT_TABLE]		; 493D
+		lea	si, ds:[OVR_SEGMENT_TABLE]
 		smart
 @@entry:
-		test	word ptr [si+SEGTAB_FLAGS], SEGTAB_OVERLAY		; 4941
-		je	@@skip		; 4946
-		cmp	word ptr [si+SEGTAB_MAX_OFFSET], 0		; 4948
-		jne	@@overlay		; 494C
+		test	word ptr [si+SEGTAB_FLAGS], SEGTAB_OVERLAY
+		je	@@skip
+		cmp	word ptr [si+SEGTAB_MAX_OFFSET], 0
+		jne	@@overlay
 @@skip:
-		jmp	@@next		; 494E
+		jmp	@@next
 @@overlay:
-		mov	ax, word ptr [si]		; 4951: SEGTAB_SEGMENT: the header
-		push	es		; 4953
-		mov	word ptr es:[OVH_NEXT], ax		; 4954: link it after the previous header
-		mov	es, ax		; 4958
-		cmp	byte ptr es:[OVH_FLAGS], 0FFh		; 495A
-		jne	@@set_up		; 4960
-		pop	es		; 4962
-		mov	word ptr es:[OVH_NEXT], 0		; 4963: not set up: unlink it again
-		jmp	@@next		; 496A
+		mov	ax, word ptr [si]		; SEGTAB_SEGMENT: the header
+		push	es
+		mov	word ptr es:[OVH_NEXT], ax		; link it after the previous header
+		mov	es, ax
+		cmp	byte ptr es:[OVH_FLAGS], 0FFh
+		jne	@@set_up
+		pop	es
+		mov	word ptr es:[OVH_NEXT], 0		; not set up: unlink it again
+		jmp	@@next
 @@set_up:
-		pop	ax		; 496D
-		mov	word ptr es:[OVH_LOADER], offset OVR_LOAD_SEGMENT		; 496E
-		mov	ax, word ptr ds:[OVR_DATA_OFFSET]		; 4975
-		mov	dx, word ptr ds:[OVR_DATA_OFFSET+2]		; 4978
-		add	word ptr es:[OVH_FILE_POS], ax		; 497C
-		adc	word ptr es:[OVH_FILE_POS+2], dx		; 4981
-		mov	dx, word ptr es:[OVH_CODE_SIZE]		; 4986
-		add	dx, word ptr es:[OVH_FIXUP_SIZE]		; 498B
-		jae	@@size_known		; 4990
-		mov	dx, word ptr es:[OVH_CODE_SIZE]		; 4992: fixups apart
-		cmp	di, word ptr es:[OVH_FIXUP_SIZE]		; 4997
-		jae	@@size_known		; 499C
-		mov	di, word ptr es:[OVH_FIXUP_SIZE]		; 499E
+		pop	ax
+		mov	word ptr es:[OVH_LOADER], offset OVR_LOAD_SEGMENT
+		mov	ax, word ptr ds:[OVR_DATA_OFFSET]
+		mov	dx, word ptr ds:[OVR_DATA_OFFSET+2]
+		add	word ptr es:[OVH_FILE_POS], ax
+		adc	word ptr es:[OVH_FILE_POS+2], dx
+		mov	dx, word ptr es:[OVH_CODE_SIZE]
+		add	dx, word ptr es:[OVH_FIXUP_SIZE]
+		jae	@@size_known
+		mov	dx, word ptr es:[OVH_CODE_SIZE]		; fixups apart
+		cmp	di, word ptr es:[OVH_FIXUP_SIZE]
+		jae	@@size_known
+		mov	di, word ptr es:[OVH_FIXUP_SIZE]
 @@size_known:
-		cmp	bx, dx		; 49A3
-		jae	@@not_larger		; 49A5
-		mov	bx, dx		; 49A7
+		cmp	bx, dx
+		jae	@@not_larger
+		mov	bx, dx
 @@not_larger:
-		push	es		; 49A9
-		push	bx		; 49AA
-		push	es		; 49AB
-		mov	ax, OVH_HANDLE		; 49AC
-		push	ax		; 49AF
-		push	dx		; 49B0
-		mov	ax, seg OVR_HEAP_EVENT		; 49B1
-		push	ax		; 49B4
-		mov	ax, offset OVR_HEAP_EVENT		; 49B5
-		push	ax		; 49B8
-		call	far ptr ALLOC_DISCARDED_NODE		; 49B9
-		pop	bx		; 49BE
-		pop	es		; 49BF
-		or	ax, ax		; 49C0
-		je	@@next		; 49C2
-		mov	ax, 0F000h		; 49C4
-		jmp	far ptr _abort		; 49C7
+		push	es
+		push	bx
+		push	es
+		mov	ax, OVH_HANDLE
+		push	ax
+		push	dx
+		mov	ax, seg OVR_HEAP_EVENT
+		push	ax
+		mov	ax, offset OVR_HEAP_EVENT
+		push	ax
+		call	far ptr ALLOC_DISCARDED_NODE
+		pop	bx
+		pop	es
+		or	ax, ax
+		je	@@next
+		mov	ax, 0F000h
+		jmp	far ptr _abort
 @@next:
-		add	si, SEGTAB_SIZE		; 49CC
-		cmp	si, OVR_SEGMENT_TABLE_END		; 49CF
-		jae	@@last		; 49D3
-		jmp	@@entry		; 49D5
+		add	si, SEGTAB_SIZE
+		cmp	si, OVR_SEGMENT_TABLE_END
+		jae	@@last
+		jmp	@@entry
 @@last:
-		xor	ax, ax		; 49D8
-		add	bx, 0Fh		; 49DA: bytes to paragraphs
-		mov	cl, 4		; 49DD
-		shr	bx, cl		; 49DF
-		add	bx, 2		; 49E1
-		mov	word ptr ds:[OVR_MAX_SIZE], bx		; 49E4
-		or	di, di		; 49E8
-		je	@@done		; 49EA
-		mov	ax,seg BCC_SEG_46		; 49EC
-		push	ax		; 49EF
-		mov	ax, OVR_FIXUP_BUFFER		; 49F0
-		push	ax		; 49F3
-		push	di		; 49F4
-		call	far ptr POOL_INIT		; 49F5
+		xor	ax, ax
+		add	bx, 0Fh		; bytes to paragraphs
+		mov	cl, 4
+		shr	bx, cl
+		add	bx, 2
+		mov	word ptr ds:[OVR_MAX_SIZE], bx
+		or	di, di
+		je	@@done
+		mov	ax,seg BCC_SEG_46
+		push	ax
+		mov	ax, OVR_FIXUP_BUFFER
+		push	ax
+		push	di
+		call	far ptr POOL_INIT
 @@done:
-		ret		; 49FA
+		ret
 
 ; ---------------------------------------------------------------------------
-; 49FB OVR_READ_AT_OFFSET(header, segment, size): near pascal, segment and size
+; OVR_READ_AT_OFFSET(header, segment, size): near pascal, segment and size
 ; longs of which the low words count (RHAPI.C: target, key, limit).  Reads, from
 ; header's file position on, the overlays that start before that position plus
 ; size paragraphs, into memory at segment, and chains the headers it read through
 ; OVH_CHAIN (the last one read gets 0).  Returns 0, or -1 if there was nothing to
 ; read or the read failed.  The port takes a linear address instead of the segment.
 OVR_READ_AT_OFFSET:
-		push	bp		; 49FB
-		mov	bp, sp		; 49FC
-		push	ds		; 49FE
-		mov	ds, word ptr cs:__OVRGROUP		; 49FF
-		push	si		; 4A04
-		push	di		; 4A05
-		mov	cx, word ptr [bp+0Ch]		; 4A06: header
-		mov	word ptr ds:[OVR_CURRENT_HEADER], cx		; 4A09
-		mov	ds, cx		; 4A0D
-		mov	si, word ptr ds:[OVH_FILE_POS]		; 4A0F
-		mov	di, word ptr ds:[OVH_FILE_POS+2]		; 4A13
-		mov	ax, word ptr [bp+4]		; 4A17: size, paragraphs
-		mov	dx, 10h		; 4A1A
-		mul	dx		; 4A1D
-		add	si, ax		; 4A1F: DI:SI = the end position
-		adc	di, dx		; 4A21
-		xor	bx, bx		; 4A23
+		push	bp
+		mov	bp, sp
+		push	ds
+		mov	ds, word ptr cs:__OVRGROUP
+		push	si
+		push	di
+		mov	cx, word ptr [bp+0Ch]		; header
+		mov	word ptr ds:[OVR_CURRENT_HEADER], cx
+		mov	ds, cx
+		mov	si, word ptr ds:[OVH_FILE_POS]
+		mov	di, word ptr ds:[OVH_FILE_POS+2]
+		mov	ax, word ptr [bp+4]		; size, paragraphs
+		mov	dx, 10h
+		mul	dx
+		add	si, ax		; DI:SI = the end position
+		adc	di, dx
+		xor	bx, bx
 @@follow:
-		mov	ds, cx		; 4A25
-		mov	cx, word ptr ds:[OVH_NEXT]		; 4A27
-		jcxz	@@last		; 4A2B
-		mov	es, cx		; 4A2D
-		mov	ax, word ptr es:[OVH_FILE_POS]		; 4A2F
-		mov	dx, word ptr es:[OVH_FILE_POS+2]		; 4A33
-		sub	ax, si		; 4A38
-		sbb	dx, di		; 4A3A
-		jns	@@last		; 4A3C: it starts at the end or later
-		mov	word ptr ds:[OVH_CHAIN], cx		; 4A3E
-		mov	bx, ds		; 4A42
-		jmp	@@follow		; 4A44
+		mov	ds, cx
+		mov	cx, word ptr ds:[OVH_NEXT]
+		jcxz	@@last
+		mov	es, cx
+		mov	ax, word ptr es:[OVH_FILE_POS]
+		mov	dx, word ptr es:[OVH_FILE_POS+2]
+		sub	ax, si
+		sbb	dx, di
+		jns	@@last		; it starts at the end or later
+		mov	word ptr ds:[OVH_CHAIN], cx
+		mov	bx, ds
+		jmp	@@follow
 @@last:
-		or	bx, bx		; 4A46
-		je	@@fail		; 4A48
-		mov	si, word ptr ds:[OVH_FILE_POS]		; 4A4A: read up to this one
-		mov	di, word ptr ds:[OVH_FILE_POS+2]		; 4A4E
-		mov	ds, bx		; 4A52
-		mov	word ptr ds:[OVH_CHAIN], 0		; 4A54
-		mov	ds, word ptr cs:__OVRGROUP		; 4A5A
-		mov	ax, word ptr [bp+8]		; 4A5F: the destination segment
-		mov	es, word ptr ds:[OVR_CURRENT_HEADER]		; 4A62
-		mov	dx, word ptr es:[OVH_FILE_POS]		; 4A66
-		mov	cx, word ptr es:[OVH_FILE_POS+2]		; 4A6B
-		sub	si, dx		; 4A70
-		sbb	di, cx		; 4A72
-		call	OVR_SEEK_AND_READ		; 4A74
-		jae	@@ok		; 4A77
+		or	bx, bx
+		je	@@fail
+		mov	si, word ptr ds:[OVH_FILE_POS]		; read up to this one
+		mov	di, word ptr ds:[OVH_FILE_POS+2]
+		mov	ds, bx
+		mov	word ptr ds:[OVH_CHAIN], 0
+		mov	ds, word ptr cs:__OVRGROUP
+		mov	ax, word ptr [bp+8]		; the destination segment
+		mov	es, word ptr ds:[OVR_CURRENT_HEADER]
+		mov	dx, word ptr es:[OVH_FILE_POS]
+		mov	cx, word ptr es:[OVH_FILE_POS+2]
+		sub	si, dx
+		sbb	di, cx
+		call	OVR_SEEK_AND_READ
+		jae	@@ok
 @@fail:
-		mov	ax, 0FFFFh		; 4A79
-		jmp	short @@done		; 4A7C
+		mov	ax, 0FFFFh
+		jmp	short @@done
 @@ok:
-		xor	ax, ax		; 4A7E
+		xor	ax, ax
 @@done:
-		pop	di		; 4A80
-		pop	si		; 4A81
-		pop	ds		; 4A82
-		pop	bp		; 4A83
-		ret	0Ah		; 4A84
+		pop	di
+		pop	si
+		pop	ds
+		pop	bp
+		ret	0Ah
 
 ; ---------------------------------------------------------------------------
-; 4A87 __OvrPrepare: near, ES = an overlay header whose code has just been put in
+; __OvrPrepare: near, ES = an overlay header whose code has just been put in
 ; its block (RHAPI.C's ADOPT_EXTERNAL_REGIONS).  The code becomes the loaded copy
 ; (OVH_LOADED = OVH_HANDLE) and gets its fixups applied: they follow the code, at
 ; OVH_LOADED:OVH_CODE_SIZE (OVR_RELOCATE_LOADED), or as a normalized segment:offset
@@ -740,233 +740,233 @@ OVR_READ_AT_OFFSET:
 ; The port locks the descriptor meanwhile and reaches the fixups through a scratch
 ; selector.
 __OvrPrepare:
-		push	ds		; 4A87
-		push	si		; 4A88
-		push	di		; 4A89
-		mov	ds, word ptr cs:__OVRGROUP		; 4A8A
-		mov	di, word ptr es:[OVH_HANDLE]		; 4A8F
-		mov	word ptr es:[OVH_LOADED], di		; 4A94
-		mov	cx, word ptr es:[OVH_FIXUP_SIZE]		; 4A99
-		jcxz	@@patch		; 4A9E
-		mov	ax, word ptr es:[OVH_CODE_SIZE]		; 4AA0
-		add	ax, cx		; 4AA4
-		jae	@@fits		; 4AA6
-		push	cx		; 4AA8
-		mov	ax, word ptr es:[OVH_CODE_SIZE]		; 4AA9: fixups at segment+size/16 : size%16
-		mov	si, ax		; 4AAD
-		and	si, 0Fh		; 4AAF
-		mov	cl, 4		; 4AB2
-		shr	ax, cl		; 4AB4
-		add	ax, word ptr es:[OVH_LOADED]		; 4AB6
-		pop	cx		; 4ABB
-		call	OVR_RELOCATE		; 4ABC
-		jmp	short @@patch		; 4ABF
+		push	ds
+		push	si
+		push	di
+		mov	ds, word ptr cs:__OVRGROUP
+		mov	di, word ptr es:[OVH_HANDLE]
+		mov	word ptr es:[OVH_LOADED], di
+		mov	cx, word ptr es:[OVH_FIXUP_SIZE]
+		jcxz	@@patch
+		mov	ax, word ptr es:[OVH_CODE_SIZE]
+		add	ax, cx
+		jae	@@fits
+		push	cx
+		mov	ax, word ptr es:[OVH_CODE_SIZE]		; fixups at segment+size/16 : size%16
+		mov	si, ax
+		and	si, 0Fh
+		mov	cl, 4
+		shr	ax, cl
+		add	ax, word ptr es:[OVH_LOADED]
+		pop	cx
+		call	OVR_RELOCATE
+		jmp	short @@patch
 @@fits:
-		call	OVR_RELOCATE_LOADED		; 4AC1
+		call	OVR_RELOCATE_LOADED
 @@patch:
-		call	OVR_PATCH_TRAPS		; 4AC4
-		mov	ax, word ptr es:[OVH_LOADED]		; 4AC7
-		dec	ax		; 4ACB
-		mov	ds, ax		; 4ACC
-		mov	word ptr ds:[BLOCK_OWNER], es		; 4ACE: the block names its header
-		mov	ax, 0FFFFh		; 4AD2
-		mov	bx, ax		; 4AD5
-		mov	ds, word ptr cs:__OVRGROUP		; 4AD7
-		call	dword ptr ds:[OVR_HEAP_HOOK]		; 4ADC
-		pop	di		; 4AE0
-		pop	si		; 4AE1
-		pop	ds		; 4AE2
-		ret		; 4AE3
+		call	OVR_PATCH_TRAPS
+		mov	ax, word ptr es:[OVH_LOADED]
+		dec	ax
+		mov	ds, ax
+		mov	word ptr ds:[BLOCK_OWNER], es		; the block names its header
+		mov	ax, 0FFFFh
+		mov	bx, ax
+		mov	ds, word ptr cs:__OVRGROUP
+		call	dword ptr ds:[OVR_HEAP_HOOK]
+		pop	di
+		pop	si
+		pop	ds
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4AE4 LINEAR_TO_PARAGRAPHS: near.  DX:AX, a linear address, as a paragraph number
+; LINEAR_TO_PARAGRAPHS: near.  DX:AX, a linear address, as a paragraph number
 ; in AX.  Nothing calls it.
 LINEAR_TO_PARAGRAPHS:
-		mov	cl, 4		; 4AE4
-		shr	ax, cl		; 4AE6
-		ror	dx, cl		; 4AE8
-		and	dx, 0F000h		; 4AEA
-		or	ax, dx		; 4AEE
-		ret		; 4AF0
+		mov	cl, 4
+		shr	ax, cl
+		ror	dx, cl
+		and	dx, 0F000h
+		or	ax, dx
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4AF1 OVR_LOAD_OVERLAY_FAR: far, ES = an overlay header.  OVR_LOAD_SEGMENT with
+; OVR_LOAD_OVERLAY_FAR: far, ES = an overlay header.  OVR_LOAD_SEGMENT with
 ; DS = __OVRGROUP.  Nothing in this file calls it; its name is the one symbols.tsv
 ; gives it.
 OVR_LOAD_OVERLAY_FAR:
-		push	ds		; 4AF1
-		mov	ax,seg BCC_SEG_46		; 4AF2
-		mov	ds, ax		; 4AF5
-		call	OVR_LOAD_SEGMENT		; 4AF7
-		pop	ds		; 4AFA
-		retf		; 4AFB
+		push	ds
+		mov	ax,seg BCC_SEG_46
+		mov	ds, ax
+		call	OVR_LOAD_SEGMENT
+		pop	ds
+		retf
 
 ; ---------------------------------------------------------------------------
-; 4AFC OVR_SEEK_AND_READ: near, DS = __OVRGROUP.  Reads DI:SI bytes of the overlay
+; OVR_SEEK_AND_READ: near, DS = __OVRGROUP.  Reads DI:SI bytes of the overlay
 ; file from offset CX:DX into memory at segment AX, 0FFF0h bytes at a time, moving
 ; the segment on by 0FFFh paragraphs after each piece (the port moves a selector's
 ; base).  Carry set on error.
 OVR_SEEK_AND_READ:
-		push	ax		; 4AFC
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 4AFD
-		push	cx		; 4B01
-		push	dx		; 4B02
-		xor	ax, ax		; 4B03
-		push	ax		; 4B05
-		call	RH_DOS_SEEK		; 4B06
-		mov	bx, word ptr ds:[OVR_FILE_HANDLE]		; 4B09
-		pop	ax		; 4B0D
-		push	ds		; 4B0E
-		mov	ds, ax		; 4B0F
-		jmp	short @@piece		; 4B11
+		push	ax
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		push	cx
+		push	dx
+		xor	ax, ax
+		push	ax
+		call	RH_DOS_SEEK
+		mov	bx, word ptr ds:[OVR_FILE_HANDLE]
+		pop	ax
+		push	ds
+		mov	ds, ax
+		jmp	short @@piece
 @@advance:
-		mov	ax, ds		; 4B13
-		add	ax, 0FFFh		; 4B15
-		mov	ds, ax		; 4B18
+		mov	ax, ds
+		add	ax, 0FFFh
+		mov	ds, ax
 @@piece:
-		mov	cx, 0FFF0h		; 4B1A
-		or	di, di		; 4B1D
-		jne	@@read		; 4B1F
-		mov	cx, si		; 4B21: the rest
+		mov	cx, 0FFF0h
+		or	di, di
+		jne	@@read
+		mov	cx, si		; the rest
 @@read:
-		push	bx		; 4B23
-		push	bx		; 4B24
-		push	ds		; 4B25
-		xor	ax, ax		; 4B26
-		push	ax		; 4B28
-		push	cx		; 4B29
-		call	RH_DOS_READ		; 4B2A
-		pop	bx		; 4B2D
-		jb	@@done		; 4B2E
-		sub	si, ax		; 4B30
-		sbb	di, 0		; 4B32
-		mov	ax, si		; 4B35
-		or	ax, di		; 4B37
-		jne	@@advance		; 4B39
+		push	bx
+		push	bx
+		push	ds
+		xor	ax, ax
+		push	ax
+		push	cx
+		call	RH_DOS_READ
+		pop	bx
+		jb	@@done
+		sub	si, ax
+		sbb	di, 0
+		mov	ax, si
+		or	ax, di
+		jne	@@advance
 @@done:
-		pop	ds		; 4B3B
-		ret		; 4B3C
+		pop	ds
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4B3D OVR_RELOCATE_LOADED: near, ES = a loaded overlay's header, CX = bytes of
+; OVR_RELOCATE_LOADED: near, ES = a loaded overlay's header, CX = bytes of
 ; fixups.  The fixups follow the code in its block.
-; 4B4A OVR_RELOCATE: near, the same with the fixups at AX:SI.
+; OVR_RELOCATE: near, the same with the fixups at AX:SI.
 ; Each fixup is the offset of a segment word in the code; the word holds a segment
 ; number (times 8) with flags in its low bits, and becomes that segment's paragraph
 ; from __SEGTABLE__.  With flag 1 the word may be part of a pushed far address
 ; (OVR_FIX_THUNK).  The port also handles a flag 4 (far pointers to an entry) that
 ; this code does not have.
 OVR_RELOCATE_LOADED:
-		push	ds		; 4B3D
-		push	es		; 4B3E
-		mov	si, word ptr es:[OVH_CODE_SIZE]		; 4B3F
-		mov	ax, word ptr es:[OVH_LOADED]		; 4B44
-		jmp	short OVR_RELOCATE_ENTRY		; 4B48
+		push	ds
+		push	es
+		mov	si, word ptr es:[OVH_CODE_SIZE]
+		mov	ax, word ptr es:[OVH_LOADED]
+		jmp	short OVR_RELOCATE_ENTRY
 OVR_RELOCATE:
-		push	ds		; 4B4A
-		push	es		; 4B4B
+		push	ds
+		push	es
 OVR_RELOCATE_ENTRY:
-		mov	ds, ax		; 4B4C
-		mov	es, word ptr es:[OVH_LOADED]		; 4B4E
-		shr	cx, 1		; 4B53
-		cld		; 4B55
+		mov	ds, ax
+		mov	es, word ptr es:[OVH_LOADED]
+		shr	cx, 1
+		cld
 @@fixup:
-		lodsw		; 4B56
-		mov	bx, ax		; 4B57
-		mov	di, word ptr es:[bx]		; 4B59: segment number and flags
-		push	ds		; 4B5C
-		mov	ax,seg __SEGTABLE__		; 4B5D
-		mov	ds, ax		; 4B60
-		mov	ax, di		; 4B62
-		and	di, 0FFF8h		; 4B64
-		mov	dx, word ptr [di]		; 4B67: its paragraph
-		mov	word ptr es:[bx], dx		; 4B69
-		test	ax, 1		; 4B6C
-		je	@@next		; 4B6F
-		call	OVR_FIX_THUNK		; 4B71
+		lodsw
+		mov	bx, ax
+		mov	di, word ptr es:[bx]		; segment number and flags
+		push	ds
+		mov	ax,seg __SEGTABLE__
+		mov	ds, ax
+		mov	ax, di
+		and	di, 0FFF8h
+		mov	dx, word ptr [di]		; its paragraph
+		mov	word ptr es:[bx], dx
+		test	ax, 1
+		je	@@next
+		call	OVR_FIX_THUNK
 @@next:
-		pop	ds		; 4B74
-		loop	@@fixup		; 4B75
-		pop	es		; 4B77
-		pop	ds		; 4B78
-		ret		; 4B79
+		pop	ds
+		loop	@@fixup
+		pop	es
+		pop	ds
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4B7A OVR_FIX_THUNK: near, from OVR_RELOCATE.  ES:BX = the fixed segment word, DX
+; OVR_FIX_THUNK: near, from OVR_RELOCATE.  ES:BX = the fixed segment word, DX
 ; its segment.  If the word is the immediate of "mov r16, segment / push r16 /
 ; mov r16, offset / push r16" (the same register throughout), and the segment is an
 ; overlay header with an entry whose offset is that offset, the offset becomes the
 ; entry's offset in the header.  Here the entries are still "int 3Fh, offset", so
 ; the offset is compared at entry+2; the port compares a jmp far's target at +1.
 OVR_FIX_THUNK:
-		push	cx		; 4B7A
-		mov	ds, dx		; 4B7B
-		mov	ah, byte ptr es:[bx-1]		; 4B7D: mov r16, imm16
-		mov	al, ah		; 4B81
-		and	ax, 0F807h		; 4B83
-		cmp	ah, 0B8h		; 4B86
-		jne	@@done		; 4B89
-		mov	cx, ax		; 4B8B
-		mov	ah, byte ptr es:[bx+2]		; 4B8D: push r16
-		mov	al, ah		; 4B91
-		and	ax, 0F807h		; 4B93
-		cmp	ah, 50h		; 4B96
-		jne	@@done		; 4B99
-		cmp	al, cl		; 4B9B
-		jne	@@done		; 4B9D
-		mov	dx, ax		; 4B9F
-		mov	ah, byte ptr es:[bx+3]		; 4BA1: mov r16, imm16
-		mov	al, ah		; 4BA5
-		and	ax, 0F807h		; 4BA7
-		cmp	cx, ax		; 4BAA
-		jne	@@done		; 4BAC
-		mov	ah, byte ptr es:[bx+6]		; 4BAE: push r16
-		mov	al, ah		; 4BB2
-		and	ax, 0F807h		; 4BB4
-		cmp	ax, dx		; 4BB7
-		jne	@@done		; 4BB9
-		mov	di, OVH_ENTRIES		; 4BBB
-		mov	cx, word ptr ds:[OVH_ENTRY_COUNT]		; 4BBE
-		mov	ax, word ptr es:[bx+4]		; 4BC2: the offset
+		push	cx
+		mov	ds, dx
+		mov	ah, byte ptr es:[bx-1]		; mov r16, imm16
+		mov	al, ah
+		and	ax, 0F807h
+		cmp	ah, 0B8h
+		jne	@@done
+		mov	cx, ax
+		mov	ah, byte ptr es:[bx+2]		; push r16
+		mov	al, ah
+		and	ax, 0F807h
+		cmp	ah, 50h
+		jne	@@done
+		cmp	al, cl
+		jne	@@done
+		mov	dx, ax
+		mov	ah, byte ptr es:[bx+3]		; mov r16, imm16
+		mov	al, ah
+		and	ax, 0F807h
+		cmp	cx, ax
+		jne	@@done
+		mov	ah, byte ptr es:[bx+6]		; push r16
+		mov	al, ah
+		and	ax, 0F807h
+		cmp	ax, dx
+		jne	@@done
+		mov	di, OVH_ENTRIES
+		mov	cx, word ptr ds:[OVH_ENTRY_COUNT]
+		mov	ax, word ptr es:[bx+4]		; the offset
 @@search:
-		cmp	ax, word ptr [di+2]		; 4BC6: an unpatched entry's offset
-		je	@@found		; 4BC9
-		add	di, OVH_ENTRY_SIZE		; 4BCB
-		loop	@@search		; 4BCE
-		jmp	short @@not_found		; 4BD0
+		cmp	ax, word ptr [di+2]		; an unpatched entry's offset
+		je	@@found
+		add	di, OVH_ENTRY_SIZE
+		loop	@@search
+		jmp	short @@not_found
 @@found:
-		mov	word ptr es:[bx+4], di		; 4BD2
+		mov	word ptr es:[bx+4], di
 @@done:
-		pop	cx		; 4BD6
-		ret		; 4BD7
+		pop	cx
+		ret
 @@not_found:
-		pop	cx		; 4BD8
-		ret		; 4BD9
+		pop	cx
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4BDA OVR_LOAD_SEGMENT: near, ES = an overlay header, DS = __OVRGROUP; the
+; OVR_LOAD_SEGMENT: near, ES = an overlay header, DS = __OVRGROUP; the
 ; header's OVH_LOADER.  Reads its code and fixups into its loaded block and
 ; applies the fixups.  Carry set on a read error.
 OVR_LOAD_SEGMENT:
-		mov	si, word ptr es:[OVH_CODE_SIZE]		; 4BDA
-		xor	di, di		; 4BDF
-		add	si, word ptr es:[OVH_FIXUP_SIZE]		; 4BE1
-		adc	di, 0		; 4BE6
-		mov	dx, word ptr es:[OVH_FILE_POS]		; 4BE9
-		mov	cx, word ptr es:[OVH_FILE_POS+2]		; 4BEE
-		mov	ax, word ptr es:[OVH_LOADED]		; 4BF3
-		call	OVR_SEEK_AND_READ		; 4BF7
-		jb	@@done		; 4BFA
-		mov	cx, word ptr es:[OVH_FIXUP_SIZE]		; 4BFC
-		jcxz	@@ok		; 4C01
-		call	OVR_RELOCATE_LOADED		; 4C03
+		mov	si, word ptr es:[OVH_CODE_SIZE]
+		xor	di, di
+		add	si, word ptr es:[OVH_FIXUP_SIZE]
+		adc	di, 0
+		mov	dx, word ptr es:[OVH_FILE_POS]
+		mov	cx, word ptr es:[OVH_FILE_POS+2]
+		mov	ax, word ptr es:[OVH_LOADED]
+		call	OVR_SEEK_AND_READ
+		jb	@@done
+		mov	cx, word ptr es:[OVH_FIXUP_SIZE]
+		jcxz	@@ok
+		call	OVR_RELOCATE_LOADED
 @@ok:
-		clc		; 4C06
+		clc
 @@done:
-		ret		; 4C07
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4C08 OVR_TRAP_HANDLER: the INT 3Fh handler, installed from OVR_TRAP_VECTOR.  An
+; OVR_TRAP_HANDLER: the INT 3Fh handler, installed from OVR_TRAP_VECTOR.  An
 ; entry of an overlay that is not loaded is "int 3Fh, offset": the return address
 ; points at the offset word in the header, and the return segment is the header.
 ; Stops the program (abort, 0F001h) if SP is odd.  Makes the overlay resident
@@ -979,337 +979,337 @@ OVR_LOAD_SEGMENT:
 ; frames starts at the caller's.  Then tells OVR_HEAP_HOOK: AX = 8 if the overlay had
 ; to be loaded, else 0; BX = the offset.
 OVR_TRAP_HANDLER:
-		push	bp		; 4C08
-		mov	bp, sp		; 4C09
-		test	bp, 1		; 4C0B
-		je	@@even		; 4C0F
-		mov	ax, 0F001h		; 4C11
-		jmp	far ptr _abort		; 4C14
+		push	bp
+		mov	bp, sp
+		test	bp, 1
+		je	@@even
+		mov	ax, 0F001h
+		jmp	far ptr _abort
 @@even:
-		push	ax		; 4C19
-		push	bx		; 4C1A
-		push	cx		; 4C1B
-		push	dx		; 4C1C
-		push	si		; 4C1D
-		push	di		; 4C1E
-		push	ds		; 4C1F
-		push	es		; 4C20
-		mov	ax,seg BCC_SEG_46		; 4C21
-		mov	ds, ax		; 4C24
-		sti		; 4C26
-		les	bx, dword ptr [bp+2]		; 4C27: ES:BX = the entry's offset word
-		push	word ptr es:[bx]		; 4C2A
-		sub	word ptr [bp+2], 2		; 4C2D: back to the entry
-		jne	@@entry_call		; 4C31
-		call	OVR_MAKE_RESIDENT		; 4C33
-		jmp	short @@tell_hook		; 4C36
+		push	ax
+		push	bx
+		push	cx
+		push	dx
+		push	si
+		push	di
+		push	ds
+		push	es
+		mov	ax,seg BCC_SEG_46
+		mov	ds, ax
+		sti
+		les	bx, dword ptr [bp+2]		; ES:BX = the entry's offset word
+		push	word ptr es:[bx]
+		sub	word ptr [bp+2], 2		; back to the entry
+		jne	@@entry_call
+		call	OVR_MAKE_RESIDENT
+		jmp	short @@tell_hook
 @@entry_call:
-		add	bp, 6		; 4C38
-		mov	ax, word ptr [bp]		; 4C3B
-		xchg	word ptr [bp-6], ax		; 4C3E
-		mov	word ptr [bp], ax		; 4C41
-		call	OVR_MAKE_RESIDENT		; 4C44
-		mov	ax, word ptr [bp]		; 4C47
-		xchg	word ptr [bp-6], ax		; 4C4A
-		mov	word ptr [bp], ax		; 4C4D
+		add	bp, 6
+		mov	ax, word ptr [bp]
+		xchg	word ptr [bp-6], ax
+		mov	word ptr [bp], ax
+		call	OVR_MAKE_RESIDENT
+		mov	ax, word ptr [bp]
+		xchg	word ptr [bp-6], ax
+		mov	word ptr [bp], ax
 @@tell_hook:
-		pop	bx		; 4C50
-		mov	al, byte ptr es:[OVH_FLAGS]		; 4C51
-		and	al, OVH_WAS_UNLOADED		; 4C55
-		and	byte ptr es:[OVH_FLAGS], not OVH_WAS_UNLOADED		; 4C57
-		cbw		; 4C5D
-		mov	ds, word ptr cs:__OVRGROUP		; 4C5E
-		call	dword ptr ds:[OVR_HEAP_HOOK]		; 4C63
-		pop	es		; 4C67
-		pop	ds		; 4C68
-		pop	di		; 4C69
-		pop	si		; 4C6A
-		pop	dx		; 4C6B
-		pop	cx		; 4C6C
-		pop	bx		; 4C6D
-		pop	ax		; 4C6E
-		pop	bp		; 4C6F
-		iret		; 4C70
+		pop	bx
+		mov	al, byte ptr es:[OVH_FLAGS]
+		and	al, OVH_WAS_UNLOADED
+		and	byte ptr es:[OVH_FLAGS], not OVH_WAS_UNLOADED
+		cbw
+		mov	ds, word ptr cs:__OVRGROUP
+		call	dword ptr ds:[OVR_HEAP_HOOK]
+		pop	es
+		pop	ds
+		pop	di
+		pop	si
+		pop	dx
+		pop	cx
+		pop	bx
+		pop	ax
+		pop	bp
+		iret
 
 ; ---------------------------------------------------------------------------
-; 4C71 OVR_MAKE_RESIDENT: near, ES = an overlay header (the port gets its code
+; OVR_MAKE_RESIDENT: near, ES = an overlay header (the port gets its code
 ; selector and XORs it with 8).  Notes in OVH_FLAGS if the code was not loaded, and
 ; has the heap give the block memory (HEAP_MODE_SET_BIT13, which loads it through
 ; OVR_HEAP_EVENT).  Then OVH_LOADED = OVH_HANDLE, the block names its header
 ; (BLOCK_OWNER) and the entries are patched to jmp far.  Stops the program (abort,
 ; 0F004h) if the heap fails.
 OVR_MAKE_RESIDENT:
-		cmp	word ptr es:[OVH_LOADED], 0		; 4C71
-		je	@@unloaded		; 4C77
-		jmp	short @@load		; 4C79
+		cmp	word ptr es:[OVH_LOADED], 0
+		je	@@unloaded
+		jmp	short @@load
 @@unloaded:
-		or	byte ptr es:[OVH_FLAGS], OVH_WAS_UNLOADED		; 4C7B
+		or	byte ptr es:[OVH_FLAGS], OVH_WAS_UNLOADED
 @@load:
-		push	es		; 4C81
-		push	es		; 4C82
-		mov	ax, OVH_HANDLE		; 4C83
-		push	ax		; 4C86
-		call	far ptr HEAP_MODE_SET_BIT13		; 4C87
-		pop	es		; 4C8C
-		or	ax, ax		; 4C8D
-		jne	@@fail		; 4C8F
-		mov	ax, word ptr es:[OVH_HANDLE]		; 4C91
-		mov	word ptr es:[OVH_LOADED], ax		; 4C95
-		push	ds		; 4C99
-		dec	ax		; 4C9A
-		mov	ds, ax		; 4C9B
-		mov	word ptr ds:[BLOCK_OWNER], es		; 4C9D
-		pop	ds		; 4CA1
-		call	OVR_PATCH_TRAPS		; 4CA2
-		ret		; 4CA5
+		push	es
+		push	es
+		mov	ax, OVH_HANDLE
+		push	ax
+		call	far ptr HEAP_MODE_SET_BIT13
+		pop	es
+		or	ax, ax
+		jne	@@fail
+		mov	ax, word ptr es:[OVH_HANDLE]
+		mov	word ptr es:[OVH_LOADED], ax
+		push	ds
+		dec	ax
+		mov	ds, ax
+		mov	word ptr ds:[BLOCK_OWNER], es
+		pop	ds
+		call	OVR_PATCH_TRAPS
+		ret
 @@fail:
-		mov	ax, 0F004h		; 4CA6
-		jmp	far ptr _abort		; 4CA9
+		mov	ax, 0F004h
+		jmp	far ptr _abort
 
 ; ---------------------------------------------------------------------------
-; 4CAE OVR_PRELOAD_SEGMENT(header): far pascal (HEAPMAIN.C's PIN_SEGMENT).  Makes an
+; OVR_PRELOAD_SEGMENT(header): far pascal (HEAPMAIN.C's PIN_SEGMENT).  Makes an
 ; overlay resident unless it is loaded and its handle is 1000h or above, and tells
 ; OVR_HEAP_HOOK as the trap handler does (BX = -1).  Name from symbols.tsv.
 OVR_PRELOAD_SEGMENT:
-		push	bp		; 4CAE
-		mov	bp, sp		; 4CAF
-		push	ds		; 4CB1
-		mov	ds, word ptr cs:__OVRGROUP		; 4CB2
-		push	si		; 4CB7
-		push	di		; 4CB8
-		mov	es, word ptr [bp+6]		; 4CB9
-		cmp	word ptr es:[OVH_LOADED], 0		; 4CBC
-		je	@@load		; 4CC2
-		cmp	word ptr es:[OVH_HANDLE], 1000h		; 4CC4
-		jae	@@done		; 4CCB
+		push	bp
+		mov	bp, sp
+		push	ds
+		mov	ds, word ptr cs:__OVRGROUP
+		push	si
+		push	di
+		mov	es, word ptr [bp+6]
+		cmp	word ptr es:[OVH_LOADED], 0
+		je	@@load
+		cmp	word ptr es:[OVH_HANDLE], 1000h
+		jae	@@done
 @@load:
-		call	OVR_MAKE_RESIDENT		; 4CCD
-		mov	bx, 0FFFFh		; 4CD0
-		mov	al, byte ptr es:[OVH_FLAGS]		; 4CD3
-		and	al, OVH_WAS_UNLOADED		; 4CD7
-		and	byte ptr es:[OVH_FLAGS], not OVH_WAS_UNLOADED		; 4CD9
-		cbw		; 4CDF
-		mov	ds, word ptr cs:__OVRGROUP		; 4CE0
-		call	dword ptr ds:[OVR_HEAP_HOOK]		; 4CE5
+		call	OVR_MAKE_RESIDENT
+		mov	bx, 0FFFFh
+		mov	al, byte ptr es:[OVH_FLAGS]
+		and	al, OVH_WAS_UNLOADED
+		and	byte ptr es:[OVH_FLAGS], not OVH_WAS_UNLOADED
+		cbw
+		mov	ds, word ptr cs:__OVRGROUP
+		call	dword ptr ds:[OVR_HEAP_HOOK]
 @@done:
-		pop	di		; 4CE9
-		pop	si		; 4CEA
-		pop	ds		; 4CEB
-		pop	bp		; 4CEC
-		retf	2		; 4CED
+		pop	di
+		pop	si
+		pop	ds
+		pop	bp
+		retf	2
 
 ; ---------------------------------------------------------------------------
-; 4CF0 OVR_PATCH_TRAPS: near, ES = an overlay header (heap event 7).  If its entries
+; OVR_PATCH_TRAPS: near, ES = an overlay header (heap event 7).  If its entries
 ; are still "int 3Fh, offset", points the return frames that name the header at the
 ; loaded code (OVR_FIX_RETURNS) and rewrites each entry as
 ; "jmp far offset:OVH_LOADED".
 OVR_PATCH_TRAPS:
-		cmp	word ptr es:[OVH_ENTRY_COUNT], 0		; 4CF0
-		jne	@@have_entries		; 4CF6
-		ret		; 4CF8
+		cmp	word ptr es:[OVH_ENTRY_COUNT], 0
+		jne	@@have_entries
+		ret
 @@have_entries:
-		cmp	byte ptr es:[OVH_ENTRIES], 0EAh		; 4CF9
-		je	@@done		; 4CFF
-		mov	cx, word ptr es:[OVH_RETURN_LIST]		; 4D01
-		jcxz	@@no_returns		; 4D06
-		mov	ax, word ptr es:[OVH_LOADED]		; 4D08
-		mov	dx, es		; 4D0C
-		call	OVR_FIX_RETURNS		; 4D0E
+		cmp	byte ptr es:[OVH_ENTRIES], 0EAh
+		je	@@done
+		mov	cx, word ptr es:[OVH_RETURN_LIST]
+		jcxz	@@no_returns
+		mov	ax, word ptr es:[OVH_LOADED]
+		mov	dx, es
+		call	OVR_FIX_RETURNS
 @@no_returns:
-		mov	bx, word ptr es:[OVH_LOADED]		; 4D11
-		mov	cx, word ptr es:[OVH_ENTRY_COUNT]		; 4D16
-		mov	di, OVH_ENTRIES		; 4D1B
-		cld		; 4D1E
+		mov	bx, word ptr es:[OVH_LOADED]
+		mov	cx, word ptr es:[OVH_ENTRY_COUNT]
+		mov	di, OVH_ENTRIES
+		cld
 @@entry:
-		mov	dx, word ptr es:[di+2]		; 4D1F: the offset
-		mov	al, 0EAh		; 4D23
-		stosb		; 4D25
-		mov	ax, dx		; 4D26
-		stosw		; 4D28
-		mov	ax, bx		; 4D29
-		stosw		; 4D2B
-		loop	@@entry		; 4D2C
+		mov	dx, word ptr es:[di+2]		; the offset
+		mov	al, 0EAh
+		stosb
+		mov	ax, dx
+		stosw
+		mov	ax, bx
+		stosw
+		loop	@@entry
 @@done:
-		ret		; 4D2E
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4D2F OVR_UNPATCH_TRAPS: near, ES = an overlay header (heap event 6, and the first
+; OVR_UNPATCH_TRAPS: near, ES = an overlay header (heap event 6, and the first
 ; step of a discard).  The reverse of OVR_PATCH_TRAPS: points the return frames that
 ; name the loaded code back at the header, keeping the first in OVH_RETURN_LIST,
 ; and rewrites each entry as "int 3Fh, offset, 0".
 OVR_UNPATCH_TRAPS:
-		cmp	byte ptr es:[OVH_ENTRIES], 0CDh		; 4D2F
-		je	@@done		; 4D35
-		mov	ax, es		; 4D37
-		mov	dx, word ptr es:[OVH_LOADED]		; 4D39
-		xor	cx, cx		; 4D3E
-		call	OVR_FIX_RETURNS		; 4D40
-		mov	word ptr es:[OVH_RETURN_LIST], cx		; 4D43
-		mov	cx, word ptr es:[OVH_ENTRY_COUNT]		; 4D48
-		mov	di, OVH_ENTRIES		; 4D4D
-		cld		; 4D50
+		cmp	byte ptr es:[OVH_ENTRIES], 0CDh
+		je	@@done
+		mov	ax, es
+		mov	dx, word ptr es:[OVH_LOADED]
+		xor	cx, cx
+		call	OVR_FIX_RETURNS
+		mov	word ptr es:[OVH_RETURN_LIST], cx
+		mov	cx, word ptr es:[OVH_ENTRY_COUNT]
+		mov	di, OVH_ENTRIES
+		cld
 @@entry:
-		mov	dx, word ptr es:[di+1]		; 4D51: the jmp far's offset
-		mov	ax, word ptr ds:[OVR_TRAP_INSN]		; 4D55
-		stosw		; 4D58
-		mov	ax, dx		; 4D59
-		stosw		; 4D5B
-		xor	al, al		; 4D5C
-		stosb		; 4D5E
-		loop	@@entry		; 4D5F
+		mov	dx, word ptr es:[di+1]		; the jmp far's offset
+		mov	ax, word ptr ds:[OVR_TRAP_INSN]
+		stosw
+		mov	ax, dx
+		stosw
+		xor	al, al
+		stosb
+		loop	@@entry
 @@done:
-		ret		; 4D61
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4D62 OVR_FIX_RETURNS: near.  OVR_SCAN_RETURNS, then, if a frame was changed,
+; OVR_FIX_RETURNS: near.  OVR_SCAN_RETURNS, then, if a frame was changed,
 ; swaps CX with the first one's return offset.
 OVR_FIX_RETURNS:
-		call	OVR_SCAN_RETURNS		; 4D62
-		or	bx, bx		; 4D65
-		je	@@done		; 4D67
-		xchg	word ptr ss:[bx+2], cx		; 4D69
+		call	OVR_SCAN_RETURNS
+		or	bx, bx
+		je	@@done
+		xchg	word ptr ss:[bx+2], cx
 @@done:
-		ret		; 4D6D
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4D6E OVR_SCAN_RETURNS: near.  Walks the chain of BP frames on the stack from
+; OVR_SCAN_RETURNS: near.  Walks the chain of BP frames on the stack from
 ; BP and, in each frame whose return segment is DX, puts AX instead (frames
 ; whose saved BP has bit 0 set are not checked).  Returns BX = the first frame
 ; changed, or 0.
 OVR_SCAN_RETURNS:
-		xor	bx, bx		; 4D6E
-		push	cx		; 4D70
-		push	bp		; 4D71
-		jmp	short @@frame		; 4D72
+		xor	bx, bx
+		push	cx
+		push	bp
+		jmp	short @@frame
 @@link:
-		shl	cx, 1		; 4D74
-		mov	bp, cx		; 4D76
+		shl	cx, 1
+		mov	bp, cx
 @@frame:
-		mov	cx, word ptr [bp]		; 4D78
-		shr	cx, 1		; 4D7B
-		je	@@done		; 4D7D
-		jb	@@link		; 4D7F
-		cmp	dx, word ptr [bp+4]		; 4D81
-		jne	@@link		; 4D84
-		mov	word ptr [bp+4], ax		; 4D86
-		or	bx, bx		; 4D89
-		jne	@@link		; 4D8B
-		mov	bx, bp		; 4D8D
-		jmp	@@link		; 4D8F
+		mov	cx, word ptr [bp]
+		shr	cx, 1
+		je	@@done
+		jb	@@link
+		cmp	dx, word ptr [bp+4]
+		jne	@@link
+		mov	word ptr [bp+4], ax
+		or	bx, bx
+		jne	@@link
+		mov	bx, bp
+		jmp	@@link
 @@done:
-		pop	bp		; 4D91
-		pop	cx		; 4D92
-		ret		; 4D93
+		pop	bp
+		pop	cx
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4D94 OVR_SPACE_LEFT, 4DB0 OVR_CODE_PARAGRAPHS, 4DBC OVR_LOAD_PARAGRAPHS: size
+; OVR_SPACE_LEFT, OVR_CODE_PARAGRAPHS, OVR_LOAD_PARAGRAPHS: size
 ; routines, in paragraphs; nothing calls them.  OVR_SPACE_LEFT: the current
 ; header's loaded segment, or OVR_HEAP_END (then carry set), less OVR_AREA_BASE.
 ; OVR_CODE_PARAGRAPHS: AX = the paragraphs of ES's code (plus a spare byte).
 ; OVR_LOAD_PARAGRAPHS: the same in AX, and DX = that plus the fixups' paragraphs.
 OVR_SPACE_LEFT:
-		mov	ax, word ptr ds:[OVR_CURRENT_HEADER]		; 4D94
-		or	ax, ax		; 4D97
-		je	@@from_limit		; 4D99
-		mov	es, ax		; 4D9B
-		mov	ax, word ptr es:[OVH_LOADED]		; 4D9D
-		sub	ax, word ptr ds:[OVR_AREA_BASE]		; 4DA1
-		jae	@@done		; 4DA5
+		mov	ax, word ptr ds:[OVR_CURRENT_HEADER]
+		or	ax, ax
+		je	@@from_limit
+		mov	es, ax
+		mov	ax, word ptr es:[OVH_LOADED]
+		sub	ax, word ptr ds:[OVR_AREA_BASE]
+		jae	@@done
 @@from_limit:
-		mov	ax, word ptr ds:[OVR_HEAP_END]		; 4DA7
-		sub	ax, word ptr ds:[OVR_AREA_BASE]		; 4DAA
-		stc		; 4DAE
+		mov	ax, word ptr ds:[OVR_HEAP_END]
+		sub	ax, word ptr ds:[OVR_AREA_BASE]
+		stc
 @@done:
-		ret		; 4DAF
+		ret
 OVR_CODE_PARAGRAPHS:
-		mov	ax, word ptr es:[OVH_CODE_SIZE]		; 4DB0
-		add	ax, 11h		; 4DB4
-		mov	cl, 4		; 4DB7
-		shr	ax, cl		; 4DB9
-		ret		; 4DBB
+		mov	ax, word ptr es:[OVH_CODE_SIZE]
+		add	ax, 11h
+		mov	cl, 4
+		shr	ax, cl
+		ret
 OVR_LOAD_PARAGRAPHS:
-		mov	cl, 4		; 4DBC
-		mov	ax, word ptr es:[OVH_CODE_SIZE]		; 4DBE
-		add	ax, 11h		; 4DC2
-		shr	ax, cl		; 4DC5
-		mov	dx, word ptr es:[OVH_FIXUP_SIZE]		; 4DC7
-		add	dx, 0Fh		; 4DCC
-		shr	dx, cl		; 4DCF
-		add	dx, ax		; 4DD1
-		ret		; 4DD3
+		mov	cl, 4
+		mov	ax, word ptr es:[OVH_CODE_SIZE]
+		add	ax, 11h
+		shr	ax, cl
+		mov	dx, word ptr es:[OVH_FIXUP_SIZE]
+		add	dx, 0Fh
+		shr	dx, cl
+		add	dx, ax
+		ret
 
 ; ---------------------------------------------------------------------------
-; 4DD4 OVR_SEGMENT_TO_STUB: far (SET_JUMP calls it).  AX = a segment.  If it lies
+; OVR_SEGMENT_TO_STUB: far (SET_JUMP calls it).  AX = a segment.  If it lies
 ; in the heap (OVR_HEAP_START..OVR_HEAP_END) and its handle item is an overlay
 ; header whose loaded code is AX, returns the header in AX; else AX = 0 and carry
 ; set.  The port tests the heap's selector range instead.
 OVR_SEGMENT_TO_STUB:
-		push	ds		; 4DD4
-		push	es		; 4DD5
-		mov	ds, word ptr cs:__OVRGROUP		; 4DD6
-		cmp	ax, word ptr ds:[OVR_HEAP_START]		; 4DDB
-		jb	@@fail		; 4DDF
-		cmp	ax, word ptr ds:[OVR_HEAP_END]		; 4DE1
-		jae	@@fail		; 4DE5
-		push	ax		; 4DE7
-		push	ax		; 4DE8
-		call	far ptr HANDLE_ITEM_POINTER		; 4DE9
-		pop	ax		; 4DEE
-		mov	es, dx		; 4DEF
-		mov	bx, word ptr ds:[OVR_TRAP_INSN]		; 4DF1
-		cmp	bx, word ptr es:[OVH_TRAP]		; 4DF5
-		jne	@@fail		; 4DFA
-		cmp	ax, word ptr es:[OVH_LOADED]		; 4DFC
-		mov	ax, es		; 4E01
-		je	@@done		; 4E03
+		push	ds
+		push	es
+		mov	ds, word ptr cs:__OVRGROUP
+		cmp	ax, word ptr ds:[OVR_HEAP_START]
+		jb	@@fail
+		cmp	ax, word ptr ds:[OVR_HEAP_END]
+		jae	@@fail
+		push	ax
+		push	ax
+		call	far ptr HANDLE_ITEM_POINTER
+		pop	ax
+		mov	es, dx
+		mov	bx, word ptr ds:[OVR_TRAP_INSN]
+		cmp	bx, word ptr es:[OVH_TRAP]
+		jne	@@fail
+		cmp	ax, word ptr es:[OVH_LOADED]
+		mov	ax, es
+		je	@@done
 @@fail:
-		xor	ax, ax		; 4E05
-		stc		; 4E07
+		xor	ax, ax
+		stc
 @@done:
-		pop	es		; 4E08
-		pop	ds		; 4E09
-		retf		; 4E0A
+		pop	es
+		pop	ds
+		retf
 
 ; ---------------------------------------------------------------------------
-; 4E0B SET_JUMP(jmp_buf): far pascal, a far pointer.  setjmp: saves BP, the
+; SET_JUMP(jmp_buf): far pascal, a far pointer.  setjmp: saves BP, the
 ; caller's BP, the return address, DI, DS and SI in the buffer, returns 0.  A
 ; return segment that is a loaded overlay's code is saved as its header
 ; (OVR_SEGMENT_TO_STUB), so that LONG_JUMP can find the code wherever it is then.
 ; The port does not need this step.
 SET_JUMP:
-		push	bp		; 4E0B
-		mov	bp, sp		; 4E0C
-		push	di		; 4E0E
-		push	di		; 4E0F
-		les	di, dword ptr [bp+6]		; 4E10
-		cld		; 4E13
-		mov	ax, bp		; 4E14
-		stosw		; 4E16
-		mov	ax, word ptr [bp]		; 4E17
-		stosw		; 4E1A
-		mov	ax, word ptr [bp+2]		; 4E1B
-		stosw		; 4E1E
-		mov	ax, word ptr [bp+4]		; 4E1F: the return segment
+		push	bp
+		mov	bp, sp
+		push	di
+		push	di
+		les	di, dword ptr [bp+6]
+		cld
+		mov	ax, bp
+		stosw
+		mov	ax, word ptr [bp]
+		stosw
+		mov	ax, word ptr [bp+2]
+		stosw
+		mov	ax, word ptr [bp+4]		; the return segment
 		nosmart
 		call	far ptr OVR_SEGMENT_TO_STUB
-		smart		; 4E22
-		jae	@@save_segment		; 4E27
-		mov	ax, word ptr [bp+4]		; 4E29
+		smart
+		jae	@@save_segment
+		mov	ax, word ptr [bp+4]
 @@save_segment:
-		stosw		; 4E2C
-		pop	ax		; 4E2D
-		stosw		; 4E2E
-		mov	ax, ds		; 4E2F
-		stosw		; 4E31
-		mov	ax, si		; 4E32
-		stosw		; 4E34
-		xor	ax, ax		; 4E35
-		pop	di		; 4E37
-		pop	bp		; 4E38
-		retf	4		; 4E39
+		stosw
+		pop	ax
+		stosw
+		mov	ax, ds
+		stosw
+		mov	ax, si
+		stosw
+		xor	ax, ax
+		pop	di
+		pop	bp
+		retf	4
 
 ; ---------------------------------------------------------------------------
-; 4E3C LONG_JUMP(jmp_buf, value): far pascal.  longjmp: restores what SET_JUMP
+; LONG_JUMP(jmp_buf, value): far pascal.  longjmp: restores what SET_JUMP
 ; saved and returns value from it (1 if value is 0).  The port's is only the restore.
 ; Here, first, the stack frames being dropped (from BP up to the saved caller's
 ; BP) are searched for a return parked at a discarded overlay's header (return
@@ -1322,270 +1322,270 @@ SET_JUMP:
 ; made resident and OVR_HEAP_HOOK told (BX = the return offset); the return goes to
 ; its loaded segment.  The loop's names and this description are (inferred).
 LONG_JUMP:
-		push	bp		; 4E3C
-		mov	bp, sp		; 4E3D
-		sub	sp, 2		; 4E3F
-		mov	ds, word ptr cs:__OVRGROUP		; 4E42
-		mov	byte ptr [bp-2], 0		; 4E47
-		les	si, dword ptr [bp+8]		; 4E4B
-		mov	cx, word ptr es:[si+2]		; 4E4E: the caller's BP: the frames below it are dropped
-		mov	bx, bp		; 4E52
-		mov	ax, word ptr ds:[OVR_TRAP_INSN]		; 4E54
-		mov	dx, word ptr ds:[OVR_HEAP_START]		; 4E57
-		jmp	short @@dropped_frame		; 4E5B
+		push	bp
+		mov	bp, sp
+		sub	sp, 2
+		mov	ds, word ptr cs:__OVRGROUP
+		mov	byte ptr [bp-2], 0
+		les	si, dword ptr [bp+8]
+		mov	cx, word ptr es:[si+2]		; the caller's BP: the frames below it are dropped
+		mov	bx, bp
+		mov	ax, word ptr ds:[OVR_TRAP_INSN]
+		mov	dx, word ptr ds:[OVR_HEAP_START]
+		jmp	short @@dropped_frame
 @@next_dropped:
-		shl	si, 1		; 4E5D
-		mov	bx, si		; 4E5F
+		shl	si, 1
+		mov	bx, si
 @@dropped_frame:
-		cmp	bx, cx		; 4E61
-		jae	@@dropped_done		; 4E63
-		mov	si, word ptr ss:[bx]		; 4E65
-		shr	si, 1		; 4E68
-		je	@@dropped_done		; 4E6A
-		jb	@@next_dropped		; 4E6C
-		mov	di, word ptr ss:[bx+4]		; 4E6E: return segment
-		cmp	di, dx		; 4E72
-		jae	@@next_dropped		; 4E74
-		mov	es, di		; 4E76
-		mov	di, word ptr ss:[bx+2]		; 4E78: return offset; 0 = parked at the header
-		or	di, di		; 4E7C
-		jne	@@next_dropped		; 4E7E
-		cmp	word ptr es:[di], ax		; 4E80
-		jne	@@next_dropped		; 4E83
-		mov	byte ptr [bp-2], 1		; 4E85: one was found
-		mov	word ptr es:[di+2], di		; 4E89: OVH_RETURN_LIST = 0
-		jmp	@@next_dropped		; 4E8D
+		cmp	bx, cx
+		jae	@@dropped_done
+		mov	si, word ptr ss:[bx]
+		shr	si, 1
+		je	@@dropped_done
+		jb	@@next_dropped
+		mov	di, word ptr ss:[bx+4]		; return segment
+		cmp	di, dx
+		jae	@@next_dropped
+		mov	es, di
+		mov	di, word ptr ss:[bx+2]		; return offset; 0 = parked at the header
+		or	di, di
+		jne	@@next_dropped
+		cmp	word ptr es:[di], ax
+		jne	@@next_dropped
+		mov	byte ptr [bp-2], 1		; one was found
+		mov	word ptr es:[di+2], di		; OVH_RETURN_LIST = 0
+		jmp	@@next_dropped
 @@dropped_done:
-		cmp	byte ptr [bp-2], 1		; 4E8F
-		je	@@kept_frame		; 4E93
-		jmp	@@restore		; 4E95
+		cmp	byte ptr [bp-2], 1
+		je	@@kept_frame
+		jmp	@@restore
 @@next_kept:
-		shl	si, 1		; 4E98
-		mov	bx, si		; 4E9A
+		shl	si, 1
+		mov	bx, si
 @@kept_frame:
-		mov	si, word ptr ss:[bx]		; 4E9C
-		shr	si, 1		; 4E9F
-		je	@@restore		; 4EA1
-		jb	@@next_kept		; 4EA3
-		mov	di, word ptr ss:[bx+4]		; 4EA5
-		cmp	di, dx		; 4EA9
-		jae	@@next_kept		; 4EAB
-		mov	es, di		; 4EAD
-		mov	di, word ptr ss:[bx+2]		; 4EAF
-		or	di, di		; 4EB3
-		je	@@next_kept		; 4EB5
-		cmp	word ptr es:[OVH_TRAP], ax		; 4EB7: an overlay header
-		jne	@@next_kept		; 4EBC
-		cmp	word ptr es:[OVH_RETURN_LIST], 0		; 4EBE: with no parked return yet
-		jne	@@next_kept		; 4EC4
-		xchg	word ptr es:[OVH_RETURN_LIST], di		; 4EC6: park this one
-		mov	word ptr ss:[bx+2], di		; 4ECB
-		jmp	@@next_kept		; 4ECF
+		mov	si, word ptr ss:[bx]
+		shr	si, 1
+		je	@@restore
+		jb	@@next_kept
+		mov	di, word ptr ss:[bx+4]
+		cmp	di, dx
+		jae	@@next_kept
+		mov	es, di
+		mov	di, word ptr ss:[bx+2]
+		or	di, di
+		je	@@next_kept
+		cmp	word ptr es:[OVH_TRAP], ax		; an overlay header
+		jne	@@next_kept
+		cmp	word ptr es:[OVH_RETURN_LIST], 0		; with no parked return yet
+		jne	@@next_kept
+		xchg	word ptr es:[OVH_RETURN_LIST], di		; park this one
+		mov	word ptr ss:[bx+2], di
+		jmp	@@next_kept
 @@restore:
-		mov	di, word ptr [bp+6]		; 4ED1: value
-		les	si, dword ptr [bp+8]		; 4ED4
-		cld		; 4ED7
-		lods	word ptr es:[si]		; 4ED8
-		xchg	bp, ax		; 4EDA
-		lods	word ptr es:[si]		; 4EDB
-		mov	word ptr [bp], ax		; 4EDD
-		lods	word ptr es:[si]		; 4EE0
-		mov	word ptr [bp+2], ax		; 4EE2
-		lods	word ptr es:[si]		; 4EE5
-		push	es		; 4EE7
-		mov	es, ax		; 4EE8
-		mov	cx, word ptr ds:[OVR_TRAP_INSN]		; 4EEA
-		cmp	cx, word ptr es:[OVH_TRAP]		; 4EEE: the return segment is a header?
-		jne	@@set_segment		; 4EF3
-		cmp	word ptr es:[OVH_LOADED], 0		; 4EF5
-		je	@@load_target		; 4EFB
-		cmp	byte ptr es:[OVH_ENTRIES], 0CDh		; 4EFD
-		jne	@@target_loaded		; 4F03
+		mov	di, word ptr [bp+6]		; value
+		les	si, dword ptr [bp+8]
+		cld
+		lods	word ptr es:[si]
+		xchg	bp, ax
+		lods	word ptr es:[si]
+		mov	word ptr [bp], ax
+		lods	word ptr es:[si]
+		mov	word ptr [bp+2], ax
+		lods	word ptr es:[si]
+		push	es
+		mov	es, ax
+		mov	cx, word ptr ds:[OVR_TRAP_INSN]
+		cmp	cx, word ptr es:[OVH_TRAP]		; the return segment is a header?
+		jne	@@set_segment
+		cmp	word ptr es:[OVH_LOADED], 0
+		je	@@load_target
+		cmp	byte ptr es:[OVH_ENTRIES], 0CDh
+		jne	@@target_loaded
 @@load_target:
-		mov	word ptr [bp+4], 0		; 4F05: keep the scan off this frame (inferred)
-		push	si		; 4F0A
-		push	di		; 4F0B
-		call	OVR_MAKE_RESIDENT		; 4F0C
-		pop	di		; 4F0F
-		pop	si		; 4F10
-		mov	bx, word ptr [bp+2]		; 4F11
-		push	es		; 4F14
-		mov	al, byte ptr es:[OVH_FLAGS]		; 4F15
-		and	al, OVH_WAS_UNLOADED		; 4F19
-		and	byte ptr es:[OVH_FLAGS], not OVH_WAS_UNLOADED		; 4F1B
-		cbw		; 4F21
-		mov	ds, word ptr cs:__OVRGROUP		; 4F22
-		call	dword ptr ds:[OVR_HEAP_HOOK]		; 4F27
-		pop	es		; 4F2B
+		mov	word ptr [bp+4], 0		; keep the scan off this frame (inferred)
+		push	si
+		push	di
+		call	OVR_MAKE_RESIDENT
+		pop	di
+		pop	si
+		mov	bx, word ptr [bp+2]
+		push	es
+		mov	al, byte ptr es:[OVH_FLAGS]
+		and	al, OVH_WAS_UNLOADED
+		and	byte ptr es:[OVH_FLAGS], not OVH_WAS_UNLOADED
+		cbw
+		mov	ds, word ptr cs:__OVRGROUP
+		call	dword ptr ds:[OVR_HEAP_HOOK]
+		pop	es
 @@target_loaded:
-		mov	ax, word ptr es:[OVH_LOADED]		; 4F2C
+		mov	ax, word ptr es:[OVH_LOADED]
 @@set_segment:
-		pop	es		; 4F30
-		mov	word ptr [bp+4], ax		; 4F31
-		mov	dx, di		; 4F34
-		lods	word ptr es:[si]		; 4F36
-		xchg	di, ax		; 4F38
-		lods	word ptr es:[si]		; 4F39
-		mov	ds, ax		; 4F3B
-		lods	word ptr es:[si]		; 4F3D
-		xchg	si, ax		; 4F3F
-		cmp	dx, 1		; 4F40
-		adc	dx, 0		; 4F43
-		xchg	dx, ax		; 4F46
-		mov	sp, bp		; 4F47
-		pop	bp		; 4F49
-		retf	4		; 4F4A
+		pop	es
+		mov	word ptr [bp+4], ax
+		mov	dx, di
+		lods	word ptr es:[si]
+		xchg	di, ax
+		lods	word ptr es:[si]
+		mov	ds, ax
+		lods	word ptr es:[si]
+		xchg	si, ax
+		cmp	dx, 1
+		adc	dx, 0
+		xchg	dx, ax
+		mov	sp, bp
+		pop	bp
+		retf	4
 
 ; ---------------------------------------------------------------------------
-; 4F4D OVR_HEAP_EVENT(event, handle, arg): far pascal, the callback
+; OVR_HEAP_EVENT(event, handle, arg): far pascal, the callback
 ; OVR_INIT_SEGMENTS registers for each overlay's block; handle is the far pointer
 ; to the block's handle word, OVH_HANDLE in the header.  Calls the event's handler
 ; in OVR_EVENT_HANDLERS with ES = the header and arg at [bp+6].  Returns 0.
 OVR_HEAP_EVENT:
-		push	bp		; 4F4D
-		mov	bp, sp		; 4F4E
-		sub	sp, 2		; 4F50
-		push	ds		; 4F53
-		mov	ds, word ptr cs:__OVRGROUP		; 4F54
-		push	si		; 4F59
-		push	di		; 4F5A
-		mov	es, word ptr [bp+0Ah]		; 4F5B: the handle's segment: the header
-		mov	bx, word ptr [bp+0Ch]		; 4F5E: event
-		dec	bx		; 4F61
-		shl	bx, 1		; 4F62
-		db	0FFh,97h		; 4F64: call word ptr [bx+OVR_EVENT_HANDLERS] with a 16-bit
+		push	bp
+		mov	bp, sp
+		sub	sp, 2
+		push	ds
+		mov	ds, word ptr cs:__OVRGROUP
+		push	si
+		push	di
+		mov	es, word ptr [bp+0Ah]		; the handle's segment: the header
+		mov	bx, word ptr [bp+0Ch]		; event
+		dec	bx
+		shl	bx, 1
+		db	0FFh,97h		; call word ptr [bx+OVR_EVENT_HANDLERS] with a 16-bit
 		dw	OVR_EVENT_HANDLERS	; displacement, which TASM never emits for a small constant
-		pop	di		; 4F68
-		pop	si		; 4F69
-		xor	ax, ax		; 4F6A
-		pop	ds		; 4F6C
-		mov	sp, bp		; 4F6D
-		pop	bp		; 4F6F
-		retf	8		; 4F70
+		pop	di
+		pop	si
+		xor	ax, ax
+		pop	ds
+		mov	sp, bp
+		pop	bp
+		retf	8
 
 ; ---------------------------------------------------------------------------
-; 4F73 OVR_EVENT_LOAD: heap event 2, the block has memory: read the overlay into
+; OVR_EVENT_LOAD: heap event 2, the block has memory: read the overlay into
 ; it.  Its code and fixups in one read when they fit one segment: then the fixups
 ; are applied in place and the block shrinks to the code.  Else the fixups are
 ; read into OVR_FIXUP_BUFFER and applied from there.  Stops the program (abort,
 ; 0F002h) on a read error.  (Reached through OVR_EVENT_HANDLERS.)
 OVR_EVENT_LOAD:
-		mov	ax, word ptr es:[OVH_HANDLE]		; 4F73
-		mov	word ptr es:[OVH_LOADED], ax		; 4F77
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 4F7B
-		push	word ptr es:[OVH_FILE_POS+2]		; 4F7F
-		push	word ptr es:[OVH_FILE_POS]		; 4F84
-		xor	ax, ax		; 4F89
-		push	ax		; 4F8B
-		call	RH_DOS_SEEK		; 4F8C
-		mov	cx, word ptr es:[OVH_CODE_SIZE]		; 4F8F
-		add	cx, word ptr es:[OVH_FIXUP_SIZE]		; 4F94
-		jae	@@one_read		; 4F99
-		mov	cx, word ptr es:[OVH_CODE_SIZE]		; 4F9B
+		mov	ax, word ptr es:[OVH_HANDLE]
+		mov	word ptr es:[OVH_LOADED], ax
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		push	word ptr es:[OVH_FILE_POS+2]
+		push	word ptr es:[OVH_FILE_POS]
+		xor	ax, ax
+		push	ax
+		call	RH_DOS_SEEK
+		mov	cx, word ptr es:[OVH_CODE_SIZE]
+		add	cx, word ptr es:[OVH_FIXUP_SIZE]
+		jae	@@one_read
+		mov	cx, word ptr es:[OVH_CODE_SIZE]
 @@one_read:
-		pushf		; 4FA0: carry: the fixups apart
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 4FA1
-		push	word ptr es:[OVH_LOADED]		; 4FA5
-		xor	ax, ax		; 4FAA
-		push	ax		; 4FAC
-		push	cx		; 4FAD
-		call	RH_DOS_READ		; 4FAE
-		jb	@@read_error		; 4FB1
-		mov	cx, word ptr es:[OVH_FIXUP_SIZE]		; 4FB3
-		popf		; 4FB8
-		jcxz	@@done		; 4FB9
-		jb	@@separate		; 4FBB
-		call	OVR_RELOCATE_LOADED		; 4FBD
-		push	es		; 4FC0
-		push	es		; 4FC1
-		mov	ax, OVH_HANDLE		; 4FC2
-		push	ax		; 4FC5
-		push	word ptr es:[OVH_CODE_SIZE]		; 4FC6
-		call	RESIZE_HANDLE_BLOCK_NEAR		; 4FCB
-		pop	es		; 4FCE
-		jmp	short @@done		; 4FCF
+		pushf		; carry: the fixups apart
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		push	word ptr es:[OVH_LOADED]
+		xor	ax, ax
+		push	ax
+		push	cx
+		call	RH_DOS_READ
+		jb	@@read_error
+		mov	cx, word ptr es:[OVH_FIXUP_SIZE]
+		popf
+		jcxz	@@done
+		jb	@@separate
+		call	OVR_RELOCATE_LOADED
+		push	es
+		push	es
+		mov	ax, OVH_HANDLE
+		push	ax
+		push	word ptr es:[OVH_CODE_SIZE]
+		call	RESIZE_HANDLE_BLOCK_NEAR
+		pop	es
+		jmp	short @@done
 @@separate:
-		push	word ptr ds:[OVR_FILE_HANDLE]		; 4FD1
-		push	word ptr ds:[OVR_FIXUP_BUFFER]		; 4FD5
-		xor	ax, ax		; 4FD9
-		push	ax		; 4FDB
-		push	word ptr es:[OVH_FIXUP_SIZE]		; 4FDC
-		call	RH_DOS_READ		; 4FE1
-		jb	@@read_error		; 4FE4
-		mov	ax, word ptr ds:[OVR_FIXUP_BUFFER]		; 4FE6
-		xor	si, si		; 4FE9
-		call	OVR_RELOCATE		; 4FEB
+		push	word ptr ds:[OVR_FILE_HANDLE]
+		push	word ptr ds:[OVR_FIXUP_BUFFER]
+		xor	ax, ax
+		push	ax
+		push	word ptr es:[OVH_FIXUP_SIZE]
+		call	RH_DOS_READ
+		jb	@@read_error
+		mov	ax, word ptr ds:[OVR_FIXUP_BUFFER]
+		xor	si, si
+		call	OVR_RELOCATE
 @@done:
-		ret		; 4FEE
+		ret
 @@read_error:
-		mov	ax, 0F002h		; 4FEF
-		jmp	far ptr _abort		; 4FF2
+		mov	ax, 0F002h
+		jmp	far ptr _abort
 
 ; ---------------------------------------------------------------------------
-; 4FF7 OVR_EVENT_DISCARD: heap events 1 and 4, the block loses its memory.  Puts
+; OVR_EVENT_DISCARD: heap events 1 and 4, the block loses its memory.  Puts
 ; the entries back to int 3Fh (OVR_UNPATCH_TRAPS; the port leaves that to event 6),
 ; then if arg is not 0 tells OVR_HEAP_HOOK (AX = 1).  The overlay is no longer
 ; loaded.
 OVR_EVENT_DISCARD:
-		call	OVR_UNPATCH_TRAPS		; 4FF7
-		cmp	word ptr [bp+6], 0		; 4FFA
-		je	@@forget		; 4FFE
-		push	es		; 5000
-		mov	ax, 1		; 5001
-		call	dword ptr ds:[OVR_HEAP_HOOK]		; 5004
-		pop	es		; 5008
+		call	OVR_UNPATCH_TRAPS
+		cmp	word ptr [bp+6], 0
+		je	@@forget
+		push	es
+		mov	ax, 1
+		call	dword ptr ds:[OVR_HEAP_HOOK]
+		pop	es
 @@forget:
-		mov	word ptr es:[OVH_LOADED], 0		; 5009
-		ret		; 5010
+		mov	word ptr es:[OVH_LOADED], 0
+		ret
 
 ; ---------------------------------------------------------------------------
-; 5011 OVR_EVENT_SET_ADDRESS: heap event 5: OVH_LOADED = OVH_HANDLE.
+; OVR_EVENT_SET_ADDRESS: heap event 5: OVH_LOADED = OVH_HANDLE.
 OVR_EVENT_SET_ADDRESS:
-		mov	ax, word ptr es:[OVH_HANDLE]		; 5011
-		mov	word ptr es:[OVH_LOADED], ax		; 5015
-		ret		; 5019
+		mov	ax, word ptr es:[OVH_HANDLE]
+		mov	word ptr es:[OVH_LOADED], ax
+		ret
 
 ; ---------------------------------------------------------------------------
-; 501A OVR_EVENT_MOVED: heap event 3, the code is now at segment arg.  Return
+; OVR_EVENT_MOVED: heap event 3, the code is now at segment arg.  Return
 ; frames into the old copy and the patched entries (when they are jmp far) get
 ; the new segment, and the block at the new place names its header (BLOCK_OWNER).
 OVR_EVENT_MOVED:
-		mov	ax, word ptr [bp+6]		; 501A
-		cmp	byte ptr es:[OVH_ENTRIES], 0CDh		; 501D
-		je	@@set		; 5023
-		mov	dx, word ptr es:[OVH_LOADED]		; 5025
-		call	OVR_SCAN_RETURNS		; 502A
-		mov	cx, word ptr es:[OVH_ENTRY_COUNT]		; 502D
-		mov	di, OVH_ENTRIES+3		; 5032: the jmp far's segment
-		cld		; 5035
+		mov	ax, word ptr [bp+6]
+		cmp	byte ptr es:[OVH_ENTRIES], 0CDh
+		je	@@set
+		mov	dx, word ptr es:[OVH_LOADED]
+		call	OVR_SCAN_RETURNS
+		mov	cx, word ptr es:[OVH_ENTRY_COUNT]
+		mov	di, OVH_ENTRIES+3		; the jmp far's segment
+		cld
 @@entry:
-		stosw		; 5036
-		add	di, 3		; 5037
-		loop	@@entry		; 503A
+		stosw
+		add	di, 3
+		loop	@@entry
 @@set:
-		mov	word ptr es:[OVH_LOADED], ax		; 503C
-		push	ds		; 5040
-		dec	ax		; 5041
-		mov	ds, ax		; 5042
-		mov	word ptr ds:[BLOCK_OWNER], es		; 5044
-		pop	ds		; 5048
-		ret		; 5049
+		mov	word ptr es:[OVH_LOADED], ax
+		push	ds
+		dec	ax
+		mov	ds, ax
+		mov	word ptr ds:[BLOCK_OWNER], es
+		pop	ds
+		ret
 
 ; ---------------------------------------------------------------------------
-; 504A OVR_IMAGE_SIZE(header): near pascal, a far pointer whose segment is a header
+; OVR_IMAGE_SIZE(header): near pascal, a far pointer whose segment is a header
 ; (HPEVICT.C).  Returns its code and fixups' size, or the code's alone when the sum
 ; does not fit 16 bits.  Name from symbols.tsv.
 OVR_IMAGE_SIZE:
-		push	bp		; 504A
-		mov	bp, sp		; 504B
-		mov	es, word ptr [bp+6]		; 504D
-		mov	ax, word ptr es:[OVH_CODE_SIZE]		; 5050
-		add	ax, word ptr es:[OVH_FIXUP_SIZE]		; 5054
-		jae	@@done		; 5059
-		mov	ax, word ptr es:[OVH_CODE_SIZE]		; 505B
+		push	bp
+		mov	bp, sp
+		mov	es, word ptr [bp+6]
+		mov	ax, word ptr es:[OVH_CODE_SIZE]
+		add	ax, word ptr es:[OVH_FIXUP_SIZE]
+		jae	@@done
+		mov	ax, word ptr es:[OVH_CODE_SIZE]
 @@done:
-		pop	bp		; 505F
-		ret	4		; 5060
+		pop	bp
+		ret	4
 
 CODE2		ends
 ifdef IDE

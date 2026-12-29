@@ -6,18 +6,17 @@
    DOS function 3Ch and returns its handle.  attrib is the DOS attribute
    word (0 for a normal file).  Callers: CREATE_OUTPUT_FILE (RFILEIO.C)
    and the precompiled-header writer (PCH). */
-/* CODE_23:0002..0021, Borland run-time library _creat with pascal calling:
+/* Borland run-time library _creat with pascal calling:
    DOS 3Ch with the attributes in CX; returns the handle, or -1 with errno
-   set.  The unused register variable fd is why the function saves SI, as
-   the original does.
+   set.  The unused register variable fd is why the function saves SI.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_CREAT(char far *path,int attrib)
 {
-    register int fd;
+    register int fd;        /* match: not used; makes the function save SI */
     asm mov cx,attrib
     asm push ds
     asm lds dx,path

@@ -9,6 +9,8 @@
 #include "DLGFUNCS.H"
 #include "DIALOGS.H"
 #include "PROJFILE.H"
+#include "STATLINE.H"
+#include "MAINLOOP.H"
 
 /* used before they are defined */
 extern char createBackupFilesText[];
@@ -176,13 +178,13 @@ static char mouseDoubleClickText[] = "~Mouse Double Click         ";
 static char reverseMouseButtonsText[] = "~Reverse mouse buttons ";
 static caption rightMouseButtonTitle = { 3, 2, 0, rightMouseButtonText };
 static choice rightMouseButtonChoices[] = {
-	{ { 3, 3, 0, HC_RIGHT_MOUSE_BUTTON, hintRightNothing }, nothingText, -1 },
-	{ { 3, 4, 0, HC_RIGHT_MOUSE_BUTTON, hintRightTopicSearch }, topicSearchText, -121 },
-	{ { 3, 5, 0, HC_RIGHT_MOUSE_BUTTON, hintRightGoToCursor }, goToCursorText, -103 },
-	{ { 3, 6, 0, HC_RIGHT_MOUSE_BUTTON, hintRightBreakpoint }, breakpointText, -99 },
-	{ { 3, 7, 0, HC_RIGHT_MOUSE_BUTTON, hintRightInspect }, mouseInspectText, -93 },
-	{ { 3, 8, 0, HC_RIGHT_MOUSE_BUTTON, hintRightEvaluate }, evaluateText, -101 },
-	{ { 3, 9, 0, HC_RIGHT_MOUSE_BUTTON, hintRightAddWatch }, addWatchText, -97 }
+	{ { 3, 3, 0, HC_RIGHT_MOUSE_BUTTON, hintRightNothing }, nothingText, SK_NONE },
+	{ { 3, 4, 0, HC_RIGHT_MOUSE_BUTTON, hintRightTopicSearch }, topicSearchText, SK_HELP_RIGHT_BUTTON },
+	{ { 3, 5, 0, HC_RIGHT_MOUSE_BUTTON, hintRightGoToCursor }, goToCursorText, ORDER_GO_TO_MOUSE },
+	{ { 3, 6, 0, HC_RIGHT_MOUSE_BUTTON, hintRightBreakpoint }, breakpointText, ORDER_BREAKPOINT_AT_MOUSE },
+	{ { 3, 7, 0, HC_RIGHT_MOUSE_BUTTON, hintRightInspect }, mouseInspectText, ORDER_INSPECT_AT_MOUSE },
+	{ { 3, 8, 0, HC_RIGHT_MOUSE_BUTTON, hintRightEvaluate }, evaluateText, ORDER_EVALUATE_AT_MOUSE },
+	{ { 3, 9, 0, HC_RIGHT_MOUSE_BUTTON, hintRightAddWatch }, addWatchText, ORDER_ADD_WATCH_AT_MOUSE }
 };
 static radioGroup rightMouseButtonGroup = { &rightButtonDoes, 2, 7, rightMouseButtonChoices, &rightMouseButtonTitle };
 static caption mouseDoubleClickTitle = { 2, 0, 0, mouseDoubleClickText };

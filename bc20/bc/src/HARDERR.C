@@ -6,7 +6,7 @@
 #include "VECTORS.H"
 
 #define GET_VERIFY	0x54			/* a DOS function */
-extern int DOS_CALL_AH(int function, unsigned dx, unsigned al);	/* 0CE9:0008 */
+extern int DOS_CALL_AH(int function, unsigned dx, unsigned al);
 
 static errorHandler handler;
 static unsigned savedStack;		/* where fromDos has pushed the registers */

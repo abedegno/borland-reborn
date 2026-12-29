@@ -245,7 +245,7 @@ typedef struct {
 #define ANSWER_LEFT	(-1)		/* Cancel, Esc or the close box */
 
 /* ---- DIALOG.C. RECORD, FIELD, LIST and so on are the records above, which can be in an overlay */
-/* the functions for each kind of control; the file dialog has its own for CK_FILES (11EC). Draw it: */
+/* the functions for each kind of control; the file dialog has its own for CK_FILES (FILEBOX.H). Draw it: */
 extern void displayInputField(void far *field, int event);
 extern void displayRadioItems(void far *group, int event);
 extern void writeCheckField(void far *box, int event);
@@ -297,10 +297,10 @@ extern int pressedCancel(void);		/* gives ANSWER_LEFT */
 extern int pressHelp(void);		/* opens the help, and gives 0 */
 
 #define CONTROL_KINDS	14
-extern int (far *controlHits[])(void far *control, unsigned column, unsigned row);	/* DS:2058 */
-extern int (far *controlLetters[])(void far *control, char key);			/* DS:2090 */
-extern int (far *controlRuns[])(void far *control);					/* DS:20C8 */
-extern void (far *controlDraws[])(void far *control, int event);			/* DS:2100 */
+extern int (far *controlHits[])(void far *control, unsigned column, unsigned row);
+extern int (far *controlLetters[])(void far *control, char key);
+extern int (far *controlRuns[])(void far *control);
+extern void (far *controlDraws[])(void far *control, int event);
 
 /* dialogs */
 extern int showDialog(dialog far *what);
@@ -326,9 +326,9 @@ extern void endListPane(void far *list, int how);
 extern char *fetchHistoryItem(char *to, void far *field, int line);
 extern int editInputLine(void far *field, char *text, int event);	/* shows it, or lets the user change it and gives the last key */
 
-extern dialog far *theDialog;		/* DS:926E: the one that runs */
-extern int currentIndex;		/* DS:9278: number of the control that gets the keys */
-extern int isHistoryOpen;		/* DS:926C: the list of former inputs is open, over its field */
+extern dialog far *theDialog;		/* the one that runs */
+extern int currentIndex;		/* number of the control that gets the keys */
+extern int isHistoryOpen;		/* the list of former inputs is open, over its field */
 extern struct window near *pageOwner(void);		/* the window of the current page */
 
 

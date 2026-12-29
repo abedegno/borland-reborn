@@ -28,9 +28,11 @@ with open(os.path.join(TABLES, 'link.tsv'), 'w') as f:
         if e and e[0] == '-': f.write('# '); r = r[:3] + (r[3] + '\t' + e[1], 0)
         elif e: r = r[:3] + (e[0], 0)
         f.write('%s\t%s\n' % (r[2], r[3]))
+    j = os.path.join(HOME, 'joined.txt'); JOINED = open(j).read().split('\n') if os.path.exists(j) and any(x.endswith('cdata.tsv') for x in sys.argv) else []      # cdata.py put them into one module
     for x in sys.argv[1:]:                                  # further lists: source, place
         f.write('# from %s\n' % os.path.basename(x))
         for r in rows(x):
+            if r[0] in JOINED: f.write('# in a joined module: %s\t%s\n' % (r[0], r[1])); continue
             if not os.path.exists(patched(os.path.join(BC, '..', r[0]))): print('NO FILE, a filler instead:', r[0]); f.write('# no file: %s\t%s\n' % (r[0], r[1])); continue
             e = other.get(r[0], (r[1],)); f.write('%s\t%s\n' % (r[0], r[1] if e[0] == '-' else e[0]) if r[0] not in SPLIT else '# %s\t%s\n' % (r[0], r[1]))      # '-' speaks of the place of the first list, except for a source that split.tsv divides
 open(os.path.join(HOME, 'tree.txt'), 'w').write(TREE + '\n'); print(len(out))

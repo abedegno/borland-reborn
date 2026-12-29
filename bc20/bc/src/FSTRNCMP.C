@@ -2,7 +2,6 @@
 /* compiler: TC201 */
 /* opts: -mm -p -O -Z */
 /* FSTRNCMP.C: strncmp() for far texts, as a pascal function */
-#include "HELPFILE.H"
 #include "FILENAME.H"
 
 /* compares at most MOST letters: 0 if they are equal, else below or above 0 */

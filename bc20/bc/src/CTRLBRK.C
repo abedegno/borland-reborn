@@ -20,7 +20,7 @@ int abortError = 0;			/* and its error */
 
 unsigned char dosBreak;			/* what GET_BREAK gave */
 int dosAtWork;				/* 1 during an INT 21h of DOSVIDEO.ASM */
-int stopSeen;
+int stopSeen;				/* Ctrl-Break was pressed, and breakPressed() has not been asked since */
 void interrupt (far *oldBreak)();
 void interrupt (far *oldCtrlC)();
 
@@ -47,6 +47,7 @@ void interrupt breakTyped(void)
 	stopSeen = 1;
 }
 
+/* takes INT 1Bh and INT 23h.  SWITCHDOS: DOS's own look for Ctrl-C at every call is noted and turned off, too */
 void catchBreak(int switchDos)
 {
 	if (switchDos) {
@@ -64,6 +65,7 @@ void catchBreak(int switchDos)
 	RTL_SETVECT(CTRL_C, ctrlCTyped);
 }
 
+/* gives the two interrupts back, and with SWITCHDOS sets DOS's look for Ctrl-C as it was */
 void releaseBreak(int switchDos)
 {
 	RTL_SETVECT(BREAK_KEY, oldBreak);
@@ -75,6 +77,8 @@ void releaseBreak(int switchDos)
 	}
 }
 
+/* 1 when Ctrl-Break was pressed, or Ctrl-C is the next key; the key is taken away.  Sets the status line and the help
+   topic for the time of the wait */
 int breakPressed(void)
 {
 	statusText = statusForState();

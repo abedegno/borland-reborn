@@ -11,9 +11,10 @@
    local struct Pool mirrors; INIT_POOL sets step and unit to the same growth amount, clears
    'used' and lets POOL_INIT get the segment. It also clears the segment list head, starts
    the debug type counter at 24, and opens either the assembly output (COMPILER_MODE set,
-   -S) or the object file. Bit 1 of CODE_OUTPUT_FLAGS is set when an object file name is
-   given and an object file is really written (not compiling via assembler). */
+   -S) or the object file. CODEF_PATH_GIVEN of CODE_OUTPUT_FLAGS is set when an object
+   file name is given and an object file is really written (not compiling via assembler). */
 #include "RTL.H"
+#include "OMF.H"
 struct Pool { unsigned int segment,step,unit,used; };
 extern struct Pool CODE_BYTE_POOL_SEG,CODE_FRAGMENT_POOL_SEG,SEG_DATA_BLOCK_POOL_SEG,RELOCATION_POOL_SEG;
 extern struct Pool CODEGEN_UNUSED_POOL_ONE,CODEGEN_UNUSED_POOL_TWO,CODEGEN_UNUSED_POOL_THREE,CODEGEN_UNUSED_POOL_FOUR;
@@ -54,7 +55,7 @@ void far pascal INIT_CODEGEN_POOLS(char far *filename)
     DEBUG_TYPE_COUNTER=24;
     RTL_MEMSET(&SEGMENT_LIST_HEAD,0,sizeof(SEGMENT_LIST_HEAD));
     if(OPTION_OBJECT_NAME && (COMPILER_MODE==0 || OPTION_COMPILE_VIA_ASM==0))
-        CODE_OUTPUT_FLAGS|=1;
+        CODE_OUTPUT_FLAGS|=CODEF_PATH_GIVEN;
     if(COMPILER_MODE) ASM_OPEN_OUTPUT_FAR(filename);
     else OBJ_OPEN_OUTPUT(filename);
 }

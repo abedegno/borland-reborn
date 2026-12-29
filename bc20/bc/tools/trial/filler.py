@@ -13,7 +13,7 @@ from omfw import Obj
 from orig import BCX, DGROUP, PARTS, order_key
 
 import os
-OVERLAID, DATA_OVERLAY = 'OVRCODE', os.environ.get('TRIAL_DATACLASS', '@OVYDATA')
+OVERLAID, DATA_OVERLAY = 'CODE', os.environ.get('TRIAL_DATACLASS', '@OVYDATA')
 MANAGER_NAMES = {112: '_OVRDATA_', 113: '_STUB_', 114: '_EXTSEG_', 115: '_EMSSEG_', 116: '_VDISKSEG_', 117: '_EXEINFO_'}
 
 

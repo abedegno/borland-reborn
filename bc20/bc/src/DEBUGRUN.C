@@ -21,7 +21,6 @@
 #include "EDITOR.H"
 #include "LOADPROG.H"
 #include "PROJFILE.H"
-#include "MENUCMDS.H"
 #include "BREAKS.H"
 #include "DEBUGTAB.H"
 #include "DEBUGGER.H"
@@ -31,7 +30,7 @@
 int heapSize = 64;
 int programKept;		/* the program runs without the debugger, and the IDE makes room for it */
 
-#define HELP_OF_MESSAGES 4			/* the number of its help topic marks the Message window */
+#define HELP_OF_MESSAGES 4			/* PART_MESSAGES of MAINLOOP.H: its part of the main loop marks the Message window */
 #define PARAGRAPHS(kilobytes)	((kilobytes) << 6)
 
 /* says why the program cannot start. RESULT is that of loadSymbols() or loadProgram() */
@@ -40,23 +39,23 @@ void reportStart(int result, char near *program)
 	const char far *text;
 
 	switch (result) {
-	case -3:
+	case NOT_A_PROGRAM:
 		text = notAnExe;
 		break;
-	case -5:
+	case WRONG_SYMBOLS:
 		text = badDebugInfo;
 		break;
-	case -2:
+	case NOT_FOUND:
 		text = cannotFindFile;
 		break;
-	case -4:
+	case NO_MEMORY:
 		text = notEnoughMemory;
 		program = 0;
 		break;
-	case -6:
+	case -6:			/* loadProgram(): another error */
 		text = cannotLoad;
 		break;
-	case -9:
+	case WINDOWS_PROGRAM:
 		text = cannotRunWindows;
 		break;
 	default:
@@ -118,11 +117,11 @@ int startOnly(int how)
 	if (saveFilesAndDesktop(2, 0) < 0)
 		return;			/* with what saveFilesAndDesktop() has given */
 	exitCode = NOT_ENDED;
-	restoreDebugger();
+	programReset();
 	programRoom = ROOM_LEFT();
 	loadCommandLine(programArguments);
 	programKept = 0;
-	if (debugInfo)
+	if (debugInfo != DEBUG_INFO_ON)
 		loaded.file = loaded.line = -1;
 	else {
 		loaded = loadSymbols(programFile, PARAGRAPHS(heapSize));
@@ -132,7 +131,7 @@ int startOnly(int how)
 		if (loaded.line == -1) {
 			if (how != GO_RUN || breakpointCount)
 				if (showNoticeBox(NK_WARNING | NK_YES_NO, noDebugInfoAsk, 0L) != ANSWER_YES) {
-					restoreDebugger();
+					programReset();
 					goto end;
 				}
 			programKept = 1;
@@ -144,7 +143,7 @@ int startOnly(int how)
 		goto end;
 	}
 	if (checkBreakpointLines(0) == NO_TRAPS) {
-		restoreDebugger();
+		programReset();
 		goto end;
 	}
 	if (how == GO_TO_CURSOR && (how = breakAtCursor()) == -1)
@@ -165,7 +164,7 @@ int startOnly(int how)
 			LOCKED(breakpoints)->at.line = loaded.line;
 			LOCKED(breakpoints)->at.file = loaded.file;
 		} else if (showNoticeBox(NK_WARNING | NK_YES_NO, noDebugInfoAtStart, 0L) != ANSWER_YES) {
-			restoreDebugger();
+			programReset();
 			(void)0;		/* match: keeps this copy apart from the first */
 			goto end;
 		}
@@ -194,14 +193,17 @@ static int near askToMake(void)
 
 	if (linkState) {
 		if ((answer = showNoticeBox(NK_WARNING | NK_YES_NO, sourceModifiedAsk, 0L)) == ANSWER_YES)
-			restoreDebugger();
+			programReset();
 		if (answer != -1)
 			linkState = 0;
 	}
 	return answer;
 }
 
-/* 1: the Message window is the active one */
+/* Lets the stopped program go on as HOW says (GO_). When a source file has changed and the user wants the program made again, or when
+   no program is loaded, it ends the program and gives HOW back. Else -1 when the program did not run (a message was left, there is no
+   code at the cursor, the breakpoints were not accepted), 1 when the Message window is the active one after the stop, or what
+   announceTheStop() gives */
 int continueProgram(int how)
 {
 	int answer;
@@ -209,18 +211,19 @@ int continueProgram(int how)
 	if ((answer = askToMake()) == -1)
 		return -1;
 	if (answer == ANSWER_YES || DEBUG_PROGRAM_STATE != PROGRAM_LOADED)
-		restoreDebugger();
+		programReset();
 	else {
 		if (how == GO_TO_CURSOR && (how = breakAtCursor()) == -1)
 			return -1;
 		how = runAndShow(how);
-		if (how != -1 && activeWindow != NO_WINDOW && OF(activeWindow, kind)->help == HELP_OF_MESSAGES)
+		if (how != -1 && activeWindow != NO_WINDOW && OF(activeWindow, kind)->part == HELP_OF_MESSAGES)
 			how = 1;
 	}
 	return how;
 }
 
-void restoreDebugger(void)
+/* Run|Program reset: ends the program that is being debugged and forgets its symbols */
+void programReset(void)
 {
 	if (DEBUG_PROGRAM_STATE) {
 		endDebuggedProgram();
@@ -230,6 +233,7 @@ void restoreDebugger(void)
 	}
 }
 
+/* File|DOS shell: runs the command interpreter that COMSPEC names */
 void dosShell(void)
 {
 	char name[PATH_SIZE];

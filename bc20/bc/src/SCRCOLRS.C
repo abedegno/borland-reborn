@@ -12,14 +12,14 @@ unsigned char editorColours[15] = { 0 };
 unsigned char outputColours[15] = { 0 };
 unsigned char messageColours[15] = { 0 };
 unsigned char watchColours[15] = { 0 };
-unsigned char clipboardColours[14] = { 0 };
+unsigned char helpPaneColours[14] = { 0 };
 unsigned char helpColours[16] = { 0 };
 unsigned char statusColours[15] = { 0 };
-unsigned char statusLineColours[30] = { 0 };
+unsigned char spareColours[30] = { 0 };
 unsigned char projectColours[15] = { 0 };
 unsigned char inspectorColours[15] = { 0 };
 unsigned char dialogColours[55] = { 0 };
 
 unsigned char listBoxColours[15] = { 0 };
-unsigned char far *coloursOfStatus = 0;
+unsigned char far *spareColoursAt = 0;
 unsigned char far *listColours = 0;

@@ -5,8 +5,8 @@
 /* a command that is not always possible, and its bit in disabledCommands */
 struct commandBit { int command; char bit; char unused; };
 #define COMMAND_BITS	24
-extern unsigned long disabledCommands;			/* DS:2990 */
-extern struct commandBit commandBits[COMMAND_BITS];	/* DS:2994 */
+extern unsigned long disabledCommands;
+extern struct commandBit commandBits[COMMAND_BITS];
 
 /* ---- ENABLE.C */
 extern void enableCommands(unsigned long mask, int off);

@@ -105,10 +105,11 @@ static struct {
 	{ TID_UQUAD, 0, 8, 0, 0, 0 },
 	{ TID_TBYTE, 0, 10, 0, 0, 0 }
 };
-int symbolFile = -1;
+int symbolFile = -1;		/* handle of the program's file, from which LOADSYM.C, readEntry() and loadName() read the tables; or -1 */
 
 /* The line where a function begins. Of a function of a class, as class::name, the name is made that the compiler gives it, up to
-   the parameters */
+   the parameters; NAME is then cut at the :: and stays so.
+   bug (read, not run): a name class::member of 63 letters makes 64 letters and a 0, one byte more than text has */
 sourceLine startLineOf(char far *name)
 {
 	sourceLine line;
@@ -155,8 +156,8 @@ int hasLines(unsigned segment)
 	return 0;
 }
 
-/* The last of COUNT symbols from FIRST at or before an address, if it is not before LOW. Its number, or 0. The global symbols, and
-   those of one module, are in the order of their addresses */
+/* The last of COUNT symbols from FIRST at or before an address, if it is not before LOW. Its number, or 0, and a copy of it in *TO.
+   The global symbols, and those of one module, are in the order of their addresses */
 unsigned nearestAt(unsigned first, unsigned count, unsigned segment, unsigned offset, unsigned low, symbol far *to)
 {
 	symbol far *p;
@@ -518,7 +519,7 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 {
 	lineRecord line;
 	segmentRecord far *p;
-	unsigned number, files_, count, isLast, end, begin, best;
+	unsigned number, parts, count, isLast, end, begin, best;
 	pageHead *first;
 	unsigned page, at;
 	lineRecord far *q;
@@ -534,8 +535,8 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 	if (!programFilesTable[FIELD(debugCorrelationTable, c, file) - 1].name)
 		return matchingLine;
 	isLast = 1;
-	files_ = p->correlationCount;
-	c += files_ - 1;
+	parts = p->correlationCount;
+	c += parts - 1;
 	for (;;) {
 		line.number = -1;
 		number = FIELD(debugCorrelationTable, c, lines) - 1;
@@ -560,7 +561,7 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 		page = (number >> 4) + 1;
 		at = number & 15;
 		q = (lineRecord far *)readEntry(T_LINES, page, 0) + at;
-		if (files_ > 1 && nearPage == firstPage)
+		if (parts > 1 && nearPage == firstPage)
 			begin = q->offset;
 		else
 			begin = -1;
@@ -604,11 +605,11 @@ sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *le
 				}
 			}
 			*length = size;
-			if (q->offset == FP_OFF(address) || files_ == 1)
+			if (q->offset == FP_OFF(address) || parts == 1)
 				return matchingLine;
 		}
 	next:
-		if (!--files_)
+		if (!--parts)
 			break;
 		if (begin == -1) {
 			q = (lineRecord far *)readEntry(T_LINES, firstPage, 0) + ((FIELD(debugCorrelationTable, c, lines) - 1) & 15);
@@ -748,7 +749,8 @@ char far * nameOf(unsigned number)
 	return loadName(number);
 }
 
-/* The place of a name in nameHash. Of a function of a class only the part before the parameters counts */
+/* The place of a name in nameHash. Of a function of a class only the part before the parameters counts; nameLength becomes the
+   length of what counts */
 unsigned hashName(char far *name)
 {
 	unsigned key;
@@ -910,7 +912,7 @@ symbol * lookInRange(unsigned first, unsigned count, char *name, hashedName *has
 	return searchScope(first, count, name, hashed, tags, to);
 }
 
-extern char thisText[];						/* DS:2E80: "this" */
+extern char thisText[];						/* LOADSYM.C: "this" */
 
 /* When the scope is in a function of a class: the symbol of its parameter `this', if the function is on the stack; if not, outOfScope is
    set. With a scope of its own, memberName must be a member of the class */

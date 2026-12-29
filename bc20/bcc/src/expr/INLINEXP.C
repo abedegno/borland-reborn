@@ -261,7 +261,8 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *returns,struct
     case TOK_IF:
         result=PARSE_INLINE_IF(1,returns,context);
         break;
-    case TOK_ELSE:   /* bug (read, not run): result is returned without a value */
+    case TOK_ELSE:   /* bug (read, not run): result is returned without a value.
+                  In the one test tried, BCC reported a misplaced else and went on. */
         ADVANCE_TOKEN();
         break;
     case TOK_RETURN:
@@ -289,7 +290,8 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *returns,struct
         result=MAKE_CAST_NODE(VOID_TYPE,PARSE_COMMA_EXPRESSION(7));
         REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_STATEMENT_MISSING_234);
         break;
-    default:   /* bug (read, not run): here too result is returned without a value */
+    default:   /* bug (seen by running): here too result is returned without a value, and BCC hangs. A
+                  statement comes here when it starts with a built-in type's name: `int(h(a));` */
         SKIP_TO_SYNC_TOKEN(TOK_SEMICOLON);
         break;
     }

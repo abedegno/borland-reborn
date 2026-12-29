@@ -30,7 +30,7 @@
 /* CPP_RESET_NODES: empties the expression pool (C_RESET_NODES). */
 void far pascal CPP_RESET_NODES(void)
 {
-    EXPR_POOL_SEG.extra=0;
+    EXPR_POOL_SEG.free_list=0;
     EXPR_POOL_SEG.used=2;
 }
 

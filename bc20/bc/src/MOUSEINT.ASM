@@ -31,7 +31,7 @@ _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	allMoves:WORD	; not 0: report every movement
 	EXTRN	buttonsSwapped:WORD	; not 0: the user has exchanged the buttons
 	EXTRN	doubleClickTime:WORD	; ticks
-	EXTRN	noBreaks:WORD		; above 0: Ctrl+Break has to wait
+	EXTRN	keyQueueBusy:WORD	; above 0: the timer does not collect keys
 
 busy		DW	0		; in the function, which is not entered twice
 ownStack	DB	STACK_SIZE DUP (0)
@@ -170,7 +170,7 @@ mouseEvent	PROC	FAR
 	JE	@@enter
 	JMP	SHORT @@leave
 @@enter: INC	busy
-	INC	noBreaks
+	INC	keyQueueBusy
 	MOV	driverSS, SS
 	MOV	driverSP, SP
 	MOV	BP, DS
@@ -193,7 +193,7 @@ mouseEvent	PROC	FAR
 	MOV	SS, driverSS
 	MOV	SP, driverSP
 	MOV	busy, 0
-	DEC	noBreaks
+	DEC	keyQueueBusy
 @@leave: MOV	AX, DGROUP
 	MOV	DS, AX
 	CMP	HAVEEXTENDED, 0

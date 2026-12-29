@@ -28,15 +28,15 @@
 #include "IDE.H"
 #include "FIELDS.H"
 
-/* Returns the lower-case assembler name ("ax", "dl" ...) of register number kind for
-   an operand of type kind suffix (the pseudo-register entry whose flags field is kind and
-   whose type is suffix), built in TOKEN_TEXT from the entry's name without its leading
-   '_'. Returns 0 when there is no such entry. Used by ASMTEXT.C to print registers. */
-char far * far pascal REGISTER_NAME(char kind,char suffix)
+/* REGISTER_NAME: returns the lower-case assembler name ("ax", "dl" ...) of register
+   number number for an operand of type kind type (the pseudo-register entry that has
+   both), built in TOKEN_TEXT from the entry's name without its leading '_'. Returns 0
+   when there is no such entry. Used by ASMTEXT.C to print registers. */
+char far * far pascal REGISTER_NAME(char number,char type)
 {
     struct PseudoRegister far *entry=PSEUDO_REGISTER_TABLE;
     while(entry->name) {
-        if(entry->flags==kind && entry->type==suffix) {
+        if(entry->number==number && entry->type==type) {
             TOKEN_TEXT[2]=0;
             TOKEN_TEXT[0]=TOLOWER(entry->name[1]);
             TOKEN_TEXT[1]=TOLOWER(entry->name[2]);
@@ -47,20 +47,20 @@ char far * far pascal REGISTER_NAME(char kind,char suffix)
     return 0;
 }
 
-/* Returns the debugger register code (reserved[0]) of the first pseudo-register entry
-   for register number kind, or 0. Used for register variables in Turbo Debugger records
-   (DEBUGREC.C, OBJSYMS.C). */
-int far pascal BCC_TOKEN_FLAG(signed char kind)
+/* BCC_TOKEN_FLAG: returns the debugger register code of the first pseudo-register entry
+   for register number number, or 0 (nothing to do with tokens or flags). Used for
+   register variables in Turbo Debugger records (DEBUGREC.C, OBJSYMS.C). */
+int far pascal BCC_TOKEN_FLAG(signed char number)
 {
     struct PseudoRegister far *entry=PSEUDO_REGISTER_TABLE;
     while(entry->name) {
-        if(entry->flags==kind) return (signed char)entry->reserved[0];
+        if(entry->number==number) return (signed char)entry->debug_code[0];
         ++entry;
     }
     return 0;
 }
 
-#ifdef IDE_GATHERED     /* only in the IDE, in segments 140F and 1322 */
+#ifdef IDE_GATHERED     /* only in the IDE */
 extern unsigned int NAME_POOL_SEG;
 extern int far pascal COMPARE_NAME(char far *,char far *);
 #define NAME_RECORD_W(name,field) (*(unsigned int far *)MK_FP(NAME_POOL_SEG,(name)+(field)))
@@ -76,7 +76,7 @@ int far pascal FIND_PSEUDO_REGISTER(unsigned int name,int far *type)
     for(entry=PSEUDO_REGISTER_TABLE;entry<PSEUDO_REGISTER_TABLE+22;entry++)
         if(entry->name && COMPARE_NAME(entry->name,text)==0) {
             *type=MODE_HOOK(entry->type);
-            return (signed char)entry->reserved[1];
+            return (signed char)entry->debug_code[1];
         }
     return -1;
 }
@@ -89,8 +89,9 @@ void far SET_MODEL_POINTER_SIZES(void)
 }
 #endif
 
-/* filename: the module's source name; its base name becomes MODULE_BASE_NAME. Also resets
-   the far-segment counter and the startup/exit segment names. See the overview. */
+/* INIT_SEGMENT_NAMES: filename: the module's source name; its base name becomes
+   MODULE_BASE_NAME. Also resets the far-segment counter and the startup/exit segment
+   names. See the overview. */
 void far pascal INIT_SEGMENT_NAMES(char far *filename)
 {
     char far *calling_macro;
@@ -119,7 +120,7 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
         BSS_CLASS_NAME=BCC_INTERN_STRING(STR_EMPTY_3);
         DATA_GROUP_NAME=0;
         DATA_CLASS_NAME=BCC_INTERN_STRING(STR_FAR_DATA);
-        /* The original model5 path continues through the model2/4 code-name case. */
+        /* Falls through: the huge model names its code segment as medium and large do. */
     case MM_MEDIUM: case MM_LARGE:
         CODE_SEGMENT_NAME=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(MODULE_BASE_NAME)+6);
         STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,CODE_SEGMENT_NAME),MODULE_BASE_NAME);
@@ -218,7 +219,7 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,BSS_GROUP_NAME));
 }
 
-/* Copies text into the string pool and returns its offset there. */
+/* BCC_INTERN_STRING: copies text into the string pool and returns its offset there. */
 unsigned int far pascal BCC_INTERN_STRING(char far *text)
 {
     register unsigned int offset;
@@ -227,8 +228,8 @@ unsigned int far pascal BCC_INTERN_STRING(char far *text)
     return offset;
 }
 
-/* Defines a new paragraph-aligned far data segment (DEFINE_SEGMENT alignment 16) and
-   returns its id. Name:
+/* DEFINE_FAR_SEGMENT: defines a new paragraph-aligned far data segment (DEFINE_SEGMENT
+   alignment 16) and returns its id. Name:
    -zF... text if given, else "<module><n>_FAR" with n = FAR_SEGMENT_SERIAL counting up;
    class FAR_DATA unless overridden; group only if one was given. */
 unsigned int far pascal DEFINE_FAR_SEGMENT(void)
@@ -259,28 +260,29 @@ unsigned int far pascal DEFINE_FAR_SEGMENT(void)
     return ((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(16,segment,group,segment_class);
 }
 
-/* Returns the integer type used for a size or scale constant built for expression
-   node: long when the node's value kind (EXPR_KIND) is TK_HUGE_PTR, int otherwise
-   (MODE_HOOK maps a type kind to its basic type). Used by EXPRPARS.C for sizeof. */
+/* PTR_SCALE_TYPE: returns the integer type used for a size or scale constant built for
+   expression node: long when the node's value kind (EXPR_KIND) is TK_HUGE_PTR, int
+   otherwise (MODE_HOOK maps a type kind to its basic type). Used by EXPRPARS.C for
+   sizeof. */
 unsigned int far pascal PTR_SCALE_TYPE(register unsigned int node)
 {
-    return MODE_HOOK(((unsigned int far *)MK_FP(EXPR_POOL_SEG.segment,node))[1]==16 ? 7 : 5);
+    return MODE_HOOK(((unsigned int far *)MK_FP(EXPR_POOL_SEG.segment,node))[1]==TK_HUGE_PTR ? TK_LONG : TK_INT);
 }
 
-/* Writes one #pragma startup/exit table entry: switches the data stream to the
-   word-aligned segment named second with class first (_INIT_/INITDATA or _EXIT_/EXITDATA), writes a byte 1
-   if the function node is far else 0, the priority byte, then the function's address
-   (tiny model: a near offset padded with two zero bytes; else a far pointer), and
-   switches the stream back. */
-void far pascal EMIT_STARTUP_EXIT_RECORD(register unsigned int node,unsigned char byte,unsigned int second,unsigned int first)
+/* EMIT_STARTUP_EXIT_RECORD: writes one #pragma startup/exit table entry: switches the
+   data stream to the word-aligned segment segment_name with class class_name
+   (_INIT_/INITDATA or _EXIT_/EXITDATA), writes a byte 1 if the function node is far
+   else 0, the priority byte, then the function's address (tiny model: a near offset
+   padded with two zero bytes; else a far pointer), and switches the stream back. */
+void far pascal EMIT_STARTUP_EXIT_RECORD(register unsigned int node,unsigned char priority,unsigned int segment_name,unsigned int class_name)
 {
     unsigned int stream;
-    stream=STREAM_HOOK(((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(2,second,0,first));
+    stream=STREAM_HOOK(((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(2,segment_name,0,class_name));
     if(FLAG_HOOK(TYPE_HOOK(node))&1)
         BYTE_HOOK(1);
     else
         BYTE_HOOK(0);
-    BYTE_HOOK(byte);
+    BYTE_HOOK(priority);
     if(OPTION_MEMORY_MODEL==MM_TINY) {
         WORD_HOOK(node,0);
         BYTE_HOOK(0);
@@ -289,23 +291,23 @@ void far pascal EMIT_STARTUP_EXIT_RECORD(register unsigned int node,unsigned cha
     STREAM_HOOK(stream);
 }
 
-/* #pragma startup: first is the function, second the priority. Interns the segment and
-   class names _INIT_ and INITDATA on first use. */
-void far pascal ADD_STARTUP_ENTRY(unsigned int first,unsigned int second)
+/* ADD_STARTUP_ENTRY: #pragma startup: function and its priority. Interns the segment
+   and class names _INIT_ and INITDATA on first use. */
+void far pascal ADD_STARTUP_ENTRY(unsigned int function,unsigned int priority)
 {
     if(INIT_SEGMENT_NAME==0) {
         INIT_SEGMENT_NAME=BCC_INTERN_STRING(INIT_SEGMENT_TEXT);
         INIT_CLASS_NAME=BCC_INTERN_STRING(INIT_CLASS_TEXT);
     }
-    ((void (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))EMIT_STARTUP_EXIT_RECORD)(first,second,INIT_SEGMENT_NAME,INIT_CLASS_NAME);
+    ((void (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))EMIT_STARTUP_EXIT_RECORD)(function,priority,INIT_SEGMENT_NAME,INIT_CLASS_NAME);
 }
 
-/* #pragma exit: as ADD_STARTUP_ENTRY with _EXIT_ and EXITDATA. */
-void far pascal ADD_EXIT_ENTRY(unsigned int first,unsigned int second)
+/* ADD_EXIT_ENTRY: #pragma exit: as ADD_STARTUP_ENTRY with _EXIT_ and EXITDATA. */
+void far pascal ADD_EXIT_ENTRY(unsigned int function,unsigned int priority)
 {
     if(EXIT_SEGMENT_NAME==0) {
         EXIT_SEGMENT_NAME=BCC_INTERN_STRING(EXIT_SEGMENT_TEXT);
         EXIT_CLASS_NAME=BCC_INTERN_STRING(EXIT_CLASS_TEXT);
     }
-    ((void (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))EMIT_STARTUP_EXIT_RECORD)(first,second,EXIT_SEGMENT_NAME,EXIT_CLASS_NAME);
+    ((void (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))EMIT_STARTUP_EXIT_RECORD)(function,priority,EXIT_SEGMENT_NAME,EXIT_CLASS_NAME);
 }

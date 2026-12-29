@@ -133,7 +133,8 @@ Likely bugs or odd behaviour in the original (likely: read from the byte-matched
   list, ALLOC_PCH_FILE_SPACE's best fit also accepts smaller blocks, and SAVE_MACRO_SNAPSHOT
   reads macro text from POOL_E even for odd offsets (POOL_F).
 - **PRAGMA_WARN** silently ignores an unknown warning name (the entry is never null).
-- **RUN_LINKER**'s second argument pass treats any option other than -Y as -v.
+- **RUN_LINKER**'s second argument pass treats any option other than -Y as -v. It does no harm: after a file name BCC
+  accepts only -v, -v- and -Yo (18 options tried).
 - **INTRINS.C**: a long or far constant in `__emit__` falls into MSG_BAD_CALL_INTRINSIC after
   emitting its two words; CHECK_EMIT_ARGUMENT_LIST loops on the same node after
   MSG_ILLEGAL_PARAMETER_EMIT (endless without an error limit); the POP DS flag is never set.

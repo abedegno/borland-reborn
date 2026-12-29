@@ -3,13 +3,13 @@
 #define WATCH_H
 #include "IDEWIN.H"
 
-extern int firstWatch;			/* DS:2ABC: the line at the top of the window */
-extern unsigned watchTextsUsed;		/* DS:A588: bytes of watchBlock */
-extern int chosenWatch;		/* DS:A58A: the one with the bar, from 1 on */
-extern int lastWatch;			/* DS:A58C: the empty line at the end */
-extern unsigned watchBlock, watchIndex;	/* DS:A58E A590: handles: the texts one behind another, and the offset of each */
+extern int firstWatch;			/* the line at the top of the window */
+extern unsigned watchTextsUsed;		/* bytes of watchBlock */
+extern int chosenWatch;		/* the one with the bar, from 1 on */
+extern int lastWatch;			/* the empty line at the end */
+extern unsigned watchBlock, watchIndex;	/* handles: the texts one behind another, and the offset of each */
 
-extern int initWatches(void);			/* 1: there was room */
+extern int initWatches(void);			/* always 1 */
 extern void readWatch(char far *to, int number);
 extern void showOneWatch(int line, int colour);
 extern void drawWatchLines(struct window near *w);

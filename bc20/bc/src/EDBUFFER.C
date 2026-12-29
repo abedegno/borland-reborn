@@ -33,13 +33,11 @@
 
 extern unsigned char GET_DEFAULT_OWNER_TAG(void);
 extern void SET_DEFAULT_OWNER_TAG(char owner);
-extern void FREE_HEAP_BLOCK(unsigned far *block);		/* 0596:4627: jumps to FREE_HANDLE_BLOCK() */
-extern long DISK_FILE_TIME(char far *path);			/* 118C:0000: -1: there is none, or it is empty */
+extern void FREE_HEAP_BLOCK(unsigned far *block);		/* jumps to FREE_HANDLE_BLOCK() */
+extern long DISK_FILE_TIME(char far *path);			/* -1: there is none, or it is empty */
 
-/* MESSAGE.H, which does not go together with DEBUGGER.H */
-
-extern char trackedFile[];		/* DS:87CC */
-extern char lastBlockFile[];		/* DS:9428: the last name of openToRead() and openNewFile() */
+extern char trackedFile[];		/* the file whose lines the messages follow; empty: none */
+extern char lastBlockFile[];		/* the last name of openToRead() and openNewFile() */
 
 int wordFromEditor;			/* the input line may take the word at the cursor */
 
@@ -105,7 +103,7 @@ struct window near *placeForDisplay(unsigned page)
 	return 0;
 }
 
-/* NONAME00 to NONAME99, then NONAM100 and so on */
+/* NONAME00 to NONAME99, then NONAM100 and so on. The number is taken before it is counted: the arguments are worked out from the right */
 void newNoName(char far *to)
 {
 	formatInto(to, "NONAM%c%02u%s", ++namesUsed > 100 ? namesUsed / 100 + '0' : 'E', namesUsed % 100, (char far *)dottedExtension);
@@ -187,8 +185,8 @@ int openInEditor(char *name)
 	if ((editor = editorOfFile(name)) != 0) {
 		if ((place = placeBelowText()) != NO_WINDOW) {
 			if (place == UNDER_LAST) place = NO_WINDOW;
-			if ((window = windowOfEditor(editor)) != place) sendWindowBehind(window, place, 1);
-		} else raiseNewWindow(windowOfEditor(editor));
+			if ((window = windowOfEditor(editor)) != place) sendWindowAbove(window, place, 1);
+		} else putWindowOnTop(windowOfEditor(editor));
 		EDITED_WINDOW = editor;
 	} else if (messageTracking && (EDITED_WINDOW = findTopmost()) != 0) {
 		fullPath(path, name);
@@ -209,8 +207,8 @@ int openInEditor(char *name)
 			page = putOnScreen(added = addWindow(EDITOR_WINDOW));
 			EDITOR_RECORD(EDITED_WINDOW)->page = page;
 			if (place == UNDER_LAST) place = NO_WINDOW;
-			sendWindowBehind(added, place, 0);
-			if (active != NO_WINDOW) raiseNewWindow(active);
+			sendWindowAbove(added, place, 0);
+			if (active != NO_WINDOW) putWindowOnTop(active);
 			else showLastWindow();
 		} else {
 			unsigned page;
@@ -219,7 +217,7 @@ int openInEditor(char *name)
 			page = putOnScreen(place = addWindow(EDITOR_WINDOW));
 			EDITOR_RECORD(EDITED_WINDOW)->page = page;
 			showLastWindow();
-			raiseNewWindow(place);
+			putWindowOnTop(place);
 		}
 		measureFrame(EDITED_WINDOW);
 	}

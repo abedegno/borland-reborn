@@ -166,8 +166,8 @@ int listKey(int countOf, int linesOf, int columnsOf, int far *columnAt, int far 
 	atColumn = *columnAt;
 	farColumn = textWidth;
 	topRow = from;
-	if (peekAnyKey(kind & KEEP_HELP)) {
-		if ((key = keyOf(readAnyKey(kind & KEEP_HELP))) == MOUSE_DOWN || key == MOUSE_TWICE) {
+	if (peekAnyKey(kind & HELP_AT_ONCE)) {
+		if ((key = keyOf(readAnyKey(kind & HELP_AT_ONCE))) == MOUSE_DOWN || key == MOUSE_TWICE) {
 			if (pageAt(lastKey->at, &place) != currentPage()) {
 				watchMoves(0);
 				return PRESSED_OUTSIDE;
@@ -251,5 +251,5 @@ int listKey(int countOf, int linesOf, int columnsOf, int far *columnAt, int far 
 /* the same for the lists of the dialogs */
 int moveInList(int countOf, int linesOf, int columnsOf, int far *columnAt, int far *currentAt, int far *topAt, int from, int sliders)
 {
-	return listKey(countOf, linesOf, columnsOf, columnAt, currentAt, topAt, 256, KEEP_HELP | 1, from, sliders);
+	return listKey(countOf, linesOf, columnsOf, columnAt, currentAt, topAt, 256, HELP_AT_ONCE | 1, from, sliders);
 }

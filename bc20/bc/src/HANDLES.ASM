@@ -43,16 +43,16 @@ _OVRDATA_ ends
 	extrn	HEAP_MODE_SET_BIT5:far, HEAP_MODE_SET_BIT13:far, FIX_HEAP_NODE_LOW:far
 	extrn	LOCK_HEAP_NODE:far, UNLOCK_HEAP_NODE:far
 	extrn	OVR_SEGMENT_TO_STUB:far, OVR_ENSURE_IMAGE_LOADED:far
-	extrn	memoryShort:far		; 0596:2E02: the heap's status, 0 is good; allocHandle and others return it
-	extrn	heapBlockSize:far	; 0596:2CA2
-	extrn	keepNodeInMemory:far	; 0596:45DA
-	extrn	unfixHeapNode:far	; 0596:45F6
-	extrn	imageSize:far		; 0AAB:0015
+	extrn	memoryShort:far		; the heap's status, 0 is good; allocHandle and others return it
+	extrn	heapBlockSize:far
+	extrn	keepNodeInMemory:far
+	extrn	unfixHeapNode:far
+	extrn	imageSize:far
 
 HANDLES_TEXT	segment	byte public 'CODE'
 	assume	cs:HANDLES_TEXT, ds:DGROUP
 	public	initHandles, allocHandle, freeHandle, resizeHandle, blockSize, unlockHandle
-	public	allowSwap, forbidSwap, handleAddress, lockHandle, handleWord, handleOfWord, unfixHandle
+	public	allowSwap, forbidSwap, handleAddress, fixHandle, handleWord, handleOfWord, unfixHandle
 	public	farAddress, farBlockSize
 
 ; AX = the offset of the word of the handle in AX
@@ -334,8 +334,8 @@ handleAddress	proc	far
 	jmp	blockAddress
 handleAddress	endp
 
-; void far *lockHandle(unsigned handle): the block stays at this address until unfixHandle
-lockHandle	proc	far
+; void far *fixHandle(unsigned handle): the block stays at this address until unfixHandle
+fixHandle	proc	far
 	push	bp
 	mov	bp, sp
 	mov	ax, [bp+6]
@@ -352,7 +352,7 @@ lockHandle	proc	far
 	sub	ax, ax
 	pop	bp
 	ret	2
-lockHandle	endp
+fixHandle	endp
 
 ; unsigned far *handleWord(unsigned handle): the word in the table, which functions of the heap take
 handleWord	proc	far

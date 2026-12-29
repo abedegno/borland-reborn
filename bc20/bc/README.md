@@ -104,9 +104,16 @@ A part with a source always uses the source, also when the result is wrong.
 - The compiler's data comes from [../bcc/src/data/DGROUP.ASM](../bcc/src/data/DGROUP.ASM): both programs hold the same modules, and `tools/trial/cdata.py` cuts the
   file where the distance between them changes.
 
-The bytes that still differ are the order of relocations, one stub (`ovr190`, `INLINASM.ASM` and `ASMOPND.C`) and six letters. [link/relorder.tsv](link/relorder.tsv) lists the original's order for
-the relocations of the heap and of the compiler's data, whose sources do not give it. The tool applies the list to a copy, `build/bclink/out/LISTED.EXE`, to show that nothing
-else is wrong there. The file that TLINK writes and the target do not use it.
+The bytes that still differ are a few relocations of the header, one stub (`ovr190`, `INLINASM.ASM` and `ASMOPND.C`) and six letters. [link/relorder.tsv](link/relorder.tsv) lists the original's
+order for one group of five relocations that the sources do not give. The tool applies the list to a copy, `build/bclink/out/LISTED.EXE`, to show that nothing else is wrong there. The file that TLINK
+writes and the target do not use it.
+
+Two things about Borland's sources that the order of the relocations shows:
+
+- **The heap from `HPRCLNOD.C` to `RT2F09.C` (0E0D to 2F7D in segment 46) fits one C file, compiled with `-B` and `-a`.** Compiled together, its 35 sources give the original's code and, except for one call of
+  `F_LXURSH@`, the original's order of all 49 relocations. None of the 19 other beginnings tried does. What does not fit yet: two calls (of `SHRINK_HEAP_TO` and `FREE_TAG_NODES`) are far in the original, where the compiler makes
+  near ones in one file, so `link/units.tsv` gives these functions a second name in one of the files.
+- **The compiler's data was in C, and two of its module borders can be read.** [link/datamodules.tsv](link/datamodules.tsv) has them with the reasons.
 
 What the link does not prove:
 
@@ -114,7 +121,7 @@ What the link does not prove:
 - **Values read in `BC.EXE`.** These come from the original, so their agreement says nothing: start values in `link/idevalue.tsv`, near functions in
   `link/near.tsv`, pointers to the IDE's settings in the compiler's data (`build/bclink/cdata.py.log` lists them), and what the files of
   [src/data/](src/data/) say they took from there.
-- **Names and classes of segments, and names of functions.** The program does not show them. The class of data overlays is the exception: with `OVRCODE`
+- **Names and classes of segments, and names of functions.** The program does not show them. The class of data overlays is the exception: with the class of the other overlays
   TLINK cannot link the pointers in them, with `@OVYDATA` it can.
 - **Everything that `kinds.tsv` counts,** above all the order of public names in about 95 compiler modules, which gives the order of the stubs' entries.
 

@@ -167,54 +167,56 @@ static char parametersWindowTitle[] = " Program Arguments ";
 dialog parametersDialog = { DIALOG_SHAPE(parametersWindowTitle, 55, 7),
 	&parametersOk, 4, parametersControls };
 
-/* ---- a message with one button */
-static char askOkWindowTitle[] = " Message ";
+/* ---- messages and questions (NOTICE.C): four dialogs with the same title and the same text, which noticeDrawn
+   draws. The title, */
+static char noticeWindowTitle[] = " Message ";
 
-/* ---- a message with Yes, No and Cancel */
+/* the buttons Yes and No, */
 static char askYesNoYesText[] = " ~Yes ";
 static char askYesNoNoText[] = " ~No ";
 
-/* ---- a message with Retry and Cancel */
+/* Retry, */
 static char retryText[] = " ~Retry ";
 
-/* ---- a message with two buttons */
+/* Enter and Cancel; then the dialogs: with Cancel alone, with Yes, No and Cancel, with Retry and Cancel, and with
+   Enter and Cancel */
 static char enterText[] = " Enter ";
-static char askEnterCancelText[] = " Cancel ";
-drawnControl askEnterDrawn = { drawNoticeInDialog, 0 };
+static char noticeCancelText[] = " Cancel ";
+drawnControl noticeDrawn = { drawNoticeInDialog, 0 };
 static button askYesNoYes = { { 10, 6, 0, HC_YES, hintYes }, askYesNoYesText, pressedYesButton };
 static button askYesNoNo = { { 20, 6, 0, HC_NO, hintNo }, askYesNoNoText, pressedNoButton };
 static button askRetryRetry = { { 20, 6, 0, HC_RETRY, hintRetry }, retryText, pressedRetryButton };
-static button askOkEnter = { { 20, 6, 0, HC_ENTER, hintEnter }, enterText, pressedReturnButton };
-static button askYesNoCancel = { { 30, 6, 0, HC_CANCEL, hintCancel }, askEnterCancelText, pressedNeitherButton };
-static button askEnterCancel = { { 16, 6, 0, HC_CANCEL, hintCancel }, askEnterCancelText, pressedNeitherButton };
-static control askEnterControls[] = {
-	{ CK_DRAWN, &askEnterDrawn },
-	{ CK_BUTTON, &askEnterCancel }
+static button askEnterButton = { { 20, 6, 0, HC_ENTER, hintEnter }, enterText, pressedReturnButton };
+static button askYesNoCancel = { { 30, 6, 0, HC_CANCEL, hintCancel }, noticeCancelText, pressedNeitherButton };
+static button askCancelButton = { { 16, 6, 0, HC_CANCEL, hintCancel }, noticeCancelText, pressedNeitherButton };
+static control askCancelControls[] = {
+	{ CK_DRAWN, &noticeDrawn },
+	{ CK_BUTTON, &askCancelButton }
 };
-dialog askEnterDialog = { DIALOG_SHAPE(askOkWindowTitle, 40, 7),
-	&askEnterCancel, 2, askEnterControls };
+dialog askCancelDialog = { DIALOG_SHAPE(noticeWindowTitle, 40, 7),
+	&askCancelButton, 2, askCancelControls };
 static control askYesNoControls[] = {
-	{ CK_DRAWN, &askEnterDrawn },
+	{ CK_DRAWN, &noticeDrawn },
 	{ CK_BUTTON, &askYesNoYes },
 	{ CK_BUTTON, &askYesNoNo },
 	{ CK_BUTTON, &askYesNoCancel }
 };
-dialog askYesNoDialog = { DIALOG_SHAPE(askOkWindowTitle, 40, 7),
+dialog askYesNoDialog = { DIALOG_SHAPE(noticeWindowTitle, 40, 7),
 	&askYesNoYes, 4, askYesNoControls };
 static control askRetryControls[] = {
-	{ CK_DRAWN, &askEnterDrawn },
+	{ CK_DRAWN, &noticeDrawn },
 	{ CK_BUTTON, &askRetryRetry },
 	{ CK_BUTTON, &askYesNoCancel }
 };
-dialog askRetryDialog = { DIALOG_SHAPE(askOkWindowTitle, 40, 7),
+dialog askRetryDialog = { DIALOG_SHAPE(noticeWindowTitle, 40, 7),
 	&askRetryRetry, 3, askRetryControls };
-static control askOkControls[] = {
-	{ CK_DRAWN, &askEnterDrawn },
-	{ CK_BUTTON, &askOkEnter },
+static control askEnterOrCancelControls[] = {
+	{ CK_DRAWN, &noticeDrawn },
+	{ CK_BUTTON, &askEnterButton },
 	{ CK_BUTTON, &askYesNoCancel }
 };
-dialog askOkDialog = { DIALOG_SHAPE(askOkWindowTitle, 40, 7),
-	&askOkEnter, 3, askOkControls };
+dialog askEnterOrCancelDialog = { DIALOG_SHAPE(noticeWindowTitle, 40, 7),
+	&askEnterButton, 3, askEnterOrCancelControls };
 
 /* ---- the help window */
 static char crossRefText[] = " Cross ~Ref ";

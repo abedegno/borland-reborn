@@ -5,7 +5,6 @@
 
    Each gives back what comes next (MAINLOOP.H): a part of the IDE that gets the keyboard, DONE for the active window, or
    STAY: the menu stays open */
-#include "RTL.H"
 #include "DATA.H"
 #include "OVL.H"
 #include "HANDLES.H"
@@ -242,7 +241,7 @@ int askForLineNumber(void)
 
 	closeMenus(-1);
 	if (EDITED_WINDOW) {
-		raiseNewWindow(topOfKind(EDITOR_WINDOW));
+		putWindowOnTop(topOfKind(EDITOR_WINDOW));
 		FINISH_KEYS(EDITED_WINDOW);
 		lineNumberDialog(EDITED_WINDOW);
 		return PART_EDITOR;
@@ -253,7 +252,7 @@ int askForLineNumber(void)
 int searchForStringCommand(void)
 {
 	closeMenus(-1);
-	raiseNewWindow(topOfKind(EDITOR_WINDOW));
+	putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	findInEditor(EDITED_WINDOW);
 	return PART_EDITOR;
@@ -262,7 +261,7 @@ int searchForStringCommand(void)
 int commandSearchReplace(void)
 {
 	closeMenus(-1);
-	raiseNewWindow(topOfKind(EDITOR_WINDOW));
+	putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	beginReplacing(EDITED_WINDOW);
 	return PART_EDITOR;
@@ -271,7 +270,7 @@ int commandSearchReplace(void)
 int commandRepeatFind(void)
 {
 	closeMenus(-1);
-	raiseNewWindow(topOfKind(EDITOR_WINDOW));
+	putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	searchLoop(EDITED_WINDOW);
 	return PART_EDITOR;
@@ -427,7 +426,7 @@ int runUntilCursor(void)
 /* ---- the Window menu */
 int openMessages(void)
 {
-	if (kindIsOpen(MESSAGE_WINDOW)) raiseNewWindow(topOfKind(MESSAGE_WINDOW));
+	if (kindIsOpen(MESSAGE_WINDOW)) putWindowOnTop(topOfKind(MESSAGE_WINDOW));
 	else {
 		makeNewWindow(MESSAGE_WINDOW);
 		showPage(1);
@@ -439,7 +438,7 @@ int openMessages(void)
 
 int commandOutputPage(void)
 {
-	if (kindIsOpen(OUTPUT_WINDOW)) raiseNewWindow(topOfKind(OUTPUT_WINDOW));
+	if (kindIsOpen(OUTPUT_WINDOW)) putWindowOnTop(topOfKind(OUTPUT_WINDOW));
 	else {
 		makeNewWindow(OUTPUT_WINDOW);
 		showPage(1);
@@ -451,7 +450,7 @@ int commandOutputPage(void)
 
 int watchWindowCommand(void)
 {
-	if (kindIsOpen(WATCH_WINDOW)) raiseNewWindow(topOfKind(WATCH_WINDOW));
+	if (kindIsOpen(WATCH_WINDOW)) putWindowOnTop(topOfKind(WATCH_WINDOW));
 	else {
 		makeNewWindow(WATCH_WINDOW);
 		showPage(1);
@@ -461,7 +460,7 @@ int watchWindowCommand(void)
 
 int commandRegisters(void)
 {
-	if (kindIsOpen(REGISTER_WINDOW)) raiseNewWindow(topOfKind(REGISTER_WINDOW));
+	if (kindIsOpen(REGISTER_WINDOW)) putWindowOnTop(topOfKind(REGISTER_WINDOW));
 	else {
 		makeNewWindow(REGISTER_WINDOW);
 		showPage(1);

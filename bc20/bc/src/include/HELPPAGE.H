@@ -1,4 +1,4 @@
-/* HELPPAGE.H: a page of help and what may be done with it: HELPREAD.C (122A), HELPPAGE.C (1231), HELPHIST.C (1225), HELPWIN.C (1221) */
+/* HELPPAGE.H: a page of help and what may be done with it: HELPREAD.C, HELPPAGE.C, HELPHIST.C, HELPWIN.C */
 #ifndef HELPPAGE_H
 #define HELPPAGE_H
 
@@ -55,50 +55,50 @@ struct helpPage {
 #define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)	/* back to the place that waits for an error (CATCH.H) */
 #define HISTORY_SIZE	20
 
-extern int openHelpFile(int keepMenus);		/* 061F: 1, or 0 after a message */
-extern void closeHelpFile(void);		/* 0611 */
-extern int sideMargin(void);			/* 0607 */
-extern int loadHelpText(struct helpPage *page, int *line);	/* 04F9: 0 without memory; the line where the topic begins */
+extern int openHelpFile(int keepMenus);		/* 1, or 0 after a message */
+extern void closeHelpFile(void);
+extern int sideMargin(void);
+extern int loadHelpText(struct helpPage *page, int *line);	/* 0 without memory; the line where the topic begins */
 
 /* ---- HELPPAGE.C */
-extern void backToFirst(void);						/* 0069: forget which line was looked at last */
-extern void paintCells(struct helpPage *page, char *cells, int line, int column, int width);	/* 027A: a piece of a line as the screen shows it */
-extern void whereIsLink(struct helpPage *page, int link, int *line, int *column, int *width);	/* 04BA */
-extern int linkOfLetters(struct helpPage *page, int *length);		/* 04F5: the first link that begins as page->search, or -1 */
-extern int linkUnderCursor(struct helpPage *page, int line, int column);	/* 05F6: or NO_LINK */
-extern int nextLink(struct helpPage *page);			/* 066D */
-extern int endMark(struct helpPage *page);				/* 06FC: the block becomes empty; 1: it was not */
-extern void moveMark(struct helpPage *page);				/* 0740: the end that moves goes to the cursor */
-extern void moveNearer(struct helpPage *page);			/* 07DE */
-extern void seekExample(struct helpPage *page);				/* 082A */
-extern void copyHelp(struct helpPage *page, int top, int left, int bottom, int right);	/* 0964: into the clipboard */
-extern void wrapPage(struct helpPage *page, int moving);		/* 108F: moving 1: for the window's width, and the cursor stays
+extern void backToFirst(void);						/* forget which line was looked at last */
+extern void paintCells(struct helpPage *page, char *cells, int line, int column, int width);	/* a piece of a line as the screen shows it */
+extern void whereIsLink(struct helpPage *page, int link, int *line, int *column, int *width);
+extern int linkOfLetters(struct helpPage *page, int *length);		/* the first link that begins as page->search, or -1 */
+extern int linkUnderCursor(struct helpPage *page, int line, int column);	/* or NO_LINK */
+extern int nextLink(struct helpPage *page);
+extern int endMark(struct helpPage *page);				/* the block becomes empty; 1: it was not */
+extern void moveMark(struct helpPage *page);				/* the end that moves goes to the cursor */
+extern void moveNearer(struct helpPage *page);
+extern void seekExample(struct helpPage *page);
+extern void copyHelp(struct helpPage *page, int top, int left, int bottom, int right);	/* into the clipboard */
+extern void wrapPage(struct helpPage *page, int moving);		/* moving 1: for the window's width, and the cursor stays
 										at its letter; 0: for the width in page->at */
-extern char letterAt(struct helpPage *page, int line, int column);	/* 12F4 */
-extern int insideWord(struct helpPage *page, int line, int column);		/* 1326: 1, 0, or -1 behind the end of the line */
-extern void pickWord(struct helpPage *page, char far *word, int size);	/* 1351 */
+extern char letterAt(struct helpPage *page, int line, int column);
+extern int insideWord(struct helpPage *page, int line, int column);		/* 1, 0, or -1 behind the end of the line */
+extern void pickWord(struct helpPage *page, char far *word, int size);
 
 /* ---- HELPHIST.C.  HISTORY is a handle */
-extern unsigned allocHistory(int size);					/* 0000 */
-extern void closeHistory(unsigned history);				/* 0062: (nothing calls it) */
-extern void noteWidth(struct helpPage *page);				/* 0071: into page->at */
-extern void readHelpPage(struct helpPage *page, unsigned history);	/* 01E0: that of page->at */
-extern void freePage(struct helpPage *page);			/* 0323 */
-extern void goToTopic(struct helpPage *page, unsigned history, unsigned topic);	/* 0343: the page before goes into the history */
-extern void previousTopic(struct helpPage *page, unsigned history);	/* 036E */
-extern void goToLink(struct helpPage *page, unsigned history);	/* 03A6: the one that is chosen */
+extern unsigned allocHistory(int size);
+extern void closeHistory(unsigned history);				/* (nothing calls it) */
+extern void noteWidth(struct helpPage *page);				/* into page->at */
+extern void readHelpPage(struct helpPage *page, unsigned history);	/* that of page->at */
+extern void freePage(struct helpPage *page);
+extern void goToTopic(struct helpPage *page, unsigned history, unsigned topic);	/* the page before goes into the history */
+extern void previousTopic(struct helpPage *page, unsigned history);
+extern void goToLink(struct helpPage *page, unsigned history);	/* the one that is chosen */
 
 /* ---- HELPWIN.C */
-extern int chooseHere(void);					/* 0794: 1: there is a link, which is now the chosen one */
-extern int useHelp(struct helpPage *page, unsigned history, int isInDialog, int firstKey, int typeWord);	/* 0B0A: until a key
+extern int chooseHere(void);					/* 1: there is a link, which is now the chosen one */
+extern int useHelp(struct helpPage *page, unsigned history, int isInDialog, int firstKey, int typeWord);	/* until a key
 										that does not belong to it. TYPEWORD: helpWord is typed first */
-extern void drawHelpText(struct helpPage *page);			/* 1089 */
-extern void copyMarkedText(struct helpPage *page);				/* 109E: into the clipboard */
-extern void copyExample(struct helpPage *page);				/* 10C8 */
+extern void drawHelpText(struct helpPage *page);
+extern void copyMarkedText(struct helpPage *page);				/* into the clipboard */
+extern void copyExample(struct helpPage *page);
 
 /* ---- HELPCMD.C */
-extern char helpWord[33];						/* DS:9F15, in HELPDLG.C */
-extern int chooseHelp(int command);					/* 0097: opens the help window, or changes its page, and lets the
+extern char helpWord[33];						/* in HELPDLG.C */
+extern int chooseHelp(int command);					/* opens the help window, or changes its page, and lets the
 								   user read; gives the key that left it */
 #define HELP_ACTIVE	8			/* windowKinds[HELP_WINDOW].help: the window that is there got active */
 #define HELP_AGAIN	9			/* reopenHelp() has set the place; does not wait for keys */

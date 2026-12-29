@@ -141,7 +141,7 @@ no public routine near it is known only as far as these two things show it.
   an error: BAD_RECORD and SKIP_TYPDEF are NOPs that fall into LEAVE_REST_OF_RECORD, whose count
   (SKIPPED_RECORD_COUNT) is cleared once, before pass 1, and never read.
 - SUM_DEBUG_COUNTS adds the modules' counts into the Turbo Debugger header at 4D8h, all but one:
-  the count of coverage records (MD_DEBUG_BLOCK_COUNT) goes to `es:[3E6h]`, which is
+  the count of coverage records (MD_COVERAGE_COUNT) goes to `es:[3E6h]`, which is
   RECORD_DATA_SEGMENT, overwritten in pass 2 before anything reads it.
 - WRITE_FAR_STRING reads OUTPUT_POINTER through the string's segment; it works because its only
   caller passes a string in TLINK's tables.
@@ -150,7 +150,7 @@ no public routine near it is known only as far as these two things show it.
 - A .DEF file's SEGMENTS line may give a number after the class; DEF_SEGMENT_FIRST stores it
   (DSEG_NUMBER) and nothing reads it. An EXPDEF export (COMENT A0h) keeps the raw OMF flag byte,
   which later code reads with the .DEF meanings (8 ordinal given, 1 resident), so an EXPDEF's
-  resident flag and ordinal seem to be lost (from reading the code, not tested).
+  ordinal is lost and its name is always resident (seen by running).
 - TLINK.EXE keeps no symbols. Names come from [../bcc/](../bcc/) and [../cpp/](../cpp/) where the code is shared, and
   are descriptive elsewhere.
 
@@ -162,7 +162,7 @@ ends up.
 - 45 operands that gave data in CODE0 as a number use the table's name plus an offset
   (`offset EXTENSIONS+8`, `offset BUILTIN_SYMBOLS+0B6h`, `cs:DEF_CHAR_CLASSES[bx]`, ...); new
   labels: TYPE_COUNT_BYTES, E6_EXTRA_LENGTHS, FIXUP_TARGET_FORMATS, COVERAGE_KIND_TABLE,
-  DEBUG_TYPE_TABLE, OVERLAY_MANAGER_SLOTS, PATH_PREFIX.
+  DEBUG_TYPE_TABLE, OSFIXUP_NAME_SLOTS, PATH_PREFIX.
 - The two tables of pointers that were bytes are `dw` lists: DEF_KEYWORDS (each entry points at
   its name, DEF_KEYWORD_NAMES+n) and PREDEFINED_NAMES (BUILTIN_SYMBOLS+n and the variable that
   gets the name, CODE_NAME ...).
@@ -176,7 +176,7 @@ TLBSS out, from offset 0 of its own paragraph, so code or data growth does not m
 
 How it was tested: `make check` and `make gate` stay byte-identical. Then a scratch copy got pads
 of 3, 5, 7, 16, 16, 299 and 301 bytes in the core (at the start of the code, before EXTENSIONS,
-BUILTIN_NAMES, READ_MODULE, DEFAULT_STUB, DEF_CHAR_CLASSES and FIND_DEF_KEYWORD), 301 bytes at
+MODULE_ENTRY_SIZES, READ_MODULE, DEFAULT_STUB, DEF_CHAR_CLASSES and FIND_DEF_KEYWORD), 301 bytes at
 the start of TLDATA, and then TLBSS_SIZE raised to 7BD2h in both files. The padded TLINK.EXE ran
 five links under exhume's dosrun: TASM's seven objects with /m /s /l, a Windows link with a .DEF
 file (/Twe), /v with a module that names a default library, /t, and /d with a TLINK.CFG. Its

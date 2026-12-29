@@ -222,7 +222,7 @@ static void near addForLinker(char *text, int list)
 
 	if (list & WITHOUT_DEBUG) {
 		list &= ~WITHOUT_DEBUG;
-		if (debugInfo != 2) {
+		if (debugInfo != DEBUG_INFO_NONE) {
 			addForLinker(debugOff, list & (LIST_OBJECTS | LIST_LIBRARIES));
 			list |= DEBUG_INFO_AGAIN;
 		}
@@ -533,7 +533,7 @@ int makeExe(int state)
 		}
 	}
 	if (mistakesMade || !mayLink) goto end;
-	if (stopAfter == 3 && state != TO_LINK) {
+	if (stopAfter == STOP_BEFORE_LINK && state != TO_LINK) {
 		mayLink = 0;
 		goto end;
 	}
@@ -727,7 +727,7 @@ void drawApplication(void far *control, int event)
 	writeAt(12, 4, farAddress(prologEpilog));
 	writeAt(20, 5, farAddress(modelText));
 	writeAt(6, 6, farAddress(assumeSsEqualsDs));
-	writeAt(13, 7, farAddress(graphicsLibraryAsk));
+	writeAt(13, 7, farAddress(graphicsLibraryLabel));
 	STRING_COPY(text, farAddress(outputCaption));
 	removeTitleTilde(text);
 	writeAt(27, 3, text);

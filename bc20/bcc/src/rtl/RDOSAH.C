@@ -8,7 +8,7 @@
    Callers: CONFIG calls it with 30h to read the DOS version, and DRVLINK
    with 0Bh (check input status, which probably lets DOS notice a pending
    Ctrl-Break). */
-/* Segment 0A44:000F..001A (CODE_17), Borland run-time library: a far pascal
+/* Borland run-time library: a far pascal
    DOS call with only AH set from the
    first of three word parameters; the other two are not used.  It falls off
    its end with AX as int 21h left it; CONFIG

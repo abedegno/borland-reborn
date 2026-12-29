@@ -27,7 +27,7 @@ char *suffixpos;
 char nametext[MAXFILE];
 char *ovfmsg;			/* the message when expbuf is full */
 
-int subst = 0;			/* the last $(...) had :old=new (never cleared) */
+int subst = 0;			/* a $(...) had :old=new. bug (seen by running): never cleared */
 char *oldp = oldbuf;
 char *replend = repl;
 
@@ -276,7 +276,7 @@ int pascal getmacro(register int (*next)(void))
 		}
 		*replend = 0;
 	}
-	for (p--; p >= macname && *p == ' '; )
+	for (p--; p >= macname && *p == ' '; )	/* bug (seen by running): p does not move, so $(name ) never ends */
 		;
 	p++;
 	*p = 0;

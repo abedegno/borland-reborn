@@ -55,7 +55,12 @@ retry:
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
     HEAP_FREE_ITEM(item);
 failed:
+#ifdef IDE
+    asm mov ax,DGROUP;      /* the order of the relocations in BC.EXE shows the asm form */
+    asm mov ds,ax;
+#else
     _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
+#endif
     HEAP_STATUS=0x1000;
     HEAP_HOOK_CALLSITE(1,0x1000);
     return 0;

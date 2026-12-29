@@ -7,13 +7,13 @@
    (2).  Used by the source input code (lexer/INPUT.C), the precompiled
    header code (PCH) and the driver.  The ";" after the moved label is an
    empty statement that only carries the label. */
-/* CODE_29:000E..0031, Borland run-time library lseek with pascal calling:
+/* Borland run-time library lseek with pascal calling:
    DOS 42h; returns the new position, or -1L with errno set.  On success
    the function falls off its end with the position in DX:AX from DOS.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 long far pascal RTL_LSEEK(int handle,long position,int whence)
 {

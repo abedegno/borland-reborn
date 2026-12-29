@@ -46,7 +46,7 @@ extern void RTL_LTOA10(long n, char far *to);
 extern void RTL_ULTOA10(unsigned long n, char far *to);
 #endif
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *classname, char far *member, int arguments);
-extern unsigned far BCC_MESSAGE_IMAGE[];		/* 1435:0000 */
+extern unsigned far BCC_MESSAGE_IMAGE[];		/* the compiler part's messages: a table of offsets, then the texts */
 
 #define END_TEXT()	(*((char _seg *)*outputSegment + outputAt) = 0)
 
@@ -134,6 +134,7 @@ void far *findAddress(unsigned node)
 	_REPORT_ERROR(MSG_IRREDUCIBLE_EXPRESSION);
 }
 
+/* stores the low bits of the constant VALUE into the bit field FIELD of the program */
 static void near storeBits(unsigned field, unsigned value)
 {
 	unsigned bits, mask;
@@ -156,7 +157,8 @@ static void near storeBits(unsigned field, unsigned value)
 #endif
 }
 
-/* bug (read, not run): a union is not stored. In BCX.OVY a struct is copied from its address in the program without a selector for it */
+/* Stores the value of the constant NODE at TO in the program, in the size of its kind; a struct is copied from its address.
+   bug (read, not run): a union is not stored. In BCX.OVY a struct is copied from its address in the program without a selector for it */
 void storeValue(void far *to, unsigned node)
 {
 	long value;
@@ -202,7 +204,7 @@ unsigned valueNode(unsigned node)
 {
 	unsigned other;
 	extended x;
-	long value, segment;
+	long value, segment;		/* segment: also the value of a bit field */
 	void far *at;
 #ifdef BCX
 	union { float f; double d; extended x; } copy;	/* of what is in the program */

@@ -27,8 +27,8 @@ extern int isPlaceOfSource(void);
 extern int evaluateEvaluateDialog(int withWord);
 extern void endDebuggedProgram(void);
 extern int announceTheStop(sourceLine stop);
-extern void startStepping(void);
-extern void leaveProgram(void);
+extern void startStepping(void);		/* the program is about to draw: shows its screen, when screens are swapped */
+extern void leaveProgram(void);			/* the IDE's screen again, when the program's shows */
 extern sourceLine runToStop(int how);
 
 /* ---- DEBUGRUN.C. Those that go on give the answer of a command of the menu; -1: it was not possible */
@@ -36,24 +36,29 @@ extern void reportStart(int result, char near *program);
 extern int startOnly(int how);
 extern int runFromStart(int how);
 extern int continueProgram(int how);
-extern void restoreDebugger(void);	/* ends the program and forgets its symbols */
+extern void programReset(void);		/* Run|Program reset: ends the program and forgets its symbols */
 extern void dosShell(void);
 
 /* ---- RUNDEBUG.ASM */
 struct trap;
-extern sourceLine runUntilStop(int count, struct trap far *traps, int how, int far *where);
+/* the ways to go on, for runUntilStop() */
+#define HOW_TRACE	0		/* one line, into functions that have lines */
+#define HOW_STEP	1		/* one line, over functions */
+#define HOW_RUN		2
+/* *TRAPNUMBER gets the number of the trap that stopped the program, from 1, or 0 for a step */
+extern sourceLine runUntilStop(int count, struct trap far *traps, int how, int far *trapNumber);
 
-/* ---- CALLS.C (1304): the functions that have been called and not left; number 0 is the last one */
-extern int numberOfCalls(void);			/* 0000 */
-extern char far *describeCall(int number);	/* 003C */
-extern sourceLine callLine(int number);		/* 02AC */
+/* ---- CALLS.C: the functions that have been called and not left; number 1 is the innermost one */
+extern int numberOfCalls(void);			/* at least 1 */
+extern char far *describeCall(unsigned number);	/* "name(arguments)" */
+extern sourceLine callLine(unsigned number);	/* where it stands; .file 0: there is no such call */
 
-extern int programKept;				/* DS:921E: the program runs without the debugger, and the IDE makes room for it */
-extern unsigned long programRoom;		/* DS:9E9C: the free memory before the program was loaded */
+extern int programKept;				/* the program runs without the debugger, and the IDE makes room for it */
+extern unsigned long programRoom;		/* the free memory before the program was loaded */
 
 /* ---- the windows of the debugger */
-extern void redrawAllInspectors(void);		/* 123E:25D0 */
-extern void closeInvalidInspectors(void);		/* 123E:260F */
-extern void redrawRegisters(void);		/* 129E:04AA */
+extern void redrawAllInspectors(void);
+extern void closeInvalidInspectors(void);
+extern void redrawRegisters(void);
 
 #endif

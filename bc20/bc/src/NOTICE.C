@@ -35,6 +35,8 @@ static void near errorOnScreen(char far *title, char far *text)
 	showNoticeBox(NK_ERROR | NK_CANCEL, title, mark, text, pressEsc, 0L);
 }
 
+/* An error in a window with the button OK: TITLE and, when TEXT is not 0, TEXT in a second line, of which no more than
+   ERROR_WIDTH characters show. The program goes on after it. While the IDE has no windows, both go to the screen as lines */
 void showFatal(char far *title, char far *text)
 {
 	int width, size;
@@ -73,6 +75,7 @@ void showFatal(char far *title, char far *text)
 	askInDialog(&errorDialog);
 }
 
+/* asks whether the file NAME may be written over: 1 is yes */
 int mayOverwrite(char *name)
 {
 	return showNoticeBox(NK_WARNING | NK_YES_NO, overwriteAsk, FILE_NAME_NEXT, (char far *)name, 0L) == ANSWER_YES ? 1 : 0;
@@ -117,7 +120,7 @@ static void near drawText(drawnControl far *control)
 /* ---- the functions that the records of the dialogs name */
 void drawNoticeInDialog(void far *control, int event)
 {
-	if (!(event & 8)) drawText(control);
+	if (!(event & CD_DISABLED)) drawText(control);
 }
 
 int pressedYesButton(void)
@@ -147,7 +150,7 @@ int pressedReturnButton(void)
 
 static int near askCancel(int keepMenus)
 {
-	return askDialog(&askEnterDialog, keepMenus);
+	return askDialog(&askCancelDialog, keepMenus);
 }
 
 static int near askYesNo(int keepMenus)
@@ -162,7 +165,7 @@ static int near askRetry(int keepMenus)
 
 static int near askEnter(int keepMenus)
 {
-	return askDialog(&askOkDialog, keepMenus);
+	return askDialog(&askEnterOrCancelDialog, keepMenus);
 }
 
 /* Shows the texts of PARTS, a list with 0 at its end, and lets the user answer. While the IDE has no windows, the texts are lines on
@@ -181,7 +184,7 @@ static int near putNotice(int kind, int keepMenus, char far * near *parts)
 	file = 0;
 	shown.kind = kind;
 	shown.text = text;
-	((drawnControl far *)farAddress(&askEnterDrawn))->data = &shown;
+	((drawnControl far *)farAddress(&noticeDrawn))->data = &shown;
 	switch (kind & NK_WORD) {
 	case NK_INFORMATION:
 		part = "Information:\n";

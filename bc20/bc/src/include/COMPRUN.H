@@ -1,15 +1,15 @@
-/* COMPRUN.H: the window that shows how far a compile or a link is (1173) */
+/* COMPRUN.H: the window that shows how far a compile or a link is (COMPRUN.C) */
 #ifndef COMPRUN_H
 #define COMPRUN_H
 
-extern int linking;			/* DS:87C4: 1 when the linker is at work, 0 for the compiler */
-extern int linkPass;			/* DS:87C8 */
-extern int lastTold;		/* DS:87C6: DIAGNOSTIC_COUNT when the window got its numbers last */
+extern int linking;			/* 1 when the linker is at work, 0 for the compiler */
+extern int linkPass;
+extern int lastTold;		/* DIAGNOSTIC_COUNT when the window got its numbers last */
 /* the sums of the files before this one */
-extern long linesDone;			/* DS:8BF0 */
-extern unsigned messagesMade;	/* DS:8C86: warnings and errors */
-extern unsigned mistakesMade;		/* DS:8C88 */
-extern int mayLink;			/* DS:8A48: 0 after Ctrl-Break */
+extern long linesDone;
+extern unsigned messagesMade;	/* warnings and errors */
+extern unsigned mistakesMade;
+extern int mayLink;			/* 0 after an error or Ctrl-Break: the make does not go on */
 
 /* where things stand in the window */
 #define FILE_COLUMN	13

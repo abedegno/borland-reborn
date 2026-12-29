@@ -39,7 +39,7 @@ _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	nextKey:WORD, freeKey:WORD	; where the next event is taken, and where the next one goes
 	EXTRN	keyQueueStart:WORD, keyQueueEnd:WORD
 	EXTRN	newestKey:WORD		; the event that was put in last
-	EXTRN	noBreaks:WORD		; above 0: the timer does not collect keys
+	EXTRN	keyQueueBusy:WORD	; above 0: the timer does not collect keys
 
 waitingKey	DW	0		; read from the BIOS, not yet in the queue; 0: none
 lastShifts	DB	0		; the shift keys when peekKey looked last
@@ -230,13 +230,13 @@ collectAll	PROC	FAR
 	PUSH	DS
 	MOV	AX, DGROUP
 	MOV	DS, AX
-	INC	noBreaks
+	INC	keyQueueBusy
 @@next:
 	CALL	collectKeys
 	JZ	@@done
 	JMP	@@next
 @@done:
-	DEC	noBreaks
+	DEC	keyQueueBusy
 	POP	DS
 	RET
 collectAll	ENDP

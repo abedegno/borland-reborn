@@ -45,9 +45,9 @@ static void near fitOnScreen(menu far *m)
 		p->left -= p->right - (LAST_COLUMN - 1);
 		p->right -= p->right - (LAST_COLUMN - 1);
 	}
-	if (p->bottom >= savedScreens->rows) {
-		p->top -= p->bottom - savedScreens->rows + 1;
-		p->bottom -= p->bottom - savedScreens->rows + 1;
+	if (p->bottom >= libraryScreen->rows) {
+		p->top -= p->bottom - libraryScreen->rows + 1;
+		p->bottom -= p->bottom - libraryScreen->rows + 1;
 	}
 }
 
@@ -672,7 +672,7 @@ int doMenu(void)
 				case TO_LEFT:
 				case TO_RIGHT:
 					closeMenuNow();
-					pushMenu(ITEMS(menuNow)[moveBar(itemNow, item + 3)].argument);
+					pushMenu(ITEMS(menuNow)[moveBar(itemNow, item + 3)].argument);	/* a step of -1 for TO_LEFT, 1 for TO_RIGHT */
 					placeSubmenu();
 					openWithHint();
 					drawMenuItems(1);

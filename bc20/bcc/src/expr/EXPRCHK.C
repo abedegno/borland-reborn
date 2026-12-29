@@ -17,13 +17,13 @@
    arithmetic, 7 scalar, 0x17 scalar or pointer (EXPR_FLAGS: 1 integral, 2 floating, 4
    and 0x10 pointer kinds, 0x40 struct/union, 0x20 unsigned).
    Pointer arithmetic is made explicit here: p + i becomes p + i * sizeof(*p)
-   (SCALE_POINTER_OPERAND), p - q becomes (p - q) / sizeof(*p), and a[i] becomes *(a + i).
-   Operator 0x2D, unnamed in EXPROP.H, is used for adding an offset to a _seg pointer,
-   giving a far pointer. In C++ mode (CPP_MODE) each checker first tries a
+   (SCALE_POINTER_OPERAND), p - q becomes (p - q) / sizeof(*p), and a[i] becomes *(a +
+   i). EOP_FAR_ADDR, unnamed in EXPROP.H, is used for adding an offset to a _seg
+   pointer, giving a far pointer. In C++ mode (CPP_MODE) each checker first tries a
    user-defined operator (TRY_BINARY_OPERATOR_CALL) and the conversion functions of
    class operands, and assignment, initialisation and return go to their C++ versions
-   (CHECK_CPP_ASSIGNMENT and friends). INT_TYPE is the int type;
-   NOT_ANSI_FLAG is set when not in strict ANSI mode. */
+   (CHECK_CPP_ASSIGNMENT and friends). INT_TYPE is the int type; NOT_ANSI_FLAG is set
+   when not in strict ANSI mode. */
 #include <dos.h>
 #include "DATA.H"
 #include "TOKEN.H"
@@ -49,10 +49,10 @@ static unsigned int near pascal SCALE_BY_ELEMENT_SIZE(unsigned int kind,long val
     register unsigned int result;
 
     result=MAKE_BINARY_NODE(kind,node,MAKE_INT_CONSTANT(other,value));
-    T(result,0x14)=T(node,0x14);
-    T(EXPR_W(result,EXPR_RIGHT),0x14)=T(result,0x14);
+    T(result,EXPR_SRC_FILE)=T(node,EXPR_SRC_FILE);
+    T(EXPR_W(result,EXPR_RIGHT),EXPR_SRC_FILE)=T(result,EXPR_SRC_FILE);
     result=CONVERT_EXPR_TO_TYPE(other,USUAL_ARITHMETIC_CONVERSIONS(other,result),0);
-    EXPR_B(result,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(result,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     return result;
 }
 #undef T
@@ -74,11 +74,11 @@ static unsigned char near pascal CHECK_OPERAND_KINDS(unsigned int node,unsigned 
     if((EXPR_FLAGS[left]&mask) && (EXPR_FLAGS[right]&mask))
         return 1;
     if(!(EXPR_FLAGS[left]&mask)) {
-        code=(EXPR_FLAGS[left]&0x14)?0x13:(EXPR_FLAGS[left]&2)?0x2F:0x6A;
+        code=(EXPR_FLAGS[left]&POINTER_KIND)?0x13:(EXPR_FLAGS[left]&REAL_KIND)?0x2F:0x6A;
         REPORT_DIAGNOSTIC_AT(code,(char far *)0,(char far *)0,EXPR_W(node,EXPR_SRC_LINE),0);
     }
     if(!(EXPR_FLAGS[right]&mask)) {
-        code=(EXPR_FLAGS[right]&0x14)?0x13:(EXPR_FLAGS[right]&2)?0x2F:0x6A;
+        code=(EXPR_FLAGS[right]&POINTER_KIND)?0x13:(EXPR_FLAGS[right]&REAL_KIND)?0x2F:0x6A;
         REPORT_DIAGNOSTIC_AT(code,(char far *)0,(char far *)0,EXPR_W(node,EXPR_SRC_LINE),0);
     }
     return 0;
@@ -113,7 +113,7 @@ static unsigned char near pascal PREPARE_BINARY_OPERANDS(unsigned int far *outpu
     if(CPP_MODE && COMPILING) {
         if(TRY_BINARY_OPERATOR_CALL(output,mask,mode))
             return 1;
-        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x40) {
+        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&TAG_KIND) {
 #ifdef IDE
             if(!COMPILING) _REPORT_ERROR(MSG_NO_FUNCTION_CALLS);
             else ;     /* match: does nothing, but the IDE has the extra jump it gives. Probably a macro
@@ -121,7 +121,7 @@ static unsigned char near pascal PREPARE_BINARY_OPERANDS(unsigned int far *outpu
 #endif
             EXPR_W(node,EXPR_LEFT)=APPLY_CONVERSION_FUNCTION(EXPR_W(node,EXPR_LEFT),mask,0);
         }
-        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x40) {
+        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&TAG_KIND) {
 #ifdef IDE
             if(!COMPILING) _REPORT_ERROR(MSG_NO_FUNCTION_CALLS);
             else ;     /* match: does nothing, but the IDE has the extra jump it gives. Probably a macro
@@ -147,9 +147,9 @@ extern long far pascal TYPE_SIZE(unsigned int);
 extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
 
 /* SCALE_POINTER_OPERAND: for pointer +/- integer (pointer on the left): the node takes
-   the pointer's type and the integer is multiplied by the element size (as long for huge
-   pointers). An unknown element size is an error. A _seg pointer plus offset becomes
-   operator 0x2D with a far pointer type. */
+   the pointer's type and the integer is multiplied by the element size (as long for
+   huge pointers). An unknown element size is an error. A _seg pointer plus offset
+   becomes EOP_FAR_ADDR with a far pointer type. */
 static unsigned int near pascal SCALE_POINTER_OPERAND(unsigned int node)
 {
     long size;
@@ -160,9 +160,9 @@ static unsigned int near pascal SCALE_POINTER_OPERAND(unsigned int node)
         return REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,node);
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_SEG_PTR) {
         EXPR_W(node,EXPR_OP)=EOP_FAR_ADDR;
-        EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET),0x0F,0);
+        EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET),TK_FAR_PTR,0);
     }
-    EXPR_W(node,EXPR_RIGHT)=SCALE_BY_ELEMENT_SIZE(0x18,size,EXPR_W(node,EXPR_RIGHT),
+    EXPR_W(node,EXPR_RIGHT)=SCALE_BY_ELEMENT_SIZE(TOK_STAR,size,EXPR_W(node,EXPR_RIGHT),
         TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_HUGE_PTR?LONG_TYPE:INT_TYPE);
     return node;
 }
@@ -226,11 +226,11 @@ extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,char far *,char fa
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *output);
 
 /* CHECK_ASSIGNMENT: analyses left = right. The right side is analysed with the left
-   type wanted and, unless the class has special members (TYPE_ATTRS 0x18), with the left
-   side as destination (context). Then: copy elision, C++ operator=, lvalue and const
-   checks, no void values and no arrays; null constants become pointers; in C the types
-   must be assignment-compatible (IS_ASSIGNABLE_TYPE) and the right side is converted to
-   the left type. */
+   type wanted and, unless the class has special members ((TYPEF_DTOR|TYPEF_ASSIGN)),
+   with the left side as destination (context). Then: copy elision, C++ operator=,
+   lvalue and const checks, no void values and no arrays; null constants become
+   pointers; in C the types must be assignment-compatible (IS_ASSIGNABLE_TYPE) and the
+   right side is converted to the left type. */
 unsigned int far pascal CHECK_ASSIGNMENT(unsigned int node)
 {
     unsigned int scope;
@@ -239,13 +239,13 @@ unsigned int far pascal CHECK_ASSIGNMENT(unsigned int node)
     EXPR_W(node,EXPR_LEFT)=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(EXPR_W(node,EXPR_LEFT),0,0));
     type=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
     EXPR_W(node,EXPR_TYPE)=type;
-    scope=(TYPE_B(type,TYPE_ATTRS)&0x18)?0:EXPR_W(node,EXPR_LEFT);
+    scope=(TYPE_B(type,TYPE_ATTRS)&(TYPEF_DTOR|TYPEF_ASSIGN))?0:EXPR_W(node,EXPR_LEFT);
     EXPR_W(node,EXPR_RIGHT)=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),type,scope));
     if(ELIDE_COPY_ASSIGN(&node))
         return node;
     if(CPP_MODE && COMPILING && TRY_BINARY_OPERATOR_CALL(&node,0,0))
         return node;
-    EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==0 || EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_OP)==0)
         return REPORT_EXPR_ERROR_PLAIN(0,node);
     if(CPP_MODE)
@@ -272,7 +272,7 @@ extern unsigned int far pascal DECAY_TO_POINTER(unsigned int);
 extern unsigned int far pascal CHECK_CPP_INITIALIZATION(unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *);
 
-/* CHECK_INITIALIZATION: analyses an initialisation (operator 0x47: object = value in a
+/* CHECK_INITIALIZATION: analyses an initialisation (EOP_INIT: object = value in a
    declaration). Like CHECK_ASSIGNMENT but without the lvalue/const checks, and arrays
    or references are not decayed; on success the node becomes a plain EOP_ASSIGN. */
 unsigned int far pascal CHECK_INITIALIZATION(unsigned int node)
@@ -285,9 +285,9 @@ unsigned int far pascal CHECK_INITIALIZATION(unsigned int node)
     EXPR_W(node,EXPR_RIGHT)=ANALYZE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),type,EXPR_W(node,EXPR_LEFT));
     if(ELIDE_COPY_ASSIGN(&node))
         return node;
-    EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     if(TYPE_W(type,TYPE_KIND)!=TK_ARRAY &&
-       !((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && (TYPE_B(type,TYPE_ATTRS)&0x20)))
+       !((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE)))
         EXPR_W(node,EXPR_RIGHT)=DECAY_TO_POINTER(EXPR_W(node,EXPR_RIGHT));
     right_type=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
     if(TYPE_W(right_type,TYPE_KIND)==TK_VOID)
@@ -345,26 +345,26 @@ unsigned int far pascal CHECK_COMPOUND_ASSIGNMENT(unsigned int node,unsigned int
         return REPORT_EXPR_ERROR_PLAIN(MSG_LVALUE_REQUIRED,node);
     if(!IS_MODIFIABLE_NODE(left))
         return REPORT_EXPR_ERROR_PLAIN(MSG_CANNOT_MODIFY_CONST,node);
-    if(CPP_MODE && COMPILING && (EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&0x40)) {
+    if(CPP_MODE && COMPILING && (EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&TAG_KIND)) {
         EXPR_W(node,EXPR_RIGHT)=right=APPLY_CONVERSION_FUNCTION(right,hint,0);
         right_type=EXPR_W(right,EXPR_TYPE);
     }
-    if(EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&0x14) {
-        code=0x13;
-        if(op==0x13)
-            code=0x52;
-        else if(op==0x14)
-            code=0x53;
+    if(EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&POINTER_KIND) {
+        code=MSG_ILLEGAL_USE_POINTER;
+        if(op==EOP_ADD_ASSIGN)
+            code=MSG_INVALID_POINTER;
+        else if(op==EOP_SUB_ASSIGN)
+            code=MSG_ILLEGAL_POINTER;
         return REPORT_EXPR_ERROR_PLAIN(code,node);
     }
-    if((EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&0x14) &&
-       ((op!=0x13 && op!=0x14) || !(EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&1)))
+    if((EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&POINTER_KIND) &&
+       ((op!=EOP_ADD_ASSIGN && op!=EOP_SUB_ASSIGN) || !(EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&INTEGER_KIND)))
         return REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_USE_POINTER,node);
     if(!CHECK_OPERAND_KINDS(node,hint))
         return REPORT_EXPR_ERROR_PLAIN(0,node);
     if(TYPE_W(right_type,TYPE_KIND)==TK_VOID)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,node);
-    if(EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&0x14)
+    if(EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&POINTER_KIND)
         return SCALE_POINTER_OPERAND(node);
     if(EXPR_W(node,EXPR_OP)==EOP_SHL_ASSIGN || EXPR_W(node,EXPR_OP)==EOP_SHR_ASSIGN) {
         EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(BCC_TYPE_PTR[2],right,0);
@@ -372,10 +372,10 @@ unsigned int far pascal CHECK_COMPOUND_ASSIGNMENT(unsigned int node,unsigned int
     }
     if(!IS_ASSIGNABLE_TYPE(left_type,right_type,NOT_ANSI_FLAG))
         return REPORT_EXPR_ERROR(MSG_CANNOT_ASSIGN,FORMAT_TYPE(right_type),FORMAT_TYPE(left_type),node);
-    if((EXPR_W(node,EXPR_OP)==EOP_MOD_ASSIGN || EXPR_W(node,EXPR_OP)==EOP_DIV_ASSIGN || EXPR_W(node,EXPR_OP)==EOP_MUL_ASSIGN) && TK(left_type)<=2)
+    if((EXPR_W(node,EXPR_OP)==EOP_MOD_ASSIGN || EXPR_W(node,EXPR_OP)==EOP_DIV_ASSIGN || EXPR_W(node,EXPR_OP)==EOP_MUL_ASSIGN) && TK(left_type)<=TK_UCHAR)
         left_type=INT_TYPE;
-    if((EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&1) && (EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&1) &&
-       op!=0x15 && op!=0x16 && op!=0x17)
+    if((EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&INTEGER_KIND) && (EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&INTEGER_KIND) &&
+       op!=EOP_MUL_ASSIGN && op!=EOP_DIV_ASSIGN && op!=EOP_MOD_ASSIGN)
         EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(left_type,right,0);
     else {
         left_type=PICK_WIDER_TYPE(left_type,right_type);
@@ -403,7 +403,7 @@ extern void far pascal FREE_EXPR_NODE(unsigned int);
 extern unsigned int far pascal CHECK_CPP_RETURN_VALUE(unsigned int,unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *);
 
-/* CHECK_RETURN_VALUE: analyses a return-value node (operator 0x46: EXPR_TYPE is the
+/* CHECK_RETURN_VALUE: analyses a return-value node (EOP_RETURN_VALUE: EXPR_TYPE is the
    function's return type, EXPR_RIGHT the value, EXPR_LEFT an optional destination such
    as the hidden return slot). The value is checked against the return type and
    converted; without a destination the node is replaced by the value, otherwise it
@@ -459,10 +459,10 @@ unsigned int far pascal CHECK_MULTIPLICATIVE_OP(unsigned int node,unsigned int m
 {
     if(PREPARE_BINARY_OPERANDS(&node,mode,type,hint))
         return node;
-    if((EXPR_W(node,EXPR_OP)==EOP_MOD || EXPR_W(node,EXPR_OP)==EOP_DIV || EXPR_W(node,EXPR_OP)==EOP_MUL) && TK(type)<5)
+    if((EXPR_W(node,EXPR_OP)==EOP_MOD || EXPR_W(node,EXPR_OP)==EOP_DIV || EXPR_W(node,EXPR_OP)==EOP_MUL) && TK(type)<TK_INT)
         type=INT_TYPE;
-    if(((EXPR_FLAGS[KIND(EXPR_W(node,EXPR_LEFT))]&3) || (EXPR_FLAGS[KIND(EXPR_W(node,EXPR_LEFT))]&0x40)) &&
-       ((EXPR_FLAGS[KIND(EXPR_W(node,EXPR_RIGHT))]&3) || (EXPR_FLAGS[KIND(EXPR_W(node,EXPR_RIGHT))]&0x40))) {
+    if(((EXPR_FLAGS[KIND(EXPR_W(node,EXPR_LEFT))]&NUMBER_KIND) || (EXPR_FLAGS[KIND(EXPR_W(node,EXPR_LEFT))]&TAG_KIND)) &&
+       ((EXPR_FLAGS[KIND(EXPR_W(node,EXPR_RIGHT))]&NUMBER_KIND) || (EXPR_FLAGS[KIND(EXPR_W(node,EXPR_RIGHT))]&TAG_KIND))) {
         node=USUAL_ARITHMETIC_CONVERSIONS(type,node);
         return node;
     }
@@ -484,7 +484,7 @@ unsigned int far pascal CHECK_INTEGRAL_OP(unsigned int node,unsigned int mode)
     unsigned int type;
     unsigned int child;
 
-    if(PREPARE_BINARY_OPERANDS(&node,mode,0,1)) return node;
+    if(PREPARE_BINARY_OPERANDS(&node,mode,0,INTEGER_KIND)) return node;
     child=EXPR_W(node,EXPR_LEFT);
     if(EXPR_W(child,EXPR_OP)!=0) {
         type=EXPR_W(child,EXPR_TYPE)=ENUM_UNDERLYING_TYPE(EXPR_W(child,EXPR_TYPE));
@@ -505,13 +505,13 @@ unsigned int far pascal CHECK_ADDITION(unsigned int node,unsigned int mode,unsig
 extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
 unsigned int far pascal CHECK_ADDITION(unsigned int,unsigned int,unsigned int);
 
-/* CHECK_SUBSCRIPT: analyses a[i] as *(a + i) (token 0x18, TOK_STAR, makes the *). */
+/* CHECK_SUBSCRIPT: analyses a[i] as *(a + i) (TOK_STAR, makes the *). */
 unsigned int far pascal CHECK_SUBSCRIPT(unsigned int node,unsigned int mode)
 {
-    if(CPP_MODE && PREPARE_BINARY_OPERANDS(&node,mode,0,0x17)) return node;
+    if(CPP_MODE && PREPARE_BINARY_OPERANDS(&node,mode,0,(NUMBER_KIND|POINTER_KIND))) return node;
     EXPR_W(node,EXPR_OP)=EOP_ADD;
     node=CHECK_ADDITION(node,mode,0);
-    EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     node=ANALYZE_EXPRESSION(MAKE_UNARY_NODE(TOK_STAR,node),0,0);
     return node;
 }
@@ -525,10 +525,10 @@ extern unsigned int far pascal ADD_CV_QUALIFIERS(unsigned int,unsigned char,unsi
 #define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(n)+20))
 
 /* BUILD_MEMBER_ACCESS: (C mode) completes object.member: finds the member by name
-   (operator 0x38 node) or takes it from a member reference (0x4A), replaces the right
-   operand with a member node, and types the result as the member type with the
-   object's const/volatile added. A bitfield wider than unsigned int (long bitfields) is
-   read as int / unsigned int and converted. */
+   (EOP_MEMBER_NAME node) or takes it from a member reference (0x4A), replaces the right
+   operand with a member node, and types the result as the member type with the object's
+   const/volatile added. A bitfield wider than unsigned int (long bitfields) is read as
+   int / unsigned int and converted. */
 static unsigned int near pascal BUILD_MEMBER_ACCESS(unsigned int node)
 {
     unsigned int member;
@@ -548,14 +548,14 @@ static unsigned int near pascal BUILD_MEMBER_ACCESS(unsigned int node)
         member=EXPR_W(right,EXPR_LEFT);
     FREE_EXPR_NODE(right);
     EXPR_W(node,EXPR_RIGHT)=MAKE_MEMBER_NODE(member,LOCATION(right));
-    EXPR_W(node,EXPR_TYPE)=ADD_CV_QUALIFIERS(MEMBER_W(member,MEMB_TYPE),(TYPE_B(type,TYPE_ATTRS)&2)!=0,(TYPE_B(type,TYPE_ATTRS)&1)!=0);
-    if((MEMBER_B(member,MEMB_FLAGS)&0x40) && TYPE_I(EXPR_W(node,EXPR_TYPE),TYPE_KIND)>TK_UINT) {
+    EXPR_W(node,EXPR_TYPE)=ADD_CV_QUALIFIERS(MEMBER_W(member,MEMB_TYPE),(TYPE_B(type,TYPE_ATTRS)&TYPEF_VOLATILE)!=0,(TYPE_B(type,TYPE_ATTRS)&TYPEF_CONST)!=0);
+    if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_BIT_FIELD) && TYPE_I(EXPR_W(node,EXPR_TYPE),TYPE_KIND)>TK_UINT) {
         result_type=EXPR_W(node,EXPR_TYPE);
-        EXPR_W(node,EXPR_TYPE)=(EXPR_FLAGS[TYPE_W(result_type,TYPE_KIND)]&0x20)?BCC_TYPE_PTR[6]:INT_TYPE;
-        EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+        EXPR_W(node,EXPR_TYPE)=(EXPR_FLAGS[TYPE_W(result_type,TYPE_KIND)]&UNSIGNED_KIND)?BCC_TYPE_PTR[6]:INT_TYPE;
+        EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
         return CONVERT_EXPR_TO_TYPE(result_type,node,0);
     }
-    EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     return node;
 }
 #undef LOCATION
@@ -571,10 +571,10 @@ unsigned int far pascal CHECK_DOT_MEMBER(unsigned int node,unsigned char mode)
 
     child=EXPR_W(node,EXPR_LEFT)=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(EXPR_W(node,EXPR_LEFT),0,0));
     if(EXPR_W(child,EXPR_OP)==0) return REPORT_EXPR_ERROR_PLAIN(0,node);
-    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x40)) {
+    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&TAG_KIND)) {
 #ifdef IDE
         /* function.name is a local variable of that function */
-        if(!COMPILING && (EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x14) &&
+        if(!COMPILING && (EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
             TYPE_W(TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) {
             child=EXPR_W(child,EXPR_LEFT);
             if(EXPR_W(child,EXPR_OP)==EOP_SYMBOL) {
@@ -598,10 +598,10 @@ unsigned int far pascal CHECK_DOT_MEMBER(unsigned int node,unsigned char mode)
 #include "EXPRCHK.H"
 
 /* CHECK_POINTER_INDIRECTION: analyses p->m and p->*m by turning them into (*p).m and
-   (*p).*m: "kind" is the operator to use afterwards (0x3B EOP_DOT or 0x3C EOP_DOT_STAR).
-   A based pointer is made a normal pointer first. In C++ a class on the left of -> is
-   passed through operator-> (token 0x30) as long as one applies, and ->* may be an
-   overloaded operator. */
+   (*p).*m: "kind" is the operator to use afterwards (0x3B EOP_DOT or 0x3C
+   EOP_DOT_STAR). A based pointer is made a normal pointer first. In C++ a class on the
+   left of -> is passed through operator-> (TOK_ARROW) as long as one applies, and ->*
+   may be an overloaded operator. */
 unsigned int far pascal CHECK_POINTER_INDIRECTION(unsigned int node,unsigned int mode,unsigned int kind)
 {
     unsigned int temporary;
@@ -611,9 +611,9 @@ unsigned int far pascal CHECK_POINTER_INDIRECTION(unsigned int node,unsigned int
     if(EXPR_W(child,EXPR_OP)==0) return REPORT_EXPR_ERROR_PLAIN(0,node);
     if(TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_PTR_BASE)!=0)
         child=ANALYZE_EXPRESSION(APPLY_BASED_POINTER(child),0,0);
-    if(CPP_MODE && COMPILING && (EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x40)) {
+    if(CPP_MODE && COMPILING && (EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&TAG_KIND)) {
         if(EXPR_W(node,EXPR_OP)==EOP_ARROW) {
-            while(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x40) {
+            while(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&TAG_KIND) {
                 temporary=MAKE_UNARY_NODE(TOK_ARROW,child);
                 if(TRY_UNARY_OPERATOR_CALL(&temporary,0,0))
                     child=temporary;
@@ -629,9 +629,9 @@ unsigned int far pascal CHECK_POINTER_INDIRECTION(unsigned int node,unsigned int
     }
     if(EXPR_W(child,EXPR_OP)==0) return REPORT_EXPR_ERROR_PLAIN(0,node);
     EXPR_W(node,EXPR_LEFT)=child;
-    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x14))
+    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND))
         return REPORT_EXPR_ERROR_PLAIN(MSG_POINTER_REQUIRED_LEFT,node);
-    if((EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_VOID)
+    if((EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_VOID)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,node);
     EXPR_W(node,EXPR_LEFT)=MAKE_DEREFERENCE(child);
     EXPR_W(node,EXPR_OP)=kind;
@@ -641,28 +641,28 @@ unsigned int far pascal CHECK_POINTER_INDIRECTION(unsigned int node,unsigned int
 
 
 extern unsigned int far pascal SWAP_OPERANDS(unsigned int);
-#define VOID_POINTER(t) ((EXPR_FLAGS[TYPE_W(t,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(t,TYPE_TARGET),TYPE_KIND)==TK_VOID)
+#define VOID_POINTER(t) ((EXPR_FLAGS[TYPE_W(t,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(t,TYPE_TARGET),TYPE_KIND)==TK_VOID)
 
 /* CHECK_ADDITION: analyses a + b; "kind" is the wanted type. A pointer operand is moved
    to the left. Arithmetic: usual conversions. Pointer + integer: scaled. Pointer +
    pointer is only allowed as _seg pointer + near pointer to compatible types, giving a
-   far pointer (operator 0x2D); otherwise MSG_INVALID_POINTER. */
+   far pointer (EOP_FAR_ADDR); otherwise MSG_INVALID_POINTER. */
 unsigned int far pascal CHECK_ADDITION(unsigned int node,unsigned int mode,unsigned int kind)
 {
     unsigned int temporary;
     register unsigned int right_type;
     register unsigned int left_type;
 
-    if(PREPARE_BINARY_OPERANDS(&node,mode,kind,0x17)) return node;
-    if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)!=TK_SEG_PTR && (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x14))
+    if(PREPARE_BINARY_OPERANDS(&node,mode,kind,(NUMBER_KIND|POINTER_KIND))) return node;
+    if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)!=TK_SEG_PTR && (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&POINTER_KIND))
         node=SWAP_OPERANDS(node);
     left_type=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
-    if(!(EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&0x14))
+    if(!(EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&POINTER_KIND))
         return USUAL_ARITHMETIC_CONVERSIONS(kind,node);
     right_type=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
-    if(EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&1)
+    if(EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&INTEGER_KIND)
         return SCALE_POINTER_OPERAND(node);
-    if(!(EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&0x14))
+    if(!(EXPR_FLAGS[TYPE_W(right_type,TYPE_KIND)]&POINTER_KIND))
         return REPORT_EXPR_ERROR_PLAIN(MSG_OPERANDS_ARE_DIFFERING,node);
     if(TYPE_W(right_type,TYPE_KIND)==TK_SEG_PTR) {
         temporary=right_type;
@@ -675,7 +675,7 @@ unsigned int far pascal CHECK_ADDITION(unsigned int node,unsigned int mode,unsig
        !VOID_POINTER(left_type) && !VOID_POINTER(right_type))
         return REPORT_EXPR_ERROR_PLAIN(MSG_INVALID_POINTER,node);
     EXPR_W(node,EXPR_OP)=EOP_FAR_ADDR;
-    EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(VOID_POINTER(left_type)?right_type:left_type,TYPE_TARGET),0x0F,0);
+    EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(VOID_POINTER(left_type)?right_type:left_type,TYPE_TARGET),TK_FAR_PTR,0);
     return node;
 }
 #undef VOID_POINTER
@@ -692,29 +692,29 @@ unsigned int far pascal CHECK_SUBTRACTION(unsigned int node,unsigned int mode,un
 {
     unsigned int size;
 
-    if(PREPARE_BINARY_OPERANDS(&node,mode,type,7)) return node;
-    if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x14) {
-        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x14) {
+    if(PREPARE_BINARY_OPERANDS(&node,mode,type,SCALAR_KIND)) return node;
+    if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) {
+        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) {
             BALANCE_BINARY_OPERANDS(type,node);
             size=TYPE_SIZE(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_TARGET));
             if(TYPES_COMPATIBLE(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),2) ||
                NOT_ANSI_FLAG && TYPE_SIZE(TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_TARGET))==size) {
                 EXPR_W(node,EXPR_LEFT)=CONVERT_EXPR_TO_TYPE(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),EXPR_W(node,EXPR_LEFT),0);
                 if(size==0) return REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,node);
-                EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+                EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
                 EXPR_W(node,EXPR_TYPE)=TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR?INT_TYPE:LONG_TYPE;
-                node=SCALE_BY_ELEMENT_SIZE(0x19,(long)size,node,EXPR_W(node,EXPR_TYPE));
+                node=SCALE_BY_ELEMENT_SIZE(TOK_DIVIDE,(long)size,node,EXPR_W(node,EXPR_TYPE));
                 if(TYPE_I(type,TYPE_KIND)>=TYPE_I(PTRDIFF_TYPE,TYPE_KIND) && TYPE_I(PTRDIFF_TYPE,TYPE_KIND)>TYPE_I(EXPR_W(node,EXPR_TYPE),TYPE_KIND))
                     node=CONVERT_EXPR_TO_TYPE(PTRDIFF_TYPE,node,0);
                 return node;
             }
             return REPORT_EXPR_ERROR_PLAIN(MSG_OPERANDS_ARE_DIFFERING,node);
         }
-        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&1)
+        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND)
             return SCALE_POINTER_OPERAND(node);
         return REPORT_EXPR_ERROR_PLAIN(MSG_OPERANDS_ARE_DIFFERING,node);
     }
-    if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x14) return REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_POINTER,node);
+    if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) return REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_POINTER,node);
     return USUAL_ARITHMETIC_CONVERSIONS(type,node);
 }
 
@@ -739,13 +739,13 @@ unsigned int far pascal CHECK_LOGICAL_OP(unsigned int node,unsigned int mode)
     if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_VOID || TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)==TK_VOID)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,node);
     if(CPP_MODE && COMPILING) {
-        if(TRY_BINARY_OPERATOR_CALL(&node,7,mode))
+        if(TRY_BINARY_OPERATOR_CALL(&node,SCALAR_KIND,mode))
             return node;
         EXPR_W(node,EXPR_RIGHT)=CONVERT_CLASS_TO_SCALAR(EXPR_W(node,EXPR_RIGHT));
         EXPR_W(node,EXPR_RIGHT)=APPEND_TEMP_DESTRUCTORS(EXPR_W(node,EXPR_RIGHT),saved);
         EXPR_W(node,EXPR_LEFT)=CONVERT_CLASS_TO_SCALAR(EXPR_W(node,EXPR_LEFT));
     }
-    if(!CHECK_OPERAND_KINDS(node,7))
+    if(!CHECK_OPERAND_KINDS(node,SCALAR_KIND))
         return REPORT_EXPR_ERROR_PLAIN(0,node);
     EXPR_W(node,EXPR_TYPE)=INT_TYPE;
     return node;
@@ -765,28 +765,28 @@ unsigned int far pascal CHECK_COMPARISON(unsigned int node,unsigned int mode)
     register unsigned int left;
     register unsigned int right;
 
-    if(PREPARE_BINARY_OPERANDS(&node,mode,INT_TYPE,7))
+    if(PREPARE_BINARY_OPERANDS(&node,mode,INT_TYPE,SCALAR_KIND))
         return node;
     left=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
     right=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
     if(CPP_MODE
-       || (EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14)==0 || TYPE_W(TYPE_W(left,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION
-       || (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14)==0 || TYPE_W(TYPE_W(right,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION
+       || (EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&POINTER_KIND)==0 || TYPE_W(TYPE_W(left,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION
+       || (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&POINTER_KIND)==0 || TYPE_W(TYPE_W(right,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION
        || EXPR_W(node,EXPR_OP)==EOP_EQ || EXPR_W(node,EXPR_OP)==EOP_NE) {
         node=BALANCE_BINARY_OPERANDS(CHAR_TYPE,node);
         EXPR_W(node,EXPR_TYPE)=INT_TYPE;
         left=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
         right=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
         if(TYPES_COMPATIBLE(left,right,2)) {
-            if(CPP_MODE && TYPE_W(left,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(left,TYPE_PTR_MODE)==0x0B
-               && (EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(left,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
+            if(CPP_MODE && TYPE_W(left,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(left,TYPE_PTR_MODE)==TO_MEMBER
+               && (EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(left,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)
                 return COMPARE_MEMBER_POINTERS(node);
             return node;
         }
     }
     if(!CPP_MODE
-       && ((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) || (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14))) {
-        if((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14)
+       && ((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&POINTER_KIND) || (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&POINTER_KIND))) {
+        if((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&POINTER_KIND) && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&POINTER_KIND)
            && ((TYPE_W(TYPE_W(left,TYPE_TARGET),TYPE_KIND)==TK_UCHAR && TYPE_W(TYPE_W(right,TYPE_TARGET),TYPE_KIND)==TK_CHAR)
                || (TYPE_W(TYPE_W(left,TYPE_TARGET),TYPE_KIND)==TK_CHAR && TYPE_W(TYPE_W(right,TYPE_TARGET),TYPE_KIND)==TK_UCHAR))) {
             REPORT_DIAGNOSTIC_AT(MSG_MIXING_POINTERS_SIGNED,(char far *)0,(char far *)0,EXPR_W(node,EXPR_SRC_LINE),EXPR_W(node,EXPR_SRC_WORD3));

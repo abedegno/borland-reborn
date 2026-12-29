@@ -3,7 +3,7 @@
 #include <iostream.h>
 
 /* Returns the next character; at the end of the file sets eofbit and failbit.
-   bug: it returns the EOF as the character 0xFF, which get(char&) then stores as if it had been read. */
+   bug (seen by running): it returns the EOF as the character 0xFF, which get(char&) then stores as if it had been read. */
 signed char cdecl istream::do_get()
 {
     int c = bp->sbumpc();

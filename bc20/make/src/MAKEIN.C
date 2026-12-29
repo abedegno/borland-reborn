@@ -136,7 +136,7 @@ again:
 			unget(c);
 			return ' ';
 		}
-		while (c && c != '\n')		/* never ends at the end of the file (-1) */
+		while (c && c != '\n')		/* bug (seen by running): never ends at the end of the file (-1) */
 			c = rawch();
 	} else if (c == '#')
 		while (c && c != '\n' && c != -1)

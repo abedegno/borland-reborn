@@ -1380,8 +1380,9 @@ unsigned int far pascal TYPECHECK_OPERATOR(int op,unsigned int left,unsigned int
         if(!(FLAGS(node)&POINTER_KIND) && !(FLAGS(other)&POINTER_KIND)) {
             node=FOLD_EXPRESSION(node);
             other=FOLD_EXPRESSION(other);
-            if(EXPR_W(other,EXPR_OP)!=EOP_CONST) /* bug (read, not run): this is the operator of the left operand (result
-               still holds left here), not op */
+            if(EXPR_W(other,EXPR_OP)!=EOP_CONST) /* bug (seen by running): this is the operator of the left operand (result
+               still holds left here), not op: C code gets no warning for `u >= 0` with an unsigned char u, and one for
+               `(a <= b) == 32767`. C++ code gets the first (SIMPLIFY.C). */
             STBIN4(MIRROR_COMPARE_OP(EXPR_W(result,EXPR_OP)),node,EXPR_W(other,EXPR_KIND));
             else if(EXPR_W(node,EXPR_OP)!=EOP_CONST) STBIN4(EXPR_W(result,EXPR_OP),other,EXPR_W(node,EXPR_KIND));
         }

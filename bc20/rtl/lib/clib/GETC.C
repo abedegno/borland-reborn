@@ -37,7 +37,7 @@ int _fgetc(FILE *fp)
 }
 NEAR_ENTRY(__Nfgetc)
 /* reads a character
-   bug: for an unbuffered stream a read that fails, giving -1, is taken for a success, and
+   bug (seen by running): for an unbuffered stream a read that fails, giving -1, is taken for a success, and
    the character read before is returned again. */
 int fgetc(FILE *fp)
 {   /* match: four of the jumps are in assembler because BCC did not shorten the paths here */

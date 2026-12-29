@@ -1,19 +1,23 @@
-/* IDEMEM.H: the program's memory, its start and end, and the change to another program and back (02EE) */
+/* IDEMEM.H: the program's memory, its start and end, and the change to another program and back */
 #ifndef IDEMEM_H
 #define IDEMEM_H
 
 /* runProgram's flags */
 #define RUN_NOW		1		/* else it is loaded for the debugger */
-#define SAME_SCREEN	2		/* leave the IDE's screen */
+#define SAME_SCREEN	2		/* the IDE's screen stays; else the user's screen comes */
 #define DOS_SHELL	4		/* tells how to come back; Ctrl-Break stays the IDE's */
+
+/* giveMemory's flags */
+#define GIVE_KEEP_OVERLAY 1		/* the heap's limit is the largest overlay and not 0: the IDE goes on working */
+#define GIVE_KEEP_OWNED	2		/* the blocks of keptOwner stay in memory */
 
 /* ---- MEMORY.C */
 extern char swapDiskName[];		/* a second swap file, when main() has put a drive in */
 extern char ideOwner, keptOwner;	/* owners of heap blocks */
 extern int openEvaluator(void);
 extern void closeEvaluator(void);
-extern void installEmulatorVector(void);
-extern void restoreEmulatorVector(void);
+extern void installDispatchVector(void);
+extern void restoreDispatchVector(void);
 extern void leaveScreen(int toUserScreen);
 extern void restoreSystem(void);
 extern void leaveIde(int toUserScreen);
@@ -25,6 +29,6 @@ extern void giveMemory(unsigned size, int flags);
 extern void takeMemory(void);
 extern int runProgram(char near *program, char near *arguments, int flags, int kilobytes);
 
-extern void afterHeap(void);			/* 0596:44B2: does nothing */
+extern void afterHeap(void);			/* does nothing */
 
 #endif

@@ -7,7 +7,7 @@
 
 /* joins argv[1], argv[2] ... with a space before each, a length byte in front and a
    carriage return at the end. Gives a block from malloc, or NULL.
-   bug: when the arguments are too long for DOS the first loop stops counting, but the
+   bug (seen by running): when the arguments are too long for DOS the first loop stops counting, but the
    second still copies them all, past the end of the block. */
 char * pascal near __DOScmd(char **argv)
 {

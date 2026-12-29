@@ -1,8 +1,8 @@
-/* PROGRESS.H: what the window of COMPRUN.H shows while files are compiled and linked (115E) */
+/* PROGRESS.H: what the window of COMPRUN.H shows while files are compiled and linked (PROGRESS.C) */
 #ifndef PROGRESS_H
 #define PROGRESS_H
 
-/* what is done, or how it has ended */
+/* what is done, or how it has ended: the purpose of openProgress() and the state of closeProgress() */
 #define TO_COMPILE	1		/* one file */
 #define TO_MAKE		1		/* files that are out of date, and the program */
 #define TO_RUN		2		/* the same, and then the program is started */
@@ -13,17 +13,18 @@
 #define TO_LINK		0x40		/* only that */
 #define NOTHING_DONE	0x80
 
-extern int progressReady;			/* DS:87C2: its texts for a compile are there */
+extern int progressReady;			/* its texts for a compile are there */
 
-extern void showHint(char *text);		/* 115E:0000: in the lowest line */
-extern void openProgress(int purpose);		/* 115E:004F */
-extern void prepareStatusWindow(int purpose);	/* 115E:0118 */
-extern void showCheckText(int purpose);		/* 115E:0169 */
-extern void showCurrentFile(char *name);		/* 115E:020E */
-extern int closeProgress(int state);		/* 115E:02AC: waits for a key when that is needed. The next command, or DONE */
-extern void showLinkerTitles(char *program);		/* 115E:03CD */
-extern void beginStep(char *title);		/* 115E:044D: another program works on the result */
-extern void clearStepLines(void);			/* 115E:047E */
-extern void tellNothingToDo(char *program);	/* 115E:04AB */
+extern void showHint(char *text);		/* in the lowest line */
+extern void openProgress(int purpose);
+extern void prepareStatusWindow(int purpose);
+extern void showCheckText(int purpose);
+extern void showCurrentFile(char *name);
+extern int closeProgress(int state);		/* waits for a key when that is needed. The next command, DONE, TO_RUN when the program can be
+						   started, or ORDER_QUIT in batch mode */
+extern void showLinkerTitles(char *program);
+extern void beginStep(char *title);		/* another program works on the result */
+extern void clearStepLines(void);
+extern void tellNothingToDo(char *program);
 
 #endif

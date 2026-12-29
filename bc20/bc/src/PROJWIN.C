@@ -44,8 +44,7 @@
 #include "EDBUFFER.H"
 #include "BUILD.H"
 #include "PROJFILE.H"
-
-/* the colour of a line */
+#include "MAINLOOP.H"
 
 #define MOST_FILES	130
 #define TEXT_WIDTH	77		/* of the longest line, projectHeading */
@@ -54,7 +53,7 @@
 #define BIT(n)		(1L << (n))
 
 #define NAME_IN_TITLE	(projectTitleStart + 9)
-extern control far *theControl;			/* DS:9274: the one that gets the keys, in the dialog that runs */
+extern control far *theControl;			/* the one that gets the keys, in the dialog that runs */
 
 int firstShown = 1;				/* the file on the first line of the window */
 
@@ -74,6 +73,7 @@ int projectLeftColumn;				/* the characters scrolled out on the left */
 int projectCurrentLine;				/* the line with the bar */
 int chosenInclude;				/* line in the dialog Include files, or -1 */
 
+/* the title of the window: its fixed start and the name of the project */
 static void near makeTitle(void)
 {
 	struct window near *window;
@@ -166,6 +166,7 @@ void showProjectAgain(void)
 
 /* ---- Project|Project notes */
 
+/* gives the notes an editor window when they have none */
 int commandNotes(void)
 {
 	unsigned page;
@@ -188,6 +189,8 @@ int commandNotes(void)
 /* ---- Project|Local options: for the file with the bar */
 #define FAR(type, record)	((type far *)farAddress(&(record)))
 
+/* fills the dialog from the file, and takes the new options, translator, output and flags from it. A file that nothing is made of (.DEF, .OBJ,
+   .LIB, .RES) has the options, the translators and the output path grey */
 int commandOptionsOfItem(void)
 {
 	inputField far *field;
@@ -216,7 +219,7 @@ int commandOptionsOfItem(void)
 		FAR(listBox, projectFileTranslatorsList)->pane.count = howManyTranslators() + 1;
 		if ((number = numberByTitle(file.translator)) != NOT_THERE) {
 			FAR(listBox, projectFileTranslatorsList)->pane.current = number + 2;
-			if (!(file.flags & OWN_OPTIONS)) addTransferOptions(number, file.options);
+			if (!(file.flags & OWN_OPTIONS)) copyTranslatorsOptions(number, file.options);
 		}
 		else FAR(listBox, projectFileTranslatorsList)->pane.current = 1;
 		if (notMade) FAR(listBox, projectFileTranslatorsList)->pane.state = CS_GREY;
@@ -243,7 +246,7 @@ int commandOptionsOfItem(void)
 			if (usualOutput) file.output[0] = 0;
 			if (itemTranslatorNumber > 0) {
 				copyTranslatorsTitle(itemTranslatorNumber - 1, file.translator);
-				addTransferOptions(itemTranslatorNumber - 1, usual);
+				copyTranslatorsOptions(itemTranslatorNumber - 1, usual);
 				if (COMPARE_NAME(file.options, usual)) file.flags |= OWN_OPTIONS;
 				else {
 					file.options[0] = 0;
@@ -285,11 +288,11 @@ void switchOptionsShown(void far *list, register int chosen, register int old)
 
 	options = FAR(inputField, commandLineOptionsField)->text;
 	if (old || *options == 0) {
-		if (!old && chosen) addTransferOptions(chosen - 1, options);
+		if (!old && chosen) copyTranslatorsOptions(chosen - 1, options);
 		else {
-			addTransferOptions(old - 1, usual);
+			copyTranslatorsOptions(old - 1, usual);
 			if (!COMPARE_NAME(options, usual))
-				if (chosen) addTransferOptions(chosen - 1, options);
+				if (chosen) copyTranslatorsOptions(chosen - 1, options);
 				else *options = 0;
 		}
 		DRAW_FIELD(commandLineOptionsField);
@@ -314,6 +317,7 @@ static void near usualOutputName(register char *to)
 	outputName(to, pathName, extension);
 }
 
+/* puts the usual name into the field Output path and draws it */
 static void near showUsualOutput(void far *list)
 {
 	struct window near *window;
@@ -324,6 +328,7 @@ static void near showUsualOutput(void far *list)
 	DRAW_FIELD(outputPathField);
 }
 
+/* draws a line of the list of translators; line 1 is the compiler. When the bar comes to the line, the options and the usual output follow it */
 void drawProjectTranslators(void far *list, register int line, register int event)
 {
 	int old;
@@ -433,9 +438,11 @@ void listInclude(void far *list, register int line, int event)
 }
 
 /* ---- Window|Project */
+
+/* brings the project window to the front, or opens it */
 int commandProjectItems(void)
 {
-	if (kindIsOpen(PROJECT_WINDOW)) raiseNewWindow(topOfKind(PROJECT_WINDOW));
+	if (kindIsOpen(PROJECT_WINDOW)) putWindowOnTop(topOfKind(PROJECT_WINDOW));
 	else {
 		projectCurrentLine = firstShown = 1;
 		projectLeftColumn = 0;
@@ -473,6 +480,8 @@ void startAddDialog(void far *control, int event)
 	addingAnotherItem = 0;
 }
 
+/* the button Add: keeps where the dialog is and which control and line of the list have the keys, for startAddDialog(), and closes the
+   dialog with the file as OK does */
 int pressedAddButton(void)
 {
 	listBox far *list;
@@ -495,6 +504,7 @@ int pressedAddButton(void)
 	return pressedOkWithFile();
 }
 
+/* when the dialog closes for good, the next one is in the middle of the screen again */
 int leaveAddItem(register int answer)
 {
 	dialog far *box;
@@ -508,6 +518,7 @@ int leaveAddItem(register int answer)
 	return answer;
 }
 
+/* the dialog opens again after each file that it has given, until the user leaves it or the project is full */
 int commandAddItem(void)
 {
 	int before, after;
@@ -531,6 +542,7 @@ int commandAddItem(void)
 	return DONE;
 }
 
+/* ---- Project|Delete item: the file with the bar */
 int commandDeleteItem(void)
 {
 	int count;
@@ -572,7 +584,7 @@ int commandShowIncludes(void)
 	return showIncludesOf(OF(activeWindow, editor) ? seekItem(whichFile(OF(activeWindow, editor)), 0L) : projectCurrentLine - 1);
 }
 
-/* ---- the window has the keyboard until the user leaves it. Gives the key that did it, or 1: a file was opened in an editor window */
+/* ---- the window has the keyboard until the user leaves it. Gives the key that did it, or PART_EDITOR: a file was opened in an editor window */
 #define DRAW_BAR(colour)	drawItem(projectCurrentLine - firstShown, colour, &projectLeftColumn)
 
 int visitProject(void)
@@ -623,7 +635,7 @@ again:
 			}
 			if (key == SK_SPACE || key == SK_NONE && (char)lastKey->key == ' ') {
 				DRAW_BAR(SELECTED);
-				if ((key = commandShowIncludes()) != 1) goto again;
+				if ((key = commandShowIncludes()) != PART_EDITOR) goto again;
 				break;
 			}
 			first = 0;			/* match: a second time */

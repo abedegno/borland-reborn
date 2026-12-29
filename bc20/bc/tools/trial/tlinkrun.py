@@ -24,10 +24,19 @@ def order_objects(B, names=()):
 SETDATE = bytes([0xB4, 0x2B, 0xB9, 0xC7, 0x07, 0xBA, 0x1F, 0x01, 0xCD, 0x21, 0xB8, 0, 0x4C, 0xCD, 0x21])       # 31 January 1991
 
 
-def link(files, order, version=os.environ.get('TRIAL_TLINK', 'BC20'), options='/c /m /s'):
+def listed(order, overlaid):
+    """the list of objects with /oCODE before the first of a row of overlaid modules and /o- behind them: so the class stays the compiler's"""
+    out, on = [], False
+    for n in order:
+        if (n in overlaid) != on: on = not on; n = ('/oCODE ' if on else '/o- ') + n
+        out.append(n)
+    return out
+
+
+def link(files, order, overlaid=(), version=os.environ.get('TRIAL_TLINK', 'BC20'), options='/c /m /s'):
     if len(order) % 256 == 0: raise SystemExit('one more object: TLINK counts them in a byte')
     p = os.path.join(WORK, 'LINK.RSP')
-    open(p, 'w', newline='').write((options + ' /oOVRCODE ' + ' +\n'.join(order) + '\n' + (PROGRAM + '\n' + MAP).lower() * BCX + (PROGRAM + '\n' + MAP) * (not BCX) + '\n\n').replace('\n', '\r\n'))
+    open(p, 'w', newline='').write((options + ' ' + ' +\n'.join(listed(order, overlaid)) + '\n' + (PROGRAM + '\n' + MAP).lower() * BCX + (PROGRAM + '\n' + MAP) * (not BCX) + '\n\n').replace('\n', '\r\n'))
     files['LINK.RSP'] = p; files['TLINK.EXE'] = os.path.join(TC, version, 'BIN', 'TLINK.EXE')
     done, t = dos.run(OUT, files, ['SETDATE', 'TLINK @LINK.RSP > TLINK.LOG'], [PROGRAM, MAP[-6:], 'TLINK.LOG'])
     print('done' if done else 'NOT finished', '%.0f seconds' % t); print(open(os.path.join(OUT, 'TLINK.LOG')).read()[:2500] if os.path.exists(os.path.join(OUT, 'TLINK.LOG')) else 'no log')

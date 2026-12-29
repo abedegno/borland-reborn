@@ -180,9 +180,9 @@ DEF_FILL_DEFAULTS:	cmp	word ptr ds:[DESCRIPTION_ENTRY], 0	;@0A62F
 	cmp	byte ptr ds:[OUTPUT_PLATFORM], 2	;@0A652
 	je	@@3	;@0A657
 	mov	al, 1	;@0A659
-@@3:	mov	byte ptr ds:[DEF_APP_TYPE], al	;@0A65B
+@@3:	mov	byte ptr ds:[DEF_TARGET_OS], al	;@0A65B
 	jmp	short @@6	;@0A65E
-@@4:	cmp	byte ptr ds:[DEF_APP_TYPE], 2	;@0A660
+@@4:	cmp	byte ptr ds:[DEF_TARGET_OS], 2	;@0A660
 	je	@@5	;@0A665
 	mov	byte ptr ds:[OUTPUT_PLATFORM], 3	;@0A667
 	jmp	short @@6	;@0A66C
@@ -218,10 +218,10 @@ DEF_TOKEN:	push	es	;@0A699
 @@2:	pop	di	;@0A6B2
 	pop	es	;@0A6B3
 	ret	;@0A6B4
-; COPY_COUNTED_3EFA: copy the counted string at SI to the buffer at 3EFAh in upper case; SI
+; COPY_KEYWORD_UPPER: copy the counted string at SI to the buffer at 3EFAh in upper case; SI
 ; then points to the copy (just past the count byte when the string is empty). For
 ; FIND_DEF_KEYWORD.
-COPY_COUNTED_3EFA:	push	ax	;@0A6B5
+COPY_KEYWORD_UPPER:	push	ax	;@0A6B5
 	push	cx	;@0A6B6
 	push	di	;@0A6B7
 	push	es	;@0A6B8
@@ -251,7 +251,7 @@ COPY_COUNTED_3EFA:	push	ax	;@0A6B5
 RDF_EXPORT_COUNT	equ	-2	; exports read (@0A6E5, DEF_EXPORTS @0AFD5); EXPORT_COUNT (@0A742-@0A745)
 RDF_ORDINAL_COUNT	equ	-4	; exports given an ordinal with @ (@0A6EA, @0AF83); subtracted to give UNNUMBERED_EXPORT_COUNT (@0A748)
 RDF_KEYWORD_COUNT	equ	-6	; keywords after the current CODE or DATA statement (@0AE27, @0AE58); none is a syntax error (@0AE5D)
-RDF_EXETYPE	equ	-8	; byte: the EXETYPE keyword's value (@0ADE9), 0 = none; DEF_APP_TYPE, 1 by default (@0A782-@0A78B)
+RDF_EXETYPE	equ	-8	; byte: the EXETYPE keyword's value (@0ADE9), 0 = none; DEF_TARGET_OS, 1 by default (@0A782-@0A78B)
 ; READ_DEF_FILE: read the .DEF file section by section; a syntax error comes back here
 ; (the stack saved in [DEF_ERROR_SP]).
 READ_DEF_FILE:	push	bp	;@0A6DC
@@ -296,7 +296,7 @@ DEF_DISPATCH:	push	ds	;@0A706
 	jmp	word ptr cs:[di]	;@0A728
 ; DEF_SYNTAX_ERROR: leave the .DEF reader (DEF_ERROR_EXIT) with message 13 (M_DEF_SYNTAX,
 ; "Syntax error"), which TAKE_DEFINITION_FILE makes fatal.
-DEF_SYNTAX_ERROR:	mov	ax, 0Dh	;@0A72B
+DEF_SYNTAX_ERROR:	mov	ax, M_DEF_SYNTAX	;@0A72B
 ; DEF_ERROR_EXIT, DEF_RETURN: leave the .DEF reader (stack from DEF_ERROR_SP) with the error in
 ; AX and the line number in CX (DEF_LINE_NUMBER), or with none.
 DEF_ERROR_EXIT:	mov	cx, word ptr ds:[DEF_LINE_NUMBER]	;@0A72E
@@ -333,7 +333,7 @@ DEF_END_OF_FILE:	mov	bx, DEF_MODULE_KIND	;@0A738
 	cmp	al, 0	;@0A785
 	jne	@@6	;@0A787
 	mov	al, 1	;@0A789
-@@6:	mov	byte ptr ds:[DEF_APP_TYPE], al	;@0A78B
+@@6:	mov	byte ptr ds:[DEF_TARGET_OS], al	;@0A78B
 	xor	ax, ax	;@0A78E
 ; DEF_RETURN: leave the .DEF reader (AX the error, 0 for none).
 DEF_RETURN:	pop	di	;@0A790
@@ -439,8 +439,8 @@ DEF_CLASS_COMMENT:	cmp	si, word ptr ds:[DEF_BUFFER_END]	;@0A8BF
 	je	DEF_CLASS_NEWLINE	;@0A8CF
 	jmp	DEF_CLASS_COMMENT	;@0A8D1
 ; DEF_CLASS_NUMBER: a number (decimal, or hex after 0x): token 4, value in BX; over 16 bits is a
-; syntax error. After a leading 0 the next digit is counted twice ("012" is 112), as the
-; original does.
+; syntax error. bug (seen by running): after a leading 0 the next digit is counted
+; twice: HEAPSIZE 012 gives 112.
 DEF_CLASS_NUMBER:	xor	bx, bx	;@0A8D3
 	cmp	al, 30h	;@0A8D5
 	jne	@@2	;@0A8D7
@@ -676,7 +676,7 @@ FIND_DEF_KEYWORD:	push	ax	;@0AC53
 	stc	;@0AC74
 	ret	;@0AC75
 @@3:	mov	si, dx	;@0AC76
-	call	COPY_COUNTED_3EFA	;@0AC78
+	call	COPY_KEYWORD_UPPER	;@0AC78
 	inc	si	;@0AC7B
 	pop	di	;@0AC7C
 	push	cx	;@0AC7D
@@ -876,8 +876,9 @@ DEF_PROTMODE:	mov	byte ptr ds:[PROTMODE_FLAG], 1	;@0ADFF
 ; DEF_REALMODE: the REALMODE statement.
 DEF_REALMODE:	mov	byte ptr ds:[PROTMODE_FLAG], 0	;@0AE06
 	jmp	DEF_END_STATEMENT	;@0AE0B
-; DEF_ERROR_10: leave the .DEF reader with error 10h.
-DEF_ERROR_10:	mov	ax, 10h	;@0AE0D
+; DEF_ATTRIBUTE_ERROR: leave the .DEF reader with message 16 ("Incompatible attribute"): an attribute of a group that
+; the statement already gave.
+DEF_ATTRIBUTE_ERROR:	mov	ax, M_DEF_BAD_ATTRIBUTE	;@0AE0D
 	jmp	DEF_ERROR_EXIT	;@0AE10
 ; DEF_CODE, DEF_DATA: the CODE and DATA statements: the default attributes of code (768Eh,
 ; 7690h) or data (7692h, 7694h) segments, from the keywords that follow.
@@ -911,7 +912,7 @@ DEF_SEGMENT_ATTRIBUTES:	xor	dx, dx	;@0AE25
 	je	GOTO_DEF_SYNTAX_ERROR2	;@0AE44
 	mov	ax, word ptr cs:[bx+KW_GROUP]	;@0AE46
 	test	word ptr [si], ax	;@0AE4A
-	jne	DEF_ERROR_10	;@0AE4C
+	jne	DEF_ATTRIBUTE_ERROR	;@0AE4C
 	or	word ptr [si], ax	;@0AE4E
 	not	ax	;@0AE50
 	and	dx, ax	;@0AE52
@@ -1003,7 +1004,7 @@ DEF_SEGMENT_FIRST:	mov	word ptr ds:[DEF_SEGMENT_LIST_TAIL], di	;@0AEC7
 	mov	ax, word ptr cs:[bx+KW_GROUP]	;@0AF05
 	test	cx, ax	;@0AF09
 	je	@@4	;@0AF0B
-	jmp	DEF_ERROR_10	;@0AF0D
+	jmp	DEF_ATTRIBUTE_ERROR	;@0AF0D
 @@4:	or	cx, ax	;@0AF10
 	not	ax	;@0AF12
 	and	dx, ax	;@0AF14
@@ -1612,7 +1613,8 @@ ADD_MOVABLE_ENTRY:	push	di	;@0B464
 @@1:	call	FAIL_POOL_FULL	;@0B49A
 ; SKIP_ORDINALS_BUNDLE: a bundle that skips CX unused ordinals (count CL, segment byte 0), for a gap
 ; in the export ordinals; BET_NEXT_ORDINAL moves past the gap and BET_BUNDLE_KIND becomes FFh so the
-; next entry starts a new bundle. A gap over 255 is not split.
+; next entry starts a new bundle. bug (seen by running): a gap over 255
+; is not split, so with the ordinals 1, 2 and 300 the last one's entry is number 44.
 SKIP_ORDINALS_BUNDLE:	push	di	;@0B49D
 	mov	byte ptr [bp+BET_BUNDLE_KIND], 0FFh	;@0B49E
 	mov	di, 2	;@0B4A2
@@ -1703,7 +1705,7 @@ ADD_RESIDENT_NAME:	push	cx	;@0B53C
 	call	ALLOC_FROM_POOL	;@0B54D
 	jae	@@1	;@0B550
 	call	FAIL_POOL_FULL	;@0B552
-@@1:	mov	si, MODULE_DEBUG_BLOCK_COUNT+4	;@0B555
+@@1:	mov	si, MODULE_COVERAGE_COUNT+4	;@0B555
 	pop	cx	;@0B558
 	rep movsb	;@0B559
 	pop	cx	;@0B55B
@@ -1726,7 +1728,7 @@ ADD_NONRESIDENT_NAME:	push	si	;@0B563
 	call	ALLOC_FROM_POOL	;@0B574
 	jae	@@1	;@0B577
 	call	FAIL_POOL_FULL	;@0B579
-@@1:	mov	si, MODULE_DEBUG_BLOCK_COUNT+4	;@0B57C
+@@1:	mov	si, MODULE_COVERAGE_COUNT+4	;@0B57C
 	pop	cx	;@0B57F
 	rep movsb	;@0B580
 	pop	cx	;@0B582
@@ -1745,7 +1747,7 @@ COPY_EXPORT_NAME:	test	bl, 80h	;@0B58A
 	mov	cl, byte ptr es:[si]	;@0B595
 	inc	cl	;@0B598
 	push	cx	;@0B59A
-	mov	di, MODULE_DEBUG_BLOCK_COUNT+4	;@0B59B
+	mov	di, MODULE_COVERAGE_COUNT+4	;@0B59B
 	push	ds	;@0B59E
 	push	ds	;@0B59F
 	push	es	;@0B5A0
@@ -2117,6 +2119,8 @@ DUPLICATE_ORDINAL:	push	bp	;@0B8B6
 	pop	bp	;@0B8D5
 	ret	2	;@0B8D6
 ; ORDINAL_BELOW: carry when export SI's ordinal is not above export DI's.
+; bug (seen by running): they are compared as signed numbers, so 40000 sorts before 1: "Duplicate ordinal (1)", and the
+; exports 1 and 2 are not in the entry table.
 ORDINAL_BELOW:	push	bx	;@0B8D9
 	push	ax	;@0B8DA
 	LOADTAB	es, <DEF_RECORD_POOL_SEG>	;@0B8DB
@@ -2364,7 +2368,7 @@ PROCESS_DEF_IMPORTS:	push	bp	;@0BA61
 	pop	ax	;@0BAD6
 	mov	byte ptr ds:[CASE_SENSITIVE], al	;@0BAD7
 	mov	word ptr ds:[IMPORT_SYMBOL], bx	;@0BADA
-	mov	word ptr ds:[IMPORT_FLAGS], 0	;@0BADE
+	mov	word ptr ds:[IMPORT_REFERENCED], 0	;@0BADE
 	push	di	;@0BAE4
 	call	NEW_IMPORT	;@0BAE5
 	pop	di	;@0BAE8
@@ -2437,8 +2441,9 @@ NEW_IMPORT:	push	bx	;@0BAFE
 	ret	;@0BB87
 @@4:	add	sp, 2	;@0BB88
 	jmp	@@3	;@0BB8B
-; FIND_MODULE_KIND: AL = the kind of program the .DEF file makes (76AAh).
-FIND_MODULE_KIND:	mov	al, byte ptr ds:[DEF_APP_TYPE]	;@0BB8D
+; FIND_EXETYPE_OS: AL = the target operating system (DEF_TARGET_OS: 1 OS/2, 2 Windows, 3 DOS 4), which
+; BUILD_NE_HEADER puts in the NE header (NE_TARGET_OS).
+FIND_EXETYPE_OS:	mov	al, byte ptr ds:[DEF_TARGET_OS]	;@0BB8D
 	ret	;@0BB90
 	db	3Bh, 0F7h, 0C3h	;@0BB91
 ; NEW_EXPORT: a cleared 10-byte export record in the pool at 7660h, added to the end of the

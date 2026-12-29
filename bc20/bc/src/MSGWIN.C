@@ -34,25 +34,20 @@
 #include "IDEMAIN.H"
 #include "HELPNUMS.H"
 #include "MAINLOOP.H"
+#include "USERSCR.H"
 
 /* places in messageColours */
 #define TRACKING_BAR	4
 #define TRACKING_CURSOR	5
 
-/* keys as the window's loop gets them */
+/* what listKey() gives for a key that has no meaning, as a character */
 #define NO_KEY		(-1)
-#define GO_TO_SOURCE	0x4F
-#define LEAVE		1
-
-/* the option "Track": which files the bar takes to an editor window */
-
-/* the colour of a line */
 
 struct trackEntry {			/* see MESSAGE.C */
 	int column, line, message;
 };
 
-extern unsigned far BCC_MESSAGE_IMAGE[];	/* 1435:0000: offsets of the compiler's messages, by number */
+extern unsigned far BCC_MESSAGE_IMAGE[];	/* offsets of the compiler's messages, by number */
 
 int barActive = 0;		/* the window has the keyboard */
 int currentLine = 1;		/* the line with the bar */
@@ -267,7 +262,8 @@ static void near setHelp(void)
 	} else helpNumber = HC_MESSAGE_WINDOW;
 }
 
-/* the window has the keyboard until the user leaves it; returns the key that did it */
+/* the window has the keyboard until the user leaves it; returns what comes next: the order that the key gave, or
+   PART_EDITOR when Enter has taken the user to the place of a message */
 int far useMessages(void)
 {
 	int oldFirst, tracked, oldColumn, oldTracking, first;
@@ -286,7 +282,7 @@ int far useMessages(void)
 		statusText = messageStatus;
 		if ((key = listKey(countedLines, lineCount, lineWidth, &leftColumn, &currentLine, &firstLine, textWidth, 3, 0, first)) < NO_KEY) break;
 		first = 0;
-		if (key == NO_KEY && (char)lastKey->key == ' ' || key == GO_TO_SOURCE) {
+		if (key == NO_KEY && (char)lastKey->key == ' ' || key == SK_SPACE) {
 			goSourceLine();
 			trackBar();
 		}
@@ -332,7 +328,7 @@ int far useMessages(void)
 			}
 		}
 	}
-	if (key == ENTER) key = LEAVE;
+	if (key == ENTER) key = PART_EDITOR;
 	else if (key != ORDER_QUIT) activate(0);
 	return key;
 }
@@ -374,7 +370,7 @@ char far * far formatOfMessage(int group, unsigned number)
 	STRING_APPEND(formatText, text);
 	return formatText;
 }
-/* the messages as text: into a new editor window when WHERE is 0, or to the printer when it is 1 */
+/* the messages as text: into a new editor window when WHERE is TO_EDITOR (0), or to the printer when it is TO_PRINTER */
 void far sendMessages(register int where)
 {
 	unsigned text;
@@ -394,13 +390,13 @@ void far sendMessages(register int where)
 		if (!where) {
 			formatInto(FAR(text, 0), "%s\n", (char far *)TOKEN_TEXT_BUFFER);
 			appendOutputList(&movedBlockText, &text, STRING_LENGTH(TOKEN_TEXT_BUFFER) + 1);
-		} else if (where == 1) {
+		} else if (where == TO_PRINTER) {
 			writeFile(PRINTER, TOKEN_TEXT_BUFFER, STRING_LENGTH(TOKEN_TEXT_BUFFER));
 			writeFile(PRINTER, "\r\n", 2);
 		}
 	}
 	if (!where) {
-		appendOutput(0);
+		toEndOfClipboard(0);
 		FREE_HANDLE_BLOCK(&text);
 	}
 }

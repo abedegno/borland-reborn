@@ -659,8 +659,8 @@ STORE_IMAGE:	push	bx	;@08B1D
 	jb	@@2	;@08B5E
 	mov	word ptr ds:[IMAGE_LAST_PAGE_BYTES], di	;@08B60
 	jmp	@@2	;@08B64
-; HASH_NAME_547A: hash the name in the buffer at 547Ah; AX = its entry, or FFFFh when empty.
-HASH_NAME_547A:	push	di	;@08B66
+; HASH_BUFFERED_NAME: hash the counted name in HASH_NAME_BUFFER (ES = the tables); AX = its entry, or FFFFh when empty.
+HASH_BUFFERED_NAME:	push	di	;@08B66
 	push	si	;@08B67
 	push	bx	;@08B68
 	push	cx	;@08B69
@@ -683,9 +683,9 @@ HASH_NAME_547A:	push	di	;@08B66
 	pop	si	;@08B97
 	pop	di	;@08B98
 	ret	;@08B99
-; COPY_NAME_547A: copy the zero-ended name at SI to the counted buffer at 547Ah (64 bytes at
+; COPY_NAME_TO_BUFFER: copy the zero-ended name at SI to HASH_NAME_BUFFER as a counted name (64 bytes at
 ; most).
-COPY_NAME_547A:	push	di	;@08B9A
+COPY_NAME_TO_BUFFER:	push	di	;@08B9A
 	push	bx	;@08B9B
 	mov	di, HASH_NAME_BUFFER+1	;@08B9C
 	mov	cx, 40h	;@08B9F
@@ -741,8 +741,8 @@ NOTE_NAME:	push	si	;@08BF9
 	mov	ax, 0FFFEh	;@08BFC
 	cmp	byte ptr [si], 0	;@08BFF
 	je	@@1	;@08C02
-	call	COPY_NAME_547A	;@08C04
-	call	HASH_NAME_547A	;@08C07
+	call	COPY_NAME_TO_BUFFER	;@08C04
+	call	HASH_BUFFERED_NAME	;@08C07
 @@1:	call	ADD_UNIQUE_WORD	;@08C0A
 	pop	si	;@08C0D
 	ret	;@08C0E
@@ -1357,7 +1357,7 @@ GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]	;@09003
 	sub	si, 18h	;@0900F
 @@1:	mov	bl, byte ptr es:[di+MD_DEBUG_KIND]	;@09012
 	mov	bh, 0	;@09016
-	add	di, word ptr cs:BUILTIN_NAMES[bx]	;@09018
+	add	di, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@09018
 	cmp	di, si	;@0901D
 	jae	@@4	;@0901F
 @@2:	cmp	dx, word ptr es:[di+MD_LIBRARY_PAGE]	;@09021

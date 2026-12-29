@@ -52,7 +52,7 @@ int fputchar(register int c)	/* writes a character to stdout */
 	return fputc(c, stdout);
 }
 
-/* bug: _write() and write() return -1 for an error, which here is compared as 65535 and is
+/* bug (seen by running): _write() and write() return -1 for an error, which here is compared as 65535 and is
  * not less than n: the error goes unnoticed. */
 unsigned pascal near __fputn(const void *s, unsigned n, FILE *fp)	/* writes n bytes: n, or 0 on an error */
 {

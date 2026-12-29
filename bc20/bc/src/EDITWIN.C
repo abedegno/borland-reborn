@@ -91,11 +91,11 @@ struct findText {
 	char text[FIND_SIZE + 1];
 };
 
-extern void UPDATE_EDITOR_FILE_TIME(void);			/* 118C:0192: of the file in EDITED_WINDOW */
-extern void KEEPNODEINMEMORY(unsigned far *block);		/* 0596:45DA */
-extern unsigned far *OVR_DATA_ADDRESS(void far *image);		/* 0AAB:0006: the word that has the segment of an overlay with data */
+extern void UPDATE_EDITOR_FILE_TIME(void);			/* of the file in EDITED_WINDOW */
+extern void KEEPNODEINMEMORY(unsigned far *block);
+extern unsigned far *OVR_DATA_ADDRESS(void far *image);		/* the word that has the segment of an overlay with data */
 extern unsigned far EDITORKEYS[];				/* EDITKEYS.ASM */
-extern char trackedFile[];					/* DS:87CC */
+extern char trackedFile[];
 
 char messageTracking = 0;
 unsigned char tabSize = 8;
@@ -156,8 +156,8 @@ static struct findText theReplaceText;
 static void near paintInactive(windowHandle window, int command);
 static void near showInFrames(windowHandle window);
 
-/* the cursor's line at the top of the window */
-static void cursorToTop(windowHandle window)
+/* the cursor's line into the middle of the window: the corner is put below it, and the engine centres a cursor that is outside */
+static void cursorToMiddle(windowHandle window)
 {
 	struct editorWindow far *w = farAddress(window);
 
@@ -184,7 +184,7 @@ static int readBelowMessage(windowHandle window)
 		{
 			struct editorWindow far *e;
 
-			if (height > 1 && (e = farAddress(window)) != 0 && e->cursor.line == e->corner.line + height - 1) cursorToTop(window);
+			if (height > 1 && (e = farAddress(window)) != 0 && e->cursor.line == e->corner.line + height - 1) cursorToMiddle(window);
 			else {
 				CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
 				refreshEditor(window);
@@ -486,7 +486,7 @@ void startNotes(int load)
 #define CLIPBOARD_LINES	1000		/* the oldest ones go when there are more */
 
 /* WINDOW: the user looks at this one.  If it is the clipboard itself, the cursor stays; else the new lines are marked there */
-void appendOutput(windowHandle window)
+void toEndOfClipboard(windowHandle window)
 {
 	int column, left, top;
 	struct editorWindow far *p;
@@ -536,7 +536,7 @@ void copyPart(windowHandle window)
 {
 	movedBlockText = 0;
 	CallEditor(window, ED_WRITE_BLOCK, FROM_LIST);
-	appendOutput(window);
+	toEndOfClipboard(window);
 }
 
 static void deleteTheBlock(windowHandle window)
@@ -661,8 +661,7 @@ static void markLines(windowHandle window, register struct textPlace *anchor, re
 	EDITOR_RECORD(window)->corner.line = top;
 }
 
-#define SHIFT_KEYS	3		/* struct keyEvent.shifts */
-#define CTRL_SHIFT	4
+#define CTRL_SHIFT	4		/* struct keyEvent.shifts, as EITHER_SHIFT */
 
 /* from the press of the button to its end. Gives 0 when the place is not in the window */
 static int dragSelection(windowHandle window, register int key)
@@ -694,7 +693,7 @@ static int dragSelection(windowHandle window, register int key)
 			if (first) {
 				first = 0;
 				EDITOR_RECORD(window)->flags &= ~BLOCK_HIDDEN;
-				if (!(lastKey->shifts & SHIFT_KEYS)) {
+				if (!(lastKey->shifts & EITHER_SHIFT)) {
 					if (key == MOUSE_TWICE) CallEditor(window, ED_LEFT_OF_LINE);
 					CallEditor(window, ED_SET_BLOCK_BEG);
 					takeAnchor(window, &anchor);
@@ -923,7 +922,7 @@ void searchLoop(windowHandle window)
 			if (findFlags & REPLACE_IT) {
 				if (findFlags & REPLACE_ALL) count++;
 				if (!(findFlags & NO_QUESTION)) {
-					cursorToTop(window);
+					cursorToMiddle(window);
 					/* the question must not hide the text that was found */
 					box = farAddress(&replaceAskDialog);
 					p = pageRecord();
@@ -1302,7 +1301,7 @@ void updateAnyWindow(windowHandle window)
 
 void redrawUppermost(windowHandle window)
 {
-	findPage(EDITOR_WINDOW);
+	drawInTopmostOfKind(EDITOR_WINDOW);
 	callAtSize(window, ED_PAINT_SCREEN);
 }
 
@@ -1415,7 +1414,7 @@ int loadTheFile(windowHandle window, register char *name)
 			freeTheText(window);
 			EDITOR_RECORD(window)->text = 0;
 		}
-		file = OPEN_FILE(name, 0);
+		file = OPEN_FILE(name, READ_ONLY);
 		if (file > 0) {
 			CallEditor(window, ED_LOAD_TEXT_FILE, file);
 			CLOSE_FILE(file);
@@ -1445,7 +1444,7 @@ int writeEditorFile(windowHandle window, register char *name)
 	windowHandle other;
 	register int file;
 
-	if ((file = OPEN_FILE(name, 3)) < 0) trouble = WRITE_CREATE;
+	if ((file = OPEN_FILE(name, NEW_FILE)) < 0) trouble = WRITE_CREATE;
 	else {
 		noteChanges(window);
 		if (CallEditor(window, ED_WRITE_TEXT_FILE, file) < 0) {
@@ -1454,7 +1453,7 @@ int writeEditorFile(windowHandle window, register char *name)
 		} else {
 			CLOSE_FILE(file);
 			/* under another name: a window that has that file shows it as it is now */
-			if (COMPARE_NAME(whichFile(window), name) && (other = editorOfFile(name)) != 0 && (file = OPEN_FILE(name, 0)) > 0) {
+			if (COMPARE_NAME(whichFile(window), name) && (other = editorOfFile(name)) != 0 && (file = OPEN_FILE(name, READ_ONLY)) > 0) {
 				CallEditor(other, ED_LOAD_TEXT_FILE, file);
 				CLOSE_FILE(file);
 				updateAnyWindow(other);

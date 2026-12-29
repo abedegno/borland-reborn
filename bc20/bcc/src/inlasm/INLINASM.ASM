@@ -28,13 +28,10 @@
 ; code offsets the module loads as numbers are written as `offset label`;
 ; the linker adds the 4.
 ;
-; BC.EXE, the IDE, holds the same module in an overlay (12E0:0000).  It differs in
+; BC.EXE, the IDE, holds the same module in an overlay.  It differs in
 ; two flag tests, on a word where BCC.EXE has a byte, and so in the padding.  The
 ; source is the same otherwise; probably one of the two was assembled from a
 ; slightly later version.
-;
-; The section comments name the listing modules
-; the earlier reconstruction split this module into.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -67,8 +64,6 @@ TOK_PTR		equ	50h
 
 CODE8		segment byte public 'CODE'
 		assume	cs:CODE8,ds:DGROUP
-
-; ---- R8MAIN (CODE_8:0004) ----
 
 		public	ASM_ASSEMBLE_STATEMENT
 
@@ -111,8 +106,6 @@ ASM_STATEMENT_EXIT:
 ASM_ASSEMBLE_STATEMENT	endp
 		public	ASM_STATEMENT_EXIT
 
-; ---- R8INIT (CODE_8:0059) ----
-
 		public	ASM_INIT_STATE
 
 ASM_INIT_STATE	proc	near
@@ -133,8 +126,6 @@ ASM_INIT_STATE	proc	near
 		mov	byte ptr [bp-25h],al
 		ret
 ASM_INIT_STATE	endp
-
-; ---- R8FLUSH (CODE_8:0088) ----
 
 		public	ASM_FLUSH_EMIT_RECORDS
 
@@ -197,8 +188,6 @@ ASM_FLUSH_DONE:
 		ret
 ASM_FLUSH_EMIT_RECORDS	endp
 
-; ---- R8SKIP (CODE_8:00F0) ----
-
 		public	ASM_PARSE_PREFIXES
 
 ASM_PARSE_PREFIXES	proc	near
@@ -221,8 +210,6 @@ ASM_PFX_FIND_FREE_SLOT:
 ASM_PFX_DONE:
 		ret
 ASM_PARSE_PREFIXES	endp
-
-; ---- R8ARGS (CODE_8:0118) ----
 
 		public	ASM_PARSE_DATA_DIRECTIVE
 
@@ -255,8 +242,6 @@ ASM_DATADIR_VALUE_LOOP:
 ASM_DATADIR_DONE:
 		ret
 ASM_PARSE_DATA_DIRECTIVE	endp
-
-; ---- R8EMIT (CODE_8:0154) ----
 
 		public	ASM_EMIT_DATA_VALUE
 
@@ -347,8 +332,6 @@ ASM_DATAVAL_TOO_LONG:
 		jmp	ASM_FAIL_STRING_TOO_LONG
 ASM_EMIT_DATA_VALUE	endp
 
-; ---- R8COLON (CODE_8:0203) ----
-
 		public	ASM_PARSE_LABEL_PREFIX
 
 ASM_PARSE_LABEL_PREFIX	proc	near
@@ -366,8 +349,6 @@ ASM_PARSE_LABEL_PREFIX	proc	near
 ASM_LABELPFX_DONE:
 		ret
 ASM_PARSE_LABEL_PREFIX	endp
-
-; ---- R8LIST (CODE_8:021F) ----
 
 		public	ASM_PARSE_OPERANDS
 
@@ -417,8 +398,6 @@ ASM_OPERANDS_THIRD:
 ASM_OPERANDS_DONE:
 		ret
 ASM_PARSE_OPERANDS	endp
-
-; ---- R8ERR (CODE_8:0291) ----
 
 		public	ASM_RETURN_ERROR
 
@@ -492,8 +471,6 @@ ASM_RETURN_ERROR	endp
 		public	ASM_FAIL_SYNTAX
 		public	ASM_CHECK_STACK_DEPTH
 
-; ---- R8EXPR (CODE_8:02DD) ----
-
 		public	ASM_PARSE_OPERAND_EXPR
 
 ASM_PARSE_OPERAND_EXPR	proc	near
@@ -507,8 +484,6 @@ ASM_PARSE_OPERAND_EXPR	proc	near
 ASM_OPEXPR_DONE:
 		ret
 ASM_PARSE_OPERAND_EXPR	endp
-
-; ---- R8MUL (CODE_8:02F3) ----
 
 		public	ASM_EXPR_OR_XOR
 
@@ -532,8 +507,6 @@ ASM_ORXOR_DONE:
 		ret
 ASM_EXPR_OR_XOR	endp
 
-; ---- R8OR (CODE_8:031A) ----
-
 		public	ASM_OP_OR
 
 ASM_OP_OR	proc	near
@@ -541,8 +514,6 @@ ASM_OP_OR	proc	near
 		or	word ptr [si+2],cx
 		ret
 ASM_OP_OR	endp
-
-; ---- R8XOR (CODE_8:0320) ----
 
 		public	ASM_OP_XOR
 
@@ -552,7 +523,6 @@ ASM_OP_XOR	proc	near
 		ret
 ASM_OP_XOR	endp
 
-; ---- R8TD1 (CODE_8:0326) ----
 		public	ASM_OR_XOR_OPS_TABLE
 ASM_OR_XOR_OPS_TABLE	label	byte
 		db	TOK_OR
@@ -560,7 +530,6 @@ ASM_OR_XOR_OPS_TABLE	label	byte
 		db	TOK_XOR
 		dw	ASM_OP_XOR-ASM_OR_XOR_OPS_TABLE
 		db	0			; end of table
-; ---- R8AND (CODE_8:032D) ----
 
 		public	ASM_EXPR_AND
 
@@ -585,8 +554,6 @@ ASM_EXPRAND_DONE:
 		ret
 ASM_EXPR_AND	endp
 
-; ---- R8NOT (CODE_8:0356) ----
-
 		public	ASM_EXPR_NOT
 
 ASM_EXPR_NOT	proc	near
@@ -602,13 +569,11 @@ ASM_EXPR_NOT	proc	near
 		ret
 ASM_EXPR_NOT	endp
 
-; ---- R8TD2 (CODE_8:0372) ----
 		public	ASM_NOT_OPS_TABLE
 ASM_NOT_OPS_TABLE	label	byte
 		db	TOK_NOT
 		dw	0			; no handler: NOT only tests for the token
 		db	0			; end of table
-; ---- R8ADD (CODE_8:0376) ----
 
 		public	ASM_EXPR_ADD_SUB
 
@@ -638,7 +603,6 @@ ASM_ADDSUB_DONE:
 		ret
 ASM_EXPR_ADD_SUB	endp
 
-; ---- R8TD3 (CODE_8:03AA) ----
 		public	ASM_ADD_SUB_OPS_TABLE
 ASM_ADD_SUB_OPS_TABLE	label	byte
 		db	'+'
@@ -646,7 +610,6 @@ ASM_ADD_SUB_OPS_TABLE	label	byte
 		db	'-'
 		dw	ASM_ADDSUB_OP_SUB-ASM_ADD_SUB_OPS_TABLE
 		db	0			; end of table
-; ---- R8SHIFT (CODE_8:03B1) ----
 
 		public	ASM_EXPR_MUL_DIV_SHIFT
 
@@ -708,7 +671,6 @@ ASM_MULDIV_OP_MOD:
 		ret
 ASM_EXPR_MUL_DIV_SHIFT	endp
 
-; ---- R8TD4 (CODE_8:0417) ----
 		public	ASM_MUL_DIV_SHIFT_OPS_TABLE
 ASM_MUL_DIV_SHIFT_OPS_TABLE	label	byte
 		db	'*'
@@ -722,7 +684,6 @@ ASM_MUL_DIV_SHIFT_OPS_TABLE	label	byte
 		db	TOK_SHL
 		dw	ASM_MULDIV_OP_SHL-ASM_MUL_DIV_SHIFT_OPS_TABLE
 		db	0			; end of table
-; ---- R8UNARY (CODE_8:0427) ----
 
 		public	ASM_EXPR_PTR_SEG_OVERRIDE
 
@@ -775,8 +736,6 @@ ASM_PTRSEG_DONE:
 		ret
 ASM_EXPR_PTR_SEG_OVERRIDE	endp
 
-; ---- R8CONST (CODE_8:049B) ----
-
 		public	ASM_APPLY_OFFSET_SEG_TYPE
 
 ASM_APPLY_OFFSET_SEG_TYPE	proc	near
@@ -807,7 +766,6 @@ ASM_OFSSEG_MAKE_CONSTANT:
 		ret
 ASM_APPLY_OFFSET_SEG_TYPE	endp
 
-; ---- R8TD5 (CODE_8:04D7) ----
 		public	ASM_OFFSET_SEG_TYPE_TABLE
 ASM_OFFSET_SEG_TYPE_TABLE	label	byte
 		db	TOK_OFFSET
@@ -817,7 +775,6 @@ ASM_OFFSET_SEG_TYPE_TABLE	label	byte
 		db	TOK_TYPE
 		dw	ASM_OFSSEG_OP_TYPE-ASM_OFFSET_SEG_TYPE_TABLE
 		db	0			; end of table
-; ---- R8NEG (CODE_8:04E1) ----
 
 		public	ASM_EXPR_UNARY_SIGN
 
@@ -838,7 +795,6 @@ ASM_USIGN_OP_PLUS:
 		ret
 ASM_EXPR_UNARY_SIGN	endp
 
-; ---- R8TD6 (CODE_8:0501) ----
 		public	ASM_UNARY_SIGN_OPS_TABLE
 ASM_UNARY_SIGN_OPS_TABLE	label	byte
 		db	'+'
@@ -846,7 +802,6 @@ ASM_UNARY_SIGN_OPS_TABLE	label	byte
 		db	'-'
 		dw	ASM_USIGN_OP_NEG-ASM_UNARY_SIGN_OPS_TABLE
 		db	0			; end of table
-; ---- R8ROTR (CODE_8:0508) ----
 
 		public	ASM_EXPR_HIGH_LOW
 
@@ -866,7 +821,6 @@ ASM_HILO_OP_LOW:
 		ret
 ASM_EXPR_HIGH_LOW	endp
 
-; ---- R8TD7 (CODE_8:0524) ----
 		public	ASM_HIGH_LOW_OPS_TABLE
 ASM_HIGH_LOW_OPS_TABLE	label	byte
 		db	TOK_HIGH
@@ -874,7 +828,6 @@ ASM_HIGH_LOW_OPS_TABLE	label	byte
 		db	TOK_LOW
 		dw	ASM_HILO_OP_LOW-ASM_HIGH_LOW_OPS_TABLE
 		db	0			; end of table
-; ---- R8POST (CODE_8:052B) ----
 
 		public	ASM_EXPR_POSTFIX
 
@@ -890,8 +843,6 @@ ASM_POSTFIX_LOOP:
 		je	ASM_EXPR_INDEX_OR_MEMBER
 		ret
 ASM_EXPR_POSTFIX	endp
-
-; ---- R8INDEX (CODE_8:0541) ----
 
 		public	ASM_EXPR_INDEX_OR_MEMBER
 
@@ -939,8 +890,6 @@ ASM_EXPR_BRACKETED:
 ASM_EXPR_INDEX_OR_MEMBER	endp
 		public	ASM_EXPR_BRACKETED
 
-; ---- R8CLOSE (CODE_8:05A4) ----
-
 		public	ASM_EXPECT_CLOSE_BRACKET
 
 ASM_EXPECT_CLOSE_BRACKET	proc	near
@@ -954,7 +903,6 @@ ASM_CLOSE_EXPECT:
 		jmp	ASM_EXPECT_TOKEN
 ASM_EXPECT_CLOSE_BRACKET	endp
 
-; ---- R8TD8 (CODE_8:05B4) ----
 		public	ASM_BRACKET_OPS_TABLE
 ASM_BRACKET_OPS_TABLE	label	byte
 		db	'('
@@ -962,7 +910,6 @@ ASM_BRACKET_OPS_TABLE	label	byte
 		db	'['
 		dw	ASM_CLOSE_SQUARE-ASM_BRACKET_OPS_TABLE
 		db	0			; end of table
-; ---- R8TYPE (CODE_8:05BB) ----
 
 		public	ASM_EXPR_PRIMARY
 
@@ -993,8 +940,6 @@ ASM_PRIMARY_DONE:
 		ret
 ASM_EXPR_PRIMARY	endp
 
-; ---- R8INC (CODE_8:05EE) ----
-
 		public	ASM_TERM_SIZE_KEYWORD
 
 ASM_TERM_SIZE_KEYWORD	proc	near
@@ -1003,8 +948,6 @@ ASM_TERM_SIZE_KEYWORD	proc	near
 		mov	word ptr [si+0Ch],ax
 		ret
 ASM_TERM_SIZE_KEYWORD	endp
-
-; ---- R8DEC (CODE_8:05F9) ----
 
 		public	ASM_TERM_NUMBER
 
@@ -1015,8 +958,6 @@ ASM_TERM_NUMBER	proc	near
 		mov	word ptr [si+2],ax
 		ret
 ASM_TERM_NUMBER	endp
-
-; ---- R8ADDR (CODE_8:0605) ----
 
 		public	ASM_TERM_SYMBOL
 
@@ -1054,8 +995,6 @@ ASM_SYMBOL_MARK_MEMORY:
 		ret
 ASM_TERM_SYMBOL	endp
 
-; ---- R8DEREF (CODE_8:064D) ----
-
 		public	ASM_TERM_SYMBOL_NO_FIXUP
 
 ASM_TERM_SYMBOL_NO_FIXUP	proc	near
@@ -1065,8 +1004,6 @@ ASM_TERM_SYMBOL_NO_FIXUP	proc	near
 		mov	byte ptr [si+12h],64h
 		ret
 ASM_TERM_SYMBOL_NO_FIXUP	endp
-
-; ---- R8MEMBER (CODE_8:0659) ----
 
 		public	ASM_TERM_BP_RELATIVE
 
@@ -1087,8 +1024,6 @@ ASM_COPY_OPERAND_FROM_DI:
 		ret
 ASM_TERM_BP_RELATIVE	endp
 		public	ASM_COPY_OPERAND_FROM_DI
-
-; ---- R8CVT (CODE_8:0672) ----
 
 		public	ASM_ADD_OPERANDS
 
@@ -1163,8 +1098,6 @@ ASM_ADDOPS_DONE:
 		ret
 ASM_ADD_OPERANDS	endp
 
-; ---- R8NORM (CODE_8:070F) ----
-
 		public	ASM_MAKE_MEMORY_OPERAND
 
 ASM_MAKE_MEMORY_OPERAND	proc	near
@@ -1190,21 +1123,17 @@ ASM_MKMEM_SET_MEMORY:
 		ret
 ASM_MAKE_MEMORY_OPERAND	endp
 
-; ---- R8TD9 (CODE_8:0745) ----
 ; Addressing bits by 16-bit register number (AX CX DX BX SP BP SI DI):
 ; BX=8, BP=4, SI=2, DI=1; 0FFh means the register cannot address memory.
 		public	ASM_REG_ADDRESS_BITS
 ASM_REG_ADDRESS_BITS	label	byte
 		db	0FFh,0FFh,0FFh,008h,0FFh,004h,002h,001h
-; ---- R8ERR2 (CODE_8:074D) ----
 
 		public	ASM_ERROR_INVALID_REGISTER
 
 ASM_ERROR_INVALID_REGISTER	proc	near
 		jmp	ASM_FAIL_INVALID_REGISTER
 ASM_ERROR_INVALID_REGISTER	endp
-
-; ---- R8DISP (CODE_8:0750) ----
 
 		public	ASM_MATCH_OPERATOR_TABLE
 
@@ -1224,8 +1153,6 @@ ASM_MATCHOP_LOOP:
 ASM_MATCHOP_DONE:
 		ret
 ASM_MATCH_OPERATOR_TABLE	endp
-
-; ---- R8PUSH (CODE_8:076C) ----
 
 		public	ASM_PUSH_TEMP_OPERAND
 
@@ -1251,8 +1178,6 @@ ASM_CLEAR_OPERAND:
 ASM_PUSH_TEMP_OPERAND	endp
 		public	ASM_CLEAR_OPERAND
 
-; ---- R8POP (CODE_8:0785) ----
-
 		public	ASM_POP_TEMP_OPERAND
 
 ASM_POP_TEMP_OPERAND	proc	near
@@ -1263,8 +1188,6 @@ ASM_POP_TEMP_OPERAND	proc	near
 		push	ax
 		ret
 ASM_POP_TEMP_OPERAND	endp
-
-; ---- R8CHK (CODE_8:078C) ----
 
 		public	ASM_REQUIRE_CONSTANT
 
@@ -1282,15 +1205,11 @@ ASM_REQCONST_NO_FIXUP:
 ASM_REQUIRE_CONSTANT	endp
 		public	ASM_REQUIRE_IMMEDIATE
 
-; ---- R8ERR3 (CODE_8:07A1) ----
-
 		public	ASM_ERROR_NOT_CONSTANT
 
 ASM_ERROR_NOT_CONSTANT	proc	near
 		jmp	ASM_FAIL_NOT_CONSTANT
 ASM_ERROR_NOT_CONSTANT	endp
-
-; ---- R8EXPECT (CODE_8:07A4) ----
 
 		public	ASM_EXPECT_TOKEN
 
@@ -1305,8 +1224,6 @@ ASM_ACCEPT_TOKEN:
 		ret
 ASM_EXPECT_TOKEN	endp
 		public	ASM_ACCEPT_TOKEN
-
-; ---- R8NEXT (CODE_8:07B2) ----
 
 		public	ASM_NEXT_TOKEN
 
@@ -1342,8 +1259,6 @@ ASM_NEXTTOK_SET_FLAGS:
 		ret
 ASM_NEXT_TOKEN	endp
 
-; ---- R8SCAN (CODE_8:07ED) ----
-
 		public	ASM_ADVANCE_CHAR
 
 ASM_ADVANCE_CHAR	proc	near
@@ -1360,16 +1275,12 @@ ASM_PEEK_CHAR:
 ASM_ADVANCE_CHAR	endp
 		public	ASM_PEEK_CHAR
 
-; ---- R8END (CODE_8:0803) ----
-
 		public	ASM_SET_TEXT_END
 
 ASM_SET_TEXT_END	proc	near
 		mov	word ptr [bp+8],ax
 		ret
 ASM_SET_TEXT_END	endp
-
-; ---- R8WS (CODE_8:0807) ----
 
 		public	ASM_SKIP_WHITESPACE
 
@@ -1387,8 +1298,6 @@ ASM_SKIPWS_DONE:
 		ret
 ASM_SKIP_WHITESPACE	endp
 		public	ASM_PEEK_NONBLANK_CHAR
-
-; ---- R8LEX (CODE_8:081B) ----
 
 		public	ASM_SCAN_WORD
 
@@ -1455,8 +1364,6 @@ ASM_SCANWORD_DONE:
 		ret
 ASM_SCAN_WORD	endp
 
-; ---- R8QUOTE (CODE_8:08B3) ----
-
 		public	ASM_SCAN_QUOTED_STRING
 
 ASM_SCAN_QUOTED_STRING	proc	near
@@ -1467,8 +1374,6 @@ ASM_SCAN_QUOTED_STRING	proc	near
 		je	ASM_SCAN_STRING_BODY
 		ret
 ASM_SCAN_QUOTED_STRING	endp
-
-; ---- R8STRING (CODE_8:08BE) ----
 
 		public	ASM_SCAN_STRING_BODY
 
@@ -1498,8 +1403,6 @@ ASM_STRBODY_CHECK_QUOTE:
 		ret
 ASM_SCAN_STRING_BODY	endp
 
-; ---- R8CLASS (CODE_8:08F3) ----
-
 		public	ASM_IS_WORD_CHAR
 
 ASM_IS_WORD_CHAR	proc	near
@@ -1507,8 +1410,6 @@ ASM_IS_WORD_CHAR	proc	near
 		jnc	ASM_IS_DIGIT
 		ret
 ASM_IS_WORD_CHAR	endp
-
-; ---- R8DIGIT (CODE_8:08F9) ----
 
 		public	ASM_IS_DIGIT
 
@@ -1519,8 +1420,6 @@ ASM_IS_DIGIT	proc	near
 		pop	ax
 		ret
 ASM_IS_DIGIT	endp
-
-; ---- R8IDCHAR (CODE_8:0900) ----
 
 		public	ASM_IS_IDENT_CHAR
 
@@ -1544,8 +1443,6 @@ ASM_IDCHAR_YES:
 		ret
 ASM_IS_IDENT_CHAR	endp
 
-; ---- R8ALPHA (CODE_8:091D) ----
-
 		public	ASM_IS_LETTER
 
 ASM_IS_LETTER	proc	near
@@ -1559,8 +1456,6 @@ ASM_LETTER_DONE:
 		pop	ax
 		ret
 ASM_IS_LETTER	endp
-
-; ---- R8TOK (CODE_8:092A) ----
 
 		public	ASM_LOOKUP_C_SYMBOL
 
@@ -1598,8 +1493,6 @@ ASM_CSYM_FOUND:
 		ret
 ASM_LOOKUP_C_SYMBOL	endp
 
-; ---- R8FLAG (CODE_8:096C) ----
-
 		public	ASM_GET_PUNCT_TOKEN
 
 ASM_GET_PUNCT_TOKEN	proc	near
@@ -1615,8 +1508,6 @@ ASM_PUNCT_DONE:
 		ret
 ASM_GET_PUNCT_TOKEN	endp
 
-; ---- R8NUM (CODE_8:097F) ----
-
 		public	ASM_SCAN_NUMBER_TOKEN
 
 ASM_SCAN_NUMBER_TOKEN	proc	near
@@ -1627,8 +1518,6 @@ ASM_NUMTOK_NONE:
 		xor	ax,ax
 		ret
 ASM_SCAN_NUMBER_TOKEN	endp
-
-; ---- R8LIT (CODE_8:098A) ----
 
 		public	ASM_CONVERT_LITERAL
 
@@ -1698,8 +1587,6 @@ ASM_LITERAL_STORE:
 		ret
 ASM_CONVERT_LITERAL	endp
 
-; ---- R8ACC (CODE_8:0A0C) ----
-
 		public	ASM_ACCUMULATE_DIGIT
 
 ; Digit accumulators, one per radix, reached through BX (set from the
@@ -1737,8 +1624,6 @@ ASM_ACCDIGIT_ADD:
 		ret
 ASM_ACCUMULATE_DIGIT	endp
 
-; ---- R8DBL (CODE_8:0A3E) ----
-
 		public	ASM_MUL32_BY_10
 
 ASM_MUL32_BY_10	proc	near
@@ -1755,8 +1640,6 @@ ASM_MUL32_BY_10	proc	near
 		pop	ax
 		ret
 ASM_MUL32_BY_10	endp
-
-; ---- R8SHL (CODE_8:0A51) ----
 
 		public	ASM_MUL32_BY_16
 
@@ -1776,8 +1659,6 @@ ASM_MUL32_BY_16	endp
 		public	ASM_MUL32_BY_4
 		public	ASM_MUL32_BY_2
 
-; ---- R8LOOK1 (CODE_8:0A61) ----
-
 		public	ASM_ERROR_BAD_DIGIT
 
 ASM_ERROR_BAD_DIGIT	proc	near
@@ -1794,8 +1675,6 @@ ASM_MNEMONIC_DONE:
 		ret
 ASM_ERROR_BAD_DIGIT	endp
 		public	ASM_LOOKUP_MNEMONIC
-
-; ---- R8LOOK2 (CODE_8:0A75) ----
 
 		public	ASM_LOOKUP_KEYWORD
 
@@ -1815,8 +1694,6 @@ ASM_LOOKUP_KEYWORD	proc	near
 ASM_KEYWORD_DONE:
 		ret
 ASM_LOOKUP_KEYWORD	endp
-
-; ---- R8LOOKUP (CODE_8:0A93) ----
 
 		public	ASM_HASH_TABLE_LOOKUP
 
@@ -1852,8 +1729,6 @@ ASM_HASH_DONE:
 		ret
 ASM_HASH_TABLE_LOOKUP	endp
 
-; ---- R8MUL32 (CODE_8:0ACE) ----
-
 		public	ASM_MUL32
 
 ASM_MUL32	proc	near
@@ -1877,8 +1752,6 @@ ASM_MUL32	proc	near
 		pop	si
 		ret
 ASM_MUL32	endp
-
-; ---- R8DIV (CODE_8:0AE9) ----
 
 		public	ASM_DIV32
 
@@ -2008,8 +1881,6 @@ ASM_ENCODE_BAD_COMBINATION:
 		jmp	ASM_FAIL_BAD_COMBINATION
 ASM_ENCODE_INSTRUCTION	endp
 
-; ---- R8DROP (CODE_8:0BD1) ----
-
 		public	ASM_ENCODE_NO_OPERANDS
 
 ASM_ENCODE_NO_OPERANDS	proc	near
@@ -2018,15 +1889,11 @@ ASM_ENCODE_NO_OPERANDS	proc	near
 		ret
 ASM_ENCODE_NO_OPERANDS	endp
 
-; ---- R8BAD (CODE_8:0BD7) ----
-
 		public	ASM_REJECT_OPERAND_FORM
 
 ASM_REJECT_OPERAND_FORM	proc	near
 		jmp	ASM_FAIL_SYNTAX
 ASM_REJECT_OPERAND_FORM	endp
-
-; ---- R8NEXT1 (CODE_8:0BDA) ----
 
 		public	ASM_ENCODE_NEAR_INDIRECT
 
@@ -2038,8 +1905,6 @@ ASM_ENCODE_NEAR_INDIRECT	proc	near
 ASM_NEARIND_DONE:
 		ret
 ASM_ENCODE_NEAR_INDIRECT	endp
-
-; ---- R8NEXT2 (CODE_8:0BE6) ----
 
 		public	ASM_ENCODE_FAR_INDIRECT
 
@@ -2053,8 +1918,6 @@ ASM_ENCODE_FAR_INDIRECT	proc	near
 ASM_FARIND_DONE:
 		ret
 ASM_ENCODE_FAR_INDIRECT	endp
-
-; ---- R8VALUE (CODE_8:0BF6) ----
 
 		public	ASM_ENCODE_SHORT_JUMP
 
@@ -2078,8 +1941,6 @@ ASM_ENCODE_SHORT_JUMP	proc	near
 ASM_SHORTJMP_DONE:
 		ret
 ASM_ENCODE_SHORT_JUMP	endp
-
-; ---- R8FLAGS (CODE_8:0C27) ----
 
 		public	ASM_ENCODE_DIRECT_JUMP
 
@@ -2119,8 +1980,6 @@ ASM_DIRJMP_DONE:
 		ret
 ASM_ENCODE_DIRECT_JUMP	endp
 
-; ---- R8ATTR (CODE_8:0C74) ----
-
 		public	ASM_ENCODE_SHIFT_ROTATE
 
 ASM_ENCODE_SHIFT_ROTATE	proc	near
@@ -2153,8 +2012,6 @@ ASM_SHIFT_DONE:
 		ret
 ASM_ENCODE_SHIFT_ROTATE	endp
 
-; ---- R8XCHG (CODE_8:0CB0) ----
-
 		public	ASM_ENCODE_XCHG_REG16_AX
 
 ASM_ENCODE_XCHG_REG16_AX	proc	near
@@ -2175,8 +2032,6 @@ ASM_XCHGAX_DONE:
 		ret
 ASM_ENCODE_XCHG_REG16_AX	endp
 
-; ---- R8SWAP (CODE_8:0CD1) ----
-
 		public	ASM_ENCODE_ENTER
 
 ASM_ENCODE_ENTER	proc	near
@@ -2189,8 +2044,6 @@ ASM_ENCODE_ENTER	proc	near
 ASM_ENTER_DONE:
 		ret
 ASM_ENCODE_ENTER	endp
-
-; ---- R8MARK (CODE_8:0CE1) ----
 
 		public	ASM_ENCODE_RETURN
 
@@ -2220,8 +2073,6 @@ ASM_RET_EMIT_POP_COUNT:
 		jmp	ASM_EMIT_IMM16
 ASM_ENCODE_RETURN	endp
 
-; ---- R8COMM (CODE_8:0D0B) ----
-
 		public	ASM_ENCODE_IMM16_OPERAND
 
 ASM_ENCODE_IMM16_OPERAND	proc	near
@@ -2229,8 +2080,6 @@ ASM_ENCODE_IMM16_OPERAND	proc	near
 		xchg	si,di
 		jmp	ASM_EMIT_IMM16
 ASM_ENCODE_IMM16_OPERAND	endp
-
-; ---- R8CAST (CODE_8:0D13) ----
 
 		public	ASM_ENCODE_IMM8_OPERAND
 
@@ -2243,8 +2092,6 @@ ASM_ENCODE_IMM8_OPERAND	proc	near
 ASM_IMM8OP_DONE:
 		ret
 ASM_ENCODE_IMM8_OPERAND	endp
-
-; ---- R8CONV (CODE_8:0D21) ----
 
 		public	ASM_ENCODE_IMUL_IMMEDIATE
 
@@ -2278,8 +2125,6 @@ ASM_IMUL_DONE:
 		ret
 ASM_ENCODE_IMUL_IMMEDIATE	endp
 
-; ---- R8ASSIGN (CODE_8:0D5B) ----
-
 		public	ASM_ENCODE_LEA
 
 ASM_ENCODE_LEA	proc	near
@@ -2299,8 +2144,6 @@ ASM_LEA_DONE:
 		ret
 ASM_ENCODE_LEA	endp
 
-; ---- R8REL (CODE_8:0D7D) ----
-
 		public	ASM_ENCODE_OUT_IMM8_ACC
 
 ASM_ENCODE_OUT_IMM8_ACC	proc	near
@@ -2313,8 +2156,6 @@ ASM_OUTIMM_NO_SWAP:
 ASM_OUTIMM_DONE:
 		ret
 ASM_ENCODE_OUT_IMM8_ACC	endp
-
-; ---- R8REL2 (CODE_8:0D8A) ----
 
 		public	ASM_ENCODE_OUT_DX_ACC
 
@@ -2330,8 +2171,6 @@ ASM_OUTDX_NO_SWAP:
 ASM_OUTDX_DONE:
 		ret
 ASM_ENCODE_OUT_DX_ACC	endp
-
-; ---- R8CHK65 (CODE_8:0D9D) ----
 
 		public	ASM_EMIT_OPCODE_IF_ACC
 
@@ -2350,8 +2189,6 @@ ASM_IFACC_DONE:
 		ret
 ASM_EMIT_OPCODE_IF_ACC	endp
 
-; ---- R8INCR (CODE_8:0DB8) ----
-
 		public	ASM_ENCODE_INT
 
 ASM_ENCODE_INT	proc	near
@@ -2366,8 +2203,6 @@ ASM_ENCODE_INT	proc	near
 ASM_INT_DONE:
 		ret
 ASM_ENCODE_INT	endp
-
-; ---- R8SIGN (CODE_8:0DCD) ----
 
 		public	ASM_ENCODE_MOV_SREG_RM
 
@@ -2398,8 +2233,6 @@ ASM_MOVSREG_DONE:
 		ret
 ASM_ENCODE_MOV_SREG_RM	endp
 
-; ---- R8MODE (CODE_8:0DFE) ----
-
 		public	ASM_ENCODE_MOV_REG_IMM
 
 ASM_ENCODE_MOV_REG_IMM	proc	near
@@ -2420,8 +2253,6 @@ ASM_MOVIMM_DONE:
 		ret
 ASM_ENCODE_MOV_REG_IMM	endp
 
-; ---- R8TEST (CODE_8:0E23) ----
-
 		public	ASM_ENCODE_UNARY_RM
 
 ASM_ENCODE_UNARY_RM	proc	near
@@ -2432,8 +2263,6 @@ ASM_ENCODE_UNARY_RM	proc	near
 ASM_UNARYRM_DONE:
 		ret
 ASM_ENCODE_UNARY_RM	endp
-
-; ---- R8ORDER (CODE_8:0E2F) ----
 
 		public	ASM_ENCODE_MOV_ACC_MOFFS
 
@@ -2458,8 +2287,6 @@ ASM_MOVMOFFS_NO_SWAP:
 ASM_MOVMOFFS_DONE:
 		ret
 ASM_ENCODE_MOV_ACC_MOFFS	endp
-
-; ---- R8ORDER2 (CODE_8:0E59) ----
 
 		public	ASM_ENCODE_TEST_XCHG_RM
 
@@ -2487,8 +2314,6 @@ ASM_TESTXCHG_DONE:
 		ret
 ASM_ENCODE_TEST_XCHG_RM	endp
 
-; ---- R8UNSIGN (CODE_8:0E85) ----
-
 		public	ASM_ENCODE_LDS_LES
 
 ASM_ENCODE_LDS_LES	proc	near
@@ -2510,8 +2335,6 @@ ASM_LDSLES_DONE:
 		ret
 ASM_ENCODE_LDS_LES	endp
 
-; ---- R8CVT2 (CODE_8:0EA9) ----
-
 		public	ASM_ENCODE_LAR_LSL
 
 ASM_ENCODE_LAR_LSL	proc	near
@@ -2531,8 +2354,6 @@ ASM_LARLSL_DONE:
 		ret
 ASM_ENCODE_LAR_LSL	endp
 
-; ---- R8INT (CODE_8:0EC6) ----
-
 		public	ASM_ENCODE_DESCRIPTOR_MEM
 
 ASM_ENCODE_DESCRIPTOR_MEM	proc	near
@@ -2548,8 +2369,6 @@ ASM_DESCMEM_EMIT:
 ASM_DESCMEM_DONE:
 		ret
 ASM_ENCODE_DESCRIPTOR_MEM	endp
-
-; ---- R8CMP (CODE_8:0EDE) ----
 
 		public	ASM_ENCODE_RM_REG
 
@@ -2575,8 +2394,6 @@ ASM_RMREG_DONE:
 		ret
 ASM_ENCODE_RM_REG	endp
 
-; ---- R8REL3 (CODE_8:0F0A) ----
-
 		public	ASM_ENCODE_RM16
 
 ASM_ENCODE_RM16	proc	near
@@ -2587,8 +2404,6 @@ ASM_ENCODE_RM16	proc	near
 ASM_RM16_DONE:
 		ret
 ASM_ENCODE_RM16	endp
-
-; ---- R8BOOL (CODE_8:0F16) ----
 
 		public	ASM_ENCODE_ALU_RM_IMM
 
@@ -2618,8 +2433,6 @@ ASM_ALUIMM_DONE:
 		ret
 ASM_ENCODE_ALU_RM_IMM	endp
 
-; ---- R8SIZE (CODE_8:0F4A) ----
-
 		public	ASM_ENCODE_RM_IMM
 
 ASM_ENCODE_RM_IMM	proc	near
@@ -2637,8 +2450,6 @@ ASM_RMIMM_WORD:
 ASM_RMIMM_DONE:
 		ret
 ASM_ENCODE_RM_IMM	endp
-
-; ---- R8FLOAT (CODE_8:0F66) ----
 
 		public	ASM_ENCODE_ACC_IMM
 
@@ -2665,8 +2476,6 @@ ASM_ACCIMM_DONE:
 		ret
 ASM_ENCODE_ACC_IMM	endp
 
-; ---- R8FLAG2 (CODE_8:0F95) ----
-
 		public	ASM_ENCODE_REG16_IN_OPCODE
 
 ASM_ENCODE_REG16_IN_OPCODE	proc	near
@@ -2681,8 +2490,6 @@ ASM_ENCODE_REG16_IN_OPCODE	proc	near
 ASM_REG16OP_DONE:
 		ret
 ASM_ENCODE_REG16_IN_OPCODE	endp
-
-; ---- R8RANGE (CODE_8:0FAC) ----
 
 		public	ASM_ENCODE_PUSH_POP_SREG
 
@@ -2710,8 +2517,6 @@ ASM_PPSREG_REJECT:
 		inc	ax
 		ret
 ASM_ENCODE_PUSH_POP_SREG	endp
-
-; ---- R8ENCODE (CODE_8:0FD4) ----
 
 		public	ASM_ENCODE_FSTSW_AX
 
@@ -2760,8 +2565,6 @@ ASM_ENCODE_FSTSW_AX	endp
 		public	ASM_EMIT_FPU_OPCODE
 		public	ASM_EMIT_FPU_OPCODE_BITS
 
-; ---- R8KIND (CODE_8:1024) ----
-
 		public	ASM_ENCODE_FPU_MEM_SIZED
 
 ASM_ENCODE_FPU_MEM_SIZED	proc	near
@@ -2802,8 +2605,6 @@ ASM_FPUMEM_DONE:
 		ret
 ASM_ENCODE_FPU_MEM_SIZED	endp
 
-; ---- R8KIND2 (CODE_8:1067) ----
-
 		public	ASM_ENCODE_FPU_ENV_MEM
 
 ASM_ENCODE_FPU_ENV_MEM	proc	near
@@ -2826,8 +2627,6 @@ ASM_FPUENV_CHECK_MEMORY:
 ASM_FPUENV_DONE:
 		ret
 ASM_ENCODE_FPU_ENV_MEM	endp
-
-; ---- R8FLOAT2 (CODE_8:108B) ----
 
 		public	ASM_ENCODE_FPU_STI
 
@@ -2853,8 +2652,6 @@ ASM_FPUSTI_DONE:
 		ret
 ASM_ENCODE_FPU_STI	endp
 
-; ---- R8ISINT (CODE_8:10B0) ----
-
 		public	ASM_IS_DIRECT_ADDRESS
 
 ASM_IS_DIRECT_ADDRESS	proc	near
@@ -2864,8 +2661,6 @@ ASM_IS_DIRECT_ADDRESS	proc	near
 ASM_DIRADDR_DONE:
 		ret
 ASM_IS_DIRECT_ADDRESS	endp
-
-; ---- R8ISSIGN (CODE_8:10BA) ----
 
 		public	ASM_IS_BYTE_OR_WORD_RM
 
@@ -2877,8 +2672,6 @@ ASM_BWRM_DONE:
 		ret
 ASM_IS_BYTE_OR_WORD_RM	endp
 
-; ---- R8ISONE (CODE_8:10C2) ----
-
 		public	ASM_IS_WORD_RM
 
 ASM_IS_WORD_RM	proc	near
@@ -2888,8 +2681,6 @@ ASM_IS_WORD_RM	proc	near
 ASM_WORDRM_DONE:
 		ret
 ASM_IS_WORD_RM	endp
-
-; ---- R8CLSFY (CODE_8:10CA) ----
 
 		public	ASM_DECODE_RM_OPERAND
 
@@ -2961,8 +2752,6 @@ ASM_DECRM_DONE:
 		ret
 ASM_DECODE_RM_OPERAND	endp
 
-; ---- R8TAB1 (CODE_8:1165) ----
-
 		public	ASM_MODRM_RM_SIZE_TABLE
 ASM_MODRM_RM_SIZE_TABLE	label	word
 		dw	00405h
@@ -2978,8 +2767,6 @@ ASM_MODRM_RM_SIZE_TABLE	label	word
 		dw	0FCFCh
 		dw	0FEFCh
 		dw	0FDFCh
-
-; ---- R8PRED1 (CODE_8:117F) ----
 
 		public	ASM_IMM_FITS_SIGNED_BYTE
 
@@ -2997,8 +2784,6 @@ ASM_IMM_FITS_SIGNED_BYTE	proc	near
 ASM_SBYTE_DONE:
 		ret
 ASM_IMM_FITS_SIGNED_BYTE	endp
-
-; ---- R8PRED2 (CODE_8:1198) ----
 
 		public	ASM_IMM_FITS_BYTE
 
@@ -3019,8 +2804,6 @@ ASM_FITBYTE_DONE:
 		ret
 ASM_IMM_FITS_BYTE	endp
 
-; ---- R8PRED3 (CODE_8:11B0) ----
-
 		public	ASM_CHECK_IMM_FITS_WORD
 
 ASM_CHECK_IMM_FITS_WORD	proc	near
@@ -3038,8 +2821,6 @@ ASM_FITWORD_DONE:
 		ret
 ASM_CHECK_IMM_FITS_WORD	endp
 
-; ---- R8PRED4 (CODE_8:11C9) ----
-
 		public	ASM_SET_MODRM_REG_FIELD
 
 ASM_SET_MODRM_REG_FIELD	proc	near
@@ -3056,8 +2837,6 @@ ASM_MODRMREG_SHIFT_IN:
 ASM_SET_MODRM_REG_FIELD	endp
 		public	ASM_SET_MODRM_REG_FROM_DI
 
-; ---- R8EMIT1 (CODE_8:11DB) ----
-
 		public	ASM_BEGIN_OPCODE
 
 ASM_BEGIN_OPCODE	proc	near
@@ -3072,8 +2851,6 @@ ASM_BEGINOP_OPCODE_BYTES:
 		mov	byte ptr [bp-24h],al
 		ret
 ASM_BEGIN_OPCODE	endp
-
-; ---- R8EMIT2 (CODE_8:11F2) ----
 
 		public	ASM_EMIT_OPCODE_BYTES
 
@@ -3093,8 +2870,6 @@ ASM_OPBYTES_FETCH_BYTE:
 		ret
 ASM_EMIT_OPCODE_BYTES	endp
 
-; ---- R8EMIT3 (CODE_8:1209) ----
-
 		public	ASM_EMIT_PREFIX_LIST
 
 ASM_EMIT_PREFIX_LIST	proc	near
@@ -3109,8 +2884,6 @@ ASM_PREFIXES_LOOP:
 ASM_PREFIXES_DONE:
 		ret
 ASM_EMIT_PREFIX_LIST	endp
-
-; ---- R8FLUSH2 (CODE_8:121A) ----
 
 		public	ASM_FLUSH_PENDING_OPCODE
 
@@ -3127,8 +2900,6 @@ ASM_PENDING_DONE:
 		ret
 ASM_FLUSH_PENDING_OPCODE	endp
 
-; ---- R8CHK0 (CODE_8:122C) ----
-
 		public	ASM_IS_IMM_ZERO
 
 ASM_IS_IMM_ZERO	proc	near
@@ -3140,8 +2911,6 @@ ASM_IS_IMM_ZERO	proc	near
 ASM_IMMZERO_DONE:
 		ret
 ASM_IS_IMM_ZERO	endp
-
-; ---- R8LOAD (CODE_8:123A) ----
 
 		public	ASM_EMIT_IMM16
 
@@ -3163,8 +2932,6 @@ ASM_IMM16_FIXUP:
 		call	ASM_QUEUE_EMIT_RECORD
 		ret
 ASM_EMIT_IMM16	endp
-
-; ---- R8STORE (CODE_8:1260) ----
 
 		public	ASM_EMIT_IMM8
 
@@ -3189,8 +2956,6 @@ ASM_EMIT_IMM8	endp
 		public	ASM_QUEUE_WORD
 		public	ASM_QUEUE_BYTE
 
-; ---- R8PUSH2 (CODE_8:127A) ----
-
 		public	ASM_QUEUE_EMIT_RECORD
 
 ASM_QUEUE_EMIT_RECORD	proc	near
@@ -3214,8 +2979,6 @@ ASM_QUEUE_STORE_RECORD:
 		ret
 ASM_QUEUE_EMIT_RECORD	endp
 
-; ---- R8PUSH3 (CODE_8:12AF) ----
-
 		public	ASM_EMIT_DISPLACEMENT
 
 ASM_EMIT_DISPLACEMENT	proc	near
@@ -3233,8 +2996,6 @@ ASM_EMIT_DISPLACEMENT	proc	near
 		mov	word ptr [bp+0FE80h],ax
 		jmp short	ASM_QUEUE_EMIT_RECORD
 ASM_EMIT_DISPLACEMENT	endp
-
-; ---- R8FINISH (CODE_8:12D2) ----
 
 		public	ASM_EMIT_MODRM
 
@@ -3298,8 +3059,6 @@ ASM_EMIT_MODRM	endp
 		public	ASM_EMIT_MODRM_NO_SIZE
 		public	ASM_EMIT_MODRM_BYTES
 
-; ---- R8WIDTH (CODE_8:1344) ----
-
 		public	ASM_OPCODE_BYTE_COUNT
 
 ASM_OPCODE_BYTE_COUNT	proc	near
@@ -3309,8 +3068,6 @@ ASM_OPCODE_BYTE_COUNT	proc	near
 		ret
 ASM_OPCODE_BYTE_COUNT	endp
 
-; ---- R8GETOP (CODE_8:134C) ----
-
 		public	ASM_GET_FORM_FLAGS
 
 ASM_GET_FORM_FLAGS	proc	near
@@ -3318,8 +3075,6 @@ ASM_GET_FORM_FLAGS	proc	near
 		mov	al,byte ptr cs:[bx+1]
 		ret
 ASM_GET_FORM_FLAGS	endp
-
-; ---- R8TAB2 (CODE_8:1354) ----
 
 ifdef IDE
 		even				; one byte: the table starts on a word
@@ -3389,8 +3144,6 @@ ASM_OPCODE_TABLE_ADDRESS	proc	near
 		mov	di,offset ASM_MNEMONIC_HASH_TABLE
 		ret
 ASM_OPCODE_TABLE_ADDRESS	endp
-
-; ---- R8DATA1 (CODE_8:13C4) ----
 
 ; Instruction mnemonics and directives: a hash mask, 16 bucket heads, then the entries.
 ; Each entry: the next entry in its bucket (0 ends the chain), the name
@@ -4104,8 +3857,6 @@ ASM_KEYWORD_TABLE_ADDRESS	proc	near
 		ret
 ASM_KEYWORD_TABLE_ADDRESS	endp
 
-; ---- R8DATA2 (CODE_8:1E5A) ----
-
 ; Registers and operator keywords: a hash mask, 8 bucket heads, then the entries.
 ; Each entry: the next entry in its bucket (0 ends the chain), the name
 ; as a length byte and its characters, then the payload.
@@ -4246,4 +3997,3 @@ reg_ST:	dw	reg_DS
 
 CODE8		ends
 		end
-

@@ -10,7 +10,7 @@
    memory (EXECMEM.C) and restores the original interrupt vectors around
    this call.  The path is copied into the PSP's command-tail area at
    offset 80h, so it must fit in the 128 bytes there. */
-/* Segment 0A80:0001..0061 (CODE_24 through CODE_25:0001), Borland run-time library: load and run a
+/* Borland run-time library: load and run a
    program through DOS 4Bh.
      int pascal _exec(char far *path, char mode, void far *parameters)
    The program path is copied (STRING_COPY) to PSP:80h and passed to DOS as
@@ -23,10 +23,10 @@
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
 #include <dos.h>
-extern int errno;                       /* DS:0000 */
-extern unsigned int _psp;               /* DS:0012, program segment prefix */
-extern unsigned int SAVE_SS;            /* DS:8B4A */
-extern unsigned int SAVE_SP;            /* DS:8B4C */
+extern int errno;
+extern unsigned int _psp;               /* program segment prefix */
+extern unsigned int SAVE_SS;
+extern unsigned int SAVE_SP;
 extern char far * far pascal STRING_COPY(char far *,char far *);
 /* Loads and runs path through DOS function 4Bh; returns the child's exit code (mode 0), 0, or -1 with errno set. */
 int far pascal RTL_EXEC(char far *path,char mode,void far *parameters)

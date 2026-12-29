@@ -7,7 +7,7 @@
 #define DIAGNOSTIC_COUNT reportedCount
 #endif
 struct OutputHooks { unsigned char representation[196]; };
-struct PoolBank { unsigned int segment,capacity,used,extra; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };    /* a pool of heap/POOLS.C */
 struct Keyword { unsigned int token; char near *text; };
 struct KeywordGroup { struct Keyword far *entries; int count; };
 extern struct OutputHooks OBJ_RECORD_HOOK,CPP_FRONTEND_HOOK_TABLE;

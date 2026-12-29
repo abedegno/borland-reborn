@@ -1,12 +1,12 @@
-/* LOADPROG.H: loading a program, starting it and ending it (0503) */
+/* LOADPROG.H: loading a program, starting it and ending it */
 #ifndef LOADPROG_H
 #define LOADPROG_H
 
-extern int DEBUG_PROGRAM_STATE;		/* DS:A726: what runs in the debugger */
+extern int DEBUG_PROGRAM_STATE;		/* what runs in the debugger */
 #define PROGRAM_LOADED	2
 #define PROGRAM_ENDED	3
 
-extern unsigned debuggedPsp;		/* DS:2594: prefix of the debugged program, or 0 */
+extern unsigned debuggedPsp;		/* prefix of the debugged program, or 0 */
 
 /* ---- LOADPROG.ASM */
 extern void loadCommandLine(char far *arguments);

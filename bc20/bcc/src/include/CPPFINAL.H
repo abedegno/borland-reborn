@@ -8,7 +8,7 @@ extern unsigned int CODE_SEGMENT_ID;
 extern unsigned int FUNCTION_DEF_POSITION;
 
 /* The pools of the this-adjusting thunks and of the virtual table slots. */
-struct PoolBank { unsigned int segment,spare,used,limit; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };
 extern struct PoolBank THUNK_POOL,VTABLE_SLOT_POOL;
 /* One slot of the virtual table that is being built: the virtual index, the function that
    fills it, and the distance that a thunk must add to this. */

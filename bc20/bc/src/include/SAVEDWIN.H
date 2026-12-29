@@ -26,15 +26,15 @@ struct saved {
 #define SAVED_OUTPUT	2		/* what a transfer program wrote (inferred) */
 #define SAVED_NOTES	3		/* of the project */
 
-extern char restoring;			/* DS:2016: all windows open again: no questions about files that have changed */
-extern int savedList;			/* DS:2017: the list that is in use */
-extern int usedInList[2];		/* DS:9220: how much of the lists' blocks */
-extern char forgetClosed;		/* DS:9224: a window that closes leaves no record */
-extern char openingAgain;			/* DS:9225: a new window takes its place from savedView */
-extern char far *editorState;		/* DS:9226: a struct windowState for the next editor window, or 0 */
-extern struct savedView savedView;	/* DS:922A */
-extern char specialText;		/* DS:9235: SAVED_ of the text whose window opens now */
-extern unsigned savedHandle[2];		/* DS:9236 */
+extern char restoring;			/* reopenAllKept() opens all windows again: an empty NONAME window is not taken for the next file */
+extern int savedList;			/* the list that is in use */
+extern int usedInList[2];		/* how much of the lists' blocks */
+extern char forgetClosed;		/* a window that closes leaves no record */
+extern char openingAgain;			/* a new window takes its place from savedView */
+extern char far *editorState;		/* a struct windowState for the next editor window, or 0 */
+extern struct savedView savedView;
+extern char specialText;		/* SAVED_ of the text whose window opens now */
+extern unsigned savedHandle[2];
 
 /* ---- SCREENS.C */
 extern void forgetRecord(struct saved far *p);
@@ -43,8 +43,8 @@ extern struct saved far *usualRecord(int n, int kind);		/* state is SAVED_FILE *
 extern int recordCount(int kind);
 extern void keepWindow(struct window near *w);
 extern void takeOldPlace(struct window near *w);
-extern void beginSavedList(void);		/* 11C6:0623 */
-extern void saveAll(int close);
+extern void beginSavedList(void);
+extern void keepAll(int close);
 extern int reopenAllKept(void);
 extern void reopenRecord(int n, int kind);
 extern void dropLists(int from);

@@ -37,7 +37,7 @@ int fseek(FILE *fp, long offset, int whence)
 }
 
 /* gives the position of a stream.
-   bug: an error from tell (-1) is changed by what is in the buffer. */
+   bug (seen by running): an error from tell (-1) is changed by what is in the buffer. */
 long ftell(FILE *fp)
 {
     long position;

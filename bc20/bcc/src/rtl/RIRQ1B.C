@@ -3,20 +3,20 @@
 /* Role: run-time library. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: BCC's Ctrl-Break handler.  INT 1Bh is the interrupt the BIOS
    keyboard code raises when Ctrl-Break is pressed.  RMAIN13C installs
-   CTRL_BREAK_HANDLER_ENTRY as that vector, probably this function (its
-   address follows LINE_HOOK in the same segment).  The handler only sets
+   CTRL_BREAK_HANDLER_ENTRY as that vector, probably this function (it
+   follows LINE_HOOK in the same segment).  The handler only sets
    CTRL_BREAK_SEEN; LINE_HOOK (RINIT.C) does the real work later, at a safe
    point.  EXIT (REXIT09F.C) puts the old vector back. */
-/* DOS INT 1Bh callback. The interrupt attribute preserves the interrupted
-   register/DS state and returns through IRET; the handler only sets the flag. */
+/* The interrupt attribute saves the interrupted registers, loads DS and returns through
+   IRET; the handler only sets the flag. */
 #ifdef IDE
-/* The IDE's handlers for Ctrl-C and Ctrl-Break (038B:000A to 006A).  Neither ends the program:
+/* The IDE's handlers for Ctrl-C and Ctrl-Break.  Neither ends the program:
    the compiler, the linker and the others ask CTRL_BREAK_PRESSED (RCTRL23.C) and stop by
    themselves.  The handlers were a module of their own, because RCTRL23.C's code reaches them
    as functions of another file; the use of ES and BX suggests assembler. */
 #include "DATA.H"
-extern void far VIDEO_CALL(void);           /* 02C3:0091: int 10h */
-extern int IN_DOS_CALL;                     /* DS:8EFE: 1 while DOS works (02C3:0008) */
+extern void far VIDEO_CALL(void);           /* int 10h */
+extern int IN_DOS_CALL;                     /* 1 while DOS works */
 
 /* INT 23h: DOS has written ^C and started a new line; puts the cursor back one line up (inferred). */
 void interrupt far CTRL_C_HANDLER(void)

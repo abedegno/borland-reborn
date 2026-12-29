@@ -19,22 +19,31 @@
    fixed short. SHRINK_JUMPS_AND_EMIT then turns every jump whose target is in reach into
    a 2-byte short jump, repeating while that makes more of them fit, adds the final
    offsets to the line-number records and writes the function (WRITE_OBJECT_CODE or
-   WRITE_ASM_LISTING). Jump kinds in a fragment: the block jump kind (FIELDS.H
-   CNODE_JUMP_KIND) plus bit 0x100 'short' (0x100 alone: no jump) and 0x118, a data word
-   holding a label's offset (probably for jump tables). EMIT_ASM_STATEMENT (inline
-   assembler blocks) and the PUT_* text helpers are here too. Many functions use raw word
-   indexes into a fragment ([0] FRAG_NEXT, [2] FRAG_SIZE, [3] FRAG_START_OFFSET, [4]
-   FRAG_JUMP_KIND, [5] FRAG_JUMP_TARGET, [7] FRAG_FIXUP_COUNT, [8]/[9] FRAG_FIRST_LINE and
-   FRAG_LINE_COUNT, [11] FRAG_FLAGS) or a block ([13] CNODE_PENDING_JUMPS, [15]
-   CNODE_FRAGMENT).
+   WRITE_ASM_LISTING). Jump kinds in a fragment: the block jump kind (JUMP_ of
+   OPCODE.H) plus JUMP_SHORT for the 2-byte form (JUMP_SHORT alone: no jump);
+   JUMP_SHORT|JUMP_ADDRESS is no jump but a data word holding the offset of the target,
+   an entry of a switch table. EMIT_ASM_STATEMENT (inline assembler blocks) and the PUT_*
+   text helpers are here too.
    Text records of inline assembler and line marks start with 0xFF, 1, four letters 'a'
    to 'p' giving a 16-bit line number in hex digits, and a '0'/'1' flag (see
    NEW_ASM_STATEMENT_BLOCK, FLOWBLK.C). */
 #include <dos.h>
 #include "DATA.H"
+#include "OMF.H"
+#include "OPCODE.H"
 #include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
+
+#define FRAG_RECORD_SIZE  0x18      /* bytes of a fragment record */
+#define FRAGFIX_RECORD_SIZE 6       /* bytes of a fixup record */
+#define FRAG_MARK         0xFFFF    /* FRAG_FIXUP_COUNT of a mark fragment */
+#define FRAG_FIRST        2         /* the first fragment of a function */
+#define FRAGF_LABELLED    1         /* FRAG_FLAGS: a jump goes to the fragment */
+#define JUMP_ADDRESS_WORD (JUMP_SHORT|JUMP_ADDRESS) /* FRAG_JUMP_KIND of a switch table entry */
+#define JUMP_SIZE_BITS    (JUMP_SHORT|JUMP_NEAR|JUMP_FAR)
+#define LINE_MARK         0xFF      /* begins a line mark in the text of a fragment */
+#define ASM_VARIABLE_MARK 0x1A      /* begins the reference to a variable in inline assembler text */
 
 
 void far pascal NEW_CODE_FRAGMENT(void);
@@ -42,18 +51,18 @@ extern void (far pascal *STREAM_HOOK)(unsigned int value);
 
 /* BEGIN_CODE_STREAM: starts collecting a function's code (called by GENERATE_FUNCTION_CODE
    before the passes): empties the fragment and byte pools, switches output to the
-   function's code segment (STREAM_HOOK), opens the first fragment (offset 2 in the pool)
-   and sets CODE_OUTPUT_FLAGS bit 4 (bytes go into fragments). */
+   function's code segment (STREAM_HOOK), opens the first fragment (FRAG_FIRST in the
+   pool) and sets CODEF_IN_CODE (bytes go into fragments). */
 void far pascal BEGIN_CODE_STREAM(void)
 {
     LAST_LINE_MARK_ID = 0;
     CODE_FRAGMENT_POOL_FREE_LIST = 0;
-    CODE_FRAGMENT_POOL_USED = 2;
+    CODE_FRAGMENT_POOL_USED = FRAG_FIRST;
     OUTPUT_BUFFER_POS = 0;
     CODE_BYTE_POOL_FREE_LIST = 0;
     STREAM_HOOK(FUNCTION_CODE_SEGMENT);
     NEW_CODE_FRAGMENT();
-    CODE_OUTPUT_FLAGS |= 4;
+    CODE_OUTPUT_FLAGS |= CODEF_IN_CODE;
 }
 
 
@@ -62,20 +71,20 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *pool, unsigned int s
 #define RECORD(n) (*(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + (n)))
 
 /* NEW_CODE_FRAGMENT: opens a new current fragment starting at the segment's current size
-   (SEGDEF_SIZE of the selected segment) and output position, with no jump (kind 0x100),
+   (SEGDEF_SIZE of the selected segment) and output position, with no jump (JUMP_SHORT),
    no fixups (their records will follow it in the pool) and no line records. */
 void far pascal NEW_CODE_FRAGMENT(void)
 {
-    CURRENT_CODE_FRAGMENT = POOL_ALLOC(&CODE_FRAGMENT_POOL_SEG, 0x18);
-    RECORD(6) = *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE);
-    RECORD(2) = OUTPUT_BUFFER_POS;
-    RECORD(14) = 0;
-    RECORD(12) = CODE_FRAGMENT_POOL_USED;
-    RECORD(0) = 0;
-    RECORD(8) = 0x100;
-    RECORD(18) = 0;
+    CURRENT_CODE_FRAGMENT = POOL_ALLOC(&CODE_FRAGMENT_POOL_SEG, FRAG_RECORD_SIZE);
+    RECORD(FRAG_START_OFFSET) = *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE);
+    RECORD(FRAG_CODE_START) = OUTPUT_BUFFER_POS;
+    RECORD(FRAG_FIXUP_COUNT) = 0;
+    RECORD(FRAG_FIXUPS) = CODE_FRAGMENT_POOL_USED;
+    RECORD(FRAG_NEXT) = 0;
+    RECORD(FRAG_JUMP_KIND) = JUMP_SHORT;
+    RECORD(FRAG_LINE_COUNT) = 0;
     RECORD(20) = 0;
-    RECORD(22) = 0;
+    RECORD(FRAG_FLAGS) = 0;
 }
 #undef RECORD
 
@@ -86,7 +95,7 @@ extern unsigned char COMPILER_MODE;
    assembler mode its text length); nothing for a mark fragment. */
 void far pascal CLOSE_CODE_FRAGMENT(void)
 {
-    if (*(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) != 0xFFFF) {
+    if (*(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) != FRAG_MARK) {
         *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_SIZE) =
             *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) -
             *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_START_OFFSET);
@@ -101,41 +110,42 @@ void far pascal CLOSE_CODE_FRAGMENT(void)
    the current one is still empty (and not a mark). */
 void far pascal START_NEXT_FRAGMENT(void)
 {
-    register unsigned int node;
+    register unsigned int previous;
 
     if ((unsigned long)*(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_START_OFFSET) !=
         *(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) ||
-        *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) == 0xFFFF) {
-        node = CURRENT_CODE_FRAGMENT;
+        *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) == FRAG_MARK) {
+        previous = CURRENT_CODE_FRAGMENT;
         CLOSE_CODE_FRAGMENT();
         NEW_CODE_FRAGMENT();
-        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, node))[0] = CURRENT_CODE_FRAGMENT;
+        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, previous))[FRAG_NEXT/2] = CURRENT_CODE_FRAGMENT;
     }
 }
 
 
-/* ADD_FIXUP: records a fixup of kind 'first' to target 'second' at the current position
+/* ADD_FIXUP: records a fixup of kind 'kind' (FIX_) to 'target' at the current position
    of the current fragment. */
-void far pascal ADD_FIXUP(unsigned int first, unsigned int second)
+void far pascal ADD_FIXUP(unsigned int kind, unsigned int target)
 {
     register unsigned int record;
 
-    record = POOL_ALLOC(&CODE_FRAGMENT_POOL_SEG, 6);
-    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, record))[0] =
+    record = POOL_ALLOC(&CODE_FRAGMENT_POOL_SEG, FRAGFIX_RECORD_SIZE);
+    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, record))[FRAGFIX_OFFSET/2] =
         *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) -
         *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_START_OFFSET);
-    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, record))[1] = second;
-    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, record))[2] = first;
+    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, record))[FRAGFIX_TARGET/2] = target;
+    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, record))[FRAGFIX_KIND/2] = kind;
     ++*(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT);
 }
 
 
-/* OBJ_ENTER_SCOPE: inserts a mark fragment (value 0xFFFF) that reports the
-   code offset at this point to the output layer (OBJ_FRAGMENT_LABEL_HOOK). */
+/* OBJ_ENTER_SCOPE: the scope of a block begins here: inserts a mark fragment with the
+   value 0xFFFF, for which WRITE_OBJECT_CODE gives the code offset of this point to
+   OBJ_FRAGMENT_LABEL_HOOK. */
 void far pascal OBJ_ENTER_SCOPE(void)
 {
     START_NEXT_FRAGMENT();
-    *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) = 0xFFFF;
+    *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) = FRAG_MARK;
     *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_MARK_VALUE) = 0xFFFF;
     START_NEXT_FRAGMENT();
 }
@@ -143,19 +153,19 @@ void far pascal OBJ_ENTER_SCOPE(void)
 
 extern void (far pascal *OBJ_FRAGMENT_NODE_HOOK)(unsigned int node);
 
-/* OBJ_LEAVE_SCOPE: hands 'node' to OBJ_FRAGMENT_NODE_HOOK at this point of the
-   code: at once in assembler mode, otherwise through a mark fragment when the object
-   bytes are written. */
-void far pascal OBJ_LEAVE_SCOPE(unsigned int node)
+/* OBJ_LEAVE_SCOPE: the scope of a block ends here: hands 'scope' to
+   OBJ_FRAGMENT_NODE_HOOK at this point of the code: at once in assembler mode, otherwise
+   through a mark fragment when the object bytes are written. */
+void far pascal OBJ_LEAVE_SCOPE(unsigned int scope)
 {
     register unsigned int value;
 
-    value = node;
+    value = scope;
     if (COMPILER_MODE != 0) {
         OBJ_FRAGMENT_NODE_HOOK(value);
     } else {
         START_NEXT_FRAGMENT();
-        *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) = 0xFFFF;
+        *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_FIXUP_COUNT) = FRAG_MARK;
         *(unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, CURRENT_CODE_FRAGMENT + FRAG_MARK_VALUE) = value;
         START_NEXT_FRAGMENT();
     }
@@ -163,49 +173,51 @@ void far pascal OBJ_LEAVE_SCOPE(unsigned int node)
 
 
 void far pascal DEFINE_LABEL(unsigned int node);
-/* OBJ_DEFINE_LOCAL_LABEL: entry point for DEFINE_LABEL. */
-void far pascal OBJ_DEFINE_LOCAL_LABEL(unsigned int value)
+/* OBJ_DEFINE_LOCAL_LABEL: the entry of the output table for DEFINE_LABEL: places the
+   label of block 'block' here. */
+void far pascal OBJ_DEFINE_LOCAL_LABEL(unsigned int block)
 {
-    DEFINE_LABEL(value);
+    DEFINE_LABEL(block);
 }
 
 
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
-/* ADD_JUMP: ends the current fragment with a jump of 'kind' to block 'node'. Kinds 0x14
-   to 0x18, or 'flag' set (a jump fixed short), get the short form (bit 0x100, 2 bytes);
-   others are counted long: 3 bytes for an unconditional jump, 5 for a conditional one.
-   The segment size grows by that much. If the target block already has its fragment (a
-   backward jump) it is the target; otherwise the fragment is chained on the block's list
-   of pending jumps, which DEFINE_LABEL resolves. */
-void far pascal ADD_JUMP(unsigned int kind, unsigned int node, unsigned int flag)
+/* ADD_JUMP: ends the current fragment with a jump of 'kind' to block 'node'. The kinds
+   that have only a short form (LOOPZ, LOOPNZ, JCXZ, LOOP), the address word
+   JUMP_ADDRESS, and any jump with 'fixed_short' set get the short form (JUMP_SHORT, 2
+   bytes; JUMP_NEAR is cleared); others are counted long: 3 bytes for an unconditional
+   jump, 5 for a conditional one. The segment size grows by that much. If the target
+   block already has its fragment (a backward jump) it is the target; otherwise the
+   fragment is chained on the block's list of pending jumps, which DEFINE_LABEL resolves. */
+void far pascal ADD_JUMP(unsigned int kind, unsigned int node, unsigned int fixed_short)
 {
-    register int value;
-    register unsigned int item;
+    register int jump;
+    register unsigned int block;
 
-    value = kind;
-    item = node;
+    jump = kind;
+    block = node;
     _DX = 2;
-    if (value == 0x18 || (value >= 0x14 && value <= 0x17) || flag != 0) {
-        value |= 0x100;
-        value &= 0xFDFF;
+    if (jump == JUMP_ADDRESS || (jump >= JUMP_LOOPZ && jump <= JUMP_LOOP) || fixed_short != 0) {
+        jump |= JUMP_SHORT;
+        jump &= ~JUMP_NEAR;
     } else {
-        _DX = value == 1 ? 3 : 5;
+        _DX = jump == JUMP_JMP ? 3 : 5;
     }
     _BX = CURRENT_CODE_FRAGMENT;
-    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, _BX))[4] = value;
+    ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, _BX))[FRAG_JUMP_KIND/2] = jump;
     _AX = _DX;
     _BX = SELECTED_SEGDEF_ENTRY;
-    ((unsigned long far *)MK_FP(SEGDEF_POOL_SEG, _BX))[3] += _AX;
-    if (((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, item))[15] != 0xFFFF) {
-        _AX = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, item))[15];
+    ((unsigned long far *)MK_FP(SEGDEF_POOL_SEG, _BX))[SEGDEF_SIZE/4] += _AX;
+    if (((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, block))[CNODE_FRAGMENT/2] != 0xFFFF) {
+        _AX = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, block))[CNODE_FRAGMENT/2];
         _BX = CURRENT_CODE_FRAGMENT;
-        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, _BX))[5] = _AX;
+        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, _BX))[FRAG_JUMP_TARGET/2] = _AX;
     } else {
-        _AX = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, item))[13];
+        _AX = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, block))[CNODE_PENDING_JUMPS/2];
         _BX = CURRENT_CODE_FRAGMENT;
-        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, _BX))[5] = _AX;
-        ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, item))[13] = CURRENT_CODE_FRAGMENT;
+        ((unsigned int far *)MK_FP(CODE_FRAGMENT_POOL_SEG, _BX))[FRAG_JUMP_TARGET/2] = _AX;
+        ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, block))[CNODE_PENDING_JUMPS/2] = CURRENT_CODE_FRAGMENT;
     }
 }
 
@@ -242,23 +254,23 @@ extern unsigned int far pascal INVERT_JUMP_KIND(unsigned int);
 #define TEXT(o) ((char near *)(o))
 
 /* WRITE_ASM_LISTING: writes the function's assembler text (-S): for each fragment, a
-   '@serial@fragment' label when some jump targets it (FRAG_FLAGS 1), its text with line
+   '@serial@fragment' label when some jump targets it (FRAGF_LABELLED), its text with line
    marks turned into source-line echoes (DUMP_SOURCE_LINES, for lines of the main file
    and not when compiling via the assembler) and line comments, then its jump: a short or
    unconditional jump as one instruction, a long conditional one as the inverted jump
-   around a JMP (with a local label numbered by LOCAL_LABEL_SERIAL). The strings are at
-   fixed DS offsets (0x540A and up). */
+   around a JMP (with a local label numbered by LOCAL_LABEL_SERIAL). An address word
+   (JUMP_ADDRESS_WORD) is a DW of the target's label. */
 static void near pascal WRITE_ASM_LISTING(void)
 {
     register unsigned int node,kind,extra,remaining,i;
     register unsigned int text;
     register unsigned int id;
     SEEK_ECHO_FILE(FUNCTION_START_LINE,FUNCTION_SOURCE_FILE,FUNCTION_SOURCE_POS_HIGH,FUNCTION_SOURCE_POS_LOW);
-    for (node=2; node; node=FRAG_W(node,FRAG_NEXT)) {
-        if (FRAG_W(node,FRAG_FLAGS)&1) {
-            OUTPUT_CHAR(0x40);
+    for (node=FRAG_FIRST; node; node=FRAG_W(node,FRAG_NEXT)) {
+        if (FRAG_W(node,FRAG_FLAGS)&FRAGF_LABELLED) {
+            OUTPUT_CHAR('@');
             EMIT_DECIMAL(FUNCTION_SERIAL);
-            OUTPUT_CHAR(0x40);
+            OUTPUT_CHAR('@');
             EMIT_DECIMAL(node);
             BCC_OUTPUT_STRING(TEXT(STR_COLON_CR_NL));
         }
@@ -266,14 +278,14 @@ static void near pascal WRITE_ASM_LISTING(void)
         remaining = FRAG_W(node,FRAG_TEXT_LENGTH);
         text = FRAG_W(node,FRAG_CODE_START);
         while (remaining--) {
-            if (BYTE(text)==0xFF) {
+            if (BYTE(text)==LINE_MARK) {
                 ++text;
                 --remaining;
                 switch (BYTE(text++)) {
                 case 1:
                     id = 0;
                     for (i=0; i<4; ++i) {
-                        id = (id<<4) + BYTE(text) - 0x61;
+                        id = (id<<4) + BYTE(text) - 'a';
                         ++text;
                     }
                     if (!OPTION_COMPILE_VIA_ASM) {
@@ -296,15 +308,15 @@ static void near pascal WRITE_ASM_LISTING(void)
             }
         }
         extra = 0;
-        if (kind & 0xF8FF) {
-            OUTPUT_CHAR(9);
-            if (kind == 0x118) BCC_OUTPUT_STRING(TEXT(STR_DW));
-            else if ((kind&0x100) || kind==1 || (kind&0xF9FF)==1) {
-                BCC_OUTPUT_STRING(JUMP_MNEMONIC_TEXT[kind&0xF8FF]);
-                OUTPUT_CHAR(9);
-                if (kind&0x100) BCC_OUTPUT_STRING(TEXT(STR_SHORT));
-                else if (kind&0x200) BCC_OUTPUT_STRING(TEXT(STR_NEAR_PTR));
-                else if (kind&0x400) BCC_OUTPUT_STRING(TEXT(STR_FAR_PTR));
+        if (kind & JUMP_KIND_MASK) {
+            OUTPUT_CHAR('\t');
+            if (kind == JUMP_ADDRESS_WORD) BCC_OUTPUT_STRING(TEXT(STR_DW));
+            else if ((kind&JUMP_SHORT) || kind==JUMP_JMP || (kind&~(JUMP_NEAR|JUMP_FAR))==JUMP_JMP) {
+                BCC_OUTPUT_STRING(JUMP_MNEMONIC_TEXT[kind&JUMP_KIND_MASK]);
+                OUTPUT_CHAR('\t');
+                if (kind&JUMP_SHORT) BCC_OUTPUT_STRING(TEXT(STR_SHORT));
+                else if (kind&JUMP_NEAR) BCC_OUTPUT_STRING(TEXT(STR_NEAR_PTR));
+                else if (kind&JUMP_FAR) BCC_OUTPUT_STRING(TEXT(STR_FAR_PTR));
             } else {
                 BCC_OUTPUT_STRING(JUMP_MNEMONIC_TEXT[INVERT_JUMP_KIND(kind)]);
                 BCC_OUTPUT_STRING(TEXT(STR_TAB_AT_AT));
@@ -315,7 +327,7 @@ static void near pascal WRITE_ASM_LISTING(void)
             }
             BCC_OUTPUT_STRING(TEXT(STR_TAB_AT_AT+2));
             EMIT_DECIMAL(FUNCTION_SERIAL);
-            OUTPUT_CHAR(0x40);
+            OUTPUT_CHAR('@');
             EMIT_DECIMAL(FRAG_W(node,FRAG_JUMP_TARGET));
             BCC_OUTPUT_STRING(TEXT(STR_ASM_STATEMENT_CRLF));
             if (extra) {
@@ -344,26 +356,26 @@ extern void far pascal ADD_RELOCATION(unsigned int,unsigned int);
    starting again at the first fragment's offset. Mark fragments call their hooks (the
    first offset mark also emits the locals debug records). For a code fragment: its start
    offset is queued for debug information, its bytes are written with a relocation at each
-   fixup (a kind 5 fixup aimed at a block gets that block's code offset), then its jump:
-   opcode and 8-bit displacement for a short jump, E9 and a 16-bit displacement for a near
-   JMP, an inverted short jump over 3 bytes before it for a long conditional jump, or a
-   relocated offset word for kind 0x118. */
+   fixup (a FIX_BLOCK_OFFSET fixup aimed at a block gets that block's code offset), then
+   its jump: opcode and 8-bit displacement for a short jump, E9 and a 16-bit displacement
+   for a near JMP, an inverted short jump over 3 bytes before it for a long conditional
+   jump, or a relocated offset word for JUMP_ADDRESS_WORD. */
 static void near pascal WRITE_OBJECT_CODE(void)
 {
-    unsigned int first,kind,width;
+    unsigned int first_mark,kind,width;
     int displacement;
     unsigned int left,chunk,num,total,text;
     register unsigned int fix,cur;
-    first = 1;
-    cur = 2;
+    first_mark = 1;
+    cur = FRAG_FIRST;
     *((unsigned long far *)MK_FP(SEGDEF_POOL_SEG,SELECTED_SEGDEF_ENTRY+SEGDEF_SIZE)) = FRAG_W(cur,FRAG_START_OFFSET);
     for (;cur;cur = FRAG_W(cur,FRAG_NEXT)) {
-        if (FRAG_W(cur,FRAG_FIXUP_COUNT)==0xFFFF) {
+        if (FRAG_W(cur,FRAG_FIXUP_COUNT)==FRAG_MARK) {
             if (FRAG_W(cur,FRAG_MARK_VALUE)==0xFFFF) {
                 OBJ_FRAGMENT_LABEL_HOOK(FRAG_W(cur,FRAG_START_OFFSET));
-                if (first) {
+                if (first_mark) {
                     if (OPTION_SOURCE_DEBUG) EMIT_LOCALS_DEBUG_HOOK();
-                    first = 0;
+                    first_mark = 0;
                 }
             } else {
                 OBJ_FRAGMENT_NODE_HOOK(FRAG_W(cur,FRAG_MARK_VALUE));
@@ -373,10 +385,10 @@ static void near pascal WRITE_OBJECT_CODE(void)
                 if (FRAG_W(cur,FRAG_SIZE)) OBJ_QUEUE_WORD(FRAG_W(cur,FRAG_START_OFFSET));
             }
             kind = FRAG_W(cur,FRAG_JUMP_KIND);
-            if (kind==0x100) width=0;
-            else if (kind==0x118) width=2;
-            else if (kind&0x100) width=2;
-            else if (kind==1) width=3;
+            if (kind==JUMP_SHORT) width=0;
+            else if (kind==JUMP_ADDRESS_WORD) width=2;
+            else if (kind&JUMP_SHORT) width=2;
+            else if (kind==JUMP_JMP) width=3;
             else width=5;
             left = FRAG_W(cur,FRAG_SIZE)-width;
             fix = FRAG_W(cur,FRAG_FIXUPS);
@@ -392,31 +404,31 @@ static void near pascal WRITE_OBJECT_CODE(void)
                 while (chunk--)
                     OBJ_PUT_DATA_BYTE(*((unsigned char far *)MK_FP(CODE_BYTE_POOL_SEG,text++)));
                 if (num) {
-                    if (FRAG_W(fix,FRAGFIX_KIND)==5 && FRAG_W(fix,FRAGFIX_TARGET)) {
+                    if (FRAG_W(fix,FRAGFIX_KIND)==FIX_BLOCK_OFFSET && FRAG_W(fix,FRAGFIX_TARGET)) {
                         unsigned int ref, entry;
                         ref = FRAG_W(fix,FRAGFIX_TARGET);
                         entry = CNODE_W(ref,CNODE_FRAGMENT);
                         FRAG_W(fix,FRAGFIX_TARGET) = FRAG_W(entry,FRAG_START_OFFSET);
                     }
                     ADD_RELOCATION(FRAG_W(fix,FRAGFIX_KIND),FRAG_W(fix,FRAGFIX_TARGET));
-                    fix += 6;
+                    fix += FRAGFIX_RECORD_SIZE;
                     --num;
                 }
             }
-            if (kind != 0x100) {
+            if (kind != JUMP_SHORT) {
                 displacement = (int)(FRAG_W(FRAG_W(cur,FRAG_JUMP_TARGET),FRAG_START_OFFSET) - (FRAG_W(cur,FRAG_START_OFFSET)+FRAG_W(cur,FRAG_SIZE)));
-                if (kind==0x118) {
+                if (kind==JUMP_ADDRESS_WORD) {
                     displacement = FRAG_W(FRAG_W(cur,FRAG_JUMP_TARGET),FRAG_START_OFFSET);
-                    ADD_RELOCATION(5,0);
+                    ADD_RELOCATION(FIX_BLOCK_OFFSET,0);
                     OBJ_PUT_DATA_BYTE(displacement&0xFF);
                     OBJ_PUT_DATA_BYTE(displacement>>8);
                 } else {
-                    if (kind&0x100) {
-                        OBJ_PUT_DATA_BYTE(JUMP_OPCODE_BYTE[kind&0xFEFF]);
+                    if (kind&JUMP_SHORT) {
+                        OBJ_PUT_DATA_BYTE(JUMP_OPCODE_BYTE[kind&~JUMP_SHORT]);
                         OBJ_PUT_DATA_BYTE(displacement);
                         continue;
                     }
-                    if (kind!=1) {
+                    if (kind!=JUMP_JMP) {
                         OBJ_PUT_DATA_BYTE(JUMP_OPCODE_BYTE[INVERT_JUMP_KIND(kind)]);
                         OBJ_PUT_DATA_BYTE(3);
                     }
@@ -455,30 +467,30 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
            this pass, so the bytes saved so far are taken off its offset) and shorten it when the
            displacement fits a byte (a conditional jump saves 3 bytes, a JMP 1). When some jumps
            were shortened and others did not fit, start over: the saving may bring them in reach. */
-        for (node = 2; node; node = FRAG_W(node,FRAG_NEXT)) {
+        for (node = FRAG_FIRST; node; node = FRAG_W(node,FRAG_NEXT)) {
             unsigned int target;
             FRAG_W(node,FRAG_START_OFFSET) -= adjustment;
-            if (FRAG_W(node,FRAG_FIXUP_COUNT) == 0xFFFF)
+            if (FRAG_W(node,FRAG_FIXUP_COUNT) == FRAG_MARK)
                 continue;
             flags = FRAG_W(node,FRAG_JUMP_KIND);
-            if ((flags & 0xF8FF) != 0)
-                FRAG_W(FRAG_W(node,FRAG_JUMP_TARGET),FRAG_FLAGS) |= 1;
-            if ((flags & 0x700) != 0)
+            if ((flags & JUMP_KIND_MASK) != JUMP_NONE)
+                FRAG_W(FRAG_W(node,FRAG_JUMP_TARGET),FRAG_FLAGS) |= FRAGF_LABELLED;
+            if ((flags & JUMP_SIZE_BITS) != 0)
                 continue;
             current = FRAG_W(node,FRAG_START_OFFSET);
             target = FRAG_W(FRAG_W(node,FRAG_JUMP_TARGET),FRAG_START_OFFSET);
             if (target > current)
                 target -= adjustment + 3;
             displacement = target - (current + FRAG_W(node,FRAG_SIZE) - 3);
-            if (flags == 1) {
+            if (flags == JUMP_JMP) {
                 displacement -= 2;
                 if (target > current)
                     displacement += 2;
             }
             if (displacement >= -128 && displacement < 127) {
                 changed = 1;
-                delta = flags == 1 ? 1 : 3;
-                FRAG_W(node,FRAG_JUMP_KIND) |= 0x100;
+                delta = flags == JUMP_JMP ? 1 : 3;
+                FRAG_W(node,FRAG_JUMP_KIND) |= JUMP_SHORT;
                 FRAG_W(node,FRAG_SIZE) -= delta;
                 adjustment += delta;
             } else
@@ -487,7 +499,7 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
     } while (changed != 0 && failed != 0);
 
     /* Second loop: add each fragment's final offset to the offsets of its line-number records. */
-    for (node = 2; node; node = FRAG_W(node,FRAG_NEXT)) {
+    for (node = FRAG_FIRST; node; node = FRAG_W(node,FRAG_NEXT)) {
         if (FRAG_W(node,FRAG_LINE_COUNT) != 0) {
             unsigned int count;
             displacement = FRAG_W(node,FRAG_FIRST_LINE);
@@ -497,7 +509,7 @@ void far pascal SHRINK_JUMPS_AND_EMIT(void)
             }
         }
     }
-    CODE_OUTPUT_FLAGS &= 0xFFFB;
+    CODE_OUTPUT_FLAGS &= ~CODEF_IN_CODE;
     if (COMPILER_MODE != 0)
         WRITE_ASM_LISTING();
     else
@@ -512,7 +524,7 @@ extern unsigned int CODE_SEGMENT_ID;
    being collected for the code segment, otherwise straight to the output (OUTPUT_CHAR). */
 void far pascal PUT_CODE_CHAR(int value)
 {
-    if ((CODE_OUTPUT_FLAGS & 4) != 0) {
+    if ((CODE_OUTPUT_FLAGS & CODEF_IN_CODE) != 0) {
         if (*(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_INDEX) == CODE_SEGMENT_ID) {
             if (OUTPUT_BUFFER_POS >= OUTPUT_BUFFER_LIMIT) {
                 *(char far *)MK_FP(CODE_BYTE_POOL_SEG, POOL_ALLOC(&CODE_BYTE_POOL_SEG, 1)) = value;
@@ -540,14 +552,14 @@ extern char far * far pascal REGISTER_NAME(unsigned char,unsigned char);
 extern void far pascal EMIT_SIGNED_DECIMAL(int);
 
 /* EMIT_ASM_STATEMENT: emits the inline assembler statement whose text record is at
-   'text' in STRING_POOL_SEG (from a kind 5 block, EMIT_FUNCTION_BODY). Blank statements
+   'text' in STRING_POOL_SEG (from a BLOCK_ASM block, EMIT_FUNCTION_BODY). Blank statements
    are skipped. For object output the line mark is decoded (LINE_NUMBER_HOOK on a new
    line) and the statement is assembled by ASM_ASSEMBLE_STATEMENT (with 186 instructions
    when OPTION_TARGET_CPU is set); its negative results become error messages. For
-   assembler output the text is copied, with each reference to a variable (0x1A and four
-   letters giving its variable-table entry) replaced by its name (globals), its register
-   (register variables) or '[bp+n]', and the segment size is counted up by 6, probably an
-   assumed size for the statement since its real length is unknown here. */
+   assembler output the text is copied, with each reference to a variable
+   (ASM_VARIABLE_MARK and four letters giving its variable-table entry) replaced by its
+   name (statics), its register (register variables) or '[bp+n]', and the segment size is
+   counted up by 6 for each statement, whose real length is not known here. */
 void far pascal EMIT_ASM_STATEMENT(register unsigned int text)
 {
     unsigned int cursor;
@@ -564,11 +576,11 @@ void far pascal EMIT_ASM_STATEMENT(register unsigned int text)
         register unsigned int id;
         data.p = buffer;
         STRING_COPY(data.p,(char far *)MK_FP(STRING_POOL_SEG,text));
-        if ((unsigned char)*data.p == 0xFF && (unsigned char)*++data.p == 1) {
+        if ((unsigned char)*data.p == LINE_MARK && (unsigned char)*++data.p == 1) {
             id = 0;
             for (i=0; i<4; ++i) {
                 ++data.p;
-                id = (id<<4) + *data.p - 0x61;
+                id = (id<<4) + *data.p - 'a';
             }
             ++data.p;
             if (id != LAST_LINE_MARK_ID) {
@@ -613,28 +625,28 @@ void far pascal EMIT_ASM_STATEMENT(register unsigned int text)
         return;
     }
     while ((FAR_B(STRING_POOL_SEG,text,STRPOOL_CHAR))) {
-        if (FAR_B(STRING_POOL_SEG,text,STRPOOL_CHAR)==0x1A) {
+        if (FAR_B(STRING_POOL_SEG,text,STRPOOL_CHAR)==ASM_VARIABLE_MARK) {
             register unsigned int id;
             ++text;
             data.value=0;
             for (code=0;code<4;++code) {
-                data.value=(data.value<<4) + *((signed char far *)MK_FP(STRING_POOL_SEG,text)) - 0x61;
+                data.value=(data.value<<4) + *((signed char far *)MK_FP(STRING_POOL_SEG,text)) - 'a';
                 ++text;
             }
             id=(unsigned int)data.value;
             if (VAR_B(id,VAR_SYMBOL_KIND)==SC_STATIC || VAR_B(id,VAR_SYMBOL_KIND)==SC_BLOCK_STATIC) {
                 NAME_HOOK(VAR_W(id,VAR_SYMBOL));
             } else {
-                if (VAR_B(id,VAR_FLAGS)&2) {
-                    PUT_CODE_STRING(REGISTER_NAME(VAR_B(id,VAR_REGISTER),VAR_B(id,VAR_TYPE_KIND)<=2 ? 2:6));
+                if (VAR_B(id,VAR_FLAGS)&VARF_IN_REGISTER) {
+                    PUT_CODE_STRING(REGISTER_NAME(VAR_B(id,VAR_REGISTER),VAR_B(id,VAR_TYPE_KIND)<=TK_UCHAR ? 2:6));
                 } else {
                     code=VAR_W(id,VAR_FRAME_OFFSET);
                     PUT_CODE_STRING(STR_BP);
                     if (code) {
-                        if (code>0) PUT_CODE_CHAR(0x2B);
+                        if (code>0) PUT_CODE_CHAR('+');
                         EMIT_SIGNED_DECIMAL(code);
                     }
-                    PUT_CODE_CHAR(0x5D);
+                    PUT_CODE_CHAR(']');
                 }
             }
         } else {
@@ -651,7 +663,7 @@ void far pascal EMIT_ASM_STATEMENT(register unsigned int text)
    when no code is being collected). */
 void far pascal PUT_CODE_STRING(char far *text)
 {
-    if ((CODE_OUTPUT_FLAGS & 4) != 0) {
+    if ((CODE_OUTPUT_FLAGS & CODEF_IN_CODE) != 0) {
         if (*(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_INDEX) == CODE_SEGMENT_ID) {
             while (*text != 0) {
                 PUT_CODE_CHAR(*text++);
@@ -671,7 +683,7 @@ void far pascal PUT_FAR_STRING(unsigned int position, unsigned int near *segment
 
     offset = position;
     segment_ptr = segment;
-    if ((CODE_OUTPUT_FLAGS & 4) != 0) {
+    if ((CODE_OUTPUT_FLAGS & CODEF_IN_CODE) != 0) {
         if (*(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_INDEX) == CODE_SEGMENT_ID) {
             while (*(char far *)MK_FP(*segment_ptr, offset) != 0) {
                 PUT_CODE_CHAR(*(char far *)MK_FP(*segment_ptr, offset));

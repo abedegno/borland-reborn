@@ -185,7 +185,7 @@ static unsigned int near pascal FIND_PREAMBLE(register unsigned int tree,registe
 }
 
 
-struct PoolBank { unsigned int segment,capacity,used,extra; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };
 extern struct PoolBank near * near  POOL_BANK_TABLE[];
 
 /* COLLECT_POOL_SIZES: writes the used size of each of the 37 pools in POOL_BANK_TABLE
@@ -680,7 +680,7 @@ static int near pascal LOAD_PCH_FILE(void)
         if (*sizes!=0xFFFF) {
             if (POOL->segment==0) {
                 POOL->used=POOL->capacity=0;
-                POOL->extra=0;
+                POOL->free_list=0;
                 POOL_INIT(&POOL->segment,0);
             }
             POOL_ALLOC(&POOL->segment,*sizes-POOL->used);

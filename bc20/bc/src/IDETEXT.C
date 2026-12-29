@@ -1,7 +1,7 @@
 /* target: seg015 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* IDETEXT.C: the texts that more than one file of the IDE uses, or that must be in memory when no overlay can be read. A file without code: the
-   program has places for four of them here (seg015 to seg018), and which of the four this is cannot be seen */
+/* IDETEXT.C: the texts that more than one file of the IDE uses, or that must be in memory when no overlay can be read. A file
+   without code */
 #include "IDETEXT.H"
 
 /* the buttons of dialogs */

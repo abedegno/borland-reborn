@@ -43,7 +43,7 @@ unsigned mode;
         access |= _fmode & (O_TEXT | O_BINARY);
     if (access & O_CREAT) {
         if (((mode &= _notUmask) & (S_IREAD | S_IWRITE)) == 0)
-            __IOerror(DOS_EINVFNC);     /* bug: sets errno but goes on */
+            __IOerror(DOS_EINVFNC);     /* bug (seen by running): sets errno but goes on */
         if ((readOnly = _chmod(path, 0)) == -1) {       /* no such file */
             readOnly = (mode & S_IWRITE) ? 0 : 1;
             if ((access & SHARING) == 0)

@@ -50,6 +50,11 @@ char *valueStart;
 #define VALUE_LENGTH	0xFA		/* the most characters */
 #define NEW_TEXT	0xFFFF		/* showValue(): in the item's block */
 #define DECLARED	80
+/* the memory model in a module's options, numbered as the compiler's MM_ */
+#define MODEL_MEDIUM	2
+#define MODEL_COMPACT	3
+#define MODEL_LARGE	4
+#define MODEL_HUGE	5
 
 signed char showInherited = 1, showFunctions = 1, showDecimal = 1, showHex = 1;
 unsigned USE_STATE = 0;
@@ -222,16 +227,18 @@ int farCalls(void)
 	register int model;
 
 	model = FIELD(allModules, currentModule, options).model;
-	return model == 2 || model == 4 || model == 5;
+	return model == MODEL_MEDIUM || model == MODEL_LARGE || model == MODEL_HUGE;
 }
 
-/* was the current module compiled in the compact or large model */
+/* was the current module compiled in the compact or large model.
+   bug (read, not run): the huge model is not asked for, so the pointers of a module compiled with it are declared as
+   in a model with near data: `far *' where the source has `*' */
 int hasFarData(void)
 {
 	register int model;
 
 	model = FIELD(allModules, currentModule, options).model;
-	return model == 3 || model == 4;
+	return model == MODEL_COMPACT || model == MODEL_LARGE;
 }
 
 unsigned sizeOfTypeNumber(unsigned type)
@@ -597,7 +604,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	if (hasAddress) {
 		if (isPlace) {
 			if (registerNumber)
-				formatInto(end, "Register (%s)", (char far *)registerName(registerNumber - 1, type == TID_UCHAR));
+				formatInto(end, "Register (%s)", (char far *)registerName(registerNumber - 1, type == PLAIN_UCHAR));
 			else if (!at && t.id == TID_SPECIAL) {
 				STRING_COPY(end, "**inline**");
 				isPlace = 0;
@@ -1043,7 +1050,7 @@ static memberPlace near partAt(register unsigned _ss *line, unsigned member, mem
 		m = readEntry(T_MEMBERS, member++, 0);
 		kind = MEMBER_KIND(*m);
 		if (m->name && kind != MEMBER_PLACE && n-- == 0) {
-			RTL_MEMMOVE(to, m, 5);
+			RTL_MEMMOVE(to, m, sizeof(memberEntry));
 			return place;
 		}
 		if (kind == MEMBER_PLACE) {

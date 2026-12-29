@@ -24,36 +24,37 @@ typedef struct transferProgram {	/* 323 bytes */
 #define SHIFT_F9	(-49)
 #define SHIFT_F10	(-48)
 
-extern transferProgram far transferPrograms[];		/* 12DC:0000, TRANSFER.C */
-extern transferProgram far defaultTranslators[];	/* 12DE:0000, TRANSLAT.C */
+extern transferProgram far transferPrograms[];		/* TRANSFER.C */
+extern transferProgram far defaultTranslators[];	/* TRANSLAT.C */
 
 /* ---- TOOLS.C. match: in the order of the overlay's stub, whose key the linker makes from these names */
 #define NOT_THERE	(-1)
 
 /* what the functions for macros do with a line */
-#define CUT_MACROS		1	/* else they stay, and what they stand for comes behind them */
+#define CUT_MACROS		1	/* every caller gives it. Without it a macro stays, what it stands for comes before it, and the
+					   search finds the same macro again (read, not run) */
 #define CUT_DEPENDENCIES	2	/* $DEP() goes with its argument */
 #define OF_PROJECT		4	/* the names are those of the project's file that is being made, not of the edited one */
 
-extern void copyTranslatorsTitle(int number, char *to);	/* 2568 */
-extern void beginListEdit(void);			/* 021C: makes the copy that the dialogs change */
-extern int numberByTitle(char *title);		/* 1363: number among the translators, or NOT_THERE */
-extern void readTransfers(void);			/* 0300: after transferPrograms has changed */
-extern void addTransferOptions(int number, char far *to);	/* 25EA: the translator's command line */
-extern int runProgramByKey(int key);			/* 1F4E: runs the program with this hot key */
-extern void removeTitleTilde(char *title);			/* 133C */
-extern int findATranslator(char *title, int ask);		/* 14E2: number of the program, or NOT_THERE */
-extern int runCurrentProgram(void);			/* 1EC2 */
-extern void finishListChanges(int keep);			/* 0261 */
-extern char *findMacroInText(char *text, int number, int how);	/* 1E5A */
-extern int expandMacrosIn(char *line, int how, int last);	/* 1018: 0 when the line is of no use */
-extern int countTransferList(transferProgram far *programs);	/* 0294: with the record behind the last one */
-extern int howManyTranslators(void);			/* 2513 */
-extern void updateMenuTitles(void);			/* 0010 */
-extern int startTranslator(int program, char *line);	/* 1EA8: its exit code */
+extern void copyTranslatorsTitle(int number, char *to);
+extern void beginListEdit(void);			/* makes the copy that the dialogs change */
+extern int numberByTitle(char *title);		/* number among the translators, or NOT_THERE */
+extern void countInstalledPrograms(void);			/* after transferPrograms has changed */
+extern void copyTranslatorsOptions(int number, char far *to);	/* the translator's command line */
+extern int runProgramByKey(int key);			/* runs the program with this hot key */
+extern void removeTitleTilde(char *title);
+extern int findATranslator(char *title, int ask);		/* number of the program, or NOT_THERE */
+extern int runCurrentProgram(void);
+extern void finishListChanges(int keep);
+extern char *findMacroInText(char *text, int number, int how);
+extern int expandMacrosIn(char *line, int how, int last);	/* 0 when the line is of no use */
+extern int countTransferList(transferProgram far *programs);	/* with the record behind the last one */
+extern int howManyTranslators(void);
+extern void updateMenuTitles(void);
+extern int startTranslator(int program, char *line);	/* its exit code */
 
-extern int chosenProgram;		/* DS:2A04: the item of the menu, or the line of the dialog */
-extern int transfersCount;		/* DS:A080: the programs, and one more */
+extern int chosenProgram;		/* the item of the menu, or the line of the dialog */
+extern int transfersCount;		/* the programs, and one more */
 
 /* the macros of the command line, TEXTS.C. Those that end in a ( have an argument */
 typedef struct {
@@ -92,8 +93,8 @@ typedef struct {
 #define M_EDIT	28
 #define M_ALL	29
 #define M_CUR	30
-extern macroName far transferMacros[];		/* 12A6:0000 */
-extern macroName far saveMacros[];		/* 12A6:00C0 */
-extern macroName far captureMacros[];		/* 12A6:00D8 */
+extern macroName far transferMacros[];
+extern macroName far saveMacros[];
+extern macroName far captureMacros[];
 
 #endif

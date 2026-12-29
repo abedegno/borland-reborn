@@ -20,18 +20,18 @@
 #include "EDBUFFER.H"
 
 /* the compiler's options that no dialog has */
-extern unsigned char OPTION_BLOCK;			/* DS:6697, 251 */
-extern unsigned char NEAR_HELPER_CALLS;			/* DS:669A, 254 */
-extern unsigned char OPTION_ERROR_LIMIT;		/* DS:66A2, 263 */
-extern unsigned char OPTION_WARNING_LIMIT;		/* DS:66A3, 264 */
-extern signed char NAME_LIMIT[];			/* DS:66A4, 265; the two bytes behind it are not known */
-extern unsigned char OPTION_NO_AUTODEPEND;		/* DS:66A7, 268 */
-extern unsigned char COMPILER_MODE;			/* DS:66B5, 282 */
-extern unsigned char OPTION_COMPILE_VIA_ASM;		/* DS:66B6, 283 */
-extern unsigned char OPTION_FLAGS;			/* DS:6703, 285 */
-extern unsigned int FAR_DATA_THRESHOLD;			/* DS:6717, 294 */
+extern unsigned char OPTION_BLOCK;
+extern unsigned char NEAR_HELPER_CALLS;
+extern unsigned char OPTION_ERROR_LIMIT;
+extern unsigned char OPTION_WARNING_LIMIT;
+extern signed char NAME_LIMIT[];			/* the two bytes behind it are not known */
+extern unsigned char OPTION_NO_AUTODEPEND;
+extern unsigned char COMPILER_MODE;
+extern unsigned char OPTION_COMPILE_VIA_ASM;
+extern unsigned char OPTION_FLAGS;
+extern unsigned int FAR_DATA_THRESHOLD;
 
-extern unsigned char far EDITORKEYS[];			/* 1676:0000, EDITKEYS.ASM */
+extern unsigned char far EDITORKEYS[];			/* EDITKEYS.ASM */
 
 /* the version of the program, with a mark that a program can look for */
 struct {
@@ -59,10 +59,11 @@ struct section *sectionTable = sections;
 char versionText[] = " Version 2.0 ";
 
 /* options of the environment */
-int screenMode = 0xFF;			/* any mode */
+int screenMode = 0xFF;			/* ANY_MODE of STARTUP.C */
 int snowOption = 2;
 int screenSize = 25;
-int emulatorInterrupt = 24;		/* its vector; not an option */
+int dispatchInterrupt = 0x18;		/* not an option, and not of the floating point emulator: the vector through which the compiler
+					   part calls its near routines, an INT and a byte (C0_INT_DISPATCH_HANDLER) */
 int autoSaveDesktop = 1;
 int autoSaveProject = 1;
 int saveHistories = 1;
@@ -80,7 +81,7 @@ int prologKind = PROLOG_DOS;
 int outputKind = OUTPUT_DOS;
 int importLibraryKind = LIBRARY_FROM_DLL;
 int assumeSsIsDs = SS_BY_MODEL;
-char fileFromSwitch[127] = "";
+char sourceDirectories[127] = "";		/* directories in which the debugger looks for a source file: from a switch, and option 326 */
 
 /* the options of the configuration file. Behind a number the size in the file */
 struct option environmentOptions[] = {
@@ -258,7 +259,7 @@ struct option projectOptions[] = {
 	{ 320, 128, programArguments },
 	{ 324, 8, farThresholdText },
 	{ 325, 8, codePackSizeText },
-	{ 326, 127, fileFromSwitch },
+	{ 326, 127, sourceDirectories },
 	{ 323, 5, dottedExtension },
 	{ END_OF_LIST, 0, 0 }
 };

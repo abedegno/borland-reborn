@@ -10,10 +10,10 @@
 #include "INPUTLIN.H"
 #include "DLGFUNCS.H"
 
-extern unsigned char OPTION_ERROR_LIMIT;	/* DS:66A2 */
-extern unsigned char OPTION_WARNING_LIMIT;	/* DS:66A3 */
-extern unsigned char NAME_LIMIT;		/* DS:66A4 */
-extern unsigned FAR_DATA_THRESHOLD;		/* DS:6717 */
+extern unsigned char OPTION_ERROR_LIMIT;
+extern unsigned char OPTION_WARNING_LIMIT;
+extern unsigned char NAME_LIMIT;
+extern unsigned FAR_DATA_THRESHOLD;
 
 #define NOT_SAVED	(-1)
 /* warningsOn as the dialog Compiler Messages found it: its check box changes the variable at once, to show the buttons grey */

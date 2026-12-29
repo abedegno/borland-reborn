@@ -61,7 +61,7 @@ static char offText[] = "O~ff              ";
 static char segmentsText[] = "~Segments         ";
 static char publicsText[] = "~Publics          ";
 static char detailedText[] = "~Detailed         ";
-static char movedBlockText[] = "Output                ";
+static char outputText[] = "Output                ";
 char standardDosExeText[] = "S~tandard DOS EXE ";
 char overlaidDosExeText[] = "O~verlaid DOS EXE ";
 char windowsExeText[] = "Windows E~XE      ";
@@ -91,7 +91,7 @@ static choice outputChoices[] = {
 	{ { 3, 11, 0, HC_OUTPUT_WINDOWS, hintOutputWindows }, windowsExeText, OUTPUT_WINDOWS },
 	{ { 3, 12, 0, HC_OUTPUT_WINDOWS_DLL, hintOutputWindowsDll }, windowsDllText, OUTPUT_DLL }
 };
-static caption outputTitle = { 3, 8, 0, movedBlockText };
+static caption outputTitle = { 3, 8, 0, outputText };
 static radioGroup outputGroup = { &outputKind, 2, 4, outputChoices, &outputTitle };
 static checkBox linkerBoxes[] = {
 	{ { 27, 3, 0, HC_INITIALIZE_SEGMENTS, hintInitializeSegments }, initializeSegmentsText,
@@ -176,12 +176,12 @@ static checkBox debuggerBoxes[] = {
 	  &inspectMethods, 2, 1, 0, 0, 0, 0, 0 }
 };
 static checkGroup debuggerChecks = { 0, 2, debuggerBoxes, &inspectorsTitle };
-static choice choices[] = {
+static choice showNumbersChoices[] = {
 	{ { 22, 6, 0, HC_SHOW_DECIMAL, hintShowDecimal }, showDecimalText, 1 },
 	{ { 22, 7, 0, HC_SHOW_DECIMAL, hintShowHex }, showHexText, 2 },
 	{ { 22, 8, 0, HC_SHOW_DECIMAL, hintShowBoth }, showBothText, 3 }
 };
-static radioGroup group = { &inspectNumbers, 2, 3, choices, 0 };
+static radioGroup showNumbersGroup = { &inspectNumbers, 2, 3, showNumbersChoices, 0 };
 static caption programHeapSizeTitle = { 22, 10, 0, programHeapSizeText };
 static inputField programHeapSizeField = { { 22, 11, 7, HC_PROGRAM_HEAP_SIZE, hintProgramHeapSize },
 	heapSizeText, 20, 0, checkHeap, 0, &programHeapSizeTitle };
@@ -193,7 +193,7 @@ static control debuggerControls[] = {
 	{ CK_RADIO, &sourceDebuggingGroup },
 	{ CK_RADIO, &displaySwappingGroup },
 	{ CK_CHECKS, &debuggerChecks },
-	{ CK_RADIO, &group },
+	{ CK_RADIO, &showNumbersGroup },
 	{ CK_INPUT, &programHeapSizeField },
 	{ CK_TEXT, &kBytesTitle },
 	{ CK_BUTTON, &debuggerOk },

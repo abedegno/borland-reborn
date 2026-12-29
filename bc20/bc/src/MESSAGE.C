@@ -75,6 +75,8 @@
 extern void RTL_ITOA10(int value, char far *text);
 extern int ERROR_COUNT;
 
+#define TOO_MANY_MESSAGES	61	/* the compiler's "Too many error or warning messages" */
+
 /* ---- the variables, in the order in which they lie in _BSS: MESSAGE.H has what they are for */
 unsigned messageIndex;
 unsigned LOGICAL_LINE;
@@ -599,7 +601,7 @@ void far putMessage(char far *arguments, unsigned number, char far *function, un
 	register unsigned at;
 	register int length;
 
-	length = 10;
+	length = ARGUMENTS + 2;		/* the record and the ends of its two texts */
 	newFile = 0;
 	newFunction = 0;
 	if (JOB == EVALUATE_JOB) expressionError(arguments, number);
@@ -733,7 +735,7 @@ int far checkErrors(char far *arguments)
 	 || OPTION_WARNING_LIMIT && OPTION_WARNING_LIMIT <= DIAGNOSTIC_COUNT - (int)ERROR_TOTAL) {
 		++ERROR_TOTAL;
 		++DIAGNOSTIC_COUNT;
-		putMessage(arguments, JOB == LINK_JOB ? linkLimitNumber : 61, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
+		putMessage(arguments, JOB == LINK_JOB ? linkLimitNumber : TOO_MANY_MESSAGES, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
 		return 1;
 	}
 	return 0;
@@ -808,6 +810,6 @@ void far beginLinkerMessages(void)
 	LOGICAL_COLUMN = 0;
 	ERROR_TOTAL = 0;
 	DIAGNOSTIC_COUNT = 0;
-	linkerName(name);
+	linkedProgram(name);
 	addHeader(LINKING_GROUP, name);
 }

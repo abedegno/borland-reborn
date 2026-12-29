@@ -105,7 +105,8 @@ int pushPlace(unsigned pool, register int offset)
 	return offset;
 }
 
-/* takes the last place away, and the free ones before it. The caller pushes the new lowest offset */
+/* takes the last int away and returns it: the lowest offset. Were that one FREE, those before it would go too, until one is not; nothing
+   is seen to leave a free one last. The caller pushes the new lowest offset */
 int popLowestOffset(unsigned pool)
 {
 	int offset;
@@ -177,7 +178,7 @@ int putIntoData(unsigned *pool, void far *data, int size)
 		return putIntoData(pool, data, size);
 	}
 	RTL_MEMMOVE(base + (lowest - size), data, size);
-	oldSize = findEmptySlot(handle, lowest - size);
+	oldSize = findEmptySlot(handle, lowest - size);		/* the place: the variable is free here */
 	pushPlace(handle, lowest - size);
 	return oldSize;
 }
@@ -248,6 +249,7 @@ int nextUsedInPool(unsigned pool, register int *number)
 	return p[0] - *number;
 }
 
+/* where the data of a place are */
 int offsetInPool(unsigned pool, int place)
 {
 	int far *p = (int far *)handleAddress(pool);
@@ -298,6 +300,7 @@ void getTheTextOfItem(register unsigned pool, int item, int which, char far *to,
 	RTL_MEMMOVE(to, IN_POOL(pool, offset), size);
 }
 
+/* gives a file this state of its window: over the one that it has, or in a new place */
 void replaceWindowOfItem(register int item, struct windowState far *state)
 {
 	int offset, new;
@@ -323,6 +326,7 @@ void readProjectFile(register int item, struct projectFile far *to)
 	getTheTextOfItem(itemWindows, item, ITEM_WINDOW, (char far *)&to->window, sizeof(struct windowState));
 }
 
+/* frees one text of a file, or its window, and puts the new one into the pool */
 void renewItemText(register unsigned *pool, int item, int which, void far *text, int size)
 {
 	int place;
@@ -332,6 +336,7 @@ void renewItemText(register unsigned *pool, int item, int which, void far *text,
 	ITEM(item).places[which] = place;
 }
 
+/* writes a file with all its texts over record `item` */
 void fillItemRecord(struct projectFile far *from, register int item)
 {
 	RTL_MEMMOVE(&ITEM(item), from, offsetof(struct projectItem, places));
@@ -415,6 +420,7 @@ int isListChangedSince(int place, long made)
 	return 0;
 }
 
+/* puts a file at the end of a list; a full list grows by MORE_FILES */
 void appendToFileList(int place, int file, long time)
 {
 	struct dependencies far *list;
@@ -453,6 +459,7 @@ int whereInList(int place, char *name)
 	return -1;
 }
 
+/* how many files a list has */
 int countListFiles(int place)
 {
 	struct dependencies far *list;
@@ -619,6 +626,7 @@ int countOfFiles(void)
 	return count;
 }
 
+/* after the records are read from the project file, which does not have the pool of the windows: their places there mean nothing */
 void dropAllWindows(void)
 {
 	struct projectItem far *p;
@@ -627,7 +635,8 @@ void dropAllWindows(void)
 		for (p = (struct projectItem far *)handleAddress(projectItems); p->flags != ITEM_LAST; p++) p->places[ITEM_WINDOW] = 0;
 }
 
-/* makes a short record from the long one, in its place: a byte with the length of the name and its 0, the name, and the state of the window. Returns its size */
+/* makes a short record from the long one, in its place: a byte with the length of the name and its 0, the name, and the state of the window. Returns its size.
+   Nothing in the IDE calls it; packWindows() makes its record itself, without the byte of the length */
 int condenseWindowState(struct projectFile far *file)
 {
 	char far *to;
@@ -645,7 +654,8 @@ int condenseWindowState(struct projectFile far *file)
 /* ---- changing the project */
 
 /* adds a file before `item`, or changes what the file has that is there. A project has only one .DEF file, and one with resources; the user is told so.
-   Returns the number of the file. bug (read, not run): for the first file of all that is not set */
+   Returns the number of the file.
+   bug (read, not run): for the first file of a project, when the list is made here, `found` is never set and the result is what its register had */
 int updateItem(struct projectFile far *file, int item, int what)
 {
 	int size = 0, sameKind = 0, otherResource = 0;
@@ -711,6 +721,7 @@ int updateItem(struct projectFile far *file, int item, int what)
 	return found;
 }
 
+/* takes a file out of the project, with what it has in the pools; for one that the window shows the date of the list is set */
 void takeOutAFile(register int item)
 {
 	int size = 0;
@@ -776,7 +787,7 @@ void copyStateOfWindow(windowHandle window, struct windowState far *state)
 {
 	struct windowState far *to;
 
-	to = ADDRESS(FP_SEG(lockHandle(FP_SEG(state))), FP_OFF(state));
+	to = ADDRESS(FP_SEG(fixHandle(FP_SEG(state))), FP_OFF(state));
 	window = farAddress(window);
 	to->cursor.line = WINDOW->cursor.line;
 	to->cursor.column = WINDOW->cursor.column;
@@ -843,6 +854,7 @@ void applyToWindow(windowHandle window, struct windowState far *from)
 	WINDOW->flags |= state.blockHidden;
 }
 
+/* puts an editor window where the project has kept it for its file, or at the start of the text */
 void showKeptState(windowHandle window)
 {
 	int item;
@@ -854,6 +866,7 @@ void showKeptState(windowHandle window)
 	else applyToWindow(window, 0L);
 }
 
+/* the file of this name, when the project has it, gets this state of its window. Nothing in the IDE calls it */
 void setNamedWindow(char *name, struct windowState *state)
 {
 	int item;
@@ -901,11 +914,13 @@ int isListed(void)
 	return currentItem >= 0 ? 1 : 0;
 }
 
+/* the walk is over: no file is being made */
 void stopMaking(void)
 {
 	currentItem = NO_CURRENT_ITEM;
 }
 
+/* the name of the file that is being made, or an empty text */
 void getCurrentFileName(register char *name)
 {
 	if (currentItem == NO_CURRENT_ITEM) *name = 0;
@@ -923,6 +938,7 @@ void deleteListOfItem(register int item)
 	if (ITEM(item).dependencies != 0) releaseData(knownFiles, ITEM(item).dependencies);
 }
 
+/* the file that is being made loses the list of what it depends on, and with sizesToo its sizes and lines */
 void dropResults(int sizesToo)
 {
 	if (currentItem >= 0 && ITEM(currentItem).dependencies != 0) {
@@ -1070,6 +1086,7 @@ void closeCompilation(int ok)
 	}
 }
 
+/* when one file is compiled alone: it is the one that is being made, if the project has it */
 void setCurrentItem(char *name)
 {
 	newDependencies = 0;
@@ -1101,12 +1118,14 @@ void packWholeProject(void)
 
 /* ---- the file that is being made */
 
+/* its flags; 0 when it is not of the project */
 int currentFlagsOfItem(void)
 {
 	if (currentItem >= 0) return ITEM(currentItem).flags;
 	else return 0;
 }
 
+/* its options, its output and its translator; empty when it is not of the project */
 void getLocalOptions(register char *to)
 {
 	if (currentItem >= 0) getTheTextOfItem(itemTexts, currentItem, ITEM_OPTIONS, to, 0);
@@ -1125,11 +1144,13 @@ void translatorOfItem(register char *to)
 	else *to = 0;
 }
 
+/* when the list of the files was last changed, as DOS packs a time */
 long getListChange(void)
 {
 	return ((projectDate far *)farAddress(&projectChanged))->when;
 }
 
+/* frees the list of the files and the three pools: there is no project */
 void closeAllPools(void)
 {
 	if (projectItems != 0) freeHandle(projectItems);

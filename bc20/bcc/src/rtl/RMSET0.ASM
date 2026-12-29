@@ -1,7 +1,7 @@
 ; /* target: CODE_40_RMSET0 */
 ; /* opts: /ml */
 ;
-; CODE_40:00CC..00E3, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; void pascal itoa10(char far *buf, int v): makes v a long and calls the signed
 ; core RTL_LTOA_CORE; retf 6.
 

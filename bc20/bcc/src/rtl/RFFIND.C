@@ -8,20 +8,21 @@
    DTA at the caller's ffblk.  findfirst takes a path that may contain
    wildcards and an attribute mask; findnext continues the search recorded
    in the ffblk.  Callers: FILE_TIME (FILETIME.C), CONFIG and DRVLINK. */
-/* Segment 0A86:0002..005B (CODE_25 through CODE_26:000B), Borland run-time library findfirst and findnext
+/* Borland run-time library findfirst and findnext
    with pascal calling.  Each sets the DTA to the ffblk through RTL_DOS_CALL_PTR
    (RDOSPTR, DOS 1Ah), then calls DOS 4Eh / 4Fh; returns 0, or -1 with
    errno set.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
+#define DOS_SET_DTA 0x1A                /* DOS function: set the disk transfer area */
 struct ffblk;                           /* DOS find record (dir.h) */
-extern int errno;                       /* DS:0000 */
+extern int errno;
 extern int far pascal RTL_DOS_CALL_PTR(int function,void far *pointer,int unused);
 /* findfirst: finds the first file matching path and attrib; returns 0, or -1 with errno set. */
 int far pascal FINDFIRST(char far *path,struct ffblk far *ffblk,int attrib)
 {
-    RTL_DOS_CALL_PTR(0x1A,ffblk,0);
+    RTL_DOS_CALL_PTR(DOS_SET_DTA,ffblk,0);
     asm push ds
     asm lds dx,path
     asm mov cx,attrib
@@ -37,7 +38,7 @@ found:
 /* findnext: finds the next matching file; returns 0, or -1 with errno set. */
 int far pascal FINDNEXT(struct ffblk far *ffblk)
 {
-    RTL_DOS_CALL_PTR(0x1A,ffblk,0);
+    RTL_DOS_CALL_PTR(DOS_SET_DTA,ffblk,0);
     asm mov ah,4Fh
     asm int 21h
     asm jae found

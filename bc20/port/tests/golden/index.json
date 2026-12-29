@@ -28,7 +28,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 87: Undefined structure 'ffblk'",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 91: Undefined structure 'ffblk'",
   "files": [
    "T.OBJ"
   ],
@@ -65,7 +65,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\CONFIG.H 4: Unable to open include file 'dos.h'\nError C:\\PROJ\\CONFIG.H 5: Unable to open include file 'dir.h'\nError t.c 33: Undefined symbol 'MAXDRIVE' in function READ_CONFIG_AND_ARGS\nError t.c 33: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 40: Undefined symbol 'MAXDIR' in function READ_CONFIG_AND_ARGS\nError t.c 40: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 41: Undefined symbol 'MAXPATH' in function READ_CONFIG_AND_ARGS\nError t.c 41: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 101: Type mismatch in parameter 2 in call to 'RTL_READ' in function READ_CONFIG_AND_ARGS\nError t.c 171: Undefined structure 'ffblk' in function FILE_TEST\nError t.c 171: Size of 'info' is unknown or zero in function FILE_TEST\n*** 11 errors in Compile ***",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\CONFIG.H 4: Unable to open include file 'dos.h'\nError C:\\PROJ\\CONFIG.H 5: Unable to open include file 'dir.h'\nError t.c 38: Undefined symbol 'MAXDRIVE' in function READ_CONFIG_AND_ARGS\nError t.c 38: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 45: Undefined symbol 'MAXDIR' in function READ_CONFIG_AND_ARGS\nError t.c 45: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 46: Undefined symbol 'MAXPATH' in function READ_CONFIG_AND_ARGS\nError t.c 46: Array must have at least one element in function READ_CONFIG_AND_ARGS\nError t.c 107: Type mismatch in parameter 2 in call to 'RTL_READ' in function READ_CONFIG_AND_ARGS\nError t.c 178: Undefined structure 'ffblk' in function FILE_TEST\nError t.c 178: Size of 'info' is unknown or zero in function FILE_TEST\n*** 11 errors in Compile ***",
   "files": [],
   "source": "bcc/src/driver/CONFIG.C",
   "status": 1
@@ -82,7 +82,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\DRVLINK.H 4: Unable to open include file 'dos.h'\nError C:\\PROJ\\DRVLINK.H 5: Unable to open include file 'dir.h'\nError t.c 260: Undefined symbol 'MAXEXT' in function FILE_APPEND_CALLBACK\nError t.c 260: Array must have at least one element in function FILE_APPEND_CALLBACK\nError t.c 261: Undefined symbol 'MAXFILE' in function FILE_APPEND_CALLBACK\nError t.c 261: Array must have at least one element in function FILE_APPEND_CALLBACK\nError t.c 524: Undefined structure 'ffblk' in function EXPAND_WILDCARDS\nError t.c 524: Size of 'search' is unknown or zero in function EXPAND_WILDCARDS\nError t.c 530: Undefined symbol 'ff_name' in function EXPAND_WILDCARDS\n*** 9 errors in Compile ***",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nError C:\\PROJ\\DRVLINK.H 4: Unable to open include file 'dos.h'\nError C:\\PROJ\\DRVLINK.H 5: Unable to open include file 'dir.h'\nError t.c 264: Undefined symbol 'MAXEXT' in function FILE_APPEND_CALLBACK\nError t.c 264: Array must have at least one element in function FILE_APPEND_CALLBACK\nError t.c 265: Undefined symbol 'MAXFILE' in function FILE_APPEND_CALLBACK\nError t.c 265: Array must have at least one element in function FILE_APPEND_CALLBACK\nError t.c 529: Undefined structure 'ffblk' in function EXPAND_WILDCARDS\nError t.c 529: Size of 'search' is unknown or zero in function EXPAND_WILDCARDS\nError t.c 535: Undefined symbol 'ff_name' in function EXPAND_WILDCARDS\n*** 9 errors in Compile ***",
   "files": [],
   "source": "bcc/src/driver/DRVLINK.C",
   "status": 1
@@ -855,7 +855,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 62: Undefined structure 'ffblk'",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 63: Undefined structure 'ffblk'",
   "files": [
    "T.OBJ"
   ],
@@ -1111,7 +1111,7 @@
    "-IC:\\SRC;C:\\INCLUDE;C:\\PROJ",
    "T.C"
   ],
-  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 90: Nonportable pointer conversion in function RMAIN13C\nWarning t.c 96: Nonportable pointer conversion in function RMAIN13C\nWarning t.c 98: Nonportable pointer conversion in function RMAIN13C",
+  "console": "Borland C++  Version 2.0 Copyright (c) 1991 Borland International\nt.c:\nWarning t.c 87: Nonportable pointer conversion in function RMAIN13C\nWarning t.c 93: Nonportable pointer conversion in function RMAIN13C\nWarning t.c 95: Nonportable pointer conversion in function RMAIN13C",
   "files": [
    "T.OBJ"
   ],

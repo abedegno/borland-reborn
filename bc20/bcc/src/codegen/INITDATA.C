@@ -4,16 +4,15 @@
    from long double, addresses through hooks); reports illegal initialisation. Map of all
    sources: docs/SOURCE-MAP.md. */
 /* Overview: writes the bytes of one constant initialiser value, for static data. The
-   value is an already folded expression node: an integer or pointer constant (EXPR_OP 2),
-   a floating constant (op 3, held as a 10-byte long double in the node from EXPR_LEFT on
-   and narrowed with RTL_LDOUBLE_TO_FLOAT or RTL_LDOUBLE_TO_DOUBLE), or the address of a
-   symbol (op 0x32 over a symbol node, op 1, possibly under ops 0x35, probably casts),
+   value is an already folded expression node: an integer or pointer constant (EOP_CONST),
+   a floating constant (EOP_REAL_CONST, held as a 10-byte long double in the node from
+   EXPR_LEFT on and narrowed with RTL_LDOUBLE_TO_FLOAT or RTL_LDOUBLE_TO_DOUBLE), or the
+   address of a symbol (EOP_ADDR over an EOP_SYMBOL node, under any number of EOP_CAST),
    which goes out through WORD_HOOK (near address) or ALT_HOOK (far address) so the output
    layer can add a fixup. Anything else is reported as MSG_ILLEGAL_INITIALIZATION. Bytes go
    either to the data byte pool (EMIT_VALUE, BYTEPOOL.C) or to the current output through
-   BYTE_HOOK. Value kinds (KIND.H): 1-2 chars, 3-6 shorts and ints, 13 near pointer, 14 _seg
-   pointer, 21 enum, 7-8 longs, 15-16 far and huge pointers, 9-11 float, double, long double.
-   The expression pool is reset at the end (RESET_EXPR_POOL_HOOK). */
+   BYTE_HOOK. A constant of another kind (void, array, struct) writes no byte and gives no
+   message. The expression pool is reset at the end (RESET_EXPR_POOL_HOOK). */
 #include <dos.h>
 #include "MSG.H"
 #include "EXPROP.H"
@@ -32,10 +31,11 @@ extern void far pascal RTL_LDOUBLE_TO_FLOAT(void far *,void far *);
 extern void far pascal RTL_LDOUBLE_TO_DOUBLE(void far *,void far *);
 /* EMIT_INITIALIZER_VALUE: emits constant expression 'node' as initialiser bytes, low byte
    first; 'direct' non-zero sends them to the data byte pool (EMIT_VALUE), zero to
-   BYTE_HOOK. Probably reached through a back-end hook (it is static and far). */
+   BYTE_HOOK. No call of it is in this file: it is static and far, so it can only be
+   reached through a pointer. */
 static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int direct)
 {
-    unsigned int value;
+    unsigned int inner;
     EmitByte emit;
     unsigned char single[4],wide[8],extended[10];
     int index;
@@ -43,12 +43,12 @@ static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int dir
     else emit=BYTE_HOOK;
     if(EXPR_W(node,EXPR_OP)==EOP_CONST) {
         switch(EXPR_W(node,EXPR_KIND)) {
-        case 1: case 2:
+        case TK_CHAR: case TK_UCHAR:
             emit(EXPR_B(node,EXPR_VALUE));break;
-        case 3: case 4: case 5: case 6: case 13: case 14: case 21:
+        case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR: case TK_SEG_PTR: case TK_ENUM:
             emit(EXPR_B(node,EXPR_VALUE));
             emit(EXPR_L(node,EXPR_LEFT)>>8);break;
-        case 7: case 8: case 15: case 16:
+        case TK_LONG: case TK_ULONG: case TK_FAR_PTR: case TK_HUGE_PTR:
             emit(EXPR_B(node,EXPR_VALUE));
             emit(EXPR_L(node,EXPR_LEFT)>>8);
             emit(EXPR_L(node,EXPR_LEFT)>>16);
@@ -56,38 +56,38 @@ static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int dir
         }
     } else if(EXPR_W(node,EXPR_OP)==EOP_REAL_CONST) {
         switch(EXPR_W(node,EXPR_KIND)) {
-        case 9:
+        case TK_FLOAT:
             RTL_MEMMOVE(extended,MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT),10);
             RTL_LDOUBLE_TO_FLOAT(extended,single);
             for(index=0;index<4;index++) emit(single[index]);
             break;
-        case 10:
+        case TK_DOUBLE:
             RTL_MEMMOVE(extended,MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT),10);
             RTL_LDOUBLE_TO_DOUBLE(extended,wide);
             for(index=0;index<8;index++) emit(wide[index]);
             break;
-        case 11:
+        case TK_LDOUBLE:
             for(index=0;index<10;index++) {
                 emit(((unsigned char far *)MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT))[index]);
             }
         }
     } else {
-        value=node;
-        while(EXPR_W(value,EXPR_OP)==EOP_CAST) value=EXPR_W(value,EXPR_LEFT);
-        if(EXPR_W(value,EXPR_OP)!=EOP_ADDR ||
-           EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_OP)!=EOP_SYMBOL)
+        inner=node;
+        while(EXPR_W(inner,EXPR_OP)==EOP_CAST) inner=EXPR_W(inner,EXPR_LEFT);
+        if(EXPR_W(inner,EXPR_OP)!=EOP_ADDR ||
+           EXPR_W(EXPR_W(inner,EXPR_LEFT),EXPR_OP)!=EOP_SYMBOL)
             REPORT_ERROR(MSG_ILLEGAL_INITIALIZATION);
         else {
-            value=EXPR_W(value,EXPR_LEFT);
+            inner=EXPR_W(inner,EXPR_LEFT);
             switch(EXPR_W(node,EXPR_KIND)) {
             /* A _seg pointer cannot be initialised with an address: fatal error (if REPORT_FATAL ever
                returned, the case would fall into the near-address hook). */
-            case 14:
+            case TK_SEG_PTR:
                 REPORT_FATAL(MSG_ILLEGAL_INITIALIZATION);
-            case 3: case 4: case 5: case 6: case 13: case 21:
-                WORD_HOOK(EXPR_W(value,EXPR_LEFT),EXPR_W(value,EXPR_RIGHT));break;
-            case 7: case 8: case 15: case 16:
-                ALT_HOOK(EXPR_W(value,EXPR_LEFT),EXPR_W(value,EXPR_RIGHT));break;
+            case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR: case TK_ENUM:
+                WORD_HOOK(EXPR_W(inner,EXPR_LEFT),EXPR_W(inner,EXPR_RIGHT));break;
+            case TK_LONG: case TK_ULONG: case TK_FAR_PTR: case TK_HUGE_PTR:
+                ALT_HOOK(EXPR_W(inner,EXPR_LEFT),EXPR_W(inner,EXPR_RIGHT));break;
             default:
                 REPORT_ERROR(MSG_ILLEGAL_INITIALIZATION);
             }

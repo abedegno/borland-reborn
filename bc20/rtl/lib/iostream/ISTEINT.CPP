@@ -3,7 +3,7 @@
 #include <iostream.h>
 
 /* Reads a long and converts it; the number is left alone if that fails.
-   bug: a number out of range loses its high bits without a sign of trouble. */
+   bug (seen by running): a number out of range loses its high bits without a sign of trouble. */
 istream& cdecl istream::operator>> (int& number)
 {
     long value;

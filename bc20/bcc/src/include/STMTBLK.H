@@ -5,7 +5,7 @@
 #include "DATA.H"
 
 /* The segment words of the pools. */
-struct PoolBank { unsigned int segment,spare,used,limit; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };
 typedef char PoolBankSizeCheck[(sizeof(struct PoolBank)==8)?1:-1];
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int EXPR_POOL_SEG;
 /* CONTEXT_SEG names its first WORD; &CONTEXT_SEG carries the real Bank8 address. */

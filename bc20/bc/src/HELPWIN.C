@@ -26,7 +26,7 @@ extern int absolute(int value);
 /* what the marked block does when the cursor moves */
 #define BLOCK_ENDS	0
 #define BLOCK_GROWS	1		/* the end that moves goes with the cursor */
-#define NEARER_END	2		/* the end that is nearer to the cursor goes there */
+#define NEARER_END	2		/* the upper end goes to a cursor before the block, else the lower end: moveNearer() */
 int markFollows;
 int isInDialog;				/* no block here, and other keys leave */
 struct helpPage *page;

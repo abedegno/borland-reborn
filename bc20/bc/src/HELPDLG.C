@@ -16,7 +16,7 @@
 #define NO_USE		0x200		/* a flag that WINDOW.C does not look at */
 #define HINT_ITEM	2		/* the item of hintStatus that has the hint */
 
-extern statusItem far *shownStatusText;		/* DS:95B0 */
+extern statusItem far *shownStatusText;		/* EVENTS.C: what the status line shows; 0 makes it draw again */
 
 int helpNumber = HELP_ON_HELP;
 struct helpPage pageInDialog = { 0 };
@@ -137,7 +137,7 @@ static void closePane(struct window near *window)
 {
 	hidePage(0);
 	closePage();
-	clearRecord(window);
+	removeThenActivateNext(window);
 }
 
 int hitOnHelp(void far *control, int column, int row)

@@ -28,7 +28,7 @@ OUTPUT_BUFFER_SIZE	equ	0800h	; the bytes WRITE_OUT_OUTPUT writes at a time
 OUTPUT_BUFFER	equ	03544h	; the text of the map file
 OUTPUT_BUFFER_END	equ	03D44h
 NAME_HASH_BYTES	equ	01000h	; the hash table of the names, a word for each value
-DATA_BUFFER_STEP	equ	0800h	; GROW_DATA_BUFFER makes the buffer larger by this
+DATA_BUFFER_STEP	equ	0800h	; GROW_POOL makes the buffer larger by this
 DEF_HASH_TABLE	equ	02428h	; the hash table of the .DEF file reader: 200h bytes
 DEF_FILE_BUFFER	equ	02628h	; the text of the .DEF file: 800h bytes
 DEF_TOKEN_TEXT	equ	02E28h	; the word or number read last: its length and 7Fh bytes
@@ -145,7 +145,7 @@ FIELD_ALLOWS_OVERLAYS	equ	15Bh	; The current field takes /o and /v markers, for 
 CONFIG_FILE_STATE	equ	15Ch	; TLINK.CFG state: FFh not found yet (READ_FIELD looks for it again on each field), 1 being read, 0 done.
 GRPDEF_FIRST_SEGMENT	equ	160h	; Set by GRPDEF so only its first segment updates 164h.
 INPUT_IS_LIBRARY	equ	161h	; The file being read is a library, set by LIBRARY_HEADER.
-LAST_LEDATA_SEGMENT	equ	162h	; Communal record (COMMUNAL_LIST_SEG, FIND_EXTERNAL_LINK_ENTRY) of the current module for the external named by the last LEDATA whose segment index is above 4000h, FFFFh none; FIXUPP adds to its CM_RELOC_COUNT when DATA_SEGMENT_ENTRY is FFFFh.
+LAST_LEDATA_COMMUNAL	equ	162h	; Communal record (COMMUNAL_LIST_SEG, FIND_EXTERNAL_LINK_ENTRY) of the current module for the external named by the last LEDATA whose segment index is above 4000h, FFFFh none; FIXUPP adds to its CM_RELOC_COUNT when DATA_SEGMENT_ENTRY is FFFFh.
 LAST_NEEDED_SEGMENT	equ	164h	; Highest segment index of the module that must be kept, used by MODEND to trim the segment table.
 SEGDEF_COUNT	equ	166h	; Count of SEGDEF records seen in the current module.
 DATA_SEGMENT_ENTRY	equ	168h	; Segment entry of the current LEDATA or LIDATA record, FFFFh when none.
@@ -187,7 +187,7 @@ TARGET_THREAD_METHOD	equ	232h	; Methods of the four target threads, one byte eac
 TARGET_THREAD_INDEX	equ	236h	; Indexes of the four target threads, one word each.
 FRAME_THREAD_METHOD	equ	23Eh	; Methods of the four frame threads, one byte each.
 FRAME_THREAD_INDEX	equ	242h	; Indexes of the four frame threads, one word each.
-OVERLAY_FIXUP_TARGET	equ	24Ah	; Name entry of the fixup target when it is a floating-point fixup name, FIARQQ..FJCRQQ (FIND_FP_FIXUP_NAME); NE_FLOAT_OSFIXUP makes FIARQQ..FIWRQQ NE OS fixups.
+FP_FIXUP_NAME	equ	24Ah	; Name entry of the fixup target when it is a floating-point fixup name, FIARQQ..FJCRQQ (FIND_FP_FIXUP_NAME); NE_FLOAT_OSFIXUP makes FIARQQ..FIWRQQ NE OS fixups.
 LIBRARY_FILE_SIZE	equ	250h	; Size of the library file being read, low word.
 NO_EXT_DICTIONARY	equ	254h	; Set by option /e or when no extended dictionary can be used.
 LIBRARY_SAVED_POS	equ	255h	; File position to return to when the extended dictionary is not used, low word.
@@ -237,7 +237,7 @@ LOCAL_SYMBOLS_FILL	equ	389h	; Offset of the next free byte in the local symbol b
 LOCAL_LIST_FILL	equ	38Bh	; Offset of the next free word in the local symbol offset list.
 MODULE_FIRST_SYMBOL	equ	38Dh	; Number of the module's first global debug symbol, or 0 before one is seen.
 MODULE_TYPE_BASE	equ	38Fh	; Base added to the module's type indices of 18h and above.
-DEBUG_NAME_OFFSET	equ	391h	; Debug name number of the symbol WRITE_DEBUG_SYMBOL writes, from its name's NM_DEBUG_NAME (WRITE_DEBUG_NAME); 0 = DEBUG_SYMBOL_VALUE looks the name up (DEBUG_NAME_LOOKUP).
+SYMBOL_DEBUG_NAME	equ	391h	; Debug name number of the symbol WRITE_DEBUG_SYMBOL writes, from its name's NM_DEBUG_NAME (WRITE_DEBUG_NAME); 0 = DEBUG_SYMBOL_VALUE looks the name up (DEBUG_NAME_LOOKUP).
 LINNUM_LAST_SEGMENT	equ	393h	; Segment index of the last LINNUM record, or FFFFh for none.
 DEBUG_SEGMENT_RECORD	equ	395h	; Offset of the record found by FIND_DEBUG_SEGMENT in the debug segment table.
 DEBUG_SEGMENT_BASE	equ	397h	; Offset in its frame (SG_OFFSET) of the segment FIND_DEBUG_SEGMENT found, added to scope and coverage offsets.
@@ -247,7 +247,7 @@ MEMBER_LIST_INDEX	equ	39Dh	; Index where the current member list starts.
 MODULE_SOURCE_BASE	equ	39Fh	; Source file count before this module, added to its source file indices.
 MODULE_CLASS_BASE	equ	3A1h	; Base added to the module's class indices.
 LAST_CLASS_INDEX	equ	3A3h	; Rebased class index of the last kind 2Eh type record.
-LAST_CLASS_TYPE	equ	3A5h	; Word taken from the last kind 2Eh type record, stored into the next class entry.
+LAST_CLASS_NAME	equ	3A5h	; Name number (DET_NAME) of the last kind 2Eh type record, which P2_COMENT_ED stores as the name of the next class entry (DEC_NAME).
 HAS_SCOPE_CLASSES	equ	3A8h	; Nonzero when a class record appeared inside a scope, so scope class entries are written.
 TYPE_MAP_LOW	equ	3AAh	; Segment of the type renumbering table for the lower range of type indices.
 TYPE_MAP_HIGH	equ	3ACh	; Segment of the type renumbering table above 8000h entries, or FFFFh when unused.
@@ -282,14 +282,14 @@ DATA_SEGMENT_OVERLAY	equ	3F0h	; Overlay number or frame high byte of the held da
 DATA_RECORD_KIND	equ	3F1h	; Kind of data record held: 0 LEDATA, 1 LIDATA, FFh none.
 RELOC_FILE_POS	equ	3F2h	; Low word of the file position where the next EXE relocation is written.
 START_MODULE	equ	3F6h	; Module entry whose MODEND gives the start address, or FFFFh.
-NE_MODULE_REF_COUNT	equ	3F8h	; Byte size of the NE imported-names table (COLLECT_MODULE_TABLE's names plus the leading zero byte), 0 with no imports; not a count (that is NE_MODREF_COUNT).
+NE_IMPORTED_NAMES_SIZE	equ	3F8h	; Byte size of the NE imported-names table (COLLECT_MODULE_TABLE's names plus the leading zero byte), 0 with no imports.
 SEGMENT_ALIGN_MASK	equ	3FAh	; Segment alignment minus one, from the /A option or 0Fh.
 DGROUP_ENTRY	equ	3FCh	; Entry DGROUP's name refers to, or FFFFh when DGROUP is not defined.
 HEADER_PARAGRAPHS	equ	3FEh	; Size of the EXE header in paragraphs, added to frames to get file positions.
 RELOC_ENTRY_SIZE	equ	400h	; Bytes written per relocation, 2 for DOS or 8 for NE.
 RELOC_ENTRY_BUFFER	equ	402h	; Address of the buffer holding the relocation entry to write, 660h or 6F1h.
-FIRST_OVERLAY_SEGMENT	equ	404h	; Frame entry (pool 79Ah) of the first overlay, set by ASSIGN_FRAMES; FFFFh with no overlays.
-OVERLAY_STUB_FRAME	equ	406h	; Paragraph of the first overlay (FIRST_OVERLAY_SEGMENT), from which the stub headers count each overlay's offset.
+FIRST_OVERLAY_FRAME	equ	404h	; Frame entry (pool 79Ah) of the first overlay, set by ASSIGN_FRAMES; FFFFh with no overlays.
+FIRST_OVERLAY_PARAGRAPH	equ	406h	; Paragraph of the first overlay (FIRST_OVERLAY_FRAME), from which the stub headers count each overlay's offset.
 EXEINFO_SEGMENT	equ	408h	; Segment entry of the _EXEINFO_ segment made for the overlay manager tables.
 SEGTABLE_PARAGRAPH	equ	40Ah	; Paragraph of the overlay manager's segment table, or FFFFh.
 EXE_DATE_MONTH_DAY	equ	40Ch	; Month and day from DOS for __EXEDATE__.
@@ -324,10 +324,10 @@ OVYDATA_NAME	equ	450h	; Name entry of @OVYDATA.
 STUBSEG_NAME	equ	452h	; Name entry of STUBSEG.
 EXEINFO_NAME	equ	454h	; Name entry of _EXEINFO_.
 OVRINFO_NAME	equ	456h	; Name entry of OVRINFO.
-SEGTABLE_NAME	equ	458h	; Symbol entry of __SEGTABLE__ when it is found (OVERLAY_PUBLICS_FOUND 1).
-SEGTABEND_NAME	equ	45Ah	; Symbol entry of __SEGTABEND__ when it is found (OVERLAY_PUBLICS_FOUND 2).
-EXENAME_NAME	equ	45Ch	; Symbol entry of __EXENAME__ when it is found (OVERLAY_PUBLICS_FOUND 4).
-EXEDATE_NAME	equ	45Eh	; Symbol entry of __EXEDATE__ when it is found (OVERLAY_PUBLICS_FOUND 8).
+SEGTABLE_SYMBOL	equ	458h	; Symbol entry of __SEGTABLE__ when it is found (OVERLAY_PUBLICS_FOUND 1).
+SEGTABEND_SYMBOL	equ	45Ah	; Symbol entry of __SEGTABEND__ when it is found (OVERLAY_PUBLICS_FOUND 2).
+EXENAME_SYMBOL	equ	45Ch	; Symbol entry of __EXENAME__ when it is found (OVERLAY_PUBLICS_FOUND 4).
+EXEDATE_SYMBOL	equ	45Eh	; Symbol entry of __EXEDATE__ when it is found (OVERLAY_PUBLICS_FOUND 8).
 WEP_NAME	equ	472h	; Name entry of WEP.
 UNDERSCORE_WEP_NAME	equ	474h	; Name entry of __WEP.
 OVRTRAP_FRAME	equ	476h	; Frame of __OVRTRAP__, or FFFFh when there is none.
@@ -379,8 +379,8 @@ DEBUG_EXTENSION_SIZE	equ	506h	; Debug header field: size of the header extension
 DEBUG_CLASSES_COUNT	equ	508h	; Debug header extension: number of C++ class entries.
 DEBUG_PARENTS_COUNT	equ	50Ah	; Debug header extension: number of class parent list words.
 DEBUG_OVERLOADS_COUNT	equ	50Eh	; Debug header extension: number of overload entries.
-DEBUG_CLASSES_COPY	equ	512h	; Debug header extension: copy of the class count, nonzero when class data is present.
-DEBUG_EE_TOTAL_SIZE	equ	514h	; Debug header extension: total of the COMENT EEh sizes of all modules.
+DEBUG_MODEXT_COUNT	equ	512h	; Debug header extension (DH_MODULE_CLASSES_COUNT): number of the modules' 8 byte class records (DEBUG_MODEXT_RECORD), the module count when there are classes or overloads, else 0 (SUM_DEBUG_COUNTS).
+DEBUG_COVERAGE_SIZE	equ	514h	; Debug header extension (DH_COVERAGE_SIZE): total of the COMENT EEh (coverage) sizes of all modules.
 DEBUG_INFO_SIZE	equ	516h	; Size of the debug information after the header, a doubleword.
 MODULE_NAME	equ	528h	; Current module record: its name; the record starts here and is copied to the module entry.
 MODULE_SEGMENT_BASE	equ	52Ah	; Current module: base of its 10 byte segment entries for segment indexes.
@@ -400,13 +400,13 @@ MODULE_DEBUG_SEGMENTS	equ	54Eh	; Current module: count of segment indexes newly 
 MODULE_CORRELATIONS	equ	550h	; Current module: number of line correlations, counted at each segment change.
 MODULE_CLASS_COUNT	equ	552h	; Current module: number of C++ classes from COMENT EDh.
 MODULE_OVERLOAD_COUNT	equ	554h	; Current module: number of overload entries from COMENT EDh.
-MODULE_COMPILER_INFO	equ	558h	; Current module: flag byte from COMENT EAh, bit 80h set by MODEND.
-MODULE_EE_SIZE	equ	55Ah	; Current module: sizes summed from its COMENT EEh records.
-MODULE_DEBUG_BLOCK_COUNT	equ	55Ch	; Count of the current module's entries in the debug table at segment 3B4h, sorted at module end and kept as a maximum in 3C6h.
+MODULE_COMPILE_FLAGS	equ	558h	; Current module: flag byte from COMENT EAh, bit 80h set by MODEND.
+MODULE_COVERAGE_SIZE	equ	55Ah	; Current module: sizes summed from its COMENT EEh (coverage) records.
+MODULE_COVERAGE_COUNT	equ	55Ch	; Current module: count of its COMENT EEh coverage records (the entries of COVERAGE_BUFFER_PTR, sorted at module end); the largest is kept in MAX_COVERAGE_RECORDS.
 OVERLAY_ENTRY_LOCATION	equ	660h	; Place of the current overlay entry, DI plus 3E8h, kept by OVERLAY_ENTRY_AT.
 FBOV_DATA_SIZE	equ	666h	; Low word of the overlay data size in the FBOV header at 662h.
 STUB_HEADER_INT3F	equ	670h	; First word of the 32 byte overlay stub header, the INT 3Fh opcode from 47Ch.
-STUB_OVERLAY_FILE_POS	equ	674h	; Dword in the stub header: the overlay's offset in bytes from the first overlay (OVERLAY_STUB_FRAME); high word at 676h.
+STUB_OVERLAY_FILE_POS	equ	674h	; Dword in the stub header: the overlay's offset in bytes from the first overlay (FIRST_OVERLAY_PARAGRAPH); high word at 676h.
 STUB_CODE_SIZE	equ	678h	; Size of the overlay's code in the stub header.
 STUB_FIXUP_BYTES	equ	67Ah	; Bytes of relocations of the overlay, twice the relocation count, in the stub header.
 STUB_ENTRY_COUNT	equ	67Ch	; Number of 5 byte stub entries following the stub header.
@@ -446,17 +446,18 @@ NE_TARGET_OS	equ	6D3h	; Target operating system byte of the NE header.
 IMPORT_ENTRY_NAME	equ	6DDh	; Name of the entry in its module, first word of the 12 byte import record.
 IMPORT_MODULE_NAME	equ	6DFh	; Name entry of the module an import comes from, or the export's name.
 IMPORT_ORDINAL	equ	6E1h	; Ordinal of the import or export, zero when it is by name.
-IMPORT_FLAGS	equ	6E3h	; Word of the import record always cleared before NEW_IMPORT.
+IMPORT_REFERENCED	equ	6E3h	; Word of the import record that becomes IMP_REFERENCED: cleared before NEW_IMPORT, FFFFh once the import is used.
 IMPORT_SYMBOL	equ	6E5h	; Internal name entry of the import, whose symbol is marked imported.
 NE_SEG_FILE_SECTOR	equ	6E9h	; File place in alignment units of the NE segment table entry being built.
 NE_SEG_FILE_LENGTH	equ	6EBh	; Length in the file of the NE segment table entry being built.
 NE_SEG_FLAGS	equ	6EDh	; Flags of the NE segment table entry being built.
 NE_SEG_MIN_ALLOC	equ	6EFh	; Minimum allocation size of the NE segment table entry being built.
-OVL_ENTRY_TYPE	equ	6F1h	; Type byte of the entry record passed to WRITE_RELOCATION, from the fixup location or 5.
-OVL_ENTRY_FLAGS	equ	6F2h	; Flags byte of the entry record passed to WRITE_RELOCATION.
-OVL_ENTRY_LOCATION	equ	6F3h	; Place of the fixup, DI plus 3E8h, in the entry record.
-OVL_ENTRY_TARGET	equ	6F5h	; Target segment or overlay name index of the entry record.
-OVL_ENTRY_OFFSET	equ	6F7h	; Target offset of the entry record.
+NE_RELOC_TYPE	equ	6F1h	; The 8-byte NE relocation record that WRITE_RELOCATION writes (NE_RELOC_TYPE..NE_RELOC_OFFSET). Its source type: 0 low byte, 2 segment, 3 far pointer, 5 offset (an OMF offset fixup, 1, becomes 5).
+NE_RELOC_FLAGS	equ	6F2h	; Target kind of the NE relocation record: 0 internal reference, 1 import by ordinal, 2 import by name, 3 OS fixup; 4 added: additive.
+NE_RELOC_LOCATION	equ	6F3h	; Offset of the fixup in its segment (DI plus DATA_RECORD_OFFSET) in the NE relocation record.
+NE_RELOC_TARGET	equ	6F5h	; First target word of the NE relocation record: segment number (FFh: movable, through the entry table), module reference index of an import, or OS fixup number.
+NE_RELOC_OFFSET	equ	6F7h	; Second target word of the NE relocation record: offset in the segment, entry ordinal, import ordinal or offset of the import's name.
+NB02_SIGNATURE	equ	6F9h	; 16 bytes built by FINISH_DEBUG_HEADER for a new executable with debug information: 'NB02' and twelve bytes FFh.
 NAME_POOL_TOP	equ	714h	; Next free offset in the first pool of the name list whose records start at 712h.
 NAME_POOL_SEGMENTS	equ	716h	; Segments of the four name pools, eight bytes apart, picked by the low two bits of a name entry.
 NAME_LIST_CURRENT_POOL	equ	718h	; Pool record the name list currently allocates from.
@@ -593,7 +594,7 @@ IMPORT_LIST	equ	76A2h	; Head of the list of import records.
 EXPORT_COUNT	equ	76A4h	; Number of exports.
 UNNUMBERED_EXPORT_COUNT	equ	76A6h	; Number of exports given no ordinal.
 FILE_MODULE_NAME	equ	76A8h	; Name entry built from the output file name, cached for the default module name.
-DEF_APP_TYPE	equ	76AAh	; Kind of program the .DEF file makes, returned by FIND_MODULE_KIND.
+DEF_TARGET_OS	equ	76AAh	; Target operating system for the NE header: the EXETYPE keyword's value (1 OS/2, 2 Windows, 3 DOS 4), 1 without EXETYPE; without a .DEF file 2 for a Windows link, else 1 (DEF_FILL_DEFAULTS). FIND_EXETYPE_OS returns it.
 DEF_SEGMENT_LIST_TAIL	equ	76ABh	; Last entry of the SEGMENTS list.
 EXPORT_LIST_TAIL	equ	76ADh	; Last record of the export list.
 IMPORT_LIST_TAIL	equ	76AFh	; Last record of the import list.

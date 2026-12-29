@@ -13,25 +13,24 @@
    reached only by one jump is moved right after it (MOVE_TARGET_AFTER_JUMP);
    'conditional jump over an unconditional jump' becomes one inverted conditional jump
    (MERGE_JUMP_OVER_JUMP); switch cases that go to the default are removed. Blocks with
-   CNODE_FLAGS 0x100 ('jump fixed') keep their jump. Scope entry and exit blocks (kinds 1
-   and 2) are skipped over when looking for the next or previous block of code. Several
-   functions use raw word indexes into a block: [0] kind, [1] CNODE_JUMP_REFS, [6]
-   CNODE_NEXT, [7] CNODE_PREV, [8] CNODE_TARGET. */
+   BLOCKF_JUMP_FIXED keep their jump. Scope entry and exit blocks are skipped over when
+   looking for the next or previous block of code. */
 #include <dos.h>
 #include "DATA.H"
+#include "OPCODE.H"
 #include "POOL.H"
 
 
 static void far pascal RESOLVE_JUMP_TARGETS(void);
-static unsigned int near pascal FIND_REAL_TARGET(unsigned int value);
+static unsigned int near pascal FIND_REAL_TARGET(unsigned int node);
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
 /* RESOLVE_JUMP_TARGETS: first pass: replaces each jump target and switch case target by
-   FIND_REAL_TARGET; inline-assembler blocks (kind 5) get 0x7FFF references so they are
-   never removed (probably because asm text may refer to them), scope blocks 1. Second pass:
-   unlinks and frees the label blocks (kind 3); a label at the very end becomes an empty
-   code block instead. With JUMP_OPT_KEEP_EMPTY_BLOCKS set the removal stops at the first
-   label. */
+   FIND_REAL_TARGET; inline-assembler blocks get 0x7FFF references so they are never
+   removed (inferred: the text of the statement may name them), scope blocks 1. Second
+   pass: unlinks and frees the label blocks; a label at the very end becomes an empty
+   code block with one more reference instead, and the pass ends there. With
+   JUMP_OPT_KEEP_EMPTY_BLOCKS set the removal stops at the first label. */
 static void far pascal RESOLVE_JUMP_TARGETS(void)
 {
     unsigned int next;
@@ -40,21 +39,21 @@ static void far pascal RESOLVE_JUMP_TARGETS(void)
     while(node!=0) {
         next=CNODE_W(node,CNODE_NEXT);
         switch(CNODE_W(node,CNODE_KIND)) {
-        case 5:
+        case BLOCK_ASM:
             CNODE_W(node,CNODE_JUMP_REFS)=0x7FFF;
-        case 0:
-            if(CNODE_W(node,CNODE_JUMP_KIND)!=0) {
+        case BLOCK_CODE:
+            if(CNODE_W(node,CNODE_JUMP_KIND)!=JUMP_NONE) {
                 CNODE_W(node,CNODE_TARGET)=FIND_REAL_TARGET(CNODE_W(node,CNODE_TARGET));
             }
             break;
-        case 4:
+        case BLOCK_SWITCH:
             CNODE_W(node,CNODE_TARGET)=FIND_REAL_TARGET(CNODE_W(node,CNODE_TARGET)); member=CNODE_W(node,CNODE_CASE_LIST);
             while(member!=0) {
                 SWCASE_W(member,SWCASE_TARGET)=FIND_REAL_TARGET(SWCASE_W(member,SWCASE_TARGET));
                 member=SWCASE_W(member,SWCASE_NEXT);
             }
             break;
-        case 1: case 2:
+        case BLOCK_SCOPE_ENTRY: case BLOCK_SCOPE_EXIT:
             CNODE_W(node,CNODE_JUMP_REFS)=1;
         }
         node=next;
@@ -62,12 +61,12 @@ static void far pascal RESOLVE_JUMP_TARGETS(void)
     node=CODE_BLOCK_LIST_HEAD;
     while(node!=0) {
         next=CNODE_W(node,CNODE_NEXT);
-        if(CNODE_W(node,CNODE_KIND)==3) {
+        if(CNODE_W(node,CNODE_KIND)==BLOCK_LABEL) {
             if(JUMP_OPT_KEEP_EMPTY_BLOCKS!=0) break;
             if(CNODE_W(node,CNODE_NEXT)!=0) {
                 CNODE_W(CNODE_W(node,CNODE_NEXT),CNODE_PREV)=CNODE_W(node,CNODE_PREV);
             } else {
-                CNODE_W(node,CNODE_KIND)=0; CNODE_W(node,CNODE_JUMP_REFS)++;break;
+                CNODE_W(node,CNODE_KIND)=BLOCK_CODE; CNODE_W(node,CNODE_JUMP_REFS)++;break;
             }
             if(CNODE_W(node,CNODE_PREV)!=0) {
                 CNODE_W(CNODE_W(node,CNODE_PREV),CNODE_NEXT)=CNODE_W(node,CNODE_NEXT);
@@ -81,18 +80,18 @@ static void far pascal RESOLVE_JUMP_TARGETS(void)
 }
 
 
-static int near pascal IS_JUMP_ONLY_BLOCK(register unsigned int value);
+static int near pascal IS_JUMP_ONLY_BLOCK(register unsigned int node);
 int far pascal IS_BLOCK_EMPTY(register unsigned int node);
-static int near pascal IS_SKIPPABLE_JUMP_TARGET(unsigned int value);
-static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned int stop,register unsigned int node);
+static int near pascal IS_SKIPPABLE_JUMP_TARGET(unsigned int node);
+static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned int jumper,register unsigned int target);
 static void near pascal MERGE_JUMP_OVER_JUMP(unsigned int first, unsigned int second);
-static void near pascal RETARGET_JUMP(register unsigned int first, unsigned int second);
-void far pascal UNLINK_NODE(register unsigned int value);
+static void near pascal RETARGET_JUMP(register unsigned int node, unsigned int target);
+void far pascal UNLINK_NODE(register unsigned int node);
 static unsigned int near pascal NEXT_CODE_NODE(register unsigned int node);
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int JUMP_OPT_CHANGED;
 extern void far pascal NESTING_CHECK(void);
 /* OPTIMIZE_JUMPS: the main loop described in the overview, over the current function's
-   block list; 'candidate' is the next block of code after the current one (_SI). */
+   block list; 'candidate' is the next block of code after the current one. */
 void far pascal OPTIMIZE_JUMPS(void)
 {
     unsigned int node,candidate,child,next,member,previous;
@@ -104,13 +103,13 @@ void far pascal OPTIMIZE_JUMPS(void)
             while (IS_SKIPPABLE_JUMP_TARGET(node)) {
                 RETARGET_JUMP(node,(CNODE_W(CNODE_W(node,CNODE_TARGET),CNODE_NEXT)));
             }
-            if (CNODE_W(node,CNODE_KIND)==0 || CNODE_W(node,CNODE_KIND)==4) {
+            if (CNODE_W(node,CNODE_KIND)==BLOCK_CODE || CNODE_W(node,CNODE_KIND)==BLOCK_SWITCH) {
                 if (CNODE_W(node,CNODE_JUMP_KIND) && IS_JUMP_ONLY_BLOCK(CNODE_W(node,CNODE_TARGET))) {
-                    if (!(CNODE_W(node,CNODE_FLAGS)&0x100)) RETARGET_JUMP(node,(CNODE_W(CNODE_W(node,CNODE_TARGET),CNODE_TARGET)));
+                    if (!(CNODE_W(node,CNODE_FLAGS)&BLOCKF_JUMP_FIXED)) RETARGET_JUMP(node,(CNODE_W(CNODE_W(node,CNODE_TARGET),CNODE_TARGET)));
                 }
             }
             candidate=NEXT_CODE_NODE(node);
-            if (CNODE_W(node,CNODE_JUMP_KIND)==1 && !(CNODE_W(node,CNODE_FLAGS)&0x100)) {
+            if (CNODE_W(node,CNODE_JUMP_KIND)==JUMP_JMP && !(CNODE_W(node,CNODE_FLAGS)&BLOCKF_JUMP_FIXED)) {
                 while (candidate && CNODE_W(candidate,CNODE_JUMP_REFS)==0) {
                     UNLINK_NODE(candidate);
                     next=CNODE_W(node,CNODE_NEXT);
@@ -123,34 +122,34 @@ void far pascal OPTIMIZE_JUMPS(void)
                fixed' flag). With a jump: a jump to the next block is removed; an unconditional jump
                to a block with one reference may pull that block up behind it; a conditional jump
                followed by an empty unconditional jump may be merged with it. */
-            case 0: case 5:
-                if (CNODE_W(node,CNODE_JUMP_KIND)==0) {
-                    if (CNODE_W(node,CNODE_OP_COUNT)==0 && CNODE_W(node,CNODE_KIND)==0 && CNODE_W(node,CNODE_JUMP_REFS)==0)
+            case BLOCK_CODE: case BLOCK_ASM:
+                if (CNODE_W(node,CNODE_JUMP_KIND)==JUMP_NONE) {
+                    if (CNODE_W(node,CNODE_OP_COUNT)==0 && CNODE_W(node,CNODE_KIND)==BLOCK_CODE && CNODE_W(node,CNODE_JUMP_REFS)==0)
                         UNLINK_NODE(node);
-                    else if (CNODE_W(node,CNODE_KIND)!=5 && candidate && CNODE_W(candidate,CNODE_KIND)==0 &&
+                    else if (CNODE_W(node,CNODE_KIND)!=BLOCK_ASM && candidate && CNODE_W(candidate,CNODE_KIND)==BLOCK_CODE &&
                              CNODE_W(candidate,CNODE_OP_COUNT)==0 && CNODE_W(candidate,CNODE_TARGET)!=candidate &&
-                             CNODE_W(candidate,CNODE_JUMP_KIND)==1) {
-                        CNODE_W(node,CNODE_JUMP_KIND)=1;
-                        CNODE_W(node,CNODE_FLAGS)|=CNODE_W(candidate,CNODE_FLAGS)&0x100;
+                             CNODE_W(candidate,CNODE_JUMP_KIND)==JUMP_JMP) {
+                        CNODE_W(node,CNODE_JUMP_KIND)=JUMP_JMP;
+                        CNODE_W(node,CNODE_FLAGS)|=CNODE_W(candidate,CNODE_FLAGS)&BLOCKF_JUMP_FIXED;
                         CNODE_W(node,CNODE_TARGET)=CNODE_W(candidate,CNODE_TARGET);
                         ++CNODE_W(CNODE_W(node,CNODE_TARGET),CNODE_JUMP_REFS);
                         JUMP_OPT_CHANGED=1;
                     }
                     break;
                 }
-                if (CNODE_W(node,CNODE_FLAGS)&0x100) break;
+                if (CNODE_W(node,CNODE_FLAGS)&BLOCKF_JUMP_FIXED) break;
                 if (candidate && CNODE_W(node,CNODE_TARGET)==candidate) {
                     --CNODE_W(candidate,CNODE_JUMP_REFS);
-                    CNODE_W(node,CNODE_JUMP_KIND)=0;
+                    CNODE_W(node,CNODE_JUMP_KIND)=JUMP_NONE;
                     CNODE_W(node,CNODE_TARGET)=0;
                     JUMP_OPT_CHANGED=1;
                     break;
                 }
-                if (CNODE_W(node,CNODE_JUMP_KIND)==1) {
+                if (CNODE_W(node,CNODE_JUMP_KIND)==JUMP_JMP) {
                     candidate=CNODE_W(node,CNODE_TARGET);
                     if (CNODE_W(candidate,CNODE_JUMP_REFS)==1)
                         MOVE_TARGET_AFTER_JUMP(node,candidate);
-                } else if (candidate && CNODE_W(candidate,CNODE_JUMP_KIND)==1 && IS_BLOCK_EMPTY(candidate)) {
+                } else if (candidate && CNODE_W(candidate,CNODE_JUMP_KIND)==JUMP_JMP && IS_BLOCK_EMPTY(candidate)) {
                     MERGE_JUMP_OVER_JUMP(node,candidate);
                     next=CNODE_W(node,CNODE_NEXT);
                 }
@@ -158,7 +157,7 @@ void far pascal OPTIMIZE_JUMPS(void)
             /* Switch block: cases whose target only jumps are retargeted; cases that go to the
                default target are taken out of the list; with no cases left the block becomes a code
                block that jumps to the default. */
-            case 4:
+            case BLOCK_SWITCH:
                 previous=0;
                 for (member=CNODE_W(node,CNODE_CASE_LIST);member;member=SWCASE_W(member,SWCASE_NEXT)) {
                     child=SWCASE_W(member,SWCASE_TARGET);
@@ -180,8 +179,8 @@ void far pascal OPTIMIZE_JUMPS(void)
                         previous=member;
                 }
                 if (CNODE_W(node,CNODE_CASE_LIST)==0) {
-                    CNODE_W(node,CNODE_KIND)=0;
-                    CNODE_W(node,CNODE_JUMP_KIND)=1;
+                    CNODE_W(node,CNODE_KIND)=BLOCK_CODE;
+                    CNODE_W(node,CNODE_JUMP_KIND)=JUMP_JMP;
                     JUMP_OPT_CHANGED=1;
                     break;
                 }
@@ -192,12 +191,12 @@ void far pascal OPTIMIZE_JUMPS(void)
 }
 
 
-/* IS_JUMP_ONLY_BLOCK: true when 'value' is an empty code block (IS_BLOCK_EMPTY) whose only
+/* IS_JUMP_ONLY_BLOCK: true when 'node' is an empty code block (IS_BLOCK_EMPTY) whose only
    effect is an unconditional jump to another block. */
-static int near pascal IS_JUMP_ONLY_BLOCK(register unsigned int value)
+static int near pascal IS_JUMP_ONLY_BLOCK(register unsigned int node)
 {
-    if (value && CNODE_W(value, CNODE_KIND) == 0 && CNODE_W(value, CNODE_JUMP_KIND) == 1 &&
-        IS_BLOCK_EMPTY(value) && CNODE_W(value, CNODE_TARGET) != value)
+    if (node && CNODE_W(node, CNODE_KIND) == BLOCK_CODE && CNODE_W(node, CNODE_JUMP_KIND) == JUMP_JMP &&
+        IS_BLOCK_EMPTY(node) && CNODE_W(node, CNODE_TARGET) != node)
         return 1;
     else
         return 0;
@@ -207,15 +206,15 @@ static int near pascal IS_JUMP_ONLY_BLOCK(register unsigned int value)
 struct Descriptor { unsigned char prefix[3];long flags;unsigned char tail[12]; };
 extern struct Descriptor OPCODE_DESCRIPTOR_TABLE[];
 /* IS_BLOCK_EMPTY: true when code block 'node' produces no instructions: no ops, a single
-   unreferenced op whose table flags are all 0, or only dead ops (COP_FLAGS 0x40). Other
-   kinds are never empty. */
+   op whose table flags are all 0 in a block that no jump targets, or only dead ops
+   (COPF_DEAD). Blocks of other kinds are never empty. */
 int far pascal IS_BLOCK_EMPTY(register unsigned int node)
 {
     unsigned int offset;
     struct Descriptor near *entry;
     register unsigned int slot;
     unsigned int count;
-    if(CNODE_W(node,CNODE_KIND)!=0) return 0;
+    if(CNODE_W(node,CNODE_KIND)!=BLOCK_CODE) return 0;
     if(CNODE_W(node,CNODE_OP_COUNT)==0) return 1;
     if(CNODE_W(node,CNODE_OP_COUNT)==1 && CNODE_W(node,CNODE_JUMP_REFS)==0) {
         offset=CNODE_W(node,CNODE_FIRST_OP)<<2;
@@ -225,7 +224,7 @@ int far pascal IS_BLOCK_EMPTY(register unsigned int node)
     count=CNODE_W(node,CNODE_OP_COUNT);
     slot=CNODE_W(node,CNODE_FIRST_OP)<<2;
     while(count!=0) {
-        if(!((unsigned int)COP_B(slot,COP_FLAGS)&0x40)) return 0;
+        if(!((unsigned int)COP_B(slot,COP_FLAGS)&COPF_DEAD)) return 0;
         count--;
         slot+=4;
     }
@@ -233,19 +232,19 @@ int far pascal IS_BLOCK_EMPTY(register unsigned int node)
 }
 
 
-/* IS_SKIPPABLE_JUMP_TARGET: true when block 'value' jumps to a block that can be jumped
+/* IS_SKIPPABLE_JUMP_TARGET: true when block 'node' jumps to a block that can be jumped
    past: a scope entry or exit block, or an empty code block that falls through to a next
    block. */
-static int near pascal IS_SKIPPABLE_JUMP_TARGET(register unsigned int value)
+static int near pascal IS_SKIPPABLE_JUMP_TARGET(register unsigned int node)
 {
-    if (!value || !*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, value + CNODE_JUMP_KIND)))
+    if (!node || !*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node + CNODE_JUMP_KIND)))
         return 0;
-    value = *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, value + CNODE_TARGET));
-    if (*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, value)) == 1 ||
-        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, value)) == 2)
+    node = *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node + CNODE_TARGET));
+    if (*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node)) == BLOCK_SCOPE_ENTRY ||
+        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node)) == BLOCK_SCOPE_EXIT)
         return 1;
-    if (CNODE_W(value, CNODE_KIND) == 0 && IS_BLOCK_EMPTY(value) &&
-        CNODE_W(value, CNODE_JUMP_KIND) == 0 && CNODE_W(value, CNODE_NEXT) != 0)
+    if (CNODE_W(node, CNODE_KIND) == BLOCK_CODE && IS_BLOCK_EMPTY(node) &&
+        CNODE_W(node, CNODE_JUMP_KIND) == JUMP_NONE && CNODE_W(node, CNODE_NEXT) != 0)
         return 1;
     else
         return 0;
@@ -254,23 +253,23 @@ static int near pascal IS_SKIPPABLE_JUMP_TARGET(register unsigned int value)
 
 #define BLOCK_KIND(r) (*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,(r))))
 
-/* FIND_REAL_TARGET: from jump target 'value', skips labels, scope blocks and empty code
+/* FIND_REAL_TARGET: from jump target 'node', skips labels, scope blocks and empty code
    blocks that fall through, and returns the first block that does something (the last
    block of the list if it runs off the end). That block gets one more reference and
-   CNODE_FLAGS 0x10 (register contents unknown when it is entered). */
-static unsigned int near pascal FIND_REAL_TARGET(register unsigned int value)
+   BLOCKF_REGS_UNKNOWN (register contents unknown when it is entered). */
+static unsigned int near pascal FIND_REAL_TARGET(register unsigned int node)
 {
-    for (; value; value = CNODE_W(value, CNODE_NEXT)) {
-        if (BLOCK_KIND(value) == 3 || BLOCK_KIND(value) == 1 || BLOCK_KIND(value) == 2)
+    for (; node; node = CNODE_W(node, CNODE_NEXT)) {
+        if (BLOCK_KIND(node) == BLOCK_LABEL || BLOCK_KIND(node) == BLOCK_SCOPE_ENTRY || BLOCK_KIND(node) == BLOCK_SCOPE_EXIT)
             continue;
-        if (BLOCK_KIND(value) != 0 || CNODE_W(value, CNODE_JUMP_KIND) != 0 || !IS_BLOCK_EMPTY(value))
+        if (BLOCK_KIND(node) != BLOCK_CODE || CNODE_W(node, CNODE_JUMP_KIND) != JUMP_NONE || !IS_BLOCK_EMPTY(node))
             break;
     }
-    if (!value)
-        value = CODE_BLOCK_LIST_TAIL;
-    CNODE_W(value, CNODE_JUMP_REFS)++;
-    CNODE_W(value, CNODE_FLAGS) |= 0x10;
-    return value;
+    if (!node)
+        node = CODE_BLOCK_LIST_TAIL;
+    CNODE_W(node, CNODE_JUMP_REFS)++;
+    CNODE_W(node, CNODE_FLAGS) |= BLOCKF_REGS_UNKNOWN;
+    return node;
 }
 #undef BLOCK_KIND
 
@@ -281,9 +280,9 @@ static void near pascal ADD_TARGET_REF(unsigned int node);
 static void near pascal ADD_TARGET_REF(unsigned int node)
 {
     register unsigned int cursor=node;
-    register unsigned int linked;
-    linked=((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,cursor))[8];
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,linked))[1]++;
+    register unsigned int target;
+    target=((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,cursor))[CNODE_TARGET/2];
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,target))[CNODE_JUMP_REFS/2]++;
 }
 
 
@@ -293,62 +292,64 @@ static void near pascal DROP_TARGET_REF(register unsigned int node);
 static void near pascal DROP_TARGET_REF(register unsigned int node)
 {
     ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,
-        ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,node))[8]))[1]--;
+        ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,node))[CNODE_TARGET/2]))[CNODE_JUMP_REFS/2]--;
 }
 
 
 static unsigned int near pascal PREV_CODE_NODE(register unsigned int node);
-/* MOVE_TARGET_AFTER_JUMP: block 'stop' jumps unconditionally to 'node', its only
-   reference. If the block of code before 'node' ends with an unconditional jump (so
-   nothing falls into 'node'), the run of unreferenced blocks from 'node' up to the first
-   one ending in an unconditional jump is moved to just after 'stop', which then falls
-   into it instead of jumping. If that run ends at 'stop' itself, the whole run is a loop
-   nothing else reaches, and its blocks are unlinked. */
-static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned int stop,register unsigned int node)
+/* MOVE_TARGET_AFTER_JUMP: block 'jumper' jumps unconditionally to 'target', and that is
+   the only reference to 'target'. If the block of code before 'target' ends with an
+   unconditional jump (so nothing falls into 'target'), the run of blocks from 'target'
+   through the first block after it that ends in an unconditional jump, none of those
+   after 'target' referenced, is moved to just after 'jumper', which then falls into it
+   instead of jumping. If that
+   run ends at 'jumper' itself, the whole run is a loop nothing else reaches, and its
+   blocks are unlinked. */
+static void near pascal MOVE_TARGET_AFTER_JUMP(unsigned int jumper,register unsigned int target)
 {
     unsigned int previous,next,after;
     register unsigned int cursor;
-    previous=PREV_CODE_NODE(node);
-    if(previous==0 || CNODE_W(previous,CNODE_JUMP_KIND)!=1) return;
-    cursor=CNODE_W(node,CNODE_NEXT);
+    previous=PREV_CODE_NODE(target);
+    if(previous==0 || CNODE_W(previous,CNODE_JUMP_KIND)!=JUMP_JMP) return;
+    cursor=CNODE_W(target,CNODE_NEXT);
     while(cursor!=0) {
         if(CNODE_W(cursor,CNODE_JUMP_REFS)!=0) return;
-        else if(CNODE_W(cursor,CNODE_JUMP_KIND)==1) break;
+        else if(CNODE_W(cursor,CNODE_JUMP_KIND)==JUMP_JMP) break;
         cursor=CNODE_W(cursor,CNODE_NEXT);
     }
     if(cursor==0) return;
-    if(cursor==stop) {
+    if(cursor==jumper) {
         for(;;) {
-            cursor=NEXT_CODE_NODE(node);
-            if(CNODE_W(node,CNODE_JUMP_KIND)!=0 && CNODE_W(node,CNODE_JUMP_KIND)!=1)
-                CNODE_W(CNODE_W(node,CNODE_TARGET),CNODE_JUMP_REFS)--;
-            UNLINK_NODE(node);
-            if(node==stop) break;
-            node=cursor;
+            cursor=NEXT_CODE_NODE(target);
+            if(CNODE_W(target,CNODE_JUMP_KIND)!=JUMP_NONE && CNODE_W(target,CNODE_JUMP_KIND)!=JUMP_JMP)
+                CNODE_W(CNODE_W(target,CNODE_TARGET),CNODE_JUMP_REFS)--;
+            UNLINK_NODE(target);
+            if(target==jumper) break;
+            target=cursor;
         }
     } else {
-        after=CNODE_W(stop,CNODE_NEXT);
+        after=CNODE_W(jumper,CNODE_NEXT);
         next=CNODE_W(cursor,CNODE_NEXT);
-        previous=CNODE_W(node,CNODE_PREV);
+        previous=CNODE_W(target,CNODE_PREV);
         CNODE_W(previous,CNODE_NEXT)=next;
         if(next!=0)
             CNODE_W(next,CNODE_PREV)=previous;
         CNODE_W(cursor,CNODE_NEXT)=after;
         CNODE_W(after,CNODE_PREV)=cursor;
-        CNODE_W(stop,CNODE_NEXT)=node;
-        CNODE_W(node,CNODE_PREV)=stop;
-        CNODE_W(stop,CNODE_JUMP_KIND)=0;
-        CNODE_W(stop,CNODE_TARGET)=0;
+        CNODE_W(jumper,CNODE_NEXT)=target;
+        CNODE_W(target,CNODE_PREV)=jumper;
+        CNODE_W(jumper,CNODE_JUMP_KIND)=JUMP_NONE;
+        CNODE_W(jumper,CNODE_TARGET)=0;
     }
 }
 
 
-int far pascal INVERT_JUMP_CONDITION(unsigned int index);
+int far pascal INVERT_JUMP_CONDITION(unsigned int kind);
 
 /* MERGE_JUMP_OVER_JUMP: 'first' jumps conditionally to the block after 'second', which is
    an empty block with an unconditional jump. The condition of 'first' is inverted and it
    now jumps to the target of 'second', which is unlinked ('jcc L1; jmp L2; L1:' becomes
-   'jncc L2; L1:'). Word 2 is CNODE_JUMP_REFS. */
+   'jncc L2; L1:'). Nothing is done when 'first' jumps elsewhere. */
 static void near pascal MERGE_JUMP_OVER_JUMP(unsigned int first, unsigned int second)
 {
     register unsigned int destination = first;
@@ -364,48 +365,48 @@ static void near pascal MERGE_JUMP_OVER_JUMP(unsigned int first, unsigned int se
     *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, destination + CNODE_TARGET) =
         *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, source + CNODE_TARGET);
     ++*(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,
-        *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, destination + CNODE_TARGET) + 2);
+        *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, destination + CNODE_TARGET) + CNODE_JUMP_REFS);
     *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, destination + CNODE_JUMP_KIND) =
         INVERT_JUMP_CONDITION(*(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, destination + CNODE_JUMP_KIND));
     UNLINK_NODE(source);
 }
 
 
-/* INVERT_JUMP_CONDITION: the jump kind with the opposite condition, from
-   JUMP_CONDITION_INVERSE_TABLE. */
-int far pascal INVERT_JUMP_CONDITION(unsigned int index)
+/* INVERT_JUMP_CONDITION: the jump kind (JUMP_) with the opposite condition of 'kind',
+   from JUMP_CONDITION_INVERSE_TABLE. */
+int far pascal INVERT_JUMP_CONDITION(unsigned int kind)
 {
-    return JUMP_CONDITION_INVERSE_TABLE[index];
+    return JUMP_CONDITION_INVERSE_TABLE[kind];
 }
 
 
 extern unsigned int JUMP_OPT_CHANGED;
 
-/* RETARGET_JUMP: makes block 'first' jump to 'second' instead, moving the reference count. */
-static void near pascal RETARGET_JUMP(register unsigned int first, unsigned int second)
+/* RETARGET_JUMP: makes block 'node' jump to 'target' instead, moving the reference count. */
+static void near pascal RETARGET_JUMP(register unsigned int node, unsigned int target)
 {
-    DROP_TARGET_REF(first);
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, first))[8] = second;
-    ADD_TARGET_REF(first);
+    DROP_TARGET_REF(node);
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_TARGET/2] = target;
+    ADD_TARGET_REF(node);
     JUMP_OPT_CHANGED = 1;
 }
 
 
-/* UNLINK_NODE: takes block 'value' out of the function's list (fixing the head and tail)
+/* UNLINK_NODE: takes block 'node' out of the function's list (fixing the head and tail)
    and, if it was a jump-only block, drops its reference on its target. The block is not
    freed. */
-void far pascal UNLINK_NODE(register unsigned int value)
+void far pascal UNLINK_NODE(register unsigned int node)
 {
-    if (value == CODE_BLOCK_LIST_HEAD)
-        CODE_BLOCK_LIST_HEAD = CNODE_W(value, CNODE_NEXT);
-    if (value == CODE_BLOCK_LIST_TAIL)
-        CODE_BLOCK_LIST_TAIL = CNODE_W(value, CNODE_PREV);
-    if (IS_JUMP_ONLY_BLOCK(value))
-        DROP_TARGET_REF(value);
-    if (CNODE_W(value, CNODE_PREV) != 0)
-        CNODE_W(CNODE_W(value, CNODE_PREV), CNODE_NEXT) = CNODE_W(value, CNODE_NEXT);
-    if (CNODE_W(value, CNODE_NEXT) != 0)
-        CNODE_W(CNODE_W(value, CNODE_NEXT), CNODE_PREV) = CNODE_W(value, CNODE_PREV);
+    if (node == CODE_BLOCK_LIST_HEAD)
+        CODE_BLOCK_LIST_HEAD = CNODE_W(node, CNODE_NEXT);
+    if (node == CODE_BLOCK_LIST_TAIL)
+        CODE_BLOCK_LIST_TAIL = CNODE_W(node, CNODE_PREV);
+    if (IS_JUMP_ONLY_BLOCK(node))
+        DROP_TARGET_REF(node);
+    if (CNODE_W(node, CNODE_PREV) != 0)
+        CNODE_W(CNODE_W(node, CNODE_PREV), CNODE_NEXT) = CNODE_W(node, CNODE_NEXT);
+    if (CNODE_W(node, CNODE_NEXT) != 0)
+        CNODE_W(CNODE_W(node, CNODE_NEXT), CNODE_PREV) = CNODE_W(node, CNODE_PREV);
     JUMP_OPT_CHANGED = 1;
 }
 
@@ -419,8 +420,8 @@ static unsigned int near pascal NEXT_CODE_NODE(register unsigned int node)
         if(!node)
             return node;
         switch(CNODE_W(node,CNODE_KIND)) {
-        case 1:
-        case 2:
+        case BLOCK_SCOPE_ENTRY:
+        case BLOCK_SCOPE_EXIT:
             break;
         default:
             return node;
@@ -437,8 +438,8 @@ static unsigned int near pascal PREV_CODE_NODE(register unsigned int node)
         if(!node)
             return node;
         switch(CNODE_W(node,CNODE_KIND)) {
-        case 1:
-        case 2:
+        case BLOCK_SCOPE_ENTRY:
+        case BLOCK_SCOPE_EXIT:
             break;
         default:
             return node;

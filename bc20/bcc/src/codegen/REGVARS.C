@@ -8,79 +8,77 @@
    name: FIND_OR_ADD_VARIABLE creates it the first time a front-end symbol is used (the
    symbol remembers its entry through GET/SET_SYMBOL_VARIABLE_HOOK) or makes an unnamed
    temporary; RELEASE_VARIABLE_TABLE forgets all entries after the function. VAR_FLAGS
-   bits: 1 (from flag 0x10 at creation), 2 lives in a register (VAR_REGISTER), 4 must stay
-   in memory, 8 probably declared 'register', 0x20 assigned, 0x40 read, 0x80 (from flag 2 at
+   bits: 1 (from flag 0x10 at creation), VARF_IN_REGISTER (VAR_REGISTER), VARF_IN_MEMORY, 8 probably declared 'register', 0x20 assigned, 0x40 read, 0x80 (from flag 2 at
    creation, probably volatile).
    ASSIGN_REGISTER_VARIABLES (called by GENERATE_FUNCTION_CODE) repeatedly picks the
    variable with the best score among those of the scope tree and gives it a register,
    until no candidate is left. Scores come from the loop-weighted counts of VARUSES.C;
    which registers a variable may take depends on its type and on how it is used. Scope
    entry blocks record the registers taken: CNODE_SCOPE_OWN_REGS for the scope's own
-   variables, CNODE_SCOPE_REG_MASK for registers used in it or in nested scopes.
-   Field names to watch: on scope blocks FIND_BEST_REGISTER_VARIABLE reads offset 4
-   through CNODE_FIRST_OP (really CNODE_SCOPE_REG_MASK, the same offset) and the sibling
-   link through CNODE_SWITCH_HIGH_OP (really CNODE_SCOPE_SIBLING); MARK_BLOCK_TREE_REGISTERS
-   uses raw word indexes 2, 10, 11, 12 for the same scope fields. */
+   variables, CNODE_SCOPE_REG_MASK for registers used in it or in nested scopes. */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "KIND.H"
+#include "OPCODE.H"
 #include "SYMCLASS.H"
 #include "POOL.H"
 
 
-static void near pascal FIND_BEST_REGISTER_VARIABLE(register unsigned int root,unsigned int far *best, unsigned int far *symbol,unsigned int far *node, signed char far *flag);
-static void near pascal MARK_BLOCK_TREE_REGISTERS(register unsigned int node, register unsigned int flags);
+static void near pascal FIND_BEST_REGISTER_VARIABLE(register unsigned int root,unsigned int far *best, unsigned int far *variable,unsigned int far *scope, signed char far *reg);
+static void near pascal MARK_BLOCK_TREE_REGISTERS(register unsigned int node, register unsigned int mask);
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 extern void (far pascal *REGVAR_ASSIGNED_HOOK)(unsigned int,int);
 extern unsigned int far pascal FREE_REGISTER_MASK(void);
 
 /* ASSIGN_REGISTER_VARIABLES: assigns registers to the best-scoring variables of the
-   current function, one at a time, while FREE_REGISTER_MASK leaves registers. For each
-   winner: VAR_FLAGS 2 and VAR_REGISTER are set, the front end is told
+   current function, one at a time, until no variable scores 2 or more; nothing is done
+   when FREE_REGISTER_MASK leaves no register at all. For each winner: VARF_IN_REGISTER
+   and VAR_REGISTER are set, the front end is told
    (REGVAR_ASSIGNED_HOOK), the register is added to FUNCTION_CLAIMED_REG_MASK, to the
    owning scope's CNODE_SCOPE_OWN_REGS, to CNODE_SCOPE_REG_MASK of that scope and all
    enclosing ones, and to every nested scope (MARK_BLOCK_TREE_REGISTERS), so no variable
    whose life overlaps can get it. */
 void far pascal ASSIGN_REGISTER_VARIABLES(void)
 {
-    register unsigned int block,item;
-    unsigned int saved,status,node,symbol,count;
-    signed char flag;
-    saved=FUNCTION_OUTER_SCOPE_BLOCK;
-    status=FREE_REGISTER_MASK();
-    if (!status) return;
+    register unsigned int block,mask;
+    unsigned int root,free,scope,variable,best;
+    signed char reg;
+    root=FUNCTION_OUTER_SCOPE_BLOCK;
+    free=FREE_REGISTER_MASK();
+    if (!free) return;
     for (;;) {
-        node=0;
-        symbol=0;
-        count=1;
-        flag=0;
-        FIND_BEST_REGISTER_VARIABLE(saved,&count,&symbol,&node,&flag);
-        if (!symbol) break;
-        VAR_B(symbol,VAR_FLAGS)|=2;
-        VAR_B(symbol,VAR_REGISTER)=flag;
-        if (VAR_W(symbol,VAR_SYMBOL)) REGVAR_ASSIGNED_HOOK(VAR_W(symbol,VAR_SYMBOL),flag);
-        item=1<<flag;
-        FUNCTION_CLAIMED_REG_MASK|=item;
-        CNODE_W(node,CNODE_SCOPE_OWN_REGS)|=item;
-        for (block=node;block;block=CNODE_W(block,CNODE_SCOPE_PARENT)) {
-            CNODE_W(block,CNODE_SCOPE_REG_MASK)|=item;
+        scope=0;
+        variable=0;
+        best=1;
+        reg=0;
+        FIND_BEST_REGISTER_VARIABLE(root,&best,&variable,&scope,&reg);
+        if (!variable) break;
+        VAR_B(variable,VAR_FLAGS)|=VARF_IN_REGISTER;
+        VAR_B(variable,VAR_REGISTER)=reg;
+        if (VAR_W(variable,VAR_SYMBOL)) REGVAR_ASSIGNED_HOOK(VAR_W(variable,VAR_SYMBOL),reg);
+        mask=1<<reg;
+        FUNCTION_CLAIMED_REG_MASK|=mask;
+        CNODE_W(scope,CNODE_SCOPE_OWN_REGS)|=mask;
+        for (block=scope;block;block=CNODE_W(block,CNODE_SCOPE_PARENT)) {
+            CNODE_W(block,CNODE_SCOPE_REG_MASK)|=mask;
         }
-        MARK_BLOCK_TREE_REGISTERS(CNODE_W(node,CNODE_SCOPE_CHILD),item);
+        MARK_BLOCK_TREE_REGISTERS(CNODE_W(scope,CNODE_SCOPE_CHILD),mask);
     }
 }
 
 
-static unsigned int near pascal REGISTER_VARIABLE_SCORE(register unsigned int symbol,signed char far *flag, register unsigned int mask);
+static unsigned int near pascal REGISTER_VARIABLE_SCORE(register unsigned int variable,signed char far *reg, register unsigned int mask);
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 
 /* FIND_BEST_REGISTER_VARIABLE: walks the scope tree from scope entry block 'root'
    (children and siblings, recursively) and, for each variable owned by a scope, computes
    REGISTER_VARIABLE_SCORE over the registers still free in that scope. The best so far
-   is kept in *best (score), *symbol (variable entry), *node (its scope) and *flag (the
-   register chosen). */
+   is kept in *best (score), *variable (variable entry), *scope (its scope) and *reg (the
+   register chosen). A variable must score more than *best has on entry. */
 static void near pascal FIND_BEST_REGISTER_VARIABLE(register unsigned int root,unsigned int far *best,
-                                    unsigned int far *symbol,unsigned int far *node,
-                                    signed char far *flag)
+                                    unsigned int far *variable,unsigned int far *scope,
+                                    signed char far *reg)
 {
     unsigned int mask;
     signed char selected;
@@ -93,16 +91,16 @@ static void near pascal FIND_BEST_REGISTER_VARIABLE(register unsigned int root,u
                 continue;
             score=REGISTER_VARIABLE_SCORE(entry,&selected,mask);
             if (*best<score) {
-                *symbol=entry;
-                *node=root;
+                *variable=entry;
+                *scope=root;
                 *best=score;
-                *flag=selected;
+                *reg=selected;
             }
         }
     }
     root=CNODE_W(root,CNODE_SCOPE_CHILD);
     while (root) {
-        FIND_BEST_REGISTER_VARIABLE(root,best,symbol,node,flag);
+        FIND_BEST_REGISTER_VARIABLE(root,best,variable,scope,reg);
         root=CNODE_W(root,CNODE_SCOPE_SIBLING);
     }
 }
@@ -113,16 +111,15 @@ static void near pascal FIND_BEST_REGISTER_VARIABLE(register unsigned int root,u
 
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
-/* MARK_BLOCK_TREE_REGISTERS: ORs register mask 'flags' into the register mask (word 2,
-   offset 4) and own-register mask (word 10, offset 0x14) of scope 'node', its siblings
-   (word 12) and all their nested scopes (word 11). */
-static void near pascal MARK_BLOCK_TREE_REGISTERS(register unsigned int node, register unsigned int flags)
+/* MARK_BLOCK_TREE_REGISTERS: ORs register mask 'mask' into CNODE_SCOPE_REG_MASK and
+   CNODE_SCOPE_OWN_REGS of scope 'node', of its siblings and of all their nested scopes. */
+static void near pascal MARK_BLOCK_TREE_REGISTERS(register unsigned int node, register unsigned int mask)
 {
     while (node) {
-        ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[2] |= flags;
-        ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[10] |= flags;
-        MARK_BLOCK_TREE_REGISTERS(((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[11], flags);
-        node = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[12];
+        ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_SCOPE_REG_MASK/2] |= mask;
+        ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_SCOPE_OWN_REGS/2] |= mask;
+        MARK_BLOCK_TREE_REGISTERS(((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_SCOPE_CHILD/2], mask);
+        node = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_SCOPE_SIBLING/2];
     }
 }
 
@@ -141,8 +138,8 @@ static int near pascal LOWEST_SET_BIT_INDEX(unsigned int value)
 extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int far pascal BYTE_REGISTERS_MASK(void);
 
-/* REGISTER_VARIABLE_SCORE: the benefit of keeping variable entry 'symbol' in one of the
-   registers in 'mask'; 0 means 'not a candidate'. Sets *flag to the register chosen.
+/* REGISTER_VARIABLE_SCORE: the benefit of keeping variable entry 'variable' in one of the
+   registers in 'mask'; 0 means 'not a candidate'. Sets *reg to the register chosen.
    Not candidates: entries already in a register, forced to memory or flagged 0x80, an
    entry with flag 1 that repeats the previous entry's symbol (probably the second word of
    a split variable), and types other than char, short, int, near or _seg pointer, enum.
@@ -150,52 +147,53 @@ extern unsigned int far pascal BYTE_REGISTERS_MASK(void);
    count. Word variables prefer BX/SI/DI when used as addresses, the ES class when used
    more often as a segment, and never take the ES class otherwise. The score is the use
    count plus the weights that fit the register chosen, +0x8000 for a variable declared
-   'register' (VAR_FLAGS 8), +2 when its preferred register (VAR_PREFERRED_REG) is free; minus 1 for an
-   auto, or 2 for a parameter without a preferred register (it must be loaded first). */
-static unsigned int near pascal REGISTER_VARIABLE_SCORE(register unsigned int symbol,signed char far *flag,
+   'register' (VAR_FLAGS 8), else +2 when its preferred register (VAR_PREFERRED_REG) is in
+   'mask' (that register is then chosen). A variable that is not a parameter loses 1; a
+   parameter loses nothing, or 2 when its VAR_PREFERRED_REG is 0. */
+static unsigned int near pascal REGISTER_VARIABLE_SCORE(register unsigned int variable,signed char far *reg,
                                      register unsigned int mask)
 {
-    unsigned int total,adjustment,available;
-    if (!symbol) return 0;
-    if (VAR_B(symbol,VAR_FLAGS)&0x86) return 0;
-    if ((VAR_B(symbol,VAR_FLAGS)&1) && symbol>2 && VAR_W(symbol,VAR_SYMBOL)==VAR_W(symbol,-29)) return 0;
-    mask&=~VAR_W(symbol,VAR_EXCLUDED_REGS);
+    unsigned int total,adjustment,byte_regs;
+    if (!variable) return 0;
+    if (VAR_B(variable,VAR_FLAGS)&(VARF_IN_REGISTER|VARF_IN_MEMORY|0x80)) return 0;
+    if ((VAR_B(variable,VAR_FLAGS)&1) && variable>2 && VAR_W(variable,VAR_SYMBOL)==VAR_W(variable,-29)) return 0;
+    mask&=~VAR_W(variable,VAR_EXCLUDED_REGS);
     if (!mask) return 0;
-    switch (VAR_B(symbol,VAR_TYPE_KIND)) {
-    case 1: case 2:
-        available=BYTE_REGISTERS_MASK();
-        if ((available&mask)==0) return 0;
-        if (VAR_W(symbol,VAR_SHIFT_COUNT_USES) && (REG_MASK_CX&mask)) mask&=REG_MASK_CX;
-        *flag=LOWEST_SET_BIT_INDEX(mask);
+    switch (VAR_B(variable,VAR_TYPE_KIND)) {
+    case TK_CHAR: case TK_UCHAR:
+        byte_regs=BYTE_REGISTERS_MASK();
+        if ((byte_regs&mask)==0) return 0;
+        if (VAR_W(variable,VAR_SHIFT_COUNT_USES) && (REG_MASK_CX&mask)) mask&=REG_MASK_CX;
+        *reg=LOWEST_SET_BIT_INDEX(mask);
         break;
-    case 3: case 4: case 5: case 6: case 13: case 14: case 21:
-        if (VAR_W(symbol,VAR_INDEX_WEIGHT) && (REG_MASK_BX_SI_DI&mask)) {
-            if (VAR_W(symbol,VAR_ES_CLASS_WEIGHT)>VAR_W(symbol,VAR_INDEX_WEIGHT) && (REG_MASK_ES&mask))
+    case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR: case TK_SEG_PTR: case TK_ENUM:
+        if (VAR_W(variable,VAR_INDEX_WEIGHT) && (REG_MASK_BX_SI_DI&mask)) {
+            if (VAR_W(variable,VAR_ES_CLASS_WEIGHT)>VAR_W(variable,VAR_INDEX_WEIGHT) && (REG_MASK_ES&mask))
                 mask&=REG_MASK_ES;
             else mask&=REG_MASK_BX_SI_DI;
         } else {
-            if (VAR_W(symbol,VAR_ES_CLASS_WEIGHT) && (REG_MASK_ES&mask)) mask&=REG_MASK_ES;
+            if (VAR_W(variable,VAR_ES_CLASS_WEIGHT) && (REG_MASK_ES&mask)) mask&=REG_MASK_ES;
         }
-        if (VAR_W(symbol,VAR_ES_CLASS_WEIGHT)==0) mask&=~REG_MASK_ES;
+        if (VAR_W(variable,VAR_ES_CLASS_WEIGHT)==0) mask&=~REG_MASK_ES;
         if (!mask) return 0;
-        *flag=LOWEST_SET_BIT_INDEX(mask);
+        *reg=LOWEST_SET_BIT_INDEX(mask);
         break;
     default:
         return 0;
     }
-    if (VAR_B(symbol,VAR_FLAGS)&8) total=0x8000;
+    if (VAR_B(variable,VAR_FLAGS)&8) total=0x8000;
     else {
-        if ((1<<VAR_B(symbol,VAR_PREFERRED_REG))&mask) {
+        if ((1<<VAR_B(variable,VAR_PREFERRED_REG))&mask) {
             total=2;
-            *flag=VAR_B(symbol,VAR_PREFERRED_REG);
+            *reg=VAR_B(variable,VAR_PREFERRED_REG);
         } else total=0;
     }
-    total+=VAR_W(symbol,VAR_USE_COUNT);
-    if (REG_MASK_BX_SI_DI&(1<<*flag)) total+=VAR_W(symbol,VAR_INDEX_WEIGHT);
-    if (REG_MASK_ES&(1<<*flag)) total+=VAR_W(symbol,VAR_ES_CLASS_WEIGHT);
-    if (REG_MASK_CX&(1<<*flag)) total+=VAR_W(symbol,VAR_SHIFT_COUNT_USES);
-    if (VAR_B(symbol,VAR_SYMBOL_KIND)==SC_PARAM) {
-        if (VAR_B(symbol,VAR_PREFERRED_REG)) adjustment=0;
+    total+=VAR_W(variable,VAR_USE_COUNT);
+    if (REG_MASK_BX_SI_DI&(1<<*reg)) total+=VAR_W(variable,VAR_INDEX_WEIGHT);
+    if (REG_MASK_ES&(1<<*reg)) total+=VAR_W(variable,VAR_ES_CLASS_WEIGHT);
+    if (REG_MASK_CX&(1<<*reg)) total+=VAR_W(variable,VAR_SHIFT_COUNT_USES);
+    if (VAR_B(variable,VAR_SYMBOL_KIND)==SC_PARAM) {
+        if (VAR_B(variable,VAR_PREFERRED_REG)) adjustment=0;
         else adjustment=2;
     } else adjustment=1;
     if (total<adjustment) return 0;
@@ -211,49 +209,50 @@ extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
 extern int (far pascal *GET_SYMBOL_KIND_HOOK)(unsigned int);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *, unsigned int);
 
-/* FIND_OR_ADD_VARIABLE: returns the variable-table entry of front-end symbol 'name',
-   creating it on first use, or a new unnamed temporary of type kind 'kind' when 'name' is
-   0 (owned by the outermost scope, symbol kind 5). A new named entry records the
+/* FIND_OR_ADD_VARIABLE: returns the variable-table entry of front-end symbol 'symbol',
+   creating it on first use, or a new unnamed temporary of type kind 'kind' when 'symbol' is
+   0 (owned by the outermost scope, SC_AUTO). A new named entry records the
    symbol's type, type kind, segment, symbol kind (VAR_SYMBOL_KIND: 3/4 global, 5 auto,
    6 parameter) and the current scope. 'flags': 8 the variable was probably declared 'register', 2
    and 0x10 set VAR_FLAGS 0x80 and 1. Globals, and every non-'register' variable under
-   OPTION_REGISTER_VARS 2 (probably -rd, declared register variables only), and parameters
-   under calling convention 4, are marked as staying in memory (4). */
-unsigned int far pascal FIND_OR_ADD_VARIABLE(register unsigned int name, unsigned char kind,
+   OPTION_REGISTER_VARS 2 (probably -rd, declared register variables only), and the
+   parameters of an interrupt function, are marked VARF_IN_MEMORY. Everything but an auto
+   starts with VAR_FLAGS 0x20 (it has a value already). */
+unsigned int far pascal FIND_OR_ADD_VARIABLE(register unsigned int symbol, unsigned char kind,
                                      unsigned char flags)
 {
     register unsigned int variable;
     int category;
-        if (name && (variable = GET_SYMBOL_VARIABLE_HOOK(name), variable))
+        if (symbol && (variable = GET_SYMBOL_VARIABLE_HOOK(symbol), variable))
         return variable;
     variable = POOL_ALLOC(&VARIABLE_TABLE_SEG, 29);
     RTL_MEMSET((void far *)MK_FP(VARIABLE_TABLE_SEG, variable), 0, 29);
-    VAR_W(variable, VAR_SYMBOL) = name;
-    VAR_B(variable, VAR_PREFERRED_REG) = 0xFF;
-    if (name) {
-        SET_SYMBOL_VARIABLE_HOOK(name, variable);
-        VAR_W(variable, VAR_TYPE) = TYPE_HOOK(name);
+    VAR_W(variable, VAR_SYMBOL) = symbol;
+    VAR_B(variable, VAR_PREFERRED_REG) = REG_NONE;
+    if (symbol) {
+        SET_SYMBOL_VARIABLE_HOOK(symbol, variable);
+        VAR_W(variable, VAR_TYPE) = TYPE_HOOK(symbol);
         _AL = GET_TYPE_KIND_HOOK(VAR_W(variable, VAR_TYPE));
         VAR_B(variable, VAR_TYPE_KIND) = _AL;
-        VAR_W(variable, VAR_SEGMENT) = GET_SYMBOL_SEGMENT_HOOK(name);
-        category = GET_SYMBOL_KIND_HOOK(name);
+        VAR_W(variable, VAR_SEGMENT) = GET_SYMBOL_SEGMENT_HOOK(symbol);
+        category = GET_SYMBOL_KIND_HOOK(symbol);
         VAR_B(variable, VAR_SYMBOL_KIND) = _AL;
         VAR_W(variable, VAR_SCOPE_BLOCK) = CURRENT_SCOPE_BLOCK;
-        if (category == 6 && CODEGEN_CALL_CONV == CC_INTERRUPT)
-            VAR_B(variable, VAR_FLAGS) = 4;
+        if (category == SC_PARAM && CODEGEN_CALL_CONV == CC_INTERRUPT)
+            VAR_B(variable, VAR_FLAGS) = VARF_IN_MEMORY;
         else if (flags & 8)
             VAR_B(variable, VAR_FLAGS) = 8;
         else if (OPTION_REGISTER_VARS == 2)
-            VAR_B(variable, VAR_FLAGS) = 4;
-        else if (category != 6 && category != 5)
-            VAR_B(variable, VAR_FLAGS) = 4;
+            VAR_B(variable, VAR_FLAGS) = VARF_IN_MEMORY;
+        else if (category != SC_PARAM && category != SC_AUTO)
+            VAR_B(variable, VAR_FLAGS) = VARF_IN_MEMORY;
         if (flags & 2) {
             VAR_B(variable, VAR_FLAGS) |= 0x80;
         }
         if (flags & 0x10) {
             VAR_B(variable, VAR_FLAGS) |= 1;
         }
-        if (category != 5) {
+        if (category != SC_AUTO) {
             VAR_B(variable, VAR_FLAGS) |= 0x20;
         }
     } else {

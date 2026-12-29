@@ -1,7 +1,7 @@
 ; /* target: CODE_40_RAHELP */
 ; /* opts: /ml */
 ;
-; CODE_40:002E..0084, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; Near.  RTL_ULTOA_CORE: unsigned DX:AX to decimal at ES:DI; RTL_LTOA_CORE: signed
 ; (writes '-' first).
 

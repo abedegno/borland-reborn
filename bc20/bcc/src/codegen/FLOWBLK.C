@@ -6,14 +6,14 @@
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: the flow graph the back end works on. A function is a doubly linked list of
    flow blocks (FLOW_BLOCK_POOL_SEG, 0x2E bytes, fields CNODE_*; list in
-   CODE_BLOCK_LIST_HEAD/TAIL, links CNODE_NEXT/CNODE_PREV). A code block (kind 0) owns a
+   CODE_BLOCK_LIST_HEAD/TAIL, links CNODE_NEXT/CNODE_PREV). A code block (BLOCK_CODE) owns a
    run of code ops (CNODE_FIRST_OP, CNODE_OP_COUNT: ops are numbered in creation order,
    so a block simply records CODE_OP_NEXT_INDEX before and after generating its
-   expression) and may end in a jump (CNODE_JUMP_KIND: 0 none, 1 always, 0x0A jump if
-   zero/equal, 0x0B if not zero/not equal, other conditions from EMIT_COMPARE, CGEXPR.C;
-   CNODE_TARGET the target block). Other kinds: 1 scope entry and 2 scope exit (debug
-   information and register-variable lifetimes), 3 label (an empty target), 4 switch,
-   5 inline assembler. The statement layer (STMTBLK.C) calls the NEW_* builders here and
+   expression) and may end in a jump (CNODE_JUMP_KIND: JUMP_NONE, JUMP_JMP, JUMP_JE
+   when a value is zero, JUMP_JNE when it is not, other conditions from EMIT_COMPARE,
+   CGEXPR.C; CNODE_TARGET the target block). Other kinds: scope entry and scope exit
+   (debug information and register-variable lifetimes), label (an empty target), switch,
+   inline assembler. The statement layer (STMTBLK.C) calls the NEW_* builders here and
    links their results with APPEND_BLOCK_CHAIN, SPLICE_BLOCK_CHAIN and JOIN_BLOCK_CHAINS;
    JOIN_BLOCK_CHAINS merges a code block into the one before it when nothing separates
    them, so straight-line code ends up in few blocks. When a block chain enters the list
@@ -23,17 +23,13 @@
    several blocks. LABEL_REGISTER_NEED labels an expression tree with the registers each
    node needs before it is generated.
    When source debugging, line numbers or assembler output are on, each new block starts
-   with line-mark ops (op 1, COP_FLAGS 0x40) for the statement's location and the current
-   token's location (the 'fourth'/'third' and 'second'/'first' arguments).
-   Field names to watch: NEW_SCOPE_ENTER_BLOCK writes scope fields through switch-block
-   names of the same offsets (CNODE_TARGET for CNODE_SCOPE_PARENT, CNODE_CASE_LIST for
-   CNODE_SCOPE_INFO, CNODE_SWITCH_LOW_OP for CNODE_SCOPE_CHILD, CNODE_SWITCH_HIGH_OP for
-   CNODE_SCOPE_SIBLING, CNODE_FIRST_OP for CNODE_SCOPE_REG_MASK); several functions use raw
-   word indexes ([0] kind, [4] jump kind, [7] CNODE_PREV, [8] offset 0x10, [9] offset
-   0x12, [14] CNODE_FLAGS). */
+   with line-mark ops (OP_LINE with COPF_DEAD: file in the left word, line in the right)
+   for two source positions, 'file1'/'line1' and, when it differs, 'file2'/'line2'
+   (inferred from the callers' names: the statement's and the current token's). */
 #include <dos.h>
 #include <stdlib.h>
 #include "DATA.H"
+#include "OPCODE.H"
 #include "EXPROP.H"
 #include "HEAP.H"
 #include "POOL.H"
@@ -42,7 +38,7 @@
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 extern void far * far pascal RTL_MEMSET(void far *,int,unsigned int);
-/* NEW_BLOCK: allocates a zeroed flow block (kind 0) whose op run starts at the next op
+/* NEW_BLOCK: allocates a zeroed flow block (BLOCK_CODE) whose op run starts at the next op
    number, with no code fragment yet (CNODE_FRAGMENT 0xFFFF). Returns its offset. */
 unsigned int far pascal NEW_BLOCK(void)
 {
@@ -60,16 +56,16 @@ extern unsigned int far pascal POOL_ALLOC(char far *, unsigned int);
 extern void far pascal RTL_MEMMOVE(
     unsigned char far *, unsigned int, unsigned int, unsigned int);
 
-/* NEW_ASM_STATEMENT_BLOCK: makes a kind 5 block whose word at 0x12 is a text record in
-   STRING_POOL_SEG: bytes 0xFF, 1, the four hex digits of 'fifth' (the source line, as
-   EMIT_ASM_STATEMENT reads it back) written as letters 'a' to 'p', '1' when source file
-   'fourth' is the function's own file (else '0'), then the
-   text at the far pointer 'first':'second'. EMIT_FUNCTION_BODY passes that record to
-   EMIT_ASM_STATEMENT, so this is probably an inline-assembler statement
-   block (FIELDS.H calls kind 5 'asm label'). */
+/* NEW_ASM_STATEMENT_BLOCK: makes the block (BLOCK_ASM) of an inline-assembler statement.
+   Its CNODE_ASM_TEXT is a text record in STRING_POOL_SEG: bytes 0xFF, 1, the four hex
+   digits of the source line 'line' (as EMIT_ASM_STATEMENT reads it back) written as
+   letters 'a' to 'p', '1' when source file 'file' is the function's own file (else '0'),
+   then the text of the statement with its ending 0, which 'first' and 'second' give as
+   STRING_LENGTH and RTL_MEMMOVE take it. 'third' is not used. EMIT_FUNCTION_BODY passes
+   the record to EMIT_ASM_STATEMENT. */
 unsigned int far pascal NEW_ASM_STATEMENT_BLOCK(
     unsigned int first, unsigned int second, unsigned int third,
-    unsigned int fourth, unsigned int fifth)
+    unsigned int file, unsigned int line)
 {
     unsigned int size;
     register unsigned int node;
@@ -77,22 +73,22 @@ unsigned int far pascal NEW_ASM_STATEMENT_BLOCK(
 
     size = STRING_LENGTH(first, second) + 1;
     node = NEW_BLOCK();
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[0] = 5;
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_KIND/2] = BLOCK_ASM;
     text = POOL_ALLOC((char far *)&STRING_POOL_SEG, size + 7);
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[9] = text;
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[4] = 0;
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_ASM_TEXT/2] = text;
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_JUMP_KIND/2] = JUMP_NONE;
     ((unsigned char far *)MK_FP(STRING_POOL_SEG, text))[0] = 0xFF;
     ((unsigned char far *)MK_FP(STRING_POOL_SEG, text))[1] = 1;
     ((unsigned char far *)MK_FP(STRING_POOL_SEG, text))[2] =
-        ((fifth >> 12) & 0xF) + 'a';
+        ((line >> 12) & 0xF) + 'a';
     ((unsigned char far *)MK_FP(STRING_POOL_SEG, text))[3] =
-        ((fifth >> 8) & 0xF) + 'a';
+        ((line >> 8) & 0xF) + 'a';
     ((unsigned char far *)MK_FP(STRING_POOL_SEG, text))[4] =
-        ((fifth >> 4) & 0xF) + 'a';
+        ((line >> 4) & 0xF) + 'a';
     ((unsigned char far *)MK_FP(STRING_POOL_SEG, text))[5] =
-        ((fifth >> 0) & 0xF) + 'a';
+        ((line >> 0) & 0xF) + 'a';
     ((unsigned char far *)MK_FP(STRING_POOL_SEG, text))[6] =
-        (fourth == FUNCTION_SOURCE_FILE) + '0';
+        (file == FUNCTION_SOURCE_FILE) + '0';
     RTL_MEMMOVE(
         &((unsigned char far *)MK_FP(STRING_POOL_SEG, text))[7],
         first, second, size);
@@ -104,28 +100,28 @@ unsigned int far pascal NEW_LABEL(void);
 
 /* INIT_FUNCTION_STATE: starts a new function for the back end (called by
    START_FUNCTION_STATE): clears the per-function globals from CODEGEN_FUNCTION_SYMBOL up
-   to CODEGEN_FUNCTION_FLAGS (0x21 bytes at DS:86D4), counts FUNCTION_SERIAL, stores the
+   to CODEGEN_FUNCTION_FLAGS (0x21 bytes), counts FUNCTION_SERIAL, stores the
    function's symbol, return type, parameters, calling convention, flags, code segment and
    source position, makes FUNCTION_RETURN_LABEL, restarts op numbering at 1 and clears the
    register masks. Always returns 1. */
 unsigned int far pascal INIT_FUNCTION_STATE(
-    unsigned int tenth, unsigned int ninth, unsigned int eighth,
-    unsigned char seventh, unsigned char sixth, unsigned int fifth,
-    unsigned int fourth, unsigned int third, unsigned int second,
-    unsigned int first)
+    unsigned int symbol, unsigned int type, unsigned int params,
+    unsigned char convention, unsigned char flags, unsigned int segment,
+    unsigned int file, unsigned int line, unsigned int poshigh,
+    unsigned int poslow)
 {
     RTL_MEMSET((char far *)MK_FP(_DS, (unsigned)&CODEGEN_FUNCTION_SYMBOL), 0, 0x21);
     FUNCTION_SERIAL++;
-    CODEGEN_FUNCTION_SYMBOL = tenth;
-    CODEGEN_RETURN_TYPE = ninth;
-    CODEGEN_PARAM_LIST = eighth;
-    CODEGEN_CALL_CONV = seventh;
-    CODEGEN_FUNCTION_FLAGS = sixth;
-    FUNCTION_CODE_SEGMENT = fifth;
-    FUNCTION_SOURCE_FILE = fourth;
-    FUNCTION_START_LINE = third;
-    _AX = second;
-    _DX = first;
+    CODEGEN_FUNCTION_SYMBOL = symbol;
+    CODEGEN_RETURN_TYPE = type;
+    CODEGEN_PARAM_LIST = params;
+    CODEGEN_CALL_CONV = convention;
+    CODEGEN_FUNCTION_FLAGS = flags;
+    FUNCTION_CODE_SEGMENT = segment;
+    FUNCTION_SOURCE_FILE = file;
+    FUNCTION_START_LINE = line;
+    _AX = poshigh;
+    _DX = poslow;
     FUNCTION_SOURCE_POS_HIGH = _AX;
     FUNCTION_SOURCE_POS_LOW = _DX;
     FUNCTION_RETURN_LABEL = NEW_LABEL();
@@ -136,21 +132,21 @@ unsigned int far pascal INIT_FUNCTION_STATE(
 }
 
 
-/* NEW_SCOPE_ENTER_BLOCK: makes the scope entry block for scope record 'value' under the
-   entry block 'node' of the enclosing scope, linking it as the first child of 'node' (see
-   the overview for the field names used). The first one becomes
-   FUNCTION_OUTER_SCOPE_BLOCK; it becomes CURRENT_SCOPE_BLOCK. Returns the block. */
-unsigned int far pascal NEW_SCOPE_ENTER_BLOCK(unsigned int value, register unsigned int node)
+/* NEW_SCOPE_ENTER_BLOCK: makes the scope entry block for scope record 'scope' under the
+   entry block 'parent' of the enclosing scope, linking it as the first child of 'parent'.
+   The first one made in a function becomes FUNCTION_OUTER_SCOPE_BLOCK; each becomes
+   CURRENT_SCOPE_BLOCK. Returns the block. */
+unsigned int far pascal NEW_SCOPE_ENTER_BLOCK(unsigned int scope, register unsigned int parent)
 {
     register unsigned int result;
 
     result = NEW_BLOCK();
-    CNODE_W(result, CNODE_KIND) = 1;
-    CNODE_W(result, CNODE_SCOPE_PARENT) = node;
-    if (CNODE_W(node, CNODE_SCOPE_CHILD) != 0)
-        CNODE_W(result, CNODE_SCOPE_SIBLING) = CNODE_W(node, CNODE_SCOPE_CHILD);
-    CNODE_W(node, CNODE_SCOPE_CHILD) = result;
-    CNODE_W(result, CNODE_SCOPE_INFO) = value;
+    CNODE_W(result, CNODE_KIND) = BLOCK_SCOPE_ENTRY;
+    CNODE_W(result, CNODE_SCOPE_PARENT) = parent;
+    if (CNODE_W(parent, CNODE_SCOPE_CHILD) != 0)
+        CNODE_W(result, CNODE_SCOPE_SIBLING) = CNODE_W(parent, CNODE_SCOPE_CHILD);
+    CNODE_W(parent, CNODE_SCOPE_CHILD) = result;
+    CNODE_W(result, CNODE_SCOPE_INFO) = scope;
     CNODE_W(result, CNODE_SCOPE_REG_MASK) = 0;
     if (FUNCTION_OUTER_SCOPE_BLOCK == 0)
         FUNCTION_OUTER_SCOPE_BLOCK = result;
@@ -170,26 +166,26 @@ extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
 extern long far pascal GENERATE_EXPRESSION(unsigned int, unsigned int);
 extern void (far pascal *RESET_EXPR_POOL_HOOK)(void);
 
-/* NEW_SWITCH_BLOCK: makes the switch block (kind 4, the new CURRENT_CODE_BLOCK) for
-   selector expression 'fifth': generates it (after LABEL_REGISTER_NEED) and keeps the
-   result ops in CNODE_SWITCH_LOW_OP/HIGH_OP. CNODE_FLAGS 4 marks a long selector (kind 7
-   and up), 0x200 an unsigned one (kinds 2, 4, 6). The case list and default come later
-   (SET_SWITCH_BLOCK_INFO); SWITCH.C lowers the block. */
+/* NEW_SWITCH_BLOCK: makes the switch block (BLOCK_SWITCH, the new CURRENT_CODE_BLOCK) for
+   selector expression 'selector': generates it (after LABEL_REGISTER_NEED) and keeps the
+   result ops in CNODE_SWITCH_LOW_OP/HIGH_OP. BLOCKF_LONG_SWITCH marks a long selector
+   (TK_LONG and up), BLOCKF_UNSIGNED_SWITCH an unsigned char, short or int. The case list
+   and default come later (SET_SWITCH_BLOCK_INFO); SWITCH.C lowers the block. */
 unsigned int far pascal NEW_SWITCH_BLOCK(
-    register unsigned int fifth, register unsigned int fourth, unsigned int third,
-    unsigned int second, unsigned int first)
+    register unsigned int selector, register unsigned int file1, unsigned int line1,
+    unsigned int file2, unsigned int line2)
 {
     long value;
 
             CURRENT_CODE_BLOCK = NEW_BLOCK();
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) {
-        if (fourth)
-            NEW_CODE_NODE(1, 0x40, fourth, third);
-        if (second && (second != fourth || first != third))
-            NEW_CODE_NODE(1, 0x40, second, first);
+        if (file1)
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, file1, line1);
+        if (file2 && (file2 != file1 || line2 != line1))
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, file2, line2);
     }
     if (ERROR_COUNT == 0) {
-        GENERATE_EXPRESSION(LABEL_REGISTER_NEED(fifth), 1);
+        GENERATE_EXPRESSION(LABEL_REGISTER_NEED(selector), 1);
         ((unsigned int *)&value)[1] = _DX;
         ((unsigned int *)&value)[0] = _AX;
     } else {
@@ -199,20 +195,20 @@ unsigned int far pascal NEW_SWITCH_BLOCK(
     }
     *((long far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_SWITCH_LOW_OP)) = value;
     CNODE_W(CURRENT_CODE_BLOCK, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(CURRENT_CODE_BLOCK, CNODE_FIRST_OP);
-    if (*((int far *)MK_FP(EXPR_POOL_SEG, fifth + EXPR_KIND)) >= 7) {
-        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_FLAGS)) |= 4;
-    } else if (*((int far *)MK_FP(EXPR_POOL_SEG, fifth + EXPR_KIND)) == 2 ||
-               *((int far *)MK_FP(EXPR_POOL_SEG, fifth + EXPR_KIND)) == 4 ||
-               *((int far *)MK_FP(EXPR_POOL_SEG, fifth + EXPR_KIND)) == 6) {
-        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_FLAGS)) |= 0x200;
+    if (*((int far *)MK_FP(EXPR_POOL_SEG, selector + EXPR_KIND)) >= TK_LONG) {
+        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_FLAGS)) |= BLOCKF_LONG_SWITCH;
+    } else if (*((int far *)MK_FP(EXPR_POOL_SEG, selector + EXPR_KIND)) == TK_UCHAR ||
+               *((int far *)MK_FP(EXPR_POOL_SEG, selector + EXPR_KIND)) == TK_USHORT ||
+               *((int far *)MK_FP(EXPR_POOL_SEG, selector + EXPR_KIND)) == TK_UINT) {
+        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_FLAGS)) |= BLOCKF_UNSIGNED_SWITCH;
     }
-    *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK)) = 4;
+    *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK)) = BLOCK_SWITCH;
     RESET_EXPR_POOL_HOOK();
     return CURRENT_CODE_BLOCK;
 }
 
 
-void far pascal APPEND_BLOCK_CHAIN( unsigned int third, register unsigned int second, register unsigned int first);
+void far pascal APPEND_BLOCK_CHAIN( unsigned int unused, register unsigned int chain, register unsigned int weight);
 extern void far pascal GENERATE_FUNCTION_CODE(unsigned int, unsigned int);
 
 /* FINISH_FUNCTION_BLOCKS: ends the function: appends FUNCTION_RETURN_LABEL, generates the
@@ -245,33 +241,33 @@ void far pascal FINISH_FUNCTION_BLOCKS(
 }
 
 
-/* NEW_SCOPE_EXIT_BLOCK: makes the scope exit block (kind 2) for scope entry block
-   'value' (word 8 = CNODE_SCOPE_ENTRY) and returns to the enclosing scope
-   (CURRENT_SCOPE_BLOCK = the entry's CNODE_SCOPE_PARENT, also word 8). */
-unsigned int far pascal NEW_SCOPE_EXIT_BLOCK(unsigned int value)
+/* NEW_SCOPE_EXIT_BLOCK: makes the scope exit block for scope entry block 'entry' and
+   goes back to the enclosing scope (CURRENT_SCOPE_BLOCK becomes the entry's
+   CNODE_SCOPE_PARENT). Returns the new block. */
+unsigned int far pascal NEW_SCOPE_EXIT_BLOCK(unsigned int entry)
 {
     register unsigned int result;
-    register unsigned int node = value;
+    register unsigned int node = entry;
 
     result = NEW_BLOCK();
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, result))[0] = 2;
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, result))[8] = node;
-    CURRENT_SCOPE_BLOCK = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[8];
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, result))[CNODE_KIND/2] = BLOCK_SCOPE_EXIT;
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, result))[CNODE_SCOPE_ENTRY/2] = node;
+    CURRENT_SCOPE_BLOCK = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_SCOPE_PARENT/2];
     return result;
 }
 
 
 #define WORD_AT(offset) (*(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,(offset)))
-/* SET_SWITCH_BLOCK_INFO: finds the first switch block from 'start' along CNODE_NEXT
-   (offset 12) and sets its default target 'value1' (offset 16, CNODE_TARGET, with jump
-   kind 1 at offset 8) and its case list 'value2' (offset 18, CNODE_CASE_LIST). */
-void far pascal SET_SWITCH_BLOCK_INFO(unsigned int start,unsigned int value1,unsigned int value2)
+/* SET_SWITCH_BLOCK_INFO: finds the first switch block from 'start' along CNODE_NEXT (there
+   must be one) and sets its default target 'target' (with JUMP_JMP as its jump kind) and
+   its case list 'cases'. */
+void far pascal SET_SWITCH_BLOCK_INFO(unsigned int start,unsigned int target,unsigned int cases)
 {
     register unsigned int node=start;
-    while(WORD_AT(node)!=4) node=WORD_AT(node+12);
-    WORD_AT(node+16)=value1;
-    WORD_AT(node+8)=1;
-    WORD_AT(node+18)=value2;
+    while(WORD_AT(node)!=BLOCK_SWITCH) node=WORD_AT(node+CNODE_NEXT);
+    WORD_AT(node+CNODE_TARGET)=target;
+    WORD_AT(node+CNODE_JUMP_KIND)=JUMP_JMP;
+    WORD_AT(node+CNODE_CASE_LIST)=cases;
 }
 #undef WORD_AT
 
@@ -280,25 +276,25 @@ extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
 
 /* NEW_EXPRESSION_BLOCK: makes a code block (the new CURRENT_CODE_BLOCK) that evaluates
-   expression 'fifth' for its side effects (GENERATE_EXPRESSION with mode 0, after
-   LABEL_REGISTER_NEED; skipped after errors). */
+   expression 'expression' (0 for none) for its side effects (GENERATE_EXPRESSION with mode
+   0, after LABEL_REGISTER_NEED; skipped after errors). Returns the block. */
 unsigned int far pascal NEW_EXPRESSION_BLOCK(
-    unsigned int fifth, unsigned int fourth, unsigned int third,
-    unsigned int second, unsigned int first)
+    unsigned int expression, unsigned int file1, unsigned int line1,
+    unsigned int file2, unsigned int line2)
 {
     unsigned int result;
-    register unsigned int left = fourth;
-    register unsigned int right = second;
+    register unsigned int left = file1;
+    register unsigned int right = file2;
 
     CURRENT_CODE_BLOCK = result = NEW_BLOCK();
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) {
         if (left)
-            NEW_CODE_NODE(1, 0x40, left, third);
-        if (right && (right != left || first != third))
-            NEW_CODE_NODE(1, 0x40, right, first);
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, left, line1);
+        if (right && (right != left || line2 != line1))
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, right, line2);
     }
-    if (fifth && ERROR_COUNT == 0)
-        GENERATE_EXPRESSION(LABEL_REGISTER_NEED(fifth), 0);
+    if (expression && ERROR_COUNT == 0)
+        GENERATE_EXPRESSION(LABEL_REGISTER_NEED(expression), 0);
     *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_OP_COUNT) =
         CODE_OP_NEXT_INDEX - *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_FIRST_OP);
     RESET_EXPR_POOL_HOOK();
@@ -309,77 +305,77 @@ unsigned int far pascal NEW_EXPRESSION_BLOCK(
 extern void far pascal MARK_VARIABLE_ACCESS(unsigned int value);
 
 
-/* SPLICE_BLOCK_CHAIN: inserts the block chain starting at 'value2' after block 'value3'
-   (at the list head when 'value3' is 0), giving its blocks loop weight 'value1' and
+/* SPLICE_BLOCK_CHAIN: inserts the block chain starting at 'chain' after block 'after'
+   (at the list head when 'after' is 0), giving its blocks loop weight 'weight' and
    recording their variable accesses. */
-void far pascal SPLICE_BLOCK_CHAIN(unsigned int value3, unsigned int value2,
-                        unsigned int value1)
+void far pascal SPLICE_BLOCK_CHAIN(unsigned int after, unsigned int chain,
+                        unsigned int weight)
 {
     unsigned int previous;
 
-    if (value2 == 0)
+    if (chain == 0)
         return;
-    MARK_VARIABLE_ACCESS(value2);
-    CNODE_W(value2, CNODE_LOOP_WEIGHT) = value1;
-    CNODE_W(value2, CNODE_PREV) = value3;
-    if (value3 == 0) {
+    MARK_VARIABLE_ACCESS(chain);
+    CNODE_W(chain, CNODE_LOOP_WEIGHT) = weight;
+    CNODE_W(chain, CNODE_PREV) = after;
+    if (after == 0) {
         previous = CODE_BLOCK_LIST_HEAD;
-        CODE_BLOCK_LIST_HEAD = value2;
+        CODE_BLOCK_LIST_HEAD = chain;
     } else {
-        previous = CNODE_W(value3, CNODE_NEXT);
-        CNODE_W(value3, CNODE_NEXT) = value2;
+        previous = CNODE_W(after, CNODE_NEXT);
+        CNODE_W(after, CNODE_NEXT) = chain;
     }
-    while (CNODE_W(value2, CNODE_NEXT) != 0) {
-        value2 = CNODE_W(value2, CNODE_NEXT);
-        CNODE_W(value2, CNODE_LOOP_WEIGHT) = value1;
+    while (CNODE_W(chain, CNODE_NEXT) != 0) {
+        chain = CNODE_W(chain, CNODE_NEXT);
+        CNODE_W(chain, CNODE_LOOP_WEIGHT) = weight;
     }
-    CNODE_W(value2, CNODE_NEXT) = previous;
-    CNODE_W(previous, CNODE_PREV) = value2;
+    CNODE_W(chain, CNODE_NEXT) = previous;
+    CNODE_W(previous, CNODE_PREV) = chain;
 }
 
 
 extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
 
-/* NEW_JUMP_BLOCK: makes a block that only jumps unconditionally to block 'fifth' (after
-   its line marks). */
+/* NEW_JUMP_BLOCK: makes a block that only jumps unconditionally to block 'target' (after
+   its line marks). Returns the block. */
 unsigned int far pascal NEW_JUMP_BLOCK(
-    unsigned int fifth, register unsigned int fourth, unsigned int third,
-    unsigned int second, unsigned int first)
+    unsigned int target, register unsigned int file1, unsigned int line1,
+    unsigned int file2, unsigned int line2)
 {
     register unsigned int result;
 
     result = NEW_BLOCK();
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) {
-        if (fourth)
-            NEW_CODE_NODE(1, 0x40, fourth, third);
-        if (second && (second != fourth || first != third))
-            NEW_CODE_NODE(1, 0x40, second, first);
+        if (file1)
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, file1, line1);
+        if (file2 && (file2 != file1 || line2 != line1))
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, file2, line2);
         CNODE_W(result, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(result, CNODE_FIRST_OP);
     }
-    CNODE_W(result, CNODE_JUMP_KIND) = 1;
-    CNODE_W(result, CNODE_TARGET) = fifth;
+    CNODE_W(result, CNODE_JUMP_KIND) = JUMP_JMP;
+    CNODE_W(result, CNODE_TARGET) = target;
     return result;
 }
 
 
-/* NEW_LABEL: makes an empty label block (kind 3), a jump target. */
+/* NEW_LABEL: makes an empty label block (BLOCK_LABEL), a jump target, and returns it. */
 unsigned int far pascal NEW_LABEL(void)
 {
-    register unsigned int value;
+    register unsigned int node;
 
-    value = NEW_BLOCK();
-    *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, value) = 3;
-    return value;
+    node = NEW_BLOCK();
+    *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node) = BLOCK_LABEL;
+    return node;
 }
 
 
-/* SET_BLOCK_1C_FLAG_1: sets bit 1 in CNODE_FLAGS (word 14) of 'node'. Used by
+/* SET_BLOCK_1C_FLAG_1: sets bit 1 in CNODE_FLAGS of 'node'. Used by
    APPEND_BLOCK_AND_MARK and by the switch statement parser (parser/STMTC.C); what the bit
    means is not visible here. */
 void far pascal SET_BLOCK_1C_FLAG_1(unsigned int node)
 {
-    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[14] |= 1;
+    ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_FLAGS/2] |= 1;
 }
 
 
@@ -387,32 +383,32 @@ void far pascal JOIN_BLOCK_CHAINS(unsigned int first, unsigned int second);
 extern void far pascal MARK_VARIABLE_ACCESS(unsigned int);
 extern void far pascal EMIT_STACK_CHECK(void);
 
-/* APPEND_BLOCK_CHAIN: appends the chain containing block 'second' (first rewound to its
-   first block through CNODE_PREV, word 7) to the end of the function's list, merging
-   where possible, and gives the appended blocks loop weight 'first'. 'third' is not
-   used. Appending the outermost scope's entry block (kind 1 with no parent) also emits the
-   stack check (EMIT_STACK_CHECK, CGEXPR.C). */
+/* APPEND_BLOCK_CHAIN: appends the chain containing block 'chain' (first rewound to its
+   first block through CNODE_PREV) to the end of the function's list, merging where
+   possible, and gives the appended blocks loop weight 'weight'. 'unused' is not used.
+   Appending the outermost scope's entry block (a scope entry with no parent) also emits
+   the stack check (EMIT_STACK_CHECK, CGEXPR.C). */
 void far pascal APPEND_BLOCK_CHAIN(
-    unsigned int third, register unsigned int second, register unsigned int first)
+    unsigned int unused, register unsigned int chain, register unsigned int weight)
 {
-    if (second == 0)
+    if (chain == 0)
         return;
-    while (((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, second))[7] != 0)
-        second = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, second))[7];
-    MARK_VARIABLE_ACCESS(second);
-    *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, second + CNODE_LOOP_WEIGHT)) = first;
+    while (((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, chain))[CNODE_PREV/2] != 0)
+        chain = ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, chain))[CNODE_PREV/2];
+    MARK_VARIABLE_ACCESS(chain);
+    *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, chain + CNODE_LOOP_WEIGHT)) = weight;
     if (CODE_BLOCK_LIST_HEAD != 0) {
-        JOIN_BLOCK_CHAINS(CODE_BLOCK_LIST_TAIL, second);
+        JOIN_BLOCK_CHAINS(CODE_BLOCK_LIST_TAIL, chain);
     } else {
-        CODE_BLOCK_LIST_HEAD = second;
-        CODE_BLOCK_LIST_TAIL = second;
+        CODE_BLOCK_LIST_HEAD = chain;
+        CODE_BLOCK_LIST_TAIL = chain;
     }
     while (*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CODE_BLOCK_LIST_TAIL + CNODE_NEXT)) != 0) {
         CODE_BLOCK_LIST_TAIL = *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CODE_BLOCK_LIST_TAIL + CNODE_NEXT));
-        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CODE_BLOCK_LIST_TAIL + CNODE_LOOP_WEIGHT)) = first;
+        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CODE_BLOCK_LIST_TAIL + CNODE_LOOP_WEIGHT)) = weight;
     }
-    if (*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, second)) == 1 &&
-        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, second + CNODE_TARGET)) == 0)
+    if (*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, chain)) == BLOCK_SCOPE_ENTRY &&
+        *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, chain + CNODE_SCOPE_PARENT)) == 0)
         EMIT_STACK_CHECK();
 }
 
@@ -421,24 +417,24 @@ extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
 extern void far pascal EMIT_RETURN_VALUE(unsigned int);
 
-/* NEW_RETURN_JUMP_BLOCK: 'return fifth;': a code block that loads the return value
+/* NEW_RETURN_JUMP_BLOCK: 'return expression;' ('expression' 0 for a plain return): a code block that loads the return value
    (EMIT_RETURN_VALUE) followed by a jump to FUNCTION_RETURN_LABEL. Returns the first block. */
 unsigned int far pascal NEW_RETURN_JUMP_BLOCK(
-    unsigned int fifth, unsigned int fourth, unsigned int third,
-    unsigned int second, unsigned int first)
+    unsigned int expression, unsigned int file1, unsigned int line1,
+    unsigned int file2, unsigned int line2)
 {
-    register unsigned int left = fourth;
-    register unsigned int right = second;
+    register unsigned int left = file1;
+    register unsigned int right = file2;
     unsigned int result;
     CURRENT_CODE_BLOCK = result = NEW_BLOCK();
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) {
         if (left)
-            NEW_CODE_NODE(1, 0x40, left, third);
-        if (right && (right != left || first != third))
-            NEW_CODE_NODE(1, 0x40, right, first);
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, left, line1);
+        if (right && (right != left || line2 != line1))
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, right, line2);
     }
-    if (fifth && ERROR_COUNT == 0)
-        EMIT_RETURN_VALUE(fifth);
+    if (expression && ERROR_COUNT == 0)
+        EMIT_RETURN_VALUE(expression);
     *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_OP_COUNT) =
         CODE_OP_NEXT_INDEX - *(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, CURRENT_CODE_BLOCK + CNODE_FIRST_OP);
     RESET_EXPR_POOL_HOOK();
@@ -447,35 +443,35 @@ unsigned int far pascal NEW_RETURN_JUMP_BLOCK(
 }
 
 
-static unsigned int near pascal EMIT_COND_JUMP_TRUE( unsigned int second, unsigned int first);
-static unsigned int near pascal EMIT_COND_JUMP_FALSE( unsigned int second, unsigned int first);
+static unsigned int near pascal EMIT_COND_JUMP_TRUE( unsigned int node, unsigned int target);
+static unsigned int near pascal EMIT_COND_JUMP_FALSE( unsigned int node, unsigned int target);
 extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
 
-/* NEW_BRANCH_BLOCK: makes the blocks for 'if condition 'sixth' is true ('seventh' set) or
-   false, jump to block 'fifth''. Returns the first block, or 0 after errors (the new
-   block is freed when nothing was made). */
+/* NEW_BRANCH_BLOCK: makes the blocks for 'if condition 'condition' is true ('sense' not
+   0) or false ('sense' 0), jump to block 'target''. Returns the first block, or 0 after
+   errors (the new block is freed when the condition made nothing). */
 unsigned int far pascal NEW_BRANCH_BLOCK(
-    unsigned int seventh, unsigned int sixth, unsigned int fifth,
-    register unsigned int fourth, unsigned int third, unsigned int second,
-    unsigned int first)
+    unsigned int sense, unsigned int condition, unsigned int target,
+    register unsigned int file1, unsigned int line1, unsigned int file2,
+    unsigned int line2)
 {
     unsigned int result;
     register unsigned int found;
 
     result = CURRENT_CODE_BLOCK = NEW_BLOCK();
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) {
-        if (fourth)
-            NEW_CODE_NODE(1, 0x40, fourth, third);
-        if (second && (second != fourth || first != third))
-            NEW_CODE_NODE(1, 0x40, second, first);
+        if (file1)
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, file1, line1);
+        if (file2 && (file2 != file1 || line2 != line1))
+            NEW_CODE_NODE(OP_LINE, COPF_DEAD, file2, line2);
     }
     if (ERROR_COUNT == 0) {
-        if (seventh)
-            found = EMIT_COND_JUMP_TRUE(sixth, fifth);
+        if (sense)
+            found = EMIT_COND_JUMP_TRUE(condition, target);
         else
-            found = EMIT_COND_JUMP_FALSE(sixth, fifth);
+            found = EMIT_COND_JUMP_FALSE(condition, target);
         if (found == 0)
             POOL_FREE_ITEM(&FLOW_BLOCK_POOL_SEG, result);
     } else {
@@ -493,135 +489,135 @@ extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int, unsigned int,
                                              unsigned int, unsigned int);
 
 
-/* EMIT_COND_JUMP_TRUE: ends CURRENT_CODE_BLOCK with code for 'jump to block 'first' if
-   expression 'second' is true' and returns the first block made. Constants decide at
+/* EMIT_COND_JUMP_TRUE: ends CURRENT_CODE_BLOCK with code for 'jump to block 'target' if
+   expression 'node' is true' and returns the first block made. Constants decide at
    compile time; '&x' is always true; '!x' becomes 'jump if x is false'; 'a && b' skips
    over the test of b when a is false; 'a || b' tests both; comparisons go to EMIT_COMPARE;
-   integer values are compared with 0, others tested by EMIT_TEST_ZERO and jump kind 0x0B. */
+   values up to unsigned int are compared with 0, others tested by EMIT_TEST_ZERO and JUMP_JNE. */
 static unsigned int near pascal EMIT_COND_JUMP_TRUE(
-    unsigned int second, unsigned int first)
+    unsigned int node, unsigned int target)
 {
     unsigned int result;
     unsigned int saved;
     register unsigned int current = CURRENT_CODE_BLOCK;
 
-    switch (EXPR_I(second, EXPR_OP)) {
-    case 2:
-        if (!EXPR_L(second, EXPR_LEFT)) {
+    switch (EXPR_I(node, EXPR_OP)) {
+    case EOP_CONST:
+        if (!EXPR_L(node, EXPR_LEFT)) {
             CNODE_W(current, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(current, CNODE_FIRST_OP);
-            CNODE_W(current, CNODE_JUMP_KIND) = 0;
+            CNODE_W(current, CNODE_JUMP_KIND) = JUMP_NONE;
             return current;
         }
-    case 0x32:
+    case EOP_ADDR:
         CNODE_W(current, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(current, CNODE_FIRST_OP);
-        CNODE_W(current, CNODE_JUMP_KIND) = 1;
-        CNODE_W(current, CNODE_TARGET) = first;
+        CNODE_W(current, CNODE_JUMP_KIND) = JUMP_JMP;
+        CNODE_W(current, CNODE_TARGET) = target;
         return current;
-    case 0x30:
-        return EMIT_COND_JUMP_FALSE(EXPR_W(second, EXPR_LEFT), first);
-    case 0x27:
+    case EOP_NOT:
+        return EMIT_COND_JUMP_FALSE(EXPR_W(node, EXPR_LEFT), target);
+    case EOP_ANDAND:
         saved = NEW_LABEL();
-        EMIT_COND_JUMP_FALSE(EXPR_W(second, EXPR_LEFT), saved);
+        EMIT_COND_JUMP_FALSE(EXPR_W(node, EXPR_LEFT), saved);
         result = CURRENT_CODE_BLOCK = NEW_BLOCK();
-        result = EMIT_COND_JUMP_TRUE(EXPR_W(second, EXPR_RIGHT), first);
+        result = EMIT_COND_JUMP_TRUE(EXPR_W(node, EXPR_RIGHT), target);
         JOIN_BLOCK_CHAINS(result, saved);
         JOIN_BLOCK_CHAINS(current, result);
         return current;
-    case 0x28:
-        EMIT_COND_JUMP_TRUE(EXPR_W(second, EXPR_LEFT), first);
+    case EOP_OROR:
+        EMIT_COND_JUMP_TRUE(EXPR_W(node, EXPR_LEFT), target);
         result = CURRENT_CODE_BLOCK = NEW_BLOCK();
-        result = EMIT_COND_JUMP_TRUE(EXPR_W(second, EXPR_RIGHT), first);
+        result = EMIT_COND_JUMP_TRUE(EXPR_W(node, EXPR_RIGHT), target);
         JOIN_BLOCK_CHAINS(current, result);
         return current;
     default:
-        if (EXPR_I(second, EXPR_KIND) <= 6) {
-            second = NEW_EXPR_NODE_HOOK(EOP_NE, MODE_HOOK(5), second,
-                NEW_CONST_NODE_HOOK(EXPR_W(second, EXPR_TYPE), 0L));
+        if (EXPR_I(node, EXPR_KIND) <= TK_UINT) {
+            node = NEW_EXPR_NODE_HOOK(EOP_NE, MODE_HOOK(TK_INT), node,
+                NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), 0L));
         } else {
-            EMIT_TEST_ZERO(second);
+            EMIT_TEST_ZERO(node);
             CNODE_W(CURRENT_CODE_BLOCK, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(CURRENT_CODE_BLOCK, CNODE_FIRST_OP);
-            CNODE_W(CURRENT_CODE_BLOCK, CNODE_JUMP_KIND) = 0x0B;
-            CNODE_W(CURRENT_CODE_BLOCK, CNODE_TARGET) = first;
+            CNODE_W(CURRENT_CODE_BLOCK, CNODE_JUMP_KIND) = JUMP_JNE;
+            CNODE_W(CURRENT_CODE_BLOCK, CNODE_TARGET) = target;
             return current;
         }
-    case 0x1D:
-    case 0x1E:
-    case 0x1F:
-    case 0x20:
-    case 0x21:
-    case 0x22:
-        EMIT_COMPARE(second, first);
+    case EOP_EQ:
+    case EOP_NE:
+    case EOP_GT:
+    case EOP_LT:
+    case EOP_GE:
+    case EOP_LE:
+        EMIT_COMPARE(node, target);
         return current;
     }
 }
 
 
-unsigned int far pascal INVERT_COMPARE_OP(unsigned int index);
+unsigned int far pascal INVERT_COMPARE_OP(unsigned int op);
 extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int, unsigned int,
                                              unsigned int, unsigned int);
 
 
 /* EMIT_COND_JUMP_FALSE: the same for 'jump if false': '&&' and '||' change roles, a
    comparison is inverted (INVERT_COMPARE_OP) and handed to EMIT_COND_JUMP_TRUE, and a
-   plain test jumps with kind 0x0A. */
+   plain test jumps with JUMP_JE. */
 static unsigned int near pascal EMIT_COND_JUMP_FALSE(
-    register unsigned int second, unsigned int first)
+    register unsigned int node, unsigned int target)
 {
     unsigned int result;
     unsigned int saved;
     register unsigned int current = CURRENT_CODE_BLOCK;
 
-    switch (EXPR_I(second, EXPR_OP)) {
-    case 2:
-        if (!EXPR_L(second, EXPR_LEFT)) {
+    switch (EXPR_I(node, EXPR_OP)) {
+    case EOP_CONST:
+        if (!EXPR_L(node, EXPR_LEFT)) {
             CNODE_W(current, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(current, CNODE_FIRST_OP);
-            CNODE_W(current, CNODE_JUMP_KIND) = 1;
-            CNODE_W(current, CNODE_TARGET) = first;
+            CNODE_W(current, CNODE_JUMP_KIND) = JUMP_JMP;
+            CNODE_W(current, CNODE_TARGET) = target;
             return current;
         } else {
             CNODE_W(current, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(current, CNODE_FIRST_OP);
-            CNODE_W(current, CNODE_JUMP_KIND) = 0;
+            CNODE_W(current, CNODE_JUMP_KIND) = JUMP_NONE;
             return current;
         }
-    case 0x32:
+    case EOP_ADDR:
         CNODE_W(current, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(current, CNODE_FIRST_OP);
-        CNODE_W(current, CNODE_JUMP_KIND) = 0;
+        CNODE_W(current, CNODE_JUMP_KIND) = JUMP_NONE;
         return current;
-    case 0x30:
-        return EMIT_COND_JUMP_TRUE(EXPR_W(second, EXPR_LEFT), first);
-    case 0x28:
+    case EOP_NOT:
+        return EMIT_COND_JUMP_TRUE(EXPR_W(node, EXPR_LEFT), target);
+    case EOP_OROR:
         saved = NEW_LABEL();
-        EMIT_COND_JUMP_TRUE(EXPR_W(second, EXPR_LEFT), saved);
+        EMIT_COND_JUMP_TRUE(EXPR_W(node, EXPR_LEFT), saved);
         result = CURRENT_CODE_BLOCK = NEW_BLOCK();
-        result = EMIT_COND_JUMP_FALSE(EXPR_W(second, EXPR_RIGHT), first);
+        result = EMIT_COND_JUMP_FALSE(EXPR_W(node, EXPR_RIGHT), target);
         JOIN_BLOCK_CHAINS(result, saved);
         JOIN_BLOCK_CHAINS(current, result);
         return current;
-    case 0x27:
-        EMIT_COND_JUMP_FALSE(EXPR_W(second, EXPR_LEFT), first);
+    case EOP_ANDAND:
+        EMIT_COND_JUMP_FALSE(EXPR_W(node, EXPR_LEFT), target);
         result = CURRENT_CODE_BLOCK = NEW_BLOCK();
-        result = EMIT_COND_JUMP_FALSE(EXPR_W(second, EXPR_RIGHT), first);
+        result = EMIT_COND_JUMP_FALSE(EXPR_W(node, EXPR_RIGHT), target);
         JOIN_BLOCK_CHAINS(current, result);
         return current;
     default:
-        if (EXPR_I(second, EXPR_KIND) <= 6) {
-            second = NEW_EXPR_NODE_HOOK(EOP_NE, MODE_HOOK(5), second,
-                NEW_CONST_NODE_HOOK(EXPR_W(second, EXPR_TYPE), 0L));
+        if (EXPR_I(node, EXPR_KIND) <= TK_UINT) {
+            node = NEW_EXPR_NODE_HOOK(EOP_NE, MODE_HOOK(TK_INT), node,
+                NEW_CONST_NODE_HOOK(EXPR_W(node, EXPR_TYPE), 0L));
         } else {
-            EMIT_TEST_ZERO(second);
+            EMIT_TEST_ZERO(node);
             CNODE_W(CURRENT_CODE_BLOCK, CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX - CNODE_W(CURRENT_CODE_BLOCK, CNODE_FIRST_OP);
-            CNODE_W(CURRENT_CODE_BLOCK, CNODE_JUMP_KIND) = 0x0A;
-            CNODE_W(CURRENT_CODE_BLOCK, CNODE_TARGET) = first;
+            CNODE_W(CURRENT_CODE_BLOCK, CNODE_JUMP_KIND) = JUMP_JE;
+            CNODE_W(CURRENT_CODE_BLOCK, CNODE_TARGET) = target;
             return current;
         }
-    case 0x1D:
-    case 0x1E:
-    case 0x1F:
-    case 0x20:
-    case 0x21:
-    case 0x22:
-        EXPR_W(second, EXPR_OP) = INVERT_COMPARE_OP(EXPR_W(second, EXPR_OP));
-        return EMIT_COND_JUMP_TRUE(second, first);
+    case EOP_EQ:
+    case EOP_NE:
+    case EOP_GT:
+    case EOP_LT:
+    case EOP_GE:
+    case EOP_LE:
+        EXPR_W(node, EXPR_OP) = INVERT_COMPARE_OP(EXPR_W(node, EXPR_OP));
+        return EMIT_COND_JUMP_TRUE(node, target);
     }
 }
 
@@ -634,61 +630,62 @@ static int near pascal EXPR_REGISTER_NEED(register unsigned int node);
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
 
 /* LABEL_REGISTER_NEED: labels expression tree 'node' bottom-up with the number of
-   registers each node needs, stored in the EXPR_NODE_FLAGS byte (node+6; WORD(node) is
-   EXPR_OP, node+2 EXPR_KIND, node+0x0A/0x0C the operands). EXPR_REGISTER_NEED gives the
+   registers each node needs, stored as a signed byte in EXPR_NODE_FLAGS, which the code
+   generator uses for this from here on. A node without a value kind and the leaves are
+   left alone (a symbol with bit 0x10 in the word at node+4 gets 1). EXPR_REGISTER_NEED gives the
    registers an operator needs for a value kind. For a binary node the need is the larger
    of each operand's need and the cheaper of the two evaluation orders; the sign records
    which operand needs more (negative unless the right operand needs strictly more, or
-   equally for an assignment, ops 0x12-0x1C); GENERATE_OPERATOR (CGOPER.C) generates the
+   equally for an assignment, EOP_ASSIGN to EOP_XOR_ASSIGN); GENERATE_OPERATOR (CGOPER.C) generates the
    left operand first when it is negative. Returns 'node'. Called before each expression
    is generated (FLOWBLK.C, CGEXPR.C). */
 unsigned int far pascal LABEL_REGISTER_NEED(register unsigned int node)
 {
-    int a, b, c, d, e;
-    if (!node || WORD(node + 2) == 0) return node;
+    int own, leftop, rightop, left, right;
+    if (!node || WORD(node + EXPR_KIND) == 0) return node;
     switch (WORD(node)) {
-    case 1:
-        if (WORD(node + 4) & 0x10) BYTE(node + 6) = 1;
-    case 2:
-    case 3:
-    case 4:
-    case 5:
-    case 7:
-        node = node; /* Preserve the original branch join. */
+    case EOP_SYMBOL:
+        if (WORD(node + 4) & 0x10) BYTE(node + EXPR_NODE_FLAGS) = 1;
+    case EOP_CONST:
+    case EOP_REAL_CONST:
+    case EOP_REGISTER:
+    case EOP_LOCAL:
+    case EOP_ELLIPSIS:
+        node = node; /* match: keeps the join of the branches */
         return node;
-    case 0x33:
-        WORD(node + 0x0A) = LABEL_REGISTER_NEED(WORD(node + 0x0A));
-        BYTE(node + 6) = -BYTE(WORD(node + 0x0A) + 6);
+    case EOP_BITFIELD:
+        WORD(node + EXPR_LEFT) = LABEL_REGISTER_NEED(WORD(node + EXPR_LEFT));
+        BYTE(node + EXPR_NODE_FLAGS) = -BYTE(WORD(node + EXPR_LEFT) + EXPR_NODE_FLAGS);
         return node;
-    case 0x32:
-        WORD(node + 0x0A) = LABEL_REGISTER_NEED(WORD(node + 0x0A));
-        if (WORD(WORD(node + 0x0A)) == 5 || WORD(WORD(node + 0x0A)) == 6)
-            BYTE(node + 6) = 1;
+    case EOP_ADDR:
+        WORD(node + EXPR_LEFT) = LABEL_REGISTER_NEED(WORD(node + EXPR_LEFT));
+        if (WORD(WORD(node + EXPR_LEFT)) == EOP_LOCAL || WORD(WORD(node + EXPR_LEFT)) == 6)
+            BYTE(node + EXPR_NODE_FLAGS) = 1;
         else {
             _AL = *(signed char far *)MK_FP(EXPR_POOL_SEG, (*(unsigned int far *)MK_FP(EXPR_POOL_SEG, node + EXPR_LEFT)) + EXPR_NODE_FLAGS);
             *(signed char far *)MK_FP(EXPR_POOL_SEG, node + EXPR_NODE_FLAGS) = _AL;
         }
-        node = node; /* Preserve the original branch join. */
+        node = node; /* match: keeps the join of the branches */
         return node;
     default:
-    WORD(node + 0x0A) = LABEL_REGISTER_NEED(WORD(node + 0x0A));
-    if (WORD(node + 0x0C))
-        WORD(node + 0x0C) = LABEL_REGISTER_NEED(WORD(node + 0x0C));
-    a = EXPR_REGISTER_NEED(node);
-    b = EXPR_REGISTER_NEED(WORD(node + 0x0A));
-    d = abs(BYTE(WORD(node + 0x0A) + 6));
-    if (WORD(node) == 0x23 || WORD(node) == 0x24) d += a;
-    if (WORD(node + 0x0C)) {
-        c = EXPR_REGISTER_NEED(WORD(node + 0x0C));
-        e = abs(BYTE(WORD(node + 0x0C) + 6));
+    WORD(node + EXPR_LEFT) = LABEL_REGISTER_NEED(WORD(node + EXPR_LEFT));
+    if (WORD(node + EXPR_RIGHT))
+        WORD(node + EXPR_RIGHT) = LABEL_REGISTER_NEED(WORD(node + EXPR_RIGHT));
+    own = EXPR_REGISTER_NEED(node);
+    leftop = EXPR_REGISTER_NEED(WORD(node + EXPR_LEFT));
+    left = abs(BYTE(WORD(node + EXPR_LEFT) + EXPR_NODE_FLAGS));
+    if (WORD(node) == EOP_POSTINC || WORD(node) == EOP_POSTDEC) left += own;
+    if (WORD(node + EXPR_RIGHT)) {
+        rightop = EXPR_REGISTER_NEED(WORD(node + EXPR_RIGHT));
+        right = abs(BYTE(WORD(node + EXPR_RIGHT) + EXPR_NODE_FLAGS));
     } else {
-        BYTE(node + 6) = -MAX(a,d);
+        BYTE(node + EXPR_NODE_FLAGS) = -MAX(own,left);
         return node;
     }
-        BYTE(node + 6) = MAX(e,MAX(d,MAX(a,MIN(e+b,d+c))));
-        if (d < e) return node;
-        if (d == e && WORD(node) >= 0x12 && WORD(node) <= 0x1C) return node;
-        BYTE(node + 6) = -BYTE(node + 6);
+        BYTE(node + EXPR_NODE_FLAGS) = MAX(right,MAX(left,MAX(own,MIN(right+leftop,left+rightop))));
+        if (left < right) return node;
+        if (left == right && WORD(node) >= EOP_ASSIGN && WORD(node) <= EOP_XOR_ASSIGN) return node;
+        BYTE(node + EXPR_NODE_FLAGS) = -BYTE(node + EXPR_NODE_FLAGS);
 
     }
     return node;
@@ -699,9 +696,10 @@ unsigned int far pascal LABEL_REGISTER_NEED(register unsigned int node)
 #undef MAX
 
 
-/* EXPR_REGISTER_NEED: returns the register need of node 'node' from a
-   table at DS:51DF indexed by the operator's class (byte table at DS:5234 by EXPR_OP)
-   times 21 plus the value kind. */
+/* EXPR_REGISTER_NEED: the registers that the operator of 'node' needs by itself, from
+   REGISTER_NEED_TABLE: 21 bytes, one for each value kind, for each class of operators
+   (the class of an operator is in the byte table that ends just before
+   OPERATOR_HELPER_NAME_TABLE). */
 static int near pascal EXPR_REGISTER_NEED(register unsigned int node)
 {
     return ((signed char near *)REGISTER_NEED_TABLE)[
@@ -729,9 +727,9 @@ void far pascal JOIN_BLOCK_CHAINS(unsigned int first, unsigned int second)
     }
     while (source) {
 
-        if (CNODE_W(destination, CNODE_KIND) == 0 &&
-            CNODE_W(source, CNODE_KIND) == 0 &&
-            CNODE_W(destination, CNODE_JUMP_KIND) == 0) {
+        if (CNODE_W(destination, CNODE_KIND) == BLOCK_CODE &&
+            CNODE_W(source, CNODE_KIND) == BLOCK_CODE &&
+            CNODE_W(destination, CNODE_JUMP_KIND) == JUMP_NONE) {
             if (CNODE_W(source, CNODE_OP_COUNT) == 0) {
                 CNODE_W(destination, CNODE_JUMP_KIND) = CNODE_W(source, CNODE_JUMP_KIND);
                 CNODE_W(destination, CNODE_TARGET) = CNODE_W(source, CNODE_TARGET);
@@ -766,17 +764,17 @@ void far pascal JOIN_BLOCK_CHAINS(unsigned int first, unsigned int second)
 }
 
 
-/* INVERT_COMPARE_OP: the comparison operator with the opposite result (e.g. == for !=),
-   from INVERT_COMPARE_TABLE. */
-unsigned int far pascal INVERT_COMPARE_OP(unsigned int index)
+/* INVERT_COMPARE_OP: the comparison operator with the opposite result of 'op' (e.g. ==
+   for !=), from INVERT_COMPARE_TABLE. */
+unsigned int far pascal INVERT_COMPARE_OP(unsigned int op)
 {
-    return INVERT_COMPARE_TABLE[index];
+    return INVERT_COMPARE_TABLE[op];
 }
 
 
-/* MIRROR_COMPARE_OP: the comparison operator for swapped operands (e.g. > for <), from
-   MIRROR_COMPARE_TABLE. */
-unsigned int far pascal MIRROR_COMPARE_OP(unsigned int index)
+/* MIRROR_COMPARE_OP: the comparison operator that gives the result of 'op' with the
+   operands swapped (e.g. > for <), from MIRROR_COMPARE_TABLE. */
+unsigned int far pascal MIRROR_COMPARE_OP(unsigned int op)
 {
-    return MIRROR_COMPARE_TABLE[index];
+    return MIRROR_COMPARE_TABLE[op];
 }

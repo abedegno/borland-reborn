@@ -20,7 +20,7 @@ void far pascal RTL_STRUPR(char far *text)   /* strupr: changes a far string to 
 }
 #ifdef IDE
 extern unsigned int far pascal TOLOWER(int);
-void far pascal RTL_STRLWR(char far *text)   /* strlwr: 0ED1:0033, only in the IDE. */
+void far pascal RTL_STRLWR(char far *text)   /* strlwr: only in the IDE. */
 {
     while (*text) {
         *text=TOLOWER(*text);

@@ -19,7 +19,7 @@
 
 #define MARKED_COLOURS	12		/* in the colours of the window: four for the marked block */
 
-struct helpPage helpPage = { 0 };		/* DS:2BFE: that of the help window */
+struct helpPage helpPage = { 0 };		/* that of the help window */
 unsigned helpHistory = NO_HANDLE;
 
 static int isHelpActive(void)
@@ -114,7 +114,7 @@ int chooseHelp(int command)
 			default:
 				goto done;
 			}
-			if (kindIsOpen(HELP_WINDOW)) raiseNewWindow(topOfKind(HELP_WINDOW));
+			if (kindIsOpen(HELP_WINDOW)) putWindowOnTop(topOfKind(HELP_WINDOW));
 			else {
 				makeNewWindow(HELP_WINDOW);
 				showPage(1);

@@ -40,6 +40,16 @@ def _bcc():
     return b
 
 
+def named(raw, path):
+    """the object as if compiled under the source's own name: tools/build.py calls the files S0.C, S1.C ..., and BCC names the code segment after the file"""
+    own = os.path.splitext(os.path.basename(path))[0].upper().encode() + b'_TEXT'; out = []
+    for t, b, _ in records(raw):
+        b = bytes(b)
+        if t == 0x96: b = b''.join(text((own if re.fullmatch(rb'S\d+_TEXT', n) else n).decode('latin1')) for n in _names(b))
+        out.append(record(t, b))
+    return b''.join(out)
+
+
 def compile_bcc(paths):
     b = _bcc()
     for p in paths:
@@ -47,6 +57,7 @@ def compile_bcc(paths):
         n = hashlib.sha1(repr((cc, cmd, b.for_ide(p) if ' -DIDE ' in cmd else t, sorted(b.headers(t).items()))).encode('latin1')).hexdigest()[:20] + '.OBJ'
         if not os.path.exists(os.path.join(b.WORK, n)) and os.path.exists(os.path.join(b.STORE, n)): shutil.copy(os.path.join(b.STORE, n), b.WORK)
     r = b.compile_many(paths, jobs=1)
+    r = {p: d and named(d, p) for p, d in r.items()}
     for p in paths:
         if not r.get(p): print('NOT compiled:', p, (b.errors.get(p) or '')[-600:])
     return r
@@ -167,6 +178,9 @@ def differs(p, B):
     return n
 
 
+RENAMED = []
+
+
 def ready(p, segment, order, alias, private=(), address=lambda n: None, inner=lambda n, r: None):
     """the object for the link. SEGMENT(region) -> (name, class); ORDER {region: [function offsets in the order of the stub's entries]}; ALIAS {name: name}"""
     out, names, pubs = [], [''], {}; done = False; stat = collections.Counter(); k = 0; new = []; gone = False
@@ -201,7 +215,7 @@ def ready(p, segment, order, alias, private=(), address=lambda n: None, inner=la
                 i = 1 + (3 if b[0] >> 5 == 0 else 0) + 2; h = b[:i]; _, i = idx(b, i); _, i = idx(b, i); n, c = lname[k][:2]
                 was = p.o['segs'][k]
                 if b[0] >> 5 and tuple(was[:2]) != (n, c):
-                    if was[0] != n: KINDS['segment with another name'] += 1
+                    if was[0] != n: KINDS['segment with another name'] += 1; RENAMED.append((p.path, was[0], n, lname[k][1]))
                     if was[1] != c: KINDS['segment with another class: %s for %s' % (c, was[1])] += 1
                     b = h + index(count + 1 + new.index(n)) + index(count + 1 + new.index(c)) + b[i:]
         elif t in (0x8C, 0xB4) and alias:

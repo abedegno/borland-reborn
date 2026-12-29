@@ -22,10 +22,8 @@
    evaluated in the debugger and for its Break key, and without three that only the command-line
    compiler prints. In ide_message_NNN the number is the message number. */
 #include <stddef.h>
-/* Loader resource: relative WORD offsets followed by literal NUL strings.
- * Zero entries remain offset zero; entry 182 deliberately shares a suffix.
- * The existing BCC_MESSAGE_IMAGE address carrier denotes the loader
- * descriptor, separately from this private loaded-image payload. */
+/* The block: the offsets, then the texts. BCC_MESSAGE_IMAGE (MSGGET.C) is the overlay
+   manager's descriptor of this block, not the block itself. */
 struct diagnostic_message_payload {
     unsigned int offsets[393];
     char message_000[8];

@@ -7,7 +7,7 @@
    address is odd, then words (the byte doubled in AX), then a last byte
    if one is left.  Used by RTL_STRNCPY (RSCPY.C) and all over the
    compiler to clear records. */
-/* CODE_41:0003..0031, Borland run-time library memset with pascal calling
+/* Borland run-time library memset with pascal calling
    (RTL_MEMSET): word stores after aligning the destination; returns
    the destination.
    Written the way Borland wrote these run-time functions (.CAS files): C

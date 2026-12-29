@@ -8,7 +8,8 @@
 /* Overview: the resident-side driver that turns BCC's command line into work, used by
    RMAIN13C after all options are read.
    - EXPAND_RESPONSE_FILES (start-up) replaces each @file argument by the words in that
-     file (blank-separated; a ';' starts a comment to the end of the line). The file is
+     file (blank-separated; a word that begins with ';' starts a comment to the end of
+     the line). The file is
      read whole into one MALLOC block, words are cut out in place (BCC_READ_FILE counts
      them) and a new argv vector is built.
    - PROCESS_FILE_ARGUMENT is called for each file argument. It adds the default source extension when the name has none
@@ -34,14 +35,14 @@
 #include "SYMCLASS.H"
 #include "MSG.H"
 
-/* Callback for PROCESS_FILE_ARGUMENT, called once per file that matches a file argument.
-   .obj: only strips the extension and, if no .exe name is known yet, uses this name
-   (directory included) as LINK_OUTPUT_NAME. Other files: prints "path:" on stdout,
-   assembles a .asm file with TASM or compiles anything else, then takes the bare file
-   name (no directory) as the .exe name if none is set. A .cpp file is compiled with
-   C++ forced (OPTION_FLAGS bit 0); afterwards OPTION_FLAGS gets back its old value plus
-   bit 1 (value 2), probably remembering that a C++ file was compiled.
-   Always returns 1, so the wildcard walk goes on. */
+/* EMIT_OBJECT_NAME: callback for PROCESS_FILE_ARGUMENT, called once per file that
+   matches a file argument. .obj: only strips the extension and, if no .exe name is
+   known yet, uses this name (directory included) as LINK_OUTPUT_NAME. Other files:
+   prints "path:" on stdout, assembles a .asm file with TASM or compiles anything else,
+   then takes the bare file name (no directory) as the .exe name if none is set. A .cpp
+   file is compiled with C++ forced (OPTION_FLAGS bit 0); afterwards OPTION_FLAGS gets
+   back its old value plus bit 1 (value 2), probably remembering that a C++ file was
+   compiled. Always returns 1, so the wildcard walk goes on. */
 static int near pascal EMIT_OBJECT_NAME(char far *path)
 {
     char extension[6],base[10];
@@ -75,51 +76,53 @@ static int near pascal EMIT_OBJECT_NAME(char far *path)
     return 1;
 }
 
-/* Not a plain concatenation: returns first unchanged when the file name already has an
-   extension (FNSPLIT flag 2), else a new MALLOC block holding first followed by second
-   (an extension such as ".obj"). Used to add default extensions. */
-char far * far pascal ADD_DEFAULT_EXTENSION(char far *first,char far *second)
+#define HAS_EXTENSION 2     /* FNSPLIT's result: the name has an extension (EXTENSION of <dir.h>) */
+/* ADD_DEFAULT_EXTENSION: returns path unchanged when the file name already has an
+   extension, else a new MALLOC block holding path followed by extension (such as
+   ".obj"). */
+char far * far pascal ADD_DEFAULT_EXTENSION(char far *path,char far *extension)
 {
     char far *buffer;
-    if(!(FNSPLIT(first,0,0,0,0)&2)) {
-        buffer=MALLOC(STRING_LENGTH(first)+STRING_LENGTH(second)+1);
-        STRING_COPY(buffer,first);
-        STRING_APPEND(buffer,second);
-        first=buffer;
+    if(!(FNSPLIT(path,0,0,0,0)&HAS_EXTENSION)) {
+        buffer=MALLOC(STRING_LENGTH(path)+STRING_LENGTH(extension)+1);
+        STRING_COPY(buffer,path);
+        STRING_APPEND(buffer,extension);
+        path=buffer;
     }
-    return first;
+    return path;
 }
 
-/* Replaces the extension of first by second: strips it, then adds second. Note that
-   first itself is changed (STRIP_EXTENSION cuts it in place). */
-static char far * near pascal BCC_STRING_CONCAT_NEAR(char far *first,char far *second)
+/* BCC_STRING_CONCAT_NEAR: replaces the extension of path by extension: strips it, then
+   adds the new one. path itself is changed (STRIP_EXTENSION cuts it in place); the
+   result is a new MALLOC block. */
+static char far * near pascal BCC_STRING_CONCAT_NEAR(char far *path,char far *extension)
 {
-    STRIP_EXTENSION(first);
-    return ADD_DEFAULT_EXTENSION(first,second);
+    STRIP_EXTENSION(path);
+    return ADD_DEFAULT_EXTENSION(path,extension);
 }
 
-/* Handles one file argument from the command line (see the overview). .lib files are
-   left for RUN_LINKER. If no file matches, reports "Could not find file" with the -g/-j
-   limits set to 0 for the moment, so the message always appears, and sets
-   COMPILE_FAILED. */
+/* PROCESS_FILE_ARGUMENT: handles one file argument from the command line (see the
+   overview). .lib files are left for RUN_LINKER. If no file matches, reports "Could not
+   find file" with the -g/-j limits set to 0 for the moment, so the message always
+   appears, and sets COMPILE_FAILED. */
 void far pascal PROCESS_FILE_ARGUMENT(char far *path)
 {
-    unsigned int first,second;
+    unsigned int error_limit,warning_limit;
     if(!HAS_LIB_EXTENSION(path)) {
         path=ADD_DEFAULT_EXTENSION(path,DEFAULT_SOURCE_EXT);
         if(EXPAND_WILDCARDS(path,EMIT_OBJECT_NAME)<0) {
-            first=OPTION_ERROR_LIMIT;
-            second=OPTION_WARNING_LIMIT;
+            error_limit=OPTION_ERROR_LIMIT;
+            warning_limit=OPTION_WARNING_LIMIT;
             OPTION_WARNING_LIMIT=OPTION_ERROR_LIMIT=0;
             REPORT_ERROR(MSG_COULD_NOT_FIND_FILE,path);
             COMPILE_FAILED=1;
-            OPTION_ERROR_LIMIT=first;
-            OPTION_WARNING_LIMIT=second;
+            OPTION_ERROR_LIMIT=error_limit;
+            OPTION_WARNING_LIMIT=warning_limit;
         }
     }
 }
 
-#ifdef IDE_GATHERED     /* only in the IDE, in a segment of its own, 1569 */
+#ifdef IDE_GATHERED     /* only in the IDE, in a segment of its own */
 /* ASSEMBLER_OPTIONS: puts the options for TASM into command. It is the middle of PATH_PROCESS below, made
    a function, without the /zi. */
 void far pascal ASSEMBLER_OPTIONS(register char *command)
@@ -150,8 +153,8 @@ void far pascal ASSEMBLER_OPTIONS(register char *command)
 }
 #endif
 
-/* Assembles path with TASM. The command tail is built in arguments+1 (RUN_PROGRAM puts
-   the length in arguments[0]):
+/* PATH_PROCESS: assembles path with TASM. The command tail is built in arguments+1
+   (RUN_PROGRAM puts the length in arguments[0]):
      path [/o] /D__model__ /D__conv__ /e|/r [/zi] /ml [ /arg ...] ,object  ;
    where each /arg is one -T option's text (ARGUMENT_LIST).
    /o is added for overlay or Windows code, /e (emulator) or /r (real 8087) follows the
@@ -218,7 +221,7 @@ void far pascal PATH_PROCESS(char far *path,unsigned int remove_original,unsigne
     else if(remove_original) DELETE_FILE(original);
 }
 
-/* Compiles one C or C++ file and prints "*** n errors in Compile ***" when it failed. */
+/* COMPILE_FILE_REPORT_ERRORS: compiles one C or C++ file and prints "*** n errors in Compile ***" when it failed. */
 static void near pascal COMPILE_FILE_REPORT_ERRORS(char far *path)
 {
     int result;
@@ -229,13 +232,13 @@ static void near pascal COMPILE_FILE_REPORT_ERRORS(char far *path)
     }
 }
 
-/* Writes text to the open output file (here the TLINK response file). */
+/* PUT_STRING: writes text to the open output file (here the TLINK response file). */
 static void near pascal PUT_STRING(char far *text)
 {
     while (*text != 0)
         OUTPUT_CHAR(*text++);
 }
-/* Turns every '/' in path into a backslash, in place. */
+/* SLASH_FIX: turns every '/' in path into a backslash, in place. */
 static void near pascal SLASH_FIX(char far *path)
 {
     while (*path != 0) {
@@ -245,16 +248,17 @@ static void near pascal SLASH_FIX(char far *path)
     }
 }
 
-/* Writes a file name with '/' turned into '\'. */
+/* PUT_PATH: writes a file name with '/' turned into '\'. */
 static void near pascal PUT_PATH(char far *path)
 {
     SLASH_FIX(path);
     PUT_STRING(path);
 }
 
-/* Callback used by BCC_STRING_FILE_APPEND for each matching file: writes "+", a line
-   break and the object name. A .obj argument is written as given (without extension);
-   a source file is written as output directory + base name, the object BCC made from it. */
+/* FILE_APPEND_CALLBACK: callback used by BCC_STRING_FILE_APPEND for each matching file:
+   writes "+", a line break and the object name. A .obj argument is written as given
+   (without extension); a source file is written as output directory + base name, the
+   object BCC made from it. */
 static int near pascal FILE_APPEND_CALLBACK(char far *path)
 {
     char extension[MAXEXT];
@@ -274,8 +278,8 @@ static int near pascal FILE_APPEND_CALLBACK(char far *path)
     return 1;
 }
 
-/* Adds one file argument to the object list of the response file. A .lib argument only
-   sets LINK_LIBRARY_ARG_SEEN; libraries are written later. */
+/* BCC_STRING_FILE_APPEND: adds one file argument to the object list of the response
+   file. A .lib argument only sets LINK_LIBRARY_ARG_SEEN; libraries are written later. */
 void far pascal BCC_STRING_FILE_APPEND(char far *path)
 {
     if(HAS_LIB_EXTENSION(path)) LINK_LIBRARY_ARG_SEEN=1;
@@ -285,7 +289,7 @@ void far pascal BCC_STRING_FILE_APPEND(char far *path)
     }
 }
 
-/* Callback for the user library list: writes the library name and "+", line break. */
+/* EMIT_LIBRARY_NAME: callback for the user library list: writes the library name and "+", line break. */
 static int near pascal EMIT_LIBRARY_NAME(char far *path)
 {
     PUT_PATH(path);
@@ -293,13 +297,13 @@ static int near pascal EMIT_LIBRARY_NAME(char far *path)
     return 1;
 }
 
-/* Builds TURBOC.$LN and runs TLINK. count/arguments are the file arguments and the
-   options among them (RMAIN13C has already skipped the leading options). Skipped when a
-   fatal error longjmps here (ERROR_JUMP_BUFFER), when -c or -S asked for no link
-   (SKIP_LINK), or when an earlier step failed. Lines of the response file, in order:
-   objects (start-up object first), .exe name, switches, libraries, and for Windows the
-   .def file if one exists. TLINK reads a line break in a response file as the next field
-   and a trailing "+" as "continued". */
+/* RUN_LINKER: builds TURBOC.$LN and runs TLINK. count/arguments are the file arguments
+   and the options among them (RMAIN13C has already skipped the leading options).
+   Skipped when a fatal error longjmps here (ERROR_JUMP_BUFFER), when -c or -S asked for
+   no link (SKIP_LINK), or when an earlier step failed. Lines of the response file, in
+   order: objects (start-up object first), .exe name, switches, libraries, and for
+   Windows the .def file if one exists. TLINK reads a line break in a response file as
+   the next field and a trailing "+" as "continued". */
 void far pascal RUN_LINKER(int count,char far * far *arguments)
 {
     int result,saved_count;
@@ -355,8 +359,8 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
     arguments=saved_arguments;
     /* Second pass: write the object files. Before a file whose -Yo or -v state differs
        from what was last written, emit "+", line break and /o, /o-, /v+ or /v-.
-       As written, any option other than -Y... reaches the "debug_requested" branch, not
-       only -v (the first pass checks for 'v'; this one does not). */
+       The first pass checks for 'v' and this one does not, but it makes no difference: of 18 options
+       tried after a file name BCC accepts only -v, -v- and -Yo. */
     debug_requested=(signed char)OPTION_SOURCE_DEBUG;
     debug_emitted=OPTION_SOURCE_DEBUG!=0 && changed==0;
     overlay_emitted=0;
@@ -393,12 +397,13 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
     ADD_TRAILING_BACKSLASH(TOKEN_TEXT_BUFFER);
     PUT_PATH(TOKEN_TEXT_BUFFER);
     PUT_PATH(LINK_OUTPUT_NAME);
-    if(OPTION_WINDOWS_MODE!=0 && dll_mode!=0 && !(FNSPLIT(LINK_OUTPUT_NAME,0,0,0,0)&2))
+    if(OPTION_WINDOWS_MODE!=0 && dll_mode!=0 && !(FNSPLIT(LINK_OUTPUT_NAME,0,0,0,0)&HAS_EXTENSION))
         PUT_STRING(STR_DLL);
     PUT_STRING(STR_COLON_CRLF+1);
-    /* Linker switches: /a../z, /A../Z, /0../9 from LINKER_SWITCH_FLAGS and the
-       C51_*_LINK_OPTIONS arrays (all filled by the -l option, BCC_SET_OPTION_LIBRARY in
-       OPTIONS.C), then /y? and /T? switches. A DLL gets /Twd. */
+    /* Linker switches: /a../z, /A../Z, /0../9 from LINKER_SWITCH_FLAGS, LINK_UPPER_FLAGS
+       and LINK_DIGIT_FLAGS (all filled by the -l option, BCC_SET_OPTION_LIBRARY in
+       OPTIONS.C), then the /y? and /T? switches. A DLL gets /Twd. When -v changes
+       between the files the /v+ and /v- above take the place of /v. */
     if(changed!=0) LINKER_SWITCH_FLAGS['v'-'a']=0;
     for(result=0;result<26;++result) {
         if(LINKER_SWITCH_FLAGS[result]!=0) { OUTPUT_CHAR('/');OUTPUT_CHAR(result+'a'); }
@@ -501,22 +506,22 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
     if(result>=1) COMPILE_FAILED=1;
 }
 
-/* Returns 1 when path has the extension ".lib" (SPECIAL_NAME), else 0. */
+/* HAS_LIB_EXTENSION: returns 1 when path has the extension ".lib" (SPECIAL_NAME), else 0. */
 static int near pascal HAS_LIB_EXTENSION(char far *path)
 {
-    char component[6];
+    char extension[6];
     int result;
 
-    result = FNSPLIT(path, 0, 0, 0, component);
-    if ((result & 2) && STRING_COMPARE(component, SPECIAL_NAME) == 0)
+    result = FNSPLIT(path, 0, 0, 0, extension);
+    if ((result & HAS_EXTENSION) && STRING_COMPARE(extension, SPECIAL_NAME) == 0)
         return 1;
     return 0;
 }
 
-/* Expands a file name that may hold wildcards: for every match (findfirst/findnext)
-   builds drive + directory + found name in lower case and calls callback with it.
-   Returns -1 when nothing matches, 0 when the callback asked to stop (returned 0), 1
-   otherwise. */
+/* EXPAND_WILDCARDS: expands a file name that may hold wildcards: for every match
+   (findfirst/findnext) builds drive + directory + found name in lower case and calls
+   callback with it. Returns -1 when nothing matches, 0 when the callback asked to stop
+   (returned 0), 1 otherwise. */
 static int near pascal EXPAND_WILDCARDS(char far *path,int (near pascal *callback)(char far *))
 {
     char drive[4];
@@ -535,16 +540,15 @@ static int near pascal EXPAND_WILDCARDS(char far *path,int (near pascal *callbac
     return 1;
 }
 
-/* Removes the extension of path in place by writing 0 over the first '.', if the name
-   has an extension. (A '.' in a directory name would cut there; the code does not guard
-   against it.) */
+/* STRIP_EXTENSION: removes the extension of path in place by writing 0 over the last
+   '.' (STRING_FIND_CHAR searches from the end), if the name has an extension. */
 static void near pascal STRIP_EXTENSION(char far *path)
 {
-    if (FNSPLIT(path, 0, 0, 0, 0) & 2)
+    if (FNSPLIT(path, 0, 0, 0, 0) & HAS_EXTENSION)
         *STRING_FIND_CHAR(path, '.') = 0;
 }
 
-/* Reports message number error (limits set to 0 so it always shows) and exits with 1. */
+/* FATAL_EXIT: reports message number error (limits set to 0 so it always shows) and exits with 1. */
 void far pascal FATAL_EXIT(int error)
 {
     OPTION_WARNING_LIMIT = OPTION_ERROR_LIMIT = 0;
@@ -552,22 +556,26 @@ void far pascal FATAL_EXIT(int error)
     EXIT(1);
 }
 
-/* Counts calls; every 200th call makes a DOS "check input status" call (int 21h,
-   AH=0Bh). DOS tests for Ctrl-C/Ctrl-Break during such calls, so this lets the user
-   break into long work. BREAK_POLL_COUNTER is only this counter, not a nesting depth. */
+/* NESTING_CHECK: counts calls; every 201st call makes a DOS "check input status" call
+   (int 21h, AH=0Bh). DOS tests for Ctrl-C/Ctrl-Break during such calls, so this lets
+   the user break into long work. Nothing here has to do with nesting: BREAK_POLL_COUNTER
+   only counts the calls. */
+#define BREAK_POLL_CALLS 200
+#define DOS_INPUT_STATUS 0x0B
 void far pascal NESTING_CHECK(void)
 {
     BREAK_POLL_COUNTER++;
-    if (BREAK_POLL_COUNTER > 200) {
-        DOS_CALL_AH(11, 0, 0);
+    if (BREAK_POLL_COUNTER > BREAK_POLL_CALLS) {
+        DOS_CALL_AH(DOS_INPUT_STATUS, 0, 0);
         BREAK_POLL_COUNTER = 0;
     }
 }
 
-/* Locates a file for the link and leaves its name in TOKEN_TEXT_BUFFER. A name with a drive or
-   a leading slash is used as is. Otherwise, if check_current is set and the file exists
-   in the current directory, that is used; else each -L directory (SEARCH_LIST) is tried
-   in turn. If nothing is found, TOKEN_TEXT_BUFFER holds the bare name (TLINK then reports it). */
+/* FIND_FILE: locates a file for the link and leaves its name in TOKEN_TEXT_BUFFER. A
+   name with a drive or a leading slash is used as is. Otherwise, if check_current is
+   set and the file exists in the current directory, that is used; else each -L
+   directory (SEARCH_LIST) is tried in turn. If nothing is found, TOKEN_TEXT_BUFFER
+   holds the bare name (TLINK then reports it). */
 static void near pascal FIND_FILE(char far *path, int check_current)
 {
     struct ffblk info;
@@ -590,10 +598,18 @@ static void near pascal FIND_FILE(char far *path, int check_current)
     }
 }
 
-/* Reads a whole response file into one MALLOC block ended by a ^Z (26) byte, stores it
-   in a new LineBuffer node (*out) and returns the number of words in it. Words are cut
-   in place: the blank after each word is overwritten with 0. Lines starting with ';' are
-   comments. _CTYPE[ch+1]&1 is the run-time library's isspace test. */
+#define END_MARK 26         /* ^Z, put after the text of a response file */
+#define SEEK_FROM_START 0
+#define SEEK_FROM_END 2
+/* BCC_READ_FILE: reads a whole response file into one MALLOC block ended by END_MARK,
+   stores it in a new LineBuffer node (*out) and returns the number of words in it.
+   Words are cut in place: the blank after each word is overwritten with 0. A word that
+   begins with ';' starts a comment to the end of the line. _CTYPE[ch+1]&1 is the
+   run-time library's isspace test.
+   bug (read, not run): the loop over a comment stops at a line feed or a 0 only, not at
+   END_MARK. A response file whose last line is a comment without a line end ("a.c",
+   line end, ";x") is read on past the end of the block, and what lies there is counted
+   as words until a byte 26 comes. EXPAND_RESPONSE_FILES walks the text the same way. */
 static unsigned int near pascal BCC_READ_FILE(unsigned int handle, struct LineBuffer far * far *out)
 {
     register int ch;
@@ -601,29 +617,29 @@ static unsigned int near pascal BCC_READ_FILE(unsigned int handle, struct LineBu
     struct LineBuffer far *node;
     char far *text;
 
-    *out = node = (struct LineBuffer far *)MALLOC(8);
-    count = RTL_LSEEK(handle, 0L, 2);
-    RTL_LSEEK(handle, 0L, 0);
+    *out = node = (struct LineBuffer far *)MALLOC(sizeof(struct LineBuffer));
+    count = RTL_LSEEK(handle, 0L, SEEK_FROM_END);
+    RTL_LSEEK(handle, 0L, SEEK_FROM_START);
     text = MALLOC(count + 1);
     RTL_READ(handle, text, count);
-    text[count] = 26;
+    text[count] = END_MARK;
     node->text = text;
     count = 0;
     for (;;) {
         do {
             ch = *text++;
-        } while ((_CTYPE[ch + 1] & 1) || ch == 13 || ch == 0);
-        if (ch == 26)
+        } while ((_CTYPE[ch + 1] & 1) || ch == '\r' || ch == 0);
+        if (ch == END_MARK)
             break;
         if (ch == ';') {
-            while (ch && ch != 10)
+            while (ch && ch != '\n')
                 ch = *text++;
         } else {
             ++count;
             do {
                 ch = *text++;
-            } while (!(_CTYPE[ch + 1] & 1) && ch != 13 && ch != 26);
-            if (ch == 26)
+            } while (!(_CTYPE[ch + 1] & 1) && ch != '\r' && ch != END_MARK);
+            if (ch == END_MARK)
                 break;
             text[-1] = 0;
         }
@@ -631,10 +647,11 @@ static unsigned int near pascal BCC_READ_FILE(unsigned int handle, struct LineBu
     return count;
 }
 
-/* Replaces every "@file" argument by the words of that file (see BCC_READ_FILE) and
-   updates *count and *arguments to the new vector. Does nothing when no argument starts
-   with '@'. A missing response file is fatal. The first loop reads all files and counts
-   the words; the second builds the new vector, taking pointers into the file texts. */
+/* EXPAND_RESPONSE_FILES: replaces every "@file" argument by the words of that file (see
+   BCC_READ_FILE) and updates *count and *arguments to the new vector. Does nothing when
+   no argument starts with '@'. A missing response file is fatal. The first loop reads
+   all files and counts the words; the second builds the new vector, taking pointers
+   into the file texts. */
 void far pascal EXPAND_RESPONSE_FILES(int far *count,char far * far * far *arguments)
 {
     int total,original_count,handle;
@@ -685,14 +702,14 @@ void far pascal EXPAND_RESPONSE_FILES(int far *count,char far * far * far *argum
             text=first->text;
             for(;;) {
                 do { value=*text++; }
-                while((_CTYPE[value+1]&1)!=0 || value==13 || value==0);
-                if(value==26) break;
+                while((_CTYPE[value+1]&1)!=0 || value=='\r' || value==0);
+                if(value==END_MARK) break;
                 if(value==';') {
-                    while(value!=0 && value!=10) value=*text++;
+                    while(value!=0 && value!='\n') value=*text++;
                 } else {
                     *output++=text-1;
-                    do { value=*text++; } while(value!=0 && value!=26);
-                    if(value==26) { text[-1]=0;break; }
+                    do { value=*text++; } while(value!=0 && value!=END_MARK);
+                    if(value==END_MARK) { text[-1]=0;break; }
                 }
             }
             first=first->next;

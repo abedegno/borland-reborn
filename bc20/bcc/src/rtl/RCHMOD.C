@@ -7,7 +7,7 @@
    RTL_SEARCHPATH (SEARCHP.C), which calls _chmod(name,0) to see whether a
    file exists.  It is the one cdecl function of these DOS wrappers,
    because of its variable argument list. */
-/* Segment 0A79:000A..0033 (CODE_21), Borland run-time library _chmod (cdecl):
+/* Borland run-time library _chmod (cdecl):
    int cdecl _chmod(char far *path, int func, ... int attrib).
    DOS 43h: func 0 returns the attributes (CX), func 1 sets them from attrib
    and returns 0; -1 with errno set on failure.  attrib is the word after
@@ -15,7 +15,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int cdecl _chmod(char far *path,int func,...)
 {

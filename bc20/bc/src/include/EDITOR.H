@@ -50,7 +50,7 @@ struct editorText {
 };
 #define EDITOR_RECORD(window)	((struct editorWindow far *)farAddress(window))	/* with HANDLES.H */
 
-extern int cdecl CallEditor(windowHandle window, int command, ...);	/* 1639:0010: the ED_ commands of EDITCMDS.H. 0, or -1: could not be done,
+extern int cdecl CallEditor(windowHandle window, int command, ...);	/* the ED_ commands of EDITCMDS.H. 0, or -1: could not be done,
 										-2: an error, or a command for the IDE */
 
 #define NOTHING_FOUND	0xFFFF
@@ -73,7 +73,7 @@ extern int cdecl CallEditor(windowHandle window, int command, ...);	/* 1639:0010
 #define DRAW_LINE	4
 #define DRAW_ANY	0x3C		/* this one and the others that draw */
 
-/* ---- 11F4: their windows, EDITWIN.C. In the order of the overlay's stub: the linker takes these names by a key */
+/* ---- their windows, EDITWIN.C. In the order of the overlay's stub: the linker takes these names by a key */
 extern void editorToVariables(void);			/* the options, for the dialog Editor options */
 extern int getFixedName(windowHandle window, char *to);	/* the title of a text that is no file; 0: it is a file */
 extern void measureFrame(windowHandle window);		/* columns and rows from the window on the screen */
@@ -110,7 +110,7 @@ extern void clearChanged(windowHandle window);		/* the text counts as saved */
 extern void showScrolled(windowHandle window);		/* after corner has changed */
 extern void updateScreen(windowHandle window);		/* what differs from the screen */
 extern void showPosition(windowHandle window, int active);	/* line and column in the frame, and the sliders */
-extern void appendOutput(windowHandle window);		/* movedBlockText at the end of the clipboard */
+extern void toEndOfClipboard(windowHandle window);		/* movedBlockText at the end of the clipboard */
 extern void setTabSizes(void);				/* tabSize into each window */
 extern void nameEditor(windowHandle window, char *name);
 extern void searchLoop(windowHandle window);		/* Search again, too */
@@ -119,23 +119,23 @@ extern void paintEditor(windowHandle window);		/* all of it */
 extern void updateAnyWindow(windowHandle window);	/* and the cursor stays where it is */
 extern void callAtSize(windowHandle window, int command);	/* CallEditor() when the window may have another size now */
 
-extern unsigned editRecords;		/* DS:94DE: handle of the windows' records, one struct editorWindow behind the other */
+extern unsigned editRecords;		/* handle of the windows' records, one struct editorWindow behind the other */
 #define EDITOR_STATE_SIZE	sizeof(struct editorWindow)
 /* values of editorWindow.page that are no page */
 #define NOT_SHOWN	0
 #define HAS_NO_WINDOW	0xFFFE		/* only a text: the clipboard, the notes */
 #define LAST_RECORD	0xFFFF
 
-extern int movedBlockText;		/* DS:94EA: a text on its way from a window to another (TEXTLIST.H) */
+extern int movedBlockText;		/* a text on its way from a window to another (TEXTLIST.H) */
 #define FROM_LIST	0xFFF0		/* instead of a file, for the ED_ commands that read or write: movedBlockText */
-extern windowHandle EDITED_WINDOW;	/* DS:21BE */
-extern windowHandle clipboardEditor;	/* DS:21BA: the menu command Show clipboard opens it */
-extern windowHandle projectNotes;	/* DS:947A: the project's notes, by the command of that name */
-extern windowHandle programOutputWindow;	/* DS:94E6: what a transfer program wrote (inferred), or 0 */
-extern int leaveToEditor;		/* DS:21C2: the editor shows the message of the bar in its last line, until a key is pressed */
-extern char keepChanged;		/* DS:94F6: a file that the user does not want to save still counts as changed */
-extern int updating;			/* DS:94D6: keyIsWaiting() says no: the painting is not broken off */
-extern unsigned textFlags;		/* DS:21B6: the flags of a new window */
-extern unsigned openFilePool;		/* DS:94EC: the pool of the struct openFile of EDBUFFER.H */
+extern windowHandle EDITED_WINDOW;
+extern windowHandle clipboardEditor;	/* the menu command Show clipboard opens it */
+extern windowHandle projectNotes;	/* the project's notes, by the command of that name */
+extern windowHandle programOutputWindow;	/* what a transfer program wrote (inferred), or 0 */
+extern int leaveToEditor;		/* the editor shows the message of the bar in its last line, until a key is pressed */
+extern char keepChanged;		/* a file that the user does not want to save still counts as changed */
+extern int updating;			/* keyIsWaiting() says no: the painting is not broken off */
+extern unsigned textFlags;		/* the flags of a new window */
+extern unsigned openFilePool;		/* the pool of the struct openFile of EDBUFFER.H */
 
 #endif

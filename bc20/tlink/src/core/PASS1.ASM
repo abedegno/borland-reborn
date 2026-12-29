@@ -350,8 +350,8 @@ P1_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1	;@013A5
 	sub	ax, si	;@013C8
 	shr	ax, 1	;@013CA
 	pop	di	;@013CC
-	add	word ptr [di+MD_EE_SIZE], ax	;@013CD
-	inc	word ptr [di+MD_DEBUG_BLOCK_COUNT]	;@013D0
+	add	word ptr [di+MD_COVERAGE_SIZE], ax	;@013CD
+	inc	word ptr [di+MD_COVERAGE_COUNT]	;@013D0
 @@2:	mov	si, word ptr ds:[RECORD_END]	;@013D3
 	ret	;@013D7
 @@3:	add	sp, 2	;@013D8
@@ -697,7 +697,7 @@ endif
 	je	@@4	;@016F5
 	cmp	word ptr ds:[HAS_SCOPE_CLASSES], 0	;@016F7
 	je	@@3	;@016FC
-	or	byte ptr ds:[MODULE_COMPILER_INFO], 80h	;@016FE
+	or	byte ptr ds:[MODULE_COMPILE_FLAGS], 80h	;@016FE
 @@3:	mov	ax, word ptr ds:[MODULE_DEBUG_SEGMENTS]	;@01703
 	and	ax, ax	;@01706
 	je	@@4	;@01708
@@ -708,17 +708,17 @@ endif
 	cmp	ax, word ptr ds:[MAX_MODULE_LOCALS]	;@01712
 	jbe	@@5	;@01716
 	mov	word ptr ds:[MAX_MODULE_LOCALS], ax	;@01718
-@@5:	mov	ax, word ptr ds:[MODULE_EE_SIZE]	;@0171B
+@@5:	mov	ax, word ptr ds:[MODULE_COVERAGE_SIZE]	;@0171B
 	cmp	ax, word ptr ds:[MAX_COVERAGE_OFFSETS]	;@0171E
 	jbe	@@6	;@01722
 	mov	word ptr ds:[MAX_COVERAGE_OFFSETS], ax	;@01724
-@@6:	mov	ax, word ptr ds:[MODULE_DEBUG_BLOCK_COUNT]	;@01727
+@@6:	mov	ax, word ptr ds:[MODULE_COVERAGE_COUNT]	;@01727
 	cmp	ax, word ptr ds:[MAX_COVERAGE_RECORDS]	;@0172A
 	jbe	@@7	;@0172E
 	mov	word ptr ds:[MAX_COVERAGE_RECORDS], ax	;@01730
 @@7:	mov	ax, word ptr ds:[MODULE_TYPE_COUNT]	;@01733
 	add	word ptr ds:[MODULE_TYPE_BASE], ax	;@01736
-	mov	cx, word ptr cs:BUILTIN_NAMES[bx]	;@0173A
+	mov	cx, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@0173A
 	push	bx	;@0173F
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]	;@01740
 	TOUCHSEG	<bx+4>
@@ -908,9 +908,9 @@ READ_PUBDEF_BASE:	cmp	byte ptr [si], 80h	;@01898
 @@4:	ret	;@018D6
 @@5:	mov	ax, 0FFFFh	;@018D7
 	jmp	@@4	;@018DA
-; NAME_SYMBOL_WORD: for the name entry BX, the module that defines its symbol (SY_MODULE), in SI
+; SYMBOL_MODULE_OF_NAME: for the name entry BX, the module that defines its symbol (SY_MODULE), in SI
 ; (DEF_PUBLIC, for the duplicate message).
-NAME_SYMBOL_WORD:	push	bx	;@018DC
+SYMBOL_MODULE_OF_NAME:	push	bx	;@018DC
 	and	bx, 3	;@018DD
 	shl	bx, 1	;@018E0
 	shl	bx, 1	;@018E2
@@ -1010,7 +1010,7 @@ endif
 	push	ax	;@019CA
 	push	dx	;@019CB
 	push	bx	;@019CC
-	call	NAME_SYMBOL_WORD	;@019CD
+	call	SYMBOL_MODULE_OF_NAME	;@019CD
 	mov	bx, si	;@019D0
 	pop	si	;@019D2
 	push	bx	;@019D3
@@ -1445,7 +1445,9 @@ GRPDEF:	mov	byte ptr ds:[GRPDEF_FIRST_SEGMENT], 1	;@01D70
 ; return AX = the product of the repeat counts around it, the number of copies the expansion
 ; makes (callers count AX-1 more relocations). It loops until it finds the block (no end check)
 ; and returns CF set. A product over 16 bits, or a 32-bit repeat count over 16 bits, is fatal
-; (RELOC_TABLE_OVERFLOW). (FIXUPP1, P1_FIXUPP_NE; both pass only the low 6 bits of the offset.).
+; (RELOC_TABLE_OVERFLOW). (FIXUPP1, P1_FIXUPP_NE).
+; bug (seen by running): both pass only the low 6 bits of the offset, so after the 64th byte the wrong block is found, the
+; relocations are counted wrong, and an EXE can get a header that is too small: its table then lies over the program.
 LIDATA_REPEAT_COUNT:	push	cx	;@01DE1
 	push	dx	;@01DE2
 	push	si	;@01DE3
@@ -1515,7 +1517,7 @@ endif
 ; FIXUPP1: pass 1, FIXUPP (9Ch): count the module's segment relocations (FIXUP subrecords whose
 ; location's low 3 bits are 2, 3 or 7, times the LIDATA repeats) into SG_FIXUP_COUNT of
 ; DATA_SEGMENT_ENTRY and MODULE_RELOC_COUNT (not for the overlay class or @OVYDATA), or CM_RELOC_COUNT
-; of LAST_LEDATA_SEGMENT; threads are skipped. Passing 16 bits with the LIDATA repeats is fatal
+; of LAST_LEDATA_COMMUNAL; threads are skipped. Passing 16 bits with the LIDATA repeats is fatal
 ; (RELOC_TABLE_OVERFLOW). NE output goes to P1_FIXUPP_NE.
 FIXUPP1:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@01E39
 ifdef	IDE
@@ -1616,7 +1618,7 @@ endif
 	je	@@13	;@01EF4
 	add	word ptr ds:[MODULE_RELOC_COUNT], cx	;@01EF6
 @@13:	jmp	LEAVE_REST_OF_RECORD	;@01EFA
-@@14:	mov	bx, word ptr ds:[LAST_LEDATA_SEGMENT]	;@01EFD
+@@14:	mov	bx, word ptr ds:[LAST_LEDATA_COMMUNAL]	;@01EFD
 	cmp	bx, -1	;@01F01
 	je	@@15	;@01F04
 	LOADTAB	es, <COMMUNAL_LIST_SEG>	;@01F06
@@ -1694,7 +1696,7 @@ RF_DISP_HIGH	equ	-4	; high word of the displacement of a 32-bit record (RECORD_I
 ; and its displacement (a doubleword in a 32-bit record; not kept). Base, pointer and location-5
 ; fixups add 1 to CX. An offset fixup to an external adds 1 to CX if the external is one of the
 ; nine names at 460h; otherwise it is recorded in the import reference pool (IR_SEGMENT =
-; DATA_SEGMENT_ENTRY or LAST_LEDATA_SEGMENT OR 1, IR_SYMBOL); FAIL_POOL_FULL when the pool is full.
+; DATA_SEGMENT_ENTRY or LAST_LEDATA_COMMUNAL OR 1, IR_SYMBOL); FAIL_POOL_FULL when the pool is full.
 READ_FIXDAT:	push	bp	;@01F9E
 	mov	bp, sp	;@01F9F
 	sub	sp, 4	;@01FA1
@@ -1830,7 +1832,7 @@ endif
 	mov	ax, word ptr ds:[DATA_SEGMENT_ENTRY]	;@020AB
 	cmp	ax, 0FFFFh	;@020AE
 	jne	@@15	;@020B1
-	mov	ax, word ptr ds:[LAST_LEDATA_SEGMENT]	;@020B3
+	mov	ax, word ptr ds:[LAST_LEDATA_COMMUNAL]	;@020B3
 	or	ax, 1	;@020B6
 @@15:	push	bx	;@020B9
 	mov	bx, word ptr ds:[IMPORT_REF_POOL_CURRENT]	;@020BA
@@ -1861,8 +1863,9 @@ endif
 ; which counts its relocations in CX (times the LIDATA repeats, LIDATA_REPEAT_COUNT) and records
 ; offset fixups to externals in the import reference pool. The count is added to SG_FIXUP_COUNT of
 ; DATA_SEGMENT_ENTRY and to MODULE_RELOC_COUNT (not for the overlay class or @OVYDATA), or to
-; CM_RELOC_COUNT of LAST_LEDATA_SEGMENT. The frame-thread method is decoded with shl, not shr
-; (apparent bug, also in FIXUPP2): it is stored as 0 or 4 and an index is always read.
+; CM_RELOC_COUNT of LAST_LEDATA_COMMUNAL. 
+; bug (seen by running, also in FIXUPP2): the frame-thread method is decoded with shl, not shr: it is
+; stored as 0 or 4 and an index is always read.
 ifdef	IDE
 P1_FIXUPP_NE:
 else
@@ -1953,7 +1956,7 @@ endif
 	je	@@10	;@021AD
 	add	word ptr ds:[MODULE_RELOC_COUNT], cx	;@021AF
 @@10:	jmp	LEAVE_REST_OF_RECORD	;@021B3
-@@11:	mov	bx, word ptr ds:[LAST_LEDATA_SEGMENT]	;@021B6
+@@11:	mov	bx, word ptr ds:[LAST_LEDATA_COMMUNAL]	;@021B6
 	cmp	bx, -1	;@021BA
 	je	@@12	;@021BD
 	LOADTAB	es, <COMMUNAL_LIST_SEG>	;@021BF
@@ -1982,7 +1985,7 @@ LEDATA1:	sub	bx, bx	;@021CA
 @@2:	call	FIND_EXTERNAL_LINK_ENTRY	;@021F6
 	jb	@@4	;@021F9
 	mov	word ptr ds:[DATA_SEGMENT_ENTRY], 0FFFFh	;@021FB
-@@3:	mov	word ptr ds:[LAST_LEDATA_SEGMENT], bx	;@02201
+@@3:	mov	word ptr ds:[LAST_LEDATA_COMMUNAL], bx	;@02201
 	mov	byte ptr ds:[DATA_RECORD_KIND], 0	;@02205
 	jmp	LEAVE_REST_OF_RECORD	;@0220A
 @@4:	cmp	bx, -1	;@0220D
@@ -2082,8 +2085,8 @@ CC1_SIZE_HIGH	equ	-0Ah	; high word of the communal size (@0235C); to communal re
 ; LCOMDEF record: a symbol for each (flag 8) and a COMMUNAL_REC per defining module; a name
 ; already communal with a typed (segment) kind given now as far/near, or the reverse, gives
 ; "%s conflicts with module %s" (WARNING) and that definition is dropped without an
-; externals-table slot, so the module's later external indexes (FIXUPP, LINNUM, VIRDEF data)
-; are off by one (a TLINK bug).
+; externals-table slot. bug (seen by running): the module's later external indexes (FIXUPP, LINNUM,
+; VIRDEF data) are then off by one, and its fixups get the addresses of the wrong names.
 P1_COMDEF_NAMES:	push	bp	;@022C4
 	mov	bp, sp	;@022C5
 	sub	sp, 0Ah	;@022C7

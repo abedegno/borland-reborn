@@ -9,7 +9,7 @@
    tested before the terminator, so searching for 0 finds the terminator,
    as in standard strchr.  STRING_FIND_CHAR is called by DRVLINK;
    RTL_STRCHR has no caller in the sources. */
-/* Segment 0AA0:0000..0086, Borland run-time library strchr and strrchr with
+/* Borland run-time library strchr and strrchr with
    pascal calling and far pointers (Turbo C 2.01).  strchr's scan is inline
    assembly (two characters per lodsw); on a match the asm leaves the result
    in DX:AX and the function falls off its end.
@@ -55,7 +55,7 @@ char far * far pascal STRING_FIND_CHAR(char far *string,char c)
         if(*p==c) return p;
         p--;
     }
-    /* For an empty string p is string-1 and this reads the byte before it,
-       as the original does. */
+    /* bug (read, not run): for an empty string p is string-1, so this tests the byte in
+       front of the string and, when that byte is c, returns a pointer to it. */
     return *p==c ? p : 0;
 }

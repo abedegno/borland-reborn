@@ -9,12 +9,12 @@
    table of word offsets, one per message number, so the text of message index is at
    segment of the image : table[index]. Called only by BCC_FORMAT_DIAGNOSTIC
    (DIAGFMT.C), which is built in the same object.
-   BC.EXE, the IDE, has a larger one (117C:082A), which serves more message tables than this. */
+   BC.EXE, the IDE, has a larger one, which serves more message tables than this. */
 #include <dos.h>
 extern unsigned char far BCC_MESSAGE_IMAGE[];
 extern unsigned int far * far pascal OVR_ENSURE_IMAGE_LOADED(void far *);
-/* Returns a far pointer to the printf format text of message number index. The
-   pointer is valid while the image stays loaded; the caller uses it at once. */
+/* BCC_MESSAGE_TEXT: returns a far pointer to the printf format text of message number
+   index. The pointer is valid while the image stays loaded; the caller uses it at once. */
 static char far * far pascal BCC_MESSAGE_TEXT(unsigned int index)
 {
     unsigned int far *table;

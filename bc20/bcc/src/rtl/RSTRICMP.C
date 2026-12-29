@@ -9,12 +9,14 @@
    is shorter (-1); a character of 80h or above, negative as a char, gives
    1.  Used by the driver and option code (file extensions, segment names)
    and by the preprocessor and the inline assembler statement parser. */
-/* Segment 0AAA:0008..0071, Borland run-time library stricmp with pascal
+/* Borland run-time library stricmp with pascal
    calling (STRING_COMPARE = stricmp), comparing through TOLOWER (module
    TOLOWER).  Returns -1, 0 or 1.
    Built with BC 2.0, not Turbo C 2.01: its two `dec sp` are BC's 2-byte
-   frame.  The gotos jump into the if blocks so that both comparisons share
-   the original's return blocks. */
+   frame.  match: the gotos jump into the if blocks so that the loop's two
+   comparisons share the return blocks of the tests after it.
+   bug (read, not run): when a ends, a character of 80h or above in b is negative as a
+   char, so STRING_COMPARE("","\x80") returns 1 though a is the shorter string. */
 extern unsigned int far pascal TOLOWER(int);
 /* stricmp: compares two far strings ignoring case; returns -1, 0 or 1. */
 int far pascal STRING_COMPARE(char far *a,char far *b)

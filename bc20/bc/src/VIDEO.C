@@ -18,7 +18,7 @@
 
 #define EGA_CURSOR_AS_IS 1		/* in the BIOS's egaInfo: it does not fit the cursor to the characters */
 #define EGA_MEMORY	0x60		/* more than 64 KB */
-#define CRT_UNDERLINE	0x14		/* 6845 register */
+#define CRT_UNDERLINE	0x14		/* register */
 #define COLOUR_SELECT	0x20		/* in the CGA's palette register: the colours of mode 4 */
 #define CGA_BORDER	0x1F		/* the rest of it: the background or the border */
 
@@ -38,7 +38,6 @@
 #define DESKTOP_CHARACTER 0xB0
 #define FONT_SIZE	0x2000
 #define STACK_ROOM	0x400		/* exchangeScreens() leaves this much of the stack */
-#define BOXES		3		/* the small windows of WINDOW.C */
 
 /* the table that 0040:00A8 points to. When it has the address of a palette, the BIOS writes there what it sets */
 typedef struct {
@@ -63,10 +62,10 @@ typedef union {
 } keptColours;
 
 extern void far *RTL_MEMMOVE(void far *to, void far *from, unsigned size);
-extern unsigned ROOM_IN_WORD(void);			/* 0524:001D */
+extern unsigned ROOM_IN_WORD(void);
 extern void far *MALLOC(unsigned size);
-extern unsigned stackBottom;				/* DS:0018 */
-extern int snowOption;					/* DS:009E */
+extern unsigned stackBottom;
+extern int snowOption;
 
 unsigned char egaPlanes;
 unsigned swapBytes;			/* size of the IDE's screen, which changes places with hiddenCells */
@@ -109,6 +108,7 @@ void far restorePage(videoState *v)
 	shownState = v;
 }
 
+/* gives the BIOS its variables of the screen V back, and shows its page */
 void far setBiosData(videoState *v)
 {
 	*(int far *)(biosData + BD_EQUIPMENT) = v->equipment;
@@ -267,6 +267,7 @@ void far setUserColours(void)
 	if (adapter & VA_VGA) writePalette(kept->vga.program);
 }
 
+/* reads the colours of the program's screen, to set them again with setUserColours() */
 void far keepUserColours(void)
 {
 	register int adapter;
@@ -346,6 +347,7 @@ void far keepEgaPalette(void)
 	if (n == PALETTE) dropPalettes();
 }
 
+/* reads the colours that show now as those of the IDE's screen */
 void far keepOwnColours(void)
 {
 	if (coloursKept & VA_CGA) kept->cga.own = biosData[BD_PALETTE];
@@ -369,6 +371,7 @@ void far clearHiddenCells(void)
 	}
 }
 
+/* the font of the text modes, when keepFont() has saved it */
 void far restoreFont(void)
 {
 	if (egaPlanes & PS_FONT_SAVED) restorePlane();
@@ -386,6 +389,7 @@ void far keepFont(void)
 	}
 }
 
+/* clears the screen that shows, by the BIOS */
 void far clearIdeScreen(void)
 {
 	videoState now;
@@ -430,6 +434,7 @@ void far exchangeScreens(void)
 	}
 }
 
+/* from the user program's screen to the IDE's: keeps the program's mode, colours, font and cells, and brings the IDE's back */
 void far showIdeScreen(void)
 {
 	int same;
@@ -470,6 +475,7 @@ void far repairUserScreen(void)
 	userScreenLost = 0;
 }
 
+/* from the IDE's screen to the user program's, the other way round */
 void far showUserScreen(void)
 {
 	if (shownState == &ideScreen) getScreenState(&ideScreen);
@@ -496,7 +502,7 @@ void far endIdeScreen(void)
 	closingAll++;
 	while (windowCount) endOneWindow(activeWindow);
 	closingAll--;
-	for (i = 0; i < BOXES; i++) dropOpenBox(i);
+	for (i = 0; i < BOXES; i++) dropOpenBox(i);	/* endAll() does this again */
 	endAll();
 }
 
@@ -520,6 +526,7 @@ void far startIdeScreen(int always)
 	reopenAllKept();
 }
 
+/* another number of lines for the IDE's screen: closes all windows and opens them again */
 void far setRows(unsigned char rows)
 {
 	if (rows != ideScreen.rows) {
@@ -529,11 +536,13 @@ void far setRows(unsigned char rows)
 	}
 }
 
+/* 25 lines */
 void far useLargeLetters(void)
 {
 	setRows(USUAL_ROWS);
 }
 
+/* 43 lines on an EGA, 50 on any other adapter */
 void far useSmallLetters(void)
 {
 	int rows;
@@ -543,6 +552,7 @@ void far useSmallLetters(void)
 	setRows(rows);
 }
 
+/* closes all windows, sets the mode of the IDE's screen and opens them again. ALWAYS as for startIdeScreen() */
 void far resetIdeScreen(int always)
 {
 	endIdeScreen();
@@ -555,11 +565,12 @@ int far sameAdapter(void)
 	return ideScreen.adapter == userScreen.adapter;
 }
 
+/* the bottom line of the screen, as a small window */
 void far openStatusLine(void)
 {
 	waitForRetrace(snowOption);
-	boxes[0].top = boxes[0].bottom = ideScreen.rows - 1;
-	openSimpleWindow(0);
+	boxes[STATUS_LINE_BOX].top = boxes[STATUS_LINE_BOX].bottom = ideScreen.rows - 1;
+	openSimpleWindow(STATUS_LINE_BOX);
 }
 
 /* an empty desktop with the menu bar and the status line. The places where windows open depend on the number of lines */

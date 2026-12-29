@@ -1947,7 +1947,7 @@ ERROR_RESPONSE_FILE:	push	ds
 ; when no @file was open (the end of the arguments), clear after going back to the command line;
 ; after going back to an @file the flags are READ_RESPONSE_BLOCK's: clear after a short read, but
 ; set after a full 200h-byte read, so NEXT_ARG_CHAR then returns 0 as if the arguments had ended
-; (a bug in TASM: when 200h or more bytes of the enclosing @file follow a nested @file, the parser
+; (bug (seen by running): when 200h or more bytes of the enclosing @file follow a nested @file, the parser
 ; stops there if it was between arguments, and the rest of the enclosing file is never read).
 READ_RESPONSE_BLOCK:	mov	dx, TOKEN_TABLE
 	mov	word ptr ds:[ARG_POINTER], dx

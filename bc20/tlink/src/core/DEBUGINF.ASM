@@ -32,9 +32,9 @@ DEBUG_OUTPUT_TABLES	label	word
 	dw	DEBUG_CLASSES_POS+4, 2, DEBUG_PARENTS_COUNT
 	dw	DEBUG_SCOPE_CLASSES_POS-4, 8, DEBUG_OVERLOADS_COUNT
 	dw	DEBUG_SCOPE_CLASSES_POS, 4, DEBUG_OVERLOADS_COUNT+2
-	dw	DEBUG_SCOPE_CLASSES_POS+4, 8, DEBUG_CLASSES_COPY
+	dw	DEBUG_SCOPE_CLASSES_POS+4, 8, DEBUG_MODEXT_COUNT
 	dw	COVERAGE_SEGMENTS_POS, 2, COVERAGE_SEGMENT_COUNT
-	dw	COVERAGE_OFFSETS_POS, 2, DEBUG_EE_TOTAL_SIZE
+	dw	COVERAGE_OFFSETS_POS, 2, DEBUG_COVERAGE_SIZE
 ; POOL_INIT_OR_DIE: POOL_INIT, or FAIL_OUT_OF_MEMORY.
 POOL_INIT_OR_DIE:	push	ds	;@04A2E
 	push	bx	;@04A2F
@@ -114,9 +114,9 @@ endif
 	add	word ptr es:[di+DH_PARENTS_COUNT], ax	;@04ABC
 	mov	ax, word ptr [si+MD_OVERLOAD_COUNT]	;@04AC0
 	add	word ptr es:[di+DH_OVERLOADS_COUNT], ax	;@04AC3
-	mov	ax, word ptr [si+MD_EE_SIZE]	;@04AC7
+	mov	ax, word ptr [si+MD_COVERAGE_SIZE]	;@04AC7
 	add	word ptr es:[di+DH_COVERAGE_SIZE], ax	;@04ACA
-	mov	ax, word ptr [si+MD_DEBUG_BLOCK_COUNT]	;@04ACE
+	mov	ax, word ptr [si+MD_COVERAGE_COUNT]	;@04ACE
 ; Not a debug header field: RECORD_DATA_SEGMENT, which START_DATA_RECORD overwrites in pass 2
 ; before anything reads it, so the total of the modules' coverage records is lost (the other
 ; sums go to the header at 4D8h).  It looks like a slip in Borland's code.
@@ -126,7 +126,7 @@ endif
 	and	byte ptr [si+MD_COMPILER_FLAGS], 7Fh	;@04ADE
 @@2:	cmp	si, word ptr es:[LAST_MODULE_ENTRY]	;@04AE2
 	je	@@5	;@04AE7
-	add	si, word ptr cs:BUILTIN_NAMES[bx]	;@04AE9
+	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@04AE9
 	push	es	;@04AEE
 	pop	ds	;@04AEF
 	push	di	;@04AF0
@@ -198,7 +198,7 @@ endif
 @@8:	cmp	si, word ptr ds:[LAST_MODULE_ENTRY]	;@04BA4
 	jne	@@9	;@04BA8
 	jmp	@@34	;@04BAA
-@@9:	add	si, word ptr cs:BUILTIN_NAMES[bx]	;@04BAD
+@@9:	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@04BAD
 	push	di	;@04BB2
 	mov	di, word ptr [bp+SDC_MODULE_POOL]	;@04BB3
 	cmp	si, word ptr [di+PL_FREE]	;@04BB6
@@ -341,7 +341,7 @@ endif
 	pop	ax	;@04CD1
 @@23:	cmp	si, word ptr ds:[LAST_MODULE_ENTRY]	;@04CD2
 	je	@@26	;@04CD6
-	add	si, word ptr cs:BUILTIN_NAMES[bx]	;@04CD8
+	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@04CD8
 	push	di	;@04CDD
 	mov	di, word ptr [bp+SDC_MODULE_POOL]	;@04CDE
 	cmp	si, word ptr [di+PL_FREE]	;@04CE1
@@ -447,9 +447,9 @@ endif
 @@35:	add	si, 30h	;@04DC6
 	adc	di, 0	;@04DC9
 	xor	ax, ax	;@04DCC
-	cmp	word ptr ds:[DEBUG_CLASSES_COPY], 0	;@04DCE
+	cmp	word ptr ds:[DEBUG_MODEXT_COUNT], 0	;@04DCE
 	jne	@@36	;@04DD3
-	cmp	word ptr ds:[DEBUG_EE_TOTAL_SIZE], 0	;@04DD5
+	cmp	word ptr ds:[DEBUG_COVERAGE_SIZE], 0	;@04DD5
 	je	@@38	;@04DDA
 	mov	ax, word ptr ds:[DEBUG_SEGMENTS_COUNT]	;@04DDC
 	mov	word ptr ds:[COVERAGE_SEGMENT_COUNT], ax	;@04DDF
@@ -559,7 +559,7 @@ endif
 	mov	word ptr ds:[NAME_BLOCK_HANDLE], DEBUG_SCOPE_CLASSES_POS+8	;@04F1A
 	mov	word ptr ds:[NAME_ENTRY_BYTES], ax	;@04F20
 	mov	word ptr ds:[NAME_ENTRY_BYTES+2], ax	;@04F23
-	mov	word ptr ds:[DEBUG_NAME_OFFSET], ax	;@04F26
+	mov	word ptr ds:[SYMBOL_DEBUG_NAME], ax	;@04F26
 	mov	word ptr ds:[MODULE_TYPE_BASE], ax	;@04F29
 	mov	byte ptr ds:[HASH_LOOKUP_MODE], 2	;@04F2C
 	les	di, dword ptr ds:[NAME_CHAIN_TABLE]	;@04F31
@@ -660,7 +660,7 @@ ASSIGN_SYMBOL_NUMBER:	mov	ax, word ptr ds:[DEBUG_SYMBOL_NUMBER]	;@04F93
 	ret	;@05002
 ; WRITE_DEBUG_NAME: (WALK_DEBUG_SYMBOLS callback from WRITE_DEBUG_TABLES) write the
 ; name of the symbol at ES:SI, zero-terminated and without its length byte, at DEBUG_NAMES_POS
-; (advancing it), set DEBUG_NAME_OFFSET to the name's debug name number (NM_DEBUG_NAME), then
+; (advancing it), set SYMBOL_DEBUG_NAME to the name's debug name number (NM_DEBUG_NAME), then
 ; WRITE_DEBUG_SYMBOL. Clears bits 6-7 of the name's NM_LENGTH in passing.
 WRITE_DEBUG_NAME:	push	si	;@05003
 	push	ds	;@05004
@@ -675,7 +675,7 @@ WRITE_DEBUG_NAME:	push	si	;@05003
 	LOADSEG	ds, <si+NAME_POOL_SEGMENTS>	;@05015
 	pop	si	;@05019
 	mov	ax, word ptr [si-4]	;@0501A
-	mov	word ptr es:[DEBUG_NAME_OFFSET], ax	;@0501D
+	mov	word ptr es:[SYMBOL_DEBUG_NAME], ax	;@0501D
 	inc	si	;@05021
 	inc	si	;@05022
 	mov	cx, 3Fh	;@05023
@@ -1105,7 +1105,7 @@ WRITE_DEBUG_SYMBOL:	push	bx	;@053A0
 	mov	word ptr [di+DE_TYPE], ax	;@053B3
 	push	word ptr es:[si+SY_NAME]	;@053B6
 	test	byte ptr es:[si+SY_FLAGS], 20h	;@053BA
-	jne	DEBUG_SYMBOL_FLAG20	;@053BF
+	jne	DEBUG_SYMBOL_IMPORTED	;@053BF
 	call	PUBLIC_ADDRESS	;@053C1
 	cmp	dh, 1	;@053C4
 	jne	DEBUG_SYMBOL_VALUE	;@053C7
@@ -1114,12 +1114,12 @@ WRITE_DEBUG_SYMBOL:	push	bx	;@053A0
 	or	dh, 1	;@053CF
 	or	byte ptr [di+DE_CLASS], dh	;@053D2
 ; DEBUG_SYMBOL_VALUE: store AX (segment word) and CX (offset word) in the entry at 290h,
-; and as its name the number in DEBUG_NAME_OFFSET, or when that is 0 the number DEBUG_NAME_LOOKUP
+; and as its name the number in SYMBOL_DEBUG_NAME, or when that is 0 the number DEBUG_NAME_LOOKUP
 ; gives for the name entry popped from the stack; write the 9 bytes at DEBUG_SYMBOL_NEXT_POS.
 DEBUG_SYMBOL_VALUE:	mov	word ptr [di+DE_SEGMENT], ax	;@053D5
 	mov	word ptr [di+DE_OFFSET], cx	;@053D8
 	pop	si	;@053DB
-	mov	ax, word ptr ds:[DEBUG_NAME_OFFSET]	;@053DC
+	mov	ax, word ptr ds:[SYMBOL_DEBUG_NAME]	;@053DC
 	and	ax, ax	;@053DF
 	jne	@@1	;@053E1
 	push	si	;@053E3
@@ -1145,11 +1145,11 @@ DEBUG_SYMBOL_DONE:	pop	es	;@0540B
 	pop	cx	;@0540E
 	pop	bx	;@0540F
 	ret	;@05410
-; DEBUG_SYMBOL_FLAG20: an imported symbol (SYF_IMPORTED): its value is segment word 8000h
+; DEBUG_SYMBOL_IMPORTED: an imported symbol (SYF_IMPORTED): its value is segment word 8000h
 ; (C000h ORed with IMP_ORDINAL for an import by ordinal) and offset word the debug name number
 ; of its import record's module name (IMP_MODULE_IMPNAME; DEBUG_NAME_LOOKUP, AH = C0h, not
 ; upper-cased).
-DEBUG_SYMBOL_FLAG20:	push	di	;@05411
+DEBUG_SYMBOL_IMPORTED:	push	di	;@05411
 	mov	si, word ptr es:[si+SY_MODULE]	;@05412
 	LOADTAB	es, <IMPORT_TABLE_SEG>	;@05416
 	mov	ax, word ptr es:[si+IMP_ORDINAL]	;@0541A
@@ -1209,7 +1209,7 @@ WRITE_DEBUG_TABLES:	mov	ax, 10h	;@05457
 	mov	word ptr ds:[DEBUG_SYMBOL_NEXT_POS+2], ax	;@0548A
 	mov	bp, offset WRITE_DEBUG_NAME	;@0548D
 	call	WALK_DEBUG_SYMBOLS	;@05490
-	mov	word ptr ds:[DEBUG_NAME_OFFSET], 0	;@05493
+	mov	word ptr ds:[SYMBOL_DEBUG_NAME], 0	;@05493
 	mov	ax, word ptr ds:[DEBUG_NAMES_POS]	;@05499
 	mov	dx, word ptr ds:[DEBUG_NAMES_POS+2]	;@0549C
 	mov	bx, DEBUG_SCOPE_CLASSES_POS+8	;@054A0

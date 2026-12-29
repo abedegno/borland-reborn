@@ -5,7 +5,7 @@
 #include "OVL.H"
 typedef unsigned int NodeWord;
 typedef unsigned char NodeByte;
-struct PoolBank { unsigned int segment,capacity,used,extra; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };
 /* An expression node, copied as a whole. */
 struct ExprNode { unsigned char bytes[20]; };
 extern struct PoolBank EXPR_POOL_SEG;

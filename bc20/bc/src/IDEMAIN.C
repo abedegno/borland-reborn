@@ -57,12 +57,10 @@ extern unsigned char OPTION_OVERLAY_CODE, OPTION_WINDOWS_MODE, OPTION_FLAGS;
 extern char far *OPTION_OUTPUT_DIR;
 extern char far *OPTION_OBJECT_NAME;
 extern char far *PCH_FILE_NAME;
-extern char inOverlay;		/* DS:670F */
+extern char inOverlay;
 extern signed char MEMORY_LIMIT_GIVEN;
 struct warningSwitch { char name[3]; char on; };
 #define WARNINGS	((struct warningSwitch *)WARNING_SWITCH_TABLE)
-
-/* and as the dialogs keep them: texts, and one bit for the button that is on */
 
 /* the assembler run that the compiler has prepared */
 extern char far *TASM_OBJECT_NAME;
@@ -74,13 +72,11 @@ extern int COMPILE_ONE_FILE(char far *name);
 extern void RTL_GETDATE(struct date far *);
 extern void RTL_GETTIME(struct time far *);
 
-/* the other parts of the IDE */
-
 /* start and end */
-extern int memoryForEms, extendedReserve, extendedSize;	/* DS:00B0 00B2 00B4 */
-extern char far programPath[];			/* 107C:009A */
-extern char far commandLineHelp[];		/* 1238:0000 */
-extern int startDesktop(void);			/* 123A:041A: the first command */
+extern int memoryForEms, extendedReserve, extendedSize;
+extern char far programPath[];
+extern char far commandLineHelp[];
+extern int startDesktop(void);			/* the first command */
 
 int batchMode = 0;
 int dualMonitor = 0;
@@ -101,7 +97,7 @@ unsigned mistakesMade;
 char systemPath[68];
 char objName[PATH_SIZE];
 
-/* the window with the messages, if there are any */
+/* forgets all messages and draws the window empty; nothing happens when there are none */
 int removeMessages(void)
 {
 	if (countedLines) {
@@ -111,8 +107,8 @@ int removeMessages(void)
 	return DONE;
 }
 
-/* makes texts of the numbers, and the compiler's options of the buttons. A button that is in the low byte
-   of its word, from an older configuration probably, moves to the high one. */
+/* makes texts of the numbers, and the compiler's options of the buttons. A button in the bits 4 to 7 of its
+   word, from an older configuration probably, moves four bits up. */
 void takeOptions(void)
 {
 	formatInto(identifierText, "%d", NAME_LIMIT);
@@ -203,7 +199,7 @@ int compileFile(char *name)
 		IDE_EXTRA_OPTIONS = 0;
 		closeCompilation(result <= stopAfter ? 1 : 0);
 		acceptAnyName = 0;
-		RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, 14);
+		RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, sizeof outerFrame);
 		linesDone += LINES_COMPILED;
 		mistakesMade += ERROR_TOTAL;
 		messagesMade += DIAGNOSTIC_COUNT;
@@ -260,7 +256,7 @@ int translateFile(char *name)
 		} else {
 			getLocalOptions(line);
 			if (line[0] == 0 && !(currentFlagsOfItem() & OWN_OPTIONS) && (number = numberByTitle(title)) != NOT_THERE)
-				addTransferOptions(number, line);
+				copyTranslatorsOptions(number, line);
 			copyText(shown, line);
 			expandMacrosIn(shown, 7, 0);
 			removeTitleTilde(title);
@@ -343,7 +339,7 @@ int buildAll(void)
 
 	deleteFile(pchFileName);
 	removeAllLists();
-	restoreDebugger();
+	programReset();
 	closeMenus(-1);
 	if ((result = buildProject()) == DONE) result = makeExe(result);
 	return result;
@@ -351,14 +347,14 @@ int buildAll(void)
 
 int makeProgram(void)
 {
-	restoreDebugger();
+	programReset();
 	closeMenus(-1);
-	return makeExe(1);
+	return makeExe(TO_MAKE);
 }
 
 int linkProgram(void)
 {
-	restoreDebugger();
+	programReset();
 	closeMenus(-1);
 	return makeExe(TO_LINK);
 }
@@ -374,7 +370,7 @@ int compileOnTop(void)			/* the file of the editor on top */
 		closeProgress(BROKEN_OFF);
 		return DONE;
 	}
-	restoreDebugger();
+	programReset();
 	closeMenus(-1);
 	name = fileOnTop();
 	progressReady = 0;
@@ -395,13 +391,13 @@ int makeAndRun(int how)			/* and starts the program under the debugger */
 {
 	int result;
 
-	restoreDebugger();
+	programReset();
 	if ((result = makeExe(TO_RUN)) == TO_RUN) result = startOnly(how);
 	return result;
 }
 
 /* The switches are those of the text at commandLineHelp, and /n, which it does not tell: a file name that
-   goes to fileFromSwitch. For /x the text says: /x=r,n keeps r KB of extended memory for other programs and
+   goes to sourceDirectories. For /x the text says: /x=r,n keeps r KB of extended memory for other programs and
    uses n KB for swapping. */
 int cdecl main(int count, char far * far *arguments)
 {
@@ -438,7 +434,7 @@ int cdecl main(int count, char far * far *arguments)
 	pathName[0] = 0;
 	pathSuffix[0] = 0;
 	joinName(systemPath);
-	installEmulatorVector();
+	installDispatchVector();
 
 	for (i = 1; i < count; i++) {
 		STRING_COPY(currentFile, arguments[i]);
@@ -515,9 +511,9 @@ int cdecl main(int count, char far * far *arguments)
 	if (ems) expandedMemory = INIT_EMS_BANK(0, 0, ems == -1 ? 0 : ems);
 
 	if (SET_JUMP(outerFrame)) leaveForGood(3);
-	else RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, 14);
+	else RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, sizeof outerFrame);
 	i = startDesktop();
-	if (given) STRING_COPY(fileFromSwitch, arguments[given] + 2);
+	if (given) STRING_COPY(sourceDirectories, arguments[given] + 2);
 	if (batchMode) {
 		if (withoutProject && isSpecialWindow(EDITED_WINDOW)) {
 			leaveIde(1);

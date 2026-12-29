@@ -3,8 +3,8 @@
 #define USERSCR_H
 
 /* the IDE's own screen is at the beginning of video memory; what the user's screen had there is in a block */
-extern unsigned swapBytes;		/* DS:A39A */
-extern unsigned hiddenCells;		/* DS:2AA6: its handle */
+extern unsigned swapBytes;
+extern unsigned hiddenCells;		/* its handle */
 
 /* ---- USERSCR.C: the Output window shows it */
 extern int keyInOutput(void);

@@ -6,18 +6,19 @@
    When several code blocks continue at the same place (by falling through or by an
    unconditional jump) and end with the same instructions, those instructions are kept
    once: one block keeps them in a new block of its own and the others are cut short and
-   jump to it. This saves space and is why some original functions share code tails,
-   which made them hard to byte-match (docs/SUBSYSTEMS.md).
+   jump to it. This saves space at the cost of a jump.
    Data: each flow block's CNODE_PRED_LIST heads a list, linked through CNODE_PRED_NEXT,
    of the code blocks that reach it this way. Two ops are 'equal' when opcode, COP_FLAGS,
    register and operands match (OPERAND_TREES_EQUAL); because registers are already
    assigned, the register history entries (REGALLOC.C) attached to the ops must match too.
-   Table flags used: 1 variable leaf, 8 constant, 0x20 raw operand word. The pass repeats
-   while CROSS_JUMP_CHANGED says a block was emptied (which can open new merges). The
-   _BX/_ES/_SI/_DI register code throughout is a shape kept for byte matching. */
+   Table flags used: OPF_VARIABLE (the operand words are a variable and an offset),
+   OPF_NO_OPERANDS (they are a long constant), OPF_NO_USE (the left word is a number, not
+   an op). The pass repeats while CROSS_JUMP_CHANGED says a block was emptied (which can
+   open new merges). */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "OPCODE.H"
 #include "POOL.H"
 #include "IDE.H"
 
@@ -27,37 +28,38 @@ extern unsigned int VARIABLE_TABLE_SEG;
 struct Descriptor { unsigned char prefix[3]; long flags; unsigned char tail[12]; };
 extern struct Descriptor OPCODE_DESCRIPTOR_TABLE[];
 /* OPERAND_TREES_EQUAL: true when code ops 'left' and 'right' (op numbers, 0 for none)
-   compute the same operand. Ops not folded into their parent (COP_FLAGS 1 clear) are
-   equal when they sit in the same register. Folded ops must have the same opcode, flags
-   and register, then: variable leaves name the same variable and offset, or register
-   variables in the same register; constants have the same long value; raw-word ops the
-   same word; other ops have equal operand trees, compared recursively. */
+   compute the same operand. Two ops that are both not folded into their parent
+   (COPF_FOLDED clear) are equal when they sit in the same register. Folded ops must have the same opcode, flags
+   and register, then: variables are the same variable and offset, or two register
+   variables in the same register; constants have the same long value; ops whose left
+   word is a number have the same number; other ops have equal operand trees, compared
+   recursively. */
 static int far pascal OPERAND_TREES_EQUAL(unsigned int left,unsigned int right)
 {
-    unsigned int first,second;
+    unsigned int lvar,rvar;
     struct Descriptor near *entry;
     register unsigned int lpos,rpos;
     if (left==0) return right==0;
     if (right==0) return 0;
     lpos=left<<2;
     rpos=right<<2;
-    if ((COP_B(lpos,COP_FLAGS)&1)==0 && (COP_B(rpos,COP_FLAGS)&1)==0)
+    if ((COP_B(lpos,COP_FLAGS)&COPF_FOLDED)==0 && (COP_B(rpos,COP_FLAGS)&COPF_FOLDED)==0)
         return COP_B(lpos,COP_REGISTER)==COP_B(rpos,COP_REGISTER);
     if (COP_B(lpos,COP_OPCODE)!=COP_B(rpos,COP_OPCODE) ||
         COP_B(lpos,COP_FLAGS)!=COP_B(rpos,COP_FLAGS) ||
         COP_B(lpos,COP_REGISTER)!=COP_B(rpos,COP_REGISTER)) return 0;
     entry=&OPCODE_DESCRIPTOR_TABLE[COP_B(lpos,COP_OPCODE)];
-    if (entry->flags&1L) {
-        first=OPND_W(lpos,OPND_LEFT);
-        second=OPND_W(rpos,OPND_LEFT);
-        if (VAR_B(first,VAR_FLAGS)&2) {
-            if (VAR_B(second,VAR_FLAGS)&2)
-                return VAR_B(first,VAR_REGISTER)==VAR_B(second,VAR_REGISTER);
+    if (entry->flags&OPF_VARIABLE) {
+        lvar=OPND_W(lpos,OPND_VARIABLE);
+        rvar=OPND_W(rpos,OPND_VARIABLE);
+        if (VAR_B(lvar,VAR_FLAGS)&VARF_IN_REGISTER) {
+            if (VAR_B(rvar,VAR_FLAGS)&VARF_IN_REGISTER)
+                return VAR_B(lvar,VAR_REGISTER)==VAR_B(rvar,VAR_REGISTER);
         }
-        return first==second && OPND_W(lpos,OPND_RIGHT)==OPND_W(rpos,OPND_RIGHT);
-    } else if (entry->flags&8L) {
-        return OPND_L(lpos,OPND_LEFT)==OPND_L(rpos,OPND_LEFT);
-    } else if (entry->flags&0x20L) {
+        return lvar==rvar && OPND_W(lpos,OPND_RIGHT)==OPND_W(rpos,OPND_RIGHT);
+    } else if (entry->flags&OPF_NO_OPERANDS) {
+        return OPND_L(lpos,OPND_CONST_VALUE)==OPND_L(rpos,OPND_CONST_VALUE);
+    } else if (entry->flags&OPF_NO_USE) {
         return OPND_W(lpos,OPND_LEFT)==OPND_W(rpos,OPND_LEFT);
     } else {
         return OPERAND_TREES_EQUAL(OPND_W(lpos,OPND_LEFT),OPND_W(rpos,OPND_LEFT)) &&
@@ -66,25 +68,25 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned int left,unsigned int right)
 }
 
 
-static unsigned int far pascal COUNT_BLOCK_HISTORY_ENTRIES(unsigned int value);
+static unsigned int far pascal COUNT_BLOCK_HISTORY_ENTRIES(unsigned int node);
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
-/* COUNT_BLOCK_HISTORY_ENTRIES: counts the register history entries of block 'value':
+/* COUNT_BLOCK_HISTORY_ENTRIES: counts the register history entries of block 'node':
    those from its CNODE_HISTORY on whose op number lies in the block's op range. */
-static unsigned int far pascal COUNT_BLOCK_HISTORY_ENTRIES(unsigned int value)
+static unsigned int far pascal COUNT_BLOCK_HISTORY_ENTRIES(unsigned int node)
 {
-    unsigned int item,index,first,last;
+    unsigned int history,count,first,last;
 
-    first = CNODE_W(value, CNODE_FIRST_OP);
-    last = first + CNODE_W(value, CNODE_OP_COUNT) - 1;
-    item = CNODE_W(value, CNODE_HISTORY);
-    index = 0;
-    while (item < HISTORY_END_OFFSET && RHIST_W(item, RHIST_INSN_INDEX) >= first &&
-           RHIST_W(item, RHIST_INSN_INDEX) <= last) {
-        item += 9;
-        index++;
+    first = CNODE_W(node, CNODE_FIRST_OP);
+    last = first + CNODE_W(node, CNODE_OP_COUNT) - 1;
+    history = CNODE_W(node, CNODE_HISTORY);
+    count = 0;
+    while (history < HISTORY_END_OFFSET && RHIST_W(history, RHIST_INSN_INDEX) >= first &&
+           RHIST_W(history, RHIST_INSN_INDEX) <= last) {
+        history += 9;
+        count++;
     }
-    return index;
+    return count;
 }
 
 
@@ -95,10 +97,11 @@ extern unsigned int far pascal NEW_BLOCK(void);
 #define OPERANDS(position) ((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,position))
 #define FLAGS (*((unsigned long near *)(description+3)))
 /* SPLIT_COMMON_TAIL: compares blocks 'left' and 'right' backwards from their last ops
-   (skipping dead ops, COP_FLAGS 0x40) and their history entries backwards in step. If at
+   (skipping dead ops, COPF_DEAD) and their history entries backwards in step. If at
    least one op matches, the matching tail of 'right' is moved into a new block placed
    after 'right' (taking over right's closing jump), 'right' now falls into it, 'left' is
-   shortened by the same ops and jumps to it. The new block gets CNODE_FLAGS 0x10
+   shortened by the same ops and gets the new block as its jump target (the caller made
+   it end in an unconditional jump). The new block gets BLOCKF_REGS_UNKNOWN
    (register contents unknown at its start) and its history starts at the first entry of
    its ops. Returns the new block, or 'right' when nothing matched. */
 static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int right)
@@ -106,7 +109,7 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
     unsigned int position1,position2,changed,equal,count1,count2,remaining1,remaining2,result;
     unsigned int history1,history2;
     unsigned char near *description;
-    unsigned int symbol1,symbol2;
+    unsigned int variable1,variable2;
     count1=CNODE_W(left,CNODE_OP_COUNT);
     count2=CNODE_W(right,CNODE_OP_COUNT);
     position1=(CNODE_W(left,CNODE_FIRST_OP)+count1-1)*4;
@@ -118,11 +121,11 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
     changed=0;
     /* Walk back over both blocks while the ops match. */
     while(count1!=0 && count2!=0) {
-        if(COP_B(position1,COP_FLAGS)&0x40) {
+        if(COP_B(position1,COP_FLAGS)&COPF_DEAD) {
             position1-=4;
             count1--;
             continue;
-        } else if(COP_B(position2,COP_FLAGS)&0x40) {
+        } else if(COP_B(position2,COP_FLAGS)&COPF_DEAD) {
             position2-=4;
             count2--;
             continue;
@@ -131,16 +134,16 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
                   COP_B(position1,COP_REGISTER)!=COP_B(position2,COP_REGISTER))
             break;
         description=CODE_OP_INFO_TABLE-3+COP_B(position1,COP_OPCODE)*19;
-        if((FLAGS&1L)!=0L) {
-            symbol1=OPND_W(position1,OPND_VARIABLE);
-            symbol2=OPND_W(position2,OPND_VARIABLE);
-            if((VAR_B(symbol1,VAR_FLAGS)&2) && (VAR_B(symbol2,VAR_FLAGS)&2)) {
-                if(VAR_B(symbol1,VAR_REGISTER)!=VAR_B(symbol2,VAR_REGISTER)) break;
-            } else if(symbol1!=symbol2 || OPERANDS(position1)[1]!=OPERANDS(position2)[1])
+        if((FLAGS&OPF_VARIABLE)!=0L) {
+            variable1=OPND_W(position1,OPND_VARIABLE);
+            variable2=OPND_W(position2,OPND_VARIABLE);
+            if((VAR_B(variable1,VAR_FLAGS)&VARF_IN_REGISTER) && (VAR_B(variable2,VAR_FLAGS)&VARF_IN_REGISTER)) {
+                if(VAR_B(variable1,VAR_REGISTER)!=VAR_B(variable2,VAR_REGISTER)) break;
+            } else if(variable1!=variable2 || OPERANDS(position1)[1]!=OPERANDS(position2)[1])
                 break;
-        } else if((FLAGS&8L)!=0L) {
+        } else if((FLAGS&OPF_NO_OPERANDS)!=0L) {
             if(OPND_L(position1,OPND_CONST_VALUE)!=OPND_L(position2,OPND_CONST_VALUE)) break;
-        } else if((FLAGS&32L)!=0L) {
+        } else if((FLAGS&OPF_NO_USE)!=0L) {
             if(OPND_W(position1,OPND_LEFT)!=OPND_W(position2,OPND_LEFT)) break;
         } else if(!OPERAND_TREES_EQUAL(OPND_W(position1,OPND_LEFT),OPND_W(position2,OPND_LEFT)) ||
                   !OPERAND_TREES_EQUAL(OPERANDS(position1)[1],OPERANDS(position2)[1]))
@@ -182,10 +185,10 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
     }
     if(changed) {
         result=NEW_BLOCK();
-        CNODE_W(result,CNODE_KIND)=0;
+        CNODE_W(result,CNODE_KIND)=BLOCK_CODE;
         CNODE_W(result,CNODE_JUMP_KIND)=CNODE_W(right,CNODE_JUMP_KIND);
         CNODE_W(result,CNODE_TARGET)=CNODE_W(right,CNODE_TARGET);
-        CNODE_W(right,CNODE_JUMP_KIND)=0; CNODE_W(right,CNODE_TARGET)=0;
+        CNODE_W(right,CNODE_JUMP_KIND)=JUMP_NONE; CNODE_W(right,CNODE_TARGET)=0;
         CNODE_W(result,CNODE_OP_COUNT)=CNODE_W(right,CNODE_OP_COUNT)-count2;
         CNODE_W(result,CNODE_FIRST_OP)=CNODE_W(right,CNODE_FIRST_OP)+count2;
         CNODE_W(right,CNODE_OP_COUNT)=count2; CNODE_W(left,CNODE_OP_COUNT)=count1;
@@ -199,7 +202,7 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
         CNODE_W(CNODE_W(result,CNODE_NEXT),CNODE_PREV)=result;
         CNODE_W(result,CNODE_PREV)=right;
         CNODE_W(left,CNODE_TARGET)=result;
-        CNODE_W(result,CNODE_FLAGS)=16;
+        CNODE_W(result,CNODE_FLAGS)=BLOCKF_REGS_UNKNOWN;
         if(count1==0 || count2==0) CROSS_JUMP_CHANGED=1;
         return result;
     } else
@@ -215,7 +218,7 @@ extern unsigned char OPTION_OPTIMIZE_SPEED;
    function's block list until nothing changes. */
 static void far pascal CROSS_JUMP_PASS(void)
 {
-    unsigned int node,block,candidate,block2,previous,flag;
+    unsigned int node,block,candidate,block2,previous,falls;
     do {
         if(CTRL_BREAK_SEEN!=0) LINE_HOOK();
         CROSS_JUMP_CHANGED=0;
@@ -228,36 +231,36 @@ static void far pascal CROSS_JUMP_PASS(void)
            goes to the head of the list, jumping blocks go after the head, so the head is the
            block that can keep the tail without a jump. */
         for(node=CODE_BLOCK_LIST_HEAD;node!=0;node=CNODE_W(node,CNODE_NEXT)) {
-            if(CNODE_W(node,CNODE_KIND)==0 && CNODE_W(node,CNODE_OP_COUNT)!=0) {
-                if(CNODE_W(node,CNODE_JUMP_KIND)==1) {
+            if(CNODE_W(node,CNODE_KIND)==BLOCK_CODE && CNODE_W(node,CNODE_OP_COUNT)!=0) {
+                if(CNODE_W(node,CNODE_JUMP_KIND)==JUMP_JMP) {
                     block=CNODE_W(node,CNODE_TARGET);
-                    flag=0;
-                } else if(CNODE_W(node,CNODE_JUMP_KIND)==0) {
+                    falls=0;
+                } else if(CNODE_W(node,CNODE_JUMP_KIND)==JUMP_NONE) {
                     block=CNODE_W(node,CNODE_NEXT);
-                    flag=1;
+                    falls=1;
                     if(block==0) continue;
                 } else
                     continue;
                 while(CNODE_W(block,CNODE_NEXT)!=0) {
-                    if(CNODE_W(block,CNODE_KIND)==1 || CNODE_W(block,CNODE_KIND)==2)
+                    if(CNODE_W(block,CNODE_KIND)==BLOCK_SCOPE_ENTRY || CNODE_W(block,CNODE_KIND)==BLOCK_SCOPE_EXIT)
                         block=CNODE_W(block,CNODE_NEXT);
-                    else if(CNODE_W(block,CNODE_KIND)==0 && CNODE_W(block,CNODE_OP_COUNT)==0) {
-                        if(CNODE_W(block,CNODE_JUMP_KIND)==0)
+                    else if(CNODE_W(block,CNODE_KIND)==BLOCK_CODE && CNODE_W(block,CNODE_OP_COUNT)==0) {
+                        if(CNODE_W(block,CNODE_JUMP_KIND)==JUMP_NONE)
                             block=CNODE_W(block,CNODE_NEXT);
-                        else if(CNODE_W(block,CNODE_JUMP_KIND)==1) {
+                        else if(CNODE_W(block,CNODE_JUMP_KIND)==JUMP_JMP) {
                             block=CNODE_W(block,CNODE_TARGET);
-                            flag=0;
+                            falls=0;
                             break;
                         } else
                             break;
                     } else
                         break;
                 }
-                if(flag==0) {
-                    CNODE_W(node,CNODE_JUMP_KIND)=1;
+                if(falls==0) {
+                    CNODE_W(node,CNODE_JUMP_KIND)=JUMP_JMP;
                     CNODE_W(node,CNODE_TARGET)=block;
                 }
-                if(flag!=0 || CNODE_W(block,CNODE_PRED_LIST)==0) {
+                if(falls!=0 || CNODE_W(block,CNODE_PRED_LIST)==0) {
                     CNODE_W(node,CNODE_PRED_NEXT)=CNODE_W(block,CNODE_PRED_LIST);
                     CNODE_W(block,CNODE_PRED_LIST)=node;
                 } else {
@@ -274,7 +277,7 @@ static void far pascal CROSS_JUMP_PASS(void)
            merging would only add jumps. */
         for(node=CODE_BLOCK_LIST_HEAD;node!=0;node=CNODE_W(node,CNODE_NEXT)) {
             for(block=CNODE_W(node,CNODE_PRED_LIST);block!=0;block=CNODE_W(block,CNODE_PRED_NEXT)) {
-                if(OPTION_OPTIMIZE_SPEED!=0 && CNODE_W(block,CNODE_JUMP_KIND)!=0) break;
+                if(OPTION_OPTIMIZE_SPEED!=0 && CNODE_W(block,CNODE_JUMP_KIND)!=JUMP_NONE) break;
                 candidate=block;
                 previous=block;
                 block2=CNODE_W(block,CNODE_PRED_NEXT);

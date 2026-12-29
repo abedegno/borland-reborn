@@ -388,7 +388,7 @@ static void near saveValues(unsigned handle)
 	int count, item;
 	register int size, i;
 
-	to = lockHandle(handle);
+	to = fixHandle(handle);
 	for (i = 0; i < controlTotal; i++) {
 		p = controlAt(i);
 		switch (RECORD(control, p)->kind) {
@@ -454,7 +454,7 @@ static void near restoreValues(unsigned handle)
 	int count, item;
 	register int size, i;
 
-	from = lockHandle(handle);
+	from = fixHandle(handle);
 	for (i = 0; i < controlTotal; i++) {
 		p = controlAt(i);
 		switch (RECORD(control, p)->kind) {
@@ -1505,7 +1505,7 @@ void far endListPane(void far *list, int how)
 	hidePage(how);
 	closePage();
 	checkDisplay();
-	clearRecord(RECORD(listPane, list)->record);
+	removeThenActivateNext(RECORD(listPane, list)->record);
 }
 
 /* the lines that show, and the scroll bar at the right */

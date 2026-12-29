@@ -1,0 +1,4 @@
+# the compiler's data: where a module of Borland's begins or ends that the distance between BCC.EXE and BC.EXE does not show
+# cut	name of the first variable	why      join	places of the pieces	why
+cut	MANGLE_TYPE_CODES	a variable behind string literals: BCC writes a module's literals after its variables. The relocations of BC.EXE have a border there too
+join	64A7 66B5 66FB	their relocations are one falling run (66FD to 6675), as BCC writes one record of one module: the variables and tables of the options

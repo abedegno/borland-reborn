@@ -29,8 +29,6 @@
 
 extern char far hintWatchExpression[], far hintWatchNewExpression[];	/* HINTTEXT.C */
 
-/* the colour of a line */
-
 int watchesActive = 0;		/* the window has the keyboard */
 int firstWatch = 1;		/* the line at the top of the window */
 int watchWidth = 160;		/* how far the window scrolls to the right */
@@ -64,7 +62,7 @@ static void near insertWatch(register char *text)
 	++chosenWatch;
 }
 
-/* at the start of the IDE: only the empty line */
+/* at the start of the IDE: only the empty line. Always 1 */
 int initWatches(void)
 {
 	watchBlock = allocHandle(0);
@@ -77,6 +75,7 @@ int initWatches(void)
 	return 1;
 }
 
+/* where the expression of watch NUMBER lies; holds until the blocks move */
 static char far *near watchText(int number)
 {
 	int at;
@@ -85,6 +84,7 @@ static char far *near watchText(int number)
 	return handleAddress(watchBlock) + at;
 }
 
+/* copies the expression of watch NUMBER to TO */
 void readWatch(char far *to, int number)
 {
 	STRING_COPY(to, watchText(number));
@@ -108,7 +108,8 @@ static void near makeLine(register unsigned number, register char *line)
 	}
 }
 
-/* COLOUR: PLAIN, SELECTED or SELECTED_ACTIVE */
+/* paints watch LINE in its place in the window, when there is a Watch window. The line with the bar is taken from chosenWatchLine,
+   any other is evaluated here. COLOUR: PLAIN, SELECTED or SELECTED_ACTIVE; the bar on the only, empty line is shown plain */
 void showOneWatch(register int line, int colour)
 {
 	char buffer[WATCH_LINE];
@@ -136,6 +137,7 @@ void drawWatchLines(struct window near *w)
 	}
 }
 
+/* draws the lines of the Watch window again, when there is one */
 void redrawWatches(void)
 {
 	register struct window near *w;
@@ -191,7 +193,8 @@ static void near removeWatch(void)
 	resizeHandle(watchIndex, lastWatch * sizeof(int));
 }
 
-/* WITHWORD: the dialog begins with the word at the cursor */
+/* Add Watch: asks for an expression and puts it in front of the current watch; opens the Watch window when there is none.
+   WITHWORD: the dialog begins with the word at the cursor */
 int enterWatchExpression(int withWord)
 {
 	char text[EXPRESSION];
@@ -213,6 +216,7 @@ int commandAddWatch(void)
 	return enterWatchExpression(1);
 }
 
+/* removes the watch with the bar; the empty line stays */
 int commandDeleteWatch(void)
 {
 	closeMenus(-1);
@@ -222,6 +226,7 @@ int commandDeleteWatch(void)
 	return DONE;
 }
 
+/* shows watch LINE in COLOUR, with the window scrolled back to the first column */
 static void near paintFromLeft(int line, int colour)
 {
 	firstColumn = 0;
@@ -243,7 +248,7 @@ static void near showSelected(void)
 	}
 }
 
-/* on the empty line this adds a watch */
+/* Edit Watch: the user changes the expression with the bar. On the empty line this adds a watch */
 int commandEditWatch(void)
 {
 	char text[WATCH_LINE];
@@ -330,6 +335,7 @@ int visitWatches(void)
 	return key;
 }
 
+/* Remove All Watches */
 int commandRemoveWatches(void)
 {
 	chosenWatch = 1;

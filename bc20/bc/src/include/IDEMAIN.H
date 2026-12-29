@@ -1,4 +1,4 @@
-/* IDEMAIN.H: the start of the IDE, and the commands that compile and make (01E9) */
+/* IDEMAIN.H: the start of the IDE, and the commands that compile and make */
 #ifndef IDEMAIN_H
 #define IDEMAIN_H
 
@@ -14,7 +14,7 @@ extern char firstFile[];		/* " ", or the first file that was compiled */
 extern unsigned commandArguments;	/* handle of the command line's files, one text behind the other, or 0 */
 extern char givenFile[];		/* the command line's project; later, a project name that has no items */
 extern char targetMade[], objName[];	/* the .EXE and .OBJ files that the commands make, with the drive; or empty */
-extern int runningJob;			/* DS:8C04, the compiler's COMPILER_USE: 0 none, or one of these */
+extern int runningJob;			/* the compiler's COMPILER_USE: 0 none, or one of these */
 #define COMPILE_JOB	1
 #define LINK_JOB	2
 #define EVALUATE_JOB	3		/* one expression, for the debugger */
@@ -23,8 +23,8 @@ extern char currentFile[];		/* the file that is being compiled */
 extern char systemPath[];		/* where BC.EXE is */
 
 /* ---- IDESTATE.C */
-extern long extendedMemory, expandedMemory;	/* DS:8AFA 8AFE: what the heap got */
-extern char chosenDirectory[];			/* DS:8B02: nothing in the program reads it */
+extern long extendedMemory, expandedMemory;	/* what the heap got */
+extern char chosenDirectory[];			/* nothing in the program reads it */
 
 extern int removeMessages(void);
 extern void takeOptions(void);
@@ -38,8 +38,8 @@ extern int linkProgram(void);
 extern int compileOnTop(void);
 extern int makeAndRun(int how);
 
-extern int lcdColours;				/* DS:9A86: /l */
-extern char fileFromSwitch[];			/* DS:00C0: /n */
-extern void leaveForGood(int code);		/* 123A:0162, STARTUP.C */
+extern int lcdColours;				/* /l */
+extern char sourceDirectories[];			/* /n */
+extern void leaveForGood(int code);		/* STARTUP.C */
 
 #endif

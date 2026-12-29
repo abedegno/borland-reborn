@@ -101,7 +101,7 @@ setArguments	PROC	NEAR
 	ja	@@plain
 @@quoteOrEnd:
 	jb	@@end
-	; bug: a quote always ends the argument before it, and "" gives no argument at all
+	; bug (seen by running): a quote always ends the argument before it, and "" gives no argument at all
 @@quoted:
 	call	storeAndFetch
 	ja	@@quoteOrEnd		; still inside

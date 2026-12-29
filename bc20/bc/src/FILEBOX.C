@@ -592,8 +592,8 @@ static void near drawFile(int number, int event)
 	if (event & (CD_ACTIVE | CD_SECOND)) {
 		if (event & CD_ACTIVE) {
 			moveCursor(left + letterCount + 1, row);
-			setCursor(cursorShape(1));
-		} else setCursor(cursorShape(0));
+			setCursor(cursorShape(CURSOR_LINE));
+		} else setCursor(cursorShape(CURSOR_HIDDEN));
 	}
 }
 
@@ -797,7 +797,7 @@ static int near searchFile(int meaning, int key)
 
 /* the button of the mouse is down: the bar follows it until it goes up. Returns the file that had the bar before, or -1
    when the mouse was not on another one */
-static int near followMouse(void far *list)
+static int near barFollowsMouse(void far *list)
 {
 	struct page far *at;
 	unsigned place;
@@ -889,7 +889,7 @@ static int near runFileKeys(void far *list)
 		case MOUSE_DOWN:
 		case MOUSE_TWICE:
 			if (isInWindow(lastKey->at)) {
-				if (followMouse(list) < 0) break;
+				if (barFollowsMouse(list) < 0) break;
 				if (meaning != MOUSE_TWICE) break;
 				meaning = ENTER;
 				drawFile(entryWithBar, CD_SECOND);

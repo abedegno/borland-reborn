@@ -70,7 +70,7 @@ _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	codeSegment:WORD, ideData:WORD, inSystem:WORD, expected:WORD, inExec:BYTE, breakFlags:BYTE
 	EXTRN	lineFound:WORD, stubSegment:WORD, ideDosStack:WORD, stepTraps:DWORD, stepTrapCount:WORD
 	EXTRN	handlerSP:WORD, handlerSS:WORD, handlerBP:WORD
-	EXTRN	emulatorInterrupt:WORD	; the number of the floating point emulator's interrupt
+	EXTRN	dispatchInterrupt:WORD	; the vector through which the compiler part calls its near routines, 18h (MEMORY.C); not the emulator's
 	EXTRN	oldMathVector:WORD, oldBreak:WORD, oldCtrlC:WORD	; the vectors from before the IDE
 	EXTRN	oldErrorHandler:WORD
 _DATA	ENDS
@@ -148,7 +148,7 @@ prepareVectors	PROC	FAR
 	rep	movsw
 	mov	ax, DGROUP
 	mov	ds, ax
-	mov	di, emulatorInterrupt
+	mov	di, dispatchInterrupt
 	shl	di, 1
 	shl	di, 1
 	mov	ax, DGROUP

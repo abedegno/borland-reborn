@@ -10,6 +10,8 @@ COE_INTERNAL_NAME	equ	-6	; name entry of the internal name, or the exported one 
 COE_ORDINAL	equ	-8	; the ordinal, 0 when none (@09B43); export +6 (@09B6E-@09B71)
 ; COMENT_A0: a COMENT of class A0h, Microsoft's OMF extensions: an IMPDEF (1) or
 ; EXPDEF (2) of a Windows link.
+; bug (seen by running): an EXPDEF's ordinal is lost, and its name is always resident: its flags are kept as they are in
+; the record, and read later as those of a .DEF file.
 COMENT_A0:	push	bp	;@09A90
 	mov	bp, sp	;@09A91
 	sub	sp, 8	;@09A93
@@ -53,7 +55,7 @@ COMENT_A0:	push	bp	;@09A90
 	mov	word ptr ds:[IMPORT_ENTRY_NAME], bx	;@09AEE
 @@5:	xor	ax, ax	;@09AF2
 @@6:	mov	word ptr ds:[IMPORT_ORDINAL], ax	;@09AF4
-	mov	word ptr ds:[IMPORT_FLAGS], 0	;@09AF7
+	mov	word ptr ds:[IMPORT_REFERENCED], 0	;@09AF7
 	call	NEW_IMPORT	;@09AFD
 	mov	word ptr ds:[MODULE_IMPORT_ENTRY], di	;@09B00
 	jmp	@@11	;@09B04
@@ -107,10 +109,12 @@ COMENT_A0:	push	bp	;@09A90
 @@11:	mov	sp, bp	;@09B86
 	pop	bp	;@09B88
 	ret	;@09B89
-OVERLAY_MANAGER_SLOTS	label	byte
+; OSFIXUP_NAME_SLOTS: the variables that hold the name entries of FIARQQ, FISRQQ, FICRQQ, FIERQQ, FIDRQQ and FIWRQQ,
+; in the order of the NE OS fixup numbers 1 to 6 (NE_FLOAT_OSFIXUP).
+OSFIXUP_NAME_SLOTS	label	byte
 	dw	FP_NAME_ENTRIES, FP_NAME_ENTRIES+2, FP_NAME_ENTRIES+4	;@09B8A
 	dw	FP_NAME_ENTRIES+6, FP_NAME_ENTRIES+8, FP_NAME_ENTRIES+10
-; NE_FLOAT_OSFIXUP: (NE output) an offset fixup whose target name (OVERLAY_FIXUP_TARGET, set by
+; NE_FLOAT_OSFIXUP: (NE output) an offset fixup whose target name (FP_FIXUP_NAME, set by
 ; FIND_FP_FIXUP_NAME) is one of the floating-point fixup names FIARQQ, FISRQQ, FICRQQ, FIERQQ,
 ; FIDRQQ, FIWRQQ (their name words at 460h-46Ah) gets an NE relocation record (WRITE_RELOCATION) at
 ; DI + DATA_RECORD_OFFSET: type 5 (offset), flags 7 (OS fixup, additive), target the OS fixup
@@ -119,11 +123,11 @@ NE_FLOAT_OSFIXUP:	push	bx	;@09B96
 	push	cx	;@09B97
 	push	si	;@09B98
 	push	di	;@09B99
-	mov	si, offset OVERLAY_MANAGER_SLOTS	;@09B9A
+	mov	si, offset OSFIXUP_NAME_SLOTS	;@09B9A
 	mov	cx, 6	;@09B9D
 @@1:	mov	bx, word ptr cs:[si]	;@09BA0
 	mov	bx, word ptr [bx]	;@09BA3
-	cmp	bx, word ptr ds:[OVERLAY_FIXUP_TARGET]	;@09BA5
+	cmp	bx, word ptr ds:[FP_FIXUP_NAME]	;@09BA5
 	je	@@2	;@09BA9
 	add	si, 2	;@09BAB
 	dec	cx	;@09BAE
@@ -131,12 +135,12 @@ NE_FLOAT_OSFIXUP:	push	bx	;@09B96
 	jmp	short @@3	;@09BB1
 @@2:	not	cx	;@09BB3
 	and	cx, 7	;@09BB5
-	mov	byte ptr ds:[OVL_ENTRY_TYPE], 5	;@09BB8
-	mov	byte ptr ds:[OVL_ENTRY_FLAGS], 7	;@09BBD
+	mov	byte ptr ds:[NE_RELOC_TYPE], 5	;@09BB8
+	mov	byte ptr ds:[NE_RELOC_FLAGS], 7	;@09BBD
 	add	di, word ptr ds:[DATA_RECORD_OFFSET]	;@09BC2
-	mov	word ptr ds:[OVL_ENTRY_LOCATION], di	;@09BC6
-	mov	word ptr ds:[OVL_ENTRY_TARGET], cx	;@09BCA
-	mov	word ptr ds:[OVL_ENTRY_OFFSET], 0	;@09BCE
+	mov	word ptr ds:[NE_RELOC_LOCATION], di	;@09BC6
+	mov	word ptr ds:[NE_RELOC_TARGET], cx	;@09BCA
+	mov	word ptr ds:[NE_RELOC_OFFSET], 0	;@09BCE
 	call	WRITE_RELOCATION	;@09BD4
 @@3:	pop	di	;@09BD7
 	pop	si	;@09BD8
@@ -156,10 +160,10 @@ NE_ADD_RELOCATION:	push	si	;@09BDC
 	cmp	al, 1	;@09BE5
 	jne	@@1	;@09BE7
 	mov	al, 5	;@09BE9
-@@1:	mov	byte ptr ds:[OVL_ENTRY_TYPE], al	;@09BEB
+@@1:	mov	byte ptr ds:[NE_RELOC_TYPE], al	;@09BEB
 	cmp	bx, -3	;@09BEE
 	jne	@@3	;@09BF1
-	mov	byte ptr ds:[OVL_ENTRY_FLAGS], 1	;@09BF3
+	mov	byte ptr ds:[NE_RELOC_FLAGS], 1	;@09BF3
 	LOADTAB	es, <IMPORT_TABLE_SEG>	;@09BF8
 	mov	si, cx	;@09BFC
 	mov	bx, word ptr es:[si+IMP_MODREF_INDEX]	;@09BFE
@@ -167,7 +171,7 @@ NE_ADD_RELOCATION:	push	si	;@09BDC
 	and	cx, 7FFFh	;@09C06
 	or	cx, cx	;@09C0A
 	jne	@@2	;@09C0C
-	mov	byte ptr ds:[OVL_ENTRY_FLAGS], 2	;@09C0E
+	mov	byte ptr ds:[NE_RELOC_FLAGS], 2	;@09C0E
 	mov	cx, word ptr es:[si+IMP_NAME_OFFSET]	;@09C13
 @@2:	jmp	short @@9	;@09C17
 @@3:	LOADTAB	es, <GROUP_TABLE_SEG>	;@09C19
@@ -192,23 +196,23 @@ NE_ADD_RELOCATION:	push	si	;@09BDC
 	jmp	short @@6	;@09C52
 @@5:	mov	bx, word ptr es:[bx+GE_NUMBER]	;@09C54
 @@6:	xor	bh, bh	;@09C58
-	mov	byte ptr ds:[OVL_ENTRY_FLAGS], 0	;@09C5A
+	mov	byte ptr ds:[NE_RELOC_FLAGS], 0	;@09C5A
 	cmp	dh, 8	;@09C5F
 	jne	@@7	;@09C62
 	test	byte ptr ds:[FIXUP_FLAGS], 10h	;@09C64
 	jne	@@7	;@09C69
-	or	byte ptr ds:[OVL_ENTRY_FLAGS], 4	;@09C6B
+	or	byte ptr ds:[NE_RELOC_FLAGS], 4	;@09C6B
 	jmp	short @@8	;@09C70
 @@7:	cmp	bl, 0FFh	;@09C72
 	je	@@8	;@09C75
 	add	cx, word ptr [di+RECORD_DATA_BUFFER]	;@09C77
-@@8:	test	byte ptr ds:[OVL_ENTRY_FLAGS], 4	;@09C7B
+@@8:	test	byte ptr ds:[NE_RELOC_FLAGS], 4	;@09C7B
 	jne	@@10	;@09C80
 @@9:	mov	word ptr [di+RECORD_DATA_BUFFER], 0FFFFh	;@09C82
-@@10:	mov	word ptr ds:[OVL_ENTRY_TARGET], bx	;@09C88
-	mov	word ptr ds:[OVL_ENTRY_OFFSET], cx	;@09C8C
+@@10:	mov	word ptr ds:[NE_RELOC_TARGET], bx	;@09C88
+	mov	word ptr ds:[NE_RELOC_OFFSET], cx	;@09C8C
 	add	di, word ptr ds:[DATA_RECORD_OFFSET]	;@09C90
-	mov	word ptr ds:[OVL_ENTRY_LOCATION], di	;@09C94
+	mov	word ptr ds:[NE_RELOC_LOCATION], di	;@09C94
 	call	WRITE_RELOCATION	;@09C98
 	pop	es	;@09C9B
 	pop	di	;@09C9C
@@ -282,7 +286,7 @@ FIND_OR_ADD_NAME_COUNT:	push	es	;@09CC5
 ; module-reference word (pool 7C2h) holding the name's offset in the imported-names table,
 ; and for a by-name import (IMP_ORDINAL 0) its entry name too; sets IMP_MODREF_INDEX,
 ; IMP_MODULE_IMPNAME and IMP_NAME_OFFSET. Returns AX = the bytes the names take (the
-; imported-names table less its first byte); PERFORM_LINK keeps AX+1 in NE_MODULE_REF_COUNT.
+; imported-names table less its first byte); PERFORM_LINK keeps AX+1, the size of the table, in NE_IMPORTED_NAMES_SIZE.
 COLLECT_MODULE_TABLE:	push	bx	;@09D1D
 	push	cx	;@09D1E
 	push	dx	;@09D1F
@@ -720,7 +724,7 @@ BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh	;@09FBD
 	je	@@12	;@0A096
 	sub	bx, 14h	;@0A098
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@0A09B
-	mov	dx, word ptr ds:[FIRST_OVERLAY_SEGMENT]	;@0A09F
+	mov	dx, word ptr ds:[FIRST_OVERLAY_FRAME]	;@0A09F
 	cmp	dx, -1	;@0A0A3
 	je	@@11	;@0A0A6
 	mov	bx, dx	;@0A0A8
@@ -745,7 +749,7 @@ BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh	;@09FBD
 	mov	word ptr ds:[NE_MODREF_TABLE_OFFSET], ax	;@0A0D4
 	add	ax, word ptr ds:[MODREF_TABLE_SIZE]	;@0A0D7
 	mov	word ptr ds:[NE_IMPORT_NAMES_OFFSET], ax	;@0A0DB
-	add	ax, word ptr ds:[NE_MODULE_REF_COUNT]	;@0A0DE
+	add	ax, word ptr ds:[NE_IMPORTED_NAMES_SIZE]	;@0A0DE
 	mov	word ptr ds:[NE_ENTRY_TABLE_OFFSET], ax	;@0A0E2
 	push	ax	;@0A0E5
 	call	BUILD_ENTRY_TABLE	;@0A0E6
@@ -758,7 +762,7 @@ BUILD_NE_HEADER:	mov	word ptr ds:[NE_HEADER], 454Eh	;@09FBD
 	mov	word ptr ds:[NE_NONRES_NAMES_OFFSET], ax	;@0A0F7
 	mov	word ptr ds:[NE_NONRES_NAMES_OFFSET+2], 0	;@0A0FA
 	mov	word ptr ds:[NE_RESOURCE_SEG_COUNT], 0	;@0A100
-	call	FIND_MODULE_KIND	;@0A106
+	call	FIND_EXETYPE_OS	;@0A106
 	mov	byte ptr ds:[NE_TARGET_OS], al	;@0A109
 	mov	ax, word ptr ds:[NE_NONRES_NAMES_OFFSET]	;@0A10C
 	add	ax, word ptr ds:[NE_NONRES_NAMES_SIZE]	;@0A10F

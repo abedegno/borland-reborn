@@ -1,11 +1,11 @@
 ; /* target: CODE_3_R3OVR */
 ; /* opts: /ml */
 ;
-; Segment 059A:0004..00DD (CODE_3 through CODE_4:000D), part of the overlay
+; The far entry that loads an overlay on request; part of the overlay
 ; manager (hand-written assembly; OVRMGR holds the rest in CODE_2).
 ;   far, ret 4: [bp+6] far pointer to an overlay header, [bp+4] the caller's
 ;   code segment.
-; The low byte of the header segment is XORed with HOST_MODE (DS:001A).  When the header's
+; The low byte of the header segment is XORed with HOST_MODE.  When the header's
 ; word at 10h is 0 the routine calls OVR_SEGMENT_TO_STUB and, on success,
 ; LOCK_HEAP_NODE, then POOL_INIT with the header's size words (08h + 0Ah) and
 ; HEAP_MODE_SET_BIT5, then (only if OVR_SEGMENT_TO_STUB succeeded) UNLOCK_HEAP_NODE, and
@@ -30,17 +30,17 @@ _BSS		ends
 
 ifdef IDE
 		extrn	FREE_HANDLE_BLOCK:far
-		extrn	HANDLE_SIZE:far			; 0AC8:0115
-		extrn	HANDLEADDRESS:far		; 0AC8:01E4
+		extrn	HANDLE_SIZE:far
+		extrn	HANDLEADDRESS:far
 endif
 
 CODE_3		segment byte public 'CODE'
 		assume	cs:CODE_3,ds:DGROUP
 
-HOST_MODE	equ	001Ah			; DS:001A, 8 under the DOS extender (as SETTOP)
+HOST_MODE	equ	001Ah			; in DGROUP: 8 under the DOS extender (as SETTOP)
 
 ifdef IDE
-; Six more routines, only in the IDE (0AAB:0006): overlays that hold data, such as menus and texts.  A far
+; Six more routines, only in the IDE: overlays that hold data, such as menus and texts.  A far
 ; pointer to an overlay is its header's segment, with any offset; its bytes begin at offset 10h.
 		public	OVR_DATA_ADDRESS,IMAGESIZE,OVR_NEW_DATA,OVR_GET_FLAGS,OVR_SET_FLAGS,OVR_STORE_DATA
 

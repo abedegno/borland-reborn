@@ -236,7 +236,7 @@ int pascal keyword(char *name, char *value)
 		return 1;
 	}
 	if (stricmp(name, "IGNORE") == 0) {
-		noexec = on;	/* sic: .IGNORE sets the -n flag, not -i's */
+		noexec = on;	/* bug (seen by running): .IGNORE sets the -n flag, not -i's */
 		return 1;
 	}
 	if (stricmp(name, "KEEP") == 0) {

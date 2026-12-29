@@ -25,8 +25,13 @@
 #include "CONFIG.H"
 #include "MSG.H"
 
-/* argc/argv: the expanded command line, argv[0] the program name. Returns the argv entry
-   after the last argument (the vector's end); RMAIN13C ignores it. */
+#define DOS_GET_VERSION 0x30
+#define END_MARK 26         /* ^Z, put after the text of the configuration file */
+#define SEEK_FROM_START 0
+#define SEEK_FROM_END 2
+/* READ_CONFIG_AND_ARGS: argc/argv: the expanded command line, argv[0] the program name.
+   Returns the argv entry after the last argument (the vector's end); RMAIN13C ignores
+   it. */
 char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *argv)
 {
     char far * far *cursor;
@@ -43,10 +48,11 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
 
     RESET_WARNINGS_TO_DEFAULT();
     environment=0;
-    /* DOS function 30h (get version): AL is the major version. From DOS 3 on, the
+    /* DOS function 30h (get version): AL is the major version (kept in remaining for
+       the moment). From DOS 3 on, the
        environment block is followed by a word count and the program's full path; walk
        past the double 0 that ends the strings and skip 3 bytes (the 0 and the count). */
-    remaining=DOS_CALL_AH(48,0,0)&255;
+    remaining=DOS_CALL_AH(DOS_GET_VERSION,0,0)&255;
     if(remaining>=3) {
         environment=(char far *)((long)ENVIRONMENT_SEG<<16);
         while(*environment) {
@@ -92,15 +98,15 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
         }
     }
     /* Read the whole configuration file into a new pool segment (BCC_LINE_SEGMENT),
-       put a ^Z (26) after it as end mark and apply its words one by one. */
+       put END_MARK after it and apply its words one by one. */
     if(handle>=0) {
-        size=RTL_LSEEK(handle,0L,2);
-        RTL_LSEEK(handle,0L,0);
+        size=RTL_LSEEK(handle,0L,SEEK_FROM_END);
+        RTL_LSEEK(handle,0L,SEEK_FROM_START);
         POOL_INIT(&BCC_LINE_SEGMENT,size+1);
         BCC_LINE_OFFSET=0;
         RTL_READ(handle,MK_FP(BCC_LINE_SEGMENT,0),size);
         RTL_CLOSE(handle);
-        *(char far *)MK_FP(BCC_LINE_SEGMENT,BCC_LINE_OFFSET+size)=26;
+        *(char far *)MK_FP(BCC_LINE_SEGMENT,BCC_LINE_OFFSET+size)=END_MARK;
         for(;;) {
             remaining=BCC_LINE_READ(token);
             if(remaining==-1) break;
@@ -138,46 +144,47 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
     return *argv;
 }
 
-/* Copies the next blank-separated word of the configuration text (BCC_LINE_SEGMENT at
-   BCC_LINE_OFFSET) into out and returns 1; returns -1 at the end of the text. A word
-   starting with ';' begins a comment to the end of the line. When the ^Z end mark is
-   read the offset is stepped back, so later calls see it again. */
+/* BCC_LINE_READ: copies the next blank-separated word of the configuration text
+   (BCC_LINE_SEGMENT at BCC_LINE_OFFSET) into out and returns 1; returns -1 at the end
+   of the text. A word starting with ';' begins a comment to the end of the line. When
+   END_MARK is read the offset is stepped back, so later calls see it again.
+   _CTYPE[ch+1]&1 is the run-time library's isspace test. */
 static int near pascal BCC_LINE_READ(char far *out)
 {
     int ch;
     for(;;) {
         do {
             ch=((char far *)MK_FP(BCC_LINE_SEGMENT,0))[BCC_LINE_OFFSET++];
-        } while((_CTYPE[ch+1]&1) || ch==13);
-        if(ch==0 || ch==26) return -1;
+        } while((_CTYPE[ch+1]&1) || ch=='\r');
+        if(ch==0 || ch==END_MARK) return -1;
         if(ch==';') {
-            while(ch && ch!=10 && ch!=26)
+            while(ch && ch!='\n' && ch!=END_MARK)
                 ch=((char far *)MK_FP(BCC_LINE_SEGMENT,0))[BCC_LINE_OFFSET++];
-            if(ch==26) --BCC_LINE_OFFSET;
+            if(ch==END_MARK) --BCC_LINE_OFFSET;
         } else break;
     }
     do {
         *out++=ch;
         ch=((char far *)MK_FP(BCC_LINE_SEGMENT,0))[BCC_LINE_OFFSET++];
-    } while(!(_CTYPE[ch+1]&1) && ch && ch!=13 && ch!=26);
-    if(ch==26) --BCC_LINE_OFFSET;
+    } while(!(_CTYPE[ch+1]&1) && ch && ch!='\r' && ch!=END_MARK);
+    if(ch==END_MARK) --BCC_LINE_OFFSET;
     *out=0;
     return 1;
 }
 
-/* Returns 1 when path names an existing file. */
+/* FILE_TEST: returns 1 when path names an existing file. */
 static int near pascal FILE_TEST(char far *path)
 {
     struct ffblk info;
     return FINDFIRST(path,&info,0)==0;
 }
 
-/* Reports "Incorrect <where> option: <option>" (first = "command line" or
-   "configuration file", second = the option) and exits with status 1. */
-static void near pascal FILE_FATAL(char far *first,char far *second)
+/* FILE_FATAL: reports "Incorrect <where> option: <option>" (where = "command line" or
+   "configuration file") and exits with status 1. */
+static void near pascal FILE_FATAL(char far *where,char far *option)
 {
     OPTION_ERROR_LIMIT=0;
-    REPORT_ERROR(MSG_INCORRECT_OPTION,first,second);
+    REPORT_ERROR(MSG_INCORRECT_OPTION,where,option);
     SHUTDOWN_HEAP_BANKS();
     EXIT(1);
 }

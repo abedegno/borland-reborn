@@ -30,7 +30,7 @@ extern char ALLOCATE_OWNER_TAG(void);
 extern void FREE_OWNER_TAG(int owner);
 extern long HEAP_SPACE_BELOW_LIMIT(void);
 extern void POOL_SET_USED(unsigned far *pool, unsigned size);
-extern void overlayHook(void);				/* 0E86:010D: the program's overlay manager calls it (inferred) */
+extern void overlayHook(void);				/* the program's overlay manager calls it (inferred) */
 
 #ifdef BCX
 #define SPARE_BYTE	1	/* the last field of a symbol is one byte; reading it as a word must not fail at the end of the segment (inferred) */
@@ -460,7 +460,7 @@ loaded:
 	fileNamesUsed = used;
 	taken = before - HEAP_SPACE_BELOW_LIMIT();
 
-	giveMemory(exe.pages * PAGE_PARAGRAPHS + paragraphs, 1);
+	giveMemory(exe.pages * PAGE_PARAGRAPHS + paragraphs, GIVE_KEEP_OVERLAY);
 	i = loadProgram(file);
 	if (i) {
 		takeMemory();

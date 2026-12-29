@@ -11,26 +11,26 @@
    the carry flag set; DOS takes a far return with carry set from an
    INT 23h handler as "abort the program".  LINE_HOOK (RINIT.C) also calls
    it directly after a Ctrl-Break, and ignores the carry.  The context
-   lines above are build directives naming the file whose static RVECSET
+   lines below are build directives naming the file whose static RVECSET
    this one calls (RVECSET.C).  No standard C function corresponds. */
 #ifdef IDE
-/* The IDE's version (038B:006B to 0144) only installs, restores and tests; the handlers are in
+/* The IDE's version only installs, restores and tests; the handlers are in
    RIRQ1B.C.  This also replaces the vector handling of RMAIN13C.C and REXIT09F.C. */
 #pragma option -y
 #include <dos.h>
 extern void interrupt far CTRL_C_HANDLER(void);
 extern void interrupt far CTRL_BREAK_HANDLER(void);
-extern void interrupt (far * far pascal RTL_GETVECT(int))();        /* 0D2E:0009 */
-extern void far pascal RTL_SETVECT(int,void interrupt (far *)());   /* 0D2E:001B */
-extern char far * far STATUS_LINE_FOR_STATE(void);  /* 03FF:0288 (inferred) */
-extern unsigned int far PEEK_KEY(void);     /* 03FF:0925 (inferred) */
-extern unsigned int far READ_KEY(void);     /* 03FF:0960 (inferred) */
+extern void interrupt (far * far pascal RTL_GETVECT(int))();
+extern void far pascal RTL_SETVECT(int,void interrupt (far *)());
+extern char far * far STATUS_LINE_FOR_STATE(void);  /* inferred */
+extern unsigned int far PEEK_KEY(void);     /* inferred */
+extern unsigned int far READ_KEY(void);     /* inferred */
 extern unsigned int CTRL_BREAK_SEEN;
-extern unsigned char SAVED_BREAK_STATE;     /* DS:8EFC: DOS's BREAK setting before */
+extern unsigned char SAVED_BREAK_STATE;     /* DOS's BREAK setting before */
 extern void interrupt (far *SAVED_INT1B_VECTOR)();
 extern void interrupt (far *SAVED_INT23_VECTOR)();
-extern char far *STATUS_LINE;               /* DS:2238 (inferred) */
-extern int IDE_WORD_27E4;                   /* DS:27E4: not known */
+extern char far *STATUS_LINE;               /* inferred */
+extern int IDE_WORD_27E4;                   /* not known */
 
 /* Installs both handlers.  With set_break, also turns DOS's BREAK off. */
 void far pascal INSTALL_BREAK_HANDLERS(int set_break)
@@ -80,8 +80,8 @@ int far CTRL_BREAK_PRESSED(void)
 /* context-helper-entry: RVECSET */
 /* context-call: 0x15 RVECSET RVECSET_BODY */
 /* context-call: 0x25 RVECSET RVECSET_BODY */
-/* Actual callback protocol: _loadds preserves DS and selects DGROUP for
-   the C cleanup calls, and far-return with carry set. This is not IRET. */
+/* _loadds saves the caller's DS and loads the data segment for the cleanup calls; the
+   function returns far with carry set, not with IRET. */
 typedef void far *RawAddress;
 extern RawAddress SAVED_INT18_VECTOR;
 extern RawAddress SAVED_INT1B_VECTOR;

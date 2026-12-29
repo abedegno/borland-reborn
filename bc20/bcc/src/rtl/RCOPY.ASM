@@ -1,7 +1,7 @@
 ; /* target: CODE_0_RCOPY */
 ; /* opts: /ml */
 ;
-; CODE_0:0402..0418, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; BCC_RUNTIME_COPY (Borland's struct copy helper): copies CX bytes from
 ; the far pointer at [bp+6] to the far pointer at [bp+0Ah]; ret 8.
 

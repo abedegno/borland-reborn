@@ -92,9 +92,9 @@ else
 endif
 _BSS	ENDS
 
-	EXTRN	prepareVectors:FAR		; 0E86:005F
-	EXTRN	forgetProgram:FAR	; 0EBC:0004
-	EXTRN	leaveDebugger:FAR	; 11B2:08AB, with the exit code; does not return
+	EXTRN	prepareVectors:FAR
+	EXTRN	forgetProgram:FAR
+	EXTRN	leaveDebugger:FAR	; with the exit code; does not return
 
 LOADPROG_TEXT	SEGMENT	BYTE PUBLIC 'CODE'
 	ASSUME	CS:LOADPROG_TEXT, DS:DGROUP

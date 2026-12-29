@@ -47,8 +47,8 @@ NM_DEBUG_NAME	equ	-4	; debug name number, 0 until given (ASSIGN_SYMBOL_NUMBER, D
 NM_DEBUG_TYPE	equ	-6	; debug type of an external from COMENT E0h (P1_COMENT_E0, ASSIGN_SYMBOL_NUMBER). Debug only.
 
 ; MODULE_ENTRY: one object module. Four pools at 732h (MODULE_POOL_SEGMENTS). Built in DS at 528h by
-; THEADR (equates MODULE_NAME..MODULE_DEBUG_BLOCK_COUNT are 528h+field) and copied by MODEND;
-; length BUILTIN_NAMES[MD_DEBUG_KIND]: 18h without debug information, 38h with (kind 2 or 4).
+; THEADR (equates MODULE_NAME..MODULE_COVERAGE_COUNT are 528h+field) and copied by MODEND;
+; length MODULE_ENTRY_SIZES[MD_DEBUG_KIND]: 18h without debug information, 38h with (kind 2 or 4).
 MODULE_ENTRY	struc
 MD_NAME	dw	?	; name entry of the THEADR name (THEADR, WRITE_NAME_OF_MODULE, DEF_PUBLIC)
 MD_SEGMENT_BASE	dw	?	; first of its 10-byte segment entries; the next module's is the end (THEADR, PROCESS_MODULE)
@@ -77,8 +77,8 @@ MD_OVERLOAD_COUNT	dw	?	; overload entries from COMENT EDh (P1_COMENT_ED, SUM_DEB
 MD_PARENT_COUNT	dw	?	; class parent list words from COMENT EDh (P1_COMENT_ED, SUM_DEBUG_COUNTS -> 50Ah)
 MD_COMPILER_FLAGS	db	?	; first byte of COMENT EAh, bit 80h set by MODEND when scope classes exist (P1_COMENT_EA, SUM_DEBUG_COUNTS -> 3A8h)
 MD_COMPILER_INFO	db	?	; second byte of COMENT EAh, written with MD_COMPILER_FLAGS as a word to the debug module record (P1_COMENT_EA, P2_NEW_MODULE) (meaning inferred)
-MD_EE_SIZE	dw	?	; sizes summed from COMENT EEh (coverage offsets) (P1_COMENT_EE, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> 514h)
-MD_DEBUG_BLOCK_COUNT	dw	?	; COMENT EEh records (coverage blocks) (P1_COMENT_EE, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> 3E6h)
+MD_COVERAGE_SIZE	dw	?	; sizes summed from COMENT EEh (coverage offsets) (P1_COMENT_EE, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> 514h)
+MD_COVERAGE_COUNT	dw	?	; COMENT EEh records (coverage blocks) (P1_COMENT_EE, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> 3E6h)
 MD_UNUSED_36	dw	?	; cleared by THEADR, never read (meaning unknown)
 MODULE_ENTRY	ends
 
@@ -89,13 +89,13 @@ CM_NEXT	dw	?	; previous head of the symbol's list, FFFFh ends (P1_COMDEF_NAMES, 
 CM_MODULE	dw	?	; module that gave this definition (P1_COMDEF_NAMES, FIND_EXTERNAL_LINK_ENTRY)
 CM_SEGMENT	dw	?	; segment entry for a typed COMDEF, FFFEh far (61h), FFFFh near (62h) (P1_COMDEF_NAMES, RESOLVE_COMMUNALS)
 CM_SIZE	dd	?	; size in bytes (element count times size for far) (P1_COMDEF_NAMES, RESOLVE_COMMUNALS picks the largest)
-CM_RELOC_COUNT	dw	?	; relocations counted in data records for it (LAST_LEDATA_SEGMENT), added to the winner's segment and module (FIXUPP1, P1_FIXUPP_NE, RESOLVE_COMMUNALS)
+CM_RELOC_COUNT	dw	?	; relocations counted in data records for it (LAST_LEDATA_COMMUNAL), added to the winner's segment and module (FIXUPP1, P1_FIXUPP_NE, RESOLVE_COMMUNALS)
 COMMUNAL_REC	ends
 
 ; IMPORT_REF_ENTRY: one fixup to an external, kept for NE imports. Four pools at 80Ah
 ; (IMPORT_REF_POOL_SEGS, POOL_ALLOC_CHAIN from IMPORT_REF_POOL_CURRENT), 4 bytes, filled by READ_FIXDAT.
 IMPORT_REF_ENTRY	struc
-IR_SEGMENT	dw	?	; segment entry of the data holding the fixup, or the communal record of LAST_LEDATA_SEGMENT with bit 0 set (READ_FIXDAT, NE_COUNT_IMPORT_RELOCS)
+IR_SEGMENT	dw	?	; segment entry of the data holding the fixup, or the communal record of LAST_LEDATA_COMMUNAL with bit 0 set (READ_FIXDAT, NE_COUNT_IMPORT_RELOCS)
 IR_SYMBOL	dw	?	; symbol entry of the target external (READ_FIXDAT, NE_COUNT_IMPORT_RELOCS)
 IMPORT_REF_ENTRY	ends
 
@@ -303,7 +303,7 @@ DEBUG_MEMBER_REC	ends
 ; E3_TYPE_xx handlers (which run with DI at DET_DATA), written by E3_WRITE_ENTRY.
 DEBUG_TYPE_REC	struc
 DET_ID	db	?	; kind of type from the record (P2_COMENT_E3)
-DET_NAME	dw	?	; name number (P2_COMENT_E3); E3_TYPE_2E keeps it in LAST_CLASS_TYPE
+DET_NAME	dw	?	; name number (P2_COMENT_E3); E3_TYPE_2E keeps it in LAST_CLASS_NAME
 DET_SIZE	dw	?	; size word from the record (P2_COMENT_E3; meaning from TDINFO, inferred)
 DET_DATA	db	?	; first kind-specific byte: a copied byte (E3_TYPE_INDEXED, E3_TYPE_24), 0 (E3_TYPE_30)
 DET_INDEX	dw	?	; type index (E3_TYPE_1A, E3_STORE_INDEX) or class index (E3_TYPE_2E)
@@ -317,7 +317,7 @@ DEBUG_CLASS_REC	struc
 DEC_PARENT_INDEX	dw	?	; number of its first parent list word, DEBUG_PARENTS_COUNT+1 (P2_COMENT_ED)
 DEC_PARENT_COUNT	dw	?	; count of parents from the record, added to DEBUG_PARENTS_COUNT (P2_COMENT_ED)
 DEC_MEMBER_LIST	dw	?	; first member list index, MEMBER_LIST_INDEX (P2_COMENT_ED)
-DEC_NAME	dw	?	; name of the class, LAST_CLASS_TYPE from the kind 2Eh type (P2_COMENT_ED)
+DEC_NAME	dw	?	; name of the class, LAST_CLASS_NAME from the kind 2Eh type (P2_COMENT_ED)
 DEC_WORD_8	dw	?	; word copied from the record (P2_COMENT_ED; meaning unknown)
 DEC_FLAGS	db	?	; byte copied from the record (P2_COMENT_ED; flags, inferred)
 DEBUG_CLASS_REC	ends
@@ -392,8 +392,8 @@ DH_PARENTS_COUNT	dw	?	; number of class parent words (DEBUG_PARENTS_COUNT 50Ah)
 DH_UNUSED_34	dw	?	; (meaning unknown) 50Ch, left zero
 DH_OVERLOADS_COUNT	dw	?	; number of overloads (DEBUG_OVERLOADS_COUNT 50Eh)
 DH_SCOPE_CLASSES_COUNT	dw	?	; number of 4-byte scope class entries: DH_SCOPES_COUNT when HAS_SCOPE_CLASSES, else 0 (510h, SUM_DEBUG_COUNTS)
-DH_MODULE_CLASSES_COUNT	dw	?	; number of 8-byte DEBUG_MODEXT_RECs: DH_MODULES_COUNT when classes or overloads exist (DEBUG_CLASSES_COPY 512h, SUM_DEBUG_COUNTS)
-DH_COVERAGE_SIZE	dw	?	; total COMENT EEh size of all modules (DEBUG_EE_TOTAL_SIZE 514h)
+DH_MODULE_CLASSES_COUNT	dw	?	; number of 8-byte DEBUG_MODEXT_RECs: DH_MODULES_COUNT when classes or overloads exist (DEBUG_MODEXT_COUNT 512h, SUM_DEBUG_COUNTS)
+DH_COVERAGE_SIZE	dw	?	; total COMENT EEh size of all modules (DEBUG_COVERAGE_SIZE 514h)
 DH_INFO_SIZE	dd	?	; size of the debug information after the header (DEBUG_INFO_SIZE 516h)
 DH_UNUSED_42	db	0Eh dup (?)	; (meaning unknown) rest of the 20h-byte extension, left zero
 DEBUG_HEADER_REC	ends
@@ -446,10 +446,10 @@ DEF_SEGMENT_REC	ends
 IMPORT_REC	struc
 IMP_ENTRY_NAME	dw	?	; name entry of the entry in its module (used only when IMP_ORDINAL = 0) (NEW_IMPORT, COLLECT_MODULE_TABLE @@7)
 IMP_MODULE	dw	?	; pass 1: name entry of the module (NEW_IMPORT; COLLECT_MODULE_TABLE @@4)
-IMP_ORDINAL	dw	?	; ordinal of the entry, 0 when imported by name (bit 15 masked off by NE_ADD_RELOCATION; DEBUG_SYMBOL_FLAG20)
+IMP_ORDINAL	dw	?	; ordinal of the entry, 0 when imported by name (bit 15 masked off by NE_ADD_RELOCATION; DEBUG_SYMBOL_IMPORTED)
 IMP_REFERENCED	dw	?	; pass 1: 0 from NEW_IMPORT, FFFFh once a fixup/extern uses it (PROCESS_MODULE; COLLECT_MODULE_TABLE, SYMBOL_IS_USED)
 IMP_SYMBOL_NAME	dw	?	; name entry of the internal name, whose symbol is marked imported (NEW_IMPORT via IMPORT_SYMBOL)
-IMP_MODULE_IMPNAME	dw	?	; IMPORT_NAME_ENTRY of the module name (COLLECT_MODULE_TABLE; DEBUG_SYMBOL_FLAG20 reads its name)
+IMP_MODULE_IMPNAME	dw	?	; IMPORT_NAME_ENTRY of the module name (COLLECT_MODULE_TABLE; DEBUG_SYMBOL_IMPORTED reads its name)
 IMPORT_REC	ends
 IMP_MODREF_INDEX	equ	IMP_MODULE	; after COLLECT_MODULE_TABLE: 1-based index of the module in the NE module reference table (NE_ADD_RELOCATION)
 IMP_NAME_OFFSET	equ	IMP_REFERENCED	; after COLLECT_MODULE_TABLE: offset of the entry name in the NE imported names table, for by-name imports (NE_ADD_RELOCATION)
@@ -458,7 +458,7 @@ IMP_NAME_OFFSET	equ	IMP_REFERENCED	; after COLLECT_MODULE_TABLE: offset of the e
 ; an entry name, each once). Pool 7CAh (IMPORT_NAMES_SEG, end IMPORT_NAMES_END), 6 bytes,
 ; added by FIND_OR_ADD_NAME_COUNT for COLLECT_MODULE_TABLE.
 IMPORT_NAME_ENTRY	struc
-IN_NAME	dw	?	; global name entry of the name (FIND_OR_ADD_NAME_COUNT compares it; DEBUG_SYMBOL_FLAG20)
+IN_NAME	dw	?	; global name entry of the name (FIND_OR_ADD_NAME_COUNT compares it; DEBUG_SYMBOL_IMPORTED)
 IN_MODREF	dw	?	; for a module name: its 1-based module reference index; not set for entry names (COLLECT_MODULE_TABLE)
 IN_NAME_OFFSET	dw	?	; offset of the name in the NE imported names table (running size + 1, past the leading 0 byte) (FIND_OR_ADD_NAME_COUNT)
 IMPORT_NAME_ENTRY	ends

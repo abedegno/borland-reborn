@@ -333,6 +333,7 @@ int linkUnderCursor(struct helpPage *page, int line, int column)
 	return codes & 1 ? linksUpTo + (codes >> 1) : NO_LINK;
 }
 
+/* the first link behind the cursor's place, or behind the link that the cursor is in; the first of the page after the last */
 int nextLink(struct helpPage *page)
 {
 	unsigned char far *text;
@@ -386,6 +387,7 @@ void moveMark(struct helpPage *page)
 	}
 }
 
+/* the block grows to the cursor: its upper end goes there when the cursor is before the block, else its lower end */
 void moveNearer(struct helpPage *page)
 {
 	if ((page->upperMoves = BEFORE(page->at.line, page->at.column, page->markTop, page->markLeft)) != 0) {
@@ -524,7 +526,7 @@ void copyHelp(struct helpPage *page, int top, int left, int bottom, int right)
 		}
 		appendOutputList(&movedBlockText, (unsigned far *)&lineBlock, (unsigned)ADDRESS(lineBlock, copiedEnd));
 	}
-	appendOutput(0L);
+	toEndOfClipboard(0L);
 	FREE_HANDLE_BLOCK(&lineBlock);
 	catchDepth--;
 }
@@ -608,7 +610,7 @@ static void moveTop(struct helpPage *page)
 	page->at.top = placeOf(page->at.top).line;
 }
 
-static void moveCursor(struct helpPage *page)
+static void moveCursorToNew(struct helpPage *page)
 {
 	moveToNew(page, &page->at.line, &page->at.column);
 }
@@ -778,7 +780,7 @@ void wrapPage(struct helpPage *page, int moving)
 		wrapLines();
 		if (moving == 1) {
 			moveTop(page);
-			moveCursor(page);
+			moveCursorToNew(page);
 			moveMarkedBlock(page);
 		}
 		page->wrapped = wrapColumns;

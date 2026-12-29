@@ -165,7 +165,7 @@ endif
 	pop	si	;@02630
 	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]	;@02631
 	mov	bh, 0	;@02635
-	mov	cx, word ptr cs:BUILTIN_NAMES[bx]	;@02637
+	mov	cx, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@02637
 	mov	ax, 38h	;@0263C
 	sub	ax, cx	;@0263F
 	add	word ptr ds:[CURRENT_MODULE], cx	;@02641
@@ -566,10 +566,10 @@ E3_TYPE_30:	sub	bx, bx	;@028E6
 	mov	cx, 10h	;@02907
 	jmp	E3_STORE_INDEX	;@0290A
 ; E3_TYPE_2E: kind 2Eh, the type of a C++ class (inferred): a class index moved by
-; MODULE_CLASS_BASE (also kept in LAST_CLASS_INDEX); the entry's name is kept in LAST_CLASS_TYPE
+; MODULE_CLASS_BASE (also kept in LAST_CLASS_INDEX); the entry's name is kept in LAST_CLASS_NAME
 ; for the class record of P2_COMENT_ED and its type number in E3_TYPE_2E_VALUE; an 8-byte entry.
 E3_TYPE_2E:	mov	ax, word ptr [bx+DET_NAME]	;@0290C
-	mov	word ptr ds:[LAST_CLASS_TYPE], ax	;@0290F
+	mov	word ptr ds:[LAST_CLASS_NAME], ax	;@0290F
 	sub	bx, bx	;@02912
 	add	bl, byte ptr [si]	;@02914
 	jge	@@1	;@02916
@@ -1205,7 +1205,7 @@ P2_COMENT_ED:	lodsb	;@02E5F
 @@5:	inc	si	;@02EBB
 	push	bx	;@02EBC
 	mov	di, DEBUG_RECORD	;@02EBD
-	mov	ax, word ptr ds:[LAST_CLASS_TYPE]	;@02EC0
+	mov	ax, word ptr ds:[LAST_CLASS_NAME]	;@02EC0
 	mov	word ptr [di+DEC_NAME], ax	;@02EC3
 	mov	ax, word ptr ds:[MEMBER_LIST_INDEX]	;@02EC6
 	mov	word ptr [di+DEC_MEMBER_LIST], ax	;@02EC9
@@ -1676,7 +1676,7 @@ endif
 ; FIND_FP_FIXUP_NAME: (DECODE_FIXUP, NE output) for an absolute external ES:BX, look its name
 ; up among the nine floating-point fixup names at 460h-470h (FIARQQ .. FJCRQQ, entered by
 ; PREDEFINE_NAMES); when found, the target value is 0 (CX, FIXUP_TARGET_HIGH), FIXUP_FLAGS gets
-; 40h and the name is kept in OVERLAY_FIXUP_TARGET, from which NE_FLOAT_OSFIXUP (called by
+; 40h and the name is kept in FP_FIXUP_NAME, from which NE_FLOAT_OSFIXUP (called by
 ; FIXUPP2) makes an NE OS fixup for the first six names. Keeps AX, BX, SI.
 FIND_FP_FIXUP_NAME:	push	ax	;@032D1
 	push	bx	;@032D2
@@ -1696,7 +1696,7 @@ FIND_FP_FIXUP_NAME:	push	ax	;@032D1
 @@3:	xor	cx, cx	;@032EC
 	mov	word ptr ds:[FIXUP_TARGET_HIGH], cx	;@032EE
 	or	byte ptr ds:[FIXUP_FLAGS], 40h	;@032F2
-	mov	word ptr ds:[OVERLAY_FIXUP_TARGET], ax	;@032F7
+	mov	word ptr ds:[FP_FIXUP_NAME], ax	;@032F7
 	jmp	@@2	;@032FA
 ; DECODE_FIXUP: decode one fixup (FIXUPP2) or the start address (MODEND2): DX = the locat
 ; word (location in DH bits 2-4, M bit 40h, offset in the low 10 bits), SI at the fix data byte.
@@ -2525,7 +2525,7 @@ FINISH_MODULE_DEBUG:	push	bp	;@03A47
 	mov	bp, OVERLAY_INT_INSTRUCTION+2	;@03A80
 	mov	bx, DEBUG_SYMBOL_NEXT_POS+4	;@03A83
 	call	WRITE_AT	;@03A86
-	cmp	word ptr ds:[DEBUG_CLASSES_COPY], 0	;@03A89
+	cmp	word ptr ds:[DEBUG_MODEXT_COUNT], 0	;@03A89
 	je	@@4	;@03A8E
 	mov	si, DEBUG_MODEXT_RECORD	;@03A90
 	mov	ax, word ptr ds:[MODULE_OVERLOAD_COUNT]	;@03A93
@@ -2614,7 +2614,7 @@ FINISH_MODULE_DEBUG:	push	bp	;@03A47
 	pop	bx	;@03B71
 	add	bx, 2	;@03B72
 	loop	@@11	;@03B75
-@@12:	mov	cx, word ptr ds:[MODULE_DEBUG_BLOCK_COUNT]	;@03B77
+@@12:	mov	cx, word ptr ds:[MODULE_COVERAGE_COUNT]	;@03B77
 	jcxz	@@13	;@03B7B
 	jmp	short @@14	;@03B7D
 @@13:	jmp	@@18	;@03B7F
@@ -3262,6 +3262,8 @@ endif
 	pop	ax	;@040D3
 	ret	;@040D4
 ; FIXUPP2: pass 2, FIXUPP (9Ch): apply the fixups to the data just read.
+; bug (seen by running): a frame thread's method is decoded with shl, not shr. Programs for DOS come here too: a word
+; whose frame is a group, given by thread 0, gets a wrong offset without a message.
 FIXUPP2:	jmp	@@16	;@040D5
 @@1:	jmp	LEAVE_REST_OF_RECORD	;@040D8
 @@2:	cbw	;@040DB

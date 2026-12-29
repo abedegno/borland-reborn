@@ -1,7 +1,7 @@
 ; /* target: CODE_0_RLSHL */
 ; /* opts: /ml */
 ;
-; CODE_0:036C..038B, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; F_LXLSH@: long DX:AX <<= CL (register call), result in DX:AX.
 
 DGROUP		group	_DATA,_BSS

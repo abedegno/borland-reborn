@@ -135,8 +135,8 @@ typedef struct {
 #define itemBlock		debugItemBlockCurrent
 #define namesAreSaved		namesAreSavedVar
 #define objectAt		objectAtKnown
-extern unsigned far *itemBlock;		/* DS:A8EC: the word with the segment of the item's block */
-extern unsigned itemUsed, itemRoom;	/* DS:A8DA, A8DC: of the block */
+extern unsigned far *itemBlock;		/* the word with the segment of the item's block */
+extern unsigned itemUsed, itemRoom;	/* of the block */
 #define ITEM(field)	(((inspectedItem _seg *)*itemBlock + item)->field)	/* ITEM is a near pointer that is 0 */
 #define IN_ITEM(offset)	MK_FP(*itemBlock, offset)
 /* the two words of a far pointer */
@@ -144,15 +144,15 @@ extern unsigned itemUsed, itemRoom;	/* DS:A8DA, A8DC: of the block */
 #define OFFSET_OF(p)	(*(unsigned *)&(p))
 #define TEXT_LINE	80		/* the most characters of a name, a type and a title */
 
-extern signed char showInherited, showFunctions, showDecimal, showHex;	/* DS:2F4A to 2F4D: setFormat() */
-extern signed char typeKinds[];		/* DS:2F54 */
-extern signed char namesAreSaved, namesAreRepeated;	/* DS:A8D4, A8D5: for the search of names (131A): call noteFound(), foundBefore() */
-extern unsigned shownSize;		/* DS:A8F2: how many bytes showParts() has shown */
-extern void far *objectAt;		/* DS:A920: the object of which the functions of CLASSES.C work out something */
-extern unsigned USE_STATE;		/* DS:2F4E */
-extern unsigned EVALUATION_JUMP_BUFFER[];	/* DS:A8DE: for running out of memory */
-extern unsigned codeOfMain;		/* DS:A8D8 */
-extern unsigned errnoIsIn;		/* DS:A8F4 */
+extern signed char showInherited, showFunctions, showDecimal, showHex;	/* setFormat() */
+extern signed char typeKinds[];
+extern signed char namesAreSaved, namesAreRepeated;	/* for the search of names: call noteFound(), foundBefore() */
+extern unsigned shownSize;		/* how many bytes showParts() has shown */
+extern void far *objectAt;		/* the object of which the functions of CLASSES.C work out something */
+extern unsigned USE_STATE;
+extern unsigned EVALUATION_JUMP_BUFFER[];	/* for running out of memory */
+extern unsigned codeOfMain;
+extern unsigned errnoIsIn;
 
 /* ---- INSPITEM.C */
 extern int isOld(unsigned far *block);

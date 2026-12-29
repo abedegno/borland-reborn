@@ -10,8 +10,10 @@
 #include "LINKER.H"
 #include "OPTIONS.H"
 #include "IDEMAIN.H"
+#include "BUILD.H"
 
-void linkerName(char far *to)
+/* the name of the program that is linked: the first text of the linker's list of outputs (BUILD.C) */
+void linkedProgram(char far *to)
 {
 	STRING_COPY(to, (char far *)((long)(unsigned)*linkText << 16 | (unsigned)(linkOutput + 2)));
 }
@@ -26,7 +28,7 @@ int callLinker(void)
 	if (!CATCH_ERROR()) {
 		if (firstFile[0] == ' ') firstFile[0] = 0;
 		forgetMessages(2, 0L);
-		linkForDebug = debugInfo != 2;
+		linkForDebug = debugInfo != DEBUG_INFO_NONE;
 		linkLines = OPTION_LINE_NUMBERS;
 		limit = GET_MEMORY_LIMIT();
 		if (!haveExtended) SET_MEMORY_LIMIT(limit + linkerSize());

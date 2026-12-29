@@ -16,8 +16,8 @@
    end.  A conversion character with no case leaves the switch, which ends
    the whole function: the rest of the format is not printed.  This is
    roughly vprintf for a tiny subset, writing unbuffered to DOS. */
-/* Compiled C, built by Turbo C 2.01 (the far-pointer copies through es:bx and the
-   mov bx,ss / mov es,bx pattern are its code, not BC 2.0's); it replaced a TASM rendering.
+/* Built by Turbo C 2.01 (the far-pointer copies through es:bx and the mov bx,ss /
+   mov es,bx pattern are its code, not BC 2.0's).
    Each character goes to DOS function 02h through the pseudo-registers; `asm int 21h`
    keeps the character-output tails apart, as in the original.
    match: the loop is written with goto and its step and test sit inside the switch after
@@ -27,7 +27,7 @@
    the default and the default's own jump), whatever the case order.
    %x of 0 prints nothing, and LONG_MIN prints from the table text "2147483648". */
 #include <dos.h>
-extern char near LONG_MIN_DIGITS[];     /* DS:5C82: "2147483648" */
+extern char near LONG_MIN_DIGITS[];     /* "2147483648" */
 
 #define PUT(c) { _DX=(c); _AH=2; asm int 21h; }
 /* Prints format with the arguments at args to the console through DOS function 02h. */

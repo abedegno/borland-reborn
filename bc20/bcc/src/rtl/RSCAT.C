@@ -9,7 +9,7 @@
    always adds a terminator.  STRING_APPEND is used to build file names,
    paths and assembler text; STRING_APPEND_N has no caller in the
    sources. */
-/* Segment 0B14:0006..0095, Borland run-time library strcat and strncat with
+/* Borland run-time library strcat and strncat with
    pascal calling and far pointers (Turbo C 2.01).  Both copy through
    RTL_MEMMOVE (RMMOVE) and return the destination. */
 extern unsigned int far pascal STRING_LENGTH(char far *);

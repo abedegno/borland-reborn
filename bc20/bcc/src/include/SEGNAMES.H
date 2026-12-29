@@ -4,8 +4,11 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
-struct PseudoRegister { char near *name; unsigned int flags; signed char type; unsigned char reserved[2]; };
-struct PoolBank { unsigned int segment,capacity,used,extra; };
+/* A pseudo-register variable (_AX ...): the register's number for the back end, its type
+   kind, and its codes for the debugger: [0] in Turbo Debugger records, [1] in the IDE's
+   evaluator. */
+struct PseudoRegister { char near *name; unsigned int number; signed char type; unsigned char debug_code[2]; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };   /* a pool of heap/POOLS.C */
 struct ModelInfo { char far *name; unsigned char far_data,far_code; };
 extern struct PseudoRegister near PSEUDO_REGISTER_TABLE[];
 extern struct PoolBank STRING_POOL_SEG,EXPR_POOL_SEG;

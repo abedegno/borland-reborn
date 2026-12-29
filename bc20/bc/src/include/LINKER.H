@@ -30,7 +30,7 @@ extern int linkState;			/* DS:8BF4 */
 extern int startLinker(void);		/* 157A */
 
 /* ---- CALLLINK.C */
-extern void linkerName(char far *to);
+extern void linkedProgram(char far *to);
 extern int callLinker(void);
 /* ---- data and messages of the linker itself */
 extern unsigned far linkerMessages[];		/* 15B0:08CD: offsets of its messages, by number */

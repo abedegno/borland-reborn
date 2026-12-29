@@ -176,6 +176,6 @@ const char linkerOutput[] = "Linker output";
 const char prologEpilog[] = "Prolog/Epilog";
 const char modelText[] = "Model";
 const char assumeSsEqualsDs[] = "Assume SS equals DS";
-const char graphicsLibraryAsk[] = "Graphics lib";
+const char graphicsLibraryLabel[] = "Graphics lib";
 const char optionYes[] = "Yes";
 const char optionNo[] = "No ";

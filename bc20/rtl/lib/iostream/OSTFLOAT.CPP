@@ -33,7 +33,8 @@ static long double half[MAXROUND + 1] = {
 };
 
 /* the class of x. bug: only zero and the two normal classes are told apart, so an infinity or a
-   NaN is taken for a normal number and printed as meaningless digits. */
+   NaN is taken for a normal number. Seen by running, with the 8087 emulator: an infinity ends the program with
+   "Floating point error: Overflow". */
 int fpclass(long double x)
 {
     if (x < 0) return minus_normal;

@@ -18,17 +18,17 @@
    comparisons split over several blocks) and EMIT_TEST_ZERO; the function-entry stack
    check; struct pushes and copies through run-time helpers (EMIT_HELPER_CALL makes the
    helper's name from a model prefix and declares it); and loads through pointers.
-   Jump kinds set here (CNODE_JUMP_KIND), from COMPARE_OP_TO_JUMP's tables and
-   FLAGS_BIT_TEST_JUMP_KIND: 1 always, 3 signed greater, 5 unsigned above, 0x0A equal,
-   0x0B not equal, 12-19 jump on a CPU flag (carry, overflow, sign, parity; even set,
-   odd clear), probably. Probable op meanings: 0x80/0x81 CMP byte/word, 0x85/0x86 TEST
-   byte/word, 0x4D OR word, 0xB5/0xB6 load DX:AX / CX:BX, 0xB4 a value for the 8087,
-   0xBE a far address for a helper, 0xC2/0xC3 a helper's result in AX/DX. */
+   The jump kinds set here (CNODE_JUMP_KIND, the JUMP_ numbers of OPCODE.H) come from
+   COMPARE_OP_TO_JUMP's tables and from FLAGS_BIT_TEST_JUMP_KIND. Values go to the
+   registers a helper or the caller wants with the OP_TO_ ops and come back from a
+   helper with the OP_FROM_ ops. */
 #include <dos.h>
 #include "BUILD.H"
 #include "CGEXPR.H"
 #include <stdlib.h>
 #include "DATA.H"
+#include "OMF.H"
+#include "OPCODE.H"
 #include "SYMCLASS.H"
 #include "EXPROP.H"
 #include "MSG.H"
@@ -37,14 +37,13 @@
 
 unsigned long far pascal GENERATE_STRUCT_ASSIGN(unsigned int node, unsigned int mode);
 static void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int node);
-void far pascal EMIT_OPERATOR_HELPER(unsigned int value);
-static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(unsigned int first, unsigned int node, unsigned int amount);
+void far pascal EMIT_OPERATOR_HELPER(unsigned int node);
+static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(unsigned int deref, unsigned int node, unsigned int amount);
 static unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int node);
 static unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int node);
 static unsigned long near pascal GENERATE_ADDRESS_OF(unsigned int node, unsigned char mode);
 static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node, unsigned long address);
 static unsigned long near pascal GEN_DEREF_FAR_ADD_ASSIGN(unsigned int node);
-/* GENERATE_EXPRESSION (below) owns its 88-byte compiler switch table. */
 
 /* GENERATE_EXPRESSION: generates expression 'input' (see the overview); stops with
    MSG_OUT_MEMORY when the stack runs low (the generator is deeply recursive). Small
@@ -68,25 +67,25 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
         NARROW_STRUCT_TO_SCALAR(node);
     else if(EXPR_W(node,EXPR_KIND)==TK_ENUM) EXPR_W(node,EXPR_KIND)=TK_INT;
     if((int)EXPR_W(node,EXPR_OP)>=EOP_ADD_ASSIGN && (int)EXPR_W(node,EXPR_OP)<=EOP_XOR_ASSIGN) {
-        if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==4) {
+        if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_REGISTER) {
             item=SYMBOL_INDEX_HOOK(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT));
-            if((item>=0x0C && item<=0x0F) || item==0xFFFF)
+            if((item>=REG_ES && item<=REG_SS) || item==0xFFFF)
                 node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
         } else if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_BITFIELD)
             return GENERATE_BITFIELD_OP_ASSIGN(node,mode);
     }
     switch(EXPR_W(node,EXPR_OP)) {
-    case EOP_CAST: /* 1A32 */
+    case EOP_CAST:
         if(EXPR_W(node,EXPR_KIND)==TK_VOID) return GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),mode);
         break;
-    case EOP_BITFIELD: /* 1A4E */
+    case EOP_BITFIELD:
         return GENERATE_BITFIELD_LOAD(node);
-    case 0x29: /* 1A57 */
+    case EOP_POST_UPDATE:
         EXPR_SC(node,EXPR_NODE_FLAGS)=-1;
         break;
     /* Comma list: the left-leaning chain of comma nodes is reversed in place so the left-most
        expression is generated first, each for its side effects; the last one gives the value. */
-    case EOP_COMMA: /* 1A63 */
+    case EOP_COMMA:
         EXPR_SC(node,EXPR_NODE_FLAGS)=-1;
         if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_COMMA) {
             item=EXPR_W(node,EXPR_LEFT);
@@ -122,12 +121,12 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             return GENERATE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),1);
         } else
             break;
-    case EOP_DEREF: /* 1B14 */
+    case EOP_DEREF:
         item=EXPR_W(node,EXPR_LEFT);
         if(EXPR_W(item,EXPR_KIND)==TK_SEG_PTR) {
             temporary_pair.value=GENERATE_EXPRESSION(item,1);
             temporary_pair.words.high=temporary_pair.words.low;
-            temporary_pair.words.low=NEW_CONSTANT_NODE(0x0A,0UL);
+            temporary_pair.words.low=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
             return GENERATE_INDIRECT_LOAD(node,temporary_pair.value);
         }
         if(EXPR_W(item,EXPR_OP)==EOP_ADDR)
@@ -140,30 +139,30 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
     /* Assignment: structs through GENERATE_STRUCT_ASSIGN, bit-fields through
        GENERATE_BITFIELD_STORE; a floating assignment drops a cast between floating kinds on
        its right side; assigning to _FLAGS (pseudo-variable 0xFFFF) pushes the value
-       and pops it into the flags (op 0x74). */
-    case EOP_ASSIGN: /* 1BCD */
+       and pops it into the flags (POPF). */
+    case EOP_ASSIGN:
         item=EXPR_W(node,EXPR_LEFT);
         if(EXPR_W(node,EXPR_KIND)==TK_UNION || EXPR_W(node,EXPR_KIND)==TK_STRUCT)
             return GENERATE_STRUCT_ASSIGN(node,mode);
         else if(EXPR_W(item,EXPR_OP)==EOP_BITFIELD) return GENERATE_BITFIELD_STORE(item,EXPR_W(node,EXPR_RIGHT),mode);
-        else if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) {
+        else if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&REAL_KIND) {
             unsigned int right=EXPR_W(node,EXPR_RIGHT);
             if(EXPR_W(right,EXPR_OP)==EOP_CAST) {
                 unsigned int child=EXPR_W(right,EXPR_LEFT);
-                if(EXPR_FLAGS[EXPR_W(child,EXPR_KIND)]&2) EXPR_W(node,EXPR_RIGHT)=child;
+                if(EXPR_FLAGS[EXPR_W(child,EXPR_KIND)]&REAL_KIND) EXPR_W(node,EXPR_RIGHT)=child;
             }
-        } else if(EXPR_W(item,EXPR_OP)==4 && SYMBOL_INDEX_HOOK(EXPR_W(item,EXPR_LEFT))==0xFFFF) {
+        } else if(EXPR_W(item,EXPR_OP)==EOP_REGISTER && SYMBOL_INDEX_HOOK(EXPR_W(item,EXPR_LEFT))==0xFFFF) {
             result.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),1);
-            NEW_CODE_NODE(0x94,0,result.words.low,0);
-            NEW_CODE_NODE(0x74,0,0,0);
+            NEW_CODE_NODE(OP_PUSH_W,0,result.words.low,0);
+            NEW_CODE_NODE(OP_POPF,0,0,0);
             return result.value;
         }
         break;
-    case EOP_ADDR: /* 1CA4 */
-        if(EXPR_FLAGS[EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_KIND)]&2) CODE_OUTPUT_FLAGS|=2;
+    case EOP_ADDR:
+        if(EXPR_FLAGS[EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_KIND)]&REAL_KIND) CODE_OUTPUT_FLAGS|=CODEF_FLOAT_USED;
         return GENERATE_ADDRESS_OF(EXPR_W(node,EXPR_LEFT),(unsigned char)EXPR_W(node,EXPR_KIND));
-    case EOP_POSTINC: /* 1CD0 */
-        if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) {
+    case EOP_POSTINC:
+        if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&REAL_KIND) {
             result.words.low=GEN_FLOAT_POSTINC_DEC(node,mode);
             result.words.high=0;
             return result.value;
@@ -171,51 +170,52 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
         if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_BITFIELD) return GENERATE_BITFIELD_INC_DEC(node,mode);
         return GENERATE_POST_INCREMENT(node);
     /* Long division and remainder: both operands are pushed (right first, high word first) and
-       the helper from OPERATOR_HELPER_NAME_TABLE is called; it pops its 8 bytes (op 0xAE) and
-       returns the result in DX:AX. Op 6 with 0x55 first frees AX, DX, BX and CX, probably. */
-    case EOP_DIV:case EOP_MOD: /* 1D1A */
+       the helper from OPERATOR_HELPER_NAME_TABLE is called; it pops its 8 bytes
+       (OP_ARGS_DROPPED) and returns the result in DX:AX. OP_SPILL_REGS first frees AX, DX,
+       BX and CX. */
+    case EOP_DIV:case EOP_MOD:
         if(EXPR_W(node,EXPR_KIND)!=TK_LONG && EXPR_W(node,EXPR_KIND)!=TK_ULONG) break;
-        NEW_CONSTANT_NODE(6,0x55UL);
+        NEW_CONSTANT_NODE(OP_SPILL_REGS,REGS_GENERAL);
         result.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),1);
-        NEW_CODE_NODE(0x94,0,result.words.high,0);
-        NEW_CODE_NODE(0x94,0,result.words.low,0);
+        NEW_CODE_NODE(OP_PUSH_W,0,result.words.high,0);
+        NEW_CODE_NODE(OP_PUSH_W,0,result.words.low,0);
         result.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
-        NEW_CODE_NODE(0x94,0,result.words.high,0);
-        NEW_CODE_NODE(0x94,0,result.words.low,0);
+        NEW_CODE_NODE(OP_PUSH_W,0,result.words.high,0);
+        NEW_CODE_NODE(OP_PUSH_W,0,result.words.low,0);
         EMIT_OPERATOR_HELPER(node);
-        NEW_CONSTANT_NODE(0xAE,8UL);
-        result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
-        result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+        NEW_CONSTANT_NODE(OP_ARGS_DROPPED,8UL);
+        result.words.low=NEW_CONSTANT_NODE(OP_FROM_AX,0UL);
+        result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
         return result.value;
-    case EOP_POSTDEC: /* 1DF6 */
-        if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) {
+    case EOP_POSTDEC:
+        if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&REAL_KIND) {
             result.words.low=GEN_FLOAT_POSTINC_DEC(node,mode);
             result.words.high=0;
             return result.value;
         }
         if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_BITFIELD) return GENERATE_BITFIELD_INC_DEC(node,mode);
         return GENERATE_POST_DECREMENT(node);
-    case EOP_DIV_ASSIGN:case EOP_MOD_ASSIGN: /* 1E40 */
+    case EOP_DIV_ASSIGN:case EOP_MOD_ASSIGN:
         if((int)EXPR_W(node,EXPR_KIND)>=TK_SHORT && (int)EXPR_W(node,EXPR_KIND)<=TK_UINT) {
             node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
             break;
         }
         /* fall through */
-    case EOP_MUL_ASSIGN:case EOP_SHL_ASSIGN:case EOP_SHR_ASSIGN: /* 1E5C */
-        if((EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) && ((int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)>7 || mode)) {
+    case EOP_MUL_ASSIGN:case EOP_SHL_ASSIGN:case EOP_SHR_ASSIGN:
+        if((EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&REAL_KIND) && ((int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)>EOP_ELLIPSIS || mode)) {
             node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
         } else if(EXPR_W(node,EXPR_KIND)==TK_LONG || EXPR_W(node,EXPR_KIND)==TK_ULONG) node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
         break;
-    case EOP_ADD_ASSIGN:case EOP_SUB_ASSIGN: /* 1EA4 */
-        if((EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) && ((int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)>7 || mode)) {
+    case EOP_ADD_ASSIGN:case EOP_SUB_ASSIGN:
+        if((EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&REAL_KIND) && ((int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)>EOP_ELLIPSIS || mode)) {
             node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
         } else if(!HUGE_PTR_AHSHIFT_MODE && EXPR_W(node,EXPR_KIND)==TK_HUGE_PTR)
             EXPR_W(node,EXPR_LEFT)=DECAY_TO_POINTER_HOOK(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),EXPR_W(node,EXPR_LEFT),1);
         break;
     /* Long shifts by the constants 16 and 1 are done inline: by 16 the words just move (CWD
        fills the high word for a signed right shift); by 1 a shift of one word and a
-       rotate-through-carry of the other (ops 0x55/0x56 probably RCR/RCL). */
-    case EOP_SHL:case EOP_SHR: /* 1F05 */
+       rotate through carry of the other (RCR/RCL). */
+    case EOP_SHL:case EOP_SHR:
         if(EXPR_W(node,EXPR_KIND)!=TK_LONG && EXPR_W(node,EXPR_KIND)!=TK_ULONG) break;
         if(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_OP)!=EOP_CONST) break;
         if(EXPR_L(EXPR_W(node,EXPR_RIGHT),EXPR_VALUE)>0xFFFFL)
@@ -227,43 +227,44 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
         if(temporary==0x10) {
             if(EXPR_W(node,EXPR_OP)==EOP_SHL) {
                 result.words.high=left_pair.words.low;
-                result.words.low=NEW_CONSTANT_NODE(0x0A,0UL);
+                result.words.low=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
             } else if(EXPR_W(node,EXPR_KIND)==TK_ULONG) {
                 result.words.low=left_pair.words.high;
-                result.words.high=NEW_CONSTANT_NODE(0x0A,0UL);
+                result.words.high=NEW_CONSTANT_NODE(OP_CONST_W,0UL);
             } else {
-                result.words.low=NEW_CODE_NODE(0xAC,0,left_pair.words.high,0);
-                result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
+                result.words.low=NEW_CODE_NODE(OP_CWD,0,left_pair.words.high,0);
+                result.words.high=NEW_CONSTANT_NODE(OP_FROM_DX,0UL);
             }
         } else {
-            item=NEW_CONSTANT_NODE(9,(unsigned long)temporary);
+            item=NEW_CONSTANT_NODE(OP_CONST_B,(unsigned long)temporary);
             if(EXPR_W(node,EXPR_OP)==EOP_SHL) {
-                result.words.low=NEW_CODE_NODE(0x45,0,left_pair.words.low,item);
-                result.words.high=NEW_CODE_NODE(0x56,0,left_pair.words.high,item);
+                result.words.low=NEW_CODE_NODE(OP_SHL_W,0,left_pair.words.low,item);
+                result.words.high=NEW_CODE_NODE(OP_RCL_W,0,left_pair.words.high,item);
             } else {
-                result.words.high=NEW_CODE_NODE(EXPR_W(node,EXPR_KIND)==TK_ULONG?0x47:0x49,0,left_pair.words.high,item);
-                result.words.low=NEW_CODE_NODE(0x55,0,left_pair.words.low,item);
+                result.words.high=NEW_CODE_NODE(EXPR_W(node,EXPR_KIND)==TK_ULONG?OP_SHR_W:OP_SAR_W,0,left_pair.words.high,item);
+                result.words.low=NEW_CODE_NODE(OP_RCR_W,0,left_pair.words.low,item);
             }
         }
         return result.value;
-    case EOP_CALL: /* 2073 */
+    case EOP_CALL:
         return GENERATE_CALL(node,mode);
-    case EOP_NOT: /* 207F */
+    case EOP_NOT:
         operation=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP);
-        if(operation!=0x28 && operation!=0x27 && (int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_KIND)<=TK_UINT) break;
+        if(operation!=EOP_OROR && operation!=EOP_ANDAND && (int)EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_KIND)<=TK_UINT) break;
         /* fall through */
     /* A comparison or logical operator used as a value becomes 'cond ? 1 : 0', and ?: is
-       generated with blocks: the condition jumps to the second arm, each arm ends with op 2
-       (the value carried to the join), and the join's op 3 is the result. Op 6 with 0x1055
-       first frees the registers, so both arms start from the same state. */
+       generated with blocks: the condition jumps to the second arm, each arm ends with
+       OP_SELECT (the value carried to the join), and the join's OP_SEQUENCE is the result.
+       OP_SPILL_REGS of REGS_CALL first frees the registers, so both arms start from the
+       same state. */
     case EOP_EQ:case EOP_NE:case EOP_GT:case EOP_LT:case EOP_GE:case EOP_LE:
-    case EOP_ANDAND:case EOP_OROR: /* 20A7 */
-        item=NEW_CONST_NODE_HOOK(MODE_HOOK(5),1UL);
-        temporary=NEW_CONST_NODE_HOOK(MODE_HOOK(5),0UL);
+    case EOP_ANDAND:case EOP_OROR:
+        item=NEW_CONST_NODE_HOOK(MODE_HOOK(TK_INT),1UL);
+        temporary=NEW_CONST_NODE_HOOK(MODE_HOOK(TK_INT),0UL);
         temporary=NEW_EXPR_NODE_HOOK(EOP_COLON,EXPR_W(item,EXPR_TYPE),item,temporary);
         node=NEW_EXPR_NODE_HOOK(EOP_QUESTION,EXPR_W(item,EXPR_TYPE),node,temporary);
         /* fall through */
-    case EOP_QUESTION: /* 2100 */
+    case EOP_QUESTION:
     {
         EmissionPair right_pair;
         unsigned int first_expression;
@@ -278,44 +279,44 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
         item=CURRENT_CODE_BLOCK;
         join_label=NEW_LABEL();
         alternate_label=NEW_LABEL();
-        NEW_CONSTANT_NODE(6,0x1055UL);
+        NEW_CONSTANT_NODE(OP_SPILL_REGS,REGS_CALL);
         CNODE_W(item,CNODE_OP_COUNT)=CODE_OP_NEXT_INDEX-CNODE_W(item,CNODE_FIRST_OP);
         temporary=NEW_BRANCH_BLOCK(0,EXPR_W(node,EXPR_LEFT),alternate_label,0,0,0,0);
         JOIN_BLOCK_CHAINS(item,temporary);
         CURRENT_CODE_BLOCK=temporary=NEW_BLOCK();
-        if(expression_kind!=0x0C) {
+        if(expression_kind!=TK_VOID) {
             left_pair.value=GENERATE_EXPRESSION(first_expression,1);
-            left_pair.words.low=NEW_CODE_NODE(2,0,left_pair.words.low,0);
+            left_pair.words.low=NEW_CODE_NODE(OP_SELECT,0,left_pair.words.low,0);
             if(left_pair.words.high)
-                left_pair.words.high=NEW_CODE_NODE(2,0,left_pair.words.high,0);
+                left_pair.words.high=NEW_CODE_NODE(OP_SELECT,0,left_pair.words.high,0);
         } else GENERATE_EXPRESSION(first_expression,0);
         CNODE_W(CURRENT_CODE_BLOCK,CNODE_OP_COUNT)=CODE_OP_NEXT_INDEX-CNODE_W(CURRENT_CODE_BLOCK,CNODE_FIRST_OP);
         JOIN_BLOCK_CHAINS(item,temporary);
         JOIN_BLOCK_CHAINS(item,NEW_JUMP_BLOCK(join_label,0,0,0,0));
         JOIN_BLOCK_CHAINS(item,alternate_label);
         CURRENT_CODE_BLOCK=temporary=NEW_BLOCK();
-        if(expression_kind!=0x0C) {
+        if(expression_kind!=TK_VOID) {
             right_pair.value=GENERATE_EXPRESSION(second_expression,1);
-            right_pair.words.low=NEW_CODE_NODE(2,0,right_pair.words.low,left_pair.words.low);
+            right_pair.words.low=NEW_CODE_NODE(OP_SELECT,0,right_pair.words.low,left_pair.words.low);
             if(right_pair.words.high)
-                right_pair.words.high=NEW_CODE_NODE(2,0,right_pair.words.high,left_pair.words.high);
+                right_pair.words.high=NEW_CODE_NODE(OP_SELECT,0,right_pair.words.high,left_pair.words.high);
         } else GENERATE_EXPRESSION(second_expression,0);
         CNODE_W(CURRENT_CODE_BLOCK,CNODE_OP_COUNT)=CODE_OP_NEXT_INDEX-CNODE_W(CURRENT_CODE_BLOCK,CNODE_FIRST_OP);
         JOIN_BLOCK_CHAINS(item,temporary);
         JOIN_BLOCK_CHAINS(item,join_label);
         CURRENT_CODE_BLOCK=temporary=NEW_BLOCK();
         JOIN_BLOCK_CHAINS(item,temporary);
-        if(expression_kind!=0x0C) {
-            result.words.low=NEW_CODE_NODE(3,0,left_pair.words.low,right_pair.words.low);
+        if(expression_kind!=TK_VOID) {
+            result.words.low=NEW_CODE_NODE(OP_SEQUENCE,0,left_pair.words.low,right_pair.words.low);
             if(left_pair.words.high)
-                result.words.high=NEW_CODE_NODE(3,0,left_pair.words.high,right_pair.words.high);
+                result.words.high=NEW_CODE_NODE(OP_SEQUENCE,0,left_pair.words.high,right_pair.words.high);
         }
         return result.value;
     }
     }
-    /* Common generic handler22E7; rewritten nodes deliberately reach here without redispatch. */
+    /* Everything else, and the nodes rewritten above, which do not go through the switch again. */
     if((EXPR_W(node,EXPR_OP)==EOP_DIV || EXPR_W(node,EXPR_OP)==EOP_MOD) && (EXPR_W(node,EXPR_KIND)==TK_LONG || EXPR_W(node,EXPR_KIND)==TK_ULONG))
-        NEW_CONSTANT_NODE(6,0x55UL);
+        NEW_CONSTANT_NODE(OP_SPILL_REGS,REGS_GENERAL);
     return GENERATE_OPERATOR(node);
 }
 
@@ -325,23 +326,23 @@ extern unsigned int far pascal LABEL_REGISTER_NEED(unsigned int);
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 union Result { unsigned long value; struct { unsigned int low,high; } words; };
 /* EMIT_RETURN_VALUE: generates 'return node;' value and moves it where the caller expects
-   it: AX (op 0xB5 with the low word only), DX:AX for longs and far pointers, the 8087 for
-   floats (op 0xB4). */
+   it: AX (OP_TO_AX_DX with the low word only), DX:AX for longs and far and huge pointers,
+   the 8087 stack for floating values (OP_TO_FPU_TOP). */
 void far pascal EMIT_RETURN_VALUE(unsigned int node)
 {
     union Result result;
         result.value=GENERATE_EXPRESSION(LABEL_REGISTER_NEED(node),1);
     _BX=*(unsigned int far *)MK_FP(EXPR_POOL_SEG,node+EXPR_KIND);
-    _BX-=7;
+    _BX-=TK_LONG;
     switch(_BX) {
     default:
-        _AX=0xB5;NEW_CODE_NODE(_AX,0,result.words.low,0);
+        _AX=OP_TO_AX_DX;NEW_CODE_NODE(_AX,0,result.words.low,0);
         break;
-    case 0:case 1:case 8:case 9:
-        NEW_CODE_NODE(0xB5,0,result.words.low,result.words.high);
+    case TK_LONG-TK_LONG:case TK_ULONG-TK_LONG:case TK_FAR_PTR-TK_LONG:case TK_HUGE_PTR-TK_LONG:
+        NEW_CODE_NODE(OP_TO_AX_DX,0,result.words.low,result.words.high);
         break;
-    case 2:case 3:case 4:
-        _AX=0xB4;
+    case TK_FLOAT-TK_LONG:case TK_DOUBLE-TK_LONG:case TK_LDOUBLE-TK_LONG:
+        _AX=OP_TO_FPU_TOP;
         NEW_CODE_NODE(_AX,0,result.words.low,0);
         break;
     }
@@ -360,64 +361,64 @@ extern void far pascal GEN_FPU_COMPARE(unsigned int, unsigned int);
    with 0; floating values are compared with 0.0 on the 8087 (GEN_FPU_COMPARE with FLDZ). */
 void far pascal EMIT_TEST_ZERO(unsigned int node)
 {
-    unsigned int item;
-    unsigned int other;
+    unsigned int left;
+    unsigned int right;
     unsigned long first;
     unsigned long second;
-    unsigned int value;
-    unsigned int kind;
+    unsigned int zero;
+    unsigned int operation;
 
         node = LABEL_REGISTER_NEED(node);
     switch (EXPR_W(node, EXPR_KIND)) {
-    case 7: case 8: case 15: case 16:
+    case TK_LONG: case TK_ULONG: case TK_FAR_PTR: case TK_HUGE_PTR:
         first = GENERATE_EXPRESSION(node, 1);
-        NEW_CODE_NODE(0x4D, 0, LOW(first), HIGH(first));
+        NEW_CODE_NODE(OP_OR_W, 0, LOW(first), HIGH(first));
         break;
-    case 3: case 4: case 5: case 6: case 13: case 14:
-        kind = EXPR_W(node, EXPR_OP);
-        if (kind == 0x0F) {
-            other = EXPR_W(node, EXPR_RIGHT);
-            item = EXPR_W(node, EXPR_LEFT);
+    case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR: case TK_SEG_PTR:
+        operation = EXPR_W(node, EXPR_OP);
+        if (operation == EOP_AND) {
+            right = EXPR_W(node, EXPR_RIGHT);
+            left = EXPR_W(node, EXPR_LEFT);
             if (*((signed char far *)MK_FP(EXPR_POOL_SEG, node + EXPR_NODE_FLAGS)) > 0) {
-                first = GENERATE_EXPRESSION(other, 1);
-                second = GENERATE_EXPRESSION(item, 1);
+                first = GENERATE_EXPRESSION(right, 1);
+                second = GENERATE_EXPRESSION(left, 1);
             } else {
-                first = GENERATE_EXPRESSION(item, 1);
-                second = GENERATE_EXPRESSION(other, 1);
+                first = GENERATE_EXPRESSION(left, 1);
+                second = GENERATE_EXPRESSION(right, 1);
             }
-            NEW_CODE_NODE(0x86, 0, LOW(first), LOW(second));
+            NEW_CODE_NODE(OP_TEST_W, 0, LOW(first), LOW(second));
         } else if (!RESULT_SETS_FLAGS(node)) {
             first = GENERATE_EXPRESSION(node, 1);
-            value = NEW_CONSTANT_NODE(10, 0L);
-            NEW_CODE_NODE(0x81, 0, LOW(first), value);
+            zero = NEW_CONSTANT_NODE(OP_CONST_W, 0L);
+            NEW_CODE_NODE(OP_CMP_W, 0, LOW(first), zero);
         } else {
             GENERATE_EXPRESSION(node, 1);
         }
         break;
-    case 1: case 2:
-        kind = EXPR_W(node, EXPR_OP);
-        if (kind == 0x0F) {
-            other = EXPR_W(node, EXPR_RIGHT);
-            item = EXPR_W(node, EXPR_LEFT);
+    case TK_CHAR: case TK_UCHAR:
+        operation = EXPR_W(node, EXPR_OP);
+        if (operation == EOP_AND) {
+            right = EXPR_W(node, EXPR_RIGHT);
+            left = EXPR_W(node, EXPR_LEFT);
             if (*((signed char far *)MK_FP(EXPR_POOL_SEG, node + EXPR_NODE_FLAGS)) > 0) {
-                first = GENERATE_EXPRESSION(other, 1);
-                second = GENERATE_EXPRESSION(item, 1);
+                first = GENERATE_EXPRESSION(right, 1);
+                second = GENERATE_EXPRESSION(left, 1);
             } else {
-                first = GENERATE_EXPRESSION(item, 1);
-                second = GENERATE_EXPRESSION(other, 1);
+                first = GENERATE_EXPRESSION(left, 1);
+                second = GENERATE_EXPRESSION(right, 1);
             }
-            NEW_CODE_NODE(0x85, 0, LOW(first), LOW(second));
+            NEW_CODE_NODE(OP_TEST_B, 0, LOW(first), LOW(second));
         } else if (!RESULT_SETS_FLAGS(node)) {
             first = GENERATE_EXPRESSION(node, 1);
-            value = NEW_CONSTANT_NODE(9, 0L);
-            NEW_CODE_NODE(0x80, 0, LOW(first), value);
+            zero = NEW_CONSTANT_NODE(OP_CONST_B, 0L);
+            NEW_CODE_NODE(OP_CMP_B, 0, LOW(first), zero);
         } else {
             GENERATE_EXPRESSION(node, 1);
         }
         break;
-    case 9: case 10: case 11:
+    case TK_FLOAT: case TK_DOUBLE: case TK_LDOUBLE:
         first = GENERATE_EXPRESSION(node, 1);
-        GEN_FPU_COMPARE(LOW(first), NEW_CODE_NODE(0x8A, 0, 0, 0));
+        GEN_FPU_COMPARE(LOW(first), NEW_CODE_NODE(OP_FLDZ, 0, 0, 0));
         break;
     }
 }
@@ -425,30 +426,30 @@ void far pascal EMIT_TEST_ZERO(unsigned int node)
 #undef HIGH
 
 
-/* SEGMENT_REGISTER_CODE: the segment a pointer of segment kind 'value' (from the
-   type flags) is relative to: 1 ES (12), 2 CS (14), 3 SS (15), 4 DS (13), else 0xFF. */
+/* SEGMENT_REGISTER_CODE: the segment register a pointer of segment kind 'value' (from
+   the type flags) is relative to: 1 ES, 2 CS, 3 SS, 4 DS; else REG_NONE. */
 signed char far pascal SEGMENT_REGISTER_CODE(unsigned int value)
 {
     switch (value) {
     case 2:
-        return 0x0E;
+        return REG_CS;
     case 4:
-        return 0x0D;
+        return REG_DS;
     case 1:
-        return 0x0C;
+        return REG_ES;
     case 3:
-        return 0x0F;
+        return REG_SS;
     default:
-        return 0xFF;
+        return REG_NONE;
     }
 }
 
 
-static unsigned int near pascal SET_BLOCK_JUMP(unsigned int first, unsigned int second);
-static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(unsigned int mode, unsigned int node);
-static int near pascal IS_IMMEDIATE_OPERAND(unsigned int value);
+static unsigned int near pascal SET_BLOCK_JUMP(unsigned int jump, unsigned int target);
+static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(unsigned int jump, unsigned int node);
+static int near pascal IS_IMMEDIATE_OPERAND(unsigned int node);
 static int near pascal COMPARE_OP_TO_JUMP(unsigned int index, int kind);
-void far pascal EMIT_HELPER_CALL(char near *text,unsigned int value);
+void far pascal EMIT_HELPER_CALL(char near *helper,unsigned int regs);
 extern unsigned int EXPR_POOL_SEG; extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned int far pascal MIRROR_COMPARE_OP(unsigned int);
 extern unsigned int far pascal NEW_LABEL(void);
@@ -468,115 +469,115 @@ extern void far pascal JOIN_BLOCK_CHAINS(unsigned int,unsigned int);
 } while(0)
 
 /* EMIT_COMPARE: ends the current block with 'if comparison 'node' holds, jump to block
-   'value''. Operands are swapped (and the operator mirrored) so an immediate ends up on
+   'target''. Operands are swapped (and the operator mirrored) so an immediate ends up on
    the right. 32-bit comparisons compare the high words first in their own block (with
-   CNODE_FLAGS 8 so live values flow on) and jump or fall to a low-word comparison done
+   bit 8 of CNODE_FLAGS so live values flow on) and jump or fall to a low-word comparison done
    unsigned; a test against 0 uses EMIT_TEST_ZERO; '(_FLAGS & bit) ==/!= 0' becomes a
    direct jump on that flag; floating comparisons use GEN_FPU_COMPARE; huge pointers are
    compared by a helper (STR_PCMP). */
-void far pascal EMIT_COMPARE(unsigned int node,unsigned int value)
+void far pascal EMIT_COMPARE(unsigned int node,unsigned int target)
 {
     unsigned long first,second;
-    unsigned int saved,newnode,temp,kind,original,type,swap;
+    unsigned int first_block,newnode,low_label,kind,operation,operand_kind,swap;
     node=LABEL_REGISTER_NEED(node);
     kind=EXPR_W(node,EXPR_OP);
     _SI=EXPR_W(node,EXPR_LEFT);
     _DI=EXPR_W(node,EXPR_RIGHT);
     if(!IS_IMMEDIATE_OPERAND(_DI) &&
        (IS_IMMEDIATE_OPERAND(_SI) ||
-        (*((signed char far *)MK_FP(EXPR_POOL_SEG,node+EXPR_NODE_FLAGS))>0 && EXPR_W(_SI,EXPR_OP)!=4))) {
+        (*((signed char far *)MK_FP(EXPR_POOL_SEG,node+EXPR_NODE_FLAGS))>0 && EXPR_W(_SI,EXPR_OP)!=EOP_REGISTER))) {
         swap=_SI;
         _SI=_DI;
         _DI=swap;
         kind=MIRROR_COMPARE_OP(kind);
         EXPR_SC(node,EXPR_NODE_FLAGS)=-EXPR_SC(node,EXPR_NODE_FLAGS);
     }
-    original=kind;
-    type=EXPR_W(_SI,EXPR_KIND);
-    kind=COMPARE_OP_TO_JUMP(kind,type);
-    saved=CURRENT_CODE_BLOCK;
+    operation=kind;
+    operand_kind=EXPR_W(_SI,EXPR_KIND);
+    kind=COMPARE_OP_TO_JUMP(kind,operand_kind);
+    first_block=CURRENT_CODE_BLOCK;
     switch(EXPR_W(_SI,EXPR_KIND)) {
-    case 7: case 8: case 15:
-        if(EXPR_W(_DI,EXPR_OP)==EOP_CONST && (kind==10 || kind==11)) {
+    case TK_LONG: case TK_ULONG: case TK_FAR_PTR:
+        if(EXPR_W(_DI,EXPR_OP)==EOP_CONST && (kind==JUMP_JE || kind==JUMP_JNE)) {
             if(EXPR_UL(_DI,EXPR_LEFT)==0L) {
                 EMIT_TEST_ZERO(_SI);
                 break;
             }
         }
         PAIR();
-        temp=NEW_LABEL();
-        NEW_CODE_NODE(0x81,0,HIGH(first),HIGH(second));
+        low_label=NEW_LABEL();
+        NEW_CODE_NODE(OP_CMP_W,0,HIGH(first),HIGH(second));
         CNODE_W(CURRENT_CODE_BLOCK,CNODE_FLAGS)|=8;
-        switch(original) {
-        case 0x1F: case 0x20:
-            SET_BLOCK_JUMP(kind,value);
+        switch(operation) {
+        case EOP_GT: case EOP_LT:
+            SET_BLOCK_JUMP(kind,target);
             CURRENT_CODE_BLOCK=newnode=NEW_BLOCK();
-            SET_BLOCK_JUMP(11,temp);
-            JOIN_BLOCK_CHAINS(saved,newnode);
+            SET_BLOCK_JUMP(JUMP_JNE,low_label);
+            JOIN_BLOCK_CHAINS(first_block,newnode);
             break;
-        case 0x1D:
-            SET_BLOCK_JUMP(11,temp);
+        case EOP_EQ:
+            SET_BLOCK_JUMP(JUMP_JNE,low_label);
             break;
-        case 0x1E:
-            SET_BLOCK_JUMP(kind,value);
+        case EOP_NE:
+            SET_BLOCK_JUMP(kind,target);
             break;
-        case 0x22:
-            SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(0x20,type),value);
+        case EOP_LE:
+            SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(EOP_LT,operand_kind),target);
             CURRENT_CODE_BLOCK=newnode=NEW_BLOCK();
-            SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(0x1F,type),temp);
-            JOIN_BLOCK_CHAINS(saved,newnode);
+            SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(EOP_GT,operand_kind),low_label);
+            JOIN_BLOCK_CHAINS(first_block,newnode);
             break;
-        case 0x21:
-            SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(0x1F,type),value);
+        case EOP_GE:
+            SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(EOP_GT,operand_kind),target);
             CURRENT_CODE_BLOCK=newnode=NEW_BLOCK();
-            SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(0x20,type),temp);
-            JOIN_BLOCK_CHAINS(saved,newnode);
+            SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(EOP_LT,operand_kind),low_label);
+            JOIN_BLOCK_CHAINS(first_block,newnode);
         }
         CURRENT_CODE_BLOCK=newnode=NEW_BLOCK();
-        NEW_CODE_NODE(0x81,0,LOW(first),LOW(second));
-        SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(original,6),value);
-        JOIN_BLOCK_CHAINS(newnode,temp);
-        JOIN_BLOCK_CHAINS(saved,newnode);
+        NEW_CODE_NODE(OP_CMP_W,0,LOW(first),LOW(second));
+        SET_BLOCK_JUMP(COMPARE_OP_TO_JUMP(operation,TK_UINT),target);
+        JOIN_BLOCK_CHAINS(newnode,low_label);
+        JOIN_BLOCK_CHAINS(first_block,newnode);
         return;
-    case 3: case 4: case 5: case 6: case 13: case 14:
+    case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR: case TK_SEG_PTR:
         if(EXPR_W(_DI,EXPR_OP)==EOP_CONST && EXPR_UL(_DI,EXPR_LEFT)==0L) {
-            if(EXPR_W(_SI,EXPR_OP)==EOP_AND && EXPR_W(EXPR_W(_SI,EXPR_LEFT),EXPR_OP)==4 && EXPR_W(EXPR_W(_SI,EXPR_LEFT),EXPR_RIGHT)==0xFFFF)
+            if(EXPR_W(_SI,EXPR_OP)==EOP_AND && EXPR_W(EXPR_W(_SI,EXPR_LEFT),EXPR_OP)==EOP_REGISTER && EXPR_W(EXPR_W(_SI,EXPR_LEFT),EXPR_RIGHT)==0xFFFF)
                 kind=FLAGS_BIT_TEST_JUMP_KIND(kind,_SI);
             else EMIT_TEST_ZERO(_SI);
             break;
         }
         PAIR();
-        NEW_CODE_NODE(0x81,0,LOW(first),LOW(second));
+        NEW_CODE_NODE(OP_CMP_W,0,LOW(first),LOW(second));
         break;
-    case 1: case 2:
+    case TK_CHAR: case TK_UCHAR:
         if(EXPR_W(_DI,EXPR_OP)==EOP_CONST && EXPR_UL(_DI,EXPR_LEFT)==0L) {
             EMIT_TEST_ZERO(_SI);
             break;
         }
         PAIR();
-        NEW_CODE_NODE(0x80,0,LOW(first),LOW(second));
+        NEW_CODE_NODE(OP_CMP_B,0,LOW(first),LOW(second));
         break;
-    case 9: case 10: case 11:
+    case TK_FLOAT: case TK_DOUBLE: case TK_LDOUBLE:
         GEN_FPU_COMPARE((unsigned int)GENERATE_EXPRESSION(_SI,1),
                       (unsigned int)GENERATE_EXPRESSION(_DI,1));
         break;
-    case 16:
+    case TK_HUGE_PTR:
         if(abs(EXPR_SC(_SI,EXPR_NODE_FLAGS))>abs(EXPR_SC(_DI,EXPR_NODE_FLAGS))) {
             first=GENERATE_EXPRESSION(_SI,1);
             second=GENERATE_EXPRESSION(_DI,1);
-            NEW_CODE_NODE(0xB5,0,LOW(first),HIGH(first));
-            NEW_CODE_NODE(0xB6,0,LOW(second),HIGH(second));
+            NEW_CODE_NODE(OP_TO_AX_DX,0,LOW(first),HIGH(first));
+            NEW_CODE_NODE(OP_TO_BX_CX,0,LOW(second),HIGH(second));
         } else {
             second=GENERATE_EXPRESSION(_DI,1);
             first=GENERATE_EXPRESSION(_SI,1);
-            NEW_CODE_NODE(0xB6,0,LOW(second),HIGH(second));
-            NEW_CODE_NODE(0xB5,0,LOW(first),HIGH(first));
+            NEW_CODE_NODE(OP_TO_BX_CX,0,LOW(second),HIGH(second));
+            NEW_CODE_NODE(OP_TO_AX_DX,0,LOW(first),HIGH(first));
         }
-        EMIT_HELPER_CALL(STR_PCMP,0x55);
+        EMIT_HELPER_CALL(STR_PCMP,REGS_GENERAL);
     }
     CNODE_W(CURRENT_CODE_BLOCK,CNODE_OP_COUNT)=CODE_OP_NEXT_INDEX-CNODE_W(CURRENT_CODE_BLOCK,CNODE_FIRST_OP);
     CNODE_W(CURRENT_CODE_BLOCK,CNODE_JUMP_KIND)=kind;
-    CNODE_W(CURRENT_CODE_BLOCK,CNODE_TARGET)=value;
+    CNODE_W(CURRENT_CODE_BLOCK,CNODE_TARGET)=target;
 }
 #undef LOW
 #undef HIGH
@@ -585,16 +586,15 @@ void far pascal EMIT_COMPARE(unsigned int node,unsigned int value)
 
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
-/* SET_BLOCK_JUMP: closes CURRENT_CODE_BLOCK's op run (words 2 and 3 are CNODE_FIRST_OP and
-   CNODE_OP_COUNT) with jump kind 'first' (word 4) to block 'second' (word 8); returns the
-   block. */
-static unsigned int near pascal SET_BLOCK_JUMP(unsigned int first,
-                                               unsigned int second)
+/* SET_BLOCK_JUMP: closes CURRENT_CODE_BLOCK's run of ops (sets CNODE_OP_COUNT) and ends
+   the block with jump kind 'jump' to block 'target'; returns the block. */
+static unsigned int near pascal SET_BLOCK_JUMP(unsigned int jump,
+                                               unsigned int target)
 {
     CNODE_W(CURRENT_CODE_BLOCK,CNODE_OP_COUNT) =
         CODE_OP_NEXT_INDEX - CNODE_W(CURRENT_CODE_BLOCK,CNODE_FIRST_OP);
-    CNODE_W(CURRENT_CODE_BLOCK,CNODE_JUMP_KIND) = first;
-    CNODE_W(CURRENT_CODE_BLOCK,CNODE_TARGET) = second;
+    CNODE_W(CURRENT_CODE_BLOCK,CNODE_JUMP_KIND) = jump;
+    CNODE_W(CURRENT_CODE_BLOCK,CNODE_TARGET) = target;
     return CURRENT_CODE_BLOCK;
 }
 
@@ -602,74 +602,75 @@ static unsigned int near pascal SET_BLOCK_JUMP(unsigned int first,
 extern int far pascal LOG2_POWER_OF_TWO(unsigned long);
 
 
-/* FLAGS_BIT_TEST_JUMP_KIND: for '(_FLAGS & mask) == 0' or '!= 0' ('mode' 10 or 11) with a
-   one-bit mask of a CPU flag (carry, parity, zero, sign or overflow), returns the jump kind
-   that tests that flag directly; otherwise generates EMIT_TEST_ZERO and returns 'mode'. */
-static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(unsigned int mode,
+/* FLAGS_BIT_TEST_JUMP_KIND: for '(_FLAGS & mask) == 0' or '!= 0' ('jump' JUMP_JE or
+   JUMP_JNE) with a one-bit mask of a CPU flag (carry, parity, zero, sign or overflow),
+   returns the jump kind that tests that flag directly; otherwise generates the test of
+   'node' against zero (EMIT_TEST_ZERO) and returns 'jump'. */
+static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(unsigned int jump,
                                              unsigned int node)
 {
     unsigned int child;
-    int value;
+    int bit;
 
-    if (mode != 10 && mode != 11) {
+    if (jump != JUMP_JE && jump != JUMP_JNE) {
         EMIT_TEST_ZERO(node);
-        return mode;
+        return jump;
     }
     child = EXPR_W(node, EXPR_RIGHT);
-    if (EXPR_W(child, EXPR_OP) != 2) {
+    if (EXPR_W(child, EXPR_OP) != EOP_CONST) {
         EMIT_TEST_ZERO(node);
-        return mode;
+        return jump;
     }
-    value = LOG2_POWER_OF_TWO(EXPR_L(child, EXPR_VALUE));
-    if (value < 0) {
+    bit = LOG2_POWER_OF_TWO(EXPR_L(child, EXPR_VALUE));
+    if (bit < 0) {
         EMIT_TEST_ZERO(node);
-        return mode;
+        return jump;
     }
-    switch (value) {
-    case 0:
-        return mode == 10 ? 13 : 12;
-    case 2:
-        return mode == 10 ? 19 : 18;
-    case 6:
-        return mode == 10 ? 11 : 10;
-    case 7:
-        return mode == 10 ? 17 : 16;
-    case 11:
-        return mode == 10 ? 15 : 14;
+    switch (bit) {
+    case 0:     /* carry */
+        return jump == JUMP_JE ? JUMP_JNC : JUMP_JC;
+    case 2:     /* parity */
+        return jump == JUMP_JE ? JUMP_JNP : JUMP_JP;
+    case 6:     /* zero */
+        return jump == JUMP_JE ? JUMP_JNE : JUMP_JE;
+    case 7:     /* sign */
+        return jump == JUMP_JE ? JUMP_JNS : JUMP_JS;
+    case 11:    /* overflow */
+        return jump == JUMP_JE ? JUMP_JNO : JUMP_JO;
     }
     EMIT_TEST_ZERO(node);
-    return mode;
+    return jump;
 }
 
 
 /* RESULT_SETS_FLAGS: non-zero when the instruction that computes signed or plain node
    'node' already leaves the zero flag matching its result, so no compare with 0 is needed:
-   add or subtract (1 by 1 as INC/DEC, value 4), or, xor, the in-place forms (3 for += 1
-   and -= 1). 0 for unsigned kinds (EXPR_FLAGS 0x20). */
+   add or subtract (4 when by the constant 1, which becomes INC or DEC, else 2), or, xor
+   (2), and the in-place forms (3 for += 1 and -= 1, else 1). 0 for unsigned kinds. */
 static unsigned int near pascal RESULT_SETS_FLAGS(unsigned int node)
 {
-        if (EXPR_FLAGS[EXPR_W(node, EXPR_KIND)] & 0x20)
+        if (EXPR_FLAGS[EXPR_W(node, EXPR_KIND)] & UNSIGNED_KIND)
         return 0;
     {
         switch (EXPR_W(node, EXPR_OP)) {
-        case 8:
-        case 9:
-            if (EXPR_W(EXPR_W(node, EXPR_RIGHT), EXPR_OP) == 2) {
+        case EOP_ADD:
+        case EOP_SUB:
+            if (EXPR_W(EXPR_W(node, EXPR_RIGHT), EXPR_OP) == EOP_CONST) {
                 if (EXPR_L(EXPR_W(node, EXPR_RIGHT), EXPR_VALUE) == 1L)
                     return 4;
             }
-        case 0x10:
-        case 0x11:
+        case EOP_OR:
+        case EOP_XOR:
             return 2;
-        case 0x13:
-        case 0x14:
-            if (EXPR_W(EXPR_W(node, EXPR_RIGHT), EXPR_OP) == 2) {
+        case EOP_ADD_ASSIGN:
+        case EOP_SUB_ASSIGN:
+            if (EXPR_W(EXPR_W(node, EXPR_RIGHT), EXPR_OP) == EOP_CONST) {
                 if (EXPR_L(EXPR_W(node, EXPR_RIGHT), EXPR_VALUE) == 1L)
                     return 3;
             }
-        case 0x1A:
-        case 0x1B:
-        case 0x1C:
+        case EOP_AND_ASSIGN:
+        case EOP_OR_ASSIGN:
+        case EOP_XOR_ASSIGN:
             return 1;
         }
     }
@@ -678,17 +679,17 @@ static unsigned int near pascal RESULT_SETS_FLAGS(unsigned int node)
 
 
 #define N(n) ((unsigned int far *)MK_FP(EXPR_POOL_SEG, (n)))
-/* IS_IMMEDIATE_OPERAND: looking through casts, 1 for a constant, 3 for the address of a
-   symbol, else 0 (word 5 of a node is EXPR_LEFT). */
-static int near pascal IS_IMMEDIATE_OPERAND(unsigned int value)
+/* IS_IMMEDIATE_OPERAND: looking through casts, 1 when 'node' is a constant, 3 when it
+   is the address of a symbol, else 0 (word 5 of a node is EXPR_LEFT). */
+static int near pascal IS_IMMEDIATE_OPERAND(unsigned int node)
 {
-    while (*N(value) == 0x35)
-        value = N(value)[5];
-    if (*N(value) == 2)
+    while (*N(node) == EOP_CAST)
+        node = N(node)[5];
+    if (*N(node) == EOP_CONST)
         return 1;
-    if (*N(value) != 0x32)
+    if (*N(node) != EOP_ADDR)
         return 0;
-    if(*N(N(value)[5]) == 1)
+    if(*N(N(node)[5]) == EOP_SYMBOL)
         return 3;
     else
         return 0;
@@ -696,17 +697,18 @@ static int near pascal IS_IMMEDIATE_OPERAND(unsigned int value)
 #undef N
 
 
-/* COMPARE_OP_TO_JUMP: the jump kind for comparison operator 'index' on value kind 'kind':
-   from the table at DS:5268 for signed kinds (char, short, int, long, enum), else from
-   DS:5262 (unsigned comparisons). */
+/* COMPARE_OP_TO_JUMP: the jump kind for comparison operator 'index' (EOP_EQ to EOP_LE)
+   on operands of kind 'kind': from the table of signed jumps for char, short, int, long
+   and enum, else from the table of unsigned jumps. Both tables are addressed from
+   OPERATOR_HELPER_NAME_TABLE and have one byte for each operator. */
 static int near pascal COMPARE_OP_TO_JUMP(unsigned int index, int kind)
 {
     switch (kind) {
-    case 1:
-    case 3:
-    case 5:
-    case 7:
-    case 21:
+    case TK_CHAR:
+    case TK_SHORT:
+    case TK_INT:
+    case TK_LONG:
+    case TK_ENUM:
         return ((signed char near *)((char near *)&OPERATOR_HELPER_NAME_TABLE+51))[index];
     default:
         return ((signed char near *)((char near *)&OPERATOR_HELPER_NAME_TABLE+45))[index];
@@ -723,12 +725,14 @@ extern void far pascal APPEND_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int
 extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
 
 /* EMIT_STACK_CHECK: called when the function's outer scope opens (APPEND_BLOCK_CHAIN).
-   Notes in ASM_OUTPUT_FLAGS bit 8 whether the code segment has the default name (DS:52C8),
-   which decides near or far helper calls. With the stack check option (not for Windows or
-   interrupt functions) it appends blocks that compare SP with the stack limit variable
-   (named at DS:52CE or DS:52D6, a far one in the huge model; for frames over 200 bytes BP
-   is compared with SP first) and call the overflow helper (STR_OVERFLOW) when the stack is
-   too low. */
+   Notes in ASM_OUTPUT_FLAGS (ASMF_DEFAULT_CODE) whether the code segment has the default
+   name, which decides near or far helper calls. With the stack check option (not for
+   Windows or interrupt functions) it appends blocks that compare SP with the stack limit
+   variable and jump past the call of the overflow helper (STR_OVERFLOW): in the compact
+   and large models and when DS is not SS, STR_STKLEN_2 with a jump if above; in the huge
+   model the same, read through its far address; otherwise STR_BRKLVL with a jump if
+   below. For frames over 200 bytes BP is compared with SP first, with a jump to the
+   helper call if above. */
 void far pascal EMIT_STACK_CHECK(void)
 {
     unsigned int item,block;
@@ -737,7 +741,7 @@ void far pascal EMIT_STACK_CHECK(void)
     _BX=code_segment;
     _ES=SEGDEF_POOL_SEG;
     if (!COMPARE_NAME((char far *)MK_FP(STRING_POOL_SEG,ES_W(_BX,SEGDEF_NAME)),
-                      (char far *)MK_FP(_DS,(unsigned)(STR_TEXT)))) ASM_OUTPUT_FLAGS|=8;
+                      (char far *)MK_FP(_DS,(unsigned)(STR_TEXT)))) ASM_OUTPUT_FLAGS|=ASMF_DEFAULT_CODE;
     if (OPTION_WINDOWS_MODE) return;
     if (OPTION_STACK_CHECK==0) return;
     if (CODEGEN_CALL_CONV==CC_INTERRUPT) return;
@@ -745,31 +749,31 @@ void far pascal EMIT_STACK_CHECK(void)
     if (FRAME_LOCALS_SIZE>200) {
         overflow_label=NEW_LABEL();
         CURRENT_CODE_BLOCK=check_block=NEW_BLOCK();
-        item=NEW_CODE_NODE(8,0,10,0);
-        operand_node=NEW_CODE_NODE(8,0,11,0);
-        NEW_CODE_NODE(0x81,0,item,operand_node);
-        SET_BLOCK_JUMP(5,overflow_label);
+        item=NEW_CODE_NODE(OP_REG_W,0,REG_BP,0);
+        operand_node=NEW_CODE_NODE(OP_REG_W,0,REG_SP,0);
+        NEW_CODE_NODE(OP_CMP_W,0,item,operand_node);
+        SET_BLOCK_JUMP(JUMP_JA,overflow_label);
         APPEND_BLOCK_CHAIN(FUNCTION_SERIAL,check_block,1);
     }
     CURRENT_CODE_BLOCK=check_block=NEW_BLOCK();
     if (OPTION_MEMORY_MODEL!=MM_HUGE) {
         if (OPTION_MEMORY_MODEL==MM_LARGE || OPTION_MEMORY_MODEL==MM_COMPACT || OPTION_DS_NOT_SS) {
-            condition=5;
+            condition=JUMP_JA;
             limit_symbol=DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_STKLEN_2),0);
         } else {
-            condition=4;
+            condition=JUMP_JB;
             limit_symbol=DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_BRKLVL),0);
         }
-        item=NEW_VARIABLE_NODE(0x10,limit_symbol,0,0);
+        item=NEW_VARIABLE_NODE(OP_VAR_W,limit_symbol,0,0);
     } else {
         limit_symbol=DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_STKLEN_2),0);
-        item=NEW_VARIABLE_NODE(13,limit_symbol,0,0x10);
-        operand_node=NEW_VARIABLE_NODE(12,limit_symbol,0,0x10);
-        item=NEW_CODE_NODE(0x16,0,item,operand_node);
-        condition=5;
+        item=NEW_VARIABLE_NODE(OP_VAR_ADDRESS,limit_symbol,0,0x10);
+        operand_node=NEW_VARIABLE_NODE(OP_VAR_SEGMENT,limit_symbol,0,0x10);
+        item=NEW_CODE_NODE(OP_MEM_W,0,item,operand_node);
+        condition=JUMP_JA;
     }
-    operand_node=NEW_CODE_NODE(8,0,11,0);
-    NEW_CODE_NODE(0x81,0,item,operand_node);
+    operand_node=NEW_CODE_NODE(OP_REG_W,0,REG_SP,0);
+    NEW_CODE_NODE(OP_CMP_W,0,item,operand_node);
     SET_BLOCK_JUMP(condition,done_label);
     APPEND_BLOCK_CHAIN(FUNCTION_SERIAL,check_block,1);
     if (FRAME_LOCALS_SIZE>200) APPEND_BLOCK_CHAIN(FUNCTION_SERIAL,overflow_label,1);
@@ -786,25 +790,25 @@ extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 
 /* PUSH_STRUCT_VALUE: pushes struct argument 'node': a struct of 1, 2 or 4 bytes is turned
    into an integer and 1 is returned so the caller pushes it as such; otherwise its
-   address goes to DX:AX, its even size to CX, the helper STR_SPUSH copies it onto the
-   stack (the stack grows by the size, op 0xAE with -size) and 0 is returned. */
+   address goes to DX:AX, its size made even to CX, the helper STR_SPUSH copies it onto
+   the stack (the stack grows by the size: OP_ARGS_DROPPED with -size) and 0 is returned. */
 unsigned int far pascal PUSH_STRUCT_VALUE(unsigned int node)
 {
-    unsigned int index;
+    unsigned int size;
     unsigned long value;
-        index = SIZE_OF_TYPE_CHECKED_HOOK(*((unsigned int far *)MK_FP(EXPR_POOL_SEG, node + EXPR_TYPE)));
-    if (index == 4 || index == 2 || index == 1) {
+        size = SIZE_OF_TYPE_CHECKED_HOOK(*((unsigned int far *)MK_FP(EXPR_POOL_SEG, node + EXPR_TYPE)));
+    if (size == 4 || size == 2 || size == 1) {
         NARROW_STRUCT_TO_SCALAR(node);
         return 1;
     }
     value = GENERATE_EXPRESSION(node, 1);
-    NEW_CODE_NODE(0xB5, 0, (unsigned int)value,
+    NEW_CODE_NODE(OP_TO_AX_DX, 0, (unsigned int)value,
                  ((unsigned int near *)&value)[1]);
-    if (index & 1)
-        index++;
-    NEW_CODE_NODE(0xB6, 0, 0, NEW_CONSTANT_NODE(10, (unsigned long)index));
+    if (size & 1)
+        size++;
+    NEW_CODE_NODE(OP_TO_BX_CX, 0, 0, NEW_CONSTANT_NODE(OP_CONST_W, (unsigned long)size));
     EMIT_HELPER_CALL(STR_SPUSH, 0x1050);
-    NEW_CONSTANT_NODE(0xAE, (unsigned long)(unsigned int)(-index));
+    NEW_CONSTANT_NODE(OP_ARGS_DROPPED, (unsigned long)(unsigned int)(-size));
     return 0;
 }
 
@@ -817,30 +821,30 @@ unsigned int far pascal PUSH_STRUCT_VALUE(unsigned int node)
    the value of the assignment, when 'mode' wants it, is the target generated again. */
 unsigned long far pascal GENERATE_STRUCT_ASSIGN(unsigned int node, unsigned int mode)
 {
-    unsigned int node2,cursor;
-    unsigned int right;
+    unsigned int target,cursor;
+    unsigned int source;
     unsigned int size;
-    unsigned long first;
-    unsigned long second;
+    unsigned long target_address;
+    unsigned long source_address;
 
     cursor = node;
-    node2 = EXPR_W(cursor, EXPR_LEFT);
-    right = EXPR_W(cursor, EXPR_RIGHT);
-    size = SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node2, EXPR_TYPE));
-    NEW_CONSTANT_NODE(6, 0x1055L);
-    first = GENERATE_EXPRESSION(node2, 1);
-    NEW_CODE_NODE(0x94, 0, HIGH(first), 0);
-    NEW_CODE_NODE(0x94, 0, LOW(first), 0);
-    second = GENERATE_EXPRESSION(right, 1);
-    NEW_CODE_NODE(0x94, 0, HIGH(second), 0);
-    NEW_CODE_NODE(0x94, 0, LOW(second), 0);
-    NEW_CODE_NODE(0xB6, 0, 0, NEW_CONSTANT_NODE(10, (unsigned long)size));
+    target = EXPR_W(cursor, EXPR_LEFT);
+    source = EXPR_W(cursor, EXPR_RIGHT);
+    size = SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(target, EXPR_TYPE));
+    NEW_CONSTANT_NODE(OP_SPILL_REGS, REGS_CALL);
+    target_address = GENERATE_EXPRESSION(target, 1);
+    NEW_CODE_NODE(OP_PUSH_W, 0, HIGH(target_address), 0);
+    NEW_CODE_NODE(OP_PUSH_W, 0, LOW(target_address), 0);
+    source_address = GENERATE_EXPRESSION(source, 1);
+    NEW_CODE_NODE(OP_PUSH_W, 0, HIGH(source_address), 0);
+    NEW_CODE_NODE(OP_PUSH_W, 0, LOW(source_address), 0);
+    NEW_CODE_NODE(OP_TO_BX_CX, 0, 0, NEW_CONSTANT_NODE(OP_CONST_W, (unsigned long)size));
     EMIT_HELPER_CALL(STR_SCOPY, 0x1040);
-    NEW_CONSTANT_NODE(0xAE, 8L);
+    NEW_CONSTANT_NODE(OP_ARGS_DROPPED, 8L);
     if (mode)
-        return GENERATE_EXPRESSION(node2, mode);
-    first = 0L;
-    return first;
+        return GENERATE_EXPRESSION(target, mode);
+    target_address = 0L;
+    return target_address;
 }
 #undef LOW
 #undef HIGH
@@ -849,8 +853,8 @@ unsigned long far pascal GENERATE_STRUCT_ASSIGN(unsigned int node, unsigned int 
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
 
 /* NARROW_STRUCT_TO_SCALAR: retypes struct node 'node' of 1, 2 or 4 bytes as unsigned
-   char, unsigned int or unsigned long, and does the same through struct assignments
-   (op 0x34 becomes plain assignment 0x12) to both sides. */
+   char, unsigned int or unsigned long, and does the same to both sides of a struct
+   assignment (EOP_C_INIT becomes EOP_ASSIGN). Other sizes are left alone. */
 static void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int node)
 {
     unsigned int size;
@@ -858,18 +862,18 @@ static void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int node)
 
     size = SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node, EXPR_TYPE));
     if (size == 1)
-        kind = 2;
+        kind = TK_UCHAR;
     else if (size == 2)
-        kind = 6;
+        kind = TK_UINT;
     else if (size == 4)
-        kind = 8;
+        kind = TK_ULONG;
     else
         return;
     EXPR_W(node, EXPR_TYPE) = MODE_HOOK(kind);
     EXPR_W(node, EXPR_KIND) = kind;
-    if (EXPR_W(node, EXPR_OP) == 0x34)
-        EXPR_W(node, EXPR_OP) = 0x12;
-    if (EXPR_W(node, EXPR_OP) == 0x12) {
+    if (EXPR_W(node, EXPR_OP) == EOP_C_INIT)
+        EXPR_W(node, EXPR_OP) = EOP_ASSIGN;
+    if (EXPR_W(node, EXPR_OP) == EOP_ASSIGN) {
         NARROW_STRUCT_TO_SCALAR(EXPR_W(node, EXPR_LEFT));
         NARROW_STRUCT_TO_SCALAR(EXPR_W(node, EXPR_RIGHT));
     }
@@ -879,84 +883,85 @@ static void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int node)
 extern unsigned char OPTION_MEMORY_MODEL;
 extern void far pascal STRING_COPY(char far *,char far *);
 extern void far pascal STRING_APPEND(char far *,char far *);
-/* EMIT_HELPER_CALL: builds a call op of the run-time helper 'text' with the name prefix
-   for near calls (DS:52F7, tiny model or default code segment) or far calls (DS:52FA);
-   'value' goes into the call op's right operand (probably the registers the helper
-   destroys). */
-void far pascal EMIT_HELPER_CALL(char near *text,unsigned int value)
+/* EMIT_HELPER_CALL: builds a call op of the run-time helper 'helper', whose name gets
+   the prefix for near calls (STR_N: tiny model or default code segment) or for far
+   calls (STR_F) and is declared as a global. 'regs', a set of registers, goes into the
+   call op's right operand: the register allocator frees these registers before the call
+   (the registers the helper changes). */
+void far pascal EMIT_HELPER_CALL(char near *helper,unsigned int regs)
 {
     char buffer[32];
-    unsigned int saved = value;
+    unsigned int saved = regs;
     unsigned int name;
-    if (OPTION_MEMORY_MODEL == MM_TINY || (ASM_OUTPUT_FLAGS & 8) != 0)
+    if (OPTION_MEMORY_MODEL == MM_TINY || (ASM_OUTPUT_FLAGS & ASMF_DEFAULT_CODE) != 0)
         STRING_COPY(buffer,(char far *)MK_FP(_DS,(unsigned)(STR_N)));
     else
         STRING_COPY(buffer,(char far *)MK_FP(_DS,(unsigned)(STR_F)));
-    STRING_APPEND(buffer,text);
+    STRING_APPEND(buffer,helper);
     name=DECLARE_NAMED_GLOBAL_HOOK(buffer,1);
-    if(ASM_OUTPUT_FLAGS & 8)
-        NEW_VARIABLE_NODE(0x77,name,saved,0x10);
+    if(ASM_OUTPUT_FLAGS & ASMF_DEFAULT_CODE)
+        NEW_VARIABLE_NODE(OP_CALL_NEAR,name,saved,0x10);
     else
-        NEW_VARIABLE_NODE(0x78,name,saved,0x10);
+        NEW_VARIABLE_NODE(OP_CALL_FAR,name,saved,0x10);
 }
 
 
-/* EMIT_OPERATOR_HELPER: calls the helper for operator node 'value' from
+/* EMIT_OPERATOR_HELPER: calls the helper for operator node 'node' from
    OPERATOR_HELPER_NAME_TABLE, indexed by operator*4 + value kind*2 bytes. */
-void far pascal EMIT_OPERATOR_HELPER(unsigned int value)
+void far pascal EMIT_OPERATOR_HELPER(unsigned int node)
 {
-        _BX = ((unsigned int far *)MK_FP(EXPR_POOL_SEG, value))[0];
+        _BX = ((unsigned int far *)MK_FP(EXPR_POOL_SEG, node))[0];
     _BX <<= 2;
-    _AX = ((unsigned int far *)MK_FP(EXPR_POOL_SEG, value))[1];
+    _AX = ((unsigned int far *)MK_FP(EXPR_POOL_SEG, node))[1];
     _AX <<= 1;
     _BX += _AX;
-    EMIT_HELPER_CALL((char near *)*(unsigned int near *)((char near *)OPERATOR_HELPER_NAME_TABLE + _BX), 0x55);
+    EMIT_HELPER_CALL((char near *)*(unsigned int near *)((char near *)OPERATOR_HELPER_NAME_TABLE + _BX), REGS_GENERAL);
 }
 
 
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 
-/* GENERATE_DEREF_OF_ADDRESS: '*(&node + amount)' read as the type of 'first'. When 'node'
-   is 3 bytes or more than 4 the address is formed and read normally. Otherwise the value
-   is generated and the wanted part taken from its registers, assuming it sits in DX:AX
-   (probably a small struct returned by a function): byte 'amount' as AL, AH, DL
-   or DH (ops 7 with 0-3), the high word, or the middle two bytes moved into AX. */
-static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(unsigned int first, unsigned int node,
+/* GENERATE_DEREF_OF_ADDRESS: '*(&node + amount)' read as the type of dereference node
+   'deref'. When 'node' is 3 bytes or more than 4 the address is formed and read normally.
+   Otherwise the value is generated and the wanted part taken from its registers, assuming
+   it sits in DX:AX (probably a small struct returned by a function): byte 'amount' as AL,
+   AH, DL or DH (OP_REG_B), the high word, or the middle two bytes moved into AX. */
+static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(unsigned int deref, unsigned int node,
                                       unsigned int amount)
 {
-    unsigned int type;
+    unsigned int size;
     unsigned long result;
 
-            type = SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node,EXPR_TYPE));
+            size = SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(node,EXPR_TYPE));
     result = GENERATE_EXPRESSION(node,1);
-    if (type == 3 || type > 4) {
+    if (size == 3 || size > 4) {
         if (amount)
-            LOW(result) = NEW_CODE_NODE(0x1F,0,LOW(result),
-                                      NEW_CONSTANT_NODE(10,(unsigned long)amount));
-        return GENERATE_INDIRECT_LOAD(first,result);
+            LOW(result) = NEW_CODE_NODE(OP_ADD_W,0,LOW(result),
+                                      NEW_CONSTANT_NODE(OP_CONST_W,(unsigned long)amount));
+        return GENERATE_INDIRECT_LOAD(deref,result);
     }
-    switch (EXPR_W(first,EXPR_KIND)) {
-    case 3: case 4: case 5: case 6: case 13: case 14:
+    switch (EXPR_W(deref,EXPR_KIND)) {
+    case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR: case TK_SEG_PTR:
         switch (amount) {
         case 1:
-            NEW_CODE_NODE(0x9B,2,NEW_CODE_NODE(8,0,0,0),
-                                 NEW_CODE_NODE(8,0,1,0));
-            NEW_CODE_NODE(0x9B,2,NEW_CODE_NODE(8,0,1,0),
-                                 NEW_CODE_NODE(8,0,2,0));
-            LOW(result) = NEW_CONSTANT_NODE(0xC2,0L);
+            NEW_CODE_NODE(OP_MOV_B,COPF_ASSIGN,NEW_CODE_NODE(OP_REG_W,0,REG_AX,0),
+                                 NEW_CODE_NODE(OP_REG_W,0,REG_AX+1,0));
+            NEW_CODE_NODE(OP_MOV_B,COPF_ASSIGN,NEW_CODE_NODE(OP_REG_W,0,REG_AX+1,0),
+                                 NEW_CODE_NODE(OP_REG_W,0,REG_DX,0));
+            LOW(result) = NEW_CONSTANT_NODE(OP_FROM_AX,0L);
             break;
         case 2:
             LOW(result) = HIGH(result);
         }
         HIGH(result) = 0;
         break;
-    case 1: case 2:
+    case TK_CHAR: case TK_UCHAR:
         switch (amount) {
-        case 0: LOW(result) = NEW_CODE_NODE(7,0,0,0); break;
-        case 1: LOW(result) = NEW_CODE_NODE(7,0,1,0); break;
-        case 2: LOW(result) = NEW_CODE_NODE(7,0,2,0); break;
-        case 3: LOW(result) = NEW_CODE_NODE(7,0,3,0); break;
+        case 0: LOW(result) = NEW_CODE_NODE(OP_REG_B,0,REG_AX,0); break;
+        case 1: LOW(result) = NEW_CODE_NODE(OP_REG_B,0,REG_AX+1,0); break;     /* AH */
+        case 2: LOW(result) = NEW_CODE_NODE(OP_REG_B,0,REG_DX,0); break;
+        case 3: LOW(result) = NEW_CODE_NODE(OP_REG_B,0,REG_DX+1,0); break;     /* DH */
         }
         HIGH(result) = 0;
     }
@@ -972,10 +977,12 @@ extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 
-/* GENERATE_POST_DECREMENT: x-- (and huge-pointer x++ through the shared code): the result
-   is a copy of the old value (ops 0x97+ / 0x98 / 0x99), then the variable is decreased in
-   place by the right operand (SUB/SBB for longs; for huge pointers inline with __AHSHIFT,
-   named at DS:52FD, or through the helpers STR_PDEA/STR_PINA). */
+/* GENERATE_POST_DECREMENT: x--: the result is a copy of the old value (OP_COPY_B,
+   OP_COPY_W, OP_COPY_W_SAME), then the variable is decreased in place by the right
+   operand (SUB/SBB for longs; for huge pointers inline with the shift count STR_AHSHIFT
+   when HUGE_PTR_AHSHIFT_MODE, else through the helpers STR_PDEA/STR_PINA on the address of
+   the pointer). The huge pointer code asks for the operator again and so is the same text
+   as in GENERATE_POST_INCREMENT. */
 static unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int node)
 {
     unsigned int item;
@@ -986,49 +993,49 @@ static unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int node)
     switch (EXPR_W(node,EXPR_KIND)) {
     default:
         REPORT_FATAL(MSG_IRREDUCIBLE_EXPRESSION);
-    case 1: case 2: case 3: case 4: case 5: case 6: case 13:
+    case TK_CHAR: case TK_UCHAR: case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR:
         HIGH(result) = 0;
-        LOW(result) = NEW_CODE_NODE(OPER_OPCODE_KIND_OFFSET[EXPR_W(node,EXPR_KIND)]+0x97,0,LOW(first),0);
-        NEW_CODE_NODE(CODE_OP_FOR_NODE(node),2,LOW(first),LOW(second));
+        LOW(result) = NEW_CODE_NODE(OPER_OPCODE_KIND_OFFSET[EXPR_W(node,EXPR_KIND)]+OP_COPY_B,0,LOW(first),0);
+        NEW_CODE_NODE(CODE_OP_FOR_NODE(node),COPF_ASSIGN,LOW(first),LOW(second));
         break;
-    case 7: case 8:
-        LOW(result) = NEW_CODE_NODE(0x98,0,LOW(first),0);
-        HIGH(result) = NEW_CODE_NODE(0x99,0,HIGH(first),0);
-        NEW_CODE_NODE(0x26,0x12,LOW(first),LOW(second));
-        NEW_CODE_NODE(0x30,0x22,HIGH(first),HIGH(second));
+    case TK_LONG: case TK_ULONG:
+        LOW(result) = NEW_CODE_NODE(OP_COPY_W,0,LOW(first),0);
+        HIGH(result) = NEW_CODE_NODE(OP_COPY_W_SAME,0,HIGH(first),0);
+        NEW_CODE_NODE(OP_SUB_W_CARRY,COPF_ASSIGN|COPF_PAIR_FIRST,LOW(first),LOW(second));
+        NEW_CODE_NODE(OP_SBB_W,COPF_ASSIGN|COPF_PAIR_SECOND,HIGH(first),HIGH(second));
         break;
-    case 15:
+    case TK_FAR_PTR:
         HIGH(result) = HIGH(first);
-        LOW(result) = NEW_CODE_NODE(0x98,0,LOW(first),0);
-        NEW_CODE_NODE(CODE_OP_FOR_NODE(node),2,LOW(first),LOW(second));
+        LOW(result) = NEW_CODE_NODE(OP_COPY_W,0,LOW(first),0);
+        NEW_CODE_NODE(CODE_OP_FOR_NODE(node),COPF_ASSIGN,LOW(first),LOW(second));
         break;
-    case 16:
+    case TK_HUGE_PTR:
         if (HUGE_PTR_AHSHIFT_MODE) {
-            LOW(result) = NEW_CODE_NODE(0x99,0,LOW(first),0);
-            HIGH(result) = NEW_CODE_NODE(0x99,0,HIGH(first),0);
-            temp1 = NEW_CONSTANT_NODE(10,0L);
-            temp2 = NEW_VARIABLE_NODE(13,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT),1),0,0x10);
+            LOW(result) = NEW_CODE_NODE(OP_COPY_W_SAME,0,LOW(first),0);
+            HIGH(result) = NEW_CODE_NODE(OP_COPY_W_SAME,0,HIGH(first),0);
+            temp1 = NEW_CONSTANT_NODE(OP_CONST_W,0L);
+            temp2 = NEW_VARIABLE_NODE(OP_VAR_ADDRESS,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT),1),0,0x10);
             if (EXPR_W(node,EXPR_OP)==EOP_POSTINC) {
-                NEW_CODE_NODE(0x1D,0x12,LOW(first),LOW(second));
-                item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+                NEW_CODE_NODE(OP_ADD_W_CARRY,COPF_ASSIGN|COPF_PAIR_FIRST,LOW(first),LOW(second));
+                item = NEW_CODE_NODE(OP_ADC_W,COPF_PAIR_SECOND,temp1,HIGH(second));
             } else {
-                NEW_CODE_NODE(0x26,0x12,LOW(first),LOW(second));
-                item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+                NEW_CODE_NODE(OP_SUB_W_CARRY,COPF_ASSIGN|COPF_PAIR_FIRST,LOW(first),LOW(second));
+                item = NEW_CODE_NODE(OP_ADC_W,COPF_PAIR_SECOND,temp1,HIGH(second));
             }
-            item = NEW_CODE_NODE(0x45,0,item,temp2);
-            NEW_CODE_NODE(0x28,2,HIGH(first),item);
+            item = NEW_CODE_NODE(OP_SHL_W,0,item,temp2);
+            NEW_CODE_NODE(OP_SUB_W,COPF_ASSIGN,HIGH(first),item);
             break;
         } else
-            first = GENERATE_ADDRESS_OF(EXPR_W(node,EXPR_LEFT),15);
-        NEW_CONSTANT_NODE(6,0x40L);
-        NEW_CODE_NODE(0xBE,0,LOW(first),HIGH(first));
-        NEW_CODE_NODE(0xB5,0,LOW(second),HIGH(second));
+            first = GENERATE_ADDRESS_OF(EXPR_W(node,EXPR_LEFT),TK_FAR_PTR);
+        NEW_CONSTANT_NODE(OP_SPILL_REGS,REGS_CX);
+        NEW_CODE_NODE(OP_TO_BX_ES,0,LOW(first),HIGH(first));
+        NEW_CODE_NODE(OP_TO_AX_DX,0,LOW(second),HIGH(second));
         if (EXPR_W(node,EXPR_OP)==EOP_POSTDEC)
-            EMIT_HELPER_CALL(STR_PDEA,0x1055);
+            EMIT_HELPER_CALL(STR_PDEA,REGS_CALL);
         else
-            EMIT_HELPER_CALL(STR_PINA,0x1055);
-        LOW(result) = NEW_CONSTANT_NODE(0xC2,0L);
-        HIGH(result) = NEW_CONSTANT_NODE(0xC3,0L);
+            EMIT_HELPER_CALL(STR_PINA,REGS_CALL);
+        LOW(result) = NEW_CONSTANT_NODE(OP_FROM_AX,0L);
+        HIGH(result) = NEW_CONSTANT_NODE(OP_FROM_DX,0L);
         break;
     }
     return result;
@@ -1051,49 +1058,49 @@ static unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int node)
     switch (EXPR_W(node,EXPR_KIND)) {
     default:
         REPORT_FATAL(MSG_IRREDUCIBLE_EXPRESSION);
-    case 1: case 2: case 3: case 4: case 5: case 6: case 13:
-        LOW(result) = NEW_CODE_NODE(OPER_OPCODE_KIND_OFFSET[EXPR_W(node,EXPR_KIND)]+0x97,0,LOW(first),0);
+    case TK_CHAR: case TK_UCHAR: case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR:
+        LOW(result) = NEW_CODE_NODE(OPER_OPCODE_KIND_OFFSET[EXPR_W(node,EXPR_KIND)]+OP_COPY_B,0,LOW(first),0);
         HIGH(result) = 0;
-        NEW_CODE_NODE(CODE_OP_FOR_NODE(node),2,LOW(first),LOW(second));
+        NEW_CODE_NODE(CODE_OP_FOR_NODE(node),COPF_ASSIGN,LOW(first),LOW(second));
         break;
-    case 7: case 8:
-        LOW(result) = NEW_CODE_NODE(0x98,0,LOW(first),0);
-        HIGH(result) = NEW_CODE_NODE(0x99,0,HIGH(first),0);
-        NEW_CODE_NODE(0x1D,0x12,LOW(first),LOW(second));
-        NEW_CODE_NODE(0x24,0x22,HIGH(first),HIGH(second));
+    case TK_LONG: case TK_ULONG:
+        LOW(result) = NEW_CODE_NODE(OP_COPY_W,0,LOW(first),0);
+        HIGH(result) = NEW_CODE_NODE(OP_COPY_W_SAME,0,HIGH(first),0);
+        NEW_CODE_NODE(OP_ADD_W_CARRY,COPF_ASSIGN|COPF_PAIR_FIRST,LOW(first),LOW(second));
+        NEW_CODE_NODE(OP_ADC_W,COPF_ASSIGN|COPF_PAIR_SECOND,HIGH(first),HIGH(second));
         break;
-    case 15:
+    case TK_FAR_PTR:
         HIGH(result) = HIGH(first);
-        LOW(result) = NEW_CODE_NODE(0x98,0,LOW(first),0);
-        NEW_CODE_NODE(CODE_OP_FOR_NODE(node),2,LOW(first),LOW(second));
+        LOW(result) = NEW_CODE_NODE(OP_COPY_W,0,LOW(first),0);
+        NEW_CODE_NODE(CODE_OP_FOR_NODE(node),COPF_ASSIGN,LOW(first),LOW(second));
         break;
-    case 16:
+    case TK_HUGE_PTR:
         if (HUGE_PTR_AHSHIFT_MODE) {
-            LOW(result) = NEW_CODE_NODE(0x99,0,LOW(first),0);
-            HIGH(result) = NEW_CODE_NODE(0x99,0,HIGH(first),0);
-            temp1 = NEW_CONSTANT_NODE(10,0L);
-            temp2 = NEW_VARIABLE_NODE(13,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT),1),0,0x10);
+            LOW(result) = NEW_CODE_NODE(OP_COPY_W_SAME,0,LOW(first),0);
+            HIGH(result) = NEW_CODE_NODE(OP_COPY_W_SAME,0,HIGH(first),0);
+            temp1 = NEW_CONSTANT_NODE(OP_CONST_W,0L);
+            temp2 = NEW_VARIABLE_NODE(OP_VAR_ADDRESS,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT),1),0,0x10);
             if (EXPR_W(node,EXPR_OP)==EOP_POSTINC) {
-                NEW_CODE_NODE(0x1D,0x12,LOW(first),LOW(second));
-                item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+                NEW_CODE_NODE(OP_ADD_W_CARRY,COPF_ASSIGN|COPF_PAIR_FIRST,LOW(first),LOW(second));
+                item = NEW_CODE_NODE(OP_ADC_W,COPF_PAIR_SECOND,temp1,HIGH(second));
             } else {
-                NEW_CODE_NODE(0x26,0x12,LOW(first),LOW(second));
-                item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
+                NEW_CODE_NODE(OP_SUB_W_CARRY,COPF_ASSIGN|COPF_PAIR_FIRST,LOW(first),LOW(second));
+                item = NEW_CODE_NODE(OP_ADC_W,COPF_PAIR_SECOND,temp1,HIGH(second));
             }
-            item = NEW_CODE_NODE(0x45,0,item,temp2);
-            NEW_CODE_NODE(0x1F,2,HIGH(first),item);
+            item = NEW_CODE_NODE(OP_SHL_W,0,item,temp2);
+            NEW_CODE_NODE(OP_ADD_W,COPF_ASSIGN,HIGH(first),item);
             break;
         } else
-            first = GENERATE_ADDRESS_OF(EXPR_W(node,EXPR_LEFT),15);
-        NEW_CONSTANT_NODE(6,0x40L);
-        NEW_CODE_NODE(0xBE,0,LOW(first),HIGH(first));
-        NEW_CODE_NODE(0xB5,0,LOW(second),HIGH(second));
+            first = GENERATE_ADDRESS_OF(EXPR_W(node,EXPR_LEFT),TK_FAR_PTR);
+        NEW_CONSTANT_NODE(OP_SPILL_REGS,REGS_CX);
+        NEW_CODE_NODE(OP_TO_BX_ES,0,LOW(first),HIGH(first));
+        NEW_CODE_NODE(OP_TO_AX_DX,0,LOW(second),HIGH(second));
         if (EXPR_W(node,EXPR_OP)==EOP_POSTDEC)
-            EMIT_HELPER_CALL(STR_PDEA,0x1055);
+            EMIT_HELPER_CALL(STR_PDEA,REGS_CALL);
         else
-            EMIT_HELPER_CALL(STR_PINA,0x1055);
-        LOW(result) = NEW_CONSTANT_NODE(0xC2,0L);
-        HIGH(result) = NEW_CONSTANT_NODE(0xC3,0L);
+            EMIT_HELPER_CALL(STR_PINA,REGS_CALL);
+        LOW(result) = NEW_CONSTANT_NODE(OP_FROM_AX,0L);
+        HIGH(result) = NEW_CONSTANT_NODE(OP_FROM_DX,0L);
     }
     return result;
 }
@@ -1104,47 +1111,47 @@ static unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int node)
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 
-/* GENERATE_ADDRESS_OF: the address of object 'node' as a pointer of kind 'mode' (13 near:
-   the offset only, 14 _seg: the segment only, 15/16 far and huge: both). '&*p' is just p.
-   The segment is that of the symbol (op 12) for a global, else SS (15); for
-   expression op 7 the offset is the parameter area (op 14). */
+/* GENERATE_ADDRESS_OF: the address of object 'node' as a pointer of kind 'mode' (near:
+   the offset only, _seg: the segment only, far and huge: both). '&*p' is just p. The
+   segment is that of the symbol (OP_VAR_SEGMENT) for a symbol node, else SS; for
+   EOP_ELLIPSIS the offset is the address behind the last named parameter (OP_VARARGS). */
 static unsigned long near pascal GENERATE_ADDRESS_OF(unsigned int node, unsigned char mode)
 {
-    unsigned int item;
-    unsigned int other;
+    unsigned int segment;
+    unsigned int offset;
     unsigned long result;
     if (EXPR_W(node,EXPR_OP) == EOP_DEREF)
         return GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
-    if (mode != 0x0D) {
+    if (mode != TK_NEAR_PTR) {
         if (EXPR_W(node,EXPR_OP) == EOP_SYMBOL)
-            item = NEW_VARIABLE_NODE(12,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+            segment = NEW_VARIABLE_NODE(OP_VAR_SEGMENT,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
         else
-            item = NEW_CODE_NODE(8,0,15,0);
+            segment = NEW_CODE_NODE(OP_REG_W,0,REG_SS,0);
     }
-    if (EXPR_W(node,EXPR_OP) == 7) {
-        LOW(result) = NEW_CONSTANT_NODE(14,0L);
-        HIGH(result) = item;
+    if (EXPR_W(node,EXPR_OP) == EOP_ELLIPSIS) {
+        LOW(result) = NEW_CONSTANT_NODE(OP_VARARGS,0L);
+        HIGH(result) = segment;
         return result;
     }
-    if (mode != 0x0E) {
-        /* The original has the same call in both arms. */
+    if (mode != TK_SEG_PTR) {
+        /* match: the same call in both arms */
         if (EXPR_W(node,EXPR_OP) == EOP_SYMBOL)
-            other = NEW_VARIABLE_NODE(13,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+            offset = NEW_VARIABLE_NODE(OP_VAR_ADDRESS,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
         else
-            other = NEW_VARIABLE_NODE(13,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
+            offset = NEW_VARIABLE_NODE(OP_VAR_ADDRESS,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
     }
     switch (mode) {
-    case 14:
-        LOW(result) = item;
+    case TK_SEG_PTR:
+        LOW(result) = segment;
         HIGH(result) = 0;
         break;
-    case 15:
-    case 16:
-        LOW(result) = other;
-        HIGH(result) = item;
+    case TK_FAR_PTR:
+    case TK_HUGE_PTR:
+        LOW(result) = offset;
+        HIGH(result) = segment;
         break;
-    case 13:
-        LOW(result) = other;
+    case TK_NEAR_PTR:
+        LOW(result) = offset;
         HIGH(result) = 0;
     }
     return result;
@@ -1158,20 +1165,20 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                            unsigned int, unsigned int);
 
 /* DEFAULT_SEGMENT_NODE: for a dereference 'node' through a near pointer whose type names
-   a segment (type flags 1 ES, 2 CS, 3 SS), a op for that segment register; else
+   a segment (type flags 1 ES, 2 CS, 3 SS), an op for that segment register; else
    0 (the default DS). */
 unsigned int far pascal DEFAULT_SEGMENT_NODE(unsigned int node)
 {
     unsigned int kind;
-    if (EXPR_W(EXPR_W(node, EXPR_LEFT), EXPR_KIND) == 13) {
+    if (EXPR_W(EXPR_W(node, EXPR_LEFT), EXPR_KIND) == TK_NEAR_PTR) {
         kind = GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(EXPR_W(node, EXPR_LEFT), EXPR_TYPE));
         switch (kind) {
         case 2:
-            return NEW_CODE_NODE(8, 0, 14, 0);
+            return NEW_CODE_NODE(OP_REG_W, 0, REG_CS, 0);
         case 3:
-            return NEW_CODE_NODE(8, 0, 15, 0);
+            return NEW_CODE_NODE(OP_REG_W, 0, REG_SS, 0);
         case 1:
-            return NEW_CODE_NODE(8, 0, 12, 0);
+            return NEW_CODE_NODE(OP_REG_W, 0, REG_ES, 0);
         }
     }
     return 0;
@@ -1186,7 +1193,7 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
 
 /* GENERATE_INDIRECT_LOAD: reads the object 'node' points to, given 'address', an offset op
    (low word) and a segment op (high word, 0 for the default): one indirect op of the node's kind,
-   or two (0x16 low word, 0x1B high word) for 32-bit values; a struct or union result is
+   or two (OP_MEM_W low word, OP_MEM_W_HIGH high word) for 32-bit values; a struct or union result is
    the address itself (with the segment its near pointer type implies, or offset 0 for a
    _seg pointer). */
 static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node, unsigned long address)
@@ -1200,22 +1207,22 @@ static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node, unsig
             HIGH(address) = DEFAULT_SEGMENT_NODE(node);
         LOW(result) = NEW_CODE_NODE(CODE_OP_FOR_NODE(node), 0, LOW(address), HIGH(address));
         break;
-    case 7: case 8: case 15: case 16:
+    case TK_LONG: case TK_ULONG: case TK_FAR_PTR: case TK_HUGE_PTR:
         if (!HIGH(address))
             HIGH(address) = DEFAULT_SEGMENT_NODE(node);
-        HIGH(result) = NEW_CODE_NODE(0x1B, 0, LOW(address), HIGH(address));
-        LOW(result) = NEW_CODE_NODE(0x16, 0, LOW(address), HIGH(address));
+        HIGH(result) = NEW_CODE_NODE(OP_MEM_W_HIGH, 0, LOW(address), HIGH(address));
+        LOW(result) = NEW_CODE_NODE(OP_MEM_W, 0, LOW(address), HIGH(address));
         break;
-    case 19: case 20:
+    case TK_STRUCT: case TK_UNION:
         node = EXPR_W(node, EXPR_LEFT);
-        if (EXPR_W(node, EXPR_KIND) == 13) {
+        if (EXPR_W(node, EXPR_KIND) == TK_NEAR_PTR) {
             LOW(result) = LOW(address);
-            HIGH(result) = NEW_CODE_NODE(8, 0,
+            HIGH(result) = NEW_CODE_NODE(OP_REG_W, 0,
                 SEGMENT_REGISTER_CODE(GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(node, EXPR_TYPE))), 0);
         } else {
-            if (EXPR_W(node, EXPR_KIND) == 14) {
+            if (EXPR_W(node, EXPR_KIND) == TK_SEG_PTR) {
                 HIGH(result) = LOW(address);
-                LOW(result) = NEW_CONSTANT_NODE(10, 0L);
+                LOW(result) = NEW_CONSTANT_NODE(OP_CONST_W, 0L);
             } else {
                 result = address;
             }
@@ -1234,24 +1241,24 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
 
 /* GEN_DEREF_FAR_ADD_ASSIGN: for '*(p += n)' or '*(p -= n)' with a far pointer p, adds in
    place and returns a copy of p's new value as the address; returns low word 0 when
-   'node' is not that shape (the high word is then left unset, as in the original). */
+   'node' is not that shape (the high word is then not set; the caller tests the low one). */
 static unsigned long near pascal GEN_DEREF_FAR_ADD_ASSIGN(unsigned int node)
 {
     unsigned long result;
     unsigned long left;
     unsigned long right;
 
-        /* The original initializes only the low word on the no-emission path. */
+        /* match: only the low word is set when nothing is generated */
     LOW(result) = 0;
-    if (EXPR_W(node, EXPR_KIND) != 15)
+    if (EXPR_W(node, EXPR_KIND) != TK_FAR_PTR)
         return result;
-    if (EXPR_W(node, EXPR_OP) != 0x13 && EXPR_W(node, EXPR_OP) != 0x14)
+    if (EXPR_W(node, EXPR_OP) != EOP_ADD_ASSIGN && EXPR_W(node, EXPR_OP) != EOP_SUB_ASSIGN)
         return result;
     right = GENERATE_EXPRESSION(EXPR_W(node, EXPR_RIGHT), 1);
     left = GENERATE_EXPRESSION(EXPR_W(node, EXPR_LEFT), 1);
-    NEW_CODE_NODE(CODE_OP_FOR_NODE(node), 2, LOW(left), LOW(right));
-    HIGH(result) = NEW_CODE_NODE(0x98, 0, HIGH(left), 0);
-    LOW(result) = NEW_CODE_NODE(0x99, 0, LOW(left), 0);
+    NEW_CODE_NODE(CODE_OP_FOR_NODE(node), COPF_ASSIGN, LOW(left), LOW(right));
+    HIGH(result) = NEW_CODE_NODE(OP_COPY_W, 0, HIGH(left), 0);
+    LOW(result) = NEW_CODE_NODE(OP_COPY_W_SAME, 0, LOW(left), 0);
     return result;
 }
 #undef LOW

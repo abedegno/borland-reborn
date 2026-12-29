@@ -37,6 +37,7 @@
 #include "SHORTNAM.H"
 #include "PROJFILE.H"
 #include "MSGWIN.H"
+#include "MAINLOOP.H"
 
 extern void OVR_STORE_DATA(void far *image, void far *from);	/* the data of an overlay becomes this block */
 extern unsigned LOGICAL_COLUMN;		/* of a message, as LOGICAL_LINE and the next two */
@@ -93,7 +94,7 @@ int changedPrograms;		/* transfersCount for the copy */
 int lineTrouble;		/* the line has become too long, and the user knows */
 int macroWidth;			/* letters of macroText */
 long filterOffset;		/* the place in the filter's output for the next block */
-char *firstOfLine;
+char *firstOfLine;		/* the start of the line that macroNow goes through */
 int bufferSize;			/* bytes in fileBlock */
 int cutOutMacro;		/* CUT_MACROS */
 
@@ -142,6 +143,7 @@ void updateMenuTitles(void)
 
 /* ---- the list, changed on a copy */
 
+/* makes the copy, for the dialogs or for one new program */
 void beginListEdit(void)
 {
 	register int size;
@@ -152,6 +154,7 @@ void beginListEdit(void)
 	RTL_MEMMOVE(copyNow(), PROGRAMS, size);
 }
 
+/* KEEP: the copy becomes the list. The copy is freed */
 void finishListChanges(int keep)
 {
 	if (!keep) {
@@ -176,11 +179,13 @@ int countTransferList(transferProgram far *programs)
 	return i;
 }
 
-void readTransfers(void)
+/* counts the programs of the list after it has changed: transfersCount, and keysUsed */
+void countInstalledPrograms(void)
 {
 	transfersCount = countTransferList(transferPrograms);
 }
 
+/* room for one more record in the copy, before the program AT */
 static void near insertProgram(register int at)
 {
 	register int size;
@@ -191,6 +196,7 @@ static void near insertProgram(register int at)
 	changedPrograms++;
 }
 
+/* takes the program AT out of the copy; not the record behind the last one */
 static void near removeProgram(register int at)
 {
 	register int size;
@@ -273,7 +279,8 @@ static void near cutArgument(void)
 	replaceMacro("", size);
 }
 
-/* the number of the macro that stands at macroNow, with or without its $, or -1. It is cut out; what is no macro is passed over */
+/* the number of the macro that stands at macroNow, with or without its $, or -1. With cutOutMacro it is cut out, else macroNow stays
+   on it; where no macro stands macroNow goes one letter on. TABLE: transferMacros, or the words that can follow one of them */
 static int near takeMacro(macroName far *table)
 {
 	register int number, dollar;
@@ -350,13 +357,15 @@ static void near insertName(int which)
 	insertText(nameFor(name, which));
 }
 
-/* $WRITEMSG(): the messages go to a file */
+/* $WRITEMSG(): the messages go to a file.
+   bug (read, not run): each line is ended with line feed and carriage return, the wrong way round, so every line but the first begins
+   with a carriage return */
 static void near writeMessages(register char *name)
 {
 	int file;
 	register int i;
 
-	if ((file = OPEN_FILE(name, 3)) < 0) {
+	if ((file = OPEN_FILE(name, NEW_FILE)) < 0) {
 		showFatal(cannotCreate, name);
 		return;
 	}
@@ -762,7 +771,9 @@ static char near nextByte(void)
 	return NOTHING_LEFT;
 }
 
-/* up to a 0 */
+/* a text of the filter's output, up to its 0.
+   bug (read, not run): of a text with SIZE letters or more, SIZE + 1 letters are taken and a 0 is put behind them: two bytes more than
+   SIZE. And the byte behind the 0 of a shorter text is cleared too, which for SIZE - 1 letters lies behind the caller's SIZE bytes */
 static void near readText(register char *to, register int size)
 {
 	while ((*to++ = nextByte()) != 0 && size-- != 0) ;
@@ -824,7 +835,7 @@ void removeTitleTilde(register char *title)
 	while ((title = findCharacter(title, '~')) != 0) copyText(title, title + 1);
 }
 
-/* the number among the translators only */
+/* the number among the translators only, or NOT_THERE */
 int numberByTitle(char *title)
 {
 	char wanted[TITLE_ROOM], other[TITLE_ROOM];
@@ -866,7 +877,8 @@ static int far translatorInMenu(char *title)
 	return translatorIn(title, transferPrograms);
 }
 
-/* a translator that the user has taken out of the menu is put back from defaultTranslators; ASK: only when he agrees */
+/* The number of a translator among the programs, or NOT_THERE. One that the user has taken out of the menu is put back from
+   defaultTranslators, behind the others, if there is room; ASK: only when he agrees */
 int findATranslator(register char *title, int ask)
 {
 	int number;
@@ -926,6 +938,7 @@ static void near makeItThe(int which, int file)
 #define FILTER_MARK	"BI#PIP#OK"
 #define FILE_NAME_FOLLOWS	0
 #define MESSAGE_FOLLOWS	1
+#define FILTER_KILOBYTES	64		/* the memory that a filter gets, as $MEM() gives it for a program */
 
 #define RUNNING_WINDOW	1		/* struct box, IDEWIN.H */
 #define CLOSE_RUNNING_WINDOW \
@@ -979,7 +992,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 	if (runMode & (OUTPUT_TO_EDITOR | TO_MESSAGES)) {
 		output = sameFileAgain(OUTPUT);
 		errors = sameFileAgain(ERRORS);
-		if ((pipeNumber = OPEN_FILE(pipeName, 3)) < 0) {
+		if ((pipeNumber = OPEN_FILE(pipeName, NEW_FILE)) < 0) {
 			CLOSE_FILE(output);
 			CLOSE_FILE(errors);
 			showFatal(cannotOpenTemporary, filterFile);	/* bug (read, not run): names the wrong file; it means pipeName */
@@ -1040,7 +1053,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 			} else {
 				input = sameFileAgain(INPUT);
 				pipe = pipeNumber;
-				if ((pipeNumber = OPEN_FILE(filterOutput, 3)) < 0) {
+				if ((pipeNumber = OPEN_FILE(filterOutput, NEW_FILE)) < 0) {
 					PUT_BACK(INPUT, input);
 					PUT_BACK(OUTPUT, output);
 					PUT_BACK(ERRORS, errors);
@@ -1054,7 +1067,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 				makeItThe(INPUT, pipe);
 				makeItThe(OUTPUT, pipeNumber);
 				seekFile(INPUT, 0L, 0);
-				if (runProgram(filterFile, 0, RUN_NOW | SAME_SCREEN, 64) >= 0) {
+				if (runProgram(filterFile, 0, RUN_NOW | SAME_SCREEN, FILTER_KILOBYTES) >= 0) {
 					int first;
 
 					PUT_BACK(INPUT, input);
@@ -1151,12 +1164,13 @@ int startTranslator(int program, char *line)
 	return runProgramOf(program, line, CUT_MACROS | CUT_DEPENDENCIES | OF_PROJECT);
 }
 
-/* the one of the menu */
+/* runs chosenProgram with the command line of its record. Gives the next command: DONE, or the message window when the program
+   has left messages */
 int runCurrentProgram(void)
 {
 	runMode = 0;
 	runProgramOf(chosenProgram, 0, CUT_MACROS | CUT_DEPENDENCIES);
-	if (gotMessages) return 4;		/* not known: what 4 is for the menus */
+	if (gotMessages) return PART_MESSAGES;		/* the message window is the next to work in */
 	return DONE;
 }
 
@@ -1164,7 +1178,7 @@ int runCurrentProgram(void)
 static int near runMenuItem(void)
 {
 	closeMenus(-1);
-	if (chosenProgram > transfersCount) return -1;
+	if (chosenProgram > transfersCount) return STAY;
 	if (sideKickSegment()) chosenProgram--;
 	if (chosenProgram == -1) {
 		popUpSideKick();
@@ -1173,13 +1187,14 @@ static int near runMenuItem(void)
 	return runCurrentProgram();
 }
 
+/* an item of the system menu below the line */
 int commandRunTransfer(void)
 {
 	chosenProgram = ((menu far *)farAddress(menuNow))->current - 1 - 3u;	/* match: the line, and the three others; unsigned, or both numbers become one */
 	return runMenuItem();
 }
 
-/* the program with this hot key, if there is one */
+/* runs the program with this hot key, if there is one. Gives the next command, as runCurrentProgram() */
 int runProgramByKey(int key)
 {
 	for (chosenProgram = 0; chosenProgram < transfersCount; chosenProgram++)
@@ -1189,7 +1204,8 @@ int runProgramByKey(int key)
 
 /* ---- the dialogs. In the list line 1 is program 0 */
 
-#define NEW_ANSWER	0x1001		/* of the button New; Modify gives 1 */
+#define NEW_ANSWER	0x1001		/* of the button New */
+#define MODIFY_ANSWER	1		/* of the button Modify */
 
 #define OFF	8			/* a bit of CS_DISABLED */
 
@@ -1211,6 +1227,8 @@ static void near showFreeKeys(int taken)
 	}
 }
 
+/* The button Edit of Options|Transfer: the dialog Modify/New for chosenProgram, which may be the empty line behind the last one.
+   Modify changes the program, New puts another one before it */
 int pressedEditProgram(void)
 {
 	int answer;
@@ -1249,7 +1267,7 @@ int pressedEditProgram(void)
 			if (room) insertProgram(chosenProgram);
 			else return 0;
 			break;
-		case 1:
+		case MODIFY_ANSWER:
 			if (IS_LAST(copyNow()[chosenProgram])) insertProgram(chosenProgram);
 			break;
 		default:
@@ -1268,6 +1286,7 @@ int pressedEditProgram(void)
 	return 0;
 }
 
+/* the button Delete: chosenProgram leaves the copy, and its key is free again */
 int pressedDeleteProgram(void)
 {
 	int key, count;
@@ -1281,6 +1300,7 @@ int pressedDeleteProgram(void)
 	return 0;
 }
 
+/* New makes a second program beside the one that was opened: it must not keep that one's hot key */
 int pressedTransferNew(void)
 {
 	if (programHotKey && programHotKey == keyFirst) {
@@ -1292,10 +1312,10 @@ int pressedTransferNew(void)
 
 int pressedModifyTransfer(void)
 {
-	return 1;
+	return MODIFY_ANSWER;
 }
 
-/* the user stays in the field when the path has no name of a file */
+/* the user stays in the field when splitName() finds no part of a name in the path */
 int verifyProgramPath(void far *field, register int key, int event)
 {
 	char path[PATH_SIZE];
@@ -1306,6 +1326,7 @@ int verifyProgramPath(void far *field, register int key, int event)
 	return key;
 }
 
+/* draws a line of the list of titles; the line with the bar becomes chosenProgram */
 void showPrograms(void far *list, register int line, register int event)
 {
 	char title[TITLE_ROOM];
@@ -1328,6 +1349,7 @@ int howManyTranslators(void)
 	return count;
 }
 
+/* TO is not changed when there are fewer translators; so the next */
 void copyTranslatorsTitle(int number, char *to)
 {
 	register int i, count;
@@ -1343,7 +1365,8 @@ void copyTranslatorsTitle(int number, char *to)
 		}
 }
 
-void addTransferOptions(int number, char far *to)
+/* the command line of the translator, which is what an item of the project has as its options when it has none of its own */
+void copyTranslatorsOptions(int number, char far *to)
 {
 	register int i, count;
 

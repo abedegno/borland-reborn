@@ -7,12 +7,7 @@
 #include "COLOURS.H"
 #include "SCRCOLRS.H"
 #include "VIDEO.H"
-
-/* the places in dialogColours */
-#define DIALOG_TITLE		0
-#define DIALOG_FRAME		1
-#define DIALOG_TEXT		3
-#define INFORMATION_FRAME	0x18
+#include "DIALOG.H"
 
 /* menuBarColours is the start of the whole table. SCREEN: videoState.colours */
 void setColours(unsigned char screen)
@@ -24,11 +19,11 @@ void setColours(unsigned char screen)
 		case ALL_COLOURS: RTL_MEMMOVE(menuBarColours, farAddress(colourTables[FOR_COLOUR]), size); break;
 		case GREY_COLOURS: RTL_MEMMOVE(menuBarColours, farAddress(colourTables[FOR_BLACK_WHITE]), size); break;
 	}
-	/* the first two are for a window that is not active */
-	dialogColours[7] = dialogColours[DIALOG_FRAME];
-	dialogColours[6] = dialogColours[DIALOG_TITLE];
-	dialogColours[4] = dialogColours[DIALOG_TEXT];
+	/* a dialog's title and border are the same when it is active as when it is not; place 4 has no name */
+	dialogColours[ACTIVE_BORDER] = dialogColours[BORDER_COLOUR];
+	dialogColours[ACTIVE_TITLE] = dialogColours[TITLE_COLOUR];
+	dialogColours[4] = dialogColours[TEXT_COLOUR];
 	RTL_MEMMOVE(listBoxColours, dialogColours, 15);
-	listBoxColours[2] = dialogColours[INFORMATION_FRAME];
-	coloursOfStatus = statusLineColours;
+	listBoxColours[SELECTED_COLOUR] = dialogColours[DC_INFORMATION];
+	spareColoursAt = spareColours;
 }

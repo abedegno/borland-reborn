@@ -1,7 +1,7 @@
 /* target: ovr154_STAOV087 */
 /* opts: -mm -G -O -Z -p -Y */
-/* Role: registers: tallies loop-weighted uses of each variable over the code-node list,
-   probably to score register-variable candidates. Entry points: TALLY_WEIGHTED_USES. Map of
+/* Role: registers: tallies loop-weighted uses of each variable over the code-node list;
+   REGVARS.C scores the register-variable candidates with them. Entry points: TALLY_WEIGHTED_USES. Map of
    all sources: docs/SOURCE-MAP.md. */
 /* Overview: a pass run by GENERATE_FUNCTION_CODE before register variables are chosen.
    It walks every live code op of the function's code and switch blocks and adds the
@@ -9,13 +9,14 @@
    loops score higher: VAR_USE_COUNT for plain uses, VAR_INDEX_WEIGHT when the variable is
    the address of an indirect access (good in BX/SI/DI), VAR_ES_CLASS_WEIGHT when it is the
    segment part of one (good in an ES-class register), VAR_SHIFT_COUNT_USES when it is a
-   shift count (good in CX). It also records registers a variable may not use in
-   VAR_EXCLUDED_REGS. A 'variable leaf' below is an op whose table flags have 1 and not
-   0x400 (FLAGS(r) is the op's CODE_OP_INFO_TABLE flag long). Register variables are then
+   shift count (good in CX; counted by one, without the weight). It also records registers a variable may not use in
+   VAR_EXCLUDED_REGS. A 'variable leaf' below is an op whose table flags have OPF_VARIABLE
+   and not OPF_CALL (FLAGS(r) is the op's CODE_OP_INFO_TABLE flag long). Register variables are then
    chosen from these numbers (REGVARS.C). */
 
 #include <dos.h>
 #include "DATA.H"
+#include "OPCODE.H"
 #include "POOL.H"
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 #define FLAGS(r) (*((unsigned long near *)(CODE_OP_INFO_TABLE + FAR_B(CODE_OP_POOL_SEG,(r),COP_OPCODE)*19)))
@@ -23,48 +24,48 @@ extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 /* TALLY_WEIGHTED_USES: fills the weight counters described above for the current function. */
 void far pascal TALLY_WEIGHTED_USES(void)
 {
-    /* The original increments position without initializing or reading it. */
+    /* position is counted up but never set or read */
     unsigned int node,child,position,count;
     register unsigned int entry,target;
     for (node=CODE_BLOCK_LIST_HEAD; node;) {
-        if (CNODE_W(node,CNODE_KIND)==0 || CNODE_W(node,CNODE_KIND)==4) {
+        if (CNODE_W(node,CNODE_KIND)==BLOCK_CODE || CNODE_W(node,CNODE_KIND)==BLOCK_SWITCH) {
             entry=CNODE_W(node,CNODE_FIRST_OP)*4;
             for (count=0; CNODE_W(node,CNODE_OP_COUNT)>count;
                  entry+=4,++count,position+=2) {
-                if (COP_B(entry,COP_FLAGS)&0x40) continue;
-                /* A variable leaf: count a use. Op 0x0F is probably the byte-sized leaf (char), which
-                   cannot live in SI or DI (no byte halves). */
-                if ((FLAGS(entry)&0x401L)==1L) {
+                if (COP_B(entry,COP_FLAGS)&COPF_DEAD) continue;
+                /* A variable leaf: count a use. A byte variable (OP_VAR_B) cannot live in SI or DI
+                   (no byte halves). */
+                if ((FLAGS(entry)&(OPF_VARIABLE|OPF_CALL))==OPF_VARIABLE) {
                     VAR_W(OPND_W(entry,OPND_LEFT),VAR_USE_COUNT) += CNODE_W(node,CNODE_LOOP_WEIGHT);
-                    if (COP_B(entry,COP_OPCODE)==0x0F)
+                    if (COP_B(entry,COP_OPCODE)==OP_VAR_B)
                         VAR_W(OPND_W(entry,OPND_LEFT),VAR_EXCLUDED_REGS) |= REG_MASK_SI_DI;
-                /* Indirect accesses (ops 0x15-0x1A): the right operand is the segment, the left the
-                   address; an address 'x + constant' (op 0x1F with a constant right side, table flag 8)
-                   counts for x. */
-                } else if (COP_B(entry,COP_OPCODE)>=0x15 && COP_B(entry,COP_OPCODE)<=0x1A) {
+                /* Indirect accesses (OP_MEM_B to OP_MEM_LDBL): the right operand is the segment, the left
+                   the address; an address 'x + constant' (OP_ADD_W whose right side has
+                   OPF_NO_OPERANDS) counts for x. */
+                } else if (COP_B(entry,COP_OPCODE)>=OP_MEM_B && COP_B(entry,COP_OPCODE)<=OP_MEM_LDBL) {
                     if (OPND_W(entry,OPND_RIGHT)) {
                         child=OPND_W(entry,OPND_RIGHT)*4;
-                        if ((FLAGS(child)&0x401L)==1L)
+                        if ((FLAGS(child)&(OPF_VARIABLE|OPF_CALL))==OPF_VARIABLE)
                             VAR_W(OPND_W(child,OPND_LEFT),VAR_ES_CLASS_WEIGHT) += CNODE_W(node,CNODE_LOOP_WEIGHT);
                     }
                     target=OPND_W(entry,OPND_LEFT)*4;
-                    if (COP_B(target,COP_OPCODE)==0x1F) {
+                    if (COP_B(target,COP_OPCODE)==OP_ADD_W) {
                         child=OPND_W(target,OPND_RIGHT)*4;
-                        if ((FLAGS(child)&0x408L)==8L)
+                        if ((FLAGS(child)&(OPF_NO_OPERANDS|OPF_CALL))==OPF_NO_OPERANDS)
                             target=OPND_W(target,OPND_LEFT)*4;
                     }
-                    if ((FLAGS(target)&0x401L)==1L)
+                    if ((FLAGS(target)&(OPF_VARIABLE|OPF_CALL))==OPF_VARIABLE)
                         VAR_W(OPND_W(target,OPND_LEFT),VAR_INDEX_WEIGHT) += CNODE_W(node,CNODE_LOOP_WEIGHT);
-                } else if (COP_B(entry,COP_OPCODE)>=0x44 && COP_B(entry,COP_OPCODE)<=0x49) {
+                } else if (COP_B(entry,COP_OPCODE)>=OP_SHL_B && COP_B(entry,COP_OPCODE)<=OP_SAR_W) {
                     child=OPND_W(entry,OPND_RIGHT)*4;
-                    if ((FLAGS(child)&0x401L)==1L)
+                    if ((FLAGS(child)&(OPF_VARIABLE|OPF_CALL))==OPF_VARIABLE)
                         ++VAR_W(OPND_W(child,OPND_LEFT),VAR_SHIFT_COUNT_USES);
-                /* Any other op working in place on its left operand (COP_FLAGS 2): when that operand is
-                   a variable leaf not marked written (COP_FLAGS 4), count the use and keep the
+                /* Any other op working in place on its left operand (COPF_ASSIGN): when that operand is
+                   a variable leaf not marked COPF_WRITTEN, count the use and keep the
                    variable out of the ES-class registers. */
-                } else if (COP_B(entry,COP_FLAGS)&2) {
+                } else if (COP_B(entry,COP_FLAGS)&COPF_ASSIGN) {
                     target=OPND_W(entry,OPND_LEFT)*4;
-                    if ((COP_B(target,COP_FLAGS)&4)==0 && (FLAGS(target)&0x401L)==1L) {
+                    if ((COP_B(target,COP_FLAGS)&COPF_WRITTEN)==0 && (FLAGS(target)&(OPF_VARIABLE|OPF_CALL))==OPF_VARIABLE) {
                         VAR_W(OPND_W(target,OPND_LEFT),VAR_EXCLUDED_REGS) |= REG_MASK_ES;
                         VAR_W(OPND_W(target,OPND_LEFT),VAR_USE_COUNT) += CNODE_W(node,CNODE_LOOP_WEIGHT);
                     }

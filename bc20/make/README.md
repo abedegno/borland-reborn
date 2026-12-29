@@ -97,6 +97,7 @@ The evidence is the bytes of MAKE.EXE. [tools/build.py](tools/build.py) repeats 
   - `-W` on a file without MAKE's signature never ends: `findsig()` in CONFIG.C compares
     `read()`'s result with 1 where -1 was meant, and goes on reading nothing at the end.
   - MAKE's own `printf` (VMSG.C) prints nothing for 0 with `%d` or `%x`.
-  - These come from reading the code; they have not been run.
+  - Seen by running: `.IGNORE`, `$(name )`, the replacement and the comment at the end. The others are from reading
+    the code.
 - **Not known:** what reads the 22 bytes `$*$*$*` ... `Turbo Make` at the start of MAIN.C's
   data, and `_heaplen`, which the compact model does not use.

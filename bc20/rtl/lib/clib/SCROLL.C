@@ -14,7 +14,7 @@ static void pascal near blankline(int *line, int left, int right)	/* fills line 
 
 /* Scrolls a box, its corners from 0, by some lines: func is the BIOS's, 6 up or 7 down.
  * One line in text mode is moved with movetext(), anything else through the BIOS.
- * bug: the blank line for the row that comes free is made but never put on the screen, so that
+ * bug (seen by running): the blank line for the row that comes free is made but never put on the screen, so that
  * row keeps its old text (Turbo C++ 1.01 writes it there with puttext()). */
 void pascal near __scroll(unsigned char func, unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, unsigned char lines)
 {

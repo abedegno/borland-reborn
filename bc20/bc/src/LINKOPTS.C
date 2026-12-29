@@ -1,8 +1,7 @@
 /* target: seg009 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* LINKOPTS.C: what the IDE tells the linker. The linker copies these 42 bytes to its own options (GET_OPTIONS in bc20/tlink/src/core/IDELINK.INC);
-   their order is that of its variables from 120h on. PRJCFG has the same file. A file without code: its segment is one of seg007 to
-   seg010, and which cannot be seen */
+   their order is that of its variables from 120h on. PRJCFG has the same file. A file without code */
 #include "OPTIONS.H"
 
 int LINK_PARAMETERS = 3;		/* the version of this block */

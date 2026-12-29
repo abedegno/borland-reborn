@@ -25,12 +25,10 @@
 #include "COMPILER.H"
 #include "NUMTEXT.H"
 
-extern unsigned CURRENT_FILE_NAME;
-extern long HEAP_RESERVE_BYTES;
 /* its offset in the linker's texts; the segment moves, so linkText is asked for it */
 #define linkModuleAt	(*(unsigned *)&linkModule)
 
-extern void breakLink(void);			/* 157A:B41E */
+extern void breakLink(void);			/* the linker: stops it when it is at work */
 
 static int swappingShown = 0;
 static int roomShown = 0;		/* in kilobytes */

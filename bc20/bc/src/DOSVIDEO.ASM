@@ -14,12 +14,12 @@ NO_CATCH	equ	-1
 
 _DATA	segment	word public 'DATA'
 	extrn	haveExtended:byte
-	extrn	abortPending:word	; DS:16DC: 1: the user stopped a DOS call that failed (0496:03C0); 2: that is being done
-	extrn	abortError:word		; DS:16DE: and its error
+	extrn	abortPending:word	; 1: the user stopped a DOS call that failed (ERRORBOX.C); 2: that is being done
+	extrn	abortError:word		; and its error
 	extrn	catchDepth:word
 _DATA	ends
 _BSS	segment	word public 'BSS'
-	extrn	IN_DOS_CALL:word
+	extrn	dosAtWork:word		; CTRLBRK.C: 1 during the INT 21h here
 	extrn	catches:byte
 ownBP	dw	?
 _BSS	ends
@@ -43,7 +43,7 @@ DOS_CALL	proc	far
 	push	ax
 	mov	ax, DGROUP
 	mov	ds, ax
-	mov	IN_DOS_CALL, 1
+	mov	dosAtWork, 1
 	pop	ax
 	pop	ds
 	int	DOS
@@ -52,7 +52,7 @@ DOS_CALL	proc	far
 	pushf
 	mov	ax, DGROUP
 	mov	ds, ax
-	mov	IN_DOS_CALL, 0
+	mov	dosAtWork, 0
 	cmp	abortPending, 0
 	je	good
 	push	bx

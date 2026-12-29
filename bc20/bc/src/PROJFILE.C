@@ -49,23 +49,20 @@
 /* the former inputs of a field in the file, before the two blocks */
 struct historyHead { int count; unsigned startsSize, textsSize; };
 
-struct breakpointRecord { char data[357]; };
-
 /* the start of each file; see PRJFILE.H */
-extern char fileMark[];				/* DS:002E */
+extern char fileMark[];
 #define MARK_SIZE	7
-extern int projectVersion;			/* DS:0035 */
-extern char projectFileTitle[];			/* DS:0037 */
-extern int contextVersion;			/* DS:004E */
-extern char contextTitle[];			/* DS:0050 */
-extern int configVersion;			/* DS:0067 */
-extern char configTitle[];			/* DS:0069 */
+extern int projectVersion;
+extern char projectFileTitle[];
+extern int contextVersion;
+extern char contextTitle[];
+extern int configVersion;
+extern char configTitle[];
 
 extern void OVR_NEW_DATA(void far *image, unsigned size);
-#define TEXT_CHANGED	1
 
 char withoutProject;
-char timesOfClosing;				/* commandCloseProject() is at work */
+char timesOfClosing;				/* how deep commandCloseProject() is at work: it can call itself through openProject() */
 unsigned check;
 int contextFile;				/* the file that is read or written */
 char anyProjectLoaded;
@@ -84,6 +81,7 @@ char far *currentName;				/* for the messages */
 
 /* ---- check sum */
 
+/* takes one byte into check */
 static void near addToCheck(char c)
 {
 	int i = 8;
@@ -94,7 +92,8 @@ static void near addToCheck(char c)
 		else check = check >> 1;
 }
 
-/* the check sum of all options and texts that the sections of the list have */
+/* the check sum of what the user can change in a list: the options, the transfer programs and the date of the project. The other sections
+   are not in it */
 static int near checkOfList(register struct section *list)
 {
 	register struct option *option;
@@ -145,6 +144,7 @@ static int near openContext(char *name, int mode)
 	return file;
 }
 
+/* frees the buffer and closes the file; what is still in the buffer is lost */
 static void near closeContext(int file)
 {
 	if (buffer != 0) freeHandle(buffer);
@@ -179,6 +179,7 @@ static int near readBytes(int file, char far *to, register unsigned size)
 	return count;
 }
 
+/* leaves out the next bytes of a file that is read */
 static void near skipBytes(int file, register unsigned size)
 {
 	if (bufferLimit - placeInBuffer > size) placeInBuffer += size;
@@ -311,6 +312,7 @@ static int near readOptions(struct option *list)
 
 struct sectionHead { int id; unsigned size; };
 
+/* the former inputs of a field: reads the section and gives the field of the list its two blocks. Without memory the field stays as it is */
 static void near readHistory(struct sectionHead *head, struct section *section)
 {
 	register unsigned block;
@@ -319,7 +321,7 @@ static void near readHistory(struct sectionHead *head, struct section *section)
 	inputField far *field;
 
 	if ((block = allocHandle(head->size)) == NO_HANDLE) return;
-	from = lockHandle(block);
+	from = fixHandle(block);
 	readAll(contextFile, (char far *)from, head->size);
 	if ((texts = allocHandle(from->textsSize)) != NO_HANDLE) {
 		if ((starts = allocHandle(from->startsSize)) == NO_HANDLE) freeHandle(texts);
@@ -338,13 +340,14 @@ static void near readHistory(struct sectionHead *head, struct section *section)
 	freeHandle(block);
 }
 
+/* reads one of the two lists of SAVEDWIN.H into a new block: 0 the closed windows, 1 those of the desktop */
 static void near readSavedWindows(register struct sectionHead *head, register int which)
 {
 	unsigned handle;
 
 	usedInList[which] = 0;
 	if ((handle = savedHandle[which] = allocHandle(head->size)) != NO_HANDLE) {
-		readAll(contextFile, lockHandle(handle), head->size);
+		readAll(contextFile, fixHandle(handle), head->size);
 		usedInList[which] = head->size;
 		unfixHandle(handle);
 		unlockHandle(handle);
@@ -387,7 +390,7 @@ next:
 				unsigned block;
 				if ((place = extendOutputList(&movedBlockText, head.size)) != 0) {
 					block = FP_SEG(place);
-					readAll(contextFile, (char far *)lockHandle(block) + FP_OFF(place), head.size);
+					readAll(contextFile, (char far *)fixHandle(block) + FP_OFF(place), head.size);
 					unfixHandle(block);
 					unlockHandle(block);
 				}
@@ -399,7 +402,7 @@ next:
 			case WINDOWS_OF_FILES: {
 				unsigned handle = *(unsigned *)section->data = allocHandle(head.size);
 				if (handle != NO_HANDLE) {
-					readAll(contextFile, lockHandle(handle), head.size);
+					readAll(contextFile, fixHandle(handle), head.size);
 					unfixHandle(handle);
 					unlockHandle(handle);
 					if ((unsigned *)section->data == &projectItems) dropAllWindows();
@@ -424,7 +427,7 @@ next:
 				char far *place;
 				if ((place = extendOutputList(&movedBlockText, head.size)) != 0) {
 					block = FP_SEG(place);
-					readAll(contextFile, (char far *)lockHandle(block) + FP_OFF(place), head.size);
+					readAll(contextFile, (char far *)fixHandle(block) + FP_OFF(place), head.size);
 					unfixHandle(block);
 					unlockHandle(block);
 				}
@@ -449,7 +452,7 @@ next:
 				unsigned table = FP_SEG(breakpoints);
 				resizeHandle(table, head.size);
 				readAll(contextFile, handleAddress(table), head.size);
-				breakpointCount = (blockSize(table) - 2) / sizeof(struct breakpointRecord) - 1;
+				breakpointCount = (blockSize(table) - 2) / sizeof(struct breakpoint) - 1;
 				goto next;
 			}
 			default:
@@ -539,11 +542,11 @@ static int near writeHistory(register struct section *section)
 		section->size = head.textsSize + head.startsSize + sizeof(struct historyHead);
 		if (!writeBytes(contextFile, (char far *)section, HEAD_SIZE)) return -1;
 		if (!writeBytes(contextFile, (char far *)&head, sizeof(struct historyHead))) return -1;
-		good = writeBytes(contextFile, lockHandle(starts), head.startsSize);
+		good = writeBytes(contextFile, fixHandle(starts), head.startsSize);
 		unfixHandle(starts);
 		unlockHandle(starts);
 		if (!good) return -1;
-		good = writeBytes(contextFile, lockHandle(texts), head.textsSize);
+		good = writeBytes(contextFile, fixHandle(texts), head.textsSize);
 		unfixHandle(texts);
 		unlockHandle(texts);
 		if (!good) return -1;
@@ -596,7 +599,7 @@ static int near writeSections(struct section *section)
 					block = text;
 					data = detachFirstBlock(&text);
 					section->size = blockSize(block) - FP_OFF(data);
-					data = (char far *)lockHandle(block) + FP_OFF(data);
+					data = (char far *)fixHandle(block) + FP_OFF(data);
 					failed = !WRITE_HEAD() || !WRITE_DATA(data);
 					freeHandle(block);
 				}
@@ -610,7 +613,7 @@ static int near writeSections(struct section *section)
 			if ((unsigned *)section->data == &desktopWindows) packWindows();
 			if (*(unsigned *)section->data != 0) {
 				section->size = blockSize(*(unsigned *)section->data);
-				failed = !WRITE_HEAD() || !WRITE_DATA(lockHandle(*(unsigned *)section->data));
+				failed = !WRITE_HEAD() || !WRITE_DATA(fixHandle(*(unsigned *)section->data));
 				unfixHandle(*(unsigned *)section->data);
 				unlockHandle(*(unsigned *)section->data);
 			}
@@ -620,7 +623,7 @@ static int near writeSections(struct section *section)
 				section->size = usedInList[0];
 				failed = !WRITE_HEAD();
 				if (!failed) {
-					failed = !WRITE_DATA(lockHandle(savedHandle[0]));
+					failed = !WRITE_DATA(fixHandle(savedHandle[0]));
 					unfixHandle(savedHandle[0]);
 					unlockHandle(savedHandle[0]);
 				}
@@ -631,7 +634,7 @@ static int near writeSections(struct section *section)
 				section->size = usedInList[1];
 				failed = !WRITE_HEAD();
 				if (!failed) {
-					failed = !WRITE_DATA(lockHandle(savedHandle[1]));
+					failed = !WRITE_DATA(fixHandle(savedHandle[1]));
 					unfixHandle(savedHandle[1]);
 					unlockHandle(savedHandle[1]);
 				}
@@ -650,7 +653,7 @@ static int near writeSections(struct section *section)
 					block = text;
 					data = detachFirstBlock(&text);
 					section->size = blockSize(block) - FP_OFF(data);
-					data = (char far *)lockHandle(block) + FP_OFF(data);
+					data = (char far *)fixHandle(block) + FP_OFF(data);
 					failed = !WRITE_HEAD() || !WRITE_DATA(data);
 					freeHandle(block);
 				}
@@ -683,7 +686,7 @@ static int near writeSections(struct section *section)
 
 			if (!saveBreakpoints) break;
 			data = handleAddress(FP_SEG(breakpoints));
-			section->size = (breakpointCount + 1) * sizeof(struct breakpointRecord) + 2;
+			section->size = (breakpointCount + 1) * sizeof(struct breakpoint) + 2;
 			failed = !WRITE_HEAD() || !WRITE_DATA(data);
 			break;
 		}
@@ -735,9 +738,10 @@ static struct section *near listOfFile(register int number)
 	return &sections[i];
 }
 
+/* has the project other options than its file, another list of files, or changed notes? */
 int projectChangesToSave(void)
 {
-	return listUnequal(listOfFile(PROJECT_LIST), oldProjectCheck) || mustSaveProject || readState(projectNotes) & TEXT_CHANGED;
+	return listUnequal(listOfFile(PROJECT_LIST), oldProjectCheck) || mustSaveProject || readState(projectNotes) & TEXT_MODIFIED;
 }
 
 /* bug (read, not run): returns an unset number when the file cannot be made */
@@ -774,6 +778,7 @@ int readConfigurationFromFile(void)
 
 /* ---- the desktop */
 
+/* the name of a project with .DSK */
 static void near desktopNameOf(char *to, char *name)
 {
 	splitName(name);
@@ -784,12 +789,12 @@ static void near desktopNameOf(char *to, char *name)
 /* windowsToo: first makes the records of the windows that are open; closeWindows: then closes them */
 void saveDesktopFile(int closeWindows, register int windowsToo)
 {
-	if (windowsToo) saveAll(0);
+	if (windowsToo) keepAll(0);
 	if (*projectName != 0) {
 		statusText = savingDesktopStatus;
 		refreshStatus(-1);
 		if (createFile(contextDesktopName, contextTitle, contextVersion)) writeSections(listOfFile(DESKTOP_LIST));
-		if (closeWindows && windowsToo) saveAll(1);
+		if (closeWindows && windowsToo) keepAll(1);
 	}
 }
 
@@ -813,6 +818,7 @@ static void near leaveDesktop(register char *name)
 
 /* ---- the project */
 
+/* writes the project file when a project is open and it has something to save. Always DONE */
 int saveProject(void)
 {
 	if (*projectName != 0 && projectChangesToSave()) {
@@ -829,6 +835,8 @@ int saveProject(void)
 	return DONE;
 }
 
+/* reads the desktop file NAME when there is one: the lists of windows, the former inputs, the watches and breakpoints, and the text of the
+   clipboard with the place of its window */
 void readDesktopOf(register char *name)
 {
 	struct saved far *record;
@@ -853,9 +861,11 @@ void readDesktopOf(register char *name)
 
 #define NOT_OPENED	0		/* what openProject() has done */
 #define OPENED		1
-#define STOPPED_BY_USER		2		/* by the user */
+#define STOPPED_BY_USER		2		/* at the question about a text that has changed */
 
-/* closes the project that is open, and opens this one, or a new one when there is no such file. Returns a command */
+/* closes the project that is open, and opens this one, or a new one when there is no such file. A name with * or ? goes
+   through the file dialog first. Returns DONE when the user leaves that dialog, the command of reopenAllKept() when the project is read, else -1.
+   bug (read, not run): when the user leaves the dialog, *result is not set: see loadProjectByName() */
 static int near openProject(char *name, register int *result)
 {
 	int version;
@@ -870,7 +880,7 @@ static int near openProject(char *name, register int *result)
 		*result = STOPPED_BY_USER;
 		return -1;
 	}
-	restoreDebugger();
+	programReset();
 	*result = OPENED;
 	if (*projectName != 0) {
 		packWholeProject();
@@ -907,7 +917,7 @@ static int near openProject(char *name, register int *result)
 					findATranslator("~Import Librarian", 0);
 				}
 				anyProjectLoaded = 1;
-				readTransfers();
+				countInstalledPrograms();
 				updateMenuTitles();
 				return reopenAllKept();
 			}
@@ -921,7 +931,9 @@ static int near openProject(char *name, register int *result)
 	return -1;
 }
 
-/* a project with a name of its own; goes to its directory */
+/* a project with a name of its own; goes to its directory.
+   bug (read, not run): the user leaves the dialog of Project|Open project: result has then what the stack had, and with a 1 there the IDE goes to
+   the directory of the project that is still open; and withoutProject stays 0 though no project may be open */
 int loadProjectByName(char *name)
 {
 	int command, result;
@@ -963,6 +975,7 @@ int commandCloseProject(void)
 	return command;
 }
 
+/* Project|Open project */
 int commandOpenProject(void)
 {
 	noNameChosen = 0;
@@ -975,6 +988,8 @@ int commandOpenProject(void)
 
 /* ---- all of them */
 
+/* saves what the options of Auto save name: the project, the texts of the editor (with ASK_FOR_FILES the user is asked for each that has changed), the desktop with
+   SAVE_DESKTOP, and the configuration when it has changed. -1: the user has stopped it */
 int saveFilesAndDesktop(register int how, int windowsToo)
 {
 	if (autoSaveProject) saveProject();
@@ -990,6 +1005,7 @@ int saveFilesAndDesktop(register int how, int windowsToo)
 
 /* ---- former inputs */
 
+/* frees the former inputs of one field */
 static void near dropHistory(inputField far *field)
 {
 	register unsigned texts, starts;
@@ -1005,6 +1021,7 @@ static void near dropHistory(inputField far *field)
 	if (starts != 0) freeHandle(starts);
 }
 
+/* of all fields that the desktop file keeps, and of two that it does not keep */
 void dropHistories(void)
 {
 	register struct section *section;

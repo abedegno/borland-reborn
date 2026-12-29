@@ -5,9 +5,9 @@
 #include <dir.h>
 #include "DATA.H"
 #include "OVL.H"
-struct Argument { struct Argument far *next; char text[1]; };
-struct search_entry { unsigned char reserved[2]; struct search_entry far *next; char far *directory; };
-struct LineBuffer { struct LineBuffer far *next; char far *text; };
+struct Argument { struct Argument far *next; char text[1]; };      /* an extra TASM argument (NameEntry of OPTIONS.C, which makes the list) */
+struct search_entry { unsigned char reserved[2]; struct search_entry far *next; char far *directory; };    /* a -L directory (PathNode of OPTIONS.C); the first word is never set */
+struct LineBuffer { struct LineBuffer far *next; char far *text; };     /* the text of one response file */
 struct ModelLibraries { char near *startup; char near *runtime; char near *math; };
 typedef int (near pascal *PathCallback)(char far *);
 extern struct ModelLibraries near DOS_LIBRARIES[6],WINDOWS_LIBRARIES[6];

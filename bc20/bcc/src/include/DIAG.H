@@ -9,6 +9,8 @@ struct TokenRecord {
     unsigned int kind;
     unsigned char flags;
     unsigned int location[3];
+#define LOC_LINE 1          /* location[LOC_LINE]: the source line */
+#define LOC_COLUMN 2        /* location[LOC_COLUMN]: the column */
     unsigned int name;
     unsigned char payload[8];
 };

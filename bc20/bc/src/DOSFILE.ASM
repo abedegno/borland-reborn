@@ -13,8 +13,8 @@ _DATA	segment	word public 'DATA'
 	extrn	slash:byte			; SWITCHAR.C
 _DATA	ends
 _BSS	segment	word public 'BSS'
-	extrn	lastDirectory:byte		; DS:95B6: what currentDirectory got last, without drive
-	extrn	lastDirectoryDrive:byte		; DS:95F6: and for which drive
+	extrn	lastDirectory:byte		; what currentDirectory got last, without drive
+	extrn	lastDirectoryDrive:byte		; and for which drive
 	public	sizeOfFile
 sizeOfFile	dd	?		; what fileExists found
 _BSS	ends
@@ -983,6 +983,6 @@ seekFile	endp
 DOSFILE_TEXT	ends
 ; Behind the code: TASM then writes the fixups of the calls after the others, and the .EXE has its relocations in that order
 	extrn	DOS_CALL:far			; DOSVIDEO.ASM: INT 21h
-	extrn	askForDisk:far			; 0496:0523: 0 when the user gives up
+	extrn	askForDisk:far			; 0 when the user gives up
 	extrn	farAddress:far			; HANDLES.ASM
 	end

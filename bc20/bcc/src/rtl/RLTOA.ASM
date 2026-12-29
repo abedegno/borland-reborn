@@ -1,7 +1,7 @@
 ; /* target: CODE_40_RLTOA */
 ; /* opts: /ml */
 ;
-; CODE_40:0084..00CC, Borland run-time library (hand-written assembly):
+; Borland run-time library (hand-written assembly):
 ; number-to-decimal wrappers around RAHELP's cores (RTL_ULTOA_CORE unsigned,
 ; RTL_LTOA_CORE signed), which take the value in DX:AX and the buffer in
 ; ES:DI.  Far pascal.

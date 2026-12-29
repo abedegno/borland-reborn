@@ -25,8 +25,8 @@ extern unsigned int STRING_POOL_SEG;
 extern unsigned char CURRENT_OWNER_TAG;
 #ifdef IDE
 /* the IDE's file functions, which also write to an editor window's text; see IDE.H */
-extern int far pascal IDE_CREATE(unsigned int far *,unsigned int,int);              /* 12B5:00C8 */
-extern int far pascal IDE_WRITE(int,unsigned int far *,unsigned int,unsigned int);  /* 12B5:014C */
+extern int far pascal IDE_CREATE(unsigned int far *,unsigned int,int);
+extern int far pascal IDE_WRITE(int,unsigned int far *,unsigned int,unsigned int);
 #endif
 extern int far pascal RTL_CREAT(char far *,unsigned int);
 extern void far pascal POOL_INIT(unsigned int far *,unsigned int);
@@ -36,6 +36,7 @@ extern int far pascal RTL_CLOSE(int);
 extern int far pascal DELETE_FILE(char far *);
 extern void far cdecl REPORT_FATAL(int,...);
 void far pascal OUTPUT_CHAR(char value);
+#define OUTPUT_BUFFER_SIZE 4096         /* bytes in the output buffer */
 #ifdef IDE
 #define WRITE_BUFFER(size) IDE_WRITE(OUTPUT_FILE_HANDLE,&OUTPUT_BUFFER_SEG,0,size)
 #else
@@ -43,23 +44,22 @@ void far pascal OUTPUT_CHAR(char value);
 #endif
 /* Create name for writing and set up the 4096-byte buffer.  The buffer is
    allocated under CURRENT_OWNER_TAG: the default heap owner tag is
-   switched for the POOL_INIT call and then put back.  The variable option
-   holds the saved tag.  Returns the handle, or -1 if the file could not be
-   created (ASMTEXT and ASMCODE report that); the buffer is set up either
-   way. */
+   switched for the POOL_INIT call and then put back.  Returns the handle,
+   or -1 if the file could not be created (ASMTEXT and ASMCODE report that);
+   the buffer is set up either way. */
 int far pascal CREATE_OUTPUT_FILE(char far *name)
 {
-    unsigned int option;
+    unsigned int saved_tag;
 #ifdef IDE
     unsigned int segment=FP_SEG(name);
     OUTPUT_FILE_HANDLE=IDE_CREATE(&segment,FP_OFF(name),0);
 #else
     OUTPUT_FILE_HANDLE=RTL_CREAT(name,0);
 #endif
-    option=GET_DEFAULT_OWNER_TAG();
+    saved_tag=GET_DEFAULT_OWNER_TAG();
     SET_DEFAULT_OWNER_TAG(CURRENT_OWNER_TAG);
-    POOL_INIT(&OUTPUT_BUFFER_SEG,4096);
-    SET_DEFAULT_OWNER_TAG(option);
+    POOL_INIT(&OUTPUT_BUFFER_SEG,OUTPUT_BUFFER_SIZE);
+    SET_DEFAULT_OWNER_TAG(saved_tag);
     OUTPUT_BUFFER_FILL=0;
     return OUTPUT_FILE_HANDLE;
 }
@@ -75,8 +75,8 @@ void far pascal OUTPUT_CHAR(char value)
 {
     ((char far *)MK_FP(OUTPUT_BUFFER_SEG,0))[OUTPUT_BUFFER_FILL]=value;
     ++OUTPUT_BUFFER_FILL;
-    if(OUTPUT_BUFFER_FILL>=4096) {
-        if(WRITE_BUFFER(4096)!=4096) {
+    if(OUTPUT_BUFFER_FILL>=OUTPUT_BUFFER_SIZE) {
+        if(WRITE_BUFFER(OUTPUT_BUFFER_SIZE)!=OUTPUT_BUFFER_SIZE) {
             OUTPUT_BUFFER_FILL=0;
             REPORT_FATAL(MSG_ERROR_WRITING_OUTPUT);
         }

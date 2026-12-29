@@ -21,7 +21,7 @@
 #include <dos.h>
 
 /* The pool's descriptor, as in INITPOOL.H. */
-struct PoolBank { unsigned int segment,capacity,used,extra; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };
 /* 14-byte slot; bytes 12..13 are not accessed by this unit. */
 struct SourceFileRecord { unsigned int key,flag,serial,mark,context,next; };
 

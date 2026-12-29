@@ -1,7 +1,7 @@
 ; /* target: CODE_40_RAE41 */
 ; /* opts: /ml */
 ;
-; CODE_40:0001..002E, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; near: DX:AX /= 10, remainder in SI; uses BX, CX, DI.
 
 DGROUP		group	_DATA,_BSS

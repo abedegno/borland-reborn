@@ -4,8 +4,9 @@
 	include	LINKER.INC
 
 CODE_BEGIN
-; BUILTIN_NAMES: pieces of messages; the three words are the sizes of a relocation's texts (indexed with BX).
-BUILTIN_NAMES	db	18h, 0, 38h, 0, 38h, 0, ' in module ', 0, ' and ', 0	;@05780
+; MODULE_ENTRY_SIZES: three words, the length of a MODULE_ENTRY by its MD_DEBUG_KIND (0: 18h, 2 and 4: 38h), which the walks over the
+; module entries add; then two pieces of messages, ' in module ' (+6) and ' and ' (+12h).
+MODULE_ENTRY_SIZES	db	18h, 0, 38h, 0, 38h, 0, ' in module ', 0, ' and ', 0	;@05780
 ; BUILTIN_SYMBOLS: the linker's own names: segments, classes and groups, the symbols it defines itself (`__SEGTABLE__`, `__EXEDATE__`,
 ; `_edata`) and those of the floating-point fixups. PREDEFINED_NAMES has the variable of each name (PREDEFINED_NAME_REC). In protected
 ; mode they are a segment of their own (NAMES_SEGMENT in LINKER.INC).
@@ -139,7 +140,7 @@ REFILL_DISPATCH:	call READ_MORE_INPUT	;@059A4
 ; BAD_RECORD, SKIP_TYPDEF, LEAVE_REST_OF_RECORD: entries of the record tables for record types TLINK
 ; does not handle.  All three skip the record: BAD_RECORD (an unknown type) and SKIP_TYPDEF are
 ; NOPs that fall into LEAVE_REST_OF_RECORD, which counts it in SKIPPED_RECORD_COUNT, a count that is
-; cleared once, before pass 1, but never read.  So an unknown record type is not reported.
+; cleared once, before pass 1, but never read.  So an unknown record type is not reported (seen by running).
 BAD_RECORD:	nop	;@059A9
 ; SKIP_TYPDEF: entry for TYPDEF (8Eh): falls into LEAVE_REST_OF_RECORD, as BAD_RECORD does.
 SKIP_TYPDEF:	nop	;@059AA
@@ -291,7 +292,7 @@ ADD_SCALED:	shl	dx, 1	;@05C58
 	adc	dx, dx	;@05C6D
 	ret	;@05C6F
 ; DEFINE_EXEINFO_SYMBOLS: (a phase of PERFORM_LINK) look up __SEGTABLE__, __SEGTABEND__,
-; __EXENAME__ and __EXEDATE__ (LOOK_UP_SYMBOL; their symbol entries in SEGTABLE_NAME..EXEDATE_NAME,
+; __EXENAME__ and __EXEDATE__ (LOOK_UP_SYMBOL; their symbol entries in SEGTABLE_SYMBOL..EXEDATE_SYMBOL,
 ; values 1/2/4/8 in OVERLAY_PUBLICS_FOUND). If any is found, make an 18h-byte module record named
 ; OVRINFO and a segment _EXEINFO_ of class OVRINFO (ACBP 68h) in it, kept in EXEINFO_SEGMENT, and
 ; define each found symbol in that segment and module (SYF_EXTERNAL cleared).
@@ -300,28 +301,28 @@ DEFINE_EXEINFO_SYMBOLS:	mov	word ptr ds:[OVERLAY_PUBLICS_FOUND], 0	;@05C70
 	mov	ah, 0	;@05C79
 	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@05C7B
 	call	LOOK_UP_SYMBOL	;@05C7F
-	mov	word ptr ds:[SEGTABLE_NAME], bx	;@05C82
+	mov	word ptr ds:[SEGTABLE_SYMBOL], bx	;@05C82
 	jb	@@1	;@05C86
 	or	word ptr ds:[OVERLAY_PUBLICS_FOUND], 1	;@05C88
 @@1:	mov	si, offset BUILTIN_SYMBOLS+84h	;@05C8D
 	mov	ah, 0	;@05C90
 	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@05C92
 	call	LOOK_UP_SYMBOL	;@05C96
-	mov	word ptr ds:[SEGTABEND_NAME], bx	;@05C99
+	mov	word ptr ds:[SEGTABEND_SYMBOL], bx	;@05C99
 	jb	@@2	;@05C9D
 	or	word ptr ds:[OVERLAY_PUBLICS_FOUND], 2	;@05C9F
 @@2:	mov	si, offset BUILTIN_SYMBOLS+9Eh	;@05CA4
 	mov	ah, 0	;@05CA7
 	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@05CA9
 	call	LOOK_UP_SYMBOL	;@05CAD
-	mov	word ptr ds:[EXENAME_NAME], bx	;@05CB0
+	mov	word ptr ds:[EXENAME_SYMBOL], bx	;@05CB0
 	jb	@@3	;@05CB4
 	or	word ptr ds:[OVERLAY_PUBLICS_FOUND], 4	;@05CB6
 @@3:	mov	si, offset BUILTIN_SYMBOLS+0AAh	;@05CBB
 	mov	ah, 0	;@05CBE
 	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@05CC0
 	call	LOOK_UP_SYMBOL	;@05CC4
-	mov	word ptr ds:[EXEDATE_NAME], bx	;@05CC7
+	mov	word ptr ds:[EXEDATE_SYMBOL], bx	;@05CC7
 	jb	@@4	;@05CCB
 	or	word ptr ds:[OVERLAY_PUBLICS_FOUND], 8	;@05CCD
 @@4:	cmp	word ptr ds:[OVERLAY_PUBLICS_FOUND], 0	;@05CD2
@@ -379,19 +380,19 @@ DEFINE_EXEINFO_SYMBOLS:	mov	word ptr ds:[OVERLAY_PUBLICS_FOUND], 0	;@05C70
 	mov	word ptr ds:[EXEINFO_SEGMENT], di	;@05D4A
 	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 1	;@05D4E
 	je	@@8	;@05D54
-	mov	bx, word ptr ds:[SEGTABLE_NAME]	;@05D56
+	mov	bx, word ptr ds:[SEGTABLE_SYMBOL]	;@05D56
 	call	@@12	;@05D5A
 @@8:	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 2	;@05D5D
 	je	@@9	;@05D63
-	mov	bx, word ptr ds:[SEGTABEND_NAME]	;@05D65
+	mov	bx, word ptr ds:[SEGTABEND_SYMBOL]	;@05D65
 	call	@@12	;@05D69
 @@9:	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 4	;@05D6C
 	je	@@10	;@05D72
-	mov	bx, word ptr ds:[EXENAME_NAME]	;@05D74
+	mov	bx, word ptr ds:[EXENAME_SYMBOL]	;@05D74
 	call	@@12	;@05D78
 @@10:	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 8	;@05D7B
 	je	@@11	;@05D81
-	mov	bx, word ptr ds:[EXEDATE_NAME]	;@05D83
+	mov	bx, word ptr ds:[EXEDATE_SYMBOL]	;@05D83
 	call	@@12	;@05D87
 @@11:	ret	;@05D8A
 @@12:	push	bx	;@05D8B
@@ -431,7 +432,7 @@ FIND_SYMBOL_DEBUG_SCOPE:	push	bp	;@05DA7
 	lea	di, [di+MODULE_POOLS]	;@05DCA
 	xor	bx, bx	;@05DCE
 	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]	;@05DD0
-	mov	bx, word ptr cs:BUILTIN_NAMES[bx]	;@05DD4
+	mov	bx, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@05DD4
 	add	bx, si	;@05DD9
 	mov	si, word ptr es:[si+MD_DEBUG_SCOPE_BASE]	;@05DDB
 	cmp	bx, word ptr [di+PL_FREE]	;@05DDF
@@ -634,14 +635,14 @@ RESOLVE_COMMUNALS:	push	bp	;@05E38
 	mov	word ptr ds:[MAX_MODULE_LOCALS], dx	;@05FD4
 @@13:	add	word ptr es:[di+MD_SYMBOL_COUNT], dx	;@05FD8
 	pop	dx	;@05FDC
-	add	word ptr es:[di+MD_DEBUG_BLOCK_COUNT], dx	;@05FDD
-	mov	dx, word ptr es:[di+MD_DEBUG_BLOCK_COUNT]	;@05FE1
+	add	word ptr es:[di+MD_COVERAGE_COUNT], dx	;@05FDD
+	mov	dx, word ptr es:[di+MD_COVERAGE_COUNT]	;@05FE1
 	cmp	dx, word ptr ds:[MAX_COVERAGE_RECORDS]	;@05FE5
 	jbe	@@14	;@05FE9
 	mov	word ptr ds:[MAX_COVERAGE_RECORDS], dx	;@05FEB
 @@14:	pop	dx	;@05FEF
-	add	word ptr es:[di+MD_EE_SIZE], dx	;@05FF0
-	mov	dx, word ptr es:[di+MD_EE_SIZE]	;@05FF4
+	add	word ptr es:[di+MD_COVERAGE_SIZE], dx	;@05FF0
+	mov	dx, word ptr es:[di+MD_COVERAGE_SIZE]	;@05FF4
 	cmp	dx, word ptr ds:[MAX_COVERAGE_OFFSETS]	;@05FF8
 	jbe	@@15	;@05FFC
 	mov	word ptr ds:[MAX_COVERAGE_OFFSETS], dx	;@05FFE
@@ -716,7 +717,7 @@ RESOLVE_COMMUNALS:	push	bp	;@05E38
 	mov	ax, MESSAGE_NAME_2	;@0609E
 	push	ax	;@060A1
 	push	cs	;@060A2
-	mov	ax, offset BUILTIN_NAMES+6	;@060A3
+	mov	ax, offset MODULE_ENTRY_SIZES+6	;@060A3
 	push	ax	;@060A6
 	OUTCALL	STRING_APPEND	;@060A7
 	pop	bx	;@060AC
@@ -1140,7 +1141,7 @@ PROCESS_MODULE:	push	si	;@063C9
 	jmp	short @@3	;@06415
 @@2:	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]	;@06417
 	mov	bh, 0	;@0641B
-	mov	bx, word ptr cs:BUILTIN_NAMES[bx]	;@0641D
+	mov	bx, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@0641D
 	push	si	;@06422
 	add	si, bx	;@06423
 	mov	word ptr [bp+PM_NEXT_MODULE], si	;@06425
@@ -1304,7 +1305,7 @@ PROCESS_MODULES:	xor	ax, ax	;@0653D
 	pop	si	;@0659F
 	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]	;@065A0
 	mov	bh, 0	;@065A4
-	add	si, word ptr cs:BUILTIN_NAMES[bx]	;@065A6
+	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@065A6
 	cmp	si, word ptr [di+PL_FREE]	;@065AB
 	jae	@@5	;@065AE
 	push	si	;@065B0
@@ -1858,7 +1859,7 @@ endif
 	mov	ax, MESSAGE_NAME_2	;@06A81
 	push	ax	;@06A84
 	push	cs	;@06A85
-	mov	ax, offset BUILTIN_NAMES+12h	;@06A86
+	mov	ax, offset MODULE_ENTRY_SIZES+12h	;@06A86
 	push	ax	;@06A89
 	OUTCALL	STRING_APPEND	;@06A8A
 	mov	di, MESSAGE_NAME_1	;@06A8F
@@ -2247,9 +2248,9 @@ CG_LAST_FRAME	equ	-1Ah	; the frame entry last allocated, FFFFh none (@06DC0, @06
 ; frame). Parts of a common segment share the leader's offset. In an old exe a data, stack
 ; or ghost segment that leads its combined segment but is not first in its frame also gets a
 ; kind FEh frame holding its offset (see SPLIT_FRAME_BASES). Records EDATA_SEGMENT and
-; END_SEGMENT (DOSSEG), FIRST_OVERLAY_SEGMENT (the first overlay frame) and, if still unset,
+; END_SEGMENT (DOSSEG), FIRST_OVERLAY_FRAME (the first overlay frame) and, if still unset,
 ; STACK_SEGMENT. A frame over 64K once a group has been seen is error M_GROUP_OVER_64K, given
-; once (LINK_ERROR_FLAGS 4).
+; once (LINK_ERROR_FLAGS 4). bug (seen by running): also when the frame is in no group; the message names the last group.
 ASSIGN_FRAMES:	push	bp	;@06DA9
 	mov	bp, sp	;@06DAA
 	sub	sp, 1Ah	;@06DAC
@@ -2444,9 +2445,9 @@ endif
 	mov	byte ptr es:[di+GE_KIND], al	;@06FCE
 	cmp	al, 3	;@06FD2
 	jl	@@21	;@06FD4
-	cmp	word ptr ds:[FIRST_OVERLAY_SEGMENT], -1	;@06FD6
+	cmp	word ptr ds:[FIRST_OVERLAY_FRAME], -1	;@06FD6
 	jne	@@21	;@06FDB
-	mov	word ptr ds:[FIRST_OVERLAY_SEGMENT], di	;@06FDD
+	mov	word ptr ds:[FIRST_OVERLAY_FRAME], di	;@06FDD
 @@21:	mov	bx, word ptr [bp+CG_GROUP_NAME]	;@06FE1
 	mov	word ptr es:[di+GE_GROUP_NAME], bx	;@06FE4
 	cmp	bx, -1	;@06FE8
@@ -2656,7 +2657,7 @@ LAYOUT_FRAMES:	push	bp	;@0718B
 @@4:	add	si, 14h	;@071E3
 @@5:	cmp	si, word ptr ds:[GROUP_TABLE_END]	;@071E6
 	jae	@@2	;@071EA
-	cmp	si, word ptr ds:[FIRST_OVERLAY_SEGMENT]	;@071EC
+	cmp	si, word ptr ds:[FIRST_OVERLAY_FRAME]	;@071EC
 	jne	@@6	;@071F0
 	call	@@1	;@071F2
 @@6:	LOADTAB	es, <GROUP_TABLE_SEG>	;@071F5
@@ -2998,7 +2999,7 @@ FINISH_DEBUG_HEADER:	push	bp	;@074A5
 	je	@@3	;@074EE
 	push	dx	;@074F0
 	push	ax	;@074F1
-	mov	di, OVL_ENTRY_OFFSET+2	;@074F2
+	mov	di, NB02_SIGNATURE	;@074F2
 	push	di	;@074F5
 	push	ds	;@074F6
 	pop	es	;@074F7
@@ -3187,7 +3188,7 @@ WRITE_EXE_HEADER:	mov	ax, word ptr ds:[IMAGE_LAST_PAGE]	;@075DB
 ; (EXEINFO_SEGMENT; nothing if it is absent or its SD_ACBP is FFh) for the overlay manager's publics
 ; (OVERLAY_PUBLICS_FOUND), counting on from its own SD_LENGTH. With __SEGTABLE__/__SEGTABEND__:
 ; WANT_SEGMENT_TABLE, 8 bytes and one EXE relocation (GE_RELOC_COUNT, MD_RELOC_COUNT, EXE_RELOC_COUNT)
-; for each resident frame (NE_SEGMENT_COUNT, or GE_NUMBER-1 of FIRST_OVERLAY_SEGMENT); __SEGTABEND__
+; for each resident frame (NE_SEGMENT_COUNT, or GE_NUMBER-1 of FIRST_OVERLAY_FRAME); __SEGTABEND__
 ; gets the offset after them. Then 12 bytes for the file name (__EXENAME__, WANT_PROGRAM_NAME) and 4
 ; for the date (__EXEDATE__), always reserved. Sets SD_LENGTH and raises the frame's GE_SIZE to match.
 PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0	;@076F0
@@ -3211,7 +3212,7 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0	;@076F0
 	mov	ax, word ptr ds:[NE_SEGMENT_COUNT]	;@07734
 	push	bx	;@07737
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@07738
-	mov	bx, word ptr ds:[FIRST_OVERLAY_SEGMENT]	;@0773C
+	mov	bx, word ptr ds:[FIRST_OVERLAY_FRAME]	;@0773C
 	cmp	bx, -1	;@07740
 	je	@@3	;@07743
 	mov	ax, word ptr es:[bx+GE_NUMBER]	;@07745
@@ -3233,17 +3234,17 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0	;@076F0
 	add	dx, ax	;@0776C
 	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 2	;@0776E
 	je	@@4	;@07774
-	mov	di, word ptr ds:[SEGTABEND_NAME]	;@07776
+	mov	di, word ptr ds:[SEGTABEND_SYMBOL]	;@07776
 	call	@@8	;@0777A
 @@4:	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 4	;@0777D
 	je	@@5	;@07783
 	mov	word ptr ds:[WANT_PROGRAM_NAME], 1	;@07785
-	mov	di, word ptr ds:[EXENAME_NAME]	;@0778B
+	mov	di, word ptr ds:[EXENAME_SYMBOL]	;@0778B
 	call	@@8	;@0778F
 @@5:	add	dx, 0Ch	;@07792
 	test	word ptr ds:[OVERLAY_PUBLICS_FOUND], 8	;@07795
 	je	@@6	;@0779B
-	mov	di, word ptr ds:[EXEDATE_NAME]	;@0779D
+	mov	di, word ptr ds:[EXEDATE_SYMBOL]	;@0779D
 	call	@@8	;@077A1
 @@6:	add	dx, 4	;@077A4
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@077A7
@@ -3283,7 +3284,7 @@ CHECK_OVERLAY_MANAGER:	mov	si, offset BUILTIN_SYMBOLS+92h	;@077D3
 	je	@@3	;@077FA
 @@1:	mov	word ptr ds:[OVRTRAP_FRAME], 0FFFFh	;@077FC
 	mov	word ptr ds:[OVRTRAP_OFFSET], 0FFFFh	;@07802
-	cmp	word ptr ds:[FIRST_OVERLAY_SEGMENT], -1	;@07808
+	cmp	word ptr ds:[FIRST_OVERLAY_FRAME], -1	;@07808
 	je	@@2	;@0780D
 	xor	cx, cx	;@0780F
 	push	cx	;@07811
@@ -4116,7 +4117,7 @@ SEGTABLE_ENTRY:	push	si	;@08000
 ; WRITE_PROGRAM_NAME: write 12 bytes of the output file's name from after its last backslash at
 ; __EXENAME__ in _EXEINFO_; with __EXEDATE__ also today's date from DOS (EXE_DATE_MONTH_DAY,
 ; EXE_DATE_YEAR, 4 bytes) at __EXEDATE__.
-WRITE_PROGRAM_NAME:	mov	bx, word ptr ds:[EXENAME_NAME]	;@0804E
+WRITE_PROGRAM_NAME:	mov	bx, word ptr ds:[EXENAME_SYMBOL]	;@0804E
 	push	bx	;@08052
 	and	bx, 3	;@08053
 	shl	bx, 1	;@08056
@@ -4157,7 +4158,7 @@ WRITE_PROGRAM_NAME:	mov	bx, word ptr ds:[EXENAME_NAME]	;@0804E
 	int	21h	;@080AE
 	mov	word ptr ds:[EXE_DATE_MONTH_DAY], dx	;@080B0
 	mov	word ptr ds:[EXE_DATE_YEAR], cx	;@080B4
-	mov	bx, word ptr ds:[EXEDATE_NAME]	;@080B8
+	mov	bx, word ptr ds:[EXEDATE_SYMBOL]	;@080B8
 	push	bx	;@080BC
 	and	bx, 3	;@080BD
 	shl	bx, 1	;@080C0
@@ -4216,7 +4217,7 @@ WRITE_OVERLAY_WORD:	mov	dx, word ptr ds:[OVRTRAP_FRAME]	;@08137
 @@1:	ret	;@08151
 ; OVERLAY_STUB_HEADER: write the 32-byte header (670h-68Fh) at the start of the stub segment of the
 ; overlay frame BX (DI its first segment): INT 3Fh, the overlay's offset from the first overlay
-; (OVERLAY_STUB_FRAME), its size, its relocation bytes, and how many 5-byte stub entries follow.
+; (FIRST_OVERLAY_PARAGRAPH), its size, its relocation bytes, and how many 5-byte stub entries follow.
 OVERLAY_STUB_HEADER:	push	ax	;@08152
 	push	bx	;@08153
 	push	cx	;@08154
@@ -4230,7 +4231,7 @@ OVERLAY_STUB_HEADER:	push	ax	;@08152
 	mov	ax, word ptr es:[bx+GE_PARAGRAPH]	;@08167
 	mov	cl, byte ptr es:[bx+GE_PARAGRAPH_HI]	;@0816B
 	mov	ch, 0	;@0816F
-	sub	ax, word ptr ds:[OVERLAY_STUB_FRAME]	;@08171
+	sub	ax, word ptr ds:[FIRST_OVERLAY_PARAGRAPH]	;@08171
 	sbb	cl, ch	;@08175
 	mov	ch, 4	;@08177
 @@1:	shl	ax, 1	;@08179
@@ -4306,11 +4307,11 @@ OVERLAY_STUB_ENTRIES:	push	ax	;@081C3
 	pop	bx	;@08224
 	pop	ax	;@08225
 	ret	;@08226
-; OVERLAY_DATA_SIZE: DX:AX = the bytes from the first overlay (FIRST_OVERLAY_SEGMENT, 16 *
+; OVERLAY_DATA_SIZE: DX:AX = the bytes from the first overlay (FIRST_OVERLAY_FRAME, 16 *
 ; GE_PARAGRAPH) to the end of the image (IMAGE_SIZE), rounded up to a paragraph; 0 with no overlays.
 OVERLAY_DATA_SIZE:	push	bx	;@08227
 	push	cx	;@08228
-	mov	bx, word ptr ds:[FIRST_OVERLAY_SEGMENT]	;@08229
+	mov	bx, word ptr ds:[FIRST_OVERLAY_FRAME]	;@08229
 	cmp	bx, -1	;@0822D
 	jne	@@1	;@08230
 	sub	ax, ax	;@08232
@@ -4352,7 +4353,7 @@ WRITE_FBOV_HEADER:	push	si	;@0825B
 @@1:	add	dx, word ptr ds:[HEADER_PARAGRAPHS]	;@08282
 	mov	ax, 10h	;@08286
 	mul	dx	;@08289
-	mov	bx, word ptr ds:[FIRST_OVERLAY_SEGMENT]	;@0828B
+	mov	bx, word ptr ds:[FIRST_OVERLAY_FRAME]	;@0828B
 	cmp	bx, -1	;@0828F
 	je	@@2	;@08292
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@08294
@@ -4372,12 +4373,12 @@ WRITE_FBOV_HEADER:	push	si	;@0825B
 	pop	di	;@082BF
 	pop	si	;@082C0
 	ret	;@082C1
-; WRITE_OVERLAY_STUBS: for each overlay frame from FIRST_OVERLAY_SEGMENT on, its stub header and
+; WRITE_OVERLAY_STUBS: for each overlay frame from FIRST_OVERLAY_FRAME on, its stub header and
 ; stub entries; then the FBOV header, which is also written with no overlays when the overlay
 ; manager's segment table is wanted (WANT_SEGMENT_TABLE).
 WRITE_OVERLAY_STUBS:	push	si	;@082C2
 	push	di	;@082C3
-	mov	bx, word ptr ds:[FIRST_OVERLAY_SEGMENT]	;@082C4
+	mov	bx, word ptr ds:[FIRST_OVERLAY_FRAME]	;@082C4
 	cmp	bx, -1	;@082C8
 	jne	@@1	;@082CB
 	cmp	word ptr ds:[WANT_SEGMENT_TABLE], 1	;@082CD
@@ -4393,7 +4394,7 @@ WRITE_OVERLAY_STUBS:	push	si	;@082C2
 	mov	word ptr ds:[STUB_HEADER_INT3F], ax	;@082E5
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@082E8
 	mov	ax, word ptr es:[bx+GE_PARAGRAPH]	;@082EC
-	mov	word ptr ds:[OVERLAY_STUB_FRAME], ax	;@082F0
+	mov	word ptr ds:[FIRST_OVERLAY_PARAGRAPH], ax	;@082F0
 @@2:	mov	di, word ptr es:[bx+GE_FIRST_SEGMENT]	;@082F3
 	call	OVERLAY_STUB_HEADER	;@082F7
 	call	OVERLAY_STUB_ENTRIES	;@082FA
@@ -4629,7 +4630,7 @@ endif
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@084CA
 	je	@@4	;@084CF
 	mov	word ptr ds:[RELOC_ENTRY_SIZE], 8	;@084D1
-	mov	word ptr ds:[RELOC_ENTRY_BUFFER], OVL_ENTRY_TYPE	;@084D7
+	mov	word ptr ds:[RELOC_ENTRY_BUFFER], NE_RELOC_TYPE	;@084D7
 	call	FETCH_STUB_EXE	;@084DD
 	jmp	short @@5	;@084E0
 @@4:	mov	word ptr ds:[RELOC_ENTRY_SIZE], 2	;@084E2
@@ -4704,7 +4705,7 @@ endif
 	and	ax, ax	;@08596
 	je	@@9	;@08598
 	inc	ax	;@0859A
-@@9:	mov	word ptr ds:[NE_MODULE_REF_COUNT], ax	;@0859B
+@@9:	mov	word ptr ds:[NE_IMPORTED_NAMES_SIZE], ax	;@0859B
 @@10:	cmp	byte ptr ds:[OVERLAYS_PRESENT], 1	;@0859E
 	jne	@@11	;@085A3
 	call	CHECK_OVR_PREPARE	;@085A5

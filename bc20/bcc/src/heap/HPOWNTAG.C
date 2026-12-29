@@ -35,8 +35,14 @@ unsigned char far pascal _loadds ALLOCATE_OWNER_TAG(void)
        found.  Then set it (or 8000h, rotated back into place) and turn the
        word and bit position into the tag number in AL. */
     asm cld
+#ifdef IDE
+    asm nosmart     /* compiled with -B there: TASM would make mov of lea */
+#endif
     asm lea dx,OWNER_TAG_BITMAP+32
     asm lea si,OWNER_TAG_BITMAP
+#ifdef IDE
+    asm smart
+#endif
 next_word:
     asm lodsw
     if(_AX!=0xFFFF) {

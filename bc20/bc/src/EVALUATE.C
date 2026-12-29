@@ -195,7 +195,7 @@ void setEvaluationPlace(textPlace place)
 int expressionAsText(char far *text, char far *result, int far *isChangeable, int sideEffects, textPlace place, int unused)
 {
 	unsigned node;
-	int letter;
+	int flag;
 	unsigned toMember;
 	char options;
 	register unsigned lowered;
@@ -262,41 +262,41 @@ int expressionAsText(char far *text, char far *result, int far *isChangeable, in
 		for (; *p; p++) {
 			switch (TOLOWER(*p)) {
 			case 'c':
-				letter = SHOW_CHARS;
+				flag = SHOW_CHARS;
 				break;
 			case 'd':
-				letter = SHOW_DECIMAL;
+				flag = SHOW_DECIMAL;
 				break;
 			case 'f':
-				letter = 0;
+				flag = 0;
 				digitsWanted = RTL_ATOI(p + 1);
 				while (IS_DIGIT(p[1])) p++;
 				break;
 			case 'm':
-				letter = SHOW_MEMORY;
+				flag = SHOW_MEMORY;
 				break;
 			case 'p':
-				letter = SHOW_AREA;
+				flag = SHOW_AREA;
 				break;
 			case 'r':
-				letter = SHOW_NAMES;
+				flag = SHOW_NAMES;
 				break;
 			case 's':
-				letter = SHOW_TEXT;
+				flag = SHOW_TEXT;
 				break;
 			case 'h':
 			case 'x':
-				letter = SHOW_HEX;
+				flag = SHOW_HEX;
 				break;
 			default:
 				INPUT_INDEX = (unsigned)p;
 				_REPORT_ERROR(MSG_BAD_FORMAT);
 			}
-			if (letter & showFlags) {
+			if (flag & showFlags) {
 				INPUT_INDEX = (unsigned)p;
 				_REPORT_ERROR(MSG_BAD_FORMAT);
 			}
-			showFlags |= letter;
+			showFlags |= flag;
 			if (showFlags & SHOW_MEMORY)
 				if (CAN_BE_REPEATED(lowered))
 					;
@@ -664,7 +664,7 @@ unsigned addBaseClass(unsigned type, unsigned class, unsigned offset, int isVirt
 	return base;
 }
 
-/* of a symbol in a register, by its number: the register's place in `registers'; for a byte 16 more, and 1 more for its high half */
+/* of a symbol in a register, by its number: the register's place in `registers'; a high half is 1 more than its word */
 char registerPlaces[] = {
 	0, 4, 6, 2, 24, 8, 10, 12,	/* AX CX DX BX SP BP SI DI */
 	0, 4, 6, 2, 1, 5, 7, 3,		/* AL CL DL BL AH CH DH BH */

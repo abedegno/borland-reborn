@@ -7,18 +7,17 @@
    both).  Returns the handle.  Used for source and include files
    (lexer/INPUT.C), configuration files (CONFIG), precompiled headers
    (PCH) and the driver. */
-/* CODE_30:0001..0020, Borland run-time library _open with pascal calling:
+/* Borland run-time library _open with pascal calling:
    DOS 3Dh with the access mode in AL; returns the handle, or -1 with errno
-   set.  The unused register variable fd is why the function saves SI, as
-   the original does.
+   set.  The unused register variable fd is why the function saves SI.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_OPEN(char far *path,int mode)
 {
-    register int fd;
+    register int fd;        /* match: not used; makes the function save SI */
     asm mov al,byte ptr mode
     asm push ds
     asm lds dx,path

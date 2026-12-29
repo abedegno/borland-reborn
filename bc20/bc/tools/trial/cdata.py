@@ -241,13 +241,14 @@ shutil = __import__('shutil'); shutil.rmtree(OUT, ignore_errors=True); os.makedi
 for x in L:
     for n, line, why in VALUE:
         if n in [m for m, _ in x.labels]: x.lines = ['\t\t' + line]; x.len = size(x.lines[0]); print('start value or size of the IDE:', n, line)
+MODULES = parts.rows(TABLES + '/datamodules.tsv') if os.path.exists(TABLES + '/datamodules.tsv') else []; CUT = [r[1] for r in MODULES if r[0] == 'cut']; JOIN = [r[1].split() for r in MODULES if r[0] == 'join']
 place = sorted((x for x in L if x.len and x.shift is not None), key=lambda x: x.at + x.shift); pieces = []; last = None; dropped = []
 for x in place:
     a = x.at + x.shift; e = a + x.len; r = 'DATA' if a < BC_BSS else 'BSS'
     if not free(a, e): dropped.append(x); continue
     if last and a < last[1]:
         print('overlap at %04X: %s' % (a, ' '.join(n for n, _ in x.labels))); dropped.append(x); continue
-    if last and last[0] == r and last[1] == a and last[2] == x.shift: pieces[-1].append(x)
+    if last and last[0] == r and last[1] == a and last[2] == x.shift and not any(n in CUT for n, _ in x.labels): pieces[-1].append(x)
     else: pieces.append([x])
     last = r, e, x.shift
 EQU = lambda x: [z.split()[0] for z in x.lines if re.match(r'\w+\s+equ\s', z)]
@@ -286,7 +287,27 @@ for i, l in enumerate(pieces):
     out += ['\tpublic\t%s' % n for x in l for n in [n for n, _ in x.labels] + EQU(x)] + body + ['%s\tends' % r, '\tend']
     name = 'CD%s%04X.ASM' % (r[1], a); open(os.path.join(OUT, name), 'w', encoding='latin1', newline='').write('\r\n'.join(out) + '\r\n')
     rows_.append(CD + '/%s\t%s=DS:%04X\n' % (name, r, a))
-open(HOME + '/cdata.tsv', 'w').writelines(rows_); different.close()
+def joined(texts):
+    """one module of several: the first one's head, each name declared once, the data one behind the other"""
+    ext, pub, body, head = collections.OrderedDict(), [], [], None
+    for t in texts:
+        l = t.replace('\r', '').split('\n'); k = next(i for i, z in enumerate(l) if re.match(r'_DATA\s+segment', z)); e = max(i for i, z in enumerate(l) if re.match(r'_DATA\s+ends', z))
+        far = [z for z in l[:k] if re.match(r'\s+extrn', z)]
+        if head is None: head = [z for z in l[:k] if z not in far] + [l[k]]
+        for z in far + l[k + 1:e]:
+            m = re.match(r'\s+(extrn|public)\s+(\w+)(.*)', z)
+            if not m: body.append(z)
+            elif m[1] == 'public': pub.append(m[2])
+            else: ext.setdefault(m[2], (z, z in far))
+    ext = {n: v for n, v in ext.items() if n not in pub}
+    return '\r\n'.join(head[:-1] + [z for z, f in ext.values() if f] + head[-1:] + [z for z, f in ext.values() if not f] + ['\tpublic\t' + n for n in pub] + body + ['_DATA\tends', '\tend']) + '\r\n'
+gone = []
+for l in JOIN:                                              # pieces, or sources of src/data, that were one module
+    have = {r.rstrip('\n').split('=DS:')[-1]: r.split('\t')[0] for r in rows_ + ['\t'.join(z[:2]) for z in parts.rows(TABLES + '/link.tsv') if '/cdata/' not in z[0] and z[1].startswith('_DATA=DS:')]}
+    if any(z not in have for z in l): print('not joined, no piece at', [z for z in l if z not in have]); continue
+    t = joined([open(os.path.join(ROOT, 'bc20', have[z]), encoding='latin1', newline='').read() for z in l]); name = 'CDJ%s.ASM' % l[0]
+    open(os.path.join(OUT, name), 'w', encoding='latin1', newline='').write(t); gone += [have[z] for z in l]; rows_ = [r for r in rows_ if r.split('\t')[0] not in gone] + [CD + '/%s\t_DATA=DS:%s\n' % (name, l[0])]
+open(HOME + '/cdata.tsv', 'w').writelines(rows_); different.close(); open(HOME + '/joined.txt', 'w').write('\n'.join(gone))
 print(len(pieces), 'pieces;', dict(total), 'bytes; without a place:', sum(x.len for x in unknown), 'bytes in', len(unknown), '; places of other sources:', sum(x.len for x in dropped))
 for o in OWN: print('%04X %s: %s in BCC.EXE, %s in BC.EXE' % o)
 print('near functions found by their code:', deduced)

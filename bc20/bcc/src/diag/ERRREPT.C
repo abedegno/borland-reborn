@@ -10,21 +10,22 @@
    with code 2 to ERROR_JUMP_BUFFER, which ends the compile of the file (COMPILE_ONE_FILE
    in OPTIONS.C). Driver code that must always show a message sets the limits to 0 first.
    The printf arguments follow error on the stack; arguments points at them.
-   BC.EXE, the IDE, has its own function (12EC:104E), which adds the message to the message
+   BC.EXE, the IDE, has its own function, which adds the message to the message
    window; it is one source with that window and is not recovered. */
 #include "DATA.H"
 extern int DIAGNOSTIC_COUNT,ERROR_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];
 extern void near pascal BCC_FORMAT_DIAGNOSTIC(char far *,char far *,unsigned int);
 extern void far pascal LONG_JUMP(void far *,int);
-void far cdecl REPORT_ERROR(int error,...)   /* prints and counts an error */
+#define MSG_TOO_MANY_MESSAGES 61    /* Too many error or warning messages */
+void far cdecl REPORT_ERROR(int error,...)
 {
     char far *arguments=(char far *)&error+sizeof(error);
     BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,error);
     ++ERROR_COUNT;
     ++DIAGNOSTIC_COUNT;
     if(OPTION_ERROR_LIMIT && (int)OPTION_ERROR_LIMIT<=ERROR_COUNT) {
-        BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,61);
+        BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,MSG_TOO_MANY_MESSAGES);
         ++ERROR_COUNT;
         LONG_JUMP(ERROR_JUMP_BUFFER,2);
     }

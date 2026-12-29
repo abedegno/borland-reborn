@@ -1,4 +1,4 @@
-/* PROJECT.H: the project: its files, and what these depend on (1281, PROJITEM.C) */
+/* PROJECT.H: the project: its files, and what these depend on (PROJITEM.C) */
 #ifndef PROJECT_H
 #define PROJECT_H
 #include "EDITOR.H"
@@ -13,8 +13,8 @@
 
 /* flags of a file */
 #define ITEM_HIDDEN	0x0001		/* not in the project window; goes when the project is saved */
-#define ITEM_OVERLAY	0x0008
-#define OWN_OPTIONS	0x0010
+#define ITEM_OVERLAY	0x0008		/* this one and the next three: Project|Local options */
+#define OWN_OPTIONS	0x0010		/* the options are not those that its translator has in Options|Transfer */
 #define NO_DEBUG_INFO	0x0020
 #define NOT_LINKED	0x0040
 #define ITEM_LAST	0x8000		/* the record behind the last file */
@@ -51,18 +51,18 @@ struct projectFile {
 #define SET_FLAGS		0x0004
 #define SET_DEPENDENCIES	0x0008
 
-extern unsigned itemTexts;			/* DS:28C6: handles */
-extern unsigned itemWindows;			/* DS:28C8 */
-extern unsigned desktopWindows;			/* DS:28CA: windows for the desktop file; see packWindows() */
-extern int currentItem;				/* DS:28CC: or one of the next three */
+extern unsigned itemTexts;			/* handles */
+extern unsigned itemWindows;
+extern unsigned desktopWindows;			/* windows for the desktop file; see packWindows() */
+extern int currentItem;				/* or one of the next three */
 #define NOT_BEGUN	(-1)
 #define EDITED_FILE	(-2)			/* no project: the file in the editor on top */
 #define NO_CURRENT_ITEM		(-3)
-extern unsigned knownFiles;			/* DS:9FD0 */
-extern char mustSaveProject;			/* DS:9FD2 */
-extern int newDependencies;			/* DS:9FD4: of the file that is being compiled */
-extern unsigned projectItems;			/* DS:9FD6 */
-extern char projectName[];			/* DS:894C: empty when there is none */
+extern unsigned knownFiles;			/* handle of the pool with the files that were read, and with the lists of what each item depends on */
+extern char mustSaveProject;			/* the files or what is kept of them are not as the project file has them */
+extern int newDependencies;			/* of the file that is being compiled */
+extern unsigned projectItems;			/* handle of the array of struct projectItem, or 0 */
+extern char projectName[];			/* empty when there is none */
 
 /* match: in the order of the overlay's stub. The linker takes these names by a key, and two with the same key as they are declared */
 extern int condenseWindowState(struct projectFile far *file);

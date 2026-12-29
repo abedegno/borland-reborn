@@ -1,4 +1,4 @@
-/* SHOWVAL.H: the debugger works out expressions and shows values and names as text: SHOWVAL.C (1329). The text goes to a place in memory whose segment may
+/* SHOWVAL.H: the debugger works out expressions and shows values and names as text: SHOWVAL.C. The text goes to a place in memory whose segment may
    move, or stops at its end with an error for SET_JUMP */
 #ifndef SHOWVAL_H
 #define SHOWVAL_H
@@ -12,17 +12,17 @@
 #define resultIsError		ownResultIsError
 #define resultText		ideResultText
 
-extern unsigned dsOfIde;			/* DS:A956: DS, for a text in DGROUP */
-extern int (far *growOutput)(void);		/* DS:A95A: called when the text is full: gives the number of bytes more, or 0. Or 0 */
-extern unsigned far *outputSegment;		/* DS:A95E: where the segment of the text is */
-extern char far *endOfOutput;			/* DS:A962: only the offset counts */
-extern char near *outputAt;			/* DS:A966: the next character goes here */
-extern char valueText[256];			/* DS:B962 */
+extern unsigned dsOfIde;			/* DS, for a text in DGROUP */
+extern int (far *growOutput)(void);		/* called when the text is full: gives the number of bytes more, or 0. Or 0 */
+extern unsigned far *outputSegment;		/* where the segment of the text is */
+extern char far *endOfOutput;			/* only the offset counts */
+extern char near *outputAt;			/* the next character goes here */
+extern char valueText[256];
 
-extern signed char digitsWanted;			/* DS:A94B: from the format behind the expression: 2 to 18, or another number */
-extern int resultIsError;				/* DS:A94C: -1 before, 1: resultText is a message */
-extern char far *resultText;				/* DS:A94E: where the evaluator writes */
-extern unsigned numberOfValues;				/* DS:A954: from the format; 0: one value */
+extern signed char digitsWanted;			/* from the format behind the expression: 2 to 18, or another number */
+extern int resultIsError;				/* -1 before, 1: resultText is a message */
+extern char far *resultText;				/* where the evaluator writes */
+extern unsigned numberOfValues;				/* from the format; 0: one value */
 
 /* ---- SHOWVAL.C */
 extern void far *findAddress(unsigned node);

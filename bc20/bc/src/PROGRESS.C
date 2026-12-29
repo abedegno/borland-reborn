@@ -29,15 +29,11 @@
 #include "DEBUGGER.H"
 #include "MAINLOOP.H"
 
-extern int STATUS_FILE_CHANGED;
-
 #define TITLE_COLUMN	2
 #define MAIN_FILE_LINE	2
 #define COLUMNS_LINE	5
 #define HINT_LINE	11
 #define KEY_COLUMN	20		/* "Press any key", behind the hint */
-
-#define NOTHING_ASKED	(-126)
 
 int progressReady;		/* the texts for a compile, or for a link, are in the window */
 int linking;
@@ -45,11 +41,13 @@ int lastTold;
 int linkPass;
 int STATUS_FILE_CHANGED;
 
+/* a text in the lowest line of the window */
 void showHint(char *text)
 {
 	writeInColour(1, HINT_LINE, text, boxes[STATUS_WINDOW].colours[SELECTED_COLOUR]);
 }
 
+/* how it has ended, and a blinking "Press any key" behind it */
 static void near showEnd(char *text)
 {
 	showStatusWindow();
@@ -57,6 +55,8 @@ static void near showEnd(char *text)
 	writeInColour(KEY_COLUMN, HINT_LINE, pressAnyKey, boxes[STATUS_WINDOW].colours[SELECTED_COLOUR] | BLINKING);
 }
 
+/* opens the window, or brings it to the front, with the text for what is done first: the check of the files, but for TO_BUILD and TO_LINK.
+   NOTHING_DONE: only the window */
 void openProgress(register int purpose)
 {
 	register char *text;
@@ -75,6 +75,7 @@ void openProgress(register int purpose)
 	}
 }
 
+/* the titles of the lines with the numbers */
 static void near showFrame(void)
 {
 	showStatusWindow();
@@ -86,6 +87,7 @@ static void near showFrame(void)
 	showHint(breakHint);
 }
 
+/* puts the texts for a compile into the window, when they are not there yet */
 void prepareStatusWindow(int purpose)
 {
 	if (!progressReady) {
@@ -100,7 +102,7 @@ void prepareStatusWindow(int purpose)
 	}
 }
 
-/* takes away what belongs to one file */
+/* between two files: the first line says again that the files are checked, and what belongs to one file is taken away */
 void showCheckText(register int purpose)
 {
 	register char *text;
@@ -123,6 +125,7 @@ void showCheckText(register int purpose)
 	clearTail();
 }
 
+/* the name of the file that is made now, and empty places for its numbers */
 void showCurrentFile(char *name)
 {
 	char text[FILE_WIDTH + 2];
@@ -140,8 +143,9 @@ void showCurrentFile(char *name)
 	STOP_COMPILING(0);
 }
 
-/* The key that closes the window can be a command already. TO_RUN: the program can be started; when there are messages, their window
-   comes to the top */
+/* says how it has ended, waits for a key and closes the window. Returns what the IDE does next: TO_RUN, the program can be started (no key
+   then); ORDER_QUIT in batch mode (no key either); DONE after Esc; PART_MESSAGES after a plain key; or the order that the key is, and
+   with messages their window opens for it too */
 int closeProgress(int state)
 {
 	register int next;
@@ -160,7 +164,7 @@ int closeProgress(int state)
 	showEnd(text);
 	if (state == TO_RUN && mayLink && !mistakesMade) next = TO_RUN;
 	else {
-		next = NOTHING_ASKED;
+		next = ORDER_QUIT;
 		if (!batchMode) {
 			statusText = statusForState();
 			helpNumber = HC_PROGRESS_WINDOW;
@@ -172,18 +176,19 @@ int closeProgress(int state)
 	dropOpenBox(STATUS_WINDOW);
 	goToFirstFileMessage();
 	drawMessages();
-	if (next != DONE && next != NOTHING_ASKED) {
+	if (next != DONE && next != ORDER_QUIT) {
 		if (next < 0 && messagesMade) openMessages();
-		if (next == 4) {
+		if (next == PART_MESSAGES) {
 			if (messagesMade) {
 				openMessages();
-				next = 4;
+				next = PART_MESSAGES;
 			} else next = DONE;
 		}
 	}
 	return next;
 }
 
+/* the window as it is while the linker works on PROGRAM */
 void showLinkerTitles(char *program)
 {
 	usePage(boxes[STATUS_WINDOW].page);
@@ -198,6 +203,7 @@ void showLinkerTitles(char *program)
 	linkPass = 1;
 }
 
+/* a step behind the link, by another program: the window gets its title */
 void beginStep(char *title)
 {
 	usePage(boxes[STATUS_WINDOW].page);
@@ -206,6 +212,7 @@ void beginStep(char *title)
 	progressReady = 1;
 }
 
+/* empties the two lines with the names of files */
 void clearStepLines(void)
 {
 	writeAt(TITLE_COLUMN, MAIN_FILE_LINE, "");
@@ -214,6 +221,7 @@ void clearStepLines(void)
 	clearTail();
 }
 
+/* nothing had to be made: "PROGRAM is up to date" */
 void tellNothingToDo(char *program)
 {
 	usePage(boxes[STATUS_WINDOW].page);
@@ -245,6 +253,7 @@ static unsigned far roomInDos(void)
 #define LEFT_INFO	3		/* the two columns of the dialog */
 #define RIGHT_INFO	33
 
+/* draws the text of the dialog File|Get info: a control of it has this function */
 void drawInfo(void far *control, int event)
 {
 	unsigned long room;

@@ -464,7 +464,7 @@ extern unsigned int far pascal MAKE_CAST_NODE(unsigned int,unsigned int);
 unsigned int far pascal ANALYZE_DOT_STAR(register unsigned int node)
 {
     unsigned int address;
-    unsigned int target;   /* bug (read, not run): read without a value on one path below */
+    unsigned int target;   /* always has a value below: only a near pointer to a member gets past the test of the kind */
     register unsigned int right;
     EXPR_W(node,EXPR_LEFT)=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(EXPR_W(node,EXPR_LEFT),0,0));
     if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==0) return REPORT_EXPR_ERROR_PLAIN(0,node);

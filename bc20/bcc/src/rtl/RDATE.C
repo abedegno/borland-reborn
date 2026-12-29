@@ -10,7 +10,7 @@
    (ti_min, ti_hour, ti_hund, ti_sec).  RMAIN13C calls both once at start
    up to fill CURRENT_DATE and CURRENT_TIME (probably for __DATE__ and
    __TIME__). */
-/* Segment 0A8B:000C..0035 (CODE_26 through CODE_27:0005), Borland run-time library getdate (DOS 2Ah) and
+/* Borland run-time library getdate (DOS 2Ah) and
    gettime (DOS 2Ch) with pascal calling; each stores CX and DX from DOS
    into the structure.
    Written the way Borland wrote its DOS-call run-time functions (.CAS

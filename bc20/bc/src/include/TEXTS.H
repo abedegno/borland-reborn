@@ -3,124 +3,124 @@
 #define TEXTS_H
 
 extern char far monthNames[12][4];
-extern const char far pressEsc[];			/* 12A6:011A */
-extern const char far continueAsk[];			/* 12A6:012C */
-extern const char far noFileName[];			/* 12A6:013A */
-extern const char far invalidDirectory[];		/* 12A6:0148 */
-extern const char far fileCreationError[];		/* 12A6:0163 */
-extern const char far fileWriteError[];			/* 12A6:0177 */
-extern const char far fileCloseError[];			/* 12A6:0195 */
-extern const char far fileReadOnly[];			/* 12A6:01A6 */
-extern const char far invalidBreakpoint[];		/* 12A6:01B8 */
-extern const char far inModule[];			/* 12A6:01D1 */
-extern const char far insertBreakpointAsk[];		/* 12A6:01DE */
-extern const char far clearBreakpointsAsk[];		/* 12A6:0201 */
-extern const char far tooManyBreakpoints[];		/* 12A6:0243 */
-extern const char far blankLine[];			/* 12A6:0258 */
-extern const char far cannotFindFile[];			/* 12A6:02A9 */
-extern const char far cannotAccess[];			/* 12A6:02BA */
-extern const char far programTerminated[];		/* 12A6:02C8 */
-extern const char far lineTooComplex[];			/* 12A6:02DC */
-extern const char far userBreak[];			/* 12A6:0301 */
-extern const char far andTerminated[];			/* 12A6:030D */
-extern const char far inText[];				/* 12A6:0322 */
-extern const char far noDebugInfoAtStart[];		/* 12A6:0327 */
-extern const char far noDebugInfoAsk[];			/* 12A6:0353 */
-extern const char far noCodeForLine[];			/* 12A6:036E */
-extern const char far fileNotInProgram[];		/* 12A6:038E */
-extern const char far dosExecError[];			/* 12A6:03AD */
-extern const char far programTooBig[];			/* 12A6:03C3 */
-extern const char far notAnExe[];			/* 12A6:042A */
-extern const char far badDebugInfo[];			/* 12A6:0437 */
-extern const char far cannotLoad[];			/* 12A6:044A */
-extern const char far cannotRunWindows[];		/* 12A6:0456 */
-extern const char far pathNotFound[];			/* 12A6:0473 */
-extern const char far sourceModifiedAsk[];		/* 12A6:0482 */
-extern const char far symbolNotFound[];			/* 12A6:049D */
-extern const char far watchTitle[];			/* 12A6:04AE */
-extern const char far messageTitle[];			/* 12A6:04B6 */
-extern const char far outputTitle[];			/* 12A6:04C0 */
-extern const char far helpTitle[];			/* 12A6:04C9 */
-extern const char far cpuTitle[];			/* 12A6:04D0 */
-extern const char far inspectTitle[];			/* 12A6:04D6 */
-extern const char far projectWindowName[];		/* 12A6:04E0 */
-extern const char far compilingTitle[];			/* 12A6:04EA */
-extern const char far unexpectedEnd[];			/* 12A6:04F6 */
-extern const char far invalidConfigFile[];		/* 12A6:0511 */
-extern const char far cannotCreate[];			/* 12A6:052E */
-extern const char far cannotWriteTo[];			/* 12A6:053C */
-extern const char far minorVersion[];			/* 12A6:054C */
-extern const char far useAnywayAsk[];			/* 12A6:056A */
-extern const char far invalidHelpFile[];		/* 12A6:0577 */
-extern const char far wrongHelpVersion[];		/* 12A6:058A */
-extern const char far evaluateTitle[];			/* 12A6:05AA */
-extern const char far newValueTitle[];			/* 12A6:05B5 */
-extern const char far resultTitle[];			/* 12A6:05C1 */
-extern const char far cannotModify[];			/* 12A6:05CA */
-extern const char far notInRange[];			/* 12A6:05DC */
-extern const char far overwriteAsk[];			/* 12A6:0624 */
-extern const char far changedOverwriteAsk[];		/* 12A6:063E */
-extern const char far configSaveError[];		/* 12A6:067C */
-extern const char far notSavedAsk[];			/* 12A6:0697 */
-extern const char far changedReloadAsk[];		/* 12A6:06AA */
-extern const char far compilerTitle[];			/* 12A6:06E1 */
-extern const char far illegalFileName[];		/* 12A6:0701 */
-extern const char far fileReadError[];			/* 12A6:0715 */
-extern const char far loadingTitle[];			/* 12A6:0720 */
-extern const char far savingTitle[];			/* 12A6:072A */
-extern const char far cannotOpen[];			/* 12A6:0733 */
-extern const char far searchNotFound[];			/* 12A6:0743 */
-extern const char far replaceAsk[];			/* 12A6:075C */
-extern const char far noRoomForWatch[];			/* 12A6:0775 */
-extern const char far addWatchTitle[];			/* 12A6:0792 */
-extern const char far editWatchTitle[];			/* 12A6:079E */
-extern const char far emulatorLibrary[];		/* 12A6:07AB */
-extern const char far graphicsLibrary[];		/* 12A6:07B3 */
-extern const char far fp87Library[];			/* 12A6:07C0 */
-extern const char far mathLibrary[];			/* 12A6:07C9 */
-extern const char far cLibrary[];			/* 12A6:07D4 */
-extern const char far startupObject[];			/* 12A6:07DC */
-extern const char far fullStartupObject[];		/* 12A6:07E5 */
-extern const char far windowsStartupObject[];		/* 12A6:07EF */
-extern const char far dllStartupObject[];		/* 12A6:07F9 */
-extern const char far windowsLibrary[];			/* 12A6:0803 */
-extern const char far importLibrary[];			/* 12A6:080E */
-extern const char far overlayLibrary[];			/* 12A6:0819 */
-extern const char far transferOutputTitle[];		/* 12A6:0825 */
-extern const char far projectNotesTitle[];		/* 12A6:0836 */
-extern const char far clipboardTitle[];			/* 12A6:0845 */
-extern const char far editTitle[];			/* 12A6:08FC */
-extern const char far userScreenTitle[];		/* 12A6:0904 */
-extern const char far closedTitle[];			/* 12A6:0925 */
-extern const char far amText[];				/* 12A6:092F */
-extern const char far lastBranch[];			/* 12A6:0932 */
-extern const char far lastBranchShort[];		/* 12A6:0936 */
-extern const char far noFiles[];			/* 12A6:0939 */
-extern const char far tooManyEditors[];			/* 12A6:0942 */
-extern const char far tooManyToTile[];			/* 12A6:095B */
-extern const char far mouseTestLine[];			/* 12A6:097C */
-extern const char far noRoomForHistory[];		/* 12A6:0998 */
-extern const char far commandLineTooLong[];		/* 12A6:09BC */
-extern const char far sideKick[];			/* 12A6:09D5 */
-extern const char far translatorMissing[];		/* 12A6:09DE */
-extern const char far executableMissing[];		/* 12A6:09F9 */
-extern const char far filterMissing[];			/* 12A6:0A12 */
-extern const char far cannotOpenTemporary[];		/* 12A6:0A27 */
-extern const char far redefineHotKey[];			/* 12A6:0A44 */
-extern const char far notInstalledAsk[];		/* 12A6:0A63 */
-extern const char far onlyOneDefinitionFile[];		/* 12A6:0A7D */
-extern const char far notBothRcAndRes[];		/* 12A6:0AA0 */
-extern const char far projectFull[];			/* 12A6:0AC0 */
-extern const char far noIncludeInformation[];		/* 12A6:0AE4 */
-extern const char far noIncludeFiles[];			/* 12A6:0B0A */
-extern const char far implibNeedsDef[];			/* 12A6:0B1B */
-extern const char far currentSettings[];		/* 12A6:0B3E */
-extern const char far linkerOutput[];			/* 12A6:0B4F */
-extern const char far prologEpilog[];			/* 12A6:0B5D */
-extern const char far modelText[];			/* 12A6:0B6B */
-extern const char far assumeSsEqualsDs[];		/* 12A6:0B71 */
-extern const char far graphicsLibraryAsk[];		/* 12A6:0B85 */
-extern const char far optionYes[];			/* 12A6:0B92 */
-extern const char far optionNo[];			/* 12A6:0B96 */
+extern const char far pressEsc[];
+extern const char far continueAsk[];
+extern const char far noFileName[];
+extern const char far invalidDirectory[];
+extern const char far fileCreationError[];
+extern const char far fileWriteError[];
+extern const char far fileCloseError[];
+extern const char far fileReadOnly[];
+extern const char far invalidBreakpoint[];
+extern const char far inModule[];
+extern const char far insertBreakpointAsk[];
+extern const char far clearBreakpointsAsk[];
+extern const char far tooManyBreakpoints[];
+extern const char far blankLine[];
+extern const char far cannotFindFile[];
+extern const char far cannotAccess[];
+extern const char far programTerminated[];
+extern const char far lineTooComplex[];
+extern const char far userBreak[];
+extern const char far andTerminated[];
+extern const char far inText[];
+extern const char far noDebugInfoAtStart[];
+extern const char far noDebugInfoAsk[];
+extern const char far noCodeForLine[];
+extern const char far fileNotInProgram[];
+extern const char far dosExecError[];
+extern const char far programTooBig[];
+extern const char far notAnExe[];
+extern const char far badDebugInfo[];
+extern const char far cannotLoad[];
+extern const char far cannotRunWindows[];
+extern const char far pathNotFound[];
+extern const char far sourceModifiedAsk[];
+extern const char far symbolNotFound[];
+extern const char far watchTitle[];
+extern const char far messageTitle[];
+extern const char far outputTitle[];
+extern const char far helpTitle[];
+extern const char far cpuTitle[];
+extern const char far inspectTitle[];
+extern const char far projectWindowName[];
+extern const char far compilingTitle[];
+extern const char far unexpectedEnd[];
+extern const char far invalidConfigFile[];
+extern const char far cannotCreate[];
+extern const char far cannotWriteTo[];
+extern const char far minorVersion[];
+extern const char far useAnywayAsk[];
+extern const char far invalidHelpFile[];
+extern const char far wrongHelpVersion[];
+extern const char far evaluateTitle[];
+extern const char far newValueTitle[];
+extern const char far resultTitle[];
+extern const char far cannotModify[];
+extern const char far notInRange[];
+extern const char far overwriteAsk[];
+extern const char far changedOverwriteAsk[];
+extern const char far configSaveError[];
+extern const char far notSavedAsk[];
+extern const char far changedReloadAsk[];
+extern const char far compilerTitle[];
+extern const char far illegalFileName[];
+extern const char far fileReadError[];
+extern const char far loadingTitle[];
+extern const char far savingTitle[];
+extern const char far cannotOpen[];
+extern const char far searchNotFound[];
+extern const char far replaceAsk[];
+extern const char far noRoomForWatch[];
+extern const char far addWatchTitle[];
+extern const char far editWatchTitle[];
+extern const char far emulatorLibrary[];
+extern const char far graphicsLibrary[];
+extern const char far fp87Library[];
+extern const char far mathLibrary[];
+extern const char far cLibrary[];
+extern const char far startupObject[];
+extern const char far fullStartupObject[];
+extern const char far windowsStartupObject[];
+extern const char far dllStartupObject[];
+extern const char far windowsLibrary[];
+extern const char far importLibrary[];
+extern const char far overlayLibrary[];
+extern const char far transferOutputTitle[];
+extern const char far projectNotesTitle[];
+extern const char far clipboardTitle[];
+extern const char far editTitle[];
+extern const char far userScreenTitle[];
+extern const char far closedTitle[];
+extern const char far amText[];
+extern const char far lastBranch[];
+extern const char far lastBranchShort[];
+extern const char far noFiles[];
+extern const char far tooManyEditors[];
+extern const char far tooManyToTile[];
+extern const char far mouseTestLine[];
+extern const char far noRoomForHistory[];
+extern const char far commandLineTooLong[];
+extern const char far sideKick[];
+extern const char far translatorMissing[];
+extern const char far executableMissing[];
+extern const char far filterMissing[];
+extern const char far cannotOpenTemporary[];
+extern const char far redefineHotKey[];
+extern const char far notInstalledAsk[];
+extern const char far onlyOneDefinitionFile[];
+extern const char far notBothRcAndRes[];
+extern const char far projectFull[];
+extern const char far noIncludeInformation[];
+extern const char far noIncludeFiles[];
+extern const char far implibNeedsDef[];
+extern const char far currentSettings[];
+extern const char far linkerOutput[];
+extern const char far prologEpilog[];
+extern const char far modelText[];
+extern const char far assumeSsEqualsDs[];
+extern const char far graphicsLibraryLabel[];
+extern const char far optionYes[];
+extern const char far optionNo[];
 
 #endif

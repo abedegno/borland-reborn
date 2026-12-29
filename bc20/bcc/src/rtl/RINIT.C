@@ -17,8 +17,8 @@
 /* context-helper-entry: RCTRL23.C RCTRL23 */
 /* context-call: 0x3 RCTRL23 CTRL_C_HANDLER_ENTRY */
 /* context-call: 0xB EXIT EXIT_BODY */
-/* Normal no-argument caller. The handler's carry result is ignored; EXIT
-   receives the original full WORD 0100h, not an invented byte formal. */
+/* Runs the Ctrl-C cleanup, whose carry result is ignored, and ends the program with
+   EXIT(0x100). */
 void far pascal LINE_HOOK(void)
 {
     RCTRL23();

@@ -25,7 +25,7 @@
    searches the hash chain and, if the name is new, copies it into the current pool
    bank. */
 
-struct PoolBank { unsigned int segment,capacity,used,extra; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };
 extern struct PoolBank near TEXT_BANKS[];
 extern unsigned int NAME_POOL_SEG,HASH_CHAIN_LINK_SEG;
 extern unsigned int NAME_HASH_TABLE[];
@@ -57,7 +57,7 @@ static struct NamePlace near pascal COPY_NAME_TO_BANK(char far *text,unsigned in
         CURRENT_BANK_INDEX++;
         bank++;
         bank->used=bank->capacity=1;
-        bank->extra=0;
+        bank->free_list=0;
         POOL_INIT(&bank->segment,1);
     }
     place.bank=bank;
@@ -127,7 +127,7 @@ static unsigned long near pascal COPY_NAME_TO_BANK(char far *text,unsigned int l
         CURRENT_BANK_INDEX++;
         bank++;
         bank->used=bank->capacity=1;
-        bank->extra=0;
+        bank->free_list=0;
         POOL_INIT(&bank->segment,1);
     }
     POOL_ALLOC(&bank->segment,length);

@@ -20,8 +20,6 @@
 #include "EDBUFFER.H"
 #include "PROJFILE.H"
 
-#define CANCELLED	(-1)
-
 int mouseReversed;		/* the dialog's buttonsSwapped */
 /* the double click's time as the dialog found it */
 static int oldClickTime;
@@ -71,7 +69,7 @@ void enterMouseOptions(void far *control, int event)
 
 int acceptMouseSettings(register int answer)
 {
-	if (answer == CANCELLED || answer == -1) doubleClickTime = oldClickTime;
+	if (answer == ANSWER_LEFT || answer == -1) doubleClickTime = oldClickTime;	/* match: the same number twice, here and below */
 	else {
 		setRightButton(rightButtonDoes);
 		buttonsSwapped = mouseReversed;
@@ -86,7 +84,7 @@ void enterEditorOptions(void far *control, int event)
 
 int leaveEditOptions(register int answer)
 {
-	if (answer != CANCELLED && answer != -1) {
+	if (answer != ANSWER_LEFT && answer != -1) {
 		dialogToEditor();
 		setTabSizes();
 	}
@@ -183,7 +181,7 @@ void drawMouseSpeed(void far *control, register int event)
 	endListPane(PANE_OF(control), 0);
 }
 
-/* the points that the user has typed go away: there is one before the text already */
+/* the dots that the user has typed go away: there is one before the text already */
 int checkDefaultExtension(void far *field, register int key, int event)
 {
 	register char *s;

@@ -1,17 +1,16 @@
 # kinds of corrections that tools/link.py makes in the objects, and how many are allowed; make trial lowers a number by itself, only --accept raises it. Names and classes of segments follow the sources
-address counted from another segment	3
+address counted from another segment	0
 empty data segment aligned to more than a word	0
 near reference to another part of one module	6
-order of the entries changed	96
-outside name replaced	154
+order of the entries changed	97
+outside name replaced	165
 public name added	80
 public name without an entry taken back	155
-relocations of C data turned round	1007
+relocations of C data turned round	1141
 segment by its own name	4
 segment with another class: @OVYDATA for CODE	2
 segment with another class: @OVYDATA for OVRCODE	0
 segment with another class: @OVYDATA for TLDATA	1
-segment with another class: OVRCODE for CODE	272
 segment with another class: OVRINFO for CODE	1
 segment with another class: code for CODE	8
-segment with another name	276
+segment with another name	112

@@ -10,6 +10,6 @@ struct PackedExprHeader {
     unsigned int type;
     struct SourceLocation location;
 };
-struct PoolBank { unsigned int segment,capacity,used,word6; };
+struct PoolBank { unsigned int segment,capacity,used,free_list; };
 extern unsigned int EXPR_POOL_SEG;
 #endif

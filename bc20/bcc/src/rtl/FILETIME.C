@@ -19,21 +19,21 @@
 #include <dos.h>
 #include <io.h>
 #include <dir.h>
-extern void far pascal GET_DTA(void far * far *);                /* 03A0:020E */
-extern void far pascal SET_DTA(void far *);                      /* 03A0:022C */
-extern int far pascal FIND_FILE(char far *,char next,int attrib);  /* 03A0:03B9: DOS 4Eh, or 4Fh when next is 1 */
-extern int far pascal OPEN_FILE(char far *,int mode);            /* 03A0:04F0 */
-extern void far pascal CLOSE_FILE(int);                          /* 03A0:0535 */
-extern void far DOS_CALL(void);                                  /* 02C3:0008: int 21h, watched for critical errors */
-extern int far pascal IN_EDITOR(char far *);                     /* 1205:0076 */
-extern long far pascal EDITOR_FILE_TIME(char far *);             /* 1205:010C */
-extern void far pascal SET_EDITOR_FILE_TIME(char far *,long);    /* 1205:0159 */
-extern char near * far pascal WINDOW_FILE_NAME(void far *);      /* 11F4:3150 */
-extern struct EditWindow far * far pascal farAddress(void far *);   /* 0AC8:0251: the address of a pointer whose segment is a handle */
+extern void far pascal GET_DTA(void far * far *);
+extern void far pascal SET_DTA(void far *);
+extern int far pascal FIND_FILE(char far *,char next,int attrib);  /* DOS 4Eh, or 4Fh when next is 1 */
+extern int far pascal OPEN_FILE(char far *,int mode);
+extern void far pascal CLOSE_FILE(int);
+extern void far DOS_CALL(void);                                  /* int 21h, watched for critical errors */
+extern int far pascal IN_EDITOR(char far *);
+extern long far pascal EDITOR_FILE_TIME(char far *);
+extern void far pascal SET_EDITOR_FILE_TIME(char far *,long);
+extern char near * far pascal WINDOW_FILE_NAME(void far *);
+extern struct EditWindow far * far pascal farAddress(void far *);   /* the address of a pointer whose segment is a handle */
 extern void far pascal HEAP_MODE_SET_BIT13(void far *);
 extern void far pascal RTL_GETDATE(struct date far *);
 extern void far pascal RTL_GETTIME(struct time far *);
-extern void far *EDITED_WINDOW;         /* DS:21BE (inferred) */
+extern void far *EDITED_WINDOW;         /* inferred */
 /* What is used here of a window's record and of the segment that holds a text. */
 struct EditWindow { char other[0x18]; unsigned int far *text; };
 struct EditText { char other[0x98]; unsigned char changed; };    /* bit 0: changed since it was saved (inferred) */

@@ -22,7 +22,7 @@ extern int abortPending, abortError;		/* DS:16DC 16DE: that call failed, and the
 /* ---- KEYTIMER.C (0BFF): keys are collected from the BIOS at every tick, too */
 extern void startKeyTimer(void);		/* 0BFF:0030 */
 extern void stopKeyTimer(void);			/* 0BFF:005C */
-extern int noBreaks;				/* DS:A070: above 0: not at the moment */
+extern int keyQueueBusy;				/* above 0: the queue of keys is in use, and the timer does not collect keys */
 
 /* ---- HARDERR.C (0D30) */
 typedef int (*errorHandler)(int error, int driveOrFlag, unsigned deviceSegment, unsigned deviceOffset);

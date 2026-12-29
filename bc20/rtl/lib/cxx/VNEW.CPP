@@ -9,7 +9,7 @@ typedef void (far *FarFunction)();
 
 /* The mode tells how to call the function, which is the last argument:
    bit 0: it is far        bit 1: it is pascal        bit 2: it takes far pointers */
-/* bug: the size of the array is multiplied in 16 bits, without a check. */
+/* bug (seen by running): the size of the array is multiplied in 16 bits, without a check. */
 extern "C" void far *_vector_new_(void far *array, unsigned size, int count, unsigned mode, ...)
 {
     va_list arguments;

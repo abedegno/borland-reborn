@@ -5,9 +5,9 @@
 #include "DATA.H"
 #include "OVL.H"
 
-/* The head of a pool: its segment and how much of it is in use. */
+/* A pool of heap/POOLS.C: its segment, capacity, bytes in use and list of freed items. */
 struct PoolBank {
-    unsigned int segment,spare,used,limit;
+    unsigned int segment,capacity,used,free_list;
 };
 
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);
@@ -38,9 +38,9 @@ extern unsigned int near SCALAR_TYPE_GRID[2][2][13];
 extern unsigned int far *BCC_TYPE_PTR;
 struct PseudoRegister {
     char near *name;
-    unsigned int flags;
+    unsigned int number;        /* the register's number for the back end */
     signed char type;
-    unsigned char reserved[2];
+    unsigned char debug_code[2];    /* the register's codes for the debugger (see SEGNAMES.H) */
 };
 extern struct PseudoRegister PSEUDO_REGISTER_TABLE[];
 struct Intrinsic {

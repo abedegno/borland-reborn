@@ -91,7 +91,7 @@ static int isDevice(char *name)
 	int i;
 	char *p, *device;
 
-	for (i = 0; i < 9; i++) {
+	for (i = 0; i < sizeof(devices) / sizeof(devices[0]); i++) {
 		p = name;
 		device = devices[i].name;
 		if (acceptPorts && devices[i].port) continue;
@@ -123,7 +123,7 @@ int splitPath(char far *path, char *drive, char *directory, char *name, char *ex
 	if (!path) goto done;
 	while (*path == ' ') path++;
 	text[0] = 0;
-	for (i = 0; i < 80; i++) {
+	for (i = 0; i < PATH_SIZE; i++) {
 		if ((_CX = path[i]) == 0) break;
 		if (_CL <= ' ' || findCharacter(notInNames, _CX)) {
 			wrong = 1;
@@ -553,7 +553,7 @@ static void near formatText(void near (*put)(int), char far *format, char _ss *a
 			if (left && missing > 0)
 				do put(fill); while (--missing);
 			break;
-		case 'X':
+		case 'X':					/* bug (read, not run): 0 gives no digit, only what fills the width */
 			if (isLong) value = *((long _ss *)arguments)++;
 			else value = *((unsigned _ss *)arguments)++;
 			while (value) {

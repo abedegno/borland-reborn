@@ -1,7 +1,6 @@
 /* target: seg038 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* KEYTABLE.C: what each key means to the menus and windows; KEYMAP.C has the functions. A file without code: that its segment is seg038 follows from
-   its data, between those of KEYQUEUE.ASM (seg037) and LOADPROG.ASM (seg039) */
+/* KEYTABLE.C: what each key means to the menus and windows; KEYMAP.C has the functions. A file without code */
 #include "KEYS.H"
 #include "EDITOR.H"
 #include "TRANSFER.H"

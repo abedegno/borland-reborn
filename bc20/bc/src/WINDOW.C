@@ -39,34 +39,36 @@
 #define LEAST_WIDTH	26
 #define EDITOR_INDENT	16		/* the scroll bar leaves room for line and column */
 
+#define ALL_SIDES	15		/* hideSides(): top, bottom, left and right */
+
 /* the address of a record or a member of it */
 #define AT(p)		((void _seg *)windowSegment + (p))
 
-extern void drawOutput(struct window near *w);		/* 1190 */
-extern void drawHelp(struct window near *w);		/* 12D8 */
-extern void drawRegisters(struct window near *w);	/* 129E */
+extern void drawOutput(struct window near *w);		/* USERSCR.C */
+extern void drawHelp(struct window near *w);		/* HELPCMD.C */
+extern void drawRegisters(struct window near *w);	/* REGISTER.C */
 
-struct box boxes[3] = {
+struct box boxes[BOXES] = {
 	{ statusColours, 0, -1, 0, 24, 79, 24, 0, WRITE_CUT, 0 },
 	{ listBoxColours, 0, -1, 59, 24, 0, 0, 1, WRITE_CUT, 1 },
 	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, WRITE_CUT, 1 }
 };
 struct windowKind windowKinds[] = {
-	{ editorColours, 0, 1, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, WRITE_CUT, openEditorWindow },
-	{ outputColours, outputTitle, 5, 0, 25, 1, { 0, 1, 79, 15 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawOutput },
-	{ messageColours, messageTitle, 4, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, listLines },
-	{ watchColours, watchTitle, 6, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawWatchLines },
-	{ helpColours, helpTitle, 8, 0, 25, 1, { 15, 5, 64, 21 }, USUAL_FLAGS, 1, 5, 0, drawHelp },
-	{ clipboardColours, 0, -1, 0, 48, 16, { 0, 0, 0, 0 }, 0, 1, 1, 0, 0 },
-	{ messageColours, cpuTitle, 16, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawRegisters },
-	{ inspectorColours, 0, 17, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, paintWholeInspector },
-	{ projectColours, projectTitle, 18, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, showItemsList }
+	{ editorColours, 0, PART_EDITOR, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, WRITE_CUT, openEditorWindow },
+	{ outputColours, outputTitle, PART_OUTPUT, 0, 25, 1, { 0, 1, 79, 15 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawOutput },
+	{ messageColours, messageTitle, PART_MESSAGES, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, listLines },
+	{ watchColours, watchTitle, PART_WATCHES, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawWatchLines },
+	{ helpColours, helpTitle, PART_HELP, 0, 25, 1, { 15, 5, 64, 21 }, USUAL_FLAGS, 1, 5, 0, drawHelp },
+	{ helpPaneColours, 0, -1, 0, 48, 16, { 0, 0, 0, 0 }, 0, 1, 1, 0, 0 },
+	{ messageColours, cpuTitle, PART_REGISTERS, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawRegisters },
+	{ inspectorColours, 0, PART_INSPECTOR, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, paintWholeInspector },
+	{ projectColours, projectTitle, PART_PROJECT, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, showItemsList }
 };
-int stripOrder[] = { 0, 3, 2, 1 };
+int stripOrder[] = { 0, 3, 2, 1 };	/* uncoverSides() takes the strips away in this order: top, right, left, bottom */
 char icon[] = { '[', ' ', 0x0F, ' ', ']', ' ' };	/* characters and colours of a box in the frame */
 char barShade[] = "\xB1";		/* the scroll bars are filled with it */
 
-struct screens far *savedScreens;
+struct screens far *libraryScreen;		/* what the page library knows of the screen (startPages()); nothing is saved in it */
 unsigned char numbersInUse[NUMBERS];		/* of windows, from number 1 on */
 struct window _seg *windowSegment;
 char far *windowColours;
@@ -109,7 +111,7 @@ void hideSides(struct window near *w, unsigned which, unsigned near *strips)
 	register unsigned i;
 
 	old = currentPage();
-	RTL_MEMMOVE(&at, AT(&w->place), 4);
+	RTL_MEMMOVE(&at, AT(&w->place), sizeof(struct place));
 	for (i = 0; i <= 3; ++i) {
 		switch (i) {
 		case 0:
@@ -140,6 +142,7 @@ void hideSides(struct window near *w, unsigned which, unsigned near *strips)
 	usePage(old);
 }
 
+/* takes the strips of hideSides() away, so that the new frame shows */
 void uncoverSides(unsigned near *strips)
 {
 	unsigned old, page;
@@ -169,7 +172,7 @@ static void near activate(int quiet)
 	usePage(OF(activeWindow, page));
 	if (kind->flags & HAS_SHADOW) castAShadow(8);
 	if (!OF(activeWindow, inspector)) {
-		hideSides(activeWindow, 15, strips);
+		hideSides(activeWindow, ALL_SIDES, strips);
 		if (!quiet) setBorder(kind->activeBorder, colours[ACTIVE_BORDER]);
 		if (OF(activeWindow, editor)) {
 			writeEditorTitle(OF(activeWindow, editor), colours[ACTIVE_TITLE]);
@@ -183,11 +186,13 @@ static void near activate(int quiet)
 	checkDisplay();
 }
 
+/* draws the frame of the active window, the last record, as that of the active one and raises it over all others */
 void showLastWindow(void)
 {
 	activate(0);
 }
 
+/* the same without the border and without raising it; nobody calls it */
 void showActive(void)
 {
 	activate(1);
@@ -218,6 +223,7 @@ void makeInactive(register struct window near *w)
 	checkDisplay();
 }
 
+/* sets activeWindow to the last record, or to NO_WINDOW when no window is open, and returns it */
 static struct window near *near findActive(void)
 {
 	return activeWindow = windowCount ? (struct window near *)0 + windowCount - 1 : NO_WINDOW;
@@ -272,11 +278,13 @@ static void near dropWindow(register struct window near *w, int quiet)
 	}
 }
 
-void clearRecord(struct window near *w)
+/* removes the record of W, whose page the caller has closed, and draws the window that becomes active */
+void removeThenActivateNext(struct window near *w)
 {
 	dropWindow(w, 0);
 }
 
+/* the same, QUIET as for activate(); nobody calls it */
 void removeRecordQuiet(struct window near *w)
 {
 	dropWindow(w, 1);
@@ -307,11 +315,11 @@ struct window near *fillNew(register struct window near *w, register struct wind
 		for (i = windowCount; i; --other, --i) if (w != other && OF(other, editor)) break;
 	}
 	if (i) {
-		RTL_MEMMOVE(AT(&w->place), AT(&other->place), 4);
+		RTL_MEMMOVE(AT(&w->place), AT(&other->place), sizeof(struct place));
 		if (OF(w, place.right) - OF(w, place.left) - 1 > kind->width) OF(w, place.left)++;
 		if (OF(w, place.bottom) - OF(w, place.top) - 1 > kind->height) OF(w, place.top)++;
-	} else RTL_MEMMOVE(AT(&w->place), &kind->place, 4);
-	RTL_MEMMOVE(AT(w), &kind->place, 4);
+	} else RTL_MEMMOVE(AT(&w->place), &kind->place, sizeof(struct place));
+	RTL_MEMMOVE(AT(w), &kind->place, sizeof(struct place));
 	OF(w, zoomed) = 0;
 	OF(w, flags) = kind->flags;
 	OF(w, kind) = kind;
@@ -324,6 +332,7 @@ struct window near *fillNew(register struct window near *w, register struct wind
 	return w;
 }
 
+/* a new record for a window of kind NUMBER (EDITOR_WINDOW and so on), which is the active window now; nothing is drawn */
 struct window near *addWindow(int number)
 {
 	struct windowKind near *kind;
@@ -351,7 +360,7 @@ unsigned putOnScreen(register struct window near *w)
 	return OF(w, page);
 }
 
-/* returns the page of the new window */
+/* opens a window of this kind as the active one; returns the page of the new window */
 unsigned makeNewWindow(int kind)
 {
 	unsigned page;
@@ -362,6 +371,7 @@ unsigned makeNewWindow(int kind)
 	return page;
 }
 
+/* closes the small window NUMBER of boxes[], when it is open */
 void dropOpenBox(int number)
 {
 	register struct box near *box;
@@ -393,31 +403,36 @@ void closeKeeping(register struct window near *w, int quiet)
 	closeAndQuiet(w, quiet);
 }
 
+/* closes W, keeps its place, and draws the window that becomes active */
 void endOneWindow(struct window near *w)
 {
 	closeKeeping(w, 0);
 }
 
+/* the same, but the window that becomes active keeps its border and its place among the pages */
 void quietClose(struct window near *w)
 {
 	closeKeeping(w, 1);
 }
 
+/* starts the page library */
 void beginScreen(void)
 {
-	savedScreens = startPages(borderKinds, 8);
+	libraryScreen = startPages(borderKinds, 8);
 }
 
+/* closes every box and window and ends the page library */
 void endAll(void)
 {
 	register int i;
 
-	for (i = 0; i < 3; ++i) dropOpenBox(i);
+	for (i = 0; i < BOXES; ++i) dropOpenBox(i);
 	while (windowCount) endOneWindow(0);
 	endPages();
-	savedScreens = 0;
+	libraryScreen = 0;
 }
 
+/* moves the record of W behind the others, where the active window's is; the pages stay */
 static void near bringToFront(register struct window near *w)
 {
 	struct window copy;
@@ -427,7 +442,8 @@ static void near bringToFront(register struct window near *w)
 	RTL_MEMMOVE(AT(activeWindow), &copy, RECORD_SIZE);
 }
 
-void raiseNewWindow(register struct window near *w)
+/* W, which is open, becomes the active window and comes to the front */
+void putWindowOnTop(register struct window near *w)
 {
 	if (w != activeWindow) {
 		makeInactive(activeWindow);
@@ -440,7 +456,7 @@ void raiseNewWindow(register struct window near *w)
 }
 
 /* the topmost window of this kind; its page becomes the current one */
-struct window near *findPage(int kind)
+struct window near *drawInTopmostOfKind(int kind)
 {
 	struct window near *w;
 
@@ -448,6 +464,7 @@ struct window near *findPage(int kind)
 	return w;
 }
 
+/* draws W again in the place that its record has: closes its page and opens a new one */
 void closeAndOpen(register struct window near *w)
 {
 	usePage(OF(w, page));
@@ -455,17 +472,17 @@ void closeAndOpen(register struct window near *w)
 	putOnScreen(w);
 }
 
-/* the window at the bottom comes to the front; returns the number of its help page */
+/* Window|Next: the window at the bottom comes to the front; returns its part of the main loop (PART_), -1 when no window is open */
 int goToBottomWindow(void)
 {
 	if (!windowCount) return -1;
 	if (windowCount == 1) (void)0;	/* match: nothing to do, but the original has a jump for this case */
 	else {
-		raiseNewWindow(0);
+		putWindowOnTop(0);
 		if (OF(activeWindow, editor)) EDITED_WINDOW = OF(activeWindow, editor);
 		if (OF(activeWindow, inspector)) shownInspector = OF(activeWindow, inspector);
 	}
-	return OF(activeWindow, kind)->help;
+	return OF(activeWindow, kind)->part;
 }
 
 /* makes the active window as large as the screen, or as it was before */
@@ -475,9 +492,9 @@ void toggleZoom(void)
 
 	zoomed = OF(activeWindow, zoomed);
 	if (OF(activeWindow, flags) & HAS_CORNER) {
-		if (zoomed) RTL_MEMMOVE(AT(&activeWindow->place), AT(activeWindow), 4);
+		if (zoomed) RTL_MEMMOVE(AT(&activeWindow->place), AT(activeWindow), sizeof(struct place));
 		else {
-			RTL_MEMMOVE(AT(activeWindow), AT(&activeWindow->place), 4);
+			RTL_MEMMOVE(AT(activeWindow), AT(&activeWindow->place), sizeof(struct place));
 			OF(activeWindow, place.left) = 0;
 			OF(activeWindow, place.top) = 1;
 			OF(activeWindow, place.right) = ideScreen.columns - 1;
@@ -489,15 +506,15 @@ void toggleZoom(void)
 	}
 }
 
-/* Draws all windows again; nobody calls it. bug (read, not run): behind the loop w is one more than the last record, so the result is no
-   help number */
+/* Draws all windows again; nobody calls it. bug (read, not run): behind the loop w is one more than the last record, so the result is
+   not the part of the main loop of any window, whenever a window is open */
 int drawWindows(void)
 {
 	register struct window near *w;
 	register unsigned i;
 
 	for (w = 0, i = 0; i < windowCount; ++i, ++w) closeAndOpen(w);
-	return OF(w, kind)->help;
+	return OF(w, kind)->part;
 }
 
 /* how many windows of this kind are open */
@@ -552,12 +569,14 @@ void redrawLines(int kind, int count, int current, int active, register int *fir
 	else if (*first > (line = count - *height + 1)) *first = line;
 	line = *first;
 	for (i = 1; i <= *height; ++i) {
-		if (messages == 1) paintLine(line, line == current ? active ? 2 : 1 : 0);
-		else showOneWatch(line, line == current ? active ? 2 : 1 : 0);
+		if (messages == 1) paintLine(line, line == current ? active ? SELECTED_ACTIVE : SELECTED : PLAIN);
+		else showOneWatch(line, line == current ? active ? SELECTED_ACTIVE : SELECTED : PLAIN);
 		++line;
 	}
 }
 
+/* writes TEXT as line ROW of a list in a window WIDTH wide, from its character *COLUMN on, which is lowered when the text ends
+   before the right edge; a line that is not PLAIN gets a mark in front. COLOUR: PLAIN, SELECTED or SELECTED_ACTIVE */
 void paintEntryLine(register char *text, int row, int colour, int width, register int *column)
 {
 	/* match: the original has the number of columns left out in CX and then the colour in CL, where the compiler puts no
@@ -567,7 +586,7 @@ void paintEntryLine(register char *text, int row, int colour, int width, registe
 	_CX = _CX > width ? _CX - width : 0;
 	if (*column > _CX) *column = _CX;
 	text += *column;
-	if (colour == 2) _CL = windowColours[SELECTED_COLOUR];
+	if (colour == SELECTED_ACTIVE) _CL = windowColours[SELECTED_COLOUR];
 	else _CL = windowColours[TEXT_COLOUR];
 	setColour(_CL, 0);
 	writeAt(1, row, colour ? "\x07" : " ");
@@ -616,6 +635,7 @@ int windowWidth(register struct window near *w)
 	return OF(w, place.right) - OF(w, place.left) - 1;
 }
 
+/* and its lines */
 int windowLines(register struct window near *w)
 {
 	return OF(w, place.bottom) - OF(w, place.top) - 1;
@@ -638,6 +658,7 @@ void drawFrameText(int left, int top, int right, int bottom, register char *text
 	writeCells(left, top, right, bottom, cells, 0);
 }
 
+/* a box in the frame: SIGN between brackets, its middle in COLUMN */
 static void near drawIcon(int column, int row, char sign, char colour, char signColour)
 {
 	icon[1] = icon[5] = colour;
@@ -700,7 +721,7 @@ static int near dragAcross(struct window near *w, unsigned left, unsigned right,
 	return part;
 }
 
-/* the command that a click on the frame of the window under the mouse means, or 0 */
+/* the command that a click on the frame of the window under the mouse means, or 0. KEY: the event; MOUSE_TWICE on the upper edge zooms */
 int keyForClick(int key)
 {
 	struct page far *thisPage;
@@ -767,11 +788,13 @@ int keyForClick(int key)
 	return 0;
 }
 
+/* at most the whole way */
 static int near limitPart(register unsigned part)
 {
 	return part > WHOLE ? WHOLE : part;
 }
 
+/* draws the slider of a scroll bar in its new place of the frame and the shade where it was */
 static void near moveSlider(struct window near *w, register unsigned oldColumn, register unsigned oldRow, unsigned column, unsigned row)
 {
 	char far *colours;
@@ -804,6 +827,7 @@ void changeSliderDown(register struct window near *w, register unsigned part)
 	}
 }
 
+/* draws the scroll bar on the right: arrows, shade and slider */
 void writeDownScrollBar(register struct window near *w)
 {
 	char far *colours;
@@ -834,6 +858,7 @@ static int near acrossBar(register struct window near *w, register unsigned *ind
 	return OF(w, flags) & HAS_ACROSS_BAR && *left + *indent + 8 <= *right;
 }
 
+/* moves the slider of the scroll bar at the bottom to PART ten thousandths */
 void changeAcrossSlider(register struct window near *w, register unsigned part)
 {
 	unsigned bottom, left, right, indent, old, new, oldAt;
@@ -847,6 +872,7 @@ void changeAcrossSlider(register struct window near *w, register unsigned part)
 	}
 }
 
+/* draws the scroll bar at the bottom */
 void drawLowerScrollBar(register struct window near *w)
 {
 	char far *colours;
@@ -865,6 +891,7 @@ void drawLowerScrollBar(register struct window near *w)
 	changeAcrossSlider(w, OF(w, across));
 }
 
+/* both */
 void drawScrollBars(register struct window near *w)
 {
 	drawLowerScrollBar(w);
@@ -943,6 +970,7 @@ unsigned partAt(register unsigned from, register unsigned to, unsigned at)
 	return share / size;
 }
 
+/* how many windows show a text of the editor */
 static int near countEditors(void)
 {
 	register struct window near *w;
@@ -966,6 +994,7 @@ static int near countOthers(void)
 	return count;
 }
 
+/* gives W a new place, unzoomed, and draws it there as a window that is not the active one */
 static void near placeWindow(register struct window near *w, int left, int right, int top, int bottom)
 {
 	char far *colours;
@@ -1007,7 +1036,7 @@ static int near tileOther(register int count, register int *i, int *left, int *r
 	register int step;
 
 	if (*i >= count) return 0;
-	if ((step = width = 79 / count) <= LEAST_WIDTH - 1) width = LEAST_WIDTH;
+	if ((step = width = LAST_COLUMN / count) <= LEAST_WIDTH - 1) width = LEAST_WIDTH;
 	step -= (count + (width - step) - 1) / count;
 	*left = *i * step;
 	*right = *left + width;
@@ -1126,8 +1155,12 @@ int staggerAll(void)
 	return DONE;
 }
 
-/* shows the current page, or with ORDER_DRAG_TITLE window W, behind the window OTHER */
-void sendWindowBehind(register struct window near *w, register struct window near *other, int move)
+/* Puts a window directly over the window OTHER, under those that lie on OTHER, and shows it; OTHER NO_WINDOW: under all.
+   MOVE 1: W is open, and its record goes behind OTHER's. MOVE 0: the page in use is a new window's that is not shown yet.
+   bug (read, not run): with MOVE 0 the record is not moved; it is the last one, and second to last when the caller has raised
+   the window that was active. With a Watch and a Message window over the only editor window, an editor window that
+   openInEditor() adds while the Message window is active lies under the Watch window on the screen and over it in the records. */
+void sendWindowAbove(register struct window near *w, register struct window near *other, int move)
 {
 	unsigned page, old;
 	struct window copy;

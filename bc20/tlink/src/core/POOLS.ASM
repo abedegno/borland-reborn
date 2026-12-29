@@ -11,7 +11,7 @@ FAIL_POOL_FULL:	call	DATA_REPORT	;@054E0
 	push	ax	;@054E9
 	call	FATAL	;@054EA
 ; ALLOC_FROM_POOL: [bp+PA_SIZE] (a stacked word) bytes from the pool whose POOL_REC is DI:
-; ES:DI = PL_SEG:PL_FREE, PL_FREE advanced; the pool's block is grown (GROW_DATA_BUFFER) when
+; ES:DI = PL_SEG:PL_FREE, PL_FREE advanced; the pool's block is grown (GROW_POOL) when
 ; the space passes PL_LIMIT. Carry set, nothing taken, when the pool would reach FF80h bytes.
 ; ALLOC_FROM_POOL frame: push bp / mov bp,sp, no locals; ret 2. Each caller pushes the byte count (e.g. @011F5-@011FC: mov di,11h / push di / mov di,7AAh).
 PA_SIZE	equ	4	; argument: bytes to allocate (@054F6, @05501)
@@ -33,7 +33,7 @@ endif
 	add	di, word ptr [bp+PA_SIZE]	;@05501
 	cmp	di, word ptr [si]	;@05504
 	jbe	@@3	;@05506
-	call	GROW_DATA_BUFFER	;@05508
+	call	GROW_POOL	;@05508
 	jmp	@@1	;@0550B
 @@2:	stc	;@0550D
 	jmp	short @@4	;@0550E
@@ -130,10 +130,10 @@ DATA_REPORT:	push	ax	;@0555C
 	pop	bx	;@055C1
 	pop	ax	;@055C2
 	ret	;@055C3
-; GROW_DATA_BUFFER: (ALLOC_FROM_POOL) enlarge the pool whose POOL_REC is SI: PL_LIMIT becomes
+; GROW_POOL: (ALLOC_FROM_POOL) enlarge the pool whose POOL_REC is SI: PL_LIMIT becomes
 ; 2*limit+80h, or limit+1000h from F80h on, and the block at PL_SEG is resized
 ; (RESIZE_POOL_BLOCK). FAIL_OUT_OF_MEMORY when the limit is already FF80h or the resize fails.
-GROW_DATA_BUFFER:	push	ax	;@055C4
+GROW_POOL:	push	ax	;@055C4
 	push	bx	;@055C5
 	push	cx	;@055C6
 	push	dx	;@055C7

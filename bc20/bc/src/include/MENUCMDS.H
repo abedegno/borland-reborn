@@ -6,100 +6,100 @@
 #include "IDEWIN.H"		/* commands of the Window menu */
 
 /* the texts of the items that show a file name, and of the transfer programs; an empty text is no item */
-extern char menuNames[16][41];		/* DS:A08A */
+extern char menuNames[16][41];
 
-/* ---- BREAKTAB.C (1197) */
-extern int commandToggleBreakpoint(void);               /* 0A1F */
-extern int commandBreakpointList(void);                 /* 1C83 */
+/* ---- BREAKTAB.C */
+extern int commandToggleBreakpoint(void);
+extern int commandBreakpointList(void);
 
-/* ---- PROJFILE.C (11A7) */
-extern int commandCloseProject(void);                   /* 1961 */
-extern int commandOpenProject(void);                    /* 19EC */
+/* ---- PROJFILE.C */
+extern int commandCloseProject(void);
+extern int commandOpenProject(void);
 
-/* ---- DEBUGCMD.C (11B7) */
-extern int evaluateCommand(void);                       /* 06D8 */
-extern int commandDebugSetup(void);                     /* 0AFE */
+/* ---- DEBUGCMD.C */
+extern int evaluateCommand(void);
+extern int commandDebugSetup(void);
 
-/* ---- STARTUP.C (123A) */
-extern int commandAbout(void);                          /* 01AD */
+/* ---- STARTUP.C */
+extern int commandAbout(void);
 
-/* ---- INSPCMD.C (1245) */
-extern int commandInspect(void);                        /* 07B8 */
+/* ---- INSPCMD.C */
+extern int commandInspect(void);
 
-/* ---- PROJWIN.C (125F) */
-extern int commandNotes(void);                          /* 0347 */
-extern int commandOptionsOfItem(void);                  /* 03E9 */
-extern int commandProjectItems(void);                   /* 0D89 */
-extern int commandAddItem(void);                        /* 0FA8 */
-extern int commandDeleteItem(void);                     /* 1069 */
-extern int commandShowIncludes(void);                   /* 11A1 */
+/* ---- PROJWIN.C */
+extern int commandNotes(void);
+extern int commandOptionsOfItem(void);
+extern int commandProjectItems(void);
+extern int commandAddItem(void);
+extern int commandDeleteItem(void);
+extern int commandShowIncludes(void);
 
-/* ---- MAINLOOP.C (1268) */
-extern int commandListWindows(void);                    /* 090C */
-extern int zoomThisWindowCommand(void);                 /* 0A30 */
-extern int sizeMoveCommand(void);                       /* 10E1 */
-extern int commandSaveOptions(void);                    /* 13CD */
-extern int showActiveCallsCommand(void);                /* 1425 */
-extern int askTableOfContentsCommand(void);             /* 144D */
-extern int openAboutHelpCommand(void);                  /* 1455 */
-extern int showHelpIndexCommand(void);                  /* 145D */
-extern int lastTopicCommand(void);                      /* 1465 */
-extern int findTopicCommand(void);                      /* 146D */
+/* ---- MAINLOOP.C */
+extern int commandListWindows(void);
+extern int zoomThisWindowCommand(void);
+extern int sizeMoveCommand(void);
+extern int commandSaveOptions(void);
+extern int showActiveCallsCommand(void);
+extern int askTableOfContentsCommand(void);
+extern int openAboutHelpCommand(void);
+extern int showHelpIndexCommand(void);
+extern int lastTopicCommand(void);
+extern int findTopicCommand(void);
 
-/* ---- COMMANDS.C (1270) */
-extern int loadOtherFileCommand(void);                  /* 0000 */
-extern int doSeparatorCommand(void);                    /* 0096: for lines between items */
-extern int showGivenDialog(void);                       /* 009E: shows the dialog that is the argument of the item */
-extern int commandMenu(void);                           /* 00B2: opens the menu that is the argument */
-extern int createNewSource(void);                       /* 0138 */
-extern int writeFileCommand(void);                      /* 01E3 */
-extern int saveChangedFilesCommand(void);               /* 028C */
-extern int writeFileAs(void);                           /* 02AF */
-extern int commandChdir(void);                          /* 037B */
-extern int commandPrintActive(void);                    /* 03AF */
-extern int shellToDosCommand(void);                     /* 0426 */
-extern int changeTransfers(void);                       /* 045A */
-extern int quitProgramCommand(void);                    /* 04BB */
-extern int askForLineNumber(void);                      /* 04E8 */
-extern int searchForStringCommand(void);                /* 053F */
-extern int commandSearchReplace(void);                  /* 057F */
-extern int commandRepeatFind(void);                     /* 05BF */
-extern int clipboardWindowCommand(void);                /* 05FF */
-extern int copyTextCommand(void);                       /* 06DC */
-extern int copyFromHelp(void);                          /* 0772 */
-extern int undoCommand(void);                           /* 079F */
-extern int redoChangeCommand(void);                     /* 07D1 */
-extern int cutBlock(void);                              /* 0803 */
-extern int pasteFromClipboardCommand(void);             /* 0835 */
-extern int clearBlock(void);                            /* 0867 */
-extern int showAFunction(void);                         /* 0899 */
-extern int showMessageAfter(void);                      /* 0950 */
-extern int commandPreviousError(void);                  /* 095D */
-extern int runCommand(void);                            /* 096A */
-extern int resetCommand(void);                          /* 0978 */
-extern int stepOverFunction(void);                      /* 0986 */
-extern int traceIntoCallsCommand(void);                 /* 0994 */
-extern int runUntilCursor(void);                        /* 09A2 */
-extern int openMessages(void);                          /* 09B0 */
-extern int commandOutputPage(void);                     /* 0A11 */
-extern int watchWindowCommand(void);                    /* 0A64 */
-extern int commandRegisters(void);                      /* 0A9B */
-extern int closeActiveWindowCommand(void);              /* 0AD2 */
-extern int showUserScreenCommand(void);                 /* 0B0F */
-extern int takeNextWindowCommand(void);                 /* 0BAA */
-extern int repaintWholeScreenCommand(void);             /* 0BB4 */
-extern int emptyAllWindowsCommand(void);                /* 0BCE */
+/* ---- COMMANDS.C */
+extern int loadOtherFileCommand(void);
+extern int doSeparatorCommand(void);                    /* for lines between items */
+extern int showGivenDialog(void);                       /* shows the dialog that is the argument of the item */
+extern int commandMenu(void);                           /* opens the menu that is the argument */
+extern int createNewSource(void);
+extern int writeFileCommand(void);
+extern int saveChangedFilesCommand(void);
+extern int writeFileAs(void);
+extern int commandChdir(void);
+extern int commandPrintActive(void);
+extern int shellToDosCommand(void);
+extern int changeTransfers(void);
+extern int quitProgramCommand(void);
+extern int askForLineNumber(void);
+extern int searchForStringCommand(void);
+extern int commandSearchReplace(void);
+extern int commandRepeatFind(void);
+extern int clipboardWindowCommand(void);
+extern int copyTextCommand(void);
+extern int copyFromHelp(void);
+extern int undoCommand(void);
+extern int redoChangeCommand(void);
+extern int cutBlock(void);
+extern int pasteFromClipboardCommand(void);
+extern int clearBlock(void);
+extern int showAFunction(void);
+extern int showMessageAfter(void);
+extern int commandPreviousError(void);
+extern int runCommand(void);
+extern int resetCommand(void);
+extern int stepOverFunction(void);
+extern int traceIntoCallsCommand(void);
+extern int runUntilCursor(void);
+extern int openMessages(void);
+extern int commandOutputPage(void);
+extern int watchWindowCommand(void);
+extern int commandRegisters(void);
+extern int closeActiveWindowCommand(void);
+extern int showUserScreenCommand(void);
+extern int takeNextWindowCommand(void);
+extern int repaintWholeScreenCommand(void);
+extern int emptyAllWindowsCommand(void);
 
-/* ---- TOOLS.C (12AB) */
-extern int commandRunTransfer(void);                    /* 1F2A */
+/* ---- TOOLS.C */
+extern int commandRunTransfer(void);
 
-/* ---- WATCH.C (12BF) */
-extern int commandAddWatch(void);                       /* 051D */
-extern int commandDeleteWatch(void);                    /* 052A */
-extern int commandEditWatch(void);                      /* 05F2 */
-extern int commandRemoveWatches(void);                  /* 083F */
+/* ---- WATCH.C */
+extern int commandAddWatch(void);
+extern int commandDeleteWatch(void);
+extern int commandEditWatch(void);
+extern int commandRemoveWatches(void);
 
-/* seg011, 0074 */
-extern int commandApplication(void);                    /* 10F8 */
+/* ---- BUILD.C */
+extern int commandApplication(void);
 
 #endif

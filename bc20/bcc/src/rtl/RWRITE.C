@@ -7,12 +7,12 @@
    full; the output file code (RFILEIO.C) treats that as an error.  Also
    used by WRITE_STDOUT_STRING (RPUTS.C) and the precompiled-header
    writer (PCH). */
-/* CODE_38:000B..002B, Borland run-time library _write with pascal calling:
+/* Borland run-time library _write with pascal calling:
    DOS 40h; returns the byte count, or -1 with errno set.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_WRITE(int handle,void far *buffer,unsigned count)
 {

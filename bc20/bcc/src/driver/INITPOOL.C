@@ -6,6 +6,7 @@
 #include "INITPOOL.H"
 #include "MSG.H"
 #include "IDE.H"
+#include "FIELDS.H"
 #ifdef IDE
 extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
 #define OVERLAY_MEMORY 125000L
@@ -31,10 +32,10 @@ extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,un
    writes them as dependency records into the object file.
    CPP_END_COMPILE records the free-memory low-water mark, shuts the back end down and frees
    everything allocated under the session's owner tag (INIT_OPTION). */
-/* Compiles the C++ source file name. Unless a memory limit was given (MEMORY_LIMIT_GIVEN)
-   it asks the heap to leave 135000 bytes (the IDE: 125000) of conventional memory free, probably for the
-   overlay buffer; too little memory is fatal. HEAP_RESERVE_BYTES records how much of
-   that reserve could not be had. */
+/* BEGIN_SESSION: compiles the C++ source file name. Unless a memory limit was given
+   (MEMORY_LIMIT_GIVEN) it asks the heap to leave 135000 bytes (the IDE: 125000) of
+   conventional memory free, probably for the overlay buffer; too little memory is
+   fatal. HEAP_RESERVE_BYTES records how much of that reserve could not be had. */
 void far pascal BEGIN_SESSION(char far *name)
 {
     if(!MEMORY_LIMIT_GIVEN)
@@ -45,18 +46,18 @@ void far pascal BEGIN_SESSION(char far *name)
     OPEN_SESSION_SOURCE(name);
     PARSE_EXTERNAL_DECLARATIONS();
 }
-/* status: nonzero when the compile failed (passed to SHUT_DOWN_BACKEND, which then
-   deletes the output file). "elapsed" is really the free heap left now; MIN_FREE_HEAP
-   keeps the lowest value seen, printed at the end as "Available memory". The calls
-   through casts to FREE_TAG_NODES and FREE_OWNER_TAG are the same functions; the casts
-   only give the prototype this unit needs. */
+/* CPP_END_COMPILE: status: nonzero when the compile failed (passed to
+   SHUT_DOWN_BACKEND, which then deletes the output file). available is the free heap
+   left now; MIN_FREE_HEAP keeps the lowest value seen, printed at the end as
+   "Available memory". The calls through casts to FREE_TAG_NODES and FREE_OWNER_TAG are
+   the same functions; the casts only give the prototype this unit needs. */
 void far pascal CPP_END_COMPILE(unsigned int status)
 {
 #ifndef IDE
-    long elapsed;
-    elapsed=HEAP_SPACE_BELOW_LIMIT()-HEAP_RESERVE_BYTES;
-    if(MIN_FREE_HEAP>elapsed)
-        MIN_FREE_HEAP=elapsed;
+    long available;
+    available=HEAP_SPACE_BELOW_LIMIT()-HEAP_RESERVE_BYTES;
+    if(MIN_FREE_HEAP>available)
+        MIN_FREE_HEAP=available;
 #endif
     if(SESSION_PHASE==2)
         SHUT_DOWN_BACKEND(status);
@@ -66,9 +67,10 @@ void far pascal CPP_END_COMPILE(unsigned int status)
     RESTORE_MALLOC_POOL_MARK();     /* neither this nor the low-water mark is in the IDE */
 #endif
 }
-/* Resets the front end and opens name as the main source file (fatal if it cannot be
-   opened). CURRENT_FILE_NAME becomes a copy of name in the string pool. Then the name is
-   added to the source-file list and the -D macros are defined. */
+/* OPEN_SESSION_SOURCE: resets the front end and opens name as the main source file
+   (fatal if it cannot be opened). CURRENT_FILE_NAME becomes a copy of name in the
+   string pool. Then the name is added to the source-file list and the -D macros are
+   defined. */
 static void near pascal OPEN_SESSION_SOURCE(char far *name)
 {
 #ifdef IDE
@@ -157,22 +159,22 @@ static void near pascal OPEN_SESSION_SOURCE(char far *name)
     DEFINE_COMMAND_LINE_MACROS();
 #endif
 }
-/* Enters SESSION_PHASE 2 (does nothing if already there). BCC_DEBUG_NAME receives the
-   main source file name (first entry of SOURCE_FILE_LIST; +2 skips the link word) and is
-   used as the module name. DEFINE_SEGMENT's first argument is the alignment (1 byte,
-   2 word, 16 paragraph). The code segment is defined twice with the same names; the
-   second call finds the record made by the first (DEFINE_SEGMENT matches name, group
-   and class), so DEFAULT_CODE_SEGMENT_ID and CODE_SEGMENT_ID get the same id and the
-   first alignment stays: word for Windows code, else byte. Data and BSS are word
-   aligned. BSS gets its own segment only when BSS_SEGMENT_SEPARATE is set
-   (INIT_SEGMENT_NAMES clears it for the huge model). */
+/* CPP_BEGIN_OUTPUT: enters SESSION_PHASE 2 (does nothing if already there).
+   BCC_DEBUG_NAME receives the main source file name (first entry of SOURCE_FILE_LIST)
+   and is used as the module name. DEFINE_SEGMENT's first
+   argument is the alignment (1 byte, 2 word, 16 paragraph). The code segment is defined
+   twice with the same names; the second call finds the record made by the first
+   (DEFINE_SEGMENT matches name, group and class), so DEFAULT_CODE_SEGMENT_ID and
+   CODE_SEGMENT_ID get the same id and the first alignment stays: word for Windows code,
+   else byte. Data and BSS are word aligned. BSS gets its own segment only when
+   BSS_SEGMENT_SEPARATE is set (INIT_SEGMENT_NAMES clears it for the huge model). */
 void far pascal CPP_BEGIN_OUTPUT(void)
 {
     register unsigned int entry;
     if(SESSION_PHASE==2)
         return;
     SESSION_PHASE=2;
-    STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG.segment,SOURCE_FILE_LIST+2));
+    STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG.segment,SOURCE_FILE_LIST+STRPOOL_SRCLIST_NAME));
     INIT_SEGMENT_NAMES(BCC_DEBUG_NAME);
     INIT_BACKEND(BCC_DEBUG_NAME);
     DEFAULT_CODE_SEGMENT_ID=CODE_SEGMENT_ID=((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(OPTION_WINDOWS_MODE?2:1,CODE_SEGMENT_NAME,CODE_GROUP_NAME,CODE_CLASS_NAME);
@@ -185,17 +187,18 @@ void far pascal CPP_BEGIN_OUTPUT(void)
     PRAGMA_CODESEG_SEEN=0;
         /* Each list node: a link word, then the file name. */
     for(entry=SOURCE_FILE_LIST;entry;entry=*(unsigned int far *)MK_FP(STRING_POOL_SEG.segment,entry)) {
-        STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG.segment,entry+2));
+        STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG.segment,entry+STRPOOL_SRCLIST_NAME));
         EMIT_DEPENDENCY_HOOK(BCC_DEBUG_NAME);
     }
 }
-/* Fresh front-end state for a compile: clears the 1024-entry name hash table, makes
-   INIT_OPTION the heap's default owner tag (SET_DEFAULT_OWNER_TAG), sets up eight pools, resets the
-   error counts, warnings and back-end state, and clears TOKEN_TEXT_BUFFER together with the
-   0x1083 bytes of globals that follow it.
-   Each PoolBank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
-   set to the same value) and an extra word cleared to 0; POOL_INIT allocates the first
-   segment. The writes through TEXT_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
+/* INIT_POOLS_AND_KEYWORDS: fresh front-end state for a compile: clears the 1024-entry
+   name hash table, makes INIT_OPTION the heap's default owner tag
+   (SET_DEFAULT_OWNER_TAG), sets up eight pools, resets the error counts, warnings and
+   back-end state, and clears TOKEN_TEXT_BUFFER together with the 0x1083 bytes of
+   globals that follow it.
+   Each PoolBank is a pool of heap/POOLS.C: segment, capacity, bytes used (set to the
+   same value: 2 or 1, so no item is at offset 0) and the head of the list of freed
+   items, cleared to 0; POOL_INIT allocates the block. The writes through TEXT_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
    0 each time and fill bank 0. */
 static void near pascal INIT_POOLS_AND_KEYWORDS(void)
 {
@@ -206,28 +209,28 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);
     SET_DEFAULT_OWNER_TAG((unsigned char)INIT_OPTION);
     SCOPE_POOL_SEG.used=SCOPE_POOL_SEG.capacity=2;
-    SCOPE_POOL_SEG.extra=0;
+    SCOPE_POOL_SEG.free_list=0;
     POOL_INIT(&SCOPE_POOL_SEG.segment,2);
     NAME_POOL_SEG.used=NAME_POOL_SEG.capacity=2;
-    NAME_POOL_SEG.extra=0;
+    NAME_POOL_SEG.free_list=0;
     POOL_INIT(&NAME_POOL_SEG.segment,2);
     HASH_CHAIN_LINK_SEG.used=HASH_CHAIN_LINK_SEG.capacity=2;
-    HASH_CHAIN_LINK_SEG.extra=0;
+    HASH_CHAIN_LINK_SEG.free_list=0;
     POOL_INIT(&HASH_CHAIN_LINK_SEG.segment,2);
     EXPR_POOL_SEG.used=EXPR_POOL_SEG.capacity=2;
-    EXPR_POOL_SEG.extra=0;
+    EXPR_POOL_SEG.free_list=0;
     POOL_INIT(&EXPR_POOL_SEG.segment,2);
     STRING_POOL_SEG.used=STRING_POOL_SEG.capacity=1;
-    STRING_POOL_SEG.extra=0;
+    STRING_POOL_SEG.free_list=0;
     POOL_INIT(&STRING_POOL_SEG.segment,1);
     POOL_HASH.used=POOL_HASH.capacity=1;
-    POOL_HASH.extra=0;
+    POOL_HASH.free_list=0;
     POOL_INIT(&POOL_HASH.segment,1);
     TEXT_BANKS[CURRENT_BANK_INDEX=0].used=TEXT_BANKS[CURRENT_BANK_INDEX=0].capacity=1;
-    TEXT_BANKS[CURRENT_BANK_INDEX=0].extra=0;
+    TEXT_BANKS[CURRENT_BANK_INDEX=0].free_list=0;
     POOL_INIT(&TEXT_BANKS[CURRENT_BANK_INDEX=0].segment,1);
     SRCFILE_POOL_SEG.used=SRCFILE_POOL_SEG.capacity=2;
-    SRCFILE_POOL_SEG.extra=0;
+    SRCFILE_POOL_SEG.free_list=0;
     POOL_INIT(&SRCFILE_POOL_SEG.segment,2);
     FUNCTION_NAME_TEXT=0;
 #ifdef IDE
@@ -267,8 +270,8 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     }
 }
 #ifdef IDE
-/* 1518:0570, only in the IDE: prepares the compiler for expressions of the debugger.  Called at
-   the start of 1322:0000, which then sets the memory model from the debugged program. */
+/* BEGIN_DEBUG_EXPRESSIONS: only in the IDE: prepares the compiler for expressions of
+   the debugger. Its caller then sets the memory model from the debugged program. */
 void far pascal BEGIN_DEBUG_EXPRESSIONS(void)
 {
     COMPILER_USE=3;
@@ -277,7 +280,7 @@ void far pascal BEGIN_DEBUG_EXPRESSIONS(void)
 }
 #endif
 
-#ifdef IDE_GATHERED     /* only in the IDE, at the start of segment 1322 */
+#ifdef IDE_GATHERED     /* only in the IDE, with its start-up functions */
 /* bc20/bc/src has these three by longer names, which give their places in _BSS (DEBUGTAB.H, EVALUATE.H, EVALUATE.C) */
 #define savedRegisters ownSavedRegistersSet
 #define evalDepth evalDepthItem
@@ -296,18 +299,18 @@ struct DebugSymbol {
     unsigned int return_words:3;        /* words between the place of BP and the return address */
 };
 struct DebugModule { unsigned int words[8]; };   /* a module's record in the same information */
-extern struct DebuggedRegisters savedRegisters;             /* DS:A778: the evaluator's own copy */
-extern struct DebuggedRegisters far *programRegisters;         /* DS:18FC */
+extern struct DebuggedRegisters savedRegisters;             /* the evaluator's own copy */
+extern struct DebuggedRegisters far *programRegisters;
 #ifdef BCX      /* the protected-mode IDE: the program's memory needs selectors (DEBUGTAB.H explains) */
-extern signed char haveExtended;        /* DS:001A */
+extern signed char haveExtended;
 extern struct DebuggedRegisters far *serverCopy;      /* room for savedRegisters, at an address of the program's kind */
 extern void far pascal storeInProgram(void far *to,void far *from,unsigned int n);
 #endif
-extern unsigned char evalDepth;  /* DS:A944 */
-extern unsigned int USE_STATE;          /* DS:2F4E: 2 during an expression; purpose not known */
-extern unsigned int CALLER_OWNER_TAG;   /* DS:A952 */
-extern unsigned int classesMade;        /* DS:A940: a list of the structs, unions and classes that the evaluator has made */
-extern unsigned int EVALUATION_JUMP_BUFFER[];                   /* DS:A8DE */
+extern unsigned char evalDepth;
+extern unsigned int USE_STATE;          /* 2 during an expression; purpose not known */
+extern unsigned int CALLER_OWNER_TAG;
+extern unsigned int classesMade;        /* a list of the structs, unions and classes that the evaluator has made */
+extern unsigned int EVALUATION_JUMP_BUFFER[];
 /* where the debugged program stands */
 extern struct {
     unsigned int module;                /* offset of the module's record, 16 bytes each */
@@ -315,17 +318,17 @@ extern struct {
     unsigned int function;              /* the symbol, 0 when there is none */
     unsigned int has_module:1;
     unsigned int from_program:1;        /* set together with has_module; purpose not known */
-} DEBUG_PLACE;                          /* DS:A74C */
+} DEBUG_PLACE;
 extern unsigned char CPP_MODE;
 extern int far pascal SET_JUMP(void far *);
 extern void far pascal INIT_LEXER_POOLS(void);
 extern void far pascal INIT_PARSER(void);
 extern void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int id);
-extern void far firstFrame(void);       /* 1300:0184: starts at the place where the program stopped */
-extern int far nextFrame(void);         /* 1300:02A4: goes to the next function on the stack */
-extern unsigned int far pascal whichFunction(char far *address,int is_function,struct DebugSymbol far *found);   /* 1300:0086 */
-extern unsigned int far * far pascal findSegment(char far *address);     /* 1300:0000: its record, or 0 */
-extern unsigned int far pascal blockWithOffset(unsigned int far *segment,unsigned int offset,unsigned int);       /* 12F5:0392 */
+extern void far firstFrame(void);       /* starts at the place where the program stopped */
+extern int far nextFrame(void);         /* goes to the next function on the stack */
+extern unsigned int far pascal whichFunction(char far *address,int is_function,struct DebugSymbol far *found);
+extern unsigned int far * far pascal findSegment(char far *address);     /* its record, or 0 */
+extern unsigned int far pascal blockWithOffset(unsigned int far *segment,unsigned int offset,unsigned int);
 
 /* beginEvaluation: gets the compiler ready for one expression of the debugger, at the place where the debugged program
    stands. Calls may be nested; only the first one does the work. Returns 1 after a fatal error, else 0.

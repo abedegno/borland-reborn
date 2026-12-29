@@ -5,8 +5,8 @@
 typedef struct { int words[7]; } catchFrame;
 #define FRAME_SEGMENT	3		/* words[FRAME_SEGMENT]: -1 when the frame cannot be used */
 
-extern int catchDepth;			/* DS:2358 */
-extern catchFrame catches[];		/* DS:9DF4 */
+extern int catchDepth;
+extern catchFrame catches[];
 extern int noMemoryMode;		/* MEMORY.C: when there is no memory: 0 stop, 1 go back to the last catch, 2 let the caller see it */
 
 /* SET_JUMP is in the heap's sources of the compiler (bcc/src) */

@@ -1,4 +1,4 @@
-/* INSPECT.H: the inspector windows (123E) */
+/* INSPECT.H: the inspector windows */
 #ifndef INSPECT_H
 #define INSPECT_H
 #include "IDEWIN.H"
@@ -28,35 +28,35 @@ struct inspector {
 #define IK_BOTH_LISTS	2		/* address, parts and functions */
 #define IK_NO_ADDRESS	3		/* parts and functions of a constant */
 
-/* ---- INSPWIN.C (123E). match: in the order of the overlay's stub */
+/* ---- INSPWIN.C. match: in the order of the overlay's stub */
 #define INSPECT_DECIMAL	1		/* inspectNumbers; both bits: 10 (0xA) */
 #define INSPECT_HEX	2
-extern unsigned newInspectorAt;		/* DS:9B60: the place on the screen by which the next window opens */
-extern unsigned shownInspector;		/* DS:9B64: the inspector that is worked in, or was last; or 0 */
+extern unsigned newInspectorAt;		/* the place on the screen by which the next window opens */
+extern unsigned shownInspector;		/* the inspector that is worked in, or was last; or 0 */
 
-extern void divideInspector(struct window near *w);	/* 12C9: gives each list its rows */
-extern int setInspectorFormat(int inspector);		/* 1735: tells the evaluator and returns it; -1: the options' */
-extern void adjustInspectorWindow(struct window near *w);	/* 1616: the size has changed */
-extern void dropInspector(unsigned inspector);		/* 267C: only the memory, not the window */
-extern void drawTitleOfItem(unsigned inspector, char colour);	/* 0431 */
-extern int inspectorHeight(int kind);			/* 15EF */
-extern void closeInvalidInspectors(void);		/* 260F: their program is gone */
-extern void paintInspectorFrame(struct window near *w, int active);	/* 14E3 */
-extern void paintWholeInspector(struct window near *w);	/* 1717 */
-extern void redrawAllInspectors(void);			/* 25D0: with new values */
-extern void renewInspectorValue(struct window near *w);	/* 187C: works out the value again */
-extern void fillListsOfInspector(struct window near *w);	/* 0DED */
-extern int useInspector(void);				/* 1B10: shownInspector has the keyboard */
+extern void divideInspector(struct window near *w);	/* gives each list its rows */
+extern int setInspectorFormat(int inspector);		/* tells the evaluator and returns it; -1: the options' */
+extern void adjustInspectorWindow(struct window near *w);	/* the size has changed */
+extern void dropInspector(unsigned inspector);		/* only the memory, not the window */
+extern void drawTitleOfItem(unsigned inspector, char colour);
+extern int inspectorHeight(int kind);
+extern void closeInvalidInspectors(void);		/* their program is gone */
+extern void paintInspectorFrame(struct window near *w, int active);
+extern void paintWholeInspector(struct window near *w);
+extern void redrawAllInspectors(void);			/* with new values */
+extern void renewInspectorValue(struct window near *w);	/* works out the value again */
+extern void fillListsOfInspector(struct window near *w);
+extern int useInspector(void);				/* shownInspector has the keyboard */
 
 /* ---- INSPCMD.C */
-extern char quietInspectors;		/* DS:9B98: not 0: paintWholeInspector() does nothing */
-extern char inspectText[256];		/* DS:9B99: the expression in the dialogs */
-extern int screenCursor(void);		/* 0EE6:01DA, LOWSCR.ASM */
-extern void setActivePart(struct window near *w);		/* 0000 */
-extern void chooseListsShown(void);				/* 02D1 */
-extern int makeInspector(char far *text, int follow, int line);	/* 0374: FOLLOW: for LINE of the current inspector */
-extern int inspectWord(int withWord);				/* 0621 */
-extern int inspectName(void);				/* 0749 */
-extern int askWhatToInspect(int withWord);				/* 0756 */
+extern char quietInspectors;		/* not 0: paintWholeInspector() does nothing */
+extern char inspectText[256];		/* the expression in the dialogs */
+extern int screenCursor(void);		/* LOWSCR.ASM */
+extern void setActivePart(struct window near *w);
+extern void chooseListsShown(void);
+extern int makeInspector(char far *text, int follow, int line);	/* FOLLOW: for LINE of the current inspector */
+extern int inspectWord(int withWord);
+extern int inspectName(void);
+extern int askWhatToInspect(int withWord);
 
 #endif

@@ -9,7 +9,7 @@
    does not accept '+'.  RTL_ATOI just truncates the long.  RTL_ATOL reads
    the -# heap size (RARGV0F0.C) and numeric options (OPTIONS.C); RTL_ATOI
    has no caller in the sources. */
-/* Segment 0A34:0009..00B2, Borland run-time library atol and atoi with
+/* Borland run-time library atol and atoi with
    pascal calling (Turbo C 2.01).  atol skips blanks and tabs, takes one
    optional '-' (no '+'), then decimal digits.
    RTL_ATOL = atol, RTL_ATOI = atoi. */

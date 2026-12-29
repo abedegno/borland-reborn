@@ -1,6 +1,6 @@
 /* target: CODE_1_RMAIN13C */
 /* opts: -mm -G -O -Z -p */
-/* Role: run-time library. Map of all sources: docs/SOURCE-MAP.md. */
+/* Role: driver: the program's main function. Map of all sources: docs/SOURCE-MAP.md. */
 /* context: RVECSET.C */
 /* context: RVECGET.C */
 /* context: REXIT09F.C */
@@ -16,9 +16,8 @@
 /* context-call: 0x88 RVECSET RVECSET_BODY */
 /* context-call: 0x9C RARGV0F0 RARGV0F0_BODY */
 /* context-call: 0x244 EXIT EXIT_BODY */
-/* EXIT's real helper text changes -G policy. Restore the primary's declared
-   common policy here; do not rewrite any helper definition. ARGV's inherited
-   policy must still be justified by its complete independent helper proof. */
+/* The helper sources named above change the -G switch; the #pragma option below sets
+   it for this file again. */
 #include "DATA.H"
 #include "HEAP.H"
 #include "MSG.H"
@@ -54,8 +53,7 @@ extern struct WordPair CURRENT_DATE,CURRENT_TIME;
 extern char far *OPTION_OBJECT_NAME;
 extern unsigned char COMPILER_MODE; extern unsigned char OPTION_SOURCE_DEBUG;
 extern signed char OPTION_OVERLAY_CODE,OPTION_COMPILE_VIA_ASM;
-/* Address-only references to original handler entries, not owned byte data or
-   invented ordinary callback prototypes. Their interrupt contracts are separate. */
+/* The interrupt handlers; only their addresses are used here. */
 extern unsigned char far C0_INT_DISPATCH_HANDLER[];
 extern unsigned char far CTRL_C_HANDLER_ENTRY[];
 extern unsigned char far CTRL_BREAK_HANDLER_ENTRY[];
@@ -77,9 +75,8 @@ extern void far pascal APPLY_OPTION(char far *,unsigned int);
 extern void far cdecl RTL_DPRINTF(char far *,...);
 extern void far pascal SHUTDOWN_HEAP_BANKS(void);
 
-/* C0.ASM passes argc and a far argv. The function never returns: it ends with EXIT. */
-/* The start-up code passes the DOS command line split into argc/argv. Never returns:
-   it ends in EXIT. */
+/* RMAIN13C: the start-up code passes the DOS command line split into argc/argv. Never
+   returns: it ends in EXIT. */
 static void far cdecl RMAIN13C(int argc,ArgVector argv)
 {
     int saved_count;

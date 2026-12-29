@@ -3,7 +3,7 @@
 /* PARSENUM.C: reads a decimal number, as the input fields of the dialogs need it */
 #include "PARSENUM.H"
 
-/* *OK becomes 0 when something else is in the text, or the number does not fit */
+/* the number after blanks. *OK becomes 0 when something else follows it in the text, or the number does not fit; else 1 */
 static unsigned long parseLong(char *s, int *ok)
 {
 	unsigned long value;
@@ -20,6 +20,7 @@ static unsigned long parseLong(char *s, int *ok)
 	return value;
 }
 
+/* the same for a number of 16 bits */
 unsigned parseWord(char *s, int *ok)
 {
 	unsigned long value;

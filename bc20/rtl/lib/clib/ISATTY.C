@@ -1,6 +1,6 @@
 /* opts: -B -Tm2 -O -Z */
 /* ISATTY.C: isatty(), nonzero if the handle is a character device.
-   bug: an error is not noticed; for a bad handle the result is a bit of what DX held before. */
+   bug (seen by running): an error is not noticed; for a bad handle the result is a bit of what DX held before. */
 #include <io.h>
 int isatty(int handle)
 {

@@ -5,8 +5,8 @@
 #include <_asm.h>
 
 /* reads n bytes; gives how many are missing.
-   bug: in a text stream whose buffer is one byte the inner loop ends before it reads
-   anything, and the outer one can go on for ever. */
+   bug (seen by running): in a text stream whose buffer is one byte the inner loop ends before it reads
+   anything. c has no value then: if it happens to be EOF nothing is read, as in the test; else the outer loop would go on for ever. */
 static unsigned pascal near getbytes(register void *s, unsigned n, FILE *fp)
 {
     int c;

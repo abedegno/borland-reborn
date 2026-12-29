@@ -32,7 +32,7 @@
 
 #define NOT_READ	2	/* of loadTheFile(), which gives only 0: a file that cannot be opened is taken for a new one, without a message */
 
-extern int barActive;			/* DS:0A9C */
+extern int barActive;
 
 char dottedExtension[] = ".CPP";
 
@@ -62,6 +62,8 @@ void forgetChanges(windowHandle window)
 	restoreBreakpointLines(window);
 }
 
+/* asks whether the changed text of WINDOW is to be saved, and saves it then. SAVE_DONE: it is saved; SAVE_NOT: the user does not want
+   that; SAVE_STAY: the user cancels, or it could not be saved */
 int askSaving(windowHandle window)
 {
 	register int answer;
@@ -80,6 +82,7 @@ int askSaving(windowHandle window)
 	return answer;
 }
 
+/* before the text of WINDOW goes away: asks when it cannot simply be dropped. Returns 0 when it must stay */
 int offerSave(windowHandle window)
 {
 	int answer;
@@ -135,7 +138,8 @@ static void backupName(char *name, char *to)
 	joinName(to);
 }
 
-/* the file on the disk first gets the ending .BAK, when the option says so, and its name back when the new one cannot be written */
+/* the file on the disk first gets the ending .BAK, when the option says so, and its name back when the new one cannot be written.
+   Returns 1 when the text is written, else 0 after a message */
 int saveUnder(windowHandle window, register char *name)
 {
 	const char far *message;
@@ -147,7 +151,7 @@ int saveUnder(windowHandle window, register char *name)
 	status = statusText;
 	SHOW_FILE_STATUS(text, savingTitle, name);
 	if (*name == 0) message = noFileName;
-	else if (fileAttributes(name) & 1) message = fileReadOnly;
+	else if (fileAttributes(name) & FA_RDONLY) message = fileReadOnly;
 	else {
 		if (createBackups) {
 			backupName(name, backup);
@@ -175,6 +179,8 @@ int saveUnder(windowHandle window, register char *name)
 	return 0;
 }
 
+/* makes PATH the current directory, and its drive the current one; a drive alone only that. Returns 0 when done, 1 when PATH is empty,
+   2 when there is no such drive or directory */
 int setDirectory(register char *path)
 {
 	while (*path == ' ') path++;
@@ -186,6 +192,8 @@ int setDirectory(register char *path)
 	return 0;
 }
 
+/* the file NAME into EDITED_WINDOW in place of its text. Returns 1; or 0: the directory is not valid, the user keeps the old text, NAME
+   is empty or the file cannot be read */
 int loadNewFile(register char *name)
 {
 	int parts;
@@ -212,12 +220,13 @@ int loadNewFile(register char *name)
 	return loaded;
 }
 
+/* the same, and shows it: in the top editor window, or in a new window when none is open */
 int openFileInTopWindow(char *name)
 {
 	unsigned page;
 
 	if (!loadNewFile(name)) return 0;
-	if (kindIsOpen(EDITOR_WINDOW)) raiseNewWindow(topOfKind(EDITOR_WINDOW));
+	if (kindIsOpen(EDITOR_WINDOW)) putWindowOnTop(topOfKind(EDITOR_WINDOW));
 	else {
 		page = makeNewWindow(EDITOR_WINDOW);
 		EDITOR_RECORD(EDITED_WINDOW)->page = page;
@@ -238,6 +247,8 @@ static int isNoName(register char *name)
 	return 0;
 }
 
+/* saves the text of WINDOW under its name; for a NONAME file with the usual ending the user gives a name first. Returns 1 when it is
+   saved, else DONE */
 int saveEditor(windowHandle window)
 {
 	char path[PATH_SIZE];
@@ -262,7 +273,8 @@ int saveEditor(windowHandle window)
 	return result;
 }
 
-/* a NONAME file without a line gives its window to the new file */
+/* opens the file NAME, with NEWWINDOW in a window of its own; but a NONAME file without a line gives its window to the new file.
+   Returns 1 when it is open, else DONE */
 int openEditor(char *name, register int newWindow)
 {
 	windowHandle old;

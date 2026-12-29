@@ -1,7 +1,7 @@
 ; /* target: CODE_0_RDIV */
 ; /* opts: /ml */
 ;
-; CODE_0:02C9..036C, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; Long division helpers called by BCC-generated code: F_LDIV@ (signed /),
 ; F_LUDIV@ (unsigned /), F_LMOD@ (signed %) and F_LUMOD@ (unsigned %).
 ; Dividend and divisor are longs on the stack (dividend first); result in

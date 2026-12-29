@@ -627,9 +627,9 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
     unsigned int label;
     register unsigned int symbol;
     symbol=LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL);
-    VTABLE_SLOT_POOL.limit=0;
+    VTABLE_SLOT_POOL.free_list=0;
     VTABLE_SLOT_POOL.used=0;
-    THUNK_POOL.limit=0;
+    THUNK_POOL.free_list=0;
     THUNK_POOL.used=0;
     if(VTABLE_MODE==3) {
         prepared=PREPARE_SYMBOL(symbol);
@@ -683,11 +683,11 @@ void far pascal PROCESS_DEFERRED_DECLS(void)
 {
     LEX_FILE_SERIAL_NODE=0xFFFF;
     if(NO_ERRORS_YET) {
-        VTABLE_SLOT_POOL.used=VTABLE_SLOT_POOL.spare=0;
-        VTABLE_SLOT_POOL.limit=0;
+        VTABLE_SLOT_POOL.used=VTABLE_SLOT_POOL.capacity=0;
+        VTABLE_SLOT_POOL.free_list=0;
         POOL_INIT(&VTABLE_SLOT_POOL.segment,0);
-        THUNK_POOL.used=THUNK_POOL.spare=0;
-        THUNK_POOL.limit=0;
+        THUNK_POOL.used=THUNK_POOL.capacity=0;
+        THUNK_POOL.free_list=0;
         POOL_INIT(&THUNK_POOL.segment,0);
         ++SUPPRESS_WARNINGS_DEPTH;
         COMPILE_PENDING_DEFINITIONS();

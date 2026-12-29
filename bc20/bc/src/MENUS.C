@@ -215,7 +215,7 @@ static char cascadeText[] = "Cascade                ";
 static char nextText[] = "Next                 F6";
 static char closeText[] = "Close            Alt-F3";
 static char messageText[] = "Message";
-static char movedBlockText[] = "Output";
+static char outputText[] = "Output";
 static char watchText[] = "Watch";
 static char userScreenText[] = "User screen      Alt-F5";
 static char registerText[] = "Register";
@@ -231,7 +231,7 @@ static menuItem windowMenuItems[] = {
 	{ closeText, 'C', closeActiveWindowCommand, CB_WINDOW, MK_PLAIN, 0, HC_CLOSE, hintClose },
 	SEPARATOR,
 	{ messageText, 'M', openMessages, CB_ALWAYS, MK_PLAIN, 0, HC_MESSAGE, hintMessage },
-	{ movedBlockText, 'O', commandOutputPage, CB_ALWAYS, MK_PLAIN, 0, HC_OUTPUT, hintOutput },
+	{ outputText, 'O', commandOutputPage, CB_ALWAYS, MK_PLAIN, 0, HC_OUTPUT, hintOutput },
 	{ watchText, 'W', watchWindowCommand, CB_ALWAYS, MK_PLAIN, 0, HC_WATCH, hintWatch },
 	{ userScreenText, 'U', showUserScreenCommand, CB_ALWAYS, MK_PLAIN, 0, HC_USER_SCREEN, hintUserScreen },
 	{ registerText, 'R', commandRegisters, CB_ALWAYS, MK_PLAIN, 0, HC_REGISTER, hintRegister },

@@ -364,7 +364,7 @@ int openHelpFile(register int keepMenus)
 	copyText(name, helpFileName);
 	findDefaultPath(emptyText, name, name);
 	if (name[0] == 0) copyText(name, helpFileName);
-	if ((file = OPEN_FILE(name, 0)) <= 0) {
+	if ((file = OPEN_FILE(name, READ_ONLY)) <= 0) {
 		helpTrouble(cannotFindFile, name, keepMenus);
 		return 0;
 	}

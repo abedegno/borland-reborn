@@ -1,6 +1,6 @@
 /* target: ovr149_C221UNIT */
 /* Role: code generation: the data byte pool: appends bytes and merges a byte string with an
-   earlier identical copy (probably string literals). Entry points: BYTE_POOL_LENGTH,
+   earlier identical copy (string literals and floating constants). Entry points: BYTE_POOL_LENGTH,
    EMIT_VALUE, MERGE_DUPLICATE_BYTES. Map of all sources: docs/SOURCE-MAP.md. */
 /* opts: -mm -O -Z -p -Y -y -B */
 /* Overview: the data byte pool, a far pool (DATA_BYTE_POOL_SEG, its length in
@@ -8,8 +8,9 @@
    (INITDATA.C uses it for initialisers in 'direct' mode); after a byte string has been
    appended, MERGE_DUPLICATE_BYTES looks for an identical earlier copy in the pool and, if
    there is one, drops the new copy and returns the old offset, so identical strings are
-   stored once. The callers are the string-literal code (lexer/STRLIT.C, only with the
-   merge-duplicate-strings option -d) and expr/EXPRPARS.C.
+   stored once. Strings come from the lexer (STRLIT.C, LEXER.C), from expr/EXPRPARS.C
+   (merged there only with OPTION_MERGE_STRINGS) and from parser/CDECL.C, floating
+   constants from EMIT_FLOAT_CONSTANT (SAVEREGS.C).
    MERGE_DUPLICATE_BYTES has inline assembler, so the file is compiled with -B (through TASM). */
 #include <dos.h>
 #include "DATA.H"
@@ -37,16 +38,14 @@ void far pascal EMIT_VALUE(char value)
 }
 
 
-/* Look the byte string at offset `value` in segment DATA_BYTE_POOL_SEG up among the
-   bytes before it (it ends at DATA_BYTE_POOL_LENGTH).  If an earlier copy exists, the
-   pool is cut back to `value` (DATA_BYTE_POOL_LENGTH = value, DATA_BYTE_POOL_WORD6 = 0) and the
-   copy's offset is returned; otherwise `value` is returned.
-
-   The search is inline asm in the original C file: the file went through
-   TASM (-B), shown by the jmp short + nop at 3BFA, which TASM leaves for
-   the forward jmp BCC emits past the asm block.  It scans with repne scasb for the
-   first byte and confirms the rest with repe cmpsb, with DS pointing at the
-   pool. */
+/* MERGE_DUPLICATE_BYTES: looks the byte string at offset 'value' of the data byte pool
+   (it ends at DATA_BYTE_POOL_LENGTH) up among the bytes before it. If an earlier copy
+   exists, the pool is cut back to 'value' (DATA_BYTE_POOL_LENGTH = value,
+   DATA_BYTE_POOL_WORD6 = 0) and the copy's offset is returned; otherwise 'value' is
+   returned. A copy may begin at any byte before the string, also in the middle of an
+   earlier string, but it must end before 'value'. The compiler's search is inline
+   assembler: repne scasb finds the first byte and repe cmpsb confirms the rest, with DS
+   pointing at the pool. */
 #ifdef IDE
 /* The IDE has the search in C: it compares the string with every place before it. */
 unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int value)
@@ -84,24 +83,24 @@ unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int value)
 unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int value)
 {
     unsigned int remaining;
-    unsigned int length;
+    unsigned int starts;
     unsigned int result;
 
     /* remaining: the string's length, then (after --) the bytes cmpsb
-       compares after the first; length: the start positions scasb tries */
+       compares after the first; starts: the number of start positions scasb tries */
     remaining = DATA_BYTE_POOL_LENGTH - value;
     /* Nothing to merge with when the new string is empty or longer than all the bytes before
        it. */
     if (value < remaining || remaining == 0) return value;
     --remaining;
-    length = value - remaining;
+    starts = value - remaining;
     asm push ds;
     asm cld;
     asm mov es,word ptr DGROUP:DATA_BYTE_POOL_SEG;
     asm xor di,di;
     asm mov si,value;
     asm mov ds,word ptr DGROUP:DATA_BYTE_POOL_SEG;
-    asm mov cx,length;
+    asm mov cx,starts;
     asm lodsb;
 search:
     asm repne scasb;

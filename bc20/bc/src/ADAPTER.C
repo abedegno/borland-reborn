@@ -223,7 +223,7 @@ done:
 	}
 	if (_AX & VA_NEWER || to->computer & PC_JUNIOR) {
 		setBiosMode(_CX);
-		goto done;			/* without this the compiler makes a longer jump */
+		goto done;			/* match: without this the compiler makes a longer jump */
 	}
 	if (to->otherAdapter & VA_NEWER)
 		*biosEgaInfo |= EGA_NOT_ACTIVE;

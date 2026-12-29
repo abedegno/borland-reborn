@@ -8,10 +8,11 @@
    names and option strings.  The loop reads one byte of a (lodsb) and compares it with the byte of b
    (scasb) until they differ or the terminator is reached; the result is
    computed from the last bytes read. */
-/* CODE_33:0007..0028, Borland run-time library strcmp with pascal calling
-   (COMPARE_NAME): returns the byte difference, sign-extended with cbw
-   (wrong sign when the characters differ by more than 127, as in the
-   original).
+/* Borland run-time library strcmp with pascal calling
+   (COMPARE_NAME): returns the byte difference, sign-extended with cbw.
+   bug (read, not run): the difference is taken in 8 bits, so its sign is wrong when the
+   characters differ by more than 127: COMPARE_NAME("\x01","\xC8") returns 57 where strcmp
+   returns a negative value.  Tests for equality are not affected.
    Written the way Borland wrote these run-time functions (.CAS files): C
    with inline assembly, compiled by Turbo C 2.01.  Turbo C saves SI and DI
    because the inline assembly uses them; the result is left in AX (DX:AX)

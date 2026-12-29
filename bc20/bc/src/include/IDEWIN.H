@@ -9,7 +9,7 @@ struct place { unsigned char left, top, right, bottom; };
 struct windowKind {
 	unsigned char far *colours;		/* see below */
 	char far *title;		/* 0: the window writes its own */
-	int help;			/* the number of its help page */
+	int part;			/* PART_ (MAINLOOP.H): what the main loop does while a window of this kind is the active one */
 	int count;			/* how many are open */
 	unsigned char width, height;	/* the least size */
 	struct place place;		/* where the first one opens */
@@ -18,7 +18,7 @@ struct windowKind {
 	unsigned char writeOptions;	/* WRITE_ (SCREEN.H), for all that is written into it */
 	void (far *open)(struct window near *w);	/* draws the contents */
 };
-extern struct windowKind windowKinds[];	/* DS:2AF7 */
+extern struct windowKind windowKinds[];
 
 #define EDITOR_WINDOW	0
 #define OUTPUT_WINDOW	1
@@ -73,23 +73,25 @@ struct window {
 	void far *editor;		/* the editor's record, or 0 */
 	unsigned inspector;		/* the inspector's handle, or 0 */
 };
-extern struct window _seg *windowSegment;	/* DS:A5A8 */
-extern struct window near *activeWindow;	/* DS:A5AE, or NO_WINDOW */
+extern struct window _seg *windowSegment;
+extern struct window near *activeWindow;	/* or NO_WINDOW */
 #define NUMBERS	9			/* so many windows can have a number */
-extern unsigned char numbersInUse[NUMBERS];	/* DS:A59E: from number 1 on */
-extern unsigned windowCount;		/* DS:A5B0 */
+extern unsigned char numbersInUse[NUMBERS];	/* from number 1 on */
+extern unsigned windowCount;
 #define NO_WINDOW	((struct window near *)-1)
 /* a member of a window's record */
 #define OF(w, member)	(*((void _seg *)windowSegment + &(w)->member))
 
 #define PAGE_OF(w)	OF(w, page)
 
-extern int screenSize;		/* DS:00A0 */
-extern char far *windowColours;		/* DS:A5AA: the colours of the window whose lines are drawn */
+extern int screenSize;		/* the rows of the IDE's screen */
+extern char far *windowColours;		/* the colours of the window whose lines are drawn */
 
 /* a small window without scroll bars, one of three: the bottom line of the screen, the list in a dialog (inferred),
    and what the compiler is doing (COMPRUN.C) */
-#define STATUS_WINDOW	2
+#define BOXES		3
+#define STATUS_LINE_BOX	0		/* the bottom line */
+#define STATUS_WINDOW	2		/* what the compiler or the linker is doing; not the status line */
 struct box {
 	unsigned char far *colours;
 	char far *title;
@@ -99,8 +101,8 @@ struct box {
 	unsigned char writeOptions;	/* WRITE_, SCREEN.H */
 	char shadow;
 };
-extern unsigned char windowsOpen;	/* DS:2240: the IDE's screen is shown (EVENTS.C) */
-extern struct box boxes[];		/* DS:2AC4 */
+extern unsigned char windowsOpen;	/* the IDE's screen is shown (EVENTS.C) */
+extern struct box boxes[];
 
 extern void checkDisplay(void);
 extern int openSimpleWindow(int number);
@@ -110,7 +112,7 @@ extern void showLastWindow(void);
 extern void showActive(void);
 extern void makeInactive(struct window near *w);
 extern struct window near *makeWindowRecord(void);
-extern void clearRecord(struct window near *w);
+extern void removeThenActivateNext(struct window near *w);
 extern void removeRecordQuiet(struct window near *w);
 extern struct window near *fillNew(struct window near *w, struct windowKind near *kind);
 extern struct window near *addWindow(int number);
@@ -123,8 +125,8 @@ extern void endOneWindow(struct window near *w);
 extern void quietClose(struct window near *w);
 extern void beginScreen(void);
 extern void endAll(void);
-extern void raiseNewWindow(struct window near *w);
-extern struct window near *findPage(int kind);
+extern void putWindowOnTop(struct window near *w);
+extern struct window near *drawInTopmostOfKind(int kind);
 extern void closeAndOpen(struct window near *w);
 extern int goToBottomWindow(void);
 extern void toggleZoom(void);
@@ -152,7 +154,7 @@ extern unsigned sliderAt(unsigned from, unsigned to, unsigned part);
 extern unsigned partAt(unsigned from, unsigned to, unsigned at);
 extern int shareOut(void);
 extern int staggerAll(void);
-extern void sendWindowBehind(struct window near *w, struct window near *other, int move);
+extern void sendWindowAbove(struct window near *w, struct window near *other, int move);
 extern unsigned fitListWindow(int number, int left, int top, int *width, int height, char far *title);
 
 #endif

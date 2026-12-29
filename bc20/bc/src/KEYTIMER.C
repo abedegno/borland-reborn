@@ -5,19 +5,19 @@
 #include "KEYS.H"
 #include "VECTORS.H"
 
-int noBreaks;
+int keyQueueBusy;		/* above 0: the queue is in use, the tick leaves the keys where they are */
 static void interrupt (far *oldTimer)();
 
 /* match: not static, though used only here: the address is loaded with a relocation */
 void interrupt timerTick(void)
 {
-	if (noBreaks == 0) collectAll();
+	if (keyQueueBusy == 0) collectAll();
 	oldTimer();
 }
 
 void startKeyTimer(void)
 {
-	noBreaks = 0;
+	keyQueueBusy = 0;
 	oldTimer = RTL_GETVECT(TIMER_TICK);
 	RTL_SETVECT(TIMER_TICK, timerTick);
 }

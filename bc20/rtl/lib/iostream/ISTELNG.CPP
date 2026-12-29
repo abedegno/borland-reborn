@@ -73,7 +73,7 @@ static long read_hex(istream& stream, int c)
 
 /* Reads a number with an optional sign in the base the stream's flags give; if they give
    none, a number that starts with 0 is octal, and one with 0x hexadecimal.
-   bug: without a digit the state gets failbit, but the caller's number is set to 0 all the same. */
+   bug (seen by running): without a digit the state gets failbit, but the caller's number is set to 0 all the same. */
 istream& cdecl istream::operator>> (long& number)
 {
     if (ipfx0()) {

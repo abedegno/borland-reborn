@@ -8,6 +8,7 @@ stubs too, and the header's relocations. --natural leaves the order of public na
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from orig import *; from filler import *; from omfw import *; from parts import *; import dos, tlinkrun, region
+import parts as parts_module
 WORK, OUT = tlinkrun.WORK, tlinkrun.OUT
 
 
@@ -265,7 +266,8 @@ def main(arguments):
     if private: open(os.path.join(WORK, 'PRIVATE.txt'), 'w').write(''.join('%s\t%s\n' % (n, ' '.join(x[0] for x in l)) for n, l in sorted(private.items())))
     if changed: open(os.path.join(WORK, 'ORDER.txt'), 'w').write('\n'.join(changed) + '\n')
     if os.path.exists(os.path.join(OUT, tlinkrun.PROGRAM)): os.remove(os.path.join(OUT, tlinkrun.PROGRAM))
-    tlinkrun.link(files, names); import drift
+    open(os.path.join(WORK, 'RENAMED.txt'), 'w').write(''.join('%s\t%s\t%s\t%s\n' % z for z in parts_module.RENAMED))
+    tlinkrun.link(files, names, {'M%03d' % i for i, n in enumerate(order) if any(isinstance(r, int) and im.segs[r].flags & 2 for r, _, _ in mods[n])}); import drift
     kind = lambda r: 'resident code' if isinstance(r, int) and not im.segs[r].flags & 2 else 'overlays' if isinstance(r, int) else '_' + r
     src, fil = collections.Counter(), collections.Counter()
     for r, l in c.items(): src[kind(r)] += sum(y - x for x, y, _ in l)
