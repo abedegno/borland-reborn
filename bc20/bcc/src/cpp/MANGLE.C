@@ -33,24 +33,24 @@
 #include "POOL.H"
 #define NAME_REF(n) (*(char far * far *)MK_FP(NAME_POOL_SEG,(n)+2))
 
-/* APPEND_CHAR / APPEND_TEXT: append a character or a zero-ended string to out, dropping what
+/* MANGLE_CHAR / MANGLE_STRING: append a character or a zero-ended string to out, dropping what
    does not fit. */
-static void near pascal APPEND_CHAR(char value,struct NameBuffer far *out)
+static void near pascal MANGLE_CHAR(char value,struct NameBuffer far *out)
 {
     if(out->length<0x1FF)
         out->text[out->length++]=value;
 }
-/* APPEND_TEXT: appends the zero-ended string text to out. */
-static void near pascal APPEND_TEXT(char far *text,struct NameBuffer far *out)
+/* MANGLE_STRING: appends the zero-ended string text to out. */
+static void near pascal MANGLE_STRING(char far *text,struct NameBuffer far *out)
 {
     char value;
     while((value=*text++)!=0)
-        APPEND_CHAR(value,out);
+        MANGLE_CHAR(value,out);
 }
 
-/* APPEND_SYMBOL_NAME: appends the name of symbol (nothing for 0 or an unnamed symbol); the
+/* MANGLE_NAME_OF: appends the name of symbol (nothing for 0 or an unnamed symbol); the
    name record holds a far pointer to the text through a bank segment word. */
-static void near pascal APPEND_SYMBOL_NAME(register unsigned int symbol,
+static void near pascal MANGLE_NAME_OF(register unsigned int symbol,
     struct NameBuffer far *out)
 {
     union NameTextRef reference;
@@ -59,7 +59,7 @@ static void near pascal APPEND_SYMBOL_NAME(register unsigned int symbol,
     if(symbol && SYM_W(symbol,SYM_NAME)) {
         reference.raw=NAME_REF(SYM_W(symbol,SYM_NAME));
         text=MK_FP(*reference.parts.segment,reference.parts.offset);
-        APPEND_TEXT(text,out);
+        MANGLE_STRING(text,out);
     }
 }
 
@@ -74,38 +74,38 @@ void far pascal APPEND_DECIMAL(unsigned long value,struct NameBuffer far *out)
         value/=10UL;
     } while(value!=0);
     while(index<=11)
-        APPEND_CHAR((char)((unsigned int far *)digits)[index++],out);
+        MANGLE_CHAR((char)((unsigned int far *)digits)[index++],out);
 }
 
-/* APPEND_COUNTED_NAME: appends a symbol's name preceded by its length in decimal (the form used
+/* MANGLE_COUNTED_NAME: appends a symbol's name preceded by its length in decimal (the form used
    for class and enum types among the arguments). */
-static void near pascal APPEND_COUNTED_NAME(unsigned int symbol,
+static void near pascal MANGLE_COUNTED_NAME(unsigned int symbol,
     struct NameBuffer far *out)
 {
     struct NameBuffer temporary;
     register int index;
 
     temporary.length=0;
-    APPEND_SYMBOL_NAME(symbol,&temporary);
+    MANGLE_NAME_OF(symbol,&temporary);
     APPEND_DECIMAL((unsigned long)temporary.length,out);
     index=0;
     while(index<(int)temporary.length) {
-        APPEND_CHAR(temporary.text[index],out);
+        MANGLE_CHAR(temporary.text[index],out);
         ++index;
     }
 }
 
-/* APPEND_CLASS_PREFIX: appends '@' and, for a member, the class name, '@' and the marker '0'
+/* MANGLE_CLASS_PREFIX: appends '@' and, for a member, the class name, '@' and the marker '0'
    for a huge class (or with OPTION_FLAG). owner is the class's tag symbol or 0. */
-static void near pascal APPEND_CLASS_PREFIX(register unsigned int owner,
+static void near pascal MANGLE_CLASS_PREFIX(register unsigned int owner,
     struct NameBuffer far *out)
 {
-    APPEND_CHAR('@',out);
+    MANGLE_CHAR('@',out);
     if(owner) {
-        APPEND_SYMBOL_NAME(owner,out);
-        APPEND_CHAR('@',out);
+        MANGLE_NAME_OF(owner,out);
+        MANGLE_CHAR('@',out);
         if(OPTION_FLAG || (TAG_W(TYPE_W(SYM_W(owner,SYM_TYPE),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x100))
-            APPEND_CHAR('0',out);
+            MANGLE_CHAR('0',out);
     }
 }
 
@@ -115,59 +115,59 @@ void far pascal MANGLE_PLAIN_NAME(unsigned int owner,unsigned int symbol,
     struct NameBuffer far *out)
 {
     out->length=0;
-    APPEND_CLASS_PREFIX(owner,out);
-    APPEND_SYMBOL_NAME(symbol,out);
+    MANGLE_CLASS_PREFIX(owner,out);
+    MANGLE_NAME_OF(symbol,out);
 }
 
-/* APPEND_TYPE_CODE: appends the encoding of type (see the overview); '?' for a missing type.
+/* MANGLE_TYPE: appends the encoding of type (see the overview); '?' for a missing type.
    Pointers, arrays and functions continue with the encoding of their target type. */
-static void near pascal APPEND_TYPE_CODE(register unsigned int type,
+static void near pascal MANGLE_TYPE(register unsigned int type,
     struct NameBuffer far *out)
 {
     if(!type) {
-        APPEND_CHAR('?',out);
+        MANGLE_CHAR('?',out);
         return;
     }
     if(TYPE_B(type,TYPE_ATTRS)&1)
-        APPEND_CHAR('x',out);
+        MANGLE_CHAR('x',out);
     if(TYPE_B(type,TYPE_ATTRS)&2)
-        APPEND_CHAR('w',out);
+        MANGLE_CHAR('w',out);
     switch(TYPE_W(type,TYPE_KIND)) {
     case TK_ENUM:
-        APPEND_COUNTED_NAME(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
+        MANGLE_COUNTED_NAME(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
         return;
     case TK_NEAR_PTR:
-        APPEND_CHAR((TYPE_B(type,TYPE_ATTRS)&0x20)?'r':'p',out);
-        APPEND_TYPE_CODE(TYPE_W(type,TYPE_TARGET),out);
+        MANGLE_CHAR((TYPE_B(type,TYPE_ATTRS)&0x20)?'r':'p',out);
+        MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     case TK_FAR_PTR:
-        APPEND_CHAR((TYPE_B(type,TYPE_ATTRS)&0x20)?'m':'n',out);
-        APPEND_TYPE_CODE(TYPE_W(type,TYPE_TARGET),out);
+        MANGLE_CHAR((TYPE_B(type,TYPE_ATTRS)&0x20)?'m':'n',out);
+        MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     case TK_SEG_PTR:
     case TK_HUGE_PTR:
-        APPEND_TEXT(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)],out);
-        APPEND_TYPE_CODE(TYPE_W(type,TYPE_TARGET),out);
+        MANGLE_STRING(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)],out);
+        MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     case TK_ARRAY:
-        APPEND_CHAR('a',out);
+        MANGLE_CHAR('a',out);
         if(!((unsigned int)TYPE_B(type,TYPE_ATTRS)&0x20))
             APPEND_DECIMAL(TYPE_UL(type,TYPE_ARRAY_COUNT),out);
-        APPEND_CHAR('$',out);
-        APPEND_TYPE_CODE(TYPE_W(type,TYPE_TARGET),out);
+        MANGLE_CHAR('$',out);
+        MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     case TK_STRUCT:
     case TK_UNION:
-        APPEND_COUNTED_NAME(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
+        MANGLE_COUNTED_NAME(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
         return;
     case TK_FUNCTION:
-        APPEND_CHAR('q',out);
-        APPEND_ARGUMENTS(type,0,0,out);
-        APPEND_CHAR('$',out);
-        APPEND_TYPE_CODE(TYPE_W(type,TYPE_TARGET),out);
+        MANGLE_CHAR('q',out);
+        MANGLE_ARGUMENTS(type,0,0,out);
+        MANGLE_CHAR('$',out);
+        MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     default:
-        APPEND_TEXT(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)],out);
+        MANGLE_STRING(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)],out);
         return;
     }
 }
@@ -183,12 +183,12 @@ static unsigned char near pascal HAS_SHORT_CODE(register unsigned int type)
         STRING_LENGTH(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)])+qualifier<=2;
 }
 
-/* APPEND_ARGUMENTS: appends the parameter types of function type, skipping the first
+/* MANGLE_ARGUMENTS: appends the parameter types of function type, skipping the first
    parameter when first is set (this) and the next when second is set (the hidden
    virtual-base flag of a constructor or the flags of a destructor). A type equal to an
    earlier parameter's (up to 35 remembered) is written as 't' plus the earlier
    position's code. */
-static void near pascal APPEND_ARGUMENTS(unsigned int type,unsigned char first,
+static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char first,
     unsigned char second,struct NameBuffer far *out)
 {
     unsigned char variadic;
@@ -204,13 +204,13 @@ static void near pascal APPEND_ARGUMENTS(unsigned int type,unsigned char first,
         parameter=FORMAL_W(parameter,FORMAL_NEXT);
     count=0;
     if(!parameter)
-        APPEND_CHAR('v',out);
+        MANGLE_CHAR('v',out);
     else {
         do {
             if(count<=35)
                 ((unsigned int far *)workspace.slots)[++count]=FORMAL_W(parameter,FORMAL_TYPE);
             if(HAS_SHORT_CODE(FORMAL_W(parameter,FORMAL_TYPE)))
-                APPEND_TYPE_CODE(FORMAL_W(parameter,FORMAL_TYPE),out);
+                MANGLE_TYPE(FORMAL_W(parameter,FORMAL_TYPE),out);
             else {
                 for(workspace.fields.search=1;
                     workspace.fields.search<count &&
@@ -219,30 +219,30 @@ static void near pascal APPEND_ARGUMENTS(unsigned int type,unsigned char first,
                     ++workspace.fields.search)
                     ;
                 if(workspace.fields.search>=count)
-                    APPEND_TYPE_CODE(FORMAL_W(parameter,FORMAL_TYPE),out);
+                    MANGLE_TYPE(FORMAL_W(parameter,FORMAL_TYPE),out);
                 else {
-                    APPEND_CHAR('t',out);
-                    APPEND_CHAR(C14_ARGUMENT_CODES[workspace.fields.search],out);
+                    MANGLE_CHAR('t',out);
+                    MANGLE_CHAR(C14_ARGUMENT_CODES[workspace.fields.search],out);
                 }
             }
             parameter=FORMAL_W(parameter,FORMAL_NEXT);
         } while(parameter);
     }
     if(variadic)
-        APPEND_CHAR('e',out);
+        MANGLE_CHAR('e',out);
 }
 
-/* APPEND_BINARY_OPERATOR: @[Class@]$b<name> for a binary operator function; operation is the
+/* MANGLE_BINARY_OPERATOR: @[Class@]$b<name> for a binary operator function; operation is the
    operator's token code and selects the short name (add, sub, asg, ...; '?' if unknown;
    r-prefixed names for compound assignments). */
-static void near pascal APPEND_BINARY_OPERATOR(unsigned int owner,unsigned int operation,
+static void near pascal MANGLE_BINARY_OPERATOR(unsigned int owner,unsigned int operation,
     struct NameBuffer far *out)
 {
     char far *text;
 
-    APPEND_CLASS_PREFIX(owner,out);
-    APPEND_CHAR('$',out);
-    APPEND_CHAR('b',out);
+    MANGLE_CLASS_PREFIX(owner,out);
+    MANGLE_CHAR('$',out);
+    MANGLE_CHAR('b',out);
     switch(operation) {
     case 22:
         text=(char far *)STR_ADD;
@@ -360,20 +360,20 @@ static void near pascal APPEND_BINARY_OPERATOR(unsigned int owner,unsigned int o
         break;
     }
     while(*text)
-        APPEND_CHAR(*text++,out);
+        MANGLE_CHAR(*text++,out);
 }
 
-/* APPEND_UNARY_OPERATOR: the same for the one-operand forms: unary operators (unary + and -,
+/* MANGLE_UNARY_OPERATOR: the same for the one-operand forms: unary operators (unary + and -,
    ind for *, adr for &, not, inc, dec, cmp for ~), constructors (ctr, operation 5),
    destructors (dtr, 6), new and delete. */
-static void near pascal APPEND_UNARY_OPERATOR(unsigned int owner,unsigned int operation,
+static void near pascal MANGLE_UNARY_OPERATOR(unsigned int owner,unsigned int operation,
     struct NameBuffer far *out)
 {
     char far *text;
 
-    APPEND_CLASS_PREFIX(owner,out);
-    APPEND_CHAR('$',out);
-    APPEND_CHAR('b',out);
+    MANGLE_CLASS_PREFIX(owner,out);
+    MANGLE_CHAR('$',out);
+    MANGLE_CHAR('b',out);
     switch(operation) {
     case 22:
         text=(char far *)STR_ADD;
@@ -416,17 +416,17 @@ static void near pascal APPEND_UNARY_OPERATOR(unsigned int owner,unsigned int op
         break;
     }
     while(*text)
-        APPEND_CHAR(*text++,out);
+        MANGLE_CHAR(*text++,out);
 }
 
-/* APPEND_CONVERSION_NAME: @[Class@]$o<type> for a conversion function to type. */
-static void near pascal APPEND_CONVERSION_NAME(unsigned int owner,unsigned int type,
+/* MANGLE_CONVERSION: @[Class@]$o<type> for a conversion function to type. */
+static void near pascal MANGLE_CONVERSION(unsigned int owner,unsigned int type,
     struct NameBuffer far *out)
 {
-    APPEND_CLASS_PREFIX(owner,out);
-    APPEND_CHAR('$',out);
-    APPEND_CHAR('o',out);
-    APPEND_TYPE_CODE(type,out);
+    MANGLE_CLASS_PREFIX(owner,out);
+    MANGLE_CHAR('$',out);
+    MANGLE_CHAR('o',out);
+    MANGLE_TYPE(type,out);
 }
 
 /* MANGLE_FUNCTION_PREFIX: out = the part of a function's mangled name before its
@@ -448,33 +448,33 @@ void far pascal MANGLE_FUNCTION_PREFIX(register unsigned int owner,
     case 1:
         parameter=TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_PARAMS);
         if(FORMAL_W(parameter,FORMAL_NEXT)==0)
-            APPEND_UNARY_OPERATOR(owner,TOKEN_FROM_NAME(SYM_W(symbol,SYM_NAME)),out);
+            MANGLE_UNARY_OPERATOR(owner,TOKEN_FROM_NAME(SYM_W(symbol,SYM_NAME)),out);
         else
-            APPEND_BINARY_OPERATOR(owner,TOKEN_FROM_NAME(SYM_W(symbol,SYM_NAME)),out);
+            MANGLE_BINARY_OPERATOR(owner,TOKEN_FROM_NAME(SYM_W(symbol,SYM_NAME)),out);
         break;
     case 2:
-        APPEND_CONVERSION_NAME(owner,TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_TARGET),out);
+        MANGLE_CONVERSION(owner,TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_TARGET),out);
         break;
     case 3:
-        APPEND_UNARY_OPERATOR(owner,5,out);
+        MANGLE_UNARY_OPERATOR(owner,5,out);
         break;
     case 4:
-        APPEND_UNARY_OPERATOR(owner,6,out);
+        MANGLE_UNARY_OPERATOR(owner,6,out);
         break;
     }
-    APPEND_CHAR('$',out);
+    MANGLE_CHAR('$',out);
     if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&1)
-        APPEND_CHAR('x',out);
+        MANGLE_CHAR('x',out);
     if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&2)
-        APPEND_CHAR('w',out);
-    APPEND_CHAR('q',out);
+        MANGLE_CHAR('w',out);
+    MANGLE_CHAR('q',out);
 }
 
-/* APPEND_MANGLED_NAME: the full mangled name of symbol: for a function the prefix and the
+/* MANGLE_WHOLE_NAME: the full mangled name of symbol: for a function the prefix and the
    argument types, skipping this (non-static members) and the hidden parameter of a
    destructor or of a constructor of a class with virtual bases; for data the plain
    name. */
-static void near pascal APPEND_MANGLED_NAME(register unsigned int symbol,
+static void near pascal MANGLE_WHOLE_NAME(register unsigned int symbol,
     struct NameBuffer far *out)
 {
     unsigned int owner_symbol;
@@ -494,7 +494,7 @@ static void near pascal APPEND_MANGLED_NAME(register unsigned int symbol,
             else if(SYM_W(symbol,SYM_FUNC_KIND)==3)
                 second=(TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4)!=0;
         }
-        APPEND_ARGUMENTS(SYM_W(symbol,SYM_TYPE),first,second,out);
+        MANGLE_ARGUMENTS(SYM_W(symbol,SYM_TYPE),first,second,out);
     } else
         MANGLE_PLAIN_NAME(owner_symbol,symbol,out);
 }
@@ -524,7 +524,7 @@ static void near pascal SHORTEN_NAME(register int limit,
    C14_NAME_BUFFER (overwritten by the next call). */
 char far * far pascal MANGLE_SYMBOL_NAME(unsigned int symbol)
 {
-    APPEND_MANGLED_NAME(symbol,&C14_NAME_BUFFER);
+    MANGLE_WHOLE_NAME(symbol,&C14_NAME_BUFFER);
     SHORTEN_NAME(63,&C14_NAME_BUFFER);
     C14_NAME_BUFFER.text[C14_NAME_BUFFER.length]=0;
     return (char far *)C14_NAME_BUFFER.text;
@@ -537,10 +537,10 @@ char far * far pascal MANGLE_MEMBER_NAME(register unsigned int member)
     char far *text;
 
     C14_NAME_BUFFER.length=0;
-    APPEND_CLASS_PREFIX(TAG_W(TYPE_W(MEMBER_W(member,MEMB_CLASS),TYPE_TAG_BODY),TAG_SYMBOL),&C14_NAME_BUFFER);
+    MANGLE_CLASS_PREFIX(TAG_W(TYPE_W(MEMBER_W(member,MEMB_CLASS),TYPE_TAG_BODY),TAG_SYMBOL),&C14_NAME_BUFFER);
     reference.raw=NAME_REF(MEMBER_W(member,MEMB_NAME));
     text=MK_FP(*reference.parts.segment,reference.parts.offset);
-    APPEND_TEXT(text,&C14_NAME_BUFFER);
+    MANGLE_STRING(text,&C14_NAME_BUFFER);
     SHORTEN_NAME(63,&C14_NAME_BUFFER);
     C14_NAME_BUFFER.text[C14_NAME_BUFFER.length]=0;
     return (char far *)C14_NAME_BUFFER.text;
