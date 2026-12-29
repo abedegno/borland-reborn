@@ -1,4 +1,5 @@
 /* target: seg034 */
+/* tprof: seg005 */
 /* opts: -mm -O -d -Y -Z */
 /* MAIN.C: the first C function of the debugger. It has to be resident: it gets the buffer for the overlays, whose size the
    options -y and -ye set, and starts the overlay manager. All other options are left to CMDLINE.C */
@@ -10,12 +11,22 @@
 #include "TOOLS.H"
 
 int overlayPages = -1;			/* 16 KB pages of expanded memory for overlays: -ye. -1: the usual number */
+#ifdef PROFILER
+#define USUAL_PAGES	10
+#else
 #define USUAL_PAGES	12
+#endif
 #define USUAL_BUFFER	80		/* KB */
 #define LEAST_BUFFER	20
 #define MOST_BUFFER	256
 
+#ifndef PROFILER
 #define MARK		0xFEED7324L	/* in front of the handler of a debugger that is already loaded */
+#endif
+
+#ifdef PROFILER
+extern int ownSP;			/* 8126h, COLLECT.C: the stack for the time when the program has stopped */
+#endif
 
 /* the overlay manager (seg002) */
 int far pascal __OvrInit(unsigned bufferStart, unsigned bufferEnd, char far *name);	/* 0 when it went well */
@@ -23,6 +34,7 @@ int far pascal _OvrInitEms(int handle, int first, int pages);
 extern unsigned char far _OVRTRAP__[2];		/* the interrupt instruction of the stubs */
 extern unsigned far _EmsPages;			/* what _OvrInitEms() got */
 
+#ifndef PROFILER
 /* bug: nothing in TD.EXE writes this mark, so a second debugger is never noticed */
 int far isLoaded(void)
 {
@@ -34,6 +46,7 @@ int far isLoaded(void)
 		return 1;
 	return 0;
 }
+#endif
 
 void far main(int argc, char **argv)
 {
@@ -43,10 +56,12 @@ void far main(int argc, char **argv)
 	char **p = argv;
 	void far *buffer;
 
+#ifndef PROFILER
 	if (isLoaded()) {
 		printf("Turbo Debugger is already loaded\n");
 		quit(1);
 	}
+#endif
 	while (--n && (**++p == '-' || **p == '/')) {
 		option = *p;
 		if (option[1] == 'y' || option[1] == 'Y') {
@@ -78,5 +93,8 @@ void far main(int argc, char **argv)
 		printf("Not enough memory for %dKb overlay buffer", size);
 		quit(1);
 	}
+#ifdef PROFILER
+	ownSP = _SP;
+#endif
 	runDebugger(argc, argv);
 }

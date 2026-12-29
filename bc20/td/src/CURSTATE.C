@@ -1,4 +1,5 @@
 /* target: seg035 */
+/* tprof: seg019 */
 /* opts: -mm -O -d -Y -Z */
 /* CURSTATE.C: where the cursor is and whether it shows, the state at the right of the menu line, and which of the two
    screens is on */
@@ -20,9 +21,11 @@ char cursorVisible;		/* 9992h: not while the debugger is busy */
 place cursorPlace;		/* 9994h */
 
 #define MACRO_RECORDING	2
+#ifndef PROFILER
 extern struct {
 	unsigned stepping : 1;		/* the program does one instruction */
 } runFlags;				/* 9A0Fh */
+#endif
 
 /* the debugger waits for a key: the cursor may show, and the state says what kind of input is wanted */
 void far showState(void)
@@ -35,7 +38,9 @@ void far showState(void)
 		: dialogWindow && boxShows != BOX_PROMPT && !helpActive && !messageShown ? (boxShows && !waitsForAnswer ? STATE_ERROR : STATE_PROMPT)
 		: messageShown ? STATE_STATUS
 		: helpActive ? STATE_HELP
+#ifndef PROFILER
 		: playsBack() ? STATE_PLAYBACK
+#endif
 		: menusOpen ? STATE_MENU
 		: STATE_READY);
 }
@@ -87,6 +92,20 @@ void far pascal getPlace(register place *p)
 	*p = cursorPlace;
 }
 
+#ifdef PROFILER
+/* the next window, which begins at the cursor, is to begin one place further */
+void far advanceCursorPlace(void)
+{
+	rectangle r;
+
+	windowsArea(&r);
+	if (cursorPlace.row < r.bottom)
+		cursorPlace.row++;
+	if (cursorPlace.column < r.right)
+		cursorPlace.column++;
+}
+#endif
+
 void far pascal cellToScreen(int cell, register place *at)
 {
 	rectangle r;
@@ -131,6 +150,13 @@ void far giveScreen(void)
 	}
 }
 
+#ifdef PROFILER
+void far giveScreenIfNeeded(void)
+{
+	if (screenSwapping)
+		giveScreen();
+}
+#else
 /* before the program goes on. With "smart" swapping a single instruction gets the screen only when it needs it */
 void far giveScreenIfNeeded(void)
 {
@@ -139,6 +165,7 @@ void far giveScreenIfNeeded(void)
 	if (screenSwapping == SWAP_ALWAYS || !runFlags.stepping || writesToScreen())
 		giveScreen();
 }
+#endif
 
 void far takeScreenBack(void)
 {

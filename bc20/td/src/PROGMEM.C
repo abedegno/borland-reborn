@@ -1,7 +1,11 @@
 /* target: seg040 */
+/* tprof: seg034 */
 /* opts: -mm -O -d -Y -Z */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE */
+#ifdef PROFILER
+#define newNameWith	unusedNameWith	/* nothing calls the one here: TIMES.C has another newNameWith() */
+#endif
 #include <io.h>
 #include <dos.h>
 #include "SYMBOLS.H"
@@ -15,11 +19,15 @@
 #include "CONFIG.H"
 
 /* variables that the headers declare */
-unsigned programPsp;
+#ifndef PROFILER
+unsigned programPsp;		/* in Turbo Profiler it is not with these, but at 6DCCh */
+#endif
 char *commandLine;
 char exeProgram;
 address startAddress;
+#ifndef PROFILER
 unsigned *selectors;
+#endif
 void far *currentDta;
 
 /* functions of TD386, in BX */
@@ -122,8 +130,10 @@ void far freeProgram(void)
 		_close(file);
 	setPsp(ourPsp);
 	freemem(programPsp);
+#ifndef PROFILER
 	suspendFiles();
 	reopenFiles();
+#endif
 	freeLostMemory();
 }
 
@@ -144,8 +154,10 @@ void far unloadProgram(void)
 		switchToModule(0);
 		setmem(&programPlace, sizeof(programPlace), 0);
 		programPsp = pspNow = 0;
+#ifndef PROFILER
 		if (historyExists)
 			clearHistory(1);
+#endif
 	}
 	programState = PS_NONE;
 }
@@ -338,6 +350,18 @@ void far pascal writeByte(register address *to, char c)
 	(*target->writeByte)(to, c);
 }
 
+#ifdef PROFILER
+/* the same place written in two ways is one place. -1, 0 or 1 */
+int far pascal compareAddresses(register address *a, register address *b)
+{
+	long d;
+
+	d = ((unsigned long)a->segment << 4) + a->offset - (((unsigned long)b->segment << 4) + b->offset);
+	if (d < 0)
+		return -1;
+	return d > 0 ? 1 : 0;
+}
+#else
 /* by segment first, and then by offset: the same place written in two ways is two places. -1, 0 or 1 */
 int far pascal compareAddresses(register address *a, register address *b)
 {
@@ -353,3 +377,4 @@ int far pascal compareAddresses(register address *a, register address *b)
 		return -1;
 	return d > 0 ? 1 : 0;
 }
+#endif

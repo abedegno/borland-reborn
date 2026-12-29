@@ -150,7 +150,6 @@ int far pascal selectedAreaAddress(window *w, address *to);	/* the area that is 
 void far refreshWholeProfile(window *w);	/* its lines are made anew */
 void far pascal selectTheAreaNumber(window *w, int number);	/* the same, and goes to that area */
 void far doTheChanges(int all);		/* shows the Areas window anew */
-void far seg019_0157(void);		/* the next window begins one place further (seg019: 8F92h) */
 void far assignCounters(void);		/* AREAS.C (ovr087), as the next five; P4.H has saveCallersOf() without its value */
 area far * far pascal areaAtPlace(int number);
 void far pascal dropArea(area far *a);
@@ -454,7 +453,7 @@ int far openCallerList(void)
 
 			c = COUNTER_OF(a);
 			if (c->callers) {
-				seg019_0157();
+				advanceCursorPlace();
 				showTheCallersOfArea(0, areaNumber(a));
 				return;			/* match: without a value */
 			}

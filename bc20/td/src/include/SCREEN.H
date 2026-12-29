@@ -60,6 +60,9 @@ void far pascal getPlace(place *p);
 void far pascal cellToScreen(int cell, place *at);
 void far pascal borderToScreen(int *cells, rectangle *area, place *at, int save);
 void far giveScreen(void);
+#ifdef PROFILER
+void far advanceCursorPlace(void);	/* the next window, which begins at the cursor, begins one place further */
+#endif
 void far giveScreenIfNeeded(void);
 void far takeScreenBack(void);
 extern char cursorShown;

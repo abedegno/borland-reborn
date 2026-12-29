@@ -1,4 +1,5 @@
 /* target: seg005 */
+/* tprof: seg025 */
 /* opts: -mm -O -d -Y -Z */
 /* EMS.C: expanded memory for the symbol table, for what windows cover and for the execution history */
 #include <dos.h>
@@ -28,7 +29,7 @@ int monitorMapsEms;				/* answer to MONITOR_HASEMS */
 int firstEms;			/* pages that were in use when the debugger started */
 int emsFound;
 int savedEms;				/* the handle for what windows cover; the page map is kept under it too */
-int historyEms;				/* the handle for the execution history */
+int historyEms;				/* the handle for the execution history. Turbo Profiler has it, but never uses it */
 unsigned emsSegment;			/* segment of the page frame, 0 without EMS */
 int symbolsEms;				/* the handle for the symbol table */
 
@@ -149,6 +150,7 @@ int far pascal emsForSavedAreas(int pages)
 	return savesInEms;
 }
 
+#ifndef PROFILER
 int far pascal emsForHistory(int pages)
 {
 	if (pages && useEms)
@@ -159,6 +161,7 @@ int far pascal emsForHistory(int pages)
 		saveEmsMap();
 	return historyInEms;
 }
+#endif
 
 /* keep which pages the program has in the frame, before the debugger uses it */
 void far saveEmsMap(void)
@@ -222,6 +225,7 @@ void far freeSymbolsEms(void)
 	}
 }
 
+#ifndef PROFILER
 void far freeHistoryEms(void)
 {
 	if (historyInEms) {
@@ -230,6 +234,7 @@ void far freeHistoryEms(void)
 		freeEms(historyEms, 0);
 	}
 }
+#endif
 
 void far freeSavedAreasEms(void)
 {

@@ -257,6 +257,9 @@ void far forgetClosed(void);
 int far pascal showKind(int kind);
 void far pascal showLine(window *w, int line);
 window * far pascal findKind(int kind);
+#ifdef PROFILER
+window * far pascal openWindowOfKind(int kind);	/* the same, but no window that is an icon */
+#endif
 void far pascal fillLine(window *w, int line, int c);
 void far closeCurrent(void);				/* UNDOCLOS.C: the current window */
 int far undoClose(void);				/* the last one that was closed comes back; 0 when there is none */

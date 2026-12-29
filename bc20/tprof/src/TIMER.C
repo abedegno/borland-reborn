@@ -700,7 +700,7 @@ void far timerHandler(void)
 			asm	int	MONITOR
 		} else {
 			asm	pushf
-			asm	call	dword ptr DGROUP:biosTimer
+			asm	call	dword ptr DGROUP:biosTimerHandler
 		}
 	} else {
 		asm	sti

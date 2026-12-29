@@ -106,10 +106,8 @@ void far chooseFirstAreas(void);		/* 0000: for a program that has been loaded: i
 void far saveAreasNow(void);			/* 0201: into the program's file */
 
 /* ---- functions of other packages. A #define: the name in the object files is a placeholder */
-#define findOpenKind	seg041_0173	/* UNDOCLOS.C */
 #define textToPlace	ovr099_02F6
 #define textToLine	ovr099_034D
-window * far pascal findOpenKind(int kind);	/* as findKind(), but no icon */
 void far loadProgramNamed(char *name);		/* disposes of NAME */
 int far reloadTheProgram(void);			/* 1 when it went well */
 void far refreshWholeProfile(window *w);	/* PROFWIN.C */

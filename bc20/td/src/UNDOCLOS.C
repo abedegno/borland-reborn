@@ -1,4 +1,5 @@
 /* target: seg013 */
+/* tprof: seg041 */
 /* opts: -mm -O -d -Y -Z */
 /* UNDOCLOS.C: closing windows, and opening the last one closed again */
 #include "WINDOWS.H"
@@ -73,3 +74,16 @@ window * far pascal findKind(register int kind)
 {
 	return findWindow((windowTest)isOpenOfKind, (void *)kind);
 }
+
+#ifdef PROFILER
+int far isShownOfKind(register window *w, register int kind)
+{
+	return w->kind == kind && !(w->flags & WF_CLOSED) && !(w->flags & WF_ICON);
+}
+
+/* as findKind(), but no window that is an icon */
+window * far pascal openWindowOfKind(register int kind)
+{
+	return findWindow((windowTest)isShownOfKind, (void *)kind);
+}
+#endif

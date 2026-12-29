@@ -198,10 +198,8 @@ extern char printedTimeBars[];		/* DS:1356: by printsGraphics, as the next two *
 extern char printedBars[];		/* DS:1358 */
 extern char printedLines[];		/* DS:135A */
 
-#define clearMonitorVector	seg015_0030
 void far countInterruptCalls(int number);		/* TFREMOTE hooks an interrupt. This and the next are in REMOTE.H, too */
 void far finishCounting(int number);
-void far pascal clearMonitorVector(int number);		/* for setMonitorVector() */
 void far readClockHere(void);				/* TIMER.C: as readClock(), but AL bit 0 is 1 when a tick of the timer waits */
 void far printTheWindow(window *w);
 void far pascal printAreaList(window *w);		/* AREAWIN.C, as the next four; P3.H has them, too */

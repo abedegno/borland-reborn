@@ -1,13 +1,20 @@
 /* target: seg024 */
+/* tprof: seg015 */
 /* opts: -mm -O -d -Z -Y -r- */
 /* VECTORS.C: the interrupt vectors of the debugger and of the program */
 #include <dos.h>
 #include "VECTORS.H"
 #include "HWBREAK.H"
 #include "TOOLS.H"
+#ifdef PROFILER
+#include "P1.H"
+#endif
 
 /* variables that the headers declare */
 handler keyboardBefore;
+#ifdef PROFILER
+handler biosTimerHandler;
+#endif
 handler earliestVectors[VECTORS];
 handler ownVectors[VECTORS];
 handler programVectors[VECTORS];
@@ -16,6 +23,7 @@ handler programVectors[VECTORS];
 #define INT_STEP	1
 #define INT_NMI		2
 #define INT_BREAKPOINT	3
+#define INT_TIMER	8
 #define INT_KEYBOARD	9
 #define INT_BREAK	0x1B
 #define INT_DOS		0x21
@@ -24,6 +32,7 @@ handler programVectors[VECTORS];
 
 /* functions of the monitor. Two set a vector; what makes them different is not known */
 #define MONITOR_SET	0x11
+#define MONITOR_CLEAR	0x12
 #define MONITOR_SWITCH	0x26
 #define MONITOR_SET2	0x34
 
@@ -53,6 +62,15 @@ void far pascal setMonitorVector(int number, handler to)
 	geninterrupt(MONITOR);
 }
 
+#ifdef PROFILER
+void far pascal clearMonitorVector(int number)
+{
+	_AL = number;
+	_BX = MONITOR_CLEAR;
+	geninterrupt(MONITOR);
+}
+#endif
+
 void far pascal setVector(int number, handler to)
 {
 	asm	mov	dx, word ptr to + 2
@@ -68,6 +86,14 @@ void far pascal setVector(int number, handler to)
 	asm	sti
 }
 
+#ifdef PROFILER
+void far pascal switchMonitor(int toProgram)
+{
+	_AX = toProgram;
+	_BX = MONITOR_SWITCH;
+	geninterrupt(MONITOR);
+}
+#else
 void far pascal setMonitorVector2(int number, handler to)
 {
 	_DX = FP_SEG(to);
@@ -86,6 +112,7 @@ static void near pascal switchMonitor(int toProgram)
 		geninterrupt(MONITOR);
 	}
 }
+#endif
 
 static void near pascal saveVectors(handler *to)
 {
@@ -102,6 +129,10 @@ void far installVectors(void)
 	saveVectors(earliestVectors);
 	keyboardBefore = earliestVectors[INT_KEYBOARD];
 	realDos = earliestVectors[INT_DOS];
+#ifdef PROFILER
+	biosTimerHandler = earliestVectors[INT_TIMER];
+#endif
+#ifndef PROFILER
 	if (!monitorRuns) {
 		setVector(INT_DIVIDE, (handler)divideHandler);
 		setVector(INT_STEP, (handler)stepHandler);
@@ -109,24 +140,38 @@ void far installVectors(void)
 			setVector(INT_NMI, (handler)nmiHandler);
 		setVector(INT_BREAKPOINT, (handler)breakpointHandler);
 	}
+#endif
 	if (monitorRuns != 0) {
 		switchMonitor(0);
+#ifndef PROFILER
 		setMonitorVector(INT_DIVIDE, (handler)divideHandler);
 		setMonitorVector(INT_STEP, (handler)stepHandler);
 		if (!noNmi)
 			setMonitorVector(INT_NMI, (handler)nmiHandler);
 		setMonitorVector(INT_BREAKPOINT, (handler)breakpointHandler);
+#endif
 		ownVectors[INT_KEYBOARD] = keyboardHandler;
 		ownVectors[INT_BREAK] = breakHandler;
 	}
+#ifdef PROFILER
+	else
+		setVector(INT_DIVIDE, (handler)divideHandler);
+#else
 	/* match: with (long) the offset is loaded into DX */
 	openHardwareDebugger((void far *)(long)hardwareStopHandler);
+#endif
 	saveVectors(programVectors);
 	movmem(programVectors, savedVectors, 4 * sizeof(handler));
+#ifdef PROFILER
+	setVector(INT_BREAK, breakHandler);
+#else
 	setvect(INT_BREAK, breakHandler);
+#endif
 	ctrlbrk(keepRunning);
 	useNumberedCalls();
+#ifndef PROFILER
 	setvect(INT_ERROR, (handler)int24Handler);
+#endif
 	if (!monitorRuns) {
 		setVector(INT_ERROR, (handler)int24Handler);
 		programVectors[INT_KEYBOARD] = keyboardHandler;
@@ -144,16 +189,38 @@ void far restoreStartVectors(void)
 		restoreVectors(earliestVectors);
 }
 
+#ifdef PROFILER
+void far plantHandlers(void)
+{
+	if (!monitorRuns) {
+		programVectors[INT_STEP] = (handler)stepHandler;
+		if (!noNmi)
+			setVector(INT_NMI, (handler)nmiHandler);
+		programVectors[INT_BREAKPOINT] = (handler)breakpointHandler;
+	} else {
+		switchMonitor(0);
+		setMonitorVector(INT_STEP, (handler)stepHandler);
+		if (!noNmi)
+			setMonitorVector(INT_NMI, (handler)nmiHandler);
+		setMonitorVector(INT_BREAKPOINT, (handler)breakpointHandler);
+	}
+}
+#endif
+
 void far useOwnVectors(void)
 {
+#ifndef PROFILER
 	switchMonitor(0);
+#endif
 	restoreVectors(ownVectors);
 }
 
 void far useProgramVectors(void)
 {
 	restoreVectors(programVectors);
+#ifndef PROFILER
 	switchMonitor(1);
+#endif
 }
 
 void far saveProgramVectors(void)
@@ -171,14 +238,35 @@ void far resetProgramVectors(void)
 		programVectors[INT_KEYBOARD] = keyboardHandler;
 		programVectors[INT_DOS] = dosHandler;
 	}
+#ifndef PROFILER
 	hookProgramKeyboard();
+#endif
 }
+
+#ifdef PROFILER
+/* the program's INT 8: timerHandler(), but in MODE_ACTIVE the one that was there.
+   bug: the last test looks at earliestVectors, whose INT 8 is biosTimerHandler itself; programVectors must be meant. When the
+   user changes to MODE_ACTIVE without loading the program again, its INT 8 stays timerHandler() */
+void far hookTimer(void)
+{
+	if (monitorRuns) {
+		if (profileMode)
+			setMonitorVector(INT_TIMER, (handler)timerHandler);
+		else
+			clearMonitorVector(INT_TIMER);
+	} else if (profileMode)
+		programVectors[INT_TIMER] = (handler)timerHandler;
+	else if (earliestVectors[INT_TIMER] == (handler)timerHandler)
+		programVectors[INT_TIMER] = biosTimerHandler;
+}
+#endif
 
 void interrupt (far * far programVector(unsigned number))()
 {
 	return number < VECTORS ? programVectors[number] : vectorOf(number);
 }
 
+#ifndef PROFILER
 /* the library's functions call this one, too */
 void far setvect(int number, handler to)
 {
@@ -187,3 +275,4 @@ void far setvect(int number, handler to)
 	else
 		setVector(number, to);
 }
+#endif

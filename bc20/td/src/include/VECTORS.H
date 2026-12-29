@@ -22,12 +22,22 @@ typedef void interrupt (far *handler)();
 extern handler earliestVectors[];
 extern handler ownVectors[];
 extern handler programVectors[];
+#ifdef PROFILER
+extern handler biosTimerHandler;	/* 866Eh: INT 8 at the start, before timerHandler() */
+#endif
 
 /* DOS.H declares setvect(), which is this file's and not the library's */
 void far pascal setMonitorVector(int number, handler to);
 void far pascal setVector(int number, handler to);
 void far installVectors(void);
 void far restoreStartVectors(void);
+#ifdef PROFILER
+/* TIMER.C has the handlers */
+void far pascal clearMonitorVector(int number);		/* takes back what setMonitorVector() did (inferred) */
+void far pascal switchMonitor(int toProgram);
+void far plantHandlers(void);		/* of the breakpoints, before the program goes on */
+void far hookTimer(void);		/* INT 8 of the program goes to timerHandler(), unless profileMode is MODE_ACTIVE */
+#endif
 void far useOwnVectors(void);
 void far useProgramVectors(void);
 void far saveProgramVectors(void);

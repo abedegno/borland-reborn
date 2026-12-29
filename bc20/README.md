@@ -85,7 +85,7 @@ Borland's either, and `UNZIP` is PKWARE's:
 | [`tdremote/`](tdremote/) | `TDREMOTE.EXE`, the other machine's end of remote debugging | Complete: C, byte-identical in the same way |
 | [`tfremote/`](tfremote/) | `TFREMOTE.EXE`, the same for Turbo Profiler | Complete: one source with `TDREMOTE`, byte-identical in the same way |
 | [`td/`](td/) | `TD.EXE`, Turbo Debugger 2.5 | In progress: all 175 code segments are source and checked byte for byte, with the same changed compiler as `tdstrip`; the shared data and the link are left |
-| [`tprof/`](tprof/) | `TPROF.EXE`, Turbo Profiler | Begun: 98 sources, 208,421 of 258,281 bytes of code, 72 of them shared with `td`, checked byte for byte |
+| [`tprof/`](tprof/) | `TPROF.EXE`, Turbo Profiler | Begun: 107 sources, 216,388 of 258,281 bytes of code, 80 of them shared with `td`, checked byte for byte |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support

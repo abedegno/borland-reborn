@@ -8,8 +8,10 @@ __EmsRestoreMap	0490:159A	provisional
 __EmsSaveMap	0490:1582	provisional
 __envseg	DS:0088	provisional
 __exec	0000:3ECB	provisional
+__exit	0000:01AE	provisional
 __EXITEMS	0490:11D1	provisional
 __EXITEXT	0490:1473	provisional
+__exitopen	DS:46E2	provisional
 __FAR_RETURN	0000:047C	provisional
 __heaplen	DS:00B2	provisional
 __INITEMS	0490:10CC	provisional
@@ -44,10 +46,12 @@ _addTransfer	06AE:0CC9	provisional
 _addTransferEvent	06AE:03B4	provisional
 _addWanted	DS:6E24	provisional
 _addWindows	1B0A:005C	provisional
+_advanceCursorPlace	0C44:0157	provisional
 _allBelow	DS:5B25	provisional
 _allNoteCallers	DS:8460	provisional
 _allocmem	0000:2864	provisional
 _allowClicks	19E2:007F	provisional
+_allowKeyLog	DS:5F59	provisional
 _allowNmi	091B:084D	provisional
 _allowPspSwitch	DS:5F4F	provisional
 _allowSnow	DS:5F42	provisional
@@ -106,6 +110,7 @@ _askSaveConfiguration	1AB8:0025	provisional
 _askSourcePath	197A:0025	provisional
 _askTicks	1AD7:0043	provisional
 _askToReload	0651:0065	provisional
+_askYesOrNo	1645:0158	provisional
 _assignCounters	1A0F:005C	provisional
 _atByte	DS:5197	provisional
 _atol	0000:2884	provisional
@@ -114,6 +119,7 @@ _averageOrder	DS:26C2	provisional
 _averagePerCall	19D3:002F	provisional
 _awaitHello	1AD7:0075	provisional
 _axOfDos	DS:83B6	provisional
+_backLink	DS:5C98	provisional
 _badName	DS:949A	provisional
 _barAreas	13FC:19C1	provisional
 _barGap	DS:9399	provisional
@@ -122,6 +128,7 @@ _barMenu	DS:08EA	provisional
 _barTexts	DS:25B8	provisional
 _barUsed	DS:55C0	provisional
 _bdos	0000:2901	provisional
+_bdosptr	0000:2911	provisional
 _beginIfPossibleCommand	1965:008E	provisional
 _beginMark	DS:6E2A	provisional
 _beginOwnScreen	1B24:002F	provisional
@@ -132,7 +139,7 @@ _biosKey	16E0:0246	provisional
 _biosModeControl	DS:65E0	provisional
 _biosSaveTable	DS:65E8	provisional
 _biostime	0000:2930	provisional
-_biosTimer	DS:866E	provisional
+_biosTimerHandler	DS:866E	provisional
 _blankText	DS:1779	provisional
 _blockPages	DS:94F0	provisional
 _blocks	DS:8DEE	provisional
@@ -142,6 +149,7 @@ _borders	DS:52B2	provisional
 _bottomLeftCorner	DS:52AC	provisional
 _bottomRightCorner	DS:52AE	provisional
 _boxShows	DS:9411	provisional
+_breakHandler	1645:02DD	provisional
 _breakKeyHandler	091B:032E	provisional
 _breakpointHandler	091B:0396	provisional
 _breakSession	1AD7:0052	provisional
@@ -211,6 +219,7 @@ _chosenModule	DS:85B8	provisional
 _chosenNumber	1AFC:0075	provisional
 _chosenPathOrder	19EF:0070	provisional
 _classWanted	DS:8566	provisional
+_cleanUp	1645:0089	provisional
 _clearAllCounters	1972:0048	provisional
 _clearDesktop	105F:01A6	provisional
 _clearHash	0B09:00E9	provisional
@@ -226,6 +235,7 @@ _close	0000:09C1	provisional
 _closeCallersWindow	19F8:0020	provisional
 _closeCurrent	13E4:0001	provisional
 _closeCurrentWindow	1972:0020	provisional
+_closedWindow	DS:954E	provisional
 _closeFileQuietly	1B1D:0052	provisional
 _closeFiles	1B1D:0043	provisional
 _closeInterruptLists	19E2:0039	provisional
@@ -309,6 +319,7 @@ _createMacro	10D9:0653	provisional
 _criticalSP	DS:957C	provisional
 _ctime	0000:0C64	provisional
 _ctrlBreakHit	DS:9574	provisional
+_ctrlbrk	0000:12E0	provisional
 _ctrlHints	1AAB:003E	provisional
 _ctrlKey	DS:55EE	provisional
 _ctrlKeys	DS:1931	provisional
@@ -323,6 +334,9 @@ _currentTimed	DS:8136	provisional
 _cursorInMenu	DS:93F4	provisional
 _cursorIsShown	0C44:00EF	provisional
 _cursorOff	0C44:00AB	provisional
+_cursorPlace	DS:8F92	provisional
+_cursorShown	DS:470E	provisional
+_cursorVisible	DS:8F90	provisional
 _debugExtra	DS:85C0	provisional
 _defaultConfiguration	DS:1898	provisional
 _delayed	DS:9217	provisional
@@ -416,10 +430,11 @@ _emptyPane	DS:5F1C	provisional
 _emptyRemoteProgram	1AD7:005C	provisional
 _emsDevice	DS:5132	provisional
 _emsError	1A8D:0020	provisional
+_emsIsPresent	DS:918E	provisional
 _emsPagesFree	0FEB:00D0	provisional
 _emsPagesInUse	0FEB:004C	provisional
 _emsSegment	DS:9184	provisional
-_emsUsed	DS:9188	provisional
+_emsUsedBeforeUs	DS:918C	provisional
 _enabledTexts	DS:2FF6	provisional
 _enableText	DS:17CC	provisional
 _endOfHistory	DS:9202	provisional
@@ -498,18 +513,19 @@ _filterMenu	DS:25D6	provisional
 _filterName	19C8:009D	provisional
 _filterPlace	DS:2676	provisional
 _filterTexts	DS:25CA	provisional
+_findEms	0FEB:000C	provisional
 _findfirst	0000:2AA1	provisional
 _findModules	1A5A:002F	provisional
 _findName	1302:02C6	provisional
 _findnext	0000:2AD3	provisional
 _findNumberNamed	1B07:0020	provisional
+_findOverlays	133C:0500	provisional
 _findProgramEnd	1A5A:0020	provisional
 _findReadingCost	091B:0A6B	provisional
 _findTask	1399:0088	provisional
 _findTheSegmentAt	1A18:00E8	provisional
 _finishCounting	1AD7:0025	provisional
 _finishedSlot	DS:83E8	provisional
-_firstEms	DS:918C	provisional
 _firstVideo	DS:9618	provisional
 _fitAllWindows	1B12:0025	provisional
 _followLanguage	1A18:0075	provisional
@@ -535,12 +551,17 @@ _fprintf	0000:1B29	provisional
 _fputs	0000:1B3F	provisional
 _framesDrawn	DS:9554	provisional
 _free	0000:0480	provisional
+_freeLostMemory	1645:043D	provisional
 _freemem	0000:2AFF	provisional
 _freeMemory	0000:054F	provisional
 _freeModule	199E:002A	provisional
+_freeMonitorProgram	1296:0171	provisional
 _freePlace	DS:70A1	provisional
+_freeProgram	1296:0116	provisional
+_freeSavedAreasEms	0FEB:0251	provisional
 _freeScreens	1B24:0025	provisional
 _freeSymbolsEms	0FEB:022D	provisional
+_freeUnitEms	1AF7:0025	provisional
 _frequencyText	DS:31D5	provisional
 _frequentLetters	DS:5198	provisional
 _frontWindow	DS:9552	provisional
@@ -553,12 +574,14 @@ _getCursorShape	17FB:0053	provisional
 _getdate	0000:1C66	provisional
 _getdisk	0000:29C8	provisional
 _getdta	0000:2B30	provisional
+_getenv	0000:2B39	provisional
 _getftime	0000:2B97	provisional
 _getHex	1A0A:003E	provisional
 _getPsp	0651:0004	provisional
 _gettime	0000:1C79	provisional
 _getvect	0000:2BB8	provisional
-_giveScreen	0C44:02AD	provisional
+_giveScreen	0C44:0275	provisional
+_giveScreenIfNeeded	0C44:02AD	provisional
 _globalItems	DS:1BCE	provisional
 _globalMenu	DS:1BC6	provisional
 _globalModules	DS:864E	provisional
@@ -612,9 +635,11 @@ _hintHeld	DS:92F4	provisional
 _hintsSince	DS:9218	provisional
 _hintsStale	DS:921C	provisional
 _hintText	1A69:0020	provisional
+_historyEms	DS:9182	provisional
 _historyLength	DS:5F41	provisional
 _holdPageOrMark	1AEF:0043	provisional
 _hookedInterrupts	DS:83DC	provisional
+_hookTimer	0BA7:02BB	provisional
 _horizontalLine	DS:52AA	provisional
 _ignoreCase	DS:5F54	provisional
 _inDebugger	DS:44B6	provisional
@@ -660,6 +685,8 @@ _interruptWindowType	DS:303A	provisional
 _isChecked	1AFC:004D	provisional
 _isModule	1992:0025	provisional
 _isOfClass	1B07:0025	provisional
+_isOpenOfKind	13E4:0108	provisional
+_isShownOfKind	13E4:0146	provisional
 _isTall	105F:000A	provisional
 _itemBefore	DS:9498	provisional
 _itemHint	1AAB:002F	provisional
@@ -670,6 +697,7 @@ _keepEgaPalette	1716:023B	provisional
 _keepMaxima	19C8:00A2	provisional
 _keepOwnStack	091B:0AF6	provisional
 _keepProgramMouse	11AC:0A1B	provisional
+_keepRunning	1645:030E	provisional
 _keepsFont	DS:65F8	provisional
 _kept	DS:65F4	provisional
 _keptHalfByte	DS:9190	provisional
@@ -742,6 +770,7 @@ _loadSymbolPages	1AEF:003E	provisional
 _loadTexts	DS:2A7E	provisional
 _localColour	1986:005C	provisional
 _localOfLine	1986:0052	provisional
+_logLength	DS:5F45	provisional
 _logPlaceTexts	DS:194A	provisional
 _longestEvent	DS:70A4	provisional
 _longestOrder	DS:26C6	provisional
@@ -756,6 +785,7 @@ _macroKeys	DS:6252	provisional
 _macroMenu	DS:040A	provisional
 _macros	DS:9224	provisional
 _macroState	DS:926C	provisional
+_main	069A:000E	provisional
 _mainHints	DS:55FC	provisional
 _mainKeys	DS:0996	provisional
 _mainLoop	1AB3:0039	provisional
@@ -817,7 +847,6 @@ _moduleShown	199E:0043	provisional
 _moduleTitle	DS:17B3	provisional
 _moduleTotal	DS:849C	provisional
 _moduleWindowKey	199E:0052	provisional
-_monitorMapsEms	DS:918A	provisional
 _monitorRuns	DS:0098	provisional
 _monitorTarget	DS:657C	provisional
 _months	DS:5A54	provisional
@@ -825,6 +854,7 @@ _mostAreas	DS:846A	provisional
 _mouseAway	DS:55BA	provisional
 _mouseHandler	11AC:005B	provisional
 _mouseHidden	DS:5316	provisional
+_mouseIsNew	DS:4710	provisional
 _mouseOnLink	DS:9204	provisional
 _mousePresent	DS:55BF	provisional
 _mouseReady	DS:55B9	provisional
@@ -862,6 +892,7 @@ _nextSlots	DS:8446	provisional
 _nextTask	1399:00E2	provisional
 _nextText	DS:1794	provisional
 _nmiHandler	091B:09D9	provisional
+_noFiles	0C41:0021	provisional
 _noHints	DS:55CE	provisional
 _noMemoryText	DS:181C	provisional
 _noNmi	DS:5F4A	provisional
@@ -873,6 +904,8 @@ _noteWholeStack	19B9:005C	provisional
 _noText	DS:177B	provisional
 _nothing	1AE6:0043	provisional
 _nothingNeeded	1AE6:006B	provisional
+_numberedCall	0000:02CA	provisional
+_numberedCallInt	DS:6470	provisional
 _numberFound	DS:709E	provisional
 _numberOf	1302:0226	provisional
 _numberOfAreas	DS:94FA	provisional
@@ -930,6 +963,7 @@ _origin	DS:16B0	provisional
 _originalByte	DS:711E	provisional
 _originText	DS:1799	provisional
 _otherLines	DS:52CA	provisional
+_ourPagesUsed	DS:9188	provisional
 _ourPsp	DS:6DBC	provisional
 _ourScreen	DS:95D2	provisional
 _outerTotal	DS:83DA	provisional
@@ -996,6 +1030,7 @@ _placePane	13FC:1705	provisional
 _placeThePanes	19D3:0057	provisional
 _plainDialog	DS:58E7	provisional
 _plantAreas	0B09:03D9	provisional
+_plantHandlers	0BA7:01B6	provisional
 _playedKey	DS:9222	provisional
 _positionInfo	1AE6:0052	provisional
 _pressHint	1012:0447	provisional
@@ -1049,6 +1084,7 @@ _programChanged	13FC:1978	provisional
 _programCounter	DS:6D50	provisional
 _programCs	DS:6D52	provisional
 _programEnd	DS:8656	provisional
+_programIsLoaded	1296:0095	provisional
 _programMark	DS:0A3D	provisional
 _programMenu	DS:0672	provisional
 _programMouse	11AC:09C5	provisional
@@ -1072,6 +1108,7 @@ _putAt	DS:92E6	provisional
 _pwordText	DS:1AD3	provisional
 _questionDialog	DS:592C	provisional
 _questionDialogEvent	1AC7:0025	provisional
+_quit	0C41:0026	provisional
 _qwordText	DS:1AD9	provisional
 _reachedBreakpoint	07E9:1015	provisional
 _read	0000:30D0	provisional
@@ -1124,6 +1161,7 @@ _resetAllTicksOfModules	1A18:0070	provisional
 _resetChoice	1AFC:0084	provisional
 _resetOverlays	19D9:002A	provisional
 _resetProgramScreen	1716:06AE	provisional
+_resetProgramVectors	0BA7:025A	provisional
 _resetTheCounters	1972:0034	provisional
 _resizing	DS:921E	provisional
 _restartProgramNow	1986:0043	provisional
@@ -1132,6 +1170,7 @@ _restoreClosed	1965:00C0	provisional
 _restoreConfiguration	1AA0:0025	provisional
 _restoreEmsMap	0FEB:01A9	provisional
 _restorePlane	1789:0119	provisional
+_restoreScreens	1645:0070	provisional
 _restoreStartMouse	11AC:0A3B	provisional
 _restoreStartVectors	0BA7:01A3	provisional
 _restoreStatistics	1977:0025	provisional
@@ -1154,6 +1193,7 @@ _runItems	DS:067A	provisional
 _runLocalMenu	13FC:1403	provisional
 _runMeasured	07E9:02E8	provisional
 _runNumber	0651:0442	provisional
+_runOption	DS:646C	provisional
 _runPlace	DS:2678	provisional
 _runProgram	0651:0197	provisional
 _runRemote	1AD7:0098	provisional
@@ -1173,6 +1213,7 @@ _saveDialogEvent	1AB8:0020	provisional
 _savedMarks	DS:8E7E	provisional
 _savedOptions	DS:6E37	provisional
 _savedPlane	DS:65F0	provisional
+_savedVectors	DS:865A	provisional
 _saveEmsMap	0FEB:017A	provisional
 _saveGraphics	DS:5F4E	provisional
 _saveMark	1A6C:0034	provisional
@@ -1244,8 +1285,10 @@ _setStop	19AA:005C	provisional
 _setTabs	1965:0084	provisional
 _setTheRoutine	1992:0020	provisional
 _settingItems	DS:046A	provisional
+_settingsMark	DS:5F30	provisional
 _settingsPane	DS:2FFA	provisional
 _settingTexts	DS:19FA	provisional
+_setvect	0000:2BC7	provisional
 _shellSwapSize	DS:5F46	provisional
 _shiftKeys	10D9:07F9	provisional
 _shiftsNow	DS:9216	provisional
@@ -1328,6 +1371,7 @@ _sourceModules	1A18:0066	provisional
 _sourcePane	DS:1E2C	provisional
 _sourcePath	DS:615B	provisional
 _sourceWindow	DS:1E44	provisional
+_spawnl	0000:211C	provisional
 _spelledName	DS:8567	provisional
 _spelledWord	DS:83FF	provisional
 _sprintf	0000:2187	provisional
@@ -1363,6 +1407,7 @@ _stateOfProgram	DS:92F6	provisional
 _stateShown	DS:5223	provisional
 _stateSize	DS:55C1	provisional
 _stateTexts	DS:1536	provisional
+_staticsOfProgram	DS:85EE	provisional
 _statisticsExtension	DS:18BA	provisional
 _statisticsItems	DS:058A	provisional
 _statisticsMark	DS:16FE	provisional
@@ -1390,6 +1435,7 @@ _strncmp	0000:3567	provisional
 _strncpy	0000:359E	provisional
 _strrchr	0000:22B4	provisional
 _strtok	0000:22E6	provisional
+_stubCodeOffset	133C:057C	provisional
 _subfunctionLineText	19E2:0057	provisional
 _subfunctionsSeen	09CA:0B6A	provisional
 _subjectCount	DS:9214	provisional
@@ -1400,6 +1446,7 @@ _symbolMemory	DS:5F56	provisional
 _symbolPages	DS:94D8	provisional
 _symbolsEms	DS:9186	provisional
 _symbolsInEms	DS:94DA	provisional
+_symbolsModuleHandle	DS:5A02	provisional
 _symbolTable	DS:468D	provisional
 _systemDialog	DS:0AE8	provisional
 _systemItems	DS:072A	provisional
@@ -1417,6 +1464,7 @@ _takeScreenBack	0C44:02BD	provisional
 _target	DS:64EA	provisional
 _taskCount	1399:018B	provisional
 _tbyteText	DS:1ACD	provisional
+_tD386KeepsFrame	DS:918A	provisional
 _textDialog	DS:5706	provisional
 _textDialogEvent	1ABB:0025	provisional
 _textHints	1ABB:0039	provisional
@@ -1472,6 +1520,11 @@ _unmaskKeyboard	105F:042E	provisional
 _unreferencedInMenus	DS:93E9	provisional
 _unused1	DS:93ED	provisional
 _unused6E26	DS:6E26	provisional
+_unusedHistory	DS:5F66	provisional
+_unusedOption1	DS:5F4B	provisional
+_unusedOption2	DS:5F58	provisional
+_unusedOption3	DS:5F61	provisional
+_unusedOption5	DS:61AC	provisional
 _updateHints	1012:0266	provisional
 _upperCase	1645:0560	provisional
 _useAboutEvent	1965:007A	provisional
@@ -1508,6 +1561,7 @@ _viewRoutineProfile	1986:0048	provisional
 _viewRoutineWindow	1965:004D	provisional
 _viewSelectedArea	1986:0034	provisional
 _viewSystemInformation	1965:007F	provisional
+_vprintf	0000:26F0	provisional
 _vsprintf	0000:21A4	provisional
 _waitForKey	11AC:0422	provisional
 _waitForRelease	11AC:036C	provisional
@@ -1524,6 +1578,7 @@ _wantsCancel	197E:0066	provisional
 _wantsReplace	197E:0070	provisional
 _watchedBy	09CA:1292	provisional
 _watchedLine	19E2:00C0	provisional
+_watchLines	DS:5F44	provisional
 _watchUsualInterrupts	19E2:006B	provisional
 _whatIsSelected	19E2:0098	provisional
 _whatItems	DS:2222	provisional
@@ -1587,6 +1642,7 @@ ASKWHERETO	1A8A:0025	provisional
 ASSIGNSTRING	1302:0004	provisional
 ASSUMEMODULENUMBER	1A18:00BB	provisional
 BACKTOROUTINE	1A47:0020	provisional
+BEHINDSTUB	133C:0592	provisional
 BETWEEN	1289:00BC	provisional
 BORDERTOSCREEN	0C44:01A9	provisional
 BRINGSOURCELINE	19A5:0034	provisional
@@ -1616,6 +1672,7 @@ CHOOSEFILENAME	1AE2:0034	provisional
 CHOOSEMENU	1AB3:002F	provisional
 CLAMP	1289:0003	provisional
 CLEARINSIDE	13FC:1486	provisional
+CLEARMONITORVECTOR	0BA7:0030	provisional
 CLICKBREAKPOINT	11AC:0BCA	provisional
 CLICKPANE	13FC:144A	provisional
 CLONEBLOCK	1302:0059	provisional
@@ -1634,6 +1691,7 @@ COMPAREADDRESSES	1296:0658	provisional
 COMPAREFARADDRESSES	05EB:039F	provisional
 COMPAREGLOBAL	1AE6:0057	provisional
 COMPAREINDEXENTRY	1A18:00CA	provisional
+COMPAREINOVERLAYCODE	133C:0095	provisional
 COMPARELINEOFFSET	1A29:0025	provisional
 COMPAREMODULE	1AE6:007A	provisional
 COMPARENAMESENTRY	1A18:00CF	provisional
@@ -1766,6 +1824,7 @@ FORMATTIME	13B2:0053	provisional
 FRAMECOLOUR	13FC:0078	provisional
 FRAMEWINDOW	1B12:002A	provisional
 FREEAREA	13C1:012F	provisional
+FREEEMS	0FEB:01FA	provisional
 FREELISTOFPAIRS	1A7B:002F	provisional
 FROMSCREEN	10C0:00DD	provisional
 GETBYTEFROMREMOTE	1AD7:007A	provisional
@@ -1925,6 +1984,7 @@ OPENNUMBERED	1AAB:004D	provisional
 OPENOVERLAYWINDOW	19D9:0020	provisional
 OPENROUTINEWINDOW	1986:0020	provisional
 OPENVIEW	0E6D:002D	provisional
+OPENWINDOWOFKIND	13E4:0173	provisional
 OUTOFRANGE	1AC3:002A	provisional
 OVERLAYMOVED	07E9:11EC	provisional
 OVRCLEARBUF	0490:04C4	provisional
@@ -1940,6 +2000,7 @@ PANEAT	13FC:153F	provisional
 PANEKEY	13FC:129F	provisional
 PASSBLANKS	1302:01C1	provisional
 PATHANDNAME	1A90:0066	provisional
+PEEKMONITOR	1296:0390	provisional
 PICKFROMLIST	1ACA:0020	provisional
 PLACEATCURSOR	0BDB:05D6	provisional
 PLACEBYNAME	0B09:075C	provisional
@@ -1947,6 +2008,8 @@ PLACECURSOR	0C44:0121	provisional
 PLACEOF	1A18:0039	provisional
 PLACESTATICMEMBER	1A39:00A2	provisional
 PLANTAREASIN	0B09:0470	provisional
+PLANTHOOKHERE	133C:02FC	provisional
+POKEMONITOR	1296:03AA	provisional
 POSITIONOFLINE	1A18:0084	provisional
 PRECEDINGINAMODULE	1A47:0075	provisional
 PREPENDUNDERSCORENAME	1A2C:0084	provisional
@@ -1954,12 +2017,14 @@ PREVIOUSBYTEFROM	1B1D:0039	provisional
 PREVIOUSGLOBALBYNAME	1A47:008E	provisional
 PREVIOUSITEM	1AAB:002A	provisional
 PREVIOUSROUTINEFROM	1A47:0084	provisional
+PRINTABLE	1645:0041	provisional
 PRINTAREALIST	19AA:0039	provisional
 PRINTCALLERS	19EF:0039	provisional
 PRINTFILES	06AE:0FD9	provisional
 PRINTOVERLAYS	19D9:0034	provisional
 PROCEDUREAT	1A56:0039	provisional
 PROCEDUREINUNIT	1A47:0043	provisional
+PROGRAMSIZE	1296:000F	provisional
 PROGRAMSTARTPLACE	1A2C:0052	provisional
 PUSHANDDISPOSE	1167:03B3	provisional
 PUSHANDFORGET	1167:03D0	provisional
@@ -1988,6 +2053,7 @@ READDIRECTORY	1A90:0020	provisional
 READFILEBLOCK	1B1D:005C	provisional
 READFILES	06AE:1131	provisional
 READHEADER	1A71:0039	provisional
+READHERE	1296:0486	provisional
 READINTEGERFROMFILE	1B1D:0034	provisional
 READINTERRUPTCOUNTS	09CA:0FFD	provisional
 READINTERRUPTS	09CA:0E12	provisional
@@ -2118,6 +2184,7 @@ STOPFORUSER	0651:0229	provisional
 SUBFUNCTIONLINE	09CA:0C3A	provisional
 SUBTRACTEXTENDED	1801:023F	provisional
 SUBTRACTPLACE	0BDB:0482	provisional
+SWITCHMONITOR	0BA7:0060	provisional
 SWITCHPSP	0651:004D	provisional
 SWITCHTOMODULE	1A18:007A	provisional
 SWITCHTOPAGE	1AEF:002A	provisional
@@ -2158,6 +2225,7 @@ UNITSCOPEFOR	1AF7:002A	provisional
 UNITSYMBOLCOUNT	1A47:0052	provisional
 UNITWITHNUMBEREDROUTINE	1A47:00AC	provisional
 UNSIGNEDTOEXTENDED	187F:01A8	provisional
+UNUSEDNAMEWITH	1296:00C9	provisional
 UPDATESCREEN	1AB3:0034	provisional
 UPLOAD	1AD7:0061	provisional
 USEBARS	13FC:20AD	provisional
@@ -2185,6 +2253,7 @@ WRITEBLOCK	1296:02FE	provisional
 WRITEBYTE	1296:0640	provisional
 WRITECOLOURS	1789:02D0	provisional
 WRITEFILES	06AE:105F	provisional
+WRITEHERE	1296:05A0	provisional
 WRITEINTERRUPTCOUNTS	09CA:0ED7	provisional
 WRITEINTERRUPTS	09CA:0DC3	provisional
 WRITEMACROS	10D9:0389	provisional

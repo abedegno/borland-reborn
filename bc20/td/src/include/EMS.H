@@ -5,6 +5,15 @@
 #include "OLDNAMES.H"
 #endif
 
+#ifdef PROFILER
+/* match: the order in memory shows that these four had other names in Turbo Profiler: there they come behind the
+   other variables of EMS.C, and here in front of them */
+#define emsUsed		ourPagesUsed
+#define monitorMapsEms	tD386KeepsFrame
+#define firstEms	emsUsedBeforeUs
+#define emsFound	emsIsPresent
+#endif
+
 struct emsHandle {
 	int handle, pages;
 };

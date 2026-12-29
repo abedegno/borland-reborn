@@ -1,4 +1,5 @@
 /* target: ovr152 */
+/* tprof: seg037 */
 /* opts: -mm -O -d -Y -Z */
 /* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
 #include <dos.h>
@@ -156,6 +157,9 @@ static void near pascal hookManager(register address *hook)
 {
 	withOverlays = 1;
 	target->hookOverlays(headerOfSymbols.hook = *(void far **)hook);
+#ifdef PROFILER
+	zeroTheOverlayCounts();
+#endif
 }
 
 /* target->hookOverlays for a program here */
@@ -170,12 +174,17 @@ void far lookForOverlayNames(void)
 	address at;
 
 	if (symbolTable->units) {
+#ifdef PROFILER
+		if (lookInSystemName(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE && (headerOfSymbols.flags & DF_OVERLAYS))
+			hookManager(&at);
+#else
 		if (lookInSystemName(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE) {
 			staticsOfProgram = at.segment;
 			if (headerOfSymbols.flags & DF_OVERLAYS)
 				hookManager(&at);
 		} else if (lookInSystemName(&at, "INOUTRES") != UNKNOWN_TYPE)
 			staticsOfProgram = at.segment;
+#endif
 		return;
 	}
 	if (debugExtra.classes && findGlobalSymbolNamed(&at, "__psp", 0) != UNKNOWN_TYPE)
@@ -207,6 +216,22 @@ void far lookForOverlayNames(void)
 	}
 }
 
+#ifdef PROFILER
+/* only whether the program has overlays: for the time when it is not loaded yet, but its symbols are */
+void far findOverlays(void)
+{
+	address at;
+
+	if (symbolTable->units) {
+		if (lookInSystemName(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE && (headerOfSymbols.flags & DF_OVERLAYS))
+			withOverlays = 1;
+	} else if (findGlobalSymbolNamed(&at, inCase("__ovrHook__", "__ovrhook__"), 0) != UNKNOWN_TYPE)
+		withOverlays = 1;
+	else if (findGlobalSymbolNamed(&at, inCase("_ovrHook_", "_ovrhook_"), 0) != UNKNOWN_TYPE)
+		withOverlays = 1;
+}
+#endif
+
 /* the offset that the stub of AT keeps at STUB_RETURN */
 void far stubCodeOffset(register address *at)
 {
@@ -214,13 +239,19 @@ void far stubCodeOffset(register address *at)
 	at->offset = readWord(at);
 }
 
+#ifndef PROFILER
 /* AT is in the entry table of a Windows module, at an entry for a segment that can be moved */
 int far atMovableEntry(register address *at)
 {
 	return windowsProgram && wordAt(at->segment, 0) == NE_SIGNATURE && readByte(at) == CS_PREFIX;
 }
+#endif
 
 /* AT is where a call goes to: change it to the function itself when that is only a stub or an entry */
+#ifdef PROFILER
+void far pascal behindStub(register address *at, register int flow)
+{
+#else
 void far pascal behindStub(register address *at, int flow)
 {
 	register unsigned entry;
@@ -235,7 +266,9 @@ void far pascal behindStub(register address *at, int flow)
 			at->offset = wordAt(at->segment, entry + FAR_JUMP_OFFSET);
 			at->segment = wordAt(at->segment, entry + FAR_JUMP_SEGMENT);
 		}
-	} else if (flow == FLOW_CALL && inStub(at->segment)) {
+	} else
+#endif
+	if (flow == FLOW_CALL && inStub(at->segment)) {
 		if (readWord(at) == overlayInstruction)
 			at->offset += 2;
 		else

@@ -31,13 +31,12 @@
 #ifdef PROFILER
 /* of P4.H, whose countUnits() is another one */
 extern int routineCount;			/* all functions of the program */
+#include "OVERLAYS.H"
 extern int globalRoutines;			/* those among the global symbols */
 extern unsigned far *globalModules;		/* the module of each global symbol */
 void far findProgramEnd(void);
 void far findModules(void);			/* fills globalModules */
 /* the names in the object files are placeholders */
-#define findOverlays	seg037_0500
-void far findOverlays(void);			/* sets withOverlays, if VROOMM's or Turbo Pascal's symbols are there */
 #endif
 
 #define DEBUG_MAGIC	0x52FB			/* debugHeader.magic */

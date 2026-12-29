@@ -129,7 +129,7 @@ void far writeHeading(void)
 	place at;
 	register window *w;
 
-	if ((w = findOpenKind(W_AREAS)) != 0) {
+	if ((w = openWindowOfKind(W_AREAS)) != 0) {
 		at.column = 0;
 		at.row = -1;
 		sprintf(scratch, "  Name%*c", nameWidth - 6, ' ');
@@ -208,7 +208,7 @@ void far pascal carryOutChanges(register int all)
 	assignCounters();
 	redrawAreas();
 	followProgram(1);
-	if ((w = findOpenKind(W_PROFILE)) != 0)
+	if ((w = openWindowOfKind(W_PROFILE)) != 0)
 		refreshWholeProfile(w);
 }
 
@@ -332,7 +332,7 @@ int far pascal showInAreas(register address *at)
 	a = areaAround(at);
 	if (a) {
 		makeAreasWindow(0);
-		if ((w = findOpenKind(W_AREAS)) != 0)
+		if ((w = openWindowOfKind(W_AREAS)) != 0)
 			selectArea(w, a);
 		return 1;
 	}
@@ -430,7 +430,7 @@ void far doTheChanges(register int all)
 	register window *w;
 
 	carryOutChanges(all);
-	if ((w = findOpenKind(W_AREAS)) != 0)
+	if ((w = openWindowOfKind(W_AREAS)) != 0)
 		renewAreaWindow(w);
 }
 
@@ -982,7 +982,7 @@ void far chooseFirstAreas(void)
 		else if (module)
 			newAreaChange(0, AREAS_MODULE, moduleNameAt(module));
 		carryOutChanges(1);
-		if ((w = findOpenKind(W_AREAS)) != 0)
+		if ((w = openWindowOfKind(W_AREAS)) != 0)
 			renewAreaWindow(w);
 		callersWanted = 0;
 		filesWanted = 1;
@@ -1137,7 +1137,7 @@ static int near pascal readAreaPart(int file)
 			failed = 1;
 	}
 	carryOutChanges(1);
-	if ((w = findOpenKind(W_AREAS)) != 0)
+	if ((w = openWindowOfKind(W_AREAS)) != 0)
 		renewAreaWindow(w);
 	changedKind(W_MODULE);
 	return failed;

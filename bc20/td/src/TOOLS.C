@@ -1,4 +1,5 @@
 /* target: seg021 */
+/* tprof: seg043 */
 /* opts: -mm -O -d -Y -Z */
 /* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
 #include <stdarg.h>
@@ -22,6 +23,9 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 #include "CONFIG.H"
+#ifdef PROFILER
+#include "P1.H"
+#endif
 
 #define ESC		27
 #define DOS_PRINT	9
@@ -72,6 +76,18 @@ char unusedOption2 = 0;
 char allowKeyLog = 0;
 
 /* the display options */
+#ifdef PROFILER
+unsigned char collectingOff = 0;
+unsigned char tabSize = 8;
+char screenSwapping = 2;		/* SWAP_ALWAYS */
+unsigned char manyLines = 0;
+unsigned char profileMode = 0;		/* MODE_ACTIVE */
+int ticksPerSecond = 100;
+char unusedOption3[2] = { 0 };
+unsigned char printsGraphics = 0;
+
+unsigned nameWidth = 16;		/* columns for the name of an area */
+#else
 char chosenLanguage = 0;		/* that of the module */
 unsigned char tabSize = 8;
 char screenSwapping = 1;		/* SWAP_SMART */
@@ -83,6 +99,7 @@ unsigned char realDigits = 6;
 char unusedOption4 = 0;
 
 int recordAll = 0;			/* the history: "Full history" */
+#endif
 int unusedHistory[30] = { 0 };
 
 /* the colours: for monochrome, for black and white, for colours; one set for each kind of window, and one for menus */
@@ -143,9 +160,11 @@ static struct dosVersion {
 	{ 0x0004, 0x24 },
 	{ 0 }
 };
+#ifndef PROFILER
 static list *dlls = 0;			/* names: see rememberDlls() */
 static char *line = 0;			/* a line of remoteConsole(), and where it ends */
 static char *lineEnd = 0;
+#endif
 
 /* a block of DOS's memory */
 struct block {
@@ -160,7 +179,9 @@ struct block {
 static unsigned sizeOfElement;		/* for quickSort() */
 char hasNumberedCalls;			/* start-up code has a table for numberedCall() */
 char errorBoxRuns;			/* askRetry() runs */
+#ifndef PROFILER
 static char isKnown;
+#endif
 colourSet *colourSets;
 static void interrupt (far *oldCall)();
 char ctrlBreakHit;
@@ -192,6 +213,9 @@ void far pascal printable(register char *to, register char *from, register int n
 void far restoreScreens(void)
 {
 	freeScreens();
+#ifdef PROFILER
+	useTimerForBios();
+#endif
 	dropPalettes();
 	restoreStartVectors();
 }
@@ -199,18 +223,26 @@ void far restoreScreens(void)
 /* undo all that the debugger has done to the computer */
 void far cleanUp(void)
 {
+#ifndef PROFILER
 	dropProgram();
+#endif
 	forgetSymbols();
 	forgetLastFound();
 	unloadProgram();
 	closeFiles();
+#ifndef PROFILER
 	closeLog();
 	restoreEmulatorVectors();
+#endif
 	freeSymbolsEms();
+#ifndef PROFILER
 	freeHistoryEms();
+#endif
 	freeSavedAreasEms();
+#ifndef PROFILER
 	closeDriver();
 	closeKeyLog();
+#endif
 	if (linkOpen) {
 		breakSession();
 		closeLink();
@@ -251,11 +283,15 @@ int far pascal isDigit(register char c)
 /* wait for y (1), n (0) or Esc (-1) */
 int far askYesOrNo(void)
 {
+#ifndef PROFILER
 	char hooked;
+#endif
 	register int answer = 0, key;
 
+#ifndef PROFILER
 	hooked = hookKeyboard;
 	hookKeyboard = 0;
+#endif
 	for (;;) {
 		while (biosKey(KEY_WAITS) == 0)
 			;
@@ -273,7 +309,9 @@ int far askYesOrNo(void)
 			break;
 		}
 	}
+#ifndef PROFILER
 	hookKeyboard = hooked;
+#endif
 	return answer;
 }
 
@@ -539,6 +577,7 @@ void far pascal quickSort(void *array, register int count, register int size, in
 	}
 }
 
+#ifndef PROFILER
 /* ---- Windows programs, which run on the other machine */
 
 /* the same as isWindows(), but says so when it is not */
@@ -655,3 +694,4 @@ int far remoteConsole(int what)
 	}
 	return key;
 }
+#endif

@@ -13,6 +13,10 @@ void far pascal codeToStubSegment(address *at);
 void far stubCodeOffset(address *at);
 void far pascal plantHookHere(void far *hook);
 void far lookForOverlayNames(void);
+#ifdef PROFILER
+void far findOverlays(void);		/* only whether the program has overlays: sets withOverlays */
+void far zeroTheOverlayCounts(void);	/* OVERWIN.C (ovr082) */
+#endif
 int far atMovableEntry(address *at);
 int far pascal compareInOverlayCode(address *at, segmentRecord far *s);
 void far pascal behindStub(address *at, int flow);

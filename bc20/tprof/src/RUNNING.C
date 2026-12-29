@@ -84,7 +84,7 @@ static void near startRunning(void)
 	setState(STATE_RUNNING);
 	hideMouse();
 	plantAreas();
-	giveScreen();
+	giveScreenIfNeeded();
 	startProfiling();
 	if (!runBegun)
 		forgetCalls();

@@ -87,20 +87,13 @@ void far findReadingCost(void);
 void far keepOwnStack(void);
 void far timerHandler(void);
 void far programTerminated(void);
-extern handler biosTimer;		/* 866Eh: INT 8 before timerHandler() */
 
 /* ---- other packages. Where there is a #define, the name in the object file is a placeholder */
-#define plantHandlers	seg015_01B6
-#define hookTimer	seg015_02BB
-#define switchMonitor	seg015_0060
 area far * far pascal areaFrom(address *a);		/* the area that begins there, or 0 */
 area far * far pascal areaAround(address *a);		/* the area that it is in, or 0 */
 void far pascal plantAreasIn(unsigned segment);		/* the INT 3 of all areas in an overlay */
 void far pascal liftAreasIn(unsigned segment);
 void far pascal stopForUser(int state);			/* PS_: shows the results; does not return */
-void far plantHandlers(void);				/* of the breakpoints */
-void far hookTimer(void);				/* timerHandler() in MODE_PASSIVE */
-void far pascal switchMonitor(int toProgram);
 void far askTicks(int rate);
 int far pascal addressText();		/* ROUTINES.C: (address far *at, char *to, char what): the name of what is there; WHAT: NAME_.
 					   seg008 and seg011 pass WHAT as an int: they saw no prototype */

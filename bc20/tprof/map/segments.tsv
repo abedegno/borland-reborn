@@ -14,7 +14,7 @@ seg013	0B97	E179	247	3	0	0	-	-	0.0	-	-
 seg015	0BA7	E270	833	16	2	0	seg024	837	68.7	A3	interrupt vectors; services of TD386 (INT 0FFh)
 seg016	0BDB	E5B1	1523	20	0	0	seg031	1523	100.0	B1	rectangles and boxes in a screen buffer
 seg017	0C3A	EBA4	112	3	1	0	seg032	112	100.0	done	loudspeaker
-seg018	0C41	EC14	55	3	0	0	ovr100	75	55.4	D4	what several windows do when the program has stopped
+seg018	0C41	EC14	55	3	0	0	ovr100	75	55.4	D4	the end of the profiler, LEAVE.C
 seg019	0C44	EC4B	755	14	0	0	seg035	758	94.6	B1	the state (READY, WAIT ...) at the end of the menu line; redraws
 seg020	0C73	EF3E	195	2	0	0	seg037	195	100.0	done	growing arrays
 seg021	0C80	F001	5970	39	14	0	ovr094	6934	85.7	F2	disassembler

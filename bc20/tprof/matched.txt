@@ -10,6 +10,7 @@
 ../tprof/src/INTCOUNT.C
 ../tprof/src/INTWIN.C
 ../tprof/src/ISROUT.C
+../tprof/src/LEAVE.C
 ../tprof/src/MAINCMDS.C
 ../tprof/src/MODLINES.C
 ../tprof/src/OLDLIST.C
@@ -36,11 +37,13 @@ src/CONFFILE.C
 src/CONFIG.C
 src/COVERED.C
 src/CURSOR.C
+src/CURSTATE.C
 src/DIALOG.C
 src/DISKTAB.C
 src/DOSSHELL.C
 src/DRAG.C
 src/EMPTY.C
+src/EMS.C
 src/EMSERROR.C
 src/EXEC.ASM
 src/FARMEM.C
@@ -59,6 +62,7 @@ src/LIST.C
 src/LISTPANE.C
 src/LOADPROG.C
 src/LOOKUP.C
+src/MAIN.C
 src/MAINLOOP.C
 src/MEMINFO.C
 src/MEMORY.C
@@ -71,10 +75,12 @@ src/NAMELIST.C
 src/NUMBEROF.C
 src/OPTIONS.C
 src/OVERLAY.ASM
+src/OVERLAYS.C
 src/OVRHALT.ASM
 src/PAIRS.C
 src/PAIRS2.C
 src/PICKLIST.C
+src/PROGMEM.C
 src/QUESTION.C
 src/READFILE.C
 src/REALCVT.C
@@ -91,8 +97,11 @@ src/SYMBOLS.C
 src/SYMLOAD.C
 src/TABPAGES.C
 src/TASKS.C
+src/TOOLS.C
+src/UNDOCLOS.C
 src/UNMANGLE.C
 src/USERSCRN.C
+src/VECTORS.C
 src/VIDEO.C
 src/WINDOWS.C
 src/WINFRAME.C
