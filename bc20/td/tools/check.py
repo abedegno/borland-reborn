@@ -4,8 +4,9 @@ is the right one, and that a name has the same address in all of them.
     ../../.venv/bin/python tools/check.py [-q] [--update] [src/FILE.C ...]
 
 --update writes the addresses found into symbols.tsv and dgroup.tsv. With no file named, matched.txt must list exactly
-the sources of src/, and is written by --update. -q shows only the totals. Exit status 0 when all agree."""
-import glob, os, re, subprocess, sys
+the sources of src/, and is written by --update. An .ASM source is checked by asmcheck.py, and need not be a whole
+segment. -q shows only the totals. Exit status 0 when all agree."""
+import contextlib, glob, io, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image, targets
 
@@ -29,6 +30,18 @@ def main(a):
     sources = [os.path.relpath(os.path.abspath(f), R) for f in some] or sorted(os.path.relpath(f, R) for f in glob.glob(os.path.join(R, 'src', '*.C')) + glob.glob(os.path.join(R, 'src', '*.ASM')))
     good, size, funcs, bad = [], 0, 0, []
     for f in sources:
+        if f.upper().endswith('.ASM'):
+            import asmcheck, config
+            cfg, said = config.load(os.path.join(R, 'exhume.toml')), io.StringIO()
+            with contextlib.redirect_stdout(said):
+                ok = not asmcheck.check(os.path.join(R, f), im, cfg, update=update)
+            n = asmcheck.code_size(f, im) if ok else 0
+            size += n; (good if ok else bad).append(f)
+            if not quiet or not ok:
+                print('%-18s %-7s %5d bytes  assembler    %s' % (f, targets.names(os.path.join(R, f))[0], n, 'equal and verified' if ok else 'DIFFERS'))
+            if not ok:
+                print('\n'.join('    ' + l for l in said.getvalue().splitlines() if l.strip()))
+            continue
         seg = targets.names(os.path.join(R, f))[0]
         s = im.segs[im.index(seg)]
         table = open(os.path.join(R, 'targets', seg + '.tsv')).read() if os.path.exists(os.path.join(R, 'targets', seg + '.tsv')) else ''
@@ -55,7 +68,7 @@ def main(a):
         listed = open(path).read().split() if os.path.exists(path) else []
         if set(listed) != set(sources):
             bad.append('matched.txt'); print('matched.txt does not list the same sources:', ' '.join(sorted(set(listed) ^ set(sources))))
-    print('%d of %d sources equal: %d functions, %d bytes%s' % (len(good), len(sources), funcs, size, '; DIFFERENT: ' + ' '.join(bad) if bad else ''))
+    print('%d of %d sources equal: %d functions in C, %d bytes%s' % (len(good), len(sources), funcs, size, '; DIFFERENT: ' + ' '.join(bad) if bad else ''))
     return bool(bad)
 
 

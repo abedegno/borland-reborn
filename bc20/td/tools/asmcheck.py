@@ -1,0 +1,145 @@
+"""Assemble an assembler source, place its segments where Turbo Debugger has them, apply every fixup as TLINK
+does, and compare every byte with TD.EXE. Stronger than exhume's match and verify, which mask fixups and do
+not know data in segments of a module's own.
+
+    ../../.venv/bin/python tools/asmcheck.py [-v] [src/FILE.ASM ...]
+
+PLACE has the address of each segment of each source; a new source needs an entry. The names a source makes public
+must have the same address in symbols.tsv, if they are there. tools/check.py runs this for every .ASM file. -v also
+shows the order of the relocations."""
+import difflib, glob, os, struct, sys
+R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+sys.path[:0] = [os.path.join(R, 'tools'), os.path.join(R, '..', '..', 'exhume', 'tools')]
+import image, config
+from build import build
+from fixups import fixups, target_name
+from iced_x86 import Decoder, Formatter, FormatterSyntax
+
+# where TD.EXE has the segments: (paragraph, offset). Every address is proved by the bytes that depend on it
+DG = 0x1B67
+PLACE = {
+    'OVERLAY': {'_OVRTEXT_': (0x375, 5), '_DATA': (DG, 0xAC), '_OVRDATA_': (0x1625, 0), '_STUB_': (0x1639, 0),
+                '_EXTSEG_': (0x163B, 0), '_EMSSEG_': (0x163C, 0), '_VDISKSEG_': (0x163D, 0),
+                '_EXEINFO_': (0x1642, 0), '_1STUB_': (0x16F7, 0)},
+    'OVRHALT': {'_TEXT': (0, 0x3FC), '_DATA': (DG, 0xAC)}}
+GROUPS = {'DGROUP': DG, '_OVRGROUP_': 0x1625}
+EXTERN = {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__OverlayHalt': (0, 0x45F),
+          '__FAR_RETURN': (0, 0x47C), '__exit': (0, 0x1AE), '__psp': (DG, 0x8C), '__envseg': (DG, 0x88),
+          '__SEGTABLE__': (0x1642, 0), '__SEGTABEND__': (0x1642, 0xB40), '__EXENAME__': (0x1642, 0xB40)}
+LINKER = {(0x1639, 0): '__OVRTRAP__, which TLINK fills in'}
+
+
+def text(code, ip):
+    F, out, p = Formatter(FormatterSyntax.MASM), [], 0
+    while p < len(code):
+        i = Decoder(16, bytes(code[p:p + 16]), ip=ip + p).decode()
+        t = F.format(i); out.append((ip + p, t.split()[0] if t[0] == 'j' or t[:4] in ('call', 'loop') else t)); p += max(i.len, 1)
+    return out
+
+
+def publics(o, place):
+    """{name: 'segment:offset', or 'DS:offset'} of what the object makes public"""
+    out = {}
+    for n, (s, off) in o['pubs'].items():
+        para, start = place[o['segs'][s][0]]
+        out[n] = 'DS:%04X' % (start + off) if para == DG else '%04X:%04X' % (para, start + off)
+    return out
+
+
+def check(path, im, cfg, verbose=False, update=False):
+    """0 when every byte of the source's segments, every relocation and every public name's address is right"""
+    stem = cfg.stem(path)
+    if stem not in PLACE:
+        print('PROBLEM %s: tools/asmcheck.py does not know where its segments are' % path)
+        return 1
+    ok, msgs = build(cfg, [os.path.abspath(path)])[stem]
+    print('\n'.join(msgs))
+    if not ok:
+        return 1
+    o = fixups(open(cfg.obj(stem), 'rb').read())
+    lin = lambda a: a[0] * 16 + a[1]
+    place, bad, relocs = PLACE[stem], 0, []
+    data = {i: bytearray(d) for i, d in o['data'].items()}
+    seg = lambda i: place[o['segs'][i][0]]
+    for f in o['fixups']:
+        b, at = data[f['seg']], f['off']; here = lin(seg(f['seg'])) + at
+        m, i = f['target']
+        t = seg(i) if m == 0 else (GROUPS[o['groups'][i][0]], 0) if m == 1 else EXTERN.get(o['ext'][i])
+        if t is None and o['ext'][i] in o['pubs']:
+            s, off = o['pubs'][o['ext'][i]]; t = (seg(s)[0], seg(s)[1] + off)
+        if t is None:
+            print('no address for', target_name(o, f['target'])); bad += 1; continue
+        fm, fi = f['frame']
+        frame = {0: lambda: seg(fi)[0], 1: lambda: GROUPS[o['groups'][fi][0]], 2: lambda: EXTERN[o['ext'][fi]][0],
+                 4: lambda: seg(f['seg'])[0], 5: lambda: t[0]}[fm]()
+        if f['loc'] in (1, 3, 5):
+            v = struct.unpack_from('<H', b, at)[0] + f['disp']
+            v += lin(t) - (frame * 16 if f['rel'] else here + 2)       # 'rel' is OMF's M bit: relative to the segment
+            struct.pack_into('<H', b, at, v & 0xFFFF)
+        if f['loc'] in (2, 3):
+            p = at + (2 if f['loc'] == 3 else 0)
+            struct.pack_into('<H', b, p, (struct.unpack_from('<H', b, p)[0] + frame) & 0xFFFF); relocs.append(lin(seg(f['seg'])) + p)
+        elif f['loc'] not in (1, 5):
+            print('fixup kind', f['loc']); bad += 1
+    want_relocs = []
+    for i, (name, cls, size) in ((i, s) for i, s in enumerate(o['segs']) if s):
+        if not size:
+            continue
+        a = lin(place[name]); want = im.d[im.hdr + a:im.hdr + a + size]; got = bytes(data[i])
+        for (p, q), why in LINKER.items():
+            if a <= p * 16 + q < a + size:
+                k = p * 16 + q - a
+                if got[k:k + 2] == b'\0\0' and want[k:k + 2] in (b'\xcd\xfe',):
+                    got = got[:k] + want[k:k + 2] + got[k + 2:]
+        want_relocs += [r - im.hdr for r in im.rel if im.hdr + a <= r < im.hdr + a + size]
+        n = sum(x != y for x, y in zip(want, got))
+        print('%-10s %04X:%04X %5d bytes  %s' % (name, *place[name], size, 'equal' if not n else '%d bytes DIFFER' % n))
+        if n:
+            bad += 1
+            if cls == 'CODE':
+                x, y = text(want, place[name][1]), text(got, place[name][1])
+                sm = difflib.SequenceMatcher(None, [t for _, t in x], [t for _, t in y], autojunk=False)
+                for tag, i1, i2, j1, j2 in sm.get_opcodes():
+                    if tag != 'equal':
+                        print('\n'.join(['    - %04X %s' % z for z in x[i1:i2][:12]] + ['    + %04X %s' % z for z in y[j1:j2][:12]]))
+            else:
+                print('   ', [(hex(k), want[k], got[k]) for k in range(size) if want[k] != got[k]][:12])
+    same = sorted(relocs) == sorted(want_relocs)
+    print('relocations: %d, %s' % (len(relocs), 'the same places' if same else 'DIFFERENT: ' + ' '.join(hex(x) for x in set(relocs) ^ set(want_relocs))))
+    if verbose:
+        n = struct.unpack_from('<H', im.d, 6)[0]; rt = struct.unpack_from('<H', im.d, 0x18)[0]
+        order = [s * 16 + q for q, s in (struct.unpack_from('<2H', im.d, rt + 4 * k) for k in range(n))]
+        print('order in TD.EXE:', [hex(x - 0x3750) for x in order if x in relocs]); print('order in the object:', [hex(x - 0x3750) for x in relocs])
+    size = im.segs[2].end - im.segs[2].start
+    if stem == 'OVERLAY' and len(data[next(i for i, s in enumerate(o['segs']) if s and s[0] == '_OVRTEXT_')]) != size:
+        print('_OVRTEXT_ should have', size, 'bytes'); bad += 1
+    table = os.path.join(R, 'symbols.tsv')
+    lines = open(table).read().splitlines()
+    known = dict(l.split('\t')[:2] for l in lines if l and l[0] != '#')
+    names = publics(o, place)
+    for n, a in sorted(names.items()):
+        if known.get(n, a) != a:
+            print('PROBLEM %s: symbols.tsv has %s, this file gives %s' % (n, known[n], a)); bad += 1
+        for k, v in known.items():
+            if v == a and k != n and k not in names:
+                print('PROBLEM %s is at %s, which symbols.tsv already calls %s' % (n, a, k)); bad += 1
+    if update and not bad and same:
+        head = [l for l in lines if l[:1] == '#']
+        body = {l.split('\t')[0]: l for l in lines if l and l[0] != '#'}
+        for n, a in names.items():
+            body.setdefault(n, '%s\t%s\tprovisional' % (n, a))
+        open(table, 'w').write('\n'.join(head + [body[n] for n in sorted(body)]) + '\n')
+    return int(bool(bad) or not same)
+
+
+def code_size(path, im):
+    """bytes of code that the source answers for"""
+    o = config.load(os.path.join(R, 'exhume.toml'))
+    f = fixups(open(o.obj(o.stem(path)), 'rb').read())
+    return sum(s[2] for s in f['segs'] if s and s[1] == 'CODE')
+
+
+if __name__ == '__main__':
+    a = [x for x in sys.argv[1:] if x != '-v'] or sorted(glob.glob(os.path.join(R, 'src', '*.ASM')))
+    im = image.Image(); cfg = config.load(os.path.join(R, 'exhume.toml'))
+    sys.exit(max([check(p, im, cfg, '-v' in sys.argv) for p in a]))

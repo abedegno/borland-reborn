@@ -7,6 +7,8 @@ src/CURSOR.C
 src/LIST.C
 src/MEMORY.C
 src/MINMAX.C
+src/OVERLAY.ASM
+src/OVRHALT.ASM
 src/PAIRS.C
 src/PAIRS2.C
 src/SEARCH.C

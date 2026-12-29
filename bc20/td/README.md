@@ -58,7 +58,8 @@ Tested here:
 
 Inferred:
 
-- The overlay manager (`seg002`) is VROOMM in a version older than any released `OVERLAY.LIB`. No released module of it
+- The overlay manager (`seg002`, now `src/OVERLAY.ASM`) is VROOMM in a version older than any released `OVERLAY.LIB`; it was
+  assembled by TASM 2.51 with `NOSMART`, or one that does the same: TASM 1.01 makes it 7 bytes shorter. No released module of it
   was found in the file. Some of its functions resemble those in `../bcc`.
 - `seg048` to `seg056` are the software `long double` library of BCC.EXE, whose source is in `../bcc/src/float`. Only
   `seg053`, for Turbo Pascal's `Real`, has no counterpart there. The two were compared by the shape of the instructions,
