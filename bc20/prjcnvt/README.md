@@ -60,5 +60,4 @@ Bugs. Each was seen by running the program in DOSBox-X, except where it says so.
 - PRJCNVT.EXE keeps no symbols. All names are descriptive. BCC orders uninitialised variables
   by a key made from their names, so those names were also chosen to give the original order.
 - The split into source files follows the word alignment of the data and is not proven.
-- `other317`, `setting_13`, `cfg_item21`, `cfg_item_320` and `item_14` are options whose meaning
-  is not known.
+- The meaning of `cfg_item_320` (option 321 of a project file) is not known.

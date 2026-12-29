@@ -14,12 +14,12 @@
 
 /* The options, as the IDE keeps them. bug: they are not set to the IDE's defaults: an option that
  * the configuration file does not have is written as 0 or as an empty string. The meanings are
- * those PRJ2MAK gives the same options when it writes them as switches; the names other317,
- * setting_13, cfg_item21, cfg_item_320 and item_14 are of options it does not know. (The
+ * those PRJ2MAK gives the same options when it writes them as switches, and those of BCINST's menus. Of
+ * cfg_item_320, which is option 321 of a project file, neither knows the meaning. (The
  * compiler sorts these variables by a key made from the name; the names were chosen among
  * the fitting ones so that each lands where the original has it.) */
 char objpath[68];		/* -n: output directory */
-char other317[128];
+char prog_args[128];		/* the command line of a program that the IDE runs */
 struct {
 	char other0;
 	char model;		/* memory model: 0 tiny, 1 small, 2 medium, 3 compact, 4 large, 5 huge */
@@ -58,7 +58,7 @@ char data_class_name[30];	/* -zT */
 char userdefs[127];		/* -D: defines */
 char projfilename[80];		/* the project file a configuration file names */
 char include_dirs[128];		/* -I */
-int setting_13;
+int break_make_on;		/* what ends Make: 0 warnings, 1 errors, 2 fatal errors, 3 before linking */
 struct {			/* the options of TLINK */
 	int other1;
 	char map;		/* map file: 0 none (/x), 1 segments, 2 publics (/m), 3 detailed (/s) */
@@ -74,7 +74,7 @@ char bss_seg_name[30];		/* -zD */
 char code_seg_name[30];		/* -zC */
 char bss_group_name[30];	/* -zG */
 char bss_class_name[30];	/* -zB */
-int cfg_item21;
+int screenswap_mode;		/* when debugging, change to the program's screen: 0 never, 1 smart, 2 always */
 char code_group_name[30];	/* -zP */
 char code_class_name[30];	/* -zA */
 struct {
@@ -89,7 +89,7 @@ char ident_length[4];		/* identlen, errstop and warnstop, as they were typed */
 char maxerrors[5];
 char maxwarnings[5];
 int auto_depend;		/* check the dependencies of objects */
-int item_14;
+int savemessages;		/* 1: Make keeps the old messages */
 
 /* the options of a configuration file, in the order of their ids (bsearch()) */
 OPTION cfgoptions[] = {
@@ -97,10 +97,10 @@ OPTION cfgoptions[] = {
 	{ 5, 1, &cfg_linkeropts.initall },
 	{ 6, 1, &cfg_linkeropts.nodeflibs },
 	{ 8, 1, &cfg_opts.model },
-	{ 13, 2, &setting_13 },
-	{ 14, 2, &item_14 },
+	{ 13, 2, &break_make_on },
+	{ 14, 2, &savemessages },
 	{ 20, 2, &auto_depend },
-	{ 21, 2, &cfg_item21 },
+	{ 21, 2, &screenswap_mode },
 	{ 22, 2, &debuginfo },
 	{ 23, 2, &cfg_opts.debug },	/* and linenumbers, which 215 sets too */
 	{ 24, 2, &use_graphics },
@@ -169,16 +169,16 @@ OPTION cfgoptions[] = {
 	{ 314, 30, bss_seg_name },
 	{ 315, 30, bss_group_name },
 	{ 316, 30, bss_class_name },
-	{ 317, 128, other317 },
+	{ 317, 128, prog_args },
 	{ 320, 68, cfg_item_320 },
 };
 
 /* the same options in a project file */
 OPTION prjoptions[] = {
-	{ 201, 2, &setting_13 },
-	{ 202, 2, &item_14 },
+	{ 201, 2, &break_make_on },
+	{ 202, 2, &savemessages },
 	{ 203, 2, &auto_depend },
-	{ 204, 2, &cfg_item21 },
+	{ 204, 2, &screenswap_mode },
 	{ 205, 2, &debuginfo },
 	{ 206, 2, &use_graphics },
 	{ 241, 1, &cfg_linkeropts.map },
@@ -224,7 +224,7 @@ OPTION prjoptions[] = {
 	{ 314, 30, bss_seg_name },
 	{ 315, 30, bss_group_name },
 	{ 316, 30, bss_class_name },
-	{ 320, 128, other317 },
+	{ 320, 128, prog_args },
 	{ 321, 68, cfg_item_320 },
 	{ 621, 1, &warnings[20].on },	/* -wamb */
 	{ 622, 1, &warnings[21].on },	/* -wamp */

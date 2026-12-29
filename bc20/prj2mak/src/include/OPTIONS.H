@@ -62,7 +62,7 @@ extern char data_seg_name[], data_group_name[], data_class_name[];
 extern char bss_seg_name[], bss_group_name[], bss_class_name[];
 extern char far_seg_name[], far_group_name[], far_class_name[];
 extern char userdefs[], include_dirs[], objpath[], lib_dirs[];
-extern char opt_text320[], opt_text324[], opt_text325[];
+extern char prog_args[], opt_text324[], opt_text325[];
 
 /* the options of the compiler. The numbers are the options'. */
 typedef struct {
@@ -130,7 +130,7 @@ typedef struct {
 	char pack;		/* /P: pack code segments */
 	char caseexport;	/* /C: case-sensitive exports */
 	char other4[2];
-	char opt247;
+	char nostackwarn;	/* no "No stack" warning; PRJ2MAK writes no switch for it */
 	char other5[23];
 	int packsize;		/* /P=n */
 	int align;		/* /A=n: segment alignment */

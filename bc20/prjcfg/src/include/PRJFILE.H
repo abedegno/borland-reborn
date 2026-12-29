@@ -37,11 +37,21 @@ typedef struct {
 #define SEC_OPTIONS	0x32
 #define SEC_END		(-1)
 
-/* settings of the environment. What they are for is known from PRJ2MAK, which reads them. The other sections
- * from 0C9h to 0D6h have no known use. */
+/* settings of the environment. What they are for is known from the menus of BCINST, which changes the
+ * same settings by the same numbers. */
+#define SEC_BREAKMAKE	0xC9	/* what ends Make */
+#define SEC_SAVEMSGS	0xCA	/* save old messages */
 #define SEC_AUTODEP	0xCB	/* check what the object files depend on */
+#define SEC_SWAP	0xCC	/* display swapping, in the debugger */
 #define SEC_DEBUGINFO	0xCD	/* debug information in the .EXE; 2: none */
 #define SEC_GRAPHICS	0xCE	/* link GRAPHICS.LIB */
+#define SEC_EMSPAGES	0xCF	/* EMS memory pages */
+#define SEC_EXTSTART	0xD0	/* extended memory: the start address in KB, */
+#define SEC_EXTSIZE	0xD1	/* and the size */
+#define SEC_INHERITED	0xD2	/* inspector: show inherited, */
+#define SEC_METHODS	0xD3	/* show methods, */
+#define SEC_INTEGERS	0xD4	/* show integers as */
+#define SEC_HEAP	0xD6	/* program heap, KB */
 #define SEC_IMPLIB	0xD7	/* a DLL's import library: 1 from the DLL, 2 from the .DEF file */
 
 /* the settings that are compiler options; the option is in the comment */
@@ -104,6 +114,7 @@ typedef struct {
 #define SEC_ZE		0x13D
 #define SEC_ZF		0x13E
 #define SEC_ZH		0x13F
+#define SEC_ARGS	0x140	/* the command line of the program that is run */
 #define SEC_CPPEXT	0x143	/* the extension in -Pext */
 
 /* the settings that are TLINK options */
@@ -113,6 +124,7 @@ typedef struct {
 #define SEC_LCASE	0xF4	/* /c */
 #define SEC_LDUPWARN	0xF5	/* /d */
 #define SEC_LOUTPUT	0xF6	/* /o /Twe /Twd */
+#define SEC_LNOSTACK	0xF7	/* no "No stack" warning */
 #define SEC_LPACK	0xF8	/* /P */
 #define SEC_LCASEEXP	0xF9	/* /C */
 #define SEC_LPACKSIZE	0xFA	/* the size in /P=size */

@@ -80,6 +80,7 @@ These were only read:
   by a key made from their names, so those names were also chosen to give the original order.
 - The split into source files follows the word alignment of the data and is not proven. The data
   files in particular may have been one file or more.
-- The names `opt...` and `unused...` are of values whose meaning is not known.
+- The names `opt` and `opt_text` with a number, and `unused...`, are of values whose meaning is not known:
+  [BCINST](../bcinst/) does not have them in its menus either.
 - The sizes of a few buffers (`outname`, `tasmname`, `unused_64`) are the distance to the next
   variable, and may be two variables.

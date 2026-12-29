@@ -10,10 +10,10 @@
 
 /* settings of the environment that go into the project file (PRJDATA.C has their section
  * ids); PRJCFG only copies them */
-int set_D6 = 64;
-int set_D2 = 1;
-int set_D3 = 1;
-int set_D4 = 3;
+int heapSize = 64;		/* KB of heap for a program that is debugged in the environment */
+int showInherited = 1;		/* the inspector windows show what a class inherits, */
+int showMethods = 1;		/* and its methods */
+int showIntegers = 3;		/* 1 decimal, 2 hexadecimal, 3 both */
 long notUsed = 0;
 
 char *cfgPath;

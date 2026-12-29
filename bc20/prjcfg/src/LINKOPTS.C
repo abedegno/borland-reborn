@@ -14,7 +14,7 @@ char linkNotUsed3[2] = { 0, 0 };
 char linkPack = 1;		/* /P */
 char linkCaseExports = 0;	/* /C */
 char linkNotUsed4[2] = { 0, 0 };
-char set_F7[24] = { 0 };	/* section 0F7h: only its first byte is in the file */
+char linkNoStackWarn[24] = { 0 };	/* 1: no "No stack" warning. Only the first byte is in the file */
 int linkPackSize = 0x2000;	/* /P=8192 */
 int linkAlign = 512;		/* /A=512 */
 

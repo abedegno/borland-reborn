@@ -6,9 +6,9 @@
 #include <stdio.h>
 #include "PRJCFG.H"
 
-extern int set_D2, set_D3, set_D4, set_D6;	/* PRJCFG.C */
+extern int showInherited, showMethods, showIntegers, heapSize;	/* PRJCFG.C */
 extern char linkMap, linkInitSegs, linkNoDefLibs, linkCase, linkDupWarn;	/* LINKOPTS.C */
-extern char set_F7[], linkPack, linkCaseExports;
+extern char linkNoStackWarn[], linkPack, linkCaseExports;
 extern int linkPackSize, linkAlign;
 
 /* the program the data was made for, and its version: 2.0 */
@@ -34,9 +34,9 @@ SECTION near *sectionTable = (SECTION near *)sections;
 char versionText[] = " Version 1.00 ";
 int notUsedA[10] = { 0xFF, 2, 25, 24, 1, 1, 1, 1, 0, 0 };
 
-int set_CF = -1;
-int set_D0 = -1;
-int set_D1 = -1;
+int emsPages = -1;		/* what the environment may swap to: pages of EMS, */
+int extMemStart = -1;		/* and extended memory: from this KB */
+int extMemSize = -1;		/* so many KB */
 int notUsedB = 0x8000;
 int optOverlay = CODE_NONE;	/* -Y, -W */
 int linkOutput = OUT_NONE;	/* /o, /Twe, /Twd */
@@ -45,23 +45,23 @@ int optSSDS = 0;		/* -Fs */
 char set_146[127] = "";
 
 /* the sections of SEC_OPTIONS */
-extern int set_C9, set_CA, autoDepend, set_CC, debugInfo, useGraphics;
-extern char strIdLen[], strMaxErr[], strMaxWarn[], set_140[], set_144[], set_145[];
+extern int breakMakeOn, saveMessages, autoDepend, screenSwap, debugInfo, useGraphics;
+extern char strIdLen[], strMaxErr[], strMaxWarn[], programArgs[], set_144[], set_145[];
 
 SECTION settings[] = {
-	{ 0xC9, 2, &set_C9 },
-	{ 0xCA, 2, &set_CA },
+	{ SEC_BREAKMAKE, 2, &breakMakeOn },
+	{ SEC_SAVEMSGS, 2, &saveMessages },
 	{ SEC_AUTODEP, 2, &autoDepend },
-	{ 0xCC, 2, &set_CC },
+	{ SEC_SWAP, 2, &screenSwap },
 	{ SEC_DEBUGINFO, 2, &debugInfo },
 	{ SEC_GRAPHICS, 2, &useGraphics },
-	{ 0xCF, 2, &set_CF },
-	{ 0xD0, 2, &set_D0 },
-	{ 0xD1, 2, &set_D1 },
-	{ 0xD2, 2, &set_D2 },
-	{ 0xD3, 2, &set_D3 },
-	{ 0xD4, 2, &set_D4 },
-	{ 0xD6, 2, &set_D6 },
+	{ SEC_EMSPAGES, 2, &emsPages },
+	{ SEC_EXTSTART, 2, &extMemStart },
+	{ SEC_EXTSIZE, 2, &extMemSize },
+	{ SEC_INHERITED, 2, &showInherited },
+	{ SEC_METHODS, 2, &showMethods },
+	{ SEC_INTEGERS, 2, &showIntegers },
+	{ SEC_HEAP, 2, &heapSize },
 	{ SEC_IMPLIB, 2, &implibFrom },
 	{ SEC_LMAP, 1, &linkMap },
 	{ SEC_LINITSEG, 1, &linkInitSegs },
@@ -69,7 +69,7 @@ SECTION settings[] = {
 	{ SEC_LCASE, 1, &linkCase },
 	{ SEC_LDUPWARN, 1, &linkDupWarn },
 	{ SEC_LOUTPUT, 2, &linkOutput },
-	{ 0xF7, 1, set_F7 },
+	{ SEC_LNOSTACK, 1, linkNoStackWarn },
 	{ SEC_LPACK, 1, &linkPack },
 	{ SEC_LCASEEXP, 1, &linkCaseExports },
 	{ SEC_LPACKSIZE, 2, &linkPackSize },
@@ -195,7 +195,7 @@ SECTION settings[] = {
 	{ SEC_ZE, 30, optZE },
 	{ SEC_ZF, 30, optZF },
 	{ SEC_ZH, 30, optZH },
-	{ 0x140, 128, set_140 },
+	{ SEC_ARGS, 128, programArgs },
 	{ 0x144, 8, set_144 },
 	{ 0x145, 8, set_145 },
 	{ 0x146, 127, set_146 },
@@ -210,11 +210,11 @@ SECTION sections[] = {
 };
 
 int autoDepend = 1;
-int set_C9 = 1;
+int breakMakeOn = 1;		/* what ends Make: 0 warnings, 1 errors, 2 fatal errors, 3 before linking */
 int optCPlus = 0;		/* -P */
 int notUsedC[4] = { 0, 1, 1, 2 };
-int set_CA = 0;
-int set_CC = 1;
+int saveMessages = 0;		/* 1: Make keeps the old messages */
+int screenSwap = 1;		/* when debugging, change to the program's screen: 0 never, 1 smart, 2 always */
 int useGraphics = 1;
 int debugInfo = 0;
 char strIdLen[4] = "32";
@@ -237,7 +237,7 @@ char notUsedD[4] = "8";
 char optIncDirs[128] = "";
 char optOutDir[68] = "";
 char optLibDirs[128] = "";
-char set_140[128] = "";
+char programArgs[128] = "";	/* the command line of a program that is run in the environment */
 char set_144[8] = "32767";
 char set_145[8] = "4096";
 char notUsedE[8] = "512";

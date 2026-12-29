@@ -25,7 +25,7 @@ OPTION options[] = {
 	{ 244, 1, &linkopts.casesens },	/* /c */
 	{ 245, 1, &linkopts.dupwarn },	/* /d */
 	{ 246, 2, &exetype },	/* /o */
-	{ 247, 1, &linkopts.opt247 },
+	{ 247, 1, &linkopts.nostackwarn },
 	{ 248, 1, &linkopts.pack },	/* /P */
 	{ 249, 1, &linkopts.caseexport },	/* /C */
 	{ 250, 2, &linkopts.packsize },
@@ -151,7 +151,7 @@ OPTION options[] = {
 	{ 317, 30, far_seg_name },	/* -zE */
 	{ 318, 30, far_group_name },	/* -zF */
 	{ 319, 30, far_class_name },	/* -zH */
-	{ 320, 128, opt_text320 },
+	{ 320, 128, prog_args },
 	{ 324, 8, opt_text324 },
 	{ 325, 8, opt_text325 },
 	{ 326, 127, opt_text326 },
