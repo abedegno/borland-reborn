@@ -218,7 +218,8 @@ int far pascal PARSE_ASM_MEMBER(void)
     case 0x7A: case 0x7B: case 0x7C: case 0x7D: case 0x7E: case 0x7F:
     case 0x80: case 0x81:
         name=BCC_SYMBOL_CREATE(TOKEN_TEXT_BUFFER,0x31);
-        member=node==0 ? FIND_ASM_MEMBER(name) : FIND_MEMBER_BY_NAME(name,node);
+        if(node==0) member=FIND_ASM_MEMBER(name);
+        else member=FIND_MEMBER_BY_NAME(name,node);
         if(member && (MEMBER_B(member,MEMB_FLAGS)&3)==0) {
             TOKEN_TEXT_BUFFER[0]='+';
             RTL_ITOA10(MEMBER_W(member,MEMB_VALUE),TOKEN_TEXT_BUFFER+1);
@@ -227,7 +228,7 @@ int far pascal PARSE_ASM_MEMBER(void)
     default:
         BCC_LEX_SPECIAL('.');
         if(token==0x7C) return 0;
-        if(token==7) return 0;
+        else if(token==7) return 0;
     }
     return 1;
 }

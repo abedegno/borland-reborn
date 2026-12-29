@@ -118,8 +118,8 @@ static void near pascal C0SELECT(unsigned int name,register unsigned int token,
                 REPORT_NAME_DIAGNOSTIC(MSG_DECLARED_BOTH_EXTERNAL,name);
                 SYM_B(record,SYM_STORAGE_CLASS)=(SYM_B(record,SYM_STORAGE_CLASS)&7)|0x18;
             }
-        } else if(token!=0x39 || kind!=5 || SYM_W(record,SYM_STORAGE)!=0)
-            record=0;
+        } else if(token==0x39 && kind==5 && SYM_W(record,SYM_STORAGE)==0) ;
+        else record=0;
     }
     if(!record) {
         *created=1;
@@ -155,9 +155,8 @@ void far pascal SET_FUNCTION_SYMBOL_TYPE(register unsigned int record,unsigned i
     }
     if(SYM_W(record,SYM_NAME)==MAIN_SYMBOL && CURRENT_CLASS_TYPE==0) {
         if(CPP_MODE) SYM_W(record,SYM_LINKAGE)=2;
-        if(NOT_ANSI_FLAG==0 || TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)!=TK_VOID) {
-            if(!TYPES_COMPATIBLE(TYPE_W(type,TYPE_TARGET),INT_TYPE,1)) REPORT_CURRENT_TOKEN(MSG_MAIN_MUST_HAVE_RETURN);
-        }
+        if(NOT_ANSI_FLAG && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_VOID) return;
+        if(!TYPES_COMPATIBLE(TYPE_W(type,TYPE_TARGET),INT_TYPE,1)) REPORT_CURRENT_TOKEN(MSG_MAIN_MUST_HAVE_RETURN);
     }
 }
 
@@ -411,9 +410,10 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
                 previous_type=MEMBER_PTR_CLASS_TYPE;
             if(TYPE_SIZE(type)!=0L) REGISTER_SYMBOL_VARIABLE(record);
             return record;
-        } else if(kind==2 || kind==1) {
+        }
+        if(kind==2 || kind==1)
             return record;
-        } else if(kind==3 || kind==4) {
+        if(kind==3 || kind==4) {
             if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&0x40)) {
                 SYM_B(record,SYM_FLAGS)|=0x80;
                 SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DEFINE_HUGE_DATA_SEGMENTS(type));

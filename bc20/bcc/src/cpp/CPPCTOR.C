@@ -257,7 +257,8 @@ unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int tree,unsigned int typ
             }
         }
         if(dim==0) {
-            if(!(simple=count==1))
+            simple=count==1;
+            if(!simple)
                 dim=MAKE_INT_CONSTANT(INT_TYPE,count);
         } else {
             simple=0;
@@ -277,10 +278,11 @@ unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int tree,unsigned int typ
             dim,
             MAKE_INT_CONSTANT(INT_TYPE,(long)((flags&1)<<3|DESTRUCTOR_CALL_FLAGS(type,MEMBER_W(member,MEMB_VALUE)))),
             MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE))));
+    } else {
+        FREE_EXPR_TREE(tree);
+        FREE_EXPR_TREE(dim);
+        return 0;
     }
-    FREE_EXPR_TREE(tree);
-    FREE_EXPR_TREE(dim);
-    return 0;
 }
 
 /* ---- BUILD_SUBOBJECT_DTORS (listing 0515) ---- */
@@ -978,7 +980,8 @@ unsigned char far pascal BCC_TYPE_PRED(unsigned int left,unsigned int right)
 
     if(TYPE_W(left,TYPE_KIND)==TK_ARRAY)
         left=MAKE_POINTER_TYPE(TYPE_W(left,TYPE_TARGET),0,0);
-    if(!(same=TYPES_COMPATIBLE(left,right,0))) {
+    same=TYPES_COMPATIBLE(left,right,0);
+    if(!same) {
         if((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && (TYPE_B(left,TYPE_ATTRS)&0x20))
             same=TYPES_COMPATIBLE(TYPE_W(left,TYPE_TARGET),right,0);
         if(!same && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14) && (TYPE_B(right,TYPE_ATTRS)&0x20))
@@ -1146,6 +1149,7 @@ unsigned int far pascal BUILD_MEMBER_INITS(unsigned int keys)
             if(TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)==TK_ARRAY) {
                 expr=MAKE_BINARY_NODE(0x2f,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
                 result=JOIN_COMMA_EXPR(result,INIT_VECTOR_ELEMENTS(expr,MEMBER_W(member,MEMB_TYPE)));
+                continue;
             } else if(FIND_DEFAULT_CTOR(MEMBER_W(member,MEMB_TYPE),0)) {
                 expr=MAKE_BINARY_NODE(0x2f,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
                 result=JOIN_COMMA_EXPR(result,BUILD_CONSTRUCTOR_CALL(expr,MEMBER_W(member,MEMB_TYPE),0));

@@ -78,8 +78,7 @@ unsigned char far pascal IS_CONSTANT_INITIALIZER(register unsigned int expressio
         if((SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==5) return 0;
         if(TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION) QUEUE_DEFERRED_SYMBOL(EXPR_W(expression,EXPR_LEFT));
         return 1;
-    }
-    return 0;
+    } else return 0;
 }
 static void far pascal INIT_STRUCT_MEMBERS(unsigned int,unsigned int,long far *);
 /* 015E: scalar initializer folding, fallback construction and constant output. */
@@ -405,15 +404,13 @@ void far pascal INIT_DECLARATOR(register unsigned int symbol,register unsigned i
     advance=TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&0x40);
     empty=advance && TYPE_SIZE(type)==0;
     if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=5) {
-        if(advance) saved=BEGIN_ARRAY_DATA(symbol);
-        else saved=SELECT_SYMBOL_STREAM(symbol);
+        saved=advance ? BEGIN_ARRAY_DATA(symbol) : SELECT_SYMBOL_STREAM(symbol);
     }
     INIT_OBJECT(symbol,type,&position,advance,empty);
-    if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=5) {
-        if(advance) EMIT_DATA_SPANS(TYPE_SIZE(type)-position,empty);
-        else PAD_INIT_DATA(TYPE_SIZE(type),&position);
-        IN_ERROR_RECOVERY=0;SET_STREAM(saved);
-    }
+    if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==5) return;
+    if(advance) EMIT_DATA_SPANS(TYPE_SIZE(type)-position,empty);
+    else PAD_INIT_DATA(TYPE_SIZE(type),&position);
+    IN_ERROR_RECOVERY=0;SET_STREAM(saved);
 }
 
 /* 0EC6: original symbol-class tests are repeated across INIT_SCALAR;

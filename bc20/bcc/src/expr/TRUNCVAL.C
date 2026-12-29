@@ -43,7 +43,6 @@ static long far pascal CODE_MASK(long value, unsigned char mode)
         break;
     case 6:
         value &= MASK_C;
-        break;
     }
     return value;
 }

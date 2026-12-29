@@ -188,7 +188,7 @@ static int far pascal PARSE_ASM_MEMBER_ALT(void)
     default:
         BCC_LEX_SPECIAL('.');
         if(token==124) return 0;
-        if(token==7) return 0;
+        else if(token==7) return 0;
     }
     return 1;
 }

@@ -244,10 +244,10 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
             }
             if(!symbol || (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=0x0A)
                 EXPR_W(argument,EXPR_RIGHT)=C5WRAP(EXPR_W(argument,EXPR_RIGHT));
-        } else
-            EXPR_W(argument,EXPR_RIGHT)=CPP_MODE?
-                CONVERT_ARGUMENT(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position):
-                C5ARG(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
+        } else if(CPP_MODE)
+            EXPR_W(argument,EXPR_RIGHT)=CONVERT_ARGUMENT(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
+        else
+            EXPR_W(argument,EXPR_RIGHT)=C5ARG(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
         if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x40)
             REPORT_DIAGNOSTIC_AT(MSG_STRUCTURE_PASSED_VALUE,(char far *)0,0L,EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_SRC_LINE),0);
         if(parameters)

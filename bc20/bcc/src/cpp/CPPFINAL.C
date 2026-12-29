@@ -162,10 +162,8 @@ static void near pascal C13INITIALIZE(register unsigned int symbol)
     if(result_type==VOID_TYPE)
         APPEND_ANALYZED_EXPRESSION(expression);
     else {
-        if(member)
-            expression=JOIN_COMMA_EXPR(expression,BUILD_THIS_NODE(CTOR_THIS_SYMBOL));
-        else
-            expression=MAKE_UNARY_NODE(0x18,expression);
+        expression=member ? JOIN_COMMA_EXPR(expression,BUILD_THIS_NODE(CTOR_THIS_SYMBOL))
+            : MAKE_UNARY_NODE(0x18,expression);
         expression=MAKE_BINARY_NODE(0x5F,0,expression);
         XW(expression,8)=result_type;
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,VOID_TYPE),0);
@@ -447,10 +445,7 @@ static void near pascal C13PATH(unsigned int type,unsigned int offset,
         CW(parent,2)=path;
     base=LW(TW(type,5),12);
     while(base) {
-        if(PB(base,7))
-            displacement=C13BASE(bases,PW(base,2));
-        else
-            displacement=PW(base,4)+offset;
+        displacement=PB(base,7) ? C13BASE(bases,PW(base,2)) : PW(base,4)+offset;
         if(TW(PW(base,2),5)==TW(target,5))
             C13OVERRIDE(path,displacement,count);
         else

@@ -78,19 +78,18 @@ static unsigned int near pascal ADJUST_THIS_ARGUMENT(register unsigned int expre
     if(E(callee,0)==1 && T(E(callee,8),0)==0x12 &&
        (SB(E(callee,10),6)&0x10) && !SYMBOL_ACCESSIBLE(E(callee,10),context))
         return REPORT_EXPR_ERROR(0xB6,FORMAT_SYMBOL(E(callee,10)),0L,expression);
-    if(direct==0) {
-        target=S(S(E(callee,10),0),4);
-        if(!TYPES_COMPATIBLE(context,target,1)) {
-            temporary=MAKE_ADDRESS_OF(E(E(expression,12),12));
-            temporary=CONVERT_DERIVED_TO_BASE(temporary,type,E(callee,14),target,0,0);
-            E(E(expression,12),12)=MAKE_DEREFERENCE(temporary);
-        }
-        if((S(E(callee,10),10)&0x40) && (EB(E(expression,12),6)&0x40)) {
-            temporary=E(expression,12);
-            E(expression,12)=E(temporary,10);
-            E(temporary,10)=0;
-            FREE_EXPR_TREE(temporary);
-        }
+    if(direct) return expression;
+    target=S(S(E(callee,10),0),4);
+    if(!TYPES_COMPATIBLE(context,target,1)) {
+        temporary=MAKE_ADDRESS_OF(E(E(expression,12),12));
+        temporary=CONVERT_DERIVED_TO_BASE(temporary,type,E(callee,14),target,0,0);
+        E(E(expression,12),12)=MAKE_DEREFERENCE(temporary);
+    }
+    if((S(E(callee,10),10)&0x40) && (EB(E(expression,12),6)&0x40)) {
+        temporary=E(expression,12);
+        E(expression,12)=E(temporary,10);
+        E(temporary,10)=0;
+        FREE_EXPR_TREE(temporary);
     }
     return expression;
 }
@@ -527,14 +526,13 @@ converted:
     if(T(E(expression,8),0)==0x0C)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,expression);
     expression=NULL_CONSTANT_TO_POINTER(type,expression);
-    if(!((EXPR_FLAGS[T(type,0)]&0x40) ||
+    if((EXPR_FLAGS[T(type,0)]&0x40) ||
        (EXPR_FLAGS[T(E(expression,8),0)]&0x40) ||
-       C7_TYPE_COMPAT(type,E(expression,8),0)))
-        goto bad_argument;
-    if(T(type,0)==0x15 && !TYPES_COMPATIBLE(type,E(expression,8),1))
-        REPORT_DIAGNOSTIC_AT(MSG_ASSIGNING,(char far *)FORMAT_TYPE(E(expression,8)),FORMAT_TYPE(type),E(expression,22),0);
-    return CONVERT_EXPR_TO_TYPE(type,NODE_ENUM_TO_INT(expression),0);
-bad_argument:
+       C7_TYPE_COMPAT(type,E(expression,8),0)) {
+        if(T(type,0)==0x15 && !TYPES_COMPATIBLE(type,E(expression,8),1))
+            REPORT_DIAGNOSTIC_AT(MSG_ASSIGNING,(char far *)FORMAT_TYPE(E(expression,8)),FORMAT_TYPE(type),E(expression,22),0);
+        return CONVERT_EXPR_TO_TYPE(type,NODE_ENUM_TO_INT(expression),0);
+    }
     REPORT_ARGUMENT_MISMATCH(expression,formal,symbol,position,0x4D);
     return REPORT_EXPR_ERROR_PLAIN(0,expression);
 }

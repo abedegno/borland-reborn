@@ -72,8 +72,7 @@ unsigned char far pascal SCAN_TYPE_SPECIFIERS(void)
                 if(CURRENT_TOKEN==TOK_IDENT && PEEK_KIND()==5) {
                     ADVANCE_TOKEN();
                     return SKIP_BALANCED_TOKENS(0xFFFF,5,6);
-                }
-                if(CURRENT_TOKEN!=TOK_IDENT)
+                } else if(CURRENT_TOKEN!=TOK_IDENT)
                     return 0;
             } else if(TYPE_FLAGS[CURRENT_TOKEN]&4)
                 seen=1;

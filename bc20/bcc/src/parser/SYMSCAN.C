@@ -108,7 +108,6 @@ static void near pascal SCAN_FILE_SYMBOLS(void)
                         REPORT_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,SYMBOL_NAME_TEXT(symbol),0L);
                     else
                         RESERVE_BYTES_HOOK(size);
-                    break;
                 }
             }
         }

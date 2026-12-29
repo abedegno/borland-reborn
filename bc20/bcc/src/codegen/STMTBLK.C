@@ -145,8 +145,7 @@ unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int first,unsigned int 
             NEW_BRANCH_BLOCK(1,converted,second,record.first,record.second,
                 CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE) :
             NEW_BRANCH_BLOCK(1,converted,second,0,0,0,0);
-    }
-    RESET_EXPR_POOL_ALT();
+    } else RESET_EXPR_POOL_ALT();
     return 0;
 }
 
@@ -190,8 +189,7 @@ unsigned int far pascal MAKE_EXPRESSION_BLOCK(unsigned int node,struct C77Record
             NEW_EXPRESSION_BLOCK(converted,record.first,record.second,
                 CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE) :
             NEW_EXPRESSION_BLOCK(converted,0,0,0,0);
-    }
-    RESET_EXPR_POOL_ALT();
+    } else RESET_EXPR_POOL_ALT();
     return 0;
 }
 
@@ -232,8 +230,7 @@ unsigned int far pascal MAKE_RETURN_JUMP_BLOCK(unsigned int node,struct C77Recor
             NEW_RETURN_JUMP_BLOCK(converted,record.first,record.second,
                 CURRENT_TOKEN_FILE,CURRENT_TOKEN_LINE) :
             NEW_RETURN_JUMP_BLOCK(converted,0,0,0,0);
-    }
-    return 0;
+    } else return 0;
 }
 
 /* 0402: append the alternate operation and preserve the full record input. */

@@ -255,8 +255,7 @@ static void near pascal C12HIDDEN(void)
 
     type=CREATE_TYPE(0x11);
     TYPE_W(type,TYPE_TARGET)=CHAR_TYPE;
-    TYPE_W(type,TYPE_CALL_CONV)=0;
-    TYPE_W(type,TYPE_PARAMS)=1;
+    TYPE_L(type,TYPE_ARRAY_COUNT)=1;
     symbol=CREATE_TEMP_SYMBOL(type,0);
     SYM_W(symbol,SYM_NAME)=BCC_SYMBOL_CREATE((char far *)STR_EMPTY_2,0);
     SYM_W(symbol,SYM_OWNER_CLASS)=ACTIVE_LIST;
@@ -325,22 +324,19 @@ static void near pascal C12INHERITED(unsigned int type)
     for(member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MEMBER_W(member,MEMB_NEXT)) {
         peer=0;
         if((MEMBER_B(member,MEMB_FLAGS)&3)!=3) continue;
-        symbol=MEMBER_W(member,MEMB_VALUE);
-        while(symbol) {
+        for(symbol=MEMBER_W(member,MEMB_VALUE);symbol;symbol=SYM_W(symbol,SYM_NEXT_OVERLOAD)) {
             signature=SYM_W(symbol,SYM_TYPE);
-            if(SYM_W(symbol,SYM_FUNC_FLAGS)&0x20) {
-                if(!peer)
-                    peer=FIND_MEMBER_BY_NAME(MEMBER_W(member,MEMB_NAME),STRUCT_BODY_TYPE);
-                SYM_W(0,SYM_TYPE)=signature;
-                for(found=MEMBER_W(peer,MEMB_VALUE);
-                    !SAME_SIGNATURE(signature,SYM_W(found,SYM_TYPE));
-                    found=SYM_W(found,SYM_NEXT_OVERLOAD))
-                    ;
-                if(!found)
-                    REPORT_DIAGNOSTIC(MSG_PURE_FUNCTION_NOT,(long)FORMAT_SYMBOL(symbol),
-                        FORMAT_TYPE(STRUCT_BODY_TYPE));
-            }
-            symbol=SYM_W(symbol,SYM_NEXT_OVERLOAD);
+            if(!(SYM_W(symbol,SYM_FUNC_FLAGS)&0x20)) continue;
+            if(!peer)
+                peer=FIND_MEMBER_BY_NAME(MEMBER_W(member,MEMB_NAME),STRUCT_BODY_TYPE);
+            SYM_W(0,SYM_TYPE)=signature;
+            for(found=MEMBER_W(peer,MEMB_VALUE);
+                !SAME_SIGNATURE(signature,SYM_W(found,SYM_TYPE));
+                found=SYM_W(found,SYM_NEXT_OVERLOAD))
+                ;
+            if(!found)
+                REPORT_DIAGNOSTIC(MSG_PURE_FUNCTION_NOT,(long)FORMAT_SYMBOL(symbol),
+                    FORMAT_TYPE(STRUCT_BODY_TYPE));
         }
     }
 }
@@ -380,7 +376,8 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
         attributes|=0x14;
         flags|=0x41;
     }
-    size=ownsize=TYPE_SIZE_LOW;
+    ownsize=TYPE_SIZE_LOW;
+    size=ownsize;
     /* Virtual bases are laid out after the class's own part. */
     bases=COLLECT_VBASES(owner);
     if(bases) {
