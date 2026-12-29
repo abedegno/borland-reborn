@@ -82,7 +82,6 @@ struct runRequest {
 
 extern unsigned _psp;
 /* match: the names of the uninitialised variables have to give their order, too. In memory it is this one */
-static char descriptorTable[6];		/* its last byte is 0FFh on a 286 */
 char far *inInterrupt;
 char measureFromHere;
 char programState;
@@ -329,12 +328,13 @@ inDos:
 	asm	pop	ax
 	asm	iret
 	asm	public	_realDos
-	asm	dosFlags	dw	0
-	asm	depth		db	0	/* calls of DOS that the program is in */
-	asm	_realDos	dd	0
-	asm	unused		db	0
-	asm	_biosModel	db	0
-	asm	_oldMask	db	0	/* the interrupt controller's, for the program */
+	/* match: no values, here and below. TASM ends its record of data there, and the order of the relocations shows it */
+	asm	dosFlags	dw	?
+	asm	depth		db	?	/* calls of DOS that the program is in */
+	asm	_realDos	dd	?
+	asm	unused		db	?
+	asm	_biosModel	db	?
+	asm	_oldMask	db	?	/* the interrupt controller's, for the program */
 }
 
 /* not 0: the program is in DOS */
@@ -885,6 +885,9 @@ toggle:
 /* sets cpuType and monitorRuns */
 void far detectCpu(void)
 {
+	static char descriptorTable[6];		/* its last byte is 0FFh on a 286. match: as a variable of the file it changes the
+						   order of the relocations */
+
 	monitorRuns = 0;
 	asm	mov	ax, 0FFFFh
 	asm	mov	es, ax

@@ -10,8 +10,6 @@
 #include "MESSAGES.H"
 #undef typesOfLeft
 
-extern unsigned moduleTotal;		/* 849Ch: as in the header of the symbols */
-
 #define NOT_A_ROUTINE	18		/* errors: "Symbol not a routine name" */
 #define MEMBER_NAME	40		/* room for the name of a member */
 
@@ -113,7 +111,7 @@ int far pascal findSymbolAnywhere(register address *at, char *name)
 		return type;
 	if ((type = findGlobalSymbolNamed(at, name, &flags)) != UNKNOWN_TYPE)
 		return type;
-	for (i = 1; i <= moduleTotal; i++)
+	for (i = 1; i <= headerOfSymbols.modules; i++)
 		if (chosenModule != i && (type = symbolNamedInModule(at, name, i, 0, &flags)) != UNKNOWN_TYPE)
 			return type;
 	return type;

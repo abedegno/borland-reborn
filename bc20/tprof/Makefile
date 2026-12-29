@@ -1,4 +1,11 @@
-# Turbo Profiler: check the sources it shares with Turbo Debugger, and its own, against TPROF.EXE
+PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3)
+
+# compile every source of Turbo Profiler, shared with Turbo Debugger or its own, compare each with Borland's TPROF.EXE, and link
 check:
 	$(MAKE) -C ../td tprof
-.PHONY: check
+
+# compile, link and compare the whole file
+build:
+	cd ../td && $(PYTHON) tools/link.py --tprof
+
+.PHONY: check build

@@ -1,5 +1,5 @@
 /* tprof: ovr101 */
-/* opts: -mm -O -d -Y -Z -zRHINTLIST_TEXT -zTCODE -zS */
+/* opts: -mm -O -d -Y -Z -zRHINTLIST_TEXT -zAOVRCODE -zTOVRCODE -zS */
 /* HINTLIST.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog. The function is that
    of Turbo Debugger's HINTTEXT.C, which explains the switches: they put the texts into the segment of the code. The list is
    Turbo Profiler's own. HINTTEXT.H has the numbers, HT_. The spelling is Borland's */

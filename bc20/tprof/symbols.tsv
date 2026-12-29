@@ -391,7 +391,6 @@ _countsPane	DS:300E	provisional
 _countUnits	1A47:0048	provisional
 _countUsualOnes	19E2:005C	provisional
 _coverageText	DS:1B0E	provisional
-_coverageTitle	DS:1B0E	provisional
 _coveredCells	DS:940C	provisional
 _coversPlace	13FC:04B2	provisional
 _cpuSize	DS:33EC	provisional
@@ -1046,7 +1045,6 @@ _moduleRoutineMenu	DS:1C1E	provisional
 _moduleRoutinePane	DS:1C86	provisional
 _moduleShown	199E:0043	provisional
 _moduleTitle	DS:17B3	provisional
-_moduleTotal	DS:849C	provisional
 _moduleWindowKey	199E:0052	provisional
 _monitorRuns	DS:0098	provisional
 _monitorTarget	DS:657C	provisional
@@ -1347,14 +1345,11 @@ _profileText	DS:19C9	provisional
 _profileTitle	DS:1975	provisional
 _profileWindow	DS:26A8	provisional
 _profileWindowTitle	DS:19B7	provisional
-_profileWord	DS:19C9	provisional
 _profilingHandler	1965:0052	provisional
 _profilingItems	DS:0DB8	provisional
 _programAt	DS:6DBE	provisional
 _programCanRun	1296:006B	provisional
 _programChanged	13FC:1978	provisional
-_programCounter	DS:6D50	provisional
-_programCs	DS:6D52	provisional
 _programIsLoaded	1296:0095	provisional
 _programMark	DS:0A3D	provisional
 _programMenu	DS:0672	provisional
@@ -1366,8 +1361,6 @@ _programPlace	DS:6D64	provisional
 _programPsp	DS:6DCC	provisional
 _programRunning	DS:8158	provisional
 _programShown	DS:470F	provisional
-_programSp	DS:6D3E	provisional
-_programStack	DS:6D56	provisional
 _programState	DS:8157	provisional
 _programTerminated	091B:039E	provisional
 _programVector	0BA7:031D	provisional

@@ -1,6 +1,6 @@
-"""Build TD.EXE from src/ and compare the whole file with Borland's.
+"""Build TD.EXE from src/ and compare the whole file with Borland's; with --tprof TPROF.EXE, from src/ and ../tprof/src.
 
-    ../../.venv/bin/python tools/link.py [--objects] [-v]
+    ../../.venv/bin/python tools/link.py [--tprof] [--objects] [-v]
 
 1. The start-up module: the C0.ASM that tools/setup.py leaves in build/lib, with the changes in STARTUP below, assembled as there.
 2. The library: tools/setup.py's build/lib/lib/CM.LIB with the modules that tools/seg001.py found to be other ones (map/library.tsv),
@@ -10,7 +10,7 @@
    data in an overlay, and VIEWFILE.C, which has both, name the class themselves.
 4. TLINK 3.0 of Turbo C++ 1.00 links them in the order of ORDER. SETDATE sets the date to 23 April 1991 first, which TLINK
    writes into the overlay manager's data.
-5. Every byte of build/program/out/TD.EXE is compared with toolchains/BC20/IDE/TD.EXE, and what differs is listed. Exit
+5. Every byte of the .EXE in build/program/out is compared with toolchains/BC20/IDE/TD.EXE, and what differs is listed. Exit
    status 0 when the two are identical.
 
 --objects links the objects of the last run again. -v lists each byte that differs.
@@ -23,7 +23,8 @@ What the .EXE says about the link:
 - The three characters after the program's name, `..\\`, are left from the name of the map file: it was written to the directory above.
 - The classes come in the order CODE, OVRINFO, STUBSEG. No object of the program has them in this order, so an object
   in front of the start-up module must have had them; SEGORDER is a stand-in.
-- Segment 26, between CURSOR's and TASKS's, is empty. Whose it is, is not known; NOCODE is a stand-in."""
+- TPROF.EXE needs no NOCODE: its three empty segments of code are those of TEXTS, ERRTEXT and MSGTEXT.
+- In TD.EXE segment 26, between CURSOR's and TASKS's, is empty. Whose it is, is not known; NOCODE is a stand-in."""
 import hashlib, os, re, shutil, struct, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image, targets          # before seg001, which puts exhume's modules in front
@@ -47,6 +48,19 @@ NAMING OVERLAYS CURSTATE TEXTS ARRAY LISTPANE RUN PROGMEM PAIRS PAIRS2 LOADPROG 
 ASKFILE MEMINFO MEMBLOCK REMOTE GETINFO HOTKEYS ASKADDR PICKLIST STEPDONE LINESCAN ERRTEXT MSGTEXT STRINGS ASKTEXT
 DRAG MESSAGE QUESTION ASKBYTES HISTWIN MODWIN FPUWIN VARWIN INSPECT STACKWIN NEARHEAP SETARGV MSGBREAK USERSCRN MSGWIN
 DLLS MSGNAMES TABLESET LDARITH LDCMP LDROUND FLTTOLD LDINT PASREAL XCVT REALCVT LDPOW10 TEXTTOLD LDTOTEXT
+'''.split()
+
+# TPROF.EXE's. The overlay manager's data come last there. Its empty segments are those of TEXTS, ERRTEXT and MSGTEXT
+TPROF_ORDER = '''
+SEGORDER C0M OVRMAN OVRSWAP OVRHALT OVRDAT OVRDETEC OVRDATA CMDLINE MAINCMDS TIMES OPTIONS PRINT RUNNING MAIN TEXTS
+ROUTWIN SRCWIN AREAWIN PROFWIN OVERWIN FILEACT INTWIN CALLWIN CODEWIN COLLECT TIMER INTCOUNT ADDRTEXT AREALIST AREAS
+SEARCH LOOKUP ERRTEXT SYMBOLS NAMELIST CLASSES VIRTBASE ROUTINES ISROUT ROUTSYM ROUTCNT MODLINES FINDNAME VECTORS RECTS
+BEEP LEAVE USERSCRN HINTLIST DISKTAB CONFFILE SERIAL CURSTATE ARRAY PAIRS PAIRS2 LISTPANE DISASM VIEWFILE EMSERROR EMS
+FILENAME HELP HINTLINE SCREENS BLIT KEYS LIST STARTUP CONFIG MEMINFO UNMANGLE MOUSE MENUS MEMORY MINMAX MAINLOOP
+SAVEOPTS ASKTEXT DRAG MESSAGE QUESTION PICKLIST OLDLIST PROGMEM LOADPROG DOSSHELL REMOTE ASKFILE MSGTEXT STRINGS
+SYMLOAD OVERLAYS TABPAGES NUMBEROF UNITS DIALOG TASKS CLOCK COVERED UNDOCLOS MSGNAMES ICONS WINDOWS TOOLS HEXTOOLS
+FARMEM WINFRAME EMPTY READFILE SCRNINIT VIDEO ADAPTER IDADAPT CURSOR LDARITH FLTTOLD LDINT NEARHEAP FILEWIN XCVT
+REALCVT LDPOW10 LDTOTEXT
 '''.split()
 
 # (what is in C0.ASM, what Turbo Debugger's has instead)
@@ -107,7 +121,15 @@ def sources():
     return [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith(('.C', '.ASM'))]
 
 
-LINKS = {'td': Link('td', ORDER, (1991, 4, 23), STARTUP, ('NEARHEAP', 'SETARGV', 'XCVT', 'REALCVT'), {'EXEC'}, sources)}
+def tprof_sources():
+    """those with a line for the program's segments or its data, in either src/"""
+    p = image.PROGRAMS['tprof']
+    d = [os.path.join(h, 'src', f) for h in (R, p.home) for f in sorted(os.listdir(os.path.join(h, 'src'))) if f.endswith('.C')]
+    return sorted(set(targets.sources(p)) | {f for f in d if '/* tprof data: ' in open(f, encoding='latin1').read(300)})
+
+
+LINKS = {'td': Link('td', ORDER, (1991, 4, 23), STARTUP, ('NEARHEAP', 'SETARGV', 'XCVT', 'REALCVT'), {'EXEC'}, sources),
+         'tprof': Link('tprof', TPROF_ORDER, (1991, 4, 23), STARTUP, ('NEARHEAP', 'XCVT', 'REALCVT'), {'EXEC', 'STIME'}, tprof_sources)}
 
 
 def write(path, text):
@@ -251,11 +273,12 @@ def main(a):
         objects = {f: os.path.join(k.obj, f, f + '.OBJ') for f in os.listdir(k.obj)}
     else:
         objects = compile_all(k)
-    from build import build
-    cfg = k.program.config(); cfg.build = k.obj
-    objects['NOCODE'] = cfg.obj('NOCODE')
-    if not build(cfg, [os.path.join(k.build, 'NOCODE.C')])['NOCODE'][0]:
-        sys.exit('NOCODE.C does not compile')
+    if 'NOCODE' in k.order:
+        from build import build
+        cfg = k.program.config(); cfg.build = k.obj
+        objects['NOCODE'] = cfg.obj('NOCODE')
+        if not build(cfg, [os.path.join(k.build, 'NOCODE.C')])['NOCODE'][0]:
+            sys.exit('NOCODE.C does not compile')
     wrong = (set(objects) ^ set(k.order) - {'SEGORDER', 'C0M', 'NEARHEAP'}) - k.unused
     if wrong:
         sys.exit('the order of the link and the sources have not the same files: ' + ' '.join(sorted(wrong)))

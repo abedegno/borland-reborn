@@ -147,10 +147,11 @@ noneRuns:
 	asm	int	MONITOR
 toProgram:
 	asm	iret
-	asm	oldHandlerTable		dd	6 dup (0)	/* the handlers before these, by slots */
-	asm	slotDepth	db	6 dup (0)	/* calls of each interrupt that the program is in */
-	asm	slotInt		db	5 dup (0)	/* the numbers, for the monitor */
-	asm	slotFunction	db	6 dup (0)	/* AH of each when it was called */
+	/* match: with `6 dup (0)' TASM would write a record of another kind, and the relocations would have another order */
+	asm	oldHandlerTable		dd	0, 0, 0, 0, 0, 0	/* the handlers before these, by slots */
+	asm	slotDepth	db	0, 0, 0, 0, 0, 0	/* calls of each interrupt that the program is in */
+	asm	slotInt		db	0, 0, 0, 0, 0	/* the numbers, for the monitor */
+	asm	slotFunction	db	0, 0, 0, 0, 0, 0	/* AH of each when it was called */
 	asm	hasMonitor	db	0		/* monitorRuns */
 	asm	depthNow	db	0		/* the sum of slotDepth[] */
 	asm	slotOfDos	db	0		/* the slot of INT 21h: DOS_SLOT, or the one it is watched in */

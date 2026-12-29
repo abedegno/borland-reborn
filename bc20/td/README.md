@@ -2,7 +2,7 @@
 
 TD.EXE is the debugger that shipped with Borland C++ 2.0: 433,008 bytes, written mostly in C, with 175 code segments of
 which 123 are overlays. **`make build` compiles all of it from source and links it, and the result is byte-identical to Borland's file.**
-The program that it makes was compared, not run. [PLAN.md](PLAN.md) says how the work was done.
+[PLAN.md](PLAN.md) says how the work was done.
 
 ## Status
 
@@ -16,6 +16,13 @@ The program that it makes was compared, not run. [PLAN.md](PLAN.md) says how the
 
 Besides the build, each source is checked by itself (`make check`): it compiles to the same bytes, and every address, string and overlay
 entry in it is the right one. That finds the place of a mistake, which the build does not.
+
+## Changing it
+
+A changed program may have another size. This was tried with FreeDOS in QEMU: a TD.EXE with two longer texts and with new data and functions in
+four sources (one of them an overlay), 592 bytes larger, loaded a small program, stepped through it, showed its variables, registers, stack and a
+watch, ran it to its end and left. The screens were those of Borland's file but for the new texts and the higher segment numbers. The other windows, remote debugging,
+Windows programs and the hardware breakpoints were not tried, and the sources were not searched for addresses written as numbers.
 
 ## The order of the headers
 

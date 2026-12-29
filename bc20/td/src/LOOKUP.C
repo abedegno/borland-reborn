@@ -83,7 +83,7 @@ int far pascal compareWithSymbol(register address *at, symbol far *s)
 }
 
 #ifdef PROFILER
-#pragma codeseg SEGMENT_TEXT
+#pragma codeseg SEGMENT_TEXT "CODE"
 #endif
 /* 0 when AT is in S */
 int far pascal compareWithSegment(register address *at, segmentRecord far *s)

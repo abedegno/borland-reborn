@@ -61,7 +61,6 @@ extern char lastModeUsed;		/* 6E3Fh. P2.H has its first name, modeOfRun */
 /* ---- of other packages. The names in the object files are placeholders */
 int far pickModuleToUse(void);			/* SRCWIN.C: the user picks one of a list: its number, or 0 */
 int far pascal compareModule(int far *a, int far *b);
-extern int moduleTotal;				/* 849Ch */
 extern char profileWindowTitle[];		/* 19B7h: "Execution Profile" */
 
 #endif

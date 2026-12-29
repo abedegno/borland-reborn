@@ -1,4 +1,4 @@
-# TD.EXE of Turbo Debugger 2.5
+# TD.EXE of Turbo Debugger 2.51
 PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3)
 
 # compile every source and compare it by itself with Borland's TD.EXE
@@ -24,5 +24,6 @@ tprof:
 	$(PYTHON) tools/check.py --tprof
 	$(PYTHON) tools/seg001.py --tprof
 	$(PYTHON) tools/datacheck.py --tprof
+	$(PYTHON) tools/link.py --tprof
 
 .PHONY: check build setup map tprof

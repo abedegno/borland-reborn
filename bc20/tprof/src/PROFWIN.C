@@ -651,7 +651,7 @@ void far pascal collectAreas(window *w)
 	d->mostPerCall = 0;
 	d->longest = 0;
 	if (d->shownAs == SHOW_MODULES) {
-		for (i = 1; i < moduleTotal; i++) {
+		for (i = 1; i < headerOfSymbols.modules; i++) {
 			unsigned long time;
 
 			time = ticksForAModule(i);

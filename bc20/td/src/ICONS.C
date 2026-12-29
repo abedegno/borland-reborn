@@ -15,8 +15,8 @@
 #define W_COVERAGE	0x5D		/* no recovered source opens such a window */
 extern char routinesTitle[];		/* DS:196C: "Routines" */
 extern char disassemblyTitle[];		/* DS:19AB: "Disassembly" */
-extern char profileWord[];		/* DS:19C9: "Profile"; a provisional name, as the next */
-extern char coverageTitle[];		/* DS:1B0E: "Coverage" */
+extern char profileText[];		/* DS:19C9: "Profile" */
+extern char coverageText[];		/* DS:1B0E: "Coverage" */
 #endif
 
 /* variables that the headers declare */
@@ -31,14 +31,14 @@ struct kind {
 	W_MODULE, moduleTitle,
 	W_VARIABLES, routinesTitle,
 	W_OVERLAYS, overlaysTitle,
-	W_PROFILE, profileWord,
+	W_PROFILE, profileText,
 	W_AREAS, areasTitle,
 	W_CALLERS, callersTitle,
 	W_INTERRUPTS, interruptsTitle,
 	W_FILES, filesTitle,
 	W_CPU, disassemblyTitle,
 	W_FILE, "Disk file",
-	W_COVERAGE, coverageTitle,
+	W_COVERAGE, coverageText,
 #else
 	W_CPU, cpuTitle,
 	W_FILE, fileTitle,

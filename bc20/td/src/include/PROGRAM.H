@@ -65,7 +65,6 @@ extern char cpuType;			/* 9D18h: 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
 
 #define programAx	(*(int *)&regsOfDebuggee)
 
-#ifndef PROFILER
 #define programBx	REG16(ebx)
 #define programDx	REG16(edx)
 #define programSp	REG16(esp)
@@ -75,10 +74,6 @@ extern char cpuType;			/* 9D18h: 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
 #define programDs	regsOfDebuggee.ds
 #define programStack	regsOfDebuggee.ss
 #define programEs	regsOfDebuggee.es
-#else		/* TIMER.C does not match with the above, so these are still separate names for places in regsOfDebuggee */
-extern unsigned programBx, programDx, programSp, programBp, programCs, programDs, programStack, programEs;
-extern address programCounter;
-#endif
 extern unsigned staticsOfProgram;		/* 94CAh: segment of the program's data */
 
 /* ---- why the program has stopped */

@@ -52,7 +52,7 @@ Borland's code are listed in [FINDINGS.md](FINDINGS.md).
 
 The integrated environment (`BC.EXE`), Turbo Debugger, Turbo Profiler and the Windows tools are
 also on the Borland C++ 2.0 disks. Their smaller programs
-are done; `BC.EXE`, Turbo Debugger and Turbo Profiler are not. `HC`, `RC` and `RCPP` are Microsoft's, `WRT` is not
+and Turbo Debugger and Turbo Profiler for DOS are done; `BC.EXE` is not. `HC`, `RC` and `RCPP` are Microsoft's, `WRT` is not
 Borland's either, and `UNZIP` is PKWARE's:
 
 | Directory | Program | Status |
@@ -85,7 +85,7 @@ Borland's either, and `UNZIP` is PKWARE's:
 | [`tdremote/`](tdremote/) | `TDREMOTE.EXE`, the other machine's end of remote debugging | Complete: C, byte-identical in the same way |
 | [`tfremote/`](tfremote/) | `TFREMOTE.EXE`, the same for Turbo Profiler | Complete: one source with `TDREMOTE`, byte-identical in the same way |
 | [`td/`](td/) | `TD.EXE`, Turbo Debugger 2.51 | Complete: C and assembler, byte-identical, 433,008 bytes, with the same changed compiler as `tdstrip` |
-| [`tprof/`](tprof/) | `TPROF.EXE`, Turbo Profiler | In progress: all 128 code segments are source or proved library modules, checked byte for byte; 92 of the 121 sources are shared with `td`. The link is left |
+| [`tprof/`](tprof/) | `TPROF.EXE`, Turbo Profiler 1.11 | Complete: one source with `td`, byte-identical, 331,104 bytes |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
 ## Support
