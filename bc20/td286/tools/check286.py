@@ -74,6 +74,10 @@ def compile(files, src, out):
     put = lambda f: open(os.path.join(out, 'in', os.path.basename(f).upper()), 'wb').write(
         open(f, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'))
     headers = glob.glob(os.path.join(src, 'include', '*'))
+    # a source that is a part of another one's module here: `#include "NAME.C"'
+    parts = lambda f: [q for n in re.findall(r'^\s*#\s*include "(\w+\.C)"', open(f, encoding='latin1').read(), re.M)
+                       for p in [image.find_source(n, src)] if p for q in [p] + parts(p)]
+    headers += sorted({q for f in files for q in parts(f)})
     for f in headers + files:
         put(f)
     name = lambda f: os.path.basename(f).upper()

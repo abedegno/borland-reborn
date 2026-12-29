@@ -1,6 +1,7 @@
 /* target: seg005 */
 /* tprof: seg025 */
-/* opts: -mm -O -d -Y -Z -r- */
+/* tdw: seg023_0000 */
+/* opts: -mm -O -d -Y -Z -r- -B */
 /* EMS.C: expanded memory for the symbol table, for what windows cover and for the execution history */
 #include <dos.h>
 #include "EMS.H"
@@ -40,6 +41,9 @@ int symbolsEms;				/* the handle for the symbol table */
 /* look for an EMS driver by the name in the header of its device, which is in the segment of its interrupt */
 int far findEms(void)
 {
+#ifdef TDW
+	return 0;			/* the debugger does not use it under Windows, so nothing below does anything there */
+#else
 	asm	push	di
 	asm	push	si
 	if (monitorRuns) {
@@ -64,6 +68,7 @@ found:
 	asm	pop	si
 	asm	pop	di
 	return (emsFound = _AX) | monitorMapsEms;
+#endif
 }
 
 /* pages that all programs have together */
@@ -170,6 +175,7 @@ int far pascal emsForHistory(int pages)
 /* keep which pages the program has in the frame, before the debugger uses it */
 void far saveEmsMap(void)
 {
+#ifndef TDW
 	if (monitorMapsEms) {
 		_BX = MONITOR_SAVEMAP;
 		geninterrupt(MONITOR);
@@ -180,10 +186,12 @@ void far saveEmsMap(void)
 	} else
 		return;
 	forgetSymbolPage();
+#endif
 }
 
 void far restoreEmsMap(void)
 {
+#ifndef TDW
 	if (monitorMapsEms) {
 		_BX = MONITOR_RESTOREMAP;
 		geninterrupt(MONITOR);
@@ -192,6 +200,7 @@ void far restoreEmsMap(void)
 		_DX = savedEms;
 		geninterrupt(EMS);
 	}
+#endif
 }
 
 /* put PAGE of the handle, which has PAGES of them, at place FRAMEPAGE of the frame */

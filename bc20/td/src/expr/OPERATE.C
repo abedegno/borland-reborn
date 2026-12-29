@@ -1,4 +1,5 @@
 /* target: ovr082 */
+/* tdw: seg029_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* OPERATE.C: what the operators in an expression do with the values of their nodes */
 #include "EXPRPAS.H"
@@ -42,6 +43,12 @@ static void near pascal makeInt(node *p)
 	p->kind = NK_OPERAND;
 	p->type = TYPE_INT;
 }
+
+#ifdef TDW
+#define CALL_PART	1
+#include "CALLNODE.C"
+#undef CALL_PART
+#endif
 
 /* puts the value of P into the program, where P has it from. A register of the coprocessor is marked as used */
 static void near pascal storeNode(node *p)
@@ -140,6 +147,7 @@ void far pascal doUnaryOperation(char number)
 					break;
 				default:
 					q->v.n = -q->v.n;
+					break;
 				}
 				break;
 			case OP_COMPLEMENT:
@@ -152,6 +160,7 @@ void far pascal doUnaryOperation(char number)
 					break;
 				default:
 					q->v.n = ~q->v.n;
+					break;
 				}
 				break;
 			case OP_NOT:
@@ -177,8 +186,8 @@ void far pascal doUnaryOperation(char number)
 
 				swapped = ((unsigned char)q->v.c[0] << 8) + (unsigned char)(q->v.w[0] >> 8);
 				q->v.n = swapped;
-				break;
 			}
+				break;
 			case OP_ADD:
 			case OP_ROUND:
 			case OP_TRUNC:
@@ -189,6 +198,7 @@ void far pascal doUnaryOperation(char number)
 				/* fall through */
 			default:
 				noteMistakeOnce(ERROR_WITH_INTEGER);
+				break;
 			}
 			break;
 		case TC_REAL:
@@ -228,6 +238,7 @@ void far pascal doUnaryOperation(char number)
 				/* fall through */
 			default:
 				noteMistakeOnce(ERROR_WITH_REAL);
+				break;
 			}
 			break;
 		case TC_ARRAY:
@@ -255,6 +266,7 @@ void far pascal doUnaryOperation(char number)
 				/* fall through */
 			default:
 				syntaxError();
+				break;
 			}
 			break;
 		case TC_POINTER:
@@ -289,6 +301,7 @@ void far pascal doUnaryOperation(char number)
 				/* fall through */
 			default:
 				noteMistakeOnce(ERROR_WITH_POINTER);
+				break;
 			}
 			break;
 		case TC_FUNCTION:
@@ -311,11 +324,10 @@ void far pascal doUnaryOperation(char number)
 				break;
 			case OP_COMPLEMENT:
 			case OP_NOT:
-				if (isBoolean(typeKind(q->type))) {
+				if (isBoolean(typeKind(q->type)))
 					q->v.n = !nodeIsTrue(q);
-					break;
-				}
-				noteMistakeOnce(ERROR_WITH_INTEGER);
+				else
+					noteMistakeOnce(ERROR_WITH_INTEGER);
 				break;
 			case OP_LENGTH:
 				if (q->type == TYPE_PCHAR) {
@@ -326,6 +338,7 @@ void far pascal doUnaryOperation(char number)
 				/* fall through */
 			default:
 				noteMistakeOnce(ERROR_WITH_INTEGER);
+				break;
 			}
 			break;
 		case TC_STRUCT:
@@ -340,6 +353,7 @@ void far pascal doUnaryOperation(char number)
 				noteMistakeOnce(ERROR_WITH_SET);
 			else
 				noteMistakeOnce(ERROR_NO_TYPE);
+			break;
 		}
 	}
 	if (!keepsPlace)
@@ -455,6 +469,7 @@ void far pascal applyTwoOperands(char number)
 				break;
 			default:
 				wrongOperandType();
+				break;
 			}
 			if (makesComparisonResult(op)) {
 				q->v.n = q->v.n ? -1 : 0;
@@ -555,13 +570,16 @@ void far pascal applyTwoOperands(char number)
 					kind = typeKind(q->type);
 					if (kind == TID_SEG)
 						q->v.w[1] = r->v.i[0] * unit;
+#ifndef TDW
 					else if (kind == TID_FAR && typeNumbered(q->type)->info == HUGE_POINTER) {
 						if (right == TC_INTEGER)
 							q->v.w[1] += r->v.n * unit >> 4;
 						else
 							q->v.w[1] += r->v.w[0] * (long)unit >> 4;
 						q->v.w[0] += r->v.w[0] * (long)unit & 0x0F;
-					} else
+					}
+#endif
+					else
 						q->v.w[0] += r->v.i[0] * unit;
 				} else
 					noteMistakeOnce(ERROR_WITH_POINTER);
@@ -619,6 +637,7 @@ void far pascal applyTwoOperands(char number)
 					break;
 				default:
 					wrongOperandType();
+					break;
 				}
 			else
 				wrongOperandType();
@@ -855,6 +874,13 @@ void far pascal useMemberPointer(char number)
 		p->v.bits[1] = 0;
 	}
 }
+
+#ifdef TDW
+#define CALL_PART	2
+#include "CALLNODE.C"
+#undef CALL_PART
+#include "EVALNODE.C"
+#endif
 
 /* a segment of the program has moved: changes it in COUNT nodes from P on.
    match: `move = move' makes no code. It gives MOVE one use more than FLAGS, and so DI; without it FLAGS gets DI. The

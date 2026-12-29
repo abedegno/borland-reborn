@@ -14,8 +14,10 @@ src/dialogs/YESNO.C
 src/expr/ASMPARSE.C
 src/expr/CPARSE.C
 src/expr/EVALUATE.C
+src/expr/OPERATE.C
 src/expr/PARSER.C
 src/expr/PASPARSE.C
+src/expr/VALUES.C
 src/main/CMDLINE.C
 src/main/COMMANDS.C
 src/main/CONFFILE.C
@@ -25,6 +27,7 @@ src/main/MAINLOOP.C
 src/main/OPTIONS.C
 src/main/SAVEOPTS.C
 src/main/STARTUP.C
+src/memory/EMS.C
 src/memory/EMSERROR.C
 src/program/BITFIELD.C
 src/program/MEMBLOCK.C
@@ -35,7 +38,10 @@ src/run/STEPDONE.C
 src/screen/CELLMEM.C
 src/screen/KEYS.C
 src/screen/RECTS.C
+src/symbols/CLASSES.C
+src/symbols/CLSTREE.C
 src/symbols/DISKTAB.C
+src/symbols/FINDVAR.C
 src/symbols/PASUNITS.C
 src/tools/ARRAY.C
 src/tools/CLOCK.C

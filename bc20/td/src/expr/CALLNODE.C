@@ -1,16 +1,21 @@
 /* target: ovr083 */
 /* opts: -mm -O -d -Y -Z */
-/* CALLNODE.C: function calls, ? : and the checks of ranges in the tree of an expression */
+/* CALLNODE.C: function calls, ? : and the checks of ranges in the tree of an expression.
+   In Turbo Debugger for Windows OPERATE.C takes this file in, in two parts, where its functions stood: CALL_PART is the number of
+   the part */
+#if !defined(CALL_PART) || CALL_PART == 1
 #include <dos.h>
 #include "RUN.H"
 #include "EXPRPAS.H"
 #include "OVERLAYS.H"
 #include "BREAKS.H"
 #include "TOOLS.H"
+#endif
 
 #define STACK_ROOM	0x100		/* under the stack of a Windows program: its own functions may need it (inferred) */
 #define MOST_ARGUMENTS	124		/* bytes */
 
+#if !defined(CALL_PART) || CALL_PART == 1
 /* writes a set, which is at FROM, where P says. Only the bytes that its type has are in the program */
 void far pascal putSetBack(node *p, char *from)
 {
@@ -21,6 +26,9 @@ void far pascal putSetBack(node *p, char *from)
 		writeBlock(from + (unsigned char)first / 8, &p->at, t->size);
 }
 
+#endif
+
+#if !defined(CALL_PART) || CALL_PART == 2
 /* ? : in node NUMBER. The condition, on its left, has been worked out; on its right is the node with both values */
 void far pascal chooseOperator(char number)
 {
@@ -303,3 +311,5 @@ void far pascal callNode(char number)
 		*call = *p;
 	}
 }
+
+#endif

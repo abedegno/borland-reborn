@@ -1,5 +1,6 @@
 /* target: ovr114 */
 /* tprof: ovr092 */
+/* tdw: seg032_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* CLASSES.C: classes of C++ and objects of Turbo Pascal: their parents, members and virtual tables. The list of a class and its
    parents comes from allParents(), the values of members from valueOfMember(), the lines of an Inspector or class window from
@@ -256,6 +257,12 @@ int far pascal countMembers(int type, int which)
 {
 	return countAllWithParents(classByType(type), which);
 }
+#endif
+
+#ifdef TDW
+#define BASE_PART	1
+#include "VIRTBASE.C"
+#undef BASE_PART
 #endif
 
 /* where a function or a static member is, into TO; 0:0 when it is not known */
@@ -707,6 +714,12 @@ static int near pascal hiddenBy(list *l, char *name, int class)
 #ifdef PROFILER
 static
 #endif
+#ifdef TDW
+#define BASE_PART	2
+#include "VIRTBASE.C"
+#undef BASE_PART
+#endif
+
 int far pascal visitedAlreadyVirtualParent(address *at, unsigned *offset, int class)
 {
 	return headerOfSymbols.flags & DF_CPP ? visitInParent(at, offset, class) : 0;
@@ -1412,6 +1425,12 @@ int far parentNamed(int type, char *name)
 }
 #endif
 
+#ifdef TDW
+#define BASE_PART	3
+#include "VIRTBASE.C"
+#undef BASE_PART
+#endif
+
 /* has CLASS a far virtual table? */
 int far hasFarVirtualTable(int class)
 {
@@ -1425,8 +1444,12 @@ int far keywordsKind(register char *to, int bits, int type)	/* match: register *
 {
 	int result = 0;
 
-	if (has(bits, MB_VIRTUAL))
-		strcpy(to, isDynamic(type) ? dynamicText : virtualText);
+	if (has(bits, MB_VIRTUAL)) {
+		if (isDynamic(type))
+			strcpy(to, dynamicText);
+		else
+			strcpy(to, virtualText);
+	}
 	if (has(bits, MB_CONSTRUCTOR)) {
 		result = 1;
 		strcat(to, constructorText);

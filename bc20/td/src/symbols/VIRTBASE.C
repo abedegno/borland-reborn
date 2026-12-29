@@ -2,9 +2,14 @@
 /* tprof: ovr093 */
 /* opts: -mm -O -d -Y -Z */
 /* VIRTBASE.C: where the part for a parent is in an object of C++, also for virtual parents; pointers to members as text.
-   visitInParent() is one step of every walk through an object, here and in CLASSES.C */
+   visitInParent() is one step of every walk through an object, here and in CLASSES.C.
+   In Turbo Debugger for Windows CLASSES.C takes this file in, in three parts, where its functions stood: BASE_PART is the number
+   of the part */
+#if !defined(BASE_PART) || BASE_PART == 1
 #include "EXPR.H"
+#endif
 
+#if !defined(BASE_PART) || BASE_PART == 1
 /* the number of the module that has CLASS, or 0 */
 int far pascal moduleOfClass(unsigned class)
 {
@@ -18,6 +23,9 @@ int far pascal moduleOfClass(unsigned class)
 	return 0;
 }
 
+#endif
+
+#if !defined(BASE_PART) || BASE_PART == 2
 /* a walk through an object comes to CLASS, or a parent's number with VIRTUAL_PARENT. Was that virtual parent visited
    already? A new one is noted in virtualList, and AT goes to it: the object has only a pointer there. When the walk has
    left the parents of the last one, it goes back behind that pointer */
@@ -78,6 +86,11 @@ int far noteParentOffset(virtualParent *p)
 	return 1;
 }
 
+#endif
+#endif
+
+#if !defined(BASE_PART) || BASE_PART == 3
+#ifndef PROFILER
 /* put the pointer to a member at AT, whose type is T, into TO as text */
 void far pascal writePointerValue(register address *at, typeRecord far *t, char *to)	/* match: register */
 {
@@ -246,4 +259,6 @@ int far pointedOffset(int parent, int type, address *at)
 {
 	return offsetOfParent(typeNumbered(parent)->to, typeNumbered(type)->to, at);
 }
+#endif
+
 #endif

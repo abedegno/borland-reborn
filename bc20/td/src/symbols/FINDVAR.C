@@ -1,4 +1,5 @@
 /* target: ovr150 */
+/* tdw: seg011_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr151 */
 /* FINDVAR.C: which variable a name means where the program stands, for expressions and for the lists of variables. findNamed() and
@@ -32,27 +33,9 @@ int far pascal isNumber(int class)
 	return class == TC_INTEGER || class == TC_REAL || class == TC_CHOICE;
 }
 
-/* how many symbols of MODULE have an address */
-unsigned far pascal countWithAddress(int module)
-{
-	return *(symbolTable->moduleSymbols + module - 1) ? (*(symbolTable->moduleSymbols + module - 1))->byAddress : 0;
-}
-
-/* how many symbols with an address all units of a Turbo Pascal program have */
-int far unitCount(void)
-{
-	int n = 0;
-
-	if (symbolTable->units)
-		n = symbolNumberInUnit(0, 0);
-	return n;
-}
-
 #ifndef TDW
 #pragma codeseg FINDVAR2_TEXT
 #endif
-/* ---- the second overlay: entries of the lists of variables, and the choice between several symbols */
-
 /* the first value of a TYPE that can number an array or a set, and how many there are; 0 if it cannot */
 int far pascal rangeValues(int type, long *first, long *count)
 {
@@ -127,14 +110,49 @@ int far inspectReturnValue(void)
 	return 0;
 }
 
-/* the name of the object in its functions: of Pascal and of C */
-char *otherThisNames[] = { "SELF", "THIS" };
-char *thisNames[] = { "self", "this" };
+/* is TYPE a number, a pointer, a choice or a string? */
+int far pascal isScalarType(int type)
+{
+	char id;
+
+	id = typeKind(type);
+	return id >= TID_SCHAR && id <= TID_BCD || id == TID_NEAR || id == TID_FAR || id == TID_SET || id == TID_ENUM
+		|| id == TID_BOOL || id == TID_TYPEDEF || id == TID_PSTR || id == TID_WORD_BOOL || id == TID_LONG_BOOL;
+}
+
+/* assign the value of the expression TEXT, and show the windows anew when that went well */
+int far pascal assignValueRefresh(address *at, int type, char *text, int registerNumber, unsigned mask)
+{
+	int result;
+
+	if ((result = assignValueText(at, type, text, registerNumber, mask)) != 0)
+		changedKind(W_EVERY);
+	return result;
+}
 
 #ifndef TDW
 #pragma codeseg
 #endif
-/* ---- the first overlay goes on */
+/* how many symbols of MODULE have an address */
+unsigned far pascal countWithAddress(int module)
+{
+	return *(symbolTable->moduleSymbols + module - 1) ? (*(symbolTable->moduleSymbols + module - 1))->byAddress : 0;
+}
+
+/* how many symbols with an address all units of a Turbo Pascal program have */
+int far unitCount(void)
+{
+	int n = 0;
+
+	if (symbolTable->units)
+		n = symbolNumberInUnit(0, 0);
+	return n;
+}
+
+/* the name of the object in its functions: of Pascal and of C */
+char *otherThisNames[] = { "SELF", "THIS" };
+char *thisNames[] = { "self", "this" };
+
 /* the symbol "this" or "self" among COUNT symbols from NUMBER on, or 0 */
 symbol far * far pascal findThis(int number, int count)
 {
@@ -302,6 +320,40 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 	return UNKNOWN_TYPE;
 }
 
+#ifndef TDW
+#pragma codeseg FINDVAR2_TEXT
+#endif
+/* the type of the symbol NAME of the class CLASS, an SC_, that can be seen from AT; or 0 */
+static int near pascal classInScope(char *name, address *at, int class)
+{
+	int scope;
+	address place;
+	int type;
+
+	if ((type = findVisible(at, 0, name, &scope, class, whichSegment(at))) != UNKNOWN_TYPE)
+		return type;
+	if (symbolTable->units && (type = lookInUnits(at, name, class, 0)) != UNKNOWN_TYPE)
+		return type;
+	if (chosenModule && (type = symbolNamedInModule(&place, name, chosenModule, class, 0)) != UNKNOWN_TYPE)
+		return type;
+	return 0;
+}
+
+/* the type with the tag NAME that can be seen from AT, or 0 */
+int far pascal lookByTagName(char *name, address *at)
+{
+	return classInScope(name, at, SC_TAG);
+}
+
+/* the same for a typedef */
+int far pascal lookForTypeName(char *name, address *at)
+{
+	return classInScope(name, at, SC_TYPEDEF);
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 /* is a value of the type ID, a TID_, one number or word without parts? */
 int far pascal isElementaryValue(unsigned char id)
 {
@@ -309,6 +361,47 @@ int far pascal isElementaryValue(unsigned char id)
 		|| id == TID_TBYTE || id == TID_NEAR386 || id == TID_FAR386 || id == TID_WORD_BOOL || id == TID_LONG_BOOL;
 }
 
+#ifndef TDW
+#pragma codeseg FINDVAR2_TEXT
+#endif
+typedef char * (far *lineSource)(int n, void far *context);	/* as pickFromList() wants it; matchName() ignores CONTEXT */
+
+/* the name of the Nth match, for the list to choose from */
+char * far matchName(int n)
+{
+	n = (int)listItem(matchingNames, n);
+	nameText(symbolEntryAt(n)->name, spelledName);
+	readableName(spelledName, scratch, NAME_SIZE, 0, 0, 1);
+	return scratch;
+}
+
+/* take the only symbol in matchingNames, or let the user choose one of several. The result is its type or UNKNOWN_TYPE, and TO
+   gets its address */
+int far pascal chooseMatchSymbol(address *to, int *flags)
+{
+	int number = 0;
+	int type = UNKNOWN_TYPE;
+
+	if (listCount(matchingNames) == 1)
+		number = (int)listItem(matchingNames, 1);
+	else if (expressionError != ERROR_SILENT) {
+		if (mayShowList && (number = pickFromList(&headings[PICK_SYMBOL], (lineSource)matchName, 0, (lineCounter)matchCount, 0, 0, 0)) != 0) {
+			askedOnce = 1;
+			number = (int)listItem(matchingNames, number);
+		} else
+			nameIsAmbiguous();
+	}
+	if (number) {
+		foundSymbol = symbolEntryAt(number);
+		resolveSymbol(symbolEntryAt(number), to, flags);
+		type = foundSymbol->type;
+	}
+	return type;
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 /* find the symbol NAME: if INSCOPE among what can be seen from AT, then in the current module, the units, the global symbols, and
    if EVERYWHERE in the other modules. The result is its type or UNKNOWN_TYPE, and AT gets its address. SCOPEFOUND is -1 for a
    symbol of a module that is on the stack */
@@ -454,102 +547,9 @@ unsigned far pascal frameForScope(int number)
 	return 0;
 }
 
-/* does the program stand in the function that begins where scope NUMBER does? */
-int far pascal inCurrentScope(int number)
-{
-	address at;
-
-	scopeAddress(&at, number);
-	return scopeOfAddress(&at) == scopeOfAddress(&programAt);
-}
-
 #ifndef TDW
 #pragma codeseg FINDVAR2_TEXT
 #endif
-/* ---- the second overlay goes on */
-/* is TYPE a number, a pointer, a choice or a string? */
-int far pascal isScalarType(int type)
-{
-	char id;
-
-	id = typeKind(type);
-	return id >= TID_SCHAR && id <= TID_BCD || id == TID_NEAR || id == TID_FAR || id == TID_SET || id == TID_ENUM
-		|| id == TID_BOOL || id == TID_TYPEDEF || id == TID_PSTR || id == TID_WORD_BOOL || id == TID_LONG_BOOL;
-}
-
-/* assign the value of the expression TEXT, and show the windows anew when that went well */
-int far pascal assignValueRefresh(address *at, int type, char *text, int registerNumber, unsigned mask)
-{
-	int result;
-
-	if ((result = assignValueText(at, type, text, registerNumber, mask)) != 0)
-		changedKind(W_EVERY);
-	return result;
-}
-
-/* the type of the symbol NAME of the class CLASS, an SC_, that can be seen from AT; or 0 */
-static int near pascal classInScope(char *name, address *at, int class)
-{
-	int scope;
-	address place;
-	int type;
-
-	if ((type = findVisible(at, 0, name, &scope, class, whichSegment(at))) != UNKNOWN_TYPE)
-		return type;
-	if (symbolTable->units && (type = lookInUnits(at, name, class, 0)) != UNKNOWN_TYPE)
-		return type;
-	if (chosenModule && (type = symbolNamedInModule(&place, name, chosenModule, class, 0)) != UNKNOWN_TYPE)
-		return type;
-	return 0;
-}
-
-/* the type with the tag NAME that can be seen from AT, or 0 */
-int far pascal lookByTagName(char *name, address *at)
-{
-	return classInScope(name, at, SC_TAG);
-}
-
-/* the same for a typedef */
-int far pascal lookForTypeName(char *name, address *at)
-{
-	return classInScope(name, at, SC_TYPEDEF);
-}
-
-typedef char * (far *lineSource)(int n, void far *context);	/* as pickFromList() wants it; matchName() ignores CONTEXT */
-
-/* the name of the Nth match, for the list to choose from */
-char * far matchName(int n)
-{
-	n = (int)listItem(matchingNames, n);
-	nameText(symbolEntryAt(n)->name, spelledName);
-	readableName(spelledName, scratch, NAME_SIZE, 0, 0, 1);
-	return scratch;
-}
-
-/* take the only symbol in matchingNames, or let the user choose one of several. The result is its type or UNKNOWN_TYPE, and TO
-   gets its address */
-int far pascal chooseMatchSymbol(address *to, int *flags)
-{
-	int number = 0;
-	int type = UNKNOWN_TYPE;
-
-	if (listCount(matchingNames) == 1)
-		number = (int)listItem(matchingNames, 1);
-	else if (expressionError != ERROR_SILENT) {
-		if (mayShowList && (number = pickFromList(&headings[PICK_SYMBOL], (lineSource)matchName, 0, (lineCounter)matchCount, 0, 0, 0)) != 0) {
-			askedOnce = 1;
-			number = (int)listItem(matchingNames, number);
-		} else
-			nameIsAmbiguous();
-	}
-	if (number) {
-		foundSymbol = symbolEntryAt(number);
-		resolveSymbol(symbolEntryAt(number), to, flags);
-		type = foundSymbol->type;
-	}
-	return type;
-}
-
 /* open an Inspector window for the Nth entry of L */
 int far pascal inspectEntry(int n, pairs *l)
 {
@@ -586,6 +586,21 @@ int far pascal entryPlaceAndType(int n, pairs *l, address *to, int *type)
 	return 0;
 }
 
+#ifndef TDW
+#pragma codeseg
+#endif
+/* does the program stand in the function that begins where scope NUMBER does? */
+int far pascal inCurrentScope(int number)
+{
+	address at;
+
+	scopeAddress(&at, number);
+	return scopeOfAddress(&at) == scopeOfAddress(&programAt);
+}
+
+#ifndef TDW
+#pragma codeseg FINDVAR2_TEXT
+#endif
 /* the type of the object whose member function scope NUMBER belongs to, or UNKNOWN_TYPE; AT gets the address of the object */
 int far pascal typeOfObject(address *at, int number)
 {

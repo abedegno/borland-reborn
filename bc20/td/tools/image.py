@@ -63,9 +63,10 @@ class Program:
                 c.includes.insert(1, os.path.join(R, 'src', 'include'))
                 c.stage.append(find_source('SYMRECS.C'))     # ADDRLOOK.C includes it: one module in the profiler
             if self.windows:
-                # sources that others include there: WINDOWS.C, ICONS.C, PARSER.C, CPARSE.C, EVALUATE.C
+                # sources that others include there: WINDOWS.C, ICONS.C, PARSER.C, CPARSE.C, EVALUATE.C, OPERATE.C, CLASSES.C
                 c.stage += [find_source(f) for f in ('WINOPEN.C', 'UNDOCLOS.C', 'MEMBNODE.C', 'CASTS.C',
-                                                 'CCASTS.C', 'EXPRTEXT.C')]
+                                                 'CCASTS.C', 'EXPRTEXT.C', 'CALLNODE.C', 'EVALNODE.C',
+                                                 'VIRTBASE.C')]
                 c.compiler = lambda src: None
                 c.directives = lambda src, read=c.directives: (read(src)[0], windows_switches(src, read(src)[1]))
             if self.define:

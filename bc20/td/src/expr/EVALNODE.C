@@ -1,6 +1,7 @@
 /* target: ovr084 */
 /* opts: -mm -O -d -Y -Z */
-/* EVALNODE.C: works out the tree that the parser of an expression has built */
+/* EVALNODE.C: works out the tree that the parser of an expression has built. OPERATE.C takes this file in in Turbo Debugger for
+   Windows */
 #include "EXPRPAS.H"
 
 /* works out node NUMBER and all below it. Nothing happens after an error */

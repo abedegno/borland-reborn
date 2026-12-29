@@ -89,7 +89,6 @@ extern int foundMember;			/* the number of the last member found, or 0 */
 #define countMembersFrom	countAllWantedInList
 #define nthMember		locateNthInStructure
 #define findMemberByName	matchMemberByNameInStructure
-int far virtualUnequal(int name);
 void far pascal skipOverMember(member far *m, unsigned *bit, unsigned *offset, int *slot);
 int far pascal membersOfType(typeRecord far *type);
 int far pascal memberValues(int number, char *text, char *to, address *at, int start, int isUnion);
@@ -162,12 +161,10 @@ int far pascal countFunctions(int type);
 int far pascal typePointerClass(int type);
 void far pascal classNameTo(int class, char *to);
 int far pascal searchForClassNamedInScope(int scope, char *name);
-int far lacksParent(int class, list *l);
 #ifndef PROFILER
 int far pascal visitedAlreadyVirtualParent(address *at, unsigned *offset, int class);
 #endif
 char * far pascal buildName(char *name, int class);
-char * far choiceName(int n);
 int far pascal findClassMember(int class, char *name, unsigned *offset, unsigned *mask, char *bits);
 int far pascal staticInClass(int class, char *name, unsigned *offset);
 void far plainNameInPlace(char *name);
@@ -190,7 +187,9 @@ int far keywordsKind(char *to, int bits, int type);
 /* ---- virtual parents (VIRTBASE.C) */
 int far pascal moduleOfClass(unsigned class);
 int far pascal visitInParent(address *at, unsigned *offset, int class);
+#ifndef TDW					/* there CLASSES.C has the function itself */
 int far noteParentOffset(virtualParent *p);
+#endif
 void far pascal writePointerValue(address *at, typeRecord far *t, char *to);
 int far offsetOfParent(int parent, int type, address *at);
 int far pointedOffset(int parent, int type, address *at);

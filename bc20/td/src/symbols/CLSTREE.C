@@ -1,4 +1,5 @@
 /* target: ovr118 */
+/* tdw: seg042_0704 */
 /* opts: -mm -O -d -Y -Z */
 /* CLSTREE.C: the tree of the classes, for the Hierarchy window. Each class has a list of its children here. The tree is
    not made as text: a line is looked for from the root when it is needed. No function that walks the tree calls itself:
@@ -467,14 +468,13 @@ void far pascal parentLineText(int line, char *to)
 			below = listItem(parentLineList, line + 1);
 			if (above->level != a->level)
 				if (below->level < a->level || isLastOfLevel(parentLineList, a->level, line))
-					*at = TREE_END;
+					*at++ = TREE_END;
 				else
-					*at = TREE_BRANCH;
+					*at++ = TREE_BRANCH;
 			else if (listCount(parentLineList) == line || below->level != a->level && isLastOfLevel(parentLineList, a->level, line))
-				*at = TREE_END;
+				*at++ = TREE_END;
 			else
-				*at = TREE_BRANCH;
-			at++;
+				*at++ = TREE_BRANCH;
 			setmem(at, distance - 1, TREE_ACROSS);
 			at += distance - 1;
 		}
