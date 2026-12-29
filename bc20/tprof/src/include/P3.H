@@ -17,7 +17,7 @@ typedef struct {
 	char which;		/* 05: AREAS_ (P4.H) */
 	char option;		/* 06: CH_OPTION: OPTION_ (P4.H) ... */
 	char value;		/* 07: ... and what it is set to: TIMING_, CALLERS_ or ACTION_ */
-	char text[1];		/* 08: the name of the module, or the place as text. In memory it is empty where `at' was known */
+	char text[1];		/* 08: the name of the module, or the place as text (setArea() makes it) */
 } areaChange;
 #define CH_REMOVE	0
 #define CH_ADD		1
@@ -43,13 +43,13 @@ int far useAModule(void);			/* 02BD: asks which */
 int far useCombined(void);			/* 00A5: this and the next change nothing: they say what the next change is */
 int far askARoutine(void);			/* 034F: or removes the selected area */
 int far useSeparate(void);			/* 008E */
-void far inspectAreaText(window *w);		/* 026B: in the Module window */
+int far inspectAreaText(window *w);		/* 026B: in the Module window */
 int far pascal compareTwoPlaces(address *a, address *b);	/* 01C6: 0 when they are the same */
 int far setStop(void);				/* 00EA: these four are like useCombined(), for the action */
 int far setNormal(void);			/* 0101 */
 int far chooseEnable(void);			/* 00BC */
 int far chooseDisable(void);			/* 00D3 */
-char * far sortingSetting(void);		/* 0079 */
+char * far sortingOrderText(void);		/* 0079 */
 area far * far currentArea(window *w);		/* 01E9: the selected one, or 0 */
 int far setOptions(window *w);			/* 05D0: "Area options" */
 int far handleEvent(dialog *d, int item, int event, void *context, int key);	/* 045A */
@@ -64,7 +64,7 @@ void far writeHeading(void);			/* 00DD */
 int far areasWindowKey(window *w, int key);	/* 0037 */
 void far showAreas(window *w, int what);	/* 0000 */
 void far arrangeAreasWindow(window *w);		/* 0151 */
-int far markArea(window *w, int what);		/* 0097 */
+int far markAreaLine(window *w, int what);		/* 0097 */
 
 /* ---- the changes and the window (ovr077) */
 void far pascal carryOutChanges(int all);	/* 0078: all of them, on no areas; or only the last */
@@ -110,7 +110,6 @@ void far saveAreasNow(void);			/* 0201: into the program's file */
 #define loadThisProgram	ovr071_0741
 #define loadItAgain	ovr071_0855
 #define followData	ovr085_140C
-#define findMainOf	ovr090_0921
 #define textToPlace	ovr099_02F6
 #define textToLine	ovr099_034D
 window * far pascal findOpenKind(int kind);	/* as findKind(), but no icon */
@@ -118,7 +117,6 @@ void far loadThisProgram(char *name);		/* disposes of NAME */
 int far loadItAgain(void);			/* 1 when it went well */
 void far refreshWholeProfile(window *w);	/* PROFWIN.C */
 void far followData(int always);
-void far pascal findMainOf(address *at);	/* a C program: from its entry to main() */
 int far pascal textToPlace(address *to, char *text, char complain);	/* 0 when it is wrong */
 int far pascal textToLine(address *to, char *text);
 

@@ -691,7 +691,7 @@ int far printEvent(int n)
 	register fileRecord *f;
 	register transfer *t;
 
-	width = paperColumns();
+	width = paperWide();
 	f = firstOfPair(fileEvents, n);
 	t = secondOf(fileEvents, n);
 	switch ((int)t) {
@@ -721,7 +721,7 @@ int far printEvent(int n)
 		strcpy(startText, timeText(start));
 		sprintf(scratch, "At %s %s handle %d for %s", startText, what, f->handle, timeText(time));
 	}
-	printText(scratch);
+	putALine(scratch);
 	return 1;
 }
 

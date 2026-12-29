@@ -242,8 +242,8 @@ menuItem statisticsItems[] = {
 menu printMenu = PULLED(printItems);
 menuItem printItems[] = {
 	{ "Statistics", 'S', DO(printWindows), 75, 0, 0, MI_CLOSES, HT_PRINT_STATISTICS },
-	{ "Module", 'M', DO_ASKS(printModules), 76, 0, 1, MI_CLOSES, HT_PRINT_MODULE },
-	{ "Options", 'O', DO_ASKS(askPrintOptions), 77, 0, 0, MI_CLOSES, HT_PRINT_OPTIONS },
+	{ "Module", 'M', DO_ASKS(printAllModules), 76, 0, 1, MI_CLOSES, HT_PRINT_MODULE },
+	{ "Options", 'O', DO_ASKS(askPrinterOptions), 77, 0, 0, MI_CLOSES, HT_PRINT_OPTIONS },
 	{ 0 }
 };
 
@@ -460,12 +460,12 @@ int far openCallerList(void)
 			c = COUNTER_OF(a);
 			if (c->callers) {
 				seg019_0157();
-				openCallersOf(0, areaNumber(a));
+				showTheCallersOfArea(0, areaNumber(a));
 				return;			/* match: without a value */
 			}
 		}
 	}
-	openCallers(0);
+	openACallersWindow(0);
 }
 
 int far openOverlayStatistics(void)
@@ -832,9 +832,9 @@ void far resetTheCounters(void)
 		} else
 			staleProfile = 1;
 	if ((w = findKind(W_CALLERS)) != 0)
-		renewCallers(w);
+		refreshCallersWindow(w);
 	forgetFiles();
-	forgetOverlays();
+	resetOverlays();
 	clearInterruptCounts();
 	forgetPaths();
 }
@@ -865,7 +865,7 @@ int far clearAllCounters(void)
 #define SF_LONGEST_CALL	0x2010
 #define SF_MODE		0x2011
 #define SF_INTERRUPTS	0x5000		/* writeInterruptCounts() */
-#define SF_OVERLAYS	0x6000		/* writeOverlays */
+#define SF_OVERLAYS	0x6000		/* writeOverlayLoads */
 #define SF_FILES	0x8000		/* writeFiles() */
 #define SF_NO_MORE	0xFFFF
 
@@ -923,7 +923,7 @@ int far saveStatistics(void)
 					}
 					writeRecordToFile(file, SF_END, 0, 0);
 					writeInterruptCounts(file);
-					writeOverlays(file);
+					writeOverlayLoads(file);
 					writeFiles(file);
 					writeRecordToFile(file, SF_NO_MORE, 0, 0);
 					close(file);	/* bug: only here; it stays open after an error (read) */
@@ -1078,7 +1078,7 @@ int far restoreStatistics(void)
 					refreshWholeProfile(w);
 			}
 			if ((w = findKind(W_CALLERS)) != 0)
-				renewCallers(w);
+				refreshCallersWindow(w);
 			unloadProgram();
 			programPsp = psp;
 			programState = PS_ENDED;
@@ -1087,7 +1087,7 @@ int far restoreStatistics(void)
 				next = readHeader(file, &length);
 			}
 			if (next == SF_OVERLAYS) {
-				failed = readOverlays(file);
+				failed = readTheOverlayCounts(file);
 				next = readHeader(file, &length);
 			}
 			if (next == SF_FILES) {

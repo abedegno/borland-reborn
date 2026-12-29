@@ -765,7 +765,7 @@ void far pascal filePacket(register int ax, register int bx)
 #define AR_INTERRUPT	0x7001
 #define AR_END		0x7002
 
-void far pascal writeInterrupts(register int file)
+int far pascal writeInterrupts(register int file)
 {
 	register int i;
 

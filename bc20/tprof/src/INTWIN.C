@@ -605,7 +605,7 @@ static int far printCount(int n, window *w)
 	register char *end;
 	register interruptsData *d = w->data;
 
-	room = paperColumns();
+	room = paperWide();
 	switch (d->shows) {
 	case SHOW_EVENTS:
 		e = &recentEvents[eventIndex(n)];
@@ -643,7 +643,7 @@ static int far printCount(int n, window *w)
 		d->shows = SHOW_BOTH;
 		return 1;
 	}
-	printText(scratch);
+	putALine(scratch);
 	return 1;
 }
 
