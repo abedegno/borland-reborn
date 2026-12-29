@@ -4,10 +4,10 @@
 
 CODE_BEGIN
 ; COMENT_A0 frame: push bp / mov bp,sp / sub sp,8; locals used only by the EXPDEF branch (@@7).
-COE_EXP_FLAGS	equ	-2	; EXPDEF flag byte (as a word, @09B0A); bit 80h = an ordinal follows (@09B3D); stored |80h at export +8 (@09B75-@09B7A)
-COE_EXPORT_NAME	equ	-4	; name entry of the exported name (@09B12); export +2 (@09B67-@09B6A)
-COE_INTERNAL_NAME	equ	-6	; name entry of the internal name, or the exported one when none (@09B34); its symbol must exist (@09B46-@09B5E)
-COE_ORDINAL	equ	-8	; the ordinal, 0 when none (@09B43); export +6 (@09B6E-@09B71)
+COE_EXP_FLAGS	equ	-2	; EXPDEF flag byte (as a word); bit 80h = an ordinal follows; stored |80h at EX_FLAGS
+COE_EXPORT_NAME	equ	-4	; name entry of the exported name; EX_NAME
+COE_INTERNAL_NAME	equ	-6	; name entry of the internal name, or the exported one when none; its symbol must exist
+COE_ORDINAL	equ	-8	; the ordinal, 0 when none; EX_ORDINAL
 ; COMENT_A0: a COMENT of class A0h, Microsoft's OMF extensions: an IMPDEF (1) or
 ; EXPDEF (2) of a Windows link.
 ; bug (seen by running): an EXPDEF's ordinal is lost, and its name is always resident: its flags are kept as they are in
@@ -116,7 +116,7 @@ OSFIXUP_NAME_SLOTS	label	byte
 	dw	FP_NAME_ENTRIES+6, FP_NAME_ENTRIES+8, FP_NAME_ENTRIES+10
 ; NE_FLOAT_OSFIXUP: (NE output) an offset fixup whose target name (FP_FIXUP_NAME, set by
 ; FIND_FP_FIXUP_NAME) is one of the floating-point fixup names FIARQQ, FISRQQ, FICRQQ, FIERQQ,
-; FIDRQQ, FIWRQQ (their name words at 460h-46Ah) gets an NE relocation record (WRITE_RELOCATION) at
+; FIDRQQ, FIWRQQ (their name words from FP_NAME_ENTRIES) gets an NE relocation record (WRITE_RELOCATION) at
 ; DI + DATA_RECORD_OFFSET: type 5 (offset), flags 7 (OS fixup, additive), target the OS fixup
 ; number 1..6. FJARQQ, FJSRQQ, FJCRQQ (flagged too) are not in its table and get none.
 NE_FLOAT_OSFIXUP:	push	bx	;@09B96
@@ -147,7 +147,7 @@ NE_FLOAT_OSFIXUP:	push	bx	;@09B96
 	pop	cx	;@09BD9
 	pop	bx	;@09BDA
 	ret	;@09BDB
-; NE_ADD_RELOCATION: (NE output) build the NE relocation record (6F1h) of the fixup at DI
+; NE_ADD_RELOCATION: (NE output) build the NE relocation record (NE_RELOC_TYPE) of the fixup at DI
 ; and write it (WRITE_RELOCATION): an import by ordinal (flag 1) or name (2), or an internal
 ; reference by segment number, or, for a movable segment outside PROTMODE, through the entry
 ; table (LOOK_UP_ENTRY_NUMBER; warning "Invalid entry ... real mode" when there is none).
@@ -240,7 +240,7 @@ NE_ADD_RELOCATION:	push	si	;@09BDC
 	pop	cx	;@09CBE
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@09CBF
 	jmp	@@5	;@09CC3
-; FIND_OR_ADD_NAME_COUNT: find the 6-byte entry for name AX in the table at 7CEh, or add one;
+; FIND_OR_ADD_NAME_COUNT: find the 6-byte entry for name AX in the table IMPORT_NAMES_SEG, or add one;
 ; a new one gets IN_NAME_OFFSET (+4) = CX + 1; returns BX = the entry and AX = the bytes a
 ; new name takes (length + 1), or 0 when it was already there.
 FIND_OR_ADD_NAME_COUNT:	push	es	;@09CC5
@@ -282,8 +282,8 @@ FIND_OR_ADD_NAME_COUNT:	push	es	;@09CC5
 	pop	es	;@09D1B
 	ret	;@09D1C
 ; COLLECT_MODULE_TABLE: (NE output) for each referenced import (IMP_REFERENCED FFFFh), add its
-; module's name once to the imported names (pool 7CAh, FIND_OR_ADD_NAME_COUNT) with a
-; module-reference word (pool 7C2h) holding the name's offset in the imported-names table,
+; module's name once to the imported names (FIND_OR_ADD_NAME_COUNT) with a
+; module-reference word holding the name's offset in the imported-names table,
 ; and for a by-name import (IMP_ORDINAL 0) its entry name too; sets IMP_MODREF_INDEX,
 ; IMP_MODULE_IMPNAME and IMP_NAME_OFFSET. Returns AX = the bytes the names take (the
 ; imported-names table less its first byte); PERFORM_LINK keeps AX+1, the size of the table, in NE_IMPORTED_NAMES_SIZE.
@@ -357,12 +357,12 @@ COLLECT_MODULE_TABLE:	push	bx	;@09D1D
 PATH_PREFIX	label	byte
 	db	'PATH='	;@09DCA
 ; FETCH_STUB_EXE frame: push bp / mov bp,sp / sub sp,88h; no arguments.
-RS_HANDLE	equ	-2	; the stub file's handle (OPEN_INPUT, @09ED2), closed by @@14 (@09F4E)
-RS_SIZE	equ	-4	; the stub file's size (seek to end, @09EE6); ALLOC_FROM_POOL size and read count (@09F0E), STUB_IMAGE_SIZE (@09F1B-@09F1E)
-RS_PATH_SEG	equ	-6	; segment of the path of the stub file to open (@09EBB, @09EC4)
-RS_PATH_OFF	equ	-8	; offset of that path (@09EBE, @09EC7)
-RS_PATH_BUFFER	equ	-88h	; 80h-byte buffer: the stub file found along PATH= (SCAN_PATHS, @09EAD)
-; FETCH_STUB_EXE: the DOS stub program of a new executable into its buffer (pool 7FAh): the file
+RS_HANDLE	equ	-2	; the stub file's handle (OPEN_INPUT), closed by @@14
+RS_SIZE	equ	-4	; the stub file's size (seek to end); ALLOC_FROM_POOL size and read count, STUB_IMAGE_SIZE
+RS_PATH_SEG	equ	-6	; segment of the path of the stub file to open
+RS_PATH_OFF	equ	-8	; offset of that path
+RS_PATH_BUFFER	equ	-88h	; 80h-byte buffer: the stub file found along PATH= (SCAN_PATHS)
+; FETCH_STUB_EXE: the DOS stub program of a new executable into its buffer: the file
 ; named by STUB (searched for, then along PATH=, when it has no path), or else the built-in
 ; DEFAULT_STUB (Windows or OS/2 message by OUTPUT_PLATFORM). Sets STUB_IMAGE_SIZE,
 ; STUB_FILE_SIZE and NE_HEADER_OFFSET (the size rounded to 16). Fatal when the file cannot
@@ -812,11 +812,11 @@ WRITE_NE_HEADER:	mov	ax, word ptr ds:[START_IP]	;@0A137
 	call	STORE_IMAGE	;@0A172
 	ret	;@0A175
 ; BUILD_NE_SEGMENT_ENTRY frame: push bp / mov bp,sp / sub sp,0Ah; BX = frame entry (register). It fills one NE segment-table entry.
-NA_FILE_POS_LOW	equ	-2	; low word of the frame's file position, (HEADER_PARAGRAPHS + frame paragraph) * 16 (@0A1BB)
-NA_FILE_POS_HIGH	equ	-4	; high word of that position (@0A1B8)
-NA_IMAGE_END_LOW	equ	-6	; low word of the image end, IMAGE_LAST_PAGE*1000h + IMAGE_LAST_PAGE_BYTES (@0A192)
-NA_IMAGE_END_HIGH	equ	-8	; high word of the image end (@0A18F)
-NA_FRAME_SIZE	equ	-0Ah	; the frame's size, +0Dh (@0A199-@0A19D); NE_SEG_MIN_ALLOC (@0A1DF)
+NA_FILE_POS_LOW	equ	-2	; low word of the frame's file position, (HEADER_PARAGRAPHS + frame paragraph) * 16
+NA_FILE_POS_HIGH	equ	-4	; high word of that position
+NA_IMAGE_END_LOW	equ	-6	; low word of the image end, IMAGE_LAST_PAGE*1000h + IMAGE_LAST_PAGE_BYTES
+NA_IMAGE_END_HIGH	equ	-8	; high word of the image end
+NA_FRAME_SIZE	equ	-0Ah	; the frame's size, GE_SIZE; NE_SEG_MIN_ALLOC
 ; BUILD_NE_SEGMENT_ENTRY: (NE output) build the NE segment-table entry (8 bytes at
 ; NE_SEG_FILE_SECTOR) of the frame at BX: its file place shifted by NE_ALIGNMENT_SHIFT, the
 ; length of its bytes in the image (place and length 0 when it starts past the image end), its
@@ -946,7 +946,7 @@ BUILD_NE_SEGMENT_ENTRY:	push	bp	;@0A176
 	push	ax	;@0A2B6
 	call	FATAL	;@0A2B7
 ; WRITE_NE_SEGMENT_TABLE: (NE output) the NE segment table, 8 bytes a segment, at the
-; header's segment-table offset (6BFh, from the header's place 7652h).
+; header's segment-table offset (from the header's place NE_HEADER_OFFSET).
 WRITE_NE_SEGMENT_TABLE:	mov	ax, word ptr ds:[NE_HEADER_OFFSET]	;@0A2BA
 	add	ax, word ptr ds:[NE_SEGMENT_TABLE_OFFSET]	;@0A2BD
 	xor	bx, bx	;@0A2C1
@@ -966,8 +966,8 @@ WRITE_NE_SEGMENT_TABLE:	mov	ax, word ptr ds:[NE_HEADER_OFFSET]	;@0A2BA
 @@2:	add	bx, 14h	;@0A2E7
 	jmp	@@1	;@0A2EA
 @@3:	ret	;@0A2EC
-; WRITE_NE_MODULE_REFS: the NE module-reference table (7C4h bytes from the pool at 7C6h), at
-; its offset (6C5h).
+; WRITE_NE_MODULE_REFS: the NE module-reference table, at
+; its offset.
 WRITE_NE_MODULE_REFS:	mov	cx, word ptr ds:[MODREF_TABLE_SIZE]	;@0A2ED
 	jcxz	@@1	;@0A2F1
 	push	ds	;@0A2F3
@@ -981,8 +981,8 @@ WRITE_NE_MODULE_REFS:	mov	cx, word ptr ds:[MODREF_TABLE_SIZE]	;@0A2ED
 	pop	si	;@0A306
 	pop	ds	;@0A307
 @@1:	ret	;@0A308
-; WRITE_NE_IMPORTED_NAMES: the NE imported-names table (the names in the table at 7CEh), at
-; its offset (6C7h), after its first byte.
+; WRITE_NE_IMPORTED_NAMES: the NE imported-names table (the names in the table IMPORT_NAMES_SEG), at
+; its offset, after its first byte.
 WRITE_NE_IMPORTED_NAMES:	xor	bx, bx	;@0A309
 	mov	cx, word ptr ds:[NE_HEADER_OFFSET]	;@0A30B
 	add	cx, word ptr ds:[NE_IMPORT_NAMES_OFFSET]	;@0A30F
@@ -1072,7 +1072,7 @@ WRITE_NE_TABLES:	call	WRITE_NE_HEADER	;@0A3B5
 	call	WRITE_NE_RELOC_COUNTS	;@0A3CA
 	ret	;@0A3CD
 ; NE_COUNT_IMPORT_RELOCS: count one relocation (GE_RELOC_COUNT) in the frame of each fixup that
-; refers to an imported symbol (the import-reference pools at 80Ah); a reference from a
+; refers to an imported symbol (the import-reference pools IMPORT_REF_POOL_SEGS); a reference from a
 ; communal record (VIRDEF, IR_SEGMENT bit 0) is an error (M_VIRDEF_IMPORT). Then free the pools.
 NE_COUNT_IMPORT_RELOCS:	push	si	;@0A3CE
 	push	di	;@0A3CF
@@ -1105,7 +1105,7 @@ NE_COUNT_IMPORT_RELOCS:	push	si	;@0A3CE
 	shl	di, 1	;@0A405
 	LOADSEG	es, <di+SYMBOL_POOL_SEGS>	;@0A407
 	pop	di	;@0A40B
-	test	byte ptr es:[di+SY_FLAGS], 20h	;@0A40C
+	test	byte ptr es:[di+SY_FLAGS], SYF_IMPORTED	;@0A40C
 	je	@@3	;@0A411
 	test	bx, 1	;@0A413
 	jne	@@1	;@0A417

@@ -3,7 +3,9 @@
 	include	LINKER.INC
 
 CODE_BEGIN
-COVERAGE_KIND_TABLE	label	byte
+; COMMON_SEGDEFS: the segment definitions that the extended dictionary gives with one byte, C0h to C7h: the index of the
+; name (E0h and E1h: the module's name with _TEXT or _DATA), the index of the class, the ACBP.
+COMMON_SEGDEFS	label	byte
 	db	1, 5, 28h, 2, 6, 48h, 3, 7, 48h, 0, 0, 0, 0E0h
 	db	5, 28h, 0E1h, 6, 48h, 0, 0, 0, 0, 0, 0
 ; DEFAULT_SEGMENT_NAMES: the names `_TEXT` and `_DATA`.
@@ -14,7 +16,7 @@ NAME_TEXT	db	'_TEXT'	;@0445C
 NAME_DATA	db	'_DATA'	;@04461
 ; FIND_EXTENDED_DICTIONARY: (LIBRARY_HEADER, unless NO_EXT_DICTIONARY) find, read and take in the
 ; library's extended dictionary: it lies from the end of the dictionary (at CX:DX, block count at SI)
-; to the end of the file; the dictionary and it are read together into buffer 282h, the 2BADh
+; to the end of the file; the dictionary and it are read together into EXT_DICT_BUFFER, the 2BADh
 ; signature checked, READ_EXTENDED_DICTIONARY called and FL_FLAGS set to 1 (carry clear). Carry when
 ; there is none worth reading; after a failed seek or allocation it also seeks back to
 ; LIBRARY_SAVED_POS and sets NO_EXT_DICTIONARY, and after a failed read or a bad signature it first
@@ -34,11 +36,7 @@ FIND_EXTENDED_DICTIONARY:	mov	word ptr ds:[DICTIONARY_POS], dx	;@04466
 	mov	bx, word ptr ds:[LIBRARY_FILE_SIZE+2]	;@04486
 	or	bx, bx	;@0448A
 	jne	@@1	;@0448C
-ifdef	TLINKX
-	cmp	ax, 4000h	;=0445E
-else
-	cmp	ax, 2000h	;@0448E
-endif
+	cmp	ax, INPUT_BUFFER_SIZE	;@0448E
 	jb	@@2	;@04491
 @@1:	sub	ax, dx	;@04493
 	sbb	bx, cx	;@04495
@@ -59,11 +57,7 @@ endif
 	mov	byte ptr ds:[NO_EXT_DICTIONARY], 1	;@044BD
 	jmp	@@2	;@044C2
 @@4:	mov	ax, word ptr ds:[INPUT_BUFFER_END]	;@044C4
-ifdef	TLINKX
-	sub	ax, 1250h	;=04497
-else
-	sub	ax, 144Eh	;@044C7
-endif
+	sub	ax, INPUT_BUFFER	;@044C7
 	sub	dx, dx	;@044CA
 	mov	word ptr ds:[LIBRARY_SAVED_POS], ax	;@044CC
 	mov	word ptr ds:[LIBRARY_SAVED_POS+2], dx	;@044CF
@@ -74,7 +68,7 @@ endif
 	call	DOS_CALL	;@044E2
 	jb	@@3	;@044E5
 	push	ds	;@044E7
-	mov	ax, 282h	;@044E8
+	mov	ax, EXT_DICT_BUFFER	;@044E8
 	push	ax	;@044EB
 	push	word ptr ds:[EXT_DICT_READ_SIZE]	;@044EC
 	cmp	byte ptr ds:[EXT_DICT_ALLOCATED], 1	;@044F0
@@ -106,11 +100,11 @@ endif
 	ret	;@04541
 @@7:	call	RELEASE_BUFFER	;@04542
 	jmp	@@3	;@04545
-; RELEASE_BUFFER: give back the buffer at 282h when this module allocated it (25Fh = 1).
+; RELEASE_BUFFER: give back EXT_DICT_BUFFER when this module allocated it (EXT_DICT_ALLOCATED).
 RELEASE_BUFFER:	cmp	byte ptr ds:[EXT_DICT_ALLOCATED], 1	;@04548
 	jne	@@1	;@0454D
 	push	ds	;@0454F
-	mov	ax, 282h	;@04550
+	mov	ax, EXT_DICT_BUFFER	;@04550
 	push	ax	;@04553
 	xor	ax, ax	;@04554
 	push	ax	;@04556
@@ -388,7 +382,7 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	mov	di, ax	;@0474F
 	shl	ax, 1	;@04751
 	add	di, ax	;@04753
-	add	di, offset COVERAGE_KIND_TABLE	;@04755
+	add	di, offset COMMON_SEGDEFS	;@04755
 	mov	al, byte ptr cs:[di+1]	;@04759
 	cbw	;@0475D
 	call	@@17	;@0475E
@@ -459,11 +453,7 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	pop	ds	;@047E2
 	mov	di, 4	;@047E3
 	push	di	;@047E6
-ifdef	TLINKX
-	mov	di, 794h	;=047B7
-else
-	mov	di, 792h	;@047E7
-endif
+	mov	di, MODULE_GROUPS_END-2	;@047E7
 	call	ALLOC_FROM_POOL	;@047EA
 	jae	@@29	;@047ED
 	call	FAIL_POOL_FULL	;@047EF

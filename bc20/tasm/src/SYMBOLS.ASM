@@ -23,7 +23,7 @@ DGROUP	group	DATA,BSS
 	public	MARK_REFERENCED, ADD_OBJ_PUBLIC, ADD_OBJ_PUBLICDLL, ADD_OBJ_PUBLIC_REF, FOR_EACH_PUBLIC
 	public	FOR_EACH_REFERENCED, RESET_DATA_CHAINS, END_PASS_DATA_CHAINS, FOR_EACH_SYMBOL
 	public	FIND_SYMBOL_OR_NUMBER, ADD_DIGIT_NAME, FIND_OR_ADD_SYMBOL, LOAD_KEYWORDS, FIND_KEYWORDS
-	public	SET_SYMBOL_NUMBER, SYMBOL_NAME, SYMBOL_NAME_TEXT, SYMBOL_KIND, DEBUG_TYPE, DEBUG_PROC_TYPE
+	public	SET_SYMBOL_DEBUG_TYPE, SYMBOL_NAME, SYMBOL_NAME_TEXT, SYMBOL_KIND, DEBUG_TYPE, DEBUG_PROC_TYPE
 	public	DEBUG_TYPE_FAR, DEBUG_NEAR_PTR_TYPE, DEBUG_FAR_PTR_TYPE, DEBUG_NEAR32_PTR_TYPE
 	public	DEBUG_FAR32_PTR_TYPE, NOTE_UNDEFINED_REF, NOTE_UNDEFINED_VALUE, NOT_A_NAME
 	public	LINE_END_OR_DIGIT_NAME, NAME_SYMBOL, GLOBAL_WAS_USED, IS_FAR_PROC, MARK_SEGMENT_USED
@@ -287,28 +287,29 @@ SYMBOL_WIDTH:	mov	bl, byte ptr es:[SYM_KIND]
 @@3:	xor	bl, bl
 	dec	bl
 @@4:	ret
-; MARK_PUBLICDLL: flag the symbol ES public for a DLL (SYM_NUMBER, SYMN_PUBLICDLL), then public
+; MARK_PUBLICDLL: flag the symbol ES public for a DLL (SYM_DEBUG_TYPE, SYMN_PUBLICDLL), then public
 ; (into MARK_PUBLIC).
-MARK_PUBLICDLL:	or	word ptr es:[SYM_NUMBER], SYMN_PUBLICDLL
+MARK_PUBLICDLL:	or	word ptr es:[SYM_DEBUG_TYPE], SYMN_PUBLICDLL
 ; MARK_PUBLIC, MARK_PUBLICDLL, MARK_REFERENCED: flag the symbol ES public (SYM_KIND, SYMF_PUBLIC),
-; public for a DLL (SYMN_PUBLICDLL in SYM_NUMBER too), or referenced by a fixup (SYMN_REFERENCED).
+; public for a DLL (SYMN_PUBLICDLL in SYM_DEBUG_TYPE too), or referenced by a fixup
+; (SYMN_REFERENCED).
 MARK_PUBLIC:	or	byte ptr es:[SYM_KIND], SYMF_PUBLIC
 	ret
-MARK_REFERENCED:	or	word ptr es:[SYM_NUMBER], SYMN_REFERENCED
+MARK_REFERENCED:	or	word ptr es:[SYM_DEBUG_TYPE], SYMN_REFERENCED
 	ret
 ; ADD_OBJ_PUBLIC, ADD_OBJ_PUBLICDLL, ADD_OBJ_PUBLIC_REF: the symbol ES's object item of that kind,
 ; from its name, number and address (DX:AX at BX:CX).
 ADD_OBJ_PUBLIC:	push	si
 	call	SYMBOL_ITEM_ARGS
-	mov	bp, word ptr es:[SYM_NUMBER]
-	and	bp, 1FFFh
+	mov	bp, word ptr es:[SYM_DEBUG_TYPE]
+	and	bp, SYMN_DEBUG_TYPE
 	call	far ptr NEW_OBJ_PUBLIC
 	pop	si
 	ret
 ADD_OBJ_PUBLICDLL:	push	si
 	call	SYMBOL_ITEM_ARGS
-	mov	bp, word ptr es:[SYM_NUMBER]
-	and	bp, 1FFFh
+	mov	bp, word ptr es:[SYM_DEBUG_TYPE]
+	and	bp, SYMN_DEBUG_TYPE
 	call	far ptr NEW_OBJ_PUBLICDLL
 	pop	si
 	ret
@@ -323,7 +324,7 @@ SYMBOL_ITEM_ARGS:	mov	di, dx
 	mov	bx, cx
 	mov	si, ax
 	mov	ax, word ptr es:[SYM_NAME_HANDLE]
-	mov	cl, byte ptr es:[SYM_NUMBER+1]
+	mov	cl, byte ptr es:[SYM_DEBUG_TYPE+1]
 	rol	cl, 1
 	and	cx, 1
 	add	cl, byte ptr es:[SYM_NAME_LENGTH]
@@ -335,8 +336,8 @@ FOR_EACH_PUBLIC:	mov	si, offset OBJ_PUBLIC_CALLBACK
 	jmp	FOR_EACH_SYMBOL
 ; OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK, RESET_DATA_CALLBACK, END_PASS_DATA_CALLBACK:
 ; ASSEMBLE's per-symbol routines (called by FOR_EACH_SYMBOL with the symbol in AX): a public
-; symbol's PUBDEF (or PUBLICDLL, SYM_NUMBER 4000h) object item; the object item of a symbol a
-; fixup refers to (SYM_NUMBER 2000h) that is neither public nor an external label (SYM_KIND 90h
+; symbol's PUBDEF (or PUBLICDLL, SYM_DEBUG_TYPE 4000h) object item; the object item of a symbol a
+; fixup refers to (SYM_DEBUG_TYPE 2000h) that is neither public nor an external label (SYM_KIND 90h
 ; clear); and, before another pass or at a pass's end, SYM_DATA_BLOCK cleared for the kinds that
 ; have a data block (1, 2, 3, 7, 8, 0Dh, 0Eh), so that SYMBOL_DATA starts the chain again in the
 ; next pass. END_PASS_DATA_CALLBACK first, for an = equate (kind 8) whose value's symbol is the
@@ -347,7 +348,7 @@ OBJ_PUBLIC_CALLBACK:	mov	es, ax
 	ret
 @@1:	mov	dx, ax
 	mov	ax, word ptr es:[SYM_TOKEN]
-	test	word ptr es:[SYM_NUMBER], SYMN_PUBLICDLL
+	test	word ptr es:[SYM_DEBUG_TYPE], SYMN_PUBLICDLL
 	jne	@@2
 	jmp	PUBLIC_SYMBOL_ITEM
 @@2:	jmp	PUBLICDLL_SYMBOL_ITEM
@@ -361,7 +362,7 @@ FOR_EACH_REFERENCED:	test	word ptr ds:[OPTION_FLAGS], OPTF_OVERLAY_CODE
 OBJ_REFERENCED_CALLBACK:	mov	es, ax
 	test	byte ptr es:[SYM_KIND], SYMF_PUBLIC+KIND_LABEL_EXTERNAL
 	jne	FOR_EACH_REFERENCED_RET
-	test	word ptr es:[SYM_NUMBER], SYMN_REFERENCED
+	test	word ptr es:[SYM_DEBUG_TYPE], SYMN_REFERENCED
 	jne	REFERENCED_SYMBOL_JUMP
 ; FOR_EACH_REFERENCED_RET: return: a jump island placed after FOR_EACH_REFERENCED, also
 ; OBJ_REFERENCED_CALLBACK's return.
@@ -562,10 +563,10 @@ FIND_KEYWORDS:	and	al, 40h
 	inc	di
 	loop	@@1
 	ret
-; SET_SYMBOL_NUMBER: the symbol ES's number in the object module (SYM_NUMBER's SYMN_INDEX bits) :=
+; SET_SYMBOL_DEBUG_TYPE: the symbol ES's debug type index (SYM_DEBUG_TYPE's SYMN_DEBUG_TYPE bits) :=
 ; BX.
-SET_SYMBOL_NUMBER:	and	word ptr es:[SYM_NUMBER], not SYMN_INDEX
-	or	word ptr es:[SYM_NUMBER], bx
+SET_SYMBOL_DEBUG_TYPE:	and	word ptr es:[SYM_DEBUG_TYPE], not SYMN_DEBUG_TYPE
+	or	word ptr es:[SYM_DEBUG_TYPE], bx
 	ret
 ; SYMBOL_NAME: the name of the symbol ES: ES:DI its characters, CX its length.
 SYMBOL_NAME:	mov	cl, byte ptr es:[SYM_NAME_LENGTH]
@@ -573,7 +574,7 @@ SYMBOL_NAME:	mov	cl, byte ptr es:[SYM_NAME_LENGTH]
 	xor	ch, ch
 	ret
 ; SYMBOL_NAME_TEXT: the symbol ES's name as stored (its handle +4 made an address, CX its length).
-SYMBOL_NAME_TEXT:	mov	cl, byte ptr es:[SYM_NUMBER+1]
+SYMBOL_NAME_TEXT:	mov	cl, byte ptr es:[SYM_DEBUG_TYPE+1]
 	rol	cl, 1
 	and	cx, 1
 	add	cl, byte ptr es:[SYM_NAME_LENGTH]
@@ -1350,8 +1351,7 @@ CHECK_RECORD_NAME:	mov	bh, byte ptr es:[SYM_KIND]
 	jmp	CHECK_RESERVED_WORD
 @@2:	jmp	ERROR_SYMBOL_KIND
 ; DEFINE_RECORD_SYMBOL: make the symbol ES a record (kind 0Dh); ES its data block, its width (+8)
-; and +0Ah
-; cleared when it is not yet defined.
+; and +0Ah cleared when it is not yet defined.
 DEFINE_RECORD_SYMBOL:	mov	bx, offset VALUE_BLOCK_AGAIN
 	test	byte ptr es:[SYM_KIND], KIND_MASK
 	jne	@@1
@@ -1949,7 +1949,7 @@ DEFINE_COMM_SYMBOL:	mov	word ptr es:[LABEL_LENGTH], cx
 	pop	cx
 	push	es
 	mov	si, ax
-	mov	cl, byte ptr es:[SYM_NUMBER+1]
+	mov	cl, byte ptr es:[SYM_DEBUG_TYPE+1]
 	rol	cl, 1
 	and	cl, 1
 	add	cl, byte ptr es:[SYM_NAME_LENGTH]
@@ -1987,7 +1987,7 @@ DEFINE_EXTRN_LABEL:	mov	di, word ptr ds:[CURRENT_SEGMENT]
 	or	byte ptr es:[SYM_KIND], bl
 	push	cx
 	call	DEBUG_TYPE
-	mov	cl, byte ptr es:[SYM_NUMBER+1]
+	mov	cl, byte ptr es:[SYM_DEBUG_TYPE+1]
 	rol	cl, 1
 	and	cl, 1
 	add	cl, byte ptr es:[SYM_NAME_LENGTH]
@@ -2100,12 +2100,11 @@ SET_SYMBOL_SIZE_LENGTH:	mov	bl, byte ptr es:[SYM_KIND]
 	mov	word ptr es:[LABEL_LENGTH_HIGH], di
 	ret
 ; LABEL_LOCATION: the label ES's location: DX:AX its offset, SI its segment, DI its frame (the
-; segment's group, when it has one, in Ideal mode or when MODELF_GIVEN is set; else
-; the segment), BL 1 (2 for a USE32 segment). An external or communal label (kind bit 10h): SI the
-; symbol itself, offset 0, DI its LABEL_SEGMENT; with no segment (LABEL_SEGMENT the symbol itself)
-; BL 0 and carry set, nothing more. Outside Ideal mode BH is its type, and for a code label (types
-; 7 to 9) carry clear with CX its CS assumption (LABEL_CS_SEGMENT) and BP that frame; otherwise
-; carry set.
+; segment's group, when it has one, in Ideal mode or when MODELF_GIVEN is set; else the segment), BL
+; 1 (2 for a USE32 segment). An external or communal label (kind bit 10h): SI the symbol itself,
+; offset 0, DI its LABEL_SEGMENT; with no segment (LABEL_SEGMENT the symbol itself) BL 0 and carry
+; set, nothing more. Outside Ideal mode BH is its type, and for a code label (types 7 to 9) carry
+; clear with CX its CS assumption (LABEL_CS_SEGMENT) and BP that frame; otherwise carry set.
 LABEL_LOCATION:	test	byte ptr es:[SYM_KIND], KIND_LABEL_EXTERNAL
 	jne	@@7
 	mov	si, word ptr es:[LABEL_SEGMENT]
@@ -2428,7 +2427,7 @@ CHECK_EXTERN_NAME:	mov	bh, byte ptr es:[SYM_KIND]
 DEFINE_EXTERN_SYMBOL:	test	byte ptr es:[SYM_KIND], KIND_MASK
 	jne	@@1
 	or	byte ptr es:[SYM_KIND], KIND_EXTERNAL
-	mov	cl, byte ptr es:[SYM_NUMBER+1]
+	mov	cl, byte ptr es:[SYM_DEBUG_TYPE+1]
 	rol	cl, 1
 	and	cx, 1
 	add	cl, byte ptr es:[SYM_NAME_LENGTH]
@@ -2538,8 +2537,7 @@ ALIAS_TARGET:	call	SYMBOL_DATA
 	mov	ax, word ptr es:[ALIAS_SYMBOL]
 	ret
 ; CHECK_TEXT_NAME: a text macro's name must be new or a text macro (kind 1), else ERROR_SYMBOL_KIND;
-; for a new
-; name AL = FFh when it is a register's name (unless MODEF_IDEAL), else 0.
+; for a new name AL = FFh when it is a register's name (unless MODEF_IDEAL), else 0.
 CHECK_TEXT_NAME:	mov	bh, byte ptr es:[SYM_KIND]
 	and	bh, KIND_MASK
 	je	@@1

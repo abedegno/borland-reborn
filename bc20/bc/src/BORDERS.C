@@ -1,7 +1,7 @@
 /* target: seg016 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* BORDERS.C: the characters of the kinds of borders. A kind is the place in this table; the numbers of the menus' frames are in MENUS.C, those of
-   the windows in WINDOW.C. A file without code: its segment is one of seg015 to seg018, and which cannot be seen */
+   the windows in WINDOW.C. A file without code */
 #include "SCREEN.H"
 
 struct borderKind borderKinds[8] = {

@@ -101,7 +101,7 @@ typedef struct {
 	unsigned offset;
 	unsigned length;
 } scope;
-#define NO_FUNCTION	0xFFFF		/* function: a scope in a function of a class; symbolCount and offset lead to it (inferred) */
+#define NO_FUNCTION	0xFFFF		/* function: a scope in a function of a class; symbolCount and offset lead to it */
 
 typedef struct {
 	unsigned module;
@@ -158,7 +158,7 @@ typedef struct {			/* a type; some take two records */
 #define TID_BIG_STRUCT	0x20
 #define TID_BIG_UNION	0x21
 #define TID_ENUM	0x22
-#define TID_NAMED_SEG	0x30		/* a pointer into a segment that has a name (inferred) */
+#define TID_NAMED_SEG	0x30		/* a pointer into a segment that has a name */
 #define TID_SET		0x25
 #define TID_FUNCTION	0x23
 #define TID_LABEL	0x24
@@ -166,7 +166,7 @@ typedef struct {			/* a type; some take two records */
 #define TID_FILE	0x27
 #define TID_BOOL	0x28
 #define TID_PWORD	0x2A
-#define TID_TYPEDEF	0x29		/* inferred: the record only leads on to another */
+#define TID_TYPEDEF	0x29		/* the record only leads on to another */
 #define TID_TBYTE	0x2B
 #define TID_PROTOTYPE	0x2C		/* a function whose parameters are known, too */
 #define TID_SPECIAL	0x2D		/* a function of a class */
@@ -177,7 +177,7 @@ typedef struct {			/* a type; some take two records */
 #define TID_WORD_BOOL	0x36
 #define TID_LONG_BOOL	0x37
 #define FAR_CALL	4
-#define PLAIN_CHAR	2		/* the numbers of two types that every program has (inferred) */
+#define PLAIN_CHAR	2		/* the numbers of two types that every program has */
 #define PLAIN_UCHAR	8
 
 typedef struct {
@@ -234,7 +234,7 @@ typedef struct {
 	char *name;			/* never used */
 	void _seg **records;		/* the table, when it is in memory */
 } tableKind;
-extern tableKind tableKinds[TABLES];			/* DS:2E86 */
+extern tableKind tableKinds[TABLES];
 
 typedef struct pageHead {		/* a page of a table, in pagePool; the pages of a table are a ring */
 	struct pageHead *next;
@@ -270,8 +270,8 @@ typedef struct {
 typedef struct { int file, line; } sourceLine;
 
 /* ---- the tables.
-   The compiler puts the uninitialized variables of a file in an order that it works out from their names, not in the order of the source. Borland's
-   names are not known; where no plain name gives BC.EXE's place, the plain name stands for a longer one that does */
+   The compiler puts the uninitialized variables of a file in an order that it works out from their names, not in the order of the source. Where the
+   plain name would give another place, it stands for a longer one that keeps this place */
 #define frameBp		frameBpVar
 #define frameSp		frameSpPlace
 #define frameCs		frameCsSet
@@ -306,36 +306,36 @@ typedef struct { int file, line; } sourceLine;
 #define inServer		ownInServerVar
 #endif
 
-extern symbol _seg *symbolTable;			/* DS:A776 */
-extern moduleRecord _seg *allModules;			/* DS:A73A */
-extern sourceFile _seg *programFilesTable;		/* DS:A73E: name is an offset in fileNames */
-extern lineRecord _seg *lineList;			/* DS:A75C */
-extern scope _seg *scopesMemory;			/* DS:A734 */
-extern segmentRecord _seg *segmentsTable;		/* DS:A706 */
-extern correlation _seg *debugCorrelationTable;	/* DS:A736 */
-extern typeRecord _seg *typeTable;			/* DS:A760 */
-extern char _seg *memberTable, _seg *classList;		/* DS:A772, A74A */
-extern char _seg *parentTable, _seg *overloadsOfProgram;	/* DS:A774, A730 */
-extern char _seg *nameTable;				/* DS:A75E: their texts, with a 0 behind each */
-extern unsigned _seg *nameOffsets;			/* DS:A76E: where each name starts: in nameTable, or longs: in the file */
-extern segmentPool pagePool;					/* DS:A7C4: pages of the tables and texts of names, while tablesInFile */
-extern nameBlock *firstName, *firstFreeBlock;			/* DS:A7DE, A79C: in it, the ring of texts and the ring of free blocks */
-extern hashedName *_seg *nameHash;				/* DS:A838: for each key the first hashedName */
-extern segmentPool hashedNames;				/* DS:A83A */
-extern segmentPool symbolNumbers;				/* DS:A82E */
-extern char _seg *fileNames;				/* DS:A810 */
-extern unsigned fileNamesUsed;				/* DS:A82C */
-extern int tablesInFile;				/* DS:A7C2 */
-extern int symbolFile;					/* DS:2E66: the handle, or -1 */
-extern debugHeader tableHeader;			/* DS:A84C */
-extern long timeOfProgram;				/* DS:A87C: of its file */
-extern int loadSegment;					/* DS:A7D8: where the program was loaded */
-extern unsigned char DEBUG_LANGUAGE;			/* DS:A72C: 1 when a part of the program is in C++. bcc/src has it by this name */
-extern unsigned char symbolsLoaded;				/* DS:A73C */
-extern int overlaid;					/* DS:A816 */
-extern unsigned (far *moduleOverlay)(void);			/* DS:A7FC: the program's __ISOVERLAYMOD */
+extern symbol _seg *symbolTable;
+extern moduleRecord _seg *allModules;
+extern sourceFile _seg *programFilesTable;		/* name is an offset in fileNames */
+extern lineRecord _seg *lineList;
+extern scope _seg *scopesMemory;
+extern segmentRecord _seg *segmentsTable;
+extern correlation _seg *debugCorrelationTable;
+extern typeRecord _seg *typeTable;
+extern char _seg *memberTable, _seg *classList;
+extern char _seg *parentTable, _seg *overloadsOfProgram;
+extern char _seg *nameTable;				/* their texts, with a 0 behind each */
+extern unsigned _seg *nameOffsets;			/* where each name starts: in nameTable, or longs: in the file */
+extern segmentPool pagePool;					/* pages of the tables and texts of names, while tablesInFile */
+extern nameBlock *firstName, *firstFreeBlock;			/* in it, the ring of texts and the ring of free blocks */
+extern hashedName *_seg *nameHash;				/* for each key the first hashedName */
+extern segmentPool hashedNames;
+extern segmentPool symbolNumbers;
+extern char _seg *fileNames;
+extern unsigned fileNamesUsed;
+extern int tablesInFile;
+extern int symbolFile;					/* the handle, or -1 */
+extern debugHeader tableHeader;
+extern long timeOfProgram;				/* of its file */
+extern int loadSegment;					/* where the program was loaded */
+extern unsigned char DEBUG_LANGUAGE;			/* 1 when a part of the program is in C++. bcc/src has it by this name */
+extern unsigned char symbolsLoaded;
+extern int overlaid;
+extern unsigned (far *moduleOverlay)(void);			/* the program's __ISOVERLAYMOD */
 
-/* ---- LOADSYM.C, 1307 */
+/* ---- LOADSYM.C */
 /* the results of loadSymbols(): .file is -1 and .line is one of these, or an error of loadProgram() */
 #define NO_SYMBOLS	(-1)
 #define NOT_FOUND	(-2)
@@ -346,47 +346,47 @@ extern unsigned (far *moduleOverlay)(void);			/* DS:A7FC: the program's __ISOVER
 sourceLine loadSymbols(char far *file, unsigned paragraphs);
 sourceLine near failLoading(int error);
 void closeSymbols(void);
-int indexGlobals(void);
+int indexSymbols(void);
 
 /* ---- the frames of the functions on the stack */
-extern registers savedRegisters;			/* DS:A778 */
-extern registers far *programRegisters;			/* DS:18FC */
-extern unsigned frameBp, frameSp, frameCs, frameIp;	/* DS:A702, A718, A704, A708: of the function in question */
-extern unsigned far *frameSi, far *frameDi;			/* DS:A754, A758: where its SI and DI are */
-extern unsigned callerBp, callerSp, callerCs, callerIp;	/* DS:A722, A732, A724, A72A: of the function that called it */
-extern unsigned far *callerSi, far *callerDi;		/* DS:A70C, A710 */
-extern symbol currentFunction;				/* DS:A740 */
-extern unsigned functionNumber;				/* DS:A738: its symbol, or 0 */
+extern registers savedRegisters;
+extern registers far *programRegisters;
+extern unsigned frameBp, frameSp, frameCs, frameIp;	/* of the function in question */
+extern unsigned far *frameSi, far *frameDi;			/* where its SI and DI are */
+extern unsigned callerBp, callerSp, callerCs, callerIp;	/* of the function that called it */
+extern unsigned far *callerSi, far *callerDi;
+extern symbol currentFunction;
+extern unsigned functionNumber;				/* its symbol, or 0 */
 
-/* ---- the place whose names are looked up (set by INSPITEM.C: inferred) */
+/* ---- the place whose names are looked up (INSPITEM.C sets it) */
 typedef struct {
 	moduleRecord *module;
 	unsigned scopeNumber;
 	unsigned function;		/* the function that it is in */
 	struct { unsigned hasModule:1, inFrame:1, unused:6; } flags;
 } debugPlace;
-extern debugPlace inspectedPlace;			/* DS:A71A */
+extern debugPlace inspectedPlace;
 #define currentModule	inspectedPlace.module
 #define currentScope	inspectedPlace.scopeNumber
 #define scopeFunction	inspectedPlace.function
 #define placeFlags	inspectedPlace.flags
-extern debugPlace DEBUG_PLACE;				/* DS:A74C: where the program stands */
-#define outerScope	DEBUG_PLACE.scopeNumber		/* where getInstance() begins without another scope (inferred) */
+extern debugPlace DEBUG_PLACE;				/* where the program stands */
+#define outerScope	DEBUG_PLACE.scopeNumber		/* where getInstance() begins without another scope */
 
 /* ---- answers of SYMBOLS.C */
-extern sourceLine matchingLine;				/* DS:A6EC */
-extern symbol symbolsFound[2];				/* DS:A6F0. One variable: the second record lies on an odd address */
+extern sourceLine matchingLine;
+extern symbol symbolsFound[2];				/* one variable: the second record lies on an odd address */
 #define foundSymbol	symbolsFound[0]
-#define foundThis	symbolsFound[1]		/* DS:A6F9 */
-extern char far *memberName;				/* DS:A714 */
-extern int foundNumber;					/* DS:A728: the number of foundSymbol; 0: not found; -1: found, but it has no value here */
-extern unsigned foundScope;				/* DS:A72E */
-extern moduleRecord far *moduleOfLine;			/* DS:A762 */
-extern segmentRecord far *segmentOfLine;		/* DS:A766 */
-extern unsigned nameLength;				/* DS:A76A: of the name of the last hashName() */
-extern unsigned nearbyLine;				/* DS:A76C */
-extern int outOfScope;					/* DS:A770 */
-extern char nameText[];					/* DS:B794 */
+#define foundThis	symbolsFound[1]
+extern char far *memberName;
+extern int foundNumber;					/* the number of foundSymbol; 0: not found; -1: found, but it has no value here */
+extern unsigned foundScope;
+extern moduleRecord far *moduleOfLine;
+extern segmentRecord far *segmentOfLine;
+extern unsigned nameLength;				/* of the name of the last hashName() */
+extern unsigned nearbyLine;
+extern int outOfScope;
+extern char nameText[];
 
 /* ---- SYMBOLS.C */
 sourceLine startLineOf(char far *name);
@@ -436,17 +436,17 @@ int nextFrame(void);
 
 /* the macro of DOS.H as it was before Borland C++ 2.0 */
 #define FAR_POINTER(segment, offset)	((void far *)((unsigned long)(segment) << 16 | (unsigned)(offset)))
-/* ---- COPYPROG.C (0EBC) */
-extern void forgetProgram(void);				/* 0004: there is none, and no symbols */
-extern void copyProgram(void far *to, void far *from, unsigned n);	/* 0014: from or to the debugged program */
-extern void outOfMemoryInCompiler(void);			/* 0113 */
+/* ---- COPYPROG.C */
+extern void forgetProgram(void);				/* there is none, and no symbols */
+extern void copyProgram(void far *to, void far *from, unsigned n);	/* from or to the debugged program */
+extern void outOfMemoryInCompiler(void);
 
 /* ---- The memory of the program. BC.EXE reads and writes it like its own. BCX.OVY runs in protected mode under the loader, BCX.EXE, while
    the program runs in real mode: an address in the program has a paragraph, for which the IDE must first get a selector. haveExtended is
    set then. The compiler's evaluator wants an address of the program for everything, therefore the registers, and a value that has no
    address, are also in memory of the loader below 1M; it gives their addresses when a program is loaded (LOADPROG.ASM, BCXSERV.INC) */
 #ifdef BCX
-extern signed char haveExtended;				/* DS:001A */
+extern signed char haveExtended;
 extern int inServer;						/* 1 while the IDE answers a request of the loader (RUNDEBUG.ASM): it cannot be asked then */
 extern void far *serverBlock;					/* room for a value */
 extern registers far *serverRegisters;				/* the program's registers, as the loader has them */

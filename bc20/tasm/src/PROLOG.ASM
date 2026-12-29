@@ -77,8 +77,7 @@ PROLOG_BY_TYPE:	mov	al, byte ptr ds:[PROC_LANGUAGE_FLAGS]
 	mov	bx, ax
 	jmp	word ptr [bx+PROLOG_HANDLERS]
 ; PROLOG_WINDOWS: a WINDOWS procedure's entry: a far one gets the Windows entry lines, then the
-; locals;
-; a near one the normal entry.
+; locals; a near one the normal entry.
 PROLOG_WINDOWS:	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FAR_PROC
 	je	PROLOG_NORMAL
 	mov	bx, PROLOG_WINDOWS_LINES
@@ -263,12 +262,11 @@ EPILOG_RET:	xor	ax, ax
 	call	far ptr QUEUE_TEXT_LINE
 	call	far ptr START_QUEUED_TEXT
 	ret
-; EMIT_STARTUP, EMIT_STARTUP_END: STARTUPCODE's lines, queued from the source "STARTUP" and
-; started: in the tiny model ORG 100h and the label @Startup; with MODELF_TCHUGE only
-; the label; otherwise the label, DS loaded with @data and, unless the stack is FARSTACK
-; (RSF_FARSTACK), SS made DGROUP with SP adjusted (SHL BX,4 for 186 or later code;
-; else four SHL BX,1, then MOV SS,DX / ADD SP,BX between CLI and STI); EMIT_STARTUP_END queues END
-; @Startup at the end of the source.
+; EMIT_STARTUP, EMIT_STARTUP_END: STARTUPCODE's lines, queued from the source "STARTUP" and started:
+; in the tiny model ORG 100h and the label @Startup; with MODELF_TCHUGE only the label; otherwise
+; the label, DS loaded with @data and, unless the stack is FARSTACK (RSF_FARSTACK), SS made DGROUP
+; with SP adjusted (SHL BX,4 for 186 or later code; else four SHL BX,1, then MOV SS,DX / ADD SP,BX
+; between CLI and STI); EMIT_STARTUP_END queues END @Startup at the end of the source.
 EMIT_STARTUP:	push	ss
 	pop	es
 	mov	di, STARTUP_NAME
@@ -311,8 +309,7 @@ QUEUE_TEXT_LINES:	mov	cx, word ptr [bx]
 	jmp	QUEUE_TEXT_LINES
 @@1:	ret
 ; MAKE_PUBLICDLL: PUBLICDLL for the symbol DX: like MAKE_PUBLIC for an undefined one; a kind without
-; bit 20h or
-; with bit 10h is "Can't make variable public"; else marked or its object item added.
+; bit 20h or with bit 10h is "Can't make variable public"; else marked or its object item added.
 MAKE_PUBLICDLL:	test	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	je	@@1
 	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY+PASSF_SECOND

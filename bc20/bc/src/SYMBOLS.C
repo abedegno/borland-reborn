@@ -17,8 +17,8 @@
 
 extern void RTL_STRLWR(char far *text);
 
-/* ---- what the debugger knows of the program and of the place where it stands: DEBUGTAB.H. In the order in which they lie in _BSS. That they are
-   all of this file is inferred: SYMBOLS.C, FRAMES.C, CALLS.C and LOADSYM.C use them alike, and their order has no break */
+/* ---- what the debugger knows of the program and of the place where it stands: DEBUGTAB.H. In the order in which they lie in _BSS.
+   FRAMES.C, CALLS.C and LOADSYM.C use them, too */
 sourceLine matchingLine;
 symbol symbolsFound[2];
 unsigned frameBp;
@@ -69,7 +69,7 @@ symbol _seg *symbolTable;
 registers savedRegisters;
 
 /* The stack while LOADPROG.ASM starts and ends the program: a quarter of the compiler's text buffer, which has nameText and valueText
-   further down. That it is defined here is inferred: it lies in front of this file's data */
+   further down */
 char near *debuggerStack = TOKEN_TEXT_BUFFER + 0x800;
 
 /* The types of plain expressions, for when no program is loaded: readEntry() takes the numbers 1 to 23 from here. An integer type has

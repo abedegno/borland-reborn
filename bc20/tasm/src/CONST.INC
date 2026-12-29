@@ -223,8 +223,8 @@ KIND_LABEL			equ	20h		; a label
 KIND_MASK			equ	3Fh
 SYMF_RESERVED			equ	40h		; a reserved word (a keyword: LOAD_KEYWORDS, FIND_KEYWORDS)
 SYMF_PUBLIC			equ	80h
-; SYM_NUMBER: the symbol's index in the object module and the bits above it
-SYMN_INDEX			equ	1FFFh		; the index (SET_SYMBOL_NUMBER)
+; SYM_DEBUG_TYPE: the symbol's debug type index and the bits above it
+SYMN_DEBUG_TYPE			equ	1FFFh		; the index (SET_SYMBOL_DEBUG_TYPE)
 SYMN_REFERENCED			equ	2000h		; a fixup refers to it (MARK_REFERENCED)
 SYMN_PUBLICDLL			equ	4000h		; PUBLICDLL (MARK_PUBLICDLL)
 SYMN_UNDERSCORE			equ	8000h		; the stored name has an underscore before it (DECORATE_PUBLIC_NAME)

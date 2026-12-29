@@ -1,0 +1,24 @@
+# places in BCX.OVY that no other table gives: source (from bc20/), place, how known. mkbcx.py reads it; a source that does not exist is left out
+bc/src/overlay/OVRHALT.ASM	seg000:027C	the run-time library's helpers stand in another order here: measured
+rtl/lib/helpers/H_LDIV.ASM	seg000:02C5	measured
+rtl/lib/helpers/H_LLSH.ASM	seg000:0373	measured
+rtl/lib/helpers/H_LRSH.ASM	seg000:0394	measured
+rtl/lib/helpers/H_LURSH.ASM	seg000:03B4	measured
+rtl/lib/helpers/F_LXMUL.ASM	seg000:03D5	measured
+rtl/lib/helpers/H_SPUSH.ASM	seg000:03EC	measured
+rtl/lib/helpers/H_SCOPY.ASM	seg000:0413	measured
+bc/src/LONGTEXT.C	seg062:0009	only in BCX.OVY
+bcc/src/rtl/ULDIV10.ASM	seg053:0110	the library's own, beside the one in NUMTEXT.ASM, as in BC.EXE
+bcc/src/heap/RHCYCLE.C	seg044:005A	the one module of BC.EXE's heap that is here too
+bc/src/data/CIDREST.ASM	-	BC.EXE's 48 bytes behind the heap's variables; here they are in CIDHEAP.ASM
+bc/src/data/CIDHEAP.ASM	_DATA=DS:2C7A,_BSS=DS:A79C	only in BCX.OVY
+bc/src/data/CIDROOM.ASM	_BSS=DS:A05E	only in BCX.OVY
+bc/src/data/CIDWORD.ASM	_BSS=DS:A19A	measured
+bc/src/data/CIDSETAC.ASM	_DATA=DS:2ED2	measured
+xloader/src/ovy/bccx/OVREXMEM.ASM	F00940=seg044:427F,_OVRDATA_=seg112:0000	compilercheck.py
+xloader/src/ovy/bccx/OVRMGR.ASM	F00940=seg044:49D1,_OVRDATA_=seg112:0100	compilercheck.py
+xloader/pm/src/heap/HPINITBK.C	seg044:1A0A	by the order in BC.EXE
+xloader/pm/src/heap/HPSTUBSW.C	seg044:3E86	by the order in BC.EXE
+xloader/pm/src/heap/HPEMSREL.C	seg044:4275	by the order in BC.EXE
+xloader/pm/src/heap/HPSTUBOV.C	seg044:488E	by the order in BC.EXE
+xloader/pm/src/heap/HPSTUBIO.C	seg044:4896	by the order in BC.EXE

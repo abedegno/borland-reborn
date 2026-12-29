@@ -2,6 +2,8 @@
 ; /* place: _OVRDATA_ seg112:0090 */
 ; /* place: _STUB_ seg112:0120 */
 ; /* place: _1STUB_ seg118:0000 */
+; /* bcx place: _OVRDATA_ seg112:0120 */
+; /* bcx place: _STUB_ seg112:01B0 */
 ; /* opts: /mu */
 ; OVRDATA.ASM: the overlay manager's data that TLINK knows, in the form that BC.EXE and BCC.EXE have.  OVERLAY.LIB has a later or earlier
 ; form in its module OVRDATA (bc20/rtl/lib/overlay/OVRDATA.ASM): there three procedures stand before __OVRHOOK__ and the first header is empty.

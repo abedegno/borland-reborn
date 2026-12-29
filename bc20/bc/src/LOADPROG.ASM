@@ -85,8 +85,7 @@ serverCopy	DD	?		; room for them once more
 endif
 ifndef	BCX
 	PUBLIC	programRoom
-programRoom	DD	?		; for PROGRESS.C and DEBUGRUN.C: the free memory before the program was loaded.  Its place is
-					; inferred: it lies behind the data of this module
+programRoom	DD	?		; for PROGRESS.C and DEBUGRUN.C: the free memory before the program was loaded
 else
 	EXTRN	programRoom:DWORD	; not of this module: in BCX.OVY it lies in front of MENU.C's data, and this data elsewhere
 endif
@@ -233,8 +232,8 @@ endif
 	stosw
 	mov	ax, dx
 	stosw
-; The stack in the prefix was meant here, but DS is DGROUP: these are two words of the overlay
-; manager, which has its end of extended memory there.  Before DOS 2.10 they even go into the prefix.
+; bug (read, not run): the stack in the prefix was meant here, but DS is DGROUP: these are two words of the
+; overlay manager, which has its end of extended memory there.  Before DOS 2.10 they even go into the prefix.
 	ASSUME	DS:_OVRGROUP_
 	push	OVR_EXT_MEMORY_END
 	push	OVR_EXT_MEMORY_END+2
@@ -292,7 +291,8 @@ loaded:
 	ret	4
 loadProgram	ENDP
 
-; int startProgram(void): runs the loaded program to its end; the result is its exit code
+; int startProgram(void): runs the loaded program to its end; the result is its exit code, with how it ended in
+; the high byte
 startProgram	PROC	FAR
 ifdef	BCX
 	SERVED	startHere

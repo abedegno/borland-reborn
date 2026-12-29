@@ -67,6 +67,21 @@
 	extrn	RH_DOS_READ:near
 	extrn	RH_DOS_SEEK:near
 
+ifdef BCX
+; this module's part of the manager's data, 0100h. BCCX has all parts in OVRDATA.ASM
+_OVRDATA_	segment para public 'OVRINFO'
+	dw	0			; OVR_FIXUP_BUFFER
+	dd	OVR_TRAP_HANDLER	; OVR_TRAP_VECTOR
+	dw	OVR_EVENT_DISCARD	; OVR_EVENT_HANDLERS: 1, discard
+	dw	OVR_EVENT_LOAD		; 2, load
+	dw	OVR_EVENT_MOVED		; 3, moved
+	dw	OVR_EVENT_DISCARD	; 4, discard
+	dw	OVR_EVENT_SET_ADDRESS	; 5, set address
+	dw	OVR_UNPATCH_TRAPS	; 6, back to INT 3Fh
+	dw	OVR_PATCH_TRAPS		; 7, to jmp far
+_OVRDATA_	ends
+endif
+
 F00940	segment byte public 'CODE'
 	assume	cs:F00940
 

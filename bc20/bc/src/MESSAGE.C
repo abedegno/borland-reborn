@@ -90,7 +90,7 @@ int DIAGNOSTIC_COUNT;
 unsigned ERROR_TOTAL;
 char far *FUNCTION_NAME_TEXT;
 unsigned CURRENT_FILE_NAME;
-unsigned unusedWordPlace;	/* nothing refers to this word (inferred that it was a variable) */
+unsigned unusedWordPlace;	/* not used */
 int countedLines;
 char far *linkModule;
 unsigned messageFile;

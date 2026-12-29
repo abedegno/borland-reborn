@@ -156,11 +156,11 @@ int closeProgress(int state)
 	else if (state == COMPILED) {
 		if (mistakesMade) text = endedWithErrors;
 		else if (messagesMade) text = endedWithWarnings;
-	} else if (stopAfter <= 1 && mistakesMade) text = endedWithErrors;
+	} else if (stopAfter <= STOP_AT_ERRORS && mistakesMade) text = endedWithErrors;
 	/* match: the casts; without them there is an OR more */
-	else if (stopAfter == 0 && (int)messagesMade - (int)mistakesMade) text = endedWithWarnings;
-	else if (stopAfter <= 2 && mistakesMade) text = endedByFatal;
-	else if (stopAfter == 3) text = endedBeforeLink;
+	else if (stopAfter == STOP_AT_WARNINGS && (int)messagesMade - (int)mistakesMade) text = endedWithWarnings;
+	else if (stopAfter <= STOP_AT_FATAL && mistakesMade) text = endedByFatal;
+	else if (stopAfter == STOP_BEFORE_LINK) text = endedBeforeLink;
 	showEnd(text);
 	if (state == TO_RUN && mayLink && !mistakesMade) next = TO_RUN;
 	else {

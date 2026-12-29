@@ -265,12 +265,11 @@ EPILOG_RET:	xor	ax, ax
 	call	far ptr START_QUEUED_TEXT
 	ret
 
-; EMIT_STARTUP, EMIT_STARTUP_END: STARTUPCODE's lines, queued from the source "STARTUP" and
-; started: in the tiny model ORG 100h and the label @Startup; with MODELF_TCHUGE only
-; the label; otherwise the label, DS loaded with @data and, unless the stack is FARSTACK
-; (RSF_FARSTACK), SS made DGROUP with SP adjusted (SHL BX,4 for 186 or later code;
-; else four SHL BX,1, then MOV SS,DX / ADD SP,BX between CLI and STI); EMIT_STARTUP_END queues END
-; @Startup at the end of the source.
+; EMIT_STARTUP, EMIT_STARTUP_END: STARTUPCODE's lines, queued from the source "STARTUP" and started:
+; in the tiny model ORG 100h and the label @Startup; with MODELF_TCHUGE only the label; otherwise
+; the label, DS loaded with @data and, unless the stack is FARSTACK (RSF_FARSTACK), SS made DGROUP
+; with SP adjusted (SHL BX,4 for 186 or later code; else four SHL BX,1, then MOV SS,DX / ADD SP,BX
+; between CLI and STI); EMIT_STARTUP_END queues END @Startup at the end of the source.
 EMIT_STARTUP:	push	ss
 	pop	es
 	mov	di, STARTUP_NAME

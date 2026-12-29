@@ -1,0 +1,4 @@
+# near.tsv for BCX.OVY; written by tools/trial/mkbcx.py
+BCC_PARSE_LINE	0FF9	ovr308	the pointer in DIRECTIVE_TABLE of BC.EXE; not confirmed by its code
+PRAGMA_ARGSUSED	0539	ovr308	the pointer in PRAGMA_TABLE of BC.EXE; not confirmed by its code
+PRAGMA_NORETVAL	054C	ovr308	the pointer in PRAGMA_TABLE of BC.EXE; not confirmed by its code

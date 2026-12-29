@@ -1,6 +1,7 @@
 /* target: ovr122 */
 /* opts: -mm -p -Y -O -Z -d -y -zRHINTTEXT_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
-/* HINTTEXT.C: the texts for the last line of the screen, in the order of the menus and dialogs that use them. The typing errors are Borland's */
+/* HINTTEXT.C: the texts for the last line of the screen, in the order of the menus and dialogs that use them.
+   match: with their typing errors */
 #include "HINTS.H"
 
 char hintNoText[] = "";
@@ -148,7 +149,7 @@ char hintHelpWindowContents[] = "View help system table of contents";
 char hintHelpWindowIndex[] = "View help system index table";
 char hintHelpPage[] = "Use cursor keys to navigate through help topic";	/* nothing uses it */
 
-/* asks for parameters of a transfer program ($PROMPT, inferred) */
+/* asks for parameters of a transfer program ($PROMPT) */
 char hintEnterProgramParameters[] = "Enter or edit command line to pass to transfer item";
 
 /* File|Change dir */
@@ -206,8 +207,8 @@ char hintModifyExpression[] = "Modify expression";
 
 /* Debug|Call stack */
 char hintCallStackList[] = "Use cursor keys to examine the Call Stack";
-char hintWatchExpression[] = "Enter expression to add as watch";	/* nothing uses it */
-char hintWatchNewExpression[] = "Enter new expression for watch";	/* nothing uses it */
+char hintWatchExpression[] = "Enter expression to add as watch";
+char hintWatchNewExpression[] = "Enter new expression for watch";
 
 /* Debug|Breakpoints */
 char hintBreakpointList[] = "Use cursor keys to examine list of breakpoints";

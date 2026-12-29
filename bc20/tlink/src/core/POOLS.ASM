@@ -13,8 +13,8 @@ FAIL_POOL_FULL:	call	DATA_REPORT	;@054E0
 ; ALLOC_FROM_POOL: [bp+PA_SIZE] (a stacked word) bytes from the pool whose POOL_REC is DI:
 ; ES:DI = PL_SEG:PL_FREE, PL_FREE advanced; the pool's block is grown (GROW_POOL) when
 ; the space passes PL_LIMIT. Carry set, nothing taken, when the pool would reach FF80h bytes.
-; ALLOC_FROM_POOL frame: push bp / mov bp,sp, no locals; ret 2. Each caller pushes the byte count (e.g. @011F5-@011FC: mov di,11h / push di / mov di,7AAh).
-PA_SIZE	equ	4	; argument: bytes to allocate (@054F6, @05501)
+; ALLOC_FROM_POOL frame: push bp / mov bp,sp, no locals; ret 2. Each caller pushes the byte count.
+PA_SIZE	equ	4	; argument: bytes to allocate
 ALLOC_FROM_POOL:	push	bp	;@054ED
 	mov	bp, sp	;@054EE
 	push	si	;@054F0
@@ -90,7 +90,7 @@ endif
 	call	WRITE_HEXWORD	;@05555
 	call	END_LINE	;@05558
 	ret	;@0555B
-; DATA_REPORT: put "Internal linker data" and then a line for each pool record 712h..82Ah
+; DATA_REPORT: put "Internal linker data" and then a line for each pool record from the name pools to the word table of names
 ; (PL_LIMIT, PL_FREE, PL_SEG, PL_CURRENT in hex) in the output buffer.
 DATA_REPORT:	push	ax	;@0555C
 	push	bx	;@0555D
@@ -191,8 +191,8 @@ endif
 	pop	di	;@0561D
 	pop	cx	;@0561E
 	ret	;@0561F
-; INIT_ALL_POOLS: a far-heap pool (SET_UP_POOL) for each pool record 712h..7BAh; then for the
-; 4-pool name (712h), module (732h) and symbol (752h) tables start the pools' PL_FREE so a
+; INIT_ALL_POOLS: a far-heap pool (SET_UP_POOL) for each pool record from the name pools to the sort list; then for the
+; 4-pool name, module and symbol tables start the pools' PL_FREE so a
 ; handle's low two bits pick its pool (0..3; names 2..5), and point each PL_CURRENT at the
 ; table's first record. POOLS_OUT_OF_MEMORY when a pool cannot be made.
 INIT_ALL_POOLS:	mov	di, NAME_POOL_TOP-2	;@05620
@@ -290,7 +290,7 @@ TRIM_TABLE:	push	si	;@05725
 	pop	si	;@0574C
 	ret	;@0574D
 @@4:	jmp	FAIL_OUT_OF_MEMORY	;@0574E
-; SHRINK_ALL_POOLS: trim every table (records 712h..7BAh; four of them first keep 4 more bytes)
+; SHRINK_ALL_POOLS: trim every table (from the name pools to the sort list; four of them first keep 4 more bytes)
 ; and gather the free space.
 SHRINK_ALL_POOLS:	add	word ptr ds:[NAME_POOL_TOP], 4	;@05751
 	add	word ptr ds:[NAME_POOL_TOP+8], 4	;@05756

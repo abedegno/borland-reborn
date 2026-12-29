@@ -80,7 +80,7 @@ static char modifyWindowTitle[] = " Modify Data ";
 dialog modifyDialog = { DIALOG_SHAPE(modifyWindowTitle, 37, 7),
 	&inspectOk, 4, modifyControls };
 
-/* ---- a range of an array in an inspector window */
+/* ---- which elements of an array an inspector window shows */
 static char startingIndexText[] = "~Starting Index";
 static char countText[] = "~Count         ";
 static caption startingIndexTitle = { 3, 2, 0, startingIndexText };

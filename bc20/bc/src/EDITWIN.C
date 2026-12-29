@@ -808,6 +808,7 @@ int findInEditor(windowHandle window)
 	return 1;
 }
 
+/* the buttons of the dialog Replace: OK and Change All */
 int pressedReplaceOne(void)
 {
 	return THIS_ONE;
@@ -896,11 +897,13 @@ static void near takeLastInput(inputField far *field, register struct findText *
 	}
 }
 
+/* the buttons of the question at each text: Change All, */
 int chosenTheRest(void)
 {
 	return EACH_ONE;
 }
 
+/* and No: searchLoop() changes nothing for this answer and goes on */
 int skipThis(void)
 {
 	return THIS_ONE;

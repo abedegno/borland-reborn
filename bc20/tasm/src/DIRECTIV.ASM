@@ -77,7 +77,7 @@ DGROUP	group	DATA,BSS
 	extrn	IS_SCOPED_SYMBOL:near, IS_SEGMENT:near, LABEL_LOCATION:near, LINE_END_OR_DIGIT_NAME:near
 	extrn	LIST_EQUATE_TEXT:near, MACRO_STORE_LINE:near, MAKE_GLOBAL:near, MAKE_NUMBERED_NAME:near
 	extrn	MAKE_PUBLIC:near, MAKE_PUBLICDLL:near, MARK_PUBLIC:near, MUL_32_RESULT:near
-	extrn	MUL_CHECKED:near, NAME_SYMBOL:near, NEED_OPERAND:near, NEW_DATA_HERE:near
+	extrn	MUL_CHECKED:near, NAME_SYMBOL:near, NEED_OPERAND:near, OPEN_NESTED_STRUCTURE:near
 	extrn	NEW_MEMORY_OPERAND:near, NEW_OPERAND:near, DEFINE_PLACE_LABEL:near, NEW_REPEAT_BLOCK:near
 	extrn	NEXT_LINE:near, NEXT_TOKEN:near, NEXT_TOKEN_DOTTED:near, NEXT_TOKEN_RAW:near
 	extrn	NEXT_TOKEN_RAW_BACKSLASH:near, NOTE_ARRAY_TYPE:near, NOTE_DOSSEG:near
@@ -87,7 +87,7 @@ DGROUP	group	DATA,BSS
 	extrn	NUMERIC_EQU_VALUE:near, OPEN_PROCEDURE:near, OPERAND_COUNT:near, OPERAND_VALUE:near
 	extrn	ORG_ADDRESS:near, PARSE_IRP:near, PARSE_IRPC:near, PARSE_OPERAND:near
 	extrn	PARSE_OPERAND_RAW:near, PUSH_ARGUMENT_SIZE:near, PUSH_STRUCTURE:near, PUT_HEX_WORD:near
-	extrn	QDEBUG_DATA_ENTRY:near, QDEBUG_DATA_FIXUP:near, REGISTER_INDEX:near, RESERVE_BYTES:near
+	extrn	NOTE_QDEBUG_COMMENT_END:near, NOTE_QDEBUG_COMMENT:near, REGISTER_INDEX:near, RESERVE_BYTES:near
 	extrn	RESTART_LINE:near, RESTART_STATEMENT:near, REST_OF_LINE:near, SEGMENT_BYTE_ALIGNED:near
 	extrn	SEGMENT_DWORD_ALIGNED:near, SEGMENT_FIELDS:near, SEGMENT_PARA_ALIGNED:near
 	extrn	SEGMENT_USE32_FLAG:near, SEGMENT_USED:near, SEGMENT_WORD_ALIGNED:near
@@ -135,7 +135,7 @@ DGROUP	group	DATA,BSS
 	extrn	SYM_FAR_DATA:abs, SYM_FILENAME:abs, SYM_IRP:abs, SYM_IRPC:abs, SYM_LOCAL:abs, SYM_MACRO:abs
 	extrn	SYM_MODEL:abs, SYM_PERCENT:abs, SYM_REPT:abs, SYM_RETURNS:abs, SYM_STACK:abs
 	extrn	SYM_TEXT_SEGMENT:abs, SYM_WORDSIZE:abs, TEXT_STRING_BASE:abs, TEXT_STRING_LENGTH:abs
-	extrn	TEXT_STRING_POS:abs, TITLE_LENGTH:abs, UNION_START_LOCATION:abs, USED_386:abs
+	extrn	TEXT_STRING_POS:abs, TITLE_LENGTH:abs, STRUC_START_LOCATION:abs, USED_386:abs
 	extrn	USES_COUNT:abs, USES_REGISTERS:abs, WARNING_CLASS_BITS:abs, WARNING_FLAGS:abs
 	extrn	WARNING_SLOTS:abs, WORDSIZE_TEXT:abs
 CODE0	segment byte public 'CODE'
@@ -539,7 +539,7 @@ MODEL_ARGUMENTS:	call	NEXT_TOKEN
 	push	ss
 	pop	es
 	mov	di, MODEL_SLOTS
-	mov	cx, E_NEED_ADDRESS_OR_REGISTER
+	mov	cx, 0Ah
 	repne scasw
 	jne	@@1
 	mov	bx, 9
@@ -647,7 +647,7 @@ MODEL_DGROUP:	call	MODEL_SYMBOLS
 	push	ss
 	pop	es
 	mov	di, MODEL_SLOTS
-	mov	cx, E_NEED_EXPRESSION
+	mov	cx, 2
 	repne scasw
 	jne	@@4
 	add	si, 2
@@ -665,8 +665,7 @@ STACKOPT_NEARSTACK:	and	byte ptr ds:[RADIX_AND_STACK_FLAGS], not RSF_FARSTACK
 ; STACKOPT_FARSTACK: the stack option FARSTACK.
 STACKOPT_FARSTACK:	or	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_FARSTACK
 ; MODEL_ASSUMES: after MODEL: ASSUME DS and SS to DGROUP (SS to nothing with FARSTACK), and CS too
-; in the tiny model (MODELF_TINY); in the TCHUGE model (MODELF_TCHUGE) DS and SS
-; to nothing.
+; in the tiny model (MODELF_TINY); in the TCHUGE model (MODELF_TCHUGE) DS and SS to nothing.
 MODEL_ASSUMES:	test	byte ptr ds:[MODEL_AND_LANGUAGE], MODELF_TCHUGE
 	jne	@@4
 	mov	ax, word ptr ds:[SYM_DGROUP]	; "DGROUP"
@@ -837,13 +836,13 @@ CLOSE_SIMPLIFIED_SEGMENT:	cmp	byte ptr ds:[SIMPLIFIED_SEG_DEPTH], 0
 ; OPEN_UFARDATA, OPEN_DATASEG, OPEN_UDATASEG and OPEN_CONST. OPEN_CODESEG closes the open
 ; simplified segment, then opens _TEXT of class CODE, word aligned public (dword under .386); with
 ; far code (MODELF_FAR_CODE) the name given or else name_TEXT from @FileName (a name given
-; with near code: "Segment name is superfluous"); in the tiny model (4) it is added to DGROUP,
-; otherwise @code is set to it and CS assumed to it; in the Turbo Pascal model it opens CODE, byte
-; aligned, with no class. OPEN_STACKSEG (ignored in the Turbo Pascal model): segment STACK of
-; class STACK, paragraph aligned, combine type stack, added to DGROUP unless FARSTACK or TCHUGE
-; (warning class WARNF_RES held off meanwhile); the optional size operand (default 400h) raises the
-; location counter to that size when it is below it. It does not close any simplified segment
-; itself: DIR_STACK closes the open one first in IDEAL mode (MODEF_IDEAL), and otherwise
+; with near code: "Segment name is superfluous"); in the tiny model (MODELF_TINY) it is added to
+; DGROUP, otherwise @code is set to it and CS assumed to it; in the Turbo Pascal model it opens
+; CODE, byte aligned, with no class. OPEN_STACKSEG (ignored in the Turbo Pascal model): segment
+; STACK of class STACK, paragraph aligned, combine type stack, added to DGROUP unless FARSTACK or
+; TCHUGE (warning class WARNF_RES held off meanwhile); the optional size operand (default 400h)
+; raises the location counter to that size when it is below it. It does not close any simplified
+; segment itself: DIR_STACK closes the open one first in IDEAL mode (MODEF_IDEAL), and otherwise
 ; closes STACK again right after.
 OPEN_CODESEG:	call	CLOSE_SIMPLIFIED_SEGMENT
 	test	byte ptr ds:[RADIX_AND_STACK_FLAGS], RSF_TPASCAL
@@ -1107,10 +1106,10 @@ PROCESSOR_386:	mov	dx, ax
 	call	ASSUME_NOTHING_FS_GS
 	pop	dx
 	jmp	short SET_CPU
-; SELECT_COPROCESSOR: P287 (BX 4) and P387 (BX 8): when the processor bit BX (286, 386) is clear
-; in MODE_FLAGS, warning "Auxiliary processor incompatible with main processor"; the coprocessor
-; is set either way (SET_COPROCESSOR). P8087 and PNO87 go through PROCESSOR_87, below, without the
-; check.
+; SELECT_COPROCESSOR: P287 (BX = MODEF_P286) and P387 (BX = MODEF_P386): when the processor bit BX
+; (286, 386) is clear in MODE_FLAGS, warning "Auxiliary processor incompatible with main processor";
+; the coprocessor is set either way (SET_COPROCESSOR). P8087 and PNO87 go through PROCESSOR_87,
+; below, without the check.
 SELECT_COPROCESSOR:	mov	dx, ax
 	push	bx
 	call	DIRECTIVE_START
@@ -1127,10 +1126,10 @@ PROCESSOR_87:	mov	dx, ax
 	call	DIRECTIVE_START
 	jne	TOKENIZE_REST_JUMP
 ; SET_COPROCESSOR, SET_CPU: the processor flags at MODE_FLAGS given DX, into SET_PROCESSOR:
-; SET_COPROCESSOR replaces the coprocessor bits (0D00h: 100h 8087, 500h 287, 0D00h 387, 0 none);
-; SET_CPU replaces the processor bits (2 186, 4 286, 8 386, 10h 486, 80h protected mode) together
-; with the coprocessor bits, so P8086/P186 also select the 8087, P286 the 287 and P386/P486 the
-; 387.
+; SET_COPROCESSOR replaces the coprocessor bits (MODEF_P8087, MODEF_P287, MODEF_P387); SET_CPU
+; replaces the processor bits (MODEF_P186, MODEF_P286, MODEF_P386, MODEF_P486, MODEF_PRIVILEGED)
+; together with the coprocessor bits, so P8086/P186 also select the 8087, P286 the 287 and P386/P486
+; the 387.
 SET_COPROCESSOR:	mov	ax, word ptr ds:[MODE_FLAGS]
 	and	ax, not MODEF_COPROCESSORS
 	jmp	short SET_PROCESSOR
@@ -1190,11 +1189,11 @@ DIR_P8087:	mov	ax, MODEF_P8087
 	jmp	PROCESSOR_87
 ; DIR_P287: the P287 and .287 directives.
 DIR_P287:	mov	ax, MODEF_P8087+MODEF_P287
-	mov	bx, 4
+	mov	bx, MODEF_P286
 	jmp	SELECT_COPROCESSOR
 ; DIR_P387: the P387 and .387 directives.
 DIR_P387:	mov	ax, MODEF_P8087+MODEF_P287+MODEF_P387
-	mov	bx, 8
+	mov	bx, MODEF_P386
 	jmp	SELECT_COPROCESSOR
 ; DIR_WARN: the WARN directive.
 DIR_WARN:	call	DIRECTIVE_START
@@ -1423,8 +1422,7 @@ ALIGN_TO:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
 	inc	bl
 	cmp	bl, 10h
 	jne	@@1
-; WARN_ALIGNMENT: "Segment alignment not strict enough" (warning 59h) when that warning class (2) is
-; on.
+; WARN_ALIGNMENT: "Segment alignment not strict enough" when that warning class (WARNF_ALN) is on.
 WARN_ALIGNMENT:	test	word ptr ds:[WARNING_FLAGS], WARNF_ALN
 	jne	@@1
 	ret
@@ -1769,7 +1767,7 @@ DIR_IFNB:	call	DIRECTIVE_START_COND
 	jne	IF_TRUE
 	jmp	IF_FALSE
 ; NOTE_PASS_DEPENDENT_IF: a pass-dependent construct: another pass asked for when passes are left,
-; else warning 5Ch.
+; else the warning E_PASS_DEPENDENT.
 NOTE_PASS_DEPENDENT_IF:	cmp	word ptr ds:[PASSES_LEFT], 0
 	je	@@2
 	mov	byte ptr ds:[ANOTHER_PASS_NEEDED], 0FFh
@@ -1999,9 +1997,9 @@ DIR_INCLUDELIB:	call	DIRECTIVE_START
 ; PARSE_FILE_NAME: the file name of INCLUDE or INCLUDELIB: BX its characters, CX its length, zero
 ; flag set; zero flag clear when there is none (the callers then report "Need file name after
 ; INCLUDE", ERROR_NEED_FILE_NAME, or, inside a false conditional, just return). In MASM mode the
-; statement is tokenized again from its start (RESTART_STATEMENT) and the name is the characters
-; up to a blank, a comma or the end (FILE_NAME_TEXT); in Ideal mode (MODEF_IDEAL) it is the
-; next token, which must be a kind 0Bh token (LINE_END_OR_DIGIT_NAME), a quoted string, whose
+; statement is tokenized again from its start (RESTART_STATEMENT) and the name is the characters up
+; to a blank, a comma or the end (FILE_NAME_TEXT); in Ideal mode (MODEF_IDEAL) it is the next token,
+; which must be a kind KIND_DIGIT_NAME token (LINE_END_OR_DIGIT_NAME), a quoted string, whose
 ; characters NUMBER_VALUE copies without the quotes into NUMBER_BUFFER (QUOTED_STRING_VALUE: BX =
 ; NUMBER_BUFFER, CX the count). A number token gives its value there instead (CX 1).
 PARSE_FILE_NAME:	test	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
@@ -2058,12 +2056,12 @@ QDEBUG_C:	call	NEXT_TOKEN
 	mov	es, ax
 	call	SYMBOL_NAME
 	call	far ptr ADDRESS_HANDLE
-	call	QDEBUG_DATA_FIXUP
+	call	NOTE_QDEBUG_COMMENT
 	call	NEXT_TOKEN
 	jne	@@1
 	cmp	ax, word ptr ds:[KW_PLUS]	; "+"
 	je	DIR_QDEBUG_SKIP
-@@1:	jmp	QDEBUG_DATA_ENTRY
+@@1:	jmp	NOTE_QDEBUG_COMMENT_END
 ; QDEBUG_L: the ?DEBUG option L.
 QDEBUG_L:	call	PARSE_OPERAND
 	jne	DIR_QDEBUG_SKIP
@@ -2376,11 +2374,11 @@ DIR_ARG:	call	DIRECTIVE_START
 	jne	DIR_ARG_SKIP
 ; ARG_LIST: the arguments of ARG and of a PROC line (from USES_LIST_TO_ARG_LIST): the first
 ; argument's frame offset (ARG_FRAME_START) is 2 for the saved BP plus the return address (2, or 4
-; in a USE32 segment, doubled with RSF_FAR_PROC, a far procedure; inferred);
-; while the procedure's prolog is pending (PROCF_PROLOG_PENDING) the items go above the
-; arguments already declared (PROC_ARG_SIZE). Then RETURNS (PARSE_RETURNS) or the items: with
-; PROCF_CALLEE_POPS all sizes added first (ARG_ITEM_SKIP), then each name defined from
-; the top down (ARG_ITEM_DOWN); otherwise each upward (ARG_ITEMS, ARG_ITEM); then ARG_TOTALS.
+; in a USE32 segment, doubled with RSF_FAR_PROC, a far procedure; inferred); while the procedure's
+; prolog is pending (PROCF_PROLOG_PENDING) the items go above the arguments already declared
+; (PROC_ARG_SIZE). Then RETURNS (PARSE_RETURNS) or the items: with PROCF_CALLEE_POPS all sizes added
+; first (ARG_ITEM_SKIP), then each name defined from the top down (ARG_ITEM_DOWN); otherwise each
+; upward (ARG_ITEMS, ARG_ITEM); then ARG_TOTALS.
 ARG_LIST:	call	NOTE_FRAME_NEEDED
 	mov	dx, 2
 	mov	ax, word ptr ds:[CURRENT_SEGMENT]
@@ -2566,9 +2564,9 @@ EXTRN_PARSE_ITEM:	call	NAME_TYPE_LANG
 	jne	DIR_EXTRN_RET
 ; EXTRN_ITEM: one name of an EXTRN list (after EXTRN_PARSE_ITEM), or a GLOBAL name not defined in
 ; this module (GLOBAL_ITEM): made an external of its type ([ITEM_TYPE_CODE], [ITEM_TYPE_STRUC]): a
-; type without bit 20h through EXTRN_DEFINE (CHECK_EXTERN_NAME, DEFINE_EXTERN_SYMBOL); with bit
-; 20h an external label (CHECK_LABEL_NAME, DEFINE_EXTRN_LABEL) given its type's size and count
-; ([ITEM_COUNT], SET_SYMBOL_SIZE_LENGTH). Nothing is done when the type is a forward reference
+; type without KIND_LABEL through EXTRN_DEFINE (CHECK_EXTERN_NAME, DEFINE_EXTERN_SYMBOL); with
+; KIND_LABEL an external label (CHECK_LABEL_NAME, DEFINE_EXTRN_LABEL) given its type's size and
+; count ([ITEM_COUNT], SET_SYMBOL_SIZE_LENGTH). Nothing is done when the type is a forward reference
 ; ([ITEM_TYPE_SYMBOL] set). Zero flag set on return.
 EXTRN_ITEM:	cmp	word ptr ds:[ITEM_TYPE_SYMBOL], 0
 	jne	@@1
@@ -2577,7 +2575,7 @@ EXTRN_ITEM:	cmp	word ptr ds:[ITEM_TYPE_SYMBOL], 0
 	mov	di, word ptr ds:[ITEM_TYPE_STRUC]
 	test	bl, KIND_LABEL
 	jne	@@2
-; EXTRN_DEFINE: define the EXTRN symbol unless CHECK_EXTERN_NAME refuses it (inferred).
+; EXTRN_DEFINE: define the EXTRN symbol unless CHECK_EXTERN_NAME refuses it.
 EXTRN_DEFINE	label	near
 	call	CHECK_EXTERN_NAME
 	jne	@@1
@@ -2664,10 +2662,11 @@ DIR_GLOBAL:	call	DIRECTIVE_START
 ; reference; in a later pass made an external (EXTRN_ITEM) if it was used in this module
 ; (GLOBAL_WAS_USED: UNDEF_FLAGS bit 80h, set when its type or length was asked for, GLOBAL_TYPE and
 ; SYMBOL_LENGTH), else left alone. A defined name is made public (MARK_PUBLIC): an external label
-; (kind with bits 20h and 10h) goes to EXTRN_ITEM instead; a text macro (kind 1) is "Can't make
-; variable public"; an external (9) is left alone; a label whose kind (type code), structure or
-; count (SYMBOL_LENGTH) differs from the GLOBAL's, or an equate (8, 0Ch) given a type, gets the
-; warning "Global type doesn't match symbol type" (when WARNF_GTP).
+; (KIND_LABEL+KIND_LABEL_EXTERNAL) goes to EXTRN_ITEM instead; a text macro (kind KIND_TEXT_MACRO)
+; is "Can't make variable public"; an external (KIND_EXTERNAL) is left alone; a label whose kind
+; (type code), structure or count (SYMBOL_LENGTH) differs from the GLOBAL's, or an equate
+; (KIND_EQUATE, KIND_NUMERIC_EQU) given a type, gets the warning "Global type doesn't match symbol
+; type" (when WARNF_GTP).
 GLOBAL_ITEM:	call	NAME_TYPE_LANG
 	jne	@@2
 	mov	ax, word ptr ds:[ITEM_NAME_SYMBOL]
@@ -3758,8 +3757,8 @@ NAMED_LABEL:	call	DIRECTIVE_START
 ; LABEL_STATEMENT: name LABEL type: the name (DX) defined as a label of that type at the location
 ; counter (CHECK_LABEL_NAME, DEFINE_HERE, DEBUG_TYPE, NOTE_LABEL_DEFINED). "Missing or illegal
 ; type specifier" without a type, "Expecting pointer type" for a type that is not a distance or
-; pointer (TYPE_OPERAND's BL bit 20h clear), error E_NOT_ALLOWED_IN_STRUCTURE inside a structure
-; definition.
+; pointer (KIND_LABEL clear in TYPE_OPERAND's BL), error E_NOT_ALLOWED_IN_STRUCTURE inside a
+; structure definition.
 LABEL_STATEMENT:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
 	jne	@@4
 	push	dx
@@ -3812,8 +3811,8 @@ DIR_SEGMENT:	call	DIRECTIVE_START
 ; DIR_SEGMENT_SKIP: skip the rest of the line: a jump island placed after DIR_SEGMENT.
 DIR_SEGMENT_SKIP:	jmp	SKIP_REST_OF_LINE
 ; SEGMENT_IN_TPASCAL: SEGMENT under the TPASCAL model (RSF_TPASCAL): the warning
-; "Directive ignored in Turbo Pascal model" (807Fh, when WARNF_TPI enables it), then its
-; attributes as usual (SEGMENT_ATTRIBUTES).
+; "Directive ignored in Turbo Pascal model" (E_IGNORED_IN_TPASCAL, when WARNF_TPI enables it), then
+; its attributes as usual (SEGMENT_ATTRIBUTES).
 SEGMENT_IN_TPASCAL:	test	word ptr ds:[WARNING_FLAGS], WARNF_TPI
 	je	SEGMENT_ATTRIBUTES
 	mov	cx, E_IGNORED_IN_TPASCAL+ERRF_WARNING
@@ -4226,8 +4225,8 @@ OPEN_STRUCTURE:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
 	xor	ax, ax
 	mov	word ptr ds:[LOCATION_COUNTER], ax
 	mov	word ptr ds:[LOCATION_COUNTER+2], ax
-	mov	word ptr ds:[UNION_START_LOCATION], ax
-	mov	word ptr ds:[UNION_START_LOCATION+2], ax
+	mov	word ptr ds:[STRUC_START_LOCATION], ax
+	mov	word ptr ds:[STRUC_START_LOCATION+2], ax
 	jmp	END_OF_STATEMENT
 ; DIR_STRUC_SKIP: skip the rest of the line: a jump island placed after DIR_STRUC.
 DIR_STRUC_SKIP:	jmp	SKIP_REST_OF_LINE
@@ -4238,10 +4237,10 @@ ERROR_NEEDS_NAME:	cmp	word ptr ds:[CURRENT_STRUCTURE], 0
 	call	ERROR_REPORT
 	jmp	END_OF_STATEMENT
 ; STRUC_START_DATA: STRUC or UNION met inside a structure's definition (unnamed, or named after
-; error E_NOT_ALLOWED_IN_STRUCTURE): a data entry of its kind (BL = STRUC_KIND: 0 STRUC,
-; 1 UNION) in the structure at the location counter (NEW_DATA_HERE), opening the nested block.
+; error E_NOT_ALLOWED_IN_STRUCTURE): a data entry of its kind (BL = STRUC_KIND: 0 STRUC, 1 UNION) in
+; the structure at the location counter (OPEN_NESTED_STRUCTURE), opening the nested block.
 STRUC_START_DATA:	mov	bl, byte ptr ds:[STRUC_KIND]
-	call	NEW_DATA_HERE
+	call	OPEN_NESTED_STRUCTURE
 	jmp	END_OF_STATEMENT
 ; PARSE_VALUE, PARSE_COUNT: an operand that must be a number (or a positive count): "Need
 ; expression" when missing.
@@ -4479,9 +4478,9 @@ DEFINE_FRAME_ITEM:	call	@@1
 	jmp	NOTE_ARRAY_TYPE
 ; NAMED_DEBUG_TYPE, NAMED_DEBUG_NEAR_PTR, NAMED_DEBUG_FAR_PTR, NAMED_DEBUG_NEAR32_PTR,
 ; NAMED_DEBUG_FAR32_PTR: the debug type index (BX) of an ARG or LOCAL item's type, picked by
-; ITEM_PTR_KIND from FRAME_ITEM_HANDLERS by DEFINE_FRAME_ITEM: the type
-; itself (DEBUG_TYPE: ITEM_TYPE_CODE, ITEM_TYPE_STRUC), or a near, far, near 32-bit or far 48-bit
-; pointer to ITEM_PTR_TARGET_TYPE (ITEM_PTR_TARGET_STRUC).
+; ITEM_PTR_KIND from FRAME_ITEM_HANDLERS by DEFINE_FRAME_ITEM: the type itself (DEBUG_TYPE:
+; ITEM_TYPE_CODE, ITEM_TYPE_STRUC), or a near, far, near 32-bit or far 48-bit pointer to
+; ITEM_PTR_TARGET_TYPE (ITEM_PTR_TARGET_STRUC).
 NAMED_DEBUG_TYPE:	mov	bl, byte ptr ds:[ITEM_TYPE_CODE]
 	mov	ax, word ptr ds:[ITEM_TYPE_STRUC]
 	jmp	DEBUG_TYPE
@@ -4498,7 +4497,8 @@ NAMED_DEBUG_FAR32_PTR:	mov	bl, byte ptr ds:[ITEM_PTR_TARGET_TYPE]
 	mov	ax, word ptr ds:[ITEM_PTR_TARGET_STRUC]
 	jmp	DEBUG_FAR32_PTR_TYPE
 ; PARSE_NAME_TYPE, PARSE_COUNT_TYPE: an ARG, LOCAL, EXTRN or COMM item: its name, then [count]
-; and :type (count 1 by default; the counts multiplied).
+; and :type (count 1 by default; the counts multiplied). bug (seen by running): a missing "]" ("ARG
+; b[2") is reported as "Need right angle bracket".
 PARSE_NAME_TYPE:	call	NEXT_TOKEN_RAW
 	jne	NAME_TYPE_DONE
 	call	NOT_A_NAME

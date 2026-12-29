@@ -22,10 +22,10 @@ static char useDefFileExportsText[] = "Use ~DEF file exports    ";
 static char checkAutoDependenciesText[] = "~Check auto-dependencies ";
 static caption breakMakeOnTitle = { 3, 2, 0, breakMakeOnText };
 static choice breakMakeOnChoices[] = {
-	{ { 3, 3, 0, HC_BREAK_MAKE_ON, hintStopAtWarnings }, makeWarningsText, 0 },
-	{ { 3, 4, 0, HC_BREAK_MAKE_ON, hintStopAtErrors }, makeErrorsText, 1 },
-	{ { 3, 5, 0, HC_BREAK_MAKE_ON, hintStopAtFatalErrors }, fatalErrorsText, 2 },
-	{ { 3, 6, 0, HC_BREAK_MAKE_ON, hintStopAtLinkErrors }, makeLinkText, 3 }
+	{ { 3, 3, 0, HC_BREAK_MAKE_ON, hintStopAtWarnings }, makeWarningsText, STOP_AT_WARNINGS },
+	{ { 3, 4, 0, HC_BREAK_MAKE_ON, hintStopAtErrors }, makeErrorsText, STOP_AT_ERRORS },
+	{ { 3, 5, 0, HC_BREAK_MAKE_ON, hintStopAtFatalErrors }, fatalErrorsText, STOP_AT_FATAL },
+	{ { 3, 6, 0, HC_BREAK_MAKE_ON, hintStopAtLinkErrors }, makeLinkText, STOP_BEFORE_LINK }
 };
 static radioGroup breakMakeOnGroup = { &stopAfter, 2, 4, breakMakeOnChoices, &breakMakeOnTitle };
 static caption generateImportLibraryTitle = { 3, 8, 0, generateImportLibraryText };

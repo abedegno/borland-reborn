@@ -622,7 +622,7 @@ ERROR_CANT_EMULATE:	test	word ptr ds:[MODE_FLAGS], MODEF_EMUL
 
 ; EMIT_FWAIT_IF: an FWAIT (9Bh) only when a 287 or 387 is selected (MODEF_P287, set by .287
 ; and .387 and also by .286 and later) and not under /e: there EMIT_FPU_OPCODE leaves its own
-; FWAIT out (08F02), so the instructions whose CL bit 4 asks for a wait (FPU_MEMORY_OPERAND,
+; FWAIT out, so the instructions whose CL bit 4 asks for a wait (FPU_MEMORY_OPERAND,
 ; FPU_WORD_OPERAND) get one this way.
 EMIT_FWAIT_IF:	test	word ptr ds:[MODE_FLAGS], MODEF_P287
 	je	@@1
@@ -648,11 +648,11 @@ ENC_LOOP_32_BODY:	call	START_ONE_OPERAND
 	call	NEED_CODE_TARGET
 	call	EMIT_ADSIZE_32
 ; LOOP_EMIT: emit the loop or JCXZ instruction CL to the target ES:BP: a short jump, unless JUMPS
-; is on (MODEF_JUMPS) and the target is not SHORT (kind 87h). Then a far target (kind 89h) that
-; JUMP_WITHIN_SEGMENT does not place in this segment (always so without SMART) gets CL with
-; displacement 2, a short JMP over the next instruction, and a far JMP (EAh), whatever its
-; distance; any other target that SHORT_JUMP_REACHES finds out of short range gets the same with a
-; near JMP (E9h); the rest keep the short jump.
+; is on (MODEF_JUMPS) and the target is not SHORT (TC_TYPED+TC_SHORT). Then a far target
+; (TC_TYPED+TC_FAR) that JUMP_WITHIN_SEGMENT does not place in this segment (always so without
+; SMART) gets CL with displacement 2, a short JMP over the next instruction, and a far JMP (EAh),
+; whatever its distance; any other target that SHORT_JUMP_REACHES finds out of short range gets the
+; same with a near JMP (E9h); the rest keep the short jump.
 LOOP_EMIT:	test	word ptr ds:[MODE_FLAGS], MODEF_JUMPS
 	je	@@2
 	mov	al, byte ptr es:[bp+OPND_SIZE]
@@ -773,7 +773,7 @@ ENC_JMP:	call	START_ONE_OPERAND
 ; ENC_CALL: the encoder of CALL (from INS_CALL): an operand in memory, or one CALL_TARGET_KIND
 ; sends the indirect way, is checked (WARN_NEEDS_BRACKETS, NEED_JUMP_SIZE: a word, doubleword or
 ; quadword, or six bytes under .386) and emitted as FFh /2 or /3 (INDIRECT_JUMP_FORM, CL = 10h); a
-; far label (kind 89h) gives a far CALL (9Ah), or under SMART with the target in this segment
+; far label (TC_TYPED+TC_FAR) gives a far CALL (9Ah), or under SMART with the target in this segment
 ; (JUMP_WITHIN_SEGMENT) PUSH CS (0Eh) and a near CALL; any other label a near CALL (E8h).
 ENC_CALL:	call	START_ONE_OPERAND
 	test	byte ptr es:[bp+OPND_FLAGS], OPNDF_MEMORY
@@ -1012,7 +1012,7 @@ ENC_ONE_OPERAND_BODY:	call	START_ONE_OPERAND
 ; set): the left operand a byte, word or doubleword register or memory; a count of CL gives D2h; a
 ; constant 1 gives D0h; another constant C0h and the byte, under .186 and later (MODEF_P186);
 ; before .186 a forward-referenced count is taken as 1, another constant gives "Rotate count out
-; of range" (66h); a register other than CL gives "Rotate count must be constant or CL" (67h).
+; of range"; a register other than CL gives "Rotate count must be constant or CL".
 ENC_SHIFT_ROTATE_BODY:	call	START_TWO_OPERANDS
 	mov	byte ptr ds:[DEST_WRITTEN_FLAG], 0FFh
 	les	bp, dword ptr ds:[LEFT_OPERAND]
@@ -2190,9 +2190,9 @@ OPERAND_BASE_SEGMENT:	test	byte ptr es:[bp+OPND_FLAGS], OPNDF_REGISTER
 
 ; REGISTER_FIELD, REGISTER_FIELD_SHIFTED: AL = the number (REGISTER_NUMBER) of the register
 ; operand ES:BP (OPNDF_REGISTER, OPND_BASE); a segment or special register (number 8 or more)
-; gives "Illegal use of segment register" (3Eh) and 0; for an operand without a register AL is
-; left as it was. REGISTER_FIELD_SHIFTED puts the number shifted into a ModR/M byte's reg field
-; (shl 3) in CL and AL.
+; gives "Illegal use of segment register" and 0; for an operand without a register AL is left as it
+; was. REGISTER_FIELD_SHIFTED puts the number shifted into a ModR/M byte's reg field (shl 3) in CL
+; and AL.
 REGISTER_FIELD:	test	byte ptr es:[bp+OPND_FLAGS], OPNDF_REGISTER
 	je	@@1
 	mov	ax, word ptr es:[bp+OPND_BASE]
@@ -2222,7 +2222,7 @@ EMIT_SIZED_IMMEDIATE:	cmp	byte ptr es:[bp+OPND_SIZE], TC_BYTE
 ; INDIRECT_JUMP_FORM: emit an indirect JMP or CALL through the register or memory operand ES:BP:
 ; FFh with reg field CL (20h JMP, 10h CALL; CL or 8 for the far form), the form chosen by the
 ; size: a word is near; without .386 any other size is far; under .386 six bytes are far with a
-; 32-bit offset, and other sizes near 32-bit when OPSTF_ADDR32 is set or (bit 0 clear) the
+; 32-bit offset, and other sizes near 32-bit when OPSTF_ADDR32 is set or (OPSTF_ADDR16 clear) the
 ; current segment is USE32, else far 16-bit; with the operand-size prefix each form needs.
 INDIRECT_JUMP_FORM:	mov	al, byte ptr es:[bp+OPND_SIZE]
 	cmp	al, TC_WORD
@@ -2563,8 +2563,8 @@ VALUE_ERROR_AX:	push	cx
 	ret
 
 ; JMP_TARGET_KIND, CALL_TARGET_KIND: whether JMP's or CALL's operand ES:BP (not in memory) is a
-; direct target: no carry for a code label of kind 88h (near) or 89h (far), for JMP also 87h
-; (SHORT), and for kind 80h unless it has a segment override outside Ideal mode
+; direct target: no carry for a code label of size TC_NEAR or TC_FAR, for JMP also TC_SHORT (each
+; with TC_TYPED), and for TC_TYPED alone unless it has a segment override outside Ideal mode
 ; (JMP_OVERRIDE_TEST); carry otherwise, for the indirect register or memory form.
 JMP_TARGET_KIND:	mov	al, byte ptr es:[bp+OPND_SIZE]
 	cmp	al, TC_TYPED
@@ -2639,8 +2639,8 @@ WARN_NEEDS_BRACKETS:	test	byte ptr es:[bp+OPND_SIZE], TC_TYPED
 	mov	ax, E_POINTER_NEEDS_BRACKETS+ERRF_WARNING
 	jmp	ERROR_REPORT_AX
 
-; NEED_CODE_TARGET: a jump's operand must be a code pointer (kinds 80h, 87h-89h), else "Argument to
-; operation or instruction has illegal size".
+; NEED_CODE_TARGET: a jump's operand must be a code pointer (TC_TYPED alone or with TC_SHORT,
+; TC_NEAR or TC_FAR), else "Argument to operation or instruction has illegal size".
 NEED_CODE_TARGET:	call	NEED_POINTER
 	mov	al, byte ptr es:[bp+OPND_SIZE]
 	cmp	al, TC_TYPED
@@ -2724,7 +2724,7 @@ NEED_WORD_SIZE:	call	OPERAND_TYPE_SIZE
 	jmp	short ERROR_DEFAULT_SIZE
 @@3:	mov	byte ptr es:[bp+OPND_SIZE], TC_WORD
 	ret
-@@4:	mov	ax, 16h
+@@4:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 ; ERROR_DEFAULT_SIZE: the operand ES:BP given the segment's word size (SEGMENT_WORD_SIZE), then the
 ; error AX reported.
 ERROR_DEFAULT_SIZE:	push	ax
@@ -2946,8 +2946,7 @@ MATCH_SIZES_OR_IMMEDIATE:	les	bp, dword ptr ds:[LEFT_OPERAND]
 	jmp	short ERROR_SIZES_DEFAULT
 
 ; MATCH_SIZES: the two operands ([LEFT_OPERAND], [RIGHT_OPERAND]) must have one size, a byte, word
-; or
-; doubleword: one without a size takes the other's; different sizes, or none, are errors
+; or doubleword: one without a size takes the other's; different sizes, or none, are errors
 ; (ERROR_SIZES_DEFAULT then gives both the segment's word size).
 MATCH_SIZES:	les	bp, dword ptr ds:[LEFT_OPERAND]
 	call	OPERAND_TYPE_SIZE
@@ -2981,7 +2980,7 @@ MATCH_SIZES:	les	bp, dword ptr ds:[LEFT_OPERAND]
 	jmp	short ERROR_SIZES_DEFAULT
 @@5:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 	jmp	short ERROR_SIZES_DEFAULT
-@@6:	mov	ax, 8020h
+@@6:	mov	ax, E_NEED_TYPE_OVERRIDE+ERRF_WARNING
 ERROR_SIZES_DEFAULT:	push	ax
 	call	SEGMENT_WORD_SIZE
 	les	bp, dword ptr ds:[LEFT_OPERAND]
@@ -3191,13 +3190,13 @@ MATCH_FAR_PTR_RIGHT:	les	bp, dword ptr ds:[LEFT_OPERAND]
 	cmp	al, 3
 	je	@@8
 	ret
-@@5:	mov	ax, 41h
+@@5:	mov	ax, E_OPERAND_TYPES_DIFFER
 	jmp	short @@10
 @@6:	test	word ptr ds:[MODE_FLAGS], MODEF_P386
 	je	@@9
-	mov	ax, 8020h
+	mov	ax, E_NEED_TYPE_OVERRIDE+ERRF_WARNING
 	jmp	short @@10
-@@7:	mov	ax, 16h
+@@7:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 	jmp	short @@10
 @@8:	test	word ptr ds:[MODE_FLAGS], MODEF_P386
 	je	@@7
@@ -3322,13 +3321,13 @@ IMUL_SIZES:	les	bp, dword ptr ds:[LEFT_OPERAND]
 	cmp	al, 3
 	je	@@8
 	ret
-@@3:	mov	ax, 16h
+@@3:	mov	ax, E_ILLEGAL_ARGUMENT_SIZE
 	jmp	short @@10
-@@4:	mov	ax, 41h
+@@4:	mov	ax, E_OPERAND_TYPES_DIFFER
 	jmp	short @@10
 @@5:	test	word ptr ds:[MODE_FLAGS], MODEF_P386
 	je	@@9
-	mov	ax, 8020h
+	mov	ax, E_NEED_TYPE_OVERRIDE+ERRF_WARNING
 	jmp	short @@10
 @@6:	les	bp, dword ptr ds:[MIDDLE_OPERAND]
 	call	OPERAND_TYPE_SIZE
@@ -3375,8 +3374,8 @@ IMUL_SIZES:	les	bp, dword ptr ds:[LEFT_OPERAND]
 	pop	ax
 	jmp	ERROR_REPORT_AX
 
-; ERROR_IMMEDIATE: "Illegal immediate" (18h) unless the operand ES:BP is a memory operand
-; (OPNDF_MEMORY); the operand is then marked as memory (80h set), so the error is given once.
+; ERROR_IMMEDIATE: "Illegal immediate" unless the operand ES:BP is a memory operand (OPNDF_MEMORY);
+; the operand is then marked as memory (80h set), so the error is given once.
 ERROR_IMMEDIATE:	test	byte ptr es:[bp+OPND_FLAGS], OPNDF_MEMORY
 	je	@@1
 	ret
@@ -3393,12 +3392,12 @@ NEED_REG_OR_MEMORY:	mov	al, byte ptr es:[bp+OPND_FLAGS]
 	jne	ERROR_IMMEDIATE
 
 ; NEED_REGISTER: the operand ES:BP must be a plain register (OPND_FLAGS exactly 40h, with no
-; constant part): else, in turn, "Illegal memory reference" (1Eh, the memory flag 80h cleared),
-; "Illegal register multiplier" (1Dh, OPND_SCALE reset to 1), "Need register in expression" (3Dh,
-; no base register), "Too many registers in expression" (1Ch, OPND_INDEX dropped) and "Illegal use
-; of constant" (23h, for OPNDF_NUMBER_IS_TEXT or OPNDF_RELOCATABLE or a nonzero value; the value,
-; number name, relocation, segment and frame cleared). Callers use it on an operand that must be a
-; register, most often the one for the ModR/M reg field (REGISTER_FIELD_SHIFTED follows).
+; constant part): else, in turn, "Illegal memory reference" (OPNDF_MEMORY cleared), "Illegal
+; register multiplier" (OPND_SCALE reset to 1), "Need register in expression" (no base register),
+; "Too many registers in expression" (OPND_INDEX dropped) and "Illegal use of constant" (for
+; OPNDF_NUMBER_IS_TEXT or OPNDF_RELOCATABLE or a nonzero value; the value, number name, relocation,
+; segment and frame cleared). Callers use it on an operand that must be a register, most often the
+; one for the ModR/M reg field (REGISTER_FIELD_SHIFTED follows).
 NEED_REGISTER:	mov	al, byte ptr es:[bp+OPND_FLAGS]
 	xor	al, OPNDF_REGISTER
 	jne	@@1
@@ -3757,7 +3756,7 @@ JUMP_DISP_32:	call	CHECK_NO_REGISTERS
 ; CHECK_CS_ASSUME: a code target's frame from CS's ASSUME: the operand ES:BP's OPND_FRAME becomes
 ; the segment CS is assumed to (no comparison with the target's own segment is made here); when CS's
 ; value is an undefined symbol it becomes the operand's OPND_SYMBOL (NOTE_UNDEFINED), and when CS is
-; assumed to nothing relocatable it is "CS not correctly assumed" (54h); in both cases the operand's
+; assumed to nothing relocatable it is "CS not correctly assumed"; in both cases the operand's
 ; relocation is dropped.
 CHECK_CS_ASSUME:	push	cx
 	push	es
@@ -4035,13 +4034,13 @@ SOURCE_IS_IMMEDIATE:	les	bp, dword ptr ds:[RIGHT_OPERAND]
 	ret
 
 ; IS_32BIT_OPERAND, OPERAND_ADDRESS_SIZE, IS_32BIT_ADDRESSING, EMIT_ADSIZE: under .386 (MODEF_P386):
-; IS_32BIT_OPERAND gives carry when the operand ES:BP is 32-bit (OPSTF_ADDR32 forces 32, bit 0
-; forces 16, else the current segment's USE32); OPERAND_ADDRESS_SIZE gives AL = the bytes of the
-; offset plus one when a size prefix is needed: 2 (16-bit in a 16-bit segment), 3 (16-bit in a USE32
-; segment), 4 (32-bit in a USE32 segment) or 5 (32-bit in a 16-bit segment), for the lengths of
-; jumps (EMIT_RELATIVE_JUMP, LOOP_EMIT, ENC_JCC_BODY); IS_32BIT_ADDRESSING gives carry when the
-; operand's addressing is 32-bit; EMIT_ADSIZE emits the address-size prefix it needs. Outside .386
-; all are 16-bit.
+; IS_32BIT_OPERAND gives carry when the operand ES:BP is 32-bit (OPSTF_ADDR32 forces 32,
+; OPSTF_ADDR16 forces 16, else the current segment's USE32); OPERAND_ADDRESS_SIZE gives AL = the
+; bytes of the offset plus one when a size prefix is needed: 2 (16-bit in a 16-bit segment), 3
+; (16-bit in a USE32 segment), 4 (32-bit in a USE32 segment) or 5 (32-bit in a 16-bit segment), for
+; the lengths of jumps (EMIT_RELATIVE_JUMP, LOOP_EMIT, ENC_JCC_BODY); IS_32BIT_ADDRESSING gives
+; carry when the operand's addressing is 32-bit; EMIT_ADSIZE emits the address-size prefix it needs.
+; Outside .386 all are 16-bit.
 IS_32BIT_OPERAND:	test	word ptr ds:[MODE_FLAGS], MODEF_P386
 	jne	@@1
 	ret
@@ -4212,8 +4211,8 @@ EMIT_SEGMENT_PREFIX:	call	CHECK_SEGMENT_OVERRIDE
 ; CHECK_SEGMENT_OVERRIDE: AX = the segment register whose override the memory operand ES:BP needs,
 ; zero flag clear; AX 0 with zero flag when none is needed (OPERAND_SEGMENT's register is the one
 ; its base register implies, OPERAND_BASE_SEGMENT); for an operand that is not memory it returns at
-; once with zero flag, AX unchanged. "Can't address with currently ASSUMEd segment registers" (31h)
-; when no register reaches it, "Can't override ES segment" (3Ch) when the default register
+; once with zero flag, AX unchanged. "Can't address with currently ASSUMEd segment registers" when
+; no register reaches it, "Can't override ES segment" when the default register
 ; (DEFAULT_SEGMENT_REG) is ES; AX 0 with zero flag after either.
 CHECK_SEGMENT_OVERRIDE:	test	byte ptr es:[bp+OPND_FLAGS], OPNDF_MEMORY
 	jne	@@1
@@ -4430,7 +4429,7 @@ EMIT_IMM8:	mov	dh, 2
 ; EMIT_ADDRESS_OFFSET: a direct memory operand's offset (MOV's accumulator moffs form, LEA's MOV
 ; reg,immediate form): 32 bits (EMIT_IMM32) under 32-bit addressing (IS_32BIT_ADDRESSING carry),
 ; else 16 bits (EMIT_IMM16) when it fits (OPND_VALUE_HIGH the sign of OPND_VALUE_TOP), else
-; "Illegal indexing mode" (21h) and nothing emitted.
+; "Illegal indexing mode" and nothing emitted.
 EMIT_ADDRESS_OFFSET:	call	IS_32BIT_ADDRESSING
 	jb	EMIT_IMM32
 	mov	al, byte ptr es:[bp+OPND_VALUE_TOP]
@@ -4453,7 +4452,7 @@ EMIT_IMM32:	mov	dh, 4
 EMIT_FAR_16:	mov	dh, 2
 	call	NOTE_FIXUP
 	mov	ax, word ptr es:[bp+OPND_VALUE]
-	mov	cx, word ptr es:[bp+OPND_FIELD_16]
+	mov	cx, word ptr es:[bp+OPND_SEGMENT_VALUE]
 	jmp	EMIT_DWORD
 
 ; EMIT_QWORD_ADDRESS, EMIT_PWORD_ADDRESS, EMIT_TBYTE_ADDRESS: an address (its fixup noted) as an 8-,
@@ -4476,7 +4475,7 @@ EMIT_FAR_32:	mov	dh, 4
 	call	NOTE_FIXUP
 	mov	ax, word ptr es:[bp+OPND_VALUE]
 	mov	cx, word ptr es:[bp+OPND_VALUE_HIGH]
-	mov	di, word ptr es:[bp+OPND_FIELD_16]
+	mov	di, word ptr es:[bp+OPND_SEGMENT_VALUE]
 	jmp	EMIT_3WORDS
 EMIT_TBYTE_ADDRESS:	mov	dh, 4
 	call	NOTE_FIXUP
@@ -4728,11 +4727,11 @@ EMIT_MODRM:	test	byte ptr es:[bp+OPND_FLAGS], OPNDF_MEMORY
 	jmp	@@19
 
 ; SEGREG_REACHES_OPERAND: zero flag when a segment register whose ASSUME value is the operand record
-; of handle AX reaches the memory operand ES:BP: the operand's segment word (OPND_FIELD_16) must
-; equal the value; a value that is not relocatable reaches only an operand that is not an address
-; (OPND_RELOC kind not 2 or 3); a relocatable value reaches an address whose frame's outermost
-; segment is the assumed segment, or whose outermost segment's frame symbol is, or, in MASM mode
-; with MODELF_GIVEN, whose frame is the assumed segment's frame symbol; in the last two
+; of handle AX reaches the memory operand ES:BP: the operand's segment word (OPND_SEGMENT_VALUE)
+; must equal the value; a value that is not relocatable reaches only an operand that is not an
+; address (OPND_RELOC kind not 2 or 3); a relocatable value reaches an address whose frame's
+; outermost segment is the assumed segment, or whose outermost segment's frame symbol is, or, in
+; MASM mode with MODELF_GIVEN, whose frame is the assumed segment's frame symbol; in the last two
 ; cases OPND_FRAME is set to the assumed segment. Used by OPERAND_SEGMENT.
 SEGREG_REACHES_OPERAND:	push	di
 	push	es
@@ -4743,7 +4742,7 @@ SEGREG_REACHES_OPERAND:	push	di
 	pop	ds
 	pop	bp
 	pop	es
-	mov	ax, word ptr es:[bp+OPND_FIELD_16]
+	mov	ax, word ptr es:[bp+OPND_SEGMENT_VALUE]
 	cwd
 	nop
 	cmp	ax, word ptr [di+OPND_VALUE]

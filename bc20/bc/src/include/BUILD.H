@@ -8,8 +8,7 @@ extern int forImportLibrary;		/* the translator that is wanted makes an import l
 extern char defText[];		/* the project's module definition file, or empty */
 extern char resText[];		/* the project's compiled resources */
 
-/* values of two options that the make looks at */
-#define STOP_BEFORE_LINK	3		/* stopAfter (OPTIONS.H), Break make on: 0 warnings, 1 errors, 2 fatal errors, 3 link */
+/* values of an option that the make looks at */
 #define DEBUG_INFO_ON	0		/* debugInfo (LINKER.H), Source debugging: on, */
 #define DEBUG_INFO_NONE	2		/* none; 1 is standalone */
 

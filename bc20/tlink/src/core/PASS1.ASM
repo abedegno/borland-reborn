@@ -4,7 +4,8 @@
 	include	LINKER.INC
 
 CODE_BEGIN
-; P1_COMENT_E0: pass 1, Borland COMENT class E0h (debug information).
+; P1_COMENT_E0: COMENT class E0h: the type of the external named last (LAST_EXTERN_NAME), kept in front of
+; its name entry (NM_DEBUG_TYPE). Nothing for a library module read in a library phase (MODULE_ORIGIN 2).
 P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@010C0
 	je	@@3	;@010C5
 	sub	bx, bx	;@010C7
@@ -26,9 +27,9 @@ P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@010C0
 	shl	di, 1	;@010EB
 	LOADSEG	es, <di+NAME_POOL_SEGMENTS>	;@010ED
 	pop	di	;@010F1
-	mov	word ptr es:[di-6], bx	;@010F2
+	mov	word ptr es:[di+NM_DEBUG_TYPE], bx	;@010F2
 @@3:	ret	;@010F6
-; P1_COMENT_E1: pass 1, Borland COMENT class E1h (debug information).
+; P1_COMENT_E1: COMENT class E1h: the type and the debug flags of the symbol made last (LAST_SYMBOL).
 P1_COMENT_E1:	sub	bx, bx	;@010F7
 	add	bl, byte ptr [si]	;@010F9
 	jge	@@1	;@010FB
@@ -59,7 +60,8 @@ BAD_COMENT_E2:	nop	;@0112C
 BAD_COMENT_E4:	nop	;@0112D
 ; BAD_COMENT: a malformed Borland COMENT record ("Bad object file").
 BAD_COMENT:	call	CORRUPT_OBJECT	;@0112E
-; P1_COMENT_E2: pass 1, Borland COMENT class E2h (debug information).
+; P1_COMENT_E2: COMENT class E2h: members of a structure or union, each an info byte, a name and a type
+; index (after info 40h and C0h four plain bytes); counted in MD_MEMBER_COUNT.
 P1_COMENT_E2:	cmp	si, word ptr ds:[RECORD_END]	;@01131
 	jb	@@2	;@01135
 	jne	BAD_COMENT_E2	;@01137
@@ -83,7 +85,7 @@ TYPE_COUNT_BYTES	label	byte
 	db	1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2
 	db	1, 1, 0, 2, 1, 0, 2, 0, 0, 2, 1, 1
 ; P1_COMENT_E3: pass 1, Borland COMENT class E3h (a debug type definition): adds the
-; number of type entries for its kind (0-2, byte table at 1157h) to MD_TYPE_COUNT and
+; number of type entries for its kind (0-2, TYPE_COUNT_BYTES) to MD_TYPE_COUNT and
 ; DEBUG_TYPES_TOTAL; on overflow of the total, error M_DEBUG_OVERFLOW and LINK_ERROR_FLAGS
 ; value 4 (overflow).
 P1_COMENT_E3:	cmp	byte ptr [si], 80h	;@0118D
@@ -107,7 +109,8 @@ P1_COMENT_E3:	cmp	byte ptr [si], 80h	;@0118D
 	call	ERROR	;@011B0
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 4	;@011B3
 	jmp	@@1	;@011B8
-; P1_COMENT_E4: pass 1, Borland COMENT class E4h (debug information).
+; P1_COMENT_E4: COMENT class E4h: members of an enum, each an info byte, a name and a word value; counted
+; like those of class E2h.
 P1_COMENT_E4:	cmp	si, word ptr ds:[RECORD_END]	;@011BA
 	jb	@@2	;@011BE
 	je	@@1	;@011C0
@@ -120,8 +123,8 @@ P1_COMENT_E4:	cmp	si, word ptr ds:[RECORD_END]	;@011BA
 	add	si, ax	;@011CC
 	lodsw	;@011CE
 	jmp	P1_COMENT_E4	;@011CF
-; FIND_DEBUG_SCOPE: find, or add, the 17-byte entry for debug index BX (above 4000h) in the
-; table at 7AAh/7AEh; returns it at ES:DI.
+; FIND_DEBUG_SCOPE: find, or add, the DEBUG_SCOPE_ENTRY of debug index BX (above 4000h, a
+; virtual segment) in the table DEBUG_SCOPE_TABLE_SEG; returns it at ES:DI.
 FIND_DEBUG_SCOPE:	push	ax	;@011D1
 	push	bx	;@011D2
 	sub	bx, 4001h	;@011D3
@@ -150,7 +153,8 @@ FIND_DEBUG_SCOPE:	push	ax	;@011D1
 @@4:	pop	bx	;@01210
 	pop	ax	;@01211
 	ret	;@01212
-; P1_COMENT_E5: pass 1, Borland COMENT class E5h (debug information).
+; P1_COMENT_E5: COMENT class E5h, the start of a scope: keep the greatest depth in MAX_MODULE_SCOPES, count
+; the scope in MD_SCOPE_COUNT and mark its segment.
 P1_COMENT_E5:	inc	word ptr ds:[DEBUG_SCOPE_DEPTH]	;@01213
 	mov	ax, word ptr ds:[DEBUG_SCOPE_DEPTH]	;@01217
 	cmp	ax, word ptr ds:[MAX_MODULE_SCOPES]	;@0121A
@@ -169,7 +173,7 @@ P1_COMENT_E5:	inc	word ptr ds:[DEBUG_SCOPE_DEPTH]	;@01213
 	inc	word ptr [di+MD_SCOPE_COUNT]	;@01238
 	call	MARK_DEBUG_SEGMENT	;@0123B
 	mov	word ptr ds:[CURRENT_DEBUG_SCOPE], 0FFFFh	;@0123E
-; E5_END: keep the largest count of locals (367h) in 48Ch, and reset the count.
+; E5_END: keep the largest count of locals in one scope (LOCAL_SYMBOL_COUNT) in MAX_MODULE_LOCALS, and reset the count.
 E5_END:	mov	ax, word ptr ds:[LOCAL_SYMBOL_COUNT]	;@01244
 	cmp	ax, word ptr ds:[MAX_MODULE_LOCALS]	;@01247
 	jbe	@@1	;@0124B
@@ -182,7 +186,7 @@ E5_SCOPE_INDEX:	call	FIND_DEBUG_SCOPE	;@01257
 	inc	word ptr es:[di+DSC_SCOPE_COUNT]	;@0125E
 	jmp	E5_END	;@01262
 ; COUNT_DEBUG_SYMBOLS: walk a debug record's symbol entries to its end, counting them; BX
-; points at a table of extra lengths by entry kind (12BEh for E6h records).
+; points at a table of extra lengths by entry kind (E6_EXTRA_LENGTHS).
 COUNT_DEBUG_SYMBOLS:	cmp	si, word ptr ds:[RECORD_END]	;@01264
 	jb	@@2	;@01268
 	je	@@1	;@0126A
@@ -223,14 +227,15 @@ COUNT_DEBUG_SYMBOLS:	cmp	si, word ptr ds:[RECORD_END]	;@01264
 	jmp	COUNT_DEBUG_SYMBOLS	;@012BC
 E6_EXTRA_LENGTHS	label	byte
 	db	92h, 82h, 2, 2, 1, 4, 0, 0	;@012BE
-; P1_COMENT_E6: pass 1, Borland COMENT class E6h (debug information).
+; P1_COMENT_E6: COMENT class E6h: symbols, counted for the module or for the open scope.
 P1_COMENT_E6:	mov	bx, offset E6_EXTRA_LENGTHS	;@012C6
 	call	COUNT_DEBUG_SYMBOLS	;@012C9
 	ret	;@012CC
-; P1_COMENT_E7: pass 1, Borland COMENT class E7h (debug information).
+; P1_COMENT_E7: COMENT class E7h: the end of a scope.
 P1_COMENT_E7:	dec	word ptr ds:[DEBUG_SCOPE_DEPTH]	;@012CD
 	jmp	E5_END	;@012D1
-; P1_COMENT_E8: pass 1, Borland COMENT class E8h (debug information).
+; P1_COMENT_E8: COMENT class E8h: the source file of the lines that follow; index 0 is a new file, counted in
+; MD_SOURCE_FILES.
 P1_COMENT_E8:	sub	bx, bx	;@012D4
 	add	bl, byte ptr [si]	;@012D6
 	jge	@@1	;@012D8
@@ -247,12 +252,12 @@ P1_COMENT_E8:	sub	bx, bx	;@012D4
 	ret	;@012F6
 ; P1_COMENT_SKIP: pass 1, a Borland COMENT class TLINK has nothing to do with.
 P1_COMENT_SKIP:	ret	;@012F7
-; P1_COMENT_EA: pass 1, Borland COMENT class EAh (debug information).
+; P1_COMENT_EA: COMENT class EAh: two bytes about the compiler, kept for the module record.
 P1_COMENT_EA:	lodsw	;@012F8
 	mov	byte ptr [di+MD_COMPILER_FLAGS], al	;@012F9
 	mov	byte ptr [di+MD_COMPILER_INFO], ah	;@012FC
 	ret	;@012FF
-; P1_COMENT_EB: pass 1, Borland COMENT class EBh (debug information).
+; P1_COMENT_EB: COMENT class EBh: as E0h, for an external that the record names.
 P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@01300
 	je	@@3	;@01305
 	mov	ah, 0	;@01307
@@ -269,9 +274,9 @@ P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@01300
 	cmp	bx, 18h	;@0131D
 	jb	@@2	;@01320
 	add	bx, word ptr ds:[MODULE_TYPE_BASE]	;@01322
-@@2:	mov	word ptr es:[di-6], bx	;@01326
+@@2:	mov	word ptr es:[di+NM_DEBUG_TYPE], bx	;@01326
 @@3:	ret	;@0132A
-; P1_COMENT_EC: pass 1, Borland COMENT class ECh (debug information).
+; P1_COMENT_EC: COMENT class ECh: as E1h, for a public that the record names.
 P1_COMENT_EC:	mov	ah, 0	;@0132B
 	call	GET_NAME_DS	;@0132D
 	mov	di, word ptr es:[bx]	;@01330
@@ -299,7 +304,8 @@ P1_COMENT_EC:	mov	ah, 0	;@0132B
 	lodsb	;@01363
 	or	byte ptr es:[di+SY_DEBUG_FLAGS], al	;@01364
 @@3:	ret	;@01368
-; P1_COMENT_ED: pass 1, Borland COMENT class EDh (debug information).
+; P1_COMENT_ED: COMENT class EDh: a C++ class (first byte 0), counted with its parents, or a list of overloaded
+; functions, whose length goes to MD_OVERLOAD_COUNT.
 P1_COMENT_ED:	lodsb	;@01369
 	and	al, al	;@0136A
 	je	@@2	;@0136C
@@ -327,11 +333,12 @@ P1_COMENT_ED:	lodsb	;@01369
 @@3:	add	word ptr [di+MD_PARENT_COUNT], ax	;@01398
 	inc	word ptr [di+MD_CLASS_COUNT]	;@0139B
 	ret	;@0139E
-; P1_COMENT_F8: pass 1, Borland COMENT class F8h (debug information).
+; P1_COMENT_F8: COMENT class F8h: the function of a scope; here its name only goes in the hash table.
 P1_COMENT_F8:	mov	ah, 0	;@0139F
 	call	GET_NAME_DS	;@013A1
 	ret	;@013A4
-; P1_COMENT_EE: pass 1, Borland COMENT class EEh (debug information).
+; P1_COMENT_EE: COMENT class EEh: the coverage offsets of a segment: the words and the records are counted.
+; Skipped with /Z2.
 P1_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1	;@013A5
 	je	@@2	;@013AA
 	push	di	;@013AC
@@ -369,7 +376,7 @@ PASS1_COMENT_CLASSES	dw	P1_COMENT_E0, P1_COMENT_E1, P1_COMENT_E2, P1_COMENT_E3, 
 	dw	P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP, P1_COMENT_SKIP
 	dw	P1_COMENT_F8
 ; MARK_BITMAP_SEGMENTS: at the end of a module, set SG_MARK in each of the module's segment
-; entries whose bit is set in the bitmap at 18Ah (DEBUG_SEGMENT_BITMAP).
+; entries whose bit is set in the bitmap DEBUG_SEGMENT_BITMAP.
 MARK_BITMAP_SEGMENTS:	mov	si, DEBUG_SEGMENT_BITMAP	;@01421
 	mov	cx, word ptr ds:[MODULE_DEBUG_SEGMENTS]	;@01424
 	mov	di, word ptr ds:[MODULE_SEGMENT_BASE]	;@01428
@@ -816,7 +823,7 @@ MAKE_SYMBOL:	push	ax	;@017D8
 	jae	@@1	;@0180A
 	jmp GOTO_TABLES_FULL	;@0180C
 ; ADDEXTERN: give the name at ES:BX a symbol if it has none (flags DL), and append the
-; symbol to the module's list of externals (782h/784h).
+; symbol to the module's list of externals (EXTERN_TABLE_SEG).
 ADDEXTERN:	mov	ax, word ptr es:[bx]	;@0180F
 	cmp	ax, 0FFFFh	;@01812
 	jne	@@1	;@01815
@@ -991,9 +998,9 @@ endif
 	shl	di, 1	;@01997
 	LOADSEG	es, <di+SYMBOL_POOL_SEGS>	;@01999
 	pop	di	;@0199D
-	test	byte ptr es:[di+SY_FLAGS], 18h	;@0199E
+	test	byte ptr es:[di+SY_FLAGS], SYF_COMMUNAL or SYF_EXTERNAL	;@0199E
 	je	@@8	;@019A3
-	test	byte ptr es:[di+SY_FLAGS], 10h	;@019A5
+	test	byte ptr es:[di+SY_FLAGS], SYF_EXTERNAL	;@019A5
 	je	@@7	;@019AA
 	jmp	@@2	;@019AC
 @@7:	cmp	word ptr es:[di], -2	;@019AF
@@ -1128,7 +1135,7 @@ PUBDEF:	sub	ax, ax	;@01AD4
 ; LPUBDEF_1: pass 1, LPUBDEF (B6h, and 92h): module-local public names.
 LPUBDEF_1:	mov	ax, 4	;@01AD8
 	jmp	P1_PUBDEF_NAMES	;@01ADB
-; MARK_DEBUG_SEGMENT: set the bit of segment index BX (from 1) in the bitmap at 18Ah, the
+; MARK_DEBUG_SEGMENT: set the bit of segment index BX (from 1) in DEBUG_SEGMENT_BITMAP, the
 ; module's segments that have debug information (counting new ones in [MODULE_DEBUG_SEGMENTS]).
 MARK_DEBUG_SEGMENT:	push	si	;@01ADD
 	dec	bx	;@01ADE
@@ -1149,7 +1156,7 @@ MARK_DEBUG_SEGMENT:	push	si	;@01ADD
 @@2:	call	CORRUPT_OBJECT	;@01B05
 ; BIT_MASKS: the eight single-bit masks, 1 to 80h.
 BIT_MASKS	db	1, 2, 4, 8, 10h, 20h, 40h, 80h	;@01B08
-; LINNUM: pass 1, LINNUM (94h).
+; LINNUM: pass 1, LINNUM (94h): count the lines and the correlation, and the source file when there is a new one.
 LINNUM:	cmp	byte ptr [si], 80h	;@01B10
 	sbb	si, -2	;@01B13
 	sub	bx, bx	;@01B16
@@ -1216,8 +1223,8 @@ LNAMES:	jmp	short @@3	;@01BB0
 	jb	@@1	;@01BCD
 	jmp	LEAVE_REST_OF_RECORD	;@01BCF
 ; NUMBER_NAME_AND_CLASS: store the name entries BX and DX at ES:DI, giving each name the next
-; number (3D8h) the first time it is stored; the entry of the pair at 438h/44Ch is kept
-; in C41h.
+; number (NAME_NUMBER_COUNTER) the first time it is stored; the first segment _TEXT of class CODE is
+; kept in DOSSEG_PADDED_SEGMENT.
 NUMBER_NAME_AND_CLASS:	mov	word ptr es:[di], bx	;@01BD2
 	mov	word ptr es:[di+SD_CLASS], dx	;@01BD5
 ifndef	IDE
@@ -1393,7 +1400,7 @@ ADD_GROUP_SEGMENT:	or	bx, bx	;@01D2E
 	mov	ax, M_BAD_GROUP_DEF	;@01D69
 	push	ax	;@01D6C
 	call	FATAL	;@01D6D
-; GRPDEF: pass 1, GRPDEF (9Ah).
+; GRPDEF: pass 1, GRPDEF (9Ah): a GRPDEF_ENTRY for the group, and its name in each of its segments (ADD_GROUP_SEGMENT).
 GRPDEF:	mov	byte ptr ds:[GRPDEF_FIRST_SEGMENT], 1	;@01D70
 	sub	bx, bx	;@01D75
 	add	bl, byte ptr [si]	;@01D77
@@ -1689,13 +1696,13 @@ DECODE_START:	push	ax	;@01F27
 	ret	;@01F9D
 endif
 ; READ_FIXDAT frame: push bp / mov bp,sp / sub sp,4; register arguments only.
-RF_DISP_LOW	equ	-2	; low word of the target displacement read from the FIXUPP subrecord (@01FE8, @02006); written only, never read back
-RF_DISP_HIGH	equ	-4	; high word of the displacement of a 32-bit record (RECORD_IS_32BIT, @01FF7, @02015); written only, never read back
+RF_DISP_LOW	equ	-2	; low word of the target displacement read from the FIXUPP subrecord; written only, never read back
+RF_DISP_HIGH	equ	-4	; high word of the displacement of a 32-bit record (RECORD_IS_32BIT); written only, never read back
 ; READ_FIXDAT: (pass 1, NE output, from P1_FIXUPP_NE) the fix data of the FIXUP subrecord at SI,
-; locat word in DX: skip the frame, read the target (explicit, or from the threads at 232h/236h)
+; locat word in DX: skip the frame, read the target (explicit, or from TARGET_THREAD_METHOD and TARGET_THREAD_INDEX)
 ; and its displacement (a doubleword in a 32-bit record; not kept). Base, pointer and location-5
 ; fixups add 1 to CX. An offset fixup to an external adds 1 to CX if the external is one of the
-; nine names at 460h; otherwise it is recorded in the import reference pool (IR_SEGMENT =
+; nine floating-point names (FP_NAME_ENTRIES); otherwise it is recorded in the import reference pool (IR_SEGMENT =
 ; DATA_SEGMENT_ENTRY or LAST_LEDATA_COMMUNAL OR 1, IR_SYMBOL); FAIL_POOL_FULL when the pool is full.
 READ_FIXDAT:	push	bp	;@01F9E
 	mov	bp, sp	;@01F9F
@@ -1863,7 +1870,7 @@ endif
 ; which counts its relocations in CX (times the LIDATA repeats, LIDATA_REPEAT_COUNT) and records
 ; offset fixups to externals in the import reference pool. The count is added to SG_FIXUP_COUNT of
 ; DATA_SEGMENT_ENTRY and to MODULE_RELOC_COUNT (not for the overlay class or @OVYDATA), or to
-; CM_RELOC_COUNT of LAST_LEDATA_COMMUNAL. 
+; CM_RELOC_COUNT of LAST_LEDATA_COMMUNAL.
 ; bug (seen by running, also in FIXUPP2): the frame-thread method is decoded with shl, not shr: it is
 ; stored as 0 or 4 and an index is always read.
 ifdef	IDE
@@ -2076,11 +2083,11 @@ ifndef	IDE
 	ret	;@022C0
 endif
 @@2:	jmp	LEAVE_REST_OF_RECORD	;@022C1
-; P1_COMDEF_NAMES frame: push bp / mov bp,sp / sub sp,0Ah; entered by jmp from READ_COMDEF (AX=0) and LCOMDEF (AX=4), left by jmp LEAVE_REST_OF_RECORD. It is the COMDEF/LCOMDEF reader; the name is misleading.
-CC1_FLAGS	equ	-2	; byte: symbol flags, AX|8 (8 = communal, 4 = local LCOMDEF, @022CA); stored at the symbol's +0Eh (@02384)
-CC1_KIND	equ	-6	; the communal's data type: segment entry of a type index <= 60h, else type-63h: FFFEh far, FFFFh near (@022F9-@02309); to symbol +0 and communal record +4
-CC1_SIZE_LOW	equ	-8	; low word of the communal size (count * element size for far, F_LXMUL@ @02354); to communal record +6 (@023C4)
-CC1_SIZE_HIGH	equ	-0Ah	; high word of the communal size (@0235C); to communal record +8 (@023CB)
+; P1_COMDEF_NAMES frame: push bp / mov bp,sp / sub sp,0Ah; entered by jmp from READ_COMDEF (AX=0) and LCOMDEF (AX=4), left by jmp LEAVE_REST_OF_RECORD.
+CC1_FLAGS	equ	-2	; byte: symbol flags, AX|8 (8 = communal, 4 = local LCOMDEF); stored in SY_FLAGS
+CC1_KIND	equ	-6	; the communal's data type: segment entry of a type index <= 60h, else type-63h: FFFEh far, FFFFh near; to SY_SEGMENT and CM_SEGMENT
+CC1_SIZE_LOW	equ	-8	; low word of the communal size (count * element size for far, F_LXMUL@); to CM_SIZE
+CC1_SIZE_HIGH	equ	-0Ah	; high word of the communal size; to CM_SIZE's high word
 ; P1_COMDEF_NAMES: (READ_COMDEF, AX 0; LCOMDEF, AX 4) the communal names of a COMDEF or
 ; LCOMDEF record: a symbol for each (flag 8) and a COMMUNAL_REC per defining module; a name
 ; already communal with a typed (segment) kind given now as far/near, or the reverse, gives
@@ -2253,9 +2260,9 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	shl	di, 1	;@0243E
 	LOADSEG	es, <di+SYMBOL_POOL_SEGS>	;@02440
 	pop	di	;@02444
-	test	byte ptr es:[di+SY_FLAGS], 18h	;@02445
+	test	byte ptr es:[di+SY_FLAGS], SYF_COMMUNAL or SYF_EXTERNAL	;@02445
 	je	@@18	;@0244A
-	test	byte ptr es:[di+SY_FLAGS], 8	;@0244C
+	test	byte ptr es:[di+SY_FLAGS], SYF_COMMUNAL	;@0244C
 	jne	@@22	;@02451
 	jmp	@@14	;@02453
 @@22:	cmp	word ptr [bp+CC1_KIND], -2	;@02456

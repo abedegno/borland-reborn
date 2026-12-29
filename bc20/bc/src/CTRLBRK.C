@@ -4,6 +4,7 @@
    breakPressed() and stop by themselves. */
 #include <dos.h>
 #include "KEYS.H"
+#include "HELPNUMS.H"
 #include "VECTORS.H"
 #include "VIDEO.H"
 
@@ -13,7 +14,6 @@
 #define BREAK_FLAG	0x71		/* its top bit: Ctrl-Break was pressed */
 
 #define KEY_CTRL_C	3
-#define HELP_BREAK	11		/* helpNumber */
 
 int abortPending = 0;			/* 1: the user stopped a DOS call that failed; 2: DOSVIDEO.ASM goes back for it */
 int abortError = 0;			/* and its error */
@@ -82,7 +82,7 @@ void releaseBreak(int switchDos)
 int breakPressed(void)
 {
 	statusText = statusForState();
-	helpNumber = HELP_BREAK;
+	helpNumber = HC_PROGRESS_WINDOW;
 	if ((PEEK_KEY() & 0xFF) == KEY_CTRL_C || stopSeen) {
 		READ_KEY();
 		stopSeen = 0;

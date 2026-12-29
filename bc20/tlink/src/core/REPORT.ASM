@@ -5,12 +5,12 @@
 
 CODE_BEGIN
 ; FORMAT_TEXT: a small printf: format string and arguments into a buffer.
-; FORMAT_TEXT frame: pops its far return address into AX:DX before push bp / mov bp,sp / sub sp,6, so the arguments start at [bp+2]; called as far (push cs / call) from REPORT @0BF15-@0BF20; frees its variable arguments itself (mov sp,ax at @0BE6F).
-FMT_RETURN_IP	equ	-6	; return offset popped on entry (@0BDE9), pushed back for the retf (@0BE60)
-FMT_RETURN_CS	equ	-4	; return segment popped on entry (@0BDEC, @0BE63)
-FMT_ARG_OFFSET	equ	-2	; BP-relative offset of the next argument, from 0Ah; +4 after %s, +2 after %d/%x (@0BDEF, @0BE2B); gives the new SP at the end (@0BE66)
-FMT_DEST	equ	2	; argument: far pointer to the output buffer (76C0h, @0BDF4)
-FMT_FORMAT	equ	6	; argument: far pointer to the format string (MESSAGE_TEXT's result, @0BDF7)
+; FORMAT_TEXT frame: pops its far return address into AX:DX before push bp / mov bp,sp / sub sp,6, so the arguments start at [bp+2]; called as far (push cs / call) from REPORT; frees its variable arguments itself (mov sp,ax ).
+FMT_RETURN_IP	equ	-6	; return offset popped on entry, pushed back for the retf
+FMT_RETURN_CS	equ	-4	; return segment popped on entry
+FMT_ARG_OFFSET	equ	-2	; BP-relative offset of the next argument, from 0Ah; +4 after %s, +2 after %d/%x; gives the new SP at the end
+FMT_DEST	equ	2	; argument: far pointer to the output buffer (MESSAGE_LINE)
+FMT_FORMAT	equ	6	; argument: far pointer to the format string (MESSAGE_TEXT's result)
 ifdef	IDE
 FORMAT_TEXT:	pop	ax	;+B5F6
 	pop	dx	;+B5F7
@@ -98,8 +98,8 @@ endif
 	push	cx	;@0BE71
 	push	bx	;@0BE72
 	retf	;@0BE73
-; MESSAGE_TEXT frame: push bp / mov bp,sp, no locals; ret 2. REPORT pushes the number (@0BEF0-@0BEF4).
-MT_NUMBER	equ	4	; argument: the message number (@0BE81)
+; MESSAGE_TEXT frame: push bp / mov bp,sp, no locals; ret 2. REPORT pushes the number.
+MT_NUMBER	equ	4	; argument: the message number
 ; MESSAGE_TEXT: the far address (DX:AX) of message number [bp+MT_NUMBER] in TLDATA's table.
 MESSAGE_TEXT:	push	bp	;@0BE74
 	mov	bp, sp	;@0BE75
@@ -144,14 +144,14 @@ ERROR:	mov	ax, 1	;@0BE96
 ; WARNING: report the message as a warning.
 WARNING:	mov	ax, 0	;@0BE9B
 	jmp	short REPORT	;@0BE9E
-; REPORT frame: pops its near return address into DX before push bp / mov bp,sp / sub sp,0Ch, so [bp+2] is the first argument; frees the caller's arguments itself (@0BF67-@0BF74); [bp-2], [bp-4] unused.
-RPT_SEVERITY	equ	-6	; AX on entry: 4 fatal, 1 error, 0 warning (@0BEAB, @0BEB4, @0BF5A)
-RPT_RETURN	equ	-8	; the return address popped on entry (@0BEAE), pushed back at the end (@0BF67)
-RPT_TEXT_SEG	equ	-0Ah	; segment of the message text (MESSAGE_TEXT, @0BEFA)
-RPT_TEXT_OFF	equ	-0Ch	; offset of the message text (@0BEF7)
-RPT_MESSAGE	equ	2	; argument: message number (pushed last by the caller, e.g. @008D7-@008DE) (@0BEF0)
-RPT_ARG_BYTES	equ	4	; argument: byte count of the arguments that follow (@0BEFD, @0BF0B, @0BF6A)
-RPT_ARGS	equ	6	; arguments for the message's format, copied to the stack for FORMAT_TEXT (@0BF00)
+; REPORT frame: pops its near return address into DX before push bp / mov bp,sp / sub sp,0Ch, so [bp+2] is the first argument; frees the caller's arguments itself; [bp-2], [bp-4] unused.
+RPT_SEVERITY	equ	-6	; AX on entry: 4 fatal, 1 error, 0 warning
+RPT_RETURN	equ	-8	; the return address popped on entry, pushed back at the end
+RPT_TEXT_SEG	equ	-0Ah	; segment of the message text (MESSAGE_TEXT)
+RPT_TEXT_OFF	equ	-0Ch	; offset of the message text
+RPT_MESSAGE	equ	2	; argument: message number (pushed last by the caller)
+RPT_ARG_BYTES	equ	4	; argument: byte count of the arguments that follow
+RPT_ARGS	equ	6	; arguments for the message's format, copied to the stack for FORMAT_TEXT
 ; REPORT: the common part of FATAL, ERROR and WARNING (AX: 4, 1 or 0).
 REPORT:	pop	dx	;@0BEA0
 	push	bp	;@0BEA1

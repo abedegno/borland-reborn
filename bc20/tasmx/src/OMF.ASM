@@ -99,14 +99,15 @@ FAR32_PTR_TYPE:	call	far ptr HANDLE_ADDRESS
 	ret
 
 ; FOR_EACH_MEMBER: walk the data stream of ES:BP, a structure's default-value data entry
-; (STRUCD_ITEM; first entry at +0Ch, linked through +2, both handles), calling for each entry one
-; handler of the five-word table at DS:SI chosen by its kind (+4): kind 2 [SI], 3 [SI+2], 7
-; [SI+4], 6 [SI+6], 1 [SI+8]; other kinds are skipped. The registers loaded for the handler depend
-; on the kind. A handler returning carry set stops the walk; nested structures are walked by
-; handlers that call FOR_EACH_MEMBER again (STRUC_HAS_DATA), not by this routine. Returns AX, DX =
-; the words at +10h and +12h of the data entry (its size, as OSEG_SIZE), ES:BP kept. The tables
-; follow DATA_VALUE_HANDLERS (MEMBER_INIT_ROUTINES to MEMBER_DATA_ROUTINES): SI =
-; MEMBER_INIT_ROUTINES and the seven after it.
+; (STRUCD_ITEM; first entry DLIST_FIRST, linked through OBJ_NEXT, both handles), calling for each
+; entry one handler of the five-word table at DS:SI chosen by its kind (OBJ_KIND): OBJK_DUP [SI],
+; OBJK_BYTES [SI+2], OBJK_ROOM [SI+4], OBJK_FIXUPS [SI+6], OBJK_DATA_LIST [SI+8]; other kinds are
+; skipped. The registers loaded for the handler depend on the kind. A handler returning carry set
+; stops the walk; nested structures are walked by handlers that call FOR_EACH_MEMBER again
+; (STRUC_HAS_DATA), not by this routine. Returns AX, DX = the data entry's size (DLIST_SIZE), ES:BP
+; kept. The tables follow
+; DATA_VALUE_HANDLERS (MEMBER_INIT_ROUTINES to MEMBER_DATA_ROUTINES): SI = MEMBER_INIT_ROUTINES and
+; the seven after it.
 FOR_EACH_MEMBER:	push	es
 	push	bp
 	mov	ax, word ptr es:[bp+DLIST_FIRST]
@@ -476,11 +477,11 @@ WRITE_LINNUM_ENTRY:	inc	ax
 	cmp	di, word ptr ds:[LINNUM_GROUP_INDEX]
 	jne	NEXT_LINNUM_RECORD
 
-; LINNUM_APPEND_ENTRY: add the line entry AX, BX (BX:DX with DX not 0) to the pending LINNUM
-; record: 4 bytes in a 94h record, or 6 bytes in a 95h record when DX is not 0; a record of the
-; other kind, or one with no room left, is flushed and a new one begun (NEXT_LINNUM_RECORD,
-; WRITE_LINNUM). On the 32-bit full-record path DI was already overwritten by the LES, so the new
-; record gets a wrong group index (an original bug).
+; LINNUM_APPEND_ENTRY: add the line entry AX, BX (BX:DX with DX not 0) to the pending LINNUM record:
+; 4 bytes in a 94h record, or 6 bytes in a 95h record when DX is not 0; a record of the other kind,
+; or one with no room left, is flushed and a new one begun (NEXT_LINNUM_RECORD, LINNUM_RECORD_FULL).
+; On the 32-bit full-record path DI was already overwritten by the LES, so the new record gets a
+; wrong group index (an original bug).
 LINNUM_APPEND_ENTRY:	mov	cx, word ptr ds:[OBJ_BUFFER_USED]
 	and	dx, dx
 	je	@@1
@@ -502,17 +503,17 @@ LINNUM_APPEND_ENTRY:	mov	cx, word ptr ds:[OBJ_BUFFER_USED]
 	les	di, dword ptr ds:[PENDING_RECORD_END]
 	add	cx, 3FCh
 	cmp	di, cx
-	ja	WRITE_LINNUM
+	ja	LINNUM_RECORD_FULL
 	stosw
 	mov	ax, bx
 	stosw
 	mov	word ptr ds:[PENDING_RECORD_END], di
 	ret
 
-; WRITE_LINNUM: the pending LINNUM record is full: DI reloaded with its group index
+; LINNUM_RECORD_FULL: the pending LINNUM record is full: DI reloaded with its group index
 ; (LINNUM_GROUP_INDEX), the record flushed and a new one begun for the same segment and group
 ; (NEXT_LINNUM_RECORD, BEGIN_LINNUM_RECORD).
-WRITE_LINNUM:	mov	di, word ptr ds:[LINNUM_GROUP_INDEX]
+LINNUM_RECORD_FULL:	mov	di, word ptr ds:[LINNUM_GROUP_INDEX]
 ; NEXT_LINNUM_RECORD: a line-number entry that does not fit the pending record (another segment SI
 ; or group DI, another offset size, or full): the pending record finished first
 ; (FLUSH_PENDING_RECORD).
@@ -705,8 +706,8 @@ WRITE_STACK_SYMBOL:	push	ax
 	stosw
 	jmp	OMF_END_RECORD
 ; WRITE_TYPE_NAME: Turbo Debugger's COMENT of class E6h, a structure's or record's name
-; (NOTE_STRUC_DEBUG_NAME: through entry 8 of the debug entry stream, or an object item of kind 16h):
-; the name AX, the type BP (low 12 bits) and class 7, no value.
+; (NOTE_STRUC_DEBUG_NAME: through entry 8 of the debug entry stream, or an object item of kind
+; OBJK_TYPE_NAME): the name AX, the type BP (low 12 bits) and class 7, no value.
 WRITE_TYPE_NAME:	push	ax
 	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
@@ -757,10 +758,10 @@ WRITE_PREDEFINED_TYPES:	mov	al, OMF_COMENT
 	ret
 
 ; WRITE_STRUCTURE_TYPE: Turbo Debugger's COMENT E3h type: the index BP, the name (handle AX, CL
-; characters), the word BX, code 20h (a structure or record, item kind 19h) and the word DX.
-; Called through SI by OBJ_WRITE_DEBUG, which loads this routine's offset,
-; after the type's member records (WRITE_RECORD_FIELD, WRITE_STRUC_MEMBER, END_STRUC_MEMBERS);
-; the routines after it write the other kinds.
+; characters), the word BX, code 20h (a structure or record, item kind OBJK_STRUC_TYPE) and the word
+; DX. Called through SI by OBJ_WRITE_DEBUG, which loads this routine's offset, after the type's
+; member records (WRITE_RECORD_FIELD, WRITE_STRUC_MEMBER, END_STRUC_MEMBERS); the routines after it
+; write the other kinds.
 WRITE_STRUCTURE_TYPE:	push	ax
 	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
@@ -779,8 +780,8 @@ WRITE_STRUCTURE_TYPE:	push	ax
 	mov	ax, dx
 	stosw
 	jmp	OMF_END_RECORD
-; WRITE_UNION_TYPE: a COMENT E3h type for a union (item kind 1Ah; WRITE_STRUCTURE_TYPE's code 20h is
-; a structure's): the index BP, the name AX, the word BX, code 21h and the word DX.
+; WRITE_UNION_TYPE: a COMENT E3h type for a union (item kind OBJK_UNION_TYPE; WRITE_STRUCTURE_TYPE's
+; code 20h is a structure's): the index BP, the name AX, the word BX, code 21h and the word DX.
 WRITE_UNION_TYPE:	push	ax
 	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
@@ -799,8 +800,8 @@ WRITE_UNION_TYPE:	push	ax
 	mov	ax, dx
 	stosw
 	jmp	OMF_END_RECORD
-; WRITE_NEAR_PTR_TYPE: a COMENT E3h type for a near pointer (item kind 1Bh): index BP, no name, size
-; 2, code 15h, to the type BX.
+; WRITE_NEAR_PTR_TYPE: a COMENT E3h type for a near pointer (item kind OBJK_NEAR_PTR_TYPE): index
+; BP, no name, size 2, code 15h, to the type BX.
 WRITE_NEAR_PTR_TYPE:	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
 	mov	al, 40h
@@ -823,8 +824,8 @@ END_PTR_TYPE_RECORD:	and	ah, 0Fh
 	xor	al, al
 	stosb
 	jmp	OMF_END_RECORD
-; WRITE_FAR_PTR_TYPE: a COMENT E3h type for a far pointer (item kind 1Ch): index BP, no name, size
-; 4, code 16h, to the type BX.
+; WRITE_FAR_PTR_TYPE: a COMENT E3h type for a far pointer (item kind OBJK_FAR_PTR_TYPE): index BP,
+; no name, size 4, code 16h, to the type BX.
 WRITE_FAR_PTR_TYPE:	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
 	mov	al, 40h
@@ -846,7 +847,7 @@ WRITE_FAR_PTR_TYPE:	mov	al, OMF_COMENT
 	stosb
 	jmp	OMF_END_RECORD
 ; WRITE_NEAR32_PTR_TYPE: a COMENT E3h type for a 32-bit near pointer (NEW_OBJ_NEAR32_PTR_TYPE's item
-; kind 1Dh): index BP, no name, size 4, code 18h, to the type BX.
+; kind OBJK_NEAR32_PTR_TYPE): index BP, no name, size 4, code 18h, to the type BX.
 WRITE_NEAR32_PTR_TYPE:	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
 	mov	al, 40h
@@ -867,8 +868,8 @@ WRITE_NEAR32_PTR_TYPE:	mov	al, OMF_COMENT
 	xor	al, al
 	stosb
 	jmp	OMF_END_RECORD
-; WRITE_FAR32_PTR_TYPE: a COMENT E3h type for a 32-bit far pointer (item kind 1Eh): index BP, no
-; name, size 6, code 19h, to the type BX.
+; WRITE_FAR32_PTR_TYPE: a COMENT E3h type for a 32-bit far pointer (item kind OBJK_FAR32_PTR_TYPE):
+; index BP, no name, size 6, code 19h, to the type BX.
 WRITE_FAR32_PTR_TYPE:	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD
 	mov	al, 40h
@@ -889,8 +890,9 @@ WRITE_FAR32_PTR_TYPE:	mov	al, OMF_COMENT
 	xor	al, al
 	stosb
 	jmp	OMF_END_RECORD
-; WRITE_ARRAY_TYPE: a COMENT E3h type for an array (item kind 1Fh): index BP, no name, the count AX,
-; then code 1Ah and the type BX, or for a count above 0FFFFh code 1Bh, the high word DX and BX.
+; WRITE_ARRAY_TYPE: a COMENT E3h type for an array (item kind OBJK_ARRAY_TYPE): index BP, no name,
+; the count AX, then code 1Ah and the type BX, or for a count above 0FFFFh code 1Bh, the high word
+; DX and BX.
 WRITE_ARRAY_TYPE:	push	ax
 	mov	al, OMF_COMENT
 	call	OMF_BEGIN_RECORD

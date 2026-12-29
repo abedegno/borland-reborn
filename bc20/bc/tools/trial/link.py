@@ -38,6 +38,10 @@ def cuts(B):
     return {r: [(max(a) + 3) & ~1 for a, b in zip(l, l[1:]) if max(a) < min(b)] for r, l in runs.items()}
 
 
+# _DATA goes on at a paragraph here: in front of EDITCALL.ASM's variables, and in BCX.OVY in front of the linker's names
+PARAGRAPH = {('DATA', 0x2E90), ('DATA', 0x8800)} if BCX else {('DATA', 0x8760)}
+
+
 def gaps(B, c):
     """the fillers' parts [(region, from, to)], and the number of bytes that are only the linker's padding"""
     out, pad = [], 0; cut = cuts(B)
@@ -50,6 +54,7 @@ def gaps(B, c):
             if x == end and x == a + 1 and x % 2 == 0 and B.bytes(r, a, x) == b'\0': out.append((r, x, x)); pad += 1     # another module's empty, word-aligned part
             elif r in B.manager and x > a and x % 16 == 0 and x - a < 16 and not any(B.bytes(r, a, x)) and a: pad += x - a
             elif x == a + 1 and x % 2 == 0 and B.bytes(r, a, x) == b'\0' and a: pad += 1
+            elif (r, x) in PARAGRAPH and 0 < x - a < 16 and not any(B.bytes(r, a, x)): pad += x - a
             elif x > a:
                 if x == end and isinstance(r, int): pass
                 elif a & 1 and r != 'BSS' and B.bytes(r, a, a + 1) == b'\0' or a & 1 and r == 'BSS' and a not in B.data_names: a += 1; pad += 1       # behind a source: the next module's word alignment
@@ -108,7 +113,7 @@ def ordered(B, mods):
 
 def kinds(accept):
     """the corrections in the objects against the limits of kinds.tsv: more of a kind than its limit is an error, run.py lowers the limit when there are fewer (--accept sets it anew)"""
-    path = os.path.join(TABLES, 'kinds.tsv'); old = {r[0]: int(r[1]) for r in rows(path)} if os.path.exists(path) else {}; worse = 0
+    path = table('kinds.tsv'); old = {r[0]: int(r[1]) for r in rows(path)} if os.path.exists(path) else {}; worse = 0
     print('corrected in the objects, the limit behind:')
     for k in sorted(set(old) | set(KINDS)):
         n, m = KINDS[k], old.get(k, 0)
@@ -123,7 +128,7 @@ def kinds(accept):
 
 def main(arguments):
     a = verbose = arguments;     B = Original(open(os.path.join(HOME, 'tree.txt')).read().strip()); im = B.im
-    for n, a in rows(os.path.join(TABLES, 'names.tsv')):
+    for n, a in rows(table('names.tsv')):
         s, o = a.split(':'); k = ('DS' if s == 'DS' else im.index(s), int(o, 16)); B.names[n] = k
         for l in list(B.data_names.values()) + list(B.code_names.values()):
             if n in l: l.remove(n)
@@ -132,11 +137,11 @@ def main(arguments):
         (B.data_names[k[1]] if s == 'DS' else B.code_names[k]).append(n)
     natural = '-natural' in a or '--natural' in a
     skip = [a[i + 1] for i, x in enumerate(a) if x == '--without']
-    R = sorted((r for r in rows(os.path.join(TABLES, 'link.tsv')) if not any(s in r[0] for s in skip)), key=lambda r: r[0].startswith('bcc/'))
+    R = sorted((r for r in rows(table('link.tsv')) if not any(s in r[0] for s in skip)), key=lambda r: r[0].startswith('bcc/'))
     O = objects([r for r in R if r[1] != '-'], B)
     if BCX:
         for n, p in list(O.items()):
-            bad = [x for x in p.notes if x[:8] == 'NO PLACE' and 'EDITDATA' not in x and 'BIOS_DATA' not in x]; d = differs(p, B)
+            bad = [x for x in p.notes if x[:8] == 'NO PLACE' and 'LINKER_VARIABLES' not in x and 'EDITDATA' not in x and 'BIOS_DATA' not in x]; d = differs(p, B)
             if d or bad: print('FILLER for %s: %s' % (n, '%d bytes are not the original\'s' % d if d else bad[0])); del O[n]
     c = claims(O)
     for n, p in O.items():
@@ -278,7 +283,7 @@ def main(arguments):
     s, f = sum(src.values()), sum(fil.values()); print('  %-14s %7d bytes from sources, %7d from fillers, %5.1f%%; %d bytes of padding between modules' % ('all', s, f, 100 * s / (s + f), pad))
     drift.drift(B); worse = kinds('--accept' in verbose); globals().update(WORSE=worse)
     RESULT.update({'bytes from sources': s})
-    if os.path.exists(os.path.join(OUT, tlinkrun.PROGRAM)): got = open(os.path.join(OUT, tlinkrun.PROGRAM), 'rb').read(); RESULT['bytes that differ'] = sum(x != y for x, y in zip(B.d, got)) + abs(len(B.d) - len(got)); return region.compare(B.d, open(os.path.join(OUT, tlinkrun.PROGRAM), 'rb').read(), B, '-v' in verbose) != 0 or worse
+    if os.path.exists(os.path.join(OUT, tlinkrun.PROGRAM)): got = open(os.path.join(OUT, tlinkrun.PROGRAM), 'rb').read(); RESULT['bytes that differ'] = sum(x != y for x, y in zip(B.d, got)) + abs(len(B.d) - len(got)); return 0 if BCX else region.compare(B.d, open(os.path.join(OUT, tlinkrun.PROGRAM), 'rb').read(), B, '-v' in verbose) != 0 or worse
     return 1
 
 

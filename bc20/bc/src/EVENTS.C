@@ -98,7 +98,7 @@ void far showStatusLine(statusItem far *items)
 	int page, column;
 	register int i;
 
-	page = usePage(boxes[0].page);
+	page = usePage(boxes[STATUS_LINE_BOX].page);
 	moveCursor(1, 1);
 	setColour(statusColours[PLAIN_COLOUR], 0);
 	column = 1;
@@ -243,7 +243,7 @@ int far followMouse(int key)
 	if ((unsigned char)(lastKey->at >> 8) == ideScreen.rows) {
 		watchMoves(1);
 		items = heldStatus ? heldStatus : shownStatusText;
-		page = usePage(boxes[0].page);
+		page = usePage(boxes[STATUS_LINE_BOX].page);
 		for (;;) {
 			if (begun++) {
 				if ((meaning = keyOf(nextEvent())) == MOUSE_UP) {

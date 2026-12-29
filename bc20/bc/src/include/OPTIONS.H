@@ -25,6 +25,10 @@ extern char linkCaseExports;                      /* 249 */
 extern char linkWarnNoStack;                      /* 247 */
 extern int checkAutoDependencies;                 /* 203 */
 extern int stopAfter;                             /* 201 */
+#define STOP_AT_WARNINGS	0		/* Break make on: Warnings, */
+#define STOP_AT_ERRORS	1		/* Errors, */
+#define STOP_AT_FATAL	2		/* Fatal errors, */
+#define STOP_BEFORE_LINK	3		/* Link */
 extern int alwaysCpp;                             /* 299 */
 extern int autoSaveFiles;                         /* 401 */
 extern int autoSaveEnvironment;                   /* 406 */

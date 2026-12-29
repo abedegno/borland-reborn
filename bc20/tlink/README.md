@@ -161,7 +161,7 @@ data in its own segment (CODE0) is a name, so TASM and TLINK work out the value 
 ends up.
 - 45 operands that gave data in CODE0 as a number use the table's name plus an offset
   (`offset EXTENSIONS+8`, `offset BUILTIN_SYMBOLS+0B6h`, `cs:DEF_CHAR_CLASSES[bx]`, ...); new
-  labels: TYPE_COUNT_BYTES, E6_EXTRA_LENGTHS, FIXUP_TARGET_FORMATS, COVERAGE_KIND_TABLE,
+  labels: TYPE_COUNT_BYTES, E6_EXTRA_LENGTHS, FIXUP_TARGET_FORMATS, COMMON_SEGDEFS,
   DEBUG_TYPE_TABLE, OSFIXUP_NAME_SLOTS, PATH_PREFIX.
 - The two tables of pointers that were bytes are `dw` lists: DEF_KEYWORDS (each entry points at
   its name, DEF_KEYWORD_NAMES+n) and PREDEFINED_NAMES (BUILTIN_SYMBOLS+n and the variable that

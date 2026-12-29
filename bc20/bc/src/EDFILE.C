@@ -15,7 +15,6 @@
 
 #define MOST_BLOCKS	824		/* all texts together have no more pieces */
 
-/* that they are here, and in this order, is inferred from the places and the names */
 int closingAll;				/* above 0 while all windows are closed */
 int namesUsed;				/* how many names newNoName() has given */
 int editBlocksLeft;

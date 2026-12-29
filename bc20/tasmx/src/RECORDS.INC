@@ -24,10 +24,10 @@ SYM_NAME_LENGTH	equ	6	; The name's length, a byte.
 ; EQU, 0Dh record, 0Eh alias, 0Fh a label kept per source place, 10h a segment named only in a GROUP
 ; so far, 20h..3Fh labels and variables (the low 4 bits their type code).
 SYM_KIND	equ	7
-; SYM_NUMBER: The symbol's index in the object module, in the low 13 bits (SET_SYMBOL_NUMBER). Bit
-; 15 (+1 bit 7): one more character of the name is stored (SYMBOL_NAME_TEXT); bit 13 referenced by a
+; SYM_DEBUG_TYPE: The symbol's debug type index, in the low 13 bits (SET_SYMBOL_DEBUG_TYPE). Bit 15
+; (+1 bit 7): one more character of the name is stored (SYMBOL_NAME_TEXT); bit 13 referenced by a
 ; fixup, bit 14 PUBLICDLL.
-SYM_NUMBER	equ	8
+SYM_DEBUG_TYPE	equ	8
 ; SYM_SCOPE: The procedure whose local scope (@@ names) the symbol belongs to, 0 for a global name
 ; (NEW_SYMBOL: DX, compared by HASH_LOOKUP).
 SYM_SCOPE	equ	0Ah
@@ -93,8 +93,8 @@ FIELD_RECORD	equ	10h	; Its record's data block (REC_*; DEFINE_FIELD_SYMBOL: AX),
 ; EQU_VALUE: Kind 0Ch, numeric EQU: its value, kept as a VALUE_* record in the symbol itself
 ; (STORE_EQUATE_VALUE, LOAD_EQUATE_VALUE: DI = 0Eh).
 EQU_VALUE	equ	0Eh
-; STRUC_NEAR32_PTR_TYPE: A structure's object data list (its STRUCD_ITEM: a kind 1 item from
-; NEW_DATA_ENTRY with AX 0, which STRUC_DATA_ITEM returns; not the kind 3 structure symbol): the
+; STRUC_NEAR32_PTR_TYPE: A structure's object data list (its STRUCD_ITEM: a kind OBJK_DATA_LIST item
+; from NEW_DATA_ENTRY with AX 0, which STRUC_DATA_ITEM returns; not the KIND_STRUCTURE symbol): the
 ; debug type index of a near 32-bit pointer to it (NEAR32_PTR_TYPE), made once.
 STRUC_NEAR32_PTR_TYPE	equ	0Ah
 STRUC_SIZE	equ	10h	; Its size in bytes, low word (STRUCTURE_SIZE).
@@ -107,9 +107,9 @@ STRUC_FAR32_PTR_TYPE	equ	1Ah	; The debug type index of a far 48-bit pointer to i
 ; DEFINE_PLACE_LABEL, LABEL_DEFINED_HERE): its first instance block (INST_*) (inferred).
 MLABEL_FIRST	equ	0Eh
 MLABEL_CURRENT	equ	10h	; The instance block of the current place (inferred).
-; An instance block of a kind 0Fh label.
-; INST_SOURCE: An instance of a kind 0Fh label (2 paragraphs, SYMBOL_POOL_ALLOC): the source record
-; of the line that defined it (SCOPE_START_SOURCE) (inferred).
+; An instance block of a KIND_PLACE_LABEL symbol.
+; INST_SOURCE: An instance of a KIND_PLACE_LABEL symbol (2 paragraphs, SYMBOL_POOL_ALLOC): the
+; source record of the line that defined it (SCOPE_START_SOURCE) (inferred).
 INST_SOURCE	equ	0
 INST_LINE	equ	2	; That line (SCOPE_START_LINE).
 INST_NEXT	equ	4	; The next instance, later in the source.
@@ -126,7 +126,7 @@ DATA_LINE	equ	2	; That line (SOURCE_LINE_NUMBER).
 ; DATA_NEXT: The block of the next definition in the source, for a symbol defined again (an =
 ; equate, ASSUME) (VALUE_BLOCK_LINK).
 DATA_NEXT	equ	4
-DATA_FLAGS	equ	6	; Bit 0: defined (the _2 entries of DEFINE_*_SYMBOL, IS_MACRO_WITH_BODY).
+DATA_FLAGS	equ	6	; Bit 0: defined (IS_MACRO_WITH_BODY).
 ; DATA_VALUE_REC: A register (its ASSUME) or = equate: the value, a VALUE_* record
 ; (DEFINE_SEGREG_ASSUME, DEFINE_EQUALS_VALUE: DI = 8).
 DATA_VALUE_REC	equ	8
@@ -150,8 +150,8 @@ ALIAS_SYMBOL	equ	8	; An alias's (EQU of a symbol's name) data: the symbol it sta
 ; Lists hung off symbol data blocks (one paragraph each, ALLOC_SYMBOL_DATA).
 MPARAM_NEXT	equ	0	; A macro's dummy argument or LOCAL name (one paragraph, ADD_MACRO_NAME): the next one.
 MPARAM_SYMBOL	equ	2	; Its name symbol.
-MPARAM_TEXT	equ	4	; During an expansion, the handle of the text it stands for (inferred).
-MPARAM_TEXT_LENGTH	equ	6	; The length of that text, cleared when made (inferred).
+MPARAM_TEXT	equ	4	; During an expansion, the handle of the text it stands for.
+MPARAM_TEXT_LENGTH	equ	6	; The length of that text, cleared when made.
 MPARAM_LOCAL	equ	8	; 1 for a LOCAL name, 0 for a dummy argument.
 MBODY_NEXT	equ	0	; A block of a macro body (one paragraph, MACRO_STORE_LINE): the next block.
 MBODY_COUNT	equ	2	; The lines it holds, up to 4.
@@ -184,7 +184,7 @@ OPND_SIZE	equ	0
 ; OPND_RELOC: The kind of address: low 3 bits (3 relative to a segment, 4 ...); 10h for a far label
 ; (size 89h, FAR), the label in OPND_FAR_LABEL (TERM_KIND_OF_AX).
 OPND_RELOC	equ	1
-OPND_TYPE	equ	2	; The type symbol: a structure for size 8Ah (OPERAND_DOT_MEMBER), a label's type (inferred).
+OPND_TYPE	equ	2	; The type symbol: a structure for size 8Ah (OPERAND_DOT_MEMBER), a label's type.
 OPND_FLAGS	equ	4	; Flags; 0C0h the register bits tested after RESOLVE_OPERAND.
 ; OPND_STATE: Bits 0-1: the address size, 1 for 16-bit (SMALL) and 2 for 32-bit (LARGE), moved to
 ; bits 2-3 for a memory operand (MAKE_MEMORY_OPERAND); bit 4: OFFSET pending (OFFSET_OPERAND;
@@ -193,31 +193,31 @@ OPND_FLAGS	equ	4	; Flags; 0C0h the register bits tested after RESOLVE_OPERAND.
 ; and OPND_PTR_TYPE; bit 7: written in square brackets (OPERAND_MARK_BRACKETED).
 OPND_STATE	equ	5
 OPND_SYMBOL	equ	6	; The undefined symbol the operand refers to, zero when none (CHECK_UNDEFINED_OPERAND).
-; OPND_NUMBER_NAME: With OPNDF_NUMBER_IS_TEXT (TERM_DIGIT_NAME): the kind 0Bh symbol whose name is
-; the number's text, read back by the NUMBER_VALUE routines (DATA_ITEM_DB, DD, DQ, DF, DT) or listed
-; as text.
+; OPND_NUMBER_NAME: With OPNDF_NUMBER_IS_TEXT (TERM_DIGIT_NAME): the KIND_DIGIT_NAME symbol whose
+; name is the number's text, read back by the NUMBER_VALUE routines (DATA_ITEM_DB, DD, DQ, DF, DT)
+; or listed as text.
 OPND_NUMBER_NAME	equ	8
 OPND_VALUE	equ	0Ah	; The value, low word (NEW_OPERAND_AX_DX: AX).
 OPND_VALUE_HIGH	equ	0Ch	; The value, high word (DX).
-OPND_BASE	equ	0Eh	; The base register's symbol (a register number from FIRST_REGISTER_SYMBOL) (inferred).
-OPND_SCALE	equ	10h	; The index register's multiplier, 1 when cleared (inferred).
-OPND_INDEX	equ	12h	; The index register's symbol (inferred).
-OPND_OVERRIDE	equ	14h	; The segment register symbol of a "segment:" override (EXPR_SEGMENT_OVERRIDE) (inferred).
-; OPND_FIELD_16: The segment part of a seg:offset pointer as a number (OPERAND_TO_POINTER; a segment
-; or group there goes to OPND_FRAME): the segment word of a far address (EMIT_FAR_16, EMIT_FAR_32),
-; SEG's value (EVAL_SEG), listed as +n after the frame name (WRITE_FRAME_NAME); carried by
-; additions, folded into the offset *16 by subtraction.
-OPND_FIELD_16	equ	16h
+OPND_BASE	equ	0Eh	; The base register's symbol (a register number from FIRST_REGISTER_SYMBOL).
+OPND_SCALE	equ	10h	; The index register's multiplier, 1 when cleared.
+OPND_INDEX	equ	12h	; The index register's symbol.
+OPND_OVERRIDE	equ	14h	; The segment register symbol of a "segment:" override (EXPR_SEGMENT_OVERRIDE).
+; OPND_SEGMENT_VALUE: The segment part of a seg:offset pointer as a number (OPERAND_TO_POINTER; a
+; segment or group there goes to OPND_FRAME): the segment word of a far address (EMIT_FAR_16,
+; EMIT_FAR_32), SEG's value (EVAL_SEG), listed as +n after the frame name (WRITE_FRAME_NAME);
+; carried by additions, folded into the offset *16 by subtraction.
+OPND_SEGMENT_VALUE	equ	16h
 OPND_FRAME	equ	18h	; The frame of an address: its group, or its segment (SEGMENT_FRAME; LABEL_LOCATION: DI).
 OPND_SEGMENT	equ	1Ah	; The segment of an address (LABEL_LOCATION: SI).
-OPND_PTR_TYPE	equ	1Ch	; The type symbol given by PTR or SHORT, 0 for a plain size (INHERIT_TYPE) (inferred).
+OPND_PTR_TYPE	equ	1Ch	; The type symbol given by PTR or SHORT, 0 for a plain size (INHERIT_TYPE).
 ; OPND_ASSUME_REG: With OPSTF_SEGMENT_PART: the segment register the address goes through (an
-; override's) (INHERIT_OVERRIDE) (inferred).
+; override's) (INHERIT_OVERRIDE).
 OPND_ASSUME_REG	equ	1Eh
-OPND_ASSUME_FRAME	equ	20h	; The frame that register is assumed to (a code label's LABEL_CS_FRAME) (inferred).
-OPND_ASSUME_SEGMENT	equ	22h	; The segment it is assumed to (a code label's LABEL_CS_SEGMENT) (inferred).
-OPND_VALUE_TOP	equ	24h	; A byte above the 32-bit value, which additions carry into (ADC) (inferred).
-OPND_PTR_SIZE	equ	25h	; The size code given by PTR or SHORT, with 80h (OPERAND_PTR_MASM; INHERIT_TYPE) (inferred).
+OPND_ASSUME_FRAME	equ	20h	; The frame that register is assumed to (a code label's LABEL_CS_FRAME).
+OPND_ASSUME_SEGMENT	equ	22h	; The segment it is assumed to (a code label's LABEL_CS_SEGMENT).
+OPND_VALUE_TOP	equ	24h	; A byte above the 32-bit value, which additions carry into (ADC).
+OPND_PTR_SIZE	equ	25h	; The size code given by PTR or SHORT, with 80h (OPERAND_PTR_MASM; INHERIT_TYPE).
 ; OPND_FAR_LABEL: With OPND_RELOC bit 4: the far label (size 89h) the operand was made from
 ; (TERM_KIND_OF_AX), which the encoder marks as referenced (MARK_REFERENCED).
 OPND_FAR_LABEL	equ	26h
@@ -260,10 +260,7 @@ SRC_HANDLE	equ	26h	; The DOS file handle (OPEN_SOURCE_FILE: BX).
 ; or an entry of a segment's data stream: the previous one in its list.
 OBJ_PREV	equ	0
 OBJ_NEXT	equ	2	; The next one.
-; OBJ_KIND: Its kind: an item's (0 segment, 8 dependency, 9 module, 0Ah group, 0Bh public, 0Ch
-; external, 0Dh communal, 0Eh MODEND, 10h DOSSEG, 11h INCLUDELIB, 12h PUBLICDLL, 13h public for a
-; fixup, 14h..16h local symbols, 1Ch..1Fh types), or a stream entry's (1 data, 2 DUP, 3 data, 6
-; fixups, 7 room).
+; OBJ_KIND: Its kind: an item's, or a stream entry's (OBJK_*, CONST.INC).
 OBJ_KIND	equ	4
 ; An object item (NEW_OBJ_ITEM), then the part of its kind (OBJ_KIND).
 OBJ_NAME_LENGTH	equ	5	; An item: the length of its name (NEW_OBJ_ITEM: CL).
@@ -271,7 +268,7 @@ OBJ_NAME	equ	6	; The handle of its name (NEW_OBJ_ITEM: AX).
 ; OBJ_INDEX: The index its record got in the object file (SEGDEF, GRPDEF, EXTDEF: OBJ_WRITE_SEGMENT,
 ; OBJ_WRITE_GROUP).
 OBJ_INDEX	equ	8
-OSEG_GROUP_NEXT	equ	0Ah	; A segment item (kind 0, NEW_OBJ_SEGMENT): the next segment item of its group (GROUP_ADD_SEGMENT).
+OSEG_GROUP_NEXT	equ	0Ah	; A segment item (kind OBJK_SEGMENT, NEW_OBJ_SEGMENT): the next segment item of its group (GROUP_ADD_SEGMENT).
 OSEG_FIRST	equ	0Ch	; The first entry of its data stream (SEGMENT_NEW_ENTRY).
 OSEG_LAST	equ	0Eh	; The last entry of its data stream.
 OSEG_SIZE	equ	10h	; Its size, low word (for SEGDEF: OBJ_WRITE_SEGMENT).
@@ -285,24 +282,24 @@ OSEG_ATTR	equ	19h	; Its attributes, as SEG_ATTR (NEW_OBJ_SEGMENT: DL).
 OSEG_SEARCH	equ	1Ah	; The entry FIXUP_IN_PLACE's search goes on from (FIXUP_LINK_NEXT).
 OSEG_PENDING	equ	1Ch	; Entries not yet in the stream (RESERVE_ENTRY; SEGMENT_FLUSH_PENDING).
 OSEG_FIXUPS	equ	1Eh	; The fixup block not yet in the stream (NEW_FIXUP_ENTRY; SEGMENT_FLUSH_FIXUPS).
-; OGRP_SEGMENTS: A group item (kind 0Ah): its first segment item, the rest linked through
+; OGRP_SEGMENTS: A group item (kind OBJK_GROUP): its first segment item, the rest linked through
 ; OSEG_GROUP_NEXT (GROUP_ADD_SEGMENT, OBJ_WRITE_GROUP).
 OGRP_SEGMENTS	equ	0Ah
-OEXT_TYPE	equ	0Ah	; An external item (kind 0Ch): its debug type index (NEW_OBJ_EXTERN: BP).
-OCOMM_TYPE	equ	0Ah	; A communal item (kind 0Dh): its debug type index (NEW_OBJ_COMM: BP).
+OEXT_TYPE	equ	0Ah	; An external item (kind OBJK_EXTERN): its debug type index (NEW_OBJ_EXTERN: BP).
+OCOMM_TYPE	equ	0Ah	; A communal item (kind OBJK_COMM): its debug type index (NEW_OBJ_COMM: BP).
 OCOMM_COUNT	equ	0Ch	; Its element count, low word (BX).
-OCOMM_COUNT_HIGH	equ	0Eh	; Its element count, high word (DX).
+OCOMM_COUNT_HIGH	equ	0Eh	; Its size in bytes, high word (DX).
 OCOMM_SIZE	equ	10h	; Its element size, low word (SI).
 OCOMM_SIZE_HIGH	equ	12h	; Its element size, high word (DI).
 OCOMM_FAR	equ	14h	; Nonzero for a FAR communal (CH; OBJ_WRITE_COMM).
-; OPUB_SEGMENT: A public item (kinds 0Bh, 12h, 13h; NEW_OBJ_PUBLIC_FIELDS): its segment item (BX), 0
-; for an absolute address.
+; OPUB_SEGMENT: A public item (kinds OBJK_PUBLIC, OBJK_PUBLICDLL, OBJK_PUBLIC_REF;
+; NEW_OBJ_PUBLIC_FIELDS): its segment item (BX), 0 for an absolute address.
 OPUB_SEGMENT	equ	0Ah
 OPUB_OFFSET	equ	0Ch	; Its offset, low word (SI).
 OPUB_OFFSET_HIGH	equ	0Eh	; Its offset, high word (DI).
 OPUB_GROUP	equ	10h	; Its group item (DX), the segment item itself when it has no group.
-OPUB_NUMBER	equ	12h	; The symbol's number (BP: SYM_NUMBER).
-ODEP_TIME	equ	0Ah	; A dependency item (kind 8): the file's time (NEW_OBJ_DEPENDENCY: BX).
+OPUB_TYPE	equ	12h	; Its debug type index (BP: SYM_DEBUG_TYPE).
+ODEP_TIME	equ	0Ah	; A dependency item (kind OBJK_DEPENDENCY): the file's time (NEW_OBJ_DEPENDENCY: BX).
 ODEP_DATE	equ	0Ch	; The file's date (DX).
 ; An entry of a segment's data stream (OBJ_ALLOC; linked from OSEG_FIRST).
 SENT_PARAS	equ	5	; A stream entry (OBJ_ALLOC): its size in paragraphs (OBJ_SHRINK).
@@ -326,7 +323,7 @@ ERR_ARG2	equ	0Ch	; Its second operand (DX).
 SSAVE_NEXT	equ	0	; The block of the enclosing structure, 0 for none (PUSH_STRUCTURE: STRUCTURE_STACK).
 SSAVE_LIST	equ	2	; The enclosing CURRENT_DATA_LIST (FINISH_STRUCTURE restores it).
 SSAVE_LOC	equ	4	; The enclosing location counter, a doubleword.
-SSAVE_MAX	equ	8	; The enclosing STRUC_MAX_MEMBER_SIZE, a doubleword.
+SSAVE_SIZE	equ	8	; The enclosing STRUC_SIZE_SO_FAR, a doubleword.
 SSAVE_UNION	equ	0Ch	; The enclosing STRUC_IS_UNION, a byte.
 ; A procedure save block (two paragraphs, OPEN_PROCEDURE; chained at PROC_STACK, freed by
 ; CLOSE_PROCEDURE).
@@ -337,6 +334,7 @@ PSAVE_LOCALS	equ	6	; Its PROC_LOCAL_SIZE, a doubleword.
 PSAVE_ARGS	equ	0Ah	; Its PROC_ARG_SIZE, a doubleword.
 PSAVE_LANG	equ	0Eh	; Its PROC_LANGUAGE_FLAGS, a byte.
 PSAVE_USES	equ	0Fh	; Its USES_COUNT, a byte; that many words of USES_REGISTERS follow from +10h (rep movsw).
+PSAVE_REGISTERS	equ	10h	; Those USES registers, a word each.
 ; A segment save block (one paragraph, SWITCH_SEGMENT; chained at SEGMENT_STACK, freed by
 ; CLOSE_SEGMENT).
 GSAVE_NEXT	equ	0	; The block of the segment further out, 0 for none (SWITCH_SEGMENT: SEGMENT_STACK).
@@ -357,6 +355,10 @@ PE_TEXT_LEN	equ	4	; Its length in the low 13 bits (SAVE_LINE_TEXT: CX); the high
 ; PE_FLAGS: 80h a location entry (PASS_ENTRY_LOCATION), else a state entry; 40h LINEF_KEEP_TEXT, 20h
 ; its bit 3 when made (PASS_ENTRY_ALLOC).
 PE_FLAGS	equ	5
+PEF_LOCATION	equ	80h	; It is a location entry.
+PEF_KEEP_TEXT	equ	40h	; The line's LINEF_KEEP_TEXT.
+PEF_HAS_CODE	equ	20h	; The line's LINEF_HAS_CODE.
+PEF_LENGTH	equ	1FFFh	; The length in the word at PE_TEXT_LEN.
 ; PE_LINE: The line number (SOURCE_LINE_NUMBER); in a state entry the start of the 0Dh-word copy of
 ; the state from SOURCE_LINE_NUMBER on.
 PE_LINE	equ	6
@@ -498,9 +500,9 @@ TBLK_END	equ	4
 ; DOS country information (int 21h function 38h, into COUNTRY_INFO by DOS_INIT).
 CTRY_DATE_SEP	equ	0Bh	; The date separator, replaced by "/" from DOS 2.11 up (DOS_INIT: DI; also read as COUNTRY_INFO+11).
 CTRY_TIME_SEP	equ	0Dh	; The time separator, replaced by ":" from DOS 2.11 up (DOS_INIT: DI; also read as COUNTRY_INFO+13).
-; A data list: a segment item (kind 0), a structure data entry (kind 1) or a DUP entry (kind
-; 2); they share these offsets (OSEG_FIRST..OSEG_FIXUPS), and code given any of them
-; (CURRENT_DATA_LIST) uses these names.
+; A data list: a segment item (kind OBJK_SEGMENT), a structure data entry (kind OBJK_DATA_LIST) or a
+; DUP entry (kind OBJK_DUP); they share these offsets (OSEG_FIRST..OSEG_FIXUPS), and code given any
+; of them (CURRENT_DATA_LIST) uses these names.
 ; DLIST_FIRST: The first entry of its stream (SEGMENT_NEW_ENTRY, FREE_OBJ_CHILDREN; FOR_EACH_MEMBER,
 ; WRITE_DUP_BLOCK walk it).
 DLIST_FIRST	equ	0Ch
@@ -509,48 +511,49 @@ DLIST_SIZE	equ	10h	; Its size, low word (SEGMENT_MOVE_TO raises it; a DUP entry'
 DLIST_SIZE_HIGH	equ	12h	; Its size, high word.
 DLIST_SEARCH	equ	1Ah	; The entry the end-of-pass replay's search goes on from (FIXUP_LINK_NEXT, SEGMENT_FLUSH_FIXUPS).
 DLIST_PENDING	equ	1Ch	; The entry not yet in the stream (RESERVE_ENTRY, STORE_DATA_BYTES, SEGMENT_FLUSH_PENDING).
-DLIST_FIXUPS	equ	1Eh	; The fixup block (kind 6) not yet in the stream (NEW_FIXUP_ENTRY, SEGMENT_FLUSH_FIXUPS).
-; A DUP entry (kind 2, 2 paragraphs; NEW_DUP_ENTRY): a data list (DLIST_*) of the block's items,
-; repeated.
+DLIST_FIXUPS	equ	1Eh	; The fixup block (kind OBJK_FIXUPS) not yet in the stream (NEW_FIXUP_ENTRY, SEGMENT_FLUSH_FIXUPS).
+; A DUP entry (kind OBJK_DUP, OBJK_DUP paragraphs; NEW_DUP_ENTRY): a data list (DLIST_*) of the
+; block's items, repeated.
 DUP_LOC	equ	6	; Its location, low word (NEW_DUP_ENTRY: BX; OBJ_WRITE_SEGMENT_DATA).
 DUP_LOC_HIGH	equ	8	; Its location, high word (DX).
 DUP_COUNT	equ	14h	; The repeat count, low word (NEW_DUP_ENTRY: SI; WRITE_DUP_BLOCK).
 DUP_COUNT_HIGH	equ	16h	; The repeat count, high word (DI).
-; A structure data entry (kind 1, 2 paragraphs; NEW_DATA_ENTRY): the STRUC_ fields, and where it
-; begins.
-STRUC_LOC	equ	6	; Its location in the enclosing data list, low word (NEW_DATA_ENTRY: BX; FOR_EACH_MEMBER kind 1).
+; A structure data entry (kind OBJK_DATA_LIST, OBJK_DUP paragraphs; NEW_DATA_ENTRY): the STRUC_
+; fields, and where it begins.
+STRUC_LOC	equ	6	; Its location in the enclosing data list, low word (NEW_DATA_ENTRY: BX; FOR_EACH_MEMBER kind OBJK_DATA_LIST).
 STRUC_LOC_HIGH	equ	8	; Its location, high word (NEW_DATA_ENTRY: DX).
-; A data entry (kind 3, STORE_DATA_BYTES) or room entry (kind 7, RESERVE_ENTRY) of a stream:
-; OBJ_ALLOC, SENT_PARAS paragraphs.
+; A data entry (kind OBJK_BYTES, STORE_DATA_BYTES) or room entry (kind OBJK_ROOM, RESERVE_ENTRY) of
+; a stream: OBJ_ALLOC, SENT_PARAS paragraphs.
 DENT_LOC	equ	8	; Its location, low word (STORE_DATA_BYTES, RESERVE_ENTRY: BX).
 DENT_LOC_HIGH	equ	0Ah	; Its location, high word (DX).
 ; DENT_COUNT: Its byte count (CX; TRIM_PENDING_DATA; WRITE_LIDATA_ZEROS for a room entry); a data
 ; entry's bytes follow at 0Eh.
 DENT_COUNT	equ	0Ch
-; An ORG entry (kind 0Fh, 2 paragraphs; SEGMENT_ORG_ENTRY) of a stream.
+DENT_BYTES	equ	0Eh	; The bytes themselves, for a data entry.
+; An ORG entry (kind OBJK_ORG, OBJK_DUP paragraphs; SEGMENT_ORG_ENTRY) of a stream.
 ORG_LOC	equ	6	; The new location, low word (SEGMENT_ORG_ENTRY: BX).
 ORG_LOC_HIGH	equ	8	; The new location, high word (DX).
-; A fixup block (kind 6; NEW_FIXUP_ENTRY, OBJ_ALLOC 0Dh or 2 paragraphs): 9-byte fixups (FIX_*) from
-; FIXB_FIRST to SENT_USED.
+; A fixup block (kind OBJK_FIXUPS; NEW_FIXUP_ENTRY, OBJ_ALLOC 0Dh or 2 paragraphs): 9-byte fixups
+; (FIX_*) from FIXB_FIRST to SENT_USED.
 ; FIXB_SEARCH: The offset of the fixup the end-of-pass replay compares next (FIXUP_FIND_BLOCK,
 ; FIXUP_NOT_FOUND); 0Ah when made.
 FIXB_SEARCH	equ	8
-FIXB_FIRST	equ	0Ah	; The first fixup (NEW_FIXUP_ENTRY; FOR_EACH_MEMBER kind 6 reads the one of a fixup entry).
+FIXB_FIRST	equ	0Ah	; The first fixup (NEW_FIXUP_ENTRY; FOR_EACH_MEMBER kind OBJK_FIXUPS reads the one of a fixup entry).
 ; A fixup in a fixup block (9 bytes; NOTE_DATA_FIXUP: CL, BX:DX, SI, DI).
 FIX_KIND	equ	0	; Its kind (CL), WRITE_FIXUP's DL (OBJ_WRITE_FIXUP).
 FIX_LOC	equ	1	; Its location, low word (BX).
 FIX_LOC_HIGH	equ	3	; Its location, high word (DX).
 FIX_FRAME	equ	5	; The object item of its frame (SI; OBJ_WRITE_FIXUP: its index to SI, its method to CL).
 FIX_TARGET	equ	7	; The object item of its target (DI; OBJ_WRITE_FIXUP: its index to DI, its method to CH).
-; A full entry of the line stream (object items of kind 4, STREAM_NOTE_LINE), at ES:SI past its 0
-; byte; the file item (kind 8) is at +0.
+; A full entry of the line stream (object items of kind OBJK_LINES, STREAM_NOTE_LINE), at ES:SI past
+; its 0 byte; the file item (kind OBJK_DEPENDENCY) is at +0.
 LNE_SEGMENT	equ	2	; The segment item (STREAM_NOTE_LINE: CX; OBJ_WRITE_LINE_DELTAS).
 LNE_GROUP	equ	4	; The group item (BP).
 LNE_OFFSET	equ	6	; The offset, low word (BX).
 LNE_OFFSET_HIGH	equ	8	; The offset, high word (DX).
 LNE_LINE	equ	0Ah	; The line (DI).
-; Entries of the debug entry stream (object items of kind 5, OBJ_DATA_ROOM), at ES:SI on the entry's
-; kind byte; WRITE_DEBUG_STREAMS calls their handlers.
+; Entries of the debug entry stream (object items of kind OBJK_DEBUG_STREAM, DEBUG_ENTRY_ROOM), at
+; ES:SI on the entry's kind byte; WRITE_DEBUG_STREAMS calls their handlers.
 DQC_TEXT	equ	1	; Kind 0, a ?DEBUG C record: the handle of its hex text (DEBUG_ENTRY_COMMENT: AX; STREAM_COMMENT).
 DQC_LENGTH	equ	3	; Its length, a byte (CL).
 DLINE_GROUP	equ	1	; Kind 2, a ?DEBUG line: the group item (STREAM_NOTE_QDEBUG_LINE: BP; STREAM_LINE).
@@ -585,28 +588,29 @@ DSYM_OFFSET	equ	6	; Kind 7: its offset, low word, WRITE_STACK_SYMBOL's BX (SI).
 DSYM_OFFSET_HIGH	equ	8	; Kind 7: its offset, high word (DI).
 ; Object items for Turbo Debugger's types and local symbols (NEW_OBJ_ITEM, then the part of the
 ; kind); +8 (OBJ_INDEX) holds their type index from BP.
-; OMEM_OFFSET: A structure member (kind 17h, NEW_OBJ_STRUC_MEMBER): its offset, low word (SI;
-; NOTE_DATA_DEBUG: AX).
+; OMEM_OFFSET: A structure member (kind OBJK_STRUC_MEMBER, NEW_OBJ_STRUC_MEMBER): its offset, low
+; word (SI;
+; NOTE_STRUC_MEMBER_DEBUG: AX).
 OMEM_OFFSET	equ	0Ch
 OMEM_OFFSET_HIGH	equ	0Eh	; Its offset, high word (DI).
-OFLD_WIDTH	equ	0Ch	; A record field (kind 18h, NEW_OBJ_RECORD_FIELD): its width in bits, a byte (BL: RFNODE_WIDTH).
-; OSTR_SIZE: A structure or record type (kind 19h) or union type (1Ah) (NEW_OBJ_STRUC_TYPE): its
-; size, low word (SI), WRITE_STRUCTURE_TYPE's BX.
+OFLD_WIDTH	equ	0Ch	; A record field (kind OBJK_RECORD_FIELD, NEW_OBJ_RECORD_FIELD): its width in bits, a byte (BL: RFNODE_WIDTH).
+; OSTR_SIZE: A structure or record type (kind OBJK_STRUC_TYPE) or union type (1Ah)
+; (NEW_OBJ_STRUC_TYPE): its size, low word (SI), WRITE_STRUCTURE_TYPE's BX.
 OSTR_SIZE	equ	0Ch
 OSTR_SIZE_HIGH	equ	0Eh	; Its size, high word (DI).
-OTYPE_COUNT	equ	6	; An array type (kind 1Fh, NEW_OBJ_ARRAY_TYPE): its element count, low word (AX), over OBJ_NAME.
-OTYPE_COUNT_HIGH	equ	8	; Its element count, high word (DX).
+OTYPE_SIZE	equ	6	; An array type (kind OBJK_ARRAY_TYPE, NEW_OBJ_ARRAY_TYPE): its size in bytes, low word (AX), over OBJ_NAME.
+OTYPE_SIZE_HIGH	equ	8	; Its size in bytes, high word (DX).
 ; OTYPE_INDEX: A pointer type (kinds 1Bh-1Eh) or array type: its own type index (SET_TYPE_INDEX:
 ; NEXT_TYPE_INDEX).
 OTYPE_INDEX	equ	14h
 OTYPE_BASE	equ	16h	; The type it points to, or the element type (BX).
-; OLOC_SEGMENT: A local symbol with an address (kind 14h, NEW_OBJ_STATIC_SYMBOL): its segment item
-; (BX; OBJ_WRITE_STATIC_SYMBOL).
+; OLOC_SEGMENT: A local symbol with an address (kind OBJK_STATIC_SYMBOL, NEW_OBJ_STATIC_SYMBOL): its
+; segment item (BX; OBJ_WRITE_STATIC_SYMBOL).
 OLOC_SEGMENT	equ	0Ah
 OLOC_OFFSET	equ	0Ch	; Kinds 14h and 15h: its offset, low word (SI).
 OLOC_OFFSET_HIGH	equ	0Eh	; Its offset, high word (DI).
 OLOC_GROUP	equ	10h	; Kind 14h: its group item, the segment item itself when none (DX).
-; The MODEND item (kind 0Eh, NEW_OBJ_MODEND), over the name fields.
+; The MODEND item (kind OBJK_MODEND, NEW_OBJ_MODEND), over the name fields.
 OMOD_TYPE	equ	5	; The MODEND type: 0, or 0C1h with a start address (CL; OBJ_WRITE_MODEND).
 OMOD_OFFSET	equ	6	; The start address, offset low word (BX).
 OMOD_OFFSET_HIGH	equ	8	; Its high word (DX).

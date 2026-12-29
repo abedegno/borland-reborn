@@ -9,7 +9,7 @@
 ;	1	left button down		4	right button down
 ;	2	left button up			8	right button up
 ;	3	left button down twice		0Ch	right button down twice
-; Movements are only reported while the left button is down, or when the IDE wants them.
+; Movements are only reported when the IDE wants them, and while the left button is down.
 
 	LOCALS
 ; what the driver tells in AX
@@ -28,7 +28,7 @@ STACK_SIZE	EQU	200h
 DGROUP	GROUP	_DATA
 _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	HAVEEXTENDED:BYTE	; not 0: protected mode
-	EXTRN	allMoves:WORD	; not 0: report every movement
+	EXTRN	allMoves:WORD	; not 0: report movements, too
 	EXTRN	buttonsSwapped:WORD	; not 0: the user has exchanged the buttons
 	EXTRN	doubleClickTime:WORD	; ticks
 	EXTRN	keyQueueBusy:WORD	; above 0: the timer does not collect keys
@@ -38,7 +38,9 @@ ownStack	DB	STACK_SIZE DUP (0)
 stackEnd	LABEL	WORD
 driverSS	DW	0
 driverSP	DW	0
-lastEvent	DW	0		; what the driver told when a button was last pressed, or twice pressed
+; bug (read, not run): lastEvent is only set by a press at the place of the press before it.  So the first double click
+; after the start, or the first with the other button, comes as two single ones
+lastEvent	DW	0		; what the driver told at that press
 lastTime	DD	0		; when that was
 lastPlace	DW	0		; and where
 _DATA	ENDS

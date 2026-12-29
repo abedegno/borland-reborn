@@ -69,7 +69,7 @@ GET_HEX_DIGIT:	call	GET_CHAR	;@003DF
 ; TEN: the word 10, GET_NUMBER's multiplier.
 TEN	db	0Ah, 0	;@003EB
 ; GET_NUMBER: a decimal number from the command line in BX; carry set when there is
-; none or it overflows.
+; none or it overflows (but 65536 gives 0, which for /P is no limit).
 GET_NUMBER:	xor	bx, bx	;@003ED
 	call	GET_CHAR	;@003EF
 	cmp	al, 30h	;@003F2
@@ -568,8 +568,8 @@ endif
 	call	ERROR	;@00904
 	jmp	@@1	;@00907
 @@107:	jmp	SHOW_SYNTAX	;@0090A
-; OPTION_CHAR_CLASS: a class for each character of the command line and TLINK.CFG (0: ends a
-; word, 1, 2: part of one, 3), then the configuration file's name, 'tlink.cfg'.
+; OPTION_CHAR_CLASS: the class of each character of the command line and TLINK.CFG, as NEXT_CMDLINE_CHAR gives it: 0 not
+; allowed, 1 a separator or the mark of an option, 2 part of a file name, 3 the end of a field; then the name 'tlink.cfg'.
 OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0	;@0090D
 	db	0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 2, 0, 2, 2, 2, 2, 2, 2, 2
 	db	0, 1, 3, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 0, 0, 0
@@ -577,14 +577,14 @@ OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,
 	db	2, 2, 2, 2, 2, 2, 2, 0, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
 	db	2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 2
 	db	2, 0, 'tlink.cfg', 0
-; READ_FIELD frame: push bp / mov bp,sp / sub sp,8Ah; register inputs BX, SI, DI saved to locals; 5 calls (@00B69-@00BCC). It reads one command-line field (TLINK.CFG first while CONFIG_FILE_STATE is FFh).
-RC_DEFAULT_LIST	equ	-2	; BX on entry: list whose first name gives a missing field its default name (OBJ_FILE_LIST, OUTPUT_NAME_LIST or 0, call sites @00B92/@00BA8); cleared once used (@00AA3, @00AAA)
-RC_DEFAULT_EXT	equ	-4	; SI on entry: CS address of the 4-byte default extension (10A1h etc., @00B61-@00BC4), copied after a name without one (@00AEE)
-RC_LIST_TAIL	equ	-6	; DI on entry: DS address of the field's list head (136h-13Eh); then the last name record, new ones are linked to it (@00A6C-@00A71)
-RC_EXT_ADDED	equ	-8	; byte: 1 once a default extension was appended (@00AFA); returned in BL (@00B0E), kept by the caller as OUTPUT_EXT_DEFAULTED (@00B99)
-RC_CFG_PATH	equ	-8Ah	; 82h-byte buffer: TLINK.CFG's path, from LOCATE_FILE or the program directory (FIND_PROGRAM_PATH), opened at @00A2E
+; READ_FIELD frame: push bp / mov bp,sp / sub sp,8Ah; register inputs BX, SI, DI saved to locals; 5 calls. It reads one command-line field (TLINK.CFG first while CONFIG_FILE_STATE is FFh).
+RC_DEFAULT_LIST	equ	-2	; BX on entry: list whose first name gives a missing field its default name (OBJ_FILE_LIST, OUTPUT_NAME_LIST or 0); cleared once used
+RC_DEFAULT_EXT	equ	-4	; SI on entry: CS address of the 4-byte default extension (in EXTENSIONS), copied after a name without one
+RC_LIST_TAIL	equ	-6	; DI on entry: DS address of the field's list head (OBJ_FILE_LIST to DEF_FILE_LIST); then the last name record, new ones are linked to it
+RC_EXT_ADDED	equ	-8	; byte: 1 once a default extension was appended; returned in BL, kept by the caller as OUTPUT_EXT_DEFAULTED
+RC_CFG_PATH	equ	-8Ah	; 82h-byte buffer: TLINK.CFG's path, from LOCATE_FILE or the program directory (FIND_PROGRAM_PATH)
 ; READ_FIELD: one comma-separated command field into a list of name records (DI = the
-; list head, 136h-13Eh; SI = CS address of the default extension; BX = a list whose first
+; list head, OBJ_FILE_LIST to DEF_FILE_LIST; SI = CS address of the default extension; BX = a list whose first
 ; name, up to its '.', is used when the field is empty, or 0). While CONFIG_FILE_STATE is
 ; FFh (TLINK.CFG not found yet, so it looks again on each call) it first looks for TLINK.CFG
 ; (LOCATE_FILE, then the program's directory on DOS 3+) and opens it as the response input.

@@ -6,13 +6,15 @@
 ; but some functions that it calls, and the IDE calls nothing else in it.
 
 	locals
+EDIT_VARIABLES	equ	1
 	include EDIT.INC
 
-_DATA	segment	word public 'DATA'
+_DATA	segment
 	public	editorWindow, editData, errorFrame
 editorWindow	dd	?		; the window of the call: offset and handle of its record
 editData	dd	?		; the word that has the segment of its data, see EDIT.INC
 errorFrame	dw	?		; BP of CallEditor, for EK_ERROR
+		dw	3 dup (?)	; to a full paragraph; nothing uses them
 	extrn	NOMEMORYMODE:word
 _DATA	ends
 

@@ -142,8 +142,7 @@ NUMBER_VALUE_QWORD:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah
 @@10:	mov	bx, NUMBER_BUFFER
 	ret
 ; NUMBER_VALUE_PWORD: the number (or quoted characters) at ES:DI, CX long, as a 3-word value at
-; NUMBER_BUFFER by its suffix
-; (B, Q or O, D, H; otherwise decimal); AH its sign; BX = NUMBER_BUFFER.
+; NUMBER_BUFFER by its suffix (B, Q or O, D, H; otherwise decimal); AH its sign; BX = NUMBER_BUFFER.
 NUMBER_VALUE_PWORD:	mov	byte ptr ds:[NUMBER_NEGATIVE], ah
 	mov	dx, 3
 	mov	al, byte ptr es:[di]
@@ -817,7 +816,9 @@ PARSE_REAL:	mov	dx, 4
 	jmp	NUMBER_RANGE_ERROR
 @@16:	mov	dx, 5
 	jmp	NUMBER_ILLEGAL
-; QUOTED_VALUE_LONG: a quoted string's characters as a DX-word number at NUMBER_BUFFER.
+; QUOTED_VALUE_LONG: a quoted string's characters as a DX-word number at NUMBER_BUFFER. bug (seen by
+; running): a minus sign only flips the top bit (SIGN_TOP_BIT) instead of negating the number: 'dq
+; -"ab"' gives 8000000000006162h.
 QUOTED_VALUE_LONG:	mov	bx, NUMBER_BUFFER
 	call	CLEAR_MULTIWORD
 	mov	ah, byte ptr es:[di]
@@ -843,8 +844,7 @@ QUOTED_VALUE_LONG:	mov	bx, NUMBER_BUFFER
 	pop	dx
 @@4:	jmp	SIGN_TOP_BIT
 ; CHECK_HEX_LENGTH: a DD hex real (R suffix) must have 8 digits (9 with a leading 0), else "Illegal
-; number";
-; then PARSE_HEX.
+; number"; then PARSE_HEX.
 CHECK_HEX_LENGTH:	mov	bl, 8
 	mov	al, byte ptr es:[di]
 	cmp	al, '0'
@@ -854,8 +854,7 @@ CHECK_HEX_LENGTH:	mov	bl, 8
 ; PARSE_HEX_LENGTH_FAIL: CHECK_HEX_LENGTH's failure: "Illegal number".
 PARSE_HEX_LENGTH_FAIL:	jne	PARSE_HEX_TO_NUMBER_ILLEGAL
 ; PARSE_HEX: the CX hex digits at ES:DI as a 32-bit number in DX:BX (SET_NUMBER); "Illegal number"
-; for a bad
-; digit, "Value out of range" on overflow.
+; for a bad digit, "Value out of range" on overflow.
 PARSE_HEX:	xor	dx, dx
 	xor	bx, bx
 @@1:	mov	al, byte ptr es:[di]
@@ -889,8 +888,7 @@ PARSE_HEX:	xor	dx, dx
 ; PARSE_HEX_TO_NUMBER_ILLEGAL: go on at NUMBER_ILLEGAL_LONG: a jump island placed after PARSE_HEX.
 PARSE_HEX_TO_NUMBER_ILLEGAL:	jmp	NUMBER_ILLEGAL_LONG
 ; PARSE_DECIMAL: the CX decimal digits at ES:DI as a 32-bit number in DX:BX (SET_NUMBER); "Illegal
-; number" for a
-; bad digit, "Value out of range" on overflow.
+; number" for a bad digit, "Value out of range" on overflow.
 PARSE_DECIMAL:	xor	bx, bx
 	xor	dx, dx
 @@1:	mov	al, byte ptr es:[di]
@@ -953,8 +951,7 @@ REAL_TO_FLOAT:	call	PARSE_REAL
 	or	byte ptr [bx+3], al
 	ret
 ; PARSE_OCTAL: the CX octal digits at ES:DI as a 32-bit number in DX:BX (SET_NUMBER); "Illegal
-; number" for a
-; bad digit, "Value out of range" on overflow.
+; number" for a bad digit, "Value out of range" on overflow.
 PARSE_OCTAL:	xor	bx, bx
 	xor	dx, dx
 @@1:	mov	al, byte ptr es:[di]
@@ -1080,12 +1077,13 @@ FIND_DOT:	push	di
 	pop	di
 	ret
 ; NUMBER_RANGE_ERROR_LONG, NUMBER_RANGE_ERROR, NUMBER_ILLEGAL_LONG, NUMBER_ILLEGAL: the number
-; parser's errors "Value out of range" and "Illegal number" (the _2 entries for a two-word number).
+; parser's errors "Value out of range" and "Illegal number" (the _LONG entries for a two-word
+; number).
 NUMBER_RANGE_ERROR_LONG:	mov	dx, 2
 NUMBER_RANGE_ERROR:	mov	cx, E_VALUE_OUT_OF_RANGE
 	jmp	short NUMBER_ERROR
 NUMBER_ILLEGAL_LONG:	mov	dx, 2
-NUMBER_ILLEGAL:	mov	cx, 4
+NUMBER_ILLEGAL:	mov	cx, E_ILLEGAL_NUMBER
 ; NUMBER_ERROR: the number parser's error CX: the DX words at NUMBER_BUFFER (and the byte after)
 ; cleared; then inside a trial parse the trial is given up (carry, SP from TRIAL_PARSE_SP), with
 ; ERRORS_HELD_OFF set it just returns, else ERROR_REPORT.
@@ -1326,8 +1324,7 @@ REAL_MULTIPLY:	push	bx
 	or	byte ptr [di+RW_SIGN], al
 @@2:	ret
 ; REAL_ROUND: add AX to the word at SI, the carry rippled through CX words; a carry out of the top
-; shifts
-; the mantissa at BX right (top bit set) and raises the exponent.
+; shifts the mantissa at BX right (top bit set) and raises the exponent.
 REAL_ROUND:	add	word ptr [si], ax
 @@1:	jae	@@3
 	dec	cx

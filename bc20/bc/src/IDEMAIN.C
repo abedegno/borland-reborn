@@ -190,7 +190,7 @@ int compileFile(char *name)
 		acceptAnyName = 1;
 		dropResults(1);
 		getLocalOptions(options);
-		expandMacrosIn(options, 7, 1);
+		expandMacrosIn(options, CUT_MACROS | CUT_DEPENDENCIES | OF_PROJECT, 1);
 		IDE_EXTRA_OPTIONS = options;
 		PCH_FILE_NAME = pchFileName;
 		if (currentFlagsOfItem() & ITEM_OVERLAY) inOverlay = 1;
@@ -240,7 +240,7 @@ int translateFile(char *name)
 				else deleteFile(TASM_SOURCE_NAME);
 			}
 			progressReady = 0;
-			prepareStatusWindow(1);
+			prepareStatusWindow(TO_COMPILE);
 			if (result) {
 				mistakesMade++;
 				messagesMade++;
@@ -258,7 +258,7 @@ int translateFile(char *name)
 			if (line[0] == 0 && !(currentFlagsOfItem() & OWN_OPTIONS) && (number = numberByTitle(title)) != NOT_THERE)
 				copyTranslatorsOptions(number, line);
 			copyText(shown, line);
-			expandMacrosIn(shown, 7, 0);
+			expandMacrosIn(shown, CUT_MACROS | CUT_DEPENDENCIES | OF_PROJECT, 0);
 			removeTitleTilde(title);
 			showStatusWindow();
 			clearPage();
@@ -271,7 +271,7 @@ int translateFile(char *name)
 			closeCompilation(result <= stopAfter ? 1 : 0);
 		}
 		progressReady = 0;
-		prepareStatusWindow(1);
+		prepareStatusWindow(TO_COMPILE);
 		if (result) {
 			mistakesMade++;
 			messagesMade++;
@@ -374,8 +374,8 @@ int compileOnTop(void)			/* the file of the editor on top */
 	closeMenus(-1);
 	name = fileOnTop();
 	progressReady = 0;
-	openProgress(1);
-	prepareStatusWindow(1);
+	openProgress(TO_COMPILE);
+	prepareStatusWindow(TO_COMPILE);
 	setCurrentItem(name);
 	result = translateFile(name);
 	showRoom();

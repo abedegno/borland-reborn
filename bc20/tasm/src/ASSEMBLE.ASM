@@ -886,7 +886,8 @@ RESTART_STATEMENT:	test	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jmp	RESTART_LINE
 @@1:	ret
 ; EMIT_PENDING_PROLOG: before the first instruction of a procedure that needs one
-; (PROCF_PROLOG_PENDING), emit its entry code (EMIT_PROLOG); zero flag when assembly goes on.
+; (PROCF_PROLOG_PENDING), emit its entry code (EMIT_PROLOG). Zero flag set: go on with the
+; statement; clear: skip it (a false conditional, or entry code queued to be assembled first).
 EMIT_PENDING_PROLOG:	call	DIRECTIVE_START
 	jne	@@1
 ; EMIT_PROLOG_IF_PENDING: EMIT_PENDING_PROLOG past its DIRECTIVE_START test (inferred).

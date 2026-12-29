@@ -88,7 +88,7 @@ LIST_INIT:	mov	word ptr ds:[LIST_SOURCE_NAME_PTR], di
 	mov	al, ' '
 	mov	cx, 8
 	rep stosb
-	call	LIST_GET_DATE
+	call	PUT_DATE
 	mov	al, ' '
 	stosb
 	call	PUT_TIME
@@ -354,8 +354,8 @@ LIST_TEXT:	mov	si, bx
 	call	EXPAND_TABS
 	call	BUFFER_SET_LENGTH
 ; TEXT_BUFFER_NEXT_BLOCK: after text was put in the field BX's current block ES:BP, make the block
-; after it current ([BX+2]), allocating and linking a new block when there is none. The next text
-; then goes on a line of its own. Far return, for LIST_TEXT and LIST_ERROR_TEXT.
+; after it current (LFLD_CURRENT), allocating and linking a new block when there is none. The next
+; text then goes on a line of its own. Far return, for LIST_TEXT and LIST_ERROR_TEXT.
 TEXT_BUFFER_NEXT_BLOCK:	mov	ax, word ptr es:[bp+TBUF_NEXT]
 	and	ax, ax
 	jne	@@1
@@ -735,8 +735,8 @@ EXPAND_TABS:	push	bx
 @@4:	pop	bx
 	ret
 
-; LIST_GET_DATE: the date for the listing's page heading.
-LIST_GET_DATE:	push	es
+; PUT_DATE: the date for the listing's page heading.
+PUT_DATE:	push	es
 	push	di
 	push	cs
 	call	GET_DATE
@@ -963,7 +963,7 @@ PUT_FIELD:	mov	ax, word ptr [bx+LFLD_CURRENT]
 
 ; PUT_FIELD_RIGHT: the text buffer of the field BX into the listing line (ES:DI), right-aligned
 ; (blanks first); a text longer than the field keeps its end, its first character shown replaced
-; by "*"; then the field's gap ([BX+4]) of blanks. A field with no buffer gives only blanks (width
+; by "*"; then the field's gap (LFLD_GAP) of blanks. A field with no buffer gives only blanks (width
 ; and gap); a field of width 0 gives nothing, not even its gap. For the depth, line number and
 ; location fields.
 PUT_FIELD_RIGHT:	call	@@2
@@ -1009,7 +1009,7 @@ PUT_FIELD_RIGHT:	call	@@2
 	jmp	@@3
 
 ; BUFFER_NEXT_BLOCK: after the text block DS:BP of the field BX was listed, make the field's next
-; non-empty block current ([BX+2], 0 when there is none). When there is one, set
+; non-empty block current (LFLD_CURRENT, 0 when there is none). When there is one, set
 ; LIST_LINE_CONTINUES so it is listed on a continuation line.
 BUFFER_NEXT_BLOCK:	mov	ax, word ptr ds:[bp+TBUF_NEXT]
 	and	ax, ax

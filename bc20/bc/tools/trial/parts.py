@@ -13,10 +13,10 @@ from omfw import record, text, index
 from fixups import fixups, target_name
 from omf import records, idx
 import ideimage
-from paths import HOME, TABLES, TOP
+from paths import HOME, TABLES, TOP, table
 if BCX:
     import bcx_program
-    BCX_HOME = bcx_program.HOME; CC, PM, OVY = (os.path.join(BCX_HOME, 'build', *n) for n in (('cc-src',), ('xl', 'pm'), ('xl', 'ovy')))
+    BCX_HOME = bcx_program.HOME
 FLOAT = re.compile(r'^F[IJ][A-Z]RQQ$|^(__SEGTABLE__|__SEGTABEND__|__EXENAME__|__EXEDATE__)$')
 
 
@@ -32,7 +32,7 @@ def _bcc():
     b = importlib.util.module_from_spec(s); s.loader.exec_module(b); sys.modules['image'] = old
     b.STORE, b.WORK = b.WORK, os.path.join(HOME, 'obj'); os.makedirs(b.WORK, exist_ok=True)
     if BCX:
-        b.STORE, b.SRC = os.path.join(BCX_HOME, 'build', 'compiler'), CC; b.INC = os.path.join(CC, 'include'); plain = b.command
+        b.STORE = os.path.join(BCX_HOME, 'build', 'compiler'); plain = b.command
         def command(path, *more):
             cc, line = plain(path, *more)
             return cc, line.replace('-DIDE ', '-DIDE -DBCX ').replace('/dIDE ', '/dIDE /dBCX ')
@@ -65,7 +65,7 @@ def compile_bcc(paths):
 
 def compile_ide(paths, B):
     """as tools/idecheck.py compiles them; kept under the hash of the source and all headers"""
-    c = B.im.program.config(); c.build = os.path.join(HOME, 'ideobj'); os.makedirs(c.build, exist_ok=True); c.includes = [os.path.join(TOP, 'patched')] * os.path.isdir(os.path.join(TOP, 'patched')) + list(c.includes) + [os.path.join(ROOT, 'toolchains', 'BC20', 'STARTUP')]; c.includes = [d.replace(os.path.join(ROOT, 'bc20', 'bcc', 'src'), os.path.join(BCX_HOME, 'build', 'cc-src')) for d in c.includes if d not in (os.path.join(ROOT, 'bc20', 'bc', 'src', 'include'), os.path.join(TOP, 'patched'))] if BCX else c.includes; inc = list(c.includes); out, todo = {}, []
+    c = B.im.program.config(); c.build = os.path.join(HOME, 'ideobj'); os.makedirs(c.build, exist_ok=True); c.includes = [os.path.join(TOP, 'patched')] * os.path.isdir(os.path.join(TOP, 'patched')) + list(c.includes) + [os.path.join(ROOT, 'toolchains', 'BC20', 'STARTUP')]; inc = list(c.includes); out, todo = {}, []
     from build import build
     for p in paths:
         d = os.path.dirname(p)
@@ -173,6 +173,7 @@ def differs(p, B):
         n += 2 * sum(f['seg'] == i and f['loc'] == 2 and f['target'][0] == 1 and r in PARTS and word(w, f['off']) != B.im.dgroup.para for f in p.o['fixups'] if f['off'] + 2 <= len(w))
         fix = {f['off'] + k for f in p.o['fixups'] if f['seg'] == i for k in range({1: 2, 2: 2, 3: 4, 5: 2}.get(f['loc'], 1))}
         fix |= {f['off'] - 1 for f in p.o['fixups'] if f['seg'] == i and f['loc'] == 3 and f['off'] and d[f['off'] - 1] == 0x9A}
+        if BCX: fix |= {x + k for n_, (j, x) in p.o['pubs'].items() if j == i and n_ == '__OVRTRAP__' for k in (0, 1)}         # TLINK writes int 3Fh there
         v = B.selectors(r, base, base + len(d)) if BCX else w
         n += sum(k not in fix and (k >= len(w) or d[k] != w[k] and d[k] != v[k]) for k in range(len(d)))
     return n
@@ -342,9 +343,6 @@ def patched(p):
 def unit(name):
     """the path of a source; for A+B+... one text of them all in build/, with each header taken once"""
     l = [patched(os.path.normpath(os.path.join(BC, '..', n))) for n in name.split('+')]
-    if BCX:
-        tree = open(os.path.join(HOME, 'tree.txt')).read().strip()
-        l = [os.path.join(CC, n[8:]) if n[:8] == 'bcc/src/' else os.path.join(tree, n[7:]) if n[:7] == 'bc/src/' else os.path.join(BCX_HOME, 'build', n) if n[:6] == 'tlink/' else p for n, p in zip(name.split('+'), l)]
     d = os.path.join(HOME, 'units'); os.makedirs(d, exist_ok=True); seen, out = set(), []
     if name.startswith('rtl/'):                             # the run-time library's assembler: its switches are in its own build
         q = os.path.join(d, os.path.basename(name)); open(q, 'w', encoding='latin1', newline='').write('; /* opts: /mu /D__MEDIUM__ */\r\n' + re.sub(r'(?im)^\s*include\s+(rules\.asi)[^\r\n]*', lambda m: open(os.path.join(ROOT, 'toolchains/BC20/STARTUP/RULES.ASI'), encoding='latin1', newline='').read().replace('\x1a', ''), open(l[0], encoding='latin1', newline='').read())); return q
@@ -380,10 +378,11 @@ def objects(rows, B):
 def _objects(rows, B):
     full = {r[0]: unit(r[0]) for r in rows}
     isbcc = lambda n: n.startswith('bcc/') or '/gather/' in n
-    bcc = [p for n, p in full.items() if isbcc(n)]; ide = [p for n, p in full.items() if not isbcc(n)]
-    heap = {p: 'pm/' + os.path.basename(n) for n, p in full.items() if n.startswith('xloader/pm/')}; ide = [p for p in ide if p not in heap]
+    heap = {p: 'pm/' + os.path.basename(n) for n, p in full.items() if n.startswith('xloader/') or BCX and n.startswith('bcc/src/heap/HPDOS')}
+    bcc = [p for n, p in full.items() if isbcc(n) and p not in heap]; ide = [p for n, p in full.items() if not isbcc(n)]
+    ide = [p for p in ide if p not in heap]
     raw = compile_bcc(bcc); raw.update(compile_ide(ide, B)); out = {}
-    if heap: import compilercheck; made = compilercheck.compiled(CC, PM, OVY); raw.update({p: made.get(k) for p, k in heap.items()})
+    if heap: import compilercheck; made = compilercheck.heap_only(os.environ.get('BCX_XLOADER')); raw.update({p: made.get(k) for p, k in heap.items()})
     for r in rows:
         d = raw.get(full[r[0]])
         if d: out[r[0]] = places(Part(r[0], d), B, r[1])

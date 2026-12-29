@@ -27,14 +27,13 @@ static char goToLineWindowTitle[] = " Go to Line Number ";
 dialog goToLineDialog = { DIALOG_SHAPE(goToLineWindowTitle, 37, 5),
 	&goToLineOk, 4, goToLineControls };
 
-/* ---- Search|Find */
+/* ---- texts of Search|Find and Search|Replace */
 static char textToFindText[] = "~Text to Find";
 static char optionsText[] = "Options                  ";
 static char caseSensitiveText[] = "~Case-sensitive      ";
 static char wholeWordsOnlyText[] = "~Whole words only    ";
 static char regularExpressionText[] = "~Regular expression  ";
 
-/* ---- Search|Replace */
 static char promptOnReplaceText[] = "~Prompt on replace   ";
 static char directionText[] = "Direction             ";
 static char forwardText[] = "Forwar~d          ";
@@ -46,8 +45,9 @@ static char originText[] = "Origin                ";
 static char fromCursorText[] = "~From cursor      ";
 static char entireScopeText[] = "~Entire scope     ";
 
-/* ---- the question at each text that Replace finds */
 static char changeAllText[] = " Change ~All ";
+
+/* ---- Search|Find */
 static caption textToFindTitle = { 3, 2, 0, textToFindText };
 inputField textToFindField = { { 16, 2, 33, HC_TEXT_TO_FIND, hintTextToFind },
 	0, 0, 6, 0, IF_WORD | IF_BLANKS | IF_LITERAL, &textToFindTitle };
@@ -97,6 +97,7 @@ static char findWindowTitle[] = " Find ";
 dialog findDialog = { DIALOG_SHAPE(findWindowTitle, 53, 14),
 	&findOk, 8, findControls };
 
+/* ---- the question at each text that Replace finds */
 static char replaceThisOccurrenceText[] = "Replace this occurrence?";
 static caption replaceThisOccurrenceTitle = { 4, 2, 25, replaceThisOccurrenceText };
 static button replaceAskYes = { { 4, 4, 0, HC_YES, hintYes }, yesText, pressedOk };
@@ -115,6 +116,7 @@ static char replaceAskWindowTitle[] = " Replace Prompt ";
 dialog replaceAskDialog = { DIALOG_SHAPE(replaceAskWindowTitle, 53, 5),
 	&replaceAskYes, 5, replaceAskControls };
 
+/* ---- Search|Replace */
 static char newTextText[] = "    ~New Text";
 static caption newTextTitle = { 3, 4, 0, newTextText };
 inputField newTextField = { { 16, 4, 33, HC_NEW_TEXT, hintNewText },

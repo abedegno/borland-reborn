@@ -53,7 +53,7 @@ extern unsigned far BCC_MESSAGE_IMAGE[];		/* the compiler part's messages: a tab
 /* ---- the variables, in the order in which they lie in _BSS: SHOWVAL.H has what they are for */
 unsigned numberOfValues;
 unsigned dsOfIde;
-unsigned unusedWord;		/* nothing refers to this word (inferred that it was a variable) */
+unsigned unusedWord;		/* not used */
 int (far *growOutput)(void);
 unsigned far *outputSegment;
 char far *endOfOutput;

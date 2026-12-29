@@ -17,3 +17,5 @@ bc/src/data/CIDTASM2.ASM	_BSS=DS:C806
 bc/src/data/CIDLINES.ASM	_BSS=DS:D2F2
 bc/src/data/CIDREST.ASM	_BSS=DS:D83E
 bcc/src/float/LMULOVF.C	ovr313:0000
+bc/src/data/CIDSETAC.ASM	_DATA=DS:868E
+bc/src/data/CIDWORD.ASM	_BSS=DS:9FD8

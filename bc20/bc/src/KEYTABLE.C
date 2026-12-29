@@ -11,7 +11,9 @@
 #define NEW_KEY(number)	((number) << 8 | 0xFF)
 #define CTRL(letter)	((letter) & 0x1F)
 
-/* bug (read, not run): Del, Ctrl+G, Ctrl+Y and Ctrl+N stand in the table twice; it does no harm */
+/* The first row that fits a key counts.
+   bug (read, not run): Del, Ctrl+G, Ctrl+Y and Ctrl+N stand in the table twice, which does no harm. But Ctrl+PgUp and Ctrl+PgDn do, too,
+   and never get their second meaning, SCREEN_TOP and SCREEN_BOTTOM */
 static struct keyMeaning keyMeanings[] = {
 	{ CODE(0x48), LINE_UP },	/* Up */
 	{ CTRL('E'), LINE_UP },

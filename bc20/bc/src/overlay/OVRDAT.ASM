@@ -3,6 +3,9 @@
 ; /* place: _EXTSEG_ seg112:0140 */
 ; /* place: _EMSSEG_ seg112:0150 */
 ; /* place: _VDISKSEG_ seg112:0160 */
+; /* bcx place: _EXTSEG_ seg112:01D0 */
+; /* bcx place: _EMSSEG_ seg112:01E0 */
+; /* bcx place: _VDISKSEG_ seg112:01F0 */
 ; /* opts: /mu */
 ; OVRDAT.ASM: the data of the overlay manager's use of expanded and extended memory.
 	INCLUDE	_OVERLAY.INC
@@ -32,6 +35,13 @@ __EmsFirstPage	dw	0		; the first of the handle's pages that is ours
 __EmsPages	dw	0		; and how many
 __EmsChecked	db	0		; 1 after the memory manager was looked for
 __EmsVersion	db	0
+ifdef	BCX
+; only in BCX.OVY and BCCX.OVY, and used by no code that is known
+		db	82h dup (0)
+		dw	-1
+		db	0Bh dup (0)
+		db	0A0h
+endif
 __ExtStartAddress	dd	0	; the extended memory that may be used, as linear addresses
 __ExtEndAddress	dd	0
 __ExtChecked	db	0		; 1 after extended memory was looked for

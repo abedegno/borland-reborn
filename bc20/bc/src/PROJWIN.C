@@ -21,6 +21,7 @@
 #include "IDEWIN.H"
 #include "SCREEN.H"
 #include "KEYS.H"
+#include "HELPNUMS.H"
 #include "LISTKEY.H"
 #include "MENUS.H"
 #include "COMMANDS.H"
@@ -49,7 +50,6 @@
 #define MOST_FILES	130
 #define TEXT_WIDTH	77		/* of the longest line, projectHeading */
 #define SLIDER_RANGE	0x100		/* of the lower scroll bar */
-#define HC_IN_PROJECT	14		/* the page of the help */
 #define BIT(n)		(1L << (n))
 
 #define NAME_IN_TITLE	(projectTitleStart + 9)
@@ -607,7 +607,7 @@ again:
 		statusText = projectStatus;
 		refreshStatus(-1);
 		enableCommands(BIT(CB_DELETE_ITEM) | BIT(CB_INCLUDES), countOfFiles() < projectCurrentLine ? 1 : 0);
-		helpNumber = HC_IN_PROJECT;
+		helpNumber = HC_PROJECT_WINDOW;
 		count = countOfFiles();
 		if ((key = listKey(count + 1, lines, projectWidth, &projectLeftColumn, &projectCurrentLine, &firstShown, SLIDER_RANGE, 1, 1, first)) >= SK_NONE) {
 			first = 0;

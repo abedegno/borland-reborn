@@ -23,7 +23,11 @@
 ; the entries in the stubs of the overlays comes from these names, so a new name can change BC.EXE.
 
 DGROUP	group	_DATA
+ifdef	EDIT_VARIABLES			; EDITCALL.ASM: its variables begin at a paragraph
+_DATA	segment	para public 'DATA'
+else
 _DATA	segment	word public 'DATA'
+endif
 _DATA	ends
 
 SWAPPED_OUT	equ	1000h		; a word of the heap that is not above it is no segment: the block is on disk

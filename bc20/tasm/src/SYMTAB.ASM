@@ -319,8 +319,7 @@ LIST_SYMBOLS:	call	NOTE_ALL_SYMBOL_NAMES
 ; LIST_SYMBOLS.
 LIST_SYMBOLS_TO_SYMTAB_FINISH_LINE:	jmp	SYMTAB_FINISH_LINE
 ; SYMTAB_SEGMENT_LINE: the symbol table's line for a segment (kind 5) not in a group; for a group
-; (kind 6),
-; its heading line and then a line for each segment in it (SYMTAB_GROUP).
+; (kind 6), its heading line and then a line for each segment in it (SYMTAB_GROUP).
 SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]
 	and	al, 1Fh
 	cmp	al, 6
@@ -425,8 +424,7 @@ SYMTAB_SEGMENT_LINE:	mov	al, byte ptr ds:[SYMTAB_SYMBOL_KIND]
 	call	SYMTAB_HEX_VALUE
 @@13:	jmp	BUFFER_SET_LENGTH
 ; SYMTAB_STRUCTURE_LINE, SYMTAB_RECORD_LINE, SYMTAB_SEGMENT_LINE: the symbol table's lines for a
-; structure, a record, and a segment or group (SYMTAB_SECTIONS: kind, heading,
-; writer).
+; structure, a record, and a segment or group (SYMTAB_SECTIONS: kind, heading, writer).
 SYMTAB_STRUCTURE_LINE:	call	SYMTAB_FINISH_LINE
 	mov	es, word ptr ds:[SYMTAB_SYMBOL]
 	mov	si, offset SYMTAB_MEMBER_LINE_STUB
@@ -745,8 +743,7 @@ SYMTAB_NUMBER:	mov	si, TXT_NUMBER
 	call	far ptr FAR_WRITE_OPERAND_TEXT
 	call	far ptr FAR_RESET_OPERANDS
 @@1:	ret
-; SYMTAB_EQUATE: "Number" and the equate's value (FAR_LOAD_EQUATE_VALUE) as the symbol-table
-; line's
+; SYMTAB_EQUATE: "Number" and the equate's value (FAR_LOAD_EQUATE_VALUE) as the symbol-table line's
 ; type and value columns.
 SYMTAB_EQUATE:	mov	si, TXT_NUMBER
 	call	COPY_STRING
@@ -887,8 +884,7 @@ LIST_MESSAGE_LINE:	mov	byte ptr ds:[TABLE_HEADING_PENDING], 1
 	mov	bx, LIST_TEXT_FIELD
 	jmp	BUFFER_CLEAR
 ; LIST_WRITE_FIELD_LINE: a listing line of the one text field written: room for a page width
-; (LIST_ROOM), the
-; field put in, the line ended (LIST_WRITE_LINE).
+; (LIST_ROOM), the field put in, the line ended (LIST_WRITE_LINE).
 LIST_WRITE_FIELD_LINE:	mov	cx, word ptr ds:[LIST_PAGE_WIDTH]
 	call	LIST_ROOM
 	mov	bx, LIST_TEXT_FIELD

@@ -49,6 +49,16 @@
 
 	extrn	TOGGLE_HEAP_LOCK:near		; HEAPMAIN.C
 
+ifdef BCX
+; this module's part of the manager's data, 0000h. BCCX has all parts in OVRDATA.ASM
+_OVRDATA_	segment para public 'OVRINFO'
+	db	'VDISK', 0	; not used by this module or OVRMGR.ASM
+	db	0Ah dup (0)
+	dw	0		; OVR_CALLBACK_CAPACITY
+	dw	0		; OVR_CALLBACK_USED
+_OVRDATA_	ends
+endif
+
 F00940	segment byte public 'CODE'
 	assume	cs:F00940
 	extrn	__OVRGROUP:word			; OVRMGR.ASM: the selector of the data

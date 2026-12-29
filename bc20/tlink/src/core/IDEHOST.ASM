@@ -256,7 +256,7 @@ FINISH_LINK:	push	ax	;+B3B7
 @@2:	call	LEAVE_LINKER	;+B3CB
 	ret	;+B3CE
 ; GET_OPTIONS: copy the parameters that the IDE has set (LINK_PARAMETERS in DGROUP) to the options, and make the four switches
-; of the map from LP_MAP_KIND. AX = 0, or 0Ch when the version is not 3 ("Bad version number in parameter block").
+; of the map from LP_MAP_KIND. AX = 0, or M_BAD_PARAM_VERSION when the version is not 3 ("Bad version number in parameter block").
 GET_OPTIONS:	push	ds	;+B3CF
 	pop	es	;+B3D0
 	mov	ax, ss	;+B3D1
@@ -290,7 +290,7 @@ GET_OPTIONS:	push	ds	;+B3CF
 @@2:	ret	;+B418
 @@3:	mov	ax, M_BAD_PARAM_VERSION	;+B419
 	jmp	short @@2	;+B41C
-; BREAKLINK: (far; called by ovr125 at 1173:0130 and by the resident 02C3:0049) while the linker runs: message 2Fh, "User Break", and out of the linker.
+; BREAKLINK: (far) while the linker runs: message M_USER_BREAK, "User Break", and out of the linker.
 BREAKLINK:	cmp	ds:COMPILER_USE, 2	;+B41E
 	jne	@@1	;+B423
 	mov	word ptr ds:LINKMODULE, 0	;+B425
@@ -312,7 +312,7 @@ BREAKLINK:	cmp	ds:COMPILER_USE, 2	;+B41E
 	push	ax	;+B45B
 	OUTCALL	LONG_JUMP	;+B45C
 @@1:	retf	;+B472
-; NOMEMORYINLINKER: (far; called at 02EE:02BA) likewise message 3, "Out of memory"; gives back the memory first.
+; NOMEMORYINLINKER: (far) likewise message 3, "Out of memory"; gives back the memory first.
 NOMEMORYINLINKER:	cmp	ds:COMPILER_USE, 2	;+B473
 	jne	@@1	;+B478
 	mov	ax, word ptr ss:TABLES_OWNER_TAG	;+B47A

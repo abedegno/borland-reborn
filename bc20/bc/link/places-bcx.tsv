@@ -1,0 +1,8 @@
+# compiler data whose place no name tells: from and to in bcc/src/data/DGROUP.ASM, place in BCX.OVY, how known
+34E2	35DC	633E	the same bytes; BC.EXE has them at 834C
+1444	1466	43E4	the same bytes; BC.EXE 63F2
+2454	245C	6522	eight zeros between the same neighbours; BC.EXE 8530
+265B	26DE	652A	the same bytes and references; BC.EXE 8538
+26E2	26E9	65AD	the same bytes and references; BC.EXE 85BB
+66D2	66D8	B808	the scanner's variables, by the distance of their neighbours; BC.EXE B69A
+85EE	85F2	D6CA	by the distance of their neighbours; BC.EXE D55C

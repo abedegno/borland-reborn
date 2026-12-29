@@ -62,7 +62,11 @@ TOK_HIGH		equ	4Eh
 TOK_LOW		equ	4Fh
 TOK_PTR		equ	50h
 
+ifdef	BCX				; at an even place there; why is not known
+CODE8		segment word public 'CODE'
+else
 CODE8		segment byte public 'CODE'
+endif
 		assume	cs:CODE8,ds:DGROUP
 
 		public	ASM_ASSEMBLE_STATEMENT

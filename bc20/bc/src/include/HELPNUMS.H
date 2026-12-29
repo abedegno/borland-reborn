@@ -1,4 +1,4 @@
-/* HELPNUMS.H: the numbers of the topics in the help file that menus and dialogs name (all names are ours, after the item) */
+/* HELPNUMS.H: the numbers of the topics in the help file that windows, menus and dialogs name */
 #ifndef HELPNUMS_H
 #define HELPNUMS_H
 
@@ -6,9 +6,12 @@
 #define HC_IN_WINDOW                    3
 #define HC_EDITOR_WINDOW                7
 #define HC_WATCH_WINDOW                 8
+#define HC_OUTPUT_WINDOW                9
 #define HC_MESSAGE_WINDOW               10
 #define HC_PROGRESS_WINDOW              11
+#define HC_INSPECTOR_WINDOW             12
 #define HC_REGISTER_WINDOW              13
+#define HC_PROJECT_WINDOW               14
 #define HC_COMPILER_MESSAGE             500	/* and the number of the message */
 #define HC_LINKER_MESSAGE               1000
 #define HC_SYSTEM                       15
@@ -238,14 +241,14 @@
 #define HC_SS_ALWAYS_DS                 316
 #define HC_GENERATE_UNDERBARS           317
 #define HC_LINE_NUMBERS_DEBUG_INFO      318
-#define HC_DEBUG_INFO_IN_OB_JS          319
+#define HC_DEBUG_INFO_IN_OBJS           319
 #define HC_TREAT_ENUMS_AS_INTS          320
 #define HC_FAST_FLOATING_POINT          321
 #define HC_SS_NEVER_DS                  322
 #define HC_MORE_CODE_HELP               323
 #define HC_PRE_COMPILED_HEADERS         324
 #define HC_SS_BY_MODEL                  325
-#define HC_GENERATE_COMDE_FS            326
+#define HC_GENERATE_COMDEFS             326
 #define HC_FAST_HUGE_POINTERS           327
 #define HC_FAR_DATA_THRESHOLD           328
 #define HC_CPP_VIRTUAL_TABLES           329

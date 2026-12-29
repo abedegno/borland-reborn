@@ -21,7 +21,7 @@ DGROUP	group	DATA,BSS
 	public	EXPAND_REPT, PARSE_IRP, PARSE_IRPC, EXPAND_IRP, EXPAND_IRPC, SET_SOURCE_LINE
 	public	READ_SOURCE_LINE, SKIP_REST_OF_LINE, CONTINUE_LINE
 ; routines of the other modules
-	extrn	FIND_OR_ADD_SYMBOL:near, GLOBAL_WAS_USED:near, NEW_OPERAND:near, NEXT_TOKEN:near
+	extrn	FIND_OR_ADD_SYMBOL:near, NEW_OPERAND:near, NEXT_TOKEN:near
 	extrn	OPERAND_VALUE:near, PARSE_OPERAND:near, SYMBOL_DATA:near
 	extrn	ADDRESS_HANDLE:far, ALLOC_HANDLE:far, FAR_READ_CURRENT_LINE:far, FAR_READ_SOURCE_LINE:far
 	extrn	FREE_HANDLE:far, HANDLE_ADDRESS:far, LIST_TEXT:far, PUSH_SOURCE:far, QUEUE_TEXT_LINE:far
@@ -30,7 +30,7 @@ DGROUP	group	DATA,BSS
 	extrn	CHAR_CLASSES:abs, CURRENT_MACRO_BLOCK:abs, LEXER_FLAGS:abs, LINE_BUFFER:abs
 	extrn	LINE_FULLY_TOKENIZED:abs, LINE_SCAN_POS:abs, LINE_STATUS_FLAGS:abs, LOCAL_NAME_COUNTER:abs
 	extrn	LOCAL_PREFIX:abs, MACRO_ARGS_LENGTH:abs, MODEL_AND_LANGUAGE:abs, MODE_FLAGS:abs
-	extrn	NAME_BUFFER:abs, OPTION_FLAGS:abs, PASS_FLAGS:abs, POWERS_OF_16:abs, POWERS_OF_8:abs
+	extrn	NAME_BUFFER:abs, OPTION_FLAGS:abs, PASS_FLAGS:abs, POWERS_OF_16:abs, POWERS_OF_2:abs, POWERS_OF_8:abs
 	extrn	POWERS_OF_TEN:abs, RADIX_AND_STACK_FLAGS:abs, SUBST_FIND_ROUTINE:abs, SUBST_TEXT_ROUTINE:abs
 	extrn	TEXT_BUFFER:abs, TOKENS_END:abs
 CODE0	segment byte public 'CODE'
@@ -310,9 +310,9 @@ NEXT_TOKEN_REAL:	mov	byte ptr ds:[LEXER_FLAGS], LEXF_REAL
 ; PASSF_REPLAY), and only with OPTF_CASE_GLOBALS (/mx) or MODELF_UNDERSCORE; skipped for a name that
 ; begins with a digit (KIND_DIGIT_NAME) and when SYM_NAME_HANDLE no longer holds SYM_NAME (so it is
 ; done once). With MODELF_UNDERSCORE an underscore is put before the name (SYMN_UNDERSCORE in
-; SYM_NUMBER says so). The text is kept as written when one of OPTF_CASE_GLOBALS and OPTF_CASE_ALL
-; is set, or both with MODELF_UNDERSCORE set or MODELF_LANGUAGE_GIVEN clear; otherwise it is put in
-; upper case. AX and SI are kept.
+; SYM_DEBUG_TYPE says so). The text is kept as written when one of OPTF_CASE_GLOBALS and
+; OPTF_CASE_ALL is set, or both with MODELF_UNDERSCORE set or MODELF_LANGUAGE_GIVEN clear; otherwise
+; it is put in upper case. AX and SI are kept.
 DECORATE_PUBLIC_NAME:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	test	word ptr ds:[OPTION_FLAGS], OPTF_CASE_GLOBALS
@@ -344,11 +344,11 @@ DECORATE_PUBLIC_NAME:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	mov	al, byte ptr es:[SYM_NAME_LENGTH]
 	xor	ah, ah
 	mov	cx, ax
-	and	byte ptr es:[SYM_NUMBER+1], not (SYMN_UNDERSCORE shr 8)
+	and	byte ptr es:[SYM_DEBUG_TYPE+1], not (SYMN_UNDERSCORE shr 8)
 	test	byte ptr ds:[MODEL_AND_LANGUAGE], MODELF_UNDERSCORE
 	je	@@4
 	inc	al
-	or	byte ptr es:[SYM_NUMBER+1], SYMN_UNDERSCORE shr 8
+	or	byte ptr es:[SYM_DEBUG_TYPE+1], SYMN_UNDERSCORE shr 8
 	call	far ptr ALLOC_HANDLE
 	mov	byte ptr es:[di], '_'
 	inc	di
@@ -591,8 +591,7 @@ PARSE_IRPC:	push	si
 	pop	si
 	ret
 ; EXPAND_IRP: IRP's list rebuilt in LINE_BUFFER with each item in < > (a <...> or ! item kept), then
-; the
-; body substituted and queued for each item, and START_QUEUED_TEXT.
+; the body substituted and queued for each item, and START_QUEUED_TEXT.
 EXPAND_IRP:	call	MACRO_CALL_START
 	push	ss
 	pop	es
@@ -753,8 +752,7 @@ COPY_ARGUMENT_TEXT:	jcxz	@@4
 	jne	COPY_ARGUMENT_TEXT
 	jmp	@@8
 ; EXPAND_IRPC: IRPC's characters rebuilt in LINE_BUFFER as "!c," items (< and > left out), then the
-; body
-; substituted and queued for each, and START_QUEUED_TEXT.
+; body substituted and queued for each, and START_QUEUED_TEXT.
 EXPAND_IRPC:	call	MACRO_CALL_START
 	mov	si, TEXT_BUFFER
 	mov	di, LINE_BUFFER
@@ -1093,9 +1091,8 @@ MACRO_ARG_FIND	equ	$	; equ $, not a label, to keep the @@ scope
 ; SUBST_NEXT_ARG, SUBST_SKIP_ARG, SUBST_COMPARE, SUBST_DONE: the rest of SUBSTITUTE_LINE's dummy
 ; argument search (SUBST_FIND_ROUTINE MACRO_ARG_FIND, which starts just above): the parameters of
 ; CURRENT_MACRO_BLOCK (MAC_PARAMS) searched for the name at SI, CX long: the same length, then the
-; text compared (exactly with OPTF_CASE_ALL, else upper-cased); CX = the parameter's block, 0
-; when none. After SUBST_DONE follow the other substitution routines: PCT_SYMBOL_FIND
-; (EXPAND_PCT_LINE's
+; text compared (exactly with OPTF_CASE_ALL, else upper-cased); CX = the parameter's block, 0 when
+; none. After SUBST_DONE follow the other substitution routines: PCT_SYMBOL_FIND (EXPAND_PCT_LINE's
 ; search: CX = the name's symbol when it is a text macro, else 0, an undefined one marked
 ; UNDEF_FLAGS 2), MACRO_ARG_TEXT (a parameter's text, MPARAM_TEXT and MPARAM_TEXT_LENGTH) and
 ; PCT_SYMBOL_TEXT (a text macro's text, CX 0 when undefined).
@@ -1374,7 +1371,7 @@ PERCENT_ARGUMENT:	push	es
 	je	@@13
 	mov	bx, POWERS_OF_16
 	jmp	short @@14
-@@11:	mov	bx, offset GLOBAL_WAS_USED
+@@11:	mov	bx, POWERS_OF_2
 	jmp	short @@14
 @@12:	mov	bx, POWERS_OF_8
 	jmp	short @@14

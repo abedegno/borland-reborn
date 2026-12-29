@@ -10,6 +10,7 @@
 #include "FILES.H"
 #include "SCREEN.H"
 #include "KEYS.H"
+#include "HELPNUMS.H"
 #include "MOUSE.H"
 #include "VIDEO.H"
 #include "EDITOR.H"
@@ -19,7 +20,6 @@
 #include "USERSCR.H"
 #include "ERRORBOX.H"
 
-#define OUTPUT_HELP	9
 #define LONGEST_LINE	80
 #define CELL		2		/* bytes in video memory for a character and its colour */
 #define FIRST_GRAPHICS	4		/* the BIOS's modes from here on have no text, but for MONO_MODE */
@@ -217,7 +217,7 @@ int keyInOutput(void)
 	w = topOfKind(OUTPUT_WINDOW);
 	redrawOutput();
 	for (;;) {
-		helpNumber = OUTPUT_HELP;
+		helpNumber = HC_OUTPUT_WINDOW;
 		statusText = scrollStatus;
 		key = keyOf(READ_KEY());
 		if (key < -1) break;

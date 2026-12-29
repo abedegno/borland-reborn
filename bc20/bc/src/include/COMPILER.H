@@ -3,17 +3,17 @@
 #define COMPILER_H
 
 extern char near TOKEN_TEXT_BUFFER[];	/* also the place for a text that is put together or an error's message */
-extern int DOS_CALL(void);		/* 02C3:0008: INT 21h with the registers as they are; gives AX */
+extern int DOS_CALL(void);		/* INT 21h with the registers as they are; gives AX */
 extern void USER_BREAK(void);		/* ends the compile or the link after Ctrl-Break */
-extern long ROOM_LEFT(void);		/* 0524:0045: free memory in bytes */
-extern int IN_EDITOR(char far *name);	/* 1205:0076: 0, or -2 less the number of the editor window that has the file */
+extern long ROOM_LEFT(void);		/* free memory in bytes */
+extern int IN_EDITOR(char far *name);	/* 0, or -2 less the number of the editor window that has the file */
 
-/* ---- the times of files (118C) */
-extern long FILE_TIME(char far *name);				/* 0068 */
-extern void SET_KNOWN_FILE_TIME(char *name, long time);		/* 00DB */
+/* ---- the times of files */
+extern long FILE_TIME(char far *name);
+extern void SET_KNOWN_FILE_TIME(char *name, long time);
 
 /* ---- the library (bcc/src/rtl) */
-extern void cdecl C0_TERMINATE(int code);	/* 0000:0142 */
+extern void cdecl C0_TERMINATE(int code);
 extern char far * far pascal RTL_GETENV(char far *name);
 extern char far * far pascal RTL_STRCHR(char far *text, int c);	/* not `char c', as its source has it: a word is pushed */
 extern char far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned count);
@@ -21,7 +21,7 @@ extern char far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned 
 extern void STRING_APPEND_N(char far *to, char far *from, unsigned size);
 
 /* kinds of characters, as in <ctype.h> */
-extern unsigned char CTYPE_BY_CHAR[];	/* DS:2C69 */
+extern unsigned char CTYPE_BY_CHAR[];
 #define IS_BLANK(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 1)
 #define IS_DIGIT(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 2)
 #define IS_LOWER(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 8)

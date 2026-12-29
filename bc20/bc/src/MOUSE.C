@@ -37,7 +37,7 @@ int rightButtonDoes = SK_HELP_RIGHT_BUTTON;	/* one of the orders in MAINLOOP.H *
 int doubleClickTime = 7;
 int buttonsSwapped = 0;
 int mouseThere;
-int allMoves;		/* mouseEvent() is to report movements */
+int allMoves;		/* mouseEvent() reports movements, too, while the left button is down */
 unsigned usersMouse, mouseAtStart, ideMouse, savedMouse;
 
 /* a function of the driver, with everything in registers */

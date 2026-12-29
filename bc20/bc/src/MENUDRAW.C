@@ -15,6 +15,7 @@ struct cell { char character, colour; };
 
 #define COLOURS_OF(p)	((unsigned char far *)farAddress(p))
 
+/* the border of menuNow, by its kind */
 int whichFrame(void)
 {
 	switch (THE(menuNow)->kind) {
@@ -26,6 +27,7 @@ int whichFrame(void)
 	return 0;
 }
 
+/* opens the page of menuNow, with a shadow unless it is the bar. The items are not drawn yet */
 void openMenuWindow(void)
 {
 	unsigned char far *colours = THE(menuNow)->colours;
@@ -37,7 +39,7 @@ void openMenuWindow(void)
 	if (THE(menuNow)->kind != ME_BAR) castAShadow(8);
 }
 
-/* one line of a menu that opens. ROWS counts the lines, unless it is 0 */
+/* one line of a menu that opens. *ROWS is the row, and is counted up for the next one; with ROWS 0 itemRow() finds the row */
 static void drawItemLine(int number, int near *rows)
 {
 	char far *beside;
@@ -147,6 +149,7 @@ static void drawItemLine(int number, int near *rows)
 	writeCells(inset, row, right, row, cells, 0);
 }
 
+/* one item of the bar at the top of the screen */
 static void drawBarItem(int number)
 {
 	menuItem far *item;
@@ -195,17 +198,20 @@ static void drawBarItem(int number)
 	writeCells(left, 1, right, 1, cells, 0);
 }
 
+/* an item of any menu; ROWS as for drawItemLine() */
 void drawItemAt(int item, int near *rows)
 {
 	if (THE(menuNow)->kind == ME_BAR) drawBarItem(item);
 	else drawItemLine(item, rows);
 }
 
+/* one item alone, where it belongs */
 void drawMenuItem(int item)
 {
 	drawItemAt(item, 0);
 }
 
+/* the border and the title of menuNow */
 void drawFrameOfMenu(void)
 {
 	unsigned char far *colours = THE(menuNow)->colours;
@@ -214,6 +220,7 @@ void drawFrameOfMenu(void)
 	if (THE(menuNow)->title) setTitle(THE(menuNow)->title, COLOURS_OF(colours)[IC_BAR_DISABLED]);
 }
 
+/* all items of menuNow; ALL: the frame, too */
 void drawMenuItems(int all)
 {
 	int rows = 0;

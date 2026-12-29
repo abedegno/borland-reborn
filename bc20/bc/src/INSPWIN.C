@@ -15,6 +15,7 @@
 #include "FILENAME.H"
 #include "HANDLES.H"
 #include "KEYS.H"
+#include "HELPNUMS.H"
 #include "SCREEN.H"
 #include "SCRCOLRS.H"
 #include "SHORTNAM.H"
@@ -48,7 +49,6 @@ extern void setScreenCursor(unsigned at);			/* LOWSCR.ASM */
 #define SCREEN_WIDTH	80
 #define VALUE_COLUMN	33		/* the second column of a list, if there is room */
 #define MOST_LINES	0x7F00		/* of a range */
-#define HELP_INSPECTOR	12		/* helpNumber */
 
 /* kinds of border: borderKinds[] */
 #define SINGLE_BORDER	1
@@ -717,7 +717,7 @@ void paintInspectorFrame(register struct window near *w, int active)
 	uncoverSides(strips);
 }
 
-/* the least one for this kind (IK_) */
+/* the least height that a window of this kind (IK_) needs inside its frame */
 int inspectorHeight(int kind)
 {
 	switch (kind) {
@@ -773,7 +773,8 @@ void paintWholeInspector(register struct window near *w)
 	}
 }
 
-/* tells the evaluator how INSPECTOR shows its value, and returns it as struct inspector keeps it; -1: as the options say */
+/* tells the evaluator how INSPECTOR shows its value, or, for -1, how the options say. Returns the format as struct inspector keeps it:
+   8 with inherited members, 4 with functions, 2 hexadecimal, 1 decimal */
 int setInspectorFormat(register int inspector)
 {
 	int decimal, hex;
@@ -971,7 +972,7 @@ int useInspector(void)
 	drawBar();
 	for (;;) {
 		n = 0;
-		helpNumber = HELP_INSPECTOR;
+		helpNumber = HC_INSPECTOR_WINDOW;
 		statusText = statusKeys;
 		if (newStatus) {
 			RTL_MEMSET(statusKeys, 0, sizeof statusKeys);

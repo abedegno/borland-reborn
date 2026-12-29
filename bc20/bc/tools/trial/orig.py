@@ -16,8 +16,7 @@ from ideimage import ROOT, BC
 import idenames
 order_key = idenames._order()
 
-BCX = '--bcx' in sys.argv                                        # BCX.OVY and not BC.EXE; bcx_program.py knows the difference
-if BCX: sys.argv.remove('--bcx')
+from paths import BCX                                           # BCX.OVY and not BC.EXE; bcx_program.py knows the difference
 DGROUP = 385 if BCX else 384                                    # rows of TLINK's table of segments; _BSS and _BSSEND come behind DGROUP
 BSS_ROW, END_ROW, STACK, GHOST = (x + DGROUP + BCX for x in (1, 2, 3, 4))
 PARTS = ('DATA', 'MID', 'BSS') if BCX else ('DATA', 'BSS')      # of DGROUP; MID is a table of the linker, in BC.EXE in its code

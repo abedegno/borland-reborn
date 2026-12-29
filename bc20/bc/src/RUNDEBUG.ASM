@@ -166,7 +166,7 @@ expected	DW	EXPECT_NONE
 inExec		DB	0
 breakFlags	DB	0
 
-lineFound	DW	0, 0			; line and file, from lookUpLine
+lineFound	DW	0, 0			; file and line, from lookUpLine
 lineStart	DW	0, 0			; its code, with the paragraph where it is
 lineSize	DW	0
 lineEnd		DW	0
@@ -312,7 +312,9 @@ opcodes		LABEL	WORD
 	opcode	0FEh, 0, 0AEh, 0, IS_ES_STRING, 0	; SCAS
 	opcode	0FEh, 0, 0AAh, 0, IS_ES_STRING, 0	; STOS
 	opcode	0FFh, 0FFh, 0Fh, 6h, 2, 0	; CLTS
-	opcode	0FFh, 0C6h, 0Fh, 80h, 1, 0	; 0F80h, 81h, 88h, 89h and so on to 0FB9h; it is not clear which are meant
+; bug (read, not run): the length is 1 and not 2, so 0A0h, 0A1h, 0A8h or 0A9h is then read as the next instruction.  The mask also lets others from
+; 0F80h to 0FB9h pass
+	opcode	0FFh, 0C6h, 0Fh, 80h, 1, 0	; PUSH, POP FS and GS, 80386
 	opcode	0FEh, 0, 60h, 0, 1, 0	; PUSHA, POPA
 	opcode	0FEh, 0, 0FCh, 0, 1, 0	; CLD, STD
 	opcode	0FEh, 0, 0F4h, 0, 1, 0	; HLT, CMC
@@ -369,8 +371,8 @@ trapList	EQU	<DWORD PTR [bp+0Ch]>
 stepWay		EQU	<WORD PTR [bp+0Ah]>	; HOW_
 which		EQU	<DWORD PTR [bp+6]>
 ; sourceLine runUntilStop(int count, struct trap far *traps, int how, int far *which): pascal.
-; The program goes on where it is stopped.  Gives the line and file where it stops; line 0 with file -1 when the line has too
-; much code for the plan, line 0 with the exit code when the program has ended, a line below 0 after Ctrl-Break.
+; The program goes on where it is stopped.  Gives the file (AX) and line (DX) where it stops; file 0 with line -1 when the line has too
+; much code for the plan, file 0 with the exit code as line when the program has ended, a file below 0 after Ctrl-Break.
 ; *WHICH gets the number of the trap that stopped it, from 1, or 0 for a step.
 runUntilStop	PROC	FAR
 	push	bp
@@ -403,7 +405,7 @@ serve:
 	and	bx, bx
 	jne	request
 	mov	trapNumber, cx
-	and	ax, ax			; line 0: the program has ended
+	and	ax, ax			; file 0: the program has ended
 	jne	served
 	push	ax
 	push	dx
@@ -707,7 +709,7 @@ clearPlan	PROC	NEAR
 clearPlan	ENDP
 
 ; AX the way to step, ES:BX the line's code, CX its size, DX the segment as the symbols have it, SI where the program is.
-; Sets step traps.  With carry: the line is too long, and none are set.
+; Sets step traps.  With carry: the line is too long or has too many jumps, and none are set.
 planLine	PROC	NEAR
 	cmp	cx, bytesMarked
 	jbe	fits
@@ -1140,7 +1142,7 @@ trapPassed:
 	ret
 passStepTrap	ENDP
 
-; The program has stopped: at a step trap?  Carry: no.  Zero flag: yes, and it goes on.  Else AX, DX are the line and file
+; The program has stopped: at a step trap?  Carry: no.  Zero flag: yes, and it goes on.  Else AX, DX are the file and line
 atStepTrap	PROC	NEAR
 	mov	cx, stepTrapCount
 	jcxz	notStepTrap
@@ -1382,8 +1384,8 @@ stepTrapsCleared:
 	ret
 clearStepTraps	ENDP
 
-; leaveDebugger(int code): the program has ended.  Goes back to the caller of runUntilStop, with line 0 and the exit code as
-; file, or line -1 after Ctrl-Break
+; leaveDebugger(int code): the program has ended.  Goes back to the caller of runUntilStop, with file 0 and the exit code as
+; line, or file -1 after Ctrl-Break
 leaveDebugger	PROC	FAR
 	push	bp
 	mov	bp, sp
@@ -2034,7 +2036,7 @@ switchToProgram	PROC	FAR
 switchToProgram	ENDP
 
 ; Ctrl-Break: TRAPINTS.ASM jumps here, with the interrupt's frame, DS and BX of the program on the stack.  Goes on
-; instruction by instruction to the next start of a line, and ends runUntilStop with the line negative
+; instruction by instruction to the next start of a line, and ends runUntilStop with the file negative
 programInterrupted	PROC	FAR
 	mov	bx, OFFSET DGROUP:stopped
 	mov	[bx].rAX, ax
@@ -2237,7 +2239,7 @@ unhookTrace	ENDP
 
 ifdef	BCX
 ; the loader's requests. Each works with the frame of runUntilStop
-; a line of the source for DX:AX: AX and DX are the line and the file, DI:SI its start and CX its size
+; a line of the source for DX:AX: AX and DX are the file and the line, DI:SI its start and CX its size
 lineForServer	PROC	NEAR
 	push	bp
 	mov	bp, ownBP

@@ -3,6 +3,23 @@
 ; the tables of names of a new executable.
 	include	LINKER.INC
 
+DEF_TOKEN_END	equ	DEF_TOKEN_TEXT+80h	; a word or string of the .DEF file must end before this
+DEF_KEYWORD_UPPER	equ	DEF_TOKEN_END	; the copy of a word in upper case
+CODE_ATTRIBUTES_GIVEN	equ	CODE_ATTRIBUTES+2	; the groups of attributes that the CODE statement gave
+NEW_EXPORT_RECORD	equ	NEW_EXPORT_NAME-2	; the DEF_EXPORT_REC of the line being read
+NEW_IMPORT_RECORD	equ	NEW_EXPORT_PARAM_WORDS+1	; the DEF_IMPORT_REC of the line being read
+EXPORT_NAME_BUFFER	equ	MODULE_COVERAGE_COUNT+4	; a name for the names tables, with its ordinal
+; the tokens of DEF_TOKEN; a keyword is TOKEN_KEYWORD and its number in DEF_KEYWORDS
+TOKEN_END	equ	0
+TOKEN_NEWLINE	equ	1
+TOKEN_WORD	equ	2
+TOKEN_STRING	equ	3
+TOKEN_NUMBER	equ	4
+TOKEN_PUNCT	equ	5	; the character in AH
+TOKEN_KEYWORD	equ	6
+TOKEN_NODATA	equ	1Ah
+TOKEN_RESIDENTNAME	equ	24h
+
 CODE_BEGIN
 WORD_10	dw	10
 WORD_16	dw	16
@@ -46,7 +63,7 @@ HEX_VALUE:	cmp	al, 30h	;@0A52C
 @@4:	stc	;@0A553
 @@5:	ret	;@0A554
 ; DEF_POOL: a far-heap pool (POOL_INIT) of CX bytes for the list at BX, with its first CX bytes
-; counted as used (PL_FREE = PL_LIMIT = CX), so that offset 0 is never an entry (inferred).
+; counted as used (PL_FREE = PL_LIMIT = CX), so that offset 0 is never an entry.
 DEF_POOL:	push	ds	;@0A555
 	lea	ax, [bx+PL_SEG]	;@0A556
 	push	ax	;@0A559
@@ -126,8 +143,8 @@ OUTPUT_FILE_NAME:	push	bx	;@0A592
 	pop	si	;@0A5ED
 	pop	bx	;@0A5EE
 	ret	;@0A5EF
-; DEFAULT_MODULE_NAME: the module name when the .DEF file gives none: the file name (76A8h, or
-; OUTPUT_FILE_NAME) without its extension, in the buffer at 3E7Bh.
+; DEFAULT_MODULE_NAME: the module name when the .DEF file gives none: the file name (FILE_MODULE_NAME, or
+; OUTPUT_FILE_NAME) without its extension, in DEF_TOKEN_TEXT.
 DEFAULT_MODULE_NAME:	push	bx	;@0A5F0
 	push	cx	;@0A5F1
 	push	si	;@0A5F2
@@ -164,8 +181,8 @@ DEFAULT_MODULE_NAME:	push	bx	;@0A5F0
 	pop	cx	;@0A62C
 	pop	bx	;@0A62D
 	ret	;@0A62E
-; DEF_FILL_DEFAULTS: after the .DEF file, fill in what it left out: the description (769Ch),
-; the module name (768Ch), and the program's kind.
+; DEF_FILL_DEFAULTS: after the .DEF file, fill in what it left out: the description (DESCRIPTION_ENTRY),
+; the module name (DEF_NAME_ENTRY), and the program's kind.
 DEF_FILL_DEFAULTS:	cmp	word ptr ds:[DESCRIPTION_ENTRY], 0	;@0A62F
 	jne	@@1	;@0A634
 	call	OUTPUT_FILE_NAME	;@0A636
@@ -206,9 +223,9 @@ DEF_TOKEN:	push	es	;@0A699
 	push	ds	;@0A69B
 	pop	es	;@0A69C
 	call	DEF_LEXER	;@0A69D
-	cmp	al, 3	;@0A6A0
+	cmp	al, TOKEN_STRING	;@0A6A0
 	je	@@1	;@0A6A2
-	cmp	al, 2	;@0A6A4
+	cmp	al, TOKEN_WORD	;@0A6A4
 	jne	@@2	;@0A6A6
 	call	FIND_DEF_KEYWORD	;@0A6A8
 	jae	@@2	;@0A6AB
@@ -218,7 +235,7 @@ DEF_TOKEN:	push	es	;@0A699
 @@2:	pop	di	;@0A6B2
 	pop	es	;@0A6B3
 	ret	;@0A6B4
-; COPY_KEYWORD_UPPER: copy the counted string at SI to the buffer at 3EFAh in upper case; SI
+; COPY_KEYWORD_UPPER: copy the counted string at SI to DEF_KEYWORD_UPPER in upper case; SI
 ; then points to the copy (just past the count byte when the string is empty). For
 ; FIND_DEF_KEYWORD.
 COPY_KEYWORD_UPPER:	push	ax	;@0A6B5
@@ -231,7 +248,7 @@ COPY_KEYWORD_UPPER:	push	ax	;@0A6B5
 	jcxz	@@3	;@0A6BE
 	push	ds	;@0A6C0
 	pop	es	;@0A6C1
-	mov	di, DEF_TOKEN_TEXT+80h	;@0A6C2
+	mov	di, DEF_KEYWORD_UPPER	;@0A6C2
 	stosb	;@0A6C5
 @@1:	lodsb	;@0A6C6
 	cmp	al, 61h	;@0A6C7
@@ -241,17 +258,17 @@ COPY_KEYWORD_UPPER:	push	ax	;@0A6B5
 	sub	al, 20h	;@0A6CF
 @@2:	stosb	;@0A6D1
 	loop	@@1	;@0A6D2
-	mov	si, DEF_TOKEN_TEXT+80h	;@0A6D4
+	mov	si, DEF_KEYWORD_UPPER	;@0A6D4
 @@3:	pop	es	;@0A6D7
 	pop	di	;@0A6D8
 	pop	cx	;@0A6D9
 	pop	ax	;@0A6DA
 	ret	;@0A6DB
 ; READ_DEF_FILE frame: push bp / mov bp,sp / sub sp,0Ah; [bp-0Ah] unused. The DEF_* statement handlers are reached by jmp and use this frame (DEF_END_OF_FILE, DEF_EXETYPE, DEF_SEGMENT_ATTRIBUTES, DEF_EXPORTS).
-RDF_EXPORT_COUNT	equ	-2	; exports read (@0A6E5, DEF_EXPORTS @0AFD5); EXPORT_COUNT (@0A742-@0A745)
-RDF_ORDINAL_COUNT	equ	-4	; exports given an ordinal with @ (@0A6EA, @0AF83); subtracted to give UNNUMBERED_EXPORT_COUNT (@0A748)
-RDF_KEYWORD_COUNT	equ	-6	; keywords after the current CODE or DATA statement (@0AE27, @0AE58); none is a syntax error (@0AE5D)
-RDF_EXETYPE	equ	-8	; byte: the EXETYPE keyword's value (@0ADE9), 0 = none; DEF_TARGET_OS, 1 by default (@0A782-@0A78B)
+RDF_EXPORT_COUNT	equ	-2	; exports read (DEF_EXPORTS); EXPORT_COUNT
+RDF_ORDINAL_COUNT	equ	-4	; exports given an ordinal with @; subtracted to give UNNUMBERED_EXPORT_COUNT
+RDF_KEYWORD_COUNT	equ	-6	; keywords after the current CODE or DATA statement; none is a syntax error
+RDF_EXETYPE	equ	-8	; byte: the EXETYPE keyword's value, 0 = none; DEF_TARGET_OS, 1 by default
 ; READ_DEF_FILE: read the .DEF file section by section; a syntax error comes back here
 ; (the stack saved in [DEF_ERROR_SP]).
 READ_DEF_FILE:	push	bp	;@0A6DC
@@ -274,11 +291,11 @@ DEF_NEXT_SECTION:	call	DEF_TOKEN	;@0A703
 ; looked up in DEF_SECTIONS.
 DEF_DISPATCH:	push	ds	;@0A706
 	pop	es	;@0A707
-	cmp	al, 0	;@0A708
+	cmp	al, TOKEN_END	;@0A708
 	je	DEF_END_OF_FILE	;@0A70A
-	cmp	al, 1	;@0A70C
+	cmp	al, TOKEN_NEWLINE	;@0A70C
 	je	DEF_NEXT_SECTION	;@0A70E
-	cmp	al, 6	;@0A710
+	cmp	al, TOKEN_KEYWORD	;@0A710
 	jb	DEF_SYNTAX_ERROR	;@0A712
 	push	es	;@0A714
 	push	cs	;@0A715
@@ -342,7 +359,7 @@ DEF_RETURN:	pop	di	;@0A790
 	mov	sp, bp	;@0A793
 	pop	bp	;@0A795
 	ret	;@0A796
-; DEF_READ: the next 800h bytes of the .DEF file into its buffer at 367Ah.
+; DEF_READ: the next 800h bytes of the .DEF file into DEF_FILE_BUFFER.
 DEF_READ:	mov	dx, DEF_FILE_BUFFER	;@0A797
 	mov	cx, 800h	;@0A79A
 	mov	bx, word ptr ds:[DEF_FILE_HANDLE]	;@0A79D
@@ -363,7 +380,7 @@ endif
 	add	ax, si	;@0A7BC
 	mov	word ptr ds:[DEF_BUFFER_END], ax	;@0A7BE
 	ret	;@0A7C1
-@@2:	mov	ax, 0Eh	;@0A7C2
+@@2:	mov	ax, M_DEF_READ_ERROR	;@0A7C2
 	jmp	DEF_ERROR_EXIT	;@0A7C5
 
 ; the lexer's handler for each character class (below)
@@ -507,9 +524,9 @@ DEF_CLASS_NUMBER:	xor	bx, bx	;@0A8D3
 	ret	;@0A963
 ; GOTO_DEF_SYNTAX_ERROR: DEF_SYNTAX_ERROR, for a jump from further away.
 GOTO_DEF_SYNTAX_ERROR:	jmp	DEF_SYNTAX_ERROR	;@0A964
-; DEF_CLASS_WORD: a word, gathered at 3E7Bh: token 2.
+; DEF_CLASS_WORD: a word, gathered in DEF_TOKEN_TEXT: token 2.
 DEF_CLASS_WORD:	mov	di, DEF_TOKEN_TEXT+1	;@0A967
-@@1:	cmp	di, DEF_TOKEN_TEXT+80h	;@0A96A
+@@1:	cmp	di, DEF_TOKEN_END	;@0A96A
 	jae	GOTO_DEF_SYNTAX_ERROR	;@0A96E
 	stosb	;@0A970
 	cmp	si, word ptr ds:[DEF_BUFFER_END]	;@0A971
@@ -533,14 +550,14 @@ DEF_CLASS_WORD:	mov	di, DEF_TOKEN_TEXT+1	;@0A967
 	mov	word ptr ds:[DEF_BUFFER_POS], si	;@0A99E
 	mov	al, 2	;@0A9A2
 	ret	;@0A9A4
-; DEF_CLASS_QUOTED: a quoted string, gathered at 3E7Bh: token 3.
+; DEF_CLASS_QUOTED: a quoted string, gathered in DEF_TOKEN_TEXT: token 3.
 DEF_CLASS_QUOTED:	mov	di, DEF_TOKEN_TEXT+1	;@0A9A5
 	cmp	si, word ptr ds:[DEF_BUFFER_END]	;@0A9A8
 	jb	@@1	;@0A9AC
 	call	DEF_READ	;@0A9AE
 @@1:	lodsb	;@0A9B1
 	jmp	short @@4	;@0A9B2
-@@2:	cmp	di, DEF_TOKEN_TEXT+80h	;@0A9B4
+@@2:	cmp	di, DEF_TOKEN_END	;@0A9B4
 	jae	@@5	;@0A9B8
 	stosb	;@0A9BA
 	cmp	si, word ptr ds:[DEF_BUFFER_END]	;@0A9BB
@@ -654,7 +671,7 @@ DEF_KEYWORD_NAMES	label	byte	; the counted keyword names the table points at
 	db	8, 'SEGMENTS', 6, 'SHARED', 6, 'SINGLE', 9, 'STACKSIZE', 4, 'STUB'
 	db	7, 'WINDOWS'
 ; FIND_DEF_KEYWORD: look the counted word at BX up in the .DEF keyword table (25h entries of
-; 8 bytes at 0A9F7h), ignoring case. Found: carry clear, AX = 6 + its index (the token),
+; 8 bytes at DEF_KEYWORDS), ignoring case. Found: carry clear, AX = 6 + its index (the token),
 ; BX = the entry + 2 (KW_* fields). Not found: carry set, AX and BX unchanged.
 FIND_DEF_KEYWORD:	push	ax	;@0AC53
 	mov	dx, bx	;@0AC54
@@ -707,19 +724,18 @@ FIND_DEF_KEYWORD:	push	ax	;@0AC53
 	pop	es	;@0ACAC
 	clc	;@0ACAD
 	ret	;@0ACAE
-; CLEAR_DEF_HASH: clear the .DEF reader's hash table (100h words at 347Ah).
+; CLEAR_DEF_HASH: clear the .DEF reader's hash table (100h words at DEF_HASH_TABLE).
 CLEAR_DEF_HASH:	mov	di, DEF_HASH_TABLE	;@0ACAF
 	mov	cx, 100h	;@0ACB2
 	xor	ax, ax	;@0ACB5
 	rep stosw	;@0ACB7
 	ret	;@0ACB9
-; DEF_BUFFER_RESET: empty the .DEF file's buffer (7686h, 7688h at BX) and start at line 1
-; (76B3h).
+; DEF_BUFFER_RESET: empty the .DEF file's buffer (DEF_BUFFER_POS and DEF_BUFFER_END at BX) and start at line 1.
 DEF_BUFFER_RESET:	mov	word ptr ds:[DEF_BUFFER_POS], bx	;@0ACBA
 	mov	word ptr ds:[DEF_BUFFER_END], bx	;@0ACBE
 	mov	word ptr ds:[DEF_LINE_NUMBER], 1	;@0ACC2
 	ret	;@0ACC8
-; DEF_ADD_NAME: a copy of the name at BX (CX bytes) in the .DEF names' pool (7668h), with a
+; DEF_ADD_NAME: a copy of the name at BX (CX bytes) in the .DEF names' pool (DEF_NAME_POOL_SEG), with a
 ; zero link word in front; returns it in BX.
 DEF_ADD_NAME:	mov	dx, cx	;@0ACC9
 	add	dx, 3	;@0ACCB
@@ -743,7 +759,7 @@ DEF_ADD_NAME:	mov	dx, cx	;@0ACC9
 	pop	es	;@0ACEF
 	ret	;@0ACF0
 ; DEF_FIND_OR_ADD_NAME: look up the counted name at BX in the .DEF name table (hash buckets,
-; 100h words at 347Ah, chained by the link word in front of each name) and add it
+; 100h words at DEF_HASH_TABLE, chained by the link word in front of each name) and add it
 ; (DEF_ADD_NAME) when it is not there; returns BX = its name entry in DEF_NAME_POOL_SEG.
 DEF_FIND_OR_ADD_NAME:	mov	al, byte ptr [bx]	;@0ACF1
 	xor	ah, ah	;@0ACF3
@@ -818,7 +834,7 @@ DEF_LIBRARY:	cmp	byte ptr ds:[DEF_MODULE_KIND], 0	;@0AD60
 	pop	bx	;@0AD89
 	pop	ax	;@0AD8A
 	jmp	short DEF_MODULE_NAME	;@0AD8B
-; DEF_NAME, DEF_LIBRARY: the NAME and LIBRARY statements (the program's kind, 768Ah; LIBRARY
+; DEF_NAME, DEF_LIBRARY: the NAME and LIBRARY statements (the program's kind, DEF_MODULE_KIND; LIBRARY
 ; also makes the output a .DLL when no output kind was given), then an optional module name,
 ; and the line must end. One that disagrees with the output kind already chosen (NAME for a
 ; DLL, LIBRARY for an EXE) gives only the module name; after one that set the kind, another
@@ -833,44 +849,44 @@ DEF_NAME:	cmp	byte ptr ds:[DEF_MODULE_KIND], 0	;@0AD8D
 	mov	byte ptr ds:[OUTPUT_FILE_KIND], 2	;@0ADA7
 ; DEF_MODULE_NAME: the module name after NAME or LIBRARY, if any.
 DEF_MODULE_NAME:	call	DEF_TOKEN	;@0ADAC
-	cmp	al, 2	;@0ADAF
+	cmp	al, TOKEN_WORD	;@0ADAF
 	jne	DEF_END_STATEMENT_AL	;@0ADB1
 	mov	word ptr ds:[DEF_NAME_ENTRY], bx	;@0ADB3
 ; DEF_END_STATEMENT: the token after a statement must end the line (or the file).
 DEF_END_STATEMENT:	call	DEF_TOKEN	;@0ADB7
 ; DEF_END_STATEMENT_AL: as DEF_END_STATEMENT, with the token already in AL.
-DEF_END_STATEMENT_AL:	cmp	al, 0	;@0ADBA
+DEF_END_STATEMENT_AL:	cmp	al, TOKEN_END	;@0ADBA
 	je	@@1	;@0ADBC
-	cmp	al, 1	;@0ADBE
+	cmp	al, TOKEN_NEWLINE	;@0ADBE
 	jne	GOTO_DEF_SYNTAX_ERROR2	;@0ADC0
 	jmp	DEF_NEXT_SECTION	;@0ADC2
 @@1:	jmp	DEF_DISPATCH	;@0ADC5
 ; GOTO_DEF_SYNTAX_ERROR2: DEF_SYNTAX_ERROR, for a short jump from nearby.
 GOTO_DEF_SYNTAX_ERROR2:	jmp	DEF_SYNTAX_ERROR	;@0ADC8
-; DEF_DESCRIPTION: the DESCRIPTION statement: a quoted string (769Ch).
+; DEF_DESCRIPTION: the DESCRIPTION statement: a quoted string (DESCRIPTION_ENTRY).
 DEF_DESCRIPTION:	call	DEF_TOKEN	;@0ADCB
-	cmp	al, 3	;@0ADCE
+	cmp	al, TOKEN_STRING	;@0ADCE
 	jne	GOTO_DEF_SYNTAX_ERROR2	;@0ADD0
 	mov	word ptr ds:[DESCRIPTION_ENTRY], bx	;@0ADD2
 	jmp	DEF_END_STATEMENT	;@0ADD6
 ; DEF_EXETYPE: the EXETYPE statement: a keyword with the flag 8 (OS2, WINDOWS, DOS4).
 DEF_EXETYPE:	call	DEF_TOKEN	;@0ADD8
-	cmp	al, 6	;@0ADDB
+	cmp	al, TOKEN_KEYWORD	;@0ADDB
 	jb	GOTO_DEF_SYNTAX_ERROR2	;@0ADDD
 	test	byte ptr cs:[bx], 8	;@0ADDF
 	je	GOTO_DEF_SYNTAX_ERROR2	;@0ADE3
 	mov	ax, word ptr cs:[bx+KW_VALUE]	;@0ADE5
 	mov	byte ptr [bp+RDF_EXETYPE], al	;@0ADE9
 	jmp	DEF_END_STATEMENT	;@0ADEC
-; DEF_STUB: the STUB statement: the stub's file name (769Ah).
+; DEF_STUB: the STUB statement: the stub's file name (STUB_FILE_NAME).
 DEF_STUB:	call	DEF_TOKEN	;@0ADEE
-	cmp	al, 2	;@0ADF1
+	cmp	al, TOKEN_WORD	;@0ADF1
 	je	@@1	;@0ADF3
-	cmp	al, 3	;@0ADF5
+	cmp	al, TOKEN_STRING	;@0ADF5
 	jne	GOTO_DEF_SYNTAX_ERROR2	;@0ADF7
 @@1:	mov	word ptr ds:[STUB_FILE_NAME], bx	;@0ADF9
 	jmp	DEF_END_STATEMENT	;@0ADFD
-; DEF_PROTMODE, DEF_REALMODE: the PROTMODE and REALMODE statements (768Bh).
+; DEF_PROTMODE, DEF_REALMODE: the PROTMODE and REALMODE statements (PROTMODE_FLAG).
 DEF_PROTMODE:	mov	byte ptr ds:[PROTMODE_FLAG], 1	;@0ADFF
 	jmp	DEF_END_STATEMENT	;@0AE04
 ; DEF_REALMODE: the REALMODE statement.
@@ -880,13 +896,13 @@ DEF_REALMODE:	mov	byte ptr ds:[PROTMODE_FLAG], 0	;@0AE06
 ; the statement already gave.
 DEF_ATTRIBUTE_ERROR:	mov	ax, M_DEF_BAD_ATTRIBUTE	;@0AE0D
 	jmp	DEF_ERROR_EXIT	;@0AE10
-; DEF_CODE, DEF_DATA: the CODE and DATA statements: the default attributes of code (768Eh,
-; 7690h) or data (7692h, 7694h) segments, from the keywords that follow.
+; DEF_CODE, DEF_DATA: the CODE and DATA statements: the default attributes of code (CODE_ATTRIBUTES)
+; or data (DATA_ATTRIBUTES) segments, from the keywords that follow.
 DEF_CODE:	mov	cl, 1	;@0AE13
 	mov	di, CODE_ATTRIBUTES	;@0AE15
-	mov	si, DATA_ATTRIBUTES-2	;@0AE18
+	mov	si, CODE_ATTRIBUTES_GIVEN	;@0AE18
 	jmp	short DEF_SEGMENT_ATTRIBUTES	;@0AE1B
-; DEF_DATA: the DATA statement (attributes to 7692h, given mask 7694h).
+; DEF_DATA: the DATA statement.
 DEF_DATA:	mov	cl, 2	;@0AE1D
 	mov	di, DATA_ATTRIBUTES	;@0AE1F
 	mov	si, DATA_ATTRIBUTES_GIVEN	;@0AE22
@@ -902,11 +918,11 @@ DEF_SEGMENT_ATTRIBUTES:	xor	dx, dx	;@0AE25
 	pop	dx	;@0AE32
 	pop	cx	;@0AE33
 	pop	di	;@0AE34
-	cmp	al, 0	;@0AE35
+	cmp	al, TOKEN_END	;@0AE35
 	je	@@2	;@0AE37
-	cmp	al, 1	;@0AE39
+	cmp	al, TOKEN_NEWLINE	;@0AE39
 	je	@@2	;@0AE3B
-	cmp	al, 6	;@0AE3D
+	cmp	al, TOKEN_KEYWORD	;@0AE3D
 	jb	GOTO_DEF_SYNTAX_ERROR2	;@0AE3F
 	test	byte ptr cs:[bx], cl	;@0AE41
 	je	GOTO_DEF_SYNTAX_ERROR2	;@0AE44
@@ -924,7 +940,7 @@ DEF_SEGMENT_ATTRIBUTES:	xor	dx, dx	;@0AE25
 	jmp	GOTO_DEF_SYNTAX_ERROR2	;@0AE63
 @@3:	mov	word ptr [di], dx	;@0AE66
 	jmp	DEF_NEXT_SECTION	;@0AE68
-; DEF_HEAPSIZE, DEF_STACKSIZE: the HEAPSIZE (7696h) and STACKSIZE (7698h) statements: a
+; DEF_HEAPSIZE, DEF_STACKSIZE: the HEAPSIZE (DEF_HEAP_SIZE) and STACKSIZE (DEF_STACK_SIZE) statements: a
 ; number.
 DEF_HEAPSIZE:	mov	di, DEF_HEAP_SIZE	;@0AE6B
 	jmp	short DEF_SIZE_VALUE	;@0AE6E
@@ -934,7 +950,7 @@ DEF_STACKSIZE:	mov	di, DEF_STACK_SIZE	;@0AE70
 DEF_SIZE_VALUE:	push	di	;@0AE73
 	call	DEF_TOKEN	;@0AE74
 	pop	di	;@0AE77
-	cmp	al, 4	;@0AE78
+	cmp	al, TOKEN_NUMBER	;@0AE78
 	jne	GOTO_DEF_SYNTAX_ERROR3	;@0AE7A
 	mov	word ptr [di], bx	;@0AE7C
 	jmp	DEF_END_STATEMENT	;@0AE7E
@@ -943,15 +959,15 @@ GOTO_DEF_DISPATCH:	jmp	DEF_DISPATCH	;@0AE81
 ; DEF_SEGMENTS: the SEGMENTS statement: one line per segment, a name and its attributes, until
 ; a keyword starts the next statement.
 DEF_SEGMENTS:	call	DEF_TOKEN	;@0AE84
-	cmp	al, 0	;@0AE87
+	cmp	al, TOKEN_END	;@0AE87
 	je	GOTO_DEF_DISPATCH	;@0AE89
-	cmp	al, 1	;@0AE8B
+	cmp	al, TOKEN_NEWLINE	;@0AE8B
 	je	DEF_SEGMENTS	;@0AE8D
-	cmp	al, 6	;@0AE8F
+	cmp	al, TOKEN_KEYWORD	;@0AE8F
 	jae	GOTO_DEF_DISPATCH	;@0AE91
-	cmp	al, 2	;@0AE93
+	cmp	al, TOKEN_WORD	;@0AE93
 	je	@@1	;@0AE95
-	cmp	al, 3	;@0AE97
+	cmp	al, TOKEN_STRING	;@0AE97
 	jne	GOTO_DEF_SYNTAX_ERROR3	;@0AE99
 @@1:	mov	di, 0Ch	;@0AE9B
 	push	di	;@0AE9E
@@ -975,29 +991,29 @@ GOTO_DEF_SYNTAX_ERROR3:	jmp	DEF_SYNTAX_ERROR	;@0AEC1
 DEF_SEGMENT_LINK:	mov	word ptr es:[si], di	;@0AEC4
 ; DEF_SEGMENT_FIRST: (every SEGMENTS entry: DEF_SEGMENT_LINK falls through here; the first jumps here)
 ; the entry DI becomes the tail; store its name, the optional CLASS 'name', an optional number, and the
-; attribute keywords as DSEG_ATTR_MASK/DSEG_ATTR_VALUE (two keywords of one group are error 10h; a
+; attribute keywords as DSEG_ATTR_MASK/DSEG_ATTR_VALUE (two keywords of one group are an incompatible attribute; a
 ; keyword not allowed in SEGMENTS is a syntax error).
 DEF_SEGMENT_FIRST:	mov	word ptr ds:[DEF_SEGMENT_LIST_TAIL], di	;@0AEC7
 	mov	word ptr es:[di+DSEG_NAME], bx	;@0AECB
 	call	DEF_TOKEN	;@0AECF
-	cmp	al, 6	;@0AED2
+	cmp	al, TOKEN_KEYWORD	;@0AED2
 	jne	@@1	;@0AED4
 	call	DEF_TOKEN	;@0AED6
-	cmp	al, 3	;@0AED9
+	cmp	al, TOKEN_STRING	;@0AED9
 	jne	GOTO_DEF_SYNTAX_ERROR3	;@0AEDB
 	mov	word ptr es:[di+DSEG_CLASS], bx	;@0AEDD
 	call	DEF_TOKEN	;@0AEE1
-@@1:	cmp	al, 4	;@0AEE4
+@@1:	cmp	al, TOKEN_NUMBER	;@0AEE4
 	jne	@@2	;@0AEE6
 	mov	word ptr es:[di+DSEG_NUMBER], bx	;@0AEE8
 	call	DEF_TOKEN	;@0AEEC
 @@2:	xor	cx, cx	;@0AEEF
 	xor	dx, dx	;@0AEF1
-@@3:	cmp	al, 0	;@0AEF3
+@@3:	cmp	al, TOKEN_END	;@0AEF3
 	je	@@5	;@0AEF5
-	cmp	al, 1	;@0AEF7
+	cmp	al, TOKEN_NEWLINE	;@0AEF7
 	je	@@5	;@0AEF9
-	cmp	al, 6	;@0AEFB
+	cmp	al, TOKEN_KEYWORD	;@0AEFB
 	jb	GOTO_DEF_SYNTAX_ERROR3	;@0AEFD
 	test	byte ptr cs:[bx], 4	;@0AEFF
 	je	GOTO_DEF_SYNTAX_ERROR3	;@0AF03
@@ -1023,55 +1039,55 @@ GOTO_DEF_DISPATCH2:	jmp	DEF_DISPATCH	;@0AF2E
 ; GOTO_DEF_SYNTAX_ERROR4: DEF_SYNTAX_ERROR, for a short jump from nearby.
 GOTO_DEF_SYNTAX_ERROR4:	jmp	DEF_SYNTAX_ERROR	;@0AF31
 ; DEF_EXPORTS: the EXPORTS statement: one line per export, until a keyword starts the next
-; statement.
+; statement. bug (read, not run): 256 parameter words are let through, and kept as 0.
 DEF_EXPORTS:	call	DEF_TOKEN	;@0AF34
-@@1:	cmp	al, 0	;@0AF37
+@@1:	cmp	al, TOKEN_END	;@0AF37
 	je	GOTO_DEF_DISPATCH2	;@0AF39
-	cmp	al, 1	;@0AF3B
+	cmp	al, TOKEN_NEWLINE	;@0AF3B
 	je	DEF_EXPORTS	;@0AF3D
-	cmp	al, 6	;@0AF3F
+	cmp	al, TOKEN_KEYWORD	;@0AF3F
 	jae	GOTO_DEF_DISPATCH2	;@0AF41
-	cmp	al, 2	;@0AF43
+	cmp	al, TOKEN_WORD	;@0AF43
 	jne	GOTO_DEF_SYNTAX_ERROR4	;@0AF45
 	mov	cx, 0Ah	;@0AF47
 	xor	ax, ax	;@0AF4A
 	push	ds	;@0AF4C
 	pop	es	;@0AF4D
 	push	di	;@0AF4E
-	mov	di, NEW_EXPORT_NAME-2	;@0AF4F
+	mov	di, NEW_EXPORT_RECORD	;@0AF4F
 	rep stosb	;@0AF52
 	pop	di	;@0AF54
 	mov	word ptr ds:[NEW_EXPORT_NAME], bx	;@0AF55
 	call	DEF_TOKEN	;@0AF59
-	cmp	al, 5	;@0AF5C
+	cmp	al, TOKEN_PUNCT	;@0AF5C
 	jne	@@2	;@0AF5E
 	cmp	ah, 3Dh	;@0AF60
 	jne	@@3	;@0AF63
 	call	DEF_TOKEN	;@0AF65
-	cmp	al, 2	;@0AF68
+	cmp	al, TOKEN_WORD	;@0AF68
 	jne	GOTO_DEF_SYNTAX_ERROR4	;@0AF6A
 	mov	word ptr ds:[NEW_EXPORT_INTERNAL], bx	;@0AF6C
 	call	DEF_TOKEN	;@0AF70
-@@2:	cmp	al, 5	;@0AF73
+@@2:	cmp	al, TOKEN_PUNCT	;@0AF73
 	jne	@@4	;@0AF75
 @@3:	cmp	ah, 40h	;@0AF77
 	jne	GOTO_DEF_SYNTAX_ERROR4	;@0AF7A
 	call	DEF_TOKEN	;@0AF7C
-	cmp	al, 4	;@0AF7F
+	cmp	al, TOKEN_NUMBER	;@0AF7F
 	jne	GOTO_DEF_SYNTAX_ERROR4	;@0AF81
 	inc	word ptr [bp+RDF_ORDINAL_COUNT]	;@0AF83
 	mov	word ptr ds:[NEW_EXPORT_ORDINAL], bx	;@0AF86
 	or	byte ptr ds:[NEW_EXPORT_FLAGS], 8	;@0AF8A
 	call	DEF_TOKEN	;@0AF8F
-@@4:	cmp	al, 24h	;@0AF92
+@@4:	cmp	al, TOKEN_RESIDENTNAME	;@0AF92
 	jne	@@5	;@0AF94
 	or	byte ptr ds:[NEW_EXPORT_FLAGS], 1	;@0AF96
 	call	DEF_TOKEN	;@0AF9B
-@@5:	cmp	al, 1Ah	;@0AF9E
+@@5:	cmp	al, TOKEN_NODATA	;@0AF9E
 	jne	@@6	;@0AFA0
 	or	byte ptr ds:[NEW_EXPORT_FLAGS], 2	;@0AFA2
 	call	DEF_TOKEN	;@0AFA7
-@@6:	cmp	al, 4	;@0AFAA
+@@6:	cmp	al, TOKEN_NUMBER	;@0AFAA
 	jne	@@7	;@0AFAC
 	cmp	bx, 100h	;@0AFAE
 	ja	@@14	;@0AFB2
@@ -1097,7 +1113,7 @@ DEF_EXPORTS:	call	DEF_TOKEN	;@0AF34
 	call	FAIL_POOL_FULL	;@0AFE6
 @@9:	push	di	;@0AFE9
 	mov	cx, 5	;@0AFEA
-	mov	si, NEW_EXPORT_NAME-2	;@0AFED
+	mov	si, NEW_EXPORT_RECORD	;@0AFED
 	rep movsw	;@0AFF0
 	pop	di	;@0AFF2
 	mov	si, word ptr ds:[EXPORT_LIST_TAIL]	;@0AFF3
@@ -1119,13 +1135,13 @@ GOTO_DEF_DISPATCH3:	jmp	DEF_DISPATCH	;@0B016
 ; DEF_IMPORTS: the IMPORTS statement: one line per import, until a keyword starts the next
 ; statement.
 DEF_IMPORTS:	call	DEF_TOKEN	;@0B019
-	cmp	al, 0	;@0B01C
+	cmp	al, TOKEN_END	;@0B01C
 	je	GOTO_DEF_DISPATCH3	;@0B01E
-	cmp	al, 1	;@0B020
+	cmp	al, TOKEN_NEWLINE	;@0B020
 	je	DEF_IMPORTS	;@0B022
-	cmp	al, 6	;@0B024
+	cmp	al, TOKEN_KEYWORD	;@0B024
 	jae	GOTO_DEF_DISPATCH3	;@0B026
-	cmp	al, 2	;@0B028
+	cmp	al, TOKEN_WORD	;@0B028
 	je	@@1	;@0B02A
 	jmp	@@7	;@0B02C
 @@1:	mov	cx, 0Ah	;@0B02F
@@ -1133,32 +1149,32 @@ DEF_IMPORTS:	call	DEF_TOKEN	;@0B019
 	push	ds	;@0B034
 	pop	es	;@0B035
 	push	di	;@0B036
-	mov	di, NEW_EXPORT_PARAM_WORDS+1	;@0B037
+	mov	di, NEW_IMPORT_RECORD	;@0B037
 	rep stosb	;@0B03A
 	pop	di	;@0B03C
 	push	bx	;@0B03D
 	call	DEF_TOKEN	;@0B03E
 	pop	dx	;@0B041
-	cmp	al, 5	;@0B042
+	cmp	al, TOKEN_PUNCT	;@0B042
 	jne	@@2	;@0B044
 	cmp	ah, 3Dh	;@0B046
 	jne	@@2	;@0B049
 	mov	word ptr ds:[IMPORT_INTERNAL_NAME], dx	;@0B04B
 	call	DEF_TOKEN	;@0B04F
-	cmp	al, 2	;@0B052
+	cmp	al, TOKEN_WORD	;@0B052
 	jne	@@7	;@0B054
 	push	bx	;@0B056
 	call	DEF_TOKEN	;@0B057
 	pop	dx	;@0B05A
 @@2:	mov	word ptr ds:[DEF_IMPORT_MODULE], dx	;@0B05B
-	cmp	al, 5	;@0B05F
+	cmp	al, TOKEN_PUNCT	;@0B05F
 	jne	@@7	;@0B061
 	cmp	ah, 2Eh	;@0B063
 	jne	@@7	;@0B066
 	call	DEF_TOKEN	;@0B068
-	cmp	al, 4	;@0B06B
+	cmp	al, TOKEN_NUMBER	;@0B06B
 	je	@@3	;@0B06D
-	cmp	al, 2	;@0B06F
+	cmp	al, TOKEN_WORD	;@0B06F
 	jne	@@7	;@0B071
 	mov	word ptr ds:[DEF_IMPORT_ENTRY], bx	;@0B073
 	jmp	short @@4	;@0B077
@@ -1179,7 +1195,7 @@ DEF_IMPORTS:	call	DEF_TOKEN	;@0B019
 	jae	@@6	;@0B0A2
 	call	FAIL_POOL_FULL	;@0B0A4
 @@6:	push	di	;@0B0A7
-	mov	si, NEW_EXPORT_PARAM_WORDS+1	;@0B0A8
+	mov	si, NEW_IMPORT_RECORD	;@0B0A8
 	mov	cx, 5	;@0B0AB
 	rep movsw	;@0B0AE
 	pop	di	;@0B0B0
@@ -1193,11 +1209,11 @@ DEF_IMPORTS:	call	DEF_TOKEN	;@0B019
 @@9:	mov	word ptr ds:[IMPORT_LIST_TAIL], di	;@0B0C5
 @@10:	call	DEF_TOKEN	;@0B0C9
 	jmp	DEF_IMPORTS	;@0B0CC
-@@11:	mov	ax, 0Fh	;@0B0CF
+@@11:	mov	ax, M_DEF_NO_INTERNAL_NAME	;@0B0CF
 	jmp	DEF_ERROR_EXIT	;@0B0D2
 @@12:	call	DEF_WARNING	;@0B0D5
 	jmp	@@10	;@0B0D8
-; DEF_WARNING: warning AX about the .DEF file (its name at 13Eh).
+; DEF_WARNING: warning AX about the .DEF file (named in DEF_FILE_LIST).
 DEF_WARNING:	push	bx	;@0B0DA
 	push	si	;@0B0DB
 	push	word ptr ds:[DEF_LINE_NUMBER]	;@0B0DC
@@ -1217,7 +1233,7 @@ DEF_WARNING:	push	bx	;@0B0DA
 	pop	si	;@0B100
 	pop	bx	;@0B101
 	ret	;@0B102
-; CREATE_RESIDENT_TABLE: the NE resident-names table in the pool at 7DAh: the module name (768Ch) with
+; CREATE_RESIDENT_TABLE: the NE resident-names table (RESIDENT_NAMES_SIZE): the module name (DEF_NAME_ENTRY) with
 ; ordinal 0 first, then each export that has RESIDENTNAME or no ordinal given (dropped exports, ordinal
 ; FFFFh, are left out), then a 0 byte; CX = its size.
 CREATE_RESIDENT_TABLE:	push	es	;@0B103
@@ -1270,18 +1286,18 @@ CREATE_RESIDENT_TABLE:	push	es	;@0B103
 	pop	si	;@0B16F
 	pop	es	;@0B170
 	ret	;@0B171
-; BUILD_ENTRY_TABLE frame: push bp / mov bp,sp / sub sp,14h; no arguments. Its near helpers SAME_BUNDLE, NEW_BUNDLE, ADD_FIXED_ENTRY, ADD_MOVABLE_ENTRY and SKIP_ORDINALS_BUNDLE use this frame through BP; BP is also loaded with offset ORDINAL_BELOW for SORT (@0B1CC-@0B1DA).
-BET_BUNDLE_HEAD	equ	-2	; entry-table offset of the current bundle's count byte (NEW_BUNDLE @0B420), counted up by ADD_FIXED_ENTRY/ADD_MOVABLE_ENTRY (@0B443, @0B46D)
-BET_EXPORT_INDEX	equ	-4	; offset in the sorted export list (@0B1DD, @0B2AF-@0B2B5)
-BET_BUNDLE_SEGMENT	equ	-6	; segment number of the current fixed bundle (NEW_BUNDLE @0B42F-@0B434), compared by SAME_BUNDLE (@0B3F6-@0B3F9)
-BET_ENTRY_OFFSET	equ	-8	; offset of the entry point: symbol +4, or 0 for a segment (@0B257, @0B305, @0B38D); written by ADD_FIXED_ENTRY/ADD_MOVABLE_ENTRY (@0B45B, @0B491)
-BET_ENTRY_SEGMENT	equ	-0Ah	; NE segment number of the entry, frame +6 (@0B27F, @0B33F, @0B38A)
-BET_SYMBOL_SEGMENT	equ	-0Ch	; segment entry of the public symbol, symbol +0 (@0B30B, @0B32D)
-BET_ENTRY_FLAGS	equ	-0Eh	; entry flag byte as a word: 1 exported, |2 shared data (@0B1F8, @0B220); AL for the entry (@0B298)
-BET_NEXT_ORDINAL	equ	-10h	; the next ordinal to give an entry (@0B1E0, @0B230, @0B2AC); SKIP_ORDINALS_BUNDLE skips unused ordinals (@0B4B9-@0B4BE)
-BET_ENTRY_MOVABLE	equ	-12h	; byte: 1 when the entry's segment is movable (frame +13h bit 0, @0B282-@0B28D, @0B349, @0B392)
-BET_BUNDLE_KIND	equ	-14h	; byte: the current bundle's kind: FFh none/skip, 0 fixed, 1 movable (@0B17E, @0B426, SKIP_ORDINALS_BUNDLE @0B49E)
-; BUILD_ENTRY_TABLE: the NE entry table in the pool at 7D2h: the exports sorted by ordinal (ORDINAL_BELOW),
+; BUILD_ENTRY_TABLE frame: push bp / mov bp,sp / sub sp,14h; no arguments. Its near helpers SAME_BUNDLE, NEW_BUNDLE, ADD_FIXED_ENTRY, ADD_MOVABLE_ENTRY and SKIP_ORDINALS_BUNDLE use this frame through BP; BP is also loaded with offset ORDINAL_BELOW for SORT.
+BET_BUNDLE_HEAD	equ	-2	; entry-table offset of the current bundle's count byte (NEW_BUNDLE), counted up by ADD_FIXED_ENTRY/ADD_MOVABLE_ENTRY
+BET_EXPORT_INDEX	equ	-4	; offset in the sorted export list
+BET_BUNDLE_SEGMENT	equ	-6	; segment number of the current fixed bundle (NEW_BUNDLE), compared by SAME_BUNDLE
+BET_ENTRY_OFFSET	equ	-8	; offset of the entry point: SY_OFFSET, or 0 for a segment; written by ADD_FIXED_ENTRY/ADD_MOVABLE_ENTRY
+BET_ENTRY_SEGMENT	equ	-0Ah	; NE segment number of the entry, GE_NUMBER
+BET_SYMBOL_SEGMENT	equ	-0Ch	; segment entry of the public symbol, SY_SEGMENT
+BET_ENTRY_FLAGS	equ	-0Eh	; entry flag byte as a word: 1 exported, |2 shared data; AL for the entry
+BET_NEXT_ORDINAL	equ	-10h	; the next ordinal to give an entry; SKIP_ORDINALS_BUNDLE skips unused ordinals
+BET_ENTRY_MOVABLE	equ	-12h	; byte: 1 when the entry's segment is movable (bit 0 of GE_NE_FLAGS)
+BET_BUNDLE_KIND	equ	-14h	; byte: the current bundle's kind: FFh none/skip, 0 fixed, 1 movable (SKIP_ORDINALS_BUNDLE)
+; BUILD_ENTRY_TABLE: the NE entry table (ENTRY_TABLE_SEG): the exports sorted by ordinal (ORDINAL_BELOW),
 ; in bundles of entries of one segment ([bp+BET_BUNDLE_KIND] the current bundle's kind, [bp+BET_BUNDLE_HEAD]
 ; its head), gaps skipped by SKIP_ORDINALS_BUNDLE, a repeated ordinal warned by DUPLICATE_ORDINAL. In real
 ; mode (PROTMODE_FLAG not 1) it then adds a movable entry for each public of a linked module in a movable
@@ -1435,7 +1451,7 @@ endif
 	shl	di, 1	;@0B2F3
 	LOADSEG	es, <di+SYMBOL_POOL_SEGS>	;@0B2F5
 	pop	di	;@0B2F9
-	test	byte ptr es:[di+SY_FLAGS], 0A2h	;@0B2FA
+	test	byte ptr es:[di+SY_FLAGS], SYF_EXPORTED or SYF_IMPORTED or SYF_ABSOLUTE	;@0B2FA
 	jne	@@25	;@0B2FF
 	mov	ax, word ptr es:[di+SY_OFFSET]	;@0B301
 	mov	word ptr [bp+BET_ENTRY_OFFSET], ax	;@0B305
@@ -1590,7 +1606,7 @@ ADD_FIXED_ENTRY:	push	di	;@0B43E
 	pop	di	;@0B462
 	ret	;@0B463
 ; ADD_MOVABLE_ENTRY: a 6-byte entry of a movable segment, in the current bundle (counted in
-; 6CDh).
+; NE_MOVABLE_ENTRY_COUNT).
 ADD_MOVABLE_ENTRY:	push	di	;@0B464
 	inc	word ptr ds:[NE_MOVABLE_ENTRY_COUNT]	;@0B465
 	LOADTAB	es, <ENTRY_TABLE_SEG>	;@0B469
@@ -1636,8 +1652,8 @@ INTERNAL_ERROR_5:	mov	ax, 5	;@0B4C3
 ; INT_3F_BYTES: the two bytes of an INT 3Fh, which ADD_MOVABLE_ENTRY reads to begin a movable
 ; entry.
 INT_3F_BYTES:	int	3Fh	;@0B4C9
-; MAKE_NONRESIDENT_NAMES: the NE non-resident-names table in the pool at 7E2h: the
-; description (769Ch) first, then the other exports.
+; MAKE_NONRESIDENT_NAMES: the NE non-resident-names table: the description
+; (DESCRIPTION_ENTRY) first, then the exports with an ordinal of their own and no RESIDENTNAME.
 MAKE_NONRESIDENT_NAMES:	push	bx	;@0B4CB
 	push	si	;@0B4CC
 	push	di	;@0B4CD
@@ -1691,7 +1707,7 @@ MAKE_NONRESIDENT_NAMES:	push	bx	;@0B4CB
 	pop	bx	;@0B53A
 	ret	;@0B53B
 ; ADD_RESIDENT_NAME, ADD_NONRESIDENT_NAME: a name (SI), its ordinal (CX) after it, at the end
-; of the resident (7DAh) or non-resident (7E2h) names table.
+; of the resident or non-resident names table.
 ADD_RESIDENT_NAME:	push	cx	;@0B53C
 	push	si	;@0B53D
 	push	di	;@0B53E
@@ -1705,7 +1721,7 @@ ADD_RESIDENT_NAME:	push	cx	;@0B53C
 	call	ALLOC_FROM_POOL	;@0B54D
 	jae	@@1	;@0B550
 	call	FAIL_POOL_FULL	;@0B552
-@@1:	mov	si, MODULE_COVERAGE_COUNT+4	;@0B555
+@@1:	mov	si, EXPORT_NAME_BUFFER	;@0B555
 	pop	cx	;@0B558
 	rep movsb	;@0B559
 	pop	cx	;@0B55B
@@ -1714,7 +1730,7 @@ ADD_RESIDENT_NAME:	push	cx	;@0B53C
 	pop	si	;@0B560
 	pop	cx	;@0B561
 	ret	;@0B562
-; ADD_NONRESIDENT_NAME: append the counted name at SI and the ordinal CX to the NE non-resident names table (pool 7E2h).
+; ADD_NONRESIDENT_NAME: append the counted name at SI and the ordinal CX to the NE non-resident names table.
 ADD_NONRESIDENT_NAME:	push	si	;@0B563
 	push	di	;@0B564
 	push	cx	;@0B565
@@ -1728,7 +1744,7 @@ ADD_NONRESIDENT_NAME:	push	si	;@0B563
 	call	ALLOC_FROM_POOL	;@0B574
 	jae	@@1	;@0B577
 	call	FAIL_POOL_FULL	;@0B579
-@@1:	mov	si, MODULE_COVERAGE_COUNT+4	;@0B57C
+@@1:	mov	si, EXPORT_NAME_BUFFER	;@0B57C
 	pop	cx	;@0B57F
 	rep movsb	;@0B580
 	pop	cx	;@0B582
@@ -1737,7 +1753,7 @@ ADD_NONRESIDENT_NAME:	push	si	;@0B563
 	pop	di	;@0B587
 	pop	si	;@0B588
 	ret	;@0B589
-; COPY_EXPORT_NAME: copy the counted name SI to the buffer at 560h; SI is in the .DEF name pool, or is a
+; COPY_EXPORT_NAME: copy the counted name SI to EXPORT_NAME_BUFFER; SI is in the .DEF name pool, or is a
 ; global name-entry handle when BL has 80h (a resolved export, EX_NAME_ENTRY). Upper case when DX is not
 ; zero (every call of ADD_RESIDENT_NAME/ADD_NONRESIDENT_NAME passes 0). CX = its length with the count byte.
 COPY_EXPORT_NAME:	test	bl, 80h	;@0B58A
@@ -1747,7 +1763,7 @@ COPY_EXPORT_NAME:	test	bl, 80h	;@0B58A
 	mov	cl, byte ptr es:[si]	;@0B595
 	inc	cl	;@0B598
 	push	cx	;@0B59A
-	mov	di, MODULE_COVERAGE_COUNT+4	;@0B59B
+	mov	di, EXPORT_NAME_BUFFER	;@0B59B
 	push	ds	;@0B59E
 	push	ds	;@0B59F
 	push	es	;@0B5A0
@@ -1781,7 +1797,7 @@ COPY_EXPORT_NAME:	test	bl, 80h	;@0B58A
 	inc	si	;@0B5CD
 	jmp	@@1	;@0B5CE
 ; WRITE_RESIDENT_NAMES, WRITE_NONRESIDENT_NAMES, PUT_ENTRY_TABLE: write each table
-; at its offset (6C3h, 6C9h from the file's start, 6A1h).
+; at its offset (NE_RESIDENT_NAMES_OFFSET, NE_NONRES_NAMES_OFFSET from the file's start, NE_ENTRY_TABLE_OFFSET).
 WRITE_RESIDENT_NAMES:	push	si	;@0B5D0
 	push	bx	;@0B5D1
 	push	cx	;@0B5D2
@@ -1890,7 +1906,7 @@ ATTRIBUTES_TO_FLAGS:	push	bx	;@0B660
 	pop	bx	;@0B696
 	ret	;@0B697
 ; SET_ATTRIBUTES: OR into every frame's NE flags (GE_NE_FLAGS) the attributes of the .DEF file's
-; CODE (768Eh, code frames) or DATA (7692h, the others) statement; then, for each SEGMENTS entry, find
+; CODE (code frames) or DATA (the others) statement; then, for each SEGMENTS entry, find
 ; its segment by name and class (CODE when none, FIND_SEGMENT_BY_NAMES) and set or clear its frame's
 ; flags through ATTRIBUTES_TO_FLAGS.
 SET_ATTRIBUTES:	push	di	;@0B698
@@ -1982,9 +1998,9 @@ SET_ATTRIBUTES:	push	di	;@0B698
 	pop	di	;@0B793
 	ret	;@0B794
 ; ASSIGN_ENTRY_ORDINALS frame: push bp / mov bp,sp / lea sp,[bp-2] (lea instead of sub); no arguments.
-AO_ORDINAL_BITMAP	equ	-2	; offset of the used-ordinal bit map in the export list pool (ALLOC_FROM_POOL 7F2h, @0B822), for TEST_/SET_ORDINAL_BIT and FIND_FREE_ORDINAL
-; ASSIGN_ENTRY_ORDINALS: number the exports the .DEF file gave no ordinal (76A6h of the 76A4h
-; exports have none): all in order when none has one, else in the free ordinals.
+AO_ORDINAL_BITMAP	equ	-2	; offset of the used-ordinal bit map in the export list pool (EXPORT_LIST_SEG), for TEST_/SET_ORDINAL_BIT and FIND_FREE_ORDINAL
+; ASSIGN_ENTRY_ORDINALS: number the exports the .DEF file gave no ordinal (UNNUMBERED_EXPORT_COUNT
+; of the EXPORT_COUNT exports): all in order when none has one, else in the free ordinals.
 ASSIGN_ENTRY_ORDINALS:	push	bp	;@0B795
 	mov	bp, sp	;@0B796
 	lea	sp, [bp-2]	;@0B798
@@ -2092,8 +2108,8 @@ ASSIGN_ENTRY_ORDINALS:	push	bp	;@0B795
 	jmp	@@12	;@0B8AE
 @@19:	mov	ax, 8	;@0B8B0
 	call	LINKER_FAULT	;@0B8B3
-; DUPLICATE_ORDINAL frame: push bp / mov bp,sp, no locals; ret 2. Callers push the export's ordinal (@0B1EE-@0B1F2, @0B8A7-@0B8AB).
-DO_ORDINAL	equ	4	; argument: the duplicated ordinal, passed on to WARNING as its argument (@0B8BF)
+; DUPLICATE_ORDINAL frame: push bp / mov bp,sp, no locals; ret 2. Callers push the export's ordinal.
+DO_ORDINAL	equ	4	; argument: the duplicated ordinal, passed on to WARNING as its argument
 ; DUPLICATE_ORDINAL: two exports with one ordinal.
 DUPLICATE_ORDINAL:	push	bp	;@0B8B6
 	mov	bp, sp	;@0B8B7
@@ -2209,11 +2225,11 @@ FIND_FREE_ORDINAL:	push	es	;@0B92F
 	pop	es	;@0B961
 	ret	;@0B962
 ; LOOK_UP_ENTRY_NUMBER frame: push bp / mov bp,sp / lea sp,[bp-0Ah] (lea instead of sub); ES:BX = frame, CX = offset (registers). Local subroutines @@6, @@11, @@19 share the frame.
-FE_SEGMENT	equ	-2	; NE segment number of the frame, +6 (@0B96D-@0B971)
-FE_OFFSET	equ	-4	; CX on entry: the address looked for (@0B974, @0B9E1)
-FE_BUNDLE	equ	-6	; entry-table offset of the bundle being searched (@0B990, @0BA53)
-FE_FIRST_ORDINAL	equ	-8	; ordinal of the current bundle's first entry, from 1 (@0B97D, @0BA33); the result is computed from it (@0BA1A)
-FE_MOVABLE	equ	-0Ah	; byte: FFh when the frame is movable (frame +13h bit 0, @0B980-@0B987), else 0
+FE_SEGMENT	equ	-2	; NE segment number of the frame, GE_NUMBER
+FE_OFFSET	equ	-4	; CX on entry: the address looked for
+FE_BUNDLE	equ	-6	; entry-table offset of the bundle being searched
+FE_FIRST_ORDINAL	equ	-8	; ordinal of the current bundle's first entry, from 1; the result is computed from it
+FE_MOVABLE	equ	-0Ah	; byte: FFh when the frame is movable (bit 0 of GE_NE_FLAGS), else 0
 ; LOOK_UP_ENTRY_NUMBER: the entry-table ordinal of the address CX in the segment ES:BX, or FFFFh.
 LOOK_UP_ENTRY_NUMBER:	push	bp	;@0B963
 	mov	bp, sp	;@0B964
@@ -2321,8 +2337,8 @@ LOOK_UP_ENTRY_NUMBER:	push	bp	;@0B963
 	jmp	short @@22	;@0BA5D
 @@21:	stc	;@0BA5F
 @@22:	ret	;@0BA60
-; PROCESS_DEF_IMPORTS: (a phase of PERFORM_LINK) for each import the .DEF file named (IMPORT_LIST,
-; 76A2h): hash its names (6DDh, 6DFh) and enter it, with its ordinal (6E1h),
+; PROCESS_DEF_IMPORTS: (a phase of PERFORM_LINK) for each import the .DEF file named (IMPORT_LIST):
+; hash its names (IMPORT_MODULE_NAME, IMPORT_ENTRY_NAME) and enter it, with its ordinal (IMPORT_ORDINAL),
 ; through NEW_IMPORT.
 PROCESS_DEF_IMPORTS:	push	bp	;@0BA61
 	mov	bp, sp	;@0BA62
@@ -2383,7 +2399,7 @@ PROCESS_DEF_IMPORTS:	push	bp	;@0BA61
 	mov	sp, bp	;@0BAFA
 	pop	bp	;@0BAFC
 	ret	;@0BAFD
-; NEW_IMPORT: add the 12-byte import record at 6DDh to the pool at 802h. The internal name IMPORT_SYMBOL
+; NEW_IMPORT: add the 12-byte import record at IMPORT_ENTRY_NAME to the import table (IMPORT_TABLE_SEG). The internal name IMPORT_SYMBOL
 ; gets a new imported symbol (SYF_IMPORTED, SY_IMPORT = the record) when it has none; an undefined external
 ; becomes imported (SYF_EXTERNAL cleared); a symbol already defined or imported is left as it is.
 NEW_IMPORT:	push	bx	;@0BAFE
@@ -2414,7 +2430,7 @@ NEW_IMPORT:	push	bx	;@0BAFE
 	mov	word ptr es:[di], 0	;@0BB39
 	pop	word ptr es:[di+SY_IMPORT]	;@0BB3E
 	mov	word ptr es:[di+SY_NAME], bx	;@0BB42
-	mov	byte ptr es:[di+SY_FLAGS], 20h	;@0BB46
+	mov	byte ptr es:[di+SY_FLAGS], SYF_IMPORTED	;@0BB46
 	push	bx	;@0BB4B
 	and	bx, 3	;@0BB4C
 	shl	bx, 1	;@0BB4F
@@ -2432,11 +2448,11 @@ NEW_IMPORT:	push	bx	;@0BAFE
 	shl	di, 1	;@0BB6A
 	LOADSEG	es, <di+SYMBOL_POOL_SEGS>	;@0BB6C
 	pop	di	;@0BB70
-	test	byte ptr es:[di+SY_FLAGS], 10h	;@0BB71
+	test	byte ptr es:[di+SY_FLAGS], SYF_EXTERNAL	;@0BB71
 	je	@@4	;@0BB76
 	pop	word ptr es:[di+SY_IMPORT]	;@0BB78
-	or	byte ptr es:[di+SY_FLAGS], 20h	;@0BB7C
-	and	byte ptr es:[di+SY_FLAGS], 0EFh	;@0BB81
+	or	byte ptr es:[di+SY_FLAGS], SYF_IMPORTED	;@0BB7C
+	and	byte ptr es:[di+SY_FLAGS], 0FFh-SYF_EXTERNAL	;@0BB81
 @@3:	pop	bx	;@0BB86
 	ret	;@0BB87
 @@4:	add	sp, 2	;@0BB88
@@ -2446,8 +2462,8 @@ NEW_IMPORT:	push	bx	;@0BAFE
 FIND_EXETYPE_OS:	mov	al, byte ptr ds:[DEF_TARGET_OS]	;@0BB8D
 	ret	;@0BB90
 	db	3Bh, 0F7h, 0C3h	;@0BB91
-; NEW_EXPORT: a cleared 10-byte export record in the pool at 7660h, added to the end of the
-; export list (76A0h, its tail 76ADh).
+; NEW_EXPORT: a cleared 10-byte export record (DEF_RECORD_POOL_SEG), added to the end of the
+; export list (EXPORT_LIST, EXPORT_LIST_TAIL).
 NEW_EXPORT:	push	ax	;@0BB94
 	push	cx	;@0BB95
 	push	si	;@0BB96
@@ -2473,18 +2489,18 @@ NEW_EXPORT:	push	ax	;@0BB94
 	pop	cx	;@0BBC5
 	pop	ax	;@0BBC6
 	ret	;@0BBC7
-; FIND_DUPLICATE_EXPORT, FIND_DUPLICATE_IMPORT: look the new export's names (7672h, 7674h)
-; or import's name (767Ch) up in their lists; AX = the error (3Eh, 3Fh, 40h) when found, else 0.
+; FIND_DUPLICATE_EXPORT, FIND_DUPLICATE_IMPORT: look the new export's names (NEW_EXPORT_NAME,
+; NEW_EXPORT_INTERNAL) or import's name (IMPORT_INTERNAL_NAME) up in their lists; AX = the message when found, else 0.
 FIND_DUPLICATE_EXPORT:	push	bx	;@0BBC8
 	push	si	;@0BBC9
 	mov	si, word ptr ds:[EXPORT_LIST]	;@0BBCA
 	LOADTAB	es, <DEF_RECORD_POOL_SEG>	;@0BBCE
 	jmp	short @@2	;@0BBD2
-@@1:	mov	ax, 3Fh	;@0BBD4
+@@1:	mov	ax, M_DEF_DUP_EXPORT_INTERNAL	;@0BBD4
 	mov	bx, word ptr es:[si+EX_INTERNAL]	;@0BBD7
 	cmp	bx, word ptr ds:[NEW_EXPORT_INTERNAL]	;@0BBDB
 	je	@@3	;@0BBDF
-	mov	ax, 3Eh	;@0BBE1
+	mov	ax, M_DEF_DUP_EXPORT_EXTERNAL	;@0BBE1
 	mov	bx, word ptr es:[si+EX_NAME]	;@0BBE4
 	cmp	bx, word ptr ds:[NEW_EXPORT_NAME]	;@0BBE8
 	je	@@3	;@0BBEC
@@ -2495,13 +2511,13 @@ FIND_DUPLICATE_EXPORT:	push	bx	;@0BBC8
 @@3:	pop	si	;@0BBF7
 	pop	bx	;@0BBF8
 	ret	;@0BBF9
-; FIND_DUPLICATE_IMPORT: AX = 40h when an import with the internal name [IMPORT_INTERNAL_NAME] is already listed, else 0.
+; FIND_DUPLICATE_IMPORT: AX = the message when an import with the internal name [IMPORT_INTERNAL_NAME] is already listed, else 0.
 FIND_DUPLICATE_IMPORT:	push	bx	;@0BBFA
 	push	si	;@0BBFB
 	mov	si, word ptr ds:[IMPORT_LIST]	;@0BBFC
 	LOADTAB	es, <DEF_RECORD_POOL_SEG>	;@0BC00
 	jmp	short @@2	;@0BC04
-@@1:	mov	ax, 40h	;@0BC06
+@@1:	mov	ax, M_DEF_DUP_IMPORT_INTERNAL	;@0BC06
 	mov	bx, word ptr es:[si+IM_INTERNAL]	;@0BC09
 	cmp	bx, word ptr ds:[IMPORT_INTERNAL_NAME]	;@0BC0D
 	je	@@3	;@0BC11
@@ -2512,12 +2528,13 @@ FIND_DUPLICATE_IMPORT:	push	bx	;@0BBFA
 @@3:	pop	si	;@0BC1C
 	pop	bx	;@0BC1D
 	ret	;@0BC1E
-; TAKE_DEFINITION_FILE: (start-up) the .DEF file step. Clear the .DEF state (768Ah, 21h bytes) and set
+; TAKE_DEFINITION_FILE: (start-up) the .DEF file step. Clear the .DEF state (21h bytes from DEF_MODULE_KIND) and set
 ; PROTMODE_FLAG. Windows output without a .DEF file takes defaults (CODE_ATTRIBUTES 181h; DATA_ATTRIBUTES
 ; 81h and NE_PROGRAM_FLAGS 2, or for a DLL 3 and 8001h; heap 1000h, stack 1400h) with the warning
 ; M_NO_DEF_FILE. DOS output returns at once without a .DEF file, and sets NE_PROGRAM_FLAGS 2 with one.
 ; Then DEF_INIT, read the .DEF file named by DEF_FILE_LIST, if any, with READ_DEF_FILE (an error is
-; FATAL, with the file name and line), DEF_FILL_DEFAULTS, and fill the hash table at 347Ah with FFFFh.
+; FATAL, with the file name and line), DEF_FILL_DEFAULTS, and fill the hash table DEF_HASH_TABLE, which the
+; linker's own names use from here on, with FFFFh.
 TAKE_DEFINITION_FILE:	push	ds	;@0BC1F
 	pop	es	;@0BC20
 	mov	di, DEF_MODULE_KIND	;@0BC21
@@ -2586,7 +2603,7 @@ endif
 	push	ds	;@0BCBD
 	pop	es	;@0BCBE
 	mov	di, DEF_HASH_TABLE	;@0BCBF
-	mov	cx, INPUT_BUFFER_SIZE	;@0BCC2
+	mov	cx, NAME_HASH_BYTES	;@0BCC2
 	shr	cx, 1	;@0BCC5
 	mov	ax, 0FFFFh	;@0BCC7
 	rep stosw	;@0BCCA
@@ -2657,9 +2674,9 @@ RESOLVE_EXPORT_SYMBOLS:	mov	di, word ptr ds:[EXPORT_LIST]	;@0BCEA
 	shl	bx, 1	;@0BD6A
 	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>	;@0BD6C
 	pop	bx	;@0BD70
-	test	byte ptr es:[bx+SY_FLAGS], 80h	;@0BD71
+	test	byte ptr es:[bx+SY_FLAGS], SYF_EXPORTED	;@0BD71
 	jne	@@9	;@0BD76
-	or	byte ptr es:[bx+SY_FLAGS], 81h	;@0BD78
+	or	byte ptr es:[bx+SY_FLAGS], SYF_EXPORTED or SYF_REFERENCED	;@0BD78
 	mov	bx, word ptr es:[bx+SY_MODULE]	;@0BD7D
 	push	bx	;@0BD81
 	and	bx, 3	;@0BD82

@@ -5,7 +5,7 @@
 ; DOSFILE.ASM: DOS's file functions. They look first whether the right disk is in the drive when a computer has
 ; one floppy drive. The arguments are pascal's; an address of a buffer may have a handle for its segment.
 ; Errors are DOS's, negative, unless noted. The functions are described for C in FILES.H.
-; An older or parallel version of this module is in INSTALL.EXE: bc20/install/src/DOSCALLS.ASM
+; The installation program has its own version of this module: bc20/install/src/DOSCALLS.ASM
 
 	locals
 DGROUP	group	_DATA, _BSS
@@ -568,7 +568,8 @@ cleanPath	endp
 
 ; int currentDirectory(char drive, char *to): the current directory, with the drive before it and a slash
 ; after it. Drive 0 is the current one. lastDirectory remembers the answer for lastDirectoryDrive.
-; Below 0 is an error
+; Below 0 is an error. bug (read, not run): lastDirectoryDrive is set before DOS is asked.  When DOS fails, for a drive without
+; a disk, the next call for that drive gives the directory of the drive before it, without an error
 TO	=	6
 DRIVE	=	8
 currentDirectory	proc	far
@@ -949,7 +950,8 @@ writeFile	proc	far
 	ret	8
 writeFile	endp
 
-; long seekFile(int file, long place, int from): the new place, or -1
+; long seekFile(int file, long place, int from): the new place, or -1. bug (read, not run): when the user does not change
+; the disk, the result is not -1 but what is left in DX:AX
 FROM	=	6
 PLACE	=	8
 FILE_	=	0ch

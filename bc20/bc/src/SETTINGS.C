@@ -3,7 +3,7 @@
 /* SETTINGS.C: what the files of the IDE consist of. The configuration file, the project file and the desktop file (PROJFILE.H) have a title, a
    mark, a version and sections; here are these, the options that two of the sections hold, and the options of the environment that are in no
    other file. PRJCFG has the same data for its part (bc20/prjcfg, PRJDATA.C), and BCINST changes the options in BC.EXE by the
-   same numbers. A file without code: its segment is one of seg002 to seg005 or seg007 to seg010, and which cannot be seen */
+   same numbers. A file without code */
 #include "RTL.H"
 #include "SCREEN.H"
 #include "IDEWIN.H"

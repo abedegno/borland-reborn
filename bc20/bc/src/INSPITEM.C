@@ -24,7 +24,7 @@
 #define declarationEnd		ownDeclarationEnd
 
 symbol symbolAgain;
-char theUnusedTextItem[40];	/* nothing refers to these bytes (inferred that they were a variable) */
+char theUnusedTextItem[40];	/* not used */
 foundName *nextName;	/* for foundBefore() */
 unsigned dataSegment;	/* places for a segment, for outputSegment */
 unsigned stackSegment;
@@ -49,6 +49,10 @@ char *valueStart;
 #define VALUE_STEP	0x40
 #define VALUE_LENGTH	0xFA		/* the most characters */
 #define NEW_TEXT	0xFFFF		/* showValue(): in the item's block */
+/* how showValue() shows a value */
+#define VALUE_INSIDE	0		/* an element, or what a pointer leads to; a pointer is followed */
+#define VALUE_LINE	1		/* a line of its own: a number decimal and hexadecimal, a pointer with the text it leads to */
+#define VALUE_MEMBER	2		/* a member of a struct: a pointer is only an address */
 #define DECLARED	80
 /* the memory model in a module's options, numbered as the compiler's MM_ */
 #define MODEL_MEDIUM	2
@@ -60,11 +64,21 @@ signed char showInherited = 1, showFunctions = 1, showDecimal = 1, showHex = 1;
 unsigned USE_STATE = 0;
 static int (far *growText)(void) = getTextRoom;
 
-signed char typeKinds[] = {
-	7, 7, 7, 2, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 1, 1,
-	1, 7, 7, 7, 7, 3, 3, 3, 3, 3, 2, 2, 2, 2, 4, 4,
-	4, 4, 0, 5, 5, 7, 7, 7, 6, 6, 0, 0, 5, 5, 4, 7,
-	3, 1, 2, 8, 3, 3
+signed char typeKinds[] = {		/* by TID_ */
+	KIND_UNKNOWN, KIND_UNKNOWN, KIND_UNKNOWN, KIND_ARRAY,	/* 0x00 */
+	KIND_NUMBER, KIND_NUMBER, KIND_NUMBER, KIND_FLOAT,	/* 0x04 */
+	KIND_NUMBER, KIND_NUMBER, KIND_NUMBER, KIND_FLOAT,	/* 0x08 */
+	KIND_UNKNOWN, KIND_FLOAT, KIND_FLOAT, KIND_FLOAT,	/* 0x0C */
+	KIND_FLOAT, KIND_UNKNOWN, KIND_UNKNOWN, KIND_UNKNOWN,	/* 0x10 */
+	KIND_UNKNOWN, KIND_POINTER, KIND_POINTER, KIND_POINTER,	/* 0x14 */
+	KIND_POINTER, KIND_POINTER, KIND_ARRAY, KIND_ARRAY,	/* 0x18 */
+	KIND_ARRAY, KIND_ARRAY, KIND_STRUCT, KIND_STRUCT,	/* 0x1C */
+	KIND_STRUCT, KIND_STRUCT, KIND_NUMBER, KIND_FUNCTION,	/* 0x20 */
+	KIND_FUNCTION, KIND_UNKNOWN, KIND_UNKNOWN, KIND_UNKNOWN,	/* 0x24 */
+	KIND_LEADS_ON, KIND_LEADS_ON, KIND_NUMBER, KIND_NUMBER,	/* 0x28 */
+	KIND_FUNCTION, KIND_FUNCTION, KIND_STRUCT, KIND_UNKNOWN,	/* 0x2C */
+	KIND_POINTER, KIND_FLOAT, KIND_ARRAY, KIND_TO_MEMBER,	/* 0x30 */
+	KIND_POINTER, KIND_POINTER	/* 0x34 */
 };
 static char segmentLetters[] = { 'd', 'e', 'c', 's', 'd', 'f', 'g' };	/* by the register of a near pointer */
 
@@ -209,10 +223,12 @@ void trim(unsigned far *block)
 	RESIZE_POOL_BLOCK(block, ITEM(used));
 }
 
+/* does nothing, and nothing calls it */
 void doneItem(unsigned far *block)
 {
 }
 
+/* how the next items are shown: with inherited members, with functions, numbers decimal and hexadecimal */
 void setFormat(int inherited, int functions, int decimal, int hex)
 {
 	showInherited = inherited;
@@ -492,7 +508,7 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 	if (to[size - 1] == ' ') to[size - 1] = 0;
 }
 
-/* never written: where a pointer into a segment with that name points to */
+/* the segment of a pointer into a segment with a name; not finished, the number stands for it */
 static unsigned near namedSegment(unsigned name)
 {
 	return 0xABCD;
@@ -638,7 +654,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 		*end++ = ' ';
 		*end++ = 0xAF;			/* a double arrow */
 		*end++ = ' ';
-		tryShowValue(type, &value, 0, 1, 0, (char *)end, &stackSegment, VALUE_LENGTH - STRING_LENGTH(text) - 1);
+		tryShowValue(type, &value, 0, VALUE_LINE, 0, (char *)end, &stackSegment, VALUE_LENGTH - STRING_LENGTH(text) - 1);
 	}
 	ITEM(addressText) = (char *)reserveRoom(STRING_LENGTH(text) + 1);
 	STRING_COPY(IN_ITEM(ITEM(addressText)), text);
@@ -679,7 +695,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	case KIND_LEADS_ON:
 	case KIND_TO_MEMBER:
 		if (hasAddress) {
-			tryShowValue(type, &at, inIde, 1, 0, 0, itemBlock, NEW_TEXT);
+			tryShowValue(type, &at, inIde, VALUE_LINE, 0, 0, itemBlock, NEW_TEXT);
 			ITEM(valueText) = valueStart;
 			if (isPlace && t.id != TID_TO_MEMBER) ITEM(flags) |= IF_CHANGEABLE;
 		}
@@ -779,8 +795,8 @@ static void near tryShowValue(unsigned type, void far * far *place, int inIde, i
 	if (!SET_JUMP(ERROR_JUMP_BUFFER)) showValue(type, place, inIde, how, index, text, segment, size);
 }
 
-/* Shows the value of the type TYPE at *PLACE; for a pointer, that of element INDEX, and *PLACE becomes what it points to. HOW: 1: a whole
-   line, 2: a member; 0: behind a pointer. The text goes to TEXT in *SEGMENT, SIZE bytes; NEW_TEXT: to valueStart in the item's block;
+/* Shows the value of the type TYPE at *PLACE; for a pointer, that of element INDEX, and *PLACE becomes what it points to. HOW is
+   VALUE_. The text goes to TEXT in *SEGMENT, SIZE bytes; NEW_TEXT: to valueStart in the item's block;
    0: it goes on with the last one */
 static void near showValue(register unsigned type, void far * far *place, int inIde, int how, int index, char *text, unsigned far *segment, unsigned size)
 {
@@ -826,7 +842,7 @@ static void near showValue(register unsigned type, void far * far *place, int in
 		if (!showDecimal) goto hexByte;
 		if (id == TID_SCHAR) putDecimal(value.c);
 		else putUnsigned(value.byte);
-		if (showHex && how == 1) {
+		if (showHex && how == VALUE_LINE) {
 			putText(" (");
 hexByte:
 			putText("0x");
@@ -837,7 +853,7 @@ hexByte:
 	case TID_SINT:
 		if (!showDecimal) goto hexInt;
 		putDecimal(value.i);
-		if (showHex && how == 1) {
+		if (showHex && how == VALUE_LINE) {
 			putText(" (");
 hexInt:
 			putText("0x");
@@ -848,7 +864,7 @@ hexInt:
 	case TID_UINT:
 		if (!showDecimal) goto hexUnsigned;
 		putUnsigned(value.u);
-		if (showHex && how == 1) {
+		if (showHex && how == VALUE_LINE) {
 			putText(" (");
 hexUnsigned:
 			putText("0x");
@@ -860,7 +876,7 @@ hexUnsigned:
 		if (!showDecimal) goto hexLong;
 		putDecimal(value.l);
 		putChar('L');
-		if (showHex && how == 1) {
+		if (showHex && how == VALUE_LINE) {
 			putText(" (");
 hexLong:
 			putText("0x");
@@ -873,7 +889,7 @@ hexLong:
 		if (!showDecimal) goto hexUnsignedLong;
 		putUnsigned(value.ul);
 		putChar('L');
-		if (showHex && how == 1) {
+		if (showHex && how == VALUE_LINE) {
 			putText(" (");
 hexUnsignedLong:
 			putText("0x");
@@ -948,15 +964,15 @@ hexUnsignedLong:
 		OFFSET_OF(at) = offset;
 		SEGMENT_OF(at) = itsSegment;
 		*place = at;
-		if (how == 1) {
+		if (how == VALUE_LINE) {
 			if ((type == PLAIN_CHAR || type == PLAIN_UCHAR) && isPrintable(at)) {
 				putText(" ");
 				literalString(at, textSize(at));
 			}
-		} else if (how != 2 && typeKinds[id] != KIND_FUNCTION) {
+		} else if (how != VALUE_MEMBER && typeKinds[id] != KIND_FUNCTION) {
 			outputAt = start;
 			*((char _seg *)*outputSegment + outputAt) = 0;
-			showValue(type, &at, inIde, 0, 0, 0, 0, 0);
+			showValue(type, &at, inIde, VALUE_INSIDE, 0, 0, 0, 0);
 			break;
 		}
 		break;
@@ -977,7 +993,7 @@ hexUnsignedLong:
 			n = count;
 			for (;;) {
 				element = at;
-				showValue(type, &element, inIde, 0, 0, 0, 0, 0);
+				showValue(type, &element, inIde, VALUE_INSIDE, 0, 0, 0, 0);
 				at += each;
 				if (--n) putChar(',');
 				else break;
@@ -1068,7 +1084,8 @@ static memberPlace near partAt(register unsigned _ss *line, unsigned member, mem
 	return place;
 }
 
-/* The texts of line LINE of an item. They hold until the block changes or is trimmed */
+/* The texts of line LINE of an item, and in *HOW what can be done with it, PART_CAN_. The texts hold until the block changes or is trimmed.
+   The result is ITEM_ */
 int getPart(unsigned far *block, unsigned line, char * far *name, char * far *typeText, char * far *valueText, signed char far *how)
 {
 	unsigned type;
@@ -1124,7 +1141,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 		readEntry(T_TYPES, type, &target);
 		if (kind != KIND_POINTER || typeKinds[target.id] != KIND_STRUCT || ITEM(flags) & IF_RANGE) {
 			OFFSET_OF(at) += line * target.size;
-			tryShowValue(type, &at, 0, 1, 0, 0, itemBlock, NEW_TEXT);
+			tryShowValue(type, &at, 0, VALUE_LINE, 0, 0, itemBlock, NEW_TEXT);
 			*valueText = valueStart;
 			if (id == TID_NEAR_REF || id == TID_FAR_REF) text[0] = 0;
 			else formatInto(text, "[%d]", line);
@@ -1192,7 +1209,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	if (memberKind == MEMBER_STATIC) {
 		SEGMENT_OF(at) = s->segment;
 		OFFSET_OF(at) = s->offset;
-		tryShowValue(partType, &at, 0, 1, 0, 0, itemBlock, NEW_TEXT);
+		tryShowValue(partType, &at, 0, VALUE_LINE, 0, 0, itemBlock, NEW_TEXT);
 		*valueText = valueStart;
 		USE_STATE = 0;
 		return ITEM_GOOD;
@@ -1204,12 +1221,12 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 		readProgram(&word, at, sizeof(word));
 		at = &word;
 		word = bitsOf(word, place.bit, memberKind, t.id);
-		tryShowValue(partType, &at, 1, 0, 0, 0, itemBlock, NEW_TEXT);
+		tryShowValue(partType, &at, 1, VALUE_INSIDE, 0, 0, itemBlock, NEW_TEXT);
 		*valueText = valueStart;
 		USE_STATE = 0;
 		return ITEM_GOOD;
 	}
-	tryShowValue(partType, &at, 0, 1, 0, 0, itemBlock, NEW_TEXT);
+	tryShowValue(partType, &at, 0, VALUE_LINE, 0, 0, itemBlock, NEW_TEXT);
 	*valueText = valueStart;
 	USE_STATE = 0;
 	return ITEM_GOOD;
@@ -1237,7 +1254,7 @@ static void near joinExpression(char _ss *front, char _ss *behind, char _ss *nam
 	STRING_APPEND(to, name);
 }
 
-/* Makes an item in BLOCK of line LINE of the item in OLD */
+/* Makes an item in BLOCK of line LINE, or of function number LINE, of the item in OLD. The result is ITEM_ */
 int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigned line)
 {
 	bitPlace bits;
@@ -1352,7 +1369,9 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	}
 }
 
-/* Gives line LINE the value of the expression TEXT */
+/* Gives line LINE the value of the expression TEXT. ITEM_WRONG: the message is in TOKEN_TEXT_BUFFER.
+   bug (read, not run): with a range (IF_RANGE) firstLine is not added to LINE, as getPart() does; so with a starting index of 5 a new value
+   for element 5 goes to element 0 */
 int setPartValue(unsigned far *block, unsigned line, char far *text)
 {
 	unsigned id;
@@ -1425,7 +1444,7 @@ assign:
 	return ITEM_GOOD;
 }
 
-/* Works the item out again, after the program has run */
+/* Works the item out again, after the program has run or the range has been set. A value that cannot be found is only marked, IF_LOST */
 int evaluateItemAgain(unsigned far *block)
 {
 	void far *at;
@@ -1556,7 +1575,7 @@ void showParts(unsigned member, void far *at, int isUnion, int braces)
 			if (notFirst) putChar(',');
 			notFirst = 1;
 			/* bug (read, not run): BCX.OVY is told that a bit field's value is in the program, too, but it is in WORD */
-			showValue(m.type, &value, 0, 2, 0, 0, 0, 0);
+			showValue(m.type, &value, 0, VALUE_MEMBER, 0, 0, 0, 0);
 		}
 	} while (!(m.flags & MEMBER_LAST));
 	shownSize = OFFSET_OF(at) - start;

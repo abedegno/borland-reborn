@@ -827,7 +827,9 @@ PARSE_REAL:	mov	dx, 4
 @@16:	mov	dx, 5
 	jmp	NUMBER_ILLEGAL
 
-; QUOTED_VALUE_LONG: a quoted string's characters as a DX-word number at NUMBER_BUFFER.
+; QUOTED_VALUE_LONG: a quoted string's characters as a DX-word number at NUMBER_BUFFER. bug (seen by
+; running): a minus sign only flips the top bit (SIGN_TOP_BIT) instead of negating the number: 'dq
+; -"ab"' gives 8000000000006162h.
 QUOTED_VALUE_LONG:	mov	bx, NUMBER_BUFFER
 	call	CLEAR_MULTIWORD
 	mov	ah, byte ptr es:[di]
@@ -1093,12 +1095,13 @@ FIND_DOT:	push	di
 	ret
 
 ; NUMBER_RANGE_ERROR_LONG, NUMBER_RANGE_ERROR, NUMBER_ILLEGAL_LONG, NUMBER_ILLEGAL: the number
-; parser's errors "Value out of range" and "Illegal number" (the _2 entries for a two-word number).
+; parser's errors "Value out of range" and "Illegal number" (the _LONG entries for a two-word
+; number).
 NUMBER_RANGE_ERROR_LONG:	mov	dx, 2
 NUMBER_RANGE_ERROR:	mov	cx, E_VALUE_OUT_OF_RANGE
 	jmp	short NUMBER_ERROR
 NUMBER_ILLEGAL_LONG:	mov	dx, 2
-NUMBER_ILLEGAL:	mov	cx, 4
+NUMBER_ILLEGAL:	mov	cx, E_ILLEGAL_NUMBER
 
 ; NUMBER_ERROR: the number parser's error CX: the DX words at NUMBER_BUFFER (and the byte after)
 ; cleared; then inside a trial parse the trial is given up (carry, SP from TRIAL_PARSE_SP), with

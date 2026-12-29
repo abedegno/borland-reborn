@@ -15,7 +15,7 @@
 	public	MARK_PUBLIC, MARK_REFERENCED, ADD_OBJ_PUBLIC, ADD_OBJ_PUBLICDLL, ADD_OBJ_PUBLIC_REF
 	public	FOR_EACH_PUBLIC, FOR_EACH_REFERENCED, RESET_DATA_CHAINS, END_PASS_DATA_CHAINS
 	public	FOR_EACH_SYMBOL, FIND_SYMBOL_OR_NUMBER, ADD_DIGIT_NAME, FIND_OR_ADD_SYMBOL, LOAD_KEYWORDS
-	public	FIND_KEYWORDS, SET_SYMBOL_NUMBER, SYMBOL_NAME, SYMBOL_NAME_TEXT, SYMBOL_KIND, DEBUG_TYPE
+	public	FIND_KEYWORDS, SET_SYMBOL_DEBUG_TYPE, SYMBOL_NAME, SYMBOL_NAME_TEXT, SYMBOL_KIND, DEBUG_TYPE
 	public	DEBUG_PROC_TYPE, DEBUG_TYPE_FAR, DEBUG_NEAR_PTR_TYPE, DEBUG_FAR_PTR_TYPE
 	public	DEBUG_NEAR32_PTR_TYPE, DEBUG_FAR32_PTR_TYPE, NOTE_UNDEFINED_REF, NOTE_UNDEFINED_VALUE
 	public	NOT_A_NAME, LINE_END_OR_DIGIT_NAME, NAME_SYMBOL, GLOBAL_WAS_USED, IS_FAR_PROC
@@ -67,8 +67,8 @@
 	extrn	TOKEN_TABLE:abs, TYPE_SIZE_TABLE:abs
 SEG1	segment byte public 'CODE'
 	assume	cs:SEG1
-; TYPE_SIZE: DX:AX = the size of the type BL (its low 4 bits; TYPE_SIZE_TABLE), or for
-; a structure type (0Ah) the size of the structure whose handle is CX.
+; TYPE_SIZE: DX:AX = the size of the type BL (its low 4 bits; TYPE_SIZE_TABLE), or for a structure
+; type (0Ah) the size of the structure whose handle is CX.
 TYPE_SIZE:	and	bl, 0Fh
 	cmp	bl, 0Ah
 	je	@@1
@@ -285,27 +285,27 @@ SYMBOL_WIDTH:	mov	bl, byte ptr es:[bp+SYM_KIND]
 @@4:	ret
 
 ; MARK_PUBLIC, MARK_PUBLICDLL, MARK_REFERENCED: flag the symbol ES:BP public (SYM_KIND,
-; SYMF_PUBLIC), public for a DLL (SYMN_PUBLICDLL in SYM_NUMBER too), or referenced by a fixup
+; SYMF_PUBLIC), public for a DLL (SYMN_PUBLICDLL in SYM_DEBUG_TYPE too), or referenced by a fixup
 ; (SYMN_REFERENCED).
-MARK_PUBLICDLL:	or	word ptr es:[bp+SYM_NUMBER], SYMN_PUBLICDLL
+MARK_PUBLICDLL:	or	word ptr es:[bp+SYM_DEBUG_TYPE], SYMN_PUBLICDLL
 MARK_PUBLIC:	or	byte ptr es:[bp+SYM_KIND], SYMF_PUBLIC
 	ret
-MARK_REFERENCED:	or	word ptr es:[bp+SYM_NUMBER], SYMN_REFERENCED
+MARK_REFERENCED:	or	word ptr es:[bp+SYM_DEBUG_TYPE], SYMN_REFERENCED
 	ret
 
 ; ADD_OBJ_PUBLIC, ADD_OBJ_PUBLICDLL, ADD_OBJ_PUBLIC_REF: the symbol ES:BP's object item of that
 ; kind, from its name, number and address (DX:AX at BX:CX).
 ADD_OBJ_PUBLIC:	push	si
 	call	SYMBOL_ITEM_ARGS
-	mov	bp, word ptr es:[bp+SYM_NUMBER]
-	and	bp, 1FFFh
+	mov	bp, word ptr es:[bp+SYM_DEBUG_TYPE]
+	and	bp, SYMN_DEBUG_TYPE
 	call	far ptr NEW_OBJ_PUBLIC
 	pop	si
 	ret
 ADD_OBJ_PUBLICDLL:	push	si
 	call	SYMBOL_ITEM_ARGS
-	mov	bp, word ptr es:[bp+SYM_NUMBER]
-	and	bp, 1FFFh
+	mov	bp, word ptr es:[bp+SYM_DEBUG_TYPE]
+	and	bp, SYMN_DEBUG_TYPE
 	call	far ptr NEW_OBJ_PUBLICDLL
 	pop	si
 	ret
@@ -322,7 +322,7 @@ SYMBOL_ITEM_ARGS:	mov	di, dx
 	mov	bx, cx
 	mov	si, ax
 	mov	ax, word ptr es:[bp+SYM_NAME_HANDLE]
-	mov	cl, byte ptr es:[bp+SYM_NUMBER+1h]
+	mov	cl, byte ptr es:[bp+SYM_DEBUG_TYPE+1h]
 	rol	cl, 1
 	and	cx, 1
 	add	cl, byte ptr es:[bp+SYM_NAME_LENGTH]
@@ -335,13 +335,12 @@ FOR_EACH_PUBLIC:	mov	si, offset OBJ_PUBLIC_CALLBACK
 	jmp	FOR_EACH_SYMBOL
 ; OBJ_PUBLIC_CALLBACK, OBJ_REFERENCED_CALLBACK, RESET_DATA_CALLBACK, END_PASS_DATA_CALLBACK:
 ; ASSEMBLE's per-symbol routines (called by FOR_EACH_SYMBOL with the symbol's handle in AX, made
-; ES:BP): a public symbol's PUBDEF (or PUBLICDLL, SYM_NUMBER 4000h) object item; the object item of
-; a symbol a fixup refers to (SYM_NUMBER 2000h) that is neither public nor an external label
+; ES:BP): a public symbol's PUBDEF (or PUBLICDLL, SYM_DEBUG_TYPE 4000h) object item; the object item
+; of a symbol a fixup refers to (SYM_DEBUG_TYPE 2000h) that is neither public nor an external label
 ; (SYM_KIND 90h clear); and, before another pass or at a pass's end, SYM_DATA_BLOCK cleared for the
-; kinds that have a data block (1, 2, 3, 7, 8, 0Dh, 0Eh), so that SYMBOL_DATA starts the chain
-; again in the next pass. END_PASS_DATA_CALLBACK first, for an = equate (kind 8) whose value's
-; symbol is the equate itself, clears that symbol (CLEAR_VALUE_SYMBOL) and calls
-; NOTE_PASS_DEPENDENT.
+; kinds that have a data block (1, 2, 3, 7, 8, 0Dh, 0Eh), so that SYMBOL_DATA starts the chain again
+; in the next pass. END_PASS_DATA_CALLBACK first, for an = equate (kind 8) whose value's symbol is
+; the equate itself, clears that symbol (CLEAR_VALUE_SYMBOL) and calls NOTE_PASS_DEPENDENT.
 OBJ_PUBLIC_CALLBACK	label	near
 	call	far ptr HANDLE_ADDRESS
 	test	byte ptr es:[bp+SYM_KIND], SYMF_PUBLIC
@@ -349,7 +348,7 @@ OBJ_PUBLIC_CALLBACK	label	near
 	ret
 @@1:	mov	dx, ax
 	mov	ax, word ptr es:[bp+SYM_TOKEN]
-	test	word ptr es:[bp+SYM_NUMBER], SYMN_PUBLICDLL
+	test	word ptr es:[bp+SYM_DEBUG_TYPE], SYMN_PUBLICDLL
 	jne	@@2
 	jmp	PUBLIC_SYMBOL_ITEM
 @@2:	jmp	PUBLICDLL_SYMBOL_ITEM
@@ -365,7 +364,7 @@ OBJ_REFERENCED_CALLBACK	label	near
 	call	far ptr HANDLE_ADDRESS
 	test	byte ptr es:[bp+SYM_KIND], SYMF_PUBLIC+KIND_LABEL_EXTERNAL
 	jne	FOR_EACH_REFERENCED_RET
-	test	word ptr es:[bp+SYM_NUMBER], SYMN_REFERENCED
+	test	word ptr es:[bp+SYM_DEBUG_TYPE], SYMN_REFERENCED
 	jne	REFERENCED_SYMBOL_JUMP
 ; FOR_EACH_REFERENCED_RET: return: a jump island placed after FOR_EACH_REFERENCED, also
 ; OBJ_REFERENCED_CALLBACK's return.
@@ -584,10 +583,10 @@ FIND_KEYWORDS:	and	al, 40h
 	loop	@@1
 	ret
 
-; SET_SYMBOL_NUMBER: the symbol ES:BP's number in the object module (SYM_NUMBER's SYMN_INDEX bits)
+; SET_SYMBOL_DEBUG_TYPE: the symbol ES:BP's debug type index (SYM_DEBUG_TYPE's SYMN_DEBUG_TYPE bits)
 ; := BX.
-SET_SYMBOL_NUMBER:	and	word ptr es:[bp+SYM_NUMBER], not SYMN_INDEX
-	or	word ptr es:[bp+SYM_NUMBER], bx
+SET_SYMBOL_DEBUG_TYPE:	and	word ptr es:[bp+SYM_DEBUG_TYPE], not SYMN_DEBUG_TYPE
+	or	word ptr es:[bp+SYM_DEBUG_TYPE], bx
 	ret
 
 ; SYMBOL_NAME: the name of the symbol ES:BP: ES:DI its characters, CX its length.
@@ -598,7 +597,7 @@ SYMBOL_NAME:	mov	cl, byte ptr es:[bp+SYM_NAME_LENGTH]
 
 ; SYMBOL_NAME_TEXT: the symbol ES:BP's name as stored (its handle +4 made an address, CX its
 ; length).
-SYMBOL_NAME_TEXT:	mov	cl, byte ptr es:[bp+SYM_NUMBER+1h]
+SYMBOL_NAME_TEXT:	mov	cl, byte ptr es:[bp+SYM_DEBUG_TYPE+1h]
 	rol	cl, 1
 	and	cx, 1
 	add	cl, byte ptr es:[bp+SYM_NAME_LENGTH]
@@ -2165,7 +2164,7 @@ DEFINE_COMM_SYMBOL:	mov	word ptr es:[bp+LABEL_LENGTH], cx
 	push	es
 	push	bp
 	mov	si, ax
-	mov	cl, byte ptr es:[bp+SYM_NUMBER+1h]
+	mov	cl, byte ptr es:[bp+SYM_DEBUG_TYPE+1h]
 	rol	cl, 1
 	and	cl, 1
 	add	cl, byte ptr es:[bp+SYM_NAME_LENGTH]
@@ -2208,7 +2207,7 @@ DEFINE_EXTRN_LABEL:	mov	di, word ptr ds:[CURRENT_SEGMENT]
 	or	byte ptr es:[bp+SYM_KIND], bl
 	push	cx
 	call	DEBUG_TYPE
-	mov	cl, byte ptr es:[bp+SYM_NUMBER+1h]
+	mov	cl, byte ptr es:[bp+SYM_DEBUG_TYPE+1h]
 	rol	cl, 1
 	and	cl, 1
 	add	cl, byte ptr es:[bp+SYM_NAME_LENGTH]
@@ -2335,12 +2334,11 @@ SET_SYMBOL_SIZE_LENGTH:	mov	bl, byte ptr es:[bp+SYM_KIND]
 	ret
 
 ; LABEL_LOCATION: the label ES:BP's location: DX:AX its offset, SI its segment, DI its frame (the
-; segment's group, when it has one, in Ideal mode or when MODELF_GIVEN is set; else
-; the segment), BL 1 (2 for a USE32 segment). An external or communal label (kind bit 10h): SI the
-; symbol's own handle, offset 0, DI its LABEL_SEGMENT; with no segment (LABEL_SEGMENT the symbol
-; itself) BL 0 and carry set, nothing more. Outside Ideal mode BH is its type, and for a code label
-; (types 7 to 9) carry clear with CX its CS assumption (LABEL_CS_SEGMENT) and BP that frame;
-; otherwise carry set.
+; segment's group, when it has one, in Ideal mode or when MODELF_GIVEN is set; else the segment), BL
+; 1 (2 for a USE32 segment). An external or communal label (kind bit 10h): SI the symbol's own
+; handle, offset 0, DI its LABEL_SEGMENT; with no segment (LABEL_SEGMENT the symbol itself) BL 0 and
+; carry set, nothing more. Outside Ideal mode BH is its type, and for a code label (types 7 to 9)
+; carry clear with CX its CS assumption (LABEL_CS_SEGMENT) and BP that frame; otherwise carry set.
 LABEL_LOCATION:	test	byte ptr es:[bp+SYM_KIND], KIND_LABEL_EXTERNAL
 	jne	@@7
 	mov	si, word ptr es:[bp+LABEL_SEGMENT]
@@ -2639,8 +2637,8 @@ OUTERMOST_SEGMENT:	mov	al, byte ptr es:[bp+SYM_KIND]
 	ret
 
 ; SEGMENT_FRAME: CX = the frame of the segment ES:BP: its group (SEG_GROUP, when it has one) in
-; Ideal mode (MODEF_IDEAL) or when MODELF_GIVEN is set, else the segment itself
-; (its handle); AX = the segment's handle.
+; Ideal mode (MODEF_IDEAL) or when MODELF_GIVEN is set, else the segment itself (its handle); AX =
+; the segment's handle.
 SEGMENT_FRAME:	call	far ptr ADDRESS_HANDLE
 	test	word ptr ds:[MODE_FLAGS], MODEF_IDEAL
 	jne	@@1
@@ -2713,7 +2711,7 @@ CHECK_EXTERN_NAME:	mov	bh, byte ptr es:[bp+SYM_KIND]
 DEFINE_EXTERN_SYMBOL:	test	byte ptr es:[bp+SYM_KIND], KIND_MASK
 	jne	@@1
 	or	byte ptr es:[bp+SYM_KIND], KIND_EXTERNAL
-	mov	cl, byte ptr es:[bp+SYM_NUMBER+1h]
+	mov	cl, byte ptr es:[bp+SYM_DEBUG_TYPE+1h]
 	rol	cl, 1
 	and	cx, 1
 	add	cl, byte ptr es:[bp+SYM_NAME_LENGTH]

@@ -6,7 +6,7 @@
 #include "MENUS.H"
 
 int checkAutoDependencies = 1;
-int stopAfter = 1;
+int stopAfter = STOP_AT_ERRORS;
 int alwaysCpp = 0;
 int autoSaveFiles = 0;
 int autoSaveEnvironment = 1;

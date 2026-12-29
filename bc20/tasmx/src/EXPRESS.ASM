@@ -868,9 +868,8 @@ UNARY_OP_DISPATCH:	add	si, 2
 	shl	bx, 1
 	jmp	word ptr [bx+UNARY_OP_HANDLERS]
 ; PTR_OPERAND: MASM's "type PTR expression", reached from EXPR_UNARY_OPS_TOKEN when PTR follows the
-; left
-; term: PTR stepped over, the right operand parsed (UNARY_OPERAND; "Need expression" when missing),
-; then OPERAND_PTR_MASM gives it the left operand's size.
+; left term: PTR stepped over, the right operand parsed (UNARY_OPERAND; "Need expression" when
+; missing), then OPERAND_PTR_MASM gives it the left operand's size.
 PTR_OPERAND:	add	si, 2
 	push	es
 	push	bp

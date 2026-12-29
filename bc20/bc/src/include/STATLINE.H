@@ -13,7 +13,7 @@ typedef struct {
 #define KEY_ON		"\xFF\x03"
 #define KEY_OFF		"\xFF\x04"
 
-/* keys as numbers. The ones below 0 are in KEYTABLE.C */
+/* what the keys give, by KEYTABLE.C. Below 0: a command of a menu */
 #define SK_HELP	(-124)				/* F1 */
 #define SK_PREVIOUS_TOPIC	(-123)		/* Alt-F1 */
 #define SK_HELP_ON_WORD	(-122)			/* Ctrl-F1 */
@@ -36,8 +36,6 @@ typedef struct {
 #define SK_INS	0x1F
 #define SK_DEL	0x20
 #define SK_BREAK	0x34			/* Ctrl-C and Ctrl-Break */
-#define SK_RIGHT	0x3E
-#define SK_LEFT	0x3F
 #define SK_SPACE	0x4F
 #define SK_CTRL_O	0x50
 #define SK_NONE	(-1)				/* not a key: only text */

@@ -5,6 +5,10 @@ PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3
 trial: build/state.json
 	$(PYTHON) tools/trial/run.py
 
+# the same for BCX.OVY, the IDE for protected mode: bc20/bcx
+trial-bcx:
+	$(PYTHON) tools/trial/run.py --bcx
+
 # take the present result as the new target
 trial-accept: build/state.json
 	$(PYTHON) tools/trial/run.py --accept
@@ -13,4 +17,4 @@ trial-accept: build/state.json
 build/state.json:
 	$(PYTHON) tools/compare.py
 
-.PHONY: trial trial-accept
+.PHONY: trial trial-bcx trial-accept

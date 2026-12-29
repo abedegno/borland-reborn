@@ -3,9 +3,9 @@
 	include	LINKER.INC
 
 CODE_BEGIN
-; WRITE_OUT_OUTPUT: write the output buffer (5540h up to DI) to the map file (handle at
-; [MAP_FILE_HANDLE], unless FFFFh) and, when [CONSOLE_COPY_FLAG] is 1, to the console too; at most 2000h
-; bytes at a time; whatever went past 7540h is moved back to the start.  DI is left
+; WRITE_OUT_OUTPUT: write the output buffer (OUTPUT_BUFFER up to DI) to the map file (handle at
+; [MAP_FILE_HANDLE], unless FFFFh) and, when [CONSOLE_COPY_FLAG] is 1, to the console too; at most
+; OUTPUT_BUFFER_SIZE bytes at a time; whatever went past OUTPUT_BUFFER_END is moved back to the start.  DI is left
 ; at the next free byte, also kept in [OUTPUT_POINTER].
 WRITE_OUT_OUTPUT:	push	ax	;@097B0
 	push	bx	;@097B1
@@ -157,8 +157,7 @@ PRINT_PASCAL_STRING:	push	ax	;@098A5
 	push	cx	;@098A6
 	mov	cx, 3Fh	;@098A7
 	jmp	PUT_PSTRING_MASKED	;@098AA
-; PUT_ZERO_STRING: copy the zero-ended string at SI to the output buffer, flushing it when full
-; (7540h).
+; PUT_ZERO_STRING: copy the zero-ended string at SI to the output buffer, flushing it when full.
 PUT_ZERO_STRING:	push	ds	;@098AC
 	push	es	;@098AD
 	mov	es, word ptr TABLES_SEGMENT	;@098AE
@@ -185,7 +184,7 @@ PUT_INLINE:	pop	si	;@098D0
 	pop	es	;@098D2
 	call	PUT_PSTRING	;@098D3
 	jmp	si	;@098D6
-; UNMANGLE_NAME: copy the name at ES:SI+2 (a counted string) to 7601h as ASCIZ,
+; UNMANGLE_NAME: copy the name at ES:SI+2 (a counted string) to DEMANGLED_NAME as ASCIZ,
 ; lower-case it unless names are case sensitive ([CASE_SENSITIVE]), and demangle it with
 ; UNMANGLE (DGROUP's C code) into the output buffer at DI.
 UNMANGLE_NAME:	push	es	;@098D8
@@ -367,7 +366,7 @@ PUT_DECIMAL_WORD_FLUSH:	call	PRINT_DECIMAL	;@099FC
 	ret	;@09A05
 @@1:	call	WRITE_OUT_OUTPUT	;@09A06
 	ret	;@09A09
-; WRITE_PATH_NAME: PUT_ZERO_STRING of the string at 54BBh.
+; WRITE_PATH_NAME: PUT_ZERO_STRING of the name of the input file (INPUT_FILE_NAME).
 WRITE_PATH_NAME:	push	ds	;@09A0A
 	push	bx	;@09A0B
 	mov	si, INPUT_FILE_NAME	;@09A0C
@@ -423,7 +422,7 @@ DISPLAY_MESSAGE:	mov	ds, TABLES_SEGMENT	;+8A01
 @@3:	OUTCALL	_ADD_WARNING_LINE	;+8A7D
 	jmp	short @@4	;+8A93
 endif
-; TAKE_NAME: the name of name entry SI to DATA_SEGMENT:DI (ES is set here) as an ASCIZ string.
+; TAKE_NAME: the name of name entry SI to DI in TLINK's tables (ES is set here) as an ASCIZ string.
 TAKE_NAME:	push	ds	;@09A30
 	mov	es, word ptr TABLES_SEGMENT	;@09A31
 	push	si	;@09A36
@@ -444,7 +443,7 @@ TAKE_NAME:	push	ds	;@09A30
 	ret	;@09A52
 ; WRITE_FAR_STRING: an ASCIZ far string ([bp+PFS_STRING]) to the output buffer.
 ; WRITE_FAR_STRING frame: push bp / mov bp,sp, no locals; ret 4.
-PFS_STRING	equ	4	; argument: far pointer to the ASCIZ string (@09A5A), e.g. the formatted message at 76C0h (REPORT @0BF20-@0BF24)
+PFS_STRING	equ	4	; argument: far pointer to the ASCIZ string, e.g. the formatted message at MESSAGE_LINE
 WRITE_FAR_STRING:	push	bp	;@09A53
 	mov	bp, sp	;@09A54
 	push	ds	;@09A56

@@ -3,7 +3,7 @@
 tools/gather.py knows how to switch a source's functions on; this writes each row's text to HOME/gather/ and gives it the place behind the row before."""
 import importlib.util
 from parts import *
-from paths import HOME, TABLES, TOP
+from paths import HOME, TABLES, TOP, table
 B = Original(BC)
 keep = sys.path[:]; sys.path.insert(0, TOOLS); old = {n: sys.modules.pop(n) for n in ('image', 'build', 'compare') if n in sys.modules}      # gather.py's are those of bc/tools
 s = importlib.util.spec_from_file_location('gather', os.path.join(TOOLS, 'gather.py')); G = importlib.util.module_from_spec(s); s.loader.exec_module(G)
@@ -30,11 +30,16 @@ def only(t, want):
 if os.path.exists(os.path.join(TOP, 'gather.tsv')): G.TABLE = os.path.join(TOP, 'gather.tsv')
 
 
-have = {r[1] for r in rows(os.path.join(TABLES, 'link.tsv')) if '/gather/' not in r[0]}; todo = []
+have = {r[1] for r in rows(table('link.tsv')) if '/gather/' not in r[0]}; todo = []
 T = G.rows()
 for r in rows(os.path.join(TABLES, 'split.tsv')): T.setdefault(int(r[0], 16), []).append((r[1], r[2].split(), ''))      # one source that was several modules
+if BCX: import ovycheck; BC_IMAGE = ideimage.load(); PAIR = ovycheck.Named()._to
+else: BC_IMAGE = B.im
 for para, l in T.items():
-    s = next(s for s in B.im.bypara[para] if s.code)
+    s = next(s for s in BC_IMAGE.bypara[para] if s.code)
+    if BCX:                                                 # gather.tsv has BC.EXE's segments
+        if not s.flags & 2 or s.index not in PAIR: continue
+        s = B.im.segs[PAIR[s.index]]
     if not s.flags & 2: continue
     for k, (src, names, sw) in enumerate(l):
         p = os.path.normpath(os.path.join(G.B.SRC, src)); t = G.B.text(patched(p)); t = only(t, names) if names else t

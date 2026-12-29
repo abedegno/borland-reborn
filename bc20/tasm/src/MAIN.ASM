@@ -813,11 +813,10 @@ RESTORE_INT18:	push	ds
 	cld
 	pop	ds
 	ret
-; INT18_HANDLER: TASM's INT 18h handler (HOOK_INT18 points INT 18h at it): an `int 18h`
-; followed by a byte n would jump to the near routine whose address is the word 2n bytes
-; before INT18_TABLE+100h,
-; which must return far to the byte after n. Nothing in TASM issues int 18h, and the table
-; holds only 256 NOP bytes (90h), so the handler is never used.
+; INT18_HANDLER: TASM's INT 18h handler (HOOK_INT18 points INT 18h at it): an `int 18h` followed by
+; a byte n would jump to the near routine whose address is the word 2n bytes before
+; INT18_TABLE+100h, which must return far to the byte after n. Nothing in TASM issues int 18h, and
+; the table holds only 256 NOP bytes (90h), so the handler is never used.
 INT18_HANDLER:	sti
 	push	bx
 	push	bp
@@ -1460,8 +1459,7 @@ ADD_SOURCE_NAME:	cmp	byte ptr ds:[SOURCE_FILE_NAME], 0
 @@1:	ret
 @@2:	jmp	FATAL_OUT_OF_MEMORY
 ; ADD_FILE_NAMES: the object, listing and xref names stored at DI in the option sets' block
-; (OPTION_ROOM),
-; and [LISTING_FILE_COUNT] one more when a listing name is given.
+; (OPTION_ROOM), and [LISTING_FILE_COUNT] one more when a listing name is given.
 ADD_FILE_NAMES:	mov	si, di
 	mov	di, OBJECT_FILE_NAME
 	call	STRING_LENGTH
@@ -1830,8 +1828,7 @@ PARSE_COMMAND_LINE:	mov	byte ptr ds:[LINE_BUFFER], 0
 @@41:	pop	si
 	ret
 ; RESPONSE_INIT: the argument reader starts at the command tail (ARG_POINTER), with no @file open,
-; no
-; character read ahead, and an empty stack of @files (RESPONSE_STACK_TOP).
+; no character read ahead, and an empty stack of @files (RESPONSE_STACK_TOP).
 RESPONSE_INIT:	mov	ax, word ptr ds:[COMMAND_TAIL_PTR]
 	mov	word ptr ds:[ARG_POINTER], ax
 	mov	ax, word ptr ds:[PSP_SEGMENT]
@@ -1943,12 +1940,12 @@ ERROR_RESPONSE_FILE:	push	ds
 ; TOKEN_TABLE (ARG_POINTER set there, RESPONSE_BUFFER_END after them, a zero after a short read; a
 ; read error is "Can't find @file"). END_RESPONSE_FILE: at an @file's end, the file closed
 ; (READING_CONFIG_FILE cleared) and the reader it interrupted popped from RESPONSE_STACK_TOP: an
-; enclosing @file (seeked back and read again) or the command line (ARG_POINTER). Zero flag set
-; when no @file was open (the end of the arguments), clear after going back to the command line;
-; after going back to an @file the flags are READ_RESPONSE_BLOCK's: clear after a short read, but
-; set after a full 200h-byte read, so NEXT_ARG_CHAR then returns 0 as if the arguments had ended
-; (bug (seen by running): when 200h or more bytes of the enclosing @file follow a nested @file, the parser
-; stops there if it was between arguments, and the rest of the enclosing file is never read).
+; enclosing @file (seeked back and read again) or the command line (ARG_POINTER). Zero flag set when
+; no @file was open (the end of the arguments), clear after going back to the command line; after
+; going back to an @file the flags are READ_RESPONSE_BLOCK's: clear after a short read, but set
+; after a full 200h-byte read, so NEXT_ARG_CHAR then returns 0 as if the arguments had ended (bug
+; (seen by running): when 200h or more bytes of the enclosing @file follow a nested @file, the
+; parser stops there if it was between arguments, and the rest of the enclosing file is never read).
 READ_RESPONSE_BLOCK:	mov	dx, TOKEN_TABLE
 	mov	word ptr ds:[ARG_POINTER], dx
 	mov	bx, word ptr ds:[RESPONSE_HANDLE]

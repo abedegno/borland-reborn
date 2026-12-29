@@ -50,21 +50,21 @@ DEBUG_OVERFLOW:	xor	ax, ax	;@04A3E
 	mov	ax, M_DEBUG_OVERFLOW	;@04A41
 	push	ax	;@04A44
 	call	FATAL	;@04A45
-; SUM_DEBUG_COUNTS frame: push bp / mov bp,sp / sub sp,0Ah; no arguments. BP is also reloaded inside: offset ASSIGN_SYMBOL_NUMBER as a callback (@04B2A-@04B37) and 49C8h as a CS table pointer (@04DFD-@04E20), both pushed/popped around.
-SDC_MODULE	equ	-6	; current module entry (SI) while its counts are added (@04A87, @04A96, @04AA5)
-SDC_MODULE_POOL	equ	-8	; current module pool record, MODULE_POOLS (732h) stepping by 8 up to 74Ah (@04A51, @04B17, @04C36)
-SDC_TYPE_MAP_SEG	equ	-0Ah	; segment of the type renumbering table being filled: TYPE_MAP_LOW, then TYPE_MAP_HIGH past 64K (@04C3E, @04CAA, @04CC5)
-SDC_START_POS_LOW	equ	-4	; low word of the file position where the debug tables start (@04DF7), subtracted to give DEBUG_INFO_SIZE (@04E29)
-SDC_START_POS_HIGH	equ	-2	; high word of that position (@04DFA, @04E2C)
+; SUM_DEBUG_COUNTS frame: push bp / mov bp,sp / sub sp,0Ah; no arguments. BP is also reloaded inside: offset ASSIGN_SYMBOL_NUMBER as a callback and DEBUG_OUTPUT_TABLES as a pointer in CS, both pushed/popped around.
+SDC_MODULE	equ	-6	; current module entry (SI) while its counts are added
+SDC_MODULE_POOL	equ	-8	; current module pool record, MODULE_POOLS stepping by 8
+SDC_TYPE_MAP_SEG	equ	-0Ah	; segment of the type renumbering table being filled: TYPE_MAP_LOW, then TYPE_MAP_HIGH past 64K
+SDC_START_POS_LOW	equ	-4	; low word of the file position where the debug tables start, subtracted to give DEBUG_INFO_SIZE
+SDC_START_POS_HIGH	equ	-2	; high word of that position
 ; SUM_DEBUG_COUNTS: (between the passes, debug information wanted) give every linked module its
 ; MD_DEBUG_NUMBER (DEBUG_MODULES_COUNT), add the pass 1 counts of each linked module with debug
-; information to the debug header totals (4D8h on), number the global debug symbols
+; information to the debug header totals (DEBUG_HEADER_REC), number the global debug symbols
 ; (WALK_DEBUG_SYMBOLS); when a module that is not linked has debug types, build the type remap
 ; table (linked modules' types renumbered in order, unlinked ones' to 0) and rewrite through it
 ; each symbol's SY_DEBUG_TYPE at or above TYPE_MAP_BASE; work out the file position of each debug
-; table after the image (table at 49C8h), DEBUG_NAMES_POS, DEBUG_INFO_SIZE and DEBUG_SYMBOL_NEXT_POS;
+; table after the image (DEBUG_OUTPUT_TABLES), DEBUG_NAMES_POS, DEBUG_INFO_SIZE and DEBUG_SYMBOL_NEXT_POS;
 ; then clear the header counts for pass 2 (types restart at 17h), allocate the pass 2 debug work
-; buffers and write the 0B8h bytes at 4910h (inferred: the 17h predefined types) at DEBUG_TYPES_POS.
+; buffers and write the 17h predefined types (DEBUG_TYPE_TABLE) at DEBUG_TYPES_POS.
 SUM_DEBUG_COUNTS:	push	bp	;@04A48
 	mov	bp, sp	;@04A49
 	sub	sp, 0Ah	;@04A4B
@@ -117,9 +117,8 @@ endif
 	mov	ax, word ptr [si+MD_COVERAGE_SIZE]	;@04AC7
 	add	word ptr es:[di+DH_COVERAGE_SIZE], ax	;@04ACA
 	mov	ax, word ptr [si+MD_COVERAGE_COUNT]	;@04ACE
-; Not a debug header field: RECORD_DATA_SEGMENT, which START_DATA_RECORD overwrites in pass 2
-; before anything reads it, so the total of the modules' coverage records is lost (the other
-; sums go to the header at 4D8h).  It looks like a slip in Borland's code.
+; bug (read, not run): this is RECORD_DATA_SEGMENT, not a field of the debug header like the other sums.
+; START_DATA_RECORD overwrites it in pass 2, so the total of the modules' coverage records is lost.
 	add	word ptr es:[RECORD_DATA_SEGMENT], ax	;@04AD1
 	mov	al, byte ptr [si+MD_COMPILER_FLAGS]	;@04AD6
 	or	byte ptr es:[HAS_SCOPE_CLASSES], al	;@04AD9
@@ -632,7 +631,7 @@ ASSIGN_SYMBOL_NUMBER:	mov	ax, word ptr ds:[DEBUG_SYMBOL_NUMBER]	;@04F93
 	shl	bx, 1	;@04FB5
 	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>	;@04FB7
 	pop	bx	;@04FBB
-	mov	ax, word ptr es:[bx-6]	;@04FBC
+	mov	ax, word ptr es:[bx+NM_DEBUG_TYPE]	;@04FBC
 	push	si	;@04FC0
 	and	si, 3	;@04FC1
 	shl	si, 1	;@04FC4
@@ -655,7 +654,7 @@ ASSIGN_SYMBOL_NUMBER:	mov	ax, word ptr ds:[DEBUG_SYMBOL_NUMBER]	;@04F93
 	adc	word ptr ds:[DEBUG_NAMES_POOL_SIZE+2], 0	;@04FEE
 	inc	word ptr ds:[DEBUG_NAMES_COUNT]	;@04FF3
 	mov	ax, word ptr ds:[DEBUG_NAMES_COUNT]	;@04FF7
-	mov	word ptr es:[bx-4], ax	;@04FFA
+	mov	word ptr es:[bx+NM_DEBUG_NAME], ax	;@04FFA
 	inc	word ptr ds:[DEBUG_GLOBALS_COUNT]	;@04FFE
 	ret	;@05002
 ; WRITE_DEBUG_NAME: (WALK_DEBUG_SYMBOLS callback from WRITE_DEBUG_TABLES) write the
@@ -674,7 +673,7 @@ WRITE_DEBUG_NAME:	push	si	;@05003
 	shl	si, 1	;@05013
 	LOADSEG	ds, <si+NAME_POOL_SEGMENTS>	;@05015
 	pop	si	;@05019
-	mov	ax, word ptr [si-4]	;@0501A
+	mov	ax, word ptr [si+NM_DEBUG_NAME]	;@0501A
 	mov	word ptr es:[SYMBOL_DEBUG_NAME], ax	;@0501D
 	inc	si	;@05021
 	inc	si	;@05022
@@ -725,10 +724,10 @@ WRITE_DEBUG_NAME:	push	si	;@05003
 	pop	si	;@05082
 	call	WRITE_DEBUG_SYMBOL	;@05083
 	ret	;@05086
-; COMPARE_BY_GROUP: the sort comparison for segments: when their classes differ, the overlay
-; class (44Eh) and @OVYDATA (450h) sort specially; otherwise by frame (SG_FRAME), then offset
+; COMPARE_BY_FRAME: the sort comparison for segments: when their classes differ, the overlay
+; class (OVERLAY_CLASS_NAME) and @OVYDATA (OVYDATA_NAME) go last; otherwise by frame (SG_FRAME), then offset
 ; in it (SG_OFFSET), then entry address.
-COMPARE_BY_GROUP:	push	ax	;@05087
+COMPARE_BY_FRAME:	push	ax	;@05087
 	push	bx	;@05088
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@05089
 	mov	ax, word ptr es:[si+SD_CLASS]	;@0508D
@@ -763,7 +762,7 @@ COMPARE_BY_GROUP:	push	ax	;@05087
 ; BUILD_DEBUG_SEGMENTS: (PERFORM_LINK, with debug information, after SUM_DEBUG_COUNTS) build the
 ; debug segment table: clear every segment's SG_MARK, gathering the marked (bit 0) segments that
 ; are not dropped (SD_ACBP not FFh) into RECORD_DATA_BUFFER; allocate DEBUG_SEGMENTS_COUNT 16-byte
-; entries at handle 371h (DEBUG_SEGMENTS_PTR), sort them with COMPARE_BY_GROUP, give each segment
+; entries at DEBUG_SEGMENTS_PTR, sort them with COMPARE_BY_FRAME, give each segment
 ; its SG_DEBUG_NUMBER (1..255, wrapping to 1; same byte as SG_MARK), and fill each entry with the
 ; MD_DEBUG_NUMBER of its module, its frame (GET_FRAME), SG_OFFSET and SD_LENGTH (scope and
 ; correlation fields 0); set DEBUG_SEGMENTS_END. With no marked segment DEBUG_SEGMENTS_END gets
@@ -804,7 +803,7 @@ BUILD_DEBUG_SEGMENTS:	push	si	;@050D8
 	mov	si, RECORD_DATA_BUFFER	;@0512A
 	mov	cx, word ptr ds:[DEBUG_SEGMENTS_COUNT]	;@0512D
 	rep movsw	;@05131
-	mov	bp, offset COMPARE_BY_GROUP	;@05133
+	mov	bp, offset COMPARE_BY_FRAME	;@05133
 	pop	cx	;@05136
 	push	cx	;@05137
 	call	SORT	;@05138
@@ -882,9 +881,9 @@ WRITE_AT:	mov	ax, word ptr [bx]	;@051DC
 	mov	bx, bp	;@051E7
 	call	IMAGE_WRITE_FAR	;@051E9
 	ret	;@051EC
-; DEBUG_NAME_NUMBER frame: no frame: BP is a plain register, the current node of a chained name list (@0521E, @0524E); the caller DEBUG_NAME_LOOKUP pushes BP around it. Node fields: +0/+2 next node handle/offset, +4 number, +6 name.
-FNE_NODE_NUMBER	equ	4	; (BP = chain node) +4: the debug name number stored with the name (@052B2-@052B5), returned in AX (@0523E)
-FNE_NODE_NAME	equ	6	; (BP = chain node) +6: the counted name (@0522C; written at @052B9-@052C9)
+; DEBUG_NAME_NUMBER frame: no frame: BP is a plain register, the current node of a chained name list; the caller DEBUG_NAME_LOOKUP pushes BP around it. A node: the handle and the offset of the next node, FNE_NODE_NUMBER, FNE_NODE_NAME.
+FNE_NODE_NUMBER	equ	4	; of the chain node at BP: the debug name number stored with the name, returned in AX
+FNE_NODE_NAME	equ	6	; of the chain node at BP: the counted name
 ; DEBUG_NAME_NUMBER: the debug name number of the counted name at ES:SI (AH: LOOKUP_COUNTED_NAME
 ; flags), in AX: the hash-table name's NM_DEBUG_NAME when it has one, else the number of its
 ; node in the debug chain lists (NAME_CHAIN_TABLE, by HASH_BUCKET); a name in neither gets a
@@ -897,7 +896,7 @@ DEBUG_NAME_NUMBER:	push	si	;@051ED
 	call	LOOKUP_COUNTED_NAME	;@051F2
 	pop	dx	;@051F5
 	jb	@@1	;@051F6
-	mov	ax, word ptr es:[bx-4]	;@051F8
+	mov	ax, word ptr es:[bx+NM_DEBUG_NAME]	;@051F8
 	and	ax, ax	;@051FC
 	je	@@1	;@051FE
 	ret	;@05200
@@ -1019,7 +1018,7 @@ DEBUG_NAME_NUMBER:	push	si	;@051ED
 	push	ax	;@0531F
 	OUTCALL	POOL_INIT	;@05320
 	jmp	@@7	;@05325
-; DEBUG_NAME_LOOKUP: copy the counted name at ES:SI to the buffer at 2C5h, upper-cased when
+; DEBUG_NAME_LOOKUP: copy the counted name at ES:SI to the buffer behind MODULE_NAME_BUFFER, upper-cased when
 ; AL is not 0, and return in AX its debug name number (DEBUG_NAME_NUMBER, AH = name flags; a
 ; missing name is added). For a C++ name (`@...$...`, `$` not after `@`) the part before the
 ; `$` is first given a debug name number as well (result discarded).
@@ -1091,7 +1090,7 @@ endif
 	call	DEBUG_NAME_NUMBER	;@0539B
 	pop	bp	;@0539E
 	ret	;@0539F
-; WRITE_DEBUG_SYMBOL: build the debug entry at 290h for the symbol at ES:SI (class, type,
+; WRITE_DEBUG_SYMBOL: build the debug entry (DEBUG_RECORD) for the symbol at ES:SI (class, type,
 ; value) and write it.
 WRITE_DEBUG_SYMBOL:	push	bx	;@053A0
 	push	cx	;@053A1
@@ -1104,7 +1103,7 @@ WRITE_DEBUG_SYMBOL:	push	bx	;@053A0
 	mov	ax, word ptr es:[si+SY_DEBUG_TYPE]	;@053AF
 	mov	word ptr [di+DE_TYPE], ax	;@053B3
 	push	word ptr es:[si+SY_NAME]	;@053B6
-	test	byte ptr es:[si+SY_FLAGS], 20h	;@053BA
+	test	byte ptr es:[si+SY_FLAGS], SYF_IMPORTED	;@053BA
 	jne	DEBUG_SYMBOL_IMPORTED	;@053BF
 	call	PUBLIC_ADDRESS	;@053C1
 	cmp	dh, 1	;@053C4
@@ -1113,7 +1112,7 @@ WRITE_DEBUG_SYMBOL:	push	bx	;@053A0
 	and	dh, 0F8h	;@053CC
 	or	dh, 1	;@053CF
 	or	byte ptr [di+DE_CLASS], dh	;@053D2
-; DEBUG_SYMBOL_VALUE: store AX (segment word) and CX (offset word) in the entry at 290h,
+; DEBUG_SYMBOL_VALUE: store AX (segment word) and CX (offset word) in the entry (DEBUG_RECORD),
 ; and as its name the number in SYMBOL_DEBUG_NAME, or when that is 0 the number DEBUG_NAME_LOOKUP
 ; gives for the name entry popped from the stack; write the 9 bytes at DEBUG_SYMBOL_NEXT_POS.
 DEBUG_SYMBOL_VALUE:	mov	word ptr [di+DE_SEGMENT], ax	;@053D5
@@ -1187,8 +1186,8 @@ DEBUG_SYMBOL_DROP:	add	sp, 2	;@05452
 ; (DEBUG_SEGMENTS_COUNT 16-byte entries, at DEBUG_SEGMENTS_POS) and free it; then write each
 ; linked public's name and debug symbol entry (WALK_DEBUG_SYMBOLS with WRITE_DEBUG_NAME, from
 ; DEBUG_SYMBOLS_POS); then append the NEW_NAME_COUNT names DEBUG_NAME_NUMBER added to the chain
-; blocks (handle list at 349h), zero-terminated, to the names (the loop assumes the count is
-; not 0).
+; blocks, zero-terminated, to the names. bug (read, not run): the loop counts down before it tests, so
+; with NEW_NAME_COUNT 0 it goes 65536 times round.
 WRITE_DEBUG_TABLES:	mov	ax, 10h	;@05457
 	mul	word ptr ds:[DEBUG_SEGMENTS_COUNT]	;@0545A
 	xchg	ax, cx	;@0545E

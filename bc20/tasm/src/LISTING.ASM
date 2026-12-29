@@ -92,7 +92,7 @@ LIST_INIT:	mov	word ptr ds:[LIST_SOURCE_NAME_PTR], di
 	mov	al, ' '
 	mov	cx, 8
 	rep stosb
-	call	LIST_GET_DATE
+	call	PUT_DATE
 	mov	al, ' '
 	stosb
 	call	PUT_TIME
@@ -283,8 +283,7 @@ FATAL_XREF_FILE_WRITE:	mov	byte ptr ds:[FATAL_ERROR_CODE], 0Dh
 	mov	sp, word ptr ds:[FATAL_EXIT_SP]
 	retf
 ; SET_PAGE_WIDTH: %PAGESIZE's columns: [LIST_PAGE_WIDTH] = CL, and the listing's fields laid out
-; again
-; (LIST_LAYOUT); far.
+; again (LIST_LAYOUT); far.
 SET_PAGE_WIDTH:	mov	byte ptr ds:[LIST_PAGE_WIDTH], cl
 	call	LIST_LAYOUT
 	retf
@@ -344,8 +343,8 @@ LIST_TEXT:	mov	si, bx
 	call	EXPAND_TABS
 	call	BUFFER_SET_LENGTH
 ; TEXT_BUFFER_NEXT_BLOCK: after text was put in the field BX's current block ES, make the block
-; after it current ([BX+2]), allocating and linking a new block when there is none. The next text
-; then goes on a line of its own. Far return, for LIST_TEXT and LIST_ERROR_TEXT.
+; after it current (LFLD_CURRENT), allocating and linking a new block when there is none. The next
+; text then goes on a line of its own. Far return, for LIST_TEXT and LIST_ERROR_TEXT.
 TEXT_BUFFER_NEXT_BLOCK:	mov	ax, word ptr es:[TBUF_NEXT]
 	and	ax, ax
 	jne	@@1
@@ -431,8 +430,9 @@ LIST_RESERVED_BYTES:	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_ADVANCE
 	retf
 ; LIST_SEGMENT_PREFIX, LIST_SIZE_PREFIX, LIST_REP_PREFIX: the prefix byte AL as two hex digits in
-; the code field, followed by ": " for a segment override (EMIT_BYTE_2), "| " for an operand- or
-; address-size prefix 66h/67h (EMIT_BYTE_4), or "> " for LOCK, REP or REPNE (EMIT_BYTE_3).
+; the code field, followed by ": " for a segment override (EMIT_OVERRIDE_BYTE), "| " for an operand-
+; or address-size prefix 66h/67h (EMIT_SIZE_PREFIX_BYTE), or "> " for LOCK, REP or REPNE
+; (EMIT_PREFIX_BYTE).
 LIST_SEGMENT_PREFIX:	mov	word ptr ds:[LIST_VALUE], ax
 	mov	bx, LIST_CODE_FIELD
 	call	BUFFER_POINTER
@@ -687,8 +687,8 @@ EXPAND_TABS:	push	bx
 	jmp	@@1
 @@4:	pop	bx
 	ret
-; LIST_GET_DATE: the date for the listing's page heading.
-LIST_GET_DATE:	push	es
+; PUT_DATE: the date for the listing's page heading.
+PUT_DATE:	push	es
 	push	di
 	push	cs
 	call	GET_DATE
@@ -897,7 +897,7 @@ PUT_FIELD:	mov	ax, word ptr [bx+LFLD_CURRENT]
 	jmp	@@8
 ; PUT_FIELD_RIGHT: the text buffer of the field BX into the listing line (ES:DI), right-aligned
 ; (blanks first); a text longer than the field keeps its end, its first character shown replaced
-; by "*"; then the field's gap ([BX+4]) of blanks. A field with no buffer gives only blanks (width
+; by "*"; then the field's gap (LFLD_GAP) of blanks. A field with no buffer gives only blanks (width
 ; and gap); a field of width 0 gives nothing, not even its gap. For the depth, line number and
 ; location fields.
 PUT_FIELD_RIGHT:	call	@@2
@@ -937,7 +937,7 @@ PUT_FIELD_RIGHT:	call	@@2
 	rep movsb
 	jmp	@@3
 ; BUFFER_NEXT_BLOCK: after the text block DS of the field BX was listed, make the field's next
-; non-empty block current ([BX+2], 0 when there is none). When there is one, set
+; non-empty block current (LFLD_CURRENT, 0 when there is none). When there is one, set
 ; LIST_LINE_CONTINUES so it is listed on a continuation line.
 BUFFER_NEXT_BLOCK:	mov	ax, word ptr ds:[TBUF_NEXT]
 	and	ax, ax

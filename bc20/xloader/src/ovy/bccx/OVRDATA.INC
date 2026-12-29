@@ -10,17 +10,31 @@
 ; With /dBCX this is the same manager in BCX.OVY, the protected-mode IDE: more segments, a longer segment
 ; table and other places in DGROUP.
 ;
-; The selectors are numbers: the tool that bound the image into the YO format left no
-; relocations, so they cannot be written as "seg name".
+; BCCX's selectors are numbers here: the .OVY has no relocations, and tools/bccx_link.py, which
+; lays out its image, does not make any for them.  For BCX.OVY they are segments: TLINK relocates
+; them, and the conversion to the YO format writes the selector of each segment.
 
 ; ---- selectors (bccx_ovy.py's descriptor table) ----
 ifdef BCX
-RESIDENT_CODE_SEL	equ	02DFh
-OVRGROUP_SEL		equ	0717h
-OVR_LIST_SEL		equ	0727h
-VDISK_HEADER_SEL	equ	0757h
-SEGTABLE_SEL		equ	0767h
-DGROUP_SEL		equ	1827h
+F00940		segment byte public 'CODE'	; the resident code
+F00940		ends
+_OVRDATA_	segment para public 'OVRINFO'	; the manager's data
+_OVRDATA_	ends
+_STUB_		segment para public 'OVRINFO'	; laid out like an overlay's header: the head of the list
+_STUB_		ends
+_VDISKSEG_	segment para public 'OVRINFO'	; the fake VDISK header
+_VDISKSEG_	ends
+_EXEINFO_	segment para public 'OVRINFO'	; TLINK's segment table
+_EXEINFO_	ends
+_DATA		segment word public 'DATA'
+_DATA		ends
+DGROUP		group	_DATA
+RESIDENT_CODE_SEL	equ	<seg F00940>
+OVRGROUP_SEL		equ	<seg _OVRDATA_>
+OVR_LIST_SEL		equ	<seg _STUB_>
+VDISK_HEADER_SEL	equ	<seg _VDISKSEG_>
+SEGTABLE_SEL		equ	<seg _EXEINFO_>
+DGROUP_SEL		equ	<seg DGROUP>
 SEGTABLE_OVR_NAME	equ	0C38h
 else
 RESIDENT_CODE_SEL	equ	003Fh	; the resident code (F00940..), image base 0940h

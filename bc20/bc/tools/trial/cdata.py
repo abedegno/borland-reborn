@@ -7,7 +7,7 @@ item that is not equal stays in and is listed in cdata/DIFFERENT.txt. Places tha
 A near address of a function, a number in DGROUP.ASM ('@code NAME'), gets BC.EXE's offset from symbols.tsv."""
 from orig import *
 import bisect, re
-from paths import HOME, TABLES; BCC = os.path.join(ROOT, 'bc20', 'bcc'); OUT = os.path.join(HOME, 'cdata'); CD = os.path.relpath(OUT, os.path.join(ROOT, 'bc20'))
+from paths import BCX, HOME, TABLES, table as listed; BCC = os.path.join(ROOT, 'bc20', 'bcc'); OUT = os.path.join(HOME, 'cdata'); CD = os.path.relpath(OUT, os.path.join(ROOT, 'bc20'))
 sys.path.insert(0, os.path.join(BCC, 'tools'))
 import modlink
 if BCX: import bcx_program
@@ -98,7 +98,7 @@ def same(x, shift):
     return n
 taken = []
 import parts
-for n, p in parts.objects([r for r in parts.rows(TABLES + '/link.tsv') if r[1] != '-' and '/cdata/' not in r[0]], B).items():      # compiled already, or compiled now
+for n, p in parts.objects([r for r in parts.rows(listed('link.tsv')) if r[1] != '-' and '/cdata/' not in r[0]], B).items():      # compiled already, or compiled now
     taken += [(a, a + p.o['segs'][i][2]) for i, (r, a) in p.at.items() if r in PARTS]
 def free(a, b): return b <= BC_END and not any(x < b and a < y for x, y in taken)
 far = lambda d, n: next(((int(a.split(':')[0], 16), int(a.split(':')[1], 16)) for a in d.get(n, []) if a[:3] != 'DS:' and a.count(':') == 1), None)
@@ -107,7 +107,7 @@ for n in old:
     a, b = far(old, n), far(new, n)
     if a and b: both[a[0]][a[1]] = b[1] - a[1]
 deduced, SEG = {}, []
-for l in open(TABLES + '/near.tsv'):
+for l in open(listed('near.tsv')):
     if l[0] != '#': r = l.rstrip('\n').split('\t'); deduced[r[0]] = int(r[1], 16), r[2], r[3]
 VALUE = [l.rstrip('\n').split('\t') for l in open(TABLES + '/idevalue.tsv') if l[0] != '#']
 TEXT = {f: open(f, encoding='latin1').read() for f in __import__('glob').glob(BCC + '/src/*/*.C')}
@@ -186,6 +186,14 @@ between()
 for x in L:                                                 # names in both tables say the place
     v = {ds(new, n) - x.at for n, _ in x.labels if ds(new, n) is not None and n != 'BSS_START'}; x.said = v; x.shift = v.pop() if len(v) == 1 else None
     if len(x.said): print('names disagree', [n for n, _ in x.labels])
+def by_table():
+    """places that no table of names tells; a name that is known to be somewhere else stays there"""
+    for l in open(listed('places.tsv')) if os.path.exists(listed('places.tsv')) else []:
+        if l[0] == '#': continue
+        a, z, to = (int(v, 16) for v in l.split('\t')[:3])
+        for x in L:
+            if a <= x.at < z: x.shift = to - a; x.said = {x.shift}; x.labels = [y for y in x.labels if ds(new, y[0]) in (None, x.at + x.shift)]
+by_table()
 def elements(l):
     """a db line, one line for each value"""
     out, part, q = [], '', False
@@ -209,7 +217,7 @@ for x in L:                                                 # a line that is onl
         for z in elements(x.lines[0]):
             y = Item(); y.sect, y.lines, y.at, y.len, y.labels, y.said, y.shift = x.sect, [z], p, size(z), x.labels if first else [], set(), x.shift if first else None; first = False; p += y.len; fine.append(y)
     else: fine.append(x)
-L = fine; doubt = {}
+L = fine; doubt = {}; by_table()
 for x in L:                                                 # an item that is not equal where the table says: first the neighbours are asked
     if x.sect == '_DATA' and x.len and x.shift is not None and same(x, x.shift) is None: doubt[id(x)] = x.shift; x.shift = None
 bad, unknown = [], []
@@ -221,7 +229,7 @@ for sect in ('_DATA', '_BSS'):
         for a, b in zip(l, l[1:]):
             if b.shift is None and a.shift is not None:
                 p = b.at + a.shift; nxt = [y.at + y.shift for y in M if y.known]
-                if sect == '_DATA' and same(b, a.shift) is not None and free(p, p + b.len) and not any(p < q < p + b.len for q in nxt): b.shift = a.shift
+                if sect == '_DATA' and same(b, a.shift) is not None and free(p, p + b.len) and not any(p < q < p + b.len or BCX and p == q for q in nxt): b.shift = a.shift
                 elif sect == '_BSS' and BC_BSS <= p and free(p, p + b.len) and not any(p - 0 <= q < p + b.len for q in nxt): b.shift = a.shift
     for k, x in enumerate(M):                               # between neighbours that agree with the table it is another value; otherwise the table is wrong
         if x.shift is None and id(x) in doubt:
@@ -241,7 +249,7 @@ shutil = __import__('shutil'); shutil.rmtree(OUT, ignore_errors=True); os.makedi
 for x in L:
     for n, line, why in VALUE:
         if n in [m for m, _ in x.labels]: x.lines = ['\t\t' + line]; x.len = size(x.lines[0]); print('start value or size of the IDE:', n, line)
-MODULES = parts.rows(TABLES + '/datamodules.tsv') if os.path.exists(TABLES + '/datamodules.tsv') else []; CUT = [r[1] for r in MODULES if r[0] == 'cut']; JOIN = [r[1].split() for r in MODULES if r[0] == 'join']
+MODULES = parts.rows(TABLES + '/datamodules.tsv') if os.path.exists(TABLES + '/datamodules.tsv') else []; CUT = [r[1] for r in MODULES if r[0] == 'cut']; JOIN = [r[1].split() for r in MODULES if r[0] == 'join' and not BCX]      # the places are BC.EXE's
 place = sorted((x for x in L if x.len and x.shift is not None), key=lambda x: x.at + x.shift); pieces = []; last = None; dropped = []
 for x in place:
     a = x.at + x.shift; e = a + x.len; r = 'DATA' if a < BC_BSS else 'BSS'
@@ -303,7 +311,7 @@ def joined(texts):
     return '\r\n'.join(head[:-1] + [z for z, f in ext.values() if f] + head[-1:] + [z for z, f in ext.values() if not f] + ['\tpublic\t' + n for n in pub] + body + ['_DATA\tends', '\tend']) + '\r\n'
 gone = []
 for l in JOIN:                                              # pieces, or sources of src/data, that were one module
-    have = {r.rstrip('\n').split('=DS:')[-1]: r.split('\t')[0] for r in rows_ + ['\t'.join(z[:2]) for z in parts.rows(TABLES + '/link.tsv') if '/cdata/' not in z[0] and z[1].startswith('_DATA=DS:')]}
+    have = {r.rstrip('\n').split('=DS:')[-1]: r.split('\t')[0] for r in rows_ + ['\t'.join(z[:2]) for z in parts.rows(listed('link.tsv')) if '/cdata/' not in z[0] and z[1].startswith('_DATA=DS:')]}
     if any(z not in have for z in l): print('not joined, no piece at', [z for z in l if z not in have]); continue
     t = joined([open(os.path.join(ROOT, 'bc20', have[z]), encoding='latin1', newline='').read() for z in l]); name = 'CDJ%s.ASM' % l[0]
     open(os.path.join(OUT, name), 'w', encoding='latin1', newline='').write(t); gone += [have[z] for z in l]; rows_ = [r for r in rows_ if r.split('\t')[0] not in gone] + [CD + '/%s\t_DATA=DS:%s\n' % (name, l[0])]

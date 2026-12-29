@@ -3,7 +3,7 @@
 #define MOUSE_H
 
 extern int mouseThere;
-extern int allMoves;			/* report every movement, and not only while the left button is down */
+extern int allMoves;			/* report movements, too, while the left button is down */
 /* handles of saved states of the driver: the user program's, that at the start, the IDE's when the
    program was started, and one kept for a short time */
 extern unsigned usersMouse, mouseAtStart, ideMouse, savedMouse;

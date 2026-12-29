@@ -46,7 +46,7 @@ CODE0	segment byte public 'CODE'
 ; they are used up and the line is not all tokenized (LINE_FULLY_TOKENIZED) the lexer (LEX_NEXT)
 ; makes the next one from LINE_SCAN_POS. Zero flag clear at the end of the line, else set with the
 ; token in AX: for a symbol (DX) its SYM_TOKEN and BL 0; a text macro or alias is expanded
-; (TOKEN_TEXT_MACRO, TOKEN_ALIAS) unless LEXF_RAW (2) is set.
+; (TOKEN_TEXT_MACRO, TOKEN_ALIAS) unless LEXF_RAW is set.
 NEXT_TOKEN:	cmp	si, word ptr ds:[TOKENS_END]
 	jae	@@6
 	mov	dx, word ptr [si+TOKEN_TABLE]
@@ -248,8 +248,8 @@ LEX_FRACTION:	inc	si
 	call	LEX_DIGITS
 	call	LEX_EXPONENT
 ; LEX_LOOKUP: the number or quoted string at NAME_BUFFER (up to DI, cut at 255 bytes; its hash in
-; BP) looked up in the symbol hash table; when it is not there, a new symbol of kind 0Bh is made for
-; it (fatal error 0Bh when the table is full); on to HASH_TOKEN_DONE with DX the symbol.
+; BP) looked up in the symbol hash table; when it is not there, a new symbol of kind KIND_DIGIT_NAME
+; is made for it (fatal error 0Bh when the table is full); on to HASH_TOKEN_DONE with DX the symbol.
 LEX_LOOKUP:	mov	word ptr ds:[LINE_SCAN_POS], si
 	cmp	di, NAME_BUFFER+0FFh
 	jae	@@3
@@ -304,7 +304,7 @@ LEX_LOOKUP:	mov	word ptr ds:[LINE_SCAN_POS], si
 	xor	ax, ax
 	mov	byte ptr es:[SYM_KIND], KIND_DIGIT_NAME
 	mov	word ptr es:[SYM_SCOPE], ax
-	mov	word ptr es:[SYM_NUMBER], ax
+	mov	word ptr es:[SYM_DEBUG_TYPE], ax
 	mov	cx, di
 	sub	cx, si
 	mov	ax, cx
@@ -379,9 +379,9 @@ LEX_BACK_ONE:	dec	si
 ; LEX_LETTER_A, LEX_LETTER_B, LEX_LETTER_C, LEX_LETTER_D, LEX_LETTER_E, LEX_LETTER_J,
 ; LEX_LETTER_M, LEX_LETTER_P, LEX_LETTER_S: fast paths for the names that begin with these letters
 ; most often: registers (AL, AX, CX, CS, DS, ...) and MOV, JMP, CMP, PUSH, POP; each goes to
-; LEX_REGISTER with its symbol, or to LEX_NAME for any other name. LEX_LETTER_x is the lower case
-; letter's entry in LEX_CHAR_HANDLERS: with OPTF_CASE_ALL (2) set it goes to LEX_NAME; the
-; upper case letter enters at LEX_UPPER_x, past that test.
+; LEX_FAST_NAME with its symbol, or to LEX_NAME for any other name. LEX_LETTER_x is the lower case
+; letter's entry in LEX_CHAR_HANDLERS: with OPTF_CASE_ALL set it goes to LEX_NAME; the upper case
+; letter enters at LEX_UPPER_x, past that test.
 LEX_LETTER_A:	test	word ptr ds:[OPTION_FLAGS], OPTF_CASE_ALL
 	jne	@@6
 ; LEX_UPPER_A: the lexer's fast path for a name that begins with "A": AX, AL, AH, ADD.
@@ -414,13 +414,13 @@ LEX_UPPER_A	label	near
 	cmp	al, 'd'
 	jne	@@7
 @@2:	mov	dx, word ptr ds:[SYMBOL_ADD]	; "ADD"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@3:	mov	dx, word ptr ds:[REG_AX]	; "AX"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@4:	mov	dx, word ptr ds:[REGISTER_SYMBOLS]	; "AL"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@5:	mov	dx, word ptr ds:[REG_AH]	; "AH"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@6:	jmp	LEX_NAME
 @@7:	jmp	LEX_NOT_FAST
 LEX_LETTER_B	label	near
@@ -450,14 +450,14 @@ LEX_UPPER_B	label	near
 	jne	@@7
 ; LEX_BH: the lexer's fast path for BH.
 LEX_BH:	mov	dx, word ptr ds:[REG_BH]	; "BH"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_BL, LEX_BP, LEX_BX: the lexer's fast paths for BL, BP and BX.
 LEX_BL:	mov	dx, word ptr ds:[REG_BL]	; "BL"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 LEX_BP:	mov	dx, word ptr ds:[REG_BP]	; "BP"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 LEX_BX:	mov	dx, word ptr ds:[REG_BX]	; "BX"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_CMP: the lexer's fast path for CMP, after "CM".
 LEX_CMP:	lodsb
 	cmp	al, 'P'
@@ -467,7 +467,7 @@ LEX_CMP:	lodsb
 	cmp	al, 'p'
 	jne	LEX_LETTER_C_TO_LEX_NOT_FAST
 @@1:	mov	dx, word ptr ds:[SYMBOL_CMP]	; "CMP"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_LETTER_C: the lexer's entry for "c": LEX_NAME when case matters (OPTF_CASE_ALL), else
 ; LEX_UPPER_C.
 LEX_LETTER_C:	test	word ptr ds:[OPTION_FLAGS], OPTF_CASE_ALL
@@ -517,22 +517,22 @@ LEX_UPPER_C	label	near
 	cmp	al, 'l'
 	jne	LEX_LETTER_C_TO_LEX_NOT_FAST
 @@3:	mov	dx, word ptr ds:[SYMBOL_CALL]	; "CALL"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@4:	jmp	LEX_NAME
 ; LEX_LETTER_C_TO_LEX_NOT_FAST: go on at LEX_NOT_FAST: a jump island placed after LEX_LETTER_C.
 LEX_LETTER_C_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST
 ; LEX_CS: the lexer's fast path for CS.
 LEX_CS:	mov	dx, word ptr ds:[REG_CS]	; "CS"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_CX: the lexer's fast path for CX.
 LEX_CX:	mov	dx, word ptr ds:[REG_CX]	; "CX"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_CL: the lexer's fast path for CL.
 LEX_CL:	mov	dx, word ptr ds:[REG_CL]	; "CL"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_CH: the lexer's fast path for CH.
 LEX_CH:	mov	dx, word ptr ds:[REG_CH]	; "CH"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_CH_TO_LEX_NAME: go on at LEX_NAME: a jump island placed after LEX_CH.
 LEX_CH_TO_LEX_NAME:	jmp	LEX_NAME
 ; LEX_LETTER_D: the lexer's entry for "d": LEX_NAME when case matters (OPTF_CASE_ALL), else
@@ -578,28 +578,29 @@ LEX_UPPER_D:	mov	cx, si
 	cmp	al, 'd'
 	jne	LEX_D_NOT_FAST
 @@1:	mov	dx, word ptr ds:[KW_DD]	; "DD"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@2:	mov	dx, word ptr ds:[KW_DB]	; "DB"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@3:	mov	dx, word ptr ds:[KW_DW]	; "DW"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_DS: the lexer's fast path for DS.
 LEX_DS:	mov	dx, word ptr ds:[REG_DS]	; "DS"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_DX: the lexer's fast path for DX.
 LEX_DX:	mov	dx, word ptr ds:[REG_DX]	; "DX"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_DL: the lexer's fast path for DL.
 LEX_DL:	mov	dx, word ptr ds:[REG_DL]	; "DL"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_DH: the lexer's fast path for DH.
 LEX_DH:	mov	dx, word ptr ds:[REG_DH]	; "DH"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_DI: the lexer's fast path for DI.
 LEX_DI:	mov	dx, word ptr ds:[REG_DI]	; "DI"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_D_NOT_FAST: a jump island on to LEX_NOT_FAST for the D names' fast path.
 LEX_D_NOT_FAST:	jmp	LEX_NOT_FAST
+; Dead code up to LEX_DI_TO_LEX_NAME: fast paths for EBP, EBX and ECX that nothing jumps to.
 	lodsb
 	cmp	al, 'X'
 	je	@@2
@@ -612,9 +613,9 @@ LEX_D_NOT_FAST:	jmp	LEX_NOT_FAST
 	cmp	al, 'p'
 	jne	LEX_DI_TO_LEX_NOT_FAST
 @@1:	mov	dx, word ptr ds:[REG_EBP]	; "EBP"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@2:	mov	dx, word ptr ds:[REG_EBX]	; "EBX"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 	lodsb
 	cmp	al, 'X'
 	je	@@3
@@ -623,7 +624,7 @@ LEX_D_NOT_FAST:	jmp	LEX_NOT_FAST
 	cmp	al, 'x'
 	jne	LEX_DI_TO_LEX_NOT_FAST
 @@3:	mov	dx, word ptr ds:[REG_ECX]	; "ECX"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_DI_TO_LEX_NAME: go on at LEX_NAME: a jump island placed after LEX_DI.
 LEX_DI_TO_LEX_NAME:	jmp	LEX_NAME
 ; LEX_DI_TO_LEX_NOT_FAST: go on at LEX_NOT_FAST: a jump island placed after LEX_DI.
@@ -642,7 +643,7 @@ LEX_UPPER_E:	mov	cx, si
 	cmp	al, 's'
 	jne	LEX_DI_TO_LEX_NOT_FAST
 @@1:	mov	dx, word ptr ds:[REG_ES]	; "ES"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_LETTER_E_TO_LEX_NOT_FAST: go on at LEX_NOT_FAST: a jump island placed after LEX_LETTER_E.
 LEX_LETTER_E_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST
 ; LEX_LETTER_E_TO_LEX_NAME: go on at LEX_NAME: a jump island placed after LEX_LETTER_E.
@@ -668,7 +669,7 @@ LEX_UPPER_J:	mov	cx, si
 	cmp	al, 'p'
 	jne	LEX_LETTER_E_TO_LEX_NOT_FAST
 @@2:	mov	dx, word ptr ds:[SYMBOL_JMP]	; "JMP"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_LETTER_M: the lexer's entry for "m": LEX_NAME when case matters (OPTF_CASE_ALL), else
 ; LEX_UPPER_M.
 LEX_LETTER_M:	test	word ptr ds:[OPTION_FLAGS], OPTF_CASE_ALL
@@ -690,7 +691,7 @@ LEX_UPPER_M:	mov	cx, si
 	cmp	al, 'v'
 	jne	LEX_LETTER_M_TO_LEX_NOT_FAST
 @@2:	mov	dx, word ptr ds:[SYMBOL_MOV]	; "MOV"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 ; LEX_LETTER_M_TO_LEX_NOT_FAST: go on at LEX_NOT_FAST: a jump island placed after LEX_LETTER_M.
 LEX_LETTER_M_TO_LEX_NOT_FAST:	jmp	LEX_NOT_FAST
 ; LEX_LETTER_M_TO_LEX_NAME: go on at LEX_NAME: a jump island placed after LEX_LETTER_M.
@@ -721,7 +722,7 @@ LEX_UPPER_P	label	near
 	cmp	al, 'p'
 	jne	@@3
 @@2:	mov	dx, word ptr ds:[SYMBOL_POP]	; "POP"
-	jmp	LEX_REGISTER
+	jmp	LEX_FAST_NAME
 @@3:	jmp	LEX_NOT_FAST
 @@4:	jmp	LEX_NAME
 @@5:	lodsb
@@ -739,7 +740,7 @@ LEX_UPPER_P	label	near
 	cmp	al, 'h'
 	jne	@@3
 @@7:	mov	dx, word ptr ds:[SYMBOL_PUSH]	; "PUSH"
-	jmp	short LEX_REGISTER
+	jmp	short LEX_FAST_NAME
 ; LEX_LETTER_S: the lexer's entry for "s": LEX_NAME when case matters (OPTF_CASE_ALL), else
 ; LEX_UPPER_S.
 LEX_LETTER_S:	test	word ptr ds:[OPTION_FLAGS], OPTF_CASE_ALL
@@ -774,17 +775,17 @@ LEX_UPPER_S	label	near
 	cmp	al, 'b'
 	jne	@@6
 @@2:	mov	dx, word ptr ds:[SYMBOL_SUB]	; "SUB"
-	jmp	short LEX_REGISTER
+	jmp	short LEX_FAST_NAME
 @@3:	mov	dx, word ptr ds:[REG_SI]	; "SI"
-	jmp	short LEX_REGISTER
+	jmp	short LEX_FAST_NAME
 @@4:	mov	dx, word ptr ds:[REG_SP]	; "SP"
-	jmp	short LEX_REGISTER
+	jmp	short LEX_FAST_NAME
 @@5:	jmp	short LEX_NAME
 @@6:	jmp	short LEX_NOT_FAST
 @@7:	mov	dx, word ptr ds:[REG_SS]	; "SS"
-; LEX_REGISTER: a fast-path name (its symbol in DX) is taken when no name character follows;
+; LEX_FAST_NAME: a fast-path name (its symbol in DX) is taken when no name character follows;
 ; else LEX_NOT_FAST starts it again as a name.
-LEX_REGISTER:	mov	bx, CHAR_CLASSES
+LEX_FAST_NAME:	mov	bx, CHAR_CLASSES
 	mov	al, byte ptr [si]
 	xlat
 	test	al, 90h
@@ -899,10 +900,11 @@ LEX_HASH_LOOKUP:	mov	es, word ptr ds:[HASH_TABLE_SEG]
 	repe cmpsb
 	jne	HASH_NEXT_ENTRY
 	pop	dx
-; TOKEN_SYMBOL: store the symbol DX as the next token (TOKEN_TABLE at TOKENS_END, SI its index)
-; and return AX = its SYM_TOKEN and BL 0, popping the ES the caller pushed (TOKEN_SYMBOL_DONE); a
-; text macro (kind 1) or an alias (kind 0Eh) goes to TOKEN_TEXT_MACRO_IF or TOKEN_ALIAS_IF
-; instead. Entered from LEX_REGISTER and from LEX_HASH_LOOKUP when the name is found.
+; TOKEN_SYMBOL: store the symbol DX as the next token (TOKEN_TABLE at TOKENS_END, SI its index) and
+; return AX = its SYM_TOKEN and BL 0, popping the ES the caller pushed (TOKEN_SYMBOL_DONE); a text
+; macro (kind KIND_TEXT_MACRO) or an alias (kind KIND_ALIAS) goes to TOKEN_TEXT_MACRO_IF or
+; TOKEN_ALIAS_IF instead. Entered from LEX_FAST_NAME and from LEX_HASH_LOOKUP when the name is
+; found.
 TOKEN_SYMBOL:	mov	es, dx
 	mov	si, word ptr ds:[TOKENS_END]
 	mov	word ptr [si+TOKEN_TABLE], dx
@@ -1225,15 +1227,15 @@ HASH_LOOKUP:	mov	si, bx
 	jmp	@@4
 @@7:	stc
 	ret
-; NEW_SYMBOL: make the symbol AX (a fresh 2-paragraph block) in the hash slot ES:BP, for the name
-; at SI (NAME_BUFFER) up to DI (a 0Dh put at DI): SYM_KIND, UNDEF_FLAGS, UNDEF_TYPE, UNDEF_SEGMENT
-; and SYM_NUMBER cleared, UNDEF_KIND 20h, SYM_SCOPE = DX, the name's length, and a copy of the name
+; NEW_SYMBOL: make the symbol AX (a fresh 2-paragraph block) in the hash slot ES:BP, for the name at
+; SI (NAME_BUFFER) up to DI (a 0Dh put at DI): SYM_KIND, UNDEF_FLAGS, UNDEF_TYPE, UNDEF_SEGMENT and
+; SYM_DEBUG_TYPE cleared, UNDEF_KIND 20h, SYM_SCOPE = DX, the name's length, and a copy of the name
 ; in a new handle (SYM_NAME_HANDLE, SYM_NAME, SYM_NAME_SEG). Fatal error 0Bh when HASH_SLOTS_LEFT
-; counts down to 0. Returns DX = the new symbol and AX = its SYM_TOKEN: the symbol itself; but
-; when case matters (OPTF_CASE_ALL) the name at NAME_BUFFER is upper-cased in place and looked up
-; again, in the scope the lexer gives it (LOCAL_SCOPE_PROC for an @@ name under LOCALS, else 0,
-; worked out anew rather than DX), and SYM_TOKEN is the symbol of the upper-case spelling when
-; there is one (so, for example, mov gets MOV's token).
+; counts down to 0. Returns DX = the new symbol and AX = its SYM_TOKEN: the symbol itself; but when
+; case matters (OPTF_CASE_ALL) the name at NAME_BUFFER is upper-cased in place and looked up again,
+; in the scope the lexer gives it (LOCAL_SCOPE_PROC for an @@ name under LOCALS, else 0, worked out
+; anew rather than DX), and SYM_TOKEN is the symbol of the upper-case spelling when there is one
+; (so, for example, mov gets MOV's token).
 NEW_SYMBOL:	mov	word ptr es:[bp], ax
 	mov	byte ptr [di], CR
 	mov	es, ax
@@ -1244,7 +1246,7 @@ NEW_SYMBOL:	mov	word ptr es:[bp], ax
 	mov	byte ptr es:[UNDEF_KIND], 20h
 	mov	word ptr es:[UNDEF_TYPE], ax
 	mov	word ptr es:[UNDEF_SEGMENT], ax
-	mov	word ptr es:[SYM_NUMBER], ax
+	mov	word ptr es:[SYM_DEBUG_TYPE], ax
 	mov	word ptr es:[SYM_SCOPE], dx
 	mov	cx, di
 	sub	cx, si

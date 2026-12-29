@@ -877,9 +877,9 @@ bank1_end:
 init_end: ;
 }
 
-/* the selector of the resident code, as the binding tool numbered it (inferred) */
+/* the selector of the resident code; for BCCX.OVY as the binding tool numbered it (inferred) */
 #ifdef BCX
-#define PROGRAM_CODE_SEL 0x2DF
+#define PROGRAM_CODE_SEL seg PM_LINK_CODE_ALIAS
 #else
 #define PROGRAM_CODE_SEL 0x3F
 #endif

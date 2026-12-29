@@ -377,7 +377,7 @@ breakHandler	PROC	FAR
 	test	breakFlags, BREAK_END OR BREAK_SEEN
 	jne	secondBreak
 	mov	cs:breakPending, 1
-	mov	lineFound, 1	; line 1, unless RUNDEBUG.ASM finds one
+	mov	lineFound, 1	; file 1, line 0, unless RUNDEBUG.ASM finds a line
 	mov	lineFound+2, 0
 	pop	ds
 	iret

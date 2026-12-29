@@ -19,8 +19,8 @@ else
 	call	TERMINATE	;@087DD
 endif
 	ret	;@087E0
-; READ_MORE_INPUT: move the CX bytes left at SI so that their whole kilobytes start at 144Eh (the
-; rest just before it), then read the file after them up to 2000h bytes past 144Eh (in a library
+; READ_MORE_INPUT: move the CX bytes left at SI so that their whole kilobytes start at INPUT_BUFFER (the
+; rest just before it), then read the file after them up to INPUT_BUFFER_SIZE bytes past INPUT_BUFFER (in a library
 ; not past its dictionary, LIBRARY_DICT_POS). Returns SI = the moved bytes, INPUT_BUFFER_END set;
 ; nothing read is "Bad object file" (CORRUPT_OBJECT), fatal.
 READ_MORE_INPUT:	push	ax	;@087E1
@@ -88,7 +88,7 @@ CORRUPT_OBJECT:	push	ds	;@0885D
 	push	ax	;@08869
 	call	FATAL	;@0886A
 ; SWAP_IMAGE_PAGE: read or write (AH = 3Fh/40h) the image page BX (index * 2 into IMAGE_PAGE_SEGS) at
-; its own place in the output file (OUTPUT_FILE_HANDLE, offset BX * 1000h); the last page only
+; its own place in the output file (OUTPUT_FILE_HANDLE, offset BX * IMAGE_PAGE_SIZE/2); the last page only
 ; IMAGE_LAST_PAGE_BYTES. The output file is built in these 8 KB pages, which the heap may discard.
 ; A page is 8 KB in TLINK.EXE, 32 KB in TLINKX and 4 KB in the IDE (IMAGE_PAGE_SIZE).
 SWAP_IMAGE_PAGE:	xchg	bx, si	;@0886D
@@ -245,8 +245,8 @@ endif
 	ret	;@08944
 @@7:	jmp	FAIL_OUT_OF_MEMORY	;@08945
 ; HEAP_PAGE_CALLBACK frame: far heap callback: push bp / mov bp,sp; retf 8. Called from CALL_NODE_CALLBACK (heap OVREXMEM.ASM) as pascal (option, metadata far, operation); +6 option and +0Ah metadata segment not used.
-IPC_REQUEST	equ	0Ch	; argument: the heap's operation: 1 discard (write the page out), 2 reload (read it back) (@08953-@0895A)
-IPC_HANDLE	equ	8	; argument: offset of the registered handle word; minus 832h gives the image page index (@08962-@08965)
+IPC_REQUEST	equ	0Ch	; argument: the heap's operation: 1 discard (write the page out), 2 reload (read it back)
+IPC_HANDLE	equ	8	; argument: offset of the registered handle word; minus IMAGE_PAGE_SEGS gives the image page index
 ; HEAP_PAGE_CALLBACK, IMAGE_PAGE_CALLBACK_PTR: the heap's call back for an image page: request
 ; 1 writes it to its place in the output file before it is discarded, request 2 reads it back.
 HEAP_PAGE_CALLBACK:	push	bp	;@08948
@@ -460,7 +460,7 @@ UNLOCK_BUFFER:	push	ax	;+7A13
 endif
 ; SET_IMAGE, IMAGE_PUT_BUFFER: copy AX bytes to the output image at the address DX:CX, from SI
 ; in the segment held in the word at DI:BX (SET_IMAGE) or in DS (IMAGE_PUT_BUFFER, through
-; DS_SEGMENT_SLOT at 47Eh), through the image's 8 KB pages.
+; DS_SEGMENT_SLOT), through the image's 8 KB pages.
 SET_IMAGE:	mov	word ptr ds:[IMAGE_SOURCE_PTR+2], di	;@08A45
 	mov	word ptr ds:[IMAGE_SOURCE_PTR], bx	;@08A49
 	jmp	short IMAGE_PUT_COMMON	;@08A4D
@@ -548,7 +548,7 @@ ifdef	IDE
 else
 	jmp	@@3	;@08AC3
 endif
-; IMAGE_WRITE_FAR: CX bytes into the output image (2000h-byte pages) at the linear address DX:AX
+; IMAGE_WRITE_FAR: CX bytes into the output image (pages of IMAGE_PAGE_SIZE) at the linear address DX:AX
 ; (DH 0; made a file offset by LOCATE_IMAGE_BYTE), from offset SI of the segment held in the word at
 ; DS:BX (a table segment variable). AX, BX, CX and DX are kept; SI is advanced.
 IMAGE_WRITE_FAR:	push	ax	;@08AC5
@@ -622,7 +622,7 @@ ifdef	IDE
 else
 	jmp	@@2	;@08B1B
 endif
-; STORE_IMAGE: CX bytes from DS:SI into the output image (2000h-byte pages).
+; STORE_IMAGE: CX bytes from DS:SI into the output image (pages of IMAGE_PAGE_SIZE).
 STORE_IMAGE:	push	bx	;@08B1D
 	push	cx	;@08B1E
 @@1:	call	LOCATE_IMAGE_BYTE_KEEP	;@08B1F
@@ -711,7 +711,7 @@ STOP_OVERLAYS:	push	ds	;@08BBA
 	mov	word ptr ds:[NAME_WORD_TABLE_END], 0	;@08BC6
 	pop	ds	;@08BCC
 	ret	;@08BCD
-; ADD_UNIQUE_WORD: append AX to the word table at 82Eh (ALLOC_FROM_POOL on its pool record 82Ah, which
+; ADD_UNIQUE_WORD: append AX to the word table NAME_WORD_TABLE_SEG (ALLOC_FROM_POOL, which
 ; moves NAME_WORD_TABLE_END; FAIL_POOL_FULL when full) unless it is found there. The search runs
 ; for CX words, CX being whatever the caller left (the name length from NOTE_NAME), not up to
 ; NAME_WORD_TABLE_END, so it may miss a duplicate or read past the end.
@@ -733,7 +733,7 @@ ADD_UNIQUE_WORD:	push	ds	;@08BCE
 @@3:	mov	word ptr es:[di], ax	;@08BF4
 @@4:	pop	ds	;@08BF7
 	ret	;@08BF8
-; NOTE_NAME: the zero-ended name at SI+2: copied, hashed and kept in the word table at 82Eh
+; NOTE_NAME: the zero-ended name at SI+2: copied, hashed and kept in the word table NAME_WORD_TABLE_SEG
 ; (FFFEh for an empty name).
 NOTE_NAME:	push	si	;@08BF9
 	inc	si	;@08BFA
@@ -829,8 +829,8 @@ endif
 	pop	ds	;@08CBD
 	pop	bx	;@08CBE
 	ret	;@08CBF
-; FIND_DEBUG_ENTRY: walk the list at SI for an entry marked FFh, kind 3; finding one sets 14h
-; (debug information wanted).
+; FIND_DEBUG_ENTRY: walk the list at SI for an entry marked FFh, kind 3; finding one sets
+; DEBUG_INFO_WANTED.
 FIND_DEBUG_ENTRY:	push	bx	;@08CC0
 	push	es	;@08CC1
 	les	bx, dword ptr ds:[DATA_SEGMENT_PTR]	;@08CC2
@@ -848,7 +848,7 @@ FIND_DEBUG_ENTRY:	push	bx	;@08CC0
 @@3:	pop	es	;@08CE6
 	pop	bx	;@08CE7
 	ret	;@08CE8
-; TEST_DEBUG_ENTRIES: FIND_DEBUG_ENTRY in the lists at 136h and 13Ch.
+; TEST_DEBUG_ENTRIES: FIND_DEBUG_ENTRY in OBJ_FILE_LIST and LIBRARY_LIST.
 TEST_DEBUG_ENTRIES:	push	si	;@08CE9
 	mov	si, word ptr ds:[OBJ_FILE_LIST]	;@08CEA
 	call	FIND_DEBUG_ENTRY	;@08CEE
@@ -860,7 +860,7 @@ TEST_DEBUG_ENTRIES:	push	si	;@08CE9
 @@2:	pop	si	;@08D01
 	ret	;@08D02
 ; PROCESS_FILE_LIST frame: push bp / mov bp,sp / sub sp,80h; no arguments.
-PF_PATH_BUFFER	equ	-80h	; 80h-byte buffer: the file found along the LIB search paths (SCAN_PATHS, @08D7C), copied to INPUT_FILE_NAME (@08D91-@08D97)
+PF_PATH_BUFFER	equ	-80h	; 80h-byte buffer: the file found along the LIB search paths (SCAN_PATHS), copied to INPUT_FILE_NAME
 ; PROCESS_FILE_LIST: run the current pass ([PASS_RECORD_TABLE]: PASS1_RECORDS or PASS2_RECORDS) over the
 ; files of the list at SI: each object module, and each needed module of a library.  PERFORM_LINK
 ; calls it for the object files, then for the libraries, in each pass.
@@ -1034,7 +1034,7 @@ ifndef	TLINKX
 endif
 ifndef	IDE
 ifndef	TLINKX
-@@9:	cmp	ax, 2000h	;@08E2C
+@@9:	cmp	ax, INPUT_BUFFER_SIZE	;@08E2C
 	jb	@@10	;@08E2F
 	jmp	@@19	;@08E31
 @@10:	cmp	byte ptr ds:[MODULE_CACHE_ENABLED], 0	;@08E34
@@ -1092,7 +1092,7 @@ else
 	mov	byte ptr [si+FL_CACHED], 0	;@08E85
 	jmp	short @@15	;@08E89
 @@14:	mov	bx, ds	;@08E8B
-	mov	di, 144Eh	;@08E8D
+	mov	di, INPUT_BUFFER	;@08E8D
 	sub	ax, ax	;@08E90
 	mov	cx, word ptr [si+FL_CACHE_SIZE]	;@08E92
 	mov	ds, word ptr [si+FL_CACHE_HANDLE]	;@08E95
@@ -1236,7 +1236,7 @@ endif
 	pop	bp	;@08F5F
 	ret	;@08F60
 ; HEAP_CALLBACK_PTR, HEAP_CALLBACK: the far routine the heap calls back (retf 8): for request 1,
-; it clears 0Ah and the block's flag byte; it returns 1.
+; it clears MODULE_CACHE_ENABLED and the file's FL_CACHED; it returns 1.
 ifdef	IDE
 ; TOUCH_HEAP_BLOCK: SI = the address of a word that is a segment, or below 1000h a handle of the heap. HEAP_MODE_SET_BIT13 brings the
 ; block into memory, and the word becomes its segment. LOADSEG and LOADTAB call this before each use.
@@ -1298,7 +1298,7 @@ HEAP_CALLBACK_PTR	dd	HEAP_CALLBACK	;@08F61
 	mov	es, word ptr [si+FL_CACHE_HANDLE]	;@08F9A
 	sub	di, di	;@08F9D
 	mov	cx, word ptr [si+FL_CACHE_SIZE]	;@08F9F
-	mov	ax, 144Eh	;@08FA2
+	mov	ax, INPUT_BUFFER	;@08FA2
 	cld	;@08FA5
 	xchg	ax, si	;@08FA6
 	shr	cx, 1	;@08FA7
@@ -1325,8 +1325,8 @@ HEAP_CALLBACK_PTR	dd	HEAP_CALLBACK	;@08F61
 	pop	si	;@08FDB
 	ret	;@08FDC
 ; HEAP_CALLBACK frame: far heap callback: push bp / mov bp,sp; retf 8 (same arguments as HEAP_PAGE_CALLBACK).
-HC_REQUEST	equ	0Ch	; argument: the heap's operation; 1 = block discarded (@08FE6)
-HC_HANDLE	equ	8	; argument: offset of the handle word, the FL_CACHE_HANDLE field (+0Ch) of a file table entry (FILE_ENTRY); minus 0Ch gives the entry, whose FL_CACHED is cleared (@08FF1-@08FF7)
+HC_REQUEST	equ	0Ch	; argument: the heap's operation; 1 = block discarded
+HC_HANDLE	equ	8	; argument: offset of the handle word, the FL_CACHE_HANDLE field of a file table entry (FILE_ENTRY); minus the field's offset gives the entry, whose FL_CACHED is cleared
 ; HEAP_CALLBACK: (far, called by the heap with four word arguments) a cached module's block is being discarded (reason 1): stop caching modules and clear the module's cached flag.
 HEAP_CALLBACK:	push	bp	;@08FDD
 	mov	bp, sp	;@08FDE
@@ -1458,11 +1458,11 @@ CLOSE_LINE:	call END_LINE	;@09104
 	ret	;@0910A
 ; GET_NAME_DS: LOOKUP_COUNTED_NAME of a name in DS.
 GET_NAME_DS:	mov	word ptr ds:[HASH_NAME_SEGMENT], ds	;@0910B
-; LOOKUP_COUNTED_NAME frame: no frame: push bp only to save it; BP is the name entry being compared (@0917C, @0920E), returned in BX.
-HN_CHAIN_LINK	equ	-2	; (BP = name entry) -2: the next entry in the same hash bucket, FFFFh at the end (@091A5-@091AB; written FFFFh at @091E7-@091E8)
-; LOOKUP_COUNTED_NAME: copy the counted name at [HASH_NAME_SEGMENT]:SI to 547Ah (upper-cased unless
+; LOOKUP_COUNTED_NAME frame: no frame: push bp only to save it; BP is the name entry being compared, returned in BX.
+HN_CHAIN_LINK	equ	-2	; of the name entry at BP: the next entry in the same hash bucket, FFFFh at the end
+; LOOKUP_COUNTED_NAME: copy the counted name at [HASH_NAME_SEGMENT]:SI to HASH_NAME_BUFFER (upper-cased unless
 ; [CASE_SENSITIVE]; AH's bits ORed into the length byte, and compared with it) and look it up
-; in the hash table at 347Ah. A missing name gets a new name entry (NM_SYMBOL FFFFh) at the end
+; in the hash table DEF_HASH_TABLE. A missing name gets a new name entry (NM_SYMBOL FFFFh) at the end
 ; of its bucket chain, unless HASH_LOOKUP_MODE is 2, when carry is returned. ES:BX = the name
 ; entry, carry clear; SI is left after the source name.
 LOOKUP_COUNTED_NAME:	push	bp	;@0910F
@@ -1639,7 +1639,7 @@ LOOK_UP_SYMBOL:	call	LOOKUP_COUNTED_NAME	;@0921C
 	shl	bx, 1	;@09232
 	LOADSEG	es, <bx+SYMBOL_POOL_SEGS>	;@09234
 	pop	bx	;@09238
-	test	byte ptr es:[bx+SY_FLAGS], 1	;@09239
+	test	byte ptr es:[bx+SY_FLAGS], SYF_REFERENCED	;@09239
 	jne	@@3	;@0923E
 	push	bx	;@09240
 	mov	bx, word ptr es:[bx]	;@09241
@@ -1650,7 +1650,7 @@ LOOK_UP_SYMBOL:	call	LOOKUP_COUNTED_NAME	;@0921C
 @@3:	clc	;@09250
 	ret	;@09251
 ; SORT: heap sort of the word entries at ES:0, CX bytes long (2 bytes an entry); BP is the
-; compare routine, called with SI and DI, carry when SI goes before DI (inferred). Used for the
+; compare routine, called with SI and DI, carry when SI goes before DI. Used for the
 ; debug lists, segment and export lists and the map's publics.
 SORT:	cmp	cx, 2	;@09252
 	ja	@@1	;@09255
@@ -1804,7 +1804,7 @@ PUT_NAME_PADDED:	push	cx	;@0933D
 	pop	cx	;@09351
 	ret	;@09352
 ; DELETE_OUTPUT: (Ctrl-Break, from CTRL_BREAK_HANDLER while the output is being written) delete
-; the output file named in the list at 138h (OUTPUT_NAME_LIST), when its name is known
+; the output file named in OUTPUT_NAME_LIST, when its name is known
 ; (OUTPUT_NAME_KNOWN) and DATA_SEGMENT_PTR is set (not FFFFh).
 DELETE_OUTPUT:	push	ds	;@09353
 ifndef	IDE
@@ -1840,7 +1840,7 @@ IS_COM_OUTPUT:	mov	di, word ptr ds:[OUTPUT_NAME_LIST]	;@0937E
 @@1:	ret	;@093A0
 endif
 ; FIND_EXTERNAL_LINK_ENTRY: for the external of index BX (from 4001h), the entry of [CURRENT_MODULE_NUMBER] in its
-; symbol's list (+0Ah, at 7A6h); carry when there is none.
+; symbol's list of COMMUNAL_RECs (SY_COMMUNAL_LIST); carry when there is none.
 FIND_EXTERNAL_LINK_ENTRY:	push	ax	;@093A1
 	sub	bx, 4001h	;@093A2
 	shl	bx, 1	;@093A6
@@ -1894,7 +1894,7 @@ GET_FRAME:	push	si	;@093E8
 SYMBOL_IS_USED:	push	di	;@09418
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@09419
 	je	@@1	;@0941E
-	test	byte ptr es:[di+SY_FLAGS], 20h	;@09420
+	test	byte ptr es:[di+SY_FLAGS], SYF_IMPORTED	;@09420
 	jne	@@5	;@09425
 @@1:	mov	di, word ptr es:[di+SY_MODULE]	;@09427
 	cmp	di, -1	;@0942B
@@ -1952,8 +1952,8 @@ endif
 	pop	dx	;@09493
 	clc	;@09494
 	ret	;@09495
-; MAKE_FILE_TABLE: count the object and library files (lists at 136h and 13Ch; FILE_COUNT;
-; FILE_LIST_TAIL = the last entry of the library list, 13Ch when empty) and allocate a zeroed
+; MAKE_FILE_TABLE: count the object and library files (OBJ_FILE_LIST, LIBRARY_LIST; FILE_COUNT;
+; FILE_LIST_TAIL = the last entry of the library list, LIBRARY_LIST itself when empty) and allocate a zeroed
 ; table (FILE_TABLE) of 0Eh-byte entries for them plus 20h spare ones; then the 200h-byte buffer
 ; of default library names (20h slots).
 MAKE_FILE_TABLE:	xor	dx, dx	;@09496
@@ -2037,7 +2037,7 @@ FIND_OPTION_CHAR:	push	dx	;@0950F
 	mov	al, dl	;@09515
 	pop	dx	;@09517
 	ret	;@09518
-; CLASS_KIND, SEGMENT_CLASS_KIND: what a segment is, from its class (SI) and ACBP (AL); AX = FFh the
+; CLASS_KIND, SEGMENT_CLASS_KIND: what a segment is, from its class (SI) and ACBP (AL); AL = FFh the
 ; stack (class STACK with stack combine), 2 STUBSEG, 4 @OVYDATA or 3 the overlay class (only
 ; when OVERLAYS_PRESENT), FDh __GHOST__, 1 a class ending in CODE, else 0 (also no class).
 ; SEGMENT_CLASS_KIND takes them from the SEGDEF entry at ES:SI.
@@ -2100,9 +2100,9 @@ SEGMENT_CLASS_KIND:	push	si	;@09591
 	pop	si	;@0959D
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@0959E
 	ret	;@095A2
-; PASCAL_TO_ASCIZ frame: push bp / mov bp,sp, no locals; ret 8, pascal. Callers push the destination then the source (@060AE-@060D9, @09E61-@09E65).
-P2A_SOURCE	equ	4	; argument: far pointer to the counted string (@095AF)
-P2A_DEST	equ	8	; argument: far pointer to the ASCIZ buffer (@095AC)
+; PASCAL_TO_ASCIZ frame: push bp / mov bp,sp, no locals; ret 8, pascal. Callers push the destination then the source.
+P2A_SOURCE	equ	4	; argument: far pointer to the counted string
+P2A_DEST	equ	8	; argument: far pointer to the ASCIZ buffer
 ; PASCAL_TO_ASCIZ: copy a counted string ([bp+P2A_SOURCE]) to [bp+P2A_DEST] as an ASCIZ string.
 PASCAL_TO_ASCIZ:	push	bp	;@095A3
 	mov	bp, sp	;@095A4
@@ -2139,8 +2139,8 @@ CLOSE_OUTPUT:	push	bx	;@095C9
 	pop	bx	;@095D8
 	ret	;@095D9
 ; TERMINATE frame: no frame in TERMINATE; its local subroutines @@2 and @@3 each have push bp / mov bp,sp and one argument.
-TRM_DELETE_NAME	equ	4	; @@2 argument: far pointer to the file name to delete (int 21h 41h, @09600); pushed at @095ED-@095EE
-TRM_EXIT_CODE	equ	4	; @@3 argument: exit code for int 21h 4Ch (@09613); pushed at @095F2-@095F5
+TRM_DELETE_NAME	equ	4	; @@2 argument: far pointer to the file name to delete (int 21h 41h); pushed
+TRM_EXIT_CODE	equ	4	; @@3 argument: exit code for int 21h 4Ch; pushed
 ; TERMINATE: (from END_FAILED, the error exit) delete the output file if an output name was given,
 ; give back EMS and extended memory (SHUTDOWN) and end TLINK with exit code 2.
 TERMINATE:	push	ds	;@095DA
@@ -2206,10 +2206,10 @@ SET_OUTPUT_EXT:	cmp	byte ptr ds:[OUTPUT_EXT_DEFAULTED], 1	;@0962A
 	mov	byte ptr es:[di-2], bl	;@0964F
 	pop	di	;@09653
 @@1:	ret	;@09654
-; LOOK_UP_ENV_STRING frame: push bp / mov bp,sp, no locals; ret 0Ah. Caller FETCH_STUB_EXE @09E8C-@09EA2 pushes 5, cs:9DCAh ('PATH='), then the environment segment and 0.
-FES_ENVIRONMENT	equ	4	; argument: far pointer to the environment strings (@09659)
-FES_NAME	equ	8	; argument: far pointer to the name looked for, e.g. 'PATH=' (@09662)
-FES_NAME_LENGTH	equ	0Ch	; argument: its length (@09665)
+; LOOK_UP_ENV_STRING frame: push bp / mov bp,sp, no locals; ret 0Ah. Caller FETCH_STUB_EXE pushes 5, 'PATH=', then the environment segment and 0.
+FES_ENVIRONMENT	equ	4	; argument: far pointer to the environment strings
+FES_NAME	equ	8	; argument: far pointer to the name looked for, e.g. 'PATH='
+FES_NAME_LENGTH	equ	0Ch	; argument: its length
 ; LOOK_UP_ENV_STRING: find [bp+FES_NAME] (length [bp+FES_NAME_LENGTH]) among the strings at [bp+FES_ENVIRONMENT].
 LOOK_UP_ENV_STRING:	push	bp	;@09655
 	mov	bp, sp	;@09656
@@ -2267,14 +2267,16 @@ endif
 	pop	es	;@096B3
 	ret	;@096B4
 endif
-; SCAN_PATHS frame: push bp / mov bp,sp / sub sp,4; ret 0Eh. Callers @08D6C-@08D85 and @09EA5-@09EB6 push: path list (far), file name (far), buffer (far), buffer size. [bp-4] unused.
-TP_END_OF_LIST	equ	-2	; byte: 1 when the path list's terminating 0 was reached (@096C0, @096D7); written only, never tested
-TP_BUFFER_SIZE	equ	4	; argument: size of the buffer (80h) (@096C4)
-TP_BUFFER	equ	6	; argument: far pointer to the buffer the full path is built in (@096C8), pushed for LOCATE_FILE (@096FF), returned in DX:AX (@09710)
-TP_BUFFER_SEG	equ	8	; argument: segment half of TP_BUFFER, pushed for LOCATE_FILE (@096FC) and returned in DX (@0970D)
-TP_FILE_NAME	equ	0Ah	; argument: far pointer to the file name appended to each directory (@096EC)
-TP_PATH_LIST	equ	0Eh	; argument: far pointer to the ';'-separated directory list; its offset is advanced past each directory tried (@096BD, @096E6, @09707)
+; SCAN_PATHS frame: push bp / mov bp,sp / sub sp,4; ret 0Eh. Callers push: path list (far), file name (far), buffer (far), buffer size. [bp-4] unused.
+TP_END_OF_LIST	equ	-2	; byte: 1 when the path list's terminating 0 was reached; written only, never tested
+TP_BUFFER_SIZE	equ	4	; argument: size of the buffer (80h)
+TP_BUFFER	equ	6	; argument: far pointer to the buffer the full path is built in, pushed for LOCATE_FILE, returned in DX:AX
+TP_BUFFER_SEG	equ	8	; argument: segment half of TP_BUFFER, pushed for LOCATE_FILE and returned in DX
+TP_FILE_NAME	equ	0Ah	; argument: far pointer to the file name appended to each directory
+TP_PATH_LIST	equ	0Eh	; argument: far pointer to the ';'-separated directory list; its offset is advanced past each directory tried
 ; SCAN_PATHS: try each directory of a ';'-separated list in turn for a file.
+; bug (read, not run): TP_END_OF_LIST is never tested, so when no directory has the file the search goes on with the
+; strings behind the list: for PATH= the next variables of the environment, up to an empty string.
 SCAN_PATHS:	push	bp	;@096B5
 	mov	bp, sp	;@096B6
 	sub	sp, 4	;@096B8
@@ -2325,11 +2327,11 @@ SCAN_PATHS:	push	bp	;@096B5
 	mov	sp, bp	;@09715
 	pop	bp	;@09717
 	ret	0Eh	;@09718
-; LOCATE_FILE frame: push bp / mov bp,sp / sub sp,2Fh; ret 4. Callers push the file name's far pointer (@009BA-@009BF, @09E7B-@09E80).
-SF_OLD_DTA_SEG	equ	-2	; segment of the DTA before the call (int 21h 2Fh, @09726), restored (@0973F)
-SF_OLD_DTA_OFF	equ	-4	; offset of the old DTA (@09729, @09742)
-SF_DTA	equ	-2Fh	; 2Bh-byte DTA for find-first, on the stack (@09730)
-SF_FILE_NAME	equ	4	; argument: far pointer to the ASCIZ file name (@09739)
+; LOCATE_FILE frame: push bp / mov bp,sp / sub sp,2Fh; ret 4. Callers push the file name's far pointer.
+SF_OLD_DTA_SEG	equ	-2	; segment of the DTA before the call (int 21h 2Fh), restored
+SF_OLD_DTA_OFF	equ	-4	; offset of the old DTA
+SF_DTA	equ	-2Fh	; 2Bh-byte DTA for find-first, on the stack
+SF_FILE_NAME	equ	4	; argument: far pointer to the ASCIZ file name
 ; LOCATE_FILE: find a file (int 21h find first, with a DTA of its own on the stack).
 LOCATE_FILE:	push	bp	;@0971B
 	mov	bp, sp	;@0971C
@@ -2358,7 +2360,8 @@ LOCATE_FILE:	push	bp	;@0971B
 	mov	sp, bp	;@0974B
 	pop	bp	;@0974D
 	ret	4	;@0974E
-; CHECK_ALIGN: the /A segment alignment factor.
+; CHECK_ALIGN: the /A segment alignment factor: NE_ALIGNMENT_SHIFT and SEGMENT_ALIGN_MASK from it.
+; bug (read, not run): for /A=1 the last loop starts with CX 0 and the mask comes out as FFFFh, a 64K alignment.
 CHECK_ALIGN:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@09751
 	jne	@@2	;@09756
 	mov	word ptr ds:[NE_ALIGNMENT_SHIFT], 4	;@09758

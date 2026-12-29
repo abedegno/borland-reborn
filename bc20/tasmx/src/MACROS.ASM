@@ -317,9 +317,9 @@ NEXT_TOKEN_REAL:	mov	byte ptr ds:[LEXER_FLAGS], LEXF_REAL
 ; PASSF_REPLAY), and only with OPTF_CASE_GLOBALS (/mx) or MODELF_UNDERSCORE; skipped for a name that
 ; begins with a digit (KIND_DIGIT_NAME) and when SYM_NAME_HANDLE no longer holds SYM_NAME (so it is
 ; done once). With MODELF_UNDERSCORE an underscore is put before the name (SYMN_UNDERSCORE in
-; SYM_NUMBER says so). The text is kept as written when one of OPTF_CASE_GLOBALS and OPTF_CASE_ALL
-; is set, or both with MODELF_UNDERSCORE set or MODELF_LANGUAGE_GIVEN clear; otherwise it is put in
-; upper case. AX and SI are kept.
+; SYM_DEBUG_TYPE says so). The text is kept as written when one of OPTF_CASE_GLOBALS and
+; OPTF_CASE_ALL is set, or both with MODELF_UNDERSCORE set or MODELF_LANGUAGE_GIVEN clear; otherwise
+; it is put in upper case. AX and SI are kept.
 DECORATE_PUBLIC_NAME:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	jne	@@1
 	test	word ptr ds:[OPTION_FLAGS], OPTF_CASE_GLOBALS
@@ -357,11 +357,11 @@ DECORATE_PUBLIC_NAME:	test	byte ptr ds:[PASS_FLAGS], PASSF_LISTONLY+PASSF_REPLAY
 	mov	al, byte ptr es:[bp+SYM_NAME_LENGTH]
 	xor	ah, ah
 	mov	cx, ax
-	and	byte ptr es:[bp+SYM_NUMBER+1], not (SYMN_UNDERSCORE shr 8)
+	and	byte ptr es:[bp+SYM_DEBUG_TYPE+1], not (SYMN_UNDERSCORE shr 8)
 	test	byte ptr ds:[MODEL_AND_LANGUAGE], MODELF_UNDERSCORE
 	je	@@4
 	inc	al
-	or	byte ptr es:[bp+SYM_NUMBER+1], SYMN_UNDERSCORE shr 8
+	or	byte ptr es:[bp+SYM_DEBUG_TYPE+1], SYMN_UNDERSCORE shr 8
 	call	far ptr ALLOC_HANDLE
 	mov	byte ptr es:[di], '_'
 	inc	di
@@ -1135,12 +1135,11 @@ SUBST_FIND_PARAM	label	near	; a macro call's dummy argument search (SUBST_FIND_R
 ; SUBST_NEXT_ARG, SUBST_SKIP_ARG, SUBST_COMPARE, SUBST_DONE: the rest of SUBSTITUTE_LINE's dummy
 ; argument search (SUBST_FIND_ROUTINE SUBST_FIND_PARAM, which starts just above): the parameters of
 ; CURRENT_MACRO_BLOCK (MAC_PARAMS) searched for the name at SI, CX long: the same length, then the
-; text compared (exactly with OPTF_CASE_ALL, else upper-cased); CX = the parameter's block, 0
-; when none. After SUBST_DONE follow the other substitution routines: SUBST_FIND_TEXT_MACRO
-; (EXPAND_PCT_LINE's
-; search: CX = the name's symbol when it is a text macro, else 0, an undefined one marked
-; UNDEF_FLAGS 2), SUBST_PARAM_TEXT (a parameter's text, MPARAM_TEXT and MPARAM_TEXT_LENGTH) and
-; SUBST_TEXT_MACRO_TEXT (a text macro's text, CX 0 when undefined).
+; text compared (exactly with OPTF_CASE_ALL, else upper-cased); CX = the parameter's block, 0 when
+; none. After SUBST_DONE follow the other substitution routines: SUBST_FIND_TEXT_MACRO
+; (EXPAND_PCT_LINE's search: CX = the name's symbol when it is a text macro, else 0, an undefined
+; one marked UNDEF_FLAGS 2), SUBST_PARAM_TEXT (a parameter's text, MPARAM_TEXT and
+; MPARAM_TEXT_LENGTH) and SUBST_TEXT_MACRO_TEXT (a text macro's text, CX 0 when undefined).
 SUBST_NEXT_ARG	label	near
 @@28:	jcxz	SUBST_DONE
 	mov	ax, cx

@@ -30,7 +30,7 @@ extern char ALLOCATE_OWNER_TAG(void);
 extern void FREE_OWNER_TAG(int owner);
 extern long HEAP_SPACE_BELOW_LIMIT(void);
 extern void POOL_SET_USED(unsigned far *pool, unsigned size);
-extern void overlayHook(void);				/* the program's overlay manager calls it (inferred) */
+extern void overlayHook(void);				/* the program's overlay manager calls it */
 
 #ifdef BCX
 #define SPARE_BYTE	1	/* the last field of a symbol is one byte; reading it as a word must not fail at the end of the segment (inferred) */
@@ -426,7 +426,7 @@ again:
 		} while (--i);
 		*(NAME_POSITIONS + to) = at;
 		FREE_HANDLE_BLOCK(POOL(nameTable));
-		i = indexGlobals();
+		i = indexSymbols();
 		if (i)
 			return failLoading(i);
 		if (readTable(&allModules, modulesAt, (unsigned)moduleTableBytes) ||
@@ -498,7 +498,7 @@ loaded:
 			_BX = SERVE_OVERLAY_HOOK;
 			geninterrupt(0x41);
 			loaders = MK_FP(_DX, _AX);
-			_AX = 0;		/* nothing uses it; match: the original clears AX here, and no other form is known that does */
+			_AX = 0;		/* match: nothing uses it, but no other form is known that clears AX here */
 			storeLong(hook, (long)loaders);
 		} else
 #endif
@@ -669,7 +669,7 @@ static void near initNames(register nameBlock *start, unsigned size)
 	firstFreeBlock = start;
 }
 
-/* makes pagePool: the ring of page heads of each table, the pages, still empty, and the part for names */
+/* makes pagePool: the ring of page heads of each table, the pages, still empty, and the part for names. Always 0 */
 static int near initPages(void)
 {
 	char *data;
@@ -720,7 +720,7 @@ static int near initPages(void)
 #define INIT_POOL(p)	(p).used = (p).size = 2, (p).freeItem = 0, POOL_INIT(POOL(p), 2)
 
 /* Reads the symbols in groups and makes the hash table of their names, and then pagePool. The result is 0 or an error */
-int indexGlobals(void)
+int indexSymbols(void)
 {
 	unsigned number;
 	unsigned count;

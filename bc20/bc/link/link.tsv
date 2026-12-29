@@ -458,6 +458,8 @@ bc/src/data/CIDTASM2.ASM	_BSS=DS:C806
 bc/src/data/CIDLINES.ASM	_BSS=DS:D2F2
 bc/src/data/CIDREST.ASM	_BSS=DS:D83E
 bcc/src/float/LMULOVF.C	ovr313:0000
+bc/src/data/CIDSETAC.ASM	_DATA=DS:868E
+bc/src/data/CIDWORD.ASM	_BSS=DS:9FD8
 # from gathered.tsv
 bc/build/bclink/gather/1322/00/INITPOOL.C	ovr199:0000
 bc/build/bclink/gather/1322/01/OPPREC.C	ovr199:0171
@@ -482,7 +484,6 @@ bc/build/bclink/gather/1346/01/CGDRIVER.C	ovr207:0120
 bc/build/bclink/cdata/CDD0000.ASM	_DATA=DS:0000
 bc/build/bclink/cdata/CDD2C68.ASM	_DATA=DS:2C68
 bc/build/bclink/cdata/CDD2D6A.ASM	_DATA=DS:2D6A
-bc/build/bclink/cdata/CDD2D6F.ASM	_DATA=DS:2D6F
 bc/build/bclink/cdata/CDD35C6.ASM	_DATA=DS:35C6
 bc/build/bclink/cdata/CDD35F4.ASM	_DATA=DS:35F4
 bc/build/bclink/cdata/CDD362C.ASM	_DATA=DS:362C

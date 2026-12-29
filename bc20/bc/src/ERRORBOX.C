@@ -193,10 +193,10 @@ static int near chooseButton(int *list)
 
 		drawButtons(list, chosen);
 		switch (keyOf(key = nextEvent())) {
-		case SK_RIGHT:
+		case TAB_KEY:
 			chosen = (chosen + 1) % count;
 			break;
-		case SK_LEFT:
+		case BACK_TAB:
 			if (--chosen < 0) chosen = count - 1;
 			break;
 		case SK_ENTER:

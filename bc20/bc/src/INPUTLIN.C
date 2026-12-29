@@ -30,6 +30,7 @@ static int leftColumn;			/* the first character that shows */
 static int markedFrom;
 static int lastSelected;		/* the end of the marked text; 0: nothing is marked */
 
+/* the variables above from the record LINE, */
 static void near takeLine(register inputEdit *line)
 {
 	width = line->width;
@@ -40,6 +41,7 @@ static void near takeLine(register inputEdit *line)
 	lastSelected = line->markedTo;
 }
 
+/* and back */
 static void near giveLine(register inputEdit *line)
 {
 	line->cursor = cursorAt;
@@ -87,6 +89,7 @@ static void near drawInput(char far *text)
 	setCursor(oldShape);
 }
 
+/* shows the line, without changing its text */
 void far displayInput(register inputEdit *line)
 {
 	takeLine(line);
@@ -183,7 +186,7 @@ static int near markWithMouse(char far *text, int key)
 	}
 }
 
-/* Shift and an arrow, until another key comes. With Ctrl, too, the text that was marked stays the anchor */
+/* Shift and an arrow mark text, until another key comes. The marking begins at the cursor, or, with Ctrl, at the end of what was marked */
 static void near markWithKeys(register int key, char far *text)
 {
 	int typed;
@@ -428,7 +431,7 @@ static long near numberOrMessage(unsigned old, register char *text, unsigned lea
 	return ok ? (long)number : -1L;
 }
 
-/* puts the number of the field into *VARIABLE; 0 when it is not allowed: then nothing changes */
+/* puts the number of the field into *VARIABLE; 0 when it is not allowed: then *VARIABLE stays. The second one does it for a word */
 int far checkByteInField(register unsigned char *variable, char *text, unsigned least, unsigned most)
 {
 	long number;

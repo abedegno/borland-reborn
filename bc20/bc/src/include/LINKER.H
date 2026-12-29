@@ -3,37 +3,37 @@
 #define LINKER_H
 
 /* what the linker is told: LINKOPTS.C. OPTIONS.H has the options of the menu */
-extern int LINK_PARAMETERS;		/* DS:066E: the version */
-extern char link32Bit;			/* DS:0677: TLINK's /3 */
-extern char linkPlatform;		/* DS:067A */
+extern int LINK_PARAMETERS;		/* the version */
+extern char link32Bit;			/* TLINK's /3 */
+extern char linkPlatform;
 #define LINK_FOR_DOS		1
 #define LINK_FOR_WINDOWS	2
-extern char linkFileKind;		/* DS:067B */
+extern char linkFileKind;
 #define LINK_EXE		2
 #define LINK_DLL		3
-extern char linkOldDebugFormat;		/* DS:067F: TLINK's /Z2 */
-extern long linkImageLimit;		/* DS:0680: the largest program, 0: any size */
-extern int far *linkText;		/* DS:0684: leads to the handle of the texts; the next ones are offsets of lists there */
-extern int linkObjects;			/* DS:0688 */
-extern int linkOutput;			/* DS:068A: the name of the program */
-extern int linkMap;			/* DS:068C */
-extern int linkLibraries;		/* DS:068E */
-extern int linkDefinition;		/* DS:0690 */
-extern int linkLibraryPaths;		/* DS:0692 */
-extern unsigned codePackSize, segmentAlign;	/* DS:0694 0696 */
+extern char linkOldDebugFormat;		/* TLINK's /Z2 */
+extern long linkImageLimit;		/* the largest program, 0: any size */
+extern int far *linkText;		/* leads to the handle of the texts; the next ones are offsets of lists there */
+extern int linkObjects;
+extern int linkOutput;			/* the name of the program */
+extern int linkMap;
+extern int linkLibraries;
+extern int linkDefinition;
+extern int linkLibraryPaths;
+extern unsigned codePackSize, segmentAlign;
 
-extern int debugInfo;			/* DS:06AC */
-extern char linkForDebug;		/* DS:0676 */
-extern char linkLines;			/* DS:0671 */
-extern int linkState;			/* DS:8BF4 */
+extern int debugInfo;
+extern char linkForDebug;
+extern char linkLines;
+extern int linkState;
 
-extern int startLinker(void);		/* 157A */
+extern int startLinker(void);
 
 /* ---- CALLLINK.C */
 extern void linkedProgram(char far *to);
 extern int callLinker(void);
 /* ---- data and messages of the linker itself */
-extern unsigned far linkerMessages[];		/* 15B0:08CD: offsets of its messages, by number */
-extern int lastLinkerError(void);		/* 157A:B5F2 */
+extern unsigned far linkerMessages[];		/* offsets of its messages, by number */
+extern int lastLinkerError(void);
 
 #endif

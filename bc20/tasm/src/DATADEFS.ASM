@@ -19,20 +19,20 @@ DGROUP	group	DATA,BSS
 	public	RECORD_INIT_VALUE, STRUC_OR_RECORD_DATA, NAMED_STRUC_OR_RECORD_DATA, DIR_DB, NAMED_DB
 	public	DIR_DW, NAMED_DW, DIR_DD, NAMED_DD, DIR_DQ, NAMED_DQ, DIR_DP, NAMED_DP, DIR_DT, NAMED_DT
 	public	DATA_DEBUG_TYPE, DATA_DEBUG_NEAR_PTR, DATA_DEBUG_FAR_PTR, DATA_DEBUG_NEAR32_PTR
-	public	DATA_DEBUG_FAR32_PTR, STOP_MEMBER_WALK, INIT_UNION_DEFAULT, INIT_DUP_BLOCK, MEMBER_SIZE_DUP
+	public	DATA_DEBUG_FAR32_PTR, STOP_MEMBER_WALK, INIT_NESTED_STRUCTURE, INIT_DUP_BLOCK, MEMBER_SIZE_DUP
 	public	MEMBER_SIZE_DATA, MEMBER_SIZE_SKIP, INIT_DUP_VALUE, INIT_DATA_VALUE, ERROR_STRUCT_OVERRIDE
-	public	INIT_ADDRESS_VALUE, EMIT_DUP_DEFAULTS, INIT_RESERVED, INIT_ADDRESS, EMIT_UNION_MEMBER
-	public	EMIT_STRUC_MEMBER, SKIP_INIT_VALUE, SKIP_INIT_UNION, CONTINUE_MEMBER_WALK, SKIP_INIT_STRUC
+	public	INIT_ADDRESS_VALUE, EMIT_DUP_DEFAULTS, INIT_RESERVED, INIT_ADDRESS, EMIT_NESTED_STRUCTURE
+	public	EMIT_DATA_MEMBER, SKIP_INIT_VALUE, SKIP_NESTED_STRUCTURE, CONTINUE_MEMBER_WALK, SKIP_DATA_MEMBER
 	public	STRUC_HAS_DATA, MEMBER_HAS_DATA, MEMBER_HAS_NO_DATA
 ; routines of the other modules
 	extrn	ADD_STRUC_MEMBER:near, CHECK_LABEL_NAME:near, CHECK_STRUC_MEMBER_NAME:near
 	extrn	CLEAR_EMITTED:near, DATA_ITEM_DB:near, DEBUG_FAR32_PTR_TYPE:near, DEBUG_FAR_PTR_TYPE:near
 	extrn	DEBUG_NEAR32_PTR_TYPE:near, DEBUG_NEAR_PTR_TYPE:near, DEBUG_TYPE:near, DEFINE_HERE:near
-	extrn	DEFINE_STRUC_MEMBER:near, DIRECTIVE_START:near, END_DATA_STRUCTURE:near
+	extrn	DEFINE_STRUC_MEMBER:near, DIRECTIVE_START:near, STRUC_MEMBER_DONE:near
 	extrn	END_OF_STATEMENT:near, ERROR_REPORT:near, FOR_EACH_MEMBER:near, INIT_COPY_VALUE:near
 	extrn	IS_RECORD:near, MUL_32_RESULT:near, NAME_SYMBOL:near, NEW_OPERAND:near
 	extrn	NEW_OPERAND_AX_DX:near, NEXT_TOKEN:near, NEXT_TOKEN_REAL:near, NOTE_ADDRESS_FIXUP:near
-	extrn	NOTE_ARRAY_TYPE:near, NOTE_DATA_DEBUG:near, NOTE_DUP_END:near, NOTE_DUP_START:near
+	extrn	NOTE_ARRAY_TYPE:near, NOTE_STRUC_MEMBER_DEBUG:near, NOTE_DUP_END:near, NOTE_DUP_START:near
 	extrn	NOTE_LABEL_DEFINED:near, OPERAND_COUNT:near, OPERAND_VALUE:near, PARSE_OPERAND_RAW:near
 	extrn	RECORD_DEFAULT_VALUE:near, RECORD_TYPE_INFO:near, RESERVE_BYTES:near, RESTART_STATEMENT:near
 	extrn	SET_SYMBOL_SIZE_LENGTH:near, SKIP_REST_OF_LINE:near, STRUCTURE_SIZE:near
@@ -192,9 +192,9 @@ DEFINE_DATA_REAL:	xor	cx, cx
 ; (SET_SYMBOL_SIZE_LENGTH) and the data's debug type noted (DATA_ITEM_DEBUG_TYPE,
 ; NOTE_LABEL_DEFINED); without a valid name only the items. Inside a structure the name is added
 ; as a member (ADD_STRUC_MEMBER; DEFINE_STRUC_MEMBER in MASM mode) and the items are held in a DUP
-; block of count 1 (NOTE_DUP_START, NOTE_DUP_END), then END_DATA_STRUCTURE, the local symbol
-; record (NOTE_DATA_DEBUG) and "Illegal forward reference" (2Dh) when the line had a forward
-; reference (LINEF_FORWARD_REF).
+; block of count 1 (NOTE_DUP_START, NOTE_DUP_END), then STRUC_MEMBER_DONE, the local symbol
+; record (NOTE_STRUC_MEMBER_DEBUG) and "Illegal forward reference" (E_ILLEGAL_FORWARD_REFERENCE)
+; when the line had a forward reference (LINEF_FORWARD_REF).
 DEFINE_DATA:	or	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_HAS_CODE
 	or	al, 20h
 	mov	byte ptr ds:[DATA_TYPE_CODE], al
@@ -250,12 +250,12 @@ DEFINE_DATA:	or	byte ptr ds:[LINE_STATUS_FLAGS], LINEF_HAS_CODE
 	call	NOTE_DUP_START
 	call	@@8
 	call	NOTE_DUP_END
-	call	END_DATA_STRUCTURE
+	call	STRUC_MEMBER_DONE
 	call	DATA_ITEM_DEBUG_TYPE
 	mov	cx, word ptr ds:[DATA_NAME_SYMBOL]
 	pop	dx
 	pop	ax
-	call	NOTE_DATA_DEBUG
+	call	NOTE_STRUC_MEMBER_DEBUG
 	mov	al, byte ptr ds:[LINE_STATUS_FLAGS]
 	test	al, LINEF_FORWARD_REF
 	je	@@7
@@ -411,16 +411,16 @@ DATA_ARRAY_TYPE:	mov	bp, word ptr ds:[DATA_ITEM_COUNT]
 ; data directives store: REAL_FIRST_TOKEN (DD, DQ, DT: an item's first token, NEXT_TOKEN in Ideal
 ; mode, else NEXT_TOKEN_REAL); DATA_RESERVE_ITEM (the "?" of plain data and of a record:
 ; DATA_RESERVE_HANDLERS by DATA_TYPE_CODE); STRUC_RESERVE_ITEM (a structure's "?": its size reserved
-; as a DUP); DATA_VALUE_ITEM (a plain value, parsed with MODEF_P8087 set: "count DUP" to PARSE_DUP,
+; as a DUP); DATA_VALUE_ITEM (a plain value, parsed with MODEF_P386 set: "count DUP" to PARSE_DUP,
 ; else DATA_ITEM_HANDLERS by DATA_TYPE_CODE, with "Directive ignored in Turbo Pascal model"
 ; (E_IGNORED_IN_TPASCAL) in the segment named DATA outside a structure under RSF_TPASCAL when
 ; WARNF_TPI is on); RECORD_VALUE_ITEM (a record's value: "<...>" through RECORD_DEFAULT_VALUE with
-; INIT_NEXT_FIELD, then emitted as DATA_VALUE_ITEM emits a value ("Too many initial values" (52h),
-; "Need right angle bracket" (9)), or an expression before DUP; else "Need angle brackets for
-; structure fill" (4Dh)); STRUC_VALUE_ITEM (a structure's value: "<...>" through FOR_EACH_MEMBER
-; with MEMBER_INIT_ROUTINES from the location counter (kept in DUP_REPEAT_COUNT), then
-; STRUC_FILL_GAP to its size (52h, 9 as for a record); without "<" as RECORD_VALUE_ITEM without
-; "<").
+; INIT_NEXT_FIELD, then emitted as DATA_VALUE_ITEM emits a value ("Too many initial values"
+; (E_TOO_MANY_INITIAL_VALUES), "Need right angle bracket" (9)), or an expression before DUP; else
+; "Need angle brackets for structure fill" (E_NEED_ANGLE_BRACKETS)); STRUC_VALUE_ITEM (a structure's
+; value: "<...>" through FOR_EACH_MEMBER with MEMBER_INIT_ROUTINES from the location counter (kept
+; in DUP_REPEAT_COUNT), then STRUC_FILL_GAP to its size (E_TOO_MANY_INITIAL_VALUES,
+; E_NEED_RIGHT_ANGLE_BRACKET as for a record); without "<" as RECORD_VALUE_ITEM without "<").
 DATA_DEBUG_TYPE:	mov	bx, word ptr ds:[DATA_DEBUG_TYPE_INDEX]
 	and	bx, bx
 	jne	DATA_ITEM_DEBUG_TYPE_RET
@@ -634,8 +634,8 @@ INIT_FIELD_POP:	pop	dx
 ; up to a member reserved as a DUP of single bytes (NOTE_DUP_START, RESERVE_BYTES, NOTE_DUP_END;
 ; nothing when already there): STRUC_FILL_GAP up to the instance start (DUP_REPEAT_COUNT) plus the
 ; offset AX:DX; FILL_TO_ITEM_COUNT up to DATA_ITEM_COUNT, ES kept, zero flag when done, and "One
-; non-null field allowed per union expansion" (4Fh) with NZ when the location counter is already
-; past it.
+; non-null field allowed per union expansion" (E_ONE_FIELD_PER_UNION) with NZ when the location
+; counter is already past it.
 STRUC_FILL_GAP:	add	ax, word ptr ds:[DUP_REPEAT_COUNT]
 	add	dx, word ptr ds:[DUP_REPEAT_COUNT+2]
 	sub	ax, word ptr ds:[LOCATION_COUNTER]
@@ -689,10 +689,10 @@ NEED_EXPRESSION:	push	ax
 ; STOP_MEMBER_WALK: a FOR_EACH_MEMBER routine that stops the walk (carry).
 STOP_MEMBER_WALK:	stc
 	ret
-; INIT_UNION_DEFAULT: a union member in a structure instance: its own "<...>" initializer (or
-; defaults) at the member's offset
-; errors E_NEED_ANGLE_BRACKETS, 52h, 9; INIT_TOKEN_POS moved past it.
-INIT_UNION_DEFAULT:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
+; INIT_NESTED_STRUCTURE: a nested structure or union in a structure instance: its own "<...>"
+; initializer (or defaults) at the member's offset (errors E_NEED_ANGLE_BRACKETS,
+; E_TOO_MANY_INITIAL_VALUES, E_NEED_RIGHT_ANGLE_BRACKET); INIT_TOKEN_POS moved past it.
+INIT_NESTED_STRUCTURE:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
 	adc	dx, word ptr ds:[DUP_REPEAT_COUNT+2]
 	mov	word ptr ds:[DATA_ITEM_COUNT], bx
 	mov	word ptr ds:[DATA_ITEM_COUNT+2], dx
@@ -756,21 +756,22 @@ INIT_UNION_DEFAULT:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
 @@13:	mov	word ptr ds:[INIT_TOKEN_POS], si
 	clc
 	ret
-; INIT_DUP_BLOCK, INIT_UNION_DEFAULT, INIT_COPY_VALUE, INIT_RESERVED, INIT_ADDRESS:
+; INIT_DUP_BLOCK, INIT_NESTED_STRUCTURE, INIT_COPY_VALUE, INIT_RESERVED, INIT_ADDRESS:
 ; MEMBER_INIT_ROUTINES, walked by FOR_EACH_MEMBER over a structure's data entries against its
-; "<...>" initializer (the structure value handler STRUC_VALUE_ITEM; INIT_UNION_DEFAULT for a nested
-; list), one handler per entry kind in FOR_EACH_MEMBER's order: a DUP block (kind 2; each data line
-; of a structure is one, of count 1), data bytes (3), reserved room (7), a fixup (6), a nested data
-; list (1). INIT_DUP_BLOCK takes the next item at INIT_TOKEN_POS for the block at its offset BX:DX
-; from the instance start (that place kept in DATA_ITEM_COUNT): none ("," ">" or the end): the
-; block's defaults when it holds data (MEMBER_DATA_ROUTINES; FILL_TO_ITEM_COUNT, then
+; "<...>" initializer (the structure value handler STRUC_VALUE_ITEM; INIT_NESTED_STRUCTURE for a
+; nested list), one handler per entry kind in FOR_EACH_MEMBER's order: a DUP block (kind OBJK_DUP;
+; each data line of a structure is one, of count 1), data bytes (3), reserved room (7), a fixup (6),
+; a nested data list (1). INIT_DUP_BLOCK takes the next item at INIT_TOKEN_POS for the block at its
+; offset BX:DX from the instance start (that place kept in DATA_ITEM_COUNT): none ("," ">" or the
+; end): the block's defaults when it holds data (MEMBER_DATA_ROUTINES; FILL_TO_ITEM_COUNT, then
 ; STRUC_DEFAULT_ROUTINES); "?": nothing emitted; a value: the block's entries given it through
 ; MEMBER_VALUE_ROUTINES (INIT_MEMBER_COUNT and INIT_VALUE_LEFT saved and cleared; "Illegal override
-; in structure" (50h) when value bytes are left over), or passed over (MEMBER_SKIP_ROUTINES) when
-; the location counter is already past the block (4Fh from FILL_TO_ITEM_COUNT); then a "," skipped
-; and carry clear, except when FILL_TO_ITEM_COUNT fails in the defaults case: a plain return there,
-; the "," not skipped. INIT_COPY_VALUE, INIT_RESERVED and INIT_ADDRESS emit their entry's default:
-; the bytes copied, room reserved, the address noted as a fixup.
+; in structure" (E_ILLEGAL_STRUCTURE_OVERRIDE) when value bytes are left over), or passed over
+; (MEMBER_SKIP_ROUTINES) when the location counter is already past the block (E_ONE_FIELD_PER_UNION
+; from FILL_TO_ITEM_COUNT); then a "," skipped and carry clear, except when FILL_TO_ITEM_COUNT fails
+; in the defaults case: a plain return there, the "," not skipped. INIT_COPY_VALUE, INIT_RESERVED
+; and INIT_ADDRESS emit their entry's default: the bytes copied, room reserved, the address noted as
+; a fixup.
 INIT_DUP_BLOCK:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
 	adc	dx, word ptr ds:[DUP_REPEAT_COUNT+2]
 	mov	word ptr ds:[DATA_ITEM_COUNT], bx
@@ -859,8 +860,9 @@ MEMBER_SIZE_SKIP:	ret
 ; EMIT_DUP_DEFAULTS; INIT_MEMBER_COUNT counts the entries done). INIT_DUP_VALUE, a nested DUP
 ; block: as the first entry only a DUP of single bytes takes the value (DATA_ITEM_DB, so a
 ; string), the rest of its count filled with its defaults; otherwise, or when value bytes are left
-; over, "Illegal override in structure" (50h) and its defaults. INIT_ADDRESS_VALUE: a fixup noted
-; only once the value is placed (INIT_MEMBER_COUNT not zero). A nested data list stops the walk.
+; over, "Illegal override in structure" (E_ILLEGAL_STRUCTURE_OVERRIDE) and its defaults.
+; INIT_ADDRESS_VALUE: a fixup noted only once the value is placed (INIT_MEMBER_COUNT not zero). A
+; nested data list stops the walk.
 INIT_DUP_VALUE:	cmp	word ptr ds:[INIT_VALUE_LEFT], 0
 	jne	@@2
 	cmp	word ptr ds:[INIT_MEMBER_COUNT], 0
@@ -930,11 +932,10 @@ ERROR_STRUCT_OVERRIDE:	push	cx
 ; INIT_DATA_DEFAULT: a data entry (bytes or reserved room) of a DUP block given a value, once the
 ; value has been placed (INIT_DATA_VALUE with INIT_MEMBER_COUNT not zero) or after
 ; ERROR_STRUCT_OVERRIDE: counted (INIT_MEMBER_COUNT), and CX bytes at ES:DI emitted
-; (INIT_COPY_VALUE). From INIT_DATA_VALUE for data bytes, that is the entry's default (ES the
-; entry, DI = 0Eh from FOR_EACH_MEMBER). FOR_EACH_MEMBER does not load DI for reserved room, and
-; after ERROR_STRUCT_OVERRIDE ES is the parsed operand. In MASM mode a one-byte entry gets a blank
-; instead (ES:DI = SS:BLANK_TEXT), so a short string is padded
-; with blanks (inferred); carry clear.
+; (INIT_COPY_VALUE). From INIT_DATA_VALUE for data bytes, that is the entry's default (ES the entry,
+; DI = 0Eh from FOR_EACH_MEMBER). FOR_EACH_MEMBER does not load DI for reserved room, and after
+; ERROR_STRUCT_OVERRIDE ES is the parsed operand. In MASM mode a one-byte entry gets a blank instead
+; (ES:DI = SS:BLANK_TEXT), so a short string is padded with blanks (inferred); carry clear.
 INIT_DATA_DEFAULT:	inc	word ptr ds:[INIT_MEMBER_COUNT]
 	cmp	cx, 1
 	jne	@@1
@@ -952,16 +953,16 @@ INIT_DATA_DEFAULT:	inc	word ptr ds:[INIT_MEMBER_COUNT]
 INIT_ADDRESS_VALUE:	cmp	word ptr ds:[INIT_MEMBER_COUNT], 0
 	jne	INIT_ADDRESS
 	ret
-; EMIT_DUP_DEFAULTS, EMIT_STRUC_MEMBER, EMIT_UNION_MEMBER: entries emitted with their defaults
+; EMIT_DUP_DEFAULTS, EMIT_DATA_MEMBER, EMIT_NESTED_STRUCTURE: entries emitted with their defaults
 ; only (no initializer is read). The table at STRUC_DEFAULT_ROUTINES (kinds as at
 ; MEMBER_INIT_ROUTINES: EMIT_DUP_DEFAULTS, INIT_COPY_VALUE, INIT_RESERVED, INIT_ADDRESS,
 ; STOP_MEMBER_WALK) emits a DUP block's contents; EMIT_DUP_DEFAULTS, its entry for a nested DUP
 ; block, wraps them in NOTE_DUP_START (count AX:CX) and NOTE_DUP_END. The table at
-; MEMBER_EMIT_ROUTINES (INIT_UNION_DEFAULT's defaults for a nested data list) places each entry at
-; its offset BX:DX from the instance start: EMIT_STRUC_MEMBER a DUP block, EMIT_UNION_MEMBER a
+; MEMBER_EMIT_ROUTINES (INIT_NESTED_STRUCTURE's defaults for a nested data list) places each entry
+; at its offset BX:DX from the instance start: EMIT_DATA_MEMBER a DUP block, EMIT_NESTED_STRUCTURE a
 ; nested list (then filled up to its end, STRUC_FILL_GAP), each only when it holds data
 ; (MEMBER_DATA_ROUTINES) and after FILL_TO_ITEM_COUNT (which reports a second non-null field of a
-; union, 4Fh).
+; union, E_ONE_FIELD_PER_UNION).
 EMIT_DUP_DEFAULTS:	push	es
 	call	NOTE_DUP_START
 	pop	es
@@ -983,7 +984,7 @@ INIT_ADDRESS:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
 	call	NOTE_ADDRESS_FIXUP
 	clc
 	ret
-EMIT_UNION_MEMBER:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
+EMIT_NESTED_STRUCTURE:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
 	adc	dx, word ptr ds:[DUP_REPEAT_COUNT+2]
 	mov	word ptr ds:[DATA_ITEM_COUNT], bx
 	mov	word ptr ds:[DATA_ITEM_COUNT+2], dx
@@ -991,15 +992,15 @@ EMIT_UNION_MEMBER:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
 	mov	si, MEMBER_DATA_ROUTINES
 	call	FOR_EACH_MEMBER
 	pop	es
-	jae	EMIT_STRUC_MEMBER_RET
+	jae	EMIT_DATA_MEMBER_RET
 	call	FILL_TO_ITEM_COUNT
-	jne	EMIT_STRUC_MEMBER_RET
+	jne	EMIT_DATA_MEMBER_RET
 	mov	si, STRUC_DEFAULT_ROUTINES
 	call	FOR_EACH_MEMBER
 	call	STRUC_FILL_GAP
 	clc
 	ret
-EMIT_STRUC_MEMBER:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
+EMIT_DATA_MEMBER:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
 	adc	dx, word ptr ds:[DUP_REPEAT_COUNT+2]
 	mov	word ptr ds:[DATA_ITEM_COUNT], bx
 	mov	word ptr ds:[DATA_ITEM_COUNT+2], dx
@@ -1007,24 +1008,24 @@ EMIT_STRUC_MEMBER:	add	bx, word ptr ds:[DUP_REPEAT_COUNT]
 	mov	si, MEMBER_DATA_ROUTINES
 	call	FOR_EACH_MEMBER
 	pop	es
-	jae	EMIT_STRUC_MEMBER_RET
+	jae	EMIT_DATA_MEMBER_RET
 	call	FILL_TO_ITEM_COUNT
-	jne	EMIT_STRUC_MEMBER_RET
+	jne	EMIT_DATA_MEMBER_RET
 	mov	si, STRUC_DEFAULT_ROUTINES
 	call	FOR_EACH_MEMBER
 	clc
-; EMIT_STRUC_MEMBER_RET: return: the end of EMIT_STRUC_MEMBER, also taken by EMIT_STRUC_MEMBER and
-; EMIT_UNION_MEMBER when the entry holds no data or FILL_TO_ITEM_COUNT fails.
-EMIT_STRUC_MEMBER_RET:	ret
-; SKIP_INIT_VALUE, SKIP_INIT_STRUC, SKIP_INIT_UNION: MEMBER_SKIP_ROUTINES and NESTED_SKIP_ROUTINES:
-; a member's value in the initializer passed over (a nested "<...>" too; "Need angle brackets for
-; structure fill").
+; EMIT_DATA_MEMBER_RET: return: the end of EMIT_DATA_MEMBER, also taken by EMIT_DATA_MEMBER and
+; EMIT_NESTED_STRUCTURE when the entry holds no data or FILL_TO_ITEM_COUNT fails.
+EMIT_DATA_MEMBER_RET:	ret
+; SKIP_INIT_VALUE, SKIP_DATA_MEMBER, SKIP_NESTED_STRUCTURE: MEMBER_SKIP_ROUTINES and
+; NESTED_SKIP_ROUTINES: a member's value in the initializer passed over (a nested "<...>" too; "Need
+; angle brackets for structure fill").
 SKIP_INIT_VALUE:	mov	si, word ptr ds:[INIT_TOKEN_POS]
 	call	PARSE_OPERAND_RAW
 	jne	@@1
 	mov	word ptr ds:[INIT_TOKEN_POS], si
 @@1:	ret
-SKIP_INIT_UNION:	mov	si, word ptr ds:[INIT_TOKEN_POS]
+SKIP_NESTED_STRUCTURE:	mov	si, word ptr ds:[INIT_TOKEN_POS]
 	call	NEXT_TOKEN
 	jne	@@7
 	cmp	ax, word ptr ds:[SYM_GT]	; ">"
@@ -1063,7 +1064,7 @@ SKIP_INIT_UNION:	mov	si, word ptr ds:[INIT_TOKEN_POS]
 ; CONTINUE_MEMBER_WALK: a FOR_EACH_MEMBER routine that goes on to the next member (no carry).
 CONTINUE_MEMBER_WALK:	clc
 	ret
-SKIP_INIT_STRUC:	mov	si, word ptr ds:[INIT_TOKEN_POS]
+SKIP_DATA_MEMBER:	mov	si, word ptr ds:[INIT_TOKEN_POS]
 	call	NEXT_TOKEN
 	jne	@@4
 	cmp	ax, word ptr ds:[SYM_GT]	; ">"

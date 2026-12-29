@@ -21,8 +21,8 @@ typedef struct {
 #define A_HEADING	2
 
 /* the variables of MESSAGE.C.
-   The compiler puts the uninitialized variables of a file in an order that it works out from their names, not in the order of the source. Borland's
-   names are not known; where no plain name gives BC.EXE's place, the plain name stands for a longer one that does */
+   The compiler puts the uninitialized variables of a file in an order that it works out from their names, not in the order of the source. Where the
+   plain name would give another place, it stands for a longer one that keeps this place */
 #define messageIndex		ownMessageIndexData
 #define messageGroup		ideMessageGroup_
 #define trackedLines		ideTrackedLinesVar

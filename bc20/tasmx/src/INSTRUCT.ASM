@@ -570,7 +570,8 @@ INS_ENTER:	call	EMIT_PENDING_PROLOG
 	call	ENC_ENTER
 	jmp	END_OF_STATEMENT
 
-; INS_ENTERW: the ENTERW instruction.
+; INS_ENTERW: the ENTERW instruction. bug (seen by running): no processor test, which INS_ENTER has:
+; "enterw 4,0" assembles under P8086 without an error. INS_LEAVEW has none either.
 INS_ENTERW:	call	EMIT_PENDING_PROLOG
 	jne	INS_INVLPG_SKIP
 	call	PARSE_TWO_OPERANDS
@@ -980,8 +981,8 @@ ENC_FPU_NO_OPERANDS:	mov	word ptr ds:[ENCODER_CODE], ax
 
 ; ENC_FPU_NO_OPERANDS_TAIL: the common end of the coprocessor instructions without operands
 ; (ENC_FPU_NO_OPERANDS, ENC_387_NO_OPERANDS, INS_FSETPM), entered with the zero flag of the
-; caller's MODE_FLAGS test of its coprocessor bit (100h 8087, 800h 387, 400h 287): zero goes to
-; ERROR_PROCESSOR; else FPU_NO_OPERANDS_BODY emits the opcode bytes in ENCODER_CODE (CX).
+; caller's MODE_FLAGS test of its coprocessor bit (MODEF_P8087, MODEF_P387 or MODEF_P287): zero goes
+; to ERROR_PROCESSOR; else FPU_NO_OPERANDS_BODY emits the opcode bytes in ENCODER_CODE (CX).
 ENC_FPU_NO_OPERANDS_TAIL:	je	INS_FSETPM_TO_ERROR_PROCESSOR
 	mov	cx, word ptr ds:[ENCODER_CODE]
 	call	FPU_NO_OPERANDS_BODY

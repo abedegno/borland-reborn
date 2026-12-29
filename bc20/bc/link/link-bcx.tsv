@@ -1,0 +1,614 @@
+# the sources of BCX.OVY: source (from bc20/), its place in BCX.OVY or - for a filler, its place in BC.EXE or the reason. Written by tools/trial/mkbcx.py
+bcc/src/driver/C0.ASM	CODE0=seg000:0000,CODE1=-	CODE0=seg000:0000,CODE1=-
+bcc/src/rtl/RSTACK.ASM	-	it begins at 03A3: H_SPUSH.ASM and H_SCOPY.ASM of rtl/lib/helpers
+bc/src/KEYBOARD.ASM	KEYBOARD_TEXT=seg001:0002	KEYBOARD_TEXT=seg001:0002
+bc/src/DELAY.C	seg006:0003	seg006:0003
+bc/src/SETTINGS.C	seg007:000E	seg007:000E
+bc/src/LINKOPTS.C	seg009:000E	seg009:000E
+bc/src/OPTVALUE.C	seg010:000E	seg010:000E
+bc/src/BUILD.C	ovr130:0000	seg011:000E
+bc/src/IDESTATE.C	seg011:000E	seg012:0005
+bc/src/SETCOLRS.C	seg012:000E	seg013:0005
+bc/src/IDEMAIN.C	seg013:000F	seg014:0006
+bc/src/IDETEXT.C	seg014:0001	seg015:0008
+bc/src/BORDERS.C	seg015:0001	seg016:0008
+bc/src/SCRCOLRS.C	seg016:0001	seg017:0008
+bc/src/DOSVIDEO.ASM	DOSVIDEO_TEXT=seg018:0001,_BSS=DS:8F5E	DOSVIDEO_TEXT=seg019:0008,_BSS=DS:8D80
+bc/src/KEYMAP.C	seg019:0006	seg020:000D
+bc/src/STOPWTCH.C	seg020:0006	seg021:000C
+bc/src/MEMORY.C	seg023:000D	seg024:0003
+bc/src/CTRLBRK.C	seg024:0004	seg025:000A
+bcc/src/rtl/RIRQ1B.C	-	the IDE has its own source, CTRLBRK.C
+bcc/src/rtl/RCTRL23.C	-	the IDE has its own source, CTRLBRK.C
+bc/src/DOSFILE.ASM	DOSFILE_TEXT=seg029:0000,_BSS=DS:9602	DOSFILE_TEXT=seg030:0000,_BSS=DS:9424
+bc/src/EVENTS.C	seg032:0004	seg033:0004
+bc/src/ERRORBOX.C	seg034:0009	seg035:0009
+bc/src/CATCH.C	seg035:0007	seg036:0007
+bc/src/KEYQUEUE.ASM	KEYQUEUE_TEXT=seg036:0007,_DATA=DS:1A6A	KEYQUEUE_TEXT=seg037:0007,_DATA=DS:235A
+bc/src/KEYTABLE.C	seg037:0001	seg038:0001
+bc/src/LOADPROG.ASM	LOADPROG_TEXT=seg061:0004,_DATA=DS:2C70,_BSS=DS:A774	LOADPROG_TEXT=seg039:0001,_DATA=DS:2594,_BSS=DS:9E80
+bcc/src/rtl/R5ALLOC.C	seg038:0001	seg040:0008
+bc/src/MOUSEINT.ASM	MOUSEINT_TEXT=seg039:0008,_DATA=DS:1CD8	MOUSEINT_TEXT=seg041:000F,_DATA=DS:25CA
+bc/src/ADAPTER.C	seg040:000E	seg042:0005
+bc/src/MOUSE.C	seg041:000F	seg043:0006
+bcc/src/heap/RHCYCLE.C	seg044:005A	seg046:0051
+bcc/src/heap/HPDESC.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/RNEWNODE.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/RRETNDES.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPNEWPG.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPGETITM.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPPUTITM.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/RHSWAP.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPCOPYD.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPADDFRE.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/RHUNLINK.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/RHLINK.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/RHSETCUR.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPSLICE.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPUNFXLO.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPUNFXHI.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPRELFIX.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPRELND.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPEVICT.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPTAG.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPUNTAG.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPRING.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPAVAIL.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPRCLNOD.C+bcc/src/heap/HPRCLSPC.C+bcc/src/heap/HPGATHHI.C+bcc/src/heap/HPGATHLO.C+bcc/src/heap/HPALLOC.C+bcc/src/heap/HPFIXLO.C+bcc/src/heap/HPFIXHI.C+bcc/src/heap/HPSHRNKN.C+bcc/src/heap/HPRESIZH.C+bcc/src/heap/HPRESIZE.C+bcc/src/heap/HPEXTEND.C+bcc/src/heap/HPINITBK.C+bcc/src/heap/HPNEWB5.C+bcc/src/heap/HPRELCB.C+bcc/src/heap/HPGATHER.C+bcc/src/heap/HPSHRNKH.C+bcc/src/heap/HPSHRINK.C+bcc/src/heap/HPGROW.C+bcc/src/heap/POOLINIT.C+bcc/src/heap/HPALLOCH.C+bcc/src/heap/HPFREEHB.C+bcc/src/heap/HPFREETG.C+bcc/src/heap/RHAPI.C+bcc/src/heap/OWNERTAG.C+bcc/src/heap/HPDEFTAG.C+bcc/src/heap/HPOWNTAG.C+bcc/src/heap/HPHSIZE.C+bcc/src/heap/HPINBNK5.C+bcc/src/heap/HPSTUBIN.C+bcc/src/heap/RHINIT.C+bcc/src/heap/HPSHUTDN.C+bcc/src/heap/GETSTAT.C+bcc/src/heap/HPSPACE.C+bcc/src/heap/HPDISP.C+bcc/src/heap/RT2F09.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HEAPMAIN.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPSWPDIS.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPSTUBSW.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/RNOOPS.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/EMSBANK.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPEMSREL.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPSTUBEM.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/EXTBANK.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPEXTREL.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/overlay/OVREXMEM.ASM	-	differs from BCX.OVY
+bcc/src/heap/HPSTUBOV.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPSTUBIO.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPDOSIO.ASM	seg044:489E	seg046:463C
+bcc/src/heap/HPDOSDEL.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/heap/HPDOSCLS.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/overlay/OVRMGR.ASM	-	differs from BCX.OVY
+bcc/src/overlay/OVRLOAD.ASM	seg045:0004	seg047:0006
+bc/src/HANDLES.ASM	HANDLES_TEXT=seg060:0008,_BSS=DS:A76C,_OVRDATA_=seg112:0000	HANDLES_TEXT=seg048:0002,_BSS=DS:9FF8,_OVRDATA_=seg112:0000
+bc/src/SORT.C	seg046:0000	seg049:0002
+bc/src/FILENAME.C	seg048:0001	seg051:0003
+bc/src/FILLWORD.C	seg049:0006	seg052:0008
+bc/src/SWITCHAR.C	seg051:000B	seg054:000D
+bc/src/KEYTIMER.C	seg052:0003	seg055:0005
+bc/src/NUMTEXT.ASM	CODE_40=seg053:0000,_DATA=DS:20F6	CODE_40=seg056:0002,_DATA=DS:29F4
+bcc/src/rtl/ULDIV10.ASM	seg053:0110	seg056:0002
+bcc/src/rtl/RAHELP.ASM	seg053:013D	seg056:013F
+bcc/src/rtl/RLTOA.ASM	seg053:0193	seg056:0195
+bcc/src/rtl/RMSET0.ASM	seg053:01DB	seg056:01DD
+bc/src/VIDEO.C	seg055:0002	seg058:0004
+bc/src/ABSOLUTE.C	seg063:0007	seg063:000A
+bcc/src/rtl/RATOL.C	seg064:000F	seg064:0002
+bcc/src/rtl/RADDSL.C	seg065:0009	seg065:000C
+bcc/src/rtl/RDOSAH.C	seg066:0005	seg066:0008
+bcc/src/rtl/RDOSPTR.C	seg067:0001	seg067:0004
+bcc/src/rtl/RFNSPLIT.C	seg068:000B	seg068:000E
+bcc/src/rtl/RBSRCH.C	seg069:000D	seg069:0000
+bcc/src/rtl/RCHMOD.C	seg070:0000	seg070:0003
+bcc/src/rtl/RCREAT.C	seg071:000A	seg071:000D
+bcc/src/rtl/RDATE.C	seg073:0009	seg073:000C
+bcc/src/rtl/RGETENV.C	seg074:0003	seg074:0006
+bcc/src/rtl/RVECT.C	seg075:0006	seg075:0009
+bc/src/HARDERR.C	seg076:000B	seg076:000E
+bcc/src/rtl/RLSEEK.C	seg077:0005	seg077:0008
+bcc/src/rtl/ROPEN.C	seg078:0008	seg078:000B
+bcc/src/rtl/RREAD.C	seg079:0007	seg079:000A
+bcc/src/rtl/RSTRCHR.C	seg080:0007	seg080:000A
+bcc/src/rtl/RSCMP.C	seg081:000E	seg081:0001
+bcc/src/rtl/RSTRICMP.C	seg082:000F	seg082:0002
+bcc/src/rtl/RSLEN.C	seg083:0009	seg083:000C
+bc/src/FSTRNCMP.C	seg084:0004	seg084:0007
+bc/src/FSTRPBRK.C	seg085:000F	seg085:0002
+bcc/src/rtl/TOLOWER.C	seg086:000A	seg086:000D
+bcc/src/rtl/RTOUPPER.C	seg086:002E	seg086:0031
+bcc/src/rtl/RUNLINK.C	seg087:0002	seg087:0005
+bcc/src/rtl/RWRITE.C	seg088:0008	seg088:000B
+bcc/src/rtl/RMSET.C	seg089:0008	seg089:000B
+bcc/src/rtl/SEARCHP.C	seg090:0006	seg090:0009
+bcc/src/rtl/RSCPY.C	seg091:0007	seg091:000A
+bcc/src/rtl/RMMOVE.C	seg092:0006	seg092:0009
+bcc/src/rtl/RSCAT.C	seg093:000B	seg093:000E
+bcc/src/float/LDUNPACK.ASM	seg094:000B	seg094:000E
+bcc/src/float/LDISNAN.C	seg094:0024	seg094:0027
+bcc/src/float/LDARITH.ASM	seg094:0067	seg094:006A
+bcc/src/float/LDCMP.ASM	seg095:0004	seg095:0007
+bcc/src/float/LDRNDFLT.ASM	seg096:0006	seg096:0009
+bcc/src/float/LD2FLOAT.ASM	seg096:0060	seg096:0063
+bcc/src/float/LDRNDDBL.ASM	seg096:00D5	seg096:00D8
+bcc/src/float/LD2DBL.ASM	seg096:012B	seg096:012E
+bc/src/FLTTOLD.C	seg097:0006	seg097:0009
+bcc/src/float/I642LD.ASM	seg098:000B	seg098:000E
+bcc/src/float/LD2I64.ASM	seg098:0089	seg098:008C
+bcc/src/float/LD2LONG.ASM	seg098:0112	seg098:0115
+bcc/src/float/LD2ULONG.ASM	seg098:0146	seg098:0149
+bcc/src/float/LONG2LD.ASM	seg098:0174	seg098:0177
+bcc/src/float/ULONG2LD.ASM	seg098:01A2	seg098:01A5
+bcc/src/float/RPOW10.ASM	seg099:0001	seg099:0004
+bcc/src/float/RSTRTOD.ASM	seg100:000D	seg100:0000
+bc/src/LDTOTEXT.C	seg101:000E	seg101:0001
+bc/src/TRAPINTS.ASM	TRAPINTS_TEXT=seg103:0000	TRAPINTS_TEXT=seg103:0000
+bc/src/COPYPROG.C	seg110:000E	seg104:0004
+bcc/src/rtl/RSTRLOW.C	seg111:000F	seg105:000B
+bc/src/pages/READSCR.ASM	READSCR_TEXT=seg105:0008	READSCR_TEXT=seg106:000C
+bc/src/pages/LOWSCR.ASM	LOWSCR_TEXT=seg106:0002	LOWSCR_TEXT=seg107:0006
+bc/src/SELECTOR.ASM	SELECTOR_TEXT=seg107:0000	SELECTOR_TEXT=seg108:0004
+bc/src/pages/RECORDS.ASM	RECORDS_TEXT=seg108:000C,_BSS=DS:ACFC	RECORDS_TEXT=seg109:0000,_BSS=DS:D5D0
+bc/src/pages/PAGELOW.ASM	PAGELOW_TEXT=seg109:0002,_DATA=DS:2F88,_BSS=DS:AD02	PAGELOW_TEXT=seg110:0006,_DATA=DS:8744,_BSS=DS:D5D6
+bc/src/editor/EDITMEM.ASM	EDITRES_TEXT=seg104:0004	EDITRES_TEXT=seg111:0002
+bc/src/editor/EDITUNDO.ASM	EDITRES_TEXT=seg104:019F	EDITRES_TEXT=seg111:019D
+bc/src/CODEDLG.C	ovr119:0000	ovr119:0000
+bc/src/PROGRESS.C	ovr120:0000	ovr120:0000
+bc/src/EXITDLG.C	ovr121:0000	ovr121:0000
+bc/src/HINTTEXT.C	ovr122:0000	ovr122:0000
+bc/src/OPTFUNCS.C	ovr123:0000	ovr123:0000
+bc/src/TOOLDLG.C	ovr124:0000	ovr124:0000
+bc/src/COMPRUN.C	ovr125:0000	ovr125:0000
+bc/src/CALLLINK.C	ovr126:0000	ovr126:0000
+bc/src/MENUS.C	ovr127:0000	ovr127:0000
+bc/src/MSGWIN.C	ovr128:0000	ovr128:0000
+bc/src/OPTIMDLG.C	ovr129:0000	ovr129:0000
+bc/src/SOURCDLG.C	ovr131:0000	ovr130:0000
+bcc/src/driver/BACKINIT.C	ovr132:0000	ovr131:0000
+bc/src/WARNDLG.C	ovr133:0000	ovr132:0000
+bcc/src/rtl/FILETIME.C	ovr134:0000	ovr133:0000
+bc/src/USERSCR.C	ovr135:0000	ovr134:0000
+bc/src/PARSENUM.C	ovr136:0000	ovr135:0000
+bc/src/BREAKTAB.C	ovr137:0000	ovr136:0000
+bc/src/BREAKDLG.C	ovr138:0000	ovr137:0000
+bc/src/COLOURS.C	ovr139:0000	ovr138:0000
+bc/src/PROJFILE.C	ovr140:0000	ovr139:0000
+bc/src/SHORTNAM.C	ovr141:0000	ovr140:0000
+bc/src/RUNDEBUG.ASM	RUNDEBUG_TEXT=ovr190:0000,_DATA=DS:236A	RUNDEBUG_TEXT=ovr141:0000,_DATA=DS:16E0
+bc/src/FILEDLG.C	ovr142:0000	ovr142:0000
+bc/src/DEBUGCMD.C	ovr143:0000	ovr143:0000
+bc/src/EVALDLG.C	ovr144:0000	ovr144:0000
+bc/src/DEBUGRUN.C	ovr145:0000	ovr145:0000
+bc/src/SCREENS.C	ovr146:0000	ovr146:0000
+bc/src/MISCDLG.C	ovr147:0000	ovr147:0000
+bc/src/ENVIROPT.C	ovr148:0000	ovr148:0000
+bc/src/DIALOG.C	ovr149:0000	ovr149:0000
+bc/src/FILEBOX.C	ovr150:0000	ovr150:0000
+bc/src/EDITWIN.C	ovr151:0000	ovr151:0000
+bc/src/EDFILE.C	ovr152:0000	ovr152:0000
+bc/src/EDBUFFER.C	ovr153:0000	ovr153:0000
+bc/src/ENVIRDLG.C	ovr154:0000	ovr154:0000
+bc/src/SAVEFILE.C	ovr155:0000	ovr155:0000
+bc/src/FINDDLG.C	ovr156:0000	ovr156:0000
+bc/src/HELPWIN.C	ovr157:0000	ovr157:0000
+bc/src/HELPHIST.C	ovr158:0000	ovr158:0000
+bc/src/HELPREAD.C	ovr159:0000	ovr159:0000
+bc/src/HELPFILE.C	ovr160:0000	ovr160:0000
+bc/src/HELPPAGE.C	ovr161:0000	ovr161:0000
+bc/src/SYNTAX.C	ovr162:0000	ovr162:0000
+bc/src/STARTUP.C	ovr163:0000	ovr163:0000
+bc/src/INSPWIN.C	ovr165:0000	ovr164:0000
+bc/src/INSPCMD.C	ovr164:0000	ovr165:0000
+bc/src/MENU.C	ovr166:0000	ovr166:0000
+bc/src/MENUDRAW.C	ovr167:0000	ovr167:0000
+bc/src/NOTICE.C	ovr168:0000	ovr168:0000
+bc/src/HELPDLG.C	ovr169:0000	ovr169:0000
+bc/src/PROJWIN.C	ovr170:0000	ovr170:0000
+bc/src/PROJDLG.C	ovr171:0000	ovr171:0000
+bc/src/MAINLOOP.C	ovr172:0000	ovr172:0000
+bc/src/COMMANDS.C	ovr173:0000	ovr173:0000
+bc/src/PROJITEM.C	ovr174:0000	ovr174:0000
+bc/src/PROJDATE.C	ovr175:0000	ovr175:0000
+bc/src/INPUTLIN.C	ovr176:0000	ovr176:0000
+bc/src/REGISTER.C	ovr177:0000	ovr177:0000
+bc/src/LISTKEY.C	ovr178:0000	ovr178:0000
+bc/src/STATLINE.C	ovr179:0000	ovr179:0000
+bc/src/TEXTS.C	ovr180:0000	ovr180:0000
+bc/src/ENABLE.C	ovr181:0000	ovr181:0000
+bc/src/TOOLS.C	ovr182:0000	ovr182:0000
+bc/src/IDEFILE.C	ovr183:0000	ovr183:0000
+bc/src/TEXTLIST.C	ovr184:0000	ovr184:0000
+bc/src/WATCH.C	ovr185:0000	ovr185:0000
+bc/src/WINDOW.C	ovr186:0000	ovr186:0000
+bc/src/HELPCMD.C	ovr187:0000	ovr187:0000
+bc/src/TRANSFER.C	ovr188:0000	ovr188:0000
+bc/src/TRANSLAT.C	ovr189:0000	ovr189:0000
+bcc/src/inlasm/INLINASM.ASM	ovr380:0314	ovr190:0000
+bcc/src/inlasm/ASMOPND.C	ovr380:0000	ovr190:1FB9
+bc/src/MESSAGE.C	ovr347:0000	ovr191:0000
+bc/src/SYMBOLS.C	ovr250:0000	ovr192:0000
+bc/src/FRAMES.C	ovr251:0000	ovr193:0000
+bc/src/CALLS.C	ovr252:0000	ovr194:0000
+bc/src/LOADSYM.C	ovr253:0000	ovr195:0000
+bc/src/INSPITEM.C	ovr254:0000	ovr196:0000
+bc/src/CLASSES.C	ovr255:0000	ovr197:0000
+bc/src/EVALUATE.C	ovr256:0000	ovr198:0000
+bc/src/EVALEND.C	ovr258:0000	ovr200:0000
+bc/src/SHOWVAL.C	ovr259:0000	ovr201:0000
+bc/src/SHOWCHAR.C	ovr260:0000	ovr202:0000
+bcc/src/rtl/RFILEIO.C	ovr348:0000	ovr204:0000
+bcc/src/codegen/BYTEPOOL.C	ovr349:0000	ovr205:0000
+bcc/src/codegen/FLOWBLK.C	ovr350:0000	ovr206:0000
+bcc/src/codegen/CGDRIVER.C	-	two modules, split.tsv
+bcc/src/codegen/JUMPOPT.C	ovr352:0000	ovr208:0000
+bcc/src/codegen/REGALLOC.C	ovr353:0000	ovr209:0000
+bcc/src/codegen/REGVARS.C	ovr354:0000	ovr210:0000
+bcc/src/codegen/CROSSJMP.C	ovr355:0000	ovr211:0000
+bcc/src/codegen/VARUSES.C	ovr356:0000	ovr212:0000
+bcc/src/codegen/CODENODE.C	ovr357:0000	ovr213:0000
+bcc/src/output/SRCSEGS.C	ovr358:0000	ovr214:0000
+bcc/src/codegen/PEEPHOLE.C	ovr359:0000	ovr215:0000
+bcc/src/heap/POOLS.C	ovr360:0000	ovr216:0000
+bcc/src/codegen/OUTINIT.C	ovr361:0000	ovr217:0000
+bcc/src/codegen/INITDATA.C	ovr363:0000	ovr219:0000
+bcc/src/codegen/CGOPER.C+bcc/src/codegen/CGCONV.C	ovr364:0000	ovr220:0000
+bcc/src/codegen/CODEOP.C	ovr365:0000	ovr221:0000
+bcc/src/codegen/CGEXPR.C	ovr366:0000	ovr222:0000
+bcc/src/codegen/BITFIELD.C	ovr367:0000	ovr223:0000
+bcc/src/codegen/CGCALL.C	ovr368:0000	ovr224:0000
+bcc/src/codegen/SAVEREGS.C	ovr369:0000	ovr225:0000
+bcc/src/codegen/EMITFUNC.C+bcc/src/codegen/EMITBLK.C+bcc/src/codegen/EMITHELP.C+bcc/src/codegen/EMITBIN.C+bcc/src/codegen/EMITFPU.C+bcc/src/codegen/REGMOVOP.C+bcc/src/codegen/EMITHIST.C	ovr370:0000	ovr226:0000
+bcc/src/codegen/FRAME.C	ovr371:0000	ovr227:0000
+bcc/src/codegen/CODEPASS.C	ovr372:0000	ovr228:0000
+bcc/src/codegen/SWITCH.C	ovr373:0000	ovr229:0000
+bcc/src/codegen/BLKLAYOT.C	ovr374:0000	ovr230:0000
+bcc/src/codegen/EMITINSN.C	ovr375:0000	ovr231:0000
+bcc/src/inlasm/ASMCODE.C	ovr376:0000	ovr232:0000
+bcc/src/output/OMFWRITE.C	ovr377:0000	ovr233:0000
+bcc/src/output/OBJSEGS.C	ovr378:0000	ovr234:0000
+bcc/src/codegen/INTRINS.C	ovr379:0000	ovr235:0000
+bcc/src/output/ASMDATA.C	ovr381:0000	ovr236:0000
+bcc/src/output/ASMTEXT.C	ovr382:0000	ovr237:0000
+bcc/src/diag/TYPESPEL.C	ovr262:0000	ovr238:0000
+bcc/src/parser/EXTDECL.C	ovr263:0000	ovr239:0000
+bcc/src/codegen/STORAGE.C	ovr264:0000	ovr240:0000
+bcc/src/codegen/STMTBLK.C	ovr266:0000	ovr242:0000
+bcc/src/expr/EXPRDISP.C	ovr267:0000	ovr243:0000
+bcc/src/expr/EXPRCHK.C+bcc/src/expr/COMMAEXP.C	ovr268:0000	ovr244:0000
+bcc/src/expr/CALLCHK.C	ovr269:0000	ovr245:0000
+bcc/src/expr/UNARYOP.C	ovr270:0000	ovr246:0000
+bcc/src/expr/CONVERT.C	ovr271:0000	ovr247:0000
+bcc/src/parser/STMTCPP.C	ovr273:0000	ovr249:0000
+bcc/src/driver/INITTYPE.C	ovr274:0000	ovr250:0000
+bcc/src/types/TYPESIZE.C	ovr275:0000	ovr251:0000
+bcc/src/types/NAMEPOOL.C	ovr276:00D2	ovr252:00D2
+bcc/src/cpp/CTORBODY.C	ovr277:0000	ovr253:0000
+bcc/src/cpp/IMPLMEMB.C	ovr278:0000	ovr254:0000
+bcc/src/cpp/CPPFINAL.C	ovr279:0000	ovr255:0000
+bcc/src/cpp/MANGLE.C	ovr280:0000	ovr256:0000
+bcc/src/diag/MESSAGES.C	ovr282:0000	ovr258:0000
+bcc/src/cpp/CPPCTOR.C	ovr283:0000	ovr259:0000
+bcc/src/parser/DECLSPEC.C	ovr284:0000	ovr260:0000
+bcc/src/output/HUGEDATA.C	ovr285:0000	ovr261:0000
+bcc/src/cpp/CPPCALL.C	ovr286:0000	ovr262:0000
+bcc/src/cpp/CPPEXPR.C	ovr287:0000	ovr263:0000
+bcc/src/cpp/CPPCAST.C	ovr288:0000	ovr264:0000
+bcc/src/cpp/MEMBPTR.C	ovr289:0000	ovr265:0000
+bcc/src/cpp/CPPEXPCK.C	ovr290:0000	ovr266:0000
+bcc/src/expr/INLINEXP.C	ovr291:0000	ovr267:0000
+bcc/src/parser/SYMSCAN.C	ovr292:0000	ovr268:0000
+bcc/src/diag/DIAG.C	ovr293:0000	ovr269:0000
+bcc/src/cpp/INLINEBD.C	ovr294:0000	ovr270:0000
+bcc/src/parser/FUNCDEF.C	ovr295:0000	ovr271:0000
+bcc/src/lexer/TOKSTRM.C	ovr296:0000	ovr272:0000
+bcc/src/parser/LOOKAHD.C	ovr297:0000	ovr273:0000
+bcc/src/cpp/CPPINIT.C	ovr298:0000	ovr274:0000
+bcc/src/parser/OPPREC.C	ovr299:0000	ovr275:0000
+bcc/src/expr/EXPRPOOL.C	ovr300:0000	ovr276:0000
+bcc/src/types/FLDPLACE.C	ovr301:0000	ovr277:0000
+bcc/src/cpp/OVERLOAD.C	ovr302:0000	ovr278:0000
+bcc/src/expr/LOWEREXP.C	ovr303:0000	ovr279:0000
+bcc/src/expr/SIMPLIFY.C	ovr304:0000	ovr280:0000
+bcc/src/expr/EXPRPACK.C	ovr305:0000	ovr281:0000
+bcc/src/cpp/CPPSCOPE.C	ovr306:0000	ovr282:0000
+bcc/src/driver/OPTIONS.C	ovr307:0000	ovr283:0000
+bcc/src/preproc/PREPROC.C+bcc/src/preproc/DIRTAIL.C+bcc/src/preproc/SKIPLINE.C+bcc/src/lexer/COMMENT.C	ovr308:0000	ovr284:0000
+bcc/src/preproc/PCH.C	ovr309:0000	ovr285:0000
+bcc/src/lexer/INPUT.C	ovr310:0000	ovr286:0000
+bcc/src/parser/INITLIST.C	ovr311:0000	ovr287:0000
+bcc/src/lexer/TOKADV.C	ovr312:0000	ovr288:0000
+bcc/src/lexer/LEXER.C	ovr313:0000	ovr289:0000
+bcc/src/preproc/MACROS.C	ovr314:0000	ovr290:0000
+bcc/src/driver/SEGNAMES.C	ovr315:0000	ovr291:0000
+bcc/src/expr/TRUNCVAL.C	ovr316:0000	ovr292:0000
+bcc/src/output/OBJPUBS.C	ovr317:0000	ovr293:0000
+bcc/src/expr/EXPRNOD2.C	ovr318:0000	ovr294:0000
+bcc/src/parser/ASMSTMT.C	ovr319:0000	ovr295:0000
+bcc/src/parser/TASSERT.C+bcc/src/parser/TYPSTART.C+bcc/src/types/TLOOK.C+bcc/src/parser/TCHECK.C+bcc/src/parser/TCALL.C+bcc/src/lexer/STRLIT.C+bcc/src/expr/CONSTVAL.C	ovr320:0000	ovr296:0000
+bcc/src/cpp/FUNCDECL.C	ovr321:0000	ovr297:0000
+bcc/src/cpp/CLASSDEF.C	ovr322:0000	ovr298:0000
+bcc/src/cpp/CLSMEMB.C	ovr323:0000	ovr299:0000
+bcc/src/output/DEBUGREC.C	ovr324:0000	ovr300:0000
+bcc/src/output/ASMSYMS.C	ovr325:0000	ovr301:0000
+bcc/src/driver/INITPOOL.C	ovr326:0000	ovr302:0000
+bcc/src/preproc/CPPIFEXP.C	ovr327:0000	ovr303:0000
+bcc/src/inlasm/ASMENC2.C	ovr328:0000	ovr304:0000
+bcc/src/parser/SYMSCANC.C	ovr329:0000	ovr305:0000
+bcc/src/output/OBJSYMS.C	ovr331:0000	ovr306:0000
+bcc/src/output/ASMEXTRN.C	ovr332:0000	ovr307:0000
+bcc/src/types/CSYMTAB.C	ovr333:0000	ovr308:0000
+bcc/src/types/TYPEREC.C	ovr334:0000	ovr309:0000
+bcc/src/expr/EXPRMAKE.C	ovr335:0000	ovr310:0000
+bcc/src/expr/EXPRPARS.C	ovr336:0000	ovr311:0000
+bcc/src/parser/CDECLR.C+bcc/src/types/PTRMOD.C	ovr337:0000	ovr312:0000
+bcc/src/float/LMULOVF.C	ovr330:0000	ovr313:0000
+bcc/src/parser/CDECL.C	ovr338:0000	ovr314:0000
+bcc/src/parser/STMTC.C	ovr339:0000	ovr315:0000
+bcc/src/expr/CONSTFLD.C	ovr340:0000	ovr316:0000
+bcc/src/inlasm/ASMENC.C	ovr341:0000	ovr317:0000
+bcc/src/preproc/CPRAGFN.C	ovr342:0000	ovr318:0000
+bcc/src/cpp/BASECONV.C	ovr344:0000	ovr320:0000
+bcc/src/cpp/SPECMEMB.C	ovr345:0000	ovr321:0000
+bcc/src/cpp/ACCESS.C	ovr346:0000	ovr322:0000
+tlink/src/core/DEBUGINF.ASM	CODE0=ovr383:3465	CODE0=ovr323:3471
+tlink/src/core/DEFFILE.ASM	CODE0=ovr383:94FD	CODE0=ovr323:968A
+tlink/src/core/IDEHOST.ASM	CODE0=ovr383:AFAC	CODE0=ovr323:B139
+tlink/src/core/LASTERR.ASM	CODE0=ovr383:B465	CODE0=ovr323:B5F2
+tlink/src/core/LINK.ASM	CODE0=ovr383:4461,BUILTIN_NAME_TEXT=DS:8800	CODE0=ovr323:446D
+tlink/src/core/NEWEXE.ASM	CODE0=ovr383:8968	CODE0=ovr323:8AF5
+tlink/src/core/PASS1.ASM	CODE0=ovr383:00C6	CODE0=ovr323:00C6
+tlink/src/core/PASS2.ASM	CODE0=ovr383:14D3	CODE0=ovr323:14DF
+tlink/src/core/POOLS.ASM	CODE0=ovr383:4141	CODE0=ovr323:414D
+tlink/src/core/REPORT.ASM	CODE0=ovr383:B469	CODE0=ovr323:B5F6
+tlink/src/core/SUPPORT.ASM	CODE0=ovr383:7487	CODE0=ovr323:7612
+tlink/src/core/TEXTOUT.ASM	CODE0=ovr383:85E9	CODE0=ovr323:8776
+tlink/src/core/TLSTART.ASM	CODE0=ovr383:0000	CODE0=ovr323:0000
+tlink/src/core/TLDATA.ASM	TLDATA=ovr384:0000	TLDATA=ovr324:0000
+bc/src/pages/CLRPAGE.ASM	PAGES_TEXT=ovr197:0254	PAGES_TEXT=ovr327:0254
+bc/src/pages/CURPAGE.ASM	PAGES_TEXT=ovr197:0000	PAGES_TEXT=ovr327:0000
+bc/src/pages/CURSFORM.ASM	PAGES_TEXT=ovr197:0405	PAGES_TEXT=ovr327:0405
+bc/src/pages/CURSNOW.ASM	PAGES_TEXT=ovr197:03AB	PAGES_TEXT=ovr327:03AB
+bc/src/pages/CURSPAGE.ASM	PAGES_TEXT=ovr197:0264	PAGES_TEXT=ovr327:0264
+bc/src/pages/HIDEPAGE.ASM	PAGES_TEXT=ovr197:03BF	PAGES_TEXT=ovr327:03BF
+bc/src/pages/LINES.ASM	PAGES_TEXT=ovr197:0284,_BSS=DS:ACF2	PAGES_TEXT=ovr327:0284,_BSS=DS:D5C6
+bc/src/pages/PAGEAT.ASM	PAGES_TEXT=ovr197:041A	PAGES_TEXT=ovr327:041A
+bc/src/pages/PAGECELL.ASM	PAGES_TEXT=ovr197:0020	PAGES_TEXT=ovr327:0020
+bc/src/pages/PAGEERR.ASM	PAGES_TEXT=ovr197:0542	PAGES_TEXT=ovr327:0542
+bc/src/pages/PAGERECD.ASM	PAGES_TEXT=ovr197:000E	PAGES_TEXT=ovr327:000E
+bc/src/pages/PLACEIN.ASM	PAGES_TEXT=ovr197:0550	PAGES_TEXT=ovr327:0550
+bc/src/pages/SETBORDR.ASM	PAGES_TEXT=ovr197:0223	PAGES_TEXT=ovr327:0223
+bc/src/pages/SETCOLOR.ASM	PAGES_TEXT=ovr197:00E7	PAGES_TEXT=ovr327:00E7
+bc/src/pages/SETCURS.ASM	PAGES_TEXT=ovr197:04D4	PAGES_TEXT=ovr327:04D4
+bc/src/pages/SETTITLE.ASM	PAGES_TEXT=ovr197:0154	PAGES_TEXT=ovr327:0154
+bc/src/pages/SETWRITE.ASM	PAGES_TEXT=ovr197:049D	PAGES_TEXT=ovr327:049D
+bc/src/pages/SHOWPAGE.ASM	PAGES_TEXT=ovr197:04FC	PAGES_TEXT=ovr327:04FC
+bc/src/pages/TAKEERR.ASM	PAGES_TEXT=ovr197:0272	PAGES_TEXT=ovr327:0272
+bc/src/pages/USEPAGE.ASM	PAGES_TEXT=ovr197:04B9	PAGES_TEXT=ovr327:04B9
+bc/src/pages/CLOSPAGE.ASM	PAGEPILE_TEXT=ovr207:0000	PAGEPILE_TEXT=ovr337:0000
+bc/src/pages/OPENPAGE.ASM	PAGEPILE_TEXT=ovr207:03EA	PAGEPILE_TEXT=ovr337:03EA
+bc/src/pages/OVERPAGE.ASM	PAGEPILE_TEXT=ovr207:0535	PAGEPILE_TEXT=ovr337:0535
+bc/src/pages/RAISPAGE.ASM	PAGEPILE_TEXT=ovr207:00A8	PAGEPILE_TEXT=ovr337:00A8
+bc/src/pages/SHADOW.ASM	PAGEPILE_TEXT=ovr207:01D4	PAGEPILE_TEXT=ovr337:01D4
+bc/src/pages/ENDPAGES.ASM	PAGEINIT_TEXT=ovr209:0518	PAGEINIT_TEXT=ovr339:0518
+bc/src/pages/IDADAPT.ASM	PAGEINIT_TEXT=ovr209:0057,_DATA=DS:2EF4	PAGEINIT_TEXT=ovr339:0057,_DATA=DS:86B0
+bc/src/pages/RETRACE.ASM	PAGEINIT_TEXT=ovr209:001F	PAGEINIT_TEXT=ovr339:001F
+bc/src/pages/SCRSTATE.ASM	PAGEINIT_TEXT=ovr209:0000	PAGEINIT_TEXT=ovr339:0000
+bc/src/pages/STARTPGS.ASM	PAGEINIT_TEXT=ovr209:0561,_BSS=DS:ACD4	PAGEINIT_TEXT=ovr339:0561,_BSS=DS:D5A8
+bc/src/pages/CURSPLAC.ASM	PAGETYPE_TEXT=ovr214:0000	PAGETYPE_TEXT=ovr344:0000
+bc/src/pages/MOVECURS.ASM	PAGETYPE_TEXT=ovr214:0024	PAGETYPE_TEXT=ovr344:0024
+bc/src/pages/ROLLLINE.ASM	PAGETYPE_TEXT=ovr214:0055	PAGETYPE_TEXT=ovr344:0055
+bc/src/pages/TYPETEXT.ASM	PAGETYPE_TEXT=ovr214:0125	PAGETYPE_TEXT=ovr344:0125
+bc/src/pages/WRITEAT.ASM	PAGETYPE_TEXT=ovr214:033A	PAGETYPE_TEXT=ovr344:033A
+bc/src/pages/WRITECOL.ASM	PAGETYPE_TEXT=ovr214:014D	PAGETYPE_TEXT=ovr344:014D
+bc/src/pages/WRITEOPT.ASM	PAGETYPE_TEXT=ovr214:0183	PAGETYPE_TEXT=ovr344:0183
+bc/src/pages/WRITEWTH.ASM	PAGETYPE_TEXT=ovr214:01A4	PAGETYPE_TEXT=ovr344:01A4
+bc/src/pages/MOVEPAGE.ASM	MOVEPAGE_TEXT=ovr222:0000	MOVEPAGE_TEXT=ovr352:0000
+bc/src/pages/PAGEEDGE.ASM	PAGEEDGE_TEXT=ovr226:0000,_DATA=DS:2EB2	PAGEEDGE_TEXT=ovr356:0000,_DATA=DS:866E
+bc/src/pages/ROLLPART.ASM	ROLLPART_TEXT=ovr228:0000	ROLLPART_TEXT=ovr358:0000
+bc/src/pages/PLACEOUT.ASM	PLACEOUT_TEXT=ovr242:0000	PLACEOUT_TEXT=ovr372:0000
+bc/src/editor/EDITCALL.ASM	EDIT0_TEXT=ovr191:0000,_DATA=DS:2E90	EDIT0_TEXT=ovr380:0000,_DATA=DS:8760
+bc/src/editor/EDITCMDS.ASM	EDIT0_TEXT=ovr191:126A	EDIT0_TEXT=ovr380:126A
+bc/src/editor/EDITFILE.ASM	EDIT0_TEXT=ovr191:06E5	EDIT0_TEXT=ovr380:06E5
+bc/src/editor/EDITLINE.ASM	EDIT0_TEXT=ovr191:1708	EDIT0_TEXT=ovr380:1708
+bc/src/editor/EDITMOVE.ASM	EDIT0_TEXT=ovr191:099D	EDIT0_TEXT=ovr380:099D
+bc/src/editor/EDITSEL.ASM	EDIT0_TEXT=ovr191:0B99	EDIT0_TEXT=ovr380:0B99
+bc/src/editor/EDITSHOW.ASM	EDIT0_TEXT=ovr191:0C3F	EDIT0_TEXT=ovr380:0C3F
+bc/src/editor/EDITTEXT.ASM	EDIT0_TEXT=ovr191:021F	EDIT0_TEXT=ovr380:021F
+bc/src/editor/EDITVIEW.ASM	EDIT0_TEXT=ovr191:05EF	EDIT0_TEXT=ovr380:05EF
+bc/src/editor/EDITCOL.ASM	EDIT1_TEXT=ovr192:0CD8	EDIT1_TEXT=ovr381:0CD8
+bc/src/editor/EDITDENT.ASM	EDIT1_TEXT=ovr192:0105	EDIT1_TEXT=ovr381:0105
+bc/src/editor/EDITINS.ASM	EDIT1_TEXT=ovr192:029D	EDIT1_TEXT=ovr381:029D
+bc/src/editor/EDITMARK.ASM	EDIT1_TEXT=ovr192:09DD	EDIT1_TEXT=ovr381:09DD
+bc/src/editor/EDITNEW.ASM	EDIT1_TEXT=ovr192:0000	EDIT1_TEXT=ovr381:0000
+bc/src/editor/EDITPART.ASM	EDIT1_TEXT=ovr192:0CAC	EDIT1_TEXT=ovr381:0CAC
+bc/src/editor/EDITBLK.ASM	EDIT2_TEXT=ovr193:2555	EDIT2_TEXT=ovr382:2555
+bc/src/editor/EDITCURS.ASM	EDIT2_TEXT=ovr193:0000	EDIT2_TEXT=ovr382:0000
+bc/src/editor/EDITDEL.ASM	EDIT2_TEXT=ovr193:0777	EDIT2_TEXT=ovr382:0777
+bc/src/editor/EDITFIND.ASM	EDIT2_TEXT=ovr193:1449	EDIT2_TEXT=ovr382:1449
+bc/src/editor/EDITNUM.ASM	EDIT2_TEXT=ovr193:1DE8	EDIT2_TEXT=ovr382:1DE8
+bc/src/editor/EDITOPT.ASM	EDIT2_TEXT=ovr193:2485	EDIT2_TEXT=ovr382:2485
+bc/src/editor/EDITPLAC.ASM	EDIT2_TEXT=ovr193:1FFD	EDIT2_TEXT=ovr382:1FFD
+bc/src/editor/EDITREAD.ASM	EDIT2_TEXT=ovr193:0CE3	EDIT2_TEXT=ovr382:0CE3
+bc/src/editor/EDITTAB.ASM	EDIT2_TEXT=ovr193:1EE9	EDIT2_TEXT=ovr382:1EE9
+bc/src/editor/EDITWRIT.ASM	EDIT2_TEXT=ovr193:11E9	EDIT2_TEXT=ovr382:11E9
+bc/src/editor/EDITKEYS.ASM	ovr194:0000	ovr383:0000
+rtl/lib/helpers/H_LDIV.ASM	seg000:02C5	seg000:027C
+rtl/lib/helpers/H_LLSH.ASM	seg000:0373	seg000:032A
+rtl/lib/helpers/H_LRSH.ASM	seg000:0394	seg000:034B
+rtl/lib/helpers/H_LURSH.ASM	seg000:03B4	seg000:036B
+rtl/lib/helpers/F_LXMUL.ASM	seg000:03D5	seg000:038C
+rtl/lib/helpers/H_SPUSH.ASM	seg000:03EC	seg000:03A3
+rtl/lib/helpers/H_SCOPY.ASM	seg000:0413	seg000:03CA
+bc/src/overlay/OVRHALT.ASM	seg000:027C	seg000:03E9
+bc/src/overlay/OVRSIZES.ASM	seg044:000A	seg046:0001
+bc/src/overlay/OVRDAT.ASM	_OVRDATA_=seg112:0020,_EXTSEG_=seg112:01D0,_EMSSEG_=seg112:01E0,_VDISKSEG_=seg112:01F0	_OVRDATA_=seg112:0020,_EXTSEG_=seg112:0140,_EMSSEG_=seg112:0150,_VDISKSEG_=seg112:0160
+bcc/src/overlay/HPDOSDUP.ASM	seg044:493A	seg046:46D8
+bc/src/overlay/OVRDATA.ASM	_OVRDATA_=seg112:0120,_STUB_=seg112:01B0,_1STUB_=seg118:0000	_OVRDATA_=seg112:0090,_STUB_=seg112:0120,_1STUB_=seg118:0000
+bc/src/data/CIDOPTS.ASM	_DATA=DS:46ED	_DATA=DS:66FB
+bc/src/data/CIDPRAG.ASM	_DATA=DS:4EF3	_DATA=DS:6F01
+bc/src/data/CIDPOST.ASM	_DATA=DS:651E	_DATA=DS:852C
+bc/src/data/CIDLINK.ASM	_DATA=DS:87F0	_DATA=DS:85C2
+bc/src/data/CIDWINMN.ASM	_DATA=DS:2EA0	_DATA=DS:865C
+bc/src/data/CIDMESS.ASM	_BSS=DS:D716	_BSS=DS:A6B8
+bc/src/data/CIDSYMB.ASM	-	its names have moved differently
+bc/src/data/CIDLOAD.ASM	_BSS=DS:AE0E	_BSS=DS:A794
+bc/src/data/CIDINSP.ASM	_BSS=DS:AF16	_BSS=DS:A89C
+bc/src/data/CIDCLASS.ASM	_BSS=DS:AF78	_BSS=DS:A8FE
+bc/src/data/CIDEVAL.ASM	_BSS=DS:AFAA	_BSS=DS:A930
+bc/src/data/CIDSHOW.ASM	_BSS=DS:AFCE	_BSS=DS:A954
+bc/src/data/CIDLIMIT.ASM	_BSS=DS:C958	_BSS=DS:C7EA
+bc/src/data/CIDTASM1.ASM	_BSS=DS:C960	_BSS=DS:C7F2
+bc/src/data/CIDTASM2.ASM	_BSS=DS:C974	_BSS=DS:C806
+bc/src/data/CIDLINES.ASM	_BSS=DS:D460	_BSS=DS:D2F2
+bc/src/data/CIDREST.ASM	-	BC.EXE's 48 bytes behind the heap's variables; here they are in CIDHEAP.ASM
+bc/src/data/CIDSETAC.ASM	_DATA=DS:2ED2	_DATA=DS:868E
+bc/src/data/CIDWORD.ASM	_BSS=DS:A19A	_BSS=DS:9FD8
+bc/src/LONGTEXT.C	seg062:0009	only in BCX.OVY
+bc/src/data/CIDHEAP.ASM	_DATA=DS:2C7A,_BSS=DS:A79C	only in BCX.OVY
+bc/src/data/CIDROOM.ASM	_BSS=DS:A05E	only in BCX.OVY
+xloader/src/ovy/bccx/OVREXMEM.ASM	F00940=seg044:427F,_OVRDATA_=seg112:0000	compilercheck.py
+xloader/src/ovy/bccx/OVRMGR.ASM	F00940=seg044:49D1,_OVRDATA_=seg112:0100	compilercheck.py
+xloader/pm/src/heap/HPINITBK.C	seg044:1A0A	by the order in BC.EXE
+xloader/pm/src/heap/HPSTUBSW.C	seg044:3E86	by the order in BC.EXE
+xloader/pm/src/heap/HPEMSREL.C	seg044:4275	by the order in BC.EXE
+xloader/pm/src/heap/HPSTUBOV.C	seg044:488E	by the order in BC.EXE
+xloader/pm/src/heap/HPSTUBIO.C	seg044:4896	by the order in BC.EXE
+xloader/pm/src/heap/HPDESC.C	seg044:0062
+xloader/pm/src/heap/RNEWNODE.C	seg044:036A
+xloader/pm/src/heap/RRETNDES.C	seg044:039B
+xloader/pm/src/heap/HPNEWPG.C	seg044:03E6
+xloader/pm/src/heap/HPGETITM.C	seg044:048F
+xloader/pm/src/heap/HPPUTITM.C	seg044:04FA
+xloader/pm/src/heap/RHSWAP.C	seg044:05A4
+xloader/pm/src/heap/HPCOPYD.C	seg044:0610
+xloader/pm/src/heap/HPADDFRE.C	seg044:065E
+xloader/pm/src/heap/RHUNLINK.C	seg044:06AB
+xloader/pm/src/heap/RHLINK.C	seg044:06DF
+xloader/pm/src/heap/RHSETCUR.C	seg044:0707
+xloader/pm/src/heap/HPSLICE.C	seg044:074D
+xloader/pm/src/heap/RHFORGET.C	seg044:08BF
+xloader/pm/src/heap/HPEVICT.C	seg044:092D
+xloader/pm/src/heap/HPTAG.C	seg044:0D38
+xloader/pm/src/heap/HPUNTAG.C	seg044:0D6F
+xloader/pm/src/heap/HPRING.C	seg044:0DA6
+xloader/pm/src/heap/HPBNKFRE.C	seg044:0E68
+xloader/pm/src/heap/HPRCLNOD.C	seg044:0F0E
+xloader/pm/src/heap/HPRCLSPC.C	seg044:0F7A
+xloader/pm/src/heap/HPGATHHI.C	seg044:107A
+xloader/pm/src/heap/HPGATHLO.C	seg044:11BC
+xloader/pm/src/heap/HPALLOC.C	seg044:1301
+xloader/pm/src/heap/HPSHRNKN.C	seg044:1467
+xloader/pm/src/heap/HPRESIZH.C	seg044:151C
+xloader/pm/src/heap/HPRESIZE.C	seg044:1574
+xloader/pm/src/heap/HPEXTEND.C	seg044:1979
+xloader/pm/src/heap/HPNEWB5.C	seg044:1B6E
+xloader/pm/src/heap/HPGATHB0.C	seg044:1BAA
+xloader/pm/src/heap/HPSHRNKH.C	seg044:1BE1
+xloader/pm/src/heap/HPSHRINK.C	seg044:1BF4
+xloader/pm/src/heap/HPGROW.C	seg044:1D4F
+xloader/pm/src/heap/HPALLOCB.C	seg044:1DD9
+xloader/pm/src/heap/HPALLOCH.C	seg044:1E48
+xloader/pm/src/heap/HPFREEHB.C	seg044:1EE8
+xloader/pm/src/heap/HPFREETG.C	seg044:1F5C
+xloader/pm/src/heap/RHAPI.C	seg044:2026
+xloader/pm/src/heap/OWNERTAG.C	seg044:2E4F
+xloader/pm/src/heap/HPDEFTAG.C	seg044:2E63
+xloader/pm/src/heap/HPOWNTAG.C	seg044:2E72
+xloader/pm/src/heap/HPHSIZE.C	seg044:2EE7
+xloader/pm/src/heap/HPINBNK5.C	seg044:2F18
+xloader/pm/src/heap/RHINIT.C	seg044:2F4A
+xloader/pm/src/heap/GETSTAT.C	seg044:3030
+xloader/pm/src/heap/HPDISP.C	seg044:30A1
+xloader/pm/src/heap/RT2F09.C	seg044:3290
+xloader/pm/src/heap/HEAPMAIN.C	seg044:32AA
+xloader/pm/src/heap/HPSWPDIS.C	seg044:3E54
+xloader/pm/src/heap/RNOOPS.C	seg044:3E8E
+xloader/pm/src/heap/EMSBANK.C	seg044:3E9C
+xloader/pm/src/heap/HPDOSDEL.C	seg044:491C
+xloader/pm/src/heap/HPDOSCLS.C	seg044:492C
+bc/build/bcxlink/gather/1322/00/INITPOOL.C	ovr257:0000
+bc/build/bcxlink/gather/1322/01/OPPREC.C	ovr257:01AE
+bc/build/bcxlink/gather/1322/02/OPTIONS.C	ovr257:01E0
+bc/build/bcxlink/gather/1322/03/LEXER.C	ovr257:021E
+bc/build/bcxlink/gather/1322/04/SEGNAMES.C	ovr257:02D8
+bc/build/bcxlink/gather/1333/00/UNMANGLE.C	ovr261:0000
+bc/build/bcxlink/gather/13E8/00/STORAGE.C	ovr265:0000
+bc/build/bcxlink/gather/140F/00/CONVERT.C	ovr272:0000
+bc/build/bcxlink/gather/140F/01/EXPRPOOL.C	ovr272:017A
+bc/build/bcxlink/gather/140F/02/SIMPLIFY.C	ovr272:0416
+bc/build/bcxlink/gather/140F/03/CPPSCOPE.C	ovr272:0673
+bc/build/bcxlink/gather/140F/04/PREPROC.C	ovr272:0B51
+bc/build/bcxlink/gather/140F/05/MACROS.C	ovr272:0C37
+bc/build/bcxlink/gather/140F/06/SEGNAMES.C	ovr272:0C64
+bc/build/bcxlink/gather/140F/07/EXPRPOOL.C	ovr272:0CCE
+bc/build/bcxlink/gather/1423/00/TYPESIZE.C	ovr276:0000
+bc/build/bcxlink/gather/1569/00/DRVLINK.C	ovr343:0000
+bc/build/bcxlink/gather/1346/00/CGDRIVER.C	ovr351:0000
+bc/build/bcxlink/gather/1346/01/CGDRIVER.C	ovr351:0120
+bc/build/bcxlink/cdata/CDD0000.ASM	_DATA=DS:0000
+bc/build/bcxlink/cdata/CDD2CE4.ASM	_DATA=DS:2CE4
+bc/build/bcxlink/cdata/CDD2CEC.ASM	_DATA=DS:2CEC
+bc/build/bcxlink/cdata/CDD2DEE.ASM	_DATA=DS:2DEE
+bc/build/bcxlink/cdata/CDD2DF6.ASM	_DATA=DS:2DF6
+bc/build/bcxlink/cdata/CDD37BA.ASM	_DATA=DS:37BA
+bc/build/bcxlink/cdata/CDD38DA.ASM	_DATA=DS:38DA
+bc/build/bcxlink/cdata/CDD3FA6.ASM	_DATA=DS:3FA6
+bc/build/bcxlink/cdata/CDD41AC.ASM	_DATA=DS:41AC
+bc/build/bcxlink/cdata/CDD41B0.ASM	_DATA=DS:41B0
+bc/build/bcxlink/cdata/CDD41BA.ASM	_DATA=DS:41BA
+bc/build/bcxlink/cdata/CDD43E4.ASM	_DATA=DS:43E4
+bc/build/bcxlink/cdata/CDD4499.ASM	_DATA=DS:4499
+bc/build/bcxlink/cdata/CDD46A5.ASM	_DATA=DS:46A5
+bc/build/bcxlink/cdata/CDD4BEB.ASM	_DATA=DS:4BEB
+bc/build/bcxlink/cdata/CDD4E06.ASM	_DATA=DS:4E06
+bc/build/bcxlink/cdata/CDD4F36.ASM	_DATA=DS:4F36
+bc/build/bcxlink/cdata/CDD4FBA.ASM	_DATA=DS:4FBA
+bc/build/bcxlink/cdata/CDD4FBB.ASM	_DATA=DS:4FBB
+bc/build/bcxlink/cdata/CDD4FBC.ASM	_DATA=DS:4FBC
+bc/build/bcxlink/cdata/CDD4FF0.ASM	_DATA=DS:4FF0
+bc/build/bcxlink/cdata/CDD4FF2.ASM	_DATA=DS:4FF2
+bc/build/bcxlink/cdata/CDD5074.ASM	_DATA=DS:5074
+bc/build/bcxlink/cdata/CDD5088.ASM	_DATA=DS:5088
+bc/build/bcxlink/cdata/CDD548C.ASM	_DATA=DS:548C
+bc/build/bcxlink/cdata/CDD563B.ASM	_DATA=DS:563B
+bc/build/bcxlink/cdata/CDD564E.ASM	_DATA=DS:564E
+bc/build/bcxlink/cdata/CDD5656.ASM	_DATA=DS:5656
+bc/build/bcxlink/cdata/CDD56F0.ASM	_DATA=DS:56F0
+bc/build/bcxlink/cdata/CDD5FD8.ASM	_DATA=DS:5FD8
+bc/build/bcxlink/cdata/CDD6040.ASM	_DATA=DS:6040
+bc/build/bcxlink/cdata/CDD6106.ASM	_DATA=DS:6106
+bc/build/bcxlink/cdata/CDD6108.ASM	_DATA=DS:6108
+bc/build/bcxlink/cdata/CDD6250.ASM	_DATA=DS:6250
+bc/build/bcxlink/cdata/CDD6258.ASM	_DATA=DS:6258
+bc/build/bcxlink/cdata/CDD6266.ASM	_DATA=DS:6266
+bc/build/bcxlink/cdata/CDD62C8.ASM	_DATA=DS:62C8
+bc/build/bcxlink/cdata/CDD62D0.ASM	_DATA=DS:62D0
+bc/build/bcxlink/cdata/CDD633E.ASM	_DATA=DS:633E
+bc/build/bcxlink/cdata/CDD6438.ASM	_DATA=DS:6438
+bc/build/bcxlink/cdata/CDD6478.ASM	_DATA=DS:6478
+bc/build/bcxlink/cdata/CDD64AE.ASM	_DATA=DS:64AE
+bc/build/bcxlink/cdata/CDD6520.ASM	_DATA=DS:6520
+bc/build/bcxlink/cdata/CDD6522.ASM	_DATA=DS:6522
+bc/build/bcxlink/cdata/CDD652A.ASM	_DATA=DS:652A
+bc/build/bcxlink/cdata/CDD65AD.ASM	_DATA=DS:65AD
+bc/build/bcxlink/cdata/CDD65EE.ASM	_DATA=DS:65EE
+bc/build/bcxlink/cdata/CDD8246.ASM	_DATA=DS:8246
+bc/build/bcxlink/cdata/CDD831A.ASM	_DATA=DS:831A
+bc/build/bcxlink/cdata/CDD841E.ASM	_DATA=DS:841E
+bc/build/bcxlink/cdata/CDBABCA.ASM	_BSS=DS:ABCA
+bc/build/bcxlink/cdata/CDBAC54.ASM	_BSS=DS:AC54
+bc/build/bcxlink/cdata/CDBAFF4.ASM	_BSS=DS:AFF4
+bc/build/bcxlink/cdata/CDBB7F8.ASM	_BSS=DS:B7F8
+bc/build/bcxlink/cdata/CDBB7FA.ASM	_BSS=DS:B7FA
+bc/build/bcxlink/cdata/CDBB7FC.ASM	_BSS=DS:B7FC
+bc/build/bcxlink/cdata/CDBB80E.ASM	_BSS=DS:B80E
+bc/build/bcxlink/cdata/CDBB8CE.ASM	_BSS=DS:B8CE
+bc/build/bcxlink/cdata/CDBC95C.ASM	_BSS=DS:C95C
+bc/build/bcxlink/cdata/CDBC964.ASM	_BSS=DS:C964
+bc/build/bcxlink/cdata/CDBC97C.ASM	_BSS=DS:C97C
+bc/build/bcxlink/cdata/CDBC984.ASM	_BSS=DS:C984
+bc/build/bcxlink/cdata/CDBD2AE.ASM	_BSS=DS:D2AE
+bc/build/bcxlink/cdata/CDBD352.ASM	_BSS=DS:D352
+bc/build/bcxlink/cdata/CDBD35E.ASM	_BSS=DS:D35E
+bc/build/bcxlink/cdata/CDBD428.ASM	_BSS=DS:D428
+bc/build/bcxlink/cdata/CDBD442.ASM	_BSS=DS:D442
+bc/build/bcxlink/cdata/CDBD462.ASM	_BSS=DS:D462
+bc/build/bcxlink/cdata/CDBD486.ASM	_BSS=DS:D486
+bc/build/bcxlink/cdata/CDBD488.ASM	_BSS=DS:D488
+bc/build/bcxlink/cdata/CDBD4BE.ASM	_BSS=DS:D4BE
+bc/build/bcxlink/cdata/CDBD6C6.ASM	_BSS=DS:D6C6
+bc/build/bcxlink/cdata/CDBD6CA.ASM	_BSS=DS:D6CA
+bc/build/bcxlink/cdata/CDBD6CE.ASM	_BSS=DS:D6CE
+bc/build/bcxlink/cdata/CDBD6DA.ASM	_BSS=DS:D6DA
+bc/build/bcxlink/cdata/CDBD74A.ASM	_BSS=DS:D74A

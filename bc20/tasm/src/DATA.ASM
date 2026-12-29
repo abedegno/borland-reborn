@@ -36,10 +36,11 @@ DGROUP	group	DATA,BSS,STK
 	public	TXT_BIT_SIZE_ALIGN_COMBINE, TXT_CREF_DEFINED_AT, TXT_SYMBOL_TABLE, TXT_ERROR_SUMMARY
 	public	TXT_DASHES, TXT_EXTERN, TXT_TEXT, TXT_ALIAS, TXT_ABS, TXT_NEAR, TXT_STRUCT, TXT_NUMBER
 	public	TYPE_SIZE_TABLE, DEBUG_TYPE_INDEXES, DEBUG_PROC_TYPE_INDEXES, DEBUG_PASCAL_PROC_TYPE_INDEXES
+	public	POWERS_OF_2
 	public	POWERS_OF_TEN, POWERS_OF_16, POWERS_OF_8, CHAR_CLASSES, LEX_CHAR_HANDLERS, NUL_TEXT
 	public	COMMAND_LINE_TEXT, MESSAGE_FRAGMENTS, ERROR_MESSAGES, WARNING_PREFIX, ERROR_PREFIX
 	public	FATAL_PREFIX, COLON_SPACE_TEXT, BY_TEXT, H_BYTES_TEXT, DEBUG_STREAM_HANDLERS
-	public	DEBUG_STREAM_DATA, PREDEFINED_TYPE_RECORDS, FIXUP_LOCATION_TYPES, FLOAT_POWERS
+	public	FIXUP_METHODS, PREDEFINED_TYPE_RECORDS, FIXUP_LOCATION_TYPES, FLOAT_POWERS
 	public	REAL_POS_POWERS, DOT_TYPE_NAME, SIZE_CODES_BY_TYPE, SIZE_CODES_SPECIAL, TYPE_NAME_VALUES
 	public	MOV_SPECIAL_OPCODES, SEGMENT_PREFIXES, FPU_SEG_FIXUPS_1, FPU_SEG_FIXUPS_2, ADDR_REG_CODES
 	public	ADDR_RM_CODES, OPERAND_TEXT_HANDLERS, TERM_KIND_HANDLERS, PROCBEGIN_NAME, PROCEND_NAME
@@ -101,7 +102,7 @@ DGROUP	group	DATA,BSS,STK
 	public	ERROR_LIST_HEAD, ERROR_LIST_TAIL, ERROR_MERGE_POS, NEXT_LISTED_ERROR, ERROR_PRINT_ROUTINE
 	public	MESSAGES_TO_REPORT, ERRORS_TO_REPORT, ERROR_LINE, OBJ_ITEM_HEAD, OBJ_ITEM_TAIL
 	public	SORTED_SEGMENT_HEAD, SORTED_SEGMENT_TAIL, NEXT_TYPE_INDEX, OBJ_POOL_SEG, OBJ_POOL_LEFT
-	public	OBJ_DATA_BLOCK, DEBUG_STREAM_BLOCK, LINE_SOURCE_FILE, LINE_SEGMENT, LINE_GROUP, LINE_OFFSET
+	public	DEBUG_ENTRY_BLOCK, LINE_STREAM_BLOCK, LINE_SOURCE_FILE, LINE_SEGMENT, LINE_GROUP, LINE_OFFSET
 	public	LINE_NUMBER, LINES_RECORD_OPEN, THEADR_TEXT_PTR, KIND_ITEM_WRITTEN, LIDATA_RECORD_OPEN
 	public	DATA_SEGMENT_INDEX, DATA_OFFSET, DATA_RUN_START, DATA_RUN_END, LIDATA_BLOCK_HEADER
 	public	LIDATA_LEAF_HEADER, OBJ_BUFFER_SIZE, COMDEF_LENGTH, COMDEF_DATA_TYPE, PENDING_RECORD_TYPE
@@ -113,13 +114,13 @@ DGROUP	group	DATA,BSS,STK
 	public	SOURCE_LINE_NUMBER, LOCATION_COUNTER, LINE_START_LOCATION, LOCAL_SCOPE_PROC, LINE_SOURCE
 	public	MODE_FLAGS, CURRENT_SEGMENT, LOCAL_PREFIX, WARNING_FLAGS, LINE_START_ANON_LABEL
 	public	RADIX_AND_STACK_FLAGS, MODEL_AND_LANGUAGE, SCOPE_START_SOURCE, SCOPE_START_LINE
-	public	USES_REGISTERS, PROC_ARG_SIZE, PROC_LOCAL_SIZE, CURRENT_DATA_LIST, UNION_START_LOCATION
-	public	STRUC_MAX_MEMBER_SIZE, LOCAL_NAME_COUNTER, CURRENT_STRUCTURE, CURRENT_PROC, LISTING_FLAGS
+	public	USES_REGISTERS, PROC_ARG_SIZE, PROC_LOCAL_SIZE, CURRENT_DATA_LIST, STRUC_START_LOCATION
+	public	STRUC_SIZE_SO_FAR, LOCAL_NAME_COUNTER, CURRENT_STRUCTURE, CURRENT_PROC, LISTING_FLAGS
 	public	ANON_LABEL_COUNTER, TITLE_LENGTH, USES_COUNT, LOCATION_LISTED, END_SEEN, STRUC_IS_UNION
 	public	LISTCTL_DEPTH, PROC_LANGUAGE_FLAGS, MODEL_PROLOG_TYPE, STARTUP_SEEN, COND_DEPTH
 	public	COND_FALSE_LEVEL, COND_TRUE_LEVEL, PREFIX_EMITTED, SIMPLIFIED_SEG_DEPTH, PAGE_TITLE
 	public	PASS_LIST_HEAD, PASS_BLOCK_NEXT, PASS_BLOCK_PARAS_LEFT, PASS_LINE_ROUTINE, PASS_STOP_ROUTINE
-	public	PASS_TAIL_LINK, PASS_LAST_STATE_ENTRY, PASS_STATE_LINE, PASS_EXPECTED_LOCATION
+	public	PASS_TAIL_LINK, PASS_LAST_STATE_ENTRY, PASS_STATE_SOURCE, PASS_EXPECTED_LOCATION
 	public	GENERATED_LINE, NUMBER_BUFFER, STRING_VALUE, OLD_DIVIDE_VECTOR, NUMBER_COPY
 	public	DIVIDE_OVERFLOW_FLAG, NUMBER_NEGATIVE, LEFT_OPERAND, MIDDLE_OPERAND, RIGHT_OPERAND
 	public	DEST_WRITTEN_FLAG, DEFAULT_SEGMENT_REG, FIRST_REGISTER_SYMBOL, FIRST_TYPE_SYMBOL
@@ -198,11 +199,11 @@ DGROUP	group	DATA,BSS,STK
 	extrn	DIR_RECORD:near, DIR_REPT:near, DIR_SEGMENT:near, DIR_SMART:near, DIR_STACK:near
 	extrn	DIR_STARTUPCODE:near, DIR_STRUC:near, DIR_SUBTTL:near, DIR_TITLE:near, DIR_UDATASEG:near
 	extrn	DIR_UFARDATA:near, DIR_UNION:near, DIR_USES:near, DIR_WARN:near, EMIT_DUP_DEFAULTS:near
-	extrn	EMIT_STRUC_MEMBER:near, EMIT_UNION_MEMBER:near, ENDS_STATEMENT:near, EPILOG_NORMAL:near
+	extrn	EMIT_DATA_MEMBER:near, EMIT_NESTED_STRUCTURE:near, ENDS_STATEMENT:near, EPILOG_NORMAL:near
 	extrn	EPILOG_ODDFAR:near, EPILOG_ODDNEAR:near, EPILOG_WINDOWS:near, ERROR_STRUCT_OVERRIDE:near
 	extrn	HEADING_MACROS:near, HEADING_RECORDS:near, HEADING_SEGMENTS:near, HEADING_STRUCTURES:near
 	extrn	INIT_ADDRESS:near, INIT_ADDRESS_VALUE:near, INIT_COPY_VALUE:near, INIT_DATA_VALUE:near
-	extrn	INIT_RESERVED:near, INIT_DUP_BLOCK:near, INIT_DUP_VALUE:near, INIT_UNION_DEFAULT:near
+	extrn	INIT_RESERVED:near, INIT_DUP_BLOCK:near, INIT_DUP_VALUE:near, INIT_NESTED_STRUCTURE:near
 	extrn	INS_AAA:near, INS_AAD:near, INS_AAM:near, INS_AAS:near, INS_ADC:near, INS_ADD:near
 	extrn	INS_AND:near, INS_ARPL:near, INS_BOUND:near, INS_BSF:near, INS_BSR:near, INS_BSWAP:near
 	extrn	INS_BT:near, INS_BTC:near, INS_BTR:near, INS_BTS:near, INS_CALL:near, INS_CBW:near
@@ -279,8 +280,8 @@ DGROUP	group	DATA,BSS,STK
 	extrn	SEGATTR_EXECONLY:near, SEGATTR_EXECREAD:near, SEGATTR_MEMORY:near, SEGATTR_MEMPAGE:near
 	extrn	SEGATTR_PAGE:near, SEGATTR_PARA:near, SEGATTR_PRIVATE:near, SEGATTR_PUBLIC:near
 	extrn	SEGATTR_READONLY:near, SEGATTR_READWRITE:near, SEGATTR_STACK:near, SEGATTR_USE16:near
-	extrn	SEGATTR_USE32:near, SEGATTR_VIRTUAL:near, SEGATTR_WORD:near, SKIP_INIT_STRUC:near
-	extrn	SKIP_INIT_UNION:near, SKIP_INIT_VALUE:near, STACKOPT_FARSTACK:near, STACKOPT_NEARSTACK:near
+	extrn	SEGATTR_USE32:near, SEGATTR_VIRTUAL:near, SEGATTR_WORD:near, SKIP_DATA_MEMBER:near
+	extrn	SKIP_NESTED_STRUCTURE:near, SKIP_INIT_VALUE:near, STACKOPT_FARSTACK:near, STACKOPT_NEARSTACK:near
 	extrn	STOP_MEMBER_WALK:near, STREAM_BEGIN_SCOPE:near, STREAM_COMMENT:near, STREAM_COMMENT_END:near
 	extrn	STREAM_END_SCOPE:near, STREAM_LINE:near, STREAM_LINE_STEP:near, STREAM_STATIC_SYMBOL:near
 	extrn	STREAM_STACK_SYMBOL:near, STREAM_TYPE_NAME:near, STRUC_HAS_DATA:near, SYMTAB_ALIAS:near
@@ -289,7 +290,7 @@ DGROUP	group	DATA,BSS,STK
 	extrn	SYMTAB_TEXT:near, TERM_BRACKET:near, TERM_DIGIT_NAME:near, TERM_EQUALS_VALUE:near
 	extrn	TERM_EQU_VALUE:near, TERM_EXTERNAL:near, TERM_LENGTH:near, TERM_MASK:near
 	extrn	TERM_NEAR_LABEL:near, TERM_OFFSET:near, TERM_PAREN:near, TERM_RECORD:near
-	extrn	TERM_RECORD_FIELD:near, TERM_REGISTER_KIND:near, TERM_SEG:near, TERM_SEGMENT_NAME:near
+	extrn	TERM_RECORD_FIELD:near, TERM_TYPE_OR_MACRO_NAME:near, TERM_SEG:near, TERM_SEGMENT_NAME:near
 	extrn	TERM_SEGMENT_OR_GROUP:near, TERM_SIZE:near, TERM_STRUCTURE:near, TERM_STRUC_MEMBER:near
 	extrn	TERM_THIS:near, TERM_UNDEFINED:near, TERM_WIDTH:near, TYPE_BYTE:near, TYPE_CODEPTR:near
 	extrn	TYPE_DATAPTR:near, TYPE_DWORD:near, TYPE_FAR:near, TYPE_NEAR:near, TYPE_PROC:near
@@ -987,15 +988,15 @@ BY_TEXT	db	' by ', 0
 H_BYTES_TEXT	db	'h bytes', 0
 	db	0
 
-; DEBUG_STREAM_HANDLERS: the writer of each kind of debug stream entry (object items of kind 5),
-; by the entry's first byte (WRITE_DEBUG_STREAMS): ?DEBUG C comment bytes and their
-; end, line numbers, scope begin and end (PROC/ENDP, ?DEBUG B/E), and three kinds of local symbol
-; records. The 14 bytes at DEBUG_STREAM_DATA after it are the table OBJ_WRITE_FIXUP
-; and OBJ_WRITE_MODEND read with XLAT by an object item's kind.
+; DEBUG_STREAM_HANDLERS: the writer of each kind of debug stream entry (object items of kind
+; OBJK_DEBUG_STREAM), by the entry's first byte (WRITE_DEBUG_STREAMS): ?DEBUG C comment bytes and
+; their end, line numbers, scope begin and end (PROC/ENDP, ?DEBUG B/E), and three kinds of local
+; symbol records. The 14 bytes at FIXUP_METHODS after it are the table OBJ_WRITE_FIXUP and
+; OBJ_WRITE_MODEND read with XLAT by an object item's kind.
 DEBUG_STREAM_HANDLERS	dw	offset STREAM_COMMENT, offset STREAM_COMMENT_END, offset STREAM_LINE, offset STREAM_LINE_STEP
 	dw	offset STREAM_BEGIN_SCOPE, offset STREAM_END_SCOPE, offset STREAM_STATIC_SYMBOL, offset STREAM_STACK_SYMBOL
 	dw	offset STREAM_TYPE_NAME
-DEBUG_STREAM_DATA	dw	0, 0, 0, 0, 0, 1, 202h	; (*1)
+FIXUP_METHODS	dw	0, 0, 0, 0, 0, 1, 202h	; (*1)
 
 ; PREDEFINED_TYPE_RECORDS: Address and length pairs of the compile parameter texts.
 PREDEFINED_TYPE_RECORDS	dw	DGROUP:PREDEFINED_TYPE_18, 4, DGROUP:PREDEFINED_TYPE_19, 5, DGROUP:PREDEFINED_TYPE_1A, 5
@@ -1066,8 +1067,8 @@ SIZE_CODES_BY_TYPE	db	0, 1, 2, 0, 3, 0, 5, 0, 4, 0, 6
 SIZE_CODES_SPECIAL	db	8, 9
 
 ; TYPE_NAME_VALUES: The value of each type name symbol as a term (TYPE_NAMES, indexed from
-; FIRST_TYPE_SYMBOL by TERM_REGISTER_KIND and TERM_UNDEFINED): BYTE 1, WORD 2, DWORD 4, QWORD 8,
-; PWORD 6, FWORD 6, TBYTE 10, NEAR 0FFFFh, FAR 0FFFEh, ? 0.
+; FIRST_TYPE_SYMBOL by TERM_TYPE_OR_MACRO_NAME and TERM_UNDEFINED): BYTE 1, WORD 2, DWORD 4, QWORD
+; 8, PWORD 6, FWORD 6, TBYTE 10, NEAR 0FFFFh, FAR 0FFFEh, ? 0.
 TYPE_NAME_VALUES	dw	1, 2, 4, 8, 6, 6, 0Ah, 0FFFFh, 0FFFEh, 0
 
 ; MOV_SPECIAL_OPCODES: The 0F opcodes MOV uses for control, debug and test registers.
@@ -1095,11 +1096,11 @@ OPERAND_TEXT_HANDLERS	dw	offset WRITE_OFFSET_OPERAND, offset WRITE_OFFSET_OPERAN
 	dw	offset WRITE_OFFSET_OPERAND
 
 ; TERM_KIND_HANDLERS: The term handler for each kind of symbol.
-TERM_KIND_HANDLERS	dw	offset TERM_UNDEFINED, offset TERM_REGISTER_KIND, offset TERM_REGISTER_KIND
+TERM_KIND_HANDLERS	dw	offset TERM_UNDEFINED, offset TERM_TYPE_OR_MACRO_NAME, offset TERM_TYPE_OR_MACRO_NAME
 	dw	offset TERM_STRUCTURE, offset TERM_STRUC_MEMBER, offset TERM_SEGMENT_OR_GROUP
-	dw	offset TERM_SEGMENT_OR_GROUP, offset TERM_REGISTER_KIND, offset TERM_EQUALS_VALUE
+	dw	offset TERM_SEGMENT_OR_GROUP, offset TERM_TYPE_OR_MACRO_NAME, offset TERM_EQUALS_VALUE
 	dw	offset TERM_EXTERNAL, offset TERM_RECORD_FIELD, offset TERM_DIGIT_NAME, offset TERM_EQU_VALUE
-	dw	offset TERM_RECORD, offset TERM_REGISTER_KIND, offset TERM_NEAR_LABEL, offset TERM_SEGMENT_NAME
+	dw	offset TERM_RECORD, offset TERM_TYPE_OR_MACRO_NAME, offset TERM_NEAR_LABEL, offset TERM_SEGMENT_NAME
 
 ; PROCBEGIN_NAME: The names of the source records the generated lines are read from: PROCBEGIN
 ; (entry code), PROCEND (exit code), STARTUP (STARTUPCODE), END (END @Startup).
@@ -1259,7 +1260,7 @@ DATA_VALUE_HANDLERS	dw	offset DATA_DEBUG_TYPE, offset DATA_DEBUG_NEAR_PTR, offse
 ; MEMBER_INIT_ROUTINES: FOR_EACH_MEMBER's routines that initialize a structure from a "<...>" list,
 ; by entry kind: DUP block, data bytes, reserved room, fixup, nested structure
 MEMBER_INIT_ROUTINES	dw	offset INIT_DUP_BLOCK
-	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset INIT_UNION_DEFAULT
+	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset INIT_NESTED_STRUCTURE
 ; MEMBER_VALUE_ROUTINES: the same for a DUP block given a value
 MEMBER_VALUE_ROUTINES	dw	offset INIT_DUP_VALUE, offset INIT_DATA_VALUE, offset INIT_DATA_VALUE
 	dw	offset INIT_ADDRESS_VALUE, offset STOP_MEMBER_WALK
@@ -1271,15 +1272,15 @@ MEMBER_SIZE_ROUTINES	dw	offset MEMBER_SIZE_DUP
 STRUC_DEFAULT_ROUTINES	dw	offset EMIT_DUP_DEFAULTS, offset INIT_COPY_VALUE
 	dw	offset INIT_RESERVED, offset INIT_ADDRESS, offset STOP_MEMBER_WALK
 ; MEMBER_EMIT_ROUTINES: the same for writing the members that have no initializer
-MEMBER_EMIT_ROUTINES	dw	offset EMIT_STRUC_MEMBER
-	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset EMIT_UNION_MEMBER
+MEMBER_EMIT_ROUTINES	dw	offset EMIT_DATA_MEMBER
+	dw	offset INIT_COPY_VALUE, offset INIT_RESERVED, offset INIT_ADDRESS, offset EMIT_NESTED_STRUCTURE
 ; MEMBER_SKIP_ROUTINES: the same for passing over an initializer
 MEMBER_SKIP_ROUTINES	dw	offset SKIP_INIT_VALUE, offset SKIP_INIT_VALUE, offset SKIP_INIT_VALUE
 	dw	offset INIT_ADDRESS_VALUE, offset STOP_MEMBER_WALK
 ; NESTED_SKIP_ROUTINES: the same for passing over the initializer of a nested structure
-NESTED_SKIP_ROUTINES	dw	offset SKIP_INIT_STRUC
+NESTED_SKIP_ROUTINES	dw	offset SKIP_DATA_MEMBER
 	dw	offset CONTINUE_MEMBER_WALK, offset CONTINUE_MEMBER_WALK, offset CONTINUE_MEMBER_WALK
-	dw	offset SKIP_INIT_UNION
+	dw	offset SKIP_NESTED_STRUCTURE
 ; MEMBER_DATA_ROUTINES: the same for asking if a member holds data
 MEMBER_DATA_ROUTINES	dw	offset STRUC_HAS_DATA, offset MEMBER_HAS_DATA, offset MEMBER_HAS_NO_DATA
 	dw	offset MEMBER_HAS_DATA, offset STRUC_HAS_DATA
@@ -1290,9 +1291,9 @@ BLANK_TEXT	dw	20h
 ALIGN_CHECK_HANDLERS	dw	offset ALIGN_CHECK_NONE, offset ALIGN_CHECK_BYTE, offset ALIGN_CHECK_WORD
 	dw	offset ALIGN_CHECK_DWORD, offset ALIGN_CHECK_DWORD
 
-; FRAME_ITEM_HANDLERS: The debug type of an ARG or LOCAL item (DEFINE_FRAME_ITEM
-; (*1)) by its pointer kind (ITEM_PTR_KIND): the plain type, or a near, far, near 32-bit or far
-; 48-bit pointer to ITEM_PTR_TARGET_TYPE; each handler returns the type index in BX.
+; FRAME_ITEM_HANDLERS: The debug type of an ARG or LOCAL item (DEFINE_FRAME_ITEM (*1)) by its
+; pointer kind (ITEM_PTR_KIND): the plain type, or a near, far, near 32-bit or far 48-bit pointer to
+; ITEM_PTR_TARGET_TYPE; each handler returns the type index in BX.
 FRAME_ITEM_HANDLERS	dw	offset NAMED_DEBUG_TYPE, offset NAMED_DEBUG_NEAR_PTR, offset NAMED_DEBUG_FAR_PTR
 	dw	offset NAMED_DEBUG_NEAR32_PTR, offset NAMED_DEBUG_FAR32_PTR
 
@@ -1984,10 +1985,11 @@ SORTED_SEGMENT_TAIL	dw	?	; Last of the segment items sorted by name for the /a o
 NEXT_TYPE_INDEX	dw	?	; Next debug type index to give out.
 OBJ_POOL_SEG	dw	?	; Next free paragraph of the object item pool.
 OBJ_POOL_LEFT	dw	?	; Paragraphs left in the object item pool.
-; OBJ_DATA_BLOCK: Open block (object item kind 5) of the debug entry stream: ?DEBUG records, scope
-; begin/end, local symbols and ?DEBUG L lines (OBJ_DATA_ROOM; WRITE_DEBUG_STREAMS).
-OBJ_DATA_BLOCK	dw	?
-DEBUG_STREAM_BLOCK	dw	?	; Open debug stream block where line entries are noted.
+; DEBUG_ENTRY_BLOCK: Open block (object item kind OBJK_DEBUG_STREAM) of the debug entry stream:
+; ?DEBUG records, scope begin/end, local symbols and ?DEBUG L lines (DEBUG_ENTRY_ROOM;
+; WRITE_DEBUG_STREAMS).
+DEBUG_ENTRY_BLOCK	dw	?
+LINE_STREAM_BLOCK	dw	?	; Open debug stream block where line entries are noted.
 LINE_SOURCE_FILE	dw	?	; Source file item of the last line number noted or written.
 LINE_SEGMENT	dw	?	; Segment of the current line number record.
 LINE_GROUP	dw	?	; Group of the current line number record.
@@ -2075,8 +2077,8 @@ PROC_LOCAL_SIZE	dd	?	; Size of the current procedure's local variables, low word
 ; CURRENT_DATA_LIST: Data list of the current segment, structure or DUP block that emitted data goes
 ; to.
 CURRENT_DATA_LIST	dw	?
-UNION_START_LOCATION	dd	?	; Location where the current structure or union member block started.
-STRUC_MAX_MEMBER_SIZE	dd	?	; Largest member size seen in the structure or union being defined.
+STRUC_START_LOCATION	dd	?	; Location where the current structure or union member block started.
+STRUC_SIZE_SO_FAR	dd	?	; Size so far (the furthest end reached) of the structure or union being defined.
 LOCAL_NAME_COUNTER	dw	?	; Counter for the generated ?? names of macro LOCAL symbols.
 CURRENT_STRUCTURE	dw	?	; Symbol of the structure being defined, zero outside a structure.
 CURRENT_PROC	dw	?	; Symbol of the open procedure.
@@ -2114,9 +2116,9 @@ PASS_TAIL_LINK	dd	?
 ; PASS_LAST_STATE_ENTRY: Segment of the last pass list entry that holds a full copy of the assembly
 ; state.
 PASS_LAST_STATE_ENTRY	dw	?
-; PASS_STATE_LINE: Source line word taken from the last state entry, compared with the current line
+; PASS_STATE_SOURCE: Source record taken from the last state entry, compared with the current source
 ; when replaying.
-PASS_STATE_LINE	dw	?
+PASS_STATE_SOURCE	dw	?
 ; PASS_EXPECTED_LOCATION: Location counter the last pass reached after this line, checked by
 ; PASS_COMPARE_LOCATION.
 PASS_EXPECTED_LOCATION	dd	?

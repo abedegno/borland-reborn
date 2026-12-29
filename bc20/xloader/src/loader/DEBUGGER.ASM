@@ -169,7 +169,7 @@ expected	DW	EXPECT_NONE
 inExec		DB	0
 breakFlags	DB	0
 
-lineFound	DW	0, 0			; line and file, from lookUpLine
+lineFound	DW	0, 0			; file and line, from lookUpLine
 lineStart	DW	0, 0			; its code, with the paragraph where it is
 lineSize	DW	0
 lineEnd		DW	0
@@ -392,7 +392,7 @@ sendRegisters:
 	add	sp, 0Eh
 	retf
 
-; function 1000h: AX the way to step, ES:DI the user's traps, CX how many.  AX and DX are the line and file where the program has
+; function 1000h: AX the way to step, ES:DI the user's traps, CX how many.  AX and DX are the file and line where the program has
 ; stopped, CX the number of the trap.  BX is 0; it is the number of a request when the loader asks something meanwhile
 serveRun:
 	mov	si, offset served
@@ -447,8 +447,8 @@ trapsAt		EQU	<dword ptr [bp+8]>
 trapCount	EQU	<word ptr [bp+0Ch]>
 
 ; runUntilStop(int count, struct trap far *traps, int how): pascal.
-; The program goes on where it is stopped.  Gives the line and file where it stops; line 0 with file -1 when the line has too
-; much code for the plan, line 0 with the exit code when the program has ended, a line below 0 after Ctrl-Break.
+; The program goes on where it is stopped.  Gives the file and line where it stops; file 0 with line -1 when the line has too
+; much code for the plan, file 0 with the exit code when the program has ended, a file below 0 after Ctrl-Break.
 ; CX is the number of the trap that stopped it, from 1, or 0 for a step.
 runUntilStop:
 	push	bp
@@ -525,7 +525,7 @@ runUntilStop:
 	call	planLine
 	jae	@@planDone
 
-; the tables are full (addStepTrap): line 0, file -1
+; the tables are full (addStepTrap): file 0, line -1
 noStep	label	near
 	call	clearUserTraps
 	mov	sp, ownSP
@@ -1185,7 +1185,7 @@ passStepTrap:
 @@trapPassed:
 	ret
 
-; The program has stopped: at a step trap?  Carry: no.  Zero flag: yes, and it goes on.  Else AX, DX are the line and file
+; The program has stopped: at a step trap?  Carry: no.  Zero flag: yes, and it goes on.  Else AX, DX are the file and line
 atStepTrap:
 	mov	cx, stepTrapCount
 	jcxz	@@notStepTrap
@@ -1241,7 +1241,7 @@ atStepTrap:
 @@byteBack:
 	pop	ds
 
-; what to do at a step trap of the kind BX (trapActions).  Zero flag: the program goes on.  Else AX, DX are the line and file
+; what to do at a step trap of the kind BX (trapActions).  Zero flag: the program goes on.  Else AX, DX are the file and line
 doTrap:
 	shl	bx, 1	; stopAgain calls it, with BX the kind
 	jmp	trapActions[bx]
@@ -1434,8 +1434,8 @@ clearStepTraps:
 @@stepTrapsCleared:
 	ret
 
-; leaveDebugger(int code): the program has ended.  Goes back to the caller of runUntilStop, with line 0 and the exit code as
-; file, or line -1 after Ctrl-Break
+; leaveDebugger(int code): the program has ended.  Goes back to the caller of runUntilStop, with file 0 and the exit code as
+; line, or file -1 after Ctrl-Break
 leaveDebugger:
 	push	bp
 	mov	bp, sp

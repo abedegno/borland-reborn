@@ -79,9 +79,8 @@ ADD_INCLUDE_PATH:	mov	ax, 1
 @@2:	mov	word ptr ds:[INCLUDE_PATH_HEAD], dx
 	retf
 ; FIND_INCLUDE: find the include file named at BX (CX long) and return BX = INCLUDE_FILE_PATH, the
-; path to
-; open: a name with a drive or directory (":", "\" or "/") is tried as given first, then its last
-; part in each include directory (INCLUDE_PATH_HEAD, FIND_FIRST); a bare name is tried in the
+; path to open: a name with a drive or directory (":", "\" or "/") is tried as given first, then its
+; last part in each include directory (INCLUDE_PATH_HEAD, FIND_FIRST); a bare name is tried in the
 ; include directories only; when none is found INCLUDE_FILE_PATH holds the name as given. Nothing is
 ; opened here.
 FIND_INCLUDE:	push	bx
@@ -218,7 +217,7 @@ BEGIN_SOURCE_FILE:	call	FIND_EARLIER_SOURCE
 	mov	cx, ax
 	mov	dx, ax
 	call	SOURCE_SEEK_LINE
-	jmp	short short @@2
+	jmp	short @@2
 @@1:	mov	di, bx
 	push	ds
 	pop	es
@@ -265,8 +264,8 @@ BEGIN_SOURCE_FILE:	call	FIND_EARLIER_SOURCE
 ; PUSH_SOURCE: a text source (kind 1: a macro expansion or generated lines) named at ES:DI (CX
 ; bytes), made the next source (NEXT_SOURCE) to receive the lines QUEUE_TEXT_LINE queues and to
 ; become current at START_QUEUED_TEXT, the current one kept to return to; COND_DEPTH and
-; COND_TRUE_LEVEL are saved in it (+16h, +17h) for END_MACRO_SOURCE. In a later pass the earlier
-; pass's record is used again, its old text freed.
+; COND_TRUE_LEVEL are saved in it (SRC_FILE_INDEX, SRC_FILE_INDEX_HIGH) for END_MACRO_SOURCE. In a
+; later pass the earlier pass's record is used again, its old text freed.
 PUSH_SOURCE:	mov	bx, es
 	mov	si, cx
 	call	FIND_EARLIER_SOURCE
@@ -276,7 +275,7 @@ PUSH_SOURCE:	mov	bx, es
 	call	FREE_SOURCE_BLOCKS
 	mov	byte ptr es:[SRC_KIND], SRCF_TEXT_IN_MEMORY
 	mov	word ptr es:[SRC_LINE], 0
-	jmp	short short @@2
+	jmp	short @@2
 @@1:	mov	ax, si
 	mov	cx, ax
 	mov	si, di
@@ -379,8 +378,7 @@ END_MACRO_SOURCE:	mov	es, word ptr ds:[READ_SOURCE_SEGMENT]
 @@1:	mov	cx, E_ONLY_IN_MACRO
 	jmp	ERROR_REPORT_FAR
 ; RECLAIM_SOURCE_BLOCK: RECLAIM_MEMORY's step: the oldest buffered source's buffer given back (not
-; the one being
-; read unless its block is over 20h); carry when there is none.
+; the one being read unless its block is over 20h); carry when there is none.
 RECLAIM_SOURCE_BLOCK:	mov	cx, word ptr ds:[BUFFERED_SOURCE_HEAD]
 	jcxz	@@3
 	mov	es, cx
@@ -546,8 +544,8 @@ FOR_EACH_SOURCE_FILE:	mov	word ptr ds:[SOURCE_FILE_CALLBACK], si
 	jmp	@@1
 @@3:	retf
 ; COMPARE_SOURCE_POSITIONS: compare two places in the source, each a context (DX, DI: a file or
-; macro expansion, nested through +0Ch, its line at +4) and a line (AX, CX); for different
-; contexts they are compared at their common depth.
+; macro expansion, nested through SRC_PARENT, its line SRC_PARENT_LINE) and a line (AX, CX); for
+; different contexts they are compared at their common depth.
 COMPARE_SOURCE_POSITIONS:	cmp	dx, di
 	jne	@@2
 	cmp	ax, cx
@@ -613,9 +611,9 @@ COMPARE_SOURCE_POSITIONS:	cmp	dx, di
 ; READ_LINE: the next line of the source context ES into DI (CX at most), its line feed made a
 ; carriage return, reading the next block of the file when needed. In MASM51 mode (MODEF_NOMASM51
 ; clear) a line ending in "\" is joined to the next; a longer line gives "Line too long -
-; truncating" (25h). At the end of a nested source (an included file, a macro) carry is set and its
-; parent resumed at its place; at the end of the outermost one, "Unexpected end of file encountered"
-; (E_UNEXPECTED_END_OF_FILE).
+; truncating" (E_LINE_TOO_LONG). At the end of a nested source (an included file, a macro) carry is
+; set and its parent resumed at its place; at the end of the outermost one, "Unexpected end of file
+; encountered" (E_UNEXPECTED_END_OF_FILE).
 READ_LINE:	mov	ax, word ptr es:[SRC_BUFFER]
 	and	ax, ax
 	je	@@5
@@ -783,7 +781,7 @@ NEXT_TEXT_BLOCK:	mov	cx, word ptr ds:[TBLK_NEXT]
 @@2:	pop	di
 	pop	es
 	ret
-; SOURCE_DEPTH: AX = how deep the source context ES is nested (its parents through +0Ch).
+; SOURCE_DEPTH: AX = how deep the source context ES is nested (its parents through SRC_PARENT).
 SOURCE_DEPTH:	xor	ax, ax
 @@1:	mov	bx, word ptr es:[SRC_PARENT]
 	and	bx, bx
@@ -797,10 +795,10 @@ SOURCE_DEPTH:	xor	ax, ax
 ; by SOURCE_REOPEN), the block being filled at TEXT_QUEUE_SEG: RESET aims the chain at the source
 ; ES's SRC_BLOCKS (nothing freed); CLOSE links the current block into the chain; TRIM frees the
 ; current block's unused end, links it and ends the chain; BLOCK allocates a new block for AX bytes
-; after its 6-byte header, less when the largest free block is smaller (at least 2 paragraphs) (+2
-; its size, +4 the offset filled to).
+; after its 6-byte header, less when the largest free block is smaller (at least 2 paragraphs)
+; (TBLK_SIZE its size, TBLK_END the offset filled to).
 TEXT_QUEUE_RESET:	mov	word ptr ds:[TEXT_QUEUE_SEG], 0
-	mov	word ptr ds:[TEXT_QUEUE_PTR], 10h
+	mov	word ptr ds:[TEXT_QUEUE_PTR], SRC_BLOCKS
 	mov	word ptr ds:[TEXT_QUEUE_PTR+2], es
 	ret
 TEXT_QUEUE_CLOSE:	les	di, dword ptr ds:[TEXT_QUEUE_PTR]
@@ -942,7 +940,7 @@ RELEASE_SOURCE_BUFFER:	mov	ax, word ptr es:[SRC_BUFFER_POS]
 	add	word ptr ds:[SOURCE_PARAS_LEFT], dx
 	call	FREE_SOURCE_BLOCKS
 ; UNLINK_SOURCE_BLOCK, UNLINK_OPEN_FILE: the source ES taken out of the list of buffered sources
-; (+1Eh), or of open files (+22h).
+; (SRC_BUFFERED_NEXT), or of open files (SRC_OPEN_NEXT).
 UNLINK_SOURCE_BLOCK:	mov	dx, word ptr es:[SRC_BUFFERED_NEXT]
 	mov	cx, word ptr es:[SRC_BUFFERED_PREV]
 	jcxz	@@1
@@ -1025,10 +1023,9 @@ INIT_SOURCE_RECORD:	mov	ds, ax
 @@3:	mov	word ptr es:[SRC_NEXT], cx
 	mov	word ptr ds:[SOURCE_LIST_TAIL], dx
 	ret
-; PARENT_SOURCE_PLACE: the source ES's SRC_PARENT_PLACE (+6, +8) set to where its parent was
-; reading: a text parent's offset and segment, or a file parent's file position at its read point
-; (0 without a parent), for READ_LINE to return to; the parent's line is kept by
-; INIT_SOURCE_RECORD.
+; PARENT_SOURCE_PLACE: the source ES's SRC_PARENT_PLACE set to where its parent was reading: a text
+; parent's offset and segment, or a file parent's file position at its read point (0 without a
+; parent), for READ_LINE to return to; the parent's line is kept by INIT_SOURCE_RECORD.
 PARENT_SOURCE_PLACE:	mov	cx, word ptr es:[SRC_PARENT]
 	xor	ax, ax
 	jcxz	@@3

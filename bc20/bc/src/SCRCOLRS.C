@@ -1,8 +1,7 @@
 /* target: seg017 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* SCRCOLRS.C: the colours that are in use. setColours() copies one of the tables of COLOURS.C to the whole of it, from menuBarColours to
-   the end of dialogColours, so these must stay together and in this order. A file without code: its segment is one of seg015 to seg018,
-   seg022 and seg023, and which cannot be seen */
+   the end of dialogColours, so these must stay together and in this order. A file without code */
 #include "SCRCOLRS.H"
 
 unsigned char menuBarColours[7] = { 0 };

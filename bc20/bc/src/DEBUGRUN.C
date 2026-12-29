@@ -26,11 +26,11 @@
 #include "DEBUGGER.H"
 #include "COMPILER.H"
 #include "WATCH.H"
+#include "MAINLOOP.H"
 
 int heapSize = 64;
 int programKept;		/* the program runs without the debugger, and the IDE makes room for it */
 
-#define HELP_OF_MESSAGES 4			/* PART_MESSAGES of MAINLOOP.H: its part of the main loop marks the Message window */
 #define PARAGRAPHS(kilobytes)	((kilobytes) << 6)
 
 /* says why the program cannot start. RESULT is that of loadSymbols() or loadProgram() */
@@ -216,7 +216,7 @@ int continueProgram(int how)
 		if (how == GO_TO_CURSOR && (how = breakAtCursor()) == -1)
 			return -1;
 		how = runAndShow(how);
-		if (how != -1 && activeWindow != NO_WINDOW && OF(activeWindow, kind)->part == HELP_OF_MESSAGES)
+		if (how != -1 && activeWindow != NO_WINDOW && OF(activeWindow, kind)->part == PART_MESSAGES)
 			how = 1;
 	}
 	return how;
@@ -252,6 +252,6 @@ void dosShell(void)
 		catchDepth--;
 		return;
 	}
-	runProgram(name, emptyText, 5, -1);
+	runProgram(name, emptyText, RUN_NOW | DOS_SHELL, -1);
 	catchDepth--;
 }

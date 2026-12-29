@@ -7,10 +7,10 @@ CODE_BEGIN
 FORMAT_16	db	'%s:%x', 0
 FORMAT_32	db	'%s:%x%x', 0
 ; P2_NEW_MODULE frame: push bp / mov bp,sp / sub sp,82h; no arguments.
-PNM_MODULE_FLAGS	equ	-2	; word at MODULE_NAME+30h of the current module record with bit 7 cleared (@025A4-@025AB), stored as the debug module record's +2 (@025BF) (meaning inferred: flags)
-PNM_FILE_NAME	equ	-82h	; 80h-byte counted string: the input file's base name from INPUT_FILE_NAME, upper-cased (@0254F-@02566), looked up with DEBUG_NAME_LOOKUP
+PNM_MODULE_FLAGS	equ	-2	; the compiler's two bytes of the current module (MD_COMPILER_FLAGS) with bit 7 cleared, stored as DM_FLAGS
+PNM_FILE_NAME	equ	-82h	; 80h-byte counted string: the input file's base name from INPUT_FILE_NAME, upper-cased, looked up with DEBUG_NAME_LOOKUP
 ; P2_NEW_MODULE: (THEADR2, debug information only) count the module (DEBUG_MODULES_COUNT) and
-; start its debug record at 2A0h: its name number (the THEADR name, also kept in MODULE_NAME_ENTRY;
+; start its debug record (DEBUG_MODULE_REC): its name number (the THEADR name, also kept in MODULE_NAME_ENTRY;
 ; for an object-file module the object file's name without path and its last 4 characters, the
 ; extension, upper-cased), source file and correlation counts and indexes, flags; then reset the
 ; per-module debug counters.
@@ -143,7 +143,7 @@ P2_NEW_MODULE:	push	bp	;@024DE
 	ret	;@02607
 ; THEADR2: pass 2, THEADR (80h): take the next module entry (CURRENT_MODULE, kept in PASS2_MODULE;
 ; CURRENT_MODULE steps past it). A module not linked (MD_LINK_ORDER < 2) is skipped up to its MODEND
-; (8Ah, MODEND_NEXT_MODULE); a linked one is copied to the record at 528h and, with debug information,
+; (8Ah, MODEND_NEXT_MODULE); a linked one is copied to MODULE_NAME and, with debug information,
 ; P2_NEW_MODULE. Ignored inside a module (MODULE_NESTING nonzero).
 THEADR2:
 ifdef	IDE
@@ -236,9 +236,9 @@ LOOKUP_NAME_SKIP:	push	di	;@026BB
 	mov	ax, bx	;@026C9
 	pop	di	;@026CB
 	ret	;@026CC
-; LOOKUP_NAME: hash the name at SI (GET_NAME_DS) and return in AX the debug symbol number
+; SYMBOL_NUMBER_OF_NAME: hash the name at SI (GET_NAME_DS) and return in AX the debug symbol number
 ; (SY_DEBUG_NUMBER) of its symbol, 0 when the name has no symbol.
-LOOKUP_NAME:	mov	ah, 0	;@026CD
+SYMBOL_NUMBER_OF_NAME:	mov	ah, 0	;@026CD
 	call	GET_NAME_DS	;@026CF
 	cmp	word ptr es:[bx], -1	;@026D2
 	je	@@1	;@026D6
@@ -261,12 +261,12 @@ LOOKUP_NAME:	mov	ah, 0	;@026CD
 	ret	;@026FD
 @@1:	xor	ax, ax	;@026FE
 	ret	;@02700
-; P2_COMENT_E2: pass 2, Borland COMENT class E2h (debug information).
+; P2_COMENT_E2: COMENT class E2h: write the members of a structure or union.
 P2_COMENT_E2:	xor	dx, dx	;@02701
 ; P2_E2_NEXT: the loop over the member entries of an E2h (DX 0) or E4h (DX 1) record: each
-; becomes a 5-byte entry at 290h (info, name number, type) written with WRITE_AT and counted in
+; becomes a 5-byte entry in DEBUG_RECORD (info, name number, type) written with WRITE_AT and counted in
 ; DEBUG_MEMBERS_COUNT. Info 40h/C0h (list start/end) carries two raw words. Otherwise the type is a
-; type index (E2h; for info 60h the debug symbol number of the named symbol, LOOKUP_NAME) or a word
+; type index (E2h; for info 60h the debug symbol number of the named symbol, SYMBOL_NUMBER_OF_NAME) or a word
 ; (E4h); a type of 18h or more gets MODULE_TYPE_BASE added.
 P2_E2_NEXT:	jmp	short @@6	;@02703
 @@1:	inc	word ptr ds:[DEBUG_MEMBERS_COUNT]	;@02705
@@ -329,7 +329,7 @@ P2_E2_NEXT:	jmp	short @@6	;@02703
 	push	di	;@02777
 	push	dx	;@02778
 	mov	si, bx	;@02779
-	call	LOOKUP_NAME	;@0277B
+	call	SYMBOL_NUMBER_OF_NAME	;@0277B
 	mov	bx, ax	;@0277E
 	pop	dx	;@02780
 	pop	di	;@02781
@@ -337,7 +337,7 @@ P2_E2_NEXT:	jmp	short @@6	;@02703
 	cmp	byte ptr [si], 80h	;@02783
 	sbb	si, -2	;@02786
 	jmp	@@4	;@02789
-; P2_COMENT_E4: pass 2, Borland COMENT class E4h (debug information).
+; P2_COMENT_E4: COMENT class E4h: write the members of an enum.
 P2_COMENT_E4:	mov	dx, 1	;@0278B
 	jmp	P2_E2_NEXT	;@0278E
 
@@ -383,7 +383,8 @@ P2_TYPE_HANDLERS	db	23h	;@02791
 	db	1Bh
 	dw	E3_TYPE_1B
 	dw	E3_WRITE_ENTRY
-; P2_COMENT_E3: pass 2, Borland COMENT class E3h (debug information).
+; P2_COMENT_E3: COMENT class E3h: write the definition of a type, through the handler of its kind
+; (P2_TYPE_HANDLERS), at the place of its number.
 P2_COMENT_E3:	mov	di, DEBUG_RECORD	;@027CF
 	xor	ax, ax	;@027D2
 	push	ds	;@027D4
@@ -428,7 +429,7 @@ P2_COMENT_E3:	mov	di, DEBUG_RECORD	;@027CF
 	mov	dx, word ptr ds:[MODULE_TYPE_BASE]	;@0281D
 	ret	;@02821
 ; E3_TYPE_xx: the handlers of P2_TYPE_HANDLERS, one per kind of type in a COMENT E3h record.
-; Each turns the record into the linker's 16-byte (CX = 10h) or 8-byte type entry at 290h;
+; Each turns the record into the linker's 16-byte (CX = 10h) or 8-byte type entry in DEBUG_RECORD;
 ; type indices below 18h are predefined, larger ones are moved by the module's base (DX).
 ; E3_TYPE_20_21: kinds 20h and 21h.
 E3_TYPE_20_21:	movsw	;@02822
@@ -452,7 +453,7 @@ E3_TYPE_1B:	movsw	;@02828
 	jmp	short E3_WRITE_ENTRY	;@02844
 ; E3_TYPE_1E_1F: kinds 1Eh and 1Fh.
 E3_TYPE_1E_1F:	inc	di	;@02846
-; E3_TYPE_LIST: store the current member list (39Dh) and start a new one.
+; E3_TYPE_LIST: store the current member list (MEMBER_LIST_INDEX) and start a new one.
 E3_TYPE_LIST:	mov	ax, word ptr ds:[MEMBER_LIST_INDEX]	;@02847
 	stosw	;@0284A
 	jmp	short E3_NEW_LIST	;@0284B
@@ -517,12 +518,12 @@ E3_TYPE_22:	cmp	byte ptr [si], 80h	;@028A4
 	movsw	;@028B1
 	mov	ax, word ptr ds:[MEMBER_LIST_INDEX]	;@028B2
 	stosw	;@028B5
-; E3_NEW_LIST: the next member list starts after the last one written (4E4h).
+; E3_NEW_LIST: the next member list starts after the last one written (DEBUG_MEMBERS_COUNT).
 E3_NEW_LIST:	mov	ax, word ptr ds:[DEBUG_MEMBERS_COUNT]	;@028B6
 	inc	ax	;@028B9
 	mov	word ptr ds:[MEMBER_LIST_INDEX], ax	;@028BA
-; E3_WRITE_ENTRY: write the entry at 290h (CX bytes) as type number AX (popped) of the
-; output's type table, and count its size in units of 8 bytes (4E2h).
+; E3_WRITE_ENTRY: write the entry in DEBUG_RECORD (CX bytes) as type number AX (popped) of the
+; output's type table, and count its size in units of 8 bytes (DEBUG_TYPES_COUNT).
 E3_WRITE_ENTRY:	pop	ax	;@028BD
 ; E3_WRITE_AX: as E3_WRITE_ENTRY, with the type number already in AX.
 E3_WRITE_AX:	sub	ax, 18h	;@028BE
@@ -565,7 +566,7 @@ E3_TYPE_30:	sub	bx, bx	;@028E6
 	mov	word ptr [di+DET_EXTRA_NAME-DET_INDEX], ax	;@02904
 	mov	cx, 10h	;@02907
 	jmp	E3_STORE_INDEX	;@0290A
-; E3_TYPE_2E: kind 2Eh, the type of a C++ class (inferred): a class index moved by
+; E3_TYPE_2E: kind 2Eh, the type of a C++ class: a class index moved by
 ; MODULE_CLASS_BASE (also kept in LAST_CLASS_INDEX); the entry's name is kept in LAST_CLASS_NAME
 ; for the class record of P2_COMENT_ED and its type number in E3_TYPE_2E_VALUE; an 8-byte entry.
 E3_TYPE_2E:	mov	ax, word ptr [bx+DET_NAME]	;@0290C
@@ -627,7 +628,7 @@ E3_TYPE_2D:	lodsb	;@02932
 	jne	@@5	;@0296E
 	push	di	;@02970
 	push	cx	;@02971
-	call	LOOKUP_NAME	;@02972
+	call	SYMBOL_NUMBER_OF_NAME	;@02972
 	pop	cx	;@02975
 	pop	di	;@02976
 	push	ds	;@02977
@@ -666,8 +667,8 @@ E3_TYPE_33:	inc	di	;@0298E
 	stosw	;@029B1
 	mov	cx, 10h	;@029B2
 	jmp	E3_WRITE_ENTRY	;@029B5
-; COMPARE_DEBUG_ENTRIES: the SORT callback for the debug-information entries.
-COMPARE_DEBUG_ENTRIES:	push	ax	;@029B8
+; COMPARE_LOCAL_SYMBOLS: the SORT comparison of the kept local symbols: class, then frame, then offset.
+COMPARE_LOCAL_SYMBOLS:	push	ax	;@029B8
 	push	es	;@029B9
 	mov	es, word ptr ds:[LOCAL_SYMBOLS_PTR+2]	;@029BA
 	mov	al, byte ptr es:[si+LS_CLASS]	;@029BE
@@ -683,18 +684,18 @@ COMPARE_DEBUG_ENTRIES:	push	ax	;@029B8
 @@1:	pop	es	;@029DF
 	pop	ax	;@029E0
 	ret	;@029E1
-; SORT_DEBUG_ENTRIES: flush the kept local symbols (LOCAL_SYMBOL_COUNT, class 0 and 1 from
-; E6_KEEP_LOCAL): sort them by class, frame and offset (COMPARE_DEBUG_ENTRIES), write each
+; WRITE_LOCAL_SYMBOLS: flush the kept local symbols (LOCAL_SYMBOL_COUNT, class 0 and 1 from
+; E6_KEEP_LOCAL): sort them by class, frame and offset (COMPARE_LOCAL_SYMBOLS), write each
 ; 9-byte entry at DEBUG_SYMBOL_NEXT_POS and empty the buffers; then, inside a scope with
 ; HAS_SCOPE_CLASSES, fill the innermost scope's SC_CLASS_COUNT if still FFFFh. Called by
 ; P2_COMENT_E5, P2_COMENT_E7 and FINISH_MODULE_DEBUG.
-SORT_DEBUG_ENTRIES:	push	bp	;@029E2
+WRITE_LOCAL_SYMBOLS:	push	bp	;@029E2
 	mov	cx, word ptr ds:[LOCAL_SYMBOL_COUNT]	;@029E3
 	jcxz	@@3	;@029E7
 	cmp	cx, 1	;@029E9
 	je	@@1	;@029EC
 	shl	cx, 1	;@029EE
-	mov	bp, offset COMPARE_DEBUG_ENTRIES	;@029F0
+	mov	bp, offset COMPARE_LOCAL_SYMBOLS	;@029F0
 	mov	es, word ptr ds:[LOCAL_LIST_PTR+2]	;@029F3
 	call	SORT	;@029F7
 @@1:	mov	cx, word ptr ds:[LOCAL_SYMBOL_COUNT]	;@029FA
@@ -732,8 +733,8 @@ SORT_DEBUG_ENTRIES:	push	bp	;@029E2
 @@4:	pop	bp	;@02A52
 	ret	;@02A53
 ; FIND_DEBUG_SEGMENT: for segment entry BX, find its record in the debug segment table (16-byte
-; entries at 371h, in chunks of FF0h bytes); keeps the record's offset in 395h and the
-; segment's offset in its frame (SG_OFFSET) in 397h, and returns its number (from 1) in AX.
+; entries at DEBUG_SEGMENTS_PTR, in chunks of FF0h bytes); keeps the record's offset in DEBUG_SEGMENT_RECORD
+; and the segment's offset in its frame (SG_OFFSET) in DEBUG_SEGMENT_BASE, and returns its number (from 1) in AX.
 FIND_DEBUG_SEGMENT:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@02A54
 	mov	cx, word ptr es:[bx+SG_OFFSET]	;@02A58
 	mov	al, byte ptr es:[bx+SG_DEBUG_NUMBER]	;@02A5C
@@ -768,16 +769,18 @@ FIND_DEBUG_SEGMENT:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@02A54
 	mov	word ptr ds:[DEBUG_SEGMENT_RECORD], si	;@02AA6
 	ret	;@02AAA
 ; P2_COMENT_E5 frame: push bp / mov bp,sp / sub sp,8; register arguments only.
-P2E5_SEGMENT	equ	-2	; the scope's segment: OMF segment index, or the segment entry of the extern symbol it names (@02AD4, @02BC8)
-P2E5_OFFSET	equ	-4	; 0, or the extern symbol's offset (+4, @02BC4); when not 0 it becomes DEBUG_SEGMENT_BASE (@02B5E-@02B65)
-P2E5_SCOPE	equ	-6	; offset of the new 16h-byte scope record on the scope stack (SCOPE_STACK_TOP, @02AFF); its +8 gets the record's word (@02B88)
-P2E5_FROM_SYMBOL	equ	-8	; byte: FFh when the segment came from an extern symbol (@02BCB), so it is already an entry and LINNUM_LAST_SEGMENT is reset (@02B38-@02B3E)
-; P2_COMENT_E5: pass 2, Borland COMENT class E5h (debug information).
+P2E5_SEGMENT	equ	-2	; the scope's segment: OMF segment index, or the segment entry of the external it names
+P2E5_OFFSET	equ	-4	; 0, or the external's offset (SY_OFFSET); when not 0 it becomes DEBUG_SEGMENT_BASE
+P2E5_SCOPE	equ	-6	; offset of the new 16h-byte scope record on the scope stack (SCOPE_STACK_TOP); its +8 gets the record's word
+P2E5_FROM_SYMBOL	equ	-8	; byte: FFh when the segment came from an external, so it is already an entry and LINNUM_LAST_SEGMENT is reset
+; P2_COMENT_E5: COMENT class E5h, the start of a scope: write the locals kept so far, and push a
+; SCOPE_STACK_ENTRY. A scope in a virtual segment that another module defined is skipped up to its
+; end (E5_SCOPE_STATE 1).
 P2_COMENT_E5:	push	bp	;@02AAB
 	mov	bp, sp	;@02AAC
 	sub	sp, 8	;@02AAE
 	push	si	;@02AB1
-	call	SORT_DEBUG_ENTRIES	;@02AB2
+	call	WRITE_LOCAL_SYMBOLS	;@02AB2
 	pop	si	;@02AB5
 	sub	bx, bx	;@02AB6
 	add	bl, byte ptr [si]	;@02AB8
@@ -803,7 +806,7 @@ P2_COMENT_E5:	push	bp	;@02AAB
 	rep stosw	;@02AEE
 	cmp	word ptr ds:[DEBUG_SCOPE_DEPTH], 0	;@02AF0
 	je	@@4	;@02AF5
-	mov	ax, word ptr es:[bx-6]	;@02AF7
+	mov	ax, word ptr es:[bx+NM_DEBUG_TYPE]	;@02AF7
 	mov	word ptr es:[bx+SC_PARENT], ax	;@02AFB
 @@4:	mov	word ptr [bp+P2E5_SCOPE], bx	;@02AFF
 	inc	word ptr ds:[DEBUG_SCOPES_COUNT]	;@02B02
@@ -904,7 +907,7 @@ SEGMENT_INDEX_BASE:	dec	bx	;@02BE2
 @@2:	mov	ax, si	;@02C0C
 	mov	bx, 1	;@02C0E
 	jmp	@@1	;@02C11
-; P2_COMENT_E6: pass 2, Borland COMENT class E6h (debug information).
+; P2_COMENT_E6: COMENT class E6h: write the symbols, or keep the ones that WRITE_LOCAL_SYMBOLS sorts.
 P2_COMENT_E6:	cmp	word ptr ds:[E5_SCOPE_STATE], 1	;@02C13
 	jne	@@1	;@02C18
 	cmp	word ptr ds:[DEBUG_SCOPE_DEPTH], 0	;@02C1A
@@ -972,8 +975,8 @@ E6_LOOP:	cmp	si, word ptr ds:[RECORD_END]	;@02CB6
 	jb	E6_NEXT_SYMBOL	;@02CBA
 ; E6_DONE: the record is done.
 E6_DONE:	ret	;@02CBC
-; E6_KEEP_LOCAL: keep the 9-byte entry at 290h in the local symbol buffer (37Dh), with its
-; offset in the list at 381h.
+; E6_KEEP_LOCAL: keep the 9-byte entry in DEBUG_RECORD in the local symbol buffer (LOCAL_SYMBOLS_PTR), with its
+; offset in the list at LOCAL_LIST_PTR.
 E6_KEEP_LOCAL:	mov	es, word ptr ds:[LOCAL_LIST_PTR+2]	;@02CBD
 	mov	di, word ptr ds:[LOCAL_LIST_FILL]	;@02CC1
 	mov	ax, word ptr ds:[LOCAL_SYMBOLS_FILL]	;@02CC5
@@ -1067,9 +1070,9 @@ E6_BYTE:	lodsb	;@02D7B
 ; E6_SKIP: skip the rest of the record.
 E6_SKIP:	mov	si, word ptr ds:[RECORD_END]	;@02D7F
 	jmp	E6_DONE	;@02D83
-; P2_COMENT_E7: pass 2, Borland COMENT class E7h (debug information).
+; P2_COMENT_E7: COMENT class E7h, the end of a scope: write its locals, then the scope itself.
 P2_COMENT_E7:	push	si	;@02D86
-	call	SORT_DEBUG_ENTRIES	;@02D87
+	call	WRITE_LOCAL_SYMBOLS	;@02D87
 	pop	si	;@02D8A
 	cmp	word ptr ds:[E5_SCOPE_STATE], 1	;@02D8B
 	je	@@4	;@02D90
@@ -1109,7 +1112,7 @@ P2_COMENT_E7:	push	si	;@02D86
 @@4:	dec	word ptr ds:[DEBUG_SCOPE_DEPTH]	;@02DF8
 	mov	si, word ptr ds:[RECORD_END]	;@02DFC
 	jmp	@@2	;@02E00
-; WRITE_SOURCE_ENTRY: write a 6-byte source file entry, numbered by 4F2h (also kept in 39Bh): AX and
+; WRITE_SOURCE_ENTRY: write a 6-byte source file entry, numbered by DEBUG_SOURCE_FILES_COUNT (also kept in CURRENT_SOURCE_FILE): AX and
 ; the two words at SI.
 WRITE_SOURCE_ENTRY:	inc	word ptr ds:[DEBUG_SOURCE_FILES_COUNT]	;@02E02
 	mov	bx, word ptr ds:[DEBUG_SOURCE_FILES_COUNT]	;@02E06
@@ -1129,7 +1132,8 @@ WRITE_SOURCE_ENTRY:	inc	word ptr ds:[DEBUG_SOURCE_FILES_COUNT]	;@02E02
 	call	WRITE_AT	;@02E24
 	pop	si	;@02E27
 	ret	;@02E28
-; P2_COMENT_E8: pass 2, Borland COMENT class E8h (debug information).
+; P2_COMENT_E8: COMENT class E8h: the source file of the lines that follow: index 0 is a new file, which is
+; written; another index makes CURRENT_SOURCE_FILE one of the files written before.
 P2_COMENT_E8:	mov	word ptr ds:[LAST_LINNUM_SEGMENT], 0FFFFh	;@02E29
 	sub	bx, bx	;@02E2F
 	add	bl, byte ptr [si]	;@02E31
@@ -1152,7 +1156,7 @@ P2_COMENT_E8:	mov	word ptr ds:[LAST_LINNUM_SEGMENT], 0FFFFh	;@02E29
 ; P2_COMENT_SKIP: pass 2, a Borland COMENT class TLINK has nothing to do with.
 P2_COMENT_SKIP:	mov	si, word ptr ds:[RECORD_END]	;@02E5A
 	ret	;@02E5E
-; P2_COMENT_ED: pass 2, Borland COMENT class EDh (debug information).
+; P2_COMENT_ED: COMENT class EDh: write a C++ class with its parents, or a list of overloaded functions.
 P2_COMENT_ED:	lodsb	;@02E5F
 	and	al, al	;@02E60
 	je	@@4	;@02E62
@@ -1260,15 +1264,16 @@ P2_COMENT_ED:	lodsb	;@02E5F
 	pop	si	;@02F32
 @@8:	inc	word ptr ds:[DEBUG_CLASSES_COUNT]	;@02F33
 	ret	;@02F37
-; P2_COMENT_F8: pass 2, Borland COMENT class F8h (debug information).
-P2_COMENT_F8:	call	LOOKUP_NAME	;@02F38
+; P2_COMENT_F8: COMENT class F8h: the symbol number of the function goes in the outermost scope open.
+P2_COMENT_F8:	call	SYMBOL_NUMBER_OF_NAME	;@02F38
 	and	ax, ax	;@02F3B
 	jne	@@1	;@02F3D
 	mov	ax, 0FFFFh	;@02F3F
 @@1:	mov	es, word ptr ds:[SCOPE_STACK_PTR+2]	;@02F42
 	mov	word ptr es:[SC_FUNCTION_SYMBOL], ax	;@02F46
 	ret	;@02F4A
-; P2_COMENT_EE: pass 2, Borland COMENT class EEh (debug information).
+; P2_COMENT_EE: COMENT class EEh: keep the coverage offsets of a segment, moved by the segment's place, for
+; FINISH_MODULE_DEBUG.
 P2_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1	;@02F4B
 	je	@@5	;@02F50
 	sub	bx, bx	;@02F52
@@ -1536,7 +1541,7 @@ CHECK_FAR_CALL:	push	di	;@03107
 	pop	di	;@0319B
 	ret	;@0319C
 ; TARGET_OFFSET: the target offset of the fixup at DX in the record buffer: CX plus the word
-; already there (or the default in 21Ch), with the target's segment entry BX.
+; already there (or the default in FIXUP_DEFAULT_OFFSET), with the target's segment entry BX.
 TARGET_OFFSET:	mov	di, 3FFh	;@0319D
 	and	di, dx	;@031A0
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@031A2
@@ -1674,7 +1679,7 @@ else
 	JMPN	FIX_LOBYTE	;@032CF
 endif
 ; FIND_FP_FIXUP_NAME: (DECODE_FIXUP, NE output) for an absolute external ES:BX, look its name
-; up among the nine floating-point fixup names at 460h-470h (FIARQQ .. FJCRQQ, entered by
+; up among the nine floating-point fixup names (FP_NAME_ENTRIES: FIARQQ .. FJCRQQ, entered by
 ; PREDEFINE_NAMES); when found, the target value is 0 (CX, FIXUP_TARGET_HIGH), FIXUP_FLAGS gets
 ; 40h and the name is kept in FP_FIXUP_NAME, from which NE_FLOAT_OSFIXUP (called by
 ; FIXUPP2) makes an NE OS fixup for the first six names. Keeps AX, BX, SI.
@@ -1942,7 +1947,7 @@ endif
 	pop	bx	;@03524
 	push	word ptr es:[bx+SY_NAME]	;@03525
 	pop	word ptr ds:[FIXUP_TARGET_NAME]	;@03529
-	test	byte ptr es:[bx+SY_FLAGS], 10h	;@0352D
+	test	byte ptr es:[bx+SY_FLAGS], SYF_EXTERNAL	;@0352D
 	jne	@@25	;@03532
 	cmp	word ptr es:[bx], -1	;@03534
 	je	@@25	;@03538
@@ -1984,9 +1989,9 @@ ifndef	IDE
 	pop	dx	;@0358C
 endif
 	pop	ax	;@0358D
-@@30:	test	byte ptr es:[bx+SY_FLAGS], 20h	;@0358E
+@@30:	test	byte ptr es:[bx+SY_FLAGS], SYF_IMPORTED	;@0358E
 	jne	@@32	;@03593
-	test	byte ptr es:[bx+SY_FLAGS], 2	;@03595
+	test	byte ptr es:[bx+SY_FLAGS], SYF_ABSOLUTE	;@03595
 	jne	@@33	;@0359A
 @@31:	mov	di, word ptr es:[bx]	;@0359C
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@0359F
@@ -2120,9 +2125,9 @@ endif
 	pop	bx	;@03715
 	push	word ptr es:[bx+SY_NAME]	;@03716
 	pop	word ptr ds:[FIXUP_TARGET_NAME]	;@0371A
-	test	byte ptr es:[bx+SY_FLAGS], 10h	;@0371E
+	test	byte ptr es:[bx+SY_FLAGS], SYF_EXTERNAL	;@0371E
 	jne	@@54	;@03723
-	test	byte ptr es:[bx+SY_FLAGS], 2	;@03725
+	test	byte ptr es:[bx+SY_FLAGS], SYF_ABSOLUTE	;@03725
 	mov	bx, word ptr es:[bx]	;@0372A
 	jne	@@53	;@0372D
 	jmp	short @@57	;@0372F
@@ -2190,7 +2195,7 @@ endif
 ; stub offset of an external), go through FIXUP_BY_LOCATION, first ADD_FRAME_BASE when AL bit 2
 ; is set (FIXUP_FLAGS bit 2 on the entry from DECODE_FIXUP) and SG_OFFSET & FFF0h is nonzero.
 ; Ends at DECODE_DONE. Entered from DECODE_OTHER_FRAME's other-frame path ES is still
-; GROUP_TABLE_SEG, so the 64K check then reads the wrong table (original bug).
+; GROUP_TABLE_SEG, so the 64K check then reads the wrong table: bug (read, not run).
 DECODE_IN_FRAME:	sub	cx, word ptr ds:[FIXUP_LOCATION]	;@037C4
 ifdef	IDE
 	cmp	word ptr ds:[FIXUP_LOCATION], 0	;+28B4
@@ -2445,9 +2450,9 @@ endif
 ; UNDEFINED_SYMBOL: (DECODE_FIXUP) the fixup's target or frame external ES:BX is not defined:
 ; report "Undefined symbol" (demangled for a name starting with @) the first time only
 ; (SYF_UNDEF_REPORTED), and return with carry set.
-UNDEFINED_SYMBOL:	test	byte ptr es:[bx+SY_FLAGS], 40h	;@039E8
+UNDEFINED_SYMBOL:	test	byte ptr es:[bx+SY_FLAGS], SYF_UNDEF_REPORTED	;@039E8
 	jne	RETURN_CARRY	;@039ED
-	or	byte ptr es:[bx+SY_FLAGS], 40h	;@039EF
+	or	byte ptr es:[bx+SY_FLAGS], SYF_UNDEF_REPORTED	;@039EF
 	mov	bx, word ptr ds:[FIXUP_TARGET_NAME]	;@039F4
 	push	bx	;@039F8
 	push	si	;@039F9
@@ -2479,9 +2484,9 @@ UNDEFINED_SYMBOL:	test	byte ptr es:[bx+SY_FLAGS], 40h	;@039E8
 ; (FIXUPP2 then skips the fixup; MODEND2 does not test it).
 RETURN_CARRY:	stc	;@03A32
 	ret	;@03A33
-; COMPARE_DEBUG_KEYS: the sort comparison for debug entries: the words at ES:SI and ES:DI
-; (segment 375h), equal keys ordered by address.
-COMPARE_DEBUG_KEYS:	push	ax	;@03A34
+; COMPARE_CORRELATIONS: the sort comparison of the line correlations: the words at ES:SI and ES:DI
+; (the buffer at CORRELATION_PTR), equal keys ordered by address.
+COMPARE_CORRELATIONS:	push	ax	;@03A34
 	push	es	;@03A35
 	mov	es, word ptr ds:[CORRELATION_PTR+2]	;@03A36
 	mov	ax, word ptr es:[si]	;@03A3A
@@ -2492,16 +2497,16 @@ COMPARE_DEBUG_KEYS:	push	ax	;@03A34
 	pop	ax	;@03A45
 	ret	;@03A46
 ; FINISH_MODULE_DEBUG: (MODEND_DEBUG, when DEBUG_INFO_WANTED) finish the module's debug
-; information: flush the kept local symbols (SORT_DEBUG_ENTRIES); fill the module record at
-; 2A0h with its first symbol and symbol count (from MODULE_FIRST_SYMBOL) and its correlation
-; count, and write it; with class data write the 8-byte record at 2B0h (overload and class
+; information: flush the kept local symbols (WRITE_LOCAL_SYMBOLS); fill the module record
+; (DEBUG_MODULE_REC) with its first symbol and symbol count (from MODULE_FIRST_SYMBOL) and its correlation
+; count, and write it; with class data write the 8-byte record DEBUG_MODEXT_RECORD (overload and class
 ; counts) and move MODULE_CLASS_BASE on; move MODULE_TYPE_BASE and DEBUG_TYPES_POS past the
-; module's types; sort the line correlations by debug segment (COMPARE_DEBUG_KEYS), set each
+; module's types; sort the line correlations by debug segment (COMPARE_CORRELATIONS), set each
 ; segment's DSG_CORREL_INDEX and DSG_CORREL_COUNT and write them; sort the COMENT EEh coverage
-; records by segment (COMPARE_KEYS) and write their offsets (COVERAGE_OFFSETS_POS), with each
+; records by segment (COMPARE_COVERAGE_RECORDS) and write their offsets (COVERAGE_OFFSETS_POS), with each
 ; segment's first offset number in the coverage segment table (COVERAGE_SEGMENTS_POS).
 FINISH_MODULE_DEBUG:	push	bp	;@03A47
-	call	SORT_DEBUG_ENTRIES	;@03A48
+	call	WRITE_LOCAL_SYMBOLS	;@03A48
 	mov	bx, DEBUG_MOD_SYMBOL_INDEX-4	;@03A4B
 	mov	di, DEBUG_NAMES_POOL_SIZE-4	;@03A4E
 	mov	cx, word ptr ds:[MODULE_FIRST_SYMBOL]	;@03A51
@@ -2561,7 +2566,7 @@ FINISH_MODULE_DEBUG:	push	bp	;@03A47
 	cmp	cx, 1	;@03AEC
 	jbe	@@7	;@03AEF
 	shl	cx, 1	;@03AF1
-	mov	bp, offset COMPARE_DEBUG_KEYS	;@03AF3
+	mov	bp, offset COMPARE_CORRELATIONS	;@03AF3
 	mov	es, word ptr ds:[CORRELATION_INDEX_PTR+2]	;@03AF6
 	call	SORT	;@03AFA
 @@7:	mov	ax, word ptr ds:[DEBUG_CORRELATIONS_COUNT]	;@03AFD
@@ -2633,7 +2638,7 @@ FINISH_MODULE_DEBUG:	push	bp	;@03A47
 	loop	@@15	;@03B9F
 	pop	cx	;@03BA1
 	push	cx	;@03BA2
-	mov	bp, offset COMPARE_KEYS	;@03BA3
+	mov	bp, offset COMPARE_COVERAGE_RECORDS	;@03BA3
 	shl	cx, 1	;@03BA6
 	mov	es, word ptr ds:[COVERAGE_INDEX_PTR+2]	;@03BA8
 	call	SORT	;@03BAC
@@ -2779,7 +2784,7 @@ BAD_ENTRY_OFFSET:	cmp	word ptr ds:[FIXUP_TARGET_HIGH], 0	;@03CC3
 	push	ax	;@03CD0
 	call	ERROR	;@03CD1
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 1	;@03CD4
-; MODEND_DEBUG: (pass 2, MODEND) finish the module's debug information when it has any (14h).
+; MODEND_DEBUG: (pass 2, MODEND) finish the module's debug information when it has any (DEBUG_INFO_WANTED).
 MODEND_DEBUG:	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@03CD9
 endif
 	je	MODEND_NEXT_MODULE	;@03CDE
@@ -2828,7 +2833,7 @@ MODEND_NEXT_MODULE:	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;@03CE3
 @@4:	ret	;@03D3A
 ; WRITE_LINE_NUMBERS: the line numbers of a LINNUM record (4 bytes each), written to the debug
 ; information; writes a source file entry first (named after the module) when
-; CURRENT_SOURCE_FILE (39Bh) is FFFFh.
+; CURRENT_SOURCE_FILE is FFFFh.
 WRITE_LINE_NUMBERS:	push	si	;@03D3B
 	cmp	word ptr ds:[CURRENT_SOURCE_FILE], -1	;@03D3C
 	jne	@@1	;@03D41
@@ -3096,8 +3101,8 @@ endif
 ; at DI (offset in the LIDATA data) once for every repeated copy: walks the iterated blocks in
 ; RECORD_DATA_BUFFER, BX counting the offset in the expanded data, and for each copy of the leaf
 ; block that holds DI calls [RELOCATION_HANDLER] with DI = the fixup's offset in the expanded data
-; for that copy. The data itself was already patched by FIXUPP2. (Slip: for a 32-bit LIDATA the
-; block count is reread from the repeat count's high word, @03FB9-@03FC5.).
+; for that copy. The data itself was already patched by FIXUPP2.
+; bug (read, not run): for a 32-bit LIDATA the block count is read again from the repeat count's high word.
 LIDATA_RELOCATIONS:	push	si	;@03F9B
 	mov	si, RECORD_DATA_BUFFER	;@03F9C
 	add	di, si	;@03F9F
@@ -3150,10 +3155,10 @@ endif
 	pop	bp	;@03FF3
 	ret	;@03FF4
 ; OVERLAY_ENTRY_AT, WRITE_RELOCATION: write a relocation entry (RELOC_ENTRY_SIZE bytes from
-; [RELOC_ENTRY_BUFFER]: the 2-byte location at 660h for DOS overlays, the 8-byte NE record at
-; 6F1h) into the current frame's relocation table after its data, at GE_SIZE + GE_RELOC_COUNT
-; entries (+2 for the NE count word), counting it at +11h; OVERLAY_ENTRY_AT first keeps the
-; place (DI plus 3E8h) in 660h.
+; [RELOC_ENTRY_BUFFER]: the 2-byte location OVERLAY_ENTRY_LOCATION for DOS overlays, the 8-byte NE record at
+; NE_RELOC_TYPE) into the current frame's relocation table after its data, at GE_SIZE + GE_RELOC_COUNT
+; entries (+2 for the NE count word), counting it in GE_RELOC_COUNT; OVERLAY_ENTRY_AT first keeps the
+; place (DI plus the offset of the data record) in OVERLAY_ENTRY_LOCATION.
 OVERLAY_ENTRY_AT:	add	di, word ptr ds:[DATA_RECORD_OFFSET]	;@03FF5
 	mov	word ptr ds:[OVERLAY_ENTRY_LOCATION], di	;@03FF9
 	sub	di, word ptr ds:[DATA_RECORD_OFFSET]	;@03FFD
@@ -3503,8 +3508,8 @@ endif
 @@36:	call	LIDATA_RELOCATIONS	;@042F2
 	jmp	@@16	;@042F5
 ; START_DATA_RECORD frame: push bp / mov bp,sp / lea sp,[bp-4] (lea instead of sub).
-SDR_BASE_LOW	equ	-2	; AX on entry: low word of the offset added to the record's offset (@042FE, @04334); callers pass the symbol's +4 or the segment's +6
-SDR_BASE_HIGH	equ	-4	; high word of that offset: the segment entry's byte +8 (@04301-@04307, @04337)
+SDR_BASE_LOW	equ	-2	; AX on entry: low word of the offset added to the record's offset; callers pass the symbol's SY_OFFSET or the segment's SG_OFFSET
+SDR_BASE_HIGH	equ	-4	; high word of that offset: SG_OFFSET_HI of the segment entry
 ; START_DATA_RECORD: hold the LEDATA/LIDATA data for segment entry BX (in RECORD_DATA_SEGMENT): AX is
 ; the base offset (SG_OFFSET, or SY_OFFSET for a virtual segment); keeps the frame (DATA_SEGMENT_FRAME)
 ; and its high byte (DATA_SEGMENT_OVERLAY), reads the record's offset at SI (32 bit when RECORD_IS_32BIT)
@@ -3630,9 +3635,9 @@ DATA_SEGMENT_INDEX:	dec	bx	;@043DE
 @@1:	jmp	LEAVE_REST_OF_RECORD	;@04414
 @@2:	mov	byte ptr ds:[DATA_RECORD_KIND], 0FFh	;@04417
 	jmp	@@1	;@0441C
-; COMPARE_KEYS: the sort comparison for the table at segment 3B4h: carry when the word at SI is
+; COMPARE_COVERAGE_RECORDS: the sort comparison of the coverage records (COVERAGE_BUFFER_PTR), by CV_SEGMENT: carry when the word at SI is
 ; below the word at DI, equal keys ordered by address.
-COMPARE_KEYS:	push	ax	;@0441E
+COMPARE_COVERAGE_RECORDS:	push	ax	;@0441E
 	mov	es, word ptr ds:[COVERAGE_BUFFER_PTR+2]	;@0441F
 	mov	ax, word ptr es:[si]	;@04423
 	cmp	ax, word ptr es:[di]	;@04426

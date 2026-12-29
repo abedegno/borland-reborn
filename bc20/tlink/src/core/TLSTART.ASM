@@ -10,10 +10,10 @@ endif
 
 CODE_BEGIN
 ; CORE_START: the first byte of the core: '$*$*$*' and the bytes after it. Only its segment is
-; used (GET_OPTIONS stores it in 134h, DATA_SEGMENT_PTR+2; STARTUP first sets that to FFFFh).
+; used (GET_OPTIONS stores it in DATA_SEGMENT_PTR+2; STARTUP first sets that to FFFFh).
 ifdef	TLINKX
 ; CORE_START: the first byte of the core: '$*$*$*' and the bytes after it. Only its segment is
-; used by nothing here: GET_OPTIONS stores the selector 1Fh in DATA_SEGMENT_PTR+2 (136h) instead,
+; used by nothing here: GET_OPTIONS stores the selector 1Fh in DATA_SEGMENT_PTR+2 instead,
 ; after STARTUP first sets it to FFFFh.
 CORE_START	db	'$*$*$*', 0, 2Eh, 5, 3, 'TLINK', 0	;=00000
 ; DATA_SEGMENT: the paragraph of TLINK's tables (TLBSS), loaded into DS by STARTUP and the handlers.

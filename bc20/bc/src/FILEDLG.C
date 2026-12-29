@@ -186,7 +186,7 @@ static char writeBlockWindowTitle[] = " Write Block to File ";
 dialog writeBlockDialog = { DIALOG_SHAPE(writeBlockWindowTitle, 47, 17),
 	&findSourceOk, 11, writeBlockControls };
 
-/* ---- save a window that has no file name yet (inferred) */
+/* ---- a name for a NONAME file that is saved */
 static char saveEditorFileAsText[] = "~Save Editor File As            ";
 static caption saveEditorFileAsTitle = { 3, 2, 0, saveEditorFileAsText };
 static inputField saveEditorFileAsField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },

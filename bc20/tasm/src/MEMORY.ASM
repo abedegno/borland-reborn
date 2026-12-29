@@ -317,8 +317,7 @@ ALLOC_HANDLE:	add	ax, 3
 	pop	bx
 	retf
 ; FREE_HANDLE: give back the small block AX of DX bytes (in doublewords) to the handle tables' free
-; list
-; (HANDLE_FREE_LIST), joined with free neighbours; far.
+; list (HANDLE_FREE_LIST), joined with free neighbours; far.
 FREE_HANDLE:	add	dx, 3
 	shr	dx, 1
 	shr	dx, 1
