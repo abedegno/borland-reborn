@@ -34,36 +34,35 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
-/* 17-byte switch context at DS:5EEC (saved and restored whole). */
+/* The state of the innermost switch, saved and restored whole. */
 struct SwitchState {
-    unsigned int depth;          /* 5EEC */
-    unsigned int cases;          /* 5EEE */
-    unsigned int default_label;  /* 5EF0 */
-    unsigned int scope;          /* 5EF2 */
-    unsigned int break_label;    /* 5EF4 */
-    unsigned int outer;          /* 5EF6 */
-    unsigned int kind;           /* 5EF8 */
-    unsigned char active;        /* 5EFA */
-    unsigned char has_default;   /* 5EFB */
-    unsigned char no_fall;       /* 5EFC */
+    unsigned int depth;
+    unsigned int cases;
+    unsigned int default_label;
+    unsigned int scope;
+    unsigned int break_label;
+    unsigned int outer;
+    unsigned int kind;
+    unsigned char active;
+    unsigned char has_default;
+    unsigned char no_fall;
 };
 extern struct SwitchState CURRENT_SWITCH;
 struct LoopState {
-    unsigned int scope;          /* 5EFD */
-    unsigned int break_label;    /* 5EFF */
-    unsigned int break_scope;    /* 5F01 */
-    unsigned int continue_label; /* 5F03 */
-    unsigned char continued;     /* 5F05 */
+    unsigned int scope;
+    unsigned int break_label;
+    unsigned int break_scope;
+    unsigned int continue_label;
+    unsigned char continued;
 };
 extern struct LoopState LOOP_CONTEXT;
 
 
 #include "STMTCPP.H"
 
-/* Emits destructor calls for the objects registered in the current
-   scope's SCOPE_TEMPS list down to marker (an earlier list head), as one
-   comma expression, and frees the entries.  Nothing is emitted when the
-   point is unreachable. */
+/* RELEASE_SCOPE_OBJECTS: emits destructor calls for the objects registered in the
+   current scope's SCOPE_TEMPS list down to marker (an earlier list head), as one comma
+   expression, and frees the entries. Nothing is emitted when the point is unreachable. */
 void far pascal RELEASE_SCOPE_OBJECTS(unsigned int marker)
 {
     unsigned int pending;
@@ -95,10 +94,10 @@ extern void far pascal BCC_PARSE_POP(unsigned int);
 extern unsigned char far pascal SCAN_TYPE_SPECIFIERS(void);
 extern unsigned char far pascal SCAN_DECLARATOR(unsigned int);
 
-/* Nonzero if the statement starting here is a declaration.  Storage
-   classes, struct and similar keywords, const and volatile decide at once;
-   otherwise the tokens are scanned with the lookahead functions of
-   LOOKAHD.C inside a recording on replay stream 2, then rewound. */
+/* IS_DECLARATION_AHEAD: nonzero if the statement starting here is a declaration.
+   Storage classes, struct and similar keywords, const and volatile decide at once;
+   otherwise the tokens are scanned with the lookahead functions of LOOKAHD.C inside a
+   recording on replay stream 2, then rewound. */
 static unsigned char near pascal IS_DECLARATION_AHEAD(void)
 {
     unsigned char valid;
@@ -127,8 +126,8 @@ extern unsigned int far pascal CONVERT_CLASS_TO_INTEGRAL(unsigned int);
 extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 
-/* Checks a switch selector: a class object is converted to an integral
-   type in C++; the result must have integral type. */
+/* CHECK_SWITCH_SELECTOR: checks a switch selector: a class object is converted to an
+   integral type in C++; the result must have integral type. */
 static unsigned int near pascal CHECK_SWITCH_SELECTOR(register unsigned int expression)
 {
     if(expression==0)
@@ -136,7 +135,7 @@ static unsigned int near pascal CHECK_SWITCH_SELECTOR(register unsigned int expr
     if(CPP_MODE)
         expression=CONVERT_CLASS_TO_INTEGRAL(expression);
     expression=SIMPLIFY_EXPRESSION(expression,0);
-    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&1))
+    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&INTEGER_KIND))
         REPORT_CURRENT_TOKEN(MSG_SWITCH_SELECTION);
     return expression;
 }
@@ -147,8 +146,8 @@ extern unsigned int far pascal CONVERT_CLASS_TO_SCALAR(unsigned int);
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC_AT(unsigned int,long,long,unsigned int,unsigned int);
 
-/* Analyses a condition (if, while, for, do): converts a class object to a
-   scalar in C++, requires a scalar type, and warns "possibly incorrect
+/* CHECK_CONDITION_EXPR: analyses a condition (if, while, for, do): converts a class
+   object to a scalar in C++, requires a scalar type, and warns "possibly incorrect
    assignment" for an assignment used as the condition. */
 static unsigned int near pascal CHECK_CONDITION_EXPR(register unsigned int expression)
 {
@@ -158,7 +157,7 @@ static unsigned int near pascal CHECK_CONDITION_EXPR(register unsigned int expre
     if(CPP_MODE)
         expression=CONVERT_CLASS_TO_SCALAR(expression);
     expression=SIMPLIFY_EXPRESSION(expression,0);
-    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&7))
+    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&SCALAR_KIND))
         return REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_SCALAR_TYPE,expression);
     if(EXPR_W(expression,EXPR_OP)==EOP_ASSIGN)
         REPORT_DIAGNOSTIC_AT(MSG_POSSIBLY_INCORRECT,0L,0L,EXPR_W(expression,EXPR_SRC_LINE),0);
@@ -170,8 +169,8 @@ extern unsigned int far pascal UNPACK_EXPR_TREE(unsigned int);
 extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
 extern void far pascal FREE_EXPR_NODE(unsigned int);
 
-/* Unpacks a packed list of expressions (built in reverse order) and joins
-   them in source order into one comma expression. */
+/* REVERSE_LIST_TO_COMMA: unpacks a packed list of expressions (built in reverse order)
+   and joins them in source order into one comma expression. */
 static unsigned int near pascal REVERSE_LIST_TO_COMMA(unsigned int list)
 {
     unsigned int previous;
@@ -197,45 +196,44 @@ extern unsigned int far pascal CREATE_TEMP_SYMBOL(unsigned int,unsigned char);
 extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
 extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
 
-/* Parses the initializer of local variable first of type and returns the
-   initialising expression: "(value)" or "= value", a braced scalar, or a
-   brace list for an aggregate.  An aggregate list is laid out by
-   INIT_DECLARATOR into a temporary static copy (CREATE_TEMP_SYMBOL) that
-   is then assigned, or, for a class with constructors (or during inline
-   expansion), as the list of member assignments INIT_DECLARATOR queued in
-   LOCAL_INIT_EXPR_LIST. */
-static unsigned int near pascal PARSE_INITIALIZER(unsigned int first,register unsigned int type)
+/* PARSE_INITIALIZER: parses the initializer of local variable variable of type and
+   returns the initialising expression: "(value)" or "= value", a braced scalar, or a
+   brace list for an aggregate. An aggregate list is laid out by INIT_DECLARATOR into a
+   temporary static copy (CREATE_TEMP_SYMBOL) that is then assigned, or, for a class
+   with constructors (or during inline expansion), as the list of member assignments
+   INIT_DECLARATOR queued in LOCAL_INIT_EXPR_LIST. */
+static unsigned int near pascal PARSE_INITIALIZER(unsigned int variable,register unsigned int type)
 {
     unsigned int symbol;
     register unsigned int result;
 
     if(CURRENT_TOKEN==TOK_LPAREN)
-        result=PARSE_ASSIGNMENT_EXPR(2);
+        result=PARSE_ASSIGNMENT_EXPR(TOK_RPAREN);
     else {
         ADVANCE_TOKEN();
-        if(CURRENT_TOKEN==TOK_LBRACE || (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (CURRENT_TOKEN==TOK_STRING || (TYPE_B(type,TYPE_ATTRS)&4)))) {
-            if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&7) && TYPE_W(type,TYPE_KIND)!=TK_UNDEFINED) {
+        if(CURRENT_TOKEN==TOK_LBRACE || (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (CURRENT_TOKEN==TOK_STRING || (TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR)))) {
+            if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&SCALAR_KIND) && TYPE_W(type,TYPE_KIND)!=TK_UNDEFINED) {
                 ADVANCE_TOKEN();
-                result=PARSE_ASSIGNMENT_EXPR(7);
+                result=PARSE_ASSIGNMENT_EXPR(TOK_SEMICOLON);
                 if(CURRENT_TOKEN==TOK_RBRACE)
                     ADVANCE_TOKEN();
                 else
                     REPORT_CURRENT_TOKEN(CURRENT_TOKEN==TOK_COMMA?MSG_TOO_MANY_INITIALIZERS:MSG_EXPECTED_230);
-            } else if((TYPE_B(type,TYPE_ATTRS)&4) || INLINE_EXPANSION_DEPTH>0) {
+            } else if((TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR) || INLINE_EXPANSION_DEPTH>0) {
                 LOCAL_INIT_EXPR_LIST=0;
-                INIT_DECLARATOR(first,type);
+                INIT_DECLARATOR(variable,type);
                 return REVERSE_LIST_TO_COMMA(LOCAL_INIT_EXPR_LIST);
             } else {
                 symbol=CREATE_TEMP_SYMBOL(type,1);
                 LOCAL_INIT_EXPR_LIST=0;
                 INIT_DECLARATOR(symbol,type);
-                result=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(first),MAKE_SYMBOL_NODE(symbol));
+                result=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(variable),MAKE_SYMBOL_NODE(symbol));
                 return JOIN_COMMA_EXPR(REVERSE_LIST_TO_COMMA(LOCAL_INIT_EXPR_LIST),result);
             }
         } else
-            result=PARSE_ASSIGNMENT_EXPR(8);
+            result=PARSE_ASSIGNMENT_EXPR(TOK_COMMA);
     }
-    return MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(first),result);
+    return MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(variable),result);
 }
 
 
@@ -251,12 +249,11 @@ extern unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int,unsigned int,u
 extern unsigned int far pascal ALLOC_TEMP_ENTRY(void);
 extern unsigned int far pascal PACK_EXPR_TREE(unsigned int);
 
-/* A static local whose initialisation needs code runs it only the first
-   time: builds "flag ? 0 : (flag++, initialisers)" with a hidden int flag
-   (a temporary static symbol).  If the type has a destructor, a matching
-   "flag ? destructor : 0" is registered on TEMP_DESTRUCTOR_LIST, probably
-   to run at program exit. */
-static unsigned int near pascal GUARD_STATIC_LOCAL_INIT(unsigned int first,unsigned int type)
+/* GUARD_STATIC_LOCAL_INIT: a static local whose initialisation needs code runs it only
+   the first time: builds "flag ? 0 : (flag++, initialisers)" with a hidden int flag (a
+   temporary static symbol). If the type has a destructor, a matching "flag ? destructor
+   : 0" is registered on TEMP_DESTRUCTOR_LIST, probably to run at program exit. */
+static unsigned int near pascal GUARD_STATIC_LOCAL_INIT(unsigned int variable,unsigned int type)
 {
     unsigned int symbol;
     unsigned int temporary;
@@ -271,13 +268,13 @@ static unsigned int near pascal GUARD_STATIC_LOCAL_INIT(unsigned int first,unsig
     SET_STREAM(saved);
     KEEP_POOL_RECORDS(1);
     result=JOIN_COMMA_EXPR(MAKE_UNARY_NODE(TOK_INC,MAKE_SYMBOL_NODE(symbol)),result);
-    result=MAKE_CONDITIONAL_NODE(0x6B,MAKE_SYMBOL_NODE(symbol),MAKE_INT_CONSTANT(VOID_TYPE,0L),result);
+    result=MAKE_CONDITIONAL_NODE(TOK_INLINE,MAKE_SYMBOL_NODE(symbol),MAKE_INT_CONSTANT(VOID_TYPE,0L),result);
     if(!NO_ERRORS_YET)
         return result;
-    temporary=BUILD_DESTRUCTOR_CALL(MAKE_SYMBOL_NODE(first),type,0,2);
+    temporary=BUILD_DESTRUCTOR_CALL(MAKE_SYMBOL_NODE(variable),type,0,2);
     if(temporary==0)
         return result;
-    temporary=MAKE_CONDITIONAL_NODE(0x6B,MAKE_SYMBOL_NODE(symbol),temporary,MAKE_INT_CONSTANT(VOID_TYPE,0L));
+    temporary=MAKE_CONDITIONAL_NODE(TOK_INLINE,MAKE_SYMBOL_NODE(symbol),temporary,MAKE_INT_CONSTANT(VOID_TYPE,0L));
     DESTRUCTOR_ENTRY_SERIAL++;
     link=ALLOC_TEMP_ENTRY();
     TDTOR_W(link,TDTOR_NEXT)=TEMP_DESTRUCTOR_LIST;
@@ -316,18 +313,16 @@ extern unsigned int far pascal REGISTER_TEMP_DESTRUCTOR(unsigned int,unsigned in
 extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
 
-/* Parses a declaration inside a function.  Opens a block scope on the
-   first declaration of a block.  nested nonzero (a declaration in a for
-   initialiser or similar) returns the initialisation code as an
-   expression instead of appending it.  Handles typedefs, function
-   declarations, anonymous unions (C++: their members become aliases of a
-   hidden object), and variables: auto ones are initialised by code
-   (PARSE_INITIALIZER, or PARSE_OBJECT_INIT for class objects with
-   constructors) and get destructor entries; statics and externs go through
-   PARSE_DECL_INITIALIZER (EXTDECL.C), with GUARD_STATIC_LOCAL_INIT when
-   code is needed.  An array of unknown size is declared again after its
-   initializer has fixed the size (retry).  Static locals are not allowed
-   in functions being expanded inline (INLINE_FUNCTION_STACK). */
+/* PARSE_DECLARATION: parses a declaration inside a function. Opens a block scope on the
+   first declaration of a block. nested nonzero (a declaration in a for initialiser or
+   similar) returns the initialisation code as an expression instead of appending it.
+   Handles typedefs, function declarations, anonymous unions (C++: their members become
+   aliases of a hidden object), and variables: auto ones are initialised by code
+   (PARSE_INITIALIZER, or PARSE_OBJECT_INIT for class objects with constructors) and get
+   destructor entries; statics and externs go through PARSE_DECL_INITIALIZER
+   (EXTDECL.C), with GUARD_STATIC_LOCAL_INIT when code is needed. An array of unknown
+   size is declared again after its initializer has fixed the size (retry). Static
+   locals are not allowed in functions being expanded inline (INLINE_FUNCTION_STACK). */
 unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
 {
     unsigned int result;
@@ -353,7 +348,7 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
     struct SourceLocation position;
     unsigned int member;
     register unsigned int token;
-    register unsigned int value;
+    register unsigned int init;
 
     retry=0;
     result=0;
@@ -370,17 +365,17 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
     any_defined=0;
     type=INT_TYPE;
     PARSE_DECL_SPECIFIERS(0,&kind,&modifier1,&modifier2,&type,&spec,&named);
-    if(INLINE_FUNCTION_STACK && kind==0x35) {
+    if(INLINE_FUNCTION_STACK && kind==TOK_STATIC) {
         REPORT_DIAGNOSTIC(MSG_FUNCTIONS_CONTAINING,(char far *)STR_STATIC_VARIABLES,0L);
         SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=~4;
     }
     if(modifier1 || modifier2 ||
-       (kind!=0x39 && kind!=0x36 && kind!=0x38 && kind!=0x35 &&
-        kind!=0x37 && kind!=0x82))
+       (kind!=TOK_AUTO && kind!=TOK_EXTERN && kind!=TOK_REGISTER && kind!=TOK_STATIC &&
+        kind!=TOK_TYPEDEF && kind!=TOK_NONE))
         REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,modifier1 ? (char far *)STR_FRIEND :
             modifier2 ? (char far *)STR_VIRTUAL : NAME_TEXT_COPY(TOKEN_NAMES[kind]),0L);
-    if(kind==0x82)
-        token=0x39;
+    if(kind==TOK_NONE)
+        token=TOK_AUTO;
     else
         token=kind;
     if(!(TYPE_FLAGS[CURRENT_TOKEN]&0x10) && TYPE_W(type,TYPE_KIND)!=TK_ENUM) {
@@ -389,20 +384,20 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
                 member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
                 record=CREATE_LOCAL_TEMP(type);
                 while(member!=0) {
-                    if((MEMBER_B(member,MEMB_FLAGS)&3)==0)
+                    if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD)
                         DECLARE_MEMBER_ALIAS(member,record);
                     else
                         REPORT_NAME_DIAGNOSTIC(MSG_CANNOT_DECLARED,MEMBER_W(member,MEMB_NAME));
                     member=MEMBER_W(member,MEMB_NEXT);
                 }
-            } else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) {
+            } else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
                 if(SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)==0)
                     REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
-                else if(kind==0x36 || kind==0x35)
+                else if(kind==TOK_EXTERN || kind==TOK_STATIC)
                     REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,NAME_TEXT_COPY(TOKEN_NAMES[kind]),0L);
             } else
                 REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
-        } else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) {
+        } else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
             if(SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)==0)
                 REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT_352);
         } else
@@ -414,47 +409,47 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
         if(name!=0) {
             if(owner!=0)
                 REPORT_NAME_DIAGNOSTIC(MSG_IDENTIFIER_CANNOT_HAVE,name);
-            if(kind==0x37) {
+            if(kind==TOK_TYPEDEF) {
                 if(scope!=0)
                     REPORT_CURRENT_TOKEN(MSG_NEED_IDENTIFIER);
                 else
                     DECLARE_TYPEDEF(decl_type,decl_spec,name);
             } else if(TYPE_W(decl_type,TYPE_KIND)==TK_FUNCTION) {
-                if(TYPE_B(decl_type,TYPE_ATTRS)&0x40)
+                if(TYPE_B(decl_type,TYPE_ATTRS)&TYPEF_FAR_ARRAY)
                     REPORT_CURRENT_TOKEN(MSG_PARAMETER_NAMES_ARE);
-                if(kind==0x35)
+                if(kind==TOK_STATIC)
                     REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[TOK_STATIC]);
                 DECLARE_FUNCTION(decl_type,name,scope,kind,&record,&created);
                 KEEP_POOL_RECORDS(1);
             } else if(scope!=0)
                 REPORT_CURRENT_TOKEN(MSG_NEED_IDENTIFIER);
             else {
-                if(CPP_MODE && (TYPE_B(decl_type,TYPE_ATTRS)&1) &&
-                   (EXPR_FLAGS[TYPE_W(decl_type,TYPE_KIND)]&3) && token==0x39)
-                    token=0x35;
-                is_inline=kind!=0x36 && (TYPE_B(decl_type,TYPE_ATTRS)&4);
+                if(CPP_MODE && (TYPE_B(decl_type,TYPE_ATTRS)&TYPEF_CONST) &&
+                   (EXPR_FLAGS[TYPE_W(decl_type,TYPE_KIND)]&NUMBER_KIND) && token==TOK_AUTO)
+                    token=TOK_STATIC;
+                is_inline=kind!=TOK_EXTERN && (TYPE_B(decl_type,TYPE_ATTRS)&TYPEF_CTOR);
                 defining=CURRENT_TOKEN==TOK_ASSIGN || CURRENT_TOKEN==TOK_LPAREN || is_inline;
                 position.file=CURRENT_TOKEN_FILE;
                 position.line=CURRENT_TOKEN_LINE;
                 position.column=CURRENT_TOKEN_LOC_WORD3;
-                needs_init=token!=0x36 && token!=0x35;
+                needs_init=token!=TOK_EXTERN && token!=TOK_STATIC;
                 any_defined=any_defined || defining;
-                if(is_inline && ((EXPR_FLAGS[TYPE_W(decl_type,TYPE_KIND)]&0x40) || CURRENT_TOKEN!=TOK_ASSIGN)) {
+                if(is_inline && ((EXPR_FLAGS[TYPE_W(decl_type,TYPE_KIND)]&TAG_KIND) || CURRENT_TOKEN!=TOK_ASSIGN)) {
                     record=DECLARE_VARIABLE(decl_type,name,token,1,decl_spec);
                     if(needs_init)
-                        value=PARSE_OBJECT_INIT(record,decl_type);
+                        init=PARSE_OBJECT_INIT(record,decl_type);
                 } else {
                     retry=TYPE_SIZE(decl_type)==0L && TYPE_W(decl_type,TYPE_KIND)==TK_ARRAY;
                     record=DECLARE_VARIABLE(decl_type,name,token,defining,decl_spec);
                     if(defining && needs_init)
-                        value=PARSE_INITIALIZER(record,decl_type);
+                        init=PARSE_INITIALIZER(record,decl_type);
                     if(needs_init && retry)
                         record=DECLARE_VARIABLE(decl_type,name,token,defining,decl_spec);
                 }
-                if(token==0x36 || token==0x35) {
-                    if(defining || (CPP_MODE && token==0x35 &&
-                                    (TYPE_B(decl_type,TYPE_ATTRS)&8))) {
-                        if(token==0x36)
+                if(token==TOK_EXTERN || token==TOK_STATIC) {
+                    if(defining || (CPP_MODE && token==TOK_STATIC &&
+                                    (TYPE_B(decl_type,TYPE_ATTRS)&TYPEF_DTOR))) {
+                        if(token==TOK_EXTERN)
                             REPORT_CURRENT_TOKEN(MSG_EXTERN_VARIABLE_CANNOT);
                         LOCAL_INIT_EXPR_LIST=0;
                         if(defining)
@@ -462,32 +457,32 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
                         if(retry)
                             record=DECLARE_VARIABLE(decl_type,name,token,defining,decl_spec);
                         if((SYM_B(record,SYM_STORAGE_CLASS)>>3)==SC_AUTO) {
-                            value=REVERSE_LIST_TO_COMMA(LOCAL_INIT_EXPR_LIST);
+                            init=REVERSE_LIST_TO_COMMA(LOCAL_INIT_EXPR_LIST);
                             if(!nested) {
-                                value=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(value,VOID_TYPE),1);
-                                APPEND_EXPRESSION_BLOCK(value,position);
-                                SYM_B(record,SYM_FLAGS)&=~4;
+                                init=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(init,VOID_TYPE),1);
+                                APPEND_EXPRESSION_BLOCK(init,position);
+                                SYM_B(record,SYM_FLAGS)&=~SFLAG_USED;
                             } else
-                                result=JOIN_COMMA_EXPR(result,value);
-                        } else if(LOCAL_INIT_EXPR_LIST!=0 || (TYPE_B(decl_type,TYPE_ATTRS)&8)) {
-                            value=GUARD_STATIC_LOCAL_INIT(record,decl_type);
-                            value=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(value,VOID_TYPE),1);
-                            APPEND_EXPRESSION_BLOCK(value,position);
+                                result=JOIN_COMMA_EXPR(result,init);
+                        } else if(LOCAL_INIT_EXPR_LIST!=0 || (TYPE_B(decl_type,TYPE_ATTRS)&TYPEF_DTOR)) {
+                            init=GUARD_STATIC_LOCAL_INIT(record,decl_type);
+                            init=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(init,VOID_TYPE),1);
+                            APPEND_EXPRESSION_BLOCK(init,position);
                         }
-                    } else if(token==0x35 && CPP_MODE)
+                    } else if(token==TOK_STATIC && CPP_MODE)
                         TEMP_DESTRUCTOR_LIST=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(record),decl_type,TEMP_DESTRUCTOR_LIST);
-                    else if(token==0x36)
+                    else if(token==TOK_EXTERN)
                         KEEP_POOL_RECORDS(1);
                 } else {
                     if(defining) {
                         if(!nested) {
-                            value=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(value,VOID_TYPE),1);
-                            APPEND_EXPRESSION_BLOCK(value,position);
-                            SYM_B(record,SYM_FLAGS)&=~4;
+                            init=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(init,VOID_TYPE),1);
+                            APPEND_EXPRESSION_BLOCK(init,position);
+                            SYM_B(record,SYM_FLAGS)&=~SFLAG_USED;
                         } else
-                            result=JOIN_COMMA_EXPR(result,value);
+                            result=JOIN_COMMA_EXPR(result,init);
                     }
-                    if(CPP_MODE && (TYPE_B(decl_type,TYPE_ATTRS)&8))
+                    if(CPP_MODE && (TYPE_B(decl_type,TYPE_ATTRS)&TYPEF_DTOR))
                         SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS)=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(record),
                             decl_type,SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS));
                 }
@@ -507,16 +502,16 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
     }
     if(any_defined)
         DECL_INIT_SERIAL++;
-    REQUIRE_TOKEN_ELSE_ERROR(7,0x1F);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_DECLARATION_MISSING);
     return result;
 }
 
 
 #define NT(n) (*(struct SourceLocation far *)MK_FP(TEMP_ENTRY_POOL_SEG,(n)))
 
-/* Returns a copy, in the same order, of a list of destructor entries
-   (TEMP_ENTRY_POOL_SEG records), so a label or goto can remember which
-   objects were alive at that point. */
+/* COPY_NODE_LIST: returns a copy, in the same order, of a list of destructor entries
+   (TEMP_ENTRY_POOL_SEG records), so a label or goto can remember which objects were
+   alive at that point. */
 static unsigned int near pascal COPY_NODE_LIST(unsigned int list)
 {
     unsigned int result;
@@ -551,11 +546,11 @@ extern unsigned int far pascal BUILD_TEMP_DESTRUCTORS(unsigned int,unsigned int)
 extern void far pascal APPEND_ANALYZED_EXPRESSION(unsigned int);
 extern void far pascal FREE_TEMP_ENTRY(unsigned int);
 
-/* Called when label block key is defined: removes the forward gotos to it
-   from PENDING_GOTO_LIST, reporting any that jump past an initialisation.
-   In C++, a goto that had to leave objects to destroy jumped to its own
-   label (GOTO_TARGET); for each, a stub is placed here that destroys
-   those objects and jumps on to the label, with a jump around the stubs. */
+/* RESOLVE_PENDING_GOTOS: called when label block key is defined: removes the forward
+   gotos to it from PENDING_GOTO_LIST, reporting any that jump past an initialisation.
+   In C++, a goto that had to leave objects to destroy jumped to its own label
+   (GOTO_TARGET); for each, a stub is placed here that destroys those objects and jumps
+   on to the label, with a jump around the stubs. */
 static void near pascal RESOLVE_PENDING_GOTOS(unsigned int key,int limit)
 {
     unsigned int previous;
@@ -564,7 +559,7 @@ static void near pascal RESOLVE_PENDING_GOTOS(unsigned int key,int limit)
     unsigned int link;
     unsigned int temporary;
     register unsigned int node;
-    register unsigned int current;
+    register unsigned int resolved;
 
     differing=0;
     removed=0;
@@ -574,15 +569,15 @@ static void near pascal RESOLVE_PENDING_GOTOS(unsigned int key,int limit)
         if(LABEL_W(node,LABEL_BLOCK)==key) {
             if(LABEL_I(node,GOTO_INIT_SERIAL)>limit || LABEL_I(node,GOTO_INIT_SERIAL)<DECL_INIT_SERIAL)
                 REPORT_CURRENT_TOKEN(CPP_MODE?MSG_GOTO_BYPASSES:MSG_GOTO_BYPASSES_358);
-            current=node;
+            resolved=node;
             node=LABEL_W(node,GOTO_NEXT);
             if(previous==0)
                 PENDING_GOTO_LIST=node;
             else
                 LABEL_W(previous,GOTO_NEXT)=node;
-            LABEL_W(current,GOTO_NEXT)=removed;
-            removed=current;
-            differing=(differing || LABEL_W(current,GOTO_TARGET)!=key);
+            LABEL_W(resolved,GOTO_NEXT)=removed;
+            removed=resolved;
+            differing=(differing || LABEL_W(resolved,GOTO_TARGET)!=key);
         } else {
             previous=node;
             node=LABEL_W(node,GOTO_NEXT);
@@ -603,11 +598,11 @@ static void near pascal RESOLVE_PENDING_GOTOS(unsigned int key,int limit)
             }
         }
         while(removed) {
-            current=removed;
-            removed=LABEL_W(current,GOTO_NEXT);
-            while(LABEL_W(current,GOTO_TEMPS)) {
-                link=LABEL_W(current,GOTO_TEMPS);
-                LABEL_W(current,GOTO_TEMPS)=TDTOR_W(link,TDTOR_NEXT);
+            resolved=removed;
+            removed=LABEL_W(resolved,GOTO_NEXT);
+            while(LABEL_W(resolved,GOTO_TEMPS)) {
+                link=LABEL_W(resolved,GOTO_TEMPS);
+                LABEL_W(resolved,GOTO_TEMPS)=TDTOR_W(link,TDTOR_NEXT);
                 FREE_TEMP_ENTRY(link);
             }
         }
@@ -615,12 +610,12 @@ static void near pascal RESOLVE_PENDING_GOTOS(unsigned int key,int limit)
 }
 
 
-/* At the end of a function body: reports labels used but never defined
-   and frees the leftover goto records. */
+/* CHECK_UNDEFINED_LABELS: at the end of a function body: reports labels used but never
+   defined and frees the leftover goto records. */
 void far pascal CHECK_UNDEFINED_LABELS(void)
 {
     unsigned int label;
-    unsigned int item;
+    unsigned int destructor;
 
     for(label=LABEL_LIST_HEAD; label; label=LABEL_W(label,LABEL_NEXT))
         if(!LABEL_B(label,LABEL_DEFINED))
@@ -628,9 +623,9 @@ void far pascal CHECK_UNDEFINED_LABELS(void)
     if(CPP_MODE) {
         while(PENDING_GOTO_LIST) {
             while(LABEL_W(PENDING_GOTO_LIST,GOTO_TEMPS)) {
-                item=LABEL_W(PENDING_GOTO_LIST,GOTO_TEMPS);
-                LABEL_W(PENDING_GOTO_LIST,GOTO_TEMPS)=TDTOR_W(item,TDTOR_NEXT);
-                FREE_TEMP_ENTRY(item);
+                destructor=LABEL_W(PENDING_GOTO_LIST,GOTO_TEMPS);
+                LABEL_W(PENDING_GOTO_LIST,GOTO_TEMPS)=TDTOR_W(destructor,TDTOR_NEXT);
+                FREE_TEMP_ENTRY(destructor);
             }
             PENDING_GOTO_LIST=LABEL_W(PENDING_GOTO_LIST,GOTO_NEXT);
         }
@@ -642,10 +637,9 @@ extern unsigned int SCOPE_POOL_SEG; extern unsigned int CURRENT_TOKEN_VALUE;
 extern unsigned int far pascal ALLOC_LABEL_RECORD(void);
 extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
 
-/* Defines the label "name:" (labels are found by name in LABEL_LIST_HEAD,
-   with LABEL_W(0,2) planted as the search's end marker), records the
-   objects alive here (C++), resolves forward gotos and places the label
-   block. */
+/* PARSE_LABEL: defines the label "name:" (labels are found by name in LABEL_LIST_HEAD,
+   with LABEL_W(0,2) planted as the search's end marker), records the objects alive here
+   (C++), resolves forward gotos and places the label block. */
 static void near pascal PARSE_LABEL(void)
 {
     unsigned int label;
@@ -669,13 +663,13 @@ static void near pascal PARSE_LABEL(void)
     LABEL_W(label,LABEL_SERIAL_LOW)=DECL_INIT_SERIAL;
     APPEND_BLOCK_IF_NONZERO(LABEL_W(label,LABEL_BLOCK));
     ADVANCE_TOKEN();
-    REQUIRE_TOKEN_ELSE_ERROR(0x21,0xC8);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_COLON,MSG_EXPECTED_AFTER);
 }
 
 
-/* At a case or default label: reports a jump into the switch body past an
-   initialisation (or, in C++, past the construction of an object still
-   alive), and destroys the objects of the previous case section. */
+/* CHECK_CASE_BYPASS: at a case or default label: reports a jump into the switch body
+   past an initialisation (or, in C++, past the construction of an object still alive),
+   and destroys the objects of the previous case section. */
 static void near pascal CHECK_CASE_BYPASS(void)
 {
     if(!CODE_UNREACHABLE && CURRENT_SWITCH.outer!=DECL_INIT_SERIAL)
@@ -696,9 +690,9 @@ extern long (far pascal *TOKEN_CONVERT)(long,int);
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 extern void far pascal PARSE_CONSTANT_EXPR_VALUE(unsigned int,long far *);
 
-/* "case constant:": the value is converted to the selector's type, must be
-   in its range, and is inserted into the sorted case list
-   CURRENT_SWITCH.cases with a new label placed here. */
+/* PARSE_CASE: "case constant:": the value is converted to the selector's type, must be
+   in its range, and is inserted into the sorted case list CURRENT_SWITCH.cases with a
+   new label placed here. */
 static void near pascal PARSE_CASE(void)
 {
     unsigned int prev;
@@ -709,8 +703,8 @@ static void near pascal PARSE_CASE(void)
     if(CURRENT_SWITCH.active)
         CHECK_CASE_BYPASS();
     ADVANCE_TOKEN();
-    PARSE_CONSTANT_EXPR_VALUE(0x21,&value);
-    if(EXPR_FLAGS[CURRENT_SWITCH.kind]&0x20)
+    PARSE_CONSTANT_EXPR_VALUE(TOK_COLON,&value);
+    if(EXPR_FLAGS[CURRENT_SWITCH.kind]&UNSIGNED_KIND)
         value=(*TOKEN_CONVERT)(value,CURRENT_SWITCH.kind);
     if(TYPE_RANGE_TABLE[CURRENT_SWITCH.kind].minimum>value || TYPE_RANGE_TABLE[CURRENT_SWITCH.kind].maximum<value)
         REPORT_CURRENT_TOKEN(MSG_CASE_CONSTANT_OUT);
@@ -730,11 +724,11 @@ static void near pascal PARSE_CASE(void)
         SWCASE_W(entry,SWCASE_NEXT)=SWCASE_W(prev,SWCASE_NEXT);
         SWCASE_W(prev,SWCASE_NEXT)=entry;
     }
-    REQUIRE_TOKEN_ELSE_ERROR(0x21,0x1B);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_COLON,MSG_CASE_STATEMENT_MISSING);
 }
 
 
-/* "default:": places the default label (one per switch). */
+/* PARSE_DEFAULT: "default:": places the default label (one per switch). */
 static void near pascal PARSE_DEFAULT(void)
 {
     if(CURRENT_SWITCH.active) {
@@ -745,11 +739,11 @@ static void near pascal PARSE_DEFAULT(void)
         APPEND_BLOCK_IF_NONZERO(CURRENT_SWITCH.default_label);
     }
     ADVANCE_TOKEN();
-    REQUIRE_TOKEN_ELSE_ERROR(0x21,0x17);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_COLON,MSG_INCORRECT_USE_DEFAULT);
 }
 
 
-/* Parses any labels, case and default prefixes in front of a statement;
+/* PARSE_LABELS: parses any labels, case and default prefixes in front of a statement;
    afterwards the point is reachable again. */
 static void near pascal PARSE_LABELS(void)
 {
@@ -781,11 +775,10 @@ static void near pascal PARSE_LABELS(void)
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int CURRENT_TOKEN_VALUE;
 extern unsigned int far pascal ALLOC_JUMP_RECORD(void);
 
-/* goto name;  A backward goto to a defined label checks for jumps past
-   initialisations and (C++) destroys the objects that the jump leaves
-   behind.  A forward goto is recorded in PENDING_GOTO_LIST with the
-   objects alive now, to be finished by RESOLVE_PENDING_GOTOS when the
-   label appears. */
+/* PARSE_GOTO: goto name; A backward goto to a defined label checks for jumps past
+   initialisations and (C++) destroys the objects that the jump leaves behind. A forward
+   goto is recorded in PENDING_GOTO_LIST with the objects alive now, to be finished by
+   RESOLVE_PENDING_GOTOS when the label appears. */
 static void near pascal PARSE_GOTO(void)
 {
     unsigned int target;
@@ -849,8 +842,8 @@ static void near pascal PARSE_GOTO(void)
 extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
 extern unsigned char far pascal IS_SIDE_EFFECT_FREE(unsigned int);
 
-/* An expression statement: warns "code has no effect" when the value is
-   unused and the expression has no side effects, then appends it. */
+/* PARSE_EXPRESSION_STATEMENT: an expression statement: warns "code has no effect" when
+   the value is unused and the expression has no side effects, then appends it. */
 static void near pascal PARSE_EXPRESSION_STATEMENT(void)
 {
     struct SourceLocation where;
@@ -860,12 +853,12 @@ static void near pascal PARSE_EXPRESSION_STATEMENT(void)
     where.file=CURRENT_TOKEN_FILE;
     where.line=CURRENT_TOKEN_LINE;
     where.column=CURRENT_TOKEN_LOC_WORD3;
-    expr=ANALYZE_AND_DECAY(PARSE_COMMA_EXPRESSION(7),VOID_TYPE);
+    expr=ANALYZE_AND_DECAY(PARSE_COMMA_EXPRESSION(TOK_SEMICOLON),VOID_TYPE);
     if(expr && IS_SIDE_EFFECT_FREE(expr) && EXPR_W(expr,EXPR_TYPE)!=VOID_TYPE)
         REPORT_CURRENT_TOKEN(MSG_CODE_HAS_NO_EFFECT);
     expr=SIMPLIFY_EXPRESSION(expr,1);
     APPEND_EXPRESSION_BLOCK(expr,where);
-    REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_STATEMENT_MISSING_234);
 }
 
 
@@ -875,9 +868,9 @@ extern unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int,unsigned int
 extern unsigned int far pascal CONSTANT_TRUTH_VALUE(unsigned int);
 extern void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int,unsigned int,struct SourceLocation);
 
-/* if (condition) statement [else statement].  A constant condition makes
-   the branch not taken unreachable (so it gets the warning).  The point
-   after the if is unreachable only if both branches end unreachable. */
+/* PARSE_IF_STATEMENT: if (condition) statement [else statement]. A constant condition
+   makes the branch not taken unreachable (so it gets the warning). The point after the
+   if is unreachable only if both branches end unreachable. */
 static void near pascal PARSE_IF_STATEMENT(void)
 {
     unsigned char saved_flag;
@@ -895,10 +888,10 @@ static void near pascal PARSE_IF_STATEMENT(void)
     where.line=CURRENT_TOKEN_LINE;
     where.column=CURRENT_TOKEN_LOC_WORD3;
     ADVANCE_TOKEN();
-    EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_IF);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LPAREN,MSG_STATEMENT_MISSING,STR_IF);
     if(CPP_MODE)
         scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
-    expr=CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(2));
+    expr=CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(TOK_RPAREN));
     if(CPP_MODE)
         expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
     truth=CONSTANT_TRUTH_VALUE(expr);
@@ -908,7 +901,7 @@ static void near pascal PARSE_IF_STATEMENT(void)
         scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
     end_label=NEW_LABEL_IF_ENABLED();
     APPEND_JUMP_IF_FALSE_BLOCK(expr,end_label,where);
-    EXPECT_TOKEN_ELSE_REPORT(2,0x3F,STR_IF);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_RPAREN,MSG_STATEMENT_MISSING_63,STR_IF);
     if(truth==0)
         CODE_UNREACHABLE=1;
     PARSE_STATEMENT_CPP(0);
@@ -939,7 +932,7 @@ static void near pascal PARSE_IF_STATEMENT(void)
 
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
 
-/* An else without an if: reports it and parses the statement after it. */
+/* REPORT_MISPLACED_ELSE: an else without an if: reports it and parses the statement after it. */
 static void near pascal REPORT_MISPLACED_ELSE(void)
 {
     REPORT_CURRENT_TOKEN(MSG_MISPLACED_ELSE_127);
@@ -954,10 +947,10 @@ extern unsigned int far pascal MAKE_CAST_NODE(unsigned int,unsigned int);
 extern unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int,struct SourceLocation);
 extern void far pascal SET_SWITCH_INFO_IF_ENABLED(unsigned int,unsigned int,unsigned int);
 
-/* switch (selector) statement.  An enum selector uses its base type; small
-   types are widened to int.  The body is parsed with a fresh
-   CURRENT_SWITCH; afterwards a default label is added if there was none,
-   and the cases and default are attached to the switch block. */
+/* PARSE_SWITCH: switch (selector) statement. An enum selector uses its base type; small
+   types are widened to int. The body is parsed with a fresh CURRENT_SWITCH; afterwards
+   a default label is added if there was none, and the cases and default are attached to
+   the switch block. */
 static void near pascal PARSE_SWITCH(void)
 {
     unsigned char saved_no_goto;
@@ -974,10 +967,10 @@ static void near pascal PARSE_SWITCH(void)
     location.line=CURRENT_TOKEN_LINE;
     location.column=CURRENT_TOKEN_LOC_WORD3;
     ADVANCE_TOKEN();
-    EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_SWITCH);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LPAREN,MSG_STATEMENT_MISSING,STR_SWITCH);
     if(CPP_MODE)
         scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
-    expr=ANALYZE_AND_DECAY(PARSE_COMMA_EXPRESSION(2),INT_TYPE);
+    expr=ANALYZE_AND_DECAY(PARSE_COMMA_EXPRESSION(TOK_RPAREN),INT_TYPE);
     if(CPP_MODE)
         expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
     if(expr && EXPR_W(expr,EXPR_OP)) {
@@ -999,12 +992,12 @@ static void near pascal PARSE_SWITCH(void)
     CURRENT_SWITCH.break_label=NEW_LABEL_IF_ENABLED();
     expr=CHECK_SWITCH_SELECTOR(expr);
     CURRENT_SWITCH.kind=TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_KIND);
-    if(CURRENT_SWITCH.kind==0x15)
+    if(CURRENT_SWITCH.kind==TK_ENUM)
         CURRENT_SWITCH.kind=TYPE_I(TAG_W(TYPE_I(EXPR_W(expr,EXPR_TYPE),TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND);
     saved_no_goto=STMT_NO_GOTO_OR_LABEL_FLAG;
     STMT_NO_GOTO_OR_LABEL_FLAG=LOOP_NEST_FACTOR==1;
     body=APPEND_SWITCH_BLOCK(expr,location);
-    EXPECT_TOKEN_ELSE_REPORT(2,0x3F,STR_SWITCH);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_RPAREN,MSG_STATEMENT_MISSING_63,STR_SWITCH);
     saved_enclosing_kind=ENCLOSING_STATEMENT_KIND;
     ENCLOSING_STATEMENT_KIND=1;
     CODE_UNREACHABLE=1;
@@ -1026,15 +1019,14 @@ static void near pascal PARSE_SWITCH(void)
 
 
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-/* 9-byte loop context at DS:5EFD (saved and restored whole). */
+/* the loop context, saved and restored whole. */
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
 extern void far pascal APPEND_BLOCK_AND_MARK(unsigned int);
 extern unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct SourceLocation);
 
-/* while (condition) statement.  Layout: a jump to the test (unless always
-   true), top: body, continue label: the test as a branch back to top
-   (or a plain jump if always true), break label.  An always-false loop
-   body is unreachable. */
+/* PARSE_WHILE: while (condition) statement. Layout: a jump to the test (unless always
+   true), top: body, continue label: the test as a branch back to top (or a plain jump
+   if always true), break label. An always-false loop body is unreachable. */
 static void near pascal PARSE_WHILE(void)
 {
     unsigned int saved_enclosing_kind;
@@ -1060,10 +1052,10 @@ static void near pascal PARSE_WHILE(void)
     LOOP_CONTEXT.continued=0;
     top=NEW_LABEL_IF_ENABLED();
     ADVANCE_TOKEN();
-    EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_WHILE);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LPAREN,MSG_STATEMENT_MISSING,STR_WHILE);
     if(CPP_MODE)
         scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
-    expr=CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(2));
+    expr=CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(TOK_RPAREN));
     if(CPP_MODE) {
         expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
         LOOP_CONTEXT.break_scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
@@ -1075,7 +1067,7 @@ static void near pascal PARSE_WHILE(void)
         APPEND_JUMP_BLOCK(LOOP_CONTEXT.continue_label,NO_SOURCE_LOCATION);
     if(kind)
         APPEND_BLOCK_AND_MARK(top);
-    EXPECT_TOKEN_ELSE_REPORT(2,0x3F,STR_WHILE);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_RPAREN,MSG_STATEMENT_MISSING_63,STR_WHILE);
     if(!kind)
         CODE_UNREACHABLE=1;
     PARSE_STATEMENT_CPP(0);
@@ -1103,13 +1095,13 @@ static void near pascal PARSE_WHILE(void)
 
 
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-/* 9-byte loop context at DS:5EFD (saved and restored whole). */
+/* the loop context, saved and restored whole. */
 
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
 extern void far pascal APPEND_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct SourceLocation);
 
-/* do statement while (condition);  Layout: top: body, continue label: the
-   test branching back to top, break label. */
+/* PARSE_DO: do statement while (condition); Layout: top: body, continue label: the test
+   branching back to top, break label. */
 static void near pascal PARSE_DO(void)
 {
     unsigned int saved_enclosing_kind;
@@ -1144,10 +1136,10 @@ static void near pascal PARSE_DO(void)
         location.line=CURRENT_TOKEN_LINE;
         location.column=CURRENT_TOKEN_LOC_WORD3;
         ADVANCE_TOKEN();
-        EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_DO_WHILE);
+        EXPECT_TOKEN_ELSE_REPORT(TOK_LPAREN,MSG_STATEMENT_MISSING,STR_DO_WHILE);
         if(CPP_MODE)
             scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
-        expr=CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(2));
+        expr=CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(TOK_RPAREN));
         if(CPP_MODE)
             expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
         switch(CONSTANT_TRUTH_VALUE(expr)) {
@@ -1161,7 +1153,7 @@ static void near pascal PARSE_DO(void)
             APPEND_JUMP_IF_TRUE_BLOCK(expr,top,location);
             break;
         }
-        EXPECT_TOKEN_ELSE_REPORT(2,0x3F,STR_DO_WHILE);
+        EXPECT_TOKEN_ELSE_REPORT(TOK_RPAREN,MSG_STATEMENT_MISSING_63,STR_DO_WHILE);
     } else {
         REPORT_CURRENT_TOKEN(MSG_DO_STATEMENT_MUST_HAVE);
         IN_ERROR_RECOVERY=1;
@@ -1179,17 +1171,16 @@ static void near pascal PARSE_DO(void)
 
 
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-/* 9-byte loop context at DS:5EFD (saved and restored whole). */
+/* the loop context, saved and restored whole. */
 
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
 extern unsigned int CURRENT_TOKEN_RECORD;
 extern unsigned int far pascal MAKE_EXPRESSION_BLOCK(unsigned int,struct SourceLocation);
 extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
 
-/* for (init; condition; step) statement.  In C++ init may be a
-   declaration.  Layout as for while, with the step block placed after the
-   continue label.  token is the statement's declaration permission flag,
-   passed on unused here. */
+/* PARSE_FOR: for (init; condition; step) statement. In C++ init may be a declaration.
+   Layout as for while, with the step block placed after the continue label. token is
+   the statement's declaration permission flag, passed on unused here. */
 static void near pascal PARSE_FOR(unsigned char token)
 {
     unsigned int saved_enclosing_kind;
@@ -1206,7 +1197,7 @@ static void near pascal PARSE_FOR(unsigned char token)
     IN_ERROR_RECOVERY=0;
     ++STATEMENT_NEST_DEPTH;
     ADVANCE_TOKEN();
-    EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_FOR);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_LPAREN,MSG_STATEMENT_MISSING,STR_FOR);
     saved=LOOP_CONTEXT;
     LOOP_CONTEXT.break_label=NEW_LABEL_IF_ENABLED();
     LOOP_CONTEXT.continue_label=NEW_LABEL_IF_ENABLED();
@@ -1224,7 +1215,7 @@ static void near pascal PARSE_FOR(unsigned char token)
     location.column=CURRENT_TOKEN_LOC_WORD3;
     if(CPP_MODE)
         scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
-    expr=CURRENT_TOKEN==TOK_SEMICOLON ? 0 : CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(2));
+    expr=CURRENT_TOKEN==TOK_SEMICOLON ? 0 : CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(TOK_RPAREN));
     if(CPP_MODE)
         expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
     top=NEW_LABEL_IF_ENABLED();
@@ -1239,14 +1230,14 @@ static void near pascal PARSE_FOR(unsigned char token)
     location.column=CURRENT_TOKEN_LOC_WORD3;
     if(CPP_MODE)
         scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
-    expr=CURRENT_TOKEN==TOK_RPAREN ? 0 : ANALYZE_AND_DECAY(PARSE_COMMA_EXPRESSION(2),VOID_TYPE);
+    expr=CURRENT_TOKEN==TOK_RPAREN ? 0 : ANALYZE_AND_DECAY(PARSE_COMMA_EXPRESSION(TOK_RPAREN),VOID_TYPE);
     if(CPP_MODE)
         expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
     if(expr && IS_SIDE_EFFECT_FREE(expr) && EXPR_W(expr,EXPR_TYPE)!=VOID_TYPE)
         REPORT_CURRENT_TOKEN(MSG_CODE_HAS_NO_EFFECT);
     expr=SIMPLIFY_EXPRESSION(expr,1);
     step=expr==0 ? 0 : MAKE_EXPRESSION_BLOCK(expr,location);
-    EXPECT_TOKEN_ELSE_REPORT(2,0x3F,STR_FOR);
+    EXPECT_TOKEN_ELSE_REPORT(TOK_RPAREN,MSG_STATEMENT_MISSING_63,STR_FOR);
     saved_enclosing_kind=ENCLOSING_STATEMENT_KIND;
     ENCLOSING_STATEMENT_KIND=2;
     next=NEW_LABEL_IF_ENABLED();
@@ -1286,8 +1277,8 @@ static void near pascal PARSE_FOR(unsigned char token)
 }
 
 
-/* continue;  Destroys the objects of the scopes being left (C++) and jumps
-   to the loop's continue label; outside a loop it is an error. */
+/* PARSE_CONTINUE: continue; Destroys the objects of the scopes being left (C++) and
+   jumps to the loop's continue label; outside a loop it is an error. */
 static void near pascal PARSE_CONTINUE(void)
 {
     if(LOOP_NEST_FACTOR==1)
@@ -1299,11 +1290,11 @@ static void near pascal PARSE_CONTINUE(void)
     APPEND_JUMP_BLOCK(LOOP_CONTEXT.continue_label,NO_SOURCE_LOCATION);
     CODE_UNREACHABLE=1;
     ADVANCE_TOKEN();
-    REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_STATEMENT_MISSING_234);
 }
 
 
-/* break;  Jumps to the break label of the innermost loop or switch
+/* PARSE_BREAK: break; Jumps to the break label of the innermost loop or switch
    (ENCLOSING_STATEMENT_KIND), destroying the objects being left first. */
 static void near pascal PARSE_BREAK(void)
 {
@@ -1328,7 +1319,7 @@ static void near pascal PARSE_BREAK(void)
         REPORT_CURRENT_TOKEN(MSG_MISPLACED_BREAK);
     ADVANCE_TOKEN();
     CODE_UNREACHABLE=1;
-    REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_STATEMENT_MISSING_234);
 }
 
 
@@ -1339,16 +1330,15 @@ extern unsigned int far pascal MAKE_RETURN_SLOT(unsigned int);
 extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
 extern void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int,struct SourceLocation);
 
-/* return [value];  The value is stored through the function's return
-   slot (MAKE_RETURN_SLOT; operator 0x5F builds the store).  When
-   destructors must run after the value is computed, a non-class value is
-   saved in a temporary first.  In a constructor or destructor (CTOR_DTOR_MODE
-   1 or 2) a plain return jumps to CPP_BODY_END_LABEL.  SAW_RETURN_WITH_VALUE
-   and SAW_RETURN_WITHOUT_VALUE feed the end-of-function warnings;
+/* PARSE_RETURN: return [value]; The value is stored through the function's return slot
+   (MAKE_RETURN_SLOT). When destructors must run after the value is computed, a
+   non-class value is saved in a temporary first. In a constructor or destructor
+   (CTOR_DTOR_MODE 1 or 2) a plain return jumps to CPP_BODY_END_LABEL.
+   SAW_RETURN_WITH_VALUE and SAW_RETURN_WITHOUT_VALUE feed the end-of-function warnings;
    #pragma noretval silences "function should return a value" once. */
 static void near pascal PARSE_RETURN(void)
 {
-    unsigned int temp;
+    unsigned int saved_value;
     unsigned int list;
     unsigned int special;
     struct SourceLocation where;
@@ -1368,23 +1358,23 @@ static void near pascal PARSE_RETURN(void)
             REPORT_DIAGNOSTIC(MSG_CANNOT_RETURN_VALUE,FORMAT_SYMBOL(BCC_TREE_SPECIAL),0L);
         else
             SAW_RETURN_WITH_VALUE=1;
-        node=PARSE_COMMA_EXPRESSION(7);
+        node=PARSE_COMMA_EXPRESSION(TOK_SEMICOLON);
         if(CPP_MODE && !CODE_UNREACHABLE)
             list=BUILD_TEMP_DESTRUCTORS(SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS),SCOPE_W(GLOBAL_SCOPE,SCOPE_TEMPS));
         else
             list=0;
         special=MAKE_RETURN_SLOT(BCC_TREE_SPECIAL);
         if(list) {
-            if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) {
+            if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) {
                 node=MAKE_BINARY_NODE(TOK_RETURN,special,node);
                 EXPR_W(node,EXPR_TYPE)=type;
                 node=JOIN_COMMA_EXPR(node,list);
             } else {
-                temp=MAKE_SYMBOL_NODE(CREATE_LOCAL_TEMP(type));
-                node=JOIN_COMMA_EXPR(MAKE_BINARY_NODE(TOK_LBRACE,temp,node),list);
-                temp=MAKE_BINARY_NODE(TOK_RETURN,special,COPY_EXPR_TREE(temp));
-                EXPR_W(temp,EXPR_TYPE)=type;
-                node=JOIN_COMMA_EXPR(node,temp);
+                saved_value=MAKE_SYMBOL_NODE(CREATE_LOCAL_TEMP(type));
+                node=JOIN_COMMA_EXPR(MAKE_BINARY_NODE(TOK_LBRACE,saved_value,node),list);
+                saved_value=MAKE_BINARY_NODE(TOK_RETURN,special,COPY_EXPR_TREE(saved_value));
+                EXPR_W(saved_value,EXPR_TYPE)=type;
+                node=JOIN_COMMA_EXPR(node,saved_value);
             }
         } else {
             node=MAKE_BINARY_NODE(TOK_RETURN,special,node);
@@ -1394,7 +1384,8 @@ static void near pascal PARSE_RETURN(void)
         APPEND_RETURN_JUMP_BLOCK(node,where);
     } else {
         SAW_RETURN_WITHOUT_VALUE=1;
-        /* node=0 is written in each branch: the original keeps the three stores separate (-y). */
+        /* match: node=0 is written in each branch, so that the three stores stay separate
+           (-y). */
         if(CTOR_DTOR_MODE==1 || CTOR_DTOR_MODE==2)
             node=0;
         else if(type!=VOID_TYPE) {
@@ -1413,13 +1404,13 @@ static void near pascal PARSE_RETURN(void)
             APPEND_RETURN_JUMP_BLOCK(node,where);
         }
     }
-    REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_SEMICOLON,MSG_STATEMENT_MISSING_234);
     CODE_UNREACHABLE=1;
     PRAGMA_NORETVAL_PENDING=0;
 }
 
 
-/* Warns once if the statement about to be parsed cannot be reached. */
+/* REPORT_UNREACHABLE_CODE: warns once if the statement about to be parsed cannot be reached. */
 static void near pascal REPORT_UNREACHABLE_CODE(void)
 {
     if(CODE_UNREACHABLE) {
@@ -1433,12 +1424,11 @@ extern unsigned int TOKEN_TYPE; extern unsigned int CURRENT_TOKEN_RECORD; extern
 extern void far pascal PARSE_ASM_STATEMENT(void);
 static void near pascal PARSE_COMPOUND_STATEMENT(void);
 
-/* Parses one statement (with its labels).  flag nonzero means a
-   declaration is allowed here (directly in a block); in C, declarations
-   after statements are also reported.  Tokens that can start an
-   expression go to PARSE_EXPRESSION_STATEMENT; anything else is "statement
-   missing" and skipped to ';'. */
-static void near pascal PARSE_STATEMENT_CPP(unsigned char flag)
+/* PARSE_STATEMENT_CPP: parses one statement (with its labels). allow_declaration
+   nonzero means a declaration is allowed here (directly in a block); in C, declarations
+   after statements are also reported. Tokens that can start an expression go to
+   PARSE_EXPRESSION_STATEMENT; anything else is "statement missing" and skipped to ';'. */
+static void near pascal PARSE_STATEMENT_CPP(unsigned char allow_declaration)
 {
     PARSE_LABELS();
     if(CPP_MODE && CURRENT_TOKEN==TOK_EXTERN) {
@@ -1451,7 +1441,7 @@ static void near pascal PARSE_STATEMENT_CPP(unsigned char flag)
     }
     if(TOKEN_IS_TYPE_START(&CURRENT_TOKEN_RECORD) && (!CPP_MODE || IS_DECLARATION_AHEAD())) {
         IN_ERROR_RECOVERY=0;
-        if(!flag || !CPP_MODE && SCOPE_W(CURRENT_SCOPE,SCOPE_STMT_LEVEL)>=BLOCK_NEST_LEVEL)
+        if(!allow_declaration || !CPP_MODE && SCOPE_W(CURRENT_SCOPE,SCOPE_STMT_LEVEL)>=BLOCK_NEST_LEVEL)
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_NOT);
         PARSE_DECLARATION(0);
         return;
@@ -1461,7 +1451,7 @@ static void near pascal PARSE_STATEMENT_CPP(unsigned char flag)
     case TOK_ASM:
         REPORT_UNREACHABLE_CODE();
         PARSE_ASM_STATEMENT();
-        TOKEN_TYPE=0x82;
+        TOKEN_TYPE=TOK_NONE;
         ADVANCE_TOKEN();
         break;
     case TOK_SEMICOLON:
@@ -1495,7 +1485,7 @@ static void near pascal PARSE_STATEMENT_CPP(unsigned char flag)
         break;
     case TOK_FOR:
         REPORT_UNREACHABLE_CODE();
-        PARSE_FOR(flag);
+        PARSE_FOR(allow_declaration);
         break;
     case TOK_CONTINUE:
         REPORT_UNREACHABLE_CODE();
@@ -1530,8 +1520,8 @@ static void near pascal PARSE_STATEMENT_CPP(unsigned char flag)
 extern void far pascal APPEND_SCOPE_EXIT_BLOCK(void);
 extern void far pascal POP_SCOPE(unsigned char);
 
-/* Parses statements up to the '}' of the current block (TYPE_FLAGS bits
-   0x100 and 8 mark tokens that can start a statement or declaration). */
+/* PARSE_STATEMENT_LIST: parses statements up to the '}' of the current block
+   (TYPE_FLAGS bits 0x100 and 8 mark tokens that can start a statement or declaration). */
 void far pascal PARSE_STATEMENT_LIST(void)
 {
     unsigned int saved;
@@ -1553,12 +1543,11 @@ void far pascal PARSE_STATEMENT_LIST(void)
     CURRENT_SWITCH.outer=saved;
 }
 
-/* private near function at unit offset 0x2571, inside PARSE_STATEMENT_LIST's span */
-/* { statements }  If declarations opened a scope for this block, its
-   objects are destroyed and the scope is closed at the '}'. */
+/* PARSE_COMPOUND_STATEMENT: { statements } If declarations opened a scope for this
+   block, its objects are destroyed and the scope is closed at the '}'. */
 static void near pascal PARSE_COMPOUND_STATEMENT(void)
 {
-    REQUIRE_TOKEN_ELSE_ERROR(5,0xD8);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_LBRACE,MSG_EXPECTED_216);
     BLOCK_NEST_LEVEL++;
     PARSE_STATEMENT_LIST();
     if(SCOPE_W(CURRENT_SCOPE,SCOPE_NEST_LEVEL)==BLOCK_NEST_LEVEL) {
@@ -1567,7 +1556,7 @@ static void near pascal PARSE_COMPOUND_STATEMENT(void)
         APPEND_SCOPE_EXIT_BLOCK();
         POP_SCOPE(0);
     }
-    REQUIRE_TOKEN_ELSE_ERROR(6,0x1D);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_RBRACE,MSG_COMPOUND_STATEMENT);
     BLOCK_NEST_LEVEL--;
 }
 
@@ -1575,16 +1564,15 @@ static void near pascal PARSE_COMPOUND_STATEMENT(void)
 extern unsigned int BCC_TREE_SPECIAL;
 extern unsigned int far pascal LOOKUP_NAME(unsigned int);
 
-/* Parses a function body.  In C++ CTOR_THIS_SYMBOL is set to the symbol of
-   "this" (if any).  Creates and places CPP_BODY_END_LABEL, parses the
-   statements, then warns if a non-void function (other than main in C++)
-   has no return, or mixes "return;" with "return value;", and reports
-   undefined labels. */
+/* PARSE_FUNCTION_BODY: parses a function body. In C++ CTOR_THIS_SYMBOL is set to the
+   symbol of "this" (if any). Creates and places CPP_BODY_END_LABEL, parses the
+   statements, then warns if a non-void function (other than main in C++) has no return,
+   or mixes "return;" with "return value;", and reports undefined labels. */
 void far pascal PARSE_FUNCTION_BODY(void)
 {
     if(CPP_MODE)
         CTOR_THIS_SYMBOL=LOOKUP_NAME(THIS_NAME);
-    REQUIRE_TOKEN_ELSE_ERROR(5,0xD8);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_LBRACE,MSG_EXPECTED_216);
     BLOCK_NEST_LEVEL++;
     CPP_BODY_END_LABEL=NEW_LABEL_IF_ENABLED();
     APPEND_BLOCK_IF_NONZERO(CPP_BODY_END_LABEL);

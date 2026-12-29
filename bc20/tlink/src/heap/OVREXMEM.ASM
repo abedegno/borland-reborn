@@ -10,7 +10,7 @@
 ;
 ; This is bcc's OVREXMEM (../../../bcc/src/overlay/OVREXMEM.ASM), instruction for
 ; instruction, and its names and comments are back-ported from there (bcc took them
-; from the protected-mode rebuilds, ../../../xloader/src/ovy/bccx/M00_05.ASM and
+; from the protected-mode rebuilds, ../../../xloader/src/ovy/bccx/OVREXMEM.ASM and
 ; ../../../xloader/src/ovy/tlinkx/OVREXMEM.ASM; TLINKX's is this file rebuilt).
 ; Where TLINK's differs from bcc's:
 ;   - the two code words the heap loads its data segments from, __OVRGROUP and
@@ -40,7 +40,7 @@
 ;   2EA4  MOVE_EXTENDED_MEMORY: move DI:SI bytes from DX:AX to CX:BX (linear) by
 ;         XMS function 0Bh or int 15h/87h; carry set on error
 ;   2F51  CALLBACK_TABLE_SEG (callback-table segment) and CALLBACK_TABLE_PTR_SEG (CS)
-;   2F55  RH_DISPATCH_NODE: calls far table[node->callback_index]
+;   2F55  CALL_NODE_CALLBACK: calls far table[node->callback_index]
 ;   2F70  REGISTER_FAR_CALLBACK: register a far callback, return its index (up to 64)
 ;   303B/3052  NODE_MODE_SHIM_SIZED/NODE_MODE_SHIM: into
 ;         CHANGE_HEAP_NODE_MODE(mode, mask, ptr[, size])
@@ -119,7 +119,7 @@ CODE2		segment byte public 'CODE'
 		public	CLAIM_EXTENDED_MEMORY
 		public	OVR_RELEASE_EXT_MEMORY
 		public	MOVE_EXTENDED_MEMORY
-		public	RH_DISPATCH_NODE
+		public	CALL_NODE_CALLBACK
 		public	REGISTER_FAR_CALLBACK
 		public	RESIZE_POOL_BLOCK
 		public	FIX_HEAP_NODE_LOW
@@ -709,11 +709,11 @@ CALLBACK_TABLE_PTR_SEG	dw	0		; 2F53: CS, stored at start-up (HEAPMAIN.C's INIT_M
 					; cs:2F51 can be passed as a far pointer
 
 ; ---------------------------------------------------------------------------
-; 2F55 RH_DISPATCH_NODE(node, ...): near.  Takes its own return address off and
+; 2F55 CALL_NODE_CALLBACK(node, ...): near.  Takes its own return address off and
 ; puts it in place of the node argument, the word 8 bytes up, then calls far the
 ; callback that the node's byte at 12h numbers, leaving the other arguments for
 ; it.  The callback's own return then goes back to our caller.
-RH_DISPATCH_NODE:
+CALL_NODE_CALLBACK:
 		pop	ax		; 2F55
 		mov	bx, sp		; 2F56
 		xchg	word ptr ss:[bx+8], ax		; 2F58: AX = node
@@ -849,7 +849,7 @@ NODE_MODE_SHIM:
 ; Mode bits are set where they are in mask; the ones in mask but not in mode are
 ; cleared.  1000h resizes, 8 and 10h fix the block at the low or high end.  Only
 ; RESIZE_POOL_BLOCK, HEAP_MODE_SET_BIT13, FIX_HEAP_NODE_LOW and HEAP_MODE_SET_BITS56
-; are public; the other names are BCCX's (M00_05.ASM) and are local labels.
+; are public; the other names are BCCX's (bccx/OVREXMEM.ASM) and are local labels.
 RESIZE_POOL_BLOCK:			; (handle, size): resize
 		mov	dx, 1000h		; 306A
 		mov	ax, dx		; 306D

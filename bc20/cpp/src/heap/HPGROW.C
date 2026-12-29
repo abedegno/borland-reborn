@@ -1,10 +1,8 @@
 /* target: HPGROW */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -r- -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPGROW (0054:1214, image 0x1754): source taken unchanged from the
-   BCC.EXE reconstruction (bc20/bcc/src/heap/HPGROW.C); compiled by
-   Turbo C 2.01 (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HPGROW.C; compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: GROW_HEAP_TO grows the heap up to a requested top.  In
    BCC.EXE it runs after TASM or TLINK; CPP.EXE runs neither, and the function is
    static here with no caller. */

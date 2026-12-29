@@ -1,7 +1,6 @@
 ; /* target: RLSHL */
 ; /* opts: /ml */
-; /* CPP.EXE module RLSHL (0000:0297..02B6): source taken unchanged from the BCC.EXE
-;    reconstruction (src/rtl/RLSHL.ASM); its code is the same in both programs. */
+; The same file as bcc's src/rtl/RLSHL.ASM.
 ;
 ; Borland run-time library (hand-written assembly).
 ; F_LXLSH@: long DX:AX <<= CL (register call), result in DX:AX.
@@ -16,7 +15,7 @@ CODE0	segment byte public 'CODE'
 		public	F_LXLSH@
 F_LXLSH@	proc	far
 		cmp	CL,10h
-		jnc	short M002_L_LARGE
+		jnc	short SIXTEEN_OR_MORE
 		mov	BX,AX
 		shl	AX,CL
 		shl	DX,CL
@@ -25,7 +24,7 @@ F_LXLSH@	proc	far
 		shr	BX,CL
 		or	DX,BX
 		retf
-M002_L_LARGE:
+SIXTEEN_OR_MORE:
 		sub	CL,10h
 		mov	DX,AX
 		xor	AX,AX

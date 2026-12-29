@@ -29,6 +29,7 @@ have their own tools, and `../../scripts/` and Exhume (`../../exhume`) serve eve
   as bytes every decoded line TASM rejects or writes differently, by lstcheck.py's comparison of
   the listing with the original. Used on TKERNEL, whose sources the generator can no longer
   regenerate.
+- [draftsurvey.py](draftsurvey.py): helps to name the labels of a draft: who refers to each, its first lines, and the messages near it.
 - [matchstarts.py](matchstarts.py): carries a decoded draft's instruction starts, with its names,
   over to another build of the same program (TASM.EXE to TASMX, TLINK.EXE to TLINKX.OVY).
 
@@ -44,13 +45,15 @@ project's source, the spec and the fallback list stay as the record of how it be
 ## Checking that a source can change size
 
 - [padlib.py](padlib.py): the padded-build test the assembler projects share (`make padtest` in
-  tasm, tasmx and tlink). It copies a project's src/ to a scratch directory, puts in pads of
+  tasm, tasmx, tlink and xloader). It copies a project's src/ to a scratch directory, puts in pads of
   chosen sizes at points named by their `;@` addresses, builds the copy with the project's own
   tools/build.py, runs the padded program and Borland's on the project's tests/, and compares the
   outputs. Each project's tools/padtest.py says where the pads go and what to run. tkernel has
   its own padtest.py, which runs the kernel in DOSBox-X and QEMU.
 - [qemudos.py](qemudos.py): runs a batch of DOS commands under FreeDOS in QEMU, for the programs
-  that switch tasks through 286 task state segments (TKERNEL and all it runs).
+  that switch tasks through 286 task state segments (TKERNEL and all it runs). For programs with a
+  full screen, that need keys while they run, there is [../td/tests/rundos.py](../td/tests/README.md),
+  which uses the same machine.
 - [pmjobs.py](pmjobs.py): the BCCX and TLINKX jobs tkernel's and xloader's tests run there.
 
 ## Image formats

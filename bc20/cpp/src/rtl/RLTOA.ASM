@@ -1,7 +1,6 @@
 ; /* target: RLTOA */
 ; /* opts: /ml */
-; /* CPP.EXE module RLTOA (11D7:008D..00D5): source taken unchanged from the BCC.EXE
-;    reconstruction (src/rtl/RLTOA.ASM); its code is the same in both programs. */
+; The same file as bcc's src/rtl/RLTOA.ASM.
 ;
 ; Borland run-time library (hand-written assembly):
 ; number-to-decimal wrappers around RAHELP's cores (RTL_ULTOA_CORE unsigned,

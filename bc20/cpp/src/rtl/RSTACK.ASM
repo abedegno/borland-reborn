@@ -1,7 +1,6 @@
 ; /* target: RSTACK */
 ; /* opts: /ml */
-; /* CPP.EXE module RSTACK (0000:02ED..030E): source taken unchanged from the BCC.EXE
-;    reconstruction (src/rtl/RSTACK.ASM); its code is the same in both programs. */
+; The same file as bcc's src/rtl/RSTACK.ASM.
 ;
 ; Borland run-time library (hand-written assembly).
 ; BCC_RUNTIME_BUILD (Borland's struct push helper): makes room for CX

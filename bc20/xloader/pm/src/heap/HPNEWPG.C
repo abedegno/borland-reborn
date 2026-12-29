@@ -1,7 +1,7 @@
 /* target: PM_HPNEWPG */
 /* opts: -mm -G -O -Z -p -r- -1 -B */
-/* Role: far-memory heap: RH_NEWPAGE allocates a heap node of the active heap's page size.
-   Entry points: RH_NEWPAGE. Map of all sources: docs/SOURCE-MAP.md. */
+/* Role: far-memory heap: NEW_ITEM_PAGE allocates a heap node of the active heap's page size.
+   Entry points: NEW_ITEM_PAGE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: makes a new page of handle items (see HPGETITM.C for items and
    pages) and puts it at the front of the page chain
    (ACTIVE_HEAP.page_segment).  The page is a block fixed at the low end
@@ -9,7 +9,7 @@
    stays valid.  The page's own selector word (+2) is its handle word, so the
    heap's segment updates land in the page itself.  Called by INIT_MAIN_HEAP
    for the first page and by HEAP_ALLOC_ITEM when all pages are full. */
-/* CODE_2:02B1..0349, RH_NEWPAGE: allocate a heap node of ACTIVE_HEAP.page_size
+/* CODE_2:02B1..0349, NEW_ITEM_PAGE: allocate a heap node of ACTIVE_HEAP.page_size
    bytes and format it as a page of 4-byte items (HEAP_ALLOC_ITEM hands them out).
    The page header gets the node's selector at +2, and the node's output
    pointer is aimed there.  The items are 4 bytes from +0Ah; each item's
@@ -32,6 +32,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "RHOUT.H"
+#include "HEAPNODE.H"
 struct HeapPage { unsigned int next_segment,self_segment,count,free_offset; };
 union HeapAddress {
     struct HeapPage far *page;
@@ -45,12 +46,12 @@ struct HeapOutputPmView {
 };
 extern HeapNode near * near pascal ALLOC_FIXED_LOW(unsigned int request);
 /* Protected mode: makes the selector for a node's block.  HPFREETG and HPPUTITM
-   give it back with FREE_DESCRIPTOR. */
+   give it back with PM_FREE_SELECTOR. */
 extern unsigned int near pascal ALLOC_DESCRIPTOR(HeapNode near *node);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned int mode);
 
-unsigned int near pascal RH_NEWPAGE(void)
+unsigned int near pascal NEW_ITEM_PAGE(void)
 {
     HeapNode near *node;
     union HeapAddress page;
@@ -59,7 +60,7 @@ unsigned int near pascal RH_NEWPAGE(void)
     ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&0xf7;
     if(node) {
         page.words.segment=ALLOC_DESCRIPTOR(node);
-        node->flags|=0x8000;
+        node->flags|=NODE_LOCKED;
         node->owner_tag=0;
         page.words.offset=0;
         page.page->self_segment=page.words.segment;

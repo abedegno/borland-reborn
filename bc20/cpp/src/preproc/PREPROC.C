@@ -1,16 +1,12 @@
 /* target: PREPROC */
 /* opts: -mm -O -Z -p -y -B -TjNOSMART -d */
-/* link: -d (duplicate strings merged): the error reports' "define" and "line" are the
-   directive table's own literals (DS:4FF3, DS:5020), where BCC's reconstruction named them
-   STR_DEFINE and STR_LINE; the bytes are the same. */
-/* CPP.EXE module PREPROC (image 0xA35D..0xB39D, frame 0A35h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/preproc/PREPROC.C), with CPP.EXE's
-   edits marked "CPP.EXE edit". CPP.EXE has only some of its functions, in the same
-   order; left out here: PRAGMA_WARN, CHECK_NAME_CONTEXT, PARSE_STARTUP_EXIT,
-   PRAGMA_STARTUP, PRAGMA_EXIT, PRAGMA_SAVEREGS, PRAGMA_OPTION, PRAGMA_ARGSUSED,
-   PRAGMA_NORETVAL, SCAN_ALNUM, PRAGMA_CODESEG (BCC's #pragma handlers). BCC's
-   PREPROC, DIRTAIL, SKIPLINE and COMMENT files are one file here, in that order:
-   CHECK_DIRECTIVE_END and the line skipper are near statics reached by near calls. */
+/* link: -d (duplicate strings merged): the error reports' "define" and "line" are the directive
+   table's own literals, where bcc named them STR_DEFINE and STR_LINE; the bytes are the
+   same. */
+/* The same file as bcc's src/preproc/PREPROC.C, without PRAGMA_WARN, CHECK_NAME_CONTEXT,
+   PARSE_STARTUP_EXIT, PRAGMA_STARTUP, PRAGMA_EXIT, PRAGMA_SAVEREGS, PRAGMA_OPTION,
+   PRAGMA_ARGSUSED, PRAGMA_NORETVAL, SCAN_ALNUM and PRAGMA_CODESEG, which CPP.EXE does not have.
+   "CPP.EXE:" marks the other differences. */
 /* Role: preprocessor directives. Entry points: REPORT_PRAGMA_ERROR, DIRECTIVE_START,
    TOKEN_TRIM, SCAN_TOKEN, SCAN_WRITE, SCAN_EMIT_FAR, SCAN_NEXT, SCAN_FINISH,
    COMMENT_BLOCK, COMMENT_LINE, SCAN_EMPTY. */
@@ -43,27 +39,23 @@
    named TOKEN_TEXT_BUFFER); names go to NAME_BUFFER. */
 #include <dos.h>
 #include "RTL.H"
+#include "SYMCLASS.H"
 #include "DATA.H"
 #include "MSG.H"
 #include "FIELDS.H"
 
-/* ---- REPORT_PRAGMA_ERROR (CPP 0A35:000D) ---- */
 extern signed char  LANGUAGE_MODE;
 /* Reports an error in a #pragma, except in strict ANSI mode (LANGUAGE_MODE
    1), where unknown or malformed pragmas are silently ignored. */
 void far pascal REPORT_PRAGMA_ERROR(unsigned int error,char far *name)
 {
-    if(LANGUAGE_MODE!=1) REPORT_ERROR(error,name);
+    if(LANGUAGE_MODE!=LANG_ANSI) REPORT_ERROR(error,name);
 }
 
-/* ---- DIRECTIVE_START (CPP 0A35:002C) ---- */
-#include <dos.h>
 struct Keyword { char near *name; signed char token; void (near pascal *function)(int); };
-/* CPP.EXE edit: the directive table is defined here (BCC's reconstruction declares it
-   extern; its data is matched apart from the code).  CPP.EXE's _DATA has it at DS:4FA2,
-   followed by its name strings and then this file's "#pragma " (DS:5025), the layout of
-   one file's initialised data and literal pool; and its handlers are this file's near
-   statics, which no other file could name.  Codes as described in the overview. */
+/* CPP.EXE: the directive table is defined here (bcc has it in its data module). Its handlers are
+   this file's near statics, which no other file could name. Codes as described in the
+   overview. */
 static void near pascal PARSE_PRAGMA(int);
 static void near pascal PARSE_ERROR_DIRECTIVE(int);
 static void near pascal DIRECTIVE_INCLUDE(int);
@@ -93,7 +85,7 @@ struct Keyword  DIRECTIVE_TABLE[12] = {
 extern char _CTYPE[];
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
 extern int far pascal SCAN_NEXT(volatile int);
-/* CPP.EXE edit: SCAN_FINISH is the near static at the end of this file (BCC: a far
+/* CPP.EXE: SCAN_FINISH is the near static at the end of this file (BCC: a far
    function in another overlay); every call is a near `call` to it. */
 static void near pascal SCAN_FINISH(int);
 extern unsigned char far pascal INPUT_REFILL(void);
@@ -150,73 +142,44 @@ void far pascal DIRECTIVE_START(unsigned int process)
 #undef GETBYTE
 
 /* ---- (BCC's PRAGMA_WARN, not in CPP.EXE; only its declarations are left) ---- */
-#include <dos.h>
 extern int far pascal SCAN_TOKEN(int);
 extern void far pascal REPORT_PRAGMA_ERROR(unsigned int,char far *);
-extern void far pascal SAVE_WARNING_SWITCH(char far *,unsigned char);
 
 /* ---- (BCC's CHECK_NAME_CONTEXT, not in CPP.EXE; only its declarations are left) ---- */
-#include <dos.h>
-
-extern void far CONTEXT_DIAGNOSTIC(void);
-extern void far MODE_FALLBACK(int mode);
-extern char  COMPILER_MODE;
 
 
 /* ---- (BCC's PARSE_STARTUP_EXIT, PRAGMA_STARTUP, PRAGMA_EXIT, not in CPP.EXE; only its declarations are left) ---- */
-#include <dos.h>
-extern int (far pascal *PRAGMA_FUNC_LOOKUP_HOOK)(int);
-extern void far pascal ADD_STARTUP_ENTRY(unsigned int,unsigned int);
-extern void far pascal ADD_EXIT_ENTRY(unsigned int,unsigned int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 
 #undef GETBYTE
 
 
-
 /* ---- (BCC's PRAGMA_SAVEREGS, not in CPP.EXE; only its declarations are left) ---- */
-extern char  PRAGMA_SAVEREGS_PENDING;
 
 
 /* ---- (BCC's PRAGMA_OPTION, not in CPP.EXE; only its declarations are left) ---- */
-#include <dos.h>
 extern char *TOKEN_PTR;
 extern char  CHAR_CLASS[];
 extern void far pascal SCAN_EMIT_FAR(char);
-extern int far pascal APPLY_OPTION(char far *,int);
-extern void far pascal SAVE_OPTION_STRING(char far *);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 
 #undef GETBYTE
 
 /* ---- (BCC's PRAGMA_ARGSUSED, not in CPP.EXE; only its declarations are left) ---- */
-extern char  PRAGMA_ARGSUSED_PENDING;
 
 
 /* ---- (BCC's PRAGMA_NORETVAL, not in CPP.EXE; only its declarations are left) ---- */
-extern char  PRAGMA_NORETVAL_PENDING;
 
 
 /* ---- (BCC's SCAN_ALNUM, not in CPP.EXE; only its declarations are left) ---- */
-#include <dos.h>
-
 
 
 /* ---- (BCC's PRAGMA_CODESEG, not in CPP.EXE; only its declarations are left) ---- */
-#include <dos.h>
-extern char PRAGMA_CODESEG_SEEN,OPTION_WINDOWS_MODE;
-extern unsigned int CODE_SEGMENT_ID;
-extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
-extern unsigned int far pascal BCC_INTERN_STRING(char far *);
-extern unsigned int far pascal DEFINE_SEGMENT(unsigned int,unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal CLONE_NODE_KEEP_SERIAL(unsigned int);
 #define GETBYTE ((unsigned char)(INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++]))
 #undef GETBYTE
 
-/* ---- PARSE_PRAGMA (CPP 0A35:0145) ---- */
 struct Handler { int (near pascal *function)(int); char near *name; };
-extern struct Handler  PRAGMA_TABLE[];
-/* CPP.EXE edit: the #pragma handler copies the directive to the output unchanged:
+/* CPP.EXE: the #pragma handler copies the directive to the output unchanged:
    "#pragma " and then the rest of the line, up to (not including) the line end.  BCC's
    version looks the name up in PRAGMA_TABLE; CPP.EXE has no PRAGMA_* handlers. */
 static void near pascal PARSE_PRAGMA(int value)
@@ -230,8 +193,6 @@ static void near pascal PARSE_PRAGMA(int value)
     --INPUT_INDEX;
 }
 
-/* ---- PARSE_ERROR_DIRECTIVE (CPP 0A35:019D) ---- */
-#include <dos.h>
 
 extern void far LEX_NEWLINE(char value);
 
@@ -261,15 +222,12 @@ static void near pascal PARSE_ERROR_DIRECTIVE(int value)
     REPORT_FATAL(MSG_ERROR_DIRECTIVE, (char far *)TOKEN_TEXT_BUFFER);
 }
 
-/* ---- DIRECTIVE_INCLUDE (CPP 0A35:027A) ---- */
-#include <dos.h>
 extern char far *INCLUDE_OPTION_TEXT_PTR;
 static void near pascal CHECK_DIRECTIVE_END(int);
 extern void far pascal LEX_READ(int,int);
 char * near pascal TOKEN_TRIM(void);
 extern unsigned int far pascal OPEN_SOURCE_FILE(char far *);
 extern int far pascal OPEN_INCLUDE_FILE(char far *);
-extern void far pascal RECORD_SOURCE_NAME(void);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 /* #include "file" or <file>, or #include NAME where the macro NAME expands
    to one of those (read with LEX_READ mode 1).  A "file" name, or a name
@@ -325,7 +283,7 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
     STRING_COPY(path,text);
     STRING_COPY(TOKEN_TEXT_BUFFER,path);
     if(delimiter==34 || path[1]==58 || *path==47 || *path==92 || *INCLUDE_OPTION_TEXT_PTR==0) {
-        /* CPP.EXE edit: no RECORD_SOURCE_NAME calls here or after OPEN_INCLUDE_FILE
+        /* CPP.EXE: no RECORD_SOURCE_NAME calls here or after OPEN_INCLUDE_FILE
            (BCC records the name for the dependency list; CPP.EXE's code returns straight
            after the open). */
         if(OPEN_SOURCE_FILE(path)) return;
@@ -334,10 +292,9 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
 }
 #undef GETBYTE
 
-/* ---- TOKEN_TRIM (CPP 0A35:0400) ---- */
 /* Strips trailing blanks, tabs and 0xFB separators from the text in the
    token buffer (TOKEN_TEXT_BUFFER) and returns a pointer past its leading blanks. */
-/* CPP.EXE edit: near (BCC: far); called with a near `call`, returns with `ret`. */
+/* CPP.EXE: near (BCC: far); called with a near `call`, returns with `ret`. */
 char * near pascal TOKEN_TRIM(void)
 {
     char *p;
@@ -356,8 +313,6 @@ char * near pascal TOKEN_TRIM(void)
     return p;
 }
 
-/* ---- BCC_PARSE_MACRO (CPP 0A35:044F) ---- */
-#include <dos.h>
 extern int far pascal NAME_VALIDATE(char far *);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
@@ -452,7 +407,6 @@ trim:
     POOL_A_UNIT=start;
 }
 
-/* ---- PARSE_UNDEF (CPP 0A35:06A1) ---- */
 extern void far MACRO_REMOVE(char far *name);
 
 /* #undef name (the predefined names cannot be undefined). */
@@ -469,9 +423,6 @@ static void near pascal PARSE_UNDEF(int value)
     }
 }
 
-/* ---- SAVE_LINE_MARKER (CPP 0A35:06F8) ---- */
-#include <dos.h>
-
 
 /* Pushes a conditional record: state value (1 a branch is being compiled,
    2 inside the #else part) and the current line. */
@@ -485,8 +436,7 @@ static void near pascal SAVE_LINE_MARKER(int value)
     LINE_RECORD = offset + 4;
 }
 
-/* ---- PARSE_CONDITIONAL (CPP 0A35:072A) ---- */
-/* CPP.EXE edit: #if and #elif call CPP_EVAL_PP_CONDITION (CPPIFEXP.C, CPP 0B39:000D) directly
+/* CPP.EXE: #if and #elif call CPP_EVAL_PP_CONDITION (CPPIFEXP.C) directly
    with a far call; BCC calls through the pointer EVAL_EXPRESSION. */
 extern int far pascal CPP_EVAL_PP_CONDITION(void);
 static void near CONDITIONAL_SCAN();
@@ -513,7 +463,6 @@ static void near pascal PARSE_CONDITIONAL(int value)
         SAVE_LINE_MARKER(1);
 }
 
-/* ---- PARSE_IFDEF (CPP 0A35:0778) ---- */
 extern int far MACRO_DEFINED(char far *name);
 
 /* #ifdef (expected 1) and #ifndef (expected 0): like PARSE_CONDITIONAL,
@@ -542,7 +491,6 @@ static void near pascal PARSE_IFDEF(register int value, register int expected)
     SAVE_LINE_MARKER(1);
 }
 
-/* ---- PARSE_IFDEF_DIRECTIVE (CPP 0A35:07EF) ---- */
 static void near PARSE_IFDEF();
 /* The #ifdef handler. */
 static void near pascal PARSE_IFDEF_DIRECTIVE(int value)
@@ -550,15 +498,11 @@ static void near pascal PARSE_IFDEF_DIRECTIVE(int value)
     PARSE_IFDEF(value, 1);
 }
 
-/* ---- PARSE_IFNDEF_DIRECTIVE (CPP 0A35:0800) ---- */
 /* The #ifndef handler. */
 static void near pascal PARSE_IFNDEF_DIRECTIVE(int value)
 {
     PARSE_IFDEF(value, 0);
 }
-
-/* ---- PARSE_ELSE (CPP 0A35:0810) ---- */
-#include <dos.h>
 
 
 /* #else met while compiling a taken branch (state 1): skips to the
@@ -581,9 +525,6 @@ static void near pascal PARSE_ELSE(int value)
     }
 }
 
-/* ---- PARSE_ELIF (CPP 0A35:085E) ---- */
-#include <dos.h>
-
 
 /* #elif met while compiling a taken branch: every later group is skipped,
    up to the matching #endif, and the record is popped. */
@@ -604,7 +545,6 @@ static void near pascal PARSE_ELIF(int value)
     }
 }
 
-/* ---- PARSE_ENDIF (CPP 0A35:08BB) ---- */
 /* #endif: pops the innermost conditional record. */
 static void near pascal PARSE_ENDIF(int value)
 {
@@ -618,8 +558,6 @@ static void near pascal PARSE_ENDIF(int value)
     CHECK_DIRECTIVE_END(value);
 }
 
-/* ---- BCC_PARSE_LINE (CPP 0A35:08EC) ---- */
-#include <dos.h>
 extern unsigned int STRING_POOL_SEG;
 /* #line number ["file"]: the line is read with macros expanded.  The next
    line will be number; the file name, if given and different, becomes
@@ -660,8 +598,6 @@ static void near pascal BCC_PARSE_LINE(int input)
     LOGICAL_LINE=CURRENT_LINE=line-1;
 }
 
-/* ---- SCAN_TOKEN (CPP 0A35:09E0) ---- */
-#include <dos.h>
 
 extern char  NAME_LIMIT;
 
@@ -683,8 +619,6 @@ int far pascal SCAN_TOKEN(int value)
     return value;
 }
 
-/* ---- CONDITIONAL_SCAN (CPP 0A35:0A4E) ---- */
-#include <dos.h>
 
 extern void far pascal DIRECTIVE_START(unsigned int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
@@ -738,7 +672,6 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
 }
 #undef GETBYTE
 
-/* ---- SCAN_WRITE (CPP 0A35:0BB9) ---- */
 extern char  TOKEN_LIMIT;
 
 /* Appends a byte to the token text buffer unchanged (used for marker
@@ -750,7 +683,6 @@ void far pascal SCAN_WRITE(char value)
     *TOKEN_PTR = 0;
 }
 
-/* ---- SCAN_EMIT_FAR (CPP 0A35:0BDC) ---- */
 
 /* Appends a text character to the token text buffer.  A character with
    the high bit set (except 0xFB) is preceded by 0xFF so it cannot be taken
@@ -765,8 +697,6 @@ void far pascal SCAN_EMIT_FAR(char value)
     *TOKEN_PTR = 0;
 }
 
-/* ---- SCAN_NEXT (CPP 0A35:0C16) ---- */
-#include <dos.h>
 
 extern void far pascal COMMENT_BLOCK(void);
 extern void far pascal COMMENT_LINE(void);
@@ -783,7 +713,7 @@ int far pascal SCAN_NEXT(volatile int value)
             if (value == 42) {
                 COMMENT_BLOCK();
             } else {
-                if (LANGUAGE_MODE != 1 && value == 47) {
+                if (LANGUAGE_MODE != LANG_ANSI && value == 47) {
                     COMMENT_LINE();
                 } else {
                     INPUT_INDEX--;
@@ -824,7 +754,7 @@ static void near pascal CHECK_DIRECTIVE_END(int value)
         case '/':
             value=GETBYTE;
             if(value=='*') COMMENT_BLOCK();
-            else if(LANGUAGE_MODE!=1 && value=='/') COMMENT_LINE();
+            else if(LANGUAGE_MODE!=LANG_ANSI && value=='/') COMMENT_LINE();
             else --INPUT_INDEX;
             break;
         case '\\':
@@ -834,7 +764,7 @@ static void near pascal CHECK_DIRECTIVE_END(int value)
         case 9:case 32:
             break;
         default:
-            if(LANGUAGE_MODE==1) REPORT_ERROR(MSG_ILLEGAL_CHARACTER_0X,value,value);
+            if(LANGUAGE_MODE==LANG_ANSI) REPORT_ERROR(MSG_ILLEGAL_CHARACTER_0X,value,value);
             SCAN_FINISH(value);
             return;
         }
@@ -848,9 +778,9 @@ extern int far pascal COPY_STRING_LITERAL(signed char,void (far pascal *)(int),u
 void far pascal SCAN_EMPTY(int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 /* value: the first character of the rest of the line. */
-/* CPP.EXE edit: this is BCC's BCC_SCAN_FINISH_FAR (SKIPLINE.C) as the near static
+/* CPP.EXE: this is BCC's BCC_SCAN_FINISH_FAR (SKIPLINE.C) as the near static
    SCAN_FINISH that the directive handlers call.  The string reader is passed SCAN_EMPTY
-   (pushed as the constant CPP 0A35:1046) where BCC passes SCAN_EMPTY. */
+   (pushed as the constant) where BCC passes SCAN_EMPTY. */
 static void near pascal SCAN_FINISH(int value)
 {
     for(;;) {
@@ -861,7 +791,7 @@ static void near pascal SCAN_FINISH(int value)
         case '/':
             value=GETBYTE;
             if(value=='*') COMMENT_BLOCK();
-            else if(LANGUAGE_MODE!=1 && value=='/') COMMENT_LINE();
+            else if(LANGUAGE_MODE!=LANG_ANSI && value=='/') COMMENT_LINE();
             else --INPUT_INDEX;
             break;
         case '\\':
@@ -999,7 +929,6 @@ done:
     ;
 }
 
-/* ---- COMMENT_LINE (CPP 0A35:0FE0) ---- */
 /* Skips a line comment (two slashes) up to, but not including, the line end. */
 void far pascal COMMENT_LINE(void)
 {
@@ -1057,7 +986,6 @@ done:
     ;
 }
 
-/* ---- SCAN_EMPTY (CPP 0A35:1046) ---- */
 /* Does nothing; value is ignored.  Probably installed where a scanner
    hook must be called but no work is needed. */
 void far pascal SCAN_EMPTY(int value)

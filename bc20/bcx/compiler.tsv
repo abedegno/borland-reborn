@@ -194,8 +194,8 @@ pm/HPSTUBSW.C	-	-	8	unclear
 pm/HPSWPDIS.C	seg044	3E54	50	equal
 pm/HPTAG.C	seg044	0D38	55	equal
 pm/HPUNTAG.C	seg044	0D6F	55	equal
-pm/M00_05.ASM	seg044	427F	1551	equal
-pm/M00_06.ASM	seg044	49D1	2451	equal
+pm/OVREXMEM.ASM	seg044	427F	1551	equal
+pm/OVRMGR.ASM	seg044	49D1	2451	equal
 pm/OWNERTAG.C	seg044	2E4F	20	equal
 pm/RHAPI.C	seg044	2026	3625	equal
 pm/RHFORGET.C	seg044	08BF	110	equal

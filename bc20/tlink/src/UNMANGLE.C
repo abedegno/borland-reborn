@@ -447,12 +447,20 @@ static void near pascal decode_arguments(char far * far *source,
 	*roomp = room;
 }
 
+/* what UNMANGLE returns: the kind of name */
+#define NAME_PLAIN		0	/* not mangled */
+#define NAME_FUNCTION		1
+#define NAME_CONSTRUCTOR	2
+#define NAME_DESTRUCTOR		3
+#define NAME_OPERATOR		4
+#define NAME_CONVERSION		5	/* a conversion operator */
+#define NAME_DATA		6	/* a member without arguments */
+
 /* Demangles `name' into buffer (size bytes; with a member's arguments when
    arguments is nonzero) and copies the class name to classname and the
    member name to member, either of which may be 0.  A name that does not
-   start with '@' is copied as it is.  Returns 0 for a plain name, 1 for a
-   member function or data, 2 a constructor, 3 a destructor, 4 an operator,
-   5 a conversion operator, 6 a member without arguments. */
+   start with '@' is copied as it is.  Returns the
+   kind of name. */
 int far pascal UNMANGLE(char far *name, char far *buffer, register int size,
 	char far *classname, char far *member, int arguments)
 {
@@ -468,10 +476,10 @@ int far pascal UNMANGLE(char far *name, char far *buffer, register int size,
 	char copy[64];
 
 	if (name == 0)
-		return 0;
+		return NAME_PLAIN;
 	if (*name != '@') {
 		STRING_COPY(buffer, name);
-		return 0;
+		return NAME_PLAIN;
 	}
 	RTL_STRNCPY(copy, name, 62);
 	copy[62] = 0;
@@ -493,7 +501,7 @@ cased:
 			STRING_COPY(buffer, name);
 		if (member)
 			STRING_COPY(member, name);
-		return 0;
+		return NAME_PLAIN;
 	}
 	if (*p == '@') {
 		*p++ = 0;
@@ -506,7 +514,7 @@ cased:
 		while (*p && *p != '$')
 			p++;
 		if (*p == 0) {
-			kind = 6;
+			kind = NAME_DATA;
 			goto named;
 		}
 	} else {
@@ -518,15 +526,15 @@ cased:
 		member_name += 2;
 		if (member_name[-1] == 'b') {
 			if (COMPARE_NAME(member_name, "ctr") == 0)
-				kind = 2;
+				kind = NAME_CONSTRUCTOR;
 			else if (COMPARE_NAME(member_name, "dtr") == 0)
-				kind = 3;
+				kind = NAME_DESTRUCTOR;
 			else
-				kind = 4;
+				kind = NAME_OPERATOR;
 		} else
-			kind = 5;
+			kind = NAME_CONVERSION;
 	} else
-		kind = 1;
+		kind = NAME_FUNCTION;
 named:
 	if (classname)
 		STRING_COPY(classname, class_name);
@@ -560,26 +568,26 @@ overflow:
 	}
 spell:
 	switch (kind) {
-	case 3:
+	case NAME_DESTRUCTOR:
 		*out++ = '~';
 		/* falls through: the class name */
-	case 2:
+	case NAME_CONSTRUCTOR:
 		STRING_COPY(out, class_name);
 		break;
-	case 4:
+	case NAME_OPERATOR:
 		STRING_COPY(out, "operator ");
 		out += 9;
 		STRING_COPY(out, operator_name(member_name));
 		break;
-	case 5:
+	case NAME_CONVERSION:
 		STRING_COPY(out, "operator ");
 		out += 9;
 		room -= 9;
 		decode_type(&member_name, &out, &room, 0);
-		kind = 5;
+		kind = NAME_CONVERSION;
 		break;
-	case 1:
-	case 6:
+	case NAME_FUNCTION:
+	case NAME_DATA:
 		STRING_COPY(out, member_name);
 		break;
 	}

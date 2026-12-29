@@ -10,6 +10,7 @@
    list only holds free nodes inside the movable area (head to end); see
    HEAPMAIN.C's overview.  The node stays in the address chain as it was. */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 static void near pascal ADD_FREE_NODE(HeapNode near *node)
 {
     HeapNode near *after=ACTIVE_HEAP.free_head;
@@ -17,7 +18,7 @@ static void near pascal ADD_FREE_NODE(HeapNode near *node)
     node->previous_free=after;
     after->next_free=node;
     node->next_free->previous_free=node;
-    node->flags=4;
+    node->flags=NODE_FREE;
     ++ACTIVE_HEAP.free_nodes;
     ACTIVE_HEAP.free_size+=node->size;
 }

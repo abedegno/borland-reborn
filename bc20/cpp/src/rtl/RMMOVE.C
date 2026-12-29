@@ -1,8 +1,7 @@
 /* target: RMMOVE */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RMMOVE (11F0:0009..005E): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RMMOVE.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RMMOVE.C. */
 /* Role: run-time library. Entry points: RTL_MEMMOVE. */
 /* Overview: the C library's memmove: copies count bytes and handles
    overlap by copying backward when the source lies below the destination.
@@ -23,7 +22,7 @@
    by the assembly and the function falls off its end (documented
    fall-off-end) unless it returns a C value. */
 #pragma inline
-void far pascal RTL_MEMMOVE(void far *destination,void far *source,unsigned count)   /* memmove: copies count bytes, backward when the blocks overlap that way. */
+void far pascal RTL_MEMMOVE(void far *destination,void far *source,unsigned count)   /* memmove: copies count bytes, safe for overlapping blocks. */
 {
     asm push ds
     asm mov dx,word ptr source+2

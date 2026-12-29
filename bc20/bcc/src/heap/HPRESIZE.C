@@ -19,6 +19,7 @@
    probably so a node at head is treated as inside the area while it
    changes. */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 struct HeapLinks { HeapNode near *previous,*next; };
 #define LINKS(n) (*(struct HeapLinks near *)&(n)->previous)
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
@@ -41,7 +42,7 @@ extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 extern void near pascal UNLINK_HEAP_NODE(HeapNode near *node);
 
 /* Exchange a node with the free node just below it: move the block down to
-   free's key (move_node_2c), swap their places in the chain (RHSWAP), then
+   free's key (move_node_lower), swap their places in the chain (RHSWAP), then
    merge the free node, now above, with its free neighbours (on the free list
    unless outside).  Written in K&R form; the pascal prototype after it gives
    callers the pascal convention. */
@@ -52,7 +53,7 @@ char outside;
 {
     outside=outside;    /* ARGSUSED-style self-assignment: the original
                            narrows the char parameter in place */
-    ACTIVE_HEAP.move_node_2c(node,free->key);
+    ACTIVE_HEAP.move_node_lower(node,free->key);
     RHSWAP(free);
     if(outside) RH_MARK_FREE_AND_MERGE(free);
     else RH_COALESCE_FREE(free);
@@ -82,13 +83,13 @@ HeapNode near * near pascal RESIZE_NODE(HeapNode near *node,unsigned int size)
             return 0;
     }
     other=node->next;
-    if((other->flags&4) && other->size>=delta) goto grow;
-    if(node->flags&0x18) {
+    if((other->flags&NODE_FREE) && other->size>=delta) goto grow;
+    if(node->flags&NODE_FIXED) {
         if(node->next==ACTIVE_HEAP.head) goto in_place;
         return 0;
     }
     other=node->previous;
-    if((other->flags&4) && other->size>=delta) {
+    if((other->flags&NODE_FREE) && other->size>=delta) {
         SWAP_WITH_FREE_NODE(node,other,outside);
         goto grow;
     }
@@ -114,7 +115,7 @@ found:
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->previous;
     key=node->key;
     links=LINKS(node);
-    ACTIVE_HEAP.move_node_2c(node,other->key);
+    ACTIVE_HEAP.move_node_lower(node,other->key);
     other->key=key;
     other->size=node->size;
     node->size=rounded;
@@ -142,7 +143,7 @@ in_place:
     other=node->next;
     if(other!=ACTIVE_HEAP.end && (other=GATHER_FREE_AT_LOW_END(delta,other,ACTIVE_HEAP.end))!=0)
         goto grow;
-    if(node->flags&0x18) return 0;
+    if(node->flags&NODE_FIXED) return 0;
     if(node!=ACTIVE_HEAP.head) {
         if((other=GATHER_FREE_AT_HIGH_END(delta,ACTIVE_HEAP.head,node))!=0) {
             SWAP_WITH_FREE_NODE(node,other,outside);
@@ -174,6 +175,6 @@ grow:
     node->request_size=size;
     RHSETCUR(node);
 done:
-    if(node->flags&0x60) ACTIVE_HEAP.tracked_size+=delta;
+    if(node->flags&NODE_RECLAIMABLE) ACTIVE_HEAP.tracked_size+=delta;
     return node;
 }

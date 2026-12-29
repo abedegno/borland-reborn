@@ -193,7 +193,7 @@ FLUSH_OUTPUT_PAGES:	cmp	word ptr ds:[IMAGE_LAST_PAGE], -1	;@088AC
 	push	ds	;@088F8
 	add	bx, IMAGE_PAGE_SEGS	;@088F9
 	push	bx	;@088FD
-	OUTCALL	HANDLE_IN_BANK_5	;@088FE
+	OUTCALL	HANDLE_IS_DISCARDED	;@088FE
 	pop	bx	;@08903
 	and	ax, ax	;@08904
 	JFAR	jne, je, @@6	;@08906
@@ -244,7 +244,7 @@ endif
 	OUTCALL	FREE_HANDLE_BLOCK	;@0893F
 	ret	;@08944
 @@7:	jmp	FAIL_OUT_OF_MEMORY	;@08945
-; HEAP_PAGE_CALLBACK frame: far heap callback: push bp / mov bp,sp; retf 8. Called from RH_DISPATCH_NODE (heap OVREXMEM.ASM) as pascal (option, metadata far, operation); +6 option and +0Ah metadata segment not used.
+; HEAP_PAGE_CALLBACK frame: far heap callback: push bp / mov bp,sp; retf 8. Called from CALL_NODE_CALLBACK (heap OVREXMEM.ASM) as pascal (option, metadata far, operation); +6 option and +0Ah metadata segment not used.
 IPC_REQUEST	equ	0Ch	; argument: the heap's operation: 1 discard (write the page out), 2 reload (read it back) (@08953-@0895A)
 IPC_HANDLE	equ	8	; argument: offset of the registered handle word; minus 832h gives the image page index (@08962-@08965)
 ; HEAP_PAGE_CALLBACK, IMAGE_PAGE_CALLBACK_PTR: the heap's call back for an image page: request

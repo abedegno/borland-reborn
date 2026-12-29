@@ -15,6 +15,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "LEXER.H"
 #include "SYMCLASS.H"
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
 extern signed char  LANGUAGE_MODE;
@@ -27,14 +28,14 @@ extern void far pascal LEX_NEWLINE(char);
 extern void (far pascal *DISCARD_CHAR_EMIT_FN)(signed char);
 extern int far pascal COPY_STRING_LITERAL(signed char,void (far pascal *)(signed char),unsigned int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-/* value: the first character of the rest of the line. */
+/* BCC_SCAN_FINISH_FAR: value: the first character of the rest of the line. */
 void far pascal BCC_SCAN_FINISH_FAR(int value)
 {
     for(;;) {
         switch(value) {
-        case 10:case 13:
+        case '\n':case '\r':
             --INPUT_INDEX;
-        case 26:
+        case CHAR_EOF:
             return;
         case '/':
             value=GETBYTE;
@@ -44,7 +45,7 @@ void far pascal BCC_SCAN_FINISH_FAR(int value)
             break;
         case '\\':
             value=GETBYTE;
-            if(value==10 || value==13) LEX_NEWLINE((char)value);
+            if(value=='\n' || value=='\r') LEX_NEWLINE((char)value);
             break;
         case '"':case '\'':
             if(!COPY_STRING_LITERAL((signed char)value,DISCARD_CHAR_EMIT_FN,0)) return;

@@ -9,21 +9,18 @@
    the expression parser looks them up, and at the end of each block or function
    WARN_UNUSED_SYMBOLS gives the "never used" warnings.
    Data: C symbols are 16-byte CSYM_POOL_SEG records (CSYM_* fields). Their name space
-   (CSYM_NAMESPACE: 0 ordinary, 1 label, 2 tag) is called "storage" or "kind" in the
-   parameter lists here, and their class (CSYM_CLASS) "kind". Global symbols hang on the
-   name record (NAME_SYMBOLS chain of NAME_POOL_SEG, see types/NAMEPOOL.C), unnamed global
-   ones on C_UNNAMED_GLOBAL_LIST; local symbols are kept in the symbol list
-   (SCOPE_C_SYMBOLS) of a scope cell in SCOPE_POOL_SEG, and scope cells form a tree
-   (child, sibling, parent) whose root is C_GLOBAL_SCOPE. An extern declared inside a
-   block makes a real global symbol plus a local cell of class 2 whose CSYM_TYPE word
-   points at the global symbol; LOOKUP_SYMBOL follows that link.
-   Symbol flag bits seen here (CSYM_FLAGS): 0x20 has a definition (two definitions are a
-   "multiple declaration"), 0x40 assigned, 0x80 used, 0x200 declared at file level and
-   visible, 0x1000 lives in a register (CSYM_SEGMENT then holds the register). Bit 0x10
-   is read into a variable called isconst, but C_DECLARE_RUNTIME_SYMBOL sets it for far
-   helper calls and it makes CSYM_SEGMENT 0xFFFF (no fixed segment), so it probably means
-   "far". The many small accessors at the end exist so that the back end can reach the
-   C symbol fields through the hook table. */
+   (CSYM_NAMESPACE) is 0 for ordinary names, 1 for labels and 2 for tags; their class
+   (CSYM_CLASS) is one of the SC_ numbers. Global symbols hang on the name record
+   (NAME_SYMBOLS chain of NAME_POOL_SEG, see types/NAMEPOOL.C), unnamed global ones on
+   C_UNNAMED_GLOBAL_LIST; local symbols are kept in the symbol list (SCOPE_C_SYMBOLS) of
+   a scope cell in SCOPE_POOL_SEG, and scope cells form a tree (child, sibling, parent)
+   whose root is C_GLOBAL_SCOPE. An extern declared inside a block makes a real global
+   symbol plus a local cell of class SC_EXTERN whose CSYM_TYPE word points at the global
+   symbol; LOOKUP_SYMBOL follows that link.
+   CSYM_FLAGS holds the CFLAG_ bits. CFLAG_FAR is what C_DECLARE_RUNTIME_SYMBOL sets for
+   far helper calls; an extern with it gets the segment 0xFFFF (none known). The many
+   small accessors at the end exist so that the back end can reach the C symbol fields
+   through the hook table. */
 /* opts: -mm -G -O -Z -p -Y -y -k- */
 #include <dos.h>
 #include "RTL.H"
@@ -39,7 +36,7 @@
 extern unsigned int  SCOPE_POOL_SEG;
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 struct ListCell { unsigned int head,next,owner,reserved; };
-unsigned int far pascal CREATE_SCOPE(register unsigned int owner)   /* new child scope of owner */
+unsigned int far pascal CREATE_SCOPE(register unsigned int owner)
 {
     register unsigned int cell;
     cell=POOL_ALLOC_REUSE(&SCOPE_POOL_SEG,sizeof(struct ListCell));
@@ -50,20 +47,20 @@ unsigned int far pascal CREATE_SCOPE(register unsigned int owner)   /* new child
     return cell;
 }
 
-/* LOOKUP_SYMBOL: finds "name" in name space "kind", searching the scope input and its
+/* LOOKUP_SYMBOL: finds "name" in a name space, searching the scope input and its
    parents up to (not including) the global scope, then the global symbols (only those
-   with flag 0x200). A local extern cell (class 2) gives the global symbol it points at.
+   with CFLAG_VISIBLE). A local extern cell gives the global symbol it points at.
    Returns the CSYM record or 0. */
 
 extern unsigned int NAME_POOL_SEG;
-unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsigned char kind)   /* finds name in the open scopes, then the globals */
+unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsigned char name_space)
 {
     register unsigned int node;
     register unsigned int scope=input;
     while(scope!=0 && scope!=C_GLOBAL_SCOPE) {
         node=SCOPE_W(scope,SCOPE_C_SYMBOLS);
         while(node) {
-            if(CSYM_W(node,CSYM_NAME)==name && CSYM_B(node,CSYM_NAMESPACE)==kind) {
+            if(CSYM_W(node,CSYM_NAME)==name && CSYM_B(node,CSYM_NAMESPACE)==name_space) {
                 if(CSYM_B(node,CSYM_CLASS)==SC_EXTERN)
                     return CSYM_W(node,CSYM_TYPE);
                 else
@@ -74,8 +71,8 @@ unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsig
         scope=SCOPE_W(scope,SCOPE_C_PARENT);
     }
     node=NAME_W(name,NAME_SYMBOLS);
-    while(node && CSYM_B(node,CSYM_NAMESPACE)!=kind) node=CSYM_W(node,CSYM_NEXT);
-    if(node && (CSYM_W(node,CSYM_FLAGS)&0x200))
+    while(node && CSYM_B(node,CSYM_NAMESPACE)!=name_space) node=CSYM_W(node,CSYM_NEXT);
+    if(node && (CSYM_W(node,CSYM_FLAGS)&CFLAG_VISIBLE))
         return node;
     else
         return 0;
@@ -84,7 +81,7 @@ unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsig
 /* BCC_STMT_FIND2: like LOOKUP_SYMBOL but searches only the one scope given (used to
    check for a redeclaration in the same block, e.g. of a struct or enum tag). */
 
-unsigned int far pascal BCC_STMT_FIND2(register unsigned int name,unsigned int scope,unsigned char kind)   /* finds name in one scope only */
+unsigned int far pascal BCC_STMT_FIND2(register unsigned int name,unsigned int scope,unsigned char kind)
 {
     register unsigned int node;
     if(scope!=C_GLOBAL_SCOPE) {
@@ -102,21 +99,21 @@ unsigned int far pascal BCC_STMT_FIND2(register unsigned int name,unsigned int s
     }
     node=NAME_W(name,NAME_SYMBOLS);
     while(node && CSYM_B(node,CSYM_NAMESPACE)!=kind) node=CSYM_W(node,CSYM_NEXT);
-    if(node && (CSYM_W(node,CSYM_FLAGS)&0x200))
+    if(node && (CSYM_W(node,CSYM_FLAGS)&CFLAG_VISIBLE))
         return node;
     else
         return 0;
 }
 
-/* DECLARE_SYMBOL: declares "name" (0 for an unnamed symbol) in "scope", name space
-   "storage", class "kind", with "type", "value" (stored in CSYM_SEGMENT) and "flags".
-   Returns the symbol, which may be an existing one: at file level a redeclaration is
-   merged into the old symbol after checking the classes (MSG_MULTIPLE_DECLARATION) and
-   the types (TYPE_RECORDS_COMPATIBLE, MSG_TYPE_MISMATCH), and MERGE_DECLARED_TYPES
-   keeps the more complete of the two types. In a block an extern (kind 2) is entered as
-   a global symbol plus a local class-2 cell; any other redeclaration in the same block
-   is an error. New symbols get default use flags by class, probably so that kinds of
-   symbol that cannot be "unused" never trigger the warnings below. */
+/* DECLARE_SYMBOL: declares "name" (0 for an unnamed symbol) in "scope", name space and
+   class, with "type", "segment" and "flags". Returns the symbol, which may be an
+   existing one: at file level a redeclaration is merged into the old symbol after
+   checking the classes (MSG_MULTIPLE_DECLARATION) and the types
+   (TYPE_RECORDS_COMPATIBLE, MSG_TYPE_MISMATCH), and MERGE_DECLARED_TYPES keeps the more
+   complete of the two types. In a block an extern is entered as a global symbol plus a
+   local cell; any other redeclaration in the same block is an error. New symbols get
+   default use flags by class, probably so that kinds of symbol that cannot be "unused"
+   never trigger the warnings below. */
 
 static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags);
 extern unsigned int CODE_SEGMENT_ID; extern unsigned int DIAG_NAME_BUFFER;
@@ -125,29 +122,29 @@ extern char far * far pascal NAME_TEXT_COPY(unsigned int);
 static void near pascal REPORT_MULTIPLE_DECLARATION(unsigned int);
 static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int,unsigned int);
 #define TB(n) (*(unsigned char far *)MK_FP(TYPE_POOL,(n)))
-unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags)   /* declares a symbol or merges a redeclaration */
+unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int scope,unsigned char name_space,unsigned int class_number,unsigned int type,unsigned int segment,unsigned int flags)
 {
     unsigned int cell;
-    unsigned int isconst;
+    unsigned int is_far;
     register unsigned int node;
-    isconst=flags&0x10;
+    is_far=flags&CFLAG_FAR;
     if(name) {
-        /* file level: find an earlier symbol of the same name space (class 8 symbols only
-           count if visible, flag 0x200) */
+        /* file level: find an earlier symbol of the same name space (a typedef only
+           counts if visible) */
         if(scope==C_GLOBAL_SCOPE) {
             for(node=NAME_W(name,NAME_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
-                if(CSYM_B(node,CSYM_NAMESPACE)!=storage)
+                if(CSYM_B(node,CSYM_NAMESPACE)!=name_space)
                     continue;
-                if(kind!=8) break;
-                if(CSYM_W(node,CSYM_FLAGS)&0x200) break;
+                if(class_number!=SC_TYPEDEF) break;
+                if(CSYM_W(node,CSYM_FLAGS)&CFLAG_VISIBLE) break;
             }
             if(node) {
-                if((CSYM_W(node,CSYM_FLAGS)&0x20) && (flags&0x20)) {
+                if((CSYM_W(node,CSYM_FLAGS)&CFLAG_HAS_DEFINITION) && (flags&CFLAG_HAS_DEFINITION)) {
                     REPORT_MULTIPLE_DECLARATION(name);
                     return node;
                 }
-                switch(kind) {
-                case 2:
+                switch(class_number) {
+                case SC_EXTERN:
                     if(CSYM_B(node,CSYM_CLASS)==SC_INTRINSIC) {
                         if(CSYM_W(node,CSYM_TYPE)==0) {
                             CSYM_W(node,CSYM_TYPE)=type;
@@ -157,21 +154,21 @@ unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int s
                     }
                     if(CSYM_B(node,CSYM_CLASS)!=SC_EXTERN && CSYM_B(node,CSYM_CLASS)!=SC_STATIC && CSYM_B(node,CSYM_CLASS)!=SC_GLOBAL)
                         REPORT_MULTIPLE_DECLARATION(name);
-                    else if(isconst && CSYM_B(node,CSYM_CLASS)==SC_EXTERN && CSYM_W(node,CSYM_SEGMENT)!=0xffff) REPORT_MULTIPLE_DECLARATION(name);
+                    else if(is_far && CSYM_B(node,CSYM_CLASS)==SC_EXTERN && CSYM_W(node,CSYM_SEGMENT)!=0xffff) REPORT_MULTIPLE_DECLARATION(name);
                     break;
-                case 1:case 3:
+                case SC_GLOBAL:case SC_STATIC:
                     if(CSYM_B(node,CSYM_CLASS)!=SC_EXTERN && CSYM_B(node,CSYM_CLASS)!=SC_GLOBAL && CSYM_B(node,CSYM_CLASS)!=SC_STATIC) REPORT_MULTIPLE_DECLARATION(name);
                     else if(CSYM_B(node,CSYM_CLASS)!=SC_STATIC) {
-                        CSYM_B(node,CSYM_CLASS)=kind;
-                        CSYM_W(node,CSYM_FLAGS)|=0x40;
-                        if(kind==1) CSYM_W(node,CSYM_FLAGS)|=0x80;
+                        CSYM_B(node,CSYM_CLASS)=class_number;
+                        CSYM_W(node,CSYM_FLAGS)|=CFLAG_ASSIGNED;
+                        if(class_number==SC_GLOBAL) CSYM_W(node,CSYM_FLAGS)|=CFLAG_USED;
                     }
-                    if(flags&0x20) CSYM_W(node,CSYM_SEGMENT)=value;
+                    if(flags&CFLAG_HAS_DEFINITION) CSYM_W(node,CSYM_SEGMENT)=segment;
                     break;
                 default:
                     REPORT_MULTIPLE_DECLARATION(name);
                 }
-                CSYM_W(node,CSYM_FLAGS)|=0x200|flags;
+                CSYM_W(node,CSYM_FLAGS)|=CFLAG_VISIBLE|flags;
                 if(!TYPE_RECORDS_COMPATIBLE(CSYM_W(node,CSYM_TYPE),type,0)) {
                     DIAG_NAME_BUFFER=0;
                     REPORT_ERROR(MSG_TYPE_MISMATCH,NAME_TEXT_COPY(name));
@@ -180,9 +177,9 @@ unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int s
             }
         } else {
             for(node=SCOPE_W(scope,SCOPE_C_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
-                if(CSYM_W(node,CSYM_NAME)==name && CSYM_B(node,CSYM_NAMESPACE)==storage) break;
+                if(CSYM_W(node,CSYM_NAME)==name && CSYM_B(node,CSYM_NAMESPACE)==name_space) break;
             }
-            if(kind==2) {
+            if(class_number==SC_EXTERN) {
                 if(node) {
                     if(CSYM_B(node,CSYM_CLASS)!=SC_EXTERN) REPORT_MULTIPLE_DECLARATION(name);
                     node=CSYM_W(node,CSYM_TYPE);
@@ -191,7 +188,7 @@ unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int s
                         REPORT_ERROR(MSG_TYPE_MISMATCH,NAME_TEXT_COPY(name));
                     } else CSYM_W(node,CSYM_TYPE)=MERGE_DECLARED_TYPES(type,CSYM_W(node,CSYM_TYPE));
                 } else {
-                    node=DECLARE_GLOBAL_VARIABLE(name,C_GLOBAL_SCOPE,storage,kind,type,value,flags);
+                    node=DECLARE_GLOBAL_VARIABLE(name,C_GLOBAL_SCOPE,name_space,class_number,type,segment,flags);
                     cell=POOL_ALLOC_REUSE(&CSYM_POOL_SEG,0x10);
                     RTL_MEMSET(MK_FP(CSYM_POOL_SEG,cell),0,0x10);
                     CSYM_W(cell,CSYM_TYPE)=node;
@@ -219,26 +216,26 @@ unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int s
             CSYM_W(node,CSYM_NEXT)=C_UNNAMED_GLOBAL_LIST;
             C_UNNAMED_GLOBAL_LIST=node;
         }
-        CSYM_B(node,CSYM_CLASS)=kind;
+        CSYM_B(node,CSYM_CLASS)=class_number;
         CSYM_W(node,CSYM_TYPE)=type;
         CSYM_W(node,CSYM_NAME)=name;
-        CSYM_B(node,CSYM_NAMESPACE)=storage;
-        CSYM_W(node,CSYM_SEGMENT)=value;
-        CSYM_W(node,CSYM_FLAGS)=0x200|flags;
-        if(!isconst && TB(CSYM_W(node,CSYM_TYPE))==0x12) CSYM_W(node,CSYM_SEGMENT)=CODE_SEGMENT_ID;
-        switch(kind) {
-        case 3:
-            CSYM_W(node,CSYM_FLAGS)|=0x40;
+        CSYM_B(node,CSYM_NAMESPACE)=name_space;
+        CSYM_W(node,CSYM_SEGMENT)=segment;
+        CSYM_W(node,CSYM_FLAGS)=CFLAG_VISIBLE|flags;
+        if(!is_far && TB(CSYM_W(node,CSYM_TYPE))==TK_FUNCTION) CSYM_W(node,CSYM_SEGMENT)=CODE_SEGMENT_ID;
+        switch(class_number) {
+        case SC_STATIC:
+            CSYM_W(node,CSYM_FLAGS)|=CFLAG_ASSIGNED;
             break;
-        case 7:case 10:
-            CSYM_W(node,CSYM_FLAGS)|=0xc0;
+        case SC_PSEUDO_REG:case SC_INTRINSIC:
+            CSYM_W(node,CSYM_FLAGS)|=(CFLAG_ASSIGNED|CFLAG_USED);
             break;
-        case 2:
-            if(isconst)
+        case SC_EXTERN:
+            if(is_far)
                 CSYM_W(node,CSYM_SEGMENT)=0xffff;
             break;
-        case 1:case 8:case 9:
-            CSYM_W(node,CSYM_FLAGS)|=0xc0;
+        case SC_GLOBAL:case SC_TYPEDEF:case SC_ENUM_CONST:
+            CSYM_W(node,CSYM_FLAGS)|=(CFLAG_ASSIGNED|CFLAG_USED);
         }
         return node;
     } else {
@@ -246,17 +243,17 @@ unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int s
         RTL_MEMSET(MK_FP(CSYM_POOL_SEG,node),0,0x10);
         CSYM_W(node,CSYM_NEXT)=SCOPE_W(scope,SCOPE_C_SYMBOLS);
         SCOPE_W(scope,SCOPE_C_SYMBOLS)=node;
-        CSYM_B(node,CSYM_CLASS)=kind;
+        CSYM_B(node,CSYM_CLASS)=class_number;
         CSYM_W(node,CSYM_TYPE)=type;
         CSYM_W(node,CSYM_NAME)=name;
-        CSYM_W(node,CSYM_SEGMENT)=value;
+        CSYM_W(node,CSYM_SEGMENT)=segment;
         CSYM_W(node,CSYM_FLAGS)=flags;
-        CSYM_B(node,CSYM_NAMESPACE)=storage;
-        switch(kind) {
-        case 8:case 9:
-            CSYM_W(node,CSYM_FLAGS)|=0x80;
-        case 4:
-            CSYM_W(node,CSYM_FLAGS)|=0x40;
+        CSYM_B(node,CSYM_NAMESPACE)=name_space;
+        switch(class_number) {
+        case SC_TYPEDEF:case SC_ENUM_CONST:
+            CSYM_W(node,CSYM_FLAGS)|=CFLAG_USED;
+        case SC_BLOCK_STATIC:
+            CSYM_W(node,CSYM_FLAGS)|=CFLAG_ASSIGNED;
         }
         return node;
     }
@@ -264,20 +261,20 @@ unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int s
 #undef TB
 
 /* DECLARE_GLOBAL_VARIABLE: the file-level half of a block-level extern declaration:
-   finds the global symbol of that name and name space (skipping class 8) and merges
-   with it, or appends a new class-2 global symbol at the end of the name's chain. */
+   finds the global symbol of that name and name space (skipping typedefs) and merges
+   with it, or appends a new extern global symbol at the end of the name's chain. */
 
 #define TB(n) (*(unsigned char far *)MK_FP(TYPE_POOL,(n)))
-static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int name,unsigned int scope,unsigned char storage,unsigned int kind,unsigned int type,unsigned int value,unsigned int flags)   /* global half of a block-level extern */
+static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int name,unsigned int scope,unsigned char name_space,unsigned int class_number,unsigned int type,unsigned int segment,unsigned int flags)
 {
     unsigned int prev;
-    unsigned int isconst;
+    unsigned int is_far;
     register unsigned int node;
-    isconst=flags&0x10;
+    is_far=flags&CFLAG_FAR;
     prev=0;
     for(node=NAME_W(name,NAME_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
-        /* the label at the loop step makes BC20 reload ES there, as the original does */
-        if(CSYM_B(node,CSYM_NAMESPACE)!=storage) goto next;
+        /* match: the label at the loop step makes the compiler load ES again there */
+        if(CSYM_B(node,CSYM_NAMESPACE)!=name_space) goto next;
         if(CSYM_B(node,CSYM_CLASS)!=SC_TYPEDEF) break;
     next:
         prev=node;
@@ -290,7 +287,7 @@ static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int na
             }
         } else if(CSYM_B(node,CSYM_CLASS)!=SC_EXTERN && CSYM_B(node,CSYM_CLASS)!=SC_STATIC && CSYM_B(node,CSYM_CLASS)!=SC_GLOBAL)
             REPORT_MULTIPLE_DECLARATION(name);
-        else if(isconst && CSYM_B(node,CSYM_CLASS)==SC_EXTERN && CSYM_W(node,CSYM_SEGMENT)!=0xffff)
+        else if(is_far && CSYM_B(node,CSYM_CLASS)==SC_EXTERN && CSYM_W(node,CSYM_SEGMENT)!=0xffff)
             REPORT_MULTIPLE_DECLARATION(name);
         CSYM_W(node,CSYM_FLAGS)|=flags;
         if(!TYPE_RECORDS_COMPATIBLE(CSYM_W(node,CSYM_TYPE),type,0)) {
@@ -308,10 +305,10 @@ static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int na
         CSYM_B(node,CSYM_CLASS)=SC_EXTERN;
         CSYM_W(node,CSYM_TYPE)=type;
         CSYM_W(node,CSYM_NAME)=name;
-        CSYM_B(node,CSYM_NAMESPACE)=storage;
+        CSYM_B(node,CSYM_NAMESPACE)=name_space;
         CSYM_W(node,CSYM_FLAGS)=flags;
-        if(isconst) CSYM_W(node,CSYM_SEGMENT)=0xffff;
-        else if(TB(CSYM_W(node,CSYM_TYPE))==0x12) CSYM_W(node,CSYM_SEGMENT)=CODE_SEGMENT_ID; else CSYM_W(node,CSYM_SEGMENT)=value;
+        if(is_far) CSYM_W(node,CSYM_SEGMENT)=0xffff;
+        else if(TB(CSYM_W(node,CSYM_TYPE))==TK_FUNCTION) CSYM_W(node,CSYM_SEGMENT)=CODE_SEGMENT_ID; else CSYM_W(node,CSYM_SEGMENT)=segment;
     }
     return node;
 }
@@ -326,67 +323,63 @@ static void near pascal REPORT_MULTIPLE_DECLARATION(unsigned int name)
 }
 
 /* WARN_UNUSED_SYMBOLS: called when the scope cell "list" closes. For each named symbol:
-   a struct/union tag (class 11) whose size is still 0 gets "undefined structure"
-   (enum tags are skipped); local extern cells (class 2) are skipped; a symbol assigned
-   but never used (flags 0x40 without 0x80) gets "parameter never used" for a parameter
-   (class 6, unless #pragma argsused is pending) or "assigned a value that is never used"
-   for anything outside the label name space; a symbol with neither flag gets "declared
-   but never used". Struct Record mirrors CSYM: storage = CSYM_NAMESPACE, kind =
-   CSYM_CLASS. R() reads through _ES and RR() through CSYM_POOL_SEG; the mix, and the
-   record=record statements, are kept for byte matching. */
+   a struct/union tag whose size is still 0 gets "undefined structure" (enum tags are
+   skipped); local extern cells are skipped; a symbol assigned but never used gets
+   "parameter never used" for a parameter (unless #pragma argsused is pending) or
+   "assigned a value that is never used" for anything outside the label name space; a
+   symbol with neither flag gets "declared but never used". struct Record is the CSYM
+   record by its field names. */
 
 typedef unsigned int word;
 extern char  PRAGMA_ARGSUSED_PENDING;
 struct List { word head,next,owner,records; };
-struct Record { word next,name; unsigned char storage,kind; word flags,type; };
-struct Type { unsigned char kind,pad[2]; word flags; };
-#define R(n) ((struct Record far *)MK_FP(_ES,n))
-#define RR(n) ((struct Record far *)MK_FP(CSYM_POOL_SEG,n))
-#define T(n) ((struct Type far *)MK_FP(TYPE_POOL,n))
-void far pascal WARN_UNUSED_SYMBOLS(register word list)   /* never-used warnings for a closing scope */
+struct Record { word next,name; unsigned char name_space,class_number; word flags,type; };
+struct Type { unsigned char kind,pad[2]; word size; };
+#define SYMBOL(n) ((struct Record far *)MK_FP(CSYM_POOL_SEG,n))
+#define TYPE(n) ((struct Type far *)MK_FP(TYPE_POOL,n))
+void far pascal WARN_UNUSED_SYMBOLS(register word list)
 {
- register word record;
- record=((struct List far *)MK_FP(SCOPE_POOL_SEG,list))->records;
- for(;record;record=RR(record)->next) {
-  if(!RR(record)->name) continue;
-  if(RR(record)->kind==11) {
-   if(T(RR(record)->type)->kind!=21 && T(RR(record)->type)->flags==0) {
-    DIAG_NAME_BUFFER=0;
-    REPORT_WARNING(MSG_UNDEFINED_STRUCTURE_383,NAME_TEXT_COPY(RR(record)->name));
-   }
-   continue;
-  }
-  if(RR(record)->kind!=2 && RR(record)->name!=0) {
-   if((RR(record)->flags&0xc0)==0x40) {
-    if(RR(record)->kind==6) {
-     if(!((int)PRAGMA_ARGSUSED_PENDING)) {
-      DIAG_NAME_BUFFER=0;
-      REPORT_WARNING(MSG_PARAMETER_NEVER_USED,NAME_TEXT_COPY(RR(record)->name));
-     }
-    } else if(RR(record)->storage!=1) {
-     DIAG_NAME_BUFFER=0;
-     REPORT_WARNING(MSG_ASSIGNED_VALUE_THAT,NAME_TEXT_COPY(RR(record)->name));
+    register word record;
+    record=((struct List far *)MK_FP(SCOPE_POOL_SEG,list))->records;
+    for(;record;record=SYMBOL(record)->next) {
+        if(!SYMBOL(record)->name) continue;
+        if(SYMBOL(record)->class_number==SC_TAG) {
+            if(TYPE(SYMBOL(record)->type)->kind!=TK_ENUM && TYPE(SYMBOL(record)->type)->size==0) {
+                DIAG_NAME_BUFFER=0;
+                REPORT_WARNING(MSG_UNDEFINED_STRUCTURE_383,NAME_TEXT_COPY(SYMBOL(record)->name));
+            }
+            continue;
+        }
+        if(SYMBOL(record)->class_number!=SC_EXTERN && SYMBOL(record)->name!=0) {
+            if((SYMBOL(record)->flags&(CFLAG_ASSIGNED|CFLAG_USED))==CFLAG_ASSIGNED) {
+                if(SYMBOL(record)->class_number==SC_PARAM) {
+                    if(!((int)PRAGMA_ARGSUSED_PENDING)) {
+                        DIAG_NAME_BUFFER=0;
+                        REPORT_WARNING(MSG_PARAMETER_NEVER_USED,NAME_TEXT_COPY(SYMBOL(record)->name));
+                    }
+                } else if(SYMBOL(record)->name_space!=1) {
+                    DIAG_NAME_BUFFER=0;
+                    REPORT_WARNING(MSG_ASSIGNED_VALUE_THAT,NAME_TEXT_COPY(SYMBOL(record)->name));
+                }
+            } else if(!(SYMBOL(record)->flags&(CFLAG_ASSIGNED|CFLAG_USED))) {
+                DIAG_NAME_BUFFER=0;
+                REPORT_WARNING(MSG_DECLARED_BUT_NEVER,NAME_TEXT_COPY(SYMBOL(record)->name));
+            }
+        }
     }
-   } else if(!(RR(record)->flags&0xc0)) {
-    DIAG_NAME_BUFFER=0;
-    REPORT_WARNING(MSG_DECLARED_BUT_NEVER,NAME_TEXT_COPY(RR(record)->name));
-   }
-  }
- }
 }
-#undef R
-#undef RR
-#undef T
+#undef SYMBOL
+#undef TYPE
 
 /* MERGE_DECLARED_TYPES: of two compatible declarations of one symbol, picks the type to
    keep: for functions the one with a parameter list (or with a prototype), for arrays
-   the one with a known size; otherwise first. */
+   the one with a known size; otherwise the first. */
 
-static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned int second)   /* keeps the more complete of two types */
+static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned int second)
 {
     register unsigned int left=first,right=second;
     if(TYPE_B(left,TYPE_KIND)==TK_FUNCTION) {
-        if(TYPE_W(left,TYPE_C_PARAMS)==0 && (TYPE_W(right,TYPE_C_PARAMS)!=0 || (TYPE_B(right,TYPE_C_FUNC_FLAGS)&8)==0))
+        if(TYPE_W(left,TYPE_C_PARAMS)==0 && (TYPE_W(right,TYPE_C_PARAMS)!=0 || (TYPE_B(right,TYPE_C_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE)==0))
             return right;
         return left;
     } else {
@@ -400,14 +393,14 @@ static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned
 }
 
 /* LOOKUP_MEMBER: finds the struct or union member "name". With a struct type, searches
-   its member list (word +5, TYPE_C_MEMBERS, read here as TYPE_C_PARAMS). With type 0
-   (the left operand of . or -> is not a struct, which old C allowed, and the inline
-   assembler) it searches the members of every struct tag visible from scope input, then
-   of all global tags; the search stops at the first member of the same name that has a
-   different offset or type. Returns the member record (or 0). */
+   its member list. With type 0 (the left operand of . or -> is not a struct, which old
+   C allowed, and the inline assembler) it searches the members of every struct tag
+   visible from scope input, then of all global tags; the search stops at the first
+   member of the same name that has a different offset or type. Returns the member
+   record (or 0). */
 
 static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int,unsigned int,unsigned int far *);
-unsigned int far pascal LOOKUP_MEMBER(unsigned int name,unsigned int input,unsigned int type)   /* finds a struct or union member by name */
+unsigned int far pascal LOOKUP_MEMBER(unsigned int name,unsigned int input,unsigned int type)
 {
     unsigned int found;
     register unsigned int node;
@@ -434,10 +427,10 @@ unsigned int far pascal LOOKUP_MEMBER(unsigned int name,unsigned int input,unsig
    first match is stored in *found; returns 0 when a later match conflicts with it
    (different offset or type), else 1. */
 
-static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int owner,unsigned int name,unsigned int far *found)   /* searches one tag's members */
+static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int owner,unsigned int name,unsigned int far *found)
 {
     register unsigned int node;
-    node=TYPE_W(CSYM_W(owner,CSYM_TYPE),TYPE_C_PARAMS);
+    node=TYPE_W(CSYM_W(owner,CSYM_TYPE),TYPE_C_MEMBERS);
     while(node) {
         if(MEMBER_W(node,MEMB_NAME)==name) {
             if(*found==0) {
@@ -450,54 +443,53 @@ static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int owner,unsigned int nam
     return 1;
 }
 
-/* FIND_MEMBER_IN_SCOPE: runs FIND_MEMBER_IN_STRUCT over every tag (class 11) of one
-   scope; for the global scope that means walking the whole name hash table and then the
-   unnamed list. Returns 0 to stop the search (conflict), else 1. */
+/* FIND_MEMBER_IN_SCOPE: runs FIND_MEMBER_IN_STRUCT over every tag of one scope; for the
+   global scope that means walking the whole name hash table and then the unnamed list.
+   Returns 0 to stop the search (conflict), else 1. */
 
 extern unsigned int HASH_CHAIN_LINK_SEG;
 extern unsigned int near  NAME_HASH_TABLE[];
 static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int,unsigned int,unsigned int far *);
-static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int scope,unsigned int name,unsigned int far *found)   /* searches the members of every tag in a scope */
+static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int scope,unsigned int name,unsigned int far *found)
 {
-    register unsigned int current;
+    register unsigned int symbol;
     int bucket;
-    register unsigned int node;
+    register unsigned int tag;
     register unsigned int chain;
     if(scope==C_GLOBAL_SCOPE) {
         for(bucket=0;bucket<0x400;bucket++) {
             for(chain=NAME_HASH_TABLE[bucket];chain;chain=HLINK_W(chain,HLINK_NEXT)) {
-                for(node=NAME_W(chain,NAME_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
-                    if(CSYM_B(node,CSYM_CLASS)!=SC_TAG)
+                for(tag=NAME_W(chain,NAME_SYMBOLS);tag;tag=CSYM_W(tag,CSYM_NEXT)) {
+                    if(CSYM_B(tag,CSYM_CLASS)!=SC_TAG)
                         continue;
-                    if(!FIND_MEMBER_IN_STRUCT(node,name,found))
+                    if(!FIND_MEMBER_IN_STRUCT(tag,name,found))
                         return 0;
                 }
             }
         }
-        for(current=C_UNNAMED_GLOBAL_LIST;current;current=CSYM_W(current,CSYM_NEXT)) {
-            if(CSYM_B(current,CSYM_CLASS)!=SC_TAG)
+        for(symbol=C_UNNAMED_GLOBAL_LIST;symbol;symbol=CSYM_W(symbol,CSYM_NEXT)) {
+            if(CSYM_B(symbol,CSYM_CLASS)!=SC_TAG)
                 continue;
-            if(!FIND_MEMBER_IN_STRUCT(current,name,found))
+            if(!FIND_MEMBER_IN_STRUCT(symbol,name,found))
                 return 0;
         }
         return 1;
     }
-    for(current=SCOPE_W(scope,SCOPE_C_SYMBOLS);current;current=CSYM_W(current,CSYM_NEXT)) {
-        if(CSYM_B(current,CSYM_CLASS)!=SC_TAG)
+    for(symbol=SCOPE_W(scope,SCOPE_C_SYMBOLS);symbol;symbol=CSYM_W(symbol,CSYM_NEXT)) {
+        if(CSYM_B(symbol,CSYM_CLASS)!=SC_TAG)
             continue;
-        if(!FIND_MEMBER_IN_STRUCT(current,name,found))
+        if(!FIND_MEMBER_IN_STRUCT(symbol,name,found))
             return 0;
     }
     return 1;
 }
 
-/* ADD_STRUCT_MEMBER: adds a member to a struct/union/enum member list
-   (head; 0 for an empty list): name, offset or enumerator value ("flags" here, stored in
-   MEMB_C_OFFSET), bit offset (first), bit width (second), type and the symbol flags byte
-   (third). A duplicate name is reported and the old member returned; otherwise returns
-   the (possibly new) list head. */
+/* ADD_STRUCT_MEMBER: adds a member to a struct/union/enum member list (head; 0 for an
+   empty list): name, offset (or an enumerator's value), bit offset, bit width, type and
+   MEMB_C_FLAGS byte. A duplicate name is reported and the old member returned;
+   otherwise returns the (possibly new) list head. */
 
-unsigned int far pascal ADD_STRUCT_MEMBER(unsigned int name,unsigned int head,unsigned int type,unsigned int flags,unsigned char first,unsigned char second,unsigned char third)   /* appends a member to a member list */
+unsigned int far pascal ADD_STRUCT_MEMBER(unsigned int name,unsigned int head,unsigned int type,unsigned int offset,unsigned char bit_offset,unsigned char bit_width,unsigned char member_flags)
 {
     register unsigned int node=head;
     register unsigned int created;
@@ -513,19 +505,19 @@ unsigned int far pascal ADD_STRUCT_MEMBER(unsigned int name,unsigned int head,un
     else head=created;
     MEMBER_W(created,MEMB_NEXT)=0;
     MEMBER_W(created,MEMB_NAME)=name;
-    MEMBER_W(created,MEMB_C_OFFSET)=flags;
-    MEMBER_B(created,MEMB_C_BIT_OFFSET)=first;
-    MEMBER_B(created,MEMB_C_BIT_WIDTH)=second;
+    MEMBER_W(created,MEMB_C_OFFSET)=offset;
+    MEMBER_B(created,MEMB_C_BIT_OFFSET)=bit_offset;
+    MEMBER_B(created,MEMB_C_BIT_WIDTH)=bit_width;
     MEMBER_W(created,MEMB_C_TYPE)=type;
-    MEMBER_B(created,MEMB_C_FLAGS)=third;
+    MEMBER_B(created,MEMB_C_FLAGS)=member_flags;
     return head;
 }
 
 /* BUILD_SYMBOL_OPERAND: builds the expression leaf for identifier "name" through the
-   back-end node hooks. Class 7 gives a node with the symbol's offset; class 10 (an
-   intrinsic, fatal if it has no type yet) and classes 1-4 give an ordinary symbol node;
-   5 and 6 (probably locals and parameters) a different node mode; 9 (an enumerator) an
-   int constant of its value. Anything else (a typedef name) is an error that returns an
+   back-end node hooks. A pseudo-register gives a node with the symbol's offset; an
+   intrinsic (fatal if it has no type yet) and every variable with a fixed address an
+   EOP_SYMBOL node; autos and parameters an EOP_LOCAL node; an enumerator an int
+   constant of its value. Anything else (a typedef name) is an error that returns an
    empty node. Returns 0 when the name is not declared. */
 
 extern unsigned int far pascal LOOKUP_SYMBOL(unsigned int,unsigned int,unsigned char);
@@ -533,21 +525,21 @@ extern unsigned int (far pascal *NEW_SYMBOL_NODE_HOOK)(unsigned int,unsigned int
 extern unsigned int (far pascal *NEW_CONST_NODE_HOOK)(unsigned int,long);
 extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
-unsigned int far pascal BUILD_SYMBOL_OPERAND(unsigned int name,unsigned int scope,unsigned char kind)   /* expression leaf for an identifier */
+unsigned int far pascal BUILD_SYMBOL_OPERAND(unsigned int name,unsigned int scope,unsigned char name_space)
 {
     unsigned int type;
     register unsigned int node;
     register unsigned int result;
-    node=LOOKUP_SYMBOL(name,scope,kind);
+    node=LOOKUP_SYMBOL(name,scope,name_space);
     if(node==0) return 0;
     type=CSYM_W(node,CSYM_TYPE);
     switch(CSYM_B(node,CSYM_CLASS)) {
-    case SC_PSEUDO_REG:result=NEW_SYMBOL_NODE_HOOK(4,type,node,CSYM_W(node,CSYM_OFFSET),CSYM_W(node,CSYM_FLAGS));break;
+    case SC_PSEUDO_REG:result=NEW_SYMBOL_NODE_HOOK(EOP_REGISTER,type,node,CSYM_W(node,CSYM_OFFSET),CSYM_W(node,CSYM_FLAGS));break;
     case SC_INTRINSIC:
         if(CSYM_W(node,CSYM_TYPE)==0) REPORT_FATAL(MSG_BAD_CALL_INTRINSIC);
-        case SC_GLOBAL:case SC_EXTERN:case SC_STATIC:case SC_BLOCK_STATIC:result=NEW_SYMBOL_NODE_HOOK(1,type,node,0,CSYM_W(node,CSYM_FLAGS));break;
-    case SC_AUTO:case SC_PARAM:result=NEW_SYMBOL_NODE_HOOK(5,type,node,0,CSYM_W(node,CSYM_FLAGS));break;
-    case SC_ENUM_CONST:result=NEW_CONST_NODE_HOOK(MODE_HOOK(5),(long)(int)CSYM_W(node,CSYM_OFFSET));break;
+        case SC_GLOBAL:case SC_EXTERN:case SC_STATIC:case SC_BLOCK_STATIC:result=NEW_SYMBOL_NODE_HOOK(EOP_SYMBOL,type,node,0,CSYM_W(node,CSYM_FLAGS));break;
+    case SC_AUTO:case SC_PARAM:result=NEW_SYMBOL_NODE_HOOK(EOP_LOCAL,type,node,0,CSYM_W(node,CSYM_FLAGS));break;
+    case SC_ENUM_CONST:result=NEW_CONST_NODE_HOOK(MODE_HOOK(TK_INT),(long)(int)CSYM_W(node,CSYM_OFFSET));break;
     default:
         REPORT_ERROR(MSG_IMPROPER_USE_TYPEDEF);
         return NEW_EXPR_NODE_HOOK(0,0,0,0);
@@ -555,15 +547,14 @@ unsigned int far pascal BUILD_SYMBOL_OPERAND(unsigned int name,unsigned int scop
     return result;
 }
 
-/* C_DECLARE_RUNTIME_SYMBOL: declares (or marks as used) an extern the compiler itself needs,
-   given by its text, such as a run-time helper. _stklen (STR_STKLEN) gets the type
-   MODE_HOOK(6) (probably unsigned int), every other name the helper function type
-   C_HELPER_FUNC_TYPE. Flag 0x10 is added when helpers are called far, 0x400 when extra
-   is nonzero. */
+/* C_DECLARE_RUNTIME_SYMBOL: declares (or marks as used) an extern the compiler itself
+   needs, given by its text, such as a run-time helper. _stklen (STR_STKLEN) gets the
+   type unsigned int, every other name the helper function type C_HELPER_FUNC_TYPE.
+   CFLAG_FAR is added when helpers are called far, 0x400 when extra is nonzero. */
 
 extern signed char  NEAR_HELPER_CALLS;
 extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
-unsigned int far pascal C_DECLARE_RUNTIME_SYMBOL(char *text,int extra)   /* declares an extern the compiler needs, by its text */
+unsigned int far pascal C_DECLARE_RUNTIME_SYMBOL(char *text,int extra)
 {
     unsigned int name;
     unsigned int type;
@@ -572,29 +563,29 @@ unsigned int far pascal C_DECLARE_RUNTIME_SYMBOL(char *text,int extra)   /* decl
     name=BCC_SYMBOL_CREATE(text,0);
     node=LOOKUP_SYMBOL(name,C_GLOBAL_SCOPE,0);
     if(node) {
-        CSYM_W(node,CSYM_FLAGS)|=0x80;
+        CSYM_W(node,CSYM_FLAGS)|=CFLAG_USED;
         return node;
     }
-    flags=0x80;
-    if(!NEAR_HELPER_CALLS) flags|=0x10;
+    flags=CFLAG_USED;
+    if(!NEAR_HELPER_CALLS) flags|=CFLAG_FAR;
     if(extra) flags|=0x400;
-    type=COMPARE_NAME(text,STR_STKLEN) ? C_HELPER_FUNC_TYPE : MODE_HOOK(6);
-    node=DECLARE_SYMBOL(name,C_GLOBAL_SCOPE,0,2,type,0,flags);
+    type=COMPARE_NAME(text,STR_STKLEN) ? C_HELPER_FUNC_TYPE : MODE_HOOK(TK_UINT);
+    node=DECLARE_SYMBOL(name,C_GLOBAL_SCOPE,0,SC_EXTERN,type,0,flags);
     return node;
 }
 
-/* C_NEW_TEMPORARY: declares an unnamed class-5 symbol of the given type in the
-   current declaration scope, probably a compiler temporary. */
+/* C_NEW_TEMPORARY: declares an unnamed auto symbol of the given type in the current
+   declaration scope, probably a compiler temporary. */
 
 unsigned int far pascal C_NEW_TEMPORARY(unsigned int type)
 {
-    return DECLARE_SYMBOL(0,C_DECL_SCOPE,0,5,type,0,0);
+    return DECLARE_SYMBOL(0,C_DECL_SCOPE,0,SC_AUTO,type,0,0);
 }
 
 /* WARN_USE_BEFORE_ASSIGN: warns "possible use of name before definition" for symbol
    node. */
 
-void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)   /* warns: possible use before definition */
+void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)
 {
     DIAG_NAME_BUFFER=0;
     REPORT_WARNING(MSG_POSSIBLE_USE_BEFORE,NAME_TEXT_COPY(*(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_NAME)));
@@ -602,7 +593,7 @@ void far pascal WARN_USE_BEFORE_ASSIGN(register unsigned int node)   /* warns: p
 
 /* C_SYMBOL_ELEMENT_KIND: type kind of the symbol, looking through arrays to the element. */
 
-unsigned char far pascal C_SYMBOL_ELEMENT_KIND(register unsigned int input)   /* type kind, arrays looked through */
+unsigned char far pascal C_SYMBOL_ELEMENT_KIND(register unsigned int input)
 {
     register unsigned int node;
     node=*(unsigned int far *)MK_FP(CSYM_POOL_SEG,input+CSYM_TYPE);
@@ -610,73 +601,83 @@ unsigned char far pascal C_SYMBOL_ELEMENT_KIND(register unsigned int input)   /*
     return TYPE_B(node,TYPE_KIND);
 }
 
-/* The functions from here on are one-line accessors of C symbol fields, used by the back
-   end (probably through the hook table): C_MARK_HAS_FRAME sets flag 0x20 (probably
-   "has a definition"); *_WORD_10 read and write CSYM_VAR_ENTRY (offset 10 decimal);
-   C_SET_SYMBOL_REGISTER puts a symbol in a register (flag 0x1000). */
+/* The functions from here on are one-line accessors of C symbol fields, used by the
+   back end (probably through the hook table): C_MARK_HAS_FRAME sets
+   CFLAG_HAS_DEFINITION. */
 
-void far pascal C_MARK_HAS_FRAME(register unsigned int node)   /* sets flag 0x20 (probably has a definition) */
+void far pascal C_MARK_HAS_FRAME(register unsigned int node)
 {
-    CSYM_W(node,CSYM_FLAGS)|=0x20;
+    CSYM_W(node,CSYM_FLAGS)|=CFLAG_HAS_DEFINITION;
 }
 
 
-unsigned int far pascal C_SYMBOL_OFFSET(register unsigned int node)   /* returns CSYM_OFFSET */
+/* C_SYMBOL_OFFSET: returns CSYM_OFFSET. */
+unsigned int far pascal C_SYMBOL_OFFSET(register unsigned int node)
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_OFFSET);
 }
 
 
-unsigned int far pascal C_SYMBOL_SEGMENT(register unsigned int node)   /* returns CSYM_SEGMENT */
+/* C_SYMBOL_SEGMENT: returns CSYM_SEGMENT. */
+unsigned int far pascal C_SYMBOL_SEGMENT(register unsigned int node)
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_SEGMENT);
 }
 
 
-void far pascal C_SET_SYMBOL_OFFSET(register unsigned int node,unsigned int value)   /* sets CSYM_OFFSET */
+/* C_SET_SYMBOL_OFFSET: sets CSYM_OFFSET. */
+void far pascal C_SET_SYMBOL_OFFSET(register unsigned int node,unsigned int offset)
 {
-    CSYM_W(node,CSYM_OFFSET)=value;
+    CSYM_W(node,CSYM_OFFSET)=offset;
 }
 
 
-void far pascal C_SET_SYMBOL_SEGMENT(register unsigned int node,unsigned int value)   /* sets CSYM_SEGMENT */
+/* C_SET_SYMBOL_SEGMENT: sets CSYM_SEGMENT. */
+void far pascal C_SET_SYMBOL_SEGMENT(register unsigned int node,unsigned int segment)
 {
-    CSYM_W(node,CSYM_SEGMENT)=value;
+    CSYM_W(node,CSYM_SEGMENT)=segment;
 }
 
 
-void far pascal C_SET_SYMBOL_VAR_ENTRY(register unsigned int node,unsigned int value)   /* sets CSYM_VAR_ENTRY (variable table entry) */
+/* C_SET_SYMBOL_VAR_ENTRY: sets CSYM_VAR_ENTRY (variable table entry). */
+void far pascal C_SET_SYMBOL_VAR_ENTRY(register unsigned int node,unsigned int entry)
 {
-    CSYM_W(node,CSYM_VAR_ENTRY)=value;
+    CSYM_W(node,CSYM_VAR_ENTRY)=entry;
 }
 
 
-unsigned int far pascal C_SYMBOL_CLASS(register unsigned int node)   /* returns the class byte CSYM_CLASS */
+/* C_SYMBOL_CLASS: returns the class byte CSYM_CLASS. */
+unsigned int far pascal C_SYMBOL_CLASS(register unsigned int node)
 {
     return *(unsigned char far *)MK_FP(CSYM_POOL_SEG,node+CSYM_CLASS);
 }
 
 
-unsigned int far pascal C_SYMBOL_TYPE(register unsigned int node)   /* returns CSYM_TYPE */
+/* C_SYMBOL_TYPE: returns CSYM_TYPE. */
+unsigned int far pascal C_SYMBOL_TYPE(register unsigned int node)
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_TYPE);
 }
 
 
-unsigned int far pascal C_SYMBOL_VAR_ENTRY(register unsigned int node)   /* returns CSYM_VAR_ENTRY (variable table entry) */
+/* C_SYMBOL_VAR_ENTRY: returns CSYM_VAR_ENTRY (variable table entry). */
+unsigned int far pascal C_SYMBOL_VAR_ENTRY(register unsigned int node)
 {
     return *(unsigned int far *)MK_FP(CSYM_POOL_SEG,node+CSYM_VAR_ENTRY);
 }
 
 
-void far pascal C_SET_SYMBOL_REGISTER(register unsigned int node,unsigned int value)   /* puts the symbol in register value (flag 0x1000) */
+/* C_SET_SYMBOL_REGISTER: says that the symbol lives in a register, given by its number. */
+void far pascal C_SET_SYMBOL_REGISTER(register unsigned int node,unsigned int number)
 {
-    CSYM_W(node,CSYM_SEGMENT)=value;
-    CSYM_W(node,CSYM_FLAGS)|=0x1000;
+    CSYM_W(node,CSYM_SEGMENT)=number;
+    CSYM_W(node,CSYM_FLAGS)|=CFLAG_IN_REGISTER;
 }
 
 
-unsigned int far pascal C_LITERAL_SYMBOL(void)   /* returns the symbol (STR_S) that string literals are stored under */
+/* C_LITERAL_SYMBOL: returns the symbol (STR_S) that string literals are stored under.
+   */
+unsigned int far pascal C_LITERAL_SYMBOL(void)
 {
     return C_STRING_LITERAL_SYMBOL;
 }

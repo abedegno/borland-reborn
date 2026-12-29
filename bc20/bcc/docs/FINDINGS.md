@@ -12,7 +12,7 @@ the naming agents were checked against the code where marked.
   sign is wrong when two characters differ by more than 127. Effect: name comparisons only
   use equality, so likely harmless.
 - **A routine that calls itself forever** (likely): `CALL_SELF_FOREVER` (`RHAPI.C`) and the
-  heap stubs `RH_SELF_CALL_*` (seven of them) and `CALL_SELF_FOREVER_RG2BEND` only call
+  heap stubs `RH_SELF_CALL_*` (seven of them) and `RH_SELF_CALL_BEFORE_EMS` only call
   themselves; nothing calls them. Probably
   placeholders in Borland's source that the compiler kept.
 - **Post-increment of a bitfield through a far pointer fails** (confirmed by running

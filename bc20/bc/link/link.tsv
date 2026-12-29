@@ -181,6 +181,7 @@ bc/src/CODEDLG.C	ovr119:0000
 bc/src/PROGRESS.C	ovr120:0000
 bc/src/EXITDLG.C	ovr121:0000
 bc/src/HINTTEXT.C	ovr122:0000
+bc/src/OPTFUNCS.C	ovr123:0000
 bc/src/TOOLDLG.C	ovr124:0000
 bc/src/COMPRUN.C	ovr125:0000
 bc/src/CALLLINK.C	ovr126:0000
@@ -469,7 +470,8 @@ bc/src/overlay/OVRSIZES.ASM	seg046:0001
 bcc/src/rtl/ULDIV10.ASM	seg056:0112
 bcc/src/overlay/OVREXMEM.ASM	CODE2=seg046:3FDD,_OVRDATA_=seg112:0000
 bc/src/overlay/OVRDAT.ASM	_OVRDATA_=seg112:0020,_EXTSEG_=seg112:0140,_EMSSEG_=seg112:0150,_VDISKSEG_=seg112:0160
-bcc/src/overlay/OVRMGR.ASM	CODE2=seg046:46D8,_OVRDATA_=seg112:0070
+bcc/src/overlay/HPDOSDUP.ASM	seg046:46D8
+bcc/src/overlay/OVRMGR.ASM	CODE2=seg046:477C,_OVRDATA_=seg112:0070
 bc/src/overlay/OVRDATA.ASM	_OVRDATA_=seg112:0090,_STUB_=seg112:0120,_1STUB_=seg118:0000
 # from more.tsv
 bc/src/data/CIDOPTS.ASM	_DATA=DS:66FB

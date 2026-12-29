@@ -1,8 +1,7 @@
 /* target: RFFIND */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RFFIND (117C:0004..005E): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RFFIND.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RFFIND.C. "CPP.EXE:" marks what is different. */
 /* Role: run-time library. Entry points: FINDFIRST, FINDNEXT. */
 /* Overview: the C library's findfirst and findnext (dir.h).  DOS writes
    each match into the current disk transfer area, so both first point the
@@ -18,7 +17,7 @@
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
 struct ffblk;                           /* DOS find record (dir.h) */
-extern int errno;                       /* DS:0000 */
+extern int errno;
 extern int far pascal RTL_DOS_CALL_PTR(int function,void far *pointer,int unused);
 /* findfirst: sets the DTA to ffblk and finds the first file matching path; returns 0, or -1 with errno set. */
 int far pascal FINDFIRST(char far *path,struct ffblk far *ffblk,int attrib)
@@ -31,19 +30,19 @@ int far pascal FINDFIRST(char far *path,struct ffblk far *ffblk,int attrib)
     asm int 21h
     asm pop ds
     asm jae found
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 found:
     return 0;
 }
-/* findnext: finds the next matching file into ffblk; returns 0, or -1 with errno set. */
+/* findnext: finds the next matching file; returns 0, or -1 with errno set. */
 int far pascal FINDNEXT(struct ffblk far *ffblk)
 {
     RTL_DOS_CALL_PTR(0x1A,ffblk,0);
     asm mov ah,4Fh
     asm int 21h
     asm jae found
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 found:
     return 0;

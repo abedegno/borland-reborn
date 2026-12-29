@@ -1,12 +1,10 @@
 /* target: HPNEWPG */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPNEWPG (0054:01CE, image 0x70E): source taken from the BCC.EXE
-   reconstruction (bc20/bcc/src/heap/HPNEWPG.C), with one CPP.EXE edit
-   (marked); compiled by Turbo C 2.01 (see CPPHEAP.H). */
-/* Role: far-memory heap: RH_NEWPAGE allocates a heap node of the active heap's page size.
-   Entry points: RH_NEWPAGE. */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HPNEWPG.C, with "CPP.EXE:" at the differences; compiled by Turbo C 2.01 (see CPPHEAP.H). */
+/* Role: far-memory heap: NEW_ITEM_PAGE allocates a heap node of the active heap's page size.
+   Entry points: NEW_ITEM_PAGE. */
 /* Overview: makes a new page of handle items (see HPGETITM.C for items and
    pages) and puts it at the front of the page chain
    (ACTIVE_HEAP.page_segment).  The page is a bank-0 block fixed at the low
@@ -14,20 +12,16 @@
    stays valid.  The page's own segment word (+2) is its handle word, so the
    heap's segment updates land in the page itself.  Called by INIT_MAIN_HEAP
    for the first page and by HEAP_ALLOC_ITEM when all pages are full. */
-/* RH_NEWPAGE: allocate a heap node of ACTIVE_HEAP.page_size
-   bytes and format it as a page of 4-byte items (HEAP_ALLOC_ITEM hands them out).
-   The page header gets the node's segment at +2, and the node's output
-   pointer is aimed there.  The items are 4 bytes from +0Ah; each item's
-   first word links to the next item, and the last link is 0.  Returns the
-   page segment, or 0.
-
-   Compiled through TASM (-B); BCC.EXE's copy has TASM's "jmp short; nop"
-   for a forward jump.  The item loop is inline asm (stosw with lea), not
-   compiler output.
-   Documented exception (pseudo-register read): return _ES at the end, the
-   page segment the asm loop leaves in ES. */
+/* NEW_ITEM_PAGE: allocate a heap node of ACTIVE_HEAP.page_size bytes and format it as a page of
+   4-byte items (HEAP_ALLOC_ITEM hands them out). The page header gets the node's segment at +2,
+   and the node's output pointer is aimed there. The items are 4 bytes from +0Ah; each item's first
+   word links to the next item, and the last link is 0. Returns the page segment, or 0. Compiled
+   through TASM (-B); BCC.EXE's copy has TASM's "jmp short; nop" for a forward jump. The item loop
+   is inline asm (stosw with lea), not compiler output. match: return _ES at the end, the page
+   segment the asm loop leaves in ES. */
 #include <dos.h>
 #include "CPPHEAP.H"
+#include "HEAPNODE.H"
 struct HeapPage { unsigned int next_segment,self_segment,count,free_offset; };
 union HeapAddress {
     struct HeapPage far *page;
@@ -37,13 +31,13 @@ extern HeapNode near * near pascal ALLOC_FIXED_LOW(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
 /* Allocates a fixed page and chains it as 4-byte handle items; returns the page segment, or 0. */
-unsigned int near pascal RH_NEWPAGE(void)
+unsigned int near pascal NEW_ITEM_PAGE(void)
 {
     HeapNode near *node;
     union HeapAddress page;
     node=ALLOC_FIXED_LOW(ACTIVE_HEAP.page_size);
     if(node) {
-        node->flags|=0x8008;
+        node->flags|=NODE_FIXED_LOW|NODE_LOCKED;
         page.words.segment=node->key;
         node->owner_tag=0;
         page.words.offset=0;
@@ -62,7 +56,7 @@ unsigned int near pascal RH_NEWPAGE(void)
         asm push di;
         asm les di,page;
         asm mov dx,word ptr DGROUP:ACTIVE_HEAP.page_size;
-        _DI+=8; /* CPP.EXE edit: mov ax,di; add ax,8; mov di,ax (compiled), BCC asm add di,8 */
+        _DI+=8; /* CPP.EXE: mov ax,di; add ax,8; mov di,ax (compiled), BCC asm add di,8 */
         asm cld;
     link:
         asm xor ax,ax;

@@ -1,14 +1,8 @@
 /* target: OPPREC */
 /* opts: -mm -O -Z -p -y */
-/* CPP.EXE module OPPREC (image 0x7929..0x8744, frame 0792h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/parser/OPPREC.C). CPP.EXE has only
-   some of its functions, in the same order; left out here: PARSE_MEMBER_OPERATOR,
-   BUILD_IDENTIFIER_NODE, PARSE_IDENTIFIER, IS_CONSTRUCTOR_CALL_AHEAD,
-   PARSE_COMMA_EXPRESSION (their declarations are left under section marks).
-   CPP.EXE's REDUCE_OPERATOR, PARSE_LITERAL, IS_CAST_AHEAD, PARSE_SIZEOF_TYPE and
-   PARSE_EXPRESSION_PREC are cut down for #if expressions (no C++, no delete/new, no
-   ++/--, no member operators; an identifier is the constant 0, a string literal a 0
-   of string type); each change is marked "CPP.EXE edit". */
+/* The same file as bcc's src/parser/OPPREC.C, without PARSE_MEMBER_OPERATOR,
+   BUILD_IDENTIFIER_NODE, PARSE_IDENTIFIER, IS_CONSTRUCTOR_CALL_AHEAD and PARSE_COMMA_EXPRESSION,
+   which CPP.EXE does not have. "CPP.EXE:" marks the other differences. */
 /* Role: operator-precedence expression parser (operator and operand stacks) for #if
    expressions. Entry points: PARSE_TYPE_NAME, PARSE_ASSIGNMENT_EXPR,
    PARSE_ARGUMENT_LIST, RESET_EXPR_PARSER. */
@@ -45,8 +39,6 @@
 #include "TOKEN.H"
 #include "POOL.H"
 
-/* ---- INIT_EXPR_PARSER (CPP 0792:0009) ---- */
-#include <dos.h>
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_LIST_NODE(unsigned int,unsigned int);
@@ -61,8 +53,6 @@ static void near pascal INIT_EXPR_PARSER(void)
     OPERAND_LIST_HEAD=OPERAND_LIST_BASE=MAKE_LIST_NODE(OPERAND_LIST_BASE,0);
 }
 
-/* ---- END_EXPR_PARSER (CPP 0792:0043) ---- */
-#include <dos.h>
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
 
 /* Releases the operator stack.  Returns 1 if both stacks were empty, that
@@ -77,8 +67,6 @@ static unsigned char near pascal END_EXPR_PARSER(void)
     return empty;
 }
 
-/* ---- POP_OPERAND (CPP 0792:007D) ---- */
-#include <dos.h>
 extern unsigned int EXPR_POOL_SEG;
 extern void far pascal FREE_EXPR_NODE(unsigned int);
 
@@ -101,8 +89,6 @@ static unsigned int near pascal POP_OPERAND(void)
     return result;
 }
 
-/* ---- PUSH_OPERATOR (CPP 0792:00BC) ---- */
-#include <dos.h>
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 #define STK(i) (*(unsigned int far *)MK_FP(OPERATOR_STACK_POOL,OPERATOR_STACK_OFFSET+(i)*2))
 
@@ -119,8 +105,6 @@ static void near pascal PUSH_OPERATOR(unsigned int op)
 }
 #undef STK
 
-/* ---- POP_OPERATOR (CPP 0792:00F4) ---- */
-#include <dos.h>
 #define STK(i) (*(unsigned int far *)MK_FP(OPERATOR_STACK_POOL,OPERATOR_STACK_OFFSET+(i)*2))
 
 /* Pops an operator code; 0x82 (and a syntax error) if the stack is empty. */
@@ -136,8 +120,6 @@ static unsigned int near pascal POP_OPERATOR(void)
 }
 #undef STK
 
-/* ---- REDUCE_OPERATOR (CPP 0792:0129) ---- */
-#include <dos.h>
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
 extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_INT_CONSTANT(unsigned int,long);
@@ -162,7 +144,7 @@ extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
    token 0x1C).  A '(' , '[' or '?' left over is a missing-partner error. */
 static void near pascal REDUCE_OPERATOR(void)
 {
-    /* CPP.EXE edit: no register variables declared; BC's own allocation puts left in
+    /* CPP.EXE: no register variables declared; BC's own allocation puts left in
        SI and right in DI, and node lives at [bp-6] (BCC: register node, right) */
     unsigned int op;
     unsigned int next;
@@ -200,7 +182,7 @@ static void near pascal REDUCE_OPERATOR(void)
             EXPR_W(node,EXPR_LEFT)=POP_OPERAND();
         }
         break;
-    /* CPP.EXE edit: no case for delete (0x63, 0x69); they reach the default */
+    /* CPP.EXE: no case for delete (0x63, 0x69); they reach the default */
     case 0x61:
         third=POP_OPERAND();
         node=POP_OPERAND();
@@ -333,50 +315,35 @@ static void near pascal REDUCE_OPERATOR(void)
 #undef MIXED
 
 /* ---- (BCC's PARSE_MEMBER_OPERATOR: not in CPP.EXE) ---- */
-#include <dos.h>
 extern unsigned long  CURRENT_TOKEN_VALUE;
 extern void far pascal ADVANCE_TOKEN(void);
-extern unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int);
-extern unsigned int far pascal MAKE_MEMBER_NAME_NODE(unsigned int,unsigned int);
 
 
 /* ---- (BCC's BUILD_IDENTIFIER_NODE: not in CPP.EXE) ---- */
-#include <dos.h>
-#include "BCCREC6.H"
-struct C24Token {
+#include "SRCLOC.H"
+struct TokenRecord {
     unsigned int kind;
     unsigned char flags;
     unsigned int location[3];
     unsigned int name;
     unsigned char payload[8];
 };
-extern unsigned int SCOPE_POOL_SEG;
 extern unsigned int NAME_POOL_SEG;
-extern unsigned char LANGUAGE_MODE;
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
-extern void far pascal REPORT_TOKEN_DIAGNOSTIC(struct C24Token far *,unsigned int);
-extern void far pascal DECLARE_FUNCTION(unsigned int,unsigned int,unsigned int,unsigned int, unsigned int far *,unsigned char far *);
-extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,char far *,long,unsigned int);
-extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
 #define LW(l) (*(unsigned int far *)MK_FP(NAME_POOL_SEG,(l)))
-#define LOCATION(n) (*(struct C77Record6 far *)MK_FP(EXPR_POOL_SEG,(n)+20))
+#define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(n)+20))
 
 #undef LW
 #undef LOCATION
 
 /* ---- (BCC's PARSE_IDENTIFIER: not in CPP.EXE) ---- */
-#include <dos.h>
-#include "BCCREC6.H"
 
-#define TOKEN (*(struct C24Token near *)&CURRENT_TOKEN_RECORD)
+#define TOKEN (*(struct TokenRecord near *)&CURRENT_TOKEN_RECORD)
 extern unsigned int CURRENT_TOKEN_RECORD;
-extern unsigned int far pascal LOOKUP_NAME(unsigned int);
-unsigned int far pascal BUILD_IDENTIFIER_NODE(unsigned int,struct C24Token far *,struct C77Record6);
+unsigned int far pascal BUILD_IDENTIFIER_NODE(unsigned int,struct TokenRecord far *,struct SourceLocation);
 
 #undef TOKEN
 
-/* ---- MAKE_STRING_TYPE (CPP 0792:060A) ---- */
-#include <dos.h>
 extern unsigned int far pascal CREATE_TYPE(unsigned int);
 
 /* Returns a new type "array of value chars", the type of a string literal. */
@@ -390,11 +357,9 @@ static unsigned int near pascal MAKE_STRING_TYPE(int value)
     return type;
 }
 
-/* ---- PARSE_LITERAL (CPP 0792:0637) ---- */
-#include <dos.h>
-typedef struct { unsigned char bytes[10]; } C40RealStorage;
+typedef struct { unsigned char bytes[10]; } RealBytes;
 extern unsigned int far *BCC_TYPE_PTR;
-extern unsigned int far pascal MAKE_REAL_CONSTANT(unsigned int,C40RealStorage far *);
+extern unsigned int far pascal MAKE_REAL_CONSTANT(unsigned int,RealBytes far *);
 extern void far pascal COLLECT_STRING_LITERAL(unsigned int far *,unsigned int far *);
 
 /* Builds the node for the current constant token: a character constant
@@ -410,21 +375,20 @@ static unsigned int near pascal PARSE_LITERAL(void)
     register unsigned int node;
 
     switch(CURRENT_TOKEN) {
-    case 0x65:
+    case TOK_CHAR_CONST:
         node=MAKE_INT_CONSTANT(CPP_MODE ? CHAR_TYPE : INT_TYPE,CURRENT_TOKEN_VALUE);
         break;
-    case 0x32:
+    case TOK_INT_CONST:
         node=MAKE_INT_CONSTANT(BCC_TYPE_PTR[CURRENT_TOKEN_FLAGS],CURRENT_TOKEN_VALUE);
         break;
-    case 0x33:
+    case TOK_FLOAT_CONST:
         /* CURRENT_TOKEN_VALUE is the token value area (the 10-byte value union of the current token) */
-        node=MAKE_REAL_CONSTANT(BCC_TYPE_PTR[CURRENT_TOKEN_FLAGS],(C40RealStorage far *)&CURRENT_TOKEN_VALUE);
+        node=MAKE_REAL_CONSTANT(BCC_TYPE_PTR[CURRENT_TOKEN_FLAGS],(RealBytes far *)&CURRENT_TOKEN_VALUE);
         break;
-    case 0x34:
+    case TOK_STRING:
         COLLECT_STRING_LITERAL(&value,&width);
-        /* CPP.EXE edit: no string literal symbol; the literal becomes the constant 0 of
-           the string's array type (image 0x7FD8: MAKE_INT_CONSTANT(MAKE_STRING_TYPE(width),
-           0L)), and value is not used */
+        /* CPP.EXE: no string literal symbol; the literal becomes the constant 0 of the string's
+           array type (MAKE_INT_CONSTANT(MAKE_STRING_TYPE(width), 0L)), and value is not used */
         node=MAKE_INT_CONSTANT(MAKE_STRING_TYPE(width),0L);
         return node;
     }
@@ -432,11 +396,9 @@ static unsigned int near pascal PARSE_LITERAL(void)
     return node;
 }
 
-/* ---- PARSE_TYPE_NAME (CPP 0792:06EA) ---- */
-#include <dos.h>
-struct C16Spec { signed char first,second,third; };
-extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct C16Spec far *,unsigned char far *);
-extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct C16Spec far *,struct C16Spec far *);
+struct DeclAttributes { signed char convention,distance,flags; };
+extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct DeclAttributes far *,unsigned char far *);
+extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
 
 /* Parses a type name (specifiers and an abstract declarator, as in a cast
    or sizeof) and returns the type.  Storage classes, friend and virtual
@@ -450,7 +412,7 @@ unsigned int far pascal PARSE_TYPE_NAME(unsigned int mode)
     unsigned int second_value;
     unsigned int third_value;
     unsigned int fourth_value;
-    struct C16Spec spec;
+    struct DeclAttributes spec;
     unsigned char first;
     unsigned char second;
     unsigned char third;
@@ -465,16 +427,11 @@ unsigned int far pascal PARSE_TYPE_NAME(unsigned int mode)
 }
 
 /* ---- (BCC's IS_CONSTRUCTOR_CALL_AHEAD: not in CPP.EXE) ---- */
-#include <dos.h>
 extern unsigned int TOKEN_TYPE;
 extern void far pascal PEEK_TOKEN(void);
-extern unsigned int far pascal TYPE_LOOKUP_FAR(unsigned int);
 
 
-/* ---- IS_CAST_AHEAD (CPP 0792:0798) ---- */
-#include <dos.h>
 extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
-extern unsigned char far pascal IS_PAREN_TYPE_NAME(unsigned int);
 
 /* Called at '(' where an operand is expected: nonzero if a cast follows.
    A type keyword after '(' is enough (BCC's C++ mode also required the
@@ -483,13 +440,11 @@ extern unsigned char far pascal IS_PAREN_TYPE_NAME(unsigned int);
 static unsigned char far pascal IS_CAST_AHEAD(void)
 {
     PEEK_TOKEN();
-    if(!TOKEN_IS_TYPE_START((void far *)&TOKEN_TYPE) || TOKEN_TYPE==0x2B) return 0;
-    /* CPP.EXE edit: no C++ IS_PAREN_TYPE_NAME check (CPP image 0x80B8) */
+    if(!TOKEN_IS_TYPE_START((void far *)&TOKEN_TYPE) || TOKEN_TYPE==TOK_TILDE) return 0;
+    /* CPP.EXE: no C++ IS_PAREN_TYPE_NAME check */
     return 1;
 }
 
-/* ---- PARSE_CAST_TYPE (CPP 0792:07BF) ---- */
-#include <dos.h>
 extern unsigned int far pascal MAKE_CAST_NODE(unsigned int,unsigned int);
 extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 unsigned int far pascal PARSE_TYPE_NAME(unsigned int);
@@ -506,8 +461,6 @@ static unsigned int far pascal PARSE_CAST_TYPE(void)
     return result;
 }
 
-/* ---- PARSE_SIZEOF_TYPE (CPP 0792:07F1) ---- */
-#include <dos.h>
 extern long far pascal CPP_TRUNCATE_CONSTANT(long,unsigned char);
 extern long far pascal TYPE_SIZE(unsigned int);
 unsigned int far pascal PARSE_TYPE_NAME(unsigned int);
@@ -528,7 +481,7 @@ static unsigned int near pascal PARSE_SIZEOF_TYPE(void)
         type=PARSE_TYPE_NAME(3);
         if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && (TYPE_B(type,TYPE_ATTRS)&0x20)) type=TYPE_W(type,TYPE_TARGET);
         if(!TYPE_SIZE(type)) REPORT_CURRENT_TOKEN(MSG_SIZE_TYPE_UNKNOWN_ZERO);
-        /* CPP.EXE edit: CPP_TRUNCATE_CONSTANT is called directly (CPP 0475:0004), not through the
+        /* CPP.EXE: CPP_TRUNCATE_CONSTANT is called directly, not through the
            TOKEN_CONVERT pointer, so the kind is passed as unsigned char */
         node=MAKE_INT_CONSTANT(SIZE_T_TYPE,CPP_TRUNCATE_CONSTANT(TYPE_SIZE(type),TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
         REQUIRE_TOKEN_ELSE_ERROR(2,0xE9);
@@ -536,14 +489,7 @@ static unsigned int near pascal PARSE_SIZEOF_TYPE(void)
     return node;
 }
 
-/* ---- PARSE_EXPRESSION_PREC (CPP 0792:088D) ---- */
 unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int flag);
-#include <dos.h>
-extern unsigned int far pascal MAKE_ADDR_OF_CONTEXT_NODE(void);
-extern unsigned int far pascal PARSE_NEW_EXPRESSION(void);
-extern unsigned int far pascal PARSE_TYPE_CONSTRUCTOR_CALL(void);
-extern unsigned int far pascal PARSE_QUALIFIED_NAME(void);
-extern unsigned int far pascal BUILD_THIS_NODE(unsigned int);
 extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
 #define STK(i) (*(unsigned int far *)MK_FP(OPERATOR_STACK_POOL,OPERATOR_STACK_OFFSET+(i)*2))
 #define TOP() (OPERATOR_STACK_DEPTH<=0 ? 0x82 : STK(OPERATOR_STACK_DEPTH-1))
@@ -597,8 +543,8 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
             hold=0;
             prec=0x7E;
             switch(tok) {
-            /* CPP.EXE edit: of the operand and C++ cases before the literals only the
-               identifier is left, and it is the constant 0 (as in #if): image 0x8241.
+            /* CPP.EXE: of the operand and C++ cases before the literals only the
+               identifier is left, and it is the constant 0 (as in #if).
                No '::', this, new, '.'/'->', '.*'/'->*', delete, ellipsis or
                type-constructor cases. */
             case 0x31:
@@ -707,7 +653,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                     prec=BINARY_PRECEDENCE_BY_TOKEN[0x21];
                 }
                 break;
-            /* CPP.EXE edit: no ++ / -- cases (0x2D, 0x2E); they reach the default */
+            /* CPP.EXE: no ++ / -- cases (0x2D, 0x2E); they reach the default */
             case 0x16:
                 if(expect) {
                     tok=0x5B;
@@ -755,7 +701,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
             case 0:
                 OPERAND_LIST_HEAD=MAKE_LIST_NODE(node,OPERAND_LIST_HEAD);
                 break;
-            /* CPP.EXE edit: no member operator (kind 1) */
+            /* CPP.EXE: no member operator (kind 1) */
             case 2:
                 PUSH_OPERATOR(tok);
                 OPERAND_LIST_HEAD=MAKE_LIST_NODE(node,OPERAND_LIST_HEAD);
@@ -781,7 +727,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
     /* Recovery: skip to the stop token, stepping over the closing parts of
        groups that were open in the failed expression. */
     if(IN_ERROR_RECOVERY) {
-        /* CPP.EXE edit: again is declared here, in the block: CPP.EXE has it at [bp-19h],
+        /* CPP.EXE: again is declared here, in the block: CPP.EXE has it at [bp-19h],
            below the switch's compare temporary at [bp-18h] (BCC's switch, with more
            cases, compiles to a table jump without that temporary) */
         unsigned char again;
@@ -801,8 +747,6 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
 #undef STK
 #undef TOP
 
-/* ---- PARSE_ASSIGNMENT_EXPR (CPP 0792:0D59) ---- */
-#include <dos.h>
 
 /* Parses an expression without a top-level comma operator. */
 unsigned int far pascal PARSE_ASSIGNMENT_EXPR(unsigned int stop)
@@ -811,11 +755,7 @@ unsigned int far pascal PARSE_ASSIGNMENT_EXPR(unsigned int stop)
 }
 
 /* ---- (BCC's PARSE_COMMA_EXPRESSION: not in CPP.EXE) ---- */
-#include <dos.h>
 
-
-/* ---- PARSE_ARGUMENT_LIST (CPP 0792:0D69) ---- */
-#include <dos.h>
 
 /* Parses "(arg, arg, ...)" and returns a chain of list nodes, one per
    argument (EXPR_RIGHT the argument, EXPR_LEFT the next), or 0 for "()".
@@ -841,8 +781,6 @@ unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int flag)
     return head;
 }
 
-/* ---- RESET_EXPR_PARSER (CPP 0792:0DF2) ---- */
-#include <dos.h>
 struct Pool { unsigned int segment,step,unit,used; };
 #define POOL(name) (*(struct Pool near *)&(name))
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);

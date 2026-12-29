@@ -1,11 +1,9 @@
 /* target: SEGNAMES */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module SEGNAMES (image 0x9D03..0xA040, frame 09D0h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/driver/SEGNAMES.C), with CPP.EXE's
-   edits marked "CPP.EXE edit". CPP.EXE has only two of its functions, in the same order;
-   left out here: REGISTER_NAME, BCC_TOKEN_FLAG, DEFINE_FAR_SEGMENT, PTR_SCALE_TYPE,
-   EMIT_STARTUP_EXIT_RECORD, ADD_STARTUP_ENTRY, ADD_EXIT_ENTRY (segment, register and
-   startup/exit services of BCC's code generator, which CPP.EXE does not have). */
+/* The same file as bcc's src/driver/SEGNAMES.C, without REGISTER_NAME, BCC_TOKEN_FLAG,
+   FIND_PSEUDO_REGISTER, SET_MODEL_POINTER_SIZES, DEFINE_FAR_SEGMENT, PTR_SCALE_TYPE,
+   EMIT_STARTUP_EXIT_RECORD, ADD_STARTUP_ENTRY and ADD_EXIT_ENTRY, which CPP.EXE does not have.
+   "CPP.EXE:" marks the other differences. */
 /* Role: per-file set-up: predefined macros, the memory model's pointer sizes, and the
    name and creation of the .i output file. Entry points: INIT_SEGMENT_NAMES,
    BCC_INTERN_STRING. */
@@ -19,26 +17,26 @@
    only the RTL_STRUPR calls on those (never set) names. BCC_INTERN_STRING copies a string
    into the string pool. */
 #include "SEGNAMES.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 
-/* CPP.EXE edit: names INIT_SEGMENT_NAMES uses in CPP.EXE only. STR_DOT_I is ".i" (DS:1B40),
+/* CPP.EXE: names INIT_SEGMENT_NAMES uses in CPP.EXE only. STR_DOT_I is ".i",
    the preprocessor output's extension; CREATE_OUTPUT_FILE is RFILEIO.C's. */
 extern char near STR_DOT_I[];
 extern char TOKEN_TEXT_BUFFER[];
 extern int far pascal CREATE_OUTPUT_FILE(char far *);
 
 
-
 /* filename: the module's source name; its base name becomes MODULE_BASE_NAME. Also resets
    the far-segment counter and the startup/exit segment names. See the overview. */
-/* CPP.EXE edit: the preprocessor keeps only the predefined macros, the model's pointer
-   sizes and the output name (CPP 09D0:0003..030B). Gone: FAR_SEGMENT_SERIAL and the
+/* CPP.EXE: the preprocessor keeps only the predefined macros, the model's pointer
+   sizes and the output name. Gone: FAR_SEGMENT_SERIAL and the
    startup/exit names, every segment/group/class name assignment, the model switch with
    its overlay error, the tiny/huge Windows error and the -z overrides; the nine
    RTL_STRUPR calls on the (never set) segment names stay. The output name gets the
-   extension ".i" (string at DS:1B40) when it is built from the output directory and the
+   extension ".i" (string at) when it is built from the output directory and the
    module name, and the function then creates the output file itself
-   (CREATE_OUTPUT_FILE, 11FF:0000), fatal MSG_UNABLE_CREATE_OUTPUT on failure, with the
+   (CREATE_OUTPUT_FILE), fatal MSG_UNABLE_CREATE_OUTPUT on failure, with the
    name copied to TOKEN_TEXT_BUFFER for the message. */
 void far pascal INIT_SEGMENT_NAMES(char far *filename)
 {
@@ -55,7 +53,7 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     } else MACRO_DEFINE(STR___MSDOS__,STR_1,-1,0);
     if(OPTION_WINDOWS_MODE!=0) {
         MACRO_DEFINE(STR__WINDOWS,STR_XFB,-1,0);
-        if(OPTION_WINDOWS_MODE==2 || OPTION_WINDOWS_MODE==5) MACRO_DEFINE(STR___DLL__,STR_1,-1,0);
+        if(OPTION_WINDOWS_MODE==WIN_DLL || OPTION_WINDOWS_MODE==WIN_DLL_EXPLICIT) MACRO_DEFINE(STR___DLL__,STR_1,-1,0);
     }
     MACRO_DEFINE(STR___TURBOC__,STR_0X0297,-1,0);
     MACRO_DEFINE(STR___BORLANDC__,STR_0X0200,-1,0);

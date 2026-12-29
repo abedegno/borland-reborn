@@ -4,13 +4,14 @@
    needed size at the low end of the heap. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the mirror of GATHER_FREE_AT_HIGH_END: from start walking up
    toward stop it adds up free space until needed units are found, then
-   slides the used blocks in that span up (move_node_2e) and makes one free
+   slides the used blocks in that span up (move_node_higher) and makes one free
    node at the low end of the span, at start's old key.  Returns it when big
    enough, else 0.  Used by ALLOC_FIXED_LOW and RESIZE_NODE. */
 /* Protected mode: key, size, needed and the running space total are 32-bit byte
    counts (HeapNode.key/size are unsigned long), so space and key are kept as
    unsigned long locals and the move callback takes a 32-bit key. */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 extern void near pascal RHUNLINK(HeapNode near *node);
 struct PoolNode;
 extern void near pascal RRETNDES(struct PoolNode near *node);
@@ -23,7 +24,7 @@ static HeapNode near * near pascal GATHER_FREE_AT_LOW_END(unsigned long needed,
     HeapNode near *cursor=start;
     unsigned long space=0;
     while(cursor!=stop && space<needed) {
-        if(cursor->flags&4)
+        if(cursor->flags&NODE_FREE)
             space+=cursor->size;
         cursor=cursor->next;
     }
@@ -33,13 +34,13 @@ static HeapNode near * near pascal GATHER_FREE_AT_LOW_END(unsigned long needed,
         ACTIVE_HEAP.head=ACTIVE_HEAP.head->previous;
         while(before!=start) {
             before=cursor->previous;
-            if(before->flags&4) {
+            if(before->flags&NODE_FREE) {
                 RHUNLINK(before);
                 RRETNDES((struct PoolNode near *)before);
             } else {
                 key-=before->size;
                 if(before->key!=key)
-                    ACTIVE_HEAP.move_node_2e(before,key);
+                    ACTIVE_HEAP.move_node_higher(before,key);
                 cursor=before;
             }
         }

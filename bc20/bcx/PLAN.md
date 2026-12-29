@@ -58,7 +58,7 @@ A source keeps its line `target: ovr141`, BC.EXE's number; segments.tsv translat
 3. **The evaluator**: SYMBOLS (134 new instructions; two copies of copyProgram that make a descriptor through INT 21h E803h first), FRAMES (117), CALLS (16),
    LOADSYM (20), INSPITEM (170), CLASSES (58), EVALUATE (80), the options in ovr199 (19), SHOWVAL (438).
 4. **The heap**, seg044, 21,338 bytes: 15,533 are BCCX.OVY's to the byte. HPALLOC, HPRESIZE, RHAPI, HEAPMAIN, HPDISP and HPSELECT differ (2,845 bytes are in neither
-   program); the overlay manager is BCCX's M00_05 and M00_06.
+   program); the overlay manager is BCCX's OVREXMEM.ASM and OVRMGR.ASM.
 5. **The linker**: done. ovr383 (46,668 bytes), its messages ovr384 (2,387) and its names, segment 386 (403), are equal, from
    ../tlink/src/core. TLINK.EXE, TLINKX.OVY and BC.EXE have the same source.
 6. **BUILD.C** (24 new instructions; an overlay here, resident in BC.EXE), seg062 (new: numbers as text, 206 bytes, NUMTEXT.ASM's neighbour).
@@ -72,7 +72,7 @@ A source keeps its line `target: ovr141`, BC.EXE's number; segments.tsv translat
      manager (576), the data of package 8, 69 bytes in resident segments.
    - Corrections in the objects before the link, as for BC.EXE: names and classes of segments, public names added or taken away, the order of the entries (96
      cases), the order of the relocations in C data (1,006). Each is something that the sources or our switches do not give yet.
-   - A trial of a changed program is still to be done: some sources of the heap (M00_05, M00_06, HEAPMAIN) have selectors as numbers, right only while no
+   - A trial of a changed program is still to be done: some sources of the heap (OVREXMEM.ASM, OVRMGR.ASM, HEAPMAIN) have selectors as numbers, right only while no
      segment moves.
 
    The tools join bc's when those move to `../bc/tools`.

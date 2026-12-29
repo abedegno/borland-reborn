@@ -1,8 +1,6 @@
 /* target: INPUT */
-/* CPP.EXE module INPUT (image 0x9187..0x9D03, frame 0918h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/lexer/INPUT.C), with CPP.EXE's edits
-   marked "CPP.EXE edit". CPP.EXE has only some of its functions, in the same order; left
-   out here: INPUT_POSITION. */
+/* The same file as bcc's src/lexer/INPUT.C, without INPUT_POSITION, which CPP.EXE does not have.
+   "CPP.EXE:" marks the other differences. */
 /* Role: lexer and input: the input stack: opening source files, macro-expansion and
    argument contexts, buffer refill, string literal copying, source echo. Entry points:
    OPEN_SOURCE_FILE, POP_INPUT_CONTEXT, PUSH_MACRO_EXPANSION, BCC_INPUT_BYTE,
@@ -46,9 +44,8 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+extern unsigned int HASH_CHAIN_LINK_SEG;
 
-/* ---- BCC_INPUT_POP (CPP 0918:0007) ---- */
-#include <dos.h>
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
 /* Pops the input stack: makes the outer context current and reloads the
    buffer variables from its saved read position.  The caller releases the
@@ -63,8 +60,6 @@ static void near pascal BCC_INPUT_POP(void)
     INPUT_LIMIT=CTX_W(cursor,CTX_BUFFER_BASE)+CTX_W(cursor,CTX_LENGTH);
 }
 
-/* ---- BCC_INPUT_PUSH (CPP 0918:003B) ---- */
-#include <dos.h>
 
 /* Pushes context onto the input stack: saves the current read position in
    the old top, links the new record to it and makes its buffer current. */
@@ -79,12 +74,9 @@ static void near pascal BCC_INPUT_PUSH(register unsigned int context)
     INPUT_LIMIT=CTX_W(context,CTX_BUFFER_BASE)+CTX_W(context,CTX_LENGTH);
 }
 
-/* ---- OPEN_SOURCE_FILE (CPP 0918:008D) ---- */
 /* OPEN_SOURCE_FILE: open a source file and push its input context. */
-#include <dos.h>
 extern unsigned int STRING_POOL_SEG;
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
-extern unsigned int far pascal NEW_SERIAL_NODE(unsigned int);
 static void near pascal BCC_INPUT_PUSH(unsigned int);
 /* defined later in this file: pushes DS then the offset */
 void far pascal BCC_INPUT_STRING(char far *);
@@ -118,12 +110,10 @@ unsigned int far pascal OPEN_SOURCE_FILE(char far *path)
     CURRENT_LINE=0;
     BCC_INPUT_STRING(STR_NEWLINE_INPUT);
     CTX_W(context,CTX_FILE_POS)=0;
-    /* CPP.EXE edit: no serial node for the file (CPP's code at image 0x92BD..0x92C6
-       stores CTX_FILE_POS and returns; no CTX_SAVED_SERIAL_NODE, no NEW_SERIAL_NODE). */
+    /* CPP.EXE: no serial node for the file (no CTX_SAVED_SERIAL_NODE, no NEW_SERIAL_NODE). */
     return 1;
 }
 
-/* ---- RETURN_MINUS_ONE_STUB (CPP 0918:0149) ---- */
 /* RETURN_MINUS_ONE_STUB: a near function returning -1, no known caller. */
 
 static int near pascal RETURN_MINUS_ONE_STUB(void)
@@ -131,11 +121,7 @@ static int near pascal RETURN_MINUS_ONE_STUB(void)
     return -1;
 }
 
-/* ---- POP_INPUT_CONTEXT (CPP 0918:0151) ---- */
 /* POP_INPUT_CONTEXT: pop the current input context (end of file / string). */
-#include <dos.h>
-extern unsigned int far pascal CLONE_NODE_NEW_SERIAL(unsigned int);
-extern void far pascal REPLAY_PREAMBLE(void);
 static void near pascal BCC_INPUT_POP(void);
 #define C(o,n) FAR_W(CONTEXT_SEG,(o),(n))
 
@@ -148,9 +134,8 @@ static void near pascal BCC_INPUT_POP(void);
    reading returns to the main file, BCC calls REPLAY_PREAMBLE (PCH.C) for
    its precompiled-header logic (CPP.EXE does not; see below).  quiet is nonzero when unwinding after a
    fatal error (OPTIONS.C pops every context that way). */
-/* CPP.EXE edit: quiet is not a register variable (CPP tests [bp+6], image 0x9334); the
-   serial node is not restored and REPLAY_PREAMBLE is not called (CPP's code at image
-   0x9374..0x93A9 has neither call). */
+/* CPP.EXE: quiet is not a register variable (CPP tests [bp+6]); the
+   serial node is not restored and REPLAY_PREAMBLE is not called. */
 unsigned int far pascal POP_INPUT_CONTEXT(unsigned int quiet)
 {
     register unsigned int context;
@@ -187,10 +172,7 @@ unsigned int far pascal POP_INPUT_CONTEXT(unsigned int quiet)
 }
 #undef C
 
-/* ---- PUSH_MACRO_EXPANSION (CPP 0918:022B) ---- */
 /* PUSH_MACRO_EXPANSION: push a macro-expansion input context for a token. */
-#include <dos.h>
-extern unsigned int HASH_CHAIN_LINK_SEG;
 #define C(o,n) FAR_W(CONTEXT_SEG,(o),(n))
 
 /* macro: the name record (HASH_CHAIN_LINK_SEG) of the macro, or 0 for an
@@ -227,8 +209,6 @@ void far pascal PUSH_MACRO_EXPANSION(unsigned int macro,unsigned int arguments,r
 }
 #undef C
 
-/* ---- BCC_INPUT_BYTE (CPP 0918:02FD) ---- */
-#include <dos.h>
 /* Returns the byte of macro text at offset (POOL_F if odd, POOL_E if
    even). */
 unsigned char far pascal BCC_INPUT_BYTE(register unsigned int offset)
@@ -236,9 +216,7 @@ unsigned char far pascal BCC_INPUT_BYTE(register unsigned int offset)
     return *((unsigned char far *)MK_FP((offset&1) ? POOL_F : POOL_E,offset));
 }
 
-/* ---- PUSH_ARGUMENT_TEXT (CPP 0918:031C) ---- */
 /* PUSH_ARGUMENT_TEXT: push an expansion context over argument text in POOL_A. */
-#include <dos.h>
 extern unsigned int MACRO_EXPANSION_DEPTH;
 /* Pushes an input context reading the expanded argument text at offset in POOL_A. */
 static void near pascal PUSH_ARGUMENT_TEXT(unsigned int offset)
@@ -267,9 +245,7 @@ static void near pascal PUSH_ARGUMENT_TEXT(unsigned int offset)
     BCC_INPUT_PUSH(context);
 }
 
-/* ---- PUSH_ARGUMENT_TOKENS (CPP 0918:03B9) ---- */
 /* PUSH_ARGUMENT_TOKENS: push an expansion context over a value in TOKEN_POOL. */
-#include <dos.h>
 /* Pushes an input context reading the raw argument text at offset in TOKEN_POOL (used where ## joins the parameter). */
 static void near pascal PUSH_ARGUMENT_TOKENS(unsigned int offset)
 {
@@ -302,8 +278,6 @@ static void near pascal PUSH_ARGUMENT_TOKENS(unsigned int offset)
     BCC_INPUT_PUSH(context);
 }
 
-/* ---- BCC_INPUT_STRING (CPP 0918:0462) ---- */
-#include <dos.h>
 /* Pushes a string as input (kind 201), so the lexer reads it next.  Used
    for the line end before each file, the digits of __LINE__ and the quote
    that starts a stringized argument.  The string's segment is kept in
@@ -321,9 +295,7 @@ void far pascal BCC_INPUT_STRING(char far *text)
     BCC_INPUT_PUSH(node);
 }
 
-/* ---- BCC_INPUT_STRING_PTR (CPP 0918:04B4) ---- */
 /* -Z: ES is kept across far stores into the same segment (user-accepted, batch290-admission/policy-Z-extension.json). */
-#include <dos.h>
 /* Like BCC_INPUT_STRING, but the string is given as the near address of a
    variable holding its segment (as pools are) and an offset. */
 void far pascal BCC_INPUT_STRING_PTR(register unsigned int segment_word,unsigned int offset)
@@ -338,10 +310,8 @@ void far pascal BCC_INPUT_STRING_PTR(register unsigned int segment_word,unsigned
     BCC_INPUT_PUSH(context);
 }
 
-/* ---- INPUT_REFILL (CPP 0918:0502) ---- */
 /* INPUT_REFILL: refill the input buffer (next byte when the current buffer is empty). */
 /* The 6-word switch table at the end of this function's code belongs to it. */
-#include <dos.h>
 extern unsigned int PENDING_STRING_TEXT;
 extern unsigned char MACRO_MARK_FC_PENDING;
 void far pascal BCC_INPUT_STRING(char far *);   /* defined above */
@@ -500,9 +470,7 @@ unsigned char far pascal INPUT_REFILL(void)
 #undef DATA_SEGMENT
 #undef FIND_ARGUMENT
 
-/* ---- COPY_STRING_LITERAL (CPP 0918:08A9) ---- */
 /* COPY_STRING_LITERAL: copy a quoted string literal from the input through an emit callback. */
-#include <dos.h>
 extern void far pascal LEX_NEWLINE(char);
 unsigned char far pascal INPUT_REFILL(void);          /* defined above */
 typedef void (far pascal *EMIT)(signed char);
@@ -559,11 +527,7 @@ int far pascal COPY_STRING_LITERAL(signed char quote,EMIT emit,unsigned int diag
 #undef NEXT_INPUT
 
 /* ---- (BCC's INPUT_POSITION, the byte position in the current file: not in CPP.EXE) ---- */
-#include <dos.h>
 
-
-/* ---- SEEK_ECHO_FILE (CPP 0918:09EE) ---- */
-#include <dos.h>
 
 /* Prepares to echo source lines: the next line to copy is line, and if
    the current file is the one identified by the serial node source the
@@ -588,7 +552,6 @@ void far pascal SEEK_ECHO_FILE(unsigned int line,unsigned int source,long positi
     INPUT_UNGET_FLAG=0;
 }
 
-/* ---- BCC_INPUT_GET (CPP 0918:0A5E) ---- */
 /* Reads one byte for the echo, honouring a byte put back with
    INPUT_UNGET; 26 at the end of the file. */
 static int near pascal BCC_INPUT_GET(void)
@@ -603,7 +566,6 @@ static int near pascal BCC_INPUT_GET(void)
     return 26;
 }
 
-/* ---- INPUT_UNGET (CPP 0918:0A9B) ---- */
 /* Puts back one byte for BCC_INPUT_GET. */
 static void near pascal INPUT_UNGET(int c)
 {
@@ -611,8 +573,6 @@ static void near pascal INPUT_UNGET(int c)
     INPUT_UNGET_CHAR = c;
 }
 
-/* ---- DUMP_SOURCE_LINES (CPP 0918:0AAE) ---- */
-#include <dos.h>
 static int near pascal BCC_INPUT_GET(void);
 static void near pascal INPUT_UNGET(int);
 /* Copies source lines up to, not including, line limit into the output
@@ -653,8 +613,6 @@ void far pascal DUMP_SOURCE_LINES(register unsigned int limit)
     BCC_OUTPUT_STRING(STR_BLANK_COMMENT_LINE);
 }
 
-/* ---- RESTORE_ECHO_POSITION (CPP 0918:0B63) ---- */
-#include <dos.h>
 /* DOS INT 21h/AH=42h: seek(handle, signed offset, origin), returning DX:AX. */
 /* Puts the file handle back where the lexer left it (INPUT_FILE_POS). */
 void far pascal RESTORE_ECHO_POSITION(void)

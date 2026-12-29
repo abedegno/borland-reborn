@@ -10,7 +10,7 @@
    build, see below).  60 (3Ch) descriptors are made to begin with in real mode;
    the protected-mode build makes 9C6h.  The detailed notes follow; the routines at 32F0,
    3911, 37C2 and 469F that they mention are now source: INIT_MAIN_HEAP and
-   INIT_SWAP_BANK (HEAPMAIN.C), INIT_NULL_BANK (EMSBANK.C), and __OVRINIT,
+   INIT_SWAP_BANK (HEAPMAIN.C), INIT_DISCARD_BANK (EMSBANK.C), and __OVRINIT,
    which starts the overlay manager. */
 /* CODE_2:2CAF..2D67 (no listing; the old linkgroup gap LG003),
    INIT_HEAP: heap start-up.  It clears HEAP_DEFAULT_OWNER_TAG, installs the
@@ -46,7 +46,7 @@
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int descriptors,unsigned int count);
-extern void near pascal INIT_NULL_BANK(void);
+extern void near pascal INIT_DISCARD_BANK(void);
 extern void near pascal DISCARD_SWAP_BANK(unsigned int bank);
 extern void near pascal RELEASE_EMS_BANK(void);
 extern void far pascal OVR_SHUTDOWN(void);
@@ -94,7 +94,7 @@ unsigned int far pascal _loadds INIT_HEAP(unsigned int start_seg,
 probed:
     HEAP_STATUS=0x1002;
     if(INIT_MAIN_HEAP(start_seg,end_seg,0x9c6,count)) return 0x1002;  /* 3Ch in real mode */
-    INIT_NULL_BANK();
+    INIT_DISCARD_BANK();
     if(extra) INIT_SWAP_BANK(2,0x20000UL,extra);                      /* bank 1 in real mode */
     if(__OVRINIT(start_seg,end_seg,(void far *)0)) return 0x1002;
     return 0;
@@ -106,18 +106,15 @@ probed:
    protected-mode build numbers the swap banks 2 and 3 (INIT_HEAP gives the swap file to
    bank 2).  The far call to OVR_SHUTDOWN and the call to HOOK_IRQ3_VECTOR are in the
    image; neither is recovered yet, so they are declared here by their real-mode names. */
-extern unsigned int HEAP_SEGMENT_6E2;   /* program DS:06E2 */
-extern unsigned int HEAP_SEGMENT_6E4;   /* program DS:06E4 */
-extern unsigned int HEAP_SEGMENT_6E6;   /* program DS:06E6 */
 extern void near pascal HOOK_IRQ3_VECTOR(void);
 
 static void far pascal _loadds SHUTDOWN_HEAP_BANKS(void)
 {
-    if(HEAP_SEGMENT_6E2)
+    if(HEAP_DESCRIPTOR_SEGMENTS[2])
         DISCARD_SWAP_BANK(2);
-    if(HEAP_SEGMENT_6E4)
+    if(HEAP_DESCRIPTOR_SEGMENTS[3])
         DISCARD_SWAP_BANK(3);
-    if(HEAP_SEGMENT_6E6)
+    if(HEAP_DESCRIPTOR_SEGMENTS[4])
         RELEASE_EMS_BANK();
     OVR_SHUTDOWN();
     HOOK_IRQ3_VECTOR();

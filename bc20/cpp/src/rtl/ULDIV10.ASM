@@ -1,11 +1,9 @@
 ; /* target: ULDIV10 */
 ; /* opts: /ml */
-; /* CPP.EXE module ULDIV10 (11D7:000A..0037): source taken unchanged from the BCC.EXE
-;    reconstruction (src/rtl/ULDIV10.ASM); its code is the same in both programs. */
+; The same file as bcc's src/rtl/ULDIV10.ASM.
 ;
 ; Borland run-time library (hand-written assembly).
-; RTL_ULDIV10 (near): DX:AX /= 10, remainder in SI; uses BX, CX, DI.
-; Its caller is RTL_ULTOA_CORE (RAHELP.ASM), through a near call.
+; near: DX:AX /= 10, remainder in SI; uses BX, CX, DI.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

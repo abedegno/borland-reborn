@@ -7,10 +7,11 @@
    among them is used first; otherwise free space is gathered at the top of
    the movable area, the used part is swapped above the leftover (RHSWAP) so
    it sits at the very top, and end moves down to it.  The caller sets flag
-   10h.  Used by ALLOC_BANK0_NODE.  Returns the node, or 0. */
+   NODE_FIXED_HIGH.  Used by ALLOC_BANK0_NODE.  Returns the node, or 0. */
 /* Complete zero-build proposal for original resident0094:12D3..1399.
    Caller-selected heap DS; observed views, not owned storage or full sizes. */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,
     HeapNode near *first,HeapNode near *restart,HeapNode near *stop);
@@ -28,7 +29,7 @@ HeapNode near * near pascal ALLOC_FIXED_HIGH(unsigned int request)
     HeapNode near *split;
     while(node!=ACTIVE_HEAP.end) {
         node=node->previous;
-        if((node->flags&4) && node->size>=needed) {
+        if((node->flags&NODE_FREE) && node->size>=needed) {
             RHSLICE(node,needed,0x18);
             goto allocated;
         }

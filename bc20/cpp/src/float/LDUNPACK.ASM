@@ -1,9 +1,8 @@
 ; /* target: LDUNPACK */
 ; /* opts: /ml */
-; /* CPP.EXE module LDUNPACK (1076:000B..0024): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LDUNPACK.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LDUNPACK.ASM.
 ;
-; RTL_LDOUBLE_UNPACK, hand-written assembly.  Unpacks an 80-bit extended real at
+; hand-written assembly.  Unpacks an 80-bit extended real at
 ; DS:SI into the 12-byte work format at SS:DI used by LDARITH: the 64-bit
 ; mantissa, then the exponent with the sign bit removed, then the sign in
 ; the last word (0 or 1).  Register arguments; SI and DI are preserved,

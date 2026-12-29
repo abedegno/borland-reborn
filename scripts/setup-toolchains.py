@@ -391,7 +391,8 @@ def main():
 def link_projects():
     """Each version's directory (one holding an exhume.toml) refers to its toolchain as
     toolchain/: point that at the shared toolchains/ folder."""
-    for cfg in sorted(list(ROOT.glob('*/exhume.toml')) + list(ROOT.glob('*/*/exhume.toml'))):
+    for cfg in sorted(c for depth in ('*', '*/*', '*/*/*') for c in ROOT.glob(depth + '/exhume.toml')
+                      if 'build' not in c.parts):
         if cfg.parts[len(ROOT.parts)] == 'exhume':
             continue
         link = cfg.parent / 'toolchain'

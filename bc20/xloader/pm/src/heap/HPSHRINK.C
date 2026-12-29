@@ -5,9 +5,8 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
-extern unsigned int PM_HEAP_SELECTOR_A;     /* program DS:06D8 */
-extern unsigned int PM_HEAP_SELECTOR_B;     /* program DS:06DA */
-extern unsigned int HEAP_SEGMENT_6E0;       /* program DS:06E0 */
+#include "HEAPNODE.H"
+extern unsigned int HEAP_BANK0_SEGMENT;     /* program DS:06DA */
 extern unsigned int PM_SAVED_TOP_KEY[2];    /* program DS:06D0: the saved top (a long), by words */
 extern unsigned long near pascal RH_BANK_FREE_SPACE(void);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned long needed,HeapNode near *first,
@@ -20,17 +19,17 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
 static unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
 {
     HeapNode near *node;
-    unsigned int saved=PM_HEAP_SELECTOR_A;
+    unsigned int saved=HEAP_ACTIVE_SEGMENT;
     unsigned long amount;
     _AX=limit;
     _DX=0x10;
     asm mul dx;
     *(unsigned int *)&amount=_AX;
     *((unsigned int *)&amount+1)=_DX;
-    if(PM_HEAP_SELECTOR_B!=HEAP_SEGMENT_6E0)
+    if(HEAP_BANK0_SEGMENT!=HEAP_DESCRIPTOR_SEGMENTS[1])
         return 0xFFFF;
-    PM_HEAP_SELECTOR_A=PM_HEAP_SELECTOR_B;
-    _DS=PM_HEAP_SELECTOR_A;
+    HEAP_ACTIVE_SEGMENT=HEAP_BANK0_SEGMENT;
+    _DS=HEAP_ACTIVE_SEGMENT;
     _ES=ACTIVE_HEAP.program_segment;
     *(unsigned int _es *)(unsigned int)&PM_SAVED_TOP_KEY[0]=((unsigned int near *)ACTIVE_HEAP.chain_tail)[0];
     *(unsigned int _es *)(unsigned int)&PM_SAVED_TOP_KEY[1]=((unsigned int near *)ACTIVE_HEAP.chain_tail)[1];
@@ -41,7 +40,7 @@ static unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
             amount=RH_BANK_FREE_SPACE();
         GATHER_FREE_AT_HIGH_END(amount,ACTIVE_HEAP.head,ACTIVE_HEAP.end);
         node=ACTIVE_HEAP.chain_tail->previous;
-        if(node->flags&4) {
+        if(node->flags&NODE_FREE) {
             if(node->size<=amount)
                 amount=node->size-0x10;
             ACTIVE_HEAP.free_size-=amount;
@@ -53,7 +52,7 @@ static unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
         ACTIVE_HEAP.bank_flags=ACTIVE_HEAP.bank_flags&0xF7;
     }
     _ES=ACTIVE_HEAP.program_segment;
-    *(unsigned int _es *)(unsigned int)&PM_HEAP_SELECTOR_A=saved;
+    *(unsigned int _es *)(unsigned int)&HEAP_ACTIVE_SEGMENT=saved;
     /* new top in paragraphs: (base+size+15)>>4, a 32-bit sum shifted in AX:DX */
     _AX=((unsigned int *)ACTIVE_HEAP.leading_fields)[0];
     _DX=((unsigned int *)ACTIVE_HEAP.leading_fields)[1];

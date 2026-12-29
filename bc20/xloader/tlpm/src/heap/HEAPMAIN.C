@@ -16,7 +16,7 @@
    - descriptor entries are 18h bytes from 140h (BCCX's 1Ah from 1E0h);
    - INIT_MAIN_HEAP has no second memory block for a bank 1, does not clear
      the LDT itself and keeps the LDT limit the extender reports, and calls
-     INIT_BANK without BCCX's PM_BANK0_FINISH.
+     INIT_BANK without BCCX's HOOK_IRQ3_VECTOR.
    The helpers have BCCX's names (PM_SET_NODE_LIMIT, PM_SET_BASE,
    PM_TEMP_SELECTOR_A/B, PM_ALLOC_SELECTOR, PM_FREE_SELECTOR).
    As in BCCX the helpers and the set-up are hand assembly written as asm
@@ -29,7 +29,7 @@
 #include "RHOUT.H"
 #include "DATA.H"
 extern unsigned int far HEAP_PROGRAM_DS;
-extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
+extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *offset);
 /* The output pointer at +12h (protected mode) as two words (INIT_MAIN_HEAP sets them apart). */
 struct PmOutputWords {
@@ -47,8 +47,9 @@ extern void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
 extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
-extern unsigned int near pascal RH_NEWPAGE(void);
+extern unsigned int near pascal NEW_ITEM_PAGE(void);
 #include "RHHOOK.H"
+#include "HEAPNODE.H"
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
     HeapNode near *stop,HeapNode near *start);
 
@@ -67,12 +68,12 @@ unsigned int far * far pascal _loadds HANDLE_ITEM_POINTER(unsigned int handle)
 {
     unsigned int node_offset;
     int bank;
-    bank=BCC_POOL_RESOLVE_WORD(handle,(unsigned int far *)&node_offset);
+    bank=RESOLVE_HANDLE(handle,(unsigned int far *)&node_offset);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     return ((struct PmOutputNodeView near *)node_offset)->output;
 }
 
-/* Bank 0's hook_26: find a free node of at least size bytes (32-bit in
+/* Bank 0's find_free_node: find a free node of at least size bytes (32-bit in
    protected mode).  No free node gives 0; a single free node is returned when
    big enough; otherwise the movable blocks are compacted to gather the free
    space at the high end (GATHER_FREE_AT_HIGH_END from end back to head),
@@ -97,7 +98,7 @@ extern unsigned int PM_TEMP_SEL_A;          /* program DS:03C6 */
 extern unsigned int PM_TEMP_SEL_B;          /* program DS:03C8 */
 extern void far *PM_LDT_POINTER;            /* program DS:03CA, LDT selector at 03CC */
 extern unsigned int PM_SEL_FREE_LIST;       /* program DS:05E6: first free LDT slot */
-extern unsigned int PM_SEL_FREE_COUNT;      /* program DS:05EA */
+extern unsigned int PM_FREE_SELECTORS;      /* program DS:05EA */
 
 /* Round a request in bytes up to the active bank's unit (round_mask holds unit-1,
    a mask), at least one unit.  Protected mode: returns DX:AX, the 32-bit
@@ -240,7 +241,7 @@ void near pascal PM_TEMP_SELECTOR_B(void)
 
 /* Take a free LDT slot (breakpoint when none is left) and fill it for the
    node's block: base = the node's key, limit request_size-1, access F2h (data), or
-   FAh (code) when the node has flag 200h.  Returns the selector (slot | 7). */
+   FAh (code) when the node has flag NODE_KEEP_COPY.  Returns the selector (slot | 7). */
 unsigned int near pascal PM_ALLOC_SELECTOR(HeapNode near *node)
 {
     asm push ds;
@@ -251,7 +252,7 @@ unsigned int near pascal PM_ALLOC_SELECTOR(HeapNode near *node)
     asm int 3;
     asm int 0;
 slot_ok:
-    asm dec word ptr DGROUP:PM_SEL_FREE_COUNT;
+    asm dec word ptr DGROUP:PM_FREE_SELECTORS;
     asm mov es,word ptr DGROUP:PM_LDT_POINTER+2;
     asm mov ax,es:[bx+2];
     asm mov word ptr DGROUP:PM_SEL_FREE_LIST,ax;
@@ -296,7 +297,7 @@ void near pascal PM_FREE_SELECTOR(unsigned int selector)
 free_sel:
     asm push ds;
     asm mov ds,word ptr DGROUP:ACTIVE_HEAP.program_segment;
-    asm inc word ptr DGROUP:PM_SEL_FREE_COUNT;
+    asm inc word ptr DGROUP:PM_FREE_SELECTORS;
     asm mov es,word ptr DGROUP:PM_LDT_POINTER+2;
     asm and bx,0FFF8h;
     asm mov ax,word ptr DGROUP:PM_SEL_FREE_LIST;
@@ -311,11 +312,11 @@ free_sel:
    move_down_386, copy_386, copyback_386) to two nops, so the copy runs in
    dwords.  Protected mode: the source selector is the one named by the
    node's handle (or a temporary selector on the node's key when the node is
-   tagged, flag 800h), the target is reached through a temporary selector,
+   tagged, flag NODE_TAGGED), the target is reached through a temporary selector,
    and afterwards the node's key becomes target, the base of its own
    selector is moved there, and, for the descriptor block in bank 0, the four
    other banks' record selectors are rebased 40h apart (BCCX: five, 50h). */
-void near pascal RH_MOVE_BLOCK_UP(HeapNode near *node,unsigned long target)
+void near pascal MOVE_BLOCK_LOWER(HeapNode near *node,unsigned long target)
 {
     asm push ds;
     asm mov di,node;
@@ -389,9 +390,9 @@ up_bank:
 up_end: ;
 }
 
-/* Bank 0's move_node_2e: as RH_MOVE_BLOCK_UP, copying from the last byte
+/* Bank 0's move_node_higher: as MOVE_BLOCK_LOWER, copying from the last byte
    down (std), for a move to a higher address that may overlap. */
-void near pascal RH_MOVE_BLOCK_DOWN(HeapNode near *node,unsigned long target)
+void near pascal MOVE_BLOCK_HIGHER(HeapNode near *node,unsigned long target)
 {
     asm push ds;
     asm mov di,node;
@@ -476,7 +477,7 @@ down_bank:
 down_end: ;
 }
 
-/* Bank 0's hook_2a: copy the block to target without relocating it. */
+/* Bank 0's read_node: copy the block to target without relocating it. */
 void near pascal RH_COPY_BLOCK(HeapNode near *node,unsigned long target)
 {
     asm push ds;
@@ -666,7 +667,7 @@ clear_slots:
     asm pop ds;
     asm sub dx,cx;
     asm shr dx,3;
-    asm mov word ptr DGROUP:PM_SEL_FREE_COUNT,dx;
+    asm mov word ptr DGROUP:PM_FREE_SELECTORS,dx;
     asm mov ax,word ptr DGROUP:PM_TEMP_SEL_A;
     asm and ax,0FFF8h;
     asm mov word ptr DGROUP:PM_LDT_POINTER,ax;
@@ -732,15 +733,15 @@ bank_records:
         HEAP_ALLOC_NODE((unsigned int)end));
     ((struct PmOutputWords near *)entry)->offset=FP_OFF(HEAP_DESCRIPTOR_SEGMENTS);
     asm mov word ptr [bx+14h],DGROUP;
-    ((HeapNode near *)entry)->flags|=0x8000;
+    ((HeapNode near *)entry)->flags|=NODE_LOCKED;
     RH_UPDATE_NODE_ADDRESS((HeapNode near *)entry,0);
-    ACTIVE_HEAP.hook_28=RH_COPY_BLOCK_BACK;
-    ACTIVE_HEAP.hook_2a=RH_COPY_BLOCK;
-    ACTIVE_HEAP.move_node_2c=RH_MOVE_BLOCK_UP;
-    ACTIVE_HEAP.move_node_2e=RH_MOVE_BLOCK_DOWN;
-    ACTIVE_HEAP.hook_26=(HeapHook)CONV_FIND_FREE_NODE;
+    ACTIVE_HEAP.write_node=RH_COPY_BLOCK_BACK;
+    ACTIVE_HEAP.read_node=RH_COPY_BLOCK;
+    ACTIVE_HEAP.move_node_lower=MOVE_BLOCK_LOWER;
+    ACTIVE_HEAP.move_node_higher=MOVE_BLOCK_HIGHER;
+    ACTIVE_HEAP.find_free_node=(HeapHook)CONV_FIND_FREE_NODE;
     ACTIVE_HEAP.page_size=count<0x20?0x20:count&0xfffc;
-    ACTIVE_HEAP.page_segment=RH_NEWPAGE();
+    ACTIVE_HEAP.page_segment=NEW_ITEM_PAGE();
     asm pop ds;
     return 0;
 init_end: ;

@@ -1,15 +1,6 @@
 /* target: DIAGFMT */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module DIAGFMT (image 0x777A..0x7929, frame 0777h): one source file holding
-   what the BCC.EXE reconstruction (bc20/bcc/src/diag/) splits into four
-   (DIAGFMT.C, FATAL.C, ERRREPT.C, WARNREPT.C), in that order. Each function body is
-   BCC's, with CPP.EXE's differences marked "CPP.EXE edit".
-   Why one file: the three reporters reach BCC_FORMAT_DIAGNOSTIC with a plain near call
-   (E8, no relocation) inside frame 0777h, and BCC_FORMAT_DIAGNOSTIC is a near pascal
-   function that no other module calls. In BCC.EXE the four files shared one named code
-   segment; CPP.EXE has no such named code segments (every other C module has its own
-   FILE_TEXT frame), so a near call between files is not possible and the static in
-   one file is the plain reading. One descending relocation run covers the frame. */
+/* The same file as bcc's src/diag/DIAGFMT.C. "CPP.EXE:" marks what is different. */
 /* Role: diagnostics: BCC_FORMAT_DIAGNOSTIC prints one message line: kind, file name, line
    number, message text with arguments, and the function name. REPORT_FATAL,
    REPORT_ERROR and REPORT_WARNING print through it, count, and stop processing the file
@@ -32,10 +23,8 @@ extern void far pascal RTL_DVPRINTF(char far *,char far *);
 extern int DIAGNOSTIC_COUNT,ERROR_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];
 extern void far pascal LONG_JUMP(void far *,int);
-/* CPP.EXE edit: the message texts are not an overlay image read through BCC_MESSAGE_TEXT
-   (MSGGET.C) but a table of near string pointers in DGROUP, indexed by message number
-   (CPP DS:1B44, read as `mov bx,error; shl bx,1; push ds; push [bx+1B44h]`). The name is
-   this file's. */
+/* CPP.EXE: the message texts are not an overlay image read through BCC_MESSAGE_TEXT
+   (MSGGET.C) but a table of near string pointers in DGROUP, indexed by message number. The name is ours. */
 extern char near *MESSAGE_TEXT_TABLE[];
 
 /* ---- BCC diag/DIAGFMT.C ---- */
@@ -47,7 +36,7 @@ static void near pascal BCC_FORMAT_DIAGNOSTIC(char far *format,char far *argumen
     if(CURRENT_FILE_NAME) RTL_DPRINTF(STR_FMT_SPACE_STRING,MK_FP(STRING_POOL_SEG,CURRENT_FILE_NAME));
     if(LOGICAL_LINE) RTL_DPRINTF(STR_FMT_SPACE_LONG,(long)LOGICAL_LINE);
     RTL_DPRINTF(STR_COLON_SPACE);
-    RTL_DVPRINTF(MESSAGE_TEXT_TABLE[error],arguments);   /* CPP.EXE edit: see above */
+    RTL_DVPRINTF(MESSAGE_TEXT_TABLE[error],arguments);   /* CPP.EXE: see above */
     if(FUNCTION_NAME_TEXT) RTL_DPRINTF(STR_IN_FUNCTION,FUNCTION_NAME_TEXT);
     RTL_DPRINTF(STR_DIAG_NEWLINE);
 }
@@ -74,7 +63,7 @@ void far cdecl REPORT_FATAL(int error,...)
    -j option) and reached, it also prints message 61 and long-jumps with code 2 to
    ERROR_JUMP_BUFFER. The printf arguments follow error on the stack; arguments points at
    them. */
-void far cdecl REPORT_ERROR(int error,...)
+void far cdecl REPORT_ERROR(int error,...)   /* prints and counts an error */
 {
     char far *arguments=(char far *)&error+sizeof(error);
     BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,error);
@@ -95,7 +84,7 @@ void far cdecl REPORT_ERROR(int error,...)
    number of warnings. When a warning limit is set (OPTION_WARNING_LIMIT, the -g option)
    and reached, message 61 is printed as an error and processing of the file ends through
    a long jump with code 2 to ERROR_JUMP_BUFFER. */
-void far cdecl REPORT_WARNING(unsigned int error,...)
+void far cdecl REPORT_WARNING(unsigned int error,...)   /* prints and counts an enabled warning */
 {
     char far *arguments;
     register unsigned int code=error;

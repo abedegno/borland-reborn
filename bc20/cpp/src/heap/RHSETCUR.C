@@ -1,10 +1,8 @@
 /* target: RHSETCUR */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -r- -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module RHSETCUR (0054:0473, image 0x9B3): source taken unchanged from the
-   BCC.EXE reconstruction (bc20/bcc/src/heap/RHSETCUR.C); compiled by
-   Turbo C 2.01 (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/RHSETCUR.C; compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: moves the active bank's roving cursor past the node just
    allocated. */
 /* Overview: RHSETCUR moves the active bank's roving cursor

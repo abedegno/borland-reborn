@@ -1,23 +1,19 @@
 /* target: C45JUMP */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module C45JUMP (image 0x1186D..0x118D7, frame 1186h; LONG_JUMP at
-   1186:000D, SET_JUMP at 1186:0043): LONG_JUMP and
-   SET_JUMP, the error-recovery jump of the driver (OPTIONS.C sets ERROR_JUMP_BUFFER
-   with SET_JUMP; fatal errors long-jump back through LONG_JUMP).
-   CPP.EXE edit: BCC.EXE has these two entry points inside its overlay manager
-   (overlay/OVRMGR.ASM), where setjmp records the overlay stub of the caller and longjmp
-   walks the stack to reload overlays. CPP.EXE is not overlaid and has a plain
-   setjmp/longjmp pair instead, linked between RVECT and RLSEEK among the run-time
-   library modules.
-   Written the way Borland wrote its run-time setjmp/longjmp (.CAS style): C with inline
-   assembly, compiled by Turbo C 2.01 through TASM. The evidence for C: longjmp tests and
-   sets its argument with compiler code (cmp/jne/mov word ptr [bp+6]) and keeps the
-   compiler's unreachable epilogue (pop di/pop si/pop bp/retf 6) after the inline retf;
-   both functions have the compiler's push si/push di for inline code that uses SI and DI.
-   The jump buffer is Turbo C's jmp_buf layout: j_sp 0, j_ss 2, j_flag 4, j_cs 6, j_ip 8,
-   j_bp 0Ah, j_di 0Ch, j_es 0Eh, j_si 10h, j_ds 12h; only sp, cs, ip, bp, di and si are
-   used here (the offsets are the ones in the code). */
+/* LONG_JUMP and SET_JUMP, the error-recovery jump of the driver (OPTIONS.C sets ERROR_JUMP_BUFFER
+   with SET_JUMP; fatal errors long-jump back through LONG_JUMP). CPP.EXE: BCC.EXE has these two
+   entry points inside its overlay manager (overlay/OVRMGR.ASM), where setjmp records the overlay
+   stub of the caller and longjmp walks the stack to reload overlays. CPP.EXE is not overlaid and
+   has a plain setjmp/longjmp pair instead, linked between RVECT and RLSEEK among the run-time
+   library modules. Written the way Borland wrote its run-time setjmp/longjmp (.CAS style): C with
+   inline assembly, compiled by Turbo C 2.01 through TASM. The evidence for C: longjmp tests and
+   sets its argument with compiler code (cmp/jne/mov word ptr [bp+6]) and keeps the compiler's
+   unreachable epilogue (pop di/pop si/pop bp/retf 6) after the inline retf; both functions have
+   the compiler's push si/push di for inline code that uses SI and DI. The jump buffer is Turbo C's
+   jmp_buf layout: j_sp 0, j_ss 2, j_flag 4, j_cs 6, j_ip 8, j_bp 0Ah, j_di 0Ch, j_es 0Eh, j_si
+   10h, j_ds 12h; only sp, cs, ip, bp, di and si are used here (the offsets are the ones in the
+   code). */
 #pragma inline
 
 /* Restore the context saved by SET_JUMP; SET_JUMP then returns retval (1 if 0). */

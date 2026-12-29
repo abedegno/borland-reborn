@@ -97,7 +97,7 @@
 /* CSYM_x records: (CSYM_POOL_SEG): In C mode a 16-byte C symbol record
    (CSYMTAB.C DECLARE_SYMBOL allocates 0x10: next, name, namespace, class, flags, type, var
    entry, segment, offset). In C++ mode the same pool holds 10-byte prepared storage
-   records (CPPSCOPE.C PREPARE_SYMBOL, struct X02CTypeRecord
+   records (CPPSCOPE.C PREPARE_SYMBOL, struct StorageRecord
    {head,value,extra,type(symbol),flags}); only the flags word at 0x08 is read through
    CSYM_W in C++ files (variant CSYM_PREP_FLAGS). Prefix CSYM_. */
 #define CSYM_NEXT                    0x00   /* next symbol in the scope/name chain */
@@ -109,7 +109,7 @@
 #define CSYM_PREP_SYMBOL             0x06   /* C++ prepared storage record: its symbol */
 #define CSYM_TYPE                    0x08   /* type (TYPE_POOL record) */
 #define CSYM_VAR_ENTRY               0x0A   /* variable table entry (FIND_OR_ADD_VARIABLE) */
-#define CSYM_SEGMENT                 0x0C   /* segment id (or register number byte when flag 0x1000) */
+#define CSYM_SEGMENT                 0x0C   /* segment id (or register number byte when flag) */
 #define CSYM_LABEL                   0x0E   /* label number of a goto label symbol */
 #define CSYM_OFFSET                  0x0E   /* offset of a C symbol */
 /* TAG_x records: (TAG_BODY_POOL_SEG): struct/union/enum body, reached as TYPE_W(type,5)
@@ -351,8 +351,8 @@
 #define SRCFILE_FIRST_LINE           0x0C   /* first line entry (LINE_NUMBER_POOL_SEG offset) */
 /* SEG_DATA_BLOCK_POOL_SEG records (reached through ES): 10-byte segment data block
    (OBJSEGS.C ALLOCATE_DATA_BLOCK; OMFWRITE.C): 0 start offset in the segment, 2 bytes
-   filled (at most 0x400), 4 relocation list, 8 next block. Prefix SEGBLK_. */
-#define SEGBLK_LENGTH                0x02   /* bytes filled in the block (max 0x400) */
+   filled (at most), 4 relocation list, 8 next block. Prefix SEGBLK_. */
+#define SEGBLK_LENGTH                0x02   /* bytes filled in the block (max) */
 #define SEGBLK_RELOCS                0x04   /* relocation list of the block (RELOCATION_POOL_SEG) */
 /* STRING_POOL_SEG records (reached through ES): not a record: the ES sites (BLKLAYOT.C)
    read the character at a text cursor in the string pool. Prefix STRPOOL_. */
@@ -380,8 +380,6 @@
 #define VAR_FRAME_OFFSET             0x0F   /* BP-relative frame offset */
 #define VAR_USE_COUNT                0x11   /* use count / weight of the variable */
 #define VAR_STORE_STAMP              0x19   /* peephole stamp of the last store */
-
-
 
 /* FLOW_BLOCK_POOL_SEG records: flow-graph block (existing prefix CNODE_): 0x1E code
    fragment of the block. for-loop steps whose body ends with

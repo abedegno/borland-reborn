@@ -1,12 +1,10 @@
 /* target: RHINIT */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -r- -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module RHINIT (0054:1AE1, image 0x2021): source taken from the BCC.EXE
-   reconstruction (bc20/bcc/src/heap/RHINIT.C); with the CPP.EXE edits
-   marked "CPP.EXE edit"; compiled by Turbo C 2.01 (les bx / mov [hook+2],es for the
-   hook store, BC 2.0 uses DX:AX): huge in place of _loadds, CPPHEAP.H and CRLF line
-   ends. */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/RHINIT.C; with "CPP.EXE:" at the differences; compiled by Turbo
+   C 2.01 (les bx / mov [hook+2],es for the hook store, BC 2.0 uses DX:AX): huge in place of
+   _loadds, CPPHEAP.H and CRLF line ends. */
 /* Role: far-memory heap: INIT_HEAP, the heap's start-up entry (CPU probe, bank 0,
    handle-item pages, null bank, status hook). Entry points: INIT_HEAP. */
 /* Overview: INIT_HEAP is the far entry that INIT_MEMORY_MANAGER (MEMINIT.C)
@@ -18,7 +16,7 @@
    INIT_HEAP: heap start-up.  It clears HEAP_DEFAULT_OWNER_TAG, installs the
    caller's status hook (HEAP_HOOK_CALLSITE), records the CPU type in
    HEAP_CPU_TYPE, then sets up the heap in the paragraphs start_seg..end_seg
-   with INIT_MAIN_HEAP (HEAPMAIN.C) and INIT_NULL_BANK (RNOOPS.C).  BCC.EXE's
+   with INIT_MAIN_HEAP (HEAPMAIN.C) and INIT_DISCARD_BANK (RNOOPS.C).  BCC.EXE's
    version also calls INIT_SWAP_BANK and __OVRINIT (the overlay manager's
    start).  Returns 0, or 1002h on failure.
 
@@ -37,11 +35,11 @@ extern unsigned char HEAP_CPU_TYPE;
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int descriptors,unsigned int count);
-extern void near pascal INIT_NULL_BANK(void);
+extern void near pascal INIT_DISCARD_BANK(void);
 
-/* CPP.EXE edit (image 0x2021): no swap bank and no overlay manager, so
+/* CPP.EXE: no swap bank and no overlay manager, so
    extra is not used and INIT_SWAP_BANK and __OVRINIT are not called; after
-   INIT_MAIN_HEAP and INIT_NULL_BANK it returns 0. */
+   INIT_MAIN_HEAP and INIT_DISCARD_BANK it returns 0. */
 unsigned int huge pascal INIT_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int count,HeapHookCallsite hook,void far *extra)
 {
@@ -81,6 +79,6 @@ unsigned int huge pascal INIT_HEAP(unsigned int start_seg,
 probed:
     HEAP_STATUS=0x1002;
     if(INIT_MAIN_HEAP(start_seg,end_seg,0x3c,count)) return 0x1002;
-    INIT_NULL_BANK();
+    INIT_DISCARD_BANK();
     return 0;
 }

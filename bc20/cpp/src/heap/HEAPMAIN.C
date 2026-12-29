@@ -1,23 +1,20 @@
 /* target: HEAPMAIN */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -r- -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HEAPMAIN (0054:1D73..0054:1FF6, image 0x22B3..0x2536): source taken
-   from the BCC.EXE reconstruction (bc20/bcc/src/heap/HEAPMAIN.C). CPP.EXE
-   has only some of its functions, in the same order; left out
-   here: HANDLE_ITEM_POINTER, PIN_SEGMENT, UNPIN_SEGMENT, CONV_FIND_FREE_NODE,
-   RH_ROUND_REQUEST, RH_SELF_CALL_BEFORE_SWAP, SWAP_PREPARE_FILE, SWAP_EXTEND_FILE,
-   SWAP_READ_NODE, SWAP_WRITE_NODE, SWAP_MOVE_NODE, SWAP_MAKE_ROOM, INIT_SWAP_BANK,
-   START_SWAP_BANK; RH_SELF_CALL_BEFORE_MOVES, in front of these functions (image 0x22AE),
-   is a file of its own here (HPSTUBMV.C), and HANDLE_ITEM_POINTER, CONV_FIND_FREE_NODE
-   and RH_ROUND_REQUEST are in HPMAINHD.C, in front of that stub.  CPP.EXE's heap files
-   were compiled by Turbo C 2.01 through TASM (-B; see CPPHEAP.H), so this file uses
-   CPPHEAP.H in place of RHHEAP.H, RHOUT.H, RHHOOK.H and DATA.H, and has CRLF line ends.
-   Edits for CPP.EXE are marked "CPP.EXE edit"; 0054:xxxx is a CPP.EXE address in the
-   heap frame.  Declarations and a macro for BCC's swap-file bank are still in the file
-   (they generate no code). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HEAPMAIN.C. CPP.EXE has only some of its functions, in the same
+   order; left out here: HANDLE_ITEM_POINTER, PIN_SEGMENT, UNPIN_SEGMENT, CONV_FIND_FREE_NODE,
+   RH_ROUND_REQUEST, RH_SELF_CALL_BEFORE_SWAP, SWAP_PREPARE_FILE, SWAP_EXTEND_FILE, SWAP_READ_NODE,
+   SWAP_WRITE_NODE, SWAP_MOVE_NODE, SWAP_MAKE_ROOM, INIT_SWAP_BANK, START_SWAP_BANK;
+   RH_SELF_CALL_BEFORE_MOVES, in front of these functions, is a file of its own here (HPSTUBMV.C),
+   and HANDLE_ITEM_POINTER, CONV_FIND_FREE_NODE and RH_ROUND_REQUEST are in HPMAINHD.C, in front of
+   that stub. CPP.EXE's heap files were compiled by Turbo C 2.01 through TASM (-B; see CPPHEAP.H),
+   so this file uses CPPHEAP.H in place of RHHEAP.H, RHOUT.H, RHHOOK.H and DATA.H, and has CRLF
+   line ends. Edits for CPP.EXE are marked "CPP.EXE"; 0054:xxxx is a CPP.EXE address in the heap
+   frame. Declarations and a macro for BCC's swap-file bank are still in the file (they generate no
+   code). */
 /* Role: far-memory heap: main heap set-up (INIT_MAIN_HEAP) and bank 0's block moves.
-   Entry points: RH_MOVE_BLOCK_UP, RH_MOVE_BLOCK_DOWN, RH_COPY_BLOCK, INIT_MAIN_HEAP. */
+   Entry points: MOVE_BLOCK_LOWER, MOVE_BLOCK_HIGHER, RH_COPY_BLOCK, INIT_MAIN_HEAP. */
 /* Overview: this file sets up the far-memory heap that holds CPP's large
    data (record pools and buffers), and holds bank 0's (conventional memory)
    block moves.  It runs at start-up (INIT_HEAP in RHINIT.C calls
@@ -48,13 +45,13 @@
      size asked for in bytes, owner_tag the owner tag, ring_slot (BCC.EXE: the
      handle-ring slot; CPP.EXE has no ring), callback_index a registered callback
      index, bank_bits the bank.  Free nodes
-     (flag 4) are also on the free list (previous_free/next_free); in a used
+     (flag NODE_FREE) are also on the free list (previous_free/next_free); in a used
      node those two words are instead the far "output" pointer at +0Eh.
    - Handles.  The owner of a block keeps one word, the handle, which the
      output pointer addresses.  The heap rewrites it whenever the block moves
      (RH_UPDATE_NODE_ADDRESS): it holds the block's segment (1000h or more)
      while the block is in conventional memory, else the node's index in the
-     descriptor table.  BCC_POOL_RESOLVE_WORD (HPDISP.C) turns a handle back
+     descriptor table.  RESOLVE_HANDLE (HPDISP.C) turns a handle back
      into a bank and node.  For a segment handle the node's offset is kept in
      the last word (+0Eh) of the paragraph just below the block.
    - Flags (HeapNode.flags): 4 free, 8 fixed at the low end, 10h fixed at the
@@ -76,9 +73,10 @@
    (patched to movsd on a 386) and then rewrite the handle. */
 #include <dos.h>
 #include "CPPHEAP.H"
+#include "HEAPNODE.H"
 extern unsigned char HEAP_CPU_TYPE;     /* DATA.H's (LF, not readable by Turbo C 2.01 -B) */
 extern unsigned int far HEAP_PROGRAM_DS;
-extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
+extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *offset);
 extern unsigned long far pascal GET_MEMORY_LIMIT(void);
 extern unsigned long far pascal SET_MEMORY_LIMIT(unsigned long bytes);
@@ -91,24 +89,24 @@ struct HeapOutputWords {
     unsigned int offset,segment;
 };
 /* Far call vector in the heap's code segment at 0054:2A95 (OVREXMEM.ASM,
-   RH_DISPATCH_NODE's), whose segment word CALLBACK_TABLE_PTR_SEG (0054:2A97)
+   CALL_NODE_CALLBACK's), whose segment word CALLBACK_TABLE_PTR_SEG
    is filled with CS at start-up. */
 extern unsigned int far CALLBACK_TABLE_PTR_SEG;
 typedef struct HeapDescriptor HeapDescriptor;
 struct HeapDescriptor {     /* as in HPDESC.C: descriptor-bank entry */
     unsigned char leading_fields[0x10];
     HeapDescriptor near *next_free;
-    unsigned char trailing_fields[2];   /* CPP.EXE edit: 20-byte entry (INIT_MAIN_HEAP
+    unsigned char trailing_fields[2];   /* CPP.EXE: 20-byte entry (INIT_MAIN_HEAP
                                            steps by 14h), BCC's is 22 */
 };
-extern unsigned int near pascal RH_DISPATCH_NODE(HeapNode near *node,
+extern unsigned int near pascal CALL_NODE_CALLBACK(HeapNode near *node,
     unsigned int operation,void far *metadata,unsigned int option);
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
     int bank,unsigned int round_mask,unsigned int unit_size);
 extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
-extern unsigned int near pascal RH_NEWPAGE(void);
+extern unsigned int near pascal NEW_ITEM_PAGE(void);
 extern HeapNode near * near pascal CONV_FIND_FREE_NODE(unsigned int size);
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 extern unsigned char far SWAP_EXCHANGE_ALLOWED;
@@ -131,23 +129,20 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
    here in BCC's file, are in HPMAINHD.C in CPP.EXE. */
 
 
-
-
-
 /* Block moves installed as the heap's move hooks (INIT_MAIN_HEAP): copy the
    node's request_size bytes, rounded up to words, from its segment (key) to
    target.  On a 386 INIT_MAIN_HEAP patches the jmp at move_up_386 (and
    move_down_386, copy_386) to two nops, so the copy runs in dwords.
-   RH_MOVE_BLOCK_UP copies upwards and RH_MOVE_BLOCK_DOWN backwards (for an
+   MOVE_BLOCK_LOWER copies upwards and MOVE_BLOCK_HIGHER backwards (for an
    overlapping move to a higher address).  Both then relocate: when the
    block was the current DS (a descriptor bank), the bank table in the
    program DS is rebuilt from the new segment and DS is left there; the
    paragraph below the block gets the node offset at +0Eh, the node's
-   output gets the new segment (BCC.EXE: unless it is flagged 800h), and the new key
-   is reported through RH_DISPATCH_NODE (operation 3) when callback_index is set.
+   output gets the new segment (BCC.EXE: unless it is flagged NODE_TAGGED), and the new key
+   is reported through CALL_NODE_CALLBACK (operation 3) when callback_index is set.
    RH_COPY_BLOCK copies only (to target) and reports.
-   RH_MOVE_BLOCK_UP is bank 0's hook_28 and move_node_2c. */
-void near pascal RH_MOVE_BLOCK_UP(HeapNode near *node,unsigned int target)
+   MOVE_BLOCK_LOWER is bank 0's write_node and move_node_lower. */
+void near pascal MOVE_BLOCK_LOWER(HeapNode near *node,unsigned int target)
 {
     asm push ds;
     asm mov di,node;
@@ -175,8 +170,7 @@ up_words:
     /* AX = the caller's DS, BX = the old segment: if the block was the
        descriptor segment in DS, rewrite every nonzero HEAP_DESCRIPTOR_SEGMENTS
        entry from the new segment (4 paragraphs per bank). */
-    /* CPP.EXE edit: five banks of 4 paragraphs (0054:1DAA: mov cx,5; 1DB8: add ax,4),
-       BCC six of 5. */
+    /* CPP.EXE: five banks of 4 paragraphs (mov cx,5; 1DB8: add ax,4), BCC six of 5. */
     asm jne up_ds;
     asm mov di,offset DGROUP:HEAP_DESCRIPTOR_SEGMENTS;
     asm mov es,word ptr cs:HEAP_PROGRAM_DS;
@@ -197,16 +191,16 @@ up_ds:
     asm mov es,si;
     asm mov ax,node;
     asm mov es:[0Eh],ax;
-    /* CPP.EXE edit: no test of flag 800h; the output is always rewritten (0054:1DCE). */
+    /* CPP.EXE: no test of flag NODE_TAGGED; the output is always rewritten. */
     *((struct HeapOutputNodeView near *)node)->output=target;
     node->key=target;
     if(node->callback_index)
-        RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,node->key);
+        CALL_NODE_CALLBACK(node,NODE_MOVED,((struct HeapOutputNodeView near *)node)->output,node->key);
 }
 
-/* Bank 0's move_node_2e: as RH_MOVE_BLOCK_UP, copying from the last word
+/* Bank 0's move_node_higher: as MOVE_BLOCK_LOWER, copying from the last word
    down (std), for a move to a higher address that may overlap. */
-void near pascal RH_MOVE_BLOCK_DOWN(HeapNode near *node,unsigned int target)
+void near pascal MOVE_BLOCK_HIGHER(HeapNode near *node,unsigned int target)
 {
     asm push ds;
     asm mov di,node;
@@ -221,8 +215,8 @@ void near pascal RH_MOVE_BLOCK_DOWN(HeapNode near *node,unsigned int target)
     asm std;
     asm move_down_386 label near;
     asm jmp short down_words;
-    /* CPP.EXE edit: .386 already here, so TASM sizes the forward jae for a near
-       jump and pads the short one with two nops (0054:1E1B: jae; nop; nop). */
+    /* CPP.EXE: .386 already here, so TASM sizes the forward jae for a near jump and pads the short
+       one with two nops (jae; nop; nop). */
     asm .386;
     asm shr cx,1;
     asm jae down_even;
@@ -245,9 +239,9 @@ down_done:
     asm mov bx,ds;
     asm mov si,es;
     asm cmp ax,bx;
-    /* As in RH_MOVE_BLOCK_UP: rebuild the bank table if the block was the
+    /* As in MOVE_BLOCK_LOWER: rebuild the bank table if the block was the
        descriptor segment. */
-    /* CPP.EXE edit: five banks of 4 paragraphs, as in RH_MOVE_BLOCK_UP. */
+    /* CPP.EXE: five banks of 4 paragraphs, as in MOVE_BLOCK_LOWER. */
     asm jne down_ds;
     asm mov di,offset DGROUP:HEAP_DESCRIPTOR_SEGMENTS;
     asm mov es,word ptr cs:HEAP_PROGRAM_DS;
@@ -268,14 +262,14 @@ down_ds:
     asm mov es,si;
     asm mov ax,node;
     asm mov es:[0Eh],ax;
-    /* CPP.EXE edit: no test of flag 800h, as in RH_MOVE_BLOCK_UP. */
+    /* CPP.EXE: no test of flag 800h, as in MOVE_BLOCK_LOWER. */
     *((struct HeapOutputNodeView near *)node)->output=target;
     node->key=target;
     if(node->callback_index)
-        RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,node->key);
+        CALL_NODE_CALLBACK(node,NODE_MOVED,((struct HeapOutputNodeView near *)node)->output,node->key);
 }
 
-/* Bank 0's hook_2a: copy the block to target without relocating it (see
+/* Bank 0's read_node: copy the block to target without relocating it (see
    above). */
 void near pascal RH_COPY_BLOCK(HeapNode near *node,unsigned int target)
 {
@@ -304,7 +298,7 @@ copy_words:
     asm pop si;
     asm pop ds;
     if(node->callback_index)
-        RH_DISPATCH_NODE(node,3,((struct HeapOutputNodeView near *)node)->output,target);
+        CALL_NODE_CALLBACK(node,NODE_MOVED,((struct HeapOutputNodeView near *)node)->output,target);
 }
 
 /* Heap set-up in the paragraphs start_seg..end_seg: the descriptor bank
@@ -315,7 +309,7 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
 {
     HeapDescriptor near *entry;
     HeapDescriptor near *end;
-    /* CPP.EXE edit: the entries start at 140h, after five 40h-byte bank records
+    /* CPP.EXE: the entries start at 140h, after five 40h-byte bank records
        (BCC 1E0h, six of 50h); 0054:1EE5..1EF0. */
     end=(HeapDescriptor near *)(descriptors*sizeof(HeapDescriptor)+0x140);
     if(HEAP_CPU_TYPE==3) {
@@ -325,11 +319,11 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
         asm mov word ptr cs:copy_386,ax;
     }
     if(end_seg-start_seg<0x400) return 0x1000;
-    /* fill in the segment of the callback vector RH_DISPATCH_NODE calls
+    /* fill in the segment of the callback vector CALL_NODE_CALLBACK calls
        through, then work with DS = the new descriptor segment */
     asm mov word ptr cs:CALLBACK_TABLE_PTR_SEG,cs;
     asm push ds;
-    /* CPP.EXE edit: AX is taken from the C store (0054:1F20..1F29 has no second
+    /* CPP.EXE: AX is taken from the C store (0054:1F20..1F29 has no second
        load of start_seg). */
     HEAP_DESCRIPTOR_SEGMENTS[0]=++start_seg;
     asm mov ds,ax;
@@ -351,27 +345,27 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
        first allocation below lands at its start and becomes the descriptor
        block, locked (8000h), whose handle word is HEAP_DESCRIPTOR_SEGMENTS[0]
        itself, so moving the block updates the bank table. */
-    INIT_BANK(start_seg,end_seg-start_seg,0,0x11,0x10);    /* CPP.EXE edit: 11h (BCC 13h) */
-    ACTIVE_HEAP.bank_flags|=6;     /* CPP.EXE edit: or byte ptr ds:[5],6 (0054:1F86) */
+    INIT_BANK(start_seg,end_seg-start_seg,0,0x11,0x10);    /* CPP.EXE: 11h (BCC 13h) */
+    ACTIVE_HEAP.bank_flags|=6;     /* CPP.EXE: or byte ptr ds:[5],6 */
     ACTIVE_HEAP.descriptor_block=(HeapNode near *)(entry=(HeapDescriptor near *)
         HEAP_ALLOC_NODE((unsigned int)end));
     /* The block's output points at the bank table in the program's DS. */
-    /* CPP.EXE edit: both words stored in asm (0054:1F97..1F9F: mov bx,entry, then
-       two immediate stores; Turbo C would have gone through AX for the offset). */
+    /* CPP.EXE: both words stored in asm (mov bx,entry, then two immediate stores; Turbo C would
+       have gone through AX for the offset). */
     asm mov bx,entry;
     asm mov word ptr [bx+0Eh],offset DGROUP:HEAP_DESCRIPTOR_SEGMENTS;
     asm mov word ptr [bx+10h],DGROUP;
-    ((HeapNode near *)entry)->flags|=0x8000;
+    ((HeapNode near *)entry)->flags|=NODE_LOCKED;
     RH_UPDATE_NODE_ADDRESS((HeapNode near *)entry,0);
-    /* Bank 0's hooks; hook_22 and hook_24 were set by INIT_BANK.  Then the
-       first page of handle items (RH_NEWPAGE, page size at least 20h bytes). */
-    ACTIVE_HEAP.hook_28=RH_MOVE_BLOCK_UP;
-    ACTIVE_HEAP.hook_2a=RH_COPY_BLOCK;
-    ACTIVE_HEAP.move_node_2c=RH_MOVE_BLOCK_UP;
-    ACTIVE_HEAP.move_node_2e=RH_MOVE_BLOCK_DOWN;
-    ACTIVE_HEAP.hook_26=(HeapHook)CONV_FIND_FREE_NODE;
+    /* Bank 0's hooks; allocate_node and release_node were set by INIT_BANK.  Then the
+       first page of handle items (NEW_ITEM_PAGE, page size at least 20h bytes). */
+    ACTIVE_HEAP.write_node=MOVE_BLOCK_LOWER;
+    ACTIVE_HEAP.read_node=RH_COPY_BLOCK;
+    ACTIVE_HEAP.move_node_lower=MOVE_BLOCK_LOWER;
+    ACTIVE_HEAP.move_node_higher=MOVE_BLOCK_HIGHER;
+    ACTIVE_HEAP.find_free_node=(HeapHook)CONV_FIND_FREE_NODE;
     ACTIVE_HEAP.page_size=count<0x20?0x20:count&0xfffc;
-    ACTIVE_HEAP.page_segment=RH_NEWPAGE();
+    ACTIVE_HEAP.page_segment=NEW_ITEM_PAGE();
     asm pop ds;
     return 0;
 }
@@ -384,7 +378,6 @@ unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,unsigned int end_
 
 unsigned int near pascal SWAP_EXTEND_FILE(unsigned long size);
 HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned int size);
-
 
 
 /* BCC: page a node in from or out to the swap file (SWAP_READ_NODE,
@@ -431,9 +424,6 @@ io_error: \
     asm call dword ptr DGROUP:HEAP_HOOK_CALLSITE; \
     asm pop ds; \
 done: ;
-
-
-
 
 
 /* BCC: swap bank set-up (INIT_SWAP_BANK): create the swap file at path,

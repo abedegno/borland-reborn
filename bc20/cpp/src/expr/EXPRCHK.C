@@ -1,13 +1,8 @@
 /* target: EXPRCHK */
-/* CPP.EXE module EXPRCHK (image 0x3A61..0x3FF6, frame 03A6h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/expr/EXPRCHK.C). CPP.EXE has only
-   some of its functions, in the same order; left out here: SCALE_BY_ELEMENT_SIZE,
-   SCALE_POINTER_OPERAND, ELIDE_COPY_ASSIGN, CHECK_ASSIGNMENT, CHECK_INITIALIZATION,
-   CHECK_COMPOUND_ASSIGNMENT, CHECK_RETURN_VALUE, CHECK_SUBSCRIPT, BUILD_MEMBER_ACCESS,
-   CHECK_DOT_MEMBER, CHECK_POINTER_INDIRECTION (their declarations are left under
-   section marks). CPP.EXE's versions of PREPARE_BINARY_OPERANDS, CHECK_ADDITION,
-   CHECK_SUBTRACTION, CHECK_LOGICAL_OP and CHECK_COMPARISON have no C++ and no pointer
-   cases (marked "CPP.EXE edit"): the #if evaluator needs only integers. */
+/* The same file as bcc's src/expr/EXPRCHK.C, without SCALE_BY_ELEMENT_SIZE, SCALE_POINTER_OPERAND,
+   ELIDE_COPY_ASSIGN, CHECK_ASSIGNMENT, CHECK_INITIALIZATION, CHECK_COMPOUND_ASSIGNMENT,
+   CHECK_RETURN_VALUE, CHECK_SUBSCRIPT, BUILD_MEMBER_ACCESS, CHECK_DOT_MEMBER and
+   CHECK_POINTER_INDIRECTION, which CPP.EXE does not have. "CPP.EXE:" marks the other differences. */
 /* Role: semantic checks of binary operators in #if expressions. Entry points:
    CHECK_MULTIPLICATIVE_OP, CHECK_INTEGRAL_OP, CHECK_ADDITION, CHECK_SUBTRACTION,
    CHECK_LOGICAL_OP, CHECK_COMPARISON. */
@@ -35,10 +30,7 @@
 #include "POOL.H"
 
 /* ---- (BCC's SCALE_BY_ELEMENT_SIZE: not in CPP.EXE) ---- */
-#include <dos.h>
 extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal MAKE_INT_CONSTANT(unsigned int,long);
-extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int,unsigned int);
 extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
 struct Triple { unsigned int word[3]; };
@@ -46,9 +38,6 @@ struct Triple { unsigned int word[3]; };
 
 #undef T
 
-/* ---- CHECK_OPERAND_KINDS (CPP 03A6:0001) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
 extern void far pascal REPORT_DIAGNOSTIC_AT(int,char far *,char far *,unsigned int,unsigned int);
 
 /* CHECK_OPERAND_KINDS: 1 when both operand types of node are in the EXPR_FLAGS mask;
@@ -75,15 +64,10 @@ static unsigned char near pascal CHECK_OPERAND_KINDS(unsigned int node,unsigned 
     return 0;
 }
 
-/* ---- PREPARE_BINARY_OPERANDS (CPP 03A6:00E3) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
 extern unsigned int far pascal NODE_ENUM_TO_INT(unsigned int);
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *,unsigned int,unsigned int);
-extern unsigned int far pascal APPLY_CONVERSION_FUNCTION(unsigned int,unsigned int,unsigned int);
 
 /* PREPARE_BINARY_OPERANDS: analyses both operands of *output as rvalues with enums made
    int, and gives the node the left operand's type for now. Returns 1 (with *output
@@ -103,7 +87,7 @@ static unsigned char near pascal PREPARE_BINARY_OPERANDS(unsigned int far *outpu
         *output=REPORT_EXPR_ERROR_PLAIN(0,node);
         return 1;
     }
-    /* CPP.EXE edit: BCC's C++-mode block (TRY_BINARY_OPERATOR_CALL and conversion
+    /* CPP.EXE: BCC's C++-mode block (TRY_BINARY_OPERATOR_CALL and conversion
        functions) is absent. */
     if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_VOID || TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)==TK_VOID) {
         *output=REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,node);
@@ -118,101 +102,30 @@ static unsigned char near pascal PREPARE_BINARY_OPERANDS(unsigned int far *outpu
 }
 
 /* ---- (BCC's SCALE_POINTER_OPERAND: not in CPP.EXE) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
-extern long far pascal TYPE_SIZE(unsigned int);
-extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
 
 
 /* ---- (BCC's ELIDE_COPY_ASSIGN: not in CPP.EXE) ---- */
-#include <dos.h>
-extern unsigned char far pascal EXPRESSIONS_EQUAL(unsigned int,unsigned int,unsigned char);
-extern void far pascal FREE_EXPR_TREE(unsigned int);
 
 
 /* ---- (BCC's CHECK_ASSIGNMENT: not in CPP.EXE) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
-extern unsigned int far pascal NODE_ENUM_TO_INT(unsigned int);
-extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
-extern unsigned char far pascal IS_MODIFIABLE_NODE(unsigned int);
-extern unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *,unsigned int,unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned int far pascal REWRITE_FOR_REFERENCE_BIND(unsigned int);
-extern unsigned char far pascal IS_LVALUE(unsigned int);
-extern unsigned int far pascal NULL_CONSTANT_TO_POINTER(unsigned int,unsigned int);
-extern unsigned int far pascal CHECK_CPP_ASSIGNMENT(unsigned int);
-extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
-extern char far * far pascal FORMAT_TYPE(unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,char far *,char far *,unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *output);
 
 
 /* ---- (BCC's CHECK_INITIALIZATION: not in CPP.EXE) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,char far *,char far *,unsigned int);
-extern unsigned int far pascal DECAY_TO_POINTER(unsigned int);
-extern unsigned int far pascal NODE_ENUM_TO_INT(unsigned int);
-extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal NULL_CONSTANT_TO_POINTER(unsigned int,unsigned int);
-extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
-extern char far * far pascal FORMAT_TYPE(unsigned int);
-extern unsigned int far pascal CHECK_CPP_INITIALIZATION(unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *);
 
 
 /* ---- (BCC's CHECK_COMPOUND_ASSIGNMENT: not in CPP.EXE) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far *BCC_TYPE_PTR;
-extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned char far pascal IS_LVALUE(unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,char far *,char far *,unsigned int);
-extern void far pascal SAVE_EXPR_IN_TEMP(unsigned int far *,unsigned int far *);
-extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
-extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
-extern unsigned int far pascal PICK_WIDER_TYPE(unsigned int,unsigned int);
-extern unsigned char far pascal IS_MODIFIABLE_NODE(unsigned int);
-extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
-extern unsigned int far pascal NODE_ENUM_TO_INT(unsigned int);
-extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
-extern unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *,unsigned int,unsigned int);
-extern unsigned int far pascal APPLY_CONVERSION_FUNCTION(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal REWRITE_FOR_REFERENCE_BIND(unsigned int);
-extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
-extern char far * far pascal FORMAT_TYPE(unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC_AT(int,char far *,char far *,unsigned int,unsigned int);
 #define TK(n) (*(int far *)MK_FP(TYPE_POOL,(n)))
 
 #undef TK
 
 /* ---- (BCC's CHECK_RETURN_VALUE: not in CPP.EXE) ---- */
-#include <dos.h>
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
-extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern void far pascal FREE_EXPR_NODE(unsigned int);
-extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
-extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal NULL_CONSTANT_TO_POINTER(unsigned int,unsigned int);
-extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
-extern unsigned int far pascal CHECK_CPP_RETURN_VALUE(unsigned int,unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *);
 
 
-/* ---- CHECK_MULTIPLICATIVE_OP (CPP 03A6:01D4) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int,unsigned int);
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 #define TK(n) (*(int far *)MK_FP(TYPE_POOL,(n)))
 #define KIND(n) TYPE_W(EXPR_W(n,EXPR_TYPE),TYPE_KIND)
@@ -239,11 +152,7 @@ unsigned int far pascal CHECK_MULTIPLICATIVE_OP(unsigned int node,unsigned int m
 #undef TK
 #undef KIND
 
-/* ---- CHECK_INTEGRAL_OP (CPP 03A6:02D9) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal ENUM_UNDERLYING_TYPE(unsigned int);
-extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
 
 /* CHECK_INTEGRAL_OP: analyses << and >>: the left operand is promoted (to int or
    unsigned int) and gives the result type; the count is converted to BCC_TYPE_PTR[2]
@@ -271,59 +180,31 @@ unsigned int far pascal CHECK_INTEGRAL_OP(unsigned int node,unsigned int mode)
 
 /* ---- (BCC's CHECK_SUBSCRIPT: not in CPP.EXE) ---- */
 unsigned int far pascal CHECK_ADDITION(unsigned int node,unsigned int mode,unsigned int kind);
-#include <dos.h>
-extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
 unsigned int far pascal CHECK_ADDITION(unsigned int,unsigned int,unsigned int);
 
 
 /* ---- (BCC's BUILD_MEMBER_ACCESS: not in CPP.EXE) ---- */
-#include <dos.h>
-struct C21Location { unsigned int first,second,third; };
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
-extern char far * far pascal NAME_TEXT_COPY(unsigned int);
-extern char far * far pascal FORMAT_TYPE(unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,char far *,char far *,unsigned int);
-extern void far pascal FREE_EXPR_NODE(unsigned int);
-extern unsigned int far pascal MAKE_MEMBER_NODE(unsigned int,struct C21Location);
-extern unsigned int far pascal ADD_CV_QUALIFIERS(unsigned int,unsigned char,unsigned char);
-extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
-#define LOCATION(n) (*(struct C21Location far *)MK_FP(EXPR_POOL_SEG,(n)+20))
+struct SourceLocation { unsigned int first,second,third; };
+#define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(n)+20))
 
 #undef LOCATION
 
 /* ---- (BCC's CHECK_DOT_MEMBER: not in CPP.EXE) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
-extern unsigned int far pascal ANALYZE_MEMBER_SELECT(unsigned int,unsigned char);
 
 
 /* ---- (BCC's CHECK_POINTER_INDIRECTION: not in CPP.EXE) ---- */
-#include <dos.h>
-#include "EXPRC4.H"
+#include "EXPRCHK.H"
 
 
-/* ---- CHECK_ADDITION (CPP 03A6:038F) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
 extern unsigned int far pascal SWAP_OPERANDS(unsigned int);
-extern unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int,unsigned int);
-extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
 #define VOID_POINTER(t) ((EXPR_FLAGS[TYPE_W(t,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(t,TYPE_TARGET),TYPE_KIND)==TK_VOID)
 
-/* CHECK_ADDITION: analyses a + b; "kind" is the wanted type. A pointer operand is moved
-   to the left. Arithmetic: usual conversions. (BCC's version also scaled pointer +
-   integer and allowed _seg pointer + near pointer; see the CPP.EXE edit below.) */
+/* CHECK_ADDITION: analyses a + b; "kind" is the wanted type. A pointer operand is moved to the
+   left. Arithmetic: usual conversions. (BCC's version also scaled pointer + integer and allowed
+   _seg pointer + near pointer; see the notes below.) */
 unsigned int far pascal CHECK_ADDITION(unsigned int node,unsigned int mode,unsigned int kind)
 {
-    unsigned int left_type; /* CPP.EXE edit: not register (BCC: register, with right_type
+    unsigned int left_type; /* CPP.EXE: not register (BCC: register, with right_type
                                and temporary); CPP.EXE keeps kind in SI, left_type in DI */
 
     if(PREPARE_BINARY_OPERANDS(&node,mode,kind,0x17)) return node;
@@ -332,21 +213,10 @@ unsigned int far pascal CHECK_ADDITION(unsigned int node,unsigned int mode,unsig
     left_type=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
     if(!(EXPR_FLAGS[TYPE_W(left_type,TYPE_KIND)]&0x14))
         return USUAL_ARITHMETIC_CONVERSIONS(kind,node);
-    /* CPP.EXE edit: the pointer cases are absent (CPP image 0x3E7B returns node when the left
-       operand is a pointer): no SCALE_POINTER_OPERAND, no _seg + near pointer. */
+    /* CPP.EXE: the pointer cases are absent and node is returned as it is: no SCALE_POINTER_OPERAND, no _seg + near pointer. */
     return node;
 }
 #undef VOID_POINTER
-
-/* ---- CHECK_SUBTRACTION (CPP 03A6:0423) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned int far pascal BALANCE_BINARY_OPERANDS(unsigned int,unsigned int);
-extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int,unsigned int);
-extern long far pascal TYPE_SIZE(unsigned int);
-extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 
 
 /* CHECK_SUBTRACTION: analyses a - b; "type" is the wanted type: usual conversions. (BCC's
@@ -354,21 +224,12 @@ extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsig
 unsigned int far pascal CHECK_SUBTRACTION(unsigned int node,unsigned int mode,unsigned int type)
 {
     if(PREPARE_BINARY_OPERANDS(&node,mode,type,7)) return node;
-    /* CPP.EXE edit: the pointer - pointer and pointer - integer cases are absent; CPP.EXE
-       (CPP image 0x3E83) goes from PREPARE_BINARY_OPERANDS straight to the usual conversions. */
+    /* CPP.EXE: the pointer - pointer and pointer - integer cases are absent; CPP.EXE
+       goes from PREPARE_BINARY_OPERANDS straight to the usual conversions. */
     return USUAL_ARITHMETIC_CONVERSIONS(type,node);
 }
 
-/* ---- CHECK_LOGICAL_OP (CPP 03A6:0451) ---- */
-#include <dos.h>
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
-extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
-extern unsigned int far pascal NODE_ENUM_TO_INT(unsigned int);
-extern unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *,unsigned int,unsigned int);
-extern unsigned int far pascal CONVERT_CLASS_TO_SCALAR(unsigned int);
-extern unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int,unsigned int);
 
 /* CHECK_LOGICAL_OP: analyses && and ||: both operands scalar, result int. (In BCC's C++
    mode the temporaries made by the right operand were destroyed inside it.) */
@@ -384,21 +245,13 @@ unsigned int far pascal CHECK_LOGICAL_OP(unsigned int node,unsigned int mode)
         return REPORT_EXPR_ERROR_PLAIN(0,node);
     if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_VOID || TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)==TK_VOID)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,node);
-    /* CPP.EXE edit: BCC's C++-mode block is absent; saved is read above but not used. */
+    /* CPP.EXE: BCC's C++-mode block is absent; saved is read above but not used. */
     if(!CHECK_OPERAND_KINDS(node,7))
         return REPORT_EXPR_ERROR_PLAIN(0,node);
     EXPR_W(node,EXPR_TYPE)=INT_TYPE;
     return node;
 }
 
-/* ---- CHECK_COMPARISON (CPP 03A6:0542) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
-extern unsigned int far pascal BALANCE_BINARY_OPERANDS(unsigned int,unsigned int);
-extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC_AT(int,char far *,char far *,unsigned int,unsigned int);
-extern unsigned int far pascal COMPARE_MEMBER_POINTERS(unsigned int);
 
 /* CHECK_COMPARISON: analyses == != < > <= >=: the operands get the usual arithmetic
    conversions with char as wanted type, so byte compares stay possible. (BCC's version
@@ -410,9 +263,9 @@ unsigned int far pascal CHECK_COMPARISON(unsigned int node,unsigned int mode)
 
     if(PREPARE_BINARY_OPERANDS(&node,mode,INT_TYPE,7))
         return node;
-    /* CPP.EXE edit: only the arithmetic case is left (CPP image 0x3FA2): left and right are
+    /* CPP.EXE: only the arithmetic case is left: left and right are
        still read (into stack slots, not SI/DI, so not register variables here) but not
-       used, and the operands go to USUAL_ARITHMETIC_CONVERSIONS (CPP 0431:0238) with char as
+       used, and the operands go to USUAL_ARITHMETIC_CONVERSIONS with char as
        the wanted type instead of BALANCE_BINARY_OPERANDS; no pointer warnings, and the
        node's type is not set to int here. */
     left=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);

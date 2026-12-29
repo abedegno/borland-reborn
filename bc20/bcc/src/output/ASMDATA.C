@@ -12,21 +12,24 @@
      (EMIT_SEGMENT_END), then "name\tsegment byte|word|para public 'class'". A virtual
      segment (SEGDEF_PARENT_ID set) is opened inside its parent code segment as
      "name\tsegment\tvirtual".
-   - ASM_RESERVE_BYTES, ASM_PUT_DATA_BYTE, ASM_PUT_NEAR_ADDRESS, ASM_PUT_FAR_ADDRESS write db/dw/dd
-     data and grow the segment's size, with the fatal "Too much global data defined in
-     file" past 64 KB. SEGDEF_FIRST_BLOCK is used here only as a "has initialized data"
-     mark: reserved space is written as "dup (0)" after real data, "dup (?)" before.
+   - ASM_RESERVE_BYTES, ASM_PUT_DATA_BYTE, ASM_PUT_NEAR_ADDRESS, ASM_PUT_FAR_ADDRESS
+     write db/dw/dd data and grow the segment's size, with the fatal "Too much global
+     data defined in file" past 64 KB. SEGDEF_FIRST_BLOCK is used here only as a "has
+     initialized data" mark: reserved space is written as "dup (0)" after real data,
+     "dup (?)" before.
    - ASM_DEFINE_SYMBOL writes the label line of a public or static symbol: for a
      function "assume cs:group" and "name\tproc\tfar|near", else "name\tlabel\ttype".
-   - ASM_DEFINE_LOCAL_LABEL writes a jump label "@<function serial>@C<n>\tlabel\tword"
-     (strings 0x5A0F/0x5A12), ASM_ADD_LINE_NUMBER a source-line marker.
+   - ASM_DEFINE_LOCAL_LABEL writes a jump label "@<function serial>@C<n>\tlabel\tword" ;
+     ASM_ADD_LINE_NUMBER a source-line marker.
    - EMIT_DECIMAL and EMIT_SIGNED_DECIMAL print numbers.
-   Literal texts are addressed by DS offset; 0x7846 passed to PUT_FAR_STRING is
-   probably the address of the string-pool segment word, so the name offsets that
-   follow are read from STRING_POOL_SEG. Code with register pseudo-variables
-   (_SI, _DI, _ES, and the odd _SI=_SI) is kept as written for byte matching. */
+   PUT_FAR_STRING takes the offset of a name and the address of the word that holds its
+   segment, here STRING_POOL_SEG. */
 #include <dos.h>
 #include "DATA.H"
+#include "KIND.H"
+#include "SYMCLASS.H"
+#include "OMF.H"
+#include "OPCODE.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -41,26 +44,26 @@ extern void far pascal PUT_CODE_STRING(char far *);
 extern void far pascal PUT_CODE_CHAR(unsigned int);
 extern void far pascal PUT_FAR_STRING(unsigned int,unsigned int);
 #define TEXT(n) ((char near *)(n))
-/* Makes segment id value the one the text is written into, writing the segment header
-   first (and the file header on first use, ASM_OUTPUT_FLAGS bit 0). value 0 only closes
-   the open segment. DEBUG_STATE is -1 during the switch and then holds the new
-   segment's index. Returns the id selected (by OBJ_SELECT_SEGMENT), or the previous id when
-   value is 0. */
-unsigned int far pascal ASM_SELECT_SEGMENT(register unsigned int value)
+/* ASM_SELECT_SEGMENT: makes segment (an id) the one the text is written into, writing
+   the segment header first (and the file header on first use, ASMF_HEADER_DONE).
+   segment 0 only closes the open segment. DEBUG_STATE is -1 during the switch and then
+   holds the new segment's index. Returns the id selected (by OBJ_SELECT_SEGMENT), or
+   the previous id when segment is 0. */
+unsigned int far pascal ASM_SELECT_SEGMENT(register unsigned int segment)
 {
     unsigned int old,outer;
     register unsigned int entry;
-    if (!(ASM_OUTPUT_FLAGS&1)) EMIT_ASM_HEADER_FAR();
-    if (SELECTED_SEGMENT_ID==value)
-        return value;
+    if (!(ASM_OUTPUT_FLAGS&ASMF_HEADER_DONE)) EMIT_ASM_HEADER_FAR();
+    if (SELECTED_SEGMENT_ID==segment)
+        return segment;
     DEBUG_STATE=-1;
     EMIT_SEGMENT_END();
     old=SELECTED_SEGMENT_ID;
-    if (value==0) {
+    if (segment==0) {
         SELECTED_SEGMENT_ID=0;
         return old;
     }
-    value=OBJ_SELECT_SEGMENT(value);
+    segment=OBJ_SELECT_SEGMENT(segment);
     entry=SELECTED_SEGDEF_ENTRY;
     outer=SEGDEF_W(entry,SEGDEF_PARENT_ID)&0x7FFF;
     if (outer) entry=FIND_SEGMENT(outer);
@@ -81,7 +84,7 @@ unsigned int far pascal ASM_SELECT_SEGMENT(register unsigned int value)
         PUT_FAR_STRING(SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
         PUT_CODE_STRING(TEXT(STR_SEGMENT_VIRTUAL));
     }
-    return value;
+    return segment;
 }
 #undef TEXT
 
@@ -90,8 +93,9 @@ void far pascal EMIT_DECIMAL(register unsigned int value);
 void far pascal ASM_RESERVE_BYTES(unsigned int amount);
 extern void far cdecl REPORT_FATAL(unsigned int,unsigned int);
 #define TEXT(n) ((char near *)(n))
-/* Writes "\tdb\t<amount> dup (0)" (or "dup (?)" if the segment has no initialized data
-   yet) and grows the segment. More than 64 KB in a segment is fatal. */
+/* ASM_RESERVE_BYTES: writes "\tdb\t<amount> dup (0)" (or "dup (?)" if the segment has
+   no initialized data yet) and grows the segment. More than 64 KB in a segment is
+   fatal. */
 void far pascal ASM_RESERVE_BYTES(unsigned int amount)
 {
     register unsigned int record=SELECTED_SEGDEF_ENTRY;
@@ -108,10 +112,10 @@ void far pascal ASM_RESERVE_BYTES(unsigned int amount)
 
 void far pascal ASM_ALIGN_SEGMENT(int value);
 
-/* For an alignment of 2 or more, adds one byte when the segment size is odd. */
-void far pascal ASM_ALIGN_SEGMENT(int value)
+/* ASM_ALIGN_SEGMENT: for an alignment of 2 or more, adds one byte when the segment size is odd. */
+void far pascal ASM_ALIGN_SEGMENT(int alignment)
 {
-    if (value < 2)
+    if (alignment < 2)
         return;
     if ((*(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) & 1UL) != 0)
         ASM_RESERVE_BYTES(1);
@@ -121,7 +125,7 @@ void far pascal ASM_ALIGN_SEGMENT(int value)
 void far pascal ASM_PUT_DATA_BYTE(unsigned char value);
 void far pascal EMIT_SIGNED_DECIMAL(int value);
 
-/* Writes "\tdb\t<value>" for one data byte and marks the segment as holding data. */
+/* ASM_PUT_DATA_BYTE: writes "\tdb\t<value>" for one data byte and marks the segment as holding data. */
 void far pascal ASM_PUT_DATA_BYTE(unsigned char value)
 {
     register unsigned int node = SELECTED_SEGDEF_ENTRY;
@@ -146,29 +150,29 @@ extern unsigned int (far pascal *FLAG_HOOK)(unsigned int);
 extern void (far pascal *NAME_HOOK)(unsigned int);
 extern void far pascal OBJ_DEFINE_SYMBOL(unsigned int);
 #define TEXT(n) ((char near *)(n))
-/* Places symbol value at the current position and, for kinds 1 and 3 (public or
-   defined here), writes its label: a function (element kind 18) gets
-   "\tassume\tcs:<group or code segment>" and "name\tproc\tfar" or "near" (FLAG_HOOK bit 0
-   = far); data gets "name\tlabel\t<type>". It writes no extrn line. */
-void far pascal ASM_DEFINE_SYMBOL(register unsigned int value)
+/* ASM_DEFINE_SYMBOL: places symbol at the current position and, when it is public or
+   static, writes its label: a function gets "\tassume\tcs:<group or code segment>" and
+   "name\tproc\tfar" or "near" (FLAG_HOOK bit 0 = far); data gets "name\tlabel\t<type>".
+   It writes no extrn line. */
+void far pascal ASM_DEFINE_SYMBOL(register unsigned int symbol)
 {
-        register unsigned int item;
-        OBJ_DEFINE_SYMBOL(value);
-    if (GET_SYMBOL_KIND_HOOK(value)==1 || GET_SYMBOL_KIND_HOOK(value)==3) {
-        if (SYMBOL_ELEMENT_KIND_HOOK(value)==18) {
+        register unsigned int segment;
+        OBJ_DEFINE_SYMBOL(symbol);
+    if (GET_SYMBOL_KIND_HOOK(symbol)==SC_GLOBAL || GET_SYMBOL_KIND_HOOK(symbol)==SC_STATIC) {
+        if (SYMBOL_ELEMENT_KIND_HOOK(symbol)==TK_FUNCTION) {
             PUT_CODE_STRING(TEXT(STR_ASSUME_CS));
-            item=FIND_SEGMENT(CODE_SEGMENT_ID);
-            if ((int)SEGDEF_W(item,SEGDEF_PARENT_ID)>0) item=FIND_SEGMENT(SEGDEF_W(item,SEGDEF_PARENT_ID));
-            PUT_FAR_STRING(SEGDEF_W(item,SEGDEF_GROUP) ? SEGDEF_W(SEGDEF_W(item,SEGDEF_GROUP),SEGGRP_NAME) : SEGDEF_W(item,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
+            segment=FIND_SEGMENT(CODE_SEGMENT_ID);
+            if ((int)SEGDEF_W(segment,SEGDEF_PARENT_ID)>0) segment=FIND_SEGMENT(SEGDEF_W(segment,SEGDEF_PARENT_ID));
+            PUT_FAR_STRING(SEGDEF_W(segment,SEGDEF_GROUP) ? SEGDEF_W(SEGDEF_W(segment,SEGDEF_GROUP),SEGGRP_NAME) : SEGDEF_W(segment,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
             PUT_CODE_STRING(TEXT(STR_CRLF_3));
-            NAME_HOOK(value);
+            NAME_HOOK(symbol);
             PUT_CODE_STRING(TEXT(STR_PROC));
-            if (FLAG_HOOK(TYPE_HOOK(value))&1) PUT_CODE_STRING(TEXT(STR_FAR_2));
-            else { PUT_CODE_STRING(TEXT(STR_NEAR_2)); item=item; }
+            if (FLAG_HOOK(TYPE_HOOK(symbol))&1) PUT_CODE_STRING(TEXT(STR_FAR_2));
+            else { PUT_CODE_STRING(TEXT(STR_NEAR_2)); segment=segment; }
         } else {
-            NAME_HOOK(value);
+            NAME_HOOK(symbol);
             PUT_CODE_STRING(TEXT(STR_LABEL));
-            PUT_CODE_STRING(ASM_TYPE_NAME_TABLE[SYMBOL_ELEMENT_KIND_HOOK(value)]);
+            PUT_CODE_STRING(ASM_TYPE_NAME_TABLE[SYMBOL_ELEMENT_KIND_HOOK(symbol)]);
         }
         PUT_CODE_STRING(TEXT(STR_CRLF_3));
     }
@@ -178,7 +182,7 @@ void far pascal ASM_DEFINE_SYMBOL(register unsigned int value)
 
 void far pascal ASM_END_PROC(void);
 
-/* Writes "name endp" for the function being generated (CODEGEN_FUNCTION_SYMBOL). */
+/* ASM_END_PROC: writes "name endp" for the function being generated (CODEGEN_FUNCTION_SYMBOL). */
 void far pascal ASM_END_PROC(void)
 {
     NAME_HOOK(CODEGEN_FUNCTION_SYMBOL);
@@ -188,38 +192,38 @@ void far pascal ASM_END_PROC(void)
 
 void far pascal ASM_PUT_NEAR_ADDRESS(register unsigned int name,register unsigned int value);
 extern void far pascal EMIT_GROUP_PREFIX(unsigned int);
-/* Writes "\tdw\t[group:]name[+value]", a near address, and grows the segment by 2. */
-void far pascal ASM_PUT_NEAR_ADDRESS(register unsigned int name,register unsigned int value)
+/* ASM_PUT_NEAR_ADDRESS: writes "\tdw\t[group:]symbol[+offset]", a near address, and grows the segment by 2. */
+void far pascal ASM_PUT_NEAR_ADDRESS(register unsigned int symbol,register unsigned int offset)
 {
     SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)+=2;
     if(SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)>0x10000L)
         REPORT_FATAL(MSG_TOO_MUCH_GLOBAL_DATA,SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_NAME));
     SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_FIRST_BLOCK)=1;
     PUT_CODE_STRING((char near *)(STR_DW_2));
-    EMIT_GROUP_PREFIX(name);
-    NAME_HOOK(name);
-    if(value) {
+    EMIT_GROUP_PREFIX(symbol);
+    NAME_HOOK(symbol);
+    if(offset) {
         PUT_CODE_CHAR('+');
-        EMIT_DECIMAL(value);
+        EMIT_DECIMAL(offset);
     }
     PUT_CODE_STRING((char near *)(STR_CRLF_3));
 }
 
 
 void far pascal ASM_PUT_FAR_ADDRESS(register unsigned int name,register unsigned int value);
-/* Writes "\tdd\t[group:]name[+value]", a far address, and grows the segment by 4. */
-void far pascal ASM_PUT_FAR_ADDRESS(register unsigned int name,register unsigned int value)
+/* ASM_PUT_FAR_ADDRESS: writes "\tdd\t[group:]symbol[+offset]", a far address, and grows the segment by 4. */
+void far pascal ASM_PUT_FAR_ADDRESS(register unsigned int symbol,register unsigned int offset)
 {
     SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)+=4;
     if(SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)>0x10000L)
         REPORT_FATAL(MSG_TOO_MUCH_GLOBAL_DATA,SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_NAME));
     SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_FIRST_BLOCK)=1;
     PUT_CODE_STRING((char near *)(STR_DD));
-    EMIT_GROUP_PREFIX(name);
-    NAME_HOOK(name);
-    if(value) {
+    EMIT_GROUP_PREFIX(symbol);
+    NAME_HOOK(symbol);
+    if(offset) {
         PUT_CODE_CHAR('+');
-        EMIT_DECIMAL(value);
+        EMIT_DECIMAL(offset);
     }
     PUT_CODE_STRING((char near *)(STR_CRLF_3));
 }
@@ -227,14 +231,14 @@ void far pascal ASM_PUT_FAR_ADDRESS(register unsigned int name,register unsigned
 
 void far pascal ASM_DEFINE_LOCAL_LABEL(unsigned int value);
 
-/* Writes the definition of local jump label value of the current function:
-   "@<FUNCTION_SERIAL>@C<value>\tlabel\tword". */
-void far pascal ASM_DEFINE_LOCAL_LABEL(unsigned int value)
+/* ASM_DEFINE_LOCAL_LABEL: writes the definition of local jump label of the current
+   function: "@<FUNCTION_SERIAL>@C<label>\tlabel\tword". */
+void far pascal ASM_DEFINE_LOCAL_LABEL(unsigned int label)
 {
-    PUT_CODE_CHAR(0x40);
+    PUT_CODE_CHAR('@');
     EMIT_DECIMAL(FUNCTION_SERIAL);
     PUT_CODE_STRING((char near *)(STR_C_5));
-    EMIT_DECIMAL(value);
+    EMIT_DECIMAL(label);
     PUT_CODE_STRING((char near *)(STR_LABEL_WORD));
 }
 
@@ -245,14 +249,14 @@ extern void far pascal ADD_JUMP(unsigned int first, unsigned int second,
                                unsigned int third);
 extern void far pascal START_NEXT_FRAGMENT(void);
 
-/* Adds a jump (code-op 18h) to flow block value, passing the block's flag 0x100 (word
-   14 of the block), and starts a new code fragment. */
-void far pascal ASM_JUMP_TO_BLOCK(unsigned int value)
+/* ASM_JUMP_TO_BLOCK: writes the address of a flow block (a jump of kind JUMP_ADDRESS),
+   passing on the block's BLOCKF_JUMP_FIXED, and starts a new code fragment. */
+void far pascal ASM_JUMP_TO_BLOCK(unsigned int block)
 {
-    register unsigned int node = value;
+    register unsigned int node = block;
 
-    ADD_JUMP(0x18, node,
-            ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[14] & 0x100);
+    ADD_JUMP(JUMP_ADDRESS, node,
+            ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_FLAGS/2] & BLOCKF_JUMP_FIXED);
     START_NEXT_FRAGMENT();
 }
 
@@ -261,16 +265,16 @@ void far pascal ASM_ADD_LINE_NUMBER(unsigned int node,register unsigned int valu
 extern unsigned char OPTION_SOURCE_DEBUG;
 extern unsigned int far pascal FIND_NODE_BY_SERIAL(unsigned int);
 extern void far pascal OBJ_WRITE_FILE_ENTRY(unsigned int);
-/* Marks source line value of file record node (a SRCSEGS.C serial) in the code text: a
-   7-byte marker FFh, 01h, the line as four letters 'a'..'p' (one per hex digit) and '1'
-   if node is the function's own file (FUNCTION_SOURCE_FILE), else '0'. Code text is
-   buffered by PUT_CODE_CHAR, so the marker is probably turned into a line directive when
-   the buffer is written. With -v a file-name record is written first when the file
-   changes (OBJ_WRITE_FILE_ENTRY). */
-void far pascal ASM_ADD_LINE_NUMBER(unsigned int node,register unsigned int value)
+/* ASM_ADD_LINE_NUMBER: marks source line "line" of the file with serial file
+   (SRCSEGS.C) in the code text: a 7-byte marker FFh, 01h, the line as four letters
+   'a'..'p' (one per hex digit) and '1' if file is the function's own file
+   (FUNCTION_SOURCE_FILE), else '0'. Code text is buffered by PUT_CODE_CHAR, so the
+   marker is probably turned into a line directive when the buffer is written. With -v a
+   file-name record is written first when the file changes (OBJ_WRITE_FILE_ENTRY). */
+void far pascal ASM_ADD_LINE_NUMBER(unsigned int file,register unsigned int line)
 {
     register unsigned int found;
-    found=FIND_NODE_BY_SERIAL(node);
+    found=FIND_NODE_BY_SERIAL(file);
     if (found) {
         if (OPTION_SOURCE_DEBUG && LINE_MARK_LAST_FILE!=found) {
             OBJ_WRITE_FILE_ENTRY(found);
@@ -278,17 +282,17 @@ void far pascal ASM_ADD_LINE_NUMBER(unsigned int node,register unsigned int valu
         }
         PUT_CODE_CHAR(0xFF);
         PUT_CODE_CHAR(1);
-        PUT_CODE_CHAR(((value>>12)&15)+'a');
-        PUT_CODE_CHAR(((value>>8)&15)+'a');
-        PUT_CODE_CHAR(((value>>4)&15)+'a');
-        PUT_CODE_CHAR((value&15)+'a');
-        PUT_CODE_CHAR((node==FUNCTION_SOURCE_FILE)+'0');
+        PUT_CODE_CHAR(((line>>12)&15)+'a');
+        PUT_CODE_CHAR(((line>>8)&15)+'a');
+        PUT_CODE_CHAR(((line>>4)&15)+'a');
+        PUT_CODE_CHAR((line&15)+'a');
+        PUT_CODE_CHAR((file==FUNCTION_SOURCE_FILE)+'0');
     }
 }
 
 
-/* Closes the open segment: "name ends", and "parent ends" for a virtual segment. It
-   ends a segment, not a procedure. */
+/* EMIT_SEGMENT_END: closes the open segment: "name ends", and "parent ends" for a
+   virtual segment. It ends a segment, not a procedure. */
 static void near pascal EMIT_SEGMENT_END(void)
 {
     register unsigned int selected;
@@ -306,21 +310,21 @@ static void near pascal EMIT_SEGMENT_END(void)
 }
 
 
-/* Writes value in decimal with a '-' when negative. */
+/* EMIT_SIGNED_DECIMAL: writes a number in decimal with a '-' when negative. */
 void far pascal EMIT_SIGNED_DECIMAL(int value)
 {
     if (value < 0) {
-        PUT_CODE_CHAR(0x2D);
+        PUT_CODE_CHAR('-');
         value = -value;
     }
     EMIT_DECIMAL(value);
 }
 
 
-/* Writes value in decimal (recursive, most significant digit first). */
+/* EMIT_DECIMAL: writes a number in decimal (recursive, most significant digit first). */
 void far pascal EMIT_DECIMAL(register unsigned int value)
 {
     if (value / 10)
         EMIT_DECIMAL(value / 10);
-    PUT_CODE_CHAR(value % 10 + 0x30);
+    PUT_CODE_CHAR(value % 10 + '0');
 }

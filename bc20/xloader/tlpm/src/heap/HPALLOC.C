@@ -6,7 +6,7 @@
 /* Overview: HEAP_ALLOC_NODE, the general allocator of the active bank: it
    returns a used node of at least request bytes in the movable area, or 0
    (see HEAPMAIN.C's overview for banks and nodes).  It is every bank's
-   hook_22, and is called directly for bank 0 by HEAP_ALLOC_HANDLE,
+   allocate_node, and is called directly for bank 0 by HEAP_ALLOC_HANDLE,
    POOL_INIT, ALLOC_BANK0_NODE and RESIZE_NODE.  Steps: round the request to
    units; make sure there is enough free space (bank 0, bank_flags & 4: reclaim
    other blocks with RECLAIM_FOR_SPACE; other banks just fail); try the
@@ -31,7 +31,7 @@ extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned long needed,
 extern HeapNode near * near pascal RHSLICE(HeapNode near *node,
     unsigned long size,unsigned char mode);
 extern void near pascal RHSETCUR(HeapNode near *node);
-/* Protected-mode request bank view: the slot at +2Ah (ACTIVE_HEAP.hook_26,
+/* Protected-mode request bank view: the slot at +2Ah (ACTIVE_HEAP.find_free_node,
    the bank's compaction hook in the real-mode sources) is called here with
    the 32-bit request and returns the node. The shared RHALLOC.H view puts
    its allocate slot at +26h with a 16-bit request, so this file keeps a

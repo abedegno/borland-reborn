@@ -6,7 +6,7 @@
    nodes and the movable area).  Starting at start and walking back toward
    stop, it adds up free space until needed units are found (or stop is
    reached).  Then, from that point up to start, it slides every used block
-   down over the gaps (move_node_2c, which rewrites its handle), deletes the
+   down over the gaps (move_node_lower, which rewrites its handle), deletes the
    free nodes, and makes one free node of the total just below start, which
    also becomes current and free_cursor.  head is stepped back and forward
    around the change, probably so it stays valid if the node it named is
@@ -18,6 +18,7 @@
    HeapNode key/size at +00h/+04h, so the frame holds 0Ch bytes of locals.
    The -1 switch is required (without it the bytes differ near the end). */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 extern void near pascal RHUNLINK(HeapNode near *node);
 struct PoolNode;
 extern void near pascal RRETNDES(struct PoolNode near *node);
@@ -31,7 +32,7 @@ static HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
     unsigned long space=0;
     while(cursor!=stop && space<needed) {
         cursor=cursor->previous;
-        if(cursor->flags&4)
+        if(cursor->flags&NODE_FREE)
             space+=cursor->size;
     }
     if(space) {
@@ -39,14 +40,14 @@ static HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
         HeapNode near *next=cursor;
         ACTIVE_HEAP.head=ACTIVE_HEAP.head->previous;
         while(cursor!=start) {
-            if(cursor->flags&4) {
+            if(cursor->flags&NODE_FREE) {
                 next=cursor->next;
                 RHUNLINK(cursor);
                 RRETNDES((struct PoolNode near *)cursor);
                 cursor=next;
             } else {
                 if(cursor->key!=key)
-                    ACTIVE_HEAP.move_node_2c(cursor,key);
+                    ACTIVE_HEAP.move_node_lower(cursor,key);
                 key+=cursor->size;
                 cursor=cursor->next;
             }

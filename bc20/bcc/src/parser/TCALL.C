@@ -16,17 +16,17 @@ extern void far ADVANCE_TOKEN(void);
 extern void far REPORT_DIAGNOSTIC(unsigned int first, unsigned int second,
                          unsigned int third, long value);
 
-/* Parameters: context is the expected token, first the message number;
-   second and third are probably the high and low words of the message's
-   first long argument (they are pushed in that order ahead of a 0L second
-   argument), so together they form a far pointer such as a name string. */
-static void far pascal TREE_INVOKE(unsigned int context, unsigned int first,
-                                   unsigned int second, unsigned int third)
+/* TREE_INVOKE: parameters: token is the expected token, error the message number;
+   argument_high and argument_low are probably the high and low words of the message's
+   first long argument (they are pushed in that order ahead of a 0L second argument), so
+   together they form a far pointer such as a name string. */
+static void far pascal TREE_INVOKE(unsigned int token, unsigned int error,
+                                   unsigned int argument_high, unsigned int argument_low)
 {
-    if (CURRENT_TOKEN == context) {
+    if (CURRENT_TOKEN == token) {
         ADVANCE_TOKEN();
     } else {
-        REPORT_DIAGNOSTIC(first, second, third, 0L);
+        REPORT_DIAGNOSTIC(error, argument_high, argument_low, 0L);
         IN_ERROR_RECOVERY = 1;
     }
 }

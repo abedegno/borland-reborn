@@ -1,12 +1,9 @@
 /* target: INITTYPE */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module INITTYPE (image 0x4950..0x4BA8, frame 0495h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/driver/INITTYPE.C), cut down the way
-   CPP.EXE's code shows. Kept, in BCC's order: INITTYPE, INIT_TYPE_POOLS, MAKE_SCALAR_TYPE, BUILD_BASIC_TYPES,
-   INIT_PARSER, each reduced (see the "CPP.EXE edit" comments). Removed (CPP.EXE has no
-   code for them): MAKE_BASIC_POINTER_TYPE, PREPEND_PARAMETER, MAKE_FUNCTION_TYPE, DECLARE_BUILTIN_FUNCTION, BEGIN_BUILTIN_STRUCT, DECLARE_NAMED_TYPE,
-   ADD_BUILTIN_MEMBER, DECLARE_PSEUDO_REGISTERS, DECLARE_INTRINSICS. The preprocessor needs only the scalar types for #if
-   expressions, so the symbol, scope, C++ and code-generator parts are gone. */
+/* The same file as bcc's src/driver/INITTYPE.C, without MAKE_BASIC_POINTER_TYPE,
+   PREPEND_PARAMETER, MAKE_FUNCTION_TYPE, DECLARE_BUILTIN_FUNCTION, BEGIN_BUILTIN_STRUCT,
+   DECLARE_NAMED_TYPE, ADD_BUILTIN_MEMBER, DECLARE_PSEUDO_REGISTERS and DECLARE_INTRINSICS, which
+   CPP.EXE does not have. "CPP.EXE:" marks the other differences. */
 /* Role: per-file start of the token reader: the type pool, the scalar types and the
    parser flags. Entry point: INIT_PARSER. */
 /* Overview: INIT_PARSER is called once per source file from WRITE_PREPROCESSED_TOKENS
@@ -27,19 +24,20 @@
    Type kinds 13 and 15 are TK_NEAR_PTR and TK_FAR_PTR (KIND.H). */
 #include <dos.h>
 #include "INITTYPE.H"
+#include "SYMCLASS.H"
 #include "POOL.H"
 
-#define BANK(name) (*(struct C9Bank near *)&(name))
+#define BANK(name) (*(struct PoolBank near *)&(name))
 #define FIRST(segment) (*(unsigned int far *)MK_FP((segment),0))
 
-/* CPP.EXE edit: CPP_BEGIN_OUTPUT (INITPOOL module, CPP 05D4:00E5) is called directly where
+/* CPP.EXE: CPP_BEGIN_OUTPUT (INITPOOL module) is called directly where
    BCC calls BEGIN_BACKEND_OUTPUT_HOOK. */
 extern void far pascal CPP_BEGIN_OUTPUT(void);
 
 /* Creates the parser's basic pools, each with its growth step (BCC: also the symbol,
    cons-cell, member, formal and label pools, most with a dummy record 0). */
-/* CPP.EXE edit: only the type pool (with its dummy type 0, but without clearing
-   DUPLICATE_TYPE_FREE_LIST) and the tag-body pool are created (CPP 0495:0000..0044). */
+/* CPP.EXE: only the type pool (with its dummy type 0, but without clearing
+   DUPLICATE_TYPE_FREE_LIST) and the tag-body pool are created. */
 static void near pascal INITTYPE(void)
 {
     BANK(TYPE_POOL).used=BANK(TYPE_POOL).spare=0;
@@ -57,7 +55,7 @@ static void near pascal INITTYPE(void)
    tag list (GLOBAL_SCOPE_TAGS), the C++-only pools (temporaries, base paths, destructor
    entries, cache, initializer records, base-class list with its record 0 = a public
    non-virtual base), and resets parser state counters. */
-/* CPP.EXE edit: only the call of INITTYPE is left (CPP 0495:0045..004C). */
+/* CPP.EXE: only the call of INITTYPE is left. */
 static void near pascal INIT_TYPE_POOLS(void)
 {
     INITTYPE();
@@ -82,9 +80,9 @@ static unsigned int near pascal MAKE_SCALAR_TYPE(register unsigned int kind,
 /* Builds the basic types (see the overview). BCC's version went on to the derived types
    and built-in symbols, and in the middle loaded the precompiled header (TRY_PCH_LOAD),
    read the first token and called BEGIN_BACKEND_OUTPUT_HOOK. */
-/* CPP.EXE edit: ends after the scalar types and PTRDIFF_TYPE (CPP 0495:0090..019B). No
-   precompiled header; CPP_BEGIN_OUTPUT (CPP 05D4:00E5) is called directly and before
-   LEX_NEXT_TOKEN (CPP 0DE2:0108), where BCC reads the token first and then calls the hook.
+/* CPP.EXE: ends after the scalar types and PTRDIFF_TYPE. No
+   precompiled header; CPP_BEGIN_OUTPUT is called directly and before
+   LEX_NEXT_TOKEN, where BCC reads the token first and then calls the hook.
    The derived types, built-in symbols, pseudo-registers and intrinsics are gone. */
 static void near pascal BUILD_BASIC_TYPES(void)
 {
@@ -125,14 +123,13 @@ static void near pascal BUILD_BASIC_TYPES(void)
 
 /* The file's only exported entry; see the overview. Ends by reading the first token
    (ADVANCE_TOKEN), so the parser can start. */
-/* CPP.EXE edit: no token-stream pool, no C++ replay streams and none of the parser,
-   inline and debug-info counters between INIT_TYPE_POOLS and RESET_EXPR_PARSER
-   (CPP 0495:019C..0257). */
+/* CPP.EXE: no token-stream pool, no C++ replay streams and none of the parser,
+   inline and debug-info counters between INIT_TYPE_POOLS and RESET_EXPR_PARSER. */
 void far pascal INIT_PARSER(void)
 {
     PARSER_INIT_MARK_A5=0xA5;
     CPP_MODE=OPTION_FLAGS&1;
-    NOT_ANSI_FLAG=LANGUAGE_MODE!=1;
+    NOT_ANSI_FLAG=LANGUAGE_MODE!=LANG_ANSI;
     PARSER_RESET_BYTE_A=0;
     CPU_LEVEL_1_FLAG=VTABLE_MODE==1;
     CPU_IS_286=VTABLE_MODE==2;

@@ -14,6 +14,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 /* Unowned program-DGROUP WORD at06C4. Only its linked offset is used
    while selected-bank DS is active; the actual store uses selected ES. */
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,
@@ -50,7 +51,7 @@ unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
             amount=ACTIVE_HEAP.free_size;
         GATHER_FREE_AT_HIGH_END(amount,ACTIVE_HEAP.head,ACTIVE_HEAP.end);
         node=ACTIVE_HEAP.chain_tail->previous;
-        if(node->flags&4) {
+        if(node->flags&NODE_FREE) {
             if(node->size<=amount)
                 amount=node->size-1;
             ACTIVE_HEAP.free_size-=amount;

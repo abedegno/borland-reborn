@@ -18,36 +18,41 @@
    byte; the first, attribute, is 0): 00h translator name, E8h source file, E9h
    dependency (file time and name), EAh Turbo Debugger version and memory model, EEh a
    list of code offsets, A1h written for overlay code.
-   OBJ_FINISH_OUTPUT writes the whole module at the end: the string literals into the data
-   segment, LNAMES, SEGDEF, GRPDEF, the external and public records (OBJ_WRITE_MODULE_HOOK,
-   probably CPP_WRITE_OBJ_SYMBOLS of OBJPUBS.C or its C twin), the data of every segment with its
-   fixups, the line numbers, and MODEND. The segment records are FIELDS.H SEGDEF_*;
-   NAME(n,o) reads a string-pool name whose offset is at offset o of segment record n
-   (17 = SEGDEF_NAME, 10 = SEGDEF_CLASS_NAME, 4 = a group's name). */
+   OBJ_FINISH_OUTPUT writes the whole module at the end: the string literals into the
+   data segment, LNAMES, SEGDEF, GRPDEF, the external and public records
+   (OBJ_WRITE_MODULE_HOOK, probably CPP_WRITE_OBJ_SYMBOLS of OBJPUBS.C or its C twin),
+   the data of every segment with its fixups, the line numbers, and MODEND. The segment
+   records are FIELDS.H SEGDEF_*; NAME(n,o) reads a string-pool name whose offset is at
+   offset o of segment record n (SEGDEF_NAME, SEGDEF_CLASS_NAME; a group has its name in
+   SEGDEF_INDEX). */
 #include <dos.h>
 #include "RTL.H"
+#include "KIND.H"
+#include "SYMCLASS.H"
 #include "DATA.H"
+#include "OMF.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
 
 
-/* Starts a new record body at the start of the buffer. */
+/* OBJ_RESET_RECORD: starts a new record body at the start of the buffer. */
 void far pascal OBJ_RESET_RECORD(void)
 {
     OBJ_RECORD_CURSOR=(unsigned char near *)TOKEN_TEXT_BUFFER;
 }
 
 
-void far pascal OBJ_PUT_BYTE(unsigned char value)   /* Appends a byte to the object record body. */
+/* OBJ_PUT_BYTE: appends a byte to the object record body. */
+void far pascal OBJ_PUT_BYTE(unsigned char value)
 {
     *OBJ_RECORD_CURSOR=value;
     ++OBJ_RECORD_CURSOR;
 }
 
 
-/* Appends an OMF index: one byte below 128, else two bytes with bit 7 set in the first
-   (high byte first). */
+/* OBJ_PUT_INDEX: appends an OMF index: one byte below 128, else two bytes with bit 7
+   set in the first (high byte first). */
 void far pascal OBJ_PUT_INDEX(unsigned int value)
 {
     if(value>127) {
@@ -58,14 +63,14 @@ void far pascal OBJ_PUT_INDEX(unsigned int value)
 }
 
 
-/* Number of bytes in the record body so far. */
+/* OBJ_RECORD_LENGTH: number of bytes in the record body so far. */
 int far pascal OBJ_RECORD_LENGTH(void)
 {
     return OBJ_RECORD_CURSOR-(unsigned char near *)TOKEN_TEXT_BUFFER;
 }
 
 
-/* Appends a length-prefixed name. */
+/* OBJ_PUT_NAME: appends a length-prefixed name. */
 void far pascal OBJ_PUT_NAME(char far *text)
 {
     OBJ_PUT_BYTE(STRING_LENGTH(text));
@@ -73,7 +78,8 @@ void far pascal OBJ_PUT_NAME(char far *text)
 }
 
 
-void far pascal OBJ_PUT_WORD(unsigned int value)   /* Appends a word, low byte first, to the object record body. */
+/* OBJ_PUT_WORD: appends a word, low byte first, to the object record body. */
+void far pascal OBJ_PUT_WORD(unsigned int value)
 {
     OBJ_PUT_BYTE((unsigned char)value);
     OBJ_PUT_BYTE(value>>8);
@@ -85,9 +91,10 @@ static void near pascal OBJ_OUT_BYTE(unsigned char value);
 static void near pascal OBJ_END_RECORD(void);
 extern unsigned char COMPILER_MODE;
 extern void (far pascal *OBJ_RECORD_HOOK)(unsigned int);
-/* Writes the collected body as a record of type type (nothing if the body is empty).
-   The length field counts the body plus the checksum byte. In assembly mode the body
-   goes to OBJ_RECORD_HOOK with its length instead. Does not reset the buffer. */
+/* OBJ_WRITE_RECORD: writes the collected body as a record of this type (nothing if the
+   body is empty). The length field counts the body plus the checksum byte. In assembly
+   mode the body goes to OBJ_RECORD_HOOK with its length instead. Does not reset the
+   buffer. */
 void far pascal OBJ_WRITE_RECORD(unsigned char type)
 {
     unsigned char far *p;
@@ -108,32 +115,32 @@ void far pascal OBJ_WRITE_RECORD(unsigned char type)
 
 
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
-/* Queues one word (a code offset, from BLKLAYOT.C under -v) for OBJ_FLUSH_QUEUED_WORDS. */
-void far pascal OBJ_QUEUE_WORD(unsigned int value)
+/* OBJ_QUEUE_WORD: queues one word (a code offset, from BLKLAYOT.C under -v) for OBJ_FLUSH_QUEUED_WORDS. */
+void far pascal OBJ_QUEUE_WORD(unsigned int word)
 {
     register unsigned int node=POOL_ALLOC(&QUEUED_WORD_POOL_SEG,2);
-    *(unsigned int far *)MK_FP(QUEUED_WORD_POOL_SEG,node)=value;
+    *(unsigned int far *)MK_FP(QUEUED_WORD_POOL_SEG,node)=word;
 }
 
 
-/* Writes the queued words as COMENT class EEh records: segment index of the selected
-   segment, then up to 1024 words per record. Empties the queue. */
+/* OBJ_FLUSH_QUEUED_WORDS: writes the queued words as COMENT class EEh records: segment
+   index of the selected segment, then up to 1024 words per record. Empties the queue. */
 void far pascal OBJ_FLUSH_QUEUED_WORDS(void)
 {
     register unsigned int offset;
     register int count;
     if(QUEUED_WORD_POOL_USED) {
         OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
-        *(unsigned int near *)OBJ_RECORD_CURSOR=0xEE00;
+        *(unsigned int near *)OBJ_RECORD_CURSOR=COM_CODE_OFFSETS;
         OBJ_RECORD_CURSOR+=2;
         OBJ_PUT_INDEX(SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_INDEX));
         count=0;
         offset=0;
         while(offset<QUEUED_WORD_POOL_USED) {
             if(count>1023) {
-                OBJ_WRITE_RECORD(0x88);
+                OBJ_WRITE_RECORD(OMF_COMENT);
                 OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
-                *(unsigned int near *)OBJ_RECORD_CURSOR=0xEE00;
+                *(unsigned int near *)OBJ_RECORD_CURSOR=COM_CODE_OFFSETS;
                 OBJ_RECORD_CURSOR+=2;
                 OBJ_PUT_INDEX(SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_INDEX));
                 count=0;
@@ -143,7 +150,7 @@ void far pascal OBJ_FLUSH_QUEUED_WORDS(void)
             ++count;
             offset+=2;
         }
-        OBJ_WRITE_RECORD(0x88);
+        OBJ_WRITE_RECORD(OMF_COMENT);
         QUEUED_WORD_POOL_FREE=0;
         QUEUED_WORD_POOL_USED=0;
     }
@@ -152,18 +159,18 @@ void far pascal OBJ_FLUSH_QUEUED_WORDS(void)
 
 extern unsigned int STRING_POOL_SEG; extern unsigned int SRCFILE_POOL_SEG;
 extern long far pascal FILE_TIME(char far *);
-/* Writes a COMENT class E8h naming source file record node (a SRCFILE_POOL_SEG record;
-   the first record of the same file is used). The first time: byte 0, the name and the
-   file's time stamp, and the file gets the next free debug index (largest so far + 1);
-   later times: just that index. */
+/* OBJ_WRITE_FILE_ENTRY: writes a COMENT class E8h naming source file record node (a
+   SRCFILE_POOL_SEG record; the first record of the same file is used). The first time:
+   byte 0, the name and the file's time stamp, and the file gets the next free debug
+   index (largest so far + 1); later times: just that index. */
 void far pascal OBJ_WRITE_FILE_ENTRY(register unsigned int node)
 {
     union { long value; unsigned char bytes[4]; } stamp;
     unsigned int maximum=0;
     char path[80];
-    register unsigned int item;
+    register unsigned int other;
     OBJ_RECORD_CURSOR=(unsigned char near *)TOKEN_TEXT_BUFFER;
-    *(unsigned int near *)OBJ_RECORD_CURSOR=0xe800;
+    *(unsigned int near *)OBJ_RECORD_CURSOR=COM_SOURCE_FILE;
     OBJ_RECORD_CURSOR+=2;
     if(SRCFILE_W(node,SRCFILE_FIRST_NODE)) node=SRCFILE_W(node,SRCFILE_FIRST_NODE);
     if(!SRCFILE_W(node,SRCFILE_DEBUG_INDEX)) {
@@ -175,21 +182,21 @@ void far pascal OBJ_WRITE_FILE_ENTRY(register unsigned int node)
         *OBJ_RECORD_CURSOR++=stamp.bytes[1];
         *OBJ_RECORD_CURSOR++=stamp.bytes[2];
         *OBJ_RECORD_CURSOR++=stamp.bytes[3];
-        for(item=2;item<SEGMENT_POOL_USED;item+=14)
-            if(SRCFILE_W(item,SRCFILE_DEBUG_INDEX)>maximum) maximum=SRCFILE_W(item,SRCFILE_DEBUG_INDEX);
+        for(other=2;other<SEGMENT_POOL_USED;other+=14)
+            if(SRCFILE_W(other,SRCFILE_DEBUG_INDEX)>maximum) maximum=SRCFILE_W(other,SRCFILE_DEBUG_INDEX);
         SRCFILE_W(node,SRCFILE_DEBUG_INDEX)=maximum+1;
     } else OBJ_PUT_INDEX(SRCFILE_W(node,SRCFILE_DEBUG_INDEX));
-    OBJ_WRITE_RECORD(0x88);
+    OBJ_WRITE_RECORD(OMF_COMENT);
 }
 
 
 extern unsigned int SRCFILE_POOL_SEG; extern unsigned int NODE_SERIAL_COUNTER;
 extern unsigned int far pascal FIND_SEGMENT(unsigned int);
-/* Writes the LINNUM records: code segments in ascending order; for each source file
-   record with lines in that segment, a file entry and then (line, offset) pairs, at most
-   1000 per record, preceded by group and segment index. Clears each record's line count
-   as it goes. With no lines at all only the main file's entry (record 2) is written.
-   NODE_SERIAL_COUNTER is reset to 0 here. */
+/* OBJ_WRITE_LINE_NUMBERS: writes the LINNUM records: code segments in ascending order;
+   for each source file record with lines in that segment, a file entry and then (line,
+   offset) pairs, at most 1000 per record, preceded by group and segment index. Clears
+   each record's line count as it goes. With no lines at all only the main file's entry
+   (record 2) is written. NODE_SERIAL_COUNTER is reset to 0 here. */
 static void near pascal OBJ_WRITE_LINE_NUMBERS(void)
 {
     int count,remaining;
@@ -229,7 +236,7 @@ static void near pascal OBJ_WRITE_LINE_NUMBERS(void)
             position=SRCFILE_W(node,SRCFILE_FIRST_LINE);
             while(--remaining>=0) {
                 if(count>=1000) {
-                    OBJ_WRITE_RECORD(0x94);
+                    OBJ_WRITE_RECORD(OMF_LINNUM);
                     OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
                     OBJ_PUT_INDEX(section);
                     OBJ_PUT_INDEX(SRCFILE_W(node,SRCFILE_SEGMENT));
@@ -242,41 +249,42 @@ static void near pascal OBJ_WRITE_LINE_NUMBERS(void)
                 position+=4;
                 ++count;
             }
-            OBJ_WRITE_RECORD(0x94);
+            OBJ_WRITE_RECORD(OMF_LINNUM);
         }
     }
 }
 
 
 extern unsigned char OPTION_OVERLAY_CODE;
-/* Starts the object file: THEADR with the module name text, a translator COMENT
-   "TC86 Borland Turbo C++ 2.0", and for overlay code a COMENT class A1h with the bytes
-   01h, 'T', 'D'. Called from ASMCODE.C when the object file is created. */
+/* OBJ_WRITE_MODULE_HEADER: starts the object file: THEADR with the module name text, a
+   translator COMENT "TC86 Borland Turbo C++ 2.0", and for overlay code a COMENT class
+   A1h with the bytes 01h, 'T', 'D'. Called from ASMCODE.C when the object file is
+   created. */
 void far pascal OBJ_WRITE_MODULE_HEADER(char far *text)
 {
     OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
     OBJ_PUT_NAME(text);
-    OBJ_WRITE_RECORD(0x80);
+    OBJ_WRITE_RECORD(OMF_THEADR);
     OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
     *(unsigned int near *)OBJ_RECORD_CURSOR=0;
     OBJ_RECORD_CURSOR+=2;
     OBJ_PUT_NAME((char near *)(STR_TC86_BORLAND_TURBO_C_2_0));
-    OBJ_WRITE_RECORD(0x88);
+    OBJ_WRITE_RECORD(OMF_COMENT);
     if(OPTION_OVERLAY_CODE) {
         OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
-        *(unsigned int near *)OBJ_RECORD_CURSOR=0xA100;
+        *(unsigned int near *)OBJ_RECORD_CURSOR=COM_OVERLAY;
         OBJ_RECORD_CURSOR+=2;
         *OBJ_RECORD_CURSOR=1;
         ++OBJ_RECORD_CURSOR;
         *(unsigned int near *)OBJ_RECORD_CURSOR=0x4454;
         OBJ_RECORD_CURSOR+=2;
-        OBJ_WRITE_RECORD(0x88);
+        OBJ_WRITE_RECORD(OMF_COMENT);
     }
 }
 
 
-/* Writes a dependency COMENT (class E9h: file time, name length, name) for source file
-   text, unless auto-dependencies are off (OPTION_NO_AUTODEPEND). */
+/* OBJ_WRITE_DEPENDENCY: writes a dependency COMENT (class E9h: file time, name length,
+   name) for source file text, unless auto-dependencies are off (OPTION_NO_AUTODEPEND). */
 void far pascal OBJ_WRITE_DEPENDENCY(char far *text)
 {
     unsigned int length;
@@ -289,7 +297,7 @@ void far pascal OBJ_WRITE_DEPENDENCY(char far *text)
     if(OPTION_NO_AUTODEPEND!=0)
         return;
     length=STRING_LENGTH(text);
-    OBJ_BEGIN_RECORD(0x88,length+8);
+    OBJ_BEGIN_RECORD(OMF_COMENT,length+8);
     OBJ_OUT_BYTE(0);
     OBJ_OUT_BYTE(0xE9);
 #ifndef IDE
@@ -318,16 +326,16 @@ extern void far pascal OBJ_PUT_DATA_BYTE(unsigned char);
 extern void far pascal OBJ_DEFINE_SYMBOL(unsigned int);
 extern void far pascal OBJ_SELECT_SEGMENT(unsigned int);
 #define NAME(n,o) AT_NAME(STRING_POOL_SEG,SEGDEF_W(n,o))
-/* Writes everything after the code (see the overview). Details: the literal pool
-   (DATA_BYTE_POOL_SEG) is appended to the data segment and the string-literal symbol
-   placed at its start; saved, the data segment size before that, is passed to the
-   extern/public writer. An empty E9h COMENT ends the dependency list (unless
-   OPTION_NO_AUTODEPEND). LNAMES holds "",
-   then name and class of every real segment, then the group names, so segment k's names
-   are indexes 2k and 2k+1 and the groups follow. SEGDEF attribute byte: alignment in bits
-   5-7 (paragraph alignment 16 is stored as 3), 2 = exactly 64 KB, 8 = public combine.
-   A virtual segment (SEGDEF_PARENT_ID set) is written as a B0h record naming its parent
-   segment. A group over 64 KB is fatal ("Group overflowed maximum size"). */
+/* OBJ_FINISH_OUTPUT: writes everything after the code (see the overview). Details: the
+   literal pool (DATA_BYTE_POOL_SEG) is appended to the data segment and the
+   string-literal symbol placed at its start; saved, the data segment size before that,
+   is passed to the extern/public writer. An empty E9h COMENT ends the dependency list
+   (unless OPTION_NO_AUTODEPEND). LNAMES holds "", then name and class of every real
+   segment, then the group names, so segment k's names are indexes 2k and 2k+1 and the
+   groups follow. SEGDEF attribute byte: alignment in bits 5-7 (paragraph alignment 16
+   is stored as 3), 2 = exactly 64 KB, 8 = public combine. A virtual segment
+   (SEGDEF_PARENT_ID set) is written as a B0h record naming its parent segment. A group
+   over 64 KB is fatal ("Group overflowed maximum size"). */
 void far pascal OBJ_FINISH_OUTPUT(void)
 {
     long total;
@@ -350,25 +358,25 @@ void far pascal OBJ_FINISH_OUTPUT(void)
     }
     if(!((int)(signed char)OPTION_NO_AUTODEPEND)) {
         OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
-        *(unsigned int near *)OBJ_RECORD_CURSOR=0xE900;
+        *(unsigned int near *)OBJ_RECORD_CURSOR=COM_DEPENDENCY;
         OBJ_RECORD_CURSOR+=2;
-        OBJ_WRITE_RECORD(0x88);
+        OBJ_WRITE_RECORD(OMF_COMENT);
     }
     OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
-    *(unsigned int near *)OBJ_RECORD_CURSOR=0xEA00;
+    *(unsigned int near *)OBJ_RECORD_CURSOR=COM_COMPILER;
     OBJ_RECORD_CURSOR+=2;
     *OBJ_RECORD_CURSOR++=OPTION_FLAGS?5:1;
     *OBJ_RECORD_CURSOR++=OPTION_MEMORY_MODEL|(OPTION_UNDERSCORES<<3);
-    OBJ_WRITE_RECORD(0x88);
+    OBJ_WRITE_RECORD(OMF_COMENT);
     OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
     *OBJ_RECORD_CURSOR++=0;
     for(node=SEGMENT_LIST_HEAD;node;node=SEGDEF_W(node,SEGDEF_NEXT)) {
         if(SEGDEF_W(node,SEGDEF_PARENT_ID)) continue;
-        OBJ_PUT_NAME(NAME(node,17));
-        OBJ_PUT_NAME(NAME(node,10));
+        OBJ_PUT_NAME(NAME(node,SEGDEF_NAME));
+        OBJ_PUT_NAME(NAME(node,SEGDEF_CLASS_NAME));
     }
-    for(group=GROUP_LIST_HEAD;group;group=SEGDEF_W(group,SEGDEF_NEXT)) OBJ_PUT_NAME(NAME(group,4));
-    OBJ_WRITE_RECORD(0x96);
+    for(group=GROUP_LIST_HEAD;group;group=SEGDEF_W(group,SEGDEF_NEXT)) OBJ_PUT_NAME(NAME(group,SEGDEF_INDEX));
+    OBJ_WRITE_RECORD(OMF_LNAMES);
     index=2;
     for(node=SEGMENT_LIST_HEAD;node;node=SEGDEF_W(node,SEGDEF_NEXT)) {
         if(SEGDEF_W(node,SEGDEF_PARENT_ID)) continue;
@@ -384,22 +392,22 @@ void far pascal OBJ_FINISH_OUTPUT(void)
         OBJ_PUT_INDEX(index);
         OBJ_PUT_INDEX(index+1);
         *OBJ_RECORD_CURSOR++=1;
-        OBJ_WRITE_RECORD(0x98);
+        OBJ_WRITE_RECORD(OMF_SEGDEF);
         index+=2;
     }
     for(node=SEGMENT_LIST_HEAD;node;node=SEGDEF_W(node,SEGDEF_NEXT)) {
         if(!SEGDEF_W(node,SEGDEF_PARENT_ID)) continue;
         OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
-        OBJ_PUT_NAME(NAME(node,17));
+        OBJ_PUT_NAME(NAME(node,SEGDEF_NAME));
         *OBJ_RECORD_CURSOR++=0;
         OBJ_PUT_INDEX(SEGDEF_W(node,SEGDEF_PARENT_ID)&0x7FFF);
         if(SEGDEF_L(node,SEGDEF_SIZE)<=128L) *OBJ_RECORD_CURSOR++=(unsigned char)SEGDEF_L(node,SEGDEF_SIZE);
         else {
-            *OBJ_RECORD_CURSOR++=0x81;
+            *OBJ_RECORD_CURSOR++=COMDEF_WORD;
             *(unsigned int near *)OBJ_RECORD_CURSOR=SEGDEF_W(node,SEGDEF_SIZE);
             OBJ_RECORD_CURSOR+=2;
         }
-        OBJ_WRITE_RECORD(0xB0);
+        OBJ_WRITE_RECORD(OMF_COMDEF);
     }
     for(group=GROUP_LIST_HEAD;group;group=SEGDEF_W(group,SEGDEF_NEXT),++index) {
         OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
@@ -411,33 +419,33 @@ void far pascal OBJ_FINISH_OUTPUT(void)
             OBJ_PUT_INDEX(SEGDEF_W(node,SEGDEF_INDEX));
         }
         if(total>0x10000L) {
-            STRING_COPY(path,NAME(group,4));
+            STRING_COPY(path,NAME(group,SEGDEF_INDEX));
             REPORT_FATAL(MSG_GROUP_OVERFLOWED,(char far *)path);
         }
-        OBJ_WRITE_RECORD(0x9A);
+        OBJ_WRITE_RECORD(OMF_GRPDEF);
     }
     OBJ_WRITE_MODULE_HOOK(saved);
     for(node=SEGMENT_LIST_HEAD;node;node=SEGDEF_W(node,SEGDEF_NEXT)) OBJ_WRITE_SEGMENT_DATA(node);
     OBJ_WRITE_LINE_NUMBERS();
     OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
     *OBJ_RECORD_CURSOR++=0;
-    OBJ_WRITE_RECORD(0x8A);
+    OBJ_WRITE_RECORD(OMF_MODEND);
 }
 #undef NAME
 
 
-/* Empty hook entry. */
+/* OBJ_END_PROC: empty hook entry. */
 void far pascal OBJ_END_PROC(void)
 {
 }
 
 
 static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,unsigned int link);
-/* Writes the data of segment record node, one LEDATA per data block (at most 1 KB):
-   first the block's fixups are built in the record buffer (OBJ_WRITE_FIXUP, which may
-   also patch the data bytes), then the LEDATA is written directly from the segment's
-   in-memory buffer (segment index, start offset, bytes), then the FIXUPP from the record
-   buffer. */
+/* OBJ_WRITE_SEGMENT_DATA: writes the data of segment record node, one LEDATA per data
+   block (at most 1 KB): first the block's fixups are built in the record buffer
+   (OBJ_WRITE_FIXUP, which may also patch the data bytes), then the LEDATA is written
+   directly from the segment's in-memory buffer (segment index, start offset, bytes),
+   then the FIXUPP from the record buffer. */
 static void near pascal OBJ_WRITE_SEGMENT_DATA(unsigned int node)
 {
     unsigned int record=node;
@@ -449,10 +457,10 @@ static void near pascal OBJ_WRITE_SEGMENT_DATA(unsigned int node)
         for(link=SEGBLK_W(block,SEGBLK_RELOCS);link;link=RELOC_W(link,RELOC_NEXT))
             OBJ_WRITE_FIXUP(record,block,link);
         if((int)SEGDEF_W(record,SEGDEF_INDEX)>127) {
-            OBJ_BEGIN_RECORD(0xA0,amount+5);
+            OBJ_BEGIN_RECORD(OMF_LEDATA,amount+5);
             OBJ_OUT_BYTE(((int)SEGDEF_W(record,SEGDEF_INDEX)>>8)|0x80);
         }
-        else OBJ_BEGIN_RECORD(0xA0,amount+4);
+        else OBJ_BEGIN_RECORD(OMF_LEDATA,amount+4);
         OBJ_OUT_BYTE((unsigned char)SEGDEF_W(record,SEGDEF_INDEX));
         start=SEGBLK_W(block,SEGBLK_START);
         OBJ_OUT_BYTE(start&0xFF);
@@ -464,15 +472,16 @@ static void near pascal OBJ_WRITE_SEGMENT_DATA(unsigned int node)
             ++relative;
         }
         OBJ_END_RECORD();
-        OBJ_WRITE_RECORD(0x9C);
+        OBJ_WRITE_RECORD(OMF_FIXUPP);
         total+=saved;
     }
 }
 
 
-/* Adds amount to the data word at offset of data block block in segment node (the bytes
-   live in a heap buffer reached through SEGDEF_BUFFER_HANDLE, starting at segment offset
-   SEGDEF_BUFFER_BASE). Used to put the known part of a fixup's value into the data. */
+/* OBJ_PATCH_FIXUP_WORD: adds amount to the data word at offset of data block block in
+   segment node (the bytes live in a heap buffer reached through SEGDEF_BUFFER_HANDLE,
+   starting at segment offset SEGDEF_BUFFER_BASE). Used to put the known part of a
+   fixup's value into the data. */
 static void near pascal OBJ_PATCH_FIXUP_WORD(unsigned int node,unsigned int block,unsigned int offset,unsigned int amount)
 {
     unsigned int relative;
@@ -492,100 +501,99 @@ extern unsigned char (far pascal *SYMBOL_ELEMENT_KIND_HOOK)(unsigned int);
 extern unsigned int (far pascal *TYPE_HOOK)(unsigned int);
 extern unsigned int (far pascal *FLAG_HOOK)(unsigned int);
 #define EMIT(v) { *OBJ_RECORD_CURSOR=(unsigned char)(v); ++OBJ_RECORD_CURSOR; }
-/* Adds one FIXUPP entry for relocation link of data block block in segment record. By
-   RELOC_KIND: 6 is self-relative (a near call or jump): a target in the same segment is
-   resolved here and needs no fixup; 1 and 7 add a non-external target's offset to the
-   data; 16 adds the location's own offset; 5 adds a constant (then has no symbol). The
-   locat byte comes from FIXUP_CODE_TABLE[kind], with the high bits of the offset; for
-   overlay or Windows code a far pointer to a far function uses D4h instead, probably so
-   the linker can route it through an overlay or entry thunk. The fix data byte then
-   picks frame and target: 14h group + segment, 54h segment, 16h group + external,
-   56h external, 46h external with the location as frame; kind 10 uses the data segment
-   (DS) as target. GET_SYMBOL_KIND_HOOK: 2 external, 1/3/4 defined in a segment. */
+/* OBJ_WRITE_FIXUP: adds one FIXUPP entry for relocation link of data block block in
+   segment record. By RELOC_KIND: FIX_RELATIVE (a near call or jump): a target in the
+   same segment is resolved here and needs no fixup; FIX_OFFSET and FIX_FAR_POINTER add
+   a non-external target's offset to the data; FIX_HERE adds the location's own offset;
+   FIX_BLOCK_OFFSET adds a constant (then has no symbol). The locat byte comes from
+   FIXUP_CODE_TABLE[kind], with the high bits of the offset; for overlay or Windows code
+   a far pointer to a far function uses D4h instead, probably so the linker can route it
+   through an overlay or entry thunk. The fix data byte then picks frame and target: the
+   FIXDAT_ numbers; FIX_DATA_SEGMENT has the data segment (DS) as target. */
 static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,unsigned int link)
 {
     unsigned int kind;
     int code;
-    unsigned int offset,other,value;
-    register unsigned int current=record;
+    unsigned int offset,other,distance;
+    register unsigned int segment=record;
     register unsigned int symbol;
     symbol=RELOC_W(link,RELOC_SYMBOL);
     offset=RELOC_W(link,RELOC_OFFSET);
     kind=RELOC_W(link,RELOC_KIND);
-    if(kind==6) {
-        if(GET_SYMBOL_KIND_HOOK(symbol)!=2) {
-            value=SYMBOL_INDEX_HOOK(symbol);
-            if(GET_SYMBOL_SEGMENT_HOOK(symbol)==SEGDEF_W(current,SEGDEF_INDEX))
-                value-=SEGBLK_W(block,SEGBLK_START)+offset+2;
-            OBJ_PATCH_FIXUP_WORD(current,block,offset,value);
-            if(GET_SYMBOL_SEGMENT_HOOK(symbol)==SEGDEF_W(current,SEGDEF_INDEX)) return;
+    if(kind==FIX_RELATIVE) {
+        if(GET_SYMBOL_KIND_HOOK(symbol)!=SC_EXTERN) {
+            distance=SYMBOL_INDEX_HOOK(symbol);
+            if(GET_SYMBOL_SEGMENT_HOOK(symbol)==SEGDEF_W(segment,SEGDEF_INDEX))
+                distance-=SEGBLK_W(block,SEGBLK_START)+offset+2;
+            OBJ_PATCH_FIXUP_WORD(segment,block,offset,distance);
+            if(GET_SYMBOL_SEGMENT_HOOK(symbol)==SEGDEF_W(segment,SEGDEF_INDEX)) return;
         }
-    } else if(kind==1 || kind==7) {
-        if(GET_SYMBOL_KIND_HOOK(symbol)!=2)
-            OBJ_PATCH_FIXUP_WORD(current,block,offset,SYMBOL_INDEX_HOOK(symbol));
-    } else if(kind==16) {
-        OBJ_PATCH_FIXUP_WORD(current,block,offset,SEGBLK_W(block,SEGBLK_START)+offset);
-    } else if(kind==5 && symbol) {
-        OBJ_PATCH_FIXUP_WORD(current,block,offset,symbol);
+    } else if(kind==FIX_OFFSET || kind==FIX_FAR_POINTER) {
+        if(GET_SYMBOL_KIND_HOOK(symbol)!=SC_EXTERN)
+            OBJ_PATCH_FIXUP_WORD(segment,block,offset,SYMBOL_INDEX_HOOK(symbol));
+    } else if(kind==FIX_HERE) {
+        OBJ_PATCH_FIXUP_WORD(segment,block,offset,SEGBLK_W(block,SEGBLK_START)+offset);
+    } else if(kind==FIX_BLOCK_OFFSET && symbol) {
+        OBJ_PATCH_FIXUP_WORD(segment,block,offset,symbol);
         symbol=0;
     }
     code=FIXUP_CODE_TABLE[kind];
-    if((OPTION_OVERLAY_CODE || OPTION_WINDOWS_MODE) && kind==1 && SYMBOL_ELEMENT_KIND_HOOK(symbol)==0x12 && (FLAG_HOOK(TYPE_HOOK(symbol))&1))
+    if((OPTION_OVERLAY_CODE || OPTION_WINDOWS_MODE) && kind==FIX_OFFSET && SYMBOL_ELEMENT_KIND_HOOK(symbol)==TK_FUNCTION && (FLAG_HOOK(TYPE_HOOK(symbol))&1))
         code=0xD4;
     EMIT((unsigned char)code|(offset>>8));
     EMIT(offset&0xFF);
     if(kind==0) {
-        OBJ_PATCH_FIXUP_WORD(current,block,offset,CSYM_W(symbol,CSYM_NEXT));
-        if(SEGDEF_W(current,SEGDEF_GROUP)) {
-            EMIT(0x14);
-            OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(current,SEGDEF_GROUP),SEGDEF_GROUP));
-        } else { EMIT(0x54); }
-        EMIT(SEGDEF_W(current,SEGDEF_INDEX));
+        OBJ_PATCH_FIXUP_WORD(segment,block,offset,CSYM_W(symbol,CSYM_NEXT));
+        if(SEGDEF_W(segment,SEGDEF_GROUP)) {
+            EMIT(FIXDAT_GROUP_SEGMENT);
+            OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(segment,SEGDEF_GROUP),SEGDEF_GROUP));
+        } else { EMIT(FIXDAT_SEGMENT); }
+        EMIT(SEGDEF_W(segment,SEGDEF_INDEX));
         return;
-    } else if(kind==5 || kind==16) {
-        if(SEGDEF_W(current,SEGDEF_GROUP)) {
-            EMIT(0x14);
-            OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(current,SEGDEF_GROUP),SEGDEF_GROUP));
-        } else { EMIT(0x54); }
-        OBJ_PUT_INDEX(SEGDEF_W(current,SEGDEF_INDEX));
+    } else if(kind==FIX_BLOCK_OFFSET || kind==FIX_HERE) {
+        if(SEGDEF_W(segment,SEGDEF_GROUP)) {
+            EMIT(FIXDAT_GROUP_SEGMENT);
+            OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(segment,SEGDEF_GROUP),SEGDEF_GROUP));
+        } else { EMIT(FIXDAT_SEGMENT); }
+        OBJ_PUT_INDEX(SEGDEF_W(segment,SEGDEF_INDEX));
         return;
-    } else if(RELOC_W(link,RELOC_KIND)==10) {
+    } else if(RELOC_W(link,RELOC_KIND)==FIX_DATA_SEGMENT) {
         other=FIND_SEGMENT(DATA_SEGMENT_ID);
         if(SEGDEF_W(other,SEGDEF_GROUP)) {
-            EMIT(0x14);
+            EMIT(FIXDAT_GROUP_SEGMENT);
             OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(other,SEGDEF_GROUP),SEGDEF_GROUP));
-        } else { EMIT(0x54); }
+        } else { EMIT(FIXDAT_SEGMENT); }
         OBJ_PUT_INDEX(SEGDEF_W(other,SEGDEF_INDEX));
         return;
-    } else if(RELOC_W(link,RELOC_KIND)==11) {
-        EMIT(0x46);
+    } else if(RELOC_W(link,RELOC_KIND)==FIX_EMULATOR) {
+        EMIT(FIXDAT_HERE_EXTERN);
         OBJ_PUT_INDEX(SYMBOL_INDEX_HOOK(symbol));
         return;
     }
     switch(GET_SYMBOL_KIND_HOOK(symbol)) {
-    case 2:
+    case SC_EXTERN:
         other=FIND_SEGMENT(GET_SYMBOL_SEGMENT_HOOK(symbol));
-        if(GET_SYMBOL_SEGMENT_HOOK(symbol)==0xFFFF || !SEGDEF_W(other,SEGDEF_GROUP)) {
-            EMIT(0x56);
+        if(GET_SYMBOL_SEGMENT_HOOK(symbol)==SEGMENT_NONE || !SEGDEF_W(other,SEGDEF_GROUP)) {
+            EMIT(FIXDAT_EXTERN);
         } else {
-            EMIT(0x16);
+            EMIT(FIXDAT_GROUP_EXTERN);
             OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(other,SEGDEF_GROUP),SEGDEF_GROUP));
         }
         OBJ_PUT_INDEX(SYMBOL_INDEX_HOOK(symbol));
         break;
-    case 1: case 3: case 4:
+    case SC_GLOBAL: case SC_STATIC: case SC_BLOCK_STATIC:
         other=FIND_SEGMENT(GET_SYMBOL_SEGMENT_HOOK(symbol));
         if(SEGDEF_W(other,SEGDEF_GROUP)) {
-            EMIT(0x14);
+            EMIT(FIXDAT_GROUP_SEGMENT);
             OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(other,SEGDEF_GROUP),SEGDEF_GROUP));
-        } else { EMIT(0x54); }
+        } else { EMIT(FIXDAT_SEGMENT); }
         OBJ_PUT_INDEX(SEGDEF_W(other,SEGDEF_INDEX));
     }
 }
 #undef EMIT
 
 
-/* Starts writing a record directly to the file: type and length (body + checksum). */
+/* OBJ_BEGIN_RECORD: starts writing a record directly to the file: type and length (body + checksum). */
 static void near pascal OBJ_BEGIN_RECORD(unsigned char type,unsigned int length)
 {
     OBJ_RECORD_CHECKSUM=0;
@@ -595,7 +603,7 @@ static void near pascal OBJ_BEGIN_RECORD(unsigned char type,unsigned int length)
 }
 
 
-/* Writes one byte of a directly written record and adds it to the checksum. */
+/* OBJ_OUT_BYTE: writes one byte of a directly written record and adds it to the checksum. */
 static void near pascal OBJ_OUT_BYTE(unsigned char value)
 {
     OBJ_RECORD_CHECKSUM+=value;
@@ -603,7 +611,7 @@ static void near pascal OBJ_OUT_BYTE(unsigned char value)
 }
 
 
-/* Writes the checksum byte that makes the record's bytes sum to 0. */
+/* OBJ_END_RECORD: writes the checksum byte that makes the record's bytes sum to 0. */
 static void near pascal OBJ_END_RECORD(void)
 {
     unsigned int checksum;
@@ -612,7 +620,7 @@ static void near pascal OBJ_END_RECORD(void)
 }
 
 
-/* The original far entry returns a DS-relative pointer in AX. */
+/* OBJ_RECORD_BUFFER: returns the record buffer. */
 char near * far pascal OBJ_RECORD_BUFFER(void)
 {
     return TOKEN_TEXT_BUFFER;

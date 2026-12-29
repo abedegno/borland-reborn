@@ -8,43 +8,42 @@
    block, index in it, absolute position "cursor", first block, and the
    last file and line written or read) over a chain of 512-byte blocks in
    TOKEN_STREAM_POOL_SEG, each holding 510 data bytes and a link.
-   Tokens are stored compactly: a token code byte, its column, and a value
-   that depends on the code (identifier name, integer value, 10-byte
-   floating value, or a string literal's length and characters).  The file
-   and line are written only when they change, as marker bytes 0x84 (file
-   serial number) and 0x83 (line difference).  Small numbers take one
-   byte; 0xFF introduces a full 2- or 4-byte value.  Byte 0x82 ends a
-   recording (0x82 is also the "no token" code, so playback of an ended
-   stream delivers "no token" and TOKADV.C pops the stream).
+   Tokens are stored compactly: a token code byte, its column, and a value that depends
+   on the code (identifier name, integer value, 10-byte floating value, or a string
+   literal's length and characters). The file and line are written only when they
+   change, after the marker bytes STREAM_FILE (serial number) and STREAM_LINE
+   (difference). Small numbers take one byte; STREAM_WIDE introduces a full 2- or 4-byte
+   value. TOK_NONE ends a recording (so playback of an ended stream delivers "no token"
+   and TOKADV.C pops the stream).
    Recording: while RECORDING_TOKENS is set, PEEK_TOKEN (TOKADV.C) appends
    each new token to TOKEN_RECORD_STREAM.  A string literal is written with
    a placeholder length; its characters are appended when they are read,
    and STREAM_PATCH_LITERAL then writes the real length back.
    Playback: INLINE_STREAM_STACK holds the streams being read, SCOPE_STACK_DEPTH
    deep; tokens come from the innermost one.
-   BCC_PARSE_PUSH / BCC_PARSE_POP / BCC_PARSE_BEGIN give the parser a
-   backtracking tool on the four fixed streams REPLAY_STREAM_1..4 (chosen
-   by kind 1..4): PUSH starts recording at the current token, the parser
-   reads ahead as far as it needs to decide something, and POP rewinds by
-   replaying the recorded tokens from the start.  CURRENT_TOKEN_VALUE
-   is the value word of CURRENT_TOKEN_RECORD (DS:638B, offset 9 of
-   the record); for a replayed string literal it counts the characters
-   still to be read. */
+   BCC_PARSE_PUSH / BCC_PARSE_POP / BCC_PARSE_BEGIN give the parser a backtracking tool
+   on the four fixed streams REPLAY_STREAM_1..4 (chosen by kind 1..4): PUSH starts
+   recording at the current token, the parser reads ahead as far as it needs to decide
+   something, and POP rewinds by replaying the recorded tokens from the start.
+   CURRENT_TOKEN_VALUE is the value word of CURRENT_TOKEN_RECORD ; for a replayed string
+   literal it counts the characters still to be read. */
 #include <dos.h>
+#include "LEXER.H"
 #include "TOKSTRM.H"
 #include "POOL.H"
+#include "TOKEN.H"
 #define STREAM(n) (*(struct TokenStream far *)MK_FP(TOKEN_STREAM_POOL_SEG,(n)))
 #define BLOCK(n) (*(struct StreamBlock far *)MK_FP(TOKEN_STREAM_POOL_SEG,(n)))
 /* The streams 1 to 4 are found by number. */
 #define MODE_STREAM(kind) ((REPLAY_STREAM_1-1)[kind])
 
-/* Appends one byte to the stream, moving to the next block (allocating it
-   if the chain ends) when the 510 data bytes of a block are full. */
+/* STREAM_PUT_BYTE: appends one byte to the stream, moving to the next block (allocating
+   it if the chain ends) when the 510 data bytes of a block are full. */
 static void far pascal STREAM_PUT_BYTE(unsigned char value,register unsigned int stream)
 {
     BLOCK(STREAM(stream).block).data[STREAM(stream).index++]=value;
     ++STREAM(stream).cursor;
-    if(STREAM(stream).index!=510)
+    if(STREAM(stream).index!=STREAM_BLOCK_DATA)
         return;
     if(!BLOCK(STREAM(stream).block).next) {
         BLOCK(STREAM(stream).block).next=POOL_ALLOC(&TOKEN_STREAM_POOL_SEG,512);
@@ -53,36 +52,37 @@ static void far pascal STREAM_PUT_BYTE(unsigned char value,register unsigned int
     STREAM(stream).block=BLOCK(STREAM(stream).block).next;
     STREAM(stream).index=0;
 }
-/* Writes a number: one byte, or FFh and two bytes when it does not fit. */
+/* STREAM_PUT_INT: writes a number: one byte, or STREAM_WIDE and two bytes when it does not
+   fit. */
 static void far pascal STREAM_PUT_INT(int value,register unsigned int stream)
 {
     int stored;
     register int index;
-    if(value>=0 && value<255)
+    if(value>=0 && value<STREAM_WIDE)
         STREAM_PUT_BYTE((unsigned char)value,stream);
     else {
-        STREAM_PUT_BYTE(0xFF,stream);
+        STREAM_PUT_BYTE(STREAM_WIDE,stream);
         stored=value;
         for(index=0;index<2;++index)
             STREAM_PUT_BYTE(((unsigned char near *)&stored)[index],stream);
     }
 }
-/* As STREAM_PUT_INT, for a long: one byte for 0..254, else 0xFF and four
-   bytes. */
+/* STREAM_PUT_LONG: as STREAM_PUT_INT, for a long: one byte for 0..254, else STREAM_WIDE
+   and four bytes. */
 static void far pascal STREAM_PUT_LONG(long value,register unsigned int stream)
 {
     long stored;
     register int index;
-    if(value>=0L && value<255L)
+    if(value>=0L && value<STREAM_WIDE)
         STREAM_PUT_BYTE((unsigned char)value,stream);
     else {
-        STREAM_PUT_BYTE(0xFF,stream);
+        STREAM_PUT_BYTE(STREAM_WIDE,stream);
         stored=value;
         for(index=0;index<4;++index)
             STREAM_PUT_BYTE(((unsigned char near *)&stored)[index],stream);
     }
 }
-/* Writes the ten bytes of a real constant and the flags of its token. */
+/* STREAM_PUT_REAL: writes the ten bytes of a real constant and the flags of its token. */
 static void far pascal STREAM_PUT_REAL(struct TokenRecord far *token,register unsigned int stream)
 {
     unsigned char bytes[10];
@@ -92,58 +92,58 @@ static void far pascal STREAM_PUT_REAL(struct TokenRecord far *token,register un
         STREAM_PUT_BYTE(bytes[index],stream);
     STREAM_PUT_BYTE(token->flags,stream);
 }
-/* Writes one token record.  location[0] is the file's serial number,
-   location[1] the line and location[2] the column.  For a string literal
-   (0x34) the position of its placeholder length is remembered in
+/* STREAM_ENCODE_TOKEN: writes one token record. location[0] is the file's serial
+   number, location[1] the line and location[2] the column. For a string literal
+   (TOK_STRING) the position of its placeholder length is remembered in
    LITERAL_COUNT_POSITION for STREAM_PATCH_LITERAL. */
 static void far pascal STREAM_ENCODE_TOKEN(struct TokenRecord far *token,register unsigned int stream)
 {
     if(STREAM(stream).file!=token->location[0]) {
-        STREAM_PUT_BYTE(0x84,stream);
+        STREAM_PUT_BYTE(STREAM_FILE,stream);
         STREAM_PUT_INT(token->location[0],stream);
         STREAM(stream).file=token->location[0];
     }
     if(STREAM(stream).line!=token->location[1]) {
-        STREAM_PUT_BYTE(0x83,stream);
+        STREAM_PUT_BYTE(STREAM_LINE,stream);
         STREAM_PUT_INT(token->location[1]-STREAM(stream).line,stream);
         STREAM(stream).line=token->location[1];
     }
     STREAM_PUT_BYTE(token->kind,stream);
     STREAM_PUT_INT(token->location[2],stream);
     switch(token->kind) {
-    case 0x31:
+    case TOK_IDENT:
         STREAM_PUT_INT(token->value.name,stream);
         break;
-    case 0x32:
-    case 0x65:
+    case TOK_INT_CONST:
+    case TOK_CHAR_CONST:
         STREAM_PUT_LONG(token->value.number,stream);
         STREAM_PUT_BYTE(token->flags,stream);
         break;
-    case 0x34:
+    case TOK_STRING:
         LITERAL_COUNT_POSITION=STREAM_TELL(stream);
         STREAM_PUT_INT(-1,stream);
         break;
-    case 0x33:
+    case TOK_FLOAT_CONST:
         STREAM_PUT_REAL(token,stream);
         break;
     default:
         break;
     }
 }
-/* Ends a recording: writes the end byte 0x82 and stops recording. */
+/* STREAM_PUT_END: ends a recording: writes TOK_NONE and stops recording. */
 void far pascal STREAM_PUT_END(unsigned int stream)
 {
-    STREAM_PUT_BYTE(0x82,stream);
+    STREAM_PUT_BYTE(TOK_NONE,stream);
     RECORDING_TOKENS=0;
 }
-/* Reads one byte and steps over block ends like STREAM_PUT_BYTE (it even
-   allocates a missing next block, as the original does). */
+/* STREAM_GET_BYTE: reads one byte and steps over block ends like STREAM_PUT_BYTE (it
+   even allocates a missing next block). */
 static unsigned char far pascal STREAM_GET_BYTE(register unsigned int stream)
 {
     unsigned char value;
     value=BLOCK(STREAM(stream).block).data[STREAM(stream).index++];
     ++STREAM(stream).cursor;
-    if(STREAM(stream).index!=510)
+    if(STREAM(stream).index!=STREAM_BLOCK_DATA)
         return value;
     if(!BLOCK(STREAM(stream).block).next) {
         BLOCK(STREAM(stream).block).next=POOL_ALLOC(&TOKEN_STREAM_POOL_SEG,512);
@@ -153,31 +153,31 @@ static unsigned char far pascal STREAM_GET_BYTE(register unsigned int stream)
     STREAM(stream).index=0;
     return value;
 }
-/* Reads a number written by STREAM_PUT_INT. */
+/* STREAM_GET_INT: reads a number written by STREAM_PUT_INT. */
 static int far pascal STREAM_GET_INT(register unsigned int stream)
 {
     int value;
     register int index;
     value=STREAM_GET_BYTE(stream);
-    if(value==255) {
+    if(value==MARK_LITERAL) {
         for(index=0;index<2;++index)
             ((unsigned char near *)&value)[index]=STREAM_GET_BYTE(stream);
     }
     return value;
 }
-/* Reads a number written by STREAM_PUT_LONG. */
+/* STREAM_GET_LONG: reads a number written by STREAM_PUT_LONG. */
 static long far pascal STREAM_GET_LONG(register unsigned int stream)
 {
     long value;
     register int index;
     value=STREAM_GET_BYTE(stream);
-    if(value==255L) {
+    if(value==STREAM_WIDE) {
         for(index=0;index<4;++index)
             ((unsigned char near *)&value)[index]=STREAM_GET_BYTE(stream);
     }
     return value;
 }
-/* Reads a 10-byte floating value into destination. */
+/* STREAM_GET_REAL: reads a 10-byte floating value into destination. */
 static void far pascal STREAM_GET_REAL(unsigned char far *destination,unsigned int stream)
 {
     unsigned char bytes[10];
@@ -186,21 +186,21 @@ static void far pascal STREAM_GET_REAL(unsigned char far *destination,unsigned i
         bytes[index]=STREAM_GET_BYTE(stream);
     RTL_MEMMOVE(destination,bytes,10);
 }
-/* Reads one token record into *token, first applying any file and line
-   markers (a file change also sets CURRENT_FILE_NAME, so diagnostics name
-   the right file).  For a string literal the value word receives the
-   number of characters that follow in the stream. */
+/* STREAM_DECODE_TOKEN: reads one token record into *token, first applying any file and
+   line markers (a file change also sets CURRENT_FILE_NAME, so diagnostics name the
+   right file). For a string literal the value word receives the number of characters
+   that follow in the stream. */
 static void far pascal STREAM_DECODE_TOKEN(struct TokenRecord far *token,register unsigned int stream)
 {
     unsigned char kind;
     for(;;) {
         kind=STREAM_GET_BYTE(stream);
-        if(kind==0x84) {
+        if(kind==STREAM_FILE) {
             STREAM(stream).file=STREAM_GET_INT(stream);
             CURRENT_FILE_NAME=AT_W(SRCFILE_POOL_SEG,FIND_NODE_BY_SERIAL(STREAM(stream).file));
             continue;
         }
-        if(kind==0x83) {
+        if(kind==STREAM_LINE) {
             STREAM(stream).line+=STREAM_GET_INT(stream);
             continue;
         }
@@ -211,27 +211,27 @@ static void far pascal STREAM_DECODE_TOKEN(struct TokenRecord far *token,registe
     token->kind=kind;
     token->location[2]=STREAM_GET_INT(stream);
     switch(kind) {
-    case 0x31:
+    case TOK_IDENT:
         token->value.name=STREAM_GET_INT(stream);
         break;
-    case 0x32:
-    case 0x65:
+    case TOK_INT_CONST:
+    case TOK_CHAR_CONST:
         token->value.number=STREAM_GET_LONG(stream);
         token->flags=STREAM_GET_BYTE(stream);
         break;
-    case 0x33:
+    case TOK_FLOAT_CONST:
         STREAM_GET_REAL(token->value.real,stream);
         token->flags=STREAM_GET_BYTE(stream);
         break;
-    case 0x34:
+    case TOK_STRING:
         token->value.name=-STREAM_GET_INT(stream)-1;
         break;
     default:
         break;
     }
 }
-/* Called when the current token is a string literal being recorded: reads
-   all its characters, appends them to the recording stream, and writes
+/* STREAM_PATCH_LITERAL: called when the current token is a string literal being
+   recorded: reads all its characters, appends them to the recording stream, and writes
    the character count (as -count-1) over the placeholder written by
    STREAM_ENCODE_TOKEN, keeping the stream position and line. */
 void far pascal STREAM_PATCH_LITERAL(void)
@@ -249,9 +249,9 @@ void far pascal STREAM_PATCH_LITERAL(void)
     STREAM_SEEK(TOKEN_RECORD_STREAM,position);
     STREAM(TOKEN_RECORD_STREAM).line=line;
 }
-/* Returns the next character of a replayed string literal from the
-   innermost playback stream, or -1 when CURRENT_TOKEN_VALUE (the remaining count in
-   the current token's value word) runs out. */
+/* READ_STREAM_CHAR: returns the next character of a replayed string literal from the
+   innermost playback stream, or -1 when CURRENT_TOKEN_VALUE (the remaining count in the
+   current token's value word) runs out. */
 int far pascal READ_STREAM_CHAR(void)
 {
     if(CURRENT_TOKEN_VALUE--==0)
@@ -259,9 +259,9 @@ int far pascal READ_STREAM_CHAR(void)
     else
         return STREAM_GET_BYTE(INLINE_STREAM_STACK[SCOPE_STACK_DEPTH-1]);
 }
-/* Allocates a new stream descriptor into *destination.  With existing 0 it
-   gets its own first block; otherwise it reads and writes the same block
-   chain as the stream existing (INIT_PARSER makes INLINE_TOKEN_STREAM share
+/* STREAM_CREATE: allocates a new stream descriptor into *destination. With existing 0
+   it gets its own first block; otherwise it reads and writes the same block chain as
+   the stream existing (INIT_PARSER makes INLINE_TOKEN_STREAM share
    TOKEN_STREAM_HANDLE's chain this way). */
 void far pascal STREAM_CREATE(unsigned int far *destination,register unsigned int existing)
 {
@@ -279,26 +279,25 @@ void far pascal STREAM_CREATE(unsigned int far *destination,register unsigned in
     STREAM(stream).index=0;
     *destination=stream;
 }
-/* Copies a whole descriptor, so destination continues at source's
+/* STREAM_COPY_STATE: copies a whole descriptor, so destination continues at source's
    position. */
 void far pascal STREAM_COPY_STATE(unsigned int destination,unsigned int source)
 {
     STREAM(destination)=STREAM(source);
 }
-/* Moves the stream to byte position, walking the block chain from the
-   current block, or from the first one when moving backwards.  The file
-   and line state are reset, so the next token read or written carries its
-   full position. */
+/* STREAM_SEEK: moves the stream to byte position, walking the block chain from the
+   current block, or from the first one when moving backwards. The file and line state
+   are reset, so the next token read or written carries its full position. */
 void far pascal STREAM_SEEK(register unsigned int stream,int position)
 {
     int target;
     register int block;
     STREAM(stream).line=0;
     STREAM(stream).file=0xFFFF;
-    block=STREAM(stream).cursor/510;
+    block=STREAM(stream).cursor/STREAM_BLOCK_DATA;
     STREAM(stream).cursor=position;
-    target=position/510;
-    STREAM(stream).index=position%510;
+    target=position/STREAM_BLOCK_DATA;
+    STREAM(stream).index=position%STREAM_BLOCK_DATA;
     if(block>target) {
         block=0;
         STREAM(stream).block=STREAM(stream).first;
@@ -311,24 +310,24 @@ void far pascal STREAM_SEEK(register unsigned int stream,int position)
         STREAM(stream).block=BLOCK(STREAM(stream).block).next;
     }
 }
-/* Returns the stream's current byte position. */
+/* STREAM_TELL: returns the stream's current byte position. */
 int far pascal STREAM_TELL(register unsigned int stream)
 {
     return STREAM(stream).cursor;
 }
-/* Writes token to the stream at its current position. */
+/* STREAM_PUT_TOKEN: writes token to the stream at its current position. */
 void far pascal STREAM_PUT_TOKEN(unsigned int stream,struct TokenRecord far *token)
 {
     STREAM_ENCODE_TOKEN(token,stream);
 }
-/* Reads the token at the stream's current position into token. */
+/* STREAM_GET_TOKEN: reads the token at the stream's current position into token. */
 void far pascal STREAM_GET_TOKEN(unsigned int stream,struct TokenRecord far *token)
 {
     STREAM_DECODE_TOKEN(token,stream);
 }
-/* Starts recording into replay stream kind (1..4) from its beginning; the
-   current token and the lookahead token are written first, so a later
-   BCC_PARSE_POP returns exactly to this point. */
+/* BCC_PARSE_PUSH: starts recording into replay stream kind (1..4) from its beginning;
+   the current token and the lookahead token are written first, so a later BCC_PARSE_POP
+   returns exactly to this point. */
 void far pascal BCC_PARSE_PUSH(register unsigned int kind)
 {
     STREAM_SEEK(MODE_STREAM(kind),0);
@@ -337,15 +336,15 @@ void far pascal BCC_PARSE_PUSH(register unsigned int kind)
     STREAM_PUT_TOKEN(MODE_STREAM(kind),&CURRENT_TOKEN_RECORD);
     STREAM_PUT_TOKEN(MODE_STREAM(kind),&TOKEN_TYPE);
 }
-/* Ends the recording started by BCC_PARSE_PUSH (finishing any string
-   literal still being read) and rewinds: the stream is pushed on the
-   playback stack and the current and lookahead tokens are reloaded from
-   its start, so the parser reads the same tokens again. */
+/* BCC_PARSE_POP: ends the recording started by BCC_PARSE_PUSH (finishing any string
+   literal still being read) and rewinds: the stream is pushed on the playback stack and
+   the current and lookahead tokens are reloaded from its start, so the parser reads the
+   same tokens again. */
 void far pascal BCC_PARSE_POP(register unsigned int kind)
 {
     if(STRING_TOKEN_PENDING)
         STREAM_PATCH_LITERAL();
-    if(TOKEN_TYPE.kind==0x34) {
+    if(TOKEN_TYPE.kind==TOK_STRING) {
         ADVANCE_TOKEN();
         STREAM_PATCH_LITERAL();
     }
@@ -357,8 +356,8 @@ void far pascal BCC_PARSE_POP(register unsigned int kind)
     CURRENT_TOKEN=CURRENT_TOKEN_RECORD.kind;
     STREAM_GET_TOKEN(MODE_STREAM(kind),&TOKEN_TYPE);
 }
-/* Returns 1 if replay stream kind is free, that is not being played back
-   at the moment, else 0.  Callers check this before BCC_PARSE_PUSH. */
+/* BCC_PARSE_BEGIN: returns 1 if replay stream kind is free, that is not being played
+   back at the moment, else 0. Callers check this before BCC_PARSE_PUSH. */
 unsigned char far pascal BCC_PARSE_BEGIN(unsigned int kind)
 {
     register unsigned int index;

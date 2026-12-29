@@ -1,7 +1,6 @@
 ; /* target: RLMUL */
 ; /* opts: /ml */
-; /* CPP.EXE module RLMUL (0000:02D4..02ED): source taken unchanged from the BCC.EXE
-;    reconstruction (src/rtl/RLMUL.ASM); its code is the same in both programs. */
+; The same file as bcc's src/rtl/RLMUL.ASM.
 ;
 ; Borland run-time library (hand-written assembly).
 ; F_LXMUL@: DX:AX times CX:BX, the low 32 bits of the product in DX:AX.
@@ -21,15 +20,15 @@ F_LXMUL@	proc	far
 		xchg	AX,SI
 		xchg	AX,DX
 		test	AX,AX
-		je	short M004_L_SKIP1
+		je	short FIRST_HIGH_ZERO
 		mul	BX
-M004_L_SKIP1:
+FIRST_HIGH_ZERO:
 		xchg	AX,CX
 		test	AX,AX
-		je	short M004_L_SKIP2
+		je	short SECOND_HIGH_ZERO
 		mul	SI
 		add	CX,AX
-M004_L_SKIP2:
+SECOND_HIGH_ZERO:
 		xchg	AX,SI
 		mul	BX
 		add	DX,CX

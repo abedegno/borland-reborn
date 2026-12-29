@@ -1,3 +1,4 @@
+/* CONFIG.H: the declarations and record layouts of driver/CONFIG.C. */
 #ifndef CONFIG_H
 #define CONFIG_H
 #include <dos.h>
@@ -5,9 +6,10 @@
 #include "DATA.H"
 #include "OVL.H"
 extern int ENVIRONMENT_SEG;
-extern char far *PCH_FILE_NAME;
 extern char far *CONFIG_FILE_PATH;
-extern unsigned char OPTION_OVERLAY_CODE; extern unsigned char COMPILER_MODE; extern unsigned char OPTION_COMPILE_VIA_ASM;
+extern unsigned char OPTION_OVERLAY_CODE;
+extern unsigned char COMPILER_MODE;
+extern unsigned char OPTION_COMPILE_VIA_ASM;
 extern char near _CTYPE[];
 extern int far pascal DOS_CALL_AH(int,int,int);
 extern int far pascal FNSPLIT(char far *,char far *,char far *,char far *,char far *);
@@ -25,7 +27,6 @@ extern int far pascal COMPARE_NAME(char far *,char far *);
 extern int far pascal FINDFIRST(char far *,struct ffblk far *,int);
 extern void far cdecl REPORT_ERROR(unsigned int,...);
 extern void far pascal SHUTDOWN_HEAP_BANKS(void);
-extern void far pascal EXIT(int);
 static int near pascal BCC_LINE_READ(char far *);
 static int near pascal FILE_TEST(char far *);
 static void near pascal FILE_FATAL(char far *,char far *);

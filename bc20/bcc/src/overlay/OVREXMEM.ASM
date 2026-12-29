@@ -8,11 +8,11 @@
 ; stubs into CHANGE_HEAP_NODE_MODE.  The mode-switch stubs are at 4576..45D6.
 ;
 ; The names and comments are back-ported from the protected-mode rebuilds of this
-; module, ../../../xloader/src/ovy/bccx/M00_05.ASM (with bccx/OVRDATA.INC) and
+; module, ../../../xloader/src/ovy/bccx/OVREXMEM.ASM (with bccx/OVRDATA.INC) and
 ; ../../../xloader/src/ovy/tlinkx/OVREXMEM.ASM.  Where this real-mode code differs
 ; from them: EMS is reached by int 67h itself (the ports call EMS_CALL); the real
 ; DETECT_EXTENDED_MEMORY is here (the ports have a stub, so the labels and comments
-; in it are written for this file, marked "inferred"); RH_DISPATCH_NODE reads the
+; in it are written for this file, marked "inferred"); CALL_NODE_CALLBACK reads the
 ; node's byte at 12h (BCCX: 16h); CALLBACK_TABLE_PTR_SEG holds CS (the ports use a
 ; writable alias selector); the data offsets are bcc's (BCCX's extended-memory data
 ; sit 90h bytes higher).  Data offsets are named by EQUs below; the code still
@@ -34,7 +34,7 @@
 ;         XMS function 0Bh or int 15h/87h; carry set on error
 ;   445B, 445C  EMPTY_FAR_STUB_1/2: empty retf stubs
 ;   445D  CALLBACK_TABLE_SEG (callback-table segment) and CALLBACK_TABLE_PTR_SEG (CS)
-;   4461  RH_DISPATCH_NODE: calls far table[node->callback_index]
+;   4461  CALL_NODE_CALLBACK: calls far table[node->callback_index]
 ;   447C  REGISTER_FAR_CALLBACK: register a far callback, return its index (up to 64)
 ;   4547/455E  NODE_MODE_SHIM_SIZED/NODE_MODE_SHIM: into
 ;         CHANGE_HEAP_NODE_MODE(mode, mask, ptr[, size])
@@ -123,7 +123,7 @@ CODE2		segment byte public 'CODE'
 		public	CLAIM_EXTENDED_MEMORY
 		public	OVR_RELEASE_EXT_MEMORY
 		public	MOVE_EXTENDED_MEMORY
-		public	RH_DISPATCH_NODE
+		public	CALL_NODE_CALLBACK
 		public	REGISTER_FAR_CALLBACK
 		public	RESIZE_POOL_BLOCK
 		public	FIX_HEAP_NODE_LOW
@@ -718,11 +718,11 @@ CALLBACK_TABLE_PTR_SEG	dw	0		; 445F: CS, stored at start-up (HEAPMAIN 332C), so
 					; cs:445D can be passed as a far pointer
 
 ; ---------------------------------------------------------------------------
-; 4461 RH_DISPATCH_NODE(node, ...): near.  Takes its own return address off and
+; 4461 CALL_NODE_CALLBACK(node, ...): near.  Takes its own return address off and
 ; puts it in place of the node argument, the word 8 bytes up, then calls far the
 ; callback that the node's byte at 12h numbers, leaving the other arguments for
 ; it.  The callback's own return then goes back to our caller.
-RH_DISPATCH_NODE:
+CALL_NODE_CALLBACK:
 		pop	ax		; 4461
 		mov	bx, sp		; 4462
 		xchg	word ptr ss:[bx+8], ax		; 4464: AX = node
@@ -858,7 +858,7 @@ NODE_MODE_SHIM:
 ; Mode bits are set where they are in mask; the ones in mask but not in mode are
 ; cleared.  1000h resizes, 8 and 10h fix the block at the low or high end.  Only
 ; RESIZE_POOL_BLOCK and FIX_HEAP_NODE_LOW are public here; the other names are
-; BCCX's (M00_05.ASM) and are local labels.
+; BCCX's (bccx/OVREXMEM.ASM) and are local labels.
 RESIZE_POOL_BLOCK:			; (handle, size): resize
 		mov	dx, 1000h		; 4576
 		mov	ax, dx		; 4579

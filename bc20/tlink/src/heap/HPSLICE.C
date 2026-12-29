@@ -20,7 +20,7 @@
    RHSLICE cuts a node to size bytes, putting the rest in a new free node,
    and returns that node (or the original node when nothing was left over);
    RH_COALESCE_FREE and RH_MARK_FREE_AND_MERGE merge a node with free
-   (flag 4) neighbours.
+   (flag NODE_FREE) neighbours.
 
    Compiled through TASM (-B), because RHSLICE reads the program's
    HEAP_DEFAULT_OWNER_TAG through ES with inline asm.  That asm is why BCC reloads BX
@@ -39,6 +39,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RRETNDES(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
@@ -63,7 +64,7 @@ HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned int size,
         node->size=size;
         rest->key=node->key+size;
         RHLINK(node,rest);
-        rest->flags=4;
+        rest->flags=NODE_FREE;
         if(!mode) {
             ADD_FREE_NODE(rest);
             ACTIVE_HEAP.free_cursor=rest;
@@ -85,7 +86,7 @@ HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned int size,
 void near pascal RH_COALESCE_FREE(HeapNode near *node)
 {
     HeapNode near *next;
-    if(node->previous->flags&4) node=node->previous;
+    if(node->previous->flags&NODE_FREE) node=node->previous;
     else (void)0;
     goto test;              /* shape goto: test at the bottom, see header */
 merge:
@@ -99,7 +100,7 @@ merge:
     RRETNDES(next);
 test:
     next=node->next;
-    if(next->flags&4) goto merge;
+    if(next->flags&NODE_FREE) goto merge;
 }
 
 /* Mark node free and merge it with free neighbours, without touching the
@@ -108,8 +109,8 @@ test:
 void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node)
 {
     HeapNode near *next;
-    node->flags=4;
-    if(node->previous->flags&4) node=node->previous;
+    node->flags=NODE_FREE;
+    if(node->previous->flags&NODE_FREE) node=node->previous;
     else (void)0;
     goto test;              /* shape goto: test at the bottom, see header */
 merge:
@@ -119,5 +120,5 @@ merge:
     RRETNDES(next);
 test:
     next=node->next;
-    if(next->flags&4) goto merge;
+    if(next->flags&NODE_FREE) goto merge;
 }

@@ -1,8 +1,7 @@
 /* target: RMSET */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RMSET (11E5:000C..003A): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RMSET.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RMSET.C. */
 /* Role: run-time library. Entry points: RTL_MEMSET. */
 /* Overview: the C library's memset: fills count bytes at destination with
    the low byte of c and returns destination.  It stores one byte if the
@@ -18,7 +17,7 @@
    by the assembly and the function falls off its end (documented
    fall-off-end) unless it returns a C value. */
 #pragma inline
-void far * far pascal RTL_MEMSET(void far *destination,int c,unsigned count)   /* memset: fills count bytes at destination with c, and returns destination. */
+void far * far pascal RTL_MEMSET(void far *destination,int c,unsigned count)   /* memset: fills count bytes with c; returns destination. */
 {
     asm les di,destination
     asm mov cx,count

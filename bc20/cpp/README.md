@@ -37,13 +37,13 @@ the details.
   basis and evidence) and the first-pass map files.
 - `tools/`: `link.py` (the exact link), `fixorder.py` and `fixorder.tsv` (the one link step
   besides TLINK: the fixup order of HPSHRINK's object), `gendata.py` (the data modules), `runcheck.sh` (the
-  run check), and the analysis tools used to map and match (`procs.py`, `similar.py`,
-  `segdiff.py`, `dis.py` and others).
+  run check), and the analysis tools used to map and match (`segdiff.py`, `dis.py`, `reldiff.py`,
+  `mzinfo.py` and others).
 - `tests/run/`: inputs for the run check.
 
 ## Building, inside the borland-reborn repository
 
-bc20/cpp sits next to bcc20. It shares the repository's toolchains and the `exhume`
+bc20/cpp sits next to [../bcc](../bcc). It shares the repository's toolchains and the `exhume`
 submodule. Follow [../../docs/SETUP.md](../../docs/SETUP.md) steps 1 to 4 first: tools, clone,
 WinWorld downloads, `scripts/setup-toolchains.py`. bc20/cpp needs the same two products,
 Borland C++ 2.0 (its `BIN/CPP.EXE` is the original) and Turbo C 2.01.
@@ -57,7 +57,7 @@ sh tools/runcheck.sh                               # preprocess tests/run with b
 ```
 
 `scripts/setup-toolchains.py` links every version directory that has an `exhume.toml`
-(`bc20/cpp/toolchain -> ../../toolchains`). `make check` does the same as the gate line.
+(`bc20/cpp/toolchain -> ../../toolchains`).
 
 The gate compiles all sources in DOS (DOSBox-X), matches and verifies each, rebuilds
 `symbols.tsv` from scratch, links with TLINK and compares with the original. It ends with:
@@ -80,7 +80,7 @@ record, and it refuses if the object's fixups are not exactly the ones in the ta
 source we could write gives that order through Turbo C 2.01 and TASM; FINDINGS.md has the
 evidence.
 
-**Exhume version.** bc20/cpp needs seven small changes to Exhume's `tools/verify.py`, all for
+**Exhume version.** bc20/cpp needed seven small changes to Exhume's `tools/verify.py`, all for
 non-overlaid executables (no FBOV overlay block, data that points into its own module). They
 are in the Exhume version the repository pins as its `exhume` submodule.
 
@@ -100,5 +100,5 @@ Each source starts with its build lines:
 - `/* link: */` notes explain what the link needs from the file (a shared segment name, a
   code class, a public).
 
-Comments tagged `CPP.EXE edit:` mark where CPP's source differs from BCC's. `match:` marks a
+A comment that begins with `CPP.EXE:` marks where CPP's source differs from BCC's. `match:` marks a
 code shape kept for the byte match.

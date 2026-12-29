@@ -1,8 +1,7 @@
 /* target: RREAD */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RREAD (1191:0009..0029): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RREAD.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RREAD.C. */
 /* Role: run-time library. Entry points: RTL_READ. */
 /* Overview: the C library's _read: reads up to count bytes from a DOS
    handle with function 3Fh.  A return value of 0 means end of file.  Used
@@ -13,7 +12,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_READ(int handle,void far *buffer,unsigned count)
 {
@@ -25,8 +24,8 @@ int far pascal RTL_READ(int handle,void far *buffer,unsigned count)
     asm int 21h
     asm pop ds
     asm jc failed
-    return _AX;     /* the count DOS returned (documented pseudo-register read) */
+    return _AX;     /* the count DOS returned */
 failed:
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 }

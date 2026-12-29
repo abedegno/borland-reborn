@@ -4,7 +4,7 @@ Borland C++ 2.0 ships protected-mode versions of its linker and compiler for big
 TLINKX and BCCX. Each one is two files. The `.EXE` is a real-mode DOS program, the loader,
 and the `.OVY` is the protected-mode program it runs on TKERNEL.EXE (see
 [../tkernel/](../tkernel/)). This project is all four files, and BCX.EXE, the loader of the
-protected-mode IDE (its image, BCX.OVY, is not here). Their sources in
+protected-mode IDE (its image, BCX.OVY, is in [../bcx/](../bcx/)). Their sources in
 [src/](src/) rebuild them byte for byte: the loaders with Borland's tools alone, the `.OVY`
 images with Borland's tools and our own YO writer.
 
@@ -18,11 +18,11 @@ images with Borland's tools and our own YO writer.
 | Source | one source for all three programs in [src/loader/](src/loader/), with `-DBCCX`, `/dBCCX` and the like for what differs: `main` in C ([MAIN.C](src/loader/MAIN.C)), the rest in assembler, by subject (see "Modules" below) |
 | TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, its C built from source (tlink's demangler and run-time routines, [tlpm/](tlpm/)'s heap) with the assembler left, with our YO writer; the core is TLINK.EXE's source ([../tlink/src/core/](../tlink/src/core/)) with `/dTLINKX` |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
-| The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
+| The rest of the `.OVY` files | the assembler that is left, the tables and the overlay stubs: [src/ovy/](src/ovy/) |
 
 ## Building
 
-Install Borland C++ 2.0 with `scripts/setup-toolchains.py` ([../../docs/SETUP.md](../../docs/SETUP.md)),
+Install Borland C++ 2.0, Turbo C 2.01 and Turbo C++ 1.01 with `scripts/setup-toolchains.py` ([../../docs/SETUP.md](../../docs/SETUP.md)),
 then run `make check` (or `../../.venv/bin/python tools/build.py`). The build uses
 [../trancopy/src/PUTC.C](../trancopy/src/PUTC.C).
 
@@ -133,7 +133,7 @@ How they are built:
   the result to build/link/<program>_ovy/YO.PY. This is a native difference: the tool is
   ours, not Borland's.
 
-The sources are a first draft, thinner than the loaders':
+About the sources:
 - The selectors are plain numbers, because the binding tool left no relocation table to show
   where they are.
 - **TLINKX.OVY is built from source.** After the core come the
@@ -185,7 +185,7 @@ The sources are a first draft, thinner than the loaders':
   (address, segment, frame), [bccx/symbols.tsv](bccx/symbols.tsv) (the DGROUP offset of every
   data name, the address of every code label an object names) and
   [bccx/externs.tsv](bccx/externs.tsv) (far references made through a numbered entry point).
-  Far calls go through [src/ovy/bccx/STUBS.ASM](src/ovy/bccx/STUBS.ASM), the entry points by
+  Far calls go through [src/ovy/bccx/FARENTRY.ASM](src/ovy/bccx/FARENTRY.ASM), the entry points by
   selector and offset; a call into another overlay goes to its thunk, `OV@name`, as TLINK's
   /o arranges it in BCC.EXE. The resident code is in the segments the descriptors show (one
   per code descriptor, so each has its own frame), not the draft's one big segment.
@@ -197,16 +197,17 @@ The sources are a first draft, thinner than the loaders':
   [OVSTUBS.ASM](src/ovy/bccx/OVSTUBS.ASM): a header macro per stub and an entry per function,
   naming the function, so that TLINK writes its offset. TLINK's /o would write them itself, but
   not in Borland's entry order (see ../bcc/docs/MODDING.md).
-- The overlay manager is commented TASM source with bcc's names: M00_05.ASM (bcc's OVREXMEM:
+- The overlay manager is commented TASM source with bcc's names: OVREXMEM.ASM (bcc's OVREXMEM:
   EMS and extended memory, the callback table, the segment-not-present handler) and
-  M00_06.ASM (bcc's OVRMGR: opening the overlay file, loading, relocating, trapping; the file handle's
+  OVRMGR.ASM (bcc's OVRMGR: opening the overlay file, loading, relocating, trapping; the file handle's
   duplicate before it is bcc's HPDOSDUP.ASM), with
-  the data names of [OVRDATA.INC](src/ovy/bccx/OVRDATA.INC); M01_08.ASM is their data, laid out field by field under OVRDATA.INC's names (with the
+  the data names of [OVRDATA.INC](src/ovy/bccx/OVRDATA.INC); OVRDATA.ASM is their data, laid out field by field under OVRDATA.INC's names (with the
   fake VDISK header, TLINK's segment table of 188 entries and the event handlers by name). The out-of-memory handler is bcc's OOMHAND.C, compiled as it is.
-- The rest of the assembler in [src/ovy/bccx/](src/ovy/bccx/) (190 assembler files in all, in
-  [LINK.LST](src/ovy/bccx/LINK.LST) order): each
-  overlay's relocation table (`dw` tables, as TLINK wrote them after the overlay's code), the
-  one-byte mark overlays, and a few gaps between objects.
+- The rest of the assembler in [src/ovy/bccx/](src/ovy/bccx/):
+  [OVERLAYS.ASM](src/ovy/bccx/OVERLAYS.ASM) has the overlay block's header, the order of the overlays and each one's
+  relocation table, as TLINK wrote it behind the overlay's code;
+  [SEGORDER.ASM](src/ovy/bccx/SEGORDER.ASM) has the order of the resident segments. RINIT, USAGE and TCHECK are three
+  small functions of bcc's C files of those names. [LINK.LST](src/ovy/bccx/LINK.LST) is the order of the link.
 
 [tools/gen/](tools/gen/) has the specs and fallback lists that the loaders' first draft was generated with, for
 [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). They are history: the sources are no longer one file for each program and

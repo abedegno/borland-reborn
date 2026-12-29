@@ -14,17 +14,18 @@
    SELECTED_SEGDEF_ENTRY); data and relocations go to it. Its data is a chain of data
    blocks (SEG_DATA_BLOCK_POOL_SEG, 10 bytes: start offset, length up to 400h,
    relocation list, next), each written later as one LEDATA record; the bytes themselves
-   are in one heap buffer per segment (SEGDEF_BUFFER_HANDLE), grown 1 KB at a time.
-   A segment without data blocks only counts its size (uninitialized data). Relocations
+   are in one heap buffer per segment (SEGDEF_BUFFER_HANDLE), grown 1 KB at a time. A
+   segment without data blocks only counts its size (uninitialized data). Relocations
    (RELOCATION_POOL_SEG, 8 bytes: next, offset in block, symbol or value, kind) become
-   FIXUPP entries. While code is being generated (CODE_OUTPUT_FLAGS bit 2) bytes go to
-   the code buffer instead (OBJ_PUT_CODE_BYTE).
-   OBJ_ADD_LINE_NUMBER records line numbers per source-file record (SRCFILE_POOL_SEG, see
-   SRCSEGS.C) for the LINNUM records. Every segment is limited to 64 KB ("Too much global
-   data defined in file"). The register pseudo-variable code (_SI, _DI, _ES, _BX) is kept
-   as written for byte matching; _SI=_SI does nothing. */
+   FIXUPP entries. While code is being generated (CODEF_IN_CODE) bytes go to the code
+   buffer instead (OBJ_PUT_CODE_BYTE).
+   OBJ_ADD_LINE_NUMBER records line numbers per source-file record (SRCFILE_POOL_SEG,
+   see SRCSEGS.C) for the LINNUM records. Every segment is limited to 64 KB ("Too much
+   global data defined in file"). */
 #include <dos.h>
 #include "DATA.H"
+#include "OMF.H"
+#include "OPCODE.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -35,25 +36,26 @@ extern int far pascal COMPARE_NAME(char far *,char far *);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern void far * far pascal RTL_MEMSET(void far *,int,unsigned int);
 
-/* Returns the id of the segment named name in group key with class other (all
-   string-pool offsets; key 0 = no group), creating the group and the segment if they do
-   not exist yet. flag is the alignment for a new segment: 1 byte, 2 word, 16
-   paragraph. An existing segment is matched by name, group and class only. */
-unsigned int far pascal DEFINE_SEGMENT(unsigned int flag,unsigned int name,unsigned int key,unsigned int other)
+/* DEFINE_SEGMENT: returns the id of the segment named name in group group_name with
+   class class_name (all string-pool offsets; group_name 0 = no group), creating the
+   group and the segment if they do not exist yet. alignment is the alignment for a new
+   segment: 1 byte, 2 word, 16 paragraph. An existing segment is found by name, group
+   and class only. */
+unsigned int far pascal DEFINE_SEGMENT(unsigned int alignment,unsigned int name,unsigned int group_name,unsigned int class_name)
 {
     register unsigned int record,group;
-    if(key) {
+    if(group_name) {
         group=GROUP_LIST_HEAD;
         while(group) {
             _ES=SEGDEF_POOL_SEG;
-            if(COMPARE_NAME(MK_FP(STRING_POOL_SEG,ES_W(group,SEGGRP_NAME)),MK_FP(STRING_POOL_SEG,key))==0) break;
+            if(COMPARE_NAME(MK_FP(STRING_POOL_SEG,ES_W(group,SEGGRP_NAME)),MK_FP(STRING_POOL_SEG,group_name))==0) break;
             group=SEGDEF_W(group,SEGGRP_NEXT);
         }
         if(!group) {
             group=POOL_ALLOC(&SEGDEF_POOL_SEG,6);
             ++GROUP_COUNT;
             SEGDEF_W(group,SEGGRP_INDEX)=GROUP_COUNT;
-            SEGDEF_W(group,SEGGRP_NAME)=key;
+            SEGDEF_W(group,SEGGRP_NAME)=group_name;
             SEGDEF_W(group,SEGGRP_NEXT)=0;
             if(GROUP_LIST_HEAD==0) GROUP_LIST_HEAD=group;
             else {
@@ -65,7 +67,7 @@ unsigned int far pascal DEFINE_SEGMENT(unsigned int flag,unsigned int name,unsig
     record=SEGMENT_LIST_HEAD;
     while(record) {
         if(COMPARE_NAME(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_NAME)),MK_FP(STRING_POOL_SEG,name))==0) {
-            if(SEGDEF_W(record,SEGDEF_GROUP)==group && COMPARE_NAME(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_CLASS_NAME)),MK_FP(STRING_POOL_SEG,other))==0) {
+            if(SEGDEF_W(record,SEGDEF_GROUP)==group && COMPARE_NAME(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_CLASS_NAME)),MK_FP(STRING_POOL_SEG,class_name))==0) {
                 return SEGDEF_W(record,SEGDEF_INDEX);
             }
         }
@@ -74,11 +76,11 @@ unsigned int far pascal DEFINE_SEGMENT(unsigned int flag,unsigned int name,unsig
     record=POOL_ALLOC(&SEGDEF_POOL_SEG,SEGDEF_RECORD_SIZE);
     RTL_MEMSET(MK_FP(SEGDEF_POOL_SEG,record),0,SEGDEF_RECORD_SIZE);
     SEGDEF_W(record,SEGDEF_NAME)=name;
-    SEGDEF_W(record,SEGDEF_CLASS_NAME)=other;
+    SEGDEF_W(record,SEGDEF_CLASS_NAME)=class_name;
     ++SEGMENT_COUNT;
     SEGDEF_W(record,SEGDEF_INDEX)=SEGMENT_COUNT;
     SEGDEF_W(record,SEGDEF_GROUP)=group;
-    *((unsigned char far *)MK_FP(SEGDEF_POOL_SEG,record+SEGDEF_ALIGN))=flag;
+    *((unsigned char far *)MK_FP(SEGDEF_POOL_SEG,record+SEGDEF_ALIGN))=alignment;
     SEGDEF_W(record,SEGDEF_PARENT_ID)=0;
     if(SEGMENT_LIST_HEAD) {
         SEGDEF_W(SEGMENT_LIST_TAIL,SEGDEF_NEXT)=record;
@@ -90,8 +92,8 @@ unsigned int far pascal DEFINE_SEGMENT(unsigned int flag,unsigned int name,unsig
 #ifdef IDE
 unsigned int far pascal FIND_SEGMENT(unsigned int);
 
-/* Keeps the number of the source's last line in the record of segment 1, the code segment;
-   OBJ_FINISH_OUTPUT puts it in the object file. */
+/* SET_CODE_SEGMENT_LAST_LINE: keeps the number of the source's last line in the record
+   of segment 1, the code segment; OBJ_FINISH_OUTPUT puts it in the object file. */
 void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line)
 {
     SEGDEF_W(FIND_SEGMENT(1),SEGDEF_LAST_LINE)=line;
@@ -99,38 +101,38 @@ void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line)
 #endif
 
 
-/* Adds a segment record named value4 with alignment value3 (no group, class offset 0)
-   and gives it the caller's id value1 and parent value2 (SEGDEF_PARENT_ID), without
-   using up a segment number. Used for virtual segments (CPPCTOR.C, CPPFINAL.C pass
-   4000h + OBJ_EXTERN_INDEX), which are written as B0h records inside their parent.
-   Returns value1. */
-unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(register unsigned int value1,unsigned int value2,unsigned int value3,unsigned int value4)
+/* DEFINE_SEGMENT_FIXED_ID: adds a segment record named name with the given alignment
+   (no group, no class name) and gives it the caller's id, segment, and its parent
+   (SEGDEF_PARENT_ID), without using up a segment number. Used for virtual segments
+   (CPPCTOR.C, CPPFINAL.C pass SEGMENT_VIRTUAL + OBJ_EXTERN_INDEX), which are written as
+   COMDEF records inside their parent. Returns segment. */
+unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(register unsigned int segment,unsigned int parent,unsigned int alignment,unsigned int name)
 {
     unsigned int saved;
     saved=SEGMENT_COUNT;
-    DEFINE_SEGMENT(value3,value4,0,0);
+    DEFINE_SEGMENT(alignment,name,0,0);
     SEGMENT_COUNT=saved;
-    *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG,SEGMENT_LIST_TAIL+SEGDEF_INDEX)=value1;
-    *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG,SEGMENT_LIST_TAIL+SEGDEF_PARENT_ID)=value2;
-    return value1;
+    *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG,SEGMENT_LIST_TAIL+SEGDEF_INDEX)=segment;
+    *(unsigned int far *)MK_FP(SEGDEF_POOL_SEG,SEGMENT_LIST_TAIL+SEGDEF_PARENT_ID)=parent;
+    return segment;
 }
 
 
 unsigned int far pascal FIND_SEGMENT(unsigned int value);
 
-/* Makes segment id value the selected one (value 0 changes nothing) and returns the
-   previously selected id. */
-unsigned int far pascal OBJ_SELECT_SEGMENT(register unsigned int value)
+/* OBJ_SELECT_SEGMENT: makes segment (an id) the selected one (0 changes nothing) and
+   returns the previously selected id. */
+unsigned int far pascal OBJ_SELECT_SEGMENT(register unsigned int segment)
 {
     register unsigned int old=SELECTED_SEGMENT_ID;
-    if (!value) return old;
-    SELECTED_SEGDEF_COPY=SELECTED_SEGDEF_ENTRY=FIND_SEGMENT(value);
-    SELECTED_SEGMENT_ID=value;
+    if (!segment) return old;
+    SELECTED_SEGDEF_COPY=SELECTED_SEGDEF_ENTRY=FIND_SEGMENT(segment);
+    SELECTED_SEGMENT_ID=segment;
     return old;
 }
 
 
-/* Size so far (the location counter) of the selected segment. */
+/* CURRENT_SEGMENT_SIZE: size so far (the location counter) of the selected segment. */
 long far pascal CURRENT_SEGMENT_SIZE(void)
 {
     return *(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE);
@@ -139,13 +141,13 @@ long far pascal CURRENT_SEGMENT_SIZE(void)
 
 extern unsigned int SEGMENT_LIST_HEAD;
 
-/* Returns the record of segment id value (word 2 is SEGDEF_INDEX), or 0. */
+/* FIND_SEGMENT: returns the record of the segment with this id, or 0. */
 unsigned int far pascal FIND_SEGMENT(unsigned int key)
 {
     unsigned int cursor;
     cursor = SEGMENT_LIST_HEAD;
     while (cursor) {
-        if (((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, cursor))[2] == key)
+        if (((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, cursor))[SEGDEF_INDEX/2] == key)
             return cursor;
         cursor = ((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, cursor))[0];
     }
@@ -153,23 +155,22 @@ unsigned int far pascal FIND_SEGMENT(unsigned int key)
 }
 
 
-#define W(s,o,i) (((unsigned int far *)MK_FP((s),(o)))[i])
+#define W(s,o,i) (((unsigned int far *)MK_FP((s),(o)))[(i)/2])
 
-/* Appends a new empty data block to segment record value, starting at the segment's
-   current size (word 6 = low word of SEGDEF_SIZE; words 3 and 4 are SEGDEF_FIRST_BLOCK
-   and SEGDEF_LAST_BLOCK), and returns it. */
-static unsigned int near pascal ALLOCATE_DATA_BLOCK(register unsigned int value)
+/* ALLOCATE_DATA_BLOCK: appends a new empty data block to a segment record, starting at
+   the segment's current size, and returns it. */
+static unsigned int near pascal ALLOCATE_DATA_BLOCK(register unsigned int segment)
 {
     unsigned int block;
     block = POOL_ALLOC(&SEG_DATA_BLOCK_POOL_SEG, 10);
     RTL_MEMSET(MK_FP(SEG_DATA_BLOCK_POOL_SEG, block), 0, 10);
-    W(SEG_DATA_BLOCK_POOL_SEG, block, 0) = W(SEGDEF_POOL_SEG, value, 6);
-    W(SEG_DATA_BLOCK_POOL_SEG, block, 4) = 0;
-    if (W(SEGDEF_POOL_SEG, value, 3))
-        W(SEG_DATA_BLOCK_POOL_SEG, W(SEGDEF_POOL_SEG, value, 4), 4) = block;
+    W(SEG_DATA_BLOCK_POOL_SEG, block, SEGBLK_START) = W(SEGDEF_POOL_SEG, segment, SEGDEF_SIZE);
+    W(SEG_DATA_BLOCK_POOL_SEG, block, SEGBLK_NEXT) = 0;
+    if (W(SEGDEF_POOL_SEG, segment, SEGDEF_FIRST_BLOCK))
+        W(SEG_DATA_BLOCK_POOL_SEG, W(SEGDEF_POOL_SEG, segment, SEGDEF_LAST_BLOCK), SEGBLK_NEXT) = block;
     else
-        W(SEGDEF_POOL_SEG, value, 3) = block;
-    W(SEGDEF_POOL_SEG, value, 4) = block;
+        W(SEGDEF_POOL_SEG, segment, SEGDEF_FIRST_BLOCK) = block;
+    W(SEGDEF_POOL_SEG, segment, SEGDEF_LAST_BLOCK) = block;
     return block;
 }
 #undef W
@@ -178,14 +179,14 @@ static unsigned int near pascal ALLOCATE_DATA_BLOCK(register unsigned int value)
 extern unsigned int SRCFILE_POOL_SEG; extern unsigned int CODE_SEGMENT_ID;
 extern unsigned int far pascal FIND_NODE_BY_SERIAL(unsigned int);
 
-/* Records that source line value of the file with serial name starts at the current
-   offset of the selected segment. A file record's line entries must be contiguous in
-   LINE_NUMBER_POOL_SEG, so if a later record already has lines, a new record for the same
-   file and the current code segment is made first. A line equal to the last one, or a
-   smaller line already recorded, is not added again. The stored offset is made relative
-   to the current code fragment (CURRENT_CODE_FRAGMENT), which counts its lines, probably
-   because fragments still move when jumps are shortened. */
-void far pascal OBJ_ADD_LINE_NUMBER(unsigned int name, unsigned int value)
+/* OBJ_ADD_LINE_NUMBER: records that a source line of the file with serial file starts
+   at the current offset of the selected segment. A file record's line entries must be
+   contiguous in LINE_NUMBER_POOL_SEG, so if a later record already has lines, a new
+   record for the same file and the current code segment is made first. A line equal to
+   the last one, or a smaller line already recorded, is not added again. The stored
+   offset is made relative to the current code fragment (CURRENT_CODE_FRAGMENT), which
+   counts its lines, probably because fragments still move when jumps are shortened. */
+void far pascal OBJ_ADD_LINE_NUMBER(unsigned int file, unsigned int line)
 {
     unsigned int slot;
     unsigned int limit;
@@ -193,7 +194,7 @@ void far pascal OBJ_ADD_LINE_NUMBER(unsigned int name, unsigned int value)
     unsigned int record;
     unsigned int next;
 
-    record = FIND_NODE_BY_SERIAL(name);
+    record = FIND_NODE_BY_SERIAL(file);
     if (!record)
         return;
     next = record + 14;
@@ -218,12 +219,12 @@ void far pascal OBJ_ADD_LINE_NUMBER(unsigned int name, unsigned int value)
     } else {
         if (SRCFILE_W(record, SRCFILE_FIRST_LINE) < limit) {
             limit -= 4;
-            if (LINENUM_W(limit, LINENUM_LINE) == value)
+            if (LINENUM_W(limit, LINENUM_LINE) == line)
                 return;
-            if (LINENUM_W(limit, LINENUM_LINE) > value) {
+            if (LINENUM_W(limit, LINENUM_LINE) > line) {
                 slot = SRCFILE_W(record, SRCFILE_FIRST_LINE);
                 while (slot <= limit) {
-                    if (LINENUM_W(slot, LINENUM_LINE) == value)
+                    if (LINENUM_W(slot, LINENUM_LINE) == line)
                         return;
                     slot += 4;
                 }
@@ -232,7 +233,7 @@ void far pascal OBJ_ADD_LINE_NUMBER(unsigned int name, unsigned int value)
     }
     slot = POOL_ALLOC(&LINE_NUMBER_POOL_SEG, 4);
     SRCFILE_W(record, SRCFILE_LINE_COUNT)++;
-    LINENUM_W(slot, LINENUM_LINE) = value;
+    LINENUM_W(slot, LINENUM_LINE) = line;
     LINENUM_W(slot, LINENUM_OFFSET) = saved;
     if (FRAG_W(CURRENT_CODE_FRAGMENT, FRAG_LINE_COUNT) == 0)
         FRAG_W(CURRENT_CODE_FRAGMENT, FRAG_FIRST_LINE) = slot;
@@ -241,53 +242,53 @@ void far pascal OBJ_ADD_LINE_NUMBER(unsigned int name, unsigned int value)
 }
 
 
-/* Adds a relocation of kind kind for target value at the current end of the selected
-   segment's last data block. A new block is started first if the bytes the fixup covers
-   (4 for kind 7, a far pointer; 2 otherwise) would not fit, so a fixup never spans two
+/* ADD_RELOCATION: adds a relocation of the given kind (FIX_) for target at the end of
+   the selected segment's last data block. A new block is started first if the bytes the
+   fixup covers (4 for a far pointer, else 2) would not fit, so a fixup never spans two
    LEDATA records. The caller writes the bytes next. */
-void far pascal ADD_RELOCATION(unsigned int kind, unsigned int value)
+void far pascal ADD_RELOCATION(unsigned int kind, unsigned int target)
 {
-    register unsigned int item,item2;
-    unsigned int current;
-    current = SELECTED_SEGDEF_ENTRY;
-    if (SEGDEF_W(current, SEGDEF_FIRST_BLOCK) == 0)
-        item = ALLOCATE_DATA_BLOCK(current);
+    register unsigned int block,relocation;
+    unsigned int segment;
+    segment = SELECTED_SEGDEF_ENTRY;
+    if (SEGDEF_W(segment, SEGDEF_FIRST_BLOCK) == 0)
+        block = ALLOCATE_DATA_BLOCK(segment);
     else {
-        item = SEGDEF_W(current, SEGDEF_LAST_BLOCK);
+        block = SEGDEF_W(segment, SEGDEF_LAST_BLOCK);
     }
-    if (kind == 7) {
-        if (SEGBLK_W(item, SEGBLK_LENGTH) > 0x3FC) {
-            item = ALLOCATE_DATA_BLOCK(current);
-            item = item;
+    if (kind == FIX_FAR_POINTER) {
+        if (SEGBLK_W(block, SEGBLK_LENGTH) > 0x3FC) {
+            block = ALLOCATE_DATA_BLOCK(segment);
+            block = block;
         }
     } else {
-        if (SEGBLK_W(item, SEGBLK_LENGTH) > 0x3FE)
-            item = ALLOCATE_DATA_BLOCK(current);
+        if (SEGBLK_W(block, SEGBLK_LENGTH) > 0x3FE)
+            block = ALLOCATE_DATA_BLOCK(segment);
     }
-    item2 = POOL_ALLOC(&RELOCATION_POOL_SEG, 8);
-    RELOC_W(item2, RELOC_KIND) = kind;
-    RELOC_W(item2, RELOC_OFFSET) = SEGBLK_W(item, SEGBLK_LENGTH);
-    RELOC_W(item2, RELOC_SYMBOL) = value;
-    RELOC_W(item2, RELOC_NEXT) = SEGBLK_W(item, SEGBLK_RELOCS);
-    SEGBLK_W(item, SEGBLK_RELOCS) = item2;
+    relocation = POOL_ALLOC(&RELOCATION_POOL_SEG, 8);
+    RELOC_W(relocation, RELOC_KIND) = kind;
+    RELOC_W(relocation, RELOC_OFFSET) = SEGBLK_W(block, SEGBLK_LENGTH);
+    RELOC_W(relocation, RELOC_SYMBOL) = target;
+    RELOC_W(relocation, RELOC_NEXT) = SEGBLK_W(block, SEGBLK_RELOCS);
+    SEGBLK_W(block, SEGBLK_RELOCS) = relocation;
 }
 
 
 void far pascal OBJ_PUT_DATA_BYTE(unsigned char value);
 extern void far cdecl REPORT_FATAL(unsigned int kind, unsigned int message);
 
-/* Adds count bytes of zeros: only the size grows while the segment has no data blocks
-   (uninitialized data); otherwise real zero bytes are written. */
+/* OBJ_RESERVE_BYTES: adds count bytes of zeros: only the size grows while the segment
+   has no data blocks (uninitialized data); otherwise real zero bytes are written. */
 void far pascal OBJ_RESERVE_BYTES(register unsigned int count)
 {
     register unsigned int node = SELECTED_SEGDEF_ENTRY;
-    long value;
+    long size;
 
     if (*((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_FIRST_BLOCK)) == 0) {
-        value = *((long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) + count;
-        if (value > 0x10000L)
+        size = *((long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) + count;
+        if (size > 0x10000L)
             REPORT_FATAL(MSG_TOO_MUCH_GLOBAL_DATA, *((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_NAME)));
-        *((long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) = value;
+        *((long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) = size;
     } else {
         while (count) {
             count--;
@@ -299,16 +300,16 @@ void far pascal OBJ_RESERVE_BYTES(register unsigned int count)
 
 extern void far pascal OBJ_PUT_CODE_BYTE(unsigned char value);
 
-/* For an alignment of 2 or more, makes the selected segment's size even: a 0 code byte,
-   a size round-up (no data yet), or a 0 data byte. */
-void far pascal OBJ_ALIGN_SEGMENT(int value)
+/* OBJ_ALIGN_SEGMENT: for an alignment of 2 or more, makes the selected segment's size
+   even: a 0 code byte, a size round-up (no data yet), or a 0 data byte. */
+void far pascal OBJ_ALIGN_SEGMENT(int alignment)
 {
     register unsigned int node;
 
-    if (value < 2)
+    if (alignment < 2)
         return;
     node = SELECTED_SEGDEF_ENTRY;
-    if (CODE_OUTPUT_FLAGS & 4) {
+    if (CODE_OUTPUT_FLAGS & CODEF_IN_CODE) {
         if ((*((unsigned long far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_SIZE)) & 1UL) != 0L)
             OBJ_PUT_CODE_BYTE(0);
     } else if (*((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, node + SEGDEF_FIRST_BLOCK)) == 0) {
@@ -327,17 +328,18 @@ extern void far pascal RESIZE_POOL_BLOCK(unsigned int far *,unsigned int);
 extern void far cdecl REPORT_FATAL(unsigned int,unsigned int);
 #define HANDLE(r) (*((unsigned int far * far *)MK_FP(SEGDEF_POOL_SEG,(r)+0x13)))
 
-/* Appends one byte to the selected segment: to the code buffer while code is being
-   generated, else to the last data block (a new one every 400h bytes) and the segment's
-   heap buffer, which is created on first use and grown by 1 KB whenever the offset from
-   SEGDEF_BUFFER_BASE reaches a multiple of 400h (a full 64 KB request becomes FFFFh). */
+/* OBJ_PUT_DATA_BYTE: appends one byte to the selected segment: to the code buffer while
+   code is being generated, else to the last data block (a new one every 400h bytes) and
+   the segment's heap buffer, which is created on first use and grown by 1 KB whenever
+   the offset from SEGDEF_BUFFER_BASE reaches a multiple of 400h (a full 64 KB request
+   becomes FFFFh). */
 void far pascal OBJ_PUT_DATA_BYTE(unsigned char value)
 {
     unsigned int delta,position,size;
     register unsigned int node;
     register unsigned int block;
     node=SELECTED_SEGDEF_ENTRY;
-    if (CODE_OUTPUT_FLAGS&4) {
+    if (CODE_OUTPUT_FLAGS&CODEF_IN_CODE) {
         OBJ_PUT_CODE_BYTE(value);
         return;
     }
@@ -367,14 +369,14 @@ void far pascal OBJ_PUT_DATA_BYTE(unsigned char value)
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int, unsigned int);
 extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int, unsigned int);
 
-/* Places symbol value at the current position: segment = selected segment id (word 2),
-   offset = its current size (word 6, the low word of SEGDEF_SIZE). */
-void far pascal OBJ_DEFINE_SYMBOL(unsigned int value)
+/* OBJ_DEFINE_SYMBOL: places symbol at the current position: segment = the selected
+   segment's id, offset = its current size. */
+void far pascal OBJ_DEFINE_SYMBOL(unsigned int symbol)
 {
-    register unsigned int item;
-    item = SELECTED_SEGDEF_ENTRY;
-    SET_SYMBOL_SEGMENT_HOOK(value, ((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, item))[2]);
-    SET_SYMBOL_OFFSET_HOOK(value, ((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, item))[6]);
+    register unsigned int segment;
+    segment = SELECTED_SEGDEF_ENTRY;
+    SET_SYMBOL_SEGMENT_HOOK(symbol, ((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, segment))[SEGDEF_INDEX/2]);
+    SET_SYMBOL_OFFSET_HOOK(symbol, ((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, segment))[SEGDEF_SIZE/2]);
 }
 
 
@@ -383,40 +385,40 @@ extern void far pascal ADD_JUMP(unsigned int first, unsigned int second,
                                unsigned int third);
 extern void far pascal START_NEXT_FRAGMENT(void);
 
-/* Same as ASM_JUMP_TO_BLOCK in ASMDATA.C, for the object-file hook table: a jump
-   (code-op 18h) to flow block value, then a new code fragment. */
-void far pascal OBJ_JUMP_TO_BLOCK(unsigned int value)
+/* OBJ_JUMP_TO_BLOCK: same as ASM_JUMP_TO_BLOCK in ASMDATA.C, for the object-file hook
+   table: a jump of kind JUMP_ADDRESS to a flow block, then a new code fragment. */
+void far pascal OBJ_JUMP_TO_BLOCK(unsigned int block)
 {
-    register unsigned int node = value;
+    register unsigned int node = block;
 
-    ADD_JUMP(0x18, node,
-            ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[14] & 0x100);
+    ADD_JUMP(JUMP_ADDRESS, node,
+            ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[CNODE_FLAGS/2] & BLOCKF_JUMP_FIXED);
     START_NEXT_FRAGMENT();
 }
 
 
-/* Writes a 16-bit address of target mode plus value (relocation kind 1). */
-void far pascal OBJ_PUT_NEAR_ADDRESS(unsigned int mode, unsigned int value)
+/* OBJ_PUT_NEAR_ADDRESS: writes a 16-bit address of target plus offset. */
+void far pascal OBJ_PUT_NEAR_ADDRESS(unsigned int target, unsigned int offset)
 {
-    ADD_RELOCATION(1, mode);
-    OBJ_PUT_DATA_BYTE((unsigned char)value);
-    OBJ_PUT_DATA_BYTE((unsigned char)(value >> 8));
+    ADD_RELOCATION(FIX_OFFSET, target);
+    OBJ_PUT_DATA_BYTE((unsigned char)offset);
+    OBJ_PUT_DATA_BYTE((unsigned char)(offset >> 8));
 }
 
 
-/* Writes a 32-bit far address of target mode with offset value (relocation kind 7); the
-   segment word is left 0 for the linker. */
-void far pascal OBJ_PUT_FAR_ADDRESS(unsigned int mode, unsigned int value)
+/* OBJ_PUT_FAR_ADDRESS: writes a 32-bit far address of target with offset; the segment
+   word is left 0 for the linker. */
+void far pascal OBJ_PUT_FAR_ADDRESS(unsigned int target, unsigned int offset)
 {
-    ADD_RELOCATION(7, mode);
-    OBJ_PUT_DATA_BYTE((unsigned char)value);
-    OBJ_PUT_DATA_BYTE((unsigned char)(value >> 8));
+    ADD_RELOCATION(FIX_FAR_POINTER, target);
+    OBJ_PUT_DATA_BYTE((unsigned char)offset);
+    OBJ_PUT_DATA_BYTE((unsigned char)(offset >> 8));
     OBJ_PUT_DATA_BYTE(0);
     OBJ_PUT_DATA_BYTE(0);
 }
 
 
-/* Returns 1 if any segment has a nonzero size, else 0. */
+/* ANY_SEGMENT_HAS_DATA: returns 1 if any segment has a nonzero size, else 0. */
 unsigned int far pascal ANY_SEGMENT_HAS_DATA(void)
 {
     register unsigned int cursor;

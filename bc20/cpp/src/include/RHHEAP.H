@@ -1,10 +1,8 @@
 #ifndef RHHEAP_H
 #define RHHEAP_H
-/* Observed leading layout views, not complete historical allocation sizes.
-   Near links and ACTIVE_HEAP use the caller-selected heap DS. This extern
-   neither allocates storage nor identifies it with main-program DS offset0.
-   Extended fields describe current-DS heap and shared descriptor-bank views;
-   DS selection determines the bank. This is not a historical full-size claim. */
+/* The records of the far-memory heap; HEAPMAIN.C explains banks, nodes and handles, HEAPNODE.H has the flags.
+   Each bank has its own segment, and ACTIVE_HEAP is the record at its start: which bank it is depends on DS.
+   The near pointers are offsets in that segment. */
 typedef struct HeapNode HeapNode;
 struct HeapNode {
     unsigned int key,size;
@@ -21,7 +19,7 @@ typedef unsigned int (near pascal *HeapWordHook)(unsigned int value);
 typedef void (near pascal *HeapMoveCallback)(HeapNode near *node,unsigned int new_key);
 struct HeapControl {
     unsigned int leading_fields[2];
-    unsigned char bank_number,bank_flags;   /* +04h: bank number; +05h flags: 1 allocating for a 400h node;
+    unsigned char bank_number,bank_flags;   /* +04h: bank number; +05h flags: 1 allocating for a NODE_OVERLAY node;
                                                2 set with 4, no reader; 4 bank 0; 40h overlay reserve short;
                                                80h swap bank */
     unsigned int round_mask,unit_size,program_segment;  /* +06h: unit_size - 1; +08h: bytes per unit
@@ -33,17 +31,16 @@ struct HeapControl {
     HeapNode near *free_cursor;
     unsigned int descriptor_base,bank_adjustment;   /* +1Eh: the descriptor table's offset in
                                                        this bank's DS (node index 0) */
-    HeapWordHook hook_22;   /* +22h: near pascal one-word hook (RH_HEAP_DISPATCH op 0; no caller seen) */
-    HeapNodeHook hook_24;   /* +24h: near pascal hook taking a node (HPFREETG, RHAPI, RH_HEAP_DISPATCH op 1);
-                               returns unsigned only because the dispatcher passes AX back, which
-                               every caller ignores */
-    HeapHook hook_26;   /* +26h: near pascal hook; HPDESC calls it with -1 */
-    HeapMoveCallback hook_28;   /* +28h: near pascal (node, key) hook (RH_HEAP_DISPATCH op 2) */
-    HeapMoveCallback hook_2a;   /* +2Ah: near pascal (node, key) hook, as move_node_2c */
-    HeapMoveCallback move_node_2c,move_node_2e;
+    /* The bank's own routines (CALL_BANK_HOOK calls allocate, release, write and read): */
+    HeapWordHook allocate_node;     /* +22h: a node for so many bytes, or 0 */
+    HeapNodeHook release_node;      /* +24h: its result is not used; CALL_BANK_HOOK passes AX on */
+    HeapHook find_free_node;        /* +26h: make room for so many units; -1 compacts the whole bank */
+    HeapMoveCallback write_node;    /* +28h: from a segment into the bank */
+    HeapMoveCallback read_node;     /* +2Ah: from the bank to a segment */
+    HeapMoveCallback move_node_lower,move_node_higher;  /* +2Ch, +2Eh: within the bank */
     unsigned int page_segment;
     unsigned int page_size;
-    unsigned int overlay_size,overlay_reserve,tagged_size;  /* +34h: size of the nodes flagged 400h
+    unsigned int overlay_size,overlay_reserve,tagged_size;  /* +34h: size of the nodes flagged NODE_OVERLAY
                                                                (overlay code); +36h: the part of it
                                                                kept in reserve (SET_MEMORY_LIMIT) */
     HeapNode near *descriptor_block,*descriptor_head;
@@ -51,7 +48,6 @@ struct HeapControl {
     unsigned int tracked_nodes,tracked_size;
 };
 extern struct HeapControl ACTIVE_HEAP;
-/* Observed word at +14h beyond the common 20-byte node prefix: the node's
-   handle in another bank (HPRELND, RHAPI). */
+/* A node with a copy in another bank: +14h has the copy's node (HPRELND.C, RHAPI.C). */
 struct HeapReleaseNode { HeapNode prefix; unsigned int bank_handle; };
 #endif

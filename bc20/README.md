@@ -1,13 +1,32 @@
 # Borland C++ 2.0 (1991)
 
 Every command-line program of Borland C++ 2.0, recovered as source that rebuilds it byte for byte with
-Borland's own tools. One directory per program. The shared tooling is [`../scripts/`](../scripts/) and
+Borland's own tools, and most of the IDE's and the debugger's programs. One directory per program. The shared tooling is [`../scripts/`](../scripts/) and
 [Exhume](https://github.com/abedegno/Exhume) (`../exhume`); the toolchains are installed in
 `../toolchains` ([../docs/SETUP.md](../docs/SETUP.md)).
 
 Each directory has its own README, with its status, how to build it and what the code shows, and a
-`make check` that rebuilds the program and compares it with the original. The bugs found in
-Borland's code are listed in [FINDINGS.md](FINDINGS.md).
+`make check` that rebuilds the program and compares it with the original (the compiler has a command of its own,
+see [bcc/](bcc/)). The bugs found in Borland's code are listed in [FINDINGS.md](FINDINGS.md), every file of the
+disks in [COVERAGE.md](COVERAGE.md).
+
+**To change a program**, edit its `src/` and run `make check` again. It compiles and links as before, and then says
+that the program differs from the original. The new program is left in the directory's `build/`; the README there or the last
+line says where. The compiler has another build for changes, the [modding build](bcc/docs/MODDING.md).
+
+## Words used in these READMEs
+
+| | |
+|---|---|
+| byte-identical | the file that the build makes is the original, byte for byte: the SHA-256 is the same |
+| match | a source matches when it compiles to the original's bytes, but for the addresses that the linker fills in. These are checked by themselves ("verify") |
+| DGROUP | the segment with the program's near data: `_DATA` (variables with a value), `_BSS` (without one), and often the stack |
+| fixup, relocation | a place in an object file that the linker fills in; a segment address in an `.EXE` that DOS changes when it loads the program |
+| overlay, stub | code that is loaded from the file only when it is called; the small resident piece through which it is called (Borland's overlay manager is named VROOMM) |
+| changed compiler | some programs were built with a compiler that Borland did not sell. The build changes a few bytes of a released one to get its rules |
+| `match:` | a comment at a form of the source that is there only because the bytes need it |
+| `bug:` | a comment at a mistake of Borland's |
+| padded build | a build with extra bytes put in, to show that the program still works when things move |
 
 ## The compiler
 
@@ -52,7 +71,7 @@ Borland's code are listed in [FINDINGS.md](FINDINGS.md).
 
 The integrated environment (`BC.EXE`), Turbo Debugger, Turbo Profiler and the Windows tools are
 also on the Borland C++ 2.0 disks. Their smaller programs
-and Turbo Debugger and Turbo Profiler for DOS are done; `BC.EXE` is not. `HC`, `RC` and `RCPP` are Microsoft's, `WRT` is not
+and Turbo Debugger and Turbo Profiler for DOS and for Windows are done. The IDE is in work (`BC.EXE`, and `BCX.OVY` for protected mode). `HC`, `RC` and `RCPP` are Microsoft's, `WRT` is not
 Borland's either, and `UNZIP` is PKWARE's:
 
 | Directory | Program | Status |
@@ -87,6 +106,12 @@ Borland's either, and `UNZIP` is PKWARE's:
 | [`tfremote/`](tfremote/) | `TFREMOTE.EXE`, the same for Turbo Profiler | Complete: one source with `TDREMOTE`, byte-identical in the same way |
 | [`td/`](td/) | `TD.EXE`, Turbo Debugger 2.51 | Complete: C and assembler, byte-identical, 433,008 bytes, with the same changed compiler as `tdstrip` |
 | [`tprof/`](tprof/) | `TPROF.EXE`, Turbo Profiler 1.11 | Complete: one source with `td`, byte-identical, 331,104 bytes |
+| [`tdinst/`](tdinst/) | `TDINST.EXE`, which changes the settings of Turbo Debugger | Complete: C, one source with `td`, byte-identical, with the same changed compiler |
+| [`tfinst/`](tfinst/) | `TFINST.EXE`, the same for Turbo Profiler | Complete: one source with `TDINST`, byte-identical; `make check` in `tdinst` builds both |
+| [`tdw/`](tdw/) | `TDW.EXE`, Turbo Debugger for Windows | Complete: C, one source with `td`, byte-identical, but only with Borland C++ 2.0's compiler changed: again one that was not released |
+| [`td286/`](td286/) | `TD286.EXE`, Turbo Debugger in the 286's protected mode | Partly: one source with `td`, and the file comes out byte-identical, but A.I. Architects' driver and kernel in it are taken from the original |
+| [`bc/`](bc/) | `BC.EXE`, the IDE | In work: `make trial` links it; a few parts are still taken from the original, and the result differs in a few bytes |
+| [`bcx/`](bcx/) | `BCX.OVY`, the IDE in protected mode | In work: one source with `bc`; checked source by source |
 | [`bcinst/`](bcinst/) | `BCINST.EXE`, which changes the settings of the IDE | Complete: Turbo Pascal 5.5 and TASM, byte-identical, 110,608 bytes |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
@@ -96,11 +121,13 @@ Borland's either, and `UNZIP` is PKWARE's:
 |---|---|---|
 | [`rtl/`](rtl/) | the run-time libraries: C, C++, iostreams, maths, emulator, overlay manager, graphics, and the four for Windows (`CWINS`, `CWINC`, `CWINM`, `CWINL.LIB`) | Complete: every module as source; the library files rebuild byte-identical, but `OVERLAY.LIB` and `GRAPHICS.LIB`, which link the same |
 | [`rtl/src/`](rtl/) | the run-time library Borland linked its own 1990-91 utilities with | The modules no released library has, as C (used by `bc20/tlib` and `bc20/make`) |
+| [`bgi/`](bgi/) | the six graphics drivers, `CGA.BGI` to `IBM8514.BGI` | Complete: TASM, byte-identical |
+| [`tools/`](tools/) | the scripts that several of these projects share | |
 | [`port/`](port/) | `BCC.EXE` as a native compiler and library, for decompiling Borland-built games | Complete: every function checked against BCC.EXE; 1874 of 1880 corpus compiles identical; native binaries and a library |
 
 ## The compiler at a glance
 
-- **299 sources** in 15 subsystem directories: 265 C files (Borland C++ 2.0 and Turbo C 2.01)
+- **299 sources** in 15 subsystem directories: 266 C files (Borland C++ 2.0 and Turbo C 2.01)
   and 33 hand-written TASM modules. The original's own split into compiled C and hand-written
   assembly is kept: assembly was never forced into C, and compiled code was never left as
   assembly.

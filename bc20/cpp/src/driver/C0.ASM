@@ -1,20 +1,19 @@
 ; /* target: C0 */
 ; /* opts: /ml */
 ;
-; CPP.EXE module C0 (image 0x0..0x1F4, frame 0000h), hand-written assembly: the
-; start-up code. A smaller variant of BCC.EXE's driver/C0.ASM (same author, same
+; The start-up code, hand-written assembly. A smaller variant of BCC.EXE's driver/C0.ASM (same author, same
 ; command-line splitting, same INT dispatch table idea):
-;   0000  CPP_START: the program entry (MZ entry 0000:0000). Moves SS:SP to DGROUP:9030h
-;         (the header's 19AD:1800 is the same address), fills the DGROUP start-up words
+;   0000  CPP_START: the program entry. Moves SS:SP to DGROUP:9030h
+;         (the header's SS:SP is the same address), fills the DGROUP start-up words
 ;         from the PSP and the far data segment, copies the command tail onto the stack,
-;         clears the BSS, splits the tail into argv and calls main (0034:002B).
+;         clears the BSS, splits the tail into argv and calls main.
 ;   00B1  _exit: cdecl exit(status). Puts back INT 18h if main hooked it, then
 ;         int 21h AH=4Ch with the status at [bp+4].
 ;   00CC  C0_INT_DISPATCH_HANDLER: an INT handler dispatching through HANDLER_TABLE by
 ;         the byte after the caller's INT instruction (installed as INT 18h by main).
 ;   00F0  HANDLER_TABLE (128 words, 9090h until filled).
 ;   01F0  retf / int 40h / retf stubs.
-; CPP.EXE edit (against BCC's C0.ASM): no DOS-extender probe (int 21h E800h/E802h), no
+; Differences from bcc's C0.ASM: no DOS-extender probe (int 21h E800h/E802h), no
 ; program path in argv (DOS 3+ environment scan), no second move of SS and no stack
 ; clear; SS:SP is set first. The start-up words are at DGROUP 0Eh..21h instead of
 ; 04h..1Dh, and the heap words are set from the far data segment (the paragraph after
@@ -24,18 +23,18 @@
 ; (es:[16h] etc.); SP's start, 9030h, is the end of DGROUP (the stack's top).
 ; Borland's own C0.ASM (toolchains/BC20/STARTUP, TC101/STARTUP) has no in-line
 ; command-line splitting and no INT 18h restore, so the local labels below have
-; no genuine names: they are descriptive (inferred).
+; no names of Borland's: they are ours.
 		locals
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
-		extrn	SAVED_INT18_VECTOR:dword	; DS:574C, set by main
+		extrn	SAVED_INT18_VECTOR:dword	; set by main
 _DATA		ends
 _BSS		segment word public 'BSS'
 _BSS		ends
 		extrn	_main:far
-		; The cleared area runs from the BSS's first variable (DS:5744, ERROR_COUNT,
-		; which BCC's C0 calls BSS_START) to BSS_CLEAR_END (DS:782A).
+		; The cleared area runs from the BSS's first variable (ERROR_COUNT,
+		; which BCC's C0 calls BSS_START) to BSS_CLEAR_END.
 		extrn	ERROR_COUNT:byte,BSS_CLEAR_END:byte
 CODE0		segment byte public 'CODE'
 		assume	cs:CODE0
@@ -198,7 +197,7 @@ HANDLER_TABLE	label	word		; 00F0: 128 words filled at run time; the handler
 ; 01F0 C0_EMPTY_FAR_HOOK: far, does nothing; followed by an unreferenced
 ; int 40h / retf pair.
 C0_EMPTY_FAR_HOOK label far		; 01F0: an empty far routine; the far data segment's
-					; callback slot at 1B2D:0076 points here (name: descriptive)
+					; callback slot at 1B2D:0076 points here (the name is ours)
 		retf			; 01F0
 		int	40h
 		retf

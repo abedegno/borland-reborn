@@ -7,16 +7,14 @@
 /* Overview: called with DS = a bank's heap segment.  A slack figure is built from the
    bank's own words (overlay_size added) and, for bank 0, from the extender's second heap
    segment (DS:06E0 of the program's data) with the reserve overlay_reserve taken off.  If the
-   result is negative flag 40h is set on the bank (and the free size is reduced by
-   the shortfall unless flag 1 is set); otherwise flag 40h is cleared.  Returns the
+   result is negative flag NODE_DISCARDABLE is set on the bank (and the free size is reduced by
+   the shortfall unless flag 1 is set); otherwise flag NODE_DISCARDABLE is cleared.  Returns the
    bank's free_size (plus the shortfall in the first case).  Static copy of the
    program's DS lives in HEAP_PROGRAM_DS (in the code segment). */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
 extern unsigned int far HEAP_PROGRAM_DS;
-extern unsigned int HEAP_SEGMENT_6DE;   /* program DS:06DE */
-extern unsigned int HEAP_SEGMENT_6E0;   /* program DS:06E0 */
 
 unsigned long near pascal RH_BANK_FREE_SPACE(void)
 {
@@ -24,8 +22,8 @@ unsigned long near pascal RH_BANK_FREE_SPACE(void)
     asm push ds;
     if(ACTIVE_HEAP.bank_number==0) {
         asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
-        if(HEAP_SEGMENT_6E0!=0) {
-            _DS=HEAP_SEGMENT_6E0;
+        if(HEAP_DESCRIPTOR_SEGMENTS[1]!=0) {
+            _DS=HEAP_DESCRIPTOR_SEGMENTS[1];
             space=ACTIVE_HEAP.free_size+ACTIVE_HEAP.overlay_size-ACTIVE_HEAP.overlay_reserve;
         }
         else
@@ -33,7 +31,7 @@ unsigned long near pascal RH_BANK_FREE_SPACE(void)
     }
     else {
         asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
-        _DS=HEAP_SEGMENT_6DE;
+        _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
         space=ACTIVE_HEAP.free_size+ACTIVE_HEAP.overlay_size-ACTIVE_HEAP.overlay_reserve;
     }
     asm pop ds;

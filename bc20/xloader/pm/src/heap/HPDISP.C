@@ -1,21 +1,21 @@
 /* target: PM_HPDISP */
 /* opts: -mm -G -O -Z -p -r- -a -1 -B */
-/* Role: far-memory heap: RH_HEAP_DISPATCH calls a bank's operation, RH_UPDATE_NODE_ADDRESS
-   reports a node's address, BCC_POOL_RESOLVE_WORD finds a handle's node and bank. Entry
-   points: RH_HEAP_DISPATCH, RH_UPDATE_NODE_ADDRESS, BCC_POOL_RESOLVE_WORD. Map of all
+/* Role: far-memory heap: CALL_BANK_HOOK calls a bank's operation, RH_UPDATE_NODE_ADDRESS
+   reports a node's address, RESOLVE_HANDLE finds a handle's node and bank. Entry
+   points: CALL_BANK_HOOK, RH_UPDATE_NODE_ADDRESS, RESOLVE_HANDLE. Map of all
    sources: docs/SOURCE-MAP.md. */
 /* Overview: the three low-level links between handles, nodes and banks (see
    HEAPMAIN.C's overview), used all over the heap.  A handle word is either a
    block's segment (bank 0, block in conventional memory) or a descriptor
    index (any bank).  RH_UPDATE_NODE_ADDRESS writes a node's current handle
-   into the owner's word; BCC_POOL_RESOLVE_WORD reads a handle back into a
-   bank number and a node offset valid in that bank's DS; RH_HEAP_DISPATCH
+   into the owner's word; RESOLVE_HANDLE reads a handle back into a
+   bank number and a node offset valid in that bank's DS; CALL_BANK_HOOK
    calls a hook of another bank and returns to the caller's bank.  The
    detailed notes follow. */
 /* CODE_2:2DDE..2F09: three small heap helpers, BC 2.0 C with register
    pseudo-variables and inline asm (written in the run-time's .CAS style).
    -a word-aligns the dispatcher's jump table with a 0 byte, as the original.
-   RH_HEAP_DISPATCH(bank, operation, first, second), cdecl: calls one of the
+   CALL_BANK_HOOK(bank, operation, first, second), cdecl: calls one of the
      hooks of descriptor bank `bank' (0: +22h, 1: +24h, which takes a node,
      2 and 3: the (node, key) hooks +28h and +2Ah) with that bank in DS, and
      returns the hook's result for 0 and 1, else 0.  A bank whose segment is
@@ -24,14 +24,14 @@
      result=0 themselves; BCC tail-merges those stores into the original's
      jumps.  FP_SEG(&SWAP_GROW_FILE_ALLOWED) is DGROUP as an immediate.
    Protected mode (PM_HPDISP): second is a 32-bit key (pushed high word
-     first); the dispatcher also saves DGROUP's HEAP_SAVED_TOP_KEY at entry,
+     first); the dispatcher also saves DGROUP's HEAP_ACTIVE_SEGMENT at entry,
      stores HEAP_DESCRIPTOR_SEGMENTS[bank] there for banks 0 and 1, and puts
      the saved word back at restore; the epilogue is `leave` (186 code, -1).
    In BCC.EXE, RH_UPDATE_NODE_ADDRESS(node, mode), pascal: stores the node's handle at
      its output pointer: with mode & 2 the descriptor index
      (node - ACTIVE_HEAP.descriptor_base) / 22, else the node's segment (its key),
      and then the node's offset at +0Eh of the paragraph below that segment.
-   In BCC.EXE, BCC_POOL_RESOLVE_WORD(handle, far *offset), pascal: the reverse.  A handle
+   In BCC.EXE, RESOLVE_HANDLE(handle, far *offset), pascal: the reverse.  A handle
      of 1000h or more is a segment: its node offset is at +0Eh of the
      paragraph below, in bank 0.  A smaller handle indexes the 22-byte
      descriptors of bank 0 from 1E0h; byte +13h of the descriptor gives the
@@ -46,7 +46,7 @@ extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 
 /* Call hook `operation' (0 allocate, 1 release, 2 write in, 3 read out) of
    bank `bank' with that bank in DS; see the notes above. */
-unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operation,
+unsigned int near cdecl CALL_BANK_HOOK(unsigned int bank,unsigned int operation,
     unsigned int first,unsigned long second)
 {
     unsigned int result;
@@ -59,15 +59,15 @@ unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operatio
         caller=ACTIVE_HEAP.bank_number;
         _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
     }
-    /* Protected mode only: the DGROUP word HEAP_SAVED_TOP_KEY is saved here and
+    /* Protected mode only: the DGROUP word HEAP_ACTIVE_SEGMENT is saved here and
        put back at restore.  Its address (06D8h here) is inferred from the
        layout: BCC.EXE has it at 06C4h and the PM build is 14h higher there.
        What the word means for the dispatcher is not known. */
-    saved_top=HEAP_SAVED_TOP_KEY;
+    saved_top=HEAP_ACTIVE_SEGMENT;
     if(HEAP_DESCRIPTOR_SEGMENTS[bank]) {
         /* Protected mode only: banks 0 and 1 leave their segment in that word
            while the hook runs. */
-        if(bank==0 || bank==1) HEAP_SAVED_TOP_KEY=HEAP_DESCRIPTOR_SEGMENTS[bank];
+        if(bank==0 || bank==1) HEAP_ACTIVE_SEGMENT=HEAP_DESCRIPTOR_SEGMENTS[bank];
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
         /* Protected mode only: the hooks of operations 0, 2 and 3 are called with inline asm
            (push the arguments, call through the bank's table), as the original; this makes BCC
@@ -75,7 +75,7 @@ unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operatio
            shortens the jmp) and the jump table is padded.  Operation 1 stays C. */
         switch(operation) {
         case 0: asm push word ptr first; asm call word ptr ds:[26h]; result=_AX; goto restore;
-        case 1: result=ACTIVE_HEAP.hook_24((HeapNode near *)first); goto restore;
+        case 1: result=ACTIVE_HEAP.release_node((HeapNode near *)first); goto restore;
         case 2: asm push word ptr first; asm push word ptr second+2; asm push word ptr second; asm call word ptr ds:[2ch]; result=0; goto restore;
         case 3: asm push word ptr first; asm push word ptr second+2; asm push word ptr second; asm call word ptr ds:[2eh]; result=0; goto restore;
         }
@@ -83,7 +83,7 @@ unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operatio
     }
 restore:
     _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
-    HEAP_SAVED_TOP_KEY=saved_top;
+    HEAP_ACTIVE_SEGMENT=saved_top;
     if(caller!=0xFF) _DS=HEAP_DESCRIPTOR_SEGMENTS[caller];
     return result;
 }
@@ -173,7 +173,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
 /* Documented exception: the bank is left in AX (_AX&=7) and the function falls off its end.
    Resolve a handle: store the node's offset through offset and return the bank (the
    low bits of its shadow record). */
-unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset)
+unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,unsigned int far *offset)
 {
     if(handle<0x1000) handle=handle*8+0x1007;
     _ES=DESCRIPTOR_SHADOW_ALIAS;

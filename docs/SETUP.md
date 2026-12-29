@@ -12,7 +12,7 @@ Borland's. Expect about 20 minutes, most of it the DOS emulator assembling and c
 | DOSBox-X | runs Borland's DOS compiler, assembler and linker | `brew install --cask dosbox-x`, `apt install dosbox-x`, dosbox-x.com |
 | 7-Zip | unpacks the WinWorld archives | `brew install p7zip`, `apt install p7zip-full` |
 | mtools | reads files off the floppy images | `brew install mtools`, `apt install mtools` |
-| QEMU (optional) | runs TKERNEL, BCCX and TLINKX for their padded-build tests | `brew install qemu`, `apt install qemu-system-x86` |
+| QEMU (optional) | runs TKERNEL, BCCX and TLINKX for their padded-build tests, and Turbo Debugger's tests | `brew install qemu`, `apt install qemu-system-x86` |
 | unzip | unpacks Borland's disk archives | usually preinstalled |
 
 Tested on macOS (Apple silicon) and Linux. Windows users can use WSL.
@@ -31,22 +31,29 @@ submodule. If you cloned without `--recurse-submodules`, run `git submodule upda
 
 ## 3. Download the original Borland programs
 
-The build needs two Borland products. Neither is included in this repository (see
-[NOTICE.md](../NOTICE.md)). Both are on [WinWorld](https://winworldpc.com), which preserves
+The compiler (`bc20/bcc`) and the preprocessor (`bc20/cpp`) need two Borland products, the first two of this
+table. **Install Turbo C++ 1.01 as well when you want to build anything else:** the build scripts of most
+other directories stop without it ("no toolchains with TC101 and BC20/LIB"), also where the README there names only
+Borland C++ 2.0. None of the
+products is included in this repository (see [NOTICE.md](../NOTICE.md)). They are on [WinWorld](https://winworldpc.com), which preserves
 historic software:
 
 | Product | WinWorld page | Download to pick | Size |
 |---|---|---|---|
 | Borland C++ 2.0 (DOS) | [winworldpc.com/product/borland-c/20](https://winworldpc.com/product/borland-c/20) | **Borland CPP 2.0 (1991) (3.5-720k)**: eleven 3.5" 720 KB floppy images | 12 MB |
 | Borland Turbo C 2.01 | [winworldpc.com/product/borland-turbo-c/2x](https://winworldpc.com/product/borland-turbo-c/2x) | **Borland Turbo C 2.01 (1989) (3.5-720k)**: three 3.5" 720 KB floppy images | 3 MB |
-| Borland Turbo C++ 1.01 (only for the utilities: `bc20/touch`) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Turbo C++ 1.01 (3.5)**: four 3.5" 720 KB floppy images | 3 MB |
-| Borland Turbo C++ 1.00 (for `bc20/tdump` and most of Turbo Debugger's small programs) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Borland Turbo CPP 1.00 (5.25-360k)**: eight 5.25" 360 KB floppy images | 3 MB |
-| Turbo Assembler 1.01 (optional: for `bc20/rtl/tools/overlay101.py`) | [winworldpc.com/product/turbo-assembler/1x](https://winworldpc.com/product/turbo-assembler/1x) | **Borland Turbo Assembler 1.01 (5.25-360k)**: two 5.25" 360 KB floppy images | 1 MB |
-| Turbo Pascal 5.5 (only for `bc20/tdmem` and `bc20/tddev`) | [winworldpc.com/product/turbo-pascal/5x](https://winworldpc.com/product/turbo-pascal/5x) | **Turbo Pascal 5.5 (5.25)** | 1 MB |
+| Borland Turbo C++ 1.01 (for most directories, but not for `bc20/bcc`, `bc20/cpp` and `bc20/port`) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Turbo C++ 1.01 (3.5)**: four 3.5" 720 KB floppy images | 3 MB |
+| Borland Turbo C++ 1.00 (for `bc20/tdump`, Turbo Debugger, Turbo Profiler and most of their small programs) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Borland Turbo CPP 1.00 (5.25-360k)**: eight 5.25" 360 KB floppy images | 3 MB |
+| Turbo Assembler 1.01 (optional: for `bc20/rtl/tools/overlay101.py` and the library of `bc20/td286`) | [winworldpc.com/product/turbo-assembler/1x](https://winworldpc.com/product/turbo-assembler/1x) | **Borland Turbo Assembler 1.01 (5.25-360k)**: two 5.25" 360 KB floppy images | 1 MB |
+| Turbo Pascal 5.5 (only for `bc20/tdmem`, `bc20/tddev` and `bc20/bcinst`) | [winworldpc.com/product/turbo-pascal/5x](https://winworldpc.com/product/turbo-pascal/5x) | **Turbo Pascal 5.5 (5.25)** | 1 MB |
 | Turbo Pascal 6.0 (only for `bc20/tdmap` and `bc20/tdpack`) | [winworldpc.com/product/turbo-pascal/6x](https://winworldpc.com/product/turbo-pascal/6x) | **Borland Turbo Pascal 6.0 (10-23-1990) (3.5-720k)** | 2 MB |
 | Borland C++ 3.0 (optional: its DPMI host, for `bc20/tasmx`'s padded-build test) | [winworldpc.com/product/borland-c/30](https://winworldpc.com/product/borland-c/30) | **Borland CPP 3.0 (3.5-1.44mb)**: eight 3.5" 1.44 MB floppy images | 10 MB |
 
-The padded-build tests of `bc20/tkernel` and `bc20/xloader` run in QEMU, which starts from the
+`bc20/emstest` needs Turbo Pascal 3.02A, which the setup script does not install:
+[its README](../bc20/emstest/README.md) says where to put it.
+
+The padded-build tests (builds with bytes put in, to show that a program may change its size) of
+`bc20/tkernel` and `bc20/xloader`, and the tests of Turbo Debugger in `bc20/td/tests`, run in QEMU, which starts from the
 boot floppy of FreeDOS 1.3 (free software): `FD13-FloppyEdition.zip`, 21 MB, from
 [freedos.org](https://www.freedos.org/download/).
 
@@ -57,9 +64,9 @@ so a wrong set is caught at once. WinWorld gives the Turbo C 2.01 set's SHA-1 as
 `38be5268aed873fbecea89843c79553ae77f19da`.
 
 Borland C++ 2.0 provides the compiler `BCC.EXE` that is rebuilt, and the Borland C++ 2.0
-compiler, TASM 2.51 and TLINK 4.0 that rebuild it. Turbo C 2.01 compiled 29 of BCC.EXE's
-run-time library modules, so they are recompiled with it. Borland built the Borland C++ 2.0
-utilities (TOUCH and the others) with Turbo C++ 1.01, so their directories need that too.
+compiler, TASM 2.51 and TLINK 4.0 that rebuild it. Turbo C 2.01 compiled 28 of BCC.EXE's
+run-time library modules, so they are recompiled with it. Turbo C++ 1.01 compiled TOUCH, and many
+other utilities have modules of its library.
 
 ## 4. Install the toolchains
 
@@ -100,7 +107,7 @@ Borland's program. This step makes them on your machine from your own verified `
 - `groupobj/`: the link-group sources assembled with TASM;
 - `linktest/`: small objects used to read TLINK's behaviour.
 
-It takes about 10 minutes and checks every object it makes.
+It takes from less than a minute to 10 minutes, depending on the computer, and checks every object it makes.
 
 ## 6. Build and verify everything
 
@@ -110,7 +117,7 @@ It takes about 10 minutes and checks every object it makes.
 
 The gate:
 
-1. compiles all 298 sources in DOS with the original compiler and assembler;
+1. compiles all 299 sources in DOS with the original compiler and assembler;
 2. compares every function with the original executable, byte for byte (`match`);
 3. checks what that comparison cannot see: every relocation target, public name, data and
    BSS layout (`verify`);
@@ -120,8 +127,8 @@ The gate:
 A run ends with:
 
 ```
-pass  match + verify             298/298 sources
-pass  symbols.tsv from scratch   2630 names
+pass  match + verify             299/299 sources
+pass  symbols.tsv from scratch   2761 names
 pass  exact link                 byte-identical to the original
 
 CHECK PASSED

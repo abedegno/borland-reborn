@@ -1,8 +1,7 @@
 /* target: CPPIFEXP */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module CPPIFEXP (image 0xB39D..0xB465, frame 0B39h): source taken unchanged
-   from the BCC.EXE reconstruction (bc20/bcc/src/preproc/CPPIFEXP.C), less
-   one function (see the end); the code of the rest is the same in both programs. */
+/* The same file as bcc's src/preproc/CPPIFEXP.C, without CPP_FIND_FUNCTION, which
+   CPP.EXE does not have. "CPP.EXE:" marks the other differences. */
 /* Role: preprocessor: evaluates the constant expression of #if and #elif. Entry point:
    CPP_EVAL_PP_CONDITION. */
 /* Overview: CPP_EVAL_PP_CONDITION evaluates the expression of an #if or #elif with
@@ -30,7 +29,7 @@
 int far pascal CPP_EVAL_PP_CONDITION(void)
 {
     unsigned char saved_mode;
-    struct C24Token saved;
+    struct TokenRecord saved;
     register unsigned int expression;
     saved_mode=RECORDING_TOKENS;
     MACRO_MODE=1;
@@ -55,6 +54,6 @@ int far pascal CPP_EVAL_PP_CONDITION(void)
     return 0;
 }
 
-/* CPP.EXE edit: BCC's CPP_FIND_FUNCTION (#pragma startup/exit lookup) is not in
+/* CPP.EXE: BCC's CPP_FIND_FUNCTION (#pragma startup/exit lookup) is not in
    CPP.EXE, whose module ends with CPP_EVAL_PP_CONDITION (the next segment, SIMPLIFY,
-   starts right after it at image 0xB465); a preprocessor has no functions to look up. */
+   starts right after it at); a preprocessor has no functions to look up. */

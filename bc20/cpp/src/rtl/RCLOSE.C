@@ -1,8 +1,7 @@
 /* target: RCLOSE */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RCLOSE (1178:0007..0025): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RCLOSE.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RCLOSE.C. */
 /* Role: run-time library. Entry points: RTL_CLOSE. */
 /* Overview: the C library's _close (or close): closes a DOS file handle.
    Used by the output file code (RFILEIO.C) and by the input and driver
@@ -14,7 +13,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_CLOSE(register int handle)
 {
@@ -22,7 +21,7 @@ int far pascal RTL_CLOSE(register int handle)
     asm mov ah,3Eh
     asm int 21h
     asm jnc closed
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 closed:
     return 0;

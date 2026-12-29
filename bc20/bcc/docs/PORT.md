@@ -141,7 +141,7 @@ object files needs no expanded memory, overlays, interrupt handlers or precompil
 - **Run-time library helpers in TASM:** long multiply, divide and shifts, block copy and
   fill, the stack check, `ltoa` (RAHELP, RCOPY, RDIV, RLMUL, RLSHL, RLSHR, RLTOA, RMSET0,
   RSHAR, RSTACK, ULDIV10). On a host the C compiler does these itself.
-- **The rest of the run-time library** is Turbo C 2.01's (29 modules marked `compiler:
+- **The rest of the run-time library** is Turbo C 2.01's (28 modules marked `compiler:
   TC201`). Host libc can replace most of it, but not where the output depends on the
   exact behaviour: number formatting in assembly listings, and `strcmp`'s sign (FINDINGS).
 

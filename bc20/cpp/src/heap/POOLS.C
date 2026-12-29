@@ -4,9 +4,7 @@
    before the run-time library modules' (it was linked before them), yet its code lies after
    them, starting on a paragraph: TLINK lays out a class after the classes it met earlier.
    The class name itself is not in the EXE. */
-/* CPP.EXE module POOLS (1214:0007..1214:0158, image 0x12147..0x12298): source taken
-   unchanged from the BCC.EXE reconstruction (bc20/bcc/src/heap/POOLS.C);
-   its code is the same in both programs. */
+/* The same file as bcc's src/heap/POOLS.C; its code is the same in both programs. */
 /* Role: memory: growable near pools (segment, capacity, used, free list): allocate, reuse,
    free, trim; reports compiler table limit. Entry points: POOL_ALLOC_REUSE, POOL_FREE_ITEM,
    POOL_ALLOC, POOL_TRIM, POOL_SET_USED. */
@@ -29,7 +27,7 @@
 #include "RTL.H"
 #include "MSG.H"
 
-/* ---- POOL_ALLOC_REUSE (1214:0007) ---- */
+/* ---- POOL_ALLOC_REUSE ---- */
 unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int size);
 /* A pool is four words: segment, capacity, bytes used, free-list head. */
 
@@ -46,7 +44,7 @@ unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *pool,unsigned int siz
     return POOL_ALLOC(pool,size);
 }
 
-/* ---- POOL_FREE_ITEM (1214:003D) ---- */
+/* ---- POOL_FREE_ITEM ---- */
 /* Put item on pool's free list. */
 void far pascal POOL_FREE_ITEM(unsigned int far *pool,register unsigned int item)
 {
@@ -54,11 +52,11 @@ void far pascal POOL_FREE_ITEM(unsigned int far *pool,register unsigned int item
     pool[3]=item;
 }
 
-/* ---- POOL_ALLOC (1214:005D) ---- */
+/* ---- POOL_ALLOC ---- */
 extern void far pascal RESIZE_POOL_BLOCK(unsigned int far *,unsigned int);
 
 /* -G: the original pops the REPORT_FATAL argument with inc sp; inc sp
-   (1214:0090) and allocates its local with dec sp; dec sp (1214:0060). */
+   and allocates its local with dec sp; dec sp. */
 #pragma option -G
 /* Take size bytes at the end of pool, growing its block when the capacity
    is too small; returns their offset.  Fatal when the pool would reach 64K. */
@@ -100,7 +98,7 @@ unsigned int far pascal POOL_ALLOC(unsigned int far *pool,register unsigned int 
 }
 #pragma option -G-
 
-/* ---- POOL_TRIM (1214:00EC) ---- */
+/* ---- POOL_TRIM ---- */
 
 /* Shrink pool's block to the bytes used plus size spare bytes, when it is
    bigger. */
@@ -115,7 +113,7 @@ void far pascal POOL_TRIM(unsigned int far *pool,unsigned int size)
     }
 }
 
-/* ---- POOL_SET_USED (1214:0117) ---- */
+/* ---- POOL_SET_USED ---- */
 
 /* Set the bytes used of pool to size, first growing the block to size
    rounded up to 256 bytes when it is too small. */

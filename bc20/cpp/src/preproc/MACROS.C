@@ -1,8 +1,6 @@
 /* target: MACROS */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module MACROS (image 0xA040..0xA35D, frame 0A04h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/preproc/MACROS.C), with one edit
-   (see CPP_BEGIN_OUTPUT); otherwise its code is the same in both programs. */
+/* The same file as bcc's src/preproc/MACROS.C. "CPP.EXE:" marks what is different. */
 /* Role: preprocessor: macro table; define (warns on incompatible redefinition), undefine,
    test if defined, and find a name in a macro's parameter list. Entry points: MACRO_DEFINE,
    MACRO_REMOVE, MACRO_DEFINED, BCC_SYMBOL_CURRENT_TEST, MACRO_LOOKUP. */
@@ -24,11 +22,12 @@
    defined() and #ifdef, CLASSIFY_IDENTIFIER (LEXER.C) for each name
    scanned, and LEX_READ for parameter names in a #define body. */
 #include "MACROS.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
-/* CPP.EXE edit: CPP.EXE has no back-end hook table; MACRO_DEFINED calls the session
-   code's CPP_BEGIN_OUTPUT (INITPOOL module, CPP 05D4:00E5) directly, where BCC calls
-   through BEGIN_BACKEND_OUTPUT_HOOK (call far 9A in CPP.EXE, call dword ptr in BCC.EXE). */
+/* CPP.EXE has no back-end hook table; MACRO_DEFINED calls the session code's CPP_BEGIN_OUTPUT
+   (INITPOOL module) directly, where BCC calls through BEGIN_BACKEND_OUTPUT_HOOK (call far 9A in
+   CPP.EXE, call dword ptr in BCC.EXE). */
 extern void far pascal CPP_BEGIN_OUTPUT(void);
 /* Size in bytes of the parameter name list at offset in POOL_A, including
    its final empty string; 0 when not in strict ANSI mode, so the names are
@@ -37,7 +36,7 @@ static unsigned int near pascal BCC_PACKED_LIST_LENGTH(unsigned int offset)
 {
     unsigned int length;
     register unsigned int cursor=offset,total;
-    if(LANGUAGE_MODE!=1) return 0;
+    if(LANGUAGE_MODE!=LANG_ANSI) return 0;
     total=1;
     while(AT_B(POOL_A,cursor)!=0) {
         length=STRING_LENGTH((char far *)MK_FP(POOL_A,cursor))+1;

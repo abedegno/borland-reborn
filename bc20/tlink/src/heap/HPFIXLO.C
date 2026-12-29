@@ -7,12 +7,13 @@
    between chain_head and head).  A free hole of the right size among them
    is used first; otherwise space is reclaimed if needed, free space is
    gathered at the low end of the movable area, and head moves past the new
-   block so it joins the fixed region.  The caller sets flag 8.  Used by
-   RH_NEWPAGE and ALLOC_BANK0_NODE.  Returns the node, or 0. */
+   block so it joins the fixed region.  The caller sets flag NODE_FIXED_LOW.  Used by
+   NEW_ITEM_PAGE and ALLOC_BANK0_NODE.  Returns the node, or 0. */
 /* Complete zero-build proposal for original resident0094:1222..12D3.
    Caller-selected heap DS; observed leading views, not owned storage.
    No target/match/strict or historical source/name claim. */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,
     HeapNode near *first,HeapNode near *restart,HeapNode near *stop);
@@ -28,7 +29,7 @@ HeapNode near * near pascal ALLOC_FIXED_LOW(unsigned int request)
         ACTIVE_HEAP.chain_head->next;
     unsigned int needed=RH_ROUND_REQUEST(request);
     for(;node!=ACTIVE_HEAP.head;node=node->next) {
-        if((node->flags&4) && node->size>=needed) {
+        if((node->flags&NODE_FREE) && node->size>=needed) {
             RHSLICE(node,needed,0x18);
             goto allocated;
         }

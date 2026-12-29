@@ -16,19 +16,16 @@
    PARSE_ERROR_DIRECTIVE (#error) and PARSE_PRAGMA (#pragma,
    which dispatches again through PRAGMA_TABLE to the PRAGMA_* handlers,
    CHECK_NAME_CONTEXT and PRAGMA_CODESEG).
-   Conditional compilation: each open #if group has a 4-byte record in
-   LINE_POOL (a state word, then the line of the #if); LINE_RECORD points
-   just past the innermost record (0 when none is open).  State 1 means
-   the lines being compiled belong to a taken branch, so a later #elif or
-   #else starts lines to skip; state 2 means the #else has been seen.
-   Skipped lines are passed over by CONDITIONAL_SCAN, which only looks at
-   directives to track nesting and stops at the matching #elif, #else or
-   #endif.  DIRECTIVE_MODE tells it which directive it found, by the code
-   in DIRECTIVE_TABLE: 4, 5 and 7 open a group (#ifdef, #ifndef, #if),
-   6 is #endif, 8 #else and 10 #elif (read from how the codes are used).
-   The #if expression is evaluated through EVAL_EXPRESSION, a pointer to
-   the front end's evaluator (CPP_EVAL_PP_CONDITION in CPPIFEXP.C for the
-   C++ front end), which leaves the value in TOKEN_CONST_VALUE.
+   Conditional compilation: each open #if group has a 4-byte record in LINE_POOL (a
+   state word, then the line of the #if); LINE_RECORD points just past the innermost
+   record (0 when none is open). State 1 means the lines being compiled belong to a
+   taken branch, so a later #elif or #else starts lines to skip; state 2 means the #else
+   has been seen. Skipped lines are passed over by CONDITIONAL_SCAN, which only looks at
+   directives to track nesting and stops at the matching #elif, #else or #endif.
+   DIRECTIVE_MODE tells it which directive it found, by the DIR_ code in
+   DIRECTIVE_TABLE. The #if expression is evaluated through EVAL_EXPRESSION, a pointer
+   to the front end's evaluator (CPP_EVAL_PP_CONDITION in CPPIFEXP.C for the C++ front
+   end), which leaves the value in TOKEN_CONST_VALUE.
    Text is collected in the token text buffer (TOKEN_PTR, in the buffer
    named TOKEN_TEXT_BUFFER); names go to NAME_BUFFER.  Many #pragma settings made
    inside an included file are also saved (SAVE_OPTION_STRING,
@@ -37,6 +34,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "LEXER.H"
 #include "SYMCLASS.H"
 #include "MSG.H"
 #include "FIELDS.H"
@@ -44,8 +42,8 @@
 
 
 extern signed char  LANGUAGE_MODE;
-/* Reports an error in a #pragma, except in strict ANSI mode (LANGUAGE_MODE
-   1), where unknown or malformed pragmas are silently ignored. */
+/* REPORT_PRAGMA_ERROR: reports an error in a #pragma, except in strict ANSI mode
+   (LANGUAGE_MODE 1), where unknown or malformed pragmas are silently ignored. */
 void far pascal REPORT_PRAGMA_ERROR(unsigned int error,char far *name)
 {
     if(LANGUAGE_MODE!=LANG_ANSI) REPORT_ERROR(error,name);
@@ -61,24 +59,24 @@ extern int far pascal SCAN_NEXT(volatile int);
 extern void far pascal SCAN_FINISH(int);
 extern unsigned char far pascal INPUT_REFILL(void);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-/* Reads a directive name after '#'.  With process nonzero the directive is
-   executed.  With process 0 (from CONDITIONAL_SCAN, inside skipped lines)
-   it is only identified: its code is left in DIRECTIVE_MODE (0 if the name
-   is unknown) and the rest of the line is left unread.  A '#' alone on a
-   line is allowed; an unknown name is an error only when processing. */
+/* DIRECTIVE_START: reads a directive name after '#'. With process nonzero the directive
+   is executed. With process 0 (from CONDITIONAL_SCAN, inside skipped lines) it is only
+   identified: its code is left in DIRECTIVE_MODE (0 if the name is unknown) and the
+   rest of the line is left unread. A '#' alone on a line is allowed; an unknown name is
+   an error only when processing. */
 void far pascal DIRECTIVE_START(unsigned int process)
 {
     int value;
     register struct Keyword near *entry;
     register char near *text;
-    value=SCAN_NEXT(32);
-    if(value==10 || value==13 || value==26) {
+    value=SCAN_NEXT(' ');
+    if(value=='\n' || value=='\r' || value==CHAR_EOF) {
         DIRECTIVE_MODE=0;
-        if(value==10 || value==13) --INPUT_INDEX;
+        if(value=='\n' || value=='\r') --INPUT_INDEX;
         return;
     }
     MARK_LOGICAL_LINE();
-    if(!(_CTYPE[value+1]&12)) {
+    if(!(_CTYPE[value+1]&CT_LETTER)) {
         TOKEN_TEXT_BUFFER[0]=(char)value;
         TOKEN_TEXT_BUFFER[1]=0;
         REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)TOKEN_TEXT_BUFFER);
@@ -86,7 +84,7 @@ void far pascal DIRECTIVE_START(unsigned int process)
         return;
     }
     text=TOKEN_TEXT_BUFFER;
-    while(_CTYPE[value+1]&12) {
+    while(_CTYPE[value+1]&CT_LETTER) {
         *text++=(char)value;
         value=GETBYTE;
     }
@@ -117,12 +115,11 @@ void far pascal DIRECTIVE_START(unsigned int process)
 extern int far pascal SCAN_TOKEN(int);
 extern void far pascal REPORT_PRAGMA_ERROR(unsigned int,char far *);
 extern void far pascal SAVE_WARNING_SWITCH(char far *,unsigned char);
-/* #pragma warn +xxx, -xxx or .xxx: turns the warning with the
-   three-letter name on, off, or back to its default (the fourth byte of
-   its WARNING_SWITCH_TABLE entry).  input is the first character after
-   "warn"; the return value is the character after the pragma, like every
-   PRAGMA_* handler.  Note that entry is never null after the table loop,
-   so an unknown warning name is silently ignored. */
+/* PRAGMA_WARN: #pragma warn +xxx, -xxx or .xxx: turns the warning with the three-letter
+   name on, off, or back to its default (the fourth byte of its WARNING_SWITCH_TABLE
+   entry). input is the first character after "warn"; the return value is the character
+   after the pragma, like every PRAGMA_* handler. Note that entry is never null after
+   the table loop, so an unknown warning name is silently ignored. */
 static int near pascal PRAGMA_WARN(int input)
 {
     int prefix;
@@ -134,8 +131,8 @@ static int near pascal PRAGMA_WARN(int input)
         return value;
     }
     prefix=value;
-    value=SCAN_NEXT(32);
-    if(!(_CTYPE[value+1]&12)) {
+    value=SCAN_NEXT(' ');
+    if(!(_CTYPE[value+1]&CT_LETTER)) {
         REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_PRAGMA);
         return value;
     }
@@ -161,12 +158,11 @@ extern void far CONTEXT_DIAGNOSTIC(void);
 extern void far MODE_FALLBACK(int mode);
 extern unsigned char COMPILER_MODE;
 
-/* Probably the #pragma inline handler: inline assembly needs the compile
-   to go through the assembler, so unless that is already the case
-   (COMPILER_MODE) the compile is abandoned with MODE_FALLBACK(3) and
-   restarted that way (see COMPILE_ONE_FILE in OPTIONS.C).  In an included
-   file it also marks the precompiled header as unusable
-   (CONTEXT_DIAGNOSTIC sets PCH_DIAGNOSTIC_ISSUED). */
+/* CHECK_NAME_CONTEXT: probably the #pragma inline handler: inline assembly needs the
+   compile to go through the assembler, so unless that is already the case
+   (COMPILER_MODE) the compile is abandoned with MODE_FALLBACK(3) and restarted that way
+   (see COMPILE_ONE_FILE in OPTIONS.C). In an included file it also marks the
+   precompiled header as unusable (CONTEXT_DIAGNOSTIC sets PCH_DIAGNOSTIC_ISSUED). */
 static int near pascal CHECK_NAME_CONTEXT(int value)
 {
     if (((int far *)MK_FP(CONTEXT_SEG, (int near *)CONTEXT_PTR + CTX_PREV_WORD_INDEX))[0] != 0)
@@ -183,19 +179,18 @@ extern void far pascal ADD_STARTUP_ENTRY(unsigned int,unsigned int);
 extern void far pascal ADD_EXIT_ENTRY(unsigned int,unsigned int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 
-/* #pragma startup name [priority] (mode 0) or #pragma exit (mode 1).  The
-   function is looked up through PRAGMA_FUNC_LOOKUP_HOOK (C_FIND_FUNCTION
-   or CPP_FIND_FUNCTION, by front end), which returns -1 if the
-   name is undefined (already reported), 0 if it is not a suitable
-   function, or the symbol.  The priority defaults to 100.  The entry is
-   added to the startup or exit table. */
+/* PARSE_STARTUP_EXIT: #pragma startup name [priority] (mode 0) or #pragma exit (mode
+   1). The function is looked up through PRAGMA_FUNC_LOOKUP_HOOK (C_FIND_FUNCTION or
+   CPP_FIND_FUNCTION, by front end), which returns -1 if the name is undefined (already
+   reported), 0 if it is not a suitable function, or the symbol. The priority defaults
+   to 100. The entry is added to the startup or exit table. */
 static int near pascal PARSE_STARTUP_EXIT(int input,unsigned int mode)
 {
     int found;
     register int value=input;
     register int number;
 
-    if(!(_CTYPE[value+1]&12) && value!='_') {
+    if(!(_CTYPE[value+1]&CT_LETTER) && value!='_') {
         REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_MISSING_FUNCTION);
         return value;
     }
@@ -204,15 +199,15 @@ static int near pascal PARSE_STARTUP_EXIT(int input,unsigned int mode)
     if(found==-1) return value;
     else if(found) {
         value=SCAN_NEXT(value);
-        if(_CTYPE[value+1]&2) {
+        if(_CTYPE[value+1]&CT_DIGIT) {
             number=0;
-            while(_CTYPE[value+1]&2) {
+            while(_CTYPE[value+1]&CT_DIGIT) {
                 number=number*10+value-'0';
                 value=GETBYTE;
             }
             value=SCAN_NEXT(value);
         } else number=100;
-        if(value!=10 && value!=13 && value!=26) {
+        if(value!='\n' && value!='\r' && value!=CHAR_EOF) {
             REPORT_PRAGMA_ERROR(MSG_UNKNOWN_PREPROCESSOR,STR_PRAGMA);
             return value;
         }
@@ -226,13 +221,15 @@ static int near pascal PARSE_STARTUP_EXIT(int input,unsigned int mode)
 #undef GETBYTE
 
 
-static int near pascal PRAGMA_STARTUP(int input)   /* #pragma startup: adds the named function to the startup table. */
+/* PRAGMA_STARTUP: #pragma startup: adds the named function to the startup table. */
+static int near pascal PRAGMA_STARTUP(int input)
 {
     return PARSE_STARTUP_EXIT(input,0);
 }
 
 
-static int near pascal PRAGMA_EXIT(int input)   /* #pragma exit: adds the named function to the exit table. */
+/* PRAGMA_EXIT: #pragma exit: adds the named function to the exit table. */
+static int near pascal PRAGMA_EXIT(int input)
 {
     return PARSE_STARTUP_EXIT(input,1);
 }
@@ -240,7 +237,7 @@ static int near pascal PRAGMA_EXIT(int input)   /* #pragma exit: adds the named 
 
 extern char  PRAGMA_SAVEREGS_PENDING;
 
-/* #pragma saveregs: the next function gets the _saveregs treatment. */
+/* PRAGMA_SAVEREGS: #pragma saveregs: the next function gets the _saveregs treatment. */
 static int near pascal PRAGMA_SAVEREGS(int value)
 {
     PRAGMA_SAVEREGS_PENDING=1;
@@ -256,15 +253,15 @@ extern int far pascal APPLY_OPTION(char far *,int);
 extern void far pascal SAVE_OPTION_STRING(char far *);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 
-/* #pragma option -x -y ...: applies each blank-separated command-line
-   option with APPLY_OPTION (the leading '-' is skipped); a bad option is
-   an error unless in strict ANSI mode.  In an included file the option is
-   also saved for the precompiled header. */
+/* PRAGMA_OPTION: #pragma option -x -y ...: applies each blank-separated command-line
+   option with APPLY_OPTION (the leading '-' is skipped); a bad option is an error
+   unless in strict ANSI mode. In an included file the option is also saved for the
+   precompiled header. */
 static int near pascal PRAGMA_OPTION(int value)
 {
-    while(value!=26 && value!=10 && value!=13) {
+    while(value!=CHAR_EOF && value!='\n' && value!='\r') {
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
-        while(CHAR_CLASS[value+1]!=(char)0xF7 && value!=26 && value!=10 && value!=13) {
+        while(CHAR_CLASS[value+1]!=(char)CHC_BLANK && value!=CHAR_EOF && value!='\n' && value!='\r') {
             SCAN_EMIT_FAR((char)value);
             value=GETBYTE;
         }
@@ -280,19 +277,20 @@ static int near pascal PRAGMA_OPTION(int value)
 #undef GETBYTE
 
 #ifdef IDE
-/* 14C1:04AD, only in the IDE: applies the options in text, separated by blanks, as #pragma option
-   does.  For the options that the project file has for one source; messages call them "project override". */
+/* APPLY_OPTION_TEXT: only in the IDE: applies the options in text, separated by blanks,
+   as #pragma option does. For the options that the project file has for one source;
+   messages call them "project override". */
 void far pascal APPLY_OPTION_TEXT(char far *text)
 {
     while(*text) {
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
-        while(*text && CHAR_CLASS[*text+1]!=(char)0xF7) {
+        while(*text && CHAR_CLASS[*text+1]!=(char)CHC_BLANK) {
             SCAN_EMIT_FAR(*text);
             ++text;
         }
         if(!APPLY_OPTION(TOKEN_TEXT_BUFFER+1,1) && LANGUAGE_MODE!=LANG_ANSI)
             REPORT_ERROR(MSG_INCORRECT_OPTION,(char far *)"project override",(char far *)TOKEN_TEXT_BUFFER);
-        while(CHAR_CLASS[*text+1]==(char)0xF7) ++text;
+        while(CHAR_CLASS[*text+1]==(char)CHC_BLANK) ++text;
     }
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
 }
@@ -301,7 +299,7 @@ void far pascal APPLY_OPTION_TEXT(char far *text)
 
 extern char  PRAGMA_ARGSUSED_PENDING;
 
-/* #pragma argsused: no "parameter never used" warnings for the next
+/* PRAGMA_ARGSUSED: #pragma argsused: no "parameter never used" warnings for the next
    function. */
 static int near pascal PRAGMA_ARGSUSED(int value)
 {
@@ -312,8 +310,8 @@ static int near pascal PRAGMA_ARGSUSED(int value)
 
 extern char  PRAGMA_NORETVAL_PENDING;
 
-/* Sets PRAGMA_NORETVAL_PENDING, probably to suppress the "function should
-   return a value" warning for the next function. */
+/* PRAGMA_NORETVAL: sets PRAGMA_NORETVAL_PENDING, probably to suppress the "function
+   should return a value" warning for the next function. */
 static int near pascal PRAGMA_NORETVAL(int value)
 {
     PRAGMA_NORETVAL_PENDING=1;
@@ -324,11 +322,11 @@ static int near pascal PRAGMA_NORETVAL(int value)
 #include <dos.h>
 
 
-/* Copies a run of letters, digits and '_' that starts with value into the
+/* SCAN_ALNUM: copies a run of letters, digits and '_' that starts with value into the
    token text buffer; returns the first other character. */
 static int far pascal SCAN_ALNUM(int value)
 {
-    while ((_CTYPE[value + 1] & 14) || value == 95) {
+    while ((_CTYPE[value + 1] & CT_ALNUM) || value == '_') {
         SCAN_EMIT_FAR(value);
         value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
             ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
@@ -345,11 +343,11 @@ extern unsigned int far pascal BCC_INTERN_STRING(char far *);
 extern unsigned int far pascal DEFINE_SEGMENT(unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal CLONE_NODE_KEEP_SERIAL(unsigned int);
 #define GETBYTE ((unsigned char)(INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++]))
-/* The handler of #pragma codeseg [name [group]
-   ["class"]]: makes the named segment (names upper-cased; class defaults to
-   CODE_CLASS_NAME) the code segment for the following functions, or with
-   no arguments goes back to the default code segment.  Starts the back end
-   first, since segments are defined there.  Malformed forms only warn. */
+/* PRAGMA_CODESEG: the handler of #pragma codeseg [name [group] ["class"]]: makes the
+   named segment (names upper-cased; class defaults to CODE_CLASS_NAME) the code segment
+   for the following functions, or with no arguments goes back to the default code
+   segment. Starts the back end first, since segments are defined there. Malformed forms
+   only warn. */
 static int near pascal PRAGMA_CODESEG(int input)
 {
     unsigned int name;
@@ -361,35 +359,35 @@ static int near pascal PRAGMA_CODESEG(int input)
     extra=0;
     quoted=0;
     value=SCAN_NEXT(value);
-    if(value==10 || value==13 || value==26) {
+    if(value=='\n' || value=='\r' || value==CHAR_EOF) {
         CODE_SEGMENT_ID=DEFAULT_CODE_SEGMENT_ID;
-    } else if((_CTYPE[value+1]&14)!=0 || value==95) {
+    } else if((_CTYPE[value+1]&CT_ALNUM)!=0 || value=='_') {
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
         value=SCAN_ALNUM(value);
         RTL_STRUPR(TOKEN_TEXT_BUFFER);
         name=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
         for(;;) {
             value=SCAN_NEXT(value);
-            if((_CTYPE[value+1]&14)!=0 || value==95) {
+            if((_CTYPE[value+1]&CT_ALNUM)!=0 || value=='_') {
                 if(extra) REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
                 TOKEN_PTR=TOKEN_TEXT_BUFFER;
                 value=SCAN_ALNUM(value);
                 RTL_STRUPR(TOKEN_TEXT_BUFFER);
                 extra=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
-            } else if(value==34) {
+            } else if(value=='"') {
                 if(quoted) REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
                 value=GETBYTE;
                 TOKEN_PTR=TOKEN_TEXT_BUFFER;
                 value=SCAN_ALNUM(value);
                 RTL_STRUPR(TOKEN_TEXT_BUFFER);
                 quoted=BCC_INTERN_STRING(TOKEN_TEXT_BUFFER);
-                if(value==34) value=GETBYTE;
+                if(value=='"') value=GETBYTE;
                 else {
                     REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
                     TOKEN_PTR=TOKEN_TEXT_BUFFER;
                     return value;
                 }
-            } else if(value==10 || value==13 || value==26) break;
+            } else if(value=='\n' || value=='\r' || value==CHAR_EOF) break;
             else {
                 REPORT_WARNING(MSG_ILL_FORMED_PRAGMA);
                 TOKEN_PTR=TOKEN_TEXT_BUFFER;
@@ -412,13 +410,12 @@ static int near pascal PRAGMA_CODESEG(int input)
 
 struct Handler { int (near pascal *function)(int); char near *name; };
 extern struct Handler  PRAGMA_TABLE[];
-/* The #pragma handler: reads the pragma name and calls its handler from
-   PRAGMA_TABLE; unknown pragmas are ignored.  The rest of the line is then
-   skipped. */
+/* PARSE_PRAGMA: the #pragma handler: reads the pragma name and calls its handler from
+   PRAGMA_TABLE; unknown pragmas are ignored. The rest of the line is then skipped. */
 static void near pascal PARSE_PRAGMA(register int value)
 {
     struct Handler far *entry;
-    if(_CTYPE[value+1]&12) {
+    if(_CTYPE[value+1]&CT_LETTER) {
         value=SCAN_NEXT(SCAN_TOKEN(value));
         entry=PRAGMA_TABLE;
         while(entry->name!=0) {
@@ -437,26 +434,25 @@ static void near pascal PARSE_PRAGMA(register int value)
 
 extern void far LEX_NEWLINE(char value);
 
-/* The #error handler: collects the rest of the line
-   (with line splices joined) and stops the compile with a fatal error
-   that shows the text. */
+/* PARSE_ERROR_DIRECTIVE: the #error handler: collects the rest of the line (with line
+   splices joined) and stops the compile with a fatal error that shows the text. */
 static void near pascal PARSE_ERROR_DIRECTIVE(int value)
 {
     TOKEN_PTR = TOKEN_TEXT_BUFFER;
     *TOKEN_PTR = 0;
-    while (value != 26 && value != 10 && value != 13) {
+    while (value != CHAR_EOF && value != '\n' && value != '\r') {
         SCAN_EMIT_FAR(value);
         value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
             ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-        if (value == 92) {
+        if (value == '\\') {
             value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
                 ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-            if (value == 10 || value == 13) {
+            if (value == '\n' || value == '\r') {
                 LEX_NEWLINE(value);
                 value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
                     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
             } else {
-                SCAN_EMIT_FAR(92);
+                SCAN_EMIT_FAR('\\');
             }
         }
     }
@@ -473,13 +469,12 @@ extern unsigned int far pascal OPEN_SOURCE_FILE(char far *);
 extern int far pascal OPEN_INCLUDE_FILE(char far *);
 extern void far pascal RECORD_SOURCE_NAME(void);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-/* #include "file" or <file>, or #include NAME where the macro NAME expands
-   to one of those (read with LEX_READ mode 1).  A "file" name, or a name
-   with a drive or a leading slash, or any name when no -I directories are
-   given, is first tried as it stands; otherwise, or if that fails, the
-   include directories are searched (OPEN_INCLUDE_FILE).  The opened file
-   becomes the new top input context, and its name is recorded for the
-   dependency list. */
+/* DIRECTIVE_INCLUDE: #include "file" or <file>, or #include NAME where the macro NAME
+   expands to one of those (read with LEX_READ mode 1). A "file" name, or a name with a
+   drive or a leading slash, or any name when no -I directories are given, is first
+   tried as it stands; otherwise, or if that fails, the include directories are searched
+   (OPEN_INCLUDE_FILE). The opened file becomes the new top input context, and its name
+   is recorded for the dependency list. */
 static void near pascal DIRECTIVE_INCLUDE(int value)
 {
     char near *end;
@@ -487,17 +482,17 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
     register char near *text;
     register char near *path;
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
-    if(value==60 || value==34) {
+    if(value=='<' || value=='"') {
         TOKEN_TEXT_BUFFER[0]=0;
-        if(value==60) delimiter=62;
-        else delimiter=34;
+        if(value=='<') delimiter='>';
+        else delimiter='"';
         do {
             SCAN_EMIT_FAR((char)value);
             value=GETBYTE;
-        } while(value!=26 && value!=10 && value!=13 && value!=delimiter);
+        } while(value!=CHAR_EOF && value!='\n' && value!='\r' && value!=delimiter);
         if(value==delimiter) {
             SCAN_EMIT_FAR((char)value);
-            value=32;
+            value=' ';
         }
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
         CHECK_DIRECTIVE_END(value);
@@ -507,11 +502,11 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
     }
     text=TOKEN_TRIM();
     end=text+STRING_LENGTH(text)-1;
-    if(*text!=34 && *text!=60) {
+    if(*text!='"' && *text!='<') {
         REPORT_ERROR(MSG_BAD_FILE_NAME_FORMAT);
         return;
     }
-    if((*text==34 && *end!=34) || (*text==60 && *end!=62)) {
+    if((*text=='"' && *end!='"') || (*text=='<' && *end!='>')) {
         REPORT_ERROR(MSG_NO_FILE_NAME_ENDING);
         return;
     }
@@ -529,7 +524,7 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
     STRING_TO_UPPER(path);          /* the project manager keeps file names in capitals (inferred) */
 #endif
     STRING_COPY(TOKEN_TEXT_BUFFER,path);
-    if(delimiter==34 || path[1]==58 || *path==47 || *path==92 || *INCLUDE_OPTION_TEXT_PTR==0) {
+    if(delimiter=='"' || path[1]==':' || *path=='/' || *path=='\\' || *INCLUDE_OPTION_TEXT_PTR==0) {
         if(OPEN_SOURCE_FILE(path)) {
             RECORD_SOURCE_NAME();
             return;
@@ -541,7 +536,7 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
 #undef GETBYTE
 
 
-/* Strips trailing blanks, tabs and 0xFB separators from the text in the
+/* TOKEN_TRIM: strips trailing blanks, tabs and MARK_END bytes from the text in the
    token buffer (TOKEN_TEXT_BUFFER) and returns a pointer past its leading blanks. */
 char *far pascal TOKEN_TRIM(void)
 {
@@ -551,14 +546,14 @@ char *far pascal TOKEN_TRIM(void)
         return TOKEN_TEXT_BUFFER;
     p = TOKEN_TEXT_BUFFER + STRING_LENGTH((char far *)TOKEN_TEXT_BUFFER) - 1;
     while (p >= TOKEN_TEXT_BUFFER) {
-        if (*p == 32 || *p == 9 || *p == -5)
+        if (*p == ' ' || *p == '\t' || *p == (char)MARK_END)
             *p = 0;
         else
             break;
         p--;
     }
     p = TOKEN_TEXT_BUFFER;
-    while (*p == 32 || *p == 9)
+    while (*p == ' ' || *p == '\t')
         p++;
     return p;
 }
@@ -568,14 +563,13 @@ char *far pascal TOKEN_TRIM(void)
 extern int far pascal NAME_VALIDATE(char far *);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
-/* #define.  Reads the macro name (refusing the predefined names), an
-   optional parameter list in parentheses (names collected in POOL_A from
-   start, duplicates reported) and the body with LEX_READ, which turns each
-   parameter into the byte 0x80 + its number.  parameters stays -1 for an
-   object-like macro.  Checks that # is followed by a parameter and that
-   ## is not at either end of the body, appends byte 251 (0xFB, probably a
-   separator so an expansion always ends a token), and stores the macro
-   with MACRO_DEFINE (MACROS.C).  POOL_A is released afterwards. */
+/* BCC_PARSE_MACRO: #define. Reads the macro name (refusing the predefined names), an
+   optional parameter list in parentheses (names collected in POOL_A from start,
+   duplicates reported) and the body with LEX_READ, which turns each parameter into
+   MARK_PARAMETER + its number. parameters stays -1 for an object-like macro. Checks
+   that # is followed by a parameter and that ## is not at either end of the body,
+   appends MARK_END, and stores the macro with MACRO_DEFINE (MACROS.C). POOL_A is
+   released afterwards. */
 static void near pascal BCC_PARSE_MACRO(int input)
 {
     unsigned int start;
@@ -585,7 +579,7 @@ static void near pascal BCC_PARSE_MACRO(int input)
     char name[34];
     register int value=input;
     register unsigned int parameter;
-    if(!(_CTYPE[value+1]&12) && value!=95) {
+    if(!(_CTYPE[value+1]&CT_LETTER) && value!='_') {
         REPORT_ERROR(MSG_DEFINE_DIRECTIVE_NEEDS);
         SCAN_FINISH(value);
         return;
@@ -595,19 +589,19 @@ static void near pascal BCC_PARSE_MACRO(int input)
     STRING_COPY(name,NAME_BUFFER);
     parameters=-1;
     start=POOL_ALLOC(&POOL_A,0);
-    if(value!=40) {
+    if(value!='(') {
         --INPUT_INDEX;
         LEX_READ(0,0);
         goto trim;
     }
     parameters=0;
-    value=SCAN_NEXT(32);
-    if(value==41) {
+    value=SCAN_NEXT(' ');
+    if(value==')') {
         LEX_READ(0,0);
         goto trim;
     }
     for(;;) {
-        if(!(_CTYPE[value+1]&12) && value!=95) {
+        if(!(_CTYPE[value+1]&CT_LETTER) && value!='_') {
             REPORT_ERROR(MSG_MACRO_ARGUMENT_SYNTAX);
             SCAN_FINISH(value);
             return;
@@ -623,15 +617,15 @@ static void near pascal BCC_PARSE_MACRO(int input)
         STRING_COPY(MK_FP(POOL_A,parameter),NAME_BUFFER);
         ++parameters;
         value=SCAN_NEXT(value);
-        if(value==41) break;
-        else if(value!=44) {
+        if(value==')') break;
+        else if(value!=',') {
             REPORT_ERROR(MSG_INVALID_MACRO_ARGUMENT);
             SCAN_FINISH(value);
             return;
         }
-        value=SCAN_NEXT(32);
+        value=SCAN_NEXT(' ');
     }
-    value=SCAN_NEXT(32);
+    value=SCAN_NEXT(' ');
     --INPUT_INDEX;
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
     *TOKEN_PTR=0;
@@ -639,7 +633,7 @@ static void near pascal BCC_PARSE_MACRO(int input)
     *(char far *)MK_FP(POOL_A,parameter)=0;
     LEX_READ(start,0);
     for(text=(char far *)TOKEN_TEXT_BUFFER;*text;++text) {
-        if(*text==-3 && ((text[1]&128)==0 || (unsigned char)text[1]>=251)) {
+        if(*text==(char)MARK_STRINGIZE && ((text[1]&MARK_PARAMETER)==0 || (unsigned char)text[1]>=MARK_END)) {
             REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)STR_DEFINE);
             break;
         }
@@ -647,11 +641,11 @@ static void near pascal BCC_PARSE_MACRO(int input)
 trim:
     text=(char far *)TOKEN_TRIM();
     end=text+STRING_LENGTH((char far *)text);
-    if(text+1<end && end[-1]==-2)
+    if(text+1<end && end[-1]==(char)MARK_PASTE)
         REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)STR_DEFINE);
-    else if(*text==-2)
+    else if(*text==(char)MARK_PASTE)
         REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)STR_DEFINE);
-    *end=251;
+    *end=MARK_END;
     ++end;
     *end=0;
     MACRO_DEFINE(name,(char far *)text,(signed char)parameters,start);
@@ -662,10 +656,10 @@ trim:
 
 extern void far MACRO_REMOVE(char far *name);
 
-/* #undef name (the predefined names cannot be undefined). */
+/* PARSE_UNDEF: #undef name (the predefined names cannot be undefined). */
 static void near pascal PARSE_UNDEF(int value)
 {
-    if (!((int)_CTYPE[value + 1] & 12) && value != 95) {
+    if (!((int)_CTYPE[value + 1] & CT_LETTER) && value != '_') {
         REPORT_ERROR(MSG_BAD_UNDEF_DIRECTIVE);
         SCAN_FINISH(value);
     } else {
@@ -680,8 +674,7 @@ static void near pascal PARSE_UNDEF(int value)
 #include <dos.h>
 
 
-/* Pushes a conditional record: state value (1 a branch is being compiled,
-   2 inside the #else part) and the current line. */
+/* SAVE_LINE_MARKER: pushes a conditional record: a state (COND_) and the current line. */
 static void near pascal SAVE_LINE_MARKER(int value)
 {
     unsigned int offset;
@@ -698,64 +691,64 @@ static void near CONDITIONAL_SCAN();
 static void near SAVE_LINE_MARKER(int value);
 extern unsigned long  TOKEN_CONST_VALUE;
 
-/* #if.  If the expression is valid and nonzero the group is compiled
-   (state 1).  Otherwise its lines are skipped up to a true #elif (then
-   that group is compiled, state 1), an #else (state 2), or the #endif
-   (nothing is pushed: the whole conditional is done). */
+/* PARSE_CONDITIONAL: #if. If the expression is valid and nonzero the group is compiled
+   (COND_TAKEN). Otherwise its lines are skipped up to a true #elif (then that group is
+   compiled, state 1), an #else (state 2), or the #endif (nothing is pushed: the whole
+   conditional is done). */
 static void near pascal PARSE_CONDITIONAL(int value)
 {
     INPUT_INDEX--;
     value = EVAL_EXPRESSION();
     INPUT_INDEX--;
     if (value != 0 && TOKEN_CONST_VALUE != 0L) {
-        SAVE_LINE_MARKER(1);
+        SAVE_LINE_MARKER(COND_TAKEN);
         return;
     }
     CONDITIONAL_SCAN(1, 0);
-    if (DIRECTIVE_MODE == 8)
-        SAVE_LINE_MARKER(2);
-    else if (DIRECTIVE_MODE == 10)
-        SAVE_LINE_MARKER(1);
+    if (DIRECTIVE_MODE == DIR_ELSE)
+        SAVE_LINE_MARKER(COND_ELSE);
+    else if (DIRECTIVE_MODE == DIR_ELIF)
+        SAVE_LINE_MARKER(COND_TAKEN);
 }
 
 
 extern int far MACRO_DEFINED(char far *name);
 
-/* #ifdef (expected 1) and #ifndef (expected 0): like PARSE_CONDITIONAL,
-   with "is the name a macro" as the condition.  A missing name is an
-   error and the group is then compiled. */
+/* PARSE_IFDEF: #ifdef (expected 1) and #ifndef (expected 0): like PARSE_CONDITIONAL,
+   with "is the name a macro" as the condition. A missing name is an error and the group
+   is then compiled. */
 static void near pascal PARSE_IFDEF(register int value, register int expected)
 {
-    if (!((int)_CTYPE[value + 1] & 12) && value != 95) {
+    if (!((int)_CTYPE[value + 1] & CT_LETTER) && value != '_') {
         REPORT_ERROR(expected != 0 ? MSG_BAD_IFDEF_DIRECTIVE : MSG_BAD_IFNDEF_DIRECTIVE);
         SCAN_FINISH(value);
-        SAVE_LINE_MARKER(1);
+        SAVE_LINE_MARKER(COND_TAKEN);
         return;
     }
     CHECK_DIRECTIVE_END(SCAN_TOKEN(value));
     if (MACRO_DEFINED((char far *)NAME_BUFFER) == expected) {
-        SAVE_LINE_MARKER(1);
+        SAVE_LINE_MARKER(COND_TAKEN);
         return;
     }
     CONDITIONAL_SCAN(1, 0);
-    if (DIRECTIVE_MODE == 8) {
-        SAVE_LINE_MARKER(2);
+    if (DIRECTIVE_MODE == DIR_ELSE) {
+        SAVE_LINE_MARKER(COND_ELSE);
         return;
     }
-    if (DIRECTIVE_MODE == 10)
-        SAVE_LINE_MARKER(1);
+    if (DIRECTIVE_MODE == DIR_ELIF)
+        SAVE_LINE_MARKER(COND_TAKEN);
 }
 
 
 static void near PARSE_IFDEF();
-/* The #ifdef handler. */
+/* PARSE_IFDEF_DIRECTIVE: the #ifdef handler. */
 static void near pascal PARSE_IFDEF_DIRECTIVE(int value)
 {
     PARSE_IFDEF(value, 1);
 }
 
 
-/* The #ifndef handler. */
+/* PARSE_IFNDEF_DIRECTIVE: the #ifndef handler. */
 static void near pascal PARSE_IFNDEF_DIRECTIVE(int value)
 {
     PARSE_IFDEF(value, 0);
@@ -765,14 +758,14 @@ static void near pascal PARSE_IFNDEF_DIRECTIVE(int value)
 #include <dos.h>
 
 
-/* #else met while compiling a taken branch (state 1): skips to the
-   matching #endif and pops the record.  Anywhere else it is misplaced.
-   CONDITION_STATE and CONDITION_MARK are probably used by the precompiled
-   header code to know where the conditional stack stands. */
+/* PARSE_ELSE: #else met while compiling a taken branch (COND_TAKEN): skips to the
+   matching #endif and pops the record. Anywhere else it is misplaced. CONDITION_STATE
+   and CONDITION_MARK are probably used by the precompiled header code to know where the
+   conditional stack stands. */
 static void near pascal PARSE_ELSE(int value)
 {
     if (LINE_RECORD != 0 &&
-            ((int far *)MK_FP(LINE_POOL, (int near *)LINE_RECORD - 2))[0] == 1) {
+            ((int far *)MK_FP(LINE_POOL, (int near *)LINE_RECORD - 2))[0] == COND_TAKEN) {
         CHECK_DIRECTIVE_END(value);
         CONDITIONAL_SCAN(0, 0);
         LINE_RECORD -= 4;
@@ -788,16 +781,16 @@ static void near pascal PARSE_ELSE(int value)
 #include <dos.h>
 
 
-/* #elif met while compiling a taken branch: every later group is skipped,
+/* PARSE_ELIF: #elif met while compiling a taken branch: every later group is skipped,
    up to the matching #endif, and the record is popped. */
 static void near pascal PARSE_ELIF(int value)
 {
     if (LINE_RECORD != 0 &&
-            ((int far *)MK_FP(LINE_POOL, (int near *)LINE_RECORD - 2))[0] == 1) {
+            ((int far *)MK_FP(LINE_POOL, (int near *)LINE_RECORD - 2))[0] == COND_TAKEN) {
         SCAN_FINISH(value);
         do
             CONDITIONAL_SCAN(1, 1);
-        while (DIRECTIVE_MODE == 10 || DIRECTIVE_MODE == 8);
+        while (DIRECTIVE_MODE == DIR_ELIF || DIRECTIVE_MODE == DIR_ELSE);
         LINE_RECORD -= 4;
         CONDITION_STATE = 0;
         CONDITION_MARK = LINE_RECORD;
@@ -808,7 +801,7 @@ static void near pascal PARSE_ELIF(int value)
 }
 
 
-/* #endif: pops the innermost conditional record. */
+/* PARSE_ENDIF: #endif: pops the innermost conditional record. */
 static void near pascal PARSE_ENDIF(int value)
 {
     if (LINE_RECORD != 0) {
@@ -824,8 +817,9 @@ static void near pascal PARSE_ENDIF(int value)
 
 #include <dos.h>
 #ifdef IDE
-/* #line in the IDE: the line is read and nothing is done with it, so that the message window and
-   the debugger keep to the lines of the file being edited (inferred). */
+/* BCC_PARSE_LINE: #line in the IDE: the line is read and nothing is done with it, so
+   that the message window and the debugger keep to the lines of the file being edited
+   (inferred). */
 static void near pascal BCC_PARSE_LINE(int input)
 {
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
@@ -835,8 +829,8 @@ static void near pascal BCC_PARSE_LINE(int input)
 }
 #else
 extern unsigned int STRING_POOL_SEG;
-/* #line number ["file"]: the line is read with macros expanded.  The next
-   line will be number; the file name, if given and different, becomes
+/* BCC_PARSE_LINE: #line number ["file"]: the line is read with macros expanded. The
+   next line will be number; the file name, if given and different, becomes
    CURRENT_FILE_NAME. */
 static void near pascal BCC_PARSE_LINE(int input)
 {
@@ -849,18 +843,18 @@ static void near pascal BCC_PARSE_LINE(int input)
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
     text=TOKEN_TRIM();
     line=0;
-    if(!(_CTYPE[*text+1]&2)) {
+    if(!(_CTYPE[*text+1]&CT_DIGIT)) {
         REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)STR_LINE);
         return;
     }
-    while(_CTYPE[*text+1]&2) {
-        line=line*10+*text-48;
+    while(_CTYPE[*text+1]&CT_DIGIT) {
+        line=line*10+*text-'0';
         ++text;
     }
-    while(*text==32) ++text;
+    while(*text==' ') ++text;
     if(*text!=0) {
         end=text+STRING_LENGTH(text)-1;
-        if(*text!=34 || *end!=34) {
+        if(*text!='"' || *end!='"') {
             REPORT_ERROR(MSG_BAD_FILE_NAME_FORMAT);
             return;
         }
@@ -880,15 +874,14 @@ static void near pascal BCC_PARSE_LINE(int input)
 
 extern char  NAME_LIMIT;
 
-/* Reads a name that starts with value into NAME_BUFFER (letters, digits,
-   '_', cut to NAME_LIMIT characters) and returns the first character after
-   it. */
+/* SCAN_TOKEN: reads a name that starts with value into NAME_BUFFER (letters, digits,
+   '_', cut to NAME_LIMIT characters) and returns the first character after it. */
 int far pascal SCAN_TOKEN(int value)
 {
     char far *p;
 
     p = NAME_BUFFER;
-    while ((_CTYPE[value + 1] & 14) || value == 95) {
+    while ((_CTYPE[value + 1] & CT_ALNUM) || value == '_') {
         if (p < (char far *)(NAME_BUFFER + NAME_LIMIT))
             *p++ = value;
         value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
@@ -903,8 +896,8 @@ int far pascal SCAN_TOKEN(int value)
 extern int (far *EVAL_EXPRESSION)(void);
 extern void far pascal DIRECTIVE_START(unsigned int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-/* Skips the lines of a group that is not compiled, looking only at
-   directive lines.  depth counts nested conditionals.  At depth 0:
+/* CONDITIONAL_SCAN: skips the lines of a group that is not compiled, looking only at
+   directive lines. depth counts nested conditionals. At depth 0:
    #endif ends the scan; #else ends it too unless skip is set (then
    another #else is misplaced); #elif, unless skip is set, has its
    expression evaluated and ends the scan if it is true.  allowed 0 means
@@ -920,19 +913,19 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
     depth=0;
     for(;;) {
         value=SCAN_NEXT(GETBYTE);
-        if(value==26) {
+        if(value==CHAR_EOF) {
             REPORT_ERROR(MSG_UNEXPECTED_END_FILE_42,line);
             return;
         } else if(value=='#') {
             DIRECTIVE_START(0);
-            if(DIRECTIVE_MODE==7 || DIRECTIVE_MODE==4 || DIRECTIVE_MODE==5) ++depth;
-            else if(DIRECTIVE_MODE==6) --depth;
-            else if(DIRECTIVE_MODE==8 && depth==0) {
+            if(DIRECTIVE_MODE==DIR_IF || DIRECTIVE_MODE==DIR_IFDEF || DIRECTIVE_MODE==DIR_IFNDEF) ++depth;
+            else if(DIRECTIVE_MODE==DIR_ENDIF) --depth;
+            else if(DIRECTIVE_MODE==DIR_ELSE && depth==0) {
                 if(enabled) {
                     if(!skip) --depth;
                     else enabled=0;
                 } else REPORT_ERROR(MSG_MISPLACED_ELSE);
-            } else if(DIRECTIVE_MODE==10 && depth==0) {
+            } else if(DIRECTIVE_MODE==DIR_ELIF && depth==0) {
                 if(!enabled) REPORT_ERROR(MSG_MISPLACED_ELIF);
                 else if(!skip) {
                     --INPUT_INDEX;
@@ -945,7 +938,7 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
         SCAN_FINISH(value);
         value=GETBYTE;
         if(depth<0) break;
-        if(value==10 || value==13) LEX_NEWLINE((char)value);
+        if(value=='\n' || value=='\r') LEX_NEWLINE((char)value);
     }
     --INPUT_INDEX;
 }
@@ -954,8 +947,8 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
 
 extern char  TOKEN_LIMIT;
 
-/* Appends a byte to the token text buffer unchanged (used for marker
-   bytes) and keeps the text zero-terminated. */
+/* SCAN_WRITE: appends a byte to the token text buffer unchanged (used for marker bytes)
+   and keeps the text zero-terminated. */
 void far pascal SCAN_WRITE(char value)
 {
     if (TOKEN_PTR < &TOKEN_LIMIT)
@@ -964,13 +957,13 @@ void far pascal SCAN_WRITE(char value)
 }
 
 
-/* Appends a text character to the token text buffer.  A character with
-   the high bit set (except 0xFB) is preceded by 0xFF so it cannot be taken
-   for a marker byte.  Characters past EMIT_LIMIT are dropped. */
+/* SCAN_EMIT_FAR: appends a text character to the token text buffer. A character with
+   the high bit set (except MARK_END) is preceded by MARK_LITERAL so it cannot be taken
+   for a marker byte. Characters past EMIT_LIMIT are dropped. */
 void far pascal SCAN_EMIT_FAR(char value)
 {
     if (TOKEN_PTR < &EMIT_LIMIT) {
-        if ((value & 128) && value != -5)
+        if ((value & MARK_PARAMETER) && value != (char)MARK_END)
             *TOKEN_PTR++ = -1;
         *TOKEN_PTR++ = value;
     }
@@ -978,41 +971,41 @@ void far pascal SCAN_EMIT_FAR(char value)
 }
 
 
-#ifndef IDE     /* the IDE has the same function in another overlay, 140F:0B51 */
+#ifndef IDE     /* the IDE has the same function in another overlay */
 #include <dos.h>
 
 extern void far pascal COMMENT_BLOCK_BODY(void);
 extern void far pascal COMMENT_LINE_BODY(void);
 
-/* Skips blanks, comments and line splices starting at character value and
-   returns the first other character (it has been consumed).  A '/' or a
-   backslash that does not start a comment or splice is returned as itself. */
+/* SCAN_NEXT: skips blanks, comments and line splices starting at character value and
+   returns the first other character (it has been consumed). A '/' or a backslash that
+   does not start a comment or splice is returned as itself. */
 int far pascal SCAN_NEXT(volatile int value)
 {
     for (;;) {
-        if (value == 47) {
+        if (value == '/') {
             value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
                 ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-            if (value == 42) {
+            if (value == '*') {
                 COMMENT_BLOCK_BODY();
             } else {
-                if (LANGUAGE_MODE != LANG_ANSI && value == 47) {
+                if (LANGUAGE_MODE != LANG_ANSI && value == '/') {
                     COMMENT_LINE_BODY();
                 } else {
                     INPUT_INDEX--;
-                    return 47;
+                    return '/';
                 }
             }
-        } else if (value == 92) {
+        } else if (value == '\\') {
             value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
                 ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-            if (CHAR_CLASS[value + 1] == -20) {
+            if (CHAR_CLASS[value + 1] == CHC_LINE_END) {
                 LEX_NEWLINE(value);
             } else {
                 INPUT_INDEX--;
-                return 92;
+                return '\\';
             }
-        } else if (CHAR_CLASS[value + 1] != -9) {
+        } else if (CHAR_CLASS[value + 1] != CHC_BLANK) {
             goto return_character;
         }
         value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :

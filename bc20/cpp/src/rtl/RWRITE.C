@@ -1,8 +1,7 @@
 /* target: RWRITE */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RWRITE (11AD:0004..0024): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RWRITE.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RWRITE.C. */
 /* Role: run-time library. Entry points: RTL_WRITE. */
 /* Overview: the C library's _write: writes count bytes to a DOS handle
    with function 40h.  A count smaller than asked for means the disk is
@@ -15,7 +14,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_WRITE(int handle,void far *buffer,unsigned count)
 {
@@ -27,8 +26,8 @@ int far pascal RTL_WRITE(int handle,void far *buffer,unsigned count)
     asm int 21h
     asm pop ds
     asm jc failed
-    return _AX;     /* the count DOS returned (documented pseudo-register read) */
+    return _AX;     /* the count DOS returned */
 failed:
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 }

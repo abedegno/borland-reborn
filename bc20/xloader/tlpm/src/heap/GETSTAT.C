@@ -5,7 +5,7 @@
    call: 0, or 1000h (no memory), 1001h (no descriptors), 1002h (bad handle
    or argument), 1003h (a swap-file error in BCC's heap). */
 extern unsigned int HEAP_STATUS;
-unsigned int far pascal _loadds BCC_READ_STATUS(void)
+unsigned int far pascal _loadds GET_HEAP_STATUS(void)
 {
     return HEAP_STATUS;
 }

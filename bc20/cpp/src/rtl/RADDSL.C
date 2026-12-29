@@ -1,8 +1,7 @@
 /* target: RADDSL */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RADDSL (1145:0003..005F): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RADDSL.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RADDSL.C. */
 /* Role: run-time library. Entry points: ADD_TRAILING_BACKSLASH. */
 /* Overview: ADD_TRAILING_BACKSLASH prepares a directory name so a file
    name can be appended to it (no standard C function does this).  It

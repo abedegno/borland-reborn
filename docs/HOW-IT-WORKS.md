@@ -14,7 +14,7 @@ applied to Borland C++ 2.0's `BCC.EXE`.
 `BCC.EXE` was built by Borland C++ 2.0 itself, with TASM 2.51 for the hand-written parts and
 TLINK 4.0 with Borland's VROOMM overlay manager. A function only matches when the compiler,
 its version and every switch are right (`-mm -G -O -Z -p`, with `-Y` for overlaid code). The
-identification was proved by compiling a function to the same bytes. Later, 29 run-time
+identification was proved by compiling a function to the same bytes. Later, 28 run-time
 library modules turned out to be built by an older compiler, **Turbo C 2.01**: they copy far
 pointers through `es:bx` and build `dx:ax` before a push, which BC 2.0 never does.
 

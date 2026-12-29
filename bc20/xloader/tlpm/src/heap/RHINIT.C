@@ -8,7 +8,7 @@
    status hook, and extra an unused swap-file argument (TLINK's heap has no
    swap bank).  It clears HEAP_DEFAULT_OWNER_TAG, installs the caller's
    status hook (HEAP_HOOK_CALLSITE), records the CPU type in HEAP_CPU_TYPE,
-   sets up bank 0 (INIT_MAIN_HEAP) and the null bank (INIT_NULL_BANK).
+   sets up bank 0 (INIT_MAIN_HEAP) and the null bank (INIT_DISCARD_BANK).
    Returns 0, or 1002h on failure.
 
    CPU probe (inline asm): 1 = 8086/88, 80186/188 or V20/V30 (push sp
@@ -35,7 +35,7 @@
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int descriptors,unsigned int count);
-extern void near pascal INIT_NULL_BANK(void);
+extern void near pascal INIT_DISCARD_BANK(void);
 
 unsigned int far pascal _loadds INIT_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int count,HeapHookCallsite hook,void far *extra)
@@ -76,7 +76,7 @@ unsigned int far pascal _loadds INIT_HEAP(unsigned int start_seg,
 probed:
     HEAP_STATUS=0x1002;
     if(INIT_MAIN_HEAP(start_seg,end_seg,0xa9d,count)) return 0x1002;
-    INIT_NULL_BANK();
+    INIT_DISCARD_BANK();
     /* TLINK's heap has no swap bank and no overlays: the swap area is only
        cleared (a leftover of BCC's "if(extra) INIT_SWAP_BANK(...)"). */
     extra=0;

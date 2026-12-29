@@ -1,7 +1,7 @@
 /* target: H_HPNEWPG */
 /* opts: -mm -G -O -Z -p -r- -B -zCCODE2 */
-/* Role: far-memory heap: RH_NEWPAGE allocates a heap node of the active heap's page size.
-   Entry points: RH_NEWPAGE. */
+/* Role: far-memory heap: NEW_ITEM_PAGE allocates a heap node of the active heap's page size.
+   Entry points: NEW_ITEM_PAGE. */
 /* Overview: makes a new page of handle items (see HPGETITM.C for items and
    pages) and puts it at the front of the page chain
    (ACTIVE_HEAP.page_segment).  The page is a bank-0 block fixed at the low
@@ -9,7 +9,7 @@
    stays valid.  The page's own segment word (+2) is its handle word, so the
    heap's segment updates land in the page itself.  Called by INIT_MAIN_HEAP
    for the first page and by HEAP_ALLOC_ITEM when all pages are full. */
-/* CODE_2:02B1..0349, RH_NEWPAGE: allocate a heap node of ACTIVE_HEAP.page_size
+/* CODE_2:02B1..0349, NEW_ITEM_PAGE: allocate a heap node of ACTIVE_HEAP.page_size
    bytes and format it as a page of 4-byte items (HEAP_ALLOC_ITEM hands them out).
    The page header gets the node's segment at +2, and the node's output
    pointer is aimed there.  The items are 4 bytes from +0Ah; each item's
@@ -23,6 +23,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "RHOUT.H"
+#include "HEAPNODE.H"
 struct HeapPage { unsigned int next_segment,self_segment,count,free_offset; };
 union HeapAddress {
     struct HeapPage far *page;
@@ -32,13 +33,13 @@ extern HeapNode near * near pascal ALLOC_FIXED_LOW(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
 
-unsigned int near pascal RH_NEWPAGE(void)
+unsigned int near pascal NEW_ITEM_PAGE(void)
 {
     HeapNode near *node;
     union HeapAddress page;
     node=ALLOC_FIXED_LOW(ACTIVE_HEAP.page_size);
     if(node) {
-        node->flags|=0x8008;
+        node->flags|=NODE_FIXED_LOW|NODE_LOCKED;
         page.words.segment=node->key;
         node->owner_tag=0;
         page.words.offset=0;

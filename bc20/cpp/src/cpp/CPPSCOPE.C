@@ -1,19 +1,15 @@
 /* target: CPPSCOPE */
 /* opts: -mm -O -Z -p -y -B */
-/* CPP.EXE module CPPSCOPE (image 0xFE31..0xFFB9, frame 0FE3h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/cpp/CPPSCOPE.C). CPP.EXE has only six
-   of its functions (ALLOC_TYPE_RECORD, ALLOC_ENUM_LINK, ALLOC_STRUCT_LINK, CREATE_TYPE,
-   GET_TYPE_DEBUG_ID, SET_TYPE_DEBUG_ID), in the same order; left out here:
-   ALLOC_MEMBER_RECORD, COPY_TYPE_RECORD, FIND_EQUIVALENT_TYPE, INTERN_QUALIFIED_TYPE,
-   TOKEN_FROM_NAME, ALLOC_SYMBOL_ENTRY, BCC_TYPE_CREATE, DECLARE_TAG,
-   DECLARE_MEMBER_ALIAS, FIND_SYMBOL_IN_NAMESPACE, FIND_NAME_IN_LIST, FIND_SYMBOL_IN_SCOPES, LOOKUP_NAME,
-   CLEAR_MEMBER_CACHE, CACHE_MEMBER_LOOKUP, FIND_MEMBER_BY_NAME, BCC_TYPE_PRIMARY,
-   DECLARE_MEMBER, DECLARE_GLOBAL_SYMBOL, ALLOC_SCOPE, PUSH_SCOPE, POP_SCOPE,
-   ALLOC_LABEL_RECORD, ALLOC_JUMP_RECORD, PREPARE_SYMBOL, GET_PREPARED_FLAGS,
-   SET_PREPARED_FLAGS, GET_PREPARED_SYMBOL, CLEAR_PREPARED_FLAGS,
+/* The same file as bcc's src/cpp/CPPSCOPE.C, without ALLOC_MEMBER_RECORD, COPY_TYPE_RECORD,
+   FIND_EQUIVALENT_TYPE, INTERN_QUALIFIED_TYPE, TOKEN_FROM_NAME, ALLOC_SYMBOL_ENTRY,
+   BCC_TYPE_CREATE, DECLARE_TAG, DECLARE_MEMBER_ALIAS, FIND_SYMBOL_IN_NAMESPACE, FIND_NAME_IN_LIST,
+   FIND_SYMBOL_IN_SCOPES, LOOKUP_NAME, CLEAR_MEMBER_CACHE, CACHE_MEMBER_LOOKUP,
+   FIND_MEMBER_BY_NAME, BCC_TYPE_PRIMARY, DECLARE_MEMBER, DECLARE_GLOBAL_SYMBOL, ALLOC_SCOPE,
+   PUSH_SCOPE, POP_SCOPE, ALLOC_LABEL_RECORD, ALLOC_JUMP_RECORD, PREPARE_SYMBOL,
+   GET_PREPARED_FLAGS, SET_PREPARED_FLAGS, GET_PREPARED_SYMBOL, CLEAR_PREPARED_FLAGS,
    SET_PREPARED_SYMBOL_FLAGS, GET_PREPARED_SYMBOL_FLAGS, LIST_CONS, LIST_CELL_FREE, LIST_CONS_ALT,
-   KEEP_POOL_RECORDS, ALLOC_FORMAL_RECORD (their declarations, and the comments of a few, are left
-   under section marks). CPP.EXE's edit is marked "CPP.EXE edit". */
+   KEEP_POOL_RECORDS and ALLOC_FORMAL_RECORD, which CPP.EXE does not have. "CPP.EXE:" marks the
+   other differences. */
 /* Role: type record allocation. Entry points: CREATE_TYPE, GET_TYPE_DEBUG_ID,
    SET_TYPE_DEBUG_ID. */
 /* Overview: in BCC this file held the C++ front end's basic tables (record allocation
@@ -43,7 +39,6 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 
 
 /* ---- (BCC's FIND_EQUIVALENT_TYPE: not in CPP.EXE) ---- */
-extern int  FUNCTION_BODY_DEPTH;
 
 
 /* ---- (BCC's INTERN_QUALIFIED_TYPE: not in CPP.EXE) ---- */
@@ -56,12 +51,8 @@ extern int  FUNCTION_BODY_DEPTH;
    ... (BCC's comment, cut short with the function.) */
 
 /* ---- (BCC's TOKEN_FROM_NAME: not in CPP.EXE) ---- */
-struct C9TokenName { unsigned int name,token; };
-extern struct C9TokenName  RESERVED_NAME_TOKENS[];
-extern struct C9TokenName far *RESERVED_NAME_TOKENS_END;
+struct NameToken { unsigned int name,token; };
 
-
-/* ---- ALLOC_TYPE_RECORD (CPP 0FE3:0001) ---- */
 
 /* ALLOC_TYPE_RECORD: a zeroed type record of kind. (BCC's version took a pointer-kind
    record from DUPLICATE_TYPE_FREE_LIST when one was free and no function body was
@@ -70,7 +61,7 @@ static unsigned int near pascal ALLOC_TYPE_RECORD(unsigned int kind)
 {
     unsigned int type;
 
-    /* CPP.EXE edit: no reuse of DUPLICATE_TYPE_FREE_LIST; CPP's code (image 0xFE31)
+    /* CPP.EXE: no reuse of DUPLICATE_TYPE_FREE_LIST; CPP's code
        goes straight to POOL_ALLOC (the free list is fed by FIND_EQUIVALENT_TYPE, which
        CPP.EXE does not have). */
     type=POOL_ALLOC(&TYPE_POOL,TYPE_RECORD_SIZE[kind]);
@@ -79,7 +70,6 @@ static unsigned int near pascal ALLOC_TYPE_RECORD(unsigned int kind)
     return type;
 }
 
-/* ---- ALLOC_ENUM_LINK (CPP 0FE3:003D) ---- */
 
 /* ALLOC_ENUM_LINK / ALLOC_STRUCT_LINK: a zeroed tag body: 8 bytes for an enum or a C
    struct, 0x1C bytes for a C++ class (bases, vtable data, class flags). */
@@ -92,7 +82,6 @@ static unsigned int near pascal ALLOC_ENUM_LINK(void)
     return link;
 }
 
-/* ---- ALLOC_STRUCT_LINK (CPP 0FE3:0067) ---- */
 /* Allocates a zeroed tag body for a struct or union: 0x1C bytes in C++ mode, 8 in C. */
 static unsigned int near pascal ALLOC_STRUCT_LINK(void)
 {
@@ -105,7 +94,6 @@ static unsigned int near pascal ALLOC_STRUCT_LINK(void)
     return link;
 }
 
-/* ---- CREATE_TYPE (CPP 0FE3:009E) ---- */
 
 /* CREATE_TYPE: a new type record of kind; enum (0x15), struct (0x13) and union (0x14)
    types get a new tag body. */
@@ -122,7 +110,6 @@ unsigned int far pascal CREATE_TYPE(unsigned int kind)
     return type;
 }
 
-/* ---- GET_TYPE_DEBUG_ID (CPP 0FE3:00DA) ---- */
 
 /* GET_TYPE_DEBUG_ID / SET_TYPE_DEBUG_ID: the Turbo Debugger type index of a type,
    kept in the type record (TYPE_DEBUG_ID) or, for struct, union and enum, in the tag
@@ -148,7 +135,6 @@ unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int type)
     return TYPE_W(type,TYPE_DEBUG_ID);
 }
 
-/* ---- SET_TYPE_DEBUG_ID (CPP 0FE3:012F) ---- */
 /* Stores value in the type's debug-id word, or for a struct, union or enum in its tag body's debug-id word. */
 void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int value)
 {
@@ -178,16 +164,11 @@ void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int value)
 }
 
 /* ---- (BCC's ALLOC_SYMBOL_ENTRY: not in CPP.EXE) ---- */
-extern signed char SYMBOL_RECORD_SIZE[][2];
 
 
 /* ---- (BCC's BCC_TYPE_CREATE: not in CPP.EXE) ---- */
-extern unsigned int  SCOPE_POOL_SEG;
-extern unsigned int  NAME_POOL_SEG;
 /* (BCC: FIND_NAME_IN_LIST is defined later in the file and reached through an external
    reference, a far call the overlay linker relaxed.) */
-extern unsigned int far pascal FIND_NAME_IN_LIST_BODY(unsigned int,unsigned int);
-extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 
 
 /* ---- (BCC's DECLARE_TAG: not in CPP.EXE) ---- */
@@ -197,7 +178,6 @@ extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 
 
 /* ---- (BCC's FIND_SYMBOL_IN_NAMESPACE: not in CPP.EXE) ---- */
-
 
 
 /* ---- (BCC's FIND_NAME_IN_LIST: not in CPP.EXE) ---- */
@@ -225,7 +205,6 @@ extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 
 
 /* ---- (BCC's DECLARE_GLOBAL_SYMBOL: not in CPP.EXE) ---- */
-extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 
 
 /* ---- (BCC's ALLOC_SCOPE: not in CPP.EXE) ---- */
@@ -235,9 +214,6 @@ extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 
 
 /* ---- (BCC's POP_SCOPE: not in CPP.EXE) ---- */
-extern char far * far pascal NAME_TEXT_COPY(unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
-extern void far pascal FREE_TEMP_ENTRY(unsigned int);
 
 /* POP_SCOPE: closes the current scope. Unless leaving is set (the scope is being
    abandoned and its temporaries handed to the parent):
@@ -255,8 +231,6 @@ extern void far pascal FREE_TEMP_ENTRY(unsigned int);
 
 
 /* ---- (BCC's PREPARE_SYMBOL: not in CPP.EXE) ---- */
-extern unsigned int  CODE_SEGMENT_ID;
-extern unsigned int far pascal DEFINE_FAR_SEGMENT(void);
 struct X02CTypeRecord { unsigned int head,value,extra,type,flags; };
 
 
@@ -279,11 +253,9 @@ struct X02CTypeRecord { unsigned int head,value,extra,type,flags; };
 
 
 /* ---- (BCC's LIST_CONS: not in CPP.EXE) ---- */
-extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 
 
 /* ---- (BCC's LIST_CELL_FREE: not in CPP.EXE) ---- */
-extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
 
 
 /* ---- (BCC's LIST_CONS_ALT: not in CPP.EXE) ---- */

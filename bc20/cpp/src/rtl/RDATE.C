@@ -1,8 +1,7 @@
 /* target: RDATE */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RDATE (1181:000E..0038): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RDATE.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RDATE.C. */
 /* Role: run-time library. Entry points: RTL_GETDATE, RTL_GETTIME. */
 /* Overview: the C library's getdate and gettime (dos.h).  DOS 2Ah gives
    the year in CX and month:day in DH:DL, which is the layout of

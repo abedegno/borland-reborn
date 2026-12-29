@@ -1,13 +1,11 @@
 /* target: EXTBANK */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module EXTBANK (0054:2375..0054:2463, image 0x28B5..0x29A3): source taken
-   from the BCC.EXE reconstruction (bc20/bcc/src/heap/EXTBANK.C), with
-   CPP.EXE's edits marked "CPP.EXE edit".  CPP.EXE has only the four transfer functions
-   of that file, in the same order; INIT_EXT_BANK is in EXTINIT.C and
-   RH_CALL_EXT_RELEASE in HPEXTREL.C, files of their own.  These four are Turbo C 2.01
-   code, compiled through TASM (-B) like HEAPMAIN.C; see CPPHEAP.H.  CRLF line ends. */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/EXTBANK.C, with "CPP.EXE:" at the differences. CPP.EXE has only
+   the four transfer functions of that file, in the same order; INIT_EXT_BANK is in EXTINIT.C and
+   RH_CALL_EXT_RELEASE in HPEXTREL.C, files of their own. These four are Turbo C 2.01 code,
+   compiled through TASM (-B) like HEAPMAIN.C; see CPPHEAP.H. CRLF line ends. */
 /* Role: far-memory heap: the extended-memory bank's hooks; read, write and move nodes
    and find free space there. Entry points: EXT_READ_NODE, EXT_WRITE_NODE,
    EXT_MOVE_NODE, EXT_FIND_FREE_NODE (installed as hooks by INIT_EXT_BANK). */
@@ -50,13 +48,13 @@ struct ExtControl {
    (ExtControl.base; the asm reaches it through the page_segment/page_size
    words at the same offsets).  In BCC.EXE an error goes to the status hook
    (1, E020h). */
-/* CPP.EXE edit: no call of the status hook when the move fails; only the jae over
-   it is left (0054:23A1: jae to the next instruction). */
+/* CPP.EXE: no call of the status hook when the move fails; only the jae over it is left (jae to
+   the next instruction). */
 #define EXT_MOVE_ERROR \
     asm jae moved; \
 moved:
 
-/* hook_2a: copy the node's block from extended memory to paragraph target. */
+/* read_node: copy the node's block from extended memory to paragraph target. */
 void near pascal EXT_READ_NODE(HeapNode near *node,unsigned int target)
 {
     asm push si;
@@ -79,7 +77,7 @@ void near pascal EXT_READ_NODE(HeapNode near *node,unsigned int target)
     asm pop si;
 }
 
-/* hook_28: copy a block from paragraph source to the node's place in
+/* write_node: copy a block from paragraph source to the node's place in
    extended memory. */
 void near pascal EXT_WRITE_NODE(HeapNode near *node,unsigned int source)
 {
@@ -107,7 +105,7 @@ void near pascal EXT_WRITE_NODE(HeapNode near *node,unsigned int source)
     asm pop si;
 }
 
-/* move_node_2c: move the node's block within extended memory to key. */
+/* move_node_lower: move the node's block within extended memory to key. */
 void near pascal EXT_MOVE_NODE(HeapNode near *node,unsigned int key)
 {
     asm push si;
@@ -132,14 +130,14 @@ void near pascal EXT_MOVE_NODE(HeapNode near *node,unsigned int key)
     node->key=key;
 }
 
-/* The bank's hook_26, as CONV_FIND_FREE_NODE in HEAPMAIN.C: no free node
+/* The bank's find_free_node, as CONV_FIND_FREE_NODE in HEAPMAIN.C: no free node
    gives 0, one free node is returned when big enough, otherwise the bank is
    compacted to gather free space at its high end. */
 HeapNode near * near pascal EXT_FIND_FREE_NODE(unsigned int size)
 {
     HeapNode near *node;
-    /* CPP.EXE edit: the assignment is a statement of its own (0054:2432: the compare
-       is on SI, not on a copy in AX). */
+    /* CPP.EXE: the assignment is a statement of its own (the compare is on SI, not on a copy in
+       AX). */
     node=ACTIVE_HEAP.free_head->next_free;
     if(node==ACTIVE_HEAP.free_head) return 0;
     if(node->next_free==ACTIVE_HEAP.free_head) {

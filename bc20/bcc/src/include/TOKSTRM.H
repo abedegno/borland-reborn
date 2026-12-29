@@ -32,4 +32,9 @@ static void far pascal STREAM_GET_REAL(unsigned char far *,unsigned int);
 static void far pascal STREAM_DECODE_TOKEN(struct TokenRecord far *,unsigned int);
 void far pascal STREAM_PUT_TOKEN(unsigned int,struct TokenRecord far *);
 void far pascal STREAM_GET_TOKEN(unsigned int,struct TokenRecord far *);
+/* bytes of a recorded stream besides the token codes */
+#define STREAM_LINE       0x83   /* the difference to the last line follows */
+#define STREAM_FILE       0x84   /* the serial number of the file follows */
+#define STREAM_WIDE       0xFF   /* a number of its full size follows */
+#define STREAM_BLOCK_DATA 510    /* bytes of data in a block of 512 */
 #endif

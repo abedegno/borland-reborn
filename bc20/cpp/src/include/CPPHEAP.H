@@ -2,7 +2,7 @@
 #define RHHEAP_H
 /* CPPHEAP.H: CPP.EXE's view of the far-memory heap records, used in place of
    src/include/RHHEAP.H (BCC's) by the CPP heap files.  It is RHHEAP.H with
-   CPP.EXE's ACTIVE_HEAP layout.  CPP.EXE edit: BCC's HeapControl words
+   CPP.EXE's ACTIVE_HEAP layout.  CPP.EXE: BCC's HeapControl words
    overlay_size, overlay_reserve and tagged_size (+34h..+39h) are not there, so
    descriptor_block is at +34h, descriptor_head +36h, descriptor_count +38h,
    tracked_nodes +3Ah (RH_GROW_DESCRIPTORS and RH_PREPARE_DESCRIPTORS at image
@@ -39,12 +39,12 @@ struct HeapControl {
     HeapNode near *free_cursor;
     unsigned int descriptor_base,bank_adjustment;   /* +1Eh: the descriptor table's offset in
                                                        this bank's DS (node index 0) */
-    HeapWordHook hook_22;   /* +22h */
-    HeapNodeHook hook_24;   /* +24h */
-    HeapHook hook_26;       /* +26h: called with -1 to compact a bank */
-    HeapMoveCallback hook_28;   /* +28h */
-    HeapMoveCallback hook_2a;   /* +2Ah */
-    HeapMoveCallback move_node_2c,move_node_2e;
+    HeapWordHook allocate_node;   /* +22h */
+    HeapNodeHook release_node;   /* +24h */
+    HeapHook find_free_node;       /* +26h: called with -1 to compact a bank */
+    HeapMoveCallback write_node;   /* +28h */
+    HeapMoveCallback read_node;   /* +2Ah */
+    HeapMoveCallback move_node_lower,move_node_higher;
     unsigned int page_segment;  /* +30h */
     unsigned int page_size;     /* +32h */
     HeapNode near *descriptor_block,*descriptor_head;   /* +34h/+36h */

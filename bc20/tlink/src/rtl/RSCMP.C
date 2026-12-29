@@ -3,14 +3,11 @@
 /* opts: -mm -G -O -Z -p */
 /* Role: run-time library. Entry points: COMPARE_NAME. */
 /* Overview: COMPARE_NAME is the C library's strcmp on far strings
-   (case matters).  It is used all over the compiler to compare identifier
-   names and option strings.  The loop reads one byte of a (lodsb) and compares it with the byte of b
+   (case matters).  The loop reads one byte of a (lodsb) and compares it with the byte of b
    (scasb) until they differ or the terminator is reached; the result is
    computed from the last bytes read. */
-/* CODE_33:0007..0028, Borland run-time library strcmp with pascal calling
-   (COMPARE_NAME): returns the byte difference, sign-extended with cbw
-   (wrong sign when the characters differ by more than 127, as in the
-   original).
+/* The result is the difference of the last bytes, sign-extended with cbw, so it has
+   the wrong sign when they differ by more than 127, as in the original.
    Written the way Borland wrote these run-time functions (.CAS files): C
    with inline assembly, compiled by Turbo C 2.01.  Turbo C saves SI and DI
    because the inline assembly uses them; the result is left in AX (DX:AX)

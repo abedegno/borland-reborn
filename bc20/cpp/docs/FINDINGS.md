@@ -105,7 +105,7 @@ type sizes and basic types stay too.
   other module, as a library's would be. RFILEIO.C and POOLS.C were linked before them but
   lie after them, starting on a paragraph: they use a code class of their own (`-zAFCODE`).
 - **The relocation table splits and joins files:**
-  - FREE_OWNER_TAG belongs with HANDLE_BLOCK_SIZE and HANDLE_IN_BANK_5 in one Turbo C `-B`
+  - FREE_OWNER_TAG belongs with HANDLE_BLOCK_SIZE and HANDLE_IS_DISCARDED in one Turbo C `-B`
     file (HPHSIZE.C).
   - TASSERT, TYPSTART, TCHECK, TCALL, STRLIT and CONSTVAL (six files in BCC's overlay 118)
     are one file in CPP (PARSEUTL.C).

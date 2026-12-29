@@ -1,8 +1,6 @@
 /* target: NAMEPOOL */
 /* opts: -mm -O -Z -p -B -TjNOSMART */
-/* CPP.EXE module NAMEPOOL (image 0x8F97..0x9187, frame 08F9h): source taken unchanged
-   from the BCC.EXE reconstruction (bc20/bcc/src/types/NAMEPOOL.C); its code
-   is the same in both programs (BCC's file was built with -Y, this one without). */
+/* The same file as bcc's src/types/NAMEPOOL.C. "CPP.EXE:" marks what is different. */
 /* Role: the symbol-name pool: hashes and interns names, copying new name text into
    pool banks. Entry point: BCC_SYMBOL_CREATE. */
 /* Overview: the identifier table. Every identifier, keyword and macro name is turned
@@ -28,8 +26,8 @@
    nop by TASM), so the file went through TASM (-B; -TjNOSMART as for the
    lexer). */
 
-struct C31Bank { unsigned int segment,capacity,used,extra; };
-extern struct C31Bank near TEXT_BANKS[];
+struct PoolBank { unsigned int segment,capacity,used,extra; };
+extern struct PoolBank near TEXT_BANKS[];
 extern unsigned int NAME_POOL_SEG,HASH_CHAIN_LINK_SEG;
 extern unsigned int NAME_HASH_TABLE[];
 extern void far pascal POOL_INIT(unsigned int far *pool,int units);
@@ -42,19 +40,16 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int si
    HASH_CHAIN_LINK_SEG: +0 hash-chain link, +2 macro definition (0 if none),
                +4 value (token or keyword code).
    NAME_POOL_SEG: +0 head of the symbols bound to this name, +2 offset of the
-               text, +4 near pointer to its C31Bank entry. */
+               text, +4 near pointer to its PoolBank entry. */
 
-/* Copy length bytes of text into the current pool bank, opening the next
-   bank when used+length reaches 0xFF00.  Returns DX = near pointer to the
-   C31Bank entry and AX = offset of the copy within bank->segment.
-   The asm block (0057..) takes POOL_ALLOC's AX directly as the copy
-   destination (mov di,ax) and leaves it untouched.
-   Documented exception (falls off the end): the original leaves the result
-   in DX:AX from its inline asm (mov dx,bx at 005C; AX is POOL_ALLOC's
-   result) and has no return statement. */
+/* Copy length bytes of text into the current pool bank, opening the next bank when used+length
+   reaches 0xFF00. Returns DX = near pointer to the PoolBank entry and AX = offset of the copy
+   within bank->segment. The asm block (0057..) takes POOL_ALLOC's AX directly as the copy
+   destination (mov di,ax) and leaves it untouched. match: the original leaves the result in DX:AX
+   from its inline asm (mov dx,bx at 005C; AX is POOL_ALLOC's result) and has no return statement. */
 static unsigned long near pascal COPY_NAME_TO_BANK(char far *text,unsigned int length)
 {
-    struct C31Bank near *bank;
+    struct PoolBank near *bank;
 
     bank=&TEXT_BANKS[CURRENT_BANK_INDEX];
     if(bank->used+length>=0xFF00) {
@@ -79,10 +74,8 @@ static unsigned long near pascal COPY_NAME_TO_BANK(char far *text,unsigned int l
     asm pop ds;
 }
 
-/* Return the record for the name text, creating it with value if it is
-   new.
-   Documented exception (falls off the end): the chain search is inline asm
-   that returns a found record with mov ax,bx; jmp to the epilogue (0169). */
+/* Return the record for the name text, creating it with value if it is new. match: the chain
+   search is inline asm that returns a found record with mov ax,bx; jmp to the epilogue (0169). */
 unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
 {
     unsigned int node;

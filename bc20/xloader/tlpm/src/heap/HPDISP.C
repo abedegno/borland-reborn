@@ -1,21 +1,21 @@
 /* target: TL_HPDISP */
 /* opts: -mm -G -O -Z -p -r- -a -1 -B */
-/* Role: far-memory heap: RH_HEAP_DISPATCH calls a bank's operation, RH_UPDATE_NODE_ADDRESS
-   reports a node's address, BCC_POOL_RESOLVE_WORD finds a handle's node and bank. Entry
-   points: RH_HEAP_DISPATCH, RH_UPDATE_NODE_ADDRESS, BCC_POOL_RESOLVE_WORD. */
+/* Role: far-memory heap: CALL_BANK_HOOK calls a bank's operation, RH_UPDATE_NODE_ADDRESS
+   reports a node's address, RESOLVE_HANDLE finds a handle's node and bank. Entry
+   points: CALL_BANK_HOOK, RH_UPDATE_NODE_ADDRESS, RESOLVE_HANDLE. */
 /* Overview: the three low-level links between handles, nodes and banks (see
    HEAPMAIN.C's overview), used all over the heap.  A handle word is either a
    block's segment (bank 0, block in conventional memory) or a descriptor
    index (any bank).  RH_UPDATE_NODE_ADDRESS writes a node's current handle
-   into the owner's word; BCC_POOL_RESOLVE_WORD reads a handle back into a
-   bank number and a node offset valid in that bank's DS; RH_HEAP_DISPATCH
+   into the owner's word; RESOLVE_HANDLE reads a handle back into a
+   bank number and a node offset valid in that bank's DS; CALL_BANK_HOOK
    calls a hook of another bank and returns to the caller's bank.  The
    detailed notes follow. */
 /* TLINKX.OVY, image 0EA59..0EC21: three small heap helpers, BC 2.0 C with
    register pseudo-variables and inline asm (the run-time's .CAS style),
    built with -1 (186 code: enter/leave, shl by immediate).
    -a word-aligns the dispatcher's jump table with a 0 byte, as the original.
-   RH_HEAP_DISPATCH(bank, operation, first, second), cdecl: calls one of the
+   CALL_BANK_HOOK(bank, operation, first, second), cdecl: calls one of the
      hooks of descriptor bank `bank' (0: +26h, 1: +28h, which takes a node,
      2 and 3: the (node, 32-bit key) hooks +2Ch and +2Eh) with that bank in
      DS, and returns the hook's result for 0 and 1, else 0.  A bank whose
@@ -26,7 +26,7 @@
      BCCX's 32-bit key: it has none of BCCX's HEAP_SAVED_TOP_KEY save/restore
      or bank 0/1 store, so the body is short and needs none of BCCX's inline
      asm hook calls (the bank-0 test is a plain je).
-   RH_UPDATE_NODE_ADDRESS and BCC_POOL_RESOLVE_WORD are BCCX.OVY's
+   RH_UPDATE_NODE_ADDRESS and RESOLVE_HANDLE are BCCX.OVY's
      protected-mode (LDT selector) versions, unchanged but for the two words
      of the program's DGROUP read through ES: the LDT alias at 03CCh and the
      descriptor shadow table at 03D0h (BCCX: 0714h and 0718h).  TLINK.EXE's
@@ -40,7 +40,7 @@ extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 
 /* Call hook `operation' (0 allocate, 1 release, 2 write in, 3 read out) of
    bank `bank' with that bank in DS; see the notes above. */
-unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operation,
+unsigned int near cdecl CALL_BANK_HOOK(unsigned int bank,unsigned int operation,
     unsigned int first,unsigned long second)
 {
     unsigned int result;
@@ -55,10 +55,10 @@ unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operatio
     if(HEAP_DESCRIPTOR_SEGMENTS[bank]) {
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
         switch(operation) {
-        case 0: result=ACTIVE_HEAP.hook_22(first); goto restore;
-        case 1: result=ACTIVE_HEAP.hook_24((HeapNode near *)first); goto restore;
-        case 2: ACTIVE_HEAP.hook_28((HeapNode near *)first,second); result=0; goto restore;
-        case 3: ACTIVE_HEAP.hook_2a((HeapNode near *)first,second); result=0; goto restore;
+        case 0: result=ACTIVE_HEAP.allocate_node(first); goto restore;
+        case 1: result=ACTIVE_HEAP.release_node((HeapNode near *)first); goto restore;
+        case 2: ACTIVE_HEAP.write_node((HeapNode near *)first,second); result=0; goto restore;
+        case 3: ACTIVE_HEAP.read_node((HeapNode near *)first,second); result=0; goto restore;
         }
         result=0;
     }
@@ -144,7 +144,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
 /* Documented exception: the bank is left in AX (_AX&=7) and the function falls off its end.
    Resolve a handle: store the node's offset through offset and return the bank (the
    low bits of its shadow record). */
-unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset)
+unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,unsigned int far *offset)
 {
     if(handle<0x1000) handle=handle*8+0x1007;
     _ES=DESCRIPTOR_SHADOW_ALIAS;

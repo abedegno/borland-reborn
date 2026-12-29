@@ -1,8 +1,7 @@
 /* target: RLSEEK */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RLSEEK (118D:0007..002A): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RLSEEK.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RLSEEK.C. */
 /* Role: run-time library. Entry points: RTL_LSEEK. */
 /* Overview: the C library's lseek: moves a file's read/write position
    with DOS function 42h.  whence is SEEK_SET (0), SEEK_CUR (1) or SEEK_END
@@ -17,7 +16,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 long far pascal RTL_LSEEK(int handle,long position,int whence)
 {
@@ -28,7 +27,7 @@ long far pascal RTL_LSEEK(int handle,long position,int whence)
     asm mov ah,42h
     asm int 21h
     asm jnc moved
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1L;
 moved:
     ;

@@ -1,12 +1,9 @@
 ; /* target: LDARITH */
 ; /* opts: /ml */
-; /* CPP.EXE module LDARITH (1076:0067..06A4): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LDARITH.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LDARITH.ASM.
 ;
-; Software arithmetic on 80-bit extended reals, used by constant folding in
-; expr/SIMPLIFY.C (through the far pointers REAL_ADD_FN, REAL_SUB_FN,
-; REAL_MUL_FN and REAL_DIV_FN in DGROUP); multiply and divide are also
-; called by RTL_LDOUBLE_SCALE_POW10 (RPOW10.ASM).  Hand-written assembly.
+; Software arithmetic on 80-bit extended reals, used
+; by constant folding (CONSTFLD's FOLD_CONSTANT_NODE).  Hand-written assembly.
 ; Each entry is  void far pascal f(void far *a, void far *b)  and leaves
 ; a op b in *a:
 ;
@@ -16,14 +13,14 @@
 ; Add and subtract call the common routine RTL_LDOUBLE_ADDSUB, whose extra
 ; argument (0 or 1) flips the sign of b.  Operands are first unpacked to
 ; a work format on the stack by RTL_LDOUBLE_UNPACK (LDUNPACK, kept separate:
-; the C function BCC_EXTENDED_HAS_PAYLOAD, src/float/LDISNAN.C, lies between
-; it and this module in the segment).  Multiply calls that function to tell
+; the C function BCC_EXTENDED_HAS_PAYLOAD, src/LDISNAN.C, lies between it
+; and this module in the segment).  Multiply calls that function to tell
 ; a NaN operand from an infinity; the result is then the default NaN.
 ;
 ; Add and subtract reach RTL_LDOUBLE_ADDSUB with a plain `call`: TASM assembles
 ; a call to a far proc defined earlier in the segment as push cs / near
-; call.  The section banners give each entry point's name and its CPP.EXE
-; address.
+; call.  The section banners name the listing modules an earlier
+; reconstruction split this module into.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -37,7 +34,7 @@ _BSS		ends
 CODE9		segment byte public 'CODE'
 		assume	cs:CODE9,ds:DGROUP
 
-; ---- RTL_LDOUBLE_ADDSUB (1076:0067) ----
+; ---- R9ADD ----
 
 		public	RTL_LDOUBLE_ADDSUB
 
@@ -242,7 +239,7 @@ LDADD_RETURN:
 		retf	0Ah
 RTL_LDOUBLE_ADDSUB	endp
 
-; ---- RTL_LDOUBLE_ADD (1076:022F) ----
+; ---- R9ADDPOS ----
 
 		public	RTL_LDOUBLE_ADD
 
@@ -260,7 +257,7 @@ RTL_LDOUBLE_ADD	proc	far
 		retf	8
 RTL_LDOUBLE_ADD	endp
 
-; ---- RTL_LDOUBLE_SUB (1076:0249) ----
+; ---- R9ADDNEG ----
 
 		public	RTL_LDOUBLE_SUB
 
@@ -278,7 +275,7 @@ RTL_LDOUBLE_SUB	proc	far
 		retf	8
 RTL_LDOUBLE_SUB	endp
 
-; ---- RTL_LDOUBLE_MUL (1076:0263) ----
+; ---- R9MUL ----
 
 		public	RTL_LDOUBLE_MUL
 
@@ -512,7 +509,7 @@ LDMUL_RETURN:
 		retf	8
 RTL_LDOUBLE_MUL	endp
 
-; ---- RTL_LDOUBLE_DIV (1076:044E) ----
+; ---- R9DIV ----
 
 		public	RTL_LDOUBLE_DIV
 

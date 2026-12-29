@@ -1,23 +1,10 @@
 /* target: CPPMAIN */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module CPPMAIN (image 0x343..0x54C, frame 0034h): CPP's main function and
-   the small driver helpers around it, one source file compiled by BC 2.0.
-   CPP.EXE edit: BCC.EXE builds the same code from five files (rtl/RCTRL23.C,
-   driver/RMAIN13C.C, rtl/RPUTS.C, driver/USAGE.C, rtl/RSTRLOW.C; RCTRL23 went through
-   TASM for its `asm stc`, USAGE was compiled with -G-). In CPP.EXE they are one file:
-   - main calls PRINT_USAGE_AND_EXIT with a plain near call (E8, `call 01C5h`) and that
-     function returns with a near `ret`: a near static of main's own file;
-   - PRINT_USAGE_AND_EXIT calls WRITE_STDOUT_STRING as `push cs; call near`, the
-     compiler's call to a far function defined earlier in the same file, while main,
-     which comes before WRITE_STDOUT_STRING, calls it far (9A) through its prototype;
-   - main installs RCTRL23 as the INT 23h handler with `push cs; mov ax,3`: the
-     segment is CS, no relocation, so RCTRL23 is in main's own segment and file;
-   - the MZ relocations of the frame form one descending run (0x534..0x348), as the
-     compiler writes them, with no TASM (ascending) part; so RCTRL23's carry flag is set
-     with __emit__ here, not with inline assembly.
-   RTL_STRUPR has no call linking it to the others; it is kept in the file because it
-   shares the frame and the descending run and compiles the same with BC 2.0.
-   The CPP strings (banner, usage text, ".i") are CPP's own; see the names below. */
+/* CPP's main function and the small driver helpers around it. bcc has the same code in five files:
+   rtl/RCTRL23.C, driver/RMAIN13C.C, rtl/RPUTS.C, driver/USAGE.C and rtl/RSTRLOW.C.
+   match: one file here, because main calls PRINT_USAGE_AND_EXIT near and installs RCTRL23 with its
+   own CS, and because the relocations form one run. That run also shows that TASM had no part in
+   it, so RCTRL23 sets the carry with __emit__ and not with inline assembly. */
 #include "DATA.H"
 #include "HEAP.H"
 #include "MSG.H"
@@ -30,11 +17,11 @@ typedef void far *VectorAddress;
 extern VectorAddress SAVED_INT18_VECTOR,SAVED_INT23_VECTOR;
 extern struct WordPair CURRENT_DATE,CURRENT_TIME;
 extern char far *OPTION_OBJECT_NAME;
-/* CPP.EXE's own strings (DS:0022 banner, DS:0085 usage text, DS:0365 ".i"). */
+/* CPP.EXE's own strings (banner, usage text, ".i"). */
 extern char STR_BORLAND_CPP_VERSION_2_0[];
 extern char STR_SYNTAX_IS_CPP_OPTIONS[];
 extern char STR_OUTPUT_EXT_I[];
-/* Address-only reference to the start-up code's INT handler (0000:00CC). */
+/* Address-only reference to the start-up code's INT handler. */
 extern unsigned char far C0_INT_DISPATCH_HANDLER[];
 
 extern VectorAddress far pascal RTL_GETVECT(int);
@@ -55,14 +42,14 @@ extern void far pascal WRITE_STDOUT_STRING(char far *);
 extern unsigned int far pascal STRING_LENGTH(char far *);
 extern int far pascal RTL_WRITE(unsigned int,char far *,unsigned int);
 extern unsigned int far pascal RTL_TOUPPER(int);
-/* The start-up code's cdecl exit (0000:00B1); CPP calls it where BCC calls pascal EXIT. */
+/* The start-up code's cdecl exit; CPP calls it where BCC calls pascal EXIT. */
 extern void far cdecl exit(int status);
 
 static void near pascal PRINT_USAGE_AND_EXIT(void);
 
 /* rtl/RCTRL23.C: the Ctrl-C handler. Returns far with the carry flag set, which DOS
    takes as "abort the program".
-   CPP.EXE edit: CPP hooks only INT 18h and INT 23h (no INT 1Bh), so only INT 18h is put
+   CPP.EXE: CPP hooks only INT 18h and INT 23h (no INT 1Bh), so only INT 18h is put
    back here; RTL_SETVECT is called directly (BCC: its static RVECSET wrapper); the carry
    is set with __emit__ (stc, F9h), since the file was not assembled through TASM. */
 static void far pascal _loadds RCTRL23(void)
@@ -75,11 +62,11 @@ static void far pascal _loadds RCTRL23(void)
 
 /* driver/RMAIN13C.C: the start-up code passes the DOS command line split into
    argc/argv. Never returns: it ends in exit.
-   CPP.EXE edit: a preprocessor's driver. No INT 1Bh hook, no far-heap -#n override
+   CPP.EXE: a preprocessor's driver. No INT 1Bh hook, no far-heap -#n override
    (RARGV0F0), no EMS/extended bank set-up call, -o always gets ".i", no -Yo/-Y fix-up,
    no -v handling between files and no link step; the low-water mark is
    HEAP_SPACE_BELOW_LIMIT() alone (no HEAP_RESERVE_BYTES) and is not clamped at 0.
-   Called far from C0 (0000:00A9) as cdecl with argc and argv: named main here. */
+   Called far from C0 as cdecl with argc and argv: named main here. */
 void far cdecl main(int argc,ArgVector argv)
 {
     long available;
@@ -123,13 +110,13 @@ void far cdecl main(int argc,ArgVector argv)
 }
 
 /* rtl/RPUTS.C: write a string to standard output (DOS handle 1), no newline. */
-void far pascal WRITE_STDOUT_STRING(char far *text)
+void far pascal WRITE_STDOUT_STRING(char far *text)   /* Writes a string to standard output. */
 {
     RTL_WRITE(1,text,STRING_LENGTH(text));
 }
 
 /* driver/USAGE.C: print the usage text and exit with status 0.
-   CPP.EXE edit: a near static here (main calls it near); exits through cdecl exit. */
+   CPP.EXE: a near static here (main calls it near); exits through cdecl exit. */
 static void near pascal PRINT_USAGE_AND_EXIT(void)
 {
     WRITE_STDOUT_STRING(STR_SYNTAX_IS_CPP_OPTIONS);

@@ -1,8 +1,7 @@
 /* target: RFNSPLIT */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RFNSPLIT (114D:0005..02B7): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RFNSPLIT.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RFNSPLIT.C. */
 /* Role: run-time library. Entry points: FNSPLIT, FNMERGE. */
 /* Overview: the C library's fnsplit and fnmerge (dir.h), which take a DOS
    path apart into drive, directory, name and extension and put one

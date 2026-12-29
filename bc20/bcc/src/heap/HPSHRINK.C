@@ -13,6 +13,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 /* The option word in DGROUP. It is reached through ES, because DS is the bank here. */
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,
@@ -34,7 +35,7 @@ unsigned int far pascal _loadds SHRINK_HEAP_TO(unsigned int limit)
             amount=RH_AVAILABLE_SPACE();
         GATHER_FREE_AT_HIGH_END(amount,ACTIVE_HEAP.head,ACTIVE_HEAP.end);
         node=ACTIVE_HEAP.chain_tail->previous;
-        if(node->flags&4) {
+        if(node->flags&NODE_FREE) {
             if(node->size<=amount)
                 amount=node->size-1;
             ACTIVE_HEAP.free_size-=amount;

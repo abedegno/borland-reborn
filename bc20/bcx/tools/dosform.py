@@ -120,7 +120,7 @@ def main(a):
     elif a[:1] == ['to-ovy'] and len(a) == 3:
         to_ovy(open(a[1], 'rb').read(), a[2])
     elif a == ['test']:
-        o = load_ovy(); exe = to_dos(o); out = os.path.join(BCX, 'build', 'roundtrip.ovy'); to_ovy(exe, out); d = open(out, 'rb').read()
+        os.makedirs(os.path.join(BCX, 'build'), exist_ok=True); o = load_ovy(); exe = to_dos(o); out = os.path.join(BCX, 'build', 'roundtrip.ovy'); to_ovy(exe, out); d = open(out, 'rb').read()
         bad = [i for i in range(min(len(d), len(o.d))) if d[i] != o.d[i]]
         print('%d relocations; %d bytes, the original %d; %d differ%s' % (struct.unpack_from('<H', exe, 6)[0], len(d), len(o.d), len(bad), ', the first at %X' % bad[0] if bad else ''))
         return d != o.d

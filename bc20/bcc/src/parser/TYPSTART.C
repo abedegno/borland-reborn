@@ -15,17 +15,17 @@
    exported entry is TOKEN_IS_TYPE_START; this file holds its body. */
 
 #include "DATA.H"
+#include "TOKEN.H"
 extern int far pascal TYPE_LOOKUP(unsigned int name);
 
-/* Nonzero if the token record starts a type name: an identifier (TOK_IDENT,
-   49) whose name TYPE_LOOKUP finds as a type, a token whose TYPE_FLAGS entry
-   has bit 0x08 (the type keywords), or, when CPP_MODE is set, '~'
-   (TOK_TILDE, 43: a destructor name in C++).  The fallback test is a bitwise
-   & of the flag byte and the result of the comparison, as in the original
-   (mov ah,0; push ax ... test ax,dx). */
+/* TOKEN_IS_TYPE_START_BODY: nonzero if the token record starts a type name: an
+   identifier (TOK_IDENT, 49) whose name TYPE_LOOKUP finds as a type, a token whose
+   TYPE_FLAGS entry has bit 0x08 (the type keywords), or, when CPP_MODE is set, '~'
+   (TOK_TILDE: a destructor name in C++). The fallback test is a bitwise & of the flag
+   byte and the result of the comparison, . */
 static int far pascal TOKEN_IS_TYPE_START_BODY(unsigned int far *node)
 {
-    if (node[0] == 49)
+    if (node[0] == TOK_IDENT)
         return TYPE_LOOKUP(*(unsigned int far *)((char far *)node + 9)) != 0;
-    return (TYPE_FLAGS[node[0]] & 8) || (CPP_MODE & (node[0] == 43));
+    return (TYPE_FLAGS[node[0]] & 8) || (CPP_MODE & (node[0] == TOK_TILDE));
 }

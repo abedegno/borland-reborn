@@ -6,7 +6,7 @@
    tag (see HPOWNTAG.C for tags); FREE_OWNER_TAG calls it before it clears
    the tag.  It walks the node chain of each bank that is set up and releases
    each used node whose owner_tag is the tag through the bank's release hook
-   (hook_24), after freeing its handle item (flag 4000h) or clearing its
+   (release_node), after freeing its handle item (flag NODE_ITEM_HANDLE) or clearing its
    handle word, so the owner sees a zero handle.  A release returns the
    node's descriptor (RRETNDES clears its previous link but keeps next), so
    the walk then steps along next to a live node and continues from there. */
@@ -17,7 +17,7 @@
    FREE_TAG_NODES: release every heap node owned by tag
    (owner, or HEAP_DEFAULT_OWNER_TAG when owner is 0) in all five descriptor banks.
    Each released node's metadata is dropped (HEAP_FREE_ITEM for item-backed nodes,
-   else its word is cleared) and it is handed to ACTIVE_HEAP.hook_24.
+   else its word is cleared) and it is handed to ACTIVE_HEAP.release_node.
 
    Protected-mode differences: HeapNode is 18h bytes (flags at +0Eh, owner_tag at
    +10h, the far output pointer at +12h/+14h, where real mode had it at +0Eh), so
@@ -35,6 +35,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 struct HeapItem;
 extern void near pascal HEAP_FREE_ITEM(struct HeapItem far *item);
 extern void near pascal PM_FREE_SELECTOR(unsigned int selector);
@@ -45,7 +46,7 @@ void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
     int bank;
     HeapNode near *node;
     tag=owner==0?HEAP_DEFAULT_OWNER_TAG:owner;
-    for(bank=0;bank<5;bank++) {
+    for(bank=0;bank<BANKS;bank++) {
         asm mov bx,bank;
         asm shl bx,1;
         asm mov cx,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS[bx];
@@ -57,14 +58,14 @@ void far pascal _loadds FREE_TAG_NODES(unsigned char owner)
         asm mov ds,cx;
         for(node=ACTIVE_HEAP.chain_head->next;node!=ACTIVE_HEAP.chain_tail;
                 node=node->next) {
-            if(!(node->flags&4) && node->owner_tag==tag) {
+            if(!(node->flags&NODE_FREE) && node->owner_tag==tag) {
                 /* protected mode: the word the output pointer (+12h) points at
                    is the block's selector; free it first, as HPPUTITM does */
                 PM_FREE_SELECTOR(**(unsigned int far * near *)&node->previous_free);
-                if(node->flags&0x4000)
+                if(node->flags&NODE_ITEM_HANDLE)
                     HEAP_FREE_ITEM((struct HeapItem far *)*(unsigned int far * near *)&node->previous_free);
                 else **(unsigned int far * near *)&node->previous_free=0;
-                ACTIVE_HEAP.hook_24(node);
+                ACTIVE_HEAP.release_node(node);
                 if(!node->previous) {
                     while(!node->previous) node=node->next;
                     node=node->previous;

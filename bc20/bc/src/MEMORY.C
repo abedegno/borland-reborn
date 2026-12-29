@@ -70,7 +70,7 @@ extern unsigned SHRINK_HEAP_TO(unsigned paragraphs);
 extern void GROW_HEAP_TO(unsigned top);
 extern unsigned largestOverlay(void);			/* 0596:001D: its bytes */
 extern int CHANGE_HEAP_NODE_MODE(unsigned mask, unsigned mode, block far *, unsigned size);
-extern int RH_HANDLE_TRY_FLAG20(block far *);
+extern int MOVE_HANDLE_OUT(block far *);
 extern void CHANGE_TAG_NODES_MODE(unsigned mask, unsigned mode, int tag);
 extern void START_SWAP_BANK(char far *file);
 extern void SHUTDOWN_HEAP_BANKS(void);			/* 0596:2DC1 */
@@ -290,7 +290,7 @@ void initMemory(char far *program)
 	wholeHeapLimit = GET_MEMORY_LIMIT();
 	for (i = 0; i < 3; i++) {
 		if (CHANGE_HEAP_NODE_MODE(SWAP_BLOCK, SWAP_BLOCK, &savingRoom[i], 0xF000)) noSwapSpace();
-		if (RH_HANDLE_TRY_FLAG20(&savingRoom[i])) noSwapSpace();
+		if (MOVE_HANDLE_OUT(&savingRoom[i])) noSwapSpace();
 	}
 	if (swapDiskName[0]) {
 		swapDiskName[STRING_LENGTH(swapDiskName) - 5] = sessionNumber + 'M';

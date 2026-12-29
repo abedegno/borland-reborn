@@ -1,9 +1,8 @@
 ; /* target: LONG2LD */
 ; /* opts: /ml */
-; /* CPP.EXE module LONG2LD (1104:016F..019D): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LONG2LD.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LONG2LD.ASM.
 ;
-; RTL_LONG_TO_LDOUBLE, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; pascal (long v, long double far *dst): sign-extends to int64, calls I642LD.
 
 DGROUP		group	_DATA,_BSS

@@ -4,8 +4,7 @@
    before the run-time library modules' (it was linked before them), yet its code lies after
    them, starting on a paragraph: TLINK lays out a class after the classes it met earlier.
    The class name itself is not in the EXE. */
-/* CPP.EXE module RFILEIO (11FF:0000..0157): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RFILEIO.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RFILEIO.C. */
 /* Role: run-time library. Entry points: CREATE_OUTPUT_FILE, BCC_OUTPUT_STRING, OUTPUT_CHAR,
    CLOSE_OUTPUT_FILE, DISCARD_OUTPUT_FILE. */
 /* Overview: the program's one buffered output file.  In CPP.EXE it is the

@@ -6,8 +6,10 @@
    docs/SOURCE-MAP.md. */
 #include <dos.h>
 #include "HUGEDATA.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "FIELDS.H"
+#include "OMF.H"
 /* Overview: data for objects bigger than one 64 KB segment (huge arrays), and the
    segment-by-segment output of initialized far data. Such an object gets a run of far
    data segments defined one after another, so their ids are consecutive: the stream
@@ -26,9 +28,9 @@
 #define TL(n,o) (*(long far *)MK_FP(TYPE_POOL,(unsigned int)(n)+(o)))
 #define S(n,o) (*(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,(unsigned int)(n)+(o)))
 
-/* Returns the size in bytes of the (possibly multi-dimensional) array type type, plus
-   the padding described above; *adjustment receives the padding (0 if none or if the
-   object fits in 64 KB). For arrays TYPE_PARAMS (offset 9) holds the element count. */
+/* PADDED_ARRAY_SIZE: returns the size in bytes of the (possibly multi-dimensional)
+   array type, plus the padding described above; *adjustment receives the padding (0 if
+   none or if the object fits in 64 KB). For arrays TYPE_PARAMS holds the element count. */
 static long far pascal PADDED_ARRAY_SIZE(register unsigned int type,
     unsigned int far *adjustment)
 {
@@ -36,7 +38,7 @@ static long far pascal PADDED_ARRAY_SIZE(register unsigned int type,
     long length;
     long padding;
     length=1L;
-    while(T(type,TYPE_KIND)==0x11) {
+    while(T(type,TYPE_KIND)==TK_ARRAY) {
         length*=TL(type,TYPE_PARAMS);
         type=T(type,TYPE_TARGET);
     }
@@ -55,8 +57,8 @@ static long far pascal PADDED_ARRAY_SIZE(register unsigned int type,
     }
     return length;
 }
-/* Defines as many far data segments as an object of type type needs (at least one) and
-   returns the id of the first. */
+/* DEFINE_HUGE_DATA_SEGMENTS: defines as many far data segments as an object of this
+   type needs (at least one) and returns the id of the first. */
 unsigned int far pascal DEFINE_HUGE_DATA_SEGMENTS(unsigned int type)
 {
     long length;
@@ -69,8 +71,8 @@ unsigned int far pascal DEFINE_HUGE_DATA_SEGMENTS(unsigned int type)
     }
     return result;
 }
-/* Writes an uninitialized huge object: padding, the symbol's label, then zero bytes,
-   moving to the next segment of its run after each 64 KB. */
+/* EMIT_HUGE_DATA: writes an uninitialized huge object: padding, the symbol's label,
+   then zero bytes, moving to the next segment of its run after each 64 KB. */
 void far pascal EMIT_HUGE_DATA(register unsigned int symbol)
 {
     long remaining;
@@ -105,9 +107,10 @@ void far pascal EMIT_HUGE_DATA(register unsigned int symbol)
         ++stream;
     }
 }
-/* Starts writing the initializer of far array symbol: defines its segments if it has
-   none yet (segment 0xFFFF), switches output to its first segment, places the label and
-   the padding. Returns the previously selected stream so the caller can switch back. */
+/* BEGIN_ARRAY_DATA: starts writing the initializer of far array symbol: defines its
+   segments if it has none yet (SEGMENT_NONE), switches output to its first segment,
+   places the label and the padding. Returns the previously selected stream so the
+   caller can switch back. */
 unsigned int far pascal BEGIN_ARRAY_DATA(register unsigned int symbol)
 {
     unsigned int previous;
@@ -116,7 +119,7 @@ unsigned int far pascal BEGIN_ARRAY_DATA(register unsigned int symbol)
     if(!NO_ERRORS_YET)
         return 0;
     prepared=PREPARE_SYMBOL(symbol);
-    if(GET_SYMBOL_SEGMENT_HOOK(prepared)==0xFFFF)
+    if(GET_SYMBOL_SEGMENT_HOOK(prepared)==SEGMENT_NONE)
         SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_HUGE_DATA_SEGMENTS(S(symbol,SYM_TYPE)));
     previous=STREAM_HOOK(GET_SYMBOL_SEGMENT_HOOK(prepared));
     DEFINE_SYMBOL_HERE_HOOK(prepared);
@@ -125,8 +128,9 @@ unsigned int far pascal BEGIN_ARRAY_DATA(register unsigned int symbol)
         RESERVE_BYTES_HOOK((unsigned int)(0x10000L%element_size));
     return previous;
 }
-/* If the current segment is full (64 KB), continues in the next one: a newly defined far
-   segment when advance is set, else the next segment of the run (id + 1). */
+/* NEXT_DATA_BANK: if the current segment is full (64 KB), continues in the next one: a
+   newly defined far segment when advance is set, else the next segment of the run (id +
+   1). */
 void far pascal NEXT_DATA_BANK(unsigned char advance)
 {
     unsigned int previous;
@@ -139,8 +143,9 @@ void far pascal NEXT_DATA_BANK(unsigned char advance)
         }
     }
 }
-/* Adds remaining zero bytes to the data being written (the uninitialized tail of an
-   initialized array), filling the current segment and moving on with NEXT_DATA_BANK. */
+/* EMIT_DATA_SPANS: adds remaining zero bytes to the data being written (the
+   uninitialized tail of an initialized array), filling the current segment and moving
+   on with NEXT_DATA_BANK. */
 void far pascal EMIT_DATA_SPANS(long remaining,unsigned char advance)
 {
     long chunk;

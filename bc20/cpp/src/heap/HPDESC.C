@@ -1,12 +1,10 @@
 /* target: HPDESC */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -r- -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPDESC (0054:0011..0054:0158, image 0x551..0x698): source taken from
-   the BCC.EXE reconstruction (bc20/bcc/src/heap/HPDESC.C), edited for
-   CPP.EXE (marked "CPP.EXE edit"): RH_RELEASE_FLAGGED is not in CPP.EXE (left out
-   here), and CPP's heap has 20-byte descriptors and 5 banks.  Compiled by Turbo C 2.01
-   (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HPDESC.C, edited for CPP.EXE (marked "CPP.EXE"):
+   DISCARD_OVERLAY_NODES is not in CPP.EXE (left out here), and CPP's heap has 20-byte descriptors
+   and 5 banks. Compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: the descriptor table: grow it and prepare it for a request.
    Entry points: RH_GROW_DESCRIPTORS, RH_PREPARE_DESCRIPTORS. */
 /* Overview: management of the heap's descriptor table, the array of 20-byte
@@ -27,7 +25,7 @@
    clears, so in CPP.EXE it is probably always 0.)  It first grows the
    table, then compacts every bank (merging free
    nodes gives descriptors back).  BCC.EXE then also discards overlay-code
-   nodes (RH_RELEASE_FLAGGED); CPP.EXE does not. */
+   nodes (DISCARD_OVERLAY_NODES); CPP.EXE does not. */
 /* RH_PREPARE_DESCRIPTORS makes room for eight more descriptors before an
    allocation (called by POOL_INIT in POOLINIT.C, HEAP_ALLOC_HANDLE in
    HPALLOCH.C, and RHAPI.C).  Both functions return 0, or 1001h
@@ -43,10 +41,11 @@
      on the size computation, which is asm (mul and add) so that end is
      stored only after the test;
    - _AX just after it: the end offset that computation leaves in AX.
-   (BCC's file also reads _CX in RH_RELEASE_FLAGGED, not in CPP.EXE.) */
+   (BCC's file also reads _CX in DISCARD_OVERLAY_NODES, not in CPP.EXE.) */
 #include <dos.h>
 #include "CPPHEAP.H"
-/* CPP.EXE edit: 20 bytes (the grow loop steps by 14h), BCC's are 22.
+#include "HEAPNODE.H"
+/* CPP.EXE: 20 bytes (the grow loop steps by 14h), BCC's are 22.
    Descriptor-bank entry view; only the
    free-chain link at +10h, the same place as HeapNode.next_free, is used. */
 typedef struct HeapDescriptor HeapDescriptor;
@@ -70,7 +69,7 @@ unsigned int near pascal RH_GROW_DESCRIPTORS(unsigned int count)
     result=0;
     old_end=(HeapDescriptor near *)ACTIVE_HEAP.descriptor_block->request_size;
     asm mov ax,count;
-    asm mov dx,20;  /* sizeof(HeapDescriptor); CPP.EXE edit: 20, BCC 22 */
+    asm mov dx,20;  /* sizeof(HeapDescriptor); CPP.EXE: 20, BCC 22 */
     asm mul dx;
     asm add ax,old_end;
     if(_FLAGS&1) goto fail;
@@ -107,12 +106,12 @@ fail:
 }
 
 /* Make room for 8 more descriptors than are tracked: pass 0 grows the bank,
-   pass 1 calls hook_26(-1) in banks 0-3 whose segment is nonzero (bank 4 is
+   pass 1 calls find_free_node(-1) in banks 0-3 whose segment is nonzero (bank 4 is
    skipped).  Five passes; passes 2 to 4 only recheck.
-   CPP.EXE edit: CPP's heap has 5 banks (HEAP_DESCRIPTOR_SEGMENTS[0..4]), the
+   CPP.EXE: CPP's heap has 5 banks (HEAP_DESCRIPTOR_SEGMENTS[0..4]), the
    last one skipped as BCC skips its bank 5; there is no swap-file bank, so
    no SWAP_GROW_FILE_ALLOWED/SWAP_EXCHANGE_ALLOWED juggling for banks 1 and 2,
-   and no pass 2 (RH_RELEASE_FLAGGED is not in CPP.EXE). */
+   and no pass 2 (DISCARD_OVERLAY_NODES is not in CPP.EXE). */
 unsigned int near pascal RH_PREPARE_DESCRIPTORS(void)
 {
     int bank;
@@ -125,15 +124,15 @@ unsigned int near pascal RH_PREPARE_DESCRIPTORS(void)
         if(ACTIVE_HEAP.tracked_nodes+8>ACTIVE_HEAP.descriptor_count) {
             if(pass==0) RH_GROW_DESCRIPTORS(20);
             else if(pass==1) {
-                for(bank=0;bank<5;bank++) {
+                for(bank=0;bank<BANKS;bank++) {
                     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
                     asm mov bx,bank;
                     asm shl bx,1;
                     asm mov cx,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS[bx];
                     asm jcxz next;
                     asm mov ds,cx;
-                    if(bank==4) continue;
-                    ACTIVE_HEAP.hook_26(-1);
+                    if(bank==DISCARD_BANK) continue;
+                    ACTIVE_HEAP.find_free_node(-1);
                 next: ;
                 }
             }

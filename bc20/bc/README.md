@@ -1,4 +1,4 @@
-# bc20/bc: the compiler inside Borland C++ 2.0's IDE
+# bc20/bc: Borland C++ 2.0's IDE, BC.EXE
 
 `BC.EXE` is the IDE of Borland C++ 2.0: editor, menus, project manager, debugger, linker and compiler in one
 program. The compiler in it is the command-line compiler `BCC.EXE`, whose complete source is in
@@ -6,8 +6,11 @@ program. The compiler in it is the command-line compiler `BCC.EXE`, whose comple
 one source for both programs, with `#ifdef IDE` only where the IDE really has different code.
 
 **This is not a complete source of `BC.EXE`.** `make trial` links the program, with the original's bytes where a source is missing. The compiler is matched except for a few small
-files. Work on the IDE's own code (menus, editor, debugger, project manager) has begun in [src/](src/): [PLAN.md](PLAN.md) has the plan
-and what is known, and `../../.venv/bin/python tools/idetest.py` is its test.
+files. The IDE's own code (menus, editor, debugger, project manager) is in [src/](src/): the files there that
+[ide-matched.txt](ide-matched.txt) names are equal to their segments, as is the linker ([../tlink/src/core](../tlink/src/core/)). [PLAN.md](PLAN.md) has the plan
+and what is known, and `../../.venv/bin/python tools/idetest.py` checks these files in a clean copy.
+
+The tables below are about the compiler, the part that was done first.
 
 ## Status
 
@@ -63,9 +66,8 @@ By directory, exact sources and equal functions:
 | none: no BCC source | 133 | 421,440 |
 | empty: an overlay's header only | 49 | 0 |
 
-The segments without a BCC source seem to be the linker (47,065 bytes, one segment), the menus and dialog boxes, the
-editor, the debugger, the project manager, the help window, the memory manager and the run-time library. These are
-guesses from the text the segments use and from what they call.
+The segments without a BCC source are the linker (47,065 bytes, one segment) and the IDE's own code: the menus and dialog boxes, the
+editor, the debugger, the project manager, the help window. [ide-segments.tsv](ide-segments.tsv) says what is in each of them.
 
 ## Comparing
 
@@ -175,7 +177,7 @@ in an IDE. That is inferred from TLINK's source, not tried.
   `heap/OOMHAND.C`, `diag/WARNREPT.C` and four assembler files of the run-time library.
 - A few statements do nothing and are there only because the IDE's code shows an extra jump. Each has a comment that begins with `match:`.
 - `diag/DIAGFMT.C` is not compared. The build of `BCC.EXE` compiles it together with another file, which the tools here do not do.
-- The other 421,440 bytes of the IDE.
+- What `make trial` still takes from the original or corrects ([link/targets.tsv](link/targets.tsv), [link/kinds.tsv](link/kinds.tsv)).
 
 ## The sources that were not found
 

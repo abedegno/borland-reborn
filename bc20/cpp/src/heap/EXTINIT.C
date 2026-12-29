@@ -1,22 +1,17 @@
 /* target: EXTINIT */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -r- -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module EXTINIT (image 0x29A3..0x2AF4, 0054:2463): INIT_EXT_BANK from the
-   BCC.EXE reconstruction (bc20/bcc/src/heap/EXTBANK.C), with CPP.EXE's
-   edits marked "CPP.EXE edit".  Role: far-memory heap: sets up the extended-memory
-   bank (bank 3 in CPP.EXE, BCC's 4) and installs its hooks.  No caller is known in
-   CPP.EXE: INIT_EMS_EXT_BANKS (MEMINIT.C), which calls it in BCC.EXE, is reduced to
-   its EMS half here.  A file of its own, apart from the transfers before
-   it (EXTBANK.C).  RH_CALL_EXT_RELEASE, which follows it in BCC's order, is a separate
-   module (HPEXTREL.C, Borland C++ 2.0).
-   Compiler: Turbo C 2.01 (like EXTBANK.C), not Borland C++ 2.0: sub sp,2 for the
-   one-byte local (image 29A6; BC 2.0: dec sp; dec sp), or dx,ax for the long tested
-   against zero (image 29D4; BC 2.0: or ax,dx) and xor dx,dx; mov ax,dx for return 0L.
-   Turbo C 2.01 has no _loadds: the function is huge (no register variables), which
-   gives _loadds's prologue (push bp; mov bp,sp; sub sp,2; push ds; mov ax,DGROUP;
-   mov ds,ax) and pop ds before the return.
-   CRLF line ends, for CPPHEAP.H.  "image" marks a CPP.EXE image offset. */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* INIT_EXT_BANK from bcc (bc20/bcc/src/heap/EXTBANK.C), with "CPP.EXE:" at the differences. Role:
+   far-memory heap: sets up the extended-memory bank (bank 3 in CPP.EXE, BCC's 4) and installs its
+   hooks. No caller is known in CPP.EXE: INIT_EMS_EXT_BANKS (MEMINIT.C), which calls it in BCC.EXE,
+   is reduced to its EMS half here. A file of its own, apart from the transfers before it
+   (EXTBANK.C). RH_CALL_EXT_RELEASE, which follows it in BCC's order, is a separate module
+   (HPEXTREL.C, Borland C++ 2.0). Compiler: Turbo C 2.01 (like EXTBANK.C), not Borland C++ 2.0: sub
+   sp,2 for the one-byte local, or dx,ax for the long tested against zero and xor dx,dx; mov ax,dx
+   for return 0L. Turbo C 2.01 has no _loadds: the function is huge (no register variables), which
+   gives _loadds's prologue (push bp; mov bp,sp; sub sp,2; push ds; mov ax,DGROUP; mov ds,ax) and
+   pop ds before the return.  "image" marks a CPP.EXE image offset. */
 #include <dos.h>
 #include "CPPHEAP.H"
 extern unsigned int far HEAP_PROGRAM_DS;
@@ -41,15 +36,14 @@ struct ExtControl {
    length of size>>16, the smallest power of two above size/64K, so that
    size/unit fits in 16 bits (size 10000h gives unit 2); INIT_BANK gets
    (0, size/unit, 3, unit-1, unit).  Returns the size used, or 0. */
-/* CPP.EXE edit: huge for BCC's _loadds (Turbo C 2.01: see the top of the file). */
+/* CPP.EXE: huge for BCC's _loadds (Turbo C 2.01: see the top of the file). */
 long huge pascal INIT_EXT_BANK(unsigned long base,unsigned long size)
 {
     unsigned char tried;
     tried=0;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
-    /* CPP.EXE edit: every failure goes to one return 0 (image 2A94: xor dx,dx;
-       mov ax,dx), where BCC repeats it. */
+    /* CPP.EXE: every failure goes to one return 0 (xor dx,dx; mov ax,dx), where BCC repeats it. */
     if(RH_GROW_DESCRIPTORS(20)) goto fail;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     if(!DETECT_EXTENDED_MEMORY()) goto fail;
@@ -85,7 +79,7 @@ unit_test:
     asm .186;
     asm push 0;
     asm push ax;
-    asm push 3;        /* CPP.EXE edit: the extended-memory bank is bank 3 (image 2AB9), BCC's 4 */
+    asm push 3;        /* CPP.EXE: the extended-memory bank is bank 3, BCC's 4 */
     asm dec bx;
     asm push bx;
     asm inc bx;
@@ -93,9 +87,9 @@ unit_test:
     asm .8086;
     asm call INIT_BANK;
     ((struct ExtControl near *)&ACTIVE_HEAP)->base=base;
-    ACTIVE_HEAP.hook_28=EXT_WRITE_NODE;
-    ACTIVE_HEAP.hook_2a=EXT_READ_NODE;
-    ACTIVE_HEAP.move_node_2c=EXT_MOVE_NODE;
-    ACTIVE_HEAP.hook_26=(HeapHook)EXT_FIND_FREE_NODE;
+    ACTIVE_HEAP.write_node=EXT_WRITE_NODE;
+    ACTIVE_HEAP.read_node=EXT_READ_NODE;
+    ACTIVE_HEAP.move_node_lower=EXT_MOVE_NODE;
+    ACTIVE_HEAP.find_free_node=(HeapHook)EXT_FIND_FREE_NODE;
     return size;
 }

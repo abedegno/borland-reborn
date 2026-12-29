@@ -2,8 +2,8 @@
 3.02A's runtime is 14 bytes longer, so a word that differs by exactly 14 (an absolute address,
 or a call into the runtime's first 215h bytes) counts as equal. Prints the first real
 difference with context."""
-import sys,struct
-o=open(sys.argv[1],'rb').read()[0x2C4D:]; e=open('/Users/jonw/borland-reborn/toolchains/BC20/BIN/EMSTEST.COM','rb').read()[0x2C3F:]
+import os,sys,struct
+o=open(sys.argv[1],'rb').read()[0x2C4D:]; e=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../toolchains/BC20/BIN/EMSTEST.COM'),'rb').read()[0x2C3F:]
 print('parameter block', 'same' if o[3:0x17]==e[3:0x17] and o[0x1C:0x20]==e[0x1C:0x20] else 'differs (sizes follow from the code)')
 i=0x23; bad=None
 while i<min(len(o),len(e)):

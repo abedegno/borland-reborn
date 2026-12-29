@@ -1,8 +1,7 @@
 /* target: ROPEN */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module ROPEN (118F:000A..0029): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/ROPEN.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/ROPEN.C. */
 /* Role: run-time library. Entry points: RTL_OPEN. */
 /* Overview: the C library's _open: opens an existing file with DOS
    function 3Dh; mode is the DOS access mode in AL (0 read, 1 write, 2
@@ -17,7 +16,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_OPEN(char far *path,int mode)
 {
@@ -29,8 +28,8 @@ int far pascal RTL_OPEN(char far *path,int mode)
     asm int 21h
     asm pop ds
     asm jnc opened
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 opened:
-    return _AX;     /* the handle DOS returned (documented pseudo-register read) */
+    return _AX;     /* the handle DOS returned */
 }

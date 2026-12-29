@@ -69,9 +69,10 @@ unsigned int far pascal COPY_TYPE_RECORD(unsigned int type)
 extern int  FUNCTION_BODY_DEPTH;
 /* FIND_EQUIVALENT_TYPE: returns an existing identical pointer or reference type record in place of type (which goes on the free list), else type itself. */
 #ifdef IDE
-/* The C that the assembly below stands for. The assembly compares TYPE_TARGET a second time where
-   this compares TYPE_PTR_BASE, so BCC.EXE has a bug that BC.EXE has not: in C++, outside functions,
-   pointer types that differ only in their base become one. Run with both programs:
+/* FIND_EQUIVALENT_TYPE: the C that the assembly below stands for. The assembly compares
+   TYPE_TARGET a second time where this compares TYPE_PTR_BASE, so BCC.EXE has a bug
+   that BC.EXE has not: in C++, outside functions, pointer types that differ only in
+   their base become one. Run with both programs:
        int _seg *sa;  int near * "sa" a;
        int _seg *sb;  int near * "sb" b;  int fb(void) { return *b; }
    fb reads through sb when BC.EXE compiles it and through sa when BCC.EXE does. As C, BCC.EXE
@@ -542,7 +543,7 @@ void far pascal CACHE_MEMBER_LOOKUP(unsigned int name,unsigned int type,unsigned
    member named `name` in the list at LW(TW(type,5),2) (sentinel MW(0,2)=name) and cache
    and return it. */
 #ifdef IDE
-/* The same in C, as the IDE has it. */
+/* FIND_MEMBER_BY_NAME: the same in C, as the IDE has it. */
 unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int name,unsigned int type)
 {
     int slot;
@@ -635,7 +636,7 @@ unsigned int far pascal DECLARE_MEMBER(unsigned int name,unsigned int kind)
     unsigned int member;
 
     member=FIND_MEMBER_BY_NAME(name,STRUCT_BODY_TYPE);
-    if (member && !(MEMBER_B(member,MEMB_FLAGS)&0x80))
+    if (member && !(MEMBER_B(member,MEMB_FLAGS)&MEMBF_HIDDEN))
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
     member=ALLOC_MEMBER_RECORD(kind);
     MEMBER_W(member,MEMB_NEXT)=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);
@@ -885,7 +886,7 @@ unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
     record.flags=(flags&0x40)|(flags&0x80 ? 0x10 : 4);
     if (TYPE_B(type,TYPE_ATTRS)&TYPEF_CONST) record.flags|=1;
     if (TYPE_B(type,TYPE_ATTRS)&TYPEF_VOLATILE) record.flags|=2;
-    if (TYPE_W(type,TYPE_KIND)==TK_FUNCTION && (TYPE_B(type,TYPE_FUNC_FLAGS)&0x80)) record.flags|=0x200;
+    if (TYPE_W(type,TYPE_KIND)==TK_FUNCTION && (TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_EXPORT)) record.flags|=0x200;
     /* match: each branch has a `copy` of its own */
     if (kind==SC_AUTO || kind==SC_PARAM) {
         unsigned int copy;

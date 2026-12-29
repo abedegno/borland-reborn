@@ -9,14 +9,13 @@
    in the bitfield word that is still open) and calls one of them per member; each
    writes the member's byte offset (and, for a bitfield, its bit shift) and advances the
    state. They place members; they do not compute type sizes.
-   BCC_PACK_FLAG is the word-alignment option: when set, members larger than one byte and
-   new bitfield words start on an even offset. No caller names them directly in src/;
-   they are probably reached through the overlay stubs listed in OVL.H.
-   MAKE_RETURN_SLOT is called from parser/STMTCPP.C for a function that returns
-   a structure in memory: it builds the expression "*hidden return pointer" naming the
+   BCC_PACK_FLAG is the word-alignment option: when set, members larger than one byte
+   and new bitfield words start on an even offset. No caller names them directly in
+   src/; they are probably reached through the overlay stubs listed in OVL.H.
+   MAKE_RETURN_SLOT is called from parser/STMTCPP.C for a function that returns a
+   structure in memory: it builds the expression "*hidden return pointer" naming the
    caller-supplied slot, or returns 0 when the value comes back in registers.
-   EXPR_FLAGS is indexed by type kind and classes kinds (as used across src/: 1 integral,
-   2 floating, 0x14 pointer kinds, 0x40 struct/union). */
+   EXPR_FLAGS[kind] says what sort of kind it is. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "FLDPLACE.H"
@@ -63,22 +62,21 @@ void far pascal PLACE_BITFIELD_MEMBER(int requested_width,long far *total,int fa
 }
 /* MAKE_RETURN_SLOT: symbol is the function being compiled (STMTCPP.C passes
    BCC_TREE_SPECIAL). Looks at its return type (TYPE_TARGET of the function type); a
-   member-function pointer (near pointer with TYPE_PTR_MODE 0x0B to a function) is
-   returned as the struct type MEMBER_PTR_CLASS_TYPE. Returns 0 when the value is not a
-   struct/union, or is one of 1, 2 or 4 bytes with no special members (TYPE_ATTRS bit 4,
+   member-function pointer (near pointer with TO_MEMBER to a function) is returned as
+   the struct type MEMBER_PTR_CLASS_TYPE. Returns 0 when the value is not a
+   struct/union, or is one of 1, 2 or 4 bytes with no special members (TYPEF_CTOR,
    probably "has a constructor"), since such values return in registers. Otherwise finds
-   the hidden parameter HIDDEN_RETURN_PARAM_NAME in the function's name list (word +4 of
-   the scope record BCC_TREE_LINK) and returns MAKE_UNARY_NODE(0x18, its symbol node):
-   0x18 is the token TOK_STAR, so the result is "*param", the return slot itself, not its
+   the hidden parameter HIDDEN_RETURN_PARAM_NAME in the function's name list
+   (SCOPE_NAMES of BCC_TREE_LINK) and returns "*param", the return slot itself, not its
    address. */
 unsigned int far pascal MAKE_RETURN_SLOT(register unsigned int symbol)
 {
     unsigned int size,expression;
     register unsigned int type=TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_TARGET);
-    if(TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(type,TYPE_PTR_MODE)==0xb &&
-       (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) type=MEMBER_PTR_CLASS_TYPE;
+    if(TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(type,TYPE_PTR_MODE)==TO_MEMBER &&
+       (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) type=MEMBER_PTR_CLASS_TYPE;
     size=TYPE_SIZE(type);
-    if(!(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) || (size<=4 && size!=3 && !(TYPE_B(type,TYPE_ATTRS)&4))) return 0;
-    expression=MAKE_SYMBOL_NODE(FIND_NAME_IN_LIST(HIDDEN_RETURN_PARAM_NAME,AT_W(SCOPE_POOL_SEG,BCC_TREE_LINK+4)));
+    if(!(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) || (size<=4 && size!=3 && !(TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR))) return 0;
+    expression=MAKE_SYMBOL_NODE(FIND_NAME_IN_LIST(HIDDEN_RETURN_PARAM_NAME,AT_W(SCOPE_POOL_SEG,BCC_TREE_LINK+SCOPE_NAMES)));
     return MAKE_UNARY_NODE(TOK_STAR,expression);
 }

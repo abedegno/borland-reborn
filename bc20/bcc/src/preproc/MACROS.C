@@ -25,8 +25,8 @@
 #include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
-/* Size in bytes of the parameter name list at offset in POOL_A, including
-   its final empty string; 0 when not in strict ANSI mode, so the names are
+/* BCC_PACKED_LIST_LENGTH: size in bytes of the parameter name list at offset in POOL_A,
+   including its final empty string; 0 when not in strict ANSI mode, so the names are
    then not stored. */
 static unsigned int near pascal BCC_PACKED_LIST_LENGTH(unsigned int offset)
 {
@@ -41,8 +41,8 @@ static unsigned int near pascal BCC_PACKED_LIST_LENGTH(unsigned int offset)
     }
     return total;
 }
-/* Nonzero if the count bytes at offset in POOL_A equal those at text
-   (always true for count 0). */
+/* BCC_COUNTED_COMPARE: nonzero if the count bytes at offset in POOL_A equal those at
+   text (always true for count 0). */
 static int near pascal BCC_COUNTED_COMPARE(register unsigned int offset,
                                            unsigned char far *text,
                                            register unsigned int count)
@@ -56,13 +56,13 @@ static int near pascal BCC_COUNTED_COMPARE(register unsigned int offset,
     }
     return 1;
 }
-/* Defines macro name with body replacement; flag is the parameter count
-   (-1 object-like) and list the POOL_A offset of the parameter names.
+/* MACRO_DEFINE: defines macro name with body replacement; parameter_count is -1 for an
+   object-like macro, parameter_names the POOL_A offset of the names.
    An identical redefinition keeps the old definition; a different one
    warns "redefinition not identical" and replaces it.  Returns the offset
    of the definition. */
 unsigned int far pascal MACRO_DEFINE(char far *name,char far *replacement,
-                                    signed char flag,unsigned int list)
+                                    signed char parameter_count,unsigned int parameter_names)
 {
     unsigned int node;
     char far *record;
@@ -71,20 +71,20 @@ unsigned int far pascal MACRO_DEFINE(char far *name,char far *replacement,
     register unsigned int token,size;
     node=BCC_SYMBOL_CREATE(name,0);
     token=HLINK_W(node,HLINK_MACRO);
-    if(flag!=0 && flag!=-1) length=BCC_PACKED_LIST_LENGTH(list);
+    if(parameter_count!=0 && parameter_count!=-1) length=BCC_PACKED_LIST_LENGTH(parameter_names);
     else length=0;
     if(token) {
         record=(char far *)MK_FP((token&1)?POOL_F:POOL_E,token);
         arguments=record+STRING_LENGTH(record+1)+2;
-        if(*record!=flag || COMPARE_NAME(replacement,record+1) ||
-           !BCC_COUNTED_COMPARE(list,(unsigned char far *)arguments,length)) {
+        if(*record!=parameter_count || COMPARE_NAME(replacement,record+1) ||
+           !BCC_COUNTED_COMPARE(parameter_names,(unsigned char far *)arguments,length)) {
             REPORT_WARNING(MSG_REDEFINITION_NOT,name);
             HLINK_W(node,HLINK_MACRO)=0;
         } else return token;
     }
     size=STRING_LENGTH(replacement)+length+2;
     size+=size&1;
-    /* Allocation is a modular WORD; the original threshold interprets it as int. */
+    /* The size is a word; this test takes it as an int. */
     if((long)POOL_E_UNIT+(int)size>65535L) {
         token=POOL_ALLOC(&POOL_F,size);
         record=(char far *)MK_FP(POOL_F,token);
@@ -92,21 +92,21 @@ unsigned int far pascal MACRO_DEFINE(char far *name,char far *replacement,
         token=POOL_ALLOC(&POOL_E,size);
         record=(char far *)MK_FP(POOL_E,token);
     }
-    *record=flag;
+    *record=parameter_count;
     STRING_COPY(record+1,replacement);
     record+=STRING_LENGTH(replacement)+2;
-    RTL_MEMMOVE(record,MK_FP(POOL_A,list),length);
+    RTL_MEMMOVE(record,MK_FP(POOL_A,parameter_names),length);
     HLINK_W(node,HLINK_MACRO)=token;
     return token;
 }
-/* Undefines the macro named text. */
+/* MACRO_REMOVE: undefines the macro named text. */
 void far pascal MACRO_REMOVE(char far *text)
 {
     HLINK_W(BCC_SYMBOL_CREATE(text,0),HLINK_MACRO)=0;
 }
-/* Nonzero if text names a macro, counting the predefined names.  Names
-   beginning "__" or "_W" first start the back end, probably because the
-   predefined memory-model and Windows macros are only defined then. */
+/* MACRO_DEFINED: nonzero if text names a macro, counting the predefined names. Names
+   beginning "__" or "_W" first start the back end, probably because the predefined
+   memory-model and Windows macros are only defined then. */
 int far pascal MACRO_DEFINED(char far *text)
 {
     if(NAME_VALIDATE(text)) return 1;
@@ -117,8 +117,8 @@ int far pascal MACRO_DEFINED(char far *text)
         return 0;
 }
 #ifndef IDE     /* in segment 140F there */
-/* Looks up the name just scanned (in the token text buffer), leaves its
-   name record in CURRENT_SYMBOL and returns nonzero if it is a macro. */
+/* BCC_SYMBOL_CURRENT_TEST: looks up the name just scanned (in the token text buffer),
+   leaves its name record in CURRENT_SYMBOL and returns nonzero if it is a macro. */
 int far pascal BCC_SYMBOL_CURRENT_TEST(void)
 {
     CURRENT_SYMBOL=BCC_SYMBOL_CREATE((char far *)TOKEN_PTR,0);
@@ -127,10 +127,9 @@ int far pascal BCC_SYMBOL_CURRENT_TEST(void)
 }
 #endif
 static int near pascal BCC_SYMBOL_MATCH(unsigned char far *,unsigned char far *);
-/* Returns the 1-based position of the name in the token text buffer in
-   the parameter name list at offset in POOL_A, or 0 if it is not a
-   parameter (or offset is 0, no list).  LEX_READ turns a nonzero result
-   into the marker byte 0x80 + position. */
+/* MACRO_LOOKUP: returns the 1-based position of the name in the token text buffer in
+   the parameter name list at offset in POOL_A, or 0 if it is not a parameter (or offset
+   is 0, no list). LEX_READ turns a nonzero result into MARK_PARAMETER + position. */
 unsigned int far pascal MACRO_LOOKUP(register unsigned int offset)
 {
     register unsigned int ordinal;
@@ -144,7 +143,7 @@ unsigned int far pascal MACRO_LOOKUP(register unsigned int offset)
     }
     return 0;
 }
-/* Compares two names over their first NAME_LIMIT significant characters. */
+/* BCC_SYMBOL_MATCH: compares two names over their first NAME_LIMIT significant characters. */
 static int near pascal BCC_SYMBOL_MATCH(unsigned char far *first,unsigned char far *second)
 {
     register int count=0;

@@ -6,8 +6,8 @@ typedef HeapNode near * (near pascal *HeapAllocateEntry)(unsigned int request);
 typedef unsigned int (near pascal *HeapReleaseEntry)(HeapNode near *node);
 struct HeapEntryBankView {
     unsigned char preceding_observed_control[0x22];
-    HeapAllocateEntry allocate22;
-    HeapReleaseEntry release24;
+    HeapAllocateEntry allocate_node;
+    HeapReleaseEntry release_node;
 };
 #define HEAP_ENTRY_BANK ((struct HeapEntryBankView near *)&ACTIVE_HEAP)
 #endif

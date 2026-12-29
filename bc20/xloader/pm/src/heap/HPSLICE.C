@@ -19,7 +19,7 @@
    RHSLICE cuts a node to size bytes, putting the rest in a new free node,
    and returns that node (or the original node when nothing was left over);
    RH_COALESCE_FREE and RH_MARK_FREE_AND_MERGE merge a node with free
-   (flag 4) neighbours.
+   (flag NODE_FREE) neighbours.
 
    Compiled with -B (the protected-mode build used it; -B alone changes the
    free_cursor stores in RHSLICE).  Protected mode: key and size are 32-bit,
@@ -41,6 +41,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal UNLINK_HEAP_NODE(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
@@ -65,7 +66,7 @@ HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned long size,
         node->size=size;
         rest->key=node->key+size;
         RHLINK(node,rest);
-        rest->flags=4;
+        rest->flags=NODE_FREE;
         if(!mode) {
             ADD_FREE_NODE(rest);
             ACTIVE_HEAP.free_cursor=rest;
@@ -88,7 +89,7 @@ HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned long size,
 void near pascal RH_COALESCE_FREE(HeapNode near *node)
 {
     HeapNode near *next;
-    if(node->previous->flags&4) node=node->previous;
+    if(node->previous->flags&NODE_FREE) node=node->previous;
     else (void)0;
     goto test;              /* shape goto: test at the bottom, see header */
 merge:
@@ -102,5 +103,5 @@ merge:
     UNLINK_HEAP_NODE(next);
 test:
     next=node->next;
-    if(next->flags&4) goto merge;
+    if(next->flags&NODE_FREE) goto merge;
 }

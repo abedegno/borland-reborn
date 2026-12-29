@@ -1,14 +1,12 @@
 /* target: CONVERT */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE edit: compiled by BC 2.0 directly, not through TASM as BCC's copy was
+/* CPP.EXE: compiled by BC 2.0 directly, not through TASM as BCC's copy was
    (-B -TjNOSMART -Tm2 dropped): CPP.EXE's relocations for this module come in
    descending order, which BC's own objects give (TASM objects give ascending). */
-/* CPP.EXE module CONVERT (image 0x4314..0x4754, frame 0431h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/expr/CONVERT.C), with CPP.EXE's
-   edits marked "CPP.EXE edit". CPP.EXE has only some of its functions, in the same
-   order; left out here: MAKE_DEREF_NODE, MAKE_DEREFERENCE, BUILD_ADDRESS_NODE, MAKE_ADDRESS_OF,
-   DECAY_TO_POINTER, IS_CONST_OBJECT, IS_MODIFIABLE_NODE, IS_BIT_FIELD_NODE, CAST_ALLOWED, CAST_KEEPS_LVALUE,
-   BALANCE_BINARY_OPERANDS, APPLY_BASED_POINTER. */
+/* The same file as bcc's src/expr/CONVERT.C, without MAKE_DEREF_NODE, MAKE_DEREFERENCE,
+   BUILD_ADDRESS_NODE, MAKE_ADDRESS_OF, DECAY_TO_POINTER, IS_CONST_OBJECT, IS_MODIFIABLE_NODE,
+   IS_BIT_FIELD_NODE, CAST_ALLOWED, CAST_KEEPS_LVALUE, BALANCE_BINARY_OPERANDS and
+   APPLY_BASED_POINTER, which CPP.EXE does not have. "CPP.EXE:" marks the other differences. */
 /* Role: expressions: conversions for #if expressions: implicit conversion to a type,
    casts, enum to int, usual arithmetic conversions. Entry points: CONVERT_EXPR_TO_TYPE,
    CONVERT_TO_RVALUE, ENUM_UNDERLYING_TYPE, NODE_ENUM_TO_INT, CHECK_CAST,
@@ -26,9 +24,7 @@
    is its size in bytes. INT_TYPE is the int type. The node payload at offset 20
    (PAYLOAD) is the source position. */
 #include <dos.h>
-#include "EXPRN7.H"
-#include "EXPRC7.H"
-#include "UNIT7.H"
+#include "CONVERT.H"
 #include "MSG.H"
 #include "POOL.H"
 #define VALUE(n) (*(long far *)MK_FP(EXPR_POOL_SEG,(n)+10))
@@ -37,17 +33,14 @@
 #define TOKEN_WORD (*(unsigned int near *)&CURRENT_TOKEN_RECORD)
 
 
-
-
-
-/* CONVERT_EXPR_TO_TYPE: implicit conversion of expression to "target" (mode is passed
-   to ANALYZE_EXPRESSION as context). If the types are compatible ignoring qualifiers the
-   node is just retyped; otherwise a cast node is built and analysed. (BCC's version also
-   gave the pointer and "may lose significant digits" warnings and applied C++
-   conversion functions; see the CPP.EXE edit below.) */
+/* CONVERT_EXPR_TO_TYPE: implicit conversion of expression to "target" (mode is passed to
+   ANALYZE_EXPRESSION as context). If the types are compatible ignoring qualifiers the node is just
+   retyped; otherwise a cast node is built and analysed. (BCC's version also gave the pointer and
+   "may lose significant digits" warnings and applied C++ conversion functions; see the notes
+   below.) */
 unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int target,unsigned int expression,unsigned int mode)
 {
-    unsigned int source_type; /* CPP.EXE edit: not register (CPP.EXE has expression in SI,
+    unsigned int source_type; /* CPP.EXE: not register (CPP.EXE has expression in SI,
                                  source_type in DI, from the compiler's own choice) */
 
     /* The code reads the arena at expression+8 before checking its handle. */
@@ -59,8 +52,8 @@ unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int target,unsigned int ex
         EXPR_W(expression,EXPR_TYPE)=target;
         return expression;
     }
-    /* CPP.EXE edit: no portability warnings and no C++ conversion function; CPP.EXE
-       (CPP image 0x4366) goes from TYPES_COMPATIBLE straight to the cast node. BCC's register
+    /* CPP.EXE: no portability warnings and no C++ conversion function; CPP.EXE
+       goes from TYPES_COMPATIBLE straight to the cast node. BCC's register
        copy "destination" of target is absent too: CPP.EXE reads target from the stack. */
     return ANALYZE_EXPRESSION(MAKE_CAST_NODE(target,expression),0,mode);
 }
@@ -70,7 +63,7 @@ unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int target,unsigned int ex
    the usual step before a value is used; in CPP.EXE it returns its argument. */
 unsigned int far pascal CONVERT_TO_RVALUE(unsigned int node)
 {
-    /* CPP.EXE edit: returns node unchanged (CPP image 0x4381: mov ax,[bp+6]); BCC dereferences
+    /* CPP.EXE: returns node unchanged; BCC dereferences
        references in C++ and decays arrays and functions (DECAY_TO_POINTER, absent in
        CPP.EXE). */
     return node;
@@ -95,20 +88,16 @@ unsigned int far pascal NODE_ENUM_TO_INT(register unsigned int node)
 }
 
 
-
-
-
-
-/* CHECK_CAST: validates the analysed cast node expression and simplifies it. An integer
-   cast to a far pointer is first made long. The cast disappears when the types are
-   compatible. (BCC's version also handled based pointers, reinterpreted lvalues in
-   place (CAST_KEEPS_LVALUE) and reported impossible casts; see the CPP.EXE edits below.) */
+/* CHECK_CAST: validates the analysed cast node expression and simplifies it. An integer cast to a
+   far pointer is first made long. The cast disappears when the types are compatible. (BCC's
+   version also handled based pointers, reinterpreted lvalues in place (CAST_KEEPS_LVALUE) and
+   reported impossible casts; see the notes below.) */
 unsigned int far pascal CHECK_CAST(unsigned int expression)
 {
     unsigned int result;
     unsigned int source_type;
     register unsigned int node=expression;
-    unsigned int type; /* CPP.EXE edit: not register (CPP.EXE keeps it at [bp-4] and
+    unsigned int type; /* CPP.EXE: not register (CPP.EXE keeps it at [bp-4] and
                           source_type in DI) */
 
     source_type=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
@@ -116,7 +105,7 @@ unsigned int far pascal CHECK_CAST(unsigned int expression)
     result=node;
     if(TYPE_W(type,TYPE_KIND)==TK_FAR_PTR) {
         if(TYPE_W(source_type,TYPE_KIND)==TK_NEAR_PTR && TYPE_W(source_type,TYPE_PTR_BASE)!=0) {
-            /* CPP.EXE edit: no APPLY_BASED_POINTER; the operand's type is read again */
+            /* CPP.EXE: no APPLY_BASED_POINTER; the operand's type is read again */
             source_type=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
         } else if(EXPR_FLAGS[TYPE_W(source_type,TYPE_KIND)]&1)
             EXPR_W(node,EXPR_LEFT)=CONVERT_EXPR_TO_TYPE(LONG_TYPE,EXPR_W(node,EXPR_LEFT),0);
@@ -128,8 +117,8 @@ unsigned int far pascal CHECK_CAST(unsigned int expression)
         result=EXPR_W(node,EXPR_LEFT);
         FREE_EXPR_NODE(node);
     }
-    /* CPP.EXE edit: the CAST_ALLOWED ("cannot cast") and CAST_KEEPS_LVALUE (lvalue reinterpretation)
-       branches are absent (CPP image 0x44A4 follows the TYPES_COMPATIBLE branch). */
+    /* CPP.EXE: the CAST_ALLOWED ("cannot cast") and CAST_KEEPS_LVALUE (lvalue reinterpretation)
+       branches are absent. */
     EXPR_B(result,EXPR_NODE_FLAGS)|=1;
     return result;
 }
@@ -217,7 +206,7 @@ unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int requested,unsi
         }
         (void)0; /* match: CPP.EXE was compiled by BC 2.0 directly (no -B). Without
                     this empty statement the direct backend cross-jumps the float arm's
-                    "selected_type=requested" store (image 0x4681: mov [bp-0Ch],ax; jmp)
+                    "selected_type=requested" store
                     into the UNSIGNED_INT_TYPE store at the end of this block; the
                     statement keeps that store from sitting at the join label. */
     }

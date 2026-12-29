@@ -27,8 +27,7 @@
    Pointer offsets are added as (char *)p + n in nodes made from token codes (see
    CPPCTOR.C). EOP_MEMBER_PTR is a pointer-to-member constant (see MEMBPTR.C).
    Several functions use register pseudo-variables (_SI, _DI) for locals, and
-   CONVERT_DERIVED_TO_BASE and CONVERT_BASE_TO_DERIVED contain a do-nothing _SI=_SI
-   match: does nothing (see the note at the first one). */
+   CONVERT_DERIVED_TO_BASE and CONVERT_BASE_TO_DERIVED contain a match: statement. */
 /* opts: -mm -O -Z -p -Y */
 #include <dos.h>
 #include "DATA.H"
@@ -233,7 +232,7 @@ unsigned int far pascal CONVERT_DERIVED_TO_BASE(unsigned int node,unsigned int t
         node=JOIN_COMMA_EXPR(save,MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,0),result));
         node=ANALYZE_EXPRESSION(node,0,0);
         /* Keep the conversion result in the argument slot at the join. */
-        if (to_reference) { node=MAKE_REFERENCE(node); middle=middle; }
+        if (to_reference) { node=MAKE_REFERENCE(node); middle=middle; }    /* match: does nothing */
     } else {
         node=CHECK_CAST(MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,to_reference),node));
     }
@@ -266,7 +265,7 @@ unsigned int far pascal CONVERT_BASE_TO_DERIVED(unsigned int node,unsigned int t
         }
         node=JOIN_COMMA_EXPR(save,MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,0),result));
         node=ANALYZE_EXPRESSION(node,0,0);
-        if (to_reference) { node=MAKE_REFERENCE(node); type=type; }
+        if (to_reference) { node=MAKE_REFERENCE(node); type=type; }    /* match: does nothing */
     } else {
         node=CHECK_CAST(MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,to_reference),node));
     }

@@ -1,8 +1,7 @@
 /* target: RSCPY */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RSCPY (11E8:000A..0089): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RSCPY.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RSCPY.C. */
 /* Role: run-time library. Entry points: STRING_COPY, RTL_STRNCPY. */
 /* Overview: the C library's strcpy and strncpy on far strings, both
    built on RTL_MEMMOVE.  STRING_COPY copies source with its terminator.
@@ -23,7 +22,7 @@ char far * far pascal STRING_COPY(char far *destination,char far *source)
     RTL_MEMMOVE(destination,source,STRING_LENGTH(source)+1);
     return destination;
 }
-/* strncpy: copies at most n bytes of source and pads with zeros to n; returns destination. */
+/* strncpy: copies at most n characters, padding with zeros; returns destination. */
 char far * far pascal RTL_STRNCPY(char far *destination,char far *source,register unsigned int n)
 {
     register unsigned int length=STRING_LENGTH(source);

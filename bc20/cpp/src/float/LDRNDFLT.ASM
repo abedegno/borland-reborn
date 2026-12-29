@@ -1,9 +1,8 @@
 ; /* target: LDRNDFLT */
 ; /* opts: /ml */
-; /* CPP.EXE module LDRNDFLT (10E7:0006..0060): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LDRNDFLT.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LDRNDFLT.ASM.
 ;
-; RTL_LDOUBLE_ROUND_TO_FLOAT, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; pascal: round the temp real at a far pointer to float precision (nearest
 ; even), in place; overflow gives infinity; retf 4.
 

@@ -12,20 +12,21 @@
    the block goes through the heap.  UNTAG_NODE (HPUNTAG.C) undoes it. */
 #include <dos.h>
 #include "RHHEAP.H"
-extern unsigned int near pascal RH_DISPATCH_NODE(HeapNode near *node,
+#include "HEAPNODE.H"
+extern unsigned int near pascal CALL_NODE_CALLBACK(HeapNode near *node,
     unsigned int operation,void far *metadata,unsigned int option);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned char mode);
 void near pascal TAG_NODE(HeapNode near *node)
 {
-    if(node->flags&0x8000)
+    if(node->flags&NODE_LOCKED)
         return;
-    if(node->flags&0x400) {
+    if(node->flags&NODE_OVERLAY) {
         /* real mode reports the node to its callback here
-           (RH_DISPATCH_NODE operation 6); the protected-mode build has the
+           (CALL_NODE_CALLBACK operation 6); the protected-mode build has the
            call compiled out and keeps only the test */
     }
     ACTIVE_HEAP.tagged_size+=node->size;
-    node->flags|=0x800;
+    node->flags|=NODE_TAGGED;
     RH_UPDATE_NODE_ADDRESS(node,2);
 }

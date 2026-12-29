@@ -19,13 +19,14 @@
    probably so a node at head is treated as inside the area while it
    changes. */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 struct HeapLinks { HeapNode near *previous,*next; };
 #define LINKS(n) (*(struct HeapLinks near *)&(n)->previous)
 extern unsigned long near pascal RH_ROUND_REQUEST(unsigned int request);
 extern unsigned long near pascal RH_AVAILABLE_SPACE(void);
 /* PM: reallocate a fixed node elsewhere (called when reclaiming fails).  Not
    yet identified; the file that holds it is not recovered. */
-extern HeapNode near * near pascal RH_REALLOC_FIXED(unsigned int flags,void far *output,
+extern HeapNode near * near pascal ALLOC_BANK0_NODE(unsigned int flags,void far *output,
     unsigned int size,unsigned int bank,HeapNode near *node);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned long needed,HeapNode near *first,
     HeapNode near *restart,HeapNode near *stop);
@@ -40,7 +41,7 @@ extern void near pascal RHSWAP(HeapNode near *node);
 extern void near pascal RHSETCUR(HeapNode near *node);
 /* PM: store the node's new size (request_size) through its far handle pointer; an
    assembler routine in HEAPMAIN's code (name not recovered). */
-extern void near pascal RH_UPDATE_HANDLE_SIZE(HeapNode near *node);
+extern void near pascal PM_SET_NODE_LIMIT(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RHUNLINK(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
@@ -48,7 +49,7 @@ extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 extern void near pascal UNLINK_HEAP_NODE(HeapNode near *node);
 
 /* Exchange a node with the free node just below it: move the block down to
-   free's key (move_node_2c), swap their places in the chain (RHSWAP), then
+   free's key (move_node_lower), swap their places in the chain (RHSWAP), then
    merge the free node, now above, with its free neighbours (on the free list
    unless outside).  Written in K&R form; the pascal prototype after it gives
    callers the pascal convention. */
@@ -59,7 +60,7 @@ char outside;
 {
     outside=outside;    /* ARGSUSED-style self-assignment: the original
                            narrows the char parameter in place */
-    ACTIVE_HEAP.move_node_2c(node,free->key);
+    ACTIVE_HEAP.move_node_lower(node,free->key);
     RHSWAP(free);
     RH_COALESCE_FREE(free);     /* PM: no outside nodes, so no RH_MARK_FREE_AND_MERGE case */
     if(ACTIVE_HEAP.head==free) ACTIVE_HEAP.head=node;
@@ -86,24 +87,24 @@ HeapNode near * near pascal RESIZE_NODE(HeapNode near *node,unsigned int size)
         if(other==ACTIVE_HEAP.end || RECLAIM_FOR_SPACE(delta,other,other,ACTIVE_HEAP.end)) {
 #ifdef BCX      /* the space that this second try frees is used; bug in BCCX: it returns 0 all the same */
             if(RECLAIM_FOR_SPACE(delta,ACTIVE_HEAP.current,ACTIVE_HEAP.head,ACTIVE_HEAP.end)) {
-                if(node!=ACTIVE_HEAP.descriptor_block && !(node->flags&0x18))
-                    return RH_REALLOC_FIXED(node->flags,*(void far * near *)&node->previous_free,
+                if(node!=ACTIVE_HEAP.descriptor_block && !(node->flags&NODE_FIXED))
+                    return ALLOC_BANK0_NODE(node->flags,*(void far * near *)&node->previous_free,
                         size,ACTIVE_HEAP.bank_number,node);
                 return 0;
             }
 #else
             if(RECLAIM_FOR_SPACE(delta,ACTIVE_HEAP.current,ACTIVE_HEAP.head,ACTIVE_HEAP.end)
-                    && node!=ACTIVE_HEAP.descriptor_block && !(node->flags&0x18))
-                return RH_REALLOC_FIXED(node->flags,*(void far * near *)&node->previous_free,
+                    && node!=ACTIVE_HEAP.descriptor_block && !(node->flags&NODE_FIXED))
+                return ALLOC_BANK0_NODE(node->flags,*(void far * near *)&node->previous_free,
                     size,ACTIVE_HEAP.bank_number,node);
             return 0;
 #endif
         }
     }
     other=node->next;
-    if((other->flags&4) && other->size>=delta) goto grow;
+    if((other->flags&NODE_FREE) && other->size>=delta) goto grow;
     other=node->previous;
-    if((other->flags&4) && other->size>=delta) {
+    if((other->flags&NODE_FREE) && other->size>=delta) {
         SWAP_WITH_FREE_NODE(node,other,outside);
         goto grow;
     }
@@ -127,7 +128,7 @@ found:
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->previous;
     key=node->key;
     links=LINKS(node);
-    ACTIVE_HEAP.move_node_2c(node,other->key);
+    ACTIVE_HEAP.move_node_lower(node,other->key);
     other->key=key;
     other->size=node->size;
     node->size=rounded;
@@ -144,7 +145,7 @@ found:
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
     node->request_size=size;
     RHSETCUR(node);
-    RH_UPDATE_HANDLE_SIZE(node);
+    PM_SET_NODE_LIMIT(node);
     goto done;
     } else {
     /* Compact free space next to the block: above it, else below it (then
@@ -183,8 +184,8 @@ grow:
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->next;
     node->request_size=size;
     RHSETCUR(node);
-    RH_UPDATE_HANDLE_SIZE(node);
+    PM_SET_NODE_LIMIT(node);
 done:
-    if(node->flags&0x60) ACTIVE_HEAP.tracked_size+=delta;
+    if(node->flags&NODE_RECLAIMABLE) ACTIVE_HEAP.tracked_size+=delta;
     return node;
 }

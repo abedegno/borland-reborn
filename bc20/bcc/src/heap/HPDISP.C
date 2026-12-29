@@ -1,21 +1,21 @@
 /* target: CODE_2_RG2B */
 /* opts: -mm -G -O -Z -p -r- -a */
-/* Role: far-memory heap: RH_HEAP_DISPATCH calls a bank's operation, RH_UPDATE_NODE_ADDRESS
-   reports a node's address, BCC_POOL_RESOLVE_WORD finds a handle's node and bank. Entry
-   points: RH_HEAP_DISPATCH, RH_UPDATE_NODE_ADDRESS, BCC_POOL_RESOLVE_WORD. Map of all
+/* Role: far-memory heap: CALL_BANK_HOOK calls a bank's operation, RH_UPDATE_NODE_ADDRESS
+   reports a node's address, RESOLVE_HANDLE finds a handle's node and bank. Entry
+   points: CALL_BANK_HOOK, RH_UPDATE_NODE_ADDRESS, RESOLVE_HANDLE. Map of all
    sources: docs/SOURCE-MAP.md. */
 /* Overview: the three low-level links between handles, nodes and banks (see
    HEAPMAIN.C's overview), used all over the heap.  A handle word is either a
    block's segment (bank 0, block in conventional memory) or a descriptor
    index (any bank).  RH_UPDATE_NODE_ADDRESS writes a node's current handle
-   into the owner's word; BCC_POOL_RESOLVE_WORD reads a handle back into a
-   bank number and a node offset valid in that bank's DS; RH_HEAP_DISPATCH
+   into the owner's word; RESOLVE_HANDLE reads a handle back into a
+   bank number and a node offset valid in that bank's DS; CALL_BANK_HOOK
    calls a hook of another bank and returns to the caller's bank.  The
    detailed notes follow. */
 /* CODE_2:2DDE..2F09: three small heap helpers, BC 2.0 C with register
    pseudo-variables and inline asm (written in the run-time's .CAS style).
    -a word-aligns the dispatcher's jump table with a 0 byte, as the original.
-   RH_HEAP_DISPATCH(bank, operation, first, second), cdecl: calls one of the
+   CALL_BANK_HOOK(bank, operation, first, second), cdecl: calls one of the
      hooks of descriptor bank `bank' (0: +22h, 1: +24h, which takes a node,
      2 and 3: the (node, key) hooks +28h and +2Ah) with that bank in DS, and
      returns the hook's result for 0 and 1, else 0.  A bank whose segment is
@@ -27,7 +27,7 @@
      its output pointer: with mode & 2 the descriptor index
      (node - ACTIVE_HEAP.descriptor_base) / 22, else the node's segment (its key),
      and then the node's offset at +0Eh of the paragraph below that segment.
-   BCC_POOL_RESOLVE_WORD(handle, far *offset), pascal: the reverse.  A handle
+   RESOLVE_HANDLE(handle, far *offset), pascal: the reverse.  A handle
      of 1000h or more is a segment: its node offset is at +0Eh of the
      paragraph below, in bank 0.  A smaller handle indexes the 22-byte
      descriptors of bank 0 from 1E0h; byte +13h of the descriptor gives the
@@ -42,7 +42,7 @@ extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 
 /* Call hook `operation' (0 allocate, 1 release, 2 write in, 3 read out) of
    bank `bank' with that bank in DS; see the notes above. */
-unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operation,
+unsigned int near cdecl CALL_BANK_HOOK(unsigned int bank,unsigned int operation,
     unsigned int first,unsigned int second)
 {
     unsigned int result;
@@ -57,10 +57,10 @@ unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operatio
     if(HEAP_DESCRIPTOR_SEGMENTS[bank]) {
         _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
         switch(operation) {
-        case 0: result=ACTIVE_HEAP.hook_22(first); goto restore;
-        case 1: result=ACTIVE_HEAP.hook_24((HeapNode near *)first); goto restore;
-        case 2: ACTIVE_HEAP.hook_28((HeapNode near *)first,second); result=0; goto restore;
-        case 3: ACTIVE_HEAP.hook_2a((HeapNode near *)first,second); result=0; goto restore;
+        case 0: result=ACTIVE_HEAP.allocate_node(first); goto restore;
+        case 1: result=ACTIVE_HEAP.release_node((HeapNode near *)first); goto restore;
+        case 2: ACTIVE_HEAP.write_node((HeapNode near *)first,second); result=0; goto restore;
+        case 3: ACTIVE_HEAP.read_node((HeapNode near *)first,second); result=0; goto restore;
         }
         result=0;
     }
@@ -94,7 +94,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
 
 /* Resolve a handle: store the node's offset (valid with DS = that bank's
    HEAP_DESCRIPTOR_SEGMENTS entry) through offset and return the bank. */
-unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset)
+unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,unsigned int far *offset)
 {
     if(handle>=0x1000) {
         _CX=*(unsigned int far *)MK_FP(handle-1,0x0E);

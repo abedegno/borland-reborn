@@ -15,7 +15,7 @@
    reaches needed.  It walks the node chain from first to stop, then once
    more from restart to stop, skipping nodes flagged 801Ch and nodes in the
    handle ring that are newer than the HANDLE_RING_TAG_CURSOR cursor.  Then it walks
-   the whole handle ring (as HPDESC's RH_RELEASE_FLAGGED does), skipping nodes
+   the whole handle ring (as HPDESC's DISCARD_OVERLAY_NODES does), skipping nodes
    flagged 8018h.  Returns 0 once enough space is free, else 1000h.
 
    Compiled through TASM (-B).  Inline asm does the ring-age test and the
@@ -28,6 +28,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 extern unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node);
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);
 
@@ -40,7 +41,7 @@ unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,HeapNode near *fi
     node=first;
     for(;;) {
         do {
-            if(!(node->flags&0x801c)) {
+            if(!(node->flags&(NODE_FIXED|NODE_FREE|NODE_LOCKED))) {
                 if(!RH_RECLAIM_NODE(node) && ACTIVE_HEAP.free_size>=needed)
                     return 0;
                 if(!node->previous) {

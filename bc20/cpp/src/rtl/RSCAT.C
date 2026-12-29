@@ -1,8 +1,7 @@
 /* target: RSCAT */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RSCAT (11F5:000E..00A0): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RSCAT.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RSCAT.C. */
 /* Role: run-time library. Entry points: STRING_APPEND, STRING_APPEND_N. */
 /* Overview: the C library's strcat and strncat on far strings.
    STRING_APPEND copies source with its terminator to the end of
@@ -21,7 +20,7 @@ char far * far pascal STRING_APPEND(char far *destination,char far *source)
     RTL_MEMMOVE(destination+STRING_LENGTH(destination),source,STRING_LENGTH(source)+1);
     return destination;
 }
-/* strncat: appends at most count bytes of source to destination and ends it with 0; returns destination. */
+/* strncat: appends at most count characters of source and a terminator; returns destination. */
 char far * far pascal STRING_APPEND_N(char far *destination,char far *source,
     unsigned int count)
 {

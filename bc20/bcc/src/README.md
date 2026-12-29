@@ -11,7 +11,7 @@ directory each file was given.
 
 | Directory | Files | What it holds |
 |---|---|---|
-| `driver/` | 12 | start-up, main, compile driver, options and initialisation |
+| `driver/` | 11 | start-up, main, compile driver, options and initialisation |
 | `lexer/` | 6 | lexer and input |
 | `preproc/` | 7 | preprocessor and precompiled headers |
 | `parser/` | 17 | statement and declaration parsers |
@@ -22,8 +22,8 @@ directory each file was given.
 | `codegen/` | 34 | code generator and optimiser passes |
 | `inlasm/` | 5 | inline assembler and instruction encoders |
 | `output/` | 11 | object, debug and assembly-text output |
-| `heap/` | 77 | far-memory heap and pools |
-| `overlay/` | 3 | overlay manager |
+| `heap/` | 78 | far-memory heap and pools |
+| `overlay/` | 4 | overlay manager |
 | `rtl/` | 57 | run-time library |
 | `float/` | 17 | 80-bit real arithmetic |
 | `data/` | 1 | the data segment as source (DGROUP.ASM), used by the modding build ([docs/MODDING.md](../docs/MODDING.md)); the exact link takes the data from `linkgroups/` |

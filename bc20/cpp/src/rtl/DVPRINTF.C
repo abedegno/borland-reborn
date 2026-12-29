@@ -1,17 +1,9 @@
 /* target: DVPRINTF */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module DVPRINTF (11AF:0004..028A): the small console printf, RTL_DPRINTF and
-   RTL_DVPRINTF, from the BCC.EXE reconstruction's rtl/DPRINTF.C and rtl/DVPRINTF.C joined
-   into one file and compiled directly by Turbo C 2.01 (BCC's reconstruction compiles
-   DVPRINTF.C through TASM because of `asm int 21h`).
-   link: one file, not two: CPP.EXE's relocation table lists the four relocations of the
-   pair as one descending run, DVPRINTF's three (11AF:020C, 0162, 0148) before DPRINTF's
-   call (11AF:0024), which is what one directly compiled Turbo C object gives (TASM objects
-   and two objects give other orders; tested).  In one directly compiled file the call from
-   RTL_DPRINTF to RTL_DVPRINTF, defined later, stays a far call, as in CPP.EXE.
-   CPP.EXE edit: geninterrupt(0x21) for BCC's `asm int 21h`, and three documented match
-   barriers (see PUT('0')). */
+/* The same file as bcc's src/rtl/DVPRINTF.C. "CPP.EXE:" marks what is different. match: both
+   functions in one file, compiled by Turbo C 2.01 without TASM: that gives CPP.EXE's order of the
+   relocations. */
 
 /* ---- RTL_DPRINTF, from rtl/DPRINTF.C ---- */
 /* Role: run-time library: dprintf (Turbo C 2.01), builds the argument list by hand and
@@ -68,7 +60,7 @@ void far cdecl RTL_DPRINTF(char far *format,...)
    the default and the default's own jump), whatever the case order.
    %x of 0 prints nothing, and LONG_MIN prints from the table text "2147483648". */
 #include <dos.h>
-extern char near LONG_MIN_DIGITS[];     /* DS:5738: "2147483648" */
+extern char near LONG_MIN_DIGITS[];     /* "2147483648" */
 
 #define PUT(c) { _DX=(c); _AH=2; geninterrupt(0x21); }
 /* Prints format with the argument list args to the console through DOS function 02h. */

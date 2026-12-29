@@ -1,18 +1,15 @@
 ; /* target: RPOW10 */
 ; /* opts: /ml */
-; /* CPP.EXE module RPOW10 (1120:000C..0088): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/RPOW10.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/RPOW10.ASM.
 ;
-; RTL_LDOUBLE_SCALE_POW10, Borland run-time
-; library floating point: scale a long double by a power of ten.
+; Borland run-time library, floating point: scale a long double by a power of ten.
 ;   void pascal _pow10scale(int n, long double far *x)
 ; |n| is limited to 4999.  10^(|n| mod 8) comes from a table of unsigned longs
 ; (converted by RTL_ULONG_TO_LDOUBLE) and is multiplied (RTL_LDOUBLE_MUL) by the long
 ; double powers 10^8, 10^16, ... picked by the remaining bits; *x is then
 ; multiplied (n > 0) or divided (RTL_LDOUBLE_DIV, n < 0) by the result.  Kept as
 ; assembly like the other floating-point modules: its far-pointer pushes (les
-; ax / push es / push ax) are not BC 2.0's.  The caller in CPP.EXE is
-; RTL_SCAN_LDOUBLE (RSTRTOD.ASM).
+; ax / push es / push ax) are not BC 2.0's.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -28,8 +25,8 @@ CODE_13		segment byte public 'CODE'
 		assume	cs:CODE_13
 		public	RTL_LDOUBLE_SCALE_POW10
 
-; POW10_SMALL (DS:55B2): 10^0..10^7 as unsigned longs
-; POW10_LARGE (DS:55D2): 10^8, 10^16, ... as long doubles
+; POW10_SMALL: 10^0..10^7 as unsigned longs
+; POW10_LARGE: 10^8, 10^16, ... as long doubles
 		extrn	POW10_SMALL:byte,POW10_LARGE:byte
 
 RTL_LDOUBLE_SCALE_POW10	proc	far

@@ -7,10 +7,10 @@
    its count of items in use drops to 0 the page is taken out of the page
    chain and its block released (its segment is resolved to its node, with
    DS = the program's, and RH_RELEASE_DESCRIPTOR frees it; in protected mode
-   the page's selector is first freed with FREE_DESCRIPTOR); otherwise the
+   the page's selector is first freed with PM_FREE_SELECTOR); otherwise the
    item is pushed on the page's free-item list.  Called when a block with
-   flag 4000h is freed (FREE_HANDLE_BLOCK, CHANGE_HEAP_NODE_MODE,
-   FREE_TAG_NODES, RH_TRY_FLAG40) and by HEAP_ALLOC_HANDLE on failure.  It
+   flag NODE_ITEM_HANDLE is freed (FREE_HANDLE_BLOCK, CHANGE_HEAP_NODE_MODE,
+   FREE_TAG_NODES, DISCARD_NODE) and by HEAP_ALLOC_HANDLE on failure.  It
    switches DS to bank 0 itself and restores the caller's DS. */
 #include <dos.h>
 #include "RHHEAP.H"
@@ -23,9 +23,9 @@ union HeapAddress {
     struct { unsigned int offset,segment; } words;
 };
 extern unsigned int far HEAP_PROGRAM_DS;
-extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset);
+extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,unsigned int far *offset);
 extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
-extern void near pascal FREE_DESCRIPTOR(unsigned int selector);
+extern void near pascal PM_FREE_SELECTOR(unsigned int selector);
 static void near pascal HEAP_FREE_ITEM(struct HeapItem far *item)
 {
     union HeapAddress page;
@@ -48,11 +48,11 @@ static void near pascal HEAP_FREE_ITEM(struct HeapItem far *item)
         }
         asm push ds;
         asm mov ds,word ptr ACTIVE_HEAP.program_segment;
-        BCC_POOL_RESOLVE_WORD(page.words.segment,&descriptor);
+        RESOLVE_HANDLE(page.words.segment,&descriptor);
         asm pop ds;
         /* protected mode: give back the page's selector, the word the
            node's output pointer (+12h) points at, before its block */
-        FREE_DESCRIPTOR(**(unsigned int far * near *)
+        PM_FREE_SELECTOR(**(unsigned int far * near *)
             &((HeapNode near *)descriptor)->previous_free);
         RH_RELEASE_DESCRIPTOR((HeapNode near *)descriptor);
     } else {

@@ -13,6 +13,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "LEXER.H"
 #include "SYMCLASS.H"
 #include "MSG.H"
 
@@ -26,14 +27,14 @@ extern void far pascal COMMENT_LINE_BODY(void);
 extern void far pascal LEX_NEWLINE(char);
 extern void far pascal SCAN_FINISH(int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-/* value is the first character after the directive's arguments. */
+/* CHECK_DIRECTIVE_END: value is the first character after the directive's arguments. */
 static void near pascal CHECK_DIRECTIVE_END(int value)
 {
     for(;;) {
         switch(value) {
-        case 10:case 13:
+        case '\n':case '\r':
             --INPUT_INDEX;
-        case 26:
+        case CHAR_EOF:
             return;
         case '/':
             value=GETBYTE;
@@ -43,9 +44,9 @@ static void near pascal CHECK_DIRECTIVE_END(int value)
             break;
         case '\\':
             value=GETBYTE;
-            if(value==10 || value==13) LEX_NEWLINE((char)value);
+            if(value=='\n' || value=='\r') LEX_NEWLINE((char)value);
             break;
-        case 9:case 32:
+        case '\t':case ' ':
             break;
         default:
             if(LANGUAGE_MODE==LANG_ANSI) REPORT_ERROR(MSG_ILLEGAL_CHARACTER_0X,value,value);

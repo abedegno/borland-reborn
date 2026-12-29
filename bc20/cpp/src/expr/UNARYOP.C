@@ -1,11 +1,8 @@
 /* target: UNARYOP */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module UNARYOP (image 0x3FF6..0x4314, frame 03FFh): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/expr/UNARYOP.C). CPP.EXE has only
-   some of its functions, in the same order; left out here: BUILD_DEREF, IS_REGISTER_VARIABLE, ADDRESS_POINTER_KIND,
-   BUILD_ADDRESS_OF, BUILD_INCDEC.  PREPARE_OPERAND and BUILD_LOGICAL_NOT have no C++-mode code in
-   CPP.EXE (marked "CPP.EXE edit"); PREPARE_OPERAND keeps its unused context and operation
-   parameters, which its callers still pass. */
+/* The same file as bcc's src/expr/UNARYOP.C, without BUILD_DEREF, IS_REGISTER_VARIABLE,
+   ADDRESS_POINTER_KIND, BUILD_ADDRESS_OF and BUILD_INCDEC, which CPP.EXE does not have. "CPP.EXE:"
+   marks the other differences. */
 /* Role: unary-operator expression builders for #if expressions. Entry points:
    BUILD_UNARY_ARITH, BUILD_COMPLEMENT, BUILD_LOGICAL_NOT. */
 /* Overview: semantic analysis of the unary operators that can appear in an #if
@@ -21,7 +18,7 @@
    mode looked for overloaded operators; CPP.EXE has none of that. INT_TYPE is the int
    type. */
 #include <dos.h>
-#include "BUILD6.H"
+#include "UNARYOP.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -46,18 +43,12 @@ static unsigned char near pascal PREPARE_OPERAND(unsigned int far *output,
         *output=REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,*output);
         return 1;
     }
-    /* CPP.EXE edit: BCC's C++-mode block (TRY_UNARY_OPERATOR_CALL, then
+    /* CPP.EXE: BCC's C++-mode block (TRY_UNARY_OPERATOR_CALL, then
        APPLY_CONVERSION_FUNCTION for a class operand) is absent; CPP.EXE's code goes from
-       the void check straight to NODE_ENUM_TO_INT (image 0x406E). */
+       the void check straight to NODE_ENUM_TO_INT. */
     EXPR_W(node,EXPR_LEFT)=NODE_ENUM_TO_INT(EXPR_W(*output,EXPR_LEFT));
     return 0;
 }
-
-
-
-
-
-#include "TAIL6.H"
 
 
 /* BUILD_UNARY_ARITH: analyses unary + and -: the operand must be arithmetic. A small
@@ -107,8 +98,7 @@ unsigned int far pascal BUILD_LOGICAL_NOT(unsigned int expression,unsigned int c
         return expression;
     if(!(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&7))
         return REPORT_EXPR_ERROR_PLAIN((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x40)?MSG_ILLEGAL_STRUCTURE:MSG_EXPRESSION_SCALAR_TYPE,expression);
-    /* CPP.EXE edit: BCC's C++-mode CONVERT_CLASS_TO_SCALAR call is absent (CPP image 0x42AB
-       goes from the scalar check to the TK_INT test). */
+    /* CPP.EXE: BCC's C++-mode CONVERT_CLASS_TO_SCALAR call is absent. */
     if((int)TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)<TK_INT &&
             TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)!=TK_UNDEFINED) {
         EXPR_W(expression,EXPR_LEFT)=MAKE_CAST_NODE(INT_TYPE,EXPR_W(expression,EXPR_LEFT));

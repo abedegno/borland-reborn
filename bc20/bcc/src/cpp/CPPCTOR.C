@@ -40,6 +40,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "OMF.H"
 #include "SYMCLASS.H"
 #include "TOKEN.H"
 #include "MSG.H"
@@ -116,7 +117,7 @@ void far pascal QUEUE_DEFERRED_SYMBOL(register unsigned int symbol)
             record=PREPARE_SYMBOL(symbol);
             SET_SYMBOL_SEGMENT_HOOK(record,name);
             SET_SYMBOL_OFFSET_HOOK(record,OBJ_EXTERN_INDEX++);
-            SET_PREPARED_FLAGS(record,0x100);
+            SET_PREPARED_FLAGS(record,PREPF_AT_NAME);
         }
         SYM_W(symbol,SYM_FUNC_FLAGS)|=2;
         PENDING_DEFINITION_LIST=LIST_CONS(PENDING_DEFINITION_LIST,symbol);

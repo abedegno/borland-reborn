@@ -1,9 +1,8 @@
 ; /* target: LD2I64 */
 ; /* opts: /ml */
-; /* CPP.EXE module LD2I64 (1104:0084..010D): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LD2I64.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LD2I64.ASM.
 ;
-; RTL_LDOUBLE_TO_INT64, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; pascal (long double far *src, int64 far *dst): truncates toward zero;
 ; overflow gives 8000...0.
 

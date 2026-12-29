@@ -54,7 +54,7 @@ struct ExtControl {
     asm pop ds; \
 moved:
 
-/* hook_2a: copy the node's block from extended memory to paragraph target. */
+/* read_node: copy the node's block from extended memory to paragraph target. */
 void near pascal EXT_READ_NODE(HeapNode near *node,unsigned int target)
 {
     asm push si;
@@ -77,7 +77,7 @@ void near pascal EXT_READ_NODE(HeapNode near *node,unsigned int target)
     asm pop si;
 }
 
-/* hook_28: copy a block from paragraph source to the node's place in
+/* write_node: copy a block from paragraph source to the node's place in
    extended memory. */
 void near pascal EXT_WRITE_NODE(HeapNode near *node,unsigned int source)
 {
@@ -105,7 +105,7 @@ void near pascal EXT_WRITE_NODE(HeapNode near *node,unsigned int source)
     asm pop si;
 }
 
-/* move_node_2c: move the node's block within extended memory to key. */
+/* move_node_lower: move the node's block within extended memory to key. */
 void near pascal EXT_MOVE_NODE(HeapNode near *node,unsigned int key)
 {
     asm push si;
@@ -130,7 +130,7 @@ void near pascal EXT_MOVE_NODE(HeapNode near *node,unsigned int key)
     node->key=key;
 }
 
-/* The bank's hook_26, as CONV_FIND_FREE_NODE in HEAPMAIN.C: no free node
+/* The bank's find_free_node, as CONV_FIND_FREE_NODE in HEAPMAIN.C: no free node
    gives 0, one free node is returned when big enough, otherwise the bank is
    compacted to gather free space at its high end. */
 HeapNode near * near pascal EXT_FIND_FREE_NODE(unsigned int size)
@@ -195,9 +195,9 @@ unit_test:
     asm .8086;
     asm call INIT_BANK;
     ((struct ExtControl near *)&ACTIVE_HEAP)->base=base;
-    ACTIVE_HEAP.hook_28=EXT_WRITE_NODE;
-    ACTIVE_HEAP.hook_2a=EXT_READ_NODE;
-    ACTIVE_HEAP.move_node_2c=EXT_MOVE_NODE;
-    ACTIVE_HEAP.hook_26=(HeapHook)EXT_FIND_FREE_NODE;
+    ACTIVE_HEAP.write_node=EXT_WRITE_NODE;
+    ACTIVE_HEAP.read_node=EXT_READ_NODE;
+    ACTIVE_HEAP.move_node_lower=EXT_MOVE_NODE;
+    ACTIVE_HEAP.find_free_node=(HeapHook)EXT_FIND_FREE_NODE;
     return size;
 }

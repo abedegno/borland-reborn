@@ -39,6 +39,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 /* Descriptor-bank entry view: 22 bytes (the grow loop's stride); only the
    free-chain link at +10h, the same place as HeapNode.next_free, is used. */
 typedef struct HeapDescriptor HeapDescriptor;
@@ -54,7 +55,7 @@ extern unsigned char far SWAP_EXCHANGE_ALLOWED;
 extern HeapNode near *HANDLE_RING_NODES[];
 extern HeapNode near * near pascal RESIZE_NODE(HeapNode near *block,
     unsigned int end);
-extern unsigned int near pascal RH_TRY_FLAG40(HeapNode near *node);
+extern unsigned int near pascal DISCARD_NODE(HeapNode near *node);
 
 /* Grow the descriptor bank by count entries: resize its block, add the new
    entries to the end of the free chain, zero them and link them in order. */
@@ -103,9 +104,9 @@ fail:
     return result;
 }
 
-/* Walk the program's handle table (byte index in bl), calling RH_TRY_FLAG40
-   on each node flagged 400h until count of them have been tried, then call
-   ACTIVE_HEAP.hook_26(-1).  bl starts at HANDLE_RING_NEWEST, is decremented
+/* Walk the program's handle table (byte index in bl), calling DISCARD_NODE
+   on each node flagged NODE_OVERLAY until count of them have been tried, then call
+   ACTIVE_HEAP.find_free_node(-1).  bl starts at HANDLE_RING_NEWEST, is decremented
    before each slot, wraps through 0 to FFh, and the walk ends when it is
    back at HANDLE_RING_NEWEST, so all 256 slots are visited unless the count
    runs out first; empty slots are skipped.
@@ -114,7 +115,7 @@ fail:
    already set DS to descriptor bank 0, so this assumes bank 0's copy of
    that offset holds the same value as the program's; DGROUP below only
    names the symbol.  DS is not restored here; the caller does it. */
-static void near pascal RH_RELEASE_FLAGGED(unsigned int count)
+static void near pascal DISCARD_OVERLAY_NODES(unsigned int count)
 {
     HeapNode near *node;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
@@ -130,8 +131,8 @@ again:
     asm push es;
     asm push bx;
     node=(HeapNode near *)_CX;
-    if(node->flags&0x400) {
-        RH_TRY_FLAG40(node);
+    if(node->flags&NODE_OVERLAY) {
+        DISCARD_NODE(node);
         if((count=count-1)==0) {
             asm add sp,4;     /* drop the saved es and bx */
             goto out;
@@ -143,11 +144,11 @@ skip:
     asm cmp bl,es:[offset DGROUP:HANDLE_RING_NEWEST];
     asm jne again;
 out:
-    ACTIVE_HEAP.hook_26(-1);
+    ACTIVE_HEAP.find_free_node(-1);
 }
 
 /* Make room for 8 more descriptors than are tracked: pass 0 grows the bank,
-   pass 1 calls hook_26(-1) in banks 0-4 whose segment is nonzero (bank 5 is
+   pass 1 calls find_free_node(-1) in banks 0-4 whose segment is nonzero (bank 5 is
    skipped; banks 1 and 2 run with SWAP_GROW_FILE_ALLOWED/06FC set to 0/1), pass 2 frees
    flagged handles.  Five passes; passes 3 and 4 only recheck.  What the
    hook does with -1 is not known from this module. */
@@ -156,12 +157,12 @@ unsigned int near pascal RH_PREPARE_DESCRIPTORS(void)
     unsigned char pass;
     int bank;
     unsigned char saved_grow_allowed,saved_exchange_allowed;
-    /* hook_26 is each bank's find-free-space hook (CONV_FIND_FREE_NODE,
+    /* find_free_node is each bank's find-free-space hook (CONV_FIND_FREE_NODE,
        SWAP_MAKE_ROOM, EMS_FIND_FREE_NODE, EXT_FIND_FREE_NODE, a no-op in
        bank 5).  Called with -1, i.e. a request of FFFFh units, they compact
        the whole bank, which merges its free nodes and frees their
        descriptors.  Pass 2 discards nodes flagged 400h (probably overlay
-       code) to bank 5 through RH_TRY_FLAG40. */
+       code) to bank 5 through DISCARD_NODE. */
     pass=0;
     asm push ds;
     while(pass<5) {
@@ -170,26 +171,26 @@ unsigned int near pascal RH_PREPARE_DESCRIPTORS(void)
         if(ACTIVE_HEAP.tracked_nodes+8>ACTIVE_HEAP.descriptor_count) {
             if(pass==0) RH_GROW_DESCRIPTORS(20);
             else if(pass==1) {
-                for(bank=0;bank<6;bank++) {
+                for(bank=0;bank<BANKS;bank++) {
                     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
                     asm mov bx,bank;
                     asm shl bx,1;
                     asm mov cx,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS[bx];
                     asm jcxz next;
                     asm mov ds,cx;
-                    if(bank==5) continue;
+                    if(bank==DISCARD_BANK) continue;
                     if(bank==1 || bank==2) {
                         saved_grow_allowed=SWAP_GROW_FILE_ALLOWED;
                         saved_exchange_allowed=SWAP_EXCHANGE_ALLOWED;
                         SWAP_GROW_FILE_ALLOWED=0;
                         SWAP_EXCHANGE_ALLOWED=1;
-                        ACTIVE_HEAP.hook_26(-1);
+                        ACTIVE_HEAP.find_free_node(-1);
                         SWAP_GROW_FILE_ALLOWED=saved_grow_allowed;
                         SWAP_EXCHANGE_ALLOWED=saved_exchange_allowed;
-                    } else ACTIVE_HEAP.hook_26(-1);
+                    } else ACTIVE_HEAP.find_free_node(-1);
                 next: ;
                 }
-            } else if(pass==2) RH_RELEASE_FLAGGED(20);
+            } else if(pass==2) DISCARD_OVERLAY_NODES(20);
             pass++;
         } else {
             asm pop ds;

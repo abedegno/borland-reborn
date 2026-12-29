@@ -58,7 +58,7 @@ ifndef	TLINKX	; SELECTOR.INC has these for TLINKX
 	extrn	POOL_INIT:far
 	extrn	FREE_HANDLE_BLOCK:far
 	extrn	SET_NODE_INFO:far
-	extrn	HANDLE_IN_BANK_5:far
+	extrn	HANDLE_IS_DISCARDED:far
 	extrn	INIT_HEAP:far
 	extrn	SHUTDOWN_HEAP_BANKS:far
 	extrn	HEAP_SPACE_BELOW_LIMIT:far

@@ -1,8 +1,7 @@
 /* target: RCREAT */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RCREAT (117A:0005..0024): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RCREAT.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RCREAT.C. */
 /* Role: run-time library. Entry points: RTL_CREAT. */
 /* Overview: the C library's _creat: creates (or truncates) a file with
    DOS function 3Ch and returns its handle.  attrib is the DOS attribute
@@ -16,7 +15,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_CREAT(char far *path,int attrib)
 {
@@ -28,8 +27,8 @@ int far pascal RTL_CREAT(char far *path,int attrib)
     asm int 21h
     asm pop ds
     asm jnc created
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 created:
-    return _AX;     /* the handle DOS returned (documented pseudo-register read) */
+    return _AX;     /* the handle DOS returned */
 }

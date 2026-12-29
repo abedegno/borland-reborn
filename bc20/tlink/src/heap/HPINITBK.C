@@ -13,12 +13,13 @@
    For a bank other than 0 it also sets HEAP_DESCRIPTOR_SEGMENTS[bank] and
    leaves DS at the new bank; callers rely on that to fill in the rest of
    the record.  Called by INIT_MAIN_HEAP, INIT_SWAP_BANK, INIT_EMS_BANK,
-   INIT_EXT_BANK and INIT_NULL_BANK. */
+   INIT_EXT_BANK and INIT_DISCARD_BANK. */
 /* Unbuilt complete proposal for original resident0094:1893..19BD.
    One genuine DS-domain selection; all initialization remains typed C. */
 #include <dos.h>
 #include "RHENTRY.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 /* Existing real far program byte supplies only its fixed DGROUP segment.
    Its value/offset play no algorithmic role in this initializer. */
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
@@ -43,14 +44,14 @@ void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
     ACTIVE_HEAP.bank_number=(unsigned char)bank;
     ACTIVE_HEAP.round_mask=round_mask;
     ACTIVE_HEAP.unit_size=unit_size;
-    HEAP_ENTRY_BANK->allocate22=HEAP_ALLOC_NODE;
-    HEAP_ENTRY_BANK->release24=RH_RELEASE_DESCRIPTOR;
+    HEAP_ENTRY_BANK->allocate_node=HEAP_ALLOC_NODE;
+    HEAP_ENTRY_BANK->release_node=RH_RELEASE_DESCRIPTOR;
     ACTIVE_HEAP.program_segment=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
 
     node=RNEWNODE();
     ACTIVE_HEAP.free_head=node;
     node->key=ACTIVE_HEAP.leading_fields[0];
-    node->flags=0x8004;
+    node->flags=NODE_FREE|NODE_LOCKED;
     node->next=node->previous=node;
     node->next_free=node->previous_free=node;
     node->size=0;
@@ -58,7 +59,7 @@ void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
     node=RNEWNODE();
     ACTIVE_HEAP.chain_head=node;
     node->key=ACTIVE_HEAP.leading_fields[0];
-    node->flags=0x8000;
+    node->flags=NODE_LOCKED;
     node->next=node->previous=node;
     node->size=0;
 
@@ -74,5 +75,5 @@ void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
     ACTIVE_HEAP.end=ACTIVE_HEAP.chain_tail=node;
     node->key=ACTIVE_HEAP.leading_fields[0]+ACTIVE_HEAP.leading_fields[1];
     node->size=0;
-    node->flags=0x8000;
+    node->flags=NODE_LOCKED;
 }

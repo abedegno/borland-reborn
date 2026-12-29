@@ -1,10 +1,9 @@
 ; /* target: RLSHR */
 ; /* opts: /ml */
-; /* CPP.EXE module RLSHR (0000:030E..032D): source taken unchanged from the BCC.EXE
-;    reconstruction (src/rtl/RLSHR.ASM); its code is the same in both programs. */
+; The same file as bcc's src/rtl/RLSHR.ASM.
 ;
 ; Borland run-time library (hand-written assembly).
-; F_LXURSH@: unsigned long DX:AX >>= CL (logical shift), result in DX:AX.
+; F_LXURSH@: unsigned long DX:AX >>= CL, result in DX:AX.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -18,7 +17,7 @@ CODE0	segment byte public 'CODE'
 LXURSH@	label	far		; link: the Turbo C 2.01 name of the same helper (TC 2.01 code calls it without the F_ prefix)
 F_LXURSH@	proc	far
 		cmp	CL,10h
-		jnc	short M006_L_LARGE
+		jnc	short SIXTEEN_OR_MORE
 		mov	BX,DX
 		shr	AX,CL
 		shr	DX,CL
@@ -27,7 +26,7 @@ F_LXURSH@	proc	far
 		shl	BX,CL
 		or	AX,BX
 		retf
-M006_L_LARGE:
+SIXTEEN_OR_MORE:
 		sub	CL,10h
 		mov	AX,DX
 		xor	DX,DX

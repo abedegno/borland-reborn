@@ -82,6 +82,7 @@
 #define FUNCF_FAR                    0x01   /* far function */
 #define FUNCF_ELLIPSIS               0x04   /* takes more arguments, ... */
 #define FUNCF_NO_PROTOTYPE           0x08   /* declared without a prototype */
+#define FUNCF_EXPORT                 0x80   /* _export function, or one of an _export class */
 #define FUNCF_NEAR                   0x40   /* near function (not in the C layout) */
 #define TYPE_DIM_EXPR                0x0D   /* array: dimension expression when the size is not constant */
 #define TYPE_PTR_MODE                0x0D   /* pointer mode: 2 code, 4 data, 3, or TO_MEMBER */
@@ -139,9 +140,19 @@
 #define CSYM_CLASS                   0x05   /* symbol class (2 extern/global, 3 label, 4 auto, 6 param, 9 enum const, 11 tag ...) */
 #define CSYM_FLAGS                   0x06   /* flag word: the CFLAG_* bits below, and others */
 /* CSYM_FLAGS bits whose meaning is known */
+#define CFLAG_CONST                  0x0001 /* const */
+#define CFLAG_VOLATILE               0x0002 /* volatile */
+#define CFLAG_NEAR                   0x0004 /* near */
+#define CFLAG_REGISTER               0x0008 /* declared register */
+#define CFLAG_FAR                    0x0010 /* far: its segment is not known yet (inferred) */
+#define CFLAG_HAS_DEFINITION         0x0020 /* defined here; a second definition is an error */
 #define CFLAG_ASSIGNED               0x0040 /* given a value */
 #define CFLAG_USED                   0x0080 /* used */
-#define CFLAG_DEFINED                0x0200 /* defined */
+#define CFLAG_ADDRESS_TAKEN          0x0100 /* its address is taken */
+#define CFLAG_VISIBLE                0x0200 /* declared at file level, so found from every scope */
+#define CFLAG_PASCAL                 0x0400 /* pascal naming */
+#define CFLAG_TENTATIVE              0x0800 /* an extern, or a communal variable, whose storage is placed at the end of the file (inferred) */
+#define CFLAG_AT_NAME                0x2000 /* its name is written with a leading '@' */
 #define CFLAG_IN_REGISTER            0x1000 /* lives in a register: CSYM_SEGMENT is its number */
 #define CSYM_PREP_FLAGS              0x08   /* C++ prepared storage record: flag word */
 #define CSYM_PREP_SYMBOL             0x06   /* C++ prepared storage record: its symbol */
@@ -190,6 +201,9 @@
 #define MEMBER_IS_STATIC             2      /*   static member */
 #define MEMBER_IS_FUNCTION           3      /*   function */
 #define MEMBF_ACCESS                 0x1C   /* access, shifted left by 2 */
+#define MEMBF_OF_ANONYMOUS_UNION     0x20   /* field: declared in an anonymous union of the class */
+#define MEMBF_LAST_ENUMERATOR        0x20   /* enumerator: the last one of its enumeration */
+#define MEMBF_HIDDEN                 0x80   /* made by the compiler, without a name for the program */
 #define MEMBF_BIT_FIELD              0x40   /* bit field */
 #define MEMB_BITFIELD                0x05   /* bit field: shift in bits 0-2, width in bits 3-7 */
 #define MEMB_C_BIT_OFFSET            0x06   /* C layout: bit offset of a bit field */

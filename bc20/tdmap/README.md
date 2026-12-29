@@ -14,9 +14,8 @@ puts them at the end of the `.EXE` file or in a `.TDS` file. It shipped with Bor
 
 ## Building
 
-Install Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP.md)). The setup script does
-not install Turbo Pascal 6.0 yet: copy `TPC.EXE` and `TURBO.TPL` from its disks to `toolchains/TP60/`. Then run
-`make check` (or `../../.venv/bin/python tools/build.py`).
+Install Borland C++ 2.0 and Turbo Pascal 6.0 with `scripts/setup-toolchains.py` (`--bc20` and `--tp60`;
+[../../docs/SETUP.md](../../docs/SETUP.md)). Then run `make check` (or `../../.venv/bin/python tools/build.py`).
 
 ## The sources
 

@@ -1,16 +1,14 @@
 /* target: HPSLICE */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE edits (HEAP2 agent): built with register variables on (BCC: -r-):
-   RHSLICE keeps node/rest in SI/DI, the merge functions node in DI and next
-   in SI (image 0x9E3..0xB0D, 0054:04A3..0054:05CD).  In CPP's merge functions the then-arm's jmp
-   and the goto's jmp are one (mov di,[di+4]; jmp test), so BCC's
-   "else (void)0;" dummy statements are gone; RH_MARK_FREE_AND_MERGE declares
-   next `register` so that it gets SI (TC 2.01 otherwise gives node SI). */
-/* CPP.EXE module HPSLICE: source taken from the BCC.EXE reconstruction
-   (bc20/bcc/src/heap/HPSLICE.C); compiled by Turbo C 2.01 (see CPPHEAP.H),
-   with the CPP.EXE edits marked. */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* Differences from bcc: built with register variables on (BCC: -r-): RHSLICE keeps node/rest in
+   SI/DI, the merge functions node in DI and next in SI. In CPP's merge functions the then-arm's
+   jmp and the goto's jmp are one (mov di,[di+4]; jmp test), so BCC's "else (void)0;" dummy
+   statements are gone; RH_MARK_FREE_AND_MERGE declares next `register` so that it gets SI (TC 2.01
+   otherwise gives node SI). */
+/* The same file as bcc's src/heap/HPSLICE.C; compiled by Turbo C 2.01 (see CPPHEAP.H), with
+   "CPP.EXE:" at the differences. */
 /* Role: far-memory heap: RHSLICE splits a free node to a requested size; RH_COALESCE_FREE
    and RH_MARK_FREE_AND_MERGE merge free neighbours. Entry points: RHSLICE,
    RH_COALESCE_FREE, RH_MARK_FREE_AND_MERGE. */
@@ -31,7 +29,7 @@
    RHSLICE cuts a node to size bytes, putting the rest in a new free node,
    and returns that node (or the original node when nothing was left over);
    RH_COALESCE_FREE and RH_MARK_FREE_AND_MERGE merge a node with free
-   (flag 4) neighbours.
+   (flag NODE_FREE) neighbours.
 
    Compiled through TASM (-B), because RHSLICE reads the program's
    HEAP_DEFAULT_OWNER_TAG through ES with inline asm.  In BCC.EXE's copy that
@@ -48,6 +46,7 @@
      form while(next=node->next,next->flags&4) gives and/or instead of test. */
 #include <dos.h>
 #include "CPPHEAP.H"
+#include "HEAPNODE.H"
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal UNLINK_HEAP_NODE(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
@@ -72,7 +71,7 @@ HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned int size,
         node->size=size;
         rest->key=node->key+size;
         RHLINK(node,rest);
-        rest->flags=4;
+        rest->flags=NODE_FREE;
         if(!mode) {
             ADD_FREE_NODE(rest);
             ACTIVE_HEAP.free_cursor=rest;
@@ -94,7 +93,7 @@ HeapNode near * near pascal RHSLICE(HeapNode near *node,unsigned int size,
 void near pascal RH_COALESCE_FREE(HeapNode near *node)
 {
     HeapNode near *next;
-    if(node->previous->flags&4) node=node->previous;
+    if(node->previous->flags&NODE_FREE) node=node->previous;
     goto test;              /* shape goto: test at the bottom, see header */
 merge:
     RHUNLINK(next);
@@ -107,7 +106,7 @@ merge:
     UNLINK_HEAP_NODE(next);
 test:
     next=node->next;
-    if(next->flags&4) goto merge;
+    if(next->flags&NODE_FREE) goto merge;
 }
 
 /* Mark node free and merge it with free neighbours, without touching the
@@ -115,9 +114,9 @@ test:
    regions), which the allocators do not search. */
 void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node)
 {
-    register HeapNode near *next;   /* CPP.EXE edit: next in SI, node in DI */
-    node->flags=4;
-    if(node->previous->flags&4) node=node->previous;
+    register HeapNode near *next;   /* CPP.EXE: next in SI, node in DI */
+    node->flags=NODE_FREE;
+    if(node->previous->flags&NODE_FREE) node=node->previous;
     goto test;              /* shape goto: test at the bottom, see header */
 merge:
     node->next=next->next;
@@ -126,5 +125,5 @@ merge:
     UNLINK_HEAP_NODE(next);
 test:
     next=node->next;
-    if(next->flags&4) goto merge;
+    if(next->flags&NODE_FREE) goto merge;
 }

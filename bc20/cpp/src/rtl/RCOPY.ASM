@@ -1,7 +1,6 @@
 ; /* target: RCOPY */
 ; /* opts: /ml */
-; /* CPP.EXE module RCOPY (0000:032D..0343): source taken unchanged from the BCC.EXE
-;    reconstruction (src/rtl/RCOPY.ASM); its code is the same in both programs. */
+; The same file as bcc's src/rtl/RCOPY.ASM.
 ;
 ; Borland run-time library (hand-written assembly).
 ; BCC_RUNTIME_COPY (Borland's struct copy helper): copies CX bytes from

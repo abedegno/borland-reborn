@@ -1,8 +1,8 @@
-; OVRDATA.INC: names for the data BCCX's overlay manager works on (M00_05, M00_06).
+; OVRDATA.INC: names for the data BCCX's overlay manager works on (OVREXMEM.ASM, OVRMGR.ASM).
 ;
 ; BCCX.OVY's overlay manager is bcc's (../../../../bcc/src/overlay/OVRMGR.ASM, OVREXMEM.ASM)
 ; rebuilt for protected mode.  Its data lives in __OVRGROUP's segment (bcc's BCC_SEG_46,
-; here selector 317h, image 0B3F0h, assembled in M01_08.ASM).  The code reaches it as DS
+; here selector 317h, image 0B3F0h, assembled in OVRDATA.ASM).  The code reaches it as DS
 ; after "mov ds, word ptr cs:__OVRGROUP".  BCCX's copy is laid out like bcc's up to 29h;
 ; from bcc's 2Ah on everything sits 90h bytes higher (bcc 33h is BCCX 0C3h, bcc 120h is
 ; BCCX 1B0h).
@@ -35,7 +35,7 @@ SEGTABLE_OVR_NAME	equ	05E0h	; SEGTABLE_SEL:05E0h, the overlay file name __OVRINI
 					; uses when it is given none (bcc: __SEGTABLE__:5E0h)
 endif
 
-; ---- the fake VDISK header (VDISK_HEADER_SEL, __OVRGROUP:1F0h in M01_08) ----
+; ---- the fake VDISK header (VDISK_HEADER_SEL, __OVRGROUP:1F0h in OVRDATA.ASM) ----
 VDISK_MEMORY_END	equ	002Ch	; 3 bytes: the end of the memory claimed
 VDISK_SAVED_INT19	equ	002Fh	; dword: the int 19h vector before ours
 VDISK_FREE_START	equ	003Ah	; 3 bytes: the start of the free memory
@@ -77,7 +77,7 @@ GDT_SOURCE_BASE_HI	equ	00E1h	; and its high byte
 GDT_DEST_BASE		equ	00E7h	; the destination descriptor's base, low word
 GDT_DEST_BASE_HI	equ	00E9h	; and its high byte
 
-; ---- __OVRGROUP: the overlay manager (M00_06) ----
+; ---- __OVRGROUP: the overlay manager (OVRMGR.ASM) ----
 OVR_FIXUP_BUFFER	equ	0100h	; word: a heap block for an overlay's fixups when its
 					; code and fixups do not fit one segment
 OVR_TRAP_VECTOR		equ	0102h	; dword: the INT 3Fh handler not installed now (the

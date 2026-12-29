@@ -11,7 +11,7 @@
 /* INIT_HEAP: heap start-up.  It clears HEAP_DEFAULT_OWNER_TAG, installs the
    caller's status hook (HEAP_HOOK_CALLSITE), records the CPU type in
    HEAP_CPU_TYPE, then sets up the heap in the paragraphs start_seg..end_seg
-   through INIT_MAIN_HEAP and INIT_SWAP_BANK (HEAPMAIN.C) and INIT_NULL_BANK (EMSBANK.C), and starts
+   through INIT_MAIN_HEAP and INIT_SWAP_BANK (HEAPMAIN.C) and INIT_DISCARD_BANK (EMSBANK.C), and starts
    the overlay manager (__OVRINIT).  Returns 0, or 1002h on failure.
 
    CPU probe (inline asm): 1 = 8086/88, 80186/188 or V20/V30 (push sp
@@ -30,7 +30,7 @@
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int descriptors,unsigned int count);
-extern void near pascal INIT_NULL_BANK(void);
+extern void near pascal INIT_DISCARD_BANK(void);
 extern void near pascal INIT_SWAP_BANK(unsigned int bank,unsigned long size,
     void far *area);
 extern unsigned int far pascal __OVRINIT(unsigned int start_seg,
@@ -75,7 +75,7 @@ unsigned int far pascal _loadds INIT_HEAP(unsigned int start_seg,
 probed:
     HEAP_STATUS=0x1002;
     if(INIT_MAIN_HEAP(start_seg,end_seg,0x3c,count)) return 0x1002;
-    INIT_NULL_BANK();
+    INIT_DISCARD_BANK();
     if(extra) INIT_SWAP_BANK(1,0x20000UL,extra);
     if(__OVRINIT(start_seg,end_seg,(void far *)0)) return 0x1002;
     return 0;

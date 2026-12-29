@@ -18,9 +18,7 @@ byte for byte.
 Install Borland C++ 2.0 with `scripts/setup-toolchains.py --bc20`
 ([../../docs/SETUP.md](../../docs/SETUP.md)). Then run `make check` (or `../../.venv/bin/python
 tools/build.py`). `make gate` also matches each file against its part of the original
-with Exhume. Exhume needs two small additions for C++ objects, which are in this tree's
-`exhume/` checkout: its fixup reader has to accept Borland C++'s virtual segments, and it
-must not cut mangled names to 32 characters.
+with Exhume.
 
 ## How Borland built it
 

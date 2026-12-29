@@ -1,11 +1,9 @@
 ; /* target: LD2ULONG */
 ; /* opts: /ml */
-; /* CPP.EXE module LD2ULONG (1104:0141..016F): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LD2ULONG.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LD2ULONG.ASM.
 ;
-; RTL_LDOUBLE_TO_ULONG, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; unsigned long pascal (long double far *x): high words not 0 give FFFFFFFFh.
-; The caller in CPP.EXE is constant folding in expr/SIMPLIFY.C.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -27,7 +25,7 @@ RTL_LDOUBLE_TO_ULONG	proc	far
 		lea	AX,[BP-8]
 		push	AX
 		push	CS
-		call	near ptr $-0CFh	; near call to LD2I64 in another module (the BCC.EXE reconstruction writes it as bytes with a fixed displacement) (across sources: no fixup, a fixed displacement)
+		call	near ptr $-0CFh	; LD2I64, in another module: a fixed displacement, no fixup
 		mov	AX,word ptr [BP-8]
 		mov	DX,word ptr [BP-6]
 		mov	CX,word ptr [BP-4]

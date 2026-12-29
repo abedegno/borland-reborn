@@ -1,13 +1,10 @@
 ; /* target: RMSET0 */
 ; /* opts: /ml */
-; /* CPP.EXE module RMSET0 (11D7:00D5..00EC): source taken unchanged from the BCC.EXE
-;    reconstruction (src/rtl/RMSET0.ASM); its code is the same in both programs. */
+; The same file as bcc's src/rtl/RMSET0.ASM.
 ;
 ; Borland run-time library (hand-written assembly).
-; void pascal itoa10(char far *buf, int v): cwd, then the signed core
-; RTL_LTOA_CORE (RAHELP, 11D7:0078); retf 6.  The caller in CPP.EXE is the
-; lexer (LEXER.C).  (Named RMSET0 by the BCC.EXE reconstruction's layout; it
-; is not memset.)
+; void pascal itoa10(char far *buf, int v): makes v a long and calls the signed
+; core RTL_LTOA_CORE; retf 6.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -28,7 +25,7 @@ RTL_ITOA10	proc	far
 		les	DI,[BP+6]
 		mov	AX,word ptr [BP+0Ah]
 		cwd
-		call	near ptr $-6Ah	; near call to the signed core RTL_LTOA_CORE (RAHELP, 11D7:0078) in another module (the BCC.EXE reconstruction writes it as bytes with a fixed displacement) (across sources: no fixup, a fixed displacement)
+		call	near ptr $-6Ah	; RTL_LTOA_CORE (RAHELP), in another module: a fixed displacement, no fixup
 		pop	DS
 		pop	DI
 		pop	SI

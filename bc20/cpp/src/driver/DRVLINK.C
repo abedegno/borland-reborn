@@ -1,13 +1,9 @@
 /* target: DRVLINK */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module DRVLINK (image 0x10123..0x1076B, frame 1012h): the driver's
-   per-file loop and @response-file expansion. Source taken from the BCC.EXE
-   reconstruction (bc20/bcc/src/driver/DRVLINK.C). CPP.EXE has only some of
-   its functions, in the same order; left out here: PATH_PROCESS, PUT_STRING, SLASH_FIX,
-   PUT_PATH, FILE_APPEND_CALLBACK, BCC_STRING_FILE_APPEND, EMIT_LIBRARY_NAME,
-   RUN_LINKER, HAS_LIB_EXTENSION, FIND_FILE (BCC's TASM and TLINK steps; CPP.EXE has
-   neither). CPP.EXE's edits to the rest are marked "CPP.EXE edit" (PREPROCESS_ONE_FILE,
-   PROCESS_FILE_ARGUMENT, cdecl exit). */
+/* The same file as bcc's src/driver/DRVLINK.C, without EMIT_OBJECT_NAME, ASSEMBLER_OPTIONS,
+   PATH_PROCESS, PUT_STRING, SLASH_FIX, PUT_PATH, FILE_APPEND_CALLBACK, BCC_STRING_FILE_APPEND,
+   EMIT_LIBRARY_NAME, RUN_LINKER, HAS_LIB_EXTENSION and FIND_FILE, which CPP.EXE does not have.
+   "CPP.EXE:" marks the other differences. */
 /* Role: driver: preprocesses each command-line file and expands @response files. Entry
    points: ADD_DEFAULT_EXTENSION, PROCESS_FILE_ARGUMENT, FATAL_EXIT, NESTING_CHECK,
    EXPAND_RESPONSE_FILES. */
@@ -28,8 +24,8 @@
    status 1. */
 #include "DRVLINK.H"
 #include "MSG.H"
-/* CPP.EXE edit: CPP.EXE's start-up exports a cdecl exit (0000:00B1, `push 1; call far;
-   pop cx`) where BCC calls the pascal EXIT. */
+/* CPP.EXE's start-up exports a cdecl exit where BCC calls
+   the pascal EXIT. */
 extern void far cdecl exit(int);
 
 /* Callback for PROCESS_FILE_ARGUMENT, called once per file that matches a file argument.
@@ -38,7 +34,7 @@ extern void far cdecl exit(int);
    OPTION_FLAGS bit 0 set (BCC's "C++" flag); afterwards OPTION_FLAGS gets back its old
    value plus bit 1 (value 2), probably remembering that a .cpp file was seen.
    Always returns 1, so the wildcard walk goes on. */
-/* CPP.EXE edit: no .obj and no .asm branch. CPP.EXE (0x10123) splits the name, prints
+/* CPP.EXE: no .obj and no .asm branch. CPP.EXE splits the name, prints
    "path:" and goes straight to the .cpp test and the compile; the rest is BCC's
    "other files" branch. */
 static int near pascal PREPROCESS_ONE_FILE(char far *path)
@@ -90,7 +86,7 @@ static char far * near pascal BCC_STRING_CONCAT_NEAR(char far *first,char far *s
    matches, reports "Could not find file" with the -g/-j
    limits set to 0 for the moment, so the message always appears, and sets
    COMPILE_FAILED. */
-/* CPP.EXE edit: no HAS_LIB_EXTENSION test (there is no linker); CPP.EXE (0x10274)
+/* CPP.EXE: no HAS_LIB_EXTENSION test (there is no linker); CPP.EXE
    starts with ADD_DEFAULT_EXTENSION. */
 void far pascal PROCESS_FILE_ARGUMENT(char far *path)
 {
@@ -119,8 +115,6 @@ static void near pascal COMPILE_FILE_REPORT_ERRORS(char far *path)
         COMPILE_FAILED=1;
     }
 }
-
-
 
 
 /* (BCC's PUT_STRING, SLASH_FIX, PUT_PATH, FILE_APPEND_CALLBACK, BCC_STRING_FILE_APPEND,
@@ -162,7 +156,7 @@ void far pascal FATAL_EXIT(int error)
 {
     OPTION_WARNING_LIMIT = OPTION_ERROR_LIMIT = 0;
     REPORT_ERROR(error);
-    exit(1);                /* CPP.EXE edit: cdecl exit */
+    exit(1);                /* CPP.EXE: cdecl exit */
 }
 
 /* Counts calls; every 200th call makes a DOS "check input status" call (int 21h,
@@ -176,7 +170,6 @@ void far pascal NESTING_CHECK(void)
         BREAK_POLL_COUNTER = 0;
     }
 }
-
 
 /* Reads a whole response file into one MALLOC block ended by a ^Z (26) byte, stores it
    in a new LineBuffer node (*out) and returns the number of words in it. Words are cut
@@ -253,7 +246,7 @@ void far pascal EXPAND_RESPONSE_FILES(int far *count,char far * far * far *argum
                 OPTION_WARNING_LIMIT=OPTION_ERROR_LIMIT=0;
                 REPORT_ERROR(MSG_COULD_NOT_FIND_FILE,*original+1);
                 SHUTDOWN_HEAP_BANKS();
-                exit(1);    /* CPP.EXE edit: cdecl exit */
+                exit(1);    /* CPP.EXE: cdecl exit */
             }
             total+=BCC_READ_FILE(handle,&node);
             RTL_CLOSE(handle);

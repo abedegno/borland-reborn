@@ -29,6 +29,7 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#include "OMF.H"
 
 /* IMPLMEMB: for an implicit default constructor: a base (member 0) or data member of
    class type with constructors must have an accessible default constructor
@@ -261,11 +262,11 @@ static void near pascal CREATE_VTABLE_SYMBOL(void)
         SYM_B(symbol,SYM_STORAGE_CLASS)=(SYM_B(symbol,SYM_STORAGE_CLASS)&7)|0x10;
     member=DECLARE_MEMBER(0,2);
     MEMBER_W(member,MEMB_VALUE)=symbol;
-    MEMBER_B(member,MEMB_FLAGS)|=0x80;
+    MEMBER_B(member,MEMB_FLAGS)|=MEMBF_HIDDEN;
     TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL)=symbol;
     expression=PREPARE_SYMBOL(symbol);
     if(VTABLE_MODE==3) {
-        SET_PREPARED_FLAGS(expression,0x100);
+        SET_PREPARED_FLAGS(expression,PREPF_AT_NAME);
         SET_SYMBOL_SEGMENT_HOOK(expression,0xFFFF);
     } else
         SET_SYMBOL_SEGMENT_HOOK(expression,(SYM_B(symbol,SYM_FLAGS)&SFLAG_FAR)?CODE_SEGMENT_ID:DATA_SEGMENT_ID);

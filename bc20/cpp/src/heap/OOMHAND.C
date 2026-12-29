@@ -1,9 +1,7 @@
 /* target: OOMHAND */
 /* opts: -mm -G- -O -Z -p -B -zCCODE5 */
 /* link: -zCCODE5 gives this file the code segment it shares with the other files of frame 0485h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module OOMHAND (0485:00BC, image 0x490C): source taken from the BCC.EXE
-   reconstruction (bc20/bcc/src/heap/OOMHAND.C), with one CPP.EXE edit
-   (marked: the cdecl exit). */
+/* The same file as bcc's src/heap/OOMHAND.C, with "CPP.EXE:" at the differences: the cdecl exit). */
 /* Role: far-memory heap: out-of-memory callback; frees the name and hash pools, then
    reports "Out of memory" and exits or reports it as fatal. */
 /* Overview: the heap's status hook (HEAP_HOOK_CALLSITE, installed by
@@ -22,8 +20,8 @@ extern unsigned int NAME_POOL_SEG,HASH_CHAIN_LINK_SEG,SESSION_PHASE;
 extern unsigned int far pascal FREE_HANDLE_BLOCK(unsigned int far *);
 extern void far cdecl REPORT_ERROR(int,...);
 extern void far cdecl REPORT_FATAL(int,...);
-/* CPP.EXE edit: CPP.EXE's start-up module exports a cdecl exit (0000:00B1); its argument
-   pop is shared with REPORT_FATAL's (the jmp lands on pop cx). BCC calls a pascal EXIT. */
+/* CPP.EXE's start-up module exports a cdecl exit; its argument pop is shared with REPORT_FATAL's
+   (the jmp lands on pop cx). BCC calls a pascal EXIT. */
 extern void far cdecl exit(int);
 /* In BCC.EXE the hook's callers push the status and a domain word; CPP.EXE's
    callers push nothing.  Neither parameter is read here, and the handler

@@ -113,7 +113,7 @@ no public routine near it is known only as far as these two things show it.
 - **The run-time routines and CHARCASE: Turbo C 2.01** (CRLF line ends; Turbo C makes empty
   objects of LF files). CHARCASE needs `-O`.
 - **The heap**: Borland C++ 2.0, medium model, pascal, all files in one code segment
-  (`-zCCODE2`). The files come from the bcc20 reconstruction with TLINK's differences: five
+  (`-zCCODE2`). The files come from BCC.EXE's sources ([../bcc/](../bcc/)) with TLINK's differences: five
   banks instead of six (no swap file), 20-byte descriptors from offset 140h instead of 22
   bytes from 1E0h, banks 40h bytes (4 paragraphs) apart instead of 50h, the discard bank
   is 4 not 5, no handle ring or tagging, no overlay calls, no out-of-memory retries, a
@@ -151,7 +151,7 @@ no public routine near it is known only as far as these two things show it.
   (DSEG_NUMBER) and nothing reads it. An EXPDEF export (COMENT A0h) keeps the raw OMF flag byte,
   which later code reads with the .DEF meanings (8 ordinal given, 1 resident), so an EXPDEF's
   resident flag and ordinal seem to be lost (from reading the code, not tested).
-- TLINK.EXE keeps no symbols. Names come from bcc20 and bc20/cpp where the code is shared, and
+- TLINK.EXE keeps no symbols. Names come from [../bcc/](../bcc/) and [../cpp/](../cpp/) where the code is shared, and
   are descriptive elsewhere.
 
 ## Changing the source
@@ -208,4 +208,4 @@ DATA_SEGMENT. That run found GET_OPTIONS setting DATA_SEGMENT_PTR to the number 
 - [tools/relorder.py](tools/relorder.py): the relocation order the compiled objects give,
   against TLINK.EXE's.
 - [tools/symcheck.py](tools/symcheck.py): names the objects need that none defines.
-- [tools/mktarget.py](tools/mktarget.py): a target table for a heap file from bcc20's.
+- [tools/mktarget.py](tools/mktarget.py): a target table for a heap file from BCC.EXE's (../bcc).

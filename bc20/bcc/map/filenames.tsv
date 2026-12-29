@@ -169,7 +169,7 @@ RH0DCB.C	HPRCLNOD.C	descriptive	far-memory heap: RH_RECLAIM_NODE decides whether
 RABBB.C	DPRINTF.C	descriptive	run-time library: dprintf (Turbo C 2.01), builds the argument list by hand and passes it to the small console printf RTL
 RH38FB.C	HPSTUBSW.C	descriptive	far-memory heap: RH_SELF_CALL_AFTER_SWAP_BANK, an uncalled stub that only calls itself, probably a placeholder kept from
 C119UNIT.C	EXPRPARS.C	descriptive	expressions: precedence parser (PARSE_EXPRESSION), unary operators, identifiers, subscripts, calls and arguments, assign
-RH2C7B.C	HPINBNK5.C	descriptive	far-memory heap: HANDLE_IN_BANK_5 tells whether a handle's node currently lives in bank 5
+RH2C7B.C	HPINBNK5.C	descriptive	far-memory heap: HANDLE_IS_DISCARDED tells whether a handle's node currently lives in bank 5
 RG2BMID.C	EXTBANK.C	descriptive	far-memory heap: the extended-memory bank; read, write and move nodes and find free space there, and INIT_EXT_BANK sets 
 RH45DE.C	HPSTUBIO.C	descriptive	far-memory heap: RH_SELF_CALL_BEFORE_DOS_IO, an uncalled stub that only calls itself, probably a placeholder kept from B
 R5PAIR.C	EXECMEM.C	descriptive	run-time library: shrinks BCC's memory (heap fully, then program top) before running TASM or TLINK, and grows it back af
@@ -178,9 +178,9 @@ RH12D3.C	HPFIXHI.C	descriptive	far-memory heap: ALLOC_FIXED_HIGH allocates a nod
 RG2A4.C	HPCOPYD.C	descriptive	far-memory heap: RH_COPY_DESCRIPTOR copies a node descriptor's data bytes from one bank's descriptor table to another's
 R1A1A.C	HPSHRNKH.C	descriptive	far-memory heap: SHRINK_HEAP_FULLY shrinks the heap as far as it will go and returns the new top
 R3504.C	HPDEFTAG.C	descriptive	far-memory heap: returns the default owner tag for new heap nodes; the function name GET_OPTION misleads
-RH0826.C	HPRELFIX.C	descriptive	far-memory heap: RH_RELEASE_SPECIAL releases a fixed node through UNFIX_LOW_NODE or UNFIX_HIGH_NODE
+RH0826.C	HPRELFIX.C	descriptive	far-memory heap: UNFIX_NODE releases a fixed node through UNFIX_LOW_NODE or UNFIX_HIGH_NODE
 RG2BTAIL.C	HEAPMAIN.C	descriptive	far-memory heap: main heap set-up (INIT_MAIN_HEAP), conventional bank, swap-file bank, handle pointers, segment pinning 
-RH19BD.C	HPNEWB5.C	descriptive	far-memory heap: NEW_BANK5_NODE allocates a node in bank 5
+RH19BD.C	HPNEWB5.C	descriptive	far-memory heap: NEW_DISCARDED_NODE allocates a node in bank 5
 RH0F0A.C	HPGATHHI.C	descriptive	far-memory heap: GATHER_FREE_AT_HIGH_END moves nodes to collect a free block of the needed size at the high end of the h
 RH3F7E.C	HPEXTREL.C	descriptive	far-memory heap: RH_CALL_EXT_RELEASE releases the extended-memory bank through the overlay manager's OVR_RELEASE_EXT_MEM
 R3513.C	HPOWNTAG.C	descriptive	far-memory heap: allocates and frees the owner tags that group heap nodes for release together
@@ -204,13 +204,13 @@ R25FF.C	HPFREETG.C	descriptive	far-memory heap: FREE_TAG_NODES releases every he
 R5SETBLK.C	SETTOP.C	descriptive	run-time library: SET_PROGRAM_TOP resizes BCC's memory block (DOS 4Ah, or the DOS extender's call) so the program ends a
 RH0C40.C	HPTAG.C	descriptive	far-memory heap: TAG_NODE marks a node as tagged, adds its size to the tagged total and tells its bank
 RH180E.C	HPEXTEND.C	descriptive	far-memory heap: EXTEND_HEAP grows the heap by an amount and returns the new free node
-RG2A2.C	HPNEWPG.C	descriptive	far-memory heap: RH_NEWPAGE allocates a heap node of the active heap's page size
+RG2A2.C	HPNEWPG.C	descriptive	far-memory heap: NEW_ITEM_PAGE allocates a heap node of the active heap's page size
 RH1893.C	HPINITBK.C	descriptive	far-memory heap: INIT_BANK builds the descriptor table and free list of a newly set-up bank
 RG2A8.C	HPRING.C	descriptive	far-memory heap: the 256-slot handle ring; RING_PUSH_NODE records a node as newest and tags or untags older ones, RING_A
-R19EC.C	HPRELCB.C	descriptive	far-memory heap: BCC_RESIDENT_RELEASE_CALLBACK, a release callback that unlinks a pool node and returns 0
+R19EC.C	HPRELCB.C	descriptive	far-memory heap: RELEASE_DISCARDED_NODE, a release callback that unlinks a pool node and returns 0
 R7MAIN.C	CGOPER.C	descriptive	code generation: GENERATE_OPERATOR generates code for one operator node through the OPERATOR_RULES table, sending conver
 RH0845.C	HPRELND.C	descriptive	far-memory heap: RH_RELEASE_DESCRIPTOR frees a node: drops its bank copy and ring entry, unfixes it, and returns it to t
-RG2A6.C	HPEVICT.C	descriptive	far-memory heap: moves a node's contents out to another bank (RH_TRY_FLAG20) or to bank 5 (RH_TRY_FLAG40) and frees its 
+RG2A6.C	HPEVICT.C	descriptive	far-memory heap: moves a node's contents out to another bank (MOVE_NODE_OUT) or to bank 5 (DISCARD_NODE) and frees its 
 R7HELP.C	CGCONV.C	descriptive	code generation: GENERATE_CONVERSION generates code for a type conversion node through the CONVERSION_RULES table; heade
 RH3CDD.C	HPEMSREL.C	descriptive	far-memory heap: RELEASE_EMS_BANK frees the EMS bank's handle
 RH38C7.C	HPSWPDIS.C	descriptive	far-memory heap: DISCARD_SWAP_BANK closes and deletes a swap-file bank
@@ -225,7 +225,7 @@ RH2C48.C	HPHSIZE.C	descriptive	far-memory heap: HANDLE_BLOCK_SIZE returns the si
 RH0D8E.C	HPAVAIL.C	descriptive	far-memory heap: RH_AVAILABLE_SPACE returns the free space in the active heap, probably less a reserve kept for overlay 
 RH4674.C	HPDOSCLS.C	descriptive	far-memory heap: RH_DOS_CLOSE closes a file handle (DOS 3Eh), used for the swap file
 RG2A1.C	HPSLICE.C	descriptive	far-memory heap: RHSLICE splits a free node to a requested size; RH_COALESCE_FREE and RH_MARK_FREE_AND_MERGE merge free 
-RG2B.C	HPDISP.C	descriptive	far-memory heap: RH_HEAP_DISPATCH calls a bank's operation, RH_UPDATE_NODE_ADDRESS reports a node's address, BCC_POOL_RE
+RG2B.C	HPDISP.C	descriptive	far-memory heap: CALL_BANK_HOOK calls a bank's operation, RH_UPDATE_NODE_ADDRESS reports a node's address, BCC_POOL_RE
 RH2D67.C	HPSHUTDN.C	descriptive	far-memory heap: at exit releases the swap, EMS and extended-memory banks and shuts the overlay manager down; the functi
 RH3CE7.C	HPSTUBEM.C	descriptive	far-memory heap: RH_SELF_CALL_AFTER_EMS_BANK, an uncalled stub that only calls itself, probably a placeholder kept from 
 R8UNIT.ASM	INLINASM.ASM	descriptive	inline assembler: BCC's built-in assembler for asm statements; parses prefixes, labels, data directives, mnemonics and o

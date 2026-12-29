@@ -1,10 +1,8 @@
 #ifndef RHHEAP_H
 #define RHHEAP_H
-/* Observed leading layout views, not complete historical allocation sizes.
-   Near links and ACTIVE_HEAP use the caller-selected heap DS. This extern
-   neither allocates storage nor identifies it with main-program DS offset0.
-   Extended fields describe current-DS heap and shared descriptor-bank views;
-   DS selection determines the bank. This is not a historical full-size claim. */
+/* The records of the far-memory heap; HEAPMAIN.C explains banks, nodes and handles, HEAPNODE.H has the flags.
+   Each bank has its own segment, and ACTIVE_HEAP is the record at its start: which bank it is depends on DS.
+   The near pointers are offsets in that segment. */
 typedef struct HeapNode HeapNode;
 /* Protected-mode layout (BCCX.OVY): key and size are 32-bit byte counts, so
    every later field sits 4 bytes higher than in BCC.EXE's 20-byte node.
@@ -46,17 +44,16 @@ struct HeapControl {
     HeapNode near *free_cursor;         /* +20h */
     unsigned int descriptor_base,bank_adjustment;   /* +22h: descriptor table's offset in this
                                                        bank's DS (node index 0); +24h */
-    HeapWordHook hook_22;   /* +26h: near pascal one-word hook (RH_HEAP_DISPATCH op 0; no caller seen) */
-    HeapNodeHook hook_24;   /* +28h: near pascal hook taking a node (HPFREETG, RHAPI, RH_HEAP_DISPATCH op 1);
-                               returns unsigned only because the dispatcher passes AX back, which
-                               every caller ignores */
-    HeapHook hook_26;   /* +2Ah: near pascal hook; HPDESC calls it with -1 */
-    HeapMoveCallback hook_28;   /* +2Ch: near pascal (node, key) hook (RH_HEAP_DISPATCH op 2) */
-    HeapMoveCallback hook_2a;   /* +2Eh: near pascal (node, key) hook, as move_node_2c */
-    HeapMoveCallback move_node_2c,move_node_2e; /* +30h, +32h */
+    /* The bank's own routines (CALL_BANK_HOOK calls allocate, release, write and read): */
+    HeapWordHook allocate_node;     /* +26h: a node for so many bytes, or 0 */
+    HeapNodeHook release_node;      /* +28h: its result is not used; CALL_BANK_HOOK passes AX on */
+    HeapHook find_free_node;        /* +2Ah: make room for so many units; -1 compacts the whole bank */
+    HeapMoveCallback write_node;    /* +2Ch: from a segment into the bank */
+    HeapMoveCallback read_node;     /* +2Eh: from the bank to a segment */
+    HeapMoveCallback move_node_lower,move_node_higher;  /* +30h, +32h: within the bank */
     unsigned int page_segment;  /* +34h: first handle-item page; swap bank: file handle */
     unsigned int page_size;     /* +36h */
-    unsigned long overlay_size;     /* +38h: total of the nodes flagged 400h (overlay code);
+    unsigned long overlay_size;     /* +38h: total of the nodes flagged NODE_OVERLAY (overlay code);
                                        swap bank: far path pointer */
     unsigned long overlay_reserve;  /* +3Ch: the part of it kept in reserve (SET_MEMORY_LIMIT);
                                        assumed 32-bit (fills the gap to tagged_size) */

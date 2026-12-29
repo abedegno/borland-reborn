@@ -32,6 +32,26 @@
 #define CC_CDECL         1   /* cdecl */
 #define CC_PASCAL        2   /* pascal */
 #define CC_INTERRUPT     4   /* interrupt */
+/* the distance or segment of a declarator: DeclAttributes.distance, DCLR_DISTANCE, C_DECL_DISTANCE; 0 none */
+#define DIST_ES          1   /* _es */
+#define DIST_CS          2   /* _cs */
+#define DIST_SS          3   /* _ss */
+#define DIST_DS          4   /* _ds */
+#define DIST_SEG         7   /* _seg */
+#define DIST_NEAR        8   /* near */
+#define DIST_FAR         9   /* far */
+#define DIST_HUGE        10  /* huge */
+#define DIST_MEMBER      11  /* a pointer to member */
+/* the other modifiers of a declarator, bits of DeclAttributes.flags */
+#define MOD_LOADDS       0x02 /* _loadds */
+#define MOD_SAVEREGS     0x10 /* _saveregs */
+#define MOD_EXPORT       0x80 /* _export */
+/* what a C++ symbol names: bits 0-2 of SYM_STORAGE_CLASS */
+#define SK_TAG           2   /* a struct, union or enum tag */
+#define SK_INT_CONST     3   /* a constant of an integer type */
+#define SK_REAL_CONST    4   /* a constant of a floating type */
+#define SK_OBJECT        5   /* a variable */
+#define SK_FUNCTION      6   /* a function */
 /* LANGUAGE_MODE */
 #define LANG_ANSI        1   /* strict ANSI, -A */
 /* OPTION_WINDOWS_MODE; which switch gives which number is read from what the code does */

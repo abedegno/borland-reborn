@@ -6,8 +6,8 @@ rebuilds Borland's `BCC.EXE` byte for byte (502,432 bytes, SHA-256
 
 | | |
 |---|---|
-| Sources | 299: 236 C files built with Borland C++ 2.0, 29 with Turbo C 2.01, 34 TASM modules |
-| Lines | about 71,000 lines of C, a fifth of them comments |
+| Sources | 299: 238 C files built with Borland C++ 2.0, 28 with Turbo C 2.01, 33 TASM modules |
+| Lines | about 70,000 lines of C, a fifth of them comments |
 | Names | about 3,100 functions, globals and labels; 300 record fields; 40 record layouts |
 | Status | every function matches, every relocation verifies, the linked EXE is byte-identical |
 | Modding | the sources also link into a BCC.EXE whose layout may change; new files may be added; it runs 1836 compiles exactly as Borland's does ([docs/MODDING.md](docs/MODDING.md)) |
@@ -21,7 +21,7 @@ rebuilds Borland's `BCC.EXE` byte for byte (502,432 bytes, SHA-256
 | [`docs/SUBSYSTEMS.md`](docs/SUBSYSTEMS.md) | how BCC.EXE is organised, from the command line to the object file |
 | [`docs/SOURCE-MAP.md`](docs/SOURCE-MAP.md) | every source with its role and functions |
 | [`docs/FINDINGS.md`](docs/FINDINGS.md) | likely bugs, duplicated and dead code, engine findings, open questions |
-| [`map/`](map/) | every rename with its evidence (`names.tsv`), file names (`filenames.tsv`), directories |
+| [`map/`](map/) | every rename with its evidence (`names.tsv`), file names (`filenames.tsv`), directories. `RH_UPDATE_NODE_ADDRESS` keeps its old name, though it writes a node's current handle into its owner's word: two checks in exhume know it by this name. |
 | `targets/`, `symbols.tsv` | what each source must reproduce, and the global symbol table |
 | `linkgroups/`, `reconstructed/`, the CSV/JSON tables | the original layout the exact link needs |
 | `scripts/prepare.py` | makes the link inputs that are derived from your own BCC.EXE |
@@ -34,9 +34,12 @@ rebuilds Borland's `BCC.EXE` byte for byte (502,432 bytes, SHA-256
 See [../../docs/SETUP.md](../../docs/SETUP.md). After the toolchains are installed:
 
 ```sh
-../../.venv/bin/python scripts/prepare.py
-../../.venv/bin/python ../../exhume/tools/gate.py check --all
+../../.venv/bin/python scripts/prepare.py                       # once: the link's inputs, from your own BCC.EXE
+../../.venv/bin/python ../../exhume/tools/gate.py check --all    # the gate: compile, compare, check, link
 ```
+
+The new program is `build-source/SOURCELINK/run/BCC.EXE`. This link proves the sources, but it fixes every address: a changed
+source needs the modding build ([docs/MODDING.md](docs/MODDING.md)).
 
 ## The data was C
 

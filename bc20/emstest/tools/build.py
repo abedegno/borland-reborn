@@ -31,8 +31,7 @@ LOAD_WORDS = (0x47C9, 0x518C)   # parameter block words 2C44h, 2C46h of Borland'
 
 
 def emu2():
-    for p in (os.environ.get('EMU2', ''), os.path.join(R, '..', '..', 'exhume', 'tools', 'emu2', 'emu2'),
-              os.path.expanduser('~/Exhume/tools/emu2/emu2')):
+    for p in (os.environ.get('EMU2', ''), os.path.join(R, '..', '..', 'exhume', 'tools', 'emu2', 'emu2')):
         if p and os.path.exists(p):
             return p
     sys.exit('no emu2: build it with exhume/tools/setup-emu2.sh, or set EMU2')

@@ -13,13 +13,14 @@
 /* TLINKX: TLINK's C (TLINK.EXE's HPALLOCH.C) compiled for protected mode:
    -1 code, and the far output pointer of a used node sits at +12h of BCCX's
    24-byte node.  Unlike BCCX's version there is no selector save/restore
-   and the node comes from HEAP_ALLOC_NODE, not RH_FIND_SPACE.  The status
+   and the node comes from HEAP_ALLOC_NODE, not ALLOC_BANK0_NODE.  The status
    hook takes no arguments, as in TLINK.EXE (RHHOOK.H). */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "RHOUT.H"
 #include "RHHOOK.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 extern unsigned int far HEAP_PROGRAM_DS;
 /* A program-data byte that supplies only its fixed segment (DGROUP) here. */
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
@@ -50,7 +51,7 @@ unsigned int far * far pascal _loadds HEAP_ALLOC_HANDLE(unsigned int request)
     if((node=HEAP_ALLOC_NODE(request))) {
         ((struct PmOutputNode near *)node)->output=(unsigned int far *)item;
         RH_UPDATE_NODE_ADDRESS(node,1);
-        node->flags|=0x4000;
+        node->flags|=NODE_ITEM_HANDLE;
         return (unsigned int far *)item;
     }
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;

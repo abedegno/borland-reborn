@@ -6,24 +6,26 @@ welcome.
 ## What helps most
 
 - **Better names.** A function, global or field whose name is vague or wrong. Say what the
-  code shows, and update `map/names.tsv` with the basis (`descriptive` or `inferred`) and the
+  code shows, and update `map/names.tsv` (in `bc20/bcc` and `bc20/cpp`) with the basis (`descriptive` or `inferred`) and the
   evidence.
 - **Comments and findings.** Explanations of tricky code, corrections to existing comments,
-  and new entries in `docs/FINDINGS.md` (likely bugs, with how sure you are and why).
+  and new entries in the program's `docs/FINDINGS.md` or in `bc20/FINDINGS.md` (likely bugs, with how sure you are and why).
 - **Setup fixes.** Anything that makes the rebuild work on another system.
 - **New versions.** Other Borland or Turbo compilers as new top-level directories. Please
   open an issue first to agree the layout.
 
 ## The one rule: the build stays byte-identical
 
-Every change must leave the rebuilt `BCC.EXE` identical to Borland's. Before opening a pull
-request, run in `bc20/bcc/`:
+Every change must leave the rebuilt programs identical to Borland's. For a change to the compiler,
+run in `bc20/bcc/` before you open a pull request:
 
 ```sh
 ../../.venv/bin/python ../../exhume/tools/gate.py check --all
 ```
 
-and include its last lines. Renames, comments and header changes usually cannot change the
+and include its last lines. For another program run the check that its README names, mostly `make check`.
+Many programs share sources: `bc20/bcc/src` is also in CPP, BCCX, BC.EXE and BCX.OVY, and `bc20/td/src` in
+TPROF, TDINST, TFINST, TDW and TD286. Renames, comments and header changes usually cannot change the
 code, but the gate is the proof. Things to know:
 
 - Some code shapes look odd on purpose; their `match:` comments explain why. Changing them

@@ -6,8 +6,8 @@ first table.
 
 | Word | Files | Bytes | |
 |---|---:|---:|---|
-| source | 89 | 5,481,701 | the repository has source that rebuilds the file, or links the same (its README says which) |
-| partly | 4 | 3,011,137 | the repository has a part of the source, but does not build the file |
+| source | 90 | 5,943,525 | the repository has source that rebuilds the file, or links the same (its README says which) |
+| partly | 3 | 2,549,313 | the repository has a part of the source, but does not build the file |
 | none | 0 | 0 | Borland's, and there is no source here |
 | shipped | 422 | 2,249,139 | source that Borland shipped, or built from source on the same disks |
 | data | 97 | 4,531,557 | not a program: text, help, pictures, fonts, project files, import libraries |
@@ -18,7 +18,6 @@ first table.
 
 | File | Bytes | | |
 |---|---:|---|---|
-| `TDW.EXE` | 461,824 | partly | [`tdw/`](tdw/) |
 | `TD286.EXE` | 509,661 | partly | [`td286/`](td286/) |
 | `BC.EXE` | 1,018,928 | partly | [`bc/`](bc/) |
 | `BCX.OVY` | 1,020,724 | partly | [`bcx/`](bcx/) |
@@ -516,7 +515,7 @@ SHA-256: the first 12 digits. Archives that are split over several disks have al
 | 10 | TDEXMPL | `TPDEMO.PAS` | 5,373 | `848c611253e9` | shipped |  |
 | 10 | TDEXMPL | `TPDEMOB.EXE` | 22,362 | `9c95734b00de` | shipped | the same archive |
 | 10 | TDEXMPL | `TPDEMOB.PAS` | 5,665 | `c13088f20ef6` | shipped |  |
-| 10 | TDW | `TDW.EXE` | 461,824 | `75b2194c9755` | partly | [`tdw/`](tdw/) |
+| 10 | TDW | `TDW.EXE` | 461,824 | `75b2194c9755` | source | [`tdw/`](tdw/) |
 | 10 | TDW | `TDWHELP.TDH` | 134,265 | `d0ac5fc3fc41` | data |  |
 | 10 | TDW | `WINDEBUG.DLL` | 12,800 | `9845fa72b6b8` | Microsoft | [`windebug/`](windebug/) |
 | 10 | TDW | `WREMOTE.EXE` | 22,528 | `c3c7c46e2d7f` | source | [`wremote/`](wremote/) |

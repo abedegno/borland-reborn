@@ -1,16 +1,12 @@
 /* target: PARSEUTL */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module PARSEUTL (image 0xFFB9..0x10123, frame 0FFBh): one source file, taken
-   from the BCC.EXE reconstruction (bc20/bcc/src/). BCC.EXE has this code as
-   six files in its overlay 118 (parser/TASSERT.C, parser/TYPSTART.C,
-   parser/TCHECK.C, parser/TCALL.C, lexer/STRLIT.C, expr/CONSTVAL.C, in this order); they
-   are joined here because CPP.EXE's relocation table lists the six functions' relocations
-   as one descending run, last function first, which is what one compiled object gives
-   (TLINK keeps module order: two objects give each its own run, in link order (tested)). None of the six calls another, so their code does not tell. The parts
-   follow, each with its BCC file's comments; the file name is descriptive. */
+/* Six small helpers of the expression parser. bcc has them as six files: parser/TASSERT.C,
+   parser/TYPSTART.C, parser/TCHECK.C, parser/TCALL.C, lexer/STRLIT.C and expr/CONSTVAL.C.
+   match: one file here, because CPP.EXE lists their relocations as one run, last function first,
+   which is what one object gives. The file's name is ours. */
 
 /* ==== from parser/TASSERT.C ==== */
-/* TASSERT part (TREE_ASSERT, CPP 0FFB:0009): taken unchanged from BCC's
+/* TASSERT part (TREE_ASSERT): taken unchanged from BCC's
    parser/TASSERT.C; its code is the same in both programs. */
 /* Role: parser: accepts a comma separator, or the given closing token, else reports ",
    expected". */
@@ -43,9 +39,8 @@ static void far pascal TREE_ASSERT(unsigned int context)
 
 
 /* ==== from parser/TYPSTART.C ==== */
-/* TYPSTART part (TOKEN_IS_TYPE_START, CPP 0FFB:002F): taken from BCC's
-   parser/TYPSTART.C; CPP.EXE edits (marked below): the identifier case (no TYPE_LOOKUP)
-   and the char return type. */
+/* TYPSTART part (TOKEN_IS_TYPE_START): taken from BCC's parser/TYPSTART.C; differences (marked
+   below): the identifier case (no TYPE_LOOKUP) and the char return type. */
 /* Role: parser: tests whether a token starts a type (in CPP.EXE: a type keyword). */
 
 /* Overview: the "does a type start here" test; in CPP.EXE the #if
@@ -59,7 +54,6 @@ static void far pascal TREE_ASSERT(unsigned int context)
    exported entry is TOKEN_IS_TYPE_START; this file holds its body. */
 
 #include "DATA.H"
-extern int far pascal TYPE_LOOKUP(unsigned int name);
 
 /* Nonzero if the token record starts a type name: a token whose TYPE_FLAGS
    entry has bit 0x08 (the type keywords), or, when CPP_MODE is set, '~'
@@ -67,22 +61,21 @@ extern int far pascal TYPE_LOOKUP(unsigned int name);
    49) in CPP.EXE.  The fallback test is a bitwise & of the flag byte and the
    result of the comparison, as in the binary (mov ah,0; push ax ... test
    ax,dx). */
-/* CPP.EXE edit: returns char, not int: the early return is `mov al,0` (image 0xFFEB)
-   and CPP's callers test `or al,al` after the calls (e.g. the calls at image 0x65CF, 0x757F). */
+/* CPP.EXE: returns char, not int: the early return is `mov al,0` and CPP's callers test `or al,al`
+   after the calls. */
 /* link: TOKEN_IS_TYPE_START is not static here: other files call it (CPP.EXE has no overlay stubs to reach a static). */
 char far pascal TOKEN_IS_TYPE_START(unsigned int far *node)
 {
-    /* CPP.EXE edit: an identifier never starts a type, since the preprocessor has no
-       type names (TYPE_LOOKUP, types/TLOOK.C, is not in CPP.EXE); CPP's code at image
-       0xFFE4 returns 0 here at once. */
-    if (node[0] == 49)
+    /* CPP.EXE: an identifier never starts a type, since the preprocessor has no
+       type names (TYPE_LOOKUP, types/TLOOK.C, is not in CPP.EXE); CPP.EXE returns 0 at once. */
+    if (node[0] == TOK_IDENT)
         return 0;
-    return (TYPE_FLAGS[node[0]] & 8) || (CPP_MODE & (node[0] == 43));
+    return (TYPE_FLAGS[node[0]] & 8) || (CPP_MODE & (node[0] == TOK_TILDE));
 }
 
 
 /* ==== from parser/TCHECK.C ==== */
-/* TCHECK part (REQUIRE_TOKEN_ELSE_ERROR, CPP 0FFB:0075): taken unchanged from BCC's
+/* TCHECK part (REQUIRE_TOKEN_ELSE_ERROR): taken unchanged from BCC's
    parser/TCHECK.C; its code is the same in both programs. */
 /* Role: parser: requires the current token to be the expected one and advances, otherwise
    reports the given error. */
@@ -94,8 +87,6 @@ char far pascal TOKEN_IS_TYPE_START(unsigned int far *node)
    (below) it does not set IN_ERROR_RECOVERY. */
 
 #include "DATA.H"
-extern void far ADVANCE_TOKEN(void);
-extern void far REPORT_CURRENT_TOKEN(int error);
 
 /* Parameters: context is the expected token; error is the message number
    to report if the current token is something else.  The token is not
@@ -111,7 +102,7 @@ void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int context, int error)
 
 
 /* ==== from parser/TCALL.C ==== */
-/* TCALL part (TREE_INVOKE, CPP 0FFB:0093): taken unchanged from BCC's parser/TCALL.C;
+/* TCALL part (TREE_INVOKE): taken unchanged from BCC's parser/TCALL.C;
    its code is the same in both programs. */
 /* Role: parser: requires the expected token and advances, otherwise reports a
    three-argument diagnostic and sets an error flag. */
@@ -126,7 +117,6 @@ void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int context, int error)
    outside this file can reach the static. */
 
 #include "DATA.H"
-extern void far ADVANCE_TOKEN(void);
 extern void far REPORT_DIAGNOSTIC(unsigned int first, unsigned int second,
                          unsigned int third, long value);
 
@@ -147,8 +137,8 @@ static void far pascal TREE_INVOKE(unsigned int context, unsigned int first,
 
 
 /* ==== from lexer/STRLIT.C ==== */
-/* STRLIT part (COLLECT_STRING_LITERAL, CPP 0FFB:00C2): taken from BCC's
-   lexer/STRLIT.C; CPP.EXE edit (marked below): COLLECT_STRING_LITERAL only counts
+/* STRLIT part (COLLECT_STRING_LITERAL): taken from BCC's
+   lexer/STRLIT.C; CPP.EXE (marked below): COLLECT_STRING_LITERAL only counts
    characters. */
 /* Role: lexer: steps over adjacent string-literal tokens and counts their characters
    (BCC: also stored them in the data pool). */
@@ -161,10 +151,6 @@ static void far pascal TREE_INVOKE(unsigned int context, unsigned int first,
    copied them into its code generator's data byte pool, merging duplicate
    strings under -d; CPP.EXE has no code generator. */
 #include "DATA.H"
-extern int far MERGE_DUPLICATE_BYTES(int value);
-extern int far BYTE_POOL_LENGTH(void);
-extern void far EMIT_VALUE(char value);
-extern void far ADVANCE_TOKEN(void);
 extern int far NEXT_LITERAL_CHAR(int index);
 extern unsigned int CURRENT_TOKEN_RECORD;
 
@@ -178,11 +164,10 @@ void far pascal COLLECT_STRING_LITERAL(unsigned int far *value,
     register unsigned int count;
     register unsigned int index;
 
-    /* CPP.EXE edit: only counts the characters; nothing is stored in a data pool and
-       value is not set (CPP's code at image 0x10072 has no BYTE_POOL_LENGTH,
-       EMIT_VALUE or MERGE_DUPLICATE_BYTES calls). */
+    /* CPP.EXE: only counts the characters; nothing is stored in a data pool and
+       value is not set (no BYTE_POOL_LENGTH, EMIT_VALUE or MERGE_DUPLICATE_BYTES). */
     count = 0;
-    while (CURRENT_TOKEN_RECORD == 52) {
+    while (CURRENT_TOKEN_RECORD == TOK_STRING) {
         index = 0;
         while ((token = NEXT_LITERAL_CHAR(index++)) != -1)
             count++;
@@ -193,7 +178,7 @@ void far pascal COLLECT_STRING_LITERAL(unsigned int far *value,
 
 
 /* ==== from expr/CONSTVAL.C ==== */
-/* CONSTVAL part (PARSE_CONSTANT_EXPR_VALUE, CPP 0FFB:0100): taken unchanged from BCC's
+/* CONSTVAL part (PARSE_CONSTANT_EXPR_VALUE): taken unchanged from BCC's
    expr/CONSTVAL.C; its code is the same in both programs. */
 /* Role: expressions: parses a constant expression and returns its long value, else reports
    "Constant expression required". */
@@ -216,7 +201,6 @@ extern int far PARSE_ASSIGNMENT_EXPR(unsigned int type);
 extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
 extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
 extern char far IS_CONSTANT_EXPR(unsigned int node);
-extern void far REPORT_CURRENT_TOKEN(int error);
 extern void far FREE_EXPR_TREE(unsigned int node);
 extern unsigned int EXPR_POOL_SEG;
 

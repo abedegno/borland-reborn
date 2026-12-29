@@ -18,6 +18,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 extern unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node);
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);
 
@@ -30,7 +31,7 @@ unsigned int near pascal RECLAIM_FOR_SPACE(unsigned long needed,HeapNode near *f
     node=first;
     for(;;) {
         do {
-            if(!(node->flags&0x801c)) {
+            if(!(node->flags&(NODE_FIXED|NODE_FREE|NODE_LOCKED))) {
                 if(!RH_RECLAIM_NODE(node) && ACTIVE_HEAP.free_size>=needed)
                     return 0;
                 if(!node->previous) {

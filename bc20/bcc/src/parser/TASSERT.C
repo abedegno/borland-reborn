@@ -18,9 +18,9 @@
 extern void far ADVANCE_TOKEN(void);
 extern void far REPORT_CURRENT_TOKEN(int error);
 
-/* The parameter context is the token that closes the list.  Consumes a ',' if present;
-   otherwise, unless the closing token is current, reports ", expected"
-   against the current token.  The closing token itself is not consumed. */
+/* TREE_ASSERT: the parameter context is the token that closes the list. Consumes a ','
+   if present; otherwise, unless the closing token is current, reports ", expected"
+   against the current token. The closing token itself is not consumed. */
 static void far pascal TREE_ASSERT(unsigned int context)
 {
     if (CURRENT_TOKEN == TOK_COMMA)

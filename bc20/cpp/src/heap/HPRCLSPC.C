@@ -1,10 +1,9 @@
 /* target: HPRCLSPC */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPRCLSPC (0054:08A0, image 0xDE0): source taken from the BCC.EXE
-   reconstruction (bc20/bcc/src/heap/HPRCLSPC.C); compiled by Turbo C 2.01
-   (see CPPHEAP.H), with the CPP.EXE edits marked. */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HPRCLSPC.C; compiled by Turbo C 2.01 (see CPPHEAP.H), with
+   "CPP.EXE:" at the differences. */
 /* Role: far-memory heap: RECLAIM_FOR_SPACE walks the nodes, giving up reclaimable ones
    until the needed space is free. Entry points: RECLAIM_FOR_SPACE. */
 /* Overview: the heap's last step before an allocation fails: reclaim
@@ -20,10 +19,11 @@
    ring and then walks the ring; CPP.EXE has no handle ring (see the edit
    below). */
 #include "CPPHEAP.H"
+#include "HEAPNODE.H"
 extern unsigned int near pascal RH_RECLAIM_NODE(HeapNode near *node);
 
-/* CPP.EXE edit: CPP's RECLAIM_FOR_SPACE (image 0xDE0, 0x62 bytes) is only the
-   two chain walks.  It has no handle ring: no ring-age test (flag 1000h) and
+/* CPP.EXE: CPP's RECLAIM_FOR_SPACE is only the
+   two chain walks.  It has no handle ring: no ring-age test (flag NODE_IN_RING) and
    no last walk over the ring, so no inline asm.  The space test reads
    ACTIVE_HEAP.free_size (mov ax,ds:[1Ah]) where BCC calls RH_AVAILABLE_SPACE,
    and it returns 1000h after the second walk.  node is a register variable
@@ -41,7 +41,7 @@ unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,HeapNode near *fi
     node=first;
     for(;;) {
         do {
-            if(!(node->flags&0x801c)) {
+            if(!(node->flags&(NODE_FIXED|NODE_FREE|NODE_LOCKED))) {
                 if(!RH_RECLAIM_NODE(node) && ACTIVE_HEAP.free_size>=needed)
                     return 0;
                 if(!node->previous) {

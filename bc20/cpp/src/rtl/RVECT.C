@@ -1,8 +1,7 @@
 /* target: RVECT */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RVECT (1184:0008..002D): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RVECT.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RVECT.C. */
 /* Role: run-time library: getvect and setvect (DOS functions 35h and 25h). Entry points:
    RTL_GETVECT, RTL_SETVECT. */
 /* Overview: the C library's getvect (RTL_GETVECT) and setvect

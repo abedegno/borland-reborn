@@ -8,7 +8,7 @@
 #define MSG_NO_NEW_AND_DELETE 288       /* 'new' and 'delete' not supported */
 #define MSG_NO_TEMPORARIES 289          /* Cannot evaluate; requires a temporary variable */
 #ifdef IDE
-extern unsigned char COMPILER_USE;      /* DS:8C04: what the compiler is running for: 1 a compile,
+extern unsigned char COMPILER_USE;      /* what the compiler is running for: 1 a compile,
                                            2 probably a link or make, 3 one expression, probably
                                            for the debugger's Evaluate and Watch (inferred) */
 #define COMPILING (COMPILER_USE!=3)
@@ -47,13 +47,13 @@ extern void far pascal STOP_COMPILING(int);   /* Ctrl-Break: the IDE's takes an 
 /* a file's compile, as the IDE starts it */
 extern void far pascal SHOW_FILE_IN_MESSAGES(char far *);   /* 12EC:1125, message window: its name, with the full path */
 extern void far pascal APPLY_OPTION_TEXT(char far *);       /* 14C1:04AD: options as #pragma option takes them */
-extern char far *IDE_DEFINES;           /* DS:66FB: text of the "Defines" box, name=value;... */
-extern char far *IDE_EXTRA_OPTIONS;     /* DS:670B: more options as text, or 0; its errors name
+extern char far *IDE_DEFINES;           /* text of the "Defines" box, name=value;... */
+extern char far *IDE_EXTRA_OPTIONS;     /* more options as text, or 0; its errors name
                                            "project override", so probably the project's for one source */
-extern unsigned int far *CURRENT_FILE_POOL;  /* DS:A6C0: the pool in which CURRENT_FILE_NAME lies */
-extern unsigned int STATUS_FILE_CHANGED;  /* DS:87CA: 1 when the status window must show a new file name (inferred) */
-extern unsigned int LINES_COMPILED;     /* DS:D2F2: for the status window */
-extern unsigned int LOGICAL_COLUMN;     /* DS:A6EA: goes with LOGICAL_LINE, for the place of a message */
+extern unsigned int far *CURRENT_FILE_POOL;  /* the pool in which CURRENT_FILE_NAME lies */
+extern unsigned int STATUS_FILE_CHANGED;  /* 1 when the status window must show a new file name (inferred) */
+extern unsigned int LINES_COMPILED;     /* for the status window */
+extern unsigned int LOGICAL_COLUMN;     /* goes with LOGICAL_LINE, for the place of a message */
 extern void far pascal SET_LOGICAL_COLUMN(void);        /* INPUT.C */
 extern void far pascal STRING_TO_UPPER(char far *);     /* 0ED1:000B, in place */
 #define MARK_LOGICAL_LINE() (LOGICAL_LINE=CURRENT_LINE,SET_LOGICAL_COLUMN())
@@ -67,11 +67,11 @@ extern void far pascal IDE_CLOSE(unsigned int);                                 
 #ifdef IDE
 #define RTL_CLOSE IDE_CLOSE
 #endif
-extern unsigned int ERROR_TOTAL;        /* DS:A6CC: a second count of the errors, for the message window */
+extern unsigned int ERROR_TOTAL;        /* a second count of the errors, for the message window */
 extern unsigned char COMPILER_MODE,OPTION_COMPILE_VIA_ASM;
 #define DEBUG_LANGUAGE cppProgram       /* this spelling gives its place in _BSS */
-extern unsigned char DEBUG_LANGUAGE;    /* DS:A72C: 1 when the debugged program is C++ (inferred) */
-extern signed char DEBUG_INT_SIZE;      /* DS:3643: bytes in an int, for the debugger's types and character
+extern unsigned char DEBUG_LANGUAGE;    /* 1 when the debugged program is C++ (inferred) */
+extern signed char DEBUG_INT_SIZE;      /* bytes in an int, for the debugger's types and character
                                            constants (inferred) */
 #else
 #define SEGDEF_RECORD_SIZE 27

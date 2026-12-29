@@ -9,7 +9,7 @@
    when not 0, the path of a swap file for bank 1.  60 (3Ch) descriptors are
    made to begin with.  The detailed notes follow; the routines at 32F0,
    3911, 37C2 and 469F that they mention are now source: INIT_MAIN_HEAP and
-   INIT_SWAP_BANK (HEAPMAIN.C), INIT_NULL_BANK (EMSBANK.C), and __OVRINIT,
+   INIT_SWAP_BANK (HEAPMAIN.C), INIT_DISCARD_BANK (EMSBANK.C), and __OVRINIT,
    which starts the overlay manager. */
 /* CODE_2:2CAF..2D67 (no listing; the old linkgroup gap LG003),
    INIT_HEAP: heap start-up.  It clears HEAP_DEFAULT_OWNER_TAG, installs the
@@ -34,7 +34,7 @@
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal INIT_MAIN_HEAP(unsigned int start_seg,
     unsigned int end_seg,unsigned int descriptors,unsigned int count);
-extern void near pascal INIT_NULL_BANK(void);
+extern void near pascal INIT_DISCARD_BANK(void);
 extern void near pascal INIT_SWAP_BANK(unsigned int bank,unsigned long size,
     void far *area);
 extern unsigned int far pascal __OVRINIT(unsigned int start_seg,
@@ -79,7 +79,7 @@ unsigned int far pascal _loadds INIT_HEAP(unsigned int start_seg,
 probed:
     HEAP_STATUS=0x1002;
     if(INIT_MAIN_HEAP(start_seg,end_seg,0x3c,count)) return 0x1002;
-    INIT_NULL_BANK();
+    INIT_DISCARD_BANK();
     /* TLINK's heap has no swap bank and no overlays: the swap area is only
        cleared (a leftover of BCC's "if(extra) INIT_SWAP_BANK(...)"). */
     extra=0;

@@ -20,6 +20,7 @@
 #include "RHOUT.H"
 #include "RHHOOK.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
 struct HeapItem;
@@ -44,7 +45,7 @@ unsigned int far * far pascal _loadds HEAP_ALLOC_HANDLE(unsigned int request)
     if((node=HEAP_ALLOC_NODE(request))) {
         ((struct HeapOutputNodeView near *)node)->output=(unsigned int far *)item;
         RH_UPDATE_NODE_ADDRESS(node,1);
-        node->flags|=0x4000;
+        node->flags|=NODE_ITEM_HANDLE;
         return (unsigned int far *)item;
     }
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;

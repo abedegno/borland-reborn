@@ -1,13 +1,9 @@
 /* target: EXPRDISP */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE edit: compiled by BC 2.0 directly, not through TASM as BCC's copy was
+/* CPP.EXE: compiled by BC 2.0 directly, not through TASM as BCC's copy was
    (-B -TjNOSMART -Tm2 dropped): CPP.EXE's relocations for this module come in
    descending order, which BC's own objects give (TASM objects give ascending). */
-/* CPP.EXE module EXPRDISP (image 0x32E4..0x3A61, frame 032Eh): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/expr/EXPRDISP.C), with all seven
-   functions in BCC's order, cut down to the C-only analysis CPP.EXE needs for #if. The
-   C++ branches (CPP_MODE) are gone, and with them the switch cases of operators #if
-   cannot contain (see the "CPP.EXE edit" comments). */
+/* The same file as bcc's src/expr/EXPRDISP.C. "CPP.EXE:" marks what is different. */
 /* Role: expression analysis dispatch for #if expressions. Entry points:
    RESOLVE_SYMBOL_REFERENCE, ANALYZE_EXPRESSION, ANALYZE_AND_DECAY. */
 /* Overview: the centre of semantic analysis of an expression (built of the 0x1A-byte
@@ -29,20 +25,21 @@
    MSG_OUT_MEMORY instead of running out of stack. */
 #include <dos.h>
 #include "EXPRDISP.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
 extern unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int requested,unsigned int expression);
 
-/* CPP.EXE edit: TOKEN_CONVERT is not a hook here; both callers call TRUNCVAL.C's
-   CPP_TRUNCATE_CONSTANT (CPP 0475:0004) directly, with the type kind pushed as a byte. */
+/* CPP.EXE: TOKEN_CONVERT is not a hook here; both callers call TRUNCVAL.C's
+   CPP_TRUNCATE_CONSTANT directly, with the type kind pushed as a byte. */
 extern long far pascal CPP_TRUNCATE_CONSTANT(long,unsigned char);
 
 
 /* RESOLVE_SYMBOL_REFERENCE: analyses a symbol leaf (operator 1): its type becomes the
    symbol's type. A leaf without symbol is returned as is. (BCC's version resolved C++
    overloads and members and replaced enumerators by constants.) */
-/* CPP.EXE edit: no C++ path and no enumerator-to-constant replacement; the leaf only
-   takes the symbol's type (CPP 032E:0004..0044). */
+/* CPP.EXE: no C++ path and no enumerator-to-constant replacement; the leaf only
+   takes the symbol's type. */
 unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigned int type)
 {
     unsigned int symbol;
@@ -58,7 +55,7 @@ unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigne
    as rvalues. */
 static int near pascal IS_FLAGGED_PARAMETER(unsigned int expression)
 {
-    if(EXPR_W(expression,EXPR_OP)==1 && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==6 &&
+    if(EXPR_W(expression,EXPR_OP)==EOP_SYMBOL && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_PARAM &&
        (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20)) return 1;
     return 0;
 }
@@ -117,8 +114,8 @@ static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned 
         if(TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)==TK_ENUM && TYPES_COMPATIBLE(EXPR_W(first,EXPR_TYPE),EXPR_W(second,EXPR_TYPE),1))
             selected_type=EXPR_W(first,EXPR_TYPE);
         else {
-            /* CPP.EXE edit: CPP has no BALANCE_BINARY_OPERANDS; CPP 0431:0238 is CONVERT.C's
-               USUAL_ARITHMETIC_CONVERSIONS (same arguments). */
+            /* CPP.EXE: no BALANCE_BINARY_OPERANDS; CONVERT.C's
+               USUAL_ARITHMETIC_CONVERSIONS takes the same arguments. */
             tree=USUAL_ARITHMETIC_CONVERSIONS(type,tree);
             selected_type=EXPR_W(tree,EXPR_TYPE);
             first=EXPR_W(tree,EXPR_LEFT);
@@ -140,8 +137,8 @@ static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned 
     }
 
     EXPR_W(parent,EXPR_OP)=EOP_QUESTION;
-    /* CPP.EXE edit: the pointer-result block below (function pointers, merged cv bits)
-       is not in CPP.EXE; the node takes selected_type at once (CPP 032E:037B). */
+    /* CPP.EXE: the pointer-result block below (function pointers, merged cv bits)
+       is not in CPP.EXE; the node takes selected_type at once. */
 #if 0
     if(EXPR_FLAGS[TYPE_W(selected_type,TYPE_KIND)]&0x14) {
         first_type=EXPR_W(first,EXPR_TYPE);
@@ -173,8 +170,8 @@ static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned 
 static unsigned int near pascal LOWER_CHILD_VALUE(unsigned int expression,unsigned int type)
 {
     unsigned int result=0;
-    /* CPP.EXE edit: no CAST_EXPRESSION attempt; result stays 0 and the test below is
-       still compiled (CPP 032E:03AB xor di,di; or di,di). */
+    /* CPP.EXE: no CAST_EXPRESSION attempt; result stays 0 and the test below is
+       still there. */
     if(!result) {
         result=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),EXPR_W(expression,EXPR_TYPE),0);
         if((EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&0x14)==0 ||
@@ -208,15 +205,14 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
     unsigned int result,child,child_type;
 
     /* A stack check written in the source (_SP), not the compiler's -N check. */
-    /* CPP.EXE edit: the stack limit is 0x7AEC (CPP 032E:04A5), not 0x8F0C. */
+    /* CPP.EXE: the stack limit is 0x7AEC, not 0x8F0C. */
     if(_SP<0x7AEC) REPORT_FATAL(MSG_OUT_MEMORY);
     if(!expression || ((EXPR_B(expression,EXPR_NODE_FLAGS)&1) && EXPR_W(expression,EXPR_OP)!=EOP_CONST)) return expression;
-    /* CPP.EXE edit: only the cases of operators #if can contain are left (jump table at
-       CPP 032E:06C2, operators 1..0x4A); deref, address, ++/--, subscript, members,
+    /* CPP.EXE: only the cases of operators #if can contain are left; deref, address, ++/--, subscript, members,
        assignments, comma, new/delete, calls, casts to class and temporaries go to the
        default. */
     switch(EXPR_W(expression,EXPR_OP)) {
-    case EOP_NEG:case 0x49:
+    case EOP_NEG:case EOP_POS:
         expression=BUILD_UNARY_ARITH(expression,context,type);
         break;
     case EOP_COMPL:
@@ -255,10 +251,10 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
     /* sizeof expr: analyse the operand, refuse bitfields and functions, look through a
        reference, and replace the whole node by a size_t constant (0 size is an error) */
     case EOP_SIZEOF:
-        /* CPP.EXE edit: one chained assignment; CPP stores the call's AX, not the
-           register copy (CPP 032E:0596). */
+        /* CPP.EXE: one chained assignment; CPP stores the call's AX, not the
+           register copy. */
         EXPR_W(expression,EXPR_LEFT)=child=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),0,0);
-        if(EXPR_W(child,EXPR_OP)==EOP_DOT && EXPR_W(EXPR_W(child,EXPR_RIGHT),EXPR_OP)==0x39 &&
+        if(EXPR_W(child,EXPR_OP)==EOP_DOT && EXPR_W(EXPR_W(child,EXPR_RIGHT),EXPR_OP)==EOP_MEMBER &&
            (EXPR_B(EXPR_W(child,EXPR_RIGHT),EXPR_NODE_FLAGS)&4)) {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED,expression);
             break;
@@ -285,23 +281,23 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,expression);
             (void)0; /* match: CPP.EXE was compiled by BC 2.0 directly (no -B). Without
                         this empty statement the direct backend cross-jumps this arm's
-                        "mov si,ax" (image 0x395E) into the EOP_CONST case's copy at the
+                        "mov si,ax" into the EOP_CONST case's copy at the
                         end of the switch, and then the 0x101 report call above into this
                         arm's push/call; the original keeps "mov si,ax; jmp" here. Outside
                         the block it would stop the jne being threaded to the switch end. */
         }
         break;
-    case 0x4A:
+    case EOP_FIELD_REF:
         EXPR_W(expression,EXPR_TYPE)=MEMBER_W(EXPR_W(expression,EXPR_LEFT),MEMB_TYPE);
         break;
-    case 1:
+    case EOP_SYMBOL:
         expression=RESOLVE_SYMBOL_REFERENCE(expression,type);
         break;
     case EOP_CONST:
         expression=RETYPE_IF_VALUE_KEPT(expression,type);
         break;
-    case 3:case 4:case 5:case 6:case 7:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
-    case 0x29:case 0x2B:case 0x2C:case 0x2D:case 0x33:case 0x34:
+    case 3:case 4:case EOP_LOCAL:case 6:case 7:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
+    case 0x29:case EOP_LIST:case EOP_PTR_DIFF:case EOP_FAR_ADDR:case EOP_BITFIELD:case 0x34:
     case 0x38:case 0x39:case 0x48:
     default:
         break;

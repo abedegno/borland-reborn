@@ -1,8 +1,7 @@
 /* target: R5ALLOC */
 /* opts: -mm -G -O -Z -p -B -zCCODE5 */
 /* link: -zCCODE5 gives this file the code segment it shares with the other files of frame 0485h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module R5ALLOC (0485:009D..00BC): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/R5ALLOC.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/R5ALLOC.C. */
 /* Role: run-time library: MALLOC allocates a word-rounded block from the malloc pool and
    returns a far pointer to it. Entry points: MALLOC. */
 /* Overview: the program's malloc.  MALLOC rounds the size up to an even number of
@@ -14,7 +13,7 @@
 #include <dos.h>
 #include "DATA.H"
 #include "OVL.H"
-void far * far pascal MALLOC(register unsigned int size)   /* Allocates size bytes, rounded up to even, from the malloc pool, and returns a far pointer. */
+void far * far pascal MALLOC(register unsigned int size)   /* Allocates size bytes, rounded up to even, from the malloc pool. */
 {
     ++size;
     size&=~1;

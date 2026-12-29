@@ -7,12 +7,14 @@
    segment, STMT statement records, NAME the name pool; Pnnnn pools are named by their segment
    variable's DS offset until their role is known.  FAR_x(s, r, o) is the field at
    offset o of record r in segment s, AT_x(s, o) the item at s:o, and ES_x(r, o)
-   the field of record r in the segment held in ES.
-   Generated during the readability pass. */
+   the field of record r in the segment held in ES. */
 #ifndef POOL_H
 #define POOL_H
 #include <dos.h>
 #include "FIELDS.H"
+/* A name at offset o of pool segment s.  With the huge cast the compiler works out the
+   offset before it pushes the segment, which is the order the original has in its calls. */
+#define AT_NAME(s,o) ((char far *)(char huge *)MK_FP((s),(o)))
 #define AT_B(s,o) (*(unsigned char far *)MK_FP((s),(o)))
 #define AT_L(s,o) (*(long far *)MK_FP((s),(o)))
 #define AT_W(s,o) (*(unsigned int far *)MK_FP((s),(o)))
@@ -85,6 +87,7 @@
 #define PDEP_UL(r,o) (*(unsigned long far *)MK_FP(PCH_DEPENDENCY_POOL_SEG,(r)+(o)))
 #define PDEP_W(r,o) (*(unsigned int far *)MK_FP(PCH_DEPENDENCY_POOL_SEG,(r)+(o)))
 #define PDIR_W(r,o) (*(unsigned int far *)MK_FP(PREAMBLE_POOL_SEG,(r)+(o)))
+#define PDIR_UL(r,o) (*(unsigned long far *)MK_FP(PREAMBLE_POOL_SEG,(r)+(o)))
 #define PSTOR_W(r,o) (*(unsigned int far *)MK_FP(STORAGE_POOL_SEG,(r)+(o)))
 #define QWORD_W(r,o) (*(unsigned int far *)MK_FP(QUEUED_WORD_POOL_SEG,(r)+(o)))
 #define RELOC_W(r,o) (*(unsigned int far *)MK_FP(RELOCATION_POOL_SEG,(r)+(o)))

@@ -6,14 +6,14 @@
 /* Overview: HEAP_ALLOC_NODE, the general allocator of the active bank: it
    returns a used node of at least request bytes in the movable area, or 0
    (see HEAPMAIN.C's overview for banks and nodes).  It is every bank's
-   hook_22, and is called directly for bank 0 by HEAP_ALLOC_HANDLE,
+   allocate_node, and is called directly for bank 0 by HEAP_ALLOC_HANDLE,
    POOL_INIT, ALLOC_BANK0_NODE and RESIZE_NODE.  Steps: round the request to
    units; make sure there is enough free space (bank 0, bank_flags & 4: reclaim
    other blocks with RECLAIM_FOR_SPACE; a swap bank, bank_flags & 80h: grow the
    file by 64K when SWAP_GROW_FILE_ALLOWED; other banks just fail); try the
    free cursor (the largest free node seen), then first fit on the free list
    (remembering the largest node passed as the new cursor), then the bank's
-   hook_26, which compacts free space; cut the node found (RHSLICE), record
+   find_free_node, which compacts free space; cut the node found (RHSLICE), record
    the byte size in request_size and move the roving cursor past it (RHSETCUR).
    Protected mode: the sizes are 32-bit (free_size, node size and the
    rounded request), so the free-space tests compare long values; the
@@ -34,7 +34,7 @@ extern HeapNode near * near pascal EXTEND_HEAP(unsigned long amount);
 extern HeapNode near * near pascal RHSLICE(HeapNode near *node,
     unsigned long size,unsigned char mode);
 extern void near pascal RHSETCUR(HeapNode near *node);
-/* Protected-mode request bank view: the slot at +2Ah (ACTIVE_HEAP.hook_26,
+/* Protected-mode request bank view: the slot at +2Ah (ACTIVE_HEAP.find_free_node,
    the bank's compaction hook in the real-mode sources) is called here with
    the 32-bit request and returns the node. The shared RHALLOC.H view puts
    its allocate slot at +26h with a 16-bit request, so this file keeps a

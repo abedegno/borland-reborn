@@ -1,8 +1,7 @@
 /* target: RATOL */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RATOL (113A:0009..00B3): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RATOL.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RATOL.C. */
 /* Role: run-time library. Entry points: RTL_ATOL, RTL_ATOI. */
 /* Overview: the C library's atol and atoi.  RTL_ATOL accepts leading
    blanks and tabs, one optional '-', and decimal digits, and stops at the
@@ -32,7 +31,7 @@ long far pascal RTL_ATOL(char far *string)
     if(negative) value=-value;
     return value;
 }
-/* atoi: converts a decimal string to int through RTL_ATOL. */
+/* atoi: converts a decimal string to an int. */
 int far pascal RTL_ATOI(char far *string)
 {
     return RTL_ATOL(string);

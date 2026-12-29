@@ -1,12 +1,7 @@
 /* target: CONFIG */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module CONFIG (image 0x601B..0x64CE, frame 0601h): the configuration-file
-   and option reader. Source taken from the BCC.EXE reconstruction
-   (bc20/bcc/src/driver/CONFIG.C), all four functions in BCC's order, with
-   CPP.EXE's edits marked "CPP.EXE edit" (no TCDEF.SYM lookup; cdecl exit). Switches: -G-
-   here, where BCC's file has -G: the cdecl exit(1) pops its argument with `pop cx`, which
-   BC 2.0 writes under -G- (under -G it writes `inc sp; inc sp`). BCC's version has no
-   cdecl call with one word to pop, so its -G was not tested by its bytes. */
+/* The same file as bcc's src/driver/CONFIG.C. "CPP.EXE:" marks what is different. match: -G- here,
+   -G in bcc: the cdecl exit(1) pops its argument with pop cx, which BC 2.0 writes only without -G. */
 /* Role: reads TURBOC.CFG (from the current directory or the directory CPP.EXE was
    started from) and the command-line options. Entry point: READ_CONFIG_AND_ARGS. */
 /* Overview: READ_CONFIG_AND_ARGS is called once from main (CPPMAIN.C), after @response
@@ -31,8 +26,8 @@
    saved as the defaults each file starts from (SAVE_WARNINGS_AS_DEFAULT). */
 #include "CONFIG.H"
 #include "MSG.H"
-/* CPP.EXE edit: CPP.EXE's start-up exports a cdecl exit (0000:00B1, `push 1; call far;
-   pop cx`) where BCC calls the pascal EXIT. */
+/* CPP.EXE's start-up exports a cdecl exit where BCC calls
+   the pascal EXIT. */
 extern void far cdecl exit(int);
 
 /* argc/argv: the expanded command line, argv[0] the program name. Returns the argv entry
@@ -66,9 +61,9 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
         environment+=3;
         FNSPLIT(environment,drive,directory,0,0);
     }
-    /* CPP.EXE edit: no precompiled headers, so no TCDEF.SYM lookup: CPP.EXE goes from
-       FNSPLIT (0x609D) straight to explicit_config=0. FILE_TEST below is kept although
-       nothing calls it now (it is still in CPP.EXE at 0x6471). */
+    /* CPP.EXE: no precompiled headers, so no TCDEF.SYM lookup: CPP.EXE goes from
+       FNSPLIT straight to explicit_config=0. FILE_TEST below is kept although
+       nothing calls it now (it is still in CPP.EXE at). */
     explicit_config=0;
     remaining=argc-1;
     cursor=argv+1;
@@ -91,7 +86,7 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
             OPTION_ERROR_LIMIT=0;
             REPORT_ERROR(MSG_COULD_NOT_FIND_FILE,CONFIG_FILE_PATH);
             SHUTDOWN_HEAP_BANKS();
-            exit(1);            /* CPP.EXE edit: cdecl exit */
+            exit(1);            /* CPP.EXE: cdecl exit */
         } else if(environment) {
             FNMERGE(pathname,drive,directory,CONFIG_FILE_PATH,0);
             handle=RTL_OPEN(pathname,0);
@@ -185,5 +180,5 @@ static void near pascal FILE_FATAL(char far *first,char far *second)
     OPTION_ERROR_LIMIT=0;
     REPORT_ERROR(MSG_INCORRECT_OPTION,first,second);
     SHUTDOWN_HEAP_BANKS();
-    exit(1);                /* CPP.EXE edit: cdecl exit */
+    exit(1);                /* CPP.EXE: cdecl exit */
 }

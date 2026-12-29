@@ -45,6 +45,7 @@
 #include "TOKEN.H"
 #include "POOL.H"
 #include "SYMCLASS.H"
+#include "OMF.H"
 
 #define TW(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
@@ -239,7 +240,7 @@ static unsigned int near pascal NEW_THUNK_SYMBOL(unsigned int offset,unsigned in
     if(TB(SW(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_FAR) {
         SB(binding,SYM_FLAGS)|=SFLAG_FAR;
         CLEAR_PREPARED_FLAGS(prepared,4);
-        SET_PREPARED_FLAGS(prepared,0x10);
+        SET_PREPARED_FLAGS(prepared,PREPF_FAR_DATA);
     }
     entry=POOL_ALLOC(&THUNK_POOL.segment,6);
     BW(entry,0)=offset;
@@ -638,7 +639,7 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
                 BCC_INTERN_STRING(MANGLE_SYMBOL_NAME(symbol)));
             SET_SYMBOL_SEGMENT_HOOK(prepared,label);
             SET_SYMBOL_OFFSET_HOOK(prepared,OBJ_EXTERN_INDEX++);
-            SET_PREPARED_FLAGS(prepared,0x100);
+            SET_PREPARED_FLAGS(prepared,PREPF_AT_NAME);
         }
     } else if(SB(symbol,SYM_FLAGS)&SFLAG_FAR)
         SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL)),CODE_SEGMENT_ID);

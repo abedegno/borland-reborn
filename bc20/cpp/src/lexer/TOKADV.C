@@ -1,14 +1,12 @@
 /* target: TOKADV */
-/* CPP.EXE module TOKADV (image 0x3156..0x32E4, frame 0315h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/lexer/TOKADV.C), edited for CPP.EXE
-   (see the "CPP.EXE edit" notes), plus CPP.EXE's output loop. */
+/* The same file as bcc's src/lexer/TOKADV.C. "CPP.EXE:" marks what is different. */
 /* Role: token advance and the preprocessor's output loop: reads the next token from
    the lexer, drains unread string-literal characters, and writes every token to the
    output. Entry points: NEXT_LITERAL_CHAR, PEEK_TOKEN, ADVANCE_TOKEN,
    WRITE_PREPROCESSED_TOKENS. */
 /* opts: -mm -G- -O -Z -p -d */
 /* CPP.EXE: BCC's -B -TjNOSMART -Tm2 dropped: CPP.EXE's relocations for this module
-   (image 0x3161..0x32B7) run in descending order, the compiler's own object, not
+   run in descending order, the compiler's own object, not
    TASM's; the code is the same either way. */
 /* CPP.EXE: -d (merge duplicate strings) added: the spellings' literal pool shares
    "<" and "<=" with "<<" and "<<=", "." with "...", "signed" with "unsigned" (whole
@@ -26,20 +24,20 @@
    BCC's version of this file also played back recorded token streams for
    its C++ front end (TOKSTRM.C) and recorded tokens; CPP.EXE has neither. */
 #include "TOKADV.H"
+#include "TOKEN.H"
 #include "POOL.H"
+extern unsigned int NAME_POOL_SEG;
 
-/* CPP.EXE edit: the preprocessor has no token playback streams, no token recording
+/* CPP.EXE: the preprocessor has no token playback streams, no token recording
    and no parser, so NEXT_LITERAL_CHAR always reads the lexer's string pool,
    PEEK_TOKEN always calls the lexer, and ADVANCE_TOKEN only drains a literal. The
    file gains WRITE_PREPROCESSED_TOKENS, the preprocessor's output loop, and its own initialised data:
-   TOKEN_SPELLINGS (DS:03AE), LITERAL_LAST_CHAR (DS:05BA) and the spellings' literal
-   pool (DS:05BB..07A8). CPP.EXE's code references DS:03AE, DS:05BA and the pool only
-   from this module (image 0x3156..0x32E4). The two data names are chosen here. */
+   TOKEN_SPELLINGS, LITERAL_LAST_CHAR and the spellings' literal
+   pool. The two data names are chosen here. */
 
 extern void far pascal INIT_PARSER(void);
 extern void far pascal BCC_OUTPUT_STRING(char far *text);   /* RFILEIO.C */
 extern void far pascal OUTPUT_CHAR(char value);             /* RFILEIO.C */
-extern unsigned int NAME_POOL_SEG;
 extern char TOKEN_TEXT_BUFFER[];
 /* The name record of an identifier token (word 9 of the token record). */
 #define TOKEN_NAME (*(unsigned int *)&CURRENT_TOKEN_RECORD.rest[7])
@@ -75,8 +73,8 @@ static char LITERAL_LAST_CHAR = 0;
 /* Returns the next character of the current string literal, or -1 at its
    end (which also clears STRING_TOKEN_PENDING).  mode is the index of the
    character being read (0 for the first).
-   CPP.EXE edit: no playback streams; and a literal that ends right after a
-   backslash gives a closing '"' first (image 0x3172..0x3179). */
+   CPP.EXE: no playback streams; and a literal that ends right after a
+   backslash gives a closing '"' first. */
 int far pascal NEXT_LITERAL_CHAR(unsigned int mode)
 {
     int character;
@@ -92,7 +90,7 @@ int far pascal NEXT_LITERAL_CHAR(unsigned int mode)
 
 /* Makes sure the lookahead record TOKEN_TYPE holds the next token, reading
    it if it is still empty (0x82): from the lexer, or, once end of input was
-   seen, a 0 token. CPP.EXE edit: no playback streams and no recording. */
+   seen, a 0 token. CPP.EXE: no playback streams and no recording. */
 void far pascal PEEK_TOKEN(void)
 {
     if(TOKEN_TYPE.kind==0x82) {
@@ -107,7 +105,7 @@ void far pascal PEEK_TOKEN(void)
    literal, notes end of input after a 0 token has been consumed, then makes
    the lookahead the current token, empties the lookahead and sets
    STRING_TOKEN_PENDING if the new token is a string literal.
-   CPP.EXE edit: no recording (STREAM_PATCH_LITERAL). */
+   CPP.EXE: no recording (STREAM_PATCH_LITERAL). */
 void far pascal ADVANCE_TOKEN(void)
 {
     register unsigned int mode;
@@ -121,7 +119,7 @@ void far pascal ADVANCE_TOKEN(void)
     CURRENT_TOKEN_RECORD=TOKEN_TYPE;
     TOKEN_TYPE.kind=0x82;
     CURRENT_TOKEN=CURRENT_TOKEN_RECORD.kind;
-    STRING_TOKEN_PENDING=CURRENT_TOKEN==0x34;
+    STRING_TOKEN_PENDING=CURRENT_TOKEN==TOK_STRING;
 }
 
 /* CPP.EXE only: the preprocessor's main loop, called by BEGIN_SESSION
@@ -129,7 +127,7 @@ void far pascal ADVANCE_TOKEN(void)
    up to end of input and writes its text to the output file: an identifier's
    name, the text of a number or character constant (TOKEN_TEXT_BUFFER), a
    string literal between quotes, or the token's spelling. The name is
-   descriptive, chosen here (image 0x3223). */
+   descriptive, chosen here. */
 void far pascal WRITE_PREPROCESSED_TOKENS(void)
 {
     register unsigned int index;

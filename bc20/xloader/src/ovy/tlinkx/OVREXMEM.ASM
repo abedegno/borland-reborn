@@ -4,7 +4,7 @@
 ; This is TLINK's OVREXMEM (../../../../tlink/src/heap/OVREXMEM.ASM): the overlay
 ; manager library's EMS and extended-memory support, the heap's callback table and
 ; the mode stubs into CHANGE_HEAP_NODE_MODE, rebuilt for protected mode under the DOS
-; extender.  It is the same rebuild as BCCX's (../bccx/M00_05.ASM), instruction for
+; extender.  It is the same rebuild as BCCX's (../bccx/OVREXMEM.ASM), instruction for
 ; instruction where both have the code, with TLINKX's own data offsets and selectors:
 ;   - EMS calls go through the extender (EMS_CALL) instead of int 67h;
 ;   - DETECT_EXTENDED_MEMORY is a stub that finds nothing, so the extended-memory
@@ -34,7 +34,7 @@
 ;   0F808  CLAIM_EXTENDED_MEMORY, 0F8E0 OVR_RELEASE_EXT_MEMORY,
 ;   0F934  MOVE_EXTENDED_MEMORY  (TLINK's, not reached)
 ;   0F9E1  CALLBACK_TABLE_SEG, 0F9E3 CODE_ALIAS_SELECTOR
-;   0F9E5  RH_DISPATCH_NODE      far call through the callback table
+;   0F9E5  CALL_NODE_CALLBACK      far call through the callback table
 ;   0FA00  REGISTER_FAR_CALLBACK
 ;   0FACB  NODE_MODE_SHIM_SIZED, 0FAE2 NODE_MODE_SHIM, 0FAFA..0FB4E the mode stubs
 ;   0FB55  EMPTY_FAR_STUB, 0FB56 FREE_HANDLE_BLOCK_JUMP
@@ -113,7 +113,7 @@ CODE2	segment byte public 'CODE'
 	public	FREE_EMS_HANDLE
 	public	EMS_CALL
 	public	CODE_ALIAS_SELECTOR
-	public	RH_DISPATCH_NODE
+	public	CALL_NODE_CALLBACK
 	public	REGISTER_FAR_CALLBACK
 
 OVRGROUP_SELECTOR	dw	OVRGROUP_SEL	; 0F68D: the overlay data's selector
@@ -554,11 +554,11 @@ CODE_ALIAS_SELECTOR	dw	0	; 0F9E3 (cs:2CB3): a writable alias of this code
 					; CALLBACK_TABLE_PTR_SEG held CS for that)
 
 ; ---------------------------------------------------------------------------
-; 0F9E5 RH_DISPATCH_NODE(node, ...): near.  Takes its own return address off and
+; 0F9E5 CALL_NODE_CALLBACK(node, ...): near.  Takes its own return address off and
 ; puts it in place of the node argument, the word 8 bytes up, then calls far the
 ; callback that the node's byte at 16h numbers, leaving the other arguments for
 ; it.  The callback's own return then goes back to our caller.
-RH_DISPATCH_NODE:
+CALL_NODE_CALLBACK:
 	pop	ax
 	mov	bx, sp
 	xchg	word ptr ss:[bx+8], ax		; AX = node
@@ -693,7 +693,7 @@ NODE_MODE_SHIM:
 ; 0FAFA..0FB4E: far entries, each CHANGE_HEAP_NODE_MODE with one mode and mask.
 ; Mode bits are set where they are in mask; the ones in mask but not in mode are
 ; cleared.  1000h resizes, 8 and 10h fix the block at the low or high end.  Named
-; as in BCCX's M00_05; nothing in TLINKX's link names them.
+; as in BCCX's OVREXMEM.ASM; nothing in TLINKX's link names them.
 RESIZE_POOL_BLOCK:			; 0FAFA (handle, size): resize
 	mov	dx, 1000h
 	mov	ax, dx

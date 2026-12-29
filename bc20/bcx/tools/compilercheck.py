@@ -20,7 +20,7 @@ SIZE = {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2}
 # in ../xloader/pm for BCCX.OVY only: the IDE has its own code for these (../bc/src/MEMORY.C, IDEMAIN.C)
 NOT_HERE = {'MEMINIT.C', 'BANKINIT.C', 'POOLMARK.C'}
 
-MANAGER = 'M00_05.ASM', 'M00_06.ASM', 'OVREXMEM.ASM', 'OVRMGR.ASM'     # the overlay manager's files, by their numbers or their names
+MANAGER = 'OVREXMEM.ASM', 'OVRMGR.ASM'     # the overlay manager
 PM, OVY = (os.path.join(ROOT, 'bc20', 'xloader', *n) for n in (('pm', 'src'), ('src', 'ovy', 'bccx')))
 
 
@@ -31,7 +31,7 @@ def heap(B, pm, ovy):
     files = [f for f in sorted(glob.glob(pm + '/heap/*.C')) if os.path.basename(f) not in NOT_HERE]
     out = {'pm/' + os.path.basename(f): d for f, d in B.compile_many(files, jobs=1).items()}
     work = os.path.join(WORK, 'manager'); os.makedirs(work, exist_ok=True)
-    sources = [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'heap', 'HPDOSIO.ASM')] + [os.path.join(ovy, n) for n in MANAGER if os.path.exists(os.path.join(ovy, n))]
+    sources = [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'heap', 'HPDOSIO.ASM')] + [os.path.join(ovy, n) for n in MANAGER]
     names = [os.path.basename(p) for p in sources]; objects = [n[:-4] + '.OBJ' for n in names]
     for n in objects:
         if os.path.exists(os.path.join(work, n)):
@@ -50,9 +50,9 @@ def builder():
     return B
 
 
-def heap_only(ovy=None):
-    """for the trial link: the objects of seg044 alone"""
-    return heap(builder(), PM, os.path.abspath(ovy or OVY))
+def heap_only(xloader=None):
+    """for the trial link: the objects of seg044 alone. XLOADER: a copy of ../xloader to use instead"""
+    return heap(builder(), *(os.path.join(xloader, *n) for n in (('pm', 'src'), ('src', 'ovy', 'bccx'))) if xloader else (PM, OVY))
 
 
 def compiled(src=None, pm=None, ovy=None):

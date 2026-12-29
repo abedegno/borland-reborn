@@ -1,10 +1,8 @@
 /* target: HPPUTITM */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPPUTITM (0054:02CF, image 0x80F): source taken from the BCC.EXE
-   reconstruction (bc20/bcc/src/heap/HPPUTITM.C), with one CPP.EXE edit
-   (marked); compiled by Turbo C 2.01 (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HPPUTITM.C, with "CPP.EXE:" at the differences; compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: returns a handle item to its page and frees the page when it
    empties. */
 /* Overview: HEAP_FREE_ITEM gives a handle item back to its page (see
@@ -13,8 +11,8 @@
    chain and its block released (its segment is resolved to its node, with
    DS = the program's, and RH_RELEASE_DESCRIPTOR frees it); otherwise the
    item is pushed on the page's free-item list.  Called when a block with
-   flag 4000h is freed (FREE_HANDLE_BLOCK, CHANGE_HEAP_NODE_MODE,
-   FREE_TAG_NODES, RH_TRY_FLAG40) and by HEAP_ALLOC_HANDLE on failure.  It
+   flag NODE_ITEM_HANDLE is freed (FREE_HANDLE_BLOCK, CHANGE_HEAP_NODE_MODE,
+   FREE_TAG_NODES, DISCARD_NODE) and by HEAP_ALLOC_HANDLE on failure.  It
    switches DS to bank 0 itself and restores the caller's DS. */
 #include <dos.h>
 #include "CPPHEAP.H"
@@ -26,7 +24,7 @@ union HeapAddress {
     struct { unsigned int offset,segment; } words;
 };
 extern unsigned int far HEAP_PROGRAM_DS;
-extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,unsigned int far *offset);
+extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,unsigned int far *offset);
 extern unsigned int near pascal RH_RELEASE_DESCRIPTOR(HeapNode near *node);
 /* link: HEAP_FREE_ITEM is not static here: other files call it (CPP.EXE has no overlay stubs to reach a static). */
 void near pascal HEAP_FREE_ITEM(struct HeapItem far *item)
@@ -39,7 +37,7 @@ void near pascal HEAP_FREE_ITEM(struct HeapItem far *item)
     asm mov ds,word ptr DGROUP:HEAP_DESCRIPTOR_SEGMENTS;
     page.words.segment=FP_SEG(item);
     page.words.offset=0;
-    /* CPP.EXE edit: --count (dec word ptr es:[bx+4]), where BCC's code
+    /* CPP.EXE: --count (dec word ptr es:[bx+4]), where BCC's code
        stores count-1 through AX */
     if(--page.page->count==0) {
         if(page.words.segment==ACTIVE_HEAP.page_segment)
@@ -53,7 +51,7 @@ void near pascal HEAP_FREE_ITEM(struct HeapItem far *item)
         }
         asm push ds;
         asm mov ds,word ptr DGROUP:ACTIVE_HEAP.program_segment;
-        BCC_POOL_RESOLVE_WORD(page.words.segment,&descriptor);
+        RESOLVE_HANDLE(page.words.segment,&descriptor);
         asm pop ds;
         RH_RELEASE_DESCRIPTOR((HeapNode near *)descriptor);
     } else {

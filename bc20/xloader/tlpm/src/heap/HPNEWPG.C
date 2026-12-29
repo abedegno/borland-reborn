@@ -1,7 +1,7 @@
 /* target: TL_HPNEWPG */
 /* opts: -mm -G -O -Z -p -r- -1 -B */
-/* Role: far-memory heap: RH_NEWPAGE allocates a heap node of the active heap's page size.
-   Entry points: RH_NEWPAGE. Map of all sources: docs/SOURCE-MAP.md. */
+/* Role: far-memory heap: NEW_ITEM_PAGE allocates a heap node of the active heap's page size.
+   Entry points: NEW_ITEM_PAGE. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: makes a new page of handle items (see HPGETITM.C for items and
    pages) and puts it at the front of the page chain
    (ACTIVE_HEAP.page_segment).  The page is a heap block locked (8000h),
@@ -9,7 +9,7 @@
    stays valid.  The page's own selector word (+2) is its handle word, so the
    heap's segment updates land in the page itself.  Called by INIT_MAIN_HEAP
    for the first page and by HEAP_ALLOC_ITEM when all pages are full. */
-/* RH_NEWPAGE (BCC.EXE CODE_2:02B1..0349): allocate a heap node of ACTIVE_HEAP.page_size
+/* NEW_ITEM_PAGE (BCC.EXE CODE_2:02B1..0349): allocate a heap node of ACTIVE_HEAP.page_size
    bytes and format it as a page of 4-byte items (HEAP_ALLOC_ITEM hands them out).
    The page header gets the node's selector at +2, and the node's output
    pointer is aimed there.  The items are 4 bytes from +0Ah; each item's
@@ -37,6 +37,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "RHOUT.H"
+#include "HEAPNODE.H"
 struct HeapPage { unsigned int next_segment,self_segment,count,free_offset; };
 union HeapAddress {
     struct HeapPage far *page;
@@ -55,14 +56,14 @@ extern unsigned int near pascal PM_ALLOC_SELECTOR(HeapNode near *node);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,
     unsigned int mode);
 
-unsigned int near pascal RH_NEWPAGE(void)
+unsigned int near pascal NEW_ITEM_PAGE(void)
 {
     HeapNode near *node;
     union HeapAddress page;
     node=HEAP_ALLOC_NODE(ACTIVE_HEAP.page_size);
     if(node) {
         page.words.segment=PM_ALLOC_SELECTOR(node);
-        node->flags|=0x8000;
+        node->flags|=NODE_LOCKED;
         node->owner_tag=0;
         page.words.offset=0;
         page.page->self_segment=page.words.segment;

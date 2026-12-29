@@ -1,7 +1,6 @@
 /* target: RSTRICMP */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RSTRICMP (119E:0001..006B): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RSTRICMP.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RSTRICMP.C. */
 /* Role: run-time library. Entry points: STRING_COMPARE. */
 /* Overview: STRING_COMPARE is the C library's stricmp: compares two far
    strings ignoring case and returns -1, 0 or 1.  The characters are

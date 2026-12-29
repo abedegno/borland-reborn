@@ -20,8 +20,7 @@ How TLINKX's build differs from BCCX's:
 - HEAPMAIN keeps BCCX's descriptor helpers but rebases four bank records 40h apart (BCCX: five,
   50h apart) and leaves the extender's LDT limit alone.
 
-The program data offsets in DATA.H's comments are BCCX's; TLINKX's differ (HEAP_DESCRIPTOR_SEGMENTS
-at 0396h, the status hook at 05EEh). match.py masks the bytes fixups write; the data names and the
+match.py masks the bytes fixups write; the data names and the
 calls between files are checked by the link into TLINKX.OVY (../tlinkx/symbols.tsv).
 
 The assembler between EXTBANK and HPSTUBOV (image 0F68Dh..0FB5Bh: the protected-mode EMS and
@@ -31,5 +30,5 @@ Check one file:
 
 ```sh
 ../../../.venv/bin/python ../../../exhume/tools/match.py src/heap/RHLINK.C   # verdict (public functions)
-~/Exhume/.venv/bin/python tools/pmdiff.py src/heap/RHLINK.C                  # whole segment, statics included
+../../../.venv/bin/python tools/pmdiff.py src/heap/RHLINK.C                  # whole segment, statics included
 ```

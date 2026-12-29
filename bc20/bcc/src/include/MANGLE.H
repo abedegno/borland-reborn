@@ -17,8 +17,8 @@ union ArgumentHistory {
 };
 extern unsigned int NAME_POOL_SEG;
 extern struct NameBuffer MANGLED_NAME_BUFFER; /* DS64AC, text begins64AE */
-extern char far * near MANGLE_TYPE_CODES[]; /* DS0DCE */
-extern char far *MANGLE_BACKREF_CODES; /* DS0E26 */
+extern char far * near MANGLE_TYPE_CODES[];
+extern char far *MANGLE_BACKREF_CODES;
 static void near pascal MANGLE_ARGUMENTS(unsigned int,unsigned char,unsigned char,
     struct NameBuffer far *);
 void far pascal APPEND_DECIMAL(unsigned long,struct NameBuffer far *);

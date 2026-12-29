@@ -16,11 +16,10 @@
    The parameters of the function are found by name in the current scope (the function
    body's scope is open): this first, then the virtual-base flag of a constructor of a
    class with virtual bases, then the argument. The functions are written with register
-   pseudo-variables (_ES, _BX, _SI, _DI). match: _SI=_SI in BUILD_ASSIGN_BODY does
-   nothing. Constructors and the assignment end in &this (TOK_XOR), which
-   COMPILE_SPECIAL_MEMBER turns into the returned value. INIT_VECTOR_ELEMENTS, also used
-   by CPPCTOR.C and CPPINIT.C, builds the run-time call that default constructs every
-   element of an array. */
+   pseudo-variables (_ES, _BX, _SI, _DI). Constructors and the assignment end in &this
+   (TOK_XOR), which COMPILE_SPECIAL_MEMBER turns into the returned value.
+   INIT_VECTOR_ELEMENTS, also used by CPPCTOR.C and CPPINIT.C, builds the run-time call
+   that default constructs every element of an array. */
 #include <dos.h>
 #include "DATA.H"
 #include "TOKEN.H"
@@ -270,7 +269,7 @@ static unsigned int far pascal BUILD_ASSIGN_BODY(unsigned int type,unsigned int 
             if (TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)==TK_ARRAY) {
                 if (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&TYPEF_ASSIGN)
                     calls=JOIN_COMMA_EXPR(calls,COPY_VECTOR_ELEMENTS(0x0B,left,right,(MEMBER_W(member,MEMB_TYPE))));
-                else { plain=JOIN_COMMA_EXPR(plain,MAKE_BINARY_NODE(TOK_LBRACE,left,right)); base=base; }
+                else { plain=JOIN_COMMA_EXPR(plain,MAKE_BINARY_NODE(TOK_LBRACE,left,right)); base=base; }    /* match: does nothing */
             } else {
                 if (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&TYPEF_ASSIGN)
                     calls=JOIN_COMMA_EXPR(calls,BUILD_SPECIAL_MEMBER_CALL(TOK_ASSIGN,left,MAKE_LIST_NODE(right,0)));

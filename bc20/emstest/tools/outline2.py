@@ -1,5 +1,5 @@
-import capstone,sys
-e=open('/Users/jonw/borland-reborn/toolchains/BC20/BIN/EMSTEST.COM','rb').read()
+import capstone,os,sys
+e=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../toolchains/BC20/BIN/EMSTEST.COM'),'rb').read()
 md=capstone.Cs(capstone.CS_ARCH_X86,capstone.CS_MODE_16)
 off=int(sys.argv[1],16)-0x100; end=int(sys.argv[2],16)-0x100
 names={0x2514:'BEGIN_WRITE',0x2931:'WRITELN',0xfc5:'IOCHECK',0x28e2:'WRITE_STR',0x2875:'WRITE_INT',0x2859:'WRITE_CHAR',0x2ddb:'Hex',0x2e92:'EmsCall',0x2ed9:'StatusOk',0x2d58:'Avail',0x2d7f:'BigAvail',0x2e61:'Min',0x33d8:'Quit',0x343c:'Fatal',0x3498:'Report',0x34e0:'IntStr',0x351a:'AskContinue',0x35bd:'FrameSeg',0x3605:'FreePageCount',0x364d:'MapPage',0x3697:'FillPage',0x36fa:'CheckPage',0x3857:'MapAndCheck',0x3896:'MapWindow',0x38e7:'Allocate',0x393b:'Deallocate',0x397d:'SaveMap',0x39c2:'RestoreMap',0x12a5:'CONCAT',0x11e5:'STRPARAM',0x1174:'STRLOAD'}

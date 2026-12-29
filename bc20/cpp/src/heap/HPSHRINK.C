@@ -1,20 +1,18 @@
 /* target: HPSHRINK */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -B -k -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
 /* link: tools/fixorder.py reorders this object's fixups at link time (tools/fixorder.tsv
    gives the order and the evidence); see docs/FINDINGS.md, "The 2 bytes". */
-/* CPP.EXE module HPSHRINK (0054:1136..120F, image 0x1676..0x1754): three functions of
-   the BCC.EXE heap (bc20/bcc/src/heap/HPGATHER.C, HPSHRNKH.C and
-   HPSHRINK.C there), with the CPP.EXE edits marked; compiled by Turbo C 2.01 (see
-   CPPHEAP.H), going through TASM (-B).
-   Why one file: CPP.EXE's relocation table lists SHRINK_HEAP_FULLY's far call (16A5h)
-   before GATHER_ALL_FREE_SPACE's DGROUP load (167Bh). TLINK writes relocations in object
-   order, so separate objects for the first two functions cannot give that order: they
-   were one object. SHRINK_HEAP_TO's first relocation (16B3h) follows straight after, and
-   this file gives every byte of the three functions as one Turbo C 2.01 compile (BCC.EXE
-   built the first two with Borland C++ 2.0 and _loadds, which Turbo C 2.01 lacks). The
-   same three functions sit together, in this order, in BCC.EXE. */
+/* Three functions of the BCC.EXE heap (bc20/bcc/src/heap/HPGATHER.C, HPSHRNKH.C and HPSHRINK.C
+   there), with "CPP.EXE:" at the differences; compiled by Turbo C 2.01 (see CPPHEAP.H), going
+   through TASM (-B). Why one file: CPP.EXE's relocation table lists SHRINK_HEAP_FULLY's far call
+   (16A5h) before GATHER_ALL_FREE_SPACE's DGROUP load (167Bh). TLINK writes relocations in object
+   order, so separate objects for the first two functions cannot give that order: they were one
+   object. SHRINK_HEAP_TO's first relocation (16B3h) follows straight after, and this file gives
+   every byte of the three functions as one Turbo C 2.01 compile (BCC.EXE built the first two with
+   Borland C++ 2.0 and _loadds, which Turbo C 2.01 lacks). The same three functions sit together,
+   in this order, in BCC.EXE. */
 /* Role: far-memory heap: GATHER_ALL_FREE_SPACE gathers all free space at the high end,
    SHRINK_HEAP_FULLY and SHRINK_HEAP_TO shrink the heap. */
 /* Overview of SHRINK_HEAP_TO: far entry that lowers the top of bank 0 by up to limit
@@ -28,11 +26,12 @@
    paragraph is kept).  Returns the new top paragraph. */
 #include <dos.h>
 #include "CPPHEAP.H"
+#include "HEAPNODE.H"
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
 unsigned int far pascal SHRINK_HEAP_TO(unsigned int);
 
-/* CPP.EXE edit (both static entries below): BCC's source is `_loadds`, which Turbo C
+/* CPP.EXE (both static entries below): BCC's source is `_loadds`, which Turbo C
    2.01 does not have, so the DS save and DGROUP load are inline asm, and the result is
    left in AX and returned as _AX. */
 
@@ -75,13 +74,13 @@ extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
 
-/* CPP.EXE edit: Turbo C 2.01 has no _loadds.  The DGROUP load comes after the
+/* CPP.EXE: Turbo C 2.01 has no _loadds.  The DGROUP load comes after the
    SI save (push si; push ds; mov ax,DGROUP; mov ds,ax), which a huge function
    (no register variables there) does not give, so it is inline asm here. */
 /* link: SHRINK_HEAP_TO is not static here: other files call it (CPP.EXE has no overlay stubs to reach a static). */
 unsigned int far pascal SHRINK_HEAP_TO(unsigned int limit)
 {
-    /* CPP.EXE edit: node is a register variable (SI), and the free space is
+    /* CPP.EXE: node is a register variable (SI), and the free space is
        read from ACTIVE_HEAP.free_size where BCC calls RH_AVAILABLE_SPACE. */
     register HeapNode near *node;
     volatile unsigned int amount;   /* on the stack: see HPFIXLO.C */
@@ -91,7 +90,7 @@ unsigned int far pascal SHRINK_HEAP_TO(unsigned int limit)
     amount=limit;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
     _ES=ACTIVE_HEAP.program_segment;
-    /* CPP.EXE edit: the ES store is asm (mov es:[376h],ax); Turbo C 2.01
+    /* CPP.EXE: the ES store is asm (mov es:[376h],ax); Turbo C 2.01
        goes through BX for the _es pointer of BCC's C. */
     _AX=ACTIVE_HEAP.chain_tail->key;
     asm mov word ptr es:[offset DGROUP:HEAP_SAVED_TOP_KEY],ax;
@@ -101,7 +100,7 @@ unsigned int far pascal SHRINK_HEAP_TO(unsigned int limit)
             amount=ACTIVE_HEAP.free_size;
         GATHER_FREE_AT_HIGH_END(amount,ACTIVE_HEAP.head,ACTIVE_HEAP.end);
         node=ACTIVE_HEAP.chain_tail->previous;
-        if(node->flags&4) {
+        if(node->flags&NODE_FREE) {
             if(node->size<=amount)
                 amount=node->size-1;
             ACTIVE_HEAP.free_size-=amount;

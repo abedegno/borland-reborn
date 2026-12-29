@@ -21,11 +21,11 @@ Inputs, all in the tree:
 
 How an object becomes one of BCCX's (convert()):
   - a data reference (an offset framed by DGROUP or _DATA) gets its DS address from
-    symbols.tsv; a segment reference to DGROUP or to a data name gives DGROUP_SELECTOR (STUBS.ASM)
+    symbols.tsv; a segment reference to DGROUP or to a data name gives DGROUP_SELECTOR (FARENTRY.ASM)
   - a far call to the object's own code: in an overlay, the near call TLINK's /o makes of it
     (nop, push cs, call); in resident code, a far call through the code's selector
-    (name_selector, STUBS.ASM)
-  - a far call to another function: its entry point in STUBS.ASM (selector:offset), or, in an
+    (name_selector, FARENTRY.ASM)
+  - a far call to another function: its entry point in FARENTRY.ASM (selector:offset), or, in an
     overlay, a near call when the function is in the same overlay
   - near calls and offsets of code labels stay fixups, resolved by TLINK
   - the code segment is named and aligned as objects.csv says, in its group when it has one;

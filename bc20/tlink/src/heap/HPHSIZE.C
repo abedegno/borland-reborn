@@ -5,7 +5,7 @@
    FREE_OWNER_TAG(tag) frees a tag: it releases every heap node the tag owns
    (FREE_TAG_NODES), then clears the tag's bit (rol builds the mask; C has no rotate
    operator).  HANDLE_BLOCK_SIZE returns the byte size last asked for (request_size) of the
-   block behind a handle word, in whatever bank it is.  HANDLE_IN_BANK_5 (the name
+   block behind a handle word, in whatever bank it is.  HANDLE_IS_DISCARDED (the name
    from BCC's heap, where bank 5 is the discard bank) is nonzero when the block behind
    a handle is in TLINK's discard bank, 4: discarded, only its descriptor left.
    One module, through TASM: the relocation of FREE_OWNER_TAG's far call comes after
@@ -16,7 +16,7 @@
 #include "RHHEAP.H"
 #include "DATA.H"
 extern void far pascal FREE_TAG_NODES(unsigned char tag);
-extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
+extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *node_offset);
 
 void far pascal _loadds FREE_OWNER_TAG(unsigned char tag)
@@ -37,13 +37,13 @@ unsigned int far pascal _loadds HANDLE_BLOCK_SIZE(unsigned int far *handle)
 {
     HeapNode near *node;
     unsigned int bank;
-    bank=BCC_POOL_RESOLVE_WORD(*handle,(unsigned int far *)&node);
+    bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     return node->request_size;
 }
 
-unsigned int far pascal _loadds HANDLE_IN_BANK_5(unsigned int far *handle)
+unsigned int far pascal _loadds HANDLE_IS_DISCARDED(unsigned int far *handle)
 {
     HeapNode near *node;
-    return BCC_POOL_RESOLVE_WORD(*handle,(unsigned int far *)&node)==4;
+    return RESOLVE_HANDLE(*handle,(unsigned int far *)&node)==4;
 }

@@ -14,19 +14,16 @@
    NAME_POOL_SEG and HASH_CHAIN_LINK_SEG described below, and the text banks TEXT_BANKS
    with CURRENT_BANK_INDEX, which this file advances when a bank is nearly full (64K
    segments, so text never crosses a segment). Names are never removed.
-   The search and the copy are partly inline assembler, as in the original. */
+   The search and the copy are partly inline assembler. */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
 #include "POOL.H"
 #include "IDE.H"
 
-/* The symbol-name pool.  Names are interned once: BCC_SYMBOL_CREATE
-   hashes a name, searches the hash chain and, if the name is new, copies it
-   into the current pool bank.  Both functions contain inline asm in the
-   original (block copy, strlen and compare loops, and a jmp padded with a
-   nop by TASM), so the file went through TASM (-B; -TjNOSMART as for the
-   lexer). */
+/* The symbol-name pool. Names are interned once: BCC_SYMBOL_CREATE hashes a name,
+   searches the hash chain and, if the name is new, copies it into the current pool
+   bank. */
 
 struct PoolBank { unsigned int segment,capacity,used,extra; };
 extern struct PoolBank near TEXT_BANKS[];
@@ -47,8 +44,9 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int si
 /* The IDE has both functions without assembly, on the library's string functions. */
 struct NamePlace { unsigned int offset; struct PoolBank near *bank; };
 
-/* Copies text, length bytes with its NUL, into the current pool bank; opens the next bank when
-   used+length reaches 0xFF00. Returns the bank and the offset of the copy in its segment. */
+/* COPY_NAME_TO_BANK: copies text, length bytes with its NUL, into the current pool
+   bank; opens the next bank when used+length reaches 0xFF00. Returns the bank and the
+   offset of the copy in its segment. */
 static struct NamePlace near pascal COPY_NAME_TO_BANK(char far *text,unsigned int length)
 {
     struct NamePlace place;
@@ -68,8 +66,8 @@ static struct NamePlace near pascal COPY_NAME_TO_BANK(char far *text,unsigned in
     return place;
 }
 
-/* Return the record for the name text, creating it with value if it is new. */
-unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
+/* BCC_SYMBOL_CREATE: return the record for the name text, creating it with token if it is new. */
+unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int token)
 {
     unsigned int node;
     unsigned int created;
@@ -90,13 +88,13 @@ unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
         HLINK_W(node,HLINK_NEXT)=0;
         NAME_W(node,NAME_SYMBOLS)=0;
         HLINK_W(node,HLINK_MACRO)=0;
-        HLINK_W(node,HLINK_TOKEN)=value;
+        HLINK_W(node,HLINK_TOKEN)=token;
         *(struct NamePlace far *)MK_FP(NAME_POOL_SEG,node+NAME_TEXT_OFFSET)=COPY_NAME_TO_BANK(text,length);
         return node;
     }
     node=NAME_HASH_TABLE[hash];
     for(;;) {
-        if(COMPARE_NAME(MK_FP(((struct PoolBank near *)NAME_W(node,4))->segment,NAME_W(node,NAME_TEXT_OFFSET)),text)==0)
+        if(COMPARE_NAME(MK_FP(((struct PoolBank near *)NAME_W(node,NAME_TEXT_BANK))->segment,NAME_W(node,NAME_TEXT_OFFSET)),text)==0)
             return node;
         if(HLINK_W(node,HLINK_NEXT)==0)
             break;
@@ -108,19 +106,18 @@ unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
     HLINK_W(created,HLINK_NEXT)=0;
     NAME_W(created,NAME_SYMBOLS)=0;
     HLINK_W(created,HLINK_MACRO)=0;
-    HLINK_W(created,HLINK_TOKEN)=value;
+    HLINK_W(created,HLINK_TOKEN)=token;
     *(struct NamePlace far *)MK_FP(NAME_POOL_SEG,created+NAME_TEXT_OFFSET)=COPY_NAME_TO_BANK(text,length);
     return created;
 }
 #else
-/* Copy length bytes of text into the current pool bank, opening the next
-   bank when used+length reaches 0xFF00.  Returns DX = near pointer to the
-   PoolBank entry and AX = offset of the copy within bank->segment.
-   The asm block (0057..) takes POOL_ALLOC's AX directly as the copy
-   destination (mov di,ax) and leaves it untouched.
-   Documented exception (falls off the end): the original leaves the result
-   in DX:AX from its inline asm (mov dx,bx at 005C; AX is POOL_ALLOC's
-   result) and has no return statement. */
+/* COPY_NAME_TO_BANK: copy length bytes of text into the current pool bank, opening the
+   next bank when used+length reaches 0xFF00. Returns DX = near pointer to the PoolBank
+   entry and AX = offset of the copy within bank->segment.
+   The asm block takes POOL_ALLOC's AX directly as the copy destination (mov di,ax) and
+   leaves it untouched.
+   Documented exception (falls off the end): the inline asm leaves the result in DX:AX,
+   and there is no return statement. */
 static unsigned long near pascal COPY_NAME_TO_BANK(char far *text,unsigned int length)
 {
     struct PoolBank near *bank;
@@ -148,11 +145,11 @@ static unsigned long near pascal COPY_NAME_TO_BANK(char far *text,unsigned int l
     asm pop ds;
 }
 
-/* Return the record for the name text, creating it with value if it is
-   new.
-   Documented exception (falls off the end): the chain search is inline asm
-   that returns a found record with mov ax,bx; jmp to the epilogue (0169). */
-unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
+/* BCC_SYMBOL_CREATE: return the record for the name text, creating it with token if it
+   is new.
+   Documented exception (falls off the end): the chain search is inline asm that returns
+   a found record with mov ax,bx and a jump to the end. */
+unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int token)
 {
     unsigned int node;
     unsigned int created;
@@ -166,10 +163,9 @@ unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
     asm repne scasb;
     asm not cx;
     asm mov word ptr length,cx;    /* strlen + 1: includes the NUL */
-    /* hash: for two or more characters, the length, the first two bytes and
-       the last two characters; otherwise the first character, sign-extended
-       and unmasked (a byte >= 0x80 indexes before NAME_HASH_TABLE: the original's
-       behaviour) */
+    /* hash: for two or more characters, the length, the first two bytes and the last
+       two characters; otherwise the first character, sign-extended and unmasked (a byte
+       >= 0x80 reads before NAME_HASH_TABLE) */
     if(length>2)
         hash=((length<<6)+*(unsigned int far *)text
               +(*(unsigned int far *)(text+(length-3))<<3))&0x3FF;
@@ -183,7 +179,7 @@ unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
         HLINK_W(node,HLINK_NEXT)=0;
         NAME_W(node,NAME_SYMBOLS)=0;
         HLINK_W(node,HLINK_MACRO)=0;
-        HLINK_W(node,HLINK_TOKEN)=value;
+        HLINK_W(node,HLINK_TOKEN)=token;
         *(unsigned long far *)MK_FP(NAME_POOL_SEG,node+NAME_TEXT_OFFSET)=COPY_NAME_TO_BANK(text,length);
         return node;
     }
@@ -220,7 +216,7 @@ next:
     HLINK_W(created,HLINK_NEXT)=0;
     NAME_W(created,NAME_SYMBOLS)=0;
     HLINK_W(created,HLINK_MACRO)=0;
-    HLINK_W(created,HLINK_TOKEN)=value;
+    HLINK_W(created,HLINK_TOKEN)=token;
     *(unsigned long far *)MK_FP(NAME_POOL_SEG,created+NAME_TEXT_OFFSET)=COPY_NAME_TO_BANK(text,length);
     return created;
 done:

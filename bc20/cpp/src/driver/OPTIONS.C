@@ -1,8 +1,7 @@
 /* target: OPTIONS */
 /* opts: -mm -O -Z -p -y */
-/* CPP.EXE module OPTIONS (image 0x5071..0x5D4A, frame 0507h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/driver/OPTIONS.C) with CPP.EXE's
-   differences, each marked "CPP.EXE edit". */
+/* The same file as bcc's src/driver/OPTIONS.C, without ADD_NAME_LIST_OPTION, HANDLE_CPP_EXT_OPTION
+   and BCC_SET_OPTION_LIBRARY, which CPP.EXE does not have. "CPP.EXE:" marks the other differences. */
 /* Role: command-line option handlers and the per-file entry. Entry points:
    COMPILE_ONE_FILE, MODE_FALLBACK, RECORD_SOURCE_NAME, RESET_WARNINGS_TO_DEFAULT,
    SAVE_WARNINGS_AS_DEFAULT, APPLY_OPTION, ADD_COMMAND_LINE_MACRO,
@@ -45,18 +44,14 @@ struct Option {
     unsigned int value;
 };
 
-/* ---- COMPILE_ONE_FILE (CPP 0507:0001) ---- */
 /* The option settings and their saved copy; copied whole. */
-/* CPP.EXE edit: the option block is 0x8B bytes in CPP.EXE (BCC: 0x90). */
+/* CPP.EXE: the option block is 0x8B bytes in CPP.EXE (BCC: 0x90). */
 typedef struct OptionBlock { char data[0x8B]; } OptionBlock;
 extern char OPTION_BLOCK[];
 extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_COMPILE_VIA_ASM,OPTION_WINDOWS_MODE,MEMORY_LIMIT_GIVEN;
-extern unsigned char  COMPILER_MODE;
 extern unsigned char  ERROR_JUMP_BUFFER[];
 extern unsigned int INIT_OPTION; extern unsigned int ERROR_COUNT; extern unsigned int STRING_POOL_SEG;
 extern int  SESSION_PHASE;
-extern void (far pascal *FINISH_COMPILATION_HOOK)(int);
-extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
 extern void far pascal SAVE_MALLOC_POOL_MARK(void);
 extern signed char far pascal ALLOCATE_OWNER_TAG(void);
 extern unsigned char far pascal GET_DEFAULT_OWNER_TAG(void);
@@ -64,16 +59,10 @@ extern int far pascal SET_JUMP(void far *);
 extern unsigned int far pascal POP_INPUT_CONTEXT(unsigned int);
 extern unsigned int far pascal RESTORE_MALLOC_POOL_MARK(void);
 extern void far pascal BEGIN_SESSION(char far *);
-extern void far pascal COMPILE_C_SOURCE(char far *);
-extern void far pascal PATH_PROCESS(char far *,unsigned int,unsigned int);
-extern unsigned long far pascal SET_MEMORY_LIMIT(unsigned long);
-extern unsigned long far pascal GET_MEMORY_LIMIT(void);
-extern void far pascal ADOPT_EXTERNAL_REGIONS(unsigned int,unsigned int);
-extern void far CPP_REGION_START_MARK(void),CPP_REGION_END_MARK(void),INIT_END_C_START_MARK(void),C_REGION_END_MARK(void);
 extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
-/* CPP.EXE edit: no C front end, no back end, no hook table: COMPILE_ONE_FILE runs the
-   session code directly (INITPOOL module: BEGIN_SESSION CPP 05D4:000A, CPP_END_COMPILE
-   CPP 05D4:001F, CPP_BEGIN_OUTPUT CPP 05D4:00E5) and never restarts a compile through TASM. The
+/* CPP.EXE: no C front end, no back end, no hook table: COMPILE_ONE_FILE runs the
+   session code directly (BEGIN_SESSION, CPP_END_COMPILE and
+   CPP_BEGIN_OUTPUT in INITPOOL.C) and never restarts a compile through TASM. The
    C++/C test survives, but its result (is_object, a stack word now) is never read. */
 extern void far pascal CPP_END_COMPILE(int);
 extern void far pascal CPP_BEGIN_OUTPUT(void);
@@ -85,7 +74,7 @@ extern void far pascal CPP_BEGIN_OUTPUT(void);
    allocates; option_state keeps the previous default tag so it can be restored at the
    end. BEGIN_SESSION runs the whole preprocessing; CPP_BEGIN_OUTPUT afterwards does
    nothing when the output was already started (SESSION_PHASE 2). */
-/* CPP.EXE edit: see the note above the declarations; this is CPP.EXE's whole compile. */
+/* CPP.EXE: see the note above the declarations; this is CPP.EXE's whole compile. */
 int far pascal COMPILE_ONE_FILE(char far *name)
 {
     int option_state;
@@ -130,7 +119,6 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     return result;
 }
 
-/* ---- MODE_FALLBACK (CPP 0507:0111) ---- */
 extern void far pascal LONG_JUMP(void far *,int);
 
 /* Abandons the current file: long-jumps to COMPILE_ONE_FILE with code mode. (In BCC
@@ -141,9 +129,6 @@ void far pascal MODE_FALLBACK(unsigned int mode)
     LONG_JUMP(ERROR_JUMP_BUFFER,mode);
 }
 
-/* ---- RECORD_SOURCE_NAME (CPP 0507:0125) ---- */
-extern void (far pascal *EMIT_DEPENDENCY_HOOK)(char far *);
-extern void far pascal ADD_PCH_DEPENDENCY(void);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 #define W(o) (*(unsigned int far *)MK_FP(STRING_POOL_SEG,(o)))
 
@@ -151,8 +136,8 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
    then the text; W() reads a word there). CPP_BEGIN_OUTPUT takes the first entry as
    the module name. (BCC's version also passed the names to its object-file dependency
    records.) */
-/* CPP.EXE edit: CPP.EXE has only the list-append half (no ADD_PCH_DEPENDENCY, no
-   SESSION_PHASE test, no EMIT_DEPENDENCY_HOOK). */
+/* CPP.EXE has only the list-append half (no ADD_PCH_DEPENDENCY, no SESSION_PHASE test, no
+   EMIT_DEPENDENCY_HOOK). */
 void far pascal RECORD_SOURCE_NAME(void)
 {
     register unsigned int link;
@@ -172,7 +157,6 @@ void far pascal RECORD_SOURCE_NAME(void)
 }
 #undef W
 
-/* ---- RESET_WARNINGS_TO_DEFAULT (CPP 0507:018F) ---- */
 
 /* Sets the on/off state of all 60 warnings (WARNING_SWITCH_STATE) from the defaults
    kept in WARNING_SWITCH_TABLE. Each table entry is 4 bytes: the 3-letter -w code and
@@ -185,7 +169,6 @@ void far pascal RESET_WARNINGS_TO_DEFAULT(void)
         WARNING_SWITCH_STATE[i]=WARNING_SWITCH_TABLE[i*4+3];
 }
 
-/* ---- SAVE_WARNINGS_AS_DEFAULT (CPP 0507:01AE) ---- */
 
 /* The reverse: makes the current warning states the defaults, so the -w options from
    the command line and configuration file hold for every file. */
@@ -197,7 +180,6 @@ void far pascal SAVE_WARNINGS_AS_DEFAULT(void)
         WARNING_SWITCH_TABLE[i*4+3]=WARNING_SWITCH_STATE[i];
 }
 
-/* ---- APPLY_OPTION (CPP 0507:01CD) ---- */
 static int near pascal DISPATCH_OPTION_TABLE(Option near *option,char far *argument);
 extern Option  COMMAND_OPTION_TABLE[];
 
@@ -216,7 +198,6 @@ int far pascal APPLY_OPTION(char far *argument,register unsigned int pass)
     return DISPATCH_OPTION_TABLE(COMMAND_OPTION_TABLE,argument);
 }
 
-/* ---- DISPATCH_OPTION_TABLE (CPP 0507:0205) ---- */
 
 /* Runs every row of the table option whose letter is argument[0] and whose level is at
    least SESSION_PHASE (so options with a low level are refused while a file is processed). Returns
@@ -237,7 +218,6 @@ static int near pascal DISPATCH_OPTION_TABLE(Option near *option,char far *argum
     return found;
 }
 
-/* ---- HANDLE_FLAG_OPTION (CPP 0507:024D) ---- */
 
 /* Byte flag: "x" or "x+" sets it to 1, "x-" to 0. "x." (only while a file is processed)
    stores the current value into SAVED_OPTION_BLOCK at the same offset, so that the value
@@ -284,7 +264,6 @@ static int near pascal HANDLE_NEGATED_FLAG_OPTION(register Option near *option,c
     return 1;
 }
 
-/* ---- HANDLE_WARNING_OPTION (CPP 0507:02FE) ---- */
 
 /* -w options: "-w" / "-w-" turn all warnings on or off; "-wxxx" / "-w-xxx" one warning
    by its 3-letter code; "-w." (while a file is processed) all warnings back to their defaults and
@@ -328,7 +307,6 @@ static int near pascal HANDLE_WARNING_OPTION(Option near *option,char far *argum
     return 1;
 }
 
-/* ---- RESTORE_OPTION_DEFAULT (CPP 0507:03E3) ---- */
 
 /* Same as the "." case of HANDLE_FLAG_OPTION: keeps the current value of the option byte
    past the end of the file. Refused when no file is being processed. */
@@ -343,7 +321,6 @@ static int near pascal RESTORE_OPTION_DEFAULT(Option near *option,char far *argu
     return 1;
 }
 
-/* ---- HANDLE_SUBTABLE_OPTION (CPP 0507:0410) ---- */
 
 /* For multi-letter options: the row's variable is a second option table, searched with
    the next letter. */
@@ -352,7 +329,6 @@ static int near pascal HANDLE_SUBTABLE_OPTION(register Option near *option,char 
     return DISPATCH_OPTION_TABLE((Option near *)option->variable,argument);
 }
 
-/* ---- SET_OPTION_VALUE (CPP 0507:0428) ---- */
 
 /* Stores the row's fixed value into its byte variable (for example a memory model). */
 static int near pascal SET_OPTION_VALUE(register Option near *option,char far *argument)
@@ -361,14 +337,12 @@ static int near pascal SET_OPTION_VALUE(register Option near *option,char far *a
     return 1;
 }
 
-/* ---- IGNORE_OPTION (CPP 0507:043F) ---- */
 /* Option handler that accepts its option and does nothing; returns 1. */
 static int near pascal IGNORE_OPTION(Option near *option,char far *argument)
 {
     return 1;
 }
 
-/* ---- SET_STRING_OPTION (CPP 0507:0449) ---- */
 
 /* Stores a MALLOC copy of the rest of the word into the row's far-pointer variable
    (file and directory names such as -o, -n, -e). */
@@ -382,7 +356,6 @@ static int near pascal SET_STRING_OPTION(register Option near *option,char far *
     return 1;
 }
 
-/* ---- SET_BYTE_NUMBER_OPTION (CPP 0507:0494) ---- */
 extern char  _CTYPE[];
 #define isdigit(c) (_CTYPE[(c)+1]&2)
 
@@ -402,7 +375,6 @@ static int near pascal SET_BYTE_NUMBER_OPTION(register Option near *option,char 
     return 1;
 }
 
-/* ---- SET_INT_NUMBER_OPTION (CPP 0507:04E6) ---- */
 
 /* As SET_BYTE_NUMBER_OPTION, storing into a word. */
 static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char far *argument)
@@ -418,18 +390,15 @@ static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char f
     return 1;
 }
 
-/* ---- IGNORE_OPTION_2 (CPP 0507:0538) ---- */
 typedef struct NameEntry NameEntry;
 struct NameEntry {
     NameEntry far *next;
     char text[1];
 };
-extern NameEntry far *ARGUMENT_LIST;
-extern NameEntry far *ARGUMENT_LIST_TAIL;
 
-/* CPP.EXE edit: BCC's ADD_NAME_LIST_OPTION (-T), HANDLE_CPP_EXT_OPTION (-P) and
+/* CPP.EXE: BCC's ADD_NAME_LIST_OPTION (-T), HANDLE_CPP_EXT_OPTION (-P) and
    BCC_SET_OPTION_LIBRARY (-l) are not in CPP.EXE. In their place it has two handlers with
-   IGNORE_OPTION's code (image 0x55A8 and 0x55B2), so the options CPP.EXE does not use are
+   IGNORE_OPTION's code, so the options CPP.EXE does not use are
    accepted and ignored. Which option row uses which one is not checked yet; the names are
    descriptive, chosen here. */
 static int near pascal IGNORE_OPTION_2(Option near *option,char far *argument)
@@ -443,7 +412,6 @@ static int near pascal IGNORE_OPTION_3(Option near *option,char far *argument)
 }
 #pragma option -G- -y
 
-/* ---- DEFINE_MACROS_OPTION (CPP 0507:054C) ---- */
 void far pascal ADD_COMMAND_LINE_MACRO(char far *name, char far *value);
 /* -Dname, -Dname=value, several separated by ';' (a backslash protects the next
    character from being taken as a separator). Each one goes to ADD_COMMAND_LINE_MACRO;
@@ -484,7 +452,6 @@ static int near pascal DEFINE_MACROS_OPTION(Option near *option, char far *argum
     return 1;
 }
 
-/* ---- UNDEFINE_MACRO_OPTION (CPP 0507:0607) ---- */
 void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name);
 /* -Uname: removes name from the -D list. */
 static int near pascal UNDEFINE_MACRO_OPTION(Option near *option, char far *argument)
@@ -493,7 +460,6 @@ static int near pascal UNDEFINE_MACRO_OPTION(Option near *option, char far *argu
     return 1;
 }
 
-/* ---- BCC_SET_OPTION_INCLUDE (CPP 0507:061C) ---- */
 /* BCC's PATHS module, carried over; in BCC it was a file of its own built with
    -mm -G -O -Z -p -Y. The pragmas switch to -G and no line records, then back to the
    unit default. */
@@ -520,7 +486,6 @@ static int near pascal BCC_SET_OPTION_LIBRARY_PATH(Option near *option,char far 
 }
 #pragma option -G- -y
 
-/* ---- BCC_ADD_PATHS (CPP 0507:0656) ---- */
 static char far *near pascal BCC_COPY_PATH(char far *path);
 /* BCC's PATHLIB module, carried over; in BCC built with -mm -G -O -Z -p -Y. The
    pragmas switch to -G and no line records, then back to the unit default. */
@@ -555,7 +520,6 @@ static void near pascal BCC_ADD_PATHS(char far *argument,PathNode far * far *lis
 }
 #pragma option -G- -y
 
-/* ---- ADD_COMMAND_LINE_MACRO (CPP 0507:06EF) ---- */
 typedef struct DefineNode DefineNode;
 struct DefineNode {
     DefineNode far *next;
@@ -605,7 +569,6 @@ void far pascal ADD_COMMAND_LINE_MACRO(char far *name, char far *value)
     node->next = 0;
 }
 
-/* ---- REMOVE_COMMAND_LINE_MACRO (CPP 0507:0876) ---- */
 
 /* Unlinks the first -D node named name, if any. The node is not freed. */
 void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name)
@@ -626,7 +589,6 @@ void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name)
     }
 }
 
-/* ---- BCC_REVERSE_PATHS (CPP 0507:0903) ---- */
 /* BCC's PATHREV module, carried over; in BCC built with -mm -G -O -Z -p. The pragmas
    switch to -G and no line records, then back to the unit default. */
 #pragma option -G -y-
@@ -657,7 +619,6 @@ void pascal far BCC_REVERSE_PATHS(void)
 }
 #pragma option -G- -y
 
-/* ---- BCC_COPY_PATH (CPP 0507:09C5) ---- */
 /* Returns a MALLOC copy of the directory path with a backslash added, unless the path is
    empty or already ends in '/', '\' or ':'. */
 static char far *near pascal BCC_COPY_PATH(char far *path)
@@ -677,7 +638,6 @@ static char far *near pascal BCC_COPY_PATH(char far *path)
     return copy;
 }
 
-/* ---- OPEN_INCLUDE_FILE (CPP 0507:0A60) ---- */
 
 extern unsigned int far pascal OPEN_SOURCE_FILE(char far *);
 /* Tries to open name in each -I directory in turn (the name is built in TOKEN_TEXT_BUFFER).
@@ -695,7 +655,6 @@ int far pascal OPEN_INCLUDE_FILE(char far *name)
     return 0;
 }
 
-/* ---- DEFINE_COMMAND_LINE_MACROS (CPP 0507:0AC8) ---- */
 
 extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
 /* Defines every -D macro in the preprocessor at the start of a file (called from
@@ -711,7 +670,6 @@ void far pascal DEFINE_COMMAND_LINE_MACROS(void)
     }
 }
 
-/* ---- HANDLE_EMS_OPTION (CPP 0507:0B28) ---- */
 
 /* EMS use: "-" no EMS (EMS_PAGE_LIMIT -1), empty use all (0), "=n" use n KB, stored in
    16 KB pages rounded up; "=0" means none. */
@@ -744,7 +702,6 @@ static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument
     return 1;
 }
 
-/* ---- HANDLE_EXT_MEMORY_OPTION (CPP 0507:0BB4) ---- */
 /* Extended memory use: "-" none (EXT_MEMORY_BASE -1), empty all (limit and bank size 0),
    "=n" sets the limit to (n+1024) KB in bytes, probably the top address with the first
    megabyte included; ",m" sets the bank size to m KB (the limit then defaults to 1 MB if

@@ -1,10 +1,8 @@
 /* target: RNEWNODE */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -r- -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module RNEWNODE (0054:0158, image 0x698): source taken unchanged from the
-   BCC.EXE reconstruction (bc20/bcc/src/heap/RNEWNODE.C); compiled by
-   Turbo C 2.01 (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/RNEWNODE.C; compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: takes a descriptor from the shared free-descriptor list. */
 /* Overview: RNEWNODE takes a descriptor from the shared free-descriptor
    list (see HPDESC.C), which is kept in bank 0's record: DS is switched to

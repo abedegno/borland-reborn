@@ -2,8 +2,8 @@
 
     python3 tools/genglobals.py
 
-DATA.H declares BCC's data one item per line, in address order, with its DS offset.  For
-each item this writes, at that offset in DGROUP (include/data.h):
+DATA.H declares BCC's data one item per line, in address order; ../bcc/symbols.tsv has the
+DS offsets.  For each item this writes, at its offset in DGROUP (include/data.h):
 
     NAME_P          a far pointer to it
     NAME            the item as an lvalue, for a scalar (near pointers are u16 offsets)
@@ -33,7 +33,7 @@ TYPES = {
     "char near *": (2, "W"), "unsigned char near *": (2, "W"),
     "far fn": (4, "D"), "near fn": (2, "W"),
 }
-LINE = re.compile(r"^extern\s+(.+?)\s*\b([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*;\s*/\*\s*DS:([0-9A-F]{4})\b")
+LINE = re.compile(r"^extern\s+(.+?)\s*\b([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*;")
 
 
 def main():
@@ -41,11 +41,19 @@ def main():
            "   ../bcc/src/include/DATA.H.  Do not edit; see include/data.h. */",
            "#ifndef GLOBALS_H", "#define GLOBALS_H", '#include "data.h"', ""]
     count = 0
+    address = {}
+    for line in SYMBOLS.read_text().splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[1].startswith("DS:"):
+            address[parts[0]] = parts[1][3:]
     for line in bccsrc.read(DATA_H).splitlines():
         m = LINE.match(line)
         if not m:
             continue
-        ctype, name, array, off = m.groups()
+        ctype, name, array = m.groups()
+        if name not in address:
+            raise SystemExit(f"genglobals: {name} of DATA.H has no address in symbols.tsv")
+        off = address[name]
         ctype = re.sub(r"\s+", " ", ctype.replace("near", " near ").strip())
         ctype = ctype.replace(" near *", " near *").replace("near *", "near *")
         key = re.sub(r"\s+near$", "", ctype)          # `char near X[]`: the array is near data
@@ -62,11 +70,6 @@ def main():
     # the items sources declare for themselves
     done = {l.split()[1][:-2] for l in out if l.startswith("#define ") and l.split()[1].endswith("_P")}
     hand = (PORT / "include" / "data.h").read_text()
-    address = {}
-    for line in SYMBOLS.read_text().splitlines():
-        parts = line.split("\t")
-        if len(parts) >= 2 and parts[1].startswith("DS:"):
-            address[parts[0]] = parts[1][3:]
     seen = {}
     decl = re.compile(r"\bextern\s+([^;(){}]*?);")
     type_re = re.compile(r"^\s*((?:struct|union)\s+\w+|(?:(?:unsigned|signed|int|char|short|long)\b\s*)+)")

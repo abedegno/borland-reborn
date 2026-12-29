@@ -1,13 +1,13 @@
 /* target: PM_EMSBANK */
 /* opts: -mm -G -O -Z -p -r- -1 -B */
 /* Role: far-memory heap: the EMS bank; read, write and move nodes and find free space in
-   EMS pages, INIT_EMS_BANK, and the empty null bank. Entry points: INIT_NULL_BANK,
-   CALL_SELF_FOREVER_RG2BEND, EMS_READ_NODE, EMS_WRITE_NODE, EMS_MOVE_NODE,
+   EMS pages, INIT_EMS_BANK, and the empty null bank. Entry points: INIT_DISCARD_BANK,
+   RH_SELF_CALL_BEFORE_EMS, EMS_READ_NODE, EMS_WRITE_NODE, EMS_MOVE_NODE,
    EMS_FIND_FREE_NODE, INIT_EMS_BANK. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: bank 3, the EMS bank, and bank 5, the null bank (see HEAPMAIN.C's
    overview for banks, nodes and hooks).  INIT_EMS_EXT_BANKS (BANKINIT.C) calls
    INIT_EMS_BANK when the EMS page limit allows it; INIT_HEAP (RHINIT.C) calls
-   INIT_NULL_BANK.
+   INIT_DISCARD_BANK.
    The EMS bank holds blocks moved out of conventional memory.  Its keys are
    byte addresses within the EMS handle's pages (the real-mode file's keys
    are units of unit_size bytes counted from start).  Its record has extra fields (struct EmsControl): the EMS
@@ -19,7 +19,7 @@
    the frame, finds its own mapping intact.  The handle and frame come from
    the overlay manager (OVR_EMS_HANDLE, OVR_EMS_FRAME_SEG).
    Bank 5 has no memory: it only keeps the descriptors of discarded blocks,
-   so its allocate hook (NEW_BANK5_NODE) makes a bare node and its move hooks
+   so its allocate hook (NEW_DISCARDED_NODE) makes a bare node and its move hooks
    do nothing. */
 #include <dos.h>
 #include "RHHEAP.H"
@@ -43,10 +43,10 @@ extern void near FAR_TO_SELECTOR(void);
 /* Program-segment globals the descriptor loop of INIT_EMS_BANK reads. */
 extern unsigned int near DESCRIPTOR_SELECTOR_NEXT;      /* DS:070Eh */
 extern unsigned int near DESCRIPTOR_TABLE_ALIAS;        /* DS:0714h: segment of the descriptor table */
-extern HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request);
-extern unsigned int near pascal BCC_RESIDENT_RELEASE_CALLBACK(HeapNode near *node);
-extern void near pascal BANK5_NOOP_NODE_HOOK(HeapNode near *node,unsigned long key);
-extern void near pascal BANK5_NOOP_REQUEST_HOOK(long request);
+extern HeapNode near * near pascal NEW_DISCARDED_NODE(unsigned int request);
+extern unsigned int near pascal RELEASE_DISCARDED_NODE(HeapNode near *node);
+extern void near pascal DISCARD_BANK_NO_MOVE(HeapNode near *node,unsigned long key);
+extern void near pascal DISCARD_BANK_NO_SPACE(long request);
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned long needed,
     HeapNode near *stop,HeapNode near *start);
 /* EMS bank fields (INIT_EMS_BANK). */
@@ -59,24 +59,24 @@ struct EmsControl {
 };
 
 /* Bank 5: an empty range (INIT_BANK with size 0) and no-op move hooks. */
-unsigned int near pascal INIT_NULL_BANK(void)
+unsigned int near pascal INIT_DISCARD_BANK(void)
 {
     asm push ds;
     INIT_BANK(0,0,5,0);   /* 32-bit start and size */
-    ACTIVE_HEAP.hook_22=(HeapWordHook)NEW_BANK5_NODE;
-    ACTIVE_HEAP.hook_24=BCC_RESIDENT_RELEASE_CALLBACK;
-    ACTIVE_HEAP.hook_28=BANK5_NOOP_NODE_HOOK;
-    ACTIVE_HEAP.hook_2a=BANK5_NOOP_NODE_HOOK;
-    ACTIVE_HEAP.move_node_2c=BANK5_NOOP_NODE_HOOK;
-    ACTIVE_HEAP.hook_26=(HeapHook)BANK5_NOOP_REQUEST_HOOK;
+    ACTIVE_HEAP.allocate_node=(HeapWordHook)NEW_DISCARDED_NODE;
+    ACTIVE_HEAP.release_node=RELEASE_DISCARDED_NODE;
+    ACTIVE_HEAP.write_node=DISCARD_BANK_NO_MOVE;
+    ACTIVE_HEAP.read_node=DISCARD_BANK_NO_MOVE;
+    ACTIVE_HEAP.move_node_lower=DISCARD_BANK_NO_MOVE;
+    ACTIVE_HEAP.find_free_node=(HeapHook)DISCARD_BANK_NO_SPACE;
     asm pop ds;
     return 0;
 }
 
 /* Calls itself; nothing references it (RH_SELF_CALL_AFTER_EMS_BANK has the same pattern). */
-void near pascal CALL_SELF_FOREVER_RG2BEND(void)
+void near pascal RH_SELF_CALL_BEFORE_EMS(void)
 {
-    CALL_SELF_FOREVER_RG2BEND();
+    RH_SELF_CALL_BEFORE_EMS();
 }
 
 /* EMS transfers through the page frame, 16K pages.  3955 copies the
@@ -182,7 +182,7 @@ ems_error:
 done: ;
 }
 
-/* The EMS bank's hook_28: copy a block from paragraph source into EMS at
+/* The EMS bank's write_node: copy a block from paragraph source into EMS at
    the node's key, through EMS_READ_NODE's code (see above). */
 void near pascal EMS_WRITE_NODE(HeapNode near *node,void far *source)
 {
@@ -193,7 +193,7 @@ void near pascal EMS_WRITE_NODE(HeapNode near *node,void far *source)
     asm call ems_copy;
 }
 
-/* The EMS bank's move_node_2c: move a block within EMS to key (see above). */
+/* The EMS bank's move_node_lower: move a block within EMS to key (see above). */
 void near pascal EMS_MOVE_NODE(HeapNode near *node,unsigned long key)
 {
     unsigned int remaining;
@@ -313,7 +313,7 @@ moved:
     node->key=key;
 }
 
-/* The EMS bank's hook_26, as CONV_FIND_FREE_NODE in HEAPMAIN.C: no free node
+/* The EMS bank's find_free_node, as CONV_FIND_FREE_NODE in HEAPMAIN.C: no free node
    gives 0, one free node is returned when big enough, otherwise the bank is
    compacted (GATHER_FREE_AT_HIGH_END), with the page map saved around the
    moves.  An EMS error goes to the status hook (1, E010h). */
@@ -391,10 +391,10 @@ long far pascal _loadds INIT_EMS_BANK(unsigned int handle,unsigned int first,
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame=OVR_EMS_FRAME_SEG;
     ((struct EmsControl near *)&ACTIVE_HEAP)->unused_page_segment=0xffff;
     ((struct EmsControl near *)&ACTIVE_HEAP)->frame_size=0x400;
-    ACTIVE_HEAP.hook_28=EMS_WRITE_NODE;
-    ACTIVE_HEAP.hook_2a=EMS_READ_NODE;
-    ACTIVE_HEAP.move_node_2c=EMS_MOVE_NODE;
-    ACTIVE_HEAP.hook_26=(HeapHook)EMS_FIND_FREE_NODE;
+    ACTIVE_HEAP.write_node=EMS_WRITE_NODE;
+    ACTIVE_HEAP.read_node=EMS_READ_NODE;
+    ACTIVE_HEAP.move_node_lower=EMS_MOVE_NODE;
+    ACTIVE_HEAP.find_free_node=(HeapHook)EMS_FIND_FREE_NODE;
     /* Four descriptors, one per 16K physical page of the frame: base = the
        frame's linear address, 64K limit, data segment (access F2h), 8 bytes
        apart in the descriptor table; the bank's frame becomes the first

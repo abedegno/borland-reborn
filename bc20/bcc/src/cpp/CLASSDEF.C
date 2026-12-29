@@ -35,6 +35,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "OMF.H"
 #include "SYMCLASS.H"
 #include "KIND.H"
 #include "MSG.H"
@@ -740,7 +741,7 @@ static unsigned int far pascal TYPE_OFFSET(unsigned char is_virtual,unsigned int
     unsigned int previous;
     register unsigned int result;
     register unsigned int current=node;
-    current=current;
+    current=current;    /* match: does nothing */
     result=TYPE_RESOLVE(STRUCT_BODY_TYPE,current,1);
     if(result!=0 && *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,result+SYM_VIRTUAL_INDEX)>0)
         return *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,result+SYM_VIRTUAL_INDEX);
@@ -866,7 +867,7 @@ member_done:
     if(symbol!=0 && SPECIAL_MEMBER_KIND!=2) SYM_W(result,SYM_FUNC_FLAGS)|=1;
     if(SPECIAL_MEMBER_KIND==3) {SYM_W(result,SYM_FUNC_FLAGS)|=SYMF_CTOR_ASSIGNS_THIS;}
     if(NO_THIS_PARAMETER!=0) {SYM_W(result,SYM_FUNC_FLAGS)|=SYMF_STATIC_MEMBER;}
-    if(MEMBER_FLAG_200_SWITCH!=0) {TYPE_B(TYPE_EXPR,TYPE_FUNC_FLAGS)|=0x80;}
+    if(MEMBER_FLAG_200_SWITCH!=0) {TYPE_B(TYPE_EXPR,TYPE_FUNC_FLAGS)|=FUNCF_EXPORT;}
     if(TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS) TYPE_INHERIT(result);
     else {
         SYM_W(result,SYM_VIRTUAL_INDEX)=TYPE_OFFSET(PARSE_FLAG2,result);
@@ -920,7 +921,7 @@ static void far pascal TYPE_VIRTUAL(void)
     SYM_W(node,SYM_STORAGE)=0;
     result=PREPARE_SYMBOL(node);
     SET_PREPARED_FLAGS(result,special?0x10:4);
-    if(MEMBER_FLAG_200_SWITCH) SET_PREPARED_FLAGS(result,0x200);
+    if(MEMBER_FLAG_200_SWITCH) SET_PREPARED_FLAGS(result,PREPF_EXPORT);
 }
 
 
@@ -940,7 +941,7 @@ static void far pascal TYPE_RELINK(void)
     CURRENT_DECLARATOR_NAME=EXPR_CURRENT2;
     ADD_DATA_MEMBER();
     member=FIND_MEMBER_BY_NAME(CURRENT_DECLARATOR_NAME,STRUCT_BODY_TYPE);
-    MEMBER_B(member,MEMB_FLAGS)|=0xA0;
+    MEMBER_B(member,MEMB_FLAGS)|=MEMBF_HIDDEN|MEMBF_OF_ANONYMOUS_UNION;
     inherited=MEMBER_W(member,MEMB_VALUE);
     member=TAG_W(TYPE_W(TYPE_EXPR,TYPE_TAG_BODY),TAG_MEMBERS);
     while(member) {
@@ -949,7 +950,7 @@ static void far pascal TYPE_RELINK(void)
             TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS)=created;
             CACHE_MEMBER_LOOKUP(MEMBER_W(created,MEMB_NAME),STRUCT_BODY_TYPE,created);
             MEMBER_W(created,MEMB_CLASS)=STRUCT_BODY_TYPE;
-            MEMBER_B(created,MEMB_FLAGS)|=0x20;
+            MEMBER_B(created,MEMB_FLAGS)|=MEMBF_OF_ANONYMOUS_UNION;
         } else REPORT_NAME_DIAGNOSTIC(MSG_CANNOT_DECLARED,MEMBER_W(member,MEMB_NAME));
         member=MEMBER_W(member,MEMB_NEXT);
     }
@@ -1070,7 +1071,7 @@ static void far pascal TYPE_DEFER(void)
     SCOPE_STATE = 4;
     ADD_DATA_MEMBER();
     member = FIND_MEMBER_BY_NAME(CURRENT_DECLARATOR_NAME, STRUCT_BODY_TYPE);
-    *(unsigned char far *)MK_FP(MEMBER_SEGMENT, member + MEMB_FLAGS) |= 0x80;
+    *(unsigned char far *)MK_FP(MEMBER_SEGMENT, member + MEMB_FLAGS) |= MEMBF_HIDDEN;
 }
 
 

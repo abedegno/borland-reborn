@@ -7,14 +7,14 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
-extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
+extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *node_offset);
 /* Returns the requested byte size (request_size) of the block behind a handle word. */
 static unsigned int far pascal _loadds HANDLE_BLOCK_SIZE(unsigned int far *handle)
 {
     HeapNode near *node;
     unsigned int bank;
-    bank=BCC_POOL_RESOLVE_WORD(*handle,(unsigned int far *)&node);
+    bank=RESOLVE_HANDLE(*handle,(unsigned int far *)&node);
     _DS=HEAP_DESCRIPTOR_SEGMENTS[bank];
     return node->request_size;
 }

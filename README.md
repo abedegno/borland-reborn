@@ -10,7 +10,7 @@ wrong.
 
 | Directory | Product | Status |
 |---|---|---|
-| [`bc20/`](bc20/) | **Borland C++ 2.0** (1991): the compiler `BCC.EXE`, `CPP`, `TLINK`, `TASM`, `TLIB`, `MAKE`, the protected-mode tools (`TKERNEL`, `BCCX`, `TLINKX`, `TASMX`) and the utilities, 22 executables in all; 31 of the programs that came with its IDE and debugger; the source of all its DOS run-time libraries; and a native port of the compiler | Every one of these programs rebuilds byte-identical, ten of them only with a changed compiler, as Borland used versions it did not release; [bc20/README.md](bc20/README.md) lists each one |
+| [`bc20/`](bc20/) | **Borland C++ 2.0** (1991): the compiler `BCC.EXE`, `CPP`, `TLINK`, `TASM`, `TLIB`, `MAKE`, the protected-mode tools (`TKERNEL`, `BCCX`, `TLINKX`, `TASMX`) and the utilities, 22 executables in all; 38 of the programs that came with its IDE and debugger; the graphics drivers; its run-time libraries for DOS and Windows; and a native port of the compiler | Every one of these programs rebuilds byte-identical. For 16 of them the compiler must be changed first, as Borland used versions it did not release. The IDE itself (`BC.EXE`, `BCX.OVY`) is in work, and `TD286.EXE` still takes a driver and a kernel that are not Borland's from the original. [bc20/README.md](bc20/README.md) lists each one |
 
 More Borland and Turbo versions will join as further top-level directories (`tc201/`, ...), sharing the
 [`scripts/`](scripts/) and the [Exhume](https://github.com/abedegno/Exhume) build tools.
@@ -27,7 +27,8 @@ cd borland-reborn
 python3 scripts/setup-toolchains.py --bc20 "Borland CPP 2.0 (1991) (3.5-720k).7z" --tc201 "<Turbo C 2.01>.7z"
 # 2. Python packages and the DOS emulator (dosbox-x), node
 python3 -m venv .venv && .venv/bin/pip install -r exhume/tools/requirements.txt
-# 3. generate the link inputs from your own BCC.EXE (Borland C++ 2.0's compiler), then compile, verify and link everything
+# 3. generate the link inputs from your own BCC.EXE (Borland C++ 2.0's compiler), then compile, verify and link the compiler
+#    (the other programs: `make check` in their directories; most need Turbo C++ 1.01, too)
 cd bc20/bcc
 ../../.venv/bin/python scripts/prepare.py
 ../../.venv/bin/python ../../exhume/tools/gate.py check --all

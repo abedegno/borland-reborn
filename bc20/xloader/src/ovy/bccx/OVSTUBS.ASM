@@ -3,7 +3,7 @@
 ; overlay manager reads (the overlay's place in the overlay block, the sizes of its code and
 ; of its relocation table, the number of entries) and an entry per function others call: an
 ; int 3Fh that loads the overlay, then the function's offset in it.  The functions' entry
-; points (OV@name, STUBS.ASM) are these entries by selector.
+; points (OV@name, FARENTRY.ASM) are these entries by selector.
 ;
 ; Written once from the image.  TLINK's /o makes these itself, but not in Borland's entry
 ; order (../../../../bcc/docs/MODDING.md), so they are source here.

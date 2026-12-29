@@ -38,6 +38,7 @@
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 /* Descriptor-bank entry view: 22 bytes (the grow loop's stride); only the
    free-chain link at +10h, the same place as HeapNode.next_free, is used. */
 typedef struct HeapDescriptor HeapDescriptor;
@@ -99,7 +100,7 @@ fail:
 }
 
 /* Make room for 8 more descriptors than are tracked: pass 0 grows the table by 20,
-   pass 1 calls hook_26(-1) in banks 0-3 whose segment is nonzero (bank 4, the
+   pass 1 calls find_free_node(-1) in banks 0-3 whose segment is nonzero (bank 4, the
    discard bank, is skipped).  Five passes; passes 2 to 4 only recheck.  TLINK's
    version of the heap has no swap file and no flagged-handle pass. */
 unsigned int near pascal RH_PREPARE_DESCRIPTORS(void)
@@ -114,13 +115,13 @@ unsigned int near pascal RH_PREPARE_DESCRIPTORS(void)
         if(ACTIVE_HEAP.tracked_nodes+8>ACTIVE_HEAP.descriptor_count) {
             if(pass==0) RH_GROW_DESCRIPTORS(20);
             else if(pass==1) {
-                for(bank=0;bank<5;bank++) {
+                for(bank=0;bank<BANKS;bank++) {
                     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
                     _CX=HEAP_DESCRIPTOR_SEGMENTS[bank];
                     asm jcxz next;
                     _DS=_CX;
-                    if(bank==4) continue;
-                    ACTIVE_HEAP.hook_26(-1);
+                    if(bank==DISCARD_BANK) continue;
+                    ACTIVE_HEAP.find_free_node(-1);
                 next: ;
                 }
             }

@@ -1108,7 +1108,7 @@ static int near pascal STCVTB(unsigned int node,unsigned int mask)
 unsigned int far pascal STCVTC(register unsigned int node)
 {
     if(EXPR_W(node,EXPR_KIND)==TK_ARRAY) {
-        CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_FLAGS)|=0x100;
+        CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_FLAGS)|=CFLAG_ADDRESS_TAKEN;
         node=DECAY_TO_POINTER_HOOK(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET),node,
                         (int)TYPE_SC(EXPR_W(node,EXPR_TYPE),TYPE_PARAMS));
     }
@@ -1154,14 +1154,14 @@ unsigned int far pascal APPLY_BASED_POINTER_C(unsigned int node);
 #define KIND(n) (*(int far *)MK_FP(EXPR_POOL_SEG,(n)+2))
 #define FLAGS(n) EXPR_FLAGS[EXPR_W(n,EXPR_KIND)]
 #define RANK(n) KIND_INFO_TABLE[EXPR_W(n,EXPR_KIND)*4]
-/* Type-check operator op applied to left and right (right == 0 for a unary operator, in
-   which case other aliases node): insert the conversions, build the result node with
-   NEW_EXPR_NODE_HOOK and return it; on an error return STCVT8(), the error node.
-   TYPECHECK_OP_FLAGS[op] holds per-operator flag bits. The op meanings in the case
-   comments below are inferred from the code. match: some cases end in `return result;`,
-   others in `break;`, which reaches the same: the choice decides which ends the
-   compiler joins. `goto general` jumps to the shared tail that applies the usual
-   arithmetic conversions (the default case). */
+/* TYPECHECK_OPERATOR: type-check operator op applied to left and right (right == 0 for
+   a unary operator, in which case other aliases node): insert the conversions, build
+   the result node with NEW_EXPR_NODE_HOOK and return it; on an error return STCVT8(),
+   the error node. TYPECHECK_OP_FLAGS[op] holds per-operator flag bits. The op meanings
+   in the case comments below are inferred from the code. match: some cases end in
+   `return result;`, others in `break;`, which reaches the same: the choice decides
+   which ends the compiler joins. `goto general` jumps to the shared tail that applies
+   the usual arithmetic conversions (the default case). */
 unsigned int far pascal TYPECHECK_OPERATOR(int op,unsigned int left,unsigned int right)
 {
     register unsigned int node;
@@ -1253,7 +1253,7 @@ unsigned int far pascal TYPECHECK_OPERATOR(int op,unsigned int left,unsigned int
             EXPR_W(node,EXPR_TYPE)=EXPR_W(list,EXPR_TYPE)=EXPR_W(address,EXPR_TYPE);
             return node;
         } else {
-            if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL || EXPR_W(node,EXPR_OP)==EOP_LOCAL) CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_FLAGS)|=0x100;
+            if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL || EXPR_W(node,EXPR_OP)==EOP_LOCAL) CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_FLAGS)|=CFLAG_ADDRESS_TAKEN;
             return DECAY_TO_POINTER_HOOK(EXPR_W(node,EXPR_TYPE),node,0);
         }
     case EOP_NOT:    /* ! gives an int; - and ~ follow */

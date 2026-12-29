@@ -1,8 +1,7 @@
 /* target: RDOSPTR */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RDOSPTR (114B:000B..0025): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RDOSPTR.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RDOSPTR.C. */
 /* Role: run-time library. Entry points: RTL_DOS_CALL_PTR. */
 /* Overview: RTL_DOS_CALL_PTR calls any DOS function that takes a far
    pointer in DS:DX (roughly the C library's bdosptr, without AL).  Callers:
@@ -19,7 +18,7 @@
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
-extern int errno;                       /* DS:0000 */
+extern int errno;
 
 int far pascal RTL_DOS_CALL_PTR(int function,void far *pointer,int unused)
 {

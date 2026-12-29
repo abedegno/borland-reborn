@@ -1,8 +1,7 @@
 /* target: RSTRCHR */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RSTRCHR (1193:0009..0090): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RSTRCHR.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RSTRCHR.C. */
 /* Role: run-time library. Entry points: RTL_STRCHR, STRING_FIND_CHAR. */
 /* Overview: the C library's strchr (RTL_STRCHR) and strrchr
    (STRING_FIND_CHAR, despite its name the search from the end).  Both
@@ -48,7 +47,7 @@ high:
     asm dec ax
     asm pop ds
 }
-/* strrchr: returns a pointer to the last c in string, or 0. */
+/* strrchr: returns the last c in string, or 0. */
 char far * far pascal STRING_FIND_CHAR(char far *string,char c)
 {
     char far *p;

@@ -14,6 +14,7 @@
 /* Complete zero-build proposal for original resident0094:1399..1441.
    Current selected heap DS, observed node/control prefixes, no owned DATA. */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 extern unsigned long near pascal RH_ROUND_REQUEST(unsigned int request);
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);
@@ -30,7 +31,7 @@ void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request)
     node->size=needed;
     tail->key=node->key+needed;
     RHLINK(node,tail);
-    tail->flags=4;
+    tail->flags=NODE_FREE;
     if(tail->next==ACTIVE_HEAP.head)
         ACTIVE_HEAP.head=tail;
     ADD_FREE_NODE(tail);

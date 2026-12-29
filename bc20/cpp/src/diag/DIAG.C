@@ -1,11 +1,6 @@
 /* target: DIAG */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module DIAG (image 0x4DA1..0x5071, frame 04DAh): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/diag/DIAG.C), all 13 functions in
-   BCC's order, with one CPP.EXE edit (REPORT_DIAGNOSTIC_AT, marked).
-   One file: the two near statics APPEND_NAME_BYTE/APPEND_NAME_TEXT (image 0x4DA1,
-   0x4DC1) are reached by plain near calls from NAME_TEXT_COPY, and the far functions
-   call each other with `push cs; call near`. */
+/* The same file as bcc's src/diag/DIAG.C. "CPP.EXE:" marks what is different. */
 /* Role: diagnostic helpers (REPORT_DIAGNOSTIC_*, SKIP_TO_SYNC_TOKEN). Entry points:
    REPORT_DIAGNOSTIC_AT, REPORT_DIAGNOSTIC, REPORT_DIAGNOSTIC_LINE, REPORT_NAME_DIAGNOSTIC,
    REPORT_TOKEN_DIAGNOSTIC, REPORT_CURRENT_TOKEN, SKIP_TO_SYNC_TOKEN, SKIP_BRACE_GROUP,
@@ -33,16 +28,16 @@
    parsers: SKIP_TO_SYNC_TOKEN and SKIP_BRACE_GROUP. */
 #define S(n,o) AT_W(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define M(n,o) AT_W(MEMBER_SEGMENT,(unsigned int)(n)+(o))
-#define NAME(n) (*(struct C25Name far *)MK_FP(NAME_POOL_SEG,(n)))
+#define NAME(n) (*(struct NameRecord far *)MK_FP(NAME_POOL_SEG,(n)))
 
 /* Appends one byte to buffer; bytes beyond 511 are dropped. */
-static void near pascal APPEND_NAME_BYTE(unsigned char value,struct C25Buffer far *buffer)
+static void near pascal APPEND_NAME_BYTE(unsigned char value,struct NameBuffer far *buffer)
 {
     if(buffer->count<511)
         buffer->text[buffer->count++]=value;
 }
 /* Appends the 0-terminated text (without its 0) to buffer. */
-static void near pascal APPEND_NAME_TEXT(char far *text,struct C25Buffer far *buffer)
+static void near pascal APPEND_NAME_TEXT(char far *text,struct NameBuffer far *buffer)
 {
     unsigned char value;
     while((value=*text++)!=0)
@@ -67,9 +62,9 @@ void far pascal REPORT_DIAGNOSTIC_AT(register int code,long first,long second,
         NO_ERRORS_YET=0;
     if(!IN_ERROR_RECOVERY || code<10) {
         LOGICAL_LINE=line;
-        /* CPP.EXE edit: no "in function" name. BCC sets FUNCTION_NAME_TEXT here from
+        /* CPP.EXE: no "in function" name. BCC sets FUNCTION_NAME_TEXT here from
            BCC_TREE_SPECIAL (FORMAT_SYMBOL or SYMBOL_NAME_TEXT); CPP.EXE goes from the
-           LOGICAL_LINE store straight to the code<10 test (CPP 04DA:0084), but still saves
+           LOGICAL_LINE store straight to the code<10 test, but still saves
            and restores FUNCTION_NAME_TEXT around the call. */
         if(code<10)
             REPORT_FATAL(code,first,second);
@@ -83,12 +78,12 @@ void far pascal REPORT_DIAGNOSTIC_AT(register int code,long first,long second,
     DIAG_NAME_BUFFER.count=0;
 }
 
-/* Reports code at the current token's line and column. */
+/* Reports message code at the current line and column. */
 void far pascal REPORT_DIAGNOSTIC(int code,long first,long second)
 {
     REPORT_DIAGNOSTIC_AT(code,first,second,CURRENT_TOKEN_RECORD.location[1],CURRENT_TOKEN_RECORD.location[2]);
 }
-/* As REPORT_DIAGNOSTIC with column 0. */
+/* Reports message code at the current line, without a column. */
 void far pascal REPORT_DIAGNOSTIC_LINE(int code,long first,long second)
 {
     REPORT_DIAGNOSTIC_AT(code,first,second,CURRENT_TOKEN_RECORD.location[1],0);
@@ -100,12 +95,13 @@ void far pascal REPORT_NAME_DIAGNOSTIC(int code,unsigned int name)
 }
 /* Reports code at token's position; the argument is the identifier's name for an
    identifier token (kind 0x31), else the token's text from TOKEN_NAMES. */
-void far pascal REPORT_TOKEN_DIAGNOSTIC(struct C25Token far *token,int code)
+void far pascal REPORT_TOKEN_DIAGNOSTIC(struct TokenRecord far *token,int code)
 {
     REPORT_DIAGNOSTIC_AT(code,(long)NAME_TEXT_COPY(token->kind==0x31?token->name:TOKEN_NAMES[token->kind]),
         0L,token->location[1],token->location[2]);
 }
-void far pascal REPORT_CURRENT_TOKEN(int code)   /* Reports diagnostic code at the current token, naming the token in the message. */
+/* The same at the current token. */
+void far pascal REPORT_CURRENT_TOKEN(int code)
 {
     REPORT_TOKEN_DIAGNOSTIC(&CURRENT_TOKEN_RECORD,code);
 }
@@ -119,7 +115,7 @@ void far pascal SKIP_TO_SYNC_TOKEN(unsigned int token)
 /* Skips a function body or similar after an error: first tokens with TYPE_FLAGS bit
    0x1000, then, if a '{' follows, everything up to its matching '}' (or end of input,
    token 0). Sets IN_ERROR_RECOVERY, which stops REPORT_DIAGNOSTIC_AT from printing non-fatal
-   messages from then on; it is cleared elsewhere (INIT_PARSER). */
+   messages from then on; it is cleared elsewhere (INIT_PARSER, INLINEXP.C). */
 void far pascal SKIP_BRACE_GROUP(void)
 {
     register int nesting;

@@ -1,9 +1,8 @@
 ; /* target: LD2FLOAT */
 ; /* opts: /ml */
-; /* CPP.EXE module LD2FLOAT (10E7:0060..00D5): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LD2FLOAT.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LD2FLOAT.ASM.
 ;
-; RTL_LDOUBLE_TO_FLOAT, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; pascal (long double far *src, float far *dst): calls LDRNDFLT, rebias
 ; -3F80h; underflow gives 0.
 
@@ -36,7 +35,7 @@ RTL_LDOUBLE_TO_FLOAT	proc	far
 		lea	AX,[BP-0Ah]
 		push	AX
 		push	CS
-		call	near ptr $-78h	; near call to LDRNDFLT in another module (the BCC.EXE reconstruction writes it as bytes with a fixed displacement) (across sources: no fixup, a fixed displacement)
+		call	near ptr $-78h	; LDRNDFLT, in another module: a fixed displacement, no fixup
 		mov	BX,word ptr [BP-2]
 		mov	CL,0
 		shl	BX,1

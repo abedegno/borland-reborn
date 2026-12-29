@@ -17,13 +17,12 @@
 
 
 extern unsigned int far pascal PARSE_CONSTANT_EXPR(unsigned int);
-/* Parses an #if expression; 5 is probably the expected type, TK_INT.
-   Declared void, but it probably serves as the int-returning
-   EVAL_EXPRESSION hook: PARSE_CONSTANT_EXPR's result is left in AX for the
-   caller. */
+/* C_EVAL_PP_CONDITION: parses an #if expression; TK_INT is probably the expected type.
+   Declared void, but it probably serves as the int-returning EVAL_EXPRESSION hook:
+   PARSE_CONSTANT_EXPR's result is left in AX for the caller. */
 void far pascal C_EVAL_PP_CONDITION(void)
 {
-    PARSE_CONSTANT_EXPR(5);
+    PARSE_CONSTANT_EXPR(TK_INT);
     return;
 }
 
@@ -31,15 +30,14 @@ void far pascal C_EVAL_PP_CONDITION(void)
 extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 extern unsigned int far pascal LOOKUP_SYMBOL(unsigned int,unsigned int,unsigned char);
 extern void far pascal REPORT_PRAGMA_ERROR(unsigned int,char far *);
-/* Looks up the name in NAME_BUFFER.  Returns 0xFFFF if it is undefined
-   (reported), the symbol if it is a function (kind 18, TK_FUNCTION) and
-   either required is nonzero or the word at offset 5 of its type is
-   nonzero, else 0.  Offset 5 is TYPE_C_PARAMS, the parameter list in the C
-   front end's type layout (why a
-   nonempty list is wanted, the opposite of the C++ version, is not clear
-   from this code; probably "()" and "(void)" are stored differently).  The _AX lines reproduce the original's register use:
-   on the failing paths AX holds 0 (on the second one, probably the zero
-   word just tested). */
+/* C_FIND_FUNCTION: looks up the name in NAME_BUFFER. Returns 0xFFFF if it is undefined
+   (reported), the symbol if it is a function (kind TK_FUNCTION) and either required is
+   nonzero or the word at offset 5 of its type is nonzero, else 0. Offset 5 is
+   TYPE_C_PARAMS, the parameter list in the C front end's type layout (why a nonempty
+   list is wanted, the opposite of the C++ version, is not clear from this code;
+   probably "()" and "(void)" are stored differently). match: the _AX lines set the
+   result: on the failing paths AX holds 0 (on the second one, probably the zero word
+   just tested). */
 unsigned int far pascal C_FIND_FUNCTION(unsigned int required)
 {
     register unsigned int node=LOOKUP_SYMBOL(BCC_SYMBOL_CREATE(NAME_BUFFER,0),C_DECL_SCOPE,0);
@@ -50,5 +48,5 @@ unsigned int far pascal C_FIND_FUNCTION(unsigned int required)
     if(TYPE_B(CSYM_W(node,CSYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
         if(required!=0 || TYPE_W(CSYM_W(node,CSYM_TYPE),TYPE_C_PARAMS)!=0) return node;
     } else return 0;
-    /* The original also ends without a return on this path, with node still in AX. */
+    /* The path ends without a return, with node still in AX. */
 }

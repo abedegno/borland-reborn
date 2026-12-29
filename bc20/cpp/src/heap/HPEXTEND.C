@@ -1,10 +1,8 @@
 /* target: HPEXTEND */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPEXTEND (0054:0F91, image 0x14D1): source taken from the BCC.EXE
-   reconstruction (bc20/bcc/src/heap/HPEXTEND.C), with one CPP.EXE edit
-   (marked); compiled by Turbo C 2.01 (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HPEXTEND.C, with "CPP.EXE:" at the differences; compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: EXTEND_HEAP grows the heap by an amount and returns the new free
    node. Entry points: EXTEND_HEAP. */
 /* Overview: EXTEND_HEAP adds amount units at the top of the active bank:
@@ -21,7 +19,7 @@ extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 
-/* CPP.EXE edit: node is a register variable (SI) and amount stays on the
+/* CPP.EXE: node is a register variable (SI) and amount stays on the
    stack.  Turbo C 2.01 would put amount in DI by itself; volatile is a
    stand-in for whatever kept it out of a register in the original. */
 HeapNode near * near pascal EXTEND_HEAP(volatile unsigned int amount)

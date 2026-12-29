@@ -34,7 +34,7 @@ extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 #define REPORT_WARNING ADD_WARNING_LINE     /* as in RTL.H */
 #endif
 extern void far cdecl REPORT_WARNING(unsigned int,...);
-/* Reports error as an error in C++ and as a warning in C. */
+/* BCC_PARSE_DIAGNOSTIC: reports error as an error in C++ and as a warning in C. */
 static void near pascal BCC_PARSE_DIAGNOSTIC(register unsigned int error)
 {
     if(CPP_MODE) REPORT_CURRENT_TOKEN(error);
@@ -43,7 +43,7 @@ static void near pascal BCC_PARSE_DIAGNOSTIC(register unsigned int error)
 
 
 extern void far cdecl REPORT_ERROR(unsigned int);
-/* Reports error, at the current token in C++. */
+/* BCC_NODE_ERROR: reports error, at the current token in C++. */
 static void near pascal BCC_NODE_ERROR(register unsigned int error)
 {
     if (CPP_MODE!=0) REPORT_CURRENT_TOKEN(error);
@@ -52,8 +52,8 @@ static void near pascal BCC_NODE_ERROR(register unsigned int error)
 
 
 extern int far pascal STRING_COMPARE(char far *,char far *);
-/* Comparison function for the binary search of ASM_KEYWORD_TABLE: entry
-   points at a table entry whose first word is the keyword text. */
+/* BCC_NAME_COMPARE: comparison function for the binary search of ASM_KEYWORD_TABLE:
+   entry points at a table entry whose first word is the keyword text. */
 int far pascal BCC_NAME_COMPARE(char far *name,char near * far *entry)
 {
     return STRING_COMPARE(name,*entry);
@@ -75,27 +75,26 @@ extern void far pascal LEX_IDENTIFIER(int);
 extern int far pascal CLASSIFY_IDENTIFIER(void);
 extern void far * far pascal BCC_BINARY_SEARCH(char far *,void far *,int,unsigned int,int (far pascal *)(char far *,char near * far *));
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-/* Scans one assembler token into the token text buffer (TOKEN_TEXT_BUFFER) and
-   returns its code.  Blanks are copied to the statement as a separator,
-   comments skipped.  A name is first offered to CLASSIFY_IDENTIFIER, so
-   macros expand inside asm (an expansion is rescanned); a mnemonic or
-   register gives its table token and leaves its flags in
-   ASM_MNEMONIC_FLAGS.  Numbers keep their assembler form; a C hex number
-   0x.. is rewritten with a trailing 'H'.  A character constant 'x' is a
-   number. */
+/* SCAN_ASM_TOKEN: scans one assembler token into the token text buffer
+   (TOKEN_TEXT_BUFFER) and returns its code. Blanks are copied to the statement as a
+   separator, comments skipped. A name is first offered to CLASSIFY_IDENTIFIER, so
+   macros expand inside asm (an expansion is rescanned); a mnemonic or register gives
+   its table token and leaves its flags in ASM_MNEMONIC_FLAGS. Numbers keep their
+   assembler form; a C hex number 0x.. is rewritten with a trailing 'H'. A character
+   constant 'x' is a number. */
 int far pascal SCAN_ASM_TOKEN(void)
 {
     register int next,hex;
     for(;;) {
-    int value;
+    int ch;
     TOKEN_PTR=TOKEN_TEXT_BUFFER;
-    value=GETBYTE;
+    ch=GETBYTE;
 dispatch:
-    SCAN_EMIT_FAR((char)value);
+    SCAN_EMIT_FAR((char)ch);
     hex=0;
-    switch(value) {
+    switch(ch) {
     case 9:case ' ':
-        LEX_SPECIAL_BODY((char)value);
+        LEX_SPECIAL_BODY((char)ch);
         break;
     case '{':return 5;
     case '}':return 6;
@@ -118,24 +117,24 @@ dispatch:
     case 'n':case 'o':case 'p':case 'q':case 'r':case 's':case 't':case 'u':case 'v':case 'w':case 'x':case 'y':case 'z': {
         struct Keyword far *entry;
         TOKEN_PTR=TOKEN_TEXT_BUFFER;
-        LEX_IDENTIFIER(value);
+        LEX_IDENTIFIER(ch);
         TOKEN_TEXT_BUFFER[NAME_LIMIT]=0;
-        if((value=CLASSIFY_IDENTIFIER())!=-2 && value!=-1) goto dispatch;
+        if((ch=CLASSIFY_IDENTIFIER())!=-2 && ch!=-1) goto dispatch;
         entry=BCC_BINARY_SEARCH(TOKEN_TEXT_BUFFER,ASM_KEYWORD_TABLE,245,4,ASM_KEYWORD_COMPARE_FUNC);
         if(entry) {ASM_MNEMONIC_FLAGS=entry->flags;return entry->token;}
         return 49;
     }
     case '0':
-        value=GETBYTE;
-        if(value=='x' || value=='X') hex=1;
+        ch=GETBYTE;
+        if(ch=='x' || ch=='X') hex=1;
         else --INPUT_INDEX;
     case '1':case '2':case '3':case '4':case '5':case '6':case '7':case '8':case '9':
         for(;;) {
-            value=GETBYTE;
-            if(!(_CTYPE[value+1]&0x12)) break;
-            SCAN_EMIT_FAR((char)value);
+            ch=GETBYTE;
+            if(!(_CTYPE[ch+1]&0x12)) break;
+            SCAN_EMIT_FAR((char)ch);
         }
-        if(value=='.' || value=='h' || value=='H') SCAN_EMIT_FAR((char)value);
+        if(ch=='.' || ch=='h' || ch=='H') SCAN_EMIT_FAR((char)ch);
         else --INPUT_INDEX;
         if(hex) SCAN_EMIT_FAR('H');
         return 50;
@@ -146,7 +145,7 @@ dispatch:
     case '(':return 1;
     case '.':return 47;
     case '\'':
-        do {value=GETBYTE;SCAN_EMIT_FAR((char)value);} while(value!='\'');
+        do {ch=GETBYTE;SCAN_EMIT_FAR((char)ch);} while(ch!='\'');
         return 50;
     case 0xfb:
         break;
@@ -178,14 +177,13 @@ extern void far pascal EMIT_ASM_STATEMENT(unsigned int);
 extern void (far pascal *STREAM_HOOK)(unsigned int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : \
     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-/* Parses one asm statement, or a braced block of them.  phase: 0 at the
-   start, 1 inside asm { ... } (line ends are then crossed, with
-   directives handled through LEX_HASH, until the closing brace), 2 after
-   a single-line statement.  Each statement is checked through
-   BCC_LEX_TOKEN and PARSE_ASM_MNEMONIC / SCAN_ASM_OPERANDS while its text
-   is collected, then stored (see the file overview) unless an error
-   occurred earlier (NO_ERRORS_YET).  MACRO_MODE is set throughout so the
-   lexer helpers stop at line ends. */
+/* PARSE_ASM_STATEMENT: parses one asm statement, or a braced block of them. phase: 0 at
+   the start, 1 inside asm { ... } (line ends are then crossed, with directives handled
+   through LEX_HASH, until the closing brace), 2 after a single-line statement. Each
+   statement is checked through BCC_LEX_TOKEN and PARSE_ASM_MNEMONIC / SCAN_ASM_OPERANDS
+   while its text is collected, then stored (see the file overview) unless an error
+   occurred earlier (NO_ERRORS_YET). MACRO_MODE is set throughout so the lexer helpers
+   stop at line ends. */
 void far pascal PARSE_ASM_STATEMENT(void)
 {
     register int phase;
@@ -195,7 +193,7 @@ void far pascal PARSE_ASM_STATEMENT(void)
     ASM_STATEMENT_FLAG=1;
     MACRO_MODE=1;
     {
-    unsigned int valid,parsed,value,copy;
+    unsigned int valid,parsed,ch,copy;
     for(;;) {
     valid=1;
 restart:
@@ -227,13 +225,13 @@ restart:
         goto restart;
     case 0x7C:
         if(phase==1) {
-            value=GETBYTE;
-            if(value==0x1A) {
+            ch=GETBYTE;
+            if(ch==0x1A) {
                 REPORT_ERROR(MSG_COMPOUND_STATEMENT);
                 phase=0;
                 break;
             }
-            LEX_HASH((char)value);
+            LEX_HASH((char)ch);
             TOKEN_LINE=CURRENT_LINE;
             TOKEN_LENGTH=(unsigned int)INPUT_POSITION()-(unsigned int)TOKEN_POSITION+1;
             TOKEN_FILE_NODE=LEX_FILE_SERIAL_NODE;
@@ -257,8 +255,8 @@ restart:
                 APPEND_BLOCK_CHAIN(BCC_PARSE_BUFFER,
                     NEW_ASM_STATEMENT_BLOCK(ASM_STATEMENT_BUFFER,valid,TOKEN_FILE_NODE,TOKEN_LINE),LOOP_NEST_FACTOR);
             else {
-                value=STRING_LENGTH(ASM_STATEMENT_BUFFER);
-                copy=POOL_ALLOC(&STRING_POOL_SEG,value+2);
+                ch=STRING_LENGTH(ASM_STATEMENT_BUFFER);
+                copy=POOL_ALLOC(&STRING_POOL_SEG,ch+2);
                 STREAM_HOOK(DATA_SEGMENT_ID);
                 STRING_COPY(MK_FP(STRING_POOL_SEG,copy),ASM_STATEMENT_BUFFER);
                 EMIT_ASM_STATEMENT(copy);
@@ -283,13 +281,12 @@ static int near pascal SCAN_ASM_OPERANDS(void);
 extern int far pascal SCAN_ASM_TOKEN(void);
 static void near pascal BCC_LEX_ADVANCE(void);
 extern void (far pascal *ASM_INSTRUCTION_HOOK)(unsigned int);
-/* Reads a mnemonic with any prefix (tokens 0x7E to 0x80 add flags 0x100
-   to 0x400, probably rep and segment-override forms).  Inside a function,
-   when the token after the mnemonic is a name or one of the keyword
-   classes listed, the instruction goes to ASM_INSTRUCTION_HOOK instead
-   (probably jumps to C labels, which the compiler must resolve itself);
-   then 0 is returned.  Otherwise the mnemonic is copied
-   to the statement and 1 is returned. */
+/* PARSE_ASM_MNEMONIC: reads a mnemonic with any prefix (tokens 0x7E to 0x80 add flags
+   0x100 to 0x400, probably rep and segment-override forms). Inside a function, when the
+   token after the mnemonic is a name or one of the keyword classes listed, the
+   instruction goes to ASM_INSTRUCTION_HOOK instead (probably jumps to C labels, which
+   the compiler must resolve itself); then 0 is returned. Otherwise the mnemonic is
+   copied to the statement and 1 is returned. */
 static int near pascal PARSE_ASM_MNEMONIC(void)
 {
     register int token;
@@ -344,10 +341,10 @@ extern unsigned int far pascal RTL_TOUPPER(int);
 extern int far pascal COMPARE_NAME(char far *,char far *);
 extern void (far pascal *ASM_IDENTIFIER_HOOK)(void);
 extern int (far pascal *ASM_TOKEN_2F_HOOK)(void);
-/* Copies operands to the statement text up to the end of the statement.
-   Returns 1 if it ended at '}' (end of an asm block), 0 at a line end or
-   ';'.  A register name (token 0x7A) is looked up as "_XX" in PSEUDO_REGISTER_TABLE
-   (the pseudo-register symbols) to mark the register used. */
+/* SCAN_ASM_OPERANDS: copies operands to the statement text up to the end of the
+   statement. Returns 1 if it ended at '}' (end of an asm block), 0 at a line end or
+   ';'. A register name (token 0x7A) is looked up as "_XX" in PSEUDO_REGISTER_TABLE (the
+   pseudo-register symbols) to mark the register used. */
 static int near pascal SCAN_ASM_OPERANDS(void)
 {
     register struct PseudoRegister near *entry;
@@ -395,13 +392,11 @@ static int near pascal SCAN_ASM_OPERANDS(void)
 }
 
 
-/* context-helper-sparse-switch: 0x5A 0x238 78 */
-/* Classifies the first token of a statement: 0x7C (end of line), 5 or 6
-   ('{', '}') are returned as they are; otherwise 1 for an instruction
-   needing no further check, 2 for a mnemonic whose operands are checked
-   by PARSE_ASM_MNEMONIC, 3 for anything unknown, 4 for a '.' directive.
-   Token 0x7D (probably a label or prefix) is copied first.  Token 0x75
-   marks a group of registers used (mask 0x1055). */
+/* BCC_LEX_TOKEN: classifies the first token of a statement: 0x7C (end of line), 5 or 6
+   ('{', '}') are returned as they are; otherwise 1 for an instruction needing no
+   further check, 2 for a mnemonic whose operands are checked by PARSE_ASM_MNEMONIC, 3
+   for anything unknown, 4 for a '.' directive. Token 0x7D (probably a label or prefix)
+   is copied first. Token 0x75 marks a group of registers used (mask 0x1055). */
 static int near pascal BCC_LEX_TOKEN(void)
 {
     char separator=9;
@@ -443,7 +438,7 @@ static int near pascal BCC_LEX_TOKEN(void)
 
 
 /* Direct same-overlay entry has its own address, distinct from the FBOV stub. */
-/* Appends the current asm token's text (TOKEN_TEXT_BUFFER) to the statement. */
+/* BCC_LEX_ADVANCE: appends the current asm token's text (TOKEN_TEXT_BUFFER) to the statement. */
 static void near pascal BCC_LEX_ADVANCE(void)
 {
     register char near *cursor;
@@ -455,20 +450,20 @@ static void near pascal BCC_LEX_ADVANCE(void)
 }
 
 
-/* Appends one character to ASM_STATEMENT_BUFFER (at most 0x1E0
-   characters).  Overflow is reported once the closing 0 is appended. */
-void far pascal BCC_LEX_SPECIAL(char value)
+/* BCC_LEX_SPECIAL: appends one character to ASM_STATEMENT_BUFFER (at most 0x1E0
+   characters). Overflow is reported once the closing 0 is appended. */
+void far pascal BCC_LEX_SPECIAL(char ch)
 {
     if((unsigned int)ASM_STATEMENT_CURSOR<(unsigned int)(ASM_STATEMENT_BUFFER+0x1E0)) {
-        *ASM_STATEMENT_CURSOR=value;
+        *ASM_STATEMENT_CURSOR=ch;
         ASM_STATEMENT_CURSOR++;
-    } else if(value==0) BCC_NODE_ERROR(MSG_ASSEMBLER_STATEMENT);
+    } else if(ch==0) BCC_NODE_ERROR(MSG_ASSEMBLER_STATEMENT);
 }
 
 
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : \
     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
-/* Skips the rest of an asm statement: up to a line end or ';' (left
+/* BCC_LEX_SKIP: skips the rest of an asm statement: up to a line end or ';' (left
    consumed), stepping over quoted text and comments. */
 void far pascal BCC_LEX_SKIP(void)
 {

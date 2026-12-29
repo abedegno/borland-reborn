@@ -1,15 +1,14 @@
 ; /* target: OVREXMEM */
 ; /* opts: /ml */
-; /* CPP.EXE module OVREXMEM (image 2AFE..314F, 0054:25BE..0054:2C0F): source taken
-;    from the BCC.EXE reconstruction (bc20/bcc/src/overlay/OVREXMEM.ASM)
-;    with three edits marked "CPP.EXE edit": __OVRGROUP and HEAP_PROGRAM_DS are
+; /* The same file as bcc's src/overlay/OVREXMEM.ASM
+;    with three edits marked "CPP.EXE:": __OVRGROUP and HEAP_PROGRAM_DS are
 ;    defined here (BCC: OVRMGR.ASM, which CPP.EXE lacks), BCC's two empty retf stubs
 ;    after MOVE_EXTENDED_MEMORY become one retf before the last stub, and the
 ;    owner-tag byte is named (BCC wrote its address).  The 4-digit addresses in the
 ;    line comments are CPP.EXE offsets in the heap frame 0054h (0054:xxxx); "image"
 ;    marks a CPP.EXE image offset.  The local labels, routine comments and data
 ;    names are the BCC file's (back-ported there from the protected-mode rebuilds
-;    in bc20/xloader/src/ovy: bccx/M00_05.ASM, bccx/OVRDATA.INC and
+;    in bc20/xloader/src/ovy: bccx/OVREXMEM.ASM, bccx/OVRDATA.INC and
 ;    tlinkx/OVREXMEM.ASM; see the BCC file for where real mode differs). */
 ;
 ; Hand-written assembly: BCC's overlay manager's EMS and extended-memory support,
@@ -19,7 +18,7 @@
 ; BCC it is part of the same library as OVRMGR.  In CPP.EXE the heap's EMS and
 ; extended-memory banks (EMSBANK.C, EMSINIT.C, EXTBANK.C, EXTINIT.C) and the
 ; release functions in HPEMSREL.C and HPEXTREL.C call it, HEAPMAIN.C, HPEVICT.C and
-; RHAPI.C call RH_DISPATCH_NODE, RHAPI.C REGISTER_FAR_CALLBACK, POOLS.C RESIZE_POOL_BLOCK
+; RHAPI.C call CALL_NODE_CALLBACK, RHAPI.C REGISTER_FAR_CALLBACK, POOLS.C RESIZE_POOL_BLOCK
 ; and MEMINIT.C FIX_HEAP_NODE_LOW.  It ends with the mode stubs that call
 ; CHANGE_HEAP_NODE_MODE.
 ;
@@ -38,7 +37,7 @@
 ;   29E8  MOVE_EXTENDED_MEMORY: move DI:SI bytes from DX:AX to CX:BX (linear) by XMS
 ;         function 0Bh or int 15h/87h; carry set on error
 ;   2A95  CALLBACK_TABLE_SEG (callback-table segment) and CALLBACK_TABLE_PTR_SEG (CS)
-;   2A99  RH_DISPATCH_NODE: calls far table[node->callback_index]
+;   2A99  CALL_NODE_CALLBACK: calls far table[node->callback_index]
 ;   2AB4  REGISTER_FAR_CALLBACK: register a far callback and return its index (up to 64)
 ;   2B7F/2B96  NODE_MODE_SHIM_SIZED/NODE_MODE_SHIM: into
 ;         CHANGE_HEAP_NODE_MODE(mode, mask, ptr[, size])
@@ -104,7 +103,7 @@ _BSS		ends
 		extrn	BCC_SEG_50:far
 		extrn	BCC_SEG_46:far
 _DATA		segment word public 'DATA'
-		extrn	HEAP_DEFAULT_OWNER_TAG:byte	; CPP.EXE edit: BCC wrote es:[6C0h] (its address)
+		extrn	HEAP_DEFAULT_OWNER_TAG:byte	; CPP.EXE: BCC wrote es:[6C0h] (its address)
 _DATA		ends
 		.186
 CODE2		segment byte public 'CODE'
@@ -116,7 +115,7 @@ CODE2		segment byte public 'CODE'
 		public	CLAIM_EXTENDED_MEMORY
 		public	OVR_RELEASE_EXT_MEMORY
 		public	MOVE_EXTENDED_MEMORY
-		public	RH_DISPATCH_NODE
+		public	CALL_NODE_CALLBACK
 		public	REGISTER_FAR_CALLBACK
 		public	RESIZE_POOL_BLOCK
 		public	FIX_HEAP_NODE_LOW
@@ -124,7 +123,7 @@ CODE2		segment byte public 'CODE'
 		public	__OVRGROUP
 		public	CALLBACK_TABLE_PTR_SEG	; link: HEAPMAIN.C stores CS here
 		public	HEAP_PROGRAM_DS
-; CPP.EXE edit: CPP.EXE has no overlay manager (OVRMGR.ASM), and the two words BCC
+; CPP.EXE: CPP.EXE has no overlay manager (OVRMGR.ASM), and the two words BCC
 ; keeps there sit here, in front of EMM_NAME (image 2AFE: 1B2Dh and 122Ah, both
 ; relocated; every cs:__OVRGROUP / cs:HEAP_PROGRAM_DS in the heap frame reads them).
 __OVRGROUP	dw	seg BCC_SEG_46		; the overlay data segment (CPP: the far data segment)
@@ -703,7 +702,7 @@ MOVE_EXTENDED_MEMORY:
 		pop	ds		; 2A93
 		ret		; 2A94
 
-; CPP.EXE edit: BCC's two empty retf stubs (BCC.EXE 445B, 445C, after
+; CPP.EXE: BCC's two empty retf stubs (BCC.EXE 445B, 445C, after
 ; MOVE_EXTENDED_MEMORY) are not here; CPP.EXE has one retf, in front of the last
 ; stub (2C09, image 3149).
 CALLBACK_TABLE_SEG	dw	0		; 2A95: segment of the callback table (REGISTER_FAR_CALLBACK),
@@ -712,11 +711,11 @@ CALLBACK_TABLE_PTR_SEG	dw	0		; 2A97: CS, stored at start-up (INIT_MAIN_HEAP, 1F1
 					; cs:2A95 can be passed as a far pointer
 
 ; ---------------------------------------------------------------------------
-; 2A99 RH_DISPATCH_NODE(node, ...): near.  Takes its own return address off and
+; 2A99 CALL_NODE_CALLBACK(node, ...): near.  Takes its own return address off and
 ; puts it in place of the node argument, the word 8 bytes up, then calls far the
 ; callback that the node's byte at 12h numbers, leaving the other arguments for
 ; it.  The callback's own return then goes back to our caller.
-RH_DISPATCH_NODE:
+CALL_NODE_CALLBACK:
 		pop	ax		; 2A99
 		mov	bx, sp		; 2A9A
 		xchg	word ptr ss:[bx+8], ax		; 2A9C: AX = node
@@ -852,7 +851,7 @@ NODE_MODE_SHIM:
 ; Mode bits are set where they are in mask; the ones in mask but not in mode are
 ; cleared.  1000h resizes, 8 and 10h fix the block at the low or high end.  Only
 ; RESIZE_POOL_BLOCK and FIX_HEAP_NODE_LOW are public here; the other names are
-; BCCX's (M00_05.ASM) and are local labels.
+; BCCX's (bccx/OVREXMEM.ASM) and are local labels.
 RESIZE_POOL_BLOCK:			; (handle, size): resize
 		mov	dx, 1000h		; 2BAE
 		mov	ax, dx		; 2BB1
@@ -906,7 +905,7 @@ HEAP_MODE_CLEAR_BIT6:			; (handle)
 		mov	ax, 40h		; 2C04
 		jmp	NODE_MODE_SHIM		; 2C07
 EMPTY_FAR_STUB:
-		retf			; CPP.EXE edit: empty far stub (2C09, image 3149)
+		retf			; CPP.EXE: empty far stub (2C09, image 3149)
 FREE_HANDLE_BLOCK_JUMP:
 		jmp	far ptr FREE_HANDLE_BLOCK		; 2C0A
 

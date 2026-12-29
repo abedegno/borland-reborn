@@ -1,24 +1,22 @@
 /* target: HPTAGS */
 /* opts: -mm -G -O -Z -p -B -TjNOSMART -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPTAGS (image 0x1F26..0x1F91, 0054:19E6..0054:1A51): the owner tags,
-   from three files of the BCC.EXE reconstruction (bc20/bcc/src/heap/
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The owner tags,
+   from three files of bcc (bc20/bcc/src/heap/
    OWNERTAG.C, HPDEFTAG.C and HPOWNTAG.C), in BCC's order and kept as one source here.
    Nothing in CPP.EXE tells whether they were one file or three (no far call between
-   them).  The empty stub in front (image 0x1F21) is HPSTUBAP.C.  FREE_OWNER_TAG (the
+   them).  The empty stub in front is HPSTUBAP.C.  FREE_OWNER_TAG (the
    rest of BCC's HPOWNTAG.C) and the two handle queries that follow in BCC (HPHSIZE.C
    and HPINBNK5.C), image 0x1F91..0x201C, are a separate module compiled by Turbo C
-   2.01: see HPHSIZE.C.  CRLF line ends, for CPPHEAP.H's sake.  "image" marks a CPP.EXE
+   2.01: see HPHSIZE.C.    "image" marks a CPP.EXE
    image offset, 0054:xxxx a CPP.EXE address in the heap frame. */
-/* Compiler: Borland C++ 2.0, not Turbo C 2.01.  Turbo C 2.01 (tried,
-   the functions as huge pascal) leaves out push bp; mov bp,sp in GET_DEFAULT_OWNER_TAG
-   and ALLOCATE_OWNER_TAG (no arguments, no locals), which CPP.EXE has (image 1F3A,
-   1F49), and it cannot pass -TjNOSMART to TASM.
-   Built with -TjNOSMART: ALLOCATE_OWNER_TAG's two leas of a global stay leas
-   (0054:1A14, 0054:1A18), which TASM's smart mode turns into mov.  The asm references to
-   OWNER_TAG_BITMAP name DGROUP: so that their fixups are DGROUP-relative (the
-   bytes are the same either way; without DGROUP: verify.py takes the variable as a
-   far one whose segment half is never referenced). */
+/* Compiler: Borland C++ 2.0, not Turbo C 2.01. Turbo C 2.01 (tried, the functions as huge pascal)
+   leaves out push bp; mov bp,sp in GET_DEFAULT_OWNER_TAG and ALLOCATE_OWNER_TAG (no arguments, no
+   locals), which CPP.EXE has, and it cannot pass -TjNOSMART to TASM. Built with -TjNOSMART:
+   ALLOCATE_OWNER_TAG's two leas of a global stay leas, which TASM's smart mode turns into mov. The
+   asm references to OWNER_TAG_BITMAP name DGROUP: so that their fixups are DGROUP-relative (the
+   bytes are the same either way; without DGROUP: verify.py takes the variable as a far one whose
+   segment half is never referenced). */
 #include <dos.h>
 #include "CPPHEAP.H"
 extern unsigned char HEAP_DEFAULT_OWNER_TAG;    /* DATA.H's (LF, which Turbo C 2.01 -B cannot read) */
@@ -111,5 +109,5 @@ found:
     return _AL;     /* documented pseudo-register read */
 }
 
-/* link: FREE_OWNER_TAG (image 0x1F91) is in HPHSIZE.C in CPP.EXE: see the note there. */
+/* link: FREE_OWNER_TAG is in HPHSIZE.C in CPP.EXE: see the note there. */
 

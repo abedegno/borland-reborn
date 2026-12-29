@@ -1,10 +1,8 @@
 /* target: RHLINK */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module RHLINK (0054:0450, image 0x990): source taken unchanged from the
-   BCC.EXE reconstruction (bc20/bcc/src/heap/RHLINK.C); compiled by
-   Turbo C 2.01 (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/RHLINK.C; compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: inserts a node into the active bank's address-ordered node
    chain. */
 /* Overview: RHLINK inserts node into the active bank's address-ordered node

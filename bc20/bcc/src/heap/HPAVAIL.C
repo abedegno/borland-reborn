@@ -8,7 +8,7 @@
    total size of nodes flagged 400h (probably overlay code) and overlay_reserve the
    reserve kept for them (SET_MEMORY_LIMIT).  While they use less than the
    reserve, the shortfall is held back from other allocations and bank_flags &
-   40h is set; an allocation for a 400h node (bank_flags & 1, set by
+   40h is set; an allocation for a NODE_OVERLAY node (bank_flags & 1, set by
    ALLOC_BANK0_NODE) may use it all. */
 #include "RHHEAP.H"
 unsigned int near pascal RH_AVAILABLE_SPACE(void)   /* Returns the active bank's free space in units, less any reserve held back for 400h nodes. */

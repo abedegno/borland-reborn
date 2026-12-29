@@ -29,6 +29,7 @@ def role(path):
     if m: return m.group(1).strip().rstrip('.') + '.'
     text = re.sub(r'^\s*CPP\.EXE module .*?\.\s+(?=[A-Z])', '', text, count=1)
     text = re.sub(r'^.*?its code is the same in both programs\.\s*', '', text, count=1)
+    text = re.sub(r"^\s*The same file as bcc's src/\S+\.(?:C|ASM)[^.]*\.\s*", '', text, count=1)
     m = re.match(r'(.*?\.)(\s|$)', text.strip())
     return (m.group(1) if m else text[:160]).strip()
 def compiler(path):

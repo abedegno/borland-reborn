@@ -1,11 +1,13 @@
 ; /* target: LDRNDDBL */
 ; /* opts: /ml */
-; /* CPP.EXE module LDRNDDBL (10E7:00D5..012B): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LDRNDDBL.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LDRNDDBL.ASM.
 ;
-; RTL_LDOUBLE_ROUND_TO_DOUBLE, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; pascal: round a temp real to double precision (nearest even), in place;
 ; retf 4.
+;
+; bug: `sub BX,BX` clears the carry of `add AX,4` before the adc's, so when the 13 bits above the cut are
+; all ones, rounding up only clears them: the constant 0.0018262 is stored as 0.00182619999999822.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

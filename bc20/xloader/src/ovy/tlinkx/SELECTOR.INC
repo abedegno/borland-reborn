@@ -70,7 +70,7 @@ SET_NODE_INFO	label	far	; image 0E565
 	org	1928h
 PM_0E758	label	far
 	org	1C30h
-HANDLE_IN_BANK_5	label	far	; image 0EA60
+HANDLE_IS_DISCARDED	label	far	; image 0EA60
 	org	1C62h
 INIT_HEAP	label	far	; image 0EA92
 	org	1CEDh

@@ -8,16 +8,15 @@
    C_GLOBAL_SCOPE / C_FUNCTION_SCOPE) and the C++ front end (STMTCPP.C,
    DECLSPEC.C and the rest).  The driver (OPTIONS.C) calls
    COMPILE_C_SOURCE for a C compile.  The order is:
-     COMPILE_C_SOURCE -> BEGIN_SOURCE_FILE -> INIT_COMPILER_TABLES
-       (pools, keyword names, pseudo-register symbols _AX.., intrinsics),
-       then TRY_PCH_LOAD and BCC_STATEMENT_MAIN, which parses the file;
-     C_BEGIN_OUTPUT (called through BEGIN_BACKEND_OUTPUT_HOOK from
-       several places: BCC_STATEMENT_MAIN, some directive and macro paths in
-       src/preproc, and the driver at the end) opens the back end: segment names, the code, data and BSS segments, the
-       dependency records, and a few types and symbols the parser needs;
-     C_END_COMPILE -> SCAN_FILE_SYMBOLS_C reports unused and undefined
-       names and reserves storage for tentative definitions, then shuts the
-       back end down and frees the compile's memory.
+     COMPILE_C_SOURCE -> BEGIN_SOURCE_FILE -> INIT_COMPILER_TABLES (pools, keyword
+       names, pseudo-register symbols _AX.., intrinsics), then TRY_PCH_LOAD and
+       BCC_STATEMENT_MAIN, which parses the file; C_BEGIN_OUTPUT (called through
+       BEGIN_BACKEND_OUTPUT_HOOK from several places: BCC_STATEMENT_MAIN, some directive
+       and macro paths in src/preproc, and the driver at the end) opens the back end:
+       segment names, the code, data and BSS segments, the dependency records, and a few
+       types and symbols the parser needs; C_END_COMPILE -> SCAN_FILE_SYMBOLS_C reports
+       unused and undefined names and reserves storage for tentative definitions, then
+       shuts the back end down and frees the compile's memory.
    SESSION_PHASE tracks progress: 1 after the source is open, 2 once the
    back end has been started (C_BEGIN_OUTPUT returns at once if it
    is already 2).  The C++ front end has its own scan, CHECK_FILE_SYMBOLS
@@ -27,6 +26,7 @@
 #include "DATA.H"
 #include "SYMCLASS.H"
 #include "KIND.H"
+#include "TOKEN.H"
 #include "MSG.H"
 #include "IDE.H"
 #ifdef IDE
@@ -39,10 +39,10 @@ extern struct OutputHooks  OBJ_RECORD_HOOK,C_FRONTEND_HOOK_TABLE;
 extern void far pascal TRY_PCH_LOAD(void);
 extern void far pascal BCC_STATEMENT_MAIN(void);
 static void near pascal BEGIN_SOURCE_FILE(char far *);
-/* Entry point of the C front end for one source file (name is its path):
-   installs the C front end's hook table into OBJ_RECORD_HOOK, opens the
-   file and initialises every table, loads a precompiled header if one
-   applies, then parses the whole file. */
+/* COMPILE_C_SOURCE: entry point of the C front end for one source file (name is its
+   path): installs the C front end's hook table into OBJ_RECORD_HOOK, opens the file and
+   initialises every table, loads a precompiled header if one applies, then parses the
+   whole file. */
 void far pascal COMPILE_C_SOURCE(char far *name)
 {
     OBJ_RECORD_HOOK=C_FRONTEND_HOOK_TABLE;
@@ -60,7 +60,7 @@ extern void far pascal SHUT_DOWN_BACKEND(unsigned int);
 extern void far pascal FREE_TAG_NODES(unsigned int);
 extern void far pascal FREE_OWNER_TAG(unsigned int);
 extern unsigned int far pascal RESTORE_MALLOC_POOL_MARK(void);
-/* End of a C compile.  status is the error count (0 means success).
+/* C_END_COMPILE: end of a C compile. status is the error count (0 means success).
    Records the lowest free heap seen (MIN_FREE_HEAP, for statistics),
    and on success makes sure the back end is open and runs the
    end-of-file symbol scan.  Then closes the back end if it was started
@@ -88,8 +88,6 @@ void far pascal C_END_COMPILE(unsigned int status)
 
 
 static void near pascal INIT_COMPILER_TABLES(void);
-/* This row holds two private near functions: D63F (row offset 009F)
-   and D897 (row offset 02F7, after D63F's switch table). */
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int NAME_POOL_SEG; extern unsigned int HASH_CHAIN_LINK_SEG;
 extern unsigned int DIAG_NAME_BUFFER;
 extern unsigned int near  NAME_HASH_TABLE[];
@@ -101,20 +99,19 @@ extern void (far pascal *DEFINE_SYMBOL_HERE_HOOK)(unsigned int);
 extern void (far pascal *RESERVE_BYTES_HOOK)(unsigned int);
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
 extern void far pascal RESERVE_ARRAY_STORAGE(unsigned int);
-/* End-of-file scan for the C front end.  Walks every name in the hash
-   table and every C symbol on it, and as a side effect relinks all those
-   symbols into one list headed by SCOPE_TAGS of C_GLOBAL_SCOPE.  By
-   symbol class (CSYM_CLASS):
-     11: a struct/union tag never defined: warning "undefined structure";
-      2: drops flag 0x800 on a symbol whose type has no size (probably
+/* SCAN_FILE_SYMBOLS_C: end-of-file scan for the C front end. Walks every name in the
+   hash table and every C symbol on it, and as a side effect relinks all those symbols
+   into one list headed by SCOPE_TAGS of C_GLOBAL_SCOPE. By symbol class (CSYM_CLASS):
+     SC_TAG: a struct/union tag never defined: warning "undefined structure"; SC_EXTERN:
+      drops CFLAG_TENTATIVE on a symbol whose type has no size (probably
          an extern array of unknown size);
-   3, 4: static names never used (flag 0x80 clear): "declared but never
-         used", then the same storage handling as class 1;
-      1: unless flag 0x20 says storage is already done: a used function
-         with no body is "undefined symbol"; otherwise the variable is a
-         tentative definition and gets its storage now (in BSS unless a
-         segment was chosen), with "size unknown or zero" if it has no
-         size.  Arrays with TYPE_PARAMS set go to RESERVE_ARRAY_STORAGE. */
+   SC_STATIC, SC_BLOCK_STATIC: static names never used: "declared but never used", then
+         the same storage handling as SC_GLOBAL;
+      SC_GLOBAL: unless CFLAG_HAS_DEFINITION says storage is already done: a used
+         function with no body is "undefined symbol"; otherwise the variable is a
+         tentative definition and gets its storage now (in BSS unless a segment was
+         chosen), with "size unknown or zero" if it has no size. Arrays with TYPE_PARAMS
+         set go to RESERVE_ARRAY_STORAGE. */
 static void near pascal SCAN_FILE_SYMBOLS_C(void)
 {
     unsigned int next;
@@ -139,24 +136,24 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                     }
                     break;
                 case SC_EXTERN:
-                    if(CSYM_W(record,CSYM_FLAGS)&0x800
+                    if(CSYM_W(record,CSYM_FLAGS)&CFLAG_TENTATIVE
                        && !SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE))
-                       /* Exception: the original also tests the high word the
-                          call leaves in DX (017E or ax,ax ... 0185 or dx,dx); no
-                          long, far or huge return type gives that pair of tests. */
+                       /* Exception: the high word that the call leaves in DX is tested
+                          as well; no long, far or huge return type gives that pair of
+                          tests. */
                        && !_DX)
-                        CSYM_W(record,CSYM_FLAGS)&=~0x800;
+                        CSYM_W(record,CSYM_FLAGS)&=~CFLAG_TENTATIVE;
                     break;
                 case SC_STATIC: case SC_BLOCK_STATIC:
-                    if(!(CSYM_W(record,CSYM_FLAGS)&0x80)) {
+                    if(!(CSYM_W(record,CSYM_FLAGS)&CFLAG_USED)) {
                         DIAG_NAME_BUFFER=0;
                         REPORT_WARNING(MSG_DECLARED_BUT_NEVER,NAME_TEXT_COPY(CSYM_W(record,CSYM_NAME)));
                     }
                     /* fall through */
                 case SC_GLOBAL:
-                    if(CSYM_W(record,CSYM_FLAGS)&0x20) break;
+                    if(CSYM_W(record,CSYM_FLAGS)&CFLAG_HAS_DEFINITION) break;
                     if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
-                        if(CSYM_W(record,CSYM_FLAGS)&0x80) {
+                        if(CSYM_W(record,CSYM_FLAGS)&CFLAG_USED) {
                             DIAG_NAME_BUFFER=0;
                             REPORT_ERROR(MSG_UNDEFINED_SYMBOL,NAME_TEXT_COPY(CSYM_W(record,CSYM_NAME)));
                         }
@@ -190,12 +187,11 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern unsigned int far pascal OPEN_SOURCE_FILE(char far *);
 extern void far pascal RECORD_SOURCE_NAME(void);
 extern void far pascal DEFINE_COMMAND_LINE_MACROS(void);
-/* Prepares a C compile of the file name: resets error state
-   (NO_ERRORS_YET=1 means no error yet), initialises the tables, the lexer
-   and the precompiled-header state, copies the name into the string
-   pool as CURRENT_FILE_NAME, opens the file (a fatal error if it cannot
-   be opened), records its name for the dependency list and defines the
-   -D macros from the command line. */
+/* BEGIN_SOURCE_FILE: prepares a C compile of the file name: resets error state
+   (NO_ERRORS_YET=1 means no error yet), initialises the tables, the lexer and the
+   precompiled-header state, copies the name into the string pool as CURRENT_FILE_NAME,
+   opens the file (a fatal error if it cannot be opened), records its name for the
+   dependency list and defines the -D macros from the command line. */
 static void near pascal BEGIN_SOURCE_FILE(char far *name)
 {
 #ifdef IDE
@@ -294,28 +290,27 @@ extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 extern unsigned int far pascal DECLARE_SYMBOL(unsigned int,unsigned int,unsigned char,unsigned int,unsigned int,unsigned int,unsigned int);
 extern void far pascal INIT_BACKEND(char far *);
 extern unsigned int far pascal DEFINE_SEGMENT(unsigned int,unsigned int,unsigned int,unsigned int);
-/* Starts the back end once per compile (no-op when SESSION_PHASE is
-   already 2).  Builds the types the C parser needs later
-   (IMPLICIT_FUNCTION_TYPE for calls to undeclared functions,
-   C_HELPER_FUNC_TYPE for run-time helpers), declares the internal symbol
-   for string literals (C_STRING_LITERAL_SYMBOL, named STR_S), initialises
-   the back end with the source file name, defines the code, data and BSS
-   segments (BSS shares the data segment unless BSS_SEGMENT_SEPARATE),
-   emits one dependency record per source file seen so far, and creates
-   the name "main" (MAIN_SYMBOL) so the parser can recognise it. */
+/* C_BEGIN_OUTPUT: starts the back end once per compile (no-op when SESSION_PHASE is
+   already 2). Builds the types the C parser needs later (IMPLICIT_FUNCTION_TYPE for
+   calls to undeclared functions, C_HELPER_FUNC_TYPE for run-time helpers), declares the
+   internal symbol for string literals (C_STRING_LITERAL_SYMBOL, named STR_S),
+   initialises the back end with the source file name, defines the code, data and BSS
+   segments (BSS shares the data segment unless BSS_SEGMENT_SEPARATE), emits one
+   dependency record per source file seen so far, and creates the name "main"
+   (MAIN_SYMBOL) so the parser can recognise it. */
 void far pascal C_BEGIN_OUTPUT(void)
 {
     register unsigned int entry;
     if(SESSION_PHASE==2)
         return;
-    BACKEND_MODE3_TYPE=MODE_HOOK(3);
+    BACKEND_MODE3_TYPE=MODE_HOOK(TK_SHORT);
     STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG,SOURCE_FILE_LIST+STRPOOL_SRCLIST_NAME));
     INIT_SEGMENT_NAMES(BCC_DEBUG_NAME);
     BACKEND_OUTPUT_BEGUN_FLAG=1;
-    IMPLICIT_FUNCTION_TYPE=BUILD_FUNCTION_TYPE(PLAIN_INT_TYPE,0,0,8);
-    C_HELPER_FUNC_TYPE=NEW_FUNCTION_TYPE(PLAIN_INT_TYPE,0,2,NEAR_HELPER_CALLS?0x40:1);
+    IMPLICIT_FUNCTION_TYPE=BUILD_FUNCTION_TYPE(PLAIN_INT_TYPE,0,0,FUNCF_NO_PROTOTYPE);
+    C_HELPER_FUNC_TYPE=NEW_FUNCTION_TYPE(PLAIN_INT_TYPE,0,CC_PASCAL,NEAR_HELPER_CALLS?FUNCF_NEAR:FUNCF_FAR);
     RTL_MEMSET(MK_FP(SCOPE_POOL_SEG,C_FUNCTION_SCOPE),0,8);
-    C_STRING_LITERAL_SYMBOL=DECLARE_SYMBOL(BCC_SYMBOL_CREATE(STR_S,0),C_FUNCTION_SCOPE,0,3,PLAIN_INT_TYPE,0,0xE4);
+    C_STRING_LITERAL_SYMBOL=DECLARE_SYMBOL(BCC_SYMBOL_CREATE(STR_S,0),C_FUNCTION_SCOPE,0,SC_STATIC,PLAIN_INT_TYPE,0,CFLAG_USED|CFLAG_ASSIGNED|CFLAG_HAS_DEFINITION|CFLAG_NEAR);
     SESSION_PHASE=2;
     STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG,SOURCE_FILE_LIST+STRPOOL_SRCLIST_NAME));
     INIT_BACKEND(BCC_DEBUG_NAME);
@@ -330,7 +325,7 @@ void far pascal C_BEGIN_OUTPUT(void)
         STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(STRING_POOL_SEG,entry+STRPOOL_SRCLIST_NAME));
         EMIT_DEPENDENCY_HOOK(BCC_DEBUG_NAME);
     }
-    MAIN_SYMBOL=BCC_SYMBOL_CREATE(STR_MAIN,0x31);
+    MAIN_SYMBOL=BCC_SYMBOL_CREATE(STR_MAIN,TOK_IDENT);
 }
 
 
@@ -367,7 +362,8 @@ extern void far pascal RESET_WARNINGS_TO_DEFAULT(void);
 extern void far pascal CLEAR_BACKEND_STATE(void);
 extern void far pascal INIT_LEXER_POOLS(void);
 #define BANK(name) (*(struct PoolBank near *)&(name))
-/* Clears and initialises everything the C front end keeps per compile:
+/* INIT_COMPILER_TABLES: clears and initialises everything the C front end keeps per
+   compile:
    the name hash table, the option set (SET_DEFAULT_OWNER_TAG), every record pool
    (types start from the fixed INITIAL_TYPE_POOL_IMAGE of 0x82 bytes holding
    the basic types), the pseudo-register symbols (_AX, _BX ... from
@@ -416,9 +412,9 @@ static void near pascal INIT_COMPILER_TABLES(void)
     BANK(POOL_HASH).used=BANK(POOL_HASH).capacity=1;
     BANK(POOL_HASH).extra=0;
     POOL_INIT(&BANK(POOL_HASH).segment,1);
-    /* Documented exception (undefined behaviour in standard C, predictable in
-       BC): the original's macro sets CURRENT_BANK_INDEX on every use of the bank,
-       storing it four times (0626, 063A, 064C, 0660). */
+    /* Documented exception (undefined behaviour in standard C, predictable in BC): the
+       macro sets CURRENT_BANK_INDEX on every use of the bank, so it is stored four
+       times. */
 #define CURRENT_BANK(i) TEXT_BANKS[CURRENT_BANK_INDEX=(i)]
     CURRENT_BANK(0).used=CURRENT_BANK(0).capacity=1;
     CURRENT_BANK(0).extra=0;
@@ -436,30 +432,29 @@ static void near pascal INIT_COMPILER_TABLES(void)
     BANK(SRCFILE_POOL_SEG).used=BANK(SRCFILE_POOL_SEG).capacity=2;
     BANK(SRCFILE_POOL_SEG).extra=0;
     POOL_INIT(&BANK(SRCFILE_POOL_SEG).segment,2);
-    /* Pseudo-register symbols: class 7, CSYM_OFFSET holds the register
-       number; 10 and 11 are _BP and _SP, remembered because the code
-       generator treats them specially. */
+    /* Pseudo-register symbols: CSYM_OFFSET holds the register number; 10 and 11 are _BP
+       and _SP, remembered because the code generator treats them specially. */
     if(!LANGUAGE_MODE) {
         for(token=PSEUDO_REGISTER_TABLE;token->name;token++) {
             symbol=BCC_SYMBOL_CREATE(token->name,0);
-            record=DECLARE_SYMBOL(symbol,C_GLOBAL_SCOPE,0,7,MODE_HOOK(token->type),0,0);
+            record=DECLARE_SYMBOL(symbol,C_GLOBAL_SCOPE,0,SC_PSEUDO_REG,MODE_HOOK(token->type),0,0);
             CSYM_W(record,CSYM_OFFSET)=token->flags;
             if(CSYM_W(record,CSYM_OFFSET)==10) PSEUDO_REG_BP_SYMBOL=record;
             else if(CSYM_W(record,CSYM_OFFSET)==11) PSEUDO_REG_SP_SYMBOL=record;
         }
     }
-    /* Intrinsics: memory models from 3 up (probably compact, large, huge)
-       have far data pointers, so pointer parameters become kind 15
-       (TK_FAR_PTR) instead of 13 (TK_NEAR_PTR). */
+    /* Intrinsics: memory models from 3 up (probably compact, large, huge) have far data
+       pointers, so pointer parameters become kind TK_FAR_PTR (TK_FAR_PTR) instead of 13
+       (TK_NEAR_PTR). */
     extended=OPTION_MEMORY_MODEL>=MM_COMPACT;
     for(entry=INTRINSIC_TABLE,number=0;entry->name;entry++,number++) {
         for(index=0;index<entry->count;index++) {
-            if(EXPR_FLAGS[(int)entry->parameters[index]]&0x14)
-                entry->parameters[index]=extended?15:13;
+            if(EXPR_FLAGS[(int)entry->parameters[index]]&POINTER_KIND)
+                entry->parameters[index]=extended?TK_FAR_PTR:TK_NEAR_PTR;
         }
-        record=DECLARE_SYMBOL(BCC_SYMBOL_CREATE(entry->name,0),C_GLOBAL_SCOPE,0,10,0,0,0);
-        if(EXPR_FLAGS[(int)entry->result]&0x14)
-            entry->result=extended?15:13;
+        record=DECLARE_SYMBOL(BCC_SYMBOL_CREATE(entry->name,0),C_GLOBAL_SCOPE,0,SC_INTRINSIC,0,0,0);
+        if(EXPR_FLAGS[(int)entry->result]&POINTER_KIND)
+            entry->result=extended?TK_FAR_PTR:TK_NEAR_PTR;
         CSYM_W(record,CSYM_OFFSET)=number;
     }
     FUNCTION_NAME_TEXT=0;
@@ -493,7 +488,7 @@ static void near pascal INIT_COMPILER_TABLES(void)
         for(number=KEYWORD_GROUPS[index].count;number;words++,number--)
             TOKEN_NAMES[words->token]=BCC_SYMBOL_CREATE(words->text,words->token);
     }
-    PLAIN_INT_TYPE=MODE_HOOK(5);
-    STRING_CHAR_TYPE=MODE_HOOK(UNSIGNED_CHAR?2:1);
+    PLAIN_INT_TYPE=MODE_HOOK(TK_INT);
+    STRING_CHAR_TYPE=MODE_HOOK(UNSIGNED_CHAR?TK_UCHAR:TK_CHAR);
 }
 #undef BANK

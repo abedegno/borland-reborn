@@ -1,9 +1,7 @@
 /* target: HPSPACE */
 /* opts: -mm -G -O -Z -p -r- -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPSPACE (0054:1B90, image 0x20D0): source taken from the BCC.EXE
-   reconstruction (bc20/bcc/src/heap/HPSPACE.C); with the CPP.EXE edits
-   marked "CPP.EXE edit".  Compiled by Borland C++ 2.0 (it is _loadds). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HPSPACE.C; with "CPP.EXE:" at the differences.  Compiled by Borland C++ 2.0 (it is _loadds). */
 /* Role: far-memory heap: HEAP_SPACE_BELOW_LIMIT returns the heap space still available
    below the limit. Entry points: HEAP_SPACE_BELOW_LIMIT. */
 /* Overview: far entry: how many bytes of bank 0 are free, as a long:
@@ -17,7 +15,7 @@
    the field offsets. */
 #include "CPPHEAP.H"
 
-/* CPP.EXE edit (image 0x20D0): only free_size is counted (mov ax,ds:[1Ah]);
+/* CPP.EXE: only free_size is counted (mov ax,ds:[1Ah]);
    CPP's ACTIVE_HEAP has no tracked_size/overlay_reserve to add and take off. */
 long far pascal _loadds HEAP_SPACE_BELOW_LIMIT(void)
 {

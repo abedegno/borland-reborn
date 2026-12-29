@@ -1,9 +1,7 @@
 /* target: TYPESIZE */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module TYPESIZE (image 0x4BA8..0x4DA1, frame 04BAh): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/types/TYPESIZE.C), with CPP.EXE's
-   edits marked "CPP.EXE edit". CPP.EXE has only some of its functions, in the same
-   order; left out here: MAKE_POINTER_TYPE. */
+/* The same file as bcc's src/types/TYPESIZE.C, without MAKE_POINTER_TYPE, which CPP.EXE does not
+   have. "CPP.EXE:" marks the other differences. */
 /* Role: type size and compatibility. Entry points: TYPES_COMPATIBLE, CPP_TYPE_ALIGNMENT,
    TYPE_SIZE. */
 /* Overview: basic questions about type records (TYPE_POOL, fields TYPE_*), asked by the
@@ -60,11 +58,11 @@ static unsigned char near pascal MATCHES_UNPROTOTYPED(register unsigned int type
     return 1;
 }
 
-/* TYPES_COMPATIBLE: returns 1 when first and second are compatible types (a null type
-   is compatible with anything). mode 0: const/volatile must match at every level; mode
-   1: the top-level qualifiers are ignored but inner levels must match; mode 2: qualifiers
-   are ignored at every level (used by expr/EXPRCHK.C). In CPP.EXE only the scalar
-   test is left (see the CPP.EXE edit below). */
+/* TYPES_COMPATIBLE: returns 1 when first and second are compatible types (a null type is
+   compatible with anything). mode 0: const/volatile must match at every level; mode 1: the
+   top-level qualifiers are ignored but inner levels must match; mode 2: qualifiers are ignored at
+   every level (used by expr/EXPRCHK.C). In CPP.EXE only the scalar test is left (see the notes
+   below). */
 unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
     register unsigned int second,unsigned int mode)
 {
@@ -84,9 +82,9 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
     if(firstkind<=12 && (!CPP_MODE ||
         TYPES_COMPATIBLE(TYPE_W(first,TYPE_MEMBER_CLASS),TYPE_W(second,TYPE_MEMBER_CLASS),1)))
         return 1;
-    /* CPP.EXE edit: everything after this test is gone (the mode reduction and the
+    /* CPP.EXE: everything after this test is gone (the mode reduction and the
        switch over enum, struct/union, array, pointer and function kinds); CPP.EXE's code
-       (image 0x4C49..0x4CE4) ends here with "return 0", and its frame holds only these three
+       ends here with "return 0", and its frame holds only these three
        locals (sub sp,6). */
     return 0;
 }
@@ -116,8 +114,8 @@ long far pascal TYPE_SIZE(register unsigned int type)
     case TK_STRUCT:
     case TK_UNION:
         return (long)TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SIZE);
-    /* CPP.EXE edit: no TK_NEAR_PTR case (member pointers); CPP.EXE's switch table
-       (CPP image 0x4D97, kinds 0x11..0x15) sends only TK_FUNCTION to the default, and a
+    /* CPP.EXE: no TK_NEAR_PTR case (member pointers); CPP.EXE's switch table
+       sends only TK_FUNCTION to the default, and a
        near pointer goes to the default from the range check. */
     case TK_ENUM:
         return TYPE_SIZE(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE));

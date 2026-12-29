@@ -26,6 +26,7 @@
    reallocating a fixed node elsewhere, and grows tracked_size for a
    tracked node; none of that is in TLINKX. */
 #include "RHHEAP.H"
+#include "HEAPNODE.H"
 struct HeapLinks { HeapNode near *previous,*next; };
 #define LINKS(n) (*(struct HeapLinks near *)&(n)->previous)
 extern unsigned long near pascal RH_ROUND_REQUEST(unsigned int request);
@@ -50,7 +51,7 @@ extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 extern void near pascal RRETNDES(HeapNode near *node);
 
 /* Exchange a node with the free node just below it: move the block down to
-   free's key (move_node_2c), swap their places in the chain (RHSWAP), then
+   free's key (move_node_lower), swap their places in the chain (RHSWAP), then
    merge the free node, now above, with its free neighbours (on the free list
    unless outside).  Written in K&R form; the pascal prototype after it gives
    callers the pascal convention. */
@@ -61,7 +62,7 @@ char outside;
 {
     outside=outside;    /* ARGSUSED-style self-assignment: the original
                            narrows the char parameter in place */
-    ACTIVE_HEAP.move_node_2c(node,free->key);
+    ACTIVE_HEAP.move_node_lower(node,free->key);
     RHSWAP(free);
     RH_COALESCE_FREE(free);     /* PM: no outside nodes, so no RH_MARK_FREE_AND_MERGE case */
     if(ACTIVE_HEAP.head==free) ACTIVE_HEAP.head=node;
@@ -89,9 +90,9 @@ HeapNode near * near pascal RESIZE_NODE(HeapNode near *node,unsigned int size)
             return 0;
     }
     other=node->next;
-    if((other->flags&4) && other->size>=delta) goto grow;
+    if((other->flags&NODE_FREE) && other->size>=delta) goto grow;
     other=node->previous;
-    if((other->flags&4) && other->size>=delta) {
+    if((other->flags&NODE_FREE) && other->size>=delta) {
         SWAP_WITH_FREE_NODE(node,other,outside);
         goto grow;
     }
@@ -115,7 +116,7 @@ found:
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->previous;
     key=node->key;
     links=LINKS(node);
-    ACTIVE_HEAP.move_node_2c(node,other->key);
+    ACTIVE_HEAP.move_node_lower(node,other->key);
     other->key=key;
     other->size=node->size;
     node->size=rounded;

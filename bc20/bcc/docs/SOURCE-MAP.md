@@ -114,9 +114,9 @@ role column comes from each file's header comment, the functions column from its
 | float/RSTRTOD.ASM | CODE_14_RSTRTOD | Segment 0A22:0008..0128 (CODE_14 through CODE_15:0008), Borland run-time | RTL_SCAN_LDOUBLE |
 | float/ULONG2LD.ASM | CODE_12_R12FROMU | CODE_12:019D..01CB, Borland run-time library (hand-written assembly). | RTL_ULONG_TO_LDOUBLE |
 | heap/BANKINIT.C | CODE_5_R5CLEAN | far-memory heap: INIT_EMS_EXT_BANKS sets up the EMS and extended-memory banks when their limits allow | INIT_EMS_EXT_BANKS |
-| heap/EMSBANK.C | CODE_2_RG2BEND | far-memory heap: the EMS bank; read, write and move nodes and find free space in EMS pages, INIT_EMS_BANK, and the empty null bank | INIT_NULL_BANK, CALL_SELF_FOREVER_RG2BEND, EMS_READ_NODE, EMS_WRITE_NODE, EMS_MOVE_NODE ... |
+| heap/EMSBANK.C | CODE_2_RG2BEND | far-memory heap: the EMS bank; read, write and move nodes and find free space in EMS pages, INIT_EMS_BANK, and the empty null bank | INIT_DISCARD_BANK, RH_SELF_CALL_BEFORE_EMS, EMS_READ_NODE, EMS_WRITE_NODE, EMS_MOVE_NODE ... |
 | heap/EXTBANK.C | CODE_2_RG2BMID | far-memory heap: the extended-memory bank; read, write and move nodes and find free space there, and INIT_EXT_BANK sets the bank up | EXT_READ_NODE, EXT_WRITE_NODE, EXT_MOVE_NODE, EXT_FIND_FREE_NODE, INIT_EXT_BANK |
-| heap/GETSTAT.C | CODE_2_GETSTAT | far-memory heap: returns HEAP_STATUS, the result of the last heap call | BCC_READ_STATUS |
+| heap/GETSTAT.C | CODE_2_GETSTAT | far-memory heap: returns HEAP_STATUS, the result of the last heap call | GET_HEAP_STATUS |
 | heap/HEAPMAIN.C | CODE_2_RG2BTAIL | far-memory heap: main heap set-up (INIT_MAIN_HEAP), conventional bank, swap-file bank, handle pointers, segment pinning and block moves | HANDLE_ITEM_POINTER, PIN_SEGMENT, UNPIN_SEGMENT, CONV_FIND_FREE_NODE, RH_ROUND_REQUEST ... |
 | heap/HPADDFRE.C | CODE_2_RHFADD | far-memory heap: ADD_FREE_NODE links a node into the free list | ADD_FREE_NODE |
 | heap/HPALLOC.C | CODE_2_RH110A | far-memory heap: HEAP_ALLOC_NODE allocates a node: rounds the request, reclaims or extends space, first fit on the free list, then the request bank | HEAP_ALLOC_NODE |
@@ -124,13 +124,13 @@ role column comes from each file's header comment, the functions column from its
 | heap/HPAVAIL.C | CODE_2_RH0D8E | far-memory heap: RH_AVAILABLE_SPACE returns the free space in the active heap, probably less a reserve kept for overlay code nodes | RH_AVAILABLE_SPACE |
 | heap/HPCOPYD.C | CODE_2_RG2A4 | far-memory heap: RH_COPY_DESCRIPTOR copies a node descriptor's data bytes from one bank's descriptor table to another's | RH_COPY_DESCRIPTOR |
 | heap/HPDEFTAG.C | CODE_2_R3504 | far-memory heap: returns the default owner tag for new heap nodes | GET_DEFAULT_OWNER_TAG |
-| heap/HPDESC.C | CODE_2_RG2A | far-memory heap: the descriptor table: grow it, release flagged entries, prepare it for a request | RH_GROW_DESCRIPTORS, RH_RELEASE_FLAGGED, RH_PREPARE_DESCRIPTORS |
-| heap/HPDISP.C | CODE_2_RG2B | far-memory heap: RH_HEAP_DISPATCH calls a bank's operation, RH_UPDATE_NODE_ADDRESS reports a node's address, BCC_POOL_RESOLVE_WORD finds a handle's node and bank | RH_HEAP_DISPATCH, RH_UPDATE_NODE_ADDRESS, BCC_POOL_RESOLVE_WORD |
+| heap/HPDESC.C | CODE_2_RG2A | far-memory heap: the descriptor table: grow it, release flagged entries, prepare it for a request | RH_GROW_DESCRIPTORS, DISCARD_OVERLAY_NODES, RH_PREPARE_DESCRIPTORS |
+| heap/HPDISP.C | CODE_2_RG2B | far-memory heap: CALL_BANK_HOOK calls a bank's operation, RH_UPDATE_NODE_ADDRESS reports a node's address, RESOLVE_HANDLE finds a handle's node and bank | CALL_BANK_HOOK, RH_UPDATE_NODE_ADDRESS, RESOLVE_HANDLE |
 | heap/HPDOSCLS.C | CODE_2_RH4674 | far-memory heap: RH_DOS_CLOSE closes a file handle (DOS 3Eh), used for the swap file | RH_DOS_CLOSE |
 | heap/HPDOSDEL.C | CODE_2_RH4664 | far-memory heap: RH_DOS_DELETE deletes a file (DOS 41h), used for the swap file | RH_DOS_DELETE |
 | heap/HPDOSIO.ASM | CODE_2_RG2CREST | CODE_2:45E6..4664, hand-written assembly: DOS file wrappers used by the | RH_DOS_OPEN, RH_DOS_CREATE, RH_DOS_READ, RH_DOS_WRITE, RH_DOS_SEEK |
 | heap/HPEMSREL.C | CODE_2_RH3CDD | far-memory heap: RELEASE_EMS_BANK frees the EMS bank's handle | RELEASE_EMS_BANK |
-| heap/HPEVICT.C | CODE_2_RG2A6 | far-memory heap: moves a node's contents out to another bank (RH_TRY_FLAG20) or to bank 5 (RH_TRY_FLAG40) and frees its place; clears ring entries | RH_TRY_FLAG20, RH_TRY_FLAG40, RH_CLEAR_TAG_ENTRY |
+| heap/HPEVICT.C | CODE_2_RG2A6 | far-memory heap: moves a node's contents out to another bank (MOVE_NODE_OUT) or to bank 5 (DISCARD_NODE) and frees its place; clears ring entries | MOVE_NODE_OUT, DISCARD_NODE, RING_REMOVE_NODE |
 | heap/HPEXTEND.C | CODE_2_RH180E | far-memory heap: EXTEND_HEAP grows the heap by an amount and returns the new free node | EXTEND_HEAP |
 | heap/HPEXTREL.C | CODE_2_RH3F7E | far-memory heap: RH_CALL_EXT_RELEASE releases the extended-memory bank through the overlay manager's OVR_RELEASE_EXT_MEMORY | RH_CALL_EXT_RELEASE |
 | heap/HPFIXHI.C | CODE_2_RH12D3 | far-memory heap: ALLOC_FIXED_HIGH allocates a node fixed at the high end of the heap, reclaiming and gathering free space as needed | ALLOC_FIXED_HIGH |
@@ -143,16 +143,16 @@ role column comes from each file's header comment, the functions column from its
 | heap/HPGETITM.C | CODE_2_RH0349 | far-memory heap: takes a free handle item from the first heap page with room, adding a page when needed | HEAP_ALLOC_ITEM |
 | heap/HPGROW.C | CODE_2_RH1AE0 | far-memory heap: GROW_HEAP_TO grows the heap up to a requested top, used after TASM or TLINK has run | GROW_HEAP_TO |
 | heap/HPHSIZE.C | CODE_2_RH2C48 | far-memory heap: HANDLE_BLOCK_SIZE returns the size of the block behind a handle | HANDLE_BLOCK_SIZE |
-| heap/HPINBNK5.C | CODE_2_RH2C7B | far-memory heap: HANDLE_IN_BANK_5 tells whether a handle's node currently lives in bank 5 | HANDLE_IN_BANK_5 |
+| heap/HPINBNK5.C | CODE_2_RH2C7B | far-memory heap: HANDLE_IS_DISCARDED tells whether a handle's node currently lives in bank 5 | HANDLE_IS_DISCARDED |
 | heap/HPINITBK.C | CODE_2_RH1893 | far-memory heap: INIT_BANK builds the descriptor table and free list of a newly set-up bank | INIT_BANK |
-| heap/HPNEWB5.C | CODE_2_RH19BD | far-memory heap: NEW_BANK5_NODE allocates a node in bank 5 | NEW_BANK5_NODE |
-| heap/HPNEWPG.C | CODE_2_RG2A2 | far-memory heap: RH_NEWPAGE allocates a heap node of the active heap's page size | RH_NEWPAGE |
+| heap/HPNEWB5.C | CODE_2_RH19BD | far-memory heap: NEW_DISCARDED_NODE allocates a node in bank 5 | NEW_DISCARDED_NODE |
+| heap/HPNEWPG.C | CODE_2_RG2A2 | far-memory heap: NEW_ITEM_PAGE allocates a heap node of the active heap's page size | NEW_ITEM_PAGE |
 | heap/HPOWNTAG.C | CODE_2_R3513 | far-memory heap: allocates and frees the owner tags that group heap nodes for release together | ALLOCATE_OWNER_TAG, FREE_OWNER_TAG |
 | heap/HPPUTITM.C | CODE_2_RH03B6 | far-memory heap: returns a handle item to its page and frees the page when it empties | HEAP_FREE_ITEM |
 | heap/HPRCLNOD.C | CODE_2_RH0DCB | far-memory heap: RH_RECLAIM_NODE decides whether a node can be given up to make room, moving it to another bank (flag 20h) or discarding it (flag 40h) | RH_RECLAIM_NODE |
 | heap/HPRCLSPC.C | CODE_2_RG2A7 | far-memory heap: RECLAIM_FOR_SPACE walks the nodes, giving up reclaimable ones until the needed space is free | RECLAIM_FOR_SPACE |
-| heap/HPRELCB.C | CODE_2_R19EC | far-memory heap: BCC_RESIDENT_RELEASE_CALLBACK, a release callback that unlinks a pool node and returns 0 | BCC_RESIDENT_RELEASE_CALLBACK |
-| heap/HPRELFIX.C | CODE_2_RH0826 | far-memory heap: RH_RELEASE_SPECIAL releases a fixed node through UNFIX_LOW_NODE or UNFIX_HIGH_NODE | RH_RELEASE_SPECIAL |
+| heap/HPRELCB.C | CODE_2_R19EC | far-memory heap: RELEASE_DISCARDED_NODE, a release callback that unlinks a pool node and returns 0 | RELEASE_DISCARDED_NODE |
+| heap/HPRELFIX.C | CODE_2_RH0826 | far-memory heap: UNFIX_NODE releases a fixed node through UNFIX_LOW_NODE or UNFIX_HIGH_NODE | UNFIX_NODE |
 | heap/HPRELND.C | CODE_2_RH0845 | far-memory heap: RH_RELEASE_DESCRIPTOR frees a node: drops its bank copy and ring entry, unfixes it, and returns it to the free list | RH_RELEASE_DESCRIPTOR |
 | heap/HPRESIZE.C | CODE_2_RG2A9 | far-memory heap: RESIZE_NODE grows or shrinks a node in place or by moving it, with SWAP_WITH_FREE_NODE exchanging a node with a free one | RESIZE_NODE |
 | heap/HPRESIZH.C | CODE_2_RH1441 | far-memory heap: RESIZE_HANDLE_BLOCK changes the size of the block behind a handle | RESIZE_HANDLE_BLOCK |
@@ -180,7 +180,7 @@ role column comes from each file's header comment, the functions column from its
 | heap/POOLINIT.C | CODE_2_RH1B1C | far-memory heap: POOL_INIT allocates a pool's bank-0 block and keeps its segment in the pool's handle word | POOL_INIT |
 | heap/POOLMARK.C | CODE_5_STPAIR | far-memory heap: saves and restores the length mark of the malloc pool (mark and release) | SAVE_MALLOC_POOL_MARK_BODY, RESTORE_MALLOC_POOL_MARK |
 | heap/POOLS.C | ovr124_C237UNIT | memory: growable near pools (segment, capacity, used, free list): allocate, reuse, free, trim; reports compiler table limit | POOL_ALLOC_REUSE, POOL_FREE_ITEM, POOL_ALLOC, POOL_TRIM, POOL_SET_USED |
-| heap/RHAPI.C | CODE_2_RHAPI | CODE_2 far-memory heap: nodes, banks (conventional, EMS, extended, swap file), overlay support | SET_NODE_INFO, RH_HANDLE_TRY_FLAG40, ALLOC_BANK5_NODE, SET_MEMORY_LIMIT, GET_MEMORY_LIMIT ... |
+| heap/RHAPI.C | CODE_2_RHAPI | CODE_2 far-memory heap: nodes, banks (conventional, EMS, extended, swap file), overlay support | SET_NODE_INFO, DISCARD_HANDLE, ALLOC_DISCARDED_NODE, SET_MEMORY_LIMIT, GET_MEMORY_LIMIT ... |
 | heap/RHCYCLE.C | CODE_2_RHCYCLE | far-memory heap: a stub that only calls itself (nothing calls it) | RHCYCLE |
 | heap/RHINIT.C | CODE_2_RHINIT | far-memory heap: INIT_HEAP, the heap's start-up entry (banks, handle-item pages, hooks) | INIT_HEAP |
 | heap/RHLINK.C | CODE_2_RHLINK | far-memory heap: inserts a node into the active bank's address-ordered node chain | RHLINK |
@@ -188,7 +188,7 @@ role column comes from each file's header comment, the functions column from its
 | heap/RHSWAP.C | CODE_2_RHSWAP | far-memory heap: exchanges a node with the next one in the address chain | RHSWAP |
 | heap/RHUNLINK.C | CODE_2_RHUNLINK | far-memory heap: takes a free node off the free list (it stays in the address chain) | RHUNLINK |
 | heap/RNEWNODE.C | CODE_2_RNEWNODE | far-memory heap: takes a descriptor from the shared free-descriptor list | RNEWNODE |
-| heap/RNOOPS.C | CODE_2_RNOOPS | far-memory heap: the empty bank's do-nothing hooks | BANK5_NOOP_NODE_HOOK, BANK5_NOOP_REQUEST_HOOK |
+| heap/RNOOPS.C | CODE_2_RNOOPS | far-memory heap: the empty bank's do-nothing hooks | DISCARD_BANK_NO_MOVE, DISCARD_BANK_NO_SPACE |
 | heap/RRETNDES.C | CODE_2_RRETNDES | far-memory heap: unlinks a node from the address chain and gives back its descriptor | RRETNDES |
 | heap/RT2F09.C | CODE_2_RT2F09 | far-memory heap: far wrapper that resolves a heap handle word to its bank and node | RESOLVE_HANDLE_FAR |
 | inlasm/ASMCODE.C | ovr142_C84UNIT | code-byte emitter and inline-asm instruction encoder | OBJ_PUT_CODE_BYTE, EMIT_CODE_WORD, REGISTER_ENCODING, OBJ_DEFINE_LABEL, OBJ_ADD_JUMP ... |

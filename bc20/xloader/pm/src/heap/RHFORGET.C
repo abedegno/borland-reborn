@@ -7,18 +7,19 @@
    overview for flags and banks).  The node's tracked totals are taken off (its count in the
    program's TRACKED_NODES word and its size in tracked_size) when bank_flags has 4 set and the
    node is flagged 20h or 40h.  A node flagged 2000h has a copy in another bank: the copy's
-   bank (bank_bits>>3) is told to drop it (RH_HEAP_DISPATCH operation 1, with the handle held
-   at +18h).  A node flagged 1000h is taken out of the handle ring (RH_CLEAR_TAG_ENTRY).  Then
+   bank (bank_bits>>3) is told to drop it (CALL_BANK_HOOK operation 1, with the handle held
+   at +18h).  A node flagged NODE_IN_RING is taken out of the handle ring (RING_REMOVE_NODE).  Then
    the node joins the free list and merges with its free neighbours.  The return value is 0.
    Protected mode: there is no real-mode counterpart in bcc/src; the flags and the bank
-   handle follow RH_TRY_FLAG20's layout (RHHEAP.H). */
+   handle follow MOVE_NODE_OUT's layout (RHHEAP.H). */
 
 #include "RHHEAP.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 
 /* from HPEVICT.C and the other heap sources: */
-extern unsigned int near cdecl RH_HEAP_DISPATCH(unsigned int bank,unsigned int operation,...);
-extern void near pascal RH_CLEAR_TAG_ENTRY(HeapNode near *node);
+extern unsigned int near cdecl CALL_BANK_HOOK(unsigned int bank,unsigned int operation,...);
+extern void near pascal RING_REMOVE_NODE(HeapNode near *node);
 extern void near pascal ADD_FREE_NODE(HeapNode near *node);
 extern void near pascal RH_COALESCE_FREE(HeapNode near *node);
 /* the program's word counting tracked nodes, at DS:06DCh (see RHHEAP.H) */
@@ -27,14 +28,14 @@ extern unsigned int near TRACKED_NODES;
 
 unsigned int near pascal RH_FORGET_NODE_SPACE(HeapNode near *node)
 {
-    if((ACTIVE_HEAP.bank_flags&4) && (node->flags&0x60)) {
+    if((ACTIVE_HEAP.bank_flags&4) && (node->flags&NODE_RECLAIMABLE)) {
         _ES=ACTIVE_HEAP.program_segment;
         asm dec word ptr es:TRACKED_NODES;
         TRACKED_SIZE-=node->size;
     }
-    if(node->flags&0x2000)
-        RH_HEAP_DISPATCH(node->bank_bits>>3,1,((struct HeapReleaseNode near *)node)->bank_handle);
-    if(node->flags&0x1000) RH_CLEAR_TAG_ENTRY(node);
+    if(node->flags&NODE_HAS_COPY)
+        CALL_BANK_HOOK(node->bank_bits>>3,BANK_RELEASE_NODE,((struct HeapReleaseNode near *)node)->bank_handle);
+    if(node->flags&NODE_IN_RING) RING_REMOVE_NODE(node);
     ADD_FREE_NODE(node);
     RH_COALESCE_FREE(node);
     return 0;

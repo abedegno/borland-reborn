@@ -15,8 +15,8 @@ in Turbo Pascal with a little assembler. The files in [src/](src/) rebuild it by
 
 ## Building
 
-Install Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP.md)), and put `TPC.EXE` and
-`TURBO.TPL` of Turbo Pascal 5.5 in `toolchains/TP55/`. Then run `make check` (or
+Install Borland C++ 2.0 and Turbo Pascal 5.5 with `scripts/setup-toolchains.py` (`--bc20` and `--tp55`;
+[../../docs/SETUP.md](../../docs/SETUP.md)). Then run `make check` (or
 `../../.venv/bin/python tools/build.py`).
 
 `tools/check.py [UNIT ...]` compares single units without the main program. It shows the instructions that

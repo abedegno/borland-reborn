@@ -6,7 +6,7 @@ build.py links BCCX's objects and src/ovy/bccx/ as a DOS program with TLINK 4.0 
 bccx_link.py); this reads TLINK's map of it and writes the descriptors, the image size and the
 header's start-up values for mz2yo.py (tools/ovylayout.py does the work). What is fixed is
 SEGMENTS below: 189 segments in selector order, each a data and a code descriptor (selectors
-k*10h+7 and k*10h+0Fh, the numbers of STUBS.ASM's entry points). The bases and limits come from
+k*10h+7 and k*10h+0Fh, the numbers of FARENTRY.ASM's entry points). The bases and limits come from
 the map:
   - each base: the segment's frame (the paragraph it starts in) plus 100h; the resident code
     segments are named for their original frames (F00410 ...), the overlay stubs STUB_Onnn;
@@ -16,7 +16,7 @@ the map:
     manager's selectors (307h..387h) start inside OVRGROUP_DATA, whose last 10h bytes have
     their own (387h); the stack's selectors (0BA7h..0BC7h) are 10h before _STACK, _STACK, and
     its last paragraph. The rest of the limits are the original's numbers (FFFFh, FFFEh, 4, 8);
-  - the image: the program up to G181A0 (M12_01.ASM, the overlay block's header);
+  - the image: the program up to G181A0 (OVERLAYS.ASM, the overlay block's header);
   - the start-up values: DS = ES = 7, SS = 0BB7h and ESP = _STACK's length (1194h), CS:EIP the
     map's entry point (1Fh:0).
 For the source as Borland built it this gives the original's table (F00000 at base 100h,

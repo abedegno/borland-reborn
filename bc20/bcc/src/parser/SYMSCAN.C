@@ -24,12 +24,13 @@
 #include "SYMSCAN.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "SYMCLASS.H"
 #define S(n,o) AT_W(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define SB(n,o) (*(unsigned char far *)MK_FP(SYMBOL_POOL_SEG,(unsigned int)(n)+(o)))
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) (*(unsigned char far *)MK_FP(TYPE_POOL,(unsigned int)(n)+(o)))
 
-/* Goes through all symbols of the name hash table; see the overview. */
+/* SCAN_FILE_SYMBOLS: goes through all symbols of the name hash table; see the overview. */
 static void near pascal SCAN_FILE_SYMBOLS(void)
 {
     int bucket;
@@ -40,13 +41,13 @@ static void near pascal SCAN_FILE_SYMBOLS(void)
     register unsigned int prepared;
     for(bucket=0;bucket<1024;++bucket) {
         for(chain=NAME_HASH_TABLE[bucket];chain;chain=AT_W(HASH_CHAIN_LINK_SEG,chain)) {
-            for(symbol=AT_W(NAME_POOL_SEG,chain);symbol;symbol=S(symbol,0)) {
+            for(symbol=AT_W(NAME_POOL_SEG,chain);symbol;symbol=S(symbol,SYM_NEXT)) {
                 /* Name-space kind 2 is a structure tag.  In C, a struct whose
                    size is still 0 was never defined.  A tag ends the walk of
                    this name's symbol list. */
-                if((SB(symbol,SYM_STORAGE_CLASS)&7)==2) {
-                    if(!CPP_MODE && (EXPR_FLAGS[T(S(symbol,4),0)]&0x40) &&
-                       !TYPE_SIZE(S(symbol,4)))
+                if((SB(symbol,SYM_STORAGE_CLASS)&7)==SK_TAG) {
+                    if(!CPP_MODE && (EXPR_FLAGS[T(S(symbol,SYM_TYPE),TYPE_KIND)]&TAG_KIND) &&
+                       !TYPE_SIZE(S(symbol,SYM_TYPE)))
                         REPORT_DIAGNOSTIC(MSG_UNDEFINED_STRUCTURE_383,SYMBOL_NAME_TEXT(symbol),0L);
                     break;
                 }
@@ -58,36 +59,35 @@ static void near pascal SCAN_FILE_SYMBOLS(void)
                    be reported unused; 1 a global definition.  Cases 3 and
                    4 fall through into case 1 on purpose. */
                 switch(SB(symbol,SYM_STORAGE_CLASS)>>3) {
-                case 2:
-                    if(S(symbol,8))
+                case SC_EXTERN:
+                    if(S(symbol,SYM_STORAGE))
                         break;
                     prepared=PREPARE_SYMBOL(symbol);
-                    if((GET_PREPARED_FLAGS(prepared)&0x80) && !TYPE_SIZE(S(symbol,4)))
+                    if((GET_PREPARED_FLAGS(prepared)&0x80) && !TYPE_SIZE(S(symbol,SYM_TYPE)))
                         CLEAR_PREPARED_FLAGS(prepared,0x80);
                     break;
-                case 3:
-                case 4:
-                    /* Never used (flag 4 clear), no errors so far
-                       (NO_ERRORS_YET), and not a C++ inline function. */
-                    if(!(flags&4) && NO_ERRORS_YET &&
+                case SC_STATIC:
+                case SC_BLOCK_STATIC:
+                    /* Never used , no errors so far (NO_ERRORS_YET), and not a C++
+                       inline function. */
+                    if(!(flags&SFLAG_USED) && NO_ERRORS_YET &&
                        !(CPP_MODE && (SB(symbol,SYM_INLINE_ACCESS)&3)==1))
                         REPORT_DIAGNOSTIC(MSG_DECLARED_BUT_NEVER,SYMBOL_NAME_TEXT(symbol),0L);
-                case 1:
-                    /* Initialised (flag 1): storage already emitted. */
+                case SC_GLOBAL:
+                    /* Initialised: storage already emitted. */
                     if(flags&1)
                         break;
                     prepared=PREPARE_SYMBOL(symbol);
                     /* A function (TK_FUNCTION) that is used but has no body. */
-                    if(T(S(symbol,4),0)==0x12) {
-                        if(flags&4)
+                    if(T(S(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
+                        if(flags&SFLAG_USED)
                             REPORT_DIAGNOSTIC(MSG_UNDEFINED_SYMBOL,SYMBOL_NAME_TEXT(symbol),0L);
                         break;
                     }
-                    /* An array with attribute 0x40 (FIELDS.H calls it a far
-                       array) gets its own data segments through
+                    /* A far array (TYPEF_FAR_ARRAY) gets its own data segments through
                        DEFINE_HUGE_DATA_SEGMENTS. */
-                    if(T(S(symbol,4),0)==0x11 && (TB(S(symbol,4),TYPE_ATTRS)&0x40)) {
-                        SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_HUGE_DATA_SEGMENTS(S(symbol,4)));
+                    if(T(S(symbol,SYM_TYPE),TYPE_KIND)==TK_ARRAY && (TB(S(symbol,SYM_TYPE),TYPE_ATTRS)&TYPEF_FAR_ARRAY)) {
+                        SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_HUGE_DATA_SEGMENTS(S(symbol,SYM_TYPE)));
                         EMIT_HUGE_DATA(symbol);
                         break;
                     }
@@ -95,15 +95,15 @@ static void near pascal SCAN_FILE_SYMBOLS(void)
                        (far data if attribute 0x80, else BSS), align, place the
                        label and reserve its size in bytes. */
                     if(GET_SYMBOL_SEGMENT_HOOK(prepared)==0xFFFF) {
-                        if(TB(S(symbol,4),TYPE_ATTRS)&0x80)
+                        if(TB(S(symbol,SYM_TYPE),TYPE_ATTRS)&0x80)
                             SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_FAR_SEGMENT());
                         else
                             SET_SYMBOL_SEGMENT_HOOK(prepared,BSS_SEGMENT_ID);
                     }
                     STREAM_HOOK(GET_SYMBOL_SEGMENT_HOOK(prepared));
-                    ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(S(symbol,4)));
+                    ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(S(symbol,SYM_TYPE)));
                     DEFINE_SYMBOL_HERE_HOOK(prepared);
-                    size=(unsigned int)SIZE_OF_TYPE_CHECKED_HOOK(S(symbol,4));
+                    size=(unsigned int)SIZE_OF_TYPE_CHECKED_HOOK(S(symbol,SYM_TYPE));
                     if(!size)
                         REPORT_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,SYMBOL_NAME_TEXT(symbol),0L);
                     else
@@ -114,7 +114,7 @@ static void near pascal SCAN_FILE_SYMBOLS(void)
     }
 }
 
-/* The entry point: only calls SCAN_FILE_SYMBOLS. */
+/* CHECK_FILE_SYMBOLS: the entry point: only calls SCAN_FILE_SYMBOLS. */
 void far pascal CHECK_FILE_SYMBOLS(void)
 {
     SCAN_FILE_SYMBOLS();

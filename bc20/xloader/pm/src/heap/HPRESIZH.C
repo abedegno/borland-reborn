@@ -13,12 +13,12 @@
    Protected mode: the node size and RH_ROUND_REQUEST's result are 32-bit, so
    the difference is an unsigned long and overlay_size is added as a long.  The
    handle's bank selector comes from HEAP_DESCRIPTOR_SEGMENTS, as in
-   BCC_POOL_RESOLVE_WORD's callers. */
+   RESOLVE_HANDLE's callers. */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
 extern unsigned int far HEAP_PROGRAM_DS;
-extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
+extern unsigned int near pascal RESOLVE_HANDLE(unsigned int handle,
     unsigned int far *offset);
 extern unsigned long near pascal RH_ROUND_REQUEST(unsigned int request);
 extern void near pascal SHRINK_NODE(HeapNode near *node,unsigned int request);
@@ -30,7 +30,7 @@ static void near pascal RESIZE_HANDLE_BLOCK(unsigned int far *handle,unsigned in
     asm push ds;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[
-        BCC_POOL_RESOLVE_WORD(*handle,(unsigned int far *)&node_offset)];
+        RESOLVE_HANDLE(*handle,(unsigned int far *)&node_offset)];
     difference=RH_ROUND_REQUEST(request)-
         ((HeapNode near *)node_offset)->size;
     if(difference) {

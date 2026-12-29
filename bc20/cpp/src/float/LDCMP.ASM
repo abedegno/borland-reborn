@@ -1,12 +1,10 @@
 ; /* target: LDCMP */
 ; /* opts: /ml */
-; /* CPP.EXE module LDCMP (10E0:0004..0076): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LDCMP.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LDCMP.ASM.
 ;
-; RTL_LDOUBLE_COMPARE, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; int pascal ldcmp(long double far *a, long double far *b): -1/0/1 in AX,
-; flags set; exponent 0 counts as zero.  Callers in CPP.EXE: expr/SIMPLIFY.C
-; and expr/EXPRPOOL.C.
+; flags set; exponent 0 counts as zero.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

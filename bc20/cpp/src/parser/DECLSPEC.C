@@ -4,13 +4,10 @@
    file come in descending order, as BC's own objects give (TASM objects give ascending
    order). The direct backend cross-jumps identical tails that the -B path keeps; four
    documented (void)0 merge barriers below keep the original's separate copies. */
-/* CPP.EXE module DECLSPEC (image 0x64CE..0x777A, frame 064Ch): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/parser/DECLSPEC.C), with CPP.EXE's
-   edits marked "CPP.EXE edit". CPP.EXE has only some of its functions, in the same
-   order; left out here: PARSE_OLD_STYLE_PARAMS, NEW_RECORD_TYPE, DECLARE_TAG_SYMBOL,
-   LOOKUP_OR_DECLARE_TAG, PARSE_RECORD_SPECIFIER, PARSE_ENUM_SPECIFIER,
-   ADD_CV_QUALIFIERS, STRIP_CV_QUALIFIERS. Image addresses in the CPP.EXE edit notes
-   are CPP.EXE's. */
+/* The same file as bcc's src/parser/DECLSPEC.C, without PARSE_OLD_STYLE_PARAMS, NEW_RECORD_TYPE,
+   DECLARE_TAG_SYMBOL, LOOKUP_OR_DECLARE_TAG, PARSE_RECORD_SPECIFIER, PARSE_ENUM_SPECIFIER,
+   ADD_CV_QUALIFIERS and STRIP_CV_QUALIFIERS, which CPP.EXE does not have. "CPP.EXE:" marks the
+   other differences. */
 /* Role: parser: declaration specifiers and declarators, as needed for the type names
    of casts and sizeof in #if expressions. Entry points: PARSE_POINTER_DECLARATOR,
    PARSE_FUNCTION_DECLARATOR, PARSE_TYPE_MODIFIERS, PARSE_DECLARATOR,
@@ -26,10 +23,10 @@
    are built directly as type records: pointer, array and function types are created
    from the outside in with the innermost slot left open, and ATTACH_DECLARATOR_BASE
    fills it with the base type at the end.
-   Modifiers travel in a struct C16Spec of three bytes: first the calling
-   convention (cdecl 1, pascal 2, interrupt 4), second the distance or
+   Modifiers travel in a struct DeclAttributes of three bytes: the calling
+   convention (cdecl 1, pascal 2, interrupt 4), the distance or
    segment (_es 1, _cs 2, _ss 3, _ds 4, _seg 7, near 8, far 9, huge 10;
-   11 probably a member pointer's), third _loadds 2, _saveregs 0x10,
+   11 probably a member pointer's) and the flags _loadds 2, _saveregs 0x10,
    _export 0x80.
    Type record offsets used through the T/TB macros: 0 kind (0x0D near
    pointer, 0x0E _seg pointer, 0x0F far pointer, 0x10 huge pointer, 0x11
@@ -44,6 +41,7 @@
    near, huge class, 0x80 abstract, 0x200 had errors). */
 #include <dos.h>
 #include "DECLSPEC.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -58,10 +56,10 @@
 #define E(n,o) AT_W(EXPR_POOL_SEG,(unsigned int)(n)+(o))
 #define NW(n,o) AT_W(SCOPE_POOL_SEG,(unsigned int)(n)+(o))
 #define LINK(n,o) AT_W(NAME_POOL_SEG,(unsigned int)(n)+(o))
-#define ARRAY_ELEMENT(n) (((struct C16Array far *)MK_FP(TYPE_POOL,(n)))->element)
-#define FUNCTION_RESULT(n) (((struct C16Function far *)MK_FP(TYPE_POOL,(n)))->result)
-#define TOKEN (*(struct C16Token near *)&CURRENT_TOKEN_RECORD)
-#define CONTEXT (*(struct C16Context near *)&STRUCT_BODY_TYPE)
+#define ARRAY_ELEMENT(n) (((struct ArrayTypeView far *)MK_FP(TYPE_POOL,(n)))->element)
+#define FUNCTION_RESULT(n) (((struct FunctionTypeView far *)MK_FP(TYPE_POOL,(n)))->result)
+#define TOKEN (*(struct TokenRecord near *)&CURRENT_TOKEN_RECORD)
+#define CONTEXT (*(struct DeclContext near *)&STRUCT_BODY_TYPE)
 #define CTXW(o) (*(unsigned int near *)(CONTEXT.bytes+(o)))
 #define CTXB(o) (*(unsigned char near *)(CONTEXT.bytes+(o)))
 
@@ -69,7 +67,7 @@
    caller then checks that ')' follows, for "f(void)"). */
 static unsigned char near pascal IS_VOID_PARAM_LIST(void)
 {
-    /* CPP.EXE edit: only the void keyword; no typedef-name lookup (CPP.EXE 0x64CE
+    /* CPP.EXE: only the void keyword; no typedef-name lookup (CPP.EXE 0x64CE
        compares CURRENT_TOKEN with 0x45 and nothing else). */
     return CURRENT_TOKEN==TOK_VOID;
 }
@@ -79,7 +77,7 @@ static unsigned char near pascal IS_VOID_PARAM_LIST(void)
    1 if it ends in "...".  The parameters are parsed in a scope of their
    own (PARAM_LIST_DEPTH counts nesting; a struct first declared inside a
    parameter list is reported).  Arrays and functions become pointers. */
-/* CPP.EXE edit: the preprocessor only checks the syntax.  CPP.EXE (0x64E1) keeps
+/* CPP.EXE: the preprocessor only checks the syntax.  CPP.EXE keeps
    the token walk, the storage-class check and the separator diagnostics, but builds
    no FORMAL records, opens no parameter scope, converts no types and reads no default
    arguments; *head stays 0. */
@@ -91,8 +89,8 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
     unsigned int name;
     unsigned int member;
     unsigned int scope;
-    struct C16Spec spec;
-    struct C16Spec scratch;
+    struct DeclAttributes spec;
+    struct DeclAttributes scratch;
     unsigned char named;
     unsigned char modifier1;
     unsigned char modifier2;
@@ -102,12 +100,12 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
     tail=0;
     if(IS_VOID_PARAM_LIST()) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==2) {
+        if(TOKEN_TYPE==TOK_RPAREN) {
             ADVANCE_TOKEN();
             goto parameters_done;
         }
     }
-    while(TOKEN_IS_TYPE_START(&TOKEN) && (PEEK_TOKEN(),TOKEN_TYPE)!=0x67) {
+    while(TOKEN_IS_TYPE_START(&TOKEN) && (PEEK_TOKEN(),TOKEN_TYPE)!=TOK_SCOPE) {
         type=INT_TYPE;
         PARSE_DECL_SPECIFIERS(0,&kind,&modifier1,&modifier2,&type,&spec,&named);
         if((kind!=0x82 && kind!=0x38) || modifier1 || modifier2)
@@ -146,7 +144,7 @@ parameters_done:
     if(CURRENT_TOKEN==TOK_RPAREN)
         ADVANCE_TOKEN();
 }
-/* spec is the three-byte struct C16Spec, passed by value. */
+/* spec is the three-byte struct DeclAttributes, passed by value. */
 /* At '*' or '&': returns a pointer (or, for '&' in C++, reference) type
    to type.  The pointer kind comes from the modifier in spec (near, far,
    huge, _seg, a segment register) or, by default, from the memory model
@@ -154,7 +152,7 @@ parameters_done:
    for code).  A string literal after '*' names a based pointer's base
    (FLUSH_PENDING_POOL).  const and volatile after it qualify the pointer.
    Pointers to references are errors. */
-unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,struct C16Spec spec)
+unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,struct DeclAttributes spec)
 {
     unsigned int kind;
     unsigned int model;
@@ -162,14 +160,14 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
     unsigned int flags;
     register unsigned int result;
     special=0;
-    /* CPP.EXE edit: no FIND_EQUIVALENT_TYPE of an unattached pointer here, no
+    /* CPP.EXE: no FIND_EQUIVALENT_TYPE of an unattached pointer here, no
        0x80 "not yet attached" mark on the new pointer's segment mode, and a
        based pointer's string is skipped without FLUSH_PENDING_POOL (CPP.EXE
-       0x6670..0x67B4). */
+      ). */
     model=T(type,0)==0x12?2:4;
-    switch(spec.second) {
+    switch(spec.distance) {
     case 1:case 2:case 3:case 4:case 5:case 6:case 11:
-        model=spec.second;
+        model=spec.distance;
         kind=0x0D;
         break;
     case 9:
@@ -223,7 +221,7 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
     TB(result,13)=(unsigned char)model;
     T(result,11)=0;
     ADVANCE_TOKEN();
-    if(CURRENT_TOKEN==0x34)
+    if(CURRENT_TOKEN==TOK_STRING)
         ADVANCE_TOKEN();
     if(CURRENT_TOKEN==TOK_CONST || CURRENT_TOKEN==TOK_VOLATILE) {
         while(CURRENT_TOKEN==TOK_CONST || CURRENT_TOKEN==TOK_VOLATILE) {
@@ -245,10 +243,10 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
    allows a non-constant bound, kept as an expression with attribute 0x20;
    otherwise the bound must be a positive constant (zero is allowed in C).
    Further [] or () suffixes are parsed first, as they bind to the element.
-   huge (spec.second 10) marks the array far (attribute 0x40); class flags
+   huge (spec.distance 10) marks the array far (attribute 0x40); class flags
    4 and 8 (constructor, destructor) are copied from the element type. */
 static unsigned int near pascal PARSE_ARRAY_DECLARATOR(unsigned char runtime,
-    register unsigned int type,struct C16Spec spec)
+    register unsigned int type,struct DeclAttributes spec)
 {
     long count;
     unsigned char expression_bound;
@@ -287,7 +285,7 @@ static unsigned int near pascal PARSE_ARRAY_DECLARATOR(unsigned char runtime,
         T(result,9)=0;
     } else
         *(long far *)MK_FP(TYPE_POOL,result+TYPE_PARAMS)=count;
-    if(spec.second==10)
+    if(spec.distance==10)
         TB(result,2)|=0x40;
     if(TB(type,2)&4)
         TB(result,2)|=4;
@@ -302,7 +300,7 @@ static unsigned int near pascal PARSE_ARRAY_DECLARATOR(unsigned char runtime,
    near, 1 far, 3 huge; interrupt functions are far), its calling
    convention from spec or DEFAULT_CALL_CONVENTION.  In C++ trailing const
    or volatile qualify a member function. */
-unsigned int far pascal PARSE_FUNCTION_DECLARATOR(register unsigned int type,struct C16Spec spec)
+unsigned int far pascal PARSE_FUNCTION_DECLARATOR(register unsigned int type,struct DeclAttributes spec)
 {
     unsigned int parameters;
     unsigned char variadic;
@@ -317,7 +315,7 @@ unsigned int far pascal PARSE_FUNCTION_DECLARATOR(register unsigned int type,str
     old_style=0;
     if(CPP_MODE && CURRENT_TOKEN==TOK_ELLIPSIS) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==2) {
+        if(TOKEN_TYPE==TOK_RPAREN) {
             ADVANCE_TOKEN();
             ADVANCE_TOKEN();
             variadic=1;
@@ -327,8 +325,8 @@ unsigned int far pascal PARSE_FUNCTION_DECLARATOR(register unsigned int type,str
     if(!CPP_MODE && CURRENT_TOKEN==TOK_RPAREN) {
         unspecified=1;
         ADVANCE_TOKEN();
-    /* CPP.EXE edit: no old-style identifier list branch (TYPE_LOOKUP_FAR,
-       PARSE_OLD_STYLE_PARAMS); CPP.EXE (0x6A2B..0x6A35) goes straight to
+    /* CPP.EXE: no old-style identifier list branch (TYPE_LOOKUP_FAR,
+       PARSE_OLD_STYLE_PARAMS); CPP.EXE goes straight to
        PARSE_PARAM_LIST.  old_style stays 0 but is still tested. */
     } else
         PARSE_PARAM_LIST(&parameters,&variadic);
@@ -340,10 +338,10 @@ parameters_done:
     result=CREATE_TYPE(0x12);
     T(result,7)=type;
     T(result,9)=parameters;
-    flags=spec.third;
-    switch(spec.second) {
+    flags=spec.flags;
+    switch(spec.distance) {
     case 0:case 11:
-        if(OPTION_MEMORY_MODEL==5)
+        if(OPTION_MEMORY_MODEL==MM_HUGE)
             flags|=3;
         else
             flags|=MODEL_FAR_CODE?1:0x40;
@@ -361,8 +359,8 @@ parameters_done:
         TB(result,2)|=0x80;
         break;
     }
-    TB(result,11)=spec.first?spec.first:DEFAULT_CALL_CONVENTION;
-    if(spec.first==4) {
+    TB(result,11)=spec.convention?spec.convention:DEFAULT_CALL_CONVENTION;
+    if(spec.convention==4) {
         flags&=0xFFBF;
         flags|=3;
     }
@@ -391,15 +389,15 @@ parameters_done:
 static unsigned int near pascal ATTACH_DECLARATOR_BASE(unsigned int declarator,
     register unsigned int base)
 {
-    /* CPP.EXE edit: declarator is not declared register (BCC's is): CPP.EXE keeps
+    /* CPP.EXE: declarator is not declared register (BCC's is): CPP.EXE keeps
        base in SI and declarator in DI, which this declaration gives. */
     unsigned int next;
     unsigned int result;
     if(!declarator)
         return base;
-    /* CPP.EXE edit: base is not canonicalized (no FIND_EQUIVALENT_TYPE), and a
+    /* CPP.EXE: base is not canonicalized (no FIND_EQUIVALENT_TYPE), and a
        near pointer declarator never carries a member class to move onto the base
-       (no COPY_TYPE_RECORD / ADD_THIS_PARAMETER block); CPP.EXE 0x6BBC..0x6DBD. */
+       (no COPY_TYPE_RECORD / ADD_THIS_PARAMETER block). */
     result=declarator;
     do {
         switch(T(declarator,0)) {
@@ -484,9 +482,9 @@ static unsigned int near pascal ATTACH_DECLARATOR_BASE(unsigned int declarator,
    (by value, through a hidden pointer).  Two calling conventions, two
    distances, a repeated flag, or interrupt with near are conflicting
    modifiers. */
-struct C16Spec far pascal PARSE_TYPE_MODIFIERS(struct C16Spec value)
+struct DeclAttributes far pascal PARSE_TYPE_MODIFIERS(struct DeclAttributes value)
 {
-    struct C16Spec result;
+    struct DeclAttributes result;
     unsigned int model;
     unsigned int storage;
     unsigned int flags;
@@ -509,24 +507,24 @@ struct C16Spec far pascal PARSE_TYPE_MODIFIERS(struct C16Spec value)
         case TOK_FAR:model=9;break;
         case TOK_HUGE:model=10;break;
         default:
-            if(result.first && result.second<=3 && result.second>=2)
+            if(result.convention && result.distance<=3 && result.distance>=2)
                 REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
             return result;
         }
-        if((int)result.third&flags)
+        if((int)result.flags&flags)
             REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
-        result.third|=flags;
+        result.flags|=flags;
         if(storage) {
-            if(result.first)
+            if(result.convention)
                 REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
-            if(storage==4 && result.second==8)
+            if(storage==4 && result.distance==8)
                 REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
-            result.first=storage;
+            result.convention=storage;
         }
         if(model) {
-            if(result.second)
+            if(result.distance)
                 REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
-            result.second=model;
+            result.distance=model;
         }
         ADVANCE_TOKEN();
     }
@@ -546,16 +544,16 @@ struct C16Spec far pascal PARSE_TYPE_MODIFIERS(struct C16Spec value)
    Arrays larger than 64K (16M for far arrays) are errors. */
 void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode,
     unsigned int far *type,unsigned int far *name,unsigned int far *scope,
-    unsigned int far *owner,struct C16Spec far *spec,struct C16Spec far *scratch)
+    unsigned int far *owner,struct DeclAttributes far *spec,struct DeclAttributes far *scratch)
 {
     unsigned int declarator;
     unsigned int built;
-    struct C16Spec current;
-    struct C16Spec nested;
-    struct C16Spec suffix;
-    struct C16Spec pointer;
+    struct DeclAttributes current;
+    struct DeclAttributes nested;
+    struct DeclAttributes suffix;
+    struct DeclAttributes pointer;
     register unsigned int base;
-    /* CPP.EXE edit: only the C path (CPP.EXE 0x6F1E..0x7217): no TYPE_PATH_FAR
+    /* CPP.EXE: only the C path: no TYPE_PATH_FAR
        qualified-name prefix, no operator/destructor names, no retained
        constructor call, and no FIND_EQUIVALENT_TYPE anywhere; the type is
        returned as ATTACH_DECLARATOR_BASE built it. */
@@ -584,23 +582,23 @@ void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode
             ADVANCE_TOKEN();
             PARSE_DECLARATOR(0,mode,&declarator,name,scope,owner,&nested,&suffix);
             if(!declarator) {
-                if(nested.second) {
-                    if(current.second && current.second!=nested.second)
+                if(nested.distance) {
+                    if(current.distance && current.distance!=nested.distance)
                         REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
                     else
-                        current.second=nested.second;
+                        current.distance=nested.distance;
                 }
-                if(nested.first) {
-                    if(current.first && current.first!=nested.first)
+                if(nested.convention) {
+                    if(current.convention && current.convention!=nested.convention)
                         REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
                     else
-                        current.first=nested.first;
+                        current.convention=nested.convention;
                 }
-                if(nested.third) {
-                    if(current.third && nested.third!=current.third)
+                if(nested.flags) {
+                    if(current.flags && nested.flags!=current.flags)
                         REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
                     else
-                        current.third=nested.third;
+                        current.flags=nested.flags;
                 }
             }
             if(CURRENT_TOKEN==TOK_RPAREN)
@@ -614,8 +612,8 @@ void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode
     }
     if(CURRENT_TOKEN==TOK_LBRACKET) {
         built=PARSE_ARRAY_DECLARATOR(mode==4 || mode==5,base,current);
-        if(current.second==10)
-            nested.second=0;
+        if(current.distance==10)
+            nested.distance=0;
     } else if(CURRENT_TOKEN==TOK_LPAREN)
         built=PARSE_FUNCTION_DECLARATOR(base,suffix);
     else
@@ -645,7 +643,7 @@ void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode
    keyword cannot combine with those already seen, which ends the
    specifiers (a repeated keyword is reported and skipped instead). */
 static unsigned char near pascal ACCEPT_TYPE_WORD(unsigned int context,
-    struct C16TypeWords far *words,unsigned int far *type)
+    struct TypeWords far *words,unsigned int far *type)
 {
     if(words->primary==CURRENT_TOKEN || words->sign==CURRENT_TOKEN ||
         words->size==CURRENT_TOKEN) {
@@ -715,9 +713,8 @@ static unsigned char near pascal ACCEPT_TYPE_WORD(unsigned int context,
         ADVANCE_TOKEN();
         break;
     case TOK_STRUCT:case TOK_UNION:case TOK_ENUM:case TOK_CLASS:
-        /* CPP.EXE edit: no struct/union/class/enum specifiers; the keyword is
-           skipped and ends the type words (CPP.EXE 0x6F68: jmp to the
-           ADVANCE_TOKEN; return 1 tail of the repeated-keyword branch). */
+        /* CPP.EXE: no struct/union/class/enum specifiers; the keyword is skipped and ends the type
+           words (jmp to the ADVANCE_TOKEN; return 1 tail of the repeated-keyword branch). */
         ADVANCE_TOKEN();
         return 1;
     }
@@ -730,7 +727,7 @@ static unsigned char near pascal ACCEPT_TYPE_WORD(unsigned int context,
    double 11, void 12), or type itself for a typedef name or a struct
    specifier.  Returns 0 if no type was given at all.  const and volatile
    are then added. */
-static unsigned int near pascal BUILD_BASIC_TYPE(struct C16TypeWords words,
+static unsigned int near pascal BUILD_BASIC_TYPE(struct TypeWords words,
     unsigned char named,unsigned int type)
 {
     register unsigned int index;
@@ -777,8 +774,7 @@ static unsigned int near pascal BUILD_BASIC_TYPE(struct C16TypeWords words,
         }
         result=BCC_TYPE_PTR[index];
     }
-    /* CPP.EXE edit: const and volatile are not added (no ADD_CV_QUALIFIERS;
-       CPP.EXE 0x7539 returns result as it is). */
+    /* CPP.EXE: const and volatile are not added (no ADD_CV_QUALIFIERS). */
     return result;
 }
 /* Nonzero while the current token can continue the specifiers: a type
@@ -789,7 +785,7 @@ static unsigned char near pascal MORE_TYPE_WORDS(register unsigned int primary)
     return TOKEN_IS_TYPE_START(&TOKEN) && CURRENT_TOKEN!=TOK_TILDE &&
         (CURRENT_TOKEN!=TOK_IDENT || primary==0x82) &&
         (!CPP_MODE || CURRENT_TOKEN!=TOK_IDENT ||
-         ((PEEK_TOKEN(),TOKEN_TYPE)!=0x67 &&
+         ((PEEK_TOKEN(),TOKEN_TYPE)!=TOK_SCOPE &&
           (primary==0x82 || primary==0x45 || primary==0x3A || primary==0x3C ||
            primary==0x40 || primary==0x41)));
 }
@@ -802,14 +798,14 @@ static unsigned char near pascal MORE_TYPE_WORDS(register unsigned int primary)
    obsolete and only warned about. */
 void far pascal PARSE_DECL_SPECIFIERS(unsigned int context,unsigned int far *kind,
     unsigned char far *modifier1,unsigned char far *modifier2,unsigned int far *type,
-    struct C16Spec far *spec,unsigned char far *named)
+    struct DeclAttributes far *spec,unsigned char far *named)
 {
-    struct C16TypeWords words;
+    struct TypeWords words;
     unsigned int result;
     result=*type;
-    spec->first=0;
-    spec->second=0;
-    spec->third=0;
+    spec->convention=0;
+    spec->distance=0;
+    spec->flags=0;
     words.primary=0x82;
     words.sign=0x82;
     words.size=0x82;
@@ -855,9 +851,8 @@ void far pascal PARSE_DECL_SPECIFIERS(unsigned int context,unsigned int far *kin
         } else if(TYPE_FLAGS[CURRENT_TOKEN]&2) {
             if(ACCEPT_TYPE_WORD(context,&words,&result))
                 break;
-        /* CPP.EXE edit: no typedef names (no TOK_IDENT branch with
-           TYPE_LOOKUP_FAR); an identifier is reported as not legal here
-           (CPP.EXE 0x7365..0x73A5). */
+        /* CPP.EXE: no typedef names (no TOK_IDENT branch with
+           TYPE_LOOKUP_FAR); an identifier is reported as not legal here. */
         } else
             REPORT_DIAGNOSTIC(MSG_NOT_LEGAL_HERE,NAME_TEXT_COPY(TOKEN_NAMES[CURRENT_TOKEN]),0L);
     }

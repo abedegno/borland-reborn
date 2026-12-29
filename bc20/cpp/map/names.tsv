@@ -17,10 +17,10 @@ CPP_00A6F	RH_COALESCE_FREE	BCC source	HPSLICE: the same function as in BCC.EXE's
 CPP_00ACB	RH_MARK_FREE_AND_MERGE	BCC source	HPSLICE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_00B0D	UNFIX_LOW_NODE	BCC source	HPUNFXLO: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_00B50	UNFIX_HIGH_NODE	BCC source	HPUNFXHI: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_00B8E	RH_RELEASE_SPECIAL	BCC source	HPRELFIX: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_00B8E	UNFIX_NODE	BCC source	HPRELFIX: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_00BAB	RH_RELEASE_DESCRIPTOR	BCC source	HPRELND: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_00BF9	RH_TRY_FLAG20	BCC source	HPEVICT: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_00CDA	RH_TRY_FLAG40	BCC source	HPEVICT: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_00BF9	MOVE_NODE_OUT	BCC source	HPEVICT: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_00CDA	DISCARD_NODE	BCC source	HPEVICT: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_00DAF	RH_RECLAIM_NODE	BCC source	HPRCLNOD: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_00DE0	RECLAIM_FOR_SPACE	BCC source	HPRCLSPC: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_00E42	GATHER_FREE_AT_HIGH_END	BCC source	HPGATHHI: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
@@ -33,7 +33,7 @@ CPP_0122B	SWAP_WITH_FREE_NODE	BCC source	HPRESIZE: the same function as in BCC.E
 CPP_01261	RESIZE_NODE	BCC source	HPRESIZE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_014D1	EXTEND_HEAP	BCC source	HPEXTEND: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_01536	INIT_BANK	BCC source	HPINITBK: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_01641	NEW_BANK5_NODE	BCC source	HPNEWB5: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_01641	NEW_DISCARDED_NODE	BCC source	HPNEWB5: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_01754	GROW_HEAP_TO	BCC source	HPGROW: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_01791	POOL_INIT	BCC source	POOLINIT: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_017E9	HEAP_ALLOC_HANDLE	BCC source	HPALLOCH: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
@@ -48,7 +48,7 @@ CPP_020A1	SHUTDOWN_HEAP_BANKS	BCC source	HPSHUTDN: the same function as in BCC.E
 CPP_0225E	CONV_FIND_FREE_NODE	BCC source	HPMAINHD: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_022AE	RH_SELF_CALL_BEFORE_MOVES	BCC source	HPSTUBMV: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_02536	RH_SELF_CALL_AFTER_SWAP_BANK	BCC source	HPSTUBSW: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_02585	CALL_SELF_FOREVER_RG2BEND	BCC source	HPSTUBEB: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_02585	RH_SELF_CALL_BEFORE_EMS	BCC source	HPSTUBEB: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_0258A	EMS_READ_NODE	BCC source	EMSBANK: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_02627	EMS_WRITE_NODE	BCC source	EMSBANK: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_0272F	EMS_FIND_FREE_NODE	BCC source	EMSBANK: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan

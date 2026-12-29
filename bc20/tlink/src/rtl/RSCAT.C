@@ -5,12 +5,8 @@
 /* Overview: the C library's strcat and strncat on far strings.
    STRING_APPEND copies source with its terminator to the end of
    destination.  STRING_APPEND_N appends at most count characters and
-   always adds a terminator.  STRING_APPEND is used to build file names,
-   paths and assembler text; STRING_APPEND_N has no caller in the
-   sources. */
-/* Segment 0B14:0006..0095, Borland run-time library strcat and strncat with
-   pascal calling and far pointers (Turbo C 2.01).  Both copy through
-   RTL_MEMMOVE (RMMOVE) and return the destination. */
+   always adds a terminator.  STRING_APPEND_N has no caller in
+   TLINK.  Both copy with RTL_MEMMOVE and return the destination. */
 extern unsigned int far pascal STRING_LENGTH(char far *);
 extern void far pascal RTL_MEMMOVE(void far *,void far *,unsigned int);
 

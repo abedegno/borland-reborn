@@ -43,13 +43,13 @@ HEAP_CPU_TYPE		db	0		; 3D2h
 _DATA		ends
 
 _BSS		segment word public 'CODE'
-		public	PM_SEL_FREE_LIST, PM_SEL_LIMIT, PM_SEL_FREE_COUNT, PM_SEL_FIRST
+		public	PM_SEL_FREE_LIST, PM_SEL_LIMIT, PM_FREE_SELECTORS, PM_SEL_FIRST
 		public	HEAP_HOOK_CALLSITE
 		db	1FAh dup (?)		; 3ECh (after UNMANGLE.C's _BSS): not named by the
 					; heap's C (TLINK.EXE has 6 bytes here)
 PM_SEL_FREE_LIST	dw	?		; 5E6h
 PM_SEL_LIMIT		dw	?		; 5E8h
-PM_SEL_FREE_COUNT	dw	?		; 5EAh
+PM_FREE_SELECTORS	dw	?		; 5EAh
 PM_SEL_FIRST		dw	?		; 5ECh
 HEAP_HOOK_CALLSITE	dd	?		; 5EEh
 		db	30h dup (?)		; to 622h: DGROUP's size in TLINKX.OVY

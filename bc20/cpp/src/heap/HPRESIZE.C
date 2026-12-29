@@ -1,10 +1,8 @@
 /* target: HPRESIZE */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module HPRESIZE (0054:0CEB..0054:0F91, image 0x122B..0x14D1): source taken
-   from the BCC.EXE reconstruction (bc20/bcc/src/heap/HPRESIZE.C), with
-   the CPP.EXE edits marked; compiled by Turbo C 2.01 (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/HPRESIZE.C, with "CPP.EXE:" at the differences; compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: RESIZE_NODE grows a node in place or by moving it, with
    SWAP_WITH_FREE_NODE exchanging a node with a free one. Entry points: RESIZE_NODE. */
 /* Overview: growing a bank-0 node to a new byte size (see HEAPMAIN.C's
@@ -23,6 +21,7 @@
    probably so a node at head is treated as inside the area while it
    changes. */
 #include "CPPHEAP.H"
+#include "HEAPNODE.H"
 struct HeapLinks { HeapNode near *previous,*next; };
 #define LINKS(n) (*(struct HeapLinks near *)&(n)->previous)
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
@@ -45,15 +44,15 @@ extern void near pascal RH_MARK_FREE_AND_MERGE(HeapNode near *node);
 extern void near pascal UNLINK_HEAP_NODE(HeapNode near *node);
 
 /* Exchange a node with the free node just below it: move the block down to
-   free's key (move_node_2c), swap their places in the chain (RHSWAP), then
+   free's key (move_node_lower), swap their places in the chain (RHSWAP), then
    merge the free node, now above, with its free neighbours (on the free list
    unless outside).
-   CPP.EXE edit: an ordinary pascal function with free in SI (ret 6); BCC's is
+   CPP.EXE: an ordinary pascal function with free in SI (ret 6); BCC's is
    written in K&R form with a self-assignment of outside. */
 void near pascal SWAP_WITH_FREE_NODE(HeapNode near *node,
     register HeapNode near *free,char outside)
 {
-    ACTIVE_HEAP.move_node_2c(node,free->key);
+    ACTIVE_HEAP.move_node_lower(node,free->key);
     RHSWAP(free);
     if(outside) RH_MARK_FREE_AND_MERGE(free);
     else RH_COALESCE_FREE(free);
@@ -65,7 +64,7 @@ void near pascal SWAP_WITH_FREE_NODE(HeapNode near *node,
    grows with a tracked node; not in CPP.EXE.) */
 HeapNode near * near pascal RESIZE_NODE(HeapNode near *node,unsigned int size)
 {
-    /* CPP.EXE edit: other is a register variable (SI; node is in DI), the
+    /* CPP.EXE: other is a register variable (SI; node is in DI), the
        stack locals are in this order, the free space test reads
        ACTIVE_HEAP.free_size (BCC calls RH_AVAILABLE_SPACE), the move path
        joins the common tail instead of repeating it, and there is no
@@ -86,13 +85,13 @@ HeapNode near * near pascal RESIZE_NODE(HeapNode near *node,unsigned int size)
             return 0;
     }
     other=node->next;
-    if((other->flags&4) && other->size>=delta) goto grow;
-    if(node->flags&0x18) {
+    if((other->flags&NODE_FREE) && other->size>=delta) goto grow;
+    if(node->flags&NODE_FIXED) {
         if(node->next==ACTIVE_HEAP.head) goto in_place;
         return 0;
     }
     other=node->previous;
-    if((other->flags&4) && other->size>=delta) {
+    if((other->flags&NODE_FREE) && other->size>=delta) {
         SWAP_WITH_FREE_NODE(node,other,outside);
         goto grow;
     }
@@ -118,7 +117,7 @@ found:
     ACTIVE_HEAP.head=ACTIVE_HEAP.head->previous;
     key=node->key;
     links=LINKS(node);
-    ACTIVE_HEAP.move_node_2c(node,other->key);
+    ACTIVE_HEAP.move_node_lower(node,other->key);
     other->key=key;
     other->size=node->size;
     node->size=rounded;
@@ -140,7 +139,7 @@ in_place:
     other=node->next;
     if(other!=ACTIVE_HEAP.end && (other=GATHER_FREE_AT_LOW_END(delta,other,ACTIVE_HEAP.end))!=0)
         goto grow;
-    if(node->flags&0x18) return 0;
+    if(node->flags&NODE_FIXED) return 0;
     if(node!=ACTIVE_HEAP.head) {
         if((other=GATHER_FREE_AT_HIGH_END(delta,ACTIVE_HEAP.head,node))!=0) {
             SWAP_WITH_FREE_NODE(node,other,outside);

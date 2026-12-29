@@ -1,14 +1,6 @@
 /* target: LEXER */
 /* opts: -mm -G -O -Z -p -y -B -TjNOSMART */
-/* CPP.EXE module LEXER (image 0xDE21..0xFE31, frame 0DE2h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/lexer/LEXER.C). CPP.EXE has only some of its functions, in the same order; left out here:
-   LEX_STRING_ESCAPE, BCC_LEX_RESTORE, FLUSH_PENDING_POOL.  CPP.EXE's own changes are
-   marked "CPP.EXE edit" (INIT_LEXER_STATE, LEX_NEXT_TOKEN's MARK_TOKEN, blank and string
-   cases, COLLECT_MACRO_ARGUMENTS, READ_MACRO_ARGUMENT, LEX_NEWLINE, SCAN_NUMBER_TEXT,
-   LEX_CHARACTER, DECODE_ESCAPE_CHAR, NEXT_POOL_CHARACTER).  In short: CPP writes the
-   preprocessed text to its output from here (blanks, line breaks with the "file line: "
-   prefix, character constants copied as written) and drops most number diagnostics and
-   string escape decoding.  Code addresses written 0DE2:xxxx below are CPP.EXE's. */
+/* The same file as bcc's src/lexer/LEXER.C. "CPP.EXE:" marks what is different. */
 /* Role: lexer. Entry points: INIT_LEXER_POOLS, INIT_LEXER_STATE, LEX_NEXT_TOKEN, LEX_HASH,
    LEX_READ, NAME_VALIDATE, LEX_NEWLINE, LEX_WHITESPACE, LEX_IDENTIFIER,
    CLASSIFY_IDENTIFIER, NEXT_POOL_CHARACTER. */
@@ -50,6 +42,7 @@
    name; __LINE__ pushes its digits back into the input. */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "HEAP.H"
 #include "MSG.H"
 #include "FIELDS.H"
@@ -64,7 +57,7 @@
    while calls to functions defined earlier are BC's own push cs; call
    near. */
 
-/* ---- INIT_LEXER_POOLS: lexer pool initialisation (CPP 0DE2:0001) ---- */
+/* ---- INIT_LEXER_POOLS: lexer pool initialisation ---- */
 extern char  INIT_OPTION;
 extern void far POOL_INIT(unsigned int far *pool, unsigned int unit);
 
@@ -101,7 +94,7 @@ void far pascal INIT_LEXER_POOLS(void)
     POOL_INIT(&POOL_F, 1);
 }
 
-/* ---- INIT_LEXER_STATE: lexer state initialisation (CPP 0DE2:00BB) ---- */
+/* ---- INIT_LEXER_STATE: lexer state initialisation ---- */
 extern signed char *CHAR_CLASS_PTR;
 extern signed char  CHAR_CLASS[];
 extern char *TOKEN_PTR;
@@ -127,15 +120,14 @@ void far pascal INIT_LEXER_STATE(void)
     TOKEN_TYPE = 0x82;
     CURRENT_TOKEN_RECORD = 0x82;
     CURRENT_TOKEN = 0x82;
-    LEX_FIRST_LINE = 1;     /* CPP.EXE edit: 0DE2:0100, see LEX_NEWLINE */
+    LEX_FIRST_LINE = 1;     /* CPP.EXE: see LEX_NEWLINE */
 }
 
-/* ---- LEX_NEXT_TOKEN: the token scanner (CPP 0DE2:0108) ---- */
+/* ---- LEX_NEXT_TOKEN: the token scanner ---- */
 static int near pascal SCAN_NUMBER_TEXT(char c);
 static int near pascal CONVERT_NUMBER_TOKEN(int base);
 
 extern unsigned char far pascal INPUT_REFILL(void);
-extern unsigned long far pascal INPUT_POSITION(void);
 extern void far pascal SCAN_EMIT_FAR(char);
 extern void far pascal COMMENT_BLOCK(void);
 extern void far pascal COMMENT_LINE(void);
@@ -147,12 +139,9 @@ extern int far pascal COPY_STRING_LITERAL(signed char, void (far pascal *)(signe
 extern void far pascal BCC_OUTPUT_STRING(char far *text);   /* CPP.EXE: RFILEIO.C */
 extern void far pascal OUTPUT_CHAR(char value);             /* CPP.EXE: RFILEIO.C */
 
-/* unit functions.  In BCC.EXE some calls to LEX_NEWLINE and
-   CLASSIFY_IDENTIFIER went through their overlay stubs and others jumped
-   straight to the bodies, so BCC's source has separate body names.
-   CPP.EXE edit: CPP.EXE is not overlaid, so every such call goes straight to
-   the function (far call 0DE2:1309 / 0DE2:111A); all are written with the
-   functions' own names here. */
+/* unit functions. In BCC.EXE some calls to LEX_NEWLINE and CLASSIFY_IDENTIFIER went through their
+   overlay stubs and others jumped straight to the bodies, so BCC's source has separate body names.
+   CPP.EXE is not overlaid, so every such call goes straight to the function; all are written with the functions' own names here. */
 int far pascal CLASSIFY_IDENTIFIER(void);
 void far pascal LEX_HASH(char value);
 void far pascal LEX_NEWLINE(char value);
@@ -160,19 +149,17 @@ void far pascal LEX_WHITESPACE(char value);
 static int near pascal LEX_CHARACTER(void);
 
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
-extern long  TOKEN_POSITION;
 extern unsigned char LANGUAGE_MODE;
 extern unsigned int HASH_CHAIN_LINK_SEG;
 /* the token value area: a long for integer tokens, also used as a
    10-byte floating value by RTL_SCAN_LDOUBLE and LEX_COMPARE */
 extern unsigned long  TOKEN_CONST_VALUE;
-extern void (far pascal *LITERAL_CHAR_EMIT_PTR)(signed char);
 
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : \
     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 #define CLASS_TABLE(n) ((signed char far *)CHAR_CLASS_PTR == (signed char far *)(CHAR_CLASS + (n)))
-/* CPP.EXE edit: CPP's MARK_TOKEN does not set TOKEN_LENGTH (no INPUT_POSITION
-   call, e.g. at 0DE2:01AE). */
+/* CPP.EXE: CPP's MARK_TOKEN does not set TOKEN_LENGTH (no INPUT_POSITION
+   call, e.g. at). */
 #define MARK_TOKEN() { \
     TOKEN_LINE = CURRENT_LINE; \
     TOKEN_FILE_NODE = LEX_FILE_SERIAL_NODE; }
@@ -229,7 +216,7 @@ reclass:
             c = *(int far *)MK_FP(HASH_CHAIN_LINK_SEG, CURRENT_SYMBOL + HLINK_TOKEN);
             if (c == 0)
                 return TOKEN_TYPE = 0x31;
-            if (MACRO_MODE && LANGUAGE_MODE == 1)
+            if (MACRO_MODE && LANGUAGE_MODE == LANG_ANSI)
                 return TOKEN_TYPE = 0x31;
             return TOKEN_TYPE = c;
         default:
@@ -266,8 +253,8 @@ reclass:
                 return TOKEN_TYPE = 10;
             LEX_HASH(c);
             break;
-        /* CPP.EXE edit: blanks are copied to the output (OUTPUT_CHAR,
-           0DE2:0309), except LF and the marker bytes 0xFB and up; BCC's
+        /* CPP.EXE: blanks are copied to the output (OUTPUT_CHAR,
+          ), except LF and the marker bytes 0xFB and up; BCC's
            case -9 only skipped them (an empty case at the end of the
            switch). */
         case -9:
@@ -283,9 +270,8 @@ reclass:
         /* '/': a block or line comment (line comments only when not in
            strict ANSI mode), or the / /= operators. */
         case -5:
-            /* Documented exception (dead store): the original negates cls
-               here (neg at 0369) although this case then indexes the tables
-               with the constant 5. */
+            /* match: the original negates cls here (neg at 0369) although this case then indexes
+               the tables with the constant 5. */
             cls = -cls;
             MARK_TOKEN();
             c2 = GETBYTE;
@@ -293,7 +279,7 @@ reclass:
                 COMMENT_BLOCK();
                 break;
             }
-            if (LANGUAGE_MODE != 1 && c2 == '/') {
+            if (LANGUAGE_MODE != LANG_ANSI && c2 == '/') {
                 COMMENT_LINE();
                 break;
             }
@@ -419,7 +405,7 @@ reclass:
                 COMMENT_BLOCK();
                 if (TOKEN_PTR <= TOKEN_TEXT_BUFFER || TOKEN_PTR[-1] != ' ')
                     SCAN_EMIT_FAR(' ');
-            } else if (LANGUAGE_MODE != 1 && c == '/') {
+            } else if (LANGUAGE_MODE != LANG_ANSI && c == '/') {
                 COMMENT_LINE();
                 if (TOKEN_PTR <= TOKEN_TEXT_BUFFER || TOKEN_PTR[-1] != ' ')
                     SCAN_EMIT_FAR(' ');
@@ -435,7 +421,7 @@ reclass:
         case -26:
             SCAN_EMIT_FAR(c);
             break;
-        /* CPP.EXE edit: the emit function is passed directly (push 0A35h,
+        /* CPP.EXE: the emit function is passed directly (push 0A35h,
            push 0BDCh = SCAN_EMIT_FAR), not read from LITERAL_CHAR_EMIT_PTR
            (BCC's DGROUP initialises that pointer to SCAN_EMIT). */
         case -27:
@@ -468,7 +454,6 @@ reclass:
 #undef CLASS_TABLE
 #undef MARK_TOKEN
 
-/* ---- LEX_HASH (CPP 0DE2:09DC) ---- */
 extern void far DIRECTIVE_START(int mode);
 
 /* Called for a line end (value is its first character, CR or LF): counts
@@ -485,7 +470,6 @@ void far pascal LEX_HASH(char value)
         INPUT_INDEX--;
 }
 
-/* ---- LEX_READ (CPP 0DE2:0A0D) ---- */
 #pragma option -G- -y-   /* LEX_READ: compiled without -G and without line numbers */
 
 extern int far MACRO_LOOKUP(int context);
@@ -536,7 +520,6 @@ finish:
 }
 #pragma option -G -y
 
-/* ---- COLLECT_MACRO_ARGUMENTS (CPP 0DE2:0A9F) ---- */
 static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset);
 /* Collect the parenthesised arguments of a function-like
    macro call into POOL_A and push the expansion context. */
@@ -558,7 +541,7 @@ extern int  MACRO_EXPANSION_DEPTH;
    a wrong number of arguments is reported but the expansion still goes
    ahead.  READ_MACRO_ARGUMENT returns 26 when the input ended inside the
    argument list. */
-/* CPP.EXE: " " (DS:5455).  It and the other strings this file uses
+/* CPP.EXE: " ".  It and the other strings this file uses
    (PRED_NAME_1..6, STR_LEX_CRLF, STR_LEX_COLON_SPACE, STR_DEFINED) lie in DGROUP
    in the order this file uses them, so they are probably the file's own
    string literals; they are kept as externs here, as in BCC's source. */
@@ -591,8 +574,7 @@ static int near pascal COLLECT_MACRO_ARGUMENTS(void)
     } while (MACRO_MODE == 0 && (c == 10 || c == 13));
     if (c != '(') {
         INPUT_INDEX--;
-        /* CPP.EXE edit: pushes a blank back into the input (0DE2:0B03,
-           BCC_INPUT_STRING(DS:5455 " ")), so the name stays separated
+        /* CPP.EXE: pushes a blank back into the input, so the name stays separated
            from what follows in the output. */
         BCC_INPUT_STRING((char far *)STR_LEX_SPACE);
         return 0;
@@ -650,7 +632,6 @@ static int near pascal COLLECT_MACRO_ARGUMENTS(void)
 }
 
 
-/* ---- LEX_ERROR (CPP 0DE2:0C52) ---- */
 extern char far *far NAME_TEXT_COPY();
 
 /* Reports "wrong number of arguments" for the macro whose name node is
@@ -660,7 +641,6 @@ static void near pascal LEX_ERROR(int value)
     REPORT_ERROR(MSG_WRONG_NUMBER_ARGUMENTS, NAME_TEXT_COPY(value));
 }
 
-/* ---- NAME_VALIDATE (CPP 0DE2:0C6F) ---- */
 extern int far COMPARE_NAME(char far *first, char far *second);
 extern char  OPTION_FLAGS;
 
@@ -675,15 +655,14 @@ int far pascal NAME_VALIDATE(char far *text)
     if (text[0] != 95 || text[1] != 95)
         return 0;
     text += 2;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == 1) {
+    if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == LANG_ANSI) {
 return_one:
         return 1;
     }
     if (COMPARE_NAME(text, (char far *)PRED_NAME_2) == 0) {
         if (OPTION_FLAGS & 1) {
-            /* Documented exception (dummy statement): keeps the original's
-               je 0D37 over its own jmp 0D14 (0D33 -> 0D35).  Without it BC
-               folds the goto into a jne 0D14. */
+            /* match: keeps the original's je 0D37 over its own jmp 0D14 (0D33 -> 0D35). Without it
+               BC folds the goto into a jne 0D14. */
             (void)0;
             goto return_one;
         }
@@ -699,7 +678,6 @@ return_one:
     return 0;
 }
 
-/* ---- READ_MACRO_ARGUMENT (CPP 0DE2:0D31) ---- */
 /* Read one macro argument (up to ',' or ')' at depth 0),
    store its text in TOKEN_POOL and its pre-expanded form in POOL_F. */
 /* More exactly: the raw text is copied to TOKEN_POOL (its offset goes to
@@ -848,11 +826,10 @@ done:
     MACRO_EXPANSION_DEPTH++;
     PUSH_MACRO_EXPANSION(0, 0, expansion);
     saved_class = CHAR_CLASS_PTR;
-    /* LEX_READ_MODE1_CLASSES + 1 (CHAR_CLASS + 0x201), the table LEX_READ selects by
-       name: the original stores this DGROUP offset as a constant with no
-       relocation, so it would break if the data moved.
-       CPP.EXE edit: CPP.EXE has 534Bh here (0DE2:100D), which is CHAR_CLASS
-       + 0x201 in CPP's layout, so it is written with the symbol. */
+    /* LEX_READ_MODE1_CLASSES + 1 (CHAR_CLASS +), the table LEX_READ selects by name: the original
+       stores this DGROUP offset as a constant with no relocation, so it would break if the data
+       moved. CPP.EXE has 534Bh here, which is CHAR_CLASS + 0x201 in CPP's layout, so it is written
+       with the symbol. */
     CHAR_CLASS_PTR = LEX_READ_MODE1_CLASSES + 1;
     depth = 0;
     TOKEN_PTR = saved_ptr;
@@ -891,9 +868,6 @@ finish:
 
 #undef GETBYTE
 
-/* ---- LEX_NEWLINE (CPP 0DE2:111A) ---- */
-
-extern void far LINE_HOOK(void);
 
 /* Consumes a line end whose first character value has been read: a CR LF
    or LF CR pair counts as one.  Advances CURRENT_LINE and LOGICAL_LINE,
@@ -901,8 +875,8 @@ extern void far LINE_HOOK(void);
    set by the Ctrl-Break handler (rtl/RIRQ1B.C), so once per line the
    compiler checks for a break and, if there was one, LINE_HOOK
    (rtl/RINIT.C) ends the program. */
-/* CPP.EXE edit: CPP's version also writes the output line break.  value 0
-   means "no line end character to consume" (0DE2:1121 skips the read).  It
+/* CPP.EXE: CPP's version also writes the output line break.  value 0
+   means "no line end character to consume".  It
    writes CR LF before every output line but the first (LEX_FIRST_LINE, set
    by INIT_LEXER_STATE), then, unless -P- was given (OPTION_LINE_NUMBERS,
    the variable of the -P row of COMMAND_OPTION_TABLE), the prefix
@@ -942,7 +916,6 @@ void far pascal LEX_NEWLINE(char value)
     }
 }
 
-/* ---- LEX_WHITESPACE (CPP 0DE2:11CC) ---- */
 extern char  NAME_LIMIT;
 
 /* Hand-written assembly in the original (lodsb, xlat, loop and stosb, which
@@ -1035,7 +1008,6 @@ terminate:
     asm stosb;
 }
 
-/* ---- LEX_IDENTIFIER (CPP 0DE2:125A) ---- */
 
 /* Plain C version of the identifier copy: copies the identifier that
    starts with value into the token text buffer, at most NAME_LIMIT
@@ -1064,16 +1036,12 @@ void far pascal LEX_IDENTIFIER(int value)
     INPUT_INDEX--;
 }
 
-/* ---- CLASSIFY_IDENTIFIER (CPP 0DE2:1309) ---- */
 /* CLASSIFY_IDENTIFIER: classify an
    identifier just scanned - predefined macros __FILE__/__LINE__/__DATE__/
    __TIME__/__STDC__, defined(), or a macro call. */
 
-extern void far pascal RTL_ITOA10(int, char far *);
-extern void far pascal BCC_INPUT_STRING(char far *);
 extern int far pascal BCC_SYMBOL_CURRENT_TEST(void);
 static int near pascal LEX_DEFINED(void);
-extern unsigned int  STRING_POOL_SEG;
 extern struct date  CURRENT_DATE;
 extern struct time  CURRENT_TIME;
 extern char MONTH_ABBREVIATIONS[][3];
@@ -1161,7 +1129,6 @@ store:
 
 #undef GETBYTE
 
-/* ---- LEX_DEFINED (CPP 0DE2:1538) ---- */
 #pragma option -G- -y-   /* LEX_DEFINED: compiled without -G and without line numbers */
 
 extern int far pascal SCAN_TOKEN(int value);
@@ -1189,8 +1156,7 @@ syntax_error:
     } else
         parentheses = 0;
     if (CHAR_CLASS[value + 1] != (char)0xF6) {
-        /* Documented exception (dummy statement): keeps the original's
-           je 15A9 over its own jmp 1578 (15A5 -> 15A7).  Without it BC
+        /* match: keeps the original's je 15A9 over its own jmp 1578 (15A5 -> 15A7). Without it BC
            folds the goto into a jne 1578. */
         (void)0;
         goto syntax_error;
@@ -1211,7 +1177,6 @@ not_defined:
 }
 #pragma option -G -y
 
-/* ---- SCAN_NUMBER_TEXT (CPP 0DE2:15C5) ---- */
 /* Scan the rest of a numeric literal into the token buffer;
    returns the radix (10/8/16) for an integer, 0 for a floating constant,
    and sets TOKEN_AUX to the literal's type. */
@@ -1243,7 +1208,7 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric
             MACRO_MARK_FC_PENDING = 0;
             SCAN_EMIT_FAR(c);
             c = GETBYTE;
-            /* CPP.EXE edit: cls is stored (0DE2:164F) but no longer
+            /* CPP.EXE: cls is stored but no longer
                checked; BCC reports MSG_INCORRECT_NUMBER here. */
             cls = CHAR_CLASS[c + 1];
             base = 16;
@@ -1256,7 +1221,7 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric
         case '8':
         case '9':
             if (base == 8) {
-                /* CPP.EXE edit: no MSG_ILLEGAL_OCTAL_DIGIT (0DE2:168C). */
+                /* CPP.EXE: no MSG_ILLEGAL_OCTAL_DIGIT. */
                 if (!ANSI_CLASS)
                     SCAN_EMIT_FAR(c);
                 break;
@@ -1265,8 +1230,8 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric
         case '4': case '5': case '6': case '7':
             SCAN_EMIT_FAR(c);
             break;
-        /* CPP.EXE edit: the checks below are made in every mode (no
-           ANSI_CLASS test, 0DE2:169E). */
+        /* CPP.EXE: the checks below are made in every mode (no
+           ANSI_CLASS test). */
         case '.':
             if (dot)
                 REPORT_ERROR(MSG_TOO_MANY_DECIMAL);
@@ -1282,7 +1247,7 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric
         case 'e':
             MACRO_MARK_FC_PENDING = 0;
             if (base != 16) {
-                /* CPP.EXE edit: no ANSI_CLASS test (0DE2:16E2). */
+                /* CPP.EXE: no ANSI_CLASS test. */
                 if (exp)
                     REPORT_ERROR(MSG_TOO_MANY_EXPONENTS);
                 exp = 1;
@@ -1295,13 +1260,12 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric
                 }
                 /* the original shares the emit in case 8/9 here; under -y the
                    compiler does not merge a then-block tail, so jump to it */
-                /* CPP.EXE edit: BCC jumps to the emit of case 8/9 here; CPP's
-                   jump goes to the shared emit at 0DE2:1787. */
+                /* CPP.EXE: another shared emit than BCC's, which jumps to that of case 8/9 */
                 if (CHAR_CLASS[c + 1] == (char)0xF5) {
                     SCAN_EMIT_FAR(c);
                     break;
                 }
-                /* CPP.EXE edit: no MSG_INCORRECT_NUMBER here (0DE2:176A). */
+                /* CPP.EXE: no MSG_INCORRECT_NUMBER here. */
                 INPUT_INDEX--;
                 TOKEN_AUX = 10;
                 return 0;
@@ -1318,7 +1282,7 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric
             break;
         case 'F':
         case 'f':
-            /* CPP.EXE edit: no MSG_INCORRECT_NUMBER check (0DE2:1793). */
+            /* CPP.EXE: no MSG_INCORRECT_NUMBER check. */
             MACRO_MARK_FC_PENDING = 0;
             SCAN_EMIT_FAR(c);
             if (base == 16)
@@ -1378,7 +1342,6 @@ int_end:
 #undef GETBYTE
 #undef ANSI_CLASS
 
-/* ---- LEX_COMPARE (CPP 0DE2:195D) ---- */
 
 /* Compare the 10-byte value at text with PREDEFINED_1. */
 /* Returns nonzero if the 10 bytes are equal.  PREDEFINED_1 is probably the
@@ -1401,7 +1364,6 @@ int far pascal LEX_COMPARE(char far *text)
     return entry >= PREDEFINED_1 + 10;
 }
 
-/* ---- CONVERT_NUMBER_TOKEN (CPP 0DE2:19A8) ---- */
 /* Convert the numeric literal in TOKEN_TEXT_BUFFER (radix from
    SCAN_NUMBER_TEXT, 0 = floating) into TOKEN_CONST_VALUE and pick its type. */
 
@@ -1436,7 +1398,7 @@ static int near pascal CONVERT_NUMBER_TOKEN(int base)
             RTL_LDOUBLE_ROUND_TO_FLOAT((void far *)&TOKEN_CONST_VALUE);
         else if (TOKEN_AUX == 10)
             RTL_LDOUBLE_ROUND_TO_DOUBLE((void far *)&TOKEN_CONST_VALUE);
-        if (LANGUAGE_MODE == 1 && LEX_COMPARE((char far *)&TOKEN_CONST_VALUE)) {
+        if (LANGUAGE_MODE == LANG_ANSI && LEX_COMPARE((char far *)&TOKEN_CONST_VALUE)) {
             REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
             RTL_MEMSET((void far *)&TOKEN_CONST_VALUE, 0, 10);
         }
@@ -1487,22 +1449,20 @@ static int near pascal CONVERT_NUMBER_TOKEN(int base)
     return 50;
 }
 
-/* ---- LEX_CHARACTER (CPP 0DE2:1B95) ---- */
 
 int far pascal DECODE_ESCAPE_CHAR(char quote);
 extern char  UNSIGNED_CHAR;
-extern long (far pascal *TOKEN_CONVERT)(long value, int type);
 
 /* Scans a character constant after the opening quote.  One character
    gives token 0x65 with the value sign- or zero-extended as plain char is
    (UNSIGNED_CHAR, the -K option); two characters give an int constant
    (0x32) holding both bytes; more than two is an error.  The value goes
    to TOKEN_CONST_VALUE through TOKEN_CONVERT with type TK_INT. */
-/* CPP.EXE edit: CPP first copies the constant's text, quotes included, to
+/* CPP.EXE: CPP first copies the constant's text, quotes included, to
    the token buffer (for the output) and pushes it back into the input
-   (CPP 0DE2:1B9C..1C3B); an unterminated constant gives LEX_WARNING and the
+  ; an unterminated constant gives LEX_WARNING and the
    value 0.  The value is converted by calling CPP_TRUNCATE_CONSTANT (TRUNCVAL.C,
-   CPP 0475:0004) directly; BCC calls it through the TOKEN_CONVERT pointer. */
+  ) directly; BCC calls it through the TOKEN_CONVERT pointer. */
 static void near LEX_WARNING(void);
 extern long far pascal CPP_TRUNCATE_CONSTANT(long value, unsigned char mode);
 
@@ -1553,7 +1513,7 @@ static int near pascal LEX_CHARACTER(void)   /* Scans a character constant into 
 
 #undef GETBYTE
 
-/* ---- DECODE_ESCAPE_CHAR: escape decoding (CPP 0DE2:1CC9) ---- */
+/* ---- DECODE_ESCAPE_CHAR: escape decoding ---- */
 
 static void near LEX_WARNING(void);
 extern char  _CTYPE[];
@@ -1574,9 +1534,8 @@ restart:
     error = 0;
     c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
         ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-    /* CPP.EXE edit: no "unterminated" check here (0DE2:1CFC compares with
-       quote at once), and escapes are decoded only in character constants
-       (0DE2:1D14); a string's text goes to the output unchanged. */
+    /* CPP.EXE: no "unterminated" check here, and escapes are decoded only in
+       character constants; a string's text goes to the output unchanged. */
     if (c == quote)
         return -1;
     if (c == 92 && quote == 39) {
@@ -1657,7 +1616,6 @@ restart:
     return c;
 }
 
-/* ---- LEX_WARNING (CPP 0DE2:1F73) ---- */
 
 /* Despite its name this reports an error: "unterminated string or
    character constant". */
@@ -1672,24 +1630,20 @@ static void near pascal LEX_WARNING(void)
 /* ---- (BCC's BCC_LEX_RESTORE, pool replay: not in CPP.EXE; only its declarations are
    left) ---- */
 
-extern void far EMIT_VALUE(char value);
-extern void (far *BYTE_HOOK)(char value);
 
 #define POOL ((unsigned char far *)MK_FP(TOKEN_POOL, 0))
 
 
 #undef POOL
 
-/* ---- NEXT_POOL_CHARACTER: next pool character (CPP 0DE2:1F82) ---- */
+/* ---- NEXT_POOL_CHARACTER: next pool character ---- */
 
 #define POOL ((unsigned char far *)MK_FP(TOKEN_POOL, 0))
 
 /* Return the next character of the pending pool text (or of a fresh
    string literal), or -1 at its end. */
-/* Documented exception (undefined behaviour): quote is a register local
-   that is cleared only when reset == 0; otherwise it is read
-   uninitialised, holding whatever the caller left in the register.  The
-   original does the same. */
+/* match: quote is a register local that is cleared only when reset == 0; otherwise it is read
+   uninitialised, holding whatever the caller left in the register. The original does the same. */
 int far pascal NEXT_POOL_CHARACTER(int reset)
 {
     register int value;
@@ -1704,9 +1658,8 @@ int far pascal NEXT_POOL_CHARACTER(int reset)
         if (value == 0xFF) {
             PENDING_STRING_TEXT++;
             value = POOL[PENDING_STRING_TEXT];
-        /* CPP.EXE edit: no backslash case (BCC decodes escapes with
-           LEX_STRING_ESCAPE, which CPP.EXE does not have); CPP 0DE2:1FCE tests
-           for 26 and 0 right after the 0xFF case. */
+        /* CPP.EXE: no backslash case (BCC decodes escapes with
+           LEX_STRING_ESCAPE, which CPP.EXE does not have). */
         } else if (value == 26 || value == 0) {
             PENDING_STRING_TEXT = 0;
             return -1;
@@ -1726,5 +1679,4 @@ int far pascal NEXT_POOL_CHARACTER(int reset)
 
 /* ---- (BCC's FLUSH_PENDING_POOL, pool flush: not in CPP.EXE; only its declarations
    are left) ---- */
-extern char far *PENDING_POOL;
 #pragma option -G

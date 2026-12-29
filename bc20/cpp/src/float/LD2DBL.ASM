@@ -1,9 +1,8 @@
 ; /* target: LD2DBL */
 ; /* opts: /ml */
-; /* CPP.EXE module LD2DBL (10E7:012B..01D6): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LD2DBL.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LD2DBL.ASM.
 ;
-; RTL_LDOUBLE_TO_DOUBLE, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; pascal (long double far *src, double far *dst): calls LDRNDDBL, rebias
 ; -3C00h.
 

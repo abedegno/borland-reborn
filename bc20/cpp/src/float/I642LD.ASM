@@ -1,9 +1,8 @@
 ; /* target: I642LD */
 ; /* opts: /ml */
-; /* CPP.EXE module I642LD (1104:0006..0084): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/I642LD.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/I642LD.ASM.
 ;
-; RTL_INT64_TO_LDOUBLE, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; pascal (int64 far *src, long double far *dst): normalize, exponent 403Eh.
 
 DGROUP		group	_DATA,_BSS

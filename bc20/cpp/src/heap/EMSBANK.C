@@ -1,16 +1,14 @@
 /* target: EMSBANK */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -B -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module EMSBANK (0054:204A..0054:2246, image 0x258A..0x2786): source taken
-   from the BCC.EXE reconstruction (bc20/bcc/src/heap/EMSBANK.C), with
-   CPP.EXE's edits marked "CPP.EXE edit".  CPP.EXE has only the four EMS transfer
-   functions of that file, in the same order.  The rest of BCC's file is elsewhere here:
-   INIT_NULL_BANK in RNOOPS.C, the empty stub CALL_SELF_FOREVER_RG2BEND in HPSTUBEB.C,
-   and INIT_EMS_BANK in EMSINIT.C (a file of its own).  The four are Turbo C 2.01 code
-   through TASM (-B), as HEAPMAIN.C (see CPPHEAP.H): sub sp,2 for the one-byte local
-   (BC 2.0 writes dec sp; dec sp), and register variables on (SI in
-   EMS_FIND_FREE_NODE), so no -r-.  CRLF line ends. */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/EMSBANK.C, with "CPP.EXE:" at the differences. CPP.EXE has only
+   the four EMS transfer functions of that file, in the same order. The rest of BCC's file is
+   elsewhere here: INIT_DISCARD_BANK in RNOOPS.C, the empty stub RH_SELF_CALL_BEFORE_EMS in
+   HPSTUBEB.C, and INIT_EMS_BANK in EMSINIT.C (a file of its own). The four are Turbo C 2.01 code
+   through TASM (-B), as HEAPMAIN.C (see CPPHEAP.H): sub sp,2 for the one-byte local (BC 2.0 writes
+   dec sp; dec sp), and register variables on (SI in EMS_FIND_FREE_NODE), so no -r-. CRLF line
+   ends. */
 /* Role: far-memory heap: the EMS bank's hooks; read, write and move nodes and find free
    space in EMS pages. Entry points: EMS_READ_NODE, EMS_WRITE_NODE, EMS_MOVE_NODE,
    EMS_FIND_FREE_NODE (installed as hooks by INIT_EMS_BANK). */
@@ -30,7 +28,7 @@
    overlay manager's own mapping of the shared frame intact; CPP.EXE has no
    overlay manager.  The handle and frame words (OVR_EMS_HANDLE,
    OVR_EMS_FRAME_SEG) are those of BCC's overlay EMS code, which CPP.EXE keeps in
-   OVREXMEM.ASM.  CPP.EXE edit: an EMS error does not reach the status hook; the
+   OVREXMEM.ASM.  CPP.EXE: an EMS error does not reach the status hook; the
    transfer just stops. */
 #include <dos.h>
 #include "CPPHEAP.H"
@@ -44,10 +42,10 @@ extern unsigned int far pascal ALLOCATE_EMS_PAGES(unsigned int handle,unsigned i
     unsigned int pages);
 extern void near pascal INIT_BANK(unsigned int first_key,unsigned int size,
     int bank,unsigned int round_mask,unsigned int unit_size);
-extern HeapNode near * near pascal NEW_BANK5_NODE(unsigned int request);
-extern unsigned int near pascal BCC_RESIDENT_RELEASE_CALLBACK(HeapNode near *node);
-extern void near pascal BANK5_NOOP_NODE_HOOK(HeapNode near *node,unsigned int value);
-extern void near pascal BANK5_NOOP_REQUEST_HOOK(unsigned int request);
+extern HeapNode near * near pascal NEW_DISCARDED_NODE(unsigned int request);
+extern unsigned int near pascal RELEASE_DISCARDED_NODE(HeapNode near *node);
+extern void near pascal DISCARD_BANK_NO_MOVE(HeapNode near *node,unsigned int value);
+extern void near pascal DISCARD_BANK_NO_SPACE(unsigned int request);
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
 /* EMS bank fields (INIT_EMS_BANK). */
@@ -59,7 +57,6 @@ struct EmsControl {
     unsigned int frame_size;    /* +36h: 400h paragraphs (16K): physical page 1 of the frame */
     unsigned long start;        /* +38h: first byte within the handle */
 };
-
 
 
 /* EMS transfers through the page frame, 16K pages.  EMS_READ_NODE copies
@@ -74,7 +71,7 @@ struct EmsControl {
    EMS_MOVE_NODE moves a block within EMS to a new key (source mapped to
    pages 1-3, copied from frame+400h) without saving the map;
    EMS_FIND_FREE_NODE saves it around its search.  In BCC.EXE an EMS error
-   goes to the status hook (1, E010h); CPP.EXE edit: not here. */
+   goes to the status hook (1, E010h); CPP.EXE: not here. */
 void near pascal EMS_READ_NODE(HeapNode near *node,unsigned int target)
 {
     unsigned char to_ems;
@@ -152,27 +149,27 @@ restore:
     asm int 67h;
     asm popf;
     asm jae done;
-/* CPP.EXE edit: no call of the status hook on an EMS error; the error path ends
-   here like the good one (0054:20DD: jae to the next instruction). */
+/* CPP.EXE: no call of the status hook on an EMS error; the error path ends here like the good one
+   (jae to the next instruction). */
 ems_error:
 done: ;
 }
 
-/* The EMS bank's hook_28: copy a block from paragraph source into EMS at
+/* The EMS bank's write_node: copy a block from paragraph source into EMS at
    the node's key, through EMS_READ_NODE's code (see above). */
 void near pascal EMS_WRITE_NODE(HeapNode near *node,unsigned int source)
 {
     unsigned char to_ems;
     register int keep_si,keep_di;   /* never used: they make SI and DI saved, see below */
     to_ems=1;
-    /* CPP.EXE edit: BCC's dead mov si,2 / mov di,2 are not here (0054:20EF..20F3),
-       yet SI and DI are still pushed (0054:20ED), which ems_copy's shared epilogue
+    /* CPP.EXE: BCC's dead mov si,2 / mov di,2 are not here,
+       yet SI and DI are still pushed, which ems_copy's shared epilogue
        needs.  The two unused register variables above give that push; how the
        original got it is not known. */
     asm call ems_copy;
 }
 
-/* The EMS bank's move_node_2c: move a block within EMS to key (see above). */
+/* The EMS bank's move_node_lower: move a block within EMS to key (see above). */
 void near pascal EMS_MOVE_NODE(HeapNode near *node,unsigned int key)
 {
     unsigned int remaining;
@@ -285,14 +282,14 @@ same_page:
     asm shr di,1;
     asm push di;
     asm jmp move_again;
-/* CPP.EXE edit: no call of the status hook on an EMS error (0054:21DC). */
+/* CPP.EXE: no call of the status hook on an EMS error. */
 move_error:
     asm add sp,8;
 moved:
     node->key=key;
 }
 
-/* The EMS bank's hook_26, as CONV_FIND_FREE_NODE in HEAPMAIN.C: no free node
+/* The EMS bank's find_free_node, as CONV_FIND_FREE_NODE in HEAPMAIN.C: no free node
    gives 0, one free node is returned when big enough, otherwise the bank is
    compacted (GATHER_FREE_AT_HIGH_END), with the page map saved around the
    moves.  In BCC.EXE an EMS error goes to the status hook (1, E010h); not
@@ -300,8 +297,8 @@ moved:
 HeapNode near * near pascal EMS_FIND_FREE_NODE(unsigned int size)
 {
     HeapNode near *node;
-    /* CPP.EXE edit: the assignment is a statement of its own (the compare
-       is on SI, not on a copy in AX; 0054:21F7). */
+    /* CPP.EXE: the assignment is a statement of its own (the compare
+       is on SI, not on a copy in AX;). */
     node=ACTIVE_HEAP.free_head->next_free;
     if(node==ACTIVE_HEAP.free_head) return 0;
     if(node->next_free==ACTIVE_HEAP.free_head) {
@@ -320,7 +317,7 @@ HeapNode near * near pascal EMS_FIND_FREE_NODE(unsigned int size)
     asm int 67h;
     asm shl ah,1;
     asm jae done;
-/* CPP.EXE edit: no call of the status hook on an EMS error (0054:223D). */
+/* CPP.EXE: no call of the status hook on an EMS error. */
 map_error:
 done:
     return node;

@@ -7,7 +7,7 @@
 /* Overview: RHSWAP exchanges node with the node after it in the address
    chain: the next node takes node's key and node moves up past it.  Only the
    bookkeeping changes; callers move the block's contents themselves (with
-   move_node_2c/2e) when needed, which is free when the other node is a free
+   move_node_lower/2e) when needed, which is free when the other node is a free
    one. */
 #include "RHHEAP.H"
 static void near pascal RHSWAP(HeapNode near *node)

@@ -1,10 +1,8 @@
 /* target: RHUNLINK */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p -zCCODE2 */
-/* link: -zCCODE2 gives this file the code segment it shares with the other files of frame 0054h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
-/* CPP.EXE module RHUNLINK (0054:0427, image 0x967): source taken unchanged from the
-   BCC.EXE reconstruction (bc20/bcc/src/heap/RHUNLINK.C); compiled by
-   Turbo C 2.01 (see CPPHEAP.H). */
+/* link: -zCCODE2 puts the heap's files into one code segment. */
+/* The same file as bcc's src/heap/RHUNLINK.C; compiled by Turbo C 2.01 (see CPPHEAP.H). */
 /* Role: far-memory heap: takes a free node off the free list (it stays in the address
    chain). */
 /* Overview: RHUNLINK takes a free node off the active bank's free list and

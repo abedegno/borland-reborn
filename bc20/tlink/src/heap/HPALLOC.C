@@ -6,14 +6,14 @@
 /* Overview: HEAP_ALLOC_NODE, the general allocator of the active bank: it
    returns a used node of at least request bytes in the movable area, or 0
    (see HEAPMAIN.C's overview for banks and nodes).  It is every bank's
-   hook_22, and is called directly for bank 0 by HEAP_ALLOC_HANDLE,
+   allocate_node, and is called directly for bank 0 by HEAP_ALLOC_HANDLE,
    POOL_INIT, ALLOC_BANK0_NODE and RESIZE_NODE.  Steps: round the request to
    units; make sure there is enough free space (bank 0, bank_flags & 4: reclaim
    other blocks with RECLAIM_FOR_SPACE (BCC's version also grows a swap file here; TLINK's has none); grow the
    file by 64K when SWAP_GROW_FILE_ALLOWED; other banks just fail); try the
    free cursor (the largest free node seen), then first fit on the free list
    (remembering the largest node passed as the new cursor), then the bank's
-   hook_26, which compacts free space; cut the node found (RHSLICE), record
+   find_free_node, which compacts free space; cut the node found (RHSLICE), record
    the byte size in request_size and move the roving cursor past it (RHSETCUR). */
 /* Complete zero-build proposal; no codegen/match/admission claim.
    Original native PUBLIC HEAP_ALLOC_NODE = resident0094:110A.

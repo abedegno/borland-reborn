@@ -13,11 +13,11 @@
    fixed high). For a bank other than 0 it also sets HEAP_DESCRIPTOR_SEGMENTS[bank]
    and leaves DS at the new bank; callers rely on that to fill in the rest of the
    record.  Called by INIT_MAIN_HEAP, INIT_SWAP_BANK, INIT_EMS_BANK, INIT_EXT_BANK
-   and INIT_NULL_BANK.
+   and INIT_DISCARD_BANK.
    Protected-mode notes: the bank's descriptor segment is a selector, one GDT
    entry (8 bytes) per bank, so the step is bank * 8 where real mode used bank * 5
-   paragraphs. The two hooks are stored at ACTIVE_HEAP +26h and +28h (hook_22 and
-   hook_24); the real-mode HEAP_ENTRY_BANK view put them at +22h and +24h.
+   paragraphs. The two hooks are stored at ACTIVE_HEAP +26h and +28h (allocate_node and
+   release_node); the real-mode HEAP_ENTRY_BANK view put them at +22h and +24h.
    TLINKX against its references: BCCX.OVY's code (32-bit range, bank * 8
    selector step, one round_mask word at +0Ah, hooks at +26h/+28h, -1), with
    TLINK.EXE's five-bank descriptor layout: descriptor_base = (5 - bank) * 40h and
@@ -28,6 +28,7 @@
 #include <dos.h>
 #include "RHENTRY.H"
 #include "DATA.H"
+#include "HEAPNODE.H"
 /* Existing real far program byte supplies only its fixed DGROUP segment.
    Its value/offset play no algorithmic role in this initializer. */
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
@@ -51,14 +52,14 @@ void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
     ACTIVE_HEAP.leading_fields[1]=size;
     ACTIVE_HEAP.bank_number=(unsigned char)bank;
     ACTIVE_HEAP.round_mask=round_mask;
-    ACTIVE_HEAP.hook_22=HEAP_ALLOC_NODE;
-    ACTIVE_HEAP.hook_24=RH_RELEASE_DESCRIPTOR;
+    ACTIVE_HEAP.allocate_node=HEAP_ALLOC_NODE;
+    ACTIVE_HEAP.release_node=RH_RELEASE_DESCRIPTOR;
     ACTIVE_HEAP.program_segment=FP_SEG(&SWAP_GROW_FILE_ALLOWED);
 
     node=RNEWNODE();
     ACTIVE_HEAP.free_head=node;
     node->key=ACTIVE_HEAP.leading_fields[0];
-    node->flags=0x8004;
+    node->flags=NODE_FREE|NODE_LOCKED;
     node->next=node->previous=node;
     node->next_free=node->previous_free=node;
     node->size=0;
@@ -66,7 +67,7 @@ void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
     node=RNEWNODE();
     ACTIVE_HEAP.chain_head=node;
     node->key=ACTIVE_HEAP.leading_fields[0];
-    node->flags=0x8000;
+    node->flags=NODE_LOCKED;
     node->next=node->previous=node;
     node->size=0;
 
@@ -82,5 +83,5 @@ void near pascal INIT_BANK(unsigned long first_key,unsigned long size,
     ACTIVE_HEAP.end=ACTIVE_HEAP.chain_tail=node;
     node->key=ACTIVE_HEAP.leading_fields[0]+ACTIVE_HEAP.leading_fields[1];
     node->size=0;
-    node->flags=0x8000;
+    node->flags=NODE_LOCKED;
 }

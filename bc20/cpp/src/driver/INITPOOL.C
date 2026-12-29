@@ -1,10 +1,6 @@
 /* target: INITPOOL */
 /* opts: -mm -G- -O -Z -p */
-/* CPP.EXE module INITPOOL (image 0x5D4A..0x601B, frame 05D4h): source taken from the
-   BCC.EXE reconstruction (bc20/bcc/src/driver/INITPOOL.C), all five
-   functions in BCC's order, with CPP.EXE's edits marked "CPP.EXE edit" (BEGIN_SESSION,
-   CPP_END_COMPILE, OPEN_SESSION_SOURCE, CPP_BEGIN_OUTPUT and removed calls in
-   INIT_POOLS_AND_KEYWORDS). */
+/* The same file as bcc's src/driver/INITPOOL.C. "CPP.EXE:" marks what is different. */
 /* Role: start and end of preprocessing one file: pools, keywords, opening the source and
    the output. Entry points: BEGIN_SESSION, CPP_END_COMPILE, CPP_BEGIN_OUTPUT. */
 #include <dos.h>
@@ -27,9 +23,9 @@
    BCC's BEGIN_SESSION also reserved memory for its overlays and installed the back-end
    hook table; CPP.EXE has neither. */
 /* Preprocesses the source file name. */
-/* CPP.EXE edit: no memory reserve and no back-end hook table. CPP.EXE's BEGIN_SESSION
-   (0x5D4A) is only the two calls: OPEN_SESSION_SOURCE (near call) and, instead of
-   PARSE_EXTERNAL_DECLARATIONS, the preprocessor's token loop at CPP 0315:00D3,
+/* CPP.EXE: no memory reserve and no back-end hook table. CPP.EXE's BEGIN_SESSION
+   is only the two calls: OPEN_SESSION_SOURCE (near call) and, instead of
+   PARSE_EXTERNAL_DECLARATIONS, the preprocessor's token loop,
    WRITE_PREPROCESSED_TOKENS (TOKADV.C); it reads CURRENT_TOKEN until 0 and writes each
    token through RFILEIO. */
 extern void far pascal WRITE_PREPROCESSED_TOKENS(void);
@@ -43,10 +39,9 @@ void far pascal BEGIN_SESSION(char far *name)   /* Opens the source file name an
    keeps the lowest value seen, printed at the end as "Available memory". The calls
    through casts to FREE_TAG_NODES and FREE_OWNER_TAG are the same functions; the casts
    only give the prototype this unit needs. */
-/* CPP.EXE edit: elapsed is HEAP_SPACE_BELOW_LIMIT() itself (no HEAP_RESERVE_BYTES), and
+/* CPP.EXE: elapsed is HEAP_SPACE_BELOW_LIMIT() itself (no HEAP_RESERVE_BYTES), and
    instead of SHUT_DOWN_BACKEND(status) under SESSION_PHASE==2 the output file is closed
-   unconditionally (CLOSE_OUTPUT_FILE, CPP 11FF:00C1, no arguments; status is unused but
-   still popped: retf 2). */
+   unconditionally (CLOSE_OUTPUT_FILE); status is unused. */
 void far pascal CPP_END_COMPILE(unsigned int status)
 {
     long elapsed;
@@ -61,7 +56,7 @@ void far pascal CPP_END_COMPILE(unsigned int status)
 /* Resets the front end and opens name as the main source file (fatal if it cannot be
    opened). CURRENT_FILE_NAME becomes a copy of name in the string pool. Then the name is
    added to the source-file list and the -D macros are defined. */
-/* CPP.EXE edit: no CODE_SEGMENT_ID, OBJ_EXTERN_INDEX or INIT_PCH_STATE (0x5DBC goes
+/* CPP.EXE: no CODE_SEGMENT_ID, OBJ_EXTERN_INDEX or INIT_PCH_STATE (0x5DBC goes
    from the INIT_POOLS_AND_KEYWORDS call straight to INIT_LEXER_STATE and then to the
    string pool). */
 static void near pascal OPEN_SESSION_SOURCE(char far *name)
@@ -80,12 +75,9 @@ static void near pascal OPEN_SESSION_SOURCE(char far *name)
 /* Enters SESSION_PHASE 2 (does nothing if already there). BCC_DEBUG_NAME receives the
    main source file name (first entry of SOURCE_FILE_LIST; +2 skips the link word) and is
    used as the module name. */
-/* CPP.EXE edit: reduced to the phase switch and one call. After STRING_COPY of the
-   main file name into BCC_DEBUG_NAME, CPP.EXE calls only CPP 09D0:0003 with BCC_DEBUG_NAME
-   (0x5E25..0x5E54). That function selects the memory model's segment names (it indexes
-   a 6-byte table by the model byte, like BCC's INIT_SEGMENT_NAMES), so BCC's name is
-   kept (SEGNAMES.C). No INIT_BACKEND, segment definitions or dependency list, and
-   no register variable (no push si). */
+/* CPP.EXE: reduced to the phase switch and one call. After STRING_COPY of the
+   main file name into BCC_DEBUG_NAME, CPP.EXE calls only
+   INIT_SEGMENT_NAMES (SEGNAMES.C). No INIT_BACKEND, segment definitions or dependency list. */
 void far pascal CPP_BEGIN_OUTPUT(void)
 {
     if(SESSION_PHASE==2)
@@ -98,14 +90,14 @@ void far pascal CPP_BEGIN_OUTPUT(void)
    INIT_OPTION the heap's default owner tag (SET_DEFAULT_OWNER_TAG), sets up seven pools,
    resets the error counts and warnings, and clears TOKEN_TEXT_BUFFER together with the
    0x1083 bytes of globals that follow it.
-   Each C31Bank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
+   Each PoolBank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
    set to the same value) and an extra word cleared to 0; POOL_INIT allocates the first
    segment. The writes through TEXT_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
    0 each time and fill bank 0. */
 static void near pascal INIT_POOLS_AND_KEYWORDS(void)
 {
     int extended;
-    struct C31Keyword far *words;
+    struct Keyword far *words;
     register int group;
     register int left;
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);
@@ -125,7 +117,7 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     STRING_POOL_SEG.used=STRING_POOL_SEG.capacity=1;
     STRING_POOL_SEG.extra=0;
     POOL_INIT(&STRING_POOL_SEG.segment,1);
-    /* CPP.EXE edit: no POOL_HASH pool (seven POOL_INIT calls, not eight). */
+    /* CPP.EXE: no POOL_HASH pool (seven POOL_INIT calls, not eight). */
     TEXT_BANKS[CURRENT_BANK_INDEX=0].used=TEXT_BANKS[CURRENT_BANK_INDEX=0].capacity=1;
     TEXT_BANKS[CURRENT_BANK_INDEX=0].extra=0;
     POOL_INIT(&TEXT_BANKS[CURRENT_BANK_INDEX=0].segment,1);
@@ -135,7 +127,7 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     FUNCTION_NAME_TEXT=0;
     ERROR_COUNT=DIAGNOSTIC_COUNT=0;
     RESET_WARNINGS_TO_DEFAULT();
-    /* CPP.EXE edit: no CLEAR_BACKEND_STATE. */
+    /* CPP.EXE: no CLEAR_BACKEND_STATE. */
     INIT_LEXER_POOLS();
     RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1083);
     /* Enter keywords into the name table, group by group. LANGUAGE_MODE (the

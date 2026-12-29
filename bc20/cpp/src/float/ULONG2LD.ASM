@@ -1,9 +1,8 @@
 ; /* target: ULONG2LD */
 ; /* opts: /ml */
-; /* CPP.EXE module ULONG2LD (1104:019D..01CC): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/ULONG2LD.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/ULONG2LD.ASM.
 ;
-; RTL_ULONG_TO_LDOUBLE, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; pascal (unsigned long v, long double far *dst): zero-extends and converts
 ; through I642LD.
 

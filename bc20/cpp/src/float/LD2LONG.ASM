@@ -1,13 +1,10 @@
 ; /* target: LD2LONG */
 ; /* opts: /ml */
-; /* CPP.EXE module LD2LONG (1104:010D..0141): source taken unchanged from the BCC.EXE
-;    reconstruction (src/float/LD2LONG.ASM); its code is the same in both programs. */
+; The same file as bcc's src/float/LD2LONG.ASM.
 ;
-; RTL_LDOUBLE_TO_LONG, Borland run-time library (hand-written assembly).
+; Borland run-time library (hand-written assembly).
 ; long pascal (long double far *x): via LD2I64; out of range gives
-; 80000000h.  (Named I16 by an earlier layout of the BCC.EXE reconstruction;
-; it returns a long.)  The caller in CPP.EXE is constant folding in
-; expr/SIMPLIFY.C.
+; 80000000h.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

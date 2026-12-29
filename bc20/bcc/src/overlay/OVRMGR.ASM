@@ -16,7 +16,7 @@
 ; Names marked (inferred) below are not in the port.
 ;
 ; Overlay code lives in the far heap: each overlay header gets a heap block with no
-; memory (ALLOC_BANK5_NODE), and the heap calls OVR_HEAP_EVENT to load, discard or
+; memory (ALLOC_DISCARDED_NODE), and the heap calls OVR_HEAP_EVENT to load, discard or
 ; move the code.  An entry of an unloaded overlay is "int 3Fh, offset"; the trap
 ; handler has the heap load the code and rewrites the entries as "jmp far".
 ;
@@ -144,7 +144,7 @@ _BSS		ends
 		extrn	__SEGTABLE__:far
 		extrn	_abort:far
 		extrn	SET_MEMORY_LIMIT:far
-		extrn	ALLOC_BANK5_NODE:far
+		extrn	ALLOC_DISCARDED_NODE:far
 		extrn	POOL_INIT:far
 		extrn	HEAP_MODE_SET_BIT13:far
 		extrn	HANDLE_ITEM_POINTER:far
@@ -568,7 +568,7 @@ OVR_READ_HEADER:
 ; (PSP+10h) in PROGRAM_LOAD_SEGMENT.  For each overlay in TLINK's segment table:
 ; links its header into the list that starts at BCC_SEG_47, makes its file position
 ; absolute, sets OVR_LOAD_SEGMENT as its loader and makes a heap block for it with
-; no memory yet (ALLOC_BANK5_NODE, handle at OVH_HANDLE, callback OVR_HEAP_EVENT), of
+; no memory yet (ALLOC_DISCARDED_NODE, handle at OVH_HANDLE, callback OVR_HEAP_EVENT), of
 ; its code and fixups, or its code alone when both do not fit 64K.  A header marked
 ; 0FFh is unlinked again and gets no block (the port gives it one).  Sets
 ; OVR_MAX_SIZE to the largest block in paragraphs plus 2 and makes the fixup buffer
@@ -634,7 +634,7 @@ OVR_INIT_SEGMENTS:
 		push	ax		; 49B4
 		mov	ax, offset OVR_HEAP_EVENT		; 49B5
 		push	ax		; 49B8
-		call	far ptr ALLOC_BANK5_NODE		; 49B9
+		call	far ptr ALLOC_DISCARDED_NODE		; 49B9
 		pop	bx		; 49BE
 		pop	es		; 49BF
 		or	ax, ax		; 49C0

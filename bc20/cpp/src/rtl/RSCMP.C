@@ -1,8 +1,7 @@
 /* target: RSCMP */
 /* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
-/* CPP.EXE module RSCMP (119C:0000..0021): source taken unchanged from the BCC.EXE
-   reconstruction (src/rtl/RSCMP.C); its code is the same in both programs. */
+/* The same file as bcc's src/rtl/RSCMP.C. */
 /* Role: run-time library. Entry points: COMPARE_NAME. */
 /* Overview: COMPARE_NAME is the C library's strcmp on far strings
    (case matters).  In CPP.EXE it compares identifier names and option
@@ -19,7 +18,7 @@
    by the assembly and the function falls off its end (documented
    fall-off-end) unless it returns a C value. */
 #pragma inline
-int far pascal COMPARE_NAME(char far *a,char far *b)   /* strcmp: returns the difference of the first differing bytes of a and b, 0 if equal. */
+int far pascal COMPARE_NAME(char far *a,char far *b)   /* strcmp: compares two far strings; returns their difference. */
 {
     asm cld
     asm push ds
