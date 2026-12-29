@@ -4,17 +4,21 @@
 /* FARMEM.C: strings, memory and files through far pointers; the keyboard; what to do when DOS has a critical error */
 #include <dos.h>
 #include "KEYS.H"
+#include "CONFIG.H"
 #include "TASKS.H"
 #include "VECTORS.H"
 #include "KEYLOG.H"
 #include "PROGRAM.H"
 #include "TOOLS.H"
 
+/* variables that the headers declare */
+colourSet *secondColours;
+
 #define PIECE		0xFE00		/* bytes that are read or written at a time */
 #define KEYBOARD	0x16
 #define BIOS_PEEK	1		/* INT 16h: is there a key? */
 
-extern unsigned criticalSP;		/* the stack pointer in int24Handler() */
+unsigned criticalSP;		/* the stack pointer in int24Handler() */
 
 /* the order of two strings as strcmp's */
 int far pascal farStrcmp(char far *a, char far *b)

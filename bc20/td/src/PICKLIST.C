@@ -4,6 +4,8 @@
 /* PICKLIST.C: lets the user select a line of a list, in a dialog */
 #include "DIALOG.H"
 #include "ASK.H"
+#include "HINTTEXT.H"
+#include "TEXTS.H"
 
 typedef struct {
 	int chosen;			/* number of the line, from 1 on; 0 for none */
@@ -12,7 +14,16 @@ typedef struct {
 	char flags;
 } request;
 
-extern dialog listDialog;		/* 663Eh: the list, OK, Cancel and Help */
+/* the list, OK, Cancel and Help */
+extern dialogItem listItems[];
+dialog listDialog = { { 0, 0 }, { 0, 0 }, 1, 0, 0, 0, noText, listItems };
+dialogItem listItems[] = {
+	{ DI_LIST, { 1, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, noText },
+	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 7, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 17, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+	{ DI_END }
+};
 
 #define LEAST_WIDTH	21
 #define MOST_WIDTH	60

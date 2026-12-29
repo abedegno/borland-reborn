@@ -14,14 +14,17 @@
 #define READ_KEY	0		/* functions of INT 16h; + 10h for keyboards with 101 keys */
 #define PEEK_KEY	1
 #define ENHANCED	0x10
-/* The top of the stack, an address in DGROUP. bug: the bytes below it are tables of the assembler (0CA6h to 0D59h,
-   ovr091 and ovr092), which are overwritten whenever a key is recorded or played back */
-#define HOOK_STACK	0xD5A
 #define MONITOR_RETURN	13		/* back to the program, from a handler that the monitor has called */
 #define MONITOR_CALL	0x2D		/* the program's own handler of interrupt BH */
 
-extern char filesBusy;			/* handleKeyFiles() runs */
-extern unsigned callersSS, callersSP;	/* 8A26h, 8A28h: the stack while the hook uses HOOK_STACK */
+char filesBusy = 0;			/* handleKeyFiles() runs */
+unsigned callersSS, callersSP;		/* the stack while the hook uses its own */
+
+/* The hook's stack. bug: every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset in the segment
+   _BSS and not that in DGROUP, which is 7DD0h more. SP becomes 0D5Ah, and the bytes below that are tables of the
+   assembler (0CA6h to 0D59h, ovr091 and ovr092): they are overwritten whenever a key is recorded or played back */
+#define HOOK_STACK_SIZE	256
+char keyHookStack[HOOK_STACK_SIZE];
 
 /* dosHandler() calls this when DOS is free: reads or writes the file with the keys */
 void far handleKeyFiles(void)
@@ -33,7 +36,7 @@ void far handleKeyFiles(void)
 		asm	mov	DGROUP:callersSP, sp
 		asm	push	ds
 		asm	pop	ss
-		asm	mov	sp, HOOK_STACK
+		asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
 		asm	push	dx
 		asm	push	cx
 		asm	push	bx
@@ -124,7 +127,7 @@ record:
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
-	asm	mov	sp, HOOK_STACK
+	asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
 	asm	push	cx
 	asm	push	bx
 	asm	push	es
@@ -141,7 +144,7 @@ notRecording:
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
-	asm	mov	sp, HOOK_STACK
+	asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
 	asm	push	cx
 	asm	push	bx
 	asm	push	es
@@ -230,7 +233,7 @@ record:
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
-	asm	mov	sp, HOOK_STACK
+	asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
 	asm	push	cx
 	asm	push	bx
 	asm	push	es
@@ -247,7 +250,7 @@ notRecording:
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
-	asm	mov	sp, HOOK_STACK
+	asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
 	asm	push	cx
 	asm	push	bx
 	asm	push	es

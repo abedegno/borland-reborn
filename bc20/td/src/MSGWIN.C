@@ -48,6 +48,7 @@ int far highlightLog(window *w, int what);
 int far markFiltersBar(window *w, int what);
 
 /* the names of the classes, MC_ */
+char logsMessages = 0;
 static char mouseText[] = "Mouse", windowText[] = "Window", inputText[] = "Input", systemText[] = "System";
 static char startText[] = "Initialization", clipboardText[] = "Clipboard", ddeText[] = "DDE", nonClientText[] = "Non-client";
 static char otherText[] = "Other";

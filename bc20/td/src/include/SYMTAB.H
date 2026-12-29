@@ -50,6 +50,7 @@ typedef struct {			/* behind it since version 2.09 */
 	unsigned moduleClasses;
 	unsigned coverageOffsets;	/* since version 3.00 */
 	long names;
+	char later[14];			/* 32 bytes are kept: EXTENSION_SIZE of SYMLOAD.C */
 } debugExtension;
 
 typedef struct {

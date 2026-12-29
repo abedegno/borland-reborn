@@ -1,4 +1,4 @@
-/* TARGET.H: how the debugger gets at the program, by where that runs (TARGETS.C) */
+/* TARGET.H: how the debugger gets at the program, by where that runs (EMPTY.C) */
 #ifndef TARGET_H
 #define TARGET_H
 

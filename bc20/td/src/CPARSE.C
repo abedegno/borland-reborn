@@ -7,6 +7,9 @@
 #include "EXPRC.H"
 #include "TEXTS.H"
 
+/* variables that the headers declare */
+char *activeNode;
+
 #define LONGEST_STRING	64
 
 char escapeLetters[] = "bfnrt\\'";		/* what is written behind a \ for each of specialCharacters */

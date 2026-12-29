@@ -7,6 +7,10 @@
 #include "KEYLOG.H"
 #include "LOADPROG.H"
 #include "CONFIG.H"
+#include "MENUS.H"
+
+extern hint mainKeys[];			/* COMMANDS.C */
+struct hints mainHints = { mainKeys, altKeys, ctrlHints, 0 };
 
 #define BAD_CONFIGURATION 30		/* messages */
 

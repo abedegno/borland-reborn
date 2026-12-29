@@ -1,5 +1,4 @@
-/* VALUETXT.H: values and types as text: VALTEXT.C (ovr144), CALLTEXT.C (ovr145), PARTS.C (ovr148), TYPETEXT.C (ovr149), VARIABLE.C
-   (ovr150), PICKSYM.C (ovr151) */
+/* VALUETXT.H: values and types as text (VALUES.C, ovr144 to ovr149), and which variable a name means (NAMING.C, ovr150 and ovr151) */
 #ifndef VALUETXT_H
 #define VALUETXT_H
 
@@ -35,9 +34,8 @@ typedef struct {
 extern int mayQuestion;			/* 94CEh: a name with several meanings may open a list of them */
 extern char askedOnce;			/* 8095h: that was done */
 
-/* ---- PICKSYM.C (ovr151) */
+/* ---- NAMING.C (ovr151) */
 extern char returnValue[];		/* 997Ch: what a function gave back, out of the program's registers */
-extern char returnValueText[];		/* 560Eh */
 int far pascal rangeValues(int type, long *first, long *count);
 int far inspectReturnValue(void);
 int far pascal isScalarType(int type);
@@ -51,7 +49,7 @@ int far pascal changeEntryValue(int n, pairs *l);
 int far pascal itemValue(int n, pairs *l, address *to, int *type);
 int far pascal typeOfObject(address *at, int scope);
 
-/* ---- VARIABLE.C (ovr150) */
+/* ---- NAMING.C (ovr150) */
 void far pascal copyData(void *to, int first, int n);
 int far pascal isNumber(int class);
 unsigned far pascal addressSymbols(int module);
@@ -67,7 +65,7 @@ void far pascal numberToDoubleValue(void *x, int type);
 unsigned far pascal frameForScope(int scope);
 int far pascal inCurrentScope(int scope);
 
-/* ---- PARTS.C (ovr148): the parts of a value, which are numbered from 2 on; 1 is the value itself */
+/* ---- VALUES.C (ovr148): the parts of a value, which are numbered from 2 on; 1 is the value itself */
 int far pascal askElements(int type);
 char * far pascal partLine(window *w, int type, address *at, int from, unsigned first, int n, char where, unsigned mask);
 unsigned far pascal numberOfParts(int type, address *at, int inBytes, unsigned first, char where);
@@ -75,10 +73,10 @@ extern int rangeStart, rangeCount;	/* 9EB0h, 9EACh: the answer to askElements() 
 extern unsigned char usualLength;	/* 2D46h, the configuration: elements to show when nothing else is said */
 int far pascal partOf(address *at, int type, int n, char *to, char *where, unsigned *mask);
 
-/* ---- TYPETEXT.C (ovr149) */
+/* ---- VALUES.C (ovr149) */
 void far pascal typeText(int type, char *to, char *name, int size);
 
-/* ---- VALTEXT.C (ovr144) */
+/* ---- VALUES.C (ovr144) */
 extern char quotes[];			/* 5345h: of a string: the second for Pascal */
 extern char *truthTexts[];		/* 5339h: "False", "True" */
 extern char typeClasses[];		/* 53C9h: TC_ for each type */
@@ -127,9 +125,9 @@ int far pascal checkClass(int type, int *class);
 int far pascal isReference(int type);
 int far pascal isOrdinaryKindPointer(int type);
 
-/* ---- CALLTEXT.C (ovr145) */
+/* ---- VALUES.C (ovr145) */
 typedef int (far *argumentVisitor)(symbol far *s, void *to, int n, char *counter, int context);
-extern int byReference;			/* 9974h: the argument asked for last is a var parameter */
+extern int passedByReference;			/* 9974h: the argument asked for last is a var parameter */
 int far putTypeName(symbol far *s, void *to, int n, char *counter, int context);
 int far putArgument(symbol far *s, char *to, unsigned bp, char *first, int current);
 int far getArgumentType(symbol far *s, int *to, int n, char *counter, int context);
@@ -140,27 +138,6 @@ unsigned far pascal frameNow(address *at);
 int far pascal functionResultValue(void *to, int type);
 int far pascal argumentType(address *at, int n);
 int far pascal typeMatchesType(int type, int parameter);
-
-/* ---- texts that these files share. They lie at 5443h to 5627h */
-extern char dotsText[];			/* 550Fh: ".." */
-extern char farText[], labelText[];	/* 5512h: "far ", 5517h */
-extern char spacedColon[];		/* 551Dh: " : " */
-extern char typeUnknownText[];		/* 554Fh: "Type unknown" */
-extern char lengthFormat[];		/* 555Ch: "[%u]" */
-extern char classText[], strucText[], structText[], unionText[];	/* 5561h: with a blank behind them */
-extern char objectText[], recordText[], textFileText[], fileText[];	/* 557Eh, 5585h, 558Ch, 5591h (the end of "TEXT FILE") */
-extern char callText[];			/* 5596h: "()" */
-extern char pascalPrefix[], interruptText[], interruptBehind[];	/* 5599h: "pascal ", 55A1h: "interrupt ", 55ACh: " interrupt" */
-extern char procedureText[], functionText[];	/* 55B7h, 55C1h */
-extern char arrayText[], ofText[], arrayBehind[];	/* 55CAh: "ARRAY ", 55D1h: " OF ", 55D6h: " ARRAY " */
-extern char pointerText[], pcharText[], ptrText[];	/* 55DEh, 55E6h, 55ECh: "ptr " */
-extern char segText[], hugeText[], setText[];	/* 55F1h: "_seg ", 55F7h: "huge ", 55FDh: "SET OF " */
-extern char unsignedText[];		/* 54B3h: "%u" */
-extern char commaNumber[];		/* 550Ah: ", %d" */
-extern char inBrackets[];		/* 5527h: "[%d]" */
-extern char unknownPart[];		/* 552Ch: "*** UNKNOWN ***" */
-extern char constantText[], bitFieldText[];	/* 553Ch, 5545h */
-extern char pairOfHex[];		/* 5500h: "%.4X:%.4X" */
 extern char specialCharacters[];	/* 4D54h: those that C writes with a \: 8, 0Ch, 0Ah, 0Dh, 9, \ and ' */
 extern char escapeLetters[];
 

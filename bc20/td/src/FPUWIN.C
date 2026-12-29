@@ -12,6 +12,10 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
+/* variables that the headers declare */
+fpuState savedFpu;
+char patchedFpu;
+
 #define NO_COPROCESSOR	34		/* errors */
 #define ENTER_NEW_VALUE	25		/* headings */
 

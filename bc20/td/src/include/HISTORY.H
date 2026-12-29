@@ -1,5 +1,5 @@
 /* HISTORY.H: the execution history: what an instruction changes, so that it can be taken back. HISTORY.C (ovr108) keeps the old
-   contents, UNDOSTEP.C (ovr109) writes them back, CHANGES.C has the tables */
+   contents, UNDOSTEP.C (ovr109) writes them back and has the tables */
 #ifndef HISTORY_H
 #define HISTORY_H
 
@@ -68,7 +68,7 @@ enum {
 	CH_LGS, CH_REG_FLAGS, CH_INSD, CH_EAX, CH_EAX_EDX
 };
 
-/* ---- the tables (CHANGES.C), 32E0h to 3638h of DGROUP */
+/* ---- the tables (UNDOSTEP.C), 32E0h to 3638h of DGROUP */
 extern stepChanges changeTable[96];	/* 32E0h: by CH_ */
 extern unsigned char opcodeChanges[256];	/* 3400h: CH_ by the first byte */
 extern unsigned char groupChanges[32];	/* 3500h: F6, F7, FE and FF, 8 for each */

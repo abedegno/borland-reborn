@@ -6,6 +6,12 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 
+/* variables that the headers declare */
+handler keyboardBefore;
+handler earliestVectors[VECTORS];
+handler ownVectors[VECTORS];
+handler programVectors[VECTORS];
+
 #define INT_DIVIDE	0
 #define INT_STEP	1
 #define INT_NMI		2
@@ -21,7 +27,7 @@
 #define MONITOR_SWITCH	0x26
 #define MONITOR_SET2	0x34
 
-extern handler savedVectors[];		/* the first four that the program had at the start */
+handler savedVectors[4];		/* the first four that the program had at the start */
 
 void interrupt (far * far vectorOf(int number))()
 {

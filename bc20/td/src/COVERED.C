@@ -10,6 +10,15 @@
 #include "EMS.H"
 #include "STARTUP.H"
 
+/* variables that the headers declare */
+unsigned areaSize;
+void *keptInReserve;
+unsigned char areaInReserve;
+char memoryMessageShows, blockPages;
+unsigned blockStart, blockSegment;
+char savesInEms;
+unsigned limitOfBlock;
+
 #define AREAS		32
 #define FREE		0xFFFF
 

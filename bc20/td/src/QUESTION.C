@@ -5,6 +5,8 @@
 #include <stdarg.h>
 #include "MESSAGES.H"
 #include "DIALOG.H"
+#include "HINTTEXT.H"
+#include "TEXTS.H"
 
 typedef struct {
 	char *text;
@@ -14,7 +16,16 @@ typedef struct {
 
 #define YES_BUTTON	1
 
-extern dialog questionDialog;		/* 699Ch: the text, Yes, No, and Help */
+/* the text, Yes, No, and Help */
+extern dialogItem questionItems[];
+dialog questionDialog = { { 0, 0 }, { 0, 5 }, 1, 0, 0, 1, noText, questionItems };
+dialogItem questionItems[] = {
+	{ DI_LINE, { 1, 1 }, { 0, 0 }, DF_HIDDEN | DF_STOP | DF_GROUP, noText },
+	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, yesWord, 'Y' },
+	{ DI_BUTTON, { 11, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, noWord, 'N' },
+	{ DI_BUTTON, { 19, 3 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+	{ DI_END }
+};
 
 int far questionDialogEvent(register dialog *d, int item, int event, question *q)
 {

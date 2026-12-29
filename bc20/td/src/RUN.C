@@ -37,6 +37,24 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
+/* variables that the headers declare */
+struct regs regsOfDebuggee;
+char messageShown;
+handler fpuHandlerAtStart;
+char reloadingPart, evaluating;
+unsigned pspNow;
+sourcePlace programPlace;
+char lineFoundAlready, onStopPoint;
+char stoppedAt[82];
+int savedStackPointer;
+char codeStops[POINT_BYTES];
+unsigned ourPsp;
+address programAt, lineAfter;
+char keptRunMode;
+address resumeFrom;
+char typeOfStop, resumeManner;
+sourcePlace nextLinePlace;
+
 int intdos(union REGS *in, union REGS *out);
 
 /* ---- instructions */
@@ -72,20 +90,20 @@ int intdos(union REGS *in, union REGS *out);
 #define NO_ANIMATION	-1		/* stepDelay */
 
 /* ---- variables of the program that is debugged, or of the way it runs */
-extern address currentLineBegin;			/* 9A36h: where the scan of a line begins */
-extern char runToUnfinished;		/* 9A26h: gotoAddress has to get the temporary breakpoint again */
-extern long delayStartTicks;			/* 9A2Ah: ticks() when the program stopped */
-extern char scannedMap[MAP_WORDS];		/* 9A8Eh: for startScan() */
-extern int pointKind;			/* 9B8Eh: the kind of the point that was reached last */
-extern unsigned scanStart;		/* 9CC0h: offset of the line's first instruction */
-extern address callingAt;			/* 9CC2h: the function that callProgram() runs; it returns to here, too */
-extern address gotoAddress;		/* 9CC6h */
-extern int scannedLength;			/* 9CCAh */
-extern taskState jumpBack;		/* 9CCCh */
-extern unsigned stackAfterCall;			/* 9CE6h: when this is SP again, the function has returned */
-extern char hiddenByte;			/* 9CEDh: what INT 3 has replaced at callingAt */
-extern handler vectorsOfEmulator[];	/* 9C90h: the program's */
-extern char tenthsDigits[];		/* 99EAh */
+address currentLineBegin;			/* 9A36h: where the scan of a line begins */
+char runToUnfinished;		/* 9A26h: gotoAddress has to get the temporary breakpoint again */
+long delayStartTicks;			/* 9A2Ah: ticks() when the program stopped */
+char scannedMap[MAP_WORDS];		/* 9A8Eh: for startScan() */
+int pointKind;			/* 9B8Eh: the kind of the point that was reached last */
+unsigned scanStart;		/* 9CC0h: offset of the line's first instruction */
+address callingAt;			/* 9CC2h: the function that callProgram() runs; it returns to here, too */
+address gotoAddress;		/* 9CC6h */
+int scannedLength;			/* 9CCAh */
+taskState jumpBack;		/* 9CCCh */
+unsigned stackAfterCall;			/* 9CE6h: when this is SP again, the function has returned */
+char hiddenByte;			/* 9CEDh: what INT 3 has replaced at callingAt */
+handler vectorsOfEmulator[EMULATOR_VECTORS - EMULATOR_FIRST + 1];	/* 9C90h: the program's */
+char tenthsDigits[4];		/* 99EAh */
 
 /* ---- data */
 char programIsResident = 0;
@@ -437,7 +455,7 @@ static int near watchLine(void)
 		currentLineBegin = programAt;
 		hasNext = lineRangeAddress(&currentLineBegin, &scanStart, &scannedLength);
 		if (scannedLength != 0) {
-			startScan(scannedMap, MAP_WORDS, codeStops, POINT_BYTES);
+			startScan(scannedMap, MAP_WORDS, (scanPoint *)codeStops, POINT_BYTES);
 			startsPassed = scanStart != currentLineBegin.offset;
 			if (scanLine(currentLineBegin.segment, currentLineBegin.offset, scanStart, scannedLength, resumeManner)) {
 				if (hasNext)

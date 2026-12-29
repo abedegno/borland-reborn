@@ -7,6 +7,27 @@
 #include "EXPRASM.H"
 #include "TEXTS.H"
 
+/* variables that the headers declare */
+char seenOperators, treeSize, unitsFirst, askedOnce;
+address evalAddress;
+sourcePlace lineOfEvaluation;
+unsigned frameAddress;
+node nodeList[NODES];
+union tokenValues tokenNumber;
+int tokenLength;
+char tokenIsScope;
+int localsOfFrame;
+char *exprText;
+char byteMode;
+char *setBits;
+tokenReader nextToken;
+char nameOfToken[82];
+int operatorOfToken;
+typeBuffer typesOfLeft[OWN_TYPES];
+char changesForbidden;
+int currentKind;
+char *textOfStart;
+
 #define MOST_NODES	48
 #define WORDS		10		/* bytes of tokenNumber */
 

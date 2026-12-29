@@ -7,7 +7,10 @@
 #include "MENUS.H"
 #include "STACKWIN.H"
 
-extern list *farBlocks;			/* segments and offsets in turn */
+/* variables that the headers declare */
+void far *startOfHeap;
+
+list *farBlocks;			/* segments and offsets in turn */
 
 /* a block of zeros, or 0 */
 void * far pascal newZeroed(register unsigned size)

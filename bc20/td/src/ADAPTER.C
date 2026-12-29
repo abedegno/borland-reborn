@@ -18,6 +18,12 @@
 #define VIDEO_ON	8		/* in the mode control register */
 #define DACS		(256 * 3)
 
+/* the 6845's registers 0 to 15 for the graphics of a Hercules */
+char herculesTiming[16] = {
+	0x35, 0x2D, 0x2E, 0x07, 0x5B, 0x02, 0x57, 0x57,
+	0x02, 0x03, 0, 0, 0, 0, 0, 0
+};
+
 /* the video BIOS, which may change SI, DI and BP. The other registers are the caller's */
 void far int10(void)
 {

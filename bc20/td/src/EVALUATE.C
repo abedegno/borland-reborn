@@ -5,6 +5,9 @@
 #include "WATCHES.H"
 #include "INSPECT.H"
 
+/* variables that the headers declare */
+char keepAddress;
+
 #define ERROR_INVALID_VALUE	80
 
 /* while an expression is worked out its reals are long doubles: brings the one in node NUMBER into its own format */

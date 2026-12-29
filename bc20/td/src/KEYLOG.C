@@ -16,6 +16,11 @@
 #include "HISTWIN.H"
 #include "CONFIG.H"
 
+/* variables that the headers declare */
+char far *dosActive;
+char inHook;
+unsigned biosRequest, waitingAnswer;
+
 int rename(char *from, char *to);
 
 /* a recording is a list of words: keys as the BIOS gives them, and these */
@@ -38,18 +43,18 @@ char playsKeys = 0;
 static unsigned playEnd = -1;		/* keyPosition where the playback ends */
 static char stopsWrap = 0;		/* there were more than STOPS: the oldest are written over */
 
-extern keyStop far *nextStopEntry;		/* 89F8h: where the next one goes */
-extern keyStop far *stops;
-extern int oldFile;			/* 8A04h: PROGRAM.TDK while keyFile is PROGRAM.TK2; otherwise 0 */
-extern int keyFile;
-extern long fileEnd;			/* 8A08h */
-extern int far *currentKey;			/* 8A0Ch: the next one in the buffer */
-extern int far *keyMemory;
-extern long partStart;		/* 8A14h: of the buffer, in the file */
-extern int lastShifts;			/* 8A1Ah */
-extern char *newFileName;			/* 8A1Ch: PROGRAM.TK2 */
-extern unsigned keyPosition;		/* 8A1Eh: words recorded or played back */
-extern char *fileOfKeys;			/* 8A20h: PROGRAM.TDK */
+keyStop far *nextStopEntry;		/* 89F8h: where the next one goes */
+keyStop far *stops;
+int oldFile;			/* 8A04h: PROGRAM.TDK while keyFile is PROGRAM.TK2; otherwise 0 */
+int keyFile;
+long fileEnd;			/* 8A08h */
+int far *currentKey;			/* 8A0Ch: the next one in the buffer */
+int far *keyMemory;
+long partStart;		/* 8A14h: of the buffer, in the file */
+int lastShifts;			/* 8A1Ah */
+char *newFileName;			/* 8A1Ch: PROGRAM.TK2 */
+unsigned keyPosition;		/* 8A1Eh: words recorded or played back */
+char *fileOfKeys;			/* 8A20h: PROGRAM.TDK */
 
 int far nextKey(void);
 

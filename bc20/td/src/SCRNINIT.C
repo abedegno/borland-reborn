@@ -7,6 +7,7 @@
 #include "VECTORS.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
+#include "TEXTS.H"
 
 #define CELL_BYTES(lines)	((lines) * COLUMNS * 2)
 #define PLANE_BYTES	0x2000		/* what savePlane() saves */
@@ -16,15 +17,19 @@
 #define EQ_MONO		0x10		/* 20h is 80 columns in colour, 30h is the MDA */
 #define MONITOR_MEMORY	0x2C		/* gives memory of its own in DX:CX */
 
-extern unsigned screenBytes;
+unsigned screenBytes;
 
-extern char hasOther;			/* two adapters. Never used */
-extern char pagesFlip;			/* the adapter has pages */
+char hasOther;			/* two adapters. Never used */
+char pagesFlip;			/* the adapter has pages */
 
 /* what chooseMode() does next */
 #define ANY_MODE	0xFF
-extern int nextMode;
-extern int secondTried;
+int nextMode;
+int secondTried;
+
+char pagesOff = 1;				/* SCRNINIT.C clears it, and nothing uses it */
+char unknown38A9[7] = { 0x2C, 0x28, 0x2D, 0x29, 0, 0, 0 };	/* nothing was found that uses it */
+unsigned char modes[] = { 0x29, 0x03, 0x02, 0x07, 0x02 };	/* the video modes that the configuration can choose, by chosenMode; 0 means to find it out */
 
 static void near readScreen(void)
 {
@@ -110,7 +115,7 @@ plane:
 	return;
 noMemory:
 	placeCursor(&firstVideo.cursors[firstVideo.page]);
-	fatal("Not enough memory");
+	fatal(noMemoryText);
 }
 
 /* the colours at the start are the debugger's, too */

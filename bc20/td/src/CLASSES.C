@@ -7,6 +7,19 @@
 #include "OVERLAYS.H"
 #include "TEXTS.H"
 
+/* variables that the headers declare */
+char memoryRemains;
+unsigned offsetOfBase;
+list *knownVirtuals;
+int classListed;
+list *basesSeen;
+list *classesFound;
+int selfOffset, searchKind, charsToCompare;
+unsigned staticsOfProgram;
+int namedClass, mayQuestion;
+list *virtualList;
+list *matchingNames;
+
 char showInherited = 1;
 char membersToo = 0;
 /* the texts of VIRTBASE.C are here too: they lie between those of this file, and at an odd address */

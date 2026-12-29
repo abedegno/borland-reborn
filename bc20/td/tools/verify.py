@@ -5,6 +5,9 @@ are one function when the entry in the program leads to that place, and then the
 And with the switch -B the assembler writes the object, so the publics come in its order and not by the compiler's key. For
 such a source the order in the object itself is compared.
 
+A near datum of TD.EXE whose segment another fixup takes from DGROUP is the same datum. And inline assembler that names a
+variable of its file without DGROUP: gets the offset from the paragraph where _BSS begins (KEYHOOK.C has this bug).
+
     ../../.venv/bin/python tools/verify.py src/FILE.C [--update] --config exhume.toml"""
 import os, runpy, sys
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -49,6 +52,25 @@ def stub_key():
     return {n[1:] if n[:1] == '_' else n: k for k, n in enumerate(names)}.get
 
 
+note_theirs, fixups_theirs = V.note_reference, V.fixups
+BSS_FRAME = 0x7DD0              # the paragraph of the whole program's _BSS, from DGROUP on
+
+
+def note_reference(syms, problems, name, val, where, aliases):
+    if val[0] == 'FAR' and val[1] == V.CFG.dgroup_para:
+        val = ('DS', val[2])
+    return note_theirs(syms, problems, name, val, where, aliases)
+
+
+def fixups(d):
+    o = fixups_theirs(d)
+    for f in o['fixups']:
+        if f['loc'] == 1 and f['frame'][0] != 1 and f['target'][0] == 0 and o['segs'][f['target'][1]][0] == '_BSS':
+            f['disp'] -= BSS_FRAME
+    return o
+
+
+V.note_reference, V.fixups = note_reference, fixups
 V.update = update
 V.stub_key = stub_key
 if __name__ == '__main__':

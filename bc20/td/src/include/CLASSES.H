@@ -1,4 +1,4 @@
-/* CLASSES.H: classes and the members of structures (CLASSES.C, ovr114; VIRTBASE.C, ovr115; MEMBERS.C, ovr146) */
+/* CLASSES.H: classes and the members of structures (CLASSES.C, ovr114; VIRTBASE.C, ovr115; VALUES.C, ovr146) */
 #ifndef CLASSES_H
 #define CLASSES_H
 
@@ -82,7 +82,7 @@ extern int searchKind;			/* 94C6h */
 #define SEARCH_NUMBER	2		/* not a name, but the number of the member */
 #define SEARCH_IN_CLASS	3		/* only in namedClass */
 
-/* ---- members of structures (MEMBERS.C, ovr146) */
+/* ---- members of structures (VALUES.C, ovr146) */
 extern int foundMember;			/* 9978h: number of the last member found, or 0 */
 int far virtualUnequal(int name);
 void far pascal skipOverMember(member far *m, unsigned *bit, unsigned *offset, int *slot);

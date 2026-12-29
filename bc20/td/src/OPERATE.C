@@ -4,6 +4,11 @@
 #include "EXPRPAS.H"
 #include "FPUWIN.H"
 
+/* variables that the headers declare */
+char skipDepth, postIncrement, pendingNode, pendingFlags;
+address currentObject;
+int currentClass;
+
 #define STRING_TYPE	0x13		/* number of the type char */
 #define VALUE_FLAGS	(NF_MEMORY | NF_REGISTER | NF_BITS | NF_OWN)
 

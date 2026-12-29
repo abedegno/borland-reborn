@@ -140,7 +140,7 @@ extern int tokenLength;			/* 852Ch */
 #define TK_KEYWORD	7		/* operatorOfToken is its place in the list of keywords of the language */
 #define TK_REGISTER	8		/* operatorOfToken is its place in pseudoRegisters */
 
-extern union {
+extern union tokenValues {
 	long n;
 	unsigned long u;
 	unsigned w[5];
@@ -348,7 +348,7 @@ int far pascal evaluateAs(char *text, char *to, char inWindow);
 extern message shownResult;		/* 8698h: for the Evaluate dialog: the result as a message */
 extern char resultText[];		/* 869Eh: its text */
 extern char byteMode;		/* 8534h: tokens for textToBytes(): a comma only stands between them */
-extern char pascalTokens;		/* 4FDCh: ^ begins a control character, as in ^A (PASPARSE.C) */
+extern char pascalTokens;		/* 4FDCh: ^ begins a control character, as in ^A (PASCAL.C) */
 extern unsigned char integerFormat;	/* 2D44h: how whole numbers are shown, by default 0, 1 or 2 */
 #define SHOW_HEX	0x80		/* the same for one value */
 #define SHOW_DECIMAL	0x81

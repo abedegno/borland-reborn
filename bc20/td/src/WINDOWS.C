@@ -8,6 +8,13 @@
 #include "INSPECT.H"
 #include "CPUWIN.H"
 
+/* variables that the headers declare */
+char windowsDrawn, rectanglesGiven;
+window *frontWindow;
+char framesDrawn, redraw;
+window *numbers[9];
+list *windows;
+
 #define TITLE_ROOM	80
 #define SHADOW_ROOM	80			/* cells for a side of a shadow */
 
@@ -31,6 +38,8 @@ typedef void (far *paneShow)(window *w, int what);
 typedef int (far *paneKeys)(window *w, int key);
 typedef int (far *paneClick)(window *w, int row, int line);
 typedef int (far *paneMark)(window *w, int what);
+
+paneType emptyPane = { 0 };
 
 static void near pascal leavePane(window *w);
 static void near pascal enterPane(window *w);

@@ -1,6 +1,6 @@
 /* target: seg041_0322 */
 /* part: 0322-0A40 */
-/* opts: -mm -O -d -Y -Z -TjSMART -Tm5 */
+/* opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -TjSMART -Tm5 */
 /* SWITCH.C: changes between the debugger and the program, and finds out what the processor is. HANDLERS.C has the
    handlers of the program's interrupts; its code is in the same segment.
    -TjSMART gives TASM the short form of AND with a 32-bit register; ../tdremote was made with NOSMART */
@@ -14,6 +14,14 @@
 #include "REMOTE.H"
 #include "HWBREAK.H"
 #include "TOOLS.H"
+
+unsigned debugDriver = 0;
+
+/* variables that the headers declare */
+char programState;
+int codeAtExit;
+char wordsKept, cpuType;
+unsigned stackedCodes[2];
 
 /* symbols.tsv has placeholders for these, which stay the names in the object file */
 
@@ -34,18 +42,22 @@
 struct stopPacket {
 	unsigned char length;
 	char state;			/* PS_ */
-	char unknown1;
-	int exitCode;			/* or the kind of an overlay event */
+	char unused;
+	union {
+		int exitCode;
+		unsigned overlayOffset;		/* when STATE is PS_OVERLAY, and then the next two have a meaning */
+	} u;
 	char fpuType;
-	unsigned overlayOffset, overlaySegment;
+	unsigned overlaySegment;
+	int event;			/* the kind: what the program's overlay manager has done */
 	char sysreq;
 };
 
 #define arrived		(*(struct stopPacket *)&reply)	/* what has arrived (REMOTE.H) */
-extern char descriptorTable[6];		/* 9D08h: its last byte is 0FFh on a 286 */
-extern unsigned control;		/* 9D0Eh */
-extern unsigned keptSP;			/* 9D16h */
-extern unsigned savedSS;			/* 9D1Ah */
+char descriptorTable[6];		/* 9D08h: its last byte is 0FFh on a 286 */
+unsigned control;		/* 9D0Eh */
+unsigned keptSP;			/* 9D16h */
+unsigned savedSS;			/* 9D1Ah */
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
 
 /* all that has to be set before the program runs */
@@ -267,7 +279,7 @@ void far waitForRemote(void)
 		if (!havePacket())
 			continue;
 		programState = arrived.state;
-		codeAtExit = arrived.exitCode;
+		codeAtExit = arrived.u.exitCode;
 		remoteHasFpu = arrived.fpuType;
 		stoppedBySysreq = arrived.sysreq;
 		{
@@ -277,7 +289,7 @@ void far waitForRemote(void)
 			ended = answer == 0;
 		}
 		if (programState == PS_OVERLAY) {
-			overlayEvent(arrived.overlaySegment, arrived.overlayOffset, arrived.exitCode);
+			overlayEvent(arrived.event, arrived.overlaySegment, arrived.u.overlayOffset);
 			send.length = 0;
 			transmitWholePacket();
 			continue;

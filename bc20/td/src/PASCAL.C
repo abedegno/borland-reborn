@@ -1,10 +1,17 @@
 /* target: ovr135 */
 /* opts: -mm -O -d -Y -Z */
-/* also at: 165B 1671 */
-/* PASPARSE.C: the parser for expressions of Pascal. It builds the tree that evaluateTree() works out */
+/* also target: ovr136 ovr137 */
+/* PASCAL.C: expressions of Pascal: the parser, its parts, and the functions of Turbo Pascal that they may call.
+
+   One source for three overlays. It is one because the constants of all three lie together behind the tables (the name of the
+   file is not known) */
 #include "EXPRPAS.H"
 #include "PASUNITS.H"
 #include "TEXTS.H"
+#include "EXPRC.H"
+#include "TOOLS.H"
+
+/* ---- ovr135: the parser for expressions of Pascal. It builds the tree that evaluateTree() works out */
 
 #define DECIMAL	10
 #define HEXADECIMAL	16
@@ -962,4 +969,431 @@ int far pascalTypeNamed(void)
 	scanPascalToken();
 	readTypeName(&type);
 	return type;
+}
+
+#pragma codeseg PASCAL2_TEXT
+/* ---- ovr136: parts of the parser for Pascal: constants of sets, names of types, arguments, and what may be assigned */
+
+#define SET_BYTES	32
+#define NO_ELEMENT	0xFFFF
+#define PASCAL_CALL	2		/* node.op of the call. C has CALL_OP; with 2 callNode() adapts the arguments */
+
+char inSetConstant;
+
+/* puts the elements from *FIRST to LAST into the set, and forgets the first one */
+static void near pascal addRange(register unsigned *first, register unsigned last)
+{
+	unsigned n;
+
+	for (n = *first; n <= last; n++)
+		setBits[n >> 3] = setBits[n >> 3] | 1 << (n & 7);
+	*first = NO_ELEMENT;
+}
+
+/* P becomes the set whose [ is the current token: [1, 3..5] or ['a'..'z']. The ] is the current one afterwards */
+void far pascal constantSet(register node *p)
+{
+	register int elements = 0;		/* the type of the elements */
+	unsigned first = NO_ELEMENT;		/* of a range, or the last one that was read */
+	char done = 0;
+	char isRange = 0;			/* two dots were read */
+	char oldList = byteMode;
+	char any = 0;
+	typeBuffer t;
+
+	inSetConstant = byteMode = 1;
+	getRoomIn(p, SET_BYTES);
+	setBits = p->v.space;
+	while (expressionError == NO_ERROR && !done) {
+		scanPascalToken();
+		switch (currentKind) {
+		case TK_INTEGER:
+			if (tokenNumber.n < 0 || tokenNumber.n > 255 || elements == TYPE_PCHAR)
+				syntaxError();
+			else {
+				elements = TYPE_UCHAR;
+				if (first == NO_ELEMENT) {
+					first = (unsigned char)tokenNumber.w[0];
+					any = 1;
+				} else {
+					addRange(&first, (unsigned char)tokenNumber.w[0]);
+					first = NO_ELEMENT;
+					any = 1;
+					isRange = 0;
+				}
+			}
+			break;
+		case TK_STRING:
+			if (tokenLength != 1 || elements == TYPE_UCHAR)
+				syntaxError();
+			else {
+				elements = TYPE_PCHAR;
+				if (first == NO_ELEMENT) {
+					first = (unsigned char)nameOfToken[0];
+					any = 1;
+				} else {
+					addRange(&first, (unsigned char)nameOfToken[0]);
+					first = NO_ELEMENT;
+					any = 1;
+					isRange = 0;
+				}
+			}
+			break;
+		case TK_OPERATOR:
+			if (isRange)
+				syntaxError();
+			else
+				switch (operatorOfToken) {
+				case OP_COMMA:
+					if (!any)
+						syntaxError();
+					else if (first != NO_ELEMENT)
+						addRange(&first, first);
+					first = NO_ELEMENT;
+					break;
+				case OP_INDEX_END:
+					if (first != NO_ELEMENT)
+						addRange(&first, first);
+					done = 1;
+					break;
+				case OP_DOT:
+					scanPascalToken();
+					if (currentKind == TK_OPERATOR && operatorOfToken == OP_DOT) {
+						isRange = 1;
+						break;
+					}
+					/* fall through */
+				default:
+					syntaxError();
+				}
+			break;
+		default:
+			syntaxError();
+		}
+	}
+	if (expressionError == NO_ERROR) {
+		t.type.id = TID_SET;
+		t.type.name = 0;
+		t.type.size = SET_BYTES;
+		t.type.to = elements == TYPE_PCHAR ? TYPE_PCHAR : 0;
+		p->type = addType(&t);
+		p->at = p->v.at;
+	}
+	inSetConstant = 0;
+	byteMode = oldList;
+}
+
+/* the token may be the name of a type, with ^ behind it: TYPE gets its number, or UNKNOWN_TYPE. 0 when it is not one, and
+   then it is the next token again */
+int far pascal readTypeName(register int *type)
+{
+	typeRecord far *p;
+	parserMark mark;
+	typeBuffer t;
+	register int isOther = 0;
+
+	holdParserPlace(&mark);
+	if (currentKind == TK_NAME) {
+		if ((*type = lookForTypeName(nameOfToken, &evalAddress)) == 0)
+			*type = lookByTagName(nameOfToken, &evalAddress);
+		if (*type == 0 && (*type = isHandleCast(nameOfToken)) == 0) {
+			isOther = 1;
+			*type = UNKNOWN_TYPE;
+		}
+	} else if (currentKind == TK_KEYWORD)
+		switch (operatorOfToken) {
+		case PK_SHORTINT:
+			*type = TYPE_CHAR;
+			break;
+		case PK_BYTE:
+			*type = TYPE_UCHAR;
+			break;
+		case PK_INTEGER:
+			*type = TYPE_INT;
+			break;
+		case PK_WORD:
+			*type = TYPE_UINT;
+			break;
+		case PK_LONGINT:
+			*type = TYPE_LONG;
+			break;
+		case PK_CHAR:
+			*type = TYPE_PCHAR;
+			break;
+		case PK_PCHAR:
+			p = typeNumbered(*type = farPointerType(TYPE_PCHAR));
+			p->info |= TO_CHARACTERS;
+			break;
+		case PK_COMP:
+			*type = TYPE_COMP;
+			break;
+		case PK_SINGLE:
+			*type = TYPE_FLOAT;
+			break;
+		case PK_REAL:
+			*type = TYPE_REAL;
+			break;
+		case PK_DOUBLE:
+			*type = TYPE_DOUBLE;
+			break;
+		case PK_EXTENDED:
+			*type = TYPE_LONG_DOUBLE;
+			break;
+		case PK_BOOLEAN:
+			*type = TYPE_BOOLEAN;
+			break;
+		case PK_STRING:
+			setmem(&t, sizeof(t), 0);
+			t.type.id = TID_PSTR;
+			t.type.size = 256;
+			t.type.info = 255;
+			*type = addType(&t);
+			break;
+		default:
+			isOther = 1;
+		}
+	else
+		noteMistakeOnce(ERROR_CAST);
+	if (!isOther && expressionError == NO_ERROR)
+		for (;;) {
+			scanPascalToken();
+			if (currentKind != TK_OPERATOR || operatorOfToken != OP_POINT)
+				break;
+			*type = farPointerType(*type);
+		}
+	if (isOther) {
+		returnParser(&mark);
+		scanPascalToken();
+		return 0;
+	}
+	return 1;
+}
+
+/* reads the arguments of a call, whose ( was the last token, and the ). Gives the number of the node for the call of
+   FUNCTION, or 0 */
+char far pascal callArguments(char function)
+{
+	char first = NO_NODE;
+	char number;
+	char count = 0;
+	char oldList = byteMode;
+	char value;
+	register node *p, *last;
+
+	byteMode = 1;
+	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
+		value = pascalExpression();
+		last = &nodeList[number];
+		number = useNextEntry(NK_CALL, CALL_OP, 1, value, NO_NODE, 0);
+		if (first == NO_NODE)
+			first = number;
+		else
+			last->right = number;
+		if (operatorOfToken == OP_COMMA)
+			scanPascalToken();
+		else if (currentKind != TK_OPERATOR || operatorOfToken != OP_CLOSE) {
+			noteMistakeOnce(ERROR_ARGUMENTS);
+			byteMode = oldList;
+			return 0;
+		}
+		count++;
+	}
+	byteMode = oldList;
+	number = useNextEntry(NK_CALL, PASCAL_CALL, 0, function, first, 0);
+	p = &nodeList[number];
+	returnKind(nodeList[function].type, &p->type);
+	takeSpaceBy(p, typeKind(p->type));
+	scanPascalToken();
+	return number;
+}
+
+static int near isTruthValue(register int kind)
+{
+	return kind == TID_BOOL || kind == TID_WORD_BOOL || kind == TID_LONG_BOOL;
+}
+
+/* checks that node *NUMBER can be assigned to node TARGET, and puts a cast to the target's type above it where it needs one.
+   bug: behind a cast, and for two sets, the function goes on to the end, which is an error for most types: so a real cannot
+   be given a whole number (read, not run) */
+void far pascal checkAssignment(char target, char *number)
+{
+	int kind, valueKind;
+	node *q;
+	int valueClass;
+	int type, valueType;
+	register node *p;
+	register int class;
+
+	p = &nodeList[target];
+	if (isMemory(p) && !onlyParse) {
+		q = &nodeList[*number];
+		class = getClassKind(p->type);
+		valueClass = getClassKind(q->type);
+		type = p->type;
+		valueType = q->type;
+		if (class == TC_CHOICE && valueClass == TC_CHOICE
+		    && plainType(typeNumbered(type))->id == plainType(typeNumbered(valueType))->id)
+			return;
+		if (type != valueType && (class != TC_INTEGER || valueClass != TC_INTEGER)) {
+			if (class == TC_REAL && (valueClass == TC_REAL || valueClass == TC_INTEGER)
+			    /* bug: 1Ah is meant as the kind TID_ARRAY, as in the function for C, but a type's number is
+			       compared with it */
+			    || class == TC_POINTER && (valueClass == TC_POINTER || q->type == TID_ARRAY)
+			    || class == TC_SET && valueClass == TC_SET) {
+				if (class == TC_SET) {
+					char elements, valueElements;
+					int valueTo;
+
+					valueTo = typeNumbered(valueType)->to;
+					elements = typeKind(typeNumbered(type)->to);
+					valueElements = typeKind(valueTo);
+					if (elements != valueElements && valueTo != 0)
+						wrongOperandType();
+				} else
+					*number = useNextEntry(NK_CAST, 0, p->type, NO_NODE, *number, 0);
+			}
+			kind = typeKind(p->type);
+			valueKind = typeKind(q->type);
+			if (isTruthValue(kind) && isTruthValue(valueKind))
+				return;
+			if (kind == TID_PSTR && (valueKind == TID_PSTR || valueKind == TID_PCHAR))
+				return;
+			wrongOperandType();
+		} else if ((class == TC_ARRAY || class == TC_STRUCT || class == TC_OTHER) && typeKind(p->type) != TID_PSTR)
+			wrongOperandType();
+	}
+}
+
+#pragma codeseg PASCAL3_TEXT
+/* ---- ovr137: functions of Turbo Pascal that expressions have: MemAvail, MaxAvail, Succ and Pred; and the check of ranges */
+
+/* Turbo Pascal's heap grows up from HeapOrg to HeapPtr. The list of free blocks lies at the other end and grows down: it
+   begins at FreePtr and ends at the end of the segment, so the offset 0 means that it is empty */
+typedef struct {
+	address start, end;		/* the end is the first address behind the block */
+} freeBlock;
+#define SEGMENT_PARAGRAPHS	0x1000	/* of 64K */
+
+typedef void (near pascal *blockVisitor)(address *at);
+
+static address memoryFound;			/* 979Ch: not an address but a size: paragraphs, and bytes up to 15 */
+
+/* adds the size of the free block at *AT to `memoryFound' */
+static void near pascal addBlock(register address *at)
+{
+	memoryFound.segment += wordAt(at->segment, at->offset + 6) - wordAt(at->segment, at->offset + 2);
+	if ((int)(memoryFound.offset += wordAt(at->segment, at->offset + 4)) > 16) {
+		memoryFound.offset -= 16;
+		memoryFound.segment++;
+	}
+	if ((int)(memoryFound.offset -= wordAt(at->segment, at->offset)) < 0) {
+		memoryFound.offset += 16;
+		memoryFound.segment--;
+	}
+}
+
+/* makes `memoryFound' the size of the free block at *AT when that is larger */
+static void near pascal keepLargest(register address *at)
+{
+	address size;
+
+	if ((size.segment = wordAt(at->segment, at->offset + 6) - wordAt(at->segment, at->offset + 2)) >= memoryFound.segment) {
+		/* bug: the number has no sign, so this is never true, and a block whose end has the smaller offset comes out
+		   64K larger than it is (read, not run) */
+		if ((size.offset = wordAt(at->segment, at->offset + 4) - wordAt(at->segment, at->offset)) < 0) {
+			size.offset += 16;
+			size.segment--;
+		}
+		if (size.segment > memoryFound.segment || size.segment == memoryFound.segment && size.offset > memoryFound.offset)
+			memoryFound = size;
+	}
+}
+
+/* the room between the end of the heap and the list of free blocks, and then VISIT for each block of the list. Gives `memoryFound'
+   in bytes, 0 when the program is not one of Turbo Pascal */
+static long near pascal visitHeap(register blockVisitor visit)
+{
+	address at, heapEnd, free, blocks;
+	register unsigned least;		/* bytes that the program wants to keep between the two */
+
+	memoryFound.segment = memoryFound.offset = 0;
+	if (lookInSystemName(&at, "FREEMIN") != -1) {
+		least = readWord(&at);
+		if (lookInSystemName(&at, "HEAPPTR") != -1) {
+			readBlock(&heapEnd, &at, sizeof(address));
+			if (lookInSystemName(&at, "FREEPTR") != -1) {
+				readBlock(&free, &at, sizeof(address));
+				blocks = free;
+				if (free.offset == 0) {
+					if (free.segment != 0) {
+						blocks.segment += SEGMENT_PARAGRAPHS;
+						if (least == 0)
+							free.segment += SEGMENT_PARAGRAPHS;
+						else
+							free.offset -= least;
+					}
+				} else if (free.offset > least)
+					free.offset -= least;
+				else
+					free.offset = 0;
+				free.segment += free.offset >> 4;
+				free.offset &= 15;
+				if (heapEnd.segment <= free.segment) {
+					memoryFound.segment = free.segment - heapEnd.segment;
+					if ((int)(memoryFound.offset = free.offset - heapEnd.offset) < 0) {
+						if (memoryFound.segment) {
+							memoryFound.segment--;
+							memoryFound.offset += 16;
+						} else
+							memoryFound.segment = memoryFound.offset = 0;
+					}
+				}
+				for (free = blocks; free.offset; free.offset += sizeof(freeBlock))
+					visit(&free);
+			}
+		}
+	}
+	return ((unsigned long)memoryFound.segment << 4) + memoryFound.offset;
+}
+
+/* MemAvail: all that is free */
+long far heapMemoryLeft(void)
+{
+	return visitHeap(addBlock);
+}
+
+/* MaxAvail: the largest free block */
+long far largestFreeBlock(void)
+{
+	return visitHeap(keepLargest);
+}
+
+/* 1 when N is a value of TYPE.
+   bug: when rangeValues() does not know the type, N is compared with variables that have no value (read, not run) */
+int far pascal isInRange(register int type, long n)
+{
+	long first, count;
+
+	/* match: the UL makes the compiler subtract 1; with 1 it adds -1 */
+	if (rangeValues(type, &first, &count) && n < first || n > (long)(first + count - 1UL))
+		return 0;
+	return 1;
+}
+
+/* Succ and Pred, by OP: P gets the next or the previous value */
+void far pascal stepValue(register node *p, register int op)
+{
+	long count, first;
+
+	if (rangeValues(p->type, &first, &count)) {
+		if (op == OP_PRED) {
+			p->v.n--;
+			return;
+		}
+		if (op == OP_SUCC) {
+			p->v.n++;
+			return;
+		}
+	}
+	noteMistakeOnce(ERROR_WITH_INTEGER);
 }

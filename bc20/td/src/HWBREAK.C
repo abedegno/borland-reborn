@@ -6,6 +6,10 @@
 #include <fcntl.h>
 #include "HWBREAK.H"
 
+/* variables that the headers declare */
+char hasHardware;
+unsigned char hardwareIndex;
+
 static char driverName[] = "TDHDEBUG";
 static int driver = -1;			/* the open file */
 static hardwareReply replyOfDriver;	/* the answer to HC_STATUS */

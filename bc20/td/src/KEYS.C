@@ -13,6 +13,12 @@
 #include "GETINFO.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
+#include "SCREEN.H"
+
+/* variables that the headers declare */
+char statusToShow;
+int waitingKey;
+char macroState;
 
 extern char option2D25;			/* saved, set and restored here, and used nowhere else */
 
@@ -27,6 +33,9 @@ extern char option2D25;			/* saved, set and restored here, and used nowhere else
 #define OVERWRITE_MACRO	24
 #define PRESS_KEY_TO_DELETE 25
 
+char mouseHidden = 1;
+char unknown1FA5 = 0;			/* nothing was found that uses it */
+char startingUp = 1;			/* the screen has not been drawn yet */
 char altLetters[K_ALT_M - K_ALT_Q + 1] = "QWERTYUIOP\0\0\0\0ASDFGHJKL\0\0\0\0\0ZXCVBNM";
 char altDigits[K_ALT_0 - K_ALT_1 + 1] = "1234567890";
 
@@ -36,12 +45,12 @@ typedef struct {
 	int key;
 	unsigned char first;		/* place of its first key in macroKeys */
 } macro;
-extern macro macros[MACROS + 1];	/* 89AEh. The first with key 0 ends them; it is the place for the next one */
+macro macros[MACROS + 1];	/* 89AEh. The first with key 0 ends them; it is the place for the next one */
 extern int macroKeys[MACRO_KEYS];	/* 3037h */
-extern int *playedKey;			/* 89ACh */
-extern int macroKey;		/* 89EEh: the key of the macro that is recorded */
-extern unsigned char keysInUse;		/* 89F4h */
-extern char macroCount;			/* 89F5h */
+int *playedKey;			/* 89ACh */
+int macroKey;		/* 89EEh: the key of the macro that is recorded */
+unsigned char keysInUse;		/* 89F4h */
+char macroCount;			/* 89F5h */
 
 static int near pascal isAltLetter(register int key)
 {

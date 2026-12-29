@@ -5,6 +5,10 @@
 #include <dos.h>
 #include "SYMTAB.H"
 
+/* variables that the headers declare */
+char symbolPages, tablesInFile, symbolsInEms;
+
+unsigned pageOffsets[4] = { 0, 0x4000, 0x8000, 0xC000 };	/* of the pages in the frame. Nothing uses it */
 unsigned char currentPage = NO_PAGE;
 
 /* where each table is, the size of its records, and whether it can stay in the file */

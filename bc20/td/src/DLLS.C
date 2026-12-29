@@ -16,6 +16,7 @@ typedef struct {
 	list *segments;			/* what moduleSegment() gave for each, or 0 until that is asked */
 } module;
 
+int memoryMissing = 0;
 static char emulator[] = "win87em.dll";
 static list *modules = 0;
 char emulatorInUse = 0;			/* set by ovr162 when the program's start made one more use it */

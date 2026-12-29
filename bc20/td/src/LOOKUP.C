@@ -8,6 +8,21 @@
 #include "OVERLAYS.H"
 #include "PASUNITS.H"
 
+/* variables that the headers declare */
+char withOverlays;
+segmentRecord segmentBefore;
+char currentLanguage;
+debugHeader headerOfSymbols;
+symbolTables tablesOfSymbols;
+address lastLineAddress;
+int segmentFoundNumber;
+list *directoriesToSearch;
+symbol far *foundSymbol;
+char classWanted;
+char spelledName[NAME_SIZE];
+int chosenModule, moduleOfLastLine, fileOfLine, recentLine;
+debugExtension debugExtra;
+
 #define BUFFERED_LINES	16		/* so many come at once from diskRecord() */
 
 /* the segment of S; 0 for what is in no segment */

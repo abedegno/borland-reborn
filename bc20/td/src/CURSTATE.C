@@ -16,8 +16,8 @@ char cursorShown = 1;
 char programShown = 1;
 char mouseIsNew = 0;			/* the mouse was reset for the debugger: there is no state of the program's */
 
-extern char cursorVisible;		/* 9992h: not while the debugger is busy */
-extern place cursorPlace;		/* 9994h */
+char cursorVisible;		/* 9992h: not while the debugger is busy */
+place cursorPlace;		/* 9994h */
 
 #define MACRO_RECORDING	2
 extern struct {

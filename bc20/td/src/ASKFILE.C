@@ -12,6 +12,7 @@
 #include "ASK.H"
 #include "FILES.H"
 #include "TEXTS.H"
+#include "HINTTEXT.H"
 
 typedef struct {
 	list **history;
@@ -34,16 +35,13 @@ typedef struct {
 } fileStamp;
 #define FIRST_YEAR	1980
 
-extern char *directory;			/* 5EBAh */
-extern char *fileMask;			/* 5EBCh: what the list of files shows; may have a directory, too */
-extern char *months[12];		/* 5EBEh */
-extern char halfDays[2];		/* 5ED6h: 'a', 'p' */
-extern dialog fileDialog;		/* 5ED8h */
-extern int itemBefore;			/* 9DA6h: the item that was the current one, or -1 */
-extern char badName;			/* 9DA8h: no more memory */
-extern list *dirList;		/* 9DAAh */
-extern list *fileList;			/* 9DACh */
-extern char allBelow[];			/* 5F8Fh: "\\*.*" */
+char *directory = 0;
+char *fileMask = 0;			/* what the list of files shows; may have a directory, too */
+extern dialog fileDialog;
+int itemBefore;			/* 9DA6h: the item that was the current one, or -1 */
+char badName;			/* 9DA8h: no more memory */
+list *dirList;		/* 9DAAh */
+list *fileList;			/* 9DACh */
 
 /* the items of the dialog. Behind them, 4 is Cancel and 5 a button that is as OK here */
 #define INPUT_ITEM	0
@@ -168,7 +166,7 @@ static int near pascal checkPath(register char **name)
 	if (isDrive(*name) || isRoot(*name))
 		appendName(name, anyFile);
 	else if ((attribute = directoryAttribute(*name)) == FA_DIREC)
-		appendName(name, allBelow);
+		appendName(name, "\\*.*");
 	if (attribute == -1)
 		bad = 1;
 	else
@@ -177,6 +175,9 @@ static int near pascal checkPath(register char **name)
 		showMessage(&messages[FILE_NOT_FOUND]);
 	return bad;
 }
+
+char *months[12] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+char halfDays[2] = { 'a', 'p' };
 
 /* read the two lists again, when R says so */
 static void near pascal readFiles(dialog *d, request *r)
@@ -497,3 +498,18 @@ char * far pascal chooseFileName(message far *title, register char *mask, char m
 {
 	return askFile(title, mask, mode, history);
 }
+
+/* match: the dialog is the last thing in the file, as the order of the texts in DGROUP shows */
+extern dialogItem fileDialogItems[];
+dialog fileDialog = { { 0, 0 }, { 52, 20 }, 1, 0, 1, 0, noText, fileDialogItems };
+dialogItem fileDialogItems[] = {
+	{ DI_INPUT, { 1, 1 }, { 34, 1 }, DF_STOP | DF_GROUP, "File name", 'n', { 0 }, 21, HT_ENTER_FILE },
+	{ DI_LIST, { 1, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Files", 'F', { (list **)(DC_LIST | 1), (char *)&fileList }, 22, HT_PICK_FILE },
+	{ DI_LIST, { 20, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Directories", 'D', { (list **)(DC_LIST | 1), (char *)&dirList }, 20, HT_PICK_DIRECTORY },
+	{ DI_BUTTON, { 40, 2 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 40, 5 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 40, 8 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 19, HT_HELP },
+	{ DI_LINE, { 0, 18 }, { 52, 1 }, DF_HIDDEN | DF_STOP | DF_GROUP },
+	{ DI_LINE, { 0, 19 }, { 52, 1 }, DF_HIDDEN | DF_STOP | DF_GROUP },
+	{ DI_END }
+};

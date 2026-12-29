@@ -9,6 +9,10 @@
 #include "MODWIN.H"
 #include "TEXTS.H"
 
+/* variables that the headers declare */
+char openingIcon;
+window *closedWindow;
+
 struct kind {
 	char kind;
 	char *name;
@@ -32,7 +36,7 @@ struct kind {
 	0, 0
 };
 
-extern char drawnLine[];
+char drawnLine[81];
 
 /* what to do when there is no memory for a new window's data; the result is for the caller to pass on */
 int far pascal noRoomForWindow(register void *block)

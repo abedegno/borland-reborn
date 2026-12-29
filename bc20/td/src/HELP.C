@@ -17,6 +17,11 @@
 #include "STARTUP.H"
 #include "TEXTS.H"
 
+/* variables that the headers declare */
+readFile *helpFile;
+char helpActive;
+unsigned subjectCount;
+
 #define COLUMNS_SHOWN	49
 #define LINES_SHOWN	15		/* the line below them has the buttons for the pages */
 
@@ -33,33 +38,45 @@ typedef struct {
 } visit;
 #define VISITS		20
 
-extern visit trailTopics[VISITS];		/* 9D54h */
-extern char markedLinkNumber;		/* 9D90h: from 1 on; 0 when the topic has none */
-extern char trailLength;			/* 9D91h */
-extern char endOfHistory;			/* 9D92h: the last entry that was filled when we went back */
-extern char pageButtonsShown;		/* 9D93h: PB_ */
+visit trailTopics[VISITS];		/* 9D54h */
+char markedLinkNumber;		/* 9D90h: from 1 on; 0 when the topic has none */
+char trailLength;			/* 9D91h */
+char endOfHistory;			/* 9D92h: the last entry that was filled when we went back */
+char pageButtonsShown;		/* 9D93h: PB_ */
 #define PB_PREVIOUS	1
 #define PB_NEXT		2
-extern char mouseOnLink;		/* 9D94h: the mouse was on a link */
-extern int topicBefore;			/* 9D96h: the one with which the window was opened */
-extern list *links;			/* 9D98h: of helpLink */
-extern int shownLink;			/* 9D9Ah: the one that has the other colour now, or -1 */
-extern window *helpWindow;		/* 9D9Eh */
-extern int restOfTopic;			/* 9DA0h: a topic, or 0 */
-extern char packedByte;			/* 9DA2h: the byte whose second half comes next */
+char mouseOnLink;		/* 9D94h: the mouse was on a link */
+int topicBefore;			/* 9D96h: the one with which the window was opened */
+list *links;			/* 9D98h: of helpLink */
+int shownLink;			/* 9D9Ah: the one that has the other colour now, or -1 */
+window *helpWindow;		/* 9D9Eh */
+int restOfTopic;			/* 9DA0h: a topic, or 0 */
+char packedByte;			/* 9DA2h: the byte whose second half comes next */
 
-extern struct hints helpHints;		/* 5DE6h */
-extern char atByte;			/* 5DF3h: the next half is the first of a byte */
-extern char frequentLetters[];		/* 5DF4h: "etroinaslch " and others, from number 1 on */
+hint helpKeys[] = {
+	{ f1Text, "Index", K_F1 },
+	{ "\021\304\331", "Select", K_ENTER },
+	{ "PgUp", "Previous page", K_PGUP },
+	{ "Ctrl PgUp", "First page", K_CTRL_PGUP },
+	{ "Esc", "Exit", K_ESC },
+	{ 0 }
+};
+struct hints helpHints = { helpKeys, altKeys };
+int helpNumber = 1;
+char helpLoaded = 0;			/* 1 when the table is in memory, -1 when not */
+char atByte = 1;			/* the next half is the first of a byte */
+char frequentLetters[13] = { -1, 'e', 't', 'r', 'o', 'i', 'n', 'a', 's', 'l', 'c', 'h', ' ' };	/* from number 1 on */
 #define pushedBack	frequentLetters[0]	/* a character to read again, or -1 */
-extern int carriedLink;			/* 5E01h: the text in brokenEnd is a link to this topic */
-extern char *buttonTexts[2];		/* 5E03h: "PgUp", "PgDn" */
-extern char buttonWidths[3];		/* 5E07h: for each value of pageButtonsShown */
-extern windowType helpType;		/* 5E0Ah */
-extern paneType helpPane;		/* 5E20h */
+int carriedLink = 0;			/* the text in brokenEnd is a link to this topic */
+char *buttonTexts[2] = { "PgUp", "PgDn" };
+char buttonWidths[3] = { 4, 4, 9 };	/* for each value of pageButtonsShown */
+windowType helpType = { 0, 1, WB_SINGLE };
+int far helpKey(window *w, int key);
+int far helpButtons(window *w, int key);
+paneType helpPane = { 0, helpKey, 0, helpButtons };
 
-extern char keptHalfByte;			/* 9D20h */
-extern char brokenEnd[];		/* 9D21h: the end of a line that was too long, for the next one */
+char keptHalfByte;			/* 9D20h */
+char brokenEnd[COLUMNS_SHOWN + 2];		/* 9D21h: the end of a line that was too long, for the next one */
 
 /* ---- the topics that were shown */
 

@@ -10,7 +10,7 @@ still to do; [PLAN.md](PLAN.md) has what is left.
 | | |
 |---|---|
 | The original | `IDE/TD.EXE` of Borland C++ 2.0, 433,008 bytes, SHA-256 `f5d7c7ed5f6985c3523ad9397d33382020ab64ca44b15bb35fab33c7905ba54c` |
-| Matched | all 175 code segments, 344,442 bytes, with the data that their sources define: 161 sources with about 2,500 functions, and `seg001`, the run-time library, from 101 modules, of which four are sources here |
+| Matched | all 175 code segments, 344,442 bytes, with the data that their sources define: 153 sources with about 2,500 functions, and `seg001`, the run-time library, from 101 modules, of which four are sources here |
 | Data | the 155 segments with messages (`ERRTEXT.C`, `MSGTEXT.C`), and the shared texts and tables of DGROUP that belong to no code (five files): `tools/datacheck.py` compares them |
 | Not finished | about 250 uninitialised variables and some tables that no source defines yet; the link |
 

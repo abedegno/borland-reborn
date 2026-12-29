@@ -4,10 +4,40 @@
 /* DRAG.C: moves or sizes a window by an outline, with the keys or the mouse */
 #include "MOUSE.H"
 #include "MENUS.H"
+#include "TEXTS.H"
 
-extern int *rowCells;	/* 9DC8h: the cells of a horizontal line as wide as the screen */
-extern int *downCells;		/* 9DCAh: and of a vertical one */
-extern int *coveredCells;	/* 9DCCh: what the outline covers */
+/* variables that the headers declare */
+char dragging;
+char unusedText[8];			/* nothing was found that uses it */
+
+int *rowCells;	/* 9DC8h: the cells of a horizontal line as wide as the screen */
+int *downCells;		/* 9DCAh: and of a vertical one */
+int *coveredCells;	/* 9DCCh: what the outline covers */
+
+/* ---- the last line of the screen: with the keys, and with the mouse */
+hint moveKeys[] = {
+	{ f1Text, helpTitle, K_F1 },
+	{ "\030\031\033\032", moveText },
+	{ "\021\304\331", "Done", K_ENTER },
+	{ "Shift arrows", "Resize" },
+	{ escText, abortText, K_ESC },
+	{ 0 }
+};
+hint moveShiftKeys[] = {
+	{ "Shift: \031\032", "Expand window" },
+	{ "\030\033", "Contract window" },
+	{ 0 }
+};
+struct hints dragHints = { moveKeys, altKeys, 0, moveShiftKeys };
+
+hint sizeKeys[] = {
+	{ f1Text, helpTitle, K_F1 },
+	{ "\030\031\033\032", moveText },
+	{ "\021\304\331", "Done", K_ENTER },
+	{ escText, abortText, K_ESC },
+	{ 0 }
+};
+struct hints sizeHints = { sizeKeys, altKeys };
 
 /* an outline with its first corner at AT */
 static void near pascal drawOutline(int width, int height, register place *at)

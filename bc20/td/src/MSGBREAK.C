@@ -13,7 +13,6 @@
 #define ARG_MESSAGE	10
 #define ARG_WINDOW	12
 
-char logsMessages = 0;
 
 int far plantMessageBreak(register messageBreak *m)
 {

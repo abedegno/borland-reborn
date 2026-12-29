@@ -10,6 +10,10 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
+/* variables that the headers declare */
+message shownResult;
+char resultText[82];
+
 #define ROOM		78		/* for one value */
 #define HELP_RESULT	172
 

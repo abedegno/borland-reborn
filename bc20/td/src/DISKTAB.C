@@ -27,15 +27,15 @@ typedef struct mark {
 	struct mark *next;
 } mark;
 
-extern block far *blocks;
-extern int tableFile;
-extern union {
+block far *blocks;
+int tableFile;
+union {
 	symbol symbol;
 	char name[LONGEST_SYMBOL];
 } pageBuffer;
-extern request lastQuery;
-extern mark *savedMarks;
-extern long tableStart;			/* where the tables begin in the file */
+request lastQuery;
+mark *savedMarks;
+long tableStart;			/* where the tables begin in the file */
 
 static void near pascal moveToFront(block far *b)
 {

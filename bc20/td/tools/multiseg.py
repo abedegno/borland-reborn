@@ -145,6 +145,12 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         print('%s base %s'%(n,' '.join('%04X (%d)'%z for z in c.most_common(4)))); 
         if len(c)>1: prob.append(n+' has several bases')
     base={n:c.most_common(1)[0][0] for n,c in bases.items()}
+    # nothing here refers to the segment: other files' references have given its variables their addresses
+    if os.path.exists(table):
+        there={l[0]:int(l[1][3:],16) for l in (x.split('\t') for x in open(table).read().splitlines()) if len(l)>1 and re.fullmatch('DS:[0-9A-F]{4}',l[1])}
+        for i,(n,_,z) in enumerate(segs):
+            at={there[k]-off for k,(si,off) in pubs.items() if si==i+1 and k in there}
+            if n in ('_DATA','_BSS') and z and n not in base and len(at)==1: base[n]=at.pop()
     if '_DATA' in base:
         di=[i+1 for i,s in enumerate(segs) if s[0]=='_DATA'][0]; b=bytearray(data[di]); B=base['_DATA']; want=bytes(dg.code[B:B+len(b)])
         for f in o['fixups']:
@@ -170,6 +176,8 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         if n:
             prob.append('data')
             i=n[0]&~1; print('   want',want[i:i+48]); print('   have',bytes(b[i:i+48]))
+    # a datum of DGROUP to which a far pointer leads is the same as with a near one
+    names={n:{('D',v[2]) if v[0]=='F' and v[1]==dg.index else v for v in a} for n,a in names.items()}
     known=dict(l.split('\t')[:2] for l in open(table).read().splitlines() if l and l[0]!='#')
     seg_of={s.index:s for s in im.segs}
     out={}

@@ -3,8 +3,22 @@
 /* opts: -mm -O -d -Y -Z */
 /* SAVEOPTS.C: "Save options" of the Options menu */
 #include "CONFIG.H"
+#include "HINTTEXT.H"
+#include "TEXTS.H"
 
-extern dialog saveDialog;		/* 4B64h */
+extern dialogItem saveItems[];
+dialog saveDialog = { { 0, 0 }, { 35, 8 }, 1, 0, 0, 1, "Save Configuration", saveItems };
+dialogItem saveItems[] = {
+	{ DI_TEXT, { 1, 0 }, { 20, 3 }, DF_HIDDEN | DF_STOP | DF_GROUP },
+	{ DI_CHECK, { 2, 1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Options", 'O', { 0 }, 46, HT_SAVE_OPTIONS },
+	{ DI_CHECK, { 2, 2 }, { 0, 0 }, DF_STOP | DF_GROUP, "Layout", 'L', { 0 }, 47, HT_SAVE_LAYOUT },
+	{ DI_CHECK, { 2, 3 }, { 0, 0 }, DF_STOP | DF_GROUP, "Macros", 'M', { 0 }, 48, HT_SAVE_MACROS },
+	{ DI_INPUT, { 2, 5 }, { 18, 1 }, DF_STOP | DF_GROUP, "Save To", 'S', { 0 }, 50, HT_SAVE_NAME },
+	{ DI_BUTTON, { 24, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 24, 3 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 24, 6 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 49, HT_HELP },
+	{ DI_END }
+};
 
 /* its items */
 #define OPTIONS_BOX	1

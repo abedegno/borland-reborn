@@ -1,5 +1,5 @@
 /* VIDEO.H: the state of the video adapter: what is saved and restored when the screens change (VIDEO.C, ADAPTER.C, SCRNINIT.C,
-   IDADAPT.ASM; VIDDATA.C has the variables) */
+   IDADAPT.ASM) */
 #ifndef VIDEO_H
 #define VIDEO_H
 
@@ -146,7 +146,7 @@ extern unsigned char allowSnow;		/* 2D28h */
 #define BD_EQUIPMENT	0x10		/* offsets in the BIOS's data */
 #define BD_PALETTE	0x66
 
-/* ---- the rest of VIDDATA.C */
+/* ---- variables */
 extern char herculesTiming[];		/* the 6845's registers 0 to 15 for the graphics of a Hercules */
 extern char far * far *timings;		/* interrupt 1Dh: the BIOS's tables of the 6845's registers */
 extern unsigned char modes[];		/* the video modes that the configuration can choose, by chosenMode */

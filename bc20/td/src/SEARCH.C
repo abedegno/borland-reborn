@@ -45,6 +45,10 @@ void far * far pascal findSorted(void *key, char far *array, int count, int size
 #ifdef PROFILER
 #include "SYMTAB.H"
 
+/* variables that the headers declare */
+void far *lastProbe;
+long unusedLong;			/* nothing was found that uses it */
+
 /* the record of a segment in the symbol table */
 segmentRecord far * far pascal segmentRecordAt(register int number)
 {

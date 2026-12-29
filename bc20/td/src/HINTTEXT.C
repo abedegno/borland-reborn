@@ -6,8 +6,12 @@
    takes it out of DGROUP. Tables in the DGROUP would have cost 10 KB of it. An address of a text is then an offset in this
    segment. HINTTEXT.H has the numbers, HT_ */
 #include "MEMORY.H"
+#include "HELP.H"
 #include "HINTTEXT.H"
 #include "TEXTS.H"
+
+/* variables that the headers declare */
+int topicLengths[HELP_TOPICS];
 
 /* texts that are used more than once */
 static char startEditor[] = "Start external editor or modify file directly";

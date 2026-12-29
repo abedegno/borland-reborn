@@ -12,6 +12,16 @@
 #include "HISTWIN.H"
 #include "TOOLS.H"
 
+/* variables that the headers declare */
+int historyRecords;
+unsigned undoOffset, recordSegment;
+int historyExists;
+unsigned endOfSteps, pagesOfHistory, roomForSteps, oldestStep;
+char far *lastStep;
+unsigned historyLast;
+int historyInEms;
+int spareHistoryWord;		/* nothing was found that uses it */
+
 #define EMS_PAGES	2
 #define EMS_BYTES	0x8000
 #define NEAR_BYTES	0x1000		/* without expanded memory */

@@ -14,6 +14,14 @@
 #include "REMOTE.H"
 #include "CONFIG.H"
 
+/* variables that the headers declare */
+unsigned programPsp;
+char *commandLine;
+char exeProgram;
+address startAddress;
+unsigned *selectors;
+void far *currentDta;
+
 /* functions of TD386, in BX */
 #define MONITOR_PEEK		9		/* AL = the byte at ES:DI in the program's memory */
 #define MONITOR_POKE		0xA
@@ -31,6 +39,9 @@
 #define BIOS_EGA_END	0x490
 #define BIOS_END_SEGMENT 0x50
 
+int symbolsModuleHandle = 0;
+char hasSymbolTable = 0;
+char *path = 0;
 static char defaultName[] = "td";
 static address lowMemory = { 0x500, 0 };	/* where DOS begins. Before it are the vectors and the BIOS's variables */
 

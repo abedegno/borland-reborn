@@ -1172,7 +1172,7 @@ _toggleInterruptCollection	19E2:0043	provisional
 _toggleOverlaysCounts	1965:0025	provisional
 _toggleWhenFull	06AE:094C	provisional
 _topicBefore	DS:9206	provisional
-_topicLengths	1C3E:88E2	provisional
+_topicLengths	DS:88E2	provisional
 _topLeftCorner	DS:52AB	provisional
 _topRightCorner	DS:52AD	provisional
 _toPrinter	DS:13A8	provisional

@@ -6,6 +6,11 @@
 #include "MESSAGES.H"
 #include "MENUS.H"
 #include "DIALOG.H"
+#include "HINTTEXT.H"
+#include "TEXTS.H"
+
+/* variables that the headers declare */
+char waitsForAnswer, boxShows, menuHasNext;
 
 typedef struct {
 	char *text;
@@ -13,9 +18,33 @@ typedef struct {
 	int help;
 } messageText;
 
-extern dialog keyDialog;		/* 68BAh: the text and Cancel */
-extern dialog helpDialog;		/* 68FFh: the text, OK and Help */
-extern dialog plainDialog;		/* 6957h: the text and OK, for a message without a help text */
+/* the text and Cancel */
+extern dialogItem keyItems[];
+dialog keyDialog = { { 0, 0 }, { 0, 5 }, 1, 0, 0, 1, noText, keyItems };
+dialogItem keyItems[] = {
+	{ DI_LINE, { 2, 1 }, { 0, 0 }, DF_HIDDEN | DF_STOP | DF_GROUP, noText },
+	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, cancelText },
+	{ DI_END }
+};
+
+/* the text, OK and Help */
+extern dialogItem helpBoxItems[];
+dialog helpDialog = { { 0, 0 }, { 0, 5 }, 1, 0, 0, 1, noText, helpBoxItems };
+dialogItem helpBoxItems[] = {
+	{ DI_LINE, { 2, 1 }, { 0, 0 }, DF_HIDDEN | DF_STOP | DF_GROUP, noText },
+	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k' },
+	{ DI_BUTTON, { 1, 3 }, { 4, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+	{ DI_END }
+};
+
+/* the text and OK, for a message without a help text */
+extern dialogItem plainItems[];
+dialog plainDialog = { { 0, 0 }, { 0, 5 }, 1, 0, 0, 1, noText, plainItems };
+dialogItem plainItems[] = {
+	{ DI_LINE, { 2, 1 }, { 0, 0 }, DF_HIDDEN | DF_STOP | DF_GROUP, noText },
+	{ DI_BUTTON, { 1, 3 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k' },
+	{ DI_END }
+};
 
 int far messageEvent(dialog *d, int item, int event, register messageText *m, int key)
 {

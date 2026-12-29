@@ -8,7 +8,10 @@
 #include "OVERLAYS.H"
 #include "TOOLS.H"
 
-extern char lastPoint;			/* 9DBCh: the point whose instruction has run alone, or -1 */
+/* variables that the headers declare */
+char startKind, startsPassed;
+
+char lastPoint;			/* 9DBCh: the point whose instruction has run alone, or -1 */
 #define NO_POINT	-1
 
 int far pascal pointReached(int kind)

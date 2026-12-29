@@ -4,6 +4,11 @@
 /* ASKTEXT.C: asks for a line of text, in a dialog with one input line */
 #include "DIALOG.H"
 #include "ASK.H"
+#include "HINTTEXT.H"
+#include "TEXTS.H"
+
+/* variables that the headers declare */
+window *dialogWindow;
 
 typedef struct {
 	list **history;
@@ -12,8 +17,29 @@ typedef struct {
 	char *answer;
 } request;
 
-extern hint lineHints[];	/* 675Eh: the keys of an input line */
-extern dialog textDialog;		/* 6776h: the input line, OK, Cancel and Help */
+#ifndef PROFILER
+/* ERRTEXT.C uses it. It may be of STRINGS.C, whose data would lie before this file's */
+char enterConditionText[] = "Enter expression for conditional breakpoint";
+#endif
+
+/* the keys of an input line */
+hint lineHints[] = {
+	{ f1Text, helpTitle, K_F1 },
+	{ "Ctrl: L", "Restore line", 12 },
+	{ "Y", "Delete line", K_CTRL_Y },
+	{ 0 }
+};
+
+/* the input line, OK, Cancel and Help */
+extern dialogItem textItems[];
+dialog textDialog = { { 0, 0 }, { 0, 0 }, 1, 0, 0, 0, noText, textItems };
+dialogItem textItems[] = {
+	{ DI_INPUT, { 1, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, noText },
+	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 9, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 21, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+	{ DI_END }
+};
 
 #define LEAST_WIDTH	30
 #define MOST_WIDTH	74

@@ -140,7 +140,7 @@ foundComputer	db	0
 
 _DATA	ends
 
-IDADAPT_TEXT	segment	byte public 'CODE'
+IDADAPT_TEXT	segment	word public 'CODE'
 	assume	cs:IDADAPT_TEXT, ds:DGROUP
 	public	IDENTIFYVIDEO
 

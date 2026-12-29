@@ -8,6 +8,11 @@
 #include "REMOTE.H"
 #include "SHELL.H"
 
+/* variables that the headers declare */
+unsigned char egaPlanes;
+int coloursKept;
+videoState screenOfProgram, ourScreen, firstVideo;
+
 /* offsets in the BIOS's data, from 0040:0000 */
 #define BD_MODE		0x49		/* and what follows: 30 bytes */
 #define BD_LAST_ROW	0x84		/* and what follows: 12 bytes */
@@ -22,7 +27,21 @@
 
 #define COLOUR_SELECT	0x20		/* in the CGA's palette register: the colours of mode 4 */
 
-extern videoState *videoNow;		/* 9560h: nothing sets it */
+char far * far *timings = (char far * far *)0x00000074L;	/* interrupt 1Dh: the BIOS's tables of the 6845's registers */
+
+/* the BIOS's data */
+unsigned char far *biosData = (unsigned char far *)0x00000400L;
+unsigned char far *biosEquipment = (unsigned char far *)0x00000410L;	/* nothing uses it */
+unsigned char far *biosModeControl = (unsigned char far *)0x00000465L;
+unsigned char far *biosEgaInfo = (unsigned char far *)0x00000487L;
+saveTable far * far *biosSaveTable = (saveTable far * far *)0x000004A8L;
+void far *unknown389A = 0;			/* nothing was found that uses it */
+
+char far *savedPlane = 0;			/* 8 Kbytes of plane 2, which has the characters' shapes in text modes */
+keptColours far *kept = 0;				/* where the colours of both screens are kept */
+int keepsFont = 1;
+
+videoState *videoNow;		/* 9560h: nothing sets it */
 
 /* shows the page of V, with its cursor */
 static void near pascal restorePage(register videoState *v)

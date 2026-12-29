@@ -10,9 +10,9 @@
 #define IDLE_FILES	4		/* so many stay open for later */
 #define NO_FILE		(-1)
 
-extern unsigned bufferSize;		/* 32D6h: 512 */
-extern list *openFiles;			/* 935Ah: of readFile */
-extern char searches;			/* 935Ch: look for the file in the program's directories, too */
+unsigned bufferSize = 512;
+list *openFiles;			/* 935Ah: of readFile */
+char searches;			/* 935Ch: look for the file in the program's directories, too */
 
 /* fill the buffer from the place where its next byte belongs. When reading fails, open the file anew and try again */
 static void far loadBuffer(register readFile *f)

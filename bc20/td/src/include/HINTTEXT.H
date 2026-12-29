@@ -2,6 +2,20 @@
 #ifndef HINTTEXT_H
 #define HINTTEXT_H
 
+#ifdef PROFILER
+/* ---- Turbo Profiler has a table of its own. These are the texts of the dialogs that both programs have */
+#define HT_NONE			0
+#define HT_PICK_DIRECTORY		177
+#define HT_ENTER_FILE			178
+#define HT_PICK_FILE			179
+#define HT_SAVE_OPTIONS			100
+#define HT_SAVE_LAYOUT			101
+#define HT_SAVE_MACROS			102
+#define HT_OK				165
+#define HT_CANCEL			166
+#define HT_HELP				167
+#define HT_SAVE_NAME			175
+#else
 /* ---- the texts for the last line of the screen that explain a menu item, a dialog's item or a pane (HINTTEXT.C, ovr104).
    menuItem.line and dialogItem.line are numbers of these. The same text can have several numbers */
 #define HT_NONE				0	/* no text */
@@ -273,6 +287,8 @@
 #define HT_DLL_SYMBOLS			266	/* Choose whether to load symbols for DLL or program */
 #define HT_PICK_MODULE			267	/* Pick a source module to load */
 #define HT_MODULE_LOAD			268	/* Load the highlighted source module */
+#endif
+
 void far _loadds hintText(char far *to, int n);	/* copies one of them */
 
 #endif

@@ -182,9 +182,4 @@ extern char nilText[];			/* 5BBEh: "nil" */
 extern char questionMarks[];		/* 5BC2h: "????" */
 extern char text80486[];		/* 5BC7h: "80486" */
 
-/* ---- these lie elsewhere, among texts whose file is not known */
-extern char numberText[];		/* 5443h: "%d" */
-extern char widthText[];		/* 5521h: " : %d", between texts that ovr148 and others use */
-extern char bracketText[];		/* "(%d)" */
-
 #endif

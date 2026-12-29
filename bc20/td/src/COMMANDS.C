@@ -60,7 +60,6 @@ int far openAnotherModuleWindow(void), far openFile(void), far viewAnyFile(void)
 void far viewCalls(void), far viewWatches(void), far lookVariables(void), far viewNumericRegisters(void), far openHierarchy(void);
 
 extern hint mainKeys[], altKeys[];
-struct hints mainHints = { mainKeys, altKeys, ctrlHints, 0 };
 
 #define OPEN(m)		(menuCommand)(void far *)&(m), 0, 0
 #define PULLED(items)	{ items, 0, 0, 0, ML_PULLED, 0 }
