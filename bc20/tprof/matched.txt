@@ -1,12 +1,15 @@
 ../tprof/src/AREALIST.C
 ../tprof/src/AREAS.C
 ../tprof/src/AREAWIN.C
+../tprof/src/CALLWIN.C
 ../tprof/src/COLLECT.C
 ../tprof/src/FILEACT.C
 ../tprof/src/INTCOUNT.C
 ../tprof/src/INTWIN.C
 ../tprof/src/MAINCMDS.C
 ../tprof/src/MODLINES.C
+../tprof/src/OVERWIN.C
+../tprof/src/PRINT.C
 ../tprof/src/PROFWIN.C
 ../tprof/src/ROUTCNT.C
 ../tprof/src/ROUTINES.C

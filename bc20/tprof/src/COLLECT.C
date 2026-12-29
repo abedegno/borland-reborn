@@ -761,7 +761,7 @@ void far pascal overlayMoved(int kind, register unsigned segment, unsigned offse
 		switchPsp(ownPsp);
 	}
 	if (!collectingOff)
-		noteOverlay(segment);
+		noteTheOverlay(segment);
 	if (profileMode == MODE_ACTIVE) {
 		f = callsBottom;
 		if (kind == OVERLAY_GOES) {

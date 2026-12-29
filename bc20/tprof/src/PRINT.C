@@ -1,0 +1,373 @@
+/* tprof: ovr070 */
+/* opts: -mm -O -d -Y -Z */
+/* PRINT.C: prints what the profiler has found: all its open windows, or the modules with their counts. It goes to the printer or
+   into a file. Every page has a head of three lines */
+#include <dos.h>
+#include <io.h>
+#include <time.h>
+#include "DIALOG.H"
+#include "MENUS.H"
+#include "MESSAGES.H"
+#include "PROGRAM.H"
+#include "TEXTS.H"
+#include "STRINGS.H"
+#include "ASK.H"
+#include "ACTIVITY.H"
+
+/* what is needed of STDIO.H, which declares sprintf() otherwise than CLIB.H */
+typedef struct file FILE;
+#define EOF	(-1)
+FILE *fopen(char *name, char *mode);
+int fclose(FILE *f);
+int fputs(char *s, FILE *f);
+int fprintf(FILE *f, char *format, ...);
+void setbuf(FILE *f, char *buffer);
+
+/* numbers in errors[] and headings[] */
+#define NO_PROGRAM_LOADED	14
+#define PRINTER_NOT_READY	37	/* "Can't open printer" */
+#define CANNOT_OPEN_FILE	38	/* "Can't open file %s" */
+#define NO_FILE_NAME		39	/* "No file name was given" */
+#define PRINT_FILE_NAME		19	/* "Enter file name to write to" */
+
+char *printName;			/* the name, or 0 */
+int printFailed;
+char *printedTime;
+FILE *printTo;
+int pageLine;			/* on this page */
+list *typedFiles;
+
+/* by printsGraphics */
+char printedTimeBars[] = { '*', '=' };
+char printedBars[] = { '+', 0x16 };
+char printedLines[] = { '|', 0xB3 };
+
+int far wantAppend(window *w);
+int far wantsReplace(window *w);
+int far wantsCancel(window *w);
+extern menuItem fileExistsItems[];
+menu fileExistsMenu = { fileExistsItems, 0, 0, 0, ML_LOCAL, 0 };
+menuItem fileExistsItems[] = {
+	{ "Append", 'A', wantAppend, 0, 0, 208, 0, 0, MI_CLOSES, 41 },
+	{ "Overwrite", 'O', wantsReplace, 0, 0, 209, 0, 0, MI_CLOSES, 42 },
+	{ "Cancel", 'C', wantsCancel, 0, 0, 210, 0, 0, MI_CLOSES, 43 },
+	{ 0 }
+};
+#define APPEND		2		/* what the menu gives */
+#define OVERWRITE	1
+
+int paperWidth = 80;
+int paperLength = 66;
+char toPrinter = 1;			/* 0: into printName */
+
+int far wantAppend(window *w)
+{
+	return APPEND;
+}
+
+int far wantsReplace(window *w)
+{
+	return OVERWRITE;
+}
+
+int far wantsCancel(window *w)
+{
+	return 0;
+}
+
+/* not 0: LPT1 does not answer, or has an error.
+   bug: DX, the number of the printer, is not set; it is what the caller has left there (read) */
+static int near printerFails(void)
+{
+	_AH = 2;
+	geninterrupt(0x17);
+	return _AH & 9;
+}
+
+/* all windows that are open */
+static void near printAll(void)
+{
+	register window *w;
+
+	setState(STATE_WAIT);
+	printLine("Program: %s", programPath());
+	printLine("");
+	if (!printFailed && (w = findKind(W_PROFILE)) != 0)
+		printTheWindow(w);
+	if (!printFailed && (w = findKind(W_CALLERS)) != 0)
+		printCallers(w);
+	if (!printFailed && (w = findKind(W_FILES)) != 0)
+		printFiles(w);
+	if (!printFailed && (w = findKind(W_INTERRUPTS)) != 0)
+		printInterrupts(w);
+	if (!printFailed && (w = findKind(W_OVERLAYS)) != 0)
+		printOverlays(w);
+	if (!printFailed && (w = findKind(W_AREAS)) != 0)
+		printAreaList(w);
+	endPrinting();
+}
+
+#define WRITE(text)	(printFailed = fputs(text, printTo) == EOF)
+
+/* ends the line, and at the end of a page begins the next one */
+static void near newLine(void)
+{
+	if (paperLength - 2 <= pageLine) {
+		while (pageLine < paperLength && !printFailed) {
+			WRITE("\n");
+			pageLine++;
+		}
+		pageLine = 0;
+		while (pageLine < 1 && !printFailed)
+			newLine();
+		if (!printFailed)
+			printFailed = fprintf(printTo, "%s %s  %s", productText, versionText, printedTime) == EOF;
+		if (!printFailed)
+			newLine();
+	}
+	if (!printFailed)
+		WRITE("\n");
+	pageLine++;
+}
+
+/* bug: a text of more than 257 characters goes over the end of LINE; the names of an area's callers can be that long (read) */
+void far printLine(char *format, ...)
+{
+	char line[258];
+	register char *arguments;
+	int length;
+
+	if (!printFailed) {
+		vsprintf(line, format, arguments = (char *)&format + sizeof(format));
+		if ((length = strlen(line)) != 0) {
+			if (length > paperWidth)
+				line[paperWidth] = 0;
+			WRITE(line);
+		}
+		if (!printFailed)
+			newLine();
+	}
+}
+
+void far putALine(register char *line)
+{
+	if (pageLine > paperLength)
+		newLine();
+	if (strlen(line) > paperWidth)
+		line[paperWidth] = 0;
+	WRITE(line);
+	if (!printFailed)
+		newLine();
+}
+
+int far paperWide(void)
+{
+	return paperWidth;
+}
+
+/* bug: when the printer does not take the form feed, `printer' stays open (read) */
+void far endPrinting(void)
+{
+	if (toPrinter)
+		WRITE("\f");
+	if (!toPrinter || !printFailed)
+		fclose(printTo);
+}
+
+int far openPrinter(void)
+{
+	register int how;
+
+	if (toPrinter) {
+		if (printerFails() || (printTo = fopen("prn", "w")) == 0) {
+			showMessage(&errors[PRINTER_NOT_READY]);
+			return 0;
+		}
+		setbuf(printTo, 0);
+	} else {
+		if (!printName || !*printName)
+			return 0;
+		if (access(printName, 0) == 0)
+			how = runMenu(&fileExistsMenu);
+		else
+			how = OVERWRITE;
+		if (how) {
+			if (how == OVERWRITE)
+				printTo = fopen(printName, "w");
+			else
+				printTo = fopen(printName, "a");
+			if (printTo == 0) {
+				showMessage(&errors[CANNOT_OPEN_FILE], printName);
+				return 0;
+			}
+		} else
+			return 0;
+	}
+	newLine();
+	return 1;
+}
+
+static int near pascal print(register int modules)
+{
+	time_t now;
+
+	if (!hasProgramName())
+		showMessage(&errors[NO_PROGRAM_LOADED]);
+	else {
+		time(&now);
+		printedTime = ctime(&now);
+		printedTime[24] = 0;		/* without the end of the line */
+		printFailed = 0;
+		pageLine = 257;		/* a page begins */
+		if (modules)
+			return printModuleList();
+		if (openPrinter())
+			printAll();
+		return 1;
+	}
+	return 0;
+}
+
+int far printWindows(window *w)
+{
+	return print(0);
+}
+
+int far printAllModules(window *w)
+{
+	return print(1);
+}
+
+/* bug: printName still has the name that is disposed of here. choosePrintToFile() and the dialog dispose of it once more, and the
+   dialog shows it (read) */
+int far choosePrn(window *w)
+{
+	toPrinter = 1;
+	dispose(printName);
+	return 1;
+}
+
+int far choosePrintToFile(window *w)
+{
+	register char *name;
+
+	if ((name = chooseFileName(&headings[PRINT_FILE_NAME], 0, 0, &typedFiles)) != 0 && *name) {
+		toPrinter = 0;
+		dispose(printName);
+		printName = name;
+		return 1;
+	}
+	return 0;
+}
+
+char * far columnsAsText(void)
+{
+	sprintf(scratch, "%2d", paperWidth);
+	return scratch;
+}
+
+char * far pageLengthText(void)
+{
+	sprintf(scratch, "%2d", paperLength);
+	return scratch;
+}
+
+char * far printerOrFileText(void)
+{
+	if (toPrinter)
+		return "Printer";
+	strcpy(scratch, printName);
+	shortenText(scratch, 15);
+	return scratch;
+}
+
+/* ---- the dialog */
+
+extern dialogItem printOptionItems[];
+dialog printDialog = { { 0, 0 }, { 45, 12 }, 1, 0, 0, 9, "Printing options", printOptionItems };
+dialogItem printOptionItems[] = {
+	{ DI_INPUT, { 2, 0 }, { 29, 1 }, DF_STOP | DF_GROUP, "Width", 'W', { 0, 0 }, 80, 137 },
+	{ DI_INPUT, { 2, 3 }, { 29, 1 }, DF_STOP | DF_GROUP, "Height", 'H', { 0, 0 }, 81, 138 },
+	{ DI_TEXT, { 1, 5 }, { 14, 2 }, BOX },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Printer", 'P', { 0, 0 }, 78, 134 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "File", 'F', { 0, 0 }, 78, 134 },
+	{ DI_INPUT, { 2, 9 }, { 29, 1 }, DF_STOP | DF_GROUP, "Destination File", 'D', { 0, 0 }, 78, 134 },
+	{ DI_TEXT, { 17, 5 }, { 15, 2 }, BOX },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graphics", 'G', { 0, 0 }, 79, 136 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "ASCII", 'A', { 0, 0 }, 79, 136 },
+	{ DI_BUTTON, { 35, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0, 0 }, 33, 165 },
+	{ DI_BUTTON, { 35, 4 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0, 0 }, 34, 166 },
+	{ DI_BUTTON, { 35, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0, 0 }, 368, 167 },
+	{ DI_END }
+};
+#define ITEM_WIDTH	0
+#define ITEM_LENGTH	1
+#define ITEM_PRINTER	3
+#define ITEM_TO_FILE	4
+#define ITEM_FILE	5
+#define ITEM_GRAPHICS	7
+#define ITEM_OK		9
+
+#define LEAST_WIDTH	32
+#define LEAST_LENGTH	8
+#define MOST		256		/* of both */
+
+int far printingOptionsDialog(register dialog *d, int item, int event, void *context, int key)
+{
+	int width, length;
+	int printerChosen, graphics;
+	register char *text;
+
+	switch (event) {
+	case DE_PREPARE:
+		selectRadioButton(d, ITEM_GRAPHICS, 1 - printsGraphics);
+		selectRadioButton(d, ITEM_PRINTER, 1 - toPrinter);
+		setInputString(d, ITEM_FILE, printName ? printName : noText, toPrinter ? DF_HIDDEN : 0);
+		enterNumber(d, ITEM_WIDTH, paperWidth);
+		enterNumber(d, ITEM_LENGTH, paperLength);
+		break;
+	case DE_CHANGED:
+		switch (item) {
+		case ITEM_PRINTER:
+			setItemOff(d, ITEM_FILE);
+			break;
+		case ITEM_TO_FILE:
+			refreshItem(d, ITEM_FILE);
+		}
+		break;
+	case DE_DONE:
+		if (item == ITEM_OK) {
+			width = inputNumber(d, ITEM_WIDTH);
+			if (width < LEAST_WIDTH || width > MOST) {
+				outOfRange(LEAST_WIDTH, MOST, 0);
+				return ITEM_WIDTH + 1;
+			}
+			length = inputNumber(d, ITEM_LENGTH);
+			if (length < LEAST_LENGTH || length > MOST) {
+				outOfRange(LEAST_LENGTH, MOST, 0);
+				return ITEM_LENGTH + 1;
+			}
+			graphics = 1 - whichIsOn(d, ITEM_GRAPHICS);
+			if ((printerChosen = 1 - whichIsOn(d, ITEM_PRINTER)) == 0) {
+				if ((text = itemText(d, ITEM_FILE)) != 0 && *text) {
+					dispose(printName);
+					printName = text;
+				} else {
+					dispose(text);
+					showMessage(&errors[NO_FILE_NAME]);
+					return ITEM_FILE + 1;
+				}
+			}
+			paperWidth = width;
+			paperLength = length;
+			printsGraphics = graphics;
+			toPrinter = printerChosen;
+		}
+	}
+	return 0;
+}
+
+int far askPrinterOptions(window *w)
+{
+	return runDialogBox(&printDialog, (dialogHandler)printingOptionsDialog, 0);
+}

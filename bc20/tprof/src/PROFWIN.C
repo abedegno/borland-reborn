@@ -768,7 +768,7 @@ int far printOneArea(int number, window *w)
 	register char *end;
 	register profileData *d = w->data;
 
-	room = ovr070_0291();
+	room = paperWide();
 	a = areaAtPlace(number - 1);
 	c = COUNTER(a);
 	if (!printsBoth || d->shownAs == SHOW_COUNTS) {
@@ -832,7 +832,7 @@ int far printOneArea(int number, window *w)
 		d->shownAs = SHOW_BOTH;
 		return 1;
 	}
-	ovr070_0245(line);
+	putALine(line);
 	return 1;
 }
 
@@ -845,22 +845,22 @@ void far printTheWindow(register window *w)
 	timeBar = printedTimeBars[printsGraphics];
 	countBar = printedBars[printsGraphics];
 	if (listCount(d->shown)) {
-		ovr070_01CC(profileWindowTitle);
+		printLine(profileWindowTitle);
 		if (profileMode)
-			ovr070_01CC("Total time: %-10s  Total Ticks: %ld", timeText(totalTime), totalTime);
+			printLine("Total time: %-10s  Total Ticks: %ld", timeText(totalTime), totalTime);
 		else
-			ovr070_01CC("Total time: %-10s", timeText(totalTime));
-		ovr070_01CC("%% of total: %-3d%%", d->percentShown);
-		ovr070_01CC("       Run: %d of %d", runNumber(), runsWanted);
-		ovr070_01CC("");
-		ovr070_01CC("    Filter: %s %s", filterTexts[d->filter], d->filter == FILTER_ALL ? "" : d->moduleName);
-		ovr070_01CC("      Show: %s", displayTexts[d->shownAs]);
+			printLine("Total time: %-10s", timeText(totalTime));
+		printLine("%% of total: %-3d%%", d->percentShown);
+		printLine("       Run: %d of %d", runNumber(), runsWanted);
+		printLine("");
+		printLine("    Filter: %s %s", filterTexts[d->filter], d->filter == FILTER_ALL ? "" : d->moduleName);
+		printLine("      Show: %s", displayTexts[d->shownAs]);
 		if (d->shownAs == SHOW_BOTH)
-			ovr070_01CC("      Sort: %s       Pass count: %c%c%c   Time: %c%c%c", sortTexts[d->sortedBy], countBar, countBar,
+			printLine("      Sort: %s       Pass count: %c%c%c   Time: %c%c%c", sortTexts[d->sortedBy], countBar, countBar,
 				countBar, timeBar, timeBar, timeBar);
 		else
-			ovr070_01CC("      Sort: %s", sortTexts[d->sortedBy]);
-		ovr070_01CC("");
+			printLine("      Sort: %s", sortTexts[d->sortedBy]);
+		printLine("");
 		forEach(d->shown, (visitor)printOneArea, w);
 	}
 }
