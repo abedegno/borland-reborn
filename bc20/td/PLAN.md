@@ -6,7 +6,7 @@ what is known, [map/segments.tsv](map/segments.tsv) every segment.
 
 ## Rules for working at the same time
 
-An agent takes one package. It may write only:
+Work goes by packages. Work on a package may change only:
 
 - `src/NAME.C` or `src/NAME.ASM`, one for each of its segments. Eight letters, and no name that is in `src/` already;
 - the headers of its own subjects in `src/include/`. (While the packages were in work each had a header named after it, A1.H to
@@ -15,7 +15,7 @@ An agent takes one package. It may write only:
 - scratch in `build/XX/`.
 
 These belong to one person, who merges: the other headers of `src/include/`, `symbols.tsv`, `dgroup.tsv`, `matched.txt`, `map/`, `tools/`,
-`profile/`, README.md and this file. So an agent never uses `--update`. What it wants changed there goes into its
+`profile/`, README.md and this file. So nobody uses `--update` for a single package. What should change there goes into its
 report: declarations for the headers, better roles, bugs, traps.
 
 To merge a package, run `tools/check.py --update`. It stops when two files give one address different names, or one
@@ -140,7 +140,7 @@ A2 needs `../bcc/src/float`; copy what is needed and do not change it there. `se
 `ovr104` in B2 and `ovr188` in C4 are mostly tables in the code segment. Decide how to write those before anything else in them.
 
 `ovr117` (13,635 bytes), `ovr089` (10,148), `seg020` (9,436), `ovr114` (8,738), `ovr123` (7,927) and `seg039` (7,265) are the
-largest. Give each of them an agent of its own if a package turns out too long.
+largest. Make each of them a package of its own if one turns out too long.
 
 ## After the packages
 

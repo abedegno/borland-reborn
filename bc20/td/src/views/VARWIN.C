@@ -1,5 +1,5 @@
 /* target: ovr180 */
-/* tdw: seg019_1815 seg019_1642 */
+/* tdw: seg019_1642 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr181 */
 /* VARWIN.C: the Variables window: the global symbols, and below them those of a module or function. The functions of
@@ -89,6 +89,85 @@ dialogItem showItems[] = {
 	{ DI_END }
 };
 
+#ifndef TDW
+#pragma codeseg VARPANES_TEXT
+#endif
+void far variablesClosed(window *w)
+{
+	variables *v = w->data;
+
+	if (w && v) {
+		dispose(v->globals);
+		dispose(v->locals);
+		emptyPairList(v->stack);
+		freeListOfPairs(v->stack);
+	}
+}
+
+void far showGlobals(window *w, int what)
+{
+	variables *v = w->data;
+
+	selectPane(w, 1);
+	if (v->unitSymbols)
+		showList(w, v->globals, what);
+	else
+		showListAndCursor(w, v->globals, what);
+}
+
+void far showLocalList(window *w, int what)
+{
+	selectPane(w, 2);
+	showList(w, ((variables *)w->data)->locals, what);
+}
+
+int far globalsKey(window *w, int key)
+{
+	variables *v = w->data;
+
+	if (key == K_ENTER)
+		inspectSelectedGlobal(w);
+	else if (v->unitSymbols)
+		return listKey(w, v->globals, key);
+	else
+		return findSortedLine(w, v->globals, key);
+	return 1;
+}
+
+int far useKeyOfLocals(window *w, int key)
+{
+	if (key == K_ENTER)
+		inspectLocalVariable(w);
+	else
+		return listKey(w, ((variables *)w->data)->locals, key);
+	return 1;
+}
+
+int far markGlobals(window *w, int what)
+{
+	variables *v = w->data;
+
+	return markCurrentItem(w, v->globals, what, v->unitSymbols ? 0 : 1);
+}
+
+int far markInLocals(window *w, int what)
+{
+	return markCurrentItem(w, ((variables *)w->data)->locals, what, 0);
+}
+
+void far addVariablePanes(window *w)
+{
+	place size;
+
+	size.column = 0;
+	size.row = insideHeight(w) / 2;
+	addPane(w, 1, &size, &localsPane);
+	addPane(w, 0, 0, &globalsPane);
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 /* the number of the selected global symbol */
 static int near pascal selectedGlobal(window *w)
 {
@@ -186,83 +265,8 @@ int far watchLocalVariable(window *w)
 }
 
 /* ---- the panes */
+#ifndef TDW
 #pragma codeseg VARPANES_TEXT
-
-void far variablesClosed(window *w)
-{
-	variables *v = w->data;
-
-	if (w && v) {
-		dispose(v->globals);
-		dispose(v->locals);
-		emptyPairList(v->stack);
-		freeListOfPairs(v->stack);
-	}
-}
-
-void far showGlobals(window *w, int what)
-{
-	variables *v = w->data;
-
-	selectPane(w, 1);
-	if (v->unitSymbols)
-		showList(w, v->globals, what);
-	else
-		showListAndCursor(w, v->globals, what);
-}
-
-void far showLocalList(window *w, int what)
-{
-	selectPane(w, 2);
-	showList(w, ((variables *)w->data)->locals, what);
-}
-
-int far globalsKey(window *w, int key)
-{
-	variables *v = w->data;
-
-	if (key == K_ENTER)
-		inspectSelectedGlobal(w);
-	else if (v->unitSymbols)
-		return listKey(w, v->globals, key);
-	else
-		return findSortedLine(w, v->globals, key);
-	return 1;
-}
-
-int far useKeyOfLocals(window *w, int key)
-{
-	if (key == K_ENTER)
-		inspectLocalVariable(w);
-	else
-		return listKey(w, ((variables *)w->data)->locals, key);
-	return 1;
-}
-
-int far markGlobals(window *w, int what)
-{
-	variables *v = w->data;
-
-	return markCurrentItem(w, v->globals, what, v->unitSymbols ? 0 : 1);
-}
-
-int far markInLocals(window *w, int what)
-{
-	return markCurrentItem(w, ((variables *)w->data)->locals, what, 0);
-}
-
-void far addVariablePanes(window *w)
-{
-	place size;
-
-	size.column = 0;
-	size.row = insideHeight(w) / 2;
-	addPane(w, 1, &size, &localsPane);
-	addPane(w, 0, 0, &globalsPane);
-}
-
-#ifdef TDW
-#pragma codeseg
 #endif
 int far countGlobals(window *w)
 {

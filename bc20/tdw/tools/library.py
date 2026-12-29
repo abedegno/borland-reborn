@@ -2,10 +2,11 @@
 
     ../../.venv/bin/python tools/library.py [--keep] [--spoil OFFSET] [-v]
 
-Everything goes to build/lib: C0WM.OBJ, CWINM.LIB and CM.LIB. --keep uses what is there already; --spoil changes one byte of the
+Everything goes to build/lib: C0WM.OBJ, NEARHEAP.OBJ, CWINM.LIB and CM.LIB. --keep uses what is there already; --spoil changes one byte of the
 code from the libraries, which the comparison must find; -v lists the modules.
 
 C0WM.OBJ    Borland C++ 2.0's C0W.ASM without what the older one that TDW.EXE has did not have yet (STARTUP below)
+NEARHEAP.OBJ  Turbo Debugger's own malloc() (../tdconvrt/rtl/NEARHEAP.ASM). Here it calls brk() and sbrk() in another segment
 CWINM.LIB   Borland C++ 2.0's, with FIRST in front, in the order that TDW.EXE has. HEAP is an older one (src/lib) and so is
             IOCTL (../wrsetup/rtl); EXIT has the released source. The three are compiled with TDW's own compiler
 CM.LIB      Borland C++ 2.0's, with CREAT, OPEN and VPRINTER of Turbo C++ 1.01, and with AGAIN compiled anew: the released source of
@@ -13,7 +14,7 @@ CM.LIB      Borland C++ 2.0's, with CREAT, OPEN and VPRINTER of Turbo C++ 1.01, 
             variables that are equally good for a register. So Borland had compiled its library with a later build than the
             released one, or an earlier; which, the code does not say
 
-Segment 1 is C0WM, then the modules of the program that are named PROGRAM below, then the library's: of CWINM.LIB first, then of
+Segment 1 is C0WM, NEARHEAP, then REALCVT.C and XCVT.C of the program (PROGRAM below), then the library's: of CWINM.LIB first, then of
 CM.LIB, each in the library's order. The comparison lays out the code in this way. An address that the linker fills in is not
 compared (that is for the comparison of the whole file); everything else is, and so is the place of each module."""
 import os, re, shutil, sys
@@ -37,15 +38,13 @@ AGAIN = {n: '../rtl/lib/clib/%s.C' % n for n in ('INTDOS', 'SPRINTF', 'STRTOK', 
 AGAIN['IOERROR'] = 'src/lib/IOERROR.C'
 
 # what the program itself puts between the start-up module and the library: (place in segment 1, end, name)
-PROGRAM = [(0x150, 0x409, 'NEARHEAP'), (0x409, 0x639, 'REALCVT, XCVT')]
+PROGRAM = [(0x409, 0x639, 'REALCVT, XCVT')]
 # the library's modules in segment 1; the linker takes from a library only what is needed
 USED_WINDOWS = [n for n in FIRST if n != 'REALCVT']         # the program has a REALCVT of its own
 USED_C = '''ATEXIT CLOSE GETDATE SPRINTF STRNCAT STRRCHR STRTOK WRITE XCLOSE ABS ATOL BDOS BDOSPTR BIOSEQU CHDIR CHMODA CLOSEA CREAT
 FINDFIRS GETCURDI GETDTA GETFTIME INPORT IOERROR LSEEK LTOA MEMCMP MEMCPY MEMSET MOVEDATA MOVMEM OPEN OPENA OUTPORT READ READA
 RENAME SEGREAD SETDTA SETJMP STRCAT STRCHR STRCMP STRCPY STRICMP STRLEN STRNCMP STRNCPY UNLINK VPRINTER WRITEA
 F_LXMUL H_LDIV H_LLSH H_LRSH H_LURSH H_SPUSH N_LXMUL'''.split()
-# these two begin at an even place, though their object files ask for none. Why is open
-EVEN = ('IOCTL', 'F_SCOPY')
 END = 0x1BBF                                                # TABPAGES.C begins at the next paragraph or word
 
 
@@ -95,6 +94,21 @@ __osmode        db      0               ; currently set to 0 under Windows
 ]
 
 
+NEARHEAP = '../tdconvrt/rtl/NEARHEAP.ASM'
+NEAR_CALLS, FAR_CALLS = '___brk:NEAR, ___sbrk:NEAR', '___brk:FAR, ___sbrk:FAR'
+
+
+def even(raw):
+    """F_SCOPY with its code at an even place. TDW.EXE has a byte in front of it, and the released object does not ask for that. So the
+    one that Borland linked was another, but its code is the same"""
+    raw = bytearray(raw); p = 0
+    while raw[p] != 0x98:                                   # the first segment record is that of the code
+        p += 3 + raw[p + 1] + 256 * raw[p + 2]
+    assert raw[p + 3] == 0x28; raw[p + 3] = 0x48
+    end = p + 2 + raw[p + 1] + 256 * raw[p + 2]; raw[end] = -sum(raw[p:end]) & 0xFF
+    return bytes(raw)
+
+
 def startup():
     t = windows.startup().decode('latin1').replace('\r\n', '\n')
     for old, new in STARTUP:
@@ -118,13 +132,16 @@ def make():
     bcc = bytearray(open(windows.tool('BCC.EXE'), 'rb').read()); at, was, now = windows.CHANGES[0]
     assert bcc[at] == int(was, 16); bcc[at] = int(now, 16); open(os.path.join(OUT, 'BCCLIB.EXE'), 'wb').write(bcc)
     open(os.path.join(OUT, 'C0W.ASM'), 'wb').write(startup())
+    t = open(os.path.join(R, NEARHEAP), encoding='latin1').read(); assert t.count(NEAR_CALLS) == 1
+    open(os.path.join(OUT, 'NEARHEAP.ASM'), 'w', encoding='latin1', newline='\r\n').write(t.replace(NEAR_CALLS, FAR_CALLS))
+    win['F_SCOPY'] = even(win['F_SCOPY'])
     order = {'W': FIRST + [n for n in win if n not in FIRST and not n.startswith('NOTIMP')], 'C': list(new)}   # NOTIMP: stubs
     files = [(windows.tool('', 'INCLUDE').rstrip('/'), 'INCLUDE'), (windows.tool('RULES.ASI', 'STARTUP'), 'RULES.ASI'),
-             (windows.tool('TLIB.EXE'), 'TLIB.EXE'), (os.path.join(OUT, 'C0W.ASM'), 'C0W.ASM'), (os.path.join(OUT, 'BCCLIB.EXE'), 'BCCLIB.EXE'),
+             (windows.tool('TLIB.EXE'), 'TLIB.EXE'), (os.path.join(OUT, 'C0W.ASM'), 'C0W.ASM'), (os.path.join(OUT, 'NEARHEAP.ASM'), 'NEARHEAP.ASM'), (os.path.join(OUT, 'BCCLIB.EXE'), 'BCCLIB.EXE'),
              (os.path.join(OUT, 'M'), 'M')]
     inc = os.path.join(RTL, 'include')
     files += [(os.path.join(inc, f), 'LIBINC/' + f.upper()) for f in sorted(os.listdir(inc)) if f[0] != '.']
-    lines = ['TASM /M /MX /Q /T /D__MEDIUM__ /D__WINDOWS__ C0W,C0WM']
+    lines = ['TASM /M /MX /Q /T /D__MEDIUM__ /D__WINDOWS__ C0W,C0WM', 'TASM /jNOSMART /MX /T NEARHEAP']
     for cc, table in (('BCC', WINDOWS), ('BCCLIB', AGAIN)):
         for n, p in table.items():
             p = os.path.join(R, p); files.append((p, n + '.C'))
@@ -138,8 +155,8 @@ def make():
         rsp = os.path.join(OUT, d + '.RSP')
         open(rsp, 'w', newline='\r\n').write(' &\n'.join('+%s.OBJ' % (n if n in made[d] else 'M\\%s\\%s' % (d, n)) for n in order[d]) + '\n')
         files.append((rsp, d + '.RSP')); lines.append('TLIB /C /0 %s.LIB @%s.RSP > %s.LOG' % (lib, d, d))
-    code, log = padlib.dosrun(OUT, files, lines, ['C0WM.OBJ', 'CWINM.LIB', 'CM.LIB', 'W.LOG', 'C.LOG'], stage=[os.path.join(R, 'build', 'toolchain')], timeout=300)
-    missing = [f for f in ('C0WM.OBJ', 'CWINM.LIB', 'CM.LIB') if not os.path.exists(os.path.join(OUT, f))]
+    code, log = padlib.dosrun(OUT, files, lines, ['C0WM.OBJ', 'NEARHEAP.OBJ', 'CWINM.LIB', 'CM.LIB', 'W.LOG', 'C.LOG'], stage=[os.path.join(R, 'build', 'toolchain')], timeout=300)
+    missing = [f for f in ('C0WM.OBJ', 'NEARHEAP.OBJ', 'CWINM.LIB', 'CM.LIB') if not os.path.exists(os.path.join(OUT, f))]
     if code or missing:
         sys.exit(log + '\nnot made: ' + ' '.join(missing))
 
@@ -168,12 +185,12 @@ def compare(a):
     libs = {n: dict(rtl.lib_modules(os.path.join(OUT, n + '.LIB'))) for n in ('CWINM', 'CM')}
     want = neimage.NeImage().segs[1].code; at, bad, total, masked = 0, [], 0, 0
     spoil = int(a[a.index('--spoil') + 1], 16) if '--spoil' in a else None
-    modules = [('C0WM', open(os.path.join(OUT, 'C0WM.OBJ'), 'rb').read()), None] + \
+    modules = [(n, open(os.path.join(OUT, n + '.OBJ'), 'rb').read()) for n in ('C0WM', 'NEARHEAP')] + [None] + \
               [(n, libs['CWINM'][n]) for n in USED_WINDOWS] + [(n, libs['CM'][n]) for n in USED_C]
     for m in modules:
         if m is None:
             at = PROGRAM[-1][1]; continue                   # check.py compares the program's own
-        name, raw = m; code, holes, calls, align = code_of(raw); at += -at % (2 if name in EVEN else align)
+        name, raw = m; code, holes, calls, align = code_of(raw); at += -at % align
         if spoil is not None and at <= spoil < at + len(code):
             code[spoil - at] ^= 1; holes -= {spoil - at}
         for c in calls:                                     # TLINK makes a far call within the segment: nop / push cs / call near

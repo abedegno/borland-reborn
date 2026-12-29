@@ -6,9 +6,9 @@ as Turbo Profiler is. Where Windows needs something else, a source has `#ifdef T
 | | |
 |---|---|
 | Code | 43 segments, 323,936 bytes |
-| Equal and checked | **74 sources, 196,802 bytes** (matched.txt), with the nine more sources that these include there: together 1,424 functions |
-| The library | 65 modules in segment 1, 5,842 bytes, equal but for the 436 bytes that the linker fills in (tools/library.py) |
-| Not linked yet | there is no build of the whole program |
+| Equal and checked | **80 sources, 238,740 bytes** (matched.txt), with the nine more sources that these include there: together 1,688 functions |
+| The library | 66 modules in segment 1 with the near heap, 6,539 bytes, equal but for the 526 bytes that the linker fills in (tools/library.py) |
+| The link | tools/link.py links what there is. Nothing is equal as a whole yet, because sources are missing |
 
 The rest, and in what order, is in [PLAN.md](PLAN.md).
 
@@ -34,7 +34,14 @@ It checks every source against the new tables, and keeps the old ones when somet
 `tools/library.py` makes the start-up module and the two libraries, and compares segment 1 with them. The C library is Borland C++ 2.0's,
 but eight of its modules were compiled with another BCC than the released files: it differs from the one that was sold in one rule, which of two
 equally good variables gets a register. CREAT, OPEN and VPRINTER are Turbo C++ 1.01's, as in WRSETUP. The start-up module, HEAP, IOCTL and IOERROR
-are older than the released ones. Open: IOCTL and F_SCOPY begin at an even place, which their object files do not ask for.
+are older than the released ones. Open: F_SCOPY begins at an even place, which the released object does not ask for.
+
+## The link
+
+`tools/link.py` compiles the sources that have a line `tdw:` and links them with TLINK 4.0 of Borland C++ 2.0. The order of the link is that of the code in
+TDW.EXE. TLINK itself packs the segments of the sources into segments of up to 8,192 bytes, and that gives Borland's division: in a trial with the
+sources in work, every segment whose sources were all there had the right size. So a source that is missing, or cut in the
+wrong place, shows at once: a neighbour moves into another segment. The tool lists the undefined names and the segments that differ.
 
 ## The compiler
 

@@ -40,7 +40,7 @@ explains them, so they are taken for the source's (inferred).
 
 "All" is the code of the sources, "open" the functions not even found by shape. A package of more than 12 KB is to be cut by source.
 
-Five agents work here. Nobody edits a source of another's package; a header that two of them need goes through its owner.
+The packages are worked on side by side. Nobody edits a source of another package; a header that two of them need goes through its owner.
 
 - **A** (a53d78583d0f6181b): 3, 4, 5, CLASSES VIRTBASE CLSTREE of 6, EMS, all **done**; the library, the link; the tables, tools/ and this plan
 - **B** (a638032aaa79e180d): 9 and 8
@@ -57,7 +57,7 @@ Five agents work here. Nobody edits a source of another's package; a header that
 | 5 | OPERATE with CALLNODE and EVALNODE, VALUES FINDVAR, **done** | 29,917 | 13,975 |
 | 6 | CLASSES with VIRTBASE, CLSTREE **done**; HISTORY with UNDOSTEP | 16,352 | 3,849 |
 | 7 | symbols: LOOKUP SYMBOLS RECORDS NAMELIST SYMLOAD OVERLAYS UNMANGLE | 24,628 | 15,993 |
-| 8 | DISASM ASSEMBLE ASMOPER CPUWIN DUMPCMDS VIEWFILE: equal, in its last test | 41,910 | 13,843 |
+| 8 | DISASM ASSEMBLE ASMOPER CPUWIN DUMPCMDS VIEWFILE, **done** | 41,910 | 13,843 |
 | 9 | CMDLINE CONFIG STARTUP DISKTAB HEXTOOLS FILENAME ASKFILE HELP TOOLS COMMANDS MAINLOOP KEYS, **done** | 27,694 | 8,682 |
 | 10 | screen, system: VIDEO SCRNINIT SCREENS CURSOR CURSTATE USERSCRN VECTORS MEMORY BEEP | 7,863 | 4,859 |
 | 11 | the debugged program: RUN PROGMEM NOPROG MSGWIN MSGBREAK DLLS LOADPROG GETINFO MAIN DRAG | 19,740 | 10,705 |

@@ -1,11 +1,11 @@
 # Sources of ../td/src that were one source in Turbo Debugger for Windows. For the renaming and joining at the end; nothing is joined yet.
 # old name	new name	why
-windows/WINOPEN.C	windows/WINDOWS.C	its functions stand in five parts between those of WINDOWS.C, as in the installers. Against it: these parts need -Z-, WINDOWS.C -Z
-windows/UNDOCLOS.C	windows/ICONS.C	windowPickKey() calls closeCurrent() without the linker's nop: the compiler had already seen it in this source
-expr/MEMBNODE.C	expr/PARSER.C	its functions stand in two parts between those of PARSER.C, and call them without the nop
-expr/CASTS.C	expr/PARSER.C	its functions stand between two of PARSER.C, and call them without the nop
-expr/CCASTS.C	expr/CPARSE.C	its functions stand in three parts between those of CPARSE.C, and call them without the nop
-expr/EXPRTEXT.C	expr/EVALUATE.C	its functions stand in five parts between those of EVALUATE.C
-expr/CALLNODE.C	expr/OPERATE.C	its functions stand in two parts between those of OPERATE.C, and call them without the nop
+windows/WINOPEN.C	windows/WINDOWS.C	its functions stand in five parts between those of WINDOWS.C, as in the installers. Against it: these parts need -Z-, WINDOWS.C -Z. TD286.EXE has the two in one module as well (seg016)
+windows/UNDOCLOS.C	windows/ICONS.C	windowPickKey() calls closeCurrent() without the linker's nop: the compiler had already seen it in this source. TD286.EXE has the two in one module as well (seg010)
+expr/MEMBNODE.C	expr/PARSER.C	its functions stand in two parts between those of PARSER.C, and call them without the nop. TD286.EXE has the two in one module as well (seg095)
+expr/CASTS.C	expr/PARSER.C	its functions stand between two of PARSER.C, and call them without the nop. TD286.EXE has the two in one module as well (seg095)
+expr/CCASTS.C	expr/CPARSE.C	its functions stand in three parts between those of CPARSE.C, and call them without the nop. TD286.EXE has the two in one module as well (seg031)
+expr/EXPRTEXT.C	expr/EVALUATE.C	its functions stand in five parts between those of EVALUATE.C. TD286.EXE has the two in one module as well (seg096)
+expr/CALLNODE.C	expr/OPERATE.C	its functions stand in two parts between those of OPERATE.C, and call them without the nop. TD286.EXE has the two in one module as well (seg097)
 expr/EVALNODE.C	expr/OPERATE.C	its functions stand between two of OPERATE.C, and call them without the nop
-symbols/VIRTBASE.C	symbols/CLASSES.C	its functions stand in three parts between those of CLASSES.C, and call them without the nop
+symbols/VIRTBASE.C	symbols/CLASSES.C	its functions stand in three parts between those of CLASSES.C, and call them without the nop. TD286.EXE has the two in one module as well (seg109)

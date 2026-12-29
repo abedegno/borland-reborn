@@ -1,5 +1,5 @@
 /* target: ovr184 */
-/* tdw: seg020_1D00 seg020_1C30 */
+/* tdw: seg020_1C30 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr185 */
 /* STACKWIN.C: the Stack window, and the list of the active functions that it shows. The functions of the pane and of the
@@ -26,6 +26,48 @@ paneType callsPane = { showActiveCalls, callStackKey, 0, markCallLine, &callMenu
 place leastStack = { 18, 6 }, usualStackSize = { 33, 7 };
 windowType stackWindow = { &leastStack, SET_DATA, WB_SINGLE, addStackPane, disposeCallPane, W_STACK, sizeof(listPane *), STACK_HELP };
 
+#ifndef TDW
+#pragma codeseg CALLPANE_TEXT
+#endif
+void far showActiveCalls(window *w, int what)
+{
+	if (what == PS_DRAW)
+		updateCalls();
+	showList(w, *(listPane **)w->data, what);
+}
+
+int far markCallLine(window *w, int what)
+{
+	return markCurrentItem(w, *(listPane **)w->data, what, 0);
+}
+
+int far callStackKey(window *w, int key)
+{
+	listPane **l = w->data;
+
+	if (key == K_ENTER) {
+		showCodeOfCall(w);
+		return 1;
+	}
+	return listKey(w, *l, key);
+}
+
+void far disposeCallPane(window *w)
+{
+	listPane **l = w->data;
+
+	if (w && l)
+		dispose(*l);
+}
+
+void far addStackPane(window *w)
+{
+	addPane(w, 0, 0, &callsPane);
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 int far pascal callInStack(window *w, activation **to)
 {
 	listPane *l = *(listPane **)w->data;
@@ -76,46 +118,8 @@ int far pascal openStack(place *size)
 }
 
 /* ---- the pane */
+#ifndef TDW
 #pragma codeseg CALLPANE_TEXT
-
-void far showActiveCalls(window *w, int what)
-{
-	if (what == PS_DRAW)
-		updateCalls();
-	showList(w, *(listPane **)w->data, what);
-}
-
-int far markCallLine(window *w, int what)
-{
-	return markCurrentItem(w, *(listPane **)w->data, what, 0);
-}
-
-int far callStackKey(window *w, int key)
-{
-	listPane **l = w->data;
-
-	if (key == K_ENTER) {
-		showCodeOfCall(w);
-		return 1;
-	}
-	return listKey(w, *l, key);
-}
-
-void far disposeCallPane(window *w)
-{
-	listPane **l = w->data;
-
-	if (w && l)
-		dispose(*l);
-}
-
-void far addStackPane(window *w)
-{
-	addPane(w, 0, 0, &callsPane);
-}
-
-#ifdef TDW
-#pragma codeseg
 #endif
 /* a windowTest: the first Stack window is drawn again */
 int far renewStack(window *w)
