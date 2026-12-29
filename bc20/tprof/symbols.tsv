@@ -253,6 +253,7 @@ _compareTheByName	19C8:0093	provisional
 _compareThePlaces	19C8:0089	provisional
 _completionName	1AFC:0066	provisional
 _configurationName	1AA0:002F	provisional
+_configurationRead	DS:6D00	provisional
 _continueProgram	07E9:027D	provisional
 _copyrightText	DS:09EF	provisional
 _countAreas	19B9:0034	provisional
@@ -1106,6 +1107,7 @@ _screenRows	DS:334A	provisional
 _screenSegment	DS:52A6	provisional
 _screenSwapping	DS:5F5C	provisional
 _scrollCodePaneBy	19FE:004D	provisional
+_scrolling	DS:93FC	provisional
 _scrollListPane	1AFC:006B	provisional
 _searchDirectory	DS:61AE	provisional
 _searches	DS:9580	provisional

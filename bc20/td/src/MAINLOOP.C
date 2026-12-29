@@ -1,4 +1,5 @@
 /* target: ovr103 */
+/* tprof: ovr117 */
 /* opts: -mm -O -d -Y -Z */
 /* MAINLOOP.C: waits for keys and the mouse, and gives what comes to the menus and to the current window; and the menu
    line */
@@ -88,12 +89,18 @@ static int near pascal isCtrlLetter(register int key)
 	return key >= 1 && key <= 26;
 }
 
-/* the first two columns of the source, where a click sets a breakpoint */
+/* the first columns of the source, where a click sets a breakpoint, or in Turbo Profiler an area */
+#ifdef PROFILER
+#define EDGE		3
+#define HAS_EDGE(w)	((w)->kind == W_MODULE)
+#else
 #define EDGE		2
+#define HAS_EDGE(w)	((w)->kind == W_MODULE || (w)->kind == W_CPU && (w)->pane == 1)
+#endif
 static int near pascal isOnEdge(register mouseEvent *e)
 {
 	if (frontWindow && !(frontWindow->flags & WF_ICON)
-	&& (frontWindow->kind == W_MODULE || frontWindow->kind == W_CPU && frontWindow->pane == 1)
+	&& HAS_EDGE(frontWindow)
 	&& isInside(&frontWindow->inside, &e->at))
 		return e->at.column - frontWindow->inside.left < EDGE;
 	return 0;
@@ -123,6 +130,12 @@ void far mainLoop(void)
 		tellPane(PS_ENTER);
 		if (hasProgramName())
 			startingUp = 0;
+#ifdef PROFILER
+		else {
+			openBar = 1;
+			keyWaits();
+		}
+#endif
 	}
 	if (!configurationRead) {
 		register int shown;
@@ -164,7 +177,9 @@ void far mainLoop(void)
 			openBar = 1;
 			continue;
 		}
+#ifndef PROFILER
 		flushKeysIfNeeded();
+#endif
 		while ((key = keyWaits()) == 0) {
 			register mouseEvent *e;
 			register window *w;

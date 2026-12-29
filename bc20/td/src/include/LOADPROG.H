@@ -31,6 +31,9 @@ int far askForProgram(void);
 int far startAgain(void);
 void far pascal showNewProgram(int isNew);
 void far runToStart(void);
+#ifdef PROFILER
+#define sayWhatFailed explainWhyFailed	/* its name there has to fit another order of the stubs */
+#endif
 void far pascal sayWhatFailed(int number);
 
 extern char startingUp;			/* 1FA6h: the screen has not been drawn yet */

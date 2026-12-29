@@ -6,6 +6,7 @@
 ../tprof/src/CODEWIN.C
 ../tprof/src/COLLECT.C
 ../tprof/src/FILEACT.C
+../tprof/src/HINTLIST.C
 ../tprof/src/INTCOUNT.C
 ../tprof/src/INTWIN.C
 ../tprof/src/MAINCMDS.C
@@ -52,6 +53,7 @@ src/LDPOW10.C
 src/LDTOTEXT.C
 src/LIST.C
 src/LISTPANE.C
+src/MAINLOOP.C
 src/MEMORY.C
 src/MENUS.C
 src/MESSAGE.C
