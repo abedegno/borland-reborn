@@ -4,7 +4,7 @@ tools, then compare it with Borland's.
     python3 tools/build.py
 
 TKERNEL.EXE is two DOS programs, bound together:
-1. the driver (src/driver/M0..M4.ASM): the real-mode program DOS runs, the A.I. Architects
+1. the driver (src/driver/M0..M4.ASM, with the includes in src/include): the real-mode program DOS runs, the A.I. Architects
    protected-mode driver. TASM 2.51 assembles the five modules and TLINK 2.0 links them.
 2. the kernel (src/kernel/KERNEL.ASM): the protected-mode kernel, assembled and linked the
    same way into a program of its own (it has no stack segment; TLINK warns).
@@ -12,7 +12,7 @@ TKERNEL.EXE is two DOS programs, bound together:
    (600h) goes the binder's record: 'AI', two zero bytes, the offset of the kernel in the
    file (the driver's new size) as a doubleword, and eight FFh bytes. The kernel is appended.
 4. SHA-256 against toolchains/BC20/BIN/TKERNEL.EXE. Exit status 0 when identical."""
-import hashlib, os, shutil, struct, subprocess, sys
+import glob, hashlib, os, shutil, struct, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(R, '..', '..', 'scripts'))
@@ -31,6 +31,9 @@ def link(out, files, name):
     for f in files:
         stem = os.path.basename(f)[:-4].upper(); stems.append(stem)
         cmd += ['-f', f, '-c', 'TASM251 /ml %s.ASM' % stem]
+    # the shared includes, found from the sources so that a padded copy of src/ uses its own
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(files[0]), '..', 'include', '*.INC'))):
+        cmd += ['-f', f]
     cmd += ['-c', 'TLINK20 %s,%s,%s' % (' '.join(stems), name, name), '-o', name + '.EXE']
     r = subprocess.run(cmd, capture_output=True, text=True)
     exe = os.path.join(out, name + '.EXE')
