@@ -4,7 +4,11 @@
 ifdef	TLINKX
 TLBSS_SIZE	equ	0B8C0h
 else
+ifdef	TC101
+TLBSS_SIZE	equ	7470h
+else
 TLBSS_SIZE	equ	7AC0h	; size of TLINK's tables; core/TLDATA.ASM reserves the same 7AC0h bytes (TABLES_START)
+endif
 endif
 PSP_SEGMENT	equ	0h	; Segment of the PSP, whose command tail GET_CHAR reads.
 CMDLINE_TAIL_OFFSET	equ	2h	; Offset of the command tail length byte in the PSP, set to 80h.
@@ -58,6 +62,21 @@ DEMANGLED_NAME	equ	0B401h
 FP_NAME_ENTRIES	equ	0460h
 MESSAGE_LINE	equ	0B4C0h
 else
+ifdef	TC101
+FILE_ENTRY_SIZE	equ	0Eh
+DEBUG_RECORD	equ	190h
+INPUT_BUFFER	equ	1262h
+INPUT_BUFFER_SIZE	equ	2000h
+IMAGE_PAGE_SIZE	equ	2000h
+IMAGE_PAGE_SHIFT	equ	0Dh
+OUTPUT_BUFFER_SIZE	equ	2000h
+OUTPUT_BUFFER	equ	5360h
+OUTPUT_BUFFER_END	equ	7360h
+NAME_HASH_BYTES	equ	2000h
+DATA_BUFFER_STEP	equ	1000h
+DEF_HASH_TABLE	equ	329Ah
+DEMANGLED_NAME	equ	7421h
+else
 FILE_ENTRY_SIZE	equ	0Eh
 MESSAGE_NAME_1	equ	026h
 MESSAGE_NAME_2	equ	076h
@@ -80,11 +99,15 @@ FP_NAME_ENTRIES	equ	0460h
 MESSAGE_LINE	equ	076C0h
 endif
 endif
+endif
 ifdef	IDE
 	include	TLVARS.INC	; the same variables where the linker of the IDE has them
 else
 ifdef	TLINKX
 	include	TLXVARS.INC
+else
+ifdef	TC101
+	include	TL3VARS.INC
 else
 TABLE_ALLOC_PTR	equ	0Ch	; Next free byte in TLINK's tables, advanced by ALLOC_NEAR_BYTES.
 TABLE_ALLOC_LIMIT	equ	0Eh	; Highest offset ALLOC_NEAR_BYTES may use in the tables segment.
@@ -609,6 +632,7 @@ PSP_COMMAND_TAIL	equ	80h	; PSP: the command tail, a count byte then the text (GE
 DTA_FILE_SIZE	equ	1Ah	; find-first DTA: the file's size, a doubleword (FILE_SIZE)
 MZ_RELOC_COUNT	equ	6	; MZ header: number of relocation entries
 MZ_MIN_ALLOC	equ	0Ah	; MZ header: paragraphs needed beyond the image (WRITE_NE_STUB clears it for a stub file named by STUB; the built-in stub keeps 0Fh)
+endif
 endif
 endif
 MZ_RELOC_TABLE	equ	18h	; MZ header: offset of the relocation table (40h in a new executable's stub)

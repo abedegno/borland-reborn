@@ -31,14 +31,15 @@ extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
 unsigned int far pascal SHRINK_HEAP_TO(unsigned int);
 
-/* CPP.EXE (both static entries below): BCC's source is `_loadds`, which Turbo C
+/* CPP.EXE (both entries below): BCC's source is `_loadds`, which Turbo C
    2.01 does not have, so the DS save and DGROUP load are inline asm, and the result is
    left in AX and returned as _AX. */
 
 /* Far entry that compacts the movable area of bank 0 so that all its free space forms
    one node at the high end; returns that node's offset (valid in bank 0's DS) or 0, as
-   a plain word.  It is static and nothing in CPP.EXE calls it. */
-static unsigned int far pascal GATHER_ALL_FREE_SPACE(void)
+   a plain word.  Nothing in CPP.EXE calls it; TLINK 3.01 does (bc20/tlink), which is
+   linked with this same file. */
+unsigned int far pascal GATHER_ALL_FREE_SPACE(void)
 {
     asm push ds;
     asm mov ax,DGROUP;

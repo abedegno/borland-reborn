@@ -1,7 +1,10 @@
 """Build TLINK.EXE (Turbo Link 4.0, Borland C++ 2.0) from src/ with the original tools, then
 compare it with Borland's.
 
-    python3 tools/build.py
+    python3 tools/build.py            Borland C++ 2.0's, TLINK 4.0
+    python3 tools/build.py tc101      Turbo C++ 1.01's, TLINK 3.01, into build/tc101
+
+Borland C++ 2.0's:
 
 1. Compile and assemble every module, in link order (LINK_ORDER below). Each C file's
    /* compiler: */ line picks Turbo C 2.01 (TC201) or Turbo C++ 1.0 (TC100); without one,
@@ -14,7 +17,13 @@ compare it with Borland's.
 4. TLINK 4.0 links the objects in LINK_ORDER (a response file: the list is too long for
    a DOS command line).
 5. SHA-256 of build/link/out/TLINK.EXE against toolchains/BC20/BIN/TLINK.EXE. Exit status
-   0 when they are identical."""
+   0 when they are identical.
+
+Turbo C++ 1.01's is the same with TC101 defined and these differences: TASM makes a second
+pass over the linker's own modules (/m2); Turbo C 2.0 compiles
+all the C, but Turbo C++ 1.01 the heap files without a compiler: line; there is no F_LXMUL, and OVRHP is Turbo C++ 1.01's; the four modules for Windows
+and OS/2 programs are left out; the heap is the older one that Turbo C++ 1.01's CPP.EXE has
+too, from ../cpp/src/heap and ../cpp/src/overlay; its own TLINK 3.01 links it."""
 import glob, hashlib, os, re, shutil, struct, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -24,8 +33,13 @@ import interim_rtl as rtl
 import fixorder
 TC = rtl.toolchains(R)
 EXHUME = rtl.EXHUME
-B = os.path.join(R, 'build', 'link')
-ORIGINAL = os.path.join(TC, 'BC20', 'BIN', 'TLINK.EXE')
+TC101 = sys.argv[1:] == ['tc101']
+if sys.argv[1:] and not TC101:
+    sys.exit('usage: build.py [tc101]')
+B = os.path.join(R, 'build', 'tc101' if TC101 else 'link')
+PRODUCT = 'TC101' if TC101 else 'BC20'
+ORIGINAL = os.path.join(TC, PRODUCT, 'BIN', 'TLINK.EXE')
+CPP = os.path.join('..', '..', 'cpp')       # from src/
 
 # Modules in link order: file under src/, or LIB:library:module for a library module.
 LINK_ORDER = [
@@ -50,6 +64,10 @@ LINK_ORDER = [
 ]
 
 
+# not in TLINK 3.01
+NEW_IN_4 = ['core/NEWEXE.ASM', 'core/DEFFILE.ASM', 'core/REPORT.ASM', 'core/LASTERR.ASM', 'LIB:CL.LIB:F_LXMUL']
+
+
 def header(path, key):
     m = re.search(r'/\* %s: (.*?) \*/' % key, open(path, encoding='latin1').read())
     return m.group(1) if m else None
@@ -57,6 +75,11 @@ def header(path, key):
 
 def heap_files():
     """the heap sources in TLINK.EXE's address order"""
+    if TC101:       # as in CPP.EXE of Turbo C++ 1.01, whose map has them in address order
+        rows = [l.rstrip('\n').split('\t')[8] for l in open(os.path.join(R, 'src', CPP, 'tc101', 'map', 'modules.tsv'))
+                if not l.startswith('#')]
+        return [os.path.join(CPP, f) for f in rows if re.match(r'src/(heap|overlay)/', f)
+                and not re.search(r'/(MEMINIT|POOLS)\.C$', f)]
     rows = []
     for t in glob.glob(os.path.join(R, 'targets', 'H_*.tsv')):
         org = int(re.search(r'org (0x[0-9A-F]+)', open(t).readline()).group(1), 16)
@@ -70,8 +93,18 @@ def heap_files():
 def modules():
     out = []
     for m in LINK_ORDER:
-        out += heap_files() if m == 'HEAP' else [m]
+        if not (TC101 and m in NEW_IN_4):
+            out += heap_files() if m == 'HEAP' else [m]
     return out
+
+
+def dos_text(path, folder):
+    """a copy of a source file with DOS line ends: the older compilers need them"""
+    os.makedirs(folder, exist_ok=True)
+    copy = os.path.join(folder, os.path.basename(path))
+    text = open(path, 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+    open(copy, 'wb').write(text)
+    return copy
 
 
 def run(cmd, what):
@@ -95,9 +128,17 @@ def main():
         if m.startswith('LIB:'): continue
         p = os.path.join(R, 'src', m)
         kind = 'ASM' if m.upper().endswith('.ASM') else (header(p, 'compiler') or 'BC20')
+        if TC101 and kind != 'ASM':
+            # five heap files are Borland C++'s in 4.0, and Turbo C++ 1.01's own here
+            kind = 'TC101' if m.startswith(CPP) and kind == 'BC20' else 'TC20'
+        if m.startswith(CPP):
+            kind += ' CPP'      # these have CPP's include files, and word alignment
         groups.setdefault(kind, []).append(m)
-    for kind, files in groups.items():
-        out = os.path.join(B, 'c_' + kind)
+    for group, files in groups.items():
+        kind = group.split()[0]
+        out = os.path.join(B, 'c_' + group.replace(' ', '_'))
+        text = os.path.join(out + '_text')
+        includes = os.path.join(R, 'src', os.path.join(CPP, 'src') if group.endswith('CPP') else '', 'include')
         cmd = ['node', os.path.join(EXHUME, 'tools', 'dosrun.mjs'), out, '-t', '600']
         if kind == 'ASM':
             cmd += ['-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE')]
@@ -106,8 +147,8 @@ def main():
         else:
             cmd += ['--stage', os.path.join(TC, kind, 'BIN'), '-f', os.path.join(TC, kind, 'INCLUDE') + '=INCLUDE',
                     '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE')]
-        for h in glob.glob(os.path.join(R, 'src', 'include', '*.H')):
-            cmd += ['-f', h]
+        for h in glob.glob(os.path.join(includes, '*.H')):
+            cmd += ['-f', dos_text(h, text) if TC101 else h]
         if kind == 'ASM':
             for h in glob.glob(os.path.join(R, 'src', 'core', '*.INC')):    # what the linker's modules include
                 cmd += ['-f', h]
@@ -115,12 +156,12 @@ def main():
             p = os.path.join(R, 'src', m)
             name = os.path.basename(m).upper()
             stem = name.rsplit('.', 1)[0]
-            cmd += ['-f', p]
+            cmd += ['-f', dos_text(p, text) if TC101 else p]
             if kind == 'ASM':
-                cmd += ['-c', 'TASM /ml ' + name]
+                cmd += ['-c', 'TASM /ml %s%s' % ('/dTC101 ' + '/m2 ' * m.startswith('core/') if TC101 else '', name)]
             else:
                 cc = 'BCC' if kind == 'BC20' else 'TCC'
-                cmd += ['-c', '%s -c %s -IINCLUDE -IC:\\ %s' % (cc, header(p, 'opts') or '', name)]
+                cmd += ['-c', '%s -c %s%s -IINCLUDE -IC:\\ %s' % (cc, '-DTC101 ' * TC101 + '-a ' * group.endswith('CPP'), header(p, 'opts') or '', name)]
             cmd += ['-o', stem + '.OBJ']
         log = run(cmd, 'compiling (%s)' % kind)
         for m in files:
@@ -130,15 +171,16 @@ def main():
     for m in mods:
         if not m.startswith('LIB:'): continue
         _, lib, name = m.split(':')
-        for n, data in rtl.lib_modules(os.path.join(TC, 'BC20', 'LIB', lib)):
+        for n, data in rtl.lib_modules(os.path.join(TC, PRODUCT, 'LIB', lib)):
             if n == name:
                 open(os.path.join(B, 'obj', name + '.OBJ'), 'wb').write(data); break
         else:
             sys.exit('bc20/tlink: %s has no module %s' % (lib, name))
     # 3. the fixup order of HPSHRINK
     p = os.path.join(B, 'obj', 'HPSHRINK.OBJ')
+    table = os.path.join(R, 'src', CPP, 'tools', 'fixorder.tsv') if TC101 else fixorder.TABLE
     try:
-        data = fixorder.reorder(open(p, 'rb').read(), fixorder.load_table()['HPSHRINK'])
+        data = fixorder.reorder(open(p, 'rb').read(), fixorder.load_table(table)['HPSHRINK'])
     except ValueError as e:
         sys.exit('bc20/tlink: fixorder: HPSHRINK: %s' % e)
     open(p, 'wb').write(data)
@@ -147,7 +189,7 @@ def main():
     open(os.path.join(B, 'obj', 'LINK.RSP'), 'w', newline='\r\n').write(
         ' +\n'.join(stems) + '\nTLINK\nTLINK\n')
     cmd = ['node', os.path.join(EXHUME, 'tools', 'dosrun.mjs'), os.path.join(B, 'out'), '-t', '600',
-           '-f', os.path.join(TC, 'BC20', 'BIN', 'TLINK.EXE') + '=BTLINK.EXE']
+           '-f', ORIGINAL + '=BTLINK.EXE']
     for s in stems:
         cmd += ['-f', os.path.join(B, 'obj', s + '.OBJ')]
     cmd += ['-f', os.path.join(B, 'obj', 'LINK.RSP'), '-c', 'BTLINK /m @LINK.RSP', '-o', 'TLINK.EXE', '-o', 'TLINK.MAP']

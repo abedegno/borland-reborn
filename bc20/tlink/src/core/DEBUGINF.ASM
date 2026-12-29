@@ -33,8 +33,10 @@ DEBUG_OUTPUT_TABLES	label	word
 	dw	DEBUG_SCOPE_CLASSES_POS-4, 8, DEBUG_OVERLOADS_COUNT
 	dw	DEBUG_SCOPE_CLASSES_POS, 4, DEBUG_OVERLOADS_COUNT+2
 	dw	DEBUG_SCOPE_CLASSES_POS+4, 8, DEBUG_MODEXT_COUNT
+ifndef	TC101
 	dw	COVERAGE_SEGMENTS_POS, 2, COVERAGE_SEGMENT_COUNT
 	dw	COVERAGE_OFFSETS_POS, 2, DEBUG_COVERAGE_SIZE
+endif
 ; POOL_INIT_OR_DIE: POOL_INIT, or FAIL_OUT_OF_MEMORY.
 POOL_INIT_OR_DIE:	push	ds	;@04A2E
 	push	bx	;@04A2F
@@ -44,18 +46,28 @@ POOL_INIT_OR_DIE:	push	ds	;@04A2E
 	jne	@@1	;@04A38
 	ret	;@04A3A
 @@1:	jmp	FAIL_OUT_OF_MEMORY	;@04A3B
+ifdef	TC101
+SUM_DEBUG_COUNTS:	mov	dx, word ptr ds:[CURRENT_MODULE_NUMBER]	;~03FA2
+	sub	dx, 18h	;~03FA6
+	cmp	word ptr ds:[EXEINFO_SEGMENT], 0FFFFh	;~03FA9
+	je	@@2	;~03FAE
+	sub	dx, 18h	;~03FB0
+@@2:	mov	word ptr ds:[HAS_SCOPE_CLASSES+2], dx	;~03FB3
+else
 ; DEBUG_OVERFLOW: too much debug information ("try fewer modules with debug info").
 DEBUG_OVERFLOW:	xor	ax, ax	;@04A3E
 	push	ax	;@04A40
 	mov	ax, M_DEBUG_OVERFLOW	;@04A41
 	push	ax	;@04A44
 	call	FATAL	;@04A45
+endif
 ; SUM_DEBUG_COUNTS frame: push bp / mov bp,sp / sub sp,0Ah; no arguments. BP is also reloaded inside: offset ASSIGN_SYMBOL_NUMBER as a callback and DEBUG_OUTPUT_TABLES as a pointer in CS, both pushed/popped around.
 SDC_MODULE	equ	-6	; current module entry (SI) while its counts are added
 SDC_MODULE_POOL	equ	-8	; current module pool record, MODULE_POOLS stepping by 8
 SDC_TYPE_MAP_SEG	equ	-0Ah	; segment of the type renumbering table being filled: TYPE_MAP_LOW, then TYPE_MAP_HIGH past 64K
 SDC_START_POS_LOW	equ	-4	; low word of the file position where the debug tables start, subtracted to give DEBUG_INFO_SIZE
 SDC_START_POS_HIGH	equ	-2	; high word of that position
+ifndef	TC101
 ; SUM_DEBUG_COUNTS: (between the passes, debug information wanted) give every linked module its
 ; MD_DEBUG_NUMBER (DEBUG_MODULES_COUNT), add the pass 1 counts of each linked module with debug
 ; information to the debug header totals (DEBUG_HEADER_REC), number the global debug symbols
@@ -70,41 +82,69 @@ SUM_DEBUG_COUNTS:	push	bp	;@04A48
 	sub	sp, 0Ah	;@04A4B
 	mov	si, MODULE_POOLS	;@04A4E
 	mov	word ptr [bp+SDC_MODULE_POOL], si	;@04A51
+endif
 	xor	si, si	;@04A54
 	mov	word ptr ds:[HAS_SCOPE_CLASSES], si	;@04A56
 	push	ds	;@04A5A
 	pop	es	;@04A5B
+ifdef	TC101
+	mov	ds, word ptr ds:[MODULE_POOL_SEGMENTS]	;~03FBF
+	jmp	short @@42	;~03FC3
+else
 @@1:	push	si	;@04A5C
 	and	si, 3	;@04A5D
 	shl	si, 1	;@04A60
 	shl	si, 1	;@04A62
 	shl	si, 1	;@04A64
+endif
 ifdef	IDE
 	LOADSEG	ds, <si+MODULE_POOL_SEGMENTS>	;+35D8
 else
+ifndef	TC101
 	mov	ds, word ptr es:[si+MODULE_POOL_SEGMENTS]	;@04A66
 endif
+endif
+ifndef	TC101
 	pop	si	;@04A6B
-	mov	bl, byte ptr [si+MD_DEBUG_KIND]	;@04A6C
+endif
+@@40:	mov	bl, byte ptr [si+MD_DEBUG_KIND]	;@04A6C
 	mov	bh, 0	;@04A6F
 	cmp	word ptr [si+MD_LINK_ORDER], 2	;@04A71
+ifdef	TC101
+	jb	@@41	;~03FCE
+else
 	jb	@@2	;@04A75
+endif
 	inc	word ptr es:[DEBUG_MODULES_COUNT]	;@04A77
 	mov	ax, word ptr es:[DEBUG_MODULES_COUNT]	;@04A7C
 	mov	word ptr [si+MD_DEBUG_NUMBER], ax	;@04A80
 	and	bx, bx	;@04A83
+ifdef	TC101
+	je	@@41	;~03FDE
+	mov	bp, si	;~03FE0
+	lea	si, [bp+18h]	;~03FE2
+else
 	je	@@2	;@04A85
 	mov	word ptr [bp+SDC_MODULE], si	;@04A87
 	lea	si, [si+MD_TYPE_COUNT]	;@04A8A
+endif
 	mov	di, DEBUG_TYPES_COUNT	;@04A8D
 	mov	cx, 3	;@04A90
 	call	ADD_WORDS_CHECKED	;@04A93
+ifdef	TC101
+	lea	si, [bp+1Eh]	;~03FEE
+else
 	mov	si, word ptr [bp+SDC_MODULE]	;@04A96
 	lea	si, [si+MD_LOCAL_COUNT]	;@04A99
+endif
 	mov	di, DEBUG_SCOPES_COUNT-2	;@04A9C
 	mov	cx, 5	;@04A9F
 	call	ADD_WORDS_CHECKED	;@04AA2
+ifdef	TC101
+	mov	si, bp	;~03FFA
+else
 	mov	si, word ptr [bp+SDC_MODULE]	;@04AA5
+endif
 	mov	di, DEBUG_NAMES_POOL_SIZE-4	;@04AA8
 	mov	ax, word ptr [si+MD_CORRELATIONS]	;@04AAB
 	add	word ptr es:[di+DH_CORRELATIONS_COUNT], ax	;@04AAE
@@ -114,18 +154,26 @@ endif
 	add	word ptr es:[di+DH_PARENTS_COUNT], ax	;@04ABC
 	mov	ax, word ptr [si+MD_OVERLOAD_COUNT]	;@04AC0
 	add	word ptr es:[di+DH_OVERLOADS_COUNT], ax	;@04AC3
+ifndef	TC101
 	mov	ax, word ptr [si+MD_COVERAGE_SIZE]	;@04AC7
 	add	word ptr es:[di+DH_COVERAGE_SIZE], ax	;@04ACA
 	mov	ax, word ptr [si+MD_COVERAGE_COUNT]	;@04ACE
 ; bug (read, not run): this is RECORD_DATA_SEGMENT, not a field of the debug header like the other sums.
 ; START_DATA_RECORD overwrites it in pass 2, so the total of the modules' coverage records is lost.
 	add	word ptr es:[RECORD_DATA_SEGMENT], ax	;@04AD1
+endif
 	mov	al, byte ptr [si+MD_COMPILER_FLAGS]	;@04AD6
 	or	byte ptr es:[HAS_SCOPE_CLASSES], al	;@04AD9
 	and	byte ptr [si+MD_COMPILER_FLAGS], 7Fh	;@04ADE
+ifndef	TC101
 @@2:	cmp	si, word ptr es:[LAST_MODULE_ENTRY]	;@04AE2
 	je	@@5	;@04AE7
-	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@04AE9
+endif
+@@41:	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@04AE9
+ifdef	TC101
+@@42:	cmp	si, dx	;~0402C
+	jb	@@40	;~0402E
+else
 	push	es	;@04AEE
 	pop	ds	;@04AEF
 	push	di	;@04AF0
@@ -134,7 +182,7 @@ endif
 	pop	di	;@04AF7
 	jae	@@3	;@04AF8
 	push	si	;@04AFA
-	add	si, 38h	;@04AFB
+	add	si, size MODULE_ENTRY	;@04AFB
 	cmp	si, -80h	;@04AFE
 	pop	si	;@04B01
 	jae	@@3	;@04B02
@@ -151,14 +199,19 @@ endif
 	inc	si	;@04B1D
 	pop	di	;@04B1E
 	jmp	@@1	;@04B1F
+endif
 @@5:	push	es	;@04B22
 	pop	ds	;@04B23
 	and	word ptr ds:[HAS_SCOPE_CLASSES], 80h	;@04B24
+ifndef	TC101
 	push	bp	;@04B2A
+endif
 	mov	word ptr ds:[DEBUG_SYMBOL_NUMBER], 1	;@04B2B
 	mov	bp, offset ASSIGN_SYMBOL_NUMBER	;@04B31
 	call	WALK_DEBUG_SYMBOLS	;@04B34
+ifndef	TC101
 	pop	bp	;@04B37
+endif
 	mov	di, DEBUG_NAMES_POOL_SIZE-4	;@04B38
 	mov	ax, word ptr [di+DH_GLOBALS_COUNT]	;@04B3B
 	add	word ptr [di+DH_SYMBOLS_COUNT], ax	;@04B3E
@@ -176,6 +229,11 @@ endif
 	mov	ax, word ptr [di+DH_SCOPES_COUNT]	;@04B68
 	mov	word ptr [di+DH_SCOPE_CLASSES_COUNT], ax	;@04B6B
 @@6:	mov	cx, 18h	;@04B6E
+ifdef	TC101
+	mov	dx, word ptr ds:[HAS_SCOPE_CLASSES+2]	;~0407D
+	xor	si, si	;~04081
+	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~04083
+else
 	mov	si, MODULE_POOLS	;@04B71
 	mov	word ptr [bp+SDC_MODULE_POOL], si	;@04B74
 	xor	si, si	;@04B77
@@ -186,17 +244,33 @@ endif
 	shl	si, 1	;@04B81
 	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>	;@04B83
 	pop	si	;@04B87
+endif
 @@7:	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]	;@04B88
 	and	bx, 0FFh	;@04B8C
+ifdef	TC101
+	je	@@43	;~0408F
+else
 	je	@@8	;@04B90
+endif
 	cmp	word ptr es:[si+MD_TYPE_COUNT], 0	;@04B92
+ifdef	TC101
+	je	@@43	;~04096
+else
 	je	@@8	;@04B97
+endif
 	cmp	word ptr es:[si+MD_LINK_ORDER], 2	;@04B99
 	jb	@@12	;@04B9E
 	add	cx, word ptr es:[si+MD_TYPE_COUNT]	;@04BA0
+ifdef	TC101
+@@43:	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;~040A3
+	cmp	si, dx	;~040A8
+	jb	@@7	;~040AA
+else
 @@8:	cmp	si, word ptr ds:[LAST_MODULE_ENTRY]	;@04BA4
 	jne	@@9	;@04BA8
+endif
 	jmp	@@34	;@04BAA
+ifndef	TC101
 @@9:	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@04BAD
 	push	di	;@04BB2
 	mov	di, word ptr [bp+SDC_MODULE_POOL]	;@04BB3
@@ -204,7 +278,7 @@ endif
 	pop	di	;@04BB9
 	jae	@@10	;@04BBA
 	push	si	;@04BBC
-	add	si, 38h	;@04BBD
+	add	si, size MODULE_ENTRY	;@04BBD
 	cmp	si, -80h	;@04BC0
 	pop	si	;@04BC3
 	jb	@@7	;@04BC4
@@ -227,18 +301,29 @@ endif
 	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>	;@04BE9
 	pop	si	;@04BED
 	jmp	@@7	;@04BEE
+endif
 ifdef	TLINKX
 	jmp	DEBUG_OVERFLOW	;=04BC0
 else
+ifndef	TC101
 	db	0E9h	;@04BF0
 	dw	DEBUG_OVERFLOW-$-2	; jmp near ptr DEBUG_OVERFLOW
+endif
 endif
 @@12:	mov	ax, word ptr ds:[DEBUG_TYPES_TOTAL]	;@04BF3
 	add	ax, 17h	;@04BF6
 	sub	ax, cx	;@04BF9
 	inc	ax	;@04BFB
 	mov	word ptr ds:[TYPE_MAP_BASE], cx	;@04BFC
-	push	si	;@04C00
+ifdef	TC101
+	shl	ax, 1	;~040BC
+	jae	@@44	;~040BE
+	jmp	@@34	;~040C0
+endif
+@@44:	push	si	;@04C00
+ifdef	TC101
+	mov	bx, TYPE_MAP_LOW	;~040C4
+else
 	or	ax, ax	;@04C01
 	jns	@@13	;@04C03
 	push	ax	;@04C05
@@ -249,8 +334,10 @@ endif
 	sub	ax, 8000h	;@04C10
 	shl	ax, 1	;@04C13
 	mov	bx, TYPE_MAP_HIGH	;@04C15
+endif
 	call	POOL_INIT_OR_DIE	;@04C18
 	pop	si	;@04C1B
+ifndef	TC101
 	jmp	short @@14	;@04C1C
 @@13:	shl	ax, 1	;@04C1E
 	mov	bx, TYPE_MAP_LOW	;@04C20
@@ -263,7 +350,13 @@ endif
 	shl	di, 1	;@04C30
 	lea	di, [di+MODULE_POOLS]	;@04C32
 	mov	word ptr [bp+SDC_MODULE_POOL], di	;@04C36
+endif
 	xor	di, di	;@04C39
+ifdef	TC101
+	mov	dx, word ptr ds:[HAS_SCOPE_CLASSES+2]	;~040CD
+	mov	ax, word ptr ds:[TYPE_MAP_BASE]	;~040D1
+@@45:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~040D4
+else
 	mov	ax, word ptr ds:[TYPE_MAP_LOW]	;@04C3B
 	mov	word ptr [bp+SDC_TYPE_MAP_SEG], ax	;@04C3E
 	mov	ax, word ptr ds:[TYPE_MAP_BASE]	;@04C41
@@ -274,10 +367,18 @@ endif
 	shl	si, 1	;@04C4C
 	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>	;@04C4E
 	pop	si	;@04C52
+endif
 	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]	;@04C53
 	and	bx, 0FFh	;@04C57
+ifdef	TC101
+	je	@@46	;~040E0
+else
 	je	@@23	;@04C5B
+endif
 	mov	cx, word ptr es:[si+MD_TYPE_COUNT]	;@04C5D
+ifdef	TC101
+	jcxz	@@46	;~040E6
+else
 	jcxz	@@23	;@04C61
 	mov	dx, word ptr [bp+SDC_TYPE_MAP_SEG]	;@04C63
 	cmp	dx, word ptr ds:[TYPE_MAP_HIGH]	;@04C66
@@ -289,17 +390,33 @@ endif
 	pop	cx	;@04C72
 	pop	di	;@04C73
 	jb	@@19	;@04C74
+endif
 @@16:	cmp	word ptr es:[si+MD_LINK_ORDER], 2	;@04C76
+ifdef	TC101
+	mov	es, word ptr ds:[TYPE_MAP_LOW]	;~040ED
+else
 	mov	es, dx	;@04C7B
+endif
 	jb	@@18	;@04C7D
 @@17:	stosw	;@04C7F
 	inc	ax	;@04C80
 	loop	@@17	;@04C81
+ifdef	TC101
+	jmp	short @@46	;~040F7
+else
 	jmp	short @@23	;@04C83
+endif
 @@18:	push	ax	;@04C85
 	xor	ax, ax	;@04C86
 	rep stosw	;@04C88
 	pop	ax	;@04C8A
+ifdef	TC101
+@@46:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~040FF
+	add	si, word ptr cs:MODULE_ENTRY_SIZES[bx]	;~04103
+	cmp	si, dx	;~04108
+	jb	@@45	;~0410A
+	mov	dx, word ptr ds:[TYPE_MAP_BASE]	;~0410C
+else
 	jmp	short @@23	;@04C8B
 @@19:	push	cx	;@04C8D
 	mov	cx, di	;@04C8E
@@ -347,7 +464,7 @@ endif
 	pop	di	;@04CE4
 	jae	@@24	;@04CE5
 	push	si	;@04CE7
-	add	si, 38h	;@04CE8
+	add	si, size MODULE_ENTRY	;@04CE8
 	cmp	si, -80h	;@04CEB
 	pop	si	;@04CEE
 	jae	@@24	;@04CEF
@@ -371,10 +488,15 @@ endif
 	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>	;@04D16
 	pop	si	;@04D1A
 	jmp	@@15	;@04D1B
+endif
 @@26:	sub	si, si	;@04D1E
 	push	si	;@04D20
 	mov	bx, SYMBOL_POOL0_FREE-2	;@04D21
+ifdef	TC101
+	mov	cx, word ptr ds:[SYMBOL_ENTRY_SIZE]	;~04116
+else
 	mov	dx, word ptr ds:[SYMBOL_ENTRY_SIZE]	;@04D24
+endif
 @@27:	push	si	;@04D28
 	and	si, 3	;@04D29
 	shl	si, 1	;@04D2C
@@ -384,14 +506,25 @@ endif
 	pop	si	;@04D36
 	mov	ax, word ptr [bx+PL_FREE]	;@04D37
 	push	ds	;@04D3A
+ifdef	TC101
+	mov	ds, word ptr ds:[TYPE_MAP_LOW]	;~0412D
+endif
 	jmp	short @@32	;@04D3B
+ifndef	TC101
 @@28:	pop	ds	;@04D3D
 	push	ds	;@04D3E
-	mov	di, word ptr es:[si+SY_DEBUG_TYPE]	;@04D3F
+endif
+@@47:	mov	di, word ptr es:[si+SY_DEBUG_TYPE]	;@04D3F
+ifdef	TC101
+	sub	di, dx	;~04137
+	js	@@48	;~04139
+else
 	sub	di, word ptr ds:[TYPE_MAP_BASE]	;@04D43
 	jb	@@31	;@04D47
 	js	@@29	;@04D49
+endif
 	shl	di, 1	;@04D4B
+ifndef	TC101
 	push	ax	;@04D4D
 	mov	ax, word ptr ds:[TYPE_MAP_LOW]	;@04D4E
 	mov	ds, ax	;@04D51
@@ -405,11 +538,20 @@ endif
 	mov	ax, word ptr ds:[TYPE_MAP_HIGH]	;@04D5F
 	mov	ds, ax	;@04D62
 	pop	ax	;@04D64
+endif
 @@30:	mov	di, word ptr [di]	;@04D65
 	mov	word ptr es:[si+SY_DEBUG_TYPE], di	;@04D67
+ifdef	TC101
+@@48:	add	si, cx	;~04143
+else
 @@31:	add	si, dx	;@04D6B
+endif
 @@32:	cmp	si, ax	;@04D6D
+ifdef	TC101
+	jb	@@47	;~04147
+else
 	jb	@@28	;@04D6F
+endif
 	pop	ds	;@04D71
 	cmp	bx, SYMBOL_POOL2_FREE-2	;@04D72
 	ja	@@33	;@04D76
@@ -419,14 +561,20 @@ endif
 	push	si	;@04D7D
 	jmp	@@27	;@04D7E
 @@33:	pop	ax	;@04D80
+ifndef	TC101
 	push	ds	;@04D81
 	mov	ax, TYPE_MAP_LOW	;@04D82
 	push	ax	;@04D85
 	OUTCALL	FREE_HANDLE_BLOCK	;@04D86
 	cmp	word ptr ds:[TYPE_MAP_HIGH], -1	;@04D8B
 	je	@@34	;@04D90
+endif
 	push	ds	;@04D92
+ifdef	TC101
+	mov	ax, TYPE_MAP_LOW	;~0415A
+else
 	mov	ax, TYPE_MAP_HIGH	;@04D93
+endif
 	push	ax	;@04D96
 	OUTCALL	FREE_HANDLE_BLOCK	;@04D97
 @@34:	xor	di, di	;@04D9C
@@ -439,31 +587,44 @@ endif
 	add	si, 0Fh	;@04DB0
 	adc	di, 0	;@04DB3
 	and	si, -10h	;@04DB6
+ifndef	TC101
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@04DB9
 	je	@@35	;@04DBE
 	add	si, 10h	;@04DC0
 	adc	di, 0	;@04DC3
+endif
 @@35:	add	si, 30h	;@04DC6
 	adc	di, 0	;@04DC9
 	xor	ax, ax	;@04DCC
 	cmp	word ptr ds:[DEBUG_MODEXT_COUNT], 0	;@04DCE
+ifndef	TC101
 	jne	@@36	;@04DD3
 	cmp	word ptr ds:[DEBUG_COVERAGE_SIZE], 0	;@04DD5
+endif
 	je	@@38	;@04DDA
+ifdef	TC101
+	mov	ax, 10h	;~0418F
+else
 	mov	ax, word ptr ds:[DEBUG_SEGMENTS_COUNT]	;@04DDC
 	mov	word ptr ds:[COVERAGE_SEGMENT_COUNT], ax	;@04DDF
 @@36:	mov	ax, 20h	;@04DE2
 	cmp	byte ptr ds:[OPTION_Z2], 1	;@04DE5
 	jne	@@37	;@04DEA
 	sub	ax, 14h	;@04DEC
+endif
 @@37:	add	si, ax	;@04DEF
 	adc	di, 0	;@04DF1
 @@38:	mov	word ptr ds:[DEBUG_EXTENSION_SIZE], ax	;@04DF4
+ifdef	TC101
+	mov	bp, offset DEBUG_OUTPUT_TABLES	;~0419A
+	mov	cx, 0Fh	;~0419D
+else
 	mov	word ptr [bp+SDC_START_POS_LOW], si	;@04DF7
 	mov	word ptr [bp+SDC_START_POS_HIGH], di	;@04DFA
 	push	bp	;@04DFD
 	mov	bp, offset DEBUG_OUTPUT_TABLES	;@04DFE
 	mov	cx, 11h	;@04E01
+endif
 @@39:	mov	bx, word ptr cs:[bp]	;@04E04
 	mov	word ptr [bx], si	;@04E08
 	mov	word ptr [bx+2], di	;@04E0A
@@ -474,6 +635,10 @@ endif
 	adc	di, dx	;@04E19
 	add	bp, 6	;@04E1B
 	loop	@@39	;@04E1E
+ifdef	TC101
+	mov	word ptr ds:[DEBUG_NAMES_POS], si	;~041BC
+	mov	word ptr ds:[DEBUG_NAMES_POS+2], di	;~041C0
+else
 	pop	bp	;@04E20
 	mov	word ptr ds:[DEBUG_NAMES_POS], si	;@04E21
 	mov	word ptr ds:[DEBUG_NAMES_POS+2], di	;@04E25
@@ -481,6 +646,7 @@ endif
 	sbb	di, word ptr [bp+SDC_START_POS_HIGH]	;@04E2C
 	mov	word ptr ds:[DEBUG_INFO_SIZE], si	;@04E2F
 	mov	word ptr ds:[DEBUG_INFO_SIZE+2], di	;@04E33
+endif
 	mov	di, DEBUG_NAMES_POOL_SIZE-4	;@04E37
 	mov	ax, 9	;@04E3A
 	mul	word ptr [di+DH_GLOBALS_COUNT]	;@04E3D
@@ -528,6 +694,9 @@ endif
 	mov	bx, SCOPE_STACK_TOP-2	;@04EC3
 	call	POOL_INIT_OR_DIE	;@04EC6
 	mov	ax, 7FDh	;@04EC9
+ifdef	TC101
+	mov	bx, 249h	;~04259
+else
 	mov	bx, DEBUG_SCOPE_CLASSES_POS+8	;@04ECC
 	call	POOL_INIT_OR_DIE	;@04ECF
 	mov	ax, word ptr ds:[MAX_COVERAGE_OFFSETS]	;@04ED2
@@ -541,6 +710,7 @@ endif
 	mov	ax, word ptr ds:[MAX_COVERAGE_RECORDS]	;@04EE7
 	shl	ax, 1	;@04EEA
 	mov	bx, COVERAGE_OFFSETS_POS-2	;@04EEC
+endif
 	call	POOL_INIT_OR_DIE	;@04EEF
 	xor	ax, ax	;@04EF2
 	mov	word ptr ds:[SCOPE_STACK_PTR], ax	;@04EF4
@@ -549,8 +719,10 @@ endif
 	mov	word ptr ds:[LOCAL_SYMBOLS_PTR], ax	;@04EFD
 	mov	word ptr ds:[LOCAL_LIST_PTR], ax	;@04F00
 	mov	word ptr ds:[DEBUG_SEGMENTS_PTR], ax	;@04F03
+ifndef	TC101
 	mov	word ptr ds:[COVERAGE_BUFFER_PTR], ax	;@04F06
 	mov	word ptr ds:[COVERAGE_INDEX_PTR], ax	;@04F09
+endif
 	xor	ax, ax	;@04F0C
 	mov	word ptr ds:[NEW_NAME_COUNT], ax	;@04F0E
 	mov	word ptr ds:[NAME_BLOCK_FILL], ax	;@04F11
@@ -577,8 +749,10 @@ else
 	mov	bx, LINKER_CODE_SEGMENT	;@04F50
 endif
 	call	IMAGE_WRITE_FAR	;@04F53
+ifndef	TC101
 	mov	sp, bp	;@04F56
 	pop	bp	;@04F58
+endif
 	ret	;@04F59
 ; WALK_DEBUG_SYMBOLS: call the routine in BP (ES:SI = the symbol) for each symbol in the
 ; sort list (SORT_LIST_SEG, up to SORT_LIST_END; the publics from BUILD_PUBLIC_LIST) that has a
@@ -733,7 +907,11 @@ COMPARE_BY_FRAME:	push	ax	;@05087
 	mov	ax, word ptr es:[si+SD_CLASS]	;@0508D
 	mov	bx, word ptr es:[di+SD_CLASS]	;@05091
 	cmp	ax, bx	;@05095
+ifdef	TC101
+	je	@@6	;~043FB
+else
 	je	@@3	;@05097
+endif
 	cmp	ax, word ptr ds:[OVERLAY_CLASS_NAME]	;@05099
 	je	@@2	;@0509D
 	cmp	bx, word ptr ds:[OVERLAY_CLASS_NAME]	;@0509F
@@ -741,14 +919,20 @@ COMPARE_BY_FRAME:	push	ax	;@05087
 	cmp	ax, word ptr ds:[OVYDATA_NAME]	;@050A5
 	je	@@2	;@050A9
 	cmp	bx, word ptr ds:[OVYDATA_NAME]	;@050AB
+ifdef	TC101
+	jne	@@6	;~04413
+else
 	jne	@@3	;@050AF
+endif
 @@1:	stc	;@050B1
 	jmp	short @@4	;@050B2
 @@2:	clc	;@050B4
 	jmp	short @@4	;@050B5
+ifndef	TC101
 @@3:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@050B7
-	mov	ax, word ptr es:[si]	;@050BB
-	cmp	ax, word ptr es:[di]	;@050BE
+endif
+@@6:	mov	ax, word ptr es:[si+SG_FRAME]	;@050BB
+	cmp	ax, word ptr es:[di+SG_FRAME]	;@050BE
 	jne	@@4	;@050C1
 	mov	ax, word ptr es:[si+SG_OFFSET]	;@050C3
 	cmp	ax, word ptr es:[di+SG_OFFSET]	;@050C7
@@ -772,11 +956,18 @@ BUILD_DEBUG_SEGMENTS:	push	si	;@050D8
 	xor	si, si	;@050DA
 	mov	di, RECORD_DATA_BUFFER	;@050DC
 	mov	dx, word ptr ds:[SEGDEF_TABLE_END]	;@050DF
+ifdef	TC101
+	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~04445
+endif
 	jmp	short @@3	;@050E3
+ifndef	TC101
 @@1:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@050E5
-	mov	al, 0	;@050E9
+endif
+@@7:	mov	al, 0	;@050E9
 	xchg	byte ptr es:[si+SG_MARK], al	;@050EB
+ifndef	TC101
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@050EF
+endif
 	cmp	byte ptr es:[si+SD_ACBP], 0FFh	;@050F3
 	je	@@2	;@050F8
 	test	al, 1	;@050FA
@@ -784,9 +975,13 @@ BUILD_DEBUG_SEGMENTS:	push	si	;@050D8
 	mov	word ptr [di], si	;@050FE
 	inc	di	;@05100
 	inc	di	;@05101
-@@2:	add	si, 0Ah	;@05102
+@@2:	add	si, size SEGMENT_ENTRY	;@05102
 @@3:	cmp	si, dx	;@05105
+ifdef	TC101
+	jb	@@7	;~04464
+else
 	jb	@@1	;@05107
+endif
 	sub	di, RECORD_DATA_BUFFER	;@05109
 	jne	@@4	;@0510D
 	jmp	@@6	;@0510F
@@ -829,14 +1024,24 @@ BUILD_DEBUG_SEGMENTS:	push	si	;@050D8
 	mov	si, word ptr es:[di]	;@05160
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@05163
 	mov	byte ptr es:[si+SG_DEBUG_NUMBER], dl	;@05167
+ifdef	TC101
+	push	word ptr es:[si+SD_LENGTH]	;~044C8
+	push	word ptr es:[si+SG_OFFSET]	;~044CC
+else
 	push	word ptr es:[si+SG_OFFSET]	;@0516B
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@0516F
 	push	word ptr es:[si+SD_LENGTH]	;@05173
+endif
 	push	word ptr es:[si+SD_MODULE]	;@05177
+ifndef	TC101
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@0517B
-	mov	si, word ptr es:[si]	;@0517F
+endif
+	mov	si, word ptr es:[si+SG_FRAME]	;@0517F
 	call	GET_FRAME	;@05182
 	pop	si	;@05185
+ifdef	TC101
+	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~044DC
+else
 	push	si	;@05186
 	and	si, 3	;@05187
 	shl	si, 1	;@0518A
@@ -844,12 +1049,18 @@ BUILD_DEBUG_SEGMENTS:	push	si	;@050D8
 	shl	si, 1	;@0518E
 	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>	;@05190
 	pop	si	;@05194
+endif
 	mov	si, word ptr es:[si+MD_DEBUG_NUMBER]	;@05195
 	mov	es, word ptr ds:[DEBUG_SEGMENTS_PTR+2]	;@05199
 	mov	word ptr es:[bx], si	;@0519D
 	mov	word ptr es:[bx+DSG_FRAME], ax	;@051A0
+ifdef	TC101
+	pop	word ptr es:[bx+DSG_OFFSET]	;~044EF
+	pop	word ptr es:[bx+DSG_LENGTH]	;~044F3
+else
 	pop	word ptr es:[bx+DSG_LENGTH]	;@051A4
 	pop	word ptr es:[bx+DSG_OFFSET]	;@051A8
+endif
 	sub	ax, ax	;@051AC
 	mov	word ptr es:[bx+DSG_SCOPE_INDEX], ax	;@051AE
 	mov	word ptr es:[bx+DSG_SCOPE_COUNT], ax	;@051B2
@@ -867,11 +1078,15 @@ BUILD_DEBUG_SEGMENTS:	push	si	;@050D8
 ; overflow.
 ADD_WORDS_CHECKED:	lodsw	;@051CF
 	add	ax, word ptr es:[di]	;@051D0
+ifndef	TC101
 	jb	@@1	;@051D3
+endif
 	stosw	;@051D5
 	loop	ADD_WORDS_CHECKED	;@051D6
 	ret	;@051D8
+ifndef	TC101
 @@1:	jmp	DEBUG_OVERFLOW	;@051D9
+endif
 ; WRITE_AT: write CX bytes from [BP]:SI (BP points at the segment word, usually
 ; DS_SEGMENT_SLOT) at the image offset in the doubleword [BX], advancing it.
 WRITE_AT:	mov	ax, word ptr [bx]	;@051DC
@@ -892,6 +1107,9 @@ FNE_NODE_NAME	equ	6	; of the chain node at BP: the counted name
 ; size to NAME_ENTRY_BYTES, and NEW_NAME_COUNT counted; WRITE_DEBUG_TABLES writes those names
 ; out at the end.
 DEBUG_NAME_NUMBER:	push	si	;@051ED
+ifdef	TC101
+	xor	ah, ah	;~04534
+endif
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es	;@051EE
 	call	LOOKUP_COUNTED_NAME	;@051F2
 	pop	dx	;@051F5
@@ -1023,17 +1241,28 @@ DEBUG_NAME_NUMBER:	push	si	;@051ED
 ; missing name is added). For a C++ name (`@...$...`, `$` not after `@`) the part before the
 ; `$` is first given a debug name number as well (result discarded).
 DEBUG_NAME_LOOKUP:	push	bp	;@05327
+ifndef	TC101
 	push	ax	;@05328
+endif
 	push	ds	;@05329
 	push	es	;@0532A
 	pop	ds	;@0532B
 	pop	es	;@0532C
 	mov	di, MODULE_NAME_BUFFER+9	;@0532D
+ifdef	TC101
+	cmp	ax, 0	;~04677
+else
 	cmp	al, 0	;@05330
+endif
 	jne	@@1	;@05332
 	lodsb	;@05334
+ifdef	TC101
+	stosb	;~0467D
+endif
 	and	ax, 3Fh	;@05335
+ifndef	TC101
 	stosb	;@05338
+endif
 	mov	cx, ax	;@05339
 	shr	cx, 1	;@0533B
 	rep movsw	;@0533D
@@ -1041,10 +1270,15 @@ DEBUG_NAME_LOOKUP:	push	bp	;@05327
 	rep movsb	;@05341
 	jmp	short @@4	;@05343
 @@1:	lodsb	;@05345
+ifdef	TC101
+	stosb	;~0468E
+endif
 	and	ax, 3Fh	;@05346
+ifndef	TC101
 	stosb	;@05349
+endif
 	mov	cx, ax	;@0534A
-	jcxz	@@4	;@0534C
+@@7:	jcxz	@@4	;@0534C
 @@2:	lodsb	;@0534E
 	cmp	al, 61h	;@0534F
 	jb	@@3	;@05351
@@ -1057,37 +1291,62 @@ else
 	sub	al, 20h	;@05357
 endif
 @@3:	stosb	;@05359
+ifdef	TC101
+	dec	cx	;~046A2
+	jmp	@@7	;~046A3
+else
 	loop	@@2	;@0535A
+endif
 @@4:	push	es	;@0535C
 	pop	ds	;@0535D
 	mov	si, MODULE_NAME_BUFFER+9	;@0535E
 	cmp	byte ptr es:[si+1], 40h	;@05361
+ifdef	TC101
+	jne	@@8	;~046AF
+else
 	jne	@@6	;@05366
+endif
 	mov	al, byte ptr es:[si]	;@05368
 	and	ax, 3Fh	;@0536B
 	mov	cx, ax	;@0536E
+ifdef	TC101
+	jcxz	@@8	;~046B9
+else
 	jcxz	@@6	;@05370
+endif
 	xor	bx, bx	;@05372
 @@5:	inc	bx	;@05374
 	cmp	byte ptr es:[bx+si], 24h	;@05375
 	loopne	@@5	;@05379
+ifdef	TC101
+	jne	@@8	;~046C4
+else
 	jne	@@6	;@0537B
+endif
 	cmp	byte ptr es:[bx+si-1], 40h	;@0537D
+ifdef	TC101
+	je	@@8	;~046CB
+else
 	je	@@6	;@05382
+endif
 	push	si	;@05384
 	push	es	;@05385
 	mov	al, byte ptr es:[si]	;@05386
 	push	ax	;@05389
 	dec	bl	;@0538A
 	mov	byte ptr es:[si], bl	;@0538C
+ifndef	TC101
 	xor	ah, ah	;@0538F
+endif
 	call	DEBUG_NAME_NUMBER	;@05391
 	pop	ax	;@05394
 	pop	es	;@05395
 	pop	si	;@05396
 	mov	byte ptr es:[si], al	;@05397
+ifndef	TC101
 @@6:	pop	ax	;@0539A
-	call	DEBUG_NAME_NUMBER	;@0539B
+endif
+@@8:	call	DEBUG_NAME_NUMBER	;@0539B
 	pop	bp	;@0539E
 	ret	;@0539F
 ; WRITE_DEBUG_SYMBOL: build the debug entry (DEBUG_RECORD) for the symbol at ES:SI (class, type,
@@ -1103,8 +1362,10 @@ WRITE_DEBUG_SYMBOL:	push	bx	;@053A0
 	mov	ax, word ptr es:[si+SY_DEBUG_TYPE]	;@053AF
 	mov	word ptr [di+DE_TYPE], ax	;@053B3
 	push	word ptr es:[si+SY_NAME]	;@053B6
+ifndef	TC101
 	test	byte ptr es:[si+SY_FLAGS], SYF_IMPORTED	;@053BA
 	jne	DEBUG_SYMBOL_IMPORTED	;@053BF
+endif
 	call	PUBLIC_ADDRESS	;@053C1
 	cmp	dh, 1	;@053C4
 	jne	DEBUG_SYMBOL_VALUE	;@053C7
@@ -1144,6 +1405,7 @@ DEBUG_SYMBOL_DONE:	pop	es	;@0540B
 	pop	cx	;@0540E
 	pop	bx	;@0540F
 	ret	;@05410
+ifndef	TC101
 ; DEBUG_SYMBOL_IMPORTED: an imported symbol (SYF_IMPORTED): its value is segment word 8000h
 ; (C000h ORed with IMP_ORDINAL for an import by ordinal) and offset word the debug name number
 ; of its import record's module name (IMP_MODULE_IMPNAME; DEBUG_NAME_LOOKUP, AH = C0h, not
@@ -1173,15 +1435,20 @@ DEBUG_SYMBOL_IMPORTED:	push	di	;@05411
 	mov	cx, ax	;@0544C
 	pop	ax	;@0544E
 	pop	di	;@0544F
+endif
 ifdef	TLINKX
 	jmp	DEBUG_SYMBOL_VALUE	;=05420
 else
+ifndef	TC101
 	JMPN	DEBUG_SYMBOL_VALUE	;@05450
 endif
+endif
+ifndef	TC101
 ; DEBUG_SYMBOL_DROP: drop the pushed name word and leave through DEBUG_SYMBOL_DONE without
 ; writing an entry. Nothing jumps here (unreachable).
 DEBUG_SYMBOL_DROP:	add	sp, 2	;@05452
 	jmp	DEBUG_SYMBOL_DONE	;@05455
+endif
 ; WRITE_DEBUG_TABLES: (end of PERFORM_LINK, with debug information) write the debug segment table
 ; (DEBUG_SEGMENTS_COUNT 16-byte entries, at DEBUG_SEGMENTS_POS) and free it; then write each
 ; linked public's name and debug symbol entry (WALK_DEBUG_SYMBOLS with WRITE_DEBUG_NAME, from

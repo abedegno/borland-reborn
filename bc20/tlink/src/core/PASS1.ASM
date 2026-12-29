@@ -6,8 +6,13 @@
 CODE_BEGIN
 ; P1_COMENT_E0: COMENT class E0h: the type of the external named last (LAST_EXTERN_NAME), kept in front of
 ; its name entry (NM_DEBUG_TYPE). Nothing for a library module read in a library phase (MODULE_ORIGIN 2).
+ifdef	TC101
+P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 0	;~00C80
+	jne	@@3	;~00C85
+else
 P1_COMENT_E0:	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@010C0
 	je	@@3	;@010C5
+endif
 	sub	bx, bx	;@010C7
 	add	bl, byte ptr [si]	;@010C9
 	jge	@@1	;@010CB
@@ -100,8 +105,11 @@ P1_COMENT_E3:	cmp	byte ptr [si], 80h	;@0118D
 	cbw	;@0119E
 	add	word ptr [di+MD_TYPE_COUNT], ax	;@0119F
 	add	word ptr ds:[DEBUG_TYPES_TOTAL], ax	;@011A2
+ifndef	TC101
 	jb	@@2	;@011A6
+endif
 @@1:	ret	;@011A8
+ifndef	TC101
 @@2:	xor	ax, ax	;@011A9
 	push	ax	;@011AB
 	mov	ax, M_DEBUG_OVERFLOW	;@011AC
@@ -109,6 +117,7 @@ P1_COMENT_E3:	cmp	byte ptr [si], 80h	;@0118D
 	call	ERROR	;@011B0
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 4	;@011B3
 	jmp	@@1	;@011B8
+endif
 ; P1_COMENT_E4: COMENT class E4h: members of an enum, each an info byte, a name and a word value; counted
 ; like those of class E2h.
 P1_COMENT_E4:	cmp	si, word ptr ds:[RECORD_END]	;@011BA
@@ -136,16 +145,16 @@ FIND_DEBUG_SCOPE:	push	ax	;@011D1
 	LOADTAB	es, <DEBUG_SCOPE_TABLE_SEG>	;@011E7
 	cmp	word ptr es:[di], bx	;@011EB
 	je	@@4	;@011EE
-	add	di, 11h	;@011F0
+	add	di, size DEBUG_SCOPE_ENTRY	;@011F0
 	jmp	@@1	;@011F3
-@@2:	mov	di, 11h	;@011F5
+@@2:	mov	di, size DEBUG_SCOPE_ENTRY	;@011F5
 	push	di	;@011F8
 	mov	di, DEBUG_SCOPE_TABLE_END-2	;@011F9
 	call	ALLOC_FROM_POOL	;@011FC
 	jae	@@3	;@011FF
 	call	FAIL_POOL_FULL	;@01201
 @@3:	push	di	;@01204
-	mov	cx, 11h	;@01205
+	mov	cx, size DEBUG_SCOPE_ENTRY	;@01205
 	xor	ax, ax	;@01208
 	rep stosb	;@0120A
 	pop	di	;@0120C
@@ -257,9 +266,14 @@ P1_COMENT_EA:	lodsw	;@012F8
 	mov	byte ptr [di+MD_COMPILER_FLAGS], al	;@012F9
 	mov	byte ptr [di+MD_COMPILER_INFO], ah	;@012FC
 	ret	;@012FF
+ifdef	TC101
+P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 0	;~00EAD
+	jne	@@3	;~00EB2
+else
 ; P1_COMENT_EB: COMENT class EBh: as E0h, for an external that the record names.
 P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@01300
 	je	@@3	;@01305
+endif
 	mov	ah, 0	;@01307
 	call	GET_NAME_DS	;@01309
 	mov	di, bx	;@0130C
@@ -337,6 +351,9 @@ P1_COMENT_ED:	lodsb	;@01369
 P1_COMENT_F8:	mov	ah, 0	;@0139F
 	call	GET_NAME_DS	;@013A1
 	ret	;@013A4
+ifdef	TC101
+P1_COMENT_EE	equ	P1_COMENT_SKIP	; no coverage in 3.01
+else
 ; P1_COMENT_EE: COMENT class EEh: the coverage offsets of a segment: the words and the records are counted.
 ; Skipped with /Z2.
 P1_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1	;@013A5
@@ -369,6 +386,7 @@ P1_COMENT_EE:	cmp	byte ptr ds:[OPTION_Z2], 1	;@013A5
 	add	word ptr es:[di+DSC_COVERAGE_SIZE], ax	;@013E5
 	inc	word ptr es:[di+DSC_COVERAGE_COUNT]	;@013E9
 	jmp	@@2	;@013ED
+endif
 
 ; pass 1: the handlers of the COMENT classes E0h..F8h
 PASS1_COMENT_CLASSES	dw	P1_COMENT_E0, P1_COMENT_E1, P1_COMENT_E2, P1_COMENT_E3, P1_COMENT_E4, P1_COMENT_E5, P1_COMENT_E6, P1_COMENT_E7	;@013EF
@@ -388,7 +406,7 @@ MARK_BITMAP_SEGMENTS:	mov	si, DEBUG_SEGMENT_BITMAP	;@01421
 	mov	byte ptr es:[di+SG_MARK], 1	;@0143B
 @@2:	shl	ax, 1	;@01440
 	jb	@@4	;@01442
-@@3:	add	di, 0Ah	;@01444
+@@3:	add	di, size SEGMENT_ENTRY	;@01444
 	cmp	di, dx	;@01447
 	jb	@@1	;@01449
 	ret	;@0144B
@@ -420,7 +438,11 @@ endif
 	mov	word ptr ds:[LNAMES_TABLE_END], 0	;@01480
 	mov	ah, 40h	;@01486
 	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;@01488
+ifdef	TC101
+	je	@@9	;~00FF0
+else
 	jae	@@9	;@0148D
+endif
 	mov	word ptr ds:[MODULE_LIBRARY_PAGE], 0	;@0148F
 	cmp	word ptr [si], 4101h	;@01495
 	jne	@@10	;@01499
@@ -431,7 +453,13 @@ endif
 	mov	word ptr ds:[MODULE_NAME_BUFFER], 4101h	;@0149F
 	push	ds	;@014A5
 	pop	es	;@014A6
+ifdef	TC101
+	mov	bx, word ptr ds:[FILE_CACHING_ENABLED+2]	;~0100A
+	lds	si, dword ptr ds:[DATA_SEGMENT_PTR]	;~0100E
+	mov	ds, word ptr [si]	;~01012
+else
 	mov	bx, INPUT_FILE_NAME	;@014A7
+endif
 	mov	si, bx	;@014AA
 @@2:	cmp	byte ptr [bx], 3Ah	;@014AC
 	je	@@3	;@014AF
@@ -491,15 +519,24 @@ endif
 	stosw	;@01522
 	mov	ax, word ptr ds:[DEBUG_SCOPE_TABLE_END]	;@01523
 	stosw	;@01526
+ifdef	TC101
+	mov	al, byte ptr ds:[MODULE_ORIGIN]	;~01091
+	mov	ah, 0	;~01094
+else
 	xor	ax, ax	;@01527
 	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@01529
 	jne	@@12	;@0152E
 	inc	ax	;@01530
+endif
 @@12:	stosw	;@01531
 	inc	di	;@01532
 	inc	di	;@01533
 	xor	ax, ax	;@01534
+ifdef	TC101
+	mov	cx, 24h	;~0109B
+else
 	mov	cx, 2Ah	;@01536
+endif
 	rep stosb	;@01539
 	mov	word ptr ds:[DEBUG_SCOPE_DEPTH], ax	;@0153B
 	mov	di, DEBUG_SEGMENT_BITMAP	;@0153E
@@ -512,6 +549,7 @@ endif
 	jmp	LEAVE_REST_OF_RECORD	;@0155E
 ; COMENT: pass 1, COMENT (88h): Microsoft and Borland comment classes.
 COMENT:	lodsw	;@01561
+ifndef	TC101
 	cmp	byte ptr ds:[PASS_TWO_FLAG], 0	;@01562
 	jne	@@1	;@01567
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@01569
@@ -520,6 +558,7 @@ COMENT:	lodsw	;@01561
 	jne	@@1	;@01573
 	call	COMENT_A0	;@01575
 	jmp	@@13	;@01578
+endif
 @@1:	mov	dx, offset LIB_EXTENSION	;@0157B
 	or	ah, ah	;@0157E
 	je	@@5	;@01580
@@ -533,10 +572,14 @@ COMENT:	lodsw	;@01561
 ifdef	IDE
 	cmp	byte ptr ds:[KEEP_DEBUG_RECORDS], 0	;+05D0
 else
+ifndef	TC101
 	cmp	byte ptr ds:[HONOR_DOSSEG], 1	;@01593
 endif
+endif
 ifndef	IDE
+ifndef	TC101
 	jne	@@2	;@01598
+endif
 	cmp	ah, 9Eh	;@0159A
 	je	@@4	;@0159D
 @@2:	cmp	byte ptr ds:[KEEP_DEBUG_RECORDS], 0	;@0159F
@@ -692,25 +735,39 @@ endif
 	jbe	@@2	;@016D3
 	sub	ax, word ptr ds:[LAST_NEEDED_SEGMENT]	;@016D5
 	nop	;@016D9
-	mov	ah, 0Ah	;@016DA
+	mov	ah, size SEGMENT_ENTRY	;@016DA
 	mul	ah	;@016DC
 	nop	;@016DE
+ifndef	TC101
 	sub	word ptr ds:[SEGDEF_TABLE_END], ax	;@016DF
+endif
 	sub	word ptr ds:[SEGMENT_TABLE_END], ax	;@016E3
 	mov	ax, word ptr ds:[LAST_NEEDED_SEGMENT]	;@016E7
 @@2:	mov	word ptr ds:[MODULE_SEGMENT_COUNT], ax	;@016EA
 	mov	bl, byte ptr ds:[MODULE_DEBUG_KIND]	;@016ED
 	and	bx, 0FFh	;@016F1
+ifdef	TC101
+	je	@@6	;~01236
+else
 	je	@@4	;@016F5
+endif
 	cmp	word ptr ds:[HAS_SCOPE_CLASSES], 0	;@016F7
 	je	@@3	;@016FC
 	or	byte ptr ds:[MODULE_COMPILE_FLAGS], 80h	;@016FE
 @@3:	mov	ax, word ptr ds:[MODULE_DEBUG_SEGMENTS]	;@01703
 	and	ax, ax	;@01706
+ifdef	TC101
+	je	@@6	;~01249
+else
 	je	@@4	;@01708
+endif
 	push	bx	;@0170A
 	call	MARK_BITMAP_SEGMENTS	;@0170B
 	pop	bx	;@0170E
+ifdef	TC101
+@@6:	mov	ax, word ptr ds:[LOCAL_SYMBOL_COUNT]	;~01250
+	cmp	ax, word ptr ds:[MAX_MODULE_LOCALS]	;~01253
+else
 @@4:	mov	ax, word ptr ds:[LOCAL_SYMBOL_COUNT]	;@0170F
 	cmp	ax, word ptr ds:[MAX_MODULE_LOCALS]	;@01712
 	jbe	@@5	;@01716
@@ -721,11 +778,23 @@ endif
 	mov	word ptr ds:[MAX_COVERAGE_OFFSETS], ax	;@01724
 @@6:	mov	ax, word ptr ds:[MODULE_COVERAGE_COUNT]	;@01727
 	cmp	ax, word ptr ds:[MAX_COVERAGE_RECORDS]	;@0172A
+endif
 	jbe	@@7	;@0172E
+ifdef	TC101
+	mov	word ptr ds:[MAX_MODULE_LOCALS], ax	;~01259
+else
 	mov	word ptr ds:[MAX_COVERAGE_RECORDS], ax	;@01730
+endif
 @@7:	mov	ax, word ptr ds:[MODULE_TYPE_COUNT]	;@01733
 	add	word ptr ds:[MODULE_TYPE_BASE], ax	;@01736
 	mov	cx, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@0173A
+ifdef	TC101
+	mov	di, cx	;~01268
+	push	di	;~0126A
+	mov	di, 5BAh	;~0126B
+	call	ALLOC_FROM_POOL	;~0126E
+	jae	@@10	;~01271
+else
 	push	bx	;@0173F
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]	;@01740
 	TOUCHSEG	<bx+4>
@@ -736,7 +805,9 @@ endif
 	call	POOL_ALLOC_CHAIN	;@0174D
 	pop	bx	;@01750
 	jae	@@9	;@01751
+endif
 	call	FAIL_POOL_FULL	;@01753
+ifndef	TC101
 @@8:	xchg	word ptr [bx+PL_FREE], di	;@01756
 	RELOADSEG	es, <bx+4>	;+0763
 	pop	bx	;@01759
@@ -749,7 +820,7 @@ endif
 	lea	si, [si+MODULE_POOLS]	;@01769
 	mov	si, word ptr [si+PL_FREE]	;@0176D
 	mov	word ptr ds:[CURRENT_MODULE_NUMBER], si	;@01770
-	add	si, 38h	;@01774
+	add	si, size MODULE_ENTRY	;@01774
 	cmp	si, -80h	;@01777
 	jbe	@@10	;@0177A
 	and	si, 3	;@0177C
@@ -762,13 +833,19 @@ endif
 	shl	si, 1	;@0178D
 	lea	si, [si+MODULE_POOLS]	;@0178F
 	mov	word ptr [si+PL_FREE], 0FF80h	;@01793
+endif
 @@10:	mov	si, MODULE_NAME	;@01798
 	shr	cx, 1	;@0179B
 	rep movsw	;@0179D
 	rcl	cx, 1	;@0179F
 	rep movsb	;@017A1
+ifdef	TC101
+	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;~01281
+	jne	@@13	;~01286
+else
 	cmp	byte ptr ds:[MODULE_ORIGIN], 0	;@017A3
 	je	@@13	;@017A8
+endif
 	mov	si, word ptr ds:[RECORD_END]	;@017AA
 	inc	si	;@017AE
 	push	ds	;@017AF
@@ -826,7 +903,11 @@ MAKE_SYMBOL:	push	ax	;@017D8
 ; symbol to the module's list of externals (EXTERN_TABLE_SEG).
 ADDEXTERN:	mov	ax, word ptr es:[bx]	;@0180F
 	cmp	ax, 0FFFFh	;@01812
+ifdef	TC101
+	jne	@@4	;~012F3
+else
 	jne	@@1	;@01815
+endif
 	call	MAKE_SYMBOL	;@01817
 	or	byte ptr es:[di+SY_FLAGS], dl	;@0181A
 	mov	word ptr es:[di+SY_NAME], bx	;@0181E
@@ -842,7 +923,7 @@ ADDEXTERN:	mov	ax, word ptr es:[bx]	;@0180F
 	pop	bx	;@01838
 	mov	word ptr es:[bx], ax	;@01839
 @@1:	TOUCHTAB	<EXTERN_TABLE_SEG>
-	les	di, dword ptr ds:[EXTERN_TABLE_END]	;@0183C
+@@4:	les	di, dword ptr ds:[EXTERN_TABLE_END]	;@0183C
 	add	di, 2	;@01840
 	cmp	di, word ptr ds:[EXTERN_TABLE_LIMIT]	;@01843
 	jbe	@@2	;@01847
@@ -850,12 +931,18 @@ ADDEXTERN:	mov	ax, word ptr es:[bx]	;@0180F
 	push	di	;@0184C
 	mov	di, EXTERN_TABLE_LIMIT	;@0184D
 	call	ALLOC_FROM_POOL	;@01850
+ifdef	TC101
+	jae	@@5	;~01331
+else
 	jae	@@3	;@01853
+endif
 	call	FAIL_POOL_FULL	;@01855
 @@2:	xchg	word ptr ds:[EXTERN_TABLE_END], di	;@01858
+ifndef	TC101
 	RELOADTAB	es, <EXTERN_TABLE_SEG>	;+0881
 @@3:	mov	word ptr ds:[EXTERN_LIST_TAIL], di	;@0185C
-	mov	word ptr es:[di], ax	;@01860
+endif
+@@5:	mov	word ptr es:[di], ax	;@01860
 	ret	;@01863
 ; P1_EXTDEF_NAMES: the names of an EXTDEF or LEXTDEF record (DL: their flags).
 P1_EXTDEF_NAMES:	mov	bx, word ptr ds:[LAST_EXTERN_NAME]	;@01864
@@ -900,21 +987,25 @@ READ_PUBDEF_BASE:	cmp	byte ptr [si], 80h	;@01898
 	sub	ax, ax	;@018B4
 	jmp	short @@4	;@018B6
 @@2:	mov	dl, 0	;@018B8
+ifndef	TC101
 	cmp	bx, 4000h	;@018BA
 	jg	@@5	;@018BE
+endif
 	cmp	bx, word ptr ds:[LAST_NEEDED_SEGMENT]	;@018C0
 	jbe	@@3	;@018C4
 	mov	word ptr ds:[LAST_NEEDED_SEGMENT], bx	;@018C6
 @@3:	dec	bx	;@018CA
 	xchg	ax, bx	;@018CB
-	mov	ah, 0Ah	;@018CC
+	mov	ah, size SEGMENT_ENTRY	;@018CC
 	mul	ah	;@018CE
 	xchg	ax, bx	;@018D0
 	add	bx, word ptr ds:[MODULE_SEGMENT_BASE]	;@018D1
 	xchg	ax, bx	;@018D5
 @@4:	ret	;@018D6
+ifndef	TC101
 @@5:	mov	ax, 0FFFFh	;@018D7
 	jmp	@@4	;@018DA
+endif
 ; SYMBOL_MODULE_OF_NAME: for the name entry BX, the module that defines its symbol (SY_MODULE), in SI
 ; (DEF_PUBLIC, for the duplicate message).
 SYMBOL_MODULE_OF_NAME:	push	bx	;@018DC
@@ -941,7 +1032,12 @@ SYMBOL_MODULE_OF_NAME:	push	bx	;@018DC
 ; with /d.
 DEF_PUBLIC:	cmp	word ptr es:[bx], -1	;@01902
 	je	@@1	;@01906
+ifdef	TC101
+	db	0E9h	;~013D7
+	dw	@@6-$-2	; jmp near ptr: TASM would make it short
+else
 	jmp	@@6	;@01908
+endif
 @@1:	call	MAKE_SYMBOL	;@0190B
 @@2:	mov	word ptr ds:[LAST_SYMBOL], di	;@0190E
 	mov	ax, word ptr ds:[PUBDEF_BASE_SEGMENT]	;@01912
@@ -964,13 +1060,20 @@ endif
 	push	bx	;@01944
 	test	al, 2	;@01945
 	jne	@@4	;@01947
+ifdef	TC101
+	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~01418
+endif
 	mov	bx, word ptr ds:[PUBDEF_BASE_SEGMENT]	;@01949
 	mov	cx, word ptr ds:[OVERLAY_CLASS_NAME]	;@0194D
+ifndef	TC101
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@01951
+endif
 	cmp	cx, word ptr es:[bx+SD_CLASS]	;@01955
 	jne	@@4	;@01959
 	mov	dx, di	;@0195B
+ifndef	TC101
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@0195D
+endif
 	xchg	word ptr es:[bx+SG_PUBLICS], dx	;@01961
 	push	di	;@01965
 	and	di, 3	;@01966
@@ -1007,11 +1110,18 @@ endif
 	jb	@@8	;@019B3
 	jmp	@@2	;@019B5
 @@8:	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;@019B8
+ifdef	TC101
+	jne	@@9	;~01488
+else
 	jbe	@@9	;@019BD
+endif
 	cmp	byte ptr ds:[WARN_DUPLICATE_SYMBOLS], 1	;@019BF
 	jne	@@5	;@019C4
 @@9:	push	si	;@019C6
 	push	di	;@019C7
+ifdef	TC101
+	cmp	byte ptr ds:[MODULE_ORIGIN], 1	;~01493
+else
 	push	bx	;@019C8
 	push	di	;@019C9
 	push	ax	;@019CA
@@ -1030,22 +1140,48 @@ endif
 	LOADSEG	es, <si+NAME_POOL_SEGMENTS>	;@019E1
 	pop	si	;@019E5
 	cmp	byte ptr es:[si+NM_TEXT], 40h	;@019E6
+endif
 	je	@@10	;@019EB
+ifdef	TC101
+	call	BEGIN_ERROR	;~0149A
+	jmp	short @@16	;~0149D
+@@10:	call	BEGIN_WARNING	;~0149F
+@@16:	mov	si, bx	;~014A2
+	call	PUT_SYMBOL_NAME	;~014A4
+	call	SYMBOL_MODULE_OF_NAME	;~014A7
+else
 	call	TAKE_NAME	;@019ED
 	jmp	short @@11	;@019F0
 @@10:	call	UNMANGLE_NAME	;@019F2
 @@11:	pop	si	;@019F5
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 1	;@019F6
 	and	si, -2	;@019FC
+endif
 	cmp	si, word ptr ds:[CURRENT_MODULE_NUMBER]	;@019FF
+ifdef	TC101
+	je	@@17	;~014AE
+else
 	je	@@13	;@01A03
+endif
 	push	si	;@01A05
+ifdef	TC101
+	call	PUT_INLINE	;~014B1
+	db	19, ' defined in module '	;~014B4
+else
 	and	si, 3	;@01A06
 	shl	si, 1	;@01A09
 	shl	si, 1	;@01A0B
 	shl	si, 1	;@01A0D
 	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>	;@01A0F
+endif
 	pop	si	;@01A13
+ifdef	TC101
+	call	PUT_OTHER_MODULE_NAME	;~014C9
+@@17:	call	PUT_INLINE	;~014CC
+	db	25, ' is duplicated in module '	;~014CF
+	call	WRITE_NAME_OF_MODULE	;~014E9
+	call	CLOSE_LINE	;~014EC
+else
 	mov	si, word ptr es:[si]	;@01A14
 	mov	di, MESSAGE_NAME_2	;@01A17
 	call	TAKE_NAME	;@01A1A
@@ -1085,6 +1221,7 @@ endif
 	pop	ax	;@01A65
 	pop	di	;@01A66
 	pop	bx	;@01A67
+endif
 	pop	di	;@01A68
 	pop	si	;@01A69
 	jmp	@@5	;@01A6A
@@ -1101,6 +1238,7 @@ P1_PUBDEF_NAMES:	mov	byte ptr ds:[PUBLIC_FLAGS], al	;@01A6D
 	call	QUALIFY_LOCAL_NAME	;@01A83
 @@2:	mov	ah, 0	;@01A86
 	call	GET_NAME_DS	;@01A88
+ifndef	TC101
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 3	;@01A8B
 	jne	@@4	;@01A90
 	cmp	bx, word ptr ds:[WEP_NAME]	;@01A92
@@ -1110,6 +1248,7 @@ P1_PUBDEF_NAMES:	mov	byte ptr ds:[PUBLIC_FLAGS], al	;@01A6D
 	mov	bx, word ptr ds:[UNDERSCORE_WEP_NAME]	;@01A9F
 	jmp	short @@4	;@01AA3
 @@3:	inc	byte ptr ds:[PUBDEF_ALIAS_COUNT]	;@01AA5
+endif
 @@4:	push	bx	;@01AA9
 	lodsw	;@01AAA
 	mov	word ptr ds:[PUBLIC_OFFSET], ax	;@01AAB
@@ -1123,8 +1262,10 @@ endif
 	cmp	byte ptr [si], 80h	;@01ABA
 	sbb	si, -2	;@01ABD
 	pop	bx	;@01AC0
+ifndef	TC101
 	cmp	word ptr ds:[PUBDEF_BASE_SEGMENT], -1	;@01AC1
 	je	@@6	;@01AC6
+endif
 	call	DEF_PUBLIC	;@01AC8
 @@6:	cmp	si, word ptr ds:[RECORD_END]	;@01ACB
 	jb	@@1	;@01ACF
@@ -1225,9 +1366,10 @@ LNAMES:	jmp	short @@3	;@01BB0
 ; NUMBER_NAME_AND_CLASS: store the name entries BX and DX at ES:DI, giving each name the next
 ; number (NAME_NUMBER_COUNTER) the first time it is stored; the first segment _TEXT of class CODE is
 ; kept in DOSSEG_PADDED_SEGMENT.
-NUMBER_NAME_AND_CLASS:	mov	word ptr es:[di], bx	;@01BD2
+NUMBER_NAME_AND_CLASS:	mov	word ptr es:[di+SD_NAME], bx	;@01BD2
 	mov	word ptr es:[di+SD_CLASS], dx	;@01BD5
 ifndef	IDE
+ifndef	TC101
 	cmp	word ptr ds:[DOSSEG_PADDED_SEGMENT], -1	;@01BD9
 	jne	@@1	;@01BDE
 	cmp	bx, word ptr ds:[TEXT_NAME]	;@01BE0
@@ -1235,6 +1377,7 @@ ifndef	IDE
 	cmp	dx, word ptr ds:[CODE_NAME]	;@01BE6
 	jne	@@1	;@01BEA
 	mov	word ptr ds:[DOSSEG_PADDED_SEGMENT], di	;@01BEC
+endif
 endif
 @@1:	mov	ax, word ptr ds:[NAME_NUMBER_COUNTER]	;@01BF0
 	push	bx	;@01BF3
@@ -1273,15 +1416,23 @@ SEGDEF:	call	ALLOCATE_SEGMENT	;@01C2B
 	mov	byte ptr es:[di+SD_ACBP], al	;@01C36
 	cmp	al, 0C0h	;@01C3A
 	jb	@@1	;@01C3C
+ifdef	TC101
+	jmp	@@15	;~01689
+else
 	jmp	@@13	;@01C3E
+endif
 @@1:	test	al, 0E0h	;@01C41
 	jne	@@2	;@01C43
 	lodsw	;@01C45
+ifndef	TC101
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@01C46
-	mov	word ptr es:[di], ax	;@01C4A
+endif
+	mov	word ptr es:[di+SG_FRAME], ax	;@01C4A
 	inc	si	;@01C4D
 @@2:	lodsw	;@01C4E
+ifndef	TC101
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@01C4F
+endif
 	mov	word ptr es:[di+SD_LENGTH], ax	;@01C53
 	xchg	ax, cx	;@01C57
 	mov	ax, 2	;@01C58
@@ -1331,6 +1482,14 @@ SEGDEF:	call	ALLOCATE_SEGMENT	;@01C2B
 	push	di	;@01CBC
 	cmp	word ptr ds:[OVERLAY_OPTION_ON], 1	;@01CBD
 	jne	@@12	;@01CC2
+ifdef	TC101
+	mov	di, NAME_WORDS	;~01707
+@@14:	cmp	word ptr [di], 0FFFFh	;~0170A
+	je	@@12	;~0170D
+	cmp	word ptr [di], 0FFFEh	;~0170F
+	je	@@10	;~01712
+	cmp	dx, word ptr [di]	;~01714
+else
 	xor	di, di	;@01CC4
 @@8:	cmp	di, word ptr ds:[NAME_WORD_TABLE_END]	;@01CC6
 	jae	@@12	;@01CCA
@@ -1338,10 +1497,15 @@ SEGDEF:	call	ALLOCATE_SEGMENT	;@01C2B
 	cmp	word ptr es:[di], -2	;@01CD0
 	je	@@10	;@01CD4
 	cmp	dx, word ptr es:[di]	;@01CD6
+endif
 	je	@@11	;@01CD9
 @@9:	inc	di	;@01CDB
 	inc	di	;@01CDC
+ifdef	TC101
+	jmp	@@14	;~0171A
+else
 	jmp	@@8	;@01CDD
+endif
 @@10:	mov	si, dx	;@01CDF
 	push	si	;@01CE1
 	and	si, 3	;@01CE2
@@ -1365,30 +1529,62 @@ SEGDEF:	call	ALLOCATE_SEGMENT	;@01C2B
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@01D14
 	call	NUMBER_NAME_AND_CLASS	;@01D18
 	jmp	LEAVE_REST_OF_RECORD	;@01D1B
+ifdef	TC101
+@@15:	call	BEGIN_ERROR	;~0175B
+	call	PUT_INLINE	;~0175E
+	db	37, 'Invalid segment definition in module '	;~01761
+	call	WRITE_NAME_OF_MODULE	;~01787
+	mov	word ptr ds:[OUTPUT_POINTER], di	;~0178A
+	call	FATAL_INLINE	;~0178E
+	db	1, 0	;~01791
+else
 @@13:	mov	word ptr ds:[MESSAGE_IN_MODULE], 1	;@01D1E
 	xor	ax, ax	;@01D24
 	push	ax	;@01D26
 	mov	ax, M_BAD_SEGMENT_DEF	;@01D27
 	push	ax	;@01D2A
 	call	FATAL	;@01D2B
+endif
 ; ADD_GROUP_SEGMENT: a GRPDEF member; a bad one is fatal ("Illegal group definition").
 ADD_GROUP_SEGMENT:	or	bx, bx	;@01D2E
+ifdef	TC101
+	je	@@3	;~01795
+else
 	je	@@2	;@01D30
+endif
 	dec	bx	;@01D32
 	xchg	ax, bx	;@01D33
-	mov	ah, 0Ah	;@01D34
+	mov	ah, size SEGMENT_ENTRY	;@01D34
 	mul	ah	;@01D36
 	xchg	ax, bx	;@01D38
 	add	bx, word ptr ds:[MODULE_SEGMENT_BASE]	;@01D39
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@01D3D
-	cmp	word ptr es:[bx], -1	;@01D41
+	cmp	word ptr es:[bx+SG_FRAME], -1	;@01D41
+ifdef	TC101
+	jne	@@3	;~017AB
+else
 	jne	@@2	;@01D45
-	mov	word ptr es:[bx], dx	;@01D47
+endif
+	mov	word ptr es:[bx+SG_FRAME], dx	;@01D47
 	cmp	cx, -1	;@01D4A
 	jne	@@1	;@01D4D
 	mov	cx, bx	;@01D4F
 @@1:	ret	;@01D51
+ifdef	TC101
+@@3:	call	BEGIN_ERROR	;~017B9
+	call	PUT_INLINE	;~017BC
+	db	26, 'Invalid group definition: '	;~017BF
+endif
 @@2:	mov	si, dx	;@01D52
+ifdef	TC101
+	call	WRITE_ENTRYS_NAME	;~017DC
+	call	PUT_INLINE	;~017DF
+	db	11, ' in module '	;~017E2
+	call	WRITE_NAME_OF_MODULE	;~017EE
+	mov	word ptr ds:[OUTPUT_POINTER], di	;~017F1
+	call	FATAL_INLINE	;~017F5
+	db	1, 0	;~017F8
+else
 	mov	di, MESSAGE_NAME_1	;@01D54
 	call	TAKE_NAME	;@01D57
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 1	;@01D5A
@@ -1400,6 +1596,7 @@ ADD_GROUP_SEGMENT:	or	bx, bx	;@01D2E
 	mov	ax, M_BAD_GROUP_DEF	;@01D69
 	push	ax	;@01D6C
 	call	FATAL	;@01D6D
+endif
 ; GRPDEF: pass 1, GRPDEF (9Ah): a GRPDEF_ENTRY for the group, and its name in each of its segments (ADD_GROUP_SEGMENT).
 GRPDEF:	mov	byte ptr ds:[GRPDEF_FIRST_SEGMENT], 1	;@01D70
 	sub	bx, bx	;@01D75
@@ -1515,42 +1712,68 @@ endif
 ; passes 16 bits when its LIDATA repeats are added (FIXUPP1, P1_FIXUPP_NE), or the product of
 ; the repeat counts does, or a 32-bit repeat count has a nonzero high word (LIDATA_REPEAT_COUNT).
 ifndef	IDE
+ifdef	TC101
+RELOC_TABLE_OVERFLOW:	call	FATAL_INLINE	;~018B9
+	db	21, 'Relocation table full'	;~018BC
+else
 RELOC_TABLE_OVERFLOW:	xor	ax, ax	;@01E2F
 	push	ax	;@01E31
 	mov	ax, M_RELOC_TABLE_OVERFLOW	;@01E32
 	push	ax	;@01E35
 	call	FATAL	;@01E36
 endif
+endif
+ifndef	TC101
 ; FIXUPP1: pass 1, FIXUPP (9Ch): count the module's segment relocations (FIXUP subrecords whose
 ; location's low 3 bits are 2, 3 or 7, times the LIDATA repeats) into SG_FIXUP_COUNT of
 ; DATA_SEGMENT_ENTRY and MODULE_RELOC_COUNT (not for the overlay class or @OVYDATA), or CM_RELOC_COUNT
 ; of LAST_LEDATA_COMMUNAL; threads are skipped. Passing 16 bits with the LIDATA repeats is fatal
 ; (RELOC_TABLE_OVERFLOW). NE output goes to P1_FIXUPP_NE.
 FIXUPP1:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@01E39
+endif
 ifdef	IDE
 	je	@@18	;+0EA6
 else
+ifndef	TC101
 	je	@@1	;@01E3E
 endif
+endif
+ifndef	TC101
 	jmp	P1_FIXUPP_NE	;@01E40
+endif
 @@1:
 ifndef	IDE
+ifdef	TC101
+FIXUPP1:
+endif
 	mov	ax, word ptr ds:[DATA_RECORD_32BIT]	;@01E43
 	shl	ax, 1	;@01E46
 	mov	word ptr ds:[DISP_EXTRA_BYTES], ax	;@01E48
 endif
 @@18:	xor	cx, cx	;@01E4B
 	jmp	short @@11	;@01E4D
+ifdef	TC101
+@@19:	mov	al, byte ptr [si]	;~018DE
+	inc	si	;~018E0
+else
 @@2:	and	al, 7	;@01E4F
 	jmp	short @@4	;@01E51
 @@3:	lodsb	;@01E53
+endif
 	test	al, 80h	;@01E54
 	jne	@@6	;@01E56
 	shr	al, 1	;@01E58
 	shr	al, 1	;@01E5A
 	test	al, 10h	;@01E5C
+ifdef	TC101
+	jne	@@20	;~018EB
+else
 	jne	@@2	;@01E5E
+endif
 	and	al, 3	;@01E60
+ifdef	TC101
+@@20:	and	al, 7	;~018EF
+endif
 @@4:	cmp	al, 3	;@01E62
 	je	@@5	;@01E64
 	ja	@@11	;@01E66
@@ -1611,13 +1834,19 @@ ifndef	IDE
 endif
 @@11:	cmp	si, word ptr ds:[RECORD_END]	;@01EC9
 	jae	@@12	;@01ECD
+ifdef	TC101
+	jmp	@@19	;~0195E
+else
 	jmp	@@3	;@01ECF
+endif
 @@12:	mov	bx, word ptr ds:[DATA_SEGMENT_ENTRY]	;@01ED1
 	cmp	bx, -1	;@01ED5
 	je	@@14	;@01ED8
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@01EDA
 	add	word ptr es:[bx+SG_FIXUP_COUNT], cx	;@01EDE
+ifndef	TC101
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@01EE2
+endif
 	mov	ax, word ptr es:[bx+SD_CLASS]	;@01EE6
 	cmp	ax, word ptr ds:[OVERLAY_CLASS_NAME]	;@01EEA
 	je	@@13	;@01EEE
@@ -1698,6 +1927,7 @@ endif
 ; READ_FIXDAT frame: push bp / mov bp,sp / sub sp,4; register arguments only.
 RF_DISP_LOW	equ	-2	; low word of the target displacement read from the FIXUPP subrecord; written only, never read back
 RF_DISP_HIGH	equ	-4	; high word of the displacement of a 32-bit record (RECORD_IS_32BIT); written only, never read back
+ifndef	TC101
 ; READ_FIXDAT: (pass 1, NE output, from P1_FIXUPP_NE) the fix data of the FIXUP subrecord at SI,
 ; locat word in DX: skip the frame, read the target (explicit, or from TARGET_THREAD_METHOD and TARGET_THREAD_INDEX)
 ; and its displacement (a doubleword in a 32-bit record; not kept). Base, pointer and location-5
@@ -1740,26 +1970,34 @@ READ_FIXDAT:	push	bp	;@01F9E
 	mov	dx, word ptr [si]	;@01FE6
 	mov	word ptr [bp+RF_DISP_LOW], dx	;@01FE8
 	add	si, 2	;@01FEB
+endif
 ifndef	IDE
+ifndef	TC101
 	cmp	word ptr ds:[RECORD_IS_32BIT], 0	;@01FEE
 	je	@@10	;@01FF3
 	mov	dx, word ptr [si]	;@01FF5
 	mov	word ptr [bp+RF_DISP_HIGH], dx	;@01FF7
 	add	si, 2	;@01FFA
 endif
+endif
+ifndef	TC101
 	jmp	short @@10	;@01FFD
 @@4:	test	ah, 4	;@01FFF
 	jne	@@5	;@02002
 	mov	dx, word ptr [si]	;@02004
 	mov	word ptr [bp+RF_DISP_LOW], dx	;@02006
 	add	si, 2	;@02009
+endif
 ifndef	IDE
+ifndef	TC101
 	cmp	word ptr ds:[RECORD_IS_32BIT], 0	;@0200C
 	je	@@5	;@02011
 	mov	dx, word ptr [si]	;@02013
 	mov	word ptr [bp+RF_DISP_HIGH], dx	;@02015
 	add	si, 2	;@02018
 endif
+endif
+ifndef	TC101
 @@5:	mov	bl, ah	;@0201B
 	and	bx, 3	;@0201D
 	mov	ah, byte ptr [bx+TARGET_THREAD_METHOD]	;@02020
@@ -1795,19 +2033,25 @@ endif
 @@11:	cmp	dh, 0Ch	;@02063
 	JFAR	je, jne, @@19	;@02066
 	cmp	dh, 14h	;@02068
+endif
 ifdef	IDE
 	jne	@@21	;+1033
 else
+ifndef	TC101
 	je	@@19	;@0206B
+endif
 endif
 ifdef	IDE
 	jmp	near ptr @@19	;+1035
 else
+ifndef	TC101
 	jmp	short @@20	;@0206D
+endif
 endif
 ifdef	IDE
 @@21:	jmp	near ptr @@20	;+1038
 endif
+ifndef	TC101
 @@12:	cmp	ah, 2	;@0206F
 	JFAR	jne, je, @@20	;@02072
 	dec	bx	;@02074
@@ -1865,6 +2109,7 @@ endif
 	mov	sp, bp	;@020E3
 	pop	bp	;@020E5
 	ret	;@020E6
+endif
 ; P1_FIXUPP_NE: pass 1, FIXUPP for new-EXE output (from FIXUPP1): THREAD subrecords go to
 ; the thread tables (TARGET_/FRAME_THREAD_METHOD/INDEX); each FIXUP subrecord goes to READ_FIXDAT,
 ; which counts its relocations in CX (times the LIDATA repeats, LIDATA_REPEAT_COUNT) and records
@@ -1876,10 +2121,13 @@ endif
 ifdef	IDE
 P1_FIXUPP_NE:
 else
+ifndef	TC101
 P1_FIXUPP_NE:	mov	ax, word ptr ds:[DATA_RECORD_32BIT]	;@020E7
 	shl	ax, 1	;@020EA
 	mov	word ptr ds:[DISP_EXTRA_BYTES], ax	;@020EC
 endif
+endif
+ifndef	TC101
 	xor	cx, cx	;@020EF
 	jmp	@@8	;@020F1
 @@1:	cbw	;@020F4
@@ -1943,10 +2191,14 @@ endif
 	call	LIDATA_REPEAT_COUNT	;@02177
 	dec	ax	;@0217A
 	add	cx, ax	;@0217B
+endif
 ifndef	IDE
+ifndef	TC101
 	jae	@@8	;@0217D
 	jmp	RELOC_TABLE_OVERFLOW	;@0217F
 endif
+endif
+ifndef	TC101
 @@8:	cmp	si, word ptr ds:[RECORD_END]	;@02182
 	jae	@@9	;@02186
 	jmp	@@7	;@02188
@@ -1969,6 +2221,7 @@ endif
 	LOADTAB	es, <COMMUNAL_LIST_SEG>	;@021BF
 	add	word ptr es:[bx+CM_RELOC_COUNT], cx	;@021C3
 @@12:	jmp	LEAVE_REST_OF_RECORD	;@021C7
+endif
 ; LEDATA1: pass 1, LEDATA (A0h).
 LEDATA1:	sub	bx, bx	;@021CA
 	add	bl, byte ptr [si]	;@021CC
@@ -1982,7 +2235,7 @@ LEDATA1:	sub	bx, bx	;@021CA
 	jg	@@2	;@021DD
 	dec	bx	;@021DF
 	xchg	ax, bx	;@021E0
-	mov	ah, 0Ah	;@021E1
+	mov	ah, size SEGMENT_ENTRY	;@021E1
 	mul	ah	;@021E3
 	xchg	ax, bx	;@021E5
 	add	bx, word ptr ds:[MODULE_SEGMENT_BASE]	;@021E6
@@ -2012,7 +2265,7 @@ LIDATA1:	mov	byte ptr ds:[DATA_RECORD_KIND], 1	;@0221A
 @@1:	inc	si	;@0222D
 	dec	bx	;@0222E
 	xchg	ax, bx	;@0222F
-	mov	ah, 0Ah	;@02230
+	mov	ah, size SEGMENT_ENTRY	;@02230
 	mul	ah	;@02232
 	xchg	ax, bx	;@02234
 	add	bx, word ptr ds:[MODULE_SEGMENT_BASE]	;@02235
@@ -2060,20 +2313,32 @@ LIBRARY_HEADER:	mov	ax, word ptr ds:[RECORD_END]	;@02276
 	mov	word ptr [di+FL_DICT_POS+2], ax	;@02294
 	xchg	ax, cx	;@02297
 	mov	byte ptr ds:[INPUT_IS_LIBRARY], 1	;@02298
+ifdef	TC101
+	mov	byte ptr ds:[MODULE_ORIGIN], 1	;~01AFC
+else
 	mov	byte ptr ds:[MODULE_ORIGIN], 2	;@0229D
 	cmp	byte ptr ds:[LINK_PHASE], 1	;@022A2
+endif
 ifdef	IDE
 	je	@@2	;+1290
 else
+ifndef	TC101
 	je	@@1	;@022A7
 endif
+endif
+ifndef	TC101
 	cmp	byte ptr ds:[LINK_PHASE], 4	;@022A9
+endif
 ifdef	IDE
 	je	@@2	;+1297
 else
+ifndef	TC101
 	je	@@1	;@022AE
 endif
+endif
+ifndef	TC101
 	dec	byte ptr ds:[MODULE_ORIGIN]	;@022B0
+endif
 @@1:
 ifndef	IDE
 	cmp	byte ptr ds:[NO_EXT_DICTIONARY], 0	;@022B4
@@ -2119,13 +2384,20 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	ja	@@4	;@022F7
 	dec	ax	;@022F9
 	nop	;@022FA
-	mov	ah, 0Ah	;@022FB
+	mov	ah, size SEGMENT_ENTRY	;@022FB
 	mul	ah	;@022FD
 	nop	;@022FF
 	add	ax, word ptr ds:[MODULE_SEGMENT_BASE]	;@02300
 	jmp	short @@5	;@02304
 @@4:	sub	ax, 63h	;@02306
 @@5:	mov	word ptr [bp+CC1_KIND], ax	;@02309
+ifdef	TC101
+	xor	dx, dx	;~01B59
+	lodsb	;~01B5B
+	mov	ah, 0	;~01B5C
+	cmp	al, 81h	;~01B5E
+	jb	@@25	;~01B60
+else
 	push	bx	;@0230C
 	xor	ax, ax	;@0230D
 	mov	dx, ax	;@0230F
@@ -2133,7 +2405,9 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	mov	bx, ax	;@02312
 	cmp	bl, 81h	;@02314
 	jb	@@8	;@02317
+endif
 	lodsw	;@02319
+ifndef	TC101
 	cmp	bl, 81h	;@0231A
 	je	@@8	;@0231D
 	xchg	ax, dx	;@0231F
@@ -2144,8 +2418,18 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 @@6:	lodsw	;@02328
 @@7:	xchg	ax, dx	;@02329
 @@8:	pop	bx	;@0232A
-	cmp	word ptr [bp+CC1_KIND], -2	;@0232B
+endif
+@@25:	cmp	word ptr [bp+CC1_KIND], -2	;@0232B
 	jne	@@12	;@0232F
+ifdef	TC101
+	xchg	dx, ax	;~01B69
+	lodsb	;~01B6A
+	mov	ah, 0	;~01B6B
+	cmp	al, 81h	;~01B6D
+	jb	@@26	;~01B6F
+	lodsw	;~01B71
+@@26:	mul	dx	;~01B72
+else
 	push	dx	;@02331
 	push	ax	;@02332
 	push	bx	;@02333
@@ -2169,6 +2453,7 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	pop	bx	;@02352
 	pop	cx	;@02353
 	call	far ptr F_LXMUL@	;@02354
+endif
 @@12:	mov	word ptr [bp+CC1_SIZE_LOW], ax	;@02359
 	mov	word ptr [bp+CC1_SIZE_HIGH], dx	;@0235C
 	pop	bx	;@0235F
@@ -2244,12 +2529,18 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	push	di	;@02415
 	mov	di, EXTERN_TABLE_LIMIT	;@02416
 	call	ALLOC_FROM_POOL	;@02419
+ifdef	TC101
+	jae	@@27	;~01C37
+else
 	jae	@@20	;@0241C
+endif
 	call	FAIL_POOL_FULL	;@0241E
 @@19:	xchg	word ptr ds:[EXTERN_TABLE_END], di	;@02421
+ifndef	TC101
 	RELOADTAB	es, <EXTERN_TABLE_SEG>	;+1419
 @@20:	mov	word ptr ds:[EXTERN_LIST_TAIL], di	;@02425
-	mov	word ptr es:[di], ax	;@02429
+endif
+@@27:	mov	word ptr es:[di], ax	;@02429
 	mov	word ptr ds:[LAST_EXTERN_NAME], bx	;@0242C
 	jmp	@@2	;@02430
 @@21:	mov	di, word ptr es:[bx]	;@02433
@@ -2275,10 +2566,23 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	jmp	@@15	;@0246B
 @@24:	push	si	;@0246E
 	push	di	;@0246F
+ifndef	TC101
 	mov	word ptr ds:[MESSAGE_IN_MODULE], 1	;@02470
+endif
 	mov	di, word ptr es:[di+SY_COMMUNAL_LIST]	;@02476
 	LOADTAB	es, <COMMUNAL_LIST_SEG>	;@0247A
 	push	word ptr es:[di+CM_MODULE]	;@0247E
+ifdef	TC101
+	push	bx	;~01C93
+	call	BEGIN_ERROR	;~01C94
+	pop	si	;~01C97
+	call	PUT_SYMBOL_NAME	;~01C98
+	call	PUT_INLINE	;~01C9B
+	db	11, ' in module '	;~01C9E
+	call	WRITE_NAME_OF_MODULE	;~01CAA
+	call	PUT_INLINE	;~01CAD
+	db	23, ' conflicts with module '	;~01CB0
+else
 	mov	si, bx	;@02482
 	mov	di, MESSAGE_NAME_1	;@02484
 	call	TAKE_NAME	;@02487
@@ -2289,7 +2593,11 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	shl	si, 1	;@02491
 	shl	si, 1	;@02493
 	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>	;@02495
+endif
 	pop	si	;@02499
+ifdef	TC101
+	call	PUT_OTHER_MODULE_NAME	;~01CC9
+else
 	mov	si, word ptr es:[si]	;@0249A
 	mov	di, MESSAGE_NAME_2	;@0249D
 	call	TAKE_NAME	;@024A0
@@ -2304,6 +2612,7 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	push	cx	;@024B5
 	mov	ax, M_CONFLICTS_WITH_MODULE	;@024B6
 	push	ax	;@024B9
+endif
 	call	WARNING	;@024BA
 	pop	di	;@024BD
 	pop	si	;@024BE

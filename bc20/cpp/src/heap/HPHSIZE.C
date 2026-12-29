@@ -5,8 +5,8 @@
 /* FREE_OWNER_TAG and the two handle queries, from three files of bcc
    (bc20/bcc/src/heap/HPOWNTAG.C, HPHSIZE.C and HPINBNK5.C), in BCC's order and kept as one source
    here, with "CPP.EXE:" at the differences. Role: far-memory heap: free an owner tag's blocks, and the size and bank of the
-   block behind a handle. HANDLE_BLOCK_SIZE and HANDLE_IS_DISCARDED are static and nothing in
-   CPP.EXE calls them; FREE_OWNER_TAG is called from INITPOOL.C. Compiler: Turbo C 2.01.
+   block behind a handle. Nothing in CPP.EXE calls HANDLE_BLOCK_SIZE and HANDLE_IS_DISCARDED (TLINK 3.01,
+   bc20/tlink, is linked with this same file and calls the second); FREE_OWNER_TAG is called from INITPOOL.C. Compiler: Turbo C 2.01.
    HANDLE_IS_DISCARDED reserves its 2-byte local with sub sp,2 where Borland C++ 2.0 writes dec sp;
    dec sp (BCC.EXE's own copy of the function has dec sp; dec sp). Turbo C 2.01 has no _loadds; a
    huge function without register variables gives the same prologue (push bp; mov bp,sp; sub sp,N;
@@ -69,7 +69,7 @@ static unsigned int huge pascal HANDLE_BLOCK_SIZE(unsigned int far *handle)
    its descriptor exists). */
 
 /* CPP.EXE: huge for BCC's _loadds (Turbo C 2.01: see the top of the file). */
-static unsigned int huge pascal HANDLE_IS_DISCARDED(unsigned int far *handle)
+unsigned int huge pascal HANDLE_IS_DISCARDED(unsigned int far *handle)
 {
     HeapNode near *node;
     /* CPP.EXE: bank 4 is the null bank (cmp ax,4). */

@@ -140,7 +140,7 @@ READ_PACKED_NUMBER:	lodsb	;@0455D
 READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	pop	es	;@04581
 	mov	di, MODULE_NAME	;@04582
-	mov	cx, 38h	;@04585
+	mov	cx, size MODULE_ENTRY	;@04585
 	mov	al, 0	;@04588
 	rep stosb	;@0458A
 	lds	si, dword ptr ds:[EXT_DICT_OFFSET]	;@0458C
@@ -235,6 +235,12 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 @@8:	push	si	;@0463B
 	push	es	;@0463C
 	pop	ds	;@0463D
+ifdef	TC101
+	mov	di, 18h	;~03BCE
+	push	di	;~03BD1
+	mov	di, 5BAh	;~03BD2
+	call	ALLOC_FROM_POOL	;~03BD5
+else
 	push	bx	;@0463E
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]	;@0463F
 	les	di, dword ptr [bx+PL_FREE]	;@04643
@@ -243,10 +249,13 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	jbe	@@9	;@0464B
 	call	POOL_ALLOC_CHAIN	;@0464D
 	pop	bx	;@04650
+endif
 	jae	@@10	;@04651
 	call	FAIL_POOL_FULL	;@04653
+ifndef	TC101
 @@9:	xchg	word ptr [bx+PL_FREE], di	;@04656
 	pop	bx	;@04659
+endif
 @@10:	mov	si, MODULE_NAME	;@0465A
 	mov	cx, 18h	;@0465D
 	shr	cx, 1	;@04660
@@ -339,7 +348,11 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	lodsb	;@046FC
 	and	ax, 3Fh	;@046FD
 	mov	cx, ax	;@04700
+ifdef	TC101
+	mov	di, 173h	;~03C85
+else
 	mov	di, 273h	;@04702
+endif
 	rep movsb	;@04705
 	and	bx, 7	;@04707
 	shl	bx, 1	;@0470A
@@ -350,7 +363,11 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	rep movsb	;@04716
 	push	es	;@04718
 	pop	ds	;@04719
+ifdef	TC101
+	mov	si, 172h	;~03C9D
+else
 	mov	si, 272h	;@0471A
+endif
 	mov	ax, di	;@0471D
 	sub	ax, si	;@0471F
 	dec	ax	;@04721
@@ -415,11 +432,15 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	mov	byte ptr es:[di+SD_ACBP], al	;@04795
 	test	al, 0E0h	;@04799
 	jne	@@24	;@0479B
+ifndef	TC101
 	mov	es, word ptr ds:[SEGMENT_TABLE_SEG]	;@0479D
-	pop	word ptr es:[di]	;@047A1
+endif
+	pop	word ptr es:[di+SG_FRAME]	;@047A1
 @@24:	pop	bx	;@047A4
 	pop	dx	;@047A5
+ifndef	TC101
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;@047A6
+endif
 	call	NUMBER_NAME_AND_CLASS	;@047AA
 	push	ds	;@047AD
 	pop	es	;@047AE
@@ -571,7 +592,7 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 	jne	@@44	;@048D2
 	dec	bx	;@048D4
 	xchg	ax, bx	;@048D5
-	mov	ah, 0Ah	;@048D6
+	mov	ah, size SEGMENT_ENTRY	;@048D6
 	mul	ah	;@048D8
 	xchg	ax, bx	;@048DA
 	add	bx, word ptr ds:[MODULE_SEGMENT_BASE]	;@048DB

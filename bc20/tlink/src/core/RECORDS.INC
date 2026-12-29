@@ -77,9 +77,11 @@ MD_OVERLOAD_COUNT	dw	?	; overload entries from COMENT EDh (P1_COMENT_ED, SUM_DEB
 MD_PARENT_COUNT	dw	?	; class parent list words from COMENT EDh (P1_COMENT_ED, SUM_DEBUG_COUNTS -> DEBUG_PARENTS_COUNT)
 MD_COMPILER_FLAGS	db	?	; first byte of COMENT EAh, bit 80h set by MODEND when scope classes exist (P1_COMENT_EA, SUM_DEBUG_COUNTS -> HAS_SCOPE_CLASSES)
 MD_COMPILER_INFO	db	?	; second byte of COMENT EAh, written with MD_COMPILER_FLAGS as a word to the debug module record (P1_COMENT_EA, P2_NEW_MODULE) (meaning inferred)
+ifndef	TC101
 MD_COVERAGE_SIZE	dw	?	; sizes summed from COMENT EEh (coverage offsets) (P1_COMENT_EE, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> DEBUG_COVERAGE_SIZE)
 MD_COVERAGE_COUNT	dw	?	; COMENT EEh records (coverage blocks) (P1_COMENT_EE, RESOLVE_COMMUNALS, SUM_DEBUG_COUNTS -> RECORD_DATA_SEGMENT)
 MD_UNUSED_36	dw	?	; cleared by THEADR, never read (meaning unknown)
+endif
 MODULE_ENTRY	ends
 
 ; COMMUNAL_REC: one module's definition of a communal (COMDEF) symbol, linked from SY_COMMUNAL_LIST.
@@ -131,6 +133,23 @@ PREDEFINED_NAME_REC	ends
 ; SEGMENT_ENTRY (same offset in both tables). Allocated cleared by ALLOCATE_SEGMENT (second ALLOC_FROM_POOL);
 ; filled by SEGDEF / READ_EXTENDED_DICTIONARY, and for made-up segments by ALLOCATE_COMMUNAL, MAKE_STUB_SEGMENTS,
 ; DEFINE_EXEINFO_SYMBOLS and PERFORM_LINK.
+ifdef	TC101
+; Turbo Link 3.01 has the two records in one, SEGMENT_ENTRY of 14h bytes, and one table: SEGDEF_TABLE_SEG is SEGMENT_TABLE_SEG.
+SEGMENT_ENTRY	struc
+SD_ACBP	db	?
+SG_MARK	db	?
+SD_NAME	dw	?
+SD_CLASS	dw	?
+SD_MODULE	dw	?
+SD_LENGTH	dw	?
+SD_LENGTH_HI	db	?
+SG_OFFSET	dw	?
+SG_OFFSET_HI	db	?
+SG_LEADER	dw	?
+SG_FRAME	dw	?
+SG_PUBLICS	dw	?
+SEGMENT_ENTRY	ends
+else
 SEGDEF_ENTRY	struc
 SD_NAME	dw	?	; name entry of the segment name (NUMBER_NAME_AND_CLASS bx; FIND_SEGMENT_BY_NAMES, COMPARE_SEGMENT_ORDER)
 SD_CLASS	dw	?	; name entry of the class name (NUMBER_NAME_AND_CLASS dx; SEGMENT_CLASS_KIND passes it to CLASS_KIND)
@@ -150,6 +169,7 @@ SG_OFFSET	dw	?	; offset of the segment in its frame, low word (ASSIGN_FRAMES); a
 SG_OFFSET_HI	db	?	; offset bits 16-23 (ASSIGN_FRAMES, FIXUP_OVERFLOW, SEGMENT_EXTENT); ASSIGN_FRAMES once reads +6/+8 as two words
 SG_MARK	db	?	; 1 = segment marked as used (MARK_BITMAP_SEGMENTS, RESOLVE_COMMUNALS); BUILD_DEBUG_SEGMENTS collects the marked ones
 SEGMENT_ENTRY	ends
+endif
 SG_GROUP_NAME	equ	SG_FRAME	; pass 1: name entry of the group (ADD_GROUP_SEGMENT, propagated by MAKE_STUB_SEGMENTS, looked up with GET_VALUE_OF_NAME in ASSIGN_FRAMES); FFFFh = no group
 SG_ABS_FRAME	equ	SG_FRAME	; absolute segment (align 0): its frame number from the SEGDEF (SEGDEF, READ_EXTENDED_DICTIONARY; DECODE_FIXUP, MAP_SEGMENT_LINE)
 SG_NEXT_COMBINED	equ	SG_LEADER	; before CHECK_SEGMENT_SIZE: next segment of the same name and class or the same group, list ends in FFFEh (LINK_COMBINED_SEGMENTS builds it, MAKE_STUB_SEGMENTS walks and clears it to FFFFh)
@@ -246,8 +266,10 @@ DSC_LINE_COUNT	dw	?	; line numbers in its LINNUM records (LINNUM), cf. MD_LINE_C
 DSC_SYMBOL_COUNT	dw	?	; symbols counted in its scopes (COUNT_DEBUG_SYMBOLS), cf. MD_SYMBOL_COUNT
 DSC_SCOPE_COUNT	dw	?	; E5h scope records naming it (E5_SCOPE_INDEX), cf. MD_SCOPE_COUNT
 DSC_CORREL_COUNT	dw	?	; LINNUM records for it, one correlation each (LINNUM), cf. MD_CORRELATIONS
+ifndef	TC101
 DSC_COVERAGE_SIZE	dw	?	; words of COMENT EEh coverage offsets (P1_COMENT_EE), cf. MD_COVERAGE_SIZE
 DSC_COVERAGE_COUNT	dw	?	; count of COMENT EEh records (P1_COMENT_EE), cf. MD_COVERAGE_COUNT
+endif
 DSC_DEBUG_KIND	db	?	; debug kind, set to 2 (line numbers) by LINNUM when 0, cf. MD_DEBUG_KIND
 DEBUG_SCOPE_ENTRY	ends
 

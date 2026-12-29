@@ -10,6 +10,8 @@ DGROUP		group	_DATA
 _DATA		segment word public 'DATA'
 		public	ACTIVE_HEAP
 ACTIVE_HEAP	label	byte
+ifndef	TC101	; TLINK 3.01 does not keep the environment segment here
 		dd	0
+endif
 _DATA		ends
 		end

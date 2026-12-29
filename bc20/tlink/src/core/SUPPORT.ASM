@@ -4,6 +4,7 @@
 	include	LINKER.INC
 
 CODE_BEGIN
+ifndef	TC101
 ; END_FAILED: the error exit: end the console output (a last line, WRITE_OUT_OUTPUT), close the map and
 ; output files (CLOSE_OUTPUT), delete the output file if one is named, and end TLINK with errorlevel 2
 ; (TERMINATE). Used after the usage screen (so /? also exits with 2), fatal messages (severity 4),
@@ -11,14 +12,19 @@ CODE_BEGIN
 END_FAILED:	mov	di, word ptr ds:[OUTPUT_POINTER]	;@087D0
 	call	END_LINE	;@087D4
 	call	WRITE_OUT_OUTPUT	;@087D7
+endif
 ifdef	IDE
 	mov	ax, 0FFFFh	;+761C
 	jmp	near ptr FINISH_LINK	;+761F
 else
+ifndef	TC101
 	call	CLOSE_OUTPUT	;@087DA
 	call	TERMINATE	;@087DD
 endif
+endif
+ifndef	TC101
 	ret	;@087E0
+endif
 ; READ_MORE_INPUT: move the CX bytes left at SI so that their whole kilobytes start at INPUT_BUFFER (the
 ; rest just before it), then read the file after them up to INPUT_BUFFER_SIZE bytes past INPUT_BUFFER (in a library
 ; not past its dictionary, LIBRARY_DICT_POS). Returns SI = the moved bytes, INPUT_BUFFER_END set;
@@ -80,6 +86,16 @@ READ_MORE_INPUT:	push	ax	;@087E1
 @@3:	call	CORRUPT_OBJECT	;@0885A
 ; CORRUPT_OBJECT: "Bad object file", fatal.
 CORRUPT_OBJECT:	push	ds	;@0885D
+ifdef	TC101
+	call	BEGIN_CONSOLE_COPY	;~073CD
+	pop	ds	;~073D0
+	call	PUT_INLINE	;~073D1
+	db	16, 'Bad object file '	;~073D4
+	call	WRITE_PATH_NAME	;~073E5
+	call	CLOSE_LINE	;~073E8
+	call	FATAL_INLINE	;~073EB
+	db	1, 0	;~073EE
+else
 	mov	ax, INPUT_FILE_NAME	;@0885E
 	push	ax	;@08861
 	mov	ax, 4	;@08862
@@ -87,6 +103,7 @@ CORRUPT_OBJECT:	push	ds	;@0885D
 	mov	ax, M_BAD_OBJECT_FILE	;@08866
 	push	ax	;@08869
 	call	FATAL	;@0886A
+endif
 ; SWAP_IMAGE_PAGE: read or write (AH = 3Fh/40h) the image page BX (index * 2 into IMAGE_PAGE_SEGS) at
 ; its own place in the output file (OUTPUT_FILE_HANDLE, offset BX * IMAGE_PAGE_SIZE/2); the last page only
 ; IMAGE_LAST_PAGE_BYTES. The output file is built in these 8 KB pages, which the heap may discard.
@@ -97,6 +114,9 @@ SWAP_IMAGE_PAGE:	xchg	bx, si	;@0886D
 	push	dx	;@08871
 	push	ds	;@08872
 	push	ax	;@08873
+ifdef	TC101
+	mov	ax, 4200h	;~073F7
+endif
 	mov	dx, si	;@08874
 	mov	cl, IMAGE_PAGE_SHIFT-9	;@08876
 	shl	dx, cl	;@08878
@@ -104,7 +124,9 @@ SWAP_IMAGE_PAGE:	xchg	bx, si	;@0886D
 	sub	cx, cx	;@0887C
 	xchg	dl, cl	;@0887E
 	mov	bx, word ptr ds:[OUTPUT_FILE_HANDLE]	;@08880
+ifndef	TC101
 	mov	ax, 4200h	;@08884
+endif
 ifdef	IDE
 	call	SEEK_FILE	;+76C9
 else
@@ -315,14 +337,21 @@ ADDRESS_TO_IMAGE_BYTE:	push	ax	;@0899E
 	add	ax, cx	;@089AD
 	adc	dl, dh	;@089AF
 	jmp	short LOCATE_IMAGE_BYTE	;@089B1
+ifdef	TC101
+COM_DATA_BELOW_ENTRY:	mov	si, offset S_COM_LOW_DATA	;~07536
+	jmp	COM_IMPOSSIBLE	;~07539
+S_COM_LOW_DATA	db	32, 'data below initial CS:IP defined'	;~0753C
+endif
 ; COM_DATA_BELOW_ENTRY: "Cannot generate COM file : data below initial CS:IP defined", fatal:
 ; image data below the start offset (COM_ENTRY_OFFSET).
 ifndef	IDE
+ifndef	TC101
 COM_DATA_BELOW_ENTRY:	xor	ax, ax	;@089B3
 	push	ax	;@089B5
 	mov	ax, M_COM_DATA_BELOW_IP	;@089B6
 	push	ax	;@089B9
 	call	FATAL	;@089BA
+endif
 endif
 ; LOCATE_IMAGE_BYTE_KEEP: LOCATE_IMAGE_BYTE, keeping AX, CX and DX (it pops them before returning).
 LOCATE_IMAGE_BYTE_KEEP:	push	ax	;@089BD
@@ -362,7 +391,11 @@ endif
 	mov	ax, word ptr [bx+IMAGE_PAGE_SEGS]	;@089D7
 	cmp	ah, 0FFh	;@089DB
 	je	@@5	;@089DE
+ifdef	TC101
+	cmp	ah, 10h	;~07580
+else
 	cmp	ax, 1000h	;@089E0
+endif
 	jb	@@2	;@089E3
 	mov	es, ax	;@089E5
 @@1:	mov	word ptr ds:[CURRENT_IMAGE_PAGE], bx	;@089E7
@@ -641,8 +674,10 @@ STORE_IMAGE:	push	bx	;@08B1D
 	je	@@4	;@08B3F
 @@2:	pop	cx	;@08B41
 	pop	bx	;@08B42
+ifndef	TC101
 	push	cs	;@08B43
 	pop	es	;@08B44
+endif
 	ret	;@08B45
 @@3:	push	cx	;@08B46
 	mov	cx, bx	;@08B47
@@ -688,20 +723,39 @@ HASH_BUFFERED_NAME:	push	di	;@08B66
 COPY_NAME_TO_BUFFER:	push	di	;@08B9A
 	push	bx	;@08B9B
 	mov	di, HASH_NAME_BUFFER+1	;@08B9C
+ifdef	TC101
+	xor	ah, ah	;~0773D
+endif
 	mov	cx, 40h	;@08B9F
 @@1:	lodsb	;@08BA2
+ifdef	TC101
+	cmp	al, 2Ch	;~07743
+	je	@@3	;~07745
+endif
 	or	al, al	;@08BA3
 	je	@@3	;@08BA5
+ifdef	TC101
+	or	cx, cx	;~0774B
+	je	@@2	;~0774D
+else
 	jcxz	@@2	;@08BA7
+endif
 	dec	cx	;@08BA9
 	stosb	;@08BAA
 @@2:	jmp	@@1	;@08BAB
 @@3:	sub	cx, 40h	;@08BAD
 	neg	cx	;@08BB0
 	mov	byte ptr es:[HASH_NAME_BUFFER], cl	;@08BB2
+ifdef	TC101
+	xor	ax, ax	;~0775D
+endif
 	pop	bx	;@08BB7
 	pop	di	;@08BB8
 	ret	;@08BB9
+ifdef	TC101
+STOP_OVERLAYS:	push	ax	;~07762
+	push	cx	;~07763
+else
 ; STOP_OVERLAYS: turn the overlay option off: OVERLAY_OPTION_ON = 0 and the table of noted
 ; overlay class names emptied (NAME_WORD_TABLE_END = 0). PERFORM_LINK calls it before each PROCESS_FILE_LIST;
 ; the /o- marker in a file list calls it too (FILE_LIST_OPTION kind 2).
@@ -725,27 +779,79 @@ ADD_UNIQUE_WORD:	push	ds	;@08BCE
 	je	@@4	;@08BE1
 	loop	@@1	;@08BE3
 @@2:	mov	di, 2	;@08BE5
+endif
 	push	di	;@08BE8
+ifdef	TC101
+	mov	es, word ptr TABLES_SEGMENT	;~07765
+	mov	word ptr es:[OVERLAY_OPTION_ON], 0	;~0776A
+	mov	di, NAME_WORDS	;~07771
+	xor	ax, ax	;~07774
+	dec	ax	;~07776
+	mov	cx, 80h	;~07777
+	shr	cx, 1	;~0777A
+	rep stosw	;~0777C
+	pop	di	;~0777E
+	pop	cx	;~0777F
+	pop	ax	;~07780
+else
 	mov	di, NAME_WORD_TABLE_END-2	;@08BE9
 	call	ALLOC_FROM_POOL	;@08BEC
 	jae	@@3	;@08BEF
 	call	FAIL_POOL_FULL	;@08BF1
 @@3:	mov	word ptr es:[di], ax	;@08BF4
 @@4:	pop	ds	;@08BF7
+endif
 	ret	;@08BF8
 ; NOTE_NAME: the zero-ended name at SI+2: copied, hashed and kept in the word table NAME_WORD_TABLE_SEG
 ; (FFFEh for an empty name).
 NOTE_NAME:	push	si	;@08BF9
 	inc	si	;@08BFA
 	inc	si	;@08BFB
+ifdef	TC101
+	mov	es, word ptr TABLES_SEGMENT	;~07785
+	mov	di, NAME_WORDS	;~0778A
+	xor	ax, ax	;~0778D
+	dec	ax	;~0778F
+	mov	cx, 80h	;~07790
+	shr	cx, 1	;~07793
+	repne scasw	;~07795
+	jb	@@5	;~07797
+	jne	@@5	;~07799
+	dec	di	;~0779B
+	dec	di	;~0779C
+	cmp	byte ptr [si], 0	;~0779D
+	jne	@@2	;~077A0
+	mov	word ptr es:[di], 0FFFEh	;~077A2
+	jmp	short @@4	;~077A7
+@@2:	cmp	di, NAME_WORDS_END	;~077A9
+	jb	@@3	;~077AD
+	jmp	short @@4	;~077AF
+else
 	mov	ax, 0FFFEh	;@08BFC
 	cmp	byte ptr [si], 0	;@08BFF
 	je	@@1	;@08C02
-	call	COPY_NAME_TO_BUFFER	;@08C04
+endif
+@@3:	call	COPY_NAME_TO_BUFFER	;@08C04
+ifdef	TC101
+	push	ax	;~077B4
+endif
 	call	HASH_BUFFERED_NAME	;@08C07
+ifdef	TC101
+	mov	word ptr es:[di], ax	;~077B8
+	inc	di	;~077BB
+	inc	di	;~077BC
+	pop	ax	;~077BD
+	or	ax, ax	;~077BE
+	jne	@@2	;~077C0
+else
 @@1:	call	ADD_UNIQUE_WORD	;@08C0A
-	pop	si	;@08C0D
+endif
+@@4:	pop	si	;@08C0D
 	ret	;@08C0E
+ifdef	TC101
+@@5:	call	FATAL_INLINE	;~077C4
+	db	35, 'Number of overlay classes exceeded.'	;~077C7
+endif
 ; FILE_LIST_OPTION: if the file list entry at SI is an option marker (FFh, a kind byte, then
 ; text), act on it and return carry set with SI = the next entry; else return carry clear.
 ; Kind 1 (/o): for NE output only warn once "Overlays ignored"; else set OVERLAY_OPTION_ON and
@@ -759,17 +865,26 @@ FILE_LIST_OPTION:	push	bx	;@08C0F
 	lds	bx, dword ptr es:[DATA_SEGMENT_PTR]	;@08C17
 	mov	ds, word ptr [bx]	;@08C1C
 	cmp	byte ptr [si], 0FFh	;@08C1E
+ifdef	TC101
+	jne	@@11	;~077FD
+else
 	je	@@1	;@08C21
 	jmp	@@11	;@08C23
+endif
 @@1:	mov	al, byte ptr [si+1]	;@08C26
 	cmp	al, 1	;@08C29
+ifdef	TC101
+	je	@@4	;~07804
+else
 	je	@@2	;@08C2B
+endif
 	cmp	al, 2	;@08C2D
 	je	@@6	;@08C2F
 	cmp	al, 3	;@08C31
 	je	@@7	;@08C33
 	cmp	al, 4	;@08C35
 	je	@@8	;@08C37
+ifndef	TC101
 	call	END_FAILED	;@08C39
 @@2:	cmp	byte ptr es:[NEW_EXE_OUTPUT], 1	;@08C3C
 	jne	@@4	;@08C42
@@ -787,9 +902,11 @@ FILE_LIST_OPTION:	push	bx	;@08C0F
 	mov	ds, word ptr [bx]	;@08C67
 	pop	si	;@08C69
 @@3:	jmp	short @@10	;@08C6A
+endif
 @@4:	xor	ah, ah	;@08C6C
 	mov	word ptr es:[OVERLAY_OPTION_ON], ax	;@08C6E
 	mov	byte ptr es:[OVERLAYS_PRESENT], 1	;@08C72
+ifndef	TC101
 	cmp	word ptr es:[NAME_WORD_TABLE_SEG], -1	;@08C78
 	jne	@@5	;@08C7E
 	push	es	;@08C80
@@ -801,6 +918,7 @@ FILE_LIST_OPTION:	push	bx	;@08C0F
 	mov	es, word ptr TABLES_SEGMENT	;@08C8A
 	lds	bx, dword ptr es:[DATA_SEGMENT_PTR]	;@08C8F
 	mov	ds, word ptr [bx]	;@08C94
+endif
 @@5:	call	NOTE_NAME	;@08C96
 	jmp	short @@10	;@08C99
 @@6:	call	STOP_OVERLAYS	;@08C9B
@@ -861,19 +979,33 @@ TEST_DEBUG_ENTRIES:	push	si	;@08CE9
 	ret	;@08D02
 ; PROCESS_FILE_LIST frame: push bp / mov bp,sp / sub sp,80h; no arguments.
 PF_PATH_BUFFER	equ	-80h	; 80h-byte buffer: the file found along the LIB search paths (SCAN_PATHS), copied to INPUT_FILE_NAME
+ifdef	TC101
+PROCESS_FILE_LIST:
+else
 ; PROCESS_FILE_LIST: run the current pass ([PASS_RECORD_TABLE]: PASS1_RECORDS or PASS2_RECORDS) over the
 ; files of the list at SI: each object module, and each needed module of a library.  PERFORM_LINK
 ; calls it for the object files, then for the libraries, in each pass.
 PROCESS_FILE_LIST:	push	bp	;@08D03
 	mov	bp, sp	;@08D04
 	sub	sp, 80h	;@08D06
+endif
 @@1:	and	si, si	;@08D0A
 	jne	@@2	;@08D0C
+ifdef	TC101
+	jmp	@@24	;~0788F
+else
 	jmp	@@23	;@08D0E
+endif
 @@2:	add	si, 2	;@08D11
 	call	FILE_LIST_OPTION	;@08D14
+ifdef	TC101
+	jb	PROCESS_FILE_LIST	;~07898
+	mov	word ptr ds:[FILE_CACHING_ENABLED+2], si	;~0789A
+else
 	jb	@@1	;@08D17
+endif
 	push	si	;@08D19
+ifndef	TC101
 	push	ds	;@08D1A
 	mov	bx, INPUT_FILE_NAME	;@08D1B
 	push	bx	;@08D1E
@@ -882,11 +1014,15 @@ PROCESS_FILE_LIST:	push	bp	;@08D03
 	push	si	;@08D26
 	OUTCALL	STRING_COPY	;@08D27
 	cmp	word ptr ds:[LIB_SEARCH_PATHS], 0	;@08D2C
+endif
 ifdef	IDE
 	je	@@25	;+7D64
 else
+ifndef	TC101
 	je	@@4	;@08D31
 endif
+endif
+ifndef	TC101
 	cmp	byte ptr ds:[LINK_PHASE], 1	;@08D33
 	je	@@3	;@08D38
 	cmp	byte ptr ds:[LINK_PHASE], 4	;@08D3A
@@ -895,11 +1031,15 @@ endif
 	cmp	ax, 3043h	;@08D44
 	je	@@3	;@08D47
 	cmp	ax, 3063h	;@08D49
+endif
 ifdef	IDE
 	jne	@@25	;+7D7F
 else
+ifndef	TC101
 	jne	@@4	;@08D4C
 endif
+endif
+ifndef	TC101
 @@3:	push	ds	;@08D4E
 	pop	es	;@08D4F
 	mov	di, INPUT_FILE_NAME	;@08D50
@@ -909,20 +1049,28 @@ endif
 	mov	cx, ax	;@08D5A
 	mov	al, 5Ch	;@08D5C
 	repne scasb	;@08D5E
+endif
 ifdef	IDE
 	je	@@25	;+7DA4
 else
+ifndef	TC101
 	je	@@4	;@08D60
 endif
+endif
+ifndef	TC101
 	push	ds	;@08D62
 	mov	ax, INPUT_FILE_NAME	;@08D63
 	push	ax	;@08D66
 	call	LOCATE_FILE	;@08D67
+endif
 ifdef	IDE
 	jae	@@25	;+7DAE
 else
+ifndef	TC101
 	jae	@@4	;@08D6A
 endif
+endif
+ifndef	TC101
 	les	bx, dword ptr ds:[DATA_SEGMENT_PTR]	;@08D6C
 	push	word ptr es:[bx]	;@08D70
 	mov	ax, word ptr ds:[LIB_SEARCH_PATHS]	;@08D73
@@ -936,11 +1084,15 @@ endif
 	mov	ax, 80h	;@08D81
 	push	ax	;@08D84
 	call	SCAN_PATHS	;@08D85
+endif
 ifdef	IDE
 	jb	@@25	;+7DCC
 else
+ifndef	TC101
 	jb	@@4	;@08D88
 endif
+endif
+ifndef	TC101
 	mov	di, INPUT_FILE_NAME	;@08D8A
 	push	ds	;@08D8D
 	pop	es	;@08D8E
@@ -950,6 +1102,7 @@ endif
 	mov	cx, 80h	;@08D94
 	rep movsb	;@08D97
 	mov	ds, word ptr TABLES_SEGMENT	;@08D99
+endif
 ifdef	IDE
 @@25:	call	UPDATE_STATUS	;+7DE2
 endif
@@ -977,8 +1130,15 @@ endif
 ifndef	IDE
 	cmp	byte ptr ds:[LINK_PHASE], 1	;@08DBF
 	jne	@@6	;@08DC4
+ifdef	TC101
+	mov	dx, word ptr ds:[FILE_CACHING_ENABLED+2]	;~078C7
+	lds	si, dword ptr ds:[DATA_SEGMENT_PTR]	;~078CB
+	mov	ds, word ptr [si]	;~078CF
 endif
+endif
+ifndef	TC101
 	mov	dx, INPUT_FILE_NAME	;@08DC6
+endif
 ifdef	IDE
 	push	ds	;+7E06
 	pop	es	;+7E07
@@ -986,10 +1146,20 @@ ifdef	IDE
 	xor	ax, ax	;+7E0B
 else
 	call	FILE_SIZE	;@08DC9
+ifdef	TC101
+	pop	ds	;~078D4
+	push	ds	;~078D5
+endif
 	mov	word ptr ds:[LIBRARY_FILE_SIZE], ax	;@08DCC
 	mov	word ptr ds:[LIBRARY_FILE_SIZE+2], dx	;@08DCF
 @@6:	mov	ax, 3D00h	;@08DD3
+ifdef	TC101
+	mov	dx, word ptr ds:[FILE_CACHING_ENABLED+2]	;~078E0
+	lds	si, dword ptr ds:[DATA_SEGMENT_PTR]	;~078E4
+	mov	ds, word ptr [si]	;~078E8
+else
 	mov	dx, INPUT_FILE_NAME	;@08DD6
+endif
 endif
 	call	OPEN_INPUT	;@08DD9
 	pop	ds	;@08DDC
@@ -1049,7 +1219,11 @@ ifdef	IDE
 	call	CORRUPT_OBJECT	;+7E47
 else
 ifndef	TLINKX
+ifdef	TC101
+@@11:	call	KEEP_FILE_IN_HEAP	;~0794F
+else
 	call	@@24	;@08E3E
+endif
 endif
 endif
 ifdef	IDE
@@ -1059,6 +1233,9 @@ ifndef	TLINKX
 	jmp	@@19	;@08E41
 endif
 @@12:	call	CORRUPT_OBJECT	;@08E44
+ifdef	TC101
+@@24:	ret	;~07958
+endif
 endif
 @@13:	mov	si, word ptr ds:[CURRENT_LIBRARY_ENTRY]	;@08E47
 ifndef	IDE
@@ -1131,7 +1308,13 @@ else
 endif
 	jmp	short @@17	;@08ED0
 @@16:	push	ds	;@08ED2
+ifdef	TC101
+	mov	dx, word ptr ds:[FILE_CACHING_ENABLED+2]	;~079E5
+	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]	;~079E9
+	mov	ds, word ptr [bx]	;~079ED
+else
 	mov	dx, INPUT_FILE_NAME	;@08ED3
+endif
 ifdef	IDE
 	push	ds	;+7E80
 	pop	es	;+7E81
@@ -1166,9 +1349,15 @@ endif
 	adc	word ptr ds:[FILE_READ_POS+2], 0	;@08EFA
 	add	dx, ax	;@08EFF
 	mov	word ptr ds:[INPUT_BUFFER_END], dx	;@08F01
+ifndef	TC101
 @@19:	push	bp	;@08F05
 	call	READ_MODULE	;@08F06
+else
+@@19:	call	READ_MODULE	;~07A1E
+endif
+ifndef	TC101
 	pop	bp	;@08F09
+endif
 	mov	bx, word ptr ds:[INPUT_FILE_HANDLE]	;@08F0A
 	mov	si, word ptr ds:[CURRENT_LIBRARY_ENTRY]	;@08F0E
 	cmp	byte ptr ds:[PASS_TWO_FLAG], 1	;@08F12
@@ -1231,10 +1420,14 @@ endif
 	mov	es, word ptr es:[si]	;@08F52
 	pop	si	;@08F55
 	mov	si, word ptr es:[si-2]	;@08F56
+ifdef	TC101
+	jmp	PROCESS_FILE_LIST	;~07A71
+else
 	jmp	@@1	;@08F5A
 @@23:	mov	sp, bp	;@08F5D
 	pop	bp	;@08F5F
 	ret	;@08F60
+endif
 ; HEAP_CALLBACK_PTR, HEAP_CALLBACK: the far routine the heap calls back (retf 8): for request 1,
 ; it clears MODULE_CACHE_ENABLED and the file's FL_CACHED; it returns 1.
 ifdef	IDE
@@ -1272,6 +1465,9 @@ TOUCH_HEAP_BLOCK:	cmp	word ptr [si], 1000h	;+7F06
 else
 ifndef	TLINKX
 HEAP_CALLBACK_PTR	dd	HEAP_CALLBACK	;@08F61
+ifdef	TC101
+KEEP_FILE_IN_HEAP:
+endif
 @@24:	push	si	;@08F65
 	push	di	;@08F66
 	push	ax	;@08F67
@@ -1350,22 +1546,38 @@ endif
 ; When there is none (the next entry's page is not higher, or the module pools end) it sets
 ; CURRENT_MODULE and returns, which ends this library.
 GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]	;@09003
+ifdef	TC101
+	mov	bp, word ptr ds:[CURRENT_MODULE_NUMBER]	;~07B1A
+	sub	bp, 18h	;~07B1E
+else
 	push	si	;@09007
 	mov	si, MODULE_POOLS	;@09008
 	push	si	;@0900B
 	mov	si, word ptr [si+PL_FREE]	;@0900C
 	sub	si, 18h	;@0900F
+endif
 @@1:	mov	bl, byte ptr es:[di+MD_DEBUG_KIND]	;@09012
 	mov	bh, 0	;@09016
 	add	di, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@09018
+ifdef	TC101
+	cmp	di, bp	;~07B2C
+	jae	@@6	;~07B2E
+else
 	cmp	di, si	;@0901D
 	jae	@@4	;@0901F
+endif
 @@2:	cmp	dx, word ptr es:[di+MD_LIBRARY_PAGE]	;@09021
+ifdef	TC101
+	jae	@@6	;~07B34
+else
 	jae	@@5	;@09025
+endif
 	cmp	word ptr es:[di+MD_LINK_ORDER], 2	;@09027
 	jb	@@1	;@0902C
+ifndef	TC101
 	add	sp, 2	;@0902E
 	pop	si	;@09031
+endif
 	mov	word ptr ds:[CURRENT_MODULE], di	;@09032
 	mov	ax, word ptr es:[di+MD_LIBRARY_PAGE]	;@09036
 	mul	word ptr ds:[LIBRARY_PAGE_SIZE]	;@0903A
@@ -1378,6 +1590,7 @@ GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]	;@09003
 	sub	ax, word ptr ds:[BUFFER_FILE_POS]	;@0904F
 	add	si, ax	;@09053
 	jmp	NEXT_RECORD	;@09055
+ifndef	TC101
 @@4:	pop	si	;@09058
 	cmp	si, MODULE_POOL2_FREE-2	;@09059
 	ja	@@6	;@0905D
@@ -1393,8 +1606,11 @@ GO_TO_NEXT_LINKED_MODULE:	mov	dx, word ptr es:[di+MD_LIBRARY_PAGE]	;@09003
 	pop	di	;@09074
 	jmp	@@2	;@09075
 @@5:	add	sp, 2	;@09077
+endif
 @@6:	mov	word ptr ds:[CURRENT_MODULE], di	;@0907A
+ifndef	TC101
 	pop	si	;@0907E
+endif
 	ret	;@0907F
 @@7:	mov	cx, ax	;@09080
 	and	ax, 0FC00h	;@09082
@@ -1436,10 +1652,24 @@ endif
 	pop	si	;@090DE
 	add	si, INPUT_BUFFER	;@090DF
 	jmp	NEXT_RECORD	;@090E3
+ifdef	TC101
+BEGIN_ERROR:	call	BEGIN_CONSOLE_COPY	;~07BCE
+	mov	byte ptr ds:[EXIT_CODE], 1	;~07BD1
+	call	PUT_INLINE	;~07BD6
+	db	7, 'Error: '	;~07BD9
+	ret	;~07BE1
+BEGIN_WARNING:	call	BEGIN_CONSOLE_COPY	;~07BE2
+	call	PUT_INLINE	;~07BE5
+	db	9, 'Warning: '	;~07BE8
+	ret	;~07BF2
+endif
 ; WRITE_NAME_OF_MODULE: the current module's name ([MODULE_NAME]).
 WRITE_NAME_OF_MODULE:	mov	si, word ptr ds:[MODULE_NAME]	;@090E6
 	call	WRITE_ENTRYS_NAME	;@090EA
 	ret	;@090ED
+ifdef	TC101
+PUT_OTHER_MODULE_NAME:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~07BFB
+else
 ; PUT_OTHER_MODULE_NAME: WRITE_ENTRYS_NAME of the name (MD_NAME) of module entry SI (nothing calls
 ; this).
 PUT_OTHER_MODULE_NAME:	push	si	;@090EE
@@ -1449,10 +1679,14 @@ PUT_OTHER_MODULE_NAME:	push	si	;@090EE
 	shl	si, 1	;@090F6
 	LOADSEG	es, <si+MODULE_POOL_SEGMENTS>	;@090F8
 	pop	si	;@090FC
+endif
 	mov	si, word ptr es:[si]	;@090FD
 	call	WRITE_ENTRYS_NAME	;@09100
 	ret	;@09103
 ; CLOSE_LINE: end a message line and stop copying to the console.
+ifdef	TC101
+WARNING:
+endif
 CLOSE_LINE:	call END_LINE	;@09104
 	call	END_CONSOLE	;@09107
 	ret	;@0910A
@@ -1877,14 +2111,16 @@ FIND_EXTERNAL_LINK_ENTRY:	push	ax	;@093A1
 GET_FRAME:	push	si	;@093E8
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@093E9
 	mov	ax, word ptr es:[si+GE_NUMBER]	;@093ED
+ifndef	TC101
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@093F1
 	jne	@@2	;@093F6
+endif
 	cmp	byte ptr es:[si+GE_KIND], 3	;@093F8
 	jl	@@1	;@093FD
 	mov	si, word ptr es:[si+GE_FIRST_SEGMENT]	;@093FF
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@09403
 	mov	si, word ptr es:[si+SG_STUB_SEGMENT]	;@09407
-	mov	si, word ptr es:[si]	;@0940B
+	mov	si, word ptr es:[si+SG_FRAME]	;@0940B
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@0940E
 @@1:	mov	ax, word ptr es:[si+GE_PARAGRAPH]	;@09412
 @@2:	pop	si	;@09416
@@ -1892,13 +2128,20 @@ GET_FRAME:	push	si	;@093E8
 ; SYMBOL_IS_USED: carry when the symbol DI is defined in a linked module, or (Windows) is an
 ; import that was used.
 SYMBOL_IS_USED:	push	di	;@09418
+ifdef	TC101
+	test	byte ptr es:[di+SY_FLAGS], 2	;~07F14
+else
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@09419
 	je	@@1	;@0941E
 	test	byte ptr es:[di+SY_FLAGS], SYF_IMPORTED	;@09420
 	jne	@@5	;@09425
+endif
 @@1:	mov	di, word ptr es:[di+SY_MODULE]	;@09427
 	cmp	di, -1	;@0942B
 	je	@@3	;@0942E
+ifdef	TC101
+	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~07F22
+else
 	push	di	;@09430
 	and	di, 3	;@09431
 	shl	di, 1	;@09434
@@ -1906,6 +2149,7 @@ SYMBOL_IS_USED:	push	di	;@09418
 	shl	di, 1	;@09438
 	LOADSEG	es, <di+MODULE_POOL_SEGMENTS>	;@0943A
 	pop	di	;@0943E
+endif
 	cmp	word ptr es:[di+MD_LINK_ORDER], 2	;@0943F
 	jb	@@3	;@09444
 @@2:	stc	;@09446
@@ -1922,11 +2166,13 @@ SYMBOL_IS_USED:	push	di	;@09418
 	pop	di	;@0945A
 	sahf	;@0945B
 	ret	;@0945C
+ifndef	TC101
 @@5:	mov	di, word ptr es:[di+SY_IMPORT]	;@0945D
 	LOADTAB	es, <IMPORT_TABLE_SEG>	;@09461
 	cmp	word ptr es:[di+IMP_REFERENCED], 0	;@09465
 	jne	@@2	;@0946A
 	jmp	@@3	;@0946C
+endif
 ; CLOSE_CACHED_FILES: (OPEN_INPUT, too many open files) stop keeping input files open
 ; (FILE_CACHING_ENABLED = 0) and close the first one in the file table that is open; carry when
 ; there is none.
@@ -2103,6 +2349,7 @@ SEGMENT_CLASS_KIND:	push	si	;@09591
 ; PASCAL_TO_ASCIZ frame: push bp / mov bp,sp, no locals; ret 8, pascal. Callers push the destination then the source.
 P2A_SOURCE	equ	4	; argument: far pointer to the counted string
 P2A_DEST	equ	8	; argument: far pointer to the ASCIZ buffer
+ifndef	TC101
 ; PASCAL_TO_ASCIZ: copy a counted string ([bp+P2A_SOURCE]) to [bp+P2A_DEST] as an ASCIZ string.
 PASCAL_TO_ASCIZ:	push	bp	;@095A3
 	mov	bp, sp	;@095A4
@@ -2129,8 +2376,10 @@ PASCAL_TO_ASCIZ:	push	bp	;@095A3
 	mov	sp, bp	;@095C3
 	pop	bp	;@095C5
 	ret	8	;@095C6
+endif
 ; CLOSE_OUTPUT: close the map file and the output file.
 ifndef	IDE
+ifndef	TC101
 CLOSE_OUTPUT:	push	bx	;@095C9
 	mov	bx, word ptr ds:[MAP_FILE_HANDLE]	;@095CA
 	call	CLOSE_FILE	;@095CE
@@ -2138,9 +2387,11 @@ CLOSE_OUTPUT:	push	bx	;@095C9
 	call	CLOSE_FILE	;@095D5
 	pop	bx	;@095D8
 	ret	;@095D9
+endif
 ; TERMINATE frame: no frame in TERMINATE; its local subroutines @@2 and @@3 each have push bp / mov bp,sp and one argument.
 TRM_DELETE_NAME	equ	4	; @@2 argument: far pointer to the file name to delete (int 21h 41h); pushed
 TRM_EXIT_CODE	equ	4	; @@3 argument: exit code for int 21h 4Ch; pushed
+ifndef	TC101
 ; TERMINATE: (from END_FAILED, the error exit) delete the output file if an output name was given,
 ; give back EMS and extended memory (SHUTDOWN) and end TLINK with exit code 2.
 TERMINATE:	push	ds	;@095DA
@@ -2178,6 +2429,8 @@ TERMINATE:	push	ds	;@095DA
 	pop	bp	;@0961A
 	ret	2	;@0961B
 endif
+endif
+ifndef	TC101
 ; LINKER_FAULT: "Internal linker error" with a number.
 LINKER_FAULT:	push	ax	;@0961E
 	mov	ax, 2	;@0961F
@@ -2206,10 +2459,12 @@ SET_OUTPUT_EXT:	cmp	byte ptr ds:[OUTPUT_EXT_DEFAULTED], 1	;@0962A
 	mov	byte ptr es:[di-2], bl	;@0964F
 	pop	di	;@09653
 @@1:	ret	;@09654
+endif
 ; LOOK_UP_ENV_STRING frame: push bp / mov bp,sp, no locals; ret 0Ah. Caller FETCH_STUB_EXE pushes 5, 'PATH=', then the environment segment and 0.
 FES_ENVIRONMENT	equ	4	; argument: far pointer to the environment strings
 FES_NAME	equ	8	; argument: far pointer to the name looked for, e.g. 'PATH='
 FES_NAME_LENGTH	equ	0Ch	; argument: its length
+ifndef	TC101
 ; LOOK_UP_ENV_STRING: find [bp+FES_NAME] (length [bp+FES_NAME_LENGTH]) among the strings at [bp+FES_ENVIRONMENT].
 LOOK_UP_ENV_STRING:	push	bp	;@09655
 	mov	bp, sp	;@09656
@@ -2234,18 +2489,24 @@ LOOK_UP_ENV_STRING:	push	bp	;@09655
 	mov	sp, bp	;@09680
 	pop	bp	;@09682
 	ret	0Ah	;@09683
+endif
 ; FIND_PROGRAM_PATH: (DOS 3 and later) the path TLINK was run from, after the environment's
 ; strings, so that TLINK.CFG can be looked for in its directory.
 ifndef	IDE
+ifndef	TC101
 FIND_PROGRAM_PATH:	push	es	;@09686
 	push	cx	;@09687
 	push	di	;@09688
+endif
 ifdef	TLINKX
 	db	0BFh, 0A7h, 1	;=09394
 else
+ifndef	TC101
 	db	0BFh	;@09689
 	dw	DGROUP
 endif
+endif
+ifndef	TC101
 	mov es, di	;@0968C
 	mov	di, word ptr es:[DGROUP_ENV_SEGMENT]	;@0968E
 	mov	es, di	;@09693
@@ -2267,6 +2528,7 @@ endif
 	pop	es	;@096B3
 	ret	;@096B4
 endif
+endif
 ; SCAN_PATHS frame: push bp / mov bp,sp / sub sp,4; ret 0Eh. Callers push: path list (far), file name (far), buffer (far), buffer size. [bp-4] unused.
 TP_END_OF_LIST	equ	-2	; byte: 1 when the path list's terminating 0 was reached; written only, never tested
 TP_BUFFER_SIZE	equ	4	; argument: size of the buffer (80h)
@@ -2274,6 +2536,7 @@ TP_BUFFER	equ	6	; argument: far pointer to the buffer the full path is built in,
 TP_BUFFER_SEG	equ	8	; argument: segment half of TP_BUFFER, pushed for LOCATE_FILE and returned in DX
 TP_FILE_NAME	equ	0Ah	; argument: far pointer to the file name appended to each directory
 TP_PATH_LIST	equ	0Eh	; argument: far pointer to the ';'-separated directory list; its offset is advanced past each directory tried
+ifndef	TC101
 ; SCAN_PATHS: try each directory of a ';'-separated list in turn for a file.
 ; bug (read, not run): TP_END_OF_LIST is never tested, so when no directory has the file the search goes on with the
 ; strings behind the list: for PATH= the next variables of the environment, up to an empty string.
@@ -2327,11 +2590,13 @@ SCAN_PATHS:	push	bp	;@096B5
 	mov	sp, bp	;@09715
 	pop	bp	;@09717
 	ret	0Eh	;@09718
+endif
 ; LOCATE_FILE frame: push bp / mov bp,sp / sub sp,2Fh; ret 4. Callers push the file name's far pointer.
 SF_OLD_DTA_SEG	equ	-2	; segment of the DTA before the call (int 21h 2Fh), restored
 SF_OLD_DTA_OFF	equ	-4	; offset of the old DTA
 SF_DTA	equ	-2Fh	; 2Bh-byte DTA for find-first, on the stack
 SF_FILE_NAME	equ	4	; argument: far pointer to the ASCIZ file name
+ifndef	TC101
 ; LOCATE_FILE: find a file (int 21h find first, with a DTA of its own on the stack).
 LOCATE_FILE:	push	bp	;@0971B
 	mov	bp, sp	;@0971C
@@ -2402,5 +2667,6 @@ STORE_IMAGE_SIZE:	push	ax	;@09792
 	pop	bx	;@097A7
 	pop	ax	;@097A8
 	ret	;@097A9
+endif
 CODE_END
 	end

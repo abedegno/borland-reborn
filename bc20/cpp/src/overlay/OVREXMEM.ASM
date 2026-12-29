@@ -118,6 +118,8 @@ CODE2		segment byte public 'CODE'
 		public	REGISTER_FAR_CALLBACK
 		public	RESIZE_POOL_BLOCK
 		public	FIX_HEAP_NODE_LOW
+		public	HEAP_MODE_SET_BIT13	; these two for TLINK 3.01, which has this file too
+		public	HEAP_MODE_SET_BITS56
 		public	CALLBACK_TABLE_SEG
 		public	__OVRGROUP
 		public	CALLBACK_TABLE_PTR_SEG	; link: HEAPMAIN.C stores CS here
@@ -857,7 +859,8 @@ NODE_MODE_SHIM:
 ; 2BAE..2C07: far entries, each CHANGE_HEAP_NODE_MODE with one mode and mask.
 ; Mode bits are set where they are in mask; the ones in mask but not in mode are
 ; cleared.  1000h resizes, 8 and 10h fix the block at the low or high end.  Only
-; RESIZE_POOL_BLOCK and FIX_HEAP_NODE_LOW are public here; the other names are
+; RESIZE_POOL_BLOCK, FIX_HEAP_NODE_LOW, HEAP_MODE_SET_BIT13 and HEAP_MODE_SET_BITS56
+; are public here; the other names are
 ; BCCX's (bccx/OVREXMEM.ASM) and are local labels.
 RESIZE_POOL_BLOCK:			; (handle, size): resize
 		mov	dx, 1000h		; 2BAE
@@ -903,7 +906,7 @@ HEAP_MODE_SET_BIT6:			; (handle)
 		mov	dx, 40h		; 2BF4
 		mov	ax, dx		; 2BF7
 		jmp	NODE_MODE_SHIM		; 2BF9
-HEAP_MODE_SET_BITS5_6:			; (handle)
+HEAP_MODE_SET_BITS56:			; (handle)
 		mov	dx, 60h		; 2BFB
 		mov	ax, dx		; 2BFE
 		jmp	NODE_MODE_SHIM		; 2C00

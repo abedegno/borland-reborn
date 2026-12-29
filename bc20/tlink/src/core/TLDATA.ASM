@@ -20,6 +20,7 @@ TLDATA	segment para public 'CODE'
 else
 TLDATA	segment para public 'TLDATA'
 endif
+ifndef	TC101	; 3.01's messages are behind the calls that print them
 ; The messages, by number (the M_ equates of MESSAGES.INC): FATAL, ERROR and WARNING print them
 ; through MESSAGE_TEXT, which looks the number up in MESSAGE_TABLE.
 MSG_INTERNAL_UNDEFINED	db	'Internal undefined error', 0
@@ -168,16 +169,19 @@ endif
 ifdef	TLINKX
 	db	100h dup (0)	; the beginning of the stack	;=10550
 endif
+endif
 TLDATA	ends
 
 ifndef	IDE
 ifndef	TLINKX
 _STACK	segment para stack 'STACK'
+ifndef	TC101	; there ORDER.ASM has it
 	db	800h dup (0)	;@10AF0
+endif
 _STACK	ends
 
 TLBSS	segment para public 'BSS'
-TABLES_START	db	7AC0h dup (?)	;@117E0
+TABLES_START	db	TLBSS_SIZE dup (?)	;@117E0
 TLBSS	ends
 endif
 endif

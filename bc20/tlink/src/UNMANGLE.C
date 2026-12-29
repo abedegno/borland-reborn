@@ -18,6 +18,10 @@
    BC.EXE, the IDE, has this file too, for its debugger (segment 1333; see
    bc20/bc): medium model, a far call for UNMANGLE.
 
+   Turbo C++ 1.01's TLINK 3.01 (TC101) has an earlier version, built by Turbo C 2.0
+   with the same options: digits before a member's name are not skipped, the member
+   cannot be asked for alone, and nothing counts the use of the argument arena.
+
    Built by Borland C++ 2.0 in the compact model (near code, far data) with
    pascal calls and no optimisation; the stack is its own segment, so
    pointers into the argument arena are _ss pointers.  The string routines
@@ -44,6 +48,12 @@ typedef unsigned JUMP_BUFFER[10];
 #endif
 extern int far pascal SETJMP(JUMP_BUFFER far *buffer);
 extern void far pascal LONGJMP(JUMP_BUFFER far *buffer, int value);
+
+#ifdef TC101
+/* match: enums, since Turbo C 2.0 never keeps an enum in a register, and 1.01 has
+   the variables of these types on the stack */
+typedef enum { FALSE, TRUE } BOOL;
+#endif
 
 extern char cdecl _ctype[];	/* the character table (CTYPE.ASM) */
 #define IS_DIGIT(c)	(_ctype[(c) + 1] & 2)
@@ -220,11 +230,19 @@ compound:
 		register unsigned n;
 #else
 		register unsigned n;
+#ifdef TC101
+		BOOL is_function;
+#else
 		register int is_function;
+#endif
 #endif
 		/* a pointer or a reference: the type pointed to, then the
 		   declarator */
+#ifdef TC101
+		BOOL is_reference;
+#else
 		int is_reference;
+#endif
 		char is_const, is_volatile;
 		char far *t;
 
@@ -280,7 +298,11 @@ compound:
 			}
 		}
 	} else if (*s == 'a') {
+#ifdef TC101
+		register int n;
+#else
 		register unsigned n;
+#endif
 		/* an array: the element type, then the dimensions */
 		char dimensions[90];
 
@@ -335,8 +357,13 @@ compound:
 			*room = 0;
 		decode_arguments(&s, &d, room);
 		if (*s == '$') {
+#ifdef TC101
+			char returned[64];
+			char far *start;
+#else
 			char far *start;
 			char returned[64];
+#endif
 
 			s++;
 			start = d;
@@ -366,18 +393,29 @@ static void near pascal decode_arguments(char far * far *source,
 	register int k;
 	register int count;
 #else
+#ifdef TC101
+	register unsigned length;
+#else
 	register int count;
+#endif
 	register int k;
 #endif
 	char far *s;
 	char far *d;
 	unsigned room;
+#ifdef TC101
+	int count;
+	char _ss *arguments[36];
+#else
 	unsigned length;
+#endif
 	unsigned saved_room;
 	char _ss *saved_arena;
+#ifndef TC101
 	char far *start;
 	unsigned size;
 	char _ss *arguments[36];
+#endif
 
 	s = *source;
 	d = *destination;
@@ -417,6 +455,11 @@ static void near pascal decode_arguments(char far * far *source,
 				} else
 					LONGJMP(&failed, 1);
 			} else {
+#ifdef TC101
+				char far *start;
+				unsigned size;
+
+#endif
 				start = d;
 				decode_type(&s, &d, &room, 0);
 				size = STRING_LENGTH(start) + 1;
@@ -424,7 +467,9 @@ static void near pascal decode_arguments(char far * far *source,
 					arguments[count] = arena_next;
 					STRING_COPY(arena_next, start);
 					arena_next += size;
+#ifndef TC101		/* 1.01 never counts the arena's use, so it can overflow */
 					arena_room -= size;
+#endif
 				}
 			}
 			if (!IS_ALNUM(*s))
@@ -448,32 +493,46 @@ static void near pascal decode_arguments(char far * far *source,
 }
 
 /* what UNMANGLE returns: the kind of name */
-#define NAME_PLAIN		0	/* not mangled */
-#define NAME_FUNCTION		1
-#define NAME_CONSTRUCTOR	2
-#define NAME_DESTRUCTOR		3
-#define NAME_OPERATOR		4
-#define NAME_CONVERSION		5	/* a conversion operator */
-#define NAME_DATA		6	/* a member without arguments */
+enum name_kind {
+	NAME_PLAIN,		/* not mangled */
+	NAME_FUNCTION,
+	NAME_CONSTRUCTOR,
+	NAME_DESTRUCTOR,
+	NAME_OPERATOR,
+	NAME_CONVERSION,	/* a conversion operator */
+	NAME_DATA		/* a member without arguments */
+};
 
 /* Demangles `name' into buffer (size bytes; with a member's arguments when
    arguments is nonzero) and copies the class name to classname and the
    member name to member, either of which may be 0.  A name that does not
    start with '@' is copied as it is.  Returns the
    kind of name. */
+#ifdef TC101
+int far pascal UNMANGLE(char far *name, char far *buffer, int size,
+	char far *classname, char far *member, int arguments)
+{
+	register unsigned length;
+#else
 int far pascal UNMANGLE(char far *name, char far *buffer, register int size,
 	char far *classname, char far *member, int arguments)
 {
 	register int kind;
+#endif
 	char far *p;
 	char far *out;
 	char far *member_name;
 	char far *class_name;
+#ifndef TC101
 	unsigned length;
+#endif
 	unsigned room;
 	char is_const, is_volatile;
 	char arena_space[128];
 	char copy[64];
+#ifdef TC101
+	enum name_kind kind;
+#endif
 
 	if (name == 0)
 		return NAME_PLAIN;
@@ -506,8 +565,10 @@ cased:
 	if (*p == '@') {
 		*p++ = 0;
 		class_name = copy + 1;
+#ifndef TC101
 		while (IS_DIGIT(*p))
 			p++;
+#endif
 		member_name = p;
 		if (*p == '$' && (p[1] == 'b' || p[1] == 'o'))
 			p += 3;
@@ -539,11 +600,13 @@ named:
 	if (classname)
 		STRING_COPY(classname, class_name);
 	if (member) {
+#ifndef TC101
 		if (buffer == 0) {
 			out = member;
 			arguments = 0;
 			goto spell;
 		}
+#endif
 		STRING_COPY(member, member_name);
 	}
 	if (buffer == 0)
@@ -552,7 +615,9 @@ named:
 	room = size - 1;
 	if (SETJMP(&failed)) {
 overflow:
+#ifndef TC101
 		buffer[size - 4u] = 0;	/* room for "..." (match: unsigned 4) */
+#endif
 		STRING_APPEND(out, "...");
 		return kind;
 	}
@@ -566,7 +631,9 @@ overflow:
 		*out++ = ':';
 		room -= length + 2;
 	}
+#ifndef TC101
 spell:
+#endif
 	switch (kind) {
 	case NAME_DESTRUCTOR:
 		*out++ = '~';
@@ -593,8 +660,14 @@ spell:
 	}
 	if (!arguments)
 		return kind;
+#ifdef TC101
+	length = STRING_LENGTH(out);
+	out += length;
+	room = size - length - 1;	/* wrong when out is past buffer: the name before is not counted */
+#else
 	out += STRING_LENGTH(out);
 	room = buffer + size - out - 1;
+#endif
 	if (room < 0)
 		room = 0;
 	is_const = is_volatile = 0;

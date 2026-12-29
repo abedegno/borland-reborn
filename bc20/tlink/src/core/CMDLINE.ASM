@@ -45,9 +45,11 @@ GET_CHAR:	cmp	byte ptr ds:[PUSHED_BACK_CHAR], 0FFh	;@00360
 	jne	@@4	;@003B7
 	mov	word ptr ds:[RESPONSE_FILE_HANDLE], 0FFFFh	;@003B9
 	call	CLOSE_FILE	;@003BF
+ifndef	TC101
 	cmp	byte ptr ds:[CONFIG_FILE_STATE], 1	;@003C2
 	jne	@@3	;@003C7
 	dec	byte ptr ds:[CONFIG_FILE_STATE]	;@003C9
+endif
 @@3:	mov	al, 20h	;@003CD
 @@4:	pop	bx	;@003CF
 	pop	cx	;@003D0
@@ -63,8 +65,13 @@ GET_CHAR:	cmp	byte ptr ds:[PUSHED_BACK_CHAR], 0FFh	;@00360
 GET_HEX_DIGIT:	call	GET_CHAR	;@003DF
 	sub	al, 30h	;@003E2
 	cmp	al, 9	;@003E4
+ifdef	TC101
+	jbe	@@7	;~003BB
+else
 	jbe	@@1	;@003E6
+endif
 	sub	al, 27h	;@003E8
+ifndef	TC101
 @@1:	ret	;@003EA
 ; TEN: the word 10, GET_NUMBER's multiplier.
 TEN	db	0Ah, 0	;@003EB
@@ -100,6 +107,7 @@ GET_NUMBER:	xor	bx, bx	;@003ED
 	jmp	short @@7	;@0042B
 @@6:	cmp	bx, 0	;@0042D
 	jne	@@4	;@00430
+endif
 @@7:	ret	;@00432
 ; NEXT_CMDLINE_CHAR: the command-line lexer. Returns the next character in AL with its
 ; class in AH: 1 separator (carry set), 2 file-name character (ZF set), 3 end of field (',',
@@ -118,7 +126,11 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 	cmp	word ptr ds:[OVERLAY_TOKEN_PENDING], 0	;@00442
 	jne	@@10	;@00447
 	cmp	word ptr ds:[DEBUG_TOKEN_PENDING], 0	;@00449
+ifdef	TC101
+	jne	@@108	;~003DB
+else
 	jne	@@8	;@0044E
+endif
 	cmp	al, byte ptr ds:[SWITCH_CHAR]	;@00450
 	jne	@@2	;@00454
 	mov	ah, 1	;@00456
@@ -128,7 +140,11 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 	mov	ah, byte ptr cs:OPTION_CHAR_CLASS[bx]	;@0045F
 	cmp	ah, 0	;@00464
 	jne	@@3	;@00467
+ifdef	TC101
+	jmp	@@128	;~003F6
+else
 	jmp	@@81	;@00469
+endif
 @@3:	cmp	ah, 2	;@0046C
 	jae	@@4	;@0046F
 	jmp	@@21	;@00471
@@ -144,15 +160,24 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 @@7:	cmp	ah, 2	;@0048C
 	pop	bx	;@0048F
 	ret	;@00490
+ifndef	TC101
 @@8:	mov	byte ptr ds:[PUSHED_BACK_CHAR], ah	;@00491
-	mov	bx, word ptr ds:[DEBUG_TOKEN_PENDING]	;@00495
+endif
+@@108:	mov	bx, word ptr ds:[DEBUG_TOKEN_PENDING]	;@00495
 	cmp	bh, 0	;@00499
+ifdef	TC101
+	jne	@@109	;~00425
+else
 	jne	@@9	;@0049C
+endif
 	mov	al, bl	;@0049E
 	mov	ah, 2	;@004A0
 	mov	bh, 1	;@004A2
 	mov	word ptr ds:[DEBUG_TOKEN_PENDING], bx	;@004A4
 	jmp	@@7	;@004A8
+ifdef	TC101
+@@109:	mov	byte ptr ds:[PUSHED_BACK_CHAR], ah	;~00433
+endif
 @@9:	mov	ah, 1	;@004AA
 	mov	word ptr ds:[DEBUG_TOKEN_PENDING], 0	;@004AC
 	jmp	@@7	;@004B2
@@ -175,22 +200,40 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 	jne	@@13	;@004E6
 	mov	ah, 1	;@004E8
 	cmp	al, 29h	;@004EA
+ifdef	TC101
+	je	@@16	;~00479
+else
 	je	@@15	;@004EC
+endif
 	jmp	short @@14	;@004EE
 @@13:	cmp	ah, 1	;@004F0
+ifdef	TC101
+	je	@@16	;~00480
+else
 	je	@@15	;@004F3
+endif
 	cmp	ah, 3	;@004F5
+ifdef	TC101
+	je	@@16	;~00485
+else
 	je	@@15	;@004F8
+endif
 @@14:	mov	ah, 2	;@004FA
 	jmp	@@7	;@004FC
+ifndef	TC101
 @@15:	cmp	al, 2Bh	;@004FE
 	jne	@@16	;@00500
 	mov	byte ptr ds:[PUSHED_BACK_CHAR], al	;@00502
+endif
 @@16:	mov	word ptr ds:[OVERLAY_TOKEN_PENDING], 0	;@00505
 	jmp	@@7	;@0050B
 @@17:	cmp	al, 3Bh	;@0050E
+ifdef	TC101
+	jne	@@7	;~00495
+else
 	je	@@18	;@00510
 	jmp	@@7	;@00512
+endif
 @@18:	mov	byte ptr ds:[END_OF_INPUT], 1	;@00515
 	jmp	@@7	;@0051A
 @@19:	mov	byte ptr ds:[NAME_HAS_EXTENSION], 1	;@0051D
@@ -209,10 +252,14 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 	cmp	al, 2Bh	;@00546
 	je	@@26	;@00548
 	cmp	al, 0Ah	;@0054A
+ifdef	TC101
+	je	@@24	;~004CE
+else
 	je	@@23	;@0054C
 	jmp	@@7	;@0054E
 @@23:	cmp	byte ptr ds:[CONFIG_FILE_STATE], 1	;@00551
 	jne	@@24	;@00556
+endif
 	jmp	@@7	;@00558
 @@24:	cmp	byte ptr ds:[LINE_CONTINUED], 1	;@0055B
 	jne	@@25	;@00560
@@ -224,6 +271,15 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 	jmp	@@7	;@00571
 @@27:	call	GET_CHAR	;@00574
 	push	ax	;@00577
+ifdef	TC101
+	cmp	al, 6Fh	;~004F0
+	jne	@@110	;~004F2
+	jmp	@@92	;~004F4
+@@110:	cmp	al, 76h	;~004F7
+	jne	@@111	;~004F9
+	jmp	@@82	;~004FB
+@@111:	cmp	al, 79h	;~004FE
+else
 	mov	byte ptr ds:[LINE_CONTINUED], 0	;@00578
 	cmp	ah, 6Fh	;@0057D
 	jne	@@28	;@00580
@@ -253,8 +309,13 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 	jne	@@36	;@005C0
 	jmp	@@101	;@005C2
 @@36:	cmp	ah, 41h	;@005C5
+endif
 	jne	@@37	;@005C8
+ifdef	TC101
+	jmp	@@66	;~00502
+else
 	jmp	@@105	;@005CA
+endif
 @@37:	call	GET_CHAR	;@005CD
 	xor	bh, bh	;@005D0
 	mov	bl, al	;@005D2
@@ -264,6 +325,29 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 	pop	cx	;@005DF
 	xor	ax, ax	;@005E0
 	mov	bx, 1	;@005E2
+ifdef	TC101
+	cmp	cl, 67h	;~0051D
+	jne	@@112	;~00520
+	jmp	@@126	;~00522
+@@112:	cmp	cl, 6Dh	;~00525
+	jne	@@113	;~00528
+	jmp	@@54	;~0052A
+@@113:	cmp	cl, 76h	;~0052D
+	je	@@49	;~00530
+	cmp	cl, 63h	;~00532
+	je	@@50	;~00535
+	cmp	cl, 69h	;~00537
+	je	@@51	;~0053A
+	cmp	cl, 6Ch	;~0053C
+	je	@@52	;~0053F
+	cmp	cl, 78h	;~00541
+	je	@@53	;~00544
+	cmp	cl, 73h	;~00546
+	jne	@@114	;~00549
+	db	0E9h	;~0054B
+	dw	@@55-$-2	; jmp near ptr: TASM would make it short
+@@114:	cmp	cl, 64h	;~0054E
+else
 	cmp	ch, 6Dh	;@005E5
 	jne	@@38	;@005E8
 	jmp	@@54	;@005EA
@@ -279,17 +363,27 @@ NEXT_CMDLINE_CHAR:	push	bx	;@00433
 	je	@@53	;@00604
 	cmp	ch, 73h	;@00606
 	jne	@@39	;@00609
+endif
 ifdef	TLINKX
 	db	0E9h	;=005EB
 	dw	@@55-$-2	; jmp near ptr @@54: a near jump TASM's one pass would make short + nop
 else
+ifndef	TC101
 	jmp	@@55	;@0060B
 endif
+endif
+ifndef	TC101
 @@39:	cmp	ch, 64h	;@0060E
 	jne	@@40	;@00611
 	jmp	@@56	;@00613
+endif
 ifdef	TLINKX
 @@40:	cmp	ch, 33h	;=005F6
+else
+ifdef	TC101
+	jne	@@115	;~00551
+	jmp	@@56	;~00553
+@@115:	cmp	cl, 62h	;~00556
 else
 @@40:
 	cmp	ch, 62h	;@00616
@@ -297,6 +391,30 @@ else
 	jmp	@@57	;@0061B
 @@41:	cmp	ch, 33h	;@0061E
 endif
+endif
+ifdef	TC101
+	jne	@@116	;~00559
+	jmp	@@57	;~0055B
+@@116:	cmp	cl, 33h	;~0055E
+	jne	@@117	;~00561
+	jmp	@@58	;~00563
+@@117:	cmp	cl, 65h	;~00566
+	jne	@@118	;~00569
+	jmp	@@59	;~0056B
+@@118:	cmp	cl, 32h	;~0056E
+	jne	@@119	;~00571
+	jmp	@@122	;~00573
+@@119:	cmp	cl, 77h	;~00576
+	jne	@@120	;~00579
+	jmp	@@123	;~0057B
+@@120:	cmp	cl, 74h	;~0057E
+	jne	@@121	;~00581
+	db	0E9h	;~00583
+	dw	@@124-$-2	; jmp near ptr: TASM would make it short
+@@121:	cmp	cl, 6Eh	;~00586
+	je	@@48	;~00589
+	jmp	@@127	;~0058B
+else
 	jne	@@42	;@00621
 	jmp	@@58	;@00623
 @@42:	cmp	ch, 65h	;@00626
@@ -317,6 +435,7 @@ endif
 	jne	@@47	;@0064E
 	jmp	@@107	;@00650
 @@47:	jmp	@@80	;@00653
+endif
 @@48:	mov	byte ptr ds:[NO_DEFAULT_LIBRARIES], bl	;@00656
 	jmp	@@1	;@0065A
 @@49:	mov	byte ptr ds:[FULL_DEBUG_OPTION], 1	;@0065D
@@ -349,6 +468,27 @@ endif
 	jmp	@@1	;@006B4
 @@59:	mov	byte ptr ds:[NO_EXT_DICTIONARY], bl	;@006B7
 	jmp	@@1	;@006BB
+ifdef	TC101
+@@122:	mov	byte ptr ds:[USE32_PROCESSING+1], bl	;~005F6
+	jmp	@@1	;~005FA
+@@123:	mov	byte ptr ds:[USE32_PROCESSING+1], bl	;~005FD
+	jmp	@@1	;~00601
+@@124:	mov	byte ptr ds:[OUTPUT_FILE_KIND], bl	;~00604
+	cmp	byte ptr ds:[OUTPUT_EXT_DEFAULTED], 1	;~00608
+	jne	@@125	;~0060D
+	les	bx, dword ptr ds:[DATA_SEGMENT_PTR]	;~0060F
+	mov	es, word ptr es:[bx]	;~00613
+	mov	di, word ptr ds:[OUTPUT_NAME_LIST]	;~00616
+	add	di, 2	;~0061A
+	xor	al, al	;~0061D
+	mov	cx, 64h	;~0061F
+	repne scasb	;~00622
+	mov	word ptr es:[di-4], 6F63h	;~00624
+	mov	byte ptr es:[di-2], 6Dh	;~0062A
+@@125:	jmp	@@1	;~0062F
+@@126:	mov	byte ptr ds:[PACK_CODE_SEGMENTS], bh	;~00632
+	jmp	@@1	;~00636
+endif
 @@60:	call	GET_CHAR	;@006BE
 	cmp	al, 2Bh	;@006C1
 	je	@@61	;@006C3
@@ -370,8 +510,14 @@ endif
 @@65:	mov	byte ptr ds:[EMS_ENABLED], 0	;@006F4
 	jmp	@@1	;@006F9
 @@66:	pop	cx	;@006FC
+ifndef	TC101
 	mov	bx, 1	;@006FD
+endif
 	call	GET_CHAR	;@00700
+ifdef	TC101
+	cmp	al, 78h	;~0067B
+	je	@@60	;~0067D
+else
 	cmp	al, 64h	;@00703
 	je	@@67	;@00705
 	cmp	al, 77h	;@00707
@@ -391,7 +537,15 @@ endif
 @@71:	call	GET_CHAR	;@00730
 	cmp	al, 63h	;@00733
 	je	@@72	;@00735
+endif
 	cmp	al, 65h	;@00737
+ifdef	TC101
+	je	@@63	;~00681
+@@127:	call	FATAL_INLINE	;~00683
+	db	14, 'Unknown option'	;~00686
+@@128:	call	FATAL_INLINE	;~00695
+	db	27, 'Bad character in parameters'	;~00698
+else
 	je	@@73	;@00739
 	cmp	al, 64h	;@0073B
 	je	@@74	;@0073D
@@ -440,6 +594,7 @@ endif
 	mov	ax, M_BAD_PARAM_CHAR	;@007B3
 	push	ax	;@007B6
 	call	FATAL	;@007B7
+endif
 @@82:	call	GET_CHAR	;@007BA
 	cmp	al, 2Dh	;@007BD
 	je	@@84	;@007BF
@@ -452,11 +607,14 @@ endif
 @@84:	mov	bx, 4	;@007D1
 @@85:	cmp	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 1	;@007D4
 	je	@@86	;@007D9
+ifndef	TC101
 	pop	cx	;@007DB
+endif
 	jmp	@@1	;@007DC
 @@86:	mov	word ptr ds:[DEBUG_TOKEN_PENDING], bx	;@007DF
 	pop	cx	;@007E3
 	jmp	short @@96	;@007E4
+ifndef	TC101
 @@87:	pop	cx	;@007E6
 	call	GET_CHAR	;@007E7
 	cmp	al, 2Dh	;@007EA
@@ -476,6 +634,7 @@ endif
 	jmp	@@1	;@00812
 @@91:	mov	byte ptr ds:[OPTION_Z2], 1	;@00815
 	jmp	@@1	;@0081A
+endif
 @@92:	pop	cx	;@0081D
 	call	GET_CHAR	;@0081E
 	cmp	al, 23h	;@00821
@@ -508,6 +667,7 @@ endif
 	mov	al, 0CDh	;@0086C
 	mov	word ptr ds:[OVERLAY_INT_INSTRUCTION], ax	;@0086E
 	jmp	@@1	;@00871
+ifndef	TC101
 @@98:	pop	cx	;@00874
 	mov	cx, 80h	;@00875
 	mov	ax, cx	;@00878
@@ -568,6 +728,7 @@ endif
 	call	ERROR	;@00904
 	jmp	@@1	;@00907
 @@107:	jmp	SHOW_SYNTAX	;@0090A
+endif
 ; OPTION_CHAR_CLASS: the class of each character of the command line and TLINK.CFG, as NEXT_CMDLINE_CHAR gives it: 0 not
 ; allowed, 1 a separator or the mark of an option, 2 part of a file name, 3 the end of a field; then the name 'tlink.cfg'.
 OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0	;@0090D
@@ -576,13 +737,23 @@ OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,
 	db	0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
 	db	2, 2, 2, 2, 2, 2, 2, 0, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
 	db	2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 2
-	db	2, 0, 'tlink.cfg', 0
+	db	2, 0
+ifdef	TC101
+READ_FIELD:	mov	word ptr ds:[FIELD_DEFAULT_LIST], bx	;~007B6
+	mov	word ptr ds:[FIELD_DEFAULT_EXT], si	;~007BA
+	mov	word ptr ds:[FIELD_LIST_TAIL], di	;~007BE
+	mov	byte ptr ds:[FIELD_NAME_COUNT], 0	;~007C2
+	mov	byte ptr ds:[FIELD_EXT_ADDED], 0	;~007C7
+else
+	db	'tlink.cfg', 0
+endif
 ; READ_FIELD frame: push bp / mov bp,sp / sub sp,8Ah; register inputs BX, SI, DI saved to locals; 5 calls. It reads one command-line field (TLINK.CFG first while CONFIG_FILE_STATE is FFh).
 RC_DEFAULT_LIST	equ	-2	; BX on entry: list whose first name gives a missing field its default name (OBJ_FILE_LIST, OUTPUT_NAME_LIST or 0); cleared once used
 RC_DEFAULT_EXT	equ	-4	; SI on entry: CS address of the 4-byte default extension (in EXTENSIONS), copied after a name without one
 RC_LIST_TAIL	equ	-6	; DI on entry: DS address of the field's list head (OBJ_FILE_LIST to DEF_FILE_LIST); then the last name record, new ones are linked to it
 RC_EXT_ADDED	equ	-8	; byte: 1 once a default extension was appended; returned in BL, kept by the caller as OUTPUT_EXT_DEFAULTED
 RC_CFG_PATH	equ	-8Ah	; 82h-byte buffer: TLINK.CFG's path, from LOCATE_FILE or the program directory (FIND_PROGRAM_PATH)
+ifndef	TC101
 ; READ_FIELD: one comma-separated command field into a list of name records (DI = the
 ; list head, OBJ_FILE_LIST to DEF_FILE_LIST; SI = CS address of the default extension; BX = a list whose first
 ; name, up to its '.', is used when the field is empty, or 0). While CONFIG_FILE_STATE is
@@ -666,10 +837,22 @@ READ_FIELD:	push	bp	;@00997
 	mov	word ptr ds:[RESPONSE_FILE_HANDLE], ax	;@00A39
 	mov	byte ptr ds:[END_OF_INPUT], 0	;@00A3C
 	mov	byte ptr ds:[AFTER_SEPARATOR], 1	;@00A41
+endif
 @@4:	mov	byte ptr ds:[NAME_HAS_EXTENSION], 0	;@00A46
 @@5:	call	NEXT_CMDLINE_CHAR	;@00A4B
 	jb	@@5	;@00A4E
 	lahf	;@00A50
+ifdef	TC101
+	je	@@18	;~007D7
+	cmp	word ptr ds:[FIELD_DEFAULT_LIST], 0	;~007D9
+	jne	@@18	;~007DE
+	jmp	@@20	;~007E0
+@@17:	jmp	FAIL_OUT_OF_MEMORY	;~007E3
+@@18:	mov	di, word ptr ds:[TABLE_ALLOC_PTR]	;~007E6
+	lea	bx, [di+64h]	;~007EA
+	cmp	bx, word ptr ds:[FILE_ENTRY_SIZE]	;~007ED
+	ja	@@17	;~007F1
+else
 	je	@@6	;@00A51
 	cmp	word ptr [bp+RC_DEFAULT_LIST], 0	;@00A53
 	jne	@@6	;@00A57
@@ -678,22 +861,36 @@ READ_FIELD:	push	bp	;@00997
 	mov	ax, 64h	;@00A5D
 	call	ALLOC_NEAR_BYTES	;@00A60
 	pop	ax	;@00A63
+endif
 	push	ds	;@00A64
 	pop	es	;@00A65
 	mov	bx, di	;@00A66
 	cmp	al, 40h	;@00A68
 	je	@@7	;@00A6A
+ifdef	TC101
+	mov	bx, word ptr ds:[FIELD_LIST_TAIL]	;~007FB
+else
 	mov	bx, word ptr [bp+RC_LIST_TAIL]	;@00A6C
+endif
 	mov	word ptr [bx], di	;@00A6F
+ifdef	TC101
+	mov	word ptr ds:[FIELD_LIST_TAIL], di	;~00801
+else
 	mov	word ptr [bp+RC_LIST_TAIL], di	;@00A71
+endif
 	push	ax	;@00A74
 	xor	ax, ax	;@00A75
 	stosw	;@00A77
 	pop	ax	;@00A78
 	mov	bx, di	;@00A79
 @@7:	sahf	;@00A7B
+ifdef	TC101
+	je	@@19	;~0080D
+	mov	si, word ptr ds:[FIELD_DEFAULT_LIST]	;~0080F
+else
 	je	@@11	;@00A7C
 	mov	si, word ptr [bp+RC_DEFAULT_LIST]	;@00A7E
+endif
 @@8:	cmp	byte ptr [si+2], 0FFh	;@00A81
 	jne	@@9	;@00A85
 	mov	si, word ptr [si]	;@00A87
@@ -710,9 +907,17 @@ READ_FIELD:	push	bp	;@00997
 	cmp	byte ptr [si], 5Ch	;@00A9A
 	je	@@10	;@00A9D
 	mov	word ptr ds:[TABLE_ALLOC_PTR], di	;@00A9F
+ifdef	TC101
+	mov	word ptr ds:[FIELD_DEFAULT_LIST], 0	;~00835
+else
 	mov	word ptr [bp+RC_DEFAULT_LIST], 0	;@00AA3
+endif
 	jmp	short @@14	;@00AA8
+ifdef	TC101
+@@19:	mov	word ptr ds:[FIELD_DEFAULT_LIST], 0	;~0083D
+else
 @@11:	mov	word ptr [bp+RC_DEFAULT_LIST], 0	;@00AAA
+endif
 @@12:	stosb	;@00AAF
 	push	es	;@00AB0
 	call	NEXT_CMDLINE_CHAR	;@00AB1
@@ -737,7 +942,11 @@ READ_FIELD:	push	bp	;@00997
 	je	@@15	;@00AE8
 @@14:	dec	di	;@00AEA
 	mov	cx, 4	;@00AEB
+ifdef	TC101
+	mov	si, word ptr ds:[FIELD_DEFAULT_EXT]	;~00882
+else
 	mov	si, word ptr [bp+RC_DEFAULT_EXT]	;@00AEE
+endif
 	push	ds	;@00AF1
 	push	cs	;@00AF2
 	pop	ds	;@00AF3
@@ -745,15 +954,27 @@ READ_FIELD:	push	bp	;@00997
 	pop	ds	;@00AF6
 	xor	al, al	;@00AF7
 	stosb	;@00AF9
+ifdef	TC101
+	mov	byte ptr ds:[FIELD_EXT_ADDED], 1	;~0088F
+else
 	mov	byte ptr [bp+RC_EXT_ADDED], 1	;@00AFA
+endif
 @@15:	inc	byte ptr ds:[FIELD_NAME_COUNT]	;@00AFE
 	mov	word ptr ds:[TABLE_ALLOC_PTR], di	;@00B02
-	cmp	ah, 2	;@00B06
+@@20:	cmp	ah, 2	;@00B06
+ifdef	TC101
+	jae	@@21	;~0089F
+else
 	jae	@@16	;@00B09
+endif
 	jmp	@@4	;@00B0B
+ifdef	TC101
+@@21:	mov	bl, byte ptr ds:[FIELD_EXT_ADDED]	;~008A4
+else
 @@16:	mov	bl, byte ptr [bp+RC_EXT_ADDED]	;@00B0E
 	mov	sp, bp	;@00B11
 	pop	bp	;@00B13
+endif
 	ret	;@00B14
 ; GET_OPTIONS: the option defaults (/P on with 2000h, /A 200h, the switch character), points
 ; DATA_SEGMENT_PTR at DATA_SEGMENT, then the five command fields with READ_FIELD: object
@@ -763,21 +984,34 @@ READ_FIELD:	push	bp	;@00997
 ifdef	TLINKX
 GET_OPTIONS:	mov	di, 120h	;=00AE7
 else
+ifdef	TC101
+GET_OPTIONS:	mov	di, 34h	;~008A9
+else
 GET_OPTIONS:	mov	di, 11Eh	;@00B15
 endif
+endif
+ifdef	TC101
+	mov	cx, 1Ch	;~008AC
+else
 	mov	cx, 28h	;@00B18
+endif
 	xor	ax, ax	;@00B1B
 	push	ds	;@00B1D
 	pop	es	;@00B1E
 	rep stosb	;@00B1F
+ifndef	TC101
 	mov	byte ptr ds:[PACK_CODE_SEGMENTS], 1	;@00B21
 	mov	word ptr ds:[PACK_CODE_LIMIT], 2000h	;@00B26
 	mov	word ptr ds:[NE_SEGMENT_ALIGNMENT], 200h	;@00B2C
+endif
 	mov	word ptr ds:[DATA_SEGMENT_PTR], offset DATA_SEGMENT	;@00B32
 ifdef	TLINKX
 	mov	word ptr ds:[DATA_SEGMENT_PTR+2], 1Fh	;=00B0A
 else
 	mov	word ptr ds:[DATA_SEGMENT_PTR+2], seg CORE_START	;@00B38
+ifdef	TC101
+	mov	byte ptr ds:[PACK_CODE_SEGMENTS], 1	;~008C1
+endif
 endif
 	call	FIND_OPTION_CHAR	;@00B3E
 	mov	byte ptr ds:[SWITCH_CHAR], al	;@00B41
@@ -790,37 +1024,51 @@ endif
 	mov	byte ptr ds:[AFTER_SEPARATOR], al	;@00B53
 	mov	word ptr ds:[CMDLINE_INDEX], 1	;@00B56
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 1	;@00B5C
-	mov	si, offset EXTENSIONS	;@00B61
+	mov	si, offset EXT_OBJ	;@00B61
 	mov	di, OBJ_FILE_LIST	;@00B64
 	xor	bx, bx	;@00B67
 	call	READ_FIELD	;@00B69
 	cmp	byte ptr ds:[FIELD_NAME_COUNT], 0	;@00B6C
 	je	SHOW_SYNTAX	;@00B71
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 0	;@00B73
-	mov	si, offset EXTENSIONS+18h	;@00B78
+ifdef	TC101
+	mov	si, offset EXT_EXE	;~00900
+else
+	mov	si, offset EXT_COM	;@00B78
+endif
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 1	;@00B7B
+ifdef	TC101
+	jne	@@1	;~00908
+else
 	je	@@1	;@00B80
-	mov	si, offset EXTENSIONS+8	;@00B82
+endif
+ifdef	TC101
+	mov	si, offset EXT_COM	;~0090A
+else
+	mov	si, offset EXT_DLL	;@00B82
 	cmp	byte ptr ds:[OUTPUT_FILE_KIND], 3	;@00B85
 	je	@@1	;@00B8A
-	mov	si, offset EXTENSIONS+4	;@00B8C
+	mov	si, offset EXT_EXE	;@00B8C
+endif
 @@1:	mov	di, OUTPUT_NAME_LIST	;@00B8F
 	mov	bx, word ptr ds:[OBJ_FILE_LIST]	;@00B92
 	call	READ_FIELD	;@00B96
 	mov	byte ptr ds:[OUTPUT_EXT_DEFAULTED], bl	;@00B99
 	mov	byte ptr ds:[OUTPUT_NAME_KNOWN], 1	;@00B9D
-	mov	si, offset EXTENSIONS+0Ch	;@00BA2
+	mov	si, offset EXT_MAP	;@00BA2
 	mov	di, MAP_NAME_LIST	;@00BA5
 	mov	bx, word ptr ds:[OUTPUT_NAME_LIST]	;@00BA8
 	call	READ_FIELD	;@00BAC
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 1	;@00BAF
-	mov	si, offset EXTENSIONS+10h	;@00BB4
+	mov	si, offset EXT_LIB	;@00BB4
 	mov	di, LIBRARY_LIST	;@00BB7
+ifndef	TC101
 	xor	bx, bx	;@00BBA
 	call	READ_FIELD	;@00BBC
 	mov	byte ptr ds:[FIELD_ALLOWS_OVERLAYS], 0	;@00BBF
-	mov	si, offset EXTENSIONS+14h	;@00BC4
+	mov	si, offset EXT_DEF	;@00BC4
 	mov	di, DEF_FILE_LIST	;@00BC7
+endif
 	xor	bx, bx	;@00BCA
 	call	READ_FIELD	;@00BCC
 	ret	;@00BCF
@@ -828,7 +1076,11 @@ endif
 ; command gives no object file.
 SHOW_SYNTAX:	call BEGIN_CONSOLE_COPY	;@00BD0
 	call	PUT_INLINE	;@00BD3
+ifdef	TC101
+	db	51, 'Syntax:  TLINK objfiles, exefile, mapfile, libfiles'	;~00944
+else
 	db	';Syntax: TLINK objfiles, exefile, mapfile, libfile', 's, deffile'	;@00BD6
+endif
 	call	END_LINE	;@00C12
 	call	PUT_INLINE	;@00C15
 	db	'&@xxxx indicates use response file xxxx'	;@00C18
@@ -846,32 +1098,69 @@ SHOW_SYNTAX:	call BEGIN_CONSOLE_COPY	;@00BD0
 	db	')         /l = include source line numbers'	;@00CC2
 	call	END_LINE	;@00CEC
 	call	PUT_INLINE	;@00CEF
+ifdef	TC101
+	db	38, '         /s = detailed map of segments'	;~00A58
+else
 	db	'*         /L = specify library search paths'	;@00CF2
+endif
 	call	END_LINE	;@00D1D
 	call	PUT_INLINE	;@00D20
+ifdef	TC101
+	db	34, '         /n = no default libraries'	;~00A85
+else
 	db	'&         /s = detailed map of segments'	;@00D23
+endif
 	call	END_LINE	;@00D4A
 	call	PUT_INLINE	;@00D4D
+ifdef	TC101
+	db	52, '         /d = warn if duplicate symbols in libraries'	;~00AAE
+else
 	db	'"         /n = no default libraries'	;@00D50
+endif
 	call	END_LINE	;@00D73
 	call	PUT_INLINE	;@00D76
+ifdef	TC101
+	db	47, '         /c = lower case significant in symbols'	;~00AE9
+else
 	db	'4         /d = warn if duplicate symbols in librar', 'ies'	;@00D79
+endif
 	call	END_LINE	;@00DAE
 	call	PUT_INLINE	;@00DB1
+ifdef	TC101
+	db	38, '         /3 = enable 32-bit processing'	;~00B1F
+else
 	db	'/         /c = lower case significant in symbols'	;@00DB4
+endif
 	call	END_LINE	;@00DE4
 	call	PUT_INLINE	;@00DE7
+ifdef	TC101
+	db	53, '         /v = include full symbolic debug information'	;~00B4C
+else
 	db	'&         /3 = enable 32-bit processing'	;@00DEA
+endif
 	call	END_LINE	;@00E11
 	call	PUT_INLINE	;@00E14
+ifdef	TC101
+	db	40, '         /e = ignore Extended Dictionary'	;~00B88
+else
 	db	'5         /v = include full symbolic debug informa', 'tion'	;@00E17
+endif
 	call	END_LINE	;@00E4D
 	call	PUT_INLINE	;@00E50
+ifdef	TC101
+	db	29, '         /t = create COM file'	;~00BB7
+else
 	db	'(         /e = ignore Extended Dictionary'	;@00E53
+endif
 	call	END_LINE	;@00E7C
 	call	PUT_INLINE	;@00E7F
+ifdef	TC101
+	db	28, '         /o = overlay switch'	;~00BDB
+else
 	db	'+         /t = create COM file (same as /Tc)'	;@00E82
+endif
 	call	END_LINE	;@00EAE
+ifndef	TC101
 	call	PUT_INLINE	;@00EB1
 	db	1Ch, '         /o = overlay switch'	;@00EB4
 	call	END_LINE	;@00ED1
@@ -896,16 +1185,39 @@ SHOW_SYNTAX:	call BEGIN_CONSOLE_COPY	;@00BD0
 	call	PUT_INLINE	;@01003
 	db	22h, 9, '       /Tdx = DOS image (default)'	;@01006
 	call	END_LINE	;@01029
+endif
 	call	PUT_INLINE	;@0102C
+ifdef	TC101
+	db	39, '         /ye = expanded memory swapping'	;~00BFE
+else
 	db	1Ch, 9, '       /Twx = Windows image'	;@0102F
+endif
 	call	END_LINE	;@0104C
 	call	PUT_INLINE	;@0104F
+ifdef	TC101
+	db	39, '         /yx = extended memory swapping'	;~00C2C
+else
 	db	'9                (third letter can be c=COM, e=EXE', ', d=DLL)'	;@01052
+endif
 	call	END_LINE	;@0108C
 	mov	word ptr ds:[OUTPUT_POINTER], di	;@0108F
+ifdef	TC101
+	call	FATAL_INLINE	;~00C5B
+	db	1, 0	;~00C5E
+else
 	call	END_CONSOLE	;@01093
 	call	END_FAILED	;@01096
+endif
 ; EXTENSIONS: the extensions TLINK knows, 4 bytes each.
-EXTENSIONS	db	'.obj.exe.dll.map.lib.def.com'	;@01099
+EXTENSIONS	label	byte
+EXT_OBJ	db	'.obj'	;@01099
+EXT_EXE	db	'.exe'	;@0109D
+ifndef	TC101
+EXT_DLL	db	'.dll'	;@010A1
+endif
+EXT_MAP	db	'.map'	;@010A5
+EXT_LIB	db	'.lib'	;@010A9
+EXT_DEF	db	'.def'	;@010AD
+EXT_COM	db	'.com'	;@010B1
 CODE_END
 	end

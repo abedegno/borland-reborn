@@ -11,6 +11,52 @@
 ; original names. Two do not fit: plain COMDEF would come before LCOMDEF, and plain LPUBDEF on the wrong side of FIXUPP1, since
 ; TASM's own word END has its slot. READ_COMDEF and LPUBDEF_1 are therefore ours.
 
+ifdef	TC101
+; Turbo Link 3.01: fewer modules, and which names Borland made public is not known. These are the ones that another module uses.
+; TLSTART.ASM
+	global	CLOSE_FILE:near, CORE_START:byte, DATA_SEGMENT:word, DOS_CALL:near, DOS_CALL_FULL:near
+	global	FAIL_OUT_OF_MEMORY:near, FILE_SIZE:near, LIB_EXTENSION:byte, OPEN_INPUT:near
+	global	SHUTDOWN:near
+; CMDLINE.ASM
+	global	GET_OPTIONS:near
+; PASS1.ASM
+	global	ADDEXTERN:near, ADD_GROUP_SEGMENT:near, COMENT:near, DEF_PUBLIC:near
+	global	EXTDEF:near, FIXUPP1:near, GRPDEF:near, LCOMDEF:near
+	global	LEDATA1:near, LEXTDEF:near, LIBRARY_HEADER:near, LIDATA1:near
+	global	LINNUM:near, LNAMES:near, LPUBDEF_1:near, MODEND:near
+	global	NUMBER_NAME_AND_CLASS:near, PUBDEF:near, READ_COMDEF:near, SEGDEF:near
+	global	THEADR:near
+; PASS2.ASM
+	global	COMENT2:near, COM_BAD_ENTRY:near, FIXUPP2:near, LEDATA2:near
+	global	LIDATA2:near, LINNUM2:near, MODEND2:near, THEADR2:near
+; EXTDICT.ASM
+	global	FIND_EXTENDED_DICTIONARY:near, RELEASE_BUFFER:near
+; DEBUGINF.ASM
+	global	BUILD_DEBUG_SEGMENTS:near, DEBUG_NAME_LOOKUP:near, SUM_DEBUG_COUNTS:near, WRITE_AT:near
+	global	WRITE_DEBUG_TABLES:near
+; POOLS.ASM
+	global	ALLOC_FROM_POOL:near, FAIL_POOL_FULL:near, INIT_ALL_POOLS:near, POOL_ALLOC_CHAIN:near
+	global	SHRINK_ALL_POOLS:near, TRIM_TABLE:near
+; LINK.ASM
+	global	ADD_SCALED:near, ALLOCATE_SEGMENT:near, COM_IMPOSSIBLE:near, LEAVE_REST_OF_RECORD:near
+	global	MODULE_ENTRY_SIZES:byte, NEXT_RECORD:near, PERFORM_LINK:near, PUBLIC_ADDRESS:near
+	global	READ_MODULE:near
+; SUPPORT.ASM
+	global	BEGIN_ERROR:near, BEGIN_WARNING:near, CLOSE_CACHED_FILES:near, CLOSE_LINE:near
+	global	CORRUPT_OBJECT:near, DELETE_OUTPUT:near, FIND_EXTERNAL_LINK_ENTRY:near, FIND_OPTION_CHAR:near
+	global	FLUSH_OUTPUT_PAGES:near, GET_FRAME:near, GET_NAME_DS:near, GOTO_TABLES_FULL:near
+	global	GO_TO_NEXT_LINKED_MODULE:near, IMAGE_PUT_BUFFER:near, IMAGE_WRITE_FAR:near, IS_COM_OUTPUT:near
+	global	LOOKUP_COUNTED_NAME:near, LOOK_UP_SYMBOL:near, MAKE_FILE_TABLE:near, PRINT_DECIMAL_PADDED:near
+	global	PRINT_LINEAR_ADDRESS:near, PROCESS_FILE_LIST:near, PUT_NAME_PADDED:near, PUT_OTHER_MODULE_NAME:near
+	global	READ_MORE_INPUT:near, SEGMENT_CLASS_KIND:near, SET_IMAGE:near, SORT:near
+	global	STOP_OVERLAYS:near, STORE_IMAGE:near, SYMBOL_IS_USED:near, TEST_DEBUG_ENTRIES:near
+	global	WARNING:near, WRITE_NAME_OF_MODULE:near
+; TEXTOUT.ASM
+	global	BEGIN_CONSOLE_COPY:near, EMIT_CHAR:near, END_CONSOLE:near, END_LINE:near
+	global	FATAL_INLINE:near, PRINT_DECIMAL:near, PRINT_PASCAL_STRING:near, PUT_HEX_DIGIT:near
+	global	PUT_HEX_PAIR:near, PUT_INLINE:near, PUT_SYMBOL_NAME:near, PUT_ZERO_STRING:near
+	global	WRITE_ENTRYS_NAME:near, WRITE_HEXWORD:near, WRITE_OUT_OUTPUT:near, WRITE_PATH_NAME:near
+else
 ; TLSTART.ASM: the entry point and the order of the work
 	global	CORE_SIGNATURE:byte, RUN:near, LIB_EXTENSION:byte
 ifndef	IDE
@@ -90,4 +136,5 @@ ifdef	IDE
 	global	SEEK_FILE:near, DOS_CALL:near, FILE_WRITE:near, FINISH_LINK:near
 	global	GET_OPTIONS:near, BREAKLINK:near, NOMEMORYINLINKER:near, STARTLINKER:near
 DOS_CALL	equ	<READ_DATA>	; int 21h with AH=3Fh, for the code that all the programs have
+endif
 endif

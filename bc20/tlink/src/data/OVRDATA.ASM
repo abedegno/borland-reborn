@@ -11,6 +11,17 @@
 ; FAR50 holds the fake VDISK header ('VDISK FAKE') put at 1M when extended memory is
 ; claimed the VDISK way, and the int 19h hook's data.
 
+ifdef	TC101
+; the paragraph after TLINK's tables: nothing is in it, only its address is used, below
+PROGRAM_END	segment para public 'BSS'
+PROGRAM_END	ends
+		extrn	__FAR_RETURN:far
+CODE2		segment byte public 'CODE'
+		extrn	RH_SELF_CALL_BEFORE_DOS_IO:near
+		extrn	RH_EMPTY_FAR_STUB:near	; far, but only its offset is wanted
+CODE2		ends
+endif
+
 FAR46		segment para public 'FAR_DATA'
 		public	BCC_SEG_46
 		public	OVR_EMS_FRAME_SEG
@@ -26,8 +37,19 @@ BCC_SEG_46	label	byte
 		db	0,0,93h,0,0,0,0,0,0,0,93h,0,0,0FFh,0FFh,0
 		db	0,0,92h,0,0,0FFh,0FFh,0,0,0,92h,0,0,0,0,0
 		db	0,0,93h,0,0,0,0,0,0,0,93h,0,0,0,0,0
+ifdef	TC101
+; Turbo Link 3.01 has more of the library's data: three times an empty routine of the heap library, then two addresses. What they
+; are for is not known: nothing in the program uses them. CPP.EXE of Turbo C++ 1.01 has the same.
+		dw	RH_SELF_CALL_BEFORE_DOS_IO,RH_EMPTY_FAR_STUB,RH_EMPTY_FAR_STUB
+		dd	__FAR_RETURN
+		dw	0Eh,PROGRAM_END
+		db	(100h-7Eh) dup (0)
+		db	0CDh,3Fh
+		db	(140h-102h) dup (0)
+else
 		db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 		db	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+endif
 		org	20h
 OVR_EMS_FRAME_SEG	label	word
 		org	22h

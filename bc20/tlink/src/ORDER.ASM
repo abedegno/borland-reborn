@@ -10,6 +10,9 @@ CODE0		ends
 TLDATA		segment para public 'TLDATA'
 TLDATA		ends
 _STACK		segment para stack 'STACK'
+ifdef	TC101	; TLINK 3.01 takes the header's SP from the first stack segment it meets
+		db	800h dup (0)
+endif
 _STACK		ends
 FAR46		segment para public 'FAR_DATA'
 FAR46		ends
@@ -18,8 +21,16 @@ FAR50		ends
 DGROUP		group	_DATA,_BSS
 _DATA		segment para public 'DATA'
 _DATA		ends
+ifdef	TC101
+_BSS		segment para public 'BSS'
+else
 _BSS		segment word public 'BSS'
+endif
 _BSS		ends
 TLBSS		segment para public 'BSS'
 TLBSS		ends
+ifdef	TC101	; a last paragraph (OVRDATA.ASM)
+PROGRAM_END	segment para public 'BSS'
+PROGRAM_END	ends
+endif
 		end

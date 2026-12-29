@@ -106,6 +106,7 @@ PUT_HEX_PAIR:	call	BYTE_IN_HEX	;@09852
 	ret	;@0985B
 @@1:	call	WRITE_OUT_OUTPUT	;@0985C
 	ret	;@0985F
+ifndef	TC101
 ; WRITE_HEXWORD: AX as four hex digits to the output buffer.
 WRITE_HEXWORD:	push	ax	;@09860
 	mov	al, ah	;@09861
@@ -113,12 +114,24 @@ WRITE_HEXWORD:	push	ax	;@09860
 	pop	ax	;@09866
 	call	PUT_HEX_PAIR	;@09867
 	ret	;@0986A
+endif
 ; FOUR_HEX_DIGITS: AX as four hex digits at DI (no flush).
+ifdef	TC101
+WRITE_HEXWORD:
+endif
 FOUR_HEX_DIGITS:	push	ax	;@0986B
 	mov	al, ah	;@0986C
+ifdef	TC101
+	call	PUT_HEX_PAIR	;~08133
+else
 	call	BYTE_IN_HEX	;@0986E
+endif
 	pop	ax	;@09871
+ifdef	TC101
+	call	PUT_HEX_PAIR	;~08137
+else
 	call	BYTE_IN_HEX	;@09872
+endif
 	ret	;@09875
 ; END_LINE: CR LF to the output buffer.
 END_LINE:	mov	al, 0Dh	;@09876
@@ -322,10 +335,14 @@ WRITE_ENTRYS_NAME:	push	cx	;@0999D
 	db	6, '(none)'	;@099BE
 	pop	cx	;@099C5
 	ret	;@099C6
+ifdef	TC101
+PRINT_DECIMAL:
+else
 ; PRINT_DECIMAL: SI as a decimal number (no leading zeros) at DI.
 PRINT_DECIMAL:	push	ax	;@099C7
 	push	bx	;@099C8
 	push	cx	;@099C9
+endif
 	mov	bx, 0Ah	;@099CA
 	mov	cx, 5	;@099CD
 	mov	ax, 2710h	;@099D0
@@ -335,9 +352,13 @@ PRINT_DECIMAL:	push	ax	;@099C7
 	div	bx	;@099D8
 	loop	@@1	;@099DA
 	mov	al, 30h	;@099DC
+ifdef	TC101
+	jmp	EMIT_CHAR	;~082A0
+else
 	mov	byte ptr [di], al	;@099DE
 	inc	di	;@099E0
 	jmp	short @@3	;@099E1
+endif
 @@2:	xchg	ax, si	;@099E3
 	div	si	;@099E4
 	push	dx	;@099E6
@@ -345,8 +366,12 @@ PRINT_DECIMAL:	push	ax	;@099C7
 	add	al, 30h	;@099E8
 	push	bx	;@099EA
 	push	cx	;@099EB
+ifdef	TC101
+	call	EMIT_CHAR	;~082AC
+else
 	mov	byte ptr [di], al	;@099EC
 	inc	di	;@099EE
+endif
 	pop	cx	;@099EF
 	pop	bx	;@099F0
 	pop	ax	;@099F1
@@ -354,6 +379,7 @@ PRINT_DECIMAL:	push	ax	;@099C7
 	div	bx	;@099F3
 	pop	si	;@099F5
 	loop	@@2	;@099F6
+ifndef	TC101
 @@3:	pop	cx	;@099F8
 	pop	bx	;@099F9
 	pop	ax	;@099FA
@@ -365,11 +391,18 @@ PUT_DECIMAL_WORD_FLUSH:	call	PRINT_DECIMAL	;@099FC
 	jae	@@1	;@09A03
 	ret	;@09A05
 @@1:	call	WRITE_OUT_OUTPUT	;@09A06
+endif
 	ret	;@09A09
 ; WRITE_PATH_NAME: PUT_ZERO_STRING of the name of the input file (INPUT_FILE_NAME).
 WRITE_PATH_NAME:	push	ds	;@09A0A
 	push	bx	;@09A0B
+ifdef	TC101
+	mov	si, word ptr ds:[FILE_CACHING_ENABLED+2]	;~082BB
+	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]	;~082BF
+	mov	ds, word ptr [bx]	;~082C3
+else
 	mov	si, INPUT_FILE_NAME	;@09A0C
+endif
 	call	PUT_ZERO_STRING	;@09A0F
 	pop	bx	;@09A12
 	pop	ds	;@09A13
@@ -384,6 +417,37 @@ BEGIN_CONSOLE_COPY:	mov	ds, word ptr TABLES_SEGMENT	;@09A15
 END_CONSOLE:	call	WRITE_OUT_OUTPUT	;@09A27
 	mov	byte ptr ds:[CONSOLE_COPY_FLAG], 0FFh	;@09A2A
 	ret	;@09A2F
+ifdef	TC101
+FATAL_INLINE:	mov	ds, word ptr TABLES_SEGMENT	;~082E6
+	call	BEGIN_CONSOLE_COPY	;~082EB
+	pop	si	;~082EE
+	push	cs	;~082EF
+	pop	es	;~082F0
+WRITE_NE_TABLES:	call	PRINT_PASCAL_STRING	;~082F1
+	call	END_LINE	;~082F4
+	call	WRITE_OUT_OUTPUT	;~082F7
+	mov	bx, word ptr ds:[MAP_FILE_HANDLE]	;~082FA
+	call	CLOSE_FILE	;~082FE
+	mov	bx, word ptr ds:[OUTPUT_FILE_HANDLE]	;~08301
+	call	CLOSE_FILE	;~08305
+	mov	dx, word ptr ds:[OUTPUT_NAME_LIST]	;~08308
+	cmp	dx, 0	;~0830C
+	je	@@1	;~0830F
+	push	ds	;~08311
+	lds	bx, dword ptr ds:[DATA_SEGMENT_PTR]	;~08312
+	mov	ds, word ptr [bx]	;~08316
+	add	dx, 2	;~08318
+	mov	ah, 41h	;~0831B
+	int	21h	;~0831D
+	pop	ds	;~0831F
+@@1:	call	SHUTDOWN	;~08320
+	mov	ax, 4C02h	;~08323
+	int	21h	;~08326
+	add	byte ptr [bx+si], al	;~08328
+	add	byte ptr [bx+si], al	;~0832A
+	add	byte ptr [bx+si], al	;~0832C
+	add	byte ptr [bx+si], al	;~0832E
+endif
 ifdef	IDE
 ; DISPLAY_MESSAGE: REPORT's text for the IDE: AX = the message, CX = the bytes of its arguments, which are on the stack already.
 ; LINKMODULE is the module's name when MESSAGE_IN_MODULE asks for it.
@@ -422,6 +486,7 @@ DISPLAY_MESSAGE:	mov	ds, TABLES_SEGMENT	;+8A01
 @@3:	OUTCALL	_ADD_WARNING_LINE	;+8A7D
 	jmp	short @@4	;+8A93
 endif
+ifndef	TC101
 ; TAKE_NAME: the name of name entry SI to DI in TLINK's tables (ES is set here) as an ASCIZ string.
 TAKE_NAME:	push	ds	;@09A30
 	mov	es, word ptr TABLES_SEGMENT	;@09A31
@@ -441,9 +506,11 @@ TAKE_NAME:	push	ds	;@09A30
 	stosb	;@09A50
 	pop	ds	;@09A51
 	ret	;@09A52
+endif
 ; WRITE_FAR_STRING: an ASCIZ far string ([bp+PFS_STRING]) to the output buffer.
 ; WRITE_FAR_STRING frame: push bp / mov bp,sp, no locals; ret 4.
 PFS_STRING	equ	4	; argument: far pointer to the ASCIZ string, e.g. the formatted message at MESSAGE_LINE
+ifndef	TC101
 WRITE_FAR_STRING:	push	bp	;@09A53
 	mov	bp, sp	;@09A54
 	push	ds	;@09A56
@@ -472,5 +539,6 @@ WRITE_FAR_STRING:	push	bp	;@09A53
 	pop	ds	;@09A84
 	pop	bp	;@09A85
 	ret	4	;@09A86
+endif
 CODE_END
 	end

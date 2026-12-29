@@ -1,5 +1,11 @@
 # name	address	name source
 # address: DS:offset for near data, segment:offset for far code (load-relative paragraphs)
+GATHER_ALL_FREE_SPACE	0054:1136	provisional
+HANDLE_IS_DISCARDED	0054:1AAF	provisional
+HEAP_MODE_SET_BIT13	0054:2BC3	provisional
+HEAP_MODE_SET_BITS56	0054:2BFB	provisional
+RH_EMPTY_FAR_STUB	0054:2C15	provisional
+RH_SELF_CALL_BEFORE_DOS_IO	0054:2C14	provisional
 __OVRGROUP	0054:25BE	provisional
 _CTYPE	DS:5636	provisional
 _exit	0000:00B1	provisional
