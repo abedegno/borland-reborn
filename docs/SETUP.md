@@ -41,6 +41,7 @@ historic software:
 | Product | WinWorld page | Download to pick | Size |
 |---|---|---|---|
 | Borland C++ 2.0 (DOS) | [winworldpc.com/product/borland-c/20](https://winworldpc.com/product/borland-c/20) | **Borland CPP 2.0 (1991) (3.5-720k)**: eleven 3.5" 720 KB floppy images | 12 MB |
+| Borland Turbo C 2.0 (only for [`tc101/`](../tc101/)) | [winworldpc.com/product/borland-turbo-c/2x](https://winworldpc.com/product/borland-turbo-c/2x) | **Borland Turbo C 2.0 (3.5-720k)**: its libraries, with `--tc20` | 3 MB |
 | Borland Turbo C 2.01 | [winworldpc.com/product/borland-turbo-c/2x](https://winworldpc.com/product/borland-turbo-c/2x) | **Borland Turbo C 2.01 (1989) (3.5-720k)**: three 3.5" 720 KB floppy images | 3 MB |
 | Borland Turbo C++ 1.01 (for most directories, but not for `bc20/bcc`, `bc20/cpp` and `bc20/port`) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Turbo C++ 1.01 (3.5)**: four 3.5" 720 KB floppy images | 3 MB |
 | Borland Turbo C++ 1.00 (for `bc20/tdump`, Turbo Debugger, Turbo Profiler and most of their small programs) | [winworldpc.com/product/turbo-c/1x](https://winworldpc.com/product/turbo-c/1x) | **Borland Turbo CPP 1.00 (5.25-360k)**: eight 5.25" 360 KB floppy images | 3 MB |

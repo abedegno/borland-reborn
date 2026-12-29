@@ -23,7 +23,7 @@ make check          # or: ../../.venv/bin/python tools/build.py
 ```
 
 It ends with `TOUCH.COM: byte-identical to the original (SHA-256 8a7077f3...)`. The new
-file is `build/out/TOUCH.COM`, with TLINK's map beside it.
+file is `build/bc20/out/TOUCH.COM`, with TLINK's map beside it.
 
 ## How Borland built it
 
@@ -49,6 +49,18 @@ The source calls `_open` and `_close` rather than `open` and `close`: the image 
 the `OPENA` and `CLOSEA` modules and no `CLOSE`. Only the three globals' names are
 constrained by the bytes. Turbo C++ places uninitialised globals by a hash of their names,
 and `date`, `filetime`, `now` give the original's order. The other names are descriptive.
+
+## The version of Turbo C++ 1.01
+
+`tools/build.py tc101` builds the `TOUCH.COM` of Turbo C++ 1.01 (Turbo C++ 1.00 has the same file) from the same source, with `TC101` defined. The
+copyright line and one variable are different. Everything else that differs is the compiler and the library:
+
+- **Compiler: Turbo C 2.01**, `TCC -c -mt`, without `-O` and `-Z`.
+- **Start-up code and library: `C0T.OBJ` of Turbo C 2.01 and `CS.LIB` of Turbo C 2.0.** With Turbo C 2.01's library, the program is 900 bytes too short.
+- **Linker: Turbo C 2.01's TLINK 2.0.**
+
+So this TOUCH was built with Turbo C, not with the product that it was sold with. `register` before `argv` and the early `goto failed` are needed for
+Turbo C 2.01. They change nothing with Turbo C++ 1.01, so the source has them for both.
 
 ## What the code shows
 

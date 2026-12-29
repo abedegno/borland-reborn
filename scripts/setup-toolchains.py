@@ -57,12 +57,13 @@ DEST = ROOT / 'toolchains'
 MANIFEST = Path(__file__).with_name('toolchain-manifest.sha256')
 REQUIRED = {'BC20/BIN/BCC.EXE', 'BC20/BIN/TASM.EXE', 'BC20/BIN/TLINK.EXE', 'BC20/LIB/CS.LIB',
             'TC201/BIN/TCC.EXE', 'TC201/BIN/CPP.EXE', 'TC201/BIN/TLINK.EXE',
+            'TC201/LIB/C0T.OBJ', 'TC20/LIB/CS.LIB',
             'TC101/BIN/TCC.EXE', 'TC101/BIN/TLINK.EXE', 'TC101/LIB/CS.LIB', 'TC101/STARTUP/C0.ASM',
             'TC100/BIN/TCC.EXE', 'TC100/BIN/TLINK.EXE', 'TC100/LIB/CL.LIB', 'TC100/LIB/CM.LIB', 'TC100/LIB/C0L.OBJ', 'TASM101/BIN/TASM.EXE',
             'TP55/TPC.EXE', 'TP55/TURBO.TPL', 'TP60/TPC.EXE', 'TP60/TURBO.TPL',
             'BC30/BIN/DPMIRES.EXE', 'BC30/BIN/DPMI16BI.OVL', 'BC30/BIN/DPMILOAD.EXE', 'FREEDOS/X86BOOT.IMG'}
 # which projects need each product
-NEEDED_BY = {'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
+NEEDED_BY = {'TC20': 'TOUCH.COM of Turbo C++ 1.01 (tc101)', 'BC20': 'every project', 'TC201': 'bc20/bcc, bc20/cpp, bc20/tlib, bc20/objxref, bc20/td', 'TC101': 'the Borland C++ 2.0 utilities (bc20/touch, bc20/tlib, bc20/make)',
              'TC100': 'bc20/td, bc20/tdump, bc20/tdstrip, bc20/tdrf, bc20/tdconvrt, bc20/tdremote, bc20/tfremote, bc20/td286ins', 'TASM101': 'bc20/rtl/tools/overlay101.py',
              'TP55': 'bc20/tdmem, bc20/tddev', 'TP60': 'bc20/tdmap, bc20/tdpack',
              'BC30': "bc20/tasmx's make padtest", 'FREEDOS': "bc20/tkernel's and bc20/xloader's make padtest"}
@@ -185,6 +186,23 @@ def install_examples(disks, bc):
             die(f'{name} not found on the Borland C++ 2.0 disks')
         (bc / sub).mkdir(parents=True, exist_ok=True)
         unzip(z, bc / sub, ['*.C', '*.CPP', '*.H', '*.HPP'])
+
+
+def setup_tc20(path, work):
+    """Turbo C 2.0: its libraries only (tc101's TOUCH.COM is linked with CS.LIB)"""
+    disks = work / 'tc20-disks'
+    for img in images(path, work):
+        copy_all(img, disks / img.stem.upper())
+    for z in list(disks.rglob('*')):
+        if z.suffix.upper() == '.ZIP' and zipfile.is_zipfile(z):
+            unzip(z, z.parent)
+    lib = DEST / 'TC20' / 'LIB'
+    lib.mkdir(parents=True, exist_ok=True)
+    if not find(disks, 'CS.LIB'):
+        die('CS.LIB not found on the Turbo C 2.0 disks')
+    for f in disks.rglob('*'):
+        if f.is_file() and f.suffix.upper() == '.LIB':
+            shutil.copy(f, lib / f.name.upper())
 
 
 def setup_tc201(path, work):
@@ -353,6 +371,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--bc20', help='Borland C++ 2.0 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc201', help='Turbo C 2.01 download (.7z) or folder of its floppy images')
+    ap.add_argument('--tc20', help='Turbo C 2.0 download (.7z) or folder of its floppy images (its libraries only)')
     ap.add_argument('--tc101', help='Turbo C++ 1.01 download (.7z) or folder of its floppy images')
     ap.add_argument('--tc100', help='Turbo C++ 1.00 download (.7z) or folder of its floppy images')
     ap.add_argument('--tasm101', help='Turbo Assembler 1.01 download (.7z) or folder of its floppy images (TASM.EXE only)')
@@ -363,13 +382,15 @@ def main():
     ap.add_argument('--verify-only', action='store_true', help='only check an existing toolchains/ folder')
     a = ap.parse_args()
     if not a.verify_only:
-        if not (a.bc20 or a.tc201 or a.tc101 or a.tc100 or a.tasm101 or a.tp55 or a.tp60 or a.bc30 or a.freedos):
-            ap.error('name at least one of --bc20, --tc201, --tc101, --tc100, --tasm101, --tp55, --tp60, --bc30 and --freedos (or --verify-only)')
+        if not (a.bc20 or a.tc201 or a.tc20 or a.tc101 or a.tc100 or a.tasm101 or a.tp55 or a.tp60 or a.bc30 or a.freedos):
+            ap.error('name at least one of --bc20, --tc201, --tc20, --tc101, --tc100, --tasm101, --tp55, --tp60, --bc30 and --freedos (or --verify-only)')
         with tempfile.TemporaryDirectory() as tmp:
             if a.bc20:
                 setup_bc20(a.bc20, Path(tmp))
             if a.tc201:
                 setup_tc201(a.tc201, Path(tmp))
+            if a.tc20:
+                setup_tc20(a.tc20, Path(tmp))
             if a.tc101:
                 setup_tc101(a.tc101, Path(tmp))
             if a.tc100:
