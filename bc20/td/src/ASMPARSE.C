@@ -1,0 +1,922 @@
+/* target: ovr138 */
+/* opts: -mm -O -d -Y -Z */
+/* also at: 0FEE 1004 101A 1030 109B */
+/* ASMPARSE.C: the scanner and the parser for expressions of the assembler. The parser goes down from an assignment through a
+   level for each precedence to the operands, and builds the tree of nodes[]. The operands of instructions are read here, too */
+#include "TD.H"
+#include "E1.H"
+#include "A2.H"
+#include "A4.H"
+#include "E8.H"
+#include "E3.H"
+#include "E2.H"
+#include "E6.H"
+
+#define LONGEST_STRING	64
+
+/* by OP_. The entries with a blank are operators that the assembler does not have: the scanner has skipped blanks, so they never
+   fit */
+static operatorEntry operators[] = {
+	{equalsText, OF_ASSIGN},
+	{plusText, OF_UNARY},
+	{minusText, OF_UNARY},
+	{starText, OF_UNARY},
+	{slashText, 0},
+	{blankText, 0},
+	{blankText, 0},
+	{blankText, 0},
+	{blankText, 0},
+	{blankText, 0},
+	{dotText, OF_POSTFIX},
+	{openText, OF_POSTFIX},
+	{closeText, 0},
+	{openIndex, OF_POSTFIX},
+	{closeIndex, 0},
+	{colonText, 0},
+	{commaText, 0},
+	{hashText, 0},
+	{0, 0}
+};
+#define COUNT(table)		(sizeof(table) / sizeof(table[0]))
+
+/* the operators that are words, and what they are */
+static char *wordOperators[] = {
+	notText, modText, shlText, shrText, andText, orText, xorText, "eq", "ne", "lt", "le", "gt", "ge", 0
+};
+typedef struct {
+	int op;
+	char flags;			/* OF_ */
+} operatorMeaning;
+static operatorMeaning wordMeanings[] = {
+	{OP_COMPLEMENT, OF_UNARY},
+	{OP_REMAINDER, 0},
+	{OP_SHIFT_LEFT, 0},
+	{OP_SHIFT_RIGHT, 0},
+	{OP_AND, 0},
+	{OP_OR, 0},
+	{OP_XOR, 0},
+	{OP_EQUAL, 0},
+	{OP_UNEQUAL, 0},
+	{OP_LESS, 0},
+	{OP_NOT_GREATER, 0},
+	{OP_GREATER, 0},
+	{OP_NOT_LESS, 0}
+};
+
+/* by KW_ */
+char *sizeNames[] = {
+	"st", byteText, wordText, dwordText, qwordText, tbyteText, "fword", pwordText, nearText, farWord, ptrWord, "$", "offset", "seg", 0
+};
+
+/* the operators of the levels. No token becomes one of the first two: the assembler's `low' and `high' are missing above */
+static int byteOperators[2] = {OP_LO, OP_HI};
+static int signs[2] = {OP_ADD, OP_SUBTRACT};
+static int pointerOperators[8] = {
+	OP_UNEQUAL, OP_EQUAL, OP_LESS, OP_GREATER, OP_NOT_LESS, OP_NOT_GREATER, OP_ADD, OP_SUBTRACT
+};
+static int integerTypes[2][3] = {{TYPE_CHAR, TYPE_INT, TYPE_LONG}, {TYPE_UCHAR, TYPE_UINT, TYPE_ULONG}};
+static int integerOperators[6] = {OP_SHIFT_RIGHT, OP_SHIFT_LEFT, OP_AND, OP_OR, OP_XOR, OP_REMAINDER};
+static int products[5] = {OP_SHIFT_RIGHT, OP_SHIFT_LEFT, OP_MULTIPLY, OP_DIVIDE, OP_REMAINDER};
+static int sums[2] = {OP_ADD, OP_SUBTRACT};
+static int comparisons[6] = {OP_EQUAL, OP_UNEQUAL, OP_LESS, OP_GREATER, OP_NOT_GREATER, OP_NOT_LESS};
+static int ands[1] = {OP_AND};
+static int ors[2] = {OP_OR, OP_XOR};
+
+char wantsAddress;
+char inOperand;
+char bracketDepth;
+char wordsAreNames;
+char usuallyDecimal;
+static char segmentNode;		/* the operand before a colon, or NO_NODE */
+static char hasRadixR;			/* the last number had an r behind it: it is the bits of a real */
+address *dollarAt;
+char dotWillDo;
+static int onlyType;			/* the text is a type and nothing else: near, far and ptr make pointers */
+
+static char near readExpression(void);
+
+/* 1 when DIGIT is one of a number with BASE */
+static int near pascal isDigitOf(register char digit, register char base)
+{
+	return digit >= 0 && digit < base;
+}
+
+/* reads a string into tokenText, up to QUOTE; a quote in it is written twice. One character is a TK_CHARACTER */
+static void near pascal readString(char quote)
+{
+	char c;
+	register char *p = tokenText;
+
+	tokenLength = 0;
+	for (;;) {
+		if ((c = *++textAt) == quote) {
+			if (textAt[1] != quote) {
+				textAt++;
+				break;
+			}
+			*p++ = *++textAt;
+		} else if (c && tokenLength < LONGEST_STRING)
+			*p++ = c;
+		else {
+			noteMistakeOnce(ERROR_CHARACTER);
+			break;
+		}
+		tokenLength = p - tokenText;
+	}
+	if (tokenLength == 1) {
+		*(char *)&tokenNumber = tokenText[0];
+		tokenKind = TK_CHARACTER;
+	} else {
+		if (tokenLength == 0)
+			noteMistakeOnce(ERROR_CHARACTER);
+		tokenKind = TK_STRING;
+	}
+}
+
+/* reads the next token into tokenKind and what belongs to it, and gives tokenKind, too. The letter behind a number says its
+   base: h, d, o or q, b; r is for the bits of a real. Without a letter it is hexadecimal.
+   So the number is read twice: first up to the letter, to know the base, and then for its value */
+int far scanAssemblerToken(void)
+{
+	int c;
+
+	tokenStart = textAt = passBlanks(textAt);
+	if ((c = *textAt) == 0)
+		tokenKind = TK_END;
+	else if (isDigit(c) || c == '.' && isDigit(textAt[1]) && !modulesFirst) {
+		char digit, previous, highest;
+		char *start = textAt;
+		union {
+			unsigned char bytes[10];
+			long n;
+			extended all;
+		} number;
+		register int base;
+		register int isWrong = 0;
+
+		base = 0;
+		hasRadixR = 0;
+		setmem(&number, sizeof(number), 0);
+		previous = digit = highest = 0;
+		while (c) {
+			if (c == '.') {
+				if (base)
+					isWrong = 1;
+				base = 10;
+				break;
+			}
+			previous = digit;
+			digit = hexValue(c);
+			if (!isDigit(c) && !isHexValue(digit)) {
+				if (c == 'o' || c == 'O' || c == 'q' || c == 'Q' || c == 'h' || c == 'H' || c == 'r' || c == 'R')
+					textAt++;
+				break;
+			}
+			highest = larger(highest, previous);	/* the last one may be the letter b or d */
+			textAt++;
+			c = *textAt;
+		}
+		if (!isWrong && base != 10) {
+			if ((c = textAt[-1]) == 'd' || c == 'D' || usuallyDecimal && c != 'h' && c != 'H')
+				isWrong = !isDigitOf(highest, base = 10);
+			else if (c == 'o' || c == 'O' || c == 'q' || c == 'Q') {
+				highest = larger(highest, previous);
+				isWrong = !isDigitOf(highest, base = 8);
+			} else if (c == 'b' || c == 'B')
+				isWrong = !isDigitOf(highest, base = 2);
+			else
+				base = 16;
+		}
+		if (!isWrong) {
+			for (c = *(textAt = start); c; c = *++textAt) {
+				if (base == 10) {
+					if (!isDigit(c)) {
+						if (c == '.') {
+							getReal(start);
+							tokenKind = TK_REAL;
+							goto done;
+						}
+						if (c == 'd' || c == 'D')
+							textAt++;
+						break;
+					}
+					number.n = number.n * 10 + (c - '0');
+				} else if (base == 16) {
+					if (!addNextHex(number.bytes, c)) {
+						if (c == 'h' || c == 'H')
+							textAt++;
+						else if (c == 'r' || c == 'R') {
+							hasRadixR = 1;
+							textAt++;
+						}
+						break;
+					}
+				} else if (base == 8) {
+					if (!shiftBase8(number.bytes, c)) {
+						/* bug: a tab stands behind the last Q, so a number that ends in Q
+						   leaves the letter for the next token (read, not run) */
+						if (c == 'o' || c == 'O' || c == 'q' || c == 'Q\t')
+							textAt++;
+						break;
+					}
+				} else if (!addBinary(number.bytes, c)) {
+					if (c == 'b' || c == 'B')
+						textAt++;
+					break;
+				}
+			}
+		}
+		if (isWrong)
+			syntaxError();
+		tokenNumber.real = number.all;
+		tokenKind = TK_INTEGER;
+	} else if (isNameStart(c)) {
+		register char *p = tokenText;
+
+		do {
+			*p++ = c;
+			textAt++;
+		} while (isNameCharacter(c = *textAt));
+		*p = 0;
+		if ((tokenOperator = findSpellingIgnoring(sizeNames, tokenText)) >= 0)
+			tokenKind = TK_KEYWORD;
+		else if ((tokenOperator = registerName()) >= 0)
+			tokenKind = TK_REGISTER;
+		else if (!wordsAreNames && (tokenOperator = findSpellingIgnoring(wordOperators, tokenText)) >= 0) {
+			register operatorMeaning *meaning = &wordMeanings[tokenOperator];
+
+			tokenOperator = meaning->op;
+			operatorFlags = meaning->flags;
+			tokenKind = TK_OPERATOR;
+		} else {
+			p = tokenText;
+			adaptCase(p);
+			tokenKind = TK_NAME;
+		}
+	} else if (c == '"' || c == '\'')
+		readString(c);
+	else if (recognizeSignOperator(operators, COUNT(operators)))
+		tokenKind = TK_OPERATOR;
+	else {
+		if (c != ';' && c != ',')
+			noteMistakeOnce(ERROR_UNKNOWN);
+		tokenKind = TK_END;
+	}
+done:
+	if (tokenKind == TK_NAME || tokenKind == TK_OPERATOR && tokenOperator == OP_INDEX_END)
+		dotWillDo = 0;			/* what follows is a member */
+	else
+		dotWillDo = 1;
+	return tokenKind;
+}
+
+/* makes P a far pointer to TYPE */
+static void near pascal makeFarPointer(register node *p, register int type)
+{
+	typeBuffer t;
+
+	setmem(&t, sizeof(t), 0);
+	t.type.id = TID_FAR;
+	t.type.size = 4;
+	t.type.to = type;
+	p->type = addType(&t);
+	p->flags |= NF_UNSCALED;
+}
+
+/* when a segment was given, puts segment:offset above node NUMBER, which makes it a far pointer to TYPE. Gives the top */
+static char near pascal withSegment(char number, register int type)
+{
+	if (segmentNode != NO_NODE && expressionError == NO_ERROR) {
+		number = useNextEntry(NK_OPERATOR, OP_COLON, type, segmentNode, number, 0);
+		makeFarPointer(&nodes[number], type);
+	}
+	return number;
+}
+
+/* a constant, a name, a register or an expression in brackets ( ).
+   bug: a number of more than 32 bits is a quad only when bits 32 to 47 are not all 0 (read, not run).
+   bug: 32767 fits into an int, too, but gets the type unsigned (read, not run) */
+static char far readOperand(void)
+{
+	char number, n, segment;
+	register node *p;
+
+	number = useNextEntry(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
+	p = &nodes[number];
+	p->flags |= NF_UNSCALED;
+	switch (tokenKind) {
+	case TK_END:
+		noteMistakeOnce(ERROR_END);
+		break;
+	case TK_CHARACTER:
+		p->type = TYPE_CHAR;
+		p->v.real = tokenNumber.real;
+		break;
+	case TK_INTEGER:
+		if (tokenNumber.w[4] || hasRadixR)
+			p->type = TYPE_TBYTE;
+		else if (tokenNumber.w[2])
+			p->type = TYPE_QUAD;
+		else
+			p->type = tokenNumber.u >= 0x7FFF ? tokenNumber.u >= 0x10000 ? TYPE_LONG : TYPE_UINT : TYPE_INT;
+		p->v.real = tokenNumber.real;
+		if (tokenNumber.u < 0x10000)
+			number = withSegment(number, TYPE_VOID);
+		break;
+	case TK_REAL:
+		p->v.real = tokenNumber.real;
+		p->type = TYPE_LONG_DOUBLE;
+		break;
+	case TK_NAME:
+		p->at = contextAt;
+		number = symbolLineNameOperand((void (far *)(void))scanAssemblerToken, number);
+		p = &nodes[number];
+		if (expressionError == NO_ERROR && getClassKind(p->type) != TC_FUNCTION
+		    && (bracketDepth || wantsAddress || *textAt == '[')) {
+			register int type = makePointerTo(p->type, 1);
+
+			number = useNextEntry(NK_OPERATOR, OP_AND, type, NO_NODE, number, 0);
+		}
+		number = withSegment(number, p->type);
+		break;
+	case TK_KEYWORD:
+		switch (tokenOperator) {
+		case KW_HERE:
+			p->v.at = *dollarAt;
+			makeFarPointer(p, TYPE_VOID);
+			break;
+		case KW_ST:
+			n = 0;
+			scanAssemblerToken();
+			if (tokenKind == TK_OPERATOR && tokenOperator == OP_OPEN) {
+				scanAssemblerToken();
+				n = *(char *)&tokenNumber;
+				if (!(tokenKind == TK_INTEGER && tokenNumber.u <= 7
+				    && (scanAssemblerToken(), tokenKind == TK_OPERATOR && tokenOperator == OP_CLOSE)))
+					noteMistakeOnce(ERROR_SYNTAX);
+				scanAssemblerToken();
+			}
+			p->at.segment = _DS;
+			p->flags = NF_REGISTER | NF_OWN;
+			p->op = n;
+			p->at.offset = (unsigned)&((extended *)(savedFpu.state + 14))[n];
+			p->type = TYPE_LONG_DOUBLE;
+			return number;
+		default:
+			noteMistakeOnce(ERROR_KEYWORD);
+		}
+		break;
+	case TK_REGISTER:
+		useCpuSymbol(p, tokenOperator);
+		number = withSegment(number, TYPE_VOID);
+		break;
+	case TK_OPERATOR:
+		if (tokenOperator == OP_MODULE || tokenOperator == OP_DOT) {
+			number = symbolLineNameOperand((void (far *)(void))scanAssemblerToken, number);
+			break;
+		}
+		if (tokenOperator == OP_OPEN) {
+			segment = segmentNode;
+			segmentNode = NO_NODE;
+			nodeCount--;		/* it is not needed */
+			scanAssemblerToken();
+			number = readExpression();
+			if (!(tokenKind == TK_OPERATOR && tokenOperator == OP_CLOSE))
+				noteMistakeOnce(ERROR_NO_CLOSE);
+			segmentNode = segment;
+			number = withSegment(number, TYPE_VOID);
+			break;
+		}
+	default:				/* also for another operator */
+		syntaxError();
+	}
+	scanAssemblerToken();
+	return number;
+}
+
+/* [address], or an operand with [index] behind it any number of times: what is at the sum of all. A number in the brackets is
+   an offset; with a segment before it, it is a far pointer.
+   bug: bracketDepth is not counted down again behind an index, only behind brackets that stand alone. So after a[bx] each name
+   in the rest of the expression stands for its address (read, not run) */
+static char near bracketLevel(void)
+{
+	char number, segment, index;
+	register int hasBrackets = 0;
+
+	segment = segmentNode;
+	if (tokenKind == TK_OPERATOR && tokenOperator == OP_INDEX) {
+		segmentNode = NO_NODE;
+		bracketDepth++;
+		scanAssemblerToken();
+		number = readExpression();
+		if (tokenKind == TK_OPERATOR && tokenOperator == OP_INDEX_END) {
+			hasBrackets = 1;
+			scanAssemblerToken();
+		} else
+			noteMistakeOnce(ERROR_NO_INDEX_END);
+		bracketDepth--;
+	} else
+		number = followReferred(readOperand());
+	while (tokenKind == TK_OPERATOR && tokenOperator == OP_INDEX) {
+		bracketDepth++;
+		scanAssemblerToken();
+		index = readExpression();
+		if (tokenKind == TK_OPERATOR && tokenOperator == OP_INDEX_END) {
+			number = useNextEntry(NK_OPERATOR, OP_ADD, nodes[number].type, number, index, 0);
+			hasBrackets = 1;
+			scanAssemblerToken();
+		} else
+			noteMistakeOnce(ERROR_NO_INDEX_END);
+	}
+	if (hasBrackets && expressionError == NO_ERROR) {
+		node old;
+
+		if (segmentNode == NO_NODE)
+			segmentNode = segment;
+		if (getClassKind(nodes[number].type) == TC_INTEGER) {
+			if (segmentNode == NO_NODE) {
+				typeBuffer t;
+
+				setmem(&t, sizeof(t), 0);
+				if (typeSize(nodes[number].type) == 4) {
+					t.type.id = TID_FAR;
+					t.type.size = 4;
+				} else {
+					t.type.id = TID_NEAR;
+					t.type.size = 2;
+				}
+				t.type.to = TYPE_VOID;
+				number = useNextEntry(NK_CAST, 0, addType(&t), NO_NODE, number, 0);
+				nodes[number].flags |= NF_UNSCALED;
+			} else
+				number = withSegment(number, TYPE_VOID);
+		}
+		old = nodes[number];
+		followPointer(&old);
+		number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, old.type, NO_NODE, number, 0);
+		nodes[number].flags &= ~NF_OWN;
+		nodes[number].flags |= NF_UNSCALED | NF_UNKNOWN | NF_MEMORY;
+	}
+	segmentNode = segment;
+	return number;
+}
+
+/* low and high; but the scanner does not know these words */
+static char near byteLevel(void)
+{
+	char number;
+
+	if (tokenKind == TK_OPERATOR && isOneOf(tokenOperator, byteOperators, COUNT(byteOperators))) {
+		char op, right;
+		node old;
+		register int type;
+
+		op = tokenOperator;
+		scanAssemblerToken();
+		old = nodes[right = byteLevel()];
+		type = old.type;
+		number = useNextEntry(NK_OPERATOR, op, type, NO_NODE, right, 0);
+	} else
+		number = bracketLevel();
+	return number;
+}
+
+/* + and - before an operand */
+static char near signLevel(void)
+{
+	char number;
+
+	if (tokenKind == TK_OPERATOR && isOneOf(tokenOperator, signs, COUNT(signs))) {
+		char op, right;
+		node old;
+		register int type;
+
+		op = tokenOperator;
+		scanAssemblerToken();
+		old = nodes[right = signLevel()];
+		type = old.type;
+		number = useNextEntry(NK_OPERATOR, op, type, NO_NODE, right, 0);
+	} else
+		number = byteLevel();
+	return number;
+}
+
+/* members of structures */
+static char near memberLevel(void)
+{
+	char number;
+	unsigned offset, mask;
+	char bits, object;
+	node old;
+	register node *p;
+
+	number = signLevel();
+	p = &nodes[number];
+	old = *p;
+	while (tokenKind == TK_OPERATOR && tokenOperator == OP_DOT && expressionError == NO_ERROR) {
+		scanAssemblerToken();
+		if (wantsAddress || bracketDepth) {
+			old = nodes[number];
+			followPointer(&old);
+			number = useNextEntry(NK_OPERATOR, OP_MULTIPLY, old.type, NO_NODE, number, 0);
+			p = &nodes[number];
+			p->flags &= ~NF_OWN;
+			p->flags |= NF_UNSCALED | NF_MEMORY;
+		}
+		if (getClassKind(p->type) != TC_STRUCT && !onlyParse)
+			noteMistakeOnce(ERROR_NOT_STRUCT);
+		else {
+			object = number;
+			activeNode = &object;
+			if (tokenKind == TK_NAME
+			    && (onlyParse || (old.type = matchMemberByNameInStructure(p->type, tokenText, &offset, &mask, &bits)) != 0)) {
+				number = useNextEntry(NK_OPERATOR, OP_DOT, old.type, object, NO_NODE, 0);
+				p = &nodes[number];
+				p->at.offset = offset;
+				if ((p->v.bits[1] = mask) != 0)
+					p->flags |= NF_BITS;
+				else
+					p->flags |= NF_MEMORY;
+				setMemberFlags(p, bits);
+				p->flags |= NF_UNSCALED;
+				takeSpaceBy(p, typeKind(p->type));
+				if (wantsAddress || bracketDepth) {
+					register int type = makePointerTo(p->type, 1);
+
+					number = useNextEntry(NK_OPERATOR, OP_AND, type, NO_NODE, number, 0);
+					nodes[number].flags |= NF_UNSCALED;
+				}
+			} else
+				noteMistakeOnce(ERROR_NOT_MEMBER);
+		}
+		scanAssemblerToken();
+		number = followReferred(number);
+	}
+	return number;
+}
+
+/* 1 when an operand of OP may be a pointer */
+static int near pascal takesPointer(register int op)
+{
+	return isOneOf(op, pointerOperators, COUNT(pointerOperators));
+}
+
+/* the type of whole numbers that have SIZE bytes, or 0 when that is 0 */
+static int near pascal integerTypeOf(register int size, register int isUnsigned)
+{
+	register int type = 0;
+
+	if (size) {
+		if (size-- > 2)
+			size = 2;
+		type = integerTypes[isUnsigned][size];
+	}
+	return type;
+}
+
+/* looks whether OP takes the nodes *LEFT and *RIGHT, and puts casts above them: to long double when one of them is real,
+   and to the larger one of two whole numbers */
+static void near pascal matchOperands(register char *left, register char *right, char op)
+{
+	if (!onlyParse) {
+		node *l = &nodes[*left], *r = &nodes[*right];
+		int leftClass = getClassKind(l->type), rightClass = getClassKind(r->type);
+		char isArithmetic, isInteger, isComparison;
+
+		isArithmetic = isOneOf(op, arithmeticOperators, 4);
+		isInteger = isComparison = 0;
+		if (!isArithmetic && (isInteger = isOneOf(op, integerOperators, COUNT(integerOperators))) == 0)
+			isComparison = makesComparisonResult(op);
+		if (leftClass == TC_REAL || rightClass == TC_REAL) {
+			if (isArithmetic || isComparison) {
+				if (leftClass != TC_REAL)
+					*left = useNextEntry(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *left, 0);
+				if (rightClass != TC_REAL)
+					*right = useNextEntry(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *right, 0);
+			}
+			if (isInteger)
+				wrongOperandType();
+		} else if (leftClass == TC_INTEGER && rightClass == TC_INTEGER && (isInteger || isArithmetic || isComparison)) {
+			int leftSize = typeSize(l->type), rightSize = typeSize(r->type);
+			char isUnsigned = unsignedTypeHere(l->type) || unsignedTypeHere(r->type);
+
+			if (leftSize != rightSize) {
+				int type = integerTypeOf(larger(leftSize, rightSize), isUnsigned);
+
+				*left = useNextEntry(NK_CAST, 0, type, NO_NODE, *left, 0);
+				*right = useNextEntry(NK_CAST, 0, type, NO_NODE, *right, 0);
+			}
+		} else if (leftClass == TC_POINTER || leftClass == TC_ARRAY || rightClass == TC_POINTER || rightClass == TC_ARRAY) {
+			if (!takesPointer(op))
+				noteMistakeOnce(ERROR_WITH_POINTER);
+		} else
+			wrongOperandType();
+	}
+}
+
+typedef char (near *level)(void);
+
+/* operands that OPERAND reads, with any of the COUNT operators in LIST between them; they belong together from the left */
+static char near pascal operatorLevel(register level operand, int *list, register int count)
+{
+	char left, op, right;
+
+	left = operand();
+	while (tokenKind == TK_OPERATOR && isOneOf(tokenOperator, list, count)) {
+		op = tokenOperator;
+		scanAssemblerToken();
+		right = operand();
+		matchOperands(&left, &right, op);
+		left = useNextEntry(NK_OPERATOR, op, nodes[left].type, left, right, 0);
+	}
+	return left;
+}
+
+static char near productLevel(void)
+{
+	return operatorLevel(memberLevel, products, COUNT(products));
+}
+
+static char near sumLevel(void)
+{
+	return operatorLevel(productLevel, sums, COUNT(sums));
+}
+
+static char near comparisonLevel(void)
+{
+	return operatorLevel(sumLevel, comparisons, COUNT(comparisons));
+}
+
+static char near notLevel(void)
+{
+	char number;
+
+	if (tokenKind == TK_OPERATOR && tokenOperator == OP_COMPLEMENT) {
+		char op, right;
+		node old;
+		register int type;
+
+		op = tokenOperator;
+		scanAssemblerToken();
+		old = nodes[right = notLevel()];
+		type = old.type;
+		number = useNextEntry(NK_OPERATOR, op, type, NO_NODE, right, 0);
+	} else
+		number = comparisonLevel();
+	return number;
+}
+
+static char near andLevel(void)
+{
+	return operatorLevel(notLevel, ands, COUNT(ands));
+}
+
+static char near orLevel(void)
+{
+	return operatorLevel(andLevel, ors, COUNT(ors));
+}
+
+/* segment:offset. The segment is kept in segmentNode, and withSegment() puts it above the operands behind it */
+static char near segmentLevel(void)
+{
+	char number;
+
+	number = orLevel();
+	if (tokenKind == TK_OPERATOR && tokenOperator == OP_COLON) {
+		segmentNode = number;
+		scanAssemblerToken();
+		number = segmentLevel();
+	}
+	return number;
+}
+
+/* reads the name of a type or a size, and a ptr behind it. *TYPE becomes UNKNOWN_TYPE for another name or keyword
+   (0 for a keyword while onlyType is set), and stays as it is for another token */
+static void near pascal readTypeName(register int *type)
+{
+	typeBuffer t;
+
+	if (tokenKind == TK_NAME) {
+		if ((*type = lookForTypeName(tokenText, &contextAt)) == 0)
+			*type = lookByTagName(tokenText, &contextAt);
+		if (*type)
+			scanAssemblerToken();
+		else
+			*type = UNKNOWN_TYPE;
+	} else if (tokenKind == TK_KEYWORD) {
+		switch (tokenOperator) {
+		case KW_BYTE:
+			*type = TYPE_CHAR;
+			break;
+		case KW_WORD:
+		case KW_NEAR:
+			*type = TYPE_INT;
+			break;
+		case KW_DWORD:
+		case KW_FAR:
+			*type = TYPE_LONG;
+			break;
+		case KW_QWORD:
+			*type = TYPE_QUAD;
+			break;
+		case KW_FWORD:
+		case KW_PWORD:
+			setmem(&t, sizeof(t), 0);
+			t.type.size = 6;
+			t.type.id = TID_PWORD;
+			*type = addType(&t);
+			break;
+		case KW_TBYTE:
+			*type = TYPE_TBYTE;
+			break;
+		default:
+			if (onlyType)
+				*type = 0;
+			else {
+				*type = UNKNOWN_TYPE;
+				return;
+			}
+		}
+		scanAssemblerToken();
+	}
+	if (tokenKind == TK_KEYWORD && tokenOperator == KW_PTR) {
+		if (onlyType) {
+			setmem(&t, sizeof(t), 0);
+			chooseModel(&t, *type == TYPE_INT ? 0 : 1);	/* near ptr, or far ptr */
+			t.type.to = *type;
+			*type = addType(&t);
+		}
+		scanAssemblerToken();
+	}
+}
+
+/* a size or type before an operand, with or without ptr: the operand becomes a pointer to that type */
+static char near sizeLevel(void)
+{
+	char number;
+	int type = UNKNOWN_TYPE;
+
+	readTypeName(&type);
+	if (type != UNKNOWN_TYPE) {
+		typeBuffer t;
+
+		wantsAddress++;
+		number = segmentLevel();
+		wantsAddress--;
+		setmem(&t, sizeof(t), 0);
+		t.type.to = type;
+		if (segmentNode == NO_NODE && !(nodes[number].flags & NF_MEMORY)) {
+			t.type.size = 2;
+			t.type.id = TID_NEAR;
+		} else {
+			t.type.size = 4;
+			t.type.id = TID_FAR;
+			number = withSegment(number, type);
+		}
+		if (nodes[number].type == TYPE_VOID && !inOperand)
+			noteMistakeOnce(ERROR_CAST);
+		number = useNextEntry(NK_CAST, 0, addType(&t), NO_NODE, number, 0);
+		nodes[number].flags |= NF_UNSCALED;
+		return number;
+	}
+	return segmentLevel();
+}
+
+/* offset and seg */
+static char near offsetLevel(void)
+{
+	char number;
+
+	if (tokenKind == TK_KEYWORD && (tokenOperator == KW_OFFSET || tokenOperator == KW_SEG)) {
+		char segment = segmentNode;
+		register int word = tokenOperator;
+
+		wantsAddress++;
+		scanAssemblerToken();
+		number = useNextEntry(NK_OPERATOR, word == KW_SEG ? OP_SEG : OP_OFS, TYPE_UINT, NO_NODE, sizeLevel(), 0);
+		segmentNode = segment;
+		number = withSegment(number, TYPE_VOID);
+		wantsAddress--;
+	} else
+		number = sizeLevel();
+	return number;
+}
+
+/* node *NUMBER is to be assigned to node TARGET: numbers and pointers of another type get a cast. Whole structures and arrays
+   cannot be assigned.
+   bug: a bracket is in the wrong place, so typeKind() gets the result of the comparison: 0 or 1. That is true for every value
+   but one of the type 1Ah. So structures and all others get a cast, too, and no message (read, not run) */
+void far pascal adaptAsmValue(char target, char *number)
+{
+	register node *to = &nodes[target];
+	node *from;
+	register int toClass;
+	int class;
+
+	if (isMemory(to) && !onlyParse) {
+		from = &nodes[*number];
+		toClass = getClassKind(to->type);
+		class = getClassKind(from->type);
+		if (to->type != from->type) {
+			if ((toClass == TC_REAL || toClass == TC_INTEGER || toClass == TC_POINTER)
+			    && (class == TC_REAL || class == TC_INTEGER || class == TC_POINTER || typeKind(from->type == TID_ARRAY)))
+				*number = useNextEntry(NK_CAST, 0, to->type, NO_NODE, *number, 0);
+			else
+				wrongOperandType();
+		} else if (toClass == TC_ARRAY || toClass == TC_STRUCT || toClass == TC_OTHER)
+			wrongOperandType();
+	}
+}
+
+/* an expression with its assignments.
+   bug: a = anywhere in the rest of the text, in a string too, makes it an assignment, and one that is not at the end of the first
+   operand is a syntax error (read, not run) */
+static char near readExpression(void)
+{
+	if (strchr(textAt, '=')) {
+		int target;
+		char value;
+
+		target = memberLevel();
+		if (tokenKind == TK_OPERATOR && operatorFlags & OF_ASSIGN) {
+			if (noChanges) {
+				noteMistakeOnce(ERROR_CHANGES);
+				return 0;
+			}
+			scanAssemblerToken();
+			value = readExpression();
+			if (expressionError == NO_ERROR) {
+				adaptAsmValue(target, &value);
+				target = useNextEntry(NK_OPERATOR, OP_ASSIGN, nodes[target].type, target, value, 0);
+			}
+			return target;
+		}
+		syntaxError();
+		return 0;
+	}
+	return offsetLevel();
+}
+
+void far pascal startAssemblerText(register char *text)
+{
+	textAt = text;
+	nextOwnType = firstTypes;
+	expressionError = NO_ERROR;
+	bracketDepth = wantsAddress = 0;
+	dotWillDo = 1;
+}
+
+/* the tree from the current token on, to the end of the text or a comma */
+static char far readWholeTree(void)
+{
+	char number;
+
+	segmentNode = NO_NODE;
+	nodeCount = 0;
+	number = readExpression();
+	if (tokenKind != TK_END && !(tokenKind == TK_OPERATOR && tokenOperator == OP_COMMA))
+		noteMistakeOnce(ERROR_EXTRA);
+	return number;
+}
+
+char far parseInstructionOperand(void)
+{
+	char number;
+
+	contextAt = *dollarAt;
+	codeToStubSegment(&contextAt);
+	noteContext();
+	frameScope = 0;
+	frameBase = 0;
+	inOperand = 1;
+	startAssemblerText(textAt);
+	number = readWholeTree();
+	inOperand = 0;
+	return number;
+}
+
+char far pascal translateAssemblerText(register char *text)
+{
+	startAssemblerText(text);
+	dollarAt = &programCounter;
+	scanAssemblerToken();
+	return readWholeTree();
+}
+
+/* the scanner, for textToBytes() and the assembler */
+tokenReader far assemblerTokenReader(void)
+{
+	return scanAssemblerToken;
+}
+
+/* reads the type at textAt */
+int far typeInAssembler(void)
+{
+	int type = UNKNOWN_TYPE;
+
+	scanAssemblerToken();
+	onlyType = 1;
+	readTypeName(&type);
+	onlyType = 0;
+	return type;
+}

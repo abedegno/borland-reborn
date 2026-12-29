@@ -437,7 +437,7 @@ int far pascal symbolLineNameOperand(void (far *next)(void), int number)
 	if (expressionError != NO_ERROR)
 		return number;
 	nextToken = next;
-	inQualifiedName = 1;
+	usuallyDecimal = 1;
 	p->at = contextAt;
 	if (tokenKind != TK_OPERATOR) {
 		if (!onlyParse) {
@@ -479,7 +479,7 @@ int far pascal symbolLineNameOperand(void (far *next)(void), int number)
 				useVoidPointer(p);
 				p->v.at = p->at;
 				if (!nextNamePart(place.module, &p, &scope))
-					return p - nodes;	/* bug: inQualifiedName stays 1 (read, not run) */
+					return p - nodes;	/* bug: usuallyDecimal stays 1 (read, not run) */
 				break;
 			case TK_NAME:
 				if (!onlyParse)
@@ -492,7 +492,7 @@ int far pascal symbolLineNameOperand(void (far *next)(void), int number)
 				noSuchSymbol();
 			}
 	}
-	inQualifiedName = 0;
+	usuallyDecimal = 0;
 	if (expressionError == NO_ERROR)
 		p->scope = scope;
 	else if ((tokenOperator = registerName()) != -1) {
@@ -581,7 +581,7 @@ char far pascal translateWholeTree(register char *text)
 		case LANGUAGE_PASCAL:
 			return wholePascalTree(text);
 		case LANGUAGE_ASM:
-			return ovr138_159E(text);
+			return translateAssemblerText(text);
 		default:
 			return parseC(text);
 		}
@@ -684,7 +684,7 @@ int far pascal isNameStart(char c)
 		else if (language == LANGUAGE_C || language == LANGUAGE_PASCAL || language == LANGUAGE_CPP)
 			ok = c == '_';
 		else if (language == LANGUAGE_ASM)
-			ok = c == '_' || dotInNames && c == '.' || c == '$' || c == '@' || c == '?';
+			ok = c == '_' || dotWillDo && c == '.' || c == '$' || c == '@' || c == '?';
 	}
 	return ok;
 }
@@ -851,7 +851,7 @@ int far pascal pointToOperandOf(register node *p, register int type)
 /* changes NAME to how the symbols are written: cut, and in small letters or capitals */
 void far pascal adaptCase(register char *name)
 {
-	if (nameLength && strlen(name) > nameLength && !keepsLongNames)
+	if (nameLength && strlen(name) > nameLength && !wordsAreNames)
 		name[nameLength] = 0;
 	if (nameCase == CASE_SMALL)
 		lowerCase(name);

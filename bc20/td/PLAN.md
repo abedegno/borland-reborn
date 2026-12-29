@@ -115,7 +115,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | E3 (done) | Names and members | ovr114 8738, ovr115 1395, ovr146 2273 | 12406 | 91 | E1 C2 E8 E2 E7 |
 | E4 (done) | C expressions | ovr133 5347, ovr134 1484 | 6831 | 22 | E2 E8 A4 E1 E3 |
 | E5 (done) | Pascal expressions | ovr135 6124, ovr136 1715, ovr137 765 | 8604 | 32 | E2 E8 E1 D7 A4 |
-| E6 | Assembler expressions | ovr138 5616 | 5616 | 27 | E2 E8 A4 E1 E3 C3 |
+| E6 (done) | Assembler expressions | ovr138 5616 | 5616 | 27 | E2 E8 A4 E1 E3 C3 |
 | E7 (done) | Symbol table loader, C++ names | ovr072 2542=, ovr085 616, ovr089 10148~ | 13306 | 65 | E1 A4 A3 A1 C3 C2 |
 | E8 (done) | Values and types as text | ovr144 6385, ovr145 2689, ovr148 2032, ovr149 2637, ovr150 2805, ovr151 1623 | 18171 | 93 | E1 C2 E3 E2 C3 |
 | F1 | Assembler | ovr091 5036, ovr092 1108, ovr093 2935 | 9079 | 38 | E2 E8 E6 D7 E1 |

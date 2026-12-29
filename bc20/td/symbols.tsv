@@ -109,6 +109,7 @@ _askWhatToShow	1984:003E	provisional
 _askWhereTo	112D:09D2	provisional
 _askYesOrNo	0CAE:0172	provisional
 _assemblerText	DS:5B83	provisional
+_assemblerTokenReader	1897:0039	provisional
 _assignText	DS:5B36	provisional
 _atAddress	DS:54FF	provisional
 _atByte	DS:5DF3	provisional
@@ -153,6 +154,7 @@ _bottomLeftCorner	DS:09E0	provisional
 _bottomRightCorner	DS:09E2	provisional
 _boxShows	DS:9DD1	provisional
 _bpText	DS:596E	provisional
+_bracketDepth	DS:97A2	provisional
 _bracketText	DS:54E2	provisional
 _breakHandler	0CAE:030C	provisional
 _breakIfExpressionIsTrue	17B9:00E3	provisional
@@ -413,13 +415,14 @@ _dllFromPath	191E:00BB	provisional
 _dllName	14C3:041C	provisional
 _dllNumber	0CAE:0768	provisional
 _doInStatusList	197C:0057	provisional
+_dollarAt	DS:97A8	provisional
 _dosBusy	135E:0079	provisional
 _dosBusyFlag	DS:8A00	provisional
 _dosDepth	135E:0072	provisional
 _dosHandler	135E:0008	provisional
-_dotInNames	DS:97AA	provisional
 _dotsText	DS:550F	provisional
 _dotText	DS:5B5B	provisional
+_dotWillDo	DS:97AA	provisional
 _doubleText	DS:5B22	provisional
 _doubleTopLeft	DS:09E3	provisional
 _doWatchesKey	16FE:002F	provisional
@@ -449,6 +452,7 @@ _dropProgram	06BA:0027	provisional
 _dropScanPoints	142F:052C	provisional
 _dropTarget	19B0:0020	provisional
 _dumpTitle	DS:57D3	provisional
+_dwordText	DS:5AB8	provisional
 _dxText	DS:5965	provisional
 _dynamicText	DS:384F	provisional
 _earlySwitch	1864:0025	provisional
@@ -730,11 +734,11 @@ _initMouse	099E:01E2	provisional
 _initScreen	180E:0020	provisional
 _inKeyHook	DS:8A18	provisional
 _inlineText	DS:54F8	provisional
+_inOperand	DS:97A1	provisional
 _inPortByte	191E:0039	provisional
 _inputKey	1812:00A2	provisional
 _inputNumber	1812:0034	provisional
 _inputPortText	DS:1B50	provisional
-_inQualifiedName	DS:97A4	provisional
 _inSetConstant	DS:979A	provisional
 _inShell	DS:89AA	provisional
 _insideText	DS:1AE2	provisional
@@ -800,7 +804,6 @@ _keepIfWatched	0F4F:0863	provisional
 _keepProgramMouse	099E:0A1F	provisional
 _keepRunning	0CAE:033D	provisional
 _keepsFont	DS:38A6	provisional
-_keepsLongNames	DS:97A3	provisional
 _keepState	135E:03B5	provisional
 _kept	DS:38A2	provisional
 _keptAddressText	DS:8924	provisional
@@ -1211,8 +1214,6 @@ _ovr122_0EC1	1835:0043	provisional
 _ovr122_1507	1835:005C	provisional
 _ovr122_1548	1835:007A	provisional
 _ovr123_03E2	1848:004D	provisional
-_ovr138_15BD	1897:0039	provisional
-_ovr138_15C8	1897:0020	provisional
 _ovr173_00E2	1955:0020	provisional
 _ovr173_027E	1955:0034	provisional
 _ovr175_063A	1960:006B	provisional
@@ -1243,6 +1244,7 @@ _parentNamed	17F9:00BB	provisional
 _parentsSeen	DS:94C0	provisional
 _parentsYesOrNo	1991:007F	provisional
 _parkCursor	0748:03B5	provisional
+_parseInstructionOperand	1897:002A	provisional
 _parsfnm	0000:221B	provisional
 _partLineAt	199A:0034	provisional
 _partsKey	199A:0052	provisional
@@ -1339,6 +1341,7 @@ _programVector	0DB1:0300	provisional
 _programVectors	DS:928A	provisional
 _pseudoRegisters	DS:07B6	provisional
 _ptrText	DS:55EC	provisional
+_ptrWord	DS:5B5F	provisional
 _putAddressAsText	18B3:0039	provisional
 _putArgument	18CF:0048	provisional
 _putAt	DS:9044	provisional
@@ -1351,12 +1354,14 @@ _putString	1704:0043	provisional
 _putTableAway	19BE:002A	provisional
 _putTargetText	19B0:0034	provisional
 _putTypeName	18CF:0043	provisional
+_pwordText	DS:5AAC	provisional
 _questionDialog	DS:699C	provisional
 _questionDialogEvent	194F:0025	provisional
 _questionMarks	DS:5BC2	provisional
 _questionText	DS:5B31	provisional
 _quit	06BA:0159	provisional
 _quotes	DS:5345	provisional
+_qwordText	DS:5AB2	provisional
 _rangeCount	DS:9EAC	provisional
 _rangeStart	DS:9EB0	provisional
 _rangeText	DS:574D	provisional
@@ -1500,6 +1505,7 @@ _savePlane	0E04:00B5	provisional
 _saveProgramScreen	0748:034C	provisional
 _saveProgramVectors	0DB1:028E	provisional
 _saveStep	178B:0070	provisional
+_scanAssemblerToken	1897:002F	provisional
 _scanCToken	1881:002A	provisional
 _scanLine	142F:0421	provisional
 _scanMap	DS:9A8E	provisional
@@ -1748,6 +1754,7 @@ _target	DS:041C	provisional
 _targetWindowDialog	19B0:004D	provisional
 _taskCount	0DEB:0191	provisional
 _tbyteModrm	178B:002A	provisional
+_tbyteText	DS:5AA6	provisional
 _tellError	1744:0048	provisional
 _tellStop	191E:00C0	provisional
 _temporaryBreakpoint	0F4F:0651	provisional
@@ -1808,6 +1815,7 @@ _typedConditions	DS:9676	provisional
 _typedHandles	DS:7DE6	provisional
 _typedHistory	DS:9EA0	provisional
 _typedWatches	DS:7DE0	provisional
+_typeInAssembler	1897:0020	provisional
 _typeInC	1881:0039	provisional
 _typeLength	DS:997A	provisional
 _typeLine	DS:9976	provisional
@@ -1853,6 +1861,7 @@ _usesEmulator	14C3:04FD	provisional
 _useWatchLanguage	16FE:0039	provisional
 _usualFileSize	DS:45CC	provisional
 _usualLength	DS:2D46	provisional
+_usuallyDecimal	DS:97A4	provisional
 _usualRanges	DS:5383	provisional
 _valueItems	DS:71B8	provisional
 _valueMenu	DS:71B0	provisional
@@ -1892,6 +1901,7 @@ _waitSecond	04CF:02BB	provisional
 _waitsForOverlay	1402:01DC	provisional
 _wantedClass	DS:98A0	provisional
 _wantedItem	DS:8082	provisional
+_wantsAddress	DS:97A0	provisional
 _watches	DS:7DDC	provisional
 _watchesPane	DS:0128	provisional
 _watchesSize	DS:013E	provisional
@@ -1925,6 +1935,7 @@ _windowsModules	14C3:022A	provisional
 _windowsProgram	DS:2D3D	provisional
 _wipeMessages	19B0:0098	provisional
 _wordRegisters	DS:1139	provisional
+_wordsAreNames	DS:97A3	provisional
 _wordText	DS:5ABE	provisional
 _worksOn	DS:8088	provisional
 _write	0000:2C32	provisional
@@ -1936,6 +1947,7 @@ _xorText	DS:5895	provisional
 _zeroText	DS:57E9	provisional
 ABSOLUTEPATH	171A:0039	provisional
 ACTIVECALLS	18CF:0034	provisional
+ADAPTASMVALUE	1897:0034	provisional
 ADAPTCASE	1729:00D4	provisional
 ADDBINARY	1729:00CF	provisional
 ADDCHAR	178B:0048	provisional
@@ -2450,8 +2462,6 @@ OVR122_1235	1835:0039	provisional
 OVR122_138B	1835:0034	provisional
 OVR123_1D83	1848:0048	provisional
 OVR123_1E1B	1848:0066	provisional
-OVR138_1377	1897:0034	provisional
-OVR138_159E	1897:003E	provisional
 OVR173_0000	1955:0039	provisional
 OVR175_02CC	1960:002A	provisional
 OVR175_03B6	1960:003E	provisional
@@ -2684,6 +2694,7 @@ SORTEDNAMENUMBER	189C:007F	provisional
 SOURCELINE	0500:17BC	provisional
 SOURCEMODULE	189C:0052	provisional
 STACKREGISTEROPERAND	178B:0039	provisional
+STARTASSEMBLERTEXT	1897:0025	provisional
 STARTCLASSPREFIX	17F9:00ED	provisional
 STARTOFLINE	1402:01FF	provisional
 STATETEXT	112D:000F	provisional
@@ -2733,6 +2744,7 @@ TOGGLEBREAKPOINT	0F4F:01A9	provisional
 TOLONGDOUBLE	18E6:003E	provisional
 TOSCREEN	07EE:0023	provisional
 TOSTUBADDRESS	18F3:0020	provisional
+TRANSLATEASSEMBLERTEXT	1897:003E	provisional
 TRANSLATEWHOLETREE	1729:00AC	provisional
 TWOCOLUMNSHERE	18C0:0066	provisional
 TWONUMBERS	0D49:0286	provisional

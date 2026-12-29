@@ -272,9 +272,9 @@ extern int arithmeticOperators[4], logicalOperators[2];		/* 804h, 80Ch: for isOn
 extern char operatorFlags;		/* 8092h: OF_ of tokenOperator */
 extern char modulesFirst;		/* 8094h: while a name may be a module's (inferred) */
 extern sourcePlace contextPlace;	/* 809Ah: the line of contextAt */
-extern char inQualifiedName;		/* 97A4h: for the languages' nextToken() (inferred) */
-extern char keepsLongNames;		/* 97A3h: ovr138: names are not cut (inferred) */
-extern char dotInNames;			/* 97AAh: ovr138: a name may begin with a dot */
+extern char usuallyDecimal;		/* 97A4h: a number without a base letter is decimal, not hexadecimal: E6.H */
+extern char wordsAreNames;		/* 97A3h: an instruction is read; no operators in words, and names are not cut */
+extern char dotWillDo;			/* 97AAh: ovr138: a name may begin with a dot */
 
 /* ---- EVALUATE.C (ovr080). What gives a `where' gives an AT_ of E8.H, or AT_NOWHERE */
 #define AT_NOWHERE	3
@@ -352,19 +352,19 @@ void far showBreakpoints(void);				/* the windows with breakpoints and lines sho
 int far pascal callProgram(address *function, int how, int ownStack);	/* C1.H */
 typedef int (far *tokenReader)(void);			/* gives a TK_ */
 tokenReader far tokenReaderOfPascal(void);			/* nextToken() of a language, as a function with a value */
-tokenReader far ovr138_15BD(void);
+tokenReader far assemblerTokenReader(void);
 tokenReader far cTokenReader(void);
 int far pascalTypeNamed(void);				/* reads the name of a type, up to the end of the text */
-int far ovr138_15C8(void);
+int far typeInAssembler(void);
 int far typeInC(void);
 void far pascal checkAssignment(char target, char *number);	/* the check that a language does before node NUMBER is ... */
-void far pascal ovr138_1377(char target, char *number);	/* ... assigned to node TARGET. It may put another one above it */
+void far pascal adaptAsmValue(char target, char *number);	/* ... assigned to node TARGET. It may put another one above it */
 void far pascal convertAssigned(char target, char *number);
 void far pascal stepValue(node *p, int op);		/* the next or the previous value: OP_SUCC, OP_PRED (inferred) */
 int far pascal setTag(int n, int what);			/* after the coprocessor's register N has changed: D7.H */
 void far pascal hexByte(char *to, char c);		/* two hexadecimal digits */
 char far pascal wholePascalTree(char *text);		/* parses TEXT: Pascal, assembler, C and C++. The top of the tree */
-char far pascal ovr138_159E(char *text);
+char far pascal translateAssemblerText(char *text);
 char far pascal parseC(char *text);
 extern char *registerNames[16], *segmentNames[6];	/* 598Fh, 59B1h: F2.H: ax to di, al to bh; es, cs, ss ... */
 extern char *longNames[8];		/* 59DFh: F2.H: eax to edi */

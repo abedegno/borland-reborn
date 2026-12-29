@@ -4,6 +4,7 @@ src/ASKADDR.C
 src/ASKBYTES.C
 src/ASKFILE.C
 src/ASKTEXT.C
+src/ASMPARSE.C
 src/BEEP.C
 src/BITFIELD.C
 src/BLIT.C

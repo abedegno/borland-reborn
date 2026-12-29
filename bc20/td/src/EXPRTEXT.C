@@ -350,7 +350,7 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 			number = useNextEntry(NK_CHECK, OP_SUBTRACT, nodes[number].type, target, number, 0);
 			break;
 		case LANGUAGE_ASM:
-			ovr138_1377(target, &number);
+			adaptAsmValue(target, &number);
 			break;
 		default:
 			convertAssigned(target, &number);
@@ -411,7 +411,7 @@ int far pascal textToBytes(register char *text)
 		next = tokenReaderOfPascal();
 		break;
 	case LANGUAGE_ASM:
-		next = ovr138_15BD();
+		next = assemblerTokenReader();
 		break;
 	default:
 		next = cTokenReader();
@@ -472,7 +472,7 @@ int far pascal typeNamed(register char *text)
 		type = pascalTypeNamed();
 		break;
 	case LANGUAGE_ASM:
-		type = ovr138_15C8();
+		type = typeInAssembler();
 		break;
 	default:
 		type = typeInC();
