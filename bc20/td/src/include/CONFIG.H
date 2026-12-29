@@ -96,6 +96,16 @@ extern char allowKeyLog;
 extern char chosenLanguage;
 extern unsigned char manyLines;
 extern int recordAll;
+#ifdef PROFILER
+extern unsigned char collectingOff;	/* 5F5Ah: nothing is counted now; areas switch it (ACTION_) */
+extern unsigned char profileMode;	/* 5F5Eh */
+#define MODE_ACTIVE	0		/* a breakpoint at each area, and the time between them is measured */
+#define MODE_PASSIVE	1		/* the timer interrupts the program, and the area that it is in gets the tick */
+#define MODE_COVERAGE	2		/* only which areas are reached (inferred: INTCOUNT.C counts nothing then) */
+extern int ticksPerSecond;		/* 5F5Fh: for MODE_PASSIVE */
+extern unsigned char printsGraphics;	/* 5F63h: 1: the printer has the characters of the IBM PC */
+extern unsigned nameWidth;		/* 5F64h: columns for the name of an area */
+#endif
 extern palette palettes[3];			/* 2D87h: for monochrome, for black and white, for colours */
 #define PALETTE_MONO	0
 #define PALETTE_GREY	1
@@ -179,6 +189,10 @@ int far pascal loadWindowsFromFile(char *name);	/* only the windows from a confi
 /* ---- a few options (OPTIONS.C, ovr131) */
 int far languageAnswer(dialog *d, int item, int event);
 void far askArguments(void);
+#ifdef PROFILER
+int far toggleCollecting(void);		/* "Accumulation": switches collectingOff */
+char * far collectingSetting(void);	/* and its text */
+#endif
 int far askSourcePath(void);
 int far buttonForChosenLanguage(void);
 int far selectExpressionLanguage(void);

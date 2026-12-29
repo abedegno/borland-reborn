@@ -2,23 +2,26 @@
 /* opts: -mm -O -d -Y -Z */
 /* CODEWIN.C: the CPU window. It is what is left of CPUWIN.C of Turbo Debugger: one pane, which shows the program's code. New is the
    mark in front of a line where an area begins, and that a click on a line makes an area there or takes it away */
-#include "P2.H"
-#include "P10.H"
+#include "ADDRTEXT.H"
+#include "AREALIST.H"
+#include "AREAS.H"
 #include "ASK.H"
+#include "CODEWIN.H"
 #include "COMMANDS.H"
 #include "DISASM.H"
 #include "FILEVIEW.H"
+#include "HINTTEXT.H"
 #include "KEYS.H"
 #include "MENUS.H"
+#include "MODWIN.H"
 #include "MOUSE.H"
 #include "OVERLAYS.H"
 #include "REMOTE.H"
+#include "ROUTINES.H"
 #include "SCREEN.H"
-#include "STRINGS.H"
 #include "TEXTS.H"
 #include "TOOLS.H"
 #include "VECTORS.H"
-#include "MODWIN.H"
 
 #define CODE_PANE	1
 
@@ -33,16 +36,7 @@
 #define LINE_ROOM	80
 
 #define NOT_LOADED	41		/* errors: "Overlay not loaded" */
-#define NO_LOADED_PROGRAM 14		/* "No program loaded" */
 #define ASK_CODE	21		/* headings: "Enter code label to position to" */
-
-/* the texts for the last line of the screen */
-#define HT_DISASSEMBLY_ORIGIN	75
-#define HT_DISASSEMBLY_GOTO	76
-#define HT_DISASSEMBLY_FOLLOW	77
-#define HT_DISASSEMBLY_PREVIOUS	78
-#define HT_DISASSEMBLY_SOURCE	79
-#define HT_DISASSEMBLY_MIXED	80
 
 /* a pane that shows memory: as in Turbo Debugger, but ROW is an int. Lines and columns are counted from 0 */
 typedef struct {
@@ -986,7 +980,7 @@ int far pascal makeCpuWindow(address *code, place *size, int mixed)
 	register codeData *d;
 
 	if (!hasProgramName()) {
-		showMessage(&errors[NO_LOADED_PROGRAM]);
+		showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
 	wanted = size ? size : &cpuSize;

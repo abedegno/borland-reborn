@@ -4,23 +4,32 @@
    chosen at the cursor, and the Execution Profile window follows it. The commands and the printing of modules are in ovr072,
    loading the source, the pane's functions and the choice of a module in ovr073, and finding the window in ovr074 */
 #include <fcntl.h>
+#include "ADDRTEXT.H"
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "AREAWIN.H"
 #include "ASK.H"
-#include "COMMANDS.H"
+#include "CODEWIN.H"
 #include "CONFIG.H"
 #include "FILES.H"
+#include "FILEVIEW.H"
+#include "HINTTEXT.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
+#include "MODWIN.H"
 #include "OVERLAYS.H"
+#include "PRINT.H"
+#include "PROFWIN.H"
 #include "PROGRAM.H"
+#include "ROUTINES.H"
 #include "SHELL.H"
+#include "SRCWIN.H"
 #include "SYMBOLS.H"
 #include "TEXTS.H"
+#include "TIMES.H"
 #include "WINDOWS.H"
-#include "P10.H"
-#include "P6.H"
 
 int getftime(int file, long *to);
-extern char lineWord[];			/* DS:17E2: "Line". The name is provisional */
 
 /* what a Module window keeps */
 typedef struct {
@@ -39,12 +48,10 @@ typedef struct {
 #define TITLE_SIZE	81
 #define MARK_AREA	0x10		/* beginMark: the arrowhead */
 
-/* messages */
+/* numbers in errors[] and headings[] */
 #define NO_SOURCE	11		/* errors: "No source file for module %s" */
-#define NO_LOADED_PROGRAM 14
 #define NOTHING_COUNTED	15		/* "No modules with statistics" */
 #define NO_MODULES	16		/* "No modules with line number information" */
-#define PICK_MODULE	5		/* headings: "Pick a module" */
 #define PICK_FILE	6		/* "Pick a source file" */
 #define ENTER_LABEL	7		/* "Enter code label to position to" */
 
@@ -67,28 +74,28 @@ int far handleStackCallers(dialog *d, int item, int event, void *context, int ke
 extern menuItem changeItems[], sourceItems[];
 menu changeMenu = { changeItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem changeItems[] = {
-	{ 0, 'A', changeProgramRoutines, 0, 0, 186, 0, 0, MI_CLOSES, 57 },
-	{ "Modules with source", 'M', everyWithSources, 0, 0, 187, 0, 0, MI_CLOSES, 58 },
-	{ "Routines in module", 'R', takeModuleRoutinesOf, 0, 0, 189, 0, 0, MI_CLOSES, 59 },
-	{ "Every line in module", 'E', everyLinesModule, 0, 0, 188, 0, 0, MI_CLOSES, 60 },
-	{ "Lines in routine", 'L', changeLineRoutineLines, 0, 0, 191, 0, 0, MI_CLOSES, 61 },
-	{ "Current routine   Alt-F2", 'C', setTheRoutine, 0, 0, 190, 0, 0, MI_CLOSES, 62 },
-	{ "This line             F2", 'T', useTheLine, 0, 0, 192, 0, 0, MI_CLOSES, 63 },
+	{ 0, 'A', changeProgramRoutines, 0, 0, 186, 0, 0, MI_CLOSES, HT_CHANGE_ALL },
+	{ "Modules with source", 'M', everyWithSources, 0, 0, 187, 0, 0, MI_CLOSES, HT_CHANGE_WITH_SOURCE },
+	{ "Routines in module", 'R', takeModuleRoutinesOf, 0, 0, 189, 0, 0, MI_CLOSES, HT_CHANGE_IN_MODULE },
+	{ "Every line in module", 'E', everyLinesModule, 0, 0, 188, 0, 0, MI_CLOSES, HT_CHANGE_EVERY_LINE },
+	{ "Lines in routine", 'L', changeLineRoutineLines, 0, 0, 191, 0, 0, MI_CLOSES, HT_CHANGE_LINES_IN_ROUTINE },
+	{ "Current routine   Alt-F2", 'C', setTheRoutine, 0, 0, 190, 0, 0, MI_CLOSES, HT_CHANGE_CURRENT_ROUTINE },
+	{ "This line             F2", 'T', useTheLine, 0, 0, 192, 0, 0, MI_CLOSES, HT_CHANGE_THIS_LINE },
 	{ 0 }
 };
 menu sourceMenu = { sourceItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
 menuItem sourceItems[] = {
-	{ lineWord, 'L', jumpAnyLine, 0, MF_ASKS, 102, 0, 0, MI_CLOSES, 65 },
-	{ searchText, 'S', searchSource, 0, MF_ASKS, 103, 0, 0, MI_CLOSES, 66 },
-	{ nextText, 'N', searchNext, 0, 0, 104, 0, 0, MI_CLOSES, 67 },
-	{ gotoText, 'G', showAnyRoutine, 0, MF_ASKS, 354, 0, 1, MI_CLOSES, 171 },
-	{ "Add areas", 'A', addMenu, 0, MF_ARROW, 205, 0, 0, MI_ASKS, 68 },
-	{ "Remove areas", 'R', removeWhat, 0, MF_ARROW, 206, 0, 0, MI_ASKS, 69 },
-	{ "Operation", 'O', editHere, 0, MF_ASKS, 353, 0, 0, MI_CLOSES, 70 },
-	{ callersTitle, 'C', changeCallers, 0, MF_ASKS, 350, 0, 1, MI_CLOSES, 71 },
-	{ moduleTitle, 'M', (menuCommand)showOther, 0, MF_ASKS, 177, 0, 0, MI_CLOSES, 72 },
-	{ "File", 'F', changeSourceFileOf, 0, MF_ASKS, 236, 0, 0, MI_CLOSES, 73 },
-	{ editText, 'E', editModuleFile, 0, 0, 105, 0, 0, MI_ASKS, 74 },
+	{ lineWord, 'L', jumpAnyLine, 0, MF_ASKS, 102, 0, 0, MI_CLOSES, HT_MODULE_LINE },
+	{ searchText, 'S', searchSource, 0, MF_ASKS, 103, 0, 0, MI_CLOSES, HT_MODULE_SEARCH },
+	{ nextText, 'N', searchNext, 0, 0, 104, 0, 0, MI_CLOSES, HT_MODULE_NEXT },
+	{ gotoText, 'G', showAnyRoutine, 0, MF_ASKS, 354, 0, 1, MI_CLOSES, HT_MODULE_GOTO },
+	{ "Add areas", 'A', addMenu, 0, MF_ARROW, 205, 0, 0, MI_ASKS, HT_MODULE_ADD },
+	{ "Remove areas", 'R', removeWhat, 0, MF_ARROW, 206, 0, 0, MI_ASKS, HT_MODULE_REMOVE },
+	{ "Operation", 'O', editHere, 0, MF_ASKS, 353, 0, 0, MI_CLOSES, HT_MODULE_OPERATION },
+	{ callersTitle, 'C', changeCallers, 0, MF_ASKS, 350, 0, 1, MI_CLOSES, HT_MODULE_CALLERS },
+	{ moduleTitle, 'M', (menuCommand)showOther, 0, MF_ASKS, 177, 0, 0, MI_CLOSES, HT_MODULE_MODULE },
+	{ "File", 'F', changeSourceFileOf, 0, MF_ASKS, 236, 0, 0, MI_CLOSES, HT_MODULE_FILE },
+	{ editText, 'E', editModuleFile, 0, 0, 105, 0, 0, MI_ASKS, HT_MODULE_EDIT },
 	{ 0 }
 };
 #define MODULE_HELP	106
@@ -261,7 +268,7 @@ int far pickWithSource(void)
 	register int n;
 
 	if (!hasProgramName())
-		showMessage(&errors[NO_LOADED_PROGRAM]);
+		showMessage(&errors[NO_PROGRAM]);
 	else if (!sourceModules())
 		showMessage(&errors[NO_MODULES]);
 	else if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, 1)) != 0) {
@@ -278,7 +285,7 @@ int far pickModuleToUse(void)
 	register int n;
 
 	if (!hasProgramName())
-		showMessage(&errors[NO_LOADED_PROGRAM]);
+		showMessage(&errors[NO_PROGRAM]);
 	else if (symbolTable->units) {
 		if ((n = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameSorted, 0, (lineCounter)countModuleRecords, 0, 0, 1)) != 0)
 			return sortedNameNumber(n);
@@ -739,16 +746,16 @@ extern dialogItem optionsItems[];
 dialog optionDialog = { { 0, 0 }, { 37, 9 }, 1, 0, 0, 1, "Area options", optionsItems };
 dialogItem optionsItems[] = {
 	{ DI_TEXT, { 1, 1 }, { 13, 4 }, BOX, "Operation" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Normal", 'N', { 0 }, 353, 70 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Stop", 'S', { 0 }, 353, 70 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Enable", 'E', { 0 }, 353, 70 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Disable", 'D', { 0 }, 353, 70 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Normal", 'N', { 0 }, 353, HT_MODULE_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Stop", 'S', { 0 }, 353, HT_MODULE_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Enable", 'E', { 0 }, 353, HT_MODULE_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Disable", 'D', { 0 }, 353, HT_MODULE_OPERATION },
 	{ DI_TEXT, { 19, 1 }, { 14, 2 }, BOX, "Timing" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Separate", 'p', { 0 }, 207, 64 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Combined", 'C', { 0 }, 207, 64 },
-	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 165 },
-	{ DI_BUTTON, { 13, 7 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 166 },
-	{ DI_BUTTON, { 26, 7 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 353, 167 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Separate", 'p', { 0 }, 207, HT_MODULE_TIMING },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Combined", 'C', { 0 }, 207, HT_MODULE_TIMING },
+	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 13, 7 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 26, 7 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 353, HT_HELP },
 	{ DI_END }
 };
 extern dialogItem stackItems[];
@@ -757,16 +764,16 @@ dialog stackDialog = { { 0, 0 }, { 49, 8 }, 1, 0, 0, 1, "Stack Trace", stackItem
 #define FIRST_STACK	5
 dialogItem stackItems[] = {
 	{ DI_TEXT, { 2, 1 }, { 18, 3 }, BOX, "Areas" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "This routine", 'r', { 0 }, 352, 170 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "This module", 'm', { 0 }, 352, 170 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "All routines", 'A', { 0 }, 352, 170 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "This routine", 'r', { 0 }, 352, HT_CALLERS_AREAS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "This module", 'm', { 0 }, 352, HT_CALLERS_AREAS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "All routines", 'A', { 0 }, 352, HT_CALLERS_AREAS },
 	{ DI_TEXT, { 24, 1 }, { 22, 3 }, BOX, "Stack" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "All callers", 'l', { 0 }, 351, 169 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Immediate caller", 'I', { 0 }, 351, 169 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "None", 'N', { 0 }, 351, 169 },
-	{ DI_BUTTON, { 3, 6 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 165 },
-	{ DI_BUTTON, { 13, 6 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 166 },
-	{ DI_BUTTON, { 27, 6 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 124, 167 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "All callers", 'l', { 0 }, 351, HT_CALLERS_STACK },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Immediate caller", 'I', { 0 }, 351, HT_CALLERS_STACK },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "None", 'N', { 0 }, 351, HT_CALLERS_STACK },
+	{ DI_BUTTON, { 3, 6 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 13, 6 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 27, 6 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 124, HT_HELP },
 	{ DI_END }
 };
 

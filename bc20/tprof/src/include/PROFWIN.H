@@ -1,10 +1,8 @@
-/* P5.H: the Execution Profile window (PROFWIN.C, ovr079 and ovr080) */
-#ifndef P5_H
-#define P5_H
+/* PROFWIN.H: the Execution Profile window: PROFWIN.C (ovr079 and ovr080) */
+#ifndef PROFWIN_H
+#define PROFWIN_H
 
-#include "ACTIVITY.H"
-#include "P2.H"
-#include "P4.H"
+#include "AREAS.H"
 #include "LISTPANE.H"
 
 /* what the window keeps in window.data */
@@ -56,11 +54,6 @@ void far pascal selectTheAreaNumber(window *w, int number);	/* 07D0 */
 void far pascal selectAreaInProfile(area far *a);	/* 0830: in the window, if there is one, and the area was counted */
 void far pascal drawProfilePane(window *w);	/* 0788 */
 
-extern char lastModeUsed;		/* 6E3Fh. P2.H has its first name, modeOfRun */
-
-/* ---- of other packages. The names in the object files are placeholders */
-int far pickModuleToUse(void);			/* SRCWIN.C: the user picks one of a list: its number, or 0 */
-int far pascal compareModule(int far *a, int far *b);
-extern char profileWindowTitle[];		/* 19B7h: "Execution Profile" */
+extern char staleProfile;		/* 6E3Dh: the window has to find its lines anew */
 
 #endif

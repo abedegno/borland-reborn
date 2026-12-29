@@ -1,7 +1,9 @@
 /* tprof: ovr098 */
 /* opts: -mm -O -d -Y -Z */
 /* MODLINES.C: an area for every line of a module */
-#include "P4.H"
+#include "AREAS.H"
+#include "ROUTINES.H"
+#include "TIMES.H"
 
 /* the offset where the next scope begins that is a function's. *NUMBER is the scope before it, and then its own: 0 if there is none
    before the scope END. In a program with units a scope without a function and without a parent does, too, and any will
@@ -14,7 +16,7 @@ static unsigned near pascal nextFunctionScope(register unsigned *offset, registe
 		if ((s->function || !s->parent && !symbolTable->units) && (s->offset >= *offset || *offset == 0xFFFF))
 			return s->offset;
 		++*number;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			s = scopeRecordAt(*number);
 		else
 			s++;
@@ -53,7 +55,7 @@ int far pascal everyLineOfModule(int module, int add)
 		end = segment->scopes + segment->scopeCount;
 		next = nextFunctionScope(&at.offset, &number, end);
 		line = lineRecordAt(c.lines);
-		if (!tablesOnDisk)
+		if (!tablesInFile)
 			page = holdPageOrMark();
 		for (i = 0; i < (int)c.lineCount; i++) {
 			kind = NAME_LINE;
@@ -61,7 +63,7 @@ int far pascal everyLineOfModule(int module, int add)
 			at.offset = line->offset;
 			if (at.offset != before) {
 				if (number) {
-					if (next == at.offset && (!symbolTable->units || compareFarAddresses(&at, &programEntry)))
+					if (next == at.offset && (!symbolTable->units || compareFarAddresses(&at, &startAddress)))
 						kind = NAME_GLOBAL;
 					while (number && next <= at.offset)
 						next = nextFunctionScope(&at.offset, &number, end);
@@ -74,7 +76,7 @@ int far pascal everyLineOfModule(int module, int add)
 					break;
 			}
 			before = at.offset;
-			if (tablesOnDisk)
+			if (tablesInFile)
 				line = lineRecordAt(c.lines + i + 1);
 			else {
 				switchToPage(page);

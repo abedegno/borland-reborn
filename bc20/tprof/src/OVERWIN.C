@@ -2,21 +2,25 @@
 /* opts: -mm -O -d -Y -Z */
 /* OVERWIN.C: the Overlays window, and the count of how often each overlay of the program is loaded. The first pane is a line with
    the settings, the second has the overlays with their counts, or the last times that one came into memory */
-#include "DIALOG.H"
+#include "COLLECT.H"
+#include "COMMANDS.H"
+#include "CONFIG.H"
+#include "HINTTEXT.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
-#include "CONFIG.H"
-#include "FILES.H"
-#include "TEXTS.H"
-#include "STRINGS.H"
-#include "COMMANDS.H"
+#include "MODWIN.H"
 #include "OVERLAYS.H"
-#include "P4.H"
-#include "ACTIVITY.H"
+#include "OVERWIN.H"
+#include "PRINT.H"
+#include "ROUTINES.H"
+#include "STRINGS.H"
+#include "TEXTS.H"
+#include "TIMER.H"
+#include "TIMES.H"
+#include "VALUETXT.H"
 
 #define TOTALS_PANE	1
 #define OVERLAYS_PANE	2
-#define NO_OVERLAYS	17		/* errors: "Program does not have overlays" */
 #define NAME_COLUMNS	16
 
 /* an overlay in the list: a segment of the program that has a stub */
@@ -64,8 +68,8 @@ char *loadTexts[] = { "Count", "History" };	/* by SHOW_ */
 extern menuItem overlayItems[];
 menu overlayMenu = { overlayItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem overlayItems[] = {
-	{ "Display            ", 'D', alternateOverlayDisplay, shownText, 0, 281, 0, 0, MI_SETTING, 19 },
-	{ inspectText, 'I', inspectTheSource, 0, 0, 280, 0, 0, MI_CLOSES, 20 },
+	{ "Display            ", 'D', alternateOverlayDisplay, shownText, 0, 281, 0, 0, MI_SETTING, HT_OVERLAYS_DISPLAY },
+	{ inspectText, 'I', inspectTheSource, 0, 0, 280, 0, 0, MI_CLOSES, HT_OVERLAYS_INSPECT },
 	{ 0 }
 };
 paneType overlaysPane = { displayLoadedOverlays, overlaysListKeys, 0, markOverlay, &overlayMenu, 262 };
@@ -297,8 +301,8 @@ void far zeroTheOverlayCounts(void)
 	dispose(overlayLoads);
 	overlayLoads = 0;
 	filledSize = freePlace = 0;
-	if (programOverlaid)
-		overlayLoads = newZeroed(debugInfo.modules * sizeof(int));
+	if (withOverlays)
+		overlayLoads = newZeroed(headerOfSymbols.modules * sizeof(int));
 }
 
 void far resetOverlays(void)
@@ -327,10 +331,9 @@ static void near pascal listOverlays(window *w)
 
 	s = codeSegmentNumber(1);
 	n = d->loads = d->mostLoads = 0;
-	for (i = 1; i <= (int)debugInfo.segments; i++, s = tablesInFile ? codeSegmentNumber(i) : s + 1)
+	for (i = 1; i <= (int)headerOfSymbols.segments; i++, s = tablesInFile ? codeSegmentNumber(i) : s + 1)
 		if (inStub(s->segment)) {
 			register int count = overlayLoads[n];
-
 
 			if (count > d->mostLoads)
 				d->mostLoads = count;

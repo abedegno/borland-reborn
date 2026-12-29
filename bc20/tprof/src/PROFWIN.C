@@ -2,26 +2,34 @@
 /* opts: -mm -O -d -Y -Z */
 /* PROFWIN.C: the Execution Profile window. The upper pane has the totals, the lower one a line for each area with its time or its
    calls as a number, in per cent and as a bar. The functions of the panes are in an overlay of their own, ovr080 */
-#include "P5.H"
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "COLLECT.H"
+#include "COMMANDS.H"
+#include "CONFIG.H"
 #include "DIALOG.H"
+#include "HINTTEXT.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
+#include "PRINT.H"
+#include "PROFWIN.H"
 #include "PROGRAM.H"
-#include "COMMANDS.H"
+#include "RUNNING.H"
 #include "SCREEN.H"
+#include "SRCWIN.H"
+#include "SYMBOLS.H"
+#include "SYMLOAD.H"
 #include "TEXTS.H"
+#include "TIMES.H"
 
 #define HEADING_PANE	1
 #define AREAS_PANE	2
-#define NO_PROGRAM_LOADED 14		/* errors: "No program loaded" */
 #define DATA(w)		((profileData *)(w)->data)
 #define LEAST_NAME	16		/* SHOW_BOTH: columns for the names, at least */
-#define COUNTER(a)	(&runCounters[(a)->counter])
 
 /* the texts by SHOW_, SORT_ and FILTER_ */
 char *barTexts[] = { "Time", "Counts", "Both" };	/* nothing uses it */
 char *displayTexts[] = { "Time", "Counts", "Time and counts", "Time per call", "Longest call", "Module summary" };
-extern char allText[];			/* 17BAh: "All" */
 char *filterTexts[] = { allText, "Partial", moduleTitle };
 char *sortTexts[] = { "Name", "Address", "Frequency" };
 
@@ -44,17 +52,17 @@ void far disposeProfile(window *w);
 extern menuItem filterItems[], profileItems[];
 menu filterMenu = { filterItems, selectedFilter, 0, 0, 0, 0 };
 menuItem filterItems[] = {
-	{ allText, 'A', showAllFilter, 0, 0, 117, 0, 0, MI_CLOSES, 30 },
-	{ moduleTitle, 'M', pickOneModule, 0, MF_ASKS, 118, 0, 0, MI_CLOSES, 31 },
-	{ "Current", 'C', hideSelectedArea, 0, 0, 119, 0, 0, MI_CLOSES, 32 },
+	{ allText, 'A', showAllFilter, 0, 0, 117, 0, 0, MI_CLOSES, HT_PROFILE_ALL },
+	{ moduleTitle, 'M', pickOneModule, 0, MF_ASKS, 118, 0, 0, MI_CLOSES, HT_PROFILE_ONE_MODULE },
+	{ "Current", 'C', hideSelectedArea, 0, 0, 119, 0, 0, MI_CLOSES, HT_PROFILE_CURRENT },
 	{ 0 }
 };
 menu profileMenu = { profileItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem profileItems[] = {
-	{ "Display", 'D', chooseProfileDisplay, 0, MF_ASKS, 113, 0, 0, MI_CLOSES, 36 },
-	{ "Filter          ", 'F', showTheFilterMenu, filterName, MF_ARROW, 116, 0, 1, MI_SETTING, 37 },
-	{ moduleTitle, 'M', gotoSelected, 0, 0, 213, 0, 0, MI_CLOSES, 40 },
-	{ removeText, 'R', removeTheLine, 0, 0, 115, 0, 0, MI_CLOSES, 39 },
+	{ "Display", 'D', chooseProfileDisplay, 0, MF_ASKS, 113, 0, 0, MI_CLOSES, HT_PROFILE_DISPLAY },
+	{ "Filter          ", 'F', showTheFilterMenu, filterName, MF_ARROW, 116, 0, 1, MI_SETTING, HT_PROFILE_FILTER },
+	{ moduleTitle, 'M', gotoSelected, 0, 0, 213, 0, 0, MI_CLOSES, HT_PROFILE_MODULE },
+	{ removeText, 'R', removeTheLine, 0, 0, 115, 0, 0, MI_CLOSES, HT_PROFILE_REMOVE },
 	{ 0 }
 };
 place filterPlace = { 0, 1 }, runPlace = { 0, 2 }, sortPlace = { 31, 2 };
@@ -172,7 +180,7 @@ static void near pascal areaLine(char *to, window *w, area far *a, int shownAs, 
 	register profileData *d = w->data;
 
 	room = insideWidth(w) - 1;
-	c = COUNTER(a);
+	c = COUNTER_OF(a);
 	if (!secondLine)
 		paddedAreaName(to, a);
 	end = to + nameWidth;
@@ -306,7 +314,7 @@ void far pascal selectAreaInProfile(area far *a)
 	register window *w;
 
 	if (a) {
-		c = COUNTER(a);
+		c = COUNTER_OF(a);
 		if (c->calls || c->time)
 			if ((w = openWindowOfKind(W_PROFILE)) != 0)
 				selectTheAreaNumber(w, areaNumber(a));
@@ -327,7 +335,7 @@ int far pascal newProfileWindow(place *size, int areaNumber, int height)
 	register profileData *d;
 
 	if (!hasProgramName()) {
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
 	if (!showKind(W_PROFILE)) {
@@ -416,7 +424,7 @@ int far keepMaxima(int number, register window *w)
 
 	a = areaAtPlace(number - 1);
 	if (a) {
-		c = COUNTER(a);
+		c = COUNTER_OF(a);
 		if (c->time > d->mostTime)
 			d->mostTime = c->time;
 		if (c->calls > d->mostCalls)
@@ -448,7 +456,7 @@ int far hideSelectedArea(register window *w)
 	register profileData *d = w->data;
 
 	if ((a = selectedArea(w)) != 0) {
-		c = COUNTER(a);
+		c = COUNTER_OF(a);
 		item = listItem(d->shown, d->lines->line);
 		a->hidden = 1;
 		if (d->filter == FILTER_ALL)
@@ -575,7 +583,7 @@ int far compareAveragePerCall(register int *a, register int *b)
 	x = AREA(a);
 	timeA = timeB = 0;
 	if (x) {
-		c = COUNTER(x);
+		c = COUNTER_OF(x);
 		if (c->calls) {
 			timeA = c->time;
 			if (lastModeUsed)
@@ -585,7 +593,7 @@ int far compareAveragePerCall(register int *a, register int *b)
 	}
 	x = AREA(b);
 	if (x) {
-		c = COUNTER(x);
+		c = COUNTER_OF(x);
 		if (c->calls) {
 			timeB = c->time;
 			if (lastModeUsed)
@@ -669,7 +677,7 @@ void far pascal collectAreas(window *w)
 
 			a = areaAtPlace(i);
 			wanted = 1;
-			c = COUNTER(a);
+			c = COUNTER_OF(a);
 			allTime += c->time;
 			if (c->time > d->mostTime)
 				d->mostTime = c->time;
@@ -770,7 +778,7 @@ int far printOneArea(int number, window *w)
 
 	room = paperWide();
 	a = areaAtPlace(number - 1);
-	c = COUNTER(a);
+	c = COUNTER_OF(a);
 	if (!printsBoth || d->shownAs == SHOW_COUNTS) {
 		paddedAreaName(line, a);
 		end = line + strlen(line);
@@ -880,19 +888,19 @@ extern dialogItem profileOptionItems[];
 dialog profileOptions = { { 0, 0 }, { 48, 8 }, 1, 0, 0, 1, "Display options", profileOptionItems };
 dialogItem profileOptionItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 15, 6 }, BOX, "Display" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Time", 'T', { 0 }, 111, 33 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Counts", 'C', { 0 }, 111, 33 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Both", 'B', { 0 }, 111, 33 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Per Call", 'P', { 0 }, 111, 33 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Longest", 'L', { 0 }, 111, 33 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Modules", 'M', { 0 }, 111, 33 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Time", 'T', { 0 }, 111, HT_PROFILE_STATISTICS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Counts", 'C', { 0 }, 111, HT_PROFILE_STATISTICS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Both", 'B', { 0 }, 111, HT_PROFILE_STATISTICS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Per Call", 'P', { 0 }, 111, HT_PROFILE_STATISTICS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Longest", 'L', { 0 }, 111, HT_PROFILE_STATISTICS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Modules", 'M', { 0 }, 111, HT_PROFILE_STATISTICS },
 	{ DI_TEXT, { 19, 0 }, { 15, 3 }, BOX, "Sort" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Name", 'N', { 0 }, 112, 34 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Address", 'A', { 0 }, 112, 34 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Frequency", 'F', { 0 }, 112, 34 },
-	{ DI_BUTTON, { 38, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 165 },
-	{ DI_BUTTON, { 38, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 166 },
-	{ DI_BUTTON, { 38, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 121, 167 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Name", 'N', { 0 }, 112, HT_PROFILE_SORT },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Address", 'A', { 0 }, 112, HT_PROFILE_SORT },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Frequency", 'F', { 0 }, 112, HT_PROFILE_SORT },
+	{ DI_BUTTON, { 38, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 38, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 38, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 121, HT_HELP },
 	{ DI_END }
 };
 

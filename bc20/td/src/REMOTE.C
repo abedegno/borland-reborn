@@ -13,7 +13,7 @@
 #include "REMOTE.H"
 #include "TOOLS.H"
 #ifdef PROFILER
-extern unsigned char profileMode;
+#include "CONFIG.H"
 #endif
 
 #define COMMAND		send.data[0]

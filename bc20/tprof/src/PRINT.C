@@ -5,14 +5,23 @@
 #include <dos.h>
 #include <io.h>
 #include <time.h>
+#include "ACTIVITY.H"
+#include "AREAWIN.H"
+#include "ASK.H"
+#include "CALLWIN.H"
+#include "CONFIG.H"
 #include "DIALOG.H"
+#include "GETINFO.H"
+#include "HINTTEXT.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
+#include "OVERWIN.H"
+#include "PRINT.H"
+#include "PROFWIN.H"
 #include "PROGRAM.H"
-#include "TEXTS.H"
+#include "SRCWIN.H"
 #include "STRINGS.H"
-#include "ASK.H"
-#include "ACTIVITY.H"
+#include "TEXTS.H"
 
 /* what is needed of STDIO.H, which declares sprintf() otherwise than CLIB.H */
 typedef struct file FILE;
@@ -24,7 +33,6 @@ int fprintf(FILE *f, char *format, ...);
 void setbuf(FILE *f, char *buffer);
 
 /* numbers in errors[] and headings[] */
-#define NO_PROGRAM_LOADED	14
 #define PRINTER_NOT_READY	37	/* "Can't open printer" */
 #define CANNOT_OPEN_FILE	38	/* "Can't open file %s" */
 #define NO_FILE_NAME		39	/* "No file name was given" */
@@ -48,9 +56,9 @@ int far wantsCancel(window *w);
 extern menuItem fileExistsItems[];
 menu fileExistsMenu = { fileExistsItems, 0, 0, 0, ML_LOCAL, 0 };
 menuItem fileExistsItems[] = {
-	{ "Append", 'A', wantAppend, 0, 0, 208, 0, 0, MI_CLOSES, 41 },
-	{ "Overwrite", 'O', wantsReplace, 0, 0, 209, 0, 0, MI_CLOSES, 42 },
-	{ "Cancel", 'C', wantsCancel, 0, 0, 210, 0, 0, MI_CLOSES, 43 },
+	{ "Append", 'A', wantAppend, 0, 0, 208, 0, 0, MI_CLOSES, HT_FILE_APPEND },
+	{ "Overwrite", 'O', wantsReplace, 0, 0, 209, 0, 0, MI_CLOSES, HT_FILE_OVERWRITE },
+	{ "Cancel", 'C', wantsCancel, 0, 0, 210, 0, 0, MI_CLOSES, HT_FILE_CANCEL },
 	{ 0 }
 };
 #define APPEND		2		/* what the menu gives */
@@ -212,7 +220,7 @@ static int near pascal print(register int modules)
 	time_t now;
 
 	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM]);
 	else {
 		time(&now);
 		printedTime = ctime(&now);
@@ -286,18 +294,18 @@ char * far printerOrFileText(void)
 extern dialogItem printOptionItems[];
 dialog printDialog = { { 0, 0 }, { 45, 12 }, 1, 0, 0, 9, "Printing options", printOptionItems };
 dialogItem printOptionItems[] = {
-	{ DI_INPUT, { 2, 0 }, { 29, 1 }, DF_STOP | DF_GROUP, "Width", 'W', { 0, 0 }, 80, 137 },
-	{ DI_INPUT, { 2, 3 }, { 29, 1 }, DF_STOP | DF_GROUP, "Height", 'H', { 0, 0 }, 81, 138 },
+	{ DI_INPUT, { 2, 0 }, { 29, 1 }, DF_STOP | DF_GROUP, "Width", 'W', { 0, 0 }, 80, HT_PRINT_WIDTH },
+	{ DI_INPUT, { 2, 3 }, { 29, 1 }, DF_STOP | DF_GROUP, "Height", 'H', { 0, 0 }, 81, HT_PRINT_HEIGHT },
 	{ DI_TEXT, { 1, 5 }, { 14, 2 }, BOX },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Printer", 'P', { 0, 0 }, 78, 134 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "File", 'F', { 0, 0 }, 78, 134 },
-	{ DI_INPUT, { 2, 9 }, { 29, 1 }, DF_STOP | DF_GROUP, "Destination File", 'D', { 0, 0 }, 78, 134 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Printer", 'P', { 0, 0 }, 78, HT_PRINT_TO },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "File", 'F', { 0, 0 }, 78, HT_PRINT_TO },
+	{ DI_INPUT, { 2, 9 }, { 29, 1 }, DF_STOP | DF_GROUP, "Destination File", 'D', { 0, 0 }, 78, HT_PRINT_TO },
 	{ DI_TEXT, { 17, 5 }, { 15, 2 }, BOX },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graphics", 'G', { 0, 0 }, 79, 136 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "ASCII", 'A', { 0, 0 }, 79, 136 },
-	{ DI_BUTTON, { 35, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0, 0 }, 33, 165 },
-	{ DI_BUTTON, { 35, 4 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0, 0 }, 34, 166 },
-	{ DI_BUTTON, { 35, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0, 0 }, 368, 167 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graphics", 'G', { 0, 0 }, 79, HT_PRINT_GRAPHICS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "ASCII", 'A', { 0, 0 }, 79, HT_PRINT_GRAPHICS },
+	{ DI_BUTTON, { 35, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0, 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 35, 4 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0, 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 35, 6 }, { 6, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0, 0 }, 368, HT_HELP },
 	{ DI_END }
 };
 #define ITEM_WIDTH	0

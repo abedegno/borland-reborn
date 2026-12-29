@@ -1,9 +1,6 @@
 /* EMS.H: expanded memory (EMS.C, seg005, and EMSERROR.C). Pages have 16 KB */
 #ifndef EMS_H
 #define EMS_H
-#ifdef PROFILER
-#include "OLDNAMES.H"
-#endif
 
 #ifdef PROFILER
 /* match: the order in memory shows that these four had other names in Turbo Profiler: there they come behind the

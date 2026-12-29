@@ -5,10 +5,13 @@
 
    The symbol nearest to an address is looked for in three places: among the global symbols, among those of the module and
    among the scopes, for nested procedures of Turbo Pascal. The best of the three is taken */
-#include "P4.H"
-#include "MESSAGES.H"
-#include "TEXTS.H"
+#include "AREALIST.H"
+#include "AREAS.H"
 #include "OVERLAYS.H"
+#include "ROUTINES.H"
+#include "TEXTS.H"
+#include "TIMES.H"
+#include "WINDOWS.H"
 
 #define SOURCES		3		/* the three places */
 #define IN_GLOBALS	0
@@ -36,11 +39,11 @@ static symbol far * near pascal symbolBehind(symbol far *s, register address *at
 
 	if (!s) {
 		s = lastProbe;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			n = numberOfRecord(s, T_SYMBOLS);
 		if (s && compareWithSymbol(at, s) > 0)
-			s = tablesOnDisk ? symbolEntryAt(n + 1) : s + 1;
-	} else if (tablesOnDisk)
+			s = tablesInFile ? symbolEntryAt(n + 1) : s + 1;
+	} else if (tablesInFile)
 		s = symbolEntryAt(numberOfRecord(s, T_SYMBOLS) + 1);
 	else
 		s++;
@@ -67,7 +70,7 @@ static symbol far * near pascal symbolBefore(register address *at)
 		s = symbolBehind(globalRoutineAt(at), at);
 		if (s) {
 			n = numberOfRecord(s, T_SYMBOLS) - 1;
-			if (tablesOnDisk)
+			if (tablesInFile)
 				s = symbolEntryAt(n);
 			else
 				s--;
@@ -81,7 +84,7 @@ static symbol far * near pascal symbolBefore(register address *at)
 		s = symbolBehind(routineInModuleAt(at), at);
 		if (s) {
 			n = numberOfRecord(s, T_SYMBOLS) - 1;
-			if (tablesOnDisk)
+			if (tablesInFile)
 				s = symbolEntryAt(n);
 			else
 				s--;
@@ -136,10 +139,10 @@ static symbol far * near pascal symbolAtOrBefore(symbol far *s, register address
 
 	if (!s) {
 		s = lastProbe;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			n = numberOfRecord(s, T_SYMBOLS);
 		if (s && compareWithSymbol(at, s) < 0)
-			if (tablesOnDisk)
+			if (tablesInFile)
 				s = symbolEntryAt(n - 1);
 			else
 				s--;
@@ -167,7 +170,7 @@ static symbol far * far pascal symbolAfter(address far *at)
 		s = symbolAtOrBefore(globalRoutineAt(&where), &where);
 		if (s) {
 			n = numberOfRecord(s, T_SYMBOLS) + 1;
-			if (tablesOnDisk)
+			if (tablesInFile)
 				s = symbolEntryAt(n);
 			else
 				s++;
@@ -184,7 +187,7 @@ static symbol far * far pascal symbolAfter(address far *at)
 			n = numberOfRecord(s, T_SYMBOLS);
 			do {
 				n++;
-				if (tablesOnDisk)
+				if (tablesInFile)
 					s = symbolEntryAt(n);
 				else
 					s++;
@@ -320,12 +323,12 @@ int far pascal unitSymbolCount(register int unit)
 
 int far numberOfGlobalNames(void)
 {
-	return debugInfo.globals;
+	return headerOfSymbols.globals;
 }
 
 int far countModuleRecords(void)
 {
-	return debugInfo.modules;
+	return headerOfSymbols.modules;
 }
 
 char * far moduleNameSorted(register int number)
@@ -342,7 +345,7 @@ int far pascal whichModuleHoldingSegment(register unsigned segment)
 {
 	segmentRecord far *s;
 
-	s = findSorted((void *)segment, (char far *)codeSegmentNumber(1), debugInfo.segments, sizeof(segmentRecord), (comparison)compareSegmentsNumerically);
+	s = findSorted((void *)segment, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord), (comparison)compareSegmentsNumerically);
 	if (s)
 		return s->module;
 	return 0;
@@ -364,9 +367,9 @@ int far numberOfOverlays(void)
 	register int count, n;
 
 	count = 0;
-	if (programOverlaid) {
+	if (withOverlays) {
 		s = codeSegmentNumber(1);
-		for (n = 1; n <= (int)debugInfo.segments; n++, s++)
+		for (n = 1; n <= (int)headerOfSymbols.segments; n++, s++)
 			if (inStub(s->segment))
 				count++;
 	}
@@ -400,7 +403,7 @@ int far pascal nextRoutineSymbolFrom(register unsigned number, register unsigned
 		number++;
 		if (last && number > last)
 			return 0;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			s = symbolEntryAt(number);
 		else
 			s++;
@@ -465,7 +468,7 @@ int far pascal previousRoutineFrom(register unsigned number, register unsigned f
 		number--;
 		if (number < first)
 			return 0;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			s = symbolEntryAt(number);
 		else
 			s--;
@@ -525,7 +528,7 @@ int far pascal procedureInUnit(int number)
 			count++;
 		}
 		n++;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			s = symbolEntryAt(n);
 		else
 			s++;
@@ -586,5 +589,5 @@ int far countUnits(void)
 
 int far lineCount(void)
 {
-	return debugInfo.lines;
+	return headerOfSymbols.lines;
 }

@@ -7,12 +7,11 @@
    -Tm5: see KEYHOOK.C */
 #include <dos.h>
 #include "ACTIVITY.H"
-#include "EMS.H"
-#include "FILES.H"
+#include "COLLECT.H"
 #include "CONFIG.H"
+#include "PROGRAM.H"
 #include "REMOTE.H"
-#include "MENUS.H"
-#include "RUN.H"
+#include "TIMER.H"
 #include "VECTORS.H"
 
 #define MONITOR_RETURN	13		/* back to the program, from a handler that the monitor has called */
@@ -104,8 +103,8 @@ static void near afterInterrupt(void)
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
 	asm	mov	DGROUP:finishedSlot, al
-	if (inProgram) {
-		inProgram = 0;
+	if (programRunning) {
+		programRunning = 0;
 		asm	mov	DGROUP:callerStackSS, ss
 		asm	mov	DGROUP:interruptedStackPointer, sp
 		if (monitorRuns == 0) {
@@ -121,7 +120,7 @@ static void near afterInterrupt(void)
 		asm	pop	cx
 		asm	mov	ss, DGROUP:callerStackSS
 		asm	mov	sp, DGROUP:interruptedStackPointer
-		inProgram = 1;
+		programRunning = 1;
 	}
 	asm	mov	bx, offset slotDepth
 	asm	add	bl, DGROUP:finishedSlot	/* BL is enough: no multiple of 256 is near */
@@ -179,11 +178,11 @@ static void far beforeInterrupt(void)
 	asm	mov	ax, DGROUP
 	asm	mov	ds, ax
 	asm	add	bx, offset DGROUP:callTimes
-	asm	mov	word ptr DGROUP:clockTo, bx
+	asm	mov	word ptr DGROUP:clockTarget, bx
 	if (!profileMode)
 		readClock();
 	else {
-		asm	mov	bx, word ptr DGROUP:clockTo
+		asm	mov	bx, word ptr DGROUP:clockTarget
 		asm	mov	ax, word ptr DGROUP:totalTime + 2
 		asm	mov	[bx + 2], ax
 		asm	mov	ax, word ptr DGROUP:totalTime
@@ -222,11 +221,11 @@ static void near setProgramsFlags(void)
 
 #define HIGH_BYTE(n)	(((unsigned char *)&(n))[1])
 
-/* DOS is called: tells FILEACT.C. programRegs has its registers */
+/* DOS is called: tells FILEACT.C. regsOfDebuggee has its registers */
 static void near fileCallBegins(void)
 {
 	if (!collectingOff && profileMode != MODE_COVERAGE)
-		switch (HIGH_BYTE(programRegs.eax)) {
+		switch (HIGH_BYTE(regsOfDebuggee.eax)) {
 		case DOS_CREATE:
 		case DOS_OPEN:
 			dosFileName.segment = callersDs;
@@ -274,17 +273,17 @@ void far dosInterrupt(void)
 	asm	mov	cx, DGROUP
 	asm	mov	ds, cx
 	asm	pop	word ptr DGROUP:callersDs
-	asm	cmp	DGROUP:inProgram, 0
+	asm	cmp	DGROUP:programRunning, 0
 	asm	jne	measured
 	asm	mov	byte ptr cs:dosCounts, 0
 	asm	jmp	short popAll
 toOldDos:
 	asm	jmp	short callDos
 measured:
-	asm	mov	DGROUP:inProgram, 0
-	asm	mov	word ptr DGROUP:programRegs.edx, dx
-	asm	mov	word ptr DGROUP:programRegs.ebx, bx
-	asm	mov	word ptr DGROUP:programRegs.eax, ax
+	asm	mov	DGROUP:programRunning, 0
+	asm	mov	word ptr DGROUP:regsOfDebuggee.edx, dx
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ebx, bx
+	asm	mov	word ptr DGROUP:regsOfDebuggee.eax, ax
 	asm	mov	DGROUP:callerStackSS, ss
 	asm	mov	DGROUP:interruptedStackPointer, sp
 	asm	cmp	DGROUP:monitorRuns, 0
@@ -299,7 +298,7 @@ ownStack:
 	asm	call	near ptr fileCallBegins
 	asm	mov	ss, DGROUP:callerStackSS
 	asm	mov	sp, DGROUP:interruptedStackPointer
-	asm	mov	DGROUP:inProgram, 1
+	asm	mov	DGROUP:programRunning, 1
 popAll:
 	asm	pop	es
 	asm	pop	ds
@@ -436,7 +435,7 @@ static void near pascal addEvent(int number, unsigned long at, unsigned long too
 		e->took = took;
 		e->at = at;
 		if (!profileMode)
-			e->at += totalTime - startTime;
+			e->at += totalTime - startTicks;
 		e->function = function;
 		e->level = *interruptNesting - 1;
 	}
@@ -526,7 +525,7 @@ static void near pascal interruptDone(register int slot)
 
 	if (!collectingOff) {
 		if (!profileMode) {
-			clockTo = (long *)&callEndTime;
+			clockTarget = (long *)&callEndTime;
 			readClock();
 			took = callEndTime - callTimes[slot];
 			if (handlerError >= took) {
@@ -537,7 +536,7 @@ static void near pascal interruptDone(register int slot)
 				callEndTime -= handlerError;
 			}
 		} else
-			took = (*clockTo = totalTime) - callTimes[slot];
+			took = (*clockTarget = totalTime) - callTimes[slot];
 		function = slotFunctionAt[slot];
 		if (slot != DOS_SLOT) {
 			interrupts[slot].time += took;
@@ -979,7 +978,7 @@ static void near pascal copyOfInterruptDone(int slot)
 
 	if (!collectingOff && !profileMode)
 		asm	jmp	short $+2
-	now = *(clockTo = &startTime);
+	now = *(clockTarget = &startTicks);
 	readClockHere();
 }
 
@@ -1006,9 +1005,9 @@ static void far copyOfAfterInterrupt(void)
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
 	asm	mov	DGROUP:finishedSlot, al
-	asm	cmp	DGROUP:inProgram, 0
+	asm	cmp	DGROUP:programRunning, 0
 	asm	je	$+2
-	inProgram = 0;
+	programRunning = 0;
 	asm	mov	DGROUP:callerStackSS, ss
 	asm	mov	DGROUP:interruptedStackPointer, sp
 	if (monitorRuns == 0) {
@@ -1023,11 +1022,11 @@ void far measureHooks(void)
 	char again;
 
 	if (linkOpen == 0) {
-		clockFromHere = 1;
+		measureFromHere = 1;
 		useTimerForClock();
 		do {
 			again = 0;
-			clockTo = &stopTime;
+			clockTarget = &endTicks;
 			asm	cli
 			readClockHere();
 			asm	push	ax
@@ -1051,7 +1050,7 @@ next:
 			asm	shl	bx, 1
 			asm	shl	bx, 1
 			asm	add	bx, offset DGROUP:callTimes
-			asm	mov	word ptr DGROUP:clockTo, bx
+			asm	mov	word ptr DGROUP:clockTarget, bx
 			asm	mov	ax, DGROUP
 			asm	mov	ds, ax
 			if (monitorRuns != 0) {
@@ -1072,7 +1071,7 @@ next:
 			asm	mov	again, al
 			asm	sti
 		} while (again);
-		handlerError = startTime - stopTime;
+		handlerError = startTicks - endTicks;
 		useTimerForBios();
 	}
 }

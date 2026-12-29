@@ -1,9 +1,6 @@
 /* STARTUP.H: what is called once at the start (STARTUP.C, ovr129) */
 #ifndef STARTUP_H
 #define STARTUP_H
-#ifdef PROFILER
-#include "OLDNAMES.H"
-#endif
 
 void far checkNumberedCalls(void);
 void far openHelpFile(void);

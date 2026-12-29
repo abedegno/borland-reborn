@@ -13,18 +13,20 @@
    -TjSMART gives TASM the short form of AND with a 32-bit register */
 #include <dos.h>
 #include <errno.h>
-#include "P1.H"
 #include "ACTIVITY.H"
-#include "VECTORS.H"
-#include "SCREEN.H"
-#include "RUN.H"
+#include "BREAKS.H"
+#include "COLLECT.H"
+#include "CONFIG.H"
 #include "LOADPROG.H"
 #include "OVERLAYS.H"
 #include "REMOTE.H"
-#include "TARGET.H"
-#include "CONFIG.H"
-#include "TOOLS.H"
+#include "RUN.H"
+#include "SCREEN.H"
 #include "SYMBOLS.H"
+#include "TARGET.H"
+#include "TIMER.H"
+#include "TOOLS.H"
+#include "VECTORS.H"
 
 #define PIC		0x20		/* the interrupt controller */
 #define PIC_READ_IRR	0x0A		/* makes PIC give the interrupts that wait */
@@ -41,7 +43,6 @@
 #define PC_AT_MODEL	0xFC		/* the computer's model, a byte of the BIOS */
 #define PASSIVE_IRQS	0x1A		/* OTHER_IRQS without the timer */
 #define PSP_STACK	0x2E		/* in a PSP: SP and SS at the last call of DOS */
-#define INT3		0xCC
 #define TF_HIGH		1		/* the trap flag, in the high byte of the flags */
 
 /* functions of the monitor: ../../td386/src/TD386.ASM, MON_FUNCTIONS */
@@ -154,7 +155,7 @@ noTick:
 /* before the program runs */
 static void near toProgram(void)
 {
-	if (programRegs.flags.trap)
+	if (regsOfDebuggee.flags.trap)
 		maskKeyboard();
 	asm	cli
 	if (monitorRuns != 0) {
@@ -230,40 +231,40 @@ void far stop(void)
 	asm	out	PIC, al
 	if (cpuType >= 3) {
 		asm	.386
-		asm	mov	word ptr DGROUP:programRegs.fs, fs
-		asm	mov	word ptr DGROUP:programRegs.gs, gs
-		asm	mov	dword ptr DGROUP:programRegs.eax, eax
-		asm	mov	dword ptr DGROUP:programRegs.ebx, ebx
-		asm	mov	dword ptr DGROUP:programRegs.ecx, ecx
-		asm	mov	dword ptr DGROUP:programRegs.edx, edx
-		asm	mov	dword ptr DGROUP:programRegs.esi, esi
-		asm	mov	dword ptr DGROUP:programRegs.edi, edi
-		asm	mov	dword ptr DGROUP:programRegs.ebp, ebp
-		asm	mov	dword ptr DGROUP:programRegs.esp, esp
+		asm	mov	word ptr DGROUP:regsOfDebuggee.fs, fs
+		asm	mov	word ptr DGROUP:regsOfDebuggee.gs, gs
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.eax, eax
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.ebx, ebx
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.ecx, ecx
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.edx, edx
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.esi, esi
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.edi, edi
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.ebp, ebp
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, esp
 		asm	.8086
 	} else {
-		asm	mov	word ptr DGROUP:programRegs.ebx, bx
-		asm	mov	word ptr DGROUP:programRegs.ecx, cx
-		asm	mov	word ptr DGROUP:programRegs.ebp, bp
-		asm	mov	word ptr DGROUP:programRegs.esi, si
-		asm	mov	word ptr DGROUP:programRegs.edi, di
+		asm	mov	word ptr DGROUP:regsOfDebuggee.ebx, bx
+		asm	mov	word ptr DGROUP:regsOfDebuggee.ecx, cx
+		asm	mov	word ptr DGROUP:regsOfDebuggee.ebp, bp
+		asm	mov	word ptr DGROUP:regsOfDebuggee.esi, si
+		asm	mov	word ptr DGROUP:regsOfDebuggee.edi, di
 	}
-	asm	mov	word ptr DGROUP:programRegs.ss, ss
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
 	asm	mov	DGROUP:stoppedStack, ss
-	asm	mov	word ptr DGROUP:programRegs.es, es
-	asm	pop	word ptr DGROUP:programRegs.edx
-	asm	pop	word ptr DGROUP:programRegs.ds
+	asm	mov	word ptr DGROUP:regsOfDebuggee.es, es
+	asm	pop	word ptr DGROUP:regsOfDebuggee.edx
+	asm	pop	word ptr DGROUP:regsOfDebuggee.ds
 	asm	pop	ax
 	asm	pop	ax
-	asm	pop	word ptr DGROUP:programRegs.eax
+	asm	pop	word ptr DGROUP:regsOfDebuggee.eax
 	if (programState == PS_EXCEPTION) {
 		asm	pop	DGROUP:exceptionNumber
 		asm	pop	DGROUP:errorCode
 	}
-	asm	pop	word ptr DGROUP:programRegs.ip
-	asm	pop	word ptr DGROUP:programRegs.cs
-	asm	pop	word ptr DGROUP:programRegs.flags
-	asm	mov	word ptr DGROUP:programRegs.esp, sp
+	asm	pop	word ptr DGROUP:regsOfDebuggee.ip
+	asm	pop	word ptr DGROUP:regsOfDebuggee.cs
+	asm	pop	word ptr DGROUP:regsOfDebuggee.flags
+	asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 	asm	mov	DGROUP:stoppedOffset, sp
 	asm	mov	es, dx
 	if (!monitorRuns || !*inInterrupt) {
@@ -274,9 +275,9 @@ void far stop(void)
 	if (monitorRuns != 0) {
 		asm	mov	bx, MONITOR_GET_STACK
 		asm	int	MONITOR
-		asm	mov	word ptr DGROUP:programRegs.ss, dx
+		asm	mov	word ptr DGROUP:regsOfDebuggee.ss, dx
 		asm	.386
-		asm	mov	dword ptr DGROUP:programRegs.esp, eax
+		asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, eax
 		asm	.8086
 	}
 	toProfiler();
@@ -372,9 +373,9 @@ void far keyboardHandler(void)
 	asm	mov	bp, sp
 	asm	mov	ax, [bp + 16]		/* the flags */
 	asm	mov	[bp + 10], ax
-	asm	mov	ax, word ptr DGROUP:oldKeyboard
+	asm	mov	ax, word ptr DGROUP:keyboardBefore
 	asm	mov	[bp + 6], ax
-	asm	mov	ax, word ptr DGROUP:oldKeyboard + 2
+	asm	mov	ax, word ptr DGROUP:keyboardBefore + 2
 	asm	mov	[bp + 8], ax
 	asm	pop	bp
 	asm	in	al, KEYBOARD_DATA
@@ -445,7 +446,7 @@ toOldHandler:
 secondTime:
 	asm	mov	DGROUP:breakWanted, 0
 	asm	pushf
-	asm	call	dword ptr DGROUP:startVectors + 1Bh * 4
+	asm	call	dword ptr DGROUP:earliestVectors + 1Bh * 4
 	asm	xor	ax, ax
 	asm	push	es
 	asm	mov	es, ax
@@ -484,7 +485,7 @@ void far stepHandler(void)
 		unmaskKeyboard();
 		asm	mov	bx, sp
 		asm	and	byte ptr ss:[bx + 15], not TF_HIGH	/* in the flags that IRET takes */
-		programRegs.flags.trap = 0;
+		regsOfDebuggee.flags.trap = 0;
 		stepping = 0;
 		clockTarget = &startTicks;
 		measureFromHere = 1;
@@ -594,7 +595,7 @@ void far resumeRemote(void)
 		asm	xor	bp, bp
 		asm	push	bp
 		asm	mov	bp, sp
-		*(address *)&programRegs.ip = stopped.at;	/* match: as programCounter it would still be in a register below */
+		*(address *)&regsOfDebuggee.ip = stopped.at;	/* match: as programCounter it would still be in a register below */
 		FLAGS16 = stopped.flags;
 		if (programState == PS_SAMPLE) {
 			programAt = programCounter;
@@ -618,33 +619,33 @@ void far resume(void)
 	if (cpuType >= 3) {
 		asm	.386
 		if (monitorRuns != 0) {
-			asm	mov	dx, word ptr DGROUP:programRegs.ss
-			asm	mov	eax, dword ptr DGROUP:programRegs.esp
+			asm	mov	dx, word ptr DGROUP:regsOfDebuggee.ss
+			asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.esp
 			asm	mov	bx, MONITOR_SET_STACK
 			asm	int	MONITOR
 		}
-		asm	mov	eax, dword ptr DGROUP:programRegs.eax
-		asm	mov	ebx, dword ptr DGROUP:programRegs.ebx
-		asm	mov	ecx, dword ptr DGROUP:programRegs.ecx
-		asm	mov	edx, dword ptr DGROUP:programRegs.edx
-		asm	mov	esi, dword ptr DGROUP:programRegs.esi
-		asm	mov	edi, dword ptr DGROUP:programRegs.edi
-		asm	mov	ebp, dword ptr DGROUP:programRegs.ebp
-		asm	mov	fs, word ptr DGROUP:programRegs.fs
-		asm	mov	gs, word ptr DGROUP:programRegs.gs
+		asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.eax
+		asm	mov	ebx, dword ptr DGROUP:regsOfDebuggee.ebx
+		asm	mov	ecx, dword ptr DGROUP:regsOfDebuggee.ecx
+		asm	mov	edx, dword ptr DGROUP:regsOfDebuggee.edx
+		asm	mov	esi, dword ptr DGROUP:regsOfDebuggee.esi
+		asm	mov	edi, dword ptr DGROUP:regsOfDebuggee.edi
+		asm	mov	ebp, dword ptr DGROUP:regsOfDebuggee.ebp
+		asm	mov	fs, word ptr DGROUP:regsOfDebuggee.fs
+		asm	mov	gs, word ptr DGROUP:regsOfDebuggee.gs
 		if (monitorRuns == 0) {
 			asm	cli
-			asm	mov	esp, dword ptr DGROUP:programRegs.esp
+			asm	mov	esp, dword ptr DGROUP:regsOfDebuggee.esp
 			asm	.8086		/* match: after the brace it stops the optimiser */
 		}
 	} else {
-		asm	mov	bp, word ptr DGROUP:programRegs.ebp
-		asm	mov	si, word ptr DGROUP:programRegs.esi
-		asm	mov	di, word ptr DGROUP:programRegs.edi
-		asm	mov	ax, word ptr DGROUP:programRegs.eax
-		asm	mov	bx, word ptr DGROUP:programRegs.ebx
-		asm	mov	cx, word ptr DGROUP:programRegs.ecx
-		asm	mov	dx, word ptr DGROUP:programRegs.edx
+		asm	mov	bp, word ptr DGROUP:regsOfDebuggee.ebp
+		asm	mov	si, word ptr DGROUP:regsOfDebuggee.esi
+		asm	mov	di, word ptr DGROUP:regsOfDebuggee.edi
+		asm	mov	ax, word ptr DGROUP:regsOfDebuggee.eax
+		asm	mov	bx, word ptr DGROUP:regsOfDebuggee.ebx
+		asm	mov	cx, word ptr DGROUP:regsOfDebuggee.ecx
+		asm	mov	dx, word ptr DGROUP:regsOfDebuggee.edx
 	}
 	if (monitorRuns != 0) {
 		asm	push	bx
@@ -655,23 +656,23 @@ void far resume(void)
 		asm	mov	ss, DGROUP:stoppedStack
 		asm	mov	sp, DGROUP:stoppedOffset
 	} else {
-		asm	mov	ss, word ptr DGROUP:programRegs.ss
-		asm	mov	sp, word ptr DGROUP:programRegs.esp
+		asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+		asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 	}
 hasStack:
-	asm	mov	es, word ptr DGROUP:programRegs.es
+	asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
 	inDebugger = 0;
-	asm	push	word ptr DGROUP:programRegs.flags
-	asm	push	word ptr DGROUP:programRegs.cs
-	asm	push	word ptr DGROUP:programRegs.ip
+	asm	push	word ptr DGROUP:regsOfDebuggee.flags
+	asm	push	word ptr DGROUP:regsOfDebuggee.cs
+	asm	push	word ptr DGROUP:regsOfDebuggee.ip
 	if (measureFromHere != 0) {
 		clockTarget = &startTicks;
 		readClock();
 	}
 	programRunning = 1;
 	asm	cmp	DGROUP:monitorRuns, 0
-	asm	mov	es, word ptr DGROUP:programRegs.es
-	asm	mov	ds, word ptr DGROUP:programRegs.ds
+	asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
+	asm	mov	ds, word ptr DGROUP:regsOfDebuggee.ds
 	asm	jne	byMonitor
 	asm	iret
 byMonitor:
@@ -712,35 +713,35 @@ void far timerHandler(void)
 	asm	pop	ax
 	if (programRunning != 0) {
 		programRunning = 0;
-		asm	pop	word ptr DGROUP:programRegs.ds
+		asm	pop	word ptr DGROUP:regsOfDebuggee.ds
 		if (cpuType >= 3) {
 			asm	.386
-			asm	mov	word ptr DGROUP:programRegs.fs, fs
-			asm	mov	word ptr DGROUP:programRegs.gs, gs
-			asm	mov	dword ptr DGROUP:programRegs.eax, eax
-			asm	mov	dword ptr DGROUP:programRegs.ebx, ebx
-			asm	mov	dword ptr DGROUP:programRegs.ecx, ecx
-			asm	mov	dword ptr DGROUP:programRegs.edx, edx
-			asm	mov	dword ptr DGROUP:programRegs.esi, esi
-			asm	mov	dword ptr DGROUP:programRegs.edi, edi
-			asm	mov	dword ptr DGROUP:programRegs.ebp, ebp
-			asm	mov	dword ptr DGROUP:programRegs.esp, esp
+			asm	mov	word ptr DGROUP:regsOfDebuggee.fs, fs
+			asm	mov	word ptr DGROUP:regsOfDebuggee.gs, gs
+			asm	mov	dword ptr DGROUP:regsOfDebuggee.eax, eax
+			asm	mov	dword ptr DGROUP:regsOfDebuggee.ebx, ebx
+			asm	mov	dword ptr DGROUP:regsOfDebuggee.ecx, ecx
+			asm	mov	dword ptr DGROUP:regsOfDebuggee.edx, edx
+			asm	mov	dword ptr DGROUP:regsOfDebuggee.esi, esi
+			asm	mov	dword ptr DGROUP:regsOfDebuggee.edi, edi
+			asm	mov	dword ptr DGROUP:regsOfDebuggee.ebp, ebp
+			asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, esp
 			asm	.8086
 		} else {
-			asm	mov	word ptr DGROUP:programRegs.eax, ax
-			asm	mov	word ptr DGROUP:programRegs.ebx, bx
-			asm	mov	word ptr DGROUP:programRegs.ecx, cx
-			asm	mov	word ptr DGROUP:programRegs.edx, dx
-			asm	mov	word ptr DGROUP:programRegs.ebp, bp
-			asm	mov	word ptr DGROUP:programRegs.esi, si
-			asm	mov	word ptr DGROUP:programRegs.edi, di
+			asm	mov	word ptr DGROUP:regsOfDebuggee.eax, ax
+			asm	mov	word ptr DGROUP:regsOfDebuggee.ebx, bx
+			asm	mov	word ptr DGROUP:regsOfDebuggee.ecx, cx
+			asm	mov	word ptr DGROUP:regsOfDebuggee.edx, dx
+			asm	mov	word ptr DGROUP:regsOfDebuggee.ebp, bp
+			asm	mov	word ptr DGROUP:regsOfDebuggee.esi, si
+			asm	mov	word ptr DGROUP:regsOfDebuggee.edi, di
 		}
-		asm	mov	word ptr DGROUP:programRegs.es, es
-		asm	mov	word ptr DGROUP:programRegs.ss, ss
-		asm	pop	word ptr DGROUP:programRegs.ip
-		asm	pop	word ptr DGROUP:programRegs.cs
-		asm	pop	word ptr DGROUP:programRegs.flags
-		asm	mov	word ptr DGROUP:programRegs.esp, sp
+		asm	mov	word ptr DGROUP:regsOfDebuggee.es, es
+		asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
+		asm	pop	word ptr DGROUP:regsOfDebuggee.ip
+		asm	pop	word ptr DGROUP:regsOfDebuggee.cs
+		asm	pop	word ptr DGROUP:regsOfDebuggee.flags
+		asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 		asm	mov	ax, ds
 		asm	mov	es, ax
 		asm	cmp	DGROUP:monitorRuns, 0	/* the monitor may have changed the stack already */
@@ -760,21 +761,21 @@ stackDone:
 		if (monitorRuns != 0)
 			switchMonitor(1);
 		asm	cli
-		asm	mov	bp, word ptr DGROUP:programRegs.ebp
-		asm	mov	si, word ptr DGROUP:programRegs.esi
-		asm	mov	di, word ptr DGROUP:programRegs.edi
-		asm	mov	es, word ptr DGROUP:programRegs.es
-		asm	mov	dx, word ptr DGROUP:programRegs.edx
-		asm	mov	cx, word ptr DGROUP:programRegs.ecx
-		asm	mov	bx, word ptr DGROUP:programRegs.ebx
-		asm	mov	ax, word ptr DGROUP:programRegs.eax
-		asm	mov	es, word ptr DGROUP:programRegs.es
-		asm	mov	ss, word ptr DGROUP:programRegs.ss
-		asm	mov	sp, word ptr DGROUP:programRegs.esp
-		asm	push	word ptr DGROUP:programRegs.flags
-		asm	push	word ptr DGROUP:programRegs.cs
-		asm	push	word ptr DGROUP:programRegs.ip
-		asm	push	word ptr DGROUP:programRegs.ds
+		asm	mov	bp, word ptr DGROUP:regsOfDebuggee.ebp
+		asm	mov	si, word ptr DGROUP:regsOfDebuggee.esi
+		asm	mov	di, word ptr DGROUP:regsOfDebuggee.edi
+		asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
+		asm	mov	dx, word ptr DGROUP:regsOfDebuggee.edx
+		asm	mov	cx, word ptr DGROUP:regsOfDebuggee.ecx
+		asm	mov	bx, word ptr DGROUP:regsOfDebuggee.ebx
+		asm	mov	ax, word ptr DGROUP:regsOfDebuggee.eax
+		asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
+		asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+		asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
+		asm	push	word ptr DGROUP:regsOfDebuggee.flags
+		asm	push	word ptr DGROUP:regsOfDebuggee.cs
+		asm	push	word ptr DGROUP:regsOfDebuggee.ip
+		asm	push	word ptr DGROUP:regsOfDebuggee.ds
 		asm	cli
 		programRunning = 1;
 	}
@@ -981,8 +982,8 @@ void far overlayHook(void)
 	}
 	asm	pop	ax
 	programRunning = 0;
-	asm	mov	word ptr DGROUP:programRegs.ss, ss
-	asm	mov	word ptr DGROUP:programRegs.esp, sp
+	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
+	asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 	asm	cmp	DGROUP:monitorRuns, 0
 	asm	jne	hasStack
 	asm	mov	ss, dx
@@ -1000,8 +1001,8 @@ hasStack:
 	overlayMoved(_AX, _ES, _BX);
 	toProgram();
 	if (!monitorRuns) {
-		asm	mov	ss, word ptr DGROUP:programRegs.ss
-		asm	mov	sp, word ptr DGROUP:programRegs.esp
+		asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+		asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 	}
 	asm	sti
 	asm	cmp	DGROUP:monitorRuns, 0
@@ -1063,8 +1064,8 @@ void far setStartFlags(void)
 	asm	pushf
 	asm	pop	ax
 	asm	and	ax, 0F02Ah
-	asm	mov	word ptr DGROUP:programRegs.flags, ax
-	programRegs.flags.interrupts = 1;
+	asm	mov	word ptr DGROUP:regsOfDebuggee.flags, ax
+	regsOfDebuggee.flags.interrupts = 1;
 }
 
 /* ---- the timer as the BIOS has it, and as the clock needs it: 65536 counts between two ticks in both */
@@ -1157,7 +1158,7 @@ void far findReadingCost(void)
 			asm	mov	ds, dx
 			programRunning = 0;
 			asm	cmp	DGROUP:monitorRuns, 0
-			asm	mov	ax, word ptr DGROUP:programRegs.ds
+			asm	mov	ax, word ptr DGROUP:regsOfDebuggee.ds
 			asm	je	noMonitorHere
 			asm	xor	di, di		/* the monitor's part of it */
 			asm	mov	ax, 8000h

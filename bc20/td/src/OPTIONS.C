@@ -42,8 +42,6 @@ char * far screenSwappingName(void)
 	return swappings[(unsigned char)screenSwapping];
 }
 #else
-extern unsigned char collectingOff;
-extern char *settingTexts[];		/* "Enabled", "Disabled" */
 
 int far toggleCollecting(void)		/* "Accumulation" */
 {

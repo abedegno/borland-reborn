@@ -45,5 +45,6 @@ int far always1(void);
 void far nothingNeeded(void);
 extern char hasSymbolTable;				/* SYMLOAD.C */
 extern list *directoriesToSearch;
+int far pascal compareModule(unsigned far *a, unsigned far *b);	/* the order of the names of two modules */
 
 #endif

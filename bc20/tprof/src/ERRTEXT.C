@@ -7,9 +7,6 @@
 #include "MESSAGES.H"
 #include "TEXTS.H"
 
-/* near texts of TEXTS.C */
-extern char cannotOpenText[], noCallersText[], noStatisticsText[];
-
 /* MSGTEXT.C has it, because its table uses it as well */
 extern char far noProgramLoaded[];
 

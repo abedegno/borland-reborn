@@ -2,9 +2,6 @@
    has names for all */
 #ifndef TYPES_H
 #define TYPES_H
-#ifdef PROFILER
-#include "OLDNAMES.H"
-#endif
 
 #include "TD.H"
 

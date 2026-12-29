@@ -3,7 +3,7 @@
 /* ROUTSYM.C: symbols of a module or a unit by number, and the routine that is nearest to an address, looked for among the
    global symbols, in a module, in a unit and among the scopes. The searches leave in lastProbe the last symbol that they
    compared, also when they give 0: ROUTINES.C goes on from there */
-#include "P4.H"
+#include "ROUTINES.H"
 
 /* symbol NUMBER of MODULE, in the order of addresses */
 symbol far * far pascal symbolInModule(register int number, register int module)

@@ -5,32 +5,40 @@
    "*.tfs" of ovr068 lies between the literals of ovr066's menus and of its dialogs, and the variable savedFiles between clockShown
    and keyWaiting */
 #include <dir.h>
-#include "P2.H"
-#include "P10.H"
+#include "ACTIVITY.H"
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "AREAWIN.H"
 #include "ASK.H"
-#include "BREAKS.H"
-#include "CONFIG.H"
+#include "CALLWIN.H"
+#include "CODEWIN.H"
+#include "COLLECT.H"
 #include "COMMANDS.H"
+#include "CONFIG.H"
 #include "DIALOG.H"
 #include "FILES.H"
 #include "FILEWIN.H"
 #include "GETINFO.H"
 #include "HELP.H"
-#include "INSPECT.H"
+#include "HINTTEXT.H"
 #include "KEYS.H"
 #include "LOADPROG.H"
+#include "MAINCMDS.H"
 #include "MODWIN.H"
 #include "OVERLAYS.H"
+#include "OVERWIN.H"
+#include "PRINT.H"
+#include "PROFWIN.H"
 #include "REMOTE.H"
+#include "ROUTINES.H"
+#include "ROUTWIN.H"
+#include "RUNNING.H"
 #include "SCREEN.H"
 #include "SHELL.H"
 #include "TEXTS.H"
 #include "TOOLS.H"
-#include "ACTIVITY.H"
 
 /* numbers in the tables of MESSAGES.H */
-#define NO_LOADED_PROGRAM	14	/* errors: "No program loaded" */
-#define NO_OVERLAYS	17		/* "Program does not have overlays" */
 #define CANNOT_CREATE	21		/* "Can't open file %s", as 23 */
 #define CANNOT_WRITE	22		/* "Error writing statistics file" */
 #define CANNOT_OPEN	23
@@ -41,123 +49,6 @@
 #define TITLE_SAVE	10		/* headings: "Enter file name to save to" */
 #define TITLE_LOAD	11
 #define TITLE_DIRECTORY	12
-
-/* the texts for the last line of the screen (ovr101) */
-#define HT_MACRO_CREATE		92	/* "Create a new keystroke macro" */
-#define HT_MACRO_STOP		93
-#define HT_MACRO_REMOVE		94
-#define HT_MACRO_DELETE_ALL	95
-#define HT_SCREEN_SWAPPING	97
-#define HT_SCREEN_LINES		98
-#define HT_TAB_SIZE		99
-#define HT_NAME_WIDTH		96
-#define HT_OPTIONS_MACROS	103
-#define HT_OPTIONS_DISPLAY	104
-#define HT_OPTIONS_PATH		105
-#define HT_RUN_ARGUMENTS	106
-#define HT_OPTIONS_SAVE		107
-#define HT_OPTIONS_RESTORE	108
-#define HT_VIEW_MODULE		109
-#define HT_VIEW_PROFILE		110	/* "Open a statistics window" */
-#define HT_VIEW_CALLERS		111
-#define HT_VIEW_OVERLAYS	112
-#define HT_VIEW_INTERRUPTS	113
-#define HT_VIEW_FILES		114
-#define HT_VIEW_AREAS		115
-#define HT_VIEW_ROUTINES	116
-#define HT_VIEW_DISASSEMBLY	117
-#define HT_USER_SCREEN		118
-#define HT_RUN_COUNT		119	/* "Set program run count for cumulative statistics" */
-#define HT_CLOCK_SPEED		120	/* "Set clock speed in ticks per second" */
-#define HT_MOST_AREAS		121
-#define HT_PROFILE_MODE		122
-#define HT_COLLECT_CALLERS	123	/* "Specify whether calling information will be collected" */
-#define HT_COLLECT_FILES	124
-#define HT_COLLECT_INTERRUPTS	125
-#define HT_COLLECT_OVERLAYS	126
-#define HT_PROFILING_OPTIONS	127
-#define HT_ACCUMULATION		128	/* "Toggle whether statistics are being collected" */
-#define HT_DELETE_ALL		129	/* "Clear all collected profiling statistics" */
-#define HT_STATISTICS_SAVE	130
-#define HT_STATISTICS_RESTORE	131
-#define HT_PRINT_STATISTICS	132
-#define HT_PRINT_MODULE		133
-#define HT_PRINT_OPTIONS	135	/* that text is of an item of its dialog; 134 would be right (bug: read) */
-#define HT_RUN_RUN		139
-#define HT_RUN_RESET		140
-#define HT_FILE_OPEN		141
-#define HT_FILE_CHANGE_DIR	142
-#define HT_FILE_GET_INFO	143
-#define HT_FILE_DOS_SHELL	144
-#define HT_FILE_QUIT		145
-#define HT_MENU_SYSTEM		146
-#define HT_ABOUT		147
-#define HT_WINDOW_PICK		148
-#define HT_WINDOW_NEXT		149
-#define HT_WINDOW_ZOOM		150
-#define HT_WINDOW_NEXT_PANE	151
-#define HT_WINDOW_MOVE		152
-#define HT_WINDOW_ICONIZE	153
-#define HT_WINDOW_CLOSE		154
-#define HT_WINDOW_UNDO_CLOSE	155
-#define HT_DESKTOP_RESTORE	156
-#define HT_DESKTOP_REPAINT	157
-#define HT_MENU_FILE		158
-#define HT_MENU_VIEW		159
-#define HT_MENU_RUN		160
-#define HT_MENU_STATISTICS	161
-#define HT_MENU_PRINT		162
-#define HT_MENU_WINDOW		163
-#define HT_MENU_OPTIONS		164
-#define HT_OK			165
-#define HT_CANCEL		166
-#define HT_HELP			167
-#define HT_MENU_HELP		181
-#define HT_HELP_INDEX		182
-#define HT_HELP_PREVIOUS	183
-#define HT_HELP_ON_HELP		184
-#define HT_WINDOW_GO		185
-#define HT_VIEW_FILE		186
-
-/* ---- of other packages, with the names that they have there. Where the name is a segment and an offset, it is a placeholder */
-extern char profileWindowTitle[];	/* DS:19B7: "Execution Profile" */
-extern char callersTitle[];		/* DS:1983: "Callers" */
-extern char overlaysTitle[];		/* DS:198B: "Overlays" */
-extern char areasTitle[];		/* DS:197D: "Areas" */
-extern char routinesTitle[];		/* DS:196C: "Routines" */
-extern char disassemblyTitle[];		/* DS:19AB: "Disassembly" */
-extern char *modeTexts[];		/* DS:19F6: " Active", "Passive"; settingTexts[] follows */
-extern char statisticsExtension[];	/* DS:18BA: ".tfs" */
-extern char statisticsMark[];		/* DS:16FE: "Turbo Profiler statistics file\x1A" */
-
-int far toggleCollecting(void);		/* "Accumulation": switches collectingOff */
-char * far collectingSetting(void);	/* and its text */
-int far pascal openRoutineWindow(place *size);		/* the Routines window */
-int far pascal selectedRoutineAddress(window *w, address *to);	/* the routine that it shows */
-int far askProgram(void);		/* "Open": a program */
-int far restartProgramNow(void);		/* "Program reset" */
-int far showOther(void);		/* "Module...": 1 when one was chosen */
-void far writeHeading(void);		/* the Areas window gets columns of another width */
-int far pascal makeAreasWindow(place *size);		/* the Areas window; 0 when there is no memory for it */
-void far pascal selectArea(window *w, area far *a);	/* selects A in it */
-void far useAreaLimit(int most);		/* another number of areas: they are made anew */
-int far pascal findSelected(window *w, address *to);	/* the area that is selected in it */
-int far pascal writeAreaRecords(int file);	/* the areas, into the file; 1 when it went well */
-int far pascal readAreasAndSettings(int file);	/* and back: 0 when it went well, 1 or 2 when not */
-int far pascal newProfileWindow(place *size, int number, int what);	/* the Execution Profile window, at that area */
-int far openProfileWindow(place *size);
-int far pascal selectedAreaAddress(window *w, address *to);	/* the area that is selected in it */
-void far refreshWholeProfile(window *w);	/* its lines are made anew */
-void far pascal selectTheAreaNumber(window *w, int number);	/* the same, and goes to that area */
-void far doTheChanges(int all);		/* shows the Areas window anew */
-void far assignCounters(void);		/* AREAS.C (ovr087), as the next five; P4.H has saveCallersOf() without its value */
-area far * far pascal areaAtPlace(int number);
-void far pascal dropArea(area far *a);
-void far pascal readCountsOfArea(long *calls, long *time, long *longest, long *longestCall, int ofArea);
-void far pascal setCounterOfArea(long calls, long time, long longest, long longestCall, int ofArea);
-int far pascal saveCallersOf(int file, int ofArea);
-void far pascal readCallersOf(int file, int ofArea);
-int far pascal backToRoutine(address *at);		/* ROUTINES.C (ovr094) */
 
 /* the commands, in the order of the menus */
 int far editScreenSettings(void);
@@ -237,7 +128,8 @@ menu printMenu = PULLED(printItems);
 menuItem printItems[] = {
 	{ "Statistics", 'S', DO(printWindows), 75, 0, 0, MI_CLOSES, HT_PRINT_STATISTICS },
 	{ "Module", 'M', DO_ASKS(printAllModules), 76, 0, 1, MI_CLOSES, HT_PRINT_MODULE },
-	{ "Options", 'O', DO_ASKS(askPrinterOptions), 77, 0, 0, MI_CLOSES, HT_PRINT_OPTIONS },
+	{ "Options", 'O', DO_ASKS(askPrinterOptions), 77, 0, 0, MI_CLOSES, HT_PRINT_OPTIONS },	/* bug: (read) this text is that of an
+							   item of the dialog; HT_PRINT_TO would be right */
 	{ 0 }
 };
 
@@ -883,7 +775,7 @@ int far saveStatistics(void)
 	register char *path;
 
 	if (!hasProgramName()) {
-		showMessage(&errors[NO_LOADED_PROGRAM]);
+		showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
 	name = newNameWith(statisticsExtension);
@@ -1052,7 +944,7 @@ int far restoreStatistics(void)
 					failed = 1;
 			} while (!failed && !ended);
 			staleProfile = staleCallers = staleFiles = staleSums = staleOverlays = 1;
-			validCounters = CS_VALID;
+			validCounters = COUNTERS_MATCHED;
 			if ((w = findKind(W_PROFILE)) != 0) {
 				area far *a = 0;
 				address at;
@@ -1358,7 +1250,7 @@ int far switchInterruptStatistics(void)
 
 int far toggleOverlaysCounts(void)
 {
-	if (overlaysWanted == 0 && !programOverlaid)
+	if (overlaysWanted == 0 && !withOverlays)
 		showMessage(&errors[NO_OVERLAYS]);
 	else
 		overlaysWanted = 1 - overlaysWanted;

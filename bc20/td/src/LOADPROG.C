@@ -19,9 +19,8 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #ifdef PROFILER
-extern int maxAreas;			/* of AREALIST.C: 0: as many as the program needs */
-int far newAreas(void);			/* 0, or NO_AREAS */
-void far keepOwnStack(void);
+#include "AREALIST.H"
+#include "TIMER.H"
 #endif
 
 #define LINK_OLD_COPY	27		/* messages: "Program out of date on remote, send over link?" */

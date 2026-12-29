@@ -14,7 +14,7 @@
 #include "SHELL.H"
 #include "TEXTS.H"
 #ifdef PROFILER
-#include "ACTIVITY.H"
+#include "AREALIST.H"
 #include "HINTTEXT.H"
 
 #define ASK_FILE	22		/* headings: "Enter name of file to view" */

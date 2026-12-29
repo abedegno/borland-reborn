@@ -3,16 +3,7 @@
 #ifndef ACTIVITY_H
 #define ACTIVITY_H
 
-#include "P1.H"
-#include "P2.H"
-
-/* the placeholders of P1.H for functions that have their names here */
-#undef startInterruptCounts
-#undef stopInterruptCounts
-#undef interruptPacket
-#undef filePacket
-
-#define W_FILES		0x5E		/* window.kind; the others are in P2.H */
+#include "WINDOWS.H"
 
 /* ---- what is kept. Times are those of the profiler's clock (TIMER.C). In active mode they count from the start of the program,
    without the time that the profiler took; in the others `at' is what the clock showed. The .tfs files hold both records as they
@@ -152,68 +143,5 @@ void far pascal renewInterruptCounts(window *w);		/* 081F: the counts have chang
 void far watchUsualInterrupts(void);	/* 09CD: 10h, 16h and 21h, if there are none */
 void far printInterrupts(window *w);	/* 0E0F */
 extern char staleSums;		/* 70BCh: the sums and the greatest counts have to be found again */
-
-/* ---- PRINT.C (ovr070) */
-extern int printFailed;		/* 6D24h: writing has failed: nothing more is printed */
-extern unsigned char printsGraphics;	/* 5F63h: 1: the printer has the characters of the IBM PC */
-void far printLine(char *format, ...);	/* 01CC: a line that is as wide as the paper at most */
-void far putALine(char *line);		/* 0245: the same without a format */
-int far paperWide(void);		/* 0291 */
-int far openPrinter(void);		/* 02DC: or the file. 0: no */
-void far endPrinting(void);		/* 0299 */
-int far printWindows(window *w);	/* 041D: the commands of the menus */
-int far printAllModules(window *w);	/* 0428 */
-int far choosePrn(window *w);	/* 0434 */
-int far choosePrintToFile(window *w);	/* 044A */
-char * far columnsAsText(void);		/* 048C */
-char * far pageLengthText(void);		/* 04A8 */
-char * far printerOrFileText(void);		/* 04C4 */
-int far askPrinterOptions(window *w);	/* 06B7 */
-
-/* ---- OVERWIN.C (ovr081) */
-int far pascal openOverlayWindow(place *size);	/* 0376 */
-void far pascal noteTheOverlay(unsigned segment);	/* 0512: an overlay has come into memory */
-void far zeroTheOverlayCounts(void);	/* 0542 */
-void far resetOverlays(void);		/* 0573: and closes the window */
-void far pascal refreshTheOverlays(window *w);	/* 06A9 */
-void far pascal writeOverlayLoads(int file);	/* 06EA: into a file .tfs */
-int far pascal readTheOverlayCounts(int file);	/* 074A: 1 when something was wrong */
-void far pascal printOverlays(window *w);	/* 09A4 */
-extern char staleOverlays;		/* 709Ch */
-
-/* ---- CALLWIN.C (ovr083, ovr084) */
-int far pascal showTheCallersOfArea(place *size, int number);	/* 0198: at the area with this number, or 0 */
-int far openACallersWindow(place *size);	/* 0291 */
-void far pascal printCallers(window *w);	/* 0323 */
-void far noteAllCallers(void);		/* 0610: "Callers" was switched on: if no area notes them, all routines do now */
-void far refreshCallersWindow(window *w);	/* 063B */
-extern char staleCallers;		/* 70BEh */
-
-/* ---- of other packages. The names of the variables are provisional; those of the clock and the settings are in P1.H, the texts of
-   times in P2.H */
-extern char filesTitle[];		/* DS:199F: "Files" */
-extern char interruptsTitle[];		/* DS:1994: "Interrupts" */
-extern char *settingTexts[];		/* DS:19FA: "Enabled", "Disabled" */
-extern char printedTimeBars[];		/* DS:1356: by printsGraphics, as the next two */
-extern char printedBars[];		/* DS:1358 */
-extern char printedLines[];		/* DS:135A */
-
-void far countInterruptCalls(int number);		/* TFREMOTE hooks an interrupt. This and the next are in REMOTE.H, too */
-void far finishCounting(int number);
-void far readClockHere(void);				/* TIMER.C: as readClock(), but AL bit 0 is 1 when a tick of the timer waits */
-void far printTheWindow(window *w);
-void far pascal printAreaList(window *w);		/* AREAWIN.C, as the next four; P3.H has them, too */
-int far chooseModuleList(void);
-extern char productText[], versionText[];	/* DS:09D2, DS:09E2: "Turbo Profiler ", "Version 1.11" */
-extern char areasTitle[], profileTitle[], callersTitle[], overlaysTitle[];	/* DS:197D, DS:1975 ("Profile"), DS:1983, DS:198B */
-int far pascal showSourceAt(sourcePlace *at, place *size);
-int far pascal inspectAreaCode(area far *a);
-int far pascal newProfileWindow(place *size, int areaNumber, int height);	/* PROFWIN.C, as the next */
-int far pascal showInAreas(address *at);
-void far noteWholeStack(void);
-void far pascal requestAreasChange(char *text, address *at, char which, char what);
-void far doTheChanges(int all);
-extern unsigned nameWidth;			/* DS:5F64: columns for the name of an area */
-int far getHex(char *text);			/* 0 when another character is in it */
 
 #endif

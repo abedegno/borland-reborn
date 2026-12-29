@@ -10,13 +10,7 @@
 #include "MODWIN.H"
 #include "TEXTS.H"
 #ifdef PROFILER
-#include "ACTIVITY.H"
 
-#define W_COVERAGE	0x5D		/* no recovered source opens such a window */
-extern char routinesTitle[];		/* DS:196C: "Routines" */
-extern char disassemblyTitle[];		/* DS:19AB: "Disassembly" */
-extern char profileText[];		/* DS:19C9: "Profile" */
-extern char coverageText[];		/* DS:1B0E: "Coverage" */
 #endif
 
 /* variables that the headers declare */

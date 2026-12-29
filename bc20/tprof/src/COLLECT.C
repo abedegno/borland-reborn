@@ -8,19 +8,27 @@
    stepHandler() in TIMER.C or plantAgain() puts the INT 3 there again.
    In passive mode the program runs without breakpoints, and the timer's interrupt calls sampleProgram() */
 #include <dos.h>
-#include "P1.H"
 #include "ACTIVITY.H"
-#include "RUN.H"
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "BREAKS.H"
+#include "COLLECT.H"
+#include "CONFIG.H"
+#include "DISASM.H"
 #include "EMS.H"
 #include "LISTS.H"
-#include "REMOTE.H"
-#include "OVERLAYS.H"
-#include "VECTORS.H"
-#include "SYMBOLS.H"
 #include "LOADPROG.H"
-#include "DISASM.H"
+#include "OVERLAYS.H"
+#include "OVERWIN.H"
+#include "REMOTE.H"
+#define OLD_ADDRESSTEXT			/* see ROUTINES.H */
+#include "ROUTINES.H"
+#include "RUN.H"
+#include "RUNNING.H"
+#include "SYMBOLS.H"
+#include "TIMER.H"
+#include "VECTORS.H"
 
-#define I_INT3		0xCC
 #define I_INT		0xCD
 #define I_CALL		0xE8
 #define I_CALL_FAR	0x9A
@@ -222,8 +230,8 @@ static int near pascal peekWord(register unsigned segment, register unsigned off
 /* an INT 3 that is there already is handled without running it */
 void far continueProgram(void)
 {
-	if (byteOf(&programCounter) == (char)I_INT3) {
-		if (!programRegs.flags.trap) {
+	if (byteOf(&programCounter) == (char)INT3) {
+		if (!regsOfDebuggee.flags.trap) {
 			programState = PS_BREAKPOINT;
 			programCounter.offset++;
 		} else
@@ -238,14 +246,14 @@ void far runWithSwitch(void)
 {
 	restoreEmsMap();
 	allowNmi();
-	switchPsp(currentPsp);
+	switchPsp(pspNow);
 	continueProgram();
 }
 
 void far runMeasured(void)
 {
 	measureFromHere = 1;
-	programRegs.flags.trap = 0;
+	regsOfDebuggee.flags.trap = 0;
 	continueProgram();
 }
 
@@ -254,7 +262,7 @@ static void near pascal setCodeByte(register address *a, char c)
 {
 	address at;
 
-	if (!programOverlaid)
+	if (!withOverlays)
 		setByte(a, c);
 	else {
 		at = *a;
@@ -271,16 +279,16 @@ static void near plantAgain(void)
 
 	if (!stepping) {
 		at = currentTimed->at;
-		if (!programOverlaid || adjustSegment(&at.segment)) {
+		if (!withOverlays || adjustSegment(&at.segment)) {
 			c = byteOf(&at);
-			if (c != (char)I_INT3) {
+			if (c != (char)INT3) {
 				currentTimed->instruction = byteOf(&at);
-				setByte(&at, I_INT3);
+				setByte(&at, INT3);
 			}
 		}
 	} else {
 		c = byteOf(&stepAt);
-		setByte(&stepAt, I_INT3);
+		setByte(&stepAt, INT3);
 	}
 	runMeasured();
 }
@@ -312,13 +320,13 @@ static void near leaveArea(void)
 /* and goes on where that was called */
 static void near goOnAfterReturn(void)
 {
-	if (callsNext->instruction != (char)I_INT3)
+	if (callsNext->instruction != (char)INT3)
 		runMeasured();
 	else if (callsNext->again != 0) {
 		setByte(&programCounter, originalByte = callsNext->instruction);
 		stepAt = programCounter;
 		stepping = 1;
-		programRegs.flags.trap = 1;
+		regsOfDebuggee.flags.trap = 1;
 		measureFromHere = 0;
 		continueProgram();
 	}
@@ -369,7 +377,7 @@ static void near pascal enterArea(area far *a)
 	backAddress = callsNext->returnTo;
 	areaStack = callsNext->sp;
 	callsNext->again = 0;
-	if (callsNext->instruction == (char)I_INT3 && (c = byteUnderReturn(&backAddress)) != 0) {
+	if (callsNext->instruction == (char)INT3 && (c = byteUnderReturn(&backAddress)) != 0) {
 		callsNext->again = 1;
 		callsNext->instruction = c;
 	}
@@ -389,7 +397,7 @@ static void near pascal pushWord(int word)
 
 static void near pushFlags(void)
 {
-	programRegs.flags.trap = 0;
+	regsOfDebuggee.flags.trap = 0;
 	pushWord(FLAGS16);
 }
 
@@ -415,31 +423,31 @@ static void near pascal findReturn(area far *a)
 
 	if (linkOpen != 0) {
 		if (reportedFlow == -1)
-			stopForUser(STOP_BROKEN);
+			stopForUser(PS_NO_CALL);
 		a->options.returns = reportedFlow;
 		return;
 	}
 	isFar = 0;
 	isNear = 0;
 	c = peekByte(programCs, (offset = peekWord(programStack, programSp)) - 3);
-	if ((c == (char)I_CALL || c == (char)I_INT3) && peekWord(programCs, offset - 2) + offset == programCounter.offset) {
+	if ((c == (char)I_CALL || c == (char)INT3) && peekWord(programCs, offset - 2) + offset == programCounter.offset) {
 		if (peekByte(programCs, offset - 4) == I_PUSH_CS)
 			isFar = 1;
 		else
 			isNear = 1;
 	} else {
 		c = peekByte(segment = peekWord(programStack, programSp + 2), (offset = peekWord(programStack, programSp)) - 5);
-		if (c == (char)I_CALL_FAR || c == (char)I_INT3) {
+		if (c == (char)I_CALL_FAR || c == (char)INT3) {
 			target.offset = peekWord(segment, offset - 4);
 			target.segment = peekWord(segment, offset - 2);
 			if (POINTER(target) == POINTER(programCounter))
 				isFar = 1;
-		} else if (programOverlaid && peekWord(segment, offset) == overlayInstruction && inStub(segment))
+		} else if (withOverlays && peekWord(segment, offset) == overlayInstruction && inStub(segment))
 			isFar = 1;
 	}
 	if (!isFar && !isNear) {
 		/* bug (read, not run): target may have no value here */
-		if (programOverlaid && inStub(target.segment)) {
+		if (withOverlays && inStub(target.segment)) {
 			if (peekWord(target.segment, target.offset) == overlayInstruction)
 				target.offset += 2;
 			else
@@ -460,7 +468,7 @@ static void near pascal findReturn(area far *a)
 	else if (!isFar && !isNear)
 		a->options.returns = RETURNS_NEVER;
 	else
-		stopForUser(STOP_BROKEN);
+		stopForUser(PS_NO_CALL);
 }
 
 /* an INT 3 of the profiler has been reached in active mode, and programCounter is at it. Does not return: it goes on with
@@ -474,7 +482,7 @@ static void near atBreakpoint(void)
 	char returns;
 	areaOptions options;
 
-	if (programOverlaid)
+	if (withOverlays)
 		codeToStubSegment(&programAt);
 	at = programAt;
 	if (!collectingOff)
@@ -509,12 +517,12 @@ static void near atBreakpoint(void)
 		itsCounter->timeBefore = itsCounter->time;
 	}
 	last = replantPlace;
-	if (replantPlace.segment != 0 && (!programOverlaid || adjustSegment(&last.segment)) && (c = byteOf(&last)) != (char)I_INT3) {
+	if (replantPlace.segment != 0 && (!withOverlays || adjustSegment(&last.segment)) && (c = byteOf(&last)) != (char)INT3) {
 		area far *before;
 
 		if ((before = areaFrom(&replantPlace)) != 0) {
 			before->instruction = c;
-			setByte(&last, I_INT3);
+			setByte(&last, INT3);
 		}
 	}
 	replantPlace = programAt;
@@ -533,7 +541,7 @@ again:
 
 			callsNext->instruction = peekByte(segment = callsNext->returnTo.segment = peekWord(programStack, programSp + 2),
 				offset = peekWord(programStack, programSp));
-			if (programOverlaid) {
+			if (withOverlays) {
 				if (peekWord(segment, offset) == overlayInstruction) {
 					address there;
 
@@ -560,7 +568,7 @@ again:
 			goto again;
 		}
 		enterArea(a);
-		setCodeByte(&backAddress, I_INT3);
+		setCodeByte(&backAddress, INT3);
 	}
 	if (!collectingOff && callersWanted != 0 && options.returns != RETURNS_NEVER && callsNext != callsBottom) {
 		callerRecord * far *link;
@@ -635,7 +643,7 @@ counted:
 				readBlock(&programCounter, &vector, 4);
 			} else
 				POINTER(programCounter) = (void far *)programVector(number);
-			programRegs.flags.interrupts = 0;
+			regsOfDebuggee.flags.interrupts = 0;
 			plantAgain();
 		} else if (!stopPlanted) {
 			/* the emulator writes over its interrupts. bug (read, not run): no INT 3 is written to resumePlace, so the program does not stop there */
@@ -649,7 +657,7 @@ counted:
 	setByte(&programCounter, originalByte = a->instruction);
 	stepAt = programCounter;
 	if (!stopPlanted) {
-		programRegs.flags.trap = 1;
+		regsOfDebuggee.flags.trap = 1;
 		measureFromHere = 0;
 	}
 	continueProgram();
@@ -757,8 +765,8 @@ void far pascal overlayMoved(int kind, register unsigned segment, unsigned offse
 	register callFrame *f;
 
 	if (!linkOpen) {
-		currentPsp = getPsp();
-		switchPsp(ownPsp);
+		pspNow = getPsp();
+		switchPsp(ourPsp);
 	}
 	if (!collectingOff)
 		noteTheOverlay(segment);
@@ -776,12 +784,12 @@ void far pascal overlayMoved(int kind, register unsigned segment, unsigned offse
 			for (; f < callsNext; f++)
 				if (f->returnTo.segment == segment) {
 					f->instruction = peekByte(at.segment, at.offset = f->returnTo.offset);
-					setByte(&at, I_INT3);
+					setByte(&at, INT3);
 				}
 		}
 	}
 	if (!linkOpen)
-		switchPsp(currentPsp);
+		switchPsp(pspNow);
 }
 
 /* the INT 3 where the areas return to, for all that the program is in */
@@ -795,13 +803,13 @@ void far exchangeReturns(int how)
 		for (f = callsNext - 1; f >= callsBottom; f--) {
 			at = f->returnTo;
 			isThere = 1;
-			if (programOverlaid)
+			if (withOverlays)
 				isThere = adjustSegment(&at.segment);
 			if (isThere)
 				switch (how) {
 				case PLANT_RETURNS:
 					f->instruction = byteOf(&at);
-					setByte(&at, I_INT3);
+					setByte(&at, INT3);
 					break;
 				case LIFT_RETURNS:
 					setByte(&at, f->instruction);

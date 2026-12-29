@@ -5,13 +5,13 @@
 
    Turbo Debugger has whole expressions in this place. What is left of its parsers are the two tests for characters of names and
    the assembler's words, which nothing uses here */
-#include "P10.H"
-#include "TYPES.H"
+#include "ADDRTEXT.H"
 #include "CLASSES.H"
 #include "MESSAGES.H"
+#include "MODWIN.H"
 #include "STRINGS.H"
 #include "TEXTS.H"
-#include "MODWIN.H"
+#include "TYPES.H"
 
 /* what scanNextWord() finds */
 #define TK_NUMBER	0		/* tokenNumber */
@@ -43,10 +43,8 @@ typedef struct {
 } namedPlace;
 typedef int (far *tokenReader)(void);
 
-/* of FINDNAME.C, as in EXPR.H of Turbo Debugger */
+/* FINDNAME.C has it. EXPR.H, which declares it, is of the big parser: tokenNumber and other names are something else there */
 int far pascal isSubroutine(int kind);
-
-extern int nameLength;			/* 94C6h: how much of a name counts, or 0 (the configuration) */
 
 /* the words of the assembler; nothing uses them */
 char *sizeNames[] = {

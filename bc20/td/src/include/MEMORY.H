@@ -1,9 +1,6 @@
 /* MEMORY.H: memory: blocks in DGROUP and far ones (MEMORY.C), and far strings, blocks and files (FARMEM.C) */
 #ifndef MEMORY_H
 #define MEMORY_H
-#ifdef PROFILER
-#include "OLDNAMES.H"
-#endif
 
 /* ---- memory (MEMORY.C) */
 void * far pascal newZeroed(unsigned size);

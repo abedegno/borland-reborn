@@ -3,12 +3,9 @@
 /* TEXTS.C: the profiler's version of ../../td/src/TEXTS.C: texts that several files use, in DGROUP 16B0h to 1BC5h, and the tables of
    the keys that every window has. Texts that only a table here uses are constants, and the compiler puts them behind everything
    else. Of a text without a line in a header no use was found but in the tables here and in ERRTEXT.C */
-#include "MENUS.H"
 #include "CONFIG.H"
+#include "MENUS.H"
 #include "TEXTS.H"
-#include "ACTIVITY.H"
-#include "P3.H"
-#include "P5.H"
 
 place origin = { 0, 0 };
 

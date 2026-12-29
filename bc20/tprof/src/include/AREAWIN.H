@@ -1,21 +1,18 @@
-/* P3.H: the areas that the user has asked for: the Areas window with its commands, and the files .tfa (AREAWIN.C: ovr075 to ovr078).
+/* AREAWIN.H: the areas that the user has asked for: the Areas window with its commands, and the files .tfa (AREAWIN.C: ovr075 to ovr078).
    What an area is stands in AREAS.H, and AREAS.C makes them */
-#ifndef P3_H
-#define P3_H
+#ifndef AREAWIN_H
+#define AREAWIN_H
 
-#include "WINDOWS.H"
-#include "ACTIVITY.H"
-#include "P4.H"
-#include "P5.H"
-#undef showInAreas		/* a placeholder of ACTIVITY.H */
+#include "AREAS.H"
+#include "DIALOG.H"
 
 /* ---- the changes. All that the user has asked for is kept in the order of asking, and is carried out again when the program is
    loaded again. A file .tfa has the changes, and not the areas that they made */
 typedef struct {
 	address at;		/* 00: where; for the areas of a module, its number is the offset */
 	char what;		/* 04: CH_ */
-	char which;		/* 05: AREAS_ (P4.H) */
-	char option;		/* 06: CH_OPTION: OPTION_ (P4.H) ... */
+	char which;		/* 05: AREAS_ */
+	char option;		/* 06: CH_OPTION: OPTION_ ... */
 	char value;		/* 07: ... and what it is set to: TIMING_, CALLERS_ or ACTION_ */
 	char text[1];		/* 08: the name of the module, or the place as text (setArea() makes it) */
 } areaChange;
@@ -104,22 +101,5 @@ int far pascal writeAreaRecords(int file);	/* 01CE: into a file .tfa or .tfs; 1 
 int far pascal readAreasAndSettings(int file);	/* 050F: 1 when something was wrong */
 void far chooseFirstAreas(void);		/* 0000: for a program that has been loaded: its file, or a choice by its size */
 void far saveAreasNow(void);			/* 0201: into the program's file */
-
-/* ---- functions of other packages. A #define: the name in the object files is a placeholder */
-void far loadProgramNamed(char *name);		/* disposes of NAME */
-int far reloadTheProgram(void);			/* 1 when it went well */
-void far refreshWholeProfile(window *w);	/* PROFWIN.C */
-void far followProgram(int always);
-int far pascal evaluateRoutine(address *to, char *text, char complain);	/* 0 when it is wrong */
-int far pascal evaluateLineOnly(address *to, char *text);
-
-/* TEXTS.C. The names of these are provisional */
-extern char areasExtension[];		/* DS:18B5: ".tfa" */
-extern char areasFileText[];		/* DS:171E: "Turbo Profiler areas file\032" */
-extern char *timingTexts[];		/* DS:1A06: "Separate", "Combined" */
-extern char normalText[];		/* DS:17DB: "Normal" */
-extern char stopText[];			/* DS:17C7: "Stop" */
-extern char enableText[];		/* DS:17CC: "Enable" */
-extern char disableText[];		/* DS:17D3: "Disable" */
 
 #endif

@@ -7,7 +7,8 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 #ifdef PROFILER
-#include "P1.H"
+#include "CONFIG.H"
+#include "TIMER.H"
 #endif
 
 /* variables that the headers declare */

@@ -101,7 +101,15 @@ typedef struct window {
 #define W_LOG		5
 #define W_INSPECTOR	7
 #ifdef PROFILER
-#define W_WATCHES	99		/* no such window */
+#define W_ROUTINES	W_VARIABLES	/* this window became Turbo Profiler's Routines window */
+#define W_COVERAGE	0x5D		/* no recovered source opens such a window */
+#define W_FILES		0x5E
+#define W_INTERRUPTS	0x5F
+#define W_OVERLAYS	0x60
+#define W_CALLERS	0x61
+#define W_AREAS		0x62
+#define W_PROFILE	0x63		/* "Execution Profile" */
+#define W_WATCHES	W_PROFILE	/* WINFRAME.C and WINDOWS.C do with it what they do with the Watches window of the debugger */
 #else
 #define W_WATCHES	8
 #endif

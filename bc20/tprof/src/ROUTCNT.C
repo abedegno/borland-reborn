@@ -2,7 +2,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* ROUTCNT.C: what is counted once when a program was loaded: its routines, for the largest number of areas that are allowed, and
    the module of each global symbol */
-#include "P4.H"
+#include "AREALIST.H"
+#include "ROUTINES.H"
 
 #define FEWEST_AREAS	20
 #define FEW_LINES	200		/* so many are added for the lines of the program, or fewer if it has fewer */
@@ -11,7 +12,7 @@ int routineCount;
 int routineGlobals;
 unsigned far *globalModules;
 
-/* bug: in all four loops, while tablesOnDisk, symbol n is read again instead of the next one, since n goes up only after
+/* bug: in all four loops, while tablesInFile, symbol n is read again instead of the next one, since n goes up only after
    that. The first symbol counts twice and the last one never */
 
 static void near pascal countGlobalRoutines(void)
@@ -25,7 +26,7 @@ static void near pascal countGlobalRoutines(void)
 	for (n = 1; n <= last; n++) {
 		if (isRoutine(s))
 			routineGlobals++;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			s = symbolEntryAt(n);
 		else
 			s++;
@@ -47,7 +48,7 @@ int far pascal routinesInModule(int module)
 	for (; n < end; n++) {
 		if (isRoutine(s))
 			count++;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			s = symbolEntryAt(n);
 		else
 			s++;
@@ -71,7 +72,7 @@ int far pascal countRoutinesInUnit(int unit)
 	for (; n < end; n++) {
 		if (isRoutine(s))
 			count++;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			s = symbolEntryAt(n);
 		else
 			s++;
@@ -83,7 +84,7 @@ void far findProgramEnd(void)
 {
 	segmentRecord far *s;
 
-	s = codeSegmentNumber(debugInfo.segments);
+	s = codeSegmentNumber(headerOfSymbols.segments);
 	endOfCode.segment = s->segment;
 	endOfCode.offset = s->offset + s->length;
 }
@@ -104,8 +105,8 @@ void far countRoutines(void)
 	for (n = 1; n <= modules; n++)
 		count += routinesInModule(n);
 	routineCount = count;
-	if (debugInfo.lines < FEW_LINES)
-		count += debugInfo.lines;
+	if (headerOfSymbols.lines < FEW_LINES)
+		count += headerOfSymbols.lines;
 	else
 		count = larger(FEW_LINES, larger(count * 2 + 10, symbolTable->globalCount * 2));
 	setMostAreas(larger(count, FEWEST_AREAS));
@@ -131,7 +132,7 @@ void far findModules(void)
 			switchToPage(page);
 		} else
 			*to = 0;
-		if (tablesOnDisk)
+		if (tablesInFile)
 			s = symbolEntryAt(n);
 		else
 			s++;

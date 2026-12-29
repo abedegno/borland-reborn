@@ -3,22 +3,31 @@
 /* RUNNING.C: lets the program run, and shows what was found when it stops. It is what is left here of RUN.C of Turbo Debugger: a
    program that is profiled only runs freely */
 #include <dos.h>
-#include "P2.H"
-#include "P10.H"
+#include "ACTIVITY.H"
+#include "AREALIST.H"
+#include "AREAS.H"
 #include "BREAKS.H"
-#include "MENUS.H"
-#include "SCREEN.H"
-#include "MOUSE.H"
-#include "EMS.H"
-#include "KEYS.H"
-#include "REMOTE.H"
-#include "OVERLAYS.H"
-#include "LOADPROG.H"
-#include "MODWIN.H"
+#include "CALLWIN.H"
+#include "CODEWIN.H"
+#include "COLLECT.H"
 #include "COMMANDS.H"
 #include "CONFIG.H"
+#include "EMS.H"
+#include "KEYS.H"
+#include "LOADPROG.H"
+#include "MAINCMDS.H"
+#include "MENUS.H"
+#include "MESSAGES.H"
+#include "MODWIN.H"
+#include "MOUSE.H"
+#include "OVERLAYS.H"
+#include "OVERWIN.H"
+#include "PROFWIN.H"
+#include "REMOTE.H"
+#include "RUNNING.H"
+#include "SCREEN.H"
 #include "TEXTS.H"
-#include "ACTIVITY.H"
+#include "TIMER.H"
 
 /* variables that the headers declare. match: the compiler puts these in the order of a sum over their names */
 struct regs regsOfDebuggee;
@@ -39,12 +48,6 @@ int intdos(union REGS *in, union REGS *out);
 #define DOS_EXIT_CODE	0x4D
 
 #define ERROR_STATE	40		/* errors: "%s" */
-#define PS_NO_CALL	10		/* "Unable to determine procedure type" */
-
-
-/* of other packages */
-int far restartProgramNow(void);		/* "Program reset": 1 when it is loaded */
-void far openProfileWindow(place *size);	/* opens the Execution Profile window */
 
 char *stateTexts[] = {			/* by PS_ */
 	"No program loaded", "Control Break", "Procedure stack overflow", "Unknown control point", "Terminated, exit code %s",
@@ -120,7 +123,7 @@ static void near startRunning(void)
 			}
 			if (readByte(&programAt) == (char)INT3)
 				writeByte(&programAt, a->instruction);
-			programRegs.flags.trap = 1;
+			regsOfDebuggee.flags.trap = 1;
 		}
 	}
 	runWithSwitch();
@@ -128,7 +131,7 @@ static void near startRunning(void)
 
 void far runProgram(void)
 {
-	programRegs.flags.trap = 0;
+	regsOfDebuggee.flags.trap = 0;
 	lastModeUsed = profileMode;
 	if (linkOpen)
 		sendProgramState();
@@ -144,10 +147,10 @@ int far showStatus(void)
 {
 	char text[82];
 
-	statusShows = 1;
+	messageShown = 1;
 	stateText(text);
 	showWithoutBeep(&errors[ERROR_STATE], text);
-	statusShows = 0;
+	messageShown = 0;
 	return 0;
 }
 
@@ -167,14 +170,14 @@ void far pascal stopForUser(int state)
 	register window *profile;
 
 	if (!linkOpen)
-		currentPsp = getPsp();
+		pspNow = getPsp();
 	else {
 		at = programCounter;
 		readRemoteState();
 		if (state == PS_LINE)
 			programCounter = at;
 	}
-	switchPsp(ownPsp);
+	switchPsp(ourPsp);
 	stopProfiling();
 	shortBeep();
 	saveEmsMap();
@@ -184,9 +187,9 @@ void far pascal stopForUser(int state)
 	showMouse();
 	programState = state;
 	codeToStubSegment(&programAt);
-	placeOf(&programAt, &currentPlace);
-	if (currentPlace.line)
-		switchToModule(currentPlace.module);
+	placeOf(&programAt, &programPlace);
+	if (programPlace.line)
+		switchToModule(programPlace.module);
 	if (state == PS_ENDED) {
 		r.h.ah = DOS_EXIT_CODE;
 		intdos(&r, &r);
@@ -210,7 +213,7 @@ void far pascal stopForUser(int state)
 	if (state == PS_ENDED && finishedRunTotal < runsWanted)
 		reloadProgram();
 	redraw = 1;
-	bringSourceLine(&currentPlace, 0);
+	bringSourceLine(&programPlace, 0);
 	moveCpuWindowTo(&programAt);
 	changedKind(W_INTERRUPTS);
 	changedKind(W_OVERLAYS);
@@ -218,9 +221,9 @@ void far pascal stopForUser(int state)
 	changedKind(W_FILES);
 	changedKind(W_AREAS);
 	followProgram(0);
-	if (currentWindow->kind == W_FILES || currentWindow->kind == W_INTERRUPTS || currentWindow->kind == W_OVERLAYS ||
-	    currentWindow->kind == W_CALLERS)
-		front = currentWindow;
+	if (frontWindow->kind == W_FILES || frontWindow->kind == W_INTERRUPTS || frontWindow->kind == W_OVERLAYS ||
+	    frontWindow->kind == W_CALLERS)
+		front = frontWindow;
 	if ((profile = findKind(W_PROFILE)) != 0) {
 		changeOfKind(profile, W_PROFILE);
 		if (!front)

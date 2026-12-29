@@ -15,7 +15,11 @@ void far pascal leaveModuleWindow(window *w);		/* 047C: its cursor goes away, be
 char * far pascal symbolNameInModule(window *w);	/* 0617: wordAtCursor() for a Module window only */
 fileView * far viewOfModuleWindow(window *w);		/* 065C */
 int far pascal showSourceAt(sourcePlace *at, place *size);	/* 03B6: in the Module window that is there, or a new one */
+#ifdef PROFILER
+int far pascal chooseFileIn(int module);
+#else
 int far chooseFileIn(int module);			/* 04F4: the user picks a file of the module: from 0 on, or -1 */
+#endif
 void far modulesLoaded(char failed);			/* 0C86: there is a new symbol table, or none: the Module windows follow */
 int far showOther(void);				/* 004D: "Module..." of the local menu */
 char * far pascal wordAtCursor(window *w, int full);	/* 0555: of a Module or File window, a new block; 0 in other windows. FULL: an

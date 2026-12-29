@@ -17,11 +17,12 @@
 #include "MSGWIN.H"
 #include "MODWIN.H"
 #ifdef PROFILER
-#include "P2.H"
-#include "P3.H"
-#include "P5.H"
-#include "P10.H"
 #include "ACTIVITY.H"
+#include "AREAWIN.H"
+#include "CALLWIN.H"
+#include "CODEWIN.H"
+#include "OVERWIN.H"
+#include "PROFWIN.H"
 #else
 #include "BREAKWIN.H"
 #include "WATCHES.H"

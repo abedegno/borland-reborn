@@ -182,4 +182,35 @@ extern char nilText[];			/* 5BBEh: "nil" */
 extern char questionMarks[];		/* 5BC2h: "????" */
 extern char text80486[];		/* 5BC7h: "80486" */
 
+#ifdef PROFILER
+/* ---- texts that only Turbo Profiler has. The addresses are those in its DGROUP */
+extern char statisticsMark[];		/* 16FEh: "Turbo Profiler statistics file\032": what a file .tfs begins with */
+extern char areasFileText[];		/* 171Eh: "Turbo Profiler areas file\032": the same for .tfa */
+extern char noCallersText[];		/* 1739h: "No caller information for this area" */
+extern char noStatisticsText[];		/* 175Dh: "No statistics for this area" */
+extern char allText[];			/* 17BAh: "All" */
+extern char stopText[];			/* 17C7h: "Stop" */
+extern char enableText[];		/* 17CCh: "Enable" */
+extern char disableText[];		/* 17D3h: "Disable" */
+extern char normalText[];		/* 17DBh: "Normal" */
+extern char lineWord[];			/* 17E2h: "Line" */
+extern char cannotOpenText[];		/* 182Eh: "Can't open file %s" */
+extern char areasExtension[];		/* 18B5h: ".tfa" */
+extern char statisticsExtension[];	/* 18BAh: ".tfs" */
+extern char routinesTitle[];		/* 196Ch: "Routines" */
+extern char profileTitle[];		/* 1975h: "Profile" */
+extern char areasTitle[];		/* 197Dh: "Areas" */
+extern char callersTitle[];		/* 1983h: "Callers" */
+extern char overlaysTitle[];		/* 198Bh: "Overlays" */
+extern char interruptsTitle[];		/* 1994h: "Interrupts" */
+extern char filesTitle[];		/* 199Fh: "Files" */
+extern char disassemblyTitle[];		/* 19ABh: "Disassembly" */
+extern char profileWindowTitle[];	/* 19B7h: "Execution Profile" */
+extern char profileText[];		/* 19C9h: "Profile", for the icon */
+extern char *modeTexts[];		/* 19F6h: " Active", "Passive": by profileMode */
+extern char *settingTexts[];		/* 19FAh: " Enabled", "Disabled" */
+extern char *timingTexts[];		/* 1A06h: "Separate", "Combined": by TIMING_ */
+extern char coverageText[];		/* 1B0Eh: "Coverage" */
+#endif
+
 #endif

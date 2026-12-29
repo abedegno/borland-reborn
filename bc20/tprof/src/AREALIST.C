@@ -4,23 +4,20 @@
 
    areasByAddress[] is in the order of the addresses while nothing is changed, and findArea() looks there. While the program runs, areaFrom()
    has to be quick: it uses a hash table with numbers of areas, which plantAreas() fills */
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "AREAWIN.H"
+#include "BREAKS.H"
 #include "CLIB.H"
-#include "P2.H"
+#include "COLLECT.H"
+#include "CONFIG.H"
 #include "LISTS.H"
 #include "MEMORY.H"
 #include "OVERLAYS.H"
+#define OLD_ADDRESSTEXT			/* see ROUTINES.H */
+#include "ROUTINES.H"
+#include "TIMES.H"
 
-#define I_INT3		0xCC
-
-/* in the profiler's settings */
-extern int nameWidth;			/* 5F64h: columns for the name of an area */
-
-/* of other packages */
-void far countRoutines(void);		/* sets maxAreas by the memory and the symbols (inferred) */
-void far assignCounters(void);		/* makes the counters anew: CS_STALE to CS_VALID */
-int far pascal backToRoutine(address *at);	/* moves AT to the beginning of the line there; 0 when there is none */
-int far pascal cancelChangeOfArea(address *at, char kind, char remove);	/* adds or removes the area; not 0: done */
-void far pascal requestAreasChange(char *name, address *at, char kind, char what);
 
 static char actionMarks[] = { '=', 's', 'e', 'd' };	/* by ACTION_ */
 
@@ -179,15 +176,15 @@ void far plantAreas(void)
 			if (adjustSegment(&at.segment)) {
 				instruction = readByte(&at);
 				a->instruction = instruction;
-				writeByte(&at, I_INT3);
+				writeByte(&at, INT3);
 			}
 		}
 		exchangeReturns(PLANT_RETURNS);
 	}
 	countedAreas = areaTotal;
-	if (validCounters == CS_STALE)
+	if (validCounters == COUNTERS_OLD)
 		assignCounters();
-	validCounters = CS_VALID;
+	validCounters = COUNTERS_MATCHED;
 }
 
 void far pascal plantAreasIn(register unsigned segment)
@@ -204,7 +201,7 @@ void far pascal plantAreasIn(register unsigned segment)
 			at.offset = a->at.offset;
 			instruction = readByte(&at);
 			a->instruction = instruction;
-			writeByte(&at, I_INT3);
+			writeByte(&at, INT3);
 		}
 }
 
@@ -216,7 +213,7 @@ void far liftAreas(void)
 
 	for (i = 0; i < areaTotal; i++, a++) {
 		at = a->at;
-		if (adjustSegment(&at.segment) && readByte(&at) == (char)I_INT3)
+		if (adjustSegment(&at.segment) && readByte(&at) == (char)INT3)
 			writeByte(&at, a->instruction);
 	}
 	exchangeReturns(LIFT_RETURNS);
@@ -233,7 +230,7 @@ void far pascal liftAreasIn(register unsigned segment)
 	for (i = 0; i < areaTotal; i++, a++)
 		if (a->at.segment == segment) {
 			at.offset = a->at.offset;
-			if (readByte(&at) == (char)I_INT3)
+			if (readByte(&at) == (char)INT3)
 				writeByte(&at, a->instruction);
 		}
 }
@@ -330,12 +327,12 @@ void far redrawAreas(void)
 void far forgetAreas(void)
 {
 	orderedCount = areaTotal = countedAreas = 0;
-	validCounters = CS_NONE;
+	validCounters = COUNTERS_IN_STEP;
 }
 
 void far emptyAreas(void)
 {
 	orderedCount = areaTotal = 0;
-	if (validCounters == CS_VALID)
-		validCounters = CS_STALE;
+	if (validCounters == COUNTERS_MATCHED)
+		validCounters = COUNTERS_OLD;
 }

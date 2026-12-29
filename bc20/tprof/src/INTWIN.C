@@ -2,16 +2,21 @@
 /* opts: -mm -O -d -Y -Z */
 /* INTWIN.C: the Interrupts window. The first pane has the interrupts that are watched, the second what was counted for the
    subfunctions, or the last calls, and the third the settings and the sums of the selected interrupt. INTCOUNT.C counts */
+#include "ACTIVITY.H"
+#include "ADDRTEXT.H"
+#include "ASK.H"
+#include "COLLECT.H"
+#include "COMMANDS.H"
+#include "CONFIG.H"
 #include "DIALOG.H"
+#include "HINTTEXT.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
+#include "PRINT.H"
 #include "PROGRAM.H"
-#include "CONFIG.H"
-#include "TEXTS.H"
 #include "STRINGS.H"
-#include "ASK.H"
-#include "COMMANDS.H"
-#include "ACTIVITY.H"
+#include "TEXTS.H"
+#include "TIMES.H"
 
 #define INTERRUPTS_PANE	1
 #define COUNTS_PANE	2
@@ -20,7 +25,6 @@
 /* numbers in errors[] and headings[] */
 #define TOO_MANY_INTERRUPTS	9	/* "Maximum number of interrupts being monitored" */
 #define BAD_INTERRUPT		10	/* "Bad interrupt number entered" */
-#define NO_PROGRAM_LOADED	14	/* "No program loaded" */
 #define ENTER_INTERRUPT		3	/* "Enter interrupt number" */
 #define PICK_INTERRUPT		4	/* "Pick interrupt" */
 
@@ -80,25 +84,25 @@ void far closeInterruptLists(window *w);
 extern menuItem interruptItems[], shownItems[], countsItems[];
 menu interruptMenu = { interruptItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem interruptItems[] = {
-	{ "Collection", 'C', toggleInterruptCollection, 0, 0, 290, 0, 0, MI_ASKS, 168 },
-	{ "Subfunctions", 'S', changeSubfunctions, 0, 0, 294, 0, 1, MI_ASKS, 10 },
-	{ "Add", 'A', enterInterruptToAdd, 0, MF_ASKS, 289, 0, 0, MI_CLOSES, 9 },
-	{ "Pick", 'P', selectCommonInterrupts, 0, MF_ASKS, 291, 0, 0, MI_CLOSES, 11 },
-	{ removeText, 'R', removeSelected, 0, 0, 292, 0, 0, MI_ASKS, 12 },
-	{ deleteAllText, 'D', deleteAll, 0, 0, 293, 0, 0, MI_CLOSES, 13 },
+	{ "Collection", 'C', toggleInterruptCollection, 0, 0, 290, 0, 0, MI_ASKS, HT_INTERRUPTS_COLLECTION },
+	{ "Subfunctions", 'S', changeSubfunctions, 0, 0, 294, 0, 1, MI_ASKS, HT_INTERRUPTS_SUBFUNCTIONS },
+	{ "Add", 'A', enterInterruptToAdd, 0, MF_ASKS, 289, 0, 0, MI_CLOSES, HT_INTERRUPTS_ADD },
+	{ "Pick", 'P', selectCommonInterrupts, 0, MF_ASKS, 291, 0, 0, MI_CLOSES, HT_INTERRUPTS_PICK },
+	{ removeText, 'R', removeSelected, 0, 0, 292, 0, 0, MI_ASKS, HT_INTERRUPTS_REMOVE },
+	{ deleteAllText, 'D', deleteAll, 0, 0, 293, 0, 0, MI_CLOSES, HT_INTERRUPTS_DELETE_ALL },
 	{ 0 }
 };
 menu shownMenu = { shownItems, whatIsSelected, 0, 0, ML_FIRST, 0 };
 menuItem shownItems[] = {
-	{ "Time", 'T', displayTime, 0, 0, 285, 0, 0, MI_CLOSES, 14 },
-	{ "Calls", 'C', chooseCallCounts, 0, 0, 286, 0, 0, MI_CLOSES, 15 },
-	{ "Both time and calls", 'B', showTimesAndCalls, 0, 0, 287, 0, 1, MI_CLOSES, 16 },
-	{ "Events", 'E', displayRecentCalls, 0, 0, 288, 0, 0, MI_CLOSES, 17 },
+	{ "Time", 'T', displayTime, 0, 0, 285, 0, 0, MI_CLOSES, HT_INTERRUPTS_TIME },
+	{ "Calls", 'C', chooseCallCounts, 0, 0, 286, 0, 0, MI_CLOSES, HT_INTERRUPTS_CALLS },
+	{ "Both time and calls", 'B', showTimesAndCalls, 0, 0, 287, 0, 1, MI_CLOSES, HT_INTERRUPTS_BOTH },
+	{ "Events", 'E', displayRecentCalls, 0, 0, 288, 0, 0, MI_CLOSES, HT_INTERRUPTS_EVENTS },
 	{ 0 }
 };
 menu countsMenu = { countsItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem countsItems[] = {
-	{ "Display                ", 'D', selectDisplayMenu, shownKindText, MF_ARROW, 284, 0, 0, MI_SETTING, 18 },
+	{ "Display                ", 'D', selectDisplayMenu, shownKindText, MF_ARROW, 284, 0, 0, MI_SETTING, HT_INTERRUPTS_DISPLAY },
 	{ 0 }
 };
 char *enabledTexts[] = { "disabled", "enabled" };
@@ -331,7 +335,7 @@ int far pascal openInterruptWindow(place *size)
 	register interruptsData *d;
 
 	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM]);
 	else if (!showKind(W_INTERRUPTS)) {
 		if (size)
 			wanted = size;

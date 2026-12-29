@@ -20,7 +20,6 @@ char statusToShow;
 int waitingKey;
 char macroState;
 
-extern char option2D25;			/* saved, set and restored here, and used nowhere else */
 
 #define GET_KEY		0
 #define GET_SHIFTS	2

@@ -12,7 +12,7 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 #ifdef PROFILER
-#include "P10.H"
+#include "ADDRTEXT.H"
 #endif
 
 /* the order of NAME and the name with this number. With charsToCompare only so many characters count; then a longer

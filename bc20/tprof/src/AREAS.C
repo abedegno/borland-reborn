@@ -6,14 +6,17 @@
 
    The counters are another array, so that an area can move without its counts. While validCounters is COUNTERS_IN_STEP or
    COUNTERS_MATCHED each area has the number of its counter; COUNTERS_OLD makes assignCounters() look for them again */
-#include "P4.H"
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "COLLECT.H"
 #include "CONFIG.H"
-#include "MESSAGES.H"
 #include "MENUS.H"
+#include "MESSAGES.H"
+#include "ROUTINES.H"
 #include "SCREEN.H"
+#include "TIMES.H"
+#include "VALUETXT.H"
 #include "WINDOWS.H"
-
-#define TOO_MANY_AREAS	0		/* errors: "Maximum number of areas has been reached" */
 
 /* the records for the callers of an area in a file. ovr068 writes those before them */
 #define AR_CALLERS	0x2008		/* empty: callers follow, up to AR_CALLERS_END */
@@ -329,13 +332,13 @@ static unsigned near pascal nextNestedFunction(register unsigned *number, unsign
 			return offset;
 		}
 		++*number;
-		s = tablesOnDisk ? scopeRecordAt(*number) : s + 1;
+		s = tablesInFile ? scopeRecordAt(*number) : s + 1;
 	}
 	return *number = 0;
 }
 
 /* WHICH: AREAS_. FILE and LINE are for AREAS_LINE and AREAS_ADDRESS. 0: there was no room for all.
-   bug: while tablesOnDisk, the loops over the global symbols read symbol n again instead of the next one, as those in ROUTCNT.C do */
+   bug: while tablesInFile, the loops over the global symbols read symbol n again instead of the next one, as those in ROUTCNT.C do */
 int far pascal createAreas(char which, address *at, int file, int line)
 {
 	area far *a;
@@ -370,7 +373,7 @@ int far pascal createAreas(char which, address *at, int file, int line)
 				insertArea(&where, RETURNS_UNKNOWN, *(globalModules + n - 1), NAME_GLOBAL, s->name, 0);
 			}
 			switchToPage(page);
-			s = tablesOnDisk ? symbolEntryAt(n) : s + 1;
+			s = tablesInFile ? symbolEntryAt(n) : s + 1;
 		}
 		farQuickSort(areasByAddress, areaTotal, sizeof(area), (farComparison)compareAreaAddresses);
 		orderedCount = areaTotal;
@@ -417,7 +420,7 @@ int far pascal createAreas(char which, address *at, int file, int line)
 				}
 				switchToPage(page);
 			}
-			s = tablesOnDisk ? symbolEntryAt(n) : s + 1;
+			s = tablesInFile ? symbolEntryAt(n) : s + 1;
 		}
 		if (symbolTable->units) {
 			last = unitSymbolCount(module);

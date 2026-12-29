@@ -3,11 +3,12 @@
 /* FINDNAME.C: what a name means that the user has typed or that a file of areas has: a routine, a line, or any symbol; and the members
    of classes. The last part is what the profiler needs of VALUES.C of Turbo Debugger */
 #define typesOfLeft	typesOfDebugger	/* SYMBOLS.H declares the array of Turbo Debugger; see below */
-#include "P4.H"
-#include "P10.H"
+#include "ADDRTEXT.H"
 #include "CLASSES.H"
+#include "EXPR.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
+#include "ROUTINES.H"
 #undef typesOfLeft
 
 #define NOT_A_ROUTINE	18		/* errors: "Symbol not a routine name" */

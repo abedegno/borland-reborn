@@ -16,7 +16,10 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 #ifdef PROFILER
-#include "ACTIVITY.H"
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "PRINT.H"
+#include "ROUTINES.H"
 #endif
 
 #define abs(x)		__abs__(x)

@@ -1,15 +1,19 @@
 /* tprof: seg003 */
 /* opts: -mm -O -d -Y -Z */
 /* TIMES.C: times and percentages as text, the order of far arrays, and the windows for a program that has been loaded */
+#include "AREAS.H"
+#include "AREAWIN.H"
 #include "CLIB.H"
-#include "P2.H"
-#include "P10.H"
-#include "SCREEN.H"
+#include "CODEWIN.H"
+#include "CONFIG.H"
 #include "FILES.H"
 #include "KEYS.H"
 #include "LOADPROG.H"
-#include "CONFIG.H"
 #include "MODWIN.H"
+#include "PROFWIN.H"
+#include "SCREEN.H"
+#include "TIMES.H"
+#include "TOOLS.H"
 
 #define TIMER_HERTZ	1193180L	/* ticks of the timer in a second */
 #define TIME_DIGITS	5		/* in a time, if it has as many */
@@ -19,12 +23,6 @@ char percentString[5];
 char clockText[15];
 unsigned elementBytes;			/* of the array that is put in order */
 farComparison whichFirst;
-
-extern char option2D25;			/* 5F3Fh: see KEYS.C of Turbo Debugger */
-
-/* of other packages */
-void far chooseFirstAreas(void);		/* loads the areas and statistics that belong to the program (inferred) */
-int far pascal newProfileWindow(place *size, int number, int height);	/* the Execution Profile window */
 
 static place newWindows = { 0, 1 };	/* the first window goes under the menu */
 
@@ -38,9 +36,9 @@ static void far showUsualWindows(register address *at)
 	placeCursor(&newWindows);
 	if (placeOf(at, &line) > 0 && !buildModuleWindow(-1, &line, 0) && option2D25 == 1)
 		readKey();
-	if (!currentWindow)
+	if (!frontWindow)
 		makeCpuWindow(at, 0, MIX_YES);
-	w = currentWindow;
+	w = frontWindow;
 	half.column = 0;
 	half.row = heightOf(&ownScreen) / 2 + 2;
 	placeCursor(&half);
@@ -55,10 +53,10 @@ void far pascal showNewProgram(register int isNew)
 	address start;
 	sourcePlace line;
 
-	placesGiven = 1;
+	rectanglesGiven = 1;
 	getPlace(&cursor);
 	placeCursor(&origin);
-	placesGiven = 1;
+	rectanglesGiven = 1;
 	if (isNew)
 		chooseFirstAreas();
 	if (hasProgramName()) {
@@ -72,7 +70,7 @@ void far pascal showNewProgram(register int isNew)
 		hideCursor();
 	if (programShown)
 		moveCursor(&cursor);
-	placesGiven = 0;
+	rectanglesGiven = 0;
 }
 
 /* ---- the order of far arrays */

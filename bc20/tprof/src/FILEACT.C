@@ -2,19 +2,23 @@
 /* opts: -mm -O -d -Y -Z */
 /* FILEACT.C: the File activity window, and the record of the files that the program opens, reads, writes and closes. The first
    pane has the files, the second all events in the order of time or of duration, the third what is known of the selected file */
+#include "ACTIVITY.H"
+#include "COLLECT.H"
+#include "CONFIG.H"
 #include "DIALOG.H"
+#include "FILES.H"
+#include "HINTTEXT.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
+#include "PRINT.H"
 #include "PROGRAM.H"
-#include "CONFIG.H"
-#include "FILES.H"
 #include "TEXTS.H"
-#include "ACTIVITY.H"
+#include "TIMER.H"
+#include "TIMES.H"
 
 #define FILES_PANE	1
 #define EVENTS_PANE	2
 #define DETAILS_PANE	3
-#define NO_PROGRAM_LOADED 14		/* errors: "No program loaded" */
 
 #define FREE_FOR_RECORD	3072		/* bytes of memory that must be left for a new record */
 #define FREE_FOR_EVENTS	4096
@@ -71,14 +75,14 @@ void far disposeFilesLists(window *w);
 extern menuItem collectionItems[], displayItems[];
 menu collectionMenu = { collectionItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem collectionItems[] = {
-	{ "Collection           ", 'C', toggleFileCollection, collectionSetting, 0, 314, 0, 0, MI_SETTING, 81 },
-	{ "Detail               ", 'D', toggleFileDetail, detailSetting, 0, 315, 0, 0, MI_SETTING, 82 },
-	{ "When full            ", 'W', toggleWhenFull, whenFullSetting, 0, 316, 0, 0, MI_SETTING, 83 },
+	{ "Collection           ", 'C', toggleFileCollection, collectionSetting, 0, 314, 0, 0, MI_SETTING, HT_FILES_COLLECTION },
+	{ "Detail               ", 'D', toggleFileDetail, detailSetting, 0, 315, 0, 0, MI_SETTING, HT_FILES_DETAIL },
+	{ "When full            ", 'W', toggleWhenFull, whenFullSetting, 0, 316, 0, 0, MI_SETTING, HT_FILES_WHEN_FULL },
 	{ 0 }
 };
 menu displayMenu = { displayItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem displayItems[] = {
-	{ "Display", 'D', askDisplayOptions, 0, MF_ASKS, 318, 0, 0, MI_CLOSES, 89 },
+	{ "Display", 'D', askDisplayOptions, 0, MF_ASKS, 318, 0, 0, MI_CLOSES, HT_FILES_DISPLAY },
 	{ 0 }
 };
 paneType filesPane = { showFilesPane, filesPaneKey, 0, markFile, &collectionMenu, 312 };
@@ -362,7 +366,7 @@ void far showFilesWindow(register window *w)
 		listEvents(d);
 	selectFirst(d->files);
 	selectFirst(d->events);
-	if (w == currentWindow && !menusOpen && !dialogDepth) {
+	if (w == frontWindow && !menusOpen && !dialogDepth) {
 		showFilesPane(w, PS_DRAW);
 		showEventsPane(w, PS_DRAW);
 		describeFile(w);
@@ -425,7 +429,7 @@ int far pascal openFilesWindow(place *size)
 	register filesData *d;
 
 	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM]);
 	else if (!showKind(W_FILES)) {
 		if (size)
 			wanted = size;
@@ -549,7 +553,7 @@ fileRecord * far fileWithHandle(register int handle)
 
 void far fileOpens(void)
 {
-	callStart = *clockTo;
+	callStart = *clockTarget;
 }
 
 /* without memory for another file, the first one goes or nothing is recorded, as `wraps' says */
@@ -573,9 +577,9 @@ void far fileOpened(int handle, register char *name, char how)
 	f->name = copyText(name);
 	f->opened = callStart;
 	if (!profileMode)
-		f->opened += totalTime - startTime;
+		f->opened += totalTime - startTicks;
 	f->how = how;
-	f->openTime = (now = *clockTo) - callStart;
+	f->openTime = (now = *clockTarget) - callStart;
 	if (callStart > lastTime) {
 		lastTime = now;
 		nextOrder = 0;
@@ -586,7 +590,7 @@ void far fileOpened(int handle, register char *name, char how)
 
 void far fileCloses(register int handle)
 {
-	callStart = *clockTo;
+	callStart = *clockTarget;
 	waitingHandle = handle;
 }
 
@@ -598,8 +602,8 @@ void far fileClosed(int went)
 	if ((f = fileWithHandle(waitingHandle)) != 0) {
 		f->closed = callStart;
 		if (!profileMode)
-			f->closed += totalTime - startTime;
-		f->closeTime = (now = *clockTo) - callStart;
+			f->closed += totalTime - startTicks;
+		f->closeTime = (now = *clockTarget) - callStart;
 		if (callStart > lastTime) {
 			lastTime = now;
 			nextOrder = 0;
@@ -610,7 +614,7 @@ void far fileClosed(int went)
 
 void far fileReads(register int handle)
 {
-	callStart = *clockTo;
+	callStart = *clockTarget;
 	waitingHandle = handle;
 }
 
@@ -628,7 +632,7 @@ void far addTransfer(int bytes, char went, char writes)
 		totals = writes == 0 ? &f->reads : &f->writes;
 		totals->bytes += (unsigned)bytes;
 		totals->count++;
-		totals->time += took = (now = *clockTo) - callStart;
+		totals->time += took = (now = *clockTarget) - callStart;
 		if (detailed) {
 			t = 0;
 			if (listCount(f->transfers) < MOST_TRANSFERS)
@@ -641,7 +645,7 @@ void far addTransfer(int bytes, char went, char writes)
 				t->writes = writes;
 				t->at = callStart;
 				if (!profileMode)
-					t->at += totalTime - startTime;
+					t->at += totalTime - startTicks;
 				t->took = took;
 				t->bytes = bytes;
 				if (callStart > lastTime) {
@@ -662,7 +666,7 @@ void far fileWasRead(register int bytes, int went)
 
 void far fileWrites(register int handle)
 {
-	callStart = *clockTo;
+	callStart = *clockTarget;
 	waitingHandle = handle;
 }
 
@@ -852,14 +856,14 @@ extern dialogItem optionItems[];
 dialog displayDialog = { { 0, 0 }, { 30, 8 }, 1, 0, 0, 1, "Display options", optionItems };
 dialogItem optionItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 15, 2 }, BOX, "Display" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graph", 'G', { 0 }, 319, 172 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Detail", 'D', { 0 }, 319, 172 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graph", 'G', { 0 }, 319, HT_FILES_KIND },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Detail", 'D', { 0 }, 319, HT_FILES_KIND },
 	{ DI_TEXT, { 1, 4 }, { 15, 2 }, BOX, "Sort" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Start time", 'S', { 0 }, 317, 88 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Duration", 'r', { 0 }, 317, 88 },
-	{ DI_BUTTON, { 20, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 165 },
-	{ DI_BUTTON, { 20, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 166 },
-	{ DI_BUTTON, { 20, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 318, 167 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Start time", 'S', { 0 }, 317, HT_FILES_SORT },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Duration", 'r', { 0 }, 317, HT_FILES_SORT },
+	{ DI_BUTTON, { 20, 1 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 20, 3 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 20, 5 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 318, HT_HELP },
 	{ DI_END }
 };
 
@@ -889,7 +893,7 @@ int far displayOptionsEvent(register dialog *d, int item, int event)
 			if (changed) {
 				staleFiles = 1;
 				redraw = 1;
-				changeOfKind(currentWindow, W_FILES);
+				changeOfKind(frontWindow, W_FILES);
 			}
 		}
 	}

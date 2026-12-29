@@ -23,6 +23,7 @@ int far isLoadedSegment(int segment);
 int far mayLeaveWindows(void);
 int far remoteConsole(int what);
 extern char ctrlBreakHit;
+extern char option2D25;			/* 1 while KEYS.C asks its question; nothing in Turbo Debugger looks at it */
 extern char hasNumberedCalls;
 void interrupt numberedCall(void);			/* seg001_02CA, in the start-up module */
 void far failDosCall(int unused);

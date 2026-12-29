@@ -5,19 +5,29 @@
    The window is what Turbo Profiler has made of Turbo Debugger's Variables window (VARWIN.C). The left pane has the global
    routines, the right one the routines of one module. The numbers of symbols are not kept in a list. A pane only knows the
    symbol of one of its lines, and goes from there to the line that is wanted, forwards or backwards */
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "AREAWIN.H"
 #include "ASK.H"
+#include "CALLWIN.H"
 #include "CONFIG.H"
+#include "HINTTEXT.H"
 #include "KEYS.H"
 #include "LISTPANE.H"
 #include "LOADPROG.H"
+#include "MAINCMDS.H"
 #include "MEMORY.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
+#include "MODWIN.H"
+#include "PROFWIN.H"
+#include "ROUTINES.H"
+#include "ROUTWIN.H"
+#include "RUNNING.H"
 #include "SCREEN.H"
+#include "SRCWIN.H"
 #include "TEXTS.H"
-#include "P6.H"
-
-extern char routinesTitle[];		/* DS:196C: "Routines" */
+#include "TOOLS.H"
 
 typedef struct {
 	int module;			/* whose routines are in the right pane, or 0 */
@@ -32,8 +42,6 @@ typedef struct {
 	int localNumber;
 } routinesData;
 
-extern char option2D25;			/* 5F3Fh: see KEYS.C of Turbo Debugger */
-#define NO_LOADED_PROGRAM 14		/* errors: "No program loaded" */
 #define ENTER_PROGRAM	9		/* headings: "Enter program name to load" */
 
 int far viewSelectedArea(window *w);
@@ -59,19 +67,19 @@ int far localColour(int n, window *w);
 extern menuItem globalItems[], moduleRoutineItems[];
 menu globalMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem globalItems[] = {
-	{ areasTitle, 'A', viewSelectedArea, 0, 0, 303, 0, 0, MI_CLOSES, 21 },
-	{ callersTitle, 'C', showCallersOf, 0, 0, 304, 0, 0, MI_CLOSES, 22 },
-	{ moduleTitle, 'M', inspectItsSource, 0, 0, 305, 0, 0, MI_CLOSES, 23 },
-	{ profileTitle, 'P', viewRoutineProfile, 0, 0, 306, 0, 0, MI_CLOSES, 24 },
+	{ areasTitle, 'A', viewSelectedArea, 0, 0, 303, 0, 0, MI_CLOSES, HT_ROUTINES_AREAS },
+	{ callersTitle, 'C', showCallersOf, 0, 0, 304, 0, 0, MI_CLOSES, HT_ROUTINES_CALLERS },
+	{ moduleTitle, 'M', inspectItsSource, 0, 0, 305, 0, 0, MI_CLOSES, HT_ROUTINES_MODULE },
+	{ profileTitle, 'P', viewRoutineProfile, 0, 0, 306, 0, 0, MI_CLOSES, HT_ROUTINES_PROFILE },
 	{ 0 }
 };
 menu moduleRoutineMenu = { moduleRoutineItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem moduleRoutineItems[] = {
-	{ "Local module", 'L', showOtherModule, 0, 0, 307, 0, 1, MI_CLOSES, 25 },
-	{ areasTitle, 'A', viewSelectedArea, 0, 0, 308, 0, 0, MI_CLOSES, 26 },
-	{ callersTitle, 'C', showCallersOf, 0, 0, 309, 0, 0, MI_CLOSES, 27 },
-	{ moduleTitle, 'M', inspectItsSource, 0, 0, 310, 0, 0, MI_CLOSES, 28 },
-	{ profileTitle, 'P', viewRoutineProfile, 0, 0, 311, 0, 0, MI_CLOSES, 29 },
+	{ "Local module", 'L', showOtherModule, 0, 0, 307, 0, 1, MI_CLOSES, HT_LOCALS_LOCAL_MODULE },
+	{ areasTitle, 'A', viewSelectedArea, 0, 0, 308, 0, 0, MI_CLOSES, HT_LOCALS_AREAS },
+	{ callersTitle, 'C', showCallersOf, 0, 0, 309, 0, 0, MI_CLOSES, HT_LOCALS_CALLERS },
+	{ moduleTitle, 'M', inspectItsSource, 0, 0, 310, 0, 0, MI_CLOSES, HT_LOCALS_MODULE },
+	{ profileTitle, 'P', viewRoutineProfile, 0, 0, 311, 0, 0, MI_CLOSES, HT_LOCALS_PROFILE },
 	{ 0 }
 };
 #define PROGRAM_HELP	301
@@ -287,7 +295,7 @@ int far pascal openRoutineWindow(place *size)
 	register routinesData *d;
 
 	if (!hasProgramName()) {
-		showMessage(&errors[NO_LOADED_PROGRAM]);
+		showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
 	if (!showKind(W_ROUTINES)) {
@@ -461,7 +469,7 @@ static int far loadOnceMore(int withTable)
 int far restartProgramNow(void)
 {
 	if (!hasProgramName()) {
-		showMessage(&errors[NO_LOADED_PROGRAM]);
+		showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
 	return loadOnceMore(0);

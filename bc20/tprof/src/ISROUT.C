@@ -1,9 +1,9 @@
 /* tprof: ovr095 */
 /* opts: -mm -O -d -Y -Z */
 /* ISROUT.C: which symbols are routines of the program */
-#include "SYMBOLS.H"
 #include "EXPR.H"
-#include "ISROUT.H"
+#include "ROUTINES.H"
+#include "SYMBOLS.H"
 
 /* is S the name of a routine: of a type for functions, or without a type in a segment that has symbols? */
 int far pascal isRoutine(symbol far *s)

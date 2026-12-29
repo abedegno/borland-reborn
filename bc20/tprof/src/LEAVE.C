@@ -1,15 +1,9 @@
 /* tprof: seg018 */
 /* opts: -mm -O -d -Y -Z */
 /* LEAVE.C: the end of the profiler. Turbo Debugger has the same functions in RESIDENT.C, with much more around them */
-#include "TOOLS.H"
+#include "AREAWIN.H"
 #include "TASKS.H"
-#include "SYMBOLS.H"
-#include "DIALOG.H"
-#include "WINDOWS.H"
-#include "P1.H"
-#include "P3.H"
-
-void far noFiles(void);
+#include "TOOLS.H"
 
 void (far *_exitopen)(void) = noFiles;	/* 46E2h: the library puts the routine that closes the files here */
 

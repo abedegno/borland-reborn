@@ -257,7 +257,11 @@ int far pascal isPointerToFunction(int type);
 void far pascal noteMistakeOnce(int error);	/* only the first one stays, unless it is ERROR_SILENT */
 void far syntaxError(void);
 void far wrongOperandType(void);
+#ifdef PROFILER
+void far foundTwoNames(void);
+#else
 int far twoSymbolsFit(void);
+#endif
 void far pascal loadNodeHere(node *p, int convert);
 int far pascal addType(typeBuffer *t);
 int far pascal typeNumberByKindHere(int kind);

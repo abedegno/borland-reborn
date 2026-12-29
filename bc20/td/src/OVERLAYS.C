@@ -8,6 +8,9 @@
 #include "DISASM.H"
 #include "OVERLAYS.H"
 #include "TOOLS.H"
+#ifdef PROFILER
+#include "OVERWIN.H"
+#endif
 
 #define NO_BACK_LINK	0xFF
 #define INT_3F		0x3FCD		/* the instruction, as a word */

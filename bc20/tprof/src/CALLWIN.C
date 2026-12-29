@@ -2,26 +2,29 @@
 /* opts: -mm -O -d -Y -Z */
 /* CALLWIN.C: the Callers window. The first pane has the areas for which it was noted who called them, the second the ways on which the
    program came to the selected one: the callers, and how often. The functions of the panes are in an overlay of their own, ovr084 */
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "AREAWIN.H"
+#include "ASK.H"
+#include "CALLWIN.H"
+#include "COLLECT.H"
+#include "COMMANDS.H"
+#include "CONFIG.H"
 #include "DIALOG.H"
+#include "HINTTEXT.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
+#include "PRINT.H"
+#include "PROFWIN.H"
 #include "PROGRAM.H"
-#include "CONFIG.H"
-#include "TEXTS.H"
+#define OLD_ADDRESSTEXT			/* see ROUTINES.H */
+#include "ROUTINES.H"
+#include "SRCWIN.H"
 #include "STRINGS.H"
-#include "ASK.H"
-#include "COMMANDS.H"
-#include "ACTIVITY.H"
-
-/* of P4.H, which also has a prototype of addressText(): this file, like COLLECT.C, was compiled without it (callerLine()) */
-area far * far pascal areaAtPlace(int number);
-int far pascal areaNumber(area far *a);
+#include "TEXTS.H"
 
 #define AREAS_PANE	1
 #define PATHS_PANE	2
-#define NO_PROGRAM_LOADED 14		/* errors: "No program loaded" */
-#define AREAS_ALL	1		/* of P4.H */
-#define CH_OPTION	2		/* of P3.H */
 #define PICK_CALLER	20		/* headings: "Pick a caller" */
 
 /* what the window keeps */
@@ -64,26 +67,26 @@ char *orderTexts[] = { calledText, frequencyText };	/* by BY_ */
 extern menuItem calledItems[], callerItems[], orderItems[], pathItems[];
 menu calledMenu = { calledItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem calledItems[] = {
-	{ inspectText, 'I', (menuCommand)inspectCalledArea, 0, 0, 219, 0, 0, MI_CLOSES, 1 },
+	{ inspectText, 'I', (menuCommand)inspectCalledArea, 0, 0, 219, 0, 0, MI_CLOSES, HT_CALLS_MODULE },
 	{ 0 }
 };
 menu callerMenu = { callerItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem callerItems[] = {
-	{ areasTitle, 'A', showCallerAreas, 0, MF_ASKS, 322, 0, 0, MI_CLOSES, 2 },
-	{ moduleTitle, 'M', showCallerInModule, 0, MF_ASKS, 323, 0, 0, MI_CLOSES, 3 },
-	{ profileTitle, 'P', showCallerProfile, 0, MF_ASKS, 324, 0, 0, MI_CLOSES, 4 },
+	{ areasTitle, 'A', showCallerAreas, 0, MF_ASKS, 322, 0, 0, MI_CLOSES, HT_CALLER_AREAS },
+	{ moduleTitle, 'M', showCallerInModule, 0, MF_ASKS, 323, 0, 0, MI_CLOSES, HT_CALLER_MODULE },
+	{ profileTitle, 'P', showCallerProfile, 0, MF_ASKS, 324, 0, 0, MI_CLOSES, HT_CALLER_PROFILE },
 	{ 0 }
 };
 menu orderMenu = { orderItems, chosenPathOrder, 0, 0, ML_FIRST, 0 };
 menuItem orderItems[] = {
-	{ calledText, 'C', orderPathsByCalls, 0, 0, 326, 0, 0, MI_CLOSES, 5 },
-	{ frequencyText, 'F', orderByFrequency, 0, 0, 325, 0, 0, MI_CLOSES, 6 },
+	{ calledText, 'C', orderPathsByCalls, 0, 0, 326, 0, 0, MI_CLOSES, HT_CALLS_BY_TIME },
+	{ frequencyText, 'F', orderByFrequency, 0, 0, 325, 0, 0, MI_CLOSES, HT_CALLS_BY_COUNT },
 	{ 0 }
 };
 menu pathMenu = { pathItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem pathItems[] = {
-	{ inspectText, 'I', (menuCommand)&callerMenu, 0, MF_ARROW, 320, 1, 0, MI_CLOSES, 7 },
-	{ "Sort            ", 'S', selectOrder, sortCallersText, MF_ARROW, 321, 0, 0, MI_SETTING, 8 },
+	{ inspectText, 'I', (menuCommand)&callerMenu, 0, MF_ARROW, 320, 1, 0, MI_CLOSES, HT_CALLS_INSPECT },
+	{ "Sort            ", 'S', selectOrder, sortCallersText, MF_ARROW, 321, 0, 0, MI_SETTING, HT_CALLS_SORT },
 	{ 0 }
 };
 paneType pathsPane = { showCallPaths, pathToKey, 0, markThePath, &pathMenu, 141 };
@@ -172,7 +175,7 @@ int far pascal showTheCallersOfArea(place *size, int number)
 	register callersData *d;
 
 	if (!hasProgramName()) {
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
 	if (!showKind(W_CALLERS)) {

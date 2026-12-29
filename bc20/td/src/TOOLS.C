@@ -24,7 +24,7 @@
 #include "TOOLS.H"
 #include "CONFIG.H"
 #ifdef PROFILER
-#include "P1.H"
+#include "TIMER.H"
 #endif
 
 #define ESC		27

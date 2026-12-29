@@ -31,7 +31,9 @@ extern char onStopPoint;		/* 9A35h: one instruction runs with the breakpoints aw
 extern char evaluating;			/* 9A25h: a breakpoint's expression is being worked out */
 extern char callRuns;			/* 5C85h: a function of the program is called for an expression */
 extern char stepDelay;			/* 5C84h: ticks between the steps of "animate"; -1 when it is off */
+#ifndef PROFILER				/* ownSP of COLLECT.H there */
 extern int savedStackPointer;			/* 9A8Ch: the debugger's stack, for the time when the program stops */
+#endif
 extern address resumeFrom;		/* 9CE8h: after a call that is run as a whole and not recorded; segment 0: none */
 
 /* ---- RUN.C (seg039) */

@@ -11,25 +11,36 @@
 #include <io.h>
 #include <fcntl.h>
 #include <sys\stat.h>
-#include "DIALOG.H"
-#include "MENUS.H"
+#include "ACTIVITY.H"
+#include "ADDRTEXT.H"
+#include "AREALIST.H"
+#include "AREAS.H"
+#include "AREAWIN.H"
 #include "ASK.H"
-#include "MESSAGES.H"
-#include "PROGRAM.H"
+#include "CODEWIN.H"
+#include "COLLECT.H"
 #include "COMMANDS.H"
 #include "CONFIG.H"
+#include "DIALOG.H"
 #include "FILES.H"
+#include "HINTTEXT.H"
+#include "MAINCMDS.H"
+#include "MENUS.H"
+#include "MESSAGES.H"
+#include "PRINT.H"
+#include "PROFWIN.H"
+#include "PROGRAM.H"
+#include "ROUTINES.H"
+#include "ROUTWIN.H"
+#include "RUNNING.H"
+#include "SRCWIN.H"
 #include "SYMBOLS.H"
-#include "MODWIN.H"
 #include "TEXTS.H"
-#include "P3.H"
+#include "VALUETXT.H"
 
 /* numbers in errors[] and headings[] */
-#define ALL_AREAS_USED		0	/* "Maximum number of areas" */
 #define NO_SUCH_ROUTINE		1
-#define NO_PROGRAM_LOADED	14
 #define ENTER_ROUTINE		0
-#define PICK_A_MODULE		5
 
 /* what the window keeps */
 typedef struct {
@@ -54,25 +65,25 @@ char savedOptions[4];			/* from a file: callersWanted and the three variables be
 extern menuItem sortItems[], whatItems[], areaItems[];
 menu sortMenu = { sortItems, currentSort, 0, 0, ML_LOCAL, 0 };
 menuItem sortItems[] = {
-	{ "Name sort", 'N', orderByName, 0, 0, 128, 0, 0, MI_CLOSES, 48 },
-	{ "Address sort", 'A', arrangeByPlace, 0, 0, 129, 0, 0, MI_CLOSES, 49 },
+	{ "Name sort", 'N', orderByName, 0, 0, 128, 0, 0, MI_CLOSES, HT_AREAS_BY_NAME },
+	{ "Address sort", 'A', arrangeByPlace, 0, 0, 129, 0, 0, MI_CLOSES, HT_AREAS_BY_ADDRESS },
 	{ 0 }
 };
 /* runAreasMenu() and removeAreaMenu() fill in the texts and the letter that are missing */
 menu whatMenu = { whatItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem whatItems[] = {
-	{ 0, 'A', doAll, 0, 0, 134, 0, 0, MI_CLOSES, 54 },
-	{ "Module", 'M', useAModule, 0, MF_ASKS, 135, 0, 0, MI_CLOSES, 55 },
-	{ 0, 'R', askARoutine, 0, 0, 136, 0, 0, MI_CLOSES, 56 },
+	{ 0, 'A', doAll, 0, 0, 134, 0, 0, MI_CLOSES, HT_AREAS_ALL },
+	{ "Module", 'M', useAModule, 0, MF_ASKS, 135, 0, 0, MI_CLOSES, HT_AREAS_MODULE },
+	{ 0, 'R', askARoutine, 0, 0, 136, 0, 0, MI_CLOSES, HT_AREAS_ROUTINE },
 	{ 0 }
 };
 menu areaMenu = { areaItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem areaItems[] = {
-	{ "Add areas", 'A', runAreasMenu, 0, MF_ARROW, 132, 0, 0, MI_CLOSES, 50 },
-	{ "Remove areas", 'R', removeAreaMenu, 0, MF_ARROW, 133, 0, 0, MI_CLOSES, 51 },
-	{ inspectText, 'I', inspectAreaText, 0, 0, 127, 0, 1, MI_CLOSES, 52 },
-	{ "Options", 'O', setOptions, 0, MF_ASKS, 126, 0, 0, MI_CLOSES, 174 },
-	{ "Sort            ", 'S', pickSortMenu, sortingOrderText, MF_ARROW, 114, 0, 0, MI_SETTING, 38 },
+	{ "Add areas", 'A', runAreasMenu, 0, MF_ARROW, 132, 0, 0, MI_CLOSES, HT_AREAS_ADD },
+	{ "Remove areas", 'R', removeAreaMenu, 0, MF_ARROW, 133, 0, 0, MI_CLOSES, HT_AREAS_REMOVE },
+	{ inspectText, 'I', inspectAreaText, 0, 0, 127, 0, 1, MI_CLOSES, HT_AREAS_INSPECT },
+	{ "Options", 'O', setOptions, 0, MF_ASKS, 126, 0, 0, MI_CLOSES, HT_AREAS_OPTIONS },
+	{ "Sort            ", 'S', pickSortMenu, sortingOrderText, MF_ARROW, 114, 0, 0, MI_SETTING, HT_AREAS_SORT },
 	{ 0 }
 };
 paneType areaListPane = { showAreas, areasWindowKey, 0, markAreaLine, &areaMenu, 137 };
@@ -202,7 +213,7 @@ void far pascal carryOutChanges(register int all)
 		applyOne(areasRequests->items[areasRequests->count - 1]);
 	if (areaTotal == maxAreas && !programShown) {
 		redrawOrShow();
-		showMessage(&errors[ALL_AREAS_USED]);
+		showMessage(&errors[TOO_MANY_AREAS]);
 	}
 	sortAreas();
 	assignCounters();
@@ -275,7 +286,7 @@ int far pascal makeAreasWindow(place *size)
 	register areasData *d;
 
 	if (!hasProgramName()) {
-		showMessage(&errors[NO_PROGRAM_LOADED]);
+		showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
 	if (!showKind(W_AREAS)) {
@@ -771,8 +782,8 @@ int far useAModule(void)
 	register int all;
 
 	if (!hasProgramName())
-		showMessage(&errors[NO_PROGRAM_LOADED]);
-	else if ((module = pickFromList(&headings[PICK_A_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, 1)) != 0
+		showMessage(&errors[NO_PROGRAM]);
+	else if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, 1)) != 0
 	&& (module = sourceModule(module)) != 0) {
 		all = 0;
 		if (menuAdds == 0)
@@ -845,20 +856,20 @@ extern dialogItem areaOptionItems[];
 dialog optionsDialog = { { 0, 0 }, { 56, 9 }, 1, 0, 0, OK_BUTTON, "Area options", areaOptionItems };
 dialogItem areaOptionItems[] = {
 	{ DI_TEXT, { 1, 1 }, { 13, 4 }, BOX, "Operation" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Normal", 'N', { 0 }, 125, 53 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Stop", 'S', { 0 }, 125, 53 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Enable", 'E', { 0 }, 125, 53 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Disable", 'D', { 0 }, 125, 53 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Normal", 'N', { 0 }, 125, HT_AREA_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Stop", 'S', { 0 }, 125, HT_AREA_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Enable", 'E', { 0 }, 125, HT_AREA_OPERATION },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Disable", 'D', { 0 }, 125, HT_AREA_OPERATION },
 	{ DI_TEXT, { 18, 1 }, { 17, 3 }, BOX, "Callers" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "None", 'o', { 0 }, 124, 173 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Immediate", 'I', { 0 }, 124, 173 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "All callers", 'A', { 0 }, 124, 173 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "None", 'o', { 0 }, 124, HT_AREA_CALLERS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Immediate", 'I', { 0 }, 124, HT_AREA_CALLERS },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "All callers", 'A', { 0 }, 124, HT_AREA_CALLERS },
 	{ DI_TEXT, { 39, 1 }, { 14, 2 }, BOX, "Timing" },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Separate", 'p', { 0 }, 123, 47 },
-	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Combined", 'C', { 0 }, 123, 47 },
-	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0 }, 33, 165 },
-	{ DI_BUTTON, { 12, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0 }, 34, 166 },
-	{ DI_BUTTON, { 26, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0 }, 126, 167 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Separate", 'p', { 0 }, 123, HT_AREA_TIMING },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Combined", 'C', { 0 }, 123, HT_AREA_TIMING },
+	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_AT_START | DF_STOP | DF_GROUP | DF_DEFAULT, okText, 'k', { 0 }, 33, HT_OK },
+	{ DI_BUTTON, { 12, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_CANCEL, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 26, 7 }, { 0, 0 }, DF_STOP | DF_GROUP | DF_HELP, helpTitle, 0, { 0 }, 126, HT_HELP },
 	{ DI_END }
 };
 #define AREA		(*(area far **)context)
