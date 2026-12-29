@@ -98,7 +98,7 @@ void far pascal doUnaryOperation(char number)
 	keepsPlace = 0;
 	if (op == OP_SIZEOF) {
 		if (typeKind(q->type) == TID_CLASS)
-			q->v.n = (unsigned)realSizeHere(q->type, &q->at);
+			q->v.n = (unsigned)trueSize(q->type, &q->at);
 		else
 			q->v.n = typeSize(q->type);
 		p->type = 10;

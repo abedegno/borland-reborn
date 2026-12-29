@@ -1,16 +1,18 @@
 /* target: ovr115 */
 /* tprof: ovr093 */
 /* opts: -mm -O -d -Y -Z */
-/* VIRTBASE.C: where the part for a parent is in an object of C++, also for virtual parents; pointers to members */
+/* VIRTBASE.C: where the part for a parent is in an object of C++, also for virtual parents; pointers to members as text.
+   visitInParent() is one step of every walk through an object, here and in CLASSES.C */
 #include "EXPR.H"
 
+/* the number of the module that has CLASS, or 0 */
 int far pascal moduleOfClass(register unsigned class)
 {
-	moduleClass far *m;
+	moduleClasses far *m;
 	register unsigned i;
 
-	for (i = 1, m = moduleRecordNumber(1); i <= debugExtra.moduleClasses; i++,
-			m = tablesInFile ? moduleRecordNumber(i) : m + 1)
+	for (i = 1, m = moduleClassExtent(1); i <= debugExtra.moduleClasses; i++,
+			m = tablesInFile ? moduleClassExtent(i) : m + 1)
 		if (m->classes <= class && m->classes + m->classCount > class)
 			return i;
 	return 0;
@@ -69,14 +71,14 @@ int far pascal visitInParent(register address *at, unsigned *offset, int class)
 }
 
 #ifndef PROFILER
-/* tells the expression machinery about P. For forEach() */
+/* a visitor of virtualList: puts a node into the expression that goes to this virtual parent */
 int far noteParentOffset(register virtualParent *p)
 {
 	putStepNode(p->at.offset);
 	return 1;
 }
 
-/* the pointer to a member at AT, whose type is T, as text */
+/* put the pointer to a member at AT, whose type is T, into TO as text */
 void far pascal writePointerValue(register address *at, typeRecord far *t, register char *to)
 {
 	struct {
@@ -139,7 +141,7 @@ static int near pascal ownSize(int class, int start)
 	return end - first;
 }
 
-/* the number of CLASS in L, or 0 */
+/* the place of CLASS in L, from 1 on, or 0 */
 static int near pascal placeInList(register list *l, int class)
 {
 	register int *p;
@@ -156,7 +158,7 @@ static int near pascal placeInList(register list *l, int class)
 }
 
 /* go through CLASS and its parents up to the class WANTED, whose place is added to OFFSET. Was it there? */
-static int near pascal walkTo(list *l, int class, int isAccepted, register unsigned *offset, address *at)
+static int near pascal walkTo(list *l, int class, int wanted, register unsigned *offset, address *at)
 {
 	classRecord far *c;
 	int count;
@@ -175,7 +177,7 @@ static int near pascal walkTo(list *l, int class, int isAccepted, register unsig
 		p = getParentClassFromTable(n++);
 		parent = *p;
 		if (!visitedAlreadyVirtualParent(at, offset, parent))
-			found = walkTo(l, parent & CLASS_NUMBER, isAccepted, offset, at);
+			found = walkTo(l, parent & CLASS_NUMBER, wanted, offset, at);
 		if (count && !found) {
 			offsetOfBase += *offset;
 			*offset = 0;
@@ -184,7 +186,7 @@ static int near pascal walkTo(list *l, int class, int isAccepted, register unsig
 	*offset += offsetOfBase - saved;
 	offsetOfBase = saved;
 	if (!found && !visitedAlreadyVirtualParent(at, offset, class)) {
-		found = class == isAccepted;
+		found = class == wanted;
 		if (!found)
 			*offset += ownSize(class, *offset);
 	}

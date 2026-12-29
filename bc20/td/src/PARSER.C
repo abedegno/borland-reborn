@@ -23,7 +23,7 @@ char *setBits;
 tokenReader nextToken;
 char nameOfToken[82];
 int operatorOfToken;
-typeBuffer typesOfLeft[OWN_TYPES];
+typeBuffer parserTypes[OWN_TYPES];
 char changesForbidden;
 int currentKind;
 char *textOfStart;
@@ -56,7 +56,7 @@ int logicalOperators[2] = {OP_LOGICAL_AND, OP_LOGICAL_OR};
 char onlyParse = 0;
 char everywhere = 1;
 int expressionError = NO_ERROR;
-typeBuffer *nextOwnType = typesOfLeft;
+typeBuffer *nextOwnType = parserTypes;
 static int comparisons[6] = {OP_LESS, OP_GREATER, OP_NOT_GREATER, OP_NOT_LESS, OP_EQUAL, OP_UNEQUAL};
 static struct {
 	int kind, type;
@@ -91,9 +91,9 @@ void far pascal notemistakeOnce(register int error)
 /* keeps the type T with the debugger's own and gives its number. 0 when there is no room */
 int far pascal addType(register typeBuffer *t)
 {
-	if (nextOwnType - typesOfLeft < OWN_TYPES) {
+	if (nextOwnType - parserTypes < OWN_TYPES) {
 		*nextOwnType++ = *t;
-		return nextOwnType - typesOfLeft + FIRST_OWN_TYPE - 1;
+		return nextOwnType - parserTypes + FIRST_OWN_TYPE - 1;
 	}
 	noteMistakeOnce(ERROR_TOO_COMPLEX);
 	return 0;
@@ -276,11 +276,11 @@ static void near pascal loadConstant(register node *p)
 	size = typeSize(p->type);
 	p->v.at = p->at;
 	if (class == TC_REAL) {
-		copyData(&p->v, p->at.offset, size);
+		readTableDataBytes(&p->v, p->at.offset, size);
 		p->flags |= NF_LONG_VALUE;
 	} else if (class == TC_ARRAY) {
 		getRoomIn(p, size);
-		copyData(p->v.space, p->at.offset, size);
+		readTableDataBytes(p->v.space, p->at.offset, size);
 		p->flags |= NF_LONG_VALUE;
 	}
 	p->at = p->v.at;

@@ -1,8 +1,7 @@
 /* target: ovr139 */
 /* opts: -mm -O -d -Y -Z */
 /* RECORDS.C: the records of the symbol table by their numbers, the names of modules, files and symbols, and the
-   current module and language. In the profiler this is one module with LOOKUP.C, which includes it. The odd names
-   (fullNameOfNumber) give the overlay's entries their order */
+   current module and language. In the profiler this is one module with LOOKUP.C, which includes it */
 #include "SYMBOLS.H"
 #include "COMMANDS.H"
 #include "FILES.H"
@@ -47,7 +46,7 @@ char far * far pascal nameBytes(register int number)
 	return recordAt(number, T_NAMES);
 }
 
-/* the number among all files of file NUMBER of MODULE, or 0 */
+/* file NUMBER of MODULE, from 1 on: its number among all files, or 0 */
 int far moduleFile(register int number, register int module)
 {
 	moduleRecord far *m;
@@ -84,13 +83,13 @@ char * far moduleNameNumber(register int number)
 	return 0;
 }
 
-/* the number of the module that comes at PLACE when they are sorted by name */
+/* the number of the module that comes at PLACE, from 1 on, when they are sorted by name */
 int far pascal sortedNameNumber(register int place)
 {
 	return *(symbolTable->modulesByName + place - 1);
 }
 
-/* among the modules that have source files, by name: the one that comes as number NUMBER, or 0 */
+/* the module that comes as number NUMBER, by name, among those that have source files; or 0 */
 int far pascal sourceModule(int number)
 {
 	register int place, found;
@@ -140,7 +139,7 @@ int far pascal symbolPlace(symbol far *s, register address *to)
 
 	if (isImports(s)) {
 		nameText(s->offset, name);
-		importAddress(name, s->segment & 0x3FFF, to);
+		importAddress(name, s->segment & IMPORT_SYMBOL, to);
 	} else
 #endif
 	{
@@ -150,6 +149,7 @@ int far pascal symbolPlace(symbol far *s, register address *to)
 	return s->type;
 }
 
+/* the same for symbol NUMBER */
 int far pascal addressOfNumbered(register int number, register address *to)
 {
 	return symbolPlace(symbolEntryAt(number), to);
@@ -159,7 +159,7 @@ int far pascal addressOfNumbered(register int number, register address *to)
 typeRecord far * far pascal typeNumbered(register int number)
 {
 	if (number >= FIRST_OWN_TYPE)
-		return &typesOfLeft[number - FIRST_OWN_TYPE].type;
+		return &parserTypes[number - FIRST_OWN_TYPE].type;
 	return rawTypeAt(number);
 }
 
@@ -171,8 +171,8 @@ int far isImports(symbol far *s)
 }
 #endif
 
-/* put the name of S into TO: of a member function with its class, and of a C++ name what stands for the parameters
-   too, when INFULL */
+/* put the name of S into TO, that of a member function with its class before it. With INFULL a name of C++ gets its
+   parameters, too */
 #ifdef PROFILER
 static
 #endif
@@ -187,7 +187,7 @@ void far pascal putFullSymbolName(symbol far *s, register char *to, int inFull)
 	used = 0;
 	if (!(headerOfSymbols.flags & DF_CPP)) {
 		if (isMemberFunction(type = typeNumbered(s->type))) {
-			nameText(typeNumbered(type->more[0])->name, to);
+			nameText(typeNumbered(CLASS_OF(type))->name, to);
 			strcat(to, language == LANGUAGE_PASCAL ? dotText : colonsText);
 			used = strlen(to);
 			to += used;
@@ -204,6 +204,7 @@ void far pascal putFullSymbolName(symbol far *s, register char *to, int inFull)
 	}
 }
 
+/* the full name of symbol NUMBER */
 char * far fullNameOfNumber(register int number)
 {
 	putFullSymbolName(symbolEntryAt(number), spelledName, 1);
@@ -270,6 +271,7 @@ int far pascal findSourceFile(register char *to, register sourcePlace *place)
 	return 0;
 }
 
+/* for findSorted(): the order of NAME and the name of module *NUMBER */
 int far pascal compareNamesEntry(register char *name, unsigned far *number)
 {
 	nameText(moduleRecordAt(*number)->name, spelledName);
@@ -333,13 +335,14 @@ void far followLanguage(void)
 #endif
 }
 
+/* make module NUMBER the current one, with its language */
 void far pascal switchToModule(register int number)
 {
 	if (chosenModule != number && (chosenModule = number) != 0)
 		followLanguage();
 }
 
-/* the same, and the language stays */
+/* the same, but the language stays */
 void far pascal assumeModuleNumber(register int number)
 {
 	chosenModule = number;

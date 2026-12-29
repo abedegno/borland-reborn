@@ -31,7 +31,7 @@ typedef struct {
 #define MOST_CALLS	128
 #define programTop	(*(extended *)savedFpu.registers)	/* ST(0) */
 
-extern int mayQuestion;			/* 94CEh: a name with several meanings may open a list of them */
+extern int mayShowList;			/* 94CEh: a name with several meanings may open a list of them */
 extern char askedOnce;			/* 8095h: that was done */
 
 /* ---- NAMING.C (ovr151) */
@@ -46,13 +46,13 @@ char * far matchName(int n);
 int far pascal chooseMatchSymbol(address *to, int *flags);
 int far pascal inspectEntry(int n, pairs *l);
 int far pascal changeEntryValue(int n, pairs *l);
-int far pascal itemValue(int n, pairs *l, address *to, int *type);
+int far pascal entryPlaceAndType(int n, pairs *l, address *to, int *type);
 int far pascal typeOfObject(address *at, int scope);
 
 /* ---- NAMING.C (ovr150) */
-void far pascal copyData(void *to, int first, int n);
+void far pascal readTableDataBytes(void *to, int first, int n);
 int far pascal isNumber(int class);
-unsigned far pascal addressSymbols(int module);
+unsigned far pascal countWithAddress(int module);
 int far unitCount(void);
 symbol far * far pascal findThis(int number, int count);
 int far pascal findVisible(address *at, int *flags, char *name, int *scope, char class, segmentRecord far *segment);

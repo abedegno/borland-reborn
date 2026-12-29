@@ -1,12 +1,12 @@
 /* target: ovr079 */
 /* opts: -mm -O -d -Y -Z */
-/* CASTS.C: changes the types of values in the tree of an expression */
+/* CASTS.C: values in the tree of an expression: changes their types, compares them, and finds local variables on the stack */
 #include <dos.h>
 #include "EXPR.H"
 #include "WINPROG.H"
 #include "STACKWIN.H"
 
-/* fills the long in P from the byte or word that its type has */
+/* makes the value of P a long: until now it has only the byte or word of its type */
 void far pascal widenValue(register node *p)
 {
 	register int size;
@@ -40,7 +40,7 @@ static int near pascal areRelated(register int a, register int b)
 	return 0;
 }
 
-/* makes a long double of the long in P */
+/* makes the value of P, which is a long, a long double */
 void far pascal realValue(register node *p)
 {
 	if (unsignedTypeHere(p->type))
@@ -76,7 +76,7 @@ void far pascal castValue(char number)
 			t->id = TID_FAR;
 			t->size = 4;
 			t->info = 0;
-			t->to = 2;
+			t->to = TYPE_CHAR;
 			p->type = to->type;
 			goto done;
 		}
@@ -88,7 +88,7 @@ void far pascal castValue(char number)
 		oldClass = class;
 	}
 	if (class == TC_REAL) {
-		if (oldClass != TC_REAL && p->type != 0x17) {
+		if (oldClass != TC_REAL && p->type != TYPE_TBYTE) {
 			realValue(p);
 			changed = 1;
 		} else if (oldClass == TC_REAL) {
@@ -137,8 +137,8 @@ done:
 	*to = *p;
 }
 
-/* for a cast of a pointer from the type FROM to TO: puts into OFFSET what has to be added, 0 between unrelated types.
-   0 when that is an error, whose message has been shown */
+/* for a cast of a pointer from the type FROM to TO: OFFSET gets what has to be added to the pointer, 0 between unrelated types.
+   The result is 0 when the cast is an error; its message has been shown then */
 int far pascal castOffset(int to, register int from, register int *offset)
 {
 	expressionError = NO_ERROR;
@@ -221,7 +221,7 @@ void far pascal compareLongs(register node *a, register node *b, int op, registe
 	}
 	a->v.n = a->v.n ? -1 : 0;
 	a->kind = NK_OPERAND;
-	a->type = 4;
+	a->type = TYPE_INT;
 }
 
 /* A and B are what lookRecordType() gives for two operands: 1 when both have types. Otherwise notes the error */

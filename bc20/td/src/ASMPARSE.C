@@ -852,7 +852,7 @@ static char near readExpression(void)
 void far pascal startAssemblerText(register char *text)
 {
 	exprText = text;
-	nextOwnType = typesOfLeft;
+	nextOwnType = parserTypes;
 	expressionError = NO_ERROR;
 	bracketDepth = wantsAddress = 0;
 	dotWillDo = 1;

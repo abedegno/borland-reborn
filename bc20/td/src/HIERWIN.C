@@ -14,7 +14,7 @@
 #include "CLASSWIN.H"
 #include "TEXTS.H"
 
-#define NO_CLASSES	85		/* "Program has no objects or classes" */
+#define NO_CLASSES	85		/* a number in errors: "Program has no objects or classes" */
 
 typedef struct {
 	listPane *classes;
@@ -22,7 +22,7 @@ typedef struct {
 	listPane *parents;
 	int module;			/* whose classes these are */
 	char parentsHidden;
-	int unknown9;
+	int unknown9;			/* nothing uses it */
 } hierarchy;
 #define CLASS_PANE	1
 #define TREE_PANE	2
@@ -120,6 +120,7 @@ void far arrangeHierarchy(register window *w)
 	addPane(w, 0, 0, &classPane);
 }
 
+/* the parameters and the result are described in CLASSWIN.H */
 int far pascal openHierarchyWindow(place *size, int class)
 {
 	int module = 0;
@@ -151,7 +152,7 @@ int far pascal openHierarchyWindow(place *size, int class)
 				placeAtCursor(&frame, wanted);
 				if ((w = buildWindow(&frame, &hierarchyWindow)) != 0) {
 					h = w->data;
-					h = w->data;		/* match: the original loads it twice */
+					h = w->data;		/* match: it is loaded twice */
 					if ((h->classes = newFunctionPane((lineText)nameLineText, 0, (lineCounter)countAllClasses, w)) == 0)
 						return noRoomForWindow(w);
 					if ((h->tree = newFunctionPane((lineText)treeLine, 0, (lineCounter)countTree, w)) == 0)
@@ -192,6 +193,7 @@ int far inspectListedClass(window *w)
 	return 0;
 }
 
+/* the command "Tree": select the class of the first pane in the tree */
 int far goToClassInTree(register window *w)
 {
 	register int n;
@@ -222,8 +224,8 @@ int far openParentLine(register window *w)
 	return 0;
 }
 
-/* the same for the module where the program stands now. bug: when the memory is not enough for the new tree, the window
-   becomes empty without a message */
+/* show the classes of the module where the program stands now.
+   bug: when the memory is not enough for the new tree, the window becomes empty without a message */
 void far refreshTheHierarchy(void)
 {
 	register window *w;
@@ -239,6 +241,7 @@ void far refreshTheHierarchy(void)
 	}
 }
 
+/* the command "Parents": the third pane goes or comes back */
 int far hideOrShowParents(void)
 {
 	register hierarchy *h = frontWindow->data;

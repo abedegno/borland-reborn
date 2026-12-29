@@ -53,8 +53,8 @@ void far resetFrame(void)
 void far pascal runCompiledExpression(register node *from, char count, register typeBuffer *types, char typeCount)
 {
 	movmem(from, nodeList, count * sizeof(node));
-	movmem(types, typesOfLeft, typeCount * sizeof(typeBuffer));
-	nextOwnType = &typesOfLeft[typeCount];
+	movmem(types, parserTypes, typeCount * sizeof(typeBuffer));
+	nextOwnType = &parserTypes[typeCount];
 	expressionError = NO_ERROR;
 	evaluateTree(count - 1);
 	narrowReal(count - 1);

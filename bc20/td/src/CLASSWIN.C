@@ -19,7 +19,7 @@ typedef struct {
 	list *functions;
 	listPane *functionPane;
 	unsigned char inherited;	/* the members of the parents are there, too */
-	char unknown11;
+	char unknown11;			/* nothing uses it */
 } classInspector;
 #define DATA_PANE	1
 #define FUNCTION_PANE	2
@@ -65,6 +65,7 @@ static void near pascal disposeMemberLists(register classInspector *c)
 	c->functions = 0;
 }
 
+/* make both lists anew, with inherited members if showInherited */
 static void near pascal collectMembers(register classInspector *c)
 {
 	c->data = newList(0);
@@ -72,6 +73,7 @@ static void near pascal collectMembers(register classInspector *c)
 	listClass(c->class, c->functions, c->data, 0);
 }
 
+/* open the window for CLASS. 0 when there is no memory */
 int far pascal openClassInspector(int class)
 {
 	int opened = 0;
@@ -115,6 +117,7 @@ int far showClassHierarchy(register window *w)
 	return openHierarchyWindow(0, ((classInspector *)w->data)->class);
 }
 
+/* open an Inspector window for the function that is selected */
 int far inspectFunction(window *w)
 {
 	address at;
@@ -134,6 +137,7 @@ int far inspectFunction(window *w)
 	return 0;
 }
 
+/* the command "Show inherited". showInherited has its other value only while a class window works */
 int far toggleInheritedShown(void)
 {
 	register classInspector *c = frontWindow->data;

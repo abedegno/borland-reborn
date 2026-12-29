@@ -571,7 +571,7 @@ void far pascal skipOverMember(member far *m, unsigned *bit, register unsigned *
 		if (symbolTable->units && headerOfSymbols.version < 0x300 && has(bits, MB_VIRTUAL)) {
 			page = holdPageOrMark();
 			name = m->name;
-			size = functionBytes(m->value);
+			size = vtableSlotSize(m->value);
 			if (knownVirtuals) {
 				nameText(name, scratch);
 				plainNameInPlace(scratch);

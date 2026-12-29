@@ -490,7 +490,7 @@ named:
 	out += length;
 	/* bug: the class before the name is not counted, so a long one lets the arguments run over the end of TO */
 	room = size - length - 1;
-	if (room < 0)
+	if (room < 0)				/* bug: never true, as ROOM is unsigned */
 		room = 0;
 	if (*p == 'q') {
 		p++;

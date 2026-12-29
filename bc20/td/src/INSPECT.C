@@ -344,7 +344,7 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 			}
 		if (i->again && isOwnType(type)) {
 			i->ownTypes = newZeroed(OWN_SIZE(type));
-			movmem(typesOfLeft, i->ownTypes, OWN_SIZE(type));
+			movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
 		}
 		if ((i->parts = newFunctionPane((lineText)partLineAt, 0, (lineCounter)countPartLines, w)) == 0)
 			return noRoomForWindow(w);
@@ -677,7 +677,7 @@ int far changeType(register window *w)
 				forgetMembers(i);
 				if (isOwnType(type)) {
 					i->ownTypes = newZeroed(OWN_SIZE(type));
-					movmem(typesOfLeft, i->ownTypes, OWN_SIZE(type));
+					movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
 				}
 				i->type = type;
 				i->again = 0;
@@ -891,7 +891,7 @@ void far showPartType(window *w, int what)
 		} else
 			type = i->type;
 		if (isOwnType(type) && i->ownTypes)
-			movmem(i->ownTypes, typesOfLeft, OWN_SIZE(type));
+			movmem(i->ownTypes, parserTypes, OWN_SIZE(type));
 		length = strlen(text);
 		if (!hasKeyword || language != LANGUAGE_PASCAL)
 			typeText(type, text + length, 0, 81 - length - 1);
@@ -998,7 +998,7 @@ void far showPartList(register window *w, int what)
 			i->lineCount = 0;
 		i->where = where;
 	} else if (isOwnType(i->type))		/* bug: ownTypes may be 0; then this copies from address 0 */
-		movmem(i->ownTypes, typesOfLeft, OWN_SIZE(i->type));
+		movmem(i->ownTypes, parserTypes, OWN_SIZE(i->type));
 	showList(w, i->parts, what);
 	showInherited = 1;
 }

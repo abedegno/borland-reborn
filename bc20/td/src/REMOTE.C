@@ -275,7 +275,7 @@ int far pascal upload(register char *path)
 	strcpy(ARGUMENTS(struct fileArguments)->name, nameIn(path));
 	transmitWholePacket();
 	waitForReply();
-	left = positionInfo(file);
+	left = findSymbolsPosition(file);
 	lseek(file, 0L, SEEK_SET);
 	while (left > 0) {
 		n = FILE_PART;

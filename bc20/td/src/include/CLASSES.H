@@ -1,4 +1,4 @@
-/* CLASSES.H: classes and the members of structures (CLASSES.C, ovr114; VIRTBASE.C, ovr115; VALUES.C, ovr146) */
+/* CLASSES.H: classes and the members of structures (CLASSES.C; VIRTBASE.C; VALUES.C) */
 #ifndef CLASSES_H
 #define CLASSES_H
 
@@ -22,7 +22,7 @@ typedef struct {
 	int class;			/* the type of the class */
 	int slot;			/* of a virtual function: where its address is in the virtual table */
 	int symbol;			/* the function's own, or 0 */
-	unsigned char unknown14;
+	unsigned char unknown14;	/* nothing here reads these two */
 	unsigned unknown15:4;
 	unsigned kind:4;		/* MF_ */
 } functionType;
@@ -50,40 +50,40 @@ typedef struct {
 	unsigned char info;
 } classRecord;
 #define NO_POINTER	0xFFFF
-#define CI_STRUCT	1		/* in info: declared as a struct, and not as a class or object */
-#define CI_FAR_TABLE	2		/* the virtual table is far */
+#define CI_STRUCT	1			/* in info: declared as a struct, and not as a class or object */
+#define CI_FAR_TABLE	2			/* the virtual table is far */
 #define TABLE_OFFSET(c)	(((c)->info >> 2) << 1)	/* where the class's part of the table begins */
-#define VIRTUAL_PARENT	0x8000		/* in the number of a parent */
+#define VIRTUAL_PARENT	0x8000			/* in the number of a parent */
 #define CLASS_NUMBER	0x7FFF
 
-typedef struct {
-	unsigned classes;
+typedef struct {			/* the classes of a scope */
+	unsigned classes;		/* the number of the first one */
 	unsigned count;
-} scopeClass;
+} scopeClasses;
 
-typedef struct {
-	unsigned overloads;
+typedef struct {			/* the classes and the overloaded functions of a module */
+	unsigned overloads;		/* the number of the first one */
 	int overloadCount;
-	unsigned classes;
+	unsigned classes;		/* the number of the first one */
 	unsigned classCount;
-} moduleClass;
+} moduleClasses;
 
-typedef struct {
+typedef struct {			/* a place in the source where an overloaded function is used */
 	int file;
 	int line;
 	int lineOffset;
-	int name;
+	int name;			/* of the function that is meant */
 } overload;
 
 /* ---- how lookAmong() and findClassMember() look for a name */
-extern int searchKind;			/* 94C6h */
+extern int searchKind;
 #define SEARCH_EXACT	0
 #define SEARCH_PREFIX	1		/* all whose names begin with it are added to matches */
 #define SEARCH_NUMBER	2		/* not a name, but the number of the member */
 #define SEARCH_IN_CLASS	3		/* only in namedClass */
 
-/* ---- members of structures (VALUES.C, ovr146) */
-extern int foundMember;			/* 9978h: number of the last member found, or 0 */
+/* ---- members of structures (VALUES.C) */
+extern int foundMember;			/* the number of the last member found, or 0 */
 int far virtualUnequal(int name);
 void far pascal skipOverMember(member far *m, unsigned *bit, unsigned *offset, int *slot);
 int far pascal membersOfType(typeRecord far *type);
@@ -104,8 +104,8 @@ int far pascal matchMemberByNameInStructure(int type, char *name, unsigned *offs
 /* ---- a member in the lists that listClass() makes */
 typedef struct {
 	int number;
-	int class;
-	unsigned bit;
+	int class;			/* the one that has it: CLASS or a parent */
+	unsigned bit;			/* where a bit field begins in its word */
 	address at;
 } classMember;
 
@@ -117,23 +117,23 @@ typedef struct {
 	list *classes;			/* it and its own parents, in C++ */
 } virtualParent;
 
-/* ---- classes (CLASSES.C, ovr114) */
-extern char memoryRemains;			/* 94B8h: 0 when a list had to stay incomplete */
-extern unsigned offsetOfBase;		/* 94BAh: where the part of the object for the parent begins that is looked at */
-extern list *knownVirtuals;		/* 94BCh: the names of the virtual functions that have a slot already */
-extern int classListed;			/* 94BEh */
-extern list *basesSeen;		/* 94C0h: the virtual parents that were visited */
-extern list *classesFound;			/* 94C2h: the classes that have the name */
-extern int selfOffset;			/* 94C4h: what a thunk adds to `this` before it jumps to the function */
-extern int namedClass;			/* 94CCh: for SEARCH_IN_CLASS */
-extern list *virtualList;		/* 94D0h: a virtualParent for each of basesSeen */
-extern char showInherited;		/* 3824h: the members of parents belong to a class, too */
+/* ---- classes (CLASSES.C) */
+extern char memoryRemains;	/* 0 when a list had to stay incomplete */
+extern unsigned offsetOfBase;	/* where the part of the object for the parent begins that is looked at */
+extern list *knownVirtuals;	/* the names of the virtual functions that have a slot already */
+extern int classListed;		/* the class that listClass() was asked for last; only set */
+extern list *basesSeen;		/* the virtual parents that were visited */
+extern list *classesFound;	/* the classes that have the name */
+extern int selfOffset;		/* what a thunk adds to `this` before it jumps to the function */
+extern int namedClass;		/* for SEARCH_IN_CLASS */
+extern list *virtualList;	/* a virtualParent for each of basesSeen */
+extern char showInherited;	/* the members of parents belong to a class, too */
 
-scopeClass far * far pascal scopeClassesAtNumber(unsigned number);
-moduleClass far * far pascal moduleRecordNumber(unsigned number);
+scopeClasses far * far pascal scopeClassesAtNumber(unsigned number);
+moduleClasses far * far pascal moduleClassExtent(unsigned number);
 classRecord far * far pascal getClassAt(int number);
 unsigned far * far pascal getParentClassFromTable(unsigned number);
-int far pascal realSizeHere(int type, address *at);
+int far pascal trueSize(int type, address *at);
 int far pascal classByType(int type);
 list * far pascal allParents(int class);
 void far pascal textOfObject(address *at, int type, char *to);
@@ -145,7 +145,7 @@ int far pascal valueOfMember(address *at, int class, int n, char *to, char *wher
 int far pascal getNthMember(address *at, int type, int n, char *to, char *where, unsigned *mask, int which);
 void far pascal findAddressInVirtualTable(int class, address *at, unsigned slot, int type);
 int far pascal passThunk(address *at, int *added);
-int far pascal functionBytes(int type);
+int far pascal vtableSlotSize(int type);
 void far pascal startClassPrefix(int class, char *to);
 int far pascal typeOfMemberOf(member far *m);
 char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int type, int which);
@@ -178,22 +178,22 @@ int far parentNamed(int type, char *name);
 int far hasFarVirtualTable(int class);
 int far keywordsKind(char *to, int bits, int type);
 
-/* ---- virtual parents (VIRTBASE.C, ovr115) */
+/* ---- virtual parents (VIRTBASE.C) */
 int far pascal moduleOfClass(unsigned class);
 int far pascal visitInParent(address *at, unsigned *offset, int class);
 int far noteParentOffset(virtualParent *p);
 void far pascal writePointerValue(address *at, typeRecord far *t, char *to);
 int far offsetOfParent(int parent, int type, address *at);
 int far pointedOffset(int parent, int type, address *at);
-extern char widthFormat[], widthBehind[];	/* 3826h, 3829h: "%d", " : %d". From here on in CLASSES.C */
-extern char farPointerFormat[], pointerFormat[], offsetFormat[];	/* 382Fh, 383Fh, 384Ch */
-extern char dynamicText[], constructorText[], destructorText[];	/* 384Fh, 3858h, 3865h */
-extern char *openObject[], *closeObject[];	/* 533Dh, 5341h: { and }; in Pascal ( and ) */
-int far pascal isMemberFunction(typeRecord far *type);	/* ovr114 */
-int far pascal findClassInModuleWithName(int module, char *name);		/* ovr114_0DC0 */
+extern char widthFormat[], widthBehind[];			/* "%d", " : %d". The texts from here to openObject are in CLASSES.C */
+extern char farPointerFormat[], pointerFormat[], offsetFormat[];	/* of pointers to members */
+extern char dynamicText[], constructorText[], destructorText[];	/* Pascal's words in front of a method */
+extern char *openObject[], *closeObject[];			/* { and }; in Pascal ( and ) */
+int far pascal isMemberFunction(typeRecord far *type);		/* in CLASSES.C */
+int far pascal findClassInModuleWithName(int module, char *name);	/* in CLASSES.C */
 #ifdef PROFILER
-#define addressOfMember	tryQualifiedName		/* ADDRTEXT.C has another one, for "::name" */
+#define addressOfMember	tryQualifiedName			/* ADDRTEXT.C has another one, for "::name" */
 #endif
-int far pascal addressOfMember(int member, address *to, int *flags);	/* ovr078_00ED */
+int far pascal addressOfMember(int member, address *to, int *flags);	/* in MEMBNODE.C */
 
 #endif

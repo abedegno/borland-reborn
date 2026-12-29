@@ -15,8 +15,10 @@
 #include "ADDRTEXT.H"
 #endif
 
-/* the order of NAME and the name with this number. With charsToCompare only so many characters count; then a longer
-   name without a $ behind them and a member function do not count as found */
+#define CHARACTERS	(LONGEST_SYMBOL - 2)	/* of a mangled name that are copied to make it readable */
+
+/* the order of NAME and the name of symbol *NUMBER. When charsToCompare is not 0, only so many characters count; then a
+   longer name without a $ behind them, and a member function, do not count as found */
 int far pascal compareSymbolName(register char *name, unsigned far *number)
 {
 	int page;
@@ -36,8 +38,8 @@ int far pascal compareSymbolName(register char *name, unsigned far *number)
 				order = -1;
 	} else {
 		if ((*text == '@' && debugExtra.classes) || (headerOfSymbols.flags & DF_CPP)) {
-			farMemmove(copy, text, 128);
-			readableName(copy, scratch, 80, 0, 0, 0);
+			farMemmove(copy, text, CHARACTERS);
+			readableName(copy, scratch, NAME_SIZE - 1, 0, 0, 0);
 			text = scratch;
 		}
 		order = farStrcmp(name, text);
@@ -67,11 +69,11 @@ int far pascal compareSymbol(char *name, symbol far *s)
 				order = -1;
 		} else {
 			if ((*text == '@' && debugExtra.classes) || (headerOfSymbols.flags & DF_CPP)) {
-				if ((length = farStrlen(text)) > 128)
-					length = 128;
+				if ((length = farStrlen(text)) > CHARACTERS)
+					length = CHARACTERS;
 				farMemmove(copy, text, length);
 				copy[length] = 0;
-				readableName(copy, scratch, 80, 0, 0, 0);
+				readableName(copy, scratch, NAME_SIZE - 1, 0, 0, 0);
 				text = scratch;
 			}
 			order = farStrcmp(name, text);
@@ -115,17 +117,18 @@ char * far pascal appendUnderbar(char *name)
 	return with;
 }
 
-/* where foundSymbol is, and its type; -1 without one */
+/* put into TO where foundSymbol is; its type, or UNKNOWN_TYPE without one */
 static int near pascal resolveFound(register address *to, register int *flags)
 {
 	if (foundSymbol) {
 		resolveSymbol(foundSymbol, to, flags);
 		return foundSymbol->type;
 	}
-	return -1;
+	return UNKNOWN_TYPE;
 }
 
-/* the type of the symbol NAME of MODULE, or -1; its address in TO. With charsToCompare add all to matches, and -1 */
+/* the type of the symbol NAME of MODULE, or UNKNOWN_TYPE; its address goes into TO. When charsToCompare is not 0, all symbols that
+   begin like NAME are added to matchingNames instead, and the result is UNKNOWN_TYPE */
 int far pascal symbolNamedInModule(address *to, char *name, int module, char class, register int *flags)
 {
 	int end;
@@ -154,7 +157,7 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 			s = tablesInFile ? symbolEntryAt(number) : s + 1;
 		}
 		if (charsToCompare)
-			return -1;
+			return UNKNOWN_TYPE;
 	}
 	if (module == chosenModule && !class && debugExtra.classes && flags) {
 		number = findClassInModuleWithName(module, name);
@@ -165,10 +168,10 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 			return addressOfMember(number, to, flags);
 #endif
 	}
-	return -1;
+	return UNKNOWN_TYPE;
 }
 
-/* FOUND is one of several names in INDEX that begin alike: add all of them to matches */
+/* FOUND is one of several names in INDEX that begin alike: add all of them to matchingNames */
 static void near pascal addMatches(unsigned far *found, unsigned far *index, unsigned count, register char *name)
 {
 	register int number;
@@ -235,7 +238,7 @@ static int near pascal findInIndex(char *name, unsigned far *index, register int
 		}
 	}
 	dispose(other);
-	return -1;
+	return UNKNOWN_TYPE;
 }
 
 int far pascal findGlobalSymbolNamed(address *to, register char *name, register int *flags)
@@ -253,7 +256,7 @@ symbol far * far pascal symbolByAddress(register int number, register int module
 int far pascal symbolInScopeByName(address *to, char *name, register int scope, register int *flags)
 {
 	if (!*(symbolTable->unitSymbols + scope - 1))
-		return -1;
+		return UNKNOWN_TYPE;
 	return findInIndex(name, (*(symbolTable->unitSymbols + scope - 1))->symbols,
 			(*(symbolTable->unitSymbols + scope - 1))->byName, to, flags, 1);
 }
@@ -286,6 +289,7 @@ scope far * far pascal scopeOfAlias(scope far *s)
 	return s->function == SCOPE_ALIAS ? scopeRecordAt(s->symbols) : s;
 }
 
+/* does the scope S, or the one that it stands for, contain OFFSET? */
 int far pascal isInScope(register unsigned offset, scope far *s)
 {
 	int page;
@@ -301,7 +305,8 @@ int far pascal isInScope(register unsigned offset, scope far *s)
 	return result;
 }
 
-/* the number of the outermost scope of SEGMENT that AT is in, or 0 */
+/* the number of the scope of SEGMENT that AT is in, or 0: the unit, or else the first scope that is a function or has no
+   parent */
 int far pascal searchScopeOfAddress(address *at, segmentRecord far *segment)
 {
 	unsigned first, count;
@@ -334,6 +339,7 @@ long far pascal fileTimeAtLink(register sourcePlace *p)
 	return getFileAt(moduleRecordAt(p->module)->files + p->file)->time;
 }
 
+/* what LOOKUP.C keeps from the last search is not true any more */
 void far forgetLastFound(void)
 {
 	lastLineAddress.segment = lastLineAddress.offset = 0;
@@ -342,11 +348,11 @@ void far forgetLastFound(void)
 }
 
 /* look for NAME in the last unit, which is System in a Turbo Pascal program (inferred) */
-int far pascal lookInSystemName(address *to, register char *name)
+int far pascal lookInSystemUnit(address *to, register char *name)
 {
 	int flags;
 	scope far *s;
-	register int result = -1;
+	register int result = UNKNOWN_TYPE;
 
 	s = scopeRecordAt(symbolTable->units);
 	if (s && s->symbolCount)
@@ -355,7 +361,7 @@ int far pascal lookInSystemName(address *to, register char *name)
 }
 
 #ifndef PROFILER
-/* does the symbol table belong to the program itself, not to a library? */
+/* does the current symbol table belong to the program itself, and not to one of its libraries? */
 int far isTableOfProgram(void)
 {
 	register int number;
@@ -379,31 +385,31 @@ void far pascal programStartPlace(register address *to)
 {
 	sourcePlace place;
 	moduleRecord far *m;
-	int language;
+	int moduleLanguage;
 	register int type;
 
 	if (placeOf(to, &place) > 0)
 		return;
 	type = findGlobalSymbolNamed(to, "main", 0);
 #ifndef PROFILER
-	if (type == -1 && isWindows()) {
+	if (type == UNKNOWN_TYPE && isWindows()) {
 		type = findGlobalSymbolNamed(to, nameCase ? "winmain" : "WINMAIN", 0);
-		if (type == -1)
+		if (type == UNKNOWN_TYPE)
 			type = findGlobalSymbolNamed(to, nameCase ? "libmain" : "LIBMAIN", 0);
 	}
 #endif
-	if (type == -1) {
+	if (type == UNKNOWN_TYPE) {
 		type = findGlobalSymbolNamed(to, "main_", 0);
-		if (type != -1)
+		if (type != UNKNOWN_TYPE)
 			headerOfSymbols.flags = headerOfSymbols.flags | DF_UNDERBAR;
 	}
-	if (type != -1) {
+	if (type != UNKNOWN_TYPE) {
 		m = moduleOfAddress(to);
-		language = m ? m->language : -1;
+		moduleLanguage = m ? m->language : -1;
 		if (!startAtEntry) {
 			type = typeKind(type);
 			if ((type == TID_FUNCTION || type == TID_PROTOTYPE || type == TID_LABEL)
-					&& (language == LANGUAGE_C || language == LANGUAGE_CPP || (headerOfSymbols.flags & DF_UNDERBAR)))
+					&& (moduleLanguage == LANGUAGE_C || moduleLanguage == LANGUAGE_CPP || (headerOfSymbols.flags & DF_UNDERBAR)))
 				return;
 		}
 	}
@@ -447,7 +453,7 @@ void far pascal resolveSymbol(symbol far *s, register address *to, register int 
 		break;
 	case SC_REGISTER:
 #ifndef PROFILER
-		to->segment = 0xFFFF;
+		to->segment = 0xFFFF;		/* no address */
 		to->offset = s->offset;
 #endif
 		if (flags)
@@ -469,7 +475,7 @@ void far pascal resolveSymbol(symbol far *s, register address *to, register int 
 /* the TID_ of a type */
 int far pascal typeKind(register int type)
 {
-	if (!type || type == -1)
+	if (!type || type == UNKNOWN_TYPE)
 		return TID_NONE;
 	return typeNumbered(type)->id;
 }
@@ -526,7 +532,7 @@ int far pascal nameOrLineFor(register address *at, register int *name, unsigned 
 }
 #endif
 
-/* how the languages write a number in hexadecimal */
+/* how the languages write a number in hexadecimal: by language - 1. BASIC has no form here, and gets a 0 */
 char *hexPrefixes[] = { "0X", "$", 0, "0", "0X" };
 char *hexSuffixes[] = { noText, noText, 0, "H", noText };
 char lineFormat[] = "%d";		/* of LOOKUP.C */

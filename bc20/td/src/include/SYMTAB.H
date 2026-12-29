@@ -1,5 +1,4 @@
-/* SYMTAB.H: the symbol table that TLINK writes with /v, and what the debugger keeps beside it: TABPAGES.C (ovr086), NUMBEROF.C
-   (ovr087), DISKTAB.C (ovr119)
+/* SYMTAB.H: the symbol table that TLINK writes with /v, and what the debugger keeps beside it: TABPAGES.C, NUMBEROF.C, DISKTAB.C
 
    A record is asked for by its number, which counts from 1; 0 means none. The tables may be in memory, in
    expanded memory, or partly in the file (tablesInFile). In the last two cases the record that a function
@@ -74,6 +73,7 @@ typedef struct {
 #define classOf(s)	((s)->flags & SC_MASK)
 #define IMPORTED	0x8000		/* in symbol.segment: in another module of a Windows program; offset is
 					   that module's name, and the other bits are the symbol's number there */
+#define IMPORT_SYMBOL	0x3FFF		/* that number */
 
 typedef struct {
 	int name;
@@ -131,17 +131,13 @@ typedef struct {			/* the lines that one file has in one segment */
 	unsigned lineCount;
 } correlation;
 
-typedef struct {			/* a type of the kind TID_MEMBER_FUNCTION: two records */
-	typeRecord type;		/* CLASS_OF() is the type of the class */
-} memberFunction;
-
 /* ---- where the tables are */
 typedef struct {			/* the symbols that lie in one segment, by address, while tablesInFile */
 	unsigned segment;
-	unsigned first;			/* the number of the first one in the whole index */
+	unsigned first;		/* the number of the first one in the whole index */
 	unsigned count;
 	unsigned far *offsets;
-	unsigned char last;			/* no other segment follows */
+	unsigned char last;	/* no other segment follows */
 } segmentIndex;
 
 typedef struct {			/* symbols in another order than that of their numbers */
@@ -182,7 +178,7 @@ typedef struct {
 	unsigned firstWithAddress;	/* the first global symbol that has an address */
 	unsigned units;			/* scopes with SCOPE_UNIT */
 	segmentIndex far *globalIndex;
-	char unknown106[48];
+	char unknown106[48];		/* nothing uses it */
 } symbolTables;
 
 /* the numbers of the tables, for recordAt() and numberOfRecord() */
@@ -216,12 +212,12 @@ typedef struct {
 extern tableKind tableKinds[];
 
 extern symbolTables *symbolTable;	/* the current symbol table */
-extern debugHeader headerOfSymbols;		/* its header */
+extern debugHeader headerOfSymbols;	/* its header */
 extern debugExtension debugExtra;
-extern symbolTables tablesOfSymbols;		/* 97FAh: symbolTable points to it */
+extern symbolTables tablesOfSymbols;	/* symbolTable points to it */
 extern char tablesInFile;		/* symbols, lines, scopes, types, members and names stay in the file */
 
-/* ---- pages of the tables in expanded memory (TABPAGES.C, ovr086; NUMBEROF.C, ovr087) */
+/* ---- records by their numbers, and pages of the tables in expanded memory (TABPAGES.C; NUMBEROF.C) */
 extern unsigned char currentPage;	/* the first of the four in the frame, or NO_PAGE */
 #define NO_PAGE		0xFF
 int far pascal pageOfPosition(long position);
@@ -234,7 +230,7 @@ void far startPages(void);
 void far * far pascal followingPage(void far *p);
 int far pascal numberOfRecord(void far *record, int table);
 
-/* ---- tables that stay in the file (DISKTAB.C, ovr119) */
+/* ---- tables that stay in the file (DISKTAB.C) */
 void near pascal readBytes(int file, long position, char *to, int size);
 void far * far pascal diskRecord(long position, int size, int table);
 int far openTables(int file, unsigned long nameOffsets, unsigned long end);

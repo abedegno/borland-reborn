@@ -8,7 +8,6 @@
 #include "PASUNITS.H"
 #include "INSPECT.H"
 
-#define TYPE_BYTE	8		/* the number of the type (inferred) */
 #define SET_TEXT	0x49		/* no more elements when the text is that long */
 #define FILE_CLOSED	0xD7B0		/* a file variable: its word at FILE_MODE has this or one of the next three */
 #define FILE_MODE	2
@@ -32,7 +31,7 @@ void far pascal putValueAsSet(address *at, register char *to, int type, int elem
 	bits = readByte(at);
 	run = 0;
 	if (!elementType)
-		elementType = typeNumbered(type)->to = TYPE_BYTE;	/* and for the next time */
+		elementType = typeNumbered(type)->to = TYPE_UCHAR;	/* and for the next time */
 	rangeValues(type = elementType, &first, &count);
 	t = typeNumbered(type);
 	n = (unsigned char)first;
@@ -73,17 +72,19 @@ void far pascal putValueAsSet(address *at, register char *to, int type, int elem
 	*to = 0;
 }
 
-/* the index of element N, in brackets, of an array of type T that is shown from element FIRST on; VALUE gets it alone */
+/* put the index of part N of an array into TO, in brackets, and into VALUE without them. T is the type of the array, which
+   is shown from element FIRST on. Parts are numbered from 2 on, as in VALUES.C */
 void far pascal elementBrackets(typeRecord far *t, register char *value, char *to, unsigned first, register unsigned n)
 {
 	long low, count;
 
-	rangeValues(t->more[0], &low, &count);
-	scalarTypeText(value, low + first + n - 2, typeNumbered(t->more[0]));
+	rangeValues(INDEX_TYPE(t), &low, &count);
+	scalarTypeText(value, low + first + n - 2, typeNumbered(INDEX_TYPE(t)));
 	sprintf(to, "[%s]", value);
 }
 #endif
 
+/* the symbol at AT in unit number UNIT, or 0 */
 static symbol far * near pascal symbolInOneUnit(register address *at, register int unit)
 {
 	sortedSymbols far *symbols;
@@ -97,7 +98,7 @@ static symbol far * near pascal symbolInOneUnit(register address *at, register i
 		(comparison)compareWithSymbol);
 }
 
-/* the symbol at AT in the unit of S or those around it; TO gets the unit's name */
+/* the symbol at AT in the unit of S or those around it, or 0; TO gets the unit's name */
 symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to)
 {
 	symbol far *found;
@@ -137,7 +138,7 @@ symbol far * far pascal symbolInThisUnitAt(register address *at, scope far *s)
 }
 #endif
 
-/* symbol N of a scope */
+/* symbol N of a scope, from 1 on */
 symbol far * far pascal localSymbolInScope(register int n, register int scopeNumber)
 {
 	return symbolEntryAt(scopeRecordAt(scopeNumber)->symbols + n - 1);
@@ -156,6 +157,7 @@ static scope far * near pascal scopeOutside(scope far *s)
 	return s;
 }
 
+/* the scope of the unit whose code S is, or 0 */
 scope far * far pascal unitScopeFor(segmentRecord far *s)
 {
 	scope far *result = 0;
@@ -236,8 +238,8 @@ int far pascal lookInUnits(address *to, char *name, char class, int *flags)
 }
 
 #ifndef PROFILER
-/* the number of symbol *N in UNIT and those that it uses, or in all units when UNIT is 0; *N gets the unit it is in.
-   With N 0 their count.
+/* the number of the symbol that comes as number *N in UNIT and those that it uses, or in all units when UNIT is 0; *N gets the
+   unit it is in. When N is 0, how many symbols there are.
    match: *N is read then, too: the word at DGROUP:0, which is 0 */
 int far pascal symbolNumberInUnit(register int unit, register unsigned *n)
 {
@@ -312,7 +314,7 @@ void far freeUnitEms(void)
 	address at;
 	register int handle;
 
-	if (lookInSystemName(&at, "OVREMSHANDLE") != UNKNOWN_TYPE && (handle = readWord(&at)) != 0)
+	if (lookInSystemUnit(&at, "OVREMSHANDLE") != UNKNOWN_TYPE && (handle = readWord(&at)) != 0)
 		freeEms(handle, 1);
 }
 
@@ -321,7 +323,7 @@ int far pascal whereError(register address *to)
 {
 	address at;
 
-	if (lookInSystemName(&at, "ERRORADDR") != UNKNOWN_TYPE) {
+	if (lookInSystemUnit(&at, "ERRORADDR") != UNKNOWN_TYPE) {
 		readBlock(to, &at, sizeof(address));
 		if (to->segment || to->offset) {
 			to->segment += programPsp + EXE_IMAGE;
@@ -333,6 +335,8 @@ int far pascal whereError(register address *to)
 }
 
 #ifndef PROFILER
+/* open an Inspector window for the variable with the name of the function S, unless that gives nothing back. In Turbo Pascal
+   that name stands for the result (inferred). 0 when there is no window */
 int far pascal inspectObjectSymbol(symbol far *s)
 {
 	symbol copy;
@@ -341,7 +345,7 @@ int far pascal inspectObjectSymbol(symbol far *s)
 
 	copy = *s;
 	t = typeNumbered(copy.type);
-	if (isSubroutine(t->id) && t->to != 1) {
+	if (isSubroutine(t->id) && t->to != TYPE_VOID) {
 		nameText(copy.name, name);
 		return inspectExpression(copyText(name));
 	}
@@ -377,7 +381,7 @@ void far pascal fileVariableAsText(register address *at, register char *to)
 	*to = 0;
 }
 
-/* a value of TYPE can be compared with a pointer, or cast to one (inferred) */
+/* is TYPE one whose values can be compared with a pointer, or cast to one (inferred)? */
 int far mayBePointer(register int type)
 {
 	register int class;

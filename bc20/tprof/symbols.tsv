@@ -683,6 +683,7 @@ _findNumberNamed	1B07:0020	provisional
 _findOverlays	133C:0500	provisional
 _findProgramEnd	1A5A:0020	provisional
 _findReadingCost	091B:0A6B	provisional
+_findSymbolsPosition	1AE6:0052	provisional
 _findTask	1399:0088	provisional
 _findText	1B28:0043	provisional
 _findTheSegmentAt	1A18:00E8	provisional
@@ -1005,7 +1006,7 @@ _maskKeyboard	105F:0415	provisional
 _matchCount	1A36:002A	provisional
 _matchingNames	DS:85F6	provisional
 _maxAreas	DS:846A	provisional
-_mayQuestion	DS:85F2	provisional
+_mayShowList	DS:85F2	provisional
 _measureFromHere	DS:8156	provisional
 _measureHooks	09CA:134C	provisional
 _membersToo	DS:46E1	provisional
@@ -1253,6 +1254,7 @@ _paperLength	DS:13A6	provisional
 _paperWide	197E:0052	provisional
 _paperWidth	DS:13A4	provisional
 _parkCursor	105F:03BF	provisional
+_parserTypes	DS:8654	provisional
 _parsfnm	0000:30AC	provisional
 _path	DS:5A05	provisional
 _pathItems	DS:3293	provisional
@@ -1290,7 +1292,6 @@ _plantAreas	0B09:03D9	provisional
 _plantHandlers	0BA7:01B6	provisional
 _playedKey	DS:9222	provisional
 _plusText	DS:1ACB	provisional
-_positionInfo	1AE6:0052	provisional
 _pressHint	1012:0447	provisional
 _pressKeyToAssign	1C07:0000	provisional
 _pressKeyToDelete	1C0F:0000	provisional
@@ -1813,7 +1814,6 @@ _transmitWholePacket	1A75:002F	provisional
 _twoDollarsText	DS:1AFF	provisional
 _typedFiles	DS:6D2C	provisional
 _typedNumbers	DS:70BA	provisional
-_typesOfLeft	DS:8654	provisional
 _undoClose	13E4:0061	provisional
 _unixtodos	0000:24A1	provisional
 _unknown	DS:8144	provisional
@@ -1892,12 +1892,12 @@ _waitRetrace	DS:9220	provisional
 _waitsForAnswer	DS:9410	provisional
 _wantAppend	197E:006B	provisional
 _wantedItem	DS:93EC	provisional
+_wantedKinds	DS:4497	provisional
 _wantNoStack	19B9:0084	provisional
 _wantsCancel	197E:0066	provisional
 _wantsReplace	197E:0070	provisional
 _watchedBy	09CA:1292	provisional
 _watchedLine	19E2:00C0	provisional
-_wantedKinds	DS:4497	provisional
 _watchLines	DS:5F44	provisional
 _watchUsualInterrupts	19E2:006B	provisional
 _whatIsSelected	19E2:0098	provisional
@@ -2266,7 +2266,7 @@ LOCALSYMBOLINSCOPE	1AF7:0039	provisional
 LOCALSYMBOLINUNIT	1A56:0034	provisional
 LONGTOEXTENDED	187F:017A	provisional
 LOOKAMONG	1A61:0020	provisional
-LOOKINSYSTEMNAME	1A2C:0070	provisional
+LOOKINSYSTEMUNIT	1A2C:0070	provisional
 LOOKINUNITS	1AF7:002F	provisional
 LOOKTHROUGHSCOPES	1A18:00A7	provisional
 LOOKUP	16B6:024C	provisional
@@ -2282,6 +2282,7 @@ MARKOFAREA	0B09:0789	provisional
 MARKVIEW	0E6D:131A	provisional
 MATCHWITHWILDCARD	1302:00CA	provisional
 MEMBERAT	1A61:0025	provisional
+MODULECLASSEXTENT	1A39:007A	provisional
 MODULENAMEAT	1A18:002A	provisional
 MODULENAMED	1A18:004D	provisional
 MODULENUMBER	1A47:004D	provisional
@@ -2289,7 +2290,6 @@ MODULENUMBEROFCODE	1A18:00C5	provisional
 MODULEOFADDRESS	1A18:00A2	provisional
 MODULEOFCLASS	1A44:0025	provisional
 MODULERECORDAT	1A18:0043	provisional
-MODULERECORDNUMBER	1A39:007A	provisional
 MODULEWITHSYMBOLNUMBER	1AF7:0020	provisional
 MOVEBYKEY	0E6D:0664	provisional
 MOVECURSOR	105F:03D8	provisional

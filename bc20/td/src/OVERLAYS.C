@@ -178,14 +178,14 @@ void far lookForOverlayNames(void)
 
 	if (symbolTable->units) {
 #ifdef PROFILER
-		if (lookInSystemName(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE && (headerOfSymbols.flags & DF_OVERLAYS))
+		if (lookInSystemUnit(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE && (headerOfSymbols.flags & DF_OVERLAYS))
 			hookManager(&at);
 #else
-		if (lookInSystemName(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE) {
+		if (lookInSystemUnit(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE) {
 			staticsOfProgram = at.segment;
 			if (headerOfSymbols.flags & DF_OVERLAYS)
 				hookManager(&at);
-		} else if (lookInSystemName(&at, "INOUTRES") != UNKNOWN_TYPE)
+		} else if (lookInSystemUnit(&at, "INOUTRES") != UNKNOWN_TYPE)
 			staticsOfProgram = at.segment;
 #endif
 		return;
@@ -226,7 +226,7 @@ void far findOverlays(void)
 	address at;
 
 	if (symbolTable->units) {
-		if (lookInSystemName(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE && (headerOfSymbols.flags & DF_OVERLAYS))
+		if (lookInSystemUnit(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE && (headerOfSymbols.flags & DF_OVERLAYS))
 			withOverlays = 1;
 	} else if (findGlobalSymbolNamed(&at, inCase("__ovrHook__", "__ovrhook__"), 0) != UNKNOWN_TYPE)
 		withOverlays = 1;

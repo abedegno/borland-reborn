@@ -295,10 +295,10 @@ int far pascal evaluateText(char *text, register int complete)
 	node *p;
 
 	changesForbidden = onlyParse = !complete;
-	mayQuestion = complete;
+	mayShowList = complete;
 	evaluateAs(text, resultText, 1);
 	onlyParse = changesForbidden = 0;
-	mayQuestion = 1;
+	mayShowList = 1;
 	if (complete || tellError()) {
 		p = &nodeList[treeSize];
 		if (complete && expressionError != NO_ERROR) {
@@ -384,11 +384,11 @@ node * far pascal keepExpression(char *text, char *count, register typeBuffer **
 		*count = number + 1;
 		if ((kept = newZeroed(*count * sizeof(node))) != 0) {
 			movmem(nodeList, kept, *count * sizeof(node));
-			*typeCount = nextOwnType - typesOfLeft;
+			*typeCount = nextOwnType - parserTypes;
 			if (*typeCount) {
 				*types = newZeroed(*typeCount * sizeof(typeBuffer));
 				if (*types)
-					movmem(typesOfLeft, *types, *typeCount * sizeof(typeBuffer));
+					movmem(parserTypes, *types, *typeCount * sizeof(typeBuffer));
 				else
 					dispose(kept);
 			}
@@ -468,7 +468,7 @@ int far pascal typeNamed(register char *text)
 {
 	register int type;
 
-	nextOwnType = typesOfLeft;
+	nextOwnType = parserTypes;
 	exprText = text;
 	expressionError = NO_ERROR;
 	switch (language) {

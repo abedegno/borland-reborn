@@ -1,6 +1,6 @@
-/* SYMLOAD.H: reading the symbol table of a program (SYMLOAD.C, ovr089).
+/* SYMLOAD.H: reading the symbol table of a program (SYMLOAD.C).
    The compiler puts the functions of an overlay, and the variables of a file, in the order of a sum over their names. That is
-   why some of these names are odd */
+   why some of the names here and in the other headers are odd */
 #ifndef SYMLOAD_H
 #define SYMLOAD_H
 
@@ -17,15 +17,15 @@
 int far pascal loadTheTable(char *program);
 void far pascal readTableQuietly(char *program);	/* nothing calls it, and nothing looks at its flag */
 void far forgetSymbols(void);
-void far setOwnTypes(void);			/* an empty table, but for the types that every program has */
+void far setOwnTypes(void);				/* an empty table, but for the types that every program has */
 int far pascal hasSymbolFile(char *program);
-long far positionInfo(int file);		/* where the symbol table begins in an open file, or the file's length */
+long far findSymbolsPosition(int file);			/* where the symbol table begins in an open file, or the file's length */
 
 /* ---- where the program is */
-void far pascal shiftSymbols(unsigned by);	/* add it to all segments, or fill selectors[] for a Windows program */
+void far pascal shiftSymbols(unsigned by);		/* add it to all segments, or fill selectors[] for a Windows program */
 void far pascal setLoadSegmentTo(unsigned segment);	/* the program has moved there */
-void far fetchSelectors(char *program);		/* fill selectors[] from the module of that name */
-void far toNumber(address *at, address *to);	/* a selector becomes its segment's number */
+void far fetchSelectors(char *program);			/* fill selectors[] from the module of that name */
+void far selectorToNumber(address *at, address *to);	/* a selector becomes its segment's number */
 typedef void (far *selectorVisitor)(unsigned selector, int number, int context);
 void far everySelector(selectorVisitor visit, int context);
 
@@ -38,13 +38,14 @@ int far sortingNames(void);			/* 1 while the task still sorts the names */
 
 void far pascal addSourceDirectory(char *name);
 
+extern char hasSymbolTable;					/* a table was loaded */
+extern list *directoriesToSearch;				/* for source files: the names of the directories */
+int far pascal compareModule(unsigned far *a, unsigned far *b);	/* the order of the names of two modules */
+
 /* ---- functions that do nothing. What they were for is not known, and nothing calls them */
 void far noOp1(void);
 void far nothing(void);
 int far always1(void);
 void far nothingNeeded(void);
-extern char hasSymbolTable;				/* SYMLOAD.C */
-extern list *directoriesToSearch;
-int far pascal compareModule(unsigned far *a, unsigned far *b);	/* the order of the names of two modules */
 
 #endif

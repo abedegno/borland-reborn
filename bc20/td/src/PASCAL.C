@@ -460,7 +460,7 @@ static int near pascal builtInName(register int number)
 		useCpuSymbol(p, functionRegisters[n]);
 		break;
 	case FN_IORESULT:
-		if ((p->type = lookInSystemName(&p->at, "INOUTRES")) != -1)
+		if ((p->type = lookInSystemUnit(&p->at, "INOUTRES")) != -1)
 			p->flags = NF_MEMORY;
 		else
 			expressionError = oldError;
@@ -945,7 +945,7 @@ char far pascal wholePascalTree(register char *text)
 	char number;
 
 	exprText = text;
-	nextOwnType = typesOfLeft;
+	nextOwnType = parserTypes;
 	pascalTokens = 0;
 	expressionError = NO_ERROR;
 	scanPascalToken();
@@ -1317,11 +1317,11 @@ static long near pascal visitHeap(register blockVisitor visit)
 	register unsigned least;		/* bytes that the program wants to keep between the two */
 
 	memoryFound.segment = memoryFound.offset = 0;
-	if (lookInSystemName(&at, "FREEMIN") != -1) {
+	if (lookInSystemUnit(&at, "FREEMIN") != -1) {
 		least = readWord(&at);
-		if (lookInSystemName(&at, "HEAPPTR") != -1) {
+		if (lookInSystemUnit(&at, "HEAPPTR") != -1) {
 			readBlock(&heapEnd, &at, sizeof(address));
-			if (lookInSystemName(&at, "FREEPTR") != -1) {
+			if (lookInSystemUnit(&at, "FREEPTR") != -1) {
 				readBlock(&free, &at, sizeof(address));
 				blocks = free;
 				if (free.offset == 0) {

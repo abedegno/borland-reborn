@@ -39,7 +39,7 @@ debugExtension debugExtra;
 
 #define BUFFERED_LINES	16		/* so many come at once from diskRecord() */
 
-/* the segment of S; 0 for what is in no segment */
+/* the segment of the symbol S; 0 for what is in no segment */
 unsigned far pascal segmentHoldingTheSymbol(symbol far *s)
 {
 	unsigned segment;
@@ -62,6 +62,8 @@ unsigned far pascal segmentHoldingTheSymbol(symbol far *s)
 	return segment;
 }
 
+/* comparisons for findSorted() and findFirst(): is what is looked for before the entry of the table (-1), at it (0), or
+   behind it (1)? */
 int far pascal compareLineOffset(register unsigned offset, lineRecord far *line)
 {
 	return compareNumbers(offset, line->offset);
@@ -85,7 +87,7 @@ int far pascal compareWithSymbol(register address *at, symbol far *s)
 #ifdef PROFILER
 #pragma codeseg SEGMENT_TEXT "CODE"
 #endif
-/* 0 when AT is in S */
+/* the same for a segment: 0 when AT is in S */
 int far pascal compareWithSegment(register address *at, segmentRecord far *s)
 {
 	address limit;
@@ -107,13 +109,14 @@ int far pascal compareWithSegment(register address *at, segmentRecord far *s)
 	return order;
 }
 
+/* the record of the segment that AT is in, or 0 */
 segmentRecord far * far pascal whichSegment(register address *at)
 {
 #ifndef PROFILER
 	address place;
 
 	if (windowsProgram) {
-		toNumber(at, &place);
+		selectorToNumber(at, &place);
 		return findFirst(&place, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
 				(comparison)compareWithSegment);
 	}
@@ -147,7 +150,7 @@ FOR_FILE void far findTheSegmentAt(register address *at)
 	address place;
 	segmentRecord far *s;
 
-	toNumber(at, &place);
+	selectorToNumber(at, &place);
 	if (!segmentFoundNumber || compareWithSegment(&place, &segmentBefore)) {
 #endif
 		s = whichSegment(at);
@@ -159,6 +162,7 @@ FOR_FILE void far findTheSegmentAt(register address *at)
 	}
 }
 
+/* the record of the module that AT is in, or 0 */
 moduleRecord far * far pascal moduleOfAddress(register address *at)
 {
 	findTheSegmentAt(at);
@@ -291,8 +295,7 @@ symbol far * far pascal findSymbolThroughOffsets(register address *at, segmentIn
 			if (s->segment == at->segment) {
 				found = findSorted((void *)at->offset, (char far *)s->offsets, s->count, sizeof(int),
 						(comparison)compareIndexEntry);
-				if (found)
-					{
+				if (found) {
 					lastProbe = symbolEntryAt(found + s->first - s->offsets);
 					return lastProbe;
 				}
@@ -371,6 +374,7 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, registe
 	return 0;
 }
 
+/* the global symbol at AT, or 0 */
 symbol far * far pascal globalSymbolOf(register address *at)
 {
 	if (tablesInFile)
@@ -399,7 +403,7 @@ int far pascal nameAddress(register address *at, register char *to, char what)
 #define numbered at		/* it has a real segment already */
 #else
 #define numbered (&place)
-	toNumber(at, &place);
+	selectorToNumber(at, &place);
 #endif
 	foundSymbol = 0;
 	if (what == NAME_ANY || what == NAME_GLOBAL) {
@@ -466,9 +470,12 @@ char far pascal symbolicAddress(register address *at, register char *to, char wh
 	return what;
 }
 
-/* the address of the line P, or of the next one that has code, among the lines C; how many lines that is after P in
-   DISTANCE. The result is 0 without one, or 2; 3 when the line before the wanted one has the same address, 1 when
-   the line before that next one has */
+/* the address of the line P, or of the next one that has code, among the lines C; DISTANCE gets how many lines that is
+   after P. The result is
+	0	there is no such line
+	1	a later line, and the line before it has the same address
+	2	the line P or a later one
+	3	the line P, and the line before it has the same address */
 static int near pascal lineAddress(register address *to, sourcePlace *p, correlation far *c, int *distance)
 {
 	lineRecord far *line;
@@ -530,13 +537,19 @@ static int near pascal lineAddress(register address *to, sourcePlace *p, correla
 	return result;
 }
 
-/* the address of the line P, or of the nearest one after it: 1 for the line itself, 2 when the line before it has the
-   same address, 3 and 4 for a later line, 0 for none */
+#define NO_LINE	0x7FFF			/* a distance: none was found yet */
+
+/* the address of the line P, or of the nearest one after it. The result is
+	0	there is no such line
+	1	the line itself
+	2	the line itself, and the line before it has the same address
+	3	a later line, and the line before it has the same address
+	4	a later line */
 int far pascal positionOfLine(address *to, register sourcePlace *p)
 {
 	address at;
 	int distance;
-	int nearest = 0x7FFF, how = 0;
+	int nearest = NO_LINE, how = 0;
 	moduleRecord far *r;
 	correlation far *c;
 	int page;
@@ -564,7 +577,7 @@ int far pascal positionOfLine(address *to, register sourcePlace *p)
 		}
 		if (nearest == 0)
 			return how - 1;
-		if (nearest != 0x7FFF)
+		if (nearest != NO_LINE)
 			return how == 1 ? 3 : 4;
 	}
 	return 0;

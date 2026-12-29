@@ -490,8 +490,8 @@ _dataPlaces	DS:96D6	provisional
 _dataText	DS:58C9	provisional
 _debugDriver	DS:5DC0	provisional
 _debugExtra	DS:98FA	provisional
-_debugsWindows	0CAE:073F	provisional
 _debuggerVectors	DS:90EA	provisional
+_debugsWindows	0CAE:073F	provisional
 _deepestLevel	DS:95D8	provisional
 _defaultConfiguration	DS:580D	provisional
 _delayed	DS:8711	provisional
@@ -783,6 +783,7 @@ _findPlaceOnce	112D:1BD3	provisional
 _findScanPoint	142F:0475	provisional
 _findSegments	14C3:028F	provisional
 _findStackPointedAt	1835:0124	provisional
+_findSymbolsPosition	1771:0061	provisional
 _findTask	0DEB:008E	provisional
 _findText	1859:004D	provisional
 _finishPendingSteps	174F:002F	provisional
@@ -1300,8 +1301,8 @@ _matchName	18ED:0048	provisional
 _matchTexts	DS:1B8E	provisional
 _mayBePointer	190D:0048	provisional
 _mayLeaveWindows	0CAE:08B2	provisional
-_mayQuestion	DS:94CE	provisional
 _mayRun	112D:1998	provisional
+_mayShowList	DS:94CE	provisional
 _measuringDepth	DS:95C0	provisional
 _measuringParents	DS:95C6	provisional
 _memberFunctionsPane	DS:37E4	provisional
@@ -1619,6 +1620,7 @@ _parentsSettingText	17E1:0039	provisional
 _parentsYesOrNo	1991:007F	provisional
 _parkCursor	0748:03B5	provisional
 _parseInstructionOperand	1897:002A	provisional
+_parserTypes	DS:8590	provisional
 _parsfnm	0000:221B	provisional
 _partLineAt	199A:0034	provisional
 _partsKey	199A:0052	provisional
@@ -1680,7 +1682,6 @@ _portItems	DS:3F15	provisional
 _portMenu	DS:3F0D	provisional
 _ports	DS:892A	provisional
 _portValues	DS:892C	provisional
-_positionInfo	1771:0061	provisional
 _postIncrement	DS:86F1	provisional
 _prepareDumpLineText	1848:00BB	provisional
 _prepareLineTexts	1848:0089	provisional
@@ -1973,6 +1974,7 @@ _selectInCode	1848:00F2	provisional
 _selectInStack	1848:00FC	provisional
 _selectMethods	199A:007F	provisional
 _selectors	DS:9D00	provisional
+_selectorToNumber	1771:0048	provisional
 _selectParent	17E7:0066	provisional
 _selectRadioButton	1812:0052	provisional
 _selectText	DS:58A5	provisional
@@ -2289,7 +2291,6 @@ _tokenLength	DS:852C	provisional
 _tokenNumber	DS:8522	provisional
 _tokenReaderOfPascal	188A:0039	provisional
 _toldThatEnd	191E:008E	provisional
-_toNumber	1771:0048	provisional
 _tooManyFilesMatch	1B1C:0000	provisional
 _topicBefore	DS:9D96	provisional
 _topicLengths	DS:8B2C	provisional
@@ -2330,7 +2331,6 @@ _typeLength	DS:997A	provisional
 _typeNames	DS:528D	provisional
 _typeOfStop	DS:9CEC	provisional
 _typePane	DS:737C	provisional
-_typesOfLeft	DS:8590	provisional
 _undoClose	07DA:0068	provisional
 _undoInstruction	17DE:0020	provisional
 _undoOffset	DS:9362	provisional
@@ -2509,7 +2509,6 @@ ADDRESSINMODULE	189C:00B1	provisional
 ADDRESSOFCURRENTENTRY	1829:004D	provisional
 ADDRESSOFMEMBER	173A:0025	provisional
 ADDRESSOFNUMBERED	189C:00C0	provisional
-ADDRESSSYMBOLS	18E6:0052	provisional
 ADDSOURCEDIRECTORY	1771:003E	provisional
 ADDSTRING	095A:010D	provisional
 ADDTYPE	1729:0025	provisional
@@ -2635,7 +2634,6 @@ COMPAREWITHSEGMENT	18AC:0066	provisional
 COMPAREWITHSYMBOL	18AC:005C	provisional
 CONSTANTSET	188F:0025	provisional
 CONVERTASSIGNED	1886:002A	provisional
-COPYDATA	18E6:002F	provisional
 COPYDATAOUT	1729:002F	provisional
 COPYMEMORY	191A:0025	provisional
 COPYPART	0EE9:0141	provisional
@@ -2648,6 +2646,7 @@ COUNTALLWITHPARENTS	17F9:00F2	provisional
 COUNTFUNCTIONS	17F9:005C	provisional
 COUNTLINES	0500:1094	provisional
 COUNTMEMBERSTYPE	17F9:0084	provisional
+COUNTWITHADDRESS	18E6:0052	provisional
 COVER	0A60:08F9	provisional
 CURRENTPANE	0A60:000C	provisional
 CURRENTPATHNAME	1913:0025	provisional
@@ -2701,6 +2700,7 @@ ENCODEFLOATOPCODE	177F:003E	provisional
 ENCODEJUMPSYNONYM	177F:0048	provisional
 ENCODESETALIAS	177F:002F	provisional
 ENOUGHMEMORY	06D0:008E	provisional
+ENTRYPLACEANDTYPE	18ED:0039	provisional
 ENUMERATIONNAME	18DC:0020	provisional
 EVALUATEADDRESS	1935:0025	provisional
 EVALUATEAS	174A:0039	provisional
@@ -2801,7 +2801,6 @@ FREEEMS	068F:0226	provisional
 FREELISTOFPAIRS	18F9:002F	provisional
 FROMSCREEN	07EE:00E0	provisional
 FUNCTIONARGUMENTS	18CF:002F	provisional
-FUNCTIONBYTES	17F9:00F7	provisional
 FUNCTIONRESULTVALUE	18CF:0039	provisional
 GENERALREGISTERTEXT	178B:0066	provisional
 GETBYTEFROMREMOTE	191E:0075	provisional
@@ -2890,7 +2889,6 @@ ISTEMPORARY	0F4F:00D7	provisional
 ISWITHIN	0A60:0475	provisional
 ISWRITABLE	0748:00EE	provisional
 ITEMSPACING	1721:0057	provisional
-ITEMVALUE	18ED:0039	provisional
 JOINLISTS	095A:03E0	provisional
 JOINPANES	0A60:03F1	provisional
 JUMPFRAME	0375:0A62	provisional
@@ -2941,7 +2939,7 @@ LONGTOEXTENDED	15BE:017A	provisional
 LOOKAMONG	18D5:002F	provisional
 LOOKBYTAGNAME	18ED:0034	provisional
 LOOKFORTYPENAME	18ED:0043	provisional
-LOOKINSYSTEMNAME	18B3:0070	provisional
+LOOKINSYSTEMUNIT	18B3:0070	provisional
 LOOKINUNITS	190D:0034	provisional
 LOOKRECORDTYPE	18C0:005C	provisional
 LOOKTEXTCASE	1729:0084	provisional
@@ -2965,13 +2963,13 @@ MEMBERNODE	173A:0020	provisional
 MEMBERSOFTYPE	18D5:0020	provisional
 MEMBERVALUES	18D5:0043	provisional
 MODELDATAKIND	18C0:004D	provisional
+MODULECLASSEXTENT	17F9:00A2	provisional
 MODULENAMEAT	189C:0025	provisional
 MODULENAMED	189C:0043	provisional
 MODULENUMBEROFCODE	18AC:0057	provisional
 MODULEOFADDRESS	18AC:003E	provisional
 MODULEOFCLASS	180A:002F	provisional
 MODULERECORDAT	189C:002F	provisional
-MODULERECORDNUMBER	17F9:00A2	provisional
 MOVEBYKEY	0500:0652	provisional
 MOVECURSOR	0748:03CE	provisional
 MOVEFREELY	1931:0025	provisional
@@ -3131,11 +3129,11 @@ READMOUSESTATE	099E:000D	provisional
 READNUMBER	1935:002A	provisional
 READRECORDFROMFILE	1867:0020	provisional
 READSTATUSFIELD	197C:002A	provisional
+READTABLEDATABYTES	18E6:002F	provisional
 READTABLEQUIETLY	1771:0052	provisional
 READTYPENAME	188F:002F	provisional
 READVIDEO	0E37:00CC	provisional
 READWORD	12F4:062B	provisional
-REALSIZEHERE	17F9:0020	provisional
 REALTOEXTENDED	15DB:0007	provisional
 REALVALUE	173F:0039	provisional
 RECOGNIZESIGNOPERATOR	1729:00C0	provisional
@@ -3321,6 +3319,7 @@ TOSTUBADDRESS	18F3:0020	provisional
 TRANSLATEASSEMBLERTEXT	1897:003E	provisional
 TRANSLATEWHOLETREE	1729:00AC	provisional
 TREELINEOFCLASS	181D:0034	provisional
+TRUESIZE	17F9:0020	provisional
 TWOCOLUMNSHERE	18C0:0066	provisional
 TWONUMBERS	0D49:0286	provisional
 TYPEKIND	18B3:0075	provisional
@@ -3364,6 +3363,7 @@ VIRTUALSLOTOF	18D5:003E	provisional
 VISITEDALREADYVIRTUALPARENT	17F9:00E3	provisional
 VISITINPARENT	180A:0020	provisional
 VISITPAIRS	18F9:0034	provisional
+VTABLESLOTSIZE	17F9:00F7	provisional
 WAITDIALOGKEY	099E:0932	provisional
 WAITPANEKEY	099E:091B	provisional
 WAITTICKS	07A9:0014	provisional

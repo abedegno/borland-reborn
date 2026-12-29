@@ -7,7 +7,7 @@
 
    The tables go to one far block, to expanded memory, or, when there is not enough of both, stay partly in the file
    (DISKTAB.C). Names are sorted by a task that works while the debugger waits for a key (TASKS.C); all else is
-   done at once. While that lasts, four blocks help:
+   done at once. During the loading four blocks help:
 	namePlace	where each name is: its page of 16 KB and the offset in it, as a far pointer
 	nameCopy	the names themselves, when the tables are not in ordinary memory
 	globalSymbols	the name of each global symbol, so that a symbol's record need not be read for it
@@ -53,13 +53,13 @@ void far findModules(void);			/* fills globalModules */
 typedef struct {
 	char id[4];				/* "FBOV", "FBDB": the kind of what follows */
 	long size;				/* without this header */
-	char unknown8[8];
+	char unknown8[8];			/* nothing here reads it */
 } appendedHeader;
 
 typedef struct {				/* the start of an .EXE file */
 	int magic;
-	unsigned lastPage;				/* bytes in it, or 0 for a full one */
-	unsigned pages;				/* of 512 bytes */
+	unsigned lastPage;	/* bytes in it, or 0 for a full one */
+	unsigned pages;		/* of 512 bytes */
 	char rest[58];
 } exeHeader;
 
@@ -76,7 +76,7 @@ static int symbolFile = -1;			/* open while tablesInFile */
 static char sorting = 0;			/* the task runs */
 static unsigned char firstInFrame = NO_PAGE;	/* the pages that compareNames() has mapped */
 static unsigned char secondInFrame = NO_PAGE;
-static char quiet = 0;
+static char quiet = 0;				/* set by readTableQuietly(), and read by nothing */
 
 typedef struct {
 	unsigned char id;			/* TID_ */
@@ -90,7 +90,7 @@ typedef struct {				/* a type with limits takes two records */
 	long least, most;
 } rangeRecord;
 
-/* the types that are there without a program */
+/* the types that are there without a program. Their places give the TYPE_ numbers of TYPES.H */
 static struct {
 	plainRecord nothing;
 	rangeRecord whole[6];
@@ -98,31 +98,30 @@ static struct {
 	rangeRecord character;
 	plainRecord large[3];
 } ownTypes = {
-	{ 0x00, 0, 0 },						/* void */
+	{ TID_VOID, 0, 0 },
 	{
-		{ { 0x04, 0, 1 }, -128L, 127L },		/* signed char */
-		{ { 0x05, 0, 2 }, -32768L, 32767L },		/* int */
-		{ { 0x06, 0, 4 }, 0x80000000L, 0x7FFFFFFFL },	/* long */
-		{ { 0x08, 0, 1 }, 0L, 255L },			/* unsigned char */
-		{ { 0x09, 0, 2 }, 0L, 65535L },			/* unsigned */
-		{ { 0x0A, 0, 4 }, 0L, 0xFFFFFFFFL }		/* unsigned long */
+		{ { TID_SCHAR, 0, 1 }, -128L, 127L },
+		{ { TID_SINT, 0, 2 }, -32768L, 32767L },
+		{ { TID_SLONG, 0, 4 }, 0x80000000L, 0x7FFFFFFFL },
+		{ { TID_UCHAR, 0, 1 }, 0L, 255L },
+		{ { TID_UINT, 0, 2 }, 0L, 65535L },
+		{ { TID_ULONG, 0, 4 }, 0L, 0xFFFFFFFFL }
 	},
 	{
-		{ 0x0D, 0, 4 },					/* float */
-		{ 0x0F, 0, 8 },					/* double */
-		{ 0x10, 0, 10 },				/* long double */
-		{ 0x0E, 0, 6 },					/* Turbo Pascal's real */
-		{ 0x28, 0, 1 }					/* boolean */
+		{ TID_FLOAT, 0, 4 },
+		{ TID_DOUBLE, 0, 8 },
+		{ TID_EXTENDED, 0, 10 },
+		{ TID_REAL48, 0, 6 },				/* Turbo Pascal's real */
+		{ TID_BOOL, 0, 1 }
 	},
-	{ { 0x0C, 0, 1 }, 0L, 255L },				/* Pascal's char */
+	{ { TID_PCHAR, 0, 1 }, 0L, 255L },			/* Pascal's char */
 	{
-		{ 0x07, 0, 8 },					/* whole numbers of 8 bytes, */
-		{ 0x0B, 0, 8 },					/* without a sign, */
-		{ 0x2B, 0, 10 }					/* and of 10 */
+		{ TID_SQUAD, 0, 8 },
+		{ TID_UQUAD, 0, 8 },
+		{ TID_TBYTE, 0, 10 }
 	}
 };
 
-/* the compiler puts these in the order of a sum over their names, so loadSegment and the ones round it must stay */
 static unsigned far *publicNumbers;
 #ifndef PROFILER
 static char *debuggedModule;			/* the Windows program that the table is for */
@@ -136,8 +135,8 @@ static void far * far *namePlace;
 static char far *nameCopy;
 static int far *globalSymbols;
 static int firstNumber;
-static unsigned callsCount;			/* comparisons since the last pause */
-static unsigned loadTo;				/* where setLoadSegmentTo() has moved the symbols */
+static unsigned countOfComparisons;		/* comparisons since the last pause */
+static unsigned loadedAt;			/* the segment for which the symbols are right now */
 int nameLength;
 static numberComparison compareBy;
 
@@ -168,12 +167,12 @@ static scope far * far scopeAt(register int number)
 	return recordAt(number, T_SCOPES);
 }
 
-/* let the debugger go on now and then, more often while a dialog is open. Another sort may have run when the task comes back,
-   and other pages of the table may be in the frame */
+/* in a task: let the debugger go on now and then, more often while a dialog is open. Another sort may have run when the task
+   comes back, and other pages of the table may be in the frame */
 #define PAUSE() \
 	if (state) { \
-		if ((dialogDepth ? 4 : 32) <= ++callsCount) { \
-			callsCount = 0; \
+		if ((dialogDepth ? 4 : 32) <= ++countOfComparisons) { \
+			countOfComparisons = 0; \
 			state->page = holdPageOrMark(); \
 			pauseTask(); \
 			sortedArray = state->numbers; \
@@ -190,8 +189,8 @@ static scope far * far scopeAt(register int number)
 	}
 
 /* sort COUNT numbers by compareBy. STATE is 0 when this is not a task.
-   The compiler joins the ends of two SWAP()s at two places, with "mov ax,dx" although T is another variable in each. Turbo C++
-   1.00 as sold does not: this function shows that Borland's compiler had 2.0's rule (../tdstrip/tools/TAILS.ASM) */
+   match: the compiler joins the ends of two SWAP()s at two places, although T is another variable in each. Turbo C++ 1.00 as
+   sold does not do that: only Borland's changed compiler gives the right code (../tdstrip/tools/TAILS.ASM) */
 static void near pascal quickSortNumbers(unsigned far *numbers, register unsigned count, register sortState *state)
 {
 	unsigned far *low;
@@ -272,7 +271,7 @@ int far sortingNames(void)
 	return sorting;
 }
 
-/* the same with pauses, for a task, which ends here */
+/* the same with pauses, for a task, which ends when the numbers are sorted */
 void far sortNumbersBackground(unsigned far *numbers, register unsigned count, numberComparison compare)
 {
 	sortState state;
@@ -331,7 +330,8 @@ static int near countGlobals(void)
 	return count;
 }
 
-/* compare the names A and B, which count from 0. With READABLE names of C++ are compared as they are in the source */
+/* the order of the names with the numbers A and B, which count from 0 here. With READABLE, names of C++ are compared as they are
+   in the source */
 static int near compareNames(int a, register int b, int readable)
 {
 	char far *first;
@@ -405,7 +405,7 @@ static int near compareNames(int a, register int b, int readable)
 	return farStrcmp(first, second);
 }
 
-/* by name; of two with the same name a member function comes first */
+/* the order of two global symbols: by name; of two with the same name a member function comes first */
 int far pascal compareGlobal(unsigned far *a, unsigned far *b)
 {
 	int name;
@@ -444,7 +444,7 @@ int far pascal compareModule(unsigned far *a, unsigned far *b)
 	return compareNames(name, other, 0);
 }
 
-/* for the task: the record that it was reading must be there again afterwards */
+/* the order of two names, for the task: what the debugger had in the page frame must be there again afterwards */
 int far pascal compareNumberedTexts(unsigned far *a, unsigned far *b)
 {
 	register int mark;
@@ -517,6 +517,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 	forgetSymbolPage();
 }
 
+/* four functions that do nothing. The order of the overlay's entries needs the names */
 void far nothingNeeded(void)
 {
 }
@@ -554,13 +555,14 @@ static void near sortModules(void)
 	sortArrayNow(symbolTable->modulesByName, headerOfSymbols.modules, compareModule);
 }
 
-/* the task */
+/* the task that sorts all names */
 void far orderNameNumbers(void)
 {
 	sortNumbersBackground(recordAt(1, T_SORTED_NAMES), headerOfSymbols.names, compareNumberedTexts);
 }
 
-/* find where each name begins, change their letters if need be, and begin to sort them */
+/* find where each name begins, change its letters to capitals or small ones as nameCase says, and start the task that sorts
+   them */
 static void near prepareNames(void)
 {
 	unsigned far *sorted;
@@ -627,8 +629,8 @@ static void near prepareNames(void)
 	}
 }
 
-/* get memory for the sorted symbols of one module or unit: COUNT of them, from FIRST on. They are number N of TOTAL in
-   TABLE; behind these come the indexes of segments. 0 when there is no memory */
+/* get memory for the sorted symbols of one module or unit, which has COUNT symbols from number FIRST on. The pointer to them
+   goes into TABLE, at place N of TOTAL; behind these places come as many for the indexes of segments. 0 when there is no memory */
 static int near pascal newSymbolIndex(int first, int count, void far * far *table, register int n, int total)
 {
 	int located;
@@ -684,6 +686,7 @@ static int near pascal newSymbolIndex(int first, int count, void far * far *tabl
 	return 1;
 }
 
+/* a table for symbolTable->moduleSymbols, with memory for all modules; or 0 */
 static void far * near newModuleIndexes(void)
 {
 	void far * far *table;
@@ -735,6 +738,7 @@ static int near countUnits(void)
 	return units;
 }
 
+/* the same for symbolTable->unitSymbols */
 static void far * near newUnitIndexes(void)
 {
 	void far * far *table;
@@ -776,7 +780,7 @@ static void near pascal sortUnit(register int n)
 	}
 }
 
-/* copy the names from the tables to nameCopy, or back when OUT is 0: their letters may have been changed there */
+/* copy the names from the tables to nameCopy, or, when OUT is 0, back into the tables: their letters may have been changed */
 static void near pascal copyNames(register int out)
 {
 	char huge *copy;
@@ -812,8 +816,8 @@ static void near pascal copyNames(register int out)
 		goto done; \
 	}
 
-/* headerOfSymbols and debugExtra have been read, and FILE is behind them: find out where each table is, read them, and sort. The
-   result is SYMBOLS_ */
+/* headerOfSymbols and debugExtra have been read, and FILE stands behind them: find out where each table is, read them, and
+   sort. The result is SYMBOLS_ */
 static int near pascal readTables(int file)
 {
 	char huge *start;
@@ -833,11 +837,11 @@ static int near pascal readTables(int file)
 	symbolTable->types = symbolTable->correlations + headerOfSymbols.correlations * sizeof(correlation);
 	symbolTable->members = symbolTable->types + (unsigned long)headerOfSymbols.types * sizeof(plainRecord);
 	symbolTable->classes = symbolTable->members + (unsigned long)headerOfSymbols.members * sizeof(member);
-	symbolTable->parents = symbolTable->classes + (unsigned long)debugExtra.classes * 11;
+	symbolTable->parents = symbolTable->classes + (unsigned long)debugExtra.classes * sizeof(classRecord);
 	symbolTable->overloads = symbolTable->parents + (unsigned long)debugExtra.parents * sizeof(int);
-	symbolTable->scopeClasses = symbolTable->overloads + (unsigned long)debugExtra.overloads * 8;
-	symbolTable->moduleClasses = symbolTable->scopeClasses + (unsigned long)debugExtra.scopeClasses * 4;
-	symbolTable->data = symbolTable->moduleClasses + debugExtra.moduleClasses * 8;
+	symbolTable->scopeClasses = symbolTable->overloads + (unsigned long)debugExtra.overloads * sizeof(overload);
+	symbolTable->moduleClasses = symbolTable->scopeClasses + (unsigned long)debugExtra.scopeClasses * sizeof(scopeClasses);
+	symbolTable->data = symbolTable->moduleClasses + debugExtra.moduleClasses * sizeof(moduleClasses);
 	if (headerOfSymbols.version < 0x300)
 		symbolTable->names = symbolTable->data + headerOfSymbols.dataCount;
 	else {
@@ -846,8 +850,7 @@ static int near pascal readTables(int file)
 		symbolTable->names = debugExtra.names ? debugExtra.names
 			: symbolTable->coverageOffsets + debugExtra.coverageOffsets * sizeof(int);
 	}
-	/* up to here they are in the file; the debugger makes the others. Records of classes have 11 bytes, of overloads 8, of the
-	   classes of scopes 4 and of modules 8 */
+	/* up to here they are in the file; the debugger makes the others */
 	size = symbolTable->nameOffsets = symbolTable->names + headerOfSymbols.nameBytes;
 	symbolTable->globalsByName = symbolTable->nameOffsets + headerOfSymbols.names * sizeof(long);
 	if (headerOfSymbols.names > MOST_NAMES)
@@ -964,7 +967,8 @@ done:
 }
 
 /* headerOfSymbols has the first bytes of something that was put behind the program at POSITION: go through all such things until
-   one is "FBDB" with a symbol table in it, or a symbol table without such a header. 0 when headerOfSymbols has it now */
+   one is "FBDB" with a symbol table in it, or a symbol table without such a header. The result is 0 when headerOfSymbols has
+   the header of the table now, or else SYMBOLS_ */
 static int near pascal findAppended(register int file, long position)
 {
 	int got;
@@ -1002,7 +1006,8 @@ readHeader:
 	return result;
 }
 
-/* the same for a file that is behind such a header already: FILE is then behind the first bytes of the table */
+/* the same, but only the way to the table: when the result is 0, FILE stands behind the table's first 16 bytes, as many as an
+   appendedHeader has */
 static int near pascal findTable(register int file)
 {
 	long position;
@@ -1034,7 +1039,7 @@ static int near pascal findTable(register int file)
 	return result;
 }
 
-long far positionInfo(register int file)
+long far findSymbolsPosition(register int file)
 {
 	long length;
 	struct {
@@ -1156,7 +1161,7 @@ static int near pascal readSymbols(char *program, int load)
 		long position;
 		int size;
 
-		position = positionInfo(file);
+		position = findSymbolsPosition(file);
 		exeProgram = 1;
 		if (bytesOfOpenFile(file) != position && lseek(file, position, SEEK_SET) != -1L) {
 again:
@@ -1231,7 +1236,7 @@ int far pascal hasSymbolFile(register char *program)
 }
 
 #ifndef PROFILER
-void far toNumber(register address *at, register address *to)
+void far selectorToNumber(register address *at, register address *to)
 {
 	register unsigned *p;
 
@@ -1249,7 +1254,7 @@ void far toNumber(register address *at, register address *to)
 
 #endif
 
-/* the number of a type for functions that are far, or 0 */
+/* the number of the first type for far functions, or 0 */
 static int near findFarFunction(void)
 {
 	plainRecord far *t;
@@ -1264,10 +1269,11 @@ static int near findFarFunction(void)
 
 		id = t->id;
 		if (id == TID_FUNCTION || id == TID_PROTOTYPE) {
-			kind = t->info & 0x7F;
-			if (kind == 4 || kind == 5)
+			kind = t->info & 0x7F;		/* the top bit: it takes any number of arguments */
+			if (kind == FAR_C || kind == FAR_PASCAL)
 				return n + 1;
-		} else if (id >= 0x04 && id <= 0x0A || id == 0x0C || id == 0x20 || id == 0x21 || id == 0x22 || id == 0x2C) {
+		} else if (id >= TID_SCHAR && id <= TID_ULONG || id == TID_PCHAR || id == TID_BIG_STRUCT || id == TID_BIG_UNION
+				|| id == TID_ENUM || id == TID_PROTOTYPE) {
 			t++;			/* it has two records */
 			n++;
 		}
@@ -1275,6 +1281,7 @@ static int near findFarFunction(void)
 	return 0;
 }
 
+/* add BY to the segments in INDEX */
 static void near pascal shiftIndex(segmentIndex far *index, register unsigned by)
 {
 	if (index)
@@ -1285,8 +1292,8 @@ static void near pascal shiftIndex(segmentIndex far *index, register unsigned by
 
 void far pascal setLoadSegmentTo(register unsigned segment)
 {
-	shiftSymbols(segment - loadTo);
-	loadTo = segment;
+	shiftSymbols(segment - loadedAt);
+	loadedAt = segment;
 }
 
 #ifndef PROFILER
@@ -1316,8 +1323,9 @@ void far fetchSelectors(char *program)
 
 #endif
 
-/* a symbol of a function in an overlay is an entry of VROOMM's stubs. Once the overlay is in memory, or when it is one that
-   stays, the entry is a far jump, and the symbol is moved to where that leads */
+/* the program was loaded, and its segments are BY higher now. The symbol of a function in an overlay is an entry of VROOMM's
+   stubs. Once the overlay is in memory, or when it is one that stays, the entry is a far jump, and the symbol is moved to where
+   that leads */
 void far pascal shiftSymbols(register unsigned by)
 {
 	segmentRecord far *segment;
@@ -1390,7 +1398,7 @@ void far pascal shiftSymbols(register unsigned by)
 	findProgramEnd();
 	findModules();
 #endif
-	loadTo = by;
+	loadedAt = by;
 }
 
 void far setOwnTypes(void)
@@ -1401,7 +1409,7 @@ void far setOwnTypes(void)
 	headerOfSymbols.types = sizeof(ownTypes) / sizeof(plainRecord);
 }
 
-/* to the list, and to the text if there is room */
+/* add NAME to directoriesToSearch, and to sourcePath, which has them all as one text, if there is room */
 void far pascal addSourceDirectory(register char *name)
 {
 	if (directoriesToSearch == 0)

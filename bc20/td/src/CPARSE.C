@@ -831,7 +831,7 @@ char far pascal parseC(register char *text)
 	char number;
 
 	exprText = text;
-	nextOwnType = typesOfLeft;
+	nextOwnType = parserTypes;
 	expressionError = NO_ERROR;
 	scanCToken();
 	questionDepth = 0;

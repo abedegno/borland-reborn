@@ -159,7 +159,7 @@ typedef struct {			/* to try something and go back */
 /* ---- how the tree is worked out */
 extern char onlyParse;			/* 810h: names and types are wanted, no values */
 extern char keepAddress;		/* 8696h */
-extern typeBuffer *nextOwnType;		/* 814h: in typesOfLeft */
+extern typeBuffer *nextOwnType;		/* 814h: in parserTypes */
 #define OWN_TYPES	16
 extern char skipDepth;		/* 86F0h: how many operators are being worked out */
 extern char postIncrement;		/* 86F1h: 1 or -1 for a ++ or -- behind an operand, or 0 */

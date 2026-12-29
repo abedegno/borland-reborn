@@ -427,11 +427,11 @@ void far buildWatch(register char *to, register char *watch)
 	char value[82];
 
 	windowsDrawn = 1;
-	mayQuestion = 0;
+	mayShowList = 0;
 	useWatchLanguage(watch);
 	evaluateAs(watch, value, 0);
 	resetLanguage();
-	mayQuestion = 1;
+	mayShowList = 1;
 	strcpy(to, paneText(drawnWatches, watch, value));
 	windowsDrawn = drawn;
 }

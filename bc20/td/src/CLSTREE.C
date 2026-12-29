@@ -98,6 +98,7 @@ static void near pascal addClasses(register int class, int count)
 		}
 }
 
+/* begin a new, empty parentLineList */
 static void near emptyParentLines(void)
 {
 	disposeListAndItems(parentLineList);
@@ -123,7 +124,7 @@ void far forgetClassTree(void)
 	multipleParents = 0;
 }
 
-/* back to the last entry of WALK, which is taken off; CHILDREN becomes 0 when there is none */
+/* go back to the last entry of WALK and take it off; CHILDREN becomes 0 when there is none */
 static void near pascal goBack(int *place, list **children, list *walk, register int *depth)
 {
 	register visited *v;
@@ -166,7 +167,7 @@ static void near pascal countStep(register list **children, int *place)
 		goBack(place, children, pendingParents, &countingDepth);
 }
 
-/* of the tree that begins with these classes */
+/* how many lines the part of the tree has that begins with these classes */
 static int near pascal countChildren(register list *children)
 {
 	int place = 1;
@@ -211,6 +212,7 @@ static void near pascal measureStep(register list **children, int *place)
 	openDepth--;
 }
 
+/* fill in branchSizes, and choose levelDistance so that the deepest level is not too far to the right */
 static void near measureTree(void)
 {
 	int place = 1;
@@ -224,6 +226,7 @@ static void near measureTree(void)
 	levelDistance = larger(1, smaller(WIDEST_LEVEL, LAST_COLUMN / deepestLevel));
 }
 
+/* for sortList(): the order of two entries, which are numbers of classes, by name */
 int far compareClassNames(register void *a, register void *b)
 {
 	classNameTo(*(int *)a, spelledName);
@@ -231,18 +234,18 @@ int far compareClassNames(register void *a, register void *b)
 	return strcmp(spelledName, scratch);
 }
 
-/* the classes of the module, and those of all units */
+/* make the tree of the classes of the module and of all units */
 int far pascal makeClassTree(int module)
 {
-	moduleClass far *m;
-	scopeClass far *s;
+	moduleClasses far *m;
+	scopeClasses far *s;
 	register int made = 0;
 	register unsigned n;
 
 	forgetClassTree();
 	if (debugExtra.classes) {
 		made = 1;
-		if ((m = moduleRecordNumber(module)) != 0)
+		if ((m = moduleClassExtent(module)) != 0)
 			addClasses(m->classes, m->classCount);
 		s = scopeClassesAtNumber(n = 1);
 		if (s)
@@ -253,7 +256,7 @@ int far pascal makeClassTree(int module)
 				s = tablesInFile ? scopeClassesAtNumber(n) : s + 1;
 			}
 		sortList(sortedClasses, compareClassNames);
-		if (enoughMemory(listCount(sortedClasses) * 2 + 256))
+		if (enoughMemory(listCount(sortedClasses) * sizeof(int) + 256))
 			measureTree();
 		else {
 			forgetClassTree();
@@ -487,7 +490,8 @@ void far pascal parentLineText(int line, char *to)
 	at[n] = 0;
 }
 
-/* bug: when there is no memory for a line, its class is written to DS:0 */
+/* add the parents of CLASS and theirs to parentLineList.
+   bug: when there is no memory for a line, its class is written to DS:0 */
 static void near pascal listParents(register int class)
 {
 	classRecord far *c;
@@ -512,6 +516,7 @@ static void near pascal listParents(register int class)
 	levelOfLineDrawn--;
 }
 
+/* the same, with CLASS itself before them */
 static void near pascal listWithParents(register int class)
 {
 	register ancestor *a;

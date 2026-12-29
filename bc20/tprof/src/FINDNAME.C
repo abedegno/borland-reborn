@@ -2,20 +2,20 @@
 /* opts: -mm -O -d -Y -Z */
 /* FINDNAME.C: what a name means that the user has typed or that a file of areas has: a routine, a line, or any symbol; and the members
    of classes. The last part is what the profiler needs of VALUES.C of Turbo Debugger */
-#define typesOfLeft	typesOfDebugger	/* SYMBOLS.H declares the array of Turbo Debugger; see below */
+#define parserTypes	typesOfDebugger	/* SYMBOLS.H declares the array of Turbo Debugger; see below */
 #include "ADDRTEXT.H"
 #include "CLASSES.H"
 #include "EXPR.H"
 #include "MENUS.H"
 #include "MESSAGES.H"
 #include "ROUTINES.H"
-#undef typesOfLeft
+#undef parserTypes
 
 #define NOT_A_ROUTINE	18		/* errors: "Symbol not a routine name" */
 #define MEMBER_NAME	40		/* room for the name of a member */
 
 int foundMember;
-int typesOfLeft;			/* 8654h: stands for the array of types that the debugger makes itself, for typeNumbered() of
+int parserTypes;			/* 8654h: stands for the array of types that the debugger makes itself, for typeNumbered() of
 					   RECORDS.C. The profiler makes none, and there are only two bytes. That it is an int is a guess */
 address endOfCode;			/* 8656h. That it is of this file is inferred: it lies between these and the variables of VECTORS.C */
 

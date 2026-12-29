@@ -24,40 +24,40 @@
 #define SHOWS(f)	(menuCommand)(f), 0, MF_ARROW, 0, 0, 0, MI_ASKS
 #define PATTERNS	(menuCommand)(void far *)&patternMenu, 0, MF_ARROW, 0, 1, 1, MI_RUNS
 
-int far pickBackground(window *w);
-int far pickSecondBackground(window *w);
-int far pickBreakpointBackground(window *w);
-int far pickText(window *w);
-int far pickTitleText(window *w);
-int far pickSourceText(window *w);
-int far pickMarkedText(window *w);
-int far pickFrame(window *w);
-int far pickSelectedText(window *w);
-int far pickDefaultText(window *w);
-int far pickSymbol(window *w);
-int far pickLetter(window *w);
-int far pickBar(window *w);
-int far pickFieldText(window *w);
-int far pickInputBackground(window *w);
-int far pickBarBackground(window *w);
-int far pickButtonBackground(window *w);
-int far customizeText(window *w);
-int far customizeData(window *w);
-int far customizeCode(window *w);
-int far customizeOther(window *w);
-int far customizeWindows(window *w);
-int far customizeDialogs(window *w);
-int far customizeMenus(window *w);
-int far customizeScreen(window *w);
-int far currentPattern(window *w);
-int far useQuarterTone(window *w);
-int far useHalfTone(window *w);
-int far useBlank(window *w);
-int far askPattern(window *w);
+int far pickBackground(void);
+int far pickSecondBackground(void);
+int far pickBreakpointBackground(void);
+int far pickText(void);
+int far pickTitleText(void);
+int far pickSourceText(void);
+int far pickMarkedText(void);
+int far pickFrame(void);
+int far pickSelectedText(void);
+int far pickDefaultText(void);
+int far pickSymbol(void);
+int far pickLetter(void);
+int far pickBar(void);
+int far pickFieldText(void);
+int far pickInputBackground(void);
+int far pickBarBackground(void);
+int far pickButtonBackground(void);
+int far customizeText(void);
+int far customizeData(void);
+int far customizeCode(void);
+int far customizeOther(void);
+int far customizeWindows(void);
+int far customizeDialogs(void);
+int far customizeMenus(void);
+int far customizeScreen(void);
+int far currentPattern(void);
+int far useQuarterTone(void);
+int far useHalfTone(void);
+int far useBlank(void);
+int far askPattern(void);
 
 struct hints mainHints = { 0, altKeys, 0, 0 };
 
-extern menuItem dataItems[], dataMonoItems[], codeItems[], codeMonoItems[], textItems[], textMonoItems[], dialogItems[],
+extern menuItem dataItems[], dataMonoItems[], codeItems[], codeMonoItems[], textWindowItems[], textMonoItems[], dialogItems[],
 	dialogMonoItems[], menuItems[], menuMonoItems[], kindItems[], patternItems[], screenItems[], screenMonoItems[], customItems[];
 
 /* the two texts that Turbo Profiler has other words for */
@@ -116,8 +116,8 @@ menuItem codeMonoItems[] = {
 	{ "Scroll bar", 'r', PICKS(pickBar) },
 	{ 0 }
 };
-static menu textMenu = { textItems };
-menuItem textItems[] = {
+static menu textMenu = { textWindowItems };
+menuItem textWindowItems[] = {
 	{ "Window background", 'W', PICKS(pickBackground) },
 #ifdef PROFILER
 	{ "Selected text background", 'S', PICKS_LINE(pickSecondBackground) },
@@ -263,20 +263,20 @@ typedef void (far *drawing)(void);
 
 static colourSet *colours;		/* the set that is being changed */
 static window *frameExample;		/* as a window looks while it is moved */
-char noMenuExample;			/* 1 while examples of windows show; nothing looks at it */
+char inWindowsMenu;			/* 1 while the menu "Windows" or its examples show; nothing looks at it */
 static window *lowerExample;		/* the two windows */
 static drawing showExample;		/* draws the examples again after a change */
 static window *menuExample;
 static window *dialogSample;
 static window *firstExample;
 
-/* bug: ARRANGE is a function with a parameter, but no caller gives one, so nothing shows it */
-window *openExample(char *title, char column, char row, void (far *arrange)(window *w), int width, int height, int kind,
-	char set)
+/* ARRANGE is 0 in all calls */
+window *openExample(char *title, int column, int row, void (far *arrange)(window *w), int width, register int height, int kind,
+	int set)
 {
 	rectangle r;
 	static windowType type = { 0, 0, WB_SINGLE };
-	window *w;
+	register window *w;
 
 	r.left = column;
 	r.top = row;
@@ -304,7 +304,7 @@ static int near pascal reversed(int colour)
 	return colour;
 }
 
-static void near pascal frameExampleAs(window *w, int current)
+static void near pascal frameExampleAs(register window *w, register int current)
 {
 	window *front = frontWindow;
 
@@ -405,12 +405,12 @@ void far showOtherExample(void)
 
 void far showLastLine(void)
 {
-	showHints(shiftKeys() & SHIFT_ALL);
+	((void (far *)(char))showHints)(shiftKeys() & SHIFT_ALL);	/* match: Borland had a declaration with a char here */
 	if (hintHeld == 2)
 		pressHint(16, 1);
 }
 
-static void near pascal fillBox(window *w, rectangle *r, char colour)
+static void near pascal fillBox(register window *w, register rectangle *r, int colour)
 {
 	w->attribute = colour;
 	placePane(w, r);
@@ -418,7 +418,7 @@ static void near pascal fillBox(window *w, rectangle *r, char colour)
 }
 
 /* the place of a button is counted from the window's frame here, not from its inside */
-static void near pascal shadowUnder(window *w, rectangle *button)
+static void near pascal shadowUnder(register window *w, register rectangle *button)
 {
 	rectangle r = *button;
 
@@ -440,7 +440,7 @@ static void near pascal putBrackets(int width)
 }
 
 /* the scroll bar of a list or an input line. FIELD is the number of its background in colourSet */
-static void near pascal drawListBar(rectangle *area, int field)
+static void near pascal drawListBar(register rectangle *area, register int field)
 {
 	rectangle bar;
 	place at;
@@ -641,25 +641,25 @@ void far showMovedFrame(void)
 	fillWords(row = newZeroed(81), CELL(colour, 0xC4), 41);
 	fillWords(column = newZeroed(81), CELL(colour, 0xB3), 41);
 	FIRST(&part) = LAST(&part) = FIRST(&r);
-	part.right = part.right + widthOf(&r) - 2;
+	part.right = widthOf(&r) + part.right - 2;
 	part.bottom = part.top;
 	cellToScreen(CELL(colour, 0xDA), (place *)&part);
 	part.left++;
 	toScreen(row, &part);
-	part.bottom = part.top = part.top + heightOf(&r) - 1;
+	part.bottom = part.top = heightOf(&r) + part.top - 1;
 	toScreen(row, &part);
 	part.left--;
 	cellToScreen(CELL(colour, 0xC0), (place *)&part);
 	FIRST(&part) = LAST(&part) = FIRST(&r);
 	part.top++;
-	part.bottom = part.bottom + heightOf(&r) - 2;
+	part.bottom = heightOf(&r) + part.bottom - 2;
 	part.right = part.left;
 	toScreen(column, &part);
-	part.left = part.right = part.right + widthOf(&r) - 1;
+	part.left = part.right = widthOf(&r) + part.right - 1;
 	toScreen(column, &part);
 	part.top--;
 	cellToScreen(CELL(colour, 0xBF), (place *)&part);
-	part.top = part.top + heightOf(&r) - 1;
+	part.top = heightOf(&r) + part.top - 1;
 	cellToScreen(CELL(colour, 0xD9), (place *)&part);
 	dispose(row);
 	dispose(column);
@@ -684,7 +684,7 @@ static char *titles[] = {
 #endif
 };
 
-void far openExamples(int kind)
+void far openExamples(register int kind)
 {
 	colours = &colourSets[kind];
 	firstExample = openExample(titles[kind], 37, 2, 0, 40, 5, W_MODULE, kind);
@@ -757,9 +757,465 @@ int far customizeWindows(void)
 	int answer = 0;
 	int (far *command)();
 
-	noMenuExample = 1;
+	inWindowsMenu = 1;
 	if ((command = pickItem(&kindMenu, 0)) != 0)
 		answer = (*command)();
-	noMenuExample = 0;
+	inWindowsMenu = 0;
 	return answer;
+}
+
+/* the box to pick a colour from: each colour has a cell of 3 characters, and the current one a frame round its cell.
+   The foregrounds stand below each other and the backgrounds side by side. MARKED: PLAIN_SAMPLE draws the cell itself, 1 the frame,
+   and 0 what was there before it, which is the edge of the neighbours' cells */
+#define PLAIN_SAMPLE	(-1)
+#define SAMPLE_WIDTH	3
+#define SAMPLE_ATTRIBUTE	0x0F		/* a frame has white lines */
+#define LAST_SAMPLE	22		/* the column of the last background */
+#define EDGE		0x0E		/* beyond the first and the last background: a foreground of the window's own frame */
+
+#define PUT(c)		*cell = (c); cell++
+#define SAMPLE_AT	((char far *)(cells + at.row * width + at.column))
+
+static void far drawSample(window *w, int foreground, int background, int marked)
+{
+	place at;
+
+	at.row = foreground + 1;
+	at.column = background * SAMPLE_WIDTH + 1;
+	if (marked == PLAIN_SAMPLE) {
+		char colour;
+
+		colour = (char)foreground | (char)background << 4;
+		w->attribute = colour;
+		putText(w, &at, " * ");
+	} else {
+		int width, height;
+		int far *cells;
+		char far *cell;
+		char attribute;
+
+		width = widthOf(&w->frame);
+		height = insideHeight(w);
+		cells = areaAt(w->image);
+
+		cell = SAMPLE_AT;
+		PUT(marked ? 0xDA : ' ');
+		*cell = marked ? *cell | 0xF : *cell & (0xF0 | (at.column == 1 ? EDGE : foreground - 1));
+		cell++;
+		attribute = marked ? cell[1] | 0xF : cell[1] & (0xF0 | foreground - 1);
+		PUT(marked ? 0xC4 : ' ');
+		PUT(attribute);
+		PUT(marked ? 0xC4 : at.row == 1 ? ' ' : '*');
+		PUT(attribute);
+		PUT(marked ? 0xC4 : ' ');
+		PUT(attribute);
+		PUT(marked ? 0xBF : ' ');
+		*cell = marked ? *cell | 0xF : *cell & (0xF0 | (at.column == LAST_SAMPLE ? EDGE : foreground - 1));
+
+		at.row++;
+		cell = SAMPLE_AT;
+		*cell = marked ? 0xB3 : ' ';
+		cell[1] = marked ? cell[1] | 0xF : cell[1] & (0xF0 | (at.column == 1 ? EDGE : foreground));
+		cell[8] = marked ? 0xB3 : ' ';
+		cell[9] = marked ? cell[9] | 0xF : cell[9] & (0xF0 | (at.column == LAST_SAMPLE ? EDGE : foreground));
+
+		at.row++;
+		cell = SAMPLE_AT;
+		PUT(marked ? 0xC0 : ' ');
+		*cell = marked ? *cell | 0xF : *cell & (0xF0 | (at.column == 1 ? EDGE : foreground + 1));
+		cell++;
+		attribute = marked ? cell[1] | 0xF : cell[1] & (0xF0 | foreground + 1);
+		PUT(marked ? 0xC4 : ' ');
+		PUT(attribute);
+		PUT(marked ? 0xC4 : at.row == 18 || height == 3 ? ' ' : '*');
+		PUT(attribute);
+		PUT(marked ? 0xC4 : ' ');
+		PUT(attribute);
+		PUT(marked ? 0xD9 : ' ');
+		*cell = marked ? *cell | 0xF : *cell & (0xF0 | (at.column == LAST_SAMPLE ? EDGE : foreground + 1));
+	}
+}
+
+static windowType pickType = { 0, KIND_TEXT, WB_SINGLE };
+
+static hint pickHints[] = {
+	{ "\x18\x19\x1A\x1B", "move ", 0 },
+	{ "\x11\xC4\xD9", "select ", K_ENTER },
+	{ "Esc", "cancel ", K_ESC },
+	{ 0 }
+};
+
+/* pick the value of *COLOUR: a foreground, a background or, with BOTH, a whole attribute. DRAW shows the examples again
+   each time that another one becomes the current one */
+int far pickColour(unsigned char *colour, drawing draw, int isForeground, int both)
+{
+	hintTable oldHints;
+	unsigned char old;
+	int foreground, background;
+	window *w, *oldDialog;
+	rectangle r;
+	place at;
+
+	old = *colour;
+	mainHints.plain = pickHints;
+	oldHints = setHints(&mainHints);
+	callDrawing(draw);
+	updateHints();
+	showLastLine();
+	getPlace(&at);
+	r.left = r.right = at.column;
+	r.top = r.bottom = at.row + 1;
+	r.right = r.right + (isForeground && !both ? 6 : 27);
+	r.bottom = r.bottom + (isForeground || both ? 19 : 4);
+	if ((w = buildWindow(&r, &pickType)) != 0) {
+		oldDialog = dialogWindow;
+		dialogWindow = w;
+		for (background = 0; background < (isForeground && !both ? 1 : 8); background++)
+			for (foreground = 0; foreground < (isForeground || both ? 16 : 1); foreground++)
+				drawSample(w, foreground, background, PLAIN_SAMPLE);
+		/* bug: with BOTH the foreground is not separated from the background; an attribute like 70h draws the frame outside the box (read) */
+		foreground = isForeground || both ? *colour : 0;
+		background = isForeground && !both ? 0 : *colour >> 4;
+		at.row = w->frame.top + foreground + 2;		/* nothing uses it */
+		at.column = w->frame.left + background * SAMPLE_WIDTH + 3;
+		setPointer(0xF);
+		for (;;) {
+			int key;
+			int column;
+
+			drawSample(w, foreground, background, 1);
+			showWindow(w);
+			key = waitPaneKey(w);
+			drawSample(w, foreground, background, 0);
+			if (key & K_MOUSE) {
+				if (isForeground || both) {
+					foreground = (key & 0xFF) - 1;
+					clamp(&foreground, 0, 15);
+				}
+				if (!isForeground || both)
+					if ((column = (key & ~K_MOUSE) >> 8) > 0) {
+						background = (column - 1) / SAMPLE_WIDTH;
+						clamp(&background, 0, 7);
+					}
+			} else
+				switch (key) {
+				case K_HOME:
+					if (!isForeground || both)
+						background = 0;
+					break;
+				case K_END:
+					if (!isForeground || both)
+						background = 7;
+					break;
+				case K_PGUP:
+					if (isForeground || both)
+						foreground = 0;
+					break;
+				case K_PGDN:
+					if (isForeground || both)
+						foreground = 15;
+					break;
+				case K_LEFT:
+					if (!isForeground || both)
+						if (--background < 0)
+							background = 7;
+					break;
+				case K_RIGHT:
+					if (!isForeground || both)
+						if (++background > 7)
+							background = 0;
+					break;
+				case K_UP:
+					if (isForeground || both)
+						if (--foreground < 0)
+							foreground = 15;
+					break;
+				case K_DOWN:
+					if (isForeground || both)
+						if (++foreground > 15)
+							foreground = 0;
+					break;
+				case K_ESC:
+					*colour = old;
+				case K_ENTER:
+				case K_RIGHT_CLICK:
+					setHints(oldHints);
+					disposeWindow(w);
+					dialogWindow = oldDialog;
+					setPointer(0);
+					callDrawing(draw);
+					goto done;
+				default:
+					shortBeep();
+				case K_CLICK:
+					;
+				}
+			if (both)
+				*colour = foreground | background << 4;
+			else
+				*colour = isForeground ? foreground : background << 4;
+			callDrawing(draw);
+		}
+	}
+done:
+	return 1;
+}
+
+static void far pick(register unsigned char *colour, register int isForeground)
+{
+	pickColour(colour, showExample, isForeground, paletteInUse == PALETTE_MONO || paletteInUse == PALETTE_GREY ? 1 : 0);
+}
+
+int far pickBackground(void)
+{
+	pick(&colours->background, 0);
+	return 0;
+}
+
+int far pickSecondBackground(void)
+{
+	pick(&colours->background2, 0);
+	return 0;
+}
+
+#ifndef PROFILER
+int far pickBreakpointBackground(void)
+{
+	pick(&colours->breakpointBackground, 0);
+	return 0;
+}
+#endif
+
+int far pickText(void)
+{
+	pick(&colours->text, 1);
+	return 0;
+}
+
+int far pickTitleText(void)
+{
+	pick(&colours->titleText, 1);
+	if (colours->flat)
+		colours->text = colours->titleText;
+	return 0;
+}
+
+int far pickSourceText(void)
+{
+	pick(&colours->sourceText, 1);
+	return 0;
+}
+
+int far pickMarkedText(void)
+{
+	pick(&colours->markedText, 1);
+	return 0;
+}
+
+int far pickFrame(void)
+{
+	pick(&colours->frame, 1);
+	return 0;
+}
+
+int far pickSelectedText(void)
+{
+	pick(&colours->selectedText, 1);
+	if (colours->flat)
+		colours->arrowText = colours->selectedText & 0xF ? 0x70 : 7;
+	return 0;
+}
+
+int far pickDefaultText(void)
+{
+	pick(&colours->defaultText, 1);
+	return 0;
+}
+
+int far pickSymbol(void)
+{
+	pick(&colours->symbol, 1);
+	return 0;
+}
+
+int far pickLetter(void)
+{
+	pick(&colours->letterText, 1);
+	return 0;
+}
+
+int far pickBar(void)
+{
+	pick(&colours->bar, 1);
+	return 0;
+}
+
+int far pickFieldText(void)
+{
+	pick(&colours->fieldText, 1);
+	return 0;
+}
+
+int far pickInputBackground(void)
+{
+	pick(&colours->inputBackground, 0);
+	return 0;
+}
+
+int far pickBarBackground(void)
+{
+	pick(&colours->barBackground, 0);
+	return 0;
+}
+
+int far pickButtonBackground(void)
+{
+	pick(&colours->buttonBackground, 0);
+	if (!colours->flat)
+		colours->arrowText = colours->buttonBackground >> 4;
+	return 0;
+}
+
+/* ---- the commands of the menus "Customize" and "Windows" */
+int far customizeText(void)
+{
+	int (far *command)();
+
+	openExamples(KIND_TEXT);
+	callDrawing(showExample = showTextExample);
+	if ((command = pickItem(colours->flat ? &textMonoMenu : &textMenu, 0)) != 0)
+		(*command)();
+	callDrawing(showExample);
+	workingPalette[KIND_TEXT] = *colours;
+	closeExamples();
+	return 0;
+}
+
+int far customizeData(void)
+{
+	int (far *command)();
+
+	openExamples(KIND_DATA);
+	callDrawing(showExample = showDataExample);
+	if ((command = pickItem(colours->flat ? &dataMonoMenu : &dataMenu, 0)) != 0)
+		(*command)();
+	workingPalette[KIND_DATA] = *colours;
+	closeExamples();
+	return 0;
+}
+
+int far customizeCode(void)
+{
+	int (far *command)();
+
+	openExamples(KIND_CODE);
+	callDrawing(showExample = showCodeExample);
+	if ((command = pickItem(colours->flat ? &codeMonoMenu : &codeMenu, 0)) != 0)
+		(*command)();
+	workingPalette[KIND_CODE] = *colours;
+	closeExamples();
+	return 0;
+}
+
+#ifndef PROFILER
+int far customizeOther(void)
+{
+	int (far *command)();
+
+	openExamples(KIND_OTHER);
+	callDrawing(showExample = showOtherExample);
+	if ((command = pickItem(colours->flat ? &dataMonoMenu : &dataMenu, 0)) != 0)
+		(*command)();
+	workingPalette[KIND_OTHER] = *colours;
+	closeExamples();
+	return 0;
+}
+#endif
+
+int far customizeDialogs(void)
+{
+	int (far *command)();
+
+	showExample = showDialogExample;
+	openDialogExample();
+	if ((command = pickItem(colours->flat ? &dialogMonoMenu : &dialogMenu, 0)) != 0)
+		(*command)();
+	workingPalette[KIND_DIALOG] = *colours;
+	closeDialogExample();
+	return 0;
+}
+
+int far customizeMenus(void)
+{
+	int (far *command)();
+
+	showExample = showMenuExample;
+	openMenuExample();
+	if ((command = pickItem(colours->flat ? &menuMonoMenu : &menuMenu, 0)) != 0)
+		(*command)();
+	workingPalette[KIND_MENU] = *colours;
+	closeMenuExample();
+	return 0;
+}
+
+int far customizeScreen(void)
+{
+	int (far *command)();
+
+	showExample = showScreenExample;
+	colours = colourSets;
+	showScreenExample();
+	if ((command = pickItem(colours->flat ? &screenMonoMenu : &screenMenu, 0)) != 0)
+		(*command)();
+	workingPalette[KIND_SCREEN] = *colours;
+	closeFrameExample();
+	redrawMenus();
+	return 0;
+}
+
+/* ---- the pattern of the desktop. The item that fits it is the one to begin with */
+int far currentPattern(void)
+{
+	switch (desktopCharacter) {
+	case 0xB0:
+		return 0;
+	case 0xB1:
+		return 1;
+	case ' ':
+		return 2;
+	default:
+		return 3;
+	}
+}
+
+int far useQuarterTone(void)
+{
+	desktopCharacter = 0xB0;
+	redrawMenus();
+	return 1;
+}
+
+int far useHalfTone(void)
+{
+	desktopCharacter = 0xB1;
+	redrawMenus();
+	return 1;
+}
+
+int far useBlank(void)
+{
+	desktopCharacter = ' ';
+	redrawMenus();
+	return 1;
+}
+
+int far askPattern(void)
+{
+	int key;
+
+	if ((key = askForKey(&messages[PRESS_PATTERN])) != K_ESC && (key &= 0xFF) != 0) {
+		desktopCharacter = key;
+		redrawMenus();
+	}
+	return 1;
 }

@@ -1,9 +1,11 @@
 /* target: ovr150 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr151 */
-/* NAMING.C: which variable a name means, for expressions and for the lists of variables.
+/* NAMING.C: which variable a name means where the program stands, for expressions and for the lists of variables. findNamed() and
+   findAnywhereName() are the ways in; findVisible() looks only where the function at an address can see.
 
-   One source for two overlays: the tables of ovr150 lie between texts of ovr151 (the name of the file is not known) */
+   The file makes two overlays, NAMING_TEXT and NAMING2_TEXT, whose functions alternate here. That it is one source is shown by
+   its data: tables of the first lie between texts of the second */
 #include "MENUS.H"
 #include "EXPR.H"
 #include "PASUNITS.H"
@@ -14,28 +16,29 @@
 
 char returnValue[10];
 
-/* ---- ovr150: finds the variable that a name means where the program stands; numbers as long doubles */
+/* ---- the first overlay: finds the variable that a name means; numbers as long doubles */
 
-/* the N records of the data table from FIRST on, or as many as there are */
-void far pascal copyData(void *to, register int first, register int n)
+/* copy N bytes of the symbol table's data, from number FIRST on, or as many as there are */
+void far pascal readTableDataBytes(void *to, register int first, register int n)
 {
 	if ((unsigned)(first + n) > headerOfSymbols.dataCount + 1)
 		n = headerOfSymbols.dataCount + 1 - first;
 	farMemmove(to, recordAt(first, T_DATA), n);
 }
 
-/* CLASS is a TC_ */
+/* is CLASS, a TC_, one whose values are numbers? */
 int far pascal isNumber(register int class)
 {
 	return class == TC_INTEGER || class == TC_REAL || class == TC_CHOICE;
 }
 
 /* how many symbols of MODULE have an address */
-unsigned far pascal addressSymbols(register int module)
+unsigned far pascal countWithAddress(register int module)
 {
 	return *(symbolTable->moduleSymbols + module - 1) ? (*(symbolTable->moduleSymbols + module - 1))->byAddress : 0;
 }
 
+/* how many symbols with an address all units of a Turbo Pascal program have */
 int far unitCount(void)
 {
 	register int n = 0;
@@ -46,7 +49,7 @@ int far unitCount(void)
 }
 
 #pragma codeseg NAMING2_TEXT
-/* ---- ovr151: which symbol a name means, when the program stands in some place; entries of the lists of variables */
+/* ---- the second overlay: entries of the lists of variables, and the choice between several symbols */
 
 /* the first value of a TYPE that can number an array or a set, and how many there are; 0 if it cannot */
 int far pascal rangeValues(int type, register long *first, register long *count)
@@ -127,7 +130,7 @@ char *otherThisNames[] = { "SELF", "THIS" };
 char *thisNames[] = { "self", "this" };
 
 #pragma codeseg
-/* ---- ovr150 goes on */
+/* ---- the first overlay goes on */
 /* the symbol "this" or "self" among COUNT symbols from NUMBER on, or 0 */
 symbol far * far pascal findThis(register int number, register int count)
 {
@@ -156,9 +159,9 @@ symbol far * far pascal findThis(register int number, register int count)
 	return 0;
 }
 
-/* the symbol NAME that the function at AT can see: in its blocks from the inside out, then among the members of its
-   class. Gives back the type or UNKNOWN_TYPE; the address in AT, and the scope if the symbol is on the stack.
-   CLASS is 0 for a variable, or SC_TYPEDEF or SC_TAG */
+/* find the symbol NAME that the function at AT can see: in its blocks from the inside out, then among the members of its
+   class. The result is its type or UNKNOWN_TYPE. AT gets its address, and SCOPEFOUND its scope if it is on the stack.
+   CLASS is 0 for a variable, or SC_TYPEDEF or SC_TAG; SEGMENT is the one that AT is in, or 0 */
 int far pascal findVisible(register address *at, int *flags, char *name, int *scopeFound, char class, segmentRecord far *segment)
 {
 	unsigned last;
@@ -295,15 +298,16 @@ int far pascal findVisible(register address *at, int *flags, char *name, int *sc
 	return UNKNOWN_TYPE;
 }
 
-/* a value of the type ID is one number or word, without parts */
+/* is a value of the type ID, a TID_, one number or word without parts? */
 int far pascal isElementaryValue(unsigned char id)
 {
 	return id >= TID_SCHAR && id <= TID_BCD || id == TID_ENUM || id == TID_TYPEDEF || id == TID_BOOL || id == TID_PWORD
 		|| id == TID_TBYTE || id == TID_NEAR386 || id == TID_FAR386 || id == TID_WORD_BOOL || id == TID_LONG_BOOL;
 }
 
-/* the symbol NAME: if INSCOPE what can be seen from AT, then the current module, the units, the global symbols, and if
-   EVERYWHERE the other modules. Its type or UNKNOWN_TYPE. SCOPEFOUND is -1 for a symbol of a module on the stack */
+/* find the symbol NAME: if INSCOPE among what can be seen from AT, then in the current module, the units, the global symbols, and
+   if EVERYWHERE in the other modules. The result is its type or UNKNOWN_TYPE, and AT gets its address. SCOPEFOUND is -1 for a
+   symbol of a module that is on the stack */
 static int near pascal lookUpVariable(register address *at, int *flags, register char *name, int *scopeFound, char everywhere, int inScope)
 {
 	int type;
@@ -387,6 +391,7 @@ found:
 	return type;
 }
 
+/* the two ways in: first what can be seen from AT, or without that */
 int far pascal findNamed(address *at, int *flags, register char *name, register int *scopeFound, char everywhere)
 {
 	return lookUpVariable(at, flags, name, scopeFound, everywhere, 1);
@@ -421,7 +426,7 @@ void far pascal numberToDoubleValue(register void *x, register int id)
 	extendedToDouble(&number, x);
 }
 
-/* the BP of the latest call of the function to which SCOPE belongs, or 0 */
+/* the BP of the latest call of the function to which scope NUMBER belongs, or 0 */
 unsigned far pascal frameForScope(int number)
 {
 	pairs *calls;
@@ -445,7 +450,7 @@ unsigned far pascal frameForScope(int number)
 	return 0;
 }
 
-/* the program stands in the function that begins as SCOPE does */
+/* does the program stand in the function that begins where scope NUMBER does? */
 int far pascal inCurrentScope(register int number)
 {
 	address at;
@@ -455,8 +460,8 @@ int far pascal inCurrentScope(register int number)
 }
 
 #pragma codeseg NAMING2_TEXT
-/* ---- ovr151 goes on */
-/* TYPE is a number, a pointer, a choice or a string */
+/* ---- the second overlay goes on */
+/* is TYPE a number, a pointer, a choice or a string? */
 int far pascal isScalarType(register int type)
 {
 	char id;
@@ -476,7 +481,7 @@ int far pascal assignValueRefresh(address *at, int type, char *text, int registe
 	return result;
 }
 
-/* the type of the symbol NAME of the class CLASS that can be seen from AT, or UNKNOWN_TYPE */
+/* the type of the symbol NAME of the class CLASS, an SC_, that can be seen from AT; or 0 */
 static int near pascal classInScope(char *name, register address *at, int class)
 {
 	int scope;
@@ -492,17 +497,19 @@ static int near pascal classInScope(char *name, register address *at, int class)
 	return 0;
 }
 
+/* the type with the tag NAME that can be seen from AT, or 0 */
 int far pascal lookByTagName(register char *name, register address *at)
 {
 	return classInScope(name, at, SC_TAG);
 }
 
+/* the same for a typedef */
 int far pascal lookForTypeName(register char *name, register address *at)
 {
 	return classInScope(name, at, SC_TYPEDEF);
 }
 
-typedef char * (far *lineSource)(int n, void far *context);	/* as pickFromList() wants them. These two ignore CONTEXT */
+typedef char * (far *lineSource)(int n, void far *context);	/* as pickFromList() wants it; matchName() ignores CONTEXT */
 
 /* the name of the Nth match, for the list to choose from */
 char * far matchName(register int n)
@@ -513,7 +520,8 @@ char * far matchName(register int n)
 	return scratch;
 }
 
-/* let the user choose, when there are several matches; its address, and its type or UNKNOWN_TYPE */
+/* take the only symbol in matchingNames, or let the user choose one of several. The result is its type or UNKNOWN_TYPE, and TO
+   gets its address */
 int far pascal chooseMatchSymbol(address *to, int *flags)
 {
 	register int number = 0;
@@ -522,7 +530,7 @@ int far pascal chooseMatchSymbol(address *to, int *flags)
 	if (listCount(matchingNames) == 1)
 		number = (int)listItem(matchingNames, 1);
 	else if (expressionError != ERROR_SILENT) {
-		if (mayQuestion && (number = pickFromList(&headings[PICK_SYMBOL], (lineSource)matchName, 0, (lineCounter)matchCount, 0, 0, 0)) != 0) {
+		if (mayShowList && (number = pickFromList(&headings[PICK_SYMBOL], (lineSource)matchName, 0, (lineCounter)matchCount, 0, 0, 0)) != 0) {
 			askedOnce = 1;
 			number = (int)listItem(matchingNames, number);
 		} else
@@ -549,6 +557,7 @@ int far pascal inspectEntry(int n, register pairs *l)
 	return 0;
 }
 
+/* assign a new value, which the user types, to the Nth entry of L */
 int far pascal changeEntryValue(int n, register pairs *l)
 {
 	register value *v;
@@ -558,7 +567,8 @@ int far pascal changeEntryValue(int n, register pairs *l)
 	return 0;
 }
 
-int far pascal itemValue(int n, pairs *l, address *to, register int *type)
+/* the address and the type of the Nth entry of L; 0 when there is none */
+int far pascal entryPlaceAndType(int n, pairs *l, address *to, register int *type)
 {
 	register value *v;
 
@@ -570,7 +580,7 @@ int far pascal itemValue(int n, pairs *l, address *to, register int *type)
 	return 0;
 }
 
-/* the type of the object whose member function runs in SCOPE, and its address in AT; UNKNOWN_TYPE if there is none */
+/* the type of the object whose member function scope NUMBER belongs to, or UNKNOWN_TYPE; AT gets the address of the object */
 int far pascal typeOfObject(register address *at, int number)
 {
 	scope far *s;

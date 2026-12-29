@@ -33,8 +33,8 @@ _biosKey	150A:024B	provisional
 _biosModeControl	DS:26C0	provisional
 _biosSaveTable	DS:26C8	provisional
 _biostime	0000:1641	provisional
-_blockPages	DS:4678	provisional
 _blockAddress	DS:467A	provisional
+_blockPages	DS:4678	provisional
 _borders	DS:2318	provisional
 _bottomLeftCorner	DS:2312	provisional
 _bottomRightCorner	DS:2314	provisional
@@ -75,6 +75,7 @@ _cursorOff	06E8:00AB	provisional
 _cursorPosition	DS:4390	provisional
 _cursorShown	DS:2200	provisional
 _cursorVisible	DS:438E	provisional
+_debuggerVectors	DS:46C6	provisional
 _delayed	DS:43A3	provisional
 _depthTotal	DS:4500	provisional
 _desktopCharacter	DS:27DE	provisional
@@ -96,7 +97,6 @@ _drawWindow	11AF:1F93	provisional
 _dropMouseEvents	0E7C:0546	provisional
 _dropNumberedCalls	14B1:0351	provisional
 _dropPalettes	10AB:0240	provisional
-_debuggerVectors	DS:46C6	provisional
 _editor	DS:2AA3	provisional
 _egaPlanes	DS:45A0	provisional
 _emptyPane	DS:27B6	provisional

@@ -207,7 +207,7 @@ int far pascal selectedVariable(register window *w, address *at, int *type)
 			if (symbolAndAddressType(at, n, v->module, type))
 				return 1;
 		} else
-			return itemValue(n - v->statics, v->stack, at, type);
+			return entryPlaceAndType(n - v->statics, v->stack, at, type);
 	}
 	return 0;
 }
@@ -422,7 +422,7 @@ void far pascal showLocalsAt(register window *w, address *at, unsigned bp, char 
 	v->scope = 0;
 	emptyPairList(v->stack);
 	if (v->module) {
-		v->statics = addressSymbols(v->module);
+		v->statics = countWithAddress(v->module);
 		if (v->shown != SHOW_MODULE && (v->scope = innerScopeOf(at)) != 0)
 			localsOfFunction(v->stack, v->scope, bp);
 	}

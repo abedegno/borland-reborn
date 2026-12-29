@@ -1,10 +1,11 @@
 /* target: ovr143 */
 /* tprof: ovr091 */
 /* opts: -mm -O -d -Y -Z */
-/* NAMELIST.C: all names of the symbol table that begin with what was typed */
+/* NAMELIST.C: all names of the symbol table that begin with what was typed, for the list that completes a name */
 #include "SYMBOLS.H"
 #include "SYMLOAD.H"
 
+/* for findSorted(): the order of PREFIX and the beginning of name *NUMBER */
 int far pascal comparePrefix(register char *prefix, unsigned far *number)
 {
 	int result;
@@ -92,6 +93,7 @@ list * far namesBeginning(register char *with)
 	return l;
 }
 
+/* how many symbols the last search has found, for the list to choose from */
 int far matchCount(void)
 {
 	return listCount(matchingNames);

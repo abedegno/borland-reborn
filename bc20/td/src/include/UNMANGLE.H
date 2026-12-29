@@ -1,4 +1,4 @@
-/* UNMANGLE.H: C++ names in readable form (UNMANGLE.C, ovr072) */
+/* UNMANGLE.H: C++ names in readable form (UNMANGLE.C) */
 #ifndef UNMANGLE_H
 #define UNMANGLE_H
 
