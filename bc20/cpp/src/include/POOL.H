@@ -57,6 +57,12 @@
 #define TYPE_SC(r,o) (*(signed char far *)MK_FP(TYPE_POOL,(r)+(o)))
 #define TYPE_UL(r,o) (*(unsigned long far *)MK_FP(TYPE_POOL,(r)+(o)))
 #define TYPE_W(r,o) (*(unsigned int far *)MK_FP(TYPE_POOL,(r)+(o)))
+/* The underlying integer type of enum type t. */
+#ifdef TC101
+#define ENUM_BASE_TYPE(t) TYPE_W(t,TYPE_ENUM_BASE)
+#else
+#define ENUM_BASE_TYPE(t) TAG_W(TYPE_W(t,TYPE_TAG_BODY),TAG_ENUM_BASE)
+#endif
 /* accessors for the code generator, output and lexer pools (unify.py) */
 #define CNODE_W(r,o) (*(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,(r)+(o)))
 #define CONS_W(r,o) (*(unsigned int far *)MK_FP(CONS_CELL_POOL_SEG,(r)+(o)))

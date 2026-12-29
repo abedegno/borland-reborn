@@ -16,8 +16,13 @@
 #define EXPR_VALUE      0x0A   /* a constant node's long value, at the same offset */
 #define EXPR_RIGHT      0x0C   /* right operand (a node) */
 /* type (TYPE_x) */
+#ifdef TC101                   /* 1.01: word aligned, and the kind comes second */
+#define TYPE_KIND       0x02   /* kind */
+#define TYPE_TARGET     0x08   /* pointed-to or element type (a TYPE_POOL record) */
+#else
 #define TYPE_KIND       0x00   /* kind */
 #define TYPE_TARGET     0x07   /* pointed-to or element type (a TYPE_POOL record) */
+#endif
 /* EXPR_x records: (EXPR_POOL_SEG): expression node, 0x1A bytes (EXPRPOOL.C
    ALLOC_EXPR_NODE). Prefix EXPR_. */
 #define EXPR_QUAL_FLAGS              0x04   /* operand qualifier/storage flags (1 const, 2 volatile, 4, 0x10) */
@@ -42,20 +47,29 @@
    items 4 bytes lower: 3 target, return type or size, 5 params or based-pointer name, 7
    qualifier or call convention, 8 flags, 9 array flag. Names for the C layout start
    TYPE_C_. Prefix TYPE_. */
+/* Turbo C++ 1.01 (TC101): the same record compiled with word alignment, with the debug id
+   first; it has no tag bodies (an enum's base type and a class's size are in the record). */
+#ifdef TC101
+#define TYPE_DEBUG_ID                0x00   /* debug type id, in the record of every kind */
+#define TYPE_ATTRS                   0x04   /* attribute byte: 1 const, 2 volatile, 4/8/0x10 class has ctor/dtor/assign, 0x20 reference, 0x40 far array */
+#define TYPE_MEMBER_CLASS            0x06   /* class a member function, or a member pointer's target, belongs to */
+#define TYPE_ENUM_BASE               0x0A   /* enum: its underlying integer type (1.01 has no tag bodies) */
+#define TYPE_STRUCT_SIZE             0x0A   /* struct/union: its size, right in the record that TYPE_UNQUALIFIED names */
+#define TYPE_ARRAY_COUNT             0x0A   /* array element count (long) */
+#define TYPE_PARAMS                  0x0A   /* function parameter list (FORMAL/SYM2 records) */
+#define TYPE_PTR_BASE                0x0A   /* based pointer's base name */
+#define TYPE_UNQUALIFIED             0x0C   /* struct/union: the same type without const and volatile */
+#define TYPE_CALL_CONV               0x0C   /* function calling-convention byte */
+#define TYPE_PTR_WORD_B              0x0C   /* pointer: compared when interning (INTERN_QUALIFIED_TYPE); purpose not shown */
+#define TYPE_FUNC_FLAGS              0x0D   /* function flags: 1 far, 4 ellipsis, 8 no prototype, 0x40 near */
+#define TYPE_DIM_EXPR                0x0E   /* array: dimension expression when the size is not constant */
+#define TYPE_PTR_MODE                0x0E   /* pointer mode: 2 code, 4 data, 3, 0x0B member pointer */
+#else
 #define TYPE_ATTRS                   0x02   /* attribute byte: 1 const, 2 volatile, 4/8/0x10 class has ctor/dtor/assign, 0x20 reference, 0x40 far array */
-#define TYPE_C_SIZE                  0x03   /* size or array extent (C layout) */
-#define TYPE_C_TARGET                0x03   /* pointee or return type (C layout) */
-#define TYPE_FREE_NEXT               0x03   /* next record on the free list of duplicate pointer types */
 #define TYPE_MEMBER_CLASS            0x03   /* class a member function, or a member pointer's target, belongs to */
-#define TYPE_C_PARAMS                0x05   /* C layout: function parameter list (C_PARAM_POOL_SEG) */
-#define TYPE_C_PTR_BASE              0x05   /* based pointer's base name (C layout, a POOL_HASH string) */
 #define TYPE_DEBUG_ID                0x05   /* debug type id of a pointer, array or function type */
 #define TYPE_TAG_BODY                0x05   /* struct/union/enum: its body record (LINK pool) */
-#define TYPE_C_CALL_CONV             0x07   /* calling convention byte of a function (C layout) */
-#define TYPE_C_PTR_QUALS             0x07   /* C layout: pointer cv-qualifier byte (1 const, 2 volatile) */
-#define TYPE_C_FUNC_FLAGS            0x08   /* C layout: function flags (1 far, 4, 8 no prototype); near pointer segment mode */
 #define TYPE_ARRAY_COUNT             0x09   /* array element count (long) */
-#define TYPE_C_BYTE9                 0x09   /* C layout byte 9: array huge flag; struct/union byte */
 #define TYPE_PARAMS                  0x09   /* function parameter list (FORMAL/SYM2 records) */
 #define TYPE_PTR_BASE                0x09   /* based pointer's base name */
 #define TYPE_CALL_CONV               0x0B   /* function calling-convention byte */
@@ -63,6 +77,16 @@
 #define TYPE_DIM_EXPR                0x0D   /* array: dimension expression when the size is not constant */
 #define TYPE_PTR_MODE                0x0D   /* pointer mode: 2 code, 4 data, 3, 0x0B member pointer */
 #define TYPE_PTR_WORD_B              0x0B   /* pointer: word at 0x0B, compared when interning (INTERN_QUALIFIED_TYPE); purpose not shown */
+#endif
+#define TYPE_C_SIZE                  0x03   /* size or array extent (C layout) */
+#define TYPE_C_TARGET                0x03   /* pointee or return type (C layout) */
+#define TYPE_FREE_NEXT               0x03   /* next record on the free list of duplicate pointer types */
+#define TYPE_C_PARAMS                0x05   /* C layout: function parameter list (C_PARAM_POOL_SEG) */
+#define TYPE_C_PTR_BASE              0x05   /* based pointer's base name (C layout, a POOL_HASH string) */
+#define TYPE_C_CALL_CONV             0x07   /* calling convention byte of a function (C layout) */
+#define TYPE_C_PTR_QUALS             0x07   /* C layout: pointer cv-qualifier byte (1 const, 2 volatile) */
+#define TYPE_C_FUNC_FLAGS            0x08   /* C layout: function flags (1 far, 4, 8 no prototype); near pointer segment mode */
+#define TYPE_C_BYTE9                 0x09   /* C layout byte 9: array huge flag; struct/union byte */
 /* SYM_x records: (SYMBOL_POOL_SEG): C++ symbol record (CPPSCOPE.C ALLOC_SYMBOL_ENTRY,
    DECLARE_GLOBAL_SYMBOL, DECLARE_MEMBER_ALIAS; EXTDECL.C SET_FUNCTION_SYMBOL_TYPE): name-
    chain link, name, type, flags, storage class, storage or value, function data. Prefix

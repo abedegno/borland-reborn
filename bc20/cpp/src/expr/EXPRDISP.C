@@ -196,6 +196,14 @@ static unsigned int near pascal RETYPE_IF_VALUE_KEPT(unsigned int expression,uns
     return expression;
 }
 
+/* The lowest stack pointer at which ANALYZE_EXPRESSION goes on.  CPP.EXE: 0x7AEC, not
+   0x8F0C as in BCC. */
+#ifdef TC101
+#define STACK_LIMIT 0x75FC
+#else
+#define STACK_LIMIT 0x7AEC
+#endif
+
 /* ANALYZE_EXPRESSION: analyses expression with wanted type "type" and returns the
    analysed tree (possibly a different node, an error node, or 0 for 0). The case list
    maps each operator to its checker; operators listed with the default are already in
@@ -205,8 +213,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
     unsigned int result,child,child_type;
 
     /* A stack check written in the source (_SP), not the compiler's -N check. */
-    /* CPP.EXE: the stack limit is 0x7AEC, not 0x8F0C. */
-    if(_SP<0x7AEC) REPORT_FATAL(MSG_OUT_MEMORY);
+    if(_SP<STACK_LIMIT) REPORT_FATAL(MSG_OUT_MEMORY);
     if(!expression || ((EXPR_B(expression,EXPR_NODE_FLAGS)&1) && EXPR_W(expression,EXPR_OP)!=EOP_CONST)) return expression;
     /* CPP.EXE: only the cases of operators #if can contain are left; deref, address, ++/--, subscript, members,
        assignments, comma, new/delete, calls, casts to class and temporaries go to the
@@ -273,11 +280,19 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED_257,expression);
             break;
         }
+#ifdef TC101
+        result=MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(child_type));
+#else
         result=MAKE_INT_CONSTANT(SIZE_T_TYPE,
             CPP_TRUNCATE_CONSTANT(TYPE_SIZE(child_type),TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
+#endif
         FREE_EXPR_TREE(expression);
         expression=result;
+#ifdef TC101
+        if(!EXPR_L(expression,EXPR_VALUE)) {
+#else
         if(!TYPE_SIZE(child_type)) {
+#endif
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,expression);
             (void)0; /* match: CPP.EXE was compiled by BC 2.0 directly (no -B). Without
                         this empty statement the direct backend cross-jumps this arm's

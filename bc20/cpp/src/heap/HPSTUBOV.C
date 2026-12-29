@@ -1,5 +1,5 @@
 /* target: HPSTUBOV */
-/* opts: -mm -G -O -Z -p -zCCODE2 */
+/* opts: -mm -G -O -Z -p -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* An empty stub.  BCC.EXE has a
    stub at the same place in the heap (RH_SELF_CALL_AFTER_OVR_CODE, heap/HPSTUBOV.C, after the overlay manager's EMS and extended-memory code), where it calls itself;

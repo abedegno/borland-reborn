@@ -4,6 +4,11 @@
    pass as literals are named. */
 #ifndef MSG_H
 #define MSG_H
+#ifdef TC101
+#include "MSG101.H"
+#else
+#define MSG_FIRST_ERROR 10                  /* the fatal errors come before it */
+#define MSG_FIRST_WARNING 333
 #define MSG_IRREDUCIBLE_EXPRESSION 1        /* Irreducible expression tree */
 #define MSG_REGISTER_ALLOCATION 2           /* Register allocation failure */
 #define MSG_BAD_CALL_INTRINSIC 3            /* Bad call of intrinsic function */
@@ -44,6 +49,7 @@
 #define MSG_MISPLACED_ELSE 38               /* Misplaced else directive */
 #define MSG_MISPLACED_ENDIF 39              /* Misplaced endif directive */
 #define MSG_ENUM_SYNTAX_ERROR 40            /* Enum syntax error */
+#define MSG_UNEXPECTED_END_FILE_41 41       /* Unexpected end of file in comment started on line %d */
 #define MSG_UNEXPECTED_END_FILE_42 42       /* Unexpected end of file in conditional started on line %d */
 #define MSG_EXPRESSION_SYNTAX 43            /* Expression syntax */
 #define MSG_UNABLE_EXECUTE_COMMAND 44       /* Unable to execute command '%s' */
@@ -62,6 +68,7 @@
 #define MSG_NO_FILE_NAME_ENDING 58          /* No file name ending */
 #define MSG_UNABLE_CREATE_TURBOC 59         /* Unable to create turboc.$ln */
 #define MSG_LVALUE_REQUIRED 60              /* Lvalue required */
+#define MSG_TOO_MANY_ERROR 61               /* Too many error or warning messages */
 #define MSG_STATEMENT_MISSING 62            /* %s statement missing ( */
 #define MSG_STATEMENT_MISSING_63 63         /* %s statement missing ) */
 #define MSG_STATEMENT_MISSING_64 64         /* %s statement missing ; */
@@ -101,6 +108,7 @@
 #define MSG_INACCESSIBLE_BECAUSE 103        /* '%s' is inaccessible because also in '%s' */
 #define MSG_EXPRESSION_ARITHMETIC 104       /* Expression of arithmetic type expected */
 #define MSG_ACCESS_DECLARATIONS 105         /* Access declarations cannot grant or reduce access */
+#define MSG_OPERATOR_CANNOT_APPLIED 106     /* Operator cannot be applied to these operand types */
 #define MSG_ARRAY_MUST_HAVE_LEAST 107       /* Array must have at least one element */
 #define MSG_OPERATOR_MUST_RETURN 108        /* operator-> must return a pointer or a class */
 #define MSG_CANNOT_ASSIGN 109               /* Cannot assign '%s' to '%s' */
@@ -204,6 +212,7 @@
 #define MSG_NO_BODY_DEFINED_THIS 215        /* No body defined for this inline function */
 #define MSG_EXPECTED_216 216                /* { expected */
 #define MSG_ATTEMPTING_RETURN 217           /* Attempting to return a reference to local name %s */
+#define MSG_OPEN_PAREN_EXPECTED 218         /* ( expected */
 #define MSG_REFERENCE_MEMBER_NOT 219        /* Reference member '%s' is not initialized */
 #define MSG_COULD_NOT_FIND_MATCH 220        /* Could not find a match for '%s' */
 #define MSG_NO_MATCHING 221                 /* No matching ) */
@@ -343,4 +352,5 @@
 #define MSG_NON_CONST_FUNCTION 390          /* Non-const function %s called for const object */
 #define MSG_NON_VOLATILE_FUNCTION 391       /* Non-volatile function %s called for volatile object */
 #define MSG_ARRAY_VARIABLE_NEAR 392         /* Array variable '%s' is near */
+#endif
 #endif

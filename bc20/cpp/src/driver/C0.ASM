@@ -1,5 +1,4 @@
 ; /* target: C0 */
-; /* opts: /ml */
 ;
 ; The start-up code, hand-written assembly. A smaller variant of BCC.EXE's driver/C0.ASM (same author, same
 ; command-line splitting, same INT dispatch table idea):
@@ -57,7 +56,11 @@ CPP_START:
 		mov	es, dx
 		cli
 		mov	ss, dx
+ifdef TC101
+		mov	sp, 8B40h		; the top of DGROUP
+else
 		mov	sp, 9030h		; the top of DGROUP
+endif
 		sti
 		mov	ax, seg CPP_FAR_DATA	; 000C: the far data segment (forward reference)
 		mov	bx, ax

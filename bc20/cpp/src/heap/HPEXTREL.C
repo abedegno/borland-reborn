@@ -1,5 +1,5 @@
 /* target: HPEXTREL */
-/* opts: -mm -G -O -Z -p -zCCODE2 */
+/* opts: -mm -G -O -Z -p -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* RH_CALL_EXT_RELEASE, source taken unchanged from bcc (bc20/bcc/src/heap/HPEXTREL.C). It was
    first matched as the tail of EXTINIT. Compiler: Borland C++ 2.0, which builds the standard frame

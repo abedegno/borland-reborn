@@ -23,7 +23,9 @@
       probably nothing in CPP.EXE acts on those flags.
    APPLY_OPTION (OPTIONS.C) reads the pass number. A bad option is fatal (BAD_OPTION_EXIT),
    naming "command line" or "configuration file". At the end the warning switches are
-   saved as the defaults each file starts from (SAVE_WARNINGS_AS_DEFAULT). */
+   saved as the defaults each file starts from (SAVE_WARNINGS_AS_DEFAULT).
+   1.01 does step 1 only when step 3 finds no file in the current directory, and in step 5
+   allows only -Yo and -Yo-. */
 #include "CONFIG.H"
 #include "MSG.H"
 /* CPP.EXE's start-up exports a cdecl exit where BCC calls
@@ -32,21 +34,33 @@ extern void far cdecl exit(int);
 
 /* argc/argv: the expanded command line, argv[0] the program name. Returns the argv entry
    after the last argument (the vector's end); main ignores it. */
+#ifdef TC101
+char far * far pascal READ_CONFIG_AND_ARGS(int argc,char far * far *argv)
+#else
 char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *argv)
+#endif
 {
     char far * far *cursor;
     char drive[MAXDRIVE+1];
+#ifndef TC101
     int remaining;
+#endif
     unsigned int size;
     int explicit_config;
     char far *environment;
+#ifndef TC101
     char far *argument;
+#endif
     char token[129];
     char directory[MAXDIR+1];
     char pathname[MAXPATH+1];
     register int handle;
+#ifdef TC101
+    register int remaining;
+#endif
 
     RESET_WARNINGS_TO_DEFAULT();
+#ifndef TC101
     environment=0;
     /* DOS function 30h (get version): AL is the major version. From DOS 3 on, the
        environment block is followed by a word count and the program's full path; walk
@@ -61,9 +75,10 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
         environment+=3;
         FNSPLIT(environment,drive,directory,0,0);
     }
+#endif
     /* CPP.EXE: no precompiled headers, so no TCDEF.SYM lookup: CPP.EXE goes from
        FNSPLIT straight to explicit_config=0. FILE_TEST below is kept although
-       nothing calls it now (it is still in CPP.EXE at). */
+       nothing calls it now (it is still in CPP.EXE; 1.01 does not have it). */
     explicit_config=0;
     remaining=argc-1;
     cursor=argv+1;
@@ -87,10 +102,28 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
             REPORT_ERROR(MSG_COULD_NOT_FIND_FILE,CONFIG_FILE_PATH);
             SHUTDOWN_HEAP_BANKS();
             exit(1);            /* CPP.EXE: cdecl exit */
+#ifdef TC101
+        } else {
+            /* the program's directory, found as 2.0 does at the start of the function */
+            remaining=DOS_CALL_AH(48,0,0)&255;
+            if(remaining>=3) {
+                environment=(char far *)((long)ENVIRONMENT_SEG<<16);
+                while(*environment) {
+                    while(*++environment) ;
+                    ++environment;
+                }
+                environment+=3;
+                FNSPLIT(environment,drive,directory,0,0);
+                FNMERGE(pathname,drive,directory,CONFIG_FILE_PATH,0);
+                handle=RTL_OPEN(pathname,0);
+            }
+        }
+#else
         } else if(environment) {
             FNMERGE(pathname,drive,directory,CONFIG_FILE_PATH,0);
             handle=RTL_OPEN(pathname,0);
         }
+#endif
     }
     /* Read the whole configuration file into a new pool segment (BCC_LINE_SEGMENT),
        put a ^Z (26) after it as end mark and apply its words one by one. */
@@ -120,12 +153,18 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
     }
     while(argc>0) {
         if(**argv=='-') {
+#ifdef TC101
+            if((*argv)[1]!='Y' || (*argv)[2]!='o' || ((*argv)[3]!='-' && (*argv)[3]!=0))
+                BAD_OPTION_EXIT(COMMAND_LINE_TEXT,*argv);
+            OPTION_OVERLAY_CODE=1;
+#else
             argument=*argv+1;
             if(!STRING_COMPARE(argument,OPT_TEXT_YO) || !STRING_COMPARE(argument,OPT_TEXT_YO_OFF))
                 OPTION_OVERLAY_CODE=1;
             else if(STRING_COMPARE(argument,OPT_TEXT_V) && STRING_COMPARE(argument,OPT_TEXT_V_OFF) &&
                     STRING_COMPARE(argument,OPT_TEXT_VI) && STRING_COMPARE(argument,OPT_TEXT_VI_OFF))
                 BAD_OPTION_EXIT(COMMAND_LINE_TEXT,*argv);
+#endif
         }
         ++argv;
         --argc;
@@ -166,12 +205,14 @@ static int near pascal READ_CONFIG_WORD(char far *out)
     return 1;
 }
 
+#ifndef TC101
 /* Returns 1 when path names an existing file. */
 static int near pascal FILE_TEST(char far *path)
 {
     struct ffblk info;
     return FINDFIRST(path,&info,0)==0;
 }
+#endif
 
 /* Reports "Incorrect <where> option: <option>" (first = "command line" or
    "configuration file", second = the option) and exits with status 1. */

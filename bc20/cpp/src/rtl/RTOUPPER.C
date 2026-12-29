@@ -1,4 +1,5 @@
 /* target: RTOUPPER */
+/* compiler: TC201 */
 /* opts: -mm -G -O -Z -r- -p -zCCODE36 */
 /* link: -zCCODE36 gives this file the code segment it shares with the other files of frame 11A6h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
 /* The same file as bcc's src/rtl/RTOUPPER.C. */

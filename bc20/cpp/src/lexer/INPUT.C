@@ -181,7 +181,7 @@ unsigned int far pascal POP_INPUT_CONTEXT(unsigned int quiet)
    arguments, or 0.  token: the offset of the macro text (odd in POOL_F,
    even in POOL_E); its first byte is the parameter count and is skipped.
    The first chunk runs up to the first marker byte. */
-void far pascal PUSH_MACRO_EXPANSION(unsigned int macro,unsigned int arguments,register unsigned int token)
+void far pascal PUSH_MACRO_EXPANSION(unsigned int macro,unsigned int arguments,unsigned int token)
 {
     register unsigned int context;
     unsigned char far *cursor;
@@ -345,8 +345,11 @@ unsigned char far pascal INPUT_REFILL(void)
     do {
         switch(C(CONTEXT_PTR,0)) {
         default:
+#ifndef TC101                   /* 1.01 reads again even when EOF_BUFFER_TEXT is the buffer */
             if(SEGMENT_OF(C(CONTEXT_PTR,6))==DATA_SEGMENT) value=0;
-            else value=RTL_READ(C(CONTEXT_PTR,0),
+            else
+#endif
+            value=RTL_READ(C(CONTEXT_PTR,0),
                        MK_FP(SEGMENT_OF(C(CONTEXT_PTR,6)),C(CONTEXT_PTR,8)),4096);
             if(value>0) {
                 C(CONTEXT_PTR,18)+=C(CONTEXT_PTR,2);
@@ -533,19 +536,24 @@ int far pascal COPY_STRING_LITERAL(signed char quote,EMIT emit,unsigned int diag
    the current file is the one identified by the serial node source the
    file handle (INPUT_ACTIVE) is moved to position, after saving its current
    position in INPUT_FILE_POS.  Otherwise echoing is turned off
-   (INPUT_ACTIVE 0). */
+   (INPUT_ACTIVE 0).  1.01 has no test for a handle that is really a context
+   kind, and does its two seeks also when echoing is off (on handle 0). */
 void far pascal SEEK_ECHO_FILE(unsigned int line,unsigned int source,long position)
 {
     ECHO_NEXT_LINE=line-1;
     if(LEX_FILE_SERIAL_NODE==source) {
         INPUT_ACTIVE=*((unsigned int far *)MK_FP(CONTEXT_SEG,CURRENT_FILE_CONTEXT));
+#ifndef TC101
         if(INPUT_ACTIVE>=200 && INPUT_ACTIVE<=203) {
             INPUT_ACTIVE=0;
             return;
         }
+#endif
     } else {
         INPUT_ACTIVE=0;
+#ifndef TC101
         return;
+#endif
     }
     INPUT_FILE_POS=RTL_LSEEK(INPUT_ACTIVE,0L,1);
     RTL_LSEEK(INPUT_ACTIVE,position,0);

@@ -39,13 +39,11 @@ extern void far pascal INIT_PARSER(void);
 extern void far pascal BCC_OUTPUT_STRING(char far *text);   /* RFILEIO.C */
 extern void far pascal OUTPUT_CHAR(char value);             /* RFILEIO.C */
 extern char TOKEN_TEXT_BUFFER[];
-/* The name record of an identifier token (word 9 of the token record). */
-#define TOKEN_NAME (*(unsigned int *)&CURRENT_TOKEN_RECORD.rest[7])
 
 /* The text written for each token code (0x83 codes; 0x82 is "no token"). Identifiers
    (0x31), numbers (0x32, 0x33), string literals (0x34) and character constants (0x65)
    carry their own text and have no entry. */
-static char far *TOKEN_SPELLINGS[0x83] = {
+static char far *TOKEN_SPELLINGS[TOK_NONE+1] = {
     0,
     "(", ")", "[", "]", "{", "}", ";", ",", "...", "\r\n",
     "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=",
@@ -93,7 +91,7 @@ int far pascal NEXT_LITERAL_CHAR(unsigned int mode)
    seen, a 0 token. CPP.EXE: no playback streams and no recording. */
 void far pascal PEEK_TOKEN(void)
 {
-    if(TOKEN_TYPE.kind==0x82) {
+    if(TOKEN_TYPE.kind==TOK_NONE) {
         if(END_OF_INPUT_SEEN)
             TOKEN_TYPE.kind=0;
         else
@@ -117,7 +115,7 @@ void far pascal ADVANCE_TOKEN(void)
         END_OF_INPUT_SEEN=1;
     PEEK_TOKEN();
     CURRENT_TOKEN_RECORD=TOKEN_TYPE;
-    TOKEN_TYPE.kind=0x82;
+    TOKEN_TYPE.kind=TOK_NONE;
     CURRENT_TOKEN=CURRENT_TOKEN_RECORD.kind;
     STRING_TOKEN_PENDING=CURRENT_TOKEN==TOK_STRING;
 }
@@ -137,8 +135,8 @@ void far pascal WRITE_PREPROCESSED_TOKENS(void)
         switch(CURRENT_TOKEN) {
         case 0x31: {
             char far *text;
-            text=MK_FP(*(unsigned int near *)NAME_W(TOKEN_NAME,NAME_TEXT_BANK),
-                       NAME_W(TOKEN_NAME,NAME_TEXT_OFFSET));
+            text=MK_FP(*(unsigned int near *)NAME_W(CURRENT_TOKEN_RECORD.name,NAME_TEXT_BANK),
+                       NAME_W(CURRENT_TOKEN_RECORD.name,NAME_TEXT_OFFSET));
             BCC_OUTPUT_STRING(text);
             break;
         }

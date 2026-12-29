@@ -1,5 +1,5 @@
 /* target: RSTRICMP */
-/* opts: -mm -G -O -Z -p */
+/* opts: -mm -G -O -Z -p -zACODE */
 /* The same file as bcc's src/rtl/RSTRICMP.C. */
 /* Role: run-time library. Entry points: STRING_COMPARE_NOCASE. */
 /* Overview: STRING_COMPARE_NOCASE is the C library's stricmp: compares two far

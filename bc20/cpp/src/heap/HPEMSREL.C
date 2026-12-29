@@ -1,5 +1,5 @@
 /* target: HPEMSREL */
-/* opts: -mm -G -O -Z -p -zCCODE2 */
+/* opts: -mm -G -O -Z -p -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* RELEASE_EMS_BANK, source taken unchanged from bcc (bc20/bcc/src/heap/HPEMSREL.C). It was first
    matched as the tail of EMSINIT. Compiler: Borland C++ 2.0, which builds the standard frame (push

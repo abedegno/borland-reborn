@@ -1,5 +1,5 @@
 /* target: LDISNAN */
-/* opts: -mm -G -O- -Z -r- -p -zCCODE9 */
+/* opts: -mm -G -O- -Z -r- -p -zCCODE9 -zACODE */
 /* link: -zCCODE9 gives this file the code segment it shares with the other files of frame 1076h (one segment, one frame in CPP.EXE; the name itself is not in the EXE). */
 /* The same file as bcc's src/float/LDISNAN.C. */
 /* Role: run-time library: BCC_EXTENDED_HAS_PAYLOAD tests whether an 80-bit real is a NaN

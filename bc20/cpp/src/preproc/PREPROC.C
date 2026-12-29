@@ -1,5 +1,8 @@
 /* target: PREPROC */
-/* opts: -mm -O -Z -p -y -B -TjNOSMART -d */
+/* opts: -mm -O -Z -p -y -TjNOSMART -d */
+#ifndef TC101
+#pragma inline  /* through TASM, as with -B; 1.01 has no inline asm here */
+#endif
 /* link: -d (duplicate strings merged): the error reports' "define" and "line" are the directive
    table's own literals, where bcc named them STR_DEFINE and STR_LINE; the bytes are the
    same. */
@@ -94,7 +97,7 @@ extern unsigned char far pascal INPUT_REFILL(void);
    executed.  With process 0 (from CONDITIONAL_SCAN, inside skipped lines)
    it is only identified: its code is left in DIRECTIVE_MODE (0 if the name
    is unknown) and the rest of the line is left unread.  A '#' alone on a
-   line is allowed; an unknown name is an error only when processing. */
+   line is allowed; an unknown name is an error only when processing (1.01: always). */
 void far pascal DIRECTIVE_START(unsigned int process)
 {
     int value;
@@ -133,10 +136,15 @@ void far pascal DIRECTIVE_START(unsigned int process)
         }
     }
     DIRECTIVE_MODE=0;
+#ifdef TC101
+ diagnose:
+    REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)TOKEN_TEXT_BUFFER);
+#else
     if(process) {
  diagnose:
         REPORT_ERROR(MSG_UNKNOWN_PREPROCESSOR,(char far *)TOKEN_TEXT_BUFFER);
     }
+#endif
     SCAN_FINISH(value);
 }
 #undef GETBYTE
@@ -468,7 +476,7 @@ extern int far MACRO_DEFINED(char far *name);
 /* #ifdef (expected 1) and #ifndef (expected 0): like PARSE_CONDITIONAL,
    with "is the name a macro" as the condition.  A missing name is an
    error and the group is then compiled. */
-static void near pascal PARSE_IFDEF(register int value, register int expected)
+static void near pascal PARSE_IFDEF(int value, int expected)
 {
     if (!((int)_CTYPE[value + 1] & 12) && value != 95) {
         REPORT_ERROR(expected != 0 ? MSG_BAD_IFDEF_DIRECTIVE : MSG_BAD_IFNDEF_DIRECTIVE);
@@ -633,7 +641,6 @@ extern void far pascal DIRECTIVE_START(unsigned int);
 static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
 {
     int value,line;
-    register int enabled=allowed;
     register int depth;
     line=CURRENT_LINE;
     depth=0;
@@ -648,12 +655,12 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
             if(DIRECTIVE_MODE==7 || DIRECTIVE_MODE==4 || DIRECTIVE_MODE==5) ++depth;
             else if(DIRECTIVE_MODE==6) --depth;
             else if(DIRECTIVE_MODE==8 && depth==0) {
-                if(enabled) {
+                if(allowed) {
                     if(!skip) --depth;
-                    else enabled=0;
+                    else allowed=0;
                 } else REPORT_ERROR(MSG_MISPLACED_ELSE);
             } else if(DIRECTIVE_MODE==10 && depth==0) {
-                if(!enabled) REPORT_ERROR(MSG_MISPLACED_ELIF);
+                if(!allowed) REPORT_ERROR(MSG_MISPLACED_ELIF);
                 else if(!skip) {
                     --INPUT_INDEX;
                     if(!CPP_EVAL_PP_CONDITION()) continue;
@@ -810,6 +817,58 @@ static void near pascal SCAN_FINISH(int value)
 #undef GETBYTE
 
 /* ==== From BCC's lexer/COMMENT.C ==== */
+#ifdef TC101
+/* 1.01 has the two functions in C. */
+#define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
+/* Skips a block comment, after its opening delimiter.  If COMMENT_NESTED is
+   set, level counts the comments opened inside it. */
+void far pascal COMMENT_BLOCK(void)
+{
+    int value,line;
+    register int level;
+    line=CURRENT_LINE;
+    level=0;
+    for(;;) {
+        switch(value=GETBYTE) {
+        case 26:
+            REPORT_ERROR(MSG_UNEXPECTED_END_FILE_41,line);
+            return;
+        case 10:case 13:
+            LEX_NEWLINE((char)value);
+            break;
+        case '/':
+            if(!COMMENT_NESTED) break;
+            if(GETBYTE=='*') ++level;
+            else --INPUT_INDEX;
+            break;
+        case '*':
+            if(GETBYTE=='/') {
+                --level;
+                if(level<0) return;
+            } else --INPUT_INDEX;
+            break;
+        }
+    }
+}
+
+/* Skips a line comment (two slashes) up to, but not including, the line end. */
+void far pascal COMMENT_LINE(void)
+{
+    register int line;
+    line=CURRENT_LINE;
+    for(;;) {
+        switch(GETBYTE) {
+        case 26:
+            REPORT_ERROR(MSG_UNEXPECTED_END_FILE_41,line);
+            return;
+        case 10:case 13:
+            --INPUT_INDEX;
+            return;
+        }
+    }
+}
+#undef GETBYTE
+#else
 /* COMMENT_BLOCK and COMMENT_LINE skip a comment in the input buffer.  Both
    are hand-written assembly inside this C file (the compiler supplies only
    the frame and the SI/DI saves).  The file went through TASM (-B): the
@@ -985,6 +1044,7 @@ unexpected_eof:
 done:
     ;
 }
+#endif
 
 /* Does nothing; value is ignored.  Probably installed where a scanner
    hook must be called but no work is needed. */

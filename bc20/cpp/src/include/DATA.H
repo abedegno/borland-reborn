@@ -33,7 +33,11 @@ extern char near STR_FRIEND_3[];
 extern char near STR_VIRTUAL_3[];
 extern unsigned char near TOKEN_OPERATOR_CODE[];
 extern int near COMPARE_NEGATE_TABLE[];
+#ifdef TC101
+extern signed char TYPE_RECORD_SIZE[][2];       /* by kind, for C and for C++ */
+#else
 extern signed char TYPE_RECORD_SIZE[];
+#endif
 extern char near DEFAULT_SOURCE_EXT[];
 extern char COMMENT_NESTED;
 extern unsigned char OPTION_ERROR_LIMIT;
@@ -72,6 +76,9 @@ extern char near STR_CRLF_ECHO[];
 extern char near STR_COMMENT_INDENT[];
 extern char near STR_COLON_CRLF[];
 extern char near STR_CPP_EXT[];
+#ifdef TC101
+extern char near STR_C_EXT[];           /* ".c", DS:4FAE; only 1.01 has it */
+#endif
 extern char near STR_1[];
 extern char near STR_XFB[];
 extern char near STR___MULTI_THREAD__[];
@@ -81,7 +88,12 @@ extern char near STR___OS2__[];
 extern char near STR___MSDOS__[];
 extern char near STR__WINDOWS[];
 extern char near STR___TURBOC__[];
+#ifdef TC101
+extern char near STR_0X0296[];
+extern char near STR_0X0100[];
+#else
 extern char near STR_0X0297[];
+#endif
 extern char near STR___BORLANDC__[];
 extern char near STR_0X0200[];
 extern char near STR___TCPLUSPLUS__[];

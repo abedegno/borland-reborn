@@ -9,6 +9,7 @@
 **/linktest/*.LOG
 # generated from your own CPP.EXE by bc20/cpp/scripts/prepare.py
 /bc20/cpp/src/data/
+/bc20/cpp/tc101/data/
 **/work/
 # build output
 **/build-source

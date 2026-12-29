@@ -1,0 +1,2 @@
+# segment HPGROW base 0x2B48 size 0x3D org 0x1208
+GROW_HEAP_TO	GROW_HEAP_TO	0x0	0x3D

@@ -35,10 +35,6 @@ struct TypeWords {
     unsigned int primary,sign,size;
     unsigned char constant,changing;
 };
-/* Views of an array and of a function type record; both have the target type at 7. */
-struct ArrayTypeView { unsigned char prefix[7]; unsigned int element; };
-struct FunctionTypeView { unsigned char prefix[7]; unsigned int result; };
-
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
 extern void far pascal ADVANCE_TOKEN(void);
@@ -62,7 +58,11 @@ static unsigned int near pascal ATTACH_DECLARATOR_BASE(register unsigned int dec
 struct DeclAttributes far pascal PARSE_TYPE_MODIFIERS(struct DeclAttributes value);
 void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode,
     unsigned int far *type,unsigned int far *name,unsigned int far *scope,
+#ifdef TC101       /* 1.01: one set of modifiers */
+    unsigned int far *owner,struct DeclAttributes far *spec);
+#else
     unsigned int far *owner,struct DeclAttributes far *spec,struct DeclAttributes far *scratch);
+#endif
 static unsigned char near pascal ACCEPT_TYPE_WORD(unsigned int context,
     struct TypeWords far *words,unsigned int far *type);
 static unsigned int near pascal BUILD_BASIC_TYPE(struct TypeWords words,

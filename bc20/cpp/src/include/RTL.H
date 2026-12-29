@@ -2,7 +2,7 @@
    prototype each, written as its definition is (src/<file> named on each line). */
 #ifndef RTL_H
 #define RTL_H
-void far * far pascal MALLOC(unsigned int size);                                    /* R5ALLOC.C */
+void far * far pascal MALLOC(unsigned int size);                                    /* MEMINIT.C */
 void far cdecl REPORT_FATAL(int error,...);                                         /* DIAGFMT.C */
 void far cdecl REPORT_ERROR(int error,...);                                         /* DIAGFMT.C */
 void far cdecl REPORT_WARNING(unsigned int error,...);                              /* DIAGFMT.C */

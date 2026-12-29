@@ -34,7 +34,7 @@
    by a far pointer to its handle word; the functions resolve it to a bank
    and node, select the bank in DS, and report through HEAP_STATUS (and, on
    failure, the status hook HEAP_HOOK_CALLSITE, which is
-   OUT_OF_MEMORY_HANDLER in OOMHAND.C).
+   OUT_OF_MEMORY_HANDLER in MEMINIT.C).
    The central routine is CHANGE_HEAP_NODE_MODE: it allocates (mode 800h or
    4000h), frees (mode 4), brings a block back from another bank into bank 0,
    resizes it (mode 1000h, new size in size), changes its reclaim bits (20h,
@@ -259,8 +259,13 @@ unsigned int huge pascal CHANGE_HEAP_NODE_MODE(unsigned short mode,unsigned shor
         }
         if(node->callback_index) {
             /* CPP.EXE: the discard bank is 4 */
+#ifdef TC101    /* 1.01 passes no segment */
+            if(bank==DISCARD_BANK) CALL_NODE_CALLBACK(node,NODE_REBUILD,handle,0);
+            else CALL_NODE_CALLBACK(node,NODE_BROUGHT_BACK,handle,0);
+#else
             if(bank==DISCARD_BANK) CALL_NODE_CALLBACK(node,NODE_REBUILD,handle,*handle);
             else CALL_NODE_CALLBACK(node,NODE_BROUGHT_BACK,handle,*handle);
+#endif
             asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
             _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
         }

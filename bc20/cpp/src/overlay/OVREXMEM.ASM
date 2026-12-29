@@ -1,5 +1,4 @@
 ; /* target: OVREXMEM */
-; /* opts: /ml */
 ; /* The same file as bcc's src/overlay/OVREXMEM.ASM
 ;    with three edits marked "CPP.EXE:": __OVRGROUP and HEAP_PROGRAM_DS are
 ;    defined here (BCC: OVRMGR.ASM, which CPP.EXE lacks), BCC's two empty retf stubs
@@ -217,7 +216,9 @@ DETECT_EMS:
 		jmp	short @@done		; 266D
 @@no_ems:
 		xor	ax, ax		; 266F
+ifndef TC101				; 1.01 leaves the flags as they are
 		mov	byte ptr ds:[OVR_EMS_FLAGS], 0		; 2671
+endif
 @@done:
 		pop	di		; 2676
 		pop	si		; 2677
@@ -258,7 +259,9 @@ ALLOCATE_EMS_PAGES:
 		int	67h		; 26B7
 		or	ah, ah		; 26B9
 		jne	@@fail		; 26BB
+ifndef TC101				; 1.01 has no EMS_OWN_HANDLE
 		or	byte ptr ds:[OVR_EMS_FLAGS], EMS_OWN_HANDLE		; 26BD
+endif
 @@have_handle:
 		mov	word ptr ds:[OVR_EMS_HANDLE], dx		; 26C2
 		mov	ah, 47h		; 26C6: EMS: save page map
@@ -285,7 +288,11 @@ FREE_EMS_HANDLE:
 		mov	bp, sp		; 26E3
 		push	ds		; 26E5
 		mov	ds, word ptr cs:__OVRGROUP		; 26E6
+ifdef TC101				; 1.01 frees any handle, even one passed to it
+		cmp	byte ptr ds:[OVR_EMS_FLAGS], 0
+else
 		test	byte ptr ds:[OVR_EMS_FLAGS], EMS_OWN_HANDLE		; 26EB
+endif
 		je	@@done		; 26F0
 		mov	dx, word ptr ds:[OVR_EMS_HANDLE]		; 26F2
 		or	dx, dx		; 26F6

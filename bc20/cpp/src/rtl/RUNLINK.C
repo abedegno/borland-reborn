@@ -1,4 +1,5 @@
 /* target: RUNLINK */
+/* compiler: TC201 */
 /* opts: -mm -G -O -Z -p */
 /* The same file as bcc's src/rtl/RUNLINK.C. */
 /* Role: run-time library. Entry points: DELETE_FILE. */

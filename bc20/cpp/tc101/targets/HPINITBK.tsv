@@ -1,0 +1,2 @@
+# segment HPINITBK base 0x292A size 0x10B org 0xFEA
+INIT_BANK	INIT_BANK	0x0	0x10B

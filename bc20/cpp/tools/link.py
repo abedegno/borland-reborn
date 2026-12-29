@@ -1,6 +1,8 @@
 """Link CPP.EXE exactly from the matched objects and the data sources, then compare.
 
-    python3 tools/link.py [--map]
+    python3 tools/link.py [tc101] [--map]
+
+tc101 links Turbo C++ 1.01's CPP.EXE: exhume-tc101.toml, tc101/data, its TLINK 3.01.
 
 1. Assembles src/data/*.ASM (tools/gendata.py writes them) with TASM /ml into
    <build>/DATA/STEM.OBJ (DOS run).
@@ -14,6 +16,7 @@
 3. TLINK 4.0 (BC 2.0) in DOS: `TLINK /c /n [/m /s] @LINK.RSP`: case-sensitive (the
    sources mix pascal upper case and cdecl names), no default libraries (CPP.EXE is
    self-contained: its run-time modules are sources here).
+   For tc101 the header's SS:SP is then counted from DGROUP (see the code).
 4. exediff against the original. Exit status: exediff's (0 = byte-identical).
 The EXE is <build>/LINK/out/CPP.EXE, the map (with --map) <build>/LINK/out/CPP.MAP."""
 import os, sys, subprocess, shutil, glob
@@ -21,11 +24,14 @@ here = os.path.dirname(os.path.abspath(__file__)); R = os.path.abspath(os.path.j
 EXHUME = next((p for p in (os.path.join(R, 'exhume'), os.path.join(R, '..', '..', 'exhume')) if os.path.exists(os.path.join(p, 'tools', 'gate.py'))), os.path.join(R, 'exhume'))   # ./exhume here, ../../exhume in the borland-reborn repo
 sys.path.insert(0, os.path.join(EXHUME, 'tools')); sys.path.insert(0, here)
 import config
-cfg = config.load(os.path.join(R, 'exhume.toml'))
+TC101 = 'tc101' in sys.argv[1:]
+CONFIG = os.path.join(R, 'exhume-tc101.toml' if TC101 else 'exhume.toml'); DATA = os.path.join(R, *(('tc101', 'data') if TC101 else ('src', 'data')))
+cfg = config.load(CONFIG)
 B = cfg.build
 want_map = '--map' in sys.argv
 DOSRUN = os.path.join(EXHUME, 'tools', 'dosrun.mjs')
-BIN = os.path.join(R, 'toolchain', 'BC20', 'BIN')
+BIN = os.path.join(R, 'toolchain', 'BC20', 'BIN')         # TASM
+LINKBIN = os.path.join(R, 'toolchain', 'TC101' if TC101 else 'BC20', 'BIN')
 
 def dos(outdir, files, lines, outs, optional=()):
     os.makedirs(outdir, exist_ok=True)
@@ -39,7 +45,7 @@ def dos(outdir, files, lines, outs, optional=()):
 
 # 1. data modules
 data_dir = os.path.join(B, 'DATA'); shutil.rmtree(data_dir, ignore_errors=True)
-asms = sorted(glob.glob(os.path.join(R, 'src', 'data', '*.ASM')))
+asms = sorted(glob.glob(os.path.join(DATA, '*.ASM')))
 stage = os.path.join(B, 'DATA.stage'); shutil.rmtree(stage, ignore_errors=True)
 rc, out = dos(data_dir, [os.path.join(BIN, 'TASM.EXE')] + [f'{a}={os.path.basename(a)}' for a in asms],
               [f'TASM /ml {os.path.basename(a)} >> TASM.LOG' for a in asms],
@@ -49,17 +55,19 @@ if rc or any(l.startswith(('**Error**', '**Fatal**')) for l in log.splitlines())
     print(log); sys.exit('data modules did not assemble')
 
 # 2. link order
-pieces = [l.rstrip('\n').split('\t') for l in open(os.path.join(R, 'src', 'data', 'PIECES.TSV')) if not l.startswith('#')]
+pieces = [l.rstrip('\n').split('\t') for l in open(os.path.join(DATA, 'PIECES.TSV')) if not l.startswith('#')]
 after = {}
 for n, a in pieces: after.setdefault(a, []).append(os.path.splitext(n)[0])
 order = [os.path.join(data_dir, 'ORDER.OBJ')]
 # the run-time library modules (image 1076Bh..11FF0h: float helpers to RSCAT) were linked
 # after every other module, as a library's are: their relocations come last in CPP.EXE's table
-LIB = (0x1076B, 0x11FF0)
-mods = [l.rstrip('\n').split('\t') for l in open(os.path.join(R, 'map', 'modules.tsv')) if not l.startswith('#')]
+LIB = (0x2F28, 0x47B0) if TC101 else (0x1076B, 0x11FF0)
+mods = [l.rstrip('\n').split('\t') for l in open(os.path.join(cfg.map, 'modules.tsv')) if not l.startswith('#')]
 stem_of = lambda m: os.path.splitext(os.path.basename(m[8]))[0].upper()
 libmods = [stem_of(m) for m in mods if LIB[0] <= int(m[2], 16) < LIB[1]]
 mods = [m for m in mods if not LIB[0] <= int(m[2], 16) < LIB[1]]
+if TC101:   # CPPMAIN is the first after C0: its relocations follow C0's, though its code (class FCODE) lies after the library's
+    mods.insert(1, mods.pop(next(i for i, m in enumerate(mods) if stem_of(m) == 'CPPMAIN')))
 for m in mods:
     stem = stem_of(m)
     order.append(cfg.obj(stem))
@@ -90,11 +98,21 @@ with open(rsp, 'w', newline='\r\n') as f:
     f.write(' +\n'.join(names) + '\n')
     f.write('CPP.EXE\n' + ('CPP.MAP\n' if want_map else 'NUL\n') + '\n')
 opts = '/c /n' + (' /m /s' if want_map else ' /x')
-rc, out = dos(outdir, [os.path.join(BIN, 'TLINK.EXE'), f'{rsp}=LINK.RSP'] + [f'{o}={n}' for o, n in zip(order, names)],
+rc, out = dos(outdir, [os.path.join(LINKBIN, 'TLINK.EXE'), f'{rsp}=LINK.RSP'] + [f'{o}={n}' for o, n in zip(order, names)],
               [f'TLINK {opts} @LINK.RSP > TLINK.LOG'], ['TLINK.LOG'], ['CPP.EXE', 'CPP.MAP'])
 print(open(os.path.join(outdir, 'TLINK.LOG'), encoding='latin1').read().strip())
 exe = os.path.join(outdir, 'CPP.EXE')
 if not os.path.exists(exe): sys.exit('no EXE')
+if TC101:
+    # The header's SS:SP. TLINK (3.0, 3.01 and 4.0 were tried, with the stack in and out of DGROUP
+    # and with DOSSEG) always writes the paragraph of the stack segment, here 1915:1800. CPP.EXE
+    # and TCC.EXE of Turbo C++ 1.0 and 1.01 have the same address counted from DGROUP,
+    # 11E1:8B40, and the release's other programs do not. So Borland wrote these two words
+    # after the link. C0 loads the same values itself, so nothing depends on them.
+    import struct
+    e = bytearray(open(exe, 'rb').read()); ss, sp = struct.unpack_from('<HH', e, 14)
+    struct.pack_into('<HH', e, 14, cfg.dgroup_para, ((ss - cfg.dgroup_para) << 4) + sp)
+    open(exe, 'wb').write(e)
 # 4. compare
-r = subprocess.run([sys.executable, os.path.join(EXHUME, 'tools', 'exediff.py'), exe, '--config', os.path.join(R, 'exhume.toml')])
+r = subprocess.run([sys.executable, os.path.join(EXHUME, 'tools', 'exediff.py'), exe, '--config', CONFIG])
 sys.exit(r.returncode)

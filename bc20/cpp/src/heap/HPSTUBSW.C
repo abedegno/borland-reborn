@@ -1,5 +1,5 @@
 /* target: HPSTUBSW */
-/* opts: -mm -G -O -Z -p -zCCODE2 */
+/* opts: -mm -G -O -Z -p -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* An empty stub.  BCC.EXE has a
    stub at the same place in the heap (RH_SELF_CALL_AFTER_SWAP_BANK, heap/HPSTUBSW.C, after the swap bank), where it calls itself;

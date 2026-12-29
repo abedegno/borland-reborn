@@ -1,5 +1,5 @@
 /* target: RT2F09 */
-/* opts: -mm -G -O -Z -p -zCCODE2 */
+/* opts: -mm -G -O -Z -p -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* The same file as bcc's src/heap/RT2F09.C; its code is the same in both programs. */
 /* Role: far-memory heap: far wrapper that resolves a heap handle word to its bank and node.

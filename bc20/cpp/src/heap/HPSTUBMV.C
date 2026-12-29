@@ -1,5 +1,5 @@
 /* target: HPSTUBMV */
-/* opts: -mm -G -O -Z -p -zCCODE2 */
+/* opts: -mm -G -O -Z -p -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* The empty stub in front of HEAPMAIN.C's block moves. BCC.EXE has a stub at the same place
    (RH_SELF_CALL_BEFORE_MOVES, heap/HEAPMAIN.C), where it calls itself; CPP.EXE: CPP's is empty (55

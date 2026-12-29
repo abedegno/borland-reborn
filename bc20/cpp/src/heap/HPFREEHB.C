@@ -8,7 +8,7 @@
    item is given back (flag NODE_ITEM_HANDLE) or the word cleared, and the node released
    through its bank's release hook (release_node, seen here through the
    HEAP_ENTRY_BANK view).  Returns 0, or 1002h for a bad handle, which also
-   goes to the status hook.  Callers free whole pools this way (OOMHAND.C,
+   goes to the status hook.  Callers free whole pools this way (MEMINIT.C,
    CONFIG.C, RFILEIO.C, and the jump stub at the end of OVREXMEM.ASM). */
 #include <dos.h>
 #include "CPPHEAP.H"

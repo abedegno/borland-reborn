@@ -44,9 +44,20 @@ struct Option {
     unsigned int value;
 };
 
+/* The index of the last warning that has a -w switch. */
+#ifdef TC101
+#define LAST_WARNING 58
+#else
+#define LAST_WARNING 59
+#endif
+
 /* The option settings and their saved copy; copied whole. */
-/* CPP.EXE: the option block is 0x8B bytes in CPP.EXE (BCC: 0x90). */
+/* CPP.EXE: the option block is 0x8B bytes in CPP.EXE (BCC: 0x90; 1.01: 0x86). */
+#ifdef TC101
+typedef struct OptionBlock { char data[0x86]; } OptionBlock;
+#else
 typedef struct OptionBlock { char data[0x8B]; } OptionBlock;
+#endif
 extern char OPTION_BLOCK[];
 extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_COMPILE_VIA_ASM,OPTION_WINDOWS_MODE,MEMORY_LIMIT_GIVEN;
 extern unsigned char  ERROR_JUMP_BUFFER[];
@@ -82,14 +93,20 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     register int result;
 
     FNSPLIT(name,0,0,0,TOKEN_TEXT_BUFFER);
+#ifdef TC101
+    if(OPTION_FLAGS || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+#else
     if((OPTION_FLAGS&1) || STRING_COMPARE_NOCASE(TOKEN_TEXT_BUFFER,STR_CPP)==0)
+#endif
         is_object=1;
     else
         is_object=0;
     SAVE_MALLOC_POOL_MARK();
     SESSION_OWNER_TAG=ALLOCATE_OWNER_TAG();
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
+#ifndef TC101                   /* 1.01: no Windows options */
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
+#endif
     option_state=GET_DEFAULT_OWNER_TAG();
     result=SET_JUMP(ERROR_JUMP_BUFFER);
     if(result!=0) {
@@ -158,14 +175,14 @@ void far pascal RECORD_SOURCE_NAME(void)
 #undef W
 
 
-/* Sets the on/off state of all 60 warnings (WARNING_SWITCH_STATE) from the defaults
+/* Sets the on/off state of all 60 warnings (59 in 1.01) (WARNING_SWITCH_STATE) from the defaults
    kept in WARNING_SWITCH_TABLE. Each table entry is 4 bytes: the 3-letter -w code and
    the default state. */
 void far pascal RESET_WARNINGS_TO_DEFAULT(void)
 {
     register int i;
 
-    for(i=0;i<=59;i++)
+    for(i=0;i<=LAST_WARNING;i++)
         WARNING_SWITCH_STATE[i]=WARNING_SWITCH_TABLE[i*4+3];
 }
 
@@ -176,7 +193,7 @@ void far pascal SAVE_WARNINGS_AS_DEFAULT(void)
 {
     register int i;
 
-    for(i=0;i<=59;i++)
+    for(i=0;i<=LAST_WARNING;i++)
         WARNING_SWITCH_TABLE[i*4+3]=WARNING_SWITCH_STATE[i];
 }
 
@@ -187,7 +204,7 @@ extern Option  COMMAND_OPTION_TABLE[];
    was accepted, 0 when it is unknown or bad. pass selects which options act now:
    0xFFFF (-1) only -I and -L, 0 everything except -I and -L, any other value (1, from the
    configuration file) everything; skipped options count as accepted. */
-int far pascal APPLY_OPTION(char far *argument,register unsigned int pass)
+int far pascal APPLY_OPTION(char far *argument,unsigned int pass)
 {
     if(*argument=='I' || *argument=='L') {
         if(pass==0)
@@ -324,7 +341,7 @@ static int near pascal KEEP_OPTION_VALUE(Option near *option,char far *argument)
 
 /* For multi-letter options: the row's variable is a second option table, searched with
    the next letter. */
-static int near pascal HANDLE_SUBTABLE_OPTION(register Option near *option,char far *argument)
+static int near pascal HANDLE_SUBTABLE_OPTION(Option near *option,char far *argument)
 {
     return DISPATCH_OPTION_TABLE((Option near *)option->variable,argument);
 }
@@ -346,7 +363,7 @@ static int near pascal IGNORE_OPTION(Option near *option,char far *argument)
 
 /* Stores a MALLOC copy of the rest of the word into the row's far-pointer variable
    (file and directory names such as -o, -n, -e). */
-static int near pascal SET_STRING_OPTION(register Option near *option,char far *argument)
+static int near pascal SET_STRING_OPTION(Option near *option,char far *argument)
 {
     char far *copy;
 
@@ -376,6 +393,7 @@ static int near pascal SET_BYTE_NUMBER_OPTION(register Option near *option,char 
 }
 
 
+#ifndef TC101
 /* As SET_BYTE_NUMBER_OPTION, storing into a word. */
 static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char far *argument)
 {
@@ -389,6 +407,7 @@ static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char f
     *(int near *)option->variable=RTL_ATOL(argument);
     return 1;
 }
+#endif
 
 typedef struct NameEntry NameEntry;
 struct NameEntry {
@@ -672,10 +691,12 @@ void far pascal DEFINE_COMMAND_LINE_MACROS(void)
 
 
 /* EMS use: "-" no EMS (EMS_PAGE_LIMIT -1), empty use all (0), "=n" use n KB, stored in
-   16 KB pages rounded up; "=0" means none. */
+   16 KB pages rounded up; "=0" means none. 1.01 has no "=n". */
 static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument)
 {
+#ifndef TC101
     long size;
+#endif
 
     switch (*argument) {
     case '-':
@@ -684,6 +705,7 @@ static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument
     case 0:
         EMS_PAGE_LIMIT = 0;
         break;
+#ifndef TC101
     case '=':
         argument++;
         if (isdigit(*argument)) {
@@ -696,6 +718,7 @@ static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument
         else
             return 0;
         break;
+#endif
     default:
         return 0;
     }
@@ -705,7 +728,7 @@ static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument
 /* Extended memory use: "-" none (EXT_MEMORY_BASE -1), empty all (limit and bank size 0),
    "=n" sets the limit to (n+1024) KB in bytes, probably the top address with the first
    megabyte included; ",m" sets the bank size to m KB (the limit then defaults to 1 MB if
-   it was -1). "=n,m" sets both. */
+   it was -1). "=n,m" sets both. 1.01 has only "=n". */
 static int near pascal HANDLE_EXT_MEMORY_OPTION(Option near *option, char far *argument)
 {
     switch (*argument) {
@@ -714,6 +737,10 @@ static int near pascal HANDLE_EXT_MEMORY_OPTION(Option near *option, char far *a
         if (isdigit(*argument)) {
             EXT_MEMORY_BASE = (RTL_ATOL(argument) + 1024) << 10;
             EXT_MEMORY_BANK_SIZE = -1L;
+#ifdef TC101
+            break;
+        }
+#else
             while (isdigit(*argument))
                 argument++;
             if (*argument == 0)
@@ -730,6 +757,7 @@ static int near pascal HANDLE_EXT_MEMORY_OPTION(Option near *option, char far *a
                 argument++;
             break;
         }
+#endif
         return 0;
     case '-':
         EXT_MEMORY_BASE = -1L;

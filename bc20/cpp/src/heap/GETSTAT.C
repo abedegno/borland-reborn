@@ -1,5 +1,5 @@
 /* target: GETSTAT */
-/* opts: -mm -G -O -Z -p -zCCODE2 */
+/* opts: -mm -G -O -Z -p -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* The same file as bcc's src/heap/GETSTAT.C; its code is the same in both programs. */
 /* Role: far-memory heap: returns HEAP_STATUS, the result of the last heap call. */

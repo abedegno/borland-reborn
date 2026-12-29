@@ -74,6 +74,7 @@ char far * far pascal ADD_DEFAULT_EXTENSION(char far *first,char far *second)
     return first;
 }
 
+#ifndef TC101
 /* Replaces the extension of first by second: strips it, then adds second. Note that
    first itself is changed (STRIP_EXTENSION cuts it in place). */
 static char far * near pascal REPLACE_EXTENSION(char far *first,char far *second)
@@ -81,6 +82,7 @@ static char far * near pascal REPLACE_EXTENSION(char far *first,char far *second
     STRIP_EXTENSION(first);
     return ADD_DEFAULT_EXTENSION(first,second);
 }
+#endif
 
 /* Handles one file argument from the command line (see the overview). If no file
    matches, reports "Could not find file" with the -g/-j
@@ -91,7 +93,11 @@ static char far * near pascal REPLACE_EXTENSION(char far *first,char far *second
 void far pascal PROCESS_FILE_ARGUMENT(char far *path)
 {
     unsigned int first,second;
+#ifdef TC101    /* 1.01 picks the extension by the C++ flag */
+    path=ADD_DEFAULT_EXTENSION(path,OPTION_FLAGS&1 ? STR_CPP_EXT : STR_C_EXT);
+#else
     path=ADD_DEFAULT_EXTENSION(path,DEFAULT_SOURCE_EXT);
+#endif
     if(EXPAND_WILDCARDS(path,PREPROCESS_ONE_FILE)<0) {
         first=OPTION_ERROR_LIMIT;
         second=OPTION_WARNING_LIMIT;

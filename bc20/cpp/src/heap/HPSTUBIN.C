@@ -1,5 +1,5 @@
 /* target: HPSTUBIN */
-/* opts: -mm -G -O -Z -p -zCCODE2 */
+/* opts: -mm -G -O -Z -p -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* An empty stub.  BCC.EXE has a
    stub at the same place in the heap (RH_SELF_CALL_BEFORE_INIT, heap/HPSTUBIN.C, before RHINIT.C), where it calls itself;

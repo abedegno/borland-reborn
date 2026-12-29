@@ -107,13 +107,13 @@ static void near pascal PUSH_OPERATOR(unsigned int op)
 
 #define STK(i) (*(unsigned int far *)MK_FP(OPERATOR_STACK_POOL,OPERATOR_STACK_OFFSET+(i)*2))
 
-/* Pops an operator code; 0x82 (and a syntax error) if the stack is empty. */
+/* Pops an operator code; TOK_NONE (and a syntax error) if the stack is empty. */
 static unsigned int near pascal POP_OPERATOR(void)
 {
     if(OPERATOR_STACK_DEPTH<=0) {
         REPORT_CURRENT_TOKEN(MSG_EXPRESSION_SYNTAX);
         IN_ERROR_RECOVERY=1;
-        return 0x82;
+        return TOK_NONE;
     }
     OPERATOR_STACK_DEPTH--;
     return STK(OPERATOR_STACK_DEPTH);
@@ -126,7 +126,7 @@ extern unsigned int far pascal MAKE_INT_CONSTANT(unsigned int,long);
 extern unsigned int far pascal MAKE_CONDITIONAL_NODE(unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
 #define STK(i) (*(unsigned int far *)MK_FP(OPERATOR_STACK_POOL,OPERATOR_STACK_OFFSET+(i)*2))
-#define TOP() (OPERATOR_STACK_DEPTH<=0 ? 0x82 : STK(OPERATOR_STACK_DEPTH-1))
+#define TOP() (OPERATOR_STACK_DEPTH<=0 ? TOK_NONE : STK(OPERATOR_STACK_DEPTH-1))
 #define FLOATOP(n) ((EXPR_W(n,EXPR_OP)==EOP_SHL || EXPR_W(n,EXPR_OP)==EOP_SHR) && !(EXPR_B(n,EXPR_NODE_FLAGS)&8))
 #define MIXED(n) (op!=0x32 && OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]!=op && \
     BINARY_PRECEDENCE_BY_TOKEN[OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]>=BINARY_PRECEDENCE_BY_TOKEN[0x1E] && \
@@ -300,7 +300,7 @@ static void near pascal REDUCE_OPERATOR(void)
         REPORT_CURRENT_TOKEN(MSG_NO_FOLLOWING);
         IN_ERROR_RECOVERY=1;
         break;
-    case 0x82:
+    case TOK_NONE:
         IN_ERROR_RECOVERY=1;
         break;
     default:
@@ -398,7 +398,11 @@ static unsigned int near pascal PARSE_LITERAL(void)
 
 struct DeclAttributes { signed char convention,distance,flags; };
 extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct DeclAttributes far *,unsigned char far *);
+#ifdef TC101    /* 1.01: one set of attributes */
+extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *);
+#else
 extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
+#endif
 
 /* Parses a type name (specifiers and an abstract declarator, as in a cast
    or sizeof) and returns the type.  Storage classes, friend and virtual
@@ -419,10 +423,14 @@ unsigned int far pascal PARSE_TYPE_NAME(unsigned int mode)
 
     context=INT_TYPE;
     PARSE_DECL_SPECIFIERS(mode,&code,&first,&second,&context,&spec,&third);
-    if(code!=0x82 || first || second)
+    if(code!=TOK_NONE || first || second)
         REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,first ? (char far *)STR_FRIEND_3 :
             second ? (char far *)STR_VIRTUAL_3 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
+#ifdef TC101
+    PARSE_DECLARATOR(context,mode,&value,&second_value,&third_value,&fourth_value,&spec);
+#else
     PARSE_DECLARATOR(context,mode,&value,&second_value,&third_value,&fourth_value,&spec,&spec);
+#endif
     return value;
 }
 
@@ -457,7 +465,7 @@ static unsigned int far pascal PARSE_CAST_TYPE(void)
 
     ADVANCE_TOKEN();
     result=MAKE_CAST_NODE(PARSE_TYPE_NAME(3),0);
-    REQUIRE_TOKEN_ELSE_ERROR(2,0xDD);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_RPAREN,MSG_NO_MATCHING);
     return result;
 }
 
@@ -481,10 +489,14 @@ static unsigned int near pascal PARSE_SIZEOF_TYPE(void)
         type=PARSE_TYPE_NAME(3);
         if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && (TYPE_B(type,TYPE_ATTRS)&0x20)) type=TYPE_W(type,TYPE_TARGET);
         if(!TYPE_SIZE(type)) REPORT_CURRENT_TOKEN(MSG_SIZE_TYPE_UNKNOWN_ZERO);
+#ifdef TC101    /* 1.01: the size is not cut to the width of a size_t */
+        node=MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(type));
+#else
         /* CPP.EXE: CPP_TRUNCATE_CONSTANT is called directly, not through the
            TOKEN_CONVERT pointer, so the kind is passed as unsigned char */
         node=MAKE_INT_CONSTANT(SIZE_T_TYPE,CPP_TRUNCATE_CONSTANT(TYPE_SIZE(type),TYPE_W(SIZE_T_TYPE,TYPE_KIND)));
-        REQUIRE_TOKEN_ELSE_ERROR(2,0xE9);
+#endif
+        REQUIRE_TOKEN_ELSE_ERROR(TOK_RPAREN,MSG_EXPECTED_233);
     } else node=0;
     return node;
 }
@@ -492,7 +504,7 @@ static unsigned int near pascal PARSE_SIZEOF_TYPE(void)
 unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int flag);
 extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
 #define STK(i) (*(unsigned int far *)MK_FP(OPERATOR_STACK_POOL,OPERATOR_STACK_OFFSET+(i)*2))
-#define TOP() (OPERATOR_STACK_DEPTH<=0 ? 0x82 : STK(OPERATOR_STACK_DEPTH-1))
+#define TOP() (OPERATOR_STACK_DEPTH<=0 ? TOK_NONE : STK(OPERATOR_STACK_DEPTH-1))
 
 /* Parses one expression and returns its tree.  flag nonzero allows the
    comma operator at the top level (a comma expression); otherwise a comma
@@ -613,7 +625,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                         REPORT_CURRENT_TOKEN(MSG_UNEXPECTED_CHECK);
                         IN_ERROR_RECOVERY=1;
                     }
-                    tok=0x82;
+                    tok=TOK_NONE;
                 } else {
                     parens--;
                     expect=0;
@@ -633,7 +645,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                         REPORT_CURRENT_TOKEN(MSG_EXPRESSION_SYNTAX);
                         IN_ERROR_RECOVERY=1;
                     }
-                    tok=0x82;
+                    tok=TOK_NONE;
                 } else {
                     brackets--;
                     expect=TOP()==0x60;
@@ -708,7 +720,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                 break;
             default:
                 if(prec!=0x7E) {
-                    if(tok!=0x82) PUSH_OPERATOR(tok);
+                    if(tok!=TOK_NONE) PUSH_OPERATOR(tok);
                     if(node) OPERAND_LIST_HEAD=MAKE_LIST_NODE(node,OPERAND_LIST_HEAD);
                     if(!hold) ADVANCE_TOKEN();
                 }
@@ -766,7 +778,7 @@ unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int flag)
     register unsigned int head;
 
     head=0;
-    REQUIRE_TOKEN_ELSE_ERROR(1,0xDA);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_LPAREN,MSG_OPEN_PAREN_EXPECTED);
     if(CURRENT_TOKEN!=TOK_RPAREN) {
         head=MAKE_LIST_NODE(PARSE_EXPRESSION_PREC(0,2),0);
         tail=head;
@@ -777,7 +789,7 @@ unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int flag)
         }
         EXPR_W(tail,EXPR_LEFT)=0;
     }
-    REQUIRE_TOKEN_ELSE_ERROR(2,flag ? 0x1A : 0xE9);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_RPAREN,flag ? MSG_FUNCTION_CALL_MISSING : MSG_EXPECTED_233);
     return head;
 }
 

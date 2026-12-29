@@ -24,6 +24,7 @@
    Type kinds 13 and 15 are TK_NEAR_PTR and TK_FAR_PTR (KIND.H). */
 #include <dos.h>
 #include "INITTYPE.H"
+#include "TOKEN.H"
 #include "SYMCLASS.H"
 #include "POOL.H"
 
@@ -45,9 +46,11 @@ static void near pascal INITTYPE(void)
     POOL_INIT((unsigned int far *)&BANK(TYPE_POOL),0);
     CREATE_TYPE(0);
 
+#ifndef TC101      /* 1.01: no tag bodies */
     BANK(TAG_BODY_POOL_SEG).used=BANK(TAG_BODY_POOL_SEG).spare=2;
     BANK(TAG_BODY_POOL_SEG).limit=0;
     POOL_INIT((unsigned int far *)&BANK(TAG_BODY_POOL_SEG),2);
+#endif
 }
 
 
@@ -69,7 +72,11 @@ static unsigned int near pascal MAKE_SCALAR_TYPE(register unsigned int kind,
     register unsigned int type;
 
     type=CREATE_TYPE(kind);
+#ifdef TC101
+    TYPE_W(type,TYPE_DEBUG_ID)=KIND_DEBUG_TYPES[kind];
+#else
     SET_TYPE_DEBUG_ID(type,(unsigned int)KIND_DEBUG_TYPES[kind]);
+#endif
     if(!second)
         TYPE_B(type,TYPE_ATTRS)|=1;
     if(!first)
@@ -149,7 +156,7 @@ void far pascal INIT_PARSER(void)
     INIT_TYPE_POOLS();
     RESET_EXPR_PARSER();
     DIAG_NAME_BUFFER=0;
-    CURRENT_TOKEN=0x82;
+    CURRENT_TOKEN=TOK_NONE;
     END_OF_INPUT_SEEN=0;
     BUILD_BASIC_TYPES();
     NO_ERRORS_YET=1;

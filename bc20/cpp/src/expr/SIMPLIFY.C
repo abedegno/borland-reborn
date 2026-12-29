@@ -245,7 +245,11 @@ static void near pascal NEGATE_CONSTANT(register unsigned int expr)
         EXPR_L(expr,EXPR_VALUE)=CPP_TRUNCATE_CONSTANT(-EXPR_L(expr,EXPR_VALUE),TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND));
     else if (EXPR_W(expr,EXPR_OP)==EOP_REAL_CONST) {
         RTL_MEMMOVE(value,MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),10);
+#ifdef TC101
+        value[4]=value[4]^0x8000;
+#else
         value[4]^=0x8000;
+#endif
         RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),value,10);
     }
 }
@@ -273,7 +277,11 @@ extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int
 
 /* SIMPLIFY_CALL: simplifies the callee (as an object) and every argument; any error
    operand makes the whole call an error node. */
+#ifdef TC101
+static unsigned int near pascal SIMPLIFY_CALL(unsigned int expr)
+#else
 static unsigned int near pascal SIMPLIFY_CALL(register unsigned int expr)
+#endif
 {
     unsigned char zero;
     unsigned int item;
@@ -1087,7 +1095,11 @@ static void near pascal CHECK_COMPARE_RANGE(unsigned int expr)
     long value;
     int op;
     unsigned int low;
+#ifdef TC101
+    register int kind;
+#else
     int kind;
+#endif
 
     op=EXPR_W(expr,EXPR_OP);
     if (EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==EOP_CONST) {
@@ -1271,6 +1283,11 @@ static unsigned int near pascal SIMPLIFY_BINARY(unsigned int expr,unsigned int f
     old=0;
     relation=EXPR_OP_FLAGS[EXPR_W(expr,EXPR_OP)]&1;
     want=(mode==0 && !relation) ? 0 : 4;
+#ifdef TC101                                        /* 1.01: a comma expression comes here, too */
+    if (EXPR_W(expr,EXPR_OP)==EOP_COMMA)
+        level=0;
+    else
+#endif
     if (EXPR_W(expr,EXPR_OP)==EOP_DOT)
         level=mode;
     else if (relation)
@@ -1284,7 +1301,11 @@ static unsigned int near pascal SIMPLIFY_BINARY(unsigned int expr,unsigned int f
     else if (EXPR_W(expr,EXPR_OP)!=EOP_DOT)
         flags=want;
     EXPR_W(expr,EXPR_LEFT)=SIMPLIFY_NODE(EXPR_W(expr,EXPR_LEFT),flags,level);
+#ifdef TC101
+    if (EXPR_W(expr,EXPR_OP)==EOP_COMMA || EXPR_W(expr,EXPR_OP)==EOP_ANDAND || EXPR_W(expr,EXPR_OP)==EOP_OROR)
+#else
     if (EXPR_W(expr,EXPR_OP)==EOP_ANDAND || EXPR_W(expr,EXPR_OP)==EOP_OROR)
+#endif
         level=mode;
     else
         level=1;
@@ -1422,6 +1443,13 @@ static unsigned int near pascal SIMPLIFY_CONDITIONAL(unsigned int expr,unsigned 
 
 extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
 
+/* STACK_LIMIT: the lowest SP that SIMPLIFY_NODE accepts (BCC's is 0x8F0C). */
+#ifdef TC101
+#define STACK_LIMIT 0x75FC
+#else
+#define STACK_LIMIT 0x7AEC
+#endif
+
 /* SIMPLIFY_NODE: the dispatcher (see the overview). Symbol leaves record their use and
    may warn about use before definition (not for storage classes 1, 2, 3, 7 and 10,
    probably the ones that are always initialised, such as statics and functions). In a
@@ -1430,8 +1458,7 @@ extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
 static unsigned int near pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,
     unsigned int mode)
 {
-    /* CPP.EXE: the stack limit is 0x7AEC (cmp sp,7AECh), not BCC's 0x8F0C. */
-    if (_SP<0x7AEC) REPORT_FATAL(MSG_OUT_MEMORY);
+    if (_SP<STACK_LIMIT) REPORT_FATAL(MSG_OUT_MEMORY);
     if (expr) {
         switch (EXPR_W(expr,EXPR_OP)) {
         case EOP_CALL:
@@ -1449,6 +1476,9 @@ static unsigned int near pascal SIMPLIFY_NODE(unsigned int expr,unsigned int fla
         case EOP_SUB_ASSIGN: case EOP_MUL_ASSIGN: case EOP_DIV_ASSIGN: case EOP_MOD_ASSIGN: case EOP_SHL_ASSIGN: case EOP_SHR_ASSIGN:
         case EOP_AND_ASSIGN: case EOP_OR_ASSIGN: case EOP_XOR_ASSIGN: case EOP_EQ: case EOP_NE: case EOP_GT:
         case EOP_LT: case EOP_GE: case EOP_LE: case EOP_LIST: case EOP_FAR_ADDR: case EOP_DOT:
+#ifdef TC101
+        case EOP_COMMA:
+#endif
             expr=SIMPLIFY_BINARY(expr,flags,mode);
             break;
         case EOP_ANDAND:
@@ -1460,7 +1490,8 @@ static unsigned int near pascal SIMPLIFY_NODE(unsigned int expr,unsigned int fla
         case EOP_QUESTION:
             expr=SIMPLIFY_CONDITIONAL(expr,mode);
             break;
-        /* CPP.EXE: no EOP_COMMA case (SIMPLIFY_COMMA is not in CPP.EXE). */
+        /* CPP.EXE: no EOP_COMMA case here (SIMPLIFY_COMMA is not in CPP.EXE); 1.01 has it
+           among the binary operators above. */
         case 0x01:
             switch (SYM_B(EXPR_W(expr,EXPR_LEFT),SYM_STORAGE_CLASS)>>3) {
             case SC_GLOBAL: case SC_EXTERN: case SC_STATIC: case SC_PSEUDO_REG: case SC_INTRINSIC:

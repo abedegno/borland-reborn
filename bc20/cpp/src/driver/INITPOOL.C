@@ -61,6 +61,9 @@ void far pascal CPP_END_COMPILE(unsigned int status)
    string pool). */
 static void near pascal OPEN_SESSION_SOURCE(char far *name)
 {
+#ifdef TC101
+    CODE_SEGMENT_ID=0;          /* as BCC does; nothing in CPP.EXE reads it, and 2.0 has dropped it */
+#endif
     INIT_POOLS_AND_KEYWORDS();
     INIT_LEXER_STATE();
     CURRENT_FILE_NAME=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(name)+1);
@@ -89,7 +92,7 @@ void far pascal CPP_BEGIN_OUTPUT(void)
 /* Fresh front-end state for a file: clears the 1024-entry name hash table, makes
    SESSION_OWNER_TAG the heap's default owner tag (SET_DEFAULT_OWNER_TAG), sets up seven pools,
    resets the error counts and warnings, and clears TOKEN_TEXT_BUFFER together with the
-   0x1083 bytes of globals that follow it.
+   globals that follow it (0x1083 bytes in all; 0x1086 in 1.01).
    Each PoolBank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
    set to the same value) and an extra word cleared to 0; POOL_INIT allocates the first
    segment. The writes through TEXT_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
@@ -129,7 +132,11 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     RESET_WARNINGS_TO_DEFAULT();
     /* CPP.EXE: no CLEAR_BACKEND_STATE. */
     INIT_LEXER_POOLS();
+#ifdef TC101
+    RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1086);
+#else
     RTL_MEMSET(TOKEN_TEXT_BUFFER,0,0x1083);
+#endif
     /* Enter keywords into the name table, group by group. LANGUAGE_MODE (the
        language-mode switch: 0 Borland, 1 ANSI, and so on, set by -A) is the first
        group used, so stricter modes skip the leading groups of extension keywords

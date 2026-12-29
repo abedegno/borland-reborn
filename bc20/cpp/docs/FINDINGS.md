@@ -83,7 +83,7 @@ type sizes and basic types stay too.
     directly in CPP.EXE: INITTYPE, TYPESIZE, DIAG, INITPOOL, SEGNAMES, CPPIFEXP, DRVLINK,
     CONVERT, EXPRDISP and DECLSPEC. The last three needed documented `(void)0;` barriers,
     because the direct backend merges identical code tails that the `-B` path keeps.
-  - MEMINIT, OOMHAND and HPHSIZE (Turbo C) went through TASM.
+  - MEMINIT and HPHSIZE (Turbo C) went through TASM.
 - **TOKADV.C** dropped `-B` and gained `-d`. **CONFIG.C** and **CPPMAIN.C** need `-G-`. Most
   Turbo C heap files drop BCC's `-r-`.
 - **Stand-ins:** a few Turbo C heap functions keep a value on the stack where a register is
@@ -96,7 +96,7 @@ type sizes and basic types stay too.
 - **Code segments:** a medium-model C file gets its own code segment and frame. Files that
   share a frame share a segment name, given here with `-zC`:
   - CODE2: the heap and OVREXMEM;
-  - CODE5: MEMINIT, POOLMARK, R5ALLOC, OOMHAND;
+  - CODE5: MEMINIT;
   - CODE9: LDISNAN with the float assembly;
   - CODE36: TOLOWER, RTOUPPER;
 
@@ -113,6 +113,8 @@ type sizes and basic types stay too.
   - BCC's four diagnostic files are one file (DIAGFMT.C).
   - main, puts, usage and strupr are one file (CPPMAIN.C).
   - DPRINTF and DVPRINTF are one directly compiled Turbo C file (DVPRINTF.C).
+  - Memory set-up, the malloc pool's mark and release, `MALLOC` and the out-of-memory handler
+    (four files in BCC) are one file (MEMINIT.C): one set of switches gives all of it.
 - **Heap stubs:** each `push bp; mov bp,sp; pop bp; ret` in the heap frame is a one-function
   BC 2.0 stub file. It sits where BCC.EXE has a self-calling stub.
 - **Data owners:** the relocation table lists each module's data relocations right after
@@ -184,3 +186,30 @@ merging the identical `mov ah,2; int 21h; jmp` tails that CPP.EXE keeps apart.
   - two `return 1` option handlers;
   - two empty stubs;
   - CPP's C0.
+
+## Turbo C++ 1.01's CPP.EXE
+
+The same sources with `-DTC101` rebuild the `CPP.EXE` of Turbo C++ 1.01 (114,900 bytes, 1990) byte for byte.
+`exhume-tc101.toml` is its configuration, `tc101/` has its target tables, names and module map, and
+`python3 scripts/prepare.py tc101`, `tools/link.py tc101` and `tools/runcheck.sh tc101` are its steps.
+
+- **Compilers.** The front end was compiled by Turbo C++ 1.01's own TCC with word alignment (`-a`), so the odd-sized
+  records of 2.0 have even fields in 1.01 (FIELDS.H). The heap and run-time files marked `compiler: TC201` were compiled by
+  Turbo C 2.0, not 2.01: HPRESIZE and HPGROW load the operands of `a-b` in its order.
+- **Code classes.** The whole front end, from CPPMAIN on, lies after the run-time library although it was linked
+  before it. In 2.0 only RFILEIO and POOLS do. The configuration gives the class `FCODE` to every front-end file; the heap and
+  library files that the same compiler builds say `-zACODE`, which is the default in 2.0. The name `FCODE` is ours.
+- **The stack.** The header's SS:SP is 11E1:8B40, counted from DGROUP. TLINK writes 1915:1800, the same address counted from
+  the stack segment, whatever the segment's group, class or alignment and with or without DOSSEG (3.0, 3.01 and 4.0
+  were tried). Of the programs of Turbo C++ 1.0 and 1.01, only `CPP.EXE` and `TCC.EXE` are like that. `tools/link.py` changes the two
+  words after the link. The start-up code sets SS:SP itself.
+- **What 2.0 added:** tag bodies for classes and enums (in 1.01 the size and the base type are in the type record), the
+  context parameter of the operator checks, the Windows options and macros, `__BORLANDC__` and `__BCPLUSPLUS__`, the synonyms
+  `_near`, `_far`, `_cdecl` and so on, the page count of the EMS option, its own message for a full compiler table, and 23 messages.
+- **A bug that 2.0 fixed:** in 1.01 an unknown directive is an error even in lines that `#if` skips. `#if 0`, `#foo bar`,
+  `#endif` stops with "Unknown preprocessor directive: 'foo'"; 2.0 accepts it (both programs were run).
+- **Seen in 1.01's code, not run:**
+  - when the text of a name fills a bank, the bank number goes up by four, so three banks stay unused (NAMEPOOL.C);
+  - an error message also stops the file when the *warning* limit is reached.
+- **Still a stand-in:** `SCAN_NUMBER_TEXT` (LEXER.C) needs `-a-` for its switch table, and `MATCHES_UNPROTOTYPED` (TYPESIZE.C)
+  takes its argument in a struct. Both give the bytes, but they are probably not what Borland wrote.

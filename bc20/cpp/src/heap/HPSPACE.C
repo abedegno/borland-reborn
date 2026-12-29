@@ -1,5 +1,5 @@
 /* target: HPSPACE */
-/* opts: -mm -G -O -Z -p -r- -B -zCCODE2 */
+/* opts: -mm -G -O -Z -p -r- -B -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* The same file as bcc's src/heap/HPSPACE.C; with "CPP.EXE:" at the differences.  Compiled by Borland C++ 2.0 (it is _loadds). */
 /* Role: far-memory heap: HEAP_SPACE_BELOW_LIMIT returns the heap space still available

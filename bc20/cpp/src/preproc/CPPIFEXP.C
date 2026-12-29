@@ -15,6 +15,7 @@
 #include <dos.h>
 #include "CPPIFEXP.H"
 #include "MSG.H"
+#include "TOKEN.H"
 #include "POOL.H"
 #define E(n,o) AT_W(EXPR_POOL_SEG,(unsigned int)(n)+(o))
 #define EL(n,o) AT_L(EXPR_POOL_SEG,(unsigned int)(n)+(o))
@@ -38,7 +39,7 @@ int far pascal CPP_EVAL_PP_CONDITION(void)
     CURRENT_TOKEN_RECORD=TOKEN_TYPE;
     RECORDING_TOKENS=0;
     CURRENT_TOKEN=CURRENT_TOKEN_RECORD.kind;
-    TOKEN_TYPE.kind=0x82;
+    TOKEN_TYPE.kind=TOK_NONE;
     expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(PARSE_ASSIGNMENT_EXPR(10),LONG_TYPE),0);
     MACRO_MODE=0;
     CURRENT_TOKEN_RECORD=saved;

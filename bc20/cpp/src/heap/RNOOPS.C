@@ -1,5 +1,5 @@
 /* target: RNOOPS */
-/* opts: -mm -G -O -Z -p -B -zCCODE2 */
+/* opts: -mm -G -O -Z -p -B -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* The null bank, from bcc's bc20/bcc/src/heap/RNOOPS.C (the two hooks) and INIT_DISCARD_BANK from
    its heap/EMSBANK.C, in BCC's order, with "CPP.EXE:" at the differences. One file here: the empty

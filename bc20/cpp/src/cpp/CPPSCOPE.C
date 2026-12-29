@@ -1,5 +1,5 @@
 /* target: CPPSCOPE */
-/* opts: -mm -O -Z -p -y -B */
+/* opts: -mm -O -Z -p -y */
 /* The same file as bcc's src/cpp/CPPSCOPE.C, without ALLOC_MEMBER_RECORD, COPY_TYPE_RECORD,
    FIND_EQUIVALENT_TYPE, INTERN_QUALIFIED_TYPE, TOKEN_FROM_NAME, ALLOC_SYMBOL_ENTRY,
    BCC_TYPE_CREATE, DECLARE_TAG, DECLARE_MEMBER_ALIAS, FIND_SYMBOL_IN_NAMESPACE, FIND_NAME_IN_LIST,
@@ -25,6 +25,9 @@
    (FIND_EQUIVALENT_TYPE, FIND_MEMBER_BY_NAME). */
 /* CPP.EXE keeps -B although none of the inline-assembly functions is left: its
    relocations for this module run in ascending order, the TASM signature (docs/FINDINGS.md). */
+#ifndef TC101   /* 1.01 compiles this file directly, 2.0 through TASM (as -B does) */
+#pragma inline
+#endif
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -57,6 +60,11 @@ struct NameToken { unsigned int name,token; };
 /* ALLOC_TYPE_RECORD: a zeroed type record of kind. (BCC's version took a pointer-kind
    record from DUPLICATE_TYPE_FREE_LIST when one was free and no function body was
    open.) */
+#ifdef TC101
+#define TYPE_RECORD_BYTES(kind) TYPE_RECORD_SIZE[kind][CPP_MODE]
+#else
+#define TYPE_RECORD_BYTES(kind) TYPE_RECORD_SIZE[kind]
+#endif
 static unsigned int near pascal ALLOC_TYPE_RECORD(unsigned int kind)
 {
     unsigned int type;
@@ -64,13 +72,16 @@ static unsigned int near pascal ALLOC_TYPE_RECORD(unsigned int kind)
     /* CPP.EXE: no reuse of DUPLICATE_TYPE_FREE_LIST; CPP's code
        goes straight to POOL_ALLOC (the free list is fed by FIND_EQUIVALENT_TYPE, which
        CPP.EXE does not have). */
-    type=POOL_ALLOC(&TYPE_POOL,TYPE_RECORD_SIZE[kind]);
-    RTL_MEMSET(MK_FP(TYPE_POOL,type),0,TYPE_RECORD_SIZE[kind]);
+    type=POOL_ALLOC(&TYPE_POOL,TYPE_RECORD_BYTES(kind));
+    RTL_MEMSET(MK_FP(TYPE_POOL,type),0,TYPE_RECORD_BYTES(kind));
+#ifndef TC101
     TYPE_W(type,TYPE_KIND)=kind;
+#endif
     return type;
 }
 
 
+#ifndef TC101      /* 1.01: a type has no tag body */
 /* ALLOC_ENUM_LINK / ALLOC_STRUCT_LINK: a zeroed tag body: 8 bytes for an enum or a C
    struct, 0x1C bytes for a C++ class (bases, vtable data, class flags). */
 static unsigned int near pascal ALLOC_ENUM_LINK(void)
@@ -93,6 +104,7 @@ static unsigned int near pascal ALLOC_STRUCT_LINK(void)
     RTL_MEMSET(MK_FP(TAG_BODY_POOL_SEG,link),0,size);
     return link;
 }
+#endif
 
 
 /* CREATE_TYPE: a new type record of kind; enum (0x15), struct (0x13) and union (0x14)
@@ -103,14 +115,17 @@ unsigned int far pascal CREATE_TYPE(unsigned int kind)
 
     type=ALLOC_TYPE_RECORD(kind);
     TYPE_W(type,TYPE_KIND)=kind;
+#ifndef TC101
     if (kind==0x15)
         TYPE_W(type,TYPE_TAG_BODY)=ALLOC_ENUM_LINK();
     else if (kind==0x13 || kind==0x14)
         TYPE_W(type,TYPE_TAG_BODY)=ALLOC_STRUCT_LINK();
+#endif
     return type;
 }
 
 
+#ifndef TC101      /* 1.01: TYPE_DEBUG_ID is in every type record and is used directly */
 /* GET_TYPE_DEBUG_ID / SET_TYPE_DEBUG_ID: the Turbo Debugger type index of a type,
    kept in the type record (TYPE_DEBUG_ID) or, for struct, union and enum, in the tag
    body (TAG_DEBUG_ID). */
@@ -162,6 +177,7 @@ void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int value)
         TYPE_W(type,TYPE_DEBUG_ID)=value;
     }
 }
+#endif
 
 /* ---- (BCC's ALLOC_SYMBOL_ENTRY: not in CPP.EXE) ---- */
 

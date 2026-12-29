@@ -1,0 +1,2 @@
+# segment EXTINIT base 0x3D7F size 0x151 org 0x243F
+INIT_EXT_BANK	INIT_EXT_BANK	0x0	0x151

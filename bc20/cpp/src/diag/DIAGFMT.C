@@ -13,9 +13,10 @@
    printf arguments, and " in function name" when FUNCTION_NAME_TEXT is set.
    REPORT_FATAL ends the processing of the file (long jump with code 2 to ERROR_JUMP_BUFFER);
    REPORT_ERROR and REPORT_WARNING do so only when the error limit (-j) or warning limit
-   (-g) is reached, after printing message 61 "Too many error or warning messages". */
+   (-g) is reached, after printing MSG_TOO_MANY_ERROR "Too many error or warning messages". */
 #include <dos.h>
 #include "DATA.H"
+#include "MSG.H"
 extern unsigned int STRING_POOL_SEG;
 extern char far *FUNCTION_NAME_TEXT;
 extern void far cdecl RTL_DPRINTF(char far *,...);
@@ -49,9 +50,14 @@ static void near pascal BCC_FORMAT_DIAGNOSTIC(char far *format,char far *argumen
    failure") and "Error" for all others, as the code reads. */
 void far cdecl REPORT_FATAL(int error,...)
 {
+#ifdef TC101
+    char far *arguments=(char far *)&error+sizeof(error);
+    BCC_FORMAT_DIAGNOSTIC(error<4?STR_FATAL:STR_ERROR,arguments,error);
+#else
     register int code=error;
     char far *arguments=(char far *)&error+sizeof(error);
     BCC_FORMAT_DIAGNOSTIC(code<4?STR_FATAL:STR_ERROR,arguments,code);
+#endif
     ++ERROR_COUNT;
     ++DIAGNOSTIC_COUNT;
     LONG_JUMP(ERROR_JUMP_BUFFER,2);
@@ -60,7 +66,7 @@ void far cdecl REPORT_FATAL(int error,...)
 /* ---- BCC diag/ERRREPT.C ---- */
 /* REPORT_ERROR prints "Error file line: message" for message number error and counts it
    in ERROR_COUNT and DIAGNOSTIC_COUNT. When an error limit is set (OPTION_ERROR_LIMIT, the
-   -j option) and reached, it also prints message 61 and long-jumps with code 2 to
+   -j option) and reached, it also prints MSG_TOO_MANY_ERROR and long-jumps with code 2 to
    ERROR_JUMP_BUFFER. The printf arguments follow error on the stack; arguments points at
    them. */
 void far cdecl REPORT_ERROR(int error,...)   /* prints and counts an error */
@@ -69,8 +75,13 @@ void far cdecl REPORT_ERROR(int error,...)   /* prints and counts an error */
     BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,error);
     ++ERROR_COUNT;
     ++DIAGNOSTIC_COUNT;
+#ifdef TC101    /* 1.01: an error can also reach the warning limit, counted over all messages */
+    if((OPTION_ERROR_LIMIT && (int)OPTION_ERROR_LIMIT<=ERROR_COUNT) ||
+       (OPTION_WARNING_LIMIT && (int)OPTION_WARNING_LIMIT<=DIAGNOSTIC_COUNT)) {
+#else
     if(OPTION_ERROR_LIMIT && (int)OPTION_ERROR_LIMIT<=ERROR_COUNT) {
-        BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,61);
+#endif
+        BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,MSG_TOO_MANY_ERROR);
         ++ERROR_COUNT;
         LONG_JUMP(ERROR_JUMP_BUFFER,2);
     }
@@ -82,7 +93,7 @@ void far cdecl REPORT_ERROR(int error,...)   /* prints and counts an error */
    when that warning is switched on (WARNING_ENABLED_TABLE, indexed by message number).
    Warnings count in DIAGNOSTIC_COUNT only, so DIAGNOSTIC_COUNT minus ERROR_COUNT is the
    number of warnings. When a warning limit is set (OPTION_WARNING_LIMIT, the -g option)
-   and reached, message 61 is printed as an error and processing of the file ends through
+   and reached, MSG_TOO_MANY_ERROR is printed as an error and processing of the file ends through
    a long jump with code 2 to ERROR_JUMP_BUFFER. */
 void far cdecl REPORT_WARNING(unsigned int error,...)   /* prints and counts an enabled warning */
 {
@@ -93,7 +104,7 @@ void far cdecl REPORT_WARNING(unsigned int error,...)   /* prints and counts an 
     BCC_FORMAT_DIAGNOSTIC(STR_WARNING,arguments,code);
     ++DIAGNOSTIC_COUNT;
     if(OPTION_WARNING_LIMIT && (int)OPTION_WARNING_LIMIT<=DIAGNOSTIC_COUNT-ERROR_COUNT) {
-        BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,61);
+        BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,MSG_TOO_MANY_ERROR);
         ++ERROR_COUNT;
         LONG_JUMP(ERROR_JUMP_BUFFER,2);
     }

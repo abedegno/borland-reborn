@@ -1,6 +1,9 @@
 """Write CPP.EXE's data as TASM sources from the original image: src/data/*.ASM.
 
-    python3 tools/gendata.py
+    python3 tools/gendata.py [tc101]
+
+tc101 writes Turbo C++ 1.01's data into tc101/data instead (the addresses below are 2.0's;
+VERSIONS has both).
 
 Only two matched objects define data of their own (TOKADV.C at DS:03AE, PREPROC.C at
 DS:4FA2); everything else in DGROUP, the stack and the two far data segments after it is
@@ -26,23 +29,41 @@ import os, sys, struct, collections, re
 here = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(here, '..')
 EXHUME = next((p for p in (os.path.join(R, 'exhume'), os.path.join(R, '..', '..', 'exhume')) if os.path.exists(os.path.join(p, 'tools', 'gate.py'))), os.path.join(R, 'exhume'))   # ./exhume here, ../../exhume in the borland-reborn repo
 sys.path.insert(0, here); import mzinfo
-d, hdr, end, rels = mzinfo.load(os.path.join(R, 'toolchain/BC20/BIN/CPP.EXE'))
+TC101 = 'tc101' in sys.argv[1:]
+VERSIONS = {
+    False: dict(exe='toolchain/BC20/BIN/CPP.EXE', config='exhume.toml', out='src/data', dgroup=0x122A,
+                far={0x1B2D: ('FAR46', 'BCC_SEG_46', 0x140), 0x1B41: ('FAR50', 'BCC_SEG_50', 0x44)},
+                # data the matched objects define themselves
+                owned=[(0x3AE, 0x7A9, 'TOKADV'), (0x4FA2, 0x502E, 'PREPROC')],
+                data_end=0x5744, bss_end=0x782A,        # what C0 clears: ERROR_COUNT .. BSS_CLEAR_END
+                pieces=[(0x0000, 'C0'), (0x07A9, 'TOKADV'), (0x0BDA, 'INITTYPE'), (0x0E2E, 'OPTIONS'),
+                        (0x1A22, 'SEGNAMES'), (0x502E, 'SIMPLIFY'), (0x54B0, 'DRVLINK')]),
+    True: dict(exe='toolchain/TC101/BIN/CPP.EXE', config='exhume-tc101.toml', out='tc101/data', dgroup=0x11E1,
+               far={0x1A95: ('FAR46', 'BCC_SEG_46', 0x140), 0x1AA9: ('FAR50', 'BCC_SEG_50', 0x44)},
+               owned=[(0x3AE, 0x7A5, 'TOKADV'), (0x4A28, 0x4AC0, 'PREPROC')],
+               data_end=0x51D6, bss_end=0x733E,
+               pieces=[(0x0000, 'C0'), (0x07A5, 'TOKADV'), (0x0BD2, 'INITTYPE'), (0x0E00, 'OPTIONS'),
+                       (0x1872, 'SEGNAMES'), (0x4AC0, 'SIMPLIFY'), (0x4F58, 'DRVLINK')]),
+}
+V = VERSIONS[TC101]
+import tomllib
+CFG = tomllib.loads(open(os.path.join(R, V['config'])).read())
+BUILD = os.path.join(R, CFG['project']['build']); SYMBOLS = os.path.join(R, CFG['project']['symbols'])
+OUT = os.path.join(R, *V['out'].split('/'))
+d, hdr, end, rels = mzinfo.load(os.path.join(R, V['exe']))
 img = d[hdr:end]
-DG = 0x122A; DGB = DG * 16
-FAR = {0x1B2D: ('FAR46', 'BCC_SEG_46', 0x140), 0x1B41: ('FAR50', 'BCC_SEG_50', 0x44)}
-OWNED = [(0x3AE, 0x7A9, 'TOKADV'), (0x4FA2, 0x502E, 'PREPROC')]
-DATA_END = 0x5744          # ERROR_COUNT, the first _BSS item (C0 clears from there)
-BSS_END = 0x782A           # BSS_CLEAR_END
-STACK_PARA = 0x19AD; STACK_SIZE = 0x1800
+DG = V['dgroup']; DGB = DG * 16
+FAR = V['far']; FAR_HEAP, FAR_TABLE = sorted(FAR)
+OWNED = V['owned']; DATA_END = V['data_end']; BSS_END = V['bss_end']
+STACK_SIZE = 0x1800
 # (start, owner stem that the piece is linked after); a piece runs to the next start or owned range
 # pieces whose owner is compiled C: BC writes a module's fixups in descending order, so these
 # pieces emit their relocated items last-first (TASM writes fixups in source order)
 REVERSED = {'INITTYPE', 'OPTIONS', 'SEGNAMES', 'SIMPLIFY', 'DRVLINK'}
-PIECES = [(0x0000, 'C0'), (0x07A9, 'TOKADV'), (0x0BDA, 'INITTYPE'), (0x0E2E, 'OPTIONS'),
-          (0x1A22, 'SEGNAMES'), (0x502E, 'SIMPLIFY'), (0x54B0, 'DRVLINK')]
+PIECES = V['pieces']
 relset = set(rels)
 syms = {}
-for l in open(os.path.join(R, 'symbols.tsv')):
+for l in open(SYMBOLS):
     if l.startswith('#') or not l.strip(): continue
     n, a, *_ = l.rstrip('\n').split('\t'); syms[n] = a
 ds_names = collections.defaultdict(list); far_names = collections.defaultdict(list); code_at = {}
@@ -51,8 +72,7 @@ for n, a in syms.items():
     if s == 'DS': ds_names[int(o, 16)].append(n)
     elif int(s, 16) in FAR: far_names[(int(s, 16), int(o, 16))].append(n)
     else: code_at[(int(s, 16), int(o, 16))] = n
-import tomllib
-aliases = tomllib.loads(open(os.path.join(R, 'exhume.toml')).read()).get('names', {}).get('extern_aliases', {})
+aliases = CFG.get('names', {}).get('extern_aliases', {})
 for alias, canon in aliases.items():
     if canon in syms and syms[canon].startswith('DS:') and alias not in syms:
         ds_names[int(syms[canon][3:], 16)].append(alias)
@@ -63,7 +83,7 @@ sys.path.insert(0, os.path.join(EXHUME, 'tools'))
 import omf
 owner_pubs = set()
 for a, b, stem in OWNED:
-    owner_pubs |= set(omf.publics(open(os.path.join(R, 'build', stem, stem + '.OBJ'), 'rb').read()))
+    owner_pubs |= set(omf.publics(open(os.path.join(BUILD, stem, stem + '.OBJ'), 'rb').read()))
 inner = {}   # owned-range end -> [(name, offset)]
 for o, ns in ds_names.items():
     for a, b, _ in OWNED:
@@ -152,9 +172,9 @@ HEAD = """; {name}: {what}
 ; Written by tools/gendata.py from CPP.EXE's image (see its docstring); regenerate rather
 ; than edit by hand until the data has real owners. Every name is symbols.tsv's.
 """
-os.makedirs(os.path.join(R, 'src', 'data'), exist_ok=True)
+os.makedirs(OUT, exist_ok=True)
 def write(name, text):
-    open(os.path.join(R, 'src', 'data', name), 'w', encoding='latin1', newline='').write(text.replace('\n', '\r\n'))
+    open(os.path.join(OUT, name), 'w', encoding='latin1', newline='').write(text.replace('\n', '\r\n'))
 
 # ORDER.ASM
 write('ORDER.ASM', HEAD.format(name='ORDER.ASM', what='linked first; declares CPP.EXE\'s segments, empty, in their order') + """;
@@ -164,23 +184,26 @@ write('ORDER.ASM', HEAD.format(name='ORDER.ASM', what='linked first; declares CP
 ; two far data segments come out in CPP.EXE's order. RFILEIO.C and POOLS.C put their code in
 ; class FCODE (-zAFCODE), which comes after all the CODE segments, the run-time library's
 ; too, although those are linked after them (see their link notes).
-CODE0		segment byte public 'CODE'
+{NOTE}CODE0		segment byte public 'CODE'
 CODE0		ends
-RFILEIO_TEXT	segment para public 'FCODE'
-RFILEIO_TEXT	ends
+{FIRST}	segment para public 'FCODE'
+{FIRST}	ends
 DGROUP		group	_DATA,_BSS
 _DATA		segment para public 'DATA'
 _DATA		ends
 _BSS		segment word public 'BSS'
 _BSS		ends
 _STACK		segment para stack 'STACK'
-_STACK		ends
+{STACK}_STACK		ends
 FAR46		segment para public 'FAR_DATA'
 FAR46		ends
 FAR50		segment para public 'FAR_DATA'
 FAR50		ends
 		end
-""")
+""".replace('{FIRST}', 'CPPMAIN_TEXT' if TC101 else 'RFILEIO_TEXT')
+      .replace('{STACK}', f'\t\tdb\t{STACK_SIZE} dup (?)\n' if TC101 else '').replace('{NOTE}', '''; Turbo C++ 1.01: the whole front end, from CPPMAIN.C on, is in class FCODE. The stack is
+; here with its size: TLINK 3.01 takes the header's SP from the first stack segment it meets.
+''' if TC101 else ''))
 
 # DGROUP _DATA pieces
 bounds = [p[0] for p in PIECES] + [DATA_END]
@@ -225,21 +248,21 @@ _BSS		segment word public 'BSS'
 _BSS		ends
 DGROUP		group	_DATA,_BSS
 """ + ''.join(f'\t\tpublic\t{n}\n' for n in pubs) + "_BSS\t\tsegment word public 'BSS'\n" + '\n'.join(bl) +
-      f"\n_BSS\t\tends\n_STACK\t\tsegment para stack 'STACK'\n\t\tdb\t{STACK_SIZE} dup (?)\n_STACK\t\tends\n\t\tend\n")
+      "\n_BSS\t\tends\n" + ('' if TC101 else f"_STACK\t\tsegment para stack 'STACK'\n\t\tdb\t{STACK_SIZE} dup (?)\n_STACK\t\tends\n") + '\t\tend\n')
 
 # far data
 fl = []; fpubs = []
 for para, (seg, label, size) in FAR.items():
     labels = collections.defaultdict(list)
     labels[0].append(label)
-    if para == 0x1B2D: labels[0].append('CPP_FAR_DATA')
+    if para == FAR_HEAP: labels[0].append('CPP_FAR_DATA')
     for (s, o), ns in far_names.items():
         if s == para: labels[o] += sorted(ns)
     p = Piece(para * 16, 0, size, labels, seg)
     fpubs += [n for o in labels for n in labels[o]]
     fl.append(f"{seg}\t\tsegment para public 'FAR_DATA'")
     fl += p.lines()
-    if para == 0x1B41:
+    if para == FAR_TABLE:
         # the header asks for one paragraph more than the file holds (min alloc 1): the
         # segment goes on past its initialised bytes; 12 bytes fill its last paragraph
         # (the exact length is not known: any 1..16 gives the same header)
@@ -261,7 +284,7 @@ DGROUP		group	_DATA,_BSS
 manifest.append(('DFAR.ASM', 'OVREXMEM'))
 
 manifest.append(('DBSS.ASM', None))
-with open(os.path.join(R, 'src', 'data', 'PIECES.TSV'), 'w') as f:
+with open(os.path.join(OUT, 'PIECES.TSV'), 'w') as f:
     f.write('# data module\tlinked right after (None = last)\n')
     for n, a in manifest: f.write(f'{n}\t{a}\n')
 print(f'{len(manifest) + 1} data modules, {total_pub} public names')

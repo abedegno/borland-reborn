@@ -23,6 +23,11 @@
 #include "POOL.H"
 #define ARRAY_ELEMENT(n) TYPE_W(n,TYPE_TARGET)
 #define POINTER_TARGET(n) TYPE_W(n,TYPE_TARGET)
+#ifdef TC101
+#define STRUCT_SIZE(n) TYPE_W(TYPE_W(n,TYPE_UNQUALIFIED),TYPE_STRUCT_SIZE)
+#else
+#define STRUCT_SIZE(n) TAG_W(TYPE_W(n,TYPE_TAG_BODY),TAG_SIZE)
+#endif
 
 
 /* PROMOTED_ARGUMENT_TYPE: the default argument promotion of type: an enum is first replaced by its
@@ -31,7 +36,11 @@
 static unsigned int near pascal PROMOTED_ARGUMENT_TYPE(register unsigned int type)
 {
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
-        type=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE);
+        type=ENUM_BASE_TYPE(type);
+#ifdef TC101
+    else if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40)
+        type=TYPE_W(type,TYPE_UNQUALIFIED);
+#endif
     if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&1) && (int)TYPE_W(type,TYPE_KIND)<TK_INT)
         return INT_TYPE;
     if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&2) && (int)TYPE_W(type,TYPE_KIND)<TK_DOUBLE)
@@ -43,13 +52,22 @@ static unsigned int near pascal PROMOTED_ARGUMENT_TYPE(register unsigned int typ
    with an unprototyped declaration of the same function: it must have no ellipsis
    (TYPE_FUNC_FLAGS bit 4) and every parameter type must already be its own promoted
    type (no char, short or float parameters). */
+#ifdef TC101
+/* match: 1.01 reads the argument from the stack each time instead of keeping it in DI; of
+   the forms tried only a struct passed by value gives that. */
+struct TypeArgument { unsigned int type; };
+#define ARGUMENT_TYPE argument.type
+static unsigned char near pascal MATCHES_UNPROTOTYPED(struct TypeArgument argument)
+#else
+#define ARGUMENT_TYPE type
 static unsigned char near pascal MATCHES_UNPROTOTYPED(register unsigned int type)
+#endif
 {
     register unsigned int parameter;
 
-    if(TYPE_B(type,TYPE_FUNC_FLAGS)&4)
+    if(TYPE_B(ARGUMENT_TYPE,TYPE_FUNC_FLAGS)&4)
         return 0;
-    parameter=TYPE_W(type,TYPE_PARAMS);
+    parameter=TYPE_W(ARGUMENT_TYPE,TYPE_PARAMS);
     while(parameter) {
         if(PROMOTED_ARGUMENT_TYPE(FORMAL_W(parameter,FORMAL_TYPE))!=FORMAL_W(parameter,FORMAL_TYPE))
             return 0;
@@ -113,12 +131,12 @@ long far pascal TYPE_SIZE(register unsigned int type)
         return TYPE_SIZE(TYPE_W(type,TYPE_TARGET))*TYPE_L(type,TYPE_ARRAY_COUNT);
     case TK_STRUCT:
     case TK_UNION:
-        return (long)TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SIZE);
+        return (long)STRUCT_SIZE(type);
     /* CPP.EXE: no TK_NEAR_PTR case (member pointers); CPP.EXE's switch table
        sends only TK_FUNCTION to the default, and a
        near pointer goes to the default from the range check. */
     case TK_ENUM:
-        return TYPE_SIZE(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE));
+        return TYPE_SIZE(ENUM_BASE_TYPE(type));
     }
     return KIND_SIZE_TABLE[TYPE_W(type,TYPE_KIND)*4];
 }

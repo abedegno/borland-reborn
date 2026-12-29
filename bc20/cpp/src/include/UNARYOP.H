@@ -2,6 +2,7 @@
 #ifndef UNARYOP_H
 #define UNARYOP_H
 #include "DATA.H"
+#include "OVL.H"
 
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);

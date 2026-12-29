@@ -1,5 +1,5 @@
 /* target: LEXER */
-/* opts: -mm -G -O -Z -p -y -B -TjNOSMART */
+/* opts: -mm -G -O -Z -p -y -TjNOSMART */
 /* The same file as bcc's src/lexer/LEXER.C. "CPP.EXE:" marks what is different. */
 /* Role: lexer. Entry points: INIT_LEXER_POOLS, INIT_LEXER_STATE, LEX_NEXT_TOKEN, LEX_HASH,
    LEX_READ, NAME_VALIDATE, LEX_NEWLINE, LEX_WHITESPACE, LEX_IDENTIFIER,
@@ -40,22 +40,27 @@
    __STDC__ and defined(x) return '1' or '0', which then scans as a
    number; __FILE__ returns '"' with PENDING_STRING_TEXT pointing at the
    name; __LINE__ pushes its digits back into the input. */
+#ifndef TC101
+#pragma inline      /* compiled through TASM, the same as option -B */
+#endif
 #include <dos.h>
 #include "DATA.H"
 #include "SYMCLASS.H"
+#include "KIND.H"
 #include "HEAP.H"
 #include "MSG.H"
+#include "TOKEN.H"
 #include "FIELDS.H"
 #include "POOL.H"
 
 /* The preprocessor lexer (token scanner, number, character and string
    scanning, macro-argument reading and the pool helper).  The file
    contains the hand-written LEX_WHITESPACE, so it was compiled through TASM
-   (-B).  -TjNOSMART: the assembler does not turn far calls into push cs;
-   call near, so calls to functions defined later in the file stay far
-   calls (BCC.EXE's overlay linker rewrote them as nop; push cs; call),
-   while calls to functions defined earlier are BC's own push cs; call
-   near. */
+   (#pragma inline; 1.01 has LEX_WHITESPACE in C and was not).  -TjNOSMART:
+   the assembler does not turn far calls into push cs; call near, so calls to
+   functions defined later in the file stay far calls (BCC.EXE's overlay
+   linker rewrote them as nop; push cs; call), while calls to functions
+   defined earlier are BC's own push cs; call near. */
 
 /* ---- INIT_LEXER_POOLS: lexer pool initialisation ---- */
 extern char  SESSION_OWNER_TAG;
@@ -117,9 +122,9 @@ void far pascal INIT_LEXER_STATE(void)
     FREE_MACRO_CONTEXT_LIST = 0;
     LINE_RECORD = 0;
     PENDING_STRING_TEXT = 0;
-    TOKEN_TYPE = 0x82;
-    CURRENT_TOKEN_RECORD = 0x82;
-    CURRENT_TOKEN = 0x82;
+    TOKEN_TYPE = TOK_NONE;
+    CURRENT_TOKEN_RECORD = TOK_NONE;
+    CURRENT_TOKEN = TOK_NONE;
     LEX_FIRST_LINE = 1;     /* CPP.EXE: see LEX_NEWLINE */
 }
 
@@ -145,7 +150,7 @@ extern void far pascal OUTPUT_CHAR(char value);             /* CPP.EXE: RFILEIO.
 int far pascal CLASSIFY_IDENTIFIER(void);
 void far pascal LEX_HASH(char value);
 void far pascal LEX_NEWLINE(char value);
-void far pascal LEX_WHITESPACE(char value);
+void far pascal LEX_WHITESPACE(unsigned char value);
 static int near pascal LEX_CHARACTER(void);
 
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
@@ -470,7 +475,7 @@ void far pascal LEX_HASH(char value)
         INPUT_INDEX--;
 }
 
-#pragma option -G- -y-   /* LEX_READ: compiled without -G and without line numbers */
+#pragma option -G-   /* LEX_READ: compiled without -G */
 
 extern int far MACRO_LOOKUP(int context);
 extern int far STRING_LENGTH(char far *text);
@@ -518,7 +523,7 @@ finish:
     MACRO_MODE = 0;
     TOKEN_PTR = TOKEN_TEXT_BUFFER;
 }
-#pragma option -G -y
+#pragma option -G
 
 static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset);
 /* Collect the parenthesised arguments of a function-like
@@ -566,6 +571,9 @@ static int near pascal COLLECT_MACRO_ARGUMENTS(void)
     count = BCC_INPUT_BYTE(token);
     if (count == 0xFF) {
         MACRO_EXPANSION_DEPTH++;
+#ifdef TC101
+no_arguments:
+#endif
         PUSH_MACRO_EXPANSION(symbol, 0, token); return 1;
     }
     first = 0;    /* dead store, as in the original */
@@ -581,6 +589,23 @@ static int near pascal COLLECT_MACRO_ARGUMENTS(void)
     }
     text = TOKEN_PTR;
     MACRO_EXPANSION_DEPTH++;
+#ifdef TC101
+    /* 1.01 finds an empty argument list only after reading it as an argument */
+    c = READ_MACRO_ARGUMENT(&text_offset);
+    if (c == 26)
+        return 1;
+    while (*text == ' ' || *text == '\t')
+        text++;
+    if (*text == 0 && c == ')') {
+        if (count != 0) {
+            LEX_ERROR(symbol);
+            goto no_arguments;
+        }
+        /* match: keeps the original's je over its own jmp */
+        (void)0;
+        goto no_arguments;
+    } else {
+#else
     c = SCAN_NEXT(32);
     if (c == ')') {
         if (count != 0)
@@ -594,6 +619,7 @@ static int near pascal COLLECT_MACRO_ARGUMENTS(void)
             return 1;
         while (*text == ' ' || *text == '\t')
             text++;
+#endif
         first = POOL_ALLOC(&POOL_A, 0);
         for (;;) {
             end = text + STRING_LENGTH((char far *)text) - 1;
@@ -645,7 +671,8 @@ extern int far STRING_COMPARE(char far *first, char far *second);
 extern char  OPTION_FLAGS;
 
 /* Recognises the predefined macro names.  Returns 0 for any other name,
-   1 for __STDC__ (only in strict ANSI mode, LANGUAGE_MODE 1) or __cplusplus
+   1 for __STDC__ (only in strict ANSI mode, LANGUAGE_MODE 1; in 1.01 in any
+   mode but 0) or __cplusplus
    (only in C++ mode, OPTION_FLAGS bit 0), 2 for __FILE__, 3 for __LINE__,
    4 for __DATE__, 5 for __TIME__ (PRED_NAME_1 .. PRED_NAME_6 hold these
    names without the leading "__").  Also used by #define and #undef to
@@ -655,7 +682,11 @@ int far pascal NAME_VALIDATE(char far *text)
     if (text[0] != 95 || text[1] != 95)
         return 0;
     text += 2;
+#ifdef TC101
+    if (STRING_COMPARE(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE != 0) {
+#else
     if (STRING_COMPARE(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == LANG_ANSI) {
+#endif
 return_one:
         return 1;
     }
@@ -843,7 +874,11 @@ done:
         default:
             continue;
         }
+#ifdef TC101
+        if (MACRO_NAME_UNEXPANDED) {
+#else
         if (MACRO_NAME_UNEXPANDED && TOKEN_PTR < &TOKEN_LIMIT) {
+#endif
             RTL_MEMMOVE((char far *)(TOKEN_PTR + 1), (char far *)TOKEN_PTR,
                          STRING_LENGTH((char far *)TOKEN_PTR) + 1);
             *TOKEN_PTR = 0xFC;
@@ -855,7 +890,9 @@ finish:
     if (TOKEN_PTR >= &TOKEN_LIMIT)
         REPORT_ERROR(MSG_MACRO_EXPANSION_TOO);
     CHAR_CLASS_PTR = saved_class;
+#ifndef TC101
     *TOKEN_PTR = 0;
+#endif
     TOKEN_PTR = saved_ptr;
     (void)GETBYTE;
     INPUT_INDEX--;
@@ -918,6 +955,34 @@ void far pascal LEX_NEWLINE(char value)
 
 extern char  NAME_LIMIT;
 
+#ifdef TC101
+/* 1.01 has this function in plain C.  It copies the identifier that starts
+   with value into the token text buffer, at most NAME_LIMIT characters and
+   never past the buffer's end, NUL-terminates it and skips the rest of the
+   name.  TOKEN_PTR is left unchanged. */
+void far pascal LEX_WHITESPACE(unsigned char value)
+{
+    register char *p;
+    register int remaining;
+
+    p = TOKEN_PTR;
+    remaining = (char far *)&TOKEN_TEXT_BUFFER[0x1000] - (char far *)TOKEN_PTR;
+    if (NAME_LIMIT < remaining)
+        remaining = NAME_LIMIT;
+    while (remaining > 0 &&
+           (CHAR_CLASS[value + 1] == -10 || CHAR_CLASS[value + 1] == -11)) {
+        *p++ = value;
+        value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
+            ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
+        remaining--;
+    }
+    *p = 0;
+    while (CHAR_CLASS[value + 1] == -10 || CHAR_CLASS[value + 1] == -11)
+        value = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
+            ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
+    INPUT_INDEX--;
+}
+#else
 /* Hand-written assembly in the original (lodsb, xlat, loop and stosb, which
    BC's code generator never emits); it is the reason this file was compiled
    through TASM.  The original is a C function with an inline-asm body (BP
@@ -930,7 +995,7 @@ extern char  NAME_LIMIT;
    NAME_LIMIT significant characters.  Characters past TOKEN_LIMIT are
    consumed but not stored; the lookup always uses the base table
    CHAR_CLASS+1 (not CHAR_CLASS_PTR); TOKEN_PTR is left unchanged. */
-void far pascal LEX_WHITESPACE(char value)
+void far pascal LEX_WHITESPACE(unsigned char value)
 {
     asm mov di,word ptr DGROUP:TOKEN_PTR;
     asm push di;
@@ -1007,6 +1072,7 @@ terminate:
     asm xor al,al;
     asm stosb;
 }
+#endif
 
 
 /* Plain C version of the identifier copy: copies the identifier that
@@ -1129,7 +1195,7 @@ store:
 
 #undef GETBYTE
 
-#pragma option -G- -y-   /* LEX_DEFINED: compiled without -G and without line numbers */
+#pragma option -G-   /* LEX_DEFINED: compiled without -G */
 
 extern int far pascal SCAN_TOKEN(int value);
 extern int far pascal MACRO_DEFINED(char far *name);
@@ -1175,7 +1241,7 @@ syntax_error:
 not_defined:
     return 48;
 }
-#pragma option -G -y
+#pragma option -G
 
 /* Scan the rest of a numeric literal into the token buffer;
    returns the radix (10/8/16) for an integer, 0 for a floating constant,
@@ -1192,6 +1258,9 @@ extern char  TOKEN_AUX;
 /* Built for size like LEX_DEFINED and READ_MACRO_ARGUMENT: the original pops cdecl arguments with
    pop cx (-G gives inc sp; inc sp) and cross-jumps the duplicate tails. */
 #pragma option -G-
+#ifdef TC101
+#pragma option -a-   /* match: 1.01's switch table here is not word aligned */
+#endif
 static int near pascal SCAN_NUMBER_TEXT(char c)   /* Scans the rest of a numeric literal, and returns its radix, or 0 for a floating constant. */
 {
     int dot;
@@ -1338,6 +1407,9 @@ int_end:
 }
 
 #pragma option -G
+#ifdef TC101
+#pragma option -a
+#endif
 
 #undef GETBYTE
 #undef ANSI_CLASS
@@ -1489,7 +1561,11 @@ static int near pascal LEX_CHARACTER(void)   /* Scans a character constant into 
     }
     TOKEN_PTR = TOKEN_TEXT_BUFFER;
     BCC_INPUT_STRING((char far *)(TOKEN_TEXT_BUFFER + 1));
+#ifdef TC101
+    value = 0;
+#else
     ((int *)&value)[0] = 0;
+#endif
     count = 0;
     while ((c = DECODE_ESCAPE_CHAR(39)) != -1) {
         if (count < 2)
@@ -1506,7 +1582,13 @@ static int near pascal LEX_CHARACTER(void)   /* Scans a character constant into 
         else
             value = (signed char)value;
     }
+#ifdef TC101
+    if (KIND_SIZE_TABLE[TK_INT * 4] != 4)
+        value = (int)value;
+    TOKEN_CONST_VALUE = CPP_TRUNCATE_CONSTANT(value, 5);
+#else
     TOKEN_CONST_VALUE = CPP_TRUNCATE_CONSTANT((int)value, 5);
+#endif
     TOKEN_AUX = 5;
     return count == 1 ? 101 : 50;
 }

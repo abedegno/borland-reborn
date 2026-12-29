@@ -15,7 +15,9 @@
    -o name, or output directory + module name + ".i") and creates the output file. BCC's
    version of the function also filled the segment, group and class names; CPP.EXE keeps
    only the RTL_STRUPR calls on those (never set) names. BCC_INTERN_STRING copies a string
-   into the string pool. */
+   into the string pool.
+   1.01 (TC101) defines __TURBOC__ as 0x0296 and __TCPLUSPLUS__ as 0x0100, and has no
+   _Windows, __BORLANDC__ or __BCPLUSPLUS__. */
 #include "SEGNAMES.H"
 #include "SYMCLASS.H"
 #include "MSG.H"
@@ -51,6 +53,10 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
         if(DLL_OPTION!=0) MACRO_DEFINE(STR___DLL__,STR_XFB,-1,0);
         MACRO_DEFINE(STR___OS2__,STR_1,-1,0);
     } else MACRO_DEFINE(STR___MSDOS__,STR_1,-1,0);
+#ifdef TC101
+    MACRO_DEFINE(STR___TURBOC__,STR_0X0296,-1,0);
+    if(OPTION_FLAGS!=0) MACRO_DEFINE(STR___TCPLUSPLUS__,STR_0X0100,-1,0);
+#else
     if(OPTION_WINDOWS_MODE!=0) {
         MACRO_DEFINE(STR__WINDOWS,STR_XFB,-1,0);
         if(OPTION_WINDOWS_MODE==WIN_DLL || OPTION_WINDOWS_MODE==WIN_DLL_EXPLICIT) MACRO_DEFINE(STR___DLL__,STR_1,-1,0);
@@ -61,6 +67,7 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
         MACRO_DEFINE(STR___TCPLUSPLUS__,STR_0X0200,-1,0);
         MACRO_DEFINE(STR___BCPLUSPLUS__,STR_0X0200,-1,0);
     }
+#endif
     if(OPTION_OVERLAY_CODE!=0) MACRO_DEFINE(STR___OVERLAY__,STR_1,-1,0);
     if(OPTION_CALLING_CONVENTION==1) calling_macro=STR___PASCAL__;
     else if(OPTION_CALLING_CONVENTION==2) calling_macro=STR___FASTCALL__;

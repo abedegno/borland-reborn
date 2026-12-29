@@ -91,7 +91,11 @@
 #define TOK_REGISTER 0x38       /* register */
 #define TOK_AUTO 0x39           /* auto */
 #define TOK_CHAR_CONST 0x65     /* character constant */
+#ifdef TC101
+#define TOK_NONE 0x81           /* no token */
+#else
 #define TOK_NONE 0x82           /* no token */
+#endif
 /* the operators; TOKEN_OPERATOR_CODE gives the EOP_ operator of each */
 #define TOK_ADD_ASSIGN 0x0C /* '+=' */
 #define TOK_SUB_ASSIGN 0x0D /* '-=' */

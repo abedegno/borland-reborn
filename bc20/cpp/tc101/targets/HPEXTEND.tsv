@@ -1,0 +1,2 @@
+# segment HPEXTEND base 0x28C5 size 0x65 org 0xF85
+EXTEND_HEAP	EXTEND_HEAP	0x0	0x65

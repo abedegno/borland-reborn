@@ -48,7 +48,7 @@
 /* TOKEN_TO_OPERATOR: maps token op to its binary operator, or with flag set to the
    unary operator of the same token: + to 0x49 (unary plus), - to EOP_NEG, * to
    EOP_DEREF, & to EOP_ADDR, and code 17 to 0x42. */
-static unsigned int far pascal TOKEN_TO_OPERATOR(register unsigned int op,unsigned char flag)
+static unsigned int far pascal TOKEN_TO_OPERATOR(unsigned int op,unsigned char flag)
 {
     register unsigned int code;
 
@@ -121,10 +121,19 @@ void far pascal FREE_EXPR_TREE(register unsigned int node)
             POOL_FREE_ITEM(&EXPR_POOL_SEG,node);
             node=0;
         } else if(EXPR_W(node,EXPR_RIGHT)!=0) {
+#ifdef TC101    /* 1.01: a variable of its own, in DX */
+            unsigned int right;
+
+            right=EXPR_W(node,EXPR_RIGHT);
+            EXPR_W(node,EXPR_RIGHT)=stack;
+            stack=node;
+            node=right;
+#else
             next=EXPR_W(node,EXPR_RIGHT);
             EXPR_W(node,EXPR_RIGHT)=stack;
             stack=node;
             node=next;
+#endif
         } else {
             next=node;
             node=EXPR_W(node,EXPR_LEFT);

@@ -1,5 +1,5 @@
 /* target: HPSHUTDN */
-/* opts: -mm -G -O -Z -p -r- -zCCODE2 */
+/* opts: -mm -G -O -Z -p -r- -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* The same file as bcc's src/heap/HPSHUTDN.C; with "CPP.EXE:" at the differences. */
 /* Role: far-memory heap: at exit releases the EMS and extended-memory banks. */

@@ -9,6 +9,7 @@
    whether anything in CPP.EXE still calls them is not checked here. */
 #include <dos.h>
 #include "DIAG.H"
+#include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
 /* Overview: the parser's front door to the message printers. Parser code reports through
@@ -16,7 +17,7 @@
    REPORT_NAME_DIAGNOSTIC (a name as the %s argument) or REPORT_TOKEN_DIAGNOSTIC /
    REPORT_CURRENT_TOKEN (the spelling of a token as the argument). All end in
    REPORT_DIAGNOSTIC_AT, which picks the printer from the message number: below 10 fatal
-   (REPORT_FATAL), below 0x14D an error (REPORT_ERROR), else a warning (REPORT_WARNING;
+   (REPORT_FATAL), below MSG_FIRST_WARNING an error (REPORT_ERROR), else a warning (REPORT_WARNING;
    see MSG.H for the numbering). For the time of the call it sets LOGICAL_LINE to
    the given line. (BCC also set FUNCTION_NAME_TEXT to the name of the function being
    compiled, which the printer adds as "in function ..."; CPP.EXE does not.)
@@ -58,17 +59,17 @@ void far pascal REPORT_DIAGNOSTIC_AT(register int code,long first,long second,
     char far *saved_name;
     saved_line=LOGICAL_LINE;
     saved_name=FUNCTION_NAME_TEXT;
-    if(code<0x14D)
+    if(code<MSG_FIRST_WARNING)
         NO_ERRORS_YET=0;
-    if(!IN_ERROR_RECOVERY || code<10) {
+    if(!IN_ERROR_RECOVERY || code<MSG_FIRST_ERROR) {
         LOGICAL_LINE=line;
         /* CPP.EXE: no "in function" name. BCC sets FUNCTION_NAME_TEXT here from
            BCC_TREE_SPECIAL (FORMAT_SYMBOL or SYMBOL_NAME_TEXT); CPP.EXE goes from the
-           LOGICAL_LINE store straight to the code<10 test, but still saves
+           LOGICAL_LINE store straight to the code<MSG_FIRST_ERROR test, but still saves
            and restores FUNCTION_NAME_TEXT around the call. */
-        if(code<10)
+        if(code<MSG_FIRST_ERROR)
             REPORT_FATAL(code,first,second);
-        else if(code<0x14D)
+        else if(code<MSG_FIRST_WARNING)
             REPORT_ERROR(code,first,second);
         else if(!SUPPRESS_WARNINGS_DEPTH)
             REPORT_WARNING(code,first,second);

@@ -29,13 +29,13 @@
    (INITPOOL module) directly, where BCC calls through BEGIN_BACKEND_OUTPUT_HOOK (call far 9A in
    CPP.EXE, call dword ptr in BCC.EXE). */
 extern void far pascal CPP_BEGIN_OUTPUT(void);
-/* Size in bytes of the parameter name list at offset in POOL_A, including
+/* Size in bytes of the parameter name list at cursor in POOL_A, including
    its final empty string; 0 when not in strict ANSI mode, so the names are
    then not stored. */
-static unsigned int near pascal BCC_PACKED_LIST_LENGTH(unsigned int offset)
+static unsigned int near pascal BCC_PACKED_LIST_LENGTH(register unsigned int cursor)
 {
     unsigned int length;
-    register unsigned int cursor=offset,total;
+    register unsigned int total;
     if(LANGUAGE_MODE!=LANG_ANSI) return 0;
     total=1;
     while(AT_B(POOL_A,cursor)!=0) {
@@ -68,14 +68,18 @@ static int near pascal BCC_COUNTED_COMPARE(register unsigned int offset,
 unsigned int far pascal MACRO_DEFINE(char far *name,char far *replacement,
                                     signed char flag,unsigned int list)
 {
-    unsigned int node;
+    unsigned int size,node;
     char far *record;
     char far *arguments;
     unsigned int length;
-    register unsigned int token,size;
+    register unsigned int token;
     node=BCC_SYMBOL_CREATE(name,0);
     token=HLINK_W(node,HLINK_MACRO);
+#ifdef TC101
+    if(flag!=-1) length=BCC_PACKED_LIST_LENGTH(list);
+#else
     if(flag!=0 && flag!=-1) length=BCC_PACKED_LIST_LENGTH(list);
+#endif
     else length=0;
     if(token) {
         record=(char far *)MK_FP((token&1)?POOL_F:POOL_E,token);
@@ -109,13 +113,17 @@ void far pascal MACRO_REMOVE(char far *text)
     HLINK_W(BCC_SYMBOL_CREATE(text,0),HLINK_MACRO)=0;
 }
 /* Nonzero if text names a macro, counting the predefined names.  Names
-   beginning "__" or "_W" first start the output phase (CPP_BEGIN_OUTPUT), because
+   beginning "__" or "_W" (1.01: only "__") first start the output phase (CPP_BEGIN_OUTPUT), because
    the predefined memory-model and Windows macros are only defined then
    (INIT_SEGMENT_NAMES, SEGNAMES.C). */
 int far pascal MACRO_DEFINED(char far *text)
 {
     if(NAME_VALIDATE(text)) return 1;
+#ifdef TC101
+    if(text[0]=='_' && text[1]=='_') CPP_BEGIN_OUTPUT();
+#else
     if(text[0]=='_' && (text[1]=='_' || text[1]=='W')) CPP_BEGIN_OUTPUT();
+#endif
     if(HLINK_W(BCC_SYMBOL_CREATE(text,0),HLINK_MACRO)) return 1;
     return 0;
 }

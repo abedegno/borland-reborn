@@ -18,11 +18,15 @@ the details.
 | | |
 |---|---|
 | The original | `CPP.EXE`, 117,332 bytes, SHA-256 `39879c608c26eea11b984f85bd7c3259b656db908109adbc9ba76383c2960513` |
-| Sources | 154 (C compiled by Borland C++ 2.0 or Turbo C 2.01, and TASM), plus the data modules that `scripts/prepare.py` generates |
+| Sources | 151 (C compiled by Borland C++ 2.0 or Turbo C 2.01, and TASM), plus the data modules that `scripts/prepare.py` generates |
 | Match | every source compiles to its original bytes (`match.py`: WHOLE SEGMENT MATCHES) |
 | Verify | every relocation target, public, data and BSS placement checked (`verify.py`), and `symbols.tsv` (702 names) rebuilt from scratch |
 | Link | **byte-identical** to the original (`cmp` and SHA-256 equal). One documented link step besides TLINK, `tools/fixorder.py`, puts the fixups of one object in CPP.EXE's order ([FINDINGS.md](docs/FINDINGS.md), "The 2 bytes") |
 | Runs | `tools/runcheck.sh` preprocesses six test files with both executables in emu2: the outputs are identical |
+
+The same sources also rebuild the `CPP.EXE` of **Turbo C++ 1.01** (1990, 114,900 bytes, SHA-256 `75c78cdc...`)
+byte for byte, with `-DTC101`: see [FINDINGS.md](docs/FINDINGS.md), "Turbo C++ 1.01's CPP.EXE". `make -C ../../tc101 cpp`
+builds and checks it. It needs Turbo C++ 1.01 and Turbo C 2.0, too.
 
 ## Layout
 
@@ -32,6 +36,7 @@ the details.
   committed). [SOURCE-MAP.md](docs/SOURCE-MAP.md) lists every file.
 - `targets/`: one table per source. Each gives where its code lies in CPP.EXE (file base,
   size, org) and its functions.
+- `exhume-tc101.toml` and `tc101/`: the configuration, tables, names and module map of Turbo C++ 1.01's version.
 - `symbols.tsv`: every name at its CPP.EXE address (`DS:offset` or `segment:offset`).
 - `map/`: `modules.tsv` (the module list in image order), `names.tsv` (renames with their
   basis and evidence) and the first-pass map files.

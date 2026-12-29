@@ -1,5 +1,5 @@
 /* target: TRUNCVAL */
-/* opts: -mm -G- -O -Z -p -B */
+/* opts: -mm -O -Z -p -y */
 /* The same file as bcc's src/expr/TRUNCVAL.C. "CPP.EXE:" marks what is different. */
 /* Role: expressions: truncates a long constant to a given width, with or without sign
    extension, using the int, char and long masks. Entry point: CPP_TRUNCATE_CONSTANT (public: called

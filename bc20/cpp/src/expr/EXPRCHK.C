@@ -26,6 +26,7 @@
    CPP.EXE. */
 #include <dos.h>
 #include "DATA.H"
+#include "OVL.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -38,11 +39,9 @@ struct Triple { unsigned int word[3]; };
 
 #undef T
 
-extern void far pascal REPORT_DIAGNOSTIC_AT(int,char far *,char far *,unsigned int,unsigned int);
-
 /* CHECK_OPERAND_KINDS: 1 when both operand types of node are in the EXPR_FLAGS mask;
-   otherwise reports, for each bad operand, "illegal use of pointer" (19), "illegal use
-   of floating point" (47) or message 106 (no MSG.H name) and returns 0. */
+   otherwise reports, for each bad operand, "illegal use of pointer", "illegal use
+   of floating point" or "operator cannot be applied to these operand types" and returns 0. */
 static unsigned char near pascal CHECK_OPERAND_KINDS(unsigned int node,unsigned int mask)
 {
     int code;
@@ -54,12 +53,12 @@ static unsigned char near pascal CHECK_OPERAND_KINDS(unsigned int node,unsigned 
     if((EXPR_FLAGS[left]&mask) && (EXPR_FLAGS[right]&mask))
         return 1;
     if(!(EXPR_FLAGS[left]&mask)) {
-        code=(EXPR_FLAGS[left]&0x14)?0x13:(EXPR_FLAGS[left]&2)?0x2F:0x6A;
-        REPORT_DIAGNOSTIC_AT(code,(char far *)0,(char far *)0,EXPR_W(node,EXPR_SRC_LINE),0);
+        code=(EXPR_FLAGS[left]&0x14)?MSG_ILLEGAL_USE_POINTER:(EXPR_FLAGS[left]&2)?MSG_ILLEGAL_USE_FLOATING:MSG_OPERATOR_CANNOT_APPLIED;
+        REPORT_DIAGNOSTIC_AT(code,0L,0L,EXPR_W(node,EXPR_SRC_LINE),0);
     }
     if(!(EXPR_FLAGS[right]&mask)) {
-        code=(EXPR_FLAGS[right]&0x14)?0x13:(EXPR_FLAGS[right]&2)?0x2F:0x6A;
-        REPORT_DIAGNOSTIC_AT(code,(char far *)0,(char far *)0,EXPR_W(node,EXPR_SRC_LINE),0);
+        code=(EXPR_FLAGS[right]&0x14)?MSG_ILLEGAL_USE_POINTER:(EXPR_FLAGS[right]&2)?MSG_ILLEGAL_USE_FLOATING:MSG_OPERATOR_CANNOT_APPLIED;
+        REPORT_DIAGNOSTIC_AT(code,0L,0L,EXPR_W(node,EXPR_SRC_LINE),0);
     }
     return 0;
 }
@@ -68,6 +67,10 @@ extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsi
 extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
 extern unsigned int far pascal NODE_ENUM_TO_INT(unsigned int);
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
+
+#ifdef TC101   /* 1.01: no context parameter, here and in the CHECK_* functions (OVL.H) */
+#define PREPARE_BINARY_OPERANDS(output,mode,scope,mask) PREPARE_BINARY_OPERANDS(output,scope,mask)
+#endif
 
 /* PREPARE_BINARY_OPERANDS: analyses both operands of *output as rvalues with enums made
    int, and gives the node the left operand's type for now. Returns 1 (with *output
@@ -127,8 +130,15 @@ unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *);
 
 
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
-#define TK(n) (*(int far *)MK_FP(TYPE_POOL,(n)))
+#define TK(n) TYPE_I(n,TYPE_KIND)
 #define KIND(n) TYPE_W(EXPR_W(n,EXPR_TYPE),TYPE_KIND)
+
+/* The wanted types that * / % replace by int: smaller than int, in 1.01 only the chars. */
+#ifdef TC101
+#define TOO_NARROW(type) (TK(type)<=TK_UCHAR)
+#else
+#define TOO_NARROW(type) (TK(type)<TK_INT)
+#endif
 
 /* CHECK_MULTIPLICATIVE_OP: analyses * / % & | ^ (hint 3 for * and /, 1 for the integer
    ones): usual arithmetic conversions toward the wanted type, which is at least int for
@@ -138,7 +148,7 @@ unsigned int far pascal CHECK_MULTIPLICATIVE_OP(unsigned int node,unsigned int m
 {
     if(PREPARE_BINARY_OPERANDS(&node,mode,type,hint))
         return node;
-    if((EXPR_W(node,EXPR_OP)==EOP_MOD || EXPR_W(node,EXPR_OP)==EOP_DIV || EXPR_W(node,EXPR_OP)==EOP_MUL) && TK(type)<5)
+    if((EXPR_W(node,EXPR_OP)==EOP_MOD || EXPR_W(node,EXPR_OP)==EOP_DIV || EXPR_W(node,EXPR_OP)==EOP_MUL) && TOO_NARROW(type))
         type=INT_TYPE;
     if(((EXPR_FLAGS[KIND(EXPR_W(node,EXPR_LEFT))]&3) || (EXPR_FLAGS[KIND(EXPR_W(node,EXPR_LEFT))]&0x40)) &&
        ((EXPR_FLAGS[KIND(EXPR_W(node,EXPR_RIGHT))]&3) || (EXPR_FLAGS[KIND(EXPR_W(node,EXPR_RIGHT))]&0x40))) {
@@ -149,6 +159,7 @@ unsigned int far pascal CHECK_MULTIPLICATIVE_OP(unsigned int node,unsigned int m
         return node;
     return REPORT_EXPR_ERROR_PLAIN(MSG_OPERANDS_ARE_DIFFERING,node);
 }
+#undef TOO_NARROW
 #undef TK
 #undef KIND
 
@@ -233,6 +244,15 @@ extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
 
 /* CHECK_LOGICAL_OP: analyses && and ||: both operands scalar, result int. (In BCC's C++
    mode the temporaries made by the right operand were destroyed inside it.) */
+#ifdef TC101
+unsigned int far pascal CHECK_LOGICAL_OP(unsigned int node,unsigned int mode)
+{
+    if(PREPARE_BINARY_OPERANDS(&node,mode,0,7))
+        return node;
+    EXPR_W(node,EXPR_TYPE)=INT_TYPE;
+    return node;
+}
+#else
 unsigned int far pascal CHECK_LOGICAL_OP(unsigned int node,unsigned int mode)
 {
     unsigned int saved;
@@ -251,6 +271,7 @@ unsigned int far pascal CHECK_LOGICAL_OP(unsigned int node,unsigned int mode)
     EXPR_W(node,EXPR_TYPE)=INT_TYPE;
     return node;
 }
+#endif
 
 
 /* CHECK_COMPARISON: analyses == != < > <= >=: the operands get the usual arithmetic

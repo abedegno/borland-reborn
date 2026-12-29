@@ -47,7 +47,7 @@ unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int target,unsigned int ex
     source_type=EXPR_W(expression,EXPR_TYPE);
     if(expression==0) return 0;
     if(TYPE_W(source_type,TYPE_KIND)==TK_ENUM)
-        source_type=TAG_W(TYPE_W(source_type,TYPE_TAG_BODY),TAG_ENUM_BASE);
+        source_type=ENUM_BASE_TYPE(source_type);
     if(TYPES_COMPATIBLE(target,source_type,2)) {
         EXPR_W(expression,EXPR_TYPE)=target;
         return expression;
@@ -69,11 +69,16 @@ unsigned int far pascal CONVERT_TO_RVALUE(unsigned int node)
     return node;
 }
 
-/* ENUM_UNDERLYING_TYPE: an enum type's integer type; other types unchanged. */
+/* ENUM_UNDERLYING_TYPE: an enum type's integer type; other types unchanged. (1.01 also
+   takes const and volatile off a struct or union type.) */
 unsigned int far pascal ENUM_UNDERLYING_TYPE(register unsigned int type)
 {
+#ifdef TC101
+    if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) && (TYPE_B(type,TYPE_ATTRS)&3))
+        return TYPE_W(type,TYPE_UNQUALIFIED);
+#endif
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
-        return TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE);
+        return ENUM_BASE_TYPE(type);
     return type;
 }
 
@@ -83,7 +88,7 @@ unsigned int far pascal NODE_ENUM_TO_INT(register unsigned int node)
     if(!node)
         return node;
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_ENUM)
-        EXPR_W(node,EXPR_TYPE)=TAG_W(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TAG_BODY),TAG_ENUM_BASE);
+        EXPR_W(node,EXPR_TYPE)=ENUM_BASE_TYPE(EXPR_W(node,EXPR_TYPE));
     return node;
 }
 

@@ -61,9 +61,11 @@ static unsigned int far * far pascal HEAP_ALLOC_HANDLE(unsigned int request)
         _AX=FP_OFF(item);
         goto done;
     }
+#ifndef TC101   /* 1.01 does not give the item back */
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
     HEAP_FREE_ITEM(item);
+#endif
 failed:
     asm mov ax,DGROUP;
     asm mov ds,ax;

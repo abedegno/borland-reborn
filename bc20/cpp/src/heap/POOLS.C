@@ -67,7 +67,11 @@ unsigned int far pascal POOL_ALLOC(unsigned int far *pool,register unsigned int 
 
     result=pool[2];
     if((long)pool[2]+size>=0xFFFFL)
+#ifdef TC101    /* 1.01 has no message of its own for this */
+        REPORT_FATAL(MSG_OUT_MEMORY);
+#else
         REPORT_FATAL(MSG_COMPILER_TABLE_LIMIT);
+#endif
     size+=pool[2];
     if(pool[1]<size) {
         capacity=pool[1];

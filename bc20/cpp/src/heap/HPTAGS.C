@@ -1,5 +1,5 @@
 /* target: HPTAGS */
-/* opts: -mm -G -O -Z -p -B -TjNOSMART -zCCODE2 */
+/* opts: -mm -G -O -Z -p -B -TjNOSMART -zCCODE2 -zACODE */
 /* link: -zCCODE2 puts the heap's files into one code segment. */
 /* The owner tags,
    from three files of bcc (bc20/bcc/src/heap/

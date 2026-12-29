@@ -22,6 +22,10 @@
 #include "MSG.H"
 #include "POOL.H"
 
+#ifdef TC101   /* 1.01: no context parameter, here and in the BUILD_* functions (OVL.H) */
+#define PREPARE_OPERAND(output,context,hint,mask) PREPARE_OPERAND(output,hint,mask)
+#endif
+
 /* PREPARE_OPERAND: analyses and converts to an rvalue the operand of the unary node *output
    (hint: wanted type, VOID_TYPE treated as none), rejects error and void operands, tries
    (in BCC) a user-defined operator or conversion in C++, and turns an enum operand into int.
