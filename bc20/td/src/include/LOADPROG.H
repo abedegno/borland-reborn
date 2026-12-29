@@ -54,6 +54,9 @@ typedef struct {
 	symbolTables tables;
 	debugHeader info;
 	char more[sizeof(debugExtension)];	/* debugExtra */
+#ifdef TDW
+	tableBlock *blocks[TABLES];		/* tableBlocks */
+#endif
 	char *program;
 } savedTable;
 typedef struct { char bytes[sizeof(debugExtension)]; } savedMore;

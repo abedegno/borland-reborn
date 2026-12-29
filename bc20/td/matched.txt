@@ -80,11 +80,9 @@ src/run/HWBREAK.C
 src/run/KEYHOOK.C
 src/run/KEYLOG.C
 src/run/LINESCAN.ASM
-src/run/MSGBREAK.C
 src/run/RUN.C
 src/run/STEPDONE.C
 src/run/SWITCH.C
-src/run/UNDOSTEP.C
 src/run/VECTORS.C
 src/screen/ADAPTER.C
 src/screen/BLIT.C

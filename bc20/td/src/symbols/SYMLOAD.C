@@ -1363,7 +1363,7 @@ withoutEms:
 				farMemmove(start, buffer, part);
 				size -= part;
 			}
-			farfree(buffer);
+			freeFarBlock(buffer);
 		}
 		if (!result) {
 			symbolTable->start = start;
@@ -1429,16 +1429,16 @@ withoutEms:
 			nameCopy = (char huge *)nameCopy + symbolTable->names;
 			if (!tablesInFile)
 				copyNames(0);
-			farfree(nameCopy);
+			freeFarBlock(nameCopy);
 		}
 #endif
 		if (globalSymbols)
-			farfree(globalSymbols);
+			freeFarBlock(globalSymbols);
 #if !defined(TDW) && !defined(TD286)
 		if (namePlace)
-			farfree(namePlace);
+			freeFarBlock(namePlace);
 		if (theGlobalNumbers)
-			farfree(theGlobalNumbers);
+			freeFarBlock(theGlobalNumbers);
 		namePlace = 0;
 		nameCopy = 0;
 #endif
@@ -1632,7 +1632,7 @@ void far reserveSymbolMemory(void)
 void far returnMemory(void)
 {
 	if (reservedBlocks) {
-		farfree(reservedBlocks);
+		freeFarBlock(reservedBlocks);
 		reservedBlocks = 0;
 	}
 	freeSymbolsEms();

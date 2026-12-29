@@ -1,10 +1,16 @@
 /* target: seg032 */
 /* tprof: seg017 */
 /* td286: seg055 */
+/* tdw: seg016_194E */
 /* opts: -mm -O -d -Y -Z */
 /* BEEP.C: the loudspeaker. It is silent unless the option "Beep on error" is on */
 #include <dos.h>
 #include "TD.H"
+
+#ifdef TDW				/* there they are calls, and not instructions */
+#undef inportb
+#undef outportb
+#endif
 
 extern char soundOn;
 

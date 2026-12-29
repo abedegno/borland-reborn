@@ -1,5 +1,6 @@
 /* data: seg305-seg349 */
 /* tprof data: seg203-seg245 */
+/* tdw data: seg044_0EE0 */
 /* opts: -mm -O -d -Y -Z */
 /* MSGTEXT.C: the other messages, and the titles of the boxes of file windows, lists and the configuration. As in ERRTEXT.C, each
    text is a far variable with a segment of its own; code names it by its number in messages[] or listTitles[]. */
@@ -57,8 +58,10 @@ char TEXT_FAR enterConfigurationName[] = "Enter name of configuration file";
 char TEXT_FAR pickMethodName[] = "Pick a method name";
 
 #ifndef PROFILER
-/* two more messages, for Windows programs */
+/* two more messages, for Windows programs; Turbo Debugger for Windows lacks the first */
+#ifndef TDW
 char TEXT_FAR notAWindowsProgram[] = "You are not debugging a Windows program";
+#endif
 char TEXT_FAR sysreqInterrupt[] = "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?";
 #endif
 
@@ -96,7 +99,9 @@ message TEXT_FAR messages[] = {
 	/* 30 */ { badConfigurationName, 32 },
 	/* 31 */ { symbolTableNotFound, 573 },
 	/* 32 */ { valueMustBeBetween, 0 }
-#ifndef PROFILER
+#ifdef TDW				/* its help has the number that the missing message has in the others */
+	, /* 33 */ { sysreqInterrupt, 52 }
+#elif !defined(PROFILER)
 	, /* 33 */ { notAWindowsProgram, 52 }
 	, /* 34 */ { sysreqInterrupt, 53 }
 #endif

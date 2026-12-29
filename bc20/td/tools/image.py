@@ -66,7 +66,7 @@ class Program:
                 # sources that others include there: WINDOWS.C, ICONS.C, PARSER.C, CPARSE.C, EVALUATE.C, OPERATE.C, CLASSES.C
                 c.stage += [find_source(f) for f in ('WINOPEN.C', 'UNDOCLOS.C', 'MEMBNODE.C', 'CASTS.C',
                                                  'CCASTS.C', 'EXPRTEXT.C', 'CALLNODE.C', 'EVALNODE.C',
-                                                 'VIRTBASE.C')]
+                                                 'VIRTBASE.C', 'LOADPROG.C')]
                 # and TABPAGES.C and ADDRLOOK.C
                 c.stage += [find_source(f) for f in ('NUMBEROF.C', 'SEARCH.C', 'SYMBOLS.C', 'NAMELIST.C')]
                 # the long double library is Turbo C 2.01's in this program too, with the switches of its opts line

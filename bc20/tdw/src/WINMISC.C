@@ -1,0 +1,122 @@
+/* tdw: seg037_16DE */
+/* opts: -mm -O -d */
+/* WINMISC.C: small functions around Windows': messages, modules, memory in use; and the memory for the library's malloc() */
+#include <dos.h>
+#include "WINAPI.H"
+#include "WINDEBUG.H"
+#include "WINSELF.H"
+
+#define DOS_VERSION	0x30		/* a function of DOS */
+
+void far fromAnsi(char *text)
+{
+	AnsiToOem(text, text);
+}
+
+static char *heapStart = 0;		/* 0: it was not asked for yet */
+static char *heapEnd;
+static char *heapTop;			/* up to here it has been given away */
+
+void far sayInWindow(char *text)
+{
+	MessageBox(0, text, "Turbo Debugger", MB_OK);
+}
+
+void far warnInWindow(char *text)
+{
+	MessageBox(0, text, "Turbo Debugger", MB_ICONEXCLAMATION);
+}
+
+/* the address of a window's procedure; its segment is 0 when there is no such window */
+void far procedureOfWindow(int window, address *to)
+{
+	to->segment = 0;
+	if (IsWindow(window))
+		*(long *)to = GetWindowLong(window, GWL_WNDPROC);
+}
+
+/* the address of an exported function, by its number */
+void far procedureThere(int module, int number, address *to)
+{
+	*(FARPROC *)to = GetProcAddress(module, (char far *)(long)number);
+}
+
+/* the handle of a module, or 0 */
+int far dllFromPath(char *path)
+{
+	return GetModuleHandle(path);
+}
+
+void far ownFileName(char *to)
+{
+	GetModuleFileName(ownInstance, to, 80);
+}
+
+void far memoryInWindows(windowsMemory *to)
+{
+	int flags;
+
+	flags = GetWinFlags();
+	to->dosVersion = bdos(DOS_VERSION, 0, 0);
+	to->banked = GetFreeSpace(0);
+	to->notBanked = GetFreeSpace(GMEM_NOT_BANKED);
+	to->largest = GlobalCompact(0);
+	to->largeFrame = (flags & WF_LARGEFRAME) != 0;
+	to->smallFrame = (flags & WF_SMALLFRAME) != 0;
+	if (!to->largeFrame && !to->smallFrame)
+		to->banked = 0;
+}
+
+/* a block of Windows' memory. In protected mode its selector stays the same without a lock */
+void far * far windowsBlock(unsigned size)
+{
+	HANDLE block;
+	void far *at;
+
+	block = GlobalAlloc(GMEM_MOVEABLE, size);
+	at = GlobalLock(block);
+	GlobalUnlock(block);
+	return at;
+}
+
+/* ---- in place of the library's: the heap is one block of the local heap, as large as it can be */
+
+static void near startHeap(void)
+{
+	HANDLE block;
+
+	if (heapStart == 0) {
+		block = LocalAlloc(LMEM_ZEROINIT | LMEM_NOCOMPACT, LocalCompact(0));
+		heapStart = heapTop = LocalLock(block);
+		heapEnd = heapStart + LocalSize(block);
+	}
+}
+
+/* what the heap can still grow by */
+unsigned far coreleft(void)
+{
+	return heapEnd - heapTop;
+}
+
+int far __brk(char *end)
+{
+	startHeap();
+	if (end < heapStart || end > heapEnd)
+		return -1;
+	heapTop = end;
+	return 0;
+}
+
+void * far __sbrk(int more)
+{
+	char *old;
+	char *end;
+
+	startHeap();
+	old = end = heapTop;
+	end += more;
+	if (end < heapStart || end > heapEnd)
+		return (void *)-1;
+	heapTop = end;
+	return old;
+}

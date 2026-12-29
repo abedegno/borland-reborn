@@ -1,5 +1,6 @@
 /* target: seg040 */
 /* tprof: seg034 */
+/* tdw: seg031_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE */
@@ -30,6 +31,11 @@ unsigned *selectors;
 #endif
 void far *currentDta;
 
+#ifdef TDW
+/* LOADPROG.C was a part of this source there: see below */
+#include "LOADPROG.H"
+#endif
+
 /* functions of TD386 that only this file uses; VECTORS.H has the others */
 #define MONITOR_POKE		0xA
 #define MONITOR_FREE_PSP	0x1A		/* CX: the program's PSP, DX: the debugger's */
@@ -51,7 +57,9 @@ int symbolsModuleHandle = 0;
 char hasSymbolTable = 0;
 char *path = 0;
 static char defaultName[] = "td";
+#ifndef TDW
 static address lowMemory = { 0x500, 0 };	/* where DOS begins. Before it are the vectors and the BIOS's variables */
+#endif
 
 /* how much memory the program has */
 void far pascal programSize(int *kilobytes)
@@ -114,6 +122,7 @@ char * far pascal newNameWith(char *extension)
 	return name;
 }
 
+#ifndef TDW
 /* do what DOS would at the program's end: give back its memory and close its files */
 void far freeProgram(void)
 {
@@ -137,6 +146,8 @@ void far freeProgram(void)
 	freeLostMemory();
 }
 
+#endif
+
 void far freeMonitorProgram(void)
 {
 	_CX = programPsp;
@@ -150,7 +161,9 @@ void far unloadProgram(void)
 	if (programPsp) {
 		if (programState != PS_ENDED)
 			(*target->endProgram)();
+#ifndef TDW
 		resetProgramVectors();
+#endif
 		switchToModule(0);
 		setmem(&programPlace, sizeof(programPlace), 0);
 		programPsp = pspNow = 0;
@@ -162,6 +175,7 @@ void far unloadProgram(void)
 	programState = PS_NONE;
 }
 
+#ifndef TDW
 static int near pascal isInEmsFrame(unsigned segment)
 {
 	return emsSegment && segment >= emsSegment && emsSegment + EMS_FRAME > segment;
@@ -188,18 +202,25 @@ static int near pascal overlapsScreen(address *from, int n)
 	return 0;
 }
 
+#endif
+
 /* bytes that may not be what they seem are read one by one */
 void far pascal readBlock(void *to, address *from, int n)
 {
 	address at;
+#ifndef TDW
 	char inEms;
+#endif
 
 	at = *from;
+#ifndef TDW
 	if (linkOpen || monitorRuns || overlapsScreen(from, n) || compareAddresses(from, &lowMemory) <= 0)
+#endif
 		while (n--) {
 			*((char *)to)++ = readByte(&at);
 			at.offset++;
 		}
+#ifndef TDW
 	else {
 		if ((inEms = isInEmsFrame(from->segment)) != 0)
 			restoreEmsMap();
@@ -207,19 +228,25 @@ void far pascal readBlock(void *to, address *from, int n)
 		if (inEms)
 			saveEmsMap();
 	}
+#endif
 }
 
 void far pascal writeBlock(void *from, address *to, int n)
 {
 	address at;
+#ifndef TDW
 	char inEms;
+#endif
 
 	at = *to;
+#ifndef TDW
 	if (linkOpen || monitorRuns || overlapsScreen(to, n) || compareAddresses(to, &lowMemory) <= 0)
+#endif
 		while (n--) {
 			writeByte(&at, *((char *)from)++);
 			at.offset++;
 		}
+#ifndef TDW
 	else {
 		if ((inEms = isInEmsFrame(to->segment)) != 0)
 			restoreEmsMap();
@@ -227,6 +254,7 @@ void far pascal writeBlock(void *from, address *to, int n)
 		if (inEms)
 			saveEmsMap();
 	}
+#endif
 }
 
 int far pascal peekMonitor(address *from)
@@ -252,6 +280,7 @@ char far pascal readByte(address *from)
 	return (*target->readByte)(from);
 }
 
+#ifndef TDW
 /* a byte that the debugger has changed for itself; the program's is in a copy.
    bug (read, not run): the first byte of each of the two parts, 0000:0449 (the video mode) and 0000:0484 (the last row), is
    left out, here and in writeHidden(). It is read and written where the debugger has its own */
@@ -337,6 +366,8 @@ void far pascal writeHere(address *to, char c)
 		saveEmsMap();
 }
 
+#endif
+
 int far pascal readWord(address *from)
 {
 	int word;
@@ -349,6 +380,10 @@ void far pascal writeByte(address *to, char c)
 {
 	(*target->writeByte)(to, c);
 }
+
+#ifdef TDW
+#include "LOADPROG.C"
+#endif
 
 #ifdef PROFILER
 /* the same place written in two ways is one place. -1, 0 or 1 */

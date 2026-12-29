@@ -34,7 +34,11 @@ char macroState;
 #define PRESS_KEY_TO_DELETE 25
 
 char mouseHidden = 1;
+#ifdef TDW
+char drawingPointer = 0;
+#else
 char unusedInKeys = 0;			/* nothing looks at it */
+#endif
 char startingUp = 1;			/* the screen has not been drawn yet */
 char altLetters[K_ALT_M - K_ALT_Q + 1] = "QWERTYUIOP\0\0\0\0ASDFGHJKL\0\0\0\0\0ZXCVBNM";
 char altDigits[K_ALT_0 - K_ALT_1 + 1] = "1234567890";

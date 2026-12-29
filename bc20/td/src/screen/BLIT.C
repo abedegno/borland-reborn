@@ -1,5 +1,7 @@
 /* target: seg014 */
 /* tprof: seg028 */
+/* tdw: seg023_1412 */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm2 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* BLIT.C: copies a rectangle between a buffer and the screen's memory. On a CGA that shows snow each cell waits for
    the retrace.
@@ -11,11 +13,17 @@
 #define RETRACE		1		/* of a line */
 #define VERTICAL	8		/* of the whole screen: there is time for more than one cell */
 
+#ifdef TDW
+#define DRAWING	drawingPointer	/* MOUSE.C copies cells for the pointer itself */
+#else
+#define DRAWING	0
+#endif
+
 /* The mouse pointer has to be off while the cells below it change. The two functions that copy hide it, and it is shown again
    here, when the debugger waits or toScreen() is done */
 void far showMouseAgain(void)
 {
-	if (mouseHidden) {
+	if (mouseHidden && !DRAWING) {
 		showPointer();
 		mouseHidden = 0;
 	}
@@ -27,7 +35,7 @@ void far pascal toScreen(int far *cells, rectangle *r)
 	int row, width, skip;
 
 	width = widthOf(r);
-	if (!mouseHidden) {
+	if (!mouseHidden && !DRAWING) {
 		mouseHidden++;
 		hidePointer();
 	}
@@ -87,7 +95,7 @@ void far pascal fromScreen(int far *cells, rectangle *r)
 	int segment, skip, row, width;
 
 	width = widthOf(r);
-	if (!mouseHidden) {
+	if (!mouseHidden && !DRAWING) {
 		mouseHidden++;
 		hidePointer();
 	}

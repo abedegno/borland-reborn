@@ -35,6 +35,7 @@
 #define OWN_FILES	5		/* the handles below belong to DOS */
 #define DOS_FILES	20
 
+#ifndef TDW
 /* the block of DOS's function that loads a program without running it */
 typedef struct {
 	unsigned environment;
@@ -44,8 +45,10 @@ typedef struct {
 } loadBlock;
 
 extern unsigned _envseg;
+#endif
 char stoppedInDll;
 
+#ifndef TDW				/* DLLS.C has execProgram() for that */
 /* target->load for a program on the other machine: sends the file first when the copy there has another time */
 int far loadRemote(char *name, char *arguments, unsigned *psp)
 {
@@ -137,6 +140,8 @@ int far execProgram(char *name, char *arguments, unsigned *psp)
 	return 0;
 }
 
+#endif
+
 /* load the program of commandLine and, when IS_NEW, its symbols; otherwise the one that is there once more. 0 when it
    went well; another answer of loadTheTable() when only the symbols are missing */
 static int near pascal load(int isNew)
@@ -205,7 +210,9 @@ static int near pascal load(int isNew)
 			forgetSymbols();
 #endif
 		symbols = answer;
+#ifndef TDW
 		ourPsp = getPsp();
+#endif
 		if (!startingUp)
 			setState(STATE_WAIT);
 		hideMouse();
@@ -250,17 +257,26 @@ static int near pascal load(int isNew)
 /* LOADED or the number of a message */
 int far reloadProgram(void)
 {
+#ifndef TDW
 	int moved;
+#endif
 	int answer;
 
+#ifndef TDW
 	moved = programPsp;
+#endif
 #ifndef PROFILER
 	rememberDlls();
 #endif
 	answer = load(0) == LOAD_FAILED ? NOT_LOADED : LOADED;
+#ifdef TDW
+	if (!stoppedInDll)
+		shiftSymbols(0);
+#else
 	moved = pspNow - moved;
 	if (moved || windowsProgram && linkOpen)
 		shiftSymbols(moved);
+#endif
 #ifndef PROFILER
 	forgetDlls();
 #endif
@@ -292,8 +308,10 @@ int far pascal loadCommandLine(char *command)
 		if (!stoppedInDll)
 			shiftSymbols(pspNow + (exeProgram ? EXE_IMAGE : 0));
 		lookForOverlayNames();
+#ifndef TDW
 		if (linkOpen)
 			pspNow = 0;
+#endif
 		return LOADED;
 	case LOAD_FAILED:
 		answer = NOT_LOADED;

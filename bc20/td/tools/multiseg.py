@@ -92,6 +92,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     T=dict(zip(codes,[source.place(im,t,len(data[c])) if im.program.windows else source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for c,t in zip(codes,targets)]))
     far=far_data(im,path,segs); pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
     prob=[]; raw={}
+    cs_data={l[0]:tuple(int(x,16) for x in l[1].split(':')) for l in (x.split('\t') for x in open(table)) if len(l)>1 and re.fullmatch('[0-9A-F]{4}:[0-9A-F]{4}',l[1])} if os.path.exists(table) else {}
     dg=im.dgroup
     funcs={}
     for ci,s in T.items():
@@ -168,7 +169,9 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                     v=(w-add+s.start+at+2)&0xffff
                     names.setdefault(o['ext'][ti],set()).add(('F',s.index,v)); raw[o['ext'][ti]]='%04X:%04X'%(s.para,v)
                 elif tm==2:
-                    names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff))
+                    # by cs: the offset of a datum that another module has in this code segment (oldMask of HANDLERS.C in SWITCH.C)
+                    here=bytes(want[max(at-3,0):at]).find(0x2E)>=0 and cs_data.get(o['ext'][ti])==(s.para,(w-add)&0xffff)
+                    names.setdefault(o['ext'][ti],set()).add(('F',s.index,(w-add)&0xffff) if here else ('D',(w-add)&0xffff))
                 elif tm==0 and ti in far:
                     if w!=(far[ti][1]+add)&0xffff: prob.append('far data at %04X: %04X, not %04X'%(at,w,far[ti][1]+add))
                 elif tm==0:

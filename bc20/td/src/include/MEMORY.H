@@ -13,6 +13,11 @@ void far freeLostMemory(void);
 extern void far *startOfHeap;		/* MEMORY.C: the symbols and everything else that is not in DGROUP begin here */
 void far startFarBlocks(void);
 void far disposeFarBlocks(void);
+#ifdef TDW
+void far freeFarBlock(void far *block);	/* MEMORY.C: farfree() with a check for 0 */
+#else
+#define freeFarBlock	farfree		/* the library's, which has the check */
+#endif
 int far largestDosBlock(void);
 unsigned far freeMemory(void);		/* NEARHEAP.ASM: what malloc() can still give */
 extern char memoryMessageShows;

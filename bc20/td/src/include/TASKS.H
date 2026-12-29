@@ -29,6 +29,7 @@ int far setjmp(taskState *state);
 void far longjmp(taskState *state, int value);
 #define saveFrame	setjmp
 #define jumpFrame	longjmp
+extern taskState atEnd;		/* WINMAIN.C: where the end of the debugger jumps, with the exit code + 1 */
 #else
 typedef struct {
 	int frame, bp, ip, cs, di, ds, si;

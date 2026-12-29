@@ -145,7 +145,8 @@ typedef struct {
 	unsigned from, to;
 } segmentMove;
 
-extern int memoryMissing;		/* memory that was asked for is not there: the CPU window shows ??. Nothing in the sources sets it */
+extern int memoryMissing;		/* memory that was asked for is not there: the CPU window shows ??. In TD.EXE nothing sets it;
+				   in TDW.EXE it is set when WINDEBUG.DLL cannot read or write (DEBUG.C) */
 
 /* ---- offsets in its PSP */
 #define PSP_END		2		/* the segment behind the program's memory */

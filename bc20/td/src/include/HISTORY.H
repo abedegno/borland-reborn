@@ -1,5 +1,5 @@
 /* HISTORY.H: the execution history: what an instruction changes, so that it can be taken back. HISTORY.C keeps the old
-   contents, UNDOSTEP.C writes them back and has the tables */
+   contents and writes them back, and has the tables */
 #ifndef HISTORY_H
 #define HISTORY_H
 
@@ -68,7 +68,7 @@ enum {
 	CH_LGS, CH_REG_FLAGS, CH_INSD, CH_EAX, CH_EAX_EDX
 };
 
-/* ---- the tables (UNDOSTEP.C) */
+/* ---- the tables */
 extern stepChanges changeTable[96];	/* by CH_ */
 extern unsigned char opcodeChanges[256];	/* CH_ by the first byte */
 extern unsigned char groupChanges[32];	/* F6, F7, FE and FF, 8 for each */
@@ -80,8 +80,7 @@ extern unsigned char changes386[44];	/* by OP386_, less FIRST_386 */
 extern unsigned char changes486[3];	/* there are none for the last three instructions */
 extern unsigned byteRegisterBits[8];	/* SR_LOW_BYTES or SR_HIGH_BYTES, and the register's bit */
 
-/* ---- the execution history (HISTORY.C): a ring of bytes with a record for every instruction that can be taken
-   back. Behind the record are the old contents of all that the instruction changed, in the order of the SR_ here */
+/* ---- keeping and taking back */
 
 #define SR_MEMORY	0x80		/* in segments */
 #define FPU_REGISTER_BYTES	10

@@ -1,4 +1,5 @@
 /* target: ovr090 */
+/* tdw: seg013_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* NOPROG.C: the debugger without a program. There is still a PSP, with nothing behind it, so that the user can look at
    memory and run what he assembles */
@@ -10,6 +11,9 @@
 #include "LOADPROG.H"
 #include "REMOTE.H"
 #include "TOOLS.H"
+#ifdef TDW
+#include "WINDEBUG.H"
+#endif
 
 #define MONITOR_NEWPSP	0x19		/* function of TD386: a new PSP for the one in AX; 0 when it cannot */
 #define DOS_CHILDPSP	0x5500		/* makes a PSP at DX; SI is the end of its memory */
@@ -17,6 +21,7 @@
 #define PSP_BYTES	0x100
 #define DUMMY_SIZE	0x1000		/* paragraphs */
 
+#ifndef TDW
 /* target->makePsp when the program is on the other machine */
 void far makeRemotePsp(void)
 {
@@ -54,9 +59,13 @@ void far makeProgramPsp(void)
 	programCounter.offset = PSP_BYTES;
 }
 
+#endif
+
 void far startWithoutProgram(void)
 {
+#ifndef TDW
 	ourPsp = getPsp();
+#endif
 	target->makePsp();
 	programAt = programCounter;
 	programState = PS_NONE;
@@ -65,5 +74,8 @@ void far startWithoutProgram(void)
 
 void far noProgram(void)
 {
+#ifdef TDW
+	noDebuggee();
+#endif
 	startWithoutProgram();
 }

@@ -1,4 +1,5 @@
 /* target: seg047 */
+/* tdw: seg036_0DE6 */
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
 /* DLLS.C: the modules of a Windows program: the program itself and its libraries. The other side of the link tells when
@@ -7,6 +8,15 @@
 #include "WINPROG.H"
 #include "REMOTE.H"
 #include "TOOLS.H"
+#ifdef TDW
+#include "CONFIG.H"
+#include "LOADPROG.H"
+#include "SYMLOAD.H"
+#include "WINDEBUG.H"
+#include "WINSELF.H"
+#include "VECTORS.H"
+#include "WINAPI.H"
+#endif
 
 typedef struct {
 	unsigned hasSymbols : 1;	/* "Load symbols" */
@@ -17,10 +27,20 @@ typedef struct {
 	list *segments;			/* what moduleSegment() gave for each, or 0 until that is asked */
 } module;
 
+#ifndef TDW
 int memoryMissing = 0;
+#endif
 static char emulator[] = "win87em.dll";
 static list *modules = 0;
 char emulatorInUse = 0;			/* set by ovr162 when the program's start made one more use it */
+
+#ifdef TDW
+/* the start of this group is at an odd address, so that these three are not of another source, which would begin at an even one */
+int _8087 = 0;				/* the library's; the debugger has its own instead */
+char ctrlBreakHit = 0;
+char monitorRuns = 0;
+static char exitCode[4] = { 0xB4, 0x4C, 0xCD, 0x21 };	/* mov ah, 4Ch / int 21h */
+#endif
 
 static int found;			/* the number of the module that a search has found */
 
@@ -116,8 +136,174 @@ int far emulatorUses(void)
 
 void far importAddress(char *name, int number, address *to)
 {
+#ifdef TDW
+	procedureThere(handleOfName(name), number, to);
+#else
 	procedureThere(dllFromPath(name), number, to);
+#endif
 }
+
+#ifdef TDW
+/* ---- the program's memory, and running it, where the DOS debugger has REMOTE.C or its own machine: localTarget of EMPTY.C */
+
+/* The selector for a segment of the first megabyte, for which Windows has nine. MUST: another segment is an error */
+static unsigned near pascal selectorForSegment(unsigned segment, int must)
+{
+	switch (segment) {
+	case 0:
+		return (unsigned)&_0000H;
+	case 0x40:
+		return (unsigned)&_0040H;
+	case 0xA000:
+		return (unsigned)&_A000H;
+	case 0xB000:
+		return (unsigned)&_B000H;
+	case 0xB800:
+		return (unsigned)&_B800H;
+	case 0xC000:
+		return (unsigned)&_C000H;
+	case 0xD000:
+		return (unsigned)&_D000H;
+	case 0xE000:
+		return (unsigned)&_E000H;
+	case 0xF000:
+		return (unsigned)&_F000H;
+	}
+	if (must)
+		fatal("Can't get selector for segment %x", segment);
+	return 0;
+}
+
+unsigned far selectorIfAny(unsigned segment)
+{
+	return selectorForSegment(segment, 0);
+}
+
+unsigned far pascal lowSelector(unsigned segment)
+{
+	return selectorForSegment(segment, 1);
+}
+
+/* nothing uses these two */
+void far nothingToOpen(void)
+{
+}
+
+void far nothingToClose(void)
+{
+}
+
+void far pascal fillHere(address to, char c, int n)
+{
+	farMemset(*(char far **)&to, c, n);
+}
+
+void far pascal moveHere(address to, address from, int n)
+{
+	farMemmove(*(char far **)&to, *(char far **)&from, n);
+}
+
+/* bug (read, not run): only the last byte is tried, and N is taken as 16 bits for that */
+int far pascal loadHere(int file, address to, long n)
+{
+	char c;
+	unsigned last;
+
+	peekBlock(to.segment, last = to.offset + (unsigned)n - 1, &c, 1);
+	if (last < to.offset || memoryMissing)
+		return -1;
+	return farRead(file, *(char far **)&to, n);
+}
+
+int far pascal storeHere(int file, address from, long n)
+{
+	char c;
+	unsigned last;
+
+	peekBlock(from.segment, last = from.offset + (unsigned)n - 1, &c, 1);
+	if (last < from.offset || memoryMissing)
+		return -1;
+	return farWrite(file, *(char far **)&from, n);
+}
+
+/* 0 where there is nothing that can be read */
+char far pascal readHere(address *from)
+{
+	char c;
+
+	c = 0;
+	peekBlock(from->segment, from->offset, &c, 1);
+	return c;
+}
+
+void far pascal writeHere(address *to, char c)
+{
+	pokeBlock(to->segment, to->offset, &c, 1);
+}
+
+/* When the program has not ended, it does so itself: where it began it gets the two instructions of exitCode */
+void far freeProgram(void)
+{
+	if (programState != PS_ENDED && programState != PS_NONE) {
+		programCounter = programEntry;
+		writeBlock(exitCode, &programCounter, sizeof(exitCode));
+		giveScreen();
+		regsOfDebuggee.flags.trap = 0;
+		runDebuggee();
+	}
+	endDebuggee();
+	programState = PS_NONE;
+	programEntry.segment = 0;
+}
+
+int far execProgram(char *name, char *arguments, unsigned *psp)
+{
+	register int answer;		/* match: register */
+	int users;
+
+	users = emulatorUses();
+	*psp = 1;
+	emulatorInUse = 0;
+	giveScreen();
+	goToProgram();
+	if ((answer = loadDebuggee(name, arguments, remoteConsole)) != LOAD_FAILED)
+		programEntry = programCounter;
+	comeFromProgram();
+	emulatorInUse = emulatorUses() > users;
+	return answer;
+}
+
+/* let the program run until it stops for the debugger. What it writes and asks for in between is done here. Without a screen of
+   its own the program's is not shown for a single step */
+int far runToEvent(void)
+{
+	char shown;
+	int reason;
+
+	shown = programShown;
+	programShown = programShown || !regsOfDebuggee.flags.trap && displayMode == DISPLAY_TWO;
+	goToProgram();
+	for (;;) {
+		switch (reason = runDebuggee()) {
+		case STOP_MESSAGE:
+			remoteConsole(0);
+			continue;
+		case STOP_QUESTION:
+			answerWindows(remoteConsole(1));
+			continue;
+		case STOP_MODULE:
+			if (!stopsAtStart(1))
+				continue;
+			loadSymbolsFor(programCs);
+			break;
+		}
+		break;
+	}
+	comeFromProgram();
+	programShown = shown;
+	return reason;
+}
+#endif
 
 int far windowsModules(void)
 {
@@ -208,7 +394,11 @@ int far moduleHandle(int number)
 
 char * far dllName(int number)
 {
+#ifdef TDW
+	return listCount(modules) < number ? 0 : ((module *)listItem(modules, number))->name;
+#else
 	return listCount(modules) < number ? 0 : nameIn(((module *)listItem(modules, number))->name);
+#endif
 }
 
 void far setStopsAtStart(int number, int on)

@@ -60,6 +60,9 @@ void far pascal placeCursor(place *p);
 void far pascal getPlace(place *p);
 void far pascal cellToScreen(int cell, place *at);
 void far pascal borderToScreen(int *cells, rectangle *area, place *at, int save);
+#ifdef TDW
+void far restoreOwnMode(void);		/* 0022:1B10: the mode and the page of the debugger, without clearing the screen */
+#endif
 void far giveScreen(void);
 #ifdef PROFILER
 void far advanceCursorPlace(void);	/* the next window, which begins at the cursor, begins one place further */
@@ -102,6 +105,9 @@ extern unsigned screenSegment;		/* of the page that shows */
 extern char waitRetrace;		/* or there is snow */
 extern char keysMasked;
 extern char resizing;			/* the number of lines is being changed */
+#ifdef TDW
+extern char drawingPointer;		/* MOUSE.C draws or erases the pointer: it is not to be hidden for that */
+#endif
 extern char mouseHidden;		/* the pointer is off, because something is copied to the screen */
 
 /* ---- SCRNINIT.C */

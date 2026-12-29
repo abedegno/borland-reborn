@@ -1,5 +1,6 @@
 /* target: seg019 */
 /* tprof: seg031 */
+/* tdw: seg025_0000 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* MOUSE.C: the mouse's events, its state for the debugger and for the program, and waiting for a key or for something that
    the mouse does in a window */
@@ -8,6 +9,10 @@
 #include "HELP.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
+#ifdef TDW
+#include "WINMOUSE.H"
+#include "WINSELF.H"
+#endif
 
 /* columns at the left edge of a line of code in which a click sets a breakpoint */
 #ifdef PROFILER
@@ -42,31 +47,170 @@
 #define FIRST_DELAY	4		/* ticks before a button that is held counts again, and then each time */
 #define NEXT_DELAY	1
 
+#ifdef TDW
+char pointerOff = 1;			/* the pointer shows only at 0: hidePointer() adds one */
+#else
 char handlerMissing = 1;
+#endif
 char mouseReady = 0;			/* initMouse() has been called */
 char mouseAway = 0;			/* the program has the mouse, or the screen is changed */
 mouseEvent *newestEvent = 0;		/* while it waits in the queue */
-extern mouseEvent events[EVENTS];
+static mouseEvent events[EVENTS];
 mouseEvent *lastEvent = events;		/* the last one that was taken from the queue */
 char mousePresent = 0;
 char barUsed = 0;			/* a scroll bar was used: the pointer stays where the user has it */
 int stateSize = 0;			/* of the driver's state; 0: it cannot save it */
 char repeating = 0;			/* the button is held outside of the pane, and the pane has scrolled already */
 
-int lastEventTime;
-unsigned char lastEventFlags;		/* ME_ */
-char onLastLine;			/* the button was pressed there and is still down */
+static int lastEventTime;
+static unsigned char lastEventFlags;		/* ME_ */
+static char onLastLine;			/* the button was pressed there and is still down */
 unsigned eventsQueued;
 unsigned putAt;				/* where the next one goes */
 void *ownState;
 unsigned oldest;			/* the one that is taken next */
-mouseEvent theEvent;			/* a copy of the last one that was taken */
+static mouseEvent theEvent;			/* a copy of the last one that was taken */
 char mouseSetsPlace;
-void *startState;
+static void *startState;
 char hintHeld;
-void *stateOfProgram;
-mouseEvent events[EVENTS];
+static void *stateOfProgram;
+static mouseEvent events[EVENTS];
+#ifdef TDW
+static int screenXInPoints, screenYInPoints;	/* of Windows' screen, in points */
+static place mouseAt;			/* its cell */
+static int belowPointer;		/* what the pointer covers: the cell as it was */
+static int andMask, xorMask;	/* as KEEP_CHARACTER and TURN_COLOURS: how setPointer() has the cell changed */
+#endif
 
+#ifdef TDW
+/* Windows has no such state */
+void far pascal readMouseState(void *to)
+{
+	if (mousePresent && stateSize)
+		;
+}
+
+void far pascal writeMouseState(void *from)
+{
+	if (mousePresent && stateSize)
+		;
+}
+
+/* the debugger draws its pointer itself, as a cell in other colours */
+static void far erasePointer(void)
+{
+	rectangle r;
+
+	FIRST(&r) = LAST(&r) = WHOLE(mouseAt);
+	drawingPointer++;
+	toScreen(&belowPointer, &r);
+	drawingPointer--;
+}
+
+static void far drawPointer(void)
+{
+	rectangle r;
+	int cell;
+
+	FIRST(&r) = LAST(&r) = WHOLE(mouseAt);
+	drawingPointer++;
+	fromScreen(&belowPointer, &r);
+	cell = belowPointer & andMask;
+	cell ^= xorMask;
+	toScreen(&cell, &r);
+	drawingPointer--;
+}
+
+/* The hook in WINKEYS.C calls this: CHANGED is what has changed, WHERE the place in points of Windows' screen. A movement is only put
+   into the queue when the newest event is no movement; else that one gets the new place. When the queue is full the event is lost,
+   with a beep */
+void far windowsMouse(char changed, char buttons, POINT where)
+{
+	place at;
+	unsigned since;
+	mouseEvent *e;
+	int now;
+
+	if (!mousePresent || pointerOff || mouseHidden)
+		return;
+	at.row = (long)where.y * heightOf(&ownScreen) / screenYInPoints;
+	at.column = (long)where.x * COLUMNS / screenXInPoints;
+	if (changed == ME_MOVED) {
+		erasePointer();
+		mouseAt = at;
+		drawPointer();
+	}
+	now = ticks();
+	since = now - lastEventTime;
+	if (changed == ME_MOVED && newestEvent && (WHOLE(newestEvent->at) == WHOLE(at) || newestEvent->changed == ME_MOVED)) {
+		if (newestEvent->changed == ME_MOVED)
+			e = newestEvent;
+		else
+			return;
+	} else {
+		if (eventsQueued >= EVENTS) {
+			shortBeep();
+			return;
+		}
+		if ((lastEventFlags & ME_DOUBLE) && ((changed & ME_LEFT_UP) || (changed & ME_RIGHT_UP)) && !buttons)
+			lastEventFlags &= ~ME_DOUBLE;
+		else if (((lastEventFlags & ME_LEFT_UP) && (changed & ME_LEFT_DOWN) || (lastEventFlags & ME_RIGHT_UP) && (changed & ME_RIGHT_DOWN)) && since < DOUBLE_TIME)
+			changed |= ME_DOUBLE;
+		e = newestEvent = &events[putAt];
+		putAt++;
+		lastEventFlags = e->changed = changed;
+		e->buttons = buttons;
+		eventsQueued++;
+		putAt %= EVENTS;
+	}
+	e->at = at;
+	e->since = since > 255 ? 255 : since;
+	lastEventTime = now;
+}
+
+void far initMouse(void)
+{
+	mousePresent = useMouse && startPointer(&screenXInPoints, &screenYInPoints);
+	mouseAt.row = heightOf(&ownScreen) / 2;
+	mouseAt.column = COLUMNS / 2;
+}
+
+void far setPointer(int character)
+{
+	if (mousePresent) {
+		if (character) {
+			andMask = OTHER_CHARACTER;
+			xorMask = character | TURN_COLOURS;
+		} else {
+			andMask = KEEP_CHARACTER;
+			xorMask = TURN_COLOURS;
+		}
+	}
+}
+
+void far showPointer(void)
+{
+	if (mousePresent && pointerOff > 0 && --pointerOff == 0)
+		drawPointer();
+}
+
+void far hidePointer(void)
+{
+	if (mousePresent && pointerOff++ == 0)
+		erasePointer();
+}
+
+/* not when a scroll bar was used: the pointer would jump away from it */
+void far pascal moveMouse(place *to)
+{
+	if (mousePresent && !barUsed)
+		movePointer((long)to->column * screenXInPoints / COLUMNS, (long)to->row * screenYInPoints / heightOf(&ownScreen));
+}
+
+void far setMouseLimits(void)
+{
+}
+#else
 void far pascal readMouseState(void *to)
 {
 	if (mousePresent && stateSize) {
@@ -258,6 +402,7 @@ void far setMouseLimits(void)
 		geninterrupt(MOUSE);
 	}
 }
+#endif
 
 /* until no button is down */
 void far waitForRelease(void)
@@ -452,7 +597,7 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 							break;
 						}
 					} else if ((key = paneAt(w, &at, 1)) >= 0) {
-						key |= K_MOUSE;
+						key = key | K_MOUSE;
 						break;
 					}
 				}
@@ -466,11 +611,21 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 					key = K_ESC;
 					break;
 				}
+#ifdef TDW
+				/* match: the original jumps over a jump here, which only a switch leaves */
+				switch (dialogState) {
+				case 0:
+				if (!helpActive && e->at.row != ownScreen.bottom) {
+#else
 				if (!dialogState && !helpActive && e->at.row != ownScreen.bottom) {
+#endif
 					putBackEvent(e);
 					key = K_ESC;
-					break;
+					goto decided;
 				}
+#ifdef TDW
+				}
+#endif
 				continue;
 			}
 		}
@@ -491,6 +646,7 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 			}
 		}
 	}
+decided:
 	if (key == 0 && keyWaits()) {
 		repeating = 0;
 		key = readKey();
@@ -539,7 +695,11 @@ void far hideMouse(void)
 
 void far programMouse(void)
 {
+#ifdef TDW
+	if (mouseReady) {
+#else
 	if (!linkOpen && mouseReady) {
+#endif
 		writeMouseState(stateOfProgram);
 		showPointer();
 	}
@@ -548,12 +708,14 @@ void far programMouse(void)
 void far showMouse(void)
 {
 	if (mouseReady && mouseAway) {
+#ifndef TDW
 		_AX = M_SOFT_RESET;
 		geninterrupt(MOUSE);
 		if (_AX != 0xFFFF || _BX != 2) {
 			_AX = M_RESET;
 			geninterrupt(MOUSE);
 		}
+#endif
 		writeMouseState(ownState);
 		showPointer();
 		mouseAway--;
@@ -562,7 +724,11 @@ void far showMouse(void)
 
 void far keepProgramMouse(void)
 {
+#ifdef TDW
+	if (mouseReady) {
+#else
 	if (!linkOpen && mouseReady) {
+#endif
 		hidePointer();
 		readMouseState(stateOfProgram);
 	}

@@ -1,17 +1,29 @@
 /* target: ovr188 */
 /* tprof: ovr134 */
+/* tdw: seg036_17E4 */
+/* tdw data: seg047 */
+/* tdw opts: -mh -2 -O -d -Z -v -Fc -zTHINTDATA */
 /* opts: -mh -O -d -Y -Z -zRMSGNAMES_TEXT -zAOVRCODE -zTOVRCODE */
 /* MSGNAMES.C: the names of Windows's messages, their numbers, and the classes in which the user can choose them. The file is
    compiled for the huge model, where a file has a data segment of its own, and the switches -zR and -zT give this segment the
-   name and class of the code segment. So the table and the texts lie in the overlay and are only in memory with it */
+   name and class of the code segment. So the table and the texts lie in the overlay and are only in memory with it.
+   Turbo Debugger for Windows has no overlays: there the data segment stays one of its own (segment 47 of the program).
+   -zT gives it a class that the start-up module does not name, which puts it behind DGROUP; the class's name is ours */
+#include <dos.h>
 #include "MSGWIN.H"
 
+#ifdef TDW
+#define IN_SEGMENT	near		/* an offset in the segment of the table */
+#else
+#define IN_SEGMENT	_cs
+#endif
+
 typedef struct {
-	char _cs *name;
+	char IN_SEGMENT *name;
 	int message;
 	char class;			/* MC_ */
 } namedMessage;
-#define TEXT(s)		((char _cs *)s)
+#define TEXT(s)		((char IN_SEGMENT *)s)
 
 /* Some messages have two names, for Windows also names the first and the last of a group. messageName() finds the one that
    comes first here */
@@ -156,8 +168,17 @@ static namedMessage names[] = {
 	{ TEXT("WM_DDE_LAST"),		0x03E8, MC_DDE }
 };
 #define NAMES		(sizeof names / sizeof names[0])
+#ifdef TDW
+/* the segment is taken from this pointer, which lies in it, and not from DS, which is the same here */
+static namedMessage far *tableAddress = names;
+#define IN_THIS_SEGMENT(at)	MK_FP(FP_SEG(tableAddress), at)
+#define FIRST_NAME	((namedMessage far *)IN_THIS_SEGMENT(names))
+#define NAME_OF(m)	((char far *)IN_THIS_SEGMENT((m)->name))
+#else
 /* match: the far pointer gets CS as its segment, not DS, which is the same here */
 #define FIRST_NAME	((namedMessage _cs *)(unsigned)names)
+#define NAME_OF(m)	((m)->name)
+#endif
 
 /* is it a message of that class? MC_OTHER also has all that are not in the table */
 int far isOfClass(int message, char class)
@@ -180,7 +201,7 @@ int far findNumberNamed(char *name)
 
 	m = FIRST_NAME;
 	for (n = 0; n < NAMES; n++, m++)
-		if (farStrcmp(m->name, name) == 0)
+		if (farStrcmp(NAME_OF(m), name) == 0)
 			return m->message;
 	return -1;
 }
@@ -197,7 +218,7 @@ void far messageName(char *to, int message)
 	length = 0;
 	for (n = 0; n < NAMES; n++, m++)
 		if (m->message == message) {
-			name = m->name;
+			name = NAME_OF(m);
 			farMemmove(to, name, length = farStrlen(name));
 			break;
 		}

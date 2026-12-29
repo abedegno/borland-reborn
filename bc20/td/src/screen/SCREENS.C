@@ -1,5 +1,6 @@
 /* target: seg010 */
 /* tprof: seg027 */
+/* tdw: seg023_0D1C */
 /* opts: -mm -O -d -Y -Z */
 /* SCREENS.C: the debugger's screen and the program's. They are on two adapters, or they are pages of one adapter, or there is one
    screen and the contents are copied (DISPLAY_). showOwnScreen() and showProgramScreen() change between them. The debugger draws
@@ -14,6 +15,16 @@
 #include "VECTORS.H"
 #include "WATCHES.H"
 #include "WINDOWS.H"
+#ifdef TDW
+#include "WINAPI.H"
+#include "WINDEBUG.H"
+
+/* the library's functions, not the instructions */
+#undef inportb
+#undef outportb
+
+#define MONO_SEGMENT	0xB000
+#endif
 
 /* variables that the headers declare */
 char resizing, keysMasked, waitRetrace;
@@ -72,7 +83,14 @@ int far isTall(void)
 /* from now on the page that V shows is drawn on */
 void far pascal usePage(videoState *v)
 {
+#ifdef TDW
+	if (displayMode == DISPLAY_TWO)
+		screenSegment = lowSelector(MONO_SEGMENT);
+	else
+		screenSegment = lowSelector(v->segment);
+#else
 	screenSegment = v->segment + ((unsigned)(v->page * v->pageSize) >> 4);
+#endif
 }
 
 /* from one screen to the other by changing the page or the adapter. 1 when the mode had to be set */
@@ -186,6 +204,10 @@ void far showStartScreen(void)
 	char swapping = screenSwapping;
 	int adapter = ourScreen.adapter;
 
+#ifdef TDW
+	if (displayMode == DISPLAY_TWO)
+		return;
+#endif
 	egaPlanes = egaPlanes & 0xF0;
 	usePage(&firstVideo);
 	displayMode = DISPLAY_SWAP;

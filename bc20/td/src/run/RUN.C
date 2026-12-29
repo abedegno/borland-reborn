@@ -1,4 +1,5 @@
 /* target: seg039 */
+/* tdw: seg030_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* RUN.C: runs the program in all ways that there are, from one instruction to "until something happens", and decides
    what to do when it stops. programStopped() is where SWITCH.C comes to each time: often it only goes on again, because
@@ -36,6 +37,10 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef TDW
+#include "WINAPI.H"
+#include "WINSELF.H"
+#endif
 
 /* variables that the headers declare */
 struct regs regsOfDebuggee;
@@ -116,6 +121,9 @@ char *stateTexts[] = {			/* by PS_ */
 	"No program loaded", "Control Break", traceText, "Breakpoint at %s", "%s", "Loaded", noText, noText, stepText, noText,
 	"Interrupt", "Stopped at %s", globalText, "NMI Interrupt", globalText, noText, "Exception %s",
 	"Hardware device driver stuck", "Divide by zero"
+#ifdef TDW
+	, noText, noText, noText, "Window message breakpoint at %s", "Stopped at DLL startup"
+#endif
 };
 char stepDelay = NO_ANIMATION;
 char callRuns = 0;
@@ -124,9 +132,11 @@ static unsigned char prefixes[] = {	/* for lookUp(): only whether it finds them 
 	0xF2, 0, 0xF3, 0, 0xF0, 0, 0x26, 0, 0x36, 0, 0x2E, 0, 0x3E, 0, 0x66, 0, 0x67, 0
 };
 static list *addresses = 0;		/* what was typed for "Execute to" */
+#ifndef TDW
 static unsigned char writesMemory[15] = {	/* a bit for each instruction from 88h to 0FFh */
 	0x0F, 0, 0, 0x3F, 0x3C, 0, 0, 0xC0
 };
+#endif
 static char animateDelay = 3;		/* in tenths of a second */
 static char runsOn[10] = { 0, 0, 1, 1, 1, 1, 0, 0, 0, 1 };	/* by resumeManner: a program loaded anew runs at once */
 
@@ -146,10 +156,12 @@ void far pascal stateText(char *to)
 /* an INT 3 has run: back to where it is */
 static void near backOverBreakpoint(void)
 {
+#ifndef TDW				/* WINDEBUG.DLL has done that */
 	if (linkOpen == 0 || windowsProgram == 0) {
 		programCounter.offset--;
 		programAt.offset--;
 	}
+#endif
 }
 
 static void near passBreakpoint(void)
@@ -168,6 +180,7 @@ static void near clearTrap(void)
 	regsOfDebuggee.flags.trap = 0;
 }
 
+#ifndef TDW
 unsigned far getPsp(void)
 {
 	union REGS r;
@@ -193,6 +206,7 @@ void far pascal switchPsp(unsigned psp)
 	if (allowPspSwitch != 0)
 		setPsp(psp);
 }
+#endif
 
 static void near pascal push(int word)
 {
@@ -394,10 +408,13 @@ static void near goOn(void)
 					vector.offset = number * 4;
 					readBlock(&programCounter, &vector, 4);
 				} else
+#ifdef TDW
+					regsOfDebuggee.flags.interrupts = 0;
+#else
 					*(handler *)&programCounter = programVector(number);
 				regsOfDebuggee.flags.interrupts = 0;
-				programState = PS_STEP;
-				stopHere();
+#endif
+				goto imitated;
 			} else {
 				onStopPoint = 0;
 				if (typeOfStop == UNTIL_ADDRESS && temporaryBreakpoint()->passCount != 0)
@@ -421,10 +438,16 @@ static void near goOn(void)
 		} else if (c == INT3) {
 			programCounter.offset++;
 			programAt.offset++;
+imitated:
 			programState = PS_STEP;
 			stopHere();
 		} else if (stepOverLibrary())
 			;
+#ifdef TDW
+		/* a far call to code with more rights: what it changes is not recorded */
+		else if (historyExists != 0 && c == I_CALL_FAR && (wordAt(programCs, REG16(ip) + 3) & 3) == 0)
+			clearHistory(0);
+#endif
 	}
 	if (historyExists != 0) {
 		if (regsOfDebuggee.flags.trap) {
@@ -497,7 +520,9 @@ static int near stepsInstructions(void)
 
 static void near breakpointHit(void)
 {
+#ifndef TDW
 	passBreakpoint();
+#endif
 	programState = PS_BREAKPOINT;
 	stopHere();
 }
@@ -515,6 +540,9 @@ static void near go(void)
 	char isInt3;
 	window *w;
 
+#ifdef TDW
+	hidePointer();
+#endif
 	resumeFrom.segment = onStopPoint = 0;
 	if (programCanRun() || mayRun()) {
 		w = frontWindow;
@@ -643,6 +671,9 @@ int far pascal isScreenSegment(unsigned segment)
 /* the next instruction may write to the screen, by its segments */
 int far writesToScreen(void)
 {
+#ifdef TDW
+	return 0;
+#else
 	unsigned char c;
 	address at;
 
@@ -654,6 +685,7 @@ int far writesToScreen(void)
 		return writesMemory[c >> 3] & 1 << (c & 7);
 	}
 	return 0;
+#endif
 }
 
 void far stepOver(void)
@@ -888,7 +920,11 @@ static void near programHasEnded(void)
 	}
 	r.h.ah = DOS_EXIT_CODE;
 	intdos(&r, &r);
+#ifdef TDW
+	code = codeAtExit;
+#else
 	code = linkOpen != 0 ? codeAtExit : r.x.ax;
+#endif
 	text = "Terminated, exit code %d";
 	if ((programIsResident = (code & 0xFF00) == EXIT_RESIDENT) != 0) {
 		code &= 0xFF;
@@ -959,10 +995,14 @@ void far programStopped(void)
 	int n;
 
 	if (programState == PS_ENDED) {
+#ifdef TDW
+		suspendFiles();
+#else
 		if (!allowPspSwitch) {
 			setPsp(ourPsp);
 			suspendFiles();
 		}
+#endif
 		if (!isWindows())
 			programCounter.segment = programCounter.offset = 0;
 	}
@@ -1114,7 +1154,9 @@ temporary:
 				goOn();
 			}
 		}
-	} else if (programState == PS_HARDWARE) {
+	}
+#ifndef TDW
+	else if (programState == PS_HARDWARE) {
 		if (hardwareIndex == HARDWARE_KEY)
 			programState = PS_BREAK_KEY2;
 		else if (!tryBreakpoint(which = breakpointNumbered(breakpointOfHardware(hardwareIndex))))
@@ -1122,6 +1164,7 @@ temporary:
 		else
 			programState = PS_HARDWARE;
 	}
+#endif
 decided:
 	dropScanPoints();
 	if (how == 0) {
@@ -1160,6 +1203,11 @@ runOn:
 			strncat(stoppedAt, scratch, STOPPED_AT - 2 - strlen(stoppedAt));
 		}
 		break;
+#ifdef TDW
+	case PS_MESSAGE:
+		symbolicAddress(&programAt, stoppedAt, NAME_ANY);
+		break;
+#endif
 	case PS_HARDWARE:
 	case PS_GLOBAL:
 		temporaryBreakpoint()->passCount = 0;
@@ -1171,7 +1219,7 @@ runOn:
 		programHasEnded();
 		break;
 	case PS_EXCEPTION:
-		sprintf(stoppedAt, "%d, Error code %d", stackedCodes[0], stackedCodes[1]);
+		sprintf(stoppedAt, "%d, Error code %d", exceptionNumber, errorCode);
 		statusToShow = 1;
 		break;
 	case PS_NMI:
@@ -1191,8 +1239,15 @@ runOn:
 			redrawOrShow();
 			while (ticks() < delayStartTicks + stepDelay)
 				;
+#ifdef TDW
+			if (!ctrlBreakHit && !keyWaits()) {
+				showPointer();
+				traceInto();
+			}
+#else
 			if (!ctrlBreakHit && !keyWaits())
 				traceInto();
+#endif
 			if (!ctrlBreakHit)
 				readKey();
 		}
@@ -1211,6 +1266,9 @@ runOn:
 		recordLine(text);
 	}
 	typeOfStop = UNTIL_NONE;
+#ifdef TDW
+	showPointer();
+#endif
 	mainLoop();
 }
 
@@ -1295,6 +1353,7 @@ int far mayRun(void)
 
 /* ---- the 8087 emulator in the program */
 
+#ifndef TDW
 void far keepEmulatorVectors(void)
 {
 	int n;
@@ -1311,7 +1370,17 @@ void far restoreEmulatorVectors(void)
 		for (n = EMULATOR_FIRST; n <= EMULATOR_VECTORS; n++)
 			setVector(n, vectorsOfEmulator[n - EMULATOR_FIRST]);
 }
+#endif
 
+#ifdef TDW
+/* with an 8087 WIN87EM.DLL's registers are of no use */
+int far emulatorLoaded(void)
+{
+	if (_8087 != 0)
+		return 0;
+	return usesEmulator();
+}
+#else
 /* the word before interrupt 34h's handler has the address of its data, which begin with a mark */
 int far emulatorLoaded(void)
 {
@@ -1329,6 +1398,7 @@ int far emulatorLoaded(void)
 	}
 	return 0;
 }
+#endif
 
 int far isAtStart(void)
 {

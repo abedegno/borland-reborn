@@ -1,6 +1,8 @@
 /* target: seg041_0008 */
 /* part: 0008-0322 */
+/* tdw: seg002_0E8A */
 /* opts: -mm -O -d -Z -k- -Tm5 */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
 /* also at: 0008 00B5 00C6 01AF 01D3 01DC 01E5 023D 0248 0251 0259 0262 */
 /* HANDLERS.C: the handlers of the program's interrupts. They run on the program's stack until they call stop() in
    SWITCH.C, which goes on in the debugger.
@@ -29,7 +31,9 @@
 #define INT_CTRL_C	23h		/* and DOS this one when it finds that */
 #define PC_AT_MODEL	0xFC		/* the computer's model, a byte of the BIOS */
 
+#ifndef TDW
 char lastScanCode = 0;			/* that was taken from the program; 0: none */
+#endif
 
 extern unsigned _psp;
 
@@ -111,14 +115,22 @@ int far dosBusy(void)
 
 void far setDosFunction(int ax)
 {
+#ifndef TDW
 	_AX = ax;
 	asm	mov	word ptr cs:dosFunction, ax
+#endif
 }
 
 int far getDosFunction(void)
 {
+#ifndef TDW
 	asm	mov	ax, word ptr cs:dosFunction
+#endif
 }
+
+#ifndef TDW
+/* Windows has the interrupts; WINKEYS.C sees the keys. Only INT 21h's handler and those from allowNmi() on are left, and nobody
+   sets them */
 
 /* the key has been read */
 static void near endKey(void)
@@ -290,6 +302,8 @@ void far programTerminated(void)
 	asm	mov	al, PS_ENDED
 	asm	call	far ptr stop
 }
+
+#endif
 
 /* lets the hardware make another NMI */
 void far allowNmi(void)

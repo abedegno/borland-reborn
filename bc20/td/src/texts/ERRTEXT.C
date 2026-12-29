@@ -1,4 +1,5 @@
 /* data: seg191-seg304 */
+/* tdw data: seg044_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* ERRTEXT.C: the error messages, and the titles of the boxes that ask for something. Each text is a far variable, so it gets a
    segment of its own and takes no room in DGROUP. Code names a message by its number in errors[] or headings[]. */
@@ -89,9 +90,11 @@ char TEXT_FAR noMoreHardwareBreakpoints[] = "Can't set any more hardware breakpo
 char TEXT_FAR notAHardwareBreakpoint[] = "Can't set that sort of hardware breakpoint";
 char TEXT_FAR noConditionInHardware[] = "Can't set hardware condition on this breakpoint";
 char TEXT_FAR noClassesInProgram[] = "Program has no objects or classes";
+#ifndef TDW				/* Turbo Debugger for Windows has no messages about staying resident */
 char TEXT_FAR cannotGoResidentYet[] = "Can't go resident until user program terminates";
 char TEXT_FAR notWhenDebuggerResident[] = "Can't do this when Turbo Debugger is resident";
 char TEXT_FAR notWhenProgramResident[] = "Can't do this when user program is resident";
+#endif
 char TEXT_FAR invalidWindowHandle[] = "Invalid window handle";
 char TEXT_FAR dllAlreadyInList[] = "DLL already in list";
 char TEXT_FAR dllNotLoaded[] = "DLL not loaded";
@@ -218,12 +221,18 @@ message TEXT_FAR errors[] = {
 	/* 83 */ { notAHardwareBreakpoint, 506 },
 	/* 84 */ { noConditionInHardware, 507 },
 	/* 85 */ { noClassesInProgram, 547 },
+#ifdef TDW
+	/* 86 */ { invalidWindowHandle, 625 },
+	/* 87 */ { dllAlreadyInList, 633 },
+	/* 88 */ { dllNotLoaded, 641 }
+#else
 	/* 86 */ { cannotGoResidentYet, 568 },
 	/* 87 */ { notWhenDebuggerResident, 567 },
 	/* 88 */ { notWhenProgramResident, 574 },
 	/* 89 */ { invalidWindowHandle, 625 },
 	/* 90 */ { dllAlreadyInList, 633 },
 	/* 91 */ { dllNotLoaded, 641 }
+#endif
 };
 
 message TEXT_FAR headings[] = {

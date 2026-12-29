@@ -1,12 +1,16 @@
 /* target: seg007 */
 /* tprof: seg032 */
 /* td286: seg093 */
+/* tdw: seg026_147A */
 /* opts: -mm -O -d -Y -Z */
 /* MEMORY.C: the near heap, and blocks of the far heap that the current command uses */
 #include <alloc.h>
 #include <dos.h>
 #include "MENUS.H"
 #include "STACKWIN.H"
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 
 /* variables that the headers declare */
 void far *startOfHeap;
@@ -71,6 +75,24 @@ int far haveMemory(void)
 	return 1;
 }
 
+#ifdef TDW
+/* Windows gives the far blocks, each with a selector of its own */
+void far * far farmalloc(unsigned long size)
+{
+	size += 2;
+	if (size > 0xFFFF)
+		fatal("Attempted far allocate of > 64K");
+	return windowsBlock(size);
+}
+
+void far freeFarBlock(void far *block)
+{
+	if (block == 0)
+		fatal("Null far free");
+	farfree(block);
+}
+#endif
+
 #ifdef TD286
 /* DOS gives the far blocks, each with a selector of its own */
 void far * far farmalloc(unsigned long size)
@@ -97,7 +119,9 @@ void far farfree(void far *block)
 
 void far startFarBlocks(void)
 {
+#ifndef TDW
 	startOfHeap = _brklvl;
+#endif
 	farBlocks = newList(0);
 }
 
@@ -119,12 +143,12 @@ void far disposeFarBlocks(void)
 	int i;
 
 	for (i = 1; listCount(farBlocks) > i; i += 2)
-		farfree(MK_FP(listItem(farBlocks, i), (unsigned)listItem(farBlocks, i + 1) - 1));
+		freeFarBlock(MK_FP(listItem(farBlocks, i), (unsigned)listItem(farBlocks, i + 1) - 1));
 	disposeList(farBlocks);
 	farBlocks = newList(0);
 }
 
-#ifndef TD286
+#if !defined(TD286) && !defined(TDW)
 /* the size of DOS's largest free block, in paragraphs */
 int far largestDosBlock(void)
 {

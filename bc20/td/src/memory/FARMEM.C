@@ -1,5 +1,7 @@
 /* target: seg023 */
 /* tprof: seg045 */
+/* tdw: seg004_0BFC */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -r- -B */
 /* opts: -mm -O -d -Z -Y -r- */
 /* FARMEM.C: strings, memory and files through far pointers; the keyboard; what to do when DOS has a critical error */
 #include <dos.h>
@@ -113,10 +115,14 @@ void far pascal farMemmove(void far *to, void far *from, unsigned n)
 {
 	char backwards;
 
+#ifdef TDW
+	backwards = FP_SEG(from) == FP_SEG(to) && FP_OFF(from) < FP_OFF(to) && FP_OFF(to) - FP_OFF(from) < n;
+#else
 	if (FP_OFF(from) < FP_OFF(to) && (long)FP_OFF(to) - FP_OFF(from) < n)
 		backwards = 1;
 	else
 		backwards = 0;
+#endif
 	asm {
 		cld
 		push	ds
@@ -206,6 +212,13 @@ failed:
 /* 1, or -1 when there are fewer than N bytes */
 int far pascal farRead(int file, void far *to, long n)
 {
+#ifdef TDW
+	if (n > PIECE)			/* a selector cannot be counted up */
+		fatal("READFAR transfer count too large: %ld", n);
+	if (readFar(file, to, n) != (unsigned)n)
+		return -1;
+	return 1;
+#else
 	unsigned count;
 
 	while (n > 0) {
@@ -216,6 +229,7 @@ int far pascal farRead(int file, void far *to, long n)
 		FP_SEG(to) = FP_SEG(to) + PIECE / 16;
 	}
 	return 1;
+#endif
 }
 
 static int near pascal writeFar(int file, void far *from, unsigned n)
@@ -238,6 +252,13 @@ failed:
 /* 1, or -1 when not all could be written */
 int far pascal farWrite(int file, void far *from, long n)
 {
+#ifdef TDW
+	if (n > PIECE)			/* a selector cannot be counted up */
+		fatal("WRITEFAR transfer count too large");
+	if (writeFar(file, from, n) != (unsigned)n)
+		return -1;
+	return 1;
+#else
 	unsigned count;
 
 	while (n > 0) {
@@ -248,8 +269,10 @@ int far pascal farWrite(int file, void far *from, long n)
 		FP_SEG(from) = FP_SEG(from) + PIECE / 16;
 	}
 	return 1;
+#endif
 }
 
+#ifndef TDW				/* WINKEYS.C has one */
 /* the BIOS's INT 16h, through keyboardHook() when that is in use. With BIOS_PEEK 0 means that there is no key; a key
    whose code is 0 is taken away and the answer is 0 too */
 int far biosKey(int function)
@@ -271,8 +294,10 @@ ready:
 	return _AX;
 }
 
+#endif
+
 /* INT 24h: DOS's critical error */
-void interrupt far int24Handler(unsigned bp, unsigned di, unsigned si, unsigned ds, unsigned es, unsigned dx,
+void interrupt int24Handler(unsigned bp, unsigned di, unsigned si, unsigned ds, unsigned es, unsigned dx,
 	unsigned cx, unsigned bx, unsigned ax)
 {
 	criticalSP = _SP;
@@ -312,16 +337,22 @@ withMonitor:
 }
 
 #ifndef INSTALLER
+/* Windows has no overlays */
 void far closeOverlays(void)
 {
+#ifndef TDW
 	overlayFileClose();
+#endif
 }
 
 void far openOverlays(void)
 {
+#ifndef TDW
 	overlayFileOpen();
+#endif
 }
 
+#ifndef TDW
 /* a sum over the DX words at SI, which is turned left by CL before each word */
 static int near sumOfWords(void)
 {
@@ -357,4 +388,5 @@ int far pascal codeSums(address *from, int length, int *sum5, int *sum3)
 	}
 	return 0;
 }
+#endif
 #endif

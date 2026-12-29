@@ -1,19 +1,34 @@
-/* target: ovr187 */
+/* target: seg046 */
+/* also target: ovr187 */
+/* tdw: seg036_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* MSGWIN.C: the "Windows messages" window. Its first pane has the targets: the windows and window procedures whose messages
    are watched. The second has the filters of the selected target: which messages, and whether they stop the program or only
-   go to the log. The third pane is that log. MSGBREAK.C (seg046) sets the breakpoints and fills the log */
+   go to the log. The third pane is that log. The second part sets the breakpoints and fills the log; it is resident, for it works
+   while the program runs. That both are one source is shown by TDW.EXE, where the second part calls the first as its own file */
 #include "HINTTEXT.H"
 #include "ASK.H"
 #include "PROGRAM.H"
 #include "SYMBOLS.H"
 #include "WINPROG.H"
 #include "MSGWIN.H"
+#include "BREAKS.H"
+#include "LOGWIN.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
 
-#define NO_SUCH_HANDLE	89		/* errors: "Invalid window handle" */
+/* where the arguments of a window procedure are when it starts: above its far return address */
+#define ARG_LPARAM	4
+#define ARG_MESSAGE	10
+#define ARG_WINDOW	12
+
+/* errors: "Invalid window handle" */
+#ifdef TDW
+#define NO_SUCH_HANDLE	86
+#else
+#define NO_SUCH_HANDLE	89
+#endif
 
 typedef struct {
 	listPane *targets;		/* messageBreak */
@@ -83,6 +98,9 @@ static place leastMessages = { 30, 7 }, messagesSize = { 55, 9 };
 static windowType messagesType = { &leastMessages, 5, WB_SINGLE, createMessagePanes, closeMessageWindow, W_MESSAGES,
 	sizeof(messagePanes) };
 
+#ifndef TDW
+#pragma codeseg MSGPANES_TEXT "OVRCODE"
+#endif
 /* the line of the selected filter */
 static int far filterLine(window *w)
 {
@@ -236,14 +254,10 @@ void far updateFilters(window *w, int what)
 		clearInside(w);
 		putText(w, (place *)&at, "Log all messages");
 		showLines(w);
-		if (what == SL_SELECTED || what == SL_PLAIN) {
-			(void)0;			/* match: both tests jump to the goto */
-			goto show;
-		}
-		return;
-	}
-	(void)0;				/* match: keeps the jump over it */
-show:	showList(w, panes->filters, what);
+		if (what == SL_SELECTED || what == SL_PLAIN)
+			showList(w, panes->filters, what);
+	} else
+		showList(w, panes->filters, what);
 }
 
 int far markFiltersBar(window *w, int what)
@@ -320,7 +334,11 @@ int far pascal openMessagesWindowSized(place *size)
 	window *w;
 	messagePanes *panes;
 
+#ifdef TDW
+	if (!showKind(W_MESSAGES)) {
+#else
 	if (debugsWindows() && !showKind(W_MESSAGES)) {
+#endif
 		wanted = size ? size : &messagesSize;
 		placeAtCursor(&frame, wanted);
 		if ((messagesWindow = w = buildWindow(&frame, &messagesType)) != 0) {
@@ -558,4 +576,160 @@ int far forgetEveryTarget(window *w)
 	disposeItems(messageBreaks);
 	targetsChanged(w);
 	return 0;
+}
+
+/* ---- breakpoints on messages: there is an INT3 at the start of the window's procedure */
+
+#ifndef TDW
+#pragma codeseg
+#endif
+int far plantMessageBreak(messageBreak *m)
+{
+	m->savedByte = readByte(&m->at);
+	if (compareAddresses(&m->at, &programCounter))
+		writeByte(&m->at, INT3);
+	return 1;
+}
+
+void far plantMessageBreaks(void)
+{
+	forEach(messageBreaks, (visitor)plantMessageBreak, 0);
+}
+
+int far liftMessageBreak(messageBreak *m)
+{
+	if (readByte(&m->at) == (char)INT3)
+		writeByte(&m->at, m->savedByte);
+	return 1;
+}
+
+void far liftMessageBreaks(void)
+{
+	forEach(messageBreaks, (visitor)liftMessageBreak, 0);
+}
+
+/* the program stands at a window procedure: is the message one that was chosen? *RESULT gets 1 to stop, or -1.
+   bug (read, not run): newZeroed() may give 0, and then the message is written over the start of the debugger's data */
+int far testMessage(messageBreak *m, char *result)
+{
+	char wanted = 0;
+	int message, handle;
+
+	message = wordAt(programStack, REG16(esp) + ARG_MESSAGE);
+	handle = wordAt(programStack, REG16(esp) + ARG_WINDOW);
+	if (compareAddresses(&programCounter, &m->at) == 0) {
+		if (*result == 0)
+			*result = -1;
+		if (m->window == 0 || m->window == handle) {
+			if (listCount(m->choices) == 0)
+				wanted++;
+			else {
+				int n;
+				char fits;
+				messageChoice *c;
+
+				for (n = 1; listCount(m->choices) >= n; n++) {
+					c = listItem(m->choices, n);
+					fits = 0;
+					if (c->all)
+						fits++;
+					else
+						fits = c->byClass ? isOfClass(message, c->class) : c->message == message;
+					if (fits) {
+						if (c->breaks)
+							*result = 1;
+						wanted = 1;
+					}
+				}
+			}
+			if (wanted) {
+				address at;
+				window *w;
+				messageRecord *r;
+				char text[80];
+
+				r = newZeroed(sizeof(messageRecord));
+				at.segment = programStack;
+				at.offset = REG16(esp) + ARG_LPARAM;
+				readBlock(&r->lParam, &at, sizeof(long));
+				at.offset += sizeof(long);
+				r->wParam = readWord(&at);
+				r->message = message;
+				r->window = handle;
+				addItem(messageLog, r);
+				if (listCount(messageLog) > MOST_MESSAGES)
+					removeRange(messageLog, 1, 1, 1);
+				changedKind(W_MESSAGES);
+				if (logsMessages) {
+					messageLine(text, r);
+					reportLog(text);
+				}
+				if ((w = findKind(W_MESSAGES)) != 0) {
+					selectPane(w, LOG_PANE);
+					useMessagesLog(w, K_CTRL_PGDN);
+				}
+				redrawOrShow();
+			}
+		}
+	}
+	return 1;
+}
+
+int far messageArrived(void)
+{
+	char result;
+
+	result = 0;
+	forEach(messageBreaks, (visitor)testMessage, &result);
+	return result;
+}
+
+int far relocateMessageBreak(messageBreak *m, segmentMove *move)
+{
+	if (m->at.segment == move->from)
+		m->at.segment = move->to;
+	return 1;
+}
+
+void far messageBreaksMoved(int segment, int number, int back)
+{
+	segmentMove move;
+
+	if (back) {
+		move.from = number;
+		move.to = segment;
+	} else {
+		move.from = segment;
+		move.to = number;
+	}
+	forEach(messageBreaks, (visitor)relocateMessageBreak, &move);
+}
+
+int far isElsewhere(messageBreak *m, address *at)
+{
+	return compareAddresses(&m->at, at);
+}
+
+int far isMessageBreak(address *at)
+{
+	return !forEach(messageBreaks, (visitor)isElsewhere, at);
+}
+
+/* the menu's switch: do messages go to the Log window, too? */
+int far toggleMessageLog(void)
+{
+	logsMessages = 1 - logsMessages;
+	return 0;
+}
+
+char * far messageLogText(void)
+{
+	return noYesBothTexts[logsMessages];
+}
+
+void far clearMessages(void)
+{
+	disposeItems(messageLog);
+	forgetEveryTarget(0);
+	changedKind(W_MESSAGES);
 }

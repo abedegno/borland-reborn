@@ -1,8 +1,10 @@
 /* target: ovr102 */
 /* tprof: ovr126 */
+/* tdw: seg016_11D6 */
 /* opts: -mm -O -d -Y -Z */
 /* DOSSHELL.C: runs DOS's command processor, or the user's editor. While it runs, the upper part of the memory of the
-   program that is debugged is in the file swap.$$$ */
+   program that is debugged is in the file swap.$$$. Turbo Debugger for Windows starts the editor as a program of Windows, and swaps
+   nothing */
 #include <dos.h>
 #include <fcntl.h>
 #include <io.h>
@@ -16,6 +18,9 @@
 #include "SHELL.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef TDW
+#include "WINAPI.H"
+#endif
 
 #define DOS_LINE	128		/* of DOS's command line */
 #define KEPT_PARAGRAPHS	0x10		/* the program's PSP stays */
@@ -25,6 +30,7 @@
 #define SWAP_OUT_FAILED	7		/* "Can't swap user program to disk" */
 #define NO_SHELL	8		/* "Can't execute DOS command processor" */
 
+#ifndef TDW
 typedef struct { char bytes[16]; } memoryBlock;		/* DOS's header of a block of memory */
 #define HEADEROF(segment)	(*(memoryBlock far *)MK_FP((segment) - 1, 0))
 
@@ -37,7 +43,10 @@ static char far *swappedMemory;		/* only its segment is ever set */
 static memoryBlock keptBlock;		/* the header of the program's block, which DOS changes */
 static char fileName[82];
 static unsigned fullSize;		/* paragraphs of the whole program */
+#endif
 char runningShell;
+
+#ifndef TDW
 
 /* gives DOS the program's memory, or as much of it as shellSwapSize says. 0 when the disk fails */
 static int near swapOut(void)
@@ -92,6 +101,7 @@ static int near swapIn(void)
 	}
 	return ok;
 }
+#endif
 
 /* bug (read, not run): the editor's command (up to 81 characters) and the name together can be longer than the line */
 int far pascal editFile(char *name)
@@ -113,6 +123,23 @@ int far pascal editFile(char *name)
 	return 0;
 }
 
+#ifdef TDW
+/* The command becomes a program of Windows, and the debugger goes on at once.
+   bug (read, not run): the second argument is 0, which Windows takes as SW_HIDE, so the program's window does not show */
+int far pascal runInShell(char *command, int showHint)
+{
+	runningShell = 1;
+	WinExec(command, SW_HIDE);
+	cursorOff();
+	takeScreen(0);
+	redraw = 1;
+	redrawAll();
+	if (frontWindow)
+		markLine(frontWindow, PM_SHOW);
+	runningShell = 0;
+	return 1;
+}
+#else
 int far pascal runInShell(char *command, int showHint)
 {
 	int page = firstVideo.page;
@@ -168,3 +195,4 @@ int far pascal runInShell(char *command, int showHint)
 	runningShell = 0;
 	return 1;
 }
+#endif

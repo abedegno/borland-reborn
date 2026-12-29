@@ -1,4 +1,7 @@
 /* target: ovr104 */
+/* tdw: seg024_1AA4 */
+/* tdw data: seg046 */
+/* tdw opts: -mm -2 -O -d -Z -v -Fc -zRHINTTEXT_DATA -zTHINTDATA -zS */
 /* td286: seg089_0008 */
 /* td286 part: 0008-22C1 */
 /* td286 opts: -zRHINTTEXT_TEXT -zTCODE -zS */
@@ -7,15 +10,18 @@
    The switches put the initialised data into the segment of the code, and into no group, so that the texts are only in
    memory when the overlay is: -zR and -zT give the name and the class of the segment for data, and -zS without a name
    takes it out of DGROUP. Tables in the DGROUP would have cost 10 KB of it. An address of a text is then an offset in this
-   segment. HINTTEXT.H has the numbers, HT_ */
+   segment. HINTTEXT.H has the numbers, HT_.
+   Turbo Debugger for Windows has no overlays: its switches make a data segment of its own of them (segment 46 of the program),
+   and hintText() loads DS with it. The names of that segment and of its class are ours; the class is one that the start-up module
+   does not name, which puts the segment behind DGROUP */
 #include <dos.h>
 #include "MEMORY.H"
-#include "HELP.H"
 #include "HINTTEXT.H"
 #include "TEXTS.H"
 
 /* variables that the headers declare */
-int topicLengths[HELP_TOPICS];
+int topicLengths[646];			/* HELP_TOPICS. HELP.H, which calls it far, is not read here: in Turbo Debugger for
+						   Windows it lies in DGROUP, as a near variable does */
 
 /* texts that are used more than once */
 static char startEditor[] = "Start external editor or modify file directly";
@@ -308,7 +314,11 @@ static char *hintTexts[] = {
 
 /* TO needs room for a whole line. Nothing here uses the DS that _loadds sets (inferred: a rule for all files with such
    data) */
-#ifdef TD286
+#if defined(TDW)
+/* the texts have a segment of their own, and this pointer, which lies in it, tells which */
+static char * far *tableAddress = hintTexts;
+#define IN_THIS_SEGMENT(at)	MK_FP(FP_SEG(tableAddress), at)
+#elif defined(TD286)
 /* the texts are read through the other selector of the segment: that of a code segment allows no reading as data with ES (inferred), and
    without its bit 3 it is that of the same memory as data */
 #define IN_THIS_SEGMENT(at)	MK_FP(_CS & ~8, at)

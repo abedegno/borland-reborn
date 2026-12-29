@@ -1,4 +1,5 @@
 /* target: ovr163 */
+/* tdw: seg016_0C2C */
 /* opts: -mm -O -d -Y -Z */
 /* GETINFO.C: "Get info", for a program of DOS and for one of Windows, "About", and "Change dir" */
 #include <dir.h>
@@ -10,11 +11,16 @@
 #include "REMOTE.H"
 #include "CONFIG.H"
 #include "TEXTS.H"
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 #include "HINTTEXT.H"
 
 /* ---- "Get info". Both dialogs have the same width, which is that of the text for the program's state */
 
+#ifndef TDW				/* there every program is one of Windows */
 char clockShown;			/* what formatTime() gave when the line with the time was made; or CLOCK_NEW */
+#endif
 char windowsClock;			/* the same in the other dialog */
 #define CLOCK_NEW	(-1)
 
@@ -25,6 +31,7 @@ char windowsClock;			/* the same in the other dialog */
 #define HELP_GET_INFO	382		/* number of a help text */
 #define TITLES_WIDTH	12		/* what is not free for the program's name */
 
+#ifndef TDW
 extern dialogItem systemLines[];
 dialog systemDialog = { { 0, 2 }, { 0, 20 }, 1, 0, 0, 22, "System information", systemLines };
 dialogItem systemLines[] = {
@@ -132,6 +139,8 @@ int far infoAnswer(dialog *d, int item, int event)
 	return 0;
 }
 
+#endif
+
 extern dialogItem windowsLines[];
 dialog windowsDialog = { { 0, 2 }, { 0, 20 }, 1, 0, 0, 12, "Windows system information", windowsLines };
 dialogItem windowsLines[] = {
@@ -155,6 +164,7 @@ dialogItem windowsLines[] = {
 #define ITEM_WINDOWS_VERSION	10
 #define ITEM_WINDOWS_TIME	11
 
+#ifndef TDW
 /* what WREMOTE answers where TDREMOTE gives a memoryInfo */
 typedef struct {
 	int dosVersion;
@@ -166,19 +176,30 @@ typedef union {
 	memoryInfo dos;
 	windowsMemory windows;
 } anyMemory;
+#endif
 
 /* the same for a program of Windows, whose numbers come from WREMOTE on the other machine */
 int far windowsAnswer(dialog *d, int item, int event)
 {
 	int width;
 	int n;
+#ifdef TDW
+	windowsMemory info;
+#define ABOUT_WINDOWS	info
+#else
 	anyMemory info;
+#define ABOUT_WINDOWS	info.windows
+#endif
 	char text[122];
 
 	switch (event) {
 	case DE_PREPARE:
 		windowsClock = CLOCK_NEW;
+#ifdef TDW
+		memoryInWindows(&info);
+#else
 		readMemoryInfo(&info.dos);
+#endif
 		stateText(text);
 		width = strlen(text) + 10;
 		clamp(&width, LEAST_WIDTH, MOST_WIDTH);
@@ -188,12 +209,12 @@ int far windowsAnswer(dialog *d, int item, int event)
 		setItemString(d, ITEM_PROGRAM, scratch);
 		setItemString(d, ITEM_STATE, text);
 		setItemString(d, ITEM_GLOBAL_MEMORY, "Mode       :%s",
-			info.windows.largeFrame ? "Large frame" : info.windows.smallFrame ? "Small frame" : "    Non-EMS");
-		setItemString(d, ITEM_GLOBAL_MEMORY + 1, "Banked     :     %5uKb", info.windows.banked >> 10);
-		setItemString(d, ITEM_GLOBAL_MEMORY + 2, "Not banked :     %5uKb", info.windows.notBanked >> 10);
-		setItemString(d, ITEM_GLOBAL_MEMORY + 3, "Largest    :     %5uKb", info.windows.largest >> 10);
-		setItemString(d, ITEM_WINDOWS_VERSION, "%d.%2.2d", info.windows.dosVersion & 0xFF,
-			(unsigned)info.windows.dosVersion >> 8);
+			ABOUT_WINDOWS.largeFrame ? "Large frame" : ABOUT_WINDOWS.smallFrame ? "Small frame" : "    Non-EMS");
+		setItemString(d, ITEM_GLOBAL_MEMORY + 1, "Banked     :     %5uKb", ABOUT_WINDOWS.banked >> 10);
+		setItemString(d, ITEM_GLOBAL_MEMORY + 2, "Not banked :     %5uKb", ABOUT_WINDOWS.notBanked >> 10);
+		setItemString(d, ITEM_GLOBAL_MEMORY + 3, "Largest    :     %5uKb", ABOUT_WINDOWS.largest >> 10);
+		setItemString(d, ITEM_WINDOWS_VERSION, "%d.%2.2d", ABOUT_WINDOWS.dosVersion & 0xFF,
+			(unsigned)ABOUT_WINDOWS.dosVersion >> 8);
 		return 1;
 	case DE_DONE:
 		return 0;
@@ -209,16 +230,24 @@ int far windowsAnswer(dialog *d, int item, int event)
 
 int far getInfo(void)
 {
+#ifdef TDW
+	runDialogBox(&windowsDialog, (dialogHandler)windowsAnswer, 0);
+#else
 	if (windowsProgram && linkOpen)
 		runDialogBox(&windowsDialog, (dialogHandler)windowsAnswer, 0);
 	else
 		runDialogBox(&systemDialog, (dialogHandler)infoAnswer, 0);
+#endif
 	return 1;
 }
 
 /* ---- "About" */
 
+#ifdef TDW
+char productText[] = "Turbo Debugger for Windows";
+#else
 char productText[] = "Turbo Debugger ";
+#endif
 char versionText[] = "Version 2.51";
 char copyrightText[] = " Copyright (c) 1988,91";
 char companyText[] = "Borland International";
@@ -246,6 +275,7 @@ int far aboutBoxAnswer(dialog *d, int item, int event, void *context, int key)
 	case DE_KEY:
 		if (key == K_ALT_I)
 			refreshItem(d, ITEM_AUTHORS);
+		break;
 	}
 	return 0;
 }

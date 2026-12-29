@@ -1,4 +1,5 @@
 /* target: seg006 */
+/* tdw: seg023_02C4 */
 /* opts: -mm -O -d -Y -Z */
 /* RESIDENT.C: the debugger stays in memory after its program did, and the end of the debugger */
 #include <dos.h>
@@ -13,7 +14,11 @@
 #include "HWBREAK.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 
+#ifndef TDW				/* Turbo Debugger for Windows has no code for staying resident */
 #define DOS		0x21
 #define DOS_KEEP	0x31
 
@@ -31,16 +36,22 @@ static void near pascal keepMemory(char code, int paragraphs)
 	_AH = DOS_KEEP;
 	geninterrupt(DOS);
 }
+#endif
 
 /* before the debugger ends, or loads another program */
 void far dropProgram(void)
 {
+#ifndef TDW
 	if (isResident) {
 		if (wordAt(pspNow, PSP_PARENT) != pspNow && pspNow != programPsp)
 			residentPsp = pspNow;
-	} else if (programIsResident)
+	} else
+#endif
+	if (programIsResident)
 		(*target->endProgram)();
 }
+
+#ifndef TDW
 
 /* The command "Resident". The debugger stays in memory and comes back at a breakpoint or with the interrupt key. On this machine
    the call of DOS does not return, so the message at the end is for a program that has not ended */
@@ -75,22 +86,33 @@ void far goResident(void)
 	}
 	showMessage(&errors[NOT_RESIDENT]);
 }
+#endif
 
 /* the command that ends the debugger */
 void far leave(void)
 {
 	if (!playsBack()) {
 		cleanUp();
+#ifndef TDW
 		__OvrExit();
 		if (residentPsp) {
 			freemem(*(unsigned far *)MK_FP(ourPsp, PSP_ENVIRONMENT));		/* its environment */
 			freemem(ourPsp);
 			setPsp(residentPsp);
 		}
+#endif
 		quit(0);
 	}
 }
 
+#ifdef TDW
+/* ends the debugger: back into WinMain(), which returns CODE to Windows */
+void far quit(int code)
+{
+	endConversation();
+	longjmp(&atEnd, code + 1);
+}
+#else
 void far noFiles(void)
 {
 }
@@ -100,3 +122,4 @@ void far quit(int code)
 	(*_exitopen)();
 	_exit(code);
 }
+#endif

@@ -22,15 +22,28 @@ import icon, library
 B = os.path.join(R, 'build', 'program')
 OBJ, OUT = os.path.join(B, 'obj'), os.path.join(B, 'out')
 
-# the head of the list; these are in segment 1, and their places there are not in the order of their names' lines
-FIRST = ['C0WM', 'NEARHEAP', 'REALCVT', 'XCVT']
+# the head of the list: these are in segment 1
+FIRST = ['C0WM', 'REALCVT', 'XCVT']
+# NEARHEAP's code is in segment 1 as well, as that of a library's module; but its data say that it stood behind DIALOG in the list
+NEARHEAP_DATA = 0x5744
 
+# ERRTEXT and MSGTEXT have no code, but an empty word aligned segment for it: that is the byte between STRINGS, which ends at seg034:0A03, and
+# ADAPTER, which is byte aligned and begins at 0A04
+FAR_TEXTS = (34, 0xA03)
+
+# PRELOAD is proved for the segments 2, 16, 23, 25 and 37. One source of a segment is enough for it, and which one Borland named is a guess
 DEF = """NAME            TDW
 DESCRIPTION     'Turbo Debugger for Windows'
 EXETYPE         WINDOWS
 STUB            'WINSTUB.EXE'
 CODE            LOADONCALL MOVEABLE DISCARDABLE
 DATA            LOADONCALL MOVEABLE MULTIPLE
+SEGMENTS
+                WINMAIN_TEXT    PRELOAD
+                DOSSHELL_TEXT   PRELOAD
+                SCREENS_TEXT    PRELOAD
+                MOUSE_TEXT      PRELOAD
+                DEBUG_TEXT      PRELOAD
 HEAPSIZE        20000
 STACKSIZE       2000
 """
@@ -42,32 +55,50 @@ def places(path):
     return [(int(a), int(b, 16)) for a, b in re.findall(r'seg(\d+)_([0-9A-Fa-f]{4})', m[1])] if m else []
 
 
+def data_of_sources():
+    """[(offset in DGROUP, NAME)] of the sources' initialised data, in order"""
+    lines = [l.split('\t') for l in open(os.path.join(R, 'dgroup.tsv')) if l[0] != '#']
+    return sorted((int(f[2], 16), f[0]) for f in lines if f[1] == '_DATA')
+
+
 def data_place(path):
-    """the place in the link of a source without code, `tdw data: DS:34DE`: behind the source whose data come before its own. None if it has none"""
-    m = re.search(r'/\* tdw data: DS:([0-9A-F]{4}) \*/', open(path, encoding='latin1').read(600))
-    if not m:
-        return None
-    before = max((int(f[2], 16), f[0]) for f in (l.split('\t') for l in open(os.path.join(R, 'dgroup.tsv')) if l[0] != '#')
-                 if f[1] == '_DATA' and int(f[2], 16) < int(m[1], 16))
-    return before[1]
+    """where the initialised data of a source lie when these say its place in the link, and not its code: a source without code (`tdw data: DS:34DE`),
+    and one whose code goes to another source's segment (-zC). Otherwise None"""
+    head = open(path, encoding='latin1').read(600)
+    m = re.search(r'/\* tdw data: DS:([0-9A-F]{4}) \*/', head)
+    if m:
+        return int(m[1], 16)
+    if re.search(r'/\* tdw opts:[^\n]* -zC(?!SCREEN_TEXT)', head):
+        name = os.path.basename(path).rsplit('.', 1)[0]
+        return next((at for at, n in data_of_sources() if n == name), None)
 
 
 def sources():
-    """{name: (its first place, path)}"""
+    """{name: (its place in the link, path)}. A place is (segment, offset) of the first code, or that of another source and the offset of the
+    data: then it comes behind that source, and before the next one"""
     out, data = {}, {}
     for top in (os.path.join(TD, 'src'), os.path.join(R, 'src')):
         for d, _, files in os.walk(top):
             for f in files:
                 if f.upper().endswith(('.C', '.ASM')):
-                    p = places(os.path.join(d, f))
-                    if p:
-                        out[f.rsplit('.', 1)[0]] = (min(p), os.path.join(d, f))
-                    elif data_place(os.path.join(d, f)):
-                        data[f.rsplit('.', 1)[0]] = os.path.join(d, f)
-    for n, path in data.items():
-        at = out[data_place(path)][0]
-        out[n] = ((at[0], at[1], 1), path)                  # sorts behind (segment, offset), and before the next one
+                    name, path = f.rsplit('.', 1)[0], os.path.join(d, f)
+                    p, at = places(path), data_place(path)
+                    far = re.search(r'/\* tdw data: seg\d+(?:_([0-9A-F]{4}))? \*/', open(path, encoding='latin1').read(600))
+                    if at is not None:
+                        data[name] = (at, path)
+                    elif p:
+                        out[name] = (min(p), path)
+                    elif far:
+                        out[name] = (FAR_TEXTS + (int(far[1] or '0', 16),), path)
+    for n, (at, path) in data.items():
+        out[n] = (behind(at, out), path)
     return out
+
+
+def behind(at, out):
+    """the place in the link behind the source whose data come before the offset AT"""
+    before = [out[n][0] for a, n in data_of_sources() if a < at and n in out and len(out[n][0]) == 2][-1]
+    return before[0], before[1], at
 
 
 def compile_all(src):
@@ -94,8 +125,8 @@ def stub():
 def link(objects):
     """objects: {name: (place, object file)}"""
     shutil.rmtree(OUT, ignore_errors=True); shutil.rmtree(os.path.join(B, 'O'), ignore_errors=True); os.makedirs(os.path.join(B, 'O'))
-    for n in ('C0WM', 'NEARHEAP'):
-        objects[n] = ((0, 0), os.path.join(library.OUT, n + '.OBJ'))
+    objects['NEARHEAP'] = (behind(NEARHEAP_DATA, objects), os.path.join(library.OUT, 'NEARHEAP.OBJ'))
+    objects['C0WM'] = ((0, 0), os.path.join(library.OUT, 'C0WM.OBJ'))
     order = [n for n in FIRST if n in objects] + sorted((n for n in objects if n not in FIRST), key=lambda n: objects[n][0])
     for n in order:
         shutil.copy(objects[n][1], os.path.join(B, 'O', n + '.OBJ'))

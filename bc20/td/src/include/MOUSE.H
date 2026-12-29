@@ -24,8 +24,10 @@ typedef struct {
 /* ---- the driver and its state */
 void far pascal readMouseState(void *to);
 void far pascal writeMouseState(void *from);
+#ifndef TDW
 void far mouseHandler(void);
 void far pascal readMouse(mouseEvent *to);
+#endif
 void far initMouse(void);
 void far setPointer(int character);	/* 0: a cell in other colours, else that character */
 void far showPointer(void);

@@ -107,7 +107,15 @@ void far stop(void);
 void far keepState(void);
 extern int codeAtExit;
 extern char wordsKept;
+#ifdef TDW
+extern unsigned exceptionNumber, errorCode;	/* with PS_EXCEPTION: which one, and its error code */
+#else
 extern unsigned stackedCodes[2];
+#ifndef PROFILER
+#define exceptionNumber	stackedCodes[0]
+#define errorCode	stackedCodes[1]
+#endif
+#endif
 
 /* what the steps of a line answer: how to go on */
 #define GO_STOP		0

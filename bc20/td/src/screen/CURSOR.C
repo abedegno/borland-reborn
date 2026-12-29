@@ -1,13 +1,36 @@
 /* target: seg025 */
 /* tprof: seg049 */
 /* td286: seg021 */
+/* tdw: seg004_1742 */
 /* opts: -mm -O -d -Y -Z -r- */
 /* CURSOR.C: the cursor and the pages of the screen, by the video BIOS */
 #include <dos.h>
 #include "VIDEO.H"
+#ifdef TDW
+#include "SCREEN.H"
+#include "CONFIG.H"
+#undef outportb
+
+/* In Windows the BIOS knows only the program's screen. When the debugger has the monochrome one, it sets that one's cursor itself */
+#define CRTC		0x3B4		/* the monochrome adapter's: the number of a register, and at the next port its value */
+#define CURSOR_HIGH	0xE
+#define CURSOR_LOW	0xF
+#endif
 
 void far pascal setCursor(int page, int row, int column)
 {
+#ifdef TDW
+	unsigned at;
+
+	if (displayMode == DISPLAY_TWO) {
+		at = row * COLUMNS + column;
+		outportb(CRTC, CURSOR_LOW);
+		outportb(CRTC + 1, at);
+		outportb(CRTC, CURSOR_HIGH);
+		outportb(CRTC + 1, at >> 8);
+		return;
+	}
+#endif
 	_DI = 0;
 	_DH = row;
 	_DL = column;
@@ -19,6 +42,10 @@ void far pascal setCursor(int page, int row, int column)
 /* the row in the high byte and the column in the low one, as in a place */
 int far pascal getCursor(int page)
 {
+#ifdef TDW
+	if (displayMode == DISPLAY_TWO)
+		return 0;
+#endif
 	_DI = 0;
 	_AH = VB_GET_CURSOR;
 	_BH = page;

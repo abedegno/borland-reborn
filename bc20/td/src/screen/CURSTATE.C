@@ -1,6 +1,7 @@
 /* target: seg035 */
 /* tprof: seg019 */
 /* td286: seg070 */
+/* tdw: seg021_0982 */
 /* opts: -mm -O -d -Y -Z */
 /* CURSTATE.C: where the cursor is and whether it shows, the state at the right of the menu line, and which of the two
    screens is on */
@@ -136,7 +137,11 @@ void far pascal borderToScreen(int *cells, rectangle *area, place *at, int save)
 /* shows the program's screen, and gives the program the mouse as it had it */
 void far giveScreen(void)
 {
+#ifdef TDW
+	if (screenSwapping && !programShown && displayMode != DISPLAY_TWO) {
+#else
 	if (screenSwapping && !programShown && !linkOpen) {
+#endif
 		saveOwnScreen();
 		showProgramScreen();
 		if (!mouseIsNew)
@@ -155,8 +160,15 @@ void far giveScreenIfNeeded(void)
 /* before the program goes on. With "smart" swapping a single instruction gets the screen only when it needs it */
 void far giveScreenIfNeeded(void)
 {
+#ifdef TDW
+	if (!programShown || displayMode == DISPLAY_TWO)
+		hideMouse();
+	if (displayMode == DISPLAY_TWO)
+		return;
+#else
 	if (!programShown)
 		hideMouse();
+#endif
 	if (screenSwapping == SWAP_ALWAYS || !regsOfDebuggee.flags.trap || writesToScreen())
 		giveScreen();
 }
@@ -169,6 +181,10 @@ void far takeScreenBack(void)
 		if (!startingUp)
 			keepProgramMouse();
 		showOwnScreen();
+#ifdef TDW
+		if (displayMode != DISPLAY_TWO)
+			restoreOwnMode();
+#endif
 		programShown = 0;
 		mouseIsNew = 0;
 	}

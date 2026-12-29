@@ -1,6 +1,8 @@
 /* target: seg041_0322 */
 /* part: 0322-0A40 */
+/* tdw: seg002_10E8 */
 /* opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -TjSMART -Tm5 */
+/* tdw opts: -zCHANDLERS_TEXT -mm -2 -WS -O -d -Z -v -Fc -B -TjSMART -Tm5 */
 /* SWITCH.C: changes between the debugger and the program, and finds out what the processor is. HANDLERS.C has the
    handlers of the program's interrupts; its code is in the same segment.
    -TjSMART gives TASM the short form of AND with a 32-bit register; ../tdremote was made with NOSMART */
@@ -14,12 +16,20 @@
 #include "REMOTE.H"
 #include "HWBREAK.H"
 #include "TOOLS.H"
+#ifdef TDW
+#include "WINAPI.H"
+#include "WINDEBUG.H"
+#endif
 
 /* variables that the headers declare */
 char programState;
 int codeAtExit;
 char wordsKept, cpuType;
+#ifdef TDW
+unsigned exceptionNumber, errorCode;
+#else
 unsigned stackedCodes[2];
+#endif
 
 #define SPEAKER		0x61		/* bit 1: the loudspeaker is on */
 #define EMULATOR_INT	0x34
@@ -74,8 +84,10 @@ void far startProgram(void)
 		maskKeyboard();
 	allowNmi();
 	disable();
+#ifndef TDW
 	switchPsp(pspNow);
 	useProgramVectors();
+#endif
 	setdta(currentDta);
 }
 
@@ -99,12 +111,16 @@ void far keepState(void)
 		asm	and	al, 0FDh
 		asm	out	SPEAKER, al
 	}
+#ifndef TDW
 	saveProgramVectors();
 	useOwnVectors();
 	if (!linkOpen)
 		pspNow = getPsp();
+#endif
 	currentDta = getdta();
+#ifndef TDW
 	switchPsp(ourPsp);
+#endif
 	if (programState != PS_OVERLAY && !callRuns) {
 		LIFT_BREAKPOINTS()
 	}
@@ -129,12 +145,16 @@ void far stop(void)
 	asm	sti
 	asm	pop	di			/* the compiler pushed them */
 	asm	pop	si
+#ifndef TDW				/* bug (read, not run): BP and DS are on the stack, too, but nothing comes here in Windows */
 	asm	pop	bp
+#endif
 	asm	push	ds
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
+#ifndef TDW
 	asm	mov	DGROUP:hardwareIndex, ah
+#endif
 	asm	mov	DGROUP:programState, al
 	breakWanted = 0;
 	inDebugger = 1;
@@ -167,11 +187,18 @@ void far stop(void)
 	asm	mov	word ptr DGROUP:regsOfDebuggee.es, es
 	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
 	if (programState == PS_EXCEPTION) {
+#ifdef TDW
+		asm	pop	word ptr DGROUP:exceptionNumber
+		asm	pop	word ptr DGROUP:errorCode
+#else
 		asm	pop	word ptr DGROUP:stackedCodes
 		asm	pop	word ptr DGROUP:stackedCodes + 2
+#endif
 	}
+#ifndef TDW
 	if (programState == PS_HARDWARE && hardwareIndex == HARDWARE_STUCK)
 		programState = PS_DRIVER_STUCK;
+#endif
 	asm	pop	word ptr DGROUP:regsOfDebuggee.ip
 	asm	pop	word ptr DGROUP:regsOfDebuggee.cs
 	asm	pop	word ptr DGROUP:regsOfDebuggee.flags
@@ -262,6 +289,30 @@ byMonitor:
 	asm	int	MONITOR
 }
 
+#ifdef TDW
+/* goes on with the program, until Windows tells of something that stops it. Does not return */
+void far resumeWindows(void)
+{
+	if (!(regsOfDebuggee.flags.trap && runsByLines()) && !onStopPoint && programState != PS_OVERLAY && !callRuns)
+		plantBreakpoints();
+	programState = runToEvent();
+	if (programState == PS_EXCEPTION) {
+		exceptionNumber = eventSegment;
+		errorCode = eventOffset;
+	}
+	if (programState != PS_OVERLAY && !callRuns) {
+		breakpoint *temporary;
+		int keepCount;
+
+		LIFT_BREAKPOINTS()
+	}
+	asm	mov	sp, DGROUP:savedStackPointer
+	asm	mov	bp, 0
+	asm	push	bp
+	asm	mov	bp, sp
+	programStopped();
+}
+#else
 /* the program runs on the other machine: waits until it stops, and handles that. Does not return */
 void far waitForRemote(void)
 {
@@ -319,6 +370,7 @@ void far resumeRemote(void)
 	runRemote();
 	waitForRemote();
 }
+#endif
 
 void far callTarget(void)
 {
@@ -368,10 +420,12 @@ ok:
 void far detectCpu(void)
 {
 	monitorRuns = 0;
+#ifndef TDW
 	asm	mov	ax, 0FFFFh
 	asm	mov	es, ax
 	asm	mov	al, es:[0Eh]
 	asm	mov	byte ptr cs:biosModel, al
+#endif
 	asm	push	sp			/* the 286 and later push it as it was before */
 	asm	pop	ax
 	asm	cmp	ax, sp
@@ -410,6 +464,7 @@ same:
 	asm	popfd
 	asm	mov	esp, edx
 	asm	push	ax
+#ifndef TDW				/* the monitor does not run below Windows */
 	asm	xor	bx, bx			/* INT 0FFh: the monitor takes it; without one it goes to noMonitor */
 	asm	mov	es, bx
 	asm	push	word ptr es:[3FCh]
@@ -424,6 +479,7 @@ same:
 	asm	add	sp, 6			/* what the interrupt has pushed */
 	asm	pop	word ptr es:[3FEh]
 	asm	pop	word ptr es:[3FCh]
+#endif
 	asm	pop	ax
 	asm	jmp	short done
 	asm	.8086
@@ -438,7 +494,9 @@ done:
 /* sets _8087 like Borland's start-up code: 1 8087, 2 287, 3 387; and 4 for the 486's */
 void far detectFpu(void)
 {
+#ifndef TDW
 	fpuHandlerAtStart = vectorOf(EMULATOR_INT);
+#endif
 	asm	noemul
 	asm	mov	bx, 0
 	asm	fninit
@@ -477,8 +535,10 @@ found:
 
 int far hasFpu(void)
 {
+#ifndef TDW
 	if (linkOpen != 0)
 		return remoteHasFpu;
+#endif
 	return _8087 != 0 || emulatorLoaded();
 }
 
@@ -503,13 +563,19 @@ static void near monitorFpu(void)
 /* keeps the state of the 8087 or of the program's emulator in savedFpu */
 void far saveFpu(void)
 {
-	if (!linkOpen) {
+#ifndef TDW
+	if (!linkOpen)
+#endif
+	{
 		patchedFpu = 0;
 		if (emulatorLoaded()) {
 			if (monitorRuns != 0) {
 				_AL = FPU_SAVE;
 				monitorFpu();
 			} else {
+#ifdef TDW
+				fetchEmulator();
+#else
 				asm	mov	DGROUP:keptSP, sp
 				asm	mov	DGROUP:savedSS, ss
 				asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
@@ -521,6 +587,7 @@ void far saveFpu(void)
 still:
 				asm	mov	ss, DGROUP:savedSS
 				asm	mov	sp, DGROUP:keptSP
+#endif
 			}
 		} else if (_8087 != 0) {
 			asm	noemul
@@ -534,12 +601,18 @@ still:
 
 void far restoreFpu(void)
 {
-	if (!linkOpen) {
+#ifndef TDW
+	if (!linkOpen)
+#endif
+	{
 		if (emulatorLoaded()) {
 			if (monitorRuns != 0) {
 				_AL = FPU_RESTORE;
 				monitorFpu();
 			} else {
+#ifdef TDW
+				storeEmulator();
+#else
 				asm	mov	DGROUP:keptSP, sp
 				asm	mov	ax, ds
 				asm	mov	es, ax
@@ -549,6 +622,7 @@ void far restoreFpu(void)
 				asm	frstor	DGROUP:savedFpu
 				asm	mov	ss, DGROUP:savedSS
 				asm	mov	sp, DGROUP:keptSP
+#endif
 			}
 		} else if (_8087 != 0) {
 			asm	noemul
