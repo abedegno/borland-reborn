@@ -32,6 +32,7 @@
 #include "TEXTS.H"
 #include "PROJDATE.H"
 #include "PROJECT.H"
+#include "SAVEDWIN.H"
 
 #define FREE		0xFFFF
 #define FIRST_SIZE	1024		/* bytes of a new pool */
@@ -83,7 +84,6 @@ extern char objectExtension[], definitionExtension[];		/* DS:0CD5 0CF3 */
 extern char resourceExtension[], compiledResourceExtension[];	/* DS:0CF8 0CFC: ".RC", ".RES" */
 extern void shortenName(char *name);				/* 11AE:02AF */
 extern long timeNow(void);					/* 118C:0103: as DOS has it for a file */
-extern void takeGivenState(struct windowState *state);		/* 11C6:0F29: takes the state that comes with a window of the desktop file, if any */
 extern void objectNameOf(char *to, char *name);			/* 0074:0190 */
 extern void resourceNameOf(char *to, char *name);		/* 0074:01B6 */
 
@@ -765,8 +765,8 @@ void newWindowState(struct windowState far *state)
 {
 	state = (struct windowState far *)farAddress(state);
 	state->cursor.line = state->cursor.column = state->corner.line = state->corner.column =
-		state->marks[0].line = state->marks[0].column = state->marks[1].line = state->marks[1].column =
-		state->marks[2].line = state->marks[2].column = state->marks[3].line = state->marks[3].column =
+		state->marks[0].column = state->marks[0].line = state->marks[1].column = state->marks[1].line =
+		state->marks[2].column = state->marks[2].line = state->marks[3].column = state->marks[3].line =
 		state->blockStart.line = state->blockStart.column = state->blockEnd.line = state->blockEnd.column = 1;
 	state->blockHidden = 0;
 }
@@ -782,14 +782,14 @@ void copyStateOfWindow(windowHandle window, struct windowState far *state)
 	to->cursor.column = WINDOW->cursor.column;
 	to->corner.line = WINDOW->corner.line;
 	to->corner.column = WINDOW->corner.column;
-	to->marks[0].line = WINDOW->marks[0].line;
 	to->marks[0].column = WINDOW->marks[0].column;
-	to->marks[1].line = WINDOW->marks[1].line;
+	to->marks[0].line = WINDOW->marks[0].line;
 	to->marks[1].column = WINDOW->marks[1].column;
-	to->marks[2].line = WINDOW->marks[2].line;
+	to->marks[1].line = WINDOW->marks[1].line;
 	to->marks[2].column = WINDOW->marks[2].column;
-	to->marks[3].line = WINDOW->marks[3].line;
+	to->marks[2].line = WINDOW->marks[2].line;
 	to->marks[3].column = WINDOW->marks[3].column;
+	to->marks[3].line = WINDOW->marks[3].line;
 	to->blockStart.line = WINDOW->blockStart.line;
 	to->blockStart.column = WINDOW->blockStart.column;
 	to->blockEnd.line = WINDOW->blockEnd.line;
@@ -822,19 +822,19 @@ void applyToWindow(windowHandle window, struct windowState far *from)
 
 	if (from != 0) RTL_MEMMOVE(&state, farAddress(from), sizeof(struct windowState));
 	else newWindowState(&state);
-	takeGivenState(&state);
-	orderWindow(window, GO_TO_PLACE, state.cursor.line, state.cursor.column);
+	takeState(&state);
+	CallEditor(window, ED_GOTO_POSITION, state.cursor.line, state.cursor.column);
 	window = farAddress(window);
 	WINDOW->corner.line = state.corner.line;
 	WINDOW->corner.column = state.corner.column;
-	WINDOW->marks[0].line = state.marks[0].line;
 	WINDOW->marks[0].column = state.marks[0].column;
-	WINDOW->marks[1].line = state.marks[1].line;
+	WINDOW->marks[0].line = state.marks[0].line;
 	WINDOW->marks[1].column = state.marks[1].column;
-	WINDOW->marks[2].line = state.marks[2].line;
+	WINDOW->marks[1].line = state.marks[1].line;
 	WINDOW->marks[2].column = state.marks[2].column;
-	WINDOW->marks[3].line = state.marks[3].line;
+	WINDOW->marks[2].line = state.marks[2].line;
 	WINDOW->marks[3].column = state.marks[3].column;
+	WINDOW->marks[3].line = state.marks[3].line;
 	WINDOW->blockStart.line = state.blockStart.line;
 	WINDOW->blockStart.column = state.blockStart.column;
 	WINDOW->blockEnd.line = state.blockEnd.line;

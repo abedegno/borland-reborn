@@ -328,7 +328,7 @@ dialog argumentsDialog = { DIALOG_SHAPE(argumentsWindowTitle, 55, 7),
 	&argumentsOk, 4, argumentsControls };
 
 /* ---- File|Get info */
-static drawnControl informationDrawn = { drawInformation, 0 };
+static drawnControl informationDrawn = { drawInfo, 0 };
 static button informationOk = { { 25, 12, 0, HC_OK, hintOk }, okText, pressedOk };
 static button informationHelp = { { 45, 12, 0, HC_INFORMATION_HELP, hintDialogHelp }, helpText, pressedHelp };
 static control informationControls[] = {

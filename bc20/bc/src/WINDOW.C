@@ -12,10 +12,12 @@
 #include "HEAPPOOL.H"
 #include "FILENAME.H"
 #include "SCREEN.H"
+#include "VIDEO.H"
 #include "KEYS.H"
 #include "EDITOR.H"
 #include "MESSAGE.H"
 #include "IDEWIN.H"
+#include "SAVEDWIN.H"
 
 extern void listLines(struct window near *w);		/* 117C:0080 */
 
@@ -29,16 +31,6 @@ extern void listLines(struct window near *w);		/* 117C:0080 */
 #define DRAG_CORNER	0xFFB4
 #define MOVE		0xFFB5
 #define SLIDER_MOVED	0xF100		/* lastKey->at has the new place of the slider */
-#define LINE_UP		0x13
-#define LINE_DOWN	0x14
-#define COLUMN_LEFT	0x15
-#define COLUMN_RIGHT	0x16
-#define PAGE_UP		0x26
-#define PAGE_DOWN	0x28
-#define PAGE_LEFT	0x2A
-#define PAGE_RIGHT	0x2B
-#define DOWN_SLIDER_MOVED	0x49
-#define ACROSS_SLIDER_MOVED 0x4A
 
 #define WHOLE		10000		/* the lower or right end of a scroll bar */
 #define RECORD_SIZE	27		/* sizeof(struct window) */
@@ -50,8 +42,6 @@ extern void listLines(struct window near *w);		/* 117C:0080 */
 #define AT(p)		((void _seg *)windowSeg + (p))
 
 extern void endIde(int kind);				/* 02EE:04F2 */
-extern void keepWindow(struct window near *w);			/* 11C6:02A3 */
-extern void takeKept(struct window near *w);			/* 11C6:0BFC */
 extern void askToSave(windowHandle window);			/* 1219:0123 */
 extern void frameInspector(struct window near *w, int active);	/* 123E:14E3 */
 extern void dropInspector(unsigned inspector);			/* 123E:267C */
@@ -71,7 +61,7 @@ extern char arrowUp[], arrowDown[], barSlider[], arrowLeft[], arrowRight[], corn
 
 extern char editorColours[], outputColours[], messageColours[], watchColours[], helpColours[], clipboardColours[];	/* DS:1407, 1416, 1425, 1434, 1451, 1443 */
 extern char inspectorColours[], projectColours[];	/* DS:149D, 148E */
-extern char boxColours[], listBoxColours[];		/* DS:1461, 14E3 */
+extern char listBoxColours[];		/* DS:14E3 */
 extern char far outputTitle[], far messageTitle[], far watchTitle[], far helpTitle[], far cpuTitle[], far compilingTitle[];	/* 12A6:04C0, 04B6, 04AE, 04C9, 04D0, 04EA */
 extern char far blankLine[], far tooManyToTile[];		/* 12A6:0258, 095B */
 extern char projectTitle[];				/* DS:9F50 */
@@ -84,7 +74,7 @@ extern void drawInspector(struct window near *w);	/* 123E */
 extern void drawProject(struct window near *w);		/* 125F */
 
 struct box boxes[3] = {
-	{ boxColours, 0, -1, 0, 24, 79, 24, 0, ' ', 0 },
+	{ statusColours, 0, -1, 0, 24, 79, 24, 0, ' ', 0 },
 	{ listBoxColours, 0, -1, 59, 24, 0, 0, 1, ' ', 1 },
 	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, ' ', 1 }
 };
@@ -106,7 +96,7 @@ char barShade[] = "\xB1";		/* the scroll bars are filled with it */
 /* tells the user when the last work on the screen has failed for want of memory */
 void checkDisplay(void)
 {
-	if (screenShort()) endIde(0);
+	if (pageError()) endIde(0);
 }
 
 /* opens one of the three small windows of boxes[]; returns its page */
@@ -120,9 +110,9 @@ int openSimpleWindow(int number)
 	checkDisplay();
 	box->page = openPage(box->left + 1, box->top + 1, box->right + 1, box->bottom + 1, box->border,
 		colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
-	if (box->shadow) addShadow(8);
+	if (box->shadow) castShadow(8);
 	if (box->title) setTitle(box->title, colours[TITLE_COLOUR]);
-	fillPage(box->fill);
+	setWriteOptions(box->fill);
 	showPage(1);
 	checkDisplay();
 	return box->page;
@@ -159,7 +149,7 @@ void hideSides(struct window near *w, unsigned which, unsigned near *strips)
 		if (which & 1) {
 			strips[i] = openPage(at.left + left, at.top + top, at.left + right, at.top + bottom, 0, 0, 0, 0, 1, 1);
 			if (strips[i]) {
-				readCells(at.left + left, at.top + top, at.left + right, at.top + bottom, cells, 0);
+				readScreen(at.left + left, at.top + top, at.left + right, at.top + bottom, cells, 0);
 				usePage(strips[i]);
 				writeCells(1, 1, right - left + 1, bottom - top + 1, cells, 0);
 				showPage(1);
@@ -197,7 +187,7 @@ static void near activate(int quiet)
 	if (activeWindow == NO_WINDOW) return;
 	colours = kind->colours;
 	usePage(OF(activeWindow, page));
-	if (kind->flags & HAS_SHADOW) addShadow(8);
+	if (kind->flags & HAS_SHADOW) castShadow(8);
 	if (!OF(activeWindow, inspector)) {
 		hideSides(activeWindow, 15, strips);
 		if (!quiet) setBorder(kind->activeBorder, colours[ACTIVE_BORDER]);
@@ -282,7 +272,7 @@ static void near dropWindow(register struct window near *w, int quiet)
 	} else findActive();
 	RESIZE_POOL_BLOCK((unsigned far *)&windowSeg, windowCount * RECORD_SIZE);
 	if (editor) {
-		if (editor == outputEditor || editor == helpEditor) EDITOR_RECORD(editor)->page = -2;
+		if (editor == clipboardEditor || editor == notesEditor) EDITOR_RECORD(editor)->page = -2;
 		else {
 			askToSave(editor);
 			dropEditor(editor);
@@ -346,7 +336,7 @@ struct window near *fillNew(register struct window near *w, register struct wind
 	OF(w, kind) = kind;
 	OF(w, editor) = 0;
 	OF(w, inspector) = 0;
-	takeKept(w);
+	takeOldPlace(w);
 	if (!(OF(w, flags) & NO_NUMBER)) OF(w, number) = freeNumber();
 	else OF(w, number) = 0;
 	++kind->count;
@@ -371,9 +361,9 @@ unsigned putOnScreen(register struct window near *w)
 	checkDisplay();
 	OF(w, page) = openPage(OF(w, place.left) + 1, OF(w, place.top) + 1, OF(w, place.right) + 1, OF(w, place.bottom) + 1,
 		kind->border, colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
-	if (kind->flags & HAS_SHADOW) addShadow(8);
+	if (kind->flags & HAS_SHADOW) castShadow(8);
 	if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
-	fillPage(kind->fill);
+	setWriteOptions(kind->fill);
 	if (kind->open) kind->open(w);
 	checkDisplay();
 	return OF(w, page);
@@ -507,8 +497,8 @@ void toggleZoom(void)
 			RTL_MEMMOVE(AT(activeWindow), AT(&activeWindow->place), 4);
 			OF(activeWindow, place.left) = 0;
 			OF(activeWindow, place.top) = 1;
-			OF(activeWindow, place.right) = screenColumns - 1;
-			OF(activeWindow, place.bottom) = screenRows - 2;
+			OF(activeWindow, place.right) = ideScreen.columns - 1;
+			OF(activeWindow, place.bottom) = ideScreen.rows - 2;
 		}
 		OF(activeWindow, zoomed) = !zoomed;
 		closeAndOpen(activeWindow);
@@ -533,7 +523,7 @@ int kindIsOpen(int kind)
 /* the rest of the line */
 void clearTail(void)
 {
-	paintMark(0, 0, blankLine, 34);
+	writeWithOptions(0, 0, blankLine, WRITE_CUT | WRITE_STAY);
 }
 
 /* the topmost window of a kind */
@@ -615,15 +605,15 @@ void takeWordAtCursor(register char *to, int size)
 unsigned insideOf(unsigned at, unsigned page)
 {
 	unsigned result, old;
-	struct region far *region;
+	struct page far *thisPage;
 	register unsigned row, column;
 
 	result = 0;
 	old = usePage(page);
-	region = pageRegion();
+	thisPage = pageRecord();
 	row = (unsigned char)(at >> 8);
 	column = (unsigned char)at;
-	if (region->left <= --column && region->right >= column && region->top <= --row && region->bottom >= row) result = at;
+	if (thisPage->textLeft <= --column && thisPage->textRight >= column && thisPage->textTop <= --row && thisPage->textBottom >= row) result = at;
 	usePage(old);
 	return result;
 }
@@ -679,7 +669,7 @@ static int near dragDown(struct window near *w, unsigned top, unsigned bottom, u
 	watchMoves(1);
 	for (;;) {
 		if ((key = keyOf(nextEvent())) == MOUSE_UP) {
-			pushKey(command(DOWN_SLIDER_MOVED));
+			pushKey(command(DOWN_BAR_DRAGGED));
 			break;
 		}
 		if (key != MOUSE_MOVED) continue;
@@ -705,7 +695,7 @@ static int near dragAcross(struct window near *w, unsigned left, unsigned right,
 	watchMoves(1);
 	for (;;) {
 		if ((key = keyOf(nextEvent())) == MOUSE_UP) {
-			pushKey(command(ACROSS_SLIDER_MOVED));
+			pushKey(command(ACROSS_BAR_DRAGGED));
 			break;
 		}
 		if (key != MOUSE_MOVED) continue;
@@ -724,7 +714,7 @@ static int near dragAcross(struct window near *w, unsigned left, unsigned right,
 /* the command that a click on the frame of the window under the mouse means, or 0 */
 int keyForClick(int key)
 {
-	struct region far *region;
+	struct page far *thisPage;
 	unsigned row, hit, page, i, top, bottom, left, right, indent, downSlider, acrossSlider;
 	int flags, isInspector;
 	register struct window near *w;
@@ -738,8 +728,8 @@ int keyForClick(int key)
 	isInspector = OF(w, inspector) ? 1 : 0;
 	if (OF(w, editor)) indent = EDITOR_INDENT;
 	else indent = 0;
-	top = (region = pageRegion())->frameTop;
-	left = region->frameLeft;
+	top = (thisPage = pageRecord())->outerTop;
+	left = thisPage->outerLeft;
 	bottom = top + OF(w, place.bottom) - OF(w, place.top);
 	right = left + OF(w, place.right) - OF(w, place.left);
 	downSlider = sliderAt(top + 2, bottom - 2, OF(w, down));
@@ -1001,10 +991,10 @@ static void near placeWindow(register struct window near *w, int left, int right
 	closePage();
 	OF(w, page) = openPage(OF(w, place.left) + 1, OF(w, place.top) + 1, OF(w, place.right) + 1, OF(w, place.bottom) + 1,
 		kind->border, colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
-	if (kind->flags & HAS_SHADOW) addShadow(8);
+	if (kind->flags & HAS_SHADOW) castShadow(8);
 	if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
 	else if (OF(w, editor)) EDITOR_RECORD(OF(w, editor))->page = OF(w, page);
-	fillPage(kind->fill);
+	setWriteOptions(kind->fill);
 	if (kind->open) kind->open(w);
 	usePage(OF(w, page));
 	showPage(1);
@@ -1017,7 +1007,7 @@ static void near placeWindow(register struct window near *w, int left, int right
 }
 
 /* the rows for the editor windows; the others get the rest of the screen, 6 rows, or 9 with 43 rows and more */
-#define EDITOR_ROWS	(screenRows - 10 - (screenRows >= 43) * 3)
+#define EDITOR_ROWS	(ideScreen.rows - 10 - (ideScreen.rows >= 43) * 3)
 
 /* the place of window I of the COUNT others, side by side; 0 after the last one */
 static int near tileOther(register int count, register int *i, int *left, int *right, int *top, int *bottom)
@@ -1031,7 +1021,7 @@ static int near tileOther(register int count, register int *i, int *left, int *r
 	*left = *i * step;
 	*right = *left + width;
 	*top = EDITOR_ROWS + 2;
-	*bottom = *top + (screenRows - 4 - EDITOR_ROWS);
+	*bottom = *top + (ideScreen.rows - 4 - EDITOR_ROWS);
 	++*i;
 	if (*i == count) *right = LAST_COLUMN;
 	return 1;
@@ -1044,14 +1034,14 @@ static int near tileEditor(register int count, register int *i, int *left, int *
 	register int columns;
 
 	if (*i >= count) return 0;
-	rows = (count > 2) + (count >= 5) + (count >= 10 && screenRows != 50) * 2 + (count >= 10 && screenRows == 50)
-		+ (count > 12 && screenRows == 50) * 2 + (count >= 18 && screenRows == 50) * 3 + (count >= 27 && screenRows == 50) * 3
-		+ (screenRows == 43) * (count >= 15) * 5 + (screenRows == 43) * (count >= 30) * 5
-		+ (screenRows == 25) * (count > 15) * 3 + (screenRows == 25) * (count > 24) * 6 + 1;
+	rows = (count > 2) + (count >= 5) + (count >= 10 && ideScreen.rows != 50) * 2 + (count >= 10 && ideScreen.rows == 50)
+		+ (count > 12 && ideScreen.rows == 50) * 2 + (count >= 18 && ideScreen.rows == 50) * 3 + (count >= 27 && ideScreen.rows == 50) * 3
+		+ (ideScreen.rows == 43) * (count >= 15) * 5 + (ideScreen.rows == 43) * (count >= 30) * 5
+		+ (ideScreen.rows == 25) * (count > 15) * 3 + (ideScreen.rows == 25) * (count > 24) * 6 + 1;
 	columns = (count + rows - 1) / rows;
 	*left = ((columns == 2) + (columns == 4) + 79 / columns) * (*i % columns);
 	*right = *left + ((columns - 1) * (columns == 3) + 79) / columns;
-	*top = ((screenRows != 43 && rows == 2 || rows == 8) + EDITOR_ROWS / rows) * (*i / columns) + 1;
+	*top = ((ideScreen.rows != 43 && rows == 2 || rows == 8) + EDITOR_ROWS / rows) * (*i / columns) + 1;
 	*bottom = *top + (EDITOR_ROWS + (rows - 1) * (rows > 2)) / rows;
 	if (count - count / columns * columns) {
 		if (count / columns * columns <= *i) {
@@ -1124,7 +1114,7 @@ int staggerAll(void)
 	left = 0;
 	top = EDITOR_ROWS + 2;
 	right = LAST_COLUMN;
-	bottom = top + (screenRows - 4 - EDITOR_ROWS);
+	bottom = top + (ideScreen.rows - 4 - EDITOR_ROWS);
 	for (w = 0, i = windowCount; i; ++w, --i) {
 		if (!OF(w, editor) && !OF(w, inspector) && OF(w, flags) & HAS_CORNER) {
 			placeWindow(w, left, right, top, bottom);
@@ -1153,7 +1143,7 @@ void sendWindowBehind(register struct window near *w, register struct window nea
 	if (move) {
 		old = usePage(OF(w, page));
 		hidePage(1);
-		putBehind(page);
+		putOver(page);
 		if (page) {
 			RTL_MEMMOVE(&copy, AT(w), RECORD_SIZE);
 			RTL_MEMMOVE(AT(w), AT(w + 1), (char near *)(other + 1) - (char near *)w);
@@ -1162,7 +1152,7 @@ void sendWindowBehind(register struct window near *w, register struct window nea
 		showPage(1);
 		usePage(old);
 	} else {
-		putBehind(page);
+		putOver(page);
 		showPage(1);
 	}
 }
@@ -1188,8 +1178,8 @@ unsigned fitListWindow(int number, int left, int top, int *width, int height, ch
 			++bottom;
 		}
 	}
-	if (screenRows - 1 <= bottom) {
-		n = bottom - (screenRows - 2);
+	if (ideScreen.rows - 1 <= bottom) {
+		n = bottom - (ideScreen.rows - 2);
 		top -= n;
 		bottom -= n;
 	}
@@ -1199,7 +1189,7 @@ unsigned fitListWindow(int number, int left, int top, int *width, int height, ch
 	box->bottom = bottom;
 	old = currentPage();
 	openSimpleWindow(number);
-	hideCursor(2, 1);
+	moveCursor(2, 1);
 	listColours = box->colours;
 	return old;
 }

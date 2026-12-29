@@ -36,6 +36,12 @@ typedef struct {
 #define SK_CTRL_O	0x50
 #define SK_NONE	(-1)				/* not a key: only text */
 
+extern unsigned char statusColours[];		/* DS:1461 */
+#define KEY_COLOUR	2
+#define PLAIN_COLOUR	3		/* for the usual text */
+#define CHOSEN_COLOUR	4		/* the item under the mouse */
+#define DESKTOP_COLOUR	5		/* not for this line: the empty screen */
+
 extern statusItem far *statusText;		/* DS:2238: what it shows now */
 
 /* ---- STATLINE.C (12A4) */

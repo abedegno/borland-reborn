@@ -4,50 +4,52 @@
 
 typedef void far *windowHandle;		/* an editor window: its handle is the segment */
 
+#include "EDITCMDS.H"
+
 struct textPlace { int column, line; };
-struct textMark { int line, column; };
-#define MARKS	4
+#define MARKS	4		/* of the ten marks of a window, those that the project keeps */
 
 /* where a window stands in its text; the project keeps it for a file that is closed */
 struct windowState {
 	struct textPlace cursor, corner;
-	struct textMark marks[MARKS];
+	struct textPlace marks[MARKS];
 	struct textPlace blockStart, blockEnd;
 	int blockHidden;		/* 0 or BLOCK_HIDDEN */
 };
 #define BLOCK_HIDDEN	0x0008
 
+/* EDWINDOW and EDITDATA in EDIT.INC explain the members of these two */
 struct editorWindow {
 	unsigned page;
-	char unused[18];
-	int flags;			/* BLOCK_HIDDEN */
-	char unused2[2];
-	unsigned far *text;		/* segment and offset of the segment that has the text */
-	char unused3[56];
-	struct textPlace corner, cursor;	/* corner: what the window shows at the top left (inferred) */
-	int column, line;
+	unsigned far *keyTable;		/* the word that has the segment of the table in EDITKEYS.ASM */
+	int columns, rows;
+	int paintedTop, paintedLeft;
+	char textColour, blockColour, runColour[2];
+	int redraw;
+	int flags;			/* BLOCK_HIDDEN and the other options */
+	int tabSize;
+	unsigned far *text;		/* the word that has the segment of its struct editorText */
+	char repaintFrom, repaintTo, rowLength[50];
+	void far *errorRoutine;
+	struct textPlace corner, cursor;	/* corner: what the window shows at the top left */
+	struct textPlace previous;		/* ED_MOVE_TO_PREV_POS goes there */
 	struct textPlace blockStart, blockEnd;
-	char unused4[8];
-	struct textMark marks[MARKS];
+	struct textPlace temporary, saved;
+	struct textPlace marks[10];
 };
 struct editorText {
-	char unused[160];
+	struct editorWindow window;	/* a copy, while the engine works */
+	char status, blockBreaks;
+	int runLine, paintLine, textSize;
 	unsigned far *tracked;		/* 0 or the segment of the lines to keep right, see MESSAGE.C */
-	char unused2[36];
-	long position;			/* where the next FILE_READ takes the text */
+	unsigned far *coloured;
+	char unused[32];
+	long position;			/* where the next ED_FILE_READ takes the text */
 };
 #define EDITOR_RECORD(window)	((struct editorWindow far *)farAddress(window))	/* with HANDLES.H */
 
-/* orders for an editor window */
-#define SHOW_PLACE	0xFF35		/* the line and column in its record have changed */
-#define GO_TO_PLACE	0xFF61		/* int line, int column */
-#define REDRAW_WINDOW	0xFF3F
-#define REDRAW_CURSOR	0xFF08
-#define FILE_SEEK	0xFF3A		/* these four treat the text as an open file: long place, int from */
-#define FILE_READ	0xFF3B		/* unsigned far *segment, unsigned offset, unsigned size */
-#define FILE_OPEN	0xFF5D		/* 0, or it cannot */
-#define FILE_CLOSE	0xFF5E
-extern int cdecl orderWindow(windowHandle window, int order, ...);	/* 1639:0010 */
+extern int cdecl CallEditor(windowHandle window, int command, ...);	/* 1639:0010: the ED_ commands of EDITCMDS.H. 0, or -1: could not be done,
+										-2: an error, or a command for the IDE */
 
 /* ---- 120A: the texts that are open */
 extern void selectEditor(windowHandle window);		/* 120A:0000 */
@@ -69,8 +71,9 @@ extern unsigned editorStates;		/* DS:94DE: segment of what 1639 keeps for the wi
 
 extern int outputText;			/* DS:94EA: handle of the text that insertOutput() takes */
 extern windowHandle EDITED_WINDOW;	/* DS:21BE */
-extern windowHandle outputEditor;	/* DS:21BA (inferred) */
-extern windowHandle helpEditor;		/* DS:947A (inferred) */
+extern windowHandle clipboardEditor;	/* DS:21BA: the menu command Show clipboard opens it */
+extern windowHandle notesEditor;	/* DS:947A: the project's notes, by the command of that name */
+extern windowHandle transferEditor;	/* DS:94E6: what a transfer program wrote (inferred), or 0 */
 extern int leaveToEditor;		/* DS:21C2 */
 
 #endif

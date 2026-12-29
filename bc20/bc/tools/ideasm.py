@@ -6,6 +6,7 @@ A source says in comments among its first lines (4000 bytes) where it belongs:
     /* place: CODE0 ovr323:0000 */      each segment that has bytes, and the offset of this module's part; DS:xxxx for DGROUP
     /* opts: /dIDE */                   switches for TASM besides /ml
 A segment that is declared with "at" (the BIOS's data) has no place and only gives offsets.
+A far call to another module of the same overlay is nop, push cs, call near: TLINK writes it so, and this shows where one module ends and the next begins.
 In an overlay, a call goes to an entry of the other overlay's stub, and a segment is its number times 8 until the overlay is loaded; in
 resident code it is a paragraph.
 The address of an outside name comes from the tables of names. When they do not have the name, the first place that uses it gives the address,
@@ -15,11 +16,16 @@ from fixups import fixups, target_name
 from iced_x86 import Decoder, Formatter, FormatterSyntax
 
 
-def notes(path):
+def notes(path, includes=()):
     whole = open(path, encoding='latin1').read(); t = whole[:4000]
     place = {n: (s, int(o, 16)) for n, s, o in re.findall(r'/\* place: (\w+) (\w+):(\w+) \*/', t)}
     m = re.search(r'/\* opts: (.*?) \*/', t)
     absolute = re.findall(r'^(\w+)\s+segment\s+at\s', whole, re.M | re.I)
+    for x in re.findall(r'^\s+include\s+(\S+)', whole, re.M | re.I):
+        for d in [os.path.dirname(path)] + list(includes):
+            q = os.path.join(d, x)
+            if os.path.exists(q):
+                absolute += re.findall(r'^(\w+)\s+segment\s+at\s', open(q, encoding='latin1').read(), re.M | re.I); break
     return place, m.group(1) if m else '', absolute
 
 
@@ -71,6 +77,14 @@ def compare(o, place, im, show=12, absolute=()):
             continue
         b, at, (own, base) = data[f['seg']], f['off'], spots[f['seg']]
         want = own.code[base + at - own.start:base + at - own.start + 4]
+        code = own.code[base + at - own.start - 1:base + at - own.start + 4] if at else b''
+        if f['loc'] == 3 and at and b[at - 1] == 0x9A and bytes(code[:3]) == b'\x90\x0e\xe8':    # TLINK: a call to another module of the segment
+            name = target_name(o, f['target']); t = address(name); where = (base + at + 4 + struct.unpack_from('<H', code, 3)[0]) & 0xFFFF
+            if t is None:
+                seen.setdefault(name, {}).setdefault((own.index, where), []).append(base + at)
+            elif t[0] is not own or where not in (t[1], own.stubs.get(t[1])):
+                say.append('%s is not at %04X' % (name, where)); bad += 1
+            b[at - 1:at + 4] = code; continue
         m, i = f['target']; name = target_name(o, f['target']); far = f['loc'] in (2, 3)
         if m == 0:
             t = spots.get(i)
@@ -80,6 +94,8 @@ def compare(o, place, im, show=12, absolute=()):
             t = (im.dgroup, 0) if o['groups'][i][0] == 'DGROUP' else None
         else:
             t = address(name)
+            if t and not f['rel'] and f['loc'] in (1, 5) and t[0].flags & 2 and t[0].index == own.index:    # inside the overlay: the function
+                t = (t[0], t[0].stubs.get(t[1], t[1]))
             if t is None:                                      # from the bytes
                 add = struct.unpack_from('<H', b, at)[0] + f['disp']; w = struct.unpack_from('<H', want)[0]
                 if f['loc'] == 3:
@@ -101,6 +117,10 @@ def compare(o, place, im, show=12, absolute=()):
             entry = [k for k, body in t[0].stubs.items() if body == t[1] + f['disp'] + struct.unpack_from('<H', b, at)[0]]
             if entry:
                 t = (t[0], entry[0]); struct.pack_into('<H', b, at, 0); f = dict(f, disp=0)
+        if m == 2 and f['loc'] == 3 and t and t[0].flags & 2:   # two public names for one function are two entries of the stub
+            other = struct.unpack_from('<H', want)[0]
+            if t[0].stubs.get(other) is not None and t[0].stubs[other] == t[0].stubs.get(t[1]):
+                t = (t[0], other)
         if t is None:
             say.append('no address for ' + name); bad += 1; continue
         if f['loc'] in (1, 3, 5):
@@ -120,7 +140,9 @@ def compare(o, place, im, show=12, absolute=()):
     for i, got in data.items():
         s, base = spots[i]; want = bytes(s.code[base - s.start:base - s.start + len(got)])
         n = sum(x != y for x, y in zip(want, got)) + abs(len(want) - len(got))
-        have = {r - base for r in s.relocs if base <= r < base + len(got)}
+        # code whose class does not end in CODE (segments 103 to 111) is not in the overlay table: its relocations are only in the program's header
+        its = s.relocs if s.flags & 3 else [x - s.base + s.start for x in im.rel]
+        have = {r - base for r in its if base <= r < base + len(got)}
         say.append('%-8s %s:%04X %5d bytes  %s' % (o['segs'][i][0], im.name(s.index), base, len(got), 'equal, with %d relocations' % len(have) if not n and have == relocs[i] else
                    '%d bytes DIFFER' % n if n else 'the relocations DIFFER: %s' % ' '.join('%04X' % (x + base) for x in sorted(have ^ relocs[i]))))
         if not n and have == relocs[i]:
@@ -145,16 +167,20 @@ def compare(o, place, im, show=12, absolute=()):
         s, base = spots[i]
         if s.flags & 2:
             entries = {b for b in s.stubs.values() if base <= b < base + len(data[i])}; mine = {base + q for j, q in o['pubs'].values() if j == i}
-            if entries != mine:
+            if entries != mine and s.stubs:                    # an overlay that is only data has no entries
                 say.append('entries of the stub without a public name: %d (%s); public names without an entry: %d (%s)' % (
                     len(entries - mine), ' '.join('%04X' % x for x in sorted(entries - mine)[:8]), len(mine - entries), ' '.join('%04X' % x for x in sorted(mine - entries)[:8])))
                 if '-stubs' not in sys.argv: bad += 1
     new.update({n: a for n, a in pubs.items() if n not in tables})
+    im.checked = sum(len(got) for i, got in data.items() if spots[i][0] is not im.dgroup)
     return bad, new, say
 
 
 def check(path, im, update=False):
-    cfg = im.program.config(); place, opts, absolute = notes(path); stem = cfg.stem(path)
+    cfg = im.program.config(); place, opts, absolute = notes(path, cfg.includes); stem = cfg.stem(path)
+    d = os.path.dirname(os.path.abspath(path))
+    if d != os.path.abspath(im.program.path('src')) and d not in cfg.includes:
+        cfg.includes.append(d)                                 # a source of another project has its .INC files beside it
     from build import build
     ok, said = build(cfg, [os.path.abspath(path)])[stem]
     if not ok:

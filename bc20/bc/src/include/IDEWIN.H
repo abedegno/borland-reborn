@@ -29,6 +29,7 @@ extern struct windowKind windowKinds[];	/* DS:2AF7 */
 #define REGISTER_WINDOW	6
 #define INSPECTOR_WINDOW 7
 #define PROJECT_WINDOW	8
+#define WINDOW_KINDS	9
 
 /* a window's flags */
 #define HAS_CLOSE_BOX	0x0002
@@ -91,6 +92,7 @@ struct box {
 	unsigned char fill;
 	char shadow;
 };
+extern struct box boxes[];		/* DS:2AC4 */
 
 extern void checkDisplay(void);
 extern int openSimpleWindow(int number);

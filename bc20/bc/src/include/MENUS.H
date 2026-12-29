@@ -75,9 +75,17 @@ extern unsigned char menuColours[];		/* DS:13F9 */
 extern unsigned char submenuColours[];		/* DS:1400 */
 
 /* ---- MENUS.C (ovr127) */
-extern menu mainMenu;
-extern menu systemMenu;				/* the programs of Options|Transfer come at its end */
-extern menuItem transferMenuItems[];		/* they: 17 places */
-extern char menuLine25[], menuLineMore[];
+extern menu far mainMenu;
+extern menu far systemMenu;				/* the programs of Options|Transfer come at its end */
+extern menuItem far transferMenuItems[];		/* they: 17 places */
+extern char far menuLine25[], far menuLineMore[];
+extern char menuLine[5];			/* DS:0A97: a copy of one of them */
+
+/* ---- the engine (124A) */
+extern void openMenu(menu far *m);		/* 0A83; 0 begins a new chain of menus */
+extern void closeMenu(int count);		/* 0CC4: the last ones */
+extern void closeMenus(int all);		/* 1912 */
+extern void useMenuLine(char *line);		/* 1942 */
+extern void drawMenu(void);			/* 194F */
 
 #endif

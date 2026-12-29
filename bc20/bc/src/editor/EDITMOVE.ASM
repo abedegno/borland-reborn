@@ -1,0 +1,258 @@
+; /* target: ovr380 */
+; /* place: EDIT0_TEXT ovr380:099D */
+; /* opts: /ml /m3 */
+; EDITMOVE.ASM: moves lines between neighbouring blocks, to make room in one of them. Carry: it cannot be done
+
+	locals
+	include EDIT.INC
+
+	extrn	LoadEdit:far, LoadText:far, SpreadNumbers:far
+
+nextBlock	equ	dword ptr [bp-4]	; the word of the next block
+
+EDIT0_TEXT	segment	byte public 'CODE'
+	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+; the other modules of this segment
+	extrn	FindCursorLine:far
+	extrn	GetNextText:near, NextUsedText:near
+	public	MoveLastLine, SplitText, TakeFirstLine
+
+; the last line of the present block becomes the first one of the next
+MoveLastLine	proc	far
+	EDITPROC	4
+	call	GetNextText
+	jb	@@jumpFailed
+	mov	word ptr nextBlock, ax
+	mov	word ptr nextBlock+2, dx
+; is there room for it in the next block?
+	mov	ax, textSize
+	sub	ax, [bx+size TEXT].textEnd
+	jbe	@@jumpFailed
+	les	si, keptText
+	mov	es, es:[si]
+	mov	cx, [bx].textEnd
+	mov	si, cx
+	mov	bx, size NEAR_LINE
+	mov	dx, bx
+@@next:
+	cmp	bx, si
+	jae	@@last
+	mov	dx, bx
+	add	bx, es:[bx].lineLength
+	add	bx, LINE_HEAD+1
+	and	bl, low (not 1)
+	loop	@@next
+; DX = the last line, BX = its size
+@@last:
+	sub	bx, dx
+	cmp	ax, bx
+	jae	@@room
+@@jumpFailed:
+	jmp	@@failed
+@@room:
+	mov	ax, bx
+	les	bx, nextBlock
+	mov	es, es:[bx]
+	mov	bx, current
+	add	bx, size TEXT
+	call	SpreadNumbers		; the TEXT of the next block
+	mov	bx, current
+	mov	si, [bx+size TEXT].textEnd
+	inc	[bx+size TEXT].textLines
+	add	[bx+size TEXT].textEnd, ax
+	dec	[bx].textLines
+	sub	[bx].textEnd, ax
+; room at the begin of the next block
+	push	ds
+	push	es
+	pop	ds
+	mov	ds:[nearLines], 0
+	mov	cx, si
+	sub	cx, size NEAR_LINE
+	shr	cx, 1
+	dec	si
+	dec	si
+	mov	bx, ax
+	lea	di, [bx+si].textEnd
+	std
+	rep movsw
+	pop	ds
+; and the line goes there
+	push	ds
+	lds	si, keptText
+	mov	ds, [si]
+	mov	ds:[nearLines], 0
+	mov	si, dx
+	add	si, bx
+	dec	si
+	dec	si
+	mov	cx, bx
+	shr	cx, 1
+	rep movsw
+	cld
+	pop	ds
+	clc
+	jmp	@@leave
+@@failed:
+	stc
+@@leave:
+	LEAVEPROC
+MoveLastLine	endp
+
+; the lines from the present one to the end of the block go to the next block
+SplitText	proc	far
+	EDITPROC
+	call	FindCursorLine
+	call	LoadText
+	jb	@@jumpFailed
+	mov	ax, current
+	mov	si, ax
+	add	ax, size TEXT
+	cmp	ax, textsEnd
+	jae	@@jumpFailed
+	mov	cx, [si].textEnd
+	sub	cx, bx
+	jbe	@@jumpGood		; nothing is behind the line
+	mov	ax, textSize
+	sub	ax, [si+size TEXT].textEnd
+	jbe	@@jumpFailed
+	cmp	ax, cx
+	jb	@@jumpFailed
+	push	bx
+	push	cx
+	call	GetNextText
+	pop	cx
+	pop	bx
+	jae	@@move
+@@jumpFailed:
+	jmp	@@failed
+@@jumpGood:
+	jmp	@@good
+@@move:
+	mov	si, bx
+	mov	es, dx
+	mov	bx, ax
+	mov	es, es:[bx]
+	mov	bx, current
+	add	bx, size TEXT
+	call	SpreadNumbers
+	mov	bx, si
+	mov	si, current
+	mov	dx, [si+size TEXT].textEnd
+	xchg	[si].textEnd, bx
+	add	[si+size TEXT].textEnd, cx
+	push	ds
+	push	es
+	pop	ds
+	mov	si, dx
+	mov	di, si
+	add	di, cx
+; room at the begin of the next block
+	push	cx
+	mov	cx, si
+	sub	cx, size NEAR_LINE
+	shr	cx, 1
+	std
+	dec	si
+	dec	si
+	dec	di
+	dec	di
+	rep movsw
+	pop	cx
+	pop	ds
+; and the lines go there
+	push	ds
+	lds	si, keptText
+	mov	ds, [si]
+	mov	si, bx
+	dec	si
+	dec	si
+	shr	cx, 1
+	rep movsw
+	cld
+	mov	es:[nearLines], 0
+	pop	ds
+; firstLine is still that of the present TEXT
+	mov	ax, win.line
+	sub	ax, firstLine
+	mov	bx, current
+	xchg	[bx].textLines, ax
+	sub	ax, [bx].textLines
+	add	[bx+size TEXT].textLines, ax
+@@good:
+	clc
+	jmp	@@leave
+@@failed:
+	stc
+@@leave:
+	LEAVEPROC
+SplitText	endp
+
+; the first line of the next block becomes the last one of the present one. Carry with CX = 0: there is no next
+; block, with CX = 1: there is no room
+TakeFirstLine	proc	far
+	EDITPROC	4
+	call	NextUsedText
+	jae	@@haveNext
+	sub	cx, cx
+	stc
+	jmp	@@leave
+@@haveNext:
+	mov	word ptr nextBlock, ax
+	mov	word ptr nextBlock+2, dx
+	mov	ax, textSize
+	sub	ax, [bx].textEnd
+	jbe	@@noRoom
+	les	si, nextBlock
+	mov	es, es:[si]
+	mov	cx, es:[size NEAR_LINE].lineLength
+	add	cx, LINE_HEAD+1
+	and	cl, low (not 1)
+	cmp	ax, cx
+	jb	@@noRoom
+	les	si, keptText
+	mov	es, es:[si]
+	call	SpreadNumbers
+	les	si, nextBlock
+	mov	es, es:[si]
+	add	bx, size TEXT
+	call	SpreadNumbers
+	call	LoadEdit
+	les	si, nextBlock
+	mov	es, es:[si]
+	sub	bx, size TEXT
+	mov	di, [bx].textEnd
+	mov	si, size NEAR_LINE
+	mov	dx, [bx+size TEXT].textEnd
+	add	[bx].textEnd, cx
+	inc	[bx].textLines
+	sub	[bx+size TEXT].textEnd, cx
+	dec	[bx+size TEXT].textLines
+	push	ds
+	push	es
+	les	bx, keptText
+	mov	es, es:[bx]
+	pop	ds
+	cld
+	shr	cx, 1
+	rep movsw
+	push	ds
+	pop	es
+	mov	di, size NEAR_LINE
+	mov	ds:[nearLines], 0
+	mov	cx, dx
+	sub	cx, si
+	shr	cx, 1
+	rep movsw
+	pop	ds
+	clc
+	jmp	@@leave
+@@noRoom:
+	mov	cx, 1
+	stc
+@@leave:
+	LEAVEPROC
+TakeFirstLine	endp
+
+EDIT0_TEXT	ends
+	end

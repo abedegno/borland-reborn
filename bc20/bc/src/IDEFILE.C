@@ -43,11 +43,11 @@ int IDE_OPEN(unsigned far *block, unsigned name, int mode)
 	capitalsFar(path);
 	if (mode == READ_ONLY && (file = IN_EDITOR(path)) != 0) {
 		window = EDITOR(WINDOW_OF(file));
-		if (orderWindow(window, FILE_OPEN)) {
+		if (CallEditor(window, ED_FILE_OPEN)) {
 			fileError = TOO_MANY_OPEN;
 			file = -1;
 		} else {
-			orderWindow(window, FILE_SEEK, 0L, 0);
+			CallEditor(window, ED_FILE_SEEK, 0L, 0);
 			file += EDITOR_BASE;
 		}
 	} else if ((file = OPEN_FILE(path, mode)) < 0) {
@@ -68,7 +68,7 @@ int IDE_READ(int file, unsigned far *block, unsigned at, unsigned size)
 
 	if (file > FIRST_EDITOR) {
 		file = WINDOW_OF((int)file - EDITOR_BASE);
-		got = orderWindow(EDITOR(file), FILE_READ, block, at, size);
+		got = CallEditor(EDITOR(file), ED_FILE_READ, block, at, size);
 	} else if ((got = readFile(file, ADDRESS(*block, at), size)) < 0) {
 		fileError = -got;
 		got = -1;
@@ -91,7 +91,7 @@ void IDE_CLOSE(unsigned file)
 {
 	if ((int)file > FIRST_EDITOR) {
 		file = WINDOW_OF((int)file - EDITOR_BASE);
-		orderWindow(EDITOR(file), FILE_CLOSE);
+		CallEditor(EDITOR(file), ED_FILE_CLOSE);
 	} else if (file != -1) CLOSE_FILE(file);
 }
 
@@ -103,7 +103,7 @@ long IDE_LSEEK(int file, long place, int from)
 	if (file > FIRST_EDITOR) {
 		file = WINDOW_OF((int)file - EDITOR_BASE);
 		window = EDITOR(file);
-		orderWindow(window, FILE_SEEK, place, from);
+		CallEditor(window, ED_FILE_SEEK, place, from);
 		text = EDITOR_RECORD(window)->text;
 		NEED(text);
 		return ((struct editorText far *)MK_FP(*text, 0))->position;

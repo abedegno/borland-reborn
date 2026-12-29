@@ -3,9 +3,9 @@
     ../../.venv/bin/python tools/idetest.py"""
 import os, shutil, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-# bcc's headers, because sources of the IDE include them
+# bcc's headers, because sources of the IDE include them; the linker is TLINK's core
 PARTS = ['bc20/bc/src', 'bc20/bc/tools', 'bc20/bc/ide.toml', 'bc20/bc/ide-symbols.tsv', 'bc20/bc/ide-dgroup.tsv', 'bc20/bc/ide-matched.txt', 'bc20/bc/symbols.tsv',
-         'bc20/td/tools', 'bc20/bcc/src/include', 'exhume/tools', 'exhume/profiles', 'exhume/runtime/include']
+         'bc20/td/tools', 'bc20/bcc/src/include', 'bc20/tlink/src/core', 'exhume/tools', 'exhume/profiles', 'exhume/runtime/include']
 
 
 def main():

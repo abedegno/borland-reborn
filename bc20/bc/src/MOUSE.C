@@ -162,7 +162,7 @@ static unsigned near newState(void)
 /* returns 0 if there is no memory */
 int far initMouse(void)
 {
-	if (!(mouseThere = startScreen.mouse)) return 1;
+	if (!(mouseThere = originalScreen.mouse)) return 1;
 	return (usersMouse = newState()) != NO_HANDLE && (ideMouse = newState()) != NO_HANDLE
 			&& (savedMouse = newState()) != NO_HANDLE && (mouseAtStart = newState()) != NO_HANDLE;
 }
@@ -176,8 +176,8 @@ void far startMouse(void)
 		_AX = M_RESET;
 		mouseCall();
 		saveMouse(mouseAtStart);
-		if (screenRows == 50) lastRow = 49 * CELL + MIDDLE;
-		else if (screenRows == 43) lastRow = 42 * CELL + MIDDLE;
+		if (ideScreen.rows == 50) lastRow = 49 * CELL + MIDDLE;
+		else if (ideScreen.rows == 43) lastRow = 42 * CELL + MIDDLE;
 		else lastRow = 24 * CELL + MIDDLE;
 		_BX = 0;
 		_CX = KEEP_CHARACTER;

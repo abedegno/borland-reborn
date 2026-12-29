@@ -162,10 +162,29 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 
 `*` = partly or wholly matched here. seg118 (16 bytes) belongs to the link. O3 is above 12 KB, but it is a list of texts that a script can write.
 
-TLINK: one agent should first try to assemble tlink/src with an `IFDEF IDE` against one part of ovr323. If that holds, K1-K4 are edits in finished
-sources; if not, they are 47 KB of new assembler work.
+TLINK: the linker is the same source as TLINK.EXE's, `../tlink/src/core/TLINK.ASM` and `TLDATA.ASM` with `/dIDE`; `idecheck.py` checks both here too.
 
-Done: A1; B; M; S1, S2, S3; W1; P3; all data overlays (O1-O3, T4, the menus and others). At work on 29 December: A2; A3, then A4, H1, H2; E1 to E3; C; K1-K4; W2; P1, P2 (ovr170).
+Done: A1; B; M; E1 to E3 (`src/editor`); K1-K4; S1, S2, S3; T1, T2; W1, W2; P3; the text pages of A3 (`src/pages`); all data overlays (O1-O3, T4, the menus and others).
+At work on 29 December: A2; the rest of A3, A4, H1, H2; M1, E4, E5, E6; D1 to D3; V1 to V4; G1 to G4; T3; P1, P2; F2, then M2; C.
+
+## What an identical BC.EXE still needs besides the packages
+
+| Point | What is known | What is missing |
+|---|---|---|
+| Order of the modules | overlays: IDE 115C to 1333, compiler 1336 to 1575, TLINK 157A and 15B0, screen library and editor engine 15B6 to 1676; `ide-dgroup.tsv` has places in `_DATA` and `_BSS` of the sources that are equal, and these follow the same order | one list of all modules, resident and overlaid, with the libraries. Many small objects without code or data leave a trace only in the 49 overlays that are only a header |
+| Order of the entries in the overlays' stubs | C: the linker's key of the name, checked for every C file | assembler: `ideasm.py` compares only the set of entries. Rule being worked out with the editor engine and TLINK |
+| Stub of the linker, ovr323 | the source is one file, 166 entries | the modules it had; being separated |
+| Names in assembler | the linker sees the case of the name: a C name's key is that of its spelling | the names of modules named in capitals only are ours; another choice can change the order of a stub |
+| The zero byte behind the last function of ovr178 | LISTKEY.C gives 1,525 of the 1,526 bytes | no source form is known that gives it |
+| Segment classes | the code of segments 103 to 111 is not in the overlay table; our sources have the class `code` for it | whether each class is right can only be seen in a link |
+| DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0 | the parts of `_DATA` that no source claims, IDETEXT (DS:0C12 to 1230) among them; the order of `_BSS` across all modules |
+| Data outside DGROUP | far data 107C (segment 112, 3,560 bytes), far uninitialised 113 to 117; segment 118 (16 zero bytes); segment 388 (17,104 bytes) | who defines them; only looked at for size |
+| Library modules | segments 064 to 101 are mostly BCC's run-time files; seg097 is Turbo C 2.01's | the version and library file of each, and the place of each in the search order |
+| Compiler part | 263 of 297 sources are equal; seg047, ovr190 199 203 241 248 319 are the rests | package C |
+| Switches of the link | VROOMM overlays, TLINK 4.0 | the command line, the overlay options, and what wrote the header |
+
+A trial link can begin before this is complete: a segment without a source can be an object made from the original's bytes and relocations, with the names of the
+tables as its public names. Then each row above shows itself as a difference at a known place.
 
 ## Order
 

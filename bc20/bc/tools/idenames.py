@@ -6,7 +6,8 @@
                                                 shows the order in the program and where a name does not fit
     tools/idenames.py --merge FILE [--home M]   a list NAME<tab>ADDRESS (as in ide-symbols.tsv) into the table, when it has no conflict
 
-One address has one name, in both tables. Column 4 of ide-symbols.tsv is the name that the compiler part still uses for the address."""
+One address has one name, in both tables. Column 4 of ide-symbols.tsv is the name that the compiler part still uses for the address.
+The editor engine has functions with two public names: column 4 of the second one is = and the first name."""
 from ideimage import *
 import importlib.util
 
@@ -23,7 +24,10 @@ def conflicts(p, more={}):
     for n, (a, _, old) in mine.items():
         if not re.fullmatch(r'(DS|[0-9A-F]{4}):[0-9A-F]{4}', a):
             out.append('%s: the address %s' % (n, a)); continue
-        if at.setdefault(a, n) != n:
+        if old[:1] == '=':
+            if mine.get(old[1:], ('',))[0] != a:
+                out.append('%s should be the second name of %s' % (n, old[1:]))
+        elif at.setdefault(a, n) != n:
             out.append('%s has two names: %s, %s' % (a, at[a], n))
         if n in theirs and theirs[n] != a:
             out.append('%s is %s here and %s in symbols.tsv' % (n, a, theirs[n]))

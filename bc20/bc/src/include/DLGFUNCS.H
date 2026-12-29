@@ -3,7 +3,7 @@
 #define DLGFUNCS_H
 
 /* ovr120, 115E */
-extern void drawInformation(void far *control, int event);        /* 0521 */
+extern void drawInfo(void far *control, int event);        /* 0521 */
 
 /* ovr123, 1168 */
 extern int pressedPortability(void);                              /* 0000 */
@@ -50,19 +50,19 @@ extern int pressedModify(void);                                   /* 0594 */
 extern int checkHeapSize(void far *field, int key, int event);    /* 0AC0 */
 
 /* ovr148, 11CF */
-extern void beginPreferences(void far *control, int event);       /* 0028 */
+extern void beginScreenPreferences(void far *control, int event);       /* 0028 */
 extern int checkTabSize(void far *field, int key, int event);     /* 007D */
-extern int donePreferences(int answer);                           /* 00B1 */
-extern void beginMouseOptions(void far *control, int event);      /* 00EA */
-extern int doneMouseOptions(int answer);                          /* 0105 */
-extern void beginEditorOptions(void far *control, int event);     /* 0134 */
-extern int doneEditorOptions(int answer);                         /* 0140 */
-extern int hitMouseSpeed(void far *control, int column, int row); /* 0162 */
+extern int donePreferencesDialog(int answer);                           /* 00B1 */
+extern void enterMouseOptions(void far *control, int event);      /* 00EA */
+extern int acceptMouseSettings(int answer);                          /* 0105 */
+extern void enterEditorOptions(void far *control, int event);     /* 0134 */
+extern int leaveEditOptions(int answer);                         /* 0140 */
+extern int pressMouseSlider(void far *control, int column, int row); /* 0162 */
 extern int letterMouseSpeed(void far *control, char key);         /* 018A */
-extern int runMouseSpeed(void far *control);                      /* 01B0 */
+extern int enterMouseSpeed(void far *control);                      /* 01B0 */
 extern void drawMouseSpeed(void far *control, int event);         /* 046C */
-extern int checkExtension(void far *field, int key, int event);   /* 0581 */
-extern int keyDeleteLine(void far *list, int key);                /* 05D6 */
+extern int checkDefaultExtension(void far *field, int key, int event);   /* 0581 */
+extern int keyDel(void far *list, int key);                /* 05D6 */
 
 /* ovr150, 11EC */
 extern int listFiles(void far *list, int line, int event);        /* 00C2 */
@@ -85,18 +85,18 @@ extern int pressedReplaceNo(void);                                /* 1D29 */
 
 /* ovr163, 123A */
 extern void drawAbout(void far *control, int event);              /* 01C8 */
-extern int letterAbout(void far *control, char key);              /* 0220 */
+extern int letterInAbout(void far *control, char key);              /* 0220 */
 
 /* ovr165, 1245 */
 extern int pressedInspectOk(void);                                /* 07C5 */
 
 /* ovr168, 1254 */
-extern void drawMessage(void far *control, int event);            /* 03B7 */
-extern int pressedYes(void);                                      /* 03CE */
-extern int pressedNo(void);                                       /* 03D6 */
-extern int pressedMsgCancel(void);                                /* 03DE */
-extern int pressedRetry(void);                                    /* 03E6 */
-extern int pressedEnter(void);                                    /* 03EE */
+extern void drawNoticeInDialog(void far *control, int event);            /* 03B7 */
+extern int pressedYesButton(void);                                      /* 03CE */
+extern int pressedNoButton(void);                                       /* 03D6 */
+extern int pressedNeitherButton(void);                                /* 03DE */
+extern int pressedRetryButton(void);                                    /* 03E6 */
+extern int pressedReturnButton(void);                                    /* 03EE */
 
 /* ovr169, 125A */
 extern int pressedCrossRef(void);                                 /* 019C */

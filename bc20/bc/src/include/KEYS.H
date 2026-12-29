@@ -37,18 +37,37 @@ extern void collectAll(void);		/* 04EF:011C: all of them */
 
 /* ---- KEYMAP.C (02D0) */
 extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the menus, or one of the following */
+#define LINE_UP		0x13
+#define LINE_DOWN	0x14
+#define COLUMN_LEFT	0x15
+#define COLUMN_RIGHT	0x16
+#define LEFT_END	0x22
+#define RIGHT_END	0x24
+#define PAGE_UP		0x26
+#define PAGE_DOWN	0x28
+#define PAGE_LEFT	0x2A
+#define PAGE_RIGHT	0x2B
+#define FIRST_LINE	0x2C
+#define LAST_LINE	0x2D
+#define SCREEN_TOP	0x35
+#define SCREEN_BOTTOM	0x36
 #define GIVEN_MEANING	0x40
 #define GIVEN_COMMAND	0x41
 #define MOUSE_MOVED	0x42
 #define MOUSE_DOWN	0x43
 #define MOUSE_UP	0x44
 #define MOUSE_TWICE	0x45
+#define DOWN_BAR_DRAGGED 0x49		/* lastKey->at has the part in ten thousandths */
+#define ACROSS_BAR_DRAGGED 0x4A
+#define PRESSED_OUTSIDE	0xFFAF		/* the command of a click that is not in the window */
 extern int altCharacter(unsigned key);	/* 02D0:0055: 0 is none */
 extern int ctrlCharacter(unsigned key);	/* 02D0:00A6 */
 extern int rightButton(void);		/* 02D0:00FF: what it means */
 extern void setRightButton(int meaning);	/* 02D0:0123 */
 
 /* ---- STATLINE.C (03FF) */
+extern int peekAnyKey(int keepHelp);	/* 03FF:0886: the key that waits, or 0. KEEPHELP: also when it is F1, which is done there otherwise */
+extern int readAnyKey(int keepHelp);	/* 03FF:093E */
 extern int nextEvent(void);		/* 03FF:03E5 */
 extern int pushKey(int key);		/* 03FF:031F */
 extern int command(int key);		/* 03FF:0339 */

@@ -12,9 +12,9 @@
 
 /* flags of a file */
 #define ITEM_HIDDEN	0x0001		/* not in the project window; goes when the project is saved */
-#define NO_DEBUG_INFO	0x0008
+#define ITEM_OVERLAY	0x0008
 #define OWN_OPTIONS	0x0010
-#define ITEM_OVERLAY	0x0020
+#define NO_DEBUG_INFO	0x0020
 #define NOT_LINKED	0x0040
 #define ITEM_LAST	0x8000		/* the record behind the last file */
 

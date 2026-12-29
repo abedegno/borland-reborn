@@ -1,96 +1,470 @@
-/* target: ovr146_0000 */
-/* part: 0000-02A3 */
+/* target: ovr146 */
 /* opts: -mm -p -Y -O -Z -d -y */
-/* The saved windows: for each of the lists one block, in which the records of the windows stand one after another.
-   Begin of ovr146 */
+/* SCREENS.C: the saved windows: for each of the lists one block, in which the records of the windows stand one after
+   another.  List 0 has the windows that were closed one by one, so that each opens again at its place; list 1 has all
+   windows, while another project or program needs the screen.  A block can move: a pointer to a record has the handle for
+   its segment, and farAddress() gives the address */
 #include <dos.h>
 #include "RTL.H"
 #include "HANDLES.H"
+#include "HEAPPOOL.H"
+#include "SCREEN.H"
+#include "EDITOR.H"
 #include "IDEWIN.H"
+#include "IDEMAIN.H"
+#include "MENUCMDS.H"
+#include "PROJECT.H"
+#include "INSPECT.H"
 #include "SAVEDWIN.H"
+
+#define EDITORS_KEPT	15		/* so many records of closed files, at most */
+#define LINES_AROUND	3		/* rows of the screen that are not for windows: the menus, the last line and one more */
+#define NAME_SIZE	80
+
+extern int openEditor(char *name, int newWindow);	/* 1219:0760 */
+extern void redrawCursor(windowHandle window);		/* 11F4:2996 */
+extern int helpPlace(char far **at, int *size);		/* 12D8:0438: what the help window needs to show the same again; 0 is nothing */
+extern void openHelpAt(char far *at, int size);		/* 12D8:04A5 */
+extern void copyStateOfWindow(windowHandle window, struct windowState far *to);	/* 1281:19F2 */
+extern void saveWindow(windowHandle window);		/* 1281:1B18: the state into the project's item for the file */
+
+extern int textFlags;				/* DS:21B6: flags for the next editor window (inferred) */
+extern int closingAll;				/* DS:95A2: not 0 while 0C25 closes all windows */
+
 
 static struct saved far *newRecord(int size)
 {
-    int at = 0;
+	int at = 0;
 
-    if (!savedHandle[savedList]) {
-        unlockHandle(savedHandle[savedList] = allocHandle(size));
-        savedSize[savedList] = size;
-    } else {
-        at = savedSize[savedList];
-        savedSize[savedList] += size;
-        resizeHandle(savedHandle[savedList], savedSize[savedList]);
-    }
-    return (struct saved far *)(handleAddress(savedHandle[savedList]) + at);
+	if (!savedHandle[savedList]) {
+		unlockHandle(savedHandle[savedList] = allocHandle(size));
+		savedSize[savedList] = size;
+	} else {
+		at = savedSize[savedList];
+		savedSize[savedList] += size;
+		resizeHandle(savedHandle[savedList], savedSize[savedList]);
+	}
+	return (struct saved far *)(handleAddress(savedHandle[savedList]) + at);
 }
 
-void dropRecord(struct saved far *p)
+void forgetRecord(struct saved far *p)
 {
-    int size;
+	int size;
 
-    if (!p) return;
-    p = (struct saved far *)farAddress(p);
-    size = p->size;
-    RTL_MEMMOVE(p, (char far *)p + size, savedSize[savedList] - ((unsigned)p + size));
-    savedSize[savedList] -= size;
-    resizeHandle(savedHandle[savedList], savedSize[savedList]);
+	if (!p) return;
+	p = (struct saved far *)farAddress(p);
+	size = p->size;
+	RTL_MEMMOVE(p, (char far *)p + size, savedSize[savedList] - ((unsigned)p + size));
+	savedSize[savedList] -= size;
+	resizeHandle(savedHandle[savedList], savedSize[savedList]);
 }
 
-struct saved far *nthRecord(int n, int kind, int state)
+struct saved far *getRecord(int n, int kind, int state)
 {
-    int at = 0;
-    struct saved far *p;
+	int at = 0;
+	struct saved far *p;
 
-    for (;;) {
-        if (savedSize[savedList] <= at) return 0;
-        p = (struct saved far *)(handleAddress(savedHandle[savedList]) + at);
-        if (p->kind == kind && p->state == state) n--;
-        if (n == 0) return MK_FP(savedHandle[savedList], at);
-        at += p->size;
-    }
+	for (;;) {
+		if (savedSize[savedList] <= at) return 0;
+		p = (struct saved far *)(handleAddress(savedHandle[savedList]) + at);
+		if (p->kind == kind && p->state == state) n--;
+		if (n == 0) return MK_FP(savedHandle[savedList], at);
+		at += p->size;
+	}
 }
 
-struct saved far *visibleRecord(int n, int kind)
+struct saved far *usualRecord(int n, int kind)
 {
-    return nthRecord(n, kind, 0);
+	return getRecord(n, kind, 0);
 }
 
-int shownCount(int kind)
+int recordCount(int kind)
 {
-    int at, n;
-    struct saved far *p;
+	int at, n;
+	struct saved far *p;
 
-    if (!savedHandle[savedList]) return 0;
-    n = at = 0;
-    while (savedSize[savedList] > at) {
-        /* match: MK_FP(FP_SEG(handleAddress(...)), at) puts at into the pointer without AX */
-        handleAddress(savedHandle[savedList]);
-        _AX = at;
-        p = MK_FP(_DX, _AX);
-        if (p->kind == kind && p->state == 0) n++;
-        at += p->size;
-    }
-    return n;
+	if (!savedHandle[savedList]) return 0;
+	n = at = 0;
+	while (savedSize[savedList] > at) {
+		/* match: MK_FP(FP_SEG(handleAddress(...)), at) puts at into the pointer without AX */
+		handleAddress(savedHandle[savedList]);
+		_AX = at;
+		p = MK_FP(_DX, _AX);
+		if (p->kind == kind && p->state == 0) n++;
+		at += p->size;
+	}
+	return n;
 }
 
 static struct saved far *addRecord(struct window near *w, int kind, int size, int reuse)
 {
-    struct saved far *p;
-    char state = 0;
+	struct saved far *p;
+	char state = 0;
 
-    if (reuse || (p = visibleRecord(1, kind)) == 0) p = newRecord(size);
-    else p = (struct saved far *)farAddress(p);
-    p->colour = screenSize;
-    p->zoomed = OF(w, zoomed);
-    RTL_MEMMOVE(&p->place, (void _seg *)windowSeg + &w->place, 4);
-    RTL_MEMMOVE(&p->unzoomed, (void _seg *)windowSeg + &w->unzoomed, 4);
-    p->size = size;
-    p->kind = kind;
-    p->state = state;
-    return p;
+	if (reuse || (p = usualRecord(1, kind)) == 0) p = newRecord(size);
+	else p = (struct saved far *)farAddress(p);
+	p->view.lines = screenSize;
+	p->view.zoomed = OF(w, zoomed);
+	RTL_MEMMOVE(&p->view.place, (void _seg *)windowSeg + &w->place, 4);
+	RTL_MEMMOVE(&p->view.unzoomed, (void _seg *)windowSeg + &w->unzoomed, 4);
+	p->size = size;
+	p->kind = kind;
+	p->state = state;
+	return p;
 }
 
-static struct saved far *saveWindow(struct window near *w, int kind, int size)
+static struct saved far *saveRecord(struct window near *w, int kind, int size)
 {
-    return addRecord(w, kind, size, 0);
+	return addRecord(w, kind, size, 0);
+}
+
+/* a window goes away: keeps its place, and what it shows */
+void keepWindow(register struct window near *w)
+{
+	struct saved far *p;
+	int kind, nameSize;
+	char *name;
+	unsigned char state;
+	char far *helpAt;
+	unsigned helpSize;
+	register int size;
+
+	if (keepNothing) return;
+	if ((kind = ((unsigned)OF(w, kind) - (unsigned)windowKinds) / sizeof(struct windowKind)) < 0 || kind > WINDOW_KINDS) return;
+	state = SAVED_FILE;
+	name = WINDOW_FILE_NAME(OF(w, editor));
+	nameSize = STRING_LENGTH(name) + 1;
+	if (OF(w, editor)) {
+		size = sizeof(struct saved) + sizeof(struct windowState);
+		/* the segment is the same in all of them, editorStates */
+		if (transferEditor && (unsigned)OF(w, editor) == (unsigned)transferEditor || (unsigned)OF(w, editor) == (unsigned)clipboardEditor || (unsigned)OF(w, editor) == (unsigned)notesEditor) {
+			if (OF(w, editor) == transferEditor) state = SAVED_OUTPUT;
+			else if (OF(w, editor) == clipboardEditor) state = SAVED_CLIPBOARD;
+			else if (OF(w, editor) == notesEditor) state = SAVED_NOTES;
+			forgetRecord(getRecord(1, EDITOR_WINDOW, state));
+		} else {
+			size += nameSize;
+			if (!closingAll && recordCount(EDITOR_WINDOW) >= EDITORS_KEPT) forgetRecord(usualRecord(1, EDITOR_WINDOW));
+		}
+		p = newRecord(size);
+		p->view.lines = screenSize;
+		p->view.zoomed = OF(w, zoomed);
+		RTL_MEMMOVE(&p->view.place, (void _seg *)windowSeg + &w->place, 4);
+		RTL_MEMMOVE(&p->view.unzoomed, (void _seg *)windowSeg + &w->unzoomed, 4);
+		p->size = size;
+		p->kind = kind;
+		p->state = state;
+		p->flags = EDITOR_RECORD(OF(w, editor))->flags & BLOCK_HIDDEN;
+		if (!(unsigned)state) {		/* match: SAVED_FILE; the cast makes the test a word */
+			++p;
+			RTL_MEMMOVE(p, name, nameSize);
+			copyStateOfWindow(OF(w, editor), ADDRESS(savedHandle[savedList], (unsigned)p + nameSize));
+		} else copyStateOfWindow(OF(w, editor), ADDRESS(savedHandle[savedList], (unsigned)(p + 1)));
+	} else {
+		size = sizeof(struct saved);
+		if (kind == HELP_WINDOW) {
+			if (!helpPlace(&helpAt, &helpSize)) helpSize = 0;
+			size += helpSize;
+			p = saveRecord(w, kind, size);
+			++p;
+			RTL_MEMMOVE(p, helpAt, helpSize);
+		} else if (OF(w, inspector)) {
+			if (savedList > 0) {
+				unsigned inspector, value, valueSize;
+				char far *from;
+				char far *to;
+
+				inspector = OF(w, inspector);
+				valueSize = 0;
+				size += sizeof(struct inspector);
+				if ((value = ((struct inspector far *)handleAddress(inspector))->value) != 0) {
+					size += valueSize = blockSize(value);
+				}
+				p = addRecord(w, kind, size, 1);
+				to = ADDRESS(savedHandle[savedList], savedSize[savedList] - valueSize - sizeof(struct inspector));
+				forbidSwap(FP_SEG(to));
+				from = handleAddress(inspector);
+				RTL_MEMMOVE(farAddress(to), from, sizeof(struct inspector));
+				from = handleAddress(value);
+				RTL_MEMMOVE(farAddress(to + sizeof(struct inspector)), from, valueSize);
+				unlockHandle(FP_SEG(to));
+			}
+		} else p = saveRecord(w, kind, size);
+	}
+}
+
+/* from here on keepWindow() fills list 1 */
+void beginSavedList(void)
+{
+	savedList = 1;
+	savedHandle[savedList] = savedSize[savedList] = 0;
+}
+
+void forgetSaving(void)
+{
+	if (savedHandle[savedList]) freeHandle(savedHandle[savedList]);
+	savedHandle[savedList] = 0;
+	savedList = 0;
+}
+
+/* opens the windows of the list from P on, the last one first: they were kept from the front to the back.
+   NAME: room for a file's name */
+void reopenNext(struct saved far *p, char *name)
+{
+	struct saved far *r;
+	register int kind;
+
+	r = farAddress(p);
+	if (savedSize[savedList] > (unsigned)r + r->size) reopenNext(ADDRESS(FP_SEG(p), (unsigned)r + r->size), name);
+	reopening = 1;
+	r = farAddress(p);
+	RTL_MEMMOVE(&keptView, &r->view, sizeof(keptView));
+	if ((kind = r->kind) == EDITOR_WINDOW) {
+		int flags;
+
+		flags = textFlags;
+		textFlags |= r->flags;
+		if (r->state == SAVED_FILE) {
+			++r;
+			keptState = ADDRESS(FP_SEG(p), (unsigned)r + STRING_LENGTH((char far *)r) + 1);
+			STRING_COPY(name, (char far *)r);
+			openEditor(name, 1);
+			keptState = 0;
+			redrawCursor(EDITED_WINDOW);
+		} else if (r->state == SAVED_CLIPBOARD) {
+			keptState = ADDRESS(FP_SEG(p), (unsigned)(p + 1));
+			commandShowClipboard();
+			keptState = 0;
+		} else if (r->state == SAVED_NOTES) {
+			keptState = ADDRESS(FP_SEG(p), (unsigned)(r + 1));
+			commandProjectNotes();
+			keptState = 0;
+		}
+		textFlags = flags;
+	} else if (kind == PROJECT_WINDOW) commandProject();
+	else if (kind == INSPECTOR_WINDOW) {
+		unsigned value;
+		int valueSize;
+		register unsigned inspector;
+
+		valueSize = r->size - sizeof(struct saved) - sizeof(struct inspector);
+		if ((inspector = allocHandle(sizeof(struct inspector))) != 0xFFFF) {
+			if ((value = allocHandle(valueSize)) == 0xFFFF) freeHandle(inspector);
+			else {
+				{
+					char far *from;
+
+					from = (char far *)farAddress(p) + sizeof(struct saved);
+					RTL_MEMMOVE(handleAddress(inspector), from, sizeof(struct inspector));
+					from = (char far *)farAddress(p) + sizeof(struct saved) + sizeof(struct inspector);
+					RTL_MEMMOVE(handleAddress(value), from, valueSize);
+				}
+				inspectorsQuiet++;
+				windowKinds[INSPECTOR_WINDOW].height = inspectorHeight(((struct inspector far *)handleAddress(inspector))->kind);
+				makeNewWindow(kind);
+				inspectorsQuiet--;
+				OF(activeWindow, inspector) = inspector;
+				((struct inspector far *)handleAddress(inspector))->page = PAGE_OF(activeWindow);
+				((struct inspector far *)handleAddress(inspector))->value = value;
+				currentInspector = inspector;
+				{
+					unsigned page;
+
+					page = currentPage();
+					sizeInspector(activeWindow);
+					titleInspector(activeWindow);
+					usePage(page);
+				}
+			}
+		}
+	} else {
+		makeNewWindow(kind);
+		if (kind == HELP_WINDOW) openHelpAt((char far *)(p + 1), ((struct saved far *)farAddress(p))->size - sizeof(struct saved));
+	}
+	reopening = 0;
+}
+
+/* opens all windows of list 1; returns the help of the one in front, as a menu command does */
+int reopenAllKept(void)
+{
+	char name[NAME_SIZE];
+	register int help;
+
+	help = -1;
+	if (!savedHandle[1] || !savedSize[1]) {
+		if (!savedHandle[0]) return -1;
+		return DONE;
+	}
+	savedList = 1;
+	restoring = 1;
+	reopenNext(ADDRESS(savedHandle[savedList], 0), name);
+	restoring = 0;
+	if (activeWindow != NO_WINDOW) help = OF(activeWindow, kind)->help;
+	forgetSaving();
+	return help;
+}
+
+/* a row for a screen with NEWLINES lines */
+static void scaleRow(unsigned char far *row, int oldLines, int newLines)
+{
+	*row = (*row - 1) * (newLines - LINES_AROUND) / (oldLines - LINES_AROUND) + 1;
+}
+
+/* gives the window the place of its record, which can be from a screen with another number of lines */
+void takeSavedPlaces(register struct window near *w, struct saved far *p)
+{
+	struct saved far *r;
+
+	if (!p) return;
+	r = farAddress(p);
+	if (r->view.lines != screenSize) {
+		if (OF(w, flags) & HAS_CORNER) {
+			scaleRow(&r->view.place.top, r->view.lines, screenSize);
+			r = farAddress(p);
+			scaleRow(&r->view.place.bottom, r->view.lines, screenSize);
+			r = farAddress(p);
+			scaleRow(&r->view.unzoomed.top, r->view.lines, screenSize);
+			r = farAddress(p);
+			scaleRow(&r->view.unzoomed.bottom, r->view.lines, screenSize);
+		} else {
+			if (r->view.place.bottom >= screenSize) {
+				r->view.place.top -= r->view.place.bottom;
+				scaleRow(&r->view.place.bottom, r->view.lines, screenSize);
+				r = farAddress(p);
+				r->view.place.top += r->view.place.bottom;
+				if (r->view.place.top <= 0) r->view.place.top = 1;
+			}
+			if (r->view.place.bottom >= screenSize) {		/* unzoomed.bottom is meant */
+				r->view.unzoomed.top -= r->view.unzoomed.bottom;
+				scaleRow(&r->view.unzoomed.bottom, r->view.lines, screenSize);
+				r = farAddress(p);
+				r->view.unzoomed.top += r->view.unzoomed.bottom;
+				if (r->view.unzoomed.top <= 0) r->view.unzoomed.top = 1;
+			}
+		}
+	}
+	r = farAddress(p);
+	RTL_MEMMOVE((void _seg *)windowSeg + &w->place, &r->view.place, 4);
+	RTL_MEMMOVE((void _seg *)windowSeg + &w->unzoomed, &r->view.unzoomed, 4);
+	OF(w, zoomed) = r->view.zoomed;
+}
+
+/* makes a place as high as the kind of window needs, and moves it up when it goes below the screen */
+static void leastHeight(register struct window near *w, struct place far *p)
+{
+	int least;
+	int over;
+
+	least = OF(w, kind)->height + 2;
+	if (p->bottom - p->top + 1 < least) {
+		p->bottom = p->top + least - 1;
+		if ((over = p->bottom - screenSize + 2) > 0) {
+			p->bottom -= over;
+			p->top -= over;
+		}
+	}
+}
+
+/* a new window: gives it the place where a window of its kind was the last time */
+void takeOldPlace(register struct window near *w)
+{
+	struct saved far *p;
+	register int kind;
+
+	if ((kind = ((unsigned)OF(w, kind) - (unsigned)windowKinds) / sizeof(struct windowKind)) < 0 || kind > WINDOW_KINDS) return;
+	if (reopening) {
+		if (keptView.lines && keptView.lines != screenSize) {
+			if (OF(w, flags) & HAS_CORNER) {
+				scaleRow(&keptView.place.top, keptView.lines, screenSize);
+				scaleRow(&keptView.place.bottom, keptView.lines, screenSize);
+				scaleRow(&keptView.unzoomed.top, keptView.lines, screenSize);
+				scaleRow(&keptView.unzoomed.bottom, keptView.lines, screenSize);
+			} else {
+				if (keptView.place.bottom >= screenSize) {
+					keptView.place.top -= keptView.place.bottom;
+					scaleRow(&keptView.place.bottom, keptView.lines, screenSize);
+					keptView.place.top += keptView.place.bottom;
+					if (keptView.place.top <= 0) keptView.place.top = 1;
+				}
+				if (keptView.unzoomed.bottom >= screenSize) {
+					keptView.unzoomed.top -= keptView.unzoomed.bottom;
+					scaleRow(&keptView.unzoomed.bottom, keptView.lines, screenSize);
+					keptView.unzoomed.top += keptView.unzoomed.bottom;
+					if (keptView.unzoomed.top <= 0) keptView.unzoomed.top = 1;
+				}
+			}
+		}
+		leastHeight(w, &keptView.place);
+		leastHeight(w, &keptView.unzoomed);
+		RTL_MEMMOVE((void _seg *)windowSeg + &w->place, &keptView.place, 4);
+		RTL_MEMMOVE((void _seg *)windowSeg + &w->unzoomed, &keptView.unzoomed, 4);
+		OF(w, zoomed) = keptView.zoomed;
+	} else if (kind != INSPECTOR_WINDOW && kind != EDITOR_WINDOW) takeSavedPlaces(w, usualRecord(1, kind));
+	else if (kind == EDITOR_WINDOW && specialText) {
+		takeSavedPlaces(w, p = getRecord(1, kind, specialText));
+		if (p) keptState = ADDRESS(FP_SEG(p), (unsigned)(p + 1));
+	} else if (kind == EDITOR_WINDOW) keptState = 0;
+}
+
+/* CLOSE is 0: keeps all windows in list 1, and leaves them open; else closes them, and each is kept as it goes */
+void saveAll(int close)
+{
+	register struct window near *w;
+	register unsigned count;
+
+	w = activeWindow;
+	beginSavedList();
+	if (!close) {
+		for (count = windowCount; count; --count, --w) {
+			if (OF(w, editor)) saveWindow(OF(w, editor));
+			keepWindow(w);
+		}
+	} else while (windowCount) endOneWindow(activeWindow);
+}
+
+/* opens a file again that was closed: the window list shows them behind the open windows */
+void reopenRecord(int n, int kind)
+{
+	struct saved far *r;
+	struct saved far *p;
+	int flags;
+	char name[NAME_SIZE];
+
+	if ((p = usualRecord(n, kind)) != 0) {
+		flags = textFlags;
+		keptState = (char far *)p;
+		r = farAddress(p);
+		textFlags |= r->flags;
+		RTL_MEMMOVE(&keptView, &r->view, sizeof(keptView));
+		reopening = 1;
+		++r;
+		keptState += STRING_LENGTH((char far *)r) + sizeof(struct saved) + 1;
+		STRING_COPY(name, (char far *)r);
+		openEditor(name, 1);
+		textFlags = flags;
+		keptState = 0;
+		forgetRecord(p);
+		reopening = 0;
+	}
+}
+
+void dropLists(register int from)
+{
+	for (; from <= 1; ++from) {
+		if (savedHandle[from]) {
+			freeHandle(savedHandle[from]);
+			savedHandle[from] = 0;
+			savedSize[from] = 0;
+		}
+	}
+	savedList = 0;
+}
+
+/* the place in the text for the editor window that opens now; without one TO stays as it is */
+void takeState(struct windowState *to)
+{
+	if (keptState) {
+		RTL_MEMMOVE(to, farAddress(keptState), sizeof(struct windowState));
+		keptState = 0;
+	}
 }

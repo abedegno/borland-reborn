@@ -21,7 +21,7 @@ static caption copyrightC19901991Title = { 5, 6, 28, copyrightC19901991Text };
 static caption borlandInternationalIncTitle = { 5, 8, 28, borlandInternationalIncText };
 static caption byMwDjLfTitle = { 5, 4, 29, byMwDjLfText };
 static caption bjPkJsPbTitle = { 5, 6, 28, bjPkJsPbText };
-static ownControl aboutOwn = { 0, letterAbout, 0, drawAbout, &byMwDjLfTitle };
+static ownControl aboutOwn = { 0, letterInAbout, 0, drawAbout, &byMwDjLfTitle };
 static button aboutOk = { { 14, 10, 0, HC_ABOUT_OK, hintOk }, okText, pressedOk };
 static control aboutControls[] = {
 	{ CK_TEXT, &borlandCppTitle },
@@ -64,7 +64,7 @@ static button transferHelp = { { 30, 10, 0, HC_TRANSFER_HELP, hintDialogHelp }, 
 static char programTitlesText[] = "Program ~Titles         ";
 static caption programTitlesTitle = { 1, 0, 0, programTitlesText };
 listBox programTitlesList = { { LIST_SHAPE(3, 2, 22, 10, WF_LIST), HC_PROGRAM_TITLES_LIST, hintProgramTitlesList,
-	  listTransfers, &programTitlesTitle, 0, 0, 0, 10 }, keyDeleteLine };
+	  listTransfers, &programTitlesTitle, 0, 0, 0, 10 }, keyDel };
 static control transferControls[] = {
 	{ CK_LIST, &programTitlesList },
 	{ CK_BUTTON, &transferOk },
@@ -180,13 +180,13 @@ static char retryText[] = " ~Retry ";
 /* ---- a message with two buttons */
 static char enterText[] = " Enter ";
 static char askEnterCancelText[] = " Cancel ";
-drawnControl askEnterDrawn = { drawMessage, 0 };
-static button askYesNoYes = { { 10, 6, 0, HC_YES, hintYes }, askYesNoYesText, pressedYes };
-static button askYesNoNo = { { 20, 6, 0, HC_NO, hintNo }, askYesNoNoText, pressedNo };
-static button askRetryRetry = { { 20, 6, 0, HC_RETRY, hintRetry }, retryText, pressedRetry };
-static button askOkEnter = { { 20, 6, 0, HC_ENTER, hintEnter }, enterText, pressedEnter };
-static button askYesNoCancel = { { 30, 6, 0, HC_CANCEL, hintCancel }, askEnterCancelText, pressedMsgCancel };
-static button askEnterCancel = { { 16, 6, 0, HC_CANCEL, hintCancel }, askEnterCancelText, pressedMsgCancel };
+drawnControl askEnterDrawn = { drawNoticeInDialog, 0 };
+static button askYesNoYes = { { 10, 6, 0, HC_YES, hintYes }, askYesNoYesText, pressedYesButton };
+static button askYesNoNo = { { 20, 6, 0, HC_NO, hintNo }, askYesNoNoText, pressedNoButton };
+static button askRetryRetry = { { 20, 6, 0, HC_RETRY, hintRetry }, retryText, pressedRetryButton };
+static button askOkEnter = { { 20, 6, 0, HC_ENTER, hintEnter }, enterText, pressedReturnButton };
+static button askYesNoCancel = { { 30, 6, 0, HC_CANCEL, hintCancel }, askEnterCancelText, pressedNeitherButton };
+static button askEnterCancel = { { 16, 6, 0, HC_CANCEL, hintCancel }, askEnterCancelText, pressedNeitherButton };
 static control askEnterControls[] = {
 	{ CK_DRAWN, &askEnterDrawn },
 	{ CK_BUTTON, &askEnterCancel }
@@ -249,7 +249,7 @@ dialog helpWindowDialog = { DIALOG_SHAPE(helpWindowWindowTitle, 66, 17),
 static char windowsText[] = "~Windows                              ";
 static caption windowsTitle = { 1, 0, 0, windowsText };
 listBox windowsList = { { LIST_SHAPE(3, 2, 36, 10, WF_LIST), HC_WINDOWS_LIST, hintWindowsList,
-	  listWindows, &windowsTitle }, keyDeleteLine };
+	  listWindows, &windowsTitle }, keyDel };
 static button windowListOk = { { 42, 3, 0, HC_OK, hintOk }, okText, pressedOk };
 static button windowListDelete = { { 42, 6, 0, HC_WINDOW_LIST_DELETE, hintWindowListDelete }, deleteText, pressedDeleteWindow };
 static button windowListCancel = { { 42, 9, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };

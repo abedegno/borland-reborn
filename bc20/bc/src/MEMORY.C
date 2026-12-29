@@ -22,11 +22,14 @@
 #include "KEYS.H"
 #include "MOUSE.H"
 #include "VIDEO.H"
+#include "SCREEN.H"
 #include "HEAPPOOL.H"
 #include "EDITOR.H"
 #include "IDEMEM.H"
 #include "IDEMAIN.H"
 #include "LOADPROG.H"
+#include "NOTICE.H"
+#include "USERSCR.H"
 
 #define SWAP_BLOCK	0x820		/* the mode bits of the blocks in savingRoom */
 #define TAG_IN_MEMORY	0x20
@@ -77,14 +80,6 @@ extern unsigned far HANDLER_TABLE[];
 extern void C0_INT_DISPATCH_HANDLER(void);			/* C0.ASM: goes on by the table */
 extern void cdecl C0_TERMINATE(int);
 
-/* the screens */
-extern unsigned char otherMode;				/* DS:A535 */
-extern int userScreenLost;				/* DS:2AB6 */
-extern void endScreen(void);				/* 0C25:0454 */
-extern void clearIdeScreen(void);			/* 0C25:0695 */
-extern void showIdeScreen(void);			/* 0C25:0787 */
-extern void showUserScreen(void);			/* 0C25:086D */
-extern void resetIdeScreen(int);			/* 0C25:09CA */
 
 /* texts, names, boxes */
 extern void showBox(char near *buttons, char far *text);	/* 0496:036B */
@@ -101,13 +96,8 @@ extern void far *runDebugger(int, long, int, int far *);	/* 11B2:0000 */
 extern unsigned stoppedSegment;				/* DS:1FCE */
 extern int programKept;					/* DS:921E */
 extern void closeFiles(void);				/* 11B7:001A */
-extern void closeEditorWindows(void);			/* 1190:059C */
 extern void reportStart(int result, char near *program);	/* 11C2:0000 */
 extern void restoreDebugger(void);			/* 11C2:04E8 */
-extern void cdecl showNotice(int, char far *, long);	/* 1254:06D8 */
-extern void showFatal(char far *, long);		/* 1254:005B */
-extern char far programTooBig[];			/* 12A6:03C3 */
-extern int closeWindowScreen(void);			/* 15B6:0272 */
 extern void endAll(void);			/* 12C5:098D */
 extern void saveDesktop(int, int);			/* 11A7:1A17 */
 extern char windowsOpen;				/* DS:2240 */
@@ -172,7 +162,7 @@ void restoreEmulatorVector(void)
 void leaveScreen(int toUserScreen)
 {
 	if (dualMonitor) {
-		_AX = otherMode;
+		_AX = ideScreen.mode;
 		VIDEO_CALL();
 	}
 	userScreenLost = 1;
@@ -180,15 +170,15 @@ void leaveScreen(int toUserScreen)
 	if (toUserScreen) {
 		showUserScreen();
 		restoreMouse(usersMouse);
-	} else if (startScreen.lastRow) {
-		_AX = startScreen.mode;
+	} else if (originalScreen.lastRow) {
+		_AX = originalScreen.mode;
 		VIDEO_CALL();
 		if (mouseThere) {
 			_AX = 0;
 			mouseCall();
 		}
 	}
-	endScreen();
+	dropPalettes();
 }
 
 void restoreSystem(void)
@@ -333,29 +323,29 @@ void initMemory(char far *program)
 void endIde(int code)
 {
 	char number[6];
-	int windows;
+	int pageTrouble;
 
 	if (!leaving) {
 		leaving = 1;
 		restoreDebugger();
-		windows = closeWindowScreen();
+		pageTrouble = takePageError();
 		catchDepth = -1;
-		if (code || windows) {
-			if (windows) {
+		if (code || pageTrouble) {
+			if (pageTrouble) {
 				endAll();
 				windowsOpen = 0;
 			}
 			clearIdeScreen();
 			showFatal(internalError, 0L);
 		}
-		if (windows || code) saveDesktop(1, 1);
+		if (pageTrouble || code) saveDesktop(1, 1);
 		leaveIde(1);
-		if (windows || code) {
+		if (pageTrouble || code) {
 			writeText(exitError);
 			numberText(code, number);
 			writeText(number);
 			writeText(windowError);
-			numberText(windows, number);
+			numberText(pageTrouble, number);
 			writeText(number);
 			writeText("\n");
 		}
@@ -461,7 +451,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 		}
 		if (!(flags & SAME_SCREEN)) {
 			if (dualMonitor) {
-				_AX = otherMode;
+				_AX = ideScreen.mode;
 				VIDEO_CALL();
 			} else {
 				if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) userScreenLost = 1;
@@ -511,13 +501,13 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 				if (now.adapter == userScreen.adapter) {
 					RTL_MEMMOVE(&userScreen, &now, sizeof(now));
 					if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED)
-						RTL_MEMMOVE(&startScreen, &userScreen, sizeof(now));
+						RTL_MEMMOVE(&originalScreen, &userScreen, sizeof(now));
 				}
 				resetIdeScreen(1);
 			} else {
 				showIdeScreen();
 				if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED)
-					RTL_MEMMOVE(&startScreen, &userScreen, sizeof(now));
+					RTL_MEMMOVE(&originalScreen, &userScreen, sizeof(now));
 			}
 		}
 		restoreMouse(savedMouse);
@@ -535,9 +525,9 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 	}
 	if (failed != -1) {
 		closeFiles();
-		closeEditorWindows();
+		refreshOutput();
 	} else if (result == -4 && DEBUG_PROGRAM_STATE == PROGRAM_LOADED)
-		showNotice(70, programTooBig, 0L);
+		showNoticeBox(NK_ERROR | NK_CANCEL, programTooBig, 0L);
 	else
 		reportStart(result, program);
 	return failed;

@@ -1,0 +1,66 @@
+/* IDETEXT.H: texts in the data segment, DS:0C12 to 1230. Only their data is known, not the name of their file */
+#ifndef IDETEXT_H
+#define IDETEXT_H
+
+/* endings of file names */
+extern char mapExtension[];		/* DS:0CD0 */
+extern char objectExtension[];		/* DS:0CD5 */
+extern char cppExtension[];		/* DS:0CDA */
+extern char exeExtension[];		/* DS:0CE4 */
+extern char libraryExtension[];		/* DS:0CE9 */
+extern char dllExtension[];		/* DS:0CEE */
+extern char definitionExtension[];	/* DS:0CF3 */
+extern char resourceExtension[];	/* DS:0CF8: ".RC", the source */
+extern char compiledResourceExtension[];	/* DS:0CFC: ".RES", what the resource compiler makes of it */
+
+extern char notEnoughMemory[];		/* DS:0D14 */
+
+/* in the window of a compile or a link */
+extern char kilobytes[];		/* DS:0F53: "K          " */
+extern char fromEditor[];		/* DS:0F5F: "EDITOR", an arrow */
+extern char breakHint[];		/* DS:0F69 */
+extern char mainFileTitle[];		/* DS:0F93 */
+extern char compiledFileTitle[];	/* DS:0F9E */
+extern char compileColumns[];		/* DS:0FA9: "Total    File" */
+extern char linesFrame[];		/* DS:0FB7: with a 0 in both columns, as the next two */
+extern char roomTitle[];		/* DS:0FD2 */
+extern char warningsFrame[];		/* DS:0FE5 */
+extern char errorsFrame[];		/* DS:0FFA */
+extern char pressAnyKey[];		/* DS:100D */
+extern char firstPass[];		/* DS:10BF: "PASS 1" */
+extern char secondPass[];		/* DS:10C6: "PASS 2" */
+extern char checkingFiles[];		/* DS:10CD */
+extern char thinking[];			/* DS:10E9 */
+extern char endedWell[];		/* DS:10F8 */
+extern char endedWithWarnings[];	/* DS:110C */
+extern char endedWithErrors[];		/* DS:1120 */
+extern char endedByFatal[];		/* DS:1134 */
+extern char endedBeforeLink[];		/* DS:1148 */
+extern char endedByBreak[];		/* DS:115C */
+extern char linkingTitle[];		/* DS:1170 */
+extern char bindingTitle[];		/* DS:117A */
+extern char implibTitle[];		/* DS:1184 */
+extern char exeFileTitle[];		/* DS:1190 */
+extern char linkingFile[];		/* DS:119B */
+extern char linkColumns[];		/* DS:11A6: "Total    Link" */
+extern char makingTitle[];		/* DS:11B4 */
+extern char isUpToDate[];		/* DS:11BD */
+
+/* in the dialog File|Get info */
+extern char directoryInfo[];		/* DS:1022 */
+extern char fileInfo[];			/* DS:1037 */
+extern char emsInfo[];			/* DS:104C */
+extern char extendedInfo[];		/* DS:106C */
+extern char linesInfo[];		/* DS:108C */
+extern char errorsInfo[];		/* DS:109D */
+extern char warningsInfo[];		/* DS:10AE */
+extern char noProgramInfo[];		/* DS:11CC */
+extern char runningInfo[];		/* DS:11DF */
+extern char terminatedInfo[];		/* DS:11F0 */
+extern char exitCodeInfo[];		/* DS:1204 */
+
+/* the start-up code and the libraries of a program */
+extern char startupLetters[];		/* DS:121A: "SSMCLH": the letter of each memory model */
+extern char startupName[];		/* DS:1221: "C0" */
+
+#endif

@@ -188,10 +188,10 @@ int far goSourceLine(void)
 		}
 	}
 	if (left) {
-		EDITOR_RECORD(window)->column = entry->column ? entry->column : 1;
-		EDITOR_RECORD(window)->line = entry->line ? entry->line : 1;
+		EDITOR_RECORD(window)->previous.column = entry->column ? entry->column : 1;
+		EDITOR_RECORD(window)->previous.line = entry->line ? entry->line : 1;
 	}
-	orderWindow(window, SHOW_PLACE);
+	CallEditor(window, ED_MOVE_TO_PREV_POS);
 	return 1;
 }
 
@@ -208,20 +208,20 @@ static void near trackBar(void)
 	if (!barActive || (lookUpMessage(currentLine), (int)(messageGroup == LINKING_GROUP)) || !CURRENT_FILE_NAME
 	 || !sameFile(WINDOW_FILE_NAME(window), FILE_OF_MESSAGE) && tracking == TRACK_CURRENT || !goSourceLine()) {
 		window = editorOnTop();
-		orderWindow(window, REDRAW_WINDOW);
-		orderWindow(window, REDRAW_CURSOR);
+		CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
+		CallEditor(window, ED_FULL_PAINT_SCREEN);
 	} else {
 		window = editorOnTop();
 		usePage(EDITOR_RECORD(window)->page);
-		orderWindow(window, REDRAW_WINDOW);
-		orderWindow(window, REDRAW_CURSOR);
+		CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
+		CallEditor(window, ED_FULL_PAINT_SCREEN);
 		frameEditor(window, 0);
 		mark = 'P';
 		colour = '*' | markColours[0] << 8;
-		paintMark(1, 0, &mark, colour);
+		writeWithOptions(1, 0, &mark, colour);
 		mark = 1;
 		colour = '*' | markColours[1] << 8;
-		paintMark(0, 0, &mark, colour);
+		writeWithOptions(0, 0, &mark, colour);
 		usePage(PAGE_OF(activeWindow));
 	}
 }
@@ -315,8 +315,8 @@ int far useMessages(void)
 				tracking = TRACK_ALL;
 				writeMessageAsText(currentLine);
 				if (goSourceLine()) {
-					orderWindow(editorOnTop(), REDRAW_WINDOW);
-					orderWindow(editorOnTop(), REDRAW_CURSOR);
+					CallEditor(editorOnTop(), ED_CENTER_FIX_SCREEN_POS);
+					CallEditor(editorOnTop(), ED_FULL_PAINT_SCREEN);
 					leaveToEditor = 1;
 				} else {
 					tracking = oldTracking;
@@ -367,7 +367,7 @@ char far * far formatOfMessage(int group, unsigned number)
 		STRING_APPEND(formatText, " %f %n: ");
 	} else if (group == LINKING_GROUP) {
 		if (!linkErrors) linkErrors = lastLinkerError();
-		table = OVR_ENSURE_IMAGE_LOADED(linkerMessages);
+		table = OVR_ENSURE_IMAGE_LOADED(MESSAGE_TABLE);
 		text = (char far *)((unsigned long)FP_SEG(table) << 16 | table[number]);
 		if ((int)number < linkErrors) STRING_COPY(formatText, "Linker Error: ");
 		else if ((int)number > linkErrors) STRING_COPY(formatText, "Linker Warning: ");

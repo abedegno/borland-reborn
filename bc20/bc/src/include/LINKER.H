@@ -15,7 +15,7 @@ extern int runLinker(void);		/* 157A */
 extern void linkerName(char far *to);
 extern int callLinker(void);
 /* ---- data and messages of the linker itself */
-extern unsigned far linkerMessages[];		/* 15B0:08CD: offsets of its messages, by number */
+extern unsigned far MESSAGE_TABLE[];		/* 15B0:08CD: offsets of its messages, by number */
 extern int lastLinkerError(void);		/* 157A:B5F2 */
 
 #endif

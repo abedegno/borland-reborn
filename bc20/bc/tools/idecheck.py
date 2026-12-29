@@ -2,7 +2,7 @@
 
     ../../.venv/bin/python tools/idecheck.py [--home MIRROR] [-u] [-q] [-n] [-d OFFSET|all] [FILE.C ...]
 
-With no file: all of src/, and ide-matched.txt must list exactly these files; then the names are checked too (tools/idenames.py).
+With no file: all of src/ and the linker in ../tlink/src/core, and ide-matched.txt must list exactly these files; then the names are checked too (tools/idenames.py).
 -u  writes new names to ide-symbols.tsv, places in _DATA and _BSS to ide-dgroup.tsv and the file to ide-matched.txt, when the file is equal
 -d  shows the difference of one function, or of all; -n compares the last build again; -q shows one line for a file
 --home  the sources and tables of a private mirror (tools/idemirror.py). -u then writes there.
@@ -15,6 +15,11 @@ A source begins with
 An .ASM file is checked by tools/ideasm.py, one with data in its code segment (`-zT` in its opts) by tools/idedata.py. Exit status 0: all equal."""
 from ideimage import *
 import contextlib, glob, importlib, io
+
+# sources that another program has too: the linker is TLINK's core, with IFDEF IDE
+OUTSIDE = [os.path.join('..', 'tlink', 'src', 'core', f) for f in ('TLINK.ASM', 'TLDATA.ASM')]
+# folders of src/ besides include/
+FOLDERS = ['', 'pages', 'editor']
 
 
 def special(path):
@@ -35,12 +40,13 @@ def main(a):
     if any(x[0] == '-' for x in a):
         sys.exit(__doc__)
     im = load(home=home); p = im.program
-    files = a or sorted(glob.glob(p.path('src', '*.C')) + glob.glob(p.path('src', '*.ASM')))
+    files = a or [f for d in FOLDERS for f in sorted(glob.glob(p.path('src', d, '*.C')) + glob.glob(p.path('src', d, '*.ASM')))] + [
+        os.path.join(os.path.dirname(TOOLS), f) for f in OUTSIDE]
     plain = [f for f in files if not special(f)]
     built = {} if nobuild or not plain else multiseg.build(p.config(), [os.path.abspath(f) for f in plain])
     good, bad, size = [], [], 0
     for f in files:
-        said = io.StringIO(); stem = p.config().stem(f)
+        said = io.StringIO(); im.checked = 0; stem = p.config().stem(f)
         with contextlib.redirect_stdout(said):
             if f not in plain:
                 ok = special(f).check(f, im, update)
@@ -49,6 +55,7 @@ def main(a):
                 print('\n'.join(messages))
                 ok = fine and multiseg.run(f, segments(f), show, True, False, im, update)
         n = sum(len(part(im, f)[0].code if '_' in t else im.segs[im.index(t)].code) for t in segments(f)) if ok else 0
+        n = im.checked if ok and im.checked else n              # a module that is only a part of its segment
         size += n; (good if ok else bad).append(os.path.basename(f))
         if ok and update:
             new = p.keep(stem)

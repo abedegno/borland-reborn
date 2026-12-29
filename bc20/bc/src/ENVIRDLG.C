@@ -32,7 +32,7 @@ static choice screenSizeChoices[] = {
 	{ { 3, 4, 0, HC_SCREEN_SIZE, hint4350Lines }, lines43Text, 1 }
 };
 static radioGroup screenSizeGroup = { &screenLines, 2, 2, screenSizeChoices, &screenSizeTitle };
-static drawnControl preferencesDrawn = { beginPreferences, screenSizeChoices };
+static drawnControl preferencesDrawn = { beginScreenPreferences, screenSizeChoices };
 static caption autoSaveTitle = { 25, 2, 0, autoSaveText };
 static checkBox preferencesBoxes[] = {
 	{ { 25, 3, 0, HC_EDITOR_FILES, hintEditorFiles }, editorFilesText,
@@ -71,7 +71,7 @@ static control preferencesControls[] = {
 
 static char shortPreferencesWindowTitle[] = " Preferences ";
 dialog preferencesDialog = { DIALOG_SHAPE(shortPreferencesWindowTitle, 49, 11),
-	&preferencesOk, 8, preferencesControls, donePreferences };
+	&preferencesOk, 8, preferencesControls, donePreferencesDialog };
 
 /* ---- a shorter form of it that no code uses */
 static checkBox shortPreferencesBoxes[] = {
@@ -87,7 +87,7 @@ static choice shortPreferencesScreenSizeChoices[] = {
 	{ { 3, 8, 0, HC_SCREEN_SIZE, hint4350Lines }, lines43Text, 1 }
 };
 static radioGroup shortPreferencesScreenSizeGroup = { &screenLines, 2, 2, shortPreferencesScreenSizeChoices, &shortPreferencesScreenSizeTitle };
-static drawnControl shortPreferencesDrawn = { beginPreferences, shortPreferencesScreenSizeChoices };
+static drawnControl shortPreferencesDrawn = { beginScreenPreferences, shortPreferencesScreenSizeChoices };
 static button shortPreferencesOk = { { 3, 10, 0, HC_OK, hintOk }, okText, pressedOk };
 static button shortPreferencesCancel = { { 15, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button shortPreferencesHelp = { { 27, 10, 0, HC_SHORT_PREFERENCES_HELP, hintDialogHelp }, helpText, pressedHelp };
@@ -101,7 +101,7 @@ static control shortPreferencesControls[] = {
 	{ CK_BUTTON, &shortPreferencesHelp }
 };
 dialog shortPreferencesDialog = { DIALOG_SHAPE(shortPreferencesWindowTitle, 36, 11),
-	&shortPreferencesOk, 7, shortPreferencesControls, donePreferences };
+	&shortPreferencesOk, 7, shortPreferencesControls, donePreferencesDialog };
 
 /* ---- Options|Environment|Editor */
 static char editorOptionsText[] = "Editor Options           ";
@@ -143,11 +143,11 @@ static inputField editorTabSizeField = { { 12, 13, 5, HC_TAB_SIZE, hintTabSize }
 	tabSizeText, 4, 0, checkTabSize, 0, &editorTabSizeTitle };
 static caption defaultExtensionTitle = { 3, 15, 0, defaultExtensionText };
 static inputField defaultExtensionField = { { 21, 15, 6, HC_DEFAULT_EXTENSION, hintDefaultExtension },
-	defaultExtension, 4, 0, checkExtension, IF_CAPITALS, &defaultExtensionTitle };
+	defaultExtension, 4, 0, checkDefaultExtension, IF_CAPITALS, &defaultExtensionTitle };
 static button editorOk = { { 30, 4, 0, HC_OK, hintOk }, okText, pressedOk };
 static button editorCancel = { { 30, 8, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button editorHelp = { { 30, 12, 0, HC_EDITOR_HELP, hintDialogHelp }, helpText, pressedHelp };
-static drawnControl editorDrawn = { beginEditorOptions, 0 };
+static drawnControl editorDrawn = { enterEditorOptions, 0 };
 static control editorControls[] = {
 	{ CK_DRAWN, &editorDrawn },
 	{ CK_CHECKS, &editorChecks },
@@ -160,7 +160,7 @@ static control editorControls[] = {
 
 static char editorWindowTitle[] = " Editor Options ";
 dialog editorDialog = { DIALOG_SHAPE(editorWindowTitle, 40, 16),
-	&editorOk, 7, editorControls, doneEditorOptions };
+	&editorOk, 7, editorControls, leaveEditOptions };
 
 /* ---- Options|Environment|Mouse */
 static char rightMouseButtonText[] = "Right Mouse Button";
@@ -187,7 +187,7 @@ static radioGroup rightMouseButtonGroup = { &rightButtonDoes, 2, 7, rightMouseBu
 static caption mouseDoubleClickTitle = { 2, 0, 0, mouseDoubleClickText };
 static listPane mouseDoubleClickList = { LIST_SHAPE(23, 2, 29, 1, WF_COLUMNS), HC_MOUSE_DOUBLE_CLICK_LIST, hintMouseDoubleClickList,
 	  0, &mouseDoubleClickTitle };
-static ownControl mouseOwn = { hitMouseSpeed, letterMouseSpeed, runMouseSpeed, drawMouseSpeed, &mouseDoubleClickList };
+static ownControl mouseOwn = { pressMouseSlider, letterMouseSpeed, enterMouseSpeed, drawMouseSpeed, &mouseDoubleClickList };
 static checkBox mouseBoxes[] = {
 	{ { 24, 6, 0, HC_REVERSE_MOUSE_BUTTONS, hintReverseMouseButtons }, reverseMouseButtonsText,
 	  &mouseReversed, 2, 1, 0, 0, 0, 0, 0 }
@@ -195,7 +195,7 @@ static checkBox mouseBoxes[] = {
 static button mouseOk = { { 18, 11, 0, HC_OK, hintOk }, okText, pressedOk };
 static button mouseCancel = { { 30, 11, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button mouseHelp = { { 42, 11, 0, HC_MOUSE_HELP, hintDialogHelp }, helpText, pressedHelp };
-static drawnControl mouseDrawn = { beginMouseOptions, 0 };
+static drawnControl mouseDrawn = { enterMouseOptions, 0 };
 static control mouseControls[] = {
 	{ CK_DRAWN, &mouseDrawn },
 	{ CK_RADIO, &rightMouseButtonGroup },
@@ -208,7 +208,7 @@ static control mouseControls[] = {
 
 static char mouseWindowTitle[] = " Mouse Options ";
 dialog mouseDialog = { DIALOG_SHAPE(mouseWindowTitle, 52, 12),
-	&mouseOk, 7, mouseControls, doneMouseOptions };
+	&mouseOk, 7, mouseControls, acceptMouseSettings };
 
 /* ---- Options|Save */
 static char saveOptionsEnvironmentText[] = "~Environment ";

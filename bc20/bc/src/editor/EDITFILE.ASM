@@ -1,0 +1,346 @@
+; /* target: ovr380 */
+; /* place: EDIT0_TEXT ovr380:06E5 */
+; /* opts: /ml /m3 */
+; EDITFILE.ASM: a text as if it were an open file: the compiler and the help read what is in the editor without
+; saving it. Each end of a line counts as two characters, CR and LF. One text can be open five times, one within
+; the other.
+
+	locals
+	include EDIT.INC
+
+	extrn	LoadEdit:far, LoadText:far
+
+FILE		struc			; filePlace and what is behind it, as outerFiles keeps it
+filePlaces	dd	?
+fileOffsets	dw	?
+fileLines	dw	?
+FILE		ends
+OUTER_FILES	equ	4
+
+unused1		equ	dword ptr [bp-4]	; not used
+seekLow		equ	word ptr [bp-2]	; the place that was reached
+seekHigh	equ	word ptr [bp-4]
+readTo		equ	word ptr [bp-2]
+readLeft	equ	word ptr [bp-4]
+readLength	equ	word ptr [bp-6]	; of the present line
+
+EDIT0_TEXT	segment	byte public 'CODE'
+	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+; the other modules of this segment
+	extrn	FindLine:far
+	public	CountLines, CountLinesCommand, FileClose, FileOpen, FileRead, FileSeek
+
+; AX = the number of lines, 0FFFFh when there are more
+CountTextLines	proc	near
+	mov	dx, textsEnd
+	mov	bx, offset texts
+	sub	ax, ax
+	jmp	@@begin
+@@next:
+	add	ax, [bx].textLines
+	jb	@@tooMany
+	add	bx, size TEXT
+@@begin:
+	cmp	bx, dx
+	jb	@@next
+	jmp	@@leave
+@@tooMany:
+	mov	ax, -1
+@@leave:
+	ret
+CountTextLines	endp
+
+; command: the text is an open file, at its begin. result -1: it is open five times
+FileOpen	proc	far
+	EDITPROC	4
+	cmp	fileLine, 0
+	je	@@begin
+	mov	cx, OUTER_FILES
+	mov	di, offset outerFiles
+@@next:
+	cmp	word ptr [di].filePlaces, 0	; free when it is at place 0: one that was only opened is lost
+	jne	@@taken
+	cmp	word ptr [di].filePlaces+2, 0
+	je	@@found
+@@taken:
+	add	di, size FILE
+	loop	@@next
+	mov	result, -1
+	jmp	@@leave
+@@found:
+	push	cx
+	push	ds
+	pop	es
+	mov	cx, size FILE / 2
+	mov	si, offset filePlace
+	cld
+	rep movsw
+	pop	cx
+@@begin:
+	sub	ax, ax
+	mov	word ptr filePlace, ax
+	mov	word ptr filePlace+2, ax
+	mov	fileOffset, ax
+	inc	ax
+	mov	fileLine, ax
+@@leave:
+	LEAVEPROC
+FileOpen	endp
+
+; command: closes it; the one that was open before goes on
+FileClose	proc	far
+	EDITPROC	4
+	cmp	fileLine, 0
+	je	@@leave
+	mov	cx, OUTER_FILES
+	mov	si, offset outerFiles + (OUTER_FILES-1)*size FILE
+@@next:
+	cmp	[si].fileLines, 0
+	jne	@@found
+	sub	si, size FILE
+	loop	@@next
+	push	ds
+	pop	es
+	sub	ax, ax
+	mov	cx, size FILE / 2
+	mov	di, offset filePlace
+	cld
+	rep stosw
+	jmp	@@leave
+@@found:
+	push	ds
+	pop	es
+	mov	di, offset filePlace
+	mov	cx, size FILE / 2
+	cld
+	rep movsw
+; and its place in the list is free; SI is behind it
+	sub	ax, ax
+	mov	cx, size FILE
+	mov	di, si
+	sub	di, cx
+	shr	cx, 1
+	cld
+	rep stosw
+@@leave:
+	LEAVEPROC
+FileClose	endp
+
+; command: argument = a long, and from where: 0 the begin, 1 the present place, 2 the end
+FileSeek	proc	far
+	EDITPROC	4
+	cmp	fileLine, 0
+	jne	@@open
+	jmp	@@leave
+@@open:
+	cmp	argument+4, 1
+	je	@@relative
+	jl	@@fromBegin
+	mov	ax, -1
+	mov	dx, 7fffh
+	jmp	@@absolute
+@@fromBegin:
+	mov	ax, argument
+	mov	dx, argument+2
+@@absolute:
+	mov	word ptr filePlace, ax
+	mov	word ptr filePlace+2, dx
+	sub	ax, ax
+	mov	fileOffset, ax
+	mov	seekLow, ax
+	mov	seekHigh, ax
+	inc	ax
+	mov	fileLine, ax
+	jmp	@@search
+@@relative:
+	mov	ax, word ptr filePlace
+	mov	dx, word ptr filePlace+2
+	mov	seekLow, ax
+	mov	seekHigh, dx
+	add	ax, argument
+	adc	dx, argument+2
+	mov	word ptr filePlace, ax
+	mov	word ptr filePlace+2, dx
+@@search:
+	mov	ax, seekHigh
+	cmp	ax, word ptr filePlace+2
+	jg	@@store
+	jl	@@next
+	mov	ax, seekLow
+	cmp	ax, word ptr filePlace
+	jae	@@store
+; AX = characters from the present place to the next line
+@@next:
+	mov	ax, fileLine
+	call	FindLine
+	call	LoadText
+	jb	@@failed
+	cmp	dx, bx
+	je	@@behind
+	mov	ax, es:[bx].lineLength
+	inc	ax
+	inc	ax
+	sub	ax, fileOffset
+	sub	dx, dx
+	mov	fileOffset, dx
+	add	ax, seekLow
+	adc	dx, seekHigh
+	cmp	dx, word ptr filePlace+2	; a long; the comparison is without sign
+	jb	@@following
+	ja	@@inside
+	cmp	ax, word ptr filePlace
+	ja	@@inside
+	je	@@atEnd
+@@following:
+	mov	seekLow, ax
+	mov	seekHigh, dx
+	inc	fileLine
+	jmp	@@next
+@@inside:
+	mov	ax, word ptr filePlace
+	sub	ax, seekLow
+	mov	fileOffset, ax
+	add	seekLow, ax
+; a relative place backwards ends here, with fileLine and fileOffset as they were
+@@store:
+	jmp	@@set
+@@atEnd:
+	mov	seekLow, ax
+	mov	seekHigh, dx
+	inc	fileLine
+	jmp	@@setPlace
+@@failed:
+	sub	ax, ax
+	mov	fileOffset, ax
+	mov	seekLow, ax
+	mov	seekHigh, ax
+	inc	ax
+	mov	fileLine, ax
+	jmp	@@set
+@@behind:
+	mov	fileOffset, 0
+	call	CountTextLines
+	inc	ax
+	mov	fileLine, ax
+@@set:
+	mov	ax, seekLow
+	mov	dx, seekHigh
+@@setPlace:
+	mov	word ptr filePlace, ax
+	mov	word ptr filePlace+2, dx
+@@leave:
+	LEAVEPROC
+FileSeek	endp
+
+; command: argument = the word of a segment, the offset there, and the size. result = how many bytes it read
+FileRead	proc	far
+	EDITPROC	8
+	cmp	fileLine, 0
+	jne	@@open
+	mov	result, -1
+	jmp	@@leave
+@@open:
+	mov	ax, argument+6
+	mov	readLeft, ax
+	mov	ax, argument+4
+	mov	readTo, ax
+@@next:
+	mov	cx, readLeft
+	jcxz	@@jumpDone
+	jmp	@@line
+@@jumpDone:
+	jmp	@@done
+@@jumpEnd:
+	jmp	@@end
+@@line:
+	mov	ax, fileLine
+	push	cx
+	call	FindLine
+	call	LoadText
+	pop	cx
+	jb	@@jumpEnd
+	cmp	dx, bx
+	je	@@jumpEnd
+	lea	si, [bx].lineText
+	add	si, fileOffset
+	mov	ax, es:[bx].lineLength
+	mov	readLength, ax
+	mov	dx, es
+	les	di, dword ptr argument
+	mov	es, es:[di]
+	mov	di, readTo
+	sub	ax, fileOffset
+	jbe	@@lineEnd
+	cmp	cx, ax
+	jbe	@@fits
+	mov	cx, ax
+@@fits:
+	sub	readLeft, cx
+	add	fileOffset, cx
+	push	ds
+	mov	ds, dx
+	cld
+	shr	cx, 1
+	rep movsw
+	rcl	cx, 1
+	rep movsb
+	pop	ds
+; the line is out: its end comes, a CR and then an LF, of which fileOffset says what was read
+@@lineEnd:
+	mov	cx, readLeft
+	jcxz	@@end
+	call	CountTextLines
+	cmp	ax, fileLine
+	jbe	@@end
+	mov	ax, fileOffset
+	cmp	ax, readLength
+	je	@@return
+	dec	ax
+	cmp	ax, readLength
+	je	@@feed
+	jmp	@@nextLine
+@@return:
+	mov	al, 13
+	inc	fileOffset
+	stosb
+	loop	@@feed
+	jmp	@@done
+@@feed:
+	mov	al, 10
+	stosb
+	dec	cx
+@@nextLine:
+	inc	fileLine
+	mov	fileOffset, 0
+	mov	readLeft, cx
+	mov	readTo, di
+	jmp	@@next
+@@done:
+	mov	readLeft, cx
+@@end:
+	mov	ax, argument+6
+	sub	ax, readLeft
+	mov	result, ax
+	add	word ptr filePlace, ax
+	adc	word ptr filePlace+2, 0
+@@leave:
+	LEAVEPROC
+FileRead	endp
+
+; CountTextLines for other modules
+CountLines	proc	far
+	EDITPROC
+	call	CountTextLines
+	LEAVEPROC
+CountLines	endp
+
+; the same as a command
+CountLinesCommand	proc	far
+	EDITPROC
+	call	CountTextLines
+	mov	result, ax
+	LEAVEPROC
+CountLinesCommand	endp
+
+EDIT0_TEXT	ends
+	end
