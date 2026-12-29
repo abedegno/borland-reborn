@@ -53,6 +53,11 @@ struct CV_TYPE {
 };
 
 #define FIRST_CV_TYPE	0x200		/* the lower numbers are the types that are built in */
+/* bits of a type that is built in: a pointer to it */
+#define CV_POINTER	0x60
+#define CV_NEAR_POINTER	0x20
+#define CV_FAR_POINTER	0x40
+#define CV_HUGE_POINTER	0x60
 
 #define LF_BITFIELD	0x5C
 #define LF_TYPEDEF	0x5D

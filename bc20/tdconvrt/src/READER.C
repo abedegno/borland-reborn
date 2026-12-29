@@ -51,6 +51,7 @@ long typeAddress(long base, register int number)
 
 /* The two next are for sort(). The segments are put in the order of their addresses. */
 
+/* for sort(): by address, with a and b the numbers of two segments */
 static int far pascal compareSegments(register int a, register int b)
 {
 	long difference;
@@ -69,6 +70,7 @@ static int far pascal compareSegments(register int a, register int b)
 	return 1;
 }
 
+/* for sort() */
 static void far pascal swapSegments(register int a, register int b)
 {
 	struct SEGMENT first;
@@ -206,6 +208,8 @@ static int near pascal countValues(long base, register unsigned number)
 	return 0;
 }
 
+/* adds what a module's types become to symbols, types and members: a typedef is a symbol, the others are
+   types. Names go to addName() */
 static void near pascal countTypeRecords(long at, unsigned length, register int *symbols, register int *types,
 	int *members, struct LIST *list)
 {
@@ -288,6 +292,7 @@ static void near pascal countTypeRecords(long at, unsigned length, register int 
 	}
 }
 
+/* the types of all modules */
 static void near countTypes(void)
 {
 	register int i;
@@ -400,6 +405,7 @@ static int near pascal countSymbols(long at, unsigned length, register struct LI
 	return scopes;
 }
 
+/* the symbols and scopes of all modules. Their scopes go into their segments in the temporary file */
 static void near countScopes(void)
 {
 	register int i;
@@ -489,6 +495,7 @@ static void near countModules(void)
 	header.correlations = header.files = files;
 }
 
+/* the public symbols of a module */
 static void near countPublics(long at, unsigned length, struct LIST *list)
 {
 	register unsigned done;
@@ -498,7 +505,7 @@ static void near countPublics(long at, unsigned length, struct LIST *list)
 	done = 0;
 	while (done < length) {
 		cachedRead(inFile, at, &public, sizeof public);
-		addName(readName(public.nameLength, at + 7));
+		addName(readName(public.nameLength, at + sizeof public - 1));
 		countRecord(list, public.segment);
 		done += size = public.nameLength + sizeof public - 1;
 		at += size;
@@ -521,6 +528,7 @@ void countGlobals(void)
 	header.symbols = header.globals = totalOf(list);
 }
 
+/* counts everything, and then has it converted */
 static void near countAll(void)
 {
 	initHeader();

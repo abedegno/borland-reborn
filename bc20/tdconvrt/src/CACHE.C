@@ -12,6 +12,7 @@
 #define BLOCK_SIZE	512
 #define BLOCK_SHIFT	9
 #define FEWEST		4		/* giveUpBlock() leaves so many blocks */
+#define FEWEST_PARAGRAPHS	0x100		/* with less memory the program does not start */
 #define KEEP_FREE	0x40		/* paragraphs that initCache() does not use */
 
 struct BLOCK {
@@ -30,6 +31,7 @@ struct BLOCK {
 struct BLOCK far *first = 0;
 char transfer[BLOCK_SIZE];		/* DOS reads and writes here */
 
+/* makes a block the first in the list, as the last one used */
 static void near pascal toFront(struct BLOCK far *block)
 {
 	struct BLOCK far *b;
@@ -73,6 +75,7 @@ struct BLOCK far *findBlock(register int file, register int number)
 	return 0;
 }
 
+/* n more empty blocks, or as many as there is memory for */
 static void near pascal addBlocks(register unsigned n)
 {
 	struct BLOCK far *b;
@@ -99,6 +102,7 @@ void endCache(void)
 	}
 }
 
+/* writes what is changed of a file, and forgets its blocks */
 void flushFile(register int file)
 {
 	struct BLOCK far *b;
@@ -159,6 +163,7 @@ void cachedRead(int file, unsigned long offset, void *to, register int n)
 	}
 }
 
+/* n is at most the size of a block, so that no more than two are touched */
 void cachedWrite(int file, long offset, void *from, register int n)
 {
 	register int left;
@@ -184,7 +189,8 @@ void initCache(void)
 {
 	register unsigned size;		/* in paragraphs */
 
-	if ((size = allocmem(0xFFFF, 0)) > 0x100)
+	/* so much cannot be had: DOS returns the size of the largest free block */
+	if ((size = allocmem(0xFFFF, 0)) > FEWEST_PARAGRAPHS)
 		addBlocks((size - KEEP_FREE) >> (BLOCK_SHIFT - 4));
 	else
 		fatal(noFarMemory);

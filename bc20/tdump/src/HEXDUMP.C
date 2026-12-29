@@ -15,6 +15,7 @@ char emptyLine[] =
 int hexPairs[256];		/* the two digits of each byte, the first one in the low half */
 char lineText[76];
 
+/* the two digits of each byte, as one word */
 void makeHexPairs(void)
 {
 	int i;
@@ -23,6 +24,7 @@ void makeHexPairs(void)
 		hexPairs[i] = hexDigits[i & 15] << 8 | hexDigits[i >> 4];
 }
 
+/* writes the lines itself, not through out(): that is faster */
 void dumpHex(FILE *f, FILE *to)
 {
 	long offset;

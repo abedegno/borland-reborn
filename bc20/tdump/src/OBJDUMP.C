@@ -7,9 +7,67 @@
 #include <stdio.h>
 #include <string.h>
 #include "TDUMP.H"
+#include "DEBUGTAB.H"
+#include "OBJREC.H"
 
 #define WORD(p)		(*(unsigned *)(p))
 #define LONG(p)		(*(long *)(p))
+/* the classes of a COMENT record */
+#define COM_TRANSLATOR	0x00
+#define COM_OLD_LIBRARY	0x81
+#define COM_DOS_VERSION	0x9C
+#define COM_COMPILER	0x9D		/* the processor and the memory model */
+#define COM_DOSSEG	0x9E		/* forced order of the segments */
+#define COM_LIBRARY	0x9F
+#define COM_DLL		0xA0		/* an import or an export */
+#define COM_EXTENSIONS	0xA1
+#define COM_PASS_TWO	0xA2		/* the linker's first pass need not read on */
+#define COM_EXTERN_TYPE	0xE0		/* from here on Borland's, for the debugger */
+#define COM_PUBLIC_TYPE	0xE1
+#define COM_MEMBERS	0xE2
+#define COM_TYPE	0xE3
+#define COM_ENUM	0xE4
+#define COM_SCOPE	0xE5
+#define COM_LOCALS	0xE6
+#define COM_SCOPE_END	0xE7
+#define COM_SOURCE	0xE8
+#define COM_DEPENDENCY	0xE9
+#define COM_PARAMETERS	0xEA		/* the language and the memory model */
+#define COM_EXTERN_MATCH	0xEB
+#define COM_PUBLIC_MATCH	0xEC
+#define COM_CLASS	0xED		/* a C++ class, or overloaded names */
+#define COM_LONG_SCOPE	0xF5		/* the same with offsets of 32 bits */
+#define COM_LONG_LOCALS	0xF6
+#define COM_LONG_SCOPE_END	0xF7
+#define COM_MEMBER_FUNCTION	0xF8
+
+/* the leaves of a TYPDEF record. A leaf below 80h is a number itself. CodeView's have other numbers. */
+#define LEAF_NIL		0x80
+#define LEAF_WORD		0x81
+#define LEAF_STRING		0x82
+#define LEAF_INDEX		0x83
+#define LEAF_24BITS		0x84
+#define LEAF_REPEAT		0x85
+#define LEAF_SIGNED_CHAR	0x86
+#define LEAF_SIGNED_INT		0x87
+#define LEAF_SIGNED_LONG	0x88
+
+/* the kind of a COMDEF's variable; other numbers are Borland's virtual ones, and are a segment */
+#define COMDEF_FAR		0x61
+#define COMDEF_NEAR		0x62
+
+#define IN_EXTERNAL		0x4000	/* an index from here on is an external name's, not a segment's */
+#define PARENT_VIRTUAL		0x8000	/* in a parent's number: a virtual base class */
+
+/* the first byte of a fixup's data */
+#define FRAME_THREAD		0x80	/* the frame is a thread's */
+#define TARGET_THREAD		8	/* and so is the target */
+#define NO_DISPLACEMENT		4	/* no offset follows */
+#define BY_EXTERNAL		2	/* the method of a frame or target: an external name */
+
+/* an index takes one more byte when it is larger than 7Fh */
+#define SECOND_BYTE(index)	(index > 0x7F ? 1 : 0)
+
 /* bug: no index is checked, so a file with more writes past the end of the tables */
 #define ENTRIES		500
 #define SEGMENTS	50
@@ -45,6 +103,8 @@ unsigned long leafNumber(unsigned char **pp);
 unsigned getIndex(unsigned char **pp);
 char *segmentName(int i);
 
+/* prints each record that is wanted. In a library, the numbers of names and segments start again with each
+   module */
 void dumpObj(FILE *f)
 {
 	unsigned bufferSize;
@@ -100,7 +160,7 @@ void dumpObj(FILE *f)
 		p = buffer;
 		end = p + count;
 		switch (type) {
-		case 0x7A:
+		case REC_BLKDEF:
 			out("BLKDEF");
 			text = baseText(&p);
 			out("\2%s", text);
@@ -125,10 +185,10 @@ void dumpObj(FILE *f)
 			} else
 				outChar('\n');
 			break;
-		case 0x7C:
+		case REC_BLKEND:
 			out("BLKEND\n");
 			break;
-		case 0xB0:
+		case REC_COMDEF:
 			out("COMDEF\n");
 			while (p < end) {
 				name = getName(&p);
@@ -140,9 +200,9 @@ void dumpObj(FILE *f)
 					out("\2Type: %02X", index);
 				number = *p;
 				p++;
-				if (number != 0x61) {
+				if (number != COMDEF_FAR) {
 					size = leafNumber(&p);
-					if (number == 0x62)
+					if (number == COMDEF_NEAR)
 						out("\2NEAR");
 					else
 						out("\2virtual(%s)", tableOfLnames[segmentNames[number]]);
@@ -154,17 +214,17 @@ void dumpObj(FILE *f)
 				}
 			}
 			break;
-		case 0x88:
+		case REC_COMENT:
 			dumpComment(buffer, count);
 			break;
-		case 0x7E:
+		case REC_DEBSYM:
 			out("DEBSYM  Length: %04X\n", count);
 			dumpBytes(buffer, count);
 			break;
-		case 0x78:
+		case REC_ENDREC:
 			out("ENDREC  End of %s\n", *p ? "Block" : "Overlay");
 			break;
-		case 0x8C:
+		case REC_EXTDEF:
 			i = 0;
 			while (p < end) {
 				name = getName(&p);
@@ -176,15 +236,15 @@ void dumpObj(FILE *f)
 				externNumber++;
 			}
 			break;
-		case 0x9C:
-		case 0x9D:
-			if (type == 0x9D)
+		case REC_FIXUPP:
+		case REC_FIXU32:
+			if (type == REC_FIXU32)
 				out("FIXU32\n");
 			else
 				out("FIXUPP\n");
 			dumpFixups(buffer, count);
 			break;
-		case 0x9A:
+		case REC_GRPDEF:
 			i = getIndex(&p);
 			out("GRPDEF  Group: %s\n", tableOfLnames[i]);
 			while (p < end) {
@@ -194,57 +254,57 @@ void dumpObj(FILE *f)
 				out("\4Segment: %-15s\n", tableOfLnames[n]);
 			}
 			break;
-		case 0xA0:
-		case 0xA1:
+		case REC_LEDATA:
+		case REC_LEDA32:
 			n = getIndex(&p);
-			if (type == 0xA1) {
+			if (type == REC_LEDA32) {
 				out("LEDA32");
-				count -= (n > 0x7F ? 1 : 0) + 5;
+				count -= SECOND_BYTE(n) + 5;
 			} else {
 				out("LEDATA");
-				count -= (n > 0x7F ? 1 : 0) + 3;
+				count -= SECOND_BYTE(n) + 3;
 			}
 			out("  Segment: %-15s", segmentName(n));
-			if (type == 0xA1) {
+			if (type == REC_LEDA32) {
 				out("  Offset: %08lX  Length: %04X\n", LONG(p), count);
-				dumpBytes(buffer + (n > 0x7F ? 1 : 0) + 5, count);
+				dumpBytes(buffer + SECOND_BYTE(n) + 5, count);
 			} else {
 				out("  Offset: %04X  Length: %04X\n", WORD(p), count);
-				dumpBytes(buffer + (n > 0x7F ? 1 : 0) + 3, count);
+				dumpBytes(buffer + SECOND_BYTE(n) + 3, count);
 			}
 			break;
-		case 0x82:
+		case REC_LHEADR:
 			lines = (unsigned *)p;
 			out("LHEADR  Module Count: %4d.", *lines++);
 			out("\2Names @ Block: %4d.", *lines++);
 			out("\2Offset: %4d.\n", *lines);
 			break;
-		case 0xAA:
+		case REC_LIBDIC:
 			out("LIBDIC  Length: %04X\n", count);
 			dumpBytes(buffer, count);
 			break;
-		case 0xA4:
+		case REC_LIBHED:
 			out("LIBHED  Length: %04X\n", count);
 			dumpBytes(buffer, count);
 			break;
-		case 0xA8:
+		case REC_LIBLOC:
 			out("LIBLOC  Length: %04X\n", count);
 			dumpBytes(buffer, count);
 			break;
-		case 0xA6:
+		case REC_LIBNAM:
 			out("LIBNAM  Length: %04X\n", count);
 			dumpBytes(buffer, count);
 			break;
-		case 0xA2:
-		case 0xA3:
-			if (type == 0xA3)
+		case REC_LIDATA:
+		case REC_LIDA32:
+			if (type == REC_LIDA32)
 				out("LIDA32");
 			else
 				out("LIDATA");
 			n = getIndex(&p);
-			count -= (n > 0x7F ? 1 : 0) + 3;
+			count -= SECOND_BYTE(n) + 3;
 			out("  Segment: %-15s", segmentName(n));
-			if (type == 0xA3) {
+			if (type == REC_LIDA32) {
 				out("Offset: %08lX\n", LONG(p));
 				iterated32(p + 4, 0);
 			} else {
@@ -252,9 +312,9 @@ void dumpObj(FILE *f)
 				iterated(p + 2, 0);
 			}
 			break;
-		case 0x94:
-		case 0x95:
-			if (type == 0x95)
+		case REC_LINNUM:
+		case REC_LINN32:
+			if (type == REC_LINN32)
 				out("LINN32%s\n", baseText(&p));
 			else
 				out("LINNUM%s\n", baseText(&p));
@@ -262,7 +322,7 @@ void dumpObj(FILE *f)
 			i = 0;
 			count = (count - 2) / 4;	/* bug: 6 for type 95h */
 			while (count--) {
-				if (type == 0x95) {
+				if (type == REC_LINN32) {
 					/* bug: takes the offset for a pointer to it, and a record of 6
 					   bytes for one of 8 */
 					out("\4%4d:%08lXh", lines[0], *(long *)lines[1]);
@@ -277,7 +337,7 @@ void dumpObj(FILE *f)
 			}
 			outChar('\n');
 			break;
-		case 0x96:
+		case REC_LNAMES:
 			out("LNAMES\n");
 			while (p < end) {
 				text = pascalString(p);
@@ -287,7 +347,7 @@ void dumpObj(FILE *f)
 				p += strlen(text) + 1;
 			}
 			break;
-		case 0x92:
+		case REC_LOCSYM:
 			out("LOCSYM  %s\n", baseText(&p));
 			while (p < end) {
 				out("\4Name: %-20s", getName(&p));
@@ -296,9 +356,9 @@ void dumpObj(FILE *f)
 				out("\2Type: %02x\n", getIndex(&p));
 			}
 			break;
-		case 0x8A:
-		case 0x8B:
-			if (type == 0x8B)
+		case REC_MODEND:
+		case REC_MODE32:
+			if (type == REC_MODE32)
 				out("MODE32  ");
 			else
 				out("MODEND  ");
@@ -313,7 +373,7 @@ void dumpObj(FILE *f)
 					outChar('\n');
 				} else {
 					nameIndex = WORD(p);
-					if (type == 0x8B)
+					if (type == REC_MODE32)
 						out("Starting Address: %04X:%08lX\n", nameIndex, LONG(p + 2));
 					else
 						out("Starting Address: %04X:%04X\n", nameIndex, WORD(p + 2));
@@ -329,7 +389,7 @@ void dumpObj(FILE *f)
 				externNumber = nameNumber = segmentNumber = typeNumber = 1;
 			}
 			break;
-		case 0xF0:
+		case REC_MSLIBR:
 			library = 1;
 			pageSize = count + 4;
 			pageMask = count + 3;
@@ -341,33 +401,33 @@ void dumpObj(FILE *f)
 				out("\4Library Page size is %d bytes.\n", pageSize);
 			outChar('\n');
 			break;
-		case 0xF1:
+		case REC_MSLEND:
 			out("MSLEND\n");
 			if (library)
 				return;
 			break;
-		case 0x76:
+		case REC_OVLDEF:
 			out("OVLDEF  Length: %04X\n", count);
 			dumpBytes(buffer, count);
 			break;
-		case 0x84:
+		case REC_PEDATA:
 			out("PEDATA  Frame: %04X", WORD(p));
 			p += 2;
 			out("  Offset: %02X\n", *p++);
 			dumpBytes(p, count - 3);
 			break;
-		case 0x86:
+		case REC_PIDATA:
 			out("PIDATA  Frame: %04X", WORD(p));
 			p += 2;
 			out("  Offset: %02X\n", *p++);
 			iterated(p, 0);
 			break;
-		case 0xB6:
+		case REC_LPUBDF:
 			out("LPUBDF");
 			goto publics;
-		case 0x90:
-		case 0x91:
-			if (type == 0x91)
+		case REC_PUBDEF:
+		case REC_PUBD32:
+			if (type == REC_PUBD32)
 				out("PUBD32");
 			else
 				out("PUBDEF");
@@ -378,7 +438,7 @@ void dumpObj(FILE *f)
 				if (i)
 					out("\7PUBDEF");
 				name = getName(&p);
-				if (type == 0x91) {
+				if (type == REC_PUBD32) {
 					offset32 = LONG(p);
 					p += 4;
 				} else {
@@ -387,7 +447,7 @@ void dumpObj(FILE *f)
 				}
 				index = getIndex(&p);
 				out("\2%-20s  %s:", name, text);
-				if (type == 0x91)
+				if (type == REC_PUBD32)
 					out("%08lX", offset32);
 				else
 					out("%04X", offset);
@@ -397,33 +457,33 @@ void dumpObj(FILE *f)
 				i = 1;
 			}
 			break;
-		case 0x72:
+		case REC_REDATA:
 			out("REDATA  %s", baseText(&p));
 			out("\2Offset: %s\n", WORD(p));	/* bug: a number is meant */
 			p += 2;
 			dumpBytes(p, end - p);
 			break;
-		case 0x70:
+		case REC_REGINT:
 			out("REGINT  Length: %04X\n", count);
 			dumpBytes(buffer, count);
 			break;
-		case 0x6E:
+		case REC_RHEADR:
 			out("RHEADR  Length: %04X\n", count);
 			dumpBytes(buffer, count);
 			break;
-		case 0x74:
+		case REC_RIDATA:
 			out("RIDATA  %s", baseText(&p));
 			out("Offset: %04X\n", WORD(p));
 			iterated(p + 2, 0);
 			break;
-		case 0x98:
-		case 0x99:
+		case REC_SEGDEF:
+		case REC_SEGD32:
 			align = *p >> 5 & 7;
 			n = *p >> 2 & 7;
 			i = *p >> 1 & 1;
 			use32 = *p & 1;
 			p++;
-			if (type == 0x99) {
+			if (type == REC_SEGD32) {
 				size32 = LONG(p);
 				p += 4;
 			} else {
@@ -431,7 +491,7 @@ void dumpObj(FILE *f)
 				p += 2;
 			}
 			nameIndex = getIndex(&p);
-			if (type == 0x99)
+			if (type == REC_SEGD32)
 				out("SEGD32");
 			else
 				out("SEGDEF");
@@ -449,7 +509,7 @@ void dumpObj(FILE *f)
 			text = tableOfLnames[n];
 			if (*text && text != none)
 				out(" Overlay: '%s'\t", text);
-			if (type == 0x99)
+			if (type == REC_SEGD32)
 				out(" %s %08lx\n", align ? "Length:" : "At:    ",
 					i ? 0x10000L : size32);
 			else
@@ -458,10 +518,10 @@ void dumpObj(FILE *f)
 			segmentNames[segmentNumber] = nameIndex;
 			segmentNumber++;
 			break;
-		case 0x80:
+		case REC_THEADR:
 			out("THEADR  %s\n", pascalString(p));
 			break;
-		case 0x8E:
+		case REC_TYPDEF:
 			out("TYPDEF %-2d: ", typeNumber++);
 			text = pascalString(p);
 			p += strlen(text) + 1;
@@ -476,39 +536,39 @@ void dumpObj(FILE *f)
 					out("\4%s: %04X\n", numericLeaf, *p++);
 				else
 					switch (*p++) {
-					case 0x80:
+					case LEAF_NIL:
 						out("\4NIL Leaf\n");
 						break;
-					case 0x81:
+					case LEAF_WORD:
 						out("\4%s: %04X\n", numericLeaf, WORD(p));
 						p += 2;
 						break;
-					case 0x82:
+					case LEAF_STRING:
 						text = pascalString(p);
 						out("\4String Leaf:  %s\n", text);
 						p += strlen(text) + 1;
 						break;
-					case 0x83:
+					case LEAF_INDEX:
 						out("\4Index Leaf:   %04X\n", WORD(p));
 						p += 2;
 						break;
-					case 0x84:
+					case LEAF_24BITS:
 						n = *p;
 						p++;
 						out("\4%s: %02X%04X\n", numericLeaf, n, WORD(p));
 						p += 2;
 						break;
-					case 0x85:
+					case LEAF_REPEAT:
 						out("\4Repeat Leaf:\n");
 						break;
-					case 0x86:
+					case LEAF_SIGNED_CHAR:
 						out("\4Signed %s: %d.\n", numericLeaf, *p++);
 						break;
-					case 0x87:
+					case LEAF_SIGNED_INT:
 						out("\4Signed %s: %d.\n", numericLeaf, WORD(p));
 						p += 2;
 						break;
-					case 0x88:
+					case LEAF_SIGNED_LONG:
 						out("\4Signed %s: %ld\n", numericLeaf, LONG(p));
 						p += 4;
 						break;
@@ -550,6 +610,7 @@ char *getName(unsigned char **pp)
 	return quoted;
 }
 
+/* a COMENT record; p is at its two bytes of flags and class */
 void dumpComment(unsigned char *p, int length)
 {
 	unsigned char class;
@@ -571,30 +632,30 @@ void dumpComment(unsigned char *p, int length)
 		return;
 	}
 	switch (class) {
-	case 0x00:
+	case COM_TRANSLATOR:
 		dumpBytes(p, length);
 		break;
-	case 0x81:
+	case COM_OLD_LIBRARY:
 		p[length] = 0;
 		out("\4Default Library: %s\n", p);
 		break;
-	case 0x9C:
+	case COM_DOS_VERSION:
 		out("\4DOS Version: %d\n", WORD(p));
 		break;
-	case 0x9D:
+	case COM_COMPILER:
 		out("\4Compiler Options -\n");
 		n = (*p - '0') * 100 + 86;
 		out("\6Code Generation: 80%d Processor\n", n);
 		out("\6Memory Model:    %c\n", p[1]);
 		break;
-	case 0x9E:
+	case COM_DOSSEG:
 		out("\4Forced Segment Ordering Flag.\n");
 		break;
-	case 0x9F:
+	case COM_LIBRARY:
 		p[length] = 0;
 		out("\4Default Library: '%s'\n", p);
 		break;
-	case 0xA0:
+	case COM_DLL:
 		out("\4Dynamic Link ");
 		kind = *p;
 		if (kind == 1) {
@@ -622,49 +683,49 @@ void dumpComment(unsigned char *p, int length)
 				out("\6Name Index:  %04x\n", WORD(p));
 		}
 		break;
-	case 0xA1:
+	case COM_EXTENSIONS:
 		out("\4Object Module Extensions Present.\n");
 		break;
-	case 0xA2:
+	case COM_PASS_TWO:
 		out("\4Linker - Pass Two Marker.\n");
 		break;
-	case 0xE0:
+	case COM_EXTERN_TYPE:
 		out("\4External Symbol Type Index: %02X\n", *p);
 		break;
-	case 0xE1:
+	case COM_PUBLIC_TYPE:
 		out("\4Public Symbol Type: %02X", *p++);
 		if (*p & 8)
 			out("\4Function Return Offset: %02X bytes", (*p >> 4) * 2);
 		outChar('\n');
 		break;
-	case 0xE2:
+	case COM_MEMBERS:
 		out("\4Struct Member Record\n");
 		while (p < end) {
 			flags = *p++;
-			if (flags == 0x40 || flags == 0xC0) {
+			if (flags == M_SPECIAL || flags == (M_LAST | M_SPECIAL)) {
 				out("\6New Offset: %06lx", LONG(p));
 				p += 4;
 			} else {
-				if ((flags & 0x60) == 0x60)
+				if ((flags & (M_SPECIAL | M_STATIC)) == (M_SPECIAL | M_STATIC))
 					out("\6Static data member:    ");
-				else if ((flags & 0x50) == 0x50)
+				else if ((flags & (M_SPECIAL | M_STATIC_FUNCTION)) == (M_SPECIAL | M_STATIC_FUNCTION))
 					out("\6Static member func:    ");
-				else if ((flags & 0x48) == 0x48) {
-					if (flags & 4)
+				else if ((flags & (M_SPECIAL | M_FUNCTION)) == (M_SPECIAL | M_FUNCTION)) {
+					if (flags & M_VIRTUAL)
 						out("\6Virtual ");
 					else
 						out("\6        ");
-					switch (flags & 3) {
+					switch (flags & M_KIND) {
 					case 0:
 						out("Member  Function:\t");
 						break;
-					case 1:
+					case M_DESTRUCTOR:
 						out("Destructor:\t");
 						break;
-					case 2:
+					case M_CONSTRUCTOR:
 						out("Constructor:\t");
 						break;
-					case 3:
+					case M_CONVERSION:
 						out("Conversion:\t");
 						break;
 					}
@@ -673,13 +734,13 @@ void dumpComment(unsigned char *p, int length)
 				out("%-15s", pascalString(p));
 				p += *p + 1;
 				out("\2Type: %02X", getIndex(&p));
-				if (flags & 0x3F && !(flags & 0x40))
-					out("\2BitField Width: %2d.", flags & 0x3F);
+				if (flags & M_BITS && !(flags & M_SPECIAL))
+					out("\2BitField Width: %2d.", flags & M_BITS);
 			}
 			outChar('\n');
 		}
 		break;
-	case 0xE3:
+	case COM_TYPE:
 		out("\4Type Definition\n");
 		out("\6Index: %2X", getIndex(&p));
 		if (*p)
@@ -688,7 +749,7 @@ void dumpComment(unsigned char *p, int length)
 		out("\2Size: %-3d", WORD(p));
 		out("\2TID: %02X\n", p[2]);
 		break;
-	case 0xE4:
+	case COM_ENUM:
 		out("\4ENUM Member List\n");
 		while (p < end) {
 			flags = *p++;
@@ -700,7 +761,7 @@ void dumpComment(unsigned char *p, int length)
 				out("\6End of ENUM List.\n");
 		}
 		break;
-	case 0xE5: {
+	case COM_SCOPE: {
 		int segment, offset;
 
 		segment = getIndex(&p);
@@ -708,7 +769,7 @@ void dumpComment(unsigned char *p, int length)
 		out("\4Begin Scope   Segment: %04x  Offset: %04X\n", segment, offset);
 		break;
 	}
-	case 0xE6:
+	case COM_LOCALS:
 		out("\4Local Definitions\n");
 		while (p < end) {
 			out("\6Name: %-20s", pascalString(p));
@@ -717,27 +778,27 @@ void dumpComment(unsigned char *p, int length)
 			n = *p++;
 			out("\2Class: %3d", n & 7);
 			switch (n & 7) {
-			case 0:
-			case 1:
+			case STATIC:
+			case ABSOLUTE:
 				out("\2Index: %04X", WORD(p));
 				p += 2;
 				out("\2Word: %04X", WORD(p));
 				p += 2;
 				break;
-			case 2:
-			case 3:
+			case AUTO:
+			case PASCAL_VAR:
 				out("\2BP: %04X", WORD(p));
 				p += 2;
 				break;
-			case 4:
+			case REGISTER:
 				out("\2Reg: %02X", *p++);
 				break;
-			case 5:
+			case CONSTANT:
 				out("\2Value: %06ld", LONG(p));
 				p += 4;
 				break;
-			case 6:
-			case 7:
+			case TYPEDEF:
+			case TAG:
 				break;
 			default:
 				out("\2Word: %04X", WORD(p));
@@ -746,10 +807,10 @@ void dumpComment(unsigned char *p, int length)
 			outChar('\n');
 		}
 		break;
-	case 0xE7:
+	case COM_SCOPE_END:
 		out("\4End of scope - Offset: %04X\n", WORD(p));
 		break;
-	case 0xE8:
+	case COM_SOURCE:
 		n = *p++;
 		if (n)
 			out("\4Source File %d: [continued]\n", n);
@@ -760,7 +821,7 @@ void dumpComment(unsigned char *p, int length)
 				timeText((struct ftime *)p));
 		}
 		break;
-	case 0xE9:
+	case COM_DEPENDENCY:
 		if (length) {
 			text = pascalString(p + 4);
 			out("\4Dependency File: %-20s  %s\n", text,
@@ -768,13 +829,13 @@ void dumpComment(unsigned char *p, int length)
 		} else
 			out("\4End of Dependency List\n");
 		break;
-	case 0xEA:
+	case COM_PARAMETERS:
 		out("\4Compiler Parameters\n");
 		out("\6Source Language:     %s\n", languages[*p]);
 		out("\6Leading Underscores: %s\n", yesNo(p[1] & 8));
 		out("\6Memory Model:        %s\n", memoryModels[p[1] & 7]);
 		break;
-	case 0xEB:
+	case COM_EXTERN_MATCH:
 		out("\4Extern Symbol Matched type\n");
 		out("\6Name: %-20s  Type:", pascalString(p));
 		p += *p + 1;
@@ -782,7 +843,7 @@ void dumpComment(unsigned char *p, int length)
 			out(" %02X", *p++);
 		outChar('\n');
 		break;
-	case 0xEC:
+	case COM_PUBLIC_MATCH:
 		out("\4Public Symbol Matched Type\n");
 		out("\6Name: %-20s  Type:", pascalString(p));
 		p += *p + 1;
@@ -790,7 +851,7 @@ void dumpComment(unsigned char *p, int length)
 			out(" %02X", *p++);
 		outChar('\n');
 		break;
-	case 0xED:
+	case COM_CLASS:
 		if (*p++ == 0) {
 			int count;
 
@@ -804,7 +865,7 @@ void dumpComment(unsigned char *p, int length)
 			while (count--) {
 				parent = WORD(p);
 				p += 2;
-				out(" %-5u %s\n", parent & 0x7FFF, parent & 0x8000 ? "(Virtual)" : "");
+				out(" %-5u %s\n", parent & ~PARENT_VIRTUAL, parent & PARENT_VIRTUAL ? "(Virtual)" : "");
 			}
 		} else {
 			int count;
@@ -820,18 +881,18 @@ void dumpComment(unsigned char *p, int length)
 			}
 		}
 		break;
-	case 0xF5:
+	case COM_LONG_SCOPE:
 		out("\4Begin Long Scope  Index: %d  Offset: %08lx\n", *p, LONG(p + 1));
 		break;
-	case 0xF6:
+	case COM_LONG_LOCALS:
 		out("\4Large Offset Local Def\n");
 		dumpBytes(p, length);
 		break;
-	case 0xF7:
+	case COM_LONG_SCOPE_END:
 		out("\4Large End of scope\n");
 		dumpBytes(p, length);
 		break;
-	case 0xF8:
+	case COM_MEMBER_FUNCTION:
 		out("\4Member function\n");
 		out("\6Name: %-20s\n", pascalString(p));
 		p += *p + 1;
@@ -841,12 +902,13 @@ void dumpComment(unsigned char *p, int length)
 	}
 }
 
+/* says so when the bytes of a record do not add up to 0. A library's first and last record are not checked */
 void checkSum(int type, int length, unsigned char *p)
 {
 	unsigned char sum;
 
 	sum = 0;
-	if (!checkCrc || type == 0xF1 || type == 0xF0)
+	if (!checkCrc || type == REC_MSLEND || type == REC_MSLIBR)
 		return;
 	_DX = length;
 	sum += _DH;
@@ -919,6 +981,7 @@ void iterated(unsigned char *p, int indent)
 	}
 }
 
+/* the same with a count of 32 bits. The blocks inside are taken for those of iterated() */
 void iterated32(unsigned char *p, int indent)
 {
 	unsigned char *data;
@@ -955,6 +1018,7 @@ struct THREAD {
 	unsigned isFixup:1;
 };
 
+/* each fixup, and each thread, which is a frame or target that later fixups use by its number */
 void dumpFixups(unsigned char *p, int length)
 {
 	struct THREAD *start;
@@ -983,10 +1047,10 @@ void dumpFixups(unsigned char *p, int length)
 				start->number);
 			p++;
 			offset = getIndex(&p);
-			if (offset >= 0x4000) {
+			if (offset >= IN_EXTERNAL) {
 				out("V");
-				offset -= 0x4000;
-				start->method = 2;
+				offset -= IN_EXTERNAL;
+				start->method = BY_EXTERNAL;
 			}
 			out(targets[start->method], offset);
 		}
@@ -1009,15 +1073,15 @@ int fixupDatum(unsigned char *p)
 	target = flags & 3;
 	frame = (flags & 0x70) >> 4;
 	out("\2Frame: ");
-	if (flags & 0x80)
+	if (flags & FRAME_THREAD)
 		out(thread, frame);
 	else {
 		if (frame < 4)
 			index = getIndex(&p);
-		if (index >= 0x4000) {
+		if (index >= IN_EXTERNAL) {
 			out("V");
-			index -= 0x4000;
-			frame = 2;
+			index -= IN_EXTERNAL;
+			frame = BY_EXTERNAL;
 		}
 		out(frames[frame], index);
 	}
@@ -1026,18 +1090,18 @@ int fixupDatum(unsigned char *p)
 	if (index < 10)
 		outChar(' ');
 	out("Target: ");
-	if (flags & 8)
+	if (flags & TARGET_THREAD)
 		out(thread, target);
 	else {
 		index = getIndex(&p);
-		if (index >= 0x4000) {
+		if (index >= IN_EXTERNAL) {
 			out("V");
-			index -= 0x4000;
-			target = 2;
+			index -= IN_EXTERNAL;
+			target = BY_EXTERNAL;
 		}
 		out(targets[target], index);
 	}
-	if (!(flags & 4)) {
+	if (!(flags & NO_DISPLACEMENT)) {
 		out(", %04Xh", WORD(p));
 		p += 2;
 	}
@@ -1053,21 +1117,21 @@ unsigned long leafNumber(unsigned char **pp)
 
 	p = *pp;
 	leaf = *p++;
-	if (leaf < 0x81) {
+	if (leaf < LEAF_WORD) {
 		n = leaf;
 		*pp = p;
 		return n;
-	} else if (leaf == 0x81) {
+	} else if (leaf == LEAF_WORD) {
 		n = WORD(p);
 		*pp = p + 2;
 		return n;
-	} else if (leaf == 0x84) {
+	} else if (leaf == LEAF_24BITS) {
 		n = WORD(p);
 		p += 2;
 		n += (long)*p++ << 16;
 		*pp = p;
 		return n;
-	} else if (leaf == 0x88) {
+	} else if (leaf == LEAF_SIGNED_LONG) {
 		n = LONG(p);
 		*pp = p + 4;
 		return n;
@@ -1091,9 +1155,10 @@ unsigned getIndex(unsigned char **pp)
 	return i;
 }
 
+/* the name of a segment, or of the external name that data is for */
 char *segmentName(int i)
 {
-	if (i >= 0x4000)
-		return externNamesTable[i - 0x4000];
+	if (i >= IN_EXTERNAL)
+		return externNamesTable[i - IN_EXTERNAL];
 	return tableOfLnames[segmentNames[i]];
 }

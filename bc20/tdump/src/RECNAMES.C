@@ -5,11 +5,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "TDUMP.H"
+#include "OBJREC.H"
 
 #define FIRST_TYPE	0x60		/* the object records have types from 60h to 0FFh */
 #define TYPES		160
 
-/* whether to show the records of each type; not the LNAMES, 96h */
+/* whether to show the records of each type; not the LNAMES */
 char wantedRecords[TYPES] = {
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,	/* 60 */
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,	/* 70 */
@@ -28,18 +29,19 @@ struct {
 	char *name;
 	char type;
 } recordNames[] = {
-	{ "BLKDEF", 0x7A }, { "BLKEND", 0x7C }, { "COMDEF", 0xB0 }, { "LPUBDF", 0xB6 },
-	{ "COMENT", 0x88 }, { "DEBSYM", 0x7E }, { "ENDREC", 0x78 }, { "EXTDEF", 0x8C },
-	{ "FIXUPP", 0x9C }, { "GRPDEF", 0x9A }, { "LEDATA", 0xA0 }, { "LHEADR", 0x82 },
-	{ "LIBDIC", 0xAA }, { "LIBHED", 0xA4 }, { "LIBLOC", 0xA8 }, { "LIBNAM", 0xA6 },
-	{ "LIDATA", 0xA2 }, { "LINNUM", 0x94 }, { "LNAMES", 0x96 }, { "LOCSYM", 0x92 },
-	{ "MODEND", 0x8A }, { "MSLEND", 0xF1 }, { "MSLIBR", 0xF0 }, { "OVLDEF", 0x76 },
-	{ "PEDATA", 0x84 }, { "PIDATA", 0x86 }, { "PUBDEF", 0x90 }, { "REDATA", 0x72 },
-	{ "REGINT", 0x70 }, { "RHEADR", 0x6E }, { "RIDATA", 0x74 }, { "SEGDEF", 0x98 },
-	{ "THEADR", 0x80 }, { "TYPDEF", 0x8E }
+	{ "BLKDEF", REC_BLKDEF }, { "BLKEND", REC_BLKEND }, { "COMDEF", REC_COMDEF }, { "LPUBDF", REC_LPUBDF },
+	{ "COMENT", REC_COMENT }, { "DEBSYM", REC_DEBSYM }, { "ENDREC", REC_ENDREC }, { "EXTDEF", REC_EXTDEF },
+	{ "FIXUPP", REC_FIXUPP }, { "GRPDEF", REC_GRPDEF }, { "LEDATA", REC_LEDATA }, { "LHEADR", REC_LHEADR },
+	{ "LIBDIC", REC_LIBDIC }, { "LIBHED", REC_LIBHED }, { "LIBLOC", REC_LIBLOC }, { "LIBNAM", REC_LIBNAM },
+	{ "LIDATA", REC_LIDATA }, { "LINNUM", REC_LINNUM }, { "LNAMES", REC_LNAMES }, { "LOCSYM", REC_LOCSYM },
+	{ "MODEND", REC_MODEND }, { "MSLEND", REC_MSLEND }, { "MSLIBR", REC_MSLIBR }, { "OVLDEF", REC_OVLDEF },
+	{ "PEDATA", REC_PEDATA }, { "PIDATA", REC_PIDATA }, { "PUBDEF", REC_PUBDEF }, { "REDATA", REC_REDATA },
+	{ "REGINT", REC_REGINT }, { "RHEADR", REC_RHEADR }, { "RIDATA", REC_RIDATA }, { "SEGDEF", REC_SEGDEF },
+	{ "THEADR", REC_THEADR }, { "TYPDEF", REC_TYPDEF }
 };
 #define NAMES		(sizeof recordNames / sizeof recordNames[0])
 
+/* shows the records with this name or not; 0 when no record has it */
 int setRecordFilter(char *name, int wanted)
 {
 	int i;
@@ -55,11 +57,13 @@ int setRecordFilter(char *name, int wanted)
 	return 0;
 }
 
+/* whether records of this type are shown */
 int recordWanted(unsigned char type)
 {
 	return wantedRecords[type - FIRST_TYPE];
 }
 
+/* the same for all types */
 void setAllRecords(int wanted)
 {
 	int i;

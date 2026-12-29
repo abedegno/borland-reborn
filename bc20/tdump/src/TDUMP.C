@@ -55,6 +55,8 @@ char nameBuffer[128];
 
 long parseNumber(char *s);
 
+/* the options, and then what fits the option or the extension of the file; anything else is shown in
+   hexadecimal */
 int main(int argc, char **argv)
 {
 	int needInput;
@@ -182,7 +184,7 @@ int main(int argc, char **argv)
 	else if (!strcmp(".TDS", p)) {
 		fread(&magic, 1, sizeof magic, inFile);
 		fseek(inFile, 0, SEEK_SET);
-		if (magic == 0x52FB)
+		if (magic == DEBUG_MAGIC)
 			dumpDebugInfo(inFile, 0);
 		else {
 			dumpHex(inFile, outputFile);
@@ -195,6 +197,7 @@ int main(int argc, char **argv)
 	return 0;
 }
 
+/* as printf(); ends the program */
 void fatal(char *format, ...)
 {
 	va_list args;
@@ -206,12 +209,14 @@ void fatal(char *format, ...)
 	exit(100);
 }
 
+/* ends the program when p is NULL. what is the thing that was loaded */
 void checkMemory(void *p, char *what)
 {
 	if (p == NULL)
 		fatal("Out of memory loading %s.", what);
 }
 
+/* as printf() to the output file. Control characters below a line end, at the start, are so many spaces each */
 void out(char *format, ...)
 {
 	va_list args;
@@ -236,6 +241,7 @@ void outChar(char c)
 		putc(c, outputFile);
 }
 
+/* for the list */
 char *yesNo(int flag)
 {
 	return flag ? yes : no;
@@ -263,6 +269,7 @@ char *pascalString(unsigned char *p)
 	return nameBuffer;
 }
 
+/* the time of a file. It changes the hour in *t to that of a clock with 12 */
 char *timeText(struct ftime *t)
 {
 	struct ftime *f;
@@ -277,6 +284,7 @@ char *timeText(struct ftime *t)
 	return timeBuffer;
 }
 
+/* 16 bytes a line, and the characters behind them */
 void dumpBytes(unsigned char *p, int count)
 {
 	int offset;
@@ -305,11 +313,13 @@ void dumpBytes(unsigned char *p, int count)
 	}
 }
 
+/* a line with a label and a number, in hexadecimal and decimal */
 void outWord(char *label, unsigned value)
 {
 	out("%-50s  %04Xh  (%6u. )\n", label, value, value);
 }
 
+/* the same for a long */
 void outLong(char *label, unsigned long value)
 {
 	out("%-48s  %06lXh  (%6lu. )\n", label, value, value);

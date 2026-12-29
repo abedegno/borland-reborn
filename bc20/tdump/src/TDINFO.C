@@ -15,6 +15,7 @@
 #define VIRTUAL			0x8000		/* in struct SYMBOL's segment, and for a parent */
 #define BY_NUMBER		0x4000		/* in an import's segment */
 #define NESTED			0x40		/* in a function's convention */
+#define NO_FUNCTION		0xFFFF		/* in a scope */
 #define CHUNK			0xFFF0L		/* the most to read at once */
 
 #define LONG(type)		((struct LONG_TYPE huge *)(type))
@@ -41,16 +42,19 @@ char *typeNames[] = {
 	"-- Unknown type 3B --", "-- Unknown type 3C --", "-- Unknown type 3D --",
 	"Global Handle", "Local Handle"
 };
-enum {
-	SIGNED_CHAR = 4, SIGNED_INT, SIGNED_LONG,
-	UNSIGNED_CHAR = 8, UNSIGNED_INT, UNSIGNED_LONG,
-	STRUCT = 30, UNION, LARGE_STRUCT, LARGE_UNION, ENUM, FUNCTION, PASCAL_ENUM = 41
+enum {						/* the same types; those that the program must know */
+	PASCAL_STRING = 3, SIGNED_CHAR, SIGNED_INT, SIGNED_LONG, SIGNED_QUAD,
+	UNSIGNED_CHAR, UNSIGNED_INT, UNSIGNED_LONG, UNSIGNED_QUAD, PASCAL_CHAR,
+	COBOL_BCD = 20, NEAR_POINTER, FAR_POINTER, SEGMENT_POINTER, NEAR386, FAR386,
+	C_ARRAY, LARGE_ARRAY, PASCAL_ARRAY,
+	STRUCT = 30, UNION, LARGE_STRUCT, LARGE_UNION, ENUM, FUNCTION, PASCAL_ENUM = 41,
+	PROTOTYPE = 44, SPECIAL_FUNCTION, HANDLE_POINTER = 48, MEMBER_POINTER = 51,
+	NEAR_REFERENCE, FAR_REFERENCE, LAST_TYPE = 63
 };
-char *classes[] = {
+char *classes[] = {		/* by STATIC... */
 	"static ", "absolute ", "auto ", "Pascal var ", "register ", "Pascal const ", "typedef ",
 	"tag "
 };
-enum { STATIC, ABSOLUTE, AUTO, PASCAL_VAR, REGISTER, CONSTANT, TYPEDEF, TAG };
 char *segmentRegisters[] = { "-", "_ES", "_CS", "_SS", "_DS", "_FS", "_GS" };
 char *conventions[] = {
 	"near C", "near PASCAL", "-- unused lang 2 --", "interrupt",
@@ -179,6 +183,8 @@ void loadNames(FILE *f, int windows)
 	fseek(f, position, SEEK_SET);
 }
 
+/* prints the header, which is at the file's place now, and then the tables. windows: 8 bytes of LINK's come
+   after the names */
 void dumpDebugInfo(FILE *f, int windows)
 {
 	long position;
@@ -303,7 +309,7 @@ void outVirtual(struct SYMBOL huge *symbol, int kind)
 
 	strcpy(module, nameOf(symbol->offset));
 	if (symbol->segment & BY_NUMBER)
-		itoa(symbol->segment & 0x3FFF, entry, 10);
+		itoa(symbol->segment & ~(VIRTUAL | BY_NUMBER), entry, 10);
 	else
 		strcpy(entry, nameOf(symbol->name));
 	sprintf(text, "%s.%s", module, entry);
@@ -526,8 +532,8 @@ void dumpRaw(void)
 		heading("Parent", headerRest.parents, parentTableAt);
 		parent = parentArray;
 		for (i = 0; i < headerRest.parents; i++, parent++)
-			out("\2Parent #%2d [%04d] %s %s\n", i + 1, *parent & 0x7FFF,
-				nameOf(classesArray[(int)(*parent & 0x7FFF) - 1].name),
+			out("\2Parent #%2d [%04d] %s %s\n", i + 1, *parent & ~VIRTUAL,
+				nameOf(classesArray[(int)(*parent & ~VIRTUAL) - 1].name),
 				*parent & VIRTUAL ? "(Virtual)" : "");
 		outChar('\n');
 		farfree(parentArray);
@@ -707,7 +713,7 @@ void dumpFormatted(void)
 					outChar('\n');
 					out("\6Parent Scope:  %u\t", scope->parent);
 					if (scope->function)
-						if (scope->function == 0xFFFF)
+						if (scope->function == NO_FUNCTION)
 							out("Parent Function: None");
 						else
 							out("Parent Function:  %s",
@@ -755,7 +761,7 @@ void dumpFormatted(void)
 				for (parent = 0; parent < class->parentCount; parent++)
 					out(parent < (unsigned)class->parentCount - 1 ? "%s, " : "%s",
 						nameOf(classesArray[parentArray[class->parents + parent - 1] - 1
-							& 0x7FFF].name));
+							& ~VIRTUAL].name));
 			}
 			outChar('\n');
 			member = &memberArray[class->members - 1];
@@ -766,21 +772,21 @@ void dumpFormatted(void)
 				isMember = 1;
 				info = *(unsigned char huge *)member;
 				out("\4");
-				if (info != 0x40) {
-					if (info & 0x20)
+				if (info != M_SPECIAL) {
+					if (info & M_STATIC)
 						out("Static ");
-					else if (info & 0x10)
+					else if (info & M_STATIC_FUNCTION)
 						out("Static method/function ");
-					if ((info & 3) == 3)
+					if ((info & M_KIND) == M_CONVERSION)
 						out("Conversion ");
-					else if (info & 1)
+					else if (info & M_DESTRUCTOR)
 						out("Destructor ");
-					else if (info & 2)
+					else if (info & M_CONSTRUCTOR)
 						out("Constructor ");
-					if (info & 8)
+					if (info & M_FUNCTION)
 						out("method/function ");
 				}
-				if (info == 0x40) {	/* bug: 0C0h, the last one, is taken for a member */
+				if (info == M_SPECIAL) {	/* bug: 0C0h, the last one, is taken for a member */
 					isMember = 0;
 					out("New Offset %02lX\n", ((struct NEW_OFFSET huge *)member)->offset);
 				}
@@ -796,13 +802,14 @@ void dumpFormatted(void)
 	}
 }
 
+/* prints a type, and the types that it points to or returns */
 void outType(struct TYPE huge *type)
 {
 	struct TYPE huge *element;
 	int id;
 
 	id = type->id;
-	if (id > 63) {
+	if (id > LAST_TYPE) {
 		out("Bad Type ID");
 		return;
 	}
@@ -810,56 +817,56 @@ void outType(struct TYPE huge *type)
 	if (type->name)
 		out(" '%s' ", nameOf(type->name));
 	switch (id) {
-	case 3:
+	case PASCAL_STRING:
 		out("max %d ", type->u.info);
 		break;
-	case 4:
+	case SIGNED_CHAR:
 		if (LONG(type)->low == -128 && LONG(type)->high == 127)
 			break;
 		out("Range <%ld,%lu>  Parent %d", LONG(type)->low, LONG(type)->high, type->to);
 		break;
-	case 5:
+	case SIGNED_INT:
 		if (LONG(type)->low == -32768L && LONG(type)->high == 32767)
 			break;
 		out("Range <%ld,%lu>  Parent %d", LONG(type)->low, LONG(type)->high, type->to);
 		break;
-	case 6:
+	case SIGNED_LONG:
 		if (LONG(type)->low == 0x80000000L && LONG(type)->high == 0x7FFFFFFFL)
 			break;
 		out("Range <%ld,%lu>  Parent %d", LONG(type)->low, LONG(type)->high, type->to);
 		break;
-	case 8:
+	case UNSIGNED_CHAR:
 		if (LONG(type)->low == 0 && LONG(type)->high == 0xFF)
 			break;
 		out("Range <%ld,%lu>  Parent %d", LONG(type)->low, LONG(type)->high, type->to);
 		break;
-	case 9:
+	case UNSIGNED_INT:
 		if (LONG(type)->low == 0 && LONG(type)->high == 0xFFFFL)
 			break;
 		out("Range <%ld,%lu>  Parent %d", LONG(type)->low, LONG(type)->high, type->to);
 		break;
-	case 10:
+	case UNSIGNED_LONG:
 		if (LONG(type)->low == 0 && LONG(type)->high == 0xFFFFFFFFL)
 			break;
 		out("Range <%ld,%lu>  Parent %d", LONG(type)->low, LONG(type)->high, type->to);
 		break;
-	case 12:
+	case PASCAL_CHAR:
 		if (LONG(type)->low == 0 && LONG(type)->high == 0xFF)
 			break;
 		out("Range <%ld,%lu>  Parent %d", LONG(type)->low, LONG(type)->high, type->to);
 		break;
-	case 20:
+	case COBOL_BCD:
 		out("%d.%d", type->size * 2 - 1, type->u.info);
 		break;
-	case 21:
-	case 24:
-	case 52:
+	case NEAR_POINTER:
+	case NEAR386:
+	case NEAR_REFERENCE:
 		out("%s ", segmentRegisters[type->u.info]);
 		outType(&typesList[type->to - 1]);
 		break;
-	case 22:
-	case 25:
-	case 53:
+	case FAR_POINTER:
+	case FAR386:
+	case FAR_REFERENCE:
 		if (&typesList[type->to - 1] == type) {
 			out(" Recursive type definition!");
 			break;
@@ -868,11 +875,11 @@ void outType(struct TYPE huge *type)
 			out("huge ");
 		outType(&typesList[type->to - 1]);
 		break;
-	case 23:
+	case SEGMENT_POINTER:
 		outChar(' ');
 		outType(&typesList[type->to - 1]);
 		break;
-	case 26:
+	case C_ARRAY:
 		element = &typesList[type->to] - 1;
 		if (element->size)
 			out("[%u] ", type->size / element->size);
@@ -880,7 +887,7 @@ void outType(struct TYPE huge *type)
 			out("[??] ");
 		outType(&typesList[type->to - 1]);
 		break;
-	case 35:
+	case FUNCTION:
 		if (type->u.function.convention & NESTED)
 			out("nested ");
 		out("%s ", conventions[type->u.function.convention & ~NESTED]);
@@ -892,7 +899,7 @@ void outType(struct TYPE huge *type)
 		else
 			outType(&typesList[type->to - 1]);
 		break;
-	case 45:
+	case SPECIAL_FUNCTION:
 		out(" %s ", conventions[type->u.info]);
 		/* bug: a field of 4 bits never has these */
 		if (MEMBER_FUNCTION(type)->kind & 0x10)
@@ -904,7 +911,7 @@ void outType(struct TYPE huge *type)
 		out("returns ");
 		outType(&typesList[type->to - 1]);
 		break;
-	case 51:
+	case MEMBER_POINTER:
 		out(" to ");
 		outType(&typesList[type->to - 1]);
 		break;
@@ -915,29 +922,30 @@ void outType(struct TYPE huge *type)
 int isTwoRecords(int id)
 {
 	switch (id) {
-	case 4:
-	case 5:
-	case 6:
-	case 7:
-	case 8:
-	case 9:
-	case 10:
-	case 11:
-	case 12:
-	case 27:
-	case 28:
-	case 32:
-	case 33:
-	case 34:
-	case 41:
-	case 44:
-	case 45:
-	case 48:
+	case SIGNED_CHAR:
+	case SIGNED_INT:
+	case SIGNED_LONG:
+	case SIGNED_QUAD:
+	case UNSIGNED_CHAR:
+	case UNSIGNED_INT:
+	case UNSIGNED_LONG:
+	case UNSIGNED_QUAD:
+	case PASCAL_CHAR:
+	case LARGE_ARRAY:
+	case PASCAL_ARRAY:
+	case LARGE_STRUCT:
+	case LARGE_UNION:
+	case ENUM:
+	case PASCAL_ENUM:
+	case PROTOTYPE:
+	case SPECIAL_FUNCTION:
+	case HANDLE_POINTER:
 		return 1;
 	}
 	return 0;
 }
 
+/* the line above a table */
 void heading(char *name, int count, long at)
 {
 	char title[40];
@@ -946,6 +954,7 @@ void heading(char *name, int count, long at)
 	out("\n%-30s %5d. Entries (%04X)  File Base: 0%lXh\n\n", title, count, count, at);
 }
 
+/* a name as the user knows it. The next call may write over it */
 char *nameOf(int index)
 {
 	int i;
@@ -963,7 +972,8 @@ char *nameOf(int index)
 	return startOfNames[i];
 }
 
-/* prints a symbol's type; returns the type's id */
+/* prints a symbol's type; returns the type's id.
+   bug: without a type the result is not set. */
 int outSymbolType(struct SYMBOL huge *symbol)
 {
 	struct TYPE huge *type;
@@ -975,6 +985,7 @@ int outSymbolType(struct SYMBOL huge *symbol)
 			out(classes[symbol->class]);
 		id = type->id;
 		outType(type);
+		/* bug: meant to be id. This is the number of the type, so only type 35 gets it. */
 		if (symbol->hasReturn && symbol->type == FUNCTION)
 			out("\2RET Offset: [BP+%d]", symbol->returnWords * 2);
 	} else

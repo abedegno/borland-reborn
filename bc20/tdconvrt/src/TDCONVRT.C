@@ -44,6 +44,7 @@ void showBanner(void)
 	message(banner);
 }
 
+/* one switch; letter is what follows the - */
 void option(register char *letter)
 {
 	switch (*letter) {
@@ -66,6 +67,7 @@ void option(register char *letter)
 	}
 }
 
+/* closes all, and deletes the temporary file */
 void closeFiles(void)
 {
 	if (inFile)
@@ -77,6 +79,7 @@ void closeFiles(void)
 	unlink(tempName);
 }
 
+/* the output has a temporary name until it is complete, unless there is an OutFile */
 int main(int argc, register char **argv)
 {
 	register char *name;
@@ -153,6 +156,7 @@ char *findExtension(register char *name)
 	return 0;
 }
 
+/* name, with the extension added when it has none */
 char *defaultExtension(register char *name, register char *extension)
 {
 	if (findExtension(name) == 0)
@@ -176,6 +180,7 @@ char *replaceExtension(char *name, char *extension)
 	return new;
 }
 
+/* as printf(); too many warnings end the program */
 void warning(register char *format, ...)
 {
 	register va_list arguments;
@@ -188,6 +193,7 @@ void warning(register char *format, ...)
 		fatal("Too many errors");
 }
 
+/* as printf(). Ends the program, and deletes the output and the temporary file */
 void fatal(register char *format, ...)
 {
 	register va_list arguments;
@@ -205,6 +211,7 @@ void fatal(register char *format, ...)
 	exit(1);
 }
 
+/* as printf(), unless -s is used */
 void message(register char *format, ...)
 {
 	register va_list arguments;

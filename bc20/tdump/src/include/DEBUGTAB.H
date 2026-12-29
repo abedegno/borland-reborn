@@ -51,6 +51,9 @@ struct SYMBOL {
 	unsigned unused:1;
 };
 
+/* the class of a symbol */
+enum { STATIC, ABSOLUTE, AUTO, PASCAL_VAR, REGISTER, CONSTANT, TYPEDEF, TAG };
+
 struct MODULE {
 	unsigned name;
 	unsigned char language;
@@ -148,6 +151,19 @@ struct MEMBER {
 	unsigned name;
 	unsigned type;			/* or the value, of an enum's member */
 };
+
+/* the first byte of a member. Of a member that is not M_SPECIAL, M_BITS is the width of a bit field. */
+#define M_LAST			0x80
+#define M_SPECIAL		0x40	/* alone: a struct NEW_OFFSET; else with one of the next three */
+#define M_STATIC		0x20
+#define M_STATIC_FUNCTION	0x10
+#define M_FUNCTION		8	/* and M_VIRTUAL, and one of M_KIND */
+#define M_VIRTUAL		4
+#define M_KIND			3
+#define M_DESTRUCTOR		1
+#define M_CONSTRUCTOR		2
+#define M_CONVERSION		3
+#define M_BITS			0x3F
 
 struct NEW_OFFSET {
 	unsigned unused:6;

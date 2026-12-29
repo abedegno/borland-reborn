@@ -30,11 +30,12 @@ struct ExeHeader {
 };
 #define EXE_SIGNATURE	0x5A4D
 #define NEW_EXE		0x40
-#define FBOV		0x564F4246L	/* what starts the overlays */
-#define FBRS		0x53524246L
 #define CODEVIEW	0x424E		/* "NB" */
-#define DEBUG_MAGIC	0x52FB		/* Turbo Debugger's symbols */
+#define PLINK_OVERLAYS	1		/* what PLINK86's symbols start with; see PLINK.C */
+#define PLINK_MODULE	3
 
+/* prints the program's header, the relocations, and what else the file has: a Windows header, symbols of three
+   kinds, overlays */
 void dumpExe(FILE *f)
 {
 	struct ExeHeader *header;
@@ -146,7 +147,7 @@ void dumpExe(FILE *f)
 				fseek(f, signature, SEEK_SET);
 				i = getc(f);
 				ungetc(i, f);
-				if (i == 3 || i == 1)
+				if (i == PLINK_MODULE || i == PLINK_OVERLAYS)
 					dumpPlink(f);
 			}
 		}

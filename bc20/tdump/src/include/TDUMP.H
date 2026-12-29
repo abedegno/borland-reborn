@@ -1,5 +1,10 @@
 /* TDUMP.H: what TDUMP's modules share */
 
+/* how the parts that follow a program start */
+#define DEBUG_MAGIC	0x52FB		/* Turbo Debugger's symbols */
+#define FBOV		0x564F4246L	/* Borland's overlays, */
+#define FBRS		0x53524246L	/* and another part; both have their size next */
+
 /* TDUMP.C: the options, and writing to the output file */
 extern char *languages[];
 extern char *memoryModels[];

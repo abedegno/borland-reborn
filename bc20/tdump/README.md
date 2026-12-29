@@ -10,7 +10,7 @@ as it was sold.
 | | |
 |---|---|
 | The original | `IDE/TDUMP.EXE` of Borland C++ 2.0, 79,394 bytes, SHA-256 `a475261d4b68acdb452f07ee581d9af81abeec41aaeb94969e36df95096d7624` |
-| Source | twelve C files and two headers |
+| Source | twelve C files and three headers |
 | Build | **byte-identical** to the original |
 
 ## Building
@@ -37,7 +37,7 @@ In the order of their code in the program:
 | [RECNAMES.C](src/RECNAMES.C) | the names of the object records, for `-oi` and `-ox` |
 | [UNMANGLE.C](src/UNMANGLE.C) | C++ names back as they were written; TLINK has the same code |
 | [YALTA.C](src/YALTA.C) | `.OVY` and `.YO`, Borland's protected-mode overlays |
-| [TDUMP.H](src/include/TDUMP.H), [DEBUGTAB.H](src/include/DEBUGTAB.H) | what the modules share; the records of TLINK's symbol table |
+| [TDUMP.H](src/include/TDUMP.H), [DEBUGTAB.H](src/include/DEBUGTAB.H), [OBJREC.H](src/include/OBJREC.H) | what the modules share; the records of TLINK's symbol table; the types of the object records |
 
 ## How Borland built it
 
@@ -82,6 +82,8 @@ with small files; "read" means found in the code only.
 | With `-v`, the module classes have the scope classes' place in the file, and the parents' names come from memory that was freed. | `dumpRaw` | read |
 | "member", "friend" and "duplicate" of a member function are never shown. | `outType` | read |
 | The names buffer of a Windows program is read longer than the names. It does no harm. | `dumpNewExe` | read |
+| In a CodeView table, a far or huge pointer to a type that is built in gets its text from after the end of a table. Every register but SI is shown as DI. | `typeName`, `dumpCodeView` | read |
+| The place of a function's return address is shown only for the type with number 35. The type's kind was meant, which is 35 for a function. | `outSymbolType` | read |
 | A name number one past the last is not refused. | `nameOf` | read |
 | Whether TLINK made the file is not set when it did not. | `dumpExe` | read |
 | Every third line end in PLINK86's line numbers goes to the screen, not to the list file. | `dumpPlink` | read |

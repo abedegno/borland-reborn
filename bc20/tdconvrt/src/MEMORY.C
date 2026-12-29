@@ -9,6 +9,7 @@
 char noMemory[] = "Not enough memory to perform conversion";
 char noFarMemory[] = "Not enough memory to perform conversion";
 
+/* NULL is allowed */
 void release(register void *p)
 {
 	if (p)
@@ -38,6 +39,7 @@ void far *tryFarAllocate(long n)
 	return p;
 }
 
+/* zeroed far memory. When there is too little, the cache gives up blocks until there is enough */
 void far *farAllocate(long n)
 {
 	void far *p;
@@ -54,12 +56,14 @@ void far *farAllocate(long n)
 	return p;
 }
 
+/* NULL is allowed */
 void farRelease(void far *p)
 {
 	if (p)
 		farfree(p);
 }
 
+/* a new place for old, which is released */
 void *resize(register void *old, unsigned oldSize, unsigned newSize)
 {
 	register void *new;

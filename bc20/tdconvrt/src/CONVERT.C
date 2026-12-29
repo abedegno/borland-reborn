@@ -85,6 +85,7 @@ unsigned membersDone;
 
 /* The two next are for sort(). The symbols are put in the order of their addresses, static ones first. */
 
+/* for sort(): by class, then by address */
 static int far pascal compareSymbols(int a, int b)
 {
 	struct SYMBOL first;
@@ -114,6 +115,7 @@ static int far pascal compareSymbols(int a, int b)
 	return difference;
 }
 
+/* for sort() */
 static void far pascal swapSymbols(register int a, register int b)
 {
 	struct SYMBOL first;
@@ -181,9 +183,10 @@ split:
 	}
 }
 
+/* what is the same in every converted file */
 void initHeader(void)
 {
-	header.magic = 0x52FB;
+	header.magic = DEBUG_MAGIC;
 	header.version = VERSION;
 	header.caseSensitive = 1;
 }
@@ -362,12 +365,12 @@ unsigned typeNumber(int far *map, register unsigned type)
 	} else {
 		type &= ~0x10;
 		for (i = 0; i < KINDS; i++)
-			if ((cvTypes[i] & ~0x60) == (type & ~0x60)) {
-				if ((type & 0x60) == 0x60)
+			if ((cvTypes[i] & ~CV_POINTER) == (type & ~CV_POINTER)) {
+				if ((type & CV_POINTER) == CV_HUGE_POINTER)
 					return i + SIMPLE_TYPES + 2 * KINDS + 1;
-				if (type & 0x20)
+				if (type & CV_NEAR_POINTER)
 					return i + SIMPLE_TYPES + 1;
-				if (type & 0x40)
+				if (type & CV_FAR_POINTER)
 					return i + SIMPLE_TYPES + KINDS + 1;
 				return tdTypes[i];
 			}
@@ -375,6 +378,7 @@ unsigned typeNumber(int far *map, register unsigned type)
 	return 0;
 }
 
+/* the public symbols of a module, which are global. map is as in typeNumber() */
 void convertPublics(long at, register unsigned length, int far *map)
 {
 	register unsigned done;
@@ -387,7 +391,7 @@ void convertPublics(long at, register unsigned length, int far *map)
 		cachedRead(inFile, at, &public, sizeof public);
 		out = nextSymbol(0, lists, public.segment);
 		setmem(&symbol, sizeof symbol, 0);
-		symbol.name = nameAt(at + 6);
+		symbol.name = nameAt(at + sizeof public - 2);
 		symbol.type = typeNumber(map, public.type);
 		symbol.segment = public.segment;
 		symbol.offset = public.offset;
@@ -714,6 +718,7 @@ void findParents(struct SEGMENT far *segment)
 	}
 }
 
+/* a module's symbols: first those that belong to all of it, then those in its scopes */
 void convertSymbols(long at, unsigned length, unsigned codeSegment, register struct MODULE *module,
 	register struct SEGMENT *segment, int far *map)
 {
@@ -765,6 +770,7 @@ unsigned addTag(long name, register unsigned type)
 	return symbol.name;
 }
 
+/* a typedef is a symbol here. name is where its name is in the input */
 void addTypedef(long name, register unsigned type)
 {
 	struct SYMBOL symbol;
@@ -1194,6 +1200,7 @@ static long near pascal findEntry(long at, register int module, char kind)
 	}
 }
 
+/* the types and the symbols of each module. Types come first, because the symbols need their numbers */
 static void near convertModules(void)
 {
 	register int i;
@@ -1349,6 +1356,7 @@ static void near convertFiles(void)
 	}
 }
 
+/* n bytes from one file to the other, from where they are */
 void copyFile(int in, register int out, unsigned long n)
 {
 	register int result;
@@ -1424,6 +1432,7 @@ void clearRest(void)
 	}
 }
 
+/* fills all tables. The global symbols are sorted last */
 void convert(void)
 {
 	writeSimpleTypes();

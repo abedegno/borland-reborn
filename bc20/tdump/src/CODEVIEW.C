@@ -13,7 +13,7 @@
 #define PRIMITIVE	0x200		/* type numbers below this are built in */
 
 struct DIRECTORY {
-	char kind;
+	char kind;			/* MODULES... plus 1 */
 	char unused;
 	int module;
 	long offset;			/* from the start of the table */
@@ -53,6 +53,40 @@ char *tables[] = {
 	"Library", "Unknown 2", "Compacted types", "Source line segment indexed"
 };
 
+enum {							/* the same */
+	MODULES, PUBLICS, TYPES, SYMBOLS, LINES, LIBRARIES, UNKNOWN, PACKED_TYPES, SEGMENT_LINES
+};
+
+/* what a record of the symbols is. The other numbers up to 10 are not used. */
+enum {
+	S_BLOCK, S_PROCEDURE, S_END, S_AUTO = 4, S_DATA, S_LABEL = 11, S_WITH, S_REGISTER,
+	S_CONSTANT, S_FORTRAN_ENTRY, S_SKIP, S_SEGMENT
+};
+
+/* what a type starts with, and the leaves that follow */
+#define LF_HUGE		0x5E
+#define LF_BITFIELD	0x5C
+#define LF_TYPEDEF	0x5D
+#define LF_PROCEDURE	0x72
+#define LF_FAR		0x73
+#define LF_NEAR		0x74
+#define LF_FUNCTION	0x75
+#define LF_ARRAY	0x78
+#define LF_STRUCTURE	0x79
+#define LF_POINTER	0x7A
+#define LF_ENUM		0x7B
+#define LF_LIST		0x7F
+#define LF_NOTHING	0x80		/* a leaf below this is a number itself */
+#define LF_NIL		0x81
+#define LF_NAME		0x82
+#define LF_INDEX	0x83		/* the number of a type */
+#define LF_WORD		0x85
+#define LF_LONG		0x86
+#define LF_CHAR		0x88
+#define LF_SHORT	0x89
+
+#define REGISTER_SI	14
+
 char readBuffer[40];
 char nameText[40];
 char typeText[80];
@@ -63,6 +97,7 @@ void dumpType(int kind, int index, unsigned char *p, int length);
 long getSize(unsigned char **pp);
 void dumpLeaves(unsigned char *p, int length);
 
+/* prints the tables in the order of the directory. The offsets in it count from the signature, where f is now */
 void dumpCodeView(FILE *f)
 {
 	struct DIRECTORY *directory;
@@ -106,13 +141,13 @@ void dumpCodeView(FILE *f)
 		p = data;
 		end = data + length;
 		switch (directory[i].kind - 1) {
-		case 0:
+		case MODULES:
 			module = (struct MODULE *)p;
 			name = getText(module->name);
 			out("Object File: %s   Base: %04X:%04X   Length: %04X\n", name,
 				module->segment, module->offset, module->length);
 			break;
-		case 1:
+		case PUBLICS:
 			out("%s Table\n", tables[n]);
 			while (p < end) {
 				public = (struct PUBLIC *)p;
@@ -123,7 +158,7 @@ void dumpCodeView(FILE *f)
 				p += sizeof(struct PUBLIC) + public->length - 1;
 			}
 			break;
-		case 2:
+		case TYPES:
 			out("%s Table\n", tables[n]);
 			index = 0;
 			while (p < end) {
@@ -135,7 +170,7 @@ void dumpCodeView(FILE *f)
 				p += length - 1;
 			}
 			break;
-		case 3:
+		case SYMBOLS:
 			out("%s Table\n", tables[n]);
 			indent = 4;
 			while (p < end) {
@@ -143,7 +178,7 @@ void dumpCodeView(FILE *f)
 				type = *p++;
 				out("%*s", indent, " ");
 				switch (type) {
-				case 0:
+				case S_BLOCK:
 					offset = WORD(p);
 					p += 2;
 					size = WORD(p);
@@ -151,7 +186,7 @@ void dumpCodeView(FILE *f)
 					out("Block start  Offset: %04X  Size: %d\n", offset, size);
 					indent += 2;
 					break;
-				case 1:
+				case S_PROCEDURE:
 					procedure = (struct PROCEDURE *)p;
 					strncpy(buffer, procedure->name, procedure->nameLength);
 					buffer[procedure->nameLength] = 0;
@@ -162,7 +197,7 @@ void dumpCodeView(FILE *f)
 					p += sizeof(struct PROCEDURE) + procedure->nameLength - 1;
 					indent += 2;
 					break;
-				case 2:
+				case S_END:
 					out("End record\n");
 					indent -= 2;
 					break;
@@ -170,7 +205,7 @@ void dumpCodeView(FILE *f)
 					out("Unused record\n");
 					p += length;
 					break;
-				case 4:
+				case S_AUTO:
 					offset = WORD(p);
 					p += 2;
 					type = WORD(p);
@@ -180,7 +215,7 @@ void dumpCodeView(FILE *f)
 						typeName(type), name);
 					p += strlen(name) + 1;
 					break;
-				case 5:
+				case S_DATA:
 					offset = WORD(p);
 					p += 2;
 					segment = WORD(p);
@@ -200,7 +235,7 @@ void dumpCodeView(FILE *f)
 					out("Unused record\n");
 					p += length;
 					break;
-				case 11:
+				case S_LABEL:
 					offset = WORD(p);
 					p += 2;
 					type = *p++;
@@ -208,32 +243,32 @@ void dumpCodeView(FILE *f)
 					out("Code label  Offset %04X  (%02X)  %s\n", offset, type, name);
 					p += strlen(name) + 1;
 					break;
-				case 12:
+				case S_WITH:
 					out("With start\n");
 					p += length;
 					break;
-				case 13:
+				case S_REGISTER:
 					type = WORD(p);
 					p += 2;
-					offset = *p++;
+					offset = *p++;		/* bug: all but SI are shown as DI */
 					name = getText(p);
-					out("Register Symbol  %s %-20s %s\n", offset == 14 ? "SI" : "DI",
+					out("Register Symbol  %s %-20s %s\n", offset == REGISTER_SI ? "SI" : "DI",
 						typeName(type), name);
 					p += strlen(name) + 1;
 					break;
-				case 14:
+				case S_CONSTANT:
 					out("Constant symbol\n");
 					p += length;
 					break;
-				case 15:
+				case S_FORTRAN_ENTRY:
 					out("FORTRAN entry\n");
 					p += length;
 					break;
-				case 16:
+				case S_SKIP:
 					out("SKIP record\n");
 					p += length;
 					break;
-				case 17:
+				case S_SEGMENT:
 					out("Change default segment to segment %d\n", WORD(p));
 					p += length;
 					break;
@@ -243,7 +278,7 @@ void dumpCodeView(FILE *f)
 				}
 			}
 			break;
-		case 4:
+		case LINES:
 			out("%s Table\n", tables[n]);
 			while (p < end) {
 				name = getText(p);
@@ -260,7 +295,7 @@ void dumpCodeView(FILE *f)
 				}
 			}
 			break;
-		case 5:
+		case LIBRARIES:
 			out("%s Table\n", tables[n]);
 			type = *p++;
 			while (p < end) {
@@ -269,11 +304,11 @@ void dumpCodeView(FILE *f)
 				p += strlen(name) + 1;
 			}
 			break;
-		case 6:
+		case UNKNOWN:
 			out("%s Table\n", tables[n]);
 			dumpBytes(p, length);
 			break;
-		case 7:
+		case PACKED_TYPES:
 			out("%s Table\n", tables[n]);
 			while (p < end) {
 				p++;
@@ -284,7 +319,7 @@ void dumpCodeView(FILE *f)
 				p += length - 1;
 			}
 			break;
-		case 8:
+		case SEGMENT_LINES:
 			out("%s Table\n", tables[n]);
 			while (p < end) {
 				name = getText(p);
@@ -347,6 +382,9 @@ char *primitives[] = {
 };
 char *pointers[] = { "far pointer ", "near pointer ", "hugh pointer " };
 
+/* what a type's number says: a type that is built in, perhaps a pointer to it, or a type of the table. bug:
+   the kind of pointer is in bits 5 and 6, so it is 2, 4 or 6 here (../tdconvrt has it right). A far or a huge
+   pointer gets something from after the end of pointers */
 char *typeName(int type)
 {
 	int n;
@@ -363,56 +401,57 @@ char *typeName(int type)
 	return typeText;
 }
 
+/* one type */
 void dumpType(int kind, int index, unsigned char *p, int length)
 {
 	unsigned char *end;
 	long size;
 
 	end = p + length;
-	if (kind == 0x80)
-		return;
+	if (kind == LF_NOTHING)
+		return;		/* so the case for it below is never reached */
 	out("\2Type Index: %04X  ", index);
 	switch (kind) {
-	case 0x5C:
+	case LF_BITFIELD:
 		out("Bitfield: %02X bits  Shift Count: %02X\n", p[0], p[2]);
 		break;
-	case 0x5D:
+	case LF_TYPEDEF:
 		out("Typedef: %02X %s\n", p[0], getText(p + 1));
 		dumpLeaves(p, length);
 		break;
-	case 0x72:
+	case LF_PROCEDURE:
 		out("PROC:  %02X  %02X\n", p[0], p[1]);
 		dumpLeaves(p, length);
 		break;
-	case 0x75:
+	case LF_FUNCTION:
 		out("Function  ");
 		dumpLeaves(p, length);
 		break;
-	case 0x78:
+	case LF_ARRAY:
 		out("Array:\n");
 		dumpLeaves(p, length);
 		break;
-	case 0x79:
+	case LF_STRUCTURE:
 		size = getSize(&p);
 		out("Struct/Union  Fields: %3d  Length: %lx bits (%ld. Bytes)\n", *p++, size,
 			size / 8);
 		length = end - p - 1;
 		dumpLeaves(p, length);
 		break;
-	case 0x7A:
+	case LF_POINTER:
 		out("Pointer:\n");
 		dumpLeaves(p, length);
 		break;
-	case 0x7B:
+	case LF_ENUM:
 		out("ENUM List\n");
 		dumpLeaves(p, length);
 		break;
-	case 0x7F:
+	case LF_LIST:
 		out("Structure or ENUM Member ");
-		out(*p == 0x82 ? "Names\n" : "Fields\n");
+		out(*p == LF_NAME ? "Names\n" : "Fields\n");
 		dumpLeaves(p, length);
 		break;
-	case 0x80:
+	case LF_NOTHING:
 		out("Void reference\n");
 		dumpLeaves(p, length);
 		break;
@@ -429,16 +468,16 @@ long getSize(unsigned char **pp)
 	long n;
 
 	p = *pp;
-	if (*p < 0x80) {
+	if (*p < LF_NOTHING) {
 		n = *p++;
 		*pp = p;
 		return n;
-	} else if (*p == 0x85) {
+	} else if (*p == LF_WORD) {
 		p++;
 		n = *(int *)p;
 		*pp = p + 2;
 		return n;
-	} else if (*p == 0x86) {
+	} else if (*p == LF_LONG) {
 		p++;
 		n = LONG(p);
 		*pp = p + 4;
@@ -447,6 +486,7 @@ long getSize(unsigned char **pp)
 	return -1;
 }
 
+/* the parts that a type is made of, up to length */
 void dumpLeaves(unsigned char *p, int length)
 {
 	unsigned char *end;
@@ -459,22 +499,22 @@ void dumpLeaves(unsigned char *p, int length)
 	while (p < end) {
 		leaf = *p++;
 		switch (leaf) {
-		case 0x5E:
+		case LF_HUGE:
 			out("\4huge * pointer\n");
 			break;
-		case 0x73:
+		case LF_FAR:
 			out("\4far * pointer\n");
 			break;
-		case 0x74:
+		case LF_NEAR:
 			out("\4near * pointer\n");
 			break;
-		case 0x80:
+		case LF_NOTHING:
 			out("\4Return Type:     ");
-			if (*p == 0x81) {
+			if (*p == LF_NIL) {
 				out("Void Function\n");
 				p++;
 			} else {
-				if (*p++ == 0x82) {
+				if (*p++ == LF_NAME) {
 					name = getText(p);
 					out("\4Field Name: %s\n", name);
 					p += strlen(name) + 1;
@@ -489,7 +529,7 @@ void dumpLeaves(unsigned char *p, int length)
 				(leaf & 0xF0) == 0x60 ? "C" : "Pascal");
 			out("\4Parameter Count: %d\n", *p++);
 			break;
-		case 0x82:
+		case LF_NAME:
 			name = getText(p);
 			p += strlen(name) + 1;
 			if (strlen(name)) {
@@ -498,26 +538,26 @@ void dumpLeaves(unsigned char *p, int length)
 					outChar('\n');
 			}
 			break;
-		case 0x83:
+		case LF_INDEX:
 			type = WORD(p);
 			out("\4%s\n", typeName(type));
 			p += 2;
 			break;
-		case 0x85:
+		case LF_WORD:
 			size = *(int *)p;
 			out("\4Size: %ld Bits (%ld. Bytes)\n", size, size / 8);
 			p += 2;
 			break;
-		case 0x86:
+		case LF_LONG:
 			size = LONG(p);
 			out("\4Size: %ld Bits (%ld. Bytes)\n", size, size / 8);
 			p += 4;
 			break;
-		case 0x88:
+		case LF_CHAR:
 			type = *p++;
 			out("\4Offset: %02X\n", type);
 			break;
-		case 0x89:
+		case LF_SHORT:
 			type = WORD(p);
 			p += 2;
 			out("\4Offset: %02X\n", type);

@@ -118,6 +118,7 @@ unsigned char *entryTable = NULL;
 
 void outEntry(unsigned number);
 
+/* prints the header, and then each table that it names. f may be at any place */
 void dumpNewExe(FILE *f)
 {
 	struct SEGMENT_ENTRY segment;

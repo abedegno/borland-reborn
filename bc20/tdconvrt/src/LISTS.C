@@ -10,6 +10,7 @@
 unsigned numberOfLists;
 struct LIST *lists;
 
+/* room for MORE lists */
 static void growLists(void)
 {
 	if (numberOfLists == 0)
@@ -20,6 +21,7 @@ static void growLists(void)
 		fatal(noMemory);
 }
 
+/* an empty list, which has only the record that ends it */
 void initList(register struct LIST *list)
 {
 	release(list->counts);
@@ -28,6 +30,7 @@ void initList(register struct LIST *list)
 	list->counts->segment = LAST_SEGMENT;
 }
 
+/* one more list. All lists may move, so a pointer to an older one is not valid after this */
 struct LIST *newList(void)
 {
 	register struct LIST *list;
@@ -38,6 +41,7 @@ struct LIST *newList(void)
 	return list;
 }
 
+/* room for MORE counts in a list */
 static void growList(register struct LIST *list)
 {
 	list->counts = resize(list->counts, list->n * sizeof *list->counts,
@@ -65,6 +69,7 @@ void countRecord(register struct LIST *list, unsigned segment)
 		count->n++;
 }
 
+/* the records in all segments of a list */
 int totalOf(register struct LIST *list)
 {
 	register struct COUNT *count;

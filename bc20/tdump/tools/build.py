@@ -41,7 +41,7 @@ def build():
     for f in (('BIN', 'TCC.EXE'), ('BIN', 'TLINK.EXE'), ('LIB', 'C0L.OBJ'), ('LIB', 'CL.LIB')):
         args += ['-f', tool('TC100', *f)]
     args += ['-f', tool('TC100', 'INCLUDE') + '=INCLUDE']
-    for h in ('TDUMP.H', 'DEBUGTAB.H'):
+    for h in ('TDUMP.H', 'DEBUGTAB.H', 'OBJREC.H'):
         args += ['-f', os.path.join(R, 'src', 'include', h)]
     for m in MODULES:
         src = os.path.join(R, 'src', m + '.C')

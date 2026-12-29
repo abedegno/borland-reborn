@@ -13,6 +13,9 @@ struct NAME {
 struct NAME far * huge *hashTable;
 unsigned hashSize;			/* a power of 2 */
 
+#define LARGEST_HASH	0x8000		/* the largest power of 2 in a word */
+#define PIECE		0x8000		/* bytes that are cleared at a time */
+
 /* SIZE is how many bytes of names to expect */
 void initNames(long size)
 {
@@ -27,16 +30,17 @@ void initNames(long size)
 		hashSize <<= 1;
 	}
 	if (hashSize == 0)
-		hashSize = 0x8000;
+		hashSize = LARGEST_HASH;
 	p = (char huge *)(hashTable = farAllocate(left = (long)hashSize << 2));
 	while (left) {
-		n = left > 0x8000L ? 0x8000 : left;
+		n = left > (long)PIECE ? PIECE : left;
 		farMemset(p, n, 0);
 		left -= n;
 		p = p + n;
 	}
 }
 
+/* the sum of the words of the name */
 unsigned hash(char far *name)
 {
 	register unsigned sum;

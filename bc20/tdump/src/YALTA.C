@@ -37,6 +37,7 @@ struct SegmentRecord {			/* a descriptor of the 80386 */
 	unsigned char baseHigh;
 };
 
+/* prints the header, the registers and the segments, and Turbo Debugger's symbols when they follow */
 void dumpYalta(FILE *f)
 {
 	struct SegmentRecord segment;
@@ -95,10 +96,10 @@ void dumpYalta(FILE *f)
 	fseek(f, position, SEEK_SET);
 	if (!fread(&signature, 4, 1, f))
 		return;
-	while (signature == 0x564F4246L || signature == 0x53524246L) {
+	while (signature == FBOV || signature == FBRS) {
 		fread(&size, 4, 1, f);
 		position += size + 16;
-		if (signature == 0x564F4246L) {
+		if (signature == FBOV) {
 			out("Borland Overlays found\n");
 			out("\4Overlay information %lu bytes\n\n", size);
 		}
@@ -110,7 +111,7 @@ void dumpYalta(FILE *f)
 	}
 	fseek(f, position, SEEK_SET);
 	fread(&signature, 4, 1, f);
-	if ((signature & 0xFFFF) == 0x52FB) {
+	if ((signature & 0xFFFF) == DEBUG_MAGIC) {
 		fseek(f, -4, SEEK_CUR);
 		dumpDebugInfo(f, 0);
 	}

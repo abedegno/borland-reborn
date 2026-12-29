@@ -83,6 +83,7 @@ char far *readName(int length, long offset);
 
 /* CONVERT.C */
 void writeOutput(void);
+
 /* where each table is in a file */
 struct PLACES {
 	long symbols;
@@ -96,7 +97,7 @@ struct PLACES {
 	long members;
 	long names;
 	long end;
-	char unused[110];
+	char unused[110];		/* what it was for is not known */
 };
 
 extern struct DEBUG_HEADER header;

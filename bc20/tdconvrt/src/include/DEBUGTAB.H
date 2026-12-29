@@ -4,8 +4,10 @@
    segments, correlations, types and members. The names come last. A name is its number in the names.
    Records count from 1; 0 means none. */
 
+#define DEBUG_MAGIC	0x52FB
+
 struct DEBUG_HEADER {
-	unsigned magic;
+	unsigned magic;			/* DEBUG_MAGIC */
 	unsigned version;
 	long nameBytes;
 	unsigned names;

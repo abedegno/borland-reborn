@@ -45,6 +45,7 @@ done:
 	return _AX;
 }
 
+/* a string's length, without the 0 at its end */
 int farStrlen(char far *s)
 {
 	asm {
@@ -101,6 +102,7 @@ copy:
 	}
 }
 
+/* as memset(), with the count before the value */
 void farMemset(void far *to, unsigned n, char value)
 {
 	asm {
@@ -114,6 +116,7 @@ void farMemset(void far *to, unsigned n, char value)
 	}
 }
 
+/* one read by DOS: the bytes read, or -1 after an error */
 static int near pascal readFar(int file, void far *to, unsigned n)
 {
 	asm {
@@ -146,6 +149,7 @@ int farRead(register int file, void far *to, long n)
 	return 1;
 }
 
+/* one write by DOS: the bytes written, or -1 after an error */
 int writeFar(int file, void far *from, unsigned n)
 {
 	asm {
