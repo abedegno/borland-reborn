@@ -1,5 +1,5 @@
 /* target: ovr167 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* STRINGS.C: strings on the heap, and the words of a line */
 #include "TD.H"
 

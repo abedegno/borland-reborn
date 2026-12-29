@@ -1,5 +1,5 @@
 /* target: ovr154 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* PAIRS2.C: more functions for the lists of pairs of PAIRS.C. The first pair is number 1 */
 #include "TD.H"
 

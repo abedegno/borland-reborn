@@ -2,8 +2,12 @@ src/ARRAY.C
 src/ASKBYTES.C
 src/BEEP.C
 src/BITFIELD.C
+src/BLIT.C
 src/CLOCK.C
 src/CURSOR.C
+src/EMS.C
+src/EMSERROR.C
+src/FILENAME.C
 src/FLTTOLD.C
 src/LDARITH.C
 src/LDCMP.C
@@ -19,8 +23,12 @@ src/OVRHALT.ASM
 src/PAIRS.C
 src/PAIRS2.C
 src/PASREAL.C
+src/RECTS.C
+src/RESIDENT.C
 src/SEARCH.C
+src/SERIAL.C
 src/STRINGS.C
+src/TASKS.C
 src/TEXTTOLD.C
 src/TYPENAME.C
 src/UNDOCLOS.C

@@ -1,0 +1,12 @@
+/* target: ovr074 */
+/* opts: -mm -O -d -Y -Z */
+/* EMSERROR.C: the end of the program when the EMS driver reports an error */
+#include "TD.H"
+#include "A4.H"
+
+char emsDevice[] = "EMMXXXX0";		/* the driver's name; only EMS.C uses it */
+
+void far emsError(void)
+{
+	fatal("Fatal EMS error");
+}

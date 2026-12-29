@@ -1,0 +1,95 @@
+/* target: seg006 */
+/* opts: -mm -O -d -Y -Z */
+/* RESIDENT.C: the debugger stays in memory after its program did, and the end of the debugger */
+#include <dos.h>
+#include "TD.H"
+#include "A4.H"
+
+#define DOS_KEEP	0x31
+
+/* programState (inferred: these two allow it) */
+#define NOTHING_LOADED	0
+#define HAS_ENDED	4
+#define IS_RESIDENT	6
+#define RESIDENT_HINT	3			/* for setHints() */
+
+extern void far *_heapbase;		/* C0's: where the far heap begins */
+
+char isResident = 0;
+static unsigned residentPsp = 0;	/* of a program that DOS runs and that is not the one that was loaded */
+void (far *_exitopen)(void) = noFiles;	/* the library puts the routine that closes the files here */
+
+/* DOS gets back what is after PARAGRAPHS */
+static void near pascal keepMemory(register char code, register int paragraphs)
+{
+	_DX = paragraphs;
+	_AL = code;
+	_AH = DOS_KEEP;
+	geninterrupt(0x21);
+}
+
+void far dropProgram(void)
+{
+	if (isResident) {
+		if (wordAt(currentPsp, 0x16) != currentPsp && currentPsp != programPsp)
+			residentPsp = currentPsp;
+	} else if (programIsResident)
+		(*target->endProgram)();
+}
+
+void far goResident(void)
+{
+	if (programState == NOTHING_LOADED || programState == HAS_ENDED) {
+		if (programState == NOTHING_LOADED)
+			seg040_017E();
+		isResident++;
+		seg033_0538();
+		if (useRemote) {
+			programState = IS_RESIDENT;
+			seg009_036E(RESIDENT_HINT);
+			remoteResident();
+			seg041_0637();
+		} else {
+			hideMouse();
+			giveScreenIfNeeded();
+			useProgramVectors();
+			restoreEmsMap();
+			ovr085_0222();
+			if (debugDriver)
+				*(char far *)MK_FP(debugDriver, 0) = 1;
+			inDebugger = 0;
+			if (monitorRuns) {
+				ovr107_06AB();
+				_BX = MONITOR_RESIDENT;
+				geninterrupt(MONITOR);
+			}
+			keepMemory(0, FP_SEG(_heapbase) - _psp);
+		}
+	}
+	showMessage(&errors[NOT_RESIDENT]);
+}
+
+/* the command that ends the debugger */
+void far leave(void)
+{
+	if (!seg016_0437()) {
+		cleanUp();
+		__OvrExit();
+		if (residentPsp) {
+			freemem(*(unsigned far *)MK_FP(ownPsp, 0x2C));		/* its environment */
+			freemem(ownPsp);
+			setPsp(residentPsp);
+		}
+		quit(0);
+	}
+}
+
+void far noFiles(void)
+{
+}
+
+void far quit(register int code)
+{
+	(*_exitopen)();
+	_exit(code);
+}

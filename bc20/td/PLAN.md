@@ -41,7 +41,7 @@ A source begins like this, with `-Y` for resident files too:
 
 ```
 /* target: ovr147 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* TYPENAME.C: names for values of types */
 ```
 
@@ -78,7 +78,8 @@ With emu2 a file takes under a second.
 12. **`mov ax, SEG; push ax; mov ax, OFFSET; push ax`** is a function pointer, often to a stub.
 13. **`inportb` and `outportb`** are instructions only with Turbo C++ 1.01's DOS.H, which `setup.py` takes.
 14. **`-d` joins equal strings of one file.** If a file has one text twice, it is there without `-d`.
-15. **Inline assembler** makes the compiler save SI and DI in ways that plain C does not. Look at `../tdremote/src/CPU.C` and
+15. **Inline assembler** needs `-Tm2` when a jump goes forward over it, or an extra `nop` follows the jump. For an extern's
+    offset write `DGROUP:name`. It also makes the compiler save SI and DI in ways that plain C does not. Look at `../tdremote/src/CPU.C` and
     `../tdconvrt/src` for examples. Files that have no `push bp; mov bp, sp` at all are assembler and stay TASM source.
 
 ## Packages

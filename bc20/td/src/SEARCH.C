@@ -1,5 +1,5 @@
 /* target: ovr140 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* SEARCH.C: looks for a key in an array, one element after the other or by halves */
 #include "TD.H"
 

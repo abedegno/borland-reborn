@@ -1,5 +1,5 @@
 /* target: ovr147 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* TYPENAME.C: names for values of types */
 #include "TD.H"
 

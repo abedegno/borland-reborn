@@ -1,5 +1,5 @@
 /* target: ovr186 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* USERSCRN.C: the command that shows the program's screen */
 #include "TD.H"
 

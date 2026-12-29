@@ -1,5 +1,5 @@
 /* target: seg018 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* LIST.C: lists of pointers. The first element is number 1; 0 stands for none */
 #include "TD.H"
 

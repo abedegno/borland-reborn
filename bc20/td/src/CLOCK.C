@@ -1,5 +1,5 @@
 /* target: seg011 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* CLOCK.C: the timer, and the time of day as text */
 #include <dos.h>
 #include <bios.h>

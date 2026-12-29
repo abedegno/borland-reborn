@@ -1,0 +1,196 @@
+/* target: seg003 */
+/* opts: -mm -O -d -Y -Z */
+/* SERIAL.C: the link to TDREMOTE over a serial port: packets come in by interrupt and go out by waiting. TDREMOTE and
+   TDRF have the same file */
+#include <dos.h>
+#include "TD.H"
+#include "A4.H"
+
+/* the 8250's registers, from the port's address */
+#define DATA		0	/* with DIVISOR on: the speed, low and high byte */
+#define INTERRUPTS	1
+#define LINE		3
+#define DIVISOR		0x80
+#define BITS8		3	/* 8 bits, 1 stop bit, no parity */
+#define MODEM		4
+#define DTR_RTS		3
+#define OUT2		8	/* lets the interrupt through to the machine */
+#define STATUS		5
+#define RECEIVED	1
+#define SENT		0x20
+
+#define PIC		0x20	/* the interrupt controller: commands, and the mask after it */
+#define END_INTERRUPT	0x20
+
+#define SECOND		18	/* ticks */
+
+void far noHandler(void);
+
+static char noWait = 0;		/* the other side does not answer a packet's length */
+static char irq = 4;
+static int port = 0x3F8;
+static void (far *handler)(void) = noHandler;	/* called when a packet has come in */
+static char timedOut = 0;
+char linkOpen = 0;
+static char divisors[4] = { 12, 6, 3, 1 };
+
+static char gotOne;		/* a packet has come in */
+struct packet send, reply;
+static void interrupt (far *oldVector)();
+static unsigned char savedMask;	/* of the interrupt controller */
+
+void far noHandler(void)
+{
+}
+
+static int near readPort(void)
+{
+	while (!(inportb(port + STATUS) & RECEIVED))
+		;
+	return inportb(port);
+}
+
+static void near pascal writePort(register char c)
+{
+	while (!(inportb(port + STATUS) & SENT))
+		;
+	outportb(port, c);
+}
+
+/* the port's interrupt: the first byte of a packet has come. Takes the rest here and now */
+static void interrupt receive(void)
+{
+	register unsigned char *p;
+	register unsigned n;
+
+	p = (unsigned char *)&reply;
+	if (!linkOpen)
+		outportb(PIC, END_INTERRUPT);
+	else {
+		inportb(port + STATUS);
+		*p++ = n = inportb(port);
+		if (n > 0)
+			writePort(0);
+		if (n <= sizeof reply.data) {
+			while (n--)
+				*p++ = readPort();
+			gotOne = 1;
+		}
+		outportb(PIC, END_INTERRUPT);
+		(*handler)();
+	}
+}
+
+/* call F, in the interrupt, for every packet that comes in */
+void far pascal setHandler(void (far *f)(void))
+{
+	handler = f;
+}
+
+static void near startReceiving(void)
+{
+	outportb(port + MODEM, OUT2 | DTR_RTS);
+	outportb(port + INTERRUPTS, RECEIVED);
+	outportb(PIC + 1, inportb(PIC + 1) & ~(1 << irq));
+}
+
+/* COMPORT is 0 or 1 for COM1 or COM2, SPEED 0 to 3 for 9600 to 115200 bits a second */
+int far pascal openLink(register int comPort, register int speed)
+{
+	if (comPort == 1) {
+		irq = 3;
+		port = 0x2F8;
+	}
+	outportb(port + LINE, DIVISOR);
+	outportb(port + DATA, divisors[speed]);
+	outportb(port + DATA + 1, 0);
+	outportb(port + LINE, BITS8);
+	oldVector = getvect(irq + 8);
+	*(void interrupt (far * far *)())(long)((irq + 8) * 4) = receive;
+	programVectors[(unsigned)(irq + 8)] = receive;
+	savedMask = inportb(PIC + 1);
+	outportb(PIC + 1, inportb(PIC + 1) | 1 << irq);
+	outportb(port + INTERRUPTS, 0);
+	outportb(port + MODEM, DTR_RTS);
+	inportb(port + DATA);			/* drop what is still in it */
+	inportb(port + STATUS);
+	inportb(port + DATA);
+	inportb(port + DATA);
+	inportb(port + DATA);
+	startReceiving();
+	linkOpen++;
+	return 1;
+}
+
+void far closeLink(void)
+{
+	if (linkOpen) {
+		linkOpen = 0;
+		outportb(PIC + 1, savedMask);
+		outportb(port + INTERRUPTS, 0);
+		outportb(port + MODEM, DTR_RTS);
+		*(void interrupt (far * far *)())(long)((irq + 8) * 4) = oldVector;
+	}
+}
+
+/* has a packet come in since the last call? */
+int far received(void)
+{
+	char got;
+
+	disable();
+	got = gotOne;
+	gotOne = 0;
+	enable();
+	return got;
+}
+
+/* sends the packet in send */
+void far sendPacket(void)
+{
+	unsigned n;
+	long start;
+	register char *p;
+
+	p = send.data;
+	n = send.length;
+	startReceiving();
+	if (!timedOut) {
+		writePort(n);
+		if (n > 0 && !noWait) {		/* wait for the answer, but no longer than a second */
+			start = ticks();
+			do
+				if (received())
+					break;
+			while (ticks() <= start + SECOND);
+		}
+		while (n--)
+			writePort(*p++);
+	}
+}
+
+/* waits for a packet, which is in reply then */
+void far waitReply(void)
+{
+	while (!timedOut && !received())
+		;
+}
+
+/* the same, but gives up after a second */
+void far waitSecond(void)
+{
+	long start;
+
+	start = ticks();
+	while (!timedOut && !received())
+		if (ticks() > start + SECOND) {
+			timedOut++;
+			fatal("Remote link timeout");
+		}
+}
+
+/* from now on do not wait for the answer to a packet's length */
+void far setNoWait(void)
+{
+	noWait++;
+}

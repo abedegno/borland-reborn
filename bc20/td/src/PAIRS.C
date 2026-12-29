@@ -1,5 +1,5 @@
 /* target: ovr153 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* PAIRS.C: lists of pairs of pointers */
 #include "TD.H"
 

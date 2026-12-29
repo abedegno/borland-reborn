@@ -1,5 +1,5 @@
 /* target: ovr172 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* ASKBYTES.C: ask for a list of bytes */
 #include "TD.H"
 

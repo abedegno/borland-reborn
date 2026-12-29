@@ -1,5 +1,5 @@
 /* target: seg013 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* UNDOCLOS.C: closing windows, and opening the last one closed again */
 #include "TD.H"
 

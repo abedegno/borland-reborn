@@ -1,5 +1,5 @@
 /* target: seg025 */
-/* opts: -mm -O -d -Y */
+/* opts: -mm -O -d -Y -Z */
 /* CURSOR.C: the BIOS's cursor and pages */
 #include <dos.h>
 #include "TD.H"
