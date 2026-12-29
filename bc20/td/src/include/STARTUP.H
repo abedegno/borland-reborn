@@ -7,7 +7,7 @@ void far openHelpFile(void);
 void far startWindows(void);
 void far startSavedAreas(void);
 
-/* the memory for what the windows cover, for COVERED.C */
+/* the memory for what the windows cover, for CELLMEM.C */
 extern unsigned areaSize;
 extern void *keptInReserve;
 extern unsigned char areaInReserve;

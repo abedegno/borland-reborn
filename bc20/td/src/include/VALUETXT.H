@@ -1,4 +1,4 @@
-/* VALUETXT.H: values and types as text (VALUES.C), and which variable a name means (NAMING.C) */
+/* VALUETXT.H: values and types as text (VALUES.C), and which variable a name means (FINDVAR.C) */
 #ifndef VALUETXT_H
 #define VALUETXT_H
 
@@ -34,7 +34,7 @@ typedef struct {
 extern int mayShowList;			/* a name with several meanings may open a list of them */
 extern char askedOnce;			/* that was done */
 
-/* ---- NAMING.C: types, entries of lists with values, and choosing among symbols of one name */
+/* ---- FINDVAR.C: types, entries of lists with values, and choosing among symbols of one name */
 extern char returnValue[];		/* what a function gave back, out of the program's registers */
 int far pascal rangeValues(int type, long *first, long *count);
 int far inspectReturnValue(void);
@@ -49,7 +49,7 @@ int far pascal changeEntryValue(int n, pairs *l);
 int far pascal entryPlaceAndType(int n, pairs *l, address *to, int *type);
 int far pascal typeOfObject(address *at, int scope);
 
-/* ---- NAMING.C: which symbol a name means at some place */
+/* ---- FINDVAR.C: which symbol a name means at some place */
 void far pascal readTableDataBytes(void *to, int first, int n);
 int far pascal isNumber(int class);
 unsigned far pascal countWithAddress(int module);

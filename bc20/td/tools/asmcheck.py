@@ -190,5 +190,5 @@ def code_size(path, im):
 
 if __name__ == '__main__':
     a = sys.argv[1:]; im = image.Image(image.choose(a)); cfg = im.program.config()
-    a = [x for x in a if x != '-v'] or targets.sources(im.program, '*.ASM')
+    a = [x for x in a if x != '-v'] or targets.sources(im.program, '.ASM')
     sys.exit(max([check(p, im, cfg, '-v' in sys.argv) for p in a]))

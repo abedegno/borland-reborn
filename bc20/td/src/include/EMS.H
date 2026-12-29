@@ -37,6 +37,6 @@ void far freeSymbolsEms(void);
 void far freeHistoryEms(void);
 void far freeSavedAreasEms(void);
 void far emsError(void);		/* EMSERROR.C: does not return */
-void far forgetSymbolPage(void);	/* RECORDS.C: no page of the symbol table is in the frame */
+void far forgetSymbolPage(void);	/* SYMRECS.C: no page of the symbol table is in the frame */
 
 #endif

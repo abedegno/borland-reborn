@@ -2,10 +2,10 @@
 # that ../tdremote/tools/build.py makes
 # offset	size	module	equal in
 0000	1020	C0	old
-03FC	132	OVERLAY?	none: ../td/src/OVRHALT.ASM; the overlay manager's run-time error messages
+03FC	132	OVERLAY?	none: ../td/src/lib/OVRHALT.ASM; the overlay manager's run-time error messages
 0480	685	NEARHEAP	tdconvrt
-072D	130	XCVT	none: ../td/src/XCVT.C; no released one is like it
-07AF	430	REALCVT	none: ../td/src/REALCVT.C; released: 429 bytes
+072D	130	XCVT	none: ../td/src/lib/XCVT.C; no released one is like it
+07AF	430	REALCVT	none: ../td/src/lib/REALCVT.C; released: 429 bytes
 095D	55	ACCESS	old TC100
 0994	45	ATEXIT	old TC101 TC100
 09C1	45	CLOSE	old TC101 TC100 BC20
@@ -32,7 +32,7 @@
 2044	216	SETVBUF	old TC101 TC100 BC20
 211C	67	SPAWNL	old TC101 TC100
 215F	97	SPRINTF	old TC101 TC100 BC20
-21C0	133	STIME	none: src/STIME.C; the size of the released one of TC100 and TC101, which has 16 other bytes
+21C0	133	STIME	none: src/lib/STIME.C; the size of the released one of TC100 and TC101, which has 16 other bytes
 2245	39	STPCPY	old TC101 TC100
 226C	72	STRNCAT	TC100
 22B4	50	STRRCHR	old TC100
@@ -98,7 +98,7 @@
 382A	22	UNLINK	old TC101 TC100 BC20
 3840	1244	VPRINTER	old TC100
 3D1C	73	WRITEA	old TC101 TC100 BC20
-3D65	847	EXEC	none: ../td/src/EXEC.ASM; released: 887 bytes
+3D65	847	EXEC	none: ../td/src/lib/EXEC.ASM; released: 887 bytes
 40C0	994	FARHEAP	old
 44A2	23	F_LXMUL	old TC101 TC100 BC20
 44B9	33	F_PCMP	old TC101 TC100 BC20

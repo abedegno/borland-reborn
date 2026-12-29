@@ -50,7 +50,7 @@ def case(n):
             x = open(f, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n')
             open(f, 'wb').write(x)
     bad = []
-    files = sorted(glob.glob(os.path.join(d, 'src', '*.C')))
+    files = sorted(glob.glob(os.path.join(d, 'src', '**', '*.C'), recursive=True))
     for f in files:
         t = open(f, newline='').read()
         open(f, 'w', newline='').write(re.sub(r'/\* opts:.*?\*/', '/* opts: %s */' % opts, t))

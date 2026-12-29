@@ -3,9 +3,9 @@
 0000	1020	C0	old
 03FC	132	OVERLAY?	none: the overlay manager's run-time error messages
 0480	685	NEARHEAP	tdconvrt
-072D	277	SETARGV	none: src/SETARGV.ASM; the size of the released one, whose first 79 bytes are equal
-0842	130	XCVT	none: src/XCVT.C; no released one is like it
-08C4	430	REALCVT	none: src/REALCVT.C; released: 429 bytes, the first 94 are equal
+072D	277	SETARGV	none: src/lib/SETARGV.ASM; the size of the released one, whose first 79 bytes are equal
+0842	130	XCVT	none: src/lib/XCVT.C; no released one is like it
+08C4	430	REALCVT	none: src/lib/REALCVT.C; released: 429 bytes, the first 94 are equal
 0A72	45	ATEXIT	old TC101 TC100
 0A9F	45	CLOSE	old TC101 TC100 BC20
 0ACC	76	CTRLBRK	old TC101 TC100
@@ -88,7 +88,7 @@
 2740	22	UNLINK	old TC101 TC100 BC20
 2756	1244	VPRINTER	old TC100
 2C32	73	WRITEA	old TC101 TC100 BC20
-2C7B	847	EXEC	none: src/EXEC.ASM; released: 887 bytes; the first 358 are equal
+2C7B	847	EXEC	none: src/lib/EXEC.ASM; released: 887 bytes; the first 358 are equal
 2FD0	994	FARHEAP	old
 33B2	23	F_LXMUL	old TC101 TC100 BC20
 33C9	33	F_PCMP	old TC101 TC100 BC20

@@ -1,5 +1,5 @@
 /* EXPR.H: expressions: MEMBNODE.C, CASTS.C, EVALUATE.C, EXPRTEXT.C, OPERATE.C,
-   FUNCNODE.C, EVALNODE.C, and PARSER.C, which the parsers share.
+   CALLNODE.C, EVALNODE.C, and PARSER.C, which the parsers share.
 
    Each language has its own parser (EXPRC.H, EXPRPAS.H, EXPRASM.H). It gets its tokens with nextToken() and builds a tree out
    of the nodes of nodeList; evaluateTree() then works the tree out, and each node gets its value in its own place. */
@@ -382,7 +382,7 @@ int far pascal evaluateAs(char *text, char *to, char inWindow);
 extern message shownResult;		/* for the Evaluate dialog: the result as a message */
 extern char resultText[];		/* its text */
 extern char commaIsOperator;		/* tokens for textToBytes(): a comma only stands between them */
-extern char caretIsControl;		/* ^ begins a control character, as in ^A (PASCAL.C) */
+extern char caretIsControl;		/* ^ begins a control character, as in ^A (PASPARSE.C) */
 extern unsigned char integerFormat;	/* how whole numbers are shown, by default 0, 1 or 2 */
 #define SHOW_HEX	0x80		/* the same for one value */
 #define SHOW_DECIMAL	0x81
@@ -401,7 +401,7 @@ void far pascal postfixOperatorStep(char number);
 void far pascal applyTwoOperands(char number);
 void far pascal applyAssignment(char number);
 
-/* ---- FUNCNODE.C */
+/* ---- CALLNODE.C */
 void far pascal checkRange(char number);
 void far pascal callNode(char number);
 void far pascal putSetBack(node *p, char *from);

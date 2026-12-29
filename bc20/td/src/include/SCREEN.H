@@ -39,7 +39,7 @@ int far pascal isInside(rectangle *r, place *p);
 void far pascal centreRectangle(rectangle *r, int width, int height);
 void far pascal placeAtCursor(rectangle *r, place *size);
 
-/* ---- COVERED.C: memory for what the windows show. An area is a number from 1 on, 0 is none */
+/* ---- CELLMEM.C: memory for what the windows show. An area is a number from 1 on, 0 is none */
 unsigned char far pascal takeArea(int cells);
 void far pascal freeArea(unsigned char area, int cells);
 void far * far pascal areaAt(unsigned char area);

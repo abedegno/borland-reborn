@@ -1,11 +1,11 @@
-/* SYMBOLS.H: what the symbol table says: records by number (RECORDS.C), names and scopes (SYMBOLS.C), addresses and
-   lines (LOOKUP.C), lists of names (NAMELIST.C) */
+/* SYMBOLS.H: what the symbol table says: records by number (SYMRECS.C), names and scopes (SYMBOLS.C), addresses and
+   lines (ADDRLOOK.C), lists of names (NAMELIST.C) */
 #ifndef SYMBOLS_H
 #define SYMBOLS_H
 
 #include "SYMTAB.H"
 
-/* ---- records by number (RECORDS.C) */
+/* ---- records by number (SYMRECS.C) */
 #define NAME_SIZE	81
 extern char spelledName[NAME_SIZE];	/* the names that these functions give back. Each one goes over the last one */
 typedef struct {			/* a line of the source */
@@ -50,7 +50,7 @@ symbol far * far pascal symbolEntryAt(int number);
 segmentRecord far * far pascal codeSegmentNumber(int number);	/* in the profiler SEARCH.C has it */
 char far * far pascal nameBytes(int number);
 void far pascal assumeModuleNumber(int number);
-int far pascal compareIndexEntry(unsigned offset, unsigned far *entry);	/* in LOOKUP.C; the order of the stubs wants it here */
+int far pascal compareIndexEntry(unsigned offset, unsigned far *entry);	/* in ADDRLOOK.C; the order of the stubs wants it here */
 int far pascal compareNamesEntry(char *name, unsigned far *number);
 correlation far * far pascal correlationRecord(int number);
 int far searchPlace(char *directory, char *name);
@@ -102,7 +102,7 @@ int far pascal compareSymbolName(char *name, unsigned far *number);
 char * far pascal prependUnderscoreName(char *name);
 int far pascal innerScopeAt(unsigned first, unsigned last, unsigned offset);
 
-/* ---- addresses and lines (LOOKUP.C) */
+/* ---- addresses and lines (ADDRLOOK.C) */
 extern unsigned char windowsProgram;	/* symbols have the numbers of segments, not segments */
 extern unsigned *selectors;		/* the segment for each number */
 extern sourcePlace programPlace;	/* where the program stands */
@@ -142,12 +142,12 @@ int far pascal nameAddress(address *at, char *to, char what);
 list * far namesBeginning(char *with);
 int far pascal comparePrefix(char *prefix, unsigned far *number);
 int far matchCount(void);
-unsigned far pascal segmentHoldingTheSymbol(symbol far *s);	/* in LOOKUP.C */
+unsigned far pascal segmentHoldingTheSymbol(symbol far *s);	/* in ADDRLOOK.C */
 symbol far * far pascal symbolByAddress(int number, int module);	/* in SYMBOLS.C */
 extern char *separators[];					/* by language - 1: between module, file and line */
 extern char lineFormat[], addressFormat[];			/* "%d"; "%.4x:%.4x" */
 
-/* what LOOKUP.C keeps from the last search */
+/* what ADDRLOOK.C keeps from the last search */
 extern address lastLineAddress;	/* the last address whose line was looked up */
 extern segmentRecord segmentBefore;	/* the segment of the last address that was looked up */
 extern int segmentFoundNumber;	/* its number, or 0 */

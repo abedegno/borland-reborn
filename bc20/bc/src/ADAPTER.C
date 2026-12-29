@@ -2,7 +2,7 @@
 /* opts: -mm -p -Y -Z -d -y */
 /* ADAPTER.C: what the IDE does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an EGA or VGA,
    the mode of an MDA, a CGA or a Hercules, and the palette of a VGA. The debugger has the same file in a later form
-   (td/src/ADAPTER.C) */
+   (td/src/screen/ADAPTER.C) */
 #pragma inline
 #include <dos.h>
 #include "HANDLES.H"

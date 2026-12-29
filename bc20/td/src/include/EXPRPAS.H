@@ -1,4 +1,4 @@
-/* EXPRPAS.H: expressions of Pascal (PASCAL.C) */
+/* EXPRPAS.H: expressions of Pascal (PASPARSE.C) */
 #ifndef EXPRPAS_H
 #define EXPRPAS_H
 
@@ -23,10 +23,10 @@
 #define PK_SIZEOF	0x0F
 
 #define PASCAL_CALL	2		/* node.op of a call: callNode() converts the arguments to the types of the parameters */
-#define FN_MEMAVAIL	15		/* node.op with NF_COPROCESSOR; the other FN_ are in PASCAL.C */
+#define FN_MEMAVAIL	15		/* node.op with NF_COPROCESSOR; the other FN_ are in PASPARSE.C */
 #define FN_MAXAVAIL	16
 
-/* ---- PASCAL.C: the parser */
+/* ---- PASPARSE.C: the parser */
 int far pascalTypeNamed(void);			/* the type that is named at exprText, or UNKNOWN_TYPE */
 int far pascal farPointerType(int type);	/* the type of a far pointer to TYPE */
 char far pascalExpression(void);		/* or an assignment, up to a token that does not belong to it */
@@ -35,7 +35,7 @@ int far scanPascalToken(void);			/* the nextToken() of Pascal. It also gives the
 tokenReader far tokenReaderOfPascal(void);	/* scanPascalToken() */
 char far pascal wholePascalTree(char *text);	/* the top of the tree */
 
-/* ---- PASCAL.C: its parts */
+/* ---- PASPARSE.C: its parts */
 char far pascal callArguments(char function);	/* behind the ( of a call. Gives the NK_CALL */
 void far pascal parseConstantSet(node *p);	/* behind a [ */
 void far pascal checkAssignment(char target, char *number);	/* puts a cast above node *NUMBER when node TARGET needs it */
@@ -43,7 +43,7 @@ int far pascal readTypeName(int *type);		/* 0 when the token is not the name of 
 extern char inSetConstant;			/* a dot does not belong to a number: 1..5 */
 extern char *setBits;				/* the 32 bytes of the set that is being read */
 
-/* ---- PASCAL.C: functions of Turbo Pascal */
+/* ---- PASPARSE.C: functions of Turbo Pascal */
 long far heapMemoryLeft(void);			/* MemAvail */
 long far largestFreeBlock(void);		/* MaxAvail */
 int far pascal isInRange(int type, long n);	/* 1 when N is a value of TYPE */

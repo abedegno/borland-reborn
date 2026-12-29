@@ -1,4 +1,4 @@
-/* ACTIVITY.H: the activity windows of the profiler: Files (FILEACT.C) and Interrupts (INTWIN.C), and what counts
+/* ACTIVITY.H: the activity windows of the profiler: Files (FILESWIN.C) and Interrupts (INTWIN.C), and what counts
    the interrupts of the program and tells the first one about its files (INTCOUNT.C) */
 #ifndef ACTIVITY_H
 #define ACTIVITY_H
@@ -39,7 +39,7 @@ typedef struct {
 	unsigned char order;		/* as in a fileRecord */
 } transfer;
 
-/* ---- FILEACT.C */
+/* ---- FILESWIN.C */
 int far pascal openFilesWindow(place *size);		/* 0 when there is no memory for it; SIZE can be 0 */
 void far startFileLists(void);
 void far forgetFiles(void);

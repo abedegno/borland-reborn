@@ -46,11 +46,11 @@ What does help:
 | ovr323 47,065, ovr324 2,387 | bc20/tlink/src, bc20/xloader (TLINKX.OVY) | 82 to 100 per function; no function was compared after assembling |
 | ovr203 3,586 | tlink/src/UNMANGLE.C | tried with `-mm -p -Y`: 3,581 bytes; registers SI/DI exchanged in places. Not equal |
 | ovr190, 199, 241, 248, 319, seg047 | bcc/src: INLINASM, STORAGE, CONVERT, EXPRPOOL, CPPSCOPE, PREPROC, OPTIONS, LEXER, OVRLOAD | 90 to 100 for most functions; `inbcc.py` names them |
-| seg097 309 | td/src/FLTTOLD.C | **proved** equal, compiled by Turbo C 2.01: a library module |
-| seg101 472 | td/src/LDTOTEXT.C | 97 alike; TC 2.01 gives 479 bytes. Not equal |
+| seg097 309 | td/src/float/FLTTOLD.C | **proved** equal, compiled by Turbo C 2.01: a library module |
+| seg101 472 | td/src/float/LDTOTEXT.C | 97 alike; TC 2.01 gives 479 bytes. Not equal |
 | seg030 | bc20/install DOSCALLS, INT21 | 70 same, 956 similar of 1,524 |
-| seg058, seg042, ovr339 | td/src/VIDEO.C, ADAPTER.C, IDADAPT.ASM | about 2.3 KB similar |
-| ovr141, ovr163 | td/src/SWITCH.C, SCRNINIT code | about 0.7 KB similar |
+| seg058, seg042, ovr339 | td/src/screen/VIDEO.C, ADAPTER.C, IDADAPT.ASM | about 2.3 KB similar |
+| ovr141, ovr163 | td/src/run/SWITCH.C, SCRNINIT code | about 0.7 KB similar |
 | seg001 657 | xloader/src/bcx/KEYS.ASM | read in the xloader README; not compared |
 | ovr383 919 | bc20/temc, bc20/bcinst (editor commands) | knowledge of the format |
 
@@ -73,7 +73,7 @@ extension, 410 full menus, 415 display mode, 419 search flags. Option names are 
 | BREAKTAB.C | ovr136, 0000-0054 | breakpoints | 84 |
 | SCREENS.C | ovr146, 0000-02A3 | windows | 675 |
 | SAVENAME.C | ovr155, 0000-001B | editor | 27 |
-| td/src/FLTTOLD.C | seg097, whole | library; not in src/, because the source belongs to TD | 309 |
+| td/src/float/FLTTOLD.C | seg097, whole | library; not in src/, because the source belongs to TD | 309 |
 | MESSAGE.C (another agent) | ovr191, whole | messages | 4,549 |
 
 - **Compiler: Borland C++ 2.0's own BCC** (`compilers.py`). All ten IDE files are equal with it. HELPFILE, SAVENAME and SCREENS are equal with no

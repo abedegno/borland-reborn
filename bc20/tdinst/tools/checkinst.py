@@ -29,10 +29,10 @@ def table():
 
 def place(name):
     """the path of a source: own, changed shared copy, or shared"""
-    for d in (os.path.join(plain.H, 'src'), os.path.join(plain.H, 'build', 'shared'), TD_SRC, TPROF_SRC):
+    for d in (os.path.join(plain.H, 'src'), os.path.join(plain.H, 'build', 'shared')):
         if os.path.exists(os.path.join(d, name)):
             return os.path.join(d, name)
-    return None
+    return image.find_source(name, TD_SRC, TPROF_SRC)
 
 
 # where the assembler sources have their _DATA; the code is at the segment of map/sources.tsv

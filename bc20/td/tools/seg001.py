@@ -21,9 +21,9 @@ from fixups import fixups
 
 T = image.TOOLCHAINS
 FROM = {'old': 'build/lib/lib/CM.LIB', 'tdconvrt': 'build/lib/near/NEARHEAP.OBJ', 'TC100': T + '/TC100/LIB/CM.LIB', 'BC20': T + '/BC20/LIB/CM.LIB'}
-TD_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'SETARGV': 'src/SETARGV.ASM', 'XCVT': 'src/XCVT.C', 'REALCVT': 'src/REALCVT.C', 'EXEC': 'src/EXEC.ASM'}
+TD_OWN = {'OVERLAY?': 'src/lib/OVRHALT.ASM', 'SETARGV': 'src/lib/SETARGV.ASM', 'XCVT': 'src/lib/XCVT.C', 'REALCVT': 'src/lib/REALCVT.C', 'EXEC': 'src/lib/EXEC.ASM'}
 # the profiler has the library's own SETARGV, and an old STIME
-TPROF_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'XCVT': 'src/XCVT.C', 'REALCVT': 'src/REALCVT.C', 'STIME': '../tprof/src/STIME.C', 'EXEC': 'src/EXEC.ASM'}
+TPROF_OWN = {'OVERLAY?': 'src/lib/OVRHALT.ASM', 'XCVT': 'src/lib/XCVT.C', 'REALCVT': 'src/lib/REALCVT.C', 'STIME': '../tprof/src/lib/STIME.C', 'EXEC': 'src/lib/EXEC.ASM'}
 # defined by the program itself and by a library module that is in the link too: TLINK takes the first, the program's
 # modules of tables alone: library.tsv lists code, so it does not have them
 TABLES = ('CTYPE', 'FILES', 'FILES2', 'FMODE')

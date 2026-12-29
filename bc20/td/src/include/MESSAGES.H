@@ -1,5 +1,5 @@
-/* MESSAGES.H: the messages: their tables (ERRTEXT.C, MSGTEXT.C), the numbers that have a name, and the boxes that show them (MESSAGE.C
-   and QUESTION.C) */
+/* MESSAGES.H: the messages: their tables (ERRTEXT.C, MSGTEXT.C), the numbers that have a name, and the boxes that show them (MSGBOX.C
+   and YESNO.C) */
 #ifndef MESSAGES_H
 #define MESSAGES_H
 
@@ -10,7 +10,7 @@
 extern message messages[];		/* the table of TDINST and TFINST, in ../../tdinst/src/INSTTEXT.C, with numbers of its own */
 #define VALUE_RANGE		1
 #else
-/* bug (read, not run): in the installers this is their table, too, but COVERED.C and SCREENS.C use it with the numbers below. It has only 16
+/* bug (read, not run): in the installers this is their table, too, but CELLMEM.C and SCREENS.C use it with the numbers below. It has only 16
    messages, so NOT_ENOUGH_MEMORY and MODE_SWITCHED point into the texts behind it (read) */
 extern message far messages[];
 #define VALUE_RANGE		32
@@ -19,7 +19,7 @@ extern message far errors[];
 extern message far headings[];
 extern message far listTitles[];
 
-/* ---- MESSAGE.C and QUESTION.C. FORMAT and what follows are as for printf() */
+/* ---- MSGBOX.C and YESNO.C. FORMAT and what follows are as for printf() */
 int far askForKey(message far *m, ...);		/* shows it until a key is pressed; the key, or 0 for Esc and buttons */
 void far pascal outOfRange(int least, int most, int help);	/* "Value must be between %d and %d" */
 void far showWithoutBeep(message far *m, ...);

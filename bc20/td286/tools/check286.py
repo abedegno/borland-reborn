@@ -94,7 +94,7 @@ def controls(src, im):
     os.makedirs(copy)
     shutil.copytree(os.path.join(src, 'include'), os.path.join(copy, 'include'))
     for what, name, old, new in [('unchanged', 'LIST.C', '', ''), ('unchanged', 'MINMAX.C', '', '')] + MISTAKES:
-        text = open(os.path.join(src, name), encoding='latin1').read()
+        text = open(image.find_source(name, src), encoding='latin1').read()
         if old and text.count(old) < 1:
             print('BAD  %-36s %s does not have the piece any more' % (what, name)); wrong += 1; continue
         f = os.path.join(copy, name)
@@ -116,8 +116,8 @@ def main():
     im = image.Image(PROGRAM)
     if control:
         return controls(src, im) > 0
-    named = [f if os.path.exists(f) else os.path.join(src, f) for f in a]
-    files = named or sorted(f for f in glob.glob(os.path.join(src, '*.C')) if multiseg.segments(f, PROGRAM))
+    named = [f if os.path.exists(f) else image.find_source(f, src) or sys.exit('no ' + f) for f in a]
+    files = named or sorted(f for f in image.sources_in(src, '.C') if multiseg.segments(f, PROGRAM))
     for f in files:
         if not multiseg.segments(f, PROGRAM):
             sys.exit(os.path.basename(f) + ' has no line td286:')
@@ -129,12 +129,12 @@ def main():
             print(os.path.basename(f), 'equal' if equal else 'DIFFERENT', *segments)
         if not equal and not quiet or 'PROBLEM' in said:
             print(said)
-    good = sorted(os.path.basename(f) for f in result if result[f][0])
+    good = sorted(os.path.relpath(f, src) for f in result if result[f][0])
     print('%d of %d sources equal, %d bytes' % (len(good), len(files), size))
     if named:
         return len(good) < len(files)
     table = os.path.join(R, 'matched.txt')
-    listed = sorted(os.path.basename(x) for x in open(table).read().split() if x.endswith('.C'))
+    listed = sorted(x[len('src/'):] for x in open(table).read().split() if x.endswith('.C'))
     if update:
         open(table, 'w').write(''.join('src/%s\n' % f for f in good))
     elif listed != good:

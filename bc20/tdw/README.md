@@ -15,7 +15,7 @@ The rest, and in what order, is in [PLAN.md](PLAN.md).
 ## Checking
 
     ../../.venv/bin/python tools/setup.py                                once: the compiler, in build/toolchain/
-    cd ../td; ../../.venv/bin/python tools/check.py --tdw                 all of them; or name one: src/RECTS.C
+    cd ../td; ../../.venv/bin/python tools/check.py --tdw                 all of them; or name one: src/screen/RECTS.C
     ../../.venv/bin/python tools/controls.py                             does the check find six deliberate mistakes?
 
 A source says where its code is: `/* tdw: seg016_12A4 */`, or several places when it has several code segments.

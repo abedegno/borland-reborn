@@ -1,7 +1,7 @@
 /* target: seg058 */
 /* opts: -mm -p -Y -O -Z -d -y */
 /* VIDEO.C: changes between the user program's screen and the IDE's: the BIOS's variables, the mode, the number of lines, the palettes and
-   the font; and sets up the IDE's screen. The debugger has the first half in a later form (td/src/VIDEO.C) */
+   the font; and sets up the IDE's screen. The debugger has the first half in a later form (td/src/screen/VIDEO.C) */
 #include <dos.h>
 #include "VIDEO.H"
 #include "SCREEN.H"

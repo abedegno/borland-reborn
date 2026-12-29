@@ -6,35 +6,35 @@ seg003	04CF	78FE	774	13	3	0	12	C	A4	-	ovr104	100	4	3	03FA-0404(6)	7DE8-7EF2(4)	s
 seg004	0500	7C04	6381	30	8	0	30	C	D3	-	seg024	96	9	14	0706-071B(5)	7F06-7FCC(4)	pane that shows a file as text or as bytes
 seg005	068F	94F1	701	15	1	0	15	C	A4	-	seg025	94	15	3	073A-073A(1)	7FD4-7FD4(1)	expanded memory (EMS)
 seg006	06BA	97AE	352	6	1	0	6	C	A4	-	seg018	34	4	18	0755-0757(2)	-	becomes resident, and comes back
-seg007	06D0	990E	445	9	0	0	9	C	done	src/MEMORY.C	seg032	98	82	5	-	808C-8090(2)	near heap and far blocks
-seg008	06EC	9ACB	220	6	0	0	6	C	done	src/MINMAX.C	seg033	100	39	0	-	-	least and greatest
+seg007	06D0	990E	445	9	0	0	9	C	done	src/memory/MEMORY.C	seg032	98	82	5	-	808C-8090(2)	near heap and far blocks
+seg008	06EC	9ACB	220	6	0	0	6	C	done	src/tools/MINMAX.C	seg033	100	39	0	-	-	least and greatest
 seg009	06FA	9BA7	1241	10	3	0	10	C	B2	-	seg026	100	19	9	0954-0958(4)	8710-8714(4)	the hint line, and the state shown in the menu line
 seg010	0748	A080	1552	28	2	0	28	C	B1	-	seg027	100	21	14	-	9510-9562(5)	Turbo Debugger's screen and the program's screen
-seg011	07A9	A690	241	3	0	0	3	C	done	src/CLOCK.C	seg039	100	9	1	0AC7-0AC7(1)	-	timer and time of day
+seg011	07A9	A690	241	3	0	0	3	C	done	src/tools/CLOCK.C	seg039	100	9	1	0AC7-0AC7(1)	-	timer and time of day
 seg012	07B8	A781	551	5	1	0	5	C	B1	-	seg040	100	23	8	0AD2-0AD4(2)	8730-8730(1)	memory for what windows cover; "out of memory"
-seg013	07DA	A9A8	325	6	0	0	6	C	done	src/UNDOCLOS.C	seg041	88	29	4	-	-	closes windows and reopens them
+seg013	07DA	A9A8	325	6	0	0	6	C	done	src/windows/UNDOCLOS.C	seg041	88	29	4	-	-	closes windows and reopens them
 seg014	07EE	AAED	394	3	0	0	3	C	B1	-	seg028	100	11	2	-	-	copies between a screen buffer and the screen
 seg015	0807	AC77	2302	26	9	0	26	C	B2	-	seg029	100	12	20	2D25-3037(2)	89AC-89F5(7)	keys: reads them, records and plays macros
 seg016	0897	B575	2467	25	5	0	25	C	C1	-	ovr083	21	9	10	1FD7-1FDE(4)	89F8-8A20(19)	records keystrokes and the execution history (.tdk, .tk2)
 seg017	0931	BF18	648	6	2	0	2	TASM or C with asm	A3	-	ovr113	8	4	3	1FE2-1FE2(1)	92E2-92E4(2)	keyboard interrupt hook
-seg018	095A	C1A0	1101	20	1	0	20	C	done	src/LIST.C	seg030	100	43	5	-	-	lists
+seg018	095A	C1A0	1101	20	1	0	20	C	done	src/tools/LIST.C	seg030	100	43	5	-	-	lists
 seg019	099E	C5ED	3103	36	4	0	36	C	B2	-	seg031	100	22	15	2CF6-2D3B(9)	903E-9054(12)	mouse and events
 seg020	0A60	D20C	9436	78	12	0	78	C	B5	-	seg042	99	62	17	094B-09E3(2)	-	window manager
 seg021	0CAE	F6E8	2479	34	4	0	33	C with asm	A4	-	seg043	85	45	32	3237-32CD(8)	90C0-90D0(6)	characters, numbers, DOS services, running COMMAND.COM
 seg022	0D49	10097	781	10	1	0	10	C	D7	-	seg044	54	20	3	-	-	coprocessor registers
 seg023	0D7A	103A4	883	19	3	0	18	TASM or C with asm	A3	-	seg045	99	38	6	-	90D4-90D4(1)	far copy, compare and fill; DOS and keyboard calls
 seg024	0DB1	10717	837	15	3	0	15	C with asm	A3	-	seg015	68	9	5	023D-023D(1)	90E6-9310(14)	interrupt vectors; services of TD386 (INT 0FFh)
-seg025	0DE5	10A5C	95	5	0	0	5	C	done	src/CURSOR.C	seg049	100	2	0	-	-	BIOS cursor
+seg025	0DE5	10A5C	95	5	0	0	5	C	done	src/screen/CURSOR.C	seg049	100	2	0	-	-	BIOS cursor
 seg027	0DEB	10ABB	404	7	0	0	7	C	A4	-	seg038	100	4	3	32D8-32DD(4)	-	sort and searches
 seg028	0E04	10C4F	814	13	4	0	13	C with asm	A3	-	seg047	100	2	0	3872-388E(3)	-	video adapter and its registers
 seg029	0E37	10F7D	1846	17	5	0	17	C	B1	-	seg046	100	5	7	3888-3888(1)	94D8-9560(7)	saves and restores the video state
 seg030	0EAB	116B4	999	14	12	0	1	TASM	A3	-	seg048	100	1	0	38F6-3940(14)	-	finds out the video adapters
 seg031	0EE9	11A9B	1523	20	0	0	20	C	B1	-	seg016	100	36	3	-	-	rectangles and boxes in a screen buffer
-seg032	0F48	1208E	112	3	1	0	3	C	done	src/BEEP.C	seg017	100	20	1	2D24-2D24(1)	-	loudspeaker
+seg032	0F48	1208E	112	3	1	0	3	C	done	src/tools/BEEP.C	seg017	100	20	1	2D24-2D24(1)	-	loudspeaker
 seg033	0F4F	120FE	2357	51	5	0	51	C	C2	-	ovr071	19	13	14	39E6-3A20(8)	-	breakpoints: the list, setting and testing them
 seg034	0FE3	12A33	412	2	0	0	2	C	C5	-	seg005	85	1	4	462C-464A(2)	-	main; start of the overlay manager
 seg035	0FFC	12BCF	758	13	0	0	13	C	B1	-	seg019	95	30	8	56FC-56FE(2)	9992-9994(2)	the state (READY, WAIT ...) at the end of the menu line; redraws
-seg037	102C	12EC5	195	2	0	0	2	C	done	src/ARRAY.C	seg020	100	2	3	-	-	growing arrays
+seg037	102C	12EC5	195	2	0	0	2	C	done	src/tools/ARRAY.C	seg020	100	2	3	-	-	growing arrays
 seg038	1038	12F88	3927	15	6	0	15	C	B3	-	ovr107	99	25	10	0716-074F(2)	99E8-99E8(1)	list pane: keys, scrolling, drawing
 seg039	112D	13EDF	7265	58	23	0	58	C	C1	-	seg008	13	17	53	5C84-5D91(10)	9A25-9CED(25)	runs, steps and stops the program
 seg040	12F4	15B40	1704	26	5	0	26	C with asm	C2	-	seg034	96	47	12	5DA9-5DA9(1)	907C-9099(2)	reads and writes the program's memory and registers
@@ -125,7 +125,7 @@ ovr136	188F	533C0	1715	6	2	4	6	C	E5	-	ovr099	19	2	9	-	8536-8536(1)	Pascal expres
 ovr137	1893	53AD0	765	5	1	4	5	C	E5	-	seg015	24	3	6	50B1-50C1(3)	979C-979E(2)	Pascal's own variables (HEAPPTR, FREEPTR)
 ovr138	1897	53E00	5616	27	18	7	27	C	E6	-	ovr086	15	4	12	50CA-51B0(6)	97A0-97AC(6)	assembler expressions
 ovr139	189C	554F0	1960	34	0	34	34	C	E1	-	ovr088	51	43	15	-	97C8-97C8(1)	records of the symbol table by number
-ovr140	18A9	55D30	205	2	0	2	2	C	done	src/SEARCH.C	seg012	94	7	0	-	-	binary search in a table
+ovr140	18A9	55D30	205	2	0	2	2	C	done	src/tools/SEARCH.C	seg012	94	7	0	-	-	binary search in a table
 ovr141	18AC	55E10	4190	22	3	16	22	C	E1	-	ovr088	73	26	12	5200-5200(1)	97B8-9CF2(10)	lines, files and modules for an address
 ovr142	18B3	56F50	3088	26	3	23	26	C	E1	-	ovr090	92	36	19	51E7-523E(9)	98A0-98A0(1)	symbols and scopes for an address or a name
 ovr143	18BD	57C10	558	5	1	3	5	C	E1	-	ovr091	100	1	8	-	-	finds a module by its name
@@ -138,11 +138,11 @@ ovr149	18E3	5B650	2637	4	3	1	4	C	E8	-	ovr128	15	6	7	550F-5B66(31)	9972-997A(3)	a
 ovr150	18E6	5C100	2805	14	1	13	14	C	E8	-	ovr096	14	12	22	5606-560A(2)	-	reads and converts a value
 ovr151	18ED	5CCA0	1623	13	1	12	13	C	E8	-	ovr073	28	16	18	-	-	evaluates for a window, and opens an inspector
 ovr152	18F3	5D370	1587	12	1	10	12	C	C3	-	seg037	88	21	5	5630-56EE(17)	9988-9990(5)	symbols of the program's run-time library: overlays, PSP
-ovr153	18F9	5DA00	287	6	0	6	6	C	done	src/PAIRS.C	ovr105	100	5	2	-	-	lists of pairs
-ovr154	18FD	5DB40	199	4	0	4	4	C	done	src/PAIRS2.C	ovr106	100	5	2	-	-	lists of pairs: more functions
+ovr153	18F9	5DA00	287	6	0	6	6	C	done	src/tools/PAIRS.C	ovr105	100	5	2	-	-	lists of pairs
+ovr154	18FD	5DB40	199	4	0	4	4	C	done	src/tools/PAIRSORT.C	ovr106	100	5	2	-	-	lists of pairs: more functions
 ovr155	1901	5DC10	1404	5	1	4	5	C	C3	-	ovr125	90	3	22	5DB0-5DB8(3)	9D06-9D06(1)	loads the program
 ovr156	1905	5E220	3394	21	13	7	21	C	B4	-	ovr111	100	2	14	58A0-5E07(8)	9D20-9DA2(13)	Help window
-ovr157	190A	5EFF0	221	3	0	3	3	C	done	src/BITFIELD.C	seg044	31	4	2	-	-	bit fields
+ovr157	190A	5EFF0	221	3	0	3	3	C	done	src/program/BITFIELD.C	seg044	31	4	2	-	-	bit fields
 ovr158	190D	5F0E0	2159	15	3	12	15	C	C3	-	ovr132	68	11	18	5E7C-5E96(3)	-	overlays of the program: which are loaded
 ovr159	1913	5F9E0	3191	17	11	5	17	C	B4	-	ovr128	100	7	10	5EBA-5FC4(6)	9DA6-9DAC(4)	list of files; file dialog
 ovr160	1917	60760	454	1	0	1	1	C	C3	-	ovr114	95	1	4	-	90EC-90EC(1)	figures about memory for "Get info"
@@ -152,12 +152,12 @@ ovr163	192C	615F0	1610	7	0	7	7	C	D1	-	ovr070	19	1	14	64B5-6614(21)	9DB6-9DB7(2)	
 ovr164	1931	61CD0	1001	5	1	4	5	C	C5	-	ovr103	27	3	10	662C-662C(1)	-	keys that a pane gets before the window does; log to a file
 ovr165	1935	62110	261	6	1	5	6	C	B4	-	ovr103	37	10	3	-	-	asks for a text, a number or an address
 ovr166	1939	62220	443	2	0	2	2	C	B4	-	ovr123	100	6	4	-	-	asks for a text, in a dialog
-ovr167	193C	623F0	926	14	1	13	14	C	done	src/STRINGS.C	seg036	100	44	3	-	-	strings
+ovr167	193C	623F0	926	14	1	13	14	C	done	src/tools/STRINGS.C	seg036	100	44	3	-	-	strings
 ovr168	1943	627D0	588	8	0	8	8	C	B4	-	ovr119	100	15	6	675E-675E(1)	-	asks for a line, with a title and history
 ovr169	1948	62A40	1569	3	2	1	3	C	B5	-	ovr120	100	1	13	05AD-09E2(5)	9DC8-9DCC(3)	moves and sizes a window with keys or mouse
 ovr170	194B	630C0	633	6	1	5	6	C	B4	-	ovr121	100	34	6	-	-	message boxes, for errors and questions
 ovr171	194F	63360	222	2	0	2	2	C	B4	-	ovr122	100	6	5	-	-	asks to overwrite a file
-ovr172	1952	63450	105	1	0	1	1	C	done	src/ASKBYTES.C	seg020	37	2	5	-	-	asks for bytes
+ovr172	1952	63450	105	1	0	1	1	C	done	src/dialogs/ASKBYTES.C	seg020	37	2	5	-	-	asks for bytes
 ovr173	1955	634D0	715	9	0	9	9	C	D6	-	ovr083	23	3	25	5840-5840(1)	-	Execution History window
 ovr174	195A	63800	480	10	0	10	10	C	D6	-	ovr084	53	0	8	6A88-6B1C(3)	-	Execution History window: its panes
 ovr175	1960	63A10	3249	31	1	30	31	C	D6	-	ovr072	38	13	35	6DF5-6DF5(1)	9DD4-9DDE(5)	commands that several windows share: go to, inspect, module
@@ -171,7 +171,7 @@ ovr182	1991	66460	4829	25	4	21	25	C	D2	-	ovr083	15	14	40	7198-7443(24)	9EA2-9EA8
 ovr183	199A	67890	2158	20	0	20	20	C	D2	-	ovr073	17	1	14	7368-7390(3)	-	Inspector windows: their panes
 ovr184	19A3	68190	403	5	0	5	5	C	D6	-	ovr103	32	4	10	57C9-57C9(1)	-	Stack window
 ovr185	19A7	68340	300	11	0	11	11	C	D6	-	ovr141	51	7	7	7486-7486(1)	-	Stack window: its pane; history of a command
-ovr186	19AD	68490	65	1	0	1	1	C	done	src/USERSCRN.C	ovr100	100	1	3	-	-	shows the program's screen
+ovr186	19AD	68490	65	1	0	1	1	C	done	src/screen/USERSCRN.C	ovr100	100	1	3	-	-	shows the program's screen
 ovr187	19B0	684E0	2449	34	0	28	34	C	C4	-	ovr071	28	1	17	7519-791F(11)	9EBA-9EBA(1)	Windows Messages window
 ovr188	19BB	68F40	2875	4	0	3	3	C	C4	-	ovr134	100	2	1	05E0-05E0(1)	-	table of the Windows messages' names, and functions to look them up
 ovr189	19BE	69A90	199	3	0	3	3	C	C3	-	ovr141	31	0	4	79F0-79F0(1)	-	puts the state of one symbol table away and takes another

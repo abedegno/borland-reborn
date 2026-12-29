@@ -3,7 +3,7 @@
 ; /* place: _DATA DS:86B0 */
 ; /* opts: /mu */
 ; IDADAPT.ASM: finds out which video adapters and monitors the computer has, and reads the state of the one in use:
-; void identifyVideo(videoState far *state). The debugger has a later form of it (td/src/IDADAPT.ASM).
+; void identifyVideo(videoState far *state). The debugger has a later form of it (td/src/screen/IDADAPT.ASM).
 ;
 ; Everywhere ES:DI is the address of the caller's videoState. The BIOS's memory is read through selectorOf(), because this
 ; program was also to run in protected mode, under a DOS extender (haveExtended); there the BIOS is called by a function of DOS.

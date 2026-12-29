@@ -1,5 +1,5 @@
 /* CPUWIN.H: the CPU window and the Registers window (CPUWIN.C), the Dump window (DUMPWIN.C), its commands
-   for blocks of memory and for ports (DUMPCMDS.C), and what these windows do when the program has changed (REDRAW.C) */
+   for blocks of memory and for ports (DUMPCMDS.C), and what these windows do when the program has changed (CPUDRAW.C) */
 #ifndef CPUWIN_H
 #define CPUWIN_H
 
@@ -51,7 +51,7 @@ typedef struct {
 #define MIX_YES		1		/* the lines of the source, too */
 #define MIX_BOTH	2		/* the line of the source instead of the instruction */
 
-/* ---- REDRAW.C */
+/* ---- CPUDRAW.C */
 
 /* ---- DUMPWIN.C */
 int far pascal placeOfDump(window *w, address *to);

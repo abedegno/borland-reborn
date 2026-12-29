@@ -17,7 +17,7 @@ def percent_of_total(d):
 
 @test('TEST')
 def files_and_areas(d):
-    """FILEACT.C: the error code of a failed open counts as handle; AREAWIN.C, printAreaList(): the last area is missing"""
+    """FILESWIN.C: the error code of a failed open counts as handle; AREAWIN.C, printAreaList(): the last area is missing"""
     d.profile('TEST'); d.print_to('OUT.PRN')
     d.keys('alt-v f f5'); d.run(); d.keys('up*3 down'); d.quiet()
     d.save('files_failed_open', 'TPROF TEST, View Files, F9; NONE.XYZ, which does not exist, selected')
@@ -32,7 +32,7 @@ def files_and_areas(d):
 
 @test('FILES')
 def when_full(d):
-    """FILEACT.C, whenFullSetting(): "Wrap" and "Stop" are exchanged"""
+    """FILESWIN.C, whenFullSetting(): "Wrap" and "Stop" are exchanged"""
     for setting in ('Wrap', 'Stop'):
         d.profile('FILES 1500'); d.keys('alt-v f f5'); d.quiet()
         if setting == 'Stop': d.menu('w')

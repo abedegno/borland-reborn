@@ -1,4 +1,4 @@
-/* PASUNITS.H: units, sets and files of Turbo Pascal (UNITS.C) */
+/* PASUNITS.H: units, sets and files of Turbo Pascal (PASUNITS.C) */
 #ifndef PASUNITS_H
 #define PASUNITS_H
 

@@ -1,4 +1,4 @@
-/* LOADPROG.H: loading a program: LOADPROG.C, LOADUI.C, without a program NOPROG.C, and putting its symbol
+/* LOADPROG.H: loading a program: LOADPROG.C, OPENPROG.C, without a program NOPROG.C, and putting its symbol
    table away TABLESET.C */
 #ifndef LOADPROG_H
 #define LOADPROG_H
@@ -24,7 +24,7 @@ extern char startStage;
 int far pascal exec(char *name, void *block);	/* DOS loads the program, but does not run it. -1 with errno */
 void far programTerminated(void);	/* INT 22h: where the program ends */
 
-/* ---- loading as the user sees it (LOADUI.C) */
+/* ---- loading as the user sees it (OPENPROG.C) */
 int far pascal reloadAndRun(int stage);
 int far loadOther(char *command);
 int far askForProgram(void);

@@ -31,9 +31,8 @@ class Program(image.Program):
                 if os.path.isdir(d) and d not in map(os.path.abspath, c.includes):
                     c.includes.append(os.path.abspath(d))
             c.stage.append(os.path.join(image.TOOLCHAINS, 'TC100', 'INCLUDE', 'DOS.H'))
-            for d in (os.path.join(H, 'build', 'shared'), os.path.join(image.R, 'src')):         # WINDOWS.C includes it
-                if os.path.exists(os.path.join(d, 'WINFRAME.C')):
-                    c.stage.append(os.path.join(d, 'WINFRAME.C')); break
+            changed = os.path.join(H, 'build', 'shared', 'WINOPEN.C')
+            c.stage.append(changed if os.path.exists(changed) else image.find_source('WINOPEN.C'))         # WINDOWS.C includes it
             names = ['INSTALLER'] + ['PROFILER'] * (self.define == 'PROFILER')
             cc, asm = c.profile['c'], c.profile['asm']
             cc['command'] = cc['command'].replace('{opts}', '{opts} -Y- -k- -y' + ''.join(' -D' + n for n in names))

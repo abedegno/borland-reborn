@@ -1,4 +1,4 @@
-/* WINDOWS.H: windows and their panes: WINDOWS.C, ICONS.C, WINFRAME.C, DRAG.C and UNDOCLOS.C */
+/* WINDOWS.H: windows and their panes: WINDOWS.C, ICONS.C, WINOPEN.C, DRAG.C and UNDOCLOS.C */
 #ifndef WINDOWS_H
 #define WINDOWS_H
 
@@ -80,7 +80,7 @@ typedef struct window {
 	colourSet *colours;
 	char flags;			/* WF_ */
 	int kind;			/* W_ */
-	unsigned char image;		/* what is in it: the number of an area of COVERED.C */
+	unsigned char image;		/* what is in it: the number of an area of CELLMEM.C */
 	int *covered;			/* the cells that a window without kind covers */
 	char *title;
 	void (far *arrange)(struct window *w);	/* adds the panes, whenever the size is new */
@@ -120,7 +120,7 @@ typedef struct window {
 #define W_CALLERS	0x61
 #define W_AREAS		0x62
 #define W_PROFILE	0x63		/* "Execution Profile" */
-#define W_WATCHES	W_PROFILE	/* WINFRAME.C and WINDOWS.C do with it what they do with the Watches window of the debugger */
+#define W_WATCHES	W_PROFILE	/* WINOPEN.C and WINDOWS.C do with it what they do with the Watches window of the debugger */
 #else
 #define W_WATCHES	8
 #endif
@@ -303,7 +303,7 @@ window * far pascal findNumber(int n);
 window * far pickWindow(void);
 char * far numberedName(int n);
 
-/* ---- WINFRAME.C */
+/* ---- WINOPEN.C */
 void far fitAllWindows(void);
 int far pascal frameWindow(window *w);
 int far pascal addPane(window *w, int split, place *size, paneType *type);

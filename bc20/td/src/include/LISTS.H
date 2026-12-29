@@ -1,4 +1,4 @@
-/* LISTS.H: growing arrays (ARRAY.C), lists of pointers (LIST.C) and of pairs (PAIRS.C, PAIRS2.C), sorting and searching (SEARCH.C) */
+/* LISTS.H: growing arrays (ARRAY.C), lists of pointers (LIST.C) and of pairs (PAIRS.C, PAIRSORT.C), sorting and searching (SEARCH.C) */
 #ifndef LISTS_H
 #define LISTS_H
 
@@ -52,7 +52,7 @@ void far pascal emptyPairList(pairs *l);	/* disposes of what the pairs point to,
 int far pascal addPair(pairs *l, void *first, void *second);	/* its number, or 0 */
 int far pascal visitPairs(pairs *l, pairVisitor visit, void *context);	/* until VISIT gives back 0; 1 when it never did */
 
-/* ---- more of the lists of pairs, which are numbered from 1 here (PAIRS2.C) */
+/* ---- more of the lists of pairs, which are numbered from 1 here (PAIRSORT.C) */
 void * far pascal secondOf(pairs *l, int n);
 void * far pascal firstOfPair(pairs *l, int n);
 void far sortPairList(pairs *l, int (far *compare)(void *a, void *b));

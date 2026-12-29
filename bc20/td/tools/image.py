@@ -61,7 +61,7 @@ class Program:
             c = config.load(self.path('exhume.toml'))
             if self is not PROGRAMS['td']:          # its own headers come first, then the shared ones
                 c.includes.insert(1, os.path.join(R, 'src', 'include'))
-                c.stage.append(os.path.join(R, 'src', 'RECORDS.C'))     # LOOKUP.C includes it: one module in the profiler
+                c.stage.append(find_source('SYMRECS.C'))     # ADDRLOOK.C includes it: one module in the profiler
             if self.windows:
                 c.compiler = lambda src: None
                 c.directives = lambda src, read=c.directives: (read(src)[0], windows_switches(src, read(src)[1]))
@@ -97,6 +97,17 @@ def choose(arguments):
 def program_at(directory):
     """the program whose tables are in a directory"""
     return next((p for p in PROGRAMS.values() if os.path.realpath(p.home) == os.path.realpath(directory)), PROGRAMS['td'])
+
+
+def sources_in(src, *kinds):
+    """the sources in the directories of SRC, a src/; KINDS are the ends of their names. The headers in include/ are none"""
+    return sorted(os.path.join(r, f) for r, ds, fs in os.walk(src) for f in fs
+                  if f.endswith(kinds or ('.C', '.ASM')) and os.path.relpath(r, src).split(os.sep)[0] != 'include')
+
+
+def find_source(name, *places):
+    """the path of a source by its name alone, which no other one has; from ../td/src, or from the src/ directories PLACES. Or None"""
+    return next((f for d in places or (os.path.join(R, 'src'),) for f in sources_in(d) if os.path.basename(f) == os.path.basename(name)), None)
 
 
 Seg = collections.namedtuple('Seg', 'index para start end flags base code stubs relocs')

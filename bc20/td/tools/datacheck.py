@@ -14,7 +14,7 @@ neither has it is read from the first pointer that needs it, every other use has
 
 --new prints the names that symbols.tsv lacks, as lines for it. --control spoils each object three times: a letter, the
 target of a pointer, the order of two variables; each has to be found. -q shows only the total. Exit status 0 when all agree."""
-import copy, glob, os, re, struct, sys
+import copy, os, re, struct, sys
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path[:0] = [os.path.join(R, 'tools'), os.path.join(R, '..', '..', 'exhume', 'tools')]
 import config, image
@@ -165,7 +165,7 @@ def main(a):
     quiet = '-q' in flags or '--new' in flags
     cfg = program.config()
     dirs = [os.path.join(R, 'src')] + [program.path('src')] * (program.key != 'td')
-    every = [f for d in dirs for f in sorted(glob.glob(os.path.join(d, '*.C'))) if where(f, program)]
+    every = [f for d in dirs for f in image.sources_in(d, '.C') if where(f, program)]
     chosen = [os.path.abspath(f) for f in some] or every
     for f in chosen:
         if not where(f, program):

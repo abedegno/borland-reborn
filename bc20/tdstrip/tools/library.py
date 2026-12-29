@@ -10,7 +10,7 @@ compiler(out)   writes OUT/TCC.EXE, Turbo C++ 1.00's compiler with two rules cha
                 The other rule is for joining equal ends of two branches (-O). In 1.00 and 1.01 two variables
                 are the same only when it is one variable; here, as in Borland C++ 2.0 (OPERAND_TREES_EQUAL
                 in ../bcc/src/codegen/CROSSJMP.C), also when both are in the same register. TAILS.ASM has the
-                routine. Only quickSortNumbers() in ../td/src/SYMLOAD.C shows it so far, at two places, and
+                routine. Only quickSortNumbers() in ../td/src/symbols/SYMLOAD.C shows it so far, at two places, and
                 nothing in the other sources is against it. The library's modules need the compiler as it was sold.
 prepare(out)    writes everything that DOS needs to build the library, and gives the file arguments for
                 dosrun.mjs and the commands that make C0M.OBJ and CM.LIB: Turbo C++ 1.01's CM.LIB with the

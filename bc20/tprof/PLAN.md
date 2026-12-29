@@ -58,9 +58,9 @@ Same shape, but the unchanged source is not equal:
 2. **Another record.** Proved: DISKTAB.C needs no edit of its own. `symbolTables` in E1.H is 4 bytes longer in TPROF, and one `long` after
    `sortedNames` makes the file equal; the five other places tried do not. SYMLOAD.C differs in fewer places with it. What the field is for is not known.
 3. **Another version of the function.** Read: `compareAddresses` in PROGMEM.C subtracts linear addresses, where TD compares segment and
-   then offset; the title function in ICONS.C keeps its variables in other registers. MEMINFO.C, LOADPROG.C, UNITS.C,
+   then offset; the title function in ICONS.C keeps its variables in other registers. MEMINFO.C, LOADPROG.C, PASUNITS.C,
    PROGMEM.C and CONFIG.C have such functions. These need a second body under `#ifdef`, or a common older form.
-4. **Moved.** TD's LOOKUP.C and part of RECORDS.C are together in ovr088 (51 functions for 22); one function of LOOKUP.C is in seg013 and two in ovr089.
+4. **Moved.** TD's ADDRLOOK.C and part of SYMRECS.C are together in ovr088 (51 functions for 22); one function of ADDRLOOK.C is in seg013 and two in ovr089.
 
 **Worked example** (`example.py`; result in `shared/`): 16 sources and two headers with `#ifdef PROFILER` and `-DPROFILER` in the compiler's
 command. The same files give TD's bytes without the macro (140 of 140) and TPROF's with it (56 files). Some
@@ -81,7 +81,7 @@ Proved with 51 of the 56 C files (`compilers.py`, `compilers.txt`; the five of t
 - So it is the same compiler, `-mm -O -d -Y -Z`. `-d` is needed: UNMANGLE.C fails without it in TPROF.
 - The second changed rule holds too: `quickSortNumbers`, the one function that shows it, is equal at ovr129_006B (855 bytes, but for addresses).
   TPROF was not compiled with the first rule alone.
-- WINFRAME.C needs no `-Z` and VIDEO.C needs it, in both programs.
+- WINOPEN.C needs no `-Z` and VIDEO.C needs it, in both programs.
 - Linker: `INT 0FEh` in all 956 stub interrupts, and TLINK's bytes `01 00 fb 30 6a 72 00 00`, as in TD.EXE. That means 3.0 to 4.0 with `/o#fe`; it does
   not tell which. No link was made.
 - The link order is another one. **Proved for the overlay manager:** its part `OVRDATA` comes after OVRDAT and OVRDETEC in TPROF. With that block of

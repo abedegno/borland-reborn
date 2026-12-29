@@ -57,12 +57,31 @@ comparison is with this copy; nothing else in it is changed.
 
 | | |
 |---|---|
-| `src/*.C`, `src/*.ASM` | the matched sources; the first lines name the segment or segments and the switches |
+| `src/` | the matched sources, in the directories below; the first lines name the segment or segments and the switches. A name is there only once, for the objects have no directories |
 | `src/include/` | 68 headers, one for each subject; the first comment says what for. Each reads the headers that it needs, so a source names only what it uses |
 | `targets/`, `symbols.tsv`, `dgroup.tsv`, `matched.txt` | Exhume's tables; `tools/check.py --update` writes them |
 | `profile/`, `exhume.toml` | the settings for Exhume |
 | [map/](map/README.md) | the map: every segment, library module and data segment, and the tests of compiler and linker |
 | [tools/](tools/) | each has its description at the top |
+
+| Directory of `src/` | |
+|---|---|
+| `main` | the start, the options, the main loop, the menu line's commands, the configuration, the DOS shell, the end |
+| `run` | running the program: breakpoints, single steps, interrupts, the execution history, the recorded keys |
+| `program` | loading the program, its memory, its overlays and DLLs, and the link to the other machine |
+| `screen` | the video adapter, the two screens, the cursor, the keyboard and the mouse |
+| `windows` | windows, panes, lists in panes, menus, the last line of the screen, the help |
+| `dialogs` | dialogs, message boxes, and what asks the user for something |
+| `views` | the windows that show the program: Module, CPU, Watches, Stack, Inspector and the others |
+| `symbols` | the symbol table: reading it, finding names and lines, classes, Turbo Pascal's units |
+| `expr` | expressions of C, Pascal and assembler: the parsers, the tree, the values and their text |
+| `asm` | the assembler and the disassembler |
+| `texts` | messages, titles, hints |
+| `memory` | the near and the far heap, expanded memory |
+| `tools` | strings, lists, files, time |
+| `float` | numbers of 80 bits without a coprocessor, compiled with Turbo C 2.01 |
+| `lib` | the overlay manager and what is in the library's segment |
+| `include` | the headers |
 
 ## How Borland built it
 
@@ -77,7 +96,7 @@ Tested here:
   That Borland used a pre-release compiler is an inference.
 - **Switches** ([map/compiler.tsv](map/compiler.tsv)). `-O` and `-Y` are needed, `-Y` in resident files too: it makes the
   `inc bp` in near functions. `-G`, `-K`, `-N`, `-a`, `-1`, `-r-` and `-ml` can be ruled out. `-d` and `-v` make no
-  difference in the first 16 files. We use `-d` as TDSTRIP does. `VIDEO.C` matches only with `-Z`, `WINFRAME.C`
+  difference in the first 16 files. We use `-d` as TDSTRIP does. `VIDEO.C` matches only with `-Z`, `WINOPEN.C`
   only without it, and all other files with both. So either Borland did not use it for every file, or one of these two sources
   is not yet as it was.
 - **Linker: TLINK 3.0, the one of Turbo C++ 1.00**, with `/m /s /c /o#fe /oOVRCODE`. TLINK 3.01 and 4.0 lay out the file in another way.
@@ -94,7 +113,7 @@ Tested here:
   and TDCONVRT, which is older than any released one. `NEARHEAP` is the changed one of
   [../tdconvrt/rtl](../tdconvrt/rtl/). It matches with Borland C++ 2.0's TASM and `NOSMART`, and not without that switch.
 - **Five parts of the library have no equal module anywhere**: `SETARGV`, `XCVT`, `REALCVT` and `EXEC` in other versions, and the
-  error messages of the overlay manager. They are `src/SETARGV.ASM`, `XCVT.C`, `REALCVT.C`, `EXEC.ASM` and `OVRHALT.ASM` now. `XCVT`'s name rests on its place and its arguments, the other three
+  error messages of the overlay manager. They are `src/lib/SETARGV.ASM`, `XCVT.C`, `REALCVT.C`, `EXEC.ASM` and `OVRHALT.ASM` now. `XCVT`'s name rests on its place and its arguments, the other three
   names rest on the parts that are the same.
 
 Inferred:

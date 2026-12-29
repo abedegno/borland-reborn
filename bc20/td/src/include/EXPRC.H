@@ -1,4 +1,4 @@
-/* EXPRC.H: expressions of C and C++ (CPARSE.C, and CTYPE.C).
+/* EXPRC.H: expressions of C and C++ (CPARSE.C, and CCASTS.C).
 
    Each level of the grammar is a function that finds its first token in currentKind, leaves the token behind it there, and
    gives the number of its node. An error does not stop it at once: noteMistakeOnce() keeps the number of the message, and
@@ -40,7 +40,7 @@ tokenReader far cTokenReader(void);		/* scanCToken() */
 int far typeInC(void);				/* the type that is named at exprText, or UNKNOWN_TYPE */
 int far pascal integerTypeForSize(int size, int isUnsigned);	/* only bit 0 of the second one counts */
 
-/* ---- CTYPE.C */
+/* ---- CCASTS.C */
 char far pascal readArguments(char function);			/* behind the ( of a call. Gives the NK_CALL */
 char far pascal copyTree(char number);
 void far pascal convertAssigned(char target, char *number);	/* puts a cast above node NUMBER when node TARGET needs it */

@@ -43,9 +43,11 @@ On a sample of 12 files Turbo C 1.5 and Turbo C++ 1.01 were far worse, too. Borl
 
 ### `register`
 
-Our sources for TD.EXE have the keyword 2,842 times. TD.EXE needs it: without it 1,237 of 1,915 functions change (proved). Here it must be
-away, but for two functions so far, `formatTime` and `findName` (proved). **Inferred, not proved:** Borland's source had it in few places,
-and TD.EXE's unreleased compiler gave registers to variables that Turbo C 2.01 leaves in memory. Then our keywords stand for a third changed rule of that compiler.
+This program must be compiled without nearly all of the 3,973 `register` keywords in the shared sources (proved). They were never
+Borland's: they stood for a third changed rule of TD.EXE's compiler. Turbo C++ 1.00 takes 2 off a parameter's score for SI and DI,
+TD.EXE's compiler nothing, as Borland C++ 2.0 (one byte, `../tdstrip/tools/library.py`). With that rule 78 keywords are left, and TD.EXE and
+TPROF.EXE, built in a copy of the tree, are still byte-identical (proved). In a few functions the uses decide between
+`if ((x = f()) != 0)` and `x = f(); if (x)`.
 
 ## What TD's sources give (proved)
 
@@ -131,6 +133,7 @@ The packages have 297,641 bytes. Then the library (seg130 to seg204), DGROUP and
 
 | | |
 |---|---|
+| [tools/check286.py](tools/check286.py) | the same check as below on ../td itself, with `--controls`; it is not in build/ |
 | `refresh.sh` | a mirror of ../td in `build/repo`, with the changes to shared files carried over; writes `common.patch` (sources) and `tools.patch` (image.py) |
 | `check286.py [FILE.C]` | compiles with Turbo C 2.01 and compares whole segments, all addresses and data, by TD's multiseg.py |
 | `controls.py` | six deliberate mistakes that must be found, and two files that must pass |
