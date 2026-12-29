@@ -19,8 +19,8 @@
 /* target->makePsp when the program is on the other machine */
 void far makeRemotePsp(void)
 {
-	ovr162_029F();
-	ovr162_00F0();
+	emptyRemoteProgram();
+	readRemoteState();
 	programPsp = programCs;
 }
 

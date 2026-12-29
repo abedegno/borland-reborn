@@ -101,7 +101,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | C1 (done) | Running the program | seg016 2467, seg039 7265, seg041 2616, seg042 732, seg043 1526 | 14606 | 131 | C2 A4 C3 A3 E1 |
 | C2 (done) | Breakpoints and program memory | seg033 2357, seg040 1704~, seg046 845, ovr109 811, ovr161 394 | 6111 | 100 | A4 B5 C3 E1 A3 |
 | C3 (done) | Loading and the state of the program | seg047 1409, ovr090 265, ovr108 1815, ovr131 593, ovr132 1023, ovr152 1587~, ovr155 1404~, ovr158 2159, ovr160 454~, ovr189 199 | 10908 | 90 | E1 C2 A4 C4 B1 B2 |
-| C4 | Remote and Windows messages | ovr162 2575, ovr187 2449, ovr188 2875= | 7899 | 79 | A4 B3 B5 C3 B4 |
+| C4 (done) | Remote and Windows messages | ovr162 2575, ovr187 2449, ovr188 2875= | 7899 | 79 | A4 B3 B5 C3 B4 |
 | C5 (done) | Start, configuration, DOS shell | seg034 412~, ovr102 915~, ovr126 1139~, ovr127 513=, ovr128 3780~, ovr164 1001 | 7760 | 37 | B1 A4 B5 C1 B4 |
 | D1 | Breakpoint windows | ovr097 1443, ovr120 3114, ovr121 762, ovr163 1610 | 6929 | 40 | B3 C2 B5 B4 B2 |
 | D2 (done) | Watches, variables, inspectors | ovr067 1707, ovr068 563, ovr101 641, ovr180 1237, ovr181 810, ovr182 4829, ovr183 2158 | 11945 | 103 | B5 E8 B3 B1 E2 |

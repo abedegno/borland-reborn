@@ -165,7 +165,7 @@ void far closeLog(void);			/* ovr069_0074 */
 void far restoreEmulatorVectors(void);
 void far closeDriver(void);			/* closes the driver TDHDEBUG */
 void far closeKeyLog(void);
-void far remoteQuit(void);			/* ovr162_0761 */
+void far breakSession(void);			/* ovr162_0761 */
 void far seg019_0A3F(void);
 void far clearOwnScreen(void);
 void far showState(void);
@@ -193,7 +193,7 @@ extern targetRoutines *target;		/* 41Ch */
 void _exit(int code);
 void far plantBreakpoints(void);
 void far pascal setState(char state);	/* which line of hints to show */
-void far remoteResident(void);			/* ovr162_076D */
+void far makeResidentRemote(void);			/* ovr162_076D */
 void far waitForRemote(void);			/* waits for the remote program to stop */
 void far giveScreen(void);
 void far useProgramVectors(void);

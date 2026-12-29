@@ -69,7 +69,7 @@ extern unsigned keptSS;			/* 9D1Ah */
 extern unsigned errorCodes[2];		/* 9D1Ch: what the processor and TD386 push for an exception */
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
 extern char stoppedBySysreq;		/* 9DB3h */
-extern char remoteFpu;			/* 9DB4h: the other machine has an 8087 or an emulator */
+extern char remoteHasFpu;			/* 9DB4h: the other machine has an 8087 or an emulator */
 
 void far stop(void);
 void far startProgram(void);
@@ -83,11 +83,11 @@ void far saveEmsMap(void);
 void far restoreEmsMap(void);
 void far activateHardwareBreaks(void);		/* tells the hardware debugger's driver that the program runs */
 void far stopHardwareBreaks(void);		/* and that it has stopped */
-void far ovr162_00F0(void);		/* gets the registers from the other machine */
-void far ovr162_0148(void);		/* sends them */
-void far ovr162_04D8(void);		/* the program is to run */
-void far ovr162_04E4(void);		/* it is to stop */
-int far ovr162_0779(void);		/* what has come: 1: the program has stopped, 0: it goes on */
+void far readRemoteState(void);		/* gets the registers from the other machine */
+void far sendProgramState(void);		/* sends them */
+void far runRemote(void);		/* the program is to run */
+void far remoteStop(void);		/* it is to stop */
+int far whatArrived(void);		/* what has come: 1: the program has stopped, 0: it goes on */
 
 
 /* all that has to be set before the program runs */
@@ -304,16 +304,16 @@ void far waitForRemote(void)
 		if (ctrlBreakHit != 0) {
 			ctrlBreakHit = 0;
 			breakWanted = 0;
-			ovr162_04E4();
+			remoteStop();
 		}
 		if (!received())
 			continue;
 		programState = reply.state;
 		exitCode = reply.exitCode;
-		remoteFpu = reply.fpuType;
+		remoteHasFpu = reply.fpuType;
 		stoppedBySysreq = reply.sysreq;
 		{
-			register int answer = ovr162_0779();
+			register int answer = whatArrived();
 
 			stopped = answer == 1;
 			ended = answer == 0;
@@ -325,7 +325,7 @@ void far waitForRemote(void)
 			continue;
 		}
 		if (stopped != 0) {
-			ovr162_00F0();
+			readRemoteState();
 			asm	mov	sp, DGROUP:ownSP
 			asm	mov	bp, 0
 			asm	push	bp
@@ -338,17 +338,17 @@ void far waitForRemote(void)
 			}
 			programStopped();
 		} else if (ended != 0)
-			ovr162_04D8();
+			runRemote();
 	}
 }
 
 /* resume() for a program on the other machine */
 void far resumeRemote(void)
 {
-	ovr162_0148();
+	sendProgramState();
 	if (!(programRegs.flags.trap && runsByLines()) && !onBreakpoint && programState != PS_OVERLAY && !callRuns)
 		plantBreakpoints();
-	ovr162_04D8();
+	runRemote();
 	waitForRemote();
 }
 
@@ -504,7 +504,7 @@ found:
 int far hasFpu(void)
 {
 	if (linkOpen != 0)
-		return remoteFpu;
+		return remoteHasFpu;
 	return _8087 != 0 || emulatorLoaded();
 }
 

@@ -41,7 +41,7 @@ int far loadRemote(register char *name, char *arguments, unsigned *psp)
 	char overlay[82];
 	int sent;
 
-	if (ovr162_01A0(name) != fileTime(name)) {
+	if (remoteStampOfFile(name) != fileTime(name)) {
 		if (startingUp) {
 			drawMenuLine();
 			takeScreenBack();
@@ -52,18 +52,18 @@ int far loadRemote(register char *name, char *arguments, unsigned *psp)
 			redrawOrShow();
 		if ((sent = askQuestion(&messages[LINK_OLD_COPY])) != 0) {
 			setState(1);
-			sent = ovr162_02B0(name);
+			sent = upload(name);
 			if (debugInfo.flags & DF_OVERLAYS) {
 				strcpy(overlay, name);
 				changeExt(overlay, "ovr");
-				sent = ovr162_02B0(overlay);
+				sent = upload(overlay);
 			}
 		}
 		if (!sent)
 			return LOAD_FAILED;
 	}
-	if ((answer = ovr162_039B(name, arguments, psp)) == 0)
-		ovr162_00F0();
+	if ((answer = loadProgramRemote(name, arguments, psp)) == 0)
+		readRemoteState();
 	return answer;
 }
 

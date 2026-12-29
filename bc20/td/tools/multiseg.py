@@ -71,7 +71,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             by=collections.OrderedDict()
             for g in sm.get_grouped_opcodes(2):
                 at=x[min(g[0][1]+2,g[0][2],len(x)-1)][0]
-                f=[z for z in fs if z[0]<=at][-1][0]
+                f=([z for z in fs if z[0]<=at] or fs[:1])[-1][0]
                 for tag,i1,i2,j1,j2 in g:
                     by.setdefault(f,[]).extend(['      '+t for _,t in x[i1:i2]] if tag=='equal' else ['    - %04X %s'%(s.start+p,t) for p,t in x[i1:i2]]+['    + %s'%t for _,t in y[j1:j2]])
                 by[f].append('    ...')

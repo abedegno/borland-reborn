@@ -5,7 +5,7 @@ is the right one, and that a name has the same address in all of them.
 
 --update writes the addresses found into symbols.tsv and dgroup.tsv. With no file named, matched.txt must list exactly
 the sources of src/, and is written by --update. An .ASM source is checked by asmcheck.py, and need not be a whole
-segment; a source for several segments (`also target:`) by multiseg.py. -q shows only the totals. Exit status 0 when all agree."""
+segment; a source for several segments (`also target:`) or with data in its code segment (`-zT`) by multiseg.py. -q shows only the totals. Exit status 0 when all agree."""
 import contextlib, glob, io, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image, targets
@@ -42,13 +42,14 @@ def main(a):
             if not ok:
                 print('\n'.join('    ' + l for l in said.getvalue().splitlines() if l.strip()))
             continue
-        if 'also target:' in open(os.path.join(R, f), encoding='latin1').read(2000):
+        head = open(os.path.join(R, f), encoding='latin1').read(2000)
+        if 'also target:' in head or re.search(r'opts:.* -zT', head):
             import multiseg
             segs, said = multiseg.segments(os.path.join(R, f)), io.StringIO()
             with contextlib.redirect_stdout(said):
                 ok = multiseg.run(os.path.join(R, f), segs, quiet=True, im=im, update=update)
             for t in segs:
-                s = im.segs[im.index(t)]; n = len(im.functions(s))
+                s = im.segs[im.index(t)]; n = len(im.functions(s)) if len(segs) > 1 else len(targets.names(os.path.join(R, f))[1])
                 if ok:
                     size += len(s.code); funcs += n
                 if not quiet or not ok:

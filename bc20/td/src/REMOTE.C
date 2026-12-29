@@ -1,0 +1,635 @@
+/* target: ovr162 */
+/* opts: -mm -O -d -Y -Z */
+/* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine. SERIAL.C has the link itself.
+   A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote have the other end */
+#include <fcntl.h>
+#include "B5.H"
+#include "E1.H"
+#include "A3.H"
+#include "A4.H"
+#include "C1.H"
+#include "C3.H"
+#include "C4.H"
+
+#define COMMAND		send.data[0]
+#define ARGUMENTS(type)	((type *)(send.data + 1))	/* what follows the command */
+#define ANSWER(type)	(*(type *)reply.data)
+
+#define SEEK_SET	0		/* for lseek() */
+#define HELLO_TICKS	10		/* between the empty packets that ask whether somebody is there */
+#define FILE_PART	128		/* bytes of a file in a packet */
+#define MEMORY_PART	122		/* bytes of memory in a packet */
+
+/* the arguments of requests */
+struct memoryArguments {
+	unsigned char length;
+	address at;
+	char data[1];			/* R_WRITEMEMORY */
+};
+struct portArguments {
+	int port;
+	char isWord;
+	int value;			/* R_WRITEPORT */
+};
+struct fillArguments {
+	address at;
+	unsigned length;
+	char value;
+};
+struct moveArguments {
+	address from, to;
+	unsigned length;
+};
+struct fileArguments {
+	long time;
+	char name[1];
+};
+struct handleArguments {
+	int handle;
+	char isLocal;
+};
+struct moduleArguments {		/* R_PROCADDRESS */
+	int module, number;
+};
+struct segmentArguments {		/* R_SELECTOR */
+	int number, module;
+};
+struct listArguments {
+	char what;			/* LIST_ */
+	int handle;
+};
+
+/* answers */
+struct hello {
+	char mark;			/* R_HELLO */
+	unsigned char cpu;
+	char fpu;
+	char version;
+};
+#define VERSION_DOS	2		/* TDREMOTE */
+#define VERSION_WINDOWS	3		/* WREMOTE. It does not answer the length of a packet */
+struct loaded {
+	int result;			/* LOAD_, a number of DOS, or TELL_ */
+	unsigned psp;
+	char fpu;
+};
+struct stopped {			/* why the program has stopped, and what WREMOTE tells without a request */
+	int reason;			/* PS_ or TELL_ */
+	int unused;
+	char fpu;
+	int codes[2];			/* of PS_EXCEPTION */
+	char sysreq;
+	int module;			/* TELL_LOADED, TELL_UNLOADED: its handle; TELL_START: its number */
+	char isLibrary;			/* TELL_LOADED: the program itself is loaded already */
+	char unused2;
+	char text[1];
+};
+struct line {
+	char isLast;			/* and then there is no text */
+	char text[1];
+};
+
+extern char ctrlBreakHit;
+
+int _close(int file);
+int open(char *name, int access, ...);
+int close(int file);
+int _read(int file, void *to, unsigned n);
+int _write(int file, void *from, unsigned n);
+long far positionInfo(int file);	/* SYMLOAD.C: the length of the file without its symbol table */
+extern unsigned errorCodes[2];		/* 9D1Ch */
+
+static char endInstructions[4] = { 0xB4, 0x4C, 0xCD, 0x21 };	/* mov ah, 4Ch; int 21h */
+
+address programStart;
+unsigned char remoteCpu;
+char stoppedBySysreq;
+char remoteHasFpu;
+
+static void near acknowledge(void)
+{
+	send.length = 0;
+	sendPacket();
+}
+
+void far pascal commandRemote(char command)
+{
+	send.length = 1;
+	COMMAND = command;
+	sendPacket();
+}
+
+void far awaitHello(void)
+{
+	do {
+		if (ctrlBreakHit)
+			fatal("\nInterrupted");
+		acknowledge();
+		waitTicks(HELLO_TICKS);
+	} while (!received() || ANSWER(struct hello).mark != R_HELLO);
+	remoteCpu = ANSWER(struct hello).cpu;
+	remoteHasFpu = ANSWER(struct hello).fpu;
+	if (ANSWER(struct hello).version != VERSION_DOS)
+		if (ANSWER(struct hello).version == VERSION_WINDOWS)
+			setNoWait();
+		else
+			fatal("Wrong version of TDREMOTE");
+}
+
+char far pascal getByteFromRemote(register address *from)
+{
+	send.length = 6;
+	COMMAND = R_READMEMORY;
+	ARGUMENTS(struct memoryArguments)->length = 1;
+	ARGUMENTS(struct memoryArguments)->at = *from;
+	sendPacket();
+	waitSecond();
+	return ANSWER(char);
+}
+
+void far pascal writeRemoteByteTo(register address *to, char c)
+{
+	send.length = 7;
+	COMMAND = R_WRITEMEMORY;
+	ARGUMENTS(struct memoryArguments)->length = 1;
+	ARGUMENTS(struct memoryArguments)->at = *to;
+	ARGUMENTS(struct memoryArguments)->data[0] = c;
+	sendPacket();
+	waitSecond();
+}
+
+void far readRemoteState(void)
+{
+	send.length = 1;
+	COMMAND = R_READREGS;
+	sendPacket();
+	waitSecond();
+	programRegs = ANSWER(struct regs);
+	if (remoteHasFpu) {
+		send.length = 1;
+		COMMAND = R_READFPU;
+		sendPacket();
+		waitSecond();
+		savedFpu = ANSWER(struct fpu);
+	}
+}
+
+void far sendProgramState(void)
+{
+	send.length = sizeof(struct regs) + 2;		/* one byte more than is needed */
+	COMMAND = R_WRITEREGS;
+	*ARGUMENTS(struct regs) = programRegs;
+	sendPacket();
+	waitSecond();
+	if (remoteHasFpu) {
+		send.length = sizeof(struct fpu) + 2;
+		COMMAND = R_WRITEFPU;
+		*ARGUMENTS(struct fpu) = savedFpu;
+		sendPacket();
+		waitSecond();
+	}
+}
+
+long far pascal remoteStampOfFile(register char *path)
+{
+	send.length = strlen(path) + 3;
+	COMMAND = R_FILETIME;
+	strcpy(ARGUMENTS(char), nameIn(path));
+	sendPacket();
+	waitReply();
+	return ANSWER(long);
+}
+
+/* A Windows program is not simply ended: it runs once more, to a call of DOS's function 4Ch that is written over the place
+   where it was loaded, so that Windows cleans up behind it */
+void far killRemoteProgram(void)
+{
+	char answer;
+	char goOn;
+	int state;
+
+	if (windowsProgram && linkOpen && programState != PS_ENDED && programState != PS_NONE) {
+		goOn = 1;
+		programCounter = programStart;
+		programRegs.flags.trap = 0;
+		sendProgramState();
+		writeBlock(endInstructions, &programCounter, sizeof endInstructions);
+		do {
+			if (goOn)
+				runRemote();
+			waitSecond();
+			programState = ANSWER(char);
+			answer = whatArrived();
+			goOn = answer == AR_GO_ON;
+		} while (answer != AR_STOPPED);
+	}
+	commandRemote(R_ENDPROGRAM);
+	if (isWindows()) {
+		state = programState;
+		do {
+			waitSecond();
+			programState = ANSWER(char);
+			answer = whatArrived();
+		} while (answer != AR_STOPPED);
+		programState = state;
+	} else
+		waitSecond();
+}
+
+void far emptyRemoteProgram(void)
+{
+	commandRemote(R_NEWPROGRAM);
+	waitSecond();
+}
+
+int far pascal upload(register char *path)
+{
+	long left;
+	int n;
+	register int file;
+
+	if ((file = open(path, O_RDONLY | O_BINARY)) < 0)
+		return 0;
+	send.length = strlen(path) + 6;
+	COMMAND = R_RECEIVEFILE;
+	ARGUMENTS(struct fileArguments)->time = fileTime(path);
+	strcpy(ARGUMENTS(struct fileArguments)->name, nameIn(path));
+	sendPacket();
+	waitReply();
+	left = positionInfo(file);
+	lseek(file, 0L, SEEK_SET);
+	while (left > 0) {
+		n = FILE_PART;
+		if (n > left)
+			n = left;
+		send.length = n + 1;
+		_read(file, ARGUMENTS(char), n);
+		sendPacket();
+		waitReply();
+		left -= n;
+	}
+	close(file);
+	acknowledge();
+	waitReply();
+	return ANSWER(char);
+}
+
+int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp)
+{
+	int users;
+	register int result;
+	register char *name;
+
+	name = nameIn(path);
+	if (isWindows())
+		users = emulatorUses();
+	COMMAND = R_LOAD;
+	send.length = strlen(name) + strlen(arguments) + 7;
+	strcpy(ARGUMENTS(char), name);
+	strcpy(ARGUMENTS(char) + strlen(name) + 1, arguments);
+	sendPacket();
+	do {
+		waitReply();
+		result = ANSWER(struct loaded).result;
+		switch (result) {
+		case TELL_MESSAGE:
+			remoteConsole(0);
+			break;
+		case TELL_QUESTION:
+			answerChoice(remoteConsole(1));
+			break;
+		case TELL_START:
+			tellStop();
+			break;
+		case TELL_LOADED:
+			moduleArrived();
+			break;
+		case TELL_UNLOADED:
+			forgetLibrary();
+			break;
+		case TELL_END:
+			toldThatEnd();
+			break;
+		}
+	} while (result >= TELL_MESSAGE);
+	remoteHasFpu = ANSWER(struct loaded).fpu;
+	*psp = ANSWER(struct loaded).psp;
+	if (result == 0) {
+		readRemoteState();
+		programStart = programCounter;
+	}
+	if (isWindows())
+		emulatorInUse = emulatorUses() > users;
+	return result;
+}
+
+void far pascal reportOverlays(void far *hook)
+{
+	COMMAND = R_OVERLAYHOOK;
+	send.length = 5;
+	*ARGUMENTS(void far *) = hook;
+	sendPacket();
+	waitSecond();
+}
+
+void far runRemote(void)
+{
+	commandRemote(R_RUN);
+}
+
+void far remoteStop(void)
+{
+	commandRemote(R_STOP);
+}
+
+static void far pascal writePort(register int port, register int value, char isWord)
+{
+	COMMAND = R_WRITEPORT;
+	ARGUMENTS(struct portArguments)->isWord = isWord;
+	ARGUMENTS(struct portArguments)->port = port;
+	ARGUMENTS(struct portArguments)->value = value;
+	send.length = 6;
+	sendPacket();
+	waitSecond();
+}
+
+void far outputRemoteByte(register int port, unsigned char value)
+{
+	writePort(port, value, 0);
+}
+
+void far outRemotePortInt(register int port, register int value)
+{
+	writePort(port, value, 1);
+}
+
+static int far pascal readPort(register int port, char isWord)
+{
+	COMMAND = R_READPORT;
+	ARGUMENTS(struct portArguments)->isWord = isWord;
+	ARGUMENTS(struct portArguments)->port = port;
+	send.length = 4;
+	sendPacket();
+	waitSecond();
+	if (!isWord)
+		ANSWER(int) &= 0xFF;
+	return ANSWER(int);
+}
+
+int far inPortByte(register int port)
+{
+	return readPort(port, 0);
+}
+
+int far readRemotePort(register int port)
+{
+	return readPort(port, 1);
+}
+
+void far pascal fillRemote(address to, char c, register int n)
+{
+	ARGUMENTS(struct fillArguments)->at = to;
+	ARGUMENTS(struct fillArguments)->length = n;
+	ARGUMENTS(struct fillArguments)->value = c;
+	COMMAND = R_FILLMEMORY;
+	send.length = 8;
+	sendPacket();
+	waitReply();
+}
+
+void far pascal remoteMoveBytes(address to, address from, register int n)
+{
+	ARGUMENTS(struct moveArguments)->from = from;
+	ARGUMENTS(struct moveArguments)->to = to;
+	ARGUMENTS(struct moveArguments)->length = n;
+	COMMAND = R_MOVEMEMORY;
+	send.length = 11;
+	sendPacket();
+	waitReply();
+}
+
+/* TDREMOTE's answer is a memoryInfo. WREMOTE's has only 18 bytes with another meaning */
+void far pascal readMemoryInfo(register memoryInfo *to)
+{
+	commandRemote(R_MEMORYINFO);
+	waitSecond();
+	*to = ANSWER(memoryInfo);
+}
+
+/* bug: a packet has 122 bytes, but the address goes on by 7 paragraphs, which are 112. So each part is written over the last
+   10 bytes of the one before, and everything behind it lies too low */
+int far pascal sendRemoteBytes(register int file, address to, long n)
+{
+	int part;
+
+	while (n > 0) {
+		part = n < MEMORY_PART ? n : MEMORY_PART;
+		if (_read(file, ARGUMENTS(struct memoryArguments)->data, part) != part)
+			return -1;
+		send.length = part + 6;
+		COMMAND = R_WRITEMEMORY;
+		ARGUMENTS(struct memoryArguments)->length = part;
+		ARGUMENTS(struct memoryArguments)->at = to;
+		sendPacket();
+		waitSecond();
+		n -= MEMORY_PART;
+		to.segment += MEMORY_PART >> 4;
+	}
+	return 1;
+}
+
+/* bug: as in sendRemoteBytes(): the file gets 10 bytes twice after each 122 */
+int far pascal copyToDisk(register int file, address from, long n)
+{
+	int part;
+
+	while (n > 0) {
+		part = n < MEMORY_PART ? n : MEMORY_PART;
+		send.length = 6;
+		COMMAND = R_READMEMORY;
+		ARGUMENTS(struct memoryArguments)->length = part;
+		ARGUMENTS(struct memoryArguments)->at = from;
+		sendPacket();
+		waitSecond();
+		if (_write(file, reply.data, part) != part)
+			return -1;
+		n -= MEMORY_PART;
+		from.segment += MEMORY_PART >> 4;
+	}
+	return 1;
+}
+
+void far breakSession(void)
+{
+	commandRemote(R_QUIT);
+}
+
+void far makeResidentRemote(void)
+{
+	commandRemote(R_RESIDENT);
+}
+
+int far whatArrived(void)
+{
+	char result;
+
+	result = AR_STOPPED;
+	switch (programState) {
+	case PS_EXCEPTION:
+		errorCodes[0] = ANSWER(struct stopped).codes[0];
+		errorCodes[1] = ANSWER(struct stopped).codes[1];
+		break;
+	case TELL_MESSAGE:
+		remoteConsole(0);
+		result = AR_GO_ON;
+		break;
+	case TELL_QUESTION:
+		answerChoice(remoteConsole(1));
+		result = AR_GO_ON;
+		break;
+	case PS_MODULE:
+		if (stopsAtStart(1)) {
+			readRemoteState();
+			loadSymbolsFor(programCs);
+			programState = PS_MODULE;
+		} else
+			result = AR_GO_ON;
+		break;
+	case TELL_START:
+		tellStop();
+		result = AR_ANSWERED;
+		break;
+	case TELL_LOADED:
+		moduleArrived();
+		result = AR_ANSWERED;
+		break;
+	case TELL_UNLOADED:
+		forgetLibrary();
+		result = AR_ANSWERED;
+		break;
+	case TELL_END:
+		toldThatEnd();
+		result = AR_ANSWERED;
+		break;
+	}
+	return result;
+}
+
+void far * far blockOfHandle(register int handle, int isLocal)
+{
+	COMMAND = R_TRANSLATE;
+	ARGUMENTS(struct handleArguments)->handle = handle;
+	ARGUMENTS(struct handleArguments)->isLocal = isLocal;
+	send.length = 4;
+	sendPacket();
+	waitSecond();
+	return ANSWER(void far *);
+}
+
+void far procedureOfWindow(register int window, register address *to)
+{
+	COMMAND = R_WINDOWPROC;
+	*ARGUMENTS(int) = window;
+	send.length = 3;
+	sendPacket();
+	waitSecond();
+	*to = ANSWER(address);
+}
+
+void far procedureThere(int module, register int number, register address *to)
+{
+	COMMAND = R_PROCADDRESS;
+	ARGUMENTS(struct moduleArguments)->module = module;
+	ARGUMENTS(struct moduleArguments)->number = number;
+	send.length = 5;
+	sendPacket();
+	waitSecond();
+	*to = ANSWER(address);
+}
+
+/* calls VISIT for each line of a list. HANDLE is only used with LIST_GLOBAL */
+void far getLines(char what, register int handle, void (far *visit)(char *line))
+{
+	COMMAND = R_LIST;
+	ARGUMENTS(struct listArguments)->what = what;
+	ARGUMENTS(struct listArguments)->handle = handle;
+	send.length = 4;
+	sendPacket();
+	for (;;) {
+		waitSecond();
+		if (ANSWER(struct line).isLast)
+			break;
+		visit(ANSWER(struct line).text);
+		acknowledge();
+	}
+}
+
+void far answerChoice(char key)
+{
+	COMMAND = R_SELECT;
+	send.length = 2;
+	*ARGUMENTS(char) = key;
+	sendPacket();
+	waitSecond();
+	readRemoteState();
+}
+
+int far moduleSegment(register int number, register int module)
+{
+	COMMAND = R_SELECTOR;
+	ARGUMENTS(struct segmentArguments)->number = number;
+	ARGUMENTS(struct segmentArguments)->module = module;
+	send.length = 5;
+	sendPacket();
+	waitSecond();
+	return ANSWER(int);
+}
+
+/* emulatorUses() compares the answers before and after a program is loaded, as if they said how many use the module. But
+   WREMOTE sends what GetModuleHandle() gives for it (its function for the count is not called) */
+int far usersOfModule(register int module)
+{
+	COMMAND = R_MODULE;
+	*ARGUMENTS(int) = module;
+	send.length = 3;
+	sendPacket();
+	waitSecond();
+	return ANSWER(int);
+}
+
+int far dllFromPath(register char *path)
+{
+	send.length = strlen(path) + 3;
+	COMMAND = R_MODULENAME;
+	strcpy(ARGUMENTS(char), path);
+	sendPacket();
+	waitReply();
+	return ANSWER(int);
+}
+
+/* The answers of the next two have the first byte of the last request in front, which the other side does not look at */
+void far tellStop(void)
+{
+	*ARGUMENTS(char) = stopsAtStart(ANSWER(struct stopped).module);
+	send.length = 2;
+	sendPacket();
+}
+
+void far moduleArrived(void)
+{
+	*ARGUMENTS(char) = moduleAdded(ANSWER(struct stopped).text, ANSWER(struct stopped).module, ANSWER(struct stopped).isLibrary);
+	send.length = 2;
+	sendPacket();
+}
+
+void far forgetLibrary(void)
+{
+	moduleDropped(ANSWER(struct stopped).module);
+	acknowledge();
+}
+
+void far toldThatEnd(void)
+{
+	programEnded();
+	acknowledge();
+}

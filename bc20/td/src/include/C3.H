@@ -18,12 +18,12 @@ void far windowProcedure(int window, address *to);
 extern char emulatorInUse;		/* 79EEh */
 
 /* ---- questions to the other side of the link about a Windows program (ovr162) */
-int far ovr162_097A(char *name);		/* the handle of a module */
-int far ovr162_0955(int module);		/* how many use it (inferred) */
-void far ovr162_088F(int module, int number, address *to);	/* an exported function */
-void far * far ovr162_082D(int handle, int isLocal);	/* what a handle of memory points to */
-int far ovr162_0927(int number, int module);	/* a segment of a module, or 0 */
-void far ovr162_085C(int window, address *to);	/* the window procedure */
+int far dllFromPath(char *name);		/* the handle of a module */
+int far usersOfModule(int module);		/* how many use it (inferred) */
+void far procedureThere(int module, int number, address *to);	/* an exported function */
+void far * far blockOfHandle(int handle, int isLocal);	/* what a handle of memory points to */
+int far moduleSegment(int number, int module);	/* a segment of a module, or 0 */
+void far procedureOfWindow(int window, address *to);	/* the window procedure */
 
 #ifdef C1_H				/* the rest needs the other headers */
 /* ---- the current symbol table, put away and taken again (TABLESET.C, ovr189). Nothing calls these */
@@ -45,8 +45,8 @@ void far makeRemotePsp(void);
 void far makeProgramPsp(void);
 void far noProgram(void);
 extern void far *programDta;		/* 9D02h: where DOS writes for the program */
-void far ovr162_00F0(void);		/* fetches the program's registers over the link */
-void far ovr162_029F(void);		/* makes the other side do without a program (inferred) */
+void far readRemoteState(void);		/* fetches the program's registers over the link */
+void far emptyRemoteProgram(void);		/* makes the other side do without a program (inferred) */
 void far setOwnTypes(void);		/* empties the symbol table */
 
 /* the table that target points to, as far as this package uses it: one for a program here, one under TD386, one for a
@@ -127,9 +127,9 @@ void interrupt far breakKeyHandler();	/* the program's INT 23h */
 void interrupt far programTerminated();	/* INT 22h: where the program ends */
 
 /* the link (ovr162) */
-long far pascal ovr162_01A0(char *name);	/* the time of the other machine's copy of a file */
-int far pascal ovr162_02B0(char *name);	/* sends a file; 0 when that fails */
-int far pascal ovr162_039B(char *name, char *arguments, unsigned *psp);	/* loads there */
+long far pascal remoteStampOfFile(char *name);	/* the time of the other machine's copy of a file */
+int far pascal upload(char *name);	/* sends a file; 0 when that fails */
+int far pascal loadProgramRemote(char *name, char *arguments, unsigned *psp);	/* loads there */
 
 /* ---- loading as the user sees it (LOADUI.C, ovr132) */
 int far pascal reloadAndRun(int stage);

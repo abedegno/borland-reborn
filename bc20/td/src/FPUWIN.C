@@ -47,7 +47,7 @@ typedef struct {
 extern fpuState savedFpu;		/* 9E40h: the program's */
 
 extern char linkOpen;
-extern char remoteFpu;			/* the remote machine's: 0 none, 1 an emulator, 2 an 8087 ... (inferred) */
+extern char remoteHasFpu;			/* the remote machine's: 0 none, 1 an emulator, 2 an 8087 ... (inferred) */
 extern char fpuPatched;			/* the state is that of a real coprocessor (or of an emulator that has put real instructions into
 					   the program) */
 extern int _8087;			/* 0 none, 1: 8087, 2: 287, 3: 387, 4: 486 */
@@ -143,7 +143,7 @@ void far showCoprocessorInstruction(register window *w)
 	char text[70];
 	register int kind;
 
-	kind = linkOpen ? remoteFpu - 1 : fpuPatched ? _8087 : 0;
+	kind = linkOpen ? remoteHasFpu - 1 : fpuPatched ? _8087 : 0;
 	sprintf(text, "%s IPTR=%c%.4X OPCODE=%.3X OPTR=%c%.4X", coprocessorNames[kind],
 		hexDigit(savedFpu.instructionHigh), savedFpu.instructionOffset, savedFpu.opcode,
 		hexDigit(savedFpu.operandHigh), savedFpu.operandOffset);

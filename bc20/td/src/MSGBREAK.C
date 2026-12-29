@@ -24,10 +24,10 @@ void far pascal changedKind(int kind);					/* WINDOWS.C */
 void far pascal selectPane(window *w, int n);
 void far redrawOrShow(void);
 void far reportLog(char *format, ...);					/* ovr069 */
-int far ovr188_02B2(int message, int class);				/* the message is of that class */
-void far ovr187_037B(char *to, messageRecord *m);			/* a line of the log */
-int far ovr187_01A2(window *w, int key);				/* a key for the pane of the log */
-void far ovr187_0962(window *w);					/* drops all breakpoints on messages; W may be 0 */
+int far isOfClass(int message, int class);				/* the message is of that class */
+void far messageLine(char *to, messageRecord *m);			/* a line of the log */
+int far useMessagesLog(window *w, int key);				/* a key for the pane of the log */
+void far forgetEveryTarget(window *w);					/* drops all breakpoints on messages; W may be 0 */
 
 int far plantMessageBreak(register messageBreak *m)
 {
@@ -80,7 +80,7 @@ int far testMessage(register messageBreak *m, char *result)
 					if (c->all)
 						fits++;
 					else
-						fits = c->byClass ? ovr188_02B2(message, c->class) : c->message == message;
+						fits = c->byClass ? isOfClass(message, c->class) : c->message == message;
 					if (fits) {
 						if (c->breaks)
 							*result = 1;
@@ -107,12 +107,12 @@ int far testMessage(register messageBreak *m, char *result)
 					removeRange(messageLog, 1, 1, 1);
 				changedKind(W_MESSAGES);
 				if (logsMessages) {
-					ovr187_037B(text, r);
+					messageLine(text, r);
 					reportLog(text);
 				}
 				if ((w = findKind(W_MESSAGES)) != 0) {
 					selectPane(w, LOG_PANE);
-					ovr187_01A2(w, K_CTRL_PGDN);
+					useMessagesLog(w, K_CTRL_PGDN);
 				}
 				redrawOrShow();
 			}
@@ -176,6 +176,6 @@ char * far messageLogText(void)
 void far clearMessages(void)
 {
 	disposeItems(messageLog);
-	ovr187_0962(0);
+	forgetEveryTarget(0);
 	changedKind(W_MESSAGES);
 }

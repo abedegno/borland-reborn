@@ -35,7 +35,7 @@ int far pascal openCoprocessorWindow(place *at);		/* the coprocessor window */
 int far pascal ovr184_0076(place *at);		/* the Stack window */
 int far pascal ovr122_138B(place *at);		/* the Registers window */
 int far pascal ovr173_0000(place *at);		/* the History window */
-int far pascal ovr187_04DC(place *at);		/* the window of Windows messages */
+int far pascal openMessagesWindowSized(place *at);		/* the window of Windows messages */
 int far pascal ovr122_0FC9(address *code, address *data, unsigned sp, int pane, place *at, int mode);	/* a CPU window */
 int far pascal ovr122_1235(address *data, place *at, char another);	/* a Dump window */
 int far pascal newFileWindow(char *name, place *at);	/* a File window; NAME becomes its own */
@@ -64,7 +64,7 @@ static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but
 	ovr122_138B,
 	0, 0,
 	ovr173_0000,
-	ovr187_04DC
+	openMessagesWindowSized
 };
 static char paletteOfMode[] = { PALETTE_COLOUR, PALETTE_GREY, PALETTE_MONO, PALETTE_GREY };	/* by chosenMode, from 1 on */
 

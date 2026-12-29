@@ -110,7 +110,7 @@ void far cleanUp(void)
 	closeDriver();
 	closeKeyLog();
 	if (linkOpen) {
-		remoteQuit();
+		breakSession();
 		closeLink();
 	}
 	seg019_0A3F();

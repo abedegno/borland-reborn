@@ -165,7 +165,7 @@ typedef struct {
 	unsigned breaks : 1;	/* otherwise it is only logged */
 	unsigned byClass : 1;
 	unsigned all : 1;
-	unsigned class : 4;	/* a group of messages, for ovr188_02B2() */
+	unsigned class : 4;	/* a group of messages, for isOfClass() */
 	int message;
 } messageChoice;
 typedef struct {

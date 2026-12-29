@@ -13,7 +13,7 @@ typedef struct {
 	unsigned rejected : 1;		/* there was no symbol table for it */
 	int handle;			/* Windows's; 0 while it is not loaded */
 	char *name;			/* the path, in capitals */
-	list *segments;			/* what ovr162_0927() gave for each, or 0 until that is asked */
+	list *segments;			/* what moduleSegment() gave for each, or 0 until that is asked */
 } module;
 
 static char emulator[] = "win87em.dll";
@@ -31,7 +31,7 @@ int far disposeModule(register module *m)
 
 int far handleOfName(register char *name)
 {
-	return ovr162_097A(name);
+	return dllFromPath(name);
 }
 
 int far dropIfHandle(register module *m, int handle, register int number)
@@ -109,12 +109,12 @@ int far moduleAdded(char *path, register int handle, char hasSymbols)
 
 int far emulatorUses(void)
 {
-	return ovr162_0955(ovr162_097A(emulator));
+	return usersOfModule(dllFromPath(emulator));
 }
 
 void far importAddress(char *name, register int number, register address *to)
 {
-	ovr162_088F(ovr162_097A(name), number, to);
+	procedureThere(dllFromPath(name), number, to);
 }
 
 int far windowsModules(void)
@@ -125,7 +125,7 @@ int far windowsModules(void)
 /* what a handle of a block of memory points to */
 void far * far lockedHandle(register int handle, register int isLocal)
 {
-	return ovr162_082D(handle, isLocal);
+	return blockOfHandle(handle, isLocal);
 }
 
 void far setHasSymbols(register int number, register int on)
@@ -136,7 +136,7 @@ void far setHasSymbols(register int number, register int on)
 /* segment NUMBER of the module with HANDLE, counted from 1; 0 when there are no more. Handle 0 is the program itself (inferred) */
 int far segmentOfModule(register int number, register int handle)
 {
-	return ovr162_0927(number, handle);
+	return moduleSegment(number, handle);
 }
 
 void far findSegments(register module *m)
@@ -242,7 +242,7 @@ int far segmentOfProgram(register int number)
 /* where the window procedure of WINDOW is */
 void far windowProcedure(register int window, register address *to)
 {
-	ovr162_085C(window, to);
+	procedureOfWindow(window, to);
 }
 
 int far usesEmulator(void)

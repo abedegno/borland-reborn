@@ -20,7 +20,7 @@ int far openIfClosed(readFile *f);		/* READFILE.C */
 #define ALREADY_LOGGING	30
 #define NO_PROGRAM	35
 
-void far ovr162_08C8(int what, int handle, void (far *line)(char *s));	/* gets the lines over the link */
+void far getLines(int what, int handle, void (far *line)(char *s));	/* gets the lines over the link */
 
 readFile *logFile;			/* or 0 */
 list *logLines;
@@ -370,15 +370,15 @@ int far showWindowsHeaps(void)
 			switch (choice.what) {
 			case INFO_GLOBAL_HEAP:
 				recordLine(globalHeapText);
-				ovr162_08C8(INFO_GLOBAL_HEAP, choice.handle, putString);
+				getLines(INFO_GLOBAL_HEAP, choice.handle, putString);
 				break;
 			case INFO_LOCAL_HEAP:
 				recordLine(localHeapText);
-				ovr162_08C8(INFO_LOCAL_HEAP, 0, putString);
+				getLines(INFO_LOCAL_HEAP, 0, putString);
 				break;
 			case INFO_MODULES:
 				recordLine(moduleListText);
-				ovr162_08C8(INFO_MODULES, 0, putString);
+				getLines(INFO_MODULES, 0, putString);
 				break;
 			}
 			showPointer();

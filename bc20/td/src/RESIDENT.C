@@ -47,7 +47,7 @@ void far goResident(void)
 		if (useRemote) {
 			programState = IS_RESIDENT;
 			setState(RESIDENT_HINT);
-			remoteResident();
+			makeResidentRemote();
 			waitForRemote();
 		} else {
 			hideMouse();
