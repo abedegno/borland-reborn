@@ -18,6 +18,7 @@
 #include "EVALUATE.H"
 #include "FILENAME.H"
 #include "FILES.H"
+#include "HANDLES.H"
 #include "HEAPPOOL.H"
 #include "EDITOR.H"
 #include "IDEMEM.H"
@@ -60,7 +61,6 @@ extern void SHUTDOWN_HEAP_BANKS(void);			/* 0596:2DC1 */
 extern void afterHeap(void);				/* 0596:44B2: does nothing */
 extern void OVR_TOGGLE_TRAP(void);			/* 0596:48CD: puts INT 3Fh back, or in again */
 extern void far C45_LONGJUMP(void far *, int);
-extern void initHandles(long);				/* 0AC8:0002 */
 
 /* vectors, keyboard, errors */
 extern void interrupt (far *RTL_GETVECT(int))();

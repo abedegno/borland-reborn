@@ -52,10 +52,12 @@ typedef struct {
 	unsigned type;
 	unsigned offset;		/* or the register, the distance from BP, the constant */
 	unsigned segment;
-	unsigned class:3;		/* SC_ */
-	unsigned hasReturn:1;		/* a function: returnWords is valid; a local variable: it is a parameter */
-	unsigned returnWords:3;		/* a function: how many words lie between BP's place and the return address */
-	unsigned unused:1;
+	struct {
+		unsigned class:3;		/* SC_ */
+		unsigned hasReturn:1;		/* a function: returnWords is valid; a local variable: it is a parameter */
+		unsigned returnWords:3;		/* a function: how many words lie between BP's place and the return address */
+		unsigned unused:1;
+	} flags;
 } symbol;
 #define SC_STATIC	0
 #define SC_ABSOLUTE	1
@@ -255,6 +257,19 @@ extern int loadSegment;					/* DS:A7D8: where the program was loaded */
 extern unsigned char symbolsLoaded;				/* DS:A73C */
 extern int overlaid;					/* DS:A816 */
 extern unsigned (far *overlayAt)(void);			/* DS:A7FC: the program's __ISOVERLAYMOD */
+
+/* ---- LOADSYM.C, 1307 */
+/* the results of loadSymbols(): .file is -1 and .line is one of these, or an error of loadProgram() */
+#define NO_SYMBOLS	(-1)
+#define NOT_FOUND	(-2)
+#define NOT_A_PROGRAM	(-3)
+#define NO_MEMORY	(-4)
+#define WRONG_SYMBOLS	(-5)
+#define WINDOWS_PROGRAM	(-9)
+sourceLine loadSymbols(char far *file, unsigned paragraphs);
+sourceLine near failLoading(int error);
+void closeSymbols(void);
+int indexGlobals(void);
 
 /* ---- the frames of the functions on the stack */
 extern registers savedRegisters;			/* DS:A778 */

@@ -135,18 +135,18 @@ int nextFrame(void)
 	frameIp = callerIp;
 	frameSi = callerSi;
 	frameDi = callerDi;
-	if (!currentFunction.hasReturn) {
+	if (!currentFunction.flags.hasReturn) {
 		frameBp = frameSp;
 		callerCs = 0;
 		callerIp = 0;
 		return 1;
 	}
 	if (currentFunction.offset == callerIp && currentFunction.segment == callerCs) {
-		frameBp = frameSp - (currentFunction.returnWords << 1);
+		frameBp = frameSp - (currentFunction.flags.returnWords << 1);
 		stack = FAR_POINTER(savedRegisters.ss, frameSp);
 	} else {
 		callerBp = *(int far *)FAR_POINTER(savedRegisters.ss, frameBp);
-		stack = FAR_POINTER(savedRegisters.ss, frameBp + (currentFunction.returnWords << 1));
+		stack = FAR_POINTER(savedRegisters.ss, frameBp + (currentFunction.flags.returnWords << 1));
 		findSavedRegisters((char far *)stack, FAR_POINTER(currentFunction.segment, currentFunction.offset));
 	}
 	callerIp = *stack - 1;

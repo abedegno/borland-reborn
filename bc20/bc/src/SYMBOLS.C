@@ -116,7 +116,7 @@ unsigned nearestAt(unsigned first, unsigned count, unsigned segment, unsigned of
 		while (from <= last) {
 			middle = (from + last) >> 1;
 			p = readEntry(T_SYMBOLS, middle, 0);
-			if ((p->class & 7) > SC_ABSOLUTE)
+			if ((p->flags.class & 7) > SC_ABSOLUTE)
 				goto below;
 			there = p->segment;
 			if (there == segment) {
@@ -141,7 +141,7 @@ unsigned nearestAt(unsigned first, unsigned count, unsigned segment, unsigned of
 		if (last < first)
 			return 0;
 		p = readEntry(T_SYMBOLS, last, 0);
-		if ((p->class & 7) > SC_ABSOLUTE || p->segment != segment)
+		if ((p->flags.class & 7) > SC_ABSOLUTE || p->segment != segment)
 			return 0;
 		at = p->offset;
 		if (at < offset && at >= low) {
@@ -375,7 +375,7 @@ copy:
 		symbol far *s;
 
 		s = (symbol far *)p;
-		if (s->class == SC_STATIC)
+		if (s->flags.class == SC_STATIC)
 			s->segment += loadSegment;
 	}
 	if (to)
@@ -772,9 +772,9 @@ symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *has
 				foundNumber = number;
 				p = readEntry(T_SYMBOLS, number, 0);
 				if (tags) {
-					if (p->class == SC_TAG)
+					if (p->flags.class == SC_TAG)
 						goto found;
-				} else if (p->class != SC_TAG)
+				} else if (p->flags.class != SC_TAG)
 					goto found;
 			}
 			at++;
@@ -808,9 +808,9 @@ symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *has
 				asm	inc	bx
 			} while (_AL);
 			if (tags) {
-				if ((symbols + s)->class != SC_TAG)
+				if ((symbols + s)->flags.class != SC_TAG)
 					goto next;
-			} else if ((symbols + s)->class == SC_TAG)
+			} else if ((symbols + s)->flags.class == SC_TAG)
 				goto next;
 			if (!mangled) {
 				foundNumber = first;
@@ -960,7 +960,7 @@ symbol * findSymbol(char far *name, int locals, int others, int tags, symbol _ss
 					return s;
 				if (placeFlags.inFrame)
 					return s;
-				if (s->class == SC_STATIC || s->class == SC_ABSOLUTE)
+				if (s->flags.class == SC_STATIC || s->flags.class == SC_ABSOLUTE)
 					return s;
 				foundNumber = -1;
 				noFrame = 0;

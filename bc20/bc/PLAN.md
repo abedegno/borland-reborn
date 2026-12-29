@@ -113,7 +113,7 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 
 | | What | Segments | Bytes | Nearest source | Needs |
 |---|---|---|---|---|---|
-| A1 (left: seg019 030 048) | Handles, lists, DOS files, names, file input | seg019 030 040* 048 049 051 052 054 063, ovr133 184 | 8,194 | INSTALL | tools |
+| A1 (done) | Handles, lists, DOS files, names, file input | seg019 030 040* 048 049 051 052 054 063, ovr133 184 | 8,194 | INSTALL | tools |
 | A2 | Keys, mouse, time, status line, video | seg001 020 021 033 041 042 043 058, ovr339; 103 104 108 | 9,724 (+1,286) | TD VIDEO, ADAPTER; KEYS.ASM | A1 |
 | A3 | Text windows of the screen library | seg056, ovr327 337 344 352 356 358 372; 106 107 110 | 6,742 (+2,707) | none | A1 |
 | A4 | Critical errors, vectors, library rests | seg006 025 035 037 055 076 084 085 097* 101 | 3,384 | INSTALL, TD | A1, A2 |
@@ -164,7 +164,7 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 TLINK: one agent should first try to assemble tlink/src with an `IFDEF IDE` against one part of ovr323. If that holds, K1-K4 are edits in finished
 sources; if not, they are 47 KB of new assembler work.
 
-At work on 29 December: A1; B; C; K1-K4; M, W1, W2; O1, O2, O3, T4 and the other data overlays; S1, S2, S3.
+Done: A1; of B 02EE, 0503, 1173, 12B5; M; S1, S2. At work on 29 December: the rest of B; C; K1-K4; W1, W2; O1, O2, O3, T4 and the other data overlays; S3; P3, then P1, P2.
 
 ## Order
 

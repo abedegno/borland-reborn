@@ -1,0 +1,163 @@
+; /* target: seg019 */
+; /* place: DOSVIDEO_TEXT seg019:0008 */
+; /* place: _BSS DS:8D80 */
+; /* opts: /mu */
+; DOSVIDEO.ASM: the way to DOS and to the video BIOS. Both functions take and return the registers of the
+; interrupt.
+
+DOS		equ	21h
+VIDEO_BIOS	equ	10h
+EXTENDER_CALL	equ	0e310h		; of the DOS extender: see VIDEO_CALL
+FRAME_SIZE	equ	14		; catchFrame of CATCH.H
+FRAME_SEGMENT	equ	6		; there: -1 when the frame cannot be used
+NO_CATCH	equ	-1
+
+DGROUP	group	_DATA, _BSS
+_DATA	segment	word public 'DATA'
+	extrn	haveExtended:byte
+	extrn	abortPending:word	; DS:16DC: 1: the user stopped a DOS call that failed (0496:03C0); 2: that is being done
+	extrn	abortError:word		; DS:16DE: and its error
+	extrn	catchDepth:word
+_DATA	ends
+_BSS	segment	word public 'BSS'
+	extrn	IN_DOS_CALL:word
+	extrn	catches:byte
+ownBP	dw	?
+_BSS	ends
+
+	extrn	USER_BREAK:far		; bcc/src/driver/OPTIONS.C: stops the compiler
+	extrn	stopLinker:far
+	extrn	C45_LONGJUMP:far
+
+DOSVIDEO_TEXT	segment	byte public 'CODE'
+	assume	cs:DOSVIDEO_TEXT, ds:DGROUP
+	public	DOS_CALL, VIDEO_CALL
+
+; INT 21h. When the user stopped the call after a critical error, this goes back to the last place that waits for
+; an error (CATCH.H), or returns with carry and the error when no place waits
+DOS_CALL	proc	far
+	push	bp
+	mov	bp, sp
+	push	di
+	push	ds
+	push	ax
+	mov	ax, DGROUP
+	mov	ds, ax
+	mov	IN_DOS_CALL, 1
+	pop	ax
+	pop	ds
+	int	DOS
+	push	ds
+	push	ax
+	pushf
+	mov	ax, DGROUP
+	mov	ds, ax
+	mov	IN_DOS_CALL, 0
+	cmp	abortPending, 0
+	je	good
+	push	bx
+	push	cx
+	push	dx
+	push	es
+	cmp	abortPending, 1
+	ja	stopped			; USER_BREAK calls DOS, too
+	inc	abortPending
+	call	USER_BREAK		; return only when the compiler and
+	call	stopLinker		; the linker are not at work
+stopped:
+	mov	abortPending, 0
+	cmp	catchDepth, NO_CATCH
+	je	goBack
+	mov	ax, catchDepth
+	mov	dx, FRAME_SIZE
+	imul	dx
+	mov	bx, ax
+	cmp	word ptr catches[bx+FRAME_SEGMENT], -1
+	je	noFrame
+goBack:					; C45_LONGJUMP(&catches[catchDepth], 1)
+	push	ds
+	mov	ax, catchDepth
+	mov	dx, FRAME_SIZE
+	imul	dx
+	add	ax, offset DGROUP:catches
+	push	ax
+	mov	ax, 1
+	push	ax
+	call	C45_LONGJUMP
+noFrame:
+	pop	es
+	pop	dx
+	pop	cx
+	pop	bx
+	popf
+	stc
+	pop	ax
+	mov	ax, abortError
+	jmp	short leave_
+good:
+	popf
+	pop	ax
+leave_:
+	pop	ds
+	pop	di
+	pop	bp
+	ret
+DOS_CALL	endp
+
+; INT 10h; keeps SI, DI and BP, which some BIOSes do not. In extended memory function 6Fh goes to the DOS extender
+; instead, with the address of the registers; what it does there is not known
+VIDEO_CALL	proc	far
+	push	bp
+	mov	bp, sp
+	push	si
+	push	di
+	mov	ownBP, bp
+	cmp	ah, 6fh
+	je	extender
+	jmp	bios
+extender:
+	push	ax
+	push	es
+	mov	ax, DGROUP
+	mov	es, ax
+	cmp	es:haveExtended, 0
+	pop	es
+	pop	ax
+	je	bios
+	push	es
+	push	ds
+	push	di
+	push	si
+	pushf
+	push	dx
+	push	cx
+	push	bx
+	push	ax
+	mov	dx, sp
+	push	ss
+	pop	ds
+	mov	bx, 8
+	mov	ax, EXTENDER_CALL
+	int	DOS
+	pop	ax
+	pop	bx
+	pop	cx
+	pop	dx
+	popf
+	pop	si
+	pop	di
+	pop	ds
+	pop	es
+	jmp	short done
+bios:
+	int	VIDEO_BIOS
+done:
+	mov	bp, ownBP
+	pop	di
+	pop	si
+	pop	bp
+	ret
+VIDEO_CALL	endp
+
+DOSVIDEO_TEXT	ends
+	end
