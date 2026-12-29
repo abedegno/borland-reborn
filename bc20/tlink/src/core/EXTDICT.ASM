@@ -238,7 +238,7 @@ READ_EXTENDED_DICTIONARY:	push	ds	;@04580
 ifdef	TC101
 	mov	di, 18h	;~03BCE
 	push	di	;~03BD1
-	mov	di, 5BAh	;~03BD2
+	mov	di, MODULE_POOLS	;~03BD2
 	call	ALLOC_FROM_POOL	;~03BD5
 else
 	push	bx	;@0463E

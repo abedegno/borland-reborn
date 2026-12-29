@@ -47,6 +47,7 @@ POOL_INIT_OR_DIE:	push	ds	;@04A2E
 	ret	;@04A3A
 @@1:	jmp	FAIL_OUT_OF_MEMORY	;@04A3B
 ifdef	TC101
+; SUM_DEBUG_COUNTS: add up the counts that the modules to be linked have in their entries, in one table of modules.
 SUM_DEBUG_COUNTS:	mov	dx, word ptr ds:[CURRENT_MODULE_NUMBER]	;~03FA2
 	sub	dx, 18h	;~03FA6
 	cmp	word ptr ds:[EXEINFO_SEGMENT], 0FFFFh	;~03FA9
@@ -694,10 +695,8 @@ endif
 	mov	bx, SCOPE_STACK_TOP-2	;@04EC3
 	call	POOL_INIT_OR_DIE	;@04EC6
 	mov	ax, 7FDh	;@04EC9
-ifdef	TC101
-	mov	bx, 249h	;~04259
-else
 	mov	bx, DEBUG_SCOPE_CLASSES_POS+8	;@04ECC
+ifndef	TC101
 	call	POOL_INIT_OR_DIE	;@04ECF
 	mov	ax, word ptr ds:[MAX_COVERAGE_OFFSETS]	;@04ED2
 	shl	ax, 1	;@04ED5

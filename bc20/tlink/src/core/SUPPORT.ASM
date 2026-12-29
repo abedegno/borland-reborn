@@ -337,13 +337,13 @@ ADDRESS_TO_IMAGE_BYTE:	push	ax	;@0899E
 	add	ax, cx	;@089AD
 	adc	dl, dh	;@089AF
 	jmp	short LOCATE_IMAGE_BYTE	;@089B1
+; COM_DATA_BELOW_ENTRY: "Cannot generate COM file : data below initial CS:IP defined", fatal:
+; image data below the start offset (COM_ENTRY_OFFSET).
 ifdef	TC101
 COM_DATA_BELOW_ENTRY:	mov	si, offset S_COM_LOW_DATA	;~07536
 	jmp	COM_IMPOSSIBLE	;~07539
 S_COM_LOW_DATA	db	32, 'data below initial CS:IP defined'	;~0753C
 endif
-; COM_DATA_BELOW_ENTRY: "Cannot generate COM file : data below initial CS:IP defined", fatal:
-; image data below the start offset (COM_ENTRY_OFFSET).
 ifndef	IDE
 ifndef	TC101
 COM_DATA_BELOW_ENTRY:	xor	ax, ax	;@089B3
@@ -752,13 +752,13 @@ endif
 	pop	bx	;@08BB7
 	pop	di	;@08BB8
 	ret	;@08BB9
+; STOP_OVERLAYS: turn the overlay option off: OVERLAY_OPTION_ON = 0 and the table of noted
+; overlay class names emptied (NAME_WORD_TABLE_END = 0). PERFORM_LINK calls it before each PROCESS_FILE_LIST;
+; the /o- marker in a file list calls it too (FILE_LIST_OPTION kind 2).
 ifdef	TC101
 STOP_OVERLAYS:	push	ax	;~07762
 	push	cx	;~07763
 else
-; STOP_OVERLAYS: turn the overlay option off: OVERLAY_OPTION_ON = 0 and the table of noted
-; overlay class names emptied (NAME_WORD_TABLE_END = 0). PERFORM_LINK calls it before each PROCESS_FILE_LIST;
-; the /o- marker in a file list calls it too (FILE_LIST_OPTION kind 2).
 STOP_OVERLAYS:	push	ds	;@08BBA
 	mov	ds, word ptr TABLES_SEGMENT	;@08BBB
 	mov	word ptr ds:[OVERLAY_OPTION_ON], 0	;@08BC0
@@ -979,12 +979,12 @@ TEST_DEBUG_ENTRIES:	push	si	;@08CE9
 	ret	;@08D02
 ; PROCESS_FILE_LIST frame: push bp / mov bp,sp / sub sp,80h; no arguments.
 PF_PATH_BUFFER	equ	-80h	; 80h-byte buffer: the file found along the LIB search paths (SCAN_PATHS), copied to INPUT_FILE_NAME
-ifdef	TC101
-PROCESS_FILE_LIST:
-else
 ; PROCESS_FILE_LIST: run the current pass ([PASS_RECORD_TABLE]: PASS1_RECORDS or PASS2_RECORDS) over the
 ; files of the list at SI: each object module, and each needed module of a library.  PERFORM_LINK
 ; calls it for the object files, then for the libraries, in each pass.
+ifdef	TC101
+PROCESS_FILE_LIST:
+else
 PROCESS_FILE_LIST:	push	bp	;@08D03
 	mov	bp, sp	;@08D04
 	sub	sp, 80h	;@08D06
@@ -1653,11 +1653,13 @@ endif
 	add	si, INPUT_BUFFER	;@090DF
 	jmp	NEXT_RECORD	;@090E3
 ifdef	TC101
+; BEGIN_ERROR: start a message on the console, too: 'Error: '; the exit code becomes 1.
 BEGIN_ERROR:	call	BEGIN_CONSOLE_COPY	;~07BCE
 	mov	byte ptr ds:[EXIT_CODE], 1	;~07BD1
 	call	PUT_INLINE	;~07BD6
 	db	7, 'Error: '	;~07BD9
 	ret	;~07BE1
+; BEGIN_WARNING: the same for 'Warning: '.
 BEGIN_WARNING:	call	BEGIN_CONSOLE_COPY	;~07BE2
 	call	PUT_INLINE	;~07BE5
 	db	9, 'Warning: '	;~07BE8
@@ -1667,11 +1669,11 @@ endif
 WRITE_NAME_OF_MODULE:	mov	si, word ptr ds:[MODULE_NAME]	;@090E6
 	call	WRITE_ENTRYS_NAME	;@090EA
 	ret	;@090ED
+; PUT_OTHER_MODULE_NAME: WRITE_ENTRYS_NAME of the name (MD_NAME) of module entry SI (nothing calls
+; this).
 ifdef	TC101
 PUT_OTHER_MODULE_NAME:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~07BFB
 else
-; PUT_OTHER_MODULE_NAME: WRITE_ENTRYS_NAME of the name (MD_NAME) of module entry SI (nothing calls
-; this).
 PUT_OTHER_MODULE_NAME:	push	si	;@090EE
 	and	si, 3	;@090EF
 	shl	si, 1	;@090F2
@@ -1684,9 +1686,6 @@ endif
 	call	WRITE_ENTRYS_NAME	;@09100
 	ret	;@09103
 ; CLOSE_LINE: end a message line and stop copying to the console.
-ifdef	TC101
-WARNING:
-endif
 CLOSE_LINE:	call END_LINE	;@09104
 	call	END_CONSOLE	;@09107
 	ret	;@0910A

@@ -426,12 +426,12 @@ start:	cld	;@002A2
 	int	21h	;@002BA
 ; LIB_EXTENSION: the default extension of a library.
 LIB_EXTENSION	db	'.lib'	;@002BC
+; FAIL_OUT_OF_MEMORY: the heap's hook: report what TLINK holds (DATA_REPORT) and stop with
+; fatal message 3.
 ifdef	TC101
 FAIL_OUT_OF_MEMORY:	call	FATAL_INLINE	;~00250
 	db	17, 'Not enough memory'	;~00253
 else
-; FAIL_OUT_OF_MEMORY: the heap's hook: report what TLINK holds (DATA_REPORT) and stop with
-; fatal message 3.
 FAIL_OUT_OF_MEMORY:	mov	ds, word ptr cs:DATA_SEGMENT	;@002C0
 	call	DATA_REPORT	;@002C5
 	xor	ax, ax	;@002C8

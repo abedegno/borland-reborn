@@ -739,6 +739,8 @@ OPTION_CHAR_CLASS	db	0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,
 	db	2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 2
 	db	2, 0
 ifdef	TC101
+; READ_FIELD: one comma-separated command field into a list of names, as 4.0's below; its state is in FIELD_... variables
+; instead of on the stack, and it does not look for TLINK.CFG.
 READ_FIELD:	mov	word ptr ds:[FIELD_DEFAULT_LIST], bx	;~007B6
 	mov	word ptr ds:[FIELD_DEFAULT_EXT], si	;~007BA
 	mov	word ptr ds:[FIELD_LIST_TAIL], di	;~007BE
@@ -850,7 +852,7 @@ ifdef	TC101
 @@17:	jmp	FAIL_OUT_OF_MEMORY	;~007E3
 @@18:	mov	di, word ptr ds:[TABLE_ALLOC_PTR]	;~007E6
 	lea	bx, [di+64h]	;~007EA
-	cmp	bx, word ptr ds:[FILE_ENTRY_SIZE]	;~007ED
+	cmp	bx, word ptr ds:[TABLE_ALLOC_LIMIT]	;~007ED
 	ja	@@17	;~007F1
 else
 	je	@@6	;@00A51

@@ -17,3 +17,12 @@ padtest:
 	$(PYTHON) tools/padtest.py
 
 .PHONY: padtest
+
+# the version of Turbo C++ 1.01, TLINK 3.01: the same source
+tc101:
+	$(PYTHON) tools/build.py tc101
+
+padtest-tc101:
+	TLINK_VERSION=tc101 $(PYTHON) tools/padtest.py
+
+.PHONY: tc101 padtest-tc101

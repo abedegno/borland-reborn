@@ -762,7 +762,7 @@ FIND_DEBUG_SEGMENT:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@02A54
 	and	ax, 0FFh	;@02A60
 	je	@@2	;@02A63
 ifdef	TC101
-	mov	bx, word ptr es:[bx+6]	;~02241
+	mov	bx, word ptr es:[bx+SD_MODULE]	;~02241
 	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~02245
 else
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@02A65
@@ -922,7 +922,7 @@ SEGMENT_INDEX_BASE:	dec	bx	;@02BE2
 	add	si, word ptr ds:[MODULE_SEGMENT_BASE]	;@02BEB
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@02BEF
 ifdef	TC101
-	mov	cx, word ptr es:[si+0Bh]	;~023C0
+	mov	cx, word ptr es:[si+SG_OFFSET]	;~023C0
 endif
 	mov	al, byte ptr es:[si+SD_ACBP]	;@02BF3
 ifndef	TC101
@@ -1682,14 +1682,18 @@ endif
 	cmp	ax, word ptr es:[bx+SD_CLASS]	;@0326C
 	jne	FIX_LOBYTE_SEGMENT	;@03270
 	mov	word ptr ds:[BASE_FIXUP_SEGMENT], 0FFFFh	;@03272
+; FIX_LOBYTE_SEGMENT: replace the target segment BX with its overlay stub segment (SG_STUB_SEGMENT) and return through FIX_LOBYTE.
 ifdef	TC101
 FIX_LOBYTE_SEGMENT:
 else
-; FIX_LOBYTE_SEGMENT: replace the target segment BX with its overlay stub segment (SG_STUB_SEGMENT) and return through FIX_LOBYTE.
 FIX_LOBYTE_SEGMENT:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@03278
 endif
 	mov	bx, word ptr es:[bx+SG_STUB_SEGMENT]	;@0327C
 	jmp	FIX_LOBYTE	;@03280
+; FIXUP_OVERLAY_STUB: (FIX_LOADER_OFFSET) no public of the overlay segment is at the target
+; offset: warn "No stub for fixup at <segment>:<offset>" with the fixup's own segment
+; (RECORD_DATA_SEGMENT) and offset, and return through FIX_LOBYTE with the offset unchanged (BX
+; is already the stub segment).
 ifdef	TC101
 FIXUP_OVERLAY_STUB:	push	bx	;~02997
 	push	cx	;~02998
@@ -1698,10 +1702,6 @@ FIXUP_OVERLAY_STUB:	push	bx	;~02997
 	call	PUT_INLINE	;~0299D
 	db	21, 'No stub for fixup at '	;~029A0
 else
-; FIXUP_OVERLAY_STUB: (FIX_LOADER_OFFSET) no public of the overlay segment is at the target
-; offset: warn "No stub for fixup at <segment>:<offset>" with the fixup's own segment
-; (RECORD_DATA_SEGMENT) and offset, and return through FIX_LOBYTE with the offset unchanged (BX
-; is already the stub segment).
 FIXUP_OVERLAY_STUB:	push	si	;@03282
 endif
 	mov	si, word ptr ds:[RECORD_DATA_SEGMENT]	;@03283
@@ -1952,7 +1952,7 @@ endif
 @@18:	or	byte ptr ds:[FIXUP_FLAGS], 1	;@0343E
 	mov	word ptr ds:[FIXUP_DEFAULT_OFFSET], 0FFFFh	;@03443
 ifdef	TC101
-	mov	di, word ptr es:[bx+10h]	;~02B34
+	mov	di, word ptr es:[bx+SG_FRAME]	;~02B34
 	jmp	@@36	;~02B38
 else
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@03449
@@ -2429,15 +2429,15 @@ DECODE_DONE:	mov	di, 3FFh	;@0384F
 	and	di, dx	;@03852
 	clc	;@03854
 	ret	;@03855
-ifdef	TC101
-ADD_FRAME_BASE:
-else
 ; ADD_FRAME_BASE: (DECODE_IN_FRAME, overlay segment BX) segment BX starts past the first
 ; paragraph of its frame: when the frame (SG_FRAME) is not a data frame (GE_KIND 1 or more),
 ; add the paragraph part of the segment's offset (SG_OFFSET & FFF0h, SG_OFFSET_HI into
 ; FIXUP_TARGET_HIGH) to CX, clear FIXUP_FLAGS bit 2 and continue with the frame's first segment
 ; in BX; in a data frame (GE_KIND 0) drop the return address and report a fixup overflow
 ; (DECODE_OVERFLOW).
+ifdef	TC101
+ADD_FRAME_BASE:
+else
 ADD_FRAME_BASE:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@03856
 endif
 	mov	di, word ptr es:[bx+SG_FRAME]	;@0385A
@@ -2479,14 +2479,14 @@ ifndef	IDE
 	pop	dx	;@038AD
 endif
 	jmp	DECODE_DONE	;@038AE
-ifdef	TC101
-DECODE_OTHER_FRAME:
-else
 ; DECODE_OTHER_FRAME: the target segment DI is not the frame segment BX: a fixup overflow for NE
 ; output or when the target is an overlay segment (SG_STUB_SEGMENT not FFFFh); in the same frame
 ; allowed when the target starts at or above the frame segment; in another frame the paragraph
 ; distance is added to CX, allowed when the frame starts at or below the target within 64K
 ; (ES is left at GROUP_TABLE_SEG). Allowed fixups go on at DECODE_IN_FRAME.
+ifdef	TC101
+DECODE_OTHER_FRAME:
+else
 DECODE_OTHER_FRAME:	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@038B0
 	jne	DECODE_OVERFLOW	;@038B5
 endif
@@ -2528,10 +2528,10 @@ endif
 	jb	@@3	;@03912
 	jmp	DECODE_IN_FRAME	;@03914
 @@3:	jmp	DECODE_OVERFLOW	;@03917
+; FIXUP_OVERFLOW: report a fixup whose value does not fit ("Fixup overflow at ...").
 ifdef	TC101
 FIXUP_OVERFLOW:
 else
-; FIXUP_OVERFLOW: report a fixup whose value does not fit ("Fixup overflow at ...").
 FIXUP_OVERFLOW:	push	dx	;@0391A
 endif
 	push	si	;@0391B
@@ -2548,7 +2548,7 @@ ifdef	TC101
 	db	4, ' at '	;~02F68
 	mov	si, word ptr ds:[RECORD_DATA_SEGMENT]	;~02F6D
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~02F71
-	mov	si, word ptr es:[si+2]	;~02F75
+	mov	si, word ptr es:[si+SD_NAME]	;~02F75
 	call	WRITE_ENTRYS_NAME	;~02F79
 	mov	al, 3Ah	;~02F7C
 	call	EMIT_CHAR	;~02F7E
@@ -2575,7 +2575,7 @@ endif
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@03932
 	sub	ax, word ptr es:[si+SG_OFFSET]	;@03936
 ifdef	TC101
-	sbb	al, byte ptr es:[si+0Dh]	;~02FAD
+	sbb	al, byte ptr es:[si+SG_OFFSET_HI]	;~02FAD
 else
 	sbb	dl, byte ptr es:[si+SG_OFFSET_HI]	;@0393A
 	push	ax	;@0393E
@@ -2630,10 +2630,10 @@ endif
 ifdef	TC101
 	add	sp, 4	;~02FCB
 	call	PUT_SYMBOL_NAME	;~02FCE
-	jmp	L_3054	;~02FD1
+	jmp	END_FIXUP_MESSAGE	;~02FD1
 @@8:	pop	si	;~02FD4
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~02FD5
-	mov	si, word ptr es:[si+2]	;~02FD9
+	mov	si, word ptr es:[si+SD_NAME]	;~02FD9
 	call	WRITE_ENTRYS_NAME	;~02FDD
 	call	PUT_INLINE	;~02FE0
 	db	1, 3Ah	;~02FE3
@@ -2719,7 +2719,7 @@ ifdef	TC101
 @@9:	pop	ax	;~0300C
 	add	ax, word ptr ds:[FIXUP_LOCATION]	;~0300D
 	call	WRITE_HEXWORD	;~03011
-@@10:	jmp	short L_3054	;~03014
+@@10:	jmp	short END_FIXUP_MESSAGE	;~03014
 else
 	jmp	short RETURN_CARRY	;@039E6
 endif
@@ -2743,7 +2743,8 @@ ifdef	TC101
 	call	PUT_INLINE	;~03042
 	db	11, ' in module '	;~03045
 	call	WRITE_NAME_OF_MODULE	;~03051
-L_3054:	call	CLOSE_LINE	;~03054
+; END_FIXUP_MESSAGE: the end of the messages about fixups.
+END_FIXUP_MESSAGE:	call	CLOSE_LINE	;~03054
 else
 	mov	si, bx	;@039FA
 	mov	di, MESSAGE_NAME_1	;@039FC
@@ -2788,9 +2789,6 @@ COMPARE_CORRELATIONS:	push	ax	;@03A34
 @@1:	pop	es	;@03A44
 	pop	ax	;@03A45
 	ret	;@03A46
-ifdef	TC101
-FINISH_MODULE_DEBUG:
-else
 ; FINISH_MODULE_DEBUG: (MODEND_DEBUG, when DEBUG_INFO_WANTED) finish the module's debug
 ; information: flush the kept local symbols (WRITE_LOCAL_SYMBOLS); fill the module record
 ; (DEBUG_MODULE_REC) with its first symbol and symbol count (from MODULE_FIRST_SYMBOL) and its correlation
@@ -2800,6 +2798,9 @@ else
 ; segment's DSG_CORREL_INDEX and DSG_CORREL_COUNT and write them; sort the COMENT EEh coverage
 ; records by segment (COMPARE_COVERAGE_RECORDS) and write their offsets (COVERAGE_OFFSETS_POS), with each
 ; segment's first offset number in the coverage segment table (COVERAGE_SEGMENTS_POS).
+ifdef	TC101
+FINISH_MODULE_DEBUG:
+else
 FINISH_MODULE_DEBUG:	push	bp	;@03A47
 endif
 	call	WRITE_LOCAL_SYMBOLS	;@03A48
@@ -3087,6 +3088,7 @@ else
 	je	BAD_ENTRY_OFFSET	;@03CB2
 	call	IS_COM_OUTPUT	;@03CB4
 	jne	BAD_ENTRY_OFFSET	;@03CB7
+; COM_BAD_ENTRY: a COM file's entry point must be 100h in the first segment.
 ifdef	TC101
 COM_BAD_ENTRY:	mov	si, offset S_COM_ENTRY	;~03246
 	jmp	COM_IMPOSSIBLE	;~03249
@@ -3101,7 +3103,6 @@ BAD_ENTRY_OFFSET:	cmp	word ptr ds:[FIXUP_TARGET_HIGH], 0	;~0324C
 	pop	di	;~03279
 	pop	si	;~0327A
 else
-; COM_BAD_ENTRY: a COM file's entry point must be 100h in the first segment.
 COM_BAD_ENTRY:	xor	ax, ax	;@03CB9
 	push	ax	;@03CBB
 	mov	ax, M_COM_BAD_ENTRY	;@03CBC
@@ -3326,10 +3327,8 @@ ifndef	IDE
 	xchg	ax, bp	;@03E72
 endif
 @@6:	LOADTAB	es, <GROUP_TABLE_SEG>	;@03E73
-ifdef	TC101
-	mov	ax, word ptr es:[di+8]	;~03436
-else
 	mov	ax, word ptr es:[di+GE_PARAGRAPH]	;@03E77
+ifndef	TC101
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@03E7B
 	je	@@7	;@03E80
 	mov	ax, word ptr es:[di+GE_NUMBER]	;@03E82

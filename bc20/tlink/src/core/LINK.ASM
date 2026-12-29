@@ -347,9 +347,9 @@ endif
 	rep stosb	;@05C53
 	pop	di	;@05C55
 ifdef	TC101
-	dec	word ptr es:[di+10h]	;~04E6D
-	dec	word ptr es:[di+12h]	;~04E71
-	dec	word ptr es:[di+0Eh]	;~04E75
+	dec	word ptr es:[di+SG_FRAME]	;~04E6D
+	dec	word ptr es:[di+SG_PUBLICS]	;~04E71
+	dec	word ptr es:[di+SG_LEADER]	;~04E75
 endif
 	pop	cx	;@05C56
 	ret	;@05C57
@@ -410,7 +410,7 @@ endif
 ifdef	TC101
 @@13:	mov	di, 18h	;~04EF1
 	push	di	;~04EF4
-	mov	di, 5BAh	;~04EF5
+	mov	di, MODULE_POOLS	;~04EF5
 	call	ALLOC_FROM_POOL	;~04EF8
 else
 @@5:	push	bx	;@05CDC
@@ -806,7 +806,7 @@ endif
 	LOADSEG	es, <di+SYMBOL_POOL_SEGS>	;@06050
 	pop	di	;@06054
 ifdef	TC101
-	push	word ptr es:[di+0Ch]	;~051A3
+	push	word ptr es:[di+SY_NAME]	;~051A3
 	call	BEGIN_WARNING	;~051A7
 else
 	mov	si, word ptr es:[di+SY_NAME]	;@06055
@@ -974,9 +974,9 @@ endif
 	jmp	@@10	;@06157
 @@2:	jne	@@8	;@0615A
 ifdef	TC101
-	mov	ax, word ptr ds:[GHOST_NAME+2]	;~05237
+	mov	ax, word ptr ds:[COMDEF_NAME_COUNTER]	;~05237
 	inc	ax	;~0523A
-	mov	word ptr ds:[GHOST_NAME+2], ax	;~0523B
+	mov	word ptr ds:[COMDEF_NAME_COUNTER], ax	;~0523B
 	mov	dl, 1Ah	;~0523E
 	div	dl	;~05240
 	add	ax, 4141h	;~05242
@@ -995,8 +995,8 @@ ifdef	TC101
 	push	bx	;~05270
 	call	ALLOCATE_SEGMENT	;~05271
 	pop	bx	;~05274
-	mov	word ptr es:[di+2], bx	;~05275
-	mov	word ptr es:[di+10h], 0FFFFh	;~05279
+	mov	word ptr es:[di+SD_NAME], bx	;~05275
+	mov	word ptr es:[di+SG_FRAME], 0FFFFh	;~05279
 	mov	al, 60h	;~0527F
 	pop	si	;~05281
 	mov	dx, word ptr ds:[ENDBSS_NAME]	;~05282
@@ -1292,6 +1292,7 @@ endif
 	pop	ax	;@063C7
 	ret	;@063C8
 ifdef	TC101
+; PROCESS_MODULE: link module entry SI and, first, every module it needs, unless that is done.
 PROCESS_MODULE:	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~05370
 endif
 ; PROCESS_MODULE frame: frame opened in the middle, after the done check: @@1: push bp / mov bp,sp / sub sp,2; recursive; SI = module (register).
@@ -1350,7 +1351,7 @@ endif
 	mov	bh, 0	;@0641B
 ifdef	TC101
 	mov	es, word ptr ds:[MODULE_POOL_SEGMENTS]	;~0538C
-	add	ax, word ptr es:[si+0Eh]	;~05390
+	add	ax, word ptr es:[si+MD_RELOC_COUNT]	;~05390
 endif
 	mov	bx, word ptr cs:MODULE_ENTRY_SIZES[bx]	;@0641D
 ifndef	TC101
@@ -1440,11 +1441,11 @@ endif
 	inc	dx	;@064CE
 	mov	word ptr es:[si+MD_LINK_ORDER], dx	;@064CF
 ifdef	TC101
-	mov	bl, byte ptr es:[si+10h]	;~053DD
+	mov	bl, byte ptr es:[si+MD_DEBUG_KIND]	;~053DD
 	mov	bh, 0	;~053E1
 	mov	bx, word ptr cs:MODULE_ENTRY_SIZES[bx]	;~053E3
-	mov	cx, word ptr es:[bx+si+2]	;~053E8
-	mov	bx, word ptr es:[si+2]	;~053EC
+	mov	cx, word ptr es:[bx+si+MD_SEGMENT_BASE]	;~053E8
+	mov	bx, word ptr es:[si+MD_SEGMENT_BASE]	;~053EC
 else
 	mov	bx, word ptr es:[si+MD_SEGMENT_BASE]	;@064D3
 	push	si	;@064D7
@@ -1647,7 +1648,7 @@ COMPARE_SEGMENT_ORDER:	push	bx	;@0663B
 	test	byte ptr es:[di+SD_ACBP], 0E0h	;@06648
 	je	@@2	;@0664D
 ifdef	TC101
-	mov	ax, word ptr es:[si+4]	;~054C8
+	mov	ax, word ptr es:[si+SD_CLASS]	;~054C8
 endif
 	mov	bx, word ptr es:[di+SD_CLASS]	;@0664F
 ifndef	TC101
@@ -2207,7 +2208,7 @@ endif
 	push	si	;@06A68
 ifdef	TC101
 	push	ax	;~0588C
-	push	word ptr es:[bx+10h]	;~0588D
+	push	word ptr es:[bx+SG_FRAME]	;~0588D
 else
 	push	di	;@06A69
 	LOADTAB	es, <SEGDEF_TABLE_SEG>	;@06A6A
@@ -2815,8 +2816,8 @@ endif
 	je	@@2	;@06E3A
 ifdef	TC101
 	sub	ax, ax	;~05B1F
-	xchg	word ptr es:[si+0Bh], ax	;~05B21
-	mov	word ptr [bp-4], ax	;~05B25
+	xchg	word ptr es:[si+SG_FIXUP_COUNT], ax	;~05B21
+	mov	word ptr [bp+CG_RELOC_COUNT], ax	;~05B25
 endif
 	mov	ax, word ptr es:[si+SD_LENGTH]	;@06E3C
 	mov	word ptr [bp+CG_LENGTH_LOW], ax	;@06E40
@@ -2890,8 +2891,9 @@ ifdef	TC101
 	pop	si	;~05BD4
 	push	si	;~05BD5
 	mov	es, word ptr ds:[SEGDEF_TABLE_SEG]	;~05BD6
-	mov	si, word ptr es:[si+6]	;~05BDA
+	mov	si, word ptr es:[si+SD_MODULE]	;~05BDA
 	call	PUT_OTHER_MODULE_NAME	;~05BDE
+	call	CLOSE_LINE	;~05BE1
 else
 	mov	di, MESSAGE_NAME_2	;@06EC1
 	call	TAKE_NAME	;@06EC4
@@ -2906,8 +2908,8 @@ else
 	push	cx	;@06EDA
 	mov	ax, M_GROUPS_OVERLAP	;@06EDB
 	push	ax	;@06EDE
-endif
 	call	WARNING	;@06EDF
+endif
 	pop	si	;@06EE2
 @@9:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@06EE3
 	mov	ax, word ptr [bp+CG_CURRENT_GROUP]	;@06EE7
@@ -2969,7 +2971,7 @@ endif
 	je	@@18	;@06F74
 	mov	ax, word ptr [bp+CG_PACK_SIZE]	;@06F76
 ifdef	TC101
-	add	ax, word ptr es:[si+8]	;~05C76
+	add	ax, word ptr es:[si+SD_LENGTH]	;~05C76
 else
 	call	FITS_PACKED_FRAME	;@06F79
 endif
@@ -3171,7 +3173,7 @@ endif
 	ret	;@07132
 @@40:	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@07133
 ifdef	TC101
-	cmp	word ptr es:[si+10h], 0FFFFh	;~05E13
+	cmp	word ptr es:[si+SG_FRAME], 0FFFFh	;~05E13
 	je	@@36	;~05E18
 	cmp	word ptr ds:[GROUP_OVER_64K_REPORTED], 0FFFFh	;~05E1A
 	jne	@@36	;~05E1F
@@ -3434,7 +3436,7 @@ endif
 	shr	ax, cl	;@072F3
 	add	word ptr ds:[EXE_INITIAL_SS], ax	;@072F5
 ifdef	TC101
-	mov	ax, word ptr es:[bx+8]	;~05F9C
+	mov	ax, word ptr es:[bx+SD_LENGTH]	;~05F9C
 else
 	mov	ax, word ptr ds:[STACK_END_LOW]	;@072F9
 endif
@@ -3745,15 +3747,15 @@ endif
 	adc	dx, word ptr ds:[IMAGE_SIZE+2]	;@074D2
 ifdef	TC101
 	and	al, 0F0h	;~061B6
-	mov	word ptr [bp-4], ax	;~061B8
-	mov	word ptr [bp-2], dx	;~061BB
+	mov	word ptr [bp+EPA_END_LOW], ax	;~061B8
+	mov	word ptr [bp+EPA_END_HIGH], dx	;~061BB
 	mov	bx, 200h	;~061BE
 	div	bx	;~061C1
 	mov	word ptr ds:[EXE_HEADER+2], dx	;~061C3
 	neg	dx	;~061C7
 	adc	ax, 0	;~061C9
 	mov	word ptr ds:[EXE_RELOC_COUNT-2], ax	;~061CC
-	mov	si, 3ABh	;~061CF
+	mov	si, DEBUG_NAMES_POOL_SIZE-4	;~061CF
 	mov	word ptr [si], 52FBh	;~061D2
 	mov	word ptr [si+2], 209h	;~061D6
 else
@@ -3860,18 +3862,19 @@ endif
 	mov	sp, bp	;@075CC
 	pop	bp	;@075CE
 	ret	;@075CF
+; WARN_STACK_MISSING: an EXE without a stack segment.
 ifdef	TC101
 WARN_STACK_MISSING:	call	BEGIN_WARNING	;~0621B
 	call	PUT_INLINE	;~0621E
 	db	8, 'No stack'	;~06221
+	call	CLOSE_LINE	;~0622A
 else
-; WARN_STACK_MISSING: an EXE without a stack segment.
 WARN_STACK_MISSING:	xor	ax, ax	;@075D0
 	push	ax	;@075D2
 	mov	ax, M_NO_STACK	;@075D3
 	push	ax	;@075D6
-endif
 	call	WARNING	;@075D7
+endif
 	ret	;@075DA
 ; WRITE_EXE_HEADER: (old-exe output, from PERFORM_LINK) finish and write the EXE header: the last page
 ; from EXE_HEADER_PARAS when the image is not paged; with overlays IMAGE_SIZE from
@@ -4068,8 +4071,8 @@ endif
 ifdef	TC101
 	ret	;~06421
 	push	ax	;~06422
-	mov	ax, word ptr es:[di+10h]	;~06423
-	cmp	ax, word ptr es:[si+10h]	;~06427
+	mov	ax, word ptr es:[di+SG_FRAME]	;~06423
+	cmp	ax, word ptr es:[si+SG_FRAME]	;~06427
 	pop	ax	;~0642B
 	je	@@9	;~0642C
 	clc	;~0642E
@@ -4103,13 +4106,14 @@ ifdef	TC101
 	call	BEGIN_WARNING	;~0646E
 	call	PUT_INLINE	;~06471
 	db	50, 'Overlays generated and no overlay manager included'	;~06474
+	call	CLOSE_LINE	;~064A7
 else
 	xor	cx, cx	;@0780F
 	push	cx	;@07811
 	mov	ax, M_NO_OVERLAY_MANAGER	;@07812
 	push	ax	;@07815
-endif
 	call	WARNING	;@07816
+endif
 @@2:	stc	;@07819
 	ret	;@0781A
 @@3:	mov	ax, word ptr es:[bx+SY_OFFSET]	;@0781B
@@ -4170,8 +4174,8 @@ ifndef	TC101
 endif
 	add	ax, word ptr es:[di+SD_LENGTH]	;@07887
 ifdef	TC101
-	mov	dl, byte ptr es:[di+0Dh]	;~06514
-	adc	dl, byte ptr es:[di+0Ah]	;~06518
+	mov	dl, byte ptr es:[di+SG_OFFSET_HI]	;~06514
+	adc	dl, byte ptr es:[di+SD_LENGTH_HI]	;~06518
 else
 	mov	dl, byte ptr es:[di+SD_LENGTH_HI]	;@0788B
 	LOADTAB	es, <SEGMENT_TABLE_SEG>	;@0788F
@@ -4258,10 +4262,8 @@ endif
 @@1:	LOADTAB	es, <GROUP_TABLE_SEG>	;@0791A
 	mov	ax, word ptr es:[di+GE_GROUP_NAME]	;@0791E
 	mov	word ptr [bp+MSL_GROUP_NAME], ax	;@07922
-ifdef	TC101
-	mov	ax, word ptr es:[di+8]	;~0659E
-else
 	mov	ax, word ptr es:[di+GE_PARAGRAPH]	;@07925
+ifndef	TC101
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 1	;@07929
 	jne	@@2	;@0792E
 	mov	ax, word ptr es:[di+GE_NUMBER]	;@07930
@@ -4850,10 +4852,8 @@ endif
 	test	al, 0E0h	;@07E72
 	je	@@4	;@07E74
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@07E76
-ifdef	TC101
-	mov	ax, word ptr es:[si+8]	;~06A2E
-else
 	mov	ax, word ptr es:[si+GE_PARAGRAPH]	;@07E7A
+ifndef	TC101
 	cmp	byte ptr ds:[NEW_EXE_OUTPUT], 0	;@07E7E
 	je	@@3	;@07E83
 	mov	ax, word ptr es:[si+GE_NUMBER]	;@07E85
@@ -5334,6 +5334,11 @@ endif
 	pop	ds	;@0832E
 	mov	word ptr ds:[MAP_FILE_HANDLE], ax	;@0832F
 @@1:	ret	;@08332
+; PREDEFINE_NAMES: hash the linker's own names from the table PREDEFINED_NAMES, each
+; name entry into its PN_VARIABLE: the segment, class and group names (CODE, DGROUP, BSS, STACK,
+; _TEXT, ...; flag 80h), the floating-point fixup names FIARQQ...FJCRQQ, WEP and __WEP. Then
+; rewrite the text of the '????' entry (OVERLAY_CLASS_NAME) as ':OVY' (its place in the hash table is still that of '????', so that no
+; object's class name can match it).
 ifdef	TC101
 PREDEFINE_NAMES:	mov	si, offset S_CODE	;~06ED4
 	mov	ah, 80h	;~06ED7
@@ -5410,19 +5415,14 @@ PREDEFINE_NAMES:	mov	si, offset S_CODE	;~06ED4
 	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;~06FB9
 	call	LOOKUP_COUNTED_NAME	;~06FBD
 	mov	word ptr ds:[OVERLAY_CLASS_NAME], bx	;~06FC0
-	mov	word ptr es:[bx+3], 4F3Ah	;~06FC4
-	mov	word ptr es:[bx+5], 5956h	;~06FCA
+	mov	word ptr es:[bx+NM_TEXT], 4F3Ah	;~06FC4
+	mov	word ptr es:[bx+NM_TEXT+2], 5956h	;~06FCA
 	mov	si, offset S_OVYDATA	;~06FD0
 	mov	ah, 80h	;~06FD3
 	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;~06FD5
 	call	LOOKUP_COUNTED_NAME	;~06FD9
 	mov	word ptr ds:[OVYDATA_NAME], bx	;~06FDC
 else
-; PREDEFINE_NAMES: hash the linker's own names from the table PREDEFINED_NAMES, each
-; name entry into its PN_VARIABLE: the segment, class and group names (CODE, DGROUP, BSS, STACK,
-; _TEXT, ...; flag 80h), the floating-point fixup names FIARQQ...FJCRQQ, WEP and __WEP. Then
-; rewrite the text of the '????' entry (OVERLAY_CLASS_NAME) as ':OVY' (its place in the hash table is still that of '????', so that no
-; object's class name can match it).
 PREDEFINE_NAMES:	mov	di, offset PREDEFINED_NAMES	;@08333
 endif
 ifdef	IDE
@@ -5675,7 +5675,7 @@ ifdef	TC101
 	call	DEFINE_EXEINFO_SYMBOLS	;~0716F
 	mov	di, 18h	;~07172
 	push	di	;~07175
-	mov	di, 5BAh	;~07176
+	mov	di, MODULE_POOLS	;~07176
 else
 	call	@@30	;@0853A
 endif

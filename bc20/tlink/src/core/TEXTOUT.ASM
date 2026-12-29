@@ -335,10 +335,10 @@ WRITE_ENTRYS_NAME:	push	cx	;@0999D
 	db	6, '(none)'	;@099BE
 	pop	cx	;@099C5
 	ret	;@099C6
+; PRINT_DECIMAL: SI as a decimal number (no leading zeros) at DI.
 ifdef	TC101
 PRINT_DECIMAL:
 else
-; PRINT_DECIMAL: SI as a decimal number (no leading zeros) at DI.
 PRINT_DECIMAL:	push	ax	;@099C7
 	push	bx	;@099C8
 	push	cx	;@099C9
@@ -418,12 +418,13 @@ END_CONSOLE:	call	WRITE_OUT_OUTPUT	;@09A27
 	mov	byte ptr ds:[CONSOLE_COPY_FLAG], 0FFh	;@09A2A
 	ret	;@09A2F
 ifdef	TC101
+; FATAL_INLINE: print the counted string after the call and end TLINK: close the files, delete the output file, exit code 2.
 FATAL_INLINE:	mov	ds, word ptr TABLES_SEGMENT	;~082E6
 	call	BEGIN_CONSOLE_COPY	;~082EB
 	pop	si	;~082EE
 	push	cs	;~082EF
 	pop	es	;~082F0
-WRITE_NE_TABLES:	call	PRINT_PASCAL_STRING	;~082F1
+	call	PRINT_PASCAL_STRING	;~082F1
 	call	END_LINE	;~082F4
 	call	WRITE_OUT_OUTPUT	;~082F7
 	mov	bx, word ptr ds:[MAP_FILE_HANDLE]	;~082FA

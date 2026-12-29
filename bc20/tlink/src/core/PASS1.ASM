@@ -266,11 +266,11 @@ P1_COMENT_EA:	lodsw	;@012F8
 	mov	byte ptr [di+MD_COMPILER_FLAGS], al	;@012F9
 	mov	byte ptr [di+MD_COMPILER_INFO], ah	;@012FC
 	ret	;@012FF
+; P1_COMENT_EB: COMENT class EBh: as E0h, for an external that the record names.
 ifdef	TC101
 P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 0	;~00EAD
 	jne	@@3	;~00EB2
 else
-; P1_COMENT_EB: COMENT class EBh: as E0h, for an external that the record names.
 P1_COMENT_EB:	cmp	byte ptr ds:[MODULE_ORIGIN], 2	;@01300
 	je	@@3	;@01305
 endif
@@ -791,7 +791,7 @@ endif
 ifdef	TC101
 	mov	di, cx	;~01268
 	push	di	;~0126A
-	mov	di, 5BAh	;~0126B
+	mov	di, MODULE_POOLS	;~0126B
 	call	ALLOC_FROM_POOL	;~0126E
 	jae	@@10	;~01271
 else
@@ -2597,6 +2597,7 @@ endif
 	pop	si	;@02499
 ifdef	TC101
 	call	PUT_OTHER_MODULE_NAME	;~01CC9
+	call	CLOSE_LINE	;~01CCC
 else
 	mov	si, word ptr es:[si]	;@0249A
 	mov	di, MESSAGE_NAME_2	;@0249D
@@ -2612,8 +2613,8 @@ else
 	push	cx	;@024B5
 	mov	ax, M_CONFLICTS_WITH_MODULE	;@024B6
 	push	ax	;@024B9
-endif
 	call	WARNING	;@024BA
+endif
 	pop	di	;@024BD
 	pop	si	;@024BE
 	jmp	@@2	;@024BF

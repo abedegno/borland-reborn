@@ -33,12 +33,17 @@ import interim_rtl as rtl
 import fixorder
 TC = rtl.toolchains(R)
 EXHUME = rtl.EXHUME
-TC101 = sys.argv[1:] == ['tc101']
-if sys.argv[1:] and not TC101:
-    sys.exit('usage: build.py [tc101]')
-B = os.path.join(R, 'build', 'tc101' if TC101 else 'link')
-PRODUCT = 'TC101' if TC101 else 'BC20'
-ORIGINAL = os.path.join(TC, PRODUCT, 'BIN', 'TLINK.EXE')
+B = os.path.join(R, 'build', 'link')
+
+
+def select(version):
+    """which TLINK: '' for Borland C++ 2.0's, 'tc101' for Turbo C++ 1.01's"""
+    global TC101, PRODUCT, ORIGINAL
+    TC101 = version == 'tc101'
+    PRODUCT = 'TC101' if TC101 else 'BC20'
+    ORIGINAL = os.path.join(TC, PRODUCT, 'BIN', 'TLINK.EXE')
+
+
 CPP = os.path.join('..', '..', 'cpp')       # from src/
 
 # Modules in link order: file under src/, or LIB:library:module for a library module.
@@ -116,7 +121,8 @@ def run(cmd, what):
     return text
 
 
-def main():
+def main(version=''):
+    select(version)
     if not os.path.exists(ORIGINAL):
         sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)
@@ -206,4 +212,8 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    if sys.argv[1:] not in ([], ['tc101']):
+        sys.exit('usage: build.py [tc101]')
+    if sys.argv[1:]:
+        B = os.path.join(R, 'build', sys.argv[1])
+    sys.exit(main(*sys.argv[1:]))

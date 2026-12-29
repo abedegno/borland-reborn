@@ -95,11 +95,11 @@ endif
 	call	WRITE_HEXWORD	;@05555
 	call	END_LINE	;@05558
 	ret	;@0555B
+; DATA_REPORT: put "Internal linker data" and then a line for each pool record from the name pools to the word table of names
+; (PL_LIMIT, PL_FREE, PL_SEG, PL_CURRENT in hex) in the output buffer.
 ifdef	TC101
 DATA_REPORT:
 else
-; DATA_REPORT: put "Internal linker data" and then a line for each pool record from the name pools to the word table of names
-; (PL_LIMIT, PL_FREE, PL_SEG, PL_CURRENT in hex) in the output buffer.
 DATA_REPORT:	push	ax	;@0555C
 	push	bx	;@0555D
 	push	cx	;@0555E
@@ -264,10 +264,10 @@ GROW_POOL:	push	ax	;@055C4
 	pop	ax	;@05601
 	ret	;@05602
 @@3:	jmp	FAIL_OUT_OF_MEMORY	;@05603
+; SET_UP_POOL: a new 80h-byte pool in the far heap (POOL_INIT) for the list at DI.
 ifdef	TC101
 SET_UP_POOL:
 else
-; SET_UP_POOL: a new 80h-byte pool in the far heap (POOL_INIT) for the list at DI.
 SET_UP_POOL:	push	cx	;@05606
 endif
 	push	di	;@05607
@@ -398,14 +398,14 @@ TRIM_TABLE:	push	si	;@05725
 	pop	si	;@0574C
 	ret	;@0574D
 @@4:	jmp	FAIL_OUT_OF_MEMORY	;@0574E
+; SHRINK_ALL_POOLS: trim every table (from the name pools to the sort list; four of them first keep 4 more bytes)
+; and gather the free space.
 ifdef	TC101
 SHRINK_ALL_POOLS:	add	word ptr ds:[NAME_POOL_TOP], 2	;~04A4A
 	add	word ptr ds:[NAME_POOL_TOP+8], 2	;~04A4F
 	add	word ptr ds:[NAME_POOL_TOP+16], 2	;~04A54
 	add	word ptr ds:[NAME_POOL_TOP+24], 2	;~04A59
 else
-; SHRINK_ALL_POOLS: trim every table (from the name pools to the sort list; four of them first keep 4 more bytes)
-; and gather the free space.
 SHRINK_ALL_POOLS:	add	word ptr ds:[NAME_POOL_TOP], 4	;@05751
 	add	word ptr ds:[NAME_POOL_TOP+8], 4	;@05756
 	add	word ptr ds:[NAME_POOL_TOP+16], 4	;@0575B
