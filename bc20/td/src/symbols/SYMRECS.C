@@ -2,6 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* SYMRECS.C: the records of the symbol table by their numbers, the names of modules, files and symbols, and the
    current module and language. In the profiler this is one module with ADDRLOOK.C, which includes it */
+#ifndef SYMRECS_END				/* ADDRLOOK.C in Turbo Debugger for Windows takes the last function alone */
 #include "SYMBOLS.H"
 #include "COMMANDS.H"
 #include "FILES.H"
@@ -167,7 +168,11 @@ typeRecord far * far pascal typeNumbered(int number)
 /* is S in another module of a Windows program? */
 int far isImports(symbol far *s)
 {
+#ifdef TDW
+	return (s->segment & IMPORTED) && classOf(s) != SC_CONSTANT;
+#else
 	return isWindows() && (s->segment & IMPORTED) && classOf(s) != SC_CONSTANT;
+#endif
 }
 #endif
 
@@ -348,7 +353,10 @@ void far pascal assumeModuleNumber(int number)
 	chosenModule = number;
 }
 
+#endif /* SYMRECS_END */
+
 #ifndef PROFILER
+#if defined SYMRECS_END || !defined TDW
 /* SEGMENT belongs to a module of a Windows program whose symbols are not the current ones: load them. 1 when it did.
    A module without a file for them is not tried again */
 int far loadSymbolsFor(unsigned segment)
@@ -367,4 +375,5 @@ int far loadSymbolsFor(unsigned segment)
 	}
 	return 0;
 }
+#endif
 #endif

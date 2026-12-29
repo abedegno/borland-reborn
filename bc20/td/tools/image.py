@@ -67,8 +67,11 @@ class Program:
                 c.stage += [find_source(f) for f in ('WINOPEN.C', 'UNDOCLOS.C', 'MEMBNODE.C', 'CASTS.C',
                                                  'CCASTS.C', 'EXPRTEXT.C', 'CALLNODE.C', 'EVALNODE.C',
                                                  'VIRTBASE.C')]
-                c.compiler = lambda src: None
-                c.directives = lambda src, read=c.directives: (read(src)[0], windows_switches(src, read(src)[1]))
+                # and TABPAGES.C and ADDRLOOK.C
+                c.stage += [find_source(f) for f in ('NUMBEROF.C', 'SEARCH.C', 'SYMBOLS.C', 'NAMELIST.C')]
+                # the long double library is Turbo C 2.01's in this program too, with the switches of its opts line
+                c.directives = lambda src, read=c.directives: (read(src)[0], read(src)[1] if c.compiler(src)
+                                                               else windows_switches(src, read(src)[1]))
             if self.define:
                 cc, asm = c.profile['c'], c.profile['asm']
                 cc['command'] = cc['command'].replace('{opts}', '{opts} -D' + self.define)

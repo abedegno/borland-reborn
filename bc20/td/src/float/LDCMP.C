@@ -1,4 +1,5 @@
 /* target: seg049 */
+/* tdw: seg043_06B6 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDCMP.C: compare two long doubles.

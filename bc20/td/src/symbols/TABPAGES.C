@@ -1,5 +1,6 @@
 /* target: ovr086 */
 /* tprof: ovr130 */
+/* tdw: seg001_1BC0 */
 /* opts: -mm -O -d -Y -Z */
 /* TABPAGES.C: finds a record of the symbol table, which may lie in far memory, in expanded memory, or in the file */
 #include <dos.h>
@@ -7,6 +8,9 @@
 
 /* variables that the headers declare */
 char symbolPages, tablesInFile, symbolsInEms;
+#ifdef TDW
+tableBlock *tableBlocks[TABLES];
+#endif
 
 unsigned pageOffsets[4] = { 0, 0x4000, 0x8000, 0xC000 };	/* of the pages in the frame. Nothing uses it */
 unsigned char currentPage = NO_PAGE;
@@ -41,6 +45,22 @@ int far pascal pageOfPosition(long position)
 	return (FP_SEG(position) << 2) + (FP_OFF(position) >> 14);
 }
 
+#ifdef TDW
+/* where the byte at POSITION of the tables is in memory, or 0. It must be in TABLE */
+void far * far pascal placeInBlocks(long position, int table)
+{
+	tableBlock *block;
+	unsigned long offset;
+
+	for (block = tableBlocks[table]; block; block = block->next) {
+		offset = position - block->start;
+		if (block->size > offset)
+			return block->memory + (unsigned)offset;
+	}
+	return 0;
+}
+#endif
+
 /* how far record NUMBER of TABLE is from the start of the tables, or -1. For a name NUMBER says which name,
    and 0 is the start of them all */
 long far recordPositionInFile(int number, int table)
@@ -70,12 +90,19 @@ long far recordPositionInFile(int number, int table)
 void far * far pascal recordAt(int number, int table)
 {
 	long position;
+#ifndef TDW
 	unsigned char page, wanted;
+#endif
 
 	position = recordPositionInFile(number, table);
+#ifndef TDW
 	page = 0;
+#endif
 	if (position < 0)
 		return 0;
+#ifdef TDW
+	return placeInBlocks(position, table);
+#else
 	if (tablesInFile && tableKinds[table].onDisk)
 		return diskRecord(position, tableKinds[table].size, table);
 	page = pageOfPosition(position);
@@ -92,7 +119,12 @@ void far * far pascal recordAt(int number, int table)
 		loadSymbolPages();
 	}
 	return MK_FP(emsSegment, (unsigned)position);
+#endif
 }
+
+#ifdef TDW
+#include "NUMBEROF.C"
+#endif
 
 /* put currentPage and the three behind it into the frame */
 void far loadSymbolPages(void)

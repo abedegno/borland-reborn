@@ -19,3 +19,8 @@ profile = "../../bc20/tdw/profile"
 # tools/setup.py fills it
 stage = ["build/toolchain"]
 dos = "auto"
+
+# the long double library (seg043), as in ../td: its files say `compiler: TC201`
+[toolchain.compilers.TC201]
+stage = ["../../toolchains/TC201/BIN", "../../toolchains/TC201/INCLUDE", "build/toolchain/TASM.EXE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"

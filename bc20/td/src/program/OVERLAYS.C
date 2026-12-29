@@ -1,5 +1,6 @@
 /* target: ovr152 */
 /* tprof: seg037 */
+/* tdw: seg011_1204 */
 /* opts: -mm -O -d -Y -Z */
 /* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
 #include <dos.h>
@@ -107,37 +108,42 @@ void far pascal codeToStubSegment(address *at)
 			return;
 		}
 	}
+	/* match: in TDW, which is compiled with -v, equal ends of two blocks become one only when neither is in a block with variables */
 	if (overlayList.segment && at->segment) {
-		address stub, next;
-
 		if (!firstStub.segment)
 			readBlock(&firstStub, &overlayList, sizeof(address));
 		if (!firstStub.segment)
 			return;
-		next = firstStub;
-		for (;;) {
-			stub.offset = 0;
-			stub.segment = readWord(&next);
-			if (readWord(&stub) != overlayInstruction)
-				break;
-			stub.offset = STUB_LOADED;
-			if (readWord(&stub) == at->segment) {
-				lastLoadedSegment = at->segment;
-				stubOfLast = at->segment = stub.segment;
-				return;
+		{
+			address stub, next;
+
+			next = firstStub;
+			for (;;) {
+				stub.offset = 0;
+				stub.segment = readWord(&next);
+				if (readWord(&stub) != overlayInstruction)
+					break;
+				stub.offset = STUB_LOADED;
+				if (readWord(&stub) == at->segment) {
+					lastLoadedSegment = at->segment;
+					stubOfLast = at->segment = stub.segment;
+					return;
+				}
+				next.offset += 2;
 			}
-			next.offset += 2;
 		}
 		stubOfLast = lastLoadedSegment = at->segment;
 	} else {
-		segmentRecord far *s;
+		{
+			segmentRecord far *s;
 
-		s = findFirst(at, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
-			(comparison)compareInOverlayCode);
-		if (s) {
-			lastLoadedSegment = at->segment;
-			stubOfLast = at->segment = s->segment;
-			return;
+			s = findFirst(at, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
+				(comparison)compareInOverlayCode);
+			if (s) {
+				lastLoadedSegment = at->segment;
+				stubOfLast = at->segment = s->segment;
+				return;
+			}
 		}
 		stubOfLast = lastLoadedSegment = at->segment;
 	}

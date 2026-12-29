@@ -50,10 +50,14 @@ symbol far * far pascal symbolEntryAt(int number);
 segmentRecord far * far pascal codeSegmentNumber(int number);	/* in the profiler SEARCH.C has it */
 char far * far pascal nameBytes(int number);
 void far pascal assumeModuleNumber(int number);
+#ifndef TDW
 int far pascal compareIndexEntry(unsigned offset, unsigned far *entry);	/* in ADDRLOOK.C; the order of the stubs wants it here */
 int far pascal compareNamesEntry(char *name, unsigned far *number);
+#endif
 correlation far * far pascal correlationRecord(int number);
+#ifndef TDW
 int far searchPlace(char *directory, char *name);
+#endif
 int far pascal symbolPlace(symbol far *s, address *to);
 int far filesCount(int module);
 int far pascal addressInModule(int number, address *to, int module);
@@ -98,7 +102,9 @@ void far forgetLastFound(void);
 int far pascal lookInSystemUnit(address *to, char *name);
 int far pascal typeKind(int type);
 char * far pascal appendUnderbar(char *name);
+#ifndef TDW
 int far pascal compareSymbolName(char *name, unsigned far *number);
+#endif
 char * far pascal prependUnderscoreName(char *name);
 int far pascal innerScopeAt(unsigned first, unsigned last, unsigned offset);
 
@@ -115,7 +121,9 @@ int far pascal rangeForLineAddress(address *at, unsigned *start, int *length);
 symbol far * far pascal globalSymbolOf(address *at);
 int far pascal positionOfLine(address *to, sourcePlace *p);
 moduleRecord far * far pascal moduleOfAddress(address *at);
+#ifndef TDW
 int far pascal compareLineOffset(unsigned offset, lineRecord far *line);
+#endif
 segmentRecord far * far pascal whichSegment(address *at);
 symbol far * far pascal searchSymbolAt(address *at, int module);
 #ifdef PROFILER
@@ -131,7 +139,9 @@ void far resetAllTicksOfModules(void);
 symbol far * far pascal findSymbolThroughOffsets(address *at, segmentIndex far *s);
 int far pascal moduleNumberOfCode(address *at);
 int far pascal compareWithSymbol(address *at, symbol far *s);
+#ifndef TDW
 int far pascal compareWithSegment(address *at, segmentRecord far *s);
+#endif
 int far pascal nameAddress(address *at, char *to, char what);
 #define NAME_ANY	-1		/* what nameAddress() may give, and does: 0 for nothing */
 #define NAME_GLOBAL	1		/* a global symbol */
@@ -140,7 +150,9 @@ int far pascal nameAddress(address *at, char *to, char what);
 
 /* ---- lists of names (NAMELIST.C) */
 list * far namesBeginning(char *with);
+#ifndef TDW
 int far pascal comparePrefix(char *prefix, unsigned far *number);
+#endif
 int far matchCount(void);
 unsigned far pascal segmentHoldingTheSymbol(symbol far *s);	/* in ADDRLOOK.C */
 symbol far * far pascal symbolByAddress(int number, int module);	/* in SYMBOLS.C */

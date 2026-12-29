@@ -1,6 +1,7 @@
 /* target: seg052 */
 /* tprof: seg052 */
 /* td286: seg127 */
+/* tdw: seg043_0A2D */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDINT.C: whole numbers to long double, and back.

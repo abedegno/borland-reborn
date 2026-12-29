@@ -1,5 +1,6 @@
 /* target: seg053 */
 /* td286: seg128 */
+/* tdw: seg043_0BF7 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* PASREAL.C: Turbo Pascal's Real, six bytes, to long double and back */

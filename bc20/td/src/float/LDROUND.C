@@ -1,4 +1,5 @@
 /* target: seg050 */
+/* tdw: seg043_0728 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDROUND.C: long doubles to float and double.

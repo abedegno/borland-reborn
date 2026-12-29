@@ -19,11 +19,22 @@ void far closeOverlays(void);
 void far openOverlays(void);
 void far pascal __OvrExit(void);		/* the overlay manager ends */
 
-/* ---- the overlay manager's setjmp() and longjmp() */
+/* ---- the overlay manager's setjmp() and longjmp(). Turbo Debugger for Windows has no overlays, and takes
+   the library's longjmp() for DOS (setjmp.h declares another one for Windows programs), and a setjmp() of its own with the library's code */
+#ifdef TDW
+typedef struct {
+	unsigned sp, ss, flags, cs, ip, bp, di, es, si, ds;
+} taskState;
+int far setjmp(taskState *state);
+void far longjmp(taskState *state, int value);
+#define saveFrame	setjmp
+#define jumpFrame	longjmp
+#else
 typedef struct {
 	int frame, bp, ip, cs, di, ds, si;
 } taskState;
 int far pascal saveFrame(taskState *state);		/* 0, and later the value of jumpFrame() */
 void far pascal jumpFrame(taskState *state, int value);
+#endif
 
 #endif

@@ -17,7 +17,9 @@ void far lookForOverlayNames(void);
 void far findOverlays(void);		/* only whether the program has overlays: sets withOverlays */
 #endif
 int far atMovableEntry(address *at);
+#ifndef TDW
 int far pascal compareInOverlayCode(address *at, segmentRecord far *s);
+#endif
 void far pascal behindStub(address *at, int flow);
 int far pascal inStub(unsigned segment);
 void far overlayHook(void);	/* the overlay manager calls it when it has loaded an overlay, or let one go */

@@ -52,7 +52,6 @@ src/tools/MINMAX.C
 src/tools/PAIRS.C
 src/tools/PAIRSORT.C
 src/tools/READFILE.C
-src/tools/SEARCH.C
 src/tools/STRINGS.C
 src/tools/TOOLS.C
 src/views/BREAKWIN.C
@@ -78,3 +77,19 @@ src/windows/ICONS.C
 src/windows/LISTPANE.C
 src/windows/MENUS.C
 src/windows/WINDOWS.C
+src/float/FLTTOLD.C
+src/float/LDARITH.C
+src/float/LDCMP.C
+src/float/LDINT.C
+src/float/LDPOW10.C
+src/float/LDROUND.C
+src/float/LDTOTEXT.C
+src/float/PASREAL.C
+src/float/TEXTTOLD.C
+src/lib/XCVT.C
+src/lib/REALCVT.C
+src/symbols/TABPAGES.C
+src/symbols/SYMLOAD.C
+src/symbols/UNMANGLE.C
+src/symbols/ADDRLOOK.C
+src/program/OVERLAYS.C

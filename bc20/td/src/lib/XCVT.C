@@ -2,6 +2,8 @@
 /* tprof: seg001_072D */
 /* tprof part: 072D-07AF */
 /* part: 0842-08C4 */
+/* tdw: seg001_0409 */
+/* tdw opts: -ms -O -d -Z */
 /* opts: -ms -O -d -Z */
 /* XCVT.C: the digits of a floating point number, for REALCVT.C. A part of the library's segment, and a module of its own: its
    relocations are in the order that the compiler gives them, and REALCVT.C's would be in TASM's.

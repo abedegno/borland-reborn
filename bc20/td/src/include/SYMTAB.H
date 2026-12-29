@@ -212,6 +212,16 @@ typedef struct {
 	char onDisk;			/* stays in the file while tablesInFile */
 } tableKind;
 extern tableKind tableKinds[];
+#ifdef TDW
+typedef struct tableBlock {		/* a piece of a table in global memory, less than 64K. A long table has several */
+	long start;			/* its place in the tables, counted as the numbers of symbolTables */
+	unsigned size;
+	char far *memory;
+	struct tableBlock *next;
+} tableBlock;
+#define TABLES		21
+extern tableBlock *tableBlocks[TABLES];	/* the first one of each table */
+#endif
 
 extern symbolTables *symbolTable;	/* the current symbol table */
 extern debugHeader headerOfSymbols;	/* its header */
@@ -225,6 +235,9 @@ extern unsigned char currentPage;	/* the first of the four in the frame, or NO_P
 int far pascal pageOfPosition(long position);
 long far recordPositionInFile(int number, int table);
 void far * far pascal recordAt(int number, int table);
+#ifdef TDW
+void far * far pascal placeInBlocks(long position, int table);
+#endif
 void far loadSymbolPages(void);
 int far holdPageOrMark(void);
 void far pascal switchToPage(int pageOrMark);

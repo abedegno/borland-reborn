@@ -1,4 +1,5 @@
 /* target: seg055 */
+/* tdw: seg043_0D1B */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* TEXTTOLD.C: decimal text to long double.

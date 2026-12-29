@@ -9,3 +9,8 @@ expr/EXPRTEXT.C	expr/EVALUATE.C	its functions stand in five parts between those 
 expr/CALLNODE.C	expr/OPERATE.C	its functions stand in two parts between those of OPERATE.C, and call them without the nop. TD286.EXE has the two in one module as well (seg097)
 expr/EVALNODE.C	expr/OPERATE.C	its functions stand between two of OPERATE.C, and call them without the nop
 symbols/VIRTBASE.C	symbols/CLASSES.C	its functions stand in three parts between those of CLASSES.C, and call them without the nop. TD286.EXE has the two in one module as well (seg109)
+symbols/NUMBEROF.C	symbols/TABPAGES.C	its functions stand between two of TABPAGES.C, and call them without the nop
+tools/SEARCH.C	symbols/ADDRLOOK.C	its functions begin segment 9, which is one source: the calls between them have no nop
+symbols/SYMRECS.C	symbols/ADDRLOOK.C	its functions stand behind those of SEARCH.C, only loadSymbolsFor() at the end of the segment
+symbols/SYMBOLS.C	symbols/ADDRLOOK.C	its functions stand behind those of ADDRLOOK.C, and call them without the nop
+symbols/NAMELIST.C	symbols/ADDRLOOK.C	its functions stand behind those of SYMBOLS.C, and call them without the nop

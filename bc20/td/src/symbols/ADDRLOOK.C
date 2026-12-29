@@ -1,5 +1,6 @@
 /* target: ovr141 */
 /* tprof: ovr088 ovr089 seg013 */
+/* tdw: seg009_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* ADDRLOOK.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
@@ -26,6 +27,13 @@ int codeLineBytes;
 #endif
 int chosenModule, moduleOfLastLine, fileOfLine, recentLine;
 debugExtension debugExtra;
+
+/* Turbo Debugger for Windows has SEARCH.C, SYMRECS.C, this file, SYMBOLS.C and NAMELIST.C as one module, in this order, with the
+   last function of SYMRECS.C at the end */
+#ifdef TDW
+#include "SEARCH.C"
+#include "SYMRECS.C"
+#endif
 
 /* The profiler has SYMRECS.C and this file as one module, ovr088, and the functions that the timer needs stay in
    memory. It knows no Windows programs: the segments of its symbols are real ones, never numbers */
@@ -689,4 +697,11 @@ void far resetAllTicksOfModules(void)
 	for (p = symbolTable->moduleTicks; symbolTable->moduleTicks + headerOfSymbols.modules > p; p++)
 		*p = 0;
 }
+#endif
+
+#ifdef TDW
+#include "SYMBOLS.C"
+#include "NAMELIST.C"
+#define SYMRECS_END
+#include "SYMRECS.C"
 #endif

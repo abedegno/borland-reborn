@@ -40,7 +40,9 @@ void far pascal addSourceDirectory(char *name);
 
 extern char hasSymbolTable;					/* a table was loaded */
 extern list *directoriesToSearch;				/* for source files: the names of the directories */
+#ifndef TDW
 int far pascal compareModule(unsigned far *a, unsigned far *b);	/* the order of the names of two modules */
+#endif
 
 /* ---- functions that do nothing. What they were for is not known, and nothing calls them */
 void far noOp1(void);

@@ -2,6 +2,8 @@
 /* tprof: seg001_07AF */
 /* tprof part: 07AF-095D */
 /* part: 08C4-0A72 */
+/* tdw: seg001_048B */
+/* tdw opts: -ms -O -d -Z -B */
 /* opts: -ms -O -d -Z */
 /* REALCVT.C: a floating point number to text, for printf. A part of the library's segment.
    ../../../rtl/lib/math/REALCVT.C is the released version. printf jumps to that one through a vector; this one has the name that
