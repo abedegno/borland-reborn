@@ -23,9 +23,9 @@ void far pascal evaluateNode(char number)
 	case NK_OPERAND:
 		if (flags & NF_COPROCESSOR) {
 			if (p->op == 0x0F)
-				p->v.n = ovr137_023A();
+				p->v.n = freeMemory();
 			else if (p->op == 0x10)
-				p->v.n = ovr137_0246();
+				p->v.n = largestFreeBlock();
 			break;
 		}
 		addFrame(p);

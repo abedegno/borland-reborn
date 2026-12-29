@@ -97,16 +97,16 @@ int far mayLeaveWindows(void);
 void far programChanged(void);
 int far pascal lookUp(unsigned char *pairs, unsigned char key);	/* the value of a key, or -1 */
 char far pascal byteAt(unsigned segment, unsigned offset);	/* a byte of the program's memory */
-void far seg019_0573(void);			/* the mouse: forgets what was pressed (inferred) */
+void far dropMouseEvents(void);			/* the mouse: forgets what was pressed (inferred) */
 int far pascal testIsTrue(void *code, char steps, void *types, char typeCount);	/* the value: true or not */
 int far pascal disassemble(address *at, char *to, int size);	/* the length of the instruction there */
 void far saveStep(void);			/* records the state before the next instruction */
 int far pascal isCallTarget(address *at);	/* the length, when it is a call; AT becomes the target */
-void far ovr103_01E4(void);
+void far mainLoop(void);
 void far pascal clearHistory(int show);		/* forgets the history of execution */
 int far distanceToSource(void);			/* steps back to the last line */
 void far ovr110_03B7(void);
-void far pascal ovr120_0000(breakpoint *b);		/* writes the expression of a BA_LOG to the log */
+void far pascal logAction(breakpoint *b);		/* writes the expression of a BA_LOG to the log */
 void far ovr122_0EC1(void);
 void far pascal ovr123_1E1B(window *cpu);	/* the CPU window goes to the program's place (inferred) */
 void far runToStart(void);			/* LOADUI.C */
@@ -828,7 +828,7 @@ static int near tryBreakpoint(register breakpoint *b)
 				break;
 			case BA_LOG:
 				beforeEvaluating();
-				ovr120_0000(b);
+				logAction(b);
 				afterEvaluating();
 			}
 	}
@@ -1226,14 +1226,14 @@ runOn:
 	if (!startingUp && !linkOpen && !playsBack()) {
 		while (biosKey(1))		/* keys that the program has not read */
 			biosKey(0);
-		seg019_0573();
+		dropMouseEvents();
 	}
 	if (programState != PS_STEP && programState != PS_LINE) {
 		stateText(text);
 		recordLine(text);
 	}
 	stopKind = UNTIL_NONE;
-	ovr103_01E4();
+	mainLoop();
 }
 
 int far showStatus(void)

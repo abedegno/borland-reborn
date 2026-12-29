@@ -167,8 +167,8 @@ int far pascal keyAboveBelow(mouseEvent *e, window *w);	/* seg019_0ABA: Up or Do
 #define ME_LEFT_DOWN	2		/* mouseEvent.changed */
 #define ME_RIGHT_DOWN	8
 #endif
-void far explain(int line);				/* ovr076_050B: a text in the last line of the screen; its number */
-int far explanation(void);				/* ovr076_0552: the number of the one that shows */
+void far setItemHint(int line);				/* ovr076_050B: a text in the last line of the screen; its number */
+int far itemHint(void);				/* ovr076_0552: the number of the one that shows */
 extern unsigned char historyLength;			/* 2D27h: lines that a history keeps */
 #ifndef E1_H
 extern unsigned char nameCase;				/* 2D26h: CASE_ of E1.H */

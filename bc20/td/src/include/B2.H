@@ -250,7 +250,7 @@ int far nextMainMenu(void);
 extern menu *mainMenu;			/* 26BEh */
 
 /* ---- other packages, whose files are not finished */
-void far ovr163_0517(void);		/* the first dialog: "Turbo Debugger", unless a box shows */
+void far showAbout(void);		/* the first dialog: "Turbo Debugger", unless a box shows */
 
 /* COMMANDS.C (ovr105). Most commands of its menus are used only there */
 int far toggleBreakpointAtCursor(void);	/* 005C: 1 when there is a place at the cursor */

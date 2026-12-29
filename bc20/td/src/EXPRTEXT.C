@@ -346,7 +346,7 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 			getRoomIn(p, 256);
 		switch (language) {
 		case LANGUAGE_PASCAL:
-			ovr136_04E6(target, &number);
+			checkAssignment(target, &number);
 			number = useNextEntry(NK_CHECK, OP_SUBTRACT, nodes[number].type, target, number, 0);
 			break;
 		case LANGUAGE_ASM:
@@ -408,7 +408,7 @@ int far pascal textToBytes(register char *text)
 	switch (language) {
 	case LANGUAGE_PASCAL:
 		pascalTokens = 1;
-		next = ovr135_17C3();
+		next = tokenReaderOfPascal();
 		break;
 	case LANGUAGE_ASM:
 		next = ovr138_15BD();
@@ -469,7 +469,7 @@ int far pascal typeNamed(register char *text)
 	expressionError = NO_ERROR;
 	switch (language) {
 	case LANGUAGE_PASCAL:
-		type = ovr135_17CE();
+		type = pascalTypeNamed();
 		break;
 	case LANGUAGE_ASM:
 		type = ovr138_15C8();

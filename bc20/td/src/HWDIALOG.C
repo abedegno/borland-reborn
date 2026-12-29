@@ -1,0 +1,294 @@
+/* target: ovr097 */
+/* opts: -mm -O -d -Y -Z */
+/* HWDIALOG.C: the dialog "Hardware breakpoint options" */
+#include "D2.H"
+#include "C2.H"
+#include "D1.H"
+
+/* the texts that the user typed are kept in the new breakpoint while the old one still has its own */
+char **stringAt;			/* 8922h: the text that is worked out now goes here ... */
+char *keptAddressText;			/* 8924h: the breakpoint's own when the dialog was opened */
+hardwareMatch *matchAt;			/* 8926h: ... and its value here */
+char *keptData;				/* 8928h */
+
+char aboveText[] = "Above";
+char belowText[] = "Below";
+char insideText[] = "Range";
+char outsideText[] = "Not range";
+char notAboveText[] = "Less or equal";
+char notBelowText[] = "Greater or equal";
+char equalText[] = "Equal";
+char notEqualText[] = "Unequal";
+char anyText[] = "Match all";
+char readText[] = "Read memory";
+char writeText[] = "Write memory";
+char accessText[] = "Access memory";
+char inputPortText[] = "Input I/O";
+char outputPortText[] = "Output I/O";
+char anyPortText[] = "Both I/O";
+char fetchText[] = "Fetch instruction";
+char *accessTexts[] = { readText, writeText, accessText, inputPortText, outputPortText, anyPortText, fetchText };
+char *matchTexts[] = { anyText, equalText, notEqualText, aboveText, belowText, notAboveText, notBelowText, insideText, outsideText };
+
+extern dialogItem hardwareItems[];
+markedDialog hardwareDialog = { { 0, 0 }, { 75, 14 }, 1, 0, 1, 0, "Hardware breakpoint options", hardwareItems };
+dialogItem hardwareItems[] = {
+	{ DI_TEXT, { 1, 0 }, { 23, 7 }, BOX, "Cycle" },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, readText, 'R', { 0 }, 509, 60 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, writeText, 'W', { 0 }, 509, 60 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, accessText, 'A', { 0 }, 509, 60 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, inputPortText, 'I', { 0 }, 509, 60 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, outputPortText, 'O', { 0 }, 509, 60 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, anyPortText, 'B', { 0 }, 509, 60 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, fetchText, 'F', { 0 }, 509, 60 },
+	{ DI_TEXT, { 27, 0 }, { 21, 9 }, BOX, "Address match" },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, anyText, 0, { 0 }, 584, 61 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, equalText, 0, { 0 }, 584, 61 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, notEqualText, 0, { 0 }, 584, 61 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, aboveText, 0, { 0 }, 584, 61 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, belowText, 0, { 0 }, 584, 61 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, notAboveText, 0, { 0 }, 584, 61 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, notBelowText, 0, { 0 }, 584, 61 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, insideText, 0, { 0 }, 584, 61 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, outsideText, 0, { 0 }, 584, 61 },
+	{ DI_INPUT, { 28, 11 }, { 19, 1 }, DF_STOP | DF_GROUP, "Address value", 'v', { 0 }, 510, 63 },
+	{ DI_TEXT, { 51, 0 }, { 21, 9 }, BOX, "Data match" },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, anyText, 0, { 0 }, 585, 62 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, equalText, 0, { 0 }, 585, 62 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, notEqualText, 0, { 0 }, 585, 62 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, aboveText, 0, { 0 }, 585, 62 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, belowText, 0, { 0 }, 585, 62 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, notAboveText, 0, { 0 }, 585, 62 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, notBelowText, 0, { 0 }, 585, 62 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, insideText, 0, { 0 }, 585, 62 },
+	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, outsideText, 0, { 0 }, 585, 62 },
+	{ DI_INPUT, { 52, 11 }, { 19, 1 }, DF_STOP | DF_GROUP, "Data value", 'D', { 0 }, 511, 64 },
+	{ DI_BUTTON, { 2, 9 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, 226 },
+	{ DI_BUTTON, { 14, 9 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, 227 },
+	{ DI_BUTTON, { 2, 11 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 508, 228 },
+	{ DI_END }
+};
+#define ITEM_ACCESS	1		/* seven buttons, by HA_ */
+#define ITEM_ADDRESSES	9		/* nine, by HM_ */
+#define ITEM_ADDRESS	18
+#define ITEM_DATA_MATCH	20		/* nine, by HM_ */
+#define ITEM_DATA	29
+#define ITEM_OK		30
+#define GO_TO(item)	((item) + 1)
+
+/* give DRAFT to the driver, and make B the same; 0 when the driver does not take it.
+   bug: the driver answers HS_NO_MORE when it has no breakpoint left, but this looks for 2, a number that the driver does not
+   give; so the user reads that this kind of breakpoint is not possible */
+static int near pascal useDraft(register breakpoint *b)
+{
+	draft.condition = BC_HARDWARE;
+	useHardware(&draft);
+	if (draft.u.hardware < 0) {
+		showMessage(&errors[draft.u.hardware == -2 ? NO_MORE_HARDWARE : NOT_IN_HARDWARE]);
+		if (keptAddressText != draft.when.hardware.addressText) {
+			dispose(draft.when.hardware.addressText);
+			draft.when.hardware.addressText = keptAddressText;
+		}
+		if (keptData != draft.when.hardware.dataText) {
+			dispose(draft.when.hardware.dataText);
+			draft.when.hardware.dataText = keptData;
+		}
+		return 0;
+	}
+	if (keptAddressText != draft.when.hardware.addressText)
+		dispose(keptAddressText);
+	if (keptData != draft.when.hardware.dataText)
+		dispose(keptData);
+	if (b->condition != BC_HARDWARE)
+		setExpression(&b->when.test, 0, 0, 0);
+	*b = draft;
+	showsDraft = DRAFT_OFF;
+	return 1;
+}
+
+/* TEXT, a new block, is an address or a number for *matchAt; 0 when it is wrong */
+static int near pascal useValue(char *text)
+{
+	int where = 0;
+	address at;
+	register char *typed = text;
+
+	if (nextAddress(&text, &at, 0, &where)) {
+		if (where > BW_MEMORY)
+			showMessage(&errors[NOT_IN_MEMORY]);
+		else {
+			if (*stringAt != keptAddressText && *stringAt != keptData)
+				dispose(*stringAt);
+			*stringAt = typed;
+			matchAt->low = ((unsigned long)at.segment << 4) + at.offset;
+			showsDraft = DRAFT_ON;
+			return 1;
+		}
+	}
+	dispose(typed);
+	return 0;
+}
+
+/* the same for HM_INSIDE and HM_OUTSIDE: "address, count".
+   bug: the text that *stringAt had before is not given back, as the second test of WHERE is never true */
+static int near pascal useRange(register char *text)
+{
+	int where = 0;
+	long count = 1;
+	int size;
+	union {
+		address at;
+		unsigned long n;
+	} u;
+	char *copy;
+	register char *number;
+
+	copy = copyText(text);
+	if ((number = strchr(text, ',')) != 0) {
+		*number++ = 0;
+		number = copyText(number);
+		if (!readNumber(number, &u.n)) {
+			dispose(text);
+			goto wrong;
+		}
+		count = u.n;
+	}
+	if ((size = textToRange(text, &u.at, 0, &where)) != 0) {
+		if (where > BW_MEMORY)
+			showMessage(&errors[NOT_IN_MEMORY]);
+		else {
+			if (where > BW_MEMORY && *stringAt != keptAddressText && *stringAt != keptData)
+				dispose(*stringAt);
+			*stringAt = copy;
+			matchAt->low = ((unsigned long)u.at.segment << 4) + u.at.offset;
+			matchAt->high = (unsigned long)matchAt->low + count * (unsigned)size - 1;
+			showsDraft = DRAFT_ON;
+			return 1;
+		}
+	}
+wrong:
+	dispose(copy);
+	return 0;
+}
+
+/* bug: showsDraft stays on when an address was right, something else wrong, and the user gives up then. The Breakpoints
+   window describes DRAFT from there on, whichever breakpoint is selected */
+int far hardwareBreakAnswer(register dialog *d, int item, int event, register breakpoint *b, int key)
+{
+	switch (event) {
+	case DE_PREPARE:
+		d->first = b->when.hardware.access + ITEM_ACCESS;
+		selectRadioButton(d, ITEM_ACCESS, b->when.hardware.access);
+		selectRadioButton(d, ITEM_ADDRESSES, b->when.hardware.address.match);
+		if (b->when.hardware.address.match)
+			setInputString(d, ITEM_ADDRESS, b->when.hardware.addressText ? b->when.hardware.addressText : noText, 0);
+		else
+			setInputString(d, ITEM_ADDRESS, noText, DF_HIDDEN);
+		selectRadioButton(d, ITEM_DATA_MATCH, b->when.hardware.data.match);
+		if (b->when.hardware.data.match)
+			setInputString(d, ITEM_DATA, b->when.hardware.dataText ? b->when.hardware.dataText : noText, 0);
+		else
+			setInputString(d, ITEM_DATA, noText, DF_HIDDEN);
+		break;
+	case DE_CHANGED:
+		switch (item) {
+		case ITEM_ADDRESSES + HM_ANY:
+		case ITEM_ADDRESSES + HM_EQUAL:
+		case ITEM_ADDRESSES + HM_NOT_EQUAL:
+		case ITEM_ADDRESSES + HM_ABOVE:
+		case ITEM_ADDRESSES + HM_BELOW:
+		case ITEM_ADDRESSES + HM_NOT_ABOVE:
+		case ITEM_ADDRESSES + HM_NOT_BELOW:
+		case ITEM_ADDRESSES + HM_INSIDE:
+		case ITEM_ADDRESSES + HM_OUTSIDE:
+			if (item == ITEM_ADDRESSES + HM_ANY)
+				setItemOff(d, ITEM_ADDRESS);
+			else
+				refreshItem(d, ITEM_ADDRESS);
+			break;
+		case ITEM_DATA_MATCH + HM_ANY:
+		case ITEM_DATA_MATCH + HM_EQUAL:
+		case ITEM_DATA_MATCH + HM_NOT_EQUAL:
+		case ITEM_DATA_MATCH + HM_ABOVE:
+		case ITEM_DATA_MATCH + HM_BELOW:
+		case ITEM_DATA_MATCH + HM_NOT_ABOVE:
+		case ITEM_DATA_MATCH + HM_NOT_BELOW:
+		case ITEM_DATA_MATCH + HM_INSIDE:
+		case ITEM_DATA_MATCH + HM_OUTSIDE:
+			if (item == ITEM_DATA_MATCH + HM_ANY)
+				setItemOff(d, ITEM_DATA);
+			else
+				refreshItem(d, ITEM_DATA);
+		}
+		break;
+	case DE_DONE:
+		if (item == ITEM_OK) {
+			int match;
+			int right;
+			char *text;
+
+			draft = *b;
+			draft.when.hardware.access = whichIsOn(d, ITEM_ACCESS);
+			keptAddressText = draft.when.hardware.addressText;
+			keptData = draft.when.hardware.dataText;
+			if ((match = draft.when.hardware.address.match = whichIsOn(d, ITEM_ADDRESSES)) != 0) {
+				text = itemText(d, ITEM_ADDRESS);
+				matchAt = &draft.when.hardware.address;
+				stringAt = &draft.when.hardware.addressText;
+				if (match == HM_INSIDE || match == HM_OUTSIDE)
+					right = useRange(text);
+				else
+					right = useValue(text);
+				if (!right)
+					return GO_TO(ITEM_ADDRESS);
+			}
+			if ((match = draft.when.hardware.data.match = whichIsOn(d, ITEM_DATA_MATCH)) != 0) {
+				text = itemText(d, ITEM_DATA);
+				matchAt = &draft.when.hardware.data;
+				stringAt = &draft.when.hardware.dataText;
+				if (match == HM_INSIDE || match == HM_OUTSIDE)
+					right = useRange(text);
+				else
+					right = useValue(text);
+				if (!right)
+					return GO_TO(ITEM_DATA);
+			}
+			if (!useDraft(b))
+				return GO_TO(key);
+			updateScreen(0);
+		}
+		break;
+	case DE_CLOSED:
+		changeOfKind(currentWindow, W_BREAKPOINTS);
+	}
+	return 0;
+}
+
+int far setHardwareOptions(void)
+{
+	register breakpoint *b;
+
+	if ((b = selectedBreakpoint(currentWindow)) != 0) {
+		if (!hasHardware)
+			showMessage(&errors[NO_HARDWARE_DEBUGGING]);
+		else if (!b->isGlobal || b->condition != BC_HARDWARE && b->condition != BC_NOT_SET)
+			showMessage(&errors[NOT_A_GLOBAL_ONE]);
+		else
+			runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, b);
+	}
+	return 0;
+}
+
+void far addHardwareBreakpoint(void)
+{
+	register breakpoint *b;
+
+	if (!hasHardware)
+		showMessage(&errors[NO_HARDWARE_DEBUGGING]);
+	else if ((b = listItem(breakpointList(), newGlobalBreakpoint())) != 0) {
+		if (!runDialogBox((dialog *)&hardwareDialog, (dialogHandler)hardwareBreakAnswer, b))
+			clearBreakpoint(&b->at);
+		else
+			changeOfKind(currentWindow, W_BREAKPOINTS);
+	}
+}

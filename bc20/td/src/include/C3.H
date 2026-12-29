@@ -145,7 +145,7 @@ extern char statusToShow;		/* 89F0h: the reason for the stop is to be shown befo
 
 /* views, of other packages */
 int far pascal loadWindowsFromFile(char *name);	/* only the windows from a configuration file; 0 for the one in use */
-void far ovr105_02B2(window *w);		/* opens a CPU window for what W shows, or for the program */
+void far showACpu(window *w);		/* opens a CPU window for what W shows, or for the program */
 int far pascal ovr175_02CC(int size, sourcePlace *place, int unused);	/* opens a Module window; 0 when it cannot */
 void far pascal ovr175_03B6(sourcePlace *place, int unused);	/* shows a place in the Module window, or opens one */
 int far pascal ovr177_04E4(sourcePlace *place, char unused);

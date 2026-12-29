@@ -233,7 +233,7 @@ int far pascal scopeOfNames(register address *to)
 			found = ovr184_0107(currentWindow, to);
 			break;
 		case W_BREAKPOINTS:
-			found = ovr120_02B7(currentWindow, to);
+			found = addressOfCurrentEntry(currentWindow, to);
 			break;
 		}
 	return found;

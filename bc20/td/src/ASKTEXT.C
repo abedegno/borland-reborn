@@ -18,7 +18,7 @@ extern dialog textDialog;		/* 6776h: the input line, OK, Cancel and Help */
 #define MOST_WIDTH	74
 #define HISTORY_WIDTH	50		/* longer lines do not make it wider */
 #define HISTORY_LINES	5
-#define TEXT_LINE	232		/* number of the explanation in the last line of the screen */
+#define TEXT_LINE	232		/* number of the text in the last line of the screen */
 
 struct hints * far textHints(void)
 {

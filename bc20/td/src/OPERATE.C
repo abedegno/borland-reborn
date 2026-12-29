@@ -120,7 +120,7 @@ void far pascal doUnaryOperation(char number)
 			switch (op) {
 			case OP_SUCC:
 			case OP_PRED:
-				ovr137_02AC(q, op);
+				stepValue(q, op);
 				break;
 			case OP_ABS:
 				if (q->v.n >= 0)
@@ -312,7 +312,7 @@ void far pascal doUnaryOperation(char number)
 				break;
 			case OP_SUCC:
 			case OP_PRED:
-				ovr137_02AC(q, op);
+				stepValue(q, op);
 				break;
 			case OP_COMPLEMENT:
 			case OP_NOT:

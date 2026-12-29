@@ -51,7 +51,7 @@ extern char nodeCount;			/* 8093h: the next free one. evaluateAs() leaves here w
 #define NF_UNSCALED	0x10		/* a pointer to which bytes are added, not elements */
 #define NF_BY_ADDRESS	0x20
 #define NF_OWN		0x40		/* `at' is in the debugger's own memory */
-#define NF_COPROCESSOR	0x80		/* a register of the coprocessor, or one of its words */
+#define NF_COPROCESSOR	0x80		/* a register of the coprocessor; or Turbo Pascal's MemAvail or MaxAvail, which OP tells apart */
 #define NF_LONG_VALUE	0x100		/* the value lies in nodes that were taken for it */
 #define NF_VIRTUAL	0x200
 #define NF_MEMBER	0x400		/* a member of the object that a member function works on */
@@ -310,7 +310,7 @@ int far pascal evaluateAs(char *text, char *to, char inWindow);
 extern message shownResult;		/* 8698h: for the Evaluate dialog: the result as a message */
 extern char resultText[];		/* 869Eh: its text */
 extern char listOfBytes;		/* 8534h: tokens for textToBytes(): a comma only stands between them */
-extern char pascalTokens;		/* 4FDCh: of ovr135 (inferred) */
+extern char pascalTokens;		/* 4FDCh: ^ begins a control character, as in ^A (PASPARSE.C) */
 extern unsigned char integerFormat;	/* 2D44h: C3.H: how whole numbers are shown, by default 0, 1 or 2 */
 #define SHOW_HEX	0x80		/* the same for one value */
 #define SHOW_DECIMAL	0x81
@@ -342,28 +342,28 @@ void far * far lockedHandle(int handle, int isLocal);	/* C3.H; in fact the secon
 void far ovr185_00CA(void);				/* lists the active functions anew */
 int far pascal scopeOfNames(address *at);		/* where the current window stands; 0 when it has no place */
 char * far pascal askExpressionAt(window *w, message far *title, list **history);	/* asks for a text */
-long far ovr137_023A(void);				/* the control word of the coprocessor */
-long far ovr137_0246(void);				/* its status word */
-int far pascal ovr137_0252(int type, long n);		/* 1 when N is a value of TYPE, or its size is not known */
+long far freeMemory(void);				/* Turbo Pascal's MemAvail (PASFUNC.C) */
+long far largestFreeBlock(void);				/* and its MaxAvail */
+int far pascal isInRange(int type, long n);		/* 1 when N is a value of TYPE, or its size is not known */
 int far pascal inStub(unsigned segment);		/* 1 for an overlay that is not loaded, or its stub (inferred) */
 int far isAtStart(void);				/* C1.H: DS is still the PSP */
 void far findPlaceOnce(void);				/* C1.H: fills currentPlace */
 void far showBreakpoints(void);				/* the windows with breakpoints and lines show the new state */
 int far pascal callProgram(address *function, int how, int ownStack);	/* C1.H */
 typedef int (far *tokenReader)(void);			/* gives a TK_ */
-tokenReader far ovr135_17C3(void);			/* nextToken() of a language, as a function with a value */
+tokenReader far tokenReaderOfPascal(void);			/* nextToken() of a language, as a function with a value */
 tokenReader far ovr138_15BD(void);
 tokenReader far cTokenReader(void);
-int far ovr135_17CE(void);				/* reads the name of a type, up to the end of the text */
+int far pascalTypeNamed(void);				/* reads the name of a type, up to the end of the text */
 int far ovr138_15C8(void);
 int far typeInC(void);
-void far pascal ovr136_04E6(char target, char *number);	/* the check that a language does before node NUMBER is ... */
+void far pascal checkAssignment(char target, char *number);	/* the check that a language does before node NUMBER is ... */
 void far pascal ovr138_1377(char target, char *number);	/* ... assigned to node TARGET. It may put another one above it */
 void far pascal convertAssigned(char target, char *number);
-void far pascal ovr137_02AC(node *p, int op);		/* the next or the previous value: OP_SUCC, OP_PRED (inferred) */
+void far pascal stepValue(node *p, int op);		/* the next or the previous value: OP_SUCC, OP_PRED (inferred) */
 int far pascal setTag(int n, int what);			/* after the coprocessor's register N has changed: D7.H */
 void far pascal hexByte(char *to, char c);		/* two hexadecimal digits */
-char far pascal ovr135_177B(char *text);		/* parses TEXT: Pascal, assembler, C and C++. The top of the tree */
+char far pascal wholePascalTree(char *text);		/* parses TEXT: Pascal, assembler, C and C++. The top of the tree */
 char far pascal ovr138_159E(char *text);
 char far pascal parseC(char *text);
 extern char *registerNames[16], *segmentNames[6];	/* 598Fh, 59B1h: F2.H: ax to di, al to bh; es, cs, ss ... */

@@ -56,7 +56,7 @@ int far refreshInspectorValue(window *w);			/* ovr183_0848: for forEach(), after
 int far pascal ovr122_084A(window *w, address *to);	/* these four: the place that a window of theirs shows; 0 for none */
 int far pascal ovr177_0497(window *w, address *to);
 int far pascal ovr184_0107(window *w, address *to);
-int far pascal ovr120_02B7(window *w, address *to);
+int far pascal addressOfCurrentEntry(window *w, address *to);
 int far pascal ovr177_05EA(address *at, char unknown);	/* shows the source of a function */
 int far pascal ovr110_00E5(int unknown, int class);	/* opens the Hierarchy window */
 extern char *logPlaceTexts[];				/* 5AA0h: "No", "Yes" */

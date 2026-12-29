@@ -306,7 +306,7 @@ void far followLanguage(void)
 			language = LANGUAGE_ASM;
 	} else
 		language = chosenLanguage;
-	showLanguage();
+	writeLanguage();
 }
 
 void far pascal switchToModule(register int number)
@@ -332,7 +332,7 @@ int far loadSymbolsFor(unsigned segment)
 			&& !moduleRejected(number) && moduleHandle(number) != symbolsModuleHandle) {
 		name = dllName(number);
 		if (hasSymbolFile(name)) {
-			loadSymbolTable(name, 0);
+			loadNewTable(name, 0);
 			return 1;
 		}
 		rejectModule(number);

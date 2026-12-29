@@ -1,0 +1,7 @@
+# segment ovr097 base 0x39310 size 0x5A3 org 0x0
+USEDRAFT	ovr097_0000	0x0	0xC5
+USEVALUE	ovr097_00C5	0xC5	0x96
+USERANGE	ovr097_015B	0x15B	0x12B
+_hardwareBreakAnswer	ovr097_0286	0x286	0x255
+_setHardwareOptions	ovr097_04DB	0x4DB	0x63
+_addHardwareBreakpoint	ovr097_053E	0x53E	0x65

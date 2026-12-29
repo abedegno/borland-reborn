@@ -94,7 +94,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | A3 (done) | Assembler parts and video | seg017 648, seg023 883~, seg024 837, seg028 814=, seg030 999=, ovr116 1626= | 5807 | 80 | B1 C1 A4 A1 C2 |
 | A4 (done) | Memory, DOS, small tools | seg003 774=, seg005 701~, seg006 352, seg021 2479~, seg027 404=, ovr074 15=, ovr075 1211= | 5936 | 91 | A3 A1 B1 C1 B5 |
 | B1 (done) | Screens | seg010 1552=, seg012 551=, seg014 394=, seg029 1846=, seg031 1523=, seg035 758~ | 6624 | 86 | A3 B2 C2 B5 B4 |
-| B2 | Main loop, menus, keys, mouse | seg009 1241=, seg015 2302=, seg019 3103=, ovr076 5126=, ovr103 2794~, ovr104 9920=, ovr105 2533 | 27019 | 149 | B5 B1 C1 B3 B4 |
+| B2 (done) | Main loop, menus, keys, mouse | seg009 1241=, seg015 2302=, seg019 3103=, ovr076 5126=, ovr103 2794~, ovr104 9920=, ovr105 2533 | 27019 | 149 | B5 B1 C1 B3 B4 |
 | B3 (done) | List pane and dialog boxes | seg038 3927~, ovr117 13635= | 17562 | 35 | B5 B1 B2 E1 B4 |
 | B4 (done) | Prompts, messages, help | ovr107 1874~, ovr129 333=, ovr130 244=, ovr156 3394=, ovr159 3191=, ovr165 261, ovr166 443=, ovr168 588=, ovr170 633=, ovr171 222= | 11183 | 93 | B3 B5 A4 B1 B2 |
 | B5 (done) | Windows | seg020 9436~, ovr088 1345~, ovr106 3199~, ovr169 1569= | 15549 | 123 | B1 B2 A3 D4 D3 |
@@ -103,7 +103,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | C3 (done) | Loading and the state of the program | seg047 1409, ovr090 265, ovr108 1815, ovr131 593, ovr132 1023, ovr152 1587~, ovr155 1404~, ovr158 2159, ovr160 454~, ovr189 199 | 10908 | 90 | E1 C2 A4 C4 B1 B2 |
 | C4 (done) | Remote and Windows messages | ovr162 2575, ovr187 2449, ovr188 2875= | 7899 | 79 | A4 B3 B5 C3 B4 |
 | C5 (done) | Start, configuration, DOS shell | seg034 412~, ovr102 915~, ovr126 1139~, ovr127 513=, ovr128 3780~, ovr164 1001 | 7760 | 37 | B1 A4 B5 C1 B4 |
-| D1 | Breakpoint windows | ovr097 1443, ovr120 3114, ovr121 762, ovr163 1610 | 6929 | 40 | B3 C2 B5 B4 B2 |
+| D1 (done) | Breakpoint windows | ovr097 1443, ovr120 3114, ovr121 762, ovr163 1610 | 6929 | 40 | B3 C2 B5 B4 B2 |
 | D2 (done) | Watches, variables, inspectors | ovr067 1707, ovr068 563, ovr101 641, ovr180 1237, ovr181 810, ovr182 4829, ovr183 2158 | 11945 | 103 | B5 E8 B3 B1 E2 |
 | D3 (done) | Log and file windows | seg004 6381~, ovr069 1807, ovr070 150, ovr073 1438, ovr124 986, ovr125 197~ | 10959 | 80 | B4 B5 B3 B2 B1 |
 | D4 | CPU and dump windows | ovr098 1641, ovr099 191, ovr100 75, ovr122 5466, ovr123 7927 | 15300 | 149 | B5 B4 C2 B1 D7 |
@@ -114,7 +114,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | E2 (done) | Expression machinery | ovr077 5169, ovr078 758, ovr079 1581, ovr080 1333, ovr081 3132, ovr082 5589, ovr083 2210, ovr084 606 | 20378 | 114 | E8 E1 A2 E3 C2 |
 | E3 (done) | Names and members | ovr114 8738, ovr115 1395, ovr146 2273 | 12406 | 91 | E1 C2 E8 E2 E7 |
 | E4 (done) | C expressions | ovr133 5347, ovr134 1484 | 6831 | 22 | E2 E8 A4 E1 E3 |
-| E5 | Pascal expressions | ovr135 6124, ovr136 1715, ovr137 765 | 8604 | 32 | E2 E8 E1 D7 A4 |
+| E5 (done) | Pascal expressions | ovr135 6124, ovr136 1715, ovr137 765 | 8604 | 32 | E2 E8 E1 D7 A4 |
 | E6 | Assembler expressions | ovr138 5616 | 5616 | 27 | E2 E8 A4 E1 E3 C3 |
 | E7 (done) | Symbol table loader, C++ names | ovr072 2542=, ovr085 616, ovr089 10148~ | 13306 | 65 | E1 A4 A3 A1 C3 C2 |
 | E8 (done) | Values and types as text | ovr144 6385, ovr145 2689, ovr148 2032, ovr149 2637, ovr150 2805, ovr151 1623 | 18171 | 93 | E1 C2 E3 E2 C3 |
@@ -149,6 +149,10 @@ largest. Give each of them an agent of its own if a package turns out too long.
   explains belong into `colourSet` of TD.H.
   `fileView` in B4.H as D3.H has it; `colourLine()`'s line is an int.
   `lockedHandle()`'s second argument seems to be `isGlobal`.
+  `hints`, `menuItem`, `menu` and `mouseEvent` in B5.H as B2.H has them; then the `#define`s at the start of B2.H can go. `dialog` in
+  B4.H has a third bit behind `open` (`markedDialog` in D1.H and COMMANDS.C); every initialised dialog needs a value for it then.
+  `nextAddress()` and `textToRange()` in B4.H: the last parameter says where the value is, not its size. A4.H and HWBREAK.H differ
+  about `activateHardwareBreaks()`. The scanners of all languages give an int (`tokenReader`), so the casts of `nextToken` can go.
 - `ovr144` to `ovr151` share texts and variables: one source with `#pragma codeseg`, it seems, as `DISASM.C` is.
 - DGROUP: the initialised data of every file in link order, the shared texts, and the uninitialised part by the key of the names.
 - The 155 small data segments with messages, and their four tables.

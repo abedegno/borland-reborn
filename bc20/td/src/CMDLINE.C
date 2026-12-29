@@ -98,8 +98,8 @@ void far reserveSymbolMemory(void);	/* SYMLOAD.C: symbolMemory */
 void far awaitHello(void);		/* waits until TDREMOTE answers, and fills remoteCpu */
 void far createWatches(void);		/* makes the list of watches, with an empty line in it */
 void far ovr185_010D(void);		/* makes an empty list of pairs, 9EB4h */
-void far ovr105_0029(void);		/* turns off the commands that do not go with -r and -w */
-void far ovr103_01E4(void);		/* the main loop; it does not come back */
+void far disableMenuCommands(void);		/* turns off the commands that do not go with -r and -w */
+void far mainLoop(void);		/* the main loop; it does not come back */
 
 void far earlySwitch(char *option);
 void far setOption(char *option);
@@ -202,8 +202,8 @@ void far runDebugger(int argc, char **argv)
 		sayWhatFailed(failed);
 		setCursorShown(shown);
 	}
-	ovr105_0029();
-	ovr103_01E4();
+	disableMenuCommands();
+	mainLoop();
 }
 
 static void near pascal setSwitch(register char *to, register char sign)

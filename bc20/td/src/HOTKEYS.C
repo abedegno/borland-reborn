@@ -38,11 +38,11 @@
 #define K_ALT_9		0x180
 
 /* commands of the menus */
-int far ovr105_0000(void);		/* "At..." of the Breakpoints menu */
-int far ovr105_005C(void);		/* "Toggle" of the Breakpoints menu */
-int far ovr105_01C6(void);		/* closes the current window */
-int far ovr105_0203(void);		/* opens the last closed window again */
-int far ovr105_040F(void);		/* asks for a watch and adds it */
+int far setBreakpointAt(void);		/* "At..." of the Breakpoints menu */
+int far toggleBreakpointAtCursor(void);		/* "Toggle" of the Breakpoints menu */
+int far closeCurrentWindow(void);		/* closes the current window */
+int far restoreClosedWindow(void);		/* opens the last closed window again */
+int far askWatch(void);		/* asks for a watch and adds it */
 int far ovr175_0B4C(void);		/* asks for a module and shows it; 0 when nothing was chosen (inferred) */
 int far evaluateCommand(void);		/* "Evaluate/modify" */
 
@@ -102,7 +102,7 @@ void far pascal doHotKey(place *at)
 		switch (key) {
 		case K_F2:
 		case K_CTRL_F8:
-			ovr105_005C();
+			toggleBreakpointAtCursor();
 			break;
 		case K_F3:
 			done = ovr175_0B4C();
@@ -127,10 +127,10 @@ void far pascal doHotKey(place *at)
 			runProgram();
 			break;
 		case K_ALT_F2:
-			ovr105_0000();
+			setBreakpointAt();
 			break;
 		case K_ALT_F3:
-			ovr105_01C6();
+			closeCurrentWindow();
 			break;
 		case K_ALT_F4:
 			stepBack();
@@ -139,7 +139,7 @@ void far pascal doHotKey(place *at)
 			showUserScreen();
 			break;
 		case K_ALT_F6:
-			ovr105_0203();
+			restoreClosedWindow();
 			break;
 		case K_ALT_F7:
 			traceIntoInts();
@@ -161,7 +161,7 @@ void far pascal doHotKey(place *at)
 			break;
 		case K_CTRL_F7:
 			shown = cursorIsShown();
-			ovr105_040F();
+			askWatch();
 			setCursorShown(shown);
 			break;
 		case K_SHIFT_F6:

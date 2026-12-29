@@ -1284,7 +1284,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 		return 0;
 	}
 	if (menusOpen)
-		helpLine = explanation();
+		helpLine = itemHint();
 	saveState(&saved);
 	rightReserved = 0;
 	windowGround = w->colours->background;
@@ -1358,7 +1358,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 		char redrawn = 0;
 
 		i = &d->items[item];
-		explain(i->line);
+		setItemHint(i->line);
 		helpNumber = i->help;
 		openHistory(d, i);
 		handler(d, item, DE_ENTERED, context, 0);
@@ -1512,7 +1512,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 					}
 					drawItem(i, DS_CURRENT, w);
 					if (!windowChanged) {
-						explain(i->line);
+						setItemHint(i->line);
 						showWindow(w);
 					}
 				}
@@ -1714,7 +1714,7 @@ finish:
 			restoreState(&saved);
 			dialogDepth = depth;
 			if (menusOpen)
-				explain(helpLine);
+				setItemHint(helpLine);
 			return result;
 		default:
 			if ((n = altCharacter(key)) != 0)

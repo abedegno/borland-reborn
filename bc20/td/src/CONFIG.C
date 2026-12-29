@@ -39,7 +39,7 @@ int far pascal openMessagesWindowSized(place *at);		/* the window of Windows mes
 int far pascal ovr122_0FC9(address *code, address *data, unsigned sp, int pane, place *at, int mode);	/* a CPU window */
 int far pascal ovr122_1235(address *data, place *at, char another);	/* a Dump window */
 int far pascal newFileWindow(char *name, place *at);	/* a File window; NAME becomes its own */
-int far pascal ovr120_016F(int unused, place *at);	/* the Breakpoints window */
+int far pascal openBreakpointWindow(int n, place *size);	/* the Breakpoints window */
 int far pascal openVariableWindow(place *at);			/* a Variables window */
 int far pascal ovr110_00E5(place *at, int unknown);	/* the Hierarchy window */
 int far pascal ovr122_11FC(window *w);			/* of a CPU window: the mode for ovr122_0FC9() */
@@ -182,7 +182,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 						newFileWindow(copyText(name), SIZE);
 					break;
 				case W_BREAKPOINTS:
-					ovr120_016F(1, SIZE);
+					openBreakpointWindow(1, SIZE);
 					break;
 				case W_VARIABLES:
 					if (hasProgramName())

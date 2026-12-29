@@ -16,7 +16,7 @@ extern dialog listDialog;		/* 663Eh: the list, OK, Cancel and Help */
 #define LEAST_WIDTH	21
 #define MOST_WIDTH	60
 #define MOST_LINES	15
-#define LIST_LINE	231		/* number of the explanation in the last line of the screen */
+#define LIST_LINE	231		/* number of the text in the last line of the screen */
 
 int far listDialogEvent(register dialog *d, int item, int event, register request *r)
 {

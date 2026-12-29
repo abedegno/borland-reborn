@@ -579,7 +579,7 @@ char far pascal translateWholeTree(register char *text)
 		noteContext();
 		switch (language) {
 		case LANGUAGE_PASCAL:
-			return ovr135_177B(text);
+			return wholePascalTree(text);
 		case LANGUAGE_ASM:
 			return ovr138_159E(text);
 		default:

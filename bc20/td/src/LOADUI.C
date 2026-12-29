@@ -39,7 +39,7 @@ void far pascal showNewProgram(register int isNew)
 		switchToModule(line.module);
 		if (!loadWindowsFromFile(0)) {
 			if (!ovr175_02CC(-1, &line, 0))
-				ovr105_02B2(0);
+				showACpu(0);
 			else {
 				w = currentWindow;
 				openWatchesWindow(0);
@@ -55,7 +55,7 @@ void far pascal showNewProgram(register int isNew)
 		} else
 			ovr177_04E4(&currentPlace, 0);
 	} else if (!loadWindowsFromFile(0))
-		ovr105_02B2(0);
+		showACpu(0);
 	if (programShown)
 		moveCursor(&cursor);
 	placesGiven = 0;
@@ -191,7 +191,7 @@ int far startAgain(void)
 	else if (hasProgramName()) {
 		statusToShow = 0;
 		if (!isTableOfProgram())
-			loadSymbolTable(programPath(), 0);
+			loadNewTable(programPath(), 0);
 		return reloadAndRun(2);
 	} else
 		showMessage(&errors[NO_PROGRAM_TO_RESET]);

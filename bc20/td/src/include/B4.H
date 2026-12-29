@@ -45,7 +45,7 @@ typedef struct {
 		} choice;
 	} of;
 	int help;			/* number of the help text */
-	int line;			/* number of the explanation in the last line of the screen */
+	int line;			/* number of the text in the last line of the screen */
 } dialogItem;
 #define STATEOF(item)	((itemState *)(item)->text)
 

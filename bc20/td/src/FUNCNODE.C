@@ -58,7 +58,7 @@ void far pascal checkRange(char number)
 	switch (p->op) {
 	case OP_SUBTRACT:
 		if (class == TC_INTEGER || class == TC_CHOICE) {
-			if (!ovr137_0252(type, q->v.n))
+			if (!isInRange(type, q->v.n))
 				noteMistakeOnce(ERROR_RANGE);
 			else if (p->left == NO_NODE) {
 				long first, count;
@@ -106,7 +106,7 @@ void far pascal callNode(char number)
 	int pascalOrder;
 	int n;				/* of the argument */
 	int total;			/* bytes pushed */
-	int isOperator;			/* a function that an operator of C++ stands for (inferred) */
+	int isPascal;			/* the parser of Pascal puts 2 into OP, that of C 1: the arguments are converted here */
 	char *to;			/* in arguments */
 	char state;
 	int parameter;			/* the type that the function has declared */
@@ -123,7 +123,7 @@ void far pascal callNode(char number)
 	pascalOrder = isPascalType(p->type);
 	n = 0;
 	total = 0;
-	isOperator = 0;
+	isPascal = 0;
 	to = arguments;
 	state = programState;
 	type = *(typeBuffer far *)typeNumbered(p->type);
@@ -146,7 +146,7 @@ void far pascal callNode(char number)
 		return;
 	}
 	p = 0;
-	isOperator = call->op == OP_SUBTRACT;
+	isPascal = call->op == 2;
 	while ((p = nextArgument(pascalOrder, p, call)) != 0 && expressionError == NO_ERROR) {
 		address object;
 		int objectType, fits, class, parameterClass;
@@ -167,9 +167,9 @@ void far pascal callNode(char number)
 			q->v.at = q->at;
 		} else
 			size = typeSize(q->type);
-		if (isOperator && parameter != -1)
+		if (isPascal && parameter != -1)
 			fits = typeMatchesType(q->type, parameter);
-		if (class == TC_ARRAY && fits != 2 && (!isOperator || size > 4)) {
+		if (class == TC_ARRAY && fits != 2 && (!isPascal || size > 4)) {
 			arrayToPointer(q);
 			size = typeSize(q->type);
 			class = TC_POINTER;
@@ -186,7 +186,7 @@ void far pascal callNode(char number)
 					narrowReal(p->left);
 					q->flags &= ~(NF_MEMORY | NF_REGISTER);
 				}
-			} else if (parameterClass == TC_INTEGER && class == TC_INTEGER && isOperator) {
+			} else if (parameterClass == TC_INTEGER && class == TC_INTEGER && isPascal) {
 				q->type = parameter;
 				size = typeSize(parameter);
 				widenValue(q);
