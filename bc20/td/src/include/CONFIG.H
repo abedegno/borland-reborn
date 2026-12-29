@@ -1,5 +1,5 @@
-/* CONFIG.H: the configuration: its variables, its file (CONFFILE.C, ovr127, and CONFIG.C, ovr128), the menus and dialogs that change it
-   (OPTIONS.C, ovr131, and SAVEOPTS.C, ovr130), and the command line (CMDLINE.C, ovr126) */
+/* CONFIG.H: the configuration: its variables, its file (CONFFILE.C, and CONFIG.C), the menus and dialogs that change it
+   (OPTIONS.C, and SAVEOPTS.C), and the command line (CMDLINE.C) */
 #ifndef CONFIG_H
 #define CONFIG_H
 
@@ -12,51 +12,51 @@
 
 typedef struct {				/* CR_GENERAL: 2D20h */
 	unsigned char desktopCharacter;		/* what the desktop is filled with; B0h */
-	char interruptKey;			/* 2D21h: scan code of the key that stops the program; 46h: Break */
-	char controlKeys;			/* 2D22h: "Control key shortcuts": Ctrl and a letter for the local menus */
-	char useEms;				/* 2D23h */
-	char soundOn;				/* 2D24h: "Beep on error" */
+	char interruptKey;			/* scan code of the key that stops the program; 46h: Break */
+	char controlKeys;			/* "Control key shortcuts": Ctrl and a letter for the local menus */
+	char useEms;
+	char soundOn;				/* "Beep on error" */
 	char waitAfterMessage;			/* TOOLS.H */
-	unsigned char nameCase;			/* 2D26h: "Ignore symbol case": 0 when small and capital letters differ */
-	unsigned char historyLength;		/* 2D27h: "History list length": lines that the history of an input box keeps; 10 */
-	unsigned char allowSnow;		/* 2D28h: "Fast screen update" */
-	char tiled;				/* 2D29h: Module and Watches window share the screen; no setting, but in the block */
-	unsigned char watchLines;		/* 2D2Ah: "Max tiled watch": lines of a tiled Watches window; 6 */
-	unsigned char logLength;		/* 2D2Bh: "Log list length"; 50 */
-	unsigned shellSwapSize;			/* 2D2Ch: "DOS shell swap size", in paragraphs; 0 swaps all; 2000h */
-	unsigned char chosenMode;		/* 2D2Eh: the video adapter: 0 to find out, or one of SCRNINIT.C's modes[] */
-	char interruptShifts;			/* 2D2Fh: the shift keys that go with interruptKey; 4: Ctrl */
-	char noNmi;				/* 2D30h: "NMI intercept" */
-	char unused;				/* 2D31h */
+	unsigned char nameCase;			/* "Ignore symbol case": 0 when small and capital letters differ */
+	unsigned char historyLength;		/* "History list length": lines that the history of an input box keeps; 10 */
+	unsigned char allowSnow;		/* "Fast screen update" */
+	char tiled;				/* Module and Watches window share the screen; no setting, but in the block */
+	unsigned char watchLines;		/* "Max tiled watch": lines of a tiled Watches window; 6 */
+	unsigned char logLength;		/* "Log list length"; 50 */
+	unsigned shellSwapSize;			/* "DOS shell swap size", in paragraphs; 0 swaps all; 2000h */
+	unsigned char chosenMode;		/* the video adapter: 0 to find out, or one of SCRNINIT.C's modes[] */
+	char interruptShifts;			/* the shift keys that go with interruptKey; 4: Ctrl */
+	char noNmi;				/* "NMI intercept" */
+	char unused;
 } generalOptions;
 
 typedef struct {				/* CR_SWITCHES: 2D32h: what the command line can set, too */
 	unsigned char displayMode;		/* DISPLAY_: -do, -dp, -ds */
-	char startAtEntry;			/* 2D33h: -l */
-	unsigned char saveGraphics;		/* 2D34h: -vg */
-	unsigned char allowPspSwitch;		/* 2D35h: -i: "Change process ID"; on */
-	unsigned char fewLines;			/* 2D36h: -vn */
-	char useRemote;				/* 2D37h: -r */
-	unsigned char remoteSpeed;		/* 2D38h: -rs less 1; 3 */
-	unsigned char remotePort;		/* 2D39h: -rp less 1; 0: COM1 */
-	char ignoreCase;			/* 2D3Ah: -sc */
-	char useMouse;				/* 2D3Bh: -p; on */
-	unsigned char symbolMemory;		/* 2D3Ch: -sm: KB */
-	unsigned char windowsProgram;		/* 2D3Dh: -w */
-	char unused;				/* 2D3Eh */
-	char allowKeyLog;			/* 2D3Fh: -k */
+	char startAtEntry;			/* -l */
+	unsigned char saveGraphics;		/* -vg */
+	unsigned char allowPspSwitch;		/* -i: "Change process ID"; on */
+	unsigned char fewLines;			/* -vn */
+	char useRemote;				/* -r */
+	unsigned char remoteSpeed;		/* -rs less 1; 3 */
+	unsigned char remotePort;		/* -rp less 1; 0: COM1 */
+	char ignoreCase;			/* -sc */
+	char useMouse;				/* -p; on */
+	unsigned char symbolMemory;		/* -sm: KB */
+	unsigned char windowsProgram;		/* -w */
+	char unused;
+	char allowKeyLog;			/* -k */
 } switchOptions;
 
 #ifdef PROFILER
 typedef struct {				/* CR_DISPLAY: 5F5Ah: what the menus and the display options of the profiler set */
 	unsigned char collectingOff;
-	unsigned char tabSize;			/* 5F5Bh */
-	char screenSwapping;			/* 5F5Ch */
-	unsigned char manyLines;		/* 5F5Dh */
-	unsigned char profileMode;		/* 5F5Eh */
-	int ticksPerSecond;			/* 5F5Fh */
+	unsigned char tabSize;
+	char screenSwapping;
+	unsigned char manyLines;
+	unsigned char profileMode;
+	int ticksPerSecond;
 	char unused[2];
-	char printsGraphics;			/* 5F63h */
+	char printsGraphics;
 } displayOptions;
 
 typedef struct {				/* CR_HISTORY: 5F64h: it has its number from Turbo Debugger, but there is no history */
@@ -66,14 +66,14 @@ typedef struct {				/* CR_HISTORY: 5F64h: it has its number from Turbo Debugger,
 #else
 typedef struct {				/* CR_DISPLAY: 2D40h: Language and Display options of the Options menu */
 	char chosenLanguage;			/* 0: that of the module, or LANGUAGE_ */
-	unsigned char tabSize;			/* 2D41h: "Tab size": seg004_0F6D fills up to its multiples; scroll bars move by it, too. 8 */
-	char screenSwapping;			/* 2D42h: SWAP_ */
-	unsigned char manyLines;		/* 2D43h: 43 or 50 lines */
-	unsigned char integerFormat;		/* 2D44h: 0 hexadecimal, 1 decimal, 2 both */
-	char unused1;				/* 2D45h */
-	unsigned char usualLength;		/* 2D46h: "Range inspect": elements to show; 5 */
-	unsigned char realDigits;		/* 2D47h: "Floating precision"; 6 */
-	char unused2;				/* 2D48h */
+	unsigned char tabSize;			/* "Tab size": seg004_0F6D fills up to its multiples; scroll bars move by it, too. 8 */
+	char screenSwapping;			/* SWAP_ */
+	unsigned char manyLines;		/* 43 or 50 lines */
+	unsigned char integerFormat;		/* 0 hexadecimal, 1 decimal, 2 both */
+	char unused1;
+	unsigned char usualLength;		/* "Range inspect": elements to show; 5 */
+	unsigned char realDigits;		/* "Floating precision"; 6 */
+	char unused2;
 } displayOptions;
 
 typedef struct {				/* CR_HISTORY: 2D49h */
@@ -97,21 +97,21 @@ extern char chosenLanguage;
 extern unsigned char manyLines;
 extern int recordAll;
 #ifdef PROFILER
-extern unsigned char collectingOff;	/* 5F5Ah: nothing is counted now; areas switch it (ACTION_) */
-extern unsigned char profileMode;	/* 5F5Eh */
+extern unsigned char collectingOff;	/* nothing is counted now; areas switch it (ACTION_) */
+extern unsigned char profileMode;
 #define MODE_ACTIVE	0		/* a breakpoint at each area, and the time between them is measured */
 #define MODE_PASSIVE	1		/* the timer interrupts the program, and the area that it is in gets the tick */
 #define MODE_COVERAGE	2		/* only which areas are reached (inferred: INTCOUNT.C counts nothing then) */
-extern int ticksPerSecond;		/* 5F5Fh: for MODE_PASSIVE */
-extern unsigned char printsGraphics;	/* 5F63h: 1: the printer has the characters of the IBM PC */
-extern unsigned nameWidth;		/* 5F64h: columns for the name of an area */
+extern int ticksPerSecond;		/* for MODE_PASSIVE */
+extern unsigned char printsGraphics;	/* 1: the printer has the characters of the IBM PC */
+extern unsigned nameWidth;		/* columns for the name of an area */
 #endif
-extern palette palettes[3];			/* 2D87h: for monochrome, for black and white, for colours */
+extern palette palettes[3];			/* for monochrome, for black and white, for colours */
 #define PALETTE_MONO	0
 #define PALETTE_GREY	1
 #define PALETTE_COLOUR	2
-extern char sourcePath[81];			/* 2F40h: 83 bytes */
-extern char editor[];				/* 2FE5h: 82 bytes: the command that starts the editor */
+extern char sourcePath[81];			/* 83 bytes */
+extern char editor[];				/* 82 bytes: the command that starts the editor */
 
 /* ---- the configuration file, TDCONFIG.TD.
    It begins with the text configurationText, whose last character is a Ctrl-Z, so that TYPE stops there; the mark "cw&rw";
@@ -154,7 +154,7 @@ typedef struct {
 #define CR_END		0xFFFF
 #define TEXT_LIMIT	81			/* bytes of a text that are read */
 
-/* CONFFILE.C (ovr127). All but readHeader() answer 1 when it went well, else 0 */
+/* CONFFILE.C. All but readHeader() answer 1 when it went well, else 0 */
 int far pascal readRecordFromFile(int file, int length, void *to);
 int far pascal skipRecord(int file, int length);
 int far pascal writeRecordToFile(int file, int id, int length, void *from);
@@ -162,7 +162,7 @@ int far pascal findMark(int file);		/* behind the mark, or 0 when the file is no
 int far pascal putStart(int file, char *title);
 unsigned far pascal readHeader(int file, int *length);	/* the id */
 
-/* CONFIG.C (ovr128) */
+/* CONFIG.C */
 void far pascal nameConfigurationFile(char *name);	/* the one to use from now on; 0: "tdconfig.td" */
 int far pascal loadInitialSetup(int colours);	/* reads it at the start; COLOURS is a PALETTE_. 0: it was not found */
 char * far askForFileToSave(void);		/* asks for its name: a new block, or 0. Nothing here calls it */
@@ -178,15 +178,15 @@ int far storePathName(char *name, int file);	/* a CR_DIRECTORY; for forEach() */
 #define LOAD_SWITCHES	0x10			/* switchOptions and displayOptions, without the other options */
 #define LOAD_COLOURS	0x20
 
-int far saveConfiguration(char *name, int what);	/* ovr128_0BF4: SAVE_; it disposes of NAME; 0 when it failed */
-char * far configurationName(void);			/* ovr128_0EBC */
+int far saveConfiguration(char *name, int what);	/* SAVE_; it disposes of NAME; 0 when it failed */
+char * far configurationName(void);
 #define SAVE_OPTIONS	1
 #define SAVE_MACROS	2
 #define SAVE_LAYOUT	4
 int far askSaveConfiguration(void);		/* asks what to save, and in which file */
 int far pascal loadWindowsFromFile(char *name);	/* only the windows from a configuration file; 0 for the one in use */
 
-/* ---- a few options (OPTIONS.C, ovr131) */
+/* ---- a few options (OPTIONS.C) */
 int far languageAnswer(dialog *d, int item, int event);
 void far askArguments(void);
 #ifdef PROFILER
@@ -200,11 +200,11 @@ char * far integerFormatSetting(void);
 char * far screenSwappingName(void);
 void far pascal useSourceDirectories(char *names);
 extern char hexText[], bothText[], cText[], pascalText[], assemblerText[], okText[], cancelText[];
-extern char useRemote;			/* 2D37h: option -r */
-extern unsigned char allowPspSwitch;		/* 2D35h: the option -i (inferred) */
+extern char useRemote;			/* option -r */
+extern unsigned char allowPspSwitch;		/* the option -i (inferred) */
 extern colourSet *secondColours;
 
-/* CMDLINE.C (ovr126) */
+/* CMDLINE.C */
 void far runDebugger(int argc, char **argv);
 void far setOption(char *option);
 void far earlySwitch(char *option);

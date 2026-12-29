@@ -1,9 +1,9 @@
-/* HINTTEXT.H: the numbers of the texts for the last line of the screen (HINTTEXT.C, ovr104) */
+/* HINTTEXT.H: the numbers of the texts for the last line of the screen (HINTTEXT.C) */
 #ifndef HINTTEXT_H
 #define HINTTEXT_H
 
 #ifdef PROFILER
-/* ---- Turbo Profiler has a table of its own (HINTLIST.C, ovr101). LOCALS_ is the right pane of the Routines window, TEXT_ the File
+/* ---- Turbo Profiler has a table of its own (HINTLIST.C). LOCALS_ is the right pane of the Routines window, TEXT_ the File
    window, CHANGE_ the menus "Add areas" and "Remove areas" of the Module window. No recovered source uses 192 to 198, about coverage */
 #define HT_NONE				0	/* no text */
 #define HT_CALLS_MODULE			1	/* Show source code for highlighted routine */
@@ -139,7 +139,7 @@
 #define HT_STATISTICS_RESTORE		131	/* Restore the current profiling statistics from a disk file */
 #define HT_PRINT_STATISTICS		132	/* Generate a statistics report for entire program */
 #define HT_PRINT_MODULE			133	/* Generate a statistics report for a single module */
-#define HT_PRINT_TO			134	/* Set options for printing a statistics report. The dialog uses 134 and the menu 135; the other way would fit the texts (bug: read, not run) */
+#define HT_PRINT_TO			134	/* Set options for printing a statistics report. The dialog uses 134 and the menu 135; the other way would fit the texts (bug (read, not run): read, not run) */
 #define HT_PRINT_OPTIONS		135	/* Specify whether reports will go to the printer or a file */
 #define HT_PRINT_GRAPHICS		136	/* Specify whether reports will use graphics character */
 #define HT_PRINT_WIDTH			137	/* Specify the maximum number of columns in a report */
@@ -205,7 +205,7 @@
 #define HT_COVERAGE_DELETE_ITEM		197	/* Delete this item from the coverage analysis spec list */
 #define HT_COVERAGE_INSPECT		198	/* View source code for this block */
 #else
-/* ---- the texts for the last line of the screen that explain a menu item, a dialog's item or a pane (HINTTEXT.C, ovr104).
+/* ---- the texts for the last line of the screen that explain a menu item, a dialog's item or a pane (HINTTEXT.C).
    menuItem.line and dialogItem.line are numbers of these. The same text can have several numbers */
 #define HT_NONE				0	/* no text */
 #define HT_NEW_VALUE			1	/* Set new value for variable */

@@ -281,7 +281,7 @@ int far countLines(window *w)
 
 void far pascal drawProfilePane(register window *w)
 {
-	if (w == frontWindow && !dialogDepth && !menusOpen) {
+	if (w == frontWindow && !dialogState && !menusOpen) {
 		showTheAreas(w, PS_DRAW);
 		showTheAreas(w, PS_ENTER);
 	} else {
@@ -752,7 +752,7 @@ void far pascal collectAreas(window *w)
 void far refreshWholeProfile(register window *w)
 {
 	collectAreas(w);
-	if (w == frontWindow && !dialogDepth && !menusOpen)
+	if (w == frontWindow && !dialogState && !menusOpen)
 		drawProfileTotals(w);
 	else
 		redraw = 1;

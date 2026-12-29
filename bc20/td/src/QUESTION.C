@@ -15,7 +15,14 @@ typedef struct {
 	char answer;
 } question;
 
+#define TEXT_ROOM	132			/* for the question with its arguments */
+#define LEAST_WIDTH	28
+
+/* the items of the dialog */
+#define TEXT_ITEM	0
 #define YES_BUTTON	1
+#define NO_BUTTON	2
+#define HELP_BUTTON	3
 
 /* the text, Yes, No, and Help */
 extern dialogItem questionItems[];
@@ -39,13 +46,13 @@ int far questionDialogEvent(register dialog *d, int item, int event, question *q
 #endif
 	switch (event) {
 	case DE_PREPARE:
-		d->size.column = larger(strlen(q->text) + 2, 28);
-		d->items[1].help = d->items[2].help =
+		d->size.column = larger(strlen(q->text) + 2, LEAST_WIDTH);
+		d->items[YES_BUTTON].help = d->items[NO_BUTTON].help =
 #ifndef INSTALLER
-			d->items[3].help =
+			d->items[HELP_BUTTON].help =
 #endif
 			q->help;
-		d->items[0].text = q->text;
+		d->items[TEXT_ITEM].text = q->text;
 		return 1;
 	case DE_DONE:
 		if (item >= 0)
@@ -54,11 +61,12 @@ int far questionDialogEvent(register dialog *d, int item, int event, question *q
 	return 0;
 }
 
+/* 1 for Yes; 0 for No and Esc. M is a format for vsprintf() */
 int far askQuestion(message far *m, ...)
 {
 	register va_list arguments;
 	question q;
-	char text[132];
+	char text[TEXT_ROOM];
 
 	va_start(arguments, m);
 	q.help = m->help;

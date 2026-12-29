@@ -1,8 +1,10 @@
 /* target: ovr117 */
 /* tprof: ovr133 */
 /* opts: -mm -O -d -Y -Z */
-/* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened
-   below them. The names of the uninitialised variables and of the functions with stubs are chosen to fit their order */
+/* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened below them.
+   runDialogBox() shows a dialog and goes on until a button or its handler closes it; the functions at the end are for the handlers.
+   A dialog is a window with one pane, which becomes in turn each list and input line that is drawn or used. The names of the
+   uninitialised variables and of the functions with stubs fit the order in which the compiler and the linker put them */
 #include "DIALOG.H"
 #include "ASK.H"
 #include "HELP.H"
@@ -20,13 +22,6 @@
 #define DOT		7
 #define PRESSED		'\xDB'
 
-/* keys of an input line */
-#define K_CTRL_G	7
-#define K_CTRL_L	12
-#define K_CTRL_N	14
-#define K_SPACE		0x3920
-
-#define NAMES_TITLE	7			/* listTitles[]: of the names that could complete what is typed */
 #define BLANK_PLACE	(-1)			/* in an item's place: below or beside the last one */
 
 /* an attribute of the window's colours by its place in the set, where the place depends on something */
@@ -47,16 +42,17 @@ int far lineWasClicked(window *w, int row, int line);
 int far scrollListPane(window *w, int what);
 int far dialogToKey(window *w, int key);
 
+/* by FIND_ */
 static listKeys keyFunctions[] = { listKey, findSortedLine, findAnyLine };
 /* keys that belong to the text and not to its history */
 static int editingKeys[] = { K_LEFT, K_RIGHT, K_HOME, K_END, K_BACKSPACE, K_CTRL_S, K_CTRL_D, K_CTRL_H, 0 };
 static paneType inputPane = { showPane, inputKey, lineWasClicked, scrollListPane, 0, 0 };
 static paneType linesPane = { showPane, dialogToKey, lineWasClicked, scrollListPane, 0, 0 };
-static windowType dialogType = { 0, 1, WB_SINGLE, 0, 0, W_NONE, 0, 0 };
+static windowType dialogType = { 0, SET_DIALOG, WB_SINGLE, 0, 0, W_NONE, 0, 0 };
 static char idleTimes[] = { 0, 4, 1 };		/* clock ticks between lines, while the mouse is held on an edge */
 
 static place nextBoxPlace;		/* where a check box without a place of its own goes */
-char dialogDepth;			/* 2: the history of an input line is being drawn */
+char dialogState;			/* DIALOG_ */
 static itemState *dialogFocus;		/* the input line or list that is being used */
 static char historyWanted;		/* the user wants to see the history of an input line */
 static char rightReserved;		/* the current pane is 2 columns shorter, for the arrow beside an input line */
@@ -68,7 +64,7 @@ static char letterShown;		/* LS_ */
 #define LS_NO		0
 #define LS_YES		1		/* the letters that select an item have another colour */
 #define LS_REDRAW	2		/* they are to have it: draw all items again */
-static char listFunction;		/* DC_KEYS of the current list */
+static char listFunction;		/* FIND_ of the current list */
 static int windowGround;		/* the background that the dialog's colours really have; it changes for lists and lines */
 
 /* what a dialog that is opened on top of another has to put back */
@@ -92,7 +88,7 @@ static int near canType(void)
 	return dialogFocus->isInput && dialogFocus->editable;
 }
 
-/* does the current pane have an arrow that opens the history? */
+/* does the current pane have an arrow that opens the history? It needs more than one line there */
 static int near pascal hasArrow(register window *w)
 {
 	return insideHeight(w) == 1 && getSizeOfList(dialogFocus->lines) > 1;
@@ -118,19 +114,20 @@ static void near releaseRight(register window *w, register int was)
 	}
 }
 
-/* draws the current list, or the open history. WHAT is SL_ */
+/* the show function of the panes: draws the current list, or the open history. WHAT is SL_. On a screen without colours, marks beside
+   the line show which one is selected */
 void far showPane(register window *w, register int what)
 {
 	place at;
 	int background = w->colours->background;
 	int changed = 0;
 	int was;
-	int depth = dialogDepth;
+	int stateBefore = dialogState;
 
 	if (canType()) {
 		w->colours->background = w->colours->inputBackground;
 		if (what == SL_SELECTED)
-			dialogDepth = 2;
+			dialogState = DIALOG_HISTORY;
 		else if (what == SL_ALL)
 			dialogFocus->lines->typed = strlen(listItem(dialogFocus->lines->from.items.lines, dialogFocus->lines->line));
 	} else
@@ -167,16 +164,16 @@ void far showPane(register window *w, register int what)
 	if (!windowChanged && what == SL_SELECTED)
 		scrollListPane(w, 0);
 	w->colours->background = background;
-	dialogDepth = depth;
+	dialogState = stateBefore;
 }
 
-/* the function that the panes have for a click */
+/* the click function of the panes: the line stays coloured */
 int far lineWasClicked(window *w, register int row, int line)
 {
 	return dialogFocus->lines->marked = row;
 }
 
-/* the scroll bars of a list, the arrow of an input line, or a click on the ends of a text that is too long for its line.
+/* the mark function of the panes: the scroll bars of a list, the arrow of an input line, or a click on the ends of a text that is too long for its line.
    WHAT is as for useBars() */
 int far scrollListPane(register window *w, register int what)
 {
@@ -282,16 +279,16 @@ int far scrollListPane(register window *w, register int what)
 		if (rightReserved != 0)
 			w->inside.right -= 2;
 	} else {
-		int depth = dialogDepth;
+		int stateBefore = dialogState;
 		int function = listFunction;
 
 		if (canType()) {
-			dialogDepth = 2;
-			listFunction = 1;
+			dialogState = DIALOG_HISTORY;
+			listFunction = FIND_SORTED;
 		}
 		result = markCurrentItem(w, dialogFocus->lines, what, listFunction);
 		scrollListPane(w, 0);
-		dialogDepth = depth;
+		dialogState = stateBefore;
 		listFunction = function;
 	}
 	w->colours->background = background;
@@ -341,8 +338,8 @@ int far dialogToKey(register window *w, register int key)
 		int background = w->colours->background;
 		int was;
 
-		if (key & K_MOUSE)
-			key -= 0x101;			/* the frame */
+		if (key & K_MOUSE)			/* line 0 is that of the title */
+			key -= FRAME_EDGE;
 		if (canType())
 			w->colours->background = w->colours->inputBackground;
 		else
@@ -433,8 +430,8 @@ static int near pascal extraUnderscores(register char *name, register char *type
 }
 
 #endif
-/* does what KEY says to the text of the current input line, and draws it. With 0 it only draws. Gives back a key for the
-   dialog, or 0 */
+/* do what KEY says to the text of the current input line, and draw it; with 0, only draw it. Gives back a key for the
+   dialog, or 0. Ctrl-N completes the name before the cursor, or shows a list of the names that would complete it */
 static int near pascal editKey(register window *w, int key)
 {
 	int position;
@@ -503,9 +500,9 @@ static int near pascal editKey(register window *w, int key)
 			list *names;
 
 			typed = findName(text, &start);
-			if (nameCase == 1)
+			if (nameCase == CASE_SMALL)
 				lowerCase(typed);
-			else if (nameCase == 2)
+			else if (nameCase == CASE_CAPITALS)
 				toCapitals(typed);
 			if (typed != 0) {
 				skipped = 0;
@@ -523,8 +520,8 @@ static int near pascal editKey(register window *w, int key)
 					int chosen;
 
 					w->colours->background = windowGround;
-					chosen = pickFromList(&listTitles[NAMES_TITLE], (lineText)completionName, 0L, (lineCounter)listNamesCount, 0L,
-						(void far *)names, 1);
+					chosen = pickFromList(&listTitles[PICK_NAME], (lineText)completionName, 0L, (lineCounter)listNamesCount, 0L,
+						(void far *)names, FIND_SORTED);
 					dialogFocus = state;
 					w->colours->background = background;
 					if (chosen > 0) {
@@ -541,7 +538,7 @@ static int near pascal editKey(register window *w, int key)
 		break;
 #endif
 	case K_CTRL_Y:
-		/* bug: from the cursor on, it also erases a text that cannot be edited */
+		/* bug (read, not run): from the cursor on, it also erases a text that cannot be edited */
 		if (cursor != text && dialogFocus->editable != 0)
 			cursor = text;
 		*cursor = 0;
@@ -595,7 +592,7 @@ toColumn:
 				rest += cursor - end;
 				cursor = end;
 			}
-			if ((key & 0xFF00) != 0x100 && dialogFocus->editable != 0) {
+			if (HAS_CHARACTER(key) && dialogFocus->editable != 0) {
 				key &= 0xFF;
 				if (key >= ' ') {
 					if (dialogFocus->untouched != 0) {
@@ -679,14 +676,14 @@ int far inputKey(register window *w, register int key)
 		showPane(w, SL_ALL);
 	}
 	if (key == K_CTRL_L || key == K_CLICK || isEditingKey(key) || altCharacter(key)
-			|| (key & 0xFF00) != 0x100 && (key & 0xFF) >= ' ' && (key & 0xFF) < 0x7F)
+			|| HAS_CHARACTER(key) && (key & 0xFF) >= ' ' && (key & 0xFF) < 0x7F)
 		result = 0;
 	else {
 		int line = dialogFocus->lines->line;
 		int was;
 
-		if (key & K_MOUSE)
-			key -= 0x101;				/* the frame */
+		if (key & K_MOUSE)			/* line 0 is that of the title */
+			key -= FRAME_EDGE;
 		was = reserveRight(w);
 		result = keyForHistory(w, dialogFocus->lines, key);
 		releaseRight(w, was);
@@ -761,7 +758,7 @@ static void near pascal clearBox(register window *w, register rectangle *r, int 
 	clearInside(w);
 }
 
-/* STATE is DS_. An input line or a list is the current one from then on */
+/* draw item I in the image; STATE is DS_. An input line or a list is the current one from then on */
 static void near pascal drawItem(register dialogItem *i, int state, register window *w)
 {
 	int flat = w->colours->flat;
@@ -786,9 +783,9 @@ static void near pascal drawItem(register dialogItem *i, int state, register win
 		titleColour = w->colours->titleText | w->colours->background;
 		listColour = w->colours->titleText | w->colours->barBackground;
 	}
-	FIRST(&r) += 0x101;
+	FIRST(&r) += FRAME_EDGE;
 	LAST(&r) = FIRST(&r);
-	LAST(&r) += WHOLE(i->size) + 0x101;
+	LAST(&r) += WHOLE(i->size) + FRAME_EDGE;
 	selectPane(w, -1);
 	hideCursor();
 	if (i->flags & DF_ERASED) {
@@ -832,7 +829,7 @@ drawBox:
 			break;
 		case DI_LINE:
 			if (i->size.column != 0) {
-				LAST(&r) -= 0x202;
+				LAST(&r) -= 2 * FRAME_EDGE;
 				clearBox(w, &r, plainColour);
 				selectPane(w, -1);
 			}
@@ -848,9 +845,9 @@ drawBox:
 		case DI_BUTTON:
 			r.right = (i->size.column == 0 ? strlen(i->text) : i->size.column) + 1;
 			r.bottom = 0;
-			LAST(&r) += FIRST(&r) + 0x101;
+			LAST(&r) += FIRST(&r) + FRAME_EDGE;
 			clearBox(w, &r, plainColour);
-			LAST(&r) -= 0x101;
+			LAST(&r) -= FRAME_EDGE;
 			if (state & DS_PRESSED) {
 				r.left++;
 				r.right++;
@@ -977,7 +974,7 @@ drawBox:
 				if (state == DS_CURRENT) {
 					showPane(w, SL_SELECTED);
 					showCursor();
-					listFunction = 0;
+					listFunction = FIND_NOTHING;
 				}
 				break;
 			case DI_LIST:
@@ -992,7 +989,7 @@ drawBox:
 		case DI_TEXT:
 			w->attribute = titleColour;
 			WHOLE(nextBoxPlace) = FIRST(&r);
-			/* bug: the ! takes the flags and not the test, so that no frame is ever drawn */
+			/* bug (read, not run): the ! takes the flags and not the test, so that no frame is ever drawn */
 			if (state == DS_PLAIN && !i->flags & DF_GROUP)
 				drawInnerBox(w, &r, WB_SINGLE, titleColour);
 			at.column++;
@@ -1000,13 +997,14 @@ drawBox:
 				w->attribute = plainColour;
 			putText(w, &at, i->text);
 			if ((i->flags & DF_GROUP) && state == DS_PLAIN) {
-				FIRST(&r) += 0x101;
-				LAST(&r) -= 0x101;
+				FIRST(&r) += FRAME_EDGE;
+				LAST(&r) -= FRAME_EDGE;
 				clearBox(w, &r, listColour);
 			}
 		}
 }
 
+/* ---- the groups of items, and which item can be reached */
 static int near pascal beginsGroup(register dialog *d, register int item)
 {
 	return d->items[item].flags & DF_GROUP;
@@ -1042,7 +1040,7 @@ static void near pascal enterItem(register dialog *d, int item)
 		i->flags |= DF_ON;
 }
 
-/* for forEach(): takes a text out of the history that is TEXT; 0 when it was there */
+/* for forEach(): if ITEM is the same text as TEXT, take it out of the history; 0 then, which ends the search */
 int far removeCopy(char *item, register char *text, register int number)
 {
 	if (strcmp(item, text) == 0) {
@@ -1070,7 +1068,7 @@ static int near pascal groupStart(register dialog *d, register int item)
 	return item;
 }
 
-/* while no key waits */
+/* for waitDialogKey(), while no key waits: tells the handler, and draws what it has changed */
 void far onNoKey(window *w, register idleState *s)
 {
 	int n;
@@ -1207,13 +1205,15 @@ static int near pascal drawChanged(dialog *d, window *w, dialogItem *current, in
 	return any;
 }
 
+#define MOST_SHOWN	5			/* lines of an open history */
+
 /* if the user wants to see the history of input line I, make room for it */
 static void near pascal openHistory(register dialog *d, register dialogItem *i)
 {
 	if (historyWanted != 0 && !(i->flags & DF_OPEN)) {
 		historyWanted = 0;
 		i->flags |= DF_OPEN | DF_CHANGED;
-		i->size.row = smaller(getSizeOfList(dialogFocus->lines), smaller(5, heightOf((rectangle *)d) - 2 - i->at.row));
+		i->size.row = smaller(getSizeOfList(dialogFocus->lines), smaller(MOST_SHOWN, heightOf((rectangle *)d) - 2 - i->at.row));
 	}
 }
 
@@ -1239,7 +1239,7 @@ static void near pascal restoreState(register savedState *s)
 	rightReserved = s->rightReserved;
 }
 
-/* shows the dialog, and lets the user work with it until a button or HANDLER closes it: 0 when it was Esc */
+/* show the dialog, and let the user work with it until a button or HANDLER closes it: 0 when it was Esc */
 int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 {
 	register dialogItem *i;
@@ -1256,27 +1256,27 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 	rectangle r;
 	place cursor;
 	hintTable hints = setHints(0);
-	char depth = dialogDepth;
+	char stateBefore = dialogState;
 	savedState saved;
 
 	d->open = 0;
 	getPlace(&cursor);
 	handler(d, NO_ITEM, DE_PREPARE, context, 0);
 	r = *(rectangle *)&d->at;
-	LAST(&r) += 0x101;
+	LAST(&r) += FRAME_EDGE;
 	for (count = 0; (i = &d->items[count])->kind != DI_END; count++)
 		if (i->flags & DF_AT_START)
 			i->flags |= DF_ON;
 		else
 			i->flags &= ~DF_ON;
 	if (d->atCursor) {
-		FIRST(&r) += WHOLE(cursor) + 0x101;
-		LAST(&r) += WHOLE(cursor) + 0x101;
+		FIRST(&r) += WHOLE(cursor) + FRAME_EDGE;
+		LAST(&r) += WHOLE(cursor) + FRAME_EDGE;
 	}
-	dialogDepth = 1;
+	dialogState = DIALOG_OPEN;
 	if ((w = buildWindow(&r, &dialogType)) == 0) {
 		handler(d, NO_ITEM, DE_CLOSED, context, 0);
-		dialogDepth = depth;
+		dialogState = stateBefore;
 		setHints(hints);
 		return 0;
 	}
@@ -1407,7 +1407,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 			repeats = 0;
 			if (changed & (ME_LEFT_DOWN | ME_RIGHT_DOWN)) {
 				WHOLE(at) = WHOLE(e->at);
-				WHOLE(at) -= FIRST(&w->frame) + 0x101;
+				WHOLE(at) -= FIRST(&w->frame) + FRAME_EDGE;
 				clicked = itemAt(d, &at);
 				if ((clicked == NO_ITEM || (kind = d->items[clicked].kind) != DI_BUTTON && kind != DI_CHECK) && clicked == item)
 					break;
@@ -1434,7 +1434,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 				while ((e = nextMouseEvent()) == 0 || e->buttons != 0) {
 					if (e != 0) {
 						WHOLE(at) = WHOLE(e->at);
-						WHOLE(at) -= FIRST(&w->frame) + 0x101;
+						WHOLE(at) -= FIRST(&w->frame) + FRAME_EDGE;
 					}
 					if (clicked != NO_ITEM) {
 						if (itemAt(d, &at) == clicked) {
@@ -1442,7 +1442,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 								dialogItem *c = &d->items[clicked];
 
 								if (c->kind == DI_LIST || c->kind == DI_INPUT) {
-									/* bug: this is the item that was the current one, and not C */
+									/* bug (read, not run): this is the item that was the current one, and not C */
 									dialogFocus = STATEOF(i);
 									dialogFocus->lines->line = dialogFocus->lines->top + at.row - i->at.row - 1;
 								}
@@ -1460,7 +1460,7 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 				}
 				if (clicked != NO_ITEM) {
 					WHOLE(at) = WHOLE(e->at);
-					WHOLE(at) -= FIRST(&w->frame) + 0x101;
+					WHOLE(at) -= FIRST(&w->frame) + FRAME_EDGE;
 					if (itemAt(d, &at) == clicked) {
 						setInputString(d, item, 0, KEEP_TEXT);
 						i = &d->items[clicked];
@@ -1652,7 +1652,7 @@ finish:
 				showWindow(w);
 			}
 			if ((n = handler(d, item, DE_DONE, context, previous)) != 0) {
-				/* bug: after Esc, ITEM is NO_ITEM, and this writes in front of the items */
+				/* bug (read, not run): after Esc, ITEM is NO_ITEM, and this writes in front of the items */
 				d->items[item].flags |= DF_CHANGED;
 				if (n - 1 == item)
 					continue;
@@ -1711,14 +1711,14 @@ finish:
 			handler(d, item, DE_CLOSED, context, 0);
 			setHints(hints);
 			restoreState(&saved);
-			dialogDepth = depth;
+			dialogState = stateBefore;
 			if (menusOpen)
 				setItemHint(helpLine);
 			return result;
 		default:
 			if ((n = altCharacter(key)) != 0)
 				key = n;
-			else if ((key & 0xFF00) == 0x100)
+			else if (!HAS_CHARACTER(key))
 				continue;
 			key &= 0xFF;
 			if ((key = upperCase(key)) == ' ' && i->kind == DI_CHECK) {
@@ -1806,6 +1806,8 @@ int far isChecked(register dialog *d, register int item)
 	return d->items[item].flags & DF_ON ? 1 : 0;
 }
 
+#define MOST_INT	0x7FFF
+
 int far inputNumber(dialog *d, register int item)
 {
 	register char *text;
@@ -1813,7 +1815,7 @@ int far inputNumber(dialog *d, register int item)
 
 	number = atol(text = itemText(d, item));
 	dispose(text);
-	return number >= 0 && number <= 0x7FFF ? (int)number : -1;
+	return number >= 0 && number <= MOST_INT ? (int)number : -1;
 }
 
 int far chosenNumber(register dialog *d, int item)
@@ -1950,7 +1952,7 @@ static void far putInput(dialog *d, int item, char *text, int flags, int always)
 					s->added = 0;
 				}
 			}
-			/* bug: when the first line is selected and not ALWAYS, the copy that itemText() made is not given back */
+			/* bug (read, not run): when the first line is selected and not ALWAYS, the copy that itemText() made is not given back */
 			if (new != 0 && (always != 0 || line != 1))
 				if (*new != 0) {
 					forEach(history, (visitor)removeCopy, new);

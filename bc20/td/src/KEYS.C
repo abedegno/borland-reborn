@@ -108,11 +108,11 @@ static int near pascal everywhereKey(register int key)
 				key = 0;
 			} else
 #endif
-			if ((dialogDepth || menusOpen > 1) && !dragging && !memoryMessageShows && key == K_CTRL_F5) {
+			if ((dialogState || menusOpen > 1) && !dragging && !memoryMessageShows && key == K_CTRL_F5) {
 				takeKey();
 				moveOrResize(1);
 				updateHints();
-			} else if (!dialogDepth) {
+			} else if (!dialogState) {
 				if (key == K_ALT_X) {
 					takeKey();
 #if defined(PROFILER) || defined(INSTALLER)
@@ -232,8 +232,8 @@ int far pascal writeMacros(register int file)
 }
 
 #ifndef INSTALLER
-/* bug: the length for movmem() is a number of macros, not of their bytes, so that of many macros the last ones are not moved.
-   bug: the keys of the later macros stay where they are in macroKeys, although FIRST and keysInUse are lowered: these macros
+/* bug (read, not run): the length for movmem() is a number of macros, not of their bytes, so that of many macros the last ones are not moved.
+   bug (read, not run): the keys of the later macros stay where they are in macroKeys, although FIRST and keysInUse are lowered: these macros
    play other keys from then on */
 static void near pascal removeMacro(register macro *m)
 {

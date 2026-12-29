@@ -2,7 +2,8 @@
 /* tprof: seg041 */
 /* tdw: seg002_0356 */
 /* opts: -mm -O -d -Y -Z */
-/* UNDOCLOS.C: closing windows, and opening the last one closed again */
+/* UNDOCLOS.C: closes windows, and opens the last one closed again ("undo close"): a closed window stays in the list with WF_CLOSED until
+   the next one is closed. And finds the window of a kind */
 #include "WINDOWS.H"
 
 /* take the current window off the screen, and make the next one that is on it the current one */
@@ -20,7 +21,7 @@ void far closeCurrent(void)
 		frontWindow = 0;
 }
 
-/* 0 when there is none to reopen */
+/* open the window that was closed last again; 0 when there is none */
 int far undoClose(void)
 {
 	register window *w;
@@ -36,6 +37,7 @@ int far undoClose(void)
 	return 0;
 }
 
+/* now the last closed window is really closed */
 void far forgetClosed(void)
 {
 	if (closedWindow) {
@@ -44,7 +46,8 @@ void far forgetClosed(void)
 	}
 }
 
-/* bring the window of KIND to the front, out of its icon if need be; 0 when there is none */
+/* bring the window of KIND to the front, out of its icon if need be; 0 when there is none. One that was closed is given up, for the
+   caller opens a new one */
 int far pascal showKind(int kind)
 {
 	register window *w;
@@ -66,17 +69,20 @@ int far pascal showKind(int kind)
 	return 0;
 }
 
+/* for findWindow */
 int far isOpenOfKind(register window *w, register int kind)
 {
 	return w->kind == kind && !(w->flags & WF_CLOSED);
 }
 
+/* the first window of KIND from the front, or 0 */
 window * far pascal findKind(register int kind)
 {
 	return findWindow((windowTest)isOpenOfKind, (void *)kind);
 }
 
 #ifdef PROFILER
+/* for findWindow */
 int far isShownOfKind(register window *w, register int kind)
 {
 	return w->kind == kind && !(w->flags & WF_CLOSED) && !(w->flags & WF_ICON);

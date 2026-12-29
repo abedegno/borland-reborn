@@ -438,7 +438,7 @@ _desktopCharacter	DS:5F3A	provisional
 _detailed	DS:2B8E	provisional
 _detailSetting	06AE:0970	provisional
 _detectCpu	091B:0887	provisional
-_dialogDepth	DS:94DE	provisional
+_dialogState	DS:94DE	provisional
 _dialogToKey	1AFC:0089	provisional
 _dialogWindow	DS:93FE	provisional
 _differsPrefixes	1A39:0020	provisional
@@ -1149,7 +1149,7 @@ _numberOf	1302:0226	provisional
 _numberOfAreas	DS:94FA	provisional
 _numberOfGlobalNames	1A47:003E	provisional
 _numberOfOverlays	1A47:0034	provisional
-_numbers	DS:9556	provisional
+_altWindows	DS:9556	provisional
 _obeyMemoryPaneKey	19FE:0070	provisional
 _offeredInterrupt	19E2:0052	provisional
 _offsetOfBase	DS:85E0	provisional
@@ -1822,7 +1822,7 @@ _unlink	0000:382A	provisional
 _unloadProgram	1296:0183	provisional
 _unmaskKeyboard	105F:042E	provisional
 _unreferencedInMenus	DS:93E9	provisional
-_unused1	DS:93ED	provisional
+_spareInMenuCode	DS:93ED	provisional
 _unusedInAreas	DS:8468	provisional
 _unusedCharacter	DS:52B0	provisional
 _unusedHistory	DS:5F66	provisional

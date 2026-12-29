@@ -2,7 +2,8 @@
 /* tprof: ovr123 */
 /* tdw: seg033_0128 */
 /* opts: -mm -O -d -Y -Z */
-/* PICKLIST.C: lets the user select a line of a list, in a dialog */
+/* PICKLIST.C: lets the user select a line of a list, in a dialog that is as large as the list needs. The lines come from functions of the
+   caller */
 #include "DIALOG.H"
 #include "ASK.H"
 #include "HINTTEXT.H"
@@ -12,7 +13,7 @@ typedef struct {
 	int chosen;			/* number of the line, from 1 on; 0 for none */
 	message far *title;
 	listSource source;
-	char flags;
+	char flags;			/* how letters find a line: FIND_ */
 } request;
 
 /* the list, OK, Cancel and Help */
@@ -20,8 +21,8 @@ extern dialogItem listItems[];
 dialog listDialog = { { 0, 0 }, { 0, 0 }, 1, 0, 0, 0, noText, listItems };
 dialogItem listItems[] = {
 	{ DI_LIST, { 1, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, noText },
-	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 7, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 7, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 17, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
 	{ DI_END }
 };
@@ -29,11 +30,12 @@ dialogItem listItems[] = {
 #define LEAST_WIDTH	21
 #define MOST_WIDTH	60
 #define MOST_ROWS	15
-#ifdef PROFILER
-#define LIST_LINE	180
-#else
-#define LIST_LINE	231		/* number of the text in the last line of the screen */
-#endif
+
+/* the items of the dialog */
+#define LIST_ITEM	0
+#define OK_BUTTON	1
+#define CANCEL_BUTTON	2
+#define HELP_BUTTON	3
 
 int far listDialogEvent(register dialog *d, int item, int event, register request *r)
 {
@@ -56,30 +58,32 @@ int far listDialogEvent(register dialog *d, int item, int event, register reques
 				width = length + 1;
 		}
 		clamp(&width, larger(LEAST_WIDTH, farStrlen(r->title->text) + 1), MOST_WIDTH);
-		i->help = d->items[3].help = r->title->help;
-		i->line = LIST_LINE;
+		i->help = d->items[HELP_BUTTON].help = r->title->help;
+		i->line = HT_PICK_ITEM;
 		size->column = width;
 		size->row = smaller(count, MOST_ROWS);
 		WHOLE(d->size) = WHOLE(*size);
-		WHOLE(d->size) += 0x404;
+		WHOLE(d->size) += 4 * FRAME_EDGE;
 		d->title = r->title->text;
 		i->of.choice.flags = r->flags;
 		i->of.choice.source = &r->source;
-		d->items[1].at.row = size->row + 2;
-		d->items[2].at.row = size->row + 2;
-		d->items[3].at.row = size->row + 2;
+		d->items[OK_BUTTON].at.row = size->row + 2;
+		d->items[CANCEL_BUTTON].at.row = size->row + 2;
+		d->items[HELP_BUTTON].at.row = size->row + 2;
 		break;
 	case DE_DONE:
 		if (item == NO_ITEM)
 			r->chosen = 0;
 		else
-			r->chosen = chosenNumber(d, 0);
+			r->chosen = chosenNumber(d, LIST_ITEM);
 	}
 	return 0;
 }
 
-int far pascal pickFromList(message far *title, char * (far *text)(int n, void far *context), lineValue value,
-	int (far *count)(void far *context), int (far *key)(listPane *l, int key), void far *context, char flags)
+/* the number of the line, from 1 on, or 0 when none was chosen. KEY gets the keys that the list does not know, or is 0; the functions
+   get CONTEXT */
+int far pascal pickFromList(message far *title, lineText text, lineValue value, lineCounter count,
+	int (far *key)(listPane *l, int key), void far *context, char flags)
 {
 	request r;
 

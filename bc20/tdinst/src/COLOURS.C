@@ -492,7 +492,7 @@ void far showDialogExample(void)
 	place arrow;
 
 	inside = dialogSample->frame;
-	dialogDepth = 1;
+	dialogState = 1;
 	FIRST(&inside) += 0x101;
 	LAST(&inside) -= 0x101;
 	dialogSample->inside = inside;
@@ -618,7 +618,7 @@ void far showDialogExample(void)
 	r.right = 18;
 	r.bottom = 4;
 	drawListBar(&r, 10);
-	dialogDepth = 0;
+	dialogState = 0;
 }
 
 /* the frame of a window that is being moved is written to the screen itself, over a window without a kind */
@@ -693,16 +693,16 @@ void far openExamples(register int kind)
 
 void far openDialogExample(void)
 {
-	colours = &colourSets[KIND_DIALOG];
-	dialogSample = openExample(titles[KIND_DIALOG], 37, 2, 0, 40, 14, W_NONE, KIND_DIALOG);
+	colours = &colourSets[SET_DIALOG];
+	dialogSample = openExample(titles[SET_DIALOG], 37, 2, 0, 40, 14, W_NONE, SET_DIALOG);
 	dialogSample->flags = dialogSample->flags | WF_CENTRED;
 	showDialogExample();
 }
 
 void far openMenuExample(void)
 {
-	colours = &colourSets[KIND_MENU];
-	menuExample = openExample("", 37, 2, 0, 20, 3, W_NONE, KIND_MENU);
+	colours = &colourSets[SET_MENU];
+	menuExample = openExample("", 37, 2, 0, 20, 3, W_NONE, SET_MENU);
 	menuExample->flags = menuExample->flags | WF_CENTRED;
 	showMenuExample();
 }
@@ -710,7 +710,7 @@ void far openMenuExample(void)
 /* a window with a kind leaves nothing behind it, so that the desktop has to be drawn there */
 static void near pascal removeExample(window *w)
 {
-	fillBuffer(areaAt(w->image), &w->frame, CELLOF(colourSets[KIND_SCREEN].text | colourSets[KIND_SCREEN].background,
+	fillBuffer(areaAt(w->image), &w->frame, CELLOF(colourSets[SET_SCREEN].text | colourSets[SET_SCREEN].background,
 		desktopCharacter));
 	showWindow(w);
 	disposeWindow(w);
@@ -836,7 +836,7 @@ static void far drawSample(window *w, int foreground, int background, int marked
 	}
 }
 
-static windowType pickType = { 0, KIND_TEXT, WB_SINGLE };
+static windowType pickType = { 0, SET_TEXT, WB_SINGLE };
 
 static hint pickHints[] = {
 	{ "\x18\x19\x1A\x1B", "move ", 0 },
@@ -1081,12 +1081,12 @@ int far customizeText(void)
 {
 	int (far *command)();
 
-	openExamples(KIND_TEXT);
+	openExamples(SET_TEXT);
 	callDrawing(showExample = showTextExample);
 	if ((command = pickItem(colours->flat ? &textMonoMenu : &textMenu, 0)) != 0)
 		(*command)();
 	callDrawing(showExample);
-	workingPalette[KIND_TEXT] = *colours;
+	workingPalette[SET_TEXT] = *colours;
 	closeExamples();
 	return 0;
 }
@@ -1095,11 +1095,11 @@ int far customizeData(void)
 {
 	int (far *command)();
 
-	openExamples(KIND_DATA);
+	openExamples(SET_DATA);
 	callDrawing(showExample = showDataExample);
 	if ((command = pickItem(colours->flat ? &dataMonoMenu : &dataMenu, 0)) != 0)
 		(*command)();
-	workingPalette[KIND_DATA] = *colours;
+	workingPalette[SET_DATA] = *colours;
 	closeExamples();
 	return 0;
 }
@@ -1108,11 +1108,11 @@ int far customizeCode(void)
 {
 	int (far *command)();
 
-	openExamples(KIND_CODE);
+	openExamples(SET_CODE);
 	callDrawing(showExample = showCodeExample);
 	if ((command = pickItem(colours->flat ? &codeMonoMenu : &codeMenu, 0)) != 0)
 		(*command)();
-	workingPalette[KIND_CODE] = *colours;
+	workingPalette[SET_CODE] = *colours;
 	closeExamples();
 	return 0;
 }
@@ -1122,11 +1122,11 @@ int far customizeOther(void)
 {
 	int (far *command)();
 
-	openExamples(KIND_OTHER);
+	openExamples(SET_OTHER);
 	callDrawing(showExample = showOtherExample);
 	if ((command = pickItem(colours->flat ? &dataMonoMenu : &dataMenu, 0)) != 0)
 		(*command)();
-	workingPalette[KIND_OTHER] = *colours;
+	workingPalette[SET_OTHER] = *colours;
 	closeExamples();
 	return 0;
 }
@@ -1140,7 +1140,7 @@ int far customizeDialogs(void)
 	openDialogExample();
 	if ((command = pickItem(colours->flat ? &dialogMonoMenu : &dialogMenu, 0)) != 0)
 		(*command)();
-	workingPalette[KIND_DIALOG] = *colours;
+	workingPalette[SET_DIALOG] = *colours;
 	closeDialogExample();
 	return 0;
 }
@@ -1153,7 +1153,7 @@ int far customizeMenus(void)
 	openMenuExample();
 	if ((command = pickItem(colours->flat ? &menuMonoMenu : &menuMenu, 0)) != 0)
 		(*command)();
-	workingPalette[KIND_MENU] = *colours;
+	workingPalette[SET_MENU] = *colours;
 	closeMenuExample();
 	return 0;
 }
@@ -1167,7 +1167,7 @@ int far customizeScreen(void)
 	showScreenExample();
 	if ((command = pickItem(colours->flat ? &screenMonoMenu : &screenMenu, 0)) != 0)
 		(*command)();
-	workingPalette[KIND_SCREEN] = *colours;
+	workingPalette[SET_SCREEN] = *colours;
 	closeFrameExample();
 	redrawMenus();
 	return 0;

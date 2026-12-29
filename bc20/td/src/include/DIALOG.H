@@ -1,12 +1,12 @@
-/* DIALOG.H: dialog boxes (DIALOG.C, ovr117) */
+/* DIALOG.H: dialog boxes (DIALOG.C) */
 #ifndef DIALOG_H
 #define DIALOG_H
 
 #include "LISTPANE.H"
 #include "MOUSE.H"
 
-/* ---- dialog boxes (ovr117). A dialog is a table of items. The handler is called for all that happens, with the number
-   of the item it happens to, from 0 on, or -1 */
+/* ---- A dialog is a table of items. Its handler is called for all that happens, with the number of the item it happens to, from 0 on,
+   or NO_ITEM. The items are filled in when it gets DE_PREPARE, and their values are read when it gets DE_DONE */
 struct dialog;
 
 /* what an input line or a list has while the dialog is open; the item's text points to it then */
@@ -46,8 +46,10 @@ typedef struct {
 		} choice;
 	} of;
 	int help;			/* number of the help text */
-	int line;			/* number of the text in the last line of the screen */
+	int line;			/* number of the text in the last line of the screen: HT_ */
 } dialogItem;
+#define HELP_OK		33		/* help texts: of the buttons OK ... */
+#define HELP_CANCEL	34		/* ... and Cancel */
 #define STATEOF(item)	((itemState *)(item)->text)
 
 #define DI_END		0		/* the last one */
@@ -84,14 +86,14 @@ typedef struct {
 /* a list with DC_LIST has the address of the variable with the list where an input line has its first text */
 #define LISTOF(item)	((list **)(item)->of.input.initial)
 #define DC_LIST		0x80		/* item.of.choice.flags: the lines are a list; else SOURCE has functions */
-#define DC_KEYS		0x7F		/* what letters do: 0 nothing, 1 find a line in sorted ones, 2 find a line */
+#define DC_KEYS		0x7F		/* what letters do: FIND_ */
 
 typedef struct dialog {
 	place at;
 	place size;
 	unsigned atCursor : 1;		/* AT is counted from the cursor; else 0, 0 is the middle */
 	unsigned open : 1;
-	unsigned marked : 1;		/* set in a few dialogs; nothing reads it */
+	unsigned marked : 1;		/* set in a few dialogs, but nothing reads it */
 	char first;			/* the item that is current at the start */
 	char far *title;
 	dialogItem *items;
@@ -111,34 +113,33 @@ typedef int (far *dialogHandler)(dialog *d, int item, int event, void *context, 
 #define DE_ENTERED	9		/* ITEM is now the current one */
 #define NO_ITEM		(-1)
 
-/* the names of ovr117's functions are mine, and fit the order of its stubs */
-int far runDialogBox(dialog *d, dialogHandler handler, void *context);	/* ovr117_1FF7: 0 when Esc closed it */
-void far setInputString(dialog *d, int item, char *text, int flags);	/* ovr117_3417: of an input line; copies TEXT. With
+int far runDialogBox(dialog *d, dialogHandler handler, void *context);	/* 0 when Esc closed it */
+void far setInputString(dialog *d, int item, char *text, int flags);	/* of an input line; copies TEXT. With
 									   KEEP_TEXT it goes to the history, and TEXT is not copied */
 #define KEEP_TEXT	(-1)
-void far switchBoxOn(dialog *d, int item, int on);			/* ovr117_2F80 */
-int far isChecked(dialog *d, int item);					/* ovr117_3044 */
-char * far itemText(dialog *d, int item);				/* ovr117_30F3: what was typed, or the selected line of a
+void far switchBoxOn(dialog *d, int item, int on);
+int far isChecked(dialog *d, int item);
+char * far itemText(dialog *d, int item);				/* what was typed, or the selected line of a
 									   list. It is a new block */
-void far changeList(dialog *d, int item);				/* ovr117_31D0: the variable of a list has another list now */
-int far chosenNumber(dialog *d, int item);				/* ovr117_30C3: of the selected line, from 1 on; 0 if none */
-void far resetChoice(dialog *d, int item);				/* ovr117_345A: no line of a list is selected */
-void far refreshItem(dialog *d, int item);				/* ovr117_323A: draw it again, after a change */
+void far changeList(dialog *d, int item);				/* the variable of a list has another list now */
+int far chosenNumber(dialog *d, int item);				/* of the selected line, from 1 on; 0 if none */
+void far resetChoice(dialog *d, int item);				/* no line of a list is selected */
+void far refreshItem(dialog *d, int item);				/* draw it again, after a change */
 
 /* refreshItem() does more than draw: the item can be reached again, after setItemOff() or hideTheItem() */
-void far setItemString(dialog *d, int item, char *format, ...);	/* 3178: the text of any item but a list or an input line */
-void far enterNumber(dialog *d, int item, int n);		/* 300C: into an input line */
-int far inputNumber(dialog *d, int item);			/* 306D: from an input line; -1 when it does not fit an int */
-void far rememberInput(dialog *d, int item, char *text, int flags);	/* 3438: as setInputString(), but with KEEP_TEXT the text
+void far setItemString(dialog *d, int item, char *format, ...);	/* the text of any item but a list or an input line */
+void far enterNumber(dialog *d, int item, int n);		/* into an input line */
+int far inputNumber(dialog *d, int item);			/* from an input line; -1 when it does not fit an int */
+void far rememberInput(dialog *d, int item, char *text, int flags);	/* as setInputString(), but with KEEP_TEXT the text
 									   becomes the newest line of the history in any case */
-void far selectRadioButton(dialog *d, int first, int which);	/* 2FB0: of the group that begins with FIRST; from 0 on */
-int far whichIsOn(dialog *d, int first);			/* 314B */
-void far setItemOff(dialog *d, int item);			/* 328E: it cannot be reached */
-void far hideTheItem(dialog *d, int item);			/* 3272: and does not show either */
+void far selectRadioButton(dialog *d, int first, int which);	/* of the group that begins with FIRST; from 0 on */
+int far whichIsOn(dialog *d, int first);
+void far setItemOff(dialog *d, int item);			/* it cannot be reached */
+void far hideTheItem(dialog *d, int item);			/* and does not show either */
 #ifdef INSTALLER
 void far redrawLetters(int unused);
 #else
-void far redrawLetters(void);					/* 3493: from the next key on, the letters that select items show */
+void far redrawLetters(void);					/* from the next key on, the letters that select items show */
 #endif
 /* what happens to a pane of a dialog */
 typedef struct {
@@ -147,11 +148,14 @@ typedef struct {
 	void *context;
 	dialogHandler handler;
 } idleState;
-void far paneAreas(window *w, rectangle *vertical, rectangle *horizontal, idleState *s);	/* 34A5: as barAreas(), for the
-									   current item; the mouse (seg019) calls it */
-extern char dialogDepth;		/* 95B0h: not 0 while a dialog is open */
-extern unsigned char historyLength;			/* 2D27h: lines that a history keeps */
+void far paneAreas(window *w, rectangle *vertical, rectangle *horizontal, idleState *s);	/* as barAreas(), for the
+									   current item; MOUSE.C calls it */
+extern char dialogState;		/* DIALOG_ */
+#define DIALOG_NONE	0
+#define DIALOG_OPEN	1
+#define DIALOG_HISTORY	2		/* and the open history of an input line is being drawn: only the text of its lines is coloured */
+extern unsigned char historyLength;	/* lines that a history keeps */
 
-#define GO_TO(item)	((item) + 1)
+#define GO_TO(item)	((item) + 1)	/* an answer to DE_DONE */
 
 #endif

@@ -2,24 +2,21 @@
 /* tprof: ovr107 */
 /* tdw: seg021_1008 */
 /* opts: -mm -O -d -Y -Z */
-/* LISTPANE.C: panes that show a list of lines, one of which is selected */
+/* LISTPANE.C: panes that show a list of lines, one of which is selected. The user moves the selection with the arrows and the mouse,
+   shifts long lines to the side, uses the scroll bars, and finds a line by typing how it begins. The lists of dialogs and the
+   history of an input line are such panes, too */
 #include "DIALOG.H"
 #include "FILEVIEW.H"
 
 #define abs(x)		__abs__(x)
 
 #define ROOM		82		/* for the text of a line */
-#define CASE_BIT	0x20		/* between a capital and its small letter */
+#define CASE_BIT	0x20		/* the difference between a capital and its small letter */
 
 /* an attribute of the window's colours by its place in the set, where the place depends on something */
 #define C_TEXT		1
 #define C_LIST		16		/* text of a list in a dialog */
-#define inDialog(w)	(dialogDepth != 0 && (w)->kind == W_NONE)
-
-/* how letters find a line */
-#define FIND_NOTHING	0
-#define FIND_SORTED	1
-#define FIND_ANY	2
+#define inDialog(w)	(dialogState != 0 && (w)->kind == W_NONE)
 
 static char forInput;			/* keyForHistory() is at work: Home, End, and the like belong to the text */
 
@@ -181,7 +178,7 @@ static void near pascal showSome(register window *w, register listPane *l, int w
 				hideCursor();
 			else
 				showCursor();
-			if (dialogDepth == 2) {
+			if (dialogState == DIALOG_HISTORY) {
 				char *text;
 				rectangle r;
 
@@ -233,11 +230,14 @@ static void near pascal scrollList(register window *w, register listPane *l, int
 		drawLine(w, l, moved < 0 ? 0 : insideHeight(w) - 1, count);
 		showLines(w);
 	}
-	if ((moved != 0 || redrawn != 0) && (dialogDepth == 0 || w->kind != W_NONE))
+	if ((moved != 0 || redrawn != 0) && (dialogState == 0 || w->kind != W_NONE))
 		markLine(w, PM_SHOW);
 }
 
-/* does what KEY says; gives back 0 when it is no key for a list. FIND is FIND_ */
+/* does what KEY says; gives back 0 when it is no key for a list. FIND is FIND_. With it the line goes to the first one that begins with
+   what was typed and KEY, as a letter of either case; "typed" counts how much that is, until another key makes it 0.
+   bug (read, not run): without memory for the copy of the selected line, the letters are written into the line itself, which is then
+   given back as if it were the copy */
 static int near pascal useKey(register window *w, register listPane *l, int key, char find)
 {
 	int height;
@@ -375,7 +375,7 @@ static int near pascal useKey(register window *w, register listPane *l, int key,
 		default:
 			forget = 0;
 			result = 0;
-			if ((key & 0xFF00) != 0x100) {
+			if (HAS_CHARACTER(key)) {
 				key &= 0xFF;
 				if (find && key > ' ' && key <= '~' && (wanted = selectedItem(l)) != 0) {
 					char *copy;
@@ -461,6 +461,7 @@ static int near pascal useKey(register window *w, register listPane *l, int key,
 	return result;
 }
 
+/* ---- the key functions of panes */
 int far pascal findSortedLine(window *w, register listPane *l, register int key)
 {
 	return useKey(w, l, key, FIND_SORTED);
@@ -476,6 +477,7 @@ int far pascal findAnyLine(window *w, register listPane *l, register int key)
 	return useKey(w, l, key, FIND_ANY);
 }
 
+/* the keys that belong to the text of the input line give back 0 */
 int far pascal keyForHistory(window *w, listPane *l, register int key)
 {
 	register int result;
@@ -492,7 +494,8 @@ void far pascal highlightALine(register listPane *l, register int line)
 	l->top = 0;
 }
 
-/* shows the selected line, hides it, or uses the scroll bars. The answer is not 0 when WHAT was for this pane */
+/* the mark function of these panes: draws the scroll bars, or does what the mouse wants of them, again and again while its button is
+   down. WHAT is BA_, or PM_LINE and more to go to a place. The answer is not 0 when it was for this pane. CURSOR is as in showSome() */
 int far pascal markCurrentItem(window *w, register listPane *l, register int what, int cursor)
 {
 	if (l != 0) {
@@ -530,12 +533,12 @@ int far pascal markCurrentItem(window *w, register listPane *l, register int wha
 				horizontal = 0;
 			clamp(&horizontal, 1, barWidth);
 		}
-		if ((what & 0x3FFFU) > PM_LINE) {
+		if ((what & PM_VALUE_U) > PM_LINE) {
 			showSome(w, l, SL_PLAIN, cursor);
 			if (!(what & PM_SIDEWAYS))
 				l->line = l->top = (count - barHeight) * (what - PM_LINE - 1) / barHeight;
 			else {
-				int column = (what & 0x3FFFU) - PM_LINE;
+				int column = (what & PM_VALUE_U) - PM_LINE;
 
 				shift = (column - 1) * (LONGEST_LINE - width) / barWidth;
 			}
@@ -543,7 +546,7 @@ int far pascal markCurrentItem(window *w, register listPane *l, register int wha
 			if (!(what & PM_SIDEWAYS) && what != BA_DRAW && what != BA_BRING && vertical == -1)
 				return 0;
 again:
-			action = what & 0x3FFF;
+			action = what & PM_VALUE;
 			done = 0;
 			result = key = useBars(w, what, &at, &verticalBar, &horizontalBar, vertical, horizontal);
 			if (action != BA_DRAW && action != BA_BRING)
@@ -593,7 +596,7 @@ again:
 			top = l->top;
 			goto again;
 		}
-		if ((action = what & 0x3FFF) != BA_DRAW && action != BA_BRING)
+		if ((action = what & PM_VALUE) != BA_DRAW && action != BA_BRING)
 			showSome(w, l, SL_SELECTED, cursor);
 		return vertical == 0 && !(what & PM_SIDEWAYS) ? 1 : result;
 	}

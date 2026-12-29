@@ -323,7 +323,7 @@ char * far sortCallersText(void)
 static void near pascal showNewOrder(register window *w)
 {
 	listPaths(w);
-	if (menusOpen || dialogDepth) {
+	if (menusOpen || dialogState) {
 		changeOfKind(w, W_CALLERS);
 		updateScreen(0);
 	} else

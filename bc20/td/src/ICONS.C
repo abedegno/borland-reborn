@@ -1,22 +1,20 @@
 /* target: ovr088 */
 /* tprof: ovr135 */
 /* opts: -mm -O -d -Y -Z */
-/* ICONS.C: windows as icons, their names, and choosing one from the Window menu or a list. A window's number here
-   goes on after 9, for the windows that have none of their own */
+/* ICONS.C: makes windows icons and icons windows again, names the windows, and lets the user choose one from the Window menu or, when
+   there are more than nine, from the list "Window pick". There the numbers go on after 9, for the windows that have none */
 #include "COMMANDS.H"
 #include "ASK.H"
 #include "FILEWIN.H"
 #include "CPUWIN.H"
 #include "MODWIN.H"
 #include "TEXTS.H"
-#ifdef PROFILER
-
-#endif
 
 /* variables that the headers declare */
 char openingIcon;
 window *closedWindow;
 
+/* what a window is called as an icon and in the lists */
 struct kind {
 	char kind;
 	char *name;
@@ -54,7 +52,7 @@ struct kind {
 	0, 0
 };
 
-char drawnLine[81];
+char drawnLine[81];			/* what numberedName() has made */
 
 /* what to do when there is no memory for a new window's data; the result is for the caller to pass on */
 int far pascal noRoomForWindow(register void *block)
@@ -70,7 +68,7 @@ int far pascal noRoomForWindow(register void *block)
 #define KIND_REGISTER	register
 #endif
 
-/* the name of an icon: the kind, and which module, file or address it shows; 0 for a window without kind */
+/* put the name of W into TO: the kind, and which module, file or address it shows; 0 for a window without kind */
 int far kindName(KIND_REGISTER window *w, register char *to)
 {
 	struct kind *k;
@@ -105,7 +103,7 @@ char * far numberedName(int n)
 	register char *p = drawnLine;
 	register window *w;
 
-	if (n <= 9) {
+	if (n <= ALT_WINDOWS) {
 		n = windowNumber(w = nthNumberSlot(n - 1));
 		*p++ = n + '0';
 		*p++ = ' ';
@@ -117,24 +115,26 @@ char * far numberedName(int n)
 	return 0;
 }
 
-#define OPENWINDOWS	(listCount(windows) - (closedWindow ? 1 : 0))
+/* the one that is kept for "undo close" is in the list, too */
+#define OPEN_WINDOWS	(listCount(windows) - (closedWindow ? 1 : 0))
 
 int far countOpen(void)
 {
-	return OPENWINDOWS;
+	return OPEN_WINDOWS;
 }
 
+/* the window in line N of the list or of the menu */
 window * far pascal findNumber(register int n)
 {
-	return n <= 9 ? nthNumberSlot(n - 1) : nthBeyondNine(n);
+	return n <= ALT_WINDOWS ? nthNumberSlot(n - 1) : nthBeyondNine(n);
 }
 
-/* a key in the list of windows: a digit goes to the window, Del closes it */
+/* the keys that the list of windows does not know: a digit chooses the window with that number, Del closes the selected one */
 int far windowPickKey(register listPane *l, int key)
 {
 	window *w;
 
-	if ((key & 0xFF00) != 0x100 && isDigit(key & 0xFF)) {
+	if (HAS_CHARACTER(key) && isDigit(key & 0xFF)) {
 		if ((w = numberedWindow((key & 0xFF) - '1')) != 0) {
 			register int n;
 
@@ -162,15 +162,19 @@ window * far pickWindow(void)
 	register int n;
 
 	if (listCount(windows) > (closedWindow ? 1 : 0)
-	&& (n = pickFromList(&listTitles[PICK_A_WINDOW], (char * (far *)(int, void far *))numberedName, 0L, (int (far *)(void far *))countOpen, windowPickKey, 0L, 0)) != 0)
+	&& (n = pickFromList(&listTitles[PICK_A_WINDOW], (lineText)numberedName, 0L, (lineCounter)countOpen, windowPickKey, 0L,
+			FIND_NOTHING)) != 0)
 		return findNumber(n);
 	return 0;
 }
 
+/* the places of the icons; a long name makes one wider than its place */
 #define ICON_WIDTH	15
 #define ICON_HEIGHT	3
+#define LEAST_NAME	12
 
-/* make W an icon, at the first free place from the right end of the last line up; or make it a window again */
+/* make W an icon, or an icon a window again. The places for icons begin at the lower right corner and go up; the next column is to the
+   left. An icon goes to the first place where none is, and behind all windows */
 void far toggleIcon(register window *w)
 {
 	rectangle frame, screen;
@@ -194,7 +198,7 @@ void far toggleIcon(register window *w)
 			for (n = 0; ; n++) {
 				frame.left = screen.right - (n / column + 1) * ICON_WIDTH;
 				frame.top = screen.bottom - (n % column + 1) * ICON_HEIGHT;
-				frame.right = frame.left + larger(12, strlen(title) + 1);
+				frame.right = frame.left + larger(LEAST_NAME, strlen(title) + 1);
 				frame.bottom = frame.top + 2;
 				if ((other = windowAtPlace((place *)&frame)) == 0 || !(other->flags & WF_ICON))
 					break;
@@ -223,7 +227,7 @@ void far toggleIcon(register window *w)
 	}
 }
 
-/* W is never to be zoomed */
+/* W is never to be zoomed: its frame gets no symbol for it, and F5 does nothing */
 void far noZoom(register window *w)
 {
 	if (w)
@@ -236,17 +240,17 @@ void far noZoom(register window *w)
 #define FIXED_ITEMS	9		/* the commands before the windows in the menu */
 #endif
 
-/* put the first nine windows into the Window menu, and "Window pick..." when there are more */
+/* put the first nine windows into the Window menu, behind its commands, and "Window pick..." when there are more */
 void far addWindows(register menuItem *items)
 {
 	int count;
 	register int n;
 
-	count = OPENWINDOWS;
+	count = OPEN_WINDOWS;
 	items += FIXED_ITEMS;
 	if (windowMenu->selected > count + FIXED_ITEMS)
 		windowMenu->selected = count + FIXED_ITEMS;
-	for (n = 1; n <= 9; n++, items++) {
+	for (n = 1; n <= ALT_WINDOWS; n++, items++) {
 		if (items->text) {
 			dispose(items->text);
 			items->text = 0;
@@ -257,12 +261,13 @@ void far addWindows(register menuItem *items)
 			items->key = *items->text;
 		}
 	}
-	if (count > 9)
+	if (count > ALT_WINDOWS)
 		items->text = "Window pick...";
 	else
 		items->text = 0;
 }
 
+/* the commands of the windows in the menu */
 void far bringWindow1(void)
 {
 	bringToFront(findNumber(1));

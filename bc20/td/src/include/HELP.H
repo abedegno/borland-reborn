@@ -1,4 +1,4 @@
-/* HELP.H: the help (HELP.C, ovr156) */
+/* HELP.H: the help (HELP.C) */
 #ifndef HELP_H
 #define HELP_H
 
@@ -9,10 +9,10 @@ void far pascal showHelp(int back);		/* on helpId, or with BACK the text that sh
 int far previousHelpTopic(void);		/* the commands of the Help menu */
 int far helpOnHelp(void);
 int far helpIndexPage(void);
-extern int far topicLengths[];			/* 8B2Ch: the help file's table, see HELP.C */
+extern int far topicLengths[];			/* the help file's table, see HELP.C */
 #define HELP_TOPICS	646
 
-extern char helpActive;					/* 9DA3h */
+extern char helpActive;
 extern readFile *helpFile;
 extern unsigned subjectCount;
 extern char helpLoaded;

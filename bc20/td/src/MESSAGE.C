@@ -2,7 +2,8 @@
 /* tprof: ovr121 */
 /* tdw: seg031_0EE6 */
 /* opts: -mm -O -d -Y -Z */
-/* MESSAGE.C: message boxes: errors, and questions that a key answers */
+/* MESSAGE.C: message boxes: errors, which the user acknowledges with OK, and questions that a key answers. All are dialogs with a
+   line of text and one button or two */
 #include <stdarg.h>
 #ifdef INSTALLER
 #define NEAR_MESSAGES
@@ -15,6 +16,14 @@
 
 /* variables that the headers declare */
 char waitsForAnswer, boxShows, menuHasNext;
+
+#define TEXT_ROOM	132			/* for a message with its arguments */
+#define LEAST_WIDTH	24
+
+/* the items of the dialogs */
+#define TEXT_ITEM	0
+#define MAIN_BUTTON	1
+#define HELP_BUTTON	2
 
 typedef struct {
 	char *text;
@@ -50,6 +59,8 @@ dialogItem plainItems[] = {
 	{ DI_END }
 };
 
+/* the handler of all three: puts the text in and the buttons in the middle; and when a key is the answer, it is kept, and the dialog
+   ends */
 int far messageEvent(dialog *d, int item, int event, register messageText *m, int key)
 {
 #ifndef INSTALLER
@@ -60,8 +71,8 @@ int far messageEvent(dialog *d, int item, int event, register messageText *m, in
 
 	switch (event) {
 	case DE_PREPARE:
-		i = &d->items[1];
-		width = d->size.column = larger(strlen(m->text) + 4, 24);
+		i = &d->items[MAIN_BUTTON];
+		width = d->size.column = larger(strlen(m->text) + 4, LEAST_WIDTH);
 		i->help = m->help;
 #ifndef INSTALLER
 		if (waitsForAnswer || m->help == 0)
@@ -70,15 +81,15 @@ int far messageEvent(dialog *d, int item, int event, register messageText *m, in
 #ifndef INSTALLER
 		else {
 			i->at.column = width / 2 - strlen(i->text) - 5;
-			i = &d->items[2];
+			i = &d->items[HELP_BUTTON];
 			i->help = m->help;
 			i->at.column = width / 2 + 4;
 		}
 #endif
-		d->items[0].text = m->text;
+		d->items[TEXT_ITEM].text = m->text;
 		break;
 	case DE_KEY:
-		if (waitsForAnswer && key != K_ESC && !(key & K_MOUSE) && key != K_NONE && key != 0x4000 && key != 0x4001) {
+		if (waitsForAnswer && key != K_ESC && !(key & K_MOUSE) && key != K_NONE && key != K_CLICK && key != K_RIGHT_CLICK) {
 			m->key = key;
 			return 1;
 		}
@@ -86,11 +97,13 @@ int far messageEvent(dialog *d, int item, int event, register messageText *m, in
 	return 0;
 }
 
+/* M is a format for vsprintf(). bug (read, not run): the text of a file name or an expression that is longer than TEXT_ROOM is written over the
+   stack (read) */
 static void near pascal showBox(message far *m, register int beep, register va_list arguments)
 {
 	messageText t;
 	char oldBox, oldAsks;
-	char text[132];
+	char text[TEXT_ROOM];
 
 	oldBox = boxShows;
 	oldAsks = waitsForAnswer;
@@ -109,6 +122,7 @@ static void near pascal showBox(message far *m, register int beep, register va_l
 	waitsForAnswer = oldAsks;
 }
 
+/* the box, with a beep, until the user closes it */
 void far showMessage(message far *m, ...)
 {
 	register va_list arguments;
@@ -125,12 +139,13 @@ void far showWithoutBeep(message far *m, ...)
 	showBox(m, 0, arguments);
 }
 
+/* the box stays until a key is pressed, which is the answer; 0 for Esc and the button */
 int far askForKey(message far *m, ...)
 {
 	register va_list arguments;
 	messageText t;
 	char oldBox;
-	char text[132];
+	char text[TEXT_ROOM];
 
 	oldBox = boxShows;
 	va_start(arguments, m);
@@ -147,7 +162,7 @@ int far askForKey(message far *m, ...)
 	return t.key;
 }
 
-/* the message gets the help text HELP for good */
+/* "Value must be between ...". The message gets the help text HELP for good */
 void far pascal outOfRange(int least, register int most, register int help)
 {
 	messages[VALUE_RANGE].help = help;

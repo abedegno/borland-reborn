@@ -10,22 +10,22 @@
 extern message messages[];		/* the table of TDINST and TFINST, in ../../tdinst/src/INSTTEXT.C, with numbers of its own */
 #define VALUE_RANGE		1
 #else
-/* bug: in the installers this is their table, too, but COVERED.C and SCREENS.C use it with the numbers below. It has only 16
+/* bug (read, not run): in the installers this is their table, too, but COVERED.C and SCREENS.C use it with the numbers below. It has only 16
    messages, so NOT_ENOUGH_MEMORY and MODE_SWITCHED point into the texts behind it (read) */
-extern message far messages[];		/* seg348 */
+extern message far messages[];
 #define VALUE_RANGE		32
 #endif
-extern message far errors[];		/* seg303 */
-extern message far headings[];				/* seg304 */
-extern message far listTitles[];	/* seg349 */
+extern message far errors[];
+extern message far headings[];
+extern message far listTitles[];
 
-/* ---- MESSAGE.C (ovr170) and QUESTION.C (ovr171). FORMAT and what follows are as for printf() */
+/* ---- MESSAGE.C and QUESTION.C. FORMAT and what follows are as for printf() */
 int far askForKey(message far *m, ...);		/* shows it until a key is pressed; the key, or 0 for Esc and buttons */
 void far pascal outOfRange(int least, int most, int help);	/* "Value must be between %d and %d" */
 void far showWithoutBeep(message far *m, ...);
 int far askQuestion(message far *m, ...);	/* 1 for Yes */
-void far showMessage(message far *m, ...);	/* ovr170_019A */
-extern char waitsForAnswer;					/* 9DD0h: the message box waits for a key */
+void far showMessage(message far *m, ...);
+extern char waitsForAnswer;					/* the message box waits for a key */
 extern char errorBoxRuns;
 extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define BOX_PROMPT	1		/* inferred */
@@ -78,6 +78,7 @@ extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 
 /* ---- numbers in listTitles */
 #define PICK_A_WINDOW	5
+#define PICK_NAME	7		/* a name that completes what was typed */
 #define PICK_MEMBER	8
 
 #endif

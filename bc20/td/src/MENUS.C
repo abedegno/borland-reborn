@@ -1,7 +1,9 @@
 /* target: ovr076 */
 /* tprof: ovr116 */
 /* opts: -mm -O -d -Y -Z */
-/* MENUS.C: shows the menu line, the menus that hang from it and the local menus, lets the user pick a command, and runs it */
+/* MENUS.C: shows the menu line, the menus that hang from it and the local menus, lets the user pick a command with the keys or the
+   mouse, and runs it. pickItem() does it for one menu, and calls itself for the menus that open from it. What another place wants of the
+   menus, such as F10, waits in "requests" until the main loop or the open menu looks */
 #include "MESSAGES.H"
 #include "MOUSE.H"
 #include "HINTTEXT.H"
@@ -9,7 +11,7 @@
 
 struct hints menuHints = { itemKeys, altKeys, menuCtrlHints, 0 };
 struct hints noHints = { 0, 0, 0, 0 };	/* while a box with an error shows */
-windowType menuType = { 0, 6, WB_NONE };
+windowType menuType = { 0, SET_MENU, WB_NONE };
 char ctrlKey[] = "Ctrl: A";
 #define LETTER		6		/* where the letter is in it */
 
@@ -20,7 +22,7 @@ char menusOpen;
 #ifdef INSTALLER
 #define MAX_OPEN	10
 #endif
-char unreferencedInMenus;			/* 807Fh: nothing refers to it, but there must have been a variable here, as at 8083h */
+char unreferencedInMenus;			/* nothing refers to it, but there was a variable of one byte here, as before menuWindow */
 #ifdef INSTALLER
 window *openWindows[MAX_OPEN];		/* the menus on the screen, the last one on top */
 int depthTotal;				/* how many */
@@ -31,7 +33,7 @@ unsigned char requests;			/* MR_ */
 #define MR_BAR		2		/* go to the menu line */
 #define MR_LOCAL	4		/* open the local menu */
 unsigned char wantedItem;
-char unused1;
+char spareInMenuCode;			/* nothing refers to this one either */
 window *menuWindow;
 int textShown;				/* HT_ */
 window *worksOn;			/* the window that the next command gets, if not the current one */
@@ -59,7 +61,7 @@ hint * far menuCtrlHints(void)
 #define TEE_LEFT	0xC3		/* the ends of a line between items */
 #define TEE_RIGHT	0xB4
 
-/* draws M into menuWindow. GAP: from one item to the next. Gives the column (or the row) of the selected item, or -1 */
+/* draw M into the image of menuWindow. GAP: from one item to the next. Gives the column (or the row) of the selected item, or -1 */
 static int near pascal drawMenu(menu *m, char gap)
 {
 	rectangle letterAt;
@@ -127,7 +129,7 @@ static int near pascal drawMenu(menu *m, char gap)
 			if (item->flags & MF_ARROW) {
 				end = at;
 				end.column = width + end.column - 4;
-				putText(menuWindow, &end, "\x10");
+				putText(menuWindow, &end, "\x10");		/* a triangle that points to the right */
 			}
 			if ((letter = strchr(item->text, item->key)) != 0) {
 				FIRST(&letterAt) = WHOLE(at) + FIRST(&menuWindow->frame);
@@ -156,6 +158,7 @@ static int near pascal drawMenu(menu *m, char gap)
 	return shown;
 }
 
+/* select the item before, or the last one after the first; those that are disabled are passed over */
 int far pascal previousItem(menu *m)
 {
 	register int n;
@@ -189,9 +192,9 @@ int far pascal nextItem(register menu *m)
 	return m->selected;
 }
 
-#define LEAST_GAP	3
+#define MOST_GAP	3
 
-/* the blanks between the items of a menu line of WIDTH columns */
+/* the blanks between the items of a menu line of WIDTH columns: what is left is shared out, but no more than MOST_GAP each */
 int far pascal itemSpacing(menu *m, int width)
 {
 	int used;
@@ -206,9 +209,10 @@ int far pascal itemSpacing(menu *m, int width)
 			break;
 		used += length;
 	}
-	return smaller((count + width - used) / count, LEAST_GAP);
+	return smaller((count + width - used) / count, MOST_GAP);
 }
 
+/* ---- what is wanted of the menus */
 int far menuPressed(void)
 {
 	return requests & (MR_NUMBERED | MR_BAR);
@@ -314,7 +318,7 @@ menuCommand far pickItem(register menu *m, rectangle *line)
 		}
 		if (arrows)
 			size.column++;
-		LAST(&frame) = FIRST(&frame) + WHOLE(size) + 0x101;
+		LAST(&frame) = FIRST(&frame) + WHOLE(size) + FRAME_EDGE;
 		frame.right = frame.right + 2;
 		keepInside(&frame);
 	}
@@ -576,7 +580,7 @@ again:
 			goto again;
 		default:
 			i = -1;
-			if ((key & 0xFF00) != 0x100) {
+			if (HAS_CHARACTER(key)) {
 				key &= 0xFF;
 				key = upperCase(key);
 				for (i = 0; m->items[i].text; i++)
@@ -691,7 +695,7 @@ again:
 				command = (menuCommand)onlyClose;
 				goto close;
 			} else {
-				if (m == menuBar && !paneMenuAsked())	/* never true here, but the original has it, too */
+				if (m == menuBar && !paneMenuAsked())	/* never true here: M is not menuBar */
 					goto again;
 				if (m->level == ML_PULLED && requests == MR_NUMBERED) {
 					openTheNext = 0;
@@ -708,6 +712,7 @@ again:
 	}
 }
 
+/* ---- what the next look at the menus will find: nothing, F10, or Alt-F10 */
 void far closeMenu(void)
 {
 	requests = 0;
@@ -725,6 +730,7 @@ void far openPopup(void)
 	openTheNext = 0;
 }
 
+/* show M at the cursor and run the command that is chosen; its answer, or 0. Without a menu, nothing is wanted any more */
 int far pascal runMenu(register menu *m)
 {
 	menuCommand command;
@@ -740,7 +746,7 @@ int far pascal runMenu(register menu *m)
 	return answer;
 }
 
-/* the command gets the cursor where it was in the menu. When it neither shows nor moves it, the cursor goes back */
+/* run COMMAND, or nothing with 0, for the window worksOn or else the current one. It gets the cursor where it was in the menu. When it neither shows nor moves it, the cursor goes back */
 int far pascal runCommand(menuCommand command)
 {
 #ifdef INSTALLER
@@ -779,8 +785,11 @@ int far pascal runCommand(menuCommand command)
 	return answer;
 }
 
-#define LETTER_HINTS	12
+#define LETTER_HINTS	12			/* as many as commandHints[] has room for */
+#define CTRL(letter)	((letter) - '@')	/* the key with Ctrl */
 
+/* the hints while Ctrl is down: the letters of the current pane's local menu, each with the first word of its item; when Ctrl and a
+   letter are other keys (ctrlShortcuts 0), the ones that work everywhere */
 hint * far ctrlHints(void)
 {
 	window *w;
@@ -814,7 +823,7 @@ hint * far ctrlHints(void)
 				*to = 0;
 				commandHints[i].key = copyText(key);
 				commandHints[i].text = copyText(text);
-				commandHints[i].code = ctrlKey[LETTER] - '@';
+				commandHints[i].code = CTRL(ctrlKey[LETTER]);
 			}
 			return commandHints;
 		}

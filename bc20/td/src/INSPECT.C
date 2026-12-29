@@ -1,4 +1,5 @@
 /* target: ovr182 */
+/* tdw: seg020_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr183 */
 /* INSPECT.C: Inspector windows, which show a value and its parts: one on each line, and the type of the selected one at
@@ -75,8 +76,15 @@ int rangeStart;
 /* the panes are set whenever it is known what a window will show */
 #define SET_PANES(w, function)	((w)->arrange = (w)->type->arrange = (function))
 typedef void (far *arranger)(window *w);
-/* match: the original reads both addresses from memory, a pair for each of the three functions that choose between them */
-#define LAYOUTS		static arranger parts = placeWithType, value = arrangeSimpleValue	/* when no methods show */
+/* the panes when no methods show */
+#ifdef TDW
+#define LAYOUTS
+#define LAYOUT(kind)	((kind) ? placeWithType : arrangeSimpleValue)
+#else
+/* match: Turbo Debugger reads both addresses from memory, a pair for each of the three functions that choose between them */
+#define LAYOUTS		static arranger parts = placeWithType, value = arrangeSimpleValue;
+#define LAYOUT(kind)	((kind) ? parts : value)
+#endif
 
 int far changeRange(window *w);
 int far changePart(window *w);
@@ -158,665 +166,10 @@ paneType typeBelowMethods = { showPartType, 0, 0, 0, 0, TYPE_HELP };
 place leastInspector = { 30, 2 };
 windowType inspectorWindow = { &leastInspector, 3, WB_SINGLE, 0, closeInspectorData, W_INSPECTOR, sizeof(inspector), INSPECTOR_HELP };
 
-/* type and place of what the selected line shows. Gives an AT_, but AT_CONSTANT for AT_MEMORY, too; 0 when it has no place */
-int far pascal findSelectedPartValue(window *w, register address *at, register int *type, unsigned *mask)
-{
-	char where;
-	classMember *m;
-	int bits;
-	int pane;
-	int line;
-	int target;
-	int flags;
-	register inspector *i = w->data;
-
-	where = i->where;
-	*type = i->type;
-	*at = i->at;
-	if (i->where == AT_BITS)
-		*mask = i->mask;
-	else {
-		pane = w->entered;
-		target = 0;
-		line = pane == METHODS_PANE ? i->methodLines->line + 1 : i->parts->line;
-		if ((i->kind == IK_TO_STRUCT || i->kind == IK_TO_CLASS) && line != 1)
-			target = *type = partOf(at, *type, 2, 0, &where, mask);
-		else {
-			if (where == AT_CONSTANT && (classOfType(*type) != TC_POINTER || line == 1))
-				return 0;
-			if (i->first && line != 1)
-				target = findTarget(*type, at, i->where == AT_REGISTER ? 1 : 0);
-		}
-		at->offset += i->castOffset + (target ? i->first * typeSize(target) : 0);
-		if (pane == METHODS_PANE || i->members && line > 1) {
-			*mask = 0;
-			if ((m = listItem(pane == METHODS_PANE ? i->methods : i->members, line - 1)) != 0) {
-				*type = typeAndBitsOf(m->number, &bits);
-				*at = m->at;
-				if (i->members && mask) {
-					flags = memberAt(m->number)->bits;
-					*mask = 0;
-					if (!(flags & IS_FLAGGED))
-						if ((flags = flags & WIDTH_MASK) != 0)
-							bitFieldMask(flags, m->bit, mask);
-				}
-			} else
-				return 0;
-		} else
-			*type = partOf(at, *type, line, 0, &where, mask);
-	}
-	return where == AT_MEMORY ? 1 : where;
-}
-
-static int near pascal placeOfInspector(register window *w, register address *to)
-{
-	*to = ((inspector *)w->data)->context;
-	return 1;
-}
-
-/* the place in the program that the current window shows, in which names are looked up; 0 when it has none: then the place
-   where the program stands */
-int far pascal scopeOfNames(register address *to)
-{
-	window *w;
-	register int found = 0;
-
-	w = frontWindow;
-	*to = programAt;
-	if (w)
-		switch (frontWindow->kind) {
-		case W_CPU:
-			found = instructionAddress(frontWindow, to);
-			codeToStubSegment(to);
-			break;
-		case W_MODULE:
-			if ((found = codeAtCursor(frontWindow, to)) == 0)
-				to->offset = to->segment = 0;
-			break;
-		case W_INSPECTOR:
-			found = placeOfInspector(frontWindow, to);
-			break;
-		case W_VARIABLES:
-			found = scopeOfVariablesWindow(frontWindow, to);
-			break;
-		case W_STACK:
-			found = placeOfCall(frontWindow, to);
-			break;
-		case W_BREAKPOINTS:
-			found = addressOfCurrentEntry(frontWindow, to);
-			break;
-		}
-	return found;
-}
-
-/* asks for a new value of a variable. 0 when nothing was changed */
-int far pascal assignValueAt(address *at, register int type, char *title, int inRegister, unsigned mask)
-{
-	int length;
-	int changed = 0;
-	message prompt;
-	char text[80];
-	register char *answer;
-
-	if (isScalarType(type)) {
-		strcpy(text, "Enter new value for ");
-		length = strlen(text);
-		typeText(type, text + length, title, 81 - length - 3);
-		prompt.text = text;
-		prompt.help = VALUE_HELP;
-		if ((answer = askText(&prompt, &newHistory)) != 0) {
-			changed = assignValueRefresh(at, type, answer, inRegister, mask);
-			dispose(answer);
-		}
-	} else
-		showMessage(&errors[NOT_CHANGED]);
-	return changed;
-}
-
-int far pascal showInspectorWindow(address *at, int type, char *title, char where, char again, unsigned mask)
-{
-	int opened = 0;
-	int more = 0;			/* lines for the methods */
-	unsigned lines;
-	rectangle frame;
-	place size;
-	char kind;
-	int class;
-	char text[82];
-	LAYOUTS;
-	register window *w;
-	register inspector *i;
-
-	inspectorWindow.last.top = 0;
-	kind = classifyType(type, rangeCount, where);
-	lines = numberOfParts(type, at, rangeStart, rangeCount, where);
-	if (lines == 2 && kind == IK_POINTER)
-		more = 1;
-	if (hasClassMembers(kind, rangeCount) && methodsShow) {
-		inspectorWindow.arrange = addMethodsPanes;
-		leastInspector.row = 6;
-		more = countFunctions(type);
-		more += more ? 1 : 2;
-	} else {
-		if (hasClassMembers(kind, rangeCount))
-			partsPane.localMenu = &classMenu;
-		else
-			partsPane.localMenu = &valueMenu;
-		inspectorWindow.arrange = kind ? parts : value;
-		leastInspector.row = kind ? 4 : 2;
-	}
-	strcpy(text, "Inspecting ");
-	if (*title == '@') {
-		i = (inspector *)strlen(text);		/* match: the length is in the register of I, which has no value yet */
-		readableName(title, 0, 81 - (int)i, 0, text + (int)i, 0);
-	} else
-		strncat(text, title, 81 - strlen(text) - 1);
-	size.column = smaller(larger(strlen(text) + 16, 30), 79);
-	size.row = smaller(lines > 8 ? 10 : lines + more + (kind ? 3 : 1), 10);
-	placeAtCursor(&frame, &size);
-	frame.top++;
-	frame.bottom++;
-	if ((w = buildWindow(&frame, &inspectorWindow)) != 0) {
-		i = w->data;
-		scopeOfNames(&i->context);
-		i->kind = kind;
-		i->realType = i->type = type;
-		i->first = rangeStart;
-		i->count = rangeCount;
-		i->lineCount = lines;
-		i->again = again && title ? 1 : 0;
-		i->mask = mask;
-		i->at = *at;
-		i->inherited = 1;
-		i->where = where;
-		if (hasClassMembers(i->kind, i->count)) {
-			collectLists(i);
-			if (methodsShow)
-				i->typePane = 3;
-			else
-				i->typePane = 2;
-		} else
-			i->typePane = 2;
-		if (i->where == AT_CONSTANT)
-			if ((class = typeKind(i->type)) != TID_PSTR && class != TID_SET) {
-				i->constant = *(extended far *)POINTER(i->at);
-				POINTER(i->at) = &i->constant;
-			}
-		if (i->again && isOwnType(type)) {
-			i->ownTypes = newZeroed(OWN_SIZE(type));
-			movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
-		}
-		if ((i->parts = newFunctionPane((lineText)partLineAt, 0, (lineCounter)countPartLines, w)) == 0)
-			return noRoomForWindow(w);
-		if ((i->methodLines = newFunctionPane((lineText)methodsLineText, 0, (lineCounter)countMethods, w)) == 0)
-			return noRoomForWindow(w);
-		i->parts->top = i->parts->line = 1;
-		i->name = copyText(title ? title : noText);
-		redraw = 1;
-		setCurrentTitle(w, text);
-		addWindow(w);
-		changePane(w, PARTS_PANE);
-		opened = 1;
-	}
-	rangeStart = rangeCount = 0;
-	return opened;
-}
-
-/* the expression for the selected part, as the language writes it. CLASS is the TC_ of what the window shows */
-static void near pascal partName(window *w, register char *to, int class)
-{
-	int line;
-	int pane;
-	register inspector *i = w->data;
-
-	pane = w->entered;
-	line = pane == METHODS_PANE ? i->methodLines->line : i->parts->line - 1;
-	strncpy(to, i->name, 80);
-	if (line)
-		if (i->kind > IK_POINTER) {
-			address at;
-			int type;
-			classMember *m;
-			int bits;
-
-			at = i->at;
-			if (i->kind == IK_TO_STRUCT || i->kind == IK_TO_CLASS)
-				type = partOf(&at, i->type, i->first + 2, 0, &i->where, 0);
-			else
-				type = i->type;
-			if (i->kind > IK_TO_STRUCT) {
-				showInherited = i->inherited;
-				if (pane == METHODS_PANE) {
-					m = listItem(i->methods, line);
-					startClassPrefix(classByType(CLASS_OF(typeNumbered(typeAndBitsOf(m->number, &bits)))), to);
-					readableNameOfMemberInto(m->number, to + strlen(to));
-				} else {
-					m = listItem(i->members, line);
-					readableNameOfMemberInto(m->number, to);
-				}
-				showInherited = 1;
-			} else
-				putNameOfMember(typeNumbered(type), to, line);
-		} else if (class == TC_POINTER) {
-			int n;
-
-			n = i->first + line - 1;
-			if (language == LANGUAGE_PASCAL) {
-				if (n == 0)
-					sprintf(to, "%s^", i->name);
-				else
-					sprintf(to, "%s^[%d]", i->name, n);
-			} else if (language == LANGUAGE_ASM) {
-				if (n == 0)
-					sprintf(to, "[%s]", i->name);
-				else
-					sprintf(to, "[%s + %d]", i->name,
-						n * typeSize(findTarget(i->type, 0, i->where == AT_REGISTER ? 1 : 0)));
-			} else {
-				*to++ = '*';
-				if (n == 0)
-					strcpy(to, i->name);
-				else
-					sprintf(to, "(%s + %d)", i->name, n);
-			}
-		} else if (class == TC_ARRAY) {
-			typeRecord far *t;
-			char value[82];
-
-			t = typeNumbered(i->type);
-			strcpy(to, i->name);
-			to += strlen(to);
-			if (language == LANGUAGE_PASCAL && t->id != TID_PSTR)
-				elementBrackets(t, value, to, i->first, line + 1);
-			else
-				sprintf(to, "[%d]", i->first + line - 1);
-		}
-}
-
-int far changePart(register window *w)
-{
-	register inspector *i = w->data;
-	address at;
-	int type;
-	unsigned mask;
-	int changed = 0;
-	int where;
-	int saved;
-	char text[102];
-
-	if ((where = findSelectedPartValue(w, &at, &type, &mask)) != 0) {
-		saved = i->where;
-		i->where = where == AT_CONSTANT ? AT_MEMORY : where;
-		partName(w, text, classOfType(i->type));
-		changed = assignValueAt(&at, type, text, i->where, mask);
-		i->where = saved;
-	} else
-		shortBeep();
-	return changed;
-}
-
-/* another Inspector window for the selected part; for a function, its source */
-int far inspectSelectedPart(register window *w)
-{
-	register inspector *i = w->data;
-	address at;
-	int type;
-	unsigned mask;
-	int class;
-	int opened = 0;
-	int saved;
-	int line;
-	char text[102];
-
-	if (findSelectedPartValue(w, &at, &type, &mask) && type != UNKNOWN_TYPE && !isNumber(class = classOfType(i->type))
-	&& class != TC_SET && class != TC_OTHER) {
-		saved = i->where;
-		line = i->parts->line;
-		if (w->entered == METHODS_PANE)
-			line = 2;
-		if (class == TC_FUNCTION) {
-			if (at.segment || at.offset)
-				return showCode(&at, 1);
-		} else {
-			partName(w, text, class);
-			opened = showInspectorWindow(&at, type, text,
-				mask ? AT_BITS : saved == AT_REGISTER && line == 1 ? AT_REGISTER : AT_MEMORY,
-				line == 1 && i->again, mask);
-			i->where = saved;
-		}
-	} else
-		shortBeep();
-	return opened;
-}
-
-/* asks which elements are to show. bug: gives no value back */
-int far changeRange(register window *w)
-{
-	int type;
-	char resize;
-	char members;
-	LAYOUTS;
-	register inspector *i = w->data;
-
-	type = i->type;
-	if (askElements(type)) {
-		resize = hasClassMembers(i->kind, i->count);
-		if (resize)
-			forgetMembers(i);
-		i->first = rangeStart;
-		i->count = rangeCount;
-		i->lineCount = numberOfParts(i->type, &i->at, i->first, i->count, i->where);
-		i->kind = classifyType(i->type, i->count, i->where);
-		members = hasClassMembers(i->kind, rangeCount);
-		if (members && methodsShow) {
-			SET_PANES(w, addMethodsPanes);
-			i->typePane = 3;
-			resize = 0;
-		} else {
-			SET_PANES(w, i->kind ? parts : value);
-			i->typePane = 2;
-		}
-		if (members)
-			partsPane.localMenu = &classMenu;
-		else
-			partsPane.localMenu = &valueMenu;
-		if (members)
-			collectLists(i);
-		if (rangeCount > 1 && i->kind == IK_TO_STRUCT || i->kind >= IK_CLASS || resize)
-			changeRectangle(w, &w->frame);
-		changeOfKind(w, W_INSPECTOR);
-		rangeStart = rangeCount = 0;
-	} else
-		shortBeep();
-}
-
-/* TEXT is disposed of */
-static int near pascal inspectResult(register char *text)
-{
-	int opened = 0;
-
-	if (text) {
-		opened = showInspectorWindow(&resultAddress, resultTypeNumber, text, resultIsWhere, !askedOnce, 0);
-		dispose(text);
-	}
-	return opened;
-}
-
-/* the same for an expression that has to be worked out */
-int far pascal inspectExpression(register char *text)
-{
-	unsigned mask;
-	address context;
-
-	scopeOfNames(&context);
-	lookInVisibleOnly();
-	resultIsWhere = valueAtPlace(text, &context, &resultAddress, &resultTypeNumber, &mask, 1);
-	lookEverywhere();
-	if (resultIsWhere != AT_NOWHERE)
-		return inspectResult(text);
-	dispose(text);
-	return 0;
-}
-
-char * far getInspectedVariable(void)
-{
-	return askExpressionAt(frontWindow, &headings[ASK_VARIABLE], &inspectHistory);
-}
-
-int far pascal assignSymbol(int number, register int module)
-{
-	address at;
-	int type;
-	register char *name;
-
-	name = symbolAddressAndType(&at, number, module, &type);
-	return assignValueAt(&at, type, name, 0, 0);
-}
-
-int far pascal inspectTheSymbol(int number, register int module)
-{
-	address at;
-	int type;
-	register char *name;
-
-	name = symbolAddressAndType(&at, number, module, &type);
-	if (classOfType(type) == TC_FUNCTION)
-		return showCode(&at, 1);
-	return showInspectorWindow(&at, type, name, AT_MEMORY, 0, 0);
-}
-
-/* the current window takes the place of OLD, and is as large, unless it is larger already */
-static void near pascal replaceWindow(register window *old)
-{
-	rectangle frame;
-
-	if (old->flags & WF_ZOOMED)
-		fullOrNormal();
-	else {
-		frame = frontWindow->frame;
-		if (heightOf(&frame) < heightOf(&old->frame)) {
-			frame.top = old->frame.top;
-			frame.bottom = old->frame.bottom;
-		}
-		if (widthOf(&frame) < widthOf(&old->frame)) {
-			frame.left = old->frame.left;
-			frame.right = old->frame.right;
-		}
-		changeRectangle(frontWindow, &frame);
-	}
-}
-
-int far newExpression(register window *w)
-{
-	place at;
-	char *text;
-
-	if ((text = askForValue(&headings[ASK_VARIABLE], &inspectHistory, &resultTypeNumber, &resultAddress, &resultIsWhere)) != 0) {
-		at = *(place *)&w->frame;
-		at.row--;
-		placeCursor(&at);
-		if (inspectResult(text)) {
-			replaceWindow(frontWindow);
-			disposeWindow(w);
-		}
-	}
-	return 0;
-}
-
-/* the selected part takes the place of the window. bug: when the value has parts, partName() gets CLASS without a value;
-   it only looks at it when there are none. And the window's data is written after it was disposed of */
-int far descendThePart(register window *w)
-{
-	register inspector *i = w->data;
-	address at;
-	int type;
-	unsigned mask;
-	int class;
-	int opened = 0;
-	int saved;
-	place corner;
-	char text[82];
-
-	if (findSelectedPartValue(w, &at, &type, &mask)
-	&& (i->kind > IK_OTHER || !isNumber(class = classOfType(type)) && class != TC_SET && class != TC_FUNCTION)) {
-		saved = i->where;
-		corner = *(place *)&w->frame;
-		corner.row--;
-		placeCursor(&corner);
-		partName(w, text, class);
-		opened = showInspectorWindow(&at, type, text, AT_MEMORY, i->parts->line == 1 && i->again, mask);
-		if (opened) {
-			replaceWindow(frontWindow);
-			disposeWindow(w);
-		}
-		i->where = saved;
-	} else
-		shortBeep();
-	return opened;
-}
-
-/* shows the value as one of another type; an empty line brings the real type back */
-int far changeType(register window *w)
-{
-	char *text;
-	int rows;
-	int type;
-	int zoomed;
-	rectangle frame;
-	LAYOUTS;
-	register inspector *i;
-
-	if ((text = askTextDialog(&headings[ASK_CAST], &typedHistory, 0, 1)) != 0) {
-		i = w->data;
-		type = *text ? typeNamed(text) : i->realType;
-		dispose(text);
-		if (type && i->type != type) {
-			zoomed = w->flags & WF_ZOOMED;
-			frame = zoomed ? w->restored : w->frame;
-			if (castOffset(type, i->realType, &i->castOffset)) {
-				forgetMembers(i);
-				if (isOwnType(type)) {
-					i->ownTypes = newZeroed(OWN_SIZE(type));
-					movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
-				}
-				i->type = type;
-				i->again = 0;
-				i->kind = classifyType(i->type, i->count, i->where);
-				if (hasClassMembers(i->kind, i->count)) {
-					if (methodsShow) {
-						i->typePane = 3;
-						SET_PANES(w, addMethodsPanes);
-						rows = 6;
-					} else {
-						i->typePane = 2;
-						SET_PANES(w, placeWithType);
-						rows = 4;
-					}
-					collectLists(i);
-					partsPane.localMenu = &classMenu;
-				} else {
-					SET_PANES(w, i->kind ? parts : value);
-					i->typePane = 2;
-					i->lineCount = numberOfParts(i->type, &i->at, i->first, i->count, i->where);
-					partsPane.localMenu = &valueMenu;
-					rows = i->kind ? 4 : 2;
-					w->pane = PARTS_PANE;
-				}
-				if (heightOf(&frame) < rows + 2)
-					frame.bottom = frame.top + rows + 1;
-				changeOfKind(w, W_INSPECTOR);
-				changeRectangle(w, &frame);
-				if (zoomed)
-					fullOrNormal();
-			}
-		}
-	}
-	return 1;
-}
-
-void far removeInspectors(void)
-{
-	register window *w;
-
-	while ((w = findKind(W_INSPECTOR)) != 0) {
-		bringToFront(w);
-		closeCurrent();
-	}
-}
-
-/* for findWindow(), after methodsShow has changed: gives W the pane with the methods, or takes it away. 1 when memory
-   runs out */
-int far setInspectorPanes(register window *w)
-{
-	int zoomed;
-	rectangle frame;
-	register inspector *i = w->data;
-
-	if (w->kind == W_INSPECTOR && hasClassMembers(i->kind, i->count)) {
-		zoomed = w->flags & WF_ZOOMED;
-		frame = w->frame;
-		w->flags = w->flags & ~WF_ZOOMED;
-		if (methodsShow == 0) {		/* match: !methodsShow widens the byte first */
-			SET_PANES(w, placeWithType);
-			partsPane.localMenu = &classMenu;
-			i->typePane = 2;
-		} else {
-			if (heightOf(&frame) < 7) {
-				frame.bottom = frame.top + 7;
-				keepInside(&frame);
-			}
-			SET_PANES(w, addMethodsPanes);
-			i->typePane = 3;
-		}
-		selectFirst(i->parts);
-		if (!enoughMemory(cellsOf(&frame) * 2) || !useRectangle(w, &frame))
-			return 1;
-		showTitle(w);
-		w->flags = w->flags | WF_CHANGED;
-		changePane(w, PARTS_PANE);
-		if (zoomed) {
-			w->flags = w->flags | WF_ZOOMED;
-			w->type->last = w->restored;
-		}
-	}
-	return 0;
-}
-
-int far toggleMethodPanes(void)
-{
-	methodsShow = 1 - methodsShow;
-	redraw = 1;
-	if (findWindow((windowTest)setInspectorPanes, 0)) {
-		methodsShow = 0;
-		findWindow((windowTest)setInspectorPanes, 0);
-		outOfMemory();
-	}
-	tellPane(PS_ENTER);
-	updateScreen(0);
-	return 1;
-}
-
-char * far methodsText(void)
-{
-	return noYesBothTexts[methodsShow];
-}
-
-/* bug: for a pointer to an object, partOf() gets neither the address of the pointer nor where it is */
-int far hierarchyOfType(window *w)
-{
-	char where;
-	address at;
-	register inspector *i = w->data;
-	register int type;
-
-	type = i->type;
-	if (i->kind == IK_TO_CLASS)
-		type = partOf(&at, type, 2, 0, &where, 0);
-	return openHierarchyWindow(0, classByType(type));
-}
-
-int far toggleInheritedMembers(void)
-{
-	register inspector *i = frontWindow->data;
-
-	showInherited = i->inherited = 1 - i->inherited;
-	forgetMembers(i);
-	collectLists(i);
-	showInherited = 1;
-	redraw = 1;
-	changeOfKind(frontWindow, W_INSPECTOR);
-	updateScreen(0);
-	return 1;
-}
-
-char * far parentsYesOrNo(void)
-{
-	return noYesBothTexts[((inspector *)frontWindow->data)->inherited];
-}
-
 /* ---- the panes */
+#ifndef TDW
 #pragma codeseg INSPANES_TEXT
-
+#endif
 char * far partLineAt(int n, window *w)
 {
 	address at;
@@ -1133,8 +486,670 @@ void far closeInspectorData(register window *w)
 	}
 }
 
-#ifdef TDW
+/* ---- the window */
+#ifndef TDW
 #pragma codeseg
+#endif
+/* type and place of what the selected line shows. Gives an AT_, but AT_CONSTANT for AT_MEMORY, too; 0 when it has no place */
+int far pascal findSelectedPartValue(window *w, register address *at, register int *type, unsigned *mask)
+{
+	char where;
+	classMember *m;
+	int bits;
+	int pane;
+	int line;
+	int target;
+	int flags;
+	register inspector *i = w->data;
+
+	where = i->where;
+	*type = i->type;
+	*at = i->at;
+	if (i->where == AT_BITS)
+		*mask = i->mask;
+	else {
+		pane = w->entered;
+		target = 0;
+		line = pane == METHODS_PANE ? i->methodLines->line + 1 : i->parts->line;
+		if ((i->kind == IK_TO_STRUCT || i->kind == IK_TO_CLASS) && line != 1)
+			target = *type = partOf(at, *type, 2, 0, &where, mask);
+		else {
+			if (where == AT_CONSTANT && (classOfType(*type) != TC_POINTER || line == 1))
+				return 0;
+			if (i->first && line != 1)
+				target = findTarget(*type, at, i->where == AT_REGISTER ? 1 : 0);
+		}
+		at->offset += i->castOffset + (target ? i->first * typeSize(target) : 0);
+		if (pane == METHODS_PANE || i->members && line > 1) {
+			*mask = 0;
+			if ((m = listItem(pane == METHODS_PANE ? i->methods : i->members, line - 1)) != 0) {
+				*type = typeAndBitsOf(m->number, &bits);
+				*at = m->at;
+				if (i->members && mask) {
+					flags = memberAt(m->number)->bits;
+					*mask = 0;
+					if (!(flags & IS_FLAGGED))
+						if ((flags = flags & WIDTH_MASK) != 0)
+							bitFieldMask(flags, m->bit, mask);
+				}
+			} else
+				return 0;
+		} else
+			*type = partOf(at, *type, line, 0, &where, mask);
+	}
+	return where == AT_MEMORY ? 1 : where;
+}
+
+static int near pascal placeOfInspector(register window *w, register address *to)
+{
+	*to = ((inspector *)w->data)->context;
+	return 1;
+}
+
+/* the place in the program that the current window shows, in which names are looked up; 0 when it has none: then the place
+   where the program stands */
+int far pascal scopeOfNames(register address *to)
+{
+	window *w;
+	register int found = 0;
+
+	w = frontWindow;
+	*to = programAt;
+	if (w)
+		switch (frontWindow->kind) {
+		case W_CPU:
+			found = instructionAddress(frontWindow, to);
+			codeToStubSegment(to);
+			break;
+		case W_MODULE:
+			if ((found = codeAtCursor(frontWindow, to)) == 0)
+				to->offset = to->segment = 0;
+			break;
+		case W_INSPECTOR:
+			found = placeOfInspector(frontWindow, to);
+			break;
+		case W_VARIABLES:
+			found = scopeOfVariablesWindow(frontWindow, to);
+			break;
+		case W_STACK:
+			found = placeOfCall(frontWindow, to);
+			break;
+		case W_BREAKPOINTS:
+			found = addressOfCurrentEntry(frontWindow, to);
+			break;
+		}
+	return found;
+}
+
+/* asks for a new value of a variable. 0 when nothing was changed */
+int far pascal assignValueAt(address *at, register int type, char *title, int inRegister, unsigned mask)
+{
+	int length;
+	int changed = 0;
+	message prompt;
+	char text[80];
+	register char *answer;
+
+	if (isScalarType(type)) {
+		strcpy(text, "Enter new value for ");
+		length = strlen(text);
+		typeText(type, text + length, title, 81 - length - 3);
+		prompt.text = text;
+		prompt.help = VALUE_HELP;
+		answer = askText(&prompt, &newHistory);
+		if (answer) {
+			changed = assignValueRefresh(at, type, answer, inRegister, mask);
+			dispose(answer);
+		}
+	} else
+		showMessage(&errors[NOT_CHANGED]);
+	return changed;
+}
+
+int far pascal showInspectorWindow(address *at, int type, char *title, char where, char again, unsigned mask)
+{
+	int opened = 0;
+	int more = 0;			/* lines for the methods */
+	unsigned lines;
+	rectangle frame;
+	place size;
+	char kind;
+	int class;
+	char text[82];
+	LAYOUTS
+	register window *w;
+	register inspector *i;
+
+	inspectorWindow.last.top = 0;
+	kind = classifyType(type, rangeCount, where);
+	lines = numberOfParts(type, at, rangeStart, rangeCount, where);
+	if (lines == 2 && kind == IK_POINTER)
+		more = 1;
+	if (hasClassMembers(kind, rangeCount) && methodsShow) {
+		inspectorWindow.arrange = addMethodsPanes;
+		leastInspector.row = 6;
+		more = countFunctions(type);
+		more += more ? 1 : 2;
+	} else {
+		if (hasClassMembers(kind, rangeCount))
+			partsPane.localMenu = &classMenu;
+		else
+			partsPane.localMenu = &valueMenu;
+		inspectorWindow.arrange = LAYOUT(kind);
+		leastInspector.row = kind ? 4 : 2;
+	}
+	strcpy(text, "Inspecting ");
+	if (*title == '@') {
+		i = (inspector *)strlen(text);		/* match: the length is in the register of I, which has no value yet */
+		readableName(title, 0, 81 - (int)i, 0, text + (int)i, 0);
+	} else
+		strncat(text, title, 81 - strlen(text) - 1);
+	size.column = smaller(larger(strlen(text) + 16, 30), 79);
+	size.row = smaller(lines > 8 ? 10 : lines + more + (kind ? 3 : 1), 10);
+	placeAtCursor(&frame, &size);
+	frame.top++;
+	frame.bottom++;
+	if ((w = buildWindow(&frame, &inspectorWindow)) != 0) {
+		i = w->data;
+		scopeOfNames(&i->context);
+		i->kind = kind;
+		i->realType = i->type = type;
+		i->first = rangeStart;
+		i->count = rangeCount;
+		i->lineCount = lines;
+		i->again = again && title ? 1 : 0;
+		i->mask = mask;
+		i->at = *at;
+		i->inherited = 1;
+		i->where = where;
+		if (hasClassMembers(i->kind, i->count)) {
+			collectLists(i);
+			if (methodsShow)
+				i->typePane = 3;
+			else
+				i->typePane = 2;
+		} else
+			i->typePane = 2;
+		if (i->where == AT_CONSTANT)
+			if ((class = typeKind(i->type)) != TID_PSTR && class != TID_SET) {
+				i->constant = *(extended far *)POINTER(i->at);
+				POINTER(i->at) = &i->constant;
+			}
+		if (i->again && isOwnType(type)) {
+			i->ownTypes = newZeroed(OWN_SIZE(type));
+			movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
+		}
+		if ((i->parts = newFunctionPane((lineText)partLineAt, 0, (lineCounter)countPartLines, w)) == 0)
+			return noRoomForWindow(w);
+		if ((i->methodLines = newFunctionPane((lineText)methodsLineText, 0, (lineCounter)countMethods, w)) == 0)
+			return noRoomForWindow(w);
+		i->parts->top = i->parts->line = 1;
+		i->name = copyText(title ? title : noText);
+		redraw = 1;
+		setCurrentTitle(w, text);
+		addWindow(w);
+		changePane(w, PARTS_PANE);
+		opened = 1;
+	}
+	rangeStart = rangeCount = 0;
+	return opened;
+}
+
+/* the expression for the selected part, as the language writes it. CLASS is the TC_ of what the window shows */
+static void near pascal partName(window *w, register char *to, int class)
+{
+	int line;
+	int pane;
+	register inspector *i = w->data;
+
+	pane = w->entered;
+	line = pane == METHODS_PANE ? i->methodLines->line : i->parts->line - 1;
+	strncpy(to, i->name, 80);
+	if (line)
+		if (i->kind > IK_POINTER) {
+			address at;
+			int type;
+			classMember *m;
+
+			at = i->at;
+			if (i->kind == IK_TO_STRUCT || i->kind == IK_TO_CLASS)
+				type = partOf(&at, i->type, i->first + 2, 0, &i->where, 0);
+			else
+				type = i->type;
+			if (i->kind > IK_TO_STRUCT) {
+				showInherited = i->inherited;
+				if (pane == METHODS_PANE) {
+					int bits;
+
+					m = listItem(i->methods, line);
+					startClassPrefix(classByType(CLASS_OF(typeNumbered(typeAndBitsOf(m->number, &bits)))), to);
+					readableNameOfMemberInto(m->number, to + strlen(to));
+				} else {
+					m = listItem(i->members, line);
+					readableNameOfMemberInto(m->number, to);
+				}
+				showInherited = 1;
+			} else
+				putNameOfMember(typeNumbered(type), to, line);
+		} else if (class == TC_POINTER) {
+			int n;
+
+			n = i->first + line - 1;
+			if (language == LANGUAGE_PASCAL) {
+				if (n == 0)
+					sprintf(to, "%s^", i->name);
+				else
+					sprintf(to, "%s^[%d]", i->name, n);
+			} else if (language == LANGUAGE_ASM) {
+				if (n == 0)
+					sprintf(to, "[%s]", i->name);
+				else
+					sprintf(to, "[%s + %d]", i->name,
+						n * typeSize(findTarget(i->type, 0, i->where == AT_REGISTER ? 1 : 0)));
+			} else {
+				*to++ = '*';
+				if (n == 0)
+					strcpy(to, i->name);
+				else
+					sprintf(to, "(%s + %d)", i->name, n);
+			}
+		} else if (class == TC_ARRAY) {
+			typeRecord far *t;
+			char value[82];
+
+			t = typeNumbered(i->type);
+			strcpy(to, i->name);
+			to += strlen(to);
+			if (language == LANGUAGE_PASCAL && t->id != TID_PSTR)
+				elementBrackets(t, value, to, i->first, line + 1);
+			else
+				sprintf(to, "[%d]", i->first + line - 1);
+		}
+}
+
+int far changePart(register window *w)
+{
+	register inspector *i = w->data;
+	address at;
+	int type;
+	unsigned mask;
+	int changed = 0;
+	int where;
+	int saved;
+	char text[102];
+
+	if ((where = findSelectedPartValue(w, &at, &type, &mask)) != 0) {
+		saved = i->where;
+		i->where = where == AT_CONSTANT ? AT_MEMORY : where;
+		partName(w, text, classOfType(i->type));
+		changed = assignValueAt(&at, type, text, i->where, mask);
+		i->where = saved;
+	} else
+		shortBeep();
+	return changed;
+}
+
+/* another Inspector window for the selected part; for a function, its source */
+int far inspectSelectedPart(register window *w)
+{
+	register inspector *i = w->data;
+	address at;
+	int type;
+	unsigned mask;
+	int class;
+	int opened = 0;
+	int saved;
+	int line;
+	char text[102];
+
+	if (findSelectedPartValue(w, &at, &type, &mask) && type != UNKNOWN_TYPE && !isNumber(class = classOfType(i->type))
+	&& class != TC_SET && class != TC_OTHER) {
+		saved = i->where;
+		line = i->parts->line;
+		if (w->entered == METHODS_PANE)
+			line = 2;
+		if (class == TC_FUNCTION) {
+			if (at.segment || at.offset)
+				return showCode(&at, 1);
+		} else {
+			partName(w, text, class);
+			opened = showInspectorWindow(&at, type, text,
+				mask ? AT_BITS : saved == AT_REGISTER && line == 1 ? AT_REGISTER : AT_MEMORY,
+				line == 1 && i->again, mask);
+			i->where = saved;
+		}
+	} else
+		shortBeep();
+	return opened;
+}
+
+/* asks which elements are to show. bug: gives no value back */
+int far changeRange(register window *w)
+{
+	int type;
+	char resize;
+	char members;
+	LAYOUTS
+	register inspector *i = w->data;
+
+	type = i->type;
+	if (askElements(type)) {
+		resize = hasClassMembers(i->kind, i->count);
+		if (resize)
+			forgetMembers(i);
+		i->first = rangeStart;
+		i->count = rangeCount;
+		i->lineCount = numberOfParts(i->type, &i->at, i->first, i->count, i->where);
+		i->kind = classifyType(i->type, i->count, i->where);
+		members = hasClassMembers(i->kind, rangeCount);
+		if (members && methodsShow) {
+			SET_PANES(w, addMethodsPanes);
+			i->typePane = 3;
+			resize = 0;
+		} else {
+			SET_PANES(w, LAYOUT(i->kind));
+			i->typePane = 2;
+		}
+		if (members)
+			partsPane.localMenu = &classMenu;
+		else
+			partsPane.localMenu = &valueMenu;
+		if (members)
+			collectLists(i);
+		if (rangeCount > 1 && i->kind == IK_TO_STRUCT || i->kind >= IK_CLASS || resize)
+			changeRectangle(w, &w->frame);
+		changeOfKind(w, W_INSPECTOR);
+		rangeStart = rangeCount = 0;
+	} else
+		shortBeep();
+}
+
+/* TEXT is disposed of */
+static int near pascal inspectResult(register char *text)
+{
+	int opened = 0;
+
+	if (text) {
+		opened = showInspectorWindow(&resultAddress, resultTypeNumber, text, resultIsWhere, !askedOnce, 0);
+		dispose(text);
+	}
+	return opened;
+}
+
+/* the same for an expression that has to be worked out */
+int far pascal inspectExpression(register char *text)
+{
+	unsigned mask;
+	address context;
+
+	scopeOfNames(&context);
+	lookInVisibleOnly();
+	resultIsWhere = valueAtPlace(text, &context, &resultAddress, &resultTypeNumber, &mask, 1);
+	lookEverywhere();
+	if (resultIsWhere != AT_NOWHERE)
+		return inspectResult(text);
+	dispose(text);
+	return 0;
+}
+
+char * far getInspectedVariable(void)
+{
+	return askExpressionAt(frontWindow, &headings[ASK_VARIABLE], &inspectHistory);
+}
+
+int far pascal assignSymbol(int number, register int module)
+{
+	address at;
+	int type;
+	register char *name;
+
+	name = symbolAddressAndType(&at, number, module, &type);
+	return assignValueAt(&at, type, name, 0, 0);
+}
+
+int far pascal inspectTheSymbol(int number, register int module)
+{
+	address at;
+	int type;
+	register char *name;
+
+	name = symbolAddressAndType(&at, number, module, &type);
+	if (classOfType(type) == TC_FUNCTION)
+		return showCode(&at, 1);
+	return showInspectorWindow(&at, type, name, AT_MEMORY, 0, 0);
+}
+
+/* the current window takes the place of OLD, and is as large, unless it is larger already */
+static void near pascal replaceWindow(register window *old)
+{
+	rectangle frame;
+
+	if (old->flags & WF_ZOOMED)
+		fullOrNormal();
+	else {
+		frame = frontWindow->frame;
+		if (heightOf(&frame) < heightOf(&old->frame)) {
+			frame.top = old->frame.top;
+			frame.bottom = old->frame.bottom;
+		}
+		if (widthOf(&frame) < widthOf(&old->frame)) {
+			frame.left = old->frame.left;
+			frame.right = old->frame.right;
+		}
+		changeRectangle(frontWindow, &frame);
+	}
+}
+
+int far newExpression(register window *w)
+{
+	place at;
+	char *text;
+
+	if ((text = askForValue(&headings[ASK_VARIABLE], &inspectHistory, &resultTypeNumber, &resultAddress, &resultIsWhere)) != 0) {
+		at = *(place *)&w->frame;
+		at.row--;
+		placeCursor(&at);
+		if (inspectResult(text)) {
+			replaceWindow(frontWindow);
+			disposeWindow(w);
+		}
+	}
+	return 0;
+}
+
+/* the selected part takes the place of the window. bug: when the value has parts, partName() gets CLASS without a value;
+   it only looks at it when there are none. And the window's data is written after it was disposed of */
+int far descendThePart(register window *w)
+{
+	register inspector *i = w->data;
+	address at;
+	int type;
+	unsigned mask;
+	int class;
+	int opened = 0;
+	int saved;
+	place corner;
+	char text[82];
+
+	if (findSelectedPartValue(w, &at, &type, &mask)
+	&& (i->kind > IK_OTHER || !isNumber(class = classOfType(type)) && class != TC_SET && class != TC_FUNCTION)) {
+		saved = i->where;
+		corner = *(place *)&w->frame;
+		corner.row--;
+		placeCursor(&corner);
+		partName(w, text, class);
+		opened = showInspectorWindow(&at, type, text, AT_MEMORY, i->parts->line == 1 && i->again, mask);
+		if (opened) {
+			replaceWindow(frontWindow);
+			disposeWindow(w);
+		}
+		i->where = saved;
+	} else
+		shortBeep();
+	return opened;
+}
+
+/* shows the value as one of another type; an empty line brings the real type back */
+int far changeType(register window *w)
+{
+	char *text;
+	int rows;
+	int type;
+	int zoomed;
+	rectangle frame;
+	LAYOUTS
+	register inspector *i;
+
+	if ((text = askTextDialog(&headings[ASK_CAST], &typedHistory, 0, 1)) != 0) {
+		i = w->data;
+		type = *text ? typeNamed(text) : i->realType;
+		dispose(text);
+		if (type && i->type != type) {
+			zoomed = w->flags & WF_ZOOMED;
+			frame = zoomed ? w->restored : w->frame;
+			if (castOffset(type, i->realType, &i->castOffset)) {
+				forgetMembers(i);
+				if (isOwnType(type)) {
+					i->ownTypes = newZeroed(OWN_SIZE(type));
+					movmem(parserTypes, i->ownTypes, OWN_SIZE(type));
+				}
+				i->type = type;
+				i->again = 0;
+				i->kind = classifyType(i->type, i->count, i->where);
+				if (hasClassMembers(i->kind, i->count)) {
+					if (methodsShow) {
+						i->typePane = 3;
+						SET_PANES(w, addMethodsPanes);
+						rows = 6;
+					} else {
+						i->typePane = 2;
+						SET_PANES(w, placeWithType);
+						rows = 4;
+					}
+					collectLists(i);
+					partsPane.localMenu = &classMenu;
+				} else {
+					SET_PANES(w, LAYOUT(i->kind));
+					i->typePane = 2;
+					i->lineCount = numberOfParts(i->type, &i->at, i->first, i->count, i->where);
+					partsPane.localMenu = &valueMenu;
+					rows = i->kind ? 4 : 2;
+					w->pane = PARTS_PANE;
+				}
+				if (heightOf(&frame) < rows + 2)
+					frame.bottom = frame.top + rows + 1;
+				changeOfKind(w, W_INSPECTOR);
+				changeRectangle(w, &frame);
+				if (zoomed)
+					fullOrNormal();
+			}
+		}
+	}
+	return 1;
+}
+
+void far removeInspectors(void)
+{
+	register window *w;
+
+	while ((w = findKind(W_INSPECTOR)) != 0) {
+		bringToFront(w);
+		closeCurrent();
+	}
+}
+
+/* for findWindow(), after methodsShow has changed: gives W the pane with the methods, or takes it away. 1 when memory
+   runs out */
+int far setInspectorPanes(register window *w)
+{
+	int zoomed;
+	rectangle frame;
+	register inspector *i = w->data;
+
+	if (w->kind == W_INSPECTOR && hasClassMembers(i->kind, i->count)) {
+		zoomed = w->flags & WF_ZOOMED;
+		frame = w->frame;
+		w->flags = w->flags & ~WF_ZOOMED;
+		if (methodsShow == 0) {		/* match: !methodsShow widens the byte first */
+			SET_PANES(w, placeWithType);
+			partsPane.localMenu = &classMenu;
+			i->typePane = 2;
+		} else {
+			if (heightOf(&frame) < 7) {
+				frame.bottom = frame.top + 7;
+				keepInside(&frame);
+			}
+			SET_PANES(w, addMethodsPanes);
+			i->typePane = 3;
+		}
+		selectFirst(i->parts);
+		if (!enoughMemory(cellsOf(&frame) * 2) || !useRectangle(w, &frame))
+			return 1;
+		showTitle(w);
+		w->flags = w->flags | WF_CHANGED;
+		changePane(w, PARTS_PANE);
+		if (zoomed) {
+			w->flags = w->flags | WF_ZOOMED;
+			w->type->last = w->restored;
+		}
+	}
+	return 0;
+}
+
+int far toggleMethodPanes(void)
+{
+	methodsShow = 1 - methodsShow;
+	redraw = 1;
+	if (findWindow((windowTest)setInspectorPanes, 0)) {
+		methodsShow = 0;
+		findWindow((windowTest)setInspectorPanes, 0);
+		outOfMemory();
+	}
+	tellPane(PS_ENTER);
+	updateScreen(0);
+	return 1;
+}
+
+char * far methodsText(void)
+{
+	return noYesBothTexts[methodsShow];
+}
+
+/* bug: for a pointer to an object, partOf() gets neither the address of the pointer nor where it is */
+int far hierarchyOfType(window *w)
+{
+	char where;
+	address at;
+	register inspector *i = w->data;
+	register int type;
+
+	type = i->type;
+	if (i->kind == IK_TO_CLASS)
+		type = partOf(&at, type, 2, 0, &where, 0);
+	return openHierarchyWindow(0, classByType(type));
+}
+
+int far toggleInheritedMembers(void)
+{
+	register inspector *i = frontWindow->data;
+
+	showInherited = i->inherited = 1 - i->inherited;
+	forgetMembers(i);
+	collectLists(i);
+	showInherited = 1;
+	redraw = 1;
+	changeOfKind(frontWindow, W_INSPECTOR);
+	updateScreen(0);
+	return 1;
+}
+
+char * far parentsYesOrNo(void)
+{
+	return noYesBothTexts[((inspector *)frontWindow->data)->inherited];
+}
+
+#ifndef TDW
+#pragma codeseg INSPANES_TEXT
 #endif
 /* for forEach(), after the program has run: the values are read again when the window is drawn */
 int far refreshInspectorValue(register window *w)

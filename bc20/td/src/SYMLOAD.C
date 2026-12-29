@@ -171,7 +171,7 @@ static scope far * far scopeAt(register int number)
    comes back, and other pages of the table may be in the frame */
 #define PAUSE() \
 	if (state) { \
-		if ((dialogDepth ? 4 : 32) <= ++countOfComparisons) { \
+		if ((dialogState ? 4 : 32) <= ++countOfComparisons) { \
 			countOfComparisons = 0; \
 			state->page = holdPageOrMark(); \
 			pauseTask(); \

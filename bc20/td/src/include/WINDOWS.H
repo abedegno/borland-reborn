@@ -32,6 +32,15 @@ typedef struct {
 } colourSet;
 extern colourSet *colourSets;		/* DS:90C6 */
 
+/* which set: windowType.colours. TDINST lets the user change them */
+#define SET_SCREEN	0		/* the desktop */
+#define SET_DIALOG	1		/* dialogs, messages and the help */
+#define SET_TEXT	2		/* Module and File windows */
+#define SET_DATA	3		/* inspectors, Watches, Variables, Stack and the like */
+#define SET_CODE	4		/* CPU, Dump, Registers and coprocessor */
+#define SET_OTHER	5		/* Log, Breakpoints, Execution history, Windows messages */
+#define SET_MENU	6		/* the menus, the hints and the state: MENUS.H */
+
 /* ---- panes: the parts of a window. They are numbered from 1 */
 struct window;
 struct menu;
@@ -55,6 +64,7 @@ typedef struct {
 #define PM_LINE		4		/* and more: go to that line less 4 */
 #define PM_SIDEWAYS	0x8000		/* with the others: the column, not the line */
 #define PM_VALUE	0x3FFF		/* what is left without PM_SIDEWAYS and the bit 4000h of BA_ */
+#define PM_VALUE_U	0x3FFFU		/* the same without a sign, for comparisons */
 
 /* ---- windows */
 typedef struct window {
@@ -132,7 +142,7 @@ typedef struct window {
 /* what buildWindow() makes a window from */
 typedef struct windowType {
 	place *least;
-	char colours;			/* which of colourSets */
+	char colours;			/* SET_ */
 	char border;			/* WB_ */
 	void (far *arrange)(window *w);
 	void (far *closed)(window *w);
@@ -154,10 +164,11 @@ void far toggleIcon(window *w);
 
 extern list *windows;
 void far outOfMemory(void);
-extern window *numbers[9];		/* the windows that Alt-1 to Alt-9 go to */
+#define ALT_WINDOWS	9
+extern window *altWindows[ALT_WINDOWS];	/* the windows that Alt-1 to Alt-9 go to: only these have a number in the frame */
 extern window *closedWindow;		/* UNDOCLOS.C: the last one closed, or 0 */
 extern char openingIcon;		/* an icon becomes a window again */
-extern unsigned char tiled;			/* the Module window and the Watches window share the screen ... */
+extern unsigned char tiled;		/* the Module window and the Watches window share the screen ... */
 extern window *moduleWhenTiled;		/* ... and this is the Module window */
 extern char dragging;			/* DR_ */
 #define DR_NONE		0
@@ -168,7 +179,7 @@ extern int helpId;			/* the help text for F1 */
 extern char rectanglesGiven;		/* windows open where they are told to, not where they were last */
 extern char windowsDrawn;		/* redrawAll() is at work */
 extern char staleStack;			/* the Stack window has to look at the stack again */
-extern char framesDrawn;			/* 0 when there was no memory for all panes of a window */
+extern char framesDrawn;		/* 0 when there was no memory for all panes of a window */
 extern paneType emptyPane;		/* all 0 but for the help text */
 
 /* which ways a line character goes, from B3h on, and the character that goes the ways of the number */
@@ -181,12 +192,12 @@ extern unsigned char otherLines[];	/* a double line for a single one, and the ot
 extern unsigned char lineWays[];
 extern unsigned char lineOfWays[];
 
-/* ---- characters of boxes, 9DDh and on */
+/* ---- characters of boxes (SCREENS.C) */
 extern unsigned char verticalLine;
 extern unsigned char horizontalLine, topLeftCorner, bottomLeftCorner, topRightCorner, bottomRightCorner;
 extern unsigned char doubleTopLeft;
-extern unsigned char borders[][8];	/* 9E6h, from WB_BLANK on, in the order of a boxCells */
-extern unsigned char lineArrow;				/* marks the line where the program stands */
+extern unsigned char borders[][8];	/* from WB_BLANK on, in the order of a boxCells */
+extern unsigned char lineArrow;		/* marks the line where the program stands */
 extern char arrowCharacter;
 
 #define PANE(w)		((pane *)listItem((w)->panes, (w)->pane))
@@ -227,7 +238,7 @@ void far nextPane(window *w);
 int far pascal paneKey(window *w, int key);
 int far pascal keyToPane(window *w, int key);
 int far pascal keyToWindow(int key);
-void far pascal scrollLines(window *w, int up);	/* below 0 the lines go down, else up */
+void far pascal scrollLines(window *w, int up);	/* by one line; with UP below 0 they go down */
 int far runLocalMenu(void);
 int far pascal takesClick(window *w);
 int far pascal clickPane(window *w, int row, int line);

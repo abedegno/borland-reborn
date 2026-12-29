@@ -10,22 +10,6 @@
 #include "INSPECT.H"
 #include "MODWIN.H"
 
-#define K_SHIFT_F6	0x159
-#define K_CTRL_F2	0x15F
-#define K_CTRL_F4	0x161
-#define K_CTRL_F7	0x164
-#define K_CTRL_F8	0x165
-#define K_CTRL_F9	0x166
-#define K_ALT_F2	0x169
-#define K_ALT_F3	0x16A
-#define K_ALT_F4	0x16B
-#define K_ALT_F5	0x16C
-#define K_ALT_F6	0x16D
-#define K_ALT_F7	0x16E
-#define K_ALT_F8	0x16F
-#define K_ALT_F9	0x170
-#define K_ALT_9		0x180
-
 static int runKeys[] = {		/* those that let the program run */
 	K_F7, K_F8, K_F9, K_ALT_F7, K_ALT_F8, K_ALT_F9, K_CTRL_F2, K_CTRL_F9, 0
 };
@@ -37,8 +21,8 @@ static int near pascal isWindowKey(register int key)
 	return key >= K_ALT_1 && key <= K_ALT_9;
 }
 
-/* before (PUT 1) and after the command of KEY. The commands that stay in the window, or change it, use the cursor of
-   the pane, so it goes to AT, and what it is afterwards goes back there */
+/* Some commands use the cursor of the pane: those of F3, F5, F6 and a few more, and the change to another window. Before
+   them (PUT 1) the cursor goes to AT; after them (PUT 0) AT gets the place where it is then */
 static void near pascal keepCursor(int key, register place *at, char put)
 {
 	register int needed;
@@ -153,7 +137,8 @@ void far pascal doHotKey(place *at)
 		keepCursor(key, at, 0);
 }
 
-/* moves the cursor by ACROSS and DOWN until it is in another pane of the active window; not out of the window */
+/* moves the cursor by steps of ACROSS and DOWN until it is in another pane of the active window. At the edge of the screen or on
+   another window that is no dialog it gives up */
 static void near pascal moveToPane(int across, int down)
 {
 	register window *w = activeWindow();

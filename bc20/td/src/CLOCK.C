@@ -14,7 +14,7 @@ long far ticks(void)
 	return biostime(0, 0L);
 }
 
-/* bug: at midnight the BIOS's count goes back from 1800AFh to 0. A wait over midnight never ends, because the count never
+/* bug (read, not run): at midnight the BIOS's count goes back from 1800AFh to 0. A wait over midnight never ends, because the count never
    reaches END (read) */
 void far pascal waitTicks(register int n)
 {

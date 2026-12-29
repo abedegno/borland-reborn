@@ -58,14 +58,7 @@ typedef struct {
 #define MODE_MONOCHROME	3
 #define MODE_LCD	4
 
-/* the kinds, which are the numbers of the sets in a palette */
-#define KIND_SCREEN	0
-#define KIND_DIALOG	1
-#define KIND_TEXT	2
-#define KIND_DATA	3
-#define KIND_CODE	4
-#define KIND_OTHER	5
-#define KIND_MENU	6
+/* the kinds of windows are the numbers of the sets in a palette: SET_ in WINDOWS.H */
 
 /* ---- INSTMENU.C: the menus and dialogs */
 void far runInstaller(void);

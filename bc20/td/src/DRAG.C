@@ -1,20 +1,24 @@
 /* target: ovr169 */
 /* tprof: ovr120 */
 /* opts: -mm -O -d -Y -Z */
-/* DRAG.C: moves or sizes a window by an outline, with the keys or the mouse */
+/* DRAG.C: lets the user move a window or change its size. Until Enter or the release of the button only an outline moves, and what it
+   covers is put back at each step. The caller, moveOrResize(), then gives the window its new frame */
 #include "MOUSE.H"
 #include "MENUS.H"
 #include "TEXTS.H"
 
 /* variables that the headers declare */
 char dragging;
-char unusedText[8];			/* nothing was found that uses it */
+char unusedText[8];			/* nothing uses it */
 
-int *rowCells;	/* 9DC8h: the cells of a horizontal line as wide as the screen */
-int *downCells;		/* 9DCAh: and of a vertical one */
-int *coveredCells;	/* 9DCCh: what the outline covers */
+int *rowCells;	/* the cells of a horizontal line as wide as the screen */
+int *downCells;		/* and of a vertical one */
+int *coveredCells;	/* what the outline covers */
 
-/* ---- the last line of the screen: with the keys, and with the mouse */
+#define TAB_STEP	8			/* columns */
+#define SHADOW_EDGE	0x102			/* a place: two columns and one row, as wide as a shadow */
+
+/* ---- the last line of the screen: when the size can be changed with the keys, and when it cannot or the mouse does it */
 hint moveKeys[] = {
 	{ f1Text, helpTitle, K_F1 },
 	{ "\030\031\033\032", moveText },
@@ -39,7 +43,7 @@ hint sizeKeys[] = {
 };
 struct hints sizeHints = { sizeKeys, altKeys };
 
-/* an outline with its first corner at AT */
+/* the outline of a window of that size with its first corner at AT, straight on the screen */
 static void near pascal drawOutline(int width, int height, register place *at)
 {
 	rectangle r;
@@ -74,12 +78,12 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 {
 	unsigned char colour;
 	hintTable hints;
-	rectangle area;			/* where the last corner may be */
+	rectangle area;			/* where the last corner may be: it moves with the window, so that the size stays allowed */
 	int cursor;
 	char buttons, before;
-	char pressed;			/* the mouse began it */
+	char pressed;			/* the button was down at the start: the mouse moves the outline until it is released */
 	place mouse;
-	int moved;
+	int moved;			/* how far limitPlace() has moved the corner back */
 	mouseEvent *e;
 	register place *corner;
 
@@ -87,7 +91,7 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 	cursor = hideCursor();
 	windowsArea(&area);
 	if (shadowed)
-		LAST(&area) -= 0x102;
+		LAST(&area) -= SHADOW_EDGE;
 	coveredCells = newZeroed((widthOf(&area) + heightOf(&area)) * 2 * sizeof(int));
 	rowCells = newZeroed(area.right * sizeof(int));
 	downCells = newZeroed(area.bottom * sizeof(int));
@@ -112,7 +116,7 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 		place by;
 		int key;
 		int known;
-		place wanted, corrected;
+		place wanted, corrected;	/* BY before the limits, and what they changed */
 
 		old = frame;
 		key = 0;
@@ -130,7 +134,7 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 			if ((e = nextMouseEvent()) != 0) {
 				if (!pressed && (e->buttons & MB_LEFT))
 					key = K_ENTER;
-				else if ((e->buttons & MB_LEFT) && (e->changed & MB_LEFT)) {
+				else if ((e->buttons & MB_LEFT) && (e->changed & ME_MOVED)) {
 					by.column = e->at.column - mouse.column;
 					by.row = e->at.row - mouse.row;
 					mouse = e->at;
@@ -164,10 +168,10 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 			by.column = 1;
 			break;
 		case K_TAB:
-			by.column = smaller(8, area.right - corner->column);
+			by.column = smaller(TAB_STEP, area.right - corner->column);
 			break;
 		case K_SHIFT_TAB:
-			by.column = -smaller(frame->left, 8);
+			by.column = -smaller(frame->left, TAB_STEP);
 			break;
 		case K_UP:
 		case K_CTRL_E:

@@ -121,7 +121,7 @@ _defaultConfiguration	DS:1E2B	provisional
 _delayed	DS:43A3	provisional
 _depthTotal	DS:4500	provisional
 _desktopCharacter	DS:27DE	provisional
-_dialogDepth	DS:4394	provisional
+_dialogState	DS:4394	provisional
 _dialogItems	DS:041A	provisional
 _dialogMonoItems	DS:0522	provisional
 _dialogToKey	0721:073E	provisional
@@ -354,7 +354,7 @@ _numberedCall	0000:02CA	provisional
 _numberedCallInt	DS:2D13	provisional
 _numberOf	1019:022D	provisional
 _numberOfAreas	DS:4682	provisional
-_numbers	DS:468A	provisional
+_altWindows	DS:468A	provisional
 _okText	DS:1F1E	provisional
 _oldest	DS:4518	provisional
 _oldKeyboard	DS:42CA	provisional
@@ -590,7 +590,7 @@ _topRightCorner	DS:2313	provisional
 _toScreenToo	DS:2288	provisional
 _unmaskKeyboard	0BF9:03CB	provisional
 _unreferencedInMenus	DS:44EB	provisional
-_unused1	DS:4505	provisional
+_spareInMenuCode	DS:4505	provisional
 _unusedCall	0594:02CF	provisional
 _unusedCall1	0594:027C	provisional
 _unusedCall2	0594:02D0	provisional

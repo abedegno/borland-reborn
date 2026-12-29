@@ -230,12 +230,12 @@ void far pascal carryOutChanges(register int all)
 
 void far renewAreaWindow(register window *w)
 {
-	if (w == frontWindow && !menusOpen && !dialogDepth) {
+	if (w == frontWindow && !menusOpen && !dialogState) {
 		showAreas(w, PS_DRAW);
 		showAreas(w, PS_ENTER);
 	} else {
 		changeOfKind(w, W_AREAS);
-		if (!dialogDepth)
+		if (!dialogState)
 			updateScreen(0);
 	}
 	if (w == frontWindow)
@@ -509,7 +509,7 @@ void far pascal setNewOption(area far *a, register int all)
 	redraw = 1;
 	all = setArea(&at, -1, SA_ALWAYS);
 	doTheChanges(all);
-	if (!dialogDepth)
+	if (!dialogState)
 		updateScreen(0);
 }
 

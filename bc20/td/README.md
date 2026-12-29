@@ -120,6 +120,6 @@ table has the first ones only.
 
 | | Where | |
 |---|---|---|
-| A wait that goes over midnight lasts about a day. | `waitTicks` | read |
+| A wait that goes over midnight never ends: the count of ticks begins again at 0 and does not reach the end. | `waitTicks` | read |
 | When the text that was typed holds no bytes, its memory is not given back. | `askBytes` | read |
 | When a name is replaced by a longer one, the rest of the line is copied upwards over itself and is damaged. | `changeName` | read |

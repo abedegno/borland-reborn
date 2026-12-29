@@ -184,7 +184,7 @@ static palette writtenPalette;		/* the settings as they were when they were last
 static char otherChange;		/* a setting has changed that is not in one of these copies */
 palette workingPalette;
 void interrupt (far *oldKeyboard)();	/* INSTMAIN.C jumps there */
-static char shownExample;		/* number of the colour set less KIND_TEXT */
+static char shownExample;		/* number of the colour set less SET_TEXT */
 static char exampleBefore;
 static list *directories;		/* of the source files */
 static generalOptions savedGeneral;
@@ -471,7 +471,7 @@ char * far searchDirectorySetting(void)
 void far exampleOfText(void)
 {
 	inWindowsMenu = 1;
-	openExamples(KIND_TEXT);
+	openExamples(SET_TEXT);
 	showTextExample();
 	inWindowsMenu = 0;
 }
@@ -479,7 +479,7 @@ void far exampleOfText(void)
 void far exampleOfData(void)
 {
 	inWindowsMenu = 1;
-	openExamples(KIND_DATA);
+	openExamples(SET_DATA);
 	showDataExample();
 	inWindowsMenu = 0;
 }
@@ -487,7 +487,7 @@ void far exampleOfData(void)
 void far exampleOfCode(void)
 {
 	inWindowsMenu = 1;
-	openExamples(KIND_CODE);
+	openExamples(SET_CODE);
 	showCodeExample();
 	inWindowsMenu = 0;
 }
@@ -496,7 +496,7 @@ void far exampleOfCode(void)
 void far exampleOfOther(void)
 {
 	inWindowsMenu = 1;
-	openExamples(KIND_OTHER);
+	openExamples(SET_OTHER);
 	showOtherExample();
 	inWindowsMenu = 0;
 }
@@ -559,11 +559,11 @@ int far acceptEvent(dialog *d, register int item, register int event)
 		return 1;
 	case DE_CHANGED:
 		if ((which = item - FIRST_EXAMPLE) >= 0 && shownExample != which) {
-			dialogDepth = 0;
+			dialogState = 0;
 			closers[exampleBefore]();
 			shownExample = which;
 			openers[shownExample]();
-			dialogDepth = 1;
+			dialogState = 1;
 			exampleBefore = shownExample;
 		}
 		break;

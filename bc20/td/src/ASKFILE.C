@@ -1,7 +1,9 @@
 /* target: ovr159 */
 /* tprof: ovr128 */
 /* opts: -mm -O -d -Y -Z */
-/* ASKFILE.C: the dialog that asks for a file */
+/* ASKFILE.C: the dialog that asks for a file. The user types a name or a mask, or picks from the list of the files that fit the mask and
+   the list of the directories. Below them are the directory with the mask, and the size and time of the selected file. The two
+   lists are read again when the mask or the directory changes */
 #include <dir.h>
 #include <dos.h>
 #include <errno.h>
@@ -38,10 +40,10 @@ typedef struct {
 char *directory = 0;
 char *fileMask = 0;			/* what the list of files shows; may have a directory, too */
 extern dialog fileDialog;
-int itemBefore;			/* 9DA6h: the item that was the current one, or -1 */
-char badName;			/* 9DA8h: no more memory */
-list *dirList;		/* 9DAAh */
-list *fileList;			/* 9DACh */
+int itemBefore;				/* the item that was the current one, or -1 */
+char badName;			/* the lists or a name could not be made, for want of memory: the dialog ends */
+list *dirList;
+list *fileList;
 
 /* the items of the dialog. Behind them, 4 is Cancel and 5 a button that is as OK here */
 #define INPUT_ITEM	0
@@ -155,7 +157,7 @@ int far compareNames(register char **a, register char **b)
 }
 
 /* make a mask of *NAME when it is a directory. 0 when there is such a file, else a message was shown.
-   bug: `attribute' has no value when *NAME is a drive or a root */
+   bug (read, not run): `attribute' has no value when *NAME is a drive or a root */
 static int near pascal checkPath(register char **name)
 {
 	int attribute;
@@ -323,7 +325,7 @@ static int far takeName(register dialog *d, register request *r)
 		|| r->mode == FILE_EXISTS && (attribute = directoryAttribute(name)) == -1) {
 		dispose(name);
 		r->result = 0;
-		return INPUT_ITEM + 1;
+		return GO_TO(INPUT_ITEM);
 	}
 	if (!hasWildcard(name) && attribute == 0 && !isDrive(name) && *(name + strlen(name) - 1) != '\\') {
 		if (r->mode != FILE_NEW || mayWrite(name)) {
@@ -331,32 +333,33 @@ static int far takeName(register dialog *d, register request *r)
 				if ((handle = open(name, O_RDONLY | O_CREAT, S_IREAD | S_IWRITE)) < 0) {
 					showMessage(&messages[FILE_NOT_FOUND]);
 					dispose(name);
-					return INPUT_ITEM + 1;
+					return GO_TO(INPUT_ITEM);
 				}
 				close(handle);
 			}
 			r->result = name;
 		} else {
 			dispose(name);
-			return INPUT_ITEM + 1;
+			return GO_TO(INPUT_ITEM);
 		}
 	} else if (directory || currentPathName(&directory)) {
 		toCapitals(name);
 		if (strcmp(name, fileMask)) {
 			if (findfirst(name, &b, ANY_FILES) && errno == EINVAL) {
 				dispose(name);
-				return INPUT_ITEM + 1;
+				return GO_TO(INPUT_ITEM);
 			}
 			r->reread = 1;
 			assignString(&fileMask, name);
 		}
 		dispose(name);
 		readFiles(d, r);
-		return FILES + 1;
+		return GO_TO(FILES);
 	}
 	return 0;
 }
 
+/* the handler */
 int far fileDialogEvent(register dialog *d, int item, int event, register request *r, int key)
 {
 	char *text;
@@ -415,7 +418,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 		}
 		itemBefore = item;
 		if (stay)
-			return item + 1;
+			return GO_TO(item);
 		break;
 	case DE_KEY:
 		if (item == INPUT_ITEM && key != K_TAB && key != K_SHIFT_TAB && key != K_ALT_D && key != K_ALT_F && key != K_ALT_O
@@ -459,7 +462,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 			dispose(name);
 			r->reread = 1;
 			readFiles(d, r);
-			return DIRECTORIES + 1;
+			return GO_TO(DIRECTORIES);
 		}
 		}
 		break;
@@ -480,6 +483,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 	return 0;
 }
 
+/* the name with its directory, a new block; or 0. MASK is what the input line has at the start; MODE is FILE_ */
 char * far pascal askFile(message far *title, register char *mask, char mode, register list **history)
 {
 	request r;
@@ -504,10 +508,10 @@ extern dialogItem fileDialogItems[];
 dialog fileDialog = { { 0, 0 }, { 52, 20 }, 1, 0, 1, 0, noText, fileDialogItems };
 dialogItem fileDialogItems[] = {
 	{ DI_INPUT, { 1, 1 }, { 34, 1 }, DF_STOP | DF_GROUP, "File name", 'n', { 0 }, 21, HT_ENTER_FILE },
-	{ DI_LIST, { 1, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Files", 'F', { (list **)(DC_LIST | 1), (char *)&fileList }, 22, HT_PICK_FILE },
-	{ DI_LIST, { 20, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Directories", 'D', { (list **)(DC_LIST | 1), (char *)&dirList }, 20, HT_PICK_DIRECTORY },
-	{ DI_BUTTON, { 40, 2 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 40, 5 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_LIST, { 1, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Files", 'F', { (list **)(DC_LIST | FIND_SORTED), (char *)&fileList }, 22, HT_PICK_FILE },
+	{ DI_LIST, { 20, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Directories", 'D', { (list **)(DC_LIST | FIND_SORTED), (char *)&dirList }, 20, HT_PICK_DIRECTORY },
+	{ DI_BUTTON, { 40, 2 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 40, 5 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 40, 8 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 19, HT_HELP },
 	{ DI_LINE, { 0, 18 }, { 52, 1 }, DF_HIDDEN | DF_STOP | DF_GROUP },
 	{ DI_LINE, { 0, 19 }, { 52, 1 }, DF_HIDDEN | DF_STOP | DF_GROUP },

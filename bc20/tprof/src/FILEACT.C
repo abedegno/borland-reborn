@@ -366,7 +366,7 @@ void far showFilesWindow(register window *w)
 		listEvents(d);
 	selectFirst(d->files);
 	selectFirst(d->events);
-	if (w == frontWindow && !menusOpen && !dialogDepth) {
+	if (w == frontWindow && !menusOpen && !dialogState) {
 		showFilesPane(w, PS_DRAW);
 		showEventsPane(w, PS_DRAW);
 		describeFile(w);

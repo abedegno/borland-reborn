@@ -60,7 +60,7 @@ static int near pascal newArea(register int size)
 
 	if (memoryMessageShows)
 		return areaInReserve;
-	if (numberOfAreas < AREAS && blockAddress.offset + (menusOpen || dialogDepth ? areaSize : areaSize - KEPT_FOR_BOXES) > limitOfBlock + size) {
+	if (numberOfAreas < AREAS && blockAddress.offset + (menusOpen || dialogState ? areaSize : areaSize - KEPT_FOR_BOXES) > limitOfBlock + size) {
 		while (areas[n] != FREE)
 			n++;
 		numberOfAreas++;

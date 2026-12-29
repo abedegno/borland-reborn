@@ -2,7 +2,8 @@
 /* tprof: ovr119 */
 /* tdw: seg031_0656 */
 /* opts: -mm -O -d -Y -Z */
-/* ASKTEXT.C: asks for a line of text, in a dialog with one input line */
+/* ASKTEXT.C: asks for a line of text, in a dialog with one input line. The dialog is as wide as the lines of the history need, within
+   limits, and shows a few of them */
 #include "DIALOG.H"
 #include "ASK.H"
 #include "HINTTEXT.H"
@@ -11,9 +12,10 @@
 /* variables that the headers declare */
 window *dialogWindow;
 
+/* what the handler of the dialog needs to know */
 typedef struct {
-	list **history;
-	char *initial;
+	list **history;			/* or 0 */
+	char *initial;			/* the text at the start, or 0 */
 	message far *title;
 	char *answer;
 } request;
@@ -21,7 +23,7 @@ typedef struct {
 /* the keys of an input line */
 hint lineHints[] = {
 	{ f1Text, helpTitle, K_F1 },
-	{ "Ctrl: L", "Restore line", 12 },
+	{ "Ctrl: L", "Restore line", K_CTRL_L },
 	{ "Y", "Delete line", K_CTRL_Y },
 	{ 0 }
 };
@@ -31,8 +33,8 @@ extern dialogItem textItems[];
 dialog textDialog = { { 0, 0 }, { 0, 0 }, 1, 0, 0, 0, noText, textItems };
 dialogItem textItems[] = {
 	{ DI_INPUT, { 1, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, noText },
-	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
-	{ DI_BUTTON, { 9, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
+	{ DI_BUTTON, { 9, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 #ifndef INSTALLER
 	{ DI_BUTTON, { 21, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
 #endif
@@ -43,11 +45,12 @@ dialogItem textItems[] = {
 #define MOST_WIDTH	74
 #define HISTORY_WIDTH	50		/* longer lines do not make it wider */
 #define HISTORY_LINES	5
-#ifdef PROFILER
-#define TEXT_LINE	176
-#else
-#define TEXT_LINE	232		/* number of the text in the last line of the screen */
-#endif
+
+/* the items of the dialog */
+#define INPUT_ITEM	0
+#define OK_BUTTON	1
+#define CANCEL_BUTTON	2
+#define HELP_BUTTON	3
 
 hint * far textHints(void)
 {
@@ -76,34 +79,36 @@ int far textDialogEvent(register dialog *d, int item, int event, register reques
 		i = d->items;
 		size = &i->size;
 #ifndef INSTALLER
-		i->help = d->items[3].help = r->title->help;
+		i->help = d->items[HELP_BUTTON].help = r->title->help;
 #endif
-		i->line = TEXT_LINE;
+		i->line = HT_ENTER_ITEM;
 		if (r->history)
 			forEach(*r->history, (visitor)widestText, &width);
 		width = smaller(larger(larger(width + 2, farStrlen(r->title->text) + 5), LEAST_WIDTH), MOST_WIDTH);
+		/* bug (read, not run): askLine() and askMaybeEmpty() have no history, and this reads the word at address 0 then */
 		size->row = smaller(listCount(*r->history) + 1, HISTORY_LINES);
 		size->column = width;
 		i->of.input.history = r->history;
 		i->of.input.initial = r->initial;
 		WHOLE(d->size) = WHOLE(*size);
-		WHOLE(d->size) += 0x404;
+		WHOLE(d->size) += 4 * FRAME_EDGE;
 		d->title = r->title->text;
-		d->items[1].at.row = size->row + 2;
-		d->items[2].at.row = size->row + 2;
+		d->items[OK_BUTTON].at.row = size->row + 2;
+		d->items[CANCEL_BUTTON].at.row = size->row + 2;
 #ifndef INSTALLER
-		d->items[3].at.row = size->row + 2;
+		d->items[HELP_BUTTON].at.row = size->row + 2;
 #endif
 		break;
 	case DE_DONE:
 		if (item == NO_ITEM)
 			r->answer = 0;
 		else
-			r->answer = itemText(d, 0);
+			r->answer = itemText(d, INPUT_ITEM);
 	}
 	return 0;
 }
 
+/* ---- a new block with the text, or 0 after Esc; and 0 for an empty text, too, unless EMPTYTOO */
 char * far pascal askTextDialog(message far *title, register list **history, register char *initial, char emptyToo)
 {
 	request r;

@@ -17,7 +17,7 @@ typedef struct hints {
 	hint *shift;
 } *hintTable;
 
-/* HINTLINE.C */
+/* ---- HINTLINE.C */
 void far showHints(int shifts);		/* SHIFT_ */
 void far drawMenuLine(void);
 hintTable far pascal setHints(hintTable new);		/* gives back the old one */
@@ -46,10 +46,11 @@ void far pascal setState(char state);	/* at the right of the menu line. STATE_ *
 #define STATE_READY_TASKS 12		/* "READY...": ready, while tasks run in the background */
 
 void far drawState(void);
-extern char messageShown;
+#define STATE_WIDTH	11		/* columns */
+extern char messageShown;		/* RUN.C: a message about the program shows, so the state is STATE_STATUS */
 
-/* ---- colours. The menus, the hints and the state have the seventh set, which has fields of its own */
-#define MENU_COLOURS		colourSets[6]
+/* ---- colours of the menus, the hints and the state, which share a set */
+#define MENU_COLOURS		colourSets[SET_MENU]
 #define C_MENU			(MENU_COLOURS.text | MENU_COLOURS.background)
 #define C_MENU_LETTER		(MENU_COLOURS.letterText | MENU_COLOURS.background)
 #define C_MENU_DISABLED		(MENU_COLOURS.shadow | MENU_COLOURS.background)
@@ -92,11 +93,12 @@ typedef struct menu {
 	unsigned typed : 5;		/* local menus: a letter or digit that is typed chooses the item with this Ctrl key */
 } menu;
 #define NO_LINE		0x7F		/* the mouse is on none */
-#define ML_LOCAL	0		/* inferred */
-#define ML_BAR		1		/* inferred */
+#define ML_LOCAL	0		/* a choice that is opened from a local menu */
+#define ML_FIRST	1		/* a local menu */
+#define ML_BAR		1		/* the menu line. Many local menus have this name for the number, too: only ML_PULLED makes a difference */
 #define ML_PULLED	2		/* it hangs from the menu line */
 
-/* MENUS.C */
+/* ---- MENUS.C */
 typedef int (far *menuCommand)(window *w);
 int far onlyClose(void);
 hint * far menuCtrlHints(void);
@@ -120,19 +122,16 @@ extern menu *windowMenu;
 extern window *worksOn;			/* the window that the next command gets, if not the current one */
 extern place cursorInMenu;		/* where the cursor was when an item was chosen */
 extern window *menuWindow;		/* the open menu, or 0 */
-extern char menuHasNext;
-extern char menusOpen;
+extern char menuHasNext;		/* the window that moves has a menu in it, which has to move along. No recovered source sets it */
+extern char menusOpen;			/* how many: the menu line and those that were opened from it, or from a local menu */
 void far updateHints(void);		/* when a shift key was pressed or released, or hintsStale is set */
-void far addWindows(menuItem *items);	/* ICONS.C */
+void far addWindows(menuItem *items);	/* ICONS.C: puts the open windows into the Window menu */
 
-#define ML_FIRST	1		/* menu.level of all local menus; the same as ML_BAR */
-
-extern char ctrlShortcuts;
+extern char ctrlShortcuts;		/* an option: Ctrl and a letter are the commands of the local menu */
 
 /* how the tables of the menus name what an item does */
 #define DO(f)		(menuCommand)(f), 0, 0		/* what an item does: a command, or a menu */
 #define DO_ASKS(f)	(menuCommand)(f), 0, MF_ASKS
 #define OPEN_ARROW(m)	(menuCommand)(void far *)&(m), 0, MF_ARROW
-#define STATE_WIDTH	11
 
 #endif

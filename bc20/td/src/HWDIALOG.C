@@ -156,7 +156,7 @@ static int near pascal useRange(register char *text)
 		}
 		count = u.n;
 	}
-	if ((size = textToRange(text, &u.at, 0, &where)) != 0) {
+	if ((size = placeAndSize(text, &u.at, 0, &where)) != 0) {
 		if (where > BW_MEMORY)
 			showMessage(&errors[NOT_IN_MEMORY]);
 		else {

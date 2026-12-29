@@ -327,7 +327,7 @@ mouseEvent * far nextMouseEvent(void)
 		isKey = 0;
 		was = onLastLine;
 		onHints = theEvent.at.row == ownScreen.bottom;
-		if (isPress(&theEvent) && onHints && !dragging && !menusOpen && !dialogDepth)
+		if (isPress(&theEvent) && onHints && !dragging && !menusOpen && !dialogState)
 			onLastLine = 1;
 		if (isRelease(&theEvent)) {
 			if (onHints && onLastLine) {
@@ -415,7 +415,7 @@ static int near pascal waitWindowKey(register window *w, idler idle, void *conte
 			repeating = 0;
 			if ((changed & ME_MOVED) && e->buttons || (changed & ME_DOWN)) {
 				barKey = 0;
-				if (dialogDepth)
+				if (dialogState)
 					paneAreas(w, &vertical, &horizontal, context);
 				else
 					barAreas(w, &vertical, &horizontal);
@@ -441,7 +441,7 @@ static int near pascal waitWindowKey(register window *w, idler idle, void *conte
 							key = K_DOUBLE_CLICK;
 						break;
 					}
-					if (dialogDepth) {
+					if (dialogState) {
 						area = w->frame;
 						FIRST(&area) += FRAME_EDGE;
 						LAST(&area) -= FRAME_EDGE;
@@ -464,7 +464,7 @@ static int near pascal waitWindowKey(register window *w, idler idle, void *conte
 					key = K_ESC;
 					break;
 				}
-				if (!dialogDepth && !helpActive && e->at.row != ownScreen.bottom) {
+				if (!dialogState && !helpActive && e->at.row != ownScreen.bottom) {
 					putBackEvent(e);
 					key = K_ESC;
 					break;
@@ -472,7 +472,7 @@ static int near pascal waitWindowKey(register window *w, idler idle, void *conte
 				continue;
 			}
 		}
-		if (dialogDepth) {
+		if (dialogState) {
 			int isNew = 1;
 
 			if (!e) {

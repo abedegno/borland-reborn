@@ -17,7 +17,7 @@
 char windowsDrawn, rectanglesGiven;
 window *frontWindow;
 char framesDrawn, redraw;
-window *numbers[9];
+window *altWindows[ALT_WINDOWS];
 list *windows;
 
 #define TITLE_ROOM	80
@@ -31,7 +31,12 @@ list *windows;
 #define DOUBLE_LINE	0xCD
 #define SINGLE_LINE	0xC4
 #define LAST_CORNER	0xD9
-#define NOTE_MARK	0xFF			/* in a title, before the note */
+#define NOTE_MARK	0xFF			/* in a title, before the note; it looks like a blank */
+
+/* the shadow of a button is half as high as a line */
+#define LOWER_HALF	0xDC
+#define WHOLE_CELL	0xDB
+#define UPPER_HALF	0xDF
 
 /* characters of scroll bars */
 #define TO_TOP		0x1E
@@ -39,6 +44,7 @@ list *windows;
 #define THUMB		0xFE
 #define BAR		0xB1
 
+/* the functions of a paneType */
 typedef void (far *paneShow)(window *w, int what);
 typedef int (far *paneKeys)(window *w, int key);
 typedef int (far *paneClick)(window *w, int row, int line);
@@ -56,31 +62,33 @@ pane * far pascal currentPane(register window *w)
 
 window * far pascal numberedWindow(register int n)
 {
-	return between(n, 0, 8) ? numbers[n] : 0;
+	return between(n, 0, ALT_WINDOWS - 1) ? altWindows[n] : 0;
 }
 
 int far pascal windowNumber(register window *w)
 {
 	register int n;
 
-	for (n = 0; n < 9; n++)
-		if (numbers[n] == w)
+	for (n = 0; n < ALT_WINDOWS; n++)
+		if (altWindows[n] == w)
 			return n + 1;
 	return 0;
 }
 
+/* In the installers the functions of WINFRAME.C stand between those of this file, so its five parts are taken in where they were */
 #ifdef INSTALLER
 #define FRAME_PART	1
 #include "WINFRAME.C"
 #undef FRAME_PART
 #endif
 
+/* of the frame of W, when it is the current window (CURRENT 1) or not */
 int far pascal frameColour(register window *w, register int current)
 {
 	return current ? w->colours->frame | w->colours->background : w->colours->text | w->colours->background;
 }
 
-/* put the symbol that closes a window into the frame */
+/* put the symbol that closes a window, a small square in brackets, into the frame. Its middle has the colour of what the mouse can press */
 void far pascal addCloseBox(register window *w)
 {
 	int far *cell;
@@ -120,6 +128,7 @@ static void near pascal drawSymbols(register window *w)
 		while (n--)
 			*cell++ = CELL(colour, SINGLE_LINE);
 	}
+	/* what follows ends at the right corner: one symbol for zooming or two, and the number before them */
 	cell += widthOf(&w->frame) - (w->flags & (WF_ICON | WF_NOZOOM) ? 13 : 16);
 	if ((n = windowNumber(w)) != 0)
 		*cell++ = CELLOF(colour, (unsigned char)(n + '0'));
@@ -158,8 +167,8 @@ void far pascal setInside(register window *w)
 {
 	w->inside = w->frame;
 	if (w->border) {
-		FIRST(&w->inside) += 0x101;
-		LAST(&w->inside) -= 0x101;
+		FIRST(&w->inside) += FRAME_EDGE;
+		LAST(&w->inside) -= FRAME_EDGE;
 	}
 }
 
@@ -193,8 +202,8 @@ int far pascal isWithin(register window *w, register place *at)
 
 	r = w->frame;
 	if (w->border) {
-		FIRST(&r) += 0x101;
-		LAST(&r) -= 0x101;
+		FIRST(&r) += FRAME_EDGE;
+		LAST(&r) -= FRAME_EDGE;
 	}
 	return isInside(&r, at);
 }
@@ -329,7 +338,7 @@ void far bringSomeToFront(void)
 #undef FRAME_PART
 #endif
 
-/* only a window without a kind has one */
+/* only a window without a kind has one: a dialog, a message, a menu */
 int far pascal hasShadow(register window *w)
 {
 	return w->type->kind == W_NONE && w->border && !w->colours->flat;
@@ -439,7 +448,7 @@ void far pascal setTitle(register window *w, register char *title)
 }
 
 /* keep the title but for its last part, which becomes NOTE; 0 takes that away.
-   bug: with 0 it measures the string at address 0 */
+   bug (read, not run): with 0 it measures the string at address 0 */
 void far pascal setTitleNote(register window *w, char *note)
 {
 	int n;
@@ -476,7 +485,7 @@ void far pascal setOtherTitle(register window *w, register char *title)
 	drawTitle(w, 0);
 }
 
-/* a line character at AT gets COLOUR, and becomes double if it was single, or the reverse */
+/* a line character at AT gets COLOUR, and becomes double if it was single, or the reverse. Other characters stay as they are */
 static void near pascal changeLine(int far *cells, window *w, register place *at, int colour)
 {
 	register int cell;
@@ -518,7 +527,7 @@ void far pascal drawTitle(register window *w, int current)
 		: w->kind == W_NONE ? 1 : 6;
 	if ((w->flags & (WF_CLOSEBOX | WF_ICON)) == WF_CLOSEBOX && at.column < 6)
 		at.column = 6;
-	if (current ^ *(unsigned char far *)cells == doubleTopLeft) {
+	if (current ^ *(unsigned char far *)cells == doubleTopLeft) {	/* the frame of the current window is double */
 		width = widthOf(&w->frame) - 1;
 		height = heightOf(&w->frame) - 1;
 		for (WHOLE(edge) = 0; edge.column < width; edge.column++)
@@ -538,6 +547,8 @@ void far pascal drawTitle(register window *w, int current)
 		putCell(cells, &w->frame, &at, CELLOF(colour, (unsigned char)*title++));
 }
 
+/* close W and give back all that belongs to it. A window that is not in the list is taken off the screen at once; after one that
+   is, all has to be drawn */
 void far pascal disposeWindow(register window *w)
 {
 	if (w) {
@@ -582,8 +593,9 @@ void far pascal showLine(register window *w, int line)
 			+ (r.left - w->frame.left), &r);
 }
 
-#define SHADOW_COLOUR	8
+#define SHADOW_COLOUR	8			/* dark grey on black */
 
+/* swapShadow() has saved the colours before */
 static void near pascal drawShadow(register window *w)
 {
 	rectangle r;
@@ -687,6 +699,7 @@ void far pascal putText(register window *w, register place *at, char *text)
 		*cell++ = CELLOF(w->attribute, (unsigned char)*text++);
 }
 
+/* do the frames of A and B have a cell in common? */
 static int near pascal overlap(register window *a, register window *b)
 {
 	return a->frame.left <= b->frame.right && a->frame.top <= b->frame.bottom
@@ -708,7 +721,7 @@ int far pascal isCovered(register window *w)
 	return 0;
 }
 
-/* draw W anew if it is of KIND, now or later */
+/* for forEach(): draw W anew if it is of KIND. It is done now when W can be seen whole, else with all other windows later */
 int far changeOfKind(register window *w, register int kind)
 {
 	place cursor;
@@ -818,7 +831,7 @@ void far pascal scrollLines(register window *w, int up)
 	}
 }
 
-/* the local menu of the current pane */
+/* the local menu of the current pane; an icon has none */
 int far runLocalMenu(void)
 {
 	return !(frontWindow->flags & WF_ICON) ? runMenu(currentPane(frontWindow)->type.localMenu) : 0;
@@ -922,7 +935,7 @@ static void near pascal enterPane(register window *w)
 	if (w->pane) {
 		if (!(w->flags & WF_ICON)) {
 			f = currentPane(w)->type.show;
-			if (!dialogDepth)
+			if (!dialogState)
 				selectPane(w, w->pane);
 			w->entered = w->pane;
 			if (f)
@@ -939,7 +952,8 @@ void far placePane(register window *w, register rectangle *area)
 	addPlace(&w->inside, area, (place *)&w->frame);
 }
 
-/* "inside" becomes pane N. With -1 the window gets one pane that takes nothing */
+/* "inside" becomes pane N. With -1 the current pane becomes as large as the window, and takes no keys; so a dialog draws between its
+   lists and input lines */
 void far pascal selectPane(register window *w, int n)
 {
 	register pane *p;
@@ -949,7 +963,7 @@ void far pascal selectPane(register window *w, int n)
 		addPlace(&w->inside, &currentPane(w)->area, (place *)&w->frame);
 	} else if (n == -1) {
 		p = currentPane(w);
-		FIRST(&p->area) = 0x101;
+		FIRST(&p->area) = FRAME_EDGE;
 		p->area.right = widthOf(&w->frame) - 2;
 		p->area.bottom = heightOf(&w->frame) - 2;
 		addPlace(&w->inside, &currentPane(w)->area, (place *)&w->frame);
@@ -1027,7 +1041,7 @@ void far redrawOrShow(void)
 		showScreen();
 }
 
-/* where the cursor is, and an empty rectangle one line below. Nothing calls it */
+/* CURSOR gets the place of the cursor, and R one cell, the one below it. Nothing calls it */
 void far pascal lineBelowCursor(register place *cursor, register rectangle *r)
 {
 	getPlace(cursor);
@@ -1137,7 +1151,8 @@ static void near pascal showBar(register window *w, register rectangle *bar, int
 	}
 }
 
-/* COLOUR with foreground and background exchanged, but so that it can be seen */
+/* COLOUR with foreground and background exchanged, but the bits for bright and blinking stay. If both would be the same colour, the
+   background becomes black; if nothing has changed then, light grey */
 static int near pascal reversed(register int colour)
 {
 	register int old = colour;
@@ -1164,7 +1179,7 @@ static void near pascal putSymbol(register place *at, unsigned char c, register 
 
 static int near pascal barColour(register window *w)
 {
-	return dialogDepth && w != frontWindow ? w->colours->bar | w->colours->barBackground
+	return dialogState && w != frontWindow ? w->colours->bar | w->colours->barBackground
 		: w->colours->bar | w->colours->background;
 }
 
@@ -1173,7 +1188,7 @@ static void near pascal drawBar(register window *w, register rectangle *bar, int
 {
 	int width;
 	int i;
-	int far *cell;				/* set, but not used */
+	int far *cell;				/* it is moved along, but nothing is written there */
 	place at;
 	int length, step;
 	int colour;
@@ -1252,7 +1267,7 @@ static int near pascal barKey(window *w, register rectangle *bar, register place
 				|| !horizontal && !between(at->column, bar->left - NEAR_ENOUGH, bar->left + NEAR_ENOUGH)
 				|| !between(position, 1, length))
 					position = first;
-				if ((e->changed & MB_LEFT) && position != thumb) {
+				if ((e->changed & ME_MOVED) && position != thumb) {
 					if (between(thumb, 1, length)) {
 						WHOLE(p) = FIRST(bar) + (horizontal ? thumb : thumb << 8);
 						putSymbol(&p, horizontal ? BAR : BAR, colour);
@@ -1298,6 +1313,7 @@ static int near pascal barKey(window *w, register rectangle *bar, register place
 	return 0;
 }
 
+/* ACTION is BA_. AT gets the place of the mouse, for the pane's own use; LINE and COLUMN are the places of the thumbs, or -1 */
 int far pascal useBars(register window *w, int action, register place *at, rectangle *vertical, rectangle *horizontal,
 	int line, int column)
 {
@@ -1327,7 +1343,7 @@ int far pascal useBars(register window *w, int action, register place *at, recta
 	return key;
 }
 
-/* draw a box in the image; R is counted from the window's corner */
+/* draw a box of the kind BORDER, a WB_, in the image; R is counted from the window's corner */
 void far pascal drawInnerBox(register window *w, register rectangle *r, int border, int colour)
 {
 	int *to;
@@ -1335,33 +1351,33 @@ void far pascal drawInnerBox(register window *w, register rectangle *r, int bord
 	unsigned char *from;
 	int width, height;
 	place at;
-	int box[8];
+	boxCells box;
 
 	cells = areaAt(w->image);
 	at = *(place *)r;
 	from = borders[border - 1];
-	for (to = box; box + 8 > to; to++, from++)
+	for (to = (int *)&box; (int *)(&box + 1) > to; to++, from++)
 		*to = CELLOF(colour, *from);
 	width = widthOf(r);
 	height = heightOf(r);
 	at = *(place *)r;
-	putCell(cells, &w->frame, &at, box[0]);
+	putCell(cells, &w->frame, &at, box.topLeft);
 	at.column++;
-	putRow(cells, &w->frame, &at, box[1], width - 2);
+	putRow(cells, &w->frame, &at, box.top, width - 2);
 	at.column = r->left + width - 1;
-	putCell(cells, &w->frame, &at, box[2]);
+	putCell(cells, &w->frame, &at, box.topRight);
 	at.row++;
 	if (height > 2)
-		putColumn(cells, &w->frame, &at, box[3], height - 2);
+		putColumn(cells, &w->frame, &at, box.right, height - 2);
 	at.row = r->top + height - 1;
-	putCell(cells, &w->frame, &at, box[4]);
+	putCell(cells, &w->frame, &at, box.bottomRight);
 	at.column = r->left + 1;
-	putRow(cells, &w->frame, &at, box[5], width - 2);
+	putRow(cells, &w->frame, &at, box.bottom, width - 2);
 	at.column = r->left;
-	putCell(cells, &w->frame, &at, box[6]);
+	putCell(cells, &w->frame, &at, box.bottomLeft);
 	at.row = r->top + 1;
 	if (height > 2)
-		putColumn(cells, &w->frame, &at, box[7], height - 2);
+		putColumn(cells, &w->frame, &at, box.left, height - 2);
 }
 
 /* show a window without kind */
@@ -1373,7 +1389,7 @@ void far pascal showNewWindow(register window *w)
 	}
 }
 
-/* the shadow of a button at R in the current pane */
+/* the shadow of a button at R in the current pane, half a line below it and one column to the right */
 void far pascal shadowButton(register window *w, register rectangle *r)
 {
 	int far *cell;
@@ -1387,15 +1403,15 @@ void far pascal shadowButton(register window *w, register rectangle *r)
 		colour = w->colours->shadow | w->colours->background;
 		cell = (int far *)areaAt(w->image) + frameWidth * (r->top + w->inside.top - w->frame.top)
 			+ r->left + w->inside.left - w->frame.left + width;
-		*cell = CELL(colour, 0xDC);		/* the lower half of a cell */
+		*cell = CELL(colour, LOWER_HALF);
 		cell += frameWidth;
 		height--;
 		while (height--) {
-			*cell = CELL(colour, 0xDB);	/* a whole one */
+			*cell = CELL(colour, WHOLE_CELL);
 			cell += frameWidth;
 		}
 		while (width--)
-			*cell-- = CELL(colour, 0xDF);	/* the upper half */
+			*cell-- = CELL(colour, UPPER_HALF);
 	}
 }
 

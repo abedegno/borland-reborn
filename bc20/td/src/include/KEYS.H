@@ -12,7 +12,10 @@
 #define K_CTRL_D	4
 #define K_CTRL_E	5
 #define K_CTRL_F	6
+#define K_CTRL_G	7
 #define K_CTRL_H	8
+#define K_CTRL_L	0xC
+#define K_CTRL_N	0xE
 #define K_CTRL_R	0x12
 #define K_CTRL_S	0x13
 #define K_CTRL_X	0x18
@@ -47,9 +50,23 @@
 #define K_INS		0x152
 #define K_DEL		0x153
 #define K_SHIFT_F1	0x154
+#define K_SHIFT_F6	0x159
+#define K_CTRL_F2	0x15F
+#define K_CTRL_F4	0x161
 #define K_CTRL_F5	0x162
+#define K_CTRL_F7	0x164
+#define K_CTRL_F8	0x165
+#define K_CTRL_F9	0x166
 #define K_CTRL_F10	0x167
 #define K_ALT_F1	0x168
+#define K_ALT_F2	0x169
+#define K_ALT_F3	0x16A
+#define K_ALT_F4	0x16B
+#define K_ALT_F5	0x16C
+#define K_ALT_F6	0x16D
+#define K_ALT_F7	0x16E
+#define K_ALT_F8	0x16F
+#define K_ALT_F9	0x170
 #define K_ALT_F10	0x171
 #define K_CTRL_LEFT	0x173
 #define K_CTRL_RIGHT	0x174
@@ -57,6 +74,7 @@
 #define K_CTRL_PGDN	0x176
 #define K_CTRL_HOME	0x177
 #define K_ALT_1		0x178
+#define K_ALT_9		0x180
 #define K_ALT_0		0x181
 #define K_ALT_MINUS	0x182
 #define K_ALT_EQUALS	0x183
@@ -64,6 +82,7 @@
 #define K_BACKSPACE	0xE08
 #define K_TAB		0xF09
 #define K_ENTER		0x1C0D
+#define K_SPACE		0x3920
 #define K_SHIFT_HOME	0x4737
 #define K_SHIFT_UP	0x4838
 #define K_SHIFT_PGUP	0x4939
@@ -83,6 +102,8 @@
 #define K_PAGE_LEFT	0x4004
 #define K_NONE		0x7FFF		/* the key was dealt with */
 #define K_MOUSE		0x8000		/* the mouse is in the pane: the line is in the low byte, the column above it */
+
+#define HAS_CHARACTER(key)	(((key) & 0xFF00) != 0x100)	/* not for F1, an arrow, or Alt and a letter; the character is the low byte */
 
 /* the BIOS's shift flags */
 #define SHIFT_SHIFT	3

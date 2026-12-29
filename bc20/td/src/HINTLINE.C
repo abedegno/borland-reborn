@@ -2,15 +2,17 @@
 /* tprof: seg026 */
 /* tdw: seg023_0816 */
 /* opts: -mm -O -d -Y -Z */
-/* HINTLINE.C: the last line of the screen, which says what the function keys do, and the debugger's state at the right of
-   the menu line */
+/* HINTLINE.C: the last line of the screen, which says what the function keys do, or what a menu's item does; and the debugger's state
+   at the right of the menu line. The hints change while Shift, Ctrl or Alt is down. The mouse can press them like buttons */
 #include "MENUS.H"
 #include "DIALOG.H"
 
+#define NO_STATE	(-1)			/* before the first one is set */
+
 static hintTable current = &mainHints;
 char toScreenToo = 1;			/* 0: only into the image of the screen, unless a menu is open */
-char stateShown = -1;			/* STATE_ */
-char *stateNames[] = {
+char stateShown = NO_STATE;			/* STATE_ */
+char *stateNames[] = {			/* in the order of STATE_ */
 	"READY", "WAIT ", "RECORDING", "RUNNING", "MENU ", "PROMPT", "ERROR", "MOVE/RESIZE", "MOVE", "HELP", "STATUS",
 	"PLAYBACK", "READY..."
 };
@@ -22,7 +24,7 @@ char hintsStale;			/* it has to be drawn anew */
 
 #define NOTHING_PRESSED	(-1)
 
-/* the line AREA with the hints from H on; hint number PRESSED in the colour of a button that is down */
+/* draw the line AREA with the hints from H on, as many as it has room for; hint number PRESSED in the colour of a button that is down */
 static void near pascal drawHints(rectangle *area, hint *h, int pressed)
 {
 	int left, n = 0;
@@ -39,7 +41,7 @@ static void near pascal drawHints(rectangle *area, hint *h, int pressed)
 	keyPressed = C_KEY_PRESSED;
 	if (cells) {
 		fillWords(p, CELL(text, ' '), left);
-		if (!h->text)
+		if (!h->text)			/* one text alone: the explanation of a menu item */
 			p++;
 		while ((s = (unsigned char *)h->key) != 0) {
 			if ((left -= strlen((char *)s) + strlen(h->text) + 1) < 0)
@@ -78,11 +80,11 @@ static hint * near pascal hintsFor(register int shifts)
 {
 	register hint *h;
 
-	if (!shifts || dialogDepth) {
+	if (!shifts || dialogState) {
 		if (current->plain)
 			return current->plain;
 	} else if (shifts & SHIFT_ALT) {
-		if (!dialogDepth && current->alt)
+		if (!dialogState && current->alt)
 			return current->alt;
 	} else if (shifts & SHIFT_CTRL) {
 		if (current->ctrl) {
@@ -107,7 +109,7 @@ void far showHints(register int shifts)
 		pressHint(lastMouseEvent()->at.column, 1);
 }
 
-#define DELAY	9			/* ticks */
+#define DELAY	9			/* ticks of the clock */
 
 /* Called again and again while the debugger waits. The hints for a shift key come when it has been down for half a second */
 void far updateHints(void)
@@ -116,7 +118,7 @@ void far updateHints(void)
 	register int delay;
 
 	shiftsNow = shiftKeys() & SHIFT_ALL;
-	delay = dialogDepth && (shiftsNow & SHIFT_ALT) ? 0 : DELAY;
+	delay = dialogState && (shiftsNow & SHIFT_ALT) ? 0 : DELAY;
 	if (hintsStale || (shiftsNow ^ old)) {
 		if (shiftsNow && !hintsStale) {
 			delayed = 0;
@@ -132,7 +134,7 @@ void far updateHints(void)
 	hintsStale = 0;
 }
 
-/* only into the image of the screen */
+/* draw the hints, but only into the image of the screen: redrawAll() shows all of it at once then */
 void far drawMenuLine(void)
 {
 	hintsStale = 1;
@@ -141,6 +143,7 @@ void far drawMenuLine(void)
 	toScreenToo = 1;
 }
 
+/* the hints that show from now on; gives back the ones before, for the caller to put back */
 hintTable far pascal setHints(register hintTable new)
 {
 	hintTable old = current;
@@ -152,6 +155,7 @@ hintTable far pascal setHints(register hintTable new)
 	return old;
 }
 
+/* show STATE, a STATE_, unless it shows already */
 void far pascal setState(char state)
 {
 	if (state != stateShown && !programShown) {
@@ -160,6 +164,7 @@ void far pascal setState(char state)
 	}
 }
 
+/* at the right end of the menu line */
 void far drawState(void)
 {
 	rectangle r;
@@ -171,7 +176,7 @@ void far drawState(void)
 	r = ownScreen;
 	blank = C_MENU;
 	colour = C_STATE;
-	if (stateShown != -1 && programShown == 0) {
+	if (stateShown != NO_STATE && programShown == 0) {
 		r.bottom = r.top;
 		r.left = r.right - (STATE_WIDTH - 1);
 		fillWords(cells, CELL(blank, ' '), STATE_WIDTH);
@@ -184,6 +189,8 @@ void far drawState(void)
 	}
 }
 
+/* what the hint at COLUMN of the last line does. PRESS 0: the button was released, and the answer is the hint's key, or 0. PRESS 1:
+   draws the hint like a button that is down, or none when there is none; the answer is 0 */
 int far pressHint(int column, int press)
 {
 	register int x = 0;

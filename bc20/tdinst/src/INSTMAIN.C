@@ -82,7 +82,7 @@ void far drawKeyLine(void)
 
 	area = ownScreen;
 	width = widthOf(&area);
-	colour = colourSets[KIND_DIALOG].text | colourSets[KIND_DIALOG].background;
+	colour = colourSets[SET_DIALOG].text | colourSets[SET_DIALOG].background;
 	from = programTitle;
 	area.bottom = area.top;
 	if ((to = cells = newZeroed(width * 2)) != 0) {

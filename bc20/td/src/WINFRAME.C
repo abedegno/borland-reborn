@@ -1,7 +1,7 @@
 /* target: ovr106 */
 /* tprof: ovr136 */
 /* opts: -mm -O -d -Y */
-/* WINFRAME.C: opens windows with their panes, changes their size, and gives them their numbers.
+/* WINFRAME.C: opens windows with their panes, moves them, changes their size, zooms them (F5), and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
 /* In the installers this file is not overlaid. WINDOWS.C takes it in there, in parts, at the places where its functions stood
    in the original: FRAME_PART is the number of the part */
@@ -13,16 +13,16 @@
 #endif
 
 #if !defined(FRAME_PART) || FRAME_PART == 1
-/* ---- the numbers 1 to 9 */
+/* ---- the numbers 1 to 9, with which Alt goes to a window */
 
 /* the Nth of the windows that have a number, from 0 on; 0 when there are not so many */
 window * far pascal nthNumberSlot(register int n)
 {
 	register int k;
 
-	for (k = 0; k < 9; k++)
-		if (numbers[k] && n-- == 0)
-			return numbers[k];
+	for (k = 0; k < ALT_WINDOWS; k++)
+		if (altWindows[k] && n-- == 0)
+			return altWindows[k];
 	return 0;
 }
 
@@ -31,12 +31,12 @@ int far pascal takeNumber(register window *w)
 {
 	register int k;
 
-	for (k = 0; k < 9; k++) {
-		if (numbers[k] == 0) {
-			numbers[k] = w;
+	for (k = 0; k < ALT_WINDOWS; k++) {
+		if (altWindows[k] == 0) {
+			altWindows[k] = w;
 			return k + 1;
 		}
-		if (numbers[k] == w)
+		if (altWindows[k] == w)
 			return k + 1;
 	}
 	return 0;
@@ -53,25 +53,26 @@ int far lacksNumber(register window *w, register int *left)
 /* the windows without a number, the first of them as number 10 */
 window * far pascal nthBeyondNine(int n)
 {
-	n -= 9;
+	n -= ALT_WINDOWS;
 	if (n > 0)
 		return findWindow((windowTest)lacksNumber, &n);
 	return 0;
 }
 
-/* take the number from W, and give it to a window that has none */
+/* take the number from W, and give it to the first window that has none.
+   bug (read, not run): the last of the nine is drawn anew then, and not the window that got the number */
 void far pascal yieldNumber(register window *w)
 {
 	register int n;
 
-	if ((n = windowNumber(w)) != 0 && (numbers[n - 1] = nthBeyondNine(10)) != 0)
-		changeOfKind(numbers[8], W_EVERY);
+	if ((n = windowNumber(w)) != 0 && (altWindows[n - 1] = nthBeyondNine(ALT_WINDOWS + 1)) != 0)
+		changeOfKind(altWindows[ALT_WINDOWS - 1], W_EVERY);
 }
 
 #endif
 
 #if !defined(FRAME_PART) || FRAME_PART == 2
-/* put the current window behind all others */
+/* put the current window behind all others; the next one that is not closed comes to the front */
 void far rotateWindows(void)
 {
 	register window *w;
@@ -92,23 +93,24 @@ int far pascal frameWindow(register window *w)
 {
 	int colour;
 	unsigned char *from;
-	int cells[8];
+	boxCells cells;
 	register int *to;
 
 	framesDrawn = 1;
 	if (w->border) {
 		colour = frameColour(w, w == frontWindow);
 		from = borders[w->border - 1];
-		for (to = cells; cells + 8 > to; to++, from++)
+		for (to = (int *)&cells; (int *)(&cells + 1) > to; to++, from++)
 			*to = CELLOF(colour, *from);
 		if (w->border)
-			drawBox(areaAt(w->image), &w->frame, (boxCells *)cells);
+			drawBox(areaAt(w->image), &w->frame, &cells);
 	}
 	if (w->arrange && !(w->flags & WF_ICON))
 		w->arrange(w);
 	return framesDrawn;
 }
 
+/* all 0: an empty pane */
 static pane * near newPane(void)
 {
 	return newZeroed(sizeof(pane));
@@ -148,7 +150,7 @@ static int far pascal makeImage(register window *w, int help)
 }
 
 /* open a window; it does not show before addWindow() or showNewWindow(). 0, after a message, without memory.
-   bug: when memory runs out after "covered" is there (for the panes or the data), "shadowed" is disposed of here,
+   bug (read, not run): when memory runs out after "covered" is there (for the panes or the data), "shadowed" is disposed of here,
    and then disposeWindow() uses it and disposes of it again */
 window * far pascal buildWindow(rectangle *frame, register windowType *type)
 {
@@ -321,7 +323,7 @@ void far pascal restoreWindow(register window *w)
 		changeRectangle(w, &w->restored);
 }
 
-/* F5: make the current window as large as the screen, or as it was before */
+/* the command of F5: make the current window as large as the screen, or as it was before */
 void far fullOrNormal(void)
 {
 	rectangle area;
@@ -344,6 +346,7 @@ void far fullOrNormal(void)
 	}
 }
 
+/* close them all, and the one that is kept for "undo close" */
 void far eraseAllWindows(void)
 {
 	forgetClosed();
@@ -443,11 +446,11 @@ void far pascal leaveTiling(register window *w)
 	}
 }
 
-#define HELP_MOVE	0x17
+#define HELP_MOVE	23		/* number of a help text */
 
 /* move the active window with the keys or the mouse, and with SIZE let its size be changed too; 0 when there is none.
-   bug: without a window it still reads the colours of one, at address 0.
-   bug: when there is one, background2 of the first colour set is not put back; only this file and DRAG.C use it */
+   bug (read, not run): without a window it still reads the colours of one, at address 0.
+   bug (read, not run): when there is one, background2 of the first colour set is not put back; only this file and DRAG.C use it */
 int far moveOrResize(int size)
 {
 	place cursor;
@@ -498,21 +501,21 @@ int far moveOrResize(int size)
 				if (menusOpen && w == frontWindow)
 					placeCursor(&cursor);
 			} else {
-				if (dialogDepth)
+				if (dialogState)
 					subtractPlace(&inside, &w->inside, (place *)&w->frame);
 				WHOLE(cursor) -= FIRST(&w->frame);
 				uncover(w);
 				w->frame = new;
 				setInside(w);
-				if (dialogDepth)
+				if (dialogState)
 					placePane(w, &inside);
 				else
 					selectPane(w, w->pane);
 				cover(w);
 				showWindow(w);
 				if (menuHasNext) {
-					FIRST(&new) += 0x201;
-					LAST(&new) -= 0x101;
+					FIRST(&new) += 0x201;		/* within the frame, and one row lower */
+					LAST(&new) -= FRAME_EDGE;
 					menuWindow->frame = new;
 					setInside(menuWindow);
 					showWindow(menuWindow);

@@ -246,7 +246,7 @@ void far pascal restoreVideo(register videoState *v)
 }
 
 /* the colours of the debugger's screen.
-   bug: _DL does not live through the first call, for the compiler works out BX in DX. The second call gets the colour of
+   bug (read, not run): _DL does not live through the first call, for the compiler works out BX in DX. The second call gets the colour of
    the border not from the palette register but from what is left there, 0 or 1 */
 static void near setOwnColours(void)
 {
@@ -309,7 +309,7 @@ static void near setProgramColours(void)
 
 	adapter = coloursKept & screenOfProgram.adapter;
 	if (adapter & VA_CGA) {
-		_DL = kept->cga.program;		/* bug: as in setOwnColours() */
+		_DL = kept->cga.program;		/* bug (read, not run): as in setOwnColours() */
 		_BX = 0x100 | (_DL & COLOUR_SELECT) >> 5;
 		_AH = VB_SET_COLOUR;
 		int10();
@@ -379,7 +379,7 @@ int far sameAdapter(void)
 }
 
 /* a new program gets an empty screen in the mode that there was at the start.
-   bug: the mode of the program is compared with itself, so this never happens */
+   bug (read, not run): the mode of the program is compared with itself, so this never happens */
 void far resetProgramScreen(void)
 {
 	int far *cells;

@@ -1,4 +1,4 @@
-/* LISTPANE.H: panes that show a list of lines (LISTPANE.C, seg038) */
+/* LISTPANE.H: panes that show a list of lines (LISTPANE.C) */
 #ifndef LISTPANE_H
 #define LISTPANE_H
 
@@ -41,26 +41,31 @@ typedef struct {
 
 #define LONGEST_LINE	80		/* columns that a list can be shifted over */
 
-/* ---- LISTPANE.C (seg038). WHAT is PM_ or a mouse's action as for useBars(), and the answer that of a pane's functions */
-void far pascal selectFirst(listPane *l);					/* 0008: select the first line */
-listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind);	/* 0021: LP_PAIRS or LP_LIST */
-listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounter count, void far *context);	/* 005E */
-int far pascal getSizeOfList(listPane *l);					/* 00B5 */
-char * far pascal selectedItem(listPane *l);				/* 0140: the text, or what FORMAT makes one of; or 0 */
-void * far pascal selectedValue(listPane *l);				/* 0153: of a pair, the second; of a list, the item */
-void far pascal showListAndCursor(window *w, listPane *l, int what);	/* 04F8: SL_ */
-void far pascal showList(window *w, listPane *l, int what);		/* 0514: the same without a cursor */
+/* how the letters that are typed find a line */
+#define FIND_NOTHING	0		/* they do not: they are no keys for the list */
+#define FIND_SORTED	1		/* the lines are sorted: the search halves them */
+#define FIND_ANY	2		/* the lines have any order */
+
+/* ---- LISTPANE.C. WHAT is PM_ or a mouse's action as for useBars(), and the answer that of a pane's functions */
+void far pascal selectFirst(listPane *l);					/* select the first line */
+listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind);	/* LP_PAIRS or LP_LIST */
+listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounter count, void far *context);
+int far pascal getSizeOfList(listPane *l);
+char * far pascal selectedItem(listPane *l);				/* the text, or what FORMAT makes one of; or 0 */
+void * far pascal selectedValue(listPane *l);				/* of a pair, the second; of a list, the item */
+void far pascal showListAndCursor(window *w, listPane *l, int what);	/* SL_ */
+void far pascal showList(window *w, listPane *l, int what);		/* the same without a cursor */
 #define SL_ALL		0		/* draw every line */
 #define SL_SELECTED	1		/* colour the selected line as selected ... */
 #define SL_PLAIN	2		/* ... or as the others are */
-int far pascal findSortedLine(window *w, listPane *l, int key);		/* 0BAA: a pane's key function; letters go to the line
+int far pascal findSortedLine(window *w, listPane *l, int key);		/* a pane's key function; letters go to the line
 									   that begins so. The lines are sorted */
-int far pascal listKey(window *w, listPane *l, int key);		/* 0BC6: letters do nothing */
-int far pascal findAnyLine(window *w, listPane *l, int key);		/* 0BE2: as 0BAA, for lines in any order */
-int far pascal keyForHistory(window *w, listPane *l, int key);		/* 0BFE: for the history of an input line, where some keys
+int far pascal listKey(window *w, listPane *l, int key);		/* letters do nothing */
+int far pascal findAnyLine(window *w, listPane *l, int key);		/* as 0BAA, for lines in any order */
+int far pascal keyForHistory(window *w, listPane *l, int key);		/* for the history of an input line, where some keys
 									   belong to the text */
-void far pascal highlightALine(listPane *l, int line);			/* 0C23: select it, and keep it coloured */
-int far pascal markCurrentItem(window *w, listPane *l, int what, int cursor);	/* 0C40: a pane's mark function */
+void far pascal highlightALine(listPane *l, int line);			/* select it, and keep it coloured */
+int far pascal markCurrentItem(window *w, listPane *l, int what, int cursor);	/* a pane's mark function */
 
 /* where the lines come from, when they are given by functions. They get CONTEXT */
 typedef struct {

@@ -514,7 +514,7 @@ _destructorText	DS:3865	provisional
 _detailsPane	DS:3AC4	provisional
 _detectCpu	135E:07F6	provisional
 _detectFpu	135E:08A5	provisional
-_dialogDepth	DS:95B0	provisional
+_dialogState	DS:95B0	provisional
 _dialogToKey	1812:0089	provisional
 _dialogWindow	DS:9DBE	provisional
 _differsPrefixes	17F9:0025	provisional
@@ -1508,7 +1508,7 @@ _numberOfLine	DS:95DE	provisional
 _numberOfParentLines	181D:0025	provisional
 _numberOfRegisterLines	197C:003E	provisional
 _numberOfSteps	17D9:0020	provisional
-_numbers	DS:90AC	provisional
+_altWindows	DS:90AC	provisional
 _numericTitle	DS:58B7	provisional
 _obeyMemoryPaneKey	1848:0075	provisional
 _offsetFormat	DS:384C	provisional
@@ -2349,7 +2349,7 @@ _unreferencedInMenus	DS:807F	provisional
 _unsignedFormats	DS:536A	provisional
 _unsignedLongFormats	DS:5370	provisional
 _unterminatedString	1A18:0000	provisional
-_unused1	DS:8083	provisional
+_spareInMenuCode	DS:8083	provisional
 _unusedCharacter	DS:09E4	provisional
 _unusedHistory	DS:2D4B	provisional
 _unusedInKeys	DS:1FA5	provisional
@@ -3309,7 +3309,7 @@ TEXTATCURSOR	0500:16BE	provisional
 TEXTOFOBJECT	17F9:00CF	provisional
 TEXTTOBYTES	174A:003E	provisional
 TEXTTOEXTENDED	15ED:000B	provisional
-TEXTTORANGE	1935:002F	provisional
+PLACEANDSIZE	1935:002F	provisional
 TITLECPU	1848:00C5	provisional
 TOCAPITALS	193C:002F	provisional
 TOGGLEBREAKPOINT	0F4F:01A9	provisional

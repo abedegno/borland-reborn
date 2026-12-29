@@ -1,9 +1,12 @@
 /* target: ovr143 */
 /* tprof: ovr091 */
 /* opts: -mm -O -d -Y -Z */
-/* NAMELIST.C: all names of the symbol table that begin with what was typed, for the list that completes a name */
+/* NAMELIST.C: all names of the symbol table that begin with what was typed. Ctrl-N in an input line shows them for the user to choose
+   from. The table has its names in the order of the alphabet, too, so the first one is found by halving */
 #include "SYMBOLS.H"
 #include "SYMLOAD.H"
+
+#define KEPT_FREE	0x800			/* bytes that the list leaves for the rest */
 
 /* for findSorted(): the order of PREFIX and the beginning of name *NUMBER */
 int far pascal comparePrefix(register char *prefix, unsigned far *number)
@@ -63,7 +66,7 @@ static void far addNames(list *l, char *prefix)
 				added++;
 				addItem(l, (void *)*p);
 				first = 0;
-				if (added % 100 == 0 && !enoughMemory(0x800)) {
+				if (added % 100 == 0 && !enoughMemory(KEPT_FREE)) {
 					addItem(l, 0);
 					break;
 				}

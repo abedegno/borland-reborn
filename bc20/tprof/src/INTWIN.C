@@ -375,7 +375,7 @@ void far toggleCollects(register window *w)
 
 static void near pascal showChanges(register window *w)
 {
-	if (w == frontWindow && !menusOpen && !dialogDepth) {
+	if (w == frontWindow && !menusOpen && !dialogState) {
 		drawWatchedInterrupts(w, PS_DRAW);
 		showSelected(w);
 	} else {
