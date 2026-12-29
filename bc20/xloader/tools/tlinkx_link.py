@@ -13,7 +13,8 @@ Inputs, all in the tree:
                        address ('-' for a data module), segment
   tlinkx/symbols.tsv   SEL (a selector), CODE (the image address of a name another object
                        calls, for the heap's statics) and DS (three offsets outside DGROUP)
-  src/ovy/tlinkx/LINK.LST   the link order: ASM modules (src/ovy/tlinkx/*.ASM) and OBJ objects
+  src/ovy/tlinkx/LINK.LST   the link order: ASM modules (src/ovy/tlinkx/*.ASM), CORE modules
+                       (../tlink/src/core/*.ASM, with /dTLINKX) and OBJ objects
 
 Each object goes in its own segment at its address, byte-aligned as in TLINK.EXE, so TLINK gives
 it the frame (paragraph) the original's descriptors show. The binding tool that made the YO
@@ -224,5 +225,7 @@ def prepare(work):
     for l in open(os.path.join(src, 'LINK.LST')):
         if not l.strip() or l.startswith('#'): continue
         kind, name = l.split()
-        order.append((kind, name, converted[name] if kind == 'OBJ' else os.path.join(src, name + '.ASM')))
+        path = converted[name] if kind == 'OBJ' else os.path.join(src, name + '.ASM')
+        if kind == 'CORE' and not os.path.exists(path): path = os.path.join(BC20, 'tlink', 'src', 'core', name + '.ASM')
+        order.append((kind, name, path))
     return order

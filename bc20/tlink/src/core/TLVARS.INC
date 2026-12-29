@@ -1,4 +1,4 @@
-; TLVARS.INC: the variables of TLINK.ASM in the IDE; TLINK.ASM has the comments. "?" = the IDE does not use the variable
+; TLVARS.INC: the variables in the IDE; TABLES.INC has the comments. "?" = the IDE does not use the variable
 TABLE_ALLOC_PTR	equ	012h
 TABLE_ALLOC_LIMIT	equ	014h
 EXIT_CODE	equ	016h
@@ -273,7 +273,7 @@ MODULE_DEBUG_SEGMENTS	equ	04FCh
 MODULE_CORRELATIONS	equ	04FEh
 MODULE_CLASS_COUNT	equ	0500h
 MODULE_OVERLOAD_COUNT	equ	0502h
-MODULE_COMPILER_FLAGS	equ	0506h
+MODULE_COMPILER_INFO	equ	0506h
 MODULE_EE_SIZE	equ	0508h
 MODULE_DEBUG_BLOCK_COUNT	equ	050Ah
 OVERLAY_ENTRY_LOCATION	equ	060Eh
@@ -478,7 +478,7 @@ LP_IMAGE_LIMIT	equ	0132h	; a long: the largest image, 0 for no limit
 MESSAGE_KIND	equ	03D4h	; 1 for a warning, 0 for an error, 0FFFFh when it has been shown
 TABLES_SEGMENT_WORD	equ	042Ch	; the segment of the tables, for routines that take the address of a segment word
 CODE_SEGMENT_WORD	equ	042Eh	; the same with the segment of the code
-MODULE_NAME_TEXT	equ	034F0h	; SHOW_MESSAGE copies the name of the module here
-MESSAGE_ARGUMENT_BYTES	equ	03540h	; what SHOW_MESSAGE takes from the stack
-MESSAGE_RETURN	equ	03542h	; where SHOW_MESSAGE returns to
+MODULE_NAME_TEXT	equ	034F0h	; DISPLAY_MESSAGE copies the name of the module here
+MESSAGE_ARGUMENT_BYTES	equ	03540h	; what DISPLAY_MESSAGE takes from the stack
+MESSAGE_RETURN	equ	03542h	; where DISPLAY_MESSAGE returns to
 LINK_FILES_SP	equ	03EC0h	; the stack pointer that LEAVE_LINKER puts back

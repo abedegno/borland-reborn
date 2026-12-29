@@ -1,13 +1,17 @@
 ; /* target: ovr324 */ /* place: TLDATA ovr324:0000 */ /* opts: /ml /m2 /dIDE */ (the messages, a module of BC.EXE too)
-	.286
-	locals
-	public	MESSAGE_TABLE
+	include	LINKER.INC
 ifndef	IDE
-	public	B117E_START
+ifndef	TLINKX
+	public	TABLES_START
+endif
 endif
 
+ifdef	TLINKX
+TLDATA	segment para public 'CODE'
+else
 TLDATA	segment para public 'TLDATA'
-; The messages, by number (the M_ equates of TLINK.ASM): FATAL, ERROR and WARNING print them
+endif
+; The messages, by number (the M_ equates of MESSAGES.INC): FATAL, ERROR and WARNING print them
 ; through MESSAGE_TEXT, which looks the number up in MESSAGE_TABLE.
 MSG_INTERNAL_UNDEFINED	db	'Internal undefined error', 0
 MSG_CANT_OPEN_FILE	db	'Unable to open file ', 27h, '%s', 27h, 0
@@ -149,17 +153,22 @@ MESSAGE_TABLE	dw	offset MSG_INTERNAL_UNDEFINED
 	dw	offset MSG_COM_DEBUG_IGNORED
 	dw	offset MSG_NO_DEF_FILE
 ifndef	IDE
-	db	13 dup (0)	; up to the stack segment's paragraph
+	db	13 dup (0)	; up to a paragraph
+endif
+ifdef	TLINKX
+	db	100h dup (0)	; the beginning of the stack	;=10550
 endif
 TLDATA	ends
 
 ifndef	IDE
+ifndef	TLINKX
 _STACK	segment para stack 'STACK'
 	db	800h dup (0)	;@10AF0
 _STACK	ends
 
 TLBSS	segment para public 'BSS'
-B117E_START	db	7AC0h dup (?)	;@117E0
+TABLES_START	db	7AC0h dup (?)	;@117E0
 TLBSS	ends
+endif
 endif
 	end

@@ -17,6 +17,10 @@ D_PC3270	equ	5
 
 HEADER_SIZE	equ	0A0h		; the file header, before the image
 
+; setPattern's numbers: empty, solid in the fill colour, lines in it .. and the program's own
+LINE_FILL	equ	2
+USER_FILL	equ	12
+
 ; what INSTALL returns a pointer to. After the size of a character come the colours to start with
 ; (inferred: the library reads only the first of them) and, in most tables, 90h
 driverStatus	struc

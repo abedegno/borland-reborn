@@ -36,8 +36,8 @@ byte, so XMS is always tried.
   is RECORD_DATA_SEGMENT. All the other totals go to the debug header at 4D8h, and pass 2
   overwrites 3E6h before anything reads it, so this total is lost.
 - Unknown OMF record types are skipped without a message: BAD_RECORD and SKIP_TYPDEF fall into
-  SKIP_RECORD. SKIPPED_RECORD_COUNT is counted and cleared but never read.
-- PUT_FAR_STRING reads OUTPUT_POINTER through the string's segment. It works only because its
+  LEAVE_REST_OF_RECORD. SKIPPED_RECORD_COUNT is counted and cleared but never read.
+- WRITE_FAR_STRING reads OUTPUT_POINTER through the string's segment. It works only because its
   one caller passes a string in TLINK's own tables.
 - An EXPDEF export keeps the raw OMF flag byte, which later code reads with the `.DEF` meanings,
   so its resident flag and ordinal seem to be lost (inferred). ORDINAL_BELOW compares ordinals
@@ -52,12 +52,12 @@ byte, so XMS is always tried.
   module, and any fixup to the dropped name, gets the next slot's symbol. The module's last index
   reads the next module's first slot. A warning leaves the exit code at 0, so wrong fixups can be
   written with no error. Library modules read through an extended dictionary are not affected:
-  their slots come from ADD_EXTERN, which drops nothing.
+  their slots come from ADDEXTERN, which drops nothing.
 - Frame threads are decoded with `shl` where `shr` was needed (TLINK 0212E in P1_FIXUPP_NE and
-  04117 in P2_FIXUPP; TLINKX.OVY 020FE and 040E7). The stored method is the thread number's low
+  04117 in FIXUPP2; TLINKX.OVY 020FE and 040E7). The stored method is the thread number's low
   bit times 4, so 0 or 4. An F3, F4 or F5 thread then puts the parse out of step, and in pass 2
   only an F0 thread on an even number or an F1 thread on an odd number gets the right frame. This
-  is on the new-executable path only: the DOS path of P1_FIXUPP uses `shr`.
+  is on the new-executable path only: the DOS path of FIXUPP1 uses `shr`.
 - Pass 1 masks a fixup's data offset with `and di,3Fh` (TLINK 01E92 and 02174; TLINKX.OVY 01E62
   and 02144), keeping 6 of its 10 bits, before it looks up the LIDATA repeat count. A fixup past
   byte 63 of LIDATA data can get the wrong repeat count, so the relocation totals that size each
@@ -437,6 +437,6 @@ All read in the code, not run, but for the last one.
 - The message about a seek error always has the number 0 (`SeekTo`).
 - "Pack code segments" on the Linker page is the wrong way round: it shows On when the option (number 248) is 0, and Off when it is 1.
   The IDE's own Linker dialog stores 1 for a box that is ticked ([TOOLDLG.C](bc/src/TOOLDLG.C)).
-  The linker in the IDE packs when the byte is 1, and `/P` of TLINK sets the same variable to 1 (`PACK_CODE_SEGMENTS` in [TLINK.ASM](tlink/src/core/TLINK.ASM)).
+  The linker in the IDE packs when the byte is 1, and `/P` of TLINK sets the same variable to 1 (`PACK_CODE_SEGMENTS` in [CMDLINE.ASM](tlink/src/core/CMDLINE.ASM)).
   PRJ2MAK writes `/P` for 1 and `/P-` for anything else ([SWITCHES.C](prj2mak/src/SWITCHES.C)).
   Seen by running: in Borland's BC.EXE the byte is 0 and BCINST shows On; after a change to Off and a save the byte is 1, no other byte of the file has changed, and the IDE shows the box ticked.

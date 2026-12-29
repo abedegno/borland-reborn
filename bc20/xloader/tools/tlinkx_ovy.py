@@ -7,7 +7,7 @@ a DOS program with TLINK 4.0; this reads TLINK's map of it and writes the descri
 image size and the header's start-up values for mz2yo.py (tools/ovylayout.py does the work).
 What is fixed is SEGMENTS below: 30 segments in selector order, each a data and a code
 descriptor (selectors k*10h+7 and k*10h+0Fh, numbers in the code). The bases and limits come
-from the map, so when TLINKX.ASM's core (CORE_TEXT) changes size its limit and the base of
+from the map, so when the core (CORE_TEXT) changes size its limit and the base of
 every later segment follow. Read from the program and the source:
   - each base: the segment's frame (the paragraph it starts in) plus 100h (README's
     coordinates: base = image address + 100h); the overlay library's selectors (107h..187h)
@@ -16,7 +16,7 @@ every later segment follow. Read from the program and the source:
     TLINKX.ASM's segments: the stack (0F7h, 800h bytes) starts at TLDATA's last 100h bytes
     (which TLDATA's own descriptor leaves out) and ends 100h before OVRGROUP_DATA's end; and
     57h/5Fh is a segment of no bytes at RSCMP_TEXT's start. TLINK's tables (1D7h) have
-    TABLES_SIZE bytes (the equate in TLINKX.ASM); the rest of the limits are the original's
+    TABLES_SIZE bytes (the equate in ../tlink/src/core/TLXVARS.INC); the rest of the limits are the original's
     numbers (FFFFh, FFFEh, 1D7h, 2);
   - the image: the program up to FBOV_HEADER (the overlay block);
   - the start-up values: DS = ES = 7, SS = 0F7h and ESP = its size (800h), CS:EIP the map's
@@ -30,7 +30,7 @@ import ovylayout
 
 SEGMENTS = [
     (None, 0, 0xFF),                                          # 07h: the 100h-byte block before the image
-    ('CORE_TEXT', 0, 'END'),                                  # 17h/1Fh: the core (TLINKX.ASM)
+    ('CORE_TEXT', 0, 'END'),                                  # 17h/1Fh: the core (../tlink/src/core)
     ('_TEXT', 0, 'END'),                                      # 27h/2Fh
     ('SETJMP_TEXT', 0, 'END'),                                # 37h/3Fh
     ('UNMANGLE_TEXT', 0, 'END'),                              # 47h/4Fh
@@ -65,9 +65,11 @@ IMAGE_END = 'FBOV_HEADER'
 
 
 def layout(map_path, src):
-    text = open(os.path.join(src, 'TLINKX.ASM'), encoding='latin1').read()
+    own = os.path.join(src, 'TLXVARS.INC')      # tools/padtest.py has a copy in src/
+    core = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tlink', 'src', 'core', 'TLXVARS.INC')
+    text = open(own if os.path.exists(own) else core, encoding='latin1').read()
     m = re.search(r'^TABLES_SIZE\s+equ\s+([0-9A-F]+)h', text, re.M | re.I)
-    if not m: sys.exit('tlinkx_ovy.py: no TABLES_SIZE in TLINKX.ASM')
+    if not m: sys.exit('tlinkx_ovy.py: no TABLES_SIZE in TLXVARS.INC')
     return ovylayout.layout(SEGMENTS, map_path, STACK, ESP, IMAGE_END, {'TABLES_SIZE-1': int(m[1], 16) - 1})
 
 

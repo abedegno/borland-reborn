@@ -162,7 +162,7 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 
 `*` = partly or wholly matched here. seg118 (16 bytes) belongs to the link. O3 is above 12 KB, but it is a list of texts that a script can write.
 
-TLINK: the linker is the same source as TLINK.EXE's, `../tlink/src/core/TLINK.ASM` and `TLDATA.ASM` with `/dIDE`; `idecheck.py` checks both here too.
+TLINK: the linker is the same source as TLINK.EXE's, the modules of `../tlink/src/core` with `/dIDE` (all but CMDLINE and EXTDICT); `idecheck.py` checks them here too, and the order of their stub entries. See `../tlink/README.md`, "The core".
 
 Done: A1 to A4; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103); V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
 overlays (O1-O3, T4, the menus and others). The text pages are in `src/pages`.
@@ -173,8 +173,8 @@ At work on 29 December: H1, H2; E4, E5, E6; G3, G4; M2; C.
 | Point | What is known | What is missing |
 |---|---|---|
 | Order of the modules | overlays: IDE 115C to 1333, compiler 1336 to 1575, TLINK 157A and 15B0, screen library and editor engine 15B6 to 1676; `ide-dgroup.tsv` has places in `_DATA` and `_BSS` of the sources that are equal, and these follow the same order | one list of all modules, resident and overlaid, with the libraries. Many small objects without code or data leave a trace only in the 49 overlays that are only a header |
-| Order of the entries in the overlays' stubs | C: the linker's key of the name, checked for every C file | assembler: `ideasm.py` checks it too since 29 December (TASM's hash of the name, `slot()`). Open: ovr323, whose 166 names come with the linker's modules (`ORDER_OPEN` in `ideasm.py`), and the order of the modules in an overlay |
-| Stub of the linker, ovr323 | the source is one file, 166 entries | the modules it had; being separated |
+| Order of the entries in the overlays' stubs | C: the linker's key of the name, checked for every C file | assembler: `ideasm.py` checks it too since 29 December (TASM's hash of the name, `slot()`). Open: the order of the modules in an overlay |
+| Stub of the linker, ovr323 | 13 modules, the 166 entries in the right order | the borders where no public name is near, and most of the names |
 | Names in assembler | the linker sees the case of the name: a C name's key is that of its spelling | the names of modules named in capitals only are ours; another choice can change the order of a stub |
 | The zero byte behind the last function of ovr178 | LISTKEY.C gives 1,525 of the 1,526 bytes | no source form is known that gives it |
 | Names that both parts use | `ide-symbols.tsv` has in column 4 the compiler part's name where ours is another one | one of the two must give way: a header of `#define`s for the compiler's sources, or renames there |

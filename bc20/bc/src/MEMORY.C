@@ -88,7 +88,7 @@ extern char internalError[], exitError[], windowError[];	/* DS:0EEA 0F0E 0F1C */
 /* the compiler, the linker, the debugger, the windows */
 extern int far HEAP_STATUS;
 extern int beginEvaluation(void);			/* 1322:0000 */
-extern void outOfMemoryInLinker(void);			/* 157A:B473 */
+extern void noMemoryInLinker(void);			/* 157A:B473 */
 extern void outOfMemoryInCompiler(void);		/* 0EBC:0113 */
 extern void far *runUntilStop(int, long, int, int far *);	/* 11B2:0000 */
 extern unsigned stoppedSegment;				/* DS:1FCE */
@@ -251,7 +251,7 @@ void heapTrouble(int domain, int status)
 					case 2:
 						return;
 				}
-			} else if (runningJob == LINK_JOB) outOfMemoryInLinker();
+			} else if (runningJob == LINK_JOB) noMemoryInLinker();
 			else outOfMemoryInCompiler();
 			break;
 	}

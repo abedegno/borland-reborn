@@ -1,4 +1,4 @@
-"""Padded-build tests of TLINK.EXE: proof that the core (src/core/TLINK.ASM, TLDATA.ASM)
+"""Padded-build tests of TLINK.EXE: proof that the core (src/core/*.ASM)
 survives code and data added anywhere.
 
     ../../.venv/bin/python tools/padtest.py [CONFIG ...] [-j N] [--keep] [--list]
@@ -13,7 +13,7 @@ session of its own. The programs, maps and console logs must be the same, byte f
     odd        3, 5 or 7 bytes at every point
     p16        16 bytes at every point
     p300       299 or 301 bytes at every point, and TLINK's tables (TLBSS) 7BD2h bytes
-               instead of 7AC0h (TLBSS_SIZE in TLINK.ASM and the reserve in TLDATA.ASM)
+               instead of 7AC0h (TLBSS_SIZE in TABLES.INC and the reserve in TLDATA.ASM)
     tlbss      only the tables made 7BD2h bytes
     negative   3 bytes inside BUILTIN_NAMES, which PREDEFINED_NAMES addresses as
                BUILTIN_NAMES+k: the linker's own segment and class names come out wrong (it
@@ -42,22 +42,22 @@ TASM_SRC = os.path.join(R, '..', 'tasm', 'src')
 
 # Where the pads go (the README's points), by the ;@ address comments of Borland's layout.
 POINTS = {
-    'code start':        Pad('core/TLINK.ASM', r';@00012$'),          # SET_DEFAULTS, the first code
+    'code start':        Pad('core/TLSTART.ASM', r';@00012$'),          # SET_DEFAULTS, the first code
     # before CORE_START and DATA_SEGMENT (GET_OPTIONS stores offset DATA_SEGMENT)
-    'core start':        Pad('core/TLINK.ASM', r'^\tassume\tcs:CODE0', where='after'),
-    'EXTENSIONS':        Pad('core/TLINK.ASM', r';@01099$'),
-    'BUILTIN_NAMES':     Pad('core/TLINK.ASM', r';@05780$'),
-    'READ_MODULE':       Pad('core/TLINK.ASM', r';@05942$'),
-    'DEFAULT_STUB':      Pad('core/TLINK.ASM', r';@0A451$'),
-    'DEF_CHAR_CLASSES':  Pad('core/TLINK.ASM', r';@0A7DA$'),
-    'FIND_DEF_KEYWORD':  Pad('core/TLINK.ASM', r';@0AC53$'),
-    'TLDATA start':      Pad('core/TLDATA.ASM', r'^TLDATA\tsegment\b', 'data', 'after'),
+    'core start':        Pad('core/TLSTART.ASM', r'^CODE_BEGIN$', where='after'),
+    'EXTENSIONS':        Pad('core/CMDLINE.ASM', r';@01099$'),
+    'BUILTIN_NAMES':     Pad('core/LINK.ASM', r';@05780$'),
+    'READ_MODULE':       Pad('core/LINK.ASM', r';@05942$'),
+    'DEFAULT_STUB':      Pad('core/NEWEXE.ASM', r';@0A451$'),
+    'DEF_CHAR_CLASSES':  Pad('core/DEFFILE.ASM', r';@0A7DA$'),
+    'FIND_DEF_KEYWORD':  Pad('core/DEFFILE.ASM', r';@0AC53$'),
+    'TLDATA start':      Pad('core/TLDATA.ASM', r"^TLDATA\tsegment .*'TLDATA'", 'data', 'after'),
     # negative control: inside BUILTIN_NAMES, after its first line
-    'inside BUILTIN_NAMES': Pad('core/TLINK.ASM', r';@05780$', 'data', 'after'),
+    'inside BUILTIN_NAMES': Pad('core/LINK.ASM', r';@05780$', 'data', 'after'),
 }
 CODE = ['code start', 'EXTENSIONS', 'BUILTIN_NAMES', 'READ_MODULE', 'DEFAULT_STUB', 'DEF_CHAR_CLASSES',
         'FIND_DEF_KEYWORD']
-TLBSS = [Edit('core/TLINK.ASM', r'^(TLBSS_SIZE\tequ\t)7AC0h', r'\g<1>7BD2h', 'TLBSS_SIZE 7BD2h'),
+TLBSS = [Edit('core/TABLES.INC', r'^(TLBSS_SIZE\tequ\t)7AC0h', r'\g<1>7BD2h', 'TLBSS_SIZE 7BD2h'),
          Edit('core/TLDATA.ASM', r'^(\w+\tdb\t)7AC0h( dup \(\?\))', r'\g<1>7BD2h\2', 'TLBSS reserve 7BD2h')]
 
 

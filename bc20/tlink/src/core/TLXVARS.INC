@@ -1,4 +1,4 @@
-; TLXVARS.INC: the variables of TLINK.ASM in TLINKX; TLINK.ASM has the comments. Most sit 2 bytes higher than in TLINK.EXE, and the large buffers are elsewhere
+; TLXVARS.INC: the variables in TLINKX; TABLES.INC has the comments. Most sit 2 bytes higher than in TLINK.EXE, and the large buffers are elsewhere
 TABLE_ALLOC_PTR	equ	0Eh
 TABLE_ALLOC_LIMIT	equ	010h
 EXIT_CODE	equ	012h
@@ -313,7 +313,7 @@ MODULE_DEBUG_SEGMENTS	equ	0550h
 MODULE_CORRELATIONS	equ	0552h
 MODULE_CLASS_COUNT	equ	0554h
 MODULE_OVERLOAD_COUNT	equ	0556h
-MODULE_COMPILER_FLAGS	equ	055Ah
+MODULE_COMPILER_INFO	equ	055Ah
 MODULE_EE_SIZE	equ	055Ch
 MODULE_DEBUG_BLOCK_COUNT	equ	055Eh
 OVERLAY_ENTRY_LOCATION	equ	0662h
@@ -518,3 +518,5 @@ PSP_COMMAND_TAIL	equ	080h
 DTA_FILE_SIZE	equ	01Ah
 MZ_RELOC_COUNT	equ	06h
 MZ_MIN_ALLOC	equ	0Ah
+BUILTIN_NAMES_SLOT	equ	482h	; selector 197h, stored by PERFORM_LINK beside DS and CS (by the descriptor table, the data at image 10F30h, BUILTIN_NAME_TEXT; meaning inferred).
+TABLES_SIZE	equ	0FCD8h	; size of TLINK's tables (selector 1D7h: its limit in tools/tlinkx_ovy.py's descriptors must match)

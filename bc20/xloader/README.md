@@ -16,7 +16,7 @@ images with Borland's tools and our own YO writer.
 | BCCX.EXE | 32,850 bytes, SHA-256 `f23dd2a18f3273d0470536b2b0cc1d03b255575c621b350dee6742456cce36ac`: **byte-identical** |
 | BCX.EXE | 33,918 bytes, SHA-256 `913811d854124b2ff184e923d2a13caf616cd8f30af770c12afbf7663a0d5eed`: **byte-identical** (see "BCX.EXE" below) |
 | Source | `main` is C again, one file for all three programs: [src/MAIN.C](src/MAIN.C) (BCCX's with `-DBCCX`, BCX's with `-DBCX`). The rest is four TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/), with a comment on each routine. The data the code reaches is named: the server's data segment (S2F4, S32C in BCCX) and the debugger's vector hooks (S686) as labelled fields, the kernel stubs' state (KERNEL_STATE, with the names of TKERNEL.EXE's driver, which has the same block) and the data of `_LOAD_PROGRAM`, MAIN.C's and C0's variables by their C names (`extrn`, through DGROUP), and the register packets, the task's state, breakpoints and other records as STRUCs or equates. Each line carries its image address (`;@nnnnn`). All the code is instructions, the routines the generator did not reach too (the debugger's code walker and breakpoint handling, the server functions 1100h..1106h, the request stubs nothing calls, the EMS and extended-memory routines); the only instructions left as `db` are two `mov dx, S686`, where TASM pads the forward segment reference with a NOP. The other bytes are data: messages, tables, padding. BCCX's modules are TLINKX's at other addresses, with the same module boundaries; BCX is built from BCCX's modules and one of its own. |
-| TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, its C built from source (tlink's demangler and run-time routines, [tlpm/](tlpm/)'s heap) with the assembler left, with our YO writer; the core (src/ovy/tlinkx/TLINKX.ASM) uses TLINK.EXE's names for its variables, record fields (STRUCs) and stack frames, and names its segments |
+| TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, its C built from source (tlink's demangler and run-time routines, [tlpm/](tlpm/)'s heap) with the assembler left, with our YO writer; the core is TLINK.EXE's source ([../tlink/src/core/](../tlink/src/core/)) with `/dTLINKX` |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
 
@@ -126,7 +126,7 @@ How they are built:
 The sources are a first draft, thinner than the loaders':
 - The selectors are plain numbers, because the binding tool left no relocation table to show
   where they are.
-- **TLINKX.OVY is built from source past its core.** After the core (TLINKX.ASM) come the
+- **TLINKX.OVY is built from source.** After the core come the
   objects TLINK.EXE has after its own, in the same order, and
   [tools/tlinkx_link.py](tools/tlinkx_link.py) compiles and links them:
   - _TEXT: TLINKX's own two-instruction exit (in TLINKX.ASM), then F_LXMUL (CL.LIB), OVRHP
@@ -147,34 +147,20 @@ The sources are a first draft, thinner than the loaders':
   resolved by the link). A far
   call keeps its offset as a fixup for TLINK, so the link itself places every function a far
   call names. Link order: [LINK.LST](src/ovy/tlinkx/LINK.LST).
-- **TLINKX.ASM, the core:** decoded from the entry point, 214 routine starts found by matching
-  [../tlink/](../tlink/)'s core (tools/gen/ovy_entries.json), and every instruction start of the
-  core whose bytes occur exactly once in the image
-  ([../tools/matchstarts.py](../tools/matchstarts.py)), with the core's names; and the start of
-  each stretch an earlier draft left as bytes, less those tlink's source shows as data and those
-  shaped like switch tables (tools/gen/tlinkx_raw.json, from
-  [../tools/rawstarts.py](../tools/rawstarts.py)). It is the TLINK core rebuilt for protected
-  mode, close to [../tlink/](../tlink/)'s source but not the same bytes. The core's routines, the
-  variables of its tables (equates, matched to TLINK.EXE's routine by routine: most sit 2 bytes
-  higher) and its messages (`M_` numbers, and the texts in the TLDATA segment with
-  MESSAGE_TABLE) have TLINK.EXE's names. So do the fields of its records and its stack frames:
-  the STRUCs and frame equates of ../tlink's TLINK.ASM are copied in unchanged (the heap records
-  and frames are the same in this core; the addresses in their comments are TLINK.EXE's), and
-  the operands use them (`es:[di+SD_LENGTH]`, `[bp+CG_GROUP_NAME]`). Left as numbers: 37
-  operands that are not record fields, as in TLINK.ASM, with 6 `[bp+N]`; the code tables are
-  named (see "Changing the source" below). The
-  segments are named for what they hold, with the image address in a comment: CORE_TEXT, the
-  `segment at` selectors of the C code (SEL_TEXT .. SEL_CODE2, whose far entry points carry
-  TLINK.EXE's names: UNMANGLE, POOL_INIT, DOS_ALLOC_FAR, ...), OVRGROUP_DATA, the selector table,
+- **The core** is the linker of TLINK.EXE, from the same source: the 14 modules of
+  [../tlink/src/core/](../tlink/src/core/), assembled with `/dTLINKX`, in segment CORE_TEXT. The differences are there under
+  `ifdef TLINKX`:
+  - the places of the variables ([TLXVARS.INC](../tlink/src/core/TLXVARS.INC)): most are 2 bytes higher;
+  - segments are selectors, so the core loads them with the macros of
+    [SELECTOR.INC](src/ovy/tlinkx/SELECTOR.INC) and calls the C code through the `segment at` selectors there;
+  - INIT_MEMORY takes its memory from the extender (DOS_ALLOC_FAR) and jumps to UNUSED_FATAL_19, which nothing
+    calls in TLINK.EXE, when there is none;
+  - the output image is kept in 32 KB pages where TLINK.EXE uses 8 KB, so the page routines and the input
+    buffer (4000h bytes from 1250h) have other constants;
+  - the built-in names are in a segment of their own after the code.
+- **[TLINKX.ASM](src/ovy/tlinkx/TLINKX.ASM)** comes first in the link. It declares the segments in the order of the image, each with its image address
+  in a comment, and has what follows the code: the overlay library's data, the selector table,
   BUILTIN_NAME_TEXT and _TABLE, TLINK's tables (TABLES_IMAGE) and FBOV_HEADER.
-  In this core INIT_MEMORY takes its memory from the extender (DOS_ALLOC_FAR) and jumps to
-  UNUSED_FATAL_19, which nothing calls in TLINK.EXE, when there is none. The output image is
-  kept in 32 KB pages (8000h bytes) where TLINK.EXE uses 8 KB, so the page routines
-  (SWAP_IMAGE_PAGE, LOCATE_IMAGE_BYTE, IMAGE_WRITE) and the input buffer (4000h bytes from 1250h)
-  differ in their constants. The routine names and comments follow ../tlink's TLINK.ASM after its
-  reviews, renames included; numbers in the routine comments changed by the last review are this
-  core's own (its buffers and pool records), and older comments may still give TLINK.EXE's. This source is no longer the generated draft, so `genloop.py tools/gen/tlinkx_ovy.py
-  --check` no longer matches it.
 - **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
   again. [tools/bccx_link.py](tools/bccx_link.py) compiles 280 objects and links them with
   the assembler that is left:
@@ -211,68 +197,29 @@ The sources are a first draft, thinner than the loaders':
   overlay's relocation table (`dw` tables, as TLINK wrote them after the overlay's code), the
   one-byte mark overlays, and a few gaps between objects.
 
-[tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). The loaders' sources are no longer exactly the generated drafts (M1 is C, the kernel routines are named for C), so `genloop.py --check` no longer matches them. src/ovy/bccx/ and src/ovy/tlinkx/ are no longer the generated drafts: bccx_ovy.py and tlinkx_ovy.py are kept for the record. The names in tlinkx_names.tsv, bccx_names.tsv, tlinkx_ovy_names.tsv and ovy_entries.json were updated to the reviewed source's on 2026-12-11 (each address takes the label the source has at that `;@` address; those the source no longer labels, such as PRINT_BANNER, now C, keep the draft's name); the drafts still do not equal the source. bccx_ovy_names.tsv and bccx_entries.json name addresses BCCX.OVY's source no longer labels (its code is C) and are unchanged.
+[tools/gen/](tools/gen/) has the specs and fallback lists the loaders' draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). The loaders' sources are no longer exactly the generated drafts (M1 is C, the kernel routines are named for C), so `genloop.py --check` no longer matches them. The names in tlinkx_names.tsv and bccx_names.tsv were updated to the reviewed source's on 2026-12-11 (each address takes the label the source has at that `;@` address; those the source no longer labels, such as PRINT_BANNER, now C, keep the draft's name). The specs of the two `.OVY` drafts are gone: those files are built from C and from TLINK's source now.
 
 ## Changing the source
 
-TLINKX.ASM's core (CORE_TEXT) gives every address inside itself by name, as
-[../tlink/](../tlink/)'s TLINK.ASM does (see its README), so its code can move:
-- the tables the draft left as bytes have TLINK.ASM's labels, and those that hold code
-  addresses are TLINK.ASM's `dw` lists (PASS1_RECORDS, PASS2_RECORDS, PASS1_COMENT_CLASSES,
-  PASS2_COMENT_CLASSES, E6_CLASS_HANDLERS, P2_TYPE_HANDLERS, FIXUP_LOCATIONS,
-  DEFAULT_SEGMENT_NAMES, DEF_SECTIONS, DEF_CLASS_HANDLERS, DEF_KEYWORDS), with
-  IMAGE_PAGE_CALLBACK_PTR as `dw IMAGE_PAGE_CALLBACK, 1Fh`;
-- 72 operands that gave a code or table address as a number use the name (`offset
-  COMPARE_KEYS`, `offset EXTENSIONS+8`, `cs:OPTION_CHAR_CLASS[bx]`, ...);
-- the two near jumps written as bytes are `db 0E9h` / `dw @@n-$-2`;
-- DGROUP_ENV_SEGMENT is DGROUP:ACTIVE_HEAP, not 0;
-- the tables' sizes are TLBSS_SIZE (0B8C0h) and TABLES_SIZE (0FCD8h), and TABLES_IMAGE_REST
-  is computed from them;
-- the predefined names (PREDEFINED_NAMES, in BUILTIN_NAME_TABLE) point at FAR_BUILTIN_NAMES+n.
+The core gives every address inside itself by name (see [../tlink/README.md](../tlink/README.md), "Changing the source"), so
+its code can move. Its size in memory stays a multiple of 16 bytes by itself, because every module starts at a paragraph and TLDATA.ASM,
+the last one, opens the code segment once more. The code after the core needs that:
+- the core's far calls into the C code go to `org n` offsets in the `segment at` selectors of SELECTOR.INC (e.g. `org 5` / `F_LXMUL@`), and SELECTOR_TABLE gives each C
+  segment's offset in its paragraph: both hold only while the code after the core moves by whole paragraphs;
+- OVRGROUP_DATA's table gives selector 1Fh's size as 0BCA0h (CORE_TEXT's) and FBOV_HEADER gives an image
+  offset, 11230h; neither changes with the core.
 
-The draft had also left the first instruction of P1_COMENT_E0 in the bytes after EXTENSIONS;
-it is an instruction again. TLINKX.OVY stays byte-identical.
+The sizes of the tables are TLBSS_SIZE (0B8C0h, in TABLES.INC) and TABLES_SIZE (0FCD8h, in TLXVARS.INC), and TABLES_IMAGE_REST
+is computed from them. Still numbers: the selectors (1D7h, 1A7h, 197h, 1Fh ...), the offsets in selector 197h that the
+core passes for built-in names (`mov si, 0B6h`), and offsets in TLINK's tables (TLBSS).
 
-Still numbers: the selectors (1D7h, 1A7h, 197h, 1Fh ...), the offsets in selector 197h that the
-core passes for built-in names (`mov si, 0B6h`: BUILTIN_NAME_TEXT comes after the core, and
-TASM's one pass cannot take a forward reference to it), and offsets in TLINK's tables (TLBSS),
-as in TLINK.ASM.
-
-The descriptors follow the source: [tools/tlinkx_ovy.py](tools/tlinkx_ovy.py) reads every
-segment's base and limit from TLINK's map of the link (and the tables' limit from
-TABLES_SIZE), so when the core changes size CORE_TEXT's limit, the base of every segment after
-it, the image size and the entry point (EIP) follow by themselves. What it cannot follow is
-written in TLINKX.ASM as numbers, so **keep the core's size a multiple of 16 bytes** (change
-the zeros at its end, `db 0Ch dup (0)` at 0BC94h, to make up the difference):
-- the core's far calls into the C code go to `org n` offsets in the SEL_ segments (31 of
-  them, e.g. `org 5` / `F_LXMUL@`), and SELECTOR_TABLE gives each C segment's offset in its
-  paragraph: both hold only while the code after the core moves by whole paragraphs;
-- OVRGROUP_DATA's table gives selector 1Fh's size as 0BCA0h (CORE_TEXT's) and FBOV_HEADER
-  gives an image offset, 11230h; neither changes with the core.
-
-A padded build checks this (2026-12-11, scratch copies, statically): TLINKX.ASM's core got
-pads of 3, 16, 299, 5 and 301 bytes (624, 270h in all: before SET_DEFAULTS, P1_LCOMDEF,
-TABLE_OVERFLOW, DELETE_OUTPUT and RESOLVE_EXPORTS). All 30 descriptor pairs of the padded
-TLINKX.OVY matched the padded map (CORE_TEXT 0..0BF0Fh; bases _TEXT 0C010h, CODE2 0D0A0h,
-TLINK's tables 11A80h; image 21660h bytes), EIP became 285h, and every other byte
-of the image was the original's at its new place except 877 bytes of relative calls and jumps
-and 827 of address words, each giving its target's new place; nothing after the core
-changed. With 3, 16 and 300 bytes (319, not a multiple of 16) the descriptors were right
-too, but the 31 far entry points above were all stale.
+The descriptors follow the source: [tools/tlinkx_ovy.py](tools/tlinkx_ovy.py) reads every segment's base and limit from TLINK's map of
+the link (and the tables' limit from TABLES_SIZE), so when the core changes size CORE_TEXT's limit, the base of every segment after
+it, the image size and the entry point (EIP) follow by themselves.
 
 **Run the padded builds yourself:** `make padtest` ([tools/padtest.py](tools/padtest.py)) pads a copy
-of TLINKX.ASM's core at seven points (3 to 7, 16, and about 300 bytes at each; 301 bytes before
-CORE_START; TLINK's tables 256 bytes bigger), rounds the total up to 16 bytes at the core's end,
-builds TLINKX.OVY and runs it on Borland's TKERNEL in QEMU ([../tools/pmjobs.py](../tools/pmjobs.py)):
-six links, whose programs, maps and logs must be what Borland's TLINKX.OVY gives. They are, for
-every build. A negative control, 3 bytes not rounded up, must fail and does. It needs QEMU, mtools
-and the FreeDOS boot floppy ([../../docs/SETUP.md](../../docs/SETUP.md)), and takes about a minute
-and a half. BCCX.OVY is not padded: its objects take their data addresses from bccx/symbols.tsv.
-
-Before that the check was static: a copy of TLINKX.ASM got pads
-of 3, 5, 5, 7, 16, 16, 299 and 301 bytes through the core (at its start, in the middle, before
-code tables and data tables, late in the .DEF code) and was linked. Every line of the padded core
-matched the original's, with each relative branch (3,800) and each address word (489) moved to
-its target's new place. The only unchanged numbers that equal a moved core address are 22 that
-are not addresses (TLBSS offsets, an opcode, flags, two letters, the computed heap size), the
-same list a scan of the source gives; the same pads in the old source left 91.
+of the core at seven points (3 to 7, 16, and about 300 bytes at each; 301 bytes before
+CORE_START; TLINK's tables 256 bytes bigger), builds TLINKX.OVY and runs it on Borland's TKERNEL in QEMU
+([../tools/pmjobs.py](../tools/pmjobs.py)): six links, whose programs, maps and logs must be what Borland's TLINKX.OVY gives. They are, for
+every build. A negative control, 3 bytes before the built-in names that the core reaches by number, must fail and does. It needs QEMU, mtools
+and the FreeDOS boot floppy ([../../docs/SETUP.md](../../docs/SETUP.md)). BCCX.OVY is not padded: its objects take their data addresses from bccx/symbols.tsv.

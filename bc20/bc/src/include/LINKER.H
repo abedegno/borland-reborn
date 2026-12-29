@@ -9,7 +9,7 @@ extern char linkForDebug;		/* DS:0676 */
 extern char linkLines;			/* DS:0671 */
 extern int linkState;			/* DS:8BF4 */
 
-extern int runLinker(void);		/* 157A */
+extern int startLinker(void);		/* 157A */
 
 /* ---- CALLLINK.C */
 extern void linkerName(char far *to);

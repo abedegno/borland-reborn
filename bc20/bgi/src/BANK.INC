@@ -21,17 +21,6 @@ dmSegment	dw	?		; the screen
 dmStart		dw	?		; its procedure
 displayMode	ends
 
-; setPattern's numbers: empty, solid in the fill colour, lines in it .. and the program's own
-LINE_FILL	equ	2
-USER_FILL	equ	12
-
-; how images and bars are combined with the screen
-PUT_COPY	equ	0
-PUT_XOR		equ	1
-PUT_OR		equ	2
-PUT_AND		equ	3
-PUT_NOT		equ	4
-
 HERC_INDEX	equ	3B4h		; the Hercules card's ports: the 6845's
 HERC_CONTROL	equ	3B8h		; mode control
 HERC_CONFIG	equ	3BFh		; allows graphics and the second page

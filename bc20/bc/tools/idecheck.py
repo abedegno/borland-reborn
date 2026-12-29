@@ -17,7 +17,8 @@ from ideimage import *
 import contextlib, glob, importlib, io
 
 # sources that another program has too: the linker is TLINK's core, with IFDEF IDE
-OUTSIDE = [os.path.join('..', 'tlink', 'src', 'core', f) for f in ('TLINK.ASM', 'TLDATA.ASM')]
+OUTSIDE = [os.path.join('..', 'tlink', 'src', 'core', f + '.ASM') for f in (
+    'TLSTART PASS1 PASS2 DEBUGINF POOLS LINK SUPPORT TEXTOUT NEWEXE DEFFILE IDEHOST LASTERR REPORT TLDATA').split()]
 # folders of src/ besides include/
 FOLDERS = ['', 'pages', 'editor']
 

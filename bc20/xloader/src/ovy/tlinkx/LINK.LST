@@ -1,6 +1,21 @@
 # TLINKX.OVY link order (tools/tlinkx_link.py): ASM = src/ovy/tlinkx/<name>.ASM, OBJ = an object of
-# tlinkx/objects.csv. TLINKX.ASM comes first: it declares every segment in image order.
+# tlinkx/objects.csv, CORE = the linker, ../tlink/src/core/<name>.ASM. TLINKX.ASM comes first: it declares every segment in image order.
 ASM TLINKX
+CORE TLSTART
+CORE CMDLINE
+CORE PASS1
+CORE PASS2
+CORE EXTDICT
+CORE DEBUGINF
+CORE POOLS
+CORE LINK
+CORE SUPPORT
+CORE TEXTOUT
+CORE NEWEXE
+CORE DEFFILE
+CORE REPORT
+CORE LASTERR
+CORE TLDATA
 OBJ F_LXMUL
 OBJ OVRHP
 OBJ STUB40

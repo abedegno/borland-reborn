@@ -15,9 +15,6 @@ from ideimage import *
 from fixups import fixups, target_name
 from iced_x86 import Decoder, Formatter, FormatterSyntax
 
-# the source is one file and has not yet the names of its modules: the order of its stub is shown and does not count
-ORDER_OPEN = ['TLINK']
-
 
 def notes(path, includes=()):
     whole = open(path, encoding='latin1').read(); t = whole[:4000]
@@ -48,7 +45,7 @@ def listing(code, ip, names=False):
     return out
 
 
-def compare(o, place, im, show=12, absolute=(), order=1):
+def compare(o, place, im, show=12, absolute=()):
     """O: the object as fixups() reads it; PLACE: {segment: (name of BC.EXE's segment, offset)}. Returns (differences, {name: address}, messages)"""
     P = im.program; say = []; bad = 0; new = {}
     find = lambda n: im.dgroup if n == 'DS' else im.segs[im.index(n)]
@@ -108,7 +105,8 @@ def compare(o, place, im, show=12, absolute=(), order=1):
             t = (im.dgroup, 0) if o['groups'][i][0] == 'DGROUP' else None
         else:
             t = address(name)
-            if t and not f['rel'] and f['loc'] in (1, 5) and t[0].flags & 2 and t[0].index == own.index:    # inside the overlay: the function
+            # inside the overlay: the function; an offset too, only a loader-resolved one is the stub's (FIX_OFFSET in ../tlink/src/core/PASS2.ASM)
+            if t and (f['loc'] == 1 or f['loc'] == 5 and not f['rel']) and t[0].flags & 2 and t[0].index == own.index:
                 t = (t[0], t[0].stubs.get(t[1], t[1]))
             if t is None:                                      # from the bytes
                 add = struct.unpack_from('<H', b, at)[0] + f['disp']; w = struct.unpack_from('<H', want)[0]
@@ -193,7 +191,7 @@ def compare(o, place, im, show=12, absolute=(), order=1):
                 if len(theirs) != len(made):
                     say.append('the stub has entries of other modules between those of this one'); bad += 1
                 elif wrong:
-                    say.append('the ORDER of the stub differs in %d of %d entries, the first is %04X: it is for %04X, but %s is there now (slot %d)' % (len(wrong), len(made), *wrong[0], slot(wrong[0][2]))); bad += order
+                    say.append('the ORDER of the stub differs in %d of %d entries, the first is %04X: it is for %04X, but %s is there now (slot %d)' % (len(wrong), len(made), *wrong[0], slot(wrong[0][2]))); bad += 1
                 else:
                     say.append('%-8s the %d entries of the stub are in the right order' % ('', len(made)))
     new.update({n: a for n, a in pubs.items() if n not in tables})
@@ -210,7 +208,7 @@ def check(path, im, update=False):
     ok, said = build(cfg, [os.path.abspath(path)])[stem]
     if not ok:
         print('\n'.join(said)); return False
-    bad, new, say = compare(fixups(open(cfg.obj(stem), 'rb').read()), place, im, absolute=absolute, order=stem not in ORDER_OPEN)
+    bad, new, say = compare(fixups(open(cfg.obj(stem), 'rb').read()), place, im, absolute=absolute)
     print('\n'.join(say))
     if update and not bad:
         with open(im.program.path('symbols.tsv'), 'a') as f:

@@ -1,7 +1,7 @@
 """asmcheck.py FILE.ASM BASE: assemble one module of TLINK.EXE with a listing and compare each
 listing line carrying a ;@ADDR marker with the image bytes at ADDR (fixups and relocated words
 masked).  Prints the addresses whose bytes differ (or whose place has moved) and exits 1 if any.
-BASE is the image offset of the module's first segment (for CODE0: 0)."""
+BASE is the image offset of the module's first segment, or - for the place that the first marked line gives."""
 import os,re,subprocess,sys,struct
 R=os.path.abspath(os.path.join(os.path.dirname(__file__),'..'))
 EX=os.path.join(R,'..', '..','exhume')
@@ -34,15 +34,18 @@ def check(src,base,out):
     T=os.path.join(R,'toolchain','BC20','BIN')
     name=os.path.basename(src).upper()
     subprocess.run(['rm','-rf',out])
-    subprocess.run(['node',os.path.join(EX,'tools','dosrun.mjs'),out,'-t','300','-f',os.path.join(T,'TASM.EXE'),'-f',src,
-                    '-c','TASM /l /ml '+name,'-o',name[:-4]+'.LST','-O',name[:-4]+'.OBJ'],capture_output=True)
+    subprocess.run(['node',os.path.join(EX,'tools','dosrun.mjs'),out,'-t','300','-f',os.path.join(T,'TASM.EXE'),'-f',src]+
+                   [x for f in sorted(os.listdir(os.path.dirname(src))) if f.upper().endswith('.INC') for x in ('-f',os.path.join(os.path.dirname(src),f))]+
+                   ['-c','TASM /l /ml '+name,'-o',name[:-4]+'.LST','-O',name[:-4]+'.OBJ'],capture_output=True)
     log=open(os.path.join(out,'RUN.LOG'),encoding='latin1').read()
     errs=re.findall(r'\*\*(?:Error|Fatal)\*\* .*',log)
     if errs: return None,errs
     d=open(os.path.join(R,'toolchain','BC20','BIN','TLINK.EXE'),'rb').read()
     img=d[struct.unpack_from('<H',d,8)[0]*16:]
     bad=[]; check.shift=None
-    for a,bs,l,la,wild in listing(os.path.join(out,name[:-4]+'.LST')):
+    lines=listing(os.path.join(out,name[:-4]+'.LST'))
+    if base is None: base=lines[0][0]-lines[0][3]
+    for a,bs,l,la,wild in lines:
         if la!=a-base:
             if check.shift is None: check.shift=a
             bad.append(a); continue
@@ -50,6 +53,6 @@ def check(src,base,out):
         if any(o[j]!=bs[j] and not wild[j] for j in range(len(bs))): bad.append(a)
     return bad,[]
 if __name__=='__main__':
-    bad,errs=check(os.path.abspath(sys.argv[1]),int(sys.argv[2],16),sys.argv[3] if len(sys.argv)>3 else '/tmp/asmcheck')
+    bad,errs=check(os.path.abspath(sys.argv[1]),None if sys.argv[2]=='-' else int(sys.argv[2],16),sys.argv[3] if len(sys.argv)>3 else '/tmp/asmcheck')
     if errs: print('\n'.join(errs[:20])); sys.exit(2)
     print(len(bad),'differ', ' '.join('%05X'%a for a in bad[:30])); sys.exit(1 if bad else 0)

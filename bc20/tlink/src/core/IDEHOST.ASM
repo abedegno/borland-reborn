@@ -1,10 +1,14 @@
-; IDELINK.INC: what the linker has in the IDE in place of the command line, the files of DOS and the messages on the screen;
-; included by TLINK.ASM, at the same place between READ_DEF_OR_DEFAULTS and FORMAT.
+; /* target: ovr323 */ /* place: CODE0 ovr323:B139 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; IDEHOST.ASM: the linker's side towards the IDE, in place of the command line, the files of DOS and the messages on the screen.
+; Only in the IDE.
 ;
-; The IDE calls RUNLINKER (CALLLINK.C). Its functions run with DS and SS = DGROUP: OUTCALL.
-; OUT_OF_MEMORY: the heap's hook. _REPORT_FATAL shows message 3 and does not come back: it jumps to ERROR_JUMP_BUFFER.
+; The IDE calls STARTLINKER (CALLLINK.C). Its functions run with DS and SS = DGROUP: OUTCALL.
+	include	LINKER.INC
+
+CODE_BEGIN
+; FAIL_OUT_OF_MEMORY: the heap's hook. _REPORT_FATAL shows message 3 and does not come back: it jumps to ERROR_JUMP_BUFFER.
 ; match: DS is the program's DGROUP here, so the restored DS comes from ds:, not ss: as after OUTCALL.
-OUT_OF_MEMORY:	xor	ax, ax	;+B139
+FAIL_OUT_OF_MEMORY:	xor	ax, ax	;+B139
 	mov	word ptr ss:LINKMODULE, ax	;+B13B
 	mov	word ptr ss:LINKMODULE+2, ax	;+B13F
 	xor	si, si	;+B143
@@ -24,9 +28,9 @@ INT_21:	push	bx	;+B166
 	int	21h	;+B167
 	pop	bx	;+B169
 	ret	;+B16A
-; CREATE_FILE: create the file at (word at ES:BX):DX; AX = its handle. With too many files open, the file cache gives one back
-; (CLOSE_CACHED_FILE) and it tries again; else message 1, "Unable to open file".
-CREATE_FILE:	push	cx	;+B16B
+; MAKE_FILE: create the file at (word at ES:BX):DX; AX = its handle. With too many files open, the file cache gives one back
+; (CLOSE_CACHED_FILES) and it tries again; else message 1, "Unable to open file".
+MAKE_FILE:	push	cx	;+B16B
 @@1:	push	bp	;+B16C
 	push	es	;+B16D
 	push	ax	;+B16E
@@ -56,7 +60,7 @@ CREATE_FILE:	push	cx	;+B16B
 	push	es	;+B1A9
 	push	ds	;+B1AA
 	mov	ds, TABLES_SEGMENT	;+B1AB
-	call	CLOSE_CACHED_FILE	;+B1B0
+	call	CLOSE_CACHED_FILES	;+B1B0
 	pop	ds	;+B1B3
 	pop	es	;+B1B4
 	pop	dx	;+B1B5
@@ -84,9 +88,8 @@ CREATE_FILE:	push	cx	;+B16B
 	mov	ax, M_CANT_OPEN_FILE	;+B1E0
 	push	ax	;+B1E3
 	call	FATAL	;+B1E4
-; OPEN_FILE: the same for a file that exists; AL = the mode.
-LINKER_OPEN_FILE:	; public under this name: another module of BC.EXE has an OPEN_FILE
-OPEN_FILE:	push	cx	;+B1E7
+; OPEN_INPUT: the same for a file that exists; AL = the mode.
+OPEN_INPUT:	push	cx	;+B1E7
 @@1:	push	bp	;+B1E8
 	push	es	;+B1E9
 	push	ax	;+B1EA
@@ -115,7 +118,7 @@ OPEN_FILE:	push	cx	;+B1E7
 	push	es	;+B220
 	push	ds	;+B221
 	mov	ds, TABLES_SEGMENT	;+B222
-	call	CLOSE_CACHED_FILE	;+B227
+	call	CLOSE_CACHED_FILES	;+B227
 	pop	ds	;+B22A
 	pop	es	;+B22B
 	pop	dx	;+B22C
@@ -150,10 +153,9 @@ SEEK_FILE:	push	bx	;+B25A
 	push	ax	;+B25F
 	OUTCALL	IDE_LSEEK	;+B260
 	ret	;+B276
-; READ_FILE: read CX bytes of file BX to DX in the tables. The IDE gets a far pointer to the segment, not the segment itself,
+; DOS_CALL: read CX bytes of file BX to DX in the tables. The IDE gets a far pointer to the segment, not the segment itself,
 ; because the tables could move.
-READ_FILE:
-DOS_CALL:		; what the common part calls for int 21h, function 3Fh
+DOS_CALL:
 	push	bx	;+B277
 	push	ss	;+B278
 	mov	ax, offset LINKER_TABLES_SEGMENT	;+B279
@@ -162,8 +164,8 @@ DOS_CALL:		; what the common part calls for int 21h, function 3Fh
 	push	cx	;+B27E
 	OUTCALL	IDE_READ	;+B27F
 	ret	;+B295
-; WRITE_FILE: write CX bytes at DX in the tables to file BX; message 2, "Write failed, disk full?", when not all were written.
-WRITE_FILE:	push	cx	;+B296
+; FILE_WRITE: write CX bytes at DX in the tables to file BX; message 2, "Write failed, disk full?", when not all were written.
+FILE_WRITE:	push	cx	;+B296
 	push	bx	;+B297
 	push	ss	;+B298
 	mov	ax, offset LINKER_TABLES_SEGMENT	;+B299
@@ -288,8 +290,8 @@ GET_OPTIONS:	push	ds	;+B3CF
 @@2:	ret	;+B418
 @@3:	mov	ax, M_BAD_PARAM_VERSION	;+B419
 	jmp	short @@2	;+B41C
-; STOPLINKER: (far; called by ovr125 at 1173:0130 and by the resident 02C3:0049) while the linker runs: message 2Fh, "User Break", and out of the linker.
-STOPLINKER:	cmp	ds:COMPILER_USE, 2	;+B41E
+; BREAKLINK: (far; called by ovr125 at 1173:0130 and by the resident 02C3:0049) while the linker runs: message 2Fh, "User Break", and out of the linker.
+BREAKLINK:	cmp	ds:COMPILER_USE, 2	;+B41E
 	jne	@@1	;+B423
 	mov	word ptr ds:LINKMODULE, 0	;+B425
 	mov	word ptr ds:LINKMODULE+2, 0	;+B42B
@@ -310,8 +312,8 @@ STOPLINKER:	cmp	ds:COMPILER_USE, 2	;+B41E
 	push	ax	;+B45B
 	OUTCALL	C45_LONGJUMP	;+B45C
 @@1:	retf	;+B472
-; OUTOFMEMORYINLINKER: (far; called at 02EE:02BA) likewise message 3, "Out of memory"; gives back the memory first.
-OUTOFMEMORYINLINKER:	cmp	ds:COMPILER_USE, 2	;+B473
+; NOMEMORYINLINKER: (far; called at 02EE:02BA) likewise message 3, "Out of memory"; gives back the memory first.
+NOMEMORYINLINKER:	cmp	ds:COMPILER_USE, 2	;+B473
 	jne	@@1	;+B478
 	mov	ax, word ptr ss:TABLES_OWNER_TAG	;+B47A
 	push	ax	;+B47E
@@ -335,10 +337,10 @@ OUTOFMEMORYINLINKER:	cmp	ds:COMPILER_USE, 2	;+B473
 	push	ax	;+B4CE
 	OUTCALL	C45_LONGJUMP	;+B4CF
 @@1:	retf	;+B4E5
-; RUNLINKER: (far) the linker for the IDE. AX = 0, or the message that stopped it. COMPILER_USE is 2 meanwhile. The memory
+; STARTLINKER: (far) the linker for the IDE. AX = 0, or the message that stopped it. COMPILER_USE is 2 meanwhile. The memory
 ; that it takes has owner tags of its own, so that it can be given back whatever happens; _REPORT_FATAL and the two routines
 ; above come back through ERROR_JUMP_BUFFER.
-RUNLINKER:	push	bp	;+B4E6
+STARTLINKER:	push	bp	;+B4E6
 	mov	bp, sp	;+B4E7
 	mov	word ptr ss:IDE_BP, sp	;+B4E9
 	push	si	;+B4EE
@@ -407,7 +409,7 @@ RUNLINKER:	push	bp	;+B4E6
 	pop	si	;+B5C0
 	pop	bp	;+B5C1
 	retf	;+B5C2
-; LINK_FILES: the tables are the first 0A000h bytes of the block that RUNLINKER took. What it puts in AX, BX and DX is not used (read).
+; LINK_FILES: the tables are the first 0A000h bytes of the block that STARTLINKER took. What it puts in AX, BX and DX is not used (read).
 LINK_FILES:	push	bp	;+B5C3
 	mov	bp, sp	;+B5C4
 	push	ds	;+B5C6
@@ -423,6 +425,5 @@ LINK_FILES:	push	bp	;+B5C3
 	call	RUN	;+B5EB
 	call	FINISH_LINK	;+B5EE
 	ret	;+B5F1
-; LASTLINKERERROR: (far; called by ovr128) always the number of "User Break".
-LASTLINKERERROR:	mov	ax, M_USER_BREAK	;+B5F2
-	retf	;+B5F5
+CODE_END
+	end

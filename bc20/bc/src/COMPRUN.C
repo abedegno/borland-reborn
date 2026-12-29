@@ -28,7 +28,7 @@ extern long HEAP_RESERVE_BYTES;
 #define linkModuleAt	(*(unsigned *)&linkModule)
 
 extern void USER_BREAK(void);
-extern void stopLinker(void);			/* 157A:B41E */
+extern void breakLink(void);			/* 157A:B41E */
 extern long ROOM_LEFT(void);
 extern int IN_EDITOR(char far *name);
 extern void unsignedText(unsigned number, char far *to);	/* 0C06:00B6 */
@@ -87,7 +87,7 @@ void updateStatusWindow(int pass, int withMessages)
 
 	if (breakPressed()) {
 		mayLink = 0;
-		if (linking) stopLinker();
+		if (linking) breakLink();
 		else USER_BREAK();
 	}
 	showStatusWindow();

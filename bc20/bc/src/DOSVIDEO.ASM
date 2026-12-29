@@ -26,7 +26,7 @@ ownBP	dw	?
 _BSS	ends
 
 	extrn	USER_BREAK:far		; bcc/src/driver/OPTIONS.C: stops the compiler
-	extrn	stopLinker:far
+	extrn	breakLink:far
 	extrn	C45_LONGJUMP:far
 
 DOSVIDEO_TEXT	segment	byte public 'CODE'
@@ -63,7 +63,7 @@ DOS_CALL	proc	far
 	ja	stopped			; USER_BREAK calls DOS, too
 	inc	abortPending
 	call	USER_BREAK		; return only when the compiler and
-	call	stopLinker		; the linker are not at work
+	call	breakLink		; the linker are not at work
 stopped:
 	mov	abortPending, 0
 	cmp	catchDepth, NO_CATCH

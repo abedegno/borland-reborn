@@ -114,10 +114,10 @@ def build_ovy(prog):
     # include files the modules share (OVRDATA.INC)
     for f in sorted(os.listdir(src)):
         if f.upper().endswith('.INC'): args += ['-f', os.path.join(src, f)]
-    # TLINKX's core is TLINK's own source, which TLINKX.ASM includes (tools/padtest.py has a copy in src/)
+    # TLINKX's core is TLINK's own source, with its include files (tools/padtest.py has a copy in src/)
     if name == 'tlinkx':
-        own = os.path.join(src, 'TLINK.ASM')
-        args += ['-f', own if os.path.exists(own) else os.path.join(CORE, 'TLINK.ASM'), '-f', os.path.join(CORE, 'TLXVARS.INC')]
+        for f in sorted(os.listdir(CORE)):
+            if f.upper().endswith('.INC') and not os.path.exists(os.path.join(src, f)): args += ['-f', os.path.join(CORE, f)]
     if os.path.exists(os.path.join(src, 'LINK.LST')):
         # C objects compiled from source and converted (tools/bccx_link.py, tools/tlinkx_link.py)
         # with the assembler
@@ -128,6 +128,7 @@ def build_ovy(prog):
         mods = []
         for kind, m, path in order:
             if kind == 'ASM': args += ['-f', path, '-c', 'TASM /ml %s.ASM' % m]
+            elif kind == 'CORE': args += ['-f', path, '-c', 'TASM /ml /dTLINKX %s.ASM' % m]
             else: args += ['-f', path]
             mods.append(m)
     else:

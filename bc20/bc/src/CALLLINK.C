@@ -28,9 +28,9 @@ int callLinker(void)
         linkLines = OPTION_LINE_NUMBERS;
         limit = C31_MEMORY_LIMIT();
         if (!haveExtended) C31_SET_MEMORY_LIMIT(limit + stackRoom());
-        PIN_SEGMENT(FP_SEG(runLinker));
-        result = runLinker();
-        UNPIN_SEGMENT(FP_SEG(runLinker));
+        PIN_SEGMENT(FP_SEG(startLinker));
+        result = startLinker();
+        UNPIN_SEGMENT(FP_SEG(startLinker));
         C31_SET_MEMORY_LIMIT(limit);
         if (!result) linkState = 0;
     }

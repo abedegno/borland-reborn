@@ -18,9 +18,11 @@ findChar:
 	cmp	al, 'z'+1
 	jb	@@letter
 @@noLetter:
+
+	if	DRIVER ne D_IBM8514		; its outText leaves no numbers from 80h on
 	cmp	al, 80h
 	jb	@@bios
-	if	(DRIVER ne D_PC3270) and (DRIVER ne D_IBM8514)
+	if	DRIVER ne D_PC3270
 	mov	ax, 0
 	mov	es, ax
 	mov	bx, 1Fh*4
@@ -36,6 +38,8 @@ findChar:
 	endif
 @@blank:
 	mov	bp, ' '*8
+	endif
+
 @@bios:
 	add	bp, 0FA6Eh		; F000:FA6E, the font for 0 to 7Fh
 	mov	ax, 0F000h
@@ -80,4 +84,5 @@ findChar:
 	jnz	@@column
 	mov	bp, offset turnedChar
 @@end:
+findCharEnd:
 	ret

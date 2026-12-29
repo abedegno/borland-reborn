@@ -12,8 +12,8 @@ character and pixel. The assembler source in [src](src) rebuilds them byte for b
 | `ATT.BGI` | 6,348 | `7c1cc00032c38406c0e5d116d8485d436b2e6ecba8147a7b88fc47941809b6cb` | **byte-identical** |
 | `HERC.BGI` | 6,204 | `6c603cfd4a86906b478172232266a814b8bb363002fb12ef6f0445ba1469686e` | **byte-identical** |
 | `PC3270.BGI` | 6,012 | `18138fd677dfbd57561abedbbabc2de5959b0958c2b6ea69f9ae01c8f25cd03c` | **byte-identical** |
-| `EGAVGA.BGI` | 5,554 | `7ae39c91fc70ca387209ee3c7b407df4d0a8354ab3e6cbf2db1af0c7fc463c97` | not yet |
-| `IBM8514.BGI` | 6,665 | `f724107746702f6c51f676d1ee242a050bc2edc58f9f5f05afd0000328517f04` | not yet |
+| `EGAVGA.BGI` | 5,554 | `7ae39c91fc70ca387209ee3c7b407df4d0a8354ab3e6cbf2db1af0c7fc463c97` | **byte-identical** |
+| `IBM8514.BGI` | 6,665 | `f724107746702f6c51f676d1ee242a050bc2edc58f9f5f05afd0000328517f04` | **byte-identical** |
 
 ## Building
 
@@ -28,6 +28,8 @@ then run `make check`. `tools/build.py CGA` builds one driver. The originals are
 | `BGI.INC` | the drivers' numbers, the status table, the first bytes of every driver |
 | `HEADER.ASM` | the 160 bytes of the file before the image |
 | `BANK.INC`, `BANKDEV.ASM`, `BANKLINE.ASM`, `BANKTEXT.ASM`, `BANKFILL.ASM` | the CGA, ATT, HERC and PC3270 drivers |
+| `EGADEV.ASM`, `EGALINE.ASM`, `EGATEXT.ASM`, `EGAFILL.ASM`, `EGA.INC` | the EGAVGA driver |
+| `IBM8514.ASM`, `IBMARC.ASM`, `IBMTEXT.ASM`, `SINE.ASM`, `IBM8514.INC` | the IBM8514 driver |
 | `STYLES.INC` | writing text, text and line styles, in all drivers but IBM8514 |
 | `PATTERNS.ASM`, `FONT.INC`, `FINDCHAR.INC` | the fill patterns, the letters and finding a character, in all six drivers |
 
@@ -37,6 +39,14 @@ chooses the status tables, the way INSTALL and INIT take the mode's number, and 
 - ATT looks for `T31` in the ROM and then sets mode 74h in place of 40h.
 - HERC has two pages to choose from, and makes characters of 16 pixels and wider 8 pixels higher.
 - PC3270 clips characters only at the right and at the bottom, and has no characters from 80h on.
+
+EGAVGA has the same frame, but draws in four planes. For most of it the card does the work: a bit mask chooses the
+pixels of a byte, a colour number is written into them, and the flood fill lets the card compare eight pixels at a
+time with the border. In monochrome, and at 640 x 350 on an EGA with 64K, there are only four colours: each of them
+has two planes, one for the even addresses and one for the odd ones.
+
+IBM8514 does not touch the adapter. It gives lines, rectangles, areas and blocks of pixels to IBM's adapter
+interface, a resident program, through interrupt 7Fh. It has no flood fill. It draws pie slices itself, as polygons.
 
 ## The fonts
 
@@ -61,13 +71,20 @@ Read in the code, not run:
 - A user's font for the characters 80h to FFh (interrupt 1Fh) is not found if it lies at offset 0 of its segment.
 - In PC3270, characters are not clipped at the left and upper side of the viewport.
 - The digit 0 is drawn as the letter O.
-- CGA, ATT and HERC have a procedure for whole characters that nothing calls
-  (`drawPacked`).
-- The flood fill takes the whole stack segment below its stack pointer as its list of places to look at. The
-  library gives it the graphics buffer for a stack.
+- CGA, ATT, HERC and EGAVGA have a procedure for whole characters that nothing calls (`drawPacked`).
+- EGAVGA can start a mode of 320 x 200 and has pixel procedures for it, but offers no such mode.
+- EGAVGA: after the library's call for many pixels, one call of getPixel sets the card back, and the next putPixel
+  does not set it again.
+- IBM8514 saves an image without its last column and row, if the adapter interface takes the numbers it gets as
+  counts. The other drivers use the same numbers as distances to the last ones.
+- INSTALL in IBM8514 does not report that the adapter interface is missing. Its drawing functions then do nothing.
+- IBM8514 has unused tables for memory of 1 and 2 bits to a pixel, from the CGA family.
+- The flood fill of the CGA family takes the whole stack segment below its stack pointer as its list of
+  places to look at. The library gives it the graphics buffer for a stack.
 
 ## Uncertain
 
 The files have no symbols, and the source of Borland's driver toolkit was not at hand. The functions' numbers and
 their names come from the graphics library's source in this repository; all other names, the split into files and
-the use of `DRIVER` are descriptive or inferred.
+the use of `DRIVER` are descriptive or inferred. The names of the adapter interface's functions are from general
+knowledge: IBM's definition was not at hand, and the meaning of their arguments is inferred from the driver.

@@ -30,7 +30,10 @@ ORIGINAL = os.path.join(TC, 'BC20', 'BIN', 'TLINK.EXE')
 # Modules in link order: file under src/, or LIB:library:module for a library module.
 LINK_ORDER = [
     'ORDER.ASM',            # the segment order
-    'core/TLINK.ASM',       # the linker (CODE0, 0000..BF90)
+    # the linker (CODE0, 0000..BF90)
+    'core/TLSTART.ASM', 'core/CMDLINE.ASM', 'core/PASS1.ASM', 'core/PASS2.ASM', 'core/EXTDICT.ASM', 'core/DEBUGINF.ASM',
+    'core/POOLS.ASM', 'core/LINK.ASM', 'core/SUPPORT.ASM', 'core/TEXTOUT.ASM', 'core/NEWEXE.ASM', 'core/DEFFILE.ASM',
+    'core/REPORT.ASM', 'core/LASTERR.ASM',
     'core/TLDATA.ASM',      # its data, the stack and its uninitialised data
     'data/HEAPHEAD.ASM',    # ACTIVE_HEAP: DGROUP:0
     'asm/SETJMP.ASM',       # BF90
@@ -105,6 +108,9 @@ def main():
                     '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE')]
         for h in glob.glob(os.path.join(R, 'src', 'include', '*.H')):
             cmd += ['-f', h]
+        if kind == 'ASM':
+            for h in glob.glob(os.path.join(R, 'src', 'core', '*.INC')):    # what the linker's modules include
+                cmd += ['-f', h]
         for m in files:
             p = os.path.join(R, 'src', m)
             name = os.path.basename(m).upper()

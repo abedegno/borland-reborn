@@ -12,7 +12,7 @@ byte with Borland's own tools and a plain TLINK link.
 |---|---|
 | The original | `BIN/TLINK.EXE` of Borland C++ 2.0, 72,585 bytes, SHA-256 `81701462d0c3f59d774dd7b0f193eb9945ef9568dfec14b5abacf5a4d02c837c` |
 | Build | **byte-identical** to the original |
-| The core | [core/TLINK.ASM](src/core/TLINK.ASM) (0000h..BF90h of the image) and its data [core/TLDATA.ASM](src/core/TLDATA.ASM) assemble to the original bytes. All of the core is decoded as instructions and tables (the object-record and COMENT dispatch tables, the fixup methods, the .DEF lexer and keywords), every routine is named and has a comment, and the messages are named (`M_` numbers in TLINK.ASM, `MSG_` texts and `MESSAGE_TABLE` in TLDATA.ASM). The variables of TLINK's tables (the segment DS points at) are named by `equ` at the top of TLINK.ASM, 515 of them with a comment each; only the ten lines where the code points DS somewhere else (DGROUP, a stub's EXE header, a far string) still use numbers. The records the core keeps in the heap and in its buffers are STRUCs after the equates (38 of them: the segment's two parallel entries SEGDEF_ENTRY and SEGMENT_ENTRY, the output frame FRAME_ENTRY, SYMBOL_ENTRY, NAME_ENTRY, MODULE_ENTRY, the pool record POOL_REC, the communal, import, export and .DEF records, the NE entry table, and the Turbo Debugger records), and their fields are used by name (`es:[di+SD_LENGTH]`); the stack frames of the 45 routines that set up BP are named the same way (`[bp+CG_GROUP_NAME]`). Each field and slot has a comment with the routines it comes from, "(inferred)" where it is a guess. Numbers are left only where they are not record fields: 37 operands (text of a counted name, an OMF record in the input buffer, the FBOV header and the `_COMDEF_` name being built, a sort array) and 6 `[bp+N]` (variable arguments, BP pointing into a code table). Every line still carries its address (`;@05606`). |
+| The core | the 14 modules in [core/](src/core/) (0000h..BF90h of the image; see "The core") and its data [core/TLDATA.ASM](src/core/TLDATA.ASM) assemble to the original bytes. All of the core is decoded as instructions and tables (the object-record and COMENT dispatch tables, the fixup methods, the .DEF lexer and keywords), every routine is named and has a comment, and the messages are named (`M_` numbers in MESSAGES.INC, `MSG_` texts and `MESSAGE_TABLE` in TLDATA.ASM). The variables of TLINK's tables (the segment DS points at) are named by `equ` in TABLES.INC, 515 of them with a comment each; only the ten lines where the code points DS somewhere else (DGROUP, a stub's EXE header, a far string) still use numbers. The records the core keeps in the heap and in its buffers are STRUCs in RECORDS.INC (38 of them: the segment's two parallel entries SEGDEF_ENTRY and SEGMENT_ENTRY, the output frame FRAME_ENTRY, SYMBOL_ENTRY, NAME_ENTRY, MODULE_ENTRY, the pool record POOL_REC, the communal, import, export and .DEF records, the NE entry table, and the Turbo Debugger records), and their fields are used by name (`es:[di+SD_LENGTH]`); the stack frames of the 45 routines that set up BP are named the same way (`[bp+CG_GROUP_NAME]`). Each field and slot has a comment with the routines it comes from, "(inferred)" where it is a guess. Numbers are left only where they are not record fields: 37 operands (text of a counted name, an OMF record in the input buffer, the FBOV header and the `_COMDEF_` name being built, a sort array) and 6 `[bp+N]` (variable arguments, BP pointing into a code table). Every line still carries its address (`;@05606`). |
 | The rest | written as source: the demangler, the heap, the library routines and the data, with comments |
 
 ## Building
@@ -34,7 +34,7 @@ In the order they are linked, which is their order in the image:
 | Source | Image | What it is |
 |---|---|---|
 | [ORDER.ASM](src/ORDER.ASM) | | declares the segments, empty, in TLINK.EXE's order |
-| [core/TLINK.ASM](src/core/TLINK.ASM) | 0000..BF90 | the linker: options, object and library reading, segment layout, fixups, the map, the EXE |
+| [core/](src/core/), 14 modules | 0000..BF90 | the linker: options, object and library reading, segment layout, fixups, the map, the EXE |
 | [core/TLDATA.ASM](src/core/TLDATA.ASM) | 10190.., 117E0.. | its messages and tables, the stack, and 31K of uninitialised data |
 | [asm/SETJMP.ASM](src/asm/SETJMP.ASM) | BF90 | far pascal `SETJMP` and `LONGJMP` |
 | [UNMANGLE.C](src/UNMANGLE.C) | BFFE | the C++ name demangler: `@Cls@member$qi` becomes `Cls::member(int)` |
@@ -46,6 +46,53 @@ In the order they are linked, which is their order in the image:
 | [heap/](src/heap/) | D029..10185 | the far-memory heap: banks in conventional memory, EMS and extended memory |
 | [data/HEAPDATA.ASM](src/data/HEAPDATA.ASM), [data/HEAPHEAD.ASM](src/data/HEAPHEAD.ASM) | | the heap's DGROUP variables |
 | [data/OVRDATA.ASM](src/data/OVRDATA.ASM) | 112F0, 11380 | the EMS and extended-memory state of the overlay library |
+
+## The core
+
+The linker in TLINK.EXE, in TLINKX.OVY ([../xloader/](../xloader/)) and in the IDE, BC.EXE ([../bc/](../bc/)),
+is one source. TASM's `/dTLINKX` and `/dIDE` choose the lines that differ, and all three programs
+stay byte-identical. Each line has its address: `;@` in TLINK.EXE, `;=` in TLINKX.OVY where that one
+has a line of its own, and `;+` in the IDE's segment. In the order of the image:
+
+| Module | What it does | TLINK | IDE |
+|---|---|---|---|
+| [TLSTART](src/core/TLSTART.ASM) | the entry point, the memory and the order of the work: RUN calls the options, the memory set-up and the link. In the IDE only RUN and the signature are left: IDEHOST has the rest. | 0000 | 0000 |
+| [CMDLINE](src/core/CMDLINE.ASM) | the command line, response files and TLINK.CFG: the options and the names of the files. Not in the IDE, which fills in the options itself (GET_OPTIONS in IDEHOST). | 0360 |  |
+| [PASS1](src/core/PASS1.ASM) | the object records in the first pass: names, segments, groups, publics, externals and communals go in the tables, and what the second pass will need is counted. | 10C0 | 00C6 |
+| [PASS2](src/core/PASS2.ASM) | the object records in the second pass: data goes in the image with its fixups applied; line numbers and the debug information of the modules are written. | 24D0 | 14DF |
+| [EXTDICT](src/core/EXTDICT.ASM) | a library's extended dictionary: which modules need which, so that the library is not searched symbol by symbol. Not in the IDE. | 4440 |  |
+| [DEBUGINF](src/core/DEBUGINF.ASM) | the debug information of the whole program, for Turbo Debugger: sizes, places in the file, segments and global symbols. | 4910 | 3471 |
+| [POOLS](src/core/POOLS.ASM) | the pools of the tables: far-heap blocks that grow; the larger tables have four of them. | 54E0 | 414D |
+| [LINK](src/core/LINK.ASM) | the link itself: reading modules, communals, stubs and frames of segments, the layout, the EXE header, the map's segments and publics, and PERFORM_LINK, which does it in order. | 5780 | 446D |
+| [SUPPORT](src/core/SUPPORT.ASM) | what the other modules share: the pages of the output image, the cache of object modules, the list of files, the hash table of names, sorting, small routines for the map, and searching files. | 87D0 | 7612 |
+| [TEXTOUT](src/core/TEXTOUT.ASM) | text for the map file and the console: characters, numbers and names (C++ names demangled). | 97B0 | 8776 |
+| [NEWEXE](src/core/NEWEXE.ASM) | a new executable (Windows, OS/2): its relocations, module references, stub program, header and segment table. | 9A90 | 8AF5 |
+| [DEFFILE](src/core/DEFFILE.ASM) | the module definition file (.DEF), and what comes from it: exports, imports, ordinals, the entry table and the tables of names of a new executable. | A4F0 | 968A |
+| [IDEHOST](src/core/IDEHOST.ASM) | the linker's side towards the IDE, in place of the command line, the files of DOS and the messages on the screen. Only in the IDE. |  | B139 |
+| [REPORT](src/core/REPORT.ASM) | the messages: FATAL, ERROR and WARNING with a message number and arguments. | BDE0 | B5F6 |
+| [LASTERR](src/core/LASTERR.ASM) | the number of the last error message. The IDE compares it with the numbers it gets; a warning has a higher one. | BF80 | B5F2 |
+
+[TLDATA.ASM](src/core/TLDATA.ASM) has the messages. The include files: [LINKER.INC](src/core/LINKER.INC) takes in the others and opens the code
+segment; [TABLES.INC](src/core/TABLES.INC) has the variables, with a comment each, and [TLVARS.INC](src/core/TLVARS.INC) (the IDE) and
+[TLXVARS.INC](src/core/TLXVARS.INC) (TLINKX) have their other places; [RECORDS.INC](src/core/RECORDS.INC) the records; [MESSAGES.INC](src/core/MESSAGES.INC) the messages' numbers;
+[ROUTINES.INC](src/core/ROUTINES.INC) the routines that one module has and another calls.
+
+**Where the borders are from.** In BC.EXE the linker is an overlay, and its stub has an entry for each of its
+166 public routines. TASM writes the public names of a module in the order of its hash table (the names of
+TASM's own words are in it too), and TLINK makes the stub's entries of a module from the last name to the first.
+So the entries fall into groups, one for each module, and a group shows which addresses the module covers. That gives the 13 modules of the IDE; CMDLINE
+and EXTDICT are only in TLINK.EXE and TLINKX.OVY. There every module starts at a paragraph: the zeros before each border, which were bytes in the
+source, come from TLINK now. In the IDE the modules follow each other at any byte. A border inside a run of code that has
+no public routine near it is known only as far as these two things show it.
+
+**The names.** Borland's names are not in the programs. The order of the stub's entries gives a test for them, and only some names pass.
+- The handlers of the object records very probably had the plain names of the records, with a 1 or 2 where the two
+  passes both have one: `SEGDEF`, `EXTDEF`, `FIXUPP1`, `LEDATA2`. Seven of seven in pass 2 are in the right order with these
+  names, and so are the ones of pass 1 but two: `LPUBDEF` comes too late (TASM's word `END` has its place), and so it is
+  LPUBDEF_1 here, and `COMDEF` comes before `LCOMDEF`, and so it is READ_COMDEF here. This is statistics and not proof.
+- All other names are ours. They say what the routine does, and each was chosen so that the order comes out as in BC.EXE; that is why
+  some have an unusual form (BYTE_IN_HEX, FOUR_HEX_DIGITS). `../bc/tools/idecheck.py` checks the order, so a
+  public routine cannot get another name without a look at it.
 
 ## How Borland built it
 
@@ -85,61 +132,25 @@ In the order they are linked, which is their order in the image:
 - The heap keeps a `YOM` signature in its data, the name of Borland's overlay and memory
   library (OVERLAY.LIB's OVRHP comes from `YOMHP.ASM`).
 - Some of Borland's code does less than its names promised. An unknown object record type is not
-  an error: BAD_RECORD and SKIP_TYPDEF are NOPs that fall into SKIP_RECORD, whose count
+  an error: BAD_RECORD and SKIP_TYPDEF are NOPs that fall into LEAVE_REST_OF_RECORD, whose count
   (SKIPPED_RECORD_COUNT) is cleared once, before pass 1, and never read.
 - SUM_DEBUG_COUNTS adds the modules' counts into the Turbo Debugger header at 4D8h, all but one:
   the count of coverage records (MD_DEBUG_BLOCK_COUNT) goes to `es:[3E6h]`, which is
   RECORD_DATA_SEGMENT, overwritten in pass 2 before anything reads it.
-- PUT_FAR_STRING reads OUTPUT_POINTER through the string's segment; it works because its only
+- WRITE_FAR_STRING reads OUTPUT_POINTER through the string's segment; it works because its only
   caller passes a string in TLINK's tables.
 - The environment segment is kept at DGROUP:0 (DGROUP_ENV_SEGMENT), the first word of
-  HEAPHEAD.ASM's ACTIVE_HEAP: STARTUP writes it there, and FIND_PROGRAM_PATH and READ_STUB read it.
+  HEAPHEAD.ASM's ACTIVE_HEAP: STARTUP writes it there, and FIND_PROGRAM_PATH and FETCH_STUB_EXE read it.
 - A .DEF file's SEGMENTS line may give a number after the class; DEF_SEGMENT_FIRST stores it
   (DSEG_NUMBER) and nothing reads it. An EXPDEF export (COMENT A0h) keeps the raw OMF flag byte,
   which later code reads with the .DEF meanings (8 ordinal given, 1 resident), so an EXPDEF's
   resident flag and ordinal seem to be lost (from reading the code, not tested).
-- Some routines were misnamed and are renamed: PROCESS_DEF_IMPORTS (it walks IMPORT_LIST, not the
-  exports), P1_COMDEF_NAMES and RESOLVE_COMMUNALS (they read and resolve communals; both can warn
-  "%s conflicts with module %s"), MARK_BITMAP_SEGMENTS (it marks segments, not externals), and
-  the variable DEBUG_SEGMENT_BASE (a segment's offset in its frame, not its length). A later
-  review renamed more: MARK_DEBUG_SEGMENT and DEBUG_SEGMENT_BITMAP (segment indexes, not
-  externals), RECORD_32BIT and BAD_RECORD_LENGTH (an odd record type, and a record over 2300h
-  bytes), PUBLIC_SORT_KEYS, COMPARE_PUBLIC_ADDRESSES, COMPARE_PUBLIC_VALUES and BUILD_PUBLIC_LIST
-  (they sort public symbols, not segments), NE_ADD_RELOCATION (it builds every NE relocation),
-  FIND_SYMBOL_DEBUG_SCOPE and WRITE_SOURCE_ENTRY.
-- A third review checked every other routine. It renamed 44 whose names said something false
-  (each comment gives the old name as "formerly"). The biggest group is the layout and output
-  phases, which were named after one side step: CHECK_GROUPS is ASSIGN_FRAMES, CHECK_STACK is
-  LAYOUT_FRAMES, SEGMENT_IN_TWO_GROUPS is LINK_COMBINED_SEGMENTS, ENTRY_POINT_ADDRESS is
-  WRITE_DEBUG_HEADER, MAP_ENTRY_POINT is WRITE_EXE_HEADER, CHECK_COMMON_SIZES and COMMON_TOO_BIG
-  are ALLOCATE_COMMUNALS and ALLOCATE_COMMUNAL, RESET_SEGMENT_MARKS is BUILD_DEBUG_SEGMENTS,
-  NUMBER_DEBUG_SYMBOLS is WALK_DEBUG_SYMBOLS, WRITE_DEBUG_SEGMENTS is WRITE_DEBUG_TABLES,
-  FIND_SEGTABLE_NAMES is DEFINE_EXEINFO_SYMBOLS, DEF_DEFAULTS is READ_DEF_OR_DEFAULTS and
-  EXPORT_NON_PUBLIC is RESOLVE_EXPORTS. The NE output routines are now BUILD_NE_HEADER (was
-  NE_CHECK_DATA), WRITE_NE_HEADER (WARN_NO_START), WRITE_NE_STUB (STUB_HEADER_ROOM),
-  BUILD_NE_SEGMENT_ENTRY (NE_ALIGNMENT), WRITE_NE_RELOC_COUNTS (WRITE_NE_SEGMENT_DATA),
-  NE_COUNT_IMPORT_RELOCS (NE_VIRDEF_IMPORT) and SKIP_ORDINALS_BUNDLE (FIRST_BUNDLE). The output
-  image is kept in pages for every output kind, not only COM files, and there is no swap file:
-  COM_OFFSET, COM_OFFSET_KEEP and ADDRESS_TO_COM_OFFSET are LOCATE_IMAGE_BYTE, LOCATE_IMAGE_BYTE_KEEP
-  and ADDRESS_TO_IMAGE_BYTE, and OPEN_IMAGE_PAGES is FLUSH_IMAGE_PAGES. The routines named for
-  overlays that handle the floating-point fixup names FIARQQ..FJCRQQ are FIND_FP_FIXUP_NAME (was
-  FIND_LOCATION_KIND) and NE_FLOAT_OSFIXUP (OVERLAY_MANAGER_FIXUP). The command line is read by
-  NEXT_CMDLINE_CHAR (a lexer, was PARSE_OPTION) and READ_FIELD (one field, was READ_CONFIG);
-  FILE_LIST_OPTION (NE_IGNORE_OVERLAYS) and OVERLAY_OPTION_OFF (RESET_PASS) act on the /o and /v
-  markers in the file lists. The others: FINISH is FAIL_EXIT (the error exit), MODEND_START is
-  MODEND_NEXT_MODULE, APPLY_FIXUPS is LIDATA_RELOCATIONS, P1_SCAN_FIXUPS is LIDATA_REPEAT_COUNT,
-  COUNT_RELOCATION is RELOC_TABLE_OVERFLOW, FIXUPP_THREADS is P1_FIXUPP_NE, DATA_SCOPE_SEGMENT is
-  DATA_VIRDEF_SEGMENT, DECODE_SELF_RELATIVE is DECODE_IN_FRAME, COMPARE_BY_FRAME is
-  COMPARE_SEGMENT_ORDER, FIND_ENTRY_7EE is FITS_PACKED_FRAME, FIND_NAME_ENTRY is DEBUG_NAME_NUMBER,
-  IGNORE_RECORD is STOP_RECORDS (record F1h ends the reading of a file), DEF_NAME_HASH is
-  DEF_FIND_OR_ADD_NAME and UNUSED_PUT_NAME is UNUSED_PUT_MODULE_NAME. Many other comments were
-  corrected, and the bugs this review found are in [../FINDINGS.md](../FINDINGS.md).
 - TLINK.EXE keeps no symbols. Names come from bcc20 and bc20/cpp where the code is shared, and
   are descriptive elsewhere.
 
 ## Changing the source
 
-The core (src/core/TLINK.ASM) can grow or shrink: every address in it that points at code or at
+The core (src/core/) can grow or shrink: every address in it that points at code or at
 data in its own segment (CODE0) is a name, so TASM and TLINK work out the value wherever the code
 ends up.
 - 45 operands that gave data in CODE0 as a number use the table's name plus an offset
@@ -152,9 +163,9 @@ ends up.
 - The near jump written as bytes at 04BF0h is `db 0E9h` / `dw DEBUG_OVERFLOW-$-2`.
 - DGROUP_ENV_SEGMENT is DGROUP:ACTIVE_HEAP (an external), not 0.
 - The size of TLINK's tables is TLBSS_SIZE (7AC0h) where the core uses it (CHECK_MEMORY,
-  CLEAR_TABLES). core/TLDATA.ASM still reserves the space as `db 7AC0h dup (?)`: change both.
+  CLEAR_TABLES). It is in core/TABLES.INC, and core/TLDATA.ASM reserves the space as `db 7AC0h dup (?)`: change both.
 
-Still numbers: offsets in TLINK's tables (TLBSS), such as `mov di, 0C4Eh`. TLINK.ASM alone lays
+Still numbers: offsets in TLINK's tables (TLBSS), such as `mov di, 0C4Eh`. The core alone lays
 TLBSS out, from offset 0 of its own paragraph, so code or data growth does not move them.
 
 How it was tested: `make check` and `make gate` stay byte-identical. Then a scratch copy got pads
