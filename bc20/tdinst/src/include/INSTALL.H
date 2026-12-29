@@ -15,6 +15,47 @@ void far closeDialogExample(void);
 int far customizeColours(void);
 extern char inWindowsMenu;
 
+/* ---- the settings, block by block: the variables of TOOLS.C as bytes without a sign, which the installers use them as */
+typedef struct {
+	unsigned char desktopCharacter, interruptKey, controlKeys, useEms, soundOn, literalKeys, nameCase, historyLength, allowSnow, tiled,
+		watchLines, logLength;
+	unsigned shellSwapSize;
+	unsigned char chosenMode, interruptShifts, noNmi, unused;
+} generalBytes;
+typedef struct {
+	unsigned char displayMode, startAtEntry, saveGraphics, allowPspSwitch, fewLines, useRemote, remoteSpeed, remotePort, ignoreCase,
+		useMouse, symbolMemory, windowsProgram, unused, allowKeyLog;
+} switchBytes;
+typedef struct {
+#ifdef PROFILER
+	unsigned char collectingOff, tabSize, screenSwapping, manyLines, profileMode;
+	int ticksPerSecond;
+	unsigned char unused[2], printsGraphics;
+#else
+	unsigned char chosenLanguage, tabSize, screenSwapping, manyLines, integerFormat, unused1, usualLength, realDigits, unused2;
+#endif
+} displayBytes;
+#define GENERAL		(*(generalBytes *)&desktopCharacter)
+#define SWITCHES	(*(switchBytes *)&displayMode)
+#define GENERAL_OPTIONS	(*(generalOptions *)&desktopCharacter)	/* and whole, as the configuration file has them */
+#define SWITCH_OPTIONS	(*(switchOptions *)&displayMode)
+#ifdef PROFILER
+#define DISPLAY		(*(displayBytes *)&collectingOff)
+#define DISPLAY_OPTIONS	(*(displayOptions *)&collectingOff)
+#define HISTORY_OPTIONS	(*(historyOptions *)&nameWidth)
+#else
+#define DISPLAY		(*(displayBytes *)&chosenLanguage)
+#define DISPLAY_OPTIONS	(*(displayOptions *)&chosenLanguage)
+#define HISTORY_OPTIONS	(*(historyOptions *)&recordAll)
+#endif
+
+/* values of chosenMode (SCRNINIT.C) */
+#define MODE_FOUND_OUT	0
+#define MODE_COLOUR	1
+#define MODE_GREY	2
+#define MODE_MONOCHROME	3
+#define MODE_LCD	4
+
 /* the kinds, which are the numbers of the sets in a palette */
 #define KIND_SCREEN	0
 #define KIND_DIALOG	1
@@ -37,9 +78,9 @@ extern char paletteStale;		/* nothing sets it */
 
 /* ---- INSTCONF.C: the configuration file */
 void far usePalette(int n);		/* PALETTE_ */
-extern char fileName[];
+extern char nameOfConfiguration[];
 extern char *layout;			/* the records of the windows, which are only kept for the new file; or 0 */
-extern int layoutLength;
+extern int layoutSize;
 
 /* ---- INSTEXE.C: the settings in the .EXE file */
 void far findSettings(void);
@@ -50,7 +91,13 @@ int far writeSettings(void);
 extern unsigned char paletteInUse;	/* PALETTE_: what the screen can show */
 extern char exeText[];			/* "Modify td.exe" */
 
+extern char pressedShifts;		/* SHIFT_: what the keyboard's handler found, while the user presses the key that is to interrupt */
+extern char pressedScanCode;
+void interrupt far readInterruptKey();	/* the handler */
+void interrupt (far * far programVectorOf(int number))();
+
 /* ---- INSTTEXT.C */
+extern char configurationText[];	/* the beginning of the file */
 extern char *exeName;			/* the program whose settings are changed */
 
 /* numbers in messages[]. 0 and 1 are used by the shared files, 5, and 7 to 14, by nothing: the dialogs took over what they asked */
