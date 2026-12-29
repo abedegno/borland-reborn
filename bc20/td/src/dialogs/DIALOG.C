@@ -1,5 +1,6 @@
 /* target: ovr117 */
 /* tprof: ovr133 */
+/* tdw: seg035_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* DIALOG.C: dialog boxes: check boxes, radio buttons, buttons, lists, and input lines with a history that can be opened below them.
    runDialogBox() shows a dialog and goes on until a button or its handler closes it; the functions at the end are for the handlers.
@@ -21,6 +22,7 @@
 #define SMALL_RIGHT	0x1B
 #define DOT		7
 #define PRESSED		'\xDB'
+#define SECTION_SIGN	0x15			/* on the screen; Ctrl-U gives this number, too. TDW takes it in an input line */
 
 #define BLANK_PLACE	(-1)			/* in an item's place: below or beside the last one */
 
@@ -51,12 +53,12 @@ static paneType linesPane = { showPane, dialogToKey, lineWasClicked, scrollListP
 static windowType dialogType = { 0, SET_DIALOG, WB_SINGLE, 0, 0, W_NONE, 0, 0 };
 static char idleTimes[] = { 0, 4, 1 };		/* clock ticks between lines, while the mouse is held on an edge */
 
-static place nextBoxPlace;		/* where a check box without a place of its own goes */
+place nextBoxPlace;		/* where a check box without a place of its own goes */
 char dialogState;			/* DIALOG_ */
 static itemState *dialogFocus;		/* the input line or list that is being used */
 static char historyWanted;		/* the user wants to see the history of an input line */
 static char rightReserved;		/* the current pane is 2 columns shorter, for the arrow beside an input line */
-static char textContinues;		/* TC_: there is text out of sight */
+char textContinues;			/* TC_: there is text out of sight */
 #define TC_LEFT		1
 #define TC_RIGHT	2
 static char windowChanged;		/* it has to be brought to the screen */
@@ -529,6 +531,7 @@ static int near pascal editKey(register window *w, int key)
 						skipped = extraUnderscores(scratch, typed);
 						cursor += changeName(text, cursor - text, strlen(typed), scratch + skipped);
 					}
+					break;
 				}
 				}
 				disposeList(names);
@@ -594,7 +597,11 @@ toColumn:
 			}
 			if (HAS_CHARACTER(key) && dialogFocus->editable != 0) {
 				key &= 0xFF;
+#ifdef TDW
+				if (key >= ' ' || key == SECTION_SIGN) {
+#else
 				if (key >= ' ') {
+#endif
 					if (dialogFocus->untouched != 0) {
 						cursor = text;
 						*cursor = 0;

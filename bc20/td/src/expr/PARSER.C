@@ -1,4 +1,5 @@
 /* target: ovr077 */
+/* tdw: seg027_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* PARSER.C: what the parsers of the languages share: nodes, names, numbers, operators and registers */
 #include <dos.h>
@@ -542,7 +543,7 @@ char far pascal followReference(char number)
 }
 
 /* shifts the 10 bytes of N to the left by BITS and puts DIGIT into the room */
-static void near pascal shiftDigitIn(register unsigned char *n, int bits, char digit)
+static void near pascal shiftDigitIn(register unsigned char *n, int bits, unsigned char digit)
 {
 	register int i;
 
@@ -662,6 +663,12 @@ char far pascal parseSegmentedValue(tokenReader next, char (far *operand)(void))
 	return number;
 }
 
+#ifdef TDW
+#define MEMBER_PART	1
+#include "MEMBNODE.C"
+#undef MEMBER_PART
+#endif
+
 /* reads the real number at TEXT into tokenNumber */
 void far pascal getReal(register char *text)
 {
@@ -764,6 +771,10 @@ int far registerName(void)
 	}
 	return n;
 }
+
+#ifdef TDW
+#include "CASTS.C"
+#endif
 
 #define REGISTER_AT(place)	(*(int *)((char *)&regsOfDebuggee + (place)))
 
@@ -883,6 +894,12 @@ void far pascal adaptCase(register char *name)
 	else if (nameCase == CASE_CAPITALS)
 		toCapitals(name);
 }
+
+#ifdef TDW
+#define MEMBER_PART	2
+#include "MEMBNODE.C"
+#undef MEMBER_PART
+#endif
 
 /* the error for a name that has several meanings. It gives nothing back, though it says int */
 int far nameIsAmbiguous(void)

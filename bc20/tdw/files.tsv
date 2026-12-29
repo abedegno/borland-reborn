@@ -1,0 +1,6 @@
+# Sources of ../td/src that were one source in Turbo Debugger for Windows. For the renaming and joining at the end; nothing is joined yet.
+# old name	new name	why
+windows/WINOPEN.C	windows/WINDOWS.C	its functions stand in five parts between those of WINDOWS.C, as in the installers. Against it: these parts need -Z-, WINDOWS.C -Z
+windows/UNDOCLOS.C	windows/ICONS.C	windowPickKey() calls closeCurrent() without the linker's nop: the compiler had already seen it in this source
+expr/MEMBNODE.C	expr/PARSER.C	its functions stand in two parts between those of PARSER.C, and call them without the nop
+expr/CASTS.C	expr/PARSER.C	its functions stand between two of PARSER.C, and call them without the nop

@@ -50,8 +50,8 @@ Three agents work here. Nobody edits a source of another's package; a header tha
 |---|---|---:|---:|
 | 1 | **done**: the 37 of matched.txt; guards for `#pragma codeseg` | 31,035 | 0 |
 | 2 | windows: WATCHES HISTWIN HIERWIN CLASSWIN FPUWIN FILEWIN LOGWIN BREAKWIN INSPECT MODWIN, **done** | 30,439 | 10,311 before piece 1 |
-| 3 | WINDOWS with WINFRAME, DIALOG MENUS ICONS | 33,625 | 7,829 |
-| 4 | expressions: EVALUATE with EXPRTEXT, PARSER MEMBNODE CASTS CPARSE CTYPE PASCAL ASMPARSE | 33,151 | 10,288 |
+| 3 | WINDOWS with WINOPEN, ICONS with UNDOCLOS, DIALOG MENUS, **done** | 33,625 | 7,829 |
+| 4 | expressions: PARSER with MEMBNODE and CASTS **done**; EVALUATE with EXPRTEXT, CPARSE with CCASTS, PASPARSE ASMPARSE | 33,151 | 10,288 |
 | 5 | OPERATE FUNCNODE EVALNODE VALUES NAMING | 29,917 | 13,975 |
 | 6 | CLASSES VIRTBASE CLSTREE HISTORY UNDOSTEP | 16,352 | 3,849 |
 | 7 | symbols: LOOKUP SYMBOLS RECORDS NAMELIST SYMLOAD OVERLAYS UNMANGLE | 24,628 | 15,993 |
@@ -62,7 +62,7 @@ Three agents work here. Nobody edits a source of another's package; a header tha
 | 12 | floating point and library: LDCMP FLTTOLD PASREAL XCVT REALCVT TABPAGES | 1,962 | 1,471 |
 | 13 | code of its own (about 24,900 bytes with the library), the assembler modules, the link | | |
 
-Next is 3. What package 2 taught:
+What the packages taught:
 
 - A window's pane functions lie before the window's own in TDW, in one segment. Look for the order of the functions first: most of what
   seems to differ comes from a wrong place.
@@ -70,6 +70,11 @@ Next is 3. What package 2 taught:
   them (MODWIN.C), and only tools/link.py of TD sees it, not check.py.
 - TDW is compiled with -v: at the end of a block with variables the compiler does not join equal tails. Its code shows the inner blocks.
 - `b = f(); if (b)` and `if ((b = f()) != 0)` give the registers another order in TDW, and the same in TD.
+- Some of our sources were one source in TDW ([files.tsv](files.tsv)). The sign is `push cs` and a near call without a nop before it,
+  to a function of another file: the compiler had already seen it. The including source takes the other in under #ifdef TDW, in parts
+  where the functions are mixed, and image.py stages it.
+- Uninitialised variables that are not static are common variables (-Fc), and the linker puts them elsewhere. When check.py says
+  "_BSS has several bases", one of ours is static and should not be (DIALOG.C).
 - Addresses: a function whose address is taken with cs in its own source had no prototype before its definition; one whose segment
   comes from the linker had. No function that is taken with cs is used before its definition. So a prototype that only the
   function's own source could need must go when check.py --tdw shows `push cs` against a number.

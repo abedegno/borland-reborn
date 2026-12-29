@@ -1,9 +1,13 @@
 /* target: ovr078 */
 /* opts: -mm -O -d -Y -Z */
-/* MEMBNODE.C: members of structures and classes, and pointers, in the tree of an expression */
+/* MEMBNODE.C: members of structures and classes, and pointers, in the tree of an expression. In Turbo Debugger for
+   Windows PARSER.C takes this file in, in two parts, where its functions stood: MEMBER_PART is the number of the part */
+#ifndef MEMBER_PART
 #include <dos.h>
 #include "EXPR.H"
+#endif
 
+#if !defined(MEMBER_PART) || MEMBER_PART == 1
 /* makes the type of a pointer to TYPE, as the context has them, but never a near one when IS_FAR. Gives its number */
 int far pascal makePointerTo(int type, register int isFar)
 {
@@ -44,6 +48,9 @@ int far pascal isPointerToFunction(register int type)
 	return 0;
 }
 
+#endif
+
+#if !defined(MEMBER_PART) || MEMBER_PART == 2
 /* behind the name of a class there may be :: (or a dot in Pascal) and the name of a member: gives the type of that, and TO gets
    its address. Without them the result is UNKNOWN_TYPE, and the token behind the class is the next one again. CLASS is
    the number of the class */
@@ -131,3 +138,5 @@ int far pascal memberName(int class, unsigned *offset, unsigned *mask, register 
 	}
 	return found;
 }
+
+#endif

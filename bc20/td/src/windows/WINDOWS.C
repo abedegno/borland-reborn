@@ -1,5 +1,6 @@
 /* target: seg020 */
 /* tprof: seg042 */
+/* tdw: seg003_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* installer: -mm -O -d */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
@@ -8,7 +9,7 @@
 #include "DIALOG.H"
 #include "INSPECT.H"
 #include "CPUWIN.H"
-#ifdef INSTALLER
+#if defined(INSTALLER) || defined(TDW)
 #include "MESSAGES.H"
 #include "LOGWIN.H"
 #endif
@@ -75,11 +76,18 @@ int far pascal windowNumber(register window *w)
 	return 0;
 }
 
-/* In the installers the functions of WINOPEN.C stand between those of this file, so its five parts are taken in where they were */
-#ifdef INSTALLER
+/* In the installers and in Turbo Debugger for Windows, which have no overlays, the functions of WINOPEN.C stand between those
+   of this file, so its five parts are taken in where they were */
+#if defined(INSTALLER) || defined(TDW)
+#ifdef TDW
+#pragma option -Z-
+#endif
 #define FRAME_PART	1
 #include "WINOPEN.C"
 #undef FRAME_PART
+#ifdef TDW
+#pragma option -Z
+#endif
 #endif
 
 /* of the frame of W, when it is the current window (CURRENT 1) or not */
@@ -254,7 +262,7 @@ window * far pascal windowAt(register int number)
 	return listItem(windows, number);
 }
 
-int far drawOnePane(pane *p, window *w);	/* match: declared first, or its segment is taken from CS below */
+int far drawOnePane(pane *p, window *w);	/* TDW needs the declaration: without it the address below is taken with cs */
 
 int far drawOnePane(register pane *p, register window *w)
 {
@@ -332,10 +340,16 @@ void far bringSomeToFront(void)
 		bringToFront(w);
 }
 
-#ifdef INSTALLER
+#if defined(INSTALLER) || defined(TDW)
+#ifdef TDW
+#pragma option -Z-
+#endif
 #define FRAME_PART	2
 #include "WINOPEN.C"
 #undef FRAME_PART
+#ifdef TDW
+#pragma option -Z
+#endif
 #endif
 
 /* only a window without a kind has one: a dialog, a message, a menu */
@@ -413,10 +427,16 @@ void far pascal cover(register window *w)
 	swapShadow(w, 1);
 }
 
-#ifdef INSTALLER
+#if defined(INSTALLER) || defined(TDW)
+#ifdef TDW
+#pragma option -Z-
+#endif
 #define FRAME_PART	3
 #include "WINOPEN.C"
 #undef FRAME_PART
+#ifdef TDW
+#pragma option -Z
+#endif
 #endif
 
 static void near pascal changeTitle(register window *w, char *title)
@@ -654,10 +674,16 @@ void far pascal showTitle(register window *w)
 	drawTitle(w, w == frontWindow);
 }
 
-#ifdef INSTALLER
+#if defined(INSTALLER) || defined(TDW)
+#ifdef TDW
+#pragma option -Z-
+#endif
 #define FRAME_PART	4
 #include "WINOPEN.C"
 #undef FRAME_PART
+#ifdef TDW
+#pragma option -Z
+#endif
 #endif
 
 int far pascal insideWidth(register window *w)
@@ -1060,10 +1086,16 @@ window * far activeWindow(void)
 	return frontWindow;
 }
 
-#ifdef INSTALLER
+#if defined(INSTALLER) || defined(TDW)
+#ifdef TDW
+#pragma option -Z-
+#endif
 #define FRAME_PART	5
 #include "WINOPEN.C"
 #undef FRAME_PART
+#ifdef TDW
+#pragma option -Z
+#endif
 #endif
 
 /* memory or registers of the program have changed: draw all windows that show them */

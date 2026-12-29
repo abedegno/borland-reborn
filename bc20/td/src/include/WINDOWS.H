@@ -287,7 +287,6 @@ void far forgetClosed(void);		/* gives up the one that is kept */
 
 /* ---- ICONS.C */
 void far noZoom(window *w);
-int far countOpen(void);
 void far bringWindow1(void);
 void far bringWindow2(void);
 void far bringWindow3(void);
@@ -301,7 +300,6 @@ int far pascal noRoomForWindow(void *block);
 int far kindName(window *w, char *to);
 window * far pascal findNumber(int n);
 window * far pickWindow(void);
-char * far numberedName(int n);
 
 /* ---- WINOPEN.C */
 void far fitAllWindows(void);

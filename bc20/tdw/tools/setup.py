@@ -16,7 +16,7 @@ OUT = os.path.join(R, 'build', 'toolchain')
 
 
 # A fourth change, only for TDW.EXE: |=, &= and ^= on a byte are done in al and stored back, not directly in memory
-# (mov al, [x] / or al, 2 / mov [x], al), unless the right side is a plain char variable; words and bit fields stay direct, too.
+# (mov al, [x] / or al, 2 / mov [x], al), unless the right side is a plain char variable or parameter; words and bit fields stay direct, too.
 # Turbo C++ 1.00 does the same with a constant; Turbo C 2.01 (TD286.EXE) shows that the source has |= at these places. That Borland's
 # compiler had this rule is inferred from the code of TDW.EXE; how it was written there is not known.
 # The rule numbers of the three operators for a byte become 34h, which is none: GENERATE_OPERATOR (bc20/bcc/src/codegen/CGOPER.C)
@@ -26,7 +26,7 @@ OR_RULE = [
     (0x759C, '75', 'eb'),                                               # never swap the factors as for the 8086 (-2 does not)
     (0x705B, 'b80100', 'e94005'),                                       # default: jmp to the test
     (0x759E, '8e06868126807c06007e128b46f88946f28b46f4',
-     '8e068681' '268b5c0c' '26833f01' '7503' 'e91202' 'e97504'),        # mov es, ..; mov bx, right operand; cmp its operator, 1 = a variable; jne
+     '8e068681' '268b5c0c' '26f607fa' '7503' 'e91202' 'e97504'),        # mov es, ..; mov bx, right operand; test its operator: 1 = a global or static variable, 5 = an auto or a parameter; jne
     (0x12ACB, '1919', '3434'), (0x12AE0, '1919', '3434'), (0x12AF5, '1919', '3434')]
 
 

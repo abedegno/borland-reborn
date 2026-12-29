@@ -3,8 +3,8 @@
 /* opts: -mm -O -d -Y */
 /* WINOPEN.C: opens windows with their panes, moves them, changes their size, zooms them (F5), and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
-/* In the installers this file is not overlaid. WINDOWS.C takes it in there, in parts, at the places where its functions stood
-   in the original: FRAME_PART is the number of the part */
+/* In the installers and in Turbo Debugger for Windows this file is not overlaid. WINDOWS.C takes it in there, in parts, at the
+   places where its functions stood in the original: FRAME_PART is the number of the part */
 #ifndef FRAME_PART
 #include "MESSAGES.H"
 #include "MENUS.H"
@@ -135,7 +135,7 @@ static int far pascal makeImage(register window *w, int help)
 				return 0;
 			cover(w);
 		}
-		w->kind &= ~0x8000;
+		w->kind = w->kind & ~0x8000;
 	}
 	disposeListAndItems(w->panes);
 	if ((w->panes = newList(0)) != 0 && (p = newPane()) != 0) {

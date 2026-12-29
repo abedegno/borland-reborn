@@ -1,5 +1,6 @@
 /* target: ovr088 */
 /* tprof: ovr135 */
+/* tdw: seg002_0356 */
 /* opts: -mm -O -d -Y -Z */
 /* ICONS.C: makes windows icons and icons windows again, names the windows, and lets the user choose one from the Window menu or, when
    there are more than nine, from the list "Window pick". There the numbers go on after 9, for the windows that have none */
@@ -9,6 +10,10 @@
 #include "CPUWIN.H"
 #include "MODWIN.H"
 #include "TEXTS.H"
+
+#ifdef TDW
+#include "UNDOCLOS.C"		/* one source there: windowPickKey() calls closeCurrent() as a function that it has already seen */
+#endif
 
 /* variables that the headers declare */
 char openingIcon;
@@ -72,7 +77,6 @@ int far pascal noRoomForWindow(register void *block)
 int far kindName(KIND_REGISTER window *w, register char *to)
 {
 	struct kind *k;
-	sourcePlace at;
 
 	for (k = kinds; k->name && k->kind != w->kind; k++)
 		;
@@ -80,6 +84,8 @@ int far kindName(KIND_REGISTER window *w, register char *to)
 		strcpy(to, k->name);
 		to += strlen(to);
 		if (w->kind == W_MODULE) {
+			sourcePlace at;
+
 			shownPlace(w, &at);
 			*to++ = ' ';
 			strcpy(to, moduleNameAt(at.module));

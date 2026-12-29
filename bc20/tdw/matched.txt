@@ -1,11 +1,13 @@
 src/dialogs/ASKADDR.C
 src/dialogs/ASKBYTES.C
 src/dialogs/ASKTEXT.C
+src/dialogs/DIALOG.C
 src/dialogs/EVALDLG.C
 src/dialogs/HWDIALOG.C
 src/dialogs/MSGBOX.C
 src/dialogs/PICKLIST.C
 src/dialogs/YESNO.C
+src/expr/PARSER.C
 src/main/CONFFILE.C
 src/main/HOTKEYS.C
 src/main/OPTIONS.C
@@ -43,5 +45,7 @@ src/views/STACKWIN.C
 src/views/VARWIN.C
 src/views/WATCHES.C
 src/windows/HINTLINE.C
+src/windows/ICONS.C
 src/windows/LISTPANE.C
-src/windows/UNDOCLOS.C
+src/windows/MENUS.C
+src/windows/WINDOWS.C
