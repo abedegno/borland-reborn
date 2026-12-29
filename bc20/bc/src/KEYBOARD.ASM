@@ -51,7 +51,7 @@ COPY_ANSWER	equ	88h
 SK_POP_UP	equ	12Dh	; SideKick's segment: FFh here makes the next INT 28h pop it up
 
 KEYBOARD_TEXT	segment byte public 'CODE'
-	assume	cs:KEYBOARD_TEXT, ds:DGROUP, es:DGROUP	; (every other DS: or ES: is written out)
+	assume	cs:KEYBOARD_TEXT, ds:DGROUP, es:DGROUP	; (DS: and ES: are written out all the same)
 	db	0
 TAIL_BEFORE	dw	0	; INT9_HANDLER: KB_TAIL before the BIOS had the key
 sessionNumber	dw	0	; the answers to installKeyboard's question: more than 0, another copy is running
@@ -122,15 +122,19 @@ keysOn:	mov	ax, DGROUP
 	mov	ax, cs
 	xor	al, es:HAVEEXTENDED
 	mov	es, ax
+	assume	es:KEYBOARD_TEXT
 	mov	byte ptr es:KEYS_ARE_OFF, 0
 	retf
+	assume	es:DGROUP
 keysOff:	mov	ax, DGROUP
 	mov	es, ax
 	mov	ax, cs
 	xor	al, es:HAVEEXTENDED
 	mov	es, ax
+	assume	es:KEYBOARD_TEXT
 	mov	byte ptr es:KEYS_ARE_OFF, 1
 	retf
+	assume	es:DGROUP
 
 ; findSideKick: SIDEKICK_SEG set to SideKick's segment, or to 0: it is there when the word before
 ; INT 8's handler is "BI" and the word before INT 25h's is "SK".  In protected mode it is not
@@ -142,8 +146,10 @@ findSideKick:	mov	ax, DGROUP
 	mov	ax, cs
 	xor	al, es:HAVEEXTENDED
 	mov	es, ax
+	assume	es:KEYBOARD_TEXT
 	mov	word ptr es:SIDEKICK_SEG, 0
 	retf
+	assume	es:DGROUP
 @@1:	push	si
 	push	es
 	xor	ax, ax
@@ -253,11 +259,13 @@ INT9_HANDLER:	push	ax
 	mov	ds, ax
 	mov	ax, BIOS_SEG
 	mov	es, ax
+	assume	ds:KEYBOARD_TEXT, es:BIOS_DATA
 	mov	ax, es:KB_TAIL
 	mov	ds:TAIL_BEFORE, ax
 	in	al, 60h	; the scan code
 	mov	ah, es:KB_FLAGS
 	pop	es	; the caller's DS, kept in ES until it goes back on the stack
+	assume	es:DGROUP
 	push	ax
 	push	es
 	mov	ax, DGROUP
@@ -300,6 +308,7 @@ INT9_HANDLER:	push	ax
 @@5:	mov	ax, [di+KEY_CODES-KEY_TABLE]
 	mov	cx, BIOS_SEG
 	mov	es, cx
+	assume	es:BIOS_DATA
 	mov	di, ds:TAIL_BEFORE
 	cmp	di, es:KB_TAIL
 	jne	@@7	; the BIOS put a key there: change it
@@ -318,6 +327,7 @@ INT9_HANDLER:	push	ax
 	pop	cx
 @@9:	pop	ds
 	pop	es
+	assume	ds:DGROUP, es:DGROUP
 	pop	ax
 	iret
 
@@ -369,8 +379,10 @@ INT11_HANDLER:	cmp	ax, COPY_CALL
 	mov	ax, cs
 	xor	al, ds:HAVEEXTENDED
 	mov	ds, ax
+	assume	ds:KEYBOARD_TEXT
 	inc	word ptr ds:sessionNumber
 	pop	ds
+	assume	ds:DGROUP
 	pop	ax
 @@1:	jmp	dword ptr cs:VECTOR_11
 

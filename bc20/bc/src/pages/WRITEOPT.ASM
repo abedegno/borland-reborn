@@ -1,5 +1,5 @@
 ; /* target: ovr344 */
-; /* place: PAGES_TEXT ovr344:0183 */
+; /* place: PAGETYPE_TEXT ovr344:0183 */
 ; /* opts: /mu */
 ; WRITEOPT.ASM: void writeWithOptions(char column, char line, char far *text, unsigned options): the low byte of options is
 ; WRITE_..., the high byte the colour
@@ -12,8 +12,8 @@ textSegment	equ	<word ptr [bp+0ah]>
 textOffset	equ	<word ptr [bp+8]>
 options	equ	<word ptr [bp+6]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGETYPE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGETYPE_TEXT, ds:DGROUP
 	public	writeWithOptions
 
 writeWithOptions	proc	far
@@ -30,5 +30,5 @@ writeWithOptions	proc	far
 	ret	0ah
 writeWithOptions	endp
 
-PAGES_TEXT	ends
+PAGETYPE_TEXT	ends
 	end

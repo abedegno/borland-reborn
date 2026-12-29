@@ -1,5 +1,5 @@
 /* target: ovr147 */
-/* opts: -mm -p -Y -O -Z -d -y -zRMISCDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRMISCDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* MISCDLG.C: About, errors and questions, the transfer programs, the help window and the list of windows */
 #include "DIALOG.H"
 #include "HELPNUMS.H"
@@ -218,20 +218,20 @@ dialog askOkDialog = { DIALOG_SHAPE(askOkWindowTitle, 40, 7),
 
 /* ---- the help window */
 static char crossRefText[] = " Cross ~Ref ";
-button helpWindowCrossRef = { { 53, 3, 0, HC_IN_WINDOW, hintCrossRef }, crossRefText, pressedCrossRef };
+button helpWindowCrossRef = { { 53, 3, 0, HC_IN_WINDOW, hintCrossRef }, crossRefText, pressHelpCrossRef };
 
 static char previousText[] = " ~Previous  ";
 static button helpWindowPrevious = { { 53, 6, 0, HC_IN_WINDOW, hintPrevious }, previousText, pressedPrevious };
 
 static char contentsText[] = " ~Contents  ";
-button helpWindowContents = { { 53, 8, 0, HC_IN_WINDOW, hintHelpWindowContents }, contentsText, pressedContents };
+button helpWindowContents = { { 53, 8, 0, HC_IN_WINDOW, hintHelpWindowContents }, contentsText, pressHelpContents };
 
 static char indexText[] = " ~Index     ";
 static button helpWindowIndex = { { 53, 10, 0, HC_IN_WINDOW, hintHelpWindowIndex }, indexText, pressedIndex };
 
 static char helpWindowCancelText[] = " Cancel    ";
 static button helpWindowCancel = { { 53, 15, 0, HC_IN_WINDOW, hintCancel }, helpWindowCancelText, pressedCancel };
-ownControl helpWindowOwn = { hitHelpPage, letterHelpPage, runHelpPage, drawHelpPage, hintHelpPage };
+ownControl helpWindowOwn = { hitOnHelp, letterHelp, runPane, showHelpPage, hintHelpPage };
 static control helpWindowControls[] = {
 	{ CK_OWN, &helpWindowOwn },
 	{ CK_BUTTON, &helpWindowCrossRef },
@@ -249,9 +249,9 @@ dialog helpWindowDialog = { DIALOG_SHAPE(helpWindowWindowTitle, 66, 17),
 static char windowsText[] = "~Windows                              ";
 static caption windowsTitle = { 1, 0, 0, windowsText };
 listBox windowsList = { { LIST_SHAPE(3, 2, 36, 10, WF_LIST), HC_WINDOWS_LIST, hintWindowsList,
-	  listWindows, &windowsTitle }, keyDel };
+	  drawWindowLine, &windowsTitle }, keyDel };
 static button windowListOk = { { 42, 3, 0, HC_OK, hintOk }, okText, pressedOk };
-static button windowListDelete = { { 42, 6, 0, HC_WINDOW_LIST_DELETE, hintWindowListDelete }, deleteText, pressedDeleteWindow };
+static button windowListDelete = { { 42, 6, 0, HC_WINDOW_LIST_DELETE, hintWindowListDelete }, deleteText, pressedDelete };
 static button windowListCancel = { { 42, 9, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button windowListHelp = { { 42, 12, 0, HC_WINDOW_LIST_HELP, hintDialogHelp }, helpText, pressHelp };
 static control windowListControls[] = {

@@ -11,6 +11,7 @@
 #include "DLGFUNCS.H"
 #include "MENUCMDS.H"
 #include "NOTICE.H"
+#include "IDETEXT.H"
 #include "SHORTNAM.H"
 
 #define ENTER		13
@@ -23,11 +24,6 @@
 
 extern char far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned count);	/* bcc/src/rtl */
 
-extern char escapeKey[];			/* DS:0CAC: the keys that answer, as capitals */
-extern char yesNoKeys[];			/* DS:0CAE */
-extern char retryKeys[];			/* DS:0CB2 */
-extern char blankText[];			/* DS:0CB6 */
-extern unsigned char informationColour, warningColour, errorColour;	/* DS:14C5, 14C6, 14C7 */
 
 /* what the control at the top of the dialogs draws */
 struct noticeText { int kind; char *text; };
@@ -99,13 +95,13 @@ static void near drawText(drawnControl far *control)
 	kind = ((struct noticeText far *)drawn->data)->kind;
 	switch (kind & NK_WORD) {
 	case NK_INFORMATION:
-		colour = informationColour;
+		colour = dialogColours[DC_NOTICE];
 		break;
 	case NK_WARNING:
-		colour = warningColour;
+		colour = dialogColours[DC_WARNING];
 		break;
 	case NK_ERROR:
-		colour = errorColour;
+		colour = dialogColours[DC_ERROR];
 		break;
 	}
 	for (row = 1; row < NOTICE_LINES + 1; ++row) {

@@ -12,7 +12,6 @@ FRAME_SIZE	equ	14		; catchFrame of CATCH.H
 FRAME_SEGMENT	equ	6		; there: -1 when the frame cannot be used
 NO_CATCH	equ	-1
 
-DGROUP	group	_DATA, _BSS
 _DATA	segment	word public 'DATA'
 	extrn	haveExtended:byte
 	extrn	abortPending:word	; DS:16DC: 1: the user stopped a DOS call that failed (0496:03C0); 2: that is being done
@@ -104,6 +103,9 @@ leave_:
 	ret
 DOS_CALL	endp
 
+; Only here: TASM then writes the two fixups in DOS_CALL that need it at the end, and the .EXE has its relocations in that order
+DGROUP	group	_DATA, _BSS
+
 ; INT 10h; keeps SI, DI and BP, which some BIOSes do not. In extended memory function 6Fh goes to the DOS extender
 ; instead, with the address of the registers; what it does there is not known
 VIDEO_CALL	proc	far
@@ -120,7 +122,9 @@ extender:
 	push	es
 	mov	ax, DGROUP
 	mov	es, ax
+	assume	es:DGROUP
 	cmp	es:haveExtended, 0
+	assume	es:nothing
 	pop	es
 	pop	ax
 	je	bios

@@ -12,12 +12,16 @@
 #include "HEAPPOOL.H"
 #include "FILENAME.H"
 #include "SCREEN.H"
+#include "SCRCOLRS.H"
 #include "VIDEO.H"
 #include "KEYS.H"
 #include "EDITOR.H"
 #include "MESSAGE.H"
 #include "IDEWIN.H"
 #include "SAVEDWIN.H"
+#include "IDETEXT.H"
+#include "WATCH.H"
+#include "EDBUFFER.H"
 
 extern void listLines(struct window near *w);		/* 117C:0080 */
 
@@ -42,31 +46,20 @@ extern void listLines(struct window near *w);		/* 117C:0080 */
 #define AT(p)		((void _seg *)windowSeg + (p))
 
 extern void endIde(int kind);				/* 02EE:04F2 */
-extern void askToSave(windowHandle window);			/* 1219:0123 */
 extern void frameInspector(struct window near *w, int active);	/* 123E:14E3 */
 extern void dropInspector(unsigned inspector);			/* 123E:267C */
 extern void closeMenus(int keep);					/* 124A:1912 */
 extern void showFatal(char far *text, long more);		/* 1254:005B */
-extern void copyWatch(char far *to, int number);		/* 12BF:012B */
-extern void paintWatch(int line, int colour);			/* 12BF:01C0 */
 
-extern char far *listColours;			/* DS:14F6 */
 extern unsigned currentInspector;		/* DS:9B64 */
 extern unsigned char numberUsed[9];		/* DS:A59E */
 extern int wordFromEditor;			/* DS:95A8 */
-extern int currentWatch;			/* DS:A58A */
-extern char wordLetters[];			/* DS:0F2D */
-extern char arrowUp[], arrowDown[], barSlider[], arrowLeft[], arrowRight[], corner[];	/* DS:1224, 1226, 1228, 122A, 122C, 122E */
 
-extern char editorColours[], outputColours[], messageColours[], watchColours[], helpColours[], clipboardColours[];	/* DS:1407, 1416, 1425, 1434, 1451, 1443 */
-extern char inspectorColours[], projectColours[];	/* DS:149D, 148E */
-extern char listBoxColours[];		/* DS:14E3 */
 extern char far outputTitle[], far messageTitle[], far watchTitle[], far helpTitle[], far cpuTitle[], far compilingTitle[];	/* 12A6:04C0, 04B6, 04AE, 04C9, 04D0, 04EA */
 extern char far blankLine[], far tooManyToTile[];		/* 12A6:0258, 095B */
 extern char projectTitle[];				/* DS:9F50 */
-extern void drawEditor(struct window near *w);		/* 11F4 */
+extern void openEditorWindow(struct window near *w);		/* 11F4 */
 extern void drawOutput(struct window near *w);		/* 1190 */
-extern void drawWatches(struct window near *w);		/* 12BF */
 extern void drawHelp(struct window near *w);		/* 12D8 */
 extern void drawRegisters(struct window near *w);	/* 129E */
 extern void drawInspector(struct window near *w);	/* 123E */
@@ -78,10 +71,10 @@ struct box boxes[3] = {
 	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, WRITE_CUT, 1 }
 };
 struct windowKind windowKinds[] = {
-	{ editorColours, 0, 1, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawEditor },
+	{ editorColours, 0, 1, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, WRITE_CUT, openEditorWindow },
 	{ outputColours, outputTitle, 5, 0, 25, 1, { 0, 1, 79, 15 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawOutput },
 	{ messageColours, messageTitle, 4, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, listLines },
-	{ watchColours, watchTitle, 6, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawWatches },
+	{ watchColours, watchTitle, 6, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawWatchLines },
 	{ helpColours, helpTitle, 8, 0, 25, 1, { 15, 5, 64, 21 }, USUAL_FLAGS, 1, 5, 0, drawHelp },
 	{ clipboardColours, 0, -1, 0, 48, 16, { 0, 0, 0, 0 }, 0, 1, 1, 0, 0 },
 	{ messageColours, cpuTitle, 16, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawRegisters },
@@ -191,8 +184,8 @@ static void near activate(int quiet)
 		hideSides(activeWindow, 15, strips);
 		if (!quiet) setBorder(kind->activeBorder, colours[ACTIVE_BORDER]);
 		if (OF(activeWindow, editor)) {
-			editorTitle(OF(activeWindow, editor), colours[ACTIVE_TITLE]);
-			frameEditor(OF(activeWindow, editor), 1);
+			writeEditorTitle(OF(activeWindow, editor), colours[ACTIVE_TITLE]);
+			showPosition(OF(activeWindow, editor), 1);
 		} else if (kind->title) setTitle(kind->title, colours[ACTIVE_TITLE]);
 		drawFrameIcons();
 		uncoverSides(strips);
@@ -228,11 +221,11 @@ void makeInactive(register struct window near *w)
 		return;
 	}
 	if (OF(w, editor)) {
-		selectEditor(OF(w, editor));
-		editorTitle(OF(w, editor), colours[TITLE_COLOUR]);
+		endTracking(OF(w, editor));
+		writeEditorTitle(OF(w, editor), colours[TITLE_COLOUR]);
 	} else if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
 	setBorder(kind->border, colours[BORDER_COLOUR]);
-	if (OF(w, editor)) frameEditor(OF(w, editor), 0);
+	if (OF(w, editor)) showPosition(OF(w, editor), 0);
 	writeNumber(w);
 	checkDisplay();
 }
@@ -271,14 +264,14 @@ static void near dropWindow(register struct window near *w, int quiet)
 	} else findActive();
 	RESIZE_POOL_BLOCK((unsigned far *)&windowSeg, windowCount * RECORD_SIZE);
 	if (editor) {
-		if (editor == clipboardEditor || editor == notesEditor) EDITOR_RECORD(editor)->page = -2;
+		if (editor == clipboardEditor || editor == projectNotes) EDITOR_RECORD(editor)->page = -2;
 		else {
-			askToSave(editor);
-			dropEditor(editor);
+			offerSave(editor);
+			dropTextWindow(editor);
 		}
 		EDITED_WINDOW = 0;
 		for (w = 0, left = windowCount; left; ++w, --left) {
-			if (OF(w, editor)) EDITED_WINDOW = OF(w, editor) = editorOfPage(OF(w, page));
+			if (OF(w, editor)) EDITED_WINDOW = OF(w, editor) = editorOfScreen(OF(w, page));
 		}
 	}
 	if (inspector) {
@@ -566,7 +559,7 @@ void redrawLines(int kind, int count, int current, int active, register int *fir
 	line = *first;
 	for (i = 1; i <= *height; ++i) {
 		if (messages == 1) paintLine(line, line == current ? active ? 2 : 1 : 0);
-		else paintWatch(line, line == current ? active ? 2 : 1 : 0);
+		else showOneWatch(line, line == current ? active ? 2 : 1 : 0);
 		++line;
 	}
 }
@@ -594,9 +587,9 @@ void takeWordAtCursor(register char *to, int size)
 	*to = 0;
 	if (activeWindow != NO_WINDOW) {
 		if (OF(activeWindow, kind) == &windowKinds[EDITOR_WINDOW]) {
-			wordInEditor(EDITED_WINDOW, to, wordLetters, size);
+			wordInText(EDITED_WINDOW, to, wordLetters, size);
 			wordFromEditor = 1;
-		} else if (OF(activeWindow, kind) == &windowKinds[WATCH_WINDOW]) copyWatch(to, currentWatch);
+		} else if (OF(activeWindow, kind) == &windowKinds[WATCH_WINDOW]) readWatch(to, chosenWatch);
 	}
 }
 
@@ -998,9 +991,9 @@ static void near placeWindow(register struct window near *w, int left, int right
 	usePage(OF(w, page));
 	showPage(1);
 	if (OF(w, editor)) {
-		editorTitle(OF(w, editor), colours[TITLE_COLOUR]);
+		writeEditorTitle(OF(w, editor), colours[TITLE_COLOUR]);
 		usePage(OF(w, page));
-		frameEditor(OF(w, editor), 0);
+		showPosition(OF(w, editor), 0);
 	}
 	writeNumber(w);
 }

@@ -94,9 +94,6 @@ def compare(o, place, im, show=12, absolute=()):
                 say.append('%s is not at %04X' % (name, where)); bad += 1
             b[at - 1:at + 4] = code; continue
         m, i = f['target']; name = target_name(o, f['target']); far = f['loc'] in (2, 3)
-        its = o['groups'][i][0] == 'DGROUP' if m == 1 else m == 2 and tables.get(name, '')[:3] == 'DS:'
-        if its and f['loc'] in (1, 5) and f['rel'] and f['frame'][0] == 0 and o['segs'][f['frame'][1]][0] in absolute:
-            say.append('%04X: %s counts from %s, not from DGROUP: TLINK gives an error or a wrong offset (see ASSUME DS)' % (base + at, name, o['segs'][f['frame'][1]][0])); bad += 1
         if m == 0:
             t = spots.get(i)
             if t is None and o['segs'][i][0] in absolute and not far:   # "segment at 40h": its offsets are plain numbers
@@ -129,6 +126,11 @@ def compare(o, place, im, show=12, absolute=()):
             entry = [k for k, body in t[0].stubs.items() if body == t[1] + f['disp'] + struct.unpack_from('<H', b, at)[0]]
             if entry:
                 t = (t[0], entry[0]); struct.pack_into('<H', b, at, 0); f = dict(f, disp=0)
+        if t and f['loc'] in (1, 5) and f['rel']:               # the offset must count from the segment that holds the target
+            kind, of = f['frame'][:2]; since = o['groups'][of][0] if kind == 1 else o['segs'][of][0] if kind == 0 else None
+            from_ = im.dgroup if since == 'DGROUP' else spots[of][0] if kind == 0 and of in spots and spots[of][0] is not im.dgroup else None
+            if since and from_ is not t[0] and not (since in absolute and t[0] is None) and not (kind == 1 and from_ is None):   # (another group: not known here)
+                say.append('%04X: %s counts from %s: TLINK gives an error or a wrong offset (see ASSUME)' % (base + at, name, since)); bad += 1
         if m == 2 and f['loc'] == 3 and t and t[0].flags & 2:   # two public names for one function are two entries of the stub
             other = struct.unpack_from('<H', want)[0]
             if t[0].stubs.get(other) is not None and t[0].stubs[other] == t[0].stubs.get(t[1]):

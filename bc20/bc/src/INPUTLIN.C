@@ -13,6 +13,7 @@
 #include "NOTICE.H"
 #include "DIALOG.H"
 #include "INPUTLIN.H"
+#include "EDBUFFER.H"
 
 #define COLUMN_OF(at)	((unsigned char)(at))
 #define LONGEST_LINE	256
@@ -22,8 +23,6 @@
 #define CLICK_REPEAT_RIGHT 150			/* or at the right */
 
 extern void pause(int milliseconds);			/* 006C:0049 */
-extern char charInEditor(windowHandle window, int offset);	/* 120A:0AD0: the one so many columns behind the cursor; 0: the line ends */
-extern char far *listColours;				/* DS:14F6: of the field */
 extern int wordFromEditor;				/* DS:95A8: the right arrow takes characters from the editor window */
 
 /* the line at hand; see inputEdit */
@@ -67,8 +66,8 @@ static void near drawInput(char far *text)
 	if (cursorAt < 0) cursorAt = 0;
 	if (cursorAt < leftColumn) leftColumn = cursorAt;
 	if (leftColumn + width - 1 <= cursorAt) leftColumn = cursorAt - width + 1;
-	colour = (unsigned char)listColours[TEXT_COLOUR];
-	markedColour = (unsigned char)listColours[SELECTED_COLOUR];
+	colour = listColours[TEXT_COLOUR];
+	markedColour = listColours[SELECTED_COLOUR];
 	setColour(colour, 0);
 	oldShape = cursorNow();
 	setCursor(cursorShape(CURSOR_HIDDEN));
@@ -260,7 +259,7 @@ int far editInput(inputEdit *line)
 			if (cursorAt < inputLength && size - 1 > cursorAt) cursorAt++;
 			else if (wordFromEditor) {
 				for (;;) {
-					if ((typed = charInEditor(EDITED_WINDOW, cursorAt)) == ' ' && !(flags & IF_BLANKS) && cursorAt && text[cursorAt - 1] == ' ') cursorAt++;
+					if ((typed = charFrom(EDITED_WINDOW, cursorAt)) == ' ' && !(flags & IF_BLANKS) && cursorAt && text[cursorAt - 1] == ' ') cursorAt++;
 					else break;
 				}
 				if (typed) {

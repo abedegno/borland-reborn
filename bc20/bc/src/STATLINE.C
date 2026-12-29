@@ -1,5 +1,5 @@
 /* target: ovr179 */
-/* opts: -mm -p -Y -O -Z -d -y -zRSTATLINE_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRSTATLINE_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* STATLINE.C: what the last line of the screen shows. A click on an item is the same as its key */
 #include "STATLINE.H"
 

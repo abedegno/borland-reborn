@@ -1,5 +1,5 @@
 ; /* target: ovr337 */
-; /* place: PAGES_TEXT ovr337:03EA */
+; /* place: PAGEPILE_TEXT ovr337:03EA */
 ; /* opts: /mu */
 ; OPENPAGE.ASM: unsigned openPage(char left, char top, char right, char bottom, char border, char borderColour,
 ;			char colour, char cursor, char withBlock, char swappable)
@@ -24,8 +24,8 @@ cursor	equ	<byte ptr [bp+0ah]>
 withBlock	equ	<byte ptr [bp+8]>
 swappable	equ	<byte ptr [bp+6]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEPILE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEPILE_TEXT, ds:DGROUP
 	public	openPage
 
 openPage	proc	far
@@ -175,5 +175,5 @@ openPage	proc	far
 	ret	14h
 openPage	endp
 
-PAGES_TEXT	ends
+PAGEPILE_TEXT	ends
 	end

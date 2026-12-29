@@ -87,7 +87,7 @@ static int near breakAtCursor(void)
 	int file, oldLine, line;
 	int result = GO_RUN;
 
-	STRING_COPY(name, WINDOW_FILE_NAME(EDITED_WINDOW));
+	STRING_COPY(name, whichFile(EDITED_WINDOW));
 	if ((oldLine = CallEditor(EDITED_WINDOW, ED_OLD_LINE_NUMBER, EDITOR_RECORD(EDITED_WINDOW)->cursor.line)) == 0) {
 		showFatal(noCodeForLine, 0);
 		result = -1;
@@ -101,7 +101,7 @@ static int near breakAtCursor(void)
 			result = -1;
 		}
 	} else {
-		showFatal(fileNotInProgram, WINDOW_FILE_NAME(EDITED_WINDOW));
+		showFatal(fileNotInProgram, whichFile(EDITED_WINDOW));
 		result = -1;
 	}
 	return result;
@@ -237,7 +237,7 @@ void dosShell(void)
 		catchDepth--;
 		return;
 	}
-	STRING_COPY(name, RTL_GETENV("COMSPEC"));
+	STRING_COPY(name, RTL_GETENV(comspecName));
 	if (!fileExists(name)) {
 		showFatal(cannotFindFile, name);
 		catchDepth--;

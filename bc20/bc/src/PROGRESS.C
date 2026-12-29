@@ -26,7 +26,7 @@ extern void closeMenus(int level);		/* 124A:1912 */
 extern void startMessages(int);			/* 117C:050A */
 extern void drawMessages(void);			/* 117C:00B0 */
 extern void goToFirstFileMessage(void);		/* 117C:017A */
-extern int commandMessages(void);		/* 1270:09B0 */
+extern int openMessages(void);		/* 1270:09B0 */
 extern void USER_BREAK(void);
 extern int STATUS_FILE_CHANGED;
 extern long ROOM_LEFT(void);
@@ -180,10 +180,10 @@ int closeProgress(int state)
 	goToFirstFileMessage();
 	drawMessages();
 	if (next != DONE && next != NOTHING_ASKED) {
-		if (next < 0 && messagesMade) commandMessages();
+		if (next < 0 && messagesMade) openMessages();
 		if (next == 4) {
 			if (messagesMade) {
-				commandMessages();
+				openMessages();
 				next = 4;
 			} else next = DONE;
 		}
@@ -267,7 +267,7 @@ void drawInfo(void far *control, int event)
 	writeAt(LEFT_INFO, 2, line);
 
 	copyText(line, fileInfo);
-	splitName(WINDOW_FILE_NAME(EDITED_WINDOW));
+	splitName(whichFile(EDITED_WINDOW));
 	shortenDirectory(42);
 	joinName(text);
 	joinText(line, text);

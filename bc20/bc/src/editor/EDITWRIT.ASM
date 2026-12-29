@@ -6,16 +6,16 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	extrn	SAVINGROOM:word
-_BSS	ends
+_DATA	ends
 
 	extrn	EK_BLOCK_VISIBLE:far, EK_COUNT_TEXT_LINES:far, EK_ERROR:far, EK_FIND_A_LINE:far
 	extrn	EK_FREE_BLOCK:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far, EK_NEW_BLOCK:far
-	extrn	KEEPNODEINMEMORY:far, MCMD_MARK_BUF_UNMODIFIED:far, WRITEEDITTEXT:far
+	extrn	KEEPNODEINMEMORY:far, MCMD_MARK_BUF_UNMODIFIED:far, WRITETEXTPART:far
 
 PRINTER		equ	4		; the handle of PRN
-CLIPBOARD	equ	0fff0h		; not a handle of DOS, see WRITEEDITTEXT
+CLIPBOARD	equ	0fff0h		; not a handle of DOS, see WRITETEXTPART
 
 ; variables on the stack, set up by the far procedures and used by all
 writeLine	equ	word ptr [bp-2]	; the line that is written
@@ -64,7 +64,7 @@ FlushBuffer	proc	near
 	push	di
 	push	ss
 	pop	ds
-	call	WRITEEDITTEXT
+	call	WRITETEXTPART
 	call	EK_LOAD_SEGMENT
 	push	es
 	pop	ds

@@ -1,5 +1,5 @@
 ; /* target: ovr344 */
-; /* place: PAGES_TEXT ovr344:0125 */
+; /* place: PAGETYPE_TEXT ovr344:0125 */
 ; /* opts: /mu */
 ; TYPETEXT.ASM: void typeText(char far *text): at the cursor of the page in use, with its write options
 	include	PAGES.INC
@@ -8,8 +8,8 @@
 textSegment	equ	<word ptr [bp+8]>
 textOffset	equ	<word ptr [bp+6]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGETYPE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGETYPE_TEXT, ds:DGROUP
 	public	typeText
 
 typeText	proc	far
@@ -28,5 +28,5 @@ typeText	proc	far
 	ret	4
 typeText	endp
 
-PAGES_TEXT	ends
+PAGETYPE_TEXT	ends
 	end

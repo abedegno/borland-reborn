@@ -13,10 +13,13 @@ typedef struct {
 #define KEY_ON		"\xFF\x03"
 #define KEY_OFF		"\xFF\x04"
 
-/* keys as numbers. The ones below 0 are in the table at DS:2452 */
+/* keys as numbers. The ones below 0 are in KEYTABLE.C */
 #define SK_HELP	(-124)				/* F1 */
 #define SK_PREVIOUS_TOPIC	(-123)		/* Alt-F1 */
+#define SK_HELP_ON_WORD	(-122)			/* Ctrl-F1 */
+#define SK_HELP_RIGHT_BUTTON	(-121)		/* about the place of the mouse */
 #define SK_HELP_INDEX	(-120)			/* Shift-F1 */
+#define SK_HELP_CONTENTS	(-119)
 #define SK_HELP_ON_HELP	(-118)			/* F1 in the help window */
 #define SK_MENU	(-116)				/* F10 */
 #define SK_CLOSE	(-115)			/* Esc in the help window */
@@ -39,7 +42,6 @@ typedef struct {
 #define SK_CTRL_O	0x50
 #define SK_NONE	(-1)				/* not a key: only text */
 
-extern unsigned char statusColours[];		/* DS:1461 */
 #define KEY_COLOUR	2
 #define PLAIN_COLOUR	3		/* for the usual text */
 #define CHOSEN_COLOUR	4		/* the item under the mouse */

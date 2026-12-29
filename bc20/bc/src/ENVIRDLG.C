@@ -1,5 +1,5 @@
 /* target: ovr154 */
-/* opts: -mm -p -Y -O -Z -d -y -zRENVIRDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRENVIRDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* ENVIRDLG.C: dialogs of Options|Environment, and Options|Save */
 #include "DIALOG.H"
 #include "HELPNUMS.H"
@@ -123,19 +123,19 @@ static checkBox editorBoxes[] = {
 	{ { 3, 4, 0, HC_INSERT_MODE, hintInsertMode }, insertModeText,
 	  &editInsert, 2, 0, 1, 0, 2, 0, 2 },
 	{ { 3, 5, 0, HC_AUTOINDENT_MODE, hintAutoindentMode }, autoindentModeText,
-	  &editAutoIndent, 2, 1, 0, 1, 3, 1, 3 },
+	  &editAuto, 2, 1, 0, 1, 3, 1, 3 },
 	{ { 3, 6, 0, HC_USE_TAB_CHARACTER, hintUseTabCharacter }, useTabCharacterText,
 	  &editUseTabs, 2, 1, 0, 2, 4, 2, 4 },
 	{ { 3, 7, 0, HC_OPTIMAL_FILL, hintOptimalFill }, optimalFillText,
-	  &editOptimalFill, 2, 1, 0, 3, 5, 3, 5 },
+	  &optimalFill, 2, 1, 0, 3, 5, 3, 5 },
 	{ { 3, 8, 0, HC_BACKSPACE_UNINDENTS, hintBackspaceUnindents }, backspaceUnindentsText,
 	  &editBackspaceUnindents, 2, 1, 0, 4, 6, 4, 6 },
 	{ { 3, 9, 0, HC_CURSOR_THROUGH_TABS, hintCursorThroughTabs }, cursorThroughTabsText,
-	  &editCursorThroughTabs, 2, 1, 0, 5, 7, 5, 7 },
+	  &editThroughTabs, 2, 1, 0, 5, 7, 5, 7 },
 	{ { 3, 10, 0, HC_GROUP_UNDO, hintGroupUndo }, groupUndoText,
-	  &editGroupUndo, 2, 1, 0, 6, 8, 6, 8 },
+	  &editGroupUndos, 2, 1, 0, 6, 8, 6, 8 },
 	{ { 3, 11, 0, HC_PERSISTENT_BLOCKS, hintPersistentBlocks }, persistentBlocksText,
-	  &editPersistentBlocks, 2, 0, 1, 7, 0, 7, 0 }
+	  &keepBlocks, 2, 0, 1, 7, 0, 7, 0 }
 };
 static checkGroup editorChecks = { 0, 9, editorBoxes, &editorOptionsTitle };
 static caption editorTabSizeTitle = { 3, 13, 0, shortPreferencesTabSizeText };

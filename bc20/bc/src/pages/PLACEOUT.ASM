@@ -1,12 +1,12 @@
 ; /* target: ovr372 */
-; /* place: PAGES_TEXT ovr372:0000 */
+; /* place: PLACEOUT_TEXT ovr372:0000 */
 ; /* opts: /mu */
 ; PLACEOUT.ASM: unsigned placeOnScreen(unsigned place): from a place in the text of the page in use to one on the screen,
 ; both counted from 0
 	include	PAGES.INC
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PLACEOUT_TEXT	segment	byte public 'CODE'
+	assume	cs:PLACEOUT_TEXT, ds:DGROUP
 	public	placeOnScreen
 
 placeOnScreen	proc	far
@@ -21,5 +21,5 @@ placeOnScreen	proc	far
 	ret	2
 placeOnScreen	endp
 
-PAGES_TEXT	ends
+PLACEOUT_TEXT	ends
 	end

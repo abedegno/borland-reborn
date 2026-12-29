@@ -1,5 +1,5 @@
 ; /* target: ovr337 */
-; /* place: PAGES_TEXT ovr337:01D4 */
+; /* place: PAGEPILE_TEXT ovr337:01D4 */
 ; /* opts: /mu */
 ; SHADOW.ASM: the shadow of a page.  It is two pages, one under the lower border and one beside the right one, which have
 ; the characters that are on the screen there, but in the shadow's colour.  They are flat copies: what changes under a
@@ -25,8 +25,8 @@ before	equ	<word ptr [bp-2]>
 textUnder	equ	<[bp-0a0h]>
 pageBefore	equ	<word ptr [bp-0a2h]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEPILE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEPILE_TEXT, ds:DGROUP
 	public	showGivenPage, showShadows, hideShadow, closeShadowPage, closeBothShadows, makeHalfShadow, castAShadow
 
 ; showGivenPage(unsigned page, char show): shows or hides a page and comes back to the one in use
@@ -264,5 +264,5 @@ castAShadow	proc	far
 	ret	2
 castAShadow	endp
 
-PAGES_TEXT	ends
+PAGEPILE_TEXT	ends
 	end

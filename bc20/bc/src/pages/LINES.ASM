@@ -5,7 +5,7 @@
 ; LINES.ASM: lines of a page one after another, quickly.  An editor window paints its text with these calls:
 ;
 ; void startLineDrawing(char line, char down)		the first line, from 1 (0 is the same), and the direction
-; void drawLine(char far *text, char count)	the next line: count cells; the segment of text is a handle
+; void drawLine(char count, char far *text)	the next line: count cells; the segment of text is a handle
 ; void stopLineDrawing(void)
 ;
 ; When nothing covers the text of the page, the lines go straight to the screen, and the mouse is hidden from startLineDrawing

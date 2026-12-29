@@ -32,6 +32,7 @@
 #include "BUILD.H"
 #include "IDEMAIN.H"
 #include "VECTORS.H"
+#include "EDBUFFER.H"
 
 /* results of compileFile() and translateFile(): 0 good, 1 warnings, 2 errors, 3 fatal, and */
 #define FOR_ASSEMBLER	4		/* there is an assembler file that must still be translated */
@@ -50,8 +51,6 @@ struct warningSwitch { char name[3]; char on; };
 #define WARNINGS	((struct warningSwitch *)WARNING_SWITCH_TABLE)
 
 /* and as the dialogs keep them: texts, and one bit for the button that is on */
-extern unsigned codePackSize, segmentAlign;		/* DS:0694 0696 */
-extern char linkerDebug, compilerDebug;		/* DS:067B 067A */
 
 /* the assembler run that the compiler has prepared */
 extern char far *TASM_OBJECT_NAME;
@@ -94,7 +93,7 @@ extern void installErrorHandler(void);
 extern int startDesktop(void);			/* 123A:041A: the first command */
 extern void leaveForGood(int code);			/* 123A:0162 */
 extern int isSpecialWindow(void far *window);	/* 1268:1486 */
-extern void runMenus(int command);		/* 1268:17AB */
+extern void runMenusAndWindows(int command);		/* 1268:17AB */
 extern void saveProject(void);			/* 11A7:1574 */
 extern void far *EDITED_WINDOW;
 extern void startMessages(int);			/* 117C:050A */
@@ -156,16 +155,16 @@ void takeOptions(void)
 		case PROLOG_DLL_EXPORTED: OPTION_WINDOWS_MODE = 5; break;
 	}
 
-	compilerDebug = linkerDebug = 0;
+	linkPlatform = linkFileKind = 0;
 	if (outputKind & (OUTPUT_DOS | OUTPUT_OVERLAID)) {
-		linkerDebug = 2;
-		compilerDebug = 1;
+		linkFileKind = LINK_EXE;
+		linkPlatform = LINK_FOR_DOS;
 	} else if (outputKind & OUTPUT_WINDOWS) {
-		linkerDebug = 2;
-		compilerDebug = 2;
+		linkFileKind = LINK_EXE;
+		linkPlatform = LINK_FOR_WINDOWS;
 	} else if (outputKind & OUTPUT_DLL) {
-		linkerDebug = 3;
-		compilerDebug = 2;
+		linkFileKind = LINK_DLL;
+		linkPlatform = LINK_FOR_WINDOWS;
 	}
 
 	OPTION_SS_EQUALS_DS = OPTION_DS_NOT_SS = 0;
@@ -311,7 +310,7 @@ char *programSource(char *to)
 	if (projectName[0]) {
 		if (withoutProject) {
 			if (findNextItem(&number) == -1) {	/* match: the same as after the if, so BCC joins the two */
-				STRING_COPY(to, WINDOW_FILE_NAME(editorOnTop()));
+				STRING_COPY(to, whichFile(findTopmost()));
 				return to;
 			}
 			STRING_COPY(to, ((struct projectItem far *)handleAddress(projectItems))[number].name);
@@ -320,13 +319,13 @@ char *programSource(char *to)
 		STRING_COPY(to, projectName);
 		return to;
 	}
-	STRING_COPY(to, WINDOW_FILE_NAME(editorOnTop()));
+	STRING_COPY(to, whichFile(findTopmost()));
 	return to;
 }
 
 static char * near fileOnTop(void)
 {
-	return WINDOW_FILE_NAME(editorOnTop());
+	return whichFile(findTopmost());
 }
 
 /* the names of the program and of the object file for the menus: on the drive of the output directory, or on
@@ -554,7 +553,7 @@ int cdecl main(int count, char far * far *arguments)
 		restoreSystem();
 		return mistakesMade ? 1 : 0;
 	}
-	runMenus(i);
+	runMenusAndWindows(i);
 	leaveForGood(0);
 	return 0;
 }

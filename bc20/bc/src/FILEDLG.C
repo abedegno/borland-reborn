@@ -1,5 +1,5 @@
 /* target: ovr142 */
-/* opts: -mm -p -Y -O -Z -d -y -zRFILEDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRFILEDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* FILEDLG.C: dialogs that ask for a file or a directory */
 #include "DIALOG.H"
 #include "HELPNUMS.H"

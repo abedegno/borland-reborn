@@ -139,7 +139,7 @@ class Overlay:
         for n in self.used:                 # the tables have capitals, the headers the spelling
             m = re.search(r'\b%s\b' % n, known, re.I); code = re.sub(r'\b%s\b' % n, m[0], code) if m else code
         declared = [l for l in declared if not re.search(r'\b%s\b' % re.search(r'(\w+)(\[\])?;', l)[1], known, re.I)]
-        return ('/* target: ovr%d */\n/* opts: -mm -p -Y -O -d -zR%s_TEXT -zAOVRCODE -zTOVRCODE -zS */\n' % (self.seg.index, name)
+        return ('/* target: ovr%d */\n/* opts: -mm -p -Y -O -d -zR%s_TEXT -zA@OVYDATA -zT@OVYDATA -zS */\n' % (self.seg.index, name)
                 + ''.join('#include "%s"\n' % h for h in heads) + '\n' + '\n'.join(others + [''] + declared + ['', code]) + '\n')
 
 

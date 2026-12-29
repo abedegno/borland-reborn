@@ -8,7 +8,7 @@ typedef struct {
 	int (far *run)(void);		/* the command. Gives a key back: -1 goes back to the menu, other ones leave all menus */
 	unsigned char bit;		/* CB_: the bit in disabledCommands (COMMANDS.H) */
 	unsigned char kind;		/* MK_ */
-	void far *argument;		/* the menu that opens, the dialog that commandDialog() shows, or what stands beside the text */
+	void far *argument;		/* the menu that opens, the dialog that showGivenDialog() shows, or what stands beside the text */
 	int help;			/* HC_ */
 	char far *hint;			/* for the last line of the screen */
 } menuItem;
@@ -26,7 +26,7 @@ typedef struct {
 /* the two bits hide an item. None of the records has them, and nothing sets fullMenus: a remainder of the short menus of earlier versions */
 #define MK_FULL_ONLY	0x20		/* there while fullMenus is not 0 */
 #define MK_SHORT_ONLY	0x40		/* there while it is 0 */
-#define SEPARATOR	{ emptyText, 0, commandNothing, CB_ALWAYS, MK_LINE, 0, 0, 0 }
+#define SEPARATOR	{ emptyText, 0, doSeparatorCommand, CB_ALWAYS, MK_LINE, 0, 0, 0 }
 
 /* a text beside an item, as the name of a file */
 typedef struct {
@@ -99,10 +99,6 @@ struct menuLook {
 #define CB_REDO		22
 #define CB_ALWAYS	23		/* nothing sets it */
 
-/* the colours are in the table at DS:13F2 */
-extern unsigned char menuBarColours[];		/* DS:13F2 */
-extern unsigned char menuColours[];		/* DS:13F9 */
-extern unsigned char submenuColours[];		/* DS:1400 */
 
 /* ---- MENUS.C (ovr127) */
 extern menu far mainMenu;

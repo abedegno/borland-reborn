@@ -27,7 +27,7 @@
 
 extern void setHint(char far *text);		/* 03FF:0217 */
 extern int nextInput(void);			/* 03FF:096C */
-extern void addTransfers(menu far *m);		/* 1270:007C: when it is the menu of the system: the programs of Options|Transfer */
+extern void fillTransfers(menu far *m);		/* 1270:007C: when it is the menu of the system: the programs of Options|Transfer */
 
 static int menuDepth = -1;		/* number of the last one in menuStack */
 int fullMenus = 0;
@@ -39,7 +39,7 @@ int itemNow;
 struct menuLook *lookOfMenus;
 int openMenus;
 menu far *menuNow;
-static menu far *menuStack[25];		/* a 0 begins a chain */
+static menu far *menuStack[10];		/* a 0 begins a chain */
 
 /* moves a menu to the left and up when it does not fit on the screen */
 static void near fitOnScreen(menu far *m)
@@ -291,7 +291,7 @@ static void near closeMenuNow(void)
 
 static void near openMenuNow(register int withHint)
 {
-	addTransfers(menuNow);
+	fillTransfers(menuNow);
 	placeMenu();
 	setItem(nextItem(THE(menuNow)->current == -1 ? -1 : THE(menuNow)->current - 1, 1), withHint);
 	if (THE(menuNow)->page == -1) showMenuNow();

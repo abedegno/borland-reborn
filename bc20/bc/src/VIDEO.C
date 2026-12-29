@@ -5,6 +5,7 @@
 #include <dos.h>
 #include "VIDEO.H"
 #include "SCREEN.H"
+#include "SCRCOLRS.H"
 #include "IDEWIN.H"
 #include "HANDLES.H"
 #include "HEAPPOOL.H"
@@ -12,6 +13,7 @@
 #include "KEYS.H"
 #include "MENUS.H"
 #include "IDEMAIN.H"
+#include "EDBUFFER.H"
 
 #define EGA_CURSOR_AS_IS 1		/* in the BIOS's egaInfo: it does not fit the cursor to the characters */
 #define EGA_MEMORY	0x60		/* more than 64 KB */
@@ -71,7 +73,6 @@ extern void beginSavedList(void);			/* 11C6:0623 */
 extern int reopenAllKept(void);			/* 11C6:091C */
 extern unsigned stackBottom;				/* DS:0018 */
 extern int snowOption;					/* DS:009E */
-extern int closingAll;					/* DS:95A2: above 0 while all windows are closed */
 
 unsigned char egaPlanes;
 unsigned swapBytes;			/* size of the IDE's screen, which changes places with hiddenCells */

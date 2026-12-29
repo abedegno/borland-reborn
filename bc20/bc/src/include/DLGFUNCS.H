@@ -77,11 +77,11 @@ extern int revertPressed(void);                                   /* 23C7 */
 extern int takePathName(void far *field, int key, int event);   /* 24E1 */
 
 /* ovr151, 11F4 */
-extern int pressedReplaceOk(void);                                /* 1A1F */
-extern int pressedReplaceAll(void);                               /* 1A27 */
-extern int pressedLineOk(void);                                   /* 1B18 */
-extern int pressedAllTheRest(void);                               /* 1D21 */
-extern int pressedReplaceNo(void);                                /* 1D29 */
+extern int pressedReplaceOne(void);                                /* 1A1F */
+extern int choseReplaceAll(void);                               /* 1A27 */
+extern int okForLine(void);                                   /* 1B18 */
+extern int chosenTheRest(void);                               /* 1D21 */
+extern int skipThis(void);                                /* 1D29 */
 
 /* ovr163, 123A */
 extern void drawAbout(void far *control, int event);              /* 01C8 */
@@ -99,14 +99,14 @@ extern int pressedRetryButton(void);                                    /* 03E6 
 extern int pressedReturnButton(void);                                    /* 03EE */
 
 /* ovr169, 125A */
-extern int pressedCrossRef(void);                                 /* 019C */
+extern int pressHelpCrossRef(void);                                 /* 019C */
 extern int pressedPrevious(void);                                 /* 01AB */
-extern int pressedContents(void);                                 /* 01BA */
+extern int pressHelpContents(void);                                 /* 01BA */
 extern int pressedIndex(void);                                    /* 01C9 */
-extern int hitHelpPage(void far *control, int column, int row);   /* 0324 */
-extern int letterHelpPage(void far *control, char key);           /* 0374 */
-extern int runHelpPage(void far *control);                        /* 037D */
-extern void drawHelpPage(void far *control, int event);           /* 0425 */
+extern int hitOnHelp(void far *control, int column, int row);   /* 0324 */
+extern int letterHelp(void far *control, char key);           /* 0374 */
+extern int runPane(void far *control);                        /* 037D */
+extern void showHelpPage(void far *control, int event);           /* 0425 */
 
 /* ovr170, 125F */
 extern void drawProjectTranslators(void far *list, int line, int event);  /* 099C */
@@ -117,8 +117,8 @@ extern int pressedAddButton(void);                                  /* 0EAF */
 extern int leaveAddItem(int answer);                               /* 0F65 */
 
 /* ovr172, 1268 */
-extern int listWindows(void far *list, int line, int event);      /* 080A */
-extern int pressedDeleteWindow(void);                             /* 0841 */
+extern void drawWindowLine(void far *list, int line, int event);      /* 080A */
+extern int pressedDelete(void);                             /* 0841 */
 
 /* ovr182, 12AB */
 extern int pressedEditProgram(void);                             /* 2020 */

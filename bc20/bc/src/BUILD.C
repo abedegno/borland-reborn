@@ -3,7 +3,7 @@
 /* BUILD.C: makes the program: finds out which files of the project must be translated, collects what the linker gets, links,
    and calls the resource compiler and the import librarian. At the end the dialog Options|Application.
 
-   The linker's command line is a block of texts in five lists; the variables at linkFiles tell it where each begins. An item has the
+   The linker's command line is a block of texts in five lists; the variables behind linkText tell it where each begins. An item has the
    offset of the next one (0: the last), then the text. Texts of two bytes, the first 0xFF, are switches between the files. */
 #include <dos.h>
 #include "RTL.H"
@@ -31,6 +31,7 @@
 #include "IDEMAIN.H"
 #include "BUILD.H"
 #include "VECTORS.H"
+#include "EDBUFFER.H"
 
 /* the lists of the linker, and flags for addForLinker() */
 #define LIST_OBJECTS		1
@@ -61,9 +62,6 @@ extern signed char CTYPE_BY_CHAR[];
 #define BLANK	1
 
 extern char exeProgram[];
-extern char dottedExtension[];			/* DS:220E: ".CPP", or what the user has chosen; defaultExtension begins behind the dot */
-extern unsigned *linkFiles;			/* DS:0684 */
-extern int linkObjects, linkMap, linkLibraries, linkDefinition;	/* DS:0688 068C 068E 0690 */
 extern void numberAllEditors(void);		/* 1197:0CE7 */
 extern void showProjectAgain(void);		/* 125F:031C */
 extern drawnControl far applicationDrawn;
@@ -203,7 +201,7 @@ static void near linkItem(int list)
 			}
 			break;
 		case LIST_PROGRAM:
-			if (lastExe == 0) linkTextAt = lastExe = namesEnd;
+			if (lastExe == 0) linkOutput = lastExe = namesEnd;
 			else {
 				*(int far *)MK_FP(linkItems, lastExe) = namesEnd;
 				lastExe = namesEnd;

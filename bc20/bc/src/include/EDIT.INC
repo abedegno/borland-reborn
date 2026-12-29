@@ -15,9 +15,9 @@
 ; Public names: MCMD_ is a command of the table in EDITCMDS.ASM, EK_ a function for the other modules. The order of
 ; the entries in the stubs of the overlays comes from these names, so a new name can change BC.EXE.
 
-DGROUP	group	_BSS
-_BSS	segment	word public 'BSS'
-_BSS	ends
+DGROUP	group	_DATA
+_DATA	segment	word public 'DATA'
+_DATA	ends
 
 SWAPPED_OUT	equ	1000h		; a word of the heap that is not above it is no segment: the block is on disk
 STUB_BLOCK	equ	0eh		; in the stub of an overlay: the word that the heap has for its code

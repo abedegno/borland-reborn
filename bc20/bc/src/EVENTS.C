@@ -6,6 +6,7 @@
 #include "RTL.H"
 #include "HANDLES.H"
 #include "SCREEN.H"
+#include "SCRCOLRS.H"
 #include "VIDEO.H"
 #include "KEYS.H"
 #include "MOUSE.H"

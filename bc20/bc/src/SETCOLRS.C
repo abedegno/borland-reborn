@@ -5,12 +5,8 @@
 #include "RTL.H"
 #include "HANDLES.H"
 #include "COLOURS.H"
-#include "MENUS.H"
+#include "SCRCOLRS.H"
 #include "VIDEO.H"
-
-extern unsigned char dialogColours[], listBoxColours[];	/* DS:14AC 14E3 */
-extern unsigned char statusLineColours[];	/* DS:1470 */
-extern unsigned char far *coloursOfStatus;	/* DS:14F2: nothing else in the IDE uses it */
 
 /* the places in dialogColours */
 #define DIALOG_TITLE		0

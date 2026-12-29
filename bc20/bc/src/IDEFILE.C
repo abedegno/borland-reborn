@@ -17,15 +17,15 @@
 #include "FILES.H"
 #include "FILENAME.H"
 #include "IDE.H"
+#include "EDBUFFER.H"
 
 #define FIRST_EDITOR	900
-#define EDITOR_BASE	1000		/* a handle less this is what IN_EDITOR() gives: -2 for the first window, -3 ... */
+#define EDITOR_BASE	1000		/* a handle less this is what inEditor() gives: -2 for the first window, -3 ... */
 #define WINDOW_OF(found)	(~(found) - 1)
-#define EDITOR(number)	((windowHandle)ADDRESS(editorStates, (unsigned)((number) * EDITOR_STATE_SIZE)))
+#define EDITOR(number)	((windowHandle)ADDRESS(editRecords, (unsigned)((number) * EDITOR_STATE_SIZE)))
 
 #define NEED(block)	if (*(block) <= 0x1000) HEAP_MODE_SET_BIT13(block)
 
-extern int IN_EDITOR(char far *name);		/* 1205:0076: 0, or -2 less the window's number */
 extern int fileError;				/* DS:A396: DOS's number of the last error */
 #define TOO_MANY_OPEN	4
 
@@ -41,7 +41,7 @@ int IDE_OPEN(unsigned far *block, unsigned name, int mode)
 	NEED(block);
 	STRING_COPY(path, ADDRESS(*block, name));
 	capitalsFar(path);
-	if (mode == READ_ONLY && (file = IN_EDITOR(path)) != 0) {
+	if (mode == READ_ONLY && (file = inEditor(path)) != 0) {
 		window = EDITOR(WINDOW_OF(file));
 		if (CallEditor(window, ED_FILE_OPEN)) {
 			fileError = TOO_MANY_OPEN;

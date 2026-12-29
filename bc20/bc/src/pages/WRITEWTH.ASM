@@ -1,5 +1,5 @@
 ; /* target: ovr344 */
-; /* place: PAGES_TEXT ovr344:01A4 */
+; /* place: PAGETYPE_TEXT ovr344:01A4 */
 ; /* opts: /mu */
 ; WRITEWTH.ASM: void writeWith(char column, char line, char far *text, unsigned options): the one that writes; typeText, writeAt
 ; and the others come here.  options: WRITE_... in the low byte, the colour in the high byte.  The colour counts only with
@@ -22,8 +22,8 @@ top	equ	<byte ptr [bp-0bh]>
 left	equ	<byte ptr [bp-0ch]>
 lineCells	equ	<[bp-0ach]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGETYPE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGETYPE_TEXT, ds:DGROUP
 	public	writeWith
 
 writeWith	proc	far
@@ -216,5 +216,5 @@ goOn	proc	near
 	ret
 goOn	endp
 
-PAGES_TEXT	ends
+PAGETYPE_TEXT	ends
 	end

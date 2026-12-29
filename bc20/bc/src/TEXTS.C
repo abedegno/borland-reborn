@@ -1,5 +1,5 @@
 /* target: ovr180 */
-/* opts: -mm -p -Y -O -Z -d -y -zRTEXTS_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRTEXTS_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* TEXTS.C: questions, errors and titles of windows, for the whole IDE; and the names of the transfer macros.
    With const a text stands behind the tables, among the texts that they point to, and -d merges it with those: that is how the names "LIB"
    and "" of the first table are the ends of texts above it. */

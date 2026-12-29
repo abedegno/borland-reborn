@@ -6,9 +6,9 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	extrn	SAVINGROOM:word
-_BSS	ends
+_DATA	ends
 
 	extrn	EK_LOAD_EDIT:far, EK_NEW_BLOCK:far, RESIZE_POOL_BLOCK:far
 

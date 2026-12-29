@@ -1,5 +1,5 @@
 ; /* target: ovr344 */
-; /* place: PAGES_TEXT ovr344:0055 */
+; /* place: PAGETYPE_TEXT ovr344:0055 */
 ; /* opts: /mu */
 ; ROLLLINE.ASM: void rollLines(char from, char to, char down): moves the lines from to to of the page in use by one, only
 ; between its left and right border.  They go up, and the last one becomes blank, or with down they go down, and the first
@@ -16,8 +16,8 @@ left	equ	<byte ptr [bp-6]>
 partsBefore	equ	<byte ptr [bp-8]>
 lineCells	equ	<[bp-0a8h]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGETYPE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGETYPE_TEXT, ds:DGROUP
 	public	rollLines
 
 rollLines	proc	far
@@ -117,5 +117,5 @@ rollLines	proc	far
 	ret	6
 rollLines	endp
 
-PAGES_TEXT	ends
+PAGETYPE_TEXT	ends
 	end

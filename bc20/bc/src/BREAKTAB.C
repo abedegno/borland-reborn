@@ -30,19 +30,16 @@
 #include "BREAKS.H"
 #include "DEBUGGER.H"
 #include "INSPITEM.H"
+#include "SCRCOLRS.H"
+#include "EDBUFFER.H"
 
 #define RECORD_SIZE	sizeof(struct breakpoint)
 #define TABLE_END	(-1)
 #define IS_BREAKPOINT(b)	(*(int far *)farAddress(b) != TABLE_END)
 #define NUMBERED(number)	(LOCKED(breakpoints) + (number))
 
-extern unsigned char editorColours[];		/* DS:1407 */
 #define BREAK_COLOUR	13			/* in it */
-extern char dottedExtension[];			/* DS:220E: .CPP, or what the user has chosen */
 extern int wordFromEditor;			/* DS:95A8 */
-extern int IN_EDITOR(char far *name);		/* 1205:0076 */
-extern int changesSafe(windowHandle window);	/* 120A:108D: the text is as in the file, or another window has it too */
-extern windowHandle editorOfFile(char *name);	/* 120A:0333 */
 extern void enableControl(void far *control, int on);	/* 1168:00C6 */
 
 /* the list of coloured runs of an editor's text; its handle is for the word in the text's record */
@@ -71,7 +68,7 @@ int currentBreak;			/* the bar in the list */
 void makeBreakpoints(void)
 {
 	if (!breakpoints) {
-		breakpoints = MK_FP(allocCleared(RECORD_SIZE + 2), 0);
+		breakpoints = MK_FP(allocOwnMemory(RECORD_SIZE + 2), 0);
 		RTL_MEMSET(farAddress(breakpoints), 0, RECORD_SIZE);
 		*(int far *)farAddress((char far *)breakpoints + RECORD_SIZE) = TABLE_END;
 	}
@@ -185,7 +182,7 @@ static void near findPlace(struct breakpoint far *b, windowHandle window)
 	register int c, number;
 	int line;
 
-	if (changesSafe(window)) {
+	if (mayDrop(window)) {
 		line = LOCKED(b)->at.line;
 		LOCKED(b)->savedLine = line;
 	}
@@ -208,7 +205,7 @@ static void near dropBreakpoint(struct breakpoint far *b)
 static void redrawBreakpoints(windowHandle window)
 {
 	showLinesOfBreaks(window);
-	paintEditor(window);
+	paintBehind(window);
 }
 
 /* Finds the addresses of all. When one has none, the user is asked once whether such breakpoints are to go; QUIET: they stay */
@@ -227,8 +224,8 @@ int checkBreakpointLines(int quiet)
 			continue;
 		if (!quiet) {
 			STRING_COPY(name, LOCKED(b)->fileName);
-			if (IN_EDITOR(name) || fileExists(name)) {
-				openAtLine(name, LOCKED(b)->at.line);
+			if (inEditor(name) || fileExists(name)) {
+				goToPlace(name, LOCKED(b)->at.line);
 				redrawBreakpoints(EDITED_WINDOW);
 			}
 			answer = showNoticeBox(NK_ERROR | NK_YES_NO, clearBreakpointsAsk, 0L);
@@ -352,13 +349,13 @@ int commandToggleBreakpoint(void)
 	char number[80];
 	int good = 1;
 
-	window = editorOnTop();
+	window = findTopmost();
 	if (window && EDITED_WINDOW != window)
 		return DONE;
 	closeMenus(-1);
 	RTL_MEMSET(&new, 0, RECORD_SIZE);
 	new.at.line = EDITOR_RECORD(window)->cursor.line;
-	copyText(new.fileName, WINDOW_FILE_NAME(window));
+	copyText(new.fileName, whichFile(window));
 	if (DEBUG_PROGRAM_STATE == PROGRAM_LOADED)
 		good = setOneBreak(&new);
 	if ((b = findSameLine(&new, 0)) != 0) {
@@ -373,7 +370,7 @@ int commandToggleBreakpoint(void)
 		}
 		if ((b = addBreakpoint()) != 0) {
 			RTL_MEMMOVE(farAddress(b), &new, RECORD_SIZE);
-			findPlace(b, editorOnTop());
+			findPlace(b, findTopmost());
 			redrawBreakpoints(window);
 			(void)0;		/* match: this copy is not joined with the one above */
 		} else
@@ -423,10 +420,10 @@ void numberAllEditors(void)
 {
 	struct editorWindow far *w;
 
-	for (w = MK_FP(FP_SEG(handleAddress(editorStates)), 0); w->page != 0xFFFF; ) {
+	for (w = MK_FP(FP_SEG(handleAddress(editRecords)), 0); w->page != 0xFFFF; ) {
 		numberLinesOfWindow(w);
 		w++;
-		w = MK_FP(FP_SEG(handleAddress(editorStates)), FP_OFF(w));
+		w = MK_FP(FP_SEG(handleAddress(editRecords)), FP_OFF(w));
 	}
 }
 
@@ -437,7 +434,7 @@ void restoreBreakpointLines(windowHandle window)
 	char name[80];
 
 	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
-		copyText(name, WINDOW_FILE_NAME(window));
+		copyText(name, whichFile(window));
 		if (!COMPARE_NAME(LOCKED(b)->fileName, name)) {
 			LOCKED(b)->place.line = 0;
 			line = LOCKED(b)->savedLine;
@@ -455,15 +452,15 @@ void showLinesOfBreaks(windowHandle window)
 	unsigned far *old;
 	char name[80];
 
-	if (!EDITED_WINDOW || editorOnTop() != EDITED_WINDOW)
+	if (!EDITED_WINDOW || findTopmost() != EDITED_WINDOW)
 		return;
 	text = EDITOR_RECORD(window)->text;
 	NEED(text);
 	old = TEXT(text)->coloured;
 	if (breakpointCount) {
-		runs = MK_FP(!old ? allocCleared(2) : handleOfWord(old), 0);
+		runs = MK_FP(!old ? allocOwnMemory(2) : handleOfWord(old), 0);
 		for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
-			copyText(name, WINDOW_FILE_NAME(editorOnTop()));
+			copyText(name, whichFile(findTopmost()));
 			if (LOCKED(b)->at.line && !COMPARE_NAME(LOCKED(b)->fileName, name)) {
 				struct textPlace place;
 
@@ -602,9 +599,9 @@ int pressedEditButton(void)
 		line = NUMBERED(currentBreak)->at.line;
 		passes = NUMBERED(currentBreak)->passCount;
 	} else if (!(disabledCommands & 1 << CB_SOURCE)) {
-		window = editorOnTop();
+		window = findTopmost();
 		line = EDITOR_RECORD(window)->cursor.line;
-		STRING_COPY(name, WINDOW_FILE_NAME(window));
+		STRING_COPY(name, whichFile(window));
 	}
 	formatInto(lineText, "%u", line);
 	if (passes > 1)
@@ -671,11 +668,11 @@ int pressedViewInBreaks(void)
 	if (*(int far *)NUMBERED(currentBreak) != TABLE_END) {
 		STRING_COPY(name, NUMBERED(currentBreak)->fileName);
 		if (openInEditor(name)) {
-			window = editorOnTop();
+			window = findTopmost();
 			line = NUMBERED(currentBreak)->at.line;
 			CallEditor(window, ED_GOTO_POSITION, line, 1);
 			CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
-			showCursorLine(window);
+			refreshEditor(window);
 			return VIEWED;
 		}
 		showFatal(cannotFindFile, name);
@@ -746,7 +743,7 @@ static int near isGoodBreak(void)
 	char text[80];
 
 	STRING_COPY(name, ((inputField far *)farAddress(&fileNameField))->text);
-	if (IN_EDITOR(name) || fileExists(name)) {
+	if (inEditor(name) || fileExists(name)) {
 		if (DEBUG_PROGRAM_STATE == PROGRAM_LOADED) {
 			STRING_COPY(text, ((inputField far *)farAddress(&lineNumberField))->text);
 			at.line = parseWord(text, &isNumber);
@@ -805,7 +802,7 @@ static void near saveTable(void)
 	unsigned size;
 
 	size = blockSize(FP_SEG(breakpoints));
-	savedBreakpoints = MK_FP(allocCleared(size), 0);
+	savedBreakpoints = MK_FP(allocOwnMemory(size), 0);
 	savedBreakpointCount = breakpointCount;
 	RTL_MEMMOVE((char far *)lockHandle(FP_SEG(savedBreakpoints)) + FP_OFF(savedBreakpoints), farAddress(breakpoints), size);
 	unfixHandle(FP_SEG(savedBreakpoints));

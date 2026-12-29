@@ -33,6 +33,8 @@
 #include "IDEWIN.H"
 #include "VECTORS.H"
 #include "ERRORBOX.H"
+#include "IDETEXT.H"
+#include "EDBUFFER.H"
 
 #define SWAP_BLOCK	0x820		/* the mode bits of the blocks in savingRoom */
 #define TAG_IN_MEMORY	0x20
@@ -80,10 +82,8 @@ extern void C0_INT_DISPATCH_HANDLER(void);			/* C0.ASM: goes on by the table */
 extern void cdecl C0_TERMINATE(int);
 
 
-/* texts, names, boxes */
+/* names, boxes */
 extern void numberText(int, char far *);		/* 0C06:00D0 */
-extern char howToReturn[];				/* DS:0D26: "Type EXIT to return" */
-extern char internalError[], exitError[], windowError[];	/* DS:0EEA 0F0E 0F1C */
 
 /* the compiler, the linker, the debugger, the windows */
 extern int far HEAP_STATUS;
@@ -99,13 +99,11 @@ extern void restoreDebugger(void);			/* 11C2:04E8 */
 extern void endAll(void);			/* 12C5:098D */
 extern void saveFilesAndDesktop(int, int);			/* 11A7:1A17 */
 extern void far *EDITED_WINDOW;				/* DS:21BE */
-extern void initEditorFiles(void);			/* 1205:01CB */
 
 char swapDiskName[14] = "\0:\\TC000x.SWP";
 static int okButton[] = { OK_BUTTON, NO_BUTTON };
 static char couldNot[] = "Memory manager could not %s";
 static char hasDetected[] = "Memory manager detected %s";
-extern char lineTooLong[], tooManyLines[], outOfSwap[], swapFull[], readError[], fileTooLarge[];
 static char far *textTroubles[7] = { lineTooLong, tooManyLines, outOfSwap, swapFull, readError, fileTooLarge, 0 };
 static char okOnly[] = "\2", yesNoOnly[] = "\3";
 static int leaving = 0;
@@ -470,7 +468,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 	if (flags & DOS_SHELL) writeText(howToReturn);
 	if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) {
 		restoreDebugger();
-		selectEditor(EDITED_WINDOW);
+		endTracking(EDITED_WINDOW);
 		giveMemory(kilobytes << 6, 2);
 	}
 	loadCommandLine(arguments);

@@ -12,7 +12,7 @@ typedef struct transferProgram {	/* 323 bytes */
 #define TRANSLATOR	1
 #define LAST_PROGRAM	{ -1, "\xFF" }		/* the first word is FFFF */
 
-/* numbers of the keys, as the table at DS:2452 gives them */
+/* numbers of the keys, as KEYTABLE.C gives them */
 #define SHIFT_F2	(-56)
 #define SHIFT_F3	(-55)
 #define SHIFT_F4	(-54)

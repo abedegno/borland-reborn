@@ -1,5 +1,5 @@
 /* target: ovr130 */
-/* opts: -mm -p -Y -O -Z -d -y -zRSOURCDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRSOURCDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* SOURCDLG.C: the dialog of Options|Compiler|Source */
 #include "DIALOG.H"
 #include "HELPNUMS.H"

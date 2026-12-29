@@ -1,5 +1,5 @@
 /* target: ovr122 */
-/* opts: -mm -p -Y -O -Z -d -y -zRHINTTEXT_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRHINTTEXT_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* HINTTEXT.C: the texts for the last line of the screen, in the order of the menus and dialogs that use them. The typing errors are Borland's */
 #include "HINTS.H"
 

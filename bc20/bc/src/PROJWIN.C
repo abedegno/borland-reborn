@@ -39,6 +39,8 @@
 #include "DLGVARS.H"
 #include "DLGFUNCS.H"
 #include "PROJWIN.H"
+#include "SCRCOLRS.H"
+#include "EDBUFFER.H"
 
 /* the colour of a line */
 #define PLAIN		0
@@ -51,19 +53,12 @@
 #define HC_IN_PROJECT	14		/* the page of the help */
 #define BIT(n)		(1L << (n))
 
-extern char projectHeading[];			/* DS:0C44: over the columns */
-extern char projectTitleStart[];		/* DS:0C8F: "Project: ", and room for a name of 12 letters */
 #define NAME_IN_TITLE	(projectTitleStart + 9)
-extern char notKnown[];				/* DS:0CA7: " n/a" */
-extern char assemblerExtension[];		/* DS:0CDF: ".ASM" */
-extern char dottedExtension[];			/* DS:220E: the point, and defaultExtension */
-extern char projectColours[];			/* DS:148E */
 extern control far *theControl;			/* DS:9274: the one that gets the keys, in the dialog that runs */
 
 extern long timeNow(void);					/* 118C:0103: as DOS has it for a file */
 extern void outputName(char *to, char *name, char *extension);	/* 0074:01DC */
-extern int openEditor(char *name, int newWindow);		/* 1219:0760 */
-extern void paintNotes(windowHandle window);			/* 11F4:2A0D */
+extern void redrawUppermost(windowHandle window);			/* 11F4:2A0D */
 
 int firstShown = 1;				/* the file on the first line of the window */
 
@@ -180,17 +175,17 @@ int commandNotes(void)
 {
 	unsigned page;
 
-	EDITED_WINDOW = notesEditor;
-	if (EDITOR_RECORD(notesEditor)->page == NOT_SHOWN) {
+	EDITED_WINDOW = projectNotes;
+	if (EDITOR_RECORD(projectNotes)->page == NOT_SHOWN) {
 		makeInactive(activeWindow);
 		specialText = SAVED_NOTES;
 		page = putOnScreen(addWindow(EDITOR_WINDOW));
-		EDITOR_RECORD(notesEditor)->page = page;
-		showKeptState(notesEditor);
+		EDITOR_RECORD(projectNotes)->page = page;
+		showKeptState(projectNotes);
 		specialText = 0;
 		showLastWindow();
 		OF(activeWindow, editor) = EDITED_WINDOW;
-		paintNotes(notesEditor);
+		redrawUppermost(projectNotes);
 	}
 	return DONE;
 }
@@ -579,7 +574,7 @@ static int near showIncludesOf(register int item)
 /* for the file in the current editor window, or for the one with the bar */
 int commandShowIncludes(void)
 {
-	return showIncludesOf(OF(activeWindow, editor) ? seekItem(WINDOW_FILE_NAME(OF(activeWindow, editor)), 0L) : projectCurrentLine - 1);
+	return showIncludesOf(OF(activeWindow, editor) ? seekItem(whichFile(OF(activeWindow, editor)), 0L) : projectCurrentLine - 1);
 }
 
 /* ---- the window has the keyboard until the user leaves it. Gives the key that did it, or 1: a file was opened in an editor window */

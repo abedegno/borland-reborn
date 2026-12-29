@@ -1,0 +1,18 @@
+#source	place	paragraph	length	library file	module	place in the search order	class and segment	proof
+rtl/lib/helpers/H_LDIV.ASM	seg000:027C	0000	174	BC20:CM.LIB	H_LDIV	module 278 of the library; in BC.EXE in the order of the offsets	CODE _TEXT	assembled and equal; the bytes of the module are the same in C?.LIB of BC20, TC100 and TC101
+rtl/lib/helpers/H_LLSH.ASM	seg000:032A	0000	33	BC20:CM.LIB	H_LLSH	module 279 of the library; in BC.EXE in the order of the offsets	CODE _TEXT	assembled and equal; the bytes of the module are the same in C?.LIB of BC20, TC100 and TC101
+rtl/lib/helpers/H_LRSH.ASM	seg000:034B	0000	32	BC20:CM.LIB	H_LRSH	module 280 of the library; in BC.EXE in the order of the offsets	CODE _TEXT	assembled and equal; the bytes of the module are the same in C?.LIB of BC20, TC100 and TC101
+rtl/lib/helpers/H_LURSH.ASM	seg000:036B	0000	33	BC20:CM.LIB	H_LURSH	module 281 of the library; in BC.EXE in the order of the offsets	CODE _TEXT	assembled and equal; the bytes of the module are the same in C?.LIB of BC20, TC100 and TC101
+rtl/lib/helpers/F_LXMUL.ASM	seg000:038C	0000	23	BC20:CM.LIB	F_LXMUL	module 276 of the library; in BC.EXE in the order of the offsets	CODE _TEXT	assembled and equal; the bytes of the module are the same in C?.LIB of BC20, TC100 and TC101
+rtl/lib/helpers/H_SPUSH.ASM	seg000:03A3	0000	39	BC20:CM.LIB	H_SPUSH	module 288 of the library; in BC.EXE in the order of the offsets	CODE _TEXT	assembled and equal; the bytes of the module are the same in C?.LIB of BC20, TC100 and TC101
+rtl/lib/helpers/H_SCOPY.ASM	seg000:03CA	0000	31	BC20:CM.LIB	H_SCOPY	module 287 of the library; in BC.EXE in the order of the offsets	CODE _TEXT	assembled and equal; the bytes of the module are the same in C?.LIB of BC20, TC100 and TC101
+bc/src/overlay/OVRHALT.ASM	seg000:03E9	0000	73	-	like OVRHP + OVRHALT of OVERLAY.LIB	behind OVRDATA (relocations 0000:0405, 0429, 0430 follow those of 107C)	CODE CODE1	assembled and equal, 3 relocations
+bc/src/overlay/OVRSIZES.ASM	seg046:0001	0596	80	-	-	before bcc/src/heap/RHCYCLE.C	CODE CODE2	assembled and equal, 4 relocations
+bcc/src/rtl/ULDIV10.ASM	seg056:0112	-	45	-	-	between NUMTEXT.ASM and RAHELP.ASM	CODE CODE_40	assembled and equal
+bcc/src/overlay/OVREXMEM.ASM	CODE2=seg046:3FDD,_OVRDATA_=seg112:0000	107C	20	-	-	first of the four that have _OVRDATA_	OVRINFO _OVRDATA_	data equal; code equal but for 3 words, the segment 1092 (_VDISKSEG_), which the checker does not know
+bc/src/overlay/OVRDAT.ASM	_OVRDATA_=seg112:0020,_EXTSEG_=seg112:0140,_EMSSEG_=seg112:0150,_VDISKSEG_=seg112:0160	107C	177	BC20:OVERLAY.LIB	OVRDAT	second	OVRINFO, five segments	equal to the module in BC20, TC100 and TC101; the checker shows 2 bytes at 01A2, an offset it counts from the group and not from _VDISKSEG_
+bcc/src/overlay/OVRMGR.ASM	CODE2=seg046:46D8,_OVRDATA_=seg112:0070	107C	20	-	-	third	OVRINFO _OVRDATA_	data equal, 1 relocation; code equal but for 3 words, the segments 108E (_STUB_) and 1097 (_EXEINFO_)
+bc/src/overlay/OVRDATA.ASM	_OVRDATA_=seg112:0090,_STUB_=seg112:0120,_1STUB_=seg118:0000	107C	184	-	another form of OVERLAY.LIB:OVRDATA	fourth	OVRINFO _OVRDATA_ _STUB_; STUBSEG _1STUB_	equal but for int 3Fh at 0120, which TLINK writes
+#(TLINK)	seg117:0000	1097	-	-	-	-	OVRINFO _EXEINFO_	the segment table, written by TLINK
+#tlink/src/core/TLINK.ASM	seg388:0000	0000	17104	-	-	with ovr323	__GHOST__	variables of the linker; inferred: MESSAGE_LINE + 400h is the size of the variables in all three linkers
+#(empty word-aligned LISTKEY_TEXT)	ovr178:05F5	-	1	-	-	directly behind LISTKEY.C	CODE LISTKEY_TEXT	a trial with TLINK /o gives the byte; the original object is unknown

@@ -1,5 +1,5 @@
 ; /* target: ovr358 */
-; /* place: PAGES_TEXT ovr358:0000 */
+; /* place: ROLLPART_TEXT ovr358:0000 */
 ; /* opts: /mu */
 ; ROLLPART.ASM: void rollPart(char from, char to, char down): rollLines for lines of the page's text, from 1; 0 stands for the
 ; first line in from and for the last one in to
@@ -10,8 +10,8 @@ from	equ	<byte ptr [bp+0ah]>
 to	equ	<byte ptr [bp+8]>
 down	equ	<word ptr [bp+6]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+ROLLPART_TEXT	segment	byte public 'CODE'
+	assume	cs:ROLLPART_TEXT, ds:DGROUP
 	public	rollPart
 
 rollPart	proc	far
@@ -51,5 +51,5 @@ rollPart	proc	far
 	ret	6
 rollPart	endp
 
-PAGES_TEXT	ends
+ROLLPART_TEXT	ends
 	end

@@ -84,11 +84,20 @@ HeapNode near * near pascal RESIZE_NODE(HeapNode near *node,unsigned int size)
     if(RH_AVAILABLE_SPACE()<delta) {
         other=node->next;
         if(other==ACTIVE_HEAP.end || RECLAIM_FOR_SPACE(delta,other,other,ACTIVE_HEAP.end)) {
+#ifdef BCX      /* the space that this second try frees is used; bug in BCCX: it returns 0 all the same */
+            if(RECLAIM_FOR_SPACE(delta,ACTIVE_HEAP.current,ACTIVE_HEAP.head,ACTIVE_HEAP.end)) {
+                if(node!=ACTIVE_HEAP.descriptor_block && !(node->flags&0x18))
+                    return RH_REALLOC_FIXED(node->flags,*(void far * near *)&node->previous_free,
+                        size,ACTIVE_HEAP.bank_number,node);
+                return 0;
+            }
+#else
             if(RECLAIM_FOR_SPACE(delta,ACTIVE_HEAP.current,ACTIVE_HEAP.head,ACTIVE_HEAP.end)
                     && node!=ACTIVE_HEAP.descriptor_block && !(node->flags&0x18))
                 return RH_REALLOC_FIXED(node->flags,*(void far * near *)&node->previous_free,
                     size,ACTIVE_HEAP.bank_number,node);
             return 0;
+#endif
         }
     }
     other=node->next;

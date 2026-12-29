@@ -31,6 +31,7 @@
 #include "DLGFUNCS.H"
 #include "NOTICE.H"
 #include "FILEBOX.H"
+#include "EDBUFFER.H"
 
 /* what DOS tells about a file. This is the end of the record that it fills, from offset 15h on */
 struct foundFile {
@@ -70,8 +71,6 @@ struct searchRecord {
 
 extern void pause(int milliseconds);			/* 006C:0049 */
 extern void DOS_CALL(void);				/* 02C3:0008 */
-extern int goToDirectory(char *path);			/* 1219:0462: 0; 1 when PATH is empty; 2 when it does not exist */
-extern char dottedExtension[];				/* DS:220E: ".CPP", or what the user has chosen */
 extern char chosenDirectory[];				/* DS:8B02: nothing in the program reads it */
 extern unsigned char CTYPE_BY_CHAR[];			/* <ctype.h> */
 #define IS_LOWER	8
@@ -1320,7 +1319,7 @@ static void near goToChosen(void)
 	joinParts(enteredName, HAS_DRIVE | HAS_DIRECTORY);
 	if ((length = textLength(enteredName)) > 3) enteredName[length - 1] = 0;
 	copyText(resultPath, enteredName);
-	switch (goToDirectory(resultPath)) {
+	switch (setDirectory(resultPath)) {
 	case 1:
 		break;
 	case 2:

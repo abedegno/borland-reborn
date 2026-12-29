@@ -64,7 +64,7 @@ static int errorButtons[] = { RETRY_BUTTON, CANCEL_BUTTON, NO_BUTTON };
 static int diskButtons[] = { RETRY_BUTTON, CANCEL_BUTTON, NO_BUTTON };
 
 static char boxCells[LINES][COLUMNS * CELL];
-static void interrupt (far *oldHandler)();
+void interrupt (far *oldErrorHandler)();
 
 /* LINE and COLUMN from 1 */
 static void near putText(int line, int column, char far *text, char colour)
@@ -282,13 +282,13 @@ int deviceTrouble(int error, int driveOrFlag, unsigned deviceSegment, unsigned d
 
 void installErrorHandler(void)
 {
-	oldHandler = RTL_GETVECT(CRITICAL_ERROR);
+	oldErrorHandler = RTL_GETVECT(CRITICAL_ERROR);
 	setErrorHandler(deviceTrouble);
 }
 
 void restoreErrorHandler(void)
 {
-	RTL_SETVECT(CRITICAL_ERROR, oldHandler);
+	RTL_SETVECT(CRITICAL_ERROR, oldErrorHandler);
 }
 
 int askForDisk(int drive)

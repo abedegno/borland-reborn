@@ -28,16 +28,19 @@
 #include "EDITOR.H"
 #include "EDITCMDS.H"
 #include "FILEBOX.H"
+#include "BREAKS.H"
 #include "DIALOGS.H"
 #include "SHORTNAM.H"
+#include "WATCH.H"
 #include "PROJFILE.H"
+#include "EDBUFFER.H"
 
 #define BUFFER_SIZE	4096
 #define POLYNOMIAL	0x8404		/* of the check sum */
 #define READ_ONLY	0
 #define NEW_FILE	3
 #define HEAD_SIZE	(2 * sizeof(int))	/* of a section or an option */
-#define OUTPUT_LIST	(-16)		/* as the handle of a file: the list outputText */
+#define OUTPUT_LIST	(-16)		/* as the handle of a file: the list movedBlockText */
 #define SAME_VERSION	1
 #define OTHER_VERSION	2
 
@@ -56,22 +59,14 @@ extern char contextTitle[];			/* DS:0050 */
 extern int configVersion;			/* DS:0067 */
 extern char configTitle[];			/* DS:0069 */
 
-extern unsigned breakpointTable;		/* DS:8D72 */
 extern int breakpointCount;			/* DS:8D78 */
-extern int watchTextsUsed;			/* DS:A588 */
-extern int currentWatch;			/* DS:A58A */
-extern int watchCount;				/* DS:A58C */
-extern unsigned watchTexts, watchStarts;	/* DS:A58E A590 */
-extern int firstWatch;				/* DS:2ABC */
 
 extern unsigned imageSize(void far *image);			/* 0AAB:0015 */
 extern void OVR_NEW_DATA(void far *image, unsigned size);
 extern void refreshStatus(int how);				/* 03FF:02B1: draws the last line when statusText is another one */
-extern void openNotes(int withText);				/* 11F4:0C81 */
-extern int saveEditors(int unasked);				/* 11F4:2B92: 0 when the user stops it */
-extern int editorFlags(windowHandle window);			/* 120A:0602 */
+extern void startNotes(int withText);				/* 11F4:0C81 */
+extern int saveEditorsTexts(int unasked);				/* 11F4:2B92: 0 when the user stops it */
 #define TEXT_CHANGED	1
-extern int goToDirectory(char *path);				/* 1219:0462 */
 extern void readTransfers(void);				/* 12AB:0300 */
 extern void updateMenuTitles(void);				/* 12AB:0010 */
 extern void deleteAllBreaks(void);				/* 1197:0165 */
@@ -398,7 +393,7 @@ next:
 			case PROJECT_NOTES: {
 				char far *place;
 				unsigned block;
-				if ((place = extendOutputList(&outputText, head.size)) != 0) {
+				if ((place = extendOutputList(&movedBlockText, head.size)) != 0) {
 					block = FP_SEG(place);
 					readAll(contextFile, (char far *)lockHandle(block) + FP_OFF(place), head.size);
 					unfixHandle(block);
@@ -435,7 +430,7 @@ next:
 			case CLIPBOARD_TEXT: {
 				unsigned block;
 				char far *place;
-				if ((place = extendOutputList(&outputText, head.size)) != 0) {
+				if ((place = extendOutputList(&movedBlockText, head.size)) != 0) {
 					block = FP_SEG(place);
 					readAll(contextFile, (char far *)lockHandle(block) + FP_OFF(place), head.size);
 					unfixHandle(block);
@@ -444,22 +439,22 @@ next:
 				goto next;
 			}
 			case WATCH_TEXTS:
-				resizeHandle(watchTexts, head.size);
-				readAll(contextFile, handleAddress(watchTexts), head.size);
+				resizeHandle(watchBlock, head.size);
+				readAll(contextFile, handleAddress(watchBlock), head.size);
 				watchTextsUsed = head.size;
 				goto next;
 			case WATCH_LIST: {
 				unsigned length;
 				readAll(contextFile, (char far *)&firstWatch, sizeof(int));
-				readAll(contextFile, (char far *)&currentWatch, sizeof(int));
+				readAll(contextFile, (char far *)&chosenWatch, sizeof(int));
 				length = head.size - sizeof(int) - sizeof(int);
-				watchCount = length / sizeof(int);
-				resizeHandle(watchStarts, length);
-				readAll(contextFile, handleAddress(watchStarts), length);
+				lastWatch = length / sizeof(int);
+				resizeHandle(watchIndex, length);
+				readAll(contextFile, handleAddress(watchIndex), length);
 				goto next;
 			}
 			case BREAKPOINT_LIST: {
-				unsigned table = breakpointTable;
+				unsigned table = FP_SEG(breakpoints);
 				resizeHandle(table, head.size);
 				readAll(contextFile, handleAddress(table), head.size);
 				breakpointCount = (blockSize(table) - 2) / sizeof(struct breakpointRecord) - 1;
@@ -596,14 +591,14 @@ static int near writeSections(struct section *section)
 			failed = !WRITE_HEAD() || !WRITE_DATA(OVR_ENSURE_IMAGE_LOADED(section->data));
 			break;
 		case PROJECT_NOTES:
-			if (notesEditor != 0 && CallEditor(notesEditor, ED_COUNT_LINES_COMMAND)) {
+			if (projectNotes != 0 && CallEditor(projectNotes, ED_COUNT_LINES_COMMAND)) {
 				int text;
 				char far *data;
 				int block;
 
-				outputText = 0;
-				CallEditor(notesEditor, ED_WRITE_TEXT_FILE, OUTPUT_LIST);
-				text = outputText;
+				movedBlockText = 0;
+				CallEditor(projectNotes, ED_WRITE_TEXT_FILE, OUTPUT_LIST);
+				text = movedBlockText;
 				while (!failed && text != 0) {
 					block = text;
 					data = detachFirstBlock(&text);
@@ -612,7 +607,7 @@ static int near writeSections(struct section *section)
 					failed = !WRITE_HEAD() || !WRITE_DATA(data);
 					freeHandle(block);
 				}
-				if ((outputText = text) != 0) clearOutputList(&outputText);
+				if ((movedBlockText = text) != 0) clearOutputList(&movedBlockText);
 			}
 			break;
 		case PROJECT_ITEMS:
@@ -655,9 +650,9 @@ static int near writeSections(struct section *section)
 				char far *data;
 				int block;
 
-				outputText = 0;
+				movedBlockText = 0;
 				CallEditor(clipboardEditor, ED_WRITE_TEXT_FILE, OUTPUT_LIST);
-				text = outputText;
+				text = movedBlockText;
 				while (!failed && text != 0) {
 					block = text;
 					data = detachFirstBlock(&text);
@@ -666,15 +661,15 @@ static int near writeSections(struct section *section)
 					failed = !WRITE_HEAD() || !WRITE_DATA(data);
 					freeHandle(block);
 				}
-				if ((outputText = text) != 0) clearOutputList(&outputText);
+				if ((movedBlockText = text) != 0) clearOutputList(&movedBlockText);
 			}
 			break;
 		case WATCH_TEXTS: {
 			char far *data;
 
 			if (!saveWatches) break;
-			data = handleAddress(watchTexts);
-			section->size = blockSize(watchTexts);
+			data = handleAddress(watchBlock);
+			section->size = blockSize(watchBlock);
 			failed = !WRITE_HEAD() || !WRITE_DATA(data);
 			break;
 		}
@@ -683,18 +678,18 @@ static int near writeSections(struct section *section)
 			unsigned size;
 
 			if (!saveWatches) break;
-			data = handleAddress(watchStarts);
-			size = blockSize(watchStarts);
+			data = handleAddress(watchIndex);
+			size = blockSize(watchIndex);
 			section->size = size + 2 * sizeof(int);
 			failed = !WRITE_HEAD() || !writeBytes(contextFile, (char far *)&firstWatch, sizeof(int)) ||
-				 !writeBytes(contextFile, (char far *)&currentWatch, sizeof(int)) || !writeBytes(contextFile, data, size);
+				 !writeBytes(contextFile, (char far *)&chosenWatch, sizeof(int)) || !writeBytes(contextFile, data, size);
 			break;
 		}
 		case BREAKPOINT_LIST: {
 			char far *data;
 
 			if (!saveBreakpoints) break;
-			data = handleAddress(breakpointTable);
+			data = handleAddress(FP_SEG(breakpoints));
 			section->size = (breakpointCount + 1) * sizeof(struct breakpointRecord) + 2;
 			failed = !WRITE_HEAD() || !WRITE_DATA(data);
 			break;
@@ -749,7 +744,7 @@ static struct section *near listOfFile(register int number)
 
 int projectChangesToSave(void)
 {
-	return listUnequal(listOfFile(PROJECT_LIST), oldProjectCheck) || mustSaveProject || editorFlags(notesEditor) & TEXT_CHANGED;
+	return listUnequal(listOfFile(PROJECT_LIST), oldProjectCheck) || mustSaveProject || readState(projectNotes) & TEXT_CHANGED;
 }
 
 /* bug: returns an unset number when the file cannot be made (only read) */
@@ -851,9 +846,9 @@ void readDesktopOf(register char *name)
 	if (!fileExists(name)) return;
 	if (!openForReading(name, contextTitle, contextVersion)) return;
 	readSections(listOfFile(DESKTOP_LIST));
-	if (outputText != 0) {
+	if (movedBlockText != 0) {
 		CallEditor(clipboardEditor, ED_LOAD_TEXT_FILE, OUTPUT_LIST);
-		clearOutputList(&outputText);
+		clearOutputList(&movedBlockText);
 		if ((record = getRecord(1, EDITOR_WINDOW, SAVED_CLIPBOARD)) != 0) {
 			RTL_MEMMOVE(&state, farAddress(ADDRESS(FP_SEG(record), FP_OFF(record) + sizeof(struct saved))), sizeof(struct windowState));
 			applyToWindow(clipboardEditor, &state);
@@ -878,7 +873,7 @@ static int near openProject(char *name, register int *result)
 			noNameChosen = 1;
 			return DONE;
 		}
-	if (*projectName != 0 && autoSaveDesktop && !saveEditors(0)) {
+	if (*projectName != 0 && autoSaveDesktop && !saveEditorsTexts(0)) {
 		*result = STOPPED;
 		return -1;
 	}
@@ -906,9 +901,9 @@ static int near openProject(char *name, register int *result)
 		statusText = loadingProjectStatus;
 		refreshStatus(-1);
 		if ((version = openForReading(path, projectFileTitle, projectVersion)) != 0) {
-			outputText = 0;
+			movedBlockText = 0;
 			if (readSections(listOfFile(PROJECT_LIST))) {
-				openNotes(outputText != 0);
+				startNotes(movedBlockText != 0);
 				nameResults();
 				closeContext(contextFile);
 				readDesktopOf(contextDesktopName);
@@ -929,7 +924,7 @@ static int near openProject(char *name, register int *result)
 		*result = NOT_OPENED;
 	}
 	else mustSaveProject = 1;
-	openNotes(outputText != 0);
+	startNotes(movedBlockText != 0);
 	return -1;
 }
 
@@ -944,7 +939,7 @@ int loadProjectByName(char *name)
 	if (result == OPENED) {
 		splitName(projectName);
 		STRING_APPEND(STRING_COPY(directory, pathDrive), pathDirectory);
-		goToDirectory(directory);
+		setDirectory(directory);
 	}
 	return command;
 }
@@ -991,7 +986,7 @@ int saveFilesAndDesktop(register int how, int windowsToo)
 {
 	if (autoSaveProject) saveProject();
 	if (how & ASK_FOR_FILES || autoSaveFiles)
-		if (!saveEditors(how & ASK_FOR_FILES ? 0 : 1)) return -1;
+		if (!saveEditorsTexts(how & ASK_FOR_FILES ? 0 : 1)) return -1;
 	if (how & SAVE_DESKTOP && autoSaveDesktop) saveDesktopFile(0, windowsToo);
 	if (autoSaveEnvironment && listUnequal(sections, sumOfConfig) && !saveConfig()) {
 		if (showNoticeBox(NK_ERROR | NK_YES_NO, configSaveError, continueAsk, 0L) != ANSWER_YES) return -1;

@@ -30,6 +30,7 @@
 #include "IDEMEM.H"
 #include "IDEMAIN.H"
 #include "TRANSFER.H"
+#include "EDBUFFER.H"
 
 extern int DOS_CALL(void);				/* 02C3:0008: gives AX */
 extern void unsignedText(unsigned number, char far *to);	/* 0C06:00B6 */
@@ -155,7 +156,7 @@ void beginListEdit(void)
 	register int size;
 
 	size = imageSize(transferPrograms);
-	listEdited = (transferProgram _seg *)allocCleared(size);
+	listEdited = (transferProgram _seg *)allocOwnMemory(size);
 	changedPrograms = transfersCount;
 	RTL_MEMMOVE(copyNow(), PROGRAMS, size);
 }
@@ -312,7 +313,7 @@ static char *near nameFor(register char *to, register int which)
 	switch (which) {
 	case EDITED_NAME:
 		if (forProjectItem) getCurrentFileName(to);
-		else copyText(to, WINDOW_FILE_NAME(EDITED_WINDOW));
+		else copyText(to, whichFile(EDITED_WINDOW));
 		break;
 	case PROGRAM_NAME:
 		splitName(programSource(to));
@@ -332,7 +333,7 @@ static char *near nameFor(register char *to, register int which)
 		break;
 	case OUTPUT_NAME:
 		if (forProjectItem) getCurrentFileName(source);
-		else copyText(source, WINDOW_FILE_NAME(EDITED_WINDOW));
+		else copyText(source, whichFile(EDITED_WINDOW));
 		makeRelative(source);
 		if (IS_TEXT(source)) {
 			splitName(source);
@@ -515,7 +516,7 @@ static void near doTasm(void)
 		if (isListed()) objectNameOf(object, pathName);
 		else if (seekItem(source, object) < 0 || !object[0]) outputName(object, pathName, objectExtension);
 		insertText(object);
-		if ((window = editorOfFile(source)) != 0 && isTextChanged(window)) saveEditor(window);
+		if ((window = editorOfFile(source)) != 0 && hasModified(window)) saveEditor(window);
 	}
 }
 
@@ -524,15 +525,15 @@ static void near doSave(void)
 	skipBlanks();
 	switch (takeMacro(saveMacros)) {
 	case M_ALL:
-		saveEditors(1);
+		saveEditorsTexts(1);
 		break;
 	case M_CUR:
-		if (isTextChanged(EDITED_WINDOW)) saveEditor(EDITED_WINDOW);
+		if (hasModified(EDITED_WINDOW)) saveEditor(EDITED_WINDOW);
 		break;
 	case M_PROMPT:
-		staysChanged = 1;
-		saveEditors(0);
-		staysChanged = 0;
+		keepChanged = 1;
+		saveEditorsTexts(0);
+		keepChanged = 0;
 		break;
 	}
 }
@@ -624,7 +625,7 @@ static void near doRc(int last)
 		nameFor(text, EDITED_NAME);
 		makeRelative(text);
 		insertText(text);
-		if ((window = editorOfFile(text)) != 0 && isTextChanged(window)) saveEditor(window);
+		if ((window = editorOfFile(text)) != 0 && hasModified(window)) saveEditor(window);
 	} else {
 		if (resText[0] == 0) {
 			locateItemWithEnding(compiledResourceExtension, resText, 0L);
@@ -1013,14 +1014,14 @@ static int near runProgramOf(int program, char *arguments, int how)
 			if (runMode & TO_EDITOR) {
 				PUT_BACK(OUTPUT, output);
 				PUT_BACK(ERRORS, errors);
-				if (transferEditor == 0) {
-					if (!noMoreEditors()) {
+				if (programOutputWindow == 0) {
+					if (!atMostEditors()) {
 						unsigned shown;
 
-						newEditor(&transferEditor);
+						makeEditorRecord(&programOutputWindow);
 						seekFile(pipeNumber, 0L, 0);
-						CallEditor(transferEditor, ED_LOAD_TEXT_FILE, pipeNumber);
-						EDITED_WINDOW = transferEditor;
+						CallEditor(programOutputWindow, ED_LOAD_TEXT_FILE, pipeNumber);
+						EDITED_WINDOW = programOutputWindow;
 						if (windowCount) makeInactive(activeWindow);
 						specialText = SAVED_OUTPUT;
 						shown = putOnScreen(addWindow(0));
@@ -1030,8 +1031,8 @@ static int near runProgramOf(int program, char *arguments, int how)
 					}
 				} else {
 					seekFile(pipeNumber, 0L, 0);
-					CallEditor(transferEditor, ED_LOAD_TEXT_FILE, pipeNumber);
-					EDITED_WINDOW = transferEditor;
+					CallEditor(programOutputWindow, ED_LOAD_TEXT_FILE, pipeNumber);
+					EDITED_WINDOW = programOutputWindow;
 				}
 				CallEditor(EDITED_WINDOW, ED_HOME_CURSOR);
 				CallEditor(EDITED_WINDOW, ED_FULL_PAINT_SCREEN);
@@ -1039,7 +1040,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 				deleteFile(pipeName);
 				CLOSE_RUNNING_WINDOW;
 				if (runMode & CONFIG_SAVED) readConfigurationFromFile();
-				askForChangedFiles();
+				checkNewerFiles();
 				return result;
 			} else {
 				input = sameFileAgain(INPUT);
@@ -1052,7 +1053,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 					deleteFile(pipeName);
 					showFatal(cannotOpenTemporary, filterOutput);
 					if (runMode & CONFIG_SAVED) readConfigurationFromFile();
-					askForChangedFiles();
+					checkNewerFiles();
 					return -1;
 				}
 				makeItThe(INPUT, pipe);
@@ -1103,7 +1104,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 					deleteFile(filterOutput);
 					CLOSE_RUNNING_WINDOW;
 					if (runMode & CONFIG_SAVED) readConfigurationFromFile();
-					askForChangedFiles();
+					checkNewerFiles();
 					if (first) currentLine = first > messageCount ? messageCount : first;
 					return result;
 				}
@@ -1117,7 +1118,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 				CLOSE_RUNNING_WINDOW;
 				if (runMode & CONFIG_SAVED) readConfigurationFromFile();
 			}
-			askForChangedFiles();
+			checkNewerFiles();
 			return result;
 		}
 	} else if (captured) {
@@ -1128,7 +1129,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 		deleteFile(pipeName);
 	}
 	if (runMode & CONFIG_SAVED) readConfigurationFromFile();
-	askForChangedFiles();
+	checkNewerFiles();
 	return result;
 }
 

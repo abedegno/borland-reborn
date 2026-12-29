@@ -10,14 +10,14 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	extrn	EDITBLOCKSLEFT:word
 	extrn	editData:dword
 	extrn	errorFrame:word
-_BSS	ends
+_DATA	ends
 
-	extrn	DROPEDITBLOCK:far, HEAP_MODE_SET_BIT13:far, LOCK_HEAP_NODE:far
-	extrn	OVR_SEGMENT_TO_STUB:far, TAKEEDITBLOCK:far, UNLOCK_HEAP_NODE:far
+	extrn	DROPBLOCK:far, HEAP_MODE_SET_BIT13:far, LOCK_HEAP_NODE:far
+	extrn	OVR_SEGMENT_TO_STUB:far, TAKEEDITMEMORY:far, UNLOCK_HEAP_NODE:far
 
 EDITRES_TEXT	segment	byte public 'code'
 	assume	cs:EDITRES_TEXT, ds:EDITDATA, ss:DGROUP
@@ -137,7 +137,7 @@ EK_NEW_BLOCK	proc	far
 	push	textSize
 	push	ss
 	pop	ds
-	call	TAKEEDITBLOCK
+	call	TAKEEDITMEMORY
 	mov	bx, ax
 	or	bx, dx
 	je	@@none
@@ -196,7 +196,7 @@ EK_FREE_BLOCK	proc	far
 	push	bx
 	push	ss
 	pop	ds
-	call	DROPEDITBLOCK
+	call	DROPBLOCK
 	LEAVEPROC
 EK_FREE_BLOCK	endp
 

@@ -7,9 +7,9 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	extrn	SAVINGROOM:word
-_BSS	ends
+_DATA	ends
 
 	extrn	EK_ADD_SEGMENT:far, EK_BLOCK_VISIBLE:far, EK_CENTER_FIX_SCREEN_POS:far
 	extrn	EK_CHECK_PLACE:far, EK_CLEAR_UNDO:far, EK_CURRENT_SEGMENT:far
@@ -18,7 +18,7 @@ _BSS	ends
 	extrn	EK_MOVE_LAST_LINE:far, EK_NEW_BLOCK:far, EK_NEXT_SEGMENT:far, EK_NOTE_BLOCK:far
 	extrn	EK_NOTE_PUT:far, EK_PACK_SEGMENTS:far, EK_WRITE_CHAR:far, KEEPNODEINMEMORY:far
 	extrn	MCMD_CLEAR_TEXT:far, MCMD_MARK_BUF_MODIFIED:far, MCMD_MARK_BUF_UNMODIFIED:far
-	extrn	READEDITTEXT:far
+	extrn	READEDITORPART:far
 
 SEPARATOR	equ	'x'		; a character that is written and deleted again. While it is there its line
 					; is not empty, and blanks in it are not at the end
@@ -157,7 +157,7 @@ ReadLines	proc	near
 	push	textSize
 	push	ss
 	pop	ds
-	call	READEDITTEXT
+	call	READEDITORPART
 	call	EK_LOAD_EDIT
 	mov	readLength, ax
 	test	ax, ax

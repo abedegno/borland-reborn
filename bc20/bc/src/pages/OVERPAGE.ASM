@@ -1,5 +1,5 @@
 ; /* target: ovr337 */
-; /* place: PAGES_TEXT ovr337:0535 */
+; /* place: PAGEPILE_TEXT ovr337:0535 */
 ; /* opts: /mu */
 ; OVERPAGE.ASM: void putOver(unsigned lowerPage): puts the page in use directly over another one.  It must be hidden.
 	include	PAGES.INC
@@ -7,8 +7,8 @@
 
 lowerPage	equ	<word ptr [bp+6]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEPILE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEPILE_TEXT, ds:DGROUP
 	public	putOver
 
 putOver	proc	far
@@ -68,5 +68,5 @@ putOver	proc	far
 	ret	2
 putOver	endp
 
-PAGES_TEXT	ends
+PAGEPILE_TEXT	ends
 	end

@@ -1,12 +1,12 @@
 ; /* target: ovr344 */
-; /* place: PAGES_TEXT ovr344:0000 */
+; /* place: PAGETYPE_TEXT ovr344:0000 */
 ; /* opts: /mu */
 ; CURSPLAC.ASM: unsigned cursorPlace(void): where the cursor of the page in use is, in its text, from 1
 	include	PAGES.INC
 	extrn	cursorPlaceOf:far
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGETYPE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGETYPE_TEXT, ds:DGROUP
 	public	cursorPlace
 
 cursorPlace	proc	far
@@ -24,5 +24,5 @@ cursorPlace	proc	far
 	ret
 cursorPlace	endp
 
-PAGES_TEXT	ends
+PAGETYPE_TEXT	ends
 	end

@@ -877,16 +877,23 @@ bank1_end:
 init_end: ;
 }
 
+/* the selector of the resident code, as the binding tool numbered it (inferred) */
+#ifdef BCX
+#define PROGRAM_CODE_SEL 0x2DF
+#else
+#define PROGRAM_CODE_SEL 0x3F
+#endif
+
 /* Protected mode: after the memory blocks are set up, this links the code's
-   own selector (CS) into a table the extender keeps: it fills 3Fh-byte..
-   style records for the selector pair 3Fh/37h, copies the base of CS's
+   own selector (CS) into a table the extender keeps: it fills the
+   records of PROGRAM_CODE_SEL's pair of selectors, copies the base of CS's
    descriptor into the descriptor named by the record, and sets the "present
-   in alias" bit (80h) in its access byte.  Does nothing when CS is already 3Fh. */
+   in alias" bit (80h) in its access byte.  Does nothing when CS is already PROGRAM_CODE_SEL. */
 void near pascal PM_LINK_CODE_ALIAS(void)
 {
     asm push ds;
     asm mov ds,word ptr cs:HEAP_PROGRAM_DS;
-    asm mov dx,3Fh;
+    asm mov dx,PROGRAM_CODE_SEL;
     asm mov ax,cs;
     asm cmp ax,dx;
     asm je alias_end;
@@ -933,6 +940,14 @@ void near pascal RH_SELF_CALL_BEFORE_SWAP(void)
 unsigned int near pascal SWAP_EXTEND_FILE(unsigned long size);
 HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned long size);
 
+/* The IDE prepares the swap file in HEAP_ALLOC_NODE (HPALLOC.C) and SWAP_EXTEND_FILE,
+   which look at the result; BCCX does it in every swap routine and ignores it. */
+#ifdef BCX
+#define PREPARE_SWAP_FILE()
+#else
+#define PREPARE_SWAP_FILE() SWAP_PREPARE_FILE()
+#endif
+
 /* Called at the start of every swap-bank operation.  The first time (the
    program-DS counter SWAP_FILE_PREPARED, shared by the swap banks) it grows
    the swap file by 128K.  When that fails the bank is closed and deleted
@@ -971,7 +986,11 @@ unsigned int near pascal SWAP_EXTEND_FILE(unsigned long size)
 {
     unsigned int buffer;
     unsigned int chunk;
+#ifdef BCX
+    if(SWAP_PREPARE_FILE()) return 0x1003;
+#else
     SWAP_PREPARE_FILE();
+#endif
     asm mov ax,0;
     asm mov dx,4;
     asm call PM_TEMP_SELECTOR_A;
@@ -1043,7 +1062,7 @@ done: ;
    the block at linear address target. */
 void near pascal SWAP_READ_NODE(HeapNode near *node,unsigned long target)
 {
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
     if(node->request_size) {
         SWAP_TRANSFER(RH_DOS_READ,0E000h)
     }
@@ -1053,7 +1072,7 @@ void near pascal SWAP_READ_NODE(HeapNode near *node,unsigned long target)
    address target to its place in the swap file. */
 void near pascal SWAP_WRITE_NODE(HeapNode near *node,unsigned long target)
 {
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
     if(node->request_size) {
         SWAP_TRANSFER(RH_DOS_WRITE,0E001h)
     }
@@ -1065,7 +1084,7 @@ void near pascal SWAP_WRITE_NODE(HeapNode near *node,unsigned long target)
 void near pascal SWAP_MOVE_NODE(HeapNode near *node,unsigned long key)
 {
     unsigned long base;
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
     _ES=ACTIVE_HEAP.program_segment;
     asm mov es,es:[offset DGROUP:HEAP_DESCRIPTOR_SEGMENTS];
     asm mov ax,es:[0];
@@ -1091,7 +1110,7 @@ HeapNode near * near pascal SWAP_MAKE_ROOM(unsigned long size)
     int bank;
     count=0;
     bank=ACTIVE_HEAP.bank_number;
-    SWAP_PREPARE_FILE();
+    PREPARE_SWAP_FILE();
     if(SWAP_GROW_FILE_ALLOWED && !SWAP_EXTEND_FILE(0x10000UL)) {
         node=EXTEND_HEAP(0x10000UL);
         if(node->size>=size) return node;

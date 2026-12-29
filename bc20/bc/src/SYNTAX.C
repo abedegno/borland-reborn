@@ -1,5 +1,5 @@
 /* target: ovr162 */
-/* opts: -mm -p -Y -O -Z -d -y -zRSYNTAX_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRSYNTAX_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* SYNTAX.C: what BC /? and BC /H show */
 
 char commandLineHelp[] =

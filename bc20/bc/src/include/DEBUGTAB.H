@@ -259,7 +259,7 @@ typedef struct hashedName {		/* a name in the table by hash key */
 #define HASH_KEYS	1024
 
 /* what POOL_ALLOC and the like work on */
-typedef struct { void _seg *segment; unsigned size, used, freeItem; } pool;
+typedef struct { void _seg *segment; unsigned size, used, freeItem; } segmentPool;
 
 /* the program's registers, as the switch to the IDE saves them */
 typedef struct {
@@ -281,11 +281,11 @@ extern typeRecord _seg *types;				/* DS:A760 */
 extern char _seg *members, _seg *classes, _seg *parents, _seg *overloads;	/* DS:A772, A74A, A774, A730 */
 extern char _seg *names;				/* DS:A75E: their texts, with a 0 behind each */
 extern unsigned _seg *nameOffsets;			/* DS:A76E: where each name starts: in names, or longs: in the file */
-extern pool pagePool;					/* DS:A7C4: pages of the tables and texts of names, while tablesInFile */
+extern segmentPool pagePool;					/* DS:A7C4: pages of the tables and texts of names, while tablesInFile */
 extern nameBlock *firstName, *firstFree;			/* DS:A7DE, A79C: in it, the ring of texts and the ring of free blocks */
 extern hashedName *_seg *nameHash;				/* DS:A838: for each key the first hashedName */
-extern pool hashedNames;				/* DS:A83A */
-extern pool symbolNumbers;				/* DS:A82E */
+extern segmentPool hashedNames;				/* DS:A83A */
+extern segmentPool symbolNumbers;				/* DS:A82E */
 extern char _seg *fileNames;				/* DS:A810 */
 extern unsigned fileNamesUsed;				/* DS:A82C */
 extern int tablesInFile;				/* DS:A7C2 */

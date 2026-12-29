@@ -27,6 +27,9 @@ extern unsigned long near pascal RH_AVAILABLE_SPACE(void);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned long needed,
     HeapNode near *first,HeapNode near *restart,HeapNode near *stop);
 extern unsigned int near pascal SWAP_EXTEND_FILE(unsigned long amount);
+#ifdef BCX
+extern unsigned int near pascal SWAP_PREPARE_FILE(void);
+#endif
 extern HeapNode near * near pascal EXTEND_HEAP(unsigned long amount);
 extern HeapNode near * near pascal RHSLICE(HeapNode near *node,
     unsigned long size,unsigned char mode);
@@ -49,6 +52,11 @@ HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request)
 {
     HeapNode near *node=0;
     unsigned long needed=RH_ROUND_REQUEST(request);
+#ifdef BCX
+    /* The IDE's swap file is made here, before a swap bank's first block; BCCX's
+       swap routines each see to it themselves (HEAPMAIN.C). */
+    if((ACTIVE_HEAP.bank_flags&0x80) && SWAP_PREPARE_FILE()) return 0;
+#endif
     if(ACTIVE_HEAP.bank_flags&4) {
         if(RH_AVAILABLE_SPACE()<needed &&
            RECLAIM_FOR_SPACE(needed,ACTIVE_HEAP.current,ACTIVE_HEAP.head,

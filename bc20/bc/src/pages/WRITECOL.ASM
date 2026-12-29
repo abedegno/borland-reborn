@@ -1,5 +1,5 @@
 ; /* target: ovr344 */
-; /* place: PAGES_TEXT ovr344:014D */
+; /* place: PAGETYPE_TEXT ovr344:014D */
 ; /* opts: /mu */
 ; WRITECOL.ASM: void writeInColour(char column, char line, char far *text, char colour): with the options of the page in use,
 ; but in this colour.  When they name neither WRITE_TEXT nor WRITE_COLOUR, both are taken.
@@ -12,8 +12,8 @@ textSegment	equ	<word ptr [bp+0ah]>
 textOffset	equ	<word ptr [bp+8]>
 colour	equ	<byte ptr [bp+6]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGETYPE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGETYPE_TEXT, ds:DGROUP
 	public	writeInColour
 
 writeInColour	proc	far
@@ -38,5 +38,5 @@ writeInColour	proc	far
 	ret	0ah
 writeInColour	endp
 
-PAGES_TEXT	ends
+PAGETYPE_TEXT	ends
 	end

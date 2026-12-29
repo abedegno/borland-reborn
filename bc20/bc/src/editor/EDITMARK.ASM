@@ -11,10 +11,10 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	extrn	editData:dword
 	extrn	editorWindow:dword
-_BSS	ends
+_DATA	ends
 
 	extrn	EK_CHECK_WHITESPACE:far, EK_ERROR:far, EK_FIND_A_LINE:far, EK_LOAD_EDIT:far
 	extrn	EK_LOAD_SEGMENT:far, HANDLEADDRESS:far

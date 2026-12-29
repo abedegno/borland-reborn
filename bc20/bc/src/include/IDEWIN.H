@@ -7,7 +7,7 @@ struct place { unsigned char left, top, right, bottom; };
 
 /* a kind of window; there may be several editor windows and inspectors, but one of the others */
 struct windowKind {
-	char far *colours;		/* see below */
+	unsigned char far *colours;		/* see below */
 	char far *title;		/* 0: the window writes its own */
 	int help;			/* the number of its help page */
 	int count;			/* how many are open */
@@ -25,7 +25,7 @@ extern struct windowKind windowKinds[];	/* DS:2AF7 */
 #define MESSAGE_WINDOW	2
 #define WATCH_WINDOW	3
 #define HELP_WINDOW	4
-#define CLIPBOARD_WINDOW 5		/* 2B7E: inferred */
+#define HELP_PANE	5		/* the page in the dialog that F1 opens */
 #define REGISTER_WINDOW	6
 #define INSPECTOR_WINDOW 7
 #define PROJECT_WINDOW	8
@@ -84,7 +84,7 @@ extern char far *lineColours;		/* DS:A5AA: the colours of the window whose lines
    and what the compiler is doing (COMPRUN.C) */
 #define STATUS_WINDOW	2
 struct box {
-	char far *colours;
+	unsigned char far *colours;
 	char far *title;
 	int page;			/* -1: closed */
 	unsigned char left, top, right, bottom;

@@ -6,6 +6,7 @@
 #define EDIT_COMMAND(n)	(0xFF00 | (n))
 
 #define ED_NO_COMMAND			EDIT_COMMAND(0)
+#define ED_END_MACRO			EDIT_COMMAND(1)	/* the end of an undo group; paints when no key waits */
 #define ED_LOAD_TEXT_FILE		EDIT_COMMAND(4)	/* int handle */
 #define ED_WRITE_TEXT_FILE		EDIT_COMMAND(5)	/* int handle */
 #define ED_READ_BLOCK			EDIT_COMMAND(6)	/* int handle */

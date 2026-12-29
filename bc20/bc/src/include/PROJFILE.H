@@ -8,8 +8,8 @@
 #include "PROJECT.H"
 
 /* what the lists are made of. size is set when the file is written, but for data of a fixed size */
-struct option { int id; int size; char *data; };
-struct section { int id; unsigned size; char far *data; };
+struct option { int id; int size; void *data; };
+struct section { int id; unsigned size; void far *data; };
 #define END_OF_LIST	(-1)
 
 /* sections; what the data are when it is not a plain block */

@@ -27,6 +27,12 @@
 #include "LINKER.H"
 #include "MESSAGE.H"
 #include "COMPRUN.H"
+#include "SCRCOLRS.H"
+#include "EDBUFFER.H"
+
+/* places in messageColours */
+#define TRACKING_BAR	4
+#define TRACKING_CURSOR	5
 
 /* keys as the window's loop gets them */
 #define NO_KEY		(-1)
@@ -49,8 +55,6 @@ struct trackEntry {			/* see MESSAGE.C */
 	int column, line, message;
 };
 
-extern char messageColours[];			/* DS:1425 */
-extern unsigned char markColours[];		/* DS:1429 */
 extern int tracking;				/* DS:06A4 */
 extern int DIAGNOSTIC_COUNT;
 
@@ -162,16 +166,16 @@ int far goSourceLine(void)
 	if (messageCount < currentLine) return 0;
 	if (!CURRENT_FILE_NAME) return 0;
 	STRING_COPY(name, FILE_OF_MESSAGE);
-	window = editorOnTop();
-	if (!sameFile(name, WINDOW_FILE_NAME(window))) {
+	window = findTopmost();
+	if (!sameFile(name, whichFile(window))) {
 		if (!openInEditor(name)) {
-			selectEditor(editorOnTop());
+			endTracking(findTopmost());
 			return 0;
 		}
-		window = editorOnTop();
+		window = findTopmost();
 	}
-	if (!sameFile(trackedFile, WINDOW_FILE_NAME(window))) {
-		copyText(trackedFile, WINDOW_FILE_NAME(window));
+	if (!sameFile(trackedFile, whichFile(window))) {
+		copyText(trackedFile, whichFile(window));
 		followLines(trackedFile);
 		writeMessageAsText(currentLine);
 		text = EDITOR_RECORD(window)->text;
@@ -204,23 +208,23 @@ static void near trackBar(void)
 
 	if (!tracking) return;
 	if (!kindIsOpen(EDITOR_WINDOW)) return;
-	if ((window = editorOnTop()) == 0) return;
+	if ((window = findTopmost()) == 0) return;
 	if (!barActive || (lookUpMessage(currentLine), (int)(messageGroup == LINKING_GROUP)) || !CURRENT_FILE_NAME
-	 || !sameFile(WINDOW_FILE_NAME(window), FILE_OF_MESSAGE) && tracking == TRACK_CURRENT || !goSourceLine()) {
-		window = editorOnTop();
+	 || !sameFile(whichFile(window), FILE_OF_MESSAGE) && tracking == TRACK_CURRENT || !goSourceLine()) {
+		window = findTopmost();
 		CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
 		CallEditor(window, ED_FULL_PAINT_SCREEN);
 	} else {
-		window = editorOnTop();
+		window = findTopmost();
 		usePage(EDITOR_RECORD(window)->page);
 		CallEditor(window, ED_CENTER_FIX_SCREEN_POS);
 		CallEditor(window, ED_FULL_PAINT_SCREEN);
-		frameEditor(window, 0);
+		showPosition(window, 0);
 		mark = 'P';
-		colour = '*' | markColours[0] << 8;
+		colour = '*' | messageColours[TRACKING_BAR] << 8;
 		writeWithOptions(1, 0, &mark, colour);
 		mark = 1;
-		colour = '*' | markColours[1] << 8;
+		colour = '*' | messageColours[TRACKING_CURSOR] << 8;
 		writeWithOptions(0, 0, &mark, colour);
 		usePage(PAGE_OF(activeWindow));
 	}
@@ -233,7 +237,7 @@ void far startMessages(register int keep)
 	if (messageCount) {
 		barActive = 0;
 		copyText(firstFile, " ");
-		if (editorOnTop()) selectEditor(editorOnTop());
+		if (findTopmost()) endTracking(findTopmost());
 		restartMessages(keep);
 		if (!keep) firstLine = currentLine = 1;
 	}
@@ -315,8 +319,8 @@ int far useMessages(void)
 				tracking = TRACK_ALL;
 				writeMessageAsText(currentLine);
 				if (goSourceLine()) {
-					CallEditor(editorOnTop(), ED_CENTER_FIX_SCREEN_POS);
-					CallEditor(editorOnTop(), ED_FULL_PAINT_SCREEN);
+					CallEditor(findTopmost(), ED_CENTER_FIX_SCREEN_POS);
+					CallEditor(findTopmost(), ED_FULL_PAINT_SCREEN);
 					leaveToEditor = 1;
 				} else {
 					tracking = oldTracking;
@@ -388,21 +392,21 @@ void far sendMessages(register int where)
 			tellMemoryShort();
 			return;
 		}
-		outputText = 0;
-		appendOutputList(&outputText, &text, 0);
+		movedBlockText = 0;
+		appendOutputList(&movedBlockText, &text, 0);
 	}
 	for (line = 1; line <= messageCount; ++line) {
 		writeMessageAsText(line);
 		if (!where) {
 			formatInto(FAR(text, 0), "%s\n", (char far *)TOKEN_TEXT_BUFFER);
-			appendOutputList(&outputText, &text, STRING_LENGTH(TOKEN_TEXT_BUFFER) + 1);
+			appendOutputList(&movedBlockText, &text, STRING_LENGTH(TOKEN_TEXT_BUFFER) + 1);
 		} else if (where == 1) {
 			writeFile(PRINTER, TOKEN_TEXT_BUFFER, STRING_LENGTH(TOKEN_TEXT_BUFFER));
 			writeFile(PRINTER, "\r\n", 2);
 		}
 	}
 	if (!where) {
-		insertOutput(0);
+		appendOutput(0);
 		FREE_HANDLE_BLOCK(&text);
 	}
 }

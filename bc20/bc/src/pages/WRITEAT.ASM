@@ -1,5 +1,5 @@
 ; /* target: ovr344 */
-; /* place: PAGES_TEXT ovr344:033A */
+; /* place: PAGETYPE_TEXT ovr344:033A */
 ; /* opts: /mu */
 ; WRITEAT.ASM: void writeAt(char column, char line, char far *text): with the write options of the page in use
 	include	PAGES.INC
@@ -10,8 +10,8 @@ line	equ	<word ptr [bp+0ah]>
 textSegment	equ	<word ptr [bp+8]>
 textOffset	equ	<word ptr [bp+6]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGETYPE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGETYPE_TEXT, ds:DGROUP
 	public	writeAt
 
 writeAt	proc	far
@@ -29,5 +29,5 @@ writeAt	proc	far
 	ret	8
 writeAt	endp
 
-PAGES_TEXT	ends
+PAGETYPE_TEXT	ends
 	end

@@ -47,7 +47,7 @@ What does help:
 | ovr203 3,586 | tlink/src/UNMANGLE.C | tried with `-mm -p -Y`: 3,581 bytes; registers SI/DI exchanged in places. Not equal |
 | ovr190, 199, 241, 248, 319, seg047 | bcc/src: INLINASM, STORAGE, CONVERT, EXPRPOOL, CPPSCOPE, PREPROC, OPTIONS, LEXER, OVRLOAD | 90 to 100 for most functions; `inbcc.py` names them |
 | seg097 309 | td/src/float/FLTTOLD.C | **proved** equal, compiled by Turbo C 2.01: a library module |
-| seg101 472 | td/src/float/LDTOTEXT.C | 97 alike; TC 2.01 gives 479 bytes. Not equal |
+| seg101 472 | td/src/float/LDTOTEXT.C | **proved** equal as src/LDTOTEXT.C, a form of its own, compiled by BCC with -B |
 | seg030 | bc20/install DOSCALLS, INT21 | 70 same, 956 similar of 1,524 |
 | seg058, seg042, ovr339 | td/src/screen/VIDEO.C, ADAPTER.C, IDADAPT.ASM | about 2.3 KB similar |
 | ovr141, ovr163 | td/src/run/SWITCH.C, SCRNINIT code | about 0.7 KB similar |
@@ -164,9 +164,9 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 
 TLINK: the linker is the same source as TLINK.EXE's, the modules of `../tlink/src/core` with `/dIDE` (all but CMDLINE and EXTDICT); `idecheck.py` checks them here too, and the order of their stub entries. See `../tlink/README.md`, "The core".
 
-Done: A1 to A4; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103); V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
+Done: A1 to A4; C; E4, E5 (ovr156 is FINDDLG.C), E6; G3; H1, H2; M2; the resident data; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103); V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
 overlays (O1-O3, T4, the menus and others). The text pages are in `src/pages`.
-At work on 29 December: H1, H2; E4, E5, E6; G3, G4; M2; C.
+At work on 29 December: G4; the check of jump tables in `compare.py` (four sources of the compiler part differ there: CPPCAST, EXPRDISP, EXPRPARS, OPPREC).
 
 ## What an identical BC.EXE still needs besides the packages
 
@@ -176,12 +176,12 @@ At work on 29 December: H1, H2; E4, E5, E6; G3, G4; M2; C.
 | Order of the entries in the overlays' stubs | C: the linker's key of the name, checked for every C file | assembler: `ideasm.py` checks it too since 29 December (TASM's hash of the name, `slot()`). Open: the order of the modules in an overlay |
 | Stub of the linker, ovr323 | 13 modules, the 166 entries in the right order | the borders where no public name is near, and most of the names |
 | Names in assembler | the linker sees the case of the name: a C name's key is that of its spelling | the names of modules named in capitals only are ours; another choice can change the order of a stub |
-| The zero byte behind the last function of ovr178 | LISTKEY.C gives 1,525 of the 1,526 bytes | no source form is known that gives it |
+| The zero byte behind the last function of ovr178 | LISTKEY.C gives 1,525 of the 1,526 bytes; the byte at 05F5 is most likely alignment | in the link, an empty word-aligned LISTKEY_TEXT in the object behind LISTKEY.OBJ. A trial with TLINK /o gives the byte; the original object is unknown, and the real link has not tried it |
 | Names that both parts use | `ide-symbols.tsv` has in column 4 the compiler part's name where ours is another one | one of the two must give way: a header of `#define`s for the compiler's sources, or renames there |
 | Segment classes | the code of segments 103 to 111 is not in the overlay table; our sources have the class `code` for it | whether each class is right can only be seen in a link |
-| DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0 | the parts of `_DATA` that no source claims, IDETEXT (DS:0C12 to 1230) among them; the order of `_BSS` across all modules |
-| Data outside DGROUP | far data 107C (segment 112, 3,560 bytes), far uninitialised 113 to 117; segment 118 (16 zero bytes); segment 388 (17,104 bytes) | who defines them; only looked at for size |
-| Library modules | segments 064 to 101 are mostly BCC's run-time files; seg097 is Turbo C 2.01's | the version and library file of each, and the place of each in the search order |
+| DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0. The data of the resident files that have no code has sources now (SETTINGS, LINKOPTS, OPTVALUE, IDETEXT, BORDERS, SCRCOLRS, CATCH, KEYTABLE) | what is left of `_DATA` that no source claims; blockFile (DS:9428) is defined nowhere yet; the order of `_BSS` across all modules; which of the empty segments 007 to 017 belongs to which data file is inferred from the order |
+| Data outside DGROUP | segments 112 to 118: OVREXMEM, OVRDAT, OVRMGR, OVRDATA, in this order; 117 is TLINK's segment table. `src/overlay` has OVRDAT and OVRDATA; the parts of OVREXMEM and OVRMGR (20 bytes each at 107C:0000 and 0070) are missing in `bcc/src/overlay`. Segment 388: the variables of the built-in linker, 42D0h bytes of class __GHOST__ (inferred from the size) | these two parts; the declaration of 388 in the IDE part of the linker |
+| Library modules | seg000:027C-03E8 are seven modules of C?.LIB (H_LDIV, H_LLSH, H_LRSH, H_LURSH, F_LXMUL, H_SPUSH, H_SCOPY), the same bytes in BC 2.0, TC++ 1.00 and 1.01. No part of the segments 063 to 101 equals a module of the libraries compared (these and TC 2.0, 2.01); they are built from `bcc/src/rtl`, `bcc/src/float` and `src`. 069 to 088 stand in the alphabetical order of the library names, which suggests a private library (inferred). `ide-library.tsv` has a line for each | nothing for the bytes. DISK_FILE_TIME (118C:0000) is static in `bcc/src/rtl/FILETIME.C`, but EDBUFFER.C calls it, so it must be public in BC.EXE |
 | Compiler part | 263 of 297 sources are equal; seg047, ovr190 199 203 241 248 319 are the rests | package C |
 | Switches of the link | VROOMM overlays, TLINK 4.0 | the command line, the overlay options, and what wrote the header |
 

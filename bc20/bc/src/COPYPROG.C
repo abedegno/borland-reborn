@@ -1,5 +1,5 @@
 /* target: seg104 */
-/* opts: -mm -p -Y -Z -d -y -DIDE */
+/* opts: -mm -p -Y -Z -d -y -B -DIDE */
 /* COPYPROG.C: the evaluator's way to the memory of the debugged program, and two small functions about a program that is gone */
 #include <dos.h>
 #include "RTL.H"

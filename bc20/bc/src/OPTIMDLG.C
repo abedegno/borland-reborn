@@ -1,5 +1,5 @@
 /* target: ovr129 */
-/* opts: -mm -p -Y -O -Z -d -y -zROPTIMDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zROPTIMDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* OPTIMDLG.C: the dialog of Options|Compiler|Optimizations */
 #include "DIALOG.H"
 #include "HELPNUMS.H"

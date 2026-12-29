@@ -1,5 +1,5 @@
 ; /* target: ovr352 */
-; /* place: PAGES_TEXT ovr352:0000 */
+; /* place: MOVEPAGE_TEXT ovr352:0000 */
 ; /* opts: /mu */
 ; MOVEPAGE.ASM: void movePage(char direction, char distance): moves the page in use with its border over the screen, up, down, left
 ; or right.  A page that is shown must be the highest one, and somebody has to take care that it stays on the screen.
@@ -26,8 +26,8 @@ uncovered	equ	<word ptr [bp-0ah]>
 textWidth	equ	<word ptr [bp-0ch]>
 lineCells	equ	<[bp-0ach]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+MOVEPAGE_TEXT	segment	byte public 'CODE'
+	assume	cs:MOVEPAGE_TEXT, ds:DGROUP
 	public	movePage
 
 movePage	proc	far
@@ -413,5 +413,5 @@ moveLines	proc	near
 	ret
 moveLines	endp
 
-PAGES_TEXT	ends
+MOVEPAGE_TEXT	ends
 	end

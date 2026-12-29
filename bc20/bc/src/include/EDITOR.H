@@ -6,7 +6,7 @@ typedef void far *windowHandle;		/* an editor window: its handle is the segment 
 
 #include "EDITCMDS.H"
 
-struct textPlace { int column, line; };
+struct textPlace { unsigned column, line; };
 #define MARKS	4		/* of the ten marks of a window, those that the project keeps */
 
 /* where a window stands in its text; the project keeps it for a file that is closed */
@@ -22,7 +22,7 @@ struct windowState {
 struct editorWindow {
 	unsigned page;
 	unsigned far *keyTable;		/* the word that has the segment of the table in EDITKEYS.ASM */
-	int columns, rows;
+	unsigned columns, rows;
 	int paintedTop, paintedLeft;
 	char textColour, blockColour, runColour[2];
 	int redraw;
@@ -43,7 +43,9 @@ struct editorText {
 	int runLine, paintLine, textSize;
 	unsigned far *tracked;		/* 0 or the segment of the lines to keep right, see MESSAGE.C */
 	unsigned far *coloured;
-	char unused[32];
+	char unused[10];
+	int foundColumn;		/* the other end of what ED_SEARCH has found; NOTHING_FOUND */
+	char alsoUnused[20];
 	long position;			/* where the next ED_FILE_READ takes the text */
 };
 #define EDITOR_RECORD(window)	((struct editorWindow far *)farAddress(window))	/* with HANDLES.H */
@@ -51,41 +53,88 @@ struct editorText {
 extern int cdecl CallEditor(windowHandle window, int command, ...);	/* 1639:0010: the ED_ commands of EDITCMDS.H. 0, or -1: could not be done,
 										-2: an error, or a command for the IDE */
 
-/* ---- 120A: the texts that are open */
-extern void selectEditor(windowHandle window);		/* 120A:0000 */
-extern windowHandle editorOfPage(unsigned page);	/* 120A:08B1 */
-extern int wordInEditor(windowHandle window, char *to, char *letters, int size);	/* 120A:0B7E */
-extern windowHandle editorOnTop(void);			/* 120A:01FB */
-extern int openInEditor(char *name);			/* 120A:040C */
-extern unsigned allocCleared(unsigned size);		/* 120A:087D */
+#define NOTHING_FOUND	0xFFFF
+/* editorText.status */
+#define TEXT_MODIFIED	1
+#define JUST_MODIFIED	2		/* since noteChanges() has looked */
+#define DO_NOT_SAVE	0x20		/* only in saveEditorsTexts() */
+/* editorWindow.flags, and textFlags; EDIT.INC has them all */
+#define INSERT_MODE	0x0001
+#define AUTO_INDENT	0x0002
+#define TAB_MODE	0x0004
+/* BLOCK_HIDDEN		0x0008 */
+#define AUTO_OUTDENT	0x0020
+#define KEEP_PLACES	0x0080
+#define OPTIMAL_FILL	0x0100
+#define CURSOR_IN_TABS	0x0200
+#define GROUP_UNDO	0x0400
+#define REPLACE_BLOCK	0x1000
+/* editorWindow.redraw */
+#define DRAW_LINE	4
 
-extern windowHandle editorOfFile(char *name);		/* 120A:0333: a window that shows the file, or 0 */
-extern int noMoreEditors(void);				/* 120A:02D7: 1, and a message, when there are too many */
-extern int isTextChanged(windowHandle window);		/* 120A:0FF1: a file that must be saved */
-extern void askForChangedFiles(void);			/* 120A:1174: asks for each file that is newer on the disk */
+/* ---- 11F4: their windows, EDITWIN.C. In the order of the overlay's stub: the linker takes these names by a key */
+extern void editorToVariables(void);			/* the options, for the dialog Editor options */
+extern int getFixedName(windowHandle window, char *to);	/* the title of a text that is no file; 0: it is a file */
+extern void measureFrame(windowHandle window);		/* columns and rows from the window on the screen */
+extern int findInEditor(windowHandle window);		/* Search|Find */
+extern void openEditorWindow(struct window near *w);	/* windowKind.open */
+extern void refreshEditor(windowHandle window);		/* shows the cursor, and the lines that have changed */
+extern int beginReplacing(windowHandle window);		/* Search|Replace */
+extern void dialogToEditor(void);			/* the options back, and into each window */
+extern void openClipboardText(void);
+extern int readEditorPart(int file, void far *to, unsigned size);	/* for ED_READ_BLOCK and its like: from a file, or FROM_LIST */
+extern void redrawInactive(windowHandle window);
+extern int doKeys(windowHandle window);			/* until a command is not the editor's */
+extern int workEdit(windowHandle window);		/* the user works in the window; gives the command that ended it */
+extern void redrawUppermost(windowHandle window);
+extern void eraseSelected(windowHandle window);		/* Edit|Clear */
+extern void cutSelectedText(windowHandle window);	/* Edit|Cut */
+extern void lineNumberDialog(windowHandle window);	/* Search|Go to line number */
+extern void copyPart(windowHandle window);		/* Edit|Copy */
+extern void makeEditorRecord(windowHandle far *window);	/* a new one, without a text */
+extern int saveEditorsTexts(int all);			/* 0: asks for each file; gives 0 when the user cancels */
+extern int writeTextPart(int file, void far *from, unsigned size);
+extern void dropTextWindow(windowHandle window);
+extern void pasteFromClipboard(windowHandle window);	/* Edit|Paste */
+extern int loadTheFile(windowHandle window, char *name);
+extern int writeEditorFile(windowHandle window, char *name);	/* 0, or WRITE_ */
+#define WRITE_CREATE	1		/* the file cannot be made */
+#define WRITE_FULL	2		/* the disk is full */
+#define WRITE_CLOSE	3		/* for closing it; writeEditorFile() never gives this */
+extern void writeEditorTitle(windowHandle window, char colour);
+extern char *whichFile(windowHandle window);		/* its name, in a buffer of EDITWIN.C */
+extern int runKey(windowHandle window, unsigned *place, int key);
+extern void startNotes(int load);			/* the project's notes, empty or from movedBlockText */
+extern void clearChanged(windowHandle window);		/* the text counts as saved */
+extern void showScrolled(windowHandle window);		/* after corner has changed */
+extern void updateScreen(windowHandle window);		/* what differs from the screen */
+extern void showPosition(windowHandle window, int active);	/* line and column in the frame, and the sliders */
+extern void appendOutput(windowHandle window);		/* movedBlockText at the end of the clipboard */
+extern void setTabSizes(void);				/* tabSize into each window */
+extern void nameEditor(windowHandle window, char *name);
+extern void searchLoop(windowHandle window);		/* Search again, too */
+extern void paintBehind(windowHandle window);		/* updateScreen() for a window that is not the active one */
+extern void paintEditor(windowHandle window);		/* all of it */
+extern void updateAnyWindow(windowHandle window);	/* and the cursor stays where it is */
+extern void callAtSize(windowHandle window, int command);	/* CallEditor() when the window may have another size now */
 
-/* ---- 1219: files */
-extern int saveEditor(windowHandle window);		/* 1219:0646 */
+extern unsigned editRecords;		/* DS:94DE: handle of the windows' records, one struct editorWindow behind the other */
+#define EDITOR_STATE_SIZE	sizeof(struct editorWindow)
+/* values of editorWindow.page that are no page */
+#define NOT_SHOWN	0
+#define HAS_NO_WINDOW	0xFFFE		/* only a text: the clipboard, the notes */
+#define LAST_RECORD	0xFFFF
 
-/* ---- 11F4: their windows */
-extern void frameEditor(windowHandle window, int active);	/* 11F4:0833 */
-extern void editorTitle(windowHandle window, char colour);	/* 11F4:0AA0 */
-extern void dropEditor(windowHandle window);			/* 11F4:046F */
-extern void insertOutput(char far *text);			/* 11F4:0D17 */
-extern char *WINDOW_FILE_NAME(windowHandle window);		/* 11F4:3150 */
-
-extern void newEditor(windowHandle far *window);	/* 11F4:030A */
-extern int saveEditors(int all);			/* 11F4:2B92: 0: asks for each file */
-extern char staysChanged;		/* DS:94F6: a file that the user does not want to save still counts as changed */
-
-extern unsigned editorStates;		/* DS:94DE: segment of what 1639 keeps for the windows; a windowHandle points to one */
-#define EDITOR_STATE_SIZE	152
-
-extern int outputText;			/* DS:94EA: handle of the text that insertOutput() takes */
+extern int movedBlockText;		/* DS:94EA: a text on its way from a window to another (TEXTLIST.H) */
+#define FROM_LIST	0xFFF0		/* instead of a file, for the ED_ commands that read or write: movedBlockText */
 extern windowHandle EDITED_WINDOW;	/* DS:21BE */
 extern windowHandle clipboardEditor;	/* DS:21BA: the menu command Show clipboard opens it */
-extern windowHandle notesEditor;	/* DS:947A: the project's notes, by the command of that name */
-extern windowHandle transferEditor;	/* DS:94E6: what a transfer program wrote (inferred), or 0 */
-extern int leaveToEditor;		/* DS:21C2 */
+extern windowHandle projectNotes;	/* DS:947A: the project's notes, by the command of that name */
+extern windowHandle programOutputWindow;	/* DS:94E6: what a transfer program wrote (inferred), or 0 */
+extern int leaveToEditor;		/* DS:21C2: the editor shows the message of the bar in its last line, until a key is pressed */
+extern char keepChanged;		/* DS:94F6: a file that the user does not want to save still counts as changed */
+extern int updating;			/* DS:94D6: keyIsWaiting() says no: the painting is not broken off */
+extern unsigned textFlags;		/* DS:21B6: the flags of a new window */
+extern unsigned openFilePool;		/* DS:94EC: the pool of the struct openFile of EDBUFFER.H */
 
 #endif

@@ -1,12 +1,12 @@
 ; /* target: ovr339 */
-; /* place: PAGES_TEXT ovr339:0518 */
+; /* place: PAGEINIT_TEXT ovr339:0518 */
 ; /* opts: /mu */
 ; ENDPAGES.ASM: int endPages(void): hides all pages, from the highest one down, frees their blocks and records; the last error
 	include	PAGES.INC
 	extrn	moveBlock:far, freeHandle:far, endRecords:far
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEINIT_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEINIT_TEXT, ds:DGROUP
 	public	endPages
 
 endPages	proc	far
@@ -45,5 +45,5 @@ endPages	proc	far
 	ret
 endPages	endp
 
-PAGES_TEXT	ends
+PAGEINIT_TEXT	ends
 	end

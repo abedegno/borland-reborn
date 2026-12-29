@@ -248,8 +248,13 @@ FREE_EMS_HANDLE:
 	test	byte ptr ds:[OVR_EMS_FLAGS], EMS_OWN_HANDLE
 	je	@@done
 	mov	dx, word ptr ds:[OVR_EMS_HANDLE]
+ifdef BCX
+	cmp	dx, -1
+	je	@@done
+else
 	or	dx, dx
 	js	@@done
+endif
 	mov	ah, 45h				; EMS: deallocate pages
 	call	EMS_CALL
 	mov	word ptr ds:[OVR_EMS_HANDLE], 0FFFFh

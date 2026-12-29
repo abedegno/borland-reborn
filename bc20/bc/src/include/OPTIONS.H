@@ -55,8 +55,12 @@ extern char libraryDirectories[128];              /* DS:096B, 303 */
 extern char programArguments[128];                /* DS:09EB, 320 */
 extern char farThresholdText[8];                  /* DS:0A6B, 324 */
 extern char codePackSizeText[8];                  /* DS:0A73, 325 */
-extern char segmentAlignText[6];                  /* DS:0A7B */
+extern char segmentAlignText[8];                  /* DS:0A7B */
 extern char heapSizeText[20];                     /* DS:0A83 */
+extern int heapSize;                              /* DS:2014, 214: in KB */
+extern unsigned char tabSize;                     /* DS:21B5, 405 */
+extern unsigned textFlags;                         /* DS:21B6, 416: the switches of the editor; BCINST names their bits */
+extern unsigned findFlags;                        /* DS:21B8, 419: the switches of the dialog Search|Find */
 extern char messageTracking;                      /* DS:21B4, 421 */
 extern char defaultExtension[4];                  /* DS:220F */
 extern int inspectInherited;                      /* DS:225C, 210 */

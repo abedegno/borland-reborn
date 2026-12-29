@@ -20,7 +20,10 @@ import contextlib, glob, importlib, io
 OUTSIDE = [os.path.join('..', 'tlink', 'src', 'core', f + '.ASM') for f in (
     'TLSTART PASS1 PASS2 DEBUGINF POOLS LINK SUPPORT TEXTOUT NEWEXE DEFFILE IDEHOST LASTERR REPORT TLDATA').split()]
 # folders of src/ besides include/
-FOLDERS = ['', 'pages', 'editor']
+FOLDERS = ['', 'pages', 'editor', 'overlay']
+# the overlay manager's data. Not equal yet by this check, for bytes that only a link can show; not counted
+OPEN = ['OVRDAT.ASM',    # seg112:01A2, an offset that the check counts from the group
+        'OVRDATA.ASM']   # seg112:0120, the int 3Fh that TLINK fills in
 
 
 def special(path):
@@ -41,7 +44,8 @@ def main(a):
     if any(x[0] == '-' for x in a):
         sys.exit(__doc__)
     im = load(home=home); p = im.program
-    files = a or [f for d in FOLDERS for f in sorted(glob.glob(p.path('src', d, '*.C')) + glob.glob(p.path('src', d, '*.ASM')))] + [
+    files = a or [f for d in FOLDERS for f in sorted(glob.glob(p.path('src', d, '*.C')) + glob.glob(p.path('src', d, '*.ASM')))
+                  if os.path.basename(f) not in OPEN] + [
         os.path.join(os.path.dirname(TOOLS), f) for f in OUTSIDE]
     plain = [f for f in files if not special(f)]
     built = {} if nobuild or not plain else multiseg.build(p.config(), [os.path.abspath(f) for f in plain])
@@ -75,6 +79,8 @@ def main(a):
         if idenames.conflicts(p):
             bad.append('ide-symbols.tsv')
     print('%d of %d files equal, %d bytes%s' % (len(good), len(files), size, '; NOT: ' + ' '.join(bad) if bad else ''))
+    if not a:
+        print('open, not checked: ' + ' '.join(OPEN))
     return bool(bad)
 
 

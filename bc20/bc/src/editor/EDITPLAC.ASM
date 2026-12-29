@@ -7,10 +7,10 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	extrn	editData:dword
 	extrn	editorWindow:dword
-_BSS	ends
+_DATA	ends
 
 	extrn	EK_BLOCK_NOT_EMPTY:far, EK_ERROR:far, EK_FIND_CURSOR:far
 	extrn	EK_FIND_CURSOR_LINE:far, EK_GET_COLUMN:far, EK_LOAD_EDIT:far

@@ -1,5 +1,5 @@
 /* target: ovr119 */
-/* opts: -mm -p -Y -O -Z -d -y -zRCODEDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRCODEDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* CODEDLG.C: dialogs of Options|Compiler: code generation and C++ */
 #include "DIALOG.H"
 #include "HELPNUMS.H"

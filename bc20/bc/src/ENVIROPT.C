@@ -17,13 +17,13 @@
 #include "INPUTLIN.H"
 #include "DLGFUNCS.H"
 #include "DLGVARS.H"
+#include "EDBUFFER.H"
 
-extern void editorToDialog(void);		/* 11F4:0650: the bits of the editor's options to the variables of the dialog, */
+extern void editorToVariables(void);		/* 11F4:0650: the bits of the editor's options to the variables of the dialog, */
 extern void dialogToEditor(void);		/* 11F4:06E5: and back */
 extern void setTabSizes(void);			/* 11F4:05E4: tabSize to all editors */
 extern unsigned placeInPage(unsigned at);	/* 15B6:0550 */
-extern char tabSize;				/* DS:21B5 */
-extern char dottedExtension[];			/* DS:220E: the point, and defaultExtension */
+extern unsigned char tabSize;				/* DS:21B5 */
 
 #define CANCELLED	(-1)
 
@@ -84,7 +84,7 @@ int acceptMouseSettings(register int answer)
 
 void enterEditorOptions(void far *control, int event)
 {
-	editorToDialog();
+	editorToVariables();
 }
 
 int leaveEditOptions(register int answer)

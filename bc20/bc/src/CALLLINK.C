@@ -13,7 +13,7 @@ extern unsigned char OPTION_LINE_NUMBERS;	/* DS:66AA */
 
 void linkerName(char far *to)
 {
-    STRING_COPY(to, (char far *)((long)(unsigned)*linkText << 16 | (unsigned)(linkTextAt + 2)));
+    STRING_COPY(to, (char far *)((long)(unsigned)*linkText << 16 | (unsigned)(linkOutput + 2)));
 }
 
 int callLinker(void)

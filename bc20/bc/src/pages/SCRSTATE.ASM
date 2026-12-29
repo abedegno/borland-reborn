@@ -1,12 +1,12 @@
 ; /* target: ovr339 */
-; /* place: PAGES_TEXT ovr339:0000 */
+; /* place: PAGEINIT_TEXT ovr339:0000 */
 ; /* opts: /mu */
 ; SCRSTATE.ASM: void getScreenState(videoState far *state): what the adapter does now. The segment of state can be a handle
 	include	PAGES.INC
 	extrn	handleAddress:far, identifyVideo:far
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEINIT_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEINIT_TEXT, ds:DGROUP
 	public	getScreenState
 
 getScreenState	proc	far
@@ -23,5 +23,5 @@ getScreenState	proc	far
 	ret	4
 getScreenState	endp
 
-PAGES_TEXT	ends
+PAGEINIT_TEXT	ends
 	end

@@ -87,6 +87,85 @@ RH_DOS_DUP:
 	pop	bp
 	ret	2
 
+ifdef BCX
+; ---------------------------------------------------------------------------
+; Three routines that only the IDE has; no direct call to them was found.  The first calls only
+; itself, probably a leftover.  The other two are the extender's allocate and DOS's free, with
+; the interface that they have in BC.EXE (bcc's OVRMGR.ASM).
+DOS_UNUSED:
+	push	bp
+	mov	bp, sp
+	call	DOS_UNUSED
+	pop	bp
+	ret
+
+; DOS_ALLOCATE(long size): far pascal.  Function E800h of the extender, with the size in CX:DX.
+; Returns a far pointer to the block.  For size -1 it asks twice, as BC.EXE does; there the first
+; call fails and gives the largest size for the second one.
+; bug: the test for a failure compares 0 with 0, so it never finds one.
+DOS_ALLOCATE:
+	push	bp
+	mov	bp, sp
+	sub	sp, 4
+	push	ds
+	mov	ax, DGROUP_SEL
+	mov	ds, ax
+	cmp	word ptr [bp+8], -1
+	jne	@@sized
+	cmp	word ptr [bp+6], -1
+	jne	@@sized
+	mov	cx, 0FFFFh
+	mov	dx, cx
+	mov	ax, 0E800h
+	int	21h
+	mov	ax, 0E800h
+	int	21h
+	mov	word ptr [bp-4], 0
+	mov	word ptr [bp-2], ax
+	jmp	short @@allocated
+@@sized:
+	mov	cx, word ptr [bp+8]
+	mov	dx, word ptr [bp+6]
+	mov	ax, 0E800h
+	int	21h
+	mov	word ptr [bp-4], 0
+	mov	word ptr [bp-2], ax
+	cmp	word ptr [bp-4], 0
+	jae	@@allocated
+	xor	dx, dx
+	xor	ax, ax
+	jmp	short @@return
+@@allocated:
+	mov	dx, word ptr [bp-2]
+	mov	ax, word ptr [bp-4]
+@@return:
+	pop	ds
+	leave
+	retf	4
+
+; DOS_FREE(void far *block): far pascal.  DOS function 49h.  Returns HEAP_STATUS when AX comes
+; back as an error number (below 0Ah), else 0.
+DOS_FREE:
+	push	bp
+	mov	bp, sp
+	push	ds
+	mov	ax, DGROUP_SEL
+	mov	ds, ax
+	mov	es, word ptr [bp+8]
+	mov	ax, 4900h
+	int	21h
+	cmp	ax, 0Ah
+	jae	@@freed
+	mov	ax, word ptr ds:[HEAP_STATUS]
+	jmp	short @@free_done
+@@freed:
+	xor	ax, ax
+@@free_done:
+	pop	ds
+	pop	bp
+	retf	4
+
+endif
 __OVRGROUP	dw	OVRGROUP_SEL	; 0522F (cs:48EF): the selector of the manager's data
 HEAP_PROGRAM_DS	dw	DGROUP_SEL	; 05231 (cs:48F1): the program's DS
 PATH_PREFIX	db	'PATH='		; 05233 (cs:48F3)
@@ -169,6 +248,11 @@ __OVRINIT:
 	mov	dx, 200h
 	mul	dx
 	add	ax, cx
+ifdef BCX
+	add	ax, 0Fh				; the IDE's overlay data starts at a multiple of 16
+	adc	dx, 0
+	and	ax, 0FFF0h
+endif
 @@next_block:
 	push	dx				; DX:AX = the next block
 	push	ax
@@ -188,7 +272,13 @@ __OVRINIT:
 	adc	dx, 0
 	cmp	word ptr [bp-14h], 4246h	; 'FB'
 	mov	cx, 0FFFCh
+ifdef BCX
+	je	@@block			; the jump below, written the long way round
+	jmp	@@close_fail
+@@block:
+else
 	jne	@@close_fail
+endif
 	cmp	word ptr [bp-12h], 564Fh	; 'OV'
 	je	@@found
 	add	ax, word ptr [bp-10h]		; skip this block

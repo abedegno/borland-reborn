@@ -72,7 +72,7 @@ _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	handlerSP:WORD, handlerSS:WORD, handlerBP:WORD
 	EXTRN	emulatorInterrupt:WORD	; the number of the floating point emulator's interrupt
 	EXTRN	oldMathVector:WORD, oldBreak:WORD, oldCtrlC:WORD	; the vectors from before the IDE
-	EXTRN	oldCriticalError:WORD
+	EXTRN	oldErrorHandler:WORD
 _DATA	ENDS
 
 	EXTRN	programInterrupted:FAR	; RUNDEBUG.ASM
@@ -167,12 +167,13 @@ prepareVectors	PROC	FAR
 	mov	di, OFFSET DGROUP:programVectors + 23h * 4
 	movsw
 	movsw
-	mov	si, OFFSET DGROUP:oldCriticalError
+	mov	si, OFFSET DGROUP:oldErrorHandler
 	mov	di, OFFSET DGROUP:programVectors + 24h * 4
 	movsw
 	movsw
 	mov	ax, SEG TRAPINTS_TEXT
 	mov	ds, ax
+	ASSUME	DS:TRAPINTS_TEXT
 	pop	WORD PTR ds:oldBreakHandler+2
 	pop	WORD PTR ds:oldBreakHandler
 ; INT 21h comes here first
@@ -186,6 +187,7 @@ prepareVectors	PROC	FAR
 	mov	ax, SEG TRAPINTS_TEXT
 	stosw
 	pop	ds
+	ASSUME	DS:DGROUP
 	pop	di
 	pop	si
 	pop	bp

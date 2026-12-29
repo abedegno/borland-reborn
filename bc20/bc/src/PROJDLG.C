@@ -1,5 +1,5 @@
 /* target: ovr171 */
-/* opts: -mm -p -Y -O -Z -d -y -zRPROJDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRPROJDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* PROJDLG.C: dialogs of the project window */
 #include "DIALOG.H"
 #include "HELPNUMS.H"

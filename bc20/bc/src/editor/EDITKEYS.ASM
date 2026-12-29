@@ -86,7 +86,7 @@ pairClose1              db      0
 pairClose2              db      0
 PAIR                    ends
 
-EDITKEYS_TEXT           segment para public 'OVRCODE'
+EDITKEYS_TEXT           segment para public '@OVYDATA'
         assume  cs:EDITKEYS_TEXT
         public  EDITORKEYS
 

@@ -1,5 +1,5 @@
 /* target: ovr121 */
-/* opts: -mm -p -Y -O -Z -d -y -zREXITDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zREXITDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* EXITDLG.C: dialogs for the kind of program: entry and exit code, Options|Application */
 #include "DIALOG.H"
 #include "HELPNUMS.H"
@@ -69,12 +69,12 @@ static char applicationDosStandardText[] = " DOS ~Standard ";
 static char applicationDosOverlayText[] = " DOS ~Overlay ";
 static char windowsAppText[] = " Windows ~App ";
 static char windowsDllText[] = " Windows ~DLL ";
-static drawnControl applicationDrawn = { drawApplication, 0 };
+drawnControl applicationDrawn = { drawApplication, 0 };
 static button applicationDosStandard = { { 3, 10, 0, HC_DOS_STANDARD, hintApplicationDosStandard }, applicationDosStandardText, pressedDosStandard };
 static button applicationDosOverlay = { { 21, 10, 0, HC_DOS_OVERLAY, hintApplicationDosOverlay }, applicationDosOverlayText, pressedDosOverlay };
 static button applicationWindowsApp = { { 38, 10, 0, HC_WINDOWS_APP, hintWindowsApp }, windowsAppText, pressedWindowsApp };
 static button applicationWindowsDll = { { 55, 10, 0, HC_WINDOWS_DLL, hintWindowsDll }, windowsDllText, pressedWindowsDll };
-static button applicationOk = { { 36, 14, 0, HC_OK, hintOk }, okText, pressedOk };
+button applicationOk = { { 36, 14, 0, HC_OK, hintOk }, okText, pressedOk };
 static button applicationCancel = { { 48, 14, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button applicationHelp = { { 60, 14, 0, HC_APPLICATION_HELP, hintDialogHelp }, helpText, pressHelp };
 static control applicationControls[] = {

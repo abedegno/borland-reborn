@@ -30,11 +30,12 @@
 #include "IDETEXT.H"
 #include "IDEMAIN.H"
 #include "VECTORS.H"
+#include "WATCH.H"
+#include "EDBUFFER.H"
 
 extern void cdecl C0_TERMINATE(int);
 extern void restoreErrorHandler(void);		/* 0496:050D */
 extern int lcdColours;				/* DS:9A86 */
-extern char dottedExtension[];			/* DS:220E */
 extern int screenMode;				/* DS:009C: the video mode that the user wants, or ANY_MODE */
 #define ANY_MODE	0xFF
 extern char anyProjectLoaded;				/* DS:8D8C: from the configuration (inferred) */
@@ -42,11 +43,9 @@ extern int loadProjectByName(char *name);		/* 11A7:190C: a command */
 extern int commandCloseProject(void);		/* 11A7:1961 */
 extern void applyNewValues(void);		/* 11A7:12AB */
 extern int readConfigurationFromFile(void);		/* 11A7:13CA: 0 when there is no file */
-extern void newFileName(char far *to);		/* 11FA:01B7: NONAME00.CPP */
-extern void openOutputEditor(void);		/* 11F4:0C29 */
+extern void openClipboardText(void);		/* 11F4:0C29 */
 extern void makeBreakpoints(void);
 extern void readTransfers(void);		/* 12AB:0300 */
-extern int beginWatches(void);			/* 12BE:00B8 */
 extern void drawDesktop(void);			/* 0C25:0A12 */
 
 static int showNames;		/* the second page of the dialog About */
@@ -203,7 +202,7 @@ static int near openFirstFiles(register int command)
 		freeHandle(commandArguments);
 	}
 	if (!opened && command == -1) {
-		newFileName(name);
+		newNoName(name);
 		openFile(name);
 	}
 	return command;
@@ -245,7 +244,7 @@ int startDesktop(void)
 	configured = readConfigurationFromFile();
 	setColours(ideScreen.colours);
 	prepareMessageText();
-	if (!takeScreenRoom() || !beginWatches() || !initMouse()) leaveForGood(1);
+	if (!takeScreenRoom() || !initWatches() || !initMouse()) leaveForGood(1);
 	POOL_INIT((unsigned far *)&windowSeg, 0);
 	clearHiddenCells();
 	applyNewValues();
@@ -261,7 +260,7 @@ int startDesktop(void)
 	saveMouse(ideMouse);
 	drawDesktop();
 	startMouse();
-	openOutputEditor();
+	openClipboardText();
 	makeBreakpoints();
 	activeWindow = NO_WINDOW;
 	if ((command = openFirstFiles(openFirstProject())) == -1 && !configured && !batchMode && !(int)anyProjectLoaded) {

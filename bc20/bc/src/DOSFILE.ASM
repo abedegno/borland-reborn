@@ -17,9 +17,6 @@ _BSS	segment	word public 'BSS'
 	extrn	sizeOfFile:dword		; DS:9424
 _BSS	ends
 
-	extrn	DOS_CALL:far			; DOSVIDEO.ASM: INT 21h
-	extrn	askForDisk:far			; 0496:0523: 0 when the user gives up
-	extrn	farAddress:far			; HANDLES.ASM
 
 DOSFILE_TEXT	segment	byte public 'CODE'
 	assume	cs:DOSFILE_TEXT, ds:DGROUP, ss:DGROUP
@@ -53,7 +50,7 @@ needDisk	proc	far
 	cmp	ah, ':'
 	je	@@letter
 	mov	ah, 19h		; the current drive
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jmp	short @@compare
 @@letter:
 	and	al, 0dfh
@@ -71,7 +68,7 @@ needDisk	proc	far
 	push	ax
 	mov	ax, DGROUP
 	mov	ds, ax
-	call	askForDisk
+	call	far ptr askForDisk
 	or	ax, ax
 	pop	ax
 	pop	es
@@ -100,7 +97,7 @@ needDiskOfFile	proc	far
 	push	bp
 	mov	bp, sp
 	mov	ax, 4400h		; get the device information
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	test	dl, 80h
 	jne	@@noFile
 	and	dl, 3fh
@@ -120,20 +117,20 @@ needDiskOfFile	endp
 ; access denied.
 ; Carry: error in AX
 openFile	proc	near
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jb	@@leave
 	push	ax
 	push	bx
 	push	dx
 	mov	bx, ax
 	mov	ax, 4400h		; get the device information
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	test	dl, 80h
 	je	@@ordinary
 	test	dx, 0bh
 	je	@@ordinary
 	mov	ah, 3eh		; close
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	pop	dx
 	pop	bx
 	pop	ax
@@ -152,7 +149,7 @@ openFile	endp
 ; closes the file BX
 closeFile	proc	near
 	mov	ah, 3eh		; close
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	ret
 closeFile	endp
 
@@ -185,14 +182,14 @@ loadFile	proc	far
 	push	ax
 	push	word ptr [bp+BUFFER+2]
 	push	word ptr [bp+BUFFER]
-	call	farAddress
+	call	far ptr farAddress
 	pop	bx
 	push	ds
 	mov	ds, dx
 	mov	dx, ax
 	mov	cx, [bp+SIZE_]
 	mov	ah, 3fh		; read
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	pop	ds
 	jae	@@done
 	call	closeFile
@@ -240,20 +237,20 @@ saveFile	proc	far
 	push	ax
 	push	word ptr [bp+BUFFER+2]
 	push	word ptr [bp+BUFFER]
-	call	farAddress
+	call	far ptr farAddress
 	mov	ds, dx
 	mov	dx, ax
 	mov	cx, [bp+SIZE_]
 	pop	bx
 	mov	ah, 40h		; write
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jb	@@failed
 	sub	cx, ax
 	je	@@close
 	dec	cx
 	jne	@@failed
 	mov	ax, 4400h		; get the device information
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	test	dl, 80h
 	jne	@@close
 @@failed:
@@ -289,7 +286,7 @@ deleteFile	proc	far
 	jb	@@failed
 	mov	dx, bx
 	mov	ah, 41h		; delete
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jae	@@done
 @@failed:
 	mov	ax, 1
@@ -319,7 +316,7 @@ renameFile	proc	far
 	call	needDisk
 	jb	@@failed
 	mov	ah, 56h		; rename
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jae	@@done
 @@failed:
 	mov	ax, 1
@@ -348,7 +345,7 @@ fileAttributes	proc	far
 	jb	@@failed
 	mov	dx, bx
 	mov	ax, 4300h		; get the attributes
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jae	@@done
 @@failed:
 	xor	ax, ax
@@ -372,7 +369,7 @@ GET_DTA	proc	far
 	push	di
 	push	ds
 	mov	ah, 2fh		; get the DTA
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	mov	ax, bx
 	lds	bx, [bp+DTAP]
 	mov	[bx], ax
@@ -392,7 +389,7 @@ SET_DTA	proc	far
 	push	ds
 	lds	dx, [bp+DTAP]
 	mov	ah, 1ah		; set the DTA
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	pop	ds
 	pop	bp
 	ret	4
@@ -417,7 +414,7 @@ selectDrive	proc	far
 	mov	ah, 1ch		; information about the drive
 	push	dx
 	sub	dl, 40h
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	pop	dx
 	cmp	al, 0ffh
 	je	@@failed
@@ -426,7 +423,7 @@ selectDrive	proc	far
 	jb	@@failed
 	sub	dl, 'A'
 	mov	ah, 0eh		; select the drive
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	xor	ax, ax
 	jmp	short @@leave
 @@failed:
@@ -444,7 +441,7 @@ currentDrive	proc	far
 	push	bp
 	mov	bp, sp
 	mov	ah, 19h		; the current drive
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	add	al, 'A'
 	pop	bp
 	ret
@@ -508,7 +505,7 @@ selectDirectory	proc	far
 	mov	ax, 1
 	jb	@@failed
 	mov	ah, 3bh		; change the directory
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jb	@@failed
 	xor	ax, ax
 	jmp	short @@leave
@@ -581,7 +578,7 @@ currentDirectory	proc	far
 	or	al, al
 	jne	@@haveDrive
 	mov	ah, 19h		; the current drive
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	add	al, 'A'
 @@haveDrive:
 	mov	dl, al
@@ -597,7 +594,7 @@ currentDirectory	proc	far
 	push	dx
 	sub	dl, 40h
 	mov	ah, 47h		; get the current directory
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	pop	dx
 	jb	@@failed
 @@known:
@@ -664,7 +661,7 @@ FIND_FILE	proc	far
 	mov	dx, bx
 	mov	cx, [bp+ATTRIBUTES]
 	add	ah, 4eh
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jb	@@failed
 	xor	ax, ax
 	jmp	short @@leave
@@ -701,7 +698,7 @@ fileExists	proc	far
 	jb	@@no
 	mov	bx, ax
 	mov	ax, 4400h		; get the device information
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	test	dl, 80h
 	je	@@file
 	call	closeFile
@@ -712,7 +709,7 @@ fileExists	proc	far
 	mov	ax, 4202h		; to the end
 	xor	cx, cx
 	xor	dx, dx
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jb	@@close
 	mov	ss:word ptr sizeOfFile, ax
 	mov	ss:word ptr sizeOfFile+2, dx
@@ -751,7 +748,7 @@ isDirectory	proc	far
 	cmp	ah, ':'
 	je	@@haveDrive
 	mov	ah, 19h		; the current drive
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	add	al, 'A'
 	mov	ah, ':'
 @@haveDrive:
@@ -763,7 +760,7 @@ isDirectory	proc	far
 	mov	dl, al
 	sub	dl, 40h
 	mov	ah, 47h		; get the current directory
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jb	@@no
 	lds	dx, [bp+NAMEP]
 	mov	ax, dx
@@ -787,14 +784,14 @@ isDirectory	proc	far
 	mov	byte ptr [bx], 0
 @@cut:
 	mov	ah, 3bh		; change the directory
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	pop	word ptr [bx]
 	jb	@@no
 	push	ss
 	pop	ds
 	lea	dx, [bp+HERE]
 	mov	ah, 3bh		; change the directory
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 @@yes:
 	mov	ax, 1
 	jmp	short @@leave
@@ -840,7 +837,7 @@ OPEN_FILE	proc	far
 	je	@@failed
 	xor	cx, cx
 	mov	ah, 3ch		; create
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jae	@@leave
 @@failed:
 	neg	ax
@@ -893,13 +890,13 @@ readFile	proc	far
 	jb	@@leave
 	push	word ptr [bp+BUFFER+2]
 	push	word ptr [bp+BUFFER]
-	call	farAddress
+	call	far ptr farAddress
 	mov	ds, dx
 	mov	dx, ax
 	mov	cx, [bp+SIZE_]
 	mov	bx, [bp+FILE_]
 	mov	ah, 3fh		; read
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jae	@@leave
 	neg	ax
 @@leave:
@@ -928,13 +925,13 @@ writeFile	proc	far
 	jb	@@leave
 	push	word ptr [bp+BUFFER+2]
 	push	word ptr [bp+BUFFER]
-	call	farAddress
+	call	far ptr farAddress
 	mov	ds, dx
 	mov	dx, ax
 	mov	cx, [bp+SIZE_]
 	mov	bx, [bp+FILE_]
 	mov	ah, 40h		; write
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jae	@@leave
 	neg	ax
 @@leave:
@@ -964,7 +961,7 @@ seekFile	proc	far
 	mov	cx, [bp+PLACE+2]
 	mov	al, [bp+FROM]
 	mov	ah, 42h		; move the place
-	call	DOS_CALL
+	call	far ptr DOS_CALL
 	jae	@@leave
 	mov	ax, 0FFFFh
 	cwd
@@ -978,4 +975,8 @@ seekFile	proc	far
 seekFile	endp
 
 DOSFILE_TEXT	ends
+; Behind the code: TASM then writes the fixups of the calls after the others, and the .EXE has its relocations in that order
+	extrn	DOS_CALL:far			; DOSVIDEO.ASM: INT 21h
+	extrn	askForDisk:far			; 0496:0523: 0 when the user gives up
+	extrn	farAddress:far			; HANDLES.ASM
 	end

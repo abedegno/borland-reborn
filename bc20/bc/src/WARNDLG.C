@@ -1,5 +1,5 @@
 /* target: ovr132 */
-/* opts: -mm -p -Y -O -Z -d -y -zRWARNDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRWARNDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* WARNDLG.C: dialogs of Options|Compiler|Messages: the limits, and a switch for each warning */
 #include "DIALOG.H"
 #include "HELPNUMS.H"

@@ -8,12 +8,6 @@
 #define RIGHT_DOWN	0xC400
 #define RIGHT_TWICE	0xCC00
 
-extern struct keyMeaning {
-	unsigned key;		/* with 0 in the high byte: any key with this character. 0 ends the table */
-	int meaning;
-} *keyMap;				/* DS:255E */
-extern char altLetters[];		/* DS:2560: by the scan code, 0 is none */
-
 /* the meaning of KEY, or -1 */
 int far keyOf(int key)
 {

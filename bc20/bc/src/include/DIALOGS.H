@@ -134,6 +134,7 @@ extern button far transferEditNew;
 extern button far transferEditModify;
 extern checkBox far transferEditBoxes[];
 extern dialog far transferEditDialog;
+extern inputField far argumentsField;
 extern inputField far enterProgramParametersField;
 extern dialog far parametersDialog;
 extern drawnControl far askEnterDrawn;

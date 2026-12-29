@@ -41,14 +41,12 @@
 /* commands of the menus and the frame */
 #define MOVE		(-75)		/* the mouse is on the upper edge */
 #define SIZE_MOVE	(-74)
-#define NO_MEANING	(-1)		/* the key is a character */
 
 #define LEFT_BY_COMMAND	8		/* an answer, when commandEnds is set */
 #define PRESS_TIME	20		/* milliseconds that a button stays down after a key */
 
 extern void pause(int milliseconds);			/* 006C:0049 */
-extern int dragWindow(int what);			/* 1268:0E5A: the mouse moves the frame or a corner */
-extern char far *listColours;				/* DS:14F6: the colours that a window or an input field uses */
+extern int moveWindow(int what);			/* 1268:0E5A: the mouse moves the frame or a corner */
 extern int wordFromEditor;				/* DS:95A8 */
 extern unsigned char CTYPE_BY_CHAR[];			/* DS:2C69: for each character, as in <ctype.h> */
 #define IS_DIGIT	2
@@ -2177,7 +2175,7 @@ static void near workWithControl(void)
 							break;
 						}
 						result = ANSWER_LEFT;
-					} else dragWindow(MOVE);
+					} else moveWindow(MOVE);
 				} else if (findClickedControl(at)) {	/* or on a control, which gets the click again */
 					if (currentIndex != before) pushKey(command(keyOf(lastKey->key)));
 					break;
@@ -2221,10 +2219,10 @@ static void near workWithControl(void)
 			result = ANSWER_LEFT;
 			break;
 		case MOVE:
-			dragWindow(MOVE);
+			moveWindow(MOVE);
 			break;
 		case SIZE_MOVE:
-			commandSizeMove();
+			sizeMoveCommand();
 			break;
 		default:
 			if (key < NO_MEANING && commandEnds) result = LEFT_BY_COMMAND;

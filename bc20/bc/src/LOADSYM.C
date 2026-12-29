@@ -53,7 +53,7 @@ extern unsigned errnoSegment;					/* DS:A8F4 */
 /* ---- for the hash table */
 extern unsigned _seg *hashKeys;					/* DS:A880: of each name */
 extern unsigned hashedSymbols;					/* DS:A882: how many addSymbol() has had */
-extern pool links, numbers;					/* DS:A888, A890: lists of symbols with the same name: the next one, its number */
+extern segmentPool links, numbers;					/* DS:A888, A890: lists of symbols with the same name: the next one, its number */
 
 /* ---- pagePool */
 extern unsigned headBytes, pageBytes;				/* DS:A7EC, A7EE */

@@ -362,9 +362,11 @@ runUntilStop	PROC	FAR
 	mov	ownBP, bp
 	mov	bx, DGROUP
 	mov	es, bx
+	ASSUME	ES:DGROUP
 	xor	ax, ax
 	inc	ax
 	sub	al, BYTE PTR es:programKept
+	ASSUME	ES:NOTHING
 	mov	hasSymbols, ax
 	mov	dx, ax
 	or	ax, ax

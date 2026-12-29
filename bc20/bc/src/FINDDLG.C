@@ -1,5 +1,5 @@
 /* target: ovr156 */
-/* opts: -mm -p -Y -O -Z -d -y -zRFINDDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRFINDDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* FINDDLG.C: dialogs of the Search menu */
 #include "DIALOG.H"
 #include "HELPNUMS.H"
@@ -13,7 +13,7 @@ static char enterNewLineNumberText[] = "~Enter New Line Number";
 static caption enterNewLineNumberTitle = { 3, 2, 0, enterNewLineNumberText };
 inputField enterNewLineNumberField = { { 25, 2, 8, HC_ENTER_NEW_LINE_NUMBER, hintEnterNewLineNumber },
 	0, 0, 3, 0, IF_CAPITALS, &enterNewLineNumberTitle };
-static button goToLineOk = { { 3, 4, 0, HC_OK, hintOk }, okText, pressedLineOk };
+static button goToLineOk = { { 3, 4, 0, HC_OK, hintOk }, okText, okForLine };
 static button goToLineCancel = { { 15, 4, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button goToLineHelp = { { 27, 4, 0, HC_GO_TO_LINE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control goToLineControls[] = {
@@ -56,9 +56,9 @@ static checkBox findBoxes[] = {
 	{ { 3, 5, 0, HC_CASE_SENSITIVE, hintCaseSensitive }, caseSensitiveText,
 	  &findCase, 2, 0, 1, 2, 1, 2, 1 },
 	{ { 3, 6, 0, HC_WHOLE_WORDS_ONLY, hintWholeWordsOnly }, wholeWordsOnlyText,
-	  &findWholeWords, 2, 1, 0, 0, 2, 0, 2 },
+	  &onlyWholeWord, 2, 1, 0, 0, 2, 0, 2 },
 	{ { 3, 7, 0, HC_REGULAR_EXPRESSION, hintRegularExpression }, regularExpressionText,
-	  &findRegular, 2, 1, 0, 1, 0, 1, 0 }
+	  &findRegularExpression, 2, 1, 0, 1, 0, 1, 0 }
 };
 static checkGroup findChecks = { 0, 3, findBoxes, &optionsTitle };
 static caption directionTitle = { 30, 4, 0, directionText };
@@ -66,19 +66,19 @@ static choice directionChoices[] = {
 	{ { 30, 5, 0, HC_DIRECTION, hintForward }, forwardText, 0 },
 	{ { 30, 6, 0, HC_DIRECTION, hintBackward }, backwardText, 1 }
 };
-static radioGroup directionGroup = { &findBackward, 2, 2, directionChoices, &directionTitle };
+static radioGroup directionGroup = { &findBack, 2, 2, directionChoices, &directionTitle };
 static caption scopeTitle = { 3, 9, 0, scopeText };
 static choice scopeChoices[] = {
 	{ { 3, 10, 0, HC_SCOPE, hintGlobal }, globalText, 0 },
 	{ { 3, 11, 0, HC_SCOPE, hintSelectedText }, selectedTextText, 1 }
 };
-static radioGroup scopeGroup = { &findInBlock, 2, 2, scopeChoices, &scopeTitle };
+static radioGroup scopeGroup = { &findWithinSelection, 2, 2, scopeChoices, &scopeTitle };
 static caption originTitle = { 30, 9, 0, originText };
 static choice originChoices[] = {
 	{ { 30, 10, 0, HC_ORIGIN, hintFromCursor }, fromCursorText, 0 },
 	{ { 30, 11, 0, HC_ORIGIN, hintEntireScope }, entireScopeText, 1 }
 };
-static radioGroup originGroup = { &findFromStart, 2, 2, originChoices, &originTitle };
+static radioGroup originGroup = { &searchFromBeginning, 2, 2, originChoices, &originTitle };
 static button findOk = { { 20, 13, 0, HC_OK, hintOk }, okText, pressedOk };
 static button findCancel = { { 31, 13, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button findHelp = { { 43, 13, 0, HC_FIND_HELP, hintDialogHelp }, helpText, pressHelp };
@@ -100,8 +100,8 @@ dialog findDialog = { DIALOG_SHAPE(findWindowTitle, 53, 14),
 static char replaceThisOccurrenceText[] = "Replace this occurrence?";
 static caption replaceThisOccurrenceTitle = { 4, 2, 25, replaceThisOccurrenceText };
 static button replaceAskYes = { { 4, 4, 0, HC_YES, hintYes }, yesText, pressedOk };
-static button replaceAskChangeAll = { { 16, 4, 0, HC_REPLACE_OK, hintReplaceAskChangeAll }, changeAllText, pressedAllTheRest };
-static button replaceAskNo = { { 32, 4, 0, HC_NO, hintNo }, noText, pressedReplaceNo };
+static button replaceAskChangeAll = { { 16, 4, 0, HC_REPLACE_OK, hintReplaceAskChangeAll }, changeAllText, chosenTheRest };
+static button replaceAskNo = { { 32, 4, 0, HC_NO, hintNo }, noText, skipThis };
 static button replaceAskCancel = { { 44, 4, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static control replaceAskControls[] = {
 	{ CK_TEXT, &replaceThisOccurrenceTitle },
@@ -124,11 +124,11 @@ static checkBox replaceBoxes[] = {
 	{ { 3, 7, 0, HC_CASE_SENSITIVE, hintCaseSensitive }, caseSensitiveText,
 	  &findCase, 2, 0, 1, 3, 1, 3, 1 },
 	{ { 3, 8, 0, HC_WHOLE_WORDS_ONLY, hintWholeWordsOnly }, wholeWordsOnlyText,
-	  &findWholeWords, 2, 1, 0, 0, 2, 0, 2 },
+	  &onlyWholeWord, 2, 1, 0, 0, 2, 0, 2 },
 	{ { 3, 9, 0, HC_REGULAR_EXPRESSION, hintRegularExpression }, regularExpressionText,
-	  &findRegular, 2, 1, 0, 1, 3, 1, 3 },
+	  &findRegularExpression, 2, 1, 0, 1, 3, 1, 3 },
 	{ { 3, 10, 0, HC_PROMPT_ON_REPLACE, hintPromptOnReplace }, promptOnReplaceText,
-	  &replacePrompt, 2, 1, 0, 2, 0, 2, 0 }
+	  &confirmEveryChange, 2, 1, 0, 2, 0, 2, 0 }
 };
 static checkGroup replaceChecks = { 0, 4, replaceBoxes, &replaceOptionsTitle };
 static caption replaceDirectionTitle = { 30, 6, 0, directionText };
@@ -136,21 +136,21 @@ static choice replaceDirectionChoices[] = {
 	{ { 30, 7, 0, HC_DIRECTION, hintForward }, forwardText, 0 },
 	{ { 30, 8, 0, HC_DIRECTION, hintBackward }, backwardText, 1 }
 };
-static radioGroup replaceDirectionGroup = { &findBackward, 2, 2, replaceDirectionChoices, &replaceDirectionTitle };
+static radioGroup replaceDirectionGroup = { &findBack, 2, 2, replaceDirectionChoices, &replaceDirectionTitle };
 static caption replaceScopeTitle = { 3, 12, 0, scopeText };
 static choice replaceScopeChoices[] = {
 	{ { 3, 13, 0, HC_SCOPE, hintGlobal }, globalText, 0 },
 	{ { 3, 14, 0, HC_SCOPE, hintSelectedText }, selectedTextText, 1 }
 };
-static radioGroup replaceScopeGroup = { &findInBlock, 2, 2, replaceScopeChoices, &replaceScopeTitle };
+static radioGroup replaceScopeGroup = { &findWithinSelection, 2, 2, replaceScopeChoices, &replaceScopeTitle };
 static caption replaceOriginTitle = { 30, 12, 0, originText };
 static choice replaceOriginChoices[] = {
 	{ { 30, 13, 0, HC_ORIGIN, hintFromCursor }, fromCursorText, 0 },
 	{ { 30, 14, 0, HC_ORIGIN, hintEntireScope }, entireScopeText, 1 }
 };
-static radioGroup replaceOriginGroup = { &findFromStart, 2, 2, replaceOriginChoices, &replaceOriginTitle };
-static button replaceOk = { { 3, 16, 0, HC_REPLACE_OK, hintReplaceOk }, okText, pressedReplaceOk };
-static button replaceChangeAll = { { 15, 16, 0, HC_REPLACE_OK, hintReplaceChangeAll }, changeAllText, pressedReplaceAll };
+static radioGroup replaceOriginGroup = { &searchFromBeginning, 2, 2, replaceOriginChoices, &replaceOriginTitle };
+static button replaceOk = { { 3, 16, 0, HC_REPLACE_OK, hintReplaceOk }, okText, pressedReplaceOne };
+static button replaceChangeAll = { { 15, 16, 0, HC_REPLACE_OK, hintReplaceChangeAll }, changeAllText, choseReplaceAll };
 static button replaceCancel = { { 31, 16, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button replaceHelp = { { 43, 16, 0, HC_REPLACE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control replaceControls[] = {

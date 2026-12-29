@@ -98,8 +98,17 @@ struct HeapOutputPmView {
     unsigned char preceding_observed_fields[0x12];
     unsigned int far *output;
 };
+/* words of the program's data segment, reached through ES, so BCC wants numbers: the aliases of the LDT and of
+   the descriptor shadow table */
+#ifdef BCX
+#define LDT_ALIAS 0x2CDE
+#define SHADOW_ALIAS 0x2CE2
+#else
+#define LDT_ALIAS 0x714
+#define SHADOW_ALIAS 0x718
+#endif
 extern unsigned int near DESCRIPTOR_SHADOW_ALIAS;   /* program DS:0718h: descriptor shadow table
-                                                       (0714h is the LDT alias, read through ES) */
+                                                       (LDT_ALIAS is read through ES) */
 
 /* Under -B (TASM) BCC counts about 6 bytes per asm statement when it picks short or long
    jumps; the mode & 4 body is written as asm (a descriptor fill, in the run-time's style) so
@@ -121,13 +130,13 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
     }
     if(mode&2) {
         _ES=ACTIVE_HEAP.program_segment;
-        _ES=*(unsigned int far *)MK_FP(_ES,0x714);
+        _ES=*(unsigned int far *)MK_FP(_ES,LDT_ALIAS);
         *(unsigned char far *)MK_FP(_ES,(selector&0xFFF8)+5)&=0x7F;
         if(!(node->flags&0x400)) handle=(selector-0x1007)>>3;
     } else if(mode&4) {
         handle=selector;
         asm mov es,word ptr DGROUP:ACTIVE_HEAP.program_segment;
-        asm mov es,word ptr es:[714h];
+        asm mov es,word ptr es:[LDT_ALIAS];
         asm mov bx,word ptr selector;
         asm and bx,0FFF8h;
         asm or byte ptr es:[bx+5],80h;
@@ -151,7 +160,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
     }
     *((struct HeapOutputPmView near *)node)->output=handle;
     _ES=ACTIVE_HEAP.program_segment;
-    _ES=*(unsigned int far *)MK_FP(_ES,0x718);
+    _ES=*(unsigned int far *)MK_FP(_ES,SHADOW_ALIAS);
     _BX=selector;
     _BX&=0xFFF8;
     _AL=ACTIVE_HEAP.bank_number;

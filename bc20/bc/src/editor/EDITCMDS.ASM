@@ -10,9 +10,9 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	extrn	editData:dword
-_BSS	ends
+_DATA	ends
 
 	extrn	EK_END_UNDO_GROUP:far, EK_INSERT_LITERAL:far, EK_LOAD_EDIT:far, EK_TYPE_CHAR:far
 	extrn	MCMD_BACKSPACE_DELETE:far, MCMD_BLOCK_WRITE:far, MCMD_BOTTOM_OF_SCREEN:far

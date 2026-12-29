@@ -6,6 +6,8 @@
 #define DIALOG_H
 #include "IDEWIN.H"
 #include "SCREEN.H"
+#include "SCRCOLRS.H"
+#include "IDETEXT.H"		/* okText, cancelText, helpText */
 
 /* what each control begins with */
 typedef struct {
@@ -139,7 +141,6 @@ typedef struct {
 	{ dialogColours, 0, -1, 0, width, height, { column, row, 0, 0 }, flags, 7, 7, WRITE_CUT, 0 }
 #define NUMBERED_SHAPE(title, number, width, height)	/* it has a page of its own in the help file */ \
 	{ dialogColours, title, number, 0, width, height, { CENTRED, CENTRED, CENTRED, CENTRED }, WF_DIALOG, 5, 5, WRITE_CUT, 0 }
-extern char dialogColours[];		/* DS:14AC: the program fills the table */
 /* places in dialogColours. Of two for a text, the second is for the letter that selects the control */
 #define DC_TEXT		0x03
 #define DC_BORDER	0x07
@@ -148,7 +149,10 @@ extern char dialogColours[];		/* DS:14AC: the program fills the table */
 #define DC_CHECK	0x13
 #define DC_CHECK_ACTIVE	0x15
 #define DC_GREY		0x17		/* what cannot be reached */
-#define DC_INFORMATION	0x18
+#define DC_INFORMATION	0x18		/* the frame of this kind of dialog, and of messages; the next three too */
+#define DC_NOTICE	0x19
+#define DC_WARNING	0x1A
+#define DC_ERROR	0x1B
 #define DC_BUTTON_ACTIVE 0x1C
 #define DC_BUTTON_MARKED 0x1E
 #define DC_BUTTON	0x20
@@ -327,8 +331,5 @@ extern int currentIndex;		/* DS:9278: number of the control that gets the keys *
 extern int isHistoryOpen;		/* DS:926C: the list of former inputs is open, over its field */
 extern struct window near *pageOwner(void);		/* the window of the current page */
 
-extern char okText[];			/* DS:0C24: "   O~K   " */
-extern char cancelText[];		/* DS:0C12: " Cancel " */
-extern char helpText[];			/* DS:0C1B: "  Help  " */
 
 #endif

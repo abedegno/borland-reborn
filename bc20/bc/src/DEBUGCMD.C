@@ -34,19 +34,18 @@
 #include "INSPITEM.H"
 #include "BREAKS.H"
 #include "DEBUGGER.H"
+#include "EDBUFFER.H"
 
 extern void DOS_CALL(void);			/* 02C3:0008: INT 21h with the registers as they are */
 extern void interrupt (far *RTL_GETVECT(int))();
 extern void RTL_SETVECT(int, void interrupt (far *)());
 extern void afterHeap(void);
-extern int IN_EDITOR(char far *name);		/* 1205:0076 */
 extern void unsignedText(unsigned number, char far *to);
 extern char fileFromSwitch[];			/* DS:00C0: /n */
 
 extern int numberOfCalls(void);			/* 1304:0000 */
 extern char far *describeCall(int number);	/* 1304:003C */
 extern sourceLine callLine(int number);		/* 1304:02AC */
-extern char dottedExtension[];			/* DS:220E: .CPP, or what the user has chosen */
 extern void afterDebugger(void);		/* 0596:44B1: does nothing */
 extern void dropKeys(void);		/* 04EF:0134 */
 
@@ -139,8 +138,8 @@ int showLineOfFile(sourceLine at)
 		return NO_LINE;
 	STRING_COPY(name, getFileName(at.file));
 	while (name[0]) {
-		if (fileExists(name) || IN_EDITOR(name)) {
-			openAtLine(name, at.line);
+		if (fileExists(name) || inEditor(name)) {
+			goToPlace(name, at.line);
 			if (tried) {
 				fullPath(name, name);
 				setFileName(at.file, name);
@@ -165,10 +164,10 @@ int showLineOfFile(sourceLine at)
 			}
 		}
 	}
-	if (result != NO_LINE && (editor = editorOnTop()) != 0) {
+	if (result != NO_LINE && (editor = findTopmost()) != 0) {
 		CallEditor(editor, ED_GOTO_OLD_LINE, at.line);
 		CallEditor(editor, ED_CENTER_FIX_SCREEN_POS);
-		showCursorLine(editor);
+		refreshEditor(editor);
 	}
 	return result;
 }
@@ -264,9 +263,9 @@ static int near evaluate(int onlyLook)
 	hasValid = 0;
 	if (evalExpression[0]) {
 		if (!wasEvaluated) {
-			if (EDITED_WINDOW && editorOnTop() == EDITED_WINDOW) {
+			if (EDITED_WINDOW && findTopmost() == EDITED_WINDOW) {
 				/* the names are looked up from the place of the cursor on */
-				if ((file = lookUpFile(WINDOW_FILE_NAME(EDITED_WINDOW), EDITOR_RECORD(EDITED_WINDOW)->cursor.line)) != 0) {
+				if ((file = lookUpFile(whichFile(EDITED_WINDOW), EDITOR_RECORD(EDITED_WINDOW)->cursor.line)) != 0) {
 					from.line.file = file;
 					from.line.line = EDITOR_RECORD(EDITED_WINDOW)->cursor.line;
 					from.column = EDITOR_RECORD(EDITED_WINDOW)->cursor.column;
@@ -366,11 +365,11 @@ int evaluateCommand(void)
 void endDebuggedProgram(void)
 {
 	if (DEBUG_PROGRAM_STATE == PROGRAM_LOADED) {
-		removeStopBar();
+		clearRunBar();
 		repairStandardHandles();
 		clearAllAddresses();
 		endProgram();
-		redrawEditor(editorOnTop());
+		updateScreen(findTopmost());
 		redrawInspectors();
 		redrawWatches();
 	}
@@ -392,8 +391,8 @@ int announceTheStop(sourceLine stop)
 		stop = stoppedHere;
 	} else {
 		if (stoppedHere.file != stop.file) {
-			removeStopBar();
-			redrawEditor(editorOnTop());
+			clearRunBar();
+			updateScreen(findTopmost());
 		}
 		stoppedHere = stop;
 	}
@@ -424,11 +423,11 @@ int announceTheStop(sourceLine stop)
 	shown = showLineOfFile(stoppedHere);
 	if (shown == NO_LINE)
 		stoppedHere.file = 0;
-	else if (editorOnTop())
-		showStopBar();
+	else if (findTopmost())
+		markExecutionLine();
 	if (stop.file == 0 || stop.file < 0 && stop.line <= 0) {
 		restoreDebugger();
-		askForChangedFiles();
+		checkNewerFiles();
 	}
 	return DONE;
 }

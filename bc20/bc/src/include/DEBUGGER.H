@@ -52,12 +52,8 @@ extern void closeOldInspectors(void);		/* 123E:260F */
 extern void redrawRegisters(void);		/* 129E:04AA */
 
 /* ---- the bar on the line where the program stands (ovr153, ovr151) */
-extern int openAtLine(char far *name, int line);	/* 120A:07B5 */
-extern void showStopBar(void);			/* 120A:09D1 */
-extern void removeStopBar(void);		/* 120A:0A9D */
-extern void askForChangedFiles(void);		/* 120A:1174: files that the program has written */
-extern void showCursorLine(windowHandle editor);	/* 11F4:2947 (inferred) */
-extern void redrawEditor(windowHandle editor);		/* 11F4:2982 (inferred) */
-extern void paintEditor(windowHandle editor);		/* 11F4:2A2A */
+extern void refreshEditor(windowHandle editor);	/* 11F4:2947 (inferred) */
+extern void updateScreen(windowHandle editor);		/* 11F4:2982 (inferred) */
+extern void paintBehind(windowHandle editor);		/* 11F4:2A2A */
 
 #endif

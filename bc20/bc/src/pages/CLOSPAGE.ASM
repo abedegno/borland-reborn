@@ -1,13 +1,13 @@
 ; /* target: ovr337 */
-; /* place: PAGES_TEXT ovr337:0000 */
+; /* place: PAGEPILE_TEXT ovr337:0000 */
 ; /* opts: /mu */
 ; CLOSPAGE.ASM: void closePage(void): the page in use disappears with its shadow, its block and its record are free
 ; again.  Then the page that has the cursor is in use.
 	include	PAGES.INC
 	extrn	closeBothShadows:far, moveBlock:far, exchangeAndHide:far, freeHandle:far, freeRecord:far
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEPILE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEPILE_TEXT, ds:DGROUP
 	public	closePage
 
 closePage	proc	far
@@ -83,5 +83,5 @@ closePage	proc	far
 	ret
 closePage	endp
 
-PAGES_TEXT	ends
+PAGEPILE_TEXT	ends
 	end

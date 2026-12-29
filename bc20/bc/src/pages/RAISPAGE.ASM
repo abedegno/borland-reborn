@@ -1,5 +1,5 @@
 ; /* target: ovr337 */
-; /* place: PAGES_TEXT ovr337:00A8 */
+; /* place: PAGEPILE_TEXT ovr337:00A8 */
 ; /* opts: /mu */
 ; RAISPAGE.ASM: void raisePage(char draw): puts the page in use over all others.  Where it was covered, its text now comes
 ; to the screen, or with draw 0 only the blocks change and somebody has to write there.
@@ -16,8 +16,8 @@ right	equ	<byte ptr [bp-0a2h]>
 line	equ	<byte ptr [bp-0a3h]>
 left	equ	<byte ptr [bp-0a4h]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEPILE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEPILE_TEXT, ds:DGROUP
 	public	raisePage
 
 raisePage	proc	far
@@ -142,5 +142,5 @@ exchangePieces	proc	near
 	ret	2
 exchangePieces	endp
 
-PAGES_TEXT	ends
+PAGEPILE_TEXT	ends
 	end

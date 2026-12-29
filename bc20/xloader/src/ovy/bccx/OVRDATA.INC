@@ -7,10 +7,22 @@
 ; from bcc's 2Ah on everything sits 90h bytes higher (bcc 33h is BCCX 0C3h, bcc 120h is
 ; BCCX 1B0h).
 ;
+; With /dBCX this is the same manager in BCX.OVY, the protected-mode IDE: more segments, a longer segment
+; table and other places in DGROUP.
+;
 ; The selectors are numbers: the tool that bound the image into the YO format left no
 ; relocations, so they cannot be written as "seg name".
 
 ; ---- selectors (bccx_ovy.py's descriptor table) ----
+ifdef BCX
+RESIDENT_CODE_SEL	equ	02DFh
+OVRGROUP_SEL		equ	0717h
+OVR_LIST_SEL		equ	0727h
+VDISK_HEADER_SEL	equ	0757h
+SEGTABLE_SEL		equ	0767h
+DGROUP_SEL		equ	1827h
+SEGTABLE_OVR_NAME	equ	0C38h
+else
 RESIDENT_CODE_SEL	equ	003Fh	; the resident code (F00940..), image base 0940h
 OVRGROUP_SEL		equ	0317h	; __OVRGROUP's data (bcc's BCC_SEG_46)
 OVR_LIST_SEL		equ	0327h	; bcc's BCC_SEG_47: its OVH_NEXT word heads the list
@@ -21,6 +33,7 @@ SEGTABLE_SEL		equ	0377h	; __SEGTABLE__: the selector of each segment, 8 bytes
 DGROUP_SEL		equ	0B87h	; the program's data segment (DGROUP)
 SEGTABLE_OVR_NAME	equ	05E0h	; SEGTABLE_SEL:05E0h, the overlay file name __OVRINIT
 					; uses when it is given none (bcc: __SEGTABLE__:5E0h)
+endif
 
 ; ---- the fake VDISK header (VDISK_HEADER_SEL, __OVRGROUP:1F0h in M01_08) ----
 VDISK_MEMORY_END	equ	002Ch	; 3 bytes: the end of the memory claimed
@@ -90,7 +103,11 @@ OVR_STUB_LIMIT		equ	01C6h	; word: the selector past the last one
 OVR_FILE_HANDLE		equ	01C8h	; word: the open overlay file, 0 when it is closed
 OVR_CURRENT_HEADER	equ	01CCh	; word: the header OVR_READ_AT_OFFSET reads for
 OVR_SEGMENT_TABLE	equ	0240h	; TLINK's segment table, SEGTAB_SIZE bytes per segment
+ifdef BCX
+OVR_SEGMENT_TABLE_END	equ	0E78h
+else
 OVR_SEGMENT_TABLE_END	equ	0820h
+endif
 
 ; ---- an entry of OVR_SEGMENT_TABLE ----
 SEGTAB_SELECTOR		equ	0	; word: the segment's selector (an overlay's: its code)
@@ -124,8 +141,17 @@ OVH_ENTRY_SIZE		equ	5
 
 ; ---- the program's data segment (DGROUP_SEL), BCCX's offsets ----
 ENVIRONMENT_SEG		equ	0014h	; word: the environment's selector
+ifdef BCX
+HEAP_DEFAULT_OWNER_TAG	equ	2C96h
+HEAP_STATUS		equ	2C98h	; word: the last error of the heap
+PM_TEMP_SEL_A		equ	2CD8h
+OVERLAY_DATA_SIZE	equ	2CE8h
+PM_SEL_LIMIT		equ	0AB94h
+PM_SEL_FIRST		equ	0AB98h
+else
 HEAP_DEFAULT_OWNER_TAG	equ	06CCh	; byte
 PM_TEMP_SEL_A		equ	070Eh	; word: a scratch selector, based where needed
 OVERLAY_DATA_SIZE	equ	071Eh	; dword: the overlay data size, from the FBOV header
 PM_SEL_LIMIT		equ	60BEh	; word: the selector past the heap's selectors
 PM_SEL_FIRST		equ	60C2h	; word: the first of the heap's selectors
+endif

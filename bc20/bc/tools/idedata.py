@@ -2,7 +2,7 @@
 
     ../../.venv/bin/python tools/idedata.py [--home MIRROR] [-u] [--control] FILE.C ...
 
-The switches `-zRXXX_TEXT -zAOVRCODE -zTOVRCODE -zS` put a source's initialised data into the segment of its (empty) code. Such a file is equal when
+The switches `-zRXXX_TEXT -zA@OVYDATA -zT@OVYDATA -zS` put a source's initialised data into the segment of its (empty) code. Such a file is equal when
 every byte of the segment is the original's; when its pointers stand at the same offsets as the original's relocations, and each leads to the same
 address; when the names that it uses or gives have one address, also in ide-symbols.tsv and symbols.tsv; and when it has nothing in other segments.
 A name that the tables do not know is `new`; it is only accepted once -u or idenames.py has put it there: until then the line says so.
@@ -24,7 +24,7 @@ def compare(o, im, seg, code, relocs, table):
     if len(full) != 1:
         return ['data in %s; there must be one segment' % ', '.join(o['segs'][i][0] if i < len(o['segs']) else 'a virtual one' for i in full)], {}
     n = full[0]; data = bytes(o['data'][n]); name, cls, _ = o['segs'][n]
-    if cls != 'OVRCODE' or not name.endswith('_TEXT'):
+    if cls != '@OVYDATA' or not name.endswith('_TEXT'):
         out.append('the data is in %s, class %s' % (name, cls))
     if any(n in g[1] for g in o['groups'][1:] if g):
         out.append('the segment is in a group')

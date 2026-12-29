@@ -274,8 +274,8 @@ void copyUserScreen(int where)
 			tellMemoryShort();
 			return;
 		}
-		outputText = 0;
-		appendOutputList(&outputText, &block, 0);
+		movedBlockText = 0;
+		appendOutputList(&movedBlockText, &block, 0);
 	}
 	at = userScreen.pageStart;
 	columns = userScreen.columns;
@@ -293,7 +293,7 @@ void copyUserScreen(int where)
 		} else takeCharacters(ADDRESS(userScreen.segment, at), text, size);
 		if (where == TO_EDITOR) {
 			STRING_COPY(handleAddress(block), text);
-			appendOutputList(&outputText, &block, columns + 1);
+			appendOutputList(&movedBlockText, &block, columns + 1);
 		} else if (where == TO_PRINTER) {
 			writeFile(PRINTER, text, columns + 1);
 			writeFile(PRINTER, "\r", 1);
@@ -301,7 +301,7 @@ void copyUserScreen(int where)
 		at += size;
 	}
 	if (where == TO_EDITOR) {
-		insertOutput(0);
+		appendOutput(0);
 		FREE_HANDLE_BLOCK(&block);
 	}
 }

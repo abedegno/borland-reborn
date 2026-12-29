@@ -31,9 +31,11 @@
 #include "NOTICE.H"
 #include "SHORTNAM.H"
 #include "TEXTS.H"
+#include "IDETEXT.H"
 #include "PROJDATE.H"
 #include "PROJECT.H"
 #include "SAVEDWIN.H"
+#include "EDBUFFER.H"
 
 #define FREE		0xFFFF
 #define FIRST_SIZE	1024		/* bytes of a new pool */
@@ -81,8 +83,6 @@ struct comment {
 #define ITEM(n)	(((struct projectItem far *)handleAddress(projectItems))[n])
 #define WINDOW	((struct editorWindow far *)window)
 
-extern char objectExtension[], definitionExtension[];		/* DS:0CD5 0CF3 */
-extern char resourceExtension[], compiledResourceExtension[];	/* DS:0CF8 0CFC: ".RC", ".RES" */
 extern long timeNow(void);					/* 118C:0103: as DOS has it for a file */
 extern void objectNameOf(char *to, char *name);			/* 0074:0190 */
 extern void resourceNameOf(char *to, char *name);		/* 0074:01B6 */
@@ -805,7 +805,7 @@ void saveWindow(windowHandle window)
 	struct windowState state;
 	int item;
 
-	if ((item = seekItem(WINDOW_FILE_NAME(window), 0L)) == -1) return;
+	if ((item = seekItem(whichFile(window), 0L)) == -1) return;
 	place = ITEM(item).places[ITEM_WINDOW];
 	if (place == 0) {
 		new = putIntoData(&itemWindows, &state, sizeof(struct windowState));
@@ -847,7 +847,7 @@ void showKeptState(windowHandle window)
 {
 	int item;
 
-	if ((item = seekItem(WINDOW_FILE_NAME(window), 0L)) != -1 && ITEM(item).places[ITEM_WINDOW] != 0) {
+	if ((item = seekItem(whichFile(window), 0L)) != -1 && ITEM(item).places[ITEM_WINDOW] != 0) {
 		int offset = offsetInPool(itemWindows, ITEM(item).places[ITEM_WINDOW]);
 		applyToWindow(window, ADDRESS(itemWindows, (unsigned)offset));
 	}
@@ -869,7 +869,7 @@ void beginItemList(void)
 	currentItem = NOT_BEGUN;
 	dropTimesOfFiles();
 	if (findNextItem(&currentItem) == -1) {
-		if (*WINDOW_FILE_NAME(editorOnTop()) != 0) currentItem = EDITED_FILE;
+		if (*whichFile(findTopmost()) != 0) currentItem = EDITED_FILE;
 		else currentItem = NO_CURRENT_ITEM;
 	}
 	else currentItem = NOT_BEGUN;
@@ -880,7 +880,7 @@ int nextItemToMake(register char *name)
 	newDependencies = 0;
 	if (currentItem == NO_CURRENT_ITEM) return 0;
 	if (currentItem == EDITED_FILE) {
-		STRING_COPY(name, WINDOW_FILE_NAME(editorOnTop()));
+		STRING_COPY(name, whichFile(findTopmost()));
 		currentItem = NO_CURRENT_ITEM;
 		return 1;
 	}
@@ -908,7 +908,7 @@ void stopMaking(void)
 void getCurrentFileName(register char *name)
 {
 	if (currentItem == NO_CURRENT_ITEM) *name = 0;
-	else if (currentItem == EDITED_FILE) STRING_COPY(name, WINDOW_FILE_NAME(editorOnTop()));
+	else if (currentItem == EDITED_FILE) STRING_COPY(name, whichFile(findTopmost()));
 	else {
 		ITEM(currentItem).unknown = 0;
 		STRING_COPY(name, ITEM(currentItem).name);

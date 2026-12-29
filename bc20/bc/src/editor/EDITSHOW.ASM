@@ -11,13 +11,13 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	extrn	editData:dword
 	extrn	editorWindow:dword
-_BSS	ends
+_DATA	ends
 
 	extrn	CURRENTPAGE:far, DRAWLINE:far, EK_ERROR:far, EK_LOAD_EDIT:far
-	extrn	EK_LOAD_SEGMENT:far, HANDLEADDRESS:far, KEYWAITING:far, PLACEEDITCURSOR:far
+	extrn	EK_LOAD_SEGMENT:far, HANDLEADDRESS:far, KEYISWAITING:far, PLACEEDITCURSOR:far
 	extrn	STARTLINEDRAWING:far, STOPLINEDRAWING:far, USEPAGE:far
 
 ; variables on the stack, set up by the far procedures and used by all
@@ -522,7 +522,7 @@ PaintWindow	proc	near
 	je	@@noKey
 	push	ss
 	pop	ds
-	call	KEYWAITING
+	call	KEYISWAITING
 	call	EK_LOAD_EDIT
 	test	ax, ax
 	je	@@noKey

@@ -172,7 +172,9 @@ firstPiece	proc	far
 	mov	cx, MAX_COLUMNS/2
 	cld
 	rep	stosw
+	assume	es:DGROUP
 	mov	bx, es:topPage		; from the highest page down, so that the lowest one over the page is the last to write its number
+	assume	es:nothing
 	jmp	short @@enough
 @@page:
 	cmp	[bx].state, SHOWN

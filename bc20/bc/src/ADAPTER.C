@@ -21,10 +21,10 @@
 #define EGA_NOT_ACTIVE	8		/* and there, too */
 #define COMPAQ_VIDEO	0x40		/* realMode: a mode that is set over other ports */
 
-/* the 6845's registers 0 to 15 for the graphics of a Hercules. Only the first 12 are written */
-char herculesTiming[16] = {
+/* the 6845's registers 0 to 11 for the graphics of a Hercules */
+char herculesTiming[12] = {
 	0x35, 0x2D, 0x2E, 0x07, 0x5B, 0x02, 0x57, 0x57,
-	0x02, 0x03, 0, 0, 1, 0, 0, 0
+	0x02, 0x03, 0, 0
 };
 
 /* the screen of an MDA or CGA goes dark, and comes back. Both keep the registers */

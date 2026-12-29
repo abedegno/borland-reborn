@@ -16,20 +16,19 @@
 #include "PROJECT.H"
 #include "INSPECT.H"
 #include "SAVEDWIN.H"
+#include "EDBUFFER.H"
 
 #define EDITORS_KEPT	15		/* so many records of closed files, at most */
 #define LINES_AROUND	3		/* rows of the screen that are not for windows: the menus, the last line and one more */
 #define NAME_SIZE	80
 
-extern int openEditor(char *name, int newWindow);	/* 1219:0760 */
-extern void redrawCursor(windowHandle window);		/* 11F4:2996 */
+extern void paintEditor(windowHandle window);		/* 11F4:2996 */
 extern int helpPlace(char far **at, int *size);		/* 12D8:0438: what the help window needs to show the same again; 0 is nothing */
-extern void openHelpAt(char far *at, int size);		/* 12D8:04A5 */
+extern void reopenHelp(char far *at, int size);		/* 12D8:04A5 */
 extern void copyStateOfWindow(windowHandle window, struct windowState far *to);	/* 1281:19F2 */
 extern void saveWindow(windowHandle window);		/* 1281:1B18: the state into the project's item for the file */
 
-extern int textFlags;				/* DS:21B6: flags for the next editor window (inferred) */
-extern int closingAll;				/* DS:95A2: not 0 while 0C25 closes all windows */
+extern unsigned textFlags;				/* DS:21B6: flags for the next editor window (inferred) */
 
 
 static struct saved far *newRecord(int size)
@@ -132,15 +131,15 @@ void keepWindow(register struct window near *w)
 	if (keepNothing) return;
 	if ((kind = ((unsigned)OF(w, kind) - (unsigned)windowKinds) / sizeof(struct windowKind)) < 0 || kind > WINDOW_KINDS) return;
 	state = SAVED_FILE;
-	name = WINDOW_FILE_NAME(OF(w, editor));
+	name = whichFile(OF(w, editor));
 	nameSize = STRING_LENGTH(name) + 1;
 	if (OF(w, editor)) {
 		size = sizeof(struct saved) + sizeof(struct windowState);
-		/* the segment is the same in all of them, editorStates */
-		if (transferEditor && (unsigned)OF(w, editor) == (unsigned)transferEditor || (unsigned)OF(w, editor) == (unsigned)clipboardEditor || (unsigned)OF(w, editor) == (unsigned)notesEditor) {
-			if (OF(w, editor) == transferEditor) state = SAVED_OUTPUT;
+		/* the segment is the same in all of them, editRecords */
+		if (programOutputWindow && (unsigned)OF(w, editor) == (unsigned)programOutputWindow || (unsigned)OF(w, editor) == (unsigned)clipboardEditor || (unsigned)OF(w, editor) == (unsigned)projectNotes) {
+			if (OF(w, editor) == programOutputWindow) state = SAVED_OUTPUT;
 			else if (OF(w, editor) == clipboardEditor) state = SAVED_CLIPBOARD;
-			else if (OF(w, editor) == notesEditor) state = SAVED_NOTES;
+			else if (OF(w, editor) == projectNotes) state = SAVED_NOTES;
 			forgetRecord(getRecord(1, EDITOR_WINDOW, state));
 		} else {
 			size += nameSize;
@@ -230,10 +229,10 @@ void reopenNext(struct saved far *p, char *name)
 			STRING_COPY(name, (char far *)r);
 			openEditor(name, 1);
 			keptState = 0;
-			redrawCursor(EDITED_WINDOW);
+			paintEditor(EDITED_WINDOW);
 		} else if (r->state == SAVED_CLIPBOARD) {
 			keptState = ADDRESS(FP_SEG(p), (unsigned)(p + 1));
-			commandShowClipboard();
+			clipboardWindowCommand();
 			keptState = 0;
 		} else if (r->state == SAVED_NOTES) {
 			keptState = ADDRESS(FP_SEG(p), (unsigned)(r + 1));
@@ -259,10 +258,10 @@ void reopenNext(struct saved far *p, char *name)
 					from = (char far *)farAddress(p) + sizeof(struct saved) + sizeof(struct inspector);
 					RTL_MEMMOVE(handleAddress(value), from, valueSize);
 				}
-				inspectorsQuiet++;
+				quietInspectors++;
 				windowKinds[INSPECTOR_WINDOW].height = inspectorHeight(((struct inspector far *)handleAddress(inspector))->kind);
 				makeNewWindow(kind);
-				inspectorsQuiet--;
+				quietInspectors--;
 				OF(activeWindow, inspector) = inspector;
 				((struct inspector far *)handleAddress(inspector))->page = PAGE_OF(activeWindow);
 				((struct inspector far *)handleAddress(inspector))->value = value;
@@ -279,7 +278,7 @@ void reopenNext(struct saved far *p, char *name)
 		}
 	} else {
 		makeNewWindow(kind);
-		if (kind == HELP_WINDOW) openHelpAt((char far *)(p + 1), ((struct saved far *)farAddress(p))->size - sizeof(struct saved));
+		if (kind == HELP_WINDOW) reopenHelp((char far *)(p + 1), ((struct saved far *)farAddress(p))->size - sizeof(struct saved));
 	}
 	reopening = 0;
 }

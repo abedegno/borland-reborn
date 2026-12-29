@@ -180,6 +180,10 @@
 #define HC_EVALUATE_HELP                242
 #define HC_CALL_STACK_LIST              245
 #define HC_CALL_STACK_HELP              246
+#define HC_WATCH_EXPRESSION             249
+#define HC_WATCH_NEW_EXPRESSION         250
+#define HC_WATCH_HELP                   251
+#define HC_EDIT_WATCH_HELP              252
 #define HC_BREAKPOINT_LIST              255
 #define HC_BREAKPOINTS_EDIT             256
 #define HC_BREAKPOINTS_DELETE           257

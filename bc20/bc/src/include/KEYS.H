@@ -37,6 +37,15 @@ extern void collectKeys(void);		/* 04EF:00F9: takes the next key that was typed 
 extern void collectAll(void);		/* 04EF:011C: all of them */
 extern void dropKeys(void);		/* 04EF:0134: forgets what was typed and not collected yet */
 
+/* ---- KEYTABLE.C */
+struct keyMeaning {
+	unsigned key;		/* with 0 in the high byte: any key with this character. 0 ends the table */
+	int meaning;		/* one of the numbers below, SK_ (STATLINE.H) or an order (MAINLOOP.H) */
+};
+#define NO_MEANING	(-1)		/* the key is a character */
+extern struct keyMeaning *keyMap;	/* DS:255E */
+extern char altLetters[];		/* DS:2560 */
+
 /* ---- KEYMAP.C (02D0) */
 extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the menus, or one of the following */
 #define LINE_UP		0x13
@@ -49,8 +58,14 @@ extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the me
 #define MARK_DOWN	0x18
 #define MARK_LEFT	0x19
 #define MARK_RIGHT	0x1A
+#define MARK_LEFT_END	0x23		/* Shift and Home, End, PgUp, PgDn */
+#define MARK_RIGHT_END	0x25
+#define MARK_PAGE_UP	0x27
+#define MARK_PAGE_DOWN	0x29
 #define WORD_LEFT	0x1B		/* Ctrl+Left */
 #define WORD_RIGHT	0x1C		/* Ctrl+Right */
+#define INSERT_KEY	0x1F
+#define DELETE_KEY	0x20
 #define BACKSPACE	0x21
 #define LEFT_END	0x22
 #define RIGHT_END	0x24
@@ -63,6 +78,8 @@ extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the me
 #define SCREEN_TOP	0x35
 #define SCREEN_BOTTOM	0x36
 #define CTRL_Y		0x3B
+#define CTRL_N		0x3C
+#define ALT_I		0x3D
 #define TAB_KEY		0x3E
 #define BACK_TAB	0x3F		/* Shift+Tab */
 #define NUM_LOCK	0x2E		/* the keys themselves; they come without being typed */
@@ -77,6 +94,8 @@ extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the me
 #define MOUSE_DOWN	0x43
 #define MOUSE_UP	0x44
 #define MOUSE_TWICE	0x45
+#define RIGHT_UP	0x47		/* right button; rightButtonDoes says what its press means */
+#define ALT_M		0x4D
 #define DOWN_BAR_DRAGGED 0x49		/* lastKey->at has the part in ten thousandths */
 #define ACROSS_BAR_DRAGGED 0x4A
 #define PRESSED_OUTSIDE	(-81)		/* the command of a click that is not in the window */

@@ -1,5 +1,5 @@
 ; /* target: ovr339 */
-; /* place: PAGES_TEXT ovr339:001F */
+; /* place: PAGEINIT_TEXT ovr339:001F */
 ; /* opts: /mu */
 ; RETRACE.ASM: against the snow of a CGA the screen library writes only during a retrace, which is slow
 ;
@@ -11,8 +11,8 @@
 AS_NEEDED	equ	2
 how	equ	<byte ptr [bp+6]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEINIT_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEINIT_TEXT, ds:DGROUP
 	public	waitForRetrace, retraceNow
 
 waitForRetrace	proc	far
@@ -45,5 +45,5 @@ retraceNow	proc	far
 	ret
 retraceNow	endp
 
-PAGES_TEXT	ends
+PAGEINIT_TEXT	ends
 	end

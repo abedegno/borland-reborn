@@ -1,5 +1,5 @@
 /* target: ovr144 */
-/* opts: -mm -p -Y -O -Z -d -y -zREVALDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zREVALDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* EVALDLG.C: dialogs of the debugger: evaluate, inspect, watch, call stack */
 #include "DIALOG.H"
 #include "HELPNUMS.H"

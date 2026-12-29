@@ -426,6 +426,21 @@ Seen running, unless marked.
 - TDCONVRT gives a label inside a function its place in the input file as its address.
 - TFREMOTE keeps a program's 32-bit registers on a 386 but not on a 486 (read in the code only).
 
+## The graphics drivers
+
+Seen running ([bgi/tools/padtest.py](bgi/tools/padtest.py)), unless marked.
+
+- IBM8514: INSTALL does not report that IBM's adapter interface is missing, and `graphresult` gives 0. Lines and bars then do
+  nothing, but `fillpoly` makes a far call to the address in interrupt 0's vector (`fillGiven` in
+  [IBM8514.ASM](bgi/src/IBM8514.ASM)).
+- IBM8514 draws default characters larger than 8 x 8 pixels over the right and lower edge of the screen.
+- IBM8514 asks the adapter interface for one column and one row less than the image has. Pixels are lost if the interface takes the
+  numbers as counts, which is not known.
+- CGA, ATT, HERC and EGAVGA: a user's font for the characters 80h to FFh is not found if it lies at offset 0 of its segment.
+- PC3270 does not clip default characters at the left and upper side of the viewport.
+- EGAVGA: after the call that prepares the card for many pixels, one getPixel undoes the preparation but not its flag, and the next
+  putPixel writes black. The library never uses that call.
+
 ## BCINST
 
 All read in the code, not run, but for the last one.

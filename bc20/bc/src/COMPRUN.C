@@ -21,6 +21,7 @@
 #include "IDETEXT.H"
 #include "VECTORS.H"
 #include "SHORTNAM.H"
+#include "EDBUFFER.H"
 
 extern unsigned CURRENT_FILE_NAME, DIAGNOSTIC_COUNT;
 extern long HEAP_RESERVE_BYTES;
@@ -30,7 +31,6 @@ extern long HEAP_RESERVE_BYTES;
 extern void USER_BREAK(void);
 extern void breakLink(void);			/* 157A:B41E */
 extern long ROOM_LEFT(void);
-extern int IN_EDITOR(char far *name);
 extern void unsignedText(unsigned number, char far *to);	/* 0C06:00B6 */
 extern void unsignedLongText(unsigned long number, char far *to);	/* 0C06:0080 */
 
@@ -98,7 +98,7 @@ void updateStatusWindow(int pass, int withMessages)
 			if (CURRENT_FILE_NAME) {
 				if (!*CURRENT_FILE_POOL) return;
 				STRING_COPY(path, ADDRESS(*CURRENT_FILE_POOL, CURRENT_FILE_NAME));
-				if (IN_EDITOR(path)) {
+				if (inEditor(path)) {
 					splitPath(path, 0, 0, pathName, pathSuffix);
 					joinText(joinText(copyText(text, fromEditor), pathName), pathSuffix);
 				} else shortPath(path, text, FILE_WIDTH);

@@ -1,5 +1,5 @@
 ; /* target: ovr356 */
-; /* place: PAGES_TEXT ovr356:0000 */
+; /* place: PAGEEDGE_TEXT ovr356:0000 */
 ; /* place: _DATA DS:866E */
 ; /* opts: /mu */
 ; PAGEEDGE.ASM: void movePageEdge(char edge, char amount): moves one edge of the page in use, outwards when amount is positive and
@@ -48,8 +48,8 @@ lineCells	equ	<[bp-0b8h]>
 newColumn	equ	<[bp-11ch]>
 screenColumn	equ	<[bp-180h]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEEDGE_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEEDGE_TEXT, ds:DGROUP
 	public	movePageEdge, growTopEdge, growBottomSide, extendLeftEdge, growRightEdge, trimTopEdge, reduceBottomEdge
 	public	trimLeftEdge, reduceRightEdge
 
@@ -929,5 +929,5 @@ waitForRetrace	proc	near
 	ret
 waitForRetrace	endp
 
-PAGES_TEXT	ends
+PAGEEDGE_TEXT	ends
 	end

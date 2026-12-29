@@ -109,6 +109,13 @@ typedef struct {
 	long timeOfProgram;		/* of the program that it belongs to */
 	char emptyText[1];
 } inspectedItem;
+/* the first members of it, for who only needs these; the texts as offsets */
+typedef struct {
+	unsigned kind, flags, lines, functions;
+	unsigned title, typeText, addressText, valueText, expression;
+	int firstLine;
+	sourceLine line;
+} itemHead;
 #define ITEM_PARTS	0
 #define ITEM_VALUE	1		/* no parts */
 #define ITEM_FUNCTION	2

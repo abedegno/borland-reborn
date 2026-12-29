@@ -1,5 +1,5 @@
 ; /* target: ovr339 */
-; /* place: PAGES_TEXT ovr339:0561 */
+; /* place: PAGEINIT_TEXT ovr339:0561 */
 ; /* place: _BSS DS:D5A8 */
 ; /* opts: /mu */
 ; STARTPGS.ASM: void far *startPages(char far *borders, int size): begins the work with pages. The screen as it is becomes the
@@ -39,8 +39,8 @@ borders		equ	<bp+8>
 borderBytes	equ	<byte ptr [bp+6]>
 now		equ	<[bp - size videoState]>
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEINIT_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEINIT_TEXT, ds:DGROUP
 	public	startPages
 
 startPages	proc	far
@@ -120,5 +120,5 @@ startPages	proc	far
 	ret	6
 startPages	endp
 
-PAGES_TEXT	ends
+PAGEINIT_TEXT	ends
 	end

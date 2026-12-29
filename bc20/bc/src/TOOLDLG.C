@@ -1,5 +1,5 @@
 /* target: ovr124 */
-/* opts: -mm -p -Y -O -Z -d -y -zRTOOLDLG_TEXT -zAOVRCODE -zTOVRCODE -zS */
+/* opts: -mm -p -Y -O -Z -d -y -zRTOOLDLG_TEXT -zA@OVYDATA -zT@OVYDATA -zS */
 /* TOOLDLG.C: dialogs of the Options menu for make, linker, debugger, names of segments and directories; the arguments of Run, and
    File|Get info */
 #include "DIALOG.H"
@@ -61,7 +61,7 @@ static char offText[] = "O~ff              ";
 static char segmentsText[] = "~Segments         ";
 static char publicsText[] = "~Publics          ";
 static char detailedText[] = "~Detailed         ";
-static char outputText[] = "Output                ";
+static char movedBlockText[] = "Output                ";
 char standardDosExeText[] = "S~tandard DOS EXE ";
 char overlaidDosExeText[] = "O~verlaid DOS EXE ";
 char windowsExeText[] = "Windows E~XE      ";
@@ -91,7 +91,7 @@ static choice outputChoices[] = {
 	{ { 3, 11, 0, HC_OUTPUT_WINDOWS, hintOutputWindows }, windowsExeText, OUTPUT_WINDOWS },
 	{ { 3, 12, 0, HC_OUTPUT_WINDOWS_DLL, hintOutputWindowsDll }, windowsDllText, OUTPUT_DLL }
 };
-static caption outputTitle = { 3, 8, 0, outputText };
+static caption outputTitle = { 3, 8, 0, movedBlockText };
 static radioGroup outputGroup = { &outputKind, 2, 4, outputChoices, &outputTitle };
 static checkBox linkerBoxes[] = {
 	{ { 27, 3, 0, HC_INITIALIZE_SEGMENTS, hintInitializeSegments }, initializeSegmentsText,
@@ -311,7 +311,7 @@ dialog directoriesDialog = { DIALOG_SHAPE(directoriesWindowTitle, 57, 12),
 /* ---- Run|Arguments */
 static char argumentsText[] = "~Arguments                                       ";
 static caption argumentsTitle = { 3, 3, 0, argumentsText };
-static inputField argumentsField = { { 3, 4, 48, HC_PROGRAM_ARGUMENTS, hintProgramArguments },
+inputField argumentsField = { { 3, 4, 48, HC_PROGRAM_ARGUMENTS, hintProgramArguments },
 	programArguments, 128, 2, 0, 0, &argumentsTitle };
 static button argumentsOk = { { 22, 6, 0, HC_OK, hintOk }, okText, pressedOk };
 static button argumentsCancel = { { 34, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };

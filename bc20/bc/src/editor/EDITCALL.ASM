@@ -1,6 +1,6 @@
 ; /* target: ovr380 */
 ; /* place: EDIT0_TEXT ovr380:0000 */
-; /* place: _BSS DS:8760 */
+; /* place: _DATA DS:8760 */
 ; /* opts: /ml /m3 */
 ; EDITCALL.ASM: the entry of the editor engine. The engine came as a unit of its own: it knows nothing of the IDE
 ; but some functions that it calls, and the IDE calls nothing else in it.
@@ -8,16 +8,16 @@
 	locals
 	include EDIT.INC
 
-_BSS	segment	word public 'BSS'
+_DATA	segment	word public 'DATA'
 	public	editorWindow, editData, errorFrame
 editorWindow	dd	?		; the window of the call: offset and handle of its record
 editData	dd	?		; the word that has the segment of its data, see EDIT.INC
 errorFrame	dw	?		; BP of CallEditor, for EK_ERROR
 	extrn	NOMEMORYMODE:word
-_BSS	ends
+_DATA	ends
 
 	extrn	EK_LOAD_EDIT:far, HANDLEADDRESS:far, HEAP_MODE_SET_BIT5:far
-	extrn	KEEPNODEINMEMORY:far, MCMD_CLEAR_TEXT:far, TAKEEDITBLOCK:far
+	extrn	KEEPNODEINMEMORY:far, MCMD_CLEAR_TEXT:far, TAKEEDITMEMORY:far
 
 EDIT_SIZE	equ	800h		; of EDITDATA at first; EK_GROW_BUFFER makes it larger
 TEXT_SIZE	equ	2000h
@@ -67,7 +67,7 @@ _CallEditor	proc	far
 @@newText:
 	mov	ax, EDIT_SIZE
 	push	ax
-	call	TAKEEDITBLOCK
+	call	TAKEEDITMEMORY
 	mov	word ptr editData, ax
 	mov	word ptr editData+2, dx
 	mov	bx, ax

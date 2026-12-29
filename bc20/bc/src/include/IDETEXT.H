@@ -1,13 +1,36 @@
-/* IDETEXT.H: texts in the data segment, DS:0C12 to 124F. Only their data is known, not the name of their file */
+/* IDETEXT.H: the texts that more than one file uses, all in the data segment (IDETEXT.C) */
 #ifndef IDETEXT_H
 #define IDETEXT_H
 
+/* the buttons of dialogs */
+extern char cancelText[];		/* DS:0C12: " Cancel " */
+extern char helpText[];			/* DS:0C1B: "  Help  " */
+extern char okText[];			/* DS:0C24: "   O~K   " */
+extern char yesText[];			/* DS:0C2E */
+extern char noText[];			/* DS:0C38 */
+extern char dashText[];			/* DS:0C42: nobody uses it */
+
+/* the project window */
+extern char projectHeading[];		/* DS:0C44: the names of the columns */
+extern char projectTitleStart[9 + 15];	/* DS:0C8F: "Project: ", with room for the name */
+extern char notKnown[];		/* DS:0CA7: " n/a": lines and sizes of a file that is not compiled */
+
+/* the keys that answer a question, as capitals */
+extern char escapeKey[1];		/* DS:0CAC */
+extern char emptyText[];		/* DS:0CAD */
+extern char yesNoKeys[];		/* DS:0CAE */
+extern char retryKeys[];		/* DS:0CB2 */
+extern char blankText[];		/* DS:0CB6: one space */
+
+extern char helpFileName[];		/* DS:0CB8: "TCHELP.TCH" */
 extern char comspecName[];		/* DS:0CC8: "COMSPEC", the variable with the name of COMMAND.COM */
 
 /* endings of file names */
+extern char backupExtension[];		/* DS:0CC3 */
 extern char mapExtension[];		/* DS:0CD0 */
 extern char objectExtension[];		/* DS:0CD5 */
 extern char cppExtension[];		/* DS:0CDA */
+extern char assemblerExtension[];	/* DS:0CDF */
 extern char exeExtension[];		/* DS:0CE4 */
 extern char libraryExtension[];		/* DS:0CE9 */
 extern char dllExtension[];		/* DS:0CEE */
@@ -15,8 +38,10 @@ extern char definitionExtension[];	/* DS:0CF3 */
 extern char resourceExtension[];	/* DS:0CF8: ".RC", the source */
 extern char compiledResourceExtension[];	/* DS:0CFC: ".RES", what the resource compiler makes of it */
 
+extern char helpFileMark[];		/* DS:0D01: the first bytes of the help file */
 extern char notEnoughMemory[];		/* DS:0D14 */
 
+extern char howToReturn[];		/* DS:0D26: "Type EXIT to return" */
 /* critical errors.  @ stands for the letter of the drive, $ for the name of a device */
 extern char insertDisk[];		/* DS:0D4F: with %c, for formatInto */
 extern char writeProtected[];		/* DS:0D6B */
@@ -33,6 +58,13 @@ extern char readFault[];		/* DS:0E7E */
 extern char hardwareFailure[];		/* DS:0E94 */
 extern char badFat[];			/* DS:0EB0 */
 extern char deviceError[];		/* DS:0ED1 */
+
+/* the end of a program that cannot go on */
+extern char internalError[], exitError[], windowError[];	/* DS:0EEA 0F0E 0F1C */
+
+/* the letters of a word; for the help also . and # */
+extern char helpWordLetters[];		/* DS:0F2A */
+extern char wordLetters[];		/* DS:0F2D */
 
 /* in the window of a compile or a link */
 extern char kilobytes[];		/* DS:0F53: "K          " */
@@ -82,9 +114,15 @@ extern char exitCodeInfo[];		/* DS:1204 */
 extern char startupLetters[];		/* DS:121A: "SSMCLH": the letter of each memory model */
 extern char startupName[];		/* DS:1221: "C0" */
 
+/* the scroll bars and the corner of a window */
+extern char arrowUp[], arrowDown[], barSlider[], arrowLeft[], arrowRight[], corner[];	/* DS:1224 1226 1228 122A 122C 122E */
+
 /* in the file dialog */
 extern char drivesText[];		/* DS:1231 */
 extern char anyFileName[];		/* DS:1238: ????????.??? */
 extern char directoryText[];		/* DS:1245 */
+
+/* troubles of the editor with its memory and files */
+extern char lineTooLong[], tooManyLines[], outOfSwap[], swapFull[], readError[], fileTooLarge[];	/* DS:124F 126D 128E 12B5 12DC 12ED */
 
 #endif

@@ -1,5 +1,5 @@
 ; /* target: ovr339 */
-; /* place: PAGES_TEXT ovr339:0057 */
+; /* place: PAGEINIT_TEXT ovr339:0057 */
 ; /* place: _DATA DS:86B0 */
 ; /* opts: /mu */
 ; IDADAPT.ASM: finds out which video adapters and monitors the computer has, and reads the state of the one in use:
@@ -120,8 +120,8 @@ foundMouse	db	0
 
 _DATA	ends
 
-PAGES_TEXT	segment	byte public 'CODE'
-	assume	cs:PAGES_TEXT, ds:DGROUP
+PAGEINIT_TEXT	segment	byte public 'CODE'
+	assume	cs:PAGEINIT_TEXT, ds:DGROUP
 	public	identifyVideo, addAdapter, findPs2, searchEga, findCga, findMono
 
 ; int VIDEO, or the same through DOS; the caller takes two bytes off the stack. Changes no register of its own
@@ -134,7 +134,9 @@ CALL_VIDEO	macro	function
 	push	es
 	mov	ax, DGROUP
 	mov	es, ax
+	assume	es:DGROUP
 	cmp	es:haveExtended, 0
+	assume	es:nothing
 	pop	es
 	pop	ax
 	jne	extended
@@ -606,7 +608,9 @@ haveMode:
 haveSegment:
 	mov	[di].tableNumber, ah
 ; DS is the segment of the caller's videoState here, so this is right only for one in DGROUP
+	assume	ds:DGROUP
 	cmp	byte ptr ds:haveExtended, 0
+	assume	ds:nothing
 	je	realSegment
 	xchg	bh, bl				; the extender's selectors for it: B0h and B8h
 realSegment:
@@ -774,5 +778,5 @@ callBiosByDos	proc	near
 	ret
 callBiosByDos	endp
 
-PAGES_TEXT	ends
+PAGEINIT_TEXT	ends
 	end

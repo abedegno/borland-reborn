@@ -91,7 +91,7 @@ extern void rollPart(char from, char to, char down);	/* 160B:0000: moves lines b
 extern void writeCells(unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, void far *cells, char onlyCharacters);	/* 15B6:002A */
 extern void readCells(unsigned char left, unsigned char top, unsigned char right, unsigned char bottom, void far *cells, char onlyCharacters);	/* 15B6:0020 */
 extern void startLineDrawing(char line, char down);	/* 15B6:0284: for drawLine: the first line, and the direction */
-extern void drawLine(char far *text, char count);	/* 15B6:031A: text and colours; the segment is a handle */
+extern void drawLine(char count, char far *text);	/* 15B6:031A: text and colours; the segment is a handle */
 extern void stopLineDrawing(void);			/* 15B6:0394 */
 
 /* ---- cursor */
