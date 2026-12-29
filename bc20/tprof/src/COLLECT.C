@@ -1,0 +1,810 @@
+/* tprof: seg008 */
+/* opts: -mm -O -d -Y -Z */
+/* COLLECT.C: counts how often the areas of the program are reached and how long it stays in them.
+
+   In active mode an INT 3 is where each area begins. At each of them the time since the last stop goes to the area that
+   was current, and the new one becomes current. If it is a function, another INT 3 is put where it returns to, and callStack
+   remembers what is to go on then. The byte of an INT 3 comes back for one instruction (stepping), after which
+   stepHandler() in TIMER.C or plantAgain() puts the INT 3 there again.
+   In passive mode the program runs without breakpoints, and the timer's interrupt calls sampleProgram() */
+#include <dos.h>
+#include "P1.H"
+#include "ACTIVITY.H"
+#include "RUN.H"
+#include "EMS.H"
+#include "LISTS.H"
+#include "REMOTE.H"
+#include "OVERLAYS.H"
+#include "VECTORS.H"
+#include "SYMBOLS.H"
+#include "LOADPROG.H"
+#include "DISASM.H"
+
+#define I_INT3		0xCC
+#define I_INT		0xCD
+#define I_CALL		0xE8
+#define I_CALL_FAR	0x9A
+#define I_PUSH_CS	0x0E
+#define I_GROUP		0xFF		/* calls and jumps through memory, and others */
+#define MR_OPERATION	0x38		/* the parts of its second byte */
+#define MR_CALL		0x10
+#define MR_CALL_FAR	0x18
+#define EMULATOR_FIRST	0x34		/* interrupts of the 8087 emulator */
+#define EMULATOR_LAST	0x3D
+#define PATH_BYTES	4096
+
+/* match: the names of the uninitialised variables have to give their order. In memory it is this one, too */
+static area far *enteredArea;		/* the area that was reached last */
+char originalByte;		/* what was put back for one instruction */
+char stepping;			/* that instruction runs */
+static char timingOn;			/* areas have their own time now; 0 inside one with TIMING_ACTIVE */
+static char stopPlanted;		/* the program is to stop at resumePlace, too */
+static char pathSpace[PATH_BYTES];
+static address noneAt;			/* always 0 */
+int ownSP;				/* the profiler's stack, for the time when the program stops */
+static address resumePlace;		/* behind an interrupt of the 8087 emulator that the program runs */
+counter far *timeCounter;		/* of currentTimed */
+static callFrame *callsNext;		/* the first free one */
+static address replantPlace;		/* the area whose INT 3 has to come back at the next stop */
+area far *currentTimed;			/* the area that gets the time */
+static char resumeByte;			/* what was at resumePlace */
+static callFrame *callsBottom;
+static unsigned areaStack;		/* SP must be higher than this, or it is another call that returns to backAddress */
+static address backAddress;		/* where the innermost area returns to */
+address unknown;			/* nothing uses it */
+address stepAt;			/* where originalByte is */
+
+static area noArea = { 0 };		/* before the first area is reached */
+static counter noCounter = { 0 };
+static callFrame callStack[CALL_FRAMES + 1] = {
+	{ &noArea, &noArea, { 0xFFFF, 0xFFFF }, 0xFFFF }	/* nothing returns to it */
+};
+static char *freePath = 0;		/* in pathSpace */
+char callersWanted = 0;
+char filesWanted = 1;
+char interruptsWanted = 0;
+char overlaysWanted = 0;
+long totalTime = 0;
+
+/* ---- the clock */
+
+/* how long the program has run since it was let go on; at least 1 */
+#define MEASURE(t) \
+	t = endTicks - startTicks; \
+	if (t <= readingCost) \
+		t = 1; \
+	else \
+		t -= readingCost;
+
+/* adds the time since the last stop to the area that is current */
+#define ADD_TIME() { \
+	long t; \
+	MEASURE(t) \
+	totalTime += t; \
+	timeCounter->time += t; \
+}
+
+/* a call of the area is over: was it the longest? */
+#define NOTE_LONGEST() { \
+	unsigned long t; \
+	if ((t = timeCounter->time - timeCounter->timeBefore) > timeCounter->longest) { \
+		timeCounter->longest = t; \
+		timeCounter->longestCall = timeCounter->calls; \
+	} \
+}
+
+void far clearTotalTime(void)
+{
+	totalTime = 0;
+}
+
+/* a tick in passive mode. On the profiler's stack */
+void far sampleProgram(void)
+{
+	area far *a;
+
+	if (!collectingOff && profileMode == MODE_PASSIVE) {
+		totalTime++;
+		if (!linkOpen) {
+			programAt = programCounter;
+			toStubAddress(&programAt);
+		}
+		if ((a = areaAround(&programAt)) != 0)
+			counters[a->number].time++;
+		countAtAddress(&programAt);
+	}
+}
+
+void far startProfiling(void)
+{
+	if (!linkOpen) {
+		plantHandlers();
+		if (profileMode == MODE_PASSIVE)
+			setTimer(ticksPerSecond);
+		else {
+			setTimer(1);
+			measureFromHere = 1;
+			useTimerForClock();
+		}
+		hookTimer();
+		if (!monitorRuns)
+			useProgramVectors();
+	} else
+		remoteClock(ticksPerSecond);
+	startInterruptCounts();
+}
+
+void far stopProfiling(void)
+{
+	useTimerForBios();
+	stopInterruptCounts();
+	if (!linkOpen) {
+		setTimer(1);
+		if (!monitorRuns) {
+			saveProgramVectors();
+			useOwnVectors();
+		}
+	}
+}
+
+/* ---- the calls that the program is in, and the paths of callers */
+
+void far forgetCalls(void)
+{
+	callsBottom = callsNext = callStack + 1;
+	timingOn = 1;
+	currentTimed = enteredArea = &noArea;
+	timeCounter = &noCounter;
+	replantPlace = backAddress = noneAt;
+	areaStack = 0;
+	forgetPaths();
+}
+
+void far forgetPaths(void)
+{
+	freePath = pathSpace;
+}
+
+callPath * far pascal newPath(register int size)
+{
+	register char *p = freePath;
+
+	freePath += size;
+	if (freePath > pathSpace + PATH_BYTES)
+		return 0;
+	return (callPath *)p;
+}
+
+/* ---- the program's memory. Where the program shares it with the profiler this is quicker than readByte() */
+#define ELSEWHERE	(linkOpen != 0 || monitorRuns != 0)
+
+static char near pascal byteOf(register address *a)
+{
+	if (ELSEWHERE)
+		return readByte(a);
+	return *(char far *)POINTER(*a);
+}
+
+static void near pascal setByte(register address *a, char c)
+{
+	if (ELSEWHERE)
+		writeByte(a, c);
+	else
+		*(char far *)POINTER(*a) = c;
+}
+
+static char near pascal peekByte(register unsigned segment, register unsigned offset)
+{
+	address a;
+
+	if (ELSEWHERE) {
+		a.segment = segment;
+		a.offset = offset;
+		return readByte(&a);
+	}
+	return *(char far *)MK_FP(segment, offset);
+}
+
+static int near pascal peekWord(register unsigned segment, register unsigned offset)
+{
+	address a;
+
+	if (ELSEWHERE || offset == 0xFFFF) {		/* a word there is an exception on a 286 */
+		a.segment = segment;
+		a.offset = offset;
+		return readWord(&a);
+	}
+	return *(int far *)MK_FP(segment, offset);
+}
+
+/* ---- going on with the program */
+
+/* an INT 3 that is there already is handled without running it */
+void far continueProgram(void)
+{
+	if (byteOf(&programCounter) == (char)I_INT3) {
+		if (!programRegs.flags.trap) {
+			programState = PS_BREAKPOINT;
+			programCounter.offset++;
+		} else
+			programState = PS_STEP;
+		startTicks = endTicks + readingCost + 1;
+		reachedBreakpoint();
+	}
+	callTarget();
+}
+
+void far runWithSwitch(void)
+{
+	restoreEmsMap();
+	allowNmi();
+	switchPsp(currentPsp);
+	continueProgram();
+}
+
+void far runMeasured(void)
+{
+	measureFromHere = 1;
+	programRegs.flags.trap = 0;
+	continueProgram();
+}
+
+/* writes to an address with the segment of an overlay's stub, if the overlay is in memory */
+static void near pascal setCodeByte(register address *a, char c)
+{
+	address at;
+
+	if (!programOverlaid)
+		setByte(a, c);
+	else {
+		at = *a;
+		if (adjustSegment(&at.segment))
+			setByte(&at, c);
+	}
+}
+
+/* the instruction that was behind an INT 3 has run: the INT 3 comes back */
+static void near plantAgain(void)
+{
+	address at;
+	char c;
+
+	if (!stepping) {
+		at = currentTimed->at;
+		if (!programOverlaid || adjustSegment(&at.segment)) {
+			c = byteOf(&at);
+			if (c != (char)I_INT3) {
+				currentTimed->instruction = byteOf(&at);
+				setByte(&at, I_INT3);
+			}
+		}
+	} else {
+		c = byteOf(&stepAt);
+		setByte(&stepAt, I_INT3);
+	}
+	runMeasured();
+}
+
+/* ---- areas that return */
+
+/* the program leaves the innermost area */
+static void near leaveArea(void)
+{
+	if (enteredArea->options.timing == TIMING_ACTIVE) {
+		timingOn = 1;
+		enteredArea->options.timing = TIMING_COMBINED;
+	}
+	if (timingOn != 0 && !collectingOff) {
+		NOTE_LONGEST()
+	}
+	callsNext--;
+	setCodeByte(&backAddress, callsNext->instruction);
+	if (timingOn != 0) {
+		currentTimed = callsNext->timedBefore;
+		timeCounter = &counters[callsNext->timedBefore->number];
+	}
+	enteredArea = callsNext->caller;
+	backAddress = callsNext[-1].returnTo;
+	areaStack = callsNext[-1].sp;
+	replantPlace = currentTimed->at;
+}
+
+/* and goes on where that was called */
+static void near goOnAfterReturn(void)
+{
+	if (callsNext->instruction != (char)I_INT3)
+		runMeasured();
+	else if (callsNext->again != 0) {
+		setByte(&programCounter, originalByte = callsNext->instruction);
+		stepAt = programCounter;
+		stepping = 1;
+		programRegs.flags.trap = 1;
+		measureFromHere = 0;
+		continueProgram();
+	}
+}
+
+/* an INT 3 that is no area: if one of the areas returns there, those above it have ended without returning */
+static void near pascal unwindTo(register address *a)
+{
+	register callFrame *f;
+
+	for (f = callsNext; f > callsBottom; f--)
+		if (a->segment == f[-1].returnTo.segment && a->offset == f[-1].returnTo.offset) {
+			while (callsNext >= f)
+				leaveArea();
+			goOnAfterReturn();
+		}
+}
+
+/* the true byte where an INT 3 is because an area returns there; 0: none does */
+static char near pascal byteUnderReturn(register address *a)
+{
+	register callFrame *f;
+
+	for (f = callsNext; f > callsBottom; f--)
+		if (a->segment == f[-1].returnTo.segment && a->offset == f[-1].returnTo.offset)
+			return f[-1].instruction;
+	return 0;
+}
+
+/* the program is in A. The caller has filled in where it returns to */
+static void near pascal enterArea(area far *a)
+{
+	char c;
+
+	if (callsBottom + CALL_FRAMES - 1 < callsNext)
+		stopForUser(2);
+	callsNext->caller = enteredArea;
+	if (timingOn != 0) {
+		callsNext->timedBefore = currentTimed;
+		currentTimed = a;
+		timeCounter = &counters[a->number];
+	}
+	enteredArea = a;
+	if (a->options.timing == TIMING_COMBINED) {
+		timingOn = 0;
+		a->options.timing = TIMING_ACTIVE;
+	}
+	backAddress = callsNext->returnTo;
+	areaStack = callsNext->sp;
+	callsNext->again = 0;
+	if (callsNext->instruction == (char)I_INT3 && (c = byteUnderReturn(&backAddress)) != 0) {
+		callsNext->again = 1;
+		callsNext->instruction = c;
+	}
+	callsNext++;
+}
+
+/* ---- the program's stack */
+
+static void near pascal pushWord(int word)
+{
+	address at;
+
+	at.segment = programStack;
+	at.offset = programSp -= 2;
+	writeBlock(&word, &at, 2);
+}
+
+static void near pushFlags(void)
+{
+	programRegs.flags.trap = 0;
+	pushWord(FLAGS16);
+}
+
+/* is a call through memory or a register before the address? Two to four bytes long */
+static int near pascal afterIndirectCall(unsigned segment, register unsigned offset, int isFar)
+{
+	register int i;
+
+	for (i = 2; i <= 4; i++)
+		if (peekByte(segment, offset - i) == (char)I_GROUP
+		    && ((unsigned char)peekByte(segment, offset - i + 1) & MR_OPERATION) == (isFar ? MR_CALL_FAR : MR_CALL))
+			return 1;
+	return 0;
+}
+
+/* RETURNS_UNKNOWN: the program stands at the start of the area; the call that has led here says how it returns */
+static void near pascal findReturn(area far *a)
+{
+	char c;
+	address target;
+	char isFar, isNear;
+	register unsigned offset, segment;
+
+	if (linkOpen != 0) {
+		if (reportedFlow == -1)
+			stopForUser(STOP_BROKEN);
+		a->options.returns = reportedFlow;
+		return;
+	}
+	isFar = 0;
+	isNear = 0;
+	c = peekByte(programCs, (offset = peekWord(programStack, programSp)) - 3);
+	if ((c == (char)I_CALL || c == (char)I_INT3) && peekWord(programCs, offset - 2) + offset == programCounter.offset) {
+		if (peekByte(programCs, offset - 4) == I_PUSH_CS)
+			isFar = 1;
+		else
+			isNear = 1;
+	} else {
+		c = peekByte(segment = peekWord(programStack, programSp + 2), (offset = peekWord(programStack, programSp)) - 5);
+		if (c == (char)I_CALL_FAR || c == (char)I_INT3) {
+			target.offset = peekWord(segment, offset - 4);
+			target.segment = peekWord(segment, offset - 2);
+			if (POINTER(target) == POINTER(programCounter))
+				isFar = 1;
+		} else if (programOverlaid && peekWord(segment, offset) == overlayInstruction && inStub(segment))
+			isFar = 1;
+	}
+	if (!isFar && !isNear) {
+		/* bug: target may have no value here */
+		if (programOverlaid && inStub(target.segment)) {
+			if (peekWord(target.segment, target.offset) == overlayInstruction)
+				target.offset += 2;
+			else
+				target.offset++;		/* a jump */
+			target.offset = peekWord(target.segment, target.offset);
+			if (POINTER(target) == POINTER(programAt))
+				isFar = 1;
+		}
+		if (!isNear && !isFar) {
+			if (afterIndirectCall(programCs, offset, 0))
+				isNear = 1;
+			else if (afterIndirectCall(segment, offset, 1))
+				isFar = 1;
+		}
+	}
+	if (isFar ^ isNear)
+		a->options.returns = isFar ? RETURNS_FAR : RETURNS_NEAR;
+	else if (!isFar && !isNear)
+		a->options.returns = RETURNS_NEVER;
+	else
+		stopForUser(STOP_BROKEN);
+}
+
+/* an INT 3 of the profiler has been reached in active mode, and programCounter is at it. Does not return: it goes on with
+   the program or stops for the user */
+static void near atBreakpoint(void)
+{
+	char c;
+	area far *a;
+	counter far *itsCounter;
+	address at, last;
+	char returns;
+	areaOptions options;
+
+	if (programOverlaid)
+		toStubAddress(&programAt);
+	at = programAt;
+	if (!collectingOff)
+		ADD_TIME()
+	if (stopPlanted != 0 && resumePlace.offset == programCounter.offset && resumePlace.segment == programCounter.segment) {
+		stopPlanted = 0;
+		writeByte(&resumePlace, resumeByte);
+		plantAgain();
+	}
+	if (at.offset == backAddress.offset && at.segment == backAddress.segment && programSp > areaStack) {
+		leaveArea();
+		goOnAfterReturn();
+	}
+	if ((a = areaFrom(&at)) == 0) {
+		unwindTo(&at);
+		programCounter.offset++;
+		programAt.offset++;
+		stopForUser(PS_NO_AREA);
+	}
+	switch (a->options.action) {
+	case ACTION_ENABLE:
+		collectingOff = 0;
+		break;
+	case ACTION_DISABLE:
+		collectingOff = 1;
+		break;
+	}
+	itsCounter = &counters[a->number];
+	if (timingOn != 0 && !collectingOff) {
+		itsCounter->calls++;
+		NOTE_LONGEST()
+		itsCounter->timeBefore = itsCounter->time;
+	}
+	last = replantPlace;
+	if (replantPlace.segment != 0 && (!programOverlaid || adjustSegment(&last.segment)) && (c = byteOf(&last)) != (char)I_INT3) {
+		area far *before;
+
+		if ((before = areaFrom(&replantPlace)) != 0) {
+			before->instruction = c;
+			setByte(&last, I_INT3);
+		}
+	}
+	replantPlace = programAt;
+again:
+	options = a->options;
+	returns = options.returns;
+	if (returns == RETURNS_NEVER || callsNext[-1].sp == programSp) {
+		if (timingOn != 0) {
+			currentTimed = a;
+			timeCounter = &counters[a->number];
+		}
+	} else {
+		switch (returns) {
+		case RETURNS_FAR: {
+			register unsigned offset, segment;
+
+			callsNext->instruction = peekByte(segment = callsNext->returnTo.segment = peekWord(programStack, programSp + 2),
+				offset = peekWord(programStack, programSp));
+			if (programOverlaid) {
+				if (peekWord(segment, offset) == overlayInstruction) {
+					address there;
+
+					callsNext->returnTo.offset = peekWord(segment, offset + 2);
+					there = callsNext->returnTo;
+					adjustSegment(&there.segment);
+					callsNext->instruction = byteOf(&there);
+				} else {
+					callsNext->returnTo.offset = offset;
+					toStubAddress(&callsNext->returnTo);
+				}
+			} else
+				callsNext->returnTo.offset = offset;
+			callsNext->sp = programSp;
+			break;
+		}
+		case RETURNS_NEAR:
+			callsNext->returnTo.segment = programAt.segment;
+			callsNext->instruction = peekByte(programCs, callsNext->returnTo.offset = peekWord(programStack, programSp));
+			callsNext->sp = programSp;
+			break;
+		case RETURNS_UNKNOWN:
+			findReturn(a);
+			goto again;
+		}
+		enterArea(a);
+		setCodeByte(&backAddress, I_INT3);
+	}
+	if (!collectingOff && callersWanted != 0 && options.returns != RETURNS_NEVER && callsNext != callsBottom) {
+		callPath * far *link;
+		area far **from;
+		register callPath *path;
+		register callFrame *f;
+
+		switch (options.callers) {
+		case CALLERS_ONE:
+			for (link = &itsCounter->paths; *link != 0; link = &(*link)->next)
+				if ((*link)->from[0] == callsNext[-1].caller) {
+					(*link)->calls++;
+					break;
+				}
+			if (*link == 0) {
+				if ((path = newPath(sizeof(callPath))) == 0)
+					stopForUser(PS_FULL);
+				*link = path;
+				path->calls = 1;
+				path->depth = 1;
+				path->next = 0;
+				path->from[0] = callsNext[-1].caller;
+			}
+			break;
+		case CALLERS_ALL:
+			for (link = &itsCounter->paths; *link != 0; link = &(*link)->next) {
+				from = (*link)->from;
+				for (f = callsBottom + 1; f < callsNext; f++, from++)
+					if (*from != f->caller)
+						break;
+				if (f == callsNext) {
+					(*link)->calls++;
+					goto counted;
+				}
+			}
+			if (*link == 0) {
+				/* one more than is needed */
+				if ((path = newPath((callsNext - callsBottom) * sizeof(area far *) + sizeof(callPath))) == 0)
+					stopForUser(PS_FULL);
+				*link = path;
+				path->calls = 1;
+				path->next = 0;
+				from = path->from;
+				for (f = callsBottom + 1; f < callsNext; f++)
+					*from++ = f->caller;
+				path->depth = callsNext - callsBottom - 1;
+			}
+		}
+	}
+counted:
+	if (options.action == ACTION_STOP) {
+		statusToShow = 1;
+		stopForUser(PS_LINE);
+	}
+	if (a->instruction == (char)I_INT) {
+		unsigned char number;
+		address next;
+
+		next = programCounter;
+		next.offset++;
+		number = readByte(&next);
+		if (number < EMULATOR_FIRST || number > EMULATOR_LAST) {
+			/* does what the instruction does */
+			pushFlags();
+			pushWord(next.segment);
+			pushWord(next.offset + 1);
+			if (linkOpen != 0) {
+				address vector;
+
+				vector.segment = 0;
+				vector.offset = number * 4;
+				readBlock(&programCounter, &vector, 4);
+			} else
+				POINTER(programCounter) = (void far *)programVector(number);
+			programRegs.flags.interrupts = 0;
+			plantAgain();
+		} else if (!stopPlanted) {
+			/* the emulator writes over its interrupts. bug: no INT 3 is written to resumePlace, so the program does not stop there */
+			resumePlace.segment = programCounter.segment;
+			resumePlace.offset = programCounter.offset + disassemble(&programCounter, 0, 0);
+			resumeByte = byteOf(&resumePlace);
+			stopPlanted = 1;
+			measureFromHere = 1;
+		}
+	}
+	setByte(&programCounter, originalByte = a->instruction);
+	stepAt = programCounter;
+	if (!stopPlanted) {
+		programRegs.flags.trap = 1;
+		measureFromHere = 0;
+	}
+	continueProgram();
+}
+
+/* the program stops for the user: the current area gets its time */
+static void near finishTimes(void)
+{
+	if (profileMode == MODE_ACTIVE && !collectingOff) {
+		ADD_TIME()
+		NOTE_LONGEST()
+	}
+}
+
+/* TIMER.C and the link come here when the program has stopped */
+void far reachedBreakpoint(void)
+{
+	programAt = programCounter;
+	switch (programState) {
+	case PS_BREAK_KEY2:
+		finishTimes();
+		stopForUser(PS_ARRIVED);
+	case PS_STEP:
+		plantAgain();
+	case PS_BREAKPOINT:
+		programCounter.offset--;
+		programAt.offset--;
+		atBreakpoint();
+	}
+	finishTimes();
+	stopForUser(programState);
+}
+
+/* ---- the paths of callers for the windows */
+
+/* a line for each path to the area: how often, and the names of the callers */
+void far pascal listCallers(pairs *list, area far *a)
+{
+	int number, i;
+	char text[200];
+	register callPath *path;
+	register char *to;
+
+	path = counters[a->number].paths;
+	for (number = 1; path != 0; number++) {
+		sprintf(text, "%6lu", path->calls);
+		to = text + strlen(text);
+		*to++ = ' ';
+		*to++ = ' ';
+		if (path->depth == 0)
+			strcpy(to, "<Unknown>");
+		else {
+			for (i = 0; text + 160 > to && path->depth > i; i++) {
+				if (path->from[i] == &noArea)
+					strcpy(to, "<Unknown>");
+				else {
+					nameOfArea(path->from[i], to, path->from[i]->nameKind);
+					if (!*to)
+						strcpy(to, "PROGRAM");
+				}
+				to += strlen(to);
+				*to++ = ' ';
+			}
+			*to = 0;
+		}
+		addPair(list, copyText(text), (void *)number);
+		path = path->next;
+	}
+}
+
+/* paths are counted from 1. 0: there are not so many */
+area far ** far pascal callersOfPath(area far *a, register int number)
+{
+	register callPath *path;
+	register int i = 0;
+
+	for (path = counters[a->number].paths; path != 0; path = path->next) {
+		i++;
+		if (number == i)
+			return path->from;
+	}
+	return 0;
+}
+
+int far pascal depthOfPath(area far *a, register int number)
+{
+	register callPath *path;
+	register int i = 0;
+
+	for (path = counters[a->number].paths; path != 0; path = path->next) {
+		i++;
+		if (number == i)
+			return path->depth;
+	}
+	return 0;
+}
+
+/* ---- overlays */
+
+/* the program's overlay manager has moved the overlay with this stub: INT 3 is not to be left in memory that gets
+   something else, and has to be put into the code that has come */
+void far pascal overlayMoved(int kind, register unsigned segment, unsigned offset)
+{
+	address at;
+	register callFrame *f;
+
+	if (!linkOpen) {
+		currentPsp = getPsp();
+		switchPsp(ownPsp);
+	}
+	if (!collectingOff)
+		noteOverlay(segment);
+	if (profileMode == MODE_ACTIVE) {
+		f = callsBottom;
+		if (kind == OVERLAY_GOES) {
+			liftAreasIn(segment);
+			for (; f < callsNext; f++)
+				if (f->returnTo.segment == segment)
+					setCodeByte(&f->returnTo, f->instruction);
+		} else if (kind != 0) {
+			at.segment = segment;
+			adjustSegment(&at.segment);
+			plantAreasIn(segment);
+			for (; f < callsNext; f++)
+				if (f->returnTo.segment == segment) {
+					f->instruction = peekByte(at.segment, at.offset = f->returnTo.offset);
+					setByte(&at, I_INT3);
+				}
+		}
+	}
+	if (!linkOpen)
+		switchPsp(currentPsp);
+}
+
+/* the INT 3 where the areas return to, for all that the program is in */
+void far exchangeReturns(int how)
+{
+	address at;
+	register callFrame *f;
+	register int isThere;
+
+	if (callsNext != 0 && callsNext != callsBottom)
+		for (f = callsNext - 1; f >= callsBottom; f--) {
+			at = f->returnTo;
+			isThere = 1;
+			if (programOverlaid)
+				isThere = adjustSegment(&at.segment);
+			if (isThere)
+				switch (how) {
+				case PLANT_RETURNS:
+					f->instruction = byteOf(&at);
+					setByte(&at, I_INT3);
+					break;
+				case LIFT_RETURNS:
+					setByte(&at, f->instruction);
+				}
+		}
+}

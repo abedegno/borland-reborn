@@ -7,8 +7,8 @@ segments here, and `#ifdef PROFILER` where the two differ. `src/` in this direct
 | | |
 |---|---|
 | The original | `IDE/TPROF.EXE` of Borland C++ 2.0; 128 code segments, 258,281 bytes |
-| Matched | 61 sources, 90,855 bytes, all shared with Turbo Debugger |
-| Left | about 44 more sources that have a counterpart in Turbo Debugger but differ, the profiler's own code (about 78,500 bytes), the rest of the library, the data and the link |
+| Matched | 61 sources shared with Turbo Debugger, 90,855 bytes, and 3 of the profiler's own, 12,751 bytes: how it takes its samples (`COLLECT.C`, `TIMER.C`) and the File activity window (`FILEACT.C`) |
+| Left | about 44 more sources that have a counterpart in Turbo Debugger but differ, the rest of the profiler's own code (about 65,800 bytes; [PLAN.md](PLAN.md)), the rest of the library, the data and the link |
 
 "Matched" means the same as in [../td](../td/README.md): every byte, address and overlay entry of the segments is right. In
 `../td`, `../../.venv/bin/python tools/check.py --tprof` checks all of them, with the same changed compiler.

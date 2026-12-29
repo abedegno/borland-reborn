@@ -1,3 +1,6 @@
+../tprof/src/COLLECT.C
+../tprof/src/FILEACT.C
+../tprof/src/TIMER.C
 src/ADAPTER.C
 src/ARRAY.C
 src/ASKFILE.C
