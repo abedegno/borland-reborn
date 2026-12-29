@@ -7,6 +7,9 @@
 #include "TEXTS.H"
 
 /* ERRTEXT.C's tables use these too */
+#ifdef TD286
+char enterConditionText[] = "Enter expression for conditional breakpoint";	/* for ERRTEXT.C; in the others STRINGS.C has it */
+#endif
 char far pickSymbolName[] = "Pick a symbol name";
 char far noPreviousSearch[] = "No previous search expression";
 char far searchNotFound[] = "Search expression not found";

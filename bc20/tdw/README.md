@@ -34,8 +34,9 @@ It checks every source against the new tables, and keeps the old ones when somet
 Borland C++ 2.0's, `-mm -2 -WS -O -d -Z -v -Fc`, but not the one that was sold. It has the three changes that WRSETUP and WREMOTE
 need (../wrsetup/tools/windows.py) and two more; tools/setup.py makes it.
 
-The fourth: `|=`, `&=` and `^=` on a byte with a constant go by way of al. That Borland's build had this rule is inferred from the code: with it all of these places are right with `|=` in the source, and
-TD286.EXE, by Turbo C 2.01, shows that `|=` is what the source has. Two places are still wrong (HELP, ASMOPER; see PLAN.md).
+The fourth: `|=`, `&=` and `^=` on a byte go by way of al, unless the right side is a plain char variable. That Borland's build had this
+rule is inferred from the code: with it all of these places are right with `|=` in the source, and TD286.EXE, by Turbo C 2.01, shows
+that `|=` is what the source has.
 
 The fifth: when a source takes the address of a far function of its own, the segment is cs, but with a prototype before the definition
 the linker fills it in. Turbo C++ 1.00 and 1.01 do so, and the test can be read in their code; Borland C++ 2.0 has it only for data.

@@ -40,6 +40,12 @@ explains them, so they are taken for the source's (inferred).
 
 "All" is the code of the sources, "open" the functions not even found by shape. A package of more than 12 KB is to be cut by source.
 
+Three agents work here. Nobody edits a source of another's package; a header that two of them need goes through its owner.
+
+- **A** (a53d78583d0f6181b): 3, 4, 5, 7, 12, and CLASSES VIRTBASE CLSTREE of 6; the tables, tools/ and this plan
+- **B** (a638032aaa79e180d): 9, then 8
+- **C** (a6f728fec125ab22a): 11, 10, HISTORY UNDOSTEP of 6, and STEPDONE SWITCH HANDLERS with what Windows has in their place
+
 | | Sources | All | Open |
 |---|---|---:|---:|
 | 1 | **done**: the 37 of matched.txt; guards for `#pragma codeseg` | 31,035 | 0 |
@@ -70,6 +76,4 @@ Next is 3. What package 2 taught:
 - Messages have other numbers in TDW from somewhere between 34 and 87 on: "DLL already in list" is 87 there and 90 in TD.
 - ASMPARSE: all code and _DATA are equal; the references to _BSS show two bases (7A5B, 7A60).
 - HEXTOOLS probably begins at 086E and not at 08CE.
-- HELP static_01B8 and ASMOPER readInstructionOperand: `|=` with a value that is worked out goes by a register, too. With a char
-  variable it does not. The rule for this is not found.
 - Lines `tdw:` in sources that are not in matched.txt are guesses until check.py says otherwise. build/x/heads.txt has them all.

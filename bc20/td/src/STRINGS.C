@@ -7,7 +7,7 @@
 #include "SYMBOLS.H"
 #include "TEXTS.H"
 
-#if !defined(PROFILER) && !defined(INSTALLER)
+#if !defined(PROFILER) && !defined(INSTALLER) && !defined(TD286)
 char enterConditionText[] = "Enter expression for conditional breakpoint";	/* for ERRTEXT.C */
 #endif
 
