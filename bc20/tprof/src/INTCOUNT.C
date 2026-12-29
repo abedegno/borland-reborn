@@ -14,9 +14,6 @@
 #include "TIMER.H"
 #include "VECTORS.H"
 
-#define MONITOR_RETURN	13		/* back to the program, from a handler that the monitor has called */
-#define MONITOR_CALL	0x2D		/* the program's own handler of interrupt BH */
-#define MONITOR_PEEK	9
 
 /* functions of DOS */
 #define DOS_CREATE	0x3C
@@ -24,7 +21,12 @@
 #define DOS_CLOSE	0x3E
 #define DOS_READ	0x3F
 #define DOS_WRITE	0x40
+#define DOS_END		0		/* these three end the program */
+#define DOS_STAY	0x31
+#define DOS_EXIT	0x4C
+#define DOS_EXEC	0x4B		/* starts another */
 
+#define LONGEST_NAME	81		/* of a file, with its end */
 #define FREE_FOR_COUNT	3072		/* bytes of memory that must be left for a new record */
 
 void far interrupt0(void), far interrupt1(void), far interrupt2(void), far interrupt3(void), far interrupt4(void);
@@ -61,7 +63,7 @@ unsigned long callEndTime;		/* of the call that is being counted */
 char finishedSlot;			/* its slot */
 unsigned handlerError;			/* what measureHooks() has found: ticks to take off from each time */
 
-/* findSorted() of SEARCH.C, here a second time because this one is always in memory (inferred) */
+/* findSorted() of SEARCH.C, here a second time, perhaps because this one is always in memory */
 void far * far pascal findCount(void *key, char far *array, int count, int size, comparison compare)
 {
 	register int left = count, half;
@@ -247,8 +249,8 @@ static void near fileCallBegins(void)
 		}
 }
 
-/* INT 21h, for every slot. The functions that do not come back in the usual way, or not soon, are not measured: 0, 31h, 4Bh and
-   4Ch */
+/* INT 21h, for every slot. The functions that do not come back in the usual way, or not soon, are not
+   measured */
 void far dosInterrupt(void)
 {
 	asm	pop	di			/* the compiler pushed them */
@@ -256,13 +258,13 @@ void far dosInterrupt(void)
 	asm	call	near ptr getProgramsFlags
 	asm	pushf
 	asm	mov	byte ptr cs:dosCounts, 0
-	asm	cmp	ah, 0
+	asm	cmp	ah, DOS_END
 	asm	je	toOldDos
-	asm	cmp	ah, 31h
+	asm	cmp	ah, DOS_STAY
 	asm	je	toOldDos
-	asm	cmp	ah, 4Bh
+	asm	cmp	ah, DOS_EXEC
 	asm	je	toOldDos
-	asm	cmp	ah, 4Ch
+	asm	cmp	ah, DOS_EXIT
 	asm	je	toOldDos
 	asm	mov	byte ptr cs:dosCounts, 1
 	asm	push	ax
@@ -464,7 +466,7 @@ void * far newCount(register int size)
 }
 
 /* the counts of a subfunction, which may be new; or 0.
-   bug: when there is no memory for its place in the list, it is given back all the same, after dispose() (read) */
+   bug (read, not run): when there is no memory for its place in the list, it is given back all the same, after dispose() */
 subfunctionCount * far countOf(char number, char function)
 {
 	subfunctionCount key;
@@ -497,12 +499,12 @@ subfunctionCount * far countOf(char number, char function)
 }
 
 /* DOS has done its work: tells FILEACT.C.
-   bug: for a close it is an error when AX is not 0, but DOS leaves AX as it likes. Nothing looks at it (read) */
+   bug (read, not run): for a close it is an error when AX is not 0, but DOS leaves AX as it likes. Nothing looks at it */
 static void near pascal fileCallEnds(register int slot, register int function)
 {
-	char name[81];
+	char name[LONGEST_NAME];
 
-	if (!collectingOff && interrupts[slot].number == INT_DOS && filesWanted && profileMode != MODE_COVERAGE)
+	if (!collectingOff && interrupts[slot].number == INT_DOS && wantedKinds.files && profileMode != MODE_COVERAGE)
 		switch (function) {
 		case DOS_CREATE:
 		case DOS_OPEN:
@@ -577,7 +579,7 @@ static int near pascal wantedNumber(register int slot)
 	return interrupts[slot].collects ? interrupts[slot].number : 0;
 }
 
-/* where the handlers have their data: C has no names for them */
+/* sets the pointers to the data in afterInterrupt(), as C has no names for them */
 void far startInterruptLists(void)
 {
 	asm	push	si
@@ -615,9 +617,9 @@ void far startInterruptCounts(void)
 	int slot;
 	register int number, wantsDos;
 
-	wantsDos = filesWanted;
+	wantsDos = wantedKinds.files;
 	*dosSlot = DOS_SLOT;
-	if (interruptsWanted)
+	if (wantedKinds.interrupts)
 		for (slot = 0; slot < interruptCount; slot++)
 			if ((number = wantedNumber(slot)) > 0)
 				if (number == INT_DOS) {
@@ -646,8 +648,8 @@ void far stopInterruptCounts(void)
 	int number;
 	register int slot, wantsDos;
 
-	wantsDos = filesWanted;
-	if (interruptsWanted)
+	wantsDos = wantedKinds.files;
+	if (wantedKinds.interrupts)
 		for (slot = 0; slot < interruptCount; slot++)
 			if ((number = wantedNumber(slot)) > 0)
 				if (number != INT_DOS)
@@ -726,7 +728,7 @@ void far pascal subfunctionLine(register char *to, int n, unsigned long *time, u
 
 /* ---- from TDREMOTE */
 
-/* bug: a NUMBER from 80h on is a negative int, which watchedBy() does not find (read) */
+/* bug (read, not run): a NUMBER from 80h on is a negative int, which watchedBy() does not find */
 void far pascal interruptPacket(register remoteCall *p)
 {
 	subfunctionCount *s;
@@ -741,7 +743,7 @@ void far pascal interruptPacket(register remoteCall *p)
 		REG16(ebx) = p->bx;
 		dosFileName = p->name;
 		*(unsigned *)&dosFlagsAfter = p->flags;
-		if (interruptsWanted) {
+		if (wantedKinds.interrupts) {
 			interrupts[slot].time += p->took;
 			interrupts[slot].calls++;
 			if (interrupts[slot].bySubfunction)
@@ -764,22 +766,21 @@ void far pascal filePacket(register int ax, register int bx)
 
 /* ---- records in files, as in the configuration file (CONFFILE.C): an id, a length and the data */
 
-/* in a file .tfa: which interrupts are watched */
-#define AR_BEGIN	0x7000		/* the caller of readInterrupts() reads this one */
-#define AR_INTERRUPT	0x7001
-#define AR_END		0x7002
+/* in a file .tfa: which interrupts are watched. The first is WATCHED_BEGIN */
+#define WI_INTERRUPT	0x7001		/* a watchedInterrupt */
+#define WI_END		0x7002
 
 int far pascal writeInterrupts(register int file)
 {
 	register int i;
 
-	writeRecordToFile(file, AR_BEGIN, 0, 0);
+	writeRecordToFile(file, WATCHED_BEGIN, 0, 0);
 	for (i = 0; i < interruptCount; i++)
-		writeRecordToFile(file, AR_INTERRUPT, sizeof(watchedInterrupt), &interrupts[i]);
-	writeRecordToFile(file, AR_END, 0, 0);
+		writeRecordToFile(file, WI_INTERRUPT, sizeof(watchedInterrupt), &interrupts[i]);
+	writeRecordToFile(file, WI_END, 0, 0);
 }
 
-/* bug: more than five in the file go over the end of interrupts[] (read) */
+/* bug (read, not run): more than five in the file go over the end of interrupts[] */
 int far pascal readInterrupts(int file)
 {
 	unsigned id;
@@ -789,13 +790,13 @@ int far pascal readInterrupts(int file)
 
 	clearInterruptCounts();
 	interruptCount = 0;
-	while ((id = readHeader(file, &length)) != AR_END) {
+	while ((id = readHeader(file, &length)) != WI_END) {
 		n = 0;
-		if (id == AR_INTERRUPT) {
+		if (id == WI_INTERRUPT) {
 			readRecordFromFile(file, n = smaller(length, sizeof(watchedInterrupt)), &record);
 			hookedInterrupts[interruptCount] = interrupts[interruptCount].number = record.number;
 			if (n == sizeof(watchedInterrupt)) {
-				interruptsWanted = 1;
+				wantedKinds.interrupts = 1;
 				interrupts[interruptCount].collects = record.collects;
 				interrupts[interruptCount].bySubfunction = record.bySubfunction;
 			}
@@ -810,8 +811,7 @@ int far pascal readInterrupts(int file)
 	return failed;
 }
 
-/* in a file .tfs: the counts */
-#define IC_BEGIN	0x5000
+/* in a file .tfs: the counts. The first is COUNTS_BEGIN */
 #define IC_CALLS	0x5001
 #define IC_TIME		0x5002
 #define IC_FUNCTION	0x5003		/* only of a subfunction */
@@ -825,7 +825,7 @@ void far pascal writeInterruptCounts(register int file)
 	register int i;
 
 	count = listCount(functionCounts);
-	writeRecordToFile(file, IC_BEGIN, 0, 0);
+	writeRecordToFile(file, COUNTS_BEGIN, 0, 0);
 	for (i = 0; i < interruptCount; i++) {
 		writeRecordToFile(file, IC_CALLS, sizeof(long), &interrupts[i].calls);
 		writeRecordToFile(file, IC_TIME, sizeof(long), &interrupts[i].time);
@@ -847,8 +847,8 @@ void far pascal writeInterruptCounts(register int file)
 	writeRecordToFile(file, IC_END, 0, 0);
 }
 
-/* bugs: as in interruptPacket(), the counts of a NUMBER from 80h on are lost; and nothing is done against no memory for a
-   subfunction, whose counts go to address 0 then (read) */
+/* bugs (read, not run): as in interruptPacket(), the counts of a NUMBER from 80h on are lost; and nothing is done against no
+   memory for a subfunction, whose counts go to address 0 then */
 int far pascal readInterruptCounts(register int file)
 {
 	window *w;
@@ -920,8 +920,8 @@ int far pascal readInterruptCounts(register int file)
 
 /* ---- the list of watched interrupts */
 
-/* bug: the numbers for the monitor, hookedInterrupts[], stay where they were: with TD386 a slot then calls the old handler of
-   another interrupt (read) */
+/* bug (read, not run): the numbers for the monitor, hookedInterrupts[], stay where they were: with TD386 a slot then calls
+   the old handler of another interrupt */
 void far pascal removeInterrupt(register int slot)
 {
 	register int i;
@@ -973,8 +973,8 @@ void far removeAllInterrupts(void)
 	interruptCount = 0;
 }
 
-/* ---- the time that the counting takes. measureHooks() runs through a copy of what the handlers do between the two readings of the
-   clock: instructions without effect stand for those that would do harm */
+/* ---- the time that the counting takes. measureHooks() runs through a copy of what the handlers do between the two
+   readings of the clock: instructions without effect stand for those that would do harm */
 
 static void near pascal copyOfInterruptDone(int slot)
 {

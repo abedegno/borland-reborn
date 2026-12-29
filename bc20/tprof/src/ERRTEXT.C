@@ -1,9 +1,9 @@
 /* tprof data: seg143-seg202 */
 /* opts: -mm -O -d -Y -Z */
-/* ERRTEXT.C: the profiler's error messages, and the titles of the boxes that ask for something. As in ../../td/src/ERRTEXT.C, each
-   text is a far variable with a segment of its own, and code names it by its number in errors[] or headings[]. The numbers have
-   names in the files that use them. Of some no use was found */
-/* a text, and the number of its topic in the help file */
+/* ERRTEXT.C: the profiler's error messages, and the titles of the boxes that ask for something. As in
+   ../../td/src/ERRTEXT.C, each text is a far variable with a segment of its own, and code names it by its number in
+   errors[] or headings[]. The numbers have names in the files that use them. Of some no use was found */
+
 #include "MESSAGES.H"
 #include "TEXTS.H"
 
@@ -74,6 +74,7 @@ char far enterPrintFile[] = "Enter file name to write to";
 char far pickCallerTitle[] = "Pick a caller";
 char far enterFileToView[] = "Enter name of file to view";
 
+/* a text, and the number of its topic in the help file */
 message far errors[] = {
 	/*  0 */ { tooManyAreas, 196 },
 	/*  1 */ { notARoutine, 139 },

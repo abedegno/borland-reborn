@@ -133,7 +133,8 @@ int far scanPascalToken(void)
 		if (isNameStart(c)) {
 			register char *to = nameOfToken;
 
-			do {			/* bug: a name of more than 81 letters runs over the end of nameOfToken (read, not run) */
+			do {			/* bug (read, not run): a name of more than 81 letters runs over the end of
+						   nameOfToken */
 				*to++ = c;
 			} while (isNameCharacter(c = *++exprText));
 			*to = 0;
@@ -206,8 +207,8 @@ int far scanPascalToken(void)
 							break;
 						}
 					}
-					/* bug: without a ' at the end the loop goes on behind the text, up to the next ' in
-					   memory (read, not run) */
+					/* bug (read, not run): without a ' at the end the loop goes on behind the text, up to
+					   the next ' in memory */
 					if (c == 0)
 						noteMistakeOnce(ERROR_STRING);
 					if (tokenLength < NAME_SIZE)
@@ -269,7 +270,7 @@ static int near prefixOperator(void)
 	number = makeNode(NK_OPERATOR, op, type, NO_NODE, number, 0);
 	if (op == OP_AND)
 		number = makeNode(NK_RETYPE, 0, farPointerType(TYPE_VOID), NO_NODE, number, 0);
-	else if (op == OP_SUBTRACT && getClassKind(type) == TC_INTEGER)
+	else if (op == OP_SUBTRACT && classOfType(type) == TC_INTEGER)
 		number = makeNode(NK_CAST, 0, TYPE_LONG, NO_NODE, number, 0);
 	return number;
 }
@@ -305,7 +306,7 @@ static int near pascal functionNode(int function, register int number)
 			scanPascalToken();
 			number = pascalExpression();
 			p = &nodeList[number];
-			if (!onlyParse && getClassKind(p->type) != TC_INTEGER)
+			if (!onlyParse && classOfType(p->type) != TC_INTEGER)
 				noteMistakeOnce(ERROR_ARGUMENTS);
 			number = makeNode(NK_CAST, 0, TYPE_PCHAR, NO_NODE, number, 0);
 			break;
@@ -331,7 +332,7 @@ static int near pascal functionNode(int function, register int number)
 			scanPascalToken();
 			number = pascalExpression();
 			p = &nodeList[number];
-			if (!onlyParse && getClassKind(p->type) != TC_INTEGER)
+			if (!onlyParse && classOfType(p->type) != TC_INTEGER)
 				noteMistakeOnce(ERROR_ARGUMENTS);
 			two = makeNode(NK_OPERAND, 0, TYPE_INT, NO_NODE, NO_NODE, 0);
 			nodeList[two].v.i[0] = 2;
@@ -355,7 +356,7 @@ static int near pascal functionNode(int function, register int number)
 			scanPascalToken();
 			number = pascalExpression();
 			p = &nodeList[number];
-			if (!onlyParse && getClassKind(p->type) != TC_INTEGER)
+			if (!onlyParse && classOfType(p->type) != TC_INTEGER)
 				noteMistakeOnce(ERROR_ARGUMENTS);
 			number = makeNode(NK_CAST, 0, TYPE_INT, NO_NODE, number, 0);
 			if (function == FN_LO)
@@ -370,7 +371,7 @@ static int near pascal functionNode(int function, register int number)
 		case FN_MEML:
 			scanPascalToken();
 			number = pascalExpression();
-			if (!onlyParse && getClassKind(nodeList[number].type) != TC_POINTER)
+			if (!onlyParse && classOfType(nodeList[number].type) != TC_POINTER)
 				syntaxError();
 			if (function == FN_MEM)
 				type = TYPE_UCHAR;
@@ -422,7 +423,7 @@ static int near pascal memoryArray(int function, register int number)
 		treeSize--;
 		scanPascalToken();
 		number = pascalExpression();
-		if (!onlyParse && getClassKind(nodeList[number].type) != TC_POINTER)
+		if (!onlyParse && classOfType(nodeList[number].type) != TC_POINTER)
 			noteMistakeOnce(ERROR_NOT_IN_MEMORY);
 		if (function == FN_MEM)
 			type = TYPE_UCHAR;
@@ -691,7 +692,7 @@ static char near operandWithParts(void)
 				number = callArguments(number);
 			break;
 		case OP_INDEX:
-			class = lookRecordType(p->type, &t);
+			class = classAndRecord(p->type, &t);
 			if (class != TC_ARRAY && !isCharacterPointer(t) && !onlyParse) {
 				syntaxError();
 				break;
@@ -700,7 +701,7 @@ static char near operandWithParts(void)
 			commaIsOperator = 1;
 			for (;;) {
 				index = pascalExpression();
-				class = getClassKind(nodeList[index].type);
+				class = classOfType(nodeList[index].type);
 				if (class == TC_INTEGER || class == TC_CHOICE || onlyParse) {
 					array = typeNumbered(before.type);
 					p->type = TYPE_UINT;
@@ -731,18 +732,18 @@ static char near operandWithParts(void)
 					commaIsOperator = bits;
 					scanPascalToken();
 				} else
-					wrongOperandType();	/* bug: commaIsOperator stays 1 (read, not run) */
+					wrongOperandType();	/* bug (read, not run): commaIsOperator stays 1 */
 				break;
 			}
 			break;
 		case OP_DOT:
-			if (getClassKind(p->type) != TC_STRUCT && !onlyParse)
+			if (classOfType(p->type) != TC_STRUCT && !onlyParse)
 				noteMistakeOnce(ERROR_NOT_STRUCT);
 			else {
 				active = number;
 				activeNode = &active;
 				if (currentKind == TK_NAME && (onlyParse
-				    || (before.type = matchMemberByNameInStructure(p->type, nameOfToken, &offset, &mask, &bits)) != 0)) {
+				    || (before.type = findMemberByName(p->type, nameOfToken, &offset, &mask, &bits)) != 0)) {
 					number = makeNode(NK_OPERATOR, OP_DOT, before.type, active, NO_NODE, 0);
 					p = &nodeList[number];
 					p->at.offset = offset;
@@ -824,11 +825,11 @@ static void near pascal adaptOperands(char *left, register char *right, char op)
 	if (!onlyParse) {
 		p = &nodeList[*left];
 		q = &nodeList[*right];
-		class = getClassKind(p->type);
-		rightClass = getClassKind(q->type);
+		class = classOfType(p->type);
+		rightClass = classOfType(q->type);
 		isArithmetic = isOneOf(op, arithmeticOperators, COUNT(arithmeticOperators));
 		isLogical = isInteger = isComparison = 0;
-		/* bug: 6 leaves out the last one, OP_DIV, so that is not checked when an operand is a real (read, not run) */
+		/* bug (read, not run): 6 leaves out the last one, OP_DIV, so that is not checked when an operand is a real */
 		if (!isArithmetic && (isInteger = isOneOf(op, integerOperators, 6)) == 0
 		    && (isComparison = makesComparisonResult(op)) == 0)
 			isLogical = isOneOf(op, logicalOperators, COUNT(logicalOperators));
@@ -843,7 +844,7 @@ static void near pascal adaptOperands(char *left, register char *right, char op)
 			kind = typeKind(p->type);
 			rightKind = typeKind(q->type);
 			if (kind != rightKind) {
-				/* bug: rightIsUnsigned has no value when the left one has a sign (read, not run) */
+				/* bug (read, not run): rightIsUnsigned has no value when the left one has a sign */
 				if ((isUnsigned = isUnsignedType(p->type)) != 0
 				    && (rightIsUnsigned = isUnsignedType(q->type)) == 0)
 					promoteSignedKind(&kind);
@@ -872,7 +873,7 @@ static void near pascal adaptResult(register char *number, char op)
 		nodeList[one].v.n = 1;
 		*number = makeNode(NK_OPERATOR, OP_AND, nodeList[*number].type, *number, one, 0);
 		*number = makeNode(NK_CAST, 0, TYPE_BOOLEAN, NO_NODE, *number, 0);
-	} else if (getClassKind(nodeList[*number].type) == TC_REAL && typeKind(nodeList[*number].type) != TID_REAL48)
+	} else if (classOfType(nodeList[*number].type) == TC_REAL && typeKind(nodeList[*number].type) != TID_REAL48)
 		*number = makeNode(NK_CAST, 0, TYPE_LONG_DOUBLE, NO_NODE, *number, 0);
 }
 
@@ -1216,8 +1217,8 @@ static int near isTruthValue(register int kind)
 }
 
 /* checks that node *NUMBER can be assigned to node TARGET, and puts a cast to the target's type above it where it needs one.
-   bug: behind a cast, and for two sets, the function goes on to the end, which is an error for most types: so a real cannot
-   be given a whole number (read, not run) */
+   bug (read, not run): behind a cast, and for two sets, the function goes on to the end, which is an error for most types: so a
+   real cannot be given a whole number */
 void far pascal checkAssignment(char target, char *number)
 {
 	int kind, valueKind;
@@ -1230,8 +1231,8 @@ void far pascal checkAssignment(char target, char *number)
 	p = &nodeList[target];
 	if (isMemory(p) && !onlyParse) {
 		q = &nodeList[*number];
-		class = getClassKind(p->type);
-		valueClass = getClassKind(q->type);
+		class = classOfType(p->type);
+		valueClass = classOfType(q->type);
 		type = p->type;
 		valueType = q->type;
 		if (class == TC_CHOICE && valueClass == TC_CHOICE
@@ -1239,8 +1240,8 @@ void far pascal checkAssignment(char target, char *number)
 			return;
 		if (type != valueType && (class != TC_INTEGER || valueClass != TC_INTEGER)) {
 			if (class == TC_REAL && (valueClass == TC_REAL || valueClass == TC_INTEGER)
-			    /* bug: 1Ah is meant as the kind TID_ARRAY, as in the function for C, but a type's number is
-			       compared with it */
+			    /* bug (read, not run): 1Ah is meant as the kind TID_ARRAY, as in the function for C, but a type's
+			       number is compared with it */
 			    || class == TC_POINTER && (valueClass == TC_POINTER || q->type == TID_ARRAY)
 			    || class == TC_SET && valueClass == TC_SET) {
 				if (class == TC_SET) {
@@ -1303,8 +1304,8 @@ static void near pascal keepLargest(register address *at)
 	address size;
 
 	if ((size.segment = wordAt(at->segment, at->offset + 6) - wordAt(at->segment, at->offset + 2)) >= memoryFound.segment) {
-		/* bug: the number has no sign, so this is never true, and a block whose end has the smaller offset comes out
-		   64K larger than it is (read, not run) */
+		/* bug (read, not run): the number has no sign, so this is never true, and a block whose end has the smaller
+		   offset comes out 64K larger than it is */
 		if ((size.offset = wordAt(at->segment, at->offset + 4) - wordAt(at->segment, at->offset)) < 0) {
 			size.offset += 16;
 			size.segment--;
@@ -1374,7 +1375,7 @@ long far largestFreeBlock(void)
 }
 
 /* 1 when N is a value of TYPE.
-   bug: when rangeValues() does not know the type, N is compared with variables that have no value (read, not run) */
+   bug (read, not run): when rangeValues() does not know the type, N is compared with variables that have no value */
 int far pascal isInRange(register int type, long n)
 {
 	long first, count;

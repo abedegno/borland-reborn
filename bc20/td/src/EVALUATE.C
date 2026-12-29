@@ -122,7 +122,7 @@ static int near pascal evaluateAt(char *text, address *context, register address
 			}
 			return p->flags & NF_OWN ? AT_REGISTER : AT_MEMORY;
 		}
-		if (p->flags & NF_LONG_VALUE && getClassKind(p->type) == TC_ARRAY)
+		if (p->flags & NF_LONG_VALUE && classOfType(p->type) == TC_ARRAY)
 			*at = p->at;
 		else
 			*(void far **)at = &p->v;
@@ -151,7 +151,7 @@ int far pascal parseRange(char **text, register address *to, int what, int *scop
 	keepAddress = what;
 	p = evaluateHere(*text);
 	if (tellError()) {
-		class = getClassKind(p->type);
+		class = classOfType(p->type);
 		size = typeSize(p->type);
 		if (*exprText == ',')
 			exprText++;

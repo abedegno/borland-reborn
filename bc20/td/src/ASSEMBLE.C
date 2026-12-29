@@ -5,8 +5,8 @@
    and finds the opcode for its operands. The bytes go into assembledBytes[].
 
    This one source fills two overlays: with #pragma codeseg the second one gets what came with the processors from the 80286
-   on, except the few instructions of the 80186. The names of the variables and functions are chosen for the order in which the
-   compiler lays them out */
+   on; the few instructions of the 80186 are in the first.
+   match: the names of the variables and functions also decide in which order they lie in the program */
 #include "ASSEMBLE.H"
 
 /* ---- other names for instructions, and what they stand for */
@@ -55,13 +55,16 @@ static unsigned char floatForms[64] = {
 /* DD memory   */	TWO(FF_QWORD, FF_NOT), TWO(FF_QWORD, FF_QWORD), TWO(FF_NO_SIZE, FF_NOT), TWO(FF_NO_SIZE, FF_AX),
 /* DE memory   */	TWO(FF_WORD, FF_WORD), TWO(FF_WORD, FF_WORD), TWO(FF_WORD, FF_WORD), TWO(FF_WORD, FF_WORD),
 /* DF memory   */	TWO(FF_WORD, FF_NOT), TWO(FF_WORD, FF_WORD), TWO(FF_TBYTE, FF_QWORD), TWO(FF_TBYTE, FF_QWORD),
-/* D8 register */	TWO(FF_ST_REGISTER, FF_ST_REGISTER), TWO(FF_REGISTER, FF_REGISTER), TWO(FF_ST_REGISTER, FF_ST_REGISTER), TWO(FF_ST_REGISTER, FF_ST_REGISTER),
+/* D8 register */	TWO(FF_ST_REGISTER, FF_ST_REGISTER), TWO(FF_REGISTER, FF_REGISTER),
+			TWO(FF_ST_REGISTER, FF_ST_REGISTER), TWO(FF_ST_REGISTER, FF_ST_REGISTER),
 /* D9 register */	TWO(FF_REGISTER, FF_REGISTER), TWO(FF_ALONE, FF_DWORD), TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT),
 /* DA register */	TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT),
 /* DB register */	TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT),
-/* DC register */	TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_REGISTER_ST),
+/* DC register */	TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_REGISTER_ST),
+			TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_REGISTER_ST),
 /* DD register */	TWO(FF_REGISTER, FF_NOT), TWO(FF_REGISTER, FF_REGISTER), TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT),
-/* DE register */	TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_ALONE), TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_REGISTER_ST),
+/* DE register */	TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_ALONE),
+			TWO(FF_REGISTER_ST, FF_REGISTER_ST), TWO(FF_REGISTER_ST, FF_REGISTER_ST),
 /* DF register */	TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT), TWO(FF_NOT, FF_NOT)
 };
 
@@ -279,7 +282,7 @@ static unsigned char operandForms[256] = {
 };
 
 /* ---- the instruction that is being put together */
-static int inputError;				/* ERROR_, or -1 */
+static int inputError;				/* ERROR_, or NO_ERROR */
 operand operand1, operand2, operand3;
 static char *endAt;				/* the next free byte of assembledBytes */
 char longAddress;
@@ -289,16 +292,18 @@ static unsigned char fpuStart, fpuModrm;	/* its two bytes, for the 8087 */
 char assembledBytes[10];
 int instructionSegment;
 static unsigned startOffset;			/* where it is going to be */
-static char pairIndex;				/* keyBeforeValue(): the number of the pair, from 0 on */
+static char pairIndex;				/* findKeyByValue(): the number of the pair, from 0 on */
 
 #define BYTES_SO_FAR	(endAt - assembledBytes)
 #define RESULT		(inputError >= 0 ? 0 : BYTES_SO_FAR)
 
+/* reads the next token; gives its TK_ */
 static int far readToken(void)
 {
 	return (*assemblerTokenReader())();
 }
 
+/* one more byte of the instruction */
 static void near pascal emitByte(register char b)
 {
 	*endAt++ = b;
@@ -326,6 +331,7 @@ static int near pascal emitFloat(char reg)
 	return 2;
 }
 
+/* only the first error stays */
 void far pascal setError(register int error)
 {
 	if (inputError < 0)
@@ -350,20 +356,20 @@ static int near pascal encodeName(char **names, register char *name, encoder enc
 void far pascal emitModrmBytes(register operand *o, int reg)
 {
 	emitByte(o->modrm | reg << 3);
-	if (longAddress && (o->modrm & 7) == 4) {
+	if (longAddress && RM(o->modrm) == RM_SIB) {
 		emitByte(o->sib);
-		if ((o->sib & 7) == 5 && !(o->modrm & MOD))
-			o->modrm |= 0x80;		/* no base: a displacement of 32 bits has to follow */
+		if (RM(o->sib) == RM_NUMBER32 && !(o->modrm & MOD))
+			o->modrm |= MOD_WORD;		/* no base: a displacement of 32 bits has to follow */
 	}
 	switch (o->modrm & MOD) {
 	case 0:
-		if ((o->modrm & 7) == 6)
+		if (RM(o->modrm) == RM_NUMBER16)
 			emitWord(o->number);
 		break;
-	case 0x40:
+	case MOD_BYTE:
 		emitByte(o->number);
 		break;
-	case 0x80:
+	case MOD_WORD:
 		emitWord(o->number);
 		if (longAddress)
 			emitWord(o->number >> 16);
@@ -371,7 +377,7 @@ void far pascal emitModrmBytes(register operand *o, int reg)
 	}
 }
 
-/* what comes before the opcode. NO_PREFIX has all bits */
+/* what comes before the opcode: the segment that was named, and the prefixes for 32 bits. NO_PREFIX has all bits set */
 void far emitPrefixes(void)
 {
 	if ((operand1.prefix | operand2.prefix) != NO_PREFIX)
@@ -385,7 +391,7 @@ void far emitPrefixes(void)
 }
 
 /* instruction N of the 8087, counted from the second entry of floatNames[] on */
-int far pascal encodeFloatOpcode(int n)
+int far pascal encodeCoprocessor(int n)
 {
 	int i;
 	unsigned char form, name;
@@ -451,11 +457,12 @@ int far pascal encodeFloatOpcode(int n)
 				break;
 			case FF_AX:
 				if (operand1.kind == OK_REG16 && operand1.number == 0 && operand2.kind == OK_NONE) {
-					emitByte(0xDF);
+					emitByte(0xDF);		/* fstsw ax */
 					emitByte(0xE0);
 					return 2;
 				}
 				form = operand1.size == 0 ? FF_NO_SIZE : FF_WORD;
+				/* fall through */
 			case FF_WORD:
 			case FF_DWORD:
 			case FF_QWORD:
@@ -477,6 +484,7 @@ int far pascal encodeFloatOpcode(int n)
 	return RESULT;
 }
 
+/* operand1 and operand2 change places */
 static void near swapOperands(void)
 {
 	operand old;
@@ -486,6 +494,7 @@ static void near swapOperands(void)
 	operand2 = old;
 }
 
+/* instruction N of names186[]. Like the other encoders it gives how many bytes the instruction has, or 0 after an error */
 int far pascal encode186(register int n)
 {
 	register simpleForm *f = &forms186[n];
@@ -507,7 +516,7 @@ int far pascal encode186(register int n)
 }
 
 /* lookUp() the other way: the key of the first pair with this value, or -1 */
-int far pascal keyBeforeValue(unsigned char *pairs, register unsigned char value)
+int far pascal findKeyByValue(unsigned char *pairs, register unsigned char value)
 {
 	register int n;
 
@@ -522,7 +531,7 @@ int far pascal keyBeforeValue(unsigned char *pairs, register unsigned char value
 	return -1;
 }
 
-/* 1 when O can be used where an instruction takes KIND */
+/* 1 when O can be used where an instruction takes KIND, OK_ */
 int far pascal servesAs(register operand *o, register unsigned char kind)
 {
 	if (o->kind == kind)
@@ -535,7 +544,7 @@ int far pascal servesAs(register operand *o, register unsigned char kind)
 	if (o->kind == OK_REG16 && (kind == OK_RM16 || kind == OK_WIDE || kind == OK_AX && o->number == 0
 				    || kind == OK_DX && o->number == 2))
 		return 1;
-	if (kind == OK_DIRECT && o->kind == OK_MEMORY && o->modrm == 6 && !longAddress)
+	if (kind == OK_DIRECT && o->kind == OK_MEMORY && o->modrm == RM_NUMBER16 && !longAddress)
 		return 1;
 	if (o->kind == OK_CONSTANT && kind == OK_WIDE)
 		return 1;
@@ -567,29 +576,32 @@ static void near emitFar(void)
 	emitWord(operand1.number >> 16);
 }
 
+/* 1 when O is memory at a number, without registers */
 static int near pascal isDirect(register operand *o)
 {
-	return o->kind == OK_MEMORY && o->modrm == 6 && !longAddress;
+	return o->kind == OK_MEMORY && o->modrm == RM_NUMBER16 && !longAddress;
 }
 
+/* 1 when O is AL, AX or EAX */
 static int near pascal isAccumulator(register operand *o)
 {
 	return (o->kind == OK_REG8 || o->kind == OK_REG16) && o->number == 0;
 }
 
-/* the opcode; from 100h on it is a place in groupNames[] and the opcode is chosen here. But encode8086Opcode() does that itself,
+#define FROM_GROUPS	0x100
+/* the opcode; from FROM_GROUPS on it is a place in groupNames[] and the opcode is chosen here. But encode8086() does that itself,
    and so this only gets such a number after an error */
 static void near pascal emitOpcode(int opcode)
 {
 	unsigned char b;
 	char isWord;
 
-	if (opcode < 0x100)
+	if (opcode < FROM_GROUPS)
 		emitByte(opcode);
 	else {
 		isWord = operand1.kind == OK_REG16 || operand1.kind == OK_MEMORY && operand1.size == AK_WORD;
-		switch ((opcode - 0x100) >> 3) {
-		case 0:
+		switch ((opcode - FROM_GROUPS) >> 3) {
+		case GROUP_IMMEDIATE:
 			if (isWord)
 				b = 0x81;
 			else if (operand2.number >= 0 && operand2.number <= 0xFF)
@@ -599,19 +611,20 @@ static void near pascal emitOpcode(int opcode)
 			else
 				setError(ERROR_CONSTANT);
 			break;
-		case 1:
+		case GROUP_SHIFT:
 			b = operand2.kind == OK_CONSTANT ? 0xD0 : 0xD2;
 			if (isWord)
 				b |= 1;
 			break;
-		case 2:
+		case GROUP_F6:
 			b = 0xF6;
 			if (isWord)
 				b |= 1;
 			break;
-		case 3:
+		case GROUP_FE:
 			b = 0xFE;
-			if (isWord || opcode >= 0x11A && opcode <= 0x11D)
+			/* call and jmp, near and far, have only the second opcode */
+			if (isWord || opcode >= FROM_GROUPS + (GROUP_FE << 3) + 2 && opcode <= FROM_GROUPS + (GROUP_FE << 3) + 5)
 				b |= 1;
 			break;
 		}
@@ -619,11 +632,12 @@ static void near pascal emitOpcode(int opcode)
 	}
 }
 
-/* instruction N of instructionNames[].
+/* instruction N of instructionNames[]. The first opcode that fits the operands is taken: from opcodeTable[], or else from
+   the groups.
    bug: a constant below -80h is pushed as one byte, too: push -200d becomes push 38h (read, not run).
    bug: imul takes the form with one byte for every constant below 100h, but the processor extends that with its sign. So imul
    ax,bx,200d multiplies by -56 (read, not run) */
-int far pascal encode8086Opcode(int n)
+int far pascal encode8086(int n)
 {
 	operand *address = &operand1;
 	int opcode;
@@ -678,7 +692,7 @@ int far pascal encode8086Opcode(int n)
 				if (groupNames[opcode] == n) {
 					form = GROUP(opcode & 7);
 					switch (opcode >> 3) {
-					case 0:				/* add, or, adc, sbb, and, sub, xor, cmp */
+					case GROUP_IMMEDIATE:	/* add, or, adc, sbb, and, sub, xor, cmp */
 						if ((operand1.kind == OK_MEMORY || operand1.kind == OK_REG16 || operand1.kind == OK_REG8)
 						    && operand2.kind == OK_CONSTANT) {
 							if (operand1.size == 0 && operand2.number > 0xFF)
@@ -693,7 +707,7 @@ int far pascal encode8086Opcode(int n)
 							goto found;
 						}
 						break;
-					case 1:				/* rol ... sar */
+					case GROUP_SHIFT:	/* rol ... sar */
 						/* bug: dword ptr gets the opcode for a byte, and every byte register counts as cl
 						   (read, not run) */
 						if (operand2.number < 0x100 && (operand2.kind == OK_REG8 || operand2.kind == OK_CONSTANT)
@@ -714,7 +728,7 @@ int far pascal encode8086Opcode(int n)
 							goto found;
 						}
 						break;
-					case 2:				/* test, not, neg, mul, imul, div, idiv */
+					case GROUP_F6:	/* test, not, neg, mul, imul, div, idiv */
 						if (operand1.size == 0 && operand2.size == 0)
 							setError(ERROR_SIZE);
 						opcode = operand1.size == AK_WORD ? 0xF7 : 0xF6;
@@ -737,10 +751,10 @@ int far pascal encode8086Opcode(int n)
 							}
 						}
 						break;
-					case 3:				/* inc, dec, call, jmp, push */
+					case GROUP_FE:	/* inc, dec, call, jmp, push */
 						if (operand2.kind == OK_NONE)
 							switch (opcode & 7) {
-							case 2:		/* near */
+							case 2:		/* call and jmp, near */
 							case 4:
 								if (operand1.kind == OK_MEMORY && (operand1.size == 0 || operand1.size == AK_WORD)
 								    || operand1.kind == OK_REG16) {
@@ -749,7 +763,7 @@ int far pascal encode8086Opcode(int n)
 									goto found;
 								}
 								break;
-							case 3:		/* far */
+							case 3:		/* the same, far */
 							case 5:
 								if (operand1.kind == OK_MEMORY && operand1.size == AK_DWORD) {
 									form |= F_GROUP;
@@ -757,14 +771,14 @@ int far pascal encode8086Opcode(int n)
 									goto found;
 								}
 								break;
-							case 0:
+							case 0:		/* inc, dec */
 							case 1:
 								if (operand1.size == 0 && operand1.kind != OK_SEGMENT)
 									setError(ERROR_SIZE);
 								if (operand1.kind == OK_MEMORY || operand1.kind == OK_REG8 || operand1.kind == OK_REG16)
 									goto wordOrByte;
 								break;
-							case 6:
+							case 6:		/* push */
 								if (operand1.size != AK_BYTE) {
 	wordOrByte:
 									form |= F_GROUP;
@@ -928,14 +942,16 @@ found:
 	return RESULT;
 }
 
+/* number N of setAliases[] */
 int far pascal encodeSetAlias(register int n)
 {
 	return encode386(setNumbers[n]);
 }
 
+/* number N of synonyms[] */
 int far pascal encodeJumpSynonym(register int n)
 {
-	return encode8086Opcode(synonymNumbers[n]);
+	return encode8086(synonymNumbers[n]);
 }
 
 /* ---- the second overlay */
@@ -949,6 +965,7 @@ static void near pascal emitNewByte(register char b)
 	*endAt++ = b;
 }
 
+/* instruction N of names486[] */
 int far pascal encode486(register int n)
 {
 	unsigned char code = opcodes486[n];
@@ -992,7 +1009,8 @@ int far pascal encode486(register int n)
 	return RESULT;
 }
 
-/* bug: JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in this one,
+/* instruction N of names386[].
+   bug: JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in this one,
    behind its end (read, not run). With CORRECTED defined emitShort() is a far function */
 int far pascal encode386(int n)
 {
@@ -1003,7 +1021,7 @@ int far pascal encode386(int n)
 	unsigned char form;
 
 	n += FIRST_386;
-	if ((old = keyBeforeValue(longForms, n)) != -1) {	/* one of the 8086, with a prefix */
+	if ((old = findKeyByValue(longForms, n)) != -1) {	/* one of the 8086, with a prefix */
 		register unsigned char *p;
 
 		for (p = opcodeTable; *p != old; p++)
@@ -1025,7 +1043,7 @@ int far pascal encode386(int n)
 		}
 		if (operand1.kind != code)
 			wrong++;
-	} else if ((old = keyBeforeValue(secondOpcodes, n)) != -1) {
+	} else if ((old = findKeyByValue(secondOpcodes, n)) != -1) {
 		emitNewByte(0x0F);
 		emitNewByte(old);
 		form = forms386[pairIndex];
@@ -1091,6 +1109,7 @@ static int near pascal kindServes(register char kind, register char wanted)
 	return kind == wanted || wanted == OK_RM16_286 && (kind == OK_REG16 || kind == OK_MEMORY || kind == OK_RM16);
 }
 
+/* instruction N of names286[] */
 int far pascal encode286(int n)
 {
 	register simpleForm *f = &forms286[n];
@@ -1148,7 +1167,7 @@ static int near encodeLine(void)
 {
 	char *start;
 	char isSegment, segment;
-	char name[82];
+	char name[NAME_SIZE + 1];
 	register int n;
 	register int length;
 
@@ -1164,7 +1183,7 @@ again:
 		    && (instructionNumber = findTextIgnoringCase(synonyms, nameOfToken)) >= 0)
 			instructionNumber = synonymNumbers[instructionNumber];
 		if (instructionNumber == INS_REPNZ || instructionNumber == INS_REP || instructionNumber == INS_LOCK) {
-			length = encode8086Opcode(instructionNumber);
+			length = encode8086(instructionNumber);
 			readToken();
 			if (currentKind != TK_END)
 				goto again;
@@ -1175,7 +1194,8 @@ again:
 		readToken();
 		if (currentKind != TK_END) {
 			isSegment = 0;
-			if (currentKind == TK_REGISTER && operatorOfToken >= FIRST_SEGMENT_REGISTER && operatorOfToken <= LAST_SEGMENT_REGISTER) {
+			if (currentKind == TK_REGISTER && operatorOfToken >= FIRST_SEGMENT_REGISTER
+			    && operatorOfToken <= LAST_SEGMENT_REGISTER) {
 				segment = operatorOfToken - FIRST_SEGMENT_REGISTER;	/* movsb es: */
 				readToken();
 				if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON) {
@@ -1196,7 +1216,7 @@ again:
 			nextOperand(&operand3);
 		if (currentKind != TK_END)
 			setError(ERROR_EXTRA_INPUT);
-		if ((n = encodeName(instructionNames, name, encode8086Opcode)) >= 0)
+		if ((n = encodeName(instructionNames, name, encode8086)) >= 0)
 			return n;
 		if ((n = encodeName(synonyms, name, encodeJumpSynonym)) >= 0)
 			return n;
@@ -1210,13 +1230,15 @@ again:
 			return n;
 		if ((n = encodeName(names486, name, encode486)) >= 0)
 			return n;
-		if ((n = encodeName(&floatNames[1], name, encodeFloatOpcode)) >= 0)
+		if ((n = encodeName(&floatNames[1], name, encodeCoprocessor)) >= 0)
 			return n;
 	}
 	setError(ERROR_MNEMONIC);
 	return 0;
 }
 
+/* translates the instruction in TEXT for the address AT into assembledBytes[]. Gives the bytes it has, or 0. *ERROR gets its
+   ERROR_, or NO_ERROR */
 int far pascal assemble(address *at, char *text, int *error)
 {
 	char oldLanguage = language;
@@ -1229,7 +1251,7 @@ int far pascal assemble(address *at, char *text, int *error)
 	instructionSegment = at->segment;
 	startOffset = at->offset;
 	endAt = assembledBytes;
-	inputError = -1;
+	inputError = NO_ERROR;
 	dwordOperands = longAddress = 0;
 	startAssemblerText(text);
 	wordsAreNames++;

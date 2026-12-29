@@ -1,4 +1,5 @@
 /* target: ovr069 */
+/* tdw: seg041_02CE */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr070 */
 /* LOGWIN.C: the Log window, and the file that the log can go to as well. The functions of the window's pane are in an
@@ -12,6 +13,9 @@
 #include "PROGRAM.H"
 #include "LOGWIN.H"
 #include "REMOTE.H"
+#ifdef TDW
+#include "WINHEAP.H"
+#endif
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
@@ -49,6 +53,43 @@ place leastLog = { 30, 6 }, logSize = { 45, 8 };
 windowType logWindow = { &leastLog, 5, WB_SINGLE, arrangeLogPane, disposeLogList, W_LOG, sizeof(listPane *), LOG_HELP };
 char logBanner[] = "Turbo Debugger Log\r\n";
 
+/* ---- the window's pane: a list pane (LISTPANE.C) */
+#ifndef TDW
+#pragma codeseg LOGPANE_TEXT
+#endif
+int far passLogKey(register window *w, register int key)
+{
+	return listKey(w, *(listPane **)w->data, key);
+}
+
+void far drawLog(register window *w, register int what)
+{
+	selectPane(w, 1);
+	showList(w, *(listPane **)w->data, what);
+}
+
+int far markLogLine(register window *w, register int what)
+{
+	return markCurrentItem(w, *(listPane **)w->data, what, 0);
+}
+
+void far arrangeLogPane(register window *w)
+{
+	addPane(w, 0, 0, &logPane);
+}
+
+void far disposeLogList(register window *w)
+{
+	listPane **l;
+
+	if (w && (l = w->data) != 0)
+		dispose(*l);
+}
+
+/* ---- the window */
+#ifndef TDW
+#pragma codeseg
+#endif
 static void near pascal showLogTitle(register window *w)
 {
 	char title[82];
@@ -357,64 +398,46 @@ int far windowsInfoBoxChange(register dialog *d, int item, int event, register i
 	return 0;
 }
 
+/* who makes the lines: the kernel of the debugged Windows, or for Turbo Debugger for Windows a part of itself */
+#ifdef TDW
+#define GLOBAL_HEAP_LINES(start)	globalHeapLines(start, putString)
+#define LOCAL_HEAP_LINES()	localHeapLines(putString)
+#define MODULE_LINES()		moduleLines(putString)
+#else
+#define GLOBAL_HEAP_LINES(start)	getLines(INFO_GLOBAL_HEAP, start, putString)
+#define LOCAL_HEAP_LINES()	getLines(INFO_LOCAL_HEAP, 0, putString)
+#define MODULE_LINES()		getLines(INFO_MODULES, 0, putString)
+#endif
+
 int far showWindowsHeaps(void)
 {
 	infoChoice choice;
 
+#ifndef TDW
 	if (debugsWindows()) {
 		if (!hasProgramName())
 			showMessage(&errors[NO_PROGRAM_HERE]);
+#endif
 		if (runDialogBox(&infoDialog, (dialogHandler)windowsInfoBoxChange, &choice)) {
 			hidePointer();
 			switch (choice.what) {
 			case INFO_GLOBAL_HEAP:
 				recordLine(globalHeapText);
-				getLines(INFO_GLOBAL_HEAP, choice.handle, putString);
+				GLOBAL_HEAP_LINES(choice.handle);
 				break;
 			case INFO_LOCAL_HEAP:
 				recordLine(localHeapText);
-				getLines(INFO_LOCAL_HEAP, 0, putString);
+				LOCAL_HEAP_LINES();
 				break;
 			case INFO_MODULES:
 				recordLine(moduleListText);
-				getLines(INFO_MODULES, 0, putString);
+				MODULE_LINES();
 				break;
 			}
 			showPointer();
 		}
+#ifndef TDW
 	}
+#endif
 	return 0;
 }
-
-/* ---- the window's pane: a list pane (LISTPANE.C) */
-#pragma codeseg LOGPANE_TEXT
-
-int far passLogKey(register window *w, register int key)
-{
-	return listKey(w, *(listPane **)w->data, key);
-}
-
-void far drawLog(register window *w, register int what)
-{
-	selectPane(w, 1);
-	showList(w, *(listPane **)w->data, what);
-}
-
-int far markLogLine(register window *w, register int what)
-{
-	return markCurrentItem(w, *(listPane **)w->data, what, 0);
-}
-
-void far arrangeLogPane(register window *w)
-{
-	addPane(w, 0, 0, &logPane);
-}
-
-void far disposeLogList(register window *w)
-{
-	listPane **l;
-
-	if (w && (l = w->data) != 0)
-		dispose(*l);
-}
-#pragma codeseg

@@ -130,8 +130,8 @@ quoted:
 					}
 					at.offset++;
 				}
-			/* bug: with the format ms S is still at the start of the text, so this writes in front of it (read, not
-			   run): into COPY, which only the format s uses */
+			/* bug (read, not run): with the format ms S is still at the start of the text, so this writes in front
+			   of it: into COPY, which only the format s uses */
 			s--;
 			*s = 0;
 			break;
@@ -175,9 +175,9 @@ quoted:
 		case 0:
 plain:
 			if (class == TC_INTEGER || repeated)
-				showShortLine(p->type, text, &p->at, where);
+				shortValueText(p->type, text, &p->at, where);
 			else
-				showAllText(p->type, text, &p->at, where);
+				valueText(p->type, text, &p->at, where);
 			break;
 		default:
 			noteMistakeOnce(ERROR_FORMAT);
@@ -206,7 +206,7 @@ static void near pascal typeAndValue(register int type, address *at, register ch
 {
 	char text[LONGEST_TEXT + 1];
 
-	showAllText(type, text, at, where);
+	valueText(type, text, at, where);
 	if (language == LANGUAGE_PASCAL)
 		typeText(type, to, text, 80);
 	else {
@@ -228,7 +228,7 @@ static int far pascal nodeText(char number, register char *to, char *format)
 			noteMistakeOnce(ERROR_NO_TYPE);
 		if (expressionError == NO_ERROR) {
 			p = &nodeList[number];
-			class = getClassKind(p->type);
+			class = classOfType(p->type);
 			where = !(p->flags & NF_MEMORY);
 			at = p->at;
 			*to = 0;

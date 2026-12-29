@@ -1,8 +1,8 @@
 /* tprof: ovr101 */
 /* opts: -mm -O -d -Y -Z -zRHINTLIST_TEXT -zAOVRCODE -zTOVRCODE -zS */
-/* HINTLIST.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog. The function is that
-   of Turbo Debugger's HINTTEXT.C, which explains the switches: they put the texts into the segment of the code. The list is
-   Turbo Profiler's own. HINTTEXT.H has the numbers, HT_. The spelling is Borland's */
+/* HINTLIST.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog. The
+   function is that of Turbo Debugger's HINTTEXT.C, which explains the switches: they put the texts into the segment of the
+   code. The list is Turbo Profiler's own. HINTTEXT.H has the numbers, HT_. The spelling is Borland's */
 #include "MEMORY.H"
 #include "HELP.H"
 #include "HINTTEXT.H"
@@ -224,8 +224,7 @@ static char *hintTexts[] = {
 	"View source code for this block"						/* HT_COVERAGE_INSPECT */
 };
 
-/* TO needs room for a whole line. Nothing here uses the DS that _loadds sets (inferred: a rule for all files with such
-   data) */
+/* copies text N, HT_, to TO, which needs room for a whole line. Nothing here uses the DS that _loadds sets */
 void far _loadds hintText(char far *to, register int n)
 {
 	char * far *table = (char * far *)((void _seg *)_CS + (void near *)hintTexts);

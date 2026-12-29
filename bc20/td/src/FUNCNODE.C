@@ -50,7 +50,7 @@ void far pascal checkRange(char number)
 	type = p->scope;
 	if (p->left != NO_NODE)
 		type = nodeList[p->left].type;
-	class = getClassKind(type);
+	class = classOfType(type);
 	switch (p->op) {
 	case OP_SUBTRACT:
 		if (class == TC_INTEGER || class == TC_CHOICE) {
@@ -136,7 +136,7 @@ void far pascal callNode(char number)
 		noteMistakeOnce(ERROR_CALL);
 		return;
 	}
-	if (getClassKind(type.type.to) == TC_STRUCT
+	if (classOfType(type.type.to) == TC_STRUCT
 	    || headerOfSymbols.flags & DF_CPP && typeKind(type.type.to) == TID_TO_MEMBER && typeSize(type.type.to) != 2) {
 		noteMistakeOnce(ERROR_CALL);
 		return;
@@ -155,7 +155,7 @@ void far pascal callNode(char number)
 		currentObject = object;
 		currentClass = objectType;
 		q = &nodeList[p->left];
-		class = getClassKind(q->type);
+		class = classOfType(q->type);
 		if (class == TC_FUNCTION) {
 			int result;
 
@@ -172,7 +172,7 @@ void far pascal callNode(char number)
 		} else
 			fits = 0;
 		if (parameter != UNKNOWN_TYPE) {
-			parameterClass = getClassKind(parameter);
+			parameterClass = classOfType(parameter);
 			if (parameterClass == TC_REAL) {
 				if (class == TC_INTEGER)
 					realValue(q);
@@ -271,6 +271,10 @@ void far pascal callNode(char number)
 		stack.offset = REG16(esp);
 		writeBlock(arguments, &stack, size);
 		callProgram(&p->at, returnKind(p->type, &p->type), 1);
+		/* the call did not end at the INT 3 to which the function returns, but in another way, by the break key for example. Then it
+		   is made once more; why is not known.
+		   bug (read, not run): p->type is the type of the result by now, and not that of the function any more, so
+		   returnKind() looks at the wrong type */
 		if (programState != PS_BREAKPOINT)
 			callProgram(&p->at, returnKind(p->type, &p->type), 1);
 		if (q) {

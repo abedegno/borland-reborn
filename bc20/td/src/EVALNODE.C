@@ -36,7 +36,7 @@ void far pascal evaluateNode(char number)
 			followFarPointer(&p->at);
 			flags &= ~NF_BY_ADDRESS;
 		}
-		if (flags & (NF_MEMORY | NF_REGISTER) && getClassKind(p->type) != TC_FUNCTION)
+		if (flags & (NF_MEMORY | NF_REGISTER) && classOfType(p->type) != TC_FUNCTION)
 			loadNodeValue(p, 1);
 		break;
 	case NK_OPERATOR:

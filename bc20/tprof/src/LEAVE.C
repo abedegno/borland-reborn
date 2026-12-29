@@ -5,7 +5,7 @@
 #include "TASKS.H"
 #include "TOOLS.H"
 
-void (far *_exitopen)(void) = noFiles;	/* 46E2h: the library puts the routine that closes the files here */
+void (far *_exitopen)(void) = noFiles;	/* the library puts the routine that closes the files here */
 
 /* the command that ends the profiler */
 void far leave(void)

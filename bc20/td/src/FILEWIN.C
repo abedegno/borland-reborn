@@ -1,5 +1,6 @@
 /* target: ovr124 */
 /* tprof: ovr140 ovr141 */
+/* tdw: seg018_0E64 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr125 */
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
@@ -61,7 +62,9 @@ menuItem fileItems[] = {
 	{ nextText, 'N', repeatSearch, 0, 0, 226, 0, 1, MI_CLOSES, 22 },
 	{ "Display as        ", 'D', (menuCommand)changeDisplayMode, displayAs, 0, 227, 0, 0, MI_SETTING, 23 },
 	{ fileTitle, 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 355, 0, 0, MI_CLOSES, 24 },
+#ifndef TDW				/* no editor can be started */
 	{ editText, 'E', (menuCommand)editThisFile, 0, MF_ASKS, 228, 0, 0, MI_CLOSES, 25 },
+#endif
 #endif
 	{ 0 }
 };
@@ -74,6 +77,71 @@ paneType filePane = { drawFile, useFileKey, 0, markFileLine, (void *)&fileMenu, 
 place leastFile = { 30, 4 }, usualFileSize = { 50, 8 };
 windowType fileWindow = { &leastFile, 2, WB_SINGLE, arrangeFile, fileWindowClosed, W_FILE, sizeof(fileData), FILE_HELP };
 
+/* ---- the window's pane */
+#ifndef TDW
+#pragma codeseg FILEPANE_TEXT
+#endif
+void far closeFileView(register window *w)
+{
+	register fileData *d = DATA(w);
+
+	if (d->view) {
+		disposeView(d->view);
+		d->view = 0;
+	}
+}
+
+void far drawFile(register window *w, register int what)
+{
+	selectPane(w, 1);
+	showView(w, DATA(w)->view, what);
+}
+
+int far useFileKey(register window *w, register int key)
+{
+	return viewKey(w, DATA(w)->view, key);
+}
+
+int far markFileLine(register window *w, register int what)
+{
+	return markView(w, DATA(w)->view, what);
+}
+
+void far fileWindowClosed(register window *w)
+{
+	fileData *d;
+
+	if (w && (d = DATA(w)) != 0) {
+		dispose(d->name);
+		closeFileView(w);
+	}
+}
+
+#ifdef PROFILER
+/* no areas are marked here */
+int far chooseFileColour(register window *w, int line)
+{
+	startMark = ' ';
+	areaCharacter = ' ';
+	return w->colours->sourceText | w->colours->background;
+}
+#endif
+
+/* the lines are read again, from the first column on */
+void far pascal dropFileLines(register window *w)
+{
+	register fileData *d = DATA(w);
+
+	if (d->view) {
+		d->view->shift = 0;
+		forgetLines(d->view);
+	}
+}
+
+/* ---- the window */
+#ifndef TDW
+#pragma codeseg
+#endif
 void far arrangeFile(register window *w)
 {
 	dropFileLines(w);
@@ -263,6 +331,7 @@ int far repeatSearch(register window *w)
 	return searchFileView(w, DATA(w)->view, 1, 0);
 }
 
+#ifndef TDW
 /* bytes are changed here, and text by the user's editor */
 void far editThisFile(window *w)
 {
@@ -278,6 +347,7 @@ void far editThisFile(window *w)
 		showFile(w);
 	}
 }
+#endif
 
 char * far pascal shownFile(register window *w)
 {
@@ -304,64 +374,3 @@ void far openItsFile(window *w)
 	}
 }
 #endif
-
-/* ---- the window's pane */
-#pragma codeseg FILEPANE_TEXT
-
-void far closeFileView(register window *w)
-{
-	register fileData *d = DATA(w);
-
-	if (d->view) {
-		disposeView(d->view);
-		d->view = 0;
-	}
-}
-
-void far drawFile(register window *w, register int what)
-{
-	selectPane(w, 1);
-	showView(w, DATA(w)->view, what);
-}
-
-int far useFileKey(register window *w, register int key)
-{
-	return viewKey(w, DATA(w)->view, key);
-}
-
-int far markFileLine(register window *w, register int what)
-{
-	return markView(w, DATA(w)->view, what);
-}
-
-void far fileWindowClosed(register window *w)
-{
-	fileData *d;
-
-	if (w && (d = DATA(w)) != 0) {
-		dispose(d->name);
-		closeFileView(w);
-	}
-}
-
-#ifdef PROFILER
-/* no areas are marked here */
-int far chooseFileColour(register window *w, int line)
-{
-	startMark = ' ';
-	areaCharacter = ' ';
-	return w->colours->sourceText | w->colours->background;
-}
-#endif
-
-/* the lines are read again, from the first column on */
-void far pascal dropFileLines(register window *w)
-{
-	register fileData *d = DATA(w);
-
-	if (d->view) {
-		d->view->shift = 0;
-		forgetLines(d->view);
-	}
-}
-#pragma codeseg

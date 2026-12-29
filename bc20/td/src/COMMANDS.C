@@ -442,7 +442,7 @@ int far pascal pointerOfData(register window *w, address *at, register int *type
 /* panes of the CPU window, as makeCpuWindow() takes them */
 #define CPU_STACK	4
 #define CPU_DATA	5
-#define TYPE_FUNCTION	5		/* what getClassKind() gives for one */
+#define TYPE_FUNCTION	5		/* what classOfType() gives for one */
 #define ASSEMBLER	4		/* a language */
 
 void far showACpu(register window *w)
@@ -483,7 +483,7 @@ void far showACpu(register window *w)
 			break;
 		default:
 			if (pointerOfData(w, &at, &type))
-				if (type && getClassKind(type) == TYPE_FUNCTION)
+				if (type && classOfType(type) == TYPE_FUNCTION)
 					code = at;
 				else {
 					data = at;

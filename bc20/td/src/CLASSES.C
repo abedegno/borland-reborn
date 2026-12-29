@@ -54,7 +54,7 @@ moduleClasses far * far pascal moduleClassExtent(register unsigned number)
 	return number <= debugExtra.moduleClasses ? recordAt(number, T_MODULE_CLASSES) : 0;
 }
 
-classRecord far * far pascal getClassAt(register int number)
+classRecord far * far pascal classRecordAt(register int number)
 {
 	return recordAt(number & CLASS_NUMBER, T_CLASSES);
 }
@@ -76,7 +76,7 @@ int far pascal trueSize(int type, address *at)
 
 	t = typeNumbered(type);
 	size = t->size;
-	pointer = getClassAt(t->to)->virtualPointer;
+	pointer = classRecordAt(t->to)->virtualPointer;
 	if (symbolTable->units && pointer != NO_POINTER) {
 		a = *at;
 		a.offset += pointer;
@@ -139,7 +139,7 @@ static void near pascal addParents(int class, register list *l)
 	unsigned far *parent;
 	register int count;
 
-	c = getClassAt(class);
+	c = classRecordAt(class);
 	count = c->parentCount;
 	n = c->parents + count;
 	if (count)
@@ -166,7 +166,7 @@ list * far pascal allParents(register int class)
 /* the number of the first member of the class that comes as number N in L */
 static int near pascal membersOfNth(register list *l, register int n)
 {
-	return getClassAt((int)listItem(l, n))->members;
+	return classRecordAt((int)listItem(l, n))->members;
 }
 
 #ifndef PROFILER
@@ -184,7 +184,7 @@ void far pascal textOfObject(register address *at, int type, register char *to)
 	start = at->offset;
 	class = classByType(type);
 	l = allParents(class);
-	pointer = getClassAt(class)->virtualPointer;
+	pointer = classRecordAt(class)->virtualPointer;
 	strcpy(to, openObject[isPascal]);
 	for (n = listCount(l); n >= 1 && fits; n--) {
 		int members;
@@ -195,7 +195,7 @@ void far pascal textOfObject(register address *at, int type, register char *to)
 			n = 1;
 		else if (at->offset - start == pointer)
 			at->offset += 2;
-		members = getClassAt((int)listItem(l, n))->members;
+		members = classRecordAt((int)listItem(l, n))->members;
 		if (members) {
 			end = to + strlen(to);
 			fits = memberValues(members, text, to, at, start, 0);
@@ -228,7 +228,7 @@ void far pascal putNameText(int type, char *to, int n, int which)
 		if (!showInherited)
 			i = 1;
 		for (; i >= 1; i--)
-			if ((n = putNthNameFrom(membersOfNth(l, i), to, n, which)) == 0)
+			if ((n = putNthMemberName(membersOfNth(l, i), to, n, which)) == 0)
 				break;
 	}
 	disposeList(l);
@@ -246,7 +246,7 @@ int far pascal countAllWithParents(int class, int which)
 		if (!showInherited)
 			i = 1;
 		for (; i >= 1; i--)
-			count += countAllWantedInList(membersOfNth(l, i), which);
+			count += countMembersFrom(membersOfNth(l, i), which);
 	}
 	disposeList(l);
 	return count;
@@ -316,7 +316,7 @@ static int near pascal goToMember(int number, int class, int slot, register addr
 
 /* the type of member N, counted from 2 on, of the object at AT, which is moved on to it. TO, when there is one, gets its
    value, and WHERE is set for a bit field, whose mask goes into MASK.
-   bug: (read) WIDTH has no value when the member is a function or static: locateNthInStructure() sets it for data only */
+   bug (read, not run): WIDTH has no value when the member is a function or static: nthMember() sets it for data only */
 int far pascal valueOfMember(address *at, int class, int n, register char *to, char *where, unsigned *mask, int which)
 {
 	unsigned total = 0;
@@ -330,7 +330,7 @@ int far pascal valueOfMember(address *at, int class, int n, register char *to, c
 
 	l = allParents(class);
 	type = 0;
-	pointer = getClassAt(class)->virtualPointer;
+	pointer = classRecordAt(class)->virtualPointer;
 	if (to)
 		*to = 0;
 	n--;
@@ -339,7 +339,7 @@ int far pascal valueOfMember(address *at, int class, int n, register char *to, c
 		unsigned offset;
 		int saved;
 
-		members = getClassAt((int)listItem(l, i))->members;
+		members = classRecordAt((int)listItem(l, i))->members;
 		offset = 0;
 		if (members) {
 			if (total == pointer && !(headerOfSymbols.flags & DF_CPP))
@@ -347,11 +347,11 @@ int far pascal valueOfMember(address *at, int class, int n, register char *to, c
 			if (!showInherited && i != 1) {
 				saved = n;
 				n = NO_MEMBER;
-				locateNthInStructure(members, &n, &offset, &slot, &bit, &width, which);
+				nthMember(members, &n, &offset, &slot, &bit, &width, which);
 				n = saved;
 				foundMember = 0;
 			} else
-				type = locateNthInStructure(members, &n, &offset, &slot, &bit, &width, which);
+				type = nthMember(members, &n, &offset, &slot, &bit, &width, which);
 			total += offset;
 			if (foundMember) {
 				if (!goToMember(foundMember, class, slot, at))
@@ -363,7 +363,7 @@ int far pascal valueOfMember(address *at, int class, int n, register char *to, c
 					if (to)
 						sprintf(to, widthFormat, readBitField(width, bit, at, type));
 				} else if (to)
-					showAllText(type, to, at, AT_MEMORY);
+					valueText(type, to, at, AT_MEMORY);
 				break;
 			}
 		}
@@ -427,7 +427,7 @@ void far pascal findAddressInVirtualTable(int class, register address *at, regis
 {
 	address table;
 
-	findTable(class ? getClassAt(class) : 0, at, &table);
+	findTable(class ? classRecordAt(class) : 0, at, &table);
 	if (symbolTable->units) {
 		if (!table.offset && !table.segment)
 			return;
@@ -557,8 +557,8 @@ int far pascal typeOfMember(member far *m)
 
 #ifndef PROFILER
 /* the line of a pane for number N in L, a list of listObjectMembersInProgram(); its address goes into TO.
-   bug: (read) the width for readBitField() still has LAST_MEMBER in it, and the type is that of the object. So the last
-   member of a class is shown with all bits from its first one on, when it is a bit field */
+   bug (read, not run): the width for readBitField() still has LAST_MEMBER in it, and the type is that of the object. So the
+   last member of a class is shown with all bits from its first one on, when it is a bit field */
 char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int type, int which)
 {
 	unsigned bit = 0;
@@ -583,7 +583,7 @@ char * far pascal formatLineInPane(window *w, address *to, list *l, int n, int t
 		bitFieldMask(bits, bit, &mask);
 		sprintf(scratch, widthFormat, readBitField(m->bits, bit, to, type));
 	} else
-		showAllText(typeOfMember(m), scratch, to, AT_MEMORY);
+		valueText(typeOfMember(m), scratch, to, AT_MEMORY);
 	return paneText(w, name, scratch);
 }
 
@@ -597,14 +597,14 @@ int far pascal typePointerClass(register int type)
 {
 	typeRecord far *t = 0;
 
-	return lookRecordType(type, &t) == TC_POINTER ? t->to : type;
+	return classAndRecord(type, &t) == TC_POINTER ? t->to : type;
 }
 #endif
 
 /* put the name of CLASS into TO */
 void far pascal classNameTo(register int class, register char *to)
 {
-	nameText(getClassAt(class)->name, to);
+	nameText(classRecordAt(class)->name, to);
 }
 
 /* the class with NAME among COUNT from FIRST on, or 0 */
@@ -654,7 +654,7 @@ int far lacksParent(register int class, register list *l)
 }
 
 /* does one of the classes in L before CLASS have the member NAME, and is it not virtual there?
-   bug: (read) the list that matchingNames has meanwhile is not disposed of */
+   bug (read, not run): the list that matchingNames has meanwhile is not disposed of */
 static int near pascal hiddenBy(list *l, char *name, int class)
 {
 	unsigned mask;
@@ -813,7 +813,7 @@ static int near pascal findInOne(list *l, address *place, int class, char *name,
 	char *mangled;
 
 	startSlot = *slot;
-	members = getClassAt(class)->members;
+	members = classRecordAt(class)->members;
 	fixed = -1;
 	mode = searchKind;
 	before = matchingNames->count;
@@ -917,11 +917,11 @@ static int near pascal findWithParents(list *l, address *place, int class, char 
 	unsigned far *p;
 	int found;
 
-	c = getClassAt(class);
+	c = classRecordAt(class);
 	count = c->parentCount;
 	n = c->parents;
 	found = 0;
-	pointer = getClassAt(class)->virtualPointer;
+	pointer = classRecordAt(class)->virtualPointer;
 	saved = offsetOfBase;
 	while (count-- && !found && mayGoOn()) {
 		p = getParentClassFromTable(n++);
@@ -985,7 +985,7 @@ static int near pascal lookUpMember(int class, char *name, unsigned *result, uns
 			slot = 0;
 			offset = 0;
 			offsetOfBase = 0;
-			if (!getClassAt((int)listItem(l, 1))->virtualPointer && !(headerOfSymbols.flags & DF_CPP))
+			if (!classRecordAt((int)listItem(l, 1))->virtualPointer && !(headerOfSymbols.flags & DF_CPP))
 				offset = 2;
 			if ((headerOfSymbols.flags & DF_CPP)
 					&& (searchKind != SEARCH_IN_CLASS || (int)listItem(l, 1) == namedClass)
@@ -1222,11 +1222,11 @@ static int far pascal listWithParents(register int class, list *functions, list 
 	unsigned far *next;
 	int parent;
 
-	c = getClassAt(class);
+	c = classRecordAt(class);
 	count = showInherited || !(headerOfSymbols.flags & DF_CPP) ? c->parentCount : 0;
 	n = c->parents;
 	members = c->members;
-	pointer = getClassAt(class)->virtualPointer;
+	pointer = classRecordAt(class)->virtualPointer;
 	here = *at;			/* also when AT is 0 */
 	if (at) {
 		here = *at;
@@ -1360,7 +1360,7 @@ int far pascal isStructKeyword(int class)
 	register int result;
 
 	page = holdPageOrMark();
-	result = getClassAt(class)->info & CI_STRUCT;
+	result = classRecordAt(class)->info & CI_STRUCT;
 	switchToPage(page);
 	return result;
 }
@@ -1415,7 +1415,7 @@ int far parentNamed(int type, char *name)
 /* has CLASS a far virtual table? */
 int far hasFarVirtualTable(register int class)
 {
-	return getClassAt(class)->info & CI_FAR_TABLE;
+	return classRecordAt(class)->info & CI_FAR_TABLE;
 }
 
 #ifndef PROFILER

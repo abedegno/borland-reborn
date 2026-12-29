@@ -3,13 +3,20 @@
 #define VECTORS_H
 
 /* ---- the services of TD386, the monitor that runs the debugger and the program on a 386 in virtual 8086 mode:
-   INT 0FFh with the number in BX. Without it monitorRuns is 0 */
+   INT 0FFh with the number in BX. Without it monitorRuns is 0. ../td386/src/TD386.ASM has the list, MON_FUNCTIONS */
 extern char monitorRuns;
 #define MONITOR		0xFF
-#define MONITOR_SHELL	0x1F
-#define MONITOR_RESIDENT 0x31
+#define MONITOR_DETECT	4		/* any that does no harm: is there a monitor? */
+#define MONITOR_PEEK	9		/* AL = the byte at ES:DI in the program's memory */
+#define MONITOR_RETURN	13		/* to the program, also from a handler that the monitor has called */
+#define MONITOR_RESUME	14
 #define MONITOR_GET_STACK	0x13	/* the program's, in DX:EAX */
 #define MONITOR_SET_STACK	0x14
+#define MONITOR_SET_CALL	0x1C	/* ES:DI: the overlay manager's pointer; DX:AX: what it is to call */
+#define MONITOR_SHELL	0x1F
+#define MONITOR_SET_ERROR	0x28
+#define MONITOR_CALL	0x2D		/* with this number in BL: calls the program's handler of the interrupt in BH */
+#define MONITOR_RESIDENT 0x31
 #define OTHER_IRQS	0x1B		/* the timer, the keyboard and two serial ports: off while the debugger runs */
 #define PIC_MASK	0x21		/* the interrupt controller's mask */
 
@@ -17,8 +24,8 @@ extern char monitorRuns;
 typedef void interrupt (far *handler)();
 #define VECTORS		52
 extern handler debuggerVectors[2][VECTORS];	/* one array, because MEMINFO.C takes a vector from either table by number */
-#define earliestVectors	debuggerVectors[0]
-#define ownVectors	debuggerVectors[1]
+#define EARLIEST	0		/* those from before the debugger */
+#define OWN		1		/* what they are while the debugger runs */
 extern handler programVectors[];
 #ifdef PROFILER
 extern handler biosTimerHandler;	/* 866Eh: INT 8 at the start, before timerHandler() */

@@ -1,4 +1,4 @@
-/* EXPRASM.H: expressions of the assembler (ASMPARSE.C, ovr138). The assembler reads its text with the same scanner and its operands
+/* EXPRASM.H: expressions of the assembler (ASMPARSE.C). The assembler reads its text with the same scanner and its operands
    with the same parser (ASSEMBLE.H).
 
    The value of a name is the address of what it names, as soon as brackets, a size (byte ptr) or offset are round it: then
@@ -24,21 +24,21 @@
 #define AK_OFFSET	0x0C
 #define AK_SEG		0x0D
 
-/* ---- ASMPARSE.C (ovr138). The variables' names put them where the original has them */
-int far scanAssemblerToken(void);		/* the nextToken() of the assembler. It also gives the TK_ */
+/* ---- ASMPARSE.C */
+int far scanAssemblerToken(void);			/* the nextToken() of the assembler. It also gives the TK_ */
 char far pascal translateAssemblerText(char *text);	/* the top of the tree. Here $ is where the program stands */
-void far pascal startAssemblerText(char *text);	/* gets the scanner and the parser ready for TEXT. It reads nothing yet */
-char far parseInstructionOperand(void);		/* the operand of an instruction, from the current token on. Gives the top of its
-						   tree. Names are looked up at *dollarAt */
+void far pascal startAssemblerText(char *text);		/* gets the scanner and the parser ready for TEXT; reads nothing */
+char far parseInstructionOperand(void);			/* the operand of an instruction, from the current token on. Gives the top
+							   of its tree. Names are looked up at *dollarAt */
 void far pascal adaptAsmValue(char target, char *number);	/* puts a cast above node NUMBER when node TARGET needs it */
-tokenReader far assemblerTokenReader(void);	/* scanAssemblerToken() */
-int far typeInAssembler(void);			/* the type that is named at exprText, or UNKNOWN_TYPE */
+tokenReader far assemblerTokenReader(void);		/* scanAssemblerToken() */
+int far typeInAssembler(void);				/* the type that is named at exprText, or UNKNOWN_TYPE */
 
-extern char wantsAddress;		/* 97A0h: inside of a size, offset or seg: a name stands for its address */
-extern char inOperand;			/* 97A1h: of an instruction: there a size may stand before something without a type */
-extern char bracketDepth;		/* 97A2h: of [ ]: here, too, a name stands for its address */
-extern address *dollarAt;		/* 97A8h: what $ stands for */
-extern char *sizeNames[];		/* 5146h: by AK_ */
+extern char wantsAddress;		/* inside of a size, offset or seg: a name stands for its address */
+extern char inOperand;			/* of an instruction: there a size may stand before something without a type */
+extern char bracketDepth;		/* of [ ]: here, too, a name stands for its address */
+extern address *dollarAt;		/* what $ stands for */
+extern char *sizeNames[];		/* by AK_ */
 
 #define ST_STACK	0		/* "st" */
 #define ST_BYTE		1

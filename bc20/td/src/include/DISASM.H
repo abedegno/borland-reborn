@@ -1,4 +1,4 @@
-/* DISASM.H: the disassembler (DISASM.C, ovr094 to ovr096), and its tables of instructions, which the assembler uses, too */
+/* DISASM.H: the disassembler (DISASM.C), and its tables of instructions, which the assembler uses, too */
 #ifndef DISASM_H
 #define DISASM_H
 
@@ -78,18 +78,24 @@ enum {
 #define F87_DBE0	0x53
 #define F87_INVALID	0x54
 
-extern char *instructionNames[];	/* 12CCh: OP_. This table and the next ones end with 0 */
-extern char *names186[];		/* 1159h: OP186_, less FIRST_186 */
-extern char *names286[];		/* 116Fh */
-extern char *names386[];		/* 1193h */
-extern char *names486[];		/* 11EDh: the 0 behind it is the first entry of floatNames[] */
-extern char *floatNames[];		/* 11F9h: F87_; the first one is 0 */
-extern unsigned char opcodeTable[256];	/* 13B2h: OP_ or OP186_ for the first byte of an instruction */
-extern unsigned char floatTable[128];	/* 14D2h: F87_, see FLOAT_INDEX */
-extern unsigned char secondOpcodes[];	/* 10C7h: pairs for lookUp(): the byte behind 0F, and OP386_ */
-extern unsigned char groupNames[32];	/* 14B2h: INS_ by the opcode's group and the middle bits of the second byte */
-extern unsigned char namesD9E0[8], namesD9E8[8], namesD9F0[8], namesD9F8[8], namesDBE0[8];	/* 1552h: F87_ */
-extern unsigned char longForms[];	/* 111Ah: pairs: an instruction, and what it is with 32 bits */
+extern char *instructionNames[];	/* INS_. This table and the next ones end with 0 */
+extern char *names186[];		/* OP186_, less FIRST_186 */
+extern char *names286[];
+extern char *names386[];
+extern char *names486[];		/* the 0 behind it is the first entry of floatNames[] */
+extern char *floatNames[];		/* F87_; the first one is 0 */
+extern unsigned char opcodeTable[256];	/* INS_ or OP186_ for the first byte of an instruction */
+extern unsigned char floatTable[128];	/* F87_, see FLOAT_INDEX */
+extern unsigned char secondOpcodes[];	/* pairs for lookUp(): the byte behind 0F, and OP386_ */
+extern unsigned char groupNames[32];	/* INS_ by the opcode's group and the middle bits of the second byte */
+extern unsigned char namesD9E0[8], namesD9E8[8], namesD9F0[8], namesD9F8[8], namesDBE0[8];	/* F87_ */
+extern unsigned char longForms[];	/* pairs: an instruction, and what it is with 32 bits */
+
+/* the opcodes whose second byte selects the instruction: groups of eight in groupNames[] */
+#define GROUP_IMMEDIATE	0		/* 80 to 83 */
+#define GROUP_SHIFT	1		/* C0, C1, D0 to D3 */
+#define GROUP_F6	2
+#define GROUP_FE	3
 
 /* the place of an escape in floatTable[]: opcode D8 to DF, and the second byte */
 #define FLOAT_REGISTER	0x40		/* the operand is not in memory */
@@ -100,13 +106,19 @@ extern unsigned char longForms[];	/* 111Ah: pairs: an instruction, and what it i
 #define MOD		0xC0		/* all of these bits: the operand is a register */
 #define REG(modrm)	(((modrm) >> 3) & 7)
 #define RM(modrm)	((modrm) & 7)
+#define MOD_BYTE	0x40		/* in memory, and a displacement of 8 bits follows */
+#define MOD_WORD	0x80		/* one of 16 bits, or of 32 when the address has 32 bits */
+#define RM_NUMBER16	6		/* without a displacement: no register, but the address itself follows. With 16 bits, */
+#define RM_NUMBER32	5		/* and with 32 */
+#define RM_SIB		4		/* 32 bits only: a third byte says which registers are added: scale, index, base */
+#define NO_INDEX	4		/* in its middle bits */
 
 /* ---- prefixes for a segment: also in the interrupts of the 8087's emulator */
 typedef struct {
 	char *text;			/* "es:" */
 	unsigned *segment;		/* where its value is */
 } segmentPrefix;
-extern segmentPrefix segmentPrefixes[6];	/* 12B4h: SP_. For cs: it is that of the instruction */
+extern segmentPrefix segmentPrefixes[6];	/* SP_. For cs: it is that of the instruction */
 #define SP_ES		0
 #define SP_SS		1
 #define SP_CS		2
@@ -115,8 +127,8 @@ extern segmentPrefix segmentPrefixes[6];	/* 12B4h: SP_. For cs: it is that of th
 #define SP_GS		5
 
 /* ---- the program's registers by the numbers that the processor gives them */
-extern char *wordRegisters[8];		/* 1139h: AX, CX, DX, BX, SP, BP, SI, DI; EAX to EDI begin there, too */
-extern char *byteRegisters[8];		/* 1149h: AL, CL, DL, BL, AH, CH, DH, BH */
+extern char *wordRegisters[8];		/* AX, CX, DX, BX, SP, BP, SI, DI; EAX to EDI begin there, too */
+extern char *byteRegisters[8];		/* AL, CL, DL, BL, AH, CH, DH, BH */
 
 /* ---- the flags, bit by bit, for conditional jumps */
 struct conditionFlags {
@@ -158,8 +170,10 @@ struct conditionFlags {
 int far pascal disassemble(address *at, char *to, int size);	/* the bytes it has; TO may be 0 */
 int far pascal targetOf(address *a);		/* 1 for a jump, a call or an interrupt: A is its target then */
 int far findFlow(address *a, int *flow);	/* the same with FLOW_; gives the length */
-int far pascal isCallTarget(address *a);	/* the length of a call, or 0; A is its target then */
+/* match: the linker sees the name on the right, which has the right place in the order of the overlay's functions */
+#define followCall	isCallTarget
+int far pascal followCall(address *a);		/* the length of a call, or 0; A is its target then */
 void far saveStep(void);			/* writes the instruction at programCounter into the execution history */
-extern char contentValue[40];			/* 885Eh: "ds:1234 = 5678", an operand in memory and what is there */
+extern char contentValue[40];			/* "ds:1234 = 5678", an operand in memory and what is there */
 
 #endif

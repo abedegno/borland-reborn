@@ -114,7 +114,7 @@ static int near pascal ownSize(int class, int start)
 	register int bits;
 	int end;
 
-	c = getClassAt(class);
+	c = classRecordAt(class);
 	number = c->members;
 	end = 0;
 	first = 0;
@@ -168,7 +168,7 @@ static int near pascal walkTo(list *l, int class, int wanted, register unsigned 
 	int parent;
 	int found;
 
-	c = getClassAt(class);
+	c = classRecordAt(class);
 	count = c->parentCount;
 	n = c->parents;
 	saved = offsetOfBase;
@@ -195,7 +195,7 @@ static int near pascal walkTo(list *l, int class, int wanted, register unsigned 
 
 /* what to add to the address of an object of TYPE to get to its part for PARENT. When TYPE is a parent of PARENT instead,
    the two are exchanged and the result is negative.
-   bug: (read) CLASS is not exchanged with them, so the walk begins in the smaller class and not in the larger one. It
+   bug (read, not run): CLASS is not exchanged with them, so the walk begins in the smaller class and not in the larger one. It
    finds the part at once and the result is 0, also when the part does not lie at the beginning */
 int far offsetOfParent(int parent, int type, address *at)
 {

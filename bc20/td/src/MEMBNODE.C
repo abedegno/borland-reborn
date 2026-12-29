@@ -83,7 +83,7 @@ void far pascal memberNode(unsigned offset, int classType, int type, int scope, 
 	node room;
 
 	p->scope = scope;
-	if (isOrdinaryKindPointer(classType) || isReference(classType))
+	if (isPointerType(classType) || isReference(classType))
 		number = makeNode(NK_OPERATOR, OP_MULTIPLY, typeNumbered(classType)->to, NO_NODE, number, 0);
 	takeRoomForKind(&room, typeKind(type));
 	new = makeNode(NK_OPERATOR, OP_DOT, type, number, NO_NODE, 0);

@@ -1,4 +1,5 @@
 /* target: ovr067 */
+/* tdw: seg021_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr068 */
 /* WATCHES.C: the Watches window. The functions of the window's pane are in an overlay of their own, ovr068 */
@@ -52,6 +53,122 @@ paneType watchesPane = { showWatchList, doWatchesKey, clickWatches, markWatches,
 place leastWatches = { 35, 2 }, watchesSize = { 50, 6 };
 windowType watchesWindow = { &leastWatches, 3, WB_SINGLE, arrangeWatches, disposeWatches, W_WATCHES, sizeof(listPane *) };
 
+/* ---- the window's pane: a list pane (LISTPANE.C) */
+#ifndef TDW
+#pragma codeseg WATCHPAN_TEXT
+#endif
+void far showWatchList(register window *w, int what)
+{
+	register listPane **l = w->data;
+
+	drawnWatches = w;
+	if (what == PS_LEAVE)
+		(*l)->marked = (*l)->line;
+	else if (what == PS_ENTER)
+		(*l)->marked = 0;
+	selectPane(w, 1);
+	showList(w, *l, what);
+}
+
+int far doWatchesKey(register window *w, int key)
+{
+	int result = 1;
+	char *text;
+	register listPane **l = w->data;
+
+	if (key == K_INS || key == K_ENTER && getSizeOfList(*l) == (*l)->line) {
+		if ((text = askForWatch()) != 0)
+			storeWatchLine(text);
+	} else if (isDeleteKey(key))
+		dropCurrentWatch(w);
+	else if (key == K_ENTER)
+		editWatch(w);
+	else
+		result = listKey(w, *l, key);
+	listKey(w, *l, K_INS);
+	return result;
+}
+
+int far clickWatches(void)
+{
+	return 1;
+}
+
+int far markWatches(register window *w, int what)
+{
+	register listPane **l = w->data;
+
+	if (getSizeOfList(*l) == 1)
+		return 0;
+	return markCurrentItem(w, *(listPane **)w->data, what, 0);
+}
+
+void far arrangeWatches(register window *w)
+{
+	addPane(w, 0, 0, &watchesPane);
+}
+
+void far disposeWatches(register window *w)
+{
+	register listPane **l = w->data;
+
+	if (w && l)
+		dispose(*l);
+}
+
+/* a watch is worked out in the language that was the current one when it was typed */
+void far useWatchLanguage(register char *watch)
+{
+	oldLanguage = language;
+	language = watch[strlen(watch) + 1];
+}
+
+void far resetLanguage(void)
+{
+	language = oldLanguage;
+}
+
+/* bug: there is room for 80 characters */
+char * far pascal makeWatchText(char *text)
+{
+	char line[82];
+	register char *watch;
+	register int last;
+
+	strcpy(line, text);
+	strcat(line, blankText);	/* room for the language */
+	watch = copyText(line);
+	watch[last = strlen(watch)] = language;
+	watch[last - 1] = 0;
+	return watch;
+}
+
+/* the expression at the left and its value at the right */
+void far buildWatch(register char *to, register char *watch)
+{
+	char drawn = windowsDrawn;
+	char value[82];
+
+	windowsDrawn = 1;
+	mayShowList = 0;
+	useWatchLanguage(watch);
+	evaluateAs(watch, value, 0);
+	resetLanguage();
+	mayShowList = 1;
+	strcpy(to, paneText(drawnWatches, watch, value));
+	windowsDrawn = drawn;
+}
+
+/* a tiled window does not get higher than this */
+int far mostLinesOfWatches(void)
+{
+	return smaller(watchLines, heightOf(&ownScreen) - 7);
+}
+
+/* ---- the window */
+#ifndef TDW
+#pragma codeseg
+#endif
 /* tiled, it lies below the Module window over the whole width of the screen, which gives up the lines */
 int far pascal openWatchesWindow(place *size)
 {
@@ -329,115 +446,4 @@ int far changeWatched(register window *w)
 	else
 		shortBeep();
 	return 1;
-}
-
-/* ---- the window's pane: a list pane (LISTPANE.C) */
-#pragma codeseg WATCHPAN_TEXT
-
-void far showWatchList(register window *w, int what)
-{
-	register listPane **l = w->data;
-
-	drawnWatches = w;
-	if (what == PS_LEAVE)
-		(*l)->marked = (*l)->line;
-	else if (what == PS_ENTER)
-		(*l)->marked = 0;
-	selectPane(w, 1);
-	showList(w, *l, what);
-}
-
-int far doWatchesKey(register window *w, int key)
-{
-	int result = 1;
-	char *text;
-	register listPane **l = w->data;
-
-	if (key == K_INS || key == K_ENTER && getSizeOfList(*l) == (*l)->line) {
-		if ((text = askForWatch()) != 0)
-			storeWatchLine(text);
-	} else if (isDeleteKey(key))
-		dropCurrentWatch(w);
-	else if (key == K_ENTER)
-		editWatch(w);
-	else
-		result = listKey(w, *l, key);
-	listKey(w, *l, K_INS);
-	return result;
-}
-
-int far clickWatches(void)
-{
-	return 1;
-}
-
-int far markWatches(register window *w, int what)
-{
-	register listPane **l = w->data;
-
-	if (getSizeOfList(*l) == 1)
-		return 0;
-	return markCurrentItem(w, *(listPane **)w->data, what, 0);
-}
-
-void far arrangeWatches(register window *w)
-{
-	addPane(w, 0, 0, &watchesPane);
-}
-
-void far disposeWatches(register window *w)
-{
-	register listPane **l = w->data;
-
-	if (w && l)
-		dispose(*l);
-}
-
-/* a watch is worked out in the language that was the current one when it was typed */
-void far useWatchLanguage(register char *watch)
-{
-	oldLanguage = language;
-	language = watch[strlen(watch) + 1];
-}
-
-void far resetLanguage(void)
-{
-	language = oldLanguage;
-}
-
-/* bug: there is room for 80 characters */
-char * far pascal makeWatchText(char *text)
-{
-	char line[82];
-	register char *watch;
-	register int last;
-
-	strcpy(line, text);
-	strcat(line, blankText);	/* room for the language */
-	watch = copyText(line);
-	watch[last = strlen(watch)] = language;
-	watch[last - 1] = 0;
-	return watch;
-}
-
-/* the expression at the left and its value at the right */
-void far buildWatch(register char *to, register char *watch)
-{
-	char drawn = windowsDrawn;
-	char value[82];
-
-	windowsDrawn = 1;
-	mayShowList = 0;
-	useWatchLanguage(watch);
-	evaluateAs(watch, value, 0);
-	resetLanguage();
-	mayShowList = 1;
-	strcpy(to, paneText(drawnWatches, watch, value));
-	windowsDrawn = drawn;
-}
-
-/* a tiled window does not get higher than this */
-int far mostLinesOfWatches(void)
-{
-	return smaller(watchLines, heightOf(&ownScreen) - 7);
 }

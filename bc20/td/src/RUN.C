@@ -277,7 +277,7 @@ static int near stepOverLibrary(void)
 		c = (unsigned char)readByte(&programCounter);
 		at = programCounter;
 		if ((resumeManner == RUN_TRACE_SLOWLY || resumeManner == RUN_CHECK) && (c == I_CALL_FAR || c == I_GROUP)
-		 && isCallTarget(&at) && !isLoadedSegment(at.segment)) {
+		 && followCall(&at) && !isLoadedSegment(at.segment)) {
 			address after;
 			register int length = lengthToStepOver();
 
@@ -430,7 +430,7 @@ static void near goOn(void)
 				register int length;
 
 				at = programCounter;
-				if ((length = isCallTarget(&at)) != 0) {
+				if ((length = followCall(&at)) != 0) {
 					codeToStubSegment(&at);
 					if (placeOf(&at, &programPlace) == 0) {
 						resumeFrom = programAt;

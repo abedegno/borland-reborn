@@ -138,7 +138,7 @@ int far pascal nodeIsTrue(register node *p)
 {
 	register int class;
 
-	class = getClassKind(p->type);
+	class = classOfType(p->type);
 	if (class == TC_INTEGER || class == TC_CHOICE)
 		return p->v.n ? 1 : 0;
 	else if (class == TC_REAL) {
@@ -147,7 +147,7 @@ int far pascal nodeIsTrue(register node *p)
 		longToExtended(0, &zero);
 		return compareExtended(&p->v.real, &zero) ? 1 : 0;
 	} else if (class == TC_POINTER)
-		return p->v.w[0] && (pointerSegmentOfType(p->type) != -1 || p->v.w[1]) ? 1 : 0;
+		return p->v.w[0] && (pointerSegmentOfType(p->type) != SEGMENT_IN_POINTER || p->v.w[1]) ? 1 : 0;
 	wrongOperandType();
 	return 0;
 }
@@ -155,8 +155,8 @@ int far pascal nodeIsTrue(register node *p)
 /* makes P what the pointer in it points to. 0 when that has no type */
 int far pascal followPointer(register node *p)
 {
-	if (getClassKind(p->type) == TC_POINTER) {
-		if ((p->at.segment = pointerSegmentOfType(p->type)) == 0xFFFF)
+	if (classOfType(p->type) == TC_POINTER) {
+		if ((p->at.segment = pointerSegmentOfType(p->type)) == SEGMENT_IN_POINTER)
 			p->at.segment = p->v.w[1];
 		if (typeKind(p->type) == TID_SEG) {
 			p->at.segment = p->v.w[0];
@@ -277,7 +277,7 @@ static void near pascal loadConstant(register node *p)
 	int class;
 	register int size;
 
-	class = getClassKind(p->type);
+	class = classOfType(p->type);
 	size = typeSize(p->type);
 	p->v.at = p->at;
 	if (class == TC_REAL) {
@@ -501,7 +501,7 @@ int far pascal readNameOrLineOperand(tokenReader next, int number)
 				useVoidPointer(p);
 				p->v.at = p->at;
 				if (!nextNamePart(place.module, &p, &scope))
-					return p - nodeList;	/* bug: usuallyDecimal stays 1 (read, not run) */
+					return p - nodeList;	/* bug (read, not run): usuallyDecimal stays 1 */
 				break;
 			case TK_NAME:
 				if (!onlyParse)
@@ -786,7 +786,8 @@ void far pascal writeMemoryOrRegisters(register void *from, register address *to
 				REGISTER_AT(registerPairs[2]) = ((int *)from)[3];
 			} else {
 				REGISTER_AT(registerPairs[low]) = ((int *)from)[0];
-				/* bug: this should be HIGH, as readMemoryOrRegisters() has it: the first word is lost (read, not run) */
+				/* bug (read, not run): this should be HIGH, as readMemoryOrRegisters() has it: the first word
+				   is lost */
 				REGISTER_AT(registerPairs[low]) = ((int *)from)[1];
 			}
 		} else
@@ -828,7 +829,7 @@ void far pascal loadNodeValue(register node *p, int convert)
 	register int class;
 	int size;
 
-	class = getClassKind(p->type);
+	class = classOfType(p->type);
 	size = typeSize(p->type);
 	if (class == TC_SET) {
 		long first, count;
@@ -853,7 +854,7 @@ void far pascal loadNodeValue(register node *p, int convert)
 		} else if (class == TC_POINTER) {
 			int segment;
 
-			if ((segment = pointerSegmentOfType(p->type)) != -1)
+			if ((segment = pointerSegmentOfType(p->type)) != SEGMENT_IN_POINTER)
 				p->v.i[1] = segment;
 		}
 	} else if (typeKind(p->type) == TID_PSTR)

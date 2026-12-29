@@ -45,13 +45,13 @@ void far startSavedAreas(void)
 		areaSize = 0x3000;
 #ifndef INSTALLER
 	if (emsForSavedAreas(blockPages = areaSize / PAGE + (areaSize % PAGE ? 1 : 0))) {
-		blockSegment = emsSegment;
-		blockStart = 0;
+		blockAddress.segment = emsSegment;
+		blockAddress.offset = 0;
 	} else
 #endif
 	if ((*(void far **)&blockAddress = farmalloc(areaSize)) == 0)
 		fatal(noMemoryText);
-	limitOfBlock = blockStart;
+	limitOfBlock = blockAddress.offset;
 	areaInReserve = takeArea(SPARE_CELLS);
 	keptInReserve = newZeroed(RESERVE);
 }

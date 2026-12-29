@@ -108,7 +108,7 @@ int far pascal openLink(register int comPort, register int speed)
 	outportb(port + LINE, BITS8);
 	oldVector = getvect(irq + 8);
 	*(void interrupt (far * far *)())(long)((irq + 8) * 4) = receive;
-	ownVectors[(unsigned)(irq + 8)] = receive;
+	debuggerVectors[OWN][(unsigned)(irq + 8)] = receive;
 	savedMask = inportb(PIC + 1);
 	outportb(PIC + 1, inportb(PIC + 1) | 1 << irq);
 	outportb(port + INTERRUPTS, 0);

@@ -43,7 +43,7 @@ explains them, so they are taken for the source's (inferred).
 | | Sources | All | Open |
 |---|---|---:|---:|
 | 1 | **done**: the 37 of matched.txt; guards for `#pragma codeseg` | 31,035 | 0 |
-| 2 | windows: MODWIN INSPECT WATCHES HISTWIN HIERWIN CLASSWIN FPUWIN FILEWIN LOGWIN BREAKWIN | 30,439 | 10,311 |
+| 2 | windows: WATCHES HISTWIN HIERWIN CLASSWIN FPUWIN FILEWIN LOGWIN BREAKWIN **done** (piece 1); MODWIN INSPECT open | 30,439 | 10,311 before piece 1 |
 | 3 | WINDOWS with WINFRAME, DIALOG MENUS ICONS | 33,625 | 7,829 |
 | 4 | expressions: EVALUATE with EXPRTEXT, PARSER MEMBNODE CASTS CPARSE CTYPE PASCAL ASMPARSE | 33,151 | 10,288 |
 | 5 | OPERATE FUNCNODE EVALNODE VALUES NAMING | 29,917 | 13,975 |

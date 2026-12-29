@@ -1,4 +1,5 @@
 /* target: ovr120 */
+/* tdw: seg018_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr121 */
 /* BREAKWIN.C: the Breakpoints window, and the dialog "Breakpoint options". The functions of the window's panes are in an
@@ -38,14 +39,18 @@ extern menuItem breakpointCommands[];
 menu breakpointMenu = { breakpointCommands, 0, 0, 0, ML_BAR, 'A' - '@' };
 menuItem breakpointCommands[] = {
 	{ "Set options", 'S', (menuCommand)editBreakpointOptions, 0, MF_ASKS, 556, 0, 0, MI_CLOSES, 58 },
+#ifndef TDW
 	{ "Hardware options", 'H', (menuCommand)setHardwareOptions, 0, MF_ASKS, 557, 0, 1, MI_CLOSES, 59 },
+#endif
 	{ "Add", 'A', (menuCommand)addBreakpointDialog, 0, MF_ASKS, 173, 0, 0, MI_CLOSES, 66 },
 	{ removeText, 'R', removeThisBreak, 0, 0, 174, 0, 0, MI_CLOSES, 68 },
 	{ deleteAllText, 'D', removeAllBreakpoints, 0, 0, 175, 0, 0, MI_CLOSES, 69 },
 	{ inspectText, 'I', inspectBreakpoint, 0, 0, 315, 0, 0, MI_CLOSES, 70 },
 	{ 0 }
 };
+#ifndef TDW
 #define HARDWARE_COMMAND	1
+#endif
 
 /* writes "At PLACE EXPRESSION = VALUE" to the log.
    bug: there is room for 127 characters, but the name of the place, the expression and the value can each have 80 */
@@ -79,6 +84,19 @@ void far breaksClosed(window *w);
 windowType breakpointsWindow = { &leastBreakpoints, 5, WB_SINGLE, splitBreakpointPane, breaksClosed, W_BREAKPOINTS,
 	sizeof(listPane *), BREAKPOINTS_HELP };
 
+breakpoint * far pascal selectedBreakpoint(register window *w)
+{
+	return breakpointNumbered((*(listPane **)w->data)->line);
+}
+
+void far breaksClosed(register window *w)
+{
+	listPane **l;
+
+	if (w && (l = w->data) != 0)
+		dispose(*l);
+}
+
 #ifndef TDW
 #pragma codeseg OVR121_TEXT
 #endif
@@ -101,6 +119,7 @@ void far describeBreakpoint(register window *w)
 		sprintf(text, actionTexts[b->actionKind], b->action.text);
 		putText(w, &at, text);
 		at.row++;
+#ifndef TDW
 		if (b->condition == BC_HARDWARE || showsDraft != DRAFT_OFF) {
 			sprintf(text, "Hardware %s", accessTexts[b->when.hardware.access]);
 			putText(w, &at, text);
@@ -116,6 +135,7 @@ void far describeBreakpoint(register window *w)
 				at.row++;
 			}
 		}
+#endif
 		if (b->condition != BC_HARDWARE) {
 			if (b->condition == BC_CHANGED) {
 				if (b->when.memory.where < BW_REGISTER)
@@ -199,19 +219,6 @@ int far allowBreakpointClicks(window *w, int row, int line)
 
 /* ---- the window */
 
-breakpoint * far pascal selectedBreakpoint(register window *w)
-{
-	return breakpointNumbered((*(listPane **)w->data)->line);
-}
-
-void far breaksClosed(register window *w)
-{
-	listPane **l;
-
-	if (w && (l = w->data) != 0)
-		dispose(*l);
-}
-
 void far splitBreakpointPane(register window *w)
 {
 	int width;
@@ -250,8 +257,10 @@ int far pascal openBreakpointWindow(int n, place *size)
 		wanted = size ? size : &breakpointsSize;
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &breakpointsWindow)) != 0) {
+#ifndef TDW
 			if (useRemote)
 				breakpointMenu.items[HARDWARE_COMMAND].flags |= MF_DISABLED;
+#endif
 			redraw = 1;
 			l = w->data;
 			if ((*l = buildListPane((lineFormatter)breakpointText, breakpointList(), LP_LIST)) == 0)
@@ -284,7 +293,8 @@ int far removeThisBreak(register window *w)
 {
 	register breakpoint *b;
 
-	if ((b = selectedBreakpoint(w)) != 0) {
+	b = selectedBreakpoint(w);
+	if (b) {
 		clearBreakpoint(&b->at);
 		showBreakpoints();
 		redrawPanes(w);
@@ -458,11 +468,17 @@ dialogItem optionsItems[] = {
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Execute", 'E', { 0 }, 178, 52 },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, logTitle, 'L', { 0 }, 178, 52 },
 	{ DI_INPUT, { 2, 9 }, { 18, 1 }, DF_STOP | DF_GROUP, "Action expression", 't', { &actionHistory }, 159, 54 },
+#ifdef TDW
+	{ DI_TEXT, { 24, 3 }, { 21, 3 }, BOX, "Condition" },
+#else
 	{ DI_TEXT, { 24, 3 }, { 21, 4 }, BOX, "Condition" },
+#endif
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, alwaysText, 'w', { 0 }, 179, 53 },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Changed memory", 'C', { 0 }, 179, 53 },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Expression true", 'r', { 0 }, 179, 53 },
+#ifndef TDW
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, 0, "Hardware", 'H', { 0 }, 179, 53 },
+#endif
 	{ DI_INPUT, { 25, 9 }, { 23, 1 }, DF_STOP | DF_GROUP, "Condition expression", 'n', { &typedConditions }, 160, 55 },
 	{ DI_INPUT, { 2, 12 }, { 18, 1 }, DF_STOP | DF_GROUP, "Pass count", 'P', { 0 }, 176, 56 },
 	{ DI_CHECK, { 25, 13 }, { 0, 0 }, DF_STOP | DF_GROUP, "Breakpoint disabled ", 'd', { 0 }, 381, 65 },
@@ -475,11 +491,16 @@ dialogItem optionsItems[] = {
 #define ITEM_GLOBAL	1
 #define ITEM_ACTIONS	3		/* three buttons, by BA_ */
 #define ITEM_ACTION	6
-#define ITEM_CONDITIONS	8		/* four, by BC_ */
-#define ITEM_CONDITION	12
-#define ITEM_PASS_COUNT	13
-#define ITEM_DISABLED	14
-#define ITEM_OK		15
+#define ITEM_CONDITIONS	8		/* three or four, by BC_ */
+#ifdef TDW
+#define CONDITION_BUTTONS	3		/* no hardware breakpoints there */
+#else
+#define CONDITION_BUTTONS	4
+#endif
+#define ITEM_CONDITION	(ITEM_CONDITIONS + CONDITION_BUTTONS)
+#define ITEM_PASS_COUNT	(ITEM_CONDITION + 1)
+#define ITEM_DISABLED	(ITEM_CONDITION + 2)
+#define ITEM_OK		(ITEM_CONDITION + 3)
 
 /* which way the text for ITEM_ADDRESS was made */
 #define MADE_FROM_BREAKPOINT	0
@@ -495,8 +516,10 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 
 	switch (event) {
 	case DE_PREPARE:
+#ifndef TDW
 		if (useRemote)
 			setItemOff(d, ITEM_CONDITIONS + BC_HARDWARE);
+#endif
 		switchBoxOn(d, ITEM_GLOBAL, r->b->isGlobal);
 		if (r->isNew)
 			d->first = ITEM_ADDRESS;
@@ -564,12 +587,15 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 			refreshItem(d, ITEM_ACTION);
 			break;
 		case ITEM_CONDITIONS + BC_ALWAYS:
+#ifndef TDW					/* there "Always" leaves the line on */
 		case ITEM_CONDITIONS + BC_HARDWARE:
 			setItemOff(d, ITEM_CONDITION);
 			break;
+#endif
 		case ITEM_CONDITIONS + BC_CHANGED:
 		case ITEM_CONDITIONS + BC_TRUE:
 			refreshItem(d, ITEM_CONDITION);
+			break;
 		}
 		break;
 	case DE_DONE:
@@ -584,6 +610,7 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 			int action;
 
 			isGlobal = isChecked(d, ITEM_GLOBAL);
+#ifndef TDW
 			if (whichIsOn(d, ITEM_CONDITIONS) == BC_HARDWARE) {
 				if (!hasHardware) {
 					showMessage(&errors[NO_HARDWARE_DEBUGGING]);
@@ -594,6 +621,7 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 					return GO_TO(ITEM_GLOBAL);
 				}
 			}
+#endif
 			if (isGlobal) {
 				if (!r->isNew && !b->isGlobal) {
 					clearBreakpoint(&b->at);

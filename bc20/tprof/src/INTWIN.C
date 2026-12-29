@@ -1,7 +1,8 @@
 /* tprof: ovr082 */
 /* opts: -mm -O -d -Y -Z */
 /* INTWIN.C: the Interrupts window. The first pane has the interrupts that are watched, the second what was counted for the
-   subfunctions, or the last calls, and the third the settings and the sums of the selected interrupt. INTCOUNT.C counts */
+   subfunctions, or the last calls, and the third the settings and the sums of the selected interrupt. INTCOUNT.C does the
+   counting */
 #include "ACTIVITY.H"
 #include "ADDRTEXT.H"
 #include "ASK.H"
@@ -48,10 +49,13 @@ typedef struct {
 
 list *typedNumbers;
 char staleSums;
-char collectionToggled;			/* nothing asks for it */
+char collectionToggled;			/* a setting was changed. Nothing looks at it */
 
+#define INT_VIDEO	0x10
+#define INT_KEYS	0x16
 numberName commonInterrupts[] = {
-	{ "10H Video", 0x10 }, { "13H Disk", 0x13 }, { "16H Keyboard", 0x16 }, { "21H DOS", 0x21 }, { "33H Mouse", 0x33 }, { 0 }
+	{ "10H Video", INT_VIDEO }, { "13H Disk", 0x13 }, { "16H Keyboard", INT_KEYS }, { "21H DOS", INT_DOS },
+	{ "33H Mouse", 0x33 }, { 0 }
 };
 #define COMMON_INTERRUPTS	5
 
@@ -205,7 +209,7 @@ int far interruptKeyPressed(register window *w, int key)
 	else
 		answer = listKey(w, d->interrupts, key);
 	showSelected(w);
-	listKey(w, d->interrupts, K_INS);		/* a key that does nothing (inferred) */
+	listKey(w, d->interrupts, K_INS);		/* this key does nothing in a list; what the call is for is not known */
 	return answer;
 }
 
@@ -265,7 +269,7 @@ static void near pascal addCount(char *to, window *w, unsigned long time, unsign
 			end += strlen(end);
 			room -= end - to;
 			if (room > 0)
-				fillText(end, '=', time * room / d->mostTime);
+				fillText(end, TIME_BAR, time * room / d->mostTime);
 		}
 	} else {
 		sprintf(end, "%10ld %s \xB3", calls, percentage(calls, d->calls));
@@ -273,7 +277,7 @@ static void near pascal addCount(char *to, window *w, unsigned long time, unsign
 			end += strlen(end);
 			room -= end - to;
 			if (room > 0)
-				fillText(end, 0x16, calls * room / d->mostCalls);
+				fillText(end, COUNT_BAR, calls * room / d->mostCalls);
 		}
 	}
 }
@@ -304,6 +308,7 @@ char * far subfunctionLineText(unsigned n, window far *w)
 	return scratch;
 }
 
+/* how many lines the second pane has */
 int far secondSize(window *w)
 {
 	register interruptsData *d = w->data;
@@ -315,7 +320,7 @@ int far secondSize(window *w)
 	return d->shows == SHOW_BOTH ? count * 2 : count;
 }
 
-/* no interrupt is counted any more, but all stay in the list. Nothing calls it (its stub is not used) */
+/* no interrupt is counted any more, but all stay in the list. Nothing calls it */
 void far suspendAllInterrupts(void)
 {
 	register int i;
@@ -453,14 +458,15 @@ static int far canBeWatched(register int number)
 }
 
 /* 0 when the number is wrong.
-   bug: four hexadecimal digits from 8000 on are a negative number, which is taken; its low byte is watched then (read) */
+   bug (seen by running): four hexadecimal digits from 8000 on are a negative number, which is taken; its low byte is watched
+   then */
 static int near pascal watchNumber(int number, register window *w)
 {
 	register interruptsData *d;
 
 	if (number <= 0xFF && canBeWatched(number)) {
 		d = w->data;
-		interruptsWanted = 1;
+		wantedKinds.interrupts = 1;
 		addInterrupt(number);
 		highlightALine(d->interrupts, getSizeOfList(d->interrupts));
 		showChanges(w);
@@ -500,8 +506,8 @@ void far watchUsualInterrupts(void)
 	register window *w;
 
 	if (!interruptsWatched()) {
-		addInterrupt(0x10);
-		addInterrupt(0x16);
+		addInterrupt(INT_VIDEO);
+		addInterrupt(INT_KEYS);
 		addInterrupt(INT_DOS);
 		if ((w = findKind(W_INTERRUPTS)) != 0) {
 			showChanges(w);
@@ -600,7 +606,7 @@ int far changeSubfunctions(register window *w)
 
 /* ---- printing */
 
-/* bug: in the line of an event the time that it took stands behind "at", and the time when it was behind "for" (read) */
+/* bug (seen by running): in the line of an event the time that it took stands behind "at", and the time when it was behind "for" */
 static int far printCount(int n, window *w)
 {
 	unsigned long time, calls;
@@ -651,8 +657,8 @@ static int far printCount(int n, window *w)
 	return 1;
 }
 
-/* bug: with SHOW_BOTH the list has two lines for each subfunction, and printCount() prints both for each line: behind the last one
-   as many pairs follow whose numbers are left over from other work (read) */
+/* bug (seen by running): with SHOW_BOTH the list has two lines for each subfunction, and printCount() prints both for each
+   line: behind the last one as many pairs follow, without a name, whose numbers are left over from other work */
 void far printInterrupts(window *w)
 {
 	int count;

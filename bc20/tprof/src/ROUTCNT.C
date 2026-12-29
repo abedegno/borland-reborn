@@ -6,14 +6,14 @@
 #include "ROUTINES.H"
 
 #define FEWEST_AREAS	20
-#define FEW_LINES	200		/* so many are added for the lines of the program, or fewer if it has fewer */
+#define FEW_LINES	200		/* a program with fewer has room for an area of each */
 
 int routineCount;
 int routineGlobals;
 unsigned far *globalModules;
 
-/* bug: in all four loops, while tablesInFile, symbol n is read again instead of the next one, since n goes up only after
-   that. The first symbol counts twice and the last one never */
+/* bug (read, not run): in all four loops, while tablesInFile, symbol n is read again instead of the next one, since n goes
+   up only after that. The first symbol counts twice and the last one never */
 
 static void near pascal countGlobalRoutines(void)
 {

@@ -1,4 +1,4 @@
-/* PROFWIN.H: the Execution Profile window: PROFWIN.C (ovr079 and ovr080) */
+/* PROFWIN.H: the Execution Profile window: PROFWIN.C */
 #ifndef PROFWIN_H
 #define PROFWIN_H
 
@@ -39,21 +39,21 @@ typedef struct {
 #define FILTER_PARTIAL	1		/* areas were taken out with "Current" */
 #define FILTER_MODULE	2
 
-/* ---- ovr079 */
-int far pascal newProfileWindow(place *size, int areaNumber, int height);	/* 0000: with a HEIGHT below 0 half the screen, else
+/* ---- the window */
+int far pascal newProfileWindow(place *size, int areaNumber, int height);	/* with a HEIGHT below 0 half the screen, else
 										   SIZE or, for 0, the usual one. AREANUMBER is selected;
 										   0: none */
-int far openProfileWindow(place *size);		/* 011F */
-int far pascal selectedAreaAddress(window *w, address *to);	/* 04C3: 0 when no area is selected */
-void far pascal collectAreas(window *w);	/* 0926: makes the list anew */
-void far refreshWholeProfile(window *w);	/* 0CC3: that, and shows it */
-void far printTheWindow(window *w);		/* 10C3 */
-/* ---- ovr080 */
-unsigned long far averagePerCall(counter far *c);	/* 0275: in modes with a sampling timer, in hundredths of a tick */
-void far pascal selectTheAreaNumber(window *w, int number);	/* 07D0 */
-void far pascal selectAreaInProfile(area far *a);	/* 0830: in the window, if there is one, and the area was counted */
-void far pascal drawProfilePane(window *w);	/* 0788 */
+int far openProfileWindow(place *size);
+int far pascal selectedAreaAddress(window *w, address *to);	/* 0 when no area is selected */
+void far pascal collectAreas(window *w);	/* makes the list anew */
+void far refreshWholeProfile(window *w);	/* that, and shows it */
+void far printTheWindow(window *w);
+/* ---- its panes */
+unsigned long far averagePerCall(counter far *c);	/* in modes with a sampling timer, in hundredths of a tick */
+void far pascal selectTheAreaNumber(window *w, int number);
+void far pascal selectAreaInProfile(area far *a);	/* in the window, if there is one, and the area was counted */
+void far pascal drawProfilePane(window *w);
 
-extern char staleProfile;		/* 6E3Dh: the window has to find its lines anew */
+extern char staleProfile;		/* the window has to find its lines anew */
 
 #endif

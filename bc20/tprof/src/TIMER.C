@@ -37,6 +37,7 @@
 #define TIMER_SQUARE	0x36		/* mode 3, the usual one: counts by two */
 #define TIMER_CLOCK	1193180L	/* counts per second */
 #define TIMER_ROUND	0x10000L	/* counts between the ticks that the BIOS expects */
+#define END_OF_INTERRUPT 0x20		/* tells PIC that the interrupt has been dealt with */
 #define KEYBOARD_DATA	0x60
 #define SPEAKER		0x61		/* bit 1: the loudspeaker is on. bit 7: the keyboard's data have been read */
 #define KEY_BREAK	0x70		/* a scan code that counts as the interrupt key while the profiler runs */
@@ -44,15 +45,6 @@
 #define PASSIVE_IRQS	0x1A		/* OTHER_IRQS without the timer */
 #define PSP_STACK	0x2E		/* in a PSP: SP and SS at the last call of DOS */
 #define TF_HIGH		1		/* the trap flag, in the high byte of the flags */
-
-/* functions of the monitor: ../../td386/src/TD386.ASM, MON_FUNCTIONS */
-#define MONITOR_DETECT		4	/* any that does no harm: is there a monitor? */
-#define MONITOR_COPY		9	/* here only to use up the time that it takes */
-#define MONITOR_RUN		13	/* back to the program */
-#define MONITOR_RESUME		14
-#define MONITOR_SET_CALL	0x1C	/* ES:DI: the overlay manager's pointer; DX:AX: what it is to call */
-#define MONITOR_SET_ERROR	0x28
-#define MONITOR_INTERRUPT	0x2D	/* with this number in BL: calls the program's handler of the interrupt in BH */
 
 /* what the other machine says when the program has stopped, or something has to be counted */
 #define arrivedState	reply.data[0]		/* PS_ */
@@ -108,8 +100,8 @@ char breakWanted = 0;
 char lastScanCode = 0;			/* that was taken from the program; 0: none */
 static unsigned far *biosTicks = (unsigned far *)0x0040006CL;
 
-/* the time goes to clockTarget: the BIOS's ticks above, and below them what has gone of the next one. If the interrupt of the timer
-   waits already and the counter has just begun again, the BIOS lacks a tick. Keeps all registers */
+/* the time goes to clockTarget: the BIOS's ticks above, and below them what has gone of the next one. If the interrupt of
+   the timer waits already and the counter has just begun again, the BIOS lacks a tick. Keeps all registers */
 void far readClock(void)
 {
 	asm	pushf
@@ -209,7 +201,7 @@ void far stop(void)
 		asm	pop	ax
 		asm	iret			/* bug (read, not run): without a jump here, a program under the monitor returns the same way */
 		asm	push	bx
-		asm	mov	bx, MONITOR_RUN
+		asm	mov	bx, MONITOR_RETURN
 		asm	int	MONITOR
 	}
 	programRunning = 0;
@@ -227,7 +219,7 @@ void far stop(void)
 	asm	sti
 	asm	mov	DGROUP:programState, al
 	inDebugger = 1;
-	asm	mov	al, 20h			/* for the interrupt controller, when this is one of its */
+	asm	mov	al, END_OF_INTERRUPT	/* in case it is one of the interrupt controller's */
 	asm	out	PIC, al
 	if (cpuType >= 3) {
 		asm	.386
@@ -355,7 +347,7 @@ static void near endKey(void)
 	asm	out	SPEAKER, al
 	asm	mov	al, ah
 	asm	out	SPEAKER, al
-	asm	mov	al, 20h
+	asm	mov	al, END_OF_INTERRUPT
 	asm	out	PIC, al
 }
 
@@ -446,7 +438,7 @@ toOldHandler:
 secondTime:
 	asm	mov	DGROUP:breakWanted, 0
 	asm	pushf
-	asm	call	dword ptr DGROUP:earliestVectors + 1Bh * 4
+	asm	call	dword ptr DGROUP:debuggerVectors + 1Bh * 4
 	asm	xor	ax, ax
 	asm	push	es
 	asm	mov	es, ax
@@ -677,7 +669,7 @@ hasStack:
 	asm	iret
 byMonitor:
 	asm	push	bx
-	asm	mov	bx, MONITOR_RUN
+	asm	mov	bx, MONITOR_RETURN
 	asm	int	MONITOR
 }
 
@@ -696,7 +688,7 @@ void far timerHandler(void)
 		countsForBios -= TIMER_ROUND;
 		if (monitorRuns != 0) {
 			asm	push	bx
-			asm	mov	bl, MONITOR_INTERRUPT
+			asm	mov	bl, MONITOR_CALL
 			asm	mov	bh, 8
 			asm	int	MONITOR
 		} else {
@@ -785,12 +777,12 @@ stackDone:
 	asm	iret
 byMonitor:
 	asm	push	bx
-	asm	mov	bx, MONITOR_RUN
+	asm	mov	bx, MONITOR_RETURN
 	asm	int	MONITOR
 }
 
-/* interrupts per second; below 19 the timer runs as slowly as it can, 18.2 times. bug (read, not run): the divisor goes through an int, so
-   from 19 to 36 countsPerTick is negative and the BIOS gets no ticks */
+/* interrupts per second; below 19 the timer runs as slowly as it can, 18.2 times. bug (seen by running): the divisor goes
+   through an int, so from 19 to 36 countsPerTick is negative and the BIOS gets no ticks */
 void far pascal setTimer(int rate)
 {
 	char low, high;
@@ -1063,7 +1055,7 @@ void far setStartFlags(void)
 {
 	asm	pushf
 	asm	pop	ax
-	asm	and	ax, 0F02Ah
+	asm	and	ax, 0F02Ah		/* without the arithmetic flags, trap, interrupts and direction */
 	asm	mov	word ptr DGROUP:regsOfDebuggee.flags, ax
 	regsOfDebuggee.flags.interrupts = 1;
 }
@@ -1163,11 +1155,11 @@ void far findReadingCost(void)
 			asm	xor	di, di		/* the monitor's part of it */
 			asm	mov	ax, 8000h
 			asm	mov	es, ax
-			asm	mov	bx, MONITOR_COPY
+			asm	mov	bx, MONITOR_PEEK
 			asm	int	MONITOR
 			asm	xor	di, di
 			asm	mov	es, ax
-			asm	mov	bx, MONITOR_COPY
+			asm	mov	bx, MONITOR_PEEK
 			asm	int	MONITOR
 			asm	push	ax
 			asm	pop	ax

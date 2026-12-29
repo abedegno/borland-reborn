@@ -110,7 +110,7 @@ void far pascal doUnaryOperation(char number)
 		char step = 1;
 		int class;
 
-		switch (class = getClassKind(q->type)) {
+		switch (class = classOfType(q->type)) {
 		case TC_INTEGER:
 			switch (op) {
 			case OP_SUCC:
@@ -240,8 +240,8 @@ void far pascal doUnaryOperation(char number)
 					noteMistakeOnce(ERROR_WITH_ARRAY);
 				keepsPlace = 1;
 				loadNodeValue(q, 1);
-				/* bug: the value that was just read is lost. With a pointer, below, the order is right (read, not
-				   run) */
+				/* bug (read, not run): the value that was just read is lost. With a pointer, below, the order
+				   is right */
 				q->v.n = p->v.n;
 				break;
 			case OP_LENGTH:
@@ -405,8 +405,8 @@ void far pascal applyTwoOperands(char number)
 		loadWordValue(q);
 		loadWordValue(r);
 	}
-	left = getClassKind(q->type);
-	right = getClassKind(r->type);
+	left = classOfType(q->type);
+	right = classOfType(r->type);
 	if (!bothKnownTypes(left, right))
 		return;
 	if (op == OP_COLON) {
@@ -652,8 +652,8 @@ void far pascal logicalOperator(int number)
 	p = &nodeList[number];
 	q = &nodeList[p->left];
 	r = &nodeList[p->right];
-	left = getClassKind(q->type);
-	right = getClassKind(r->type);
+	left = classOfType(q->type);
+	right = classOfType(r->type);
 	op = nodeList[number].op;
 	if (!bothKnownTypes(left, right))
 		return;
@@ -682,8 +682,8 @@ void far pascal applyAssignment(char number)
 
 	q = &nodeList[nodeList[number].left];
 	r = &nodeList[nodeList[number].right];
-	left = getClassKind(q->type);
-	right = getClassKind(r->type);
+	left = classOfType(q->type);
+	right = classOfType(r->type);
 	if (!bothKnownTypes(left, right))
 		return;
 	if (q->flags & NF_BITS)
@@ -718,7 +718,7 @@ void far finishPendingSteps(void)
 	if (expressionError == NO_ERROR) {
 		p->flags = pendingFlags;
 		old = p->v.real;
-		class = getClassKind(p->type);
+		class = classOfType(p->type);
 		if (isMemory(p)) {
 			if (class == TC_NONE)
 				noteMistakeOnce(ERROR_NO_TYPE);
@@ -794,7 +794,7 @@ void far pascal postfixOperatorStep(char number)
 			q->flags |= p->flags & NF_STATIC;
 		} else {
 			q->at.offset += p->at.offset;
-			if (getClassKind(q->type) == TC_INTEGER && p->v.bits[1]) {
+			if (classOfType(q->type) == TC_INTEGER && p->v.bits[1]) {
 				q->v.i[0] = extractBitFieldValue(p->v.w[2], readWord(&q->at), q->type);
 				q->flags = q->flags & ~(NF_MEMORY | NF_REGISTER | NF_OWN) | NF_BITS;
 				q->v.bits[1] = p->v.bits[1];

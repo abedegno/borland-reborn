@@ -6,7 +6,7 @@ as Turbo Profiler is. Where Windows needs something else, a source has `#ifdef T
 | | |
 |---|---|
 | Code | 43 segments, 323,936 bytes |
-| Equal and checked | **37 sources, 439 functions, 31,035 bytes** (matched.txt); 31 of them without any change |
+| Equal and checked | **45 sources, 625 functions, 47,353 bytes** (matched.txt) |
 | Same shape only | 1,884 of the 2,320 functions of the sources that compile, 196,741 bytes, addresses left out: a search, no proof |
 | Not linked yet | there is no build of the whole program |
 
@@ -15,14 +15,19 @@ The rest, and in what order, is in [PLAN.md](PLAN.md).
 ## Checking
 
     ../../.venv/bin/python tools/setup.py                                once: the compiler, in build/toolchain/
-    cd ../td; ../../.venv/bin/python tools/check.py --tdw src/RECTS.C    code, addresses, data and names
+    cd ../td; ../../.venv/bin/python tools/check.py --tdw                 all of them; or name one: src/RECTS.C
     ../../.venv/bin/python tools/controls.py                             does the check find six deliberate mistakes?
 
 A source says where its code is: `/* tdw: seg016_12A4 */`, or several places when it has several code segments.
 A source checked alone cannot show that it calls the wrong function of another file, or uses the wrong variable. symbols.tsv does:
 every equal source puts its names there (`--update`), and all must agree. Two of the six controls are found only by this.
 
-symbols.tsv and dgroup.tsv are generated. After a name was changed in ../td/src they are out of date: make them anew.
+symbols.tsv, dgroup.tsv and matched.txt are generated. After a function, a variable or a file of ../td/src got another name, make
+them anew from the committed tree with
+
+    ../../.venv/bin/python tools/tables.py
+
+It checks every source against the new tables, and keeps the old ones when something is wrong.
 
 ## The compiler
 

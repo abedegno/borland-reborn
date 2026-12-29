@@ -1,4 +1,5 @@
 /* target: ovr178 */
+/* tdw: seg017_0A6A */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr179 */
 /* FPUWIN.C: the Numeric Processor window: the registers of the 8087 or its emulator, its control bits and its status bits,
@@ -100,7 +101,11 @@ void far showCoprocessorInstruction(register window *w)
 	char text[70];
 	register int kind;
 
+#ifdef TDW					/* no other machine */
+	kind = patchedFpu ? _8087 : 0;
+#else
 	kind = linkOpen ? remoteHasFpu - 1 : patchedFpu ? _8087 : 0;
+#endif
 	sprintf(text, "%s IPTR=%c%.4X OPCODE=%.3X OPTR=%c%.4X", coprocessorNames[kind],
 		hexDigit(savedFpu.instructionHigh), savedFpu.instructionOffset, savedFpu.opcode,
 		hexDigit(savedFpu.operandHigh), savedFpu.operandOffset);
@@ -112,117 +117,10 @@ place leastCoprocessor = { 55, 3 }, coprocessorSize = { 55, 11 };
 windowType coprocessorWindow = { &leastCoprocessor, 4, WB_SINGLE, addCoprocessorPanes, disposeLists, W_COPROCESSOR,
 	sizeof(fpuLists), 345 };
 
-int far pascal openCoprocessorWindow(place *size)
-{
-	rectangle frame;
-	place *wanted;
-	register window *w;
-	register fpuLists *l;
-
-	if (!hasFpu()) {
-		if (!rectanglesGiven)
-			showMessage(&errors[NO_COPROCESSOR]);
-		return 0;
-	}
-	if (!showKind(W_COPROCESSOR)) {
-		wanted = size ? size : &coprocessorSize;
-		placeAtCursor(&frame, wanted);
-		if ((w = buildWindow(&frame, &coprocessorWindow)) != 0) {
-			l = w->data;
-			l->registers = newFunctionPane(registerLineText, 0, numberOfRegisterLines, 0);
-			l->control = newFunctionPane(describeControlValue, 0, mostControlLines, 0);
-			l->status = newFunctionPane(describeStatusValue, 0, mostStatusLines, 0);
-			if (!l->registers || !l->control || !l->status)
-				return noRoomForWindow(w);
-			redraw = 1;
-			addWindow(w);
-			changePane(w, REGISTERS_PANE);
-		} else
-			return 0;
-	}
-	return 1;
-}
-
-/* ---- the commands of the local menus.
-   match: four of them have no return statement, and give back whatever is in AX */
-int far clearRegister(register window *w)
-{
-	int n;
-
-	n = LISTS(w)->registers->line - 1;
-	setmem(&savedFpu.registers[n], sizeof(number80), 0);
-	setTag(n, TS_ZERO);
-	showRegister(w, PS_DRAW);
-	showRegister(w, PS_ENTER);
-}
-
-int far emptyRegister(register window *w)
-{
-	setTag(LISTS(w)->registers->line - 1, TS_EMPTY);
-	showRegister(w, PS_DRAW);
-	showRegister(w, PS_ENTER);
-}
-
-static list *typedNumbers;
-
-int far changeRegister(register window *w)
-{
-	int done = 0;
-	char *text;
-	number80 number;
-	address at;
-	int n;
-
-	if ((text = askText(&headings[ENTER_NEW_VALUE], &typedNumbers)) != 0) {
-		n = LISTS(w)->registers->line - 1;
-		at.segment = _SS;
-		at.offset = (unsigned)&number;
-		if (assignValueText(&at, TID_EXTENDED, text, n + 1, 0)) {
-			movmem(&number, &savedFpu.registers[n], sizeof(number80));
-			setTag(n, TS_VALID);
-			showRegister(w, PS_DRAW);
-			showRegister(w, PS_ENTER);
-			done = 1;
-		}
-	}
-	dispose(text);
-	return done;
-}
-
-int far toggleControlItem(register window *w)
-{
-	readControlField(LISTS(w)->control->line - 1, 1);
-	showControl(w, PS_DRAW);
-	showControl(w, PS_ENTER);
-}
-
-int far toggleStatusWord(register window *w)
-{
-	readStatusField(LISTS(w)->status->line - 1, 1);
-	showRegister(w, PS_DRAW);		/* another register may be the top */
-	showStatusPane(w, PS_DRAW);
-	showStatusPane(w, PS_ENTER);
-}
-
-int far pascal setTag(int n, register int what)
-{
-	char tag = 0;
-
-	if (what == TS_VALID && !(savedFpu.registers[n].words[0] | savedFpu.registers[n].words[1] | savedFpu.registers[n].words[2]
-	| savedFpu.registers[n].words[3] | savedFpu.registers[n].words[4]))
-		what = TS_ZERO;
-	n += savedFpu.status.bits.top;
-	n &= REGISTERS - 1;
-	if (what == TS_READ)
-		tag = savedFpu.tags >> (n << 1) & 3;
-	else
-		savedFpu.tags = savedFpu.tags & ~(3 << (n << 1)) | (what - 1 & 3) << (n << 1);
-	return tag;
-}
-
 /* ---- the panes: list panes (LISTPANE.C) */
+#ifndef TDW
 #pragma codeseg FPUPANES_TEXT
-
+#endif
 void far showRegister(register window *w, register int what)
 {
 	if (what == PS_DRAW)
@@ -460,4 +358,116 @@ void far disposeLists(register window *w)
 		dispose(l->control);
 		dispose(l->status);
 	}
+}
+
+/* ---- the window */
+#ifndef TDW
+#pragma codeseg
+#endif
+int far pascal openCoprocessorWindow(place *size)
+{
+	rectangle frame;
+	place *wanted;
+	register window *w;
+	register fpuLists *l;
+
+	if (!hasFpu()) {
+		if (!rectanglesGiven)
+			showMessage(&errors[NO_COPROCESSOR]);
+		return 0;
+	}
+	if (!showKind(W_COPROCESSOR)) {
+		wanted = size ? size : &coprocessorSize;
+		placeAtCursor(&frame, wanted);
+		if ((w = buildWindow(&frame, &coprocessorWindow)) != 0) {
+			l = w->data;
+			l->registers = newFunctionPane(registerLineText, 0, numberOfRegisterLines, 0);
+			l->control = newFunctionPane(describeControlValue, 0, mostControlLines, 0);
+			l->status = newFunctionPane(describeStatusValue, 0, mostStatusLines, 0);
+			if (!l->registers || !l->control || !l->status)
+				return noRoomForWindow(w);
+			redraw = 1;
+			addWindow(w);
+			changePane(w, REGISTERS_PANE);
+		} else
+			return 0;
+	}
+	return 1;
+}
+
+/* ---- the commands of the local menus.
+   match: four of them have no return statement, and give back whatever is in AX */
+int far clearRegister(register window *w)
+{
+	int n;
+
+	n = LISTS(w)->registers->line - 1;
+	setmem(&savedFpu.registers[n], sizeof(number80), 0);
+	setTag(n, TS_ZERO);
+	showRegister(w, PS_DRAW);
+	showRegister(w, PS_ENTER);
+}
+
+int far emptyRegister(register window *w)
+{
+	setTag(LISTS(w)->registers->line - 1, TS_EMPTY);
+	showRegister(w, PS_DRAW);
+	showRegister(w, PS_ENTER);
+}
+
+static list *typedNumbers;
+
+int far changeRegister(register window *w)
+{
+	int done = 0;
+	char *text;
+	number80 number;
+	address at;
+	int n;
+
+	if ((text = askText(&headings[ENTER_NEW_VALUE], &typedNumbers)) != 0) {
+		n = LISTS(w)->registers->line - 1;
+		at.segment = _SS;
+		at.offset = (unsigned)&number;
+		if (assignValueText(&at, TID_EXTENDED, text, n + 1, 0)) {
+			movmem(&number, &savedFpu.registers[n], sizeof(number80));
+			setTag(n, TS_VALID);
+			showRegister(w, PS_DRAW);
+			showRegister(w, PS_ENTER);
+			done = 1;
+		}
+	}
+	dispose(text);
+	return done;
+}
+
+int far toggleControlItem(register window *w)
+{
+	readControlField(LISTS(w)->control->line - 1, 1);
+	showControl(w, PS_DRAW);
+	showControl(w, PS_ENTER);
+}
+
+int far toggleStatusWord(register window *w)
+{
+	readStatusField(LISTS(w)->status->line - 1, 1);
+	showRegister(w, PS_DRAW);		/* another register may be the top */
+	showStatusPane(w, PS_DRAW);
+	showStatusPane(w, PS_ENTER);
+}
+
+int far pascal setTag(int n, register int what)
+{
+	char tag = 0;
+
+	if (what == TS_VALID && !(savedFpu.registers[n].words[0] | savedFpu.registers[n].words[1] | savedFpu.registers[n].words[2]
+	| savedFpu.registers[n].words[3] | savedFpu.registers[n].words[4]))
+		what = TS_ZERO;
+	n += savedFpu.status.bits.top;
+	n &= REGISTERS - 1;
+	if (what == TS_READ)
+		tag = savedFpu.tags >> (n << 1) & 3;
+	else
+		savedFpu.tags = savedFpu.tags & ~(3 << (n << 1)) | (what - 1 & 3) << (n << 1);
+	return tag;
 }

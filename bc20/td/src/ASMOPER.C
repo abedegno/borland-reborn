@@ -35,7 +35,7 @@ static char combinations[TC_NONE - 1][TC_NONE - 1] = {
 	{0, 0, 0, 0, 0, 0, 0, 0},
 	{0, 0, 0, 0, 0, 0, WITH_SET, WITH_CHOICES}
 };
-/* pairs for lookUp(): the bytes something has, and its KW_ */
+/* pairs for lookUp(): the bytes something has, and its AK_ */
 static unsigned char sizeWords[] = {6, 0, 0, 1, AK_BYTE, 2, AK_WORD, 4, AK_DWORD, 8, AK_QWORD, 10, AK_TBYTE};
 static unsigned char scaleBits[] = {0, 0, 0x40, 0, 0x80, 0, 0, 0, 0xC0};	/* for the third byte: by the scale */
 
@@ -115,8 +115,8 @@ static void near pascal foldBinary(char number)
 	register node *left = &nodeList[nodeList[number].left];
 	register node *right = &nodeList[nodeList[number].right];
 	node *p = &nodeList[number];
-	int leftClass = getClassKind(left->type);
-	int rightClass = getClassKind(right->type);
+	int leftClass = classOfType(left->type);
+	int rightClass = classOfType(right->type);
 	int leftRegister = left->flags & NF_OWN;
 	int rightRegister = right->flags & NF_OWN;
 	int op = p->op;
@@ -128,7 +128,7 @@ static void near pascal foldBinary(char number)
 			override = left->op - FIRST_SEGMENT_REGISTER;
 			left = right;
 		} else {
-			right->v.w[0] = right->v.w[0];
+			right->v.w[0] = right->v.w[0];		/* match: it is assigned to itself */
 			right->v.w[1] = left->v.w[0];
 			right->flags = 0;
 			right->type = p->type;
@@ -205,8 +205,8 @@ static void near pascal foldLogical(unsigned char number)
 	register node *p = &nodeList[number];
 	register node *left = &nodeList[p->left];
 	node *right = &nodeList[p->right];
-	int leftClass = getClassKind(left->type);
-	int rightClass = getClassKind(right->type);
+	int leftClass = classOfType(left->type);
+	int rightClass = classOfType(right->type);
 	int op = nodeList[number].op;
 
 	if (combinations[leftClass][rightClass] == WITH_INTEGERS) {
@@ -291,7 +291,7 @@ static void near pascal foldNode(char number)
 	}
 }
 
-/* when P is a pointer, the size of O is that of what it points to */
+/* when P is a pointer, the size of O becomes that of what it points to, if there is a word for it */
 static void near pascal takeSize(register operand *o, register node *p)
 {
 	int type = p->type;
@@ -307,6 +307,7 @@ static void near pascal takeSize(register operand *o, register node *p)
 	}
 }
 
+/* an error unless the register is multiplied by 1, 2, 4 or 8. ESP cannot be multiplied */
 static void near pascal checkScale(register addressRegister *r)
 {
 	char scale = r->scale;
@@ -315,7 +316,9 @@ static void near pascal checkScale(register addressRegister *r)
 		setError(ERROR_REGISTERS);
 }
 
-/* bug: with registers of 16 bits only the product of the numbers of the two is looked at. cx is 1 and dx is 2, so [bx+cx] becomes
+/* reads an operand of the instruction, from the current token on, into O: a register, memory with or without registers in its
+   address, a constant, or a far address. Mistakes go to setError().
+   bug: with registers of 16 bits only the product of the numbers of the two is looked at. cx is 1 and dx is 2, so [bx+cx] becomes
    [bx], and [bx+dx] becomes [si] (read, not run).
    bug: [eax*4] has no base register, which the processor takes from the first two bits of the second byte. With a number behind it
    these bits are changed for the number's size, and then ebp is the base: [eax*4+10h] becomes [ebp+eax*4+10h] (read, not run) */
@@ -345,7 +348,7 @@ void far pascal readInstructionOperand(register operand *o)
 
 		o->kind = OK_MEMORY;
 		if (longAddress) {
-			o->modrm = 4;
+			o->modrm = RM_SIB;
 			checkScale(&registers[0]);
 			checkScale(&registers[1]);
 			registers[0].number -= FIRST_LONG_REGISTER;
@@ -359,14 +362,14 @@ void far pascal readInstructionOperand(register operand *o)
 				both = registers[1].number << 3 | registers[0].number;
 				o->sib = registers[0].scale > 1 ? scaleBits[registers[0].scale] | first | registers[1].number
 					: registers[1].scale > 1 ? scaleBits[registers[1].scale] | both : both;
-				if (offset == 0 && (o->sib & 7) == 5)
-					o->modrm |= 0x40;
+				if (offset == 0 && RM(o->sib) == RM_NUMBER32)
+					o->modrm |= MOD_BYTE;		/* [ebp+...] is there only with a displacement */
 			} else if (registers[0].scale > 1)
-				o->sib = scaleBits[registers[0].scale] | first | 5;
-			else if (registers[0].number == 4)
-				o->sib = 0x24;
-			else if ((o->modrm = registers[0].number) == 5 && offset == 0)
-				o->modrm |= 0x40;
+				o->sib = scaleBits[registers[0].scale] | first | RM_NUMBER32;	/* no base */
+			else if (registers[0].number == LONG_ESP - FIRST_LONG_REGISTER)
+				o->sib = NO_INDEX << 3 | RM_SIB;	/* [esp] needs the third byte */
+			else if ((o->modrm = registers[0].number) == RM_NUMBER32 && offset == 0)
+				o->modrm |= MOD_BYTE;			/* [ebp], as above */
 		} else {
 			first = registers[0].number - FIRST_WORD_REGISTER;
 			if (registers[1].number)
@@ -378,7 +381,7 @@ void far pascal readInstructionOperand(register operand *o)
 				o->modrm = 7;
 				break;
 			case BP:
-				o->modrm = offset ? 6 : 0x46;
+				o->modrm = offset ? RM_NUMBER16 : MOD_BYTE | RM_NUMBER16;	/* [bp], as above */
 				break;
 			case SI:
 				o->modrm = 4;
@@ -403,7 +406,7 @@ void far pascal readInstructionOperand(register operand *o)
 			}
 		}
 		if (offset && (o->modrm & MOD) == 0)
-			o->modrm |= offset >= -0x80 && offset < 0x7F ? 0x40 : 0x80;
+			o->modrm |= offset >= -0x80 && offset < 0x7F ? MOD_BYTE : MOD_WORD;
 		o->number = offset;
 		takeSize(o, p);
 	} else if (p->flags & NF_OWN && p->scope == 0) {		/* a register */
@@ -435,12 +438,13 @@ void far pascal readInstructionOperand(register operand *o)
 			o->modrm |= MOD;
 		}
 	} else if (p->flags & (NF_REGISTER | NF_MEMORY)
-		   && !(!memorySeen && (instructionNumber == INS_JMP || instructionNumber == INS_CALL))) {	/* memory at a number */
+		   && !(!memorySeen && (instructionNumber == INS_JMP || instructionNumber == INS_CALL))) {
+		/* memory at a number */
 		takeSize(o, p);
 		o->kind = OK_MEMORY;
 		o->number = p->v.i[0];
 		o->segment = p->v.w[1];
-		o->modrm = 6;
+		o->modrm = RM_NUMBER16;
 	} else {							/* a constant, or where a jump leads to */
 		int size = typeSize(findTarget(p->type, 0, p->flags & NF_OWN));
 
@@ -448,7 +452,7 @@ void far pascal readInstructionOperand(register operand *o)
 		o->number = p->v.n;
 		if ((unsigned)p->type > TYPE_ULONG && (unsigned)p->type <= TYPE_LAST_SIMPLE)
 			setError(ERROR_OPERANDS);
-		if (pointerSegmentOfType(p->type) == -1 && (p->v.w[1] != instructionSegment || size == 4))
+		if (pointerSegmentOfType(p->type) == SEGMENT_IN_POINTER && (p->v.w[1] != instructionSegment || size == 4))
 			o->kind = OK_FAR;
 	}
 }

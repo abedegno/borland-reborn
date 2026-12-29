@@ -222,8 +222,8 @@ void far pascal convertAssigned(char target, char *number)
 
 	if (isMemory(to) && !onlyParse) {
 		from = &nodeList[*number];
-		toClass = getClassKind(to->type);
-		class = getClassKind(from->type);
+		toClass = classOfType(to->type);
+		class = classOfType(from->type);
 		if (to->type != from->type) {
 			if ((toClass == TC_REAL || toClass == TC_INTEGER || toClass == TC_POINTER)
 			    && (class == TC_REAL || class == TC_INTEGER || class == TC_POINTER || typeKind(from->type) == TID_ARRAY))
@@ -236,7 +236,7 @@ void far pascal convertAssigned(char target, char *number)
 }
 
 /* copies node NUMBER with all below it and gives the number of the copy.
-   bug: without a free node it gives the number of one that it has not filled, and no message (read, not run) */
+   bug (read, not run): without a free node it gives the number of one that it has not filled, and no message */
 char far pascal copyTree(char number)
 {
 	char copy = NO_NODE;

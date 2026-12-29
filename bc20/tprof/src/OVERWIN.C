@@ -50,7 +50,7 @@ overlayLoad overlayLog[MOST_LOADS];	/* a ring: see loadIndex() */
 char endWhenFull;			/* nothing sets it */
 int *overlayLoads;			/* by the number of the module, from 1 */
 char staleOverlays;
-int numberFound;			/* found when the window is opened */
+int numberFound;			/* of overlays in the program; found when the window is opened */
 unsigned char filledSize;		/* in overlayLog[] */
 unsigned char freePlace;
 
@@ -75,7 +75,8 @@ menuItem overlayItems[] = {
 paneType overlaysPane = { displayLoadedOverlays, overlaysListKeys, 0, markOverlay, &overlayMenu, 262 };
 paneType overlayTotalsPane = { (void (far *)(window *, int))showTotals };
 place leastOverlayWindow = { 45, 2 }, overlayWindowSize = { 60, 6 };
-windowType overlayWindowType = { &leastOverlayWindow, 3, WB_SINGLE, arrangeOverlayPanes, closeTheOverlays, W_OVERLAYS, sizeof(overlaysData) };
+windowType overlayWindowType = { &leastOverlayWindow, 3, WB_SINGLE, arrangeOverlayPanes, closeTheOverlays, W_OVERLAYS,
+	sizeof(overlaysData) };
 
 static void near pascal listOverlays(window *w);
 
@@ -142,9 +143,9 @@ static int near pascal loadIndex(register int n)
 	return (index = freePlace - filledSize + n - 1) < 0 ? index + MOST_LOADS : index;
 }
 
-/* bugs: the size is that of the segment whose number is the module's; it is right only when the two are the same. And the bar is
-   counted with 16 bits: with more than some hundred loads, depending on the width, the product does not fit, and
-   the length of the bar is wrong (read) */
+/* bugs (read, not run): the size is that of the segment whose number is the module's; it is right only when the two are the
+   same. And the bar is counted with 16 bits: with more than some hundred loads, depending on the width, the product does not
+   fit, and the length of the bar is wrong */
 char * far textOfLine(int n, window far *w)
 {
 	int size;
@@ -172,7 +173,7 @@ char * far textOfLine(int n, window far *w)
 		if (d->mostLoads) {
 			end = name + strlen(name);
 			room -= end - name;
-			fillText(end, 0x16, (long)(*(overlayLoads + n - 1) * room) / d->mostLoads);
+			fillText(end, COUNT_BAR, (long)(*(overlayLoads + n - 1) * room) / d->mostLoads);
 		}
 		return name;
 	} else {
@@ -290,7 +291,7 @@ void far pascal noteTheOverlay(register unsigned segment)
 {
 	register int module = whichModuleHoldingSegment(segment);
 
-	if (overlaysWanted && module) {
+	if (wantedKinds.overlays && module) {
 		(*(overlayLoads + module - 1))++;
 		noteLoad(module);
 	}
@@ -320,8 +321,8 @@ int far compareOverlay(register overlay *a, register overlay *b)
 	return strcmp(scratch, moduleNameAt(b->module));
 }
 
-/* bug: takes the counts by the place among the overlays, but noteLoad() and textOfLine() have them by module. With modules that
-   are not overlaid before or between them, mostLoads is wrong, and with it the length of the bars (read) */
+/* bug (read, not run): takes the counts by the place among the overlays, but noteLoad() and textOfLine() have them by
+   module. With modules that are not overlaid before or between them, mostLoads is wrong, and with it the length of the bars */
 static void near pascal listOverlays(window *w)
 {
 	int n, i;
@@ -358,18 +359,18 @@ void far pascal refreshTheOverlays(register window *w)
 }
 
 /* ---- records in a file .tfs, as in the configuration file (CONFFILE.C): an id, a length and the data */
-#define OR_BEGIN	0x6000		/* the caller of readTheOverlayCounts() reads this one */
-#define OR_COUNT	0x6001
-#define OR_LOADS	0x6002
+/* the first is LOADS_BEGIN */
+#define OR_COUNT	0x6001		/* numberFound */
+#define OR_LOADS	0x6002		/* of one overlay, in their order */
 #define OR_END		0x6003
 
-/* bugs: numberFound is 0 when the window was not opened yet: nothing is saved then. And the counts are taken by the place among the
-   overlays, as in listOverlays(): those of the later modules are lost (read) */
+/* bugs (read, not run): numberFound is 0 when the window was not opened yet: nothing is saved then. And the counts are taken
+   by the place among the overlays, as in listOverlays(): those of the later modules are lost */
 void far pascal writeOverlayLoads(register int file)
 {
 	register int i;
 
-	writeRecordToFile(file, OR_BEGIN, 0, 0);
+	writeRecordToFile(file, LOADS_BEGIN, 0, 0);
 	writeRecordToFile(file, OR_COUNT, sizeof(int), &numberFound);
 	for (i = 0; i < numberFound; i++)
 		writeRecordToFile(file, OR_LOADS, sizeof(int), &overlayLoads[i]);
@@ -413,7 +414,7 @@ static void near pascal printOverlay(int n, window *w)
 	char *name;
 	int length;
 	int room;
-	char line[258];
+	char line[PRINTED_LINE];
 	register overlaysData *d = w->data;
 	register char *end;
 

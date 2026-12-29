@@ -197,7 +197,7 @@ static void near pascal addMatches(unsigned far *found, unsigned far *index, uns
 
 /* look for NAME in INDEX, which has COUNT numbers of symbols by name; also as _NAME (when UNDERSCORE), NAME_ and in
    capitals. The result is as that of symbolNamedInModule().
-   bug: (read) the string for the other spelling is not disposed of when that finds the symbol */
+   bug (read, not run): the string for the other spelling is not disposed of when that finds the symbol */
 static int near pascal findInIndex(char *name, unsigned far *index, register int count, address *to, int *flags, char underscore)
 {
 	unsigned far *found;

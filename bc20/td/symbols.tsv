@@ -130,6 +130,7 @@ _answerChoice	191E:002F	provisional
 _anyFile	DS:589C	provisional
 _anyPortText	DS:1B65	provisional
 _anyText	DS:1B1F	provisional
+_appendTbyteOperand	178B:002A	provisional
 _areaInReserve	DS:8724	provisional
 _areas	DS:0AD4	provisional
 _areaSize	DS:8720	provisional
@@ -514,7 +515,6 @@ _detailsPane	DS:3AC4	provisional
 _detectCpu	135E:07F6	provisional
 _detectFpu	135E:08A5	provisional
 _dialogDepth	DS:95B0	provisional
-_freshDialog	DS:9DD4	provisional
 _dialogToKey	1812:0089	provisional
 _dialogWindow	DS:9DBE	provisional
 _differsPrefixes	17F9:0025	provisional
@@ -849,6 +849,7 @@ _freeScreens	180E:0025	provisional
 _freeSymbolsEms	068F:0259	provisional
 _freeUnitEms	190D:0020	provisional
 _frequentLetters	DS:5DF4	provisional
+_freshDialog	DS:9DD4	provisional
 _frontWindow	DS:90A8	provisional
 _fsText	DS:5980	provisional
 _fullNameOfNumber	189C:002A	provisional
@@ -929,13 +930,13 @@ _helpFile	DS:9D9C	provisional
 _helpFileName	DS:5819	provisional
 _helpFileNotFound	1AFC:0000	provisional
 _helpHints	DS:5DE6	provisional
+_helpId	DS:5DF0	provisional
 _helpIndexPage	1905:003E	provisional
 _helpItems	DS:25D6	provisional
 _helpKey	1905:002A	provisional
 _helpKeys	DS:5DC2	provisional
 _helpLoaded	DS:5DF2	provisional
 _helpMenu	DS:25CE	provisional
-_helpId	DS:5DF0	provisional
 _helpOnHelp	1905:002F	provisional
 _helpPane	DS:5E20	provisional
 _helpTitle	DS:58A0	provisional
@@ -1001,7 +1002,6 @@ _inputKey	1812:00A2	provisional
 _inputNumber	1812:0034	provisional
 _inputPortText	DS:1B50	provisional
 _inSetConstant	DS:979A	provisional
-_runningShell	DS:89AA	provisional
 _insideText	DS:1AE2	provisional
 _inspectBreakpoint	1829:0070	provisional
 _inspectExpressionInSource	1960:00B1	provisional
@@ -1263,7 +1263,6 @@ _main	0FE3:0055	provisional
 _mainHints	DS:1FE4	provisional
 _mainKeys	DS:26C2	provisional
 _mainLoop	17B1:0039	provisional
-_menuBar	DS:26BE	provisional
 _mainMenuNumber	17B1:0020	provisional
 _mainMenuText	DS:58DC	provisional
 _makeProgramPsp	177B:002A	provisional
@@ -1320,6 +1319,7 @@ _memoryMessageShows	DS:8725	provisional
 _memoryMissing	DS:79DE	provisional
 _memoryRemains	DS:94B8	provisional
 _memset	0000:1FD6	provisional
+_menuBar	DS:26BE	provisional
 _menuBefore	17B1:003E	provisional
 _menuCtrlHints	1721:0025	provisional
 _menuHasNext	DS:9DD2	provisional
@@ -1375,6 +1375,7 @@ _moduleSegment	191E:009D	provisional
 _modulesLoaded	1960:0048	provisional
 _moduleSymbolValue	18C0:00C0	provisional
 _moduleTitle	DS:57B8	provisional
+_moduleWhenTiled	DS:9DD6	provisional
 _moduleWindow	DS:6C08	provisional
 _moduleWindowKey	1970:0057	provisional
 _monitorKeyboardHook	0931:0155	provisional
@@ -1405,6 +1406,7 @@ _moveToPreviousCode	1835:00D4	provisional
 _moveToPreviousStack	1835:00E8	provisional
 _movmem	0000:1FEE	provisional
 _multipleParents	DS:95C4	provisional
+_mustSavePalette	DS:4678	provisional
 _nameCase	DS:2D26	provisional
 _namedClass	DS:94CC	provisional
 _nameInModule	189C:00C5	provisional
@@ -1885,6 +1887,7 @@ _runDebugger	1864:002A	provisional
 _runDialogBox	1812:00A7	provisional
 _runItems	DS:2326	provisional
 _runLocalMenu	0A60:1402	provisional
+_runningShell	DS:89AA	provisional
 _runOption	DS:3251	provisional
 _runProgram	112D:0A96	provisional
 _runRemote	191E:00CF	provisional
@@ -1915,7 +1918,6 @@ _saveGraphics	DS:2D34	provisional
 _saveItems	DS:4B70	provisional
 _saveMark	1824:0034	provisional
 _saveOwnScreen	0748:0369	provisional
-_mustSavePalette	DS:4678	provisional
 _savePlane	0E04:00B5	provisional
 _saveProgramScreen	0748:034C	provisional
 _saveProgramVectors	0DB1:028E	provisional
@@ -2254,7 +2256,6 @@ _takeSegmentBase	1835:0048	provisional
 _target	DS:041C	provisional
 _targetWindowDialog	19B0:004D	provisional
 _taskCount	0DEB:0191	provisional
-_tbyteModrm	178B:002A	provisional
 _tbyteText	DS:5AA6	provisional
 _tellError	1744:0048	provisional
 _tellStop	191E:00C0	provisional
@@ -2273,7 +2274,6 @@ _theEvent	DS:904A	provisional
 _thisNames	DS:560A	provisional
 _ticks	07A9:0000	provisional
 _tiled	DS:2D29	provisional
-_moduleWhenTiled	DS:9DD6	provisional
 _timings	DS:3882	provisional
 _toggleBreakpointAtCursor	17B9:003E	provisional
 _toggleControlItem	1977:0034	provisional
@@ -2501,6 +2501,7 @@ ADDEXTENDED	151C:0224	provisional
 ADDFRAME	173F:0025	provisional
 ADDITEM	095A:0141	provisional
 ADDNAME	178B:0052	provisional
+ADDNAMEOFFLOAT	178B:0084	provisional
 ADDNEXTHEX	1729:0093	provisional
 ADDPAIR	18F9:0025	provisional
 ADDPANE	17C8:002F	provisional
@@ -2520,6 +2521,7 @@ ANOTHERMODULE	1960:0025	provisional
 APPENDFIRST	178B:007A	provisional
 APPENDHEX	178B:005C	provisional
 APPENDIFFITS	18C0:0093	provisional
+APPENDMEMORYSIZE	178B:0025	provisional
 APPENDTO	178B:0043	provisional
 APPENDUNDERBAR	18B3:007A	provisional
 APPLYASSIGNMENT	174F:0057	provisional
@@ -2695,7 +2697,7 @@ ENCODE286	1785:002A	provisional
 ENCODE386	1785:0025	provisional
 ENCODE486	1785:0020	provisional
 ENCODE8086OPCODE	177F:0039	provisional
-ENCODEFLOATOPCODE	177F:003E	provisional
+ENCODECOPROCESSOR	177F:003E	provisional
 ENCODEJUMPSYNONYM	177F:0048	provisional
 ENCODESETALIAS	177F:002F	provisional
 ENOUGHMEMORY	06D0:008E	provisional
@@ -2761,6 +2763,7 @@ FINDCLASSMEMBER	17F9:002A	provisional
 FINDFIRST	18A9:0025	provisional
 FINDGLOBALSYMBOLNAMED	18B3:0052	provisional
 FINDITEM	095A:017F	provisional
+FINDKEYBYVALUE	177F:0025	provisional
 FINDKIND	07DA:0133	provisional
 FINDMARK	1867:002F	provisional
 FINDNAMED	18E6:004D	provisional
@@ -2777,7 +2780,6 @@ FINDTHIS	18E6:0048	provisional
 FINDVISIBLE	18E6:005C	provisional
 FINDWINDOW	0A60:04FA	provisional
 FIRSTOFPAIR	18FD:002F	provisional
-FLOATMNEMONIC	178B:0084	provisional
 FLOATTOEXTENDED	15AB:0008	provisional
 FOLLOWFARPOINTER	18C0:0070	provisional
 FOLLOWFILE	0500:009D	provisional
@@ -2894,7 +2896,6 @@ JUMPFRAME	0375:0A62	provisional
 KEEPEXPRESSION	174A:0025	provisional
 KEEPINSIDE	0EE9:0409	provisional
 KEYABOVEBELOW	099E:0ABA	provisional
-KEYBEFOREVALUE	177F:0025	provisional
 KEYFORHISTORY	1038:0BFE	provisional
 KEYLEFTRIGHT	099E:0B49	provisional
 KEYTOPANE	0A60:12D2	provisional
@@ -3068,7 +3069,6 @@ PLANTIN	0F4F:07A9	provisional
 PLANTTEMPORARYIN	0F4F:078B	provisional
 POINTEROFDATA	17B9:0084	provisional
 POINTERSEGMENTOFTYPE	18C0:00E3	provisional
-POINTERTO	178B:0025	provisional
 POINTPASSED	1402:00CB	provisional
 POINTREACHED	1402:0000	provisional
 POKEMONITOR	12F4:03B5	provisional
@@ -3089,9 +3089,9 @@ PUTCHARACTER	0A60:2468	provisional
 PUTCOLUMN	0EE9:0229	provisional
 PUTCURSOR	0A60:1502	provisional
 PUTFULLSYMBOLNAME	189C:0034	provisional
-PUTNAMEOFTYPE	18D5:0025	provisional
+PUTNAMEOFMEMBER	18D5:0025	provisional
 PUTNAMETEXT	17F9:010B	provisional
-PUTNTHNAMEFROM	18D5:002A	provisional
+PUTNTHMEMBERNAME	18D5:002A	provisional
 PUTROW	0EE9:0269	provisional
 PUTSETBACK	1755:002A	provisional
 PUTSTART	1867:0034	provisional
@@ -3281,7 +3281,7 @@ SWITCHPSP	112D:00DD	provisional
 SWITCHTOMODULE	189C:0066	provisional
 SWITCHTOPAGE	1761:002A	provisional
 SWITCHVIDEO	0E37:0197	provisional
-SYMBOLANDADDRESSTYPE	18C0:003E	provisional
+SYMBOLADDRESSANDTYPE	18C0:003E	provisional
 SYMBOLBYADDRESS	18B3:002F	provisional
 SYMBOLENTRYAT	189C:0084	provisional
 SYMBOLICADDRESS	18AC:0025	provisional

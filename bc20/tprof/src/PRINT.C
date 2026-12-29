@@ -61,11 +61,12 @@ menuItem fileExistsItems[] = {
 	{ "Cancel", 'C', wantsCancel, 0, 0, 210, 0, 0, MI_CLOSES, HT_FILE_CANCEL },
 	{ 0 }
 };
-#define APPEND		2		/* what the menu gives */
+#define APPEND		2		/* what the menu gives. 0: Cancel */
 #define OVERWRITE	1
 
 int paperWidth = 80;
 int paperLength = 66;
+#define MOST		256		/* of both */
 char toPrinter = 1;			/* 0: into printName */
 
 int far wantAppend(window *w)
@@ -84,12 +85,15 @@ int far wantsCancel(window *w)
 }
 
 /* not 0: LPT1 does not answer, or has an error.
-   bug: DX, the number of the printer, is not set; it is what the caller has left there (read) */
+   bug (read, not run): DX, the number of the printer, is not set; it is what the caller has left there */
+#define INT_PRINTER	0x17
+#define PRINTER_STATUS	2		/* in AH: gives the status there */
+#define PRINTER_BAD	0x09		/* its bits for an error and for a printer that does not answer */
 static int near printerFails(void)
 {
-	_AH = 2;
-	geninterrupt(0x17);
-	return _AH & 9;
+	_AH = PRINTER_STATUS;
+	geninterrupt(INT_PRINTER);
+	return _AH & PRINTER_BAD;
 }
 
 /* all windows that are open */
@@ -138,10 +142,10 @@ static void near newLine(void)
 	pageLine++;
 }
 
-/* bug: a text of more than 257 characters goes over the end of LINE; the names of an area's callers can be that long (read) */
+/* bug (read, not run): a longer text than that goes over the end of LINE; the names of an area's callers can be that long */
 void far printLine(char *format, ...)
 {
-	char line[258];
+	char line[PRINTED_LINE];
 	register char *arguments;
 	int length;
 
@@ -173,7 +177,7 @@ int far paperWide(void)
 	return paperWidth;
 }
 
-/* bug: when the printer does not take the form feed, `printer' stays open (read) */
+/* bug (read, not run): when the printer does not take the form feed, `printer' stays open */
 void far endPrinting(void)
 {
 	if (toPrinter)
@@ -224,9 +228,9 @@ static int near pascal print(register int modules)
 	else {
 		time(&now);
 		printedTime = ctime(&now);
-		printedTime[24] = 0;		/* without the end of the line */
+		printedTime[24] = 0;		/* without the end of the line that ctime() writes */
 		printFailed = 0;
-		pageLine = 257;		/* a page begins */
+		pageLine = MOST + 1;		/* more than any page has, so that a new one begins */
 		if (modules)
 			return chooseModuleList();
 		if (openPrinter())
@@ -246,8 +250,8 @@ int far printAllModules(window *w)
 	return print(1);
 }
 
-/* bug: printName still has the name that is disposed of here. choosePrintToFile() and the dialog dispose of it once more, and the
-   dialog shows it (read) */
+/* bug (read, not run): printName still has the name that is disposed of here. choosePrintToFile() and the dialog dispose of
+   it once more, and the dialog shows it */
 int far choosePrn(window *w)
 {
 	toPrinter = 1;
@@ -291,8 +295,9 @@ char * far printerOrFileText(void)
 
 /* ---- the dialog */
 
+#define ITEM_OK		9
 extern dialogItem printOptionItems[];
-dialog printDialog = { { 0, 0 }, { 45, 12 }, 1, 0, 0, 9, "Printing options", printOptionItems };
+dialog printDialog = { { 0, 0 }, { 45, 12 }, 1, 0, 0, ITEM_OK, "Printing options", printOptionItems };
 dialogItem printOptionItems[] = {
 	{ DI_INPUT, { 2, 0 }, { 29, 1 }, DF_STOP | DF_GROUP, "Width", 'W', { 0, 0 }, 80, HT_PRINT_WIDTH },
 	{ DI_INPUT, { 2, 3 }, { 29, 1 }, DF_STOP | DF_GROUP, "Height", 'H', { 0, 0 }, 81, HT_PRINT_HEIGHT },
@@ -314,11 +319,9 @@ dialogItem printOptionItems[] = {
 #define ITEM_TO_FILE	4
 #define ITEM_FILE	5
 #define ITEM_GRAPHICS	7
-#define ITEM_OK		9
 
 #define LEAST_WIDTH	32
 #define LEAST_LENGTH	8
-#define MOST		256		/* of both */
 
 int far printingOptionsDialog(register dialog *d, int item, int event, void *context, int key)
 {

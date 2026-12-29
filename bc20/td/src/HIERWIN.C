@@ -1,4 +1,5 @@
 /* target: ovr110 */
+/* tdw: seg041_16A2 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr111 */
 /* HIERWIN.C: the Hierarchy window: all classes by name, the tree of them, and below the tree the parents of the class that
@@ -89,6 +90,149 @@ paneType parentPane = { showParentsPane, parentsKey, 0, selectParent, &parentMen
 place leastHierarchy = { 30, 4 }, hierarchySize = { 55, 14 };
 windowType hierarchyWindow = { &leastHierarchy, 3, WB_SINGLE, arrangeHierarchy, hierarchyClosed, W_HIERARCHY, sizeof(hierarchy) };
 
+/* ---- the panes */
+#ifndef TDW
+#pragma codeseg HIERPANE_TEXT
+#endif
+void far showClassList(register window *w, int what)
+{
+	hierarchy *h = w->data;
+
+	selectPane(w, CLASS_PANE);
+	showListAndCursor(w, h->classes, what);
+}
+
+int far classesKey(register window *w, int key)
+{
+	hierarchy *h = w->data;
+
+	if (key == K_ENTER) {
+		inspectListedClass(w);
+		return 1;
+	}
+	return findSortedLine(w, h->classes, key);
+}
+
+int far selectClass(register window *w, register int what)
+{
+	return markCurrentItem(w, ((hierarchy *)w->data)->classes, what, 0);
+}
+
+void far showTheTreeLines(register window *w, int what)
+{
+	hierarchy *h = w->data;
+
+	selectPane(w, TREE_PANE);
+	showList(w, h->tree, what);
+}
+
+/* the tree becomes the current pane */
+void far pascal goToTreeLine(register window *w, int line)
+{
+	register hierarchy *h = w->data;
+
+	h->tree->line = line;
+	h->tree->top = 1;
+	changePane(w, TREE_PANE);
+	showTheTreeLines(w, PS_DRAW);
+	listKey(w, h->tree, K_END);	/* moves the pane sideways as far as the name of the class */
+	refreshParentPane(w);
+}
+
+int far treeKeyIn(register window *w, int key)
+{
+	hierarchy *h = w->data;
+	register int result = 1;
+
+	switch (key) {
+	case K_ENTER:
+		openTreeClass(w);
+		break;
+	default:
+		result = listKey(w, h->tree, key);
+		refreshParentPane(w);
+	}
+	return result;
+}
+
+int far markTreeLine(register window *w, register int what)
+{
+	return markCurrentItem(w, ((hierarchy *)w->data)->tree, what, 0);
+}
+
+int far parentsKey(register window *w, int key)
+{
+	hierarchy *h = w->data;
+	int result = 1;
+
+	switch (key) {
+	case K_ENTER:
+		openParentLine(w);
+		break;
+	default:
+		result = listKey(w, h->parents, key);
+	}
+	return result;
+}
+
+int far selectParent(register window *w, register int what)
+{
+	return markCurrentItem(w, ((hierarchy *)w->data)->parents, what, 0);
+}
+
+void far showParentsPane(register window *w, int what)
+{
+	hierarchy *h = w->data;
+
+	selectPane(w, PARENT_PANE);
+	showList(w, h->parents, what);
+}
+
+/* bug (read, not run): openHierarchyWindow() calls it with 0 when there is no memory, and W->data is read before the test */
+void far hierarchyClosed(register window *w)
+{
+	register hierarchy *h = w->data;
+
+	if (w && h) {
+		dispose(h->classes);
+		dispose(h->tree);
+		dispose(h->parents);
+	}
+	forgetClassTree();
+}
+
+char * far nameLineText(register int n)
+{
+	classNameTo(classFromList(n), scratch);
+	return scratch;
+}
+
+char * far treeLine(register int n)
+{
+	classLineText(n, treeText);
+	return treeText;
+}
+
+int far countTree(void)
+{
+	return heightInLines();
+}
+
+char * far parentsLineText(register int n)
+{
+	parentLineText(n, ancestorText);
+	return ancestorText;
+}
+
+int far linesOfParentPane(void)
+{
+	return numberOfParentLines();
+}
+
+/* ---- the window */
+#ifndef TDW
+#pragma codeseg
+#endif
 /* the third pane shows the parents of the class that is selected in the tree */
 void far pascal refreshParentPane(register window *w)
 {
@@ -225,7 +369,7 @@ int far openParentLine(register window *w)
 }
 
 /* show the classes of the module where the program stands now.
-   bug: when the memory is not enough for the new tree, the window becomes empty without a message */
+   bug (read, not run): when the memory is not enough for the new tree, the window becomes empty without a message */
 void far refreshTheHierarchy(void)
 {
 	register window *w;
@@ -257,142 +401,4 @@ int far hideOrShowParents(void)
 char * far parentsSettingText(void)
 {
 	return noYesBothTexts[!((hierarchy *)frontWindow->data)->parentsHidden];
-}
-
-/* ---- the panes */
-#pragma codeseg HIERPANE_TEXT
-
-void far showClassList(register window *w, int what)
-{
-	hierarchy *h = w->data;
-
-	selectPane(w, CLASS_PANE);
-	showListAndCursor(w, h->classes, what);
-}
-
-int far classesKey(register window *w, int key)
-{
-	hierarchy *h = w->data;
-
-	if (key == K_ENTER) {
-		inspectListedClass(w);
-		return 1;
-	}
-	return findSortedLine(w, h->classes, key);
-}
-
-int far selectClass(register window *w, register int what)
-{
-	return markCurrentItem(w, ((hierarchy *)w->data)->classes, what, 0);
-}
-
-void far showTheTreeLines(register window *w, int what)
-{
-	hierarchy *h = w->data;
-
-	selectPane(w, TREE_PANE);
-	showList(w, h->tree, what);
-}
-
-/* the tree becomes the current pane */
-void far pascal goToTreeLine(register window *w, int line)
-{
-	register hierarchy *h = w->data;
-
-	h->tree->line = line;
-	h->tree->top = 1;
-	changePane(w, TREE_PANE);
-	showTheTreeLines(w, PS_DRAW);
-	listKey(w, h->tree, K_END);	/* moves the pane sideways as far as the name of the class */
-	refreshParentPane(w);
-}
-
-int far treeKeyIn(register window *w, int key)
-{
-	hierarchy *h = w->data;
-	register int result = 1;
-
-	switch (key) {
-	case K_ENTER:
-		openTreeClass(w);
-		break;
-	default:
-		result = listKey(w, h->tree, key);
-		refreshParentPane(w);
-	}
-	return result;
-}
-
-int far markTreeLine(register window *w, register int what)
-{
-	return markCurrentItem(w, ((hierarchy *)w->data)->tree, what, 0);
-}
-
-int far parentsKey(register window *w, int key)
-{
-	hierarchy *h = w->data;
-	int result = 1;
-
-	switch (key) {
-	case K_ENTER:
-		openParentLine(w);
-		break;
-	default:
-		result = listKey(w, h->parents, key);
-	}
-	return result;
-}
-
-int far selectParent(register window *w, register int what)
-{
-	return markCurrentItem(w, ((hierarchy *)w->data)->parents, what, 0);
-}
-
-void far showParentsPane(register window *w, int what)
-{
-	hierarchy *h = w->data;
-
-	selectPane(w, PARENT_PANE);
-	showList(w, h->parents, what);
-}
-
-/* bug: openHierarchyWindow() calls it with 0 when there is no memory, and W->data is read before the test */
-void far hierarchyClosed(register window *w)
-{
-	register hierarchy *h = w->data;
-
-	if (w && h) {
-		dispose(h->classes);
-		dispose(h->tree);
-		dispose(h->parents);
-	}
-	forgetClassTree();
-}
-
-char * far nameLineText(register int n)
-{
-	classNameTo(classFromList(n), scratch);
-	return scratch;
-}
-
-char * far treeLine(register int n)
-{
-	classLineText(n, treeText);
-	return treeText;
-}
-
-int far countTree(void)
-{
-	return heightInLines();
-}
-
-char * far parentsLineText(register int n)
-{
-	parentLineText(n, ancestorText);
-	return ancestorText;
-}
-
-int far linesOfParentPane(void)
-{
-	return numberOfParentLines();
 }

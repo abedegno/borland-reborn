@@ -1,8 +1,9 @@
 /* tprof: ovr072 ovr073 ovr074 */
 /* opts: -mm -O -d -Y -Z */
 /* SRCWIN.C: the Module window, which shows the source of a module. It is Turbo Debugger's MODWIN.C with other commands: areas are
-   chosen at the cursor, and the Execution Profile window follows it. The commands and the printing of modules are in ovr072,
-   loading the source, the pane's functions and the choice of a module in ovr073, and finding the window in ovr074 */
+   chosen at the cursor, and the Execution Profile window follows it. There are three overlays:
+   the commands and the printing of modules; loading the source, the pane's functions and the choice of a module; and
+   finding the window */
 #include <fcntl.h>
 #include "ADDRTEXT.H"
 #include "AREALIST.H"
@@ -46,7 +47,6 @@ typedef struct {
 
 #define READ_TEXT	(O_RDONLY | O_BINARY)
 #define TITLE_SIZE	81
-#define MARK_AREA	0x10		/* startMark: the arrowhead */
 
 /* numbers in errors[] and headings[] */
 #define NO_SOURCE	11		/* errors: "No source file for module %s" */
@@ -104,7 +104,7 @@ place leastSource = { 30, 3 }, usualSource = { 50, 12 };
 windowType sourceWindow = { &leastSource, 2, WB_SINGLE, arrangeSource, freeModule, W_MODULE, sizeof(moduleData), MODULE_HELP };
 
 list *printedModules;		/* numbers of modules; -1: all of them */
-char addWanted;			/* what the commands of changeMenu do: CH_ADD or CH_REMOVE, the same as SA_ */
+char addWanted;			/* what the commands of changeMenu do: CH_ADD or CH_REMOVE */
 char stackAreas;			/* the areas that "Stack Trace" is for: FOR_ */
 #define FOR_ROUTINE	0
 #define FOR_MODULE	1
@@ -113,7 +113,7 @@ long alsoUnused;			/* nothing uses it */
 char startMark;
 window *moduleWhenTiled;
 
-/* ---- loading the source, the pane, and choosing a module: ovr073 */
+/* ---- loading the source, the pane, and choosing a module */
 #pragma codeseg SRCPANE_TEXT
 
 area far * far pascal areaSelectedAtLine(register window *w)
@@ -257,7 +257,7 @@ int far chooseLineColour(register window *w, int line)
 	if (found > 0)
 		if ((a = findArea(&code)) != 0 && found == 1) {
 			markOfArea(a);
-			startMark = MARK_AREA;
+			startMark = AREA_ARROW;
 		}
 	return w->colours->sourceText | w->colours->background;
 }
@@ -308,7 +308,7 @@ int far pascal sourceLanguage(register window *w)
 	return languageOf(DATA(w)->place.module);
 }
 
-/* ---- the commands: ovr072 */
+/* ---- the commands */
 #pragma codeseg
 
 int far editModuleFile(register window *w)
@@ -344,8 +344,9 @@ char * far pascal copyNameHere(register window *w)
 	return 0;
 }
 
-/* bug (read, not run): evaluateLocation() gives 0 for a wrong text, never -1. So the window goes to the cursor's line then, behind
-   the message */
+/* bug (read, not run): evaluateLocation() gives 0 for a wrong text, never -1. So the window goes to the cursor's
+   line then, behind the message. When this was tried with the cursor on a line that has code, nothing changed on the
+   screen */
 int far showAnyRoutine(register window *w)
 {
 	address at;
@@ -480,13 +481,13 @@ int far everyWithSources(window *w)
 	return 1;
 }
 
-/* what was asked for before with the same areas is not needed any more; then all has to be made anew */
+/* when areas are removed, what was asked for before in this module is not needed any more; then all has to be made anew */
 int far takeModuleRoutinesOf(window *w)
 {
 	register moduleData *d = w->data;
 	register int all = 0;
 
-	if (addWanted == 0)
+	if (addWanted == CH_REMOVE)
 		all = dropRequestsForModule(d->place.module);
 	requestAreasChange(moduleNameAt(d->place.module), 0, AREAS_MODULE, addWanted);
 	doTheChanges(all);
@@ -499,7 +500,7 @@ int far everyLinesModule(window *w)
 	register moduleData *d = w->data;
 	register int all = 0;
 
-	if (addWanted == 0)
+	if (addWanted == CH_REMOVE)
 		all = dropRequestsForModule(d->place.module);
 	else {
 		at.segment = 0;
@@ -573,7 +574,7 @@ static int far setStackOption(register window *w)
 		doTheChanges(0);
 		break;
 	case FOR_ROUTINE:
-		changeAtLine(w, 0, SA_ALWAYS);
+		changeAtLine(w, 0, SA_ALWAYS);		/* with newOption */
 	}
 	return 1;
 }
@@ -738,12 +739,11 @@ int far chooseModuleList(void)
 }
 
 /* ---- "Area options" */
-#define ACTION_BOX	0
 #define FIRST_ACTION	1
 #define FIRST_TIMING	6
 #define OPTIONS_OK	8
 extern dialogItem optionsItems[];
-dialog optionDialog = { { 0, 0 }, { 37, 9 }, 1, 0, 0, 1, "Area options", optionsItems };
+dialog optionDialog = { { 0, 0 }, { 37, 9 }, 1, 0, 0, FIRST_ACTION, "Area options", optionsItems };
 dialogItem optionsItems[] = {
 	{ DI_TEXT, { 1, 1 }, { 13, 4 }, BOX, "Operation" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Normal", 'N', { 0 }, 353, HT_MODULE_OPERATION },
@@ -762,6 +762,7 @@ extern dialogItem stackItems[];
 dialog stackDialog = { { 0, 0 }, { 49, 8 }, 1, 0, 0, 1, "Stack Trace", stackItems };
 #define FIRST_AREAS	1
 #define FIRST_STACK	5
+#define STACK_OK	8
 dialogItem stackItems[] = {
 	{ DI_TEXT, { 2, 1 }, { 18, 3 }, BOX, "Areas" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "This routine", 'r', { 0 }, 352, HT_CALLERS_AREAS },
@@ -861,12 +862,12 @@ int far handleStackCallers(register dialog *d, int item, register int event, voi
 	switch (event) {
 	case DE_PREPARE:
 		selectRadioButton(d, FIRST_AREAS, FOR_ROUTINE);
-		selectRadioButton(d, FIRST_STACK, 2);
+		selectRadioButton(d, FIRST_STACK, 2 - CALLERS_NONE);
 		return 1;
 	case DE_DONE:
-		if (item == OPTIONS_OK) {
+		if (item == STACK_OK) {
 			stackAreas = whichIsOn(d, FIRST_AREAS);
-			switch (2 - whichIsOn(d, FIRST_STACK)) {
+			switch (2 - whichIsOn(d, FIRST_STACK)) {	/* the buttons are in the reverse order */
 			case CALLERS_ALL:
 				allCallersFor(frontWindow);
 				break;
@@ -888,7 +889,7 @@ int far changeCallers(window *w)
 	return 0;
 }
 
-/* ---- finding the window: ovr074 */
+/* ---- finding the window */
 #pragma codeseg SRCFIND_TEXT
 
 static int near pascal goToSourceLine(window *w, register fileView *v, register int line)

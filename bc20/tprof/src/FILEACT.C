@@ -200,7 +200,7 @@ void far arrangeFilesWindow(register window *w)
 	size.column = 0;
 	size.row = 6;
 	addPane(w, 1, &size, &eventsPane);
-	WHOLE(size) = 13;
+	WHOLE(size) = 13;		/* the columns; no rows: as high as there is room */
 	addPane(w, 1, &size, &filePane);
 	addPane(w, 0, 0, &filesPane);
 }
@@ -412,7 +412,7 @@ void far eventLine(char *to, register fileRecord *f, register transfer *t)
 		length = strlen(to);
 		room = insideWidth(filesWin) - length - 1;
 		if (longestEvent && room > 0)
-			fillText(to + length, 0x16, time * room / longestEvent);
+			fillText(to + length, COUNT_BAR, time * room / longestEvent);
 	} else {
 		strcpy(startText, timeText(start));
 		sprintf(to, "At %s %s handle %d took %s", startText, what, f->handle, timeText(time));
@@ -455,7 +455,7 @@ int far pascal openFilesWindow(place *size)
 
 int far toggleFileCollection(window *w)
 {
-	filesWanted = 1 - filesWanted;
+	wantedKinds.files = 1 - wantedKinds.files;
 	return 0;
 }
 
@@ -473,7 +473,7 @@ int far toggleWhenFull(window *w)
 
 char * far collectionSetting(void)
 {
-	return settingTexts[1 - filesWanted];
+	return settingTexts[1 - wantedKinds.files];
 }
 
 char * far detailSetting(void)
@@ -481,8 +481,8 @@ char * far detailSetting(void)
 	return settingTexts[1 - detailed];
 }
 
-/* bug: the two texts are the wrong way round: with "Stop" in the menu the oldest records are dropped, and with "Wrap", which is
-   what it is at the start, nothing more is recorded (read) */
+/* bug (seen by running): the two texts are the wrong way round: with "Stop" in the menu the oldest records are dropped, and
+   with "Wrap", which is what it is at the start, nothing more is recorded */
 char * far whenFullSetting(void)
 {
 	return wraps ? "Stop" : "Wrap";
@@ -529,8 +529,8 @@ char *standardNames[] = { "*STDIN", "*STDOUT", "*STDERR", "*STDAUX", "*STDPRN" }
 #define STANDARD_HANDLES 5
 
 /* the file that has HANDLE now, or 0. The five standard ones are put into the list when they are used first.
-   bug: an open that failed is in the list too, with the error code of DOS as its handle. After one with "File not found", which is
-   2, all that goes to *STDERR counts for the file that is not there (read) */
+   bug (seen by running): an open that failed is in the list too, with the error code of DOS as its handle. After one with
+   "File not found", which is 2, all that goes to *STDERR counts for the file that is not there */
 fileRecord * far fileWithHandle(register int handle)
 {
 	fileRecord *f;
@@ -618,8 +618,8 @@ void far fileReads(register int handle)
 	waitingHandle = handle;
 }
 
-/* bugs: when DOS gave back an error, its code counts as the number of bytes. And if the file has no list of transfers, because
-   "Detail" was off when it was opened, each transfer is a block that addItem() does not take and nobody frees (read) */
+/* bugs (read, not run): when DOS gave back an error, its code counts as the number of bytes. And if the file has no list of
+   transfers, because "Detail" was off when it was opened, each transfer is a block that addItem() does not take and nobody frees */
 void far addTransfer(int bytes, char went, char writes)
 {
 	unsigned long now;
@@ -751,8 +751,8 @@ void far pascal printFiles(window *w)
 	}
 }
 
-/* ---- the files in a statistics file .tfs: records with an id and a length, as in the configuration file (CONFFILE.C) */
-#define FR_BEGIN	0x8000		/* the caller of readFiles() reads this one */
+/* ---- the files in a statistics file .tfs: records with an id and a length, as in the configuration file (CONFFILE.C). The
+   first is FILES_BEGIN */
 #define FR_FILE		0x8001		/* a fileRecord */
 #define FR_TRANSFER	0x8003		/* a transfer ... */
 #define FR_OWNER	0x8004		/* ... and the number of its file */
@@ -770,7 +770,7 @@ void far pascal writeFiles(register int file)
 	register fileRecord *f;
 
 	count = listCount(fileRecords);
-	writeRecordToFile(file, FR_BEGIN, 0, 0);
+	writeRecordToFile(file, FILES_BEGIN, 0, 0);
 	for (n = 1; n <= count; n++) {
 		writeRecordToFile(file, FR_FILE, sizeof(fileRecord), f = listItem(fileRecords, n));
 		writeRecordToFile(file, FR_NAME, strlen(f->name) + 1, f->name);
@@ -784,7 +784,7 @@ void far pascal writeFiles(register int file)
 	writeRecordToFile(file, FR_END, 0, 0);
 }
 
-/* bug: when there was no memory for a file, its name goes through F, which is 0 then (read) */
+/* bug (read, not run): when there was no memory for a file, its name goes through F, which is 0 then */
 int far pascal readFiles(register int file)
 {
 	window *w;
@@ -853,7 +853,7 @@ int far pascal readFiles(register int file)
 #define ITEM_OK		6
 
 extern dialogItem optionItems[];
-dialog displayDialog = { { 0, 0 }, { 30, 8 }, 1, 0, 0, 1, "Display options", optionItems };
+dialog displayDialog = { { 0, 0 }, { 30, 8 }, 1, 0, 0, ITEM_SHOW, "Display options", optionItems };
 dialogItem optionItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 15, 2 }, BOX, "Display" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Graph", 'G', { 0 }, 319, HT_FILES_KIND },

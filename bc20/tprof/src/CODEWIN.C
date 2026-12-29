@@ -1,7 +1,8 @@
 /* tprof: ovr085 */
 /* opts: -mm -O -d -Y -Z */
-/* CODEWIN.C: the CPU window. It is what is left of CPUWIN.C of Turbo Debugger: one pane, which shows the program's code. New is the
-   mark in front of a line where an area begins, and that a click on a line makes an area there or takes it away */
+/* CODEWIN.C: the CPU window. It is what is left of CPUWIN.C of Turbo Debugger: one pane, which shows the program's code.
+   New is the mark in front of a line where an area begins, and that a click on a line makes an area there or takes it
+   away */
 #include "ADDRTEXT.H"
 #include "AREALIST.H"
 #include "AREAS.H"
@@ -34,6 +35,7 @@
 #define HEX_COLUMNS	15		/* the bytes of an instruction, when there is room for them */
 #define WIDE_CODE	40		/* a pane wider than this has it */
 #define LINE_ROOM	80
+#define SOURCE_MARK	4		/* MIX_BOTH: a diamond, before a line of the source that stands for its instruction */
 
 #define NOT_LOADED	41		/* errors: "Overlay not loaded" */
 #define ASK_CODE	21		/* headings: "Enter code label to position to" */
@@ -204,9 +206,9 @@ int far countBytesBefore(window *w, register int n)
 }
 
 /* a line: the name or the line of the source, which has the length 0; the next line is the instruction.
-   bug: whether the name is asked for a second time, with room for the mark of the area before it, depends on adjustSegment() of
-   a variable that has no value yet, instead of at.segment. When that gives 0, the mark or two spaces are written over the first
-   two letters of the name (read) */
+   bug (read, not run): whether the name is asked for a second time, with room for the mark of the area before it, depends on
+   adjustSegment() of a variable that has no value yet, instead of at.segment. When that gives 0, the mark or two spaces are
+   written over the first two letters of the name */
 void far codeLine(char *to, unsigned line, window *w)
 {
 	address at, named;
@@ -253,7 +255,7 @@ void far codeLine(char *to, unsigned line, window *w)
 			if ((a = findArea(&named)) != 0) {
 				markOfArea(a);
 				s[-2] = areaCharacter;
-				s[-1] = 0x10;
+				s[-1] = AREA_ARROW;
 			}
 		}
 		if (at.segment == programCs) {
@@ -288,7 +290,7 @@ void far codeLine(char *to, unsigned line, window *w)
 				if (placeOf(&named, &next) > 0 || next.module != from.module)
 					sourceLine(&from, column, LINE_ROOM - 1 - (column - text));
 				if (*column)
-					column[-1] = 4;
+					column[-1] = SOURCE_MARK;
 				else
 					disassemble(&at, column, room);
 			}
@@ -296,7 +298,7 @@ void far codeLine(char *to, unsigned line, window *w)
 		if (insideWidth(w) > WIDE_CODE) {
 			register int i;
 
-			for (i = 0; d->lengths[line] > i && i < 7; i++) {
+			for (i = 0; d->lengths[line] > i && i < HEX_COLUMNS / 2; i++) {
 				hexByte(s, readByte(&at));
 				at.offset++;
 				s += 2;
@@ -310,9 +312,9 @@ void far codeLine(char *to, unsigned line, window *w)
 	strcpy(to, text);
 }
 
-/* backwards: instructions cannot be read from their ends. So this begins some way before, and goes on from there until an
-   instruction ends where the pane begins; if none does, it begins one byte further away.
-   bug: 12 bytes for an instruction only with a 386, but not with a 486; Turbo Debugger has >= (read) */
+/* the scroll function of the pane. Backwards: instructions cannot be read from their ends. So this begins some way before,
+   and goes on from there until an instruction ends where the pane begins; if none does, it begins one byte further away.
+   bug (read, not run): 12 bytes for an instruction only with a 386, but not with a 486; Turbo Debugger has >= */
 void far scrollCodePaneBy(window *w, register int *lines)
 {
 	int total;
@@ -798,8 +800,8 @@ void far showLineOfProgram(window *w)
 	}
 }
 
-/* bug: evaluateLocation() gives 0 for a wrong text, not -1. So after its message this goes on with the address that was there
-   before: the first line of the pane, which becomes the selected one (read) */
+/* bug (seen by running): evaluateLocation() gives 0 for a wrong text, not -1. So after its message this goes on with the
+   address that was there before: the first line of the pane, which becomes the selected one */
 void far getCodePlace(register window *w)
 {
 	char *text;
@@ -939,7 +941,8 @@ void far dropCpuTexts(void)
 }
 
 /* memory for N lines.
-   bug: only a failure at the last line gives 0. When there is no memory for the list or for an earlier line, this gives 1 (read) */
+   bug (read, not run): only a failure at the last line gives 0. When there is no memory for the list or for an earlier line,
+   this gives 1 */
 static int near pascal newLines(register codePane *p, register int n, int size)
 {
 	char *s;
@@ -958,7 +961,7 @@ static int near pascal newCodeLines(window *w)
 
 	d = CODE(w);
 	height = heightOf(&largestScreen);
-	if (height == 25)
+	if (height == 25)		/* the lines of the usual screen; 43 are an EGA's, 50 a VGA's */
 		i = 0;
 	else if (height == 43)
 		i = 1;

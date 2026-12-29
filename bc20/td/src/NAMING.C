@@ -269,9 +269,9 @@ int far pascal findVisible(register address *at, int *flags, char *name, int *sc
 						if ((f = findThis(block.symbols, block.symbolCount)) != 0) {
 							resolveSymbol(f, &thisAt, &thisFlags);
 							classType = thisType = f->type;
-							if (isOrdinaryKindPointer(classType) || isReference(classType))
+							if (isPointerType(classType) || isReference(classType))
 								classType = typeNumbered(classType)->to;
-							if ((type = matchMemberByNameInStructure(classType, name, &offset, &mask, &bits)) == 0 && headerOfSymbols.flags & DF_CPP) {
+							if ((type = findMemberByName(classType, name, &offset, &mask, &bits)) == 0 && headerOfSymbols.flags & DF_CPP) {
 								base = typeNumbered(classType)->to;
 								if (member == base || (member = findClassInModuleWithName(module, name)) != 0 && parentWithin(member, base))
 									type = memberName(member, &offset, &mask, &bits);
@@ -611,7 +611,7 @@ int far pascal typeOfObject(register address *at, int number)
 						at->segment = programStack;
 						at->offset += this->offset;
 						followFarPointer(at);
-						if (isOrdinaryKindPointer(type) || isReference(type))
+						if (isPointerType(type) || isReference(type))
 							type = typeNumbered(type)->to;
 						return type;
 					}

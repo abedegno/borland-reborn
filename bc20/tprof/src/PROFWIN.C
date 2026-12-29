@@ -1,7 +1,7 @@
 /* tprof: ovr079 ovr080 */
 /* opts: -mm -O -d -Y -Z */
 /* PROFWIN.C: the Execution Profile window. The upper pane has the totals, the lower one a line for each area with its time or its
-   calls as a number, in per cent and as a bar. The functions of the panes are in an overlay of their own, ovr080 */
+   calls as a number, in per cent and as a bar. The functions of the panes are in an overlay of their own */
 #include "AREALIST.H"
 #include "AREAS.H"
 #include "COLLECT.H"
@@ -76,7 +76,7 @@ char staleProfile;			/* the list has to be made anew */
 char secondLine;			/* SHOW_BOTH: the line with the time, which has no name */
 char lastModeUsed;			/* profileMode of the run whose counts there are (MODE_) */
 
-/* ---- the panes: ovr080 */
+/* ---- the panes */
 #pragma codeseg PROFPANE_TEXT
 
 void far disposeProfile(register window *w)
@@ -191,7 +191,7 @@ static void near pascal areaLine(char *to, window *w, area far *a, int shownAs, 
 			end += strlen(end);
 			room -= end - to;
 			if (room > 0)
-				fillText(end, '=', room * c->time / most);
+				fillText(end, TIME_BAR, room * c->time / most);
 		}
 	} else if (shownAs == SHOW_PER_CALL) {
 		average = averagePerCall(c);
@@ -200,7 +200,7 @@ static void near pascal areaLine(char *to, window *w, area far *a, int shownAs, 
 			end += strlen(end);
 			room -= end - to;
 			if (room > 0)
-				fillText(end, '=', average * room / most);
+				fillText(end, TIME_BAR, average * room / most);
 		}
 	} else if (shownAs == SHOW_LONGEST) {
 		sprintf(end, "Hit %-7ld %10s \xB3", c->longestCall, timeText(c->longest));
@@ -208,7 +208,7 @@ static void near pascal areaLine(char *to, window *w, area far *a, int shownAs, 
 			end += strlen(end);
 			room -= end - to;
 			if (room > 0)
-				fillText(end, '=', room * c->longest / d->longest);
+				fillText(end, TIME_BAR, room * c->longest / d->longest);
 		}
 	} else {
 		sprintf(end, "%10ld %s \xB3", c->calls, percentage(c->calls, d->calls));
@@ -216,7 +216,7 @@ static void near pascal areaLine(char *to, window *w, area far *a, int shownAs, 
 			end += strlen(end);
 			room -= end - to;
 			if (room > 0)
-				fillText(end, 0x16, room * c->calls / most);
+				fillText(end, COUNT_BAR, room * c->calls / most);
 		}
 	}
 }
@@ -263,7 +263,7 @@ char * far profileLine(int line, window *w)
 			end = end + strlen(end);
 			room -= end - scratch;
 			if (room > 0)
-				fillText(end, '=', time * room / d->mostTime);
+				fillText(end, TIME_BAR, time * room / d->mostTime);
 		}
 	}
 	}
@@ -323,7 +323,7 @@ void far pascal selectAreaInProfile(area far *a)
 
 #pragma codeseg
 
-/* ---- the window: ovr079 */
+/* ---- the window */
 
 int far pascal newProfileWindow(place *size, int areaNumber, int height)
 {
@@ -446,8 +446,9 @@ static area far * far selectedArea(register window *w)
 }
 
 /* "Current": takes the selected area out of the list.
-   bugs (read, not run): with SHOW_BOTH there are two lines for each area, but the line's number is used as that of the item, so another
-   area goes, or none. And mostPerCall and longest stay as they were */
+   bug (seen by running): with SHOW_BOTH there are two lines for each area, but the line's number is used as that of the
+   item, so another area goes.
+   bugs (read, not run): it can also be none; and mostPerCall and longest stay as they were */
 int far hideSelectedArea(register window *w)
 {
 	area far *a;
@@ -636,9 +637,10 @@ comparer countOrder = (comparer)orderByCalls, averageOrder = (comparer)compareAv
 	longestOrder = (comparer)compareLongestCalls, timeOrder = (comparer)orderTheTimes;
 
 /* makes the list of what is shown, and the sums and greatest numbers of it.
-   bugs (read, not run): the last module is left out of the module summary; and the areas that "Current" has hidden come back with
-   FILTER_PARTIAL, because nothing looks at `hidden'; and 100 * time is more than a long can hold when TIME is above 42,949,672 ticks,
-   which in active mode are 36 seconds: percentShown is too small then. findScales() has the same fault */
+   bugs (seen by running): the last module is left out of the module summary; and the areas that "Current" has hidden come back with
+   FILTER_PARTIAL, because nothing looks at `hidden'; and 100 * time is more than a long can hold when TIME is above
+   42,949,672 ticks, which in active mode are 36 seconds: percentShown is too small then, 19 instead of 99 after 45 seconds.
+   bug (read, not run): findScales() has the same fault */
 void far pascal collectAreas(window *w)
 {
 	unsigned long allTime = 0;		/* nothing uses it */
@@ -759,8 +761,9 @@ void far refreshWholeProfile(register window *w)
 
 /* ---- printing */
 
-/* The bars, here and in areaLine(): bug (read, not run): with 40 columns of room, time * room is more than a long can hold above
-   107,374,182 ticks, 90 seconds in active mode, and the bar is too short then */
+/* the bars, in areaLine() and here.
+   bug (seen by running): with 40 columns of room, time * room is more than a long can hold above 107,374,182 ticks, 90
+   seconds in active mode, and the bar is too short then. That was seen in the window; what is printed here was only read */
 
 /* bug (read, not run): with SHOW_MODULES the list has numbers of modules, but the name of the area with that number is printed, or
    blanks, without a time */
@@ -772,7 +775,7 @@ int far printOneArea(int number, window *w)
 	unsigned long most;
 	unsigned long average;
 	counter far *c;
-	char line[258];
+	char line[PRINTED_LINE];
 	register char *end;
 	register profileData *d = w->data;
 
@@ -885,7 +888,7 @@ int far selectedFilter(register window *w)
 #define ITEM_OK		11
 
 extern dialogItem profileOptionItems[];
-dialog profileOptions = { { 0, 0 }, { 48, 8 }, 1, 0, 0, 1, "Display options", profileOptionItems };
+dialog profileOptions = { { 0, 0 }, { 48, 8 }, 1, 0, 0, ITEM_DISPLAY, "Display options", profileOptionItems };
 dialogItem profileOptionItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 15, 6 }, BOX, "Display" },
 	{ DI_RADIO, { 0, -1 }, { 0, 0 }, DF_STOP | DF_GROUP, "Time", 'T', { 0 }, 111, HT_PROFILE_STATISTICS },

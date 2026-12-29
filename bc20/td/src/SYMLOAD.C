@@ -288,7 +288,7 @@ void far sortNumbersBackground(unsigned far *numbers, register unsigned count, n
 
 /* how many global symbols have an address or a value. Finds the first of them, too, and gets memory for the index of
    segments when the symbols stay in the file.
-   bug: nobody looks whether there was memory for that index */
+   bug (read, not run): nobody looks whether there was memory for that index */
 static int near countGlobals(void)
 {
 	int segment;
@@ -462,8 +462,8 @@ int far pascal compareNumberedTexts(unsigned far *a, unsigned far *b)
 
 /* put the numbers of the COUNT symbols with an address, from symbol NUMBER on, into NUMBERS, and their names into
    NAMES, if that is not 0. While tablesInFile, INDEX gets an entry for each segment, with the offsets of its symbols.
-   bug: INDEX is 0 when none of the symbols lies in a segment, and is used all the same: the last lines then write to the
-   interrupt vectors, at 0000:0004 and 0000:000A */
+   bug (read, not run): INDEX is 0 when none of the symbols lies in a segment, and is used all the same: the last lines then
+   write to the interrupt vectors, at 0000:0004 and 0000:000A */
 static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *index, register int number, int far *names, unsigned count)
 {
 	int start;
@@ -621,7 +621,7 @@ static void near prepareNames(void)
 	for (n = 1; n <= names; n++, sorted++)
 		*sorted = n;
 	if (!tablesInFile) {
-		/* bug: newTask() gives -1 or -2 when it cannot, and never 0 */
+		/* bug (read, not run): newTask() gives -1 or -2 when it cannot, and never 0 */
 		if ((sortTask = newTask(orderNameNumbers, SORT_STACK)) == 0)
 			fatal("Can't start symbol table sorting task");
 		else
@@ -810,7 +810,7 @@ static void near pascal copyNames(register int out)
 	}
 }
 
-/* bug: what readTables() has got with farmalloc() by then is not given back */
+/* bug (read, not run): what readTables() has got with farmalloc() by then is not given back */
 #define NO_ROOM() { \
 		result = SYMBOLS_NO_ROOM; \
 		goto done; \
@@ -908,7 +908,8 @@ withoutEms:
 		symbolTable->globalCount = countGlobals();
 		if (headerOfSymbols.modules && (symbolTable->modulesByName = newFarBlock(headerOfSymbols.modules * sizeof(int))) == 0)
 #ifdef PROFILER
-			result = SYMBOLS_NO_ROOM;	/* bug: it goes on, and sortModules() writes through the pointer (read) */
+			result = SYMBOLS_NO_ROOM;	/* bug (read, not run): it goes on, and sortModules() writes through the
+							   pointer */
 		if (headerOfSymbols.modules && (symbolTable->moduleTicks = newFarBlock(headerOfSymbols.modules * sizeof(long))) == 0)
 			NO_ROOM()
 		if (headerOfSymbols.globals && (globalModules = farmalloc(headerOfSymbols.globals * sizeof(int))) == 0)
@@ -959,8 +960,8 @@ done:
 	if (!result)
 		hasSymbolTable++;
 #ifdef PROFILER
-	/* bug: also when there was no memory for the tables. moduleTicks is 0:0 then, and the zeros go over the interrupt vectors,
-	   4 bytes for each module (read) */
+	/* bug (read, not run): also when there was no memory for the tables. moduleTicks is 0:0 then, and the zeros go over the
+	   interrupt vectors, 4 bytes for each module */
 	resetAllTicksOfModules();
 #endif
 	return result;
@@ -1123,7 +1124,8 @@ void far returnMemory(void)
 
 /* read the symbol table of PROGRAM, from the program itself or from its .TDS file. When LOAD is 0, only find out whether
    there is one. The result is SYMBOLS_.
-   bug: when LOAD is 0 headerOfSymbols is put back, but debugExtra and exeProgram keep what the other program has */
+   bug (read, not run): when LOAD is 0 headerOfSymbols is put back, but debugExtra and exeProgram keep what the other program
+   has */
 static int near pascal readSymbols(char *program, int load)
 {
 	int tryAgain;
@@ -1213,7 +1215,7 @@ again:
 #ifndef PROFILER
 			dispose(debuggedModule);
 			debuggedModule = 0;
-			/* bug: without Windows selectors is 0, and this clears the first word of DGROUP */
+			/* bug (read, not run): without Windows selectors is 0, and this clears the first word of DGROUP */
 			setmem(selectors, sizeof(unsigned), 0);
 #endif
 		}

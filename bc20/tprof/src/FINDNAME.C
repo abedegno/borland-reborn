@@ -1,7 +1,7 @@
 /* tprof: ovr099 */
 /* opts: -mm -O -d -Y -Z */
-/* FINDNAME.C: what a name means that the user has typed or that a file of areas has: a routine, a line, or any symbol; and the members
-   of classes. The last part is what the profiler needs of VALUES.C of Turbo Debugger */
+/* FINDNAME.C: what a name means that the user has typed or that a file of areas has: a routine, a line, or any symbol; and
+   the members of classes. The last part is what the profiler needs of VALUES.C of Turbo Debugger */
 #define parserTypes	typesOfDebugger	/* SYMBOLS.H declares the array of Turbo Debugger; see below */
 #include "ADDRTEXT.H"
 #include "CLASSES.H"
@@ -11,16 +11,17 @@
 #include "ROUTINES.H"
 #undef parserTypes
 
-#define NOT_A_ROUTINE	18		/* errors: "Symbol not a routine name" */
+#define SYMBOL_IS_DATA	18		/* errors: "Symbol %s is a data symbol" */
 #define MEMBER_NAME	40		/* room for the name of a member */
 
 int foundMember;
-int parserTypes;			/* 8654h: stands for the array of types that the debugger makes itself, for typeNumbered() of
-					   RECORDS.C. The profiler makes none, and there are only two bytes. That it is an int is a guess */
-address endOfCode;			/* 8656h. That it is of this file is inferred: it lies between these and the variables of VECTORS.C */
+int parserTypes;			/* stands for the array of types that the debugger makes itself, for typeNumbered() of
+					   RECORDS.C. The profiler makes none, and there are only two bytes. That it is an
+					   int is a guess */
+address endOfCode;
 
-/* the symbol NAME that the function at AT can see: in its blocks from the inside out. Gives back the type or UNKNOWN_TYPE, and the
-   address in AT */
+/* the symbol NAME that the function at AT can see: in its blocks from the inside out. Gives back the type or UNKNOWN_TYPE,
+   and the address in AT */
 static int near pascal findVisibleHere(register address *at, char *name)
 {
 	segmentRecord far *segment;
@@ -84,8 +85,8 @@ static int near pascal findVisibleHere(register address *at, char *name)
 	return UNKNOWN_TYPE;
 }
 
-/* the symbol NAME: what can be seen from AT when that is in the chosen module, then this module, the units, the global symbols, and the
-   other modules. Its type or UNKNOWN_TYPE, and its address in AT */
+/* the symbol NAME: what can be seen from AT when that is in the chosen module, then this module, the units, the global
+   symbols, and the other modules. Its type or UNKNOWN_TYPE, and its address in AT */
 int far pascal findSymbolAnywhere(register address *at, char *name)
 {
 	int flags;
@@ -95,7 +96,7 @@ int far pascal findSymbolAnywhere(register address *at, char *name)
 	register int type;
 
 	segment = whichSegment(at);
-	setState(1);
+	setState(STATE_WAIT);
 	charsToCompare = 0;
 	if (segment && segment->module == chosenModule && (type = findVisibleHere(at, name)) != UNKNOWN_TYPE)
 		return type;
@@ -127,7 +128,7 @@ int far pascal evaluateRoutine(address *to, register char *text, char complain)
 		if (kind == NAME_LINE || isRoutine(foundSymbol))
 			return kind;
 		if (complain)
-			showMessage(&errors[NOT_A_ROUTINE], text);
+			showMessage(&errors[SYMBOL_IS_DATA], text);
 	}
 	return 0;
 }
@@ -178,8 +179,8 @@ static int near pascal isLast(register unsigned char bits)
 }
 
 /* go on over the member M: OFFSET is the place in the structure, SLOT that in the virtual table.
-   bug: (read) & WIDTH_MASK leaves the kind of a function in BITS (8 of 48h), so a function counts as a bit field: SLOT never moves.
-   And a bit field does not move OFFSET, so what comes behind one is found too early */
+   bug (read, not run): & WIDTH_MASK leaves the kind of a function in BITS (8 of 48h), so a function counts as a bit field:
+   SLOT never moves. And a bit field does not move OFFSET, so what comes behind one is found too early */
 static void far pascal skipOver(member far *m, register unsigned *offset, int *slot)
 {
 	register int bits;
@@ -196,8 +197,8 @@ static void far pascal skipOver(member far *m, register unsigned *offset, int *s
 		*offset += knownTypeSize(m->value);
 }
 
-/* look for the member NAME among those from NUMBER on. Its type or 0; AT is moved on to it. KIND is that of the structure; BITS gets the
-   flags of a function or static member */
+/* look for the member NAME among those from NUMBER on. Its type or 0; AT is moved on to it. KIND is that of the structure;
+   BITS gets the flags of a function or static member */
 int far pascal lookAmong(register int number, char *name, unsigned *at, int *slot, unsigned *mask, char *bits,
 	char kind)
 {
@@ -205,7 +206,8 @@ int far pascal lookAmong(register int number, char *name, unsigned *at, int *slo
 	int first;
 	member far *m;
 	int its;
-	char text[MEMBER_NAME];		/* bug: (read) nameText() does not know the size; a longer name overwrites ITS, M and the others */
+	char text[MEMBER_NAME];		/* bug (read, not run): nameText() does not know the size; a
+					   longer name overwrites ITS, M and the others */
 	register int found = 0;
 
 	*mask = 0;

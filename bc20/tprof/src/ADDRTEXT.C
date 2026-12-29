@@ -1,7 +1,8 @@
 /* tprof: ovr086 */
 /* opts: -mm -O -d -Y -Z */
-/* ADDRTEXT.C: reads the places in the program that the user types: a line of the source, a name, or these with a module, and with a
-   file of it, before them: "module#line", "module#file#line", "module#name" and "function#name". A dot does the same as #.
+/* ADDRTEXT.C: reads the places in the program that the user types: a line of the source, a name, or these with a module,
+   and with a file of it, before them: "module#line", "module#file#line", "module#name" and "function#name". A dot does the
+   same as #.
 
    Turbo Debugger has whole expressions in this place. What is left of its parsers are the two tests for characters of names and
    the assembler's words, which nothing uses here */
@@ -26,7 +27,7 @@
 
 /* placeError: errors[] has its text at FIRST_ERROR and further */
 #define ERROR_NONE	-1
-#define ERROR_SILENT	-2		/* CLASSES.C sets it, as an int; becomes ERROR_AMBIGUOUS (read) */
+#define ERROR_SILENT	-2		/* CLASSES.C sets it, as an int; becomes ERROR_AMBIGUOUS */
 #define ERROR_SYNTAX	0		/* "Syntax error in symbol %s" */
 #define ERROR_NOT_FOUND	1		/* "Symbol not found" */
 #define ERROR_AMBIGUOUS	2		/* "Ambiguous symbol name" */
@@ -100,8 +101,8 @@ static void near pascal adaptCase(register char *name)
 		toCapitals(name);
 }
 
-/* TK_.
-   bug: a name that is longer than spelledWord[] is written over the variables behind it (read) */
+/* reads the next word, number or sign at exprText: TK_, also in kindOfToken.
+   bug (read, not run): a name that is longer than spelledWord[] is written over the variables behind it */
 int far scanNextWord(void)
 {
 	int c;

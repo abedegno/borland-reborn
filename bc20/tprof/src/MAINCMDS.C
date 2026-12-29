@@ -1,10 +1,10 @@
 /* tprof: ovr066 ovr067 ovr068 */
 /* opts: -mm -O -d -Y -Z */
-/* MAINCMDS.C: the menus of the menu line and the commands in them that do not belong to one window, "About" and "Get info"
-   (ovr066); the keys that work in every window (ovr067); and the statistics files, .tfs (ovr068). One source file: the literal
-   "*.tfs" of ovr068 lies between the literals of ovr066's menus and of its dialogs, and the variable savedFiles between clockShown
-   and keyWaiting */
+/* MAINCMDS.C: the menus of the menu line and the commands in them that do not belong to one window, "About" and "Get info";
+   the keys that work in every window; and the statistics files, .tfs. The keys and the files have an overlay each */
 #include <dir.h>
+#include <fcntl.h>
+#include <sys\stat.h>
 #include "ACTIVITY.H"
 #include "AREALIST.H"
 #include "AREAS.H"
@@ -128,8 +128,8 @@ menu printMenu = PULLED(printItems);
 menuItem printItems[] = {
 	{ "Statistics", 'S', DO(printWindows), 75, 0, 0, MI_CLOSES, HT_PRINT_STATISTICS },
 	{ "Module", 'M', DO_ASKS(printAllModules), 76, 0, 1, MI_CLOSES, HT_PRINT_MODULE },
-	{ "Options", 'O', DO_ASKS(askPrinterOptions), 77, 0, 0, MI_CLOSES, HT_PRINT_OPTIONS },	/* bug: (read) this text is that of an
-							   item of the dialog; HT_PRINT_TO would be right */
+	{ "Options", 'O', DO_ASKS(askPrinterOptions), 77, 0, 0, MI_CLOSES, HT_PRINT_OPTIONS },	/* bug (seen by running): this
+							   text is that of an item of the dialog; HT_PRINT_TO would be right */
 	{ 0 }
 };
 
@@ -208,7 +208,7 @@ menuItem barItems[] = {
 menu *menuBar = &barMenu;
 menu *windowMenu = &windowsMenu;
 
-hint mainKeys[] = {			/* DS:55FC points to it */
+hint mainKeys[] = {
 	{ "F1", "Help", K_F1 },
 	{ "F2", "Area", K_F2 },
 	{ "F3", "Mod", K_F3 },
@@ -218,7 +218,7 @@ hint mainKeys[] = {			/* DS:55FC points to it */
 	{ "F10", "Menu", K_F10 },
 	{ 0 }
 };
-hint arrowKeys[] = {			/* ovr085 shows it while Shift is down */
+hint arrowKeys[] = {			/* shown while Shift is down */
 	{ "Shift: \x18\x19\x1b\x1a", "Move to new pane", 0 },
 	{ 0 }
 };
@@ -230,11 +230,14 @@ char versionText[] = "Version 1.11";
 char copyrightText[] = " Copyright (c) 1990,91";
 char companyText[] = "Borland International";
 char authorsText[] = "Written by Chris & Rich Williams";
-/* no code refers to it: a mark by which another program can find the place in the file (inferred). What the numbers mean
-   is not known */
+/* no code refers to it: perhaps a mark by which another program finds the place in the file. What the numbers mean is not
+   known */
 char programMark[] = "$*$*$*\1\030\5\1TURBOPROFILER";
+#define ITEM_AUTHORS	4
+#define ITEM_ABOUT_OK	5
+#define K_ALT_I		0x117
 extern dialogItem aboutItems[];
-dialog aboutDialog = { { 20, 7 }, { 58, 16 }, 0, 0, 0, 5, 0, aboutItems };
+dialog aboutDialog = { { 20, 7 }, { 58, 16 }, 0, 0, 0, ITEM_ABOUT_OK, 0, aboutItems };
 dialogItem aboutItems[] = {
 	{ DI_LINE, { 0, 1 }, { 0, 0 }, DF_CENTRED | INFO_LINE, productText },
 	{ DI_LINE, { 0, 3 }, { 0, 0 }, DF_CENTRED | INFO_LINE, versionText },
@@ -244,8 +247,6 @@ dialogItem aboutItems[] = {
 	{ DI_BUTTON, { 17, 7 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 2, 0 },
 	{ DI_END }
 };
-#define ITEM_AUTHORS	4
-#define K_ALT_I		0x117
 
 /* Alt-I shows who wrote it */
 int far useAboutEvent(register dialog *d, int item, int event, void *context, register int key)
@@ -451,7 +452,7 @@ int far enterDirectoryNow(void)
 }
 
 /* ---- the keys that work in every window, and Shift with an arrow, which moves the cursor freely inside the window */
-#pragma codeseg OVR067_TEXT
+#pragma codeseg HOTKEYS_TEXT
 
 #define K_SHIFT_F6	0x159
 #define K_SHIFT_F10	0x15D
@@ -464,8 +465,8 @@ int far enterDirectoryNow(void)
 #define K_ALT_F6	0x16D
 #define K_ALT_9		0x180
 
-/* those that let the program run. bug: no 0 ends the table, so that kindOfHotKey() goes on into the dialog behind it, up to the first
-   word that is 0 (read); none of the words up to there is a hot key, so it does no harm */
+/* those that let the program run. bug (read, not run): no 0 ends the table, so that kindOfHotKey() goes on into the dialog
+   behind it, up to the first word that is 0; none of the words up to there is a hot key, so it does no harm */
 static int runKeys[] = { K_F9 };
 
 int keyWaiting;				/* the key for doHotKey(); 0: none. COMMANDS.H of Turbo Debugger calls it hotKey */
@@ -733,31 +734,24 @@ int far clearAllCounters(void)
 	return 0;
 }
 
-/* ---- the statistics files. They have the records of a configuration file: a number, a length and the bytes */
-#pragma codeseg OVR068_TEXT
+/* ---- the statistics files. A file .tfs begins with statisticsMark as a file .tfa with areasFileText, and has all
+   that such a file has (AREAWIN.C). Then come these, records as in a configuration file: a number, a length and the bytes */
+#pragma codeseg STATFILE_TEXT
 
 #define SF_BEGIN	0x2000
 #define SF_AREAS	0x2001		/* how many there are */
 #define SF_RUNS_WANTED	0x2002
 #define SF_RUNS_DONE	0x2003
 #define SF_TOTAL_TIME	0x2004
-#define SF_AREA		0x2005		/* the number of one. What follows is its, up to SF_CALLERS or SF_CALLERS_END */
+#define SF_AREA		0x2005		/* the number of one. What follows is its, up to AR_CALLERS or AR_NO_CALLERS (AREAS.H) */
 #define SF_CALLS	0x2006
 #define SF_TIME		0x2007
-#define SF_CALLERS	0x2008		/* readCallersOf() */
-#define SF_CALLERS_END	0x200D
 #define SF_END		0x200E
 #define SF_LONGEST	0x200F
 #define SF_LONGEST_CALL	0x2010
 #define SF_MODE		0x2011
-#define SF_INTERRUPTS	0x5000		/* writeInterruptCounts() */
-#define SF_OVERLAYS	0x6000		/* writeOverlayLoads */
-#define SF_FILES	0x8000		/* writeFiles() */
+/* then come COUNTS_BEGIN, LOADS_BEGIN and FILES_BEGIN with what INTCOUNT.C, OVERWIN.C and FILEACT.C write, and last */
 #define SF_NO_MORE	0xFFFF
-
-#define NEW_FILE	0x8304		/* open(): O_BINARY | O_TRUNC | O_CREAT | O_RDWR */
-#define OLD_FILE	0x8001		/* O_BINARY | O_RDONLY */
-#define MAY_BOTH	0x180		/* S_IREAD | S_IWRITE */
 
 list *savedFiles;			/* the names that were typed */
 
@@ -786,25 +780,25 @@ int far saveStatistics(void)
 		dispose(typed);
 		if (!extensionIn(path))
 			addExt(path, statisticsExtension);
-		if ((file = open(path, NEW_FILE, MAY_BOTH)) != -1) {
+		if ((file = open(path, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE)) != -1) {
 			if (putStart(file, statisticsMark)) {
 				setState(STATE_WAIT);
 				if ((saved = writeAreaRecords(file)) != 0) {
 					writeRecordToFile(file, SF_BEGIN, 0, 0);
 					count = areaTotal;
-					writeRecordToFile(file, SF_AREAS, 2, &count);
-					writeRecordToFile(file, SF_RUNS_WANTED, 2, &runsWanted);
-					writeRecordToFile(file, SF_RUNS_DONE, 2, &finishedRunTotal);
-					writeRecordToFile(file, SF_MODE, 1, &lastModeUsed);
+					writeRecordToFile(file, SF_AREAS, sizeof(int), &count);
+					writeRecordToFile(file, SF_RUNS_WANTED, sizeof(int), &runsWanted);
+					writeRecordToFile(file, SF_RUNS_DONE, sizeof(int), &finishedRunTotal);
+					writeRecordToFile(file, SF_MODE, sizeof(char), &lastModeUsed);
 					all = totalTime;
-					writeRecordToFile(file, SF_TOTAL_TIME, 4, &all);
+					writeRecordToFile(file, SF_TOTAL_TIME, sizeof(long), &all);
 					for (i = 0; i < count && saved; i++) {
-						writeRecordToFile(file, SF_AREA, 2, &i);
+						writeRecordToFile(file, SF_AREA, sizeof(int), &i);
 						readCountsOfArea(&calls, &time, &longest, &longestCall, i);
-						writeRecordToFile(file, SF_CALLS, 4, &calls);
-						writeRecordToFile(file, SF_TIME, 4, &time);
-						writeRecordToFile(file, SF_LONGEST, 4, &longest);
-						writeRecordToFile(file, SF_LONGEST_CALL, 4, &longestCall);
+						writeRecordToFile(file, SF_CALLS, sizeof(long), &calls);
+						writeRecordToFile(file, SF_TIME, sizeof(long), &time);
+						writeRecordToFile(file, SF_LONGEST, sizeof(long), &longest);
+						writeRecordToFile(file, SF_LONGEST_CALL, sizeof(long), &longestCall);
 						saved = saveCallersOf(file, i);
 					}
 					writeRecordToFile(file, SF_END, 0, 0);
@@ -812,7 +806,7 @@ int far saveStatistics(void)
 					writeOverlayLoads(file);
 					writeFiles(file);
 					writeRecordToFile(file, SF_NO_MORE, 0, 0);
-					close(file);	/* bug: only here; it stays open after an error (read) */
+					close(file);	/* bug (read, not run): only here; it stays open after an error */
 				}
 			}
 			if (!saved)
@@ -834,7 +828,7 @@ int far restoreStatistics(void)
 
 	if ((path = chooseFileName(&headings[TITLE_LOAD], "*.tfs", FILE_EXISTS, &savedFiles)) != 0) {
 		failed = 0;
-		if ((file = open(path, OLD_FILE)) == -1) {
+		if ((file = open(path, O_RDONLY | O_BINARY)) == -1) {
 			showMessage(&errors[CANNOT_OPEN], path);
 			failed = 1;
 		} else {
@@ -869,7 +863,7 @@ int far restoreStatistics(void)
 				failed = 1;
 				goto finish;
 			}
-			readRecordFromFile(file, 2, &count);
+			readRecordFromFile(file, sizeof(int), &count);
 			if (count != areaTotal) {
 				failed = 1;
 				goto finish;
@@ -881,34 +875,34 @@ int far restoreStatistics(void)
 			do {
 				switch (readHeader(file, &length)) {
 				case SF_RUNS_WANTED:
-					readRecordFromFile(file, done = smaller(length, 2), &runsWanted);
+					readRecordFromFile(file, done = smaller(length, sizeof(int)), &runsWanted);
 					break;
 				case SF_RUNS_DONE:
-					readRecordFromFile(file, done = smaller(length, 2), &finishedRunTotal);
+					readRecordFromFile(file, done = smaller(length, sizeof(int)), &finishedRunTotal);
 					break;
 				case SF_MODE:
-					readRecordFromFile(file, done = smaller(length, 1), &lastModeUsed);
+					readRecordFromFile(file, done = smaller(length, sizeof(char)), &lastModeUsed);
 					break;
 				case SF_TOTAL_TIME:
-					readRecordFromFile(file, done = smaller(length, 4), &ticks);
+					readRecordFromFile(file, done = smaller(length, sizeof(long)), &ticks);
 					totalTime = ticks;
 					break;
 				case SF_AREA:
-					what = readRecordFromFile(file, done = smaller(length, 2), &number);
+					what = readRecordFromFile(file, done = smaller(length, sizeof(int)), &number);
 					calls = time = 0;
-					while (what != SF_CALLERS_END && what != SF_CALLERS && !failed && !ended) {
+					while (what != AR_NO_CALLERS && what != AR_CALLERS && !failed && !ended) {
 						switch (what = readHeader(file, &length)) {
 						case SF_CALLS:
-							readRecordFromFile(file, done = smaller(length, 4), &calls);
+							readRecordFromFile(file, done = smaller(length, sizeof(long)), &calls);
 							break;
 						case SF_TIME:
-							readRecordFromFile(file, done = smaller(length, 4), &time);
+							readRecordFromFile(file, done = smaller(length, sizeof(long)), &time);
 							break;
 						case SF_LONGEST:
-							readRecordFromFile(file, done = smaller(length, 4), &longest);
+							readRecordFromFile(file, done = smaller(length, sizeof(long)), &longest);
 							break;
 						case SF_LONGEST_CALL:
-							readRecordFromFile(file, done = smaller(length, 4), &longestCall);
+							readRecordFromFile(file, done = smaller(length, sizeof(long)), &longestCall);
 							break;
 						case SF_END:
 							ended = 1;
@@ -925,9 +919,9 @@ int far restoreStatistics(void)
 							if (!skipRecord(file, length - done))
 								failed = 1;
 							else {
-								if (what == SF_CALLERS || what == SF_CALLERS_END)
+								if (what == AR_CALLERS || what == AR_NO_CALLERS)
 									setCounterOfArea(calls, time, longest, longestCall, number);
-								if (what == SF_CALLERS)
+								if (what == AR_CALLERS)
 									readCallersOf(file, number);
 							}
 					}
@@ -968,15 +962,15 @@ int far restoreStatistics(void)
 			unloadProgram();
 			programPsp = psp;
 			programState = PS_ENDED;
-			if ((next = readHeader(file, &length)) == SF_INTERRUPTS) {
+			if ((next = readHeader(file, &length)) == COUNTS_BEGIN) {
 				failed = readInterruptCounts(file);
 				next = readHeader(file, &length);
 			}
-			if (next == SF_OVERLAYS) {
+			if (next == LOADS_BEGIN) {
 				failed = readTheOverlayCounts(file);
 				next = readHeader(file, &length);
 			}
-			if (next == SF_FILES) {
+			if (next == FILES_BEGIN) {
 				failed = readFiles(file);
 				next = readHeader(file, &length);
 			}
@@ -1015,7 +1009,7 @@ char clockShown;			/* what formatTime() gave when the line with the time was mad
 #define TITLES_WIDTH	12		/* what is not free for the program's name */
 
 extern dialogItem systemLines[];
-dialog systemDialog = { { 0, 2 }, { 0, 19 }, 1, 0, 0, 22, "System information", systemLines };
+dialog systemDialog = { { 0, 2 }, { 0, 19 }, 1, 0, 0, ITEM_INFO_OK, "System information", systemLines };
 dialogItem systemLines[] = {
 	{ DI_LINE, { 1, 0 }, { 0, 0 }, INFO_LINE, "Program:" },
 	{ DI_LINE, { 10, 0 }, { 0, 0 }, INFO_LINE, 0 },
@@ -1065,8 +1059,8 @@ int far infoAnswer(register dialog *d, int item, register int event)
 		shortenText(scratch, width - TITLES_WIDTH);
 		setItemString(d, ITEM_PROGRAM, scratch);
 		setItemString(d, ITEM_STATE, text);
-		setItemString(d, ITEM_MODE, modeTexts[profileMode]);	/* bug: modeTexts has two; for MODE_COVERAGE it takes "Enabled"
-									   from settingTexts[] (read) */
+		setItemString(d, ITEM_MODE, modeTexts[profileMode]);	/* bug (read, not run): modeTexts has two; for
+									   MODE_COVERAGE it takes "Enabled" from settingTexts[] */
 		setItemString(d, ITEM_COLLECTION, settingTexts[collectingOff]);
 		setItemString(d, ITEM_MEMORY, "DOS      : %3dKb", info.dos);
 		setItemString(d, ITEM_MEMORY + 1, "Profiler : %3dKb", info.debugger);
@@ -1104,8 +1098,9 @@ int far viewSystemInformation(void)
 
 /* ---- "Display options" */
 
+#define ITEM_OK		8
 extern dialogItem screenItems[];
-dialog screenDialog = { { 0, 0 }, { 50, 9 }, 1, 0, 0, 8, "Display options", screenItems };
+dialog screenDialog = { { 0, 0 }, { 50, 9 }, 1, 0, 0, ITEM_OK, "Display options", screenItems };
 dialogItem screenItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 21, 2 }, BOX, "Display swapping" },
 #define ITEM_SWAPPING	1
@@ -1120,7 +1115,6 @@ dialogItem screenItems[] = {
 	{ DI_INPUT, { 27, 0 }, { 20, 1 }, DF_GROUP | DF_STOP, "Tab size", 'T', { 0 }, 252, HT_TAB_SIZE },
 #define ITEM_NAMES	7
 	{ DI_INPUT, { 27, 3 }, { 20, 1 }, DF_GROUP | DF_STOP, "Width of names", 'W', { 0 }, 249, HT_NAME_WIDTH },
-#define ITEM_OK		8
 	{ DI_BUTTON, { 2, 7 }, { 0, 0 }, DF_DEFAULT | DF_GROUP | DF_STOP | DF_AT_START, okText, 'k', { 0 }, 33, HT_OK },
 	{ DI_BUTTON, { 11, 7 }, { 0, 0 }, DF_CANCEL | DF_GROUP | DF_STOP, cancelText, 0, { 0 }, 34, HT_CANCEL },
 	{ DI_BUTTON, { 24, 7 }, { 0, 0 }, DF_HELP | DF_GROUP | DF_STOP, helpTitle, 0, { 0 }, 248, HT_HELP },
@@ -1230,30 +1224,30 @@ void far showACpu(register window *w)
 
 int far toggleCallersOption(void)
 {
-	if ((callersWanted = 1 - callersWanted) != 0)
+	if ((wantedKinds.callers = 1 - wantedKinds.callers) != 0)
 		noteAllCallers();
 	return 0;
 }
 
 int far toggleFileReads(void)
 {
-	filesWanted = 1 - filesWanted;
+	wantedKinds.files = 1 - wantedKinds.files;
 	return 0;
 }
 
 int far switchInterruptStatistics(void)
 {
-	if ((interruptsWanted = 1 - interruptsWanted) != 0)
+	if ((wantedKinds.interrupts = 1 - wantedKinds.interrupts) != 0)
 		watchUsualInterrupts();
 	return 0;
 }
 
 int far toggleOverlaysCounts(void)
 {
-	if (overlaysWanted == 0 && !withOverlays)
+	if (wantedKinds.overlays == 0 && !withOverlays)
 		showMessage(&errors[NO_OVERLAYS]);
 	else
-		overlaysWanted = 1 - overlaysWanted;
+		wantedKinds.overlays = 1 - wantedKinds.overlays;
 	return 0;
 }
 
@@ -1261,30 +1255,31 @@ char * far callerState(void)
 {
 	if (profileMode == MODE_COVERAGE)
 		return noText;
-	return settingTexts[1 - callersWanted];
+	return settingTexts[1 - wantedKinds.callers];
 }
 
 char * far filesText(void)
 {
 	if (profileMode == MODE_COVERAGE)
 		return noText;
-	return settingTexts[1 - filesWanted];
+	return settingTexts[1 - wantedKinds.files];
 }
 
 char * far interruptOnState(void)
 {
-	return settingTexts[1 - interruptsWanted];
+	return settingTexts[1 - wantedKinds.interrupts];
 }
 
 char * far overlaysSetting(void)
 {
-	return settingTexts[1 - overlaysWanted];
+	return settingTexts[1 - wantedKinds.overlays];
 }
 
 /* ---- "Profiling options" */
 
+#define ITEM_AREAS	4
 extern dialogItem profilingItems[];
-dialog profileDialog = { { 0, 0 }, { 34, 14 }, 1, 0, 0, 4, "Profiling options", profilingItems };
+dialog profileDialog = { { 0, 0 }, { 34, 14 }, 1, 0, 0, ITEM_AREAS, "Profiling options", profilingItems };
 dialogItem profilingItems[] = {
 	{ DI_TEXT, { 1, 0 }, { 29, 1 }, BOX, "Profile mode" },
 #define ITEM_ACTIVE	1
@@ -1293,7 +1288,6 @@ dialogItem profilingItems[] = {
 	{ DI_RADIO, { -1, 0 }, { 0, 0 }, 0, "Passive", 'P', { 0 }, 88, HT_PROFILE_MODE },
 #define ITEM_RUNS	3
 	{ DI_INPUT, { 2, 3 }, { 27, 1 }, DF_GROUP | DF_STOP, "Run count", 'R', { 0 }, 265, HT_RUN_COUNT },
-#define ITEM_AREAS	4
 	{ DI_INPUT, { 2, 6 }, { 27, 1 }, DF_GROUP | DF_STOP, "Maximum areas", 'M', { 0 }, 267, HT_MOST_AREAS },
 #define ITEM_CLOCK	5
 	{ DI_INPUT, { 2, 9 }, { 27, 1 }, DF_GROUP | DF_STOP, "Clock speed", 'C', { 0 }, 266, HT_CLOCK_SPEED },

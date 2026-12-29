@@ -1,8 +1,8 @@
 /* tprof: ovr087 */
 /* opts: -mm -O -d -Y -Z */
-/* AREAS.C: the list of areas. It is kept in the order of addresses, with areasByName beside it for the order of names; both searches are
-   binary. createAreas() with a whole program or module puts new areas at the end instead, and sortAreas() is called when all
-   are there.
+/* AREAS.C: the list of areas. It is kept in the order of addresses, with areasByName beside it for the order of names; both
+   searches are binary. createAreas() with a whole program or module puts new areas at the end instead, and sortAreas() is
+   called when all are there.
 
    The counters are another array, so that an area can move without its counts. While validCounters is COUNTERS_IN_STEP or
    COUNTERS_MATCHED each area has the number of its counter; COUNTERS_OLD makes assignCounters() look for them again */
@@ -18,20 +18,19 @@
 #include "VALUETXT.H"
 #include "WINDOWS.H"
 
-/* the records for the callers of an area in a file. ovr068 writes those before them */
-#define AR_CALLERS	0x2008		/* empty: callers follow, up to AR_CALLERS_END */
+/* the records for the callers of an area in a file .tfs, from AR_CALLERS to AR_CALLERS_END. MAINCMDS.C writes those before
+   them */
 #define AR_DEPTH	0x2009		/* a byte: how many areas follow. The next two and this are for each chain */
 #define AR_CALLS	0x200A		/* a long */
 #define AR_CALLER	0x200B		/* a word: the number of an area, from 1 */
 #define AR_CALLERS_END	0x200C		/* empty */
-#define AR_NO_CALLERS	0x200D		/* empty */
 
-/* the header says what these are. See AREALIST.C for those before them */
+/* the header says what these are */
 char alwaysNoteCallers;
 char validCounters;
 char defaultCallers;
 int far *areasByName;
-char unusedByte;			/* 8468h: nothing in the program names it */
+char unusedInAreas;			/* nothing in the program names it */
 char areasUnordered;
 int maxAreas;
 int areaTotal;
@@ -70,7 +69,7 @@ int far pascal compareTwoNames(area far *a, area far *b)
 	return d;
 }
 
-/* for findSorted() in areasByName. nameText() has a search of its own (inferred), so lastProbe is kept */
+/* for findSorted() in areasByName. lastProbe is kept, in case nameText() changes it */
 int far pascal compareWithNumbered(register area *a, int far *number)
 {
 	void far *probe;
@@ -150,8 +149,8 @@ int far pascal compareToCounters(register address *at, counter far *c)
 }
 
 /* finds the counter of each area by its address, and gives a new one to those that have none.
-   bug: the counters of areas that are gone stay among the first ones, but countedAreas becomes areaTotal, so the last ones are not
-   sorted or found the next time */
+   bug (read, not run): the counters of areas that are gone stay among the first ones, but countedAreas becomes areaTotal, so
+   the last ones are not sorted or found the next time */
 void far assignCounters(void)
 {
 	area far *a;
@@ -200,7 +199,7 @@ static void near pascal setAreaOption(area far *a, char option, char value)
 		break;
 	case OPTION_CALLERS:
 		alwaysNoteCallers = 0;
-		callersWanted = anyCallersNoted = 1;
+		wantedKinds.callers = anyCallersNoted = 1;
 		defaultCallers = a->options.callers = value;
 		break;
 	case OPTION_ACTION:
@@ -338,7 +337,8 @@ static unsigned near pascal nextNestedFunction(register unsigned *number, unsign
 }
 
 /* WHICH: AREAS_. FILE and LINE are for AREAS_LINE and AREAS_ADDRESS. 0: there was no room for all.
-   bug: while tablesInFile, the loops over the global symbols read symbol n again instead of the next one, as those in ROUTCNT.C do */
+   bug (read, not run): while tablesInFile, the loops over the global symbols read symbol n again instead of the next one, as
+   those in ROUTCNT.C do */
 int far pascal createAreas(char which, address *at, int file, int line)
 {
 	area far *a;
@@ -508,14 +508,15 @@ static void near pascal giveLengthBack(area far *a)
 	if (a == areasByAddress)
 		return;
 	before = a - 1;
-	if (a->options.returns == RETURNS_NEVER && before->at.segment == a->at.segment && before->at.offset + before->length >= a->at.offset)
+	if (a->options.returns == RETURNS_NEVER && before->at.segment == a->at.segment
+		&& before->at.offset + before->length >= a->at.offset)
 		if (a->length == TO_THE_END)
 			before->length = TO_THE_END;
 		else
 			before->length += a->length;
 }
 
-/* bug: when it was the only area, countedAreas stays 1 */
+/* bug (read, not run): when it was the only area, countedAreas stays 1 */
 void far pascal dropArea(area far *a)
 {
 	int place;
@@ -653,7 +654,7 @@ void far pascal setCounterOfArea(long calls, long time, long longest, long longe
 }
 
 /* writes the callers of an area, for readCallersOf().
-   bug: for a chain of depth 0 the record AR_CALLER has whatever was in number */
+   bug (read, not run): for a chain of depth 0 the record AR_CALLER has whatever was in number */
 int far pascal saveCallersOf(register int file, int ofArea)	/* match: it gives back what the last writeRecordToFile() gave */
 {
 	char depth, n;
@@ -682,7 +683,7 @@ int far pascal saveCallersOf(register int file, int ofArea)	/* match: it gives b
 }
 
 /* reads what saveCallersOf() has written behind AR_CALLERS.
-   bug: a caller whose number was saved as 0 becomes an area before the first one */
+   bug (read, not run): a caller whose number was saved as 0 becomes an area before the first one */
 void far pascal readCallersOf(register int file, int ofArea)
 {
 	int id;

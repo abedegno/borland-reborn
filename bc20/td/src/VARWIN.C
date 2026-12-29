@@ -128,7 +128,7 @@ int far watchSelectedGlobal(window *w)
 			number = *(unsigned far *)recordAt(number, T_GLOBALS_BY_NAME);
 		name = fullNameOfNumber(number);
 		type = addressOfNumbered(number, &at);
-		if (getClassKind(type) != TC_FUNCTION)
+		if (classOfType(type) != TC_FUNCTION)
 			return storeWatchLine(copyText(name));
 	}
 	return 0;
@@ -280,7 +280,7 @@ char * far globalsLineAt(register int n, register window *w)
 {
 	if (symbolTable->globalCount)
 		return lineForGlobalSymbol(n, w);
-	return unitVariableColumns(n, w);
+	return lineForUnitSymbol(n, w);
 }
 
 int far countLocals(register window *w)
@@ -300,7 +300,7 @@ char * far localLine(register unsigned n, window *w)
 
 	if (v->shown != SHOW_AUTO) {
 		if (v->statics >= n)
-			return lineOfModuleName(n, v->module, w);
+			return lineForModuleSymbol(n, v->module, w);
 		n -= v->statics;
 	}
 	if (v->scope)
@@ -359,11 +359,11 @@ int far pascal selectedVariable(register window *w, address *at, int *type)
 	register variables *v = w->data;
 
 	if (w->pane == 1) {
-		if (symbolAndAddressType(at, v->globals->line, 0, type))
+		if (symbolAddressAndType(at, v->globals->line, 0, type))
 			return 1;
 	} else if ((n = v->locals->line) != 0) {
 		if (v->statics >= n) {
-			if (symbolAndAddressType(at, n, v->module, type))
+			if (symbolAddressAndType(at, n, v->module, type))
 				return 1;
 		} else
 			return entryPlaceAndType(n - v->statics, v->stack, at, type);
@@ -375,7 +375,7 @@ int far pascal hasFunctionLine(register window *w, register address *at)
 {
 	int type;
 
-	return selectedVariable(w, at, &type) && getClassKind(type) == TC_FUNCTION;
+	return selectedVariable(w, at, &type) && classOfType(type) == TC_FUNCTION;
 }
 
 int far pascal openVariableWindow(place *size)

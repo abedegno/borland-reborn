@@ -61,6 +61,8 @@ typedef struct {
 } symbol;
 
 #define SC_PARAMETER	8		/* set beside the class: it is a parameter */
+#define SC_HAS_FRAME	8		/* the same bit of a function: it makes itself a frame. The four bits above say how many
+					   words lie between the place that BP points to and the return address */
 #define SC_MASK		7		/* the class of a symbol */
 #define SC_STATIC	0
 #define SC_ABSOLUTE	1

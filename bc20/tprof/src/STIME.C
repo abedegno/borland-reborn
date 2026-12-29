@@ -2,8 +2,8 @@
 /* tprof part: 21C0-2245 */
 /* compiler: TC100 */
 /* opts: -mm -O -Z -zC_TEXT */
-/* STIME.C: stime() and time(), a module of the run-time library in an older version than any released one: a date takes 6 bytes
-   on the stack, where the DOS.H of all releases has a struct date of 4 */
+/* STIME.C: stime() and time(), a module of the run-time library, from the time before DOS.H had its struct date of 4 bytes:
+   here a date takes 6 */
 #include <time.h>
 
 struct oldDate {
@@ -41,7 +41,7 @@ time_t time(time_t *timer)
 	struct time t;
 	time_t now;
 
-	getdate(&d);			/* bug: (read) at midnight the date can be a day behind the time read after it */
+	getdate(&d);			/* bug (read, not run): at midnight the date can be a day behind the time read after it */
 	gettime(&t);
 	now = dostounix(&d, &t);
 	if (timer)

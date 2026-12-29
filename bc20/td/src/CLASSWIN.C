@@ -1,4 +1,5 @@
 /* target: ovr112 */
+/* tdw: seg042_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr113 */
 /* CLASSWIN.C: the window for a class or, in Pascal, an object type: its data members above, its functions below. The
@@ -57,119 +58,10 @@ paneType memberFunctionsPane = { showFunctions, useFunctionsKey, 0, markFunction
 place leastClassWindow = { 30, 6 };
 windowType classWindow = { &leastClassWindow, 3, WB_SINGLE, arrangeClassPanes, freeClass, W_CLASS, sizeof(classInspector), DATA_HELP };
 
-static void near pascal disposeMemberLists(register classInspector *c)
-{
-	disposeListAndItems(c->data);
-	disposeListAndItems(c->functions);
-	c->data = 0;
-	c->functions = 0;
-}
-
-/* make both lists anew, with inherited members if showInherited */
-static void near pascal collectMembers(register classInspector *c)
-{
-	c->data = newList(0);
-	c->functions = newList(0);
-	listClass(c->class, c->functions, c->data, 0);
-}
-
-/* open the window for CLASS. 0 when there is no memory */
-int far pascal openClassInspector(int class)
-{
-	int opened = 0;
-	int lines;
-	rectangle frame;
-	place size;
-	char title[82];
-	register classInspector *c;
-	register window *w;
-
-	classWindow.last.top = 0;
-	strcpy(title, language == LANGUAGE_PASCAL ? "Object Type " : "Class ");
-	classNameTo(class, title + strlen(title));
-	lines = countAllWithParents(class, WANT_DATA);
-	size.column = smaller(larger(strlen(title) + 16, 30), 79);
-	size.row = larger(6, smaller(lines + 1, 5) * 2);
-	placeAtCursor(&frame, &size);
-	frame.top++;
-	frame.bottom++;
-	if ((w = buildWindow(&frame, &classWindow)) != 0) {
-		c = w->data;
-		c->class = class;
-		c->inherited = 1;
-		collectMembers(c);
-		if ((c->dataPane = newFunctionPane((lineText)dataMemberLine, 0, (lineCounter)countData, w)) == 0)
-			return noRoomForWindow(w);
-		if ((c->functionPane = newFunctionPane((lineText)functionLineText, 0, (lineCounter)numberFunctionLines, w)) == 0)
-			return noRoomForWindow(w);
-		c->dataPane->top = c->dataPane->line = 1;
-		redraw = 1;
-		setCurrentTitle(w, title);
-		addWindow(w);
-		changePane(w, DATA_PANE);
-		opened = 1;
-	}
-	return opened;
-}
-
-int far showClassHierarchy(register window *w)
-{
-	return openHierarchyWindow(0, ((classInspector *)w->data)->class);
-}
-
-/* open an Inspector window for the function that is selected */
-int far inspectFunction(window *w)
-{
-	address at;
-	int type;
-	int bits;
-	register classInspector *c = w->data;
-	register classMember *m;
-
-	m = listItem(c->functions, c->functionPane->line);
-	startClassPrefix(c->class, scratch);
-	readableNameOfMemberInto(m->number, scratch + strlen(scratch));
-	if ((type = typeAndBitsOf(m->number, &bits)) != 0) {
-		placeStaticMember(memberAt(m->number), &at);
-		return showInspectorWindow(&at, type, scratch, AT_MEMORY, 0, 0);
-	}
-	shortBeep();
-	return 0;
-}
-
-/* the command "Show inherited". showInherited has its other value only while a class window works */
-int far toggleInheritedShown(void)
-{
-	register classInspector *c = frontWindow->data;
-
-	showInherited = c->inherited = 1 - c->inherited;
-	disposeMemberLists(c);
-	collectMembers(c);
-	showInherited = 1;
-	redraw = 1;
-	changeOfKind(frontWindow, W_CLASS);
-	updateScreen(0);
-	return 1;
-}
-
-char * far inheritedSetting(void)
-{
-	return noYesBothTexts[((classInspector *)frontWindow->data)->inherited];
-}
-
-void far closeClassWindows(void)
-{
-	register window *w;
-
-	while ((w = findKind(W_CLASS)) != 0) {
-		bringToFront(w);
-		closeCurrent();
-	}
-}
-
 /* ---- the panes */
+#ifndef TDW
 #pragma codeseg CLASPANE_TEXT
-
+#endif
 /* the type and the name of a data member; before the name of an inherited one stands its class */
 char * far dataMemberLine(int n, window *w)
 {
@@ -340,5 +232,119 @@ void far freeClass(register window *w)
 		disposeListAndItems(c->data);
 		dispose(c->functionPane);
 		disposeListAndItems(c->functions);
+	}
+}
+
+/* ---- the window */
+#ifndef TDW
+#pragma codeseg
+#endif
+static void near pascal disposeMemberLists(register classInspector *c)
+{
+	disposeListAndItems(c->data);
+	disposeListAndItems(c->functions);
+	c->data = 0;
+	c->functions = 0;
+}
+
+/* make both lists anew, with inherited members if showInherited */
+static void near pascal collectMembers(register classInspector *c)
+{
+	c->data = newList(0);
+	c->functions = newList(0);
+	listClass(c->class, c->functions, c->data, 0);
+}
+
+/* open the window for CLASS. 0 when there is no memory */
+int far pascal openClassInspector(int class)
+{
+	int opened = 0;
+	int lines;
+	rectangle frame;
+	place size;
+	char title[82];
+	register classInspector *c;
+	register window *w;
+
+	classWindow.last.top = 0;
+	strcpy(title, language == LANGUAGE_PASCAL ? "Object Type " : "Class ");
+	classNameTo(class, title + strlen(title));
+	lines = countAllWithParents(class, WANT_DATA);
+	size.column = smaller(larger(strlen(title) + 16, 30), 79);
+	size.row = larger(6, smaller(lines + 1, 5) * 2);
+	placeAtCursor(&frame, &size);
+	frame.top++;
+	frame.bottom++;
+	if ((w = buildWindow(&frame, &classWindow)) != 0) {
+		c = w->data;
+		c->class = class;
+		c->inherited = 1;
+		collectMembers(c);
+		if ((c->dataPane = newFunctionPane((lineText)dataMemberLine, 0, (lineCounter)countData, w)) == 0)
+			return noRoomForWindow(w);
+		if ((c->functionPane = newFunctionPane((lineText)functionLineText, 0, (lineCounter)numberFunctionLines, w)) == 0)
+			return noRoomForWindow(w);
+		c->dataPane->top = c->dataPane->line = 1;
+		redraw = 1;
+		setCurrentTitle(w, title);
+		addWindow(w);
+		changePane(w, DATA_PANE);
+		opened = 1;
+	}
+	return opened;
+}
+
+int far showClassHierarchy(register window *w)
+{
+	return openHierarchyWindow(0, ((classInspector *)w->data)->class);
+}
+
+/* open an Inspector window for the function that is selected */
+int far inspectFunction(window *w)
+{
+	address at;
+	int type;
+	int bits;
+	register classInspector *c = w->data;
+	register classMember *m;
+
+	m = listItem(c->functions, c->functionPane->line);
+	startClassPrefix(c->class, scratch);
+	readableNameOfMemberInto(m->number, scratch + strlen(scratch));
+	if ((type = typeAndBitsOf(m->number, &bits)) != 0) {
+		placeStaticMember(memberAt(m->number), &at);
+		return showInspectorWindow(&at, type, scratch, AT_MEMORY, 0, 0);
+	}
+	shortBeep();
+	return 0;
+}
+
+/* the command "Show inherited". showInherited has its other value only while a class window works */
+int far toggleInheritedShown(void)
+{
+	register classInspector *c = frontWindow->data;
+
+	showInherited = c->inherited = 1 - c->inherited;
+	disposeMemberLists(c);
+	collectMembers(c);
+	showInherited = 1;
+	redraw = 1;
+	changeOfKind(frontWindow, W_CLASS);
+	updateScreen(0);
+	return 1;
+}
+
+char * far inheritedSetting(void)
+{
+	return noYesBothTexts[((classInspector *)frontWindow->data)->inherited];
+}
+
+void far closeClassWindows(void)
+{
+	register window *w;
+
+	while ((w = findKind(W_CLASS)) != 0) {
+		bringToFront(w);
+		closeCurrent();
 	}
 }

@@ -1,7 +1,8 @@
 /* tprof: ovr083 ovr084 */
 /* opts: -mm -O -d -Y -Z */
-/* CALLWIN.C: the Callers window. The first pane has the areas for which it was noted who called them, the second the ways on which the
-   program came to the selected one: the callers, and how often. The functions of the panes are in an overlay of their own, ovr084 */
+/* CALLWIN.C: the Callers window. The first pane has the areas for which it was noted who called them, the second the ways
+   on which the program came to the selected one: the callers, and how often. The functions of the panes are in an overlay
+   of their own */
 #include "AREALIST.H"
 #include "AREAS.H"
 #include "AREAWIN.H"
@@ -37,7 +38,7 @@ typedef struct {
 	int order;			/* BY_ */
 } callersData;
 #define DATA(w)		((callersData *)(w)->data)
-#define BY_CALL		0		/* as the program came there first (inferred) */
+#define BY_CALL		0		/* in the order in which the program came there first */
 #define BY_FREQUENCY	1
 
 char staleCallers;
@@ -92,7 +93,9 @@ menuItem pathItems[] = {
 paneType pathsPane = { showCallPaths, pathToKey, 0, markThePath, &pathMenu, 141 };
 paneType calledPane = { showTheCalled, calledKey, 0, markTheArea, &calledMenu, 140 };
 place leastCallersWindow = { 40, 7 }, callersWindowSize = { 60, 9 };
-windowType callersWindowType = { &leastCallersWindow, 3, WB_SINGLE, arrangeCallersWindow, closeCallersWindow, W_CALLERS, sizeof(callersData), 140 };
+#define CALLERS_HELP	140		/* topic in the help file */
+windowType callersWindowType = { &leastCallersWindow, 3, WB_SINGLE, arrangeCallersWindow, closeCallersWindow, W_CALLERS,
+	sizeof(callersData), CALLERS_HELP };
 
 void far pascal disposePathTexts(pairs *l);
 void far calledLine(char *to, int n);
@@ -107,10 +110,12 @@ static area far * near pascal selectedArea(register window *w)
 	return (number = (int)listItem(d->called, d->areaLines->line)) != 0 ? areaAtPlace(number - 1) : 0;
 }
 
-/* bugs: the list is not in the order of the frequencies. The search ends at the first of the two paths, so that only one count is known and
-   the other one stays 0: the path that comes first in the counter's list counts as the greater one, whatever the counts are. And as
-   `number' is already one further, path K gets the count of path K - 1, and the first path none. Together they give the order 1, N,
-   N - 1 ... 2, as long as no count is 0 in its low 16 bits, or negative there (read) */
+/* bugs (seen by running): the list is not in the order of the frequencies. The search ends at the first of the two paths, so
+   that only one count is known and the other one stays 0: the path that comes first in the counter's list counts as the
+   greater one, whatever the counts are. And as `number' is already one further, path K gets the count of path K - 1, and the
+   first path none. Together they give the order 1, N, N - 1 ... 2. After the command the pane
+   still shows the old order, until something else draws it again, for example Tab.
+   bug (read, not run): a count that is 0 in its low 16 bits, or negative there, changes that order again */
 int far compareCallFrequency(pair *a, pair *b)
 {
 	int number = 0;
@@ -131,7 +136,8 @@ int far compareCallFrequency(pair *a, pair *b)
 }
 
 /* makes the list of the second pane anew.
-   bug: calledArea is that of the front window, which can be another one than W, and need not be a Callers window (read) */
+   bug (read, not run): calledArea is that of the front window, which can be another one than W, and need not be a
+   Callers window. In memory it was seen to be 0 then */
 void far pascal listPaths(register window *w)
 {
 	register callersData *d = w->data;
@@ -276,7 +282,8 @@ static area far * far pickCaller(window *w)
 
 	path = (int)secondOf(d->paths, d->pathLines->line);
 	if ((calledArea = selectedArea(w)) != 0 && callerCount(path)
-	&& (n = pickFromList(&headings[PICK_CALLER], (lineText)callerLine, 0, (lineCounter)callerCount, 0, (void far *)(long)path, 0)) != 0)
+	&& (n = pickFromList(&headings[PICK_CALLER], (lineText)callerLine, 0, (lineCounter)callerCount, 0,
+		(void far *)(long)path, 0)) != 0)
 		return *(callersOfPath(calledArea, path) + n - 1);
 	return 0;
 }
@@ -368,7 +375,8 @@ void far refreshCallersWindow(register window *w)
 	showNewOrder(w);
 }
 
-#pragma codeseg OVR084_TEXT
+#pragma codeseg CALLPANE_TEXT
+
 /* ---- the panes */
 
 int far calledKey(register window *w, int key)
@@ -391,7 +399,7 @@ int far pathToKey(register window *w, register int key)
 	return listKey(w, DATA(w)->pathLines, key);
 }
 
-/* bug: staleCallers stays 1, once it is set: both lists are made anew each time from then on (read) */
+/* bug (read, not run): staleCallers stays 1, once it is set: both lists are made anew each time from then on */
 void far showTheCalled(register window *w, int what)
 {
 	register callersData *d = w->data;

@@ -2,7 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0FEE 1004 101A 1030 109B */
 /* ASMPARSE.C: the scanner and the parser for expressions of the assembler. The parser goes down from an assignment through a
-   level for each precedence to the operands, and builds the tree of nodes[]. The operands of instructions are read here, too */
+   level for each precedence to the operands, and builds the tree in nodeList. The operands of instructions are read here, too */
 #include "TEXTS.H"
 #include "EXPRASM.H"
 #include "OVERLAYS.H"
@@ -57,19 +57,23 @@ static operatorMeaning wordMeanings[] = {
 	{OP_NOT_LESS, 0}
 };
 
-/* by KW_ */
+/* by AK_ */
 char *sizeNames[] = {
-	"st", byteText, wordText, dwordText, qwordText, tbyteText, "fword", pwordText, nearText, farWord, ptrWord, "$", "offset", "seg", 0
+	"st", byteText, wordText, dwordText, qwordText, tbyteText, "fword", pwordText, nearText, farWord, ptrWord, "$",
+	"offset", "seg", 0
 };
 
-/* the operators of the levels. No token becomes one of the first two: the assembler's `low' and `high' are missing above */
+/* the operators before an operand. No token becomes one of the first two: the assembler's `low' and `high' are missing above */
 static int byteOperators[2] = {OP_LO, OP_HI};
 static int signs[2] = {OP_ADD, OP_SUBTRACT};
+/* what operators can work on, for matchOperands() */
 static int pointerOperators[8] = {
 	OP_UNEQUAL, OP_EQUAL, OP_LESS, OP_GREATER, OP_NOT_LESS, OP_NOT_GREATER, OP_ADD, OP_SUBTRACT
 };
+/* the types of whole numbers with a sign and without, by their size */
 static int integerTypes[2][3] = {{TYPE_CHAR, TYPE_INT, TYPE_LONG}, {TYPE_UCHAR, TYPE_UINT, TYPE_ULONG}};
 static int integerOperators[6] = {OP_SHIFT_RIGHT, OP_SHIFT_LEFT, OP_AND, OP_OR, OP_XOR, OP_REMAINDER};
+/* the operators between two operands, by level, for operatorLevel() */
 static int products[5] = {OP_SHIFT_RIGHT, OP_SHIFT_LEFT, OP_MULTIPLY, OP_DIVIDE, OP_REMAINDER};
 static int sums[2] = {OP_ADD, OP_SUBTRACT};
 static int comparisons[6] = {OP_EQUAL, OP_UNEQUAL, OP_LESS, OP_GREATER, OP_NOT_GREATER, OP_NOT_LESS};
@@ -207,8 +211,8 @@ int far scanAssemblerToken(void)
 					}
 				} else if (base == 8) {
 					if (!appendOctalDigit(number.bytes, c)) {
-						/* bug: a tab stands behind the last Q, so a number that ends in Q
-						   leaves the letter for the next token (read, not run) */
+						/* bug (read, not run): a tab stands behind the last Q, so a number that ends in
+						   Q leaves the letter for the next token */
 						if (c == 'o' || c == 'O' || c == 'q' || c == 'Q\t')
 							exprText++;
 						break;
@@ -288,8 +292,8 @@ static char near pascal withSegment(char number, register int type)
 }
 
 /* a constant, a name, a register or an expression in brackets ( ).
-   bug: a number of more than 32 bits is a quad only when bits 32 to 47 are not all 0 (read, not run).
-   bug: 32767 fits into an int, too, but gets the type unsigned (read, not run) */
+   bug (read, not run): a number of more than 32 bits is a quad only when bits 32 to 47 are not all 0.
+   bug (read, not run): 32767 fits into an int, too, but gets the type unsigned */
 static char far readOperand(void)
 {
 	char number, n, segment;
@@ -325,9 +329,9 @@ static char far readOperand(void)
 		p->at = evalAddress;
 		number = readNameOrLineOperand(scanAssemblerToken, number);
 		p = &nodeList[number];
-		if (expressionError == NO_ERROR && getClassKind(p->type) != TC_FUNCTION
+		if (expressionError == NO_ERROR && classOfType(p->type) != TC_FUNCTION
 		    && (bracketDepth || wantsAddress || *exprText == '[')) {
-			register int type = makePointerTo(p->type, 1);
+			register int type = makePointerTo(p->type, DATA_FAR);
 
 			number = makeNode(NK_OPERATOR, OP_AND, type, NO_NODE, number, 0);
 		}
@@ -381,6 +385,7 @@ static char far readOperand(void)
 			number = withSegment(number, TYPE_VOID);
 			break;
 		}
+		/* fall through */
 	default:				/* also for another operator */
 		syntaxError();
 	}
@@ -390,8 +395,8 @@ static char far readOperand(void)
 
 /* [address], or an operand with [index] behind it any number of times: what is at the sum of all. A number in the brackets is
    an offset; with a segment before it, it is a far pointer.
-   bug: bracketDepth is not counted down again behind an index, only behind brackets that stand alone. So after a[bx] each name
-   in the rest of the expression stands for its address (read, not run) */
+   bug (read, not run): bracketDepth is not counted down again behind an index, only behind brackets that stand alone. So after
+   a[bx] each name in the rest of the expression stands for its address */
 static char near bracketLevel(void)
 {
 	char number, segment, index;
@@ -427,7 +432,7 @@ static char near bracketLevel(void)
 
 		if (segmentNode == NO_NODE)
 			segmentNode = segment;
-		if (getClassKind(nodeList[number].type) == TC_INTEGER) {
+		if (classOfType(nodeList[number].type) == TC_INTEGER) {
 			if (segmentNode == NO_NODE) {
 				typeBuffer t;
 
@@ -495,7 +500,7 @@ static char near signLevel(void)
 	return number;
 }
 
-/* members of structures */
+/* an operand and the members behind dots. In brackets, or behind a size or offset, a member stands for its address, too */
 static char near memberLevel(void)
 {
 	char number;
@@ -517,13 +522,13 @@ static char near memberLevel(void)
 			p->flags &= ~NF_OWN;
 			p->flags |= NF_UNSCALED | NF_MEMORY;
 		}
-		if (getClassKind(p->type) != TC_STRUCT && !onlyParse)
+		if (classOfType(p->type) != TC_STRUCT && !onlyParse)
 			noteMistakeOnce(ERROR_NOT_STRUCT);
 		else {
 			object = number;
 			activeNode = &object;
 			if (currentKind == TK_NAME
-			    && (onlyParse || (old.type = matchMemberByNameInStructure(p->type, nameOfToken, &offset, &mask, &bits)) != 0)) {
+			    && (onlyParse || (old.type = findMemberByName(p->type, nameOfToken, &offset, &mask, &bits)) != 0)) {
 				number = makeNode(NK_OPERATOR, OP_DOT, old.type, object, NO_NODE, 0);
 				p = &nodeList[number];
 				p->at.offset = offset;
@@ -535,7 +540,7 @@ static char near memberLevel(void)
 				p->flags |= NF_UNSCALED;
 				takeRoomForKind(p, typeKind(p->type));
 				if (wantsAddress || bracketDepth) {
-					register int type = makePointerTo(p->type, 1);
+					register int type = makePointerTo(p->type, DATA_FAR);
 
 					number = makeNode(NK_OPERATOR, OP_AND, type, NO_NODE, number, 0);
 					nodeList[number].flags |= NF_UNSCALED;
@@ -574,10 +579,10 @@ static void near pascal matchOperands(register char *left, register char *right,
 {
 	if (!onlyParse) {
 		node *l = &nodeList[*left], *r = &nodeList[*right];
-		int leftClass = getClassKind(l->type), rightClass = getClassKind(r->type);
+		int leftClass = classOfType(l->type), rightClass = classOfType(r->type);
 		char isArithmetic, isInteger, isComparison;
 
-		isArithmetic = isOneOf(op, arithmeticOperators, 4);
+		isArithmetic = isOneOf(op, arithmeticOperators, COUNT(arithmeticOperators));
 		isInteger = isComparison = 0;
 		if (!isArithmetic && (isInteger = isOneOf(op, integerOperators, COUNT(integerOperators))) == 0)
 			isComparison = makesComparisonResult(op);
@@ -624,6 +629,7 @@ static char near pascal operatorLevel(register level operand, int *list, registe
 	return left;
 }
 
+/* the levels of the operators with two operands: each one calls the next for its operands */
 static char near productLevel(void)
 {
 	return operatorLevel(memberLevel, products, COUNT(products));
@@ -639,6 +645,7 @@ static char near comparisonLevel(void)
 	return operatorLevel(sumLevel, comparisons, COUNT(comparisons));
 }
 
+/* not, before an operand */
 static char near notLevel(void)
 {
 	char number;
@@ -734,7 +741,7 @@ static void near pascal readAssemblerType(register int *type)
 	if (currentKind == TK_KEYWORD && operatorOfToken == AK_PTR) {
 		if (onlyType) {
 			setmem(&t, sizeof(t), 0);
-			chooseModel(&t, *type == TYPE_INT ? 0 : 1);	/* near ptr, or far ptr */
+			chooseModel(&t, *type == TYPE_INT ? DATA_NEAR : DATA_FAR);	/* near ptr, or far ptr */
 			t.type.to = *type;
 			*type = addType(&t);
 		}
@@ -796,8 +803,8 @@ static char near offsetLevel(void)
 
 /* node *NUMBER is to be assigned to node TARGET: numbers and pointers of another type get a cast. Whole structures and arrays
    cannot be assigned.
-   bug: a bracket is in the wrong place, so typeKind() gets the result of the comparison: 0 or 1. That is true for every value
-   but one of the type 1Ah. So structures and all others get a cast, too, and no message (read, not run) */
+   bug (read, not run): a bracket is in the wrong place, so typeKind() gets the result of the comparison: 0 or 1. That is true
+   for every value but one of the type 1Ah. So structures and all others get a cast, too, and no message */
 void far pascal adaptAsmValue(char target, char *number)
 {
 	register node *to = &nodeList[target];
@@ -807,8 +814,8 @@ void far pascal adaptAsmValue(char target, char *number)
 
 	if (isMemory(to) && !onlyParse) {
 		from = &nodeList[*number];
-		toClass = getClassKind(to->type);
-		class = getClassKind(from->type);
+		toClass = classOfType(to->type);
+		class = classOfType(from->type);
 		if (to->type != from->type) {
 			if ((toClass == TC_REAL || toClass == TC_INTEGER || toClass == TC_POINTER)
 			    && (class == TC_REAL || class == TC_INTEGER || class == TC_POINTER || typeKind(from->type == TID_ARRAY)))
@@ -821,8 +828,8 @@ void far pascal adaptAsmValue(char target, char *number)
 }
 
 /* an expression with its assignments.
-   bug: a = anywhere in the rest of the text, in a string too, makes it an assignment, and one that is not at the end of the first
-   operand is a syntax error (read, not run) */
+   bug (read, not run): a = anywhere in the rest of the text, in a string too, makes it an assignment, and one that is not at
+   the end of the first operand is a syntax error */
 static char near readExpression(void)
 {
 	if (strchr(exprText, '=')) {
@@ -849,6 +856,7 @@ static char near readExpression(void)
 	return offsetLevel();
 }
 
+/* gets the scanner and the parser ready for TEXT */
 void far pascal startAssemblerText(register char *text)
 {
 	exprText = text;
@@ -871,6 +879,7 @@ static char far readWholeTree(void)
 	return number;
 }
 
+/* the tree for an operand of an instruction, from the current token on. Gives the number of its top */
 char far parseInstructionOperand(void)
 {
 	char number;
@@ -887,6 +896,7 @@ char far parseInstructionOperand(void)
 	return number;
 }
 
+/* the tree for the expression TEXT; $ is where the program stands. Gives the number of its top */
 char far pascal translateAssemblerText(register char *text)
 {
 	startAssemblerText(text);
@@ -901,7 +911,7 @@ tokenReader far assemblerTokenReader(void)
 	return scanAssemblerToken;
 }
 
-/* reads the type at exprText */
+/* reads the name of a type at exprText. Gives the type, or UNKNOWN_TYPE */
 int far typeInAssembler(void)
 {
 	int type = UNKNOWN_TYPE;

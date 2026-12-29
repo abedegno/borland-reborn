@@ -18,7 +18,7 @@
 #define TIMER_HERTZ	1193180L	/* ticks of the timer in a second */
 #define TIME_DIGITS	5		/* in a time, if it has as many */
 
-/* the variables' names put them where the original has them */
+/* match: the names of these have to give their order in memory */
 char percentString[5];
 char clockText[15];
 unsigned elementBytes;			/* of the array that is put in order */
@@ -90,7 +90,8 @@ static void far pascal swapElements(char far *a, char far *b)
 	}
 }
 
-/* as qsort() of the library. bug: the case of two elements is never reached (the library has `<= 2'); they go the long way (read) */
+/* as qsort() of the library. bug (read, not run): the case of two elements is never reached, as `< 2' should be `<= 2'; they
+   go the long way */
 static void near pascal sortPart(char far *array, register unsigned count)
 {
 	char far *middle;

@@ -397,7 +397,7 @@ static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask,
 
 		if (onlyParse)
 			found = 1;
-		else if ((found = matchMemberByNameInStructure(type, nameOfToken, offset, mask, bits)) == 0 && debugExtra.classes
+		else if ((found = findMemberByName(type, nameOfToken, offset, mask, bits)) == 0 && debugExtra.classes
 		    && (parent = parentNamed(type, nameOfToken)) != 0) {
 			scanCToken();
 			if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON) {
@@ -405,7 +405,7 @@ static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask,
 				if (currentKind == TK_NAME) {
 					searchKind = SEARCH_IN_CLASS;
 					namedClass = parent;
-					found = matchMemberByNameInStructure(type, nameOfToken, offset, mask, bits);
+					found = findMemberByName(type, nameOfToken, offset, mask, bits);
 					if (has(*bits, MB_VIRTUAL)) {	/* the parent's own, not that of the virtual table */
 						*bits &= ~MB_VIRTUAL;
 						*bits |= MB_FUNCTION;
@@ -502,7 +502,7 @@ static char near postfixLevel(void)
 				number = derefPointer(&old, number);
 				p = &nodeList[number];
 			}
-			if (getClassKind(p->type) != TC_STRUCT && !onlyParse) {
+			if (classOfType(p->type) != TC_STRUCT && !onlyParse) {
 				if (op == OP_ARROW)
 					noteMistakeOnce(ERROR_NOT_IN_MEMORY);
 				noteMistakeOnce(ERROR_NOT_STRUCT);
@@ -560,7 +560,7 @@ static char near unaryLevel(void)
 				}
 			}
 			number = makeNode(NK_CAST, 0, type, NO_NODE, right, 0);
-			if (getClassKind(type) == TC_STRUCT || typeKind(type) == TID_TO_MEMBER)
+			if (classOfType(type) == TC_STRUCT || typeKind(type) == TID_TO_MEMBER)
 				noteMistakeOnce(ERROR_CAST);
 		} else
 			number = postfixLevel();
@@ -626,7 +626,7 @@ static void near pascal matchOperands(register char *left, register char *right,
 {
 	if (!onlyParse) {
 		node *l = &nodeList[*left], *r = &nodeList[*right];
-		int leftClass = getClassKind(l->type), rightClass = getClassKind(r->type);
+		int leftClass = classOfType(l->type), rightClass = classOfType(r->type);
 		char isArithmetic, isInteger, isComparison, isLogical;
 
 		isArithmetic = isOneOf(op, arithmeticOperators, COUNT(arithmeticOperators));
@@ -679,8 +679,8 @@ static void near pascal typeOfResult(register char *result, char right, char op)
 		int class;
 		register int rightClass;
 
-		class = getClassKind(nodeList[*result].type);
-		rightClass = getClassKind(nodeList[right].type);
+		class = classOfType(nodeList[*result].type);
+		rightClass = classOfType(nodeList[right].type);
 		if (op == OP_SUBTRACT && class == TC_POINTER && rightClass == TC_POINTER)
 			nodeList[*result].type = TYPE_INT;
 		else if (op == OP_ADD && class == TC_INTEGER && (rightClass == TC_POINTER || rightClass == TC_ARRAY))

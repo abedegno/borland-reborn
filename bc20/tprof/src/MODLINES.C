@@ -5,9 +5,9 @@
 #include "ROUTINES.H"
 #include "TIMES.H"
 
-/* the offset where the next scope begins that is a function's. *NUMBER is the scope before it, and then its own: 0 if there is none
-   before the scope END. In a program with units a scope without a function and without a parent does, too, and any will
-   do that is not behind *OFFSET, unless that is 0xFFFF */
+/* the offset where the next scope begins that is a function's. *NUMBER is the scope before it, and then its own: 0 if there
+   is none before the scope END. In a program with units a scope without a function and without a parent does, too, and any
+   will do that is not behind *OFFSET, unless that is 0xFFFF */
 static unsigned near pascal nextFunctionScope(register unsigned *offset, register unsigned *number, unsigned end)
 {
 	scope far *s;
@@ -26,8 +26,8 @@ static unsigned near pascal nextFunctionScope(register unsigned *offset, registe
 
 /* adds an area for every line of MODULE, or removes them. A line where a function begins becomes AREAS_ROUTINE. 0: there
    was no room.
-   bug: createAreas() wants the file before the line, and gets them the other way round (routineLines() has it right). So the areas
-   have a wrong place in the order of names */
+   bug (read, not run): createAreas() wants the file before the line, and gets them the other way round (routineLines() has
+   it right). So the areas have a wrong place in the order of names */
 int far pascal everyLineOfModule(int module, int add)
 {
 	int ok;

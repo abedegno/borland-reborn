@@ -65,7 +65,7 @@ static void near pascal addClasses(register int class, int count)
 	unsigned entry;
 
 	if (class)
-		for (c = getClassAt(class); count--; c = tablesInFile ? getClassAt(class) : c + 1) {
+		for (c = classRecordAt(class); count--; c = tablesInFile ? classRecordAt(class) : c + 1) {
 			parents = c->parents;
 			if ((parentCount = c->parentCount) != 0) {
 				isFirst = 1;
@@ -351,7 +351,7 @@ static int near pascal drawStep(register list **children)
 	return 0;
 }
 
-/* bug: TO may be 0, and then the byte at DS:0 is written. It is 0 anyway */
+/* bug (read, not run): TO may be 0, and then the byte at DS:0 is written. It is 0 anyway */
 int far pascal classLineText(int line, register char *to)
 {
 	list *now = firstClasses;
@@ -441,7 +441,7 @@ static int near pascal isLastOfLevel(register list *l, unsigned level, unsigned 
 	return 1;
 }
 
-/* bug: for the last line, BELOW is 0 and its level is read from DS:2. That is 0 */
+/* bug (read, not run): for the last line, BELOW is 0 and its level is read from DS:2. That is 0 */
 void far pascal parentLineText(int line, char *to)
 {
 	char *name;
@@ -491,7 +491,7 @@ void far pascal parentLineText(int line, char *to)
 }
 
 /* add the parents of CLASS and theirs to parentLineList.
-   bug: when there is no memory for a line, its class is written to DS:0 */
+   bug (read, not run): when there is no memory for a line, its class is written to DS:0 */
 static void near pascal listParents(register int class)
 {
 	classRecord far *c;
@@ -500,7 +500,7 @@ static void near pascal listParents(register int class)
 	unsigned far *parent;
 	register ancestor *a;
 
-	c = getClassAt(class);
+	c = classRecordAt(class);
 	count = c->parentCount;
 	parents = c->parents;
 	levelOfLineDrawn++;

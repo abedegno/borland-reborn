@@ -182,7 +182,7 @@ int far pascal findSelectedPartValue(window *w, register address *at, register i
 		if ((i->kind == IK_TO_STRUCT || i->kind == IK_TO_CLASS) && line != 1)
 			target = *type = partOf(at, *type, 2, 0, &where, mask);
 		else {
-			if (where == AT_CONSTANT && (getClassKind(*type) != TC_POINTER || line == 1))
+			if (where == AT_CONSTANT && (classOfType(*type) != TC_POINTER || line == 1))
 				return 0;
 			if (i->first && line != 1)
 				target = findTarget(*type, at, i->where == AT_REGISTER ? 1 : 0);
@@ -396,7 +396,7 @@ static void near pascal partName(window *w, register char *to, int class)
 				}
 				showInherited = 1;
 			} else
-				putNameOfType(typeNumbered(type), to, line);
+				putNameOfMember(typeNumbered(type), to, line);
 		} else if (class == TC_POINTER) {
 			int n;
 
@@ -447,7 +447,7 @@ int far changePart(register window *w)
 	if ((where = findSelectedPartValue(w, &at, &type, &mask)) != 0) {
 		saved = i->where;
 		i->where = where == AT_CONSTANT ? AT_MEMORY : where;
-		partName(w, text, getClassKind(i->type));
+		partName(w, text, classOfType(i->type));
 		changed = assignValueAt(&at, type, text, i->where, mask);
 		i->where = saved;
 	} else
@@ -468,7 +468,7 @@ int far inspectSelectedPart(register window *w)
 	int line;
 	char text[102];
 
-	if (findSelectedPartValue(w, &at, &type, &mask) && type != UNKNOWN_TYPE && !isNumber(class = getClassKind(i->type))
+	if (findSelectedPartValue(w, &at, &type, &mask) && type != UNKNOWN_TYPE && !isNumber(class = classOfType(i->type))
 	&& class != TC_SET && class != TC_OTHER) {
 		saved = i->where;
 		line = i->parts->line;
@@ -569,7 +569,7 @@ int far pascal assignSymbol(int number, register int module)
 	int type;
 	register char *name;
 
-	name = symbolAndAddressType(&at, number, module, &type);
+	name = symbolAddressAndType(&at, number, module, &type);
 	return assignValueAt(&at, type, name, 0, 0);
 }
 
@@ -579,8 +579,8 @@ int far pascal inspectTheSymbol(int number, register int module)
 	int type;
 	register char *name;
 
-	name = symbolAndAddressType(&at, number, module, &type);
-	if (getClassKind(type) == TC_FUNCTION)
+	name = symbolAddressAndType(&at, number, module, &type);
+	if (classOfType(type) == TC_FUNCTION)
 		return showCode(&at, 1);
 	return showInspectorWindow(&at, type, name, AT_MEMORY, 0, 0);
 }
@@ -638,7 +638,7 @@ int far descendThePart(register window *w)
 	char text[82];
 
 	if (findSelectedPartValue(w, &at, &type, &mask)
-	&& (i->kind > IK_OTHER || !isNumber(class = getClassKind(type)) && class != TC_SET && class != TC_FUNCTION)) {
+	&& (i->kind > IK_OTHER || !isNumber(class = classOfType(type)) && class != TC_SET && class != TC_FUNCTION)) {
 		saved = i->where;
 		corner = *(place *)&w->frame;
 		corner.row--;
@@ -910,12 +910,12 @@ int far pascal classifyType(register int type, unsigned count, char where)
 	int target;
 	register int isClass;
 
-	isClass = checkClass(type, &class);
+	isClass = isClassType(type, &class);
 	if (class == TC_POINTER && count <= 1) {
 		at.segment = _SS;		/* a pointer that has no value: only its type counts */
 		at.offset = (unsigned)&pointer;
 		target = partOf(&at, type, 2, 0, &where, 0);
-		isClass = checkClass(target, &class);
+		isClass = isClassType(target, &class);
 		if (isClass)
 			return IK_TO_CLASS;
 		if (class == TC_STRUCT)

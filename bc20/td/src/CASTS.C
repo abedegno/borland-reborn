@@ -31,7 +31,7 @@ static int near pascal areRelated(register int a, register int b)
 {
 	int classA, classB;
 
-	if (isOrdinaryKindPointer(a) && isOrdinaryKindPointer(b) && typeKind(classA = typeNumbered(a)->to) == TID_CLASS
+	if (isPointerType(a) && isPointerType(b) && typeKind(classA = typeNumbered(a)->to) == TID_CLASS
 	    && typeKind(classB = typeNumbered(b)->to) == TID_CLASS) {
 		if (headerOfSymbols.flags & DF_CPP || isParentType(classA, classB))
 			return 1;
@@ -59,9 +59,9 @@ void far pascal castValue(char number)
 
 	to = &nodeList[number];
 	p = &nodeList[to->right];
-	class = getClassKind(to->type);
+	class = classOfType(to->type);
 	size = typeSize(to->type);
-	oldClass = getClassKind(p->type);
+	oldClass = classOfType(p->type);
 	oldSize = typeSize(p->type);
 	changed = 0;
 	kind = typeKind(to->type);
@@ -224,7 +224,7 @@ void far pascal compareLongs(register node *a, register node *b, int op, registe
 	a->type = TYPE_INT;
 }
 
-/* A and B are what lookRecordType() gives for two operands: 1 when both have types. Otherwise notes the error */
+/* A and B are what classAndRecord() gives for two operands: 1 when both have types. Otherwise notes the error */
 int far pascal bothKnownTypes(register int a, register int b)
 {
 	if (a == TC_NONE || b == TC_NONE)

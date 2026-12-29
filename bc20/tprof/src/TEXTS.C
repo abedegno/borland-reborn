@@ -1,8 +1,8 @@
 /* tprof data: DS:16B0 */
 /* opts: -mm -O -d -Y -Z */
-/* TEXTS.C: the profiler's version of ../../td/src/TEXTS.C: texts that several files use, in DGROUP 16B0h to 1BC5h, and the tables of
-   the keys that every window has. Texts that only a table here uses are constants, and the compiler puts them behind everything
-   else. Of a text without a line in a header no use was found but in the tables here and in ERRTEXT.C */
+/* TEXTS.C: the profiler's version of ../../td/src/TEXTS.C: texts that several files use, and the tables of
+   the keys that every window has. Of a text without a line in a header no use was found but in the tables here and in
+   ERRTEXT.C */
 #include "CONFIG.H"
 #include "MENUS.H"
 #include "TEXTS.H"
@@ -163,7 +163,10 @@ char gsText[] = "gs";
 
 char *segmentNames[] = { esText, csText, ssText, dsText, fsText, gsText, 0 };
 
-char *registerNames[] = { axText, cxText, dxText, bxText, spText, bpText, siText, diText, alText, clText, "dl", "bl", "ah", "ch", "dh", "bh", 0 };
+char *registerNames[] = {
+	axText, cxText, dxText, bxText, spText, bpText, siText, diText, alText, clText,
+	"dl", "bl", "ah", "ch", "dh", "bh", 0
+};
 
 char eaxText[] = "eax";
 char ebxText[] = "ebx";
@@ -207,5 +210,5 @@ char atText[] = "@";
 char colonText[] = ":";
 char coverageText[] = "Coverage";
 
-/* for texts that are put together. 6DCEh of DGROUP: that it is of this file is inferred, as in the debugger */
+/* for texts that are put together. Many files use it, each for a moment */
 char scratch[82];

@@ -142,12 +142,12 @@ static void near pascal restoreVectors(register handler *from)
 
 void far installVectors(void)
 {
-	saveVectors(earliestVectors);
+	saveVectors(debuggerVectors[EARLIEST]);
 #ifndef INSTALLER
-	keyboardBefore = earliestVectors[INT_KEYBOARD];
-	realDos = earliestVectors[INT_DOS];
+	keyboardBefore = debuggerVectors[EARLIEST][INT_KEYBOARD];
+	realDos = debuggerVectors[EARLIEST][INT_DOS];
 #ifdef PROFILER
-	biosTimerHandler = earliestVectors[INT_TIMER];
+	biosTimerHandler = debuggerVectors[EARLIEST][INT_TIMER];
 #endif
 #ifndef PROFILER
 	if (!monitorRuns) {
@@ -167,8 +167,8 @@ void far installVectors(void)
 			setMonitorVector(INT_NMI, (handler)nmiHandler);
 		setMonitorVector(INT_BREAKPOINT, (handler)breakpointHandler);
 #endif
-		ownVectors[INT_KEYBOARD] = keyboardHandler;
-		ownVectors[INT_BREAK] = breakHandler;
+		debuggerVectors[OWN][INT_KEYBOARD] = keyboardHandler;
+		debuggerVectors[OWN][INT_BREAK] = breakHandler;
 	}
 #ifdef PROFILER
 	else
@@ -199,7 +199,7 @@ void far installVectors(void)
 		setVector(INT_KEYBOARD, (handler)keyboardHandler);
 		programVectors[INT_DOS] = dosHandler;
 	}
-	saveVectors(ownVectors);
+	saveVectors(debuggerVectors[OWN]);
 #endif
 }
 
@@ -207,8 +207,8 @@ void far installVectors(void)
    byte is taken as the sign that the table has been filled */
 void far restoreStartVectors(void)
 {
-	if (*(char *)earliestVectors != 0)
-		restoreVectors(earliestVectors);
+	if (*(char *)debuggerVectors[EARLIEST] != 0)
+		restoreVectors(debuggerVectors[EARLIEST]);
 }
 
 #ifndef INSTALLER
@@ -235,7 +235,7 @@ void far useOwnVectors(void)
 #ifndef PROFILER
 	switchMonitor(0);
 #endif
-	restoreVectors(ownVectors);
+	restoreVectors(debuggerVectors[OWN]);
 }
 
 void far useProgramVectors(void)
@@ -254,9 +254,9 @@ void far saveProgramVectors(void)
 /* the vectors for a program that is started again */
 void far resetProgramVectors(void)
 {
-	movmem(earliestVectors, programVectors, sizeof(handler));
+	movmem(debuggerVectors[EARLIEST], programVectors, sizeof(handler));
 	movmem(savedVectors, programVectors, 4 * sizeof(handler));
-	movmem(earliestVectors + 4, programVectors + 4, TABLE_BYTES - 4 * sizeof(handler));
+	movmem(debuggerVectors[EARLIEST] + 4, programVectors + 4, TABLE_BYTES - 4 * sizeof(handler));
 	if (!monitorRuns) {
 		programVectors[INT_KEYBOARD] = keyboardHandler;
 		programVectors[INT_DOS] = dosHandler;
@@ -268,7 +268,7 @@ void far resetProgramVectors(void)
 
 #ifdef PROFILER
 /* the program's INT 8: timerHandler(), but in MODE_ACTIVE the one that was there.
-   bug: the last test looks at earliestVectors, whose INT 8 is biosTimerHandler itself; programVectors must be meant. When the
+   bug: the last test looks at the vectors from before the debugger, whose INT 8 is biosTimerHandler itself; programVectors must be meant. When the
    user changes to MODE_ACTIVE without loading the program again, its INT 8 stays timerHandler() */
 void far hookTimer(void)
 {
@@ -279,7 +279,7 @@ void far hookTimer(void)
 			clearMonitorVector(INT_TIMER);
 	} else if (profileMode)
 		programVectors[INT_TIMER] = (handler)timerHandler;
-	else if (earliestVectors[INT_TIMER] == (handler)timerHandler)
+	else if (debuggerVectors[EARLIEST][INT_TIMER] == (handler)timerHandler)
 		programVectors[INT_TIMER] = biosTimerHandler;
 }
 #endif

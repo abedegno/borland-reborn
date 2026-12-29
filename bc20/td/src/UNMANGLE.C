@@ -329,8 +329,8 @@ static void near pascal decodeArguments(char **source, char **destination, unsig
 				start = d;
 				decodeType(&s, &d, &room, 0);
 				size = strlen(start) + 1;
-				/* bug: arenaRoom never gets smaller, so more than 128 bytes of arguments run over the end of
-				   the arena (the later version in ../tdump counts) */
+				/* bug (read, not run): arenaRoom never gets smaller, so more than 128 bytes of arguments run
+				   over the end of the arena (the later version in ../tdump counts) */
 				if (arenaRoom >= size) {
 					arguments[count] = arenaNext;
 					strcpy(arenaNext, start);
@@ -384,8 +384,8 @@ int far pascal readableName(char *name, register char *to, int size, char *class
 	p = copy + 1;
 	if (*p == '$' && (p[1] == 'b' || p[1] == 'o'))
 		p += 3;
-	/* bug: P should be *P. A name that has neither '@' nor '$' is searched beyond its end, so the next test finds it only
-	   by chance */
+	/* bug (read, not run): P should be *P. A name that has neither '@' nor '$' is searched beyond its end, so the next test
+	   finds it only by chance */
 	while (p && *p != '@' && *p != '$')
 		p++;
 	if (*p == 0) {
@@ -488,9 +488,10 @@ named:
 		strcpy(member, start);
 	length = strlen(out);
 	out += length;
-	/* bug: the class before the name is not counted, so a long one lets the arguments run over the end of TO */
+	/* bug (read, not run): the class before the name is not counted, so a long one lets the arguments run over the end of
+	   TO */
 	room = size - length - 1;
-	if (room < 0)				/* bug: never true, as ROOM is unsigned */
+	if (room < 0)				/* bug (read, not run): never true, as ROOM is unsigned */
 		room = 0;
 	if (*p == 'q') {
 		p++;

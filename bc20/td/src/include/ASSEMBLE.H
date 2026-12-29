@@ -1,4 +1,4 @@
-/* ASSEMBLE.H: the built-in assembler of the CPU window (ASSEMBLE.C, ovr091 and ovr092; ASMOPER.C, ovr093) */
+/* ASSEMBLE.H: the built-in assembler of the CPU window (ASSEMBLE.C and ASMOPER.C) */
 #ifndef ASSEMBLE_H
 #define ASSEMBLE_H
 
@@ -56,24 +56,27 @@ typedef struct {
 /* ---- ASSEMBLE.C */
 int far pascal assemble(address *at, char *text, int *error);	/* the instruction in TEXT, as it has to be at AT, into
 								   assembledBytes. Gives the bytes it has, or 0. ERROR gets its
-								   place in errors[], or -1 */
-void far pascal setError(int error);			/* only the first one stays */
+								   place in errors[], or NO_ERROR */
+void far pascal setError(int error);				/* only the first one stays */
 void far pascal emitModrmBytes(operand *o, int reg);
 void far emitPrefixes(void);
-int far pascal keyBeforeValue(unsigned char *pairs, unsigned char value);
+int far pascal findKeyByValue(unsigned char *pairs, unsigned char value);
 int far pascal servesAs(operand *o, unsigned char kind);
-/* the instructions N of names486, names386 and names286. The order matters: for the compiler's sorting the names are equal */
+/* instruction N of names486[], names386[] and names286[], counted from 0 on, and INS_ N of the 8086.
+   match: the first three names have the same hash, so the linker keeps the order in which they are declared */
 int far pascal encode486(int n);
 int far pascal encode386(int n);
 int far pascal encode286(int n);
-int far pascal encode8086Opcode(int n);
+/* match: the linker sees the name on the right, which has the right place in the order of the overlay's functions */
+#define encode8086	encode8086Opcode
+int far pascal encode8086(int n);
 
-extern operand operand1, operand2, operand3;	/* 87B6h, 87C2h, 87CEh */
-extern char longAddress;		/* 87DCh: the instruction needs prefix 67: addresses of 32 bits */
-extern char dwordOperands;		/* 87DDh: and prefix 66: operands of 32 bits */
-extern int instructionNumber;		/* 87DEh: INS_ of DISASM.H */
-extern char assembledBytes[10];		/* 87E2h */
-extern int instructionSegment;		/* 87ECh: where the instruction is going to be */
+extern operand operand1, operand2, operand3;
+extern char longAddress;		/* the instruction needs prefix 67: addresses of 32 bits */
+extern char dwordOperands;		/* and prefix 66: operands of 32 bits */
+extern int instructionNumber;		/* INS_ of DISASM.H */
+extern char assembledBytes[10];
+extern int instructionSegment;		/* where the instruction is going to be */
 
 /* ---- ASMOPER.C */
 void far pascal readInstructionOperand(operand *o);	/* from the current token on */

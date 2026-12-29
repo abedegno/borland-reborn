@@ -1,4 +1,5 @@
-/* COLLECT.H: running the program and counting: how often it comes to each area, the time there, and who has called it: COLLECT.C (seg008) */
+/* COLLECT.H: running the program and counting: how often it comes to each area, the time there, and who has called it:
+   COLLECT.C */
 #ifndef COLLECT_H
 #define COLLECT_H
 
@@ -17,25 +18,21 @@ typedef struct {
 } callFrame;
 #define CALL_FRAMES	256
 
-extern int ownSP;			/* 8126h: the profiler's stack, for the time when the program stops */
-extern area far *currentTimed;		/* 8136h: the area that gets the time */
-extern counter far *timeCounter;	/* 812Ch: its counter */
-extern address stepAt;			/* 8148h: where the INT 3 is away for one instruction */
-extern char originalByte;		/* 711Eh: what is there instead */
-extern char stepping;			/* 711Fh: that instruction runs */
-extern long totalTime;			/* 449Bh */
-typedef struct {			/* what the user wants to be collected, besides the times. A file of areas has it as a block */
+extern int ownSP;			/* the profiler's stack, for the time when the program stops */
+extern area far *currentTimed;		/* the area that gets the time */
+extern counter far *timeCounter;	/* its counter */
+extern address stepAt;			/* where the INT 3 is away for one instruction */
+extern char originalByte;		/* what is there instead */
+extern char stepping;			/* that instruction runs */
+extern long totalTime;
+/* what the user wants to be collected, besides the times. A file .tfa has it as a block */
+typedef struct {
 	char callers;
 	char files;
 	char interrupts;
 	char overlays;
 } countedKinds;
-extern countedKinds wantedKinds;		/* 4497h */
-#define callersWanted	wantedKinds.callers
-#define filesWanted	wantedKinds.files
-#define interruptsWanted wantedKinds.interrupts
-#define overlaysWanted	wantedKinds.overlays
-void far clearTotalTime(void);
+extern countedKinds wantedKinds;
 void far sampleProgram(void);		/* a tick of the timer in MODE_PASSIVE */
 void far startProfiling(void);		/* sets the timer and the interrupts */
 void far stopProfiling(void);

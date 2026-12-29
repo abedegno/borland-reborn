@@ -93,6 +93,9 @@ windowType routineWindow = { &leastRoutines, 3, WB_SINGLE, addRoutineLists, disp
 list *programNames;			/* typed for "Open" */
 
 /* ---- the panes */
+#define GLOBAL_PANE	1
+#define LOCAL_PANE	2
+
 void far disposeRoutines(register window *w)
 {
 	register routinesData *d = w->data;
@@ -107,7 +110,7 @@ void far showProgramNames(register window *w, int what)
 {
 	register routinesData *d = w->data;
 
-	selectPane(w, 1);
+	selectPane(w, GLOBAL_PANE);
 	if (d->units)
 		showList(w, d->globals, what);
 	else
@@ -116,7 +119,7 @@ void far showProgramNames(register window *w, int what)
 
 void far showRoutinesLocal(register window *w, register int what)
 {
-	selectPane(w, 2);
+	selectPane(w, LOCAL_PANE);
 	showList(w, ((routinesData *)w->data)->locals, what);
 }
 
@@ -220,7 +223,7 @@ int far countLinesInProgram(window *w)
 static int far numberOfGlobal(register int n, register window *w)
 {
 	n = symbolOfGlobal(n, w);
-	return symbolTable->globalCount ? symbolNumberWithName(n) : n;
+	return symbolTable->globalCount ? numberOfGlobalByName(n) : n;
 }
 
 char * far globalOfLine(register int n, register window *w)
@@ -304,9 +307,9 @@ int far pascal openRoutineWindow(place *size)
 		if ((w = buildWindow(&frame, &routineWindow)) != 0) {
 			d = w->data;
 			redraw = 1;
-			selectPane(w, 1);
+			selectPane(w, GLOBAL_PANE);
 			d->globals = newFunctionPane((lineText)globalOfLine, 0, (lineCounter)countLinesInProgram, w);
-			selectPane(w, 2);
+			selectPane(w, LOCAL_PANE);
 			d->locals = newFunctionPane((lineText)localOfLine, 0, (lineCounter)countInModule, w);
 			if (!d->globals || !d->locals)
 				return noRoomForWindow(w);
@@ -316,7 +319,7 @@ int far pascal openRoutineWindow(place *size)
 			listRoutinesOfModule(w, programPlace.module);
 			setCurrentTitle(w, routinesTitle);
 			addWindow(w);
-			changePane(w, 1);
+			changePane(w, GLOBAL_PANE);
 		} else
 			return 0;
 	}
@@ -328,7 +331,7 @@ int far pascal selectedRoutineAddress(register window *w, address *to)
 	routinesData *d = w->data;		/* match: D comes first, and NUMBER is not `register' */
 	int number;
 
-	if (w->pane == 1)
+	if (w->pane == GLOBAL_PANE)
 		number = numberOfGlobal(d->globals->line, w);
 	else
 		number = symbolOfLocal(d->locals->line, w);
@@ -483,7 +486,7 @@ int far reloadTheProgram(void)
 		if (!headerOfSymbols.symbols) {
 			unloadProgram();
 			disposeFarBlocks();
-			if (newAreas() == 2)
+			if (newAreas() == NO_ROOM_FOR_AREAS)
 				disposeFarBlocks();
 			done = loadOnceMore(0);
 		} else

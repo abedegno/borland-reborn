@@ -24,11 +24,6 @@
 #define KEY_BREAK	0x70		/* a scan code that counts as the interrupt key while the debugger runs */
 #define PC_AT_MODEL	0xFC		/* the computer's model, a byte of the BIOS */
 
-/* functions of the monitor: ../td386/src/TD386.ASM, MON_FUNCTIONS */
-#define MONITOR_RESUME		14
-#define MONITOR_SET_CALL	0x1C	/* ES:DI: the overlay manager's pointer; DX:AX: what it is to call */
-#define MONITOR_SET_ERROR	0x28
-
 char lastScanCode = 0;			/* that was taken from the program; 0: none */
 
 extern unsigned _psp;
@@ -232,7 +227,7 @@ toOldHandler:
 secondTime:
 	asm	mov	DGROUP:breakWanted, 0
 	asm	pushf
-	asm	call	dword ptr DGROUP:earliestVectors + 1Bh * 4
+	asm	call	dword ptr DGROUP:debuggerVectors + 1Bh * 4
 	asm	xor	ax, ax
 	asm	push	es
 	asm	mov	es, ax

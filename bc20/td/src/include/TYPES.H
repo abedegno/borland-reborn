@@ -112,7 +112,7 @@ typedef struct {
 #define FAR_PASCAL	5
 #define INTERRUPT	7
 
-/* lookRecordType(): how a value of the type is handled */
+/* classAndRecord(): how a value of the type is handled */
 #define TC_INTEGER	0
 #define TC_REAL		1		/* also a quad */
 #define TC_ARRAY	2

@@ -60,7 +60,7 @@ static int near pascal newArea(register int size)
 
 	if (memoryMessageShows)
 		return areaInReserve;
-	if (numberOfAreas < AREAS && blockStart + (menusOpen || dialogDepth ? areaSize : areaSize - KEPT_FOR_BOXES) > limitOfBlock + size) {
+	if (numberOfAreas < AREAS && blockAddress.offset + (menusOpen || dialogDepth ? areaSize : areaSize - KEPT_FOR_BOXES) > limitOfBlock + size) {
 		while (areas[n] != FREE)
 			n++;
 		numberOfAreas++;
@@ -116,5 +116,5 @@ void far * far pascal areaAt(register unsigned char area)
 		forgetSymbolPage();
 	}
 #endif
-	return MK_FP(blockSegment, areas[area - 1]);
+	return MK_FP(blockAddress.segment, areas[area - 1]);
 }

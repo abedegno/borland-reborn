@@ -42,7 +42,7 @@ static int near pascal firstName(register char *prefix)
 }
 
 /* add the numbers of the names with PREFIX to L, each text once; a 0 at the end when the memory was not enough.
-   bug: (read) it goes on behind the last name of the table when that one has the prefix */
+   bug (read, not run): it goes on behind the last name of the table when that one has the prefix */
 static void far addNames(list *l, char *prefix)
 {
 	int number;

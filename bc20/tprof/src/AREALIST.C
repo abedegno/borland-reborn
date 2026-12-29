@@ -2,8 +2,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* AREALIST.C: the list of the areas that are profiled: finding one, planting the breakpoints, and changing the list.
 
-   areasByAddress[] is in the order of the addresses while nothing is changed, and findArea() looks there. While the program runs, areaFrom()
-   has to be quick: it uses a hash table with numbers of areas, which plantAreas() fills */
+   areasByAddress[] is in the order of the addresses while nothing is changed, and findArea() looks there. While the program
+   runs, areaFrom() has to be quick: it uses a hash table with numbers of areas, which plantAreas() fills */
 #include "AREALIST.H"
 #include "AREAS.H"
 #include "AREAWIN.H"
@@ -18,11 +18,9 @@
 #include "ROUTINES.H"
 #include "TIMES.H"
 
-
 static char actionMarks[] = { '=', 's', 'e', 'd' };	/* by ACTION_ */
 
-/* The header says what these are. That the rest of 8446h to 846Dh belongs to AREAS.C is inferred: only functions of this file use the last
-   one here, and only those of AREAS.C the first one there */
+/* the header says what these are */
 unsigned probeSlots;
 char areaCharacter;
 int orderedCount;
@@ -50,7 +48,7 @@ int far newAreas(void)
 	orderedCount = countedAreas = areaTotal = 0;
 	if (!areasByAddress || !areasByName || !runCounters || !hashTable) {
 		maxAreas = 0;
-		answer = 2;
+		answer = NO_ROOM_FOR_AREAS;
 	}
 	return answer;
 }
@@ -67,8 +65,8 @@ void far clearHash(void)
 	}
 }
 
-/* where to look when the slot is taken. probeStep runs through all numbers below 4 * probeSlots that leave the rest 1, so that the
-   distances from FIRST reach every slot once */
+/* where to look when the slot is taken. probeStep runs through all numbers below 4 * probeSlots that leave the rest 1, so
+   that the distances from FIRST reach every slot once */
 static int near pascal tryNext(register unsigned first)
 {
 	register unsigned distance = 0;
@@ -141,7 +139,7 @@ area far * far pascal areaAround(register address *at)
 	address end;
 
 	if (!(a = findArea(at))) {
-		if ((a = lastProbe) != 0 && !(a->length == 0xFFFF && a->at.offset <= at->offset && a->at.segment == at->segment)) {
+		if ((a = lastProbe) != 0 && !(a->length == TO_THE_END && a->at.offset <= at->offset && a->at.segment == at->segment)) {
 			end = a->at;
 			end.offset += a->length;
 			if (OUTSIDE(at, a, end)) {
@@ -235,8 +233,9 @@ void far pascal liftAreasIn(register unsigned segment)
 		}
 }
 
-/* adds or removes the area at AT (SA_). IS_ADDRESS 0: at the beginning of the line that AT is in. 1 when it is done, 0 when
-   there was something wrong, -1 when there was nothing to do */
+/* asks for the area at AT to be added or removed (SA_). ISADDRESS 0: for the area of the routine that AT is in; AT becomes where
+   that begins. Nothing is done to the areas yet: the answer is for doTheChanges(). 0: the wish is the last one in the list; 1: an
+   earlier wish was taken out of the list instead, so that all have to be carried out anew; -1: there is nothing to do */
 int far pascal setArea(register address *at, int isAddress, int what)
 {
 	char changed = 0;
@@ -260,13 +259,13 @@ int far pascal setArea(register address *at, int isAddress, int what)
 	else if (what == SA_REMOVE)
 		return -1;
 	if (what != SA_ALWAYS) {
-		done = cancelChangeOfArea(at, 0, !what);
+		done = cancelChangeOfArea(at, 0, !what);		/* the opposite wish: CH_REMOVE or CH_ADD */
 		if (toggled)
-			cancelChangeOfArea(at, 0, -1);
+			cancelChangeOfArea(at, 0, CH_ANY);
 	}
 	if (what == SA_ALWAYS || !done) {
 		kind = symbolicAddress(at, name, NAME_ANY);
-		requestAreasChange(name, at, kind == NAME_LINE ? 4 : kind == 0 ? 7 : 2, what);
+		requestAreasChange(name, at, kind == NAME_LINE ? AREAS_LINE : kind == 0 ? AREAS_ADDRESS : AREAS_ROUTINE, what);
 	}
 	if (done > 0)
 		changed = 1;

@@ -3,10 +3,13 @@
 /* also target: ovr145 ovr146 ovr147 ovr148 ovr149 */
 /* VALUES.C: values and types as text: variables, the arguments of functions, members, enumerations, the lines of an Inspector.
 
-   One source for six overlays. That it is one follows from DGROUP: the constants and tables of all six lie between those of
-   LINETYPE.C and NAMING.C mixed as here, and a text that two of them have is there only once, as the compiler
-   does it within one file. The order of the functions of one overlay is that in the program; how the overlays follow each
-   other, with #pragma codeseg between them, is the order of the constants (inferred, as is the name of the file) */
+   This one source fills six overlays; #pragma codeseg says which one the functions behind it go to:
+     1  the value of a variable as text, scopes, lines of panes, questions about types
+     2  the arguments of functions, the list of the active functions, and what a function gives back
+     3  the members of structures, unions and classes
+     4  the names of an enumeration's values
+     5  the parts of a value, as an Inspector window shows them
+     6  a type as text */
 #include "EXPR.H"
 #include "PASUNITS.H"
 #include "TOOLS.H"
@@ -14,9 +17,6 @@
 #include "DISASM.H"
 #include "OVERLAYS.H"
 #include "STACKWIN.H"
-#include "CLASSES.H"
-#include "VALUETXT.H"
-#include "SYMTAB.H"
 #include "ASK.H"
 
 /* ---- names of the simple types */
@@ -28,7 +28,7 @@ typedef struct {
 	int id;
 	char *name;
 } otherName;
-typedef struct {			/* a type with this range has a name, any other is shown as a range */
+typedef struct {			/* a type with this range is shown by its name, with any other as a range */
 	int id;
 	long low, high;
 } usualRange;
@@ -39,31 +39,32 @@ static char unsignedIntText[] = "unsigned int";
 static char unsignedLongText[] = "unsigned long";
 static char longDoubleText[] = "long double";
 
-/* the last one has no names */
+/* the names by LANGUAGE_. The last one has none */
 typeName typeNames[] = {
-	{ 4, { charText, shortintText, charText, byteText, charText } },
-	{ 8, { unsignedCharText, byteText, unsignedCharText, byteText, unsignedCharText } },
-	{ 5, { intText, plainIntegerText, plainIntegerText, wordText, intText } },
-	{ 9, { unsignedIntText, wordText, unsignedIntText, wordText, unsignedIntText } },
-	{ 6, { longText, longintText, "long integer", dwordText, longText } },
-	{ 10, { unsignedLongText, unsignedLongText, unsignedLongText, dwordText, unsignedLongText } },
-	{ 7, { qwordText, compText, compText, qwordText, qwordText } },
-	{ 13, { floatText, singleText, singleText, floatText, floatText } },
-	{ 16, { longDoubleText, extendedText, extendedText, longDoubleText, longDoubleText } },
-	{ 0, { voidText, "UNTYPED", voidText, voidText, voidText } },
+	{ TID_SCHAR, { charText, shortintText, charText, byteText, charText } },
+	{ TID_UCHAR, { unsignedCharText, byteText, unsignedCharText, byteText, unsignedCharText } },
+	{ TID_SINT, { intText, plainIntegerText, plainIntegerText, wordText, intText } },
+	{ TID_UINT, { unsignedIntText, wordText, unsignedIntText, wordText, unsignedIntText } },
+	{ TID_SLONG, { longText, longintText, "long integer", dwordText, longText } },
+	{ TID_ULONG, { unsignedLongText, unsignedLongText, unsignedLongText, dwordText, unsignedLongText } },
+	{ TID_SQUAD, { qwordText, compText, compText, qwordText, qwordText } },
+	{ TID_FLOAT, { floatText, singleText, singleText, floatText, floatText } },
+	{ TID_EXTENDED, { longDoubleText, extendedText, extendedText, longDoubleText, longDoubleText } },
+	{ TID_VOID, { voidText, "UNTYPED", voidText, voidText, voidText } },
 	{ 0 }
 };
 
+/* those that are the same in all languages */
 otherName otherNames[] = {
-	{ 12, charText },
-	{ 40, booleanText },
-	{ 11, qwordText },
-	{ 43, tbyteText },
-	{ 42, pwordText },
-	{ 14, realText },
-	{ 15, doubleText },
-	{ 54, "WORD BOOLEAN" },
-	{ 55, "LONG BOOLEAN" },
+	{ TID_PCHAR, charText },
+	{ TID_BOOL, booleanText },
+	{ TID_UQUAD, qwordText },
+	{ TID_TBYTE, tbyteText },
+	{ TID_PWORD, pwordText },
+	{ TID_REAL48, realText },
+	{ TID_DOUBLE, doubleText },
+	{ TID_WORD_BOOL, "WORD BOOLEAN" },
+	{ TID_LONG_BOOL, "LONG BOOLEAN" },
 	{ 0 }
 };
 
@@ -77,11 +78,11 @@ char *joinSpace;			/* the free space behind the text */
 char *joinResult;
 unsigned char typeLength;
 
-/* ---- ovr144: the value of a variable as text, and small questions about types and scopes */
+/* ---- overlay 1: the value of a variable as text */
 
+/* parts of integerFormat */
 #define BASE		0x7F		/* 0 hexadecimal, 1 decimal, 2 both */
 #define NUMBER_ONLY	0x80		/* a character as its number alone */
-extern unsigned char realDigits;	/* 2D47h, the same */
 
 /* C as it stands in a string or character constant; 0 if it is a number, which Pascal writes outside the quotes */
 static int near pascal characterText(char c, register char *to)
@@ -114,6 +115,7 @@ static int near pascal characterText(char c, register char *to)
 	return 1;
 }
 
+/* C with quotes round it; when Pascal writes it as a number, #7, without them */
 static char * near pascal characterConstant(char c)
 {
 	static char text[7];
@@ -145,11 +147,11 @@ char *unsignedLongFormats[] = { "%s%lX%s%s", "%s%lu%s", "%s%lu%s%s (%s%lX%s)" };
 #ifndef TDW
 #pragma codeseg VALUES2_TEXT
 #endif
-/* ---- ovr145: the arguments of functions, the list of the functions that are active, and what a function gives back */
+/* ---- overlay 2: the arguments of functions, the list of the active functions, and what a function gives back */
 
 /* ---- what eachArgument() calls. They give back 0 to end it */
 
-/* without N count the arguments in the int at TO; else put name and type of the Nth in TO */
+/* without N counts the arguments in the int at TO; else puts name and type of the Nth in TO */
 int far putTypeName(symbol far *s, register void *to, int n, register char *counter, int context)
 {
 	char name[LONGEST_TEXT];
@@ -158,13 +160,13 @@ int far putTypeName(symbol far *s, register void *to, int n, register char *coun
 		++*(int *)to;
 	else if ((*counter)++ == n) {
 		nameText(s->name, name);
-		typeText(s->type, to, name, 80);
+		typeText(s->type, to, name, LONGEST_TEXT - 1);
 		return 0;
 	}
 	return 1;
 }
 
-/* add the value of an argument to TO, when it is on the stack at BP. CURRENT: of the function where the program stands */
+/* adds the value of an argument to TO, when it is on the stack at BP. CURRENT: of the function where the program stands */
 int far putArgument(symbol far *s, register char *to, unsigned bp, register char *first, int current)
 {
 	address at;
@@ -185,11 +187,12 @@ int far putArgument(symbol far *s, register char *to, unsigned bp, register char
 		*first = 0;
 	if (classOf(s) == SC_PASCAL_VAR)
 		followFarPointer(&at);
-	showShortLine(s->type, text, &at, AT_MEMORY);
+	shortValueText(s->type, text, &at, AT_MEMORY);
 	strncat(to, text, LONGEST_TEXT - 2 - strlen(to));
 	return strlen(to) < LONGEST_TEXT - 2;
 }
 
+/* 1 when S is an argument, and not a variable of the function */
 static int near pascal isArgument(symbol far *s)
 {
 	register char class;
@@ -198,7 +201,7 @@ static int near pascal isArgument(symbol far *s)
 	return (class == SC_AUTO || class == SC_PASCAL_VAR || class == SC_REGISTER) && s->flags & SC_PARAMETER;
 }
 
-/* call VISIT for each argument among the COUNT symbols from S on. In C the last one comes first in the table: WRITTENIN
+/* calls VISIT for each argument among the COUNT symbols from S on. In C the last one comes first in the table: WRITTENIN
    is the language of the module */
 static void near pascal eachArgument(symbol far *s, int count, argumentVisitor visit, void *to, int n, int context, char writtenIn)
 {
@@ -235,7 +238,7 @@ static void near pascal eachArgument(symbol far *s, int count, argumentVisitor v
 	}
 }
 
-/* fill L with the active functions, the latest first: as text with their arguments, and an activation for each.
+/* fills L with the active functions, the latest first: as text with their arguments, and an activation for each.
    The program is at AT with BP */
 #define END	((char *)i)
 int far pascal activeCalls(pairs *l, address *at, unsigned bp)
@@ -274,7 +277,8 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 			if ((kind = nameAddress(&entry, text, NAME_ANY)) == 0)
 				return 0;
 			i = (int)(text + strlen(text));
-			/* bug: without a symbol FUNCTION keeps what was on the stack, or the function before; its flags are used below */
+			/* bug (read, not run): without a symbol FUNCTION keeps what was on the stack, or the function before;
+			   its flags are used below */
 			if (foundSymbol)
 				function = *foundSymbol;
 			call.scope = number;
@@ -305,12 +309,12 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 				return 0;
 			if (kind == NAME_LINE)
 				return 0;
-			if (function.flags & 8) {
+			if (function.flags & SC_HAS_FRAME) {
 				char isFar = 0;
 
 				if (next < bp)
 					return 0;
-				stack.offset = bp + (function.flags >> 4 << 1);
+				stack.offset = bp + (function.flags >> 4 << 1);	/* the return address */
 				if ((typeNumbered(function.type)->info & CONVENTION) >= FAR_C) {
 					stack.offset += 2;
 					place.segment = readWord(&stack);
@@ -398,7 +402,7 @@ int far pascal functionArguments(address *at, char *to, register int n)
 	return 0;
 }
 
-/* AT is the first instruction of a function that makes itself a frame; *BP will be what BP becomes */
+/* 1 when AT is the first instruction of a function that makes itself a frame. *BP is then what BP is going to be */
 int far pascal beforeFrame(address *at, register unsigned *bp)
 {
 	address place;
@@ -422,6 +426,7 @@ int far pascal beforeFrame(address *at, register unsigned *bp)
 	return 0;
 }
 
+/* the BP of the function that has come to AT, also when it has not made its frame yet */
 unsigned far pascal frameNow(register address *at)
 {
 	unsigned bp;
@@ -445,7 +450,7 @@ int far pascal functionResultValue(register void *to, int type)
 	if (!type)
 		return 0;
 	page = holdPageOrMark();
-	class = lookRecordType(type, &t);
+	class = classAndRecord(type, &t);
 	size = t->size;
 	if (class == TC_INTEGER && !isUnsignedType(type)) {
 		if (size == 1)
@@ -461,7 +466,7 @@ int far pascal functionResultValue(register void *to, int type)
 	if (class != TC_REAL) {
 		if (size == 4)
 			((unsigned *)to)[1] = programDx;
-		else if (class == TC_POINTER && (segment = pointerForSegment(t)) != -1)
+		else if (class == TC_POINTER && (segment = pointerSegment(t)) != SEGMENT_IN_POINTER)
 			((unsigned *)to)[1] = segment;
 		else if (!size || size > 4)
 			known = 0;
@@ -508,7 +513,7 @@ int far pascal argumentType(address *at, int n)
 	return type;
 }
 
-/* how a value of TYPE can be passed for PARAMETER: 0 not, 1 as it is, 2 by its address */
+/* how a value of TYPE can be passed for PARAMETER: FITS_, or 0 when it cannot */
 int far pascal typeMatchesType(int type, int parameter)
 {
 	typeRecord far *given;
@@ -516,21 +521,21 @@ int far pascal typeMatchesType(int type, int parameter)
 	register int size, wantedSize;
 
 	if (parameter) {
-		if (lookRecordType(type, &given) == lookRecordType(parameter, &wanted)) {
+		if (classAndRecord(type, &given) == classAndRecord(parameter, &wanted)) {
 			size = given->size;
 			wantedSize = wanted->size;
 			if (size != wantedSize && (size != 2 || wantedSize != 1) && (size != 1 || wantedSize != 2))
 				return 0;
 		} else {
 			if (wanted->id == TID_NEAR_REF || wanted->id == TID_FAR_REF)
-				return typeMatchesType(type, wanted->to) ? 2 : 0;
+				return typeMatchesType(type, wanted->to) ? FITS_BY_ADDRESS : 0;
 			if ((wanted->id == TID_NEAR || wanted->id == TID_FAR) && isSubroutine(given->id))
 				return typeMatchesType(type, wanted->to);
 			return 0;
 		}
 		if (wanted->id == TID_PSTR)
 			passedByReference = 1;
-		return passedByReference + 1;
+		return passedByReference + FITS_AS_VALUE;
 	}
 	return 0;
 }
@@ -538,17 +543,18 @@ int far pascal typeMatchesType(int type, int parameter)
 #ifndef TDW
 #pragma codeseg VALUES3_TEXT
 #endif
-/* ---- ovr146: the members of structures, unions and classes */
+/* ---- overlay 3: the members of structures, unions and classes */
 
 /* the member after M; I is the number of M */
 #define following(m, i)	(tablesInFile ? memberAt(++i) : (m) + 1)
 
+/* the member with this number */
 member far * far pascal memberAt(register int number)
 {
 	return recordAt(number, T_MEMBERS);
 }
 
-/* is the name with the number NAME, made readable, another one than that in scratch? For forEach() */
+/* not 0 when the name with the number NAME, made readable, is another one than that in scratch. For forEach() */
 int far virtualUnequal(register int name)
 {
 	char text[NAME_SIZE];
@@ -558,7 +564,7 @@ int far virtualUnequal(register int name)
 	return strcmp(text, scratch);
 }
 
-/* go on over the member M: BIT and OFFSET are the place in the structure, SLOT that in the virtual table */
+/* goes on over the member M: BIT and OFFSET are the place in the structure, SLOT that in the virtual table */
 void far pascal skipOverMember(member far *m, unsigned *bit, register unsigned *offset, int *slot)
 {
 	int page, name, size;
@@ -603,11 +609,13 @@ int far pascal membersOfType(typeRecord far *type)
 		return type->to;
 }
 
+/* 0 when the entry with these BITS only says where the next member begins */
 static int near pascal isMember(register int bits)
 {
 	return (bits & ~LAST_MEMBER) != IS_FLAGGED;
 }
 
+/* not 0 when it is the last one of its structure */
 static int near pascal isLast(register unsigned char bits)
 {
 	return bits & LAST_MEMBER;
@@ -671,7 +679,7 @@ int far pascal memberValues(int number, register char *text, char *to, address *
 #ifndef TDW
 #pragma codeseg VALUES4_TEXT
 #endif
-/* ---- ovr147: names for values of types */
+/* ---- overlay 4: names for values of types */
 
 /* the name of VALUE of the enumeration TYPE, with the number behind it, in TO */
 void far pascal enumerationName(register char *to, int value, typeRecord far *type)
@@ -709,14 +717,16 @@ typeRecord far * far plainType(typeRecord far *type)
 #ifndef TDW
 #pragma codeseg
 #endif
-/* ---- ovr144 goes on */
+/* ---- overlay 1 goes on */
+
+/* adds ":" and OFFSET */
 static void near pascal putOffset(register char *to, register unsigned offset)
 {
 	*to++ = ':';
 	hexWord(to, offset);
 }
 
-/* add WHAT to the line TO, with a comma if COMMA; 0 if it did not fit */
+/* adds WHAT to the line TO, with a comma if COMMA; 0 if it did not fit */
 int far pascal appendIfFits(char *to, register char *what, int comma)
 {
 	register int n;
@@ -732,7 +742,7 @@ int far pascal appendIfFits(char *to, register char *what, int comma)
 	return 0;
 }
 
-/* the first five characters at AT could be text */
+/* how many of the first five characters at AT belong to a string, with its 0; 0 when one of them cannot be text */
 int far pascal hasText(register address *at)
 {
 	address place;
@@ -856,7 +866,7 @@ unsigned far pascal elementCount(typeRecord far *t, register unsigned size)
 }
 
 /* N bytes as one hexadecimal number behind PREFIX, the last one first */
-void far pascal hexBytesHere(register char *to, char *prefix, register char *from, int n)
+void far pascal hexBytes(register char *to, char *prefix, register char *from, int n)
 {
 	strcpy(to, prefix);
 	to += strlen(to);
@@ -874,7 +884,8 @@ static int near pascal holdsString(typeRecord far *t, register int type)
 	register int id;
 
 	id = t->id;
-	if ((language == LANGUAGE_C || language == LANGUAGE_ASM || language == LANGUAGE_CPP) && (type == TYPE_CHAR || type == TYPE_UCHAR))
+	if ((language == LANGUAGE_C || language == LANGUAGE_ASM || language == LANGUAGE_CPP)
+	    && (type == TYPE_CHAR || type == TYPE_UCHAR))
 		return 1;
 	if (language == LANGUAGE_PASCAL)
 		if (id == TID_PARRAY && t->to == TYPE_PCHAR) {
@@ -890,19 +901,24 @@ static int near pascal holdsString(typeRecord far *t, register int type)
 char *numberEnds[] = { noText, noText, "h" };
 char segmentLetters[] = { 'd', 'e', 'c', 's', 'd', 'f', 'g' };
 usualRange usualRanges[7] = {
-	{ 4, -128L, 127L },
-	{ 5, -32768L, 32767L },
-	{ 6, 0x80000000L, 2147483647L },
-	{ 8, 0L, 255L },
-	{ 9, 0L, 65535L },
-	{ 12, 0L, 255L },
-	{ 41, 0L, 0L }
+	{ TID_SCHAR, -128L, 127L },
+	{ TID_SINT, -32768L, 32767L },
+	{ TID_SLONG, 0x80000000L, 2147483647L },
+	{ TID_UCHAR, 0L, 255L },
+	{ TID_UINT, 0L, 65535L },
+	{ TID_PCHAR, 0L, 255L },
+	{ TID_TYPEDEF, 0L, 0L }
 };
+/* by TID_ */
 char typeClasses[] = {
-	8, 8, 8, 2, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 1, 1,
-	1, 8, 8, 8, 8, 3, 3, 3, 0, 0, 2, 2, 2, 2, 4, 4,
-	4, 4, 0, 5, 5, 6, 8, 8, 7, 7, 0, 0, 5, 5, 4, 8,
-	8, 1, 2, 3, 3, 3, 7, 7, 8, 8, 8, 8, 8, 8, 3, 3
+/* 00 */	TC_OTHER, TC_OTHER, TC_OTHER, TC_ARRAY, TC_INTEGER, TC_INTEGER, TC_INTEGER, TC_REAL,
+/* 08 */	TC_INTEGER, TC_INTEGER, TC_INTEGER, TC_REAL, TC_CHOICE, TC_REAL, TC_REAL, TC_REAL,
+/* 10 */	TC_REAL, TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_POINTER, TC_POINTER, TC_POINTER,
+/* 18 */	TC_INTEGER, TC_INTEGER, TC_ARRAY, TC_ARRAY, TC_ARRAY, TC_ARRAY, TC_STRUCT, TC_STRUCT,
+/* 20 */	TC_STRUCT, TC_STRUCT, TC_INTEGER, TC_FUNCTION, TC_FUNCTION, TC_SET, TC_OTHER, TC_OTHER,
+/* 28 */	TC_CHOICE, TC_CHOICE, TC_INTEGER, TC_INTEGER, TC_FUNCTION, TC_FUNCTION, TC_STRUCT, TC_OTHER,
+/* 30 */	TC_OTHER, TC_REAL, TC_ARRAY, TC_POINTER, TC_POINTER, TC_POINTER, TC_CHOICE, TC_CHOICE,
+/* 38 */	TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_OTHER, TC_POINTER, TC_POINTER
 };
 
 /* the value of TYPE at AT, in the line TO. BRIEF is for the parts of another value: only one base, no names of symbols */
@@ -1016,9 +1032,10 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 	case TID_SQUAD:
 	case TID_UQUAD:
 		if (id == TID_UQUAD || language != LANGUAGE_PASCAL) {
-			hexBytesHere(to, firstMark, (char *)&v, 8);
+			hexBytes(to, firstMark, (char *)&v, 8);
 			break;
 		}
+		/* fall through */
 	case TID_FLOAT:
 	case TID_REAL48:
 	case TID_DOUBLE:
@@ -1030,11 +1047,11 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 		break;
 	}
 	case TID_TBYTE:
-		hexBytesHere(to, firstMark, (char *)&v, 10);
+		hexBytes(to, firstMark, (char *)&v, 10);
 		break;
 	case TID_FAR386:
 	case TID_PWORD:
-		hexBytesHere(to, firstMark, (char *)&v, 6);
+		hexBytes(to, firstMark, (char *)&v, 6);
 		break;
 	case TID_NEAR:
 	case TID_FAR:
@@ -1044,7 +1061,7 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 		if (id == TID_NEAR) {
 			*to++ = segmentLetters[t.type.info];
 			*to++ = 's';
-			segment = usualRegisterBase(t.type.info);
+			segment = usualSegment(t.type.info);
 		} else {
 			segment = v.at.segment;
 			if (!segment && !offset && language == LANGUAGE_PASCAL) {
@@ -1121,6 +1138,7 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 			strcpy(to, "Inline");
 			break;
 		}
+		/* fall through */
 	case TID_FUNCTION:
 	case TID_LABEL:
 	case TID_PROTOTYPE:
@@ -1170,6 +1188,7 @@ done:
 	switchToPage(page);
 }
 
+/* the value of the symbol S in TO */
 static void near pascal symbolText(symbol far *s, register char *to, register int brief)
 {
 	address at;
@@ -1177,18 +1196,20 @@ static void near pascal symbolText(symbol far *s, register char *to, register in
 	putValue(symbolPlace(s, &at), to, &at, brief, AT_MEMORY);
 }
 
-void far pascal showAllText(int type, register char *to, register address *at, int where)
+/* the value of TYPE at AT in the line TO, with all that putValue() can say about it */
+void far pascal valueText(int type, register char *to, register address *at, int where)
 {
 	putValue(type, to, at, 0, where);
 }
 
-void far pascal showShortLine(int type, register char *to, register address *at, int where)
+/* and BRIEF, as for a part of another value */
+void far pascal shortValueText(int type, register char *to, register address *at, int where)
 {
 	putValue(type, to, at, 1, where);
 }
 
-/* ---- what lineOf() calls for the value */
-void far showTextValue(register int number, register char *to)
+/* ---- what lineOf() calls for the value: of a symbol by its number, or by its place among those of a module */
+void far symbolValueText(register int number, register char *to)
 {
 	symbolText(symbolEntryAt(number), to, 0);
 }
@@ -1211,18 +1232,20 @@ int far pascal scopeOfAddress(register address *at)
 	return 0;
 }
 
-/* 0 when the scope NUMBER is one of S, for findFirst() */
+/* 0 when the scope NUMBER is one of those in the segment S. For findFirst() */
 int far pascal notInSegment(register unsigned number, segmentRecord far *s)
 {
 	return s->scopes > number || s->scopes + s->scopeCount <= number;
 }
 
+/* the segment that the scope is in, or 0 */
 static segmentRecord far * near pascal segmentOfScope(register int number)
 {
 	return findFirst((void *)number, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
 		(comparison)notInSegment);
 }
 
+/* TO becomes the address where the scope begins, or 0:0 */
 void far pascal scopeAddress(register address *to, register int number)
 {
 	segmentRecord far *segment;
@@ -1237,7 +1260,7 @@ void far pascal scopeAddress(register address *to, register int number)
 }
 
 /* the name, address and type of symbol N of MODULE by address, or with MODULE 0 of the Nth global symbol by name */
-char * far pascal symbolAndAddressType(address *to, register int n, int module, register int *type)
+char * far pascal symbolAddressAndType(address *to, register int n, int module, register int *type)
 {
 	char *name;
 
@@ -1253,6 +1276,7 @@ char * far pascal symbolAndAddressType(address *to, register int n, int module, 
 	return name;
 }
 
+/* the innermost scope that holds AT, or 0 */
 int far pascal innerScopeOf(register address *at)
 {
 	segmentRecord far *s;
@@ -1264,6 +1288,7 @@ int far pascal innerScopeOf(register address *at)
 	return 0;
 }
 
+/* the bytes that a value of TYPE has; 0 when the type is not known */
 int far pascal typeSize(register int type)
 {
 	int page;
@@ -1278,7 +1303,9 @@ int far pascal typeSize(register int type)
 }
 
 /* ---- lines of panes, with a name at the left and a value at the right */
-char * far pascal twoColumnsHere(int width, char *left, char *right)
+
+/* LEFT and RIGHT in a line of WIDTH characters. When there is no room for all of LEFT, it is cut and an arrow follows it */
+char * far pascal twoColumns(int width, char *left, char *right)
 {
 	static char line[LONGEST_TEXT];
 	char fill = ' ';
@@ -1309,18 +1336,19 @@ char * far pascal twoColumnsHere(int width, char *left, char *right)
 	return line;
 }
 
+/* the same for a line of the pane W */
 char * far pascal paneText(window *w, register char *left, register char *right)
 {
-	return twoColumnsHere(insideWidth(w), left, right);
+	return twoColumns(insideWidth(w), left, right);
 }
 
 #ifndef TDW
 #pragma codeseg VALUES5_TEXT
 #endif
-/* ---- ovr148: the lines of an Inspector window: the elements of an array, the members of a structure, what a pointer leads to.
+/* ---- overlay 5: the lines of an Inspector window: the elements of an array, the members of a structure, what a pointer leads to.
    Parts are numbered from 2 on, and part 1 is the value itself */
 
-/* ask for the first element and how many, with LOW as the proposal; the answer goes to rangeStart and rangeCount */
+/* asks for the first element and how many, with LOW as the proposal; the answer goes to rangeStart and rangeCount */
 static int near pascal askFrom(int low, register int indexType)
 {
 	char answered = 0;
@@ -1334,7 +1362,7 @@ static int near pascal askFrom(int low, register int indexType)
 	sprintf(text + strlen(text), ", %d", usualLength);
 	if ((answer = askLine(&headings[ENTER_RANGE], text)) != 0) {
 		answered = twoNumbers(answer, &rangeStart, &rangeCount);
-		clamp(&rangeCount, 0, 0x7FFF);
+		clamp(&rangeCount, 0, MOST_PARTS);
 		rangeStart -= low;
 		dispose(answer);
 	}
@@ -1353,7 +1381,7 @@ int far pascal askElements(register int type)
 	register int class;
 
 	type = partOf(&at, type, 1, 0, &where, 0);
-	class = lookRecordType(type, &t);
+	class = classAndRecord(type, &t);
 	if (class == TC_ARRAY || class == TC_POINTER) {
 		indexType = TYPE_INT;
 		if (t->id == TID_PARRAY) {
@@ -1372,7 +1400,7 @@ int far pascal askElements(register int type)
 #ifndef TDW
 #pragma codeseg VALUES6_TEXT
 #endif
-/* ---- ovr149: a type as text, in the language of the current module */
+/* ---- overlay 6: a type as text, in the language of the current module */
 
 /* ---- the text grows from the inside out: joinTexts() puts more before and behind it. It lies in a local array of
    typeText(), with the space where it is put together behind it */
@@ -1404,7 +1432,7 @@ static void near pascal nameOfType(register char *to, typeRecord far *t)
 		nameText(t->name, to);
 	else {
 		r = usualRanges;
-		for (r = usualRanges; r < usualRanges + 7; r++)
+		for (r = usualRanges; r < usualRanges + COUNT(usualRanges); r++)
 			if (r->id == id) {
 				if (id == TID_TYPEDEF && t->to || r->low != RANGE(t)->low || r->high != RANGE(t)->high) {
 					scalarTypeText(to, id == TID_TYPEDEF ? LOW(t) : RANGE(t)->low, t);
@@ -1444,7 +1472,7 @@ static int near pascal isLastType(register int class, register int id)
 		|| class == TC_OTHER && id != TID_FILE || id == TID_PSTR;
 }
 
-/* make joinResult out of the texts given, of which it can be one. A 0 ends them */
+/* makes joinResult out of the texts given, of which it can be one. A 0 ends them */
 static void near joinTexts(char *text, ...)
 {
 	int room = LONGEST_TYPE - typeLength - 1;
@@ -1467,10 +1495,9 @@ static void near joinTexts(char *text, ...)
 #ifndef TDW
 #pragma codeseg
 #endif
-/* ---- ovr144 goes on */
-/* ---- pointers */
+/* ---- overlay 1 goes on: pointers */
 
-/* go through the pointer *TYPE at AT, unless its elements from FIRST on are wanted: AT, *TYPE and *WHERE become those
+/* goes through the pointer *TYPE at AT, unless its elements from FIRST on are wanted: AT, *TYPE and *WHERE become those
    of what it points to, and TO gets the value behind it. For a string of Pascal only the last. Gives back the type of
    which the parts are to be shown */
 typeRecord far * far pascal followToPointer(address *at, register int *type, unsigned first, register char *to, char *where)
@@ -1483,12 +1510,12 @@ typeRecord far * far pascal followToPointer(address *at, register int *type, uns
 	int isValue;			/* not a reference */
 	char text[LONGEST_TEXT];
 
-	if (lookRecordType(*type, &t) == TC_POINTER && t && (id = t->id) != TID_TO_MEMBER) {
+	if (classAndRecord(*type, &t) == TC_POINTER && t && (id = t->id) != TID_TO_MEMBER) {
 		page = holdPageOrMark();
 		isValue = id != TID_TO_MEMBER && id != TID_NEAR_REF && id != TID_FAR_REF;
 		*type = partOf(at, *type, 2, text, where, 0);
 		*where = AT_MEMORY;
-		if ((class = lookRecordType(*type, &next)) == TC_STRUCT && first <= 1) {
+		if ((class = classAndRecord(*type, &next)) == TC_STRUCT && first <= 1) {
 			if (tablesInFile)
 				forgetMark(page);
 			t = next;
@@ -1501,23 +1528,23 @@ typeRecord far * far pascal followToPointer(address *at, register int *type, uns
 		}
 	} else if (to && t && id == TID_PSTR) {
 		strcat(to, blankText);
-		showAllText(*type, text, at, *where);
+		valueText(*type, text, at, *where);
 		strncat(to, text, LONGEST_TEXT - strlen(to) - 1);
 	}
 	return t;
 }
 
-/* where a near pointer with INFO points to */
-unsigned far pascal usualRegisterBase(register char info)
+/* the segment that a near pointer with INFO points into */
+unsigned far pascal usualSegment(register char info)
 {
 	switch (info) {
 	case 1:
 		return programEs;
 	case 2:
-		return programAt.segment;
+		return programAt.segment;	/* CS */
 	case 3:
 		return programStack;
-	default:
+	default:				/* also 5 and 6, for which segmentLetters[] has fs and gs */
 		return programDs;
 	}
 }
@@ -1531,7 +1558,7 @@ void far pascal getPointer(typeRecord far *t, register address *at, int where)
 	id = t->id;
 	readMemoryOrRegisters(&offset, at, where, 2);
 	if (id == TID_NEAR || id == TID_NEAR_REF)
-		at->segment = usualRegisterBase(t->info);
+		at->segment = usualSegment(t->info);
 	else if (t->id == TID_SEG) {
 		at->segment = offset;
 		offset = 0;
@@ -1543,11 +1570,11 @@ void far pascal getPointer(typeRecord far *t, register address *at, int where)
 	at->offset = offset;
 }
 
-/* the pointers to data that the module of AT uses: 0 near, 1 far, 2 huge */
+/* the pointers to data that the module of AT uses: DATA_ */
 int far pascal modelDataKind(address *at)
 {
 	moduleRecord far *m;
-	register int kind = 1;
+	register int kind = DATA_FAR;
 	register int page;
 
 	page = holdPageOrMark();
@@ -1556,10 +1583,10 @@ int far pascal modelDataKind(address *at)
 		case 0:			/* tiny, small and medium */
 		case 1:
 		case 2:
-			kind = 0;
+			kind = DATA_NEAR;
 			break;
 		case 5:			/* huge */
-			kind = 2;
+			kind = DATA_HUGE;
 		}
 	switchToPage(page);
 	return kind;
@@ -1577,31 +1604,34 @@ static char * near pascal lineOf(window *w, char * (far *name)(), void (far *put
 	return paneText(w, name(n, module), text);
 }
 
+/* the Nth global symbol, by name */
 char * far pascal lineForGlobalSymbol(register int n, register window *w)
 {
-	return lineOf(w, fullNameOfNumber, showTextValue, *(int far *)recordAt(n, T_GLOBALS_BY_NAME), 0);
+	return lineOf(w, fullNameOfNumber, symbolValueText, *(int far *)recordAt(n, T_GLOBALS_BY_NAME), 0);
 }
 
-char * far pascal lineOfModuleName(int n, register int module, register window *w)
+/* symbol N of MODULE */
+char * far pascal lineForModuleSymbol(int n, register int module, register window *w)
 {
 	return lineOf(w, nameInModule, moduleSymbolValue, n, module);
 }
 
-/* symbol N of all units */
-char * far pascal unitVariableColumns(int n, register window *w)
+/* symbol N of all units, with the name of its unit */
+char * far pascal lineForUnitSymbol(int n, register window *w)
 {
 	char text[LONGEST_TEXT];
 	char name[LONGEST_TEXT];
 	register int number;
 
 	number = symbolNumberInUnit(0, (unsigned *)&n);
-	showTextValue(number, text);
+	symbolValueText(number, text);
 	strcpy(name, moduleNameAt(n));
 	strcat(name, dotText);
 	strncat(name, fullNameOfNumber(number), LONGEST_TEXT - strlen(name) - 1);
 	return paneText(w, name, text);
 }
 
+/* entry N of a list with names and values */
 char * far pascal lineForVariableEntry(window *w, int n, register pairs *l)
 {
 	address at;
@@ -1610,15 +1640,17 @@ char * far pascal lineForVariableEntry(window *w, int n, register pairs *l)
 
 	v = secondOf(l, n);
 	at = v->at;
-	showAllText(v->type, text, &at, v->where);
+	valueText(v->type, text, &at, v->where);
 	return paneText(w, firstOfPair(l, n), text);
 }
 
+/* 0 when the ITEM of a list has this NAME. For visitPairs() */
 int far compareName(register pair *item, register char *name)
 {
 	return strcmp(item->first, name);
 }
 
+/* AT becomes the far pointer that is there in the program's memory */
 void far pascal followFarPointer(register address *at)
 {
 	address place;
@@ -1629,7 +1661,7 @@ void far pascal followFarPointer(register address *at)
 	at->segment = readWord(&place);
 }
 
-/* fill L with the variables that the function to which SCOPE belongs can see, the innermost first. BP is that of
+/* fills L with the variables that the function to which scope NUMBER belongs can see, the innermost first. BP is that of
    its call, or 0 for the latest one. What was in a register is only known for the function where the program stands */
 void far pascal localsOfFunction(pairs *l, int number, register unsigned bp)
 {
@@ -1696,7 +1728,7 @@ void far pascal localsOfFunction(pairs *l, int number, register unsigned bp)
 			address stack;
 
 			s = symbolEntryAt(block.function);
-			if ((s->flags & 8) == 0)
+			if ((s->flags & SC_HAS_FRAME) == 0)
 				return;
 			stack.segment = programStack;
 			stack.offset = bp;
@@ -1716,25 +1748,26 @@ int far pascal findTarget(int type, register address *at, int where)
 	t = typeNumbered(type);
 	if (!t)
 		return 0;
-		switch (t->id) {
-		case TID_NEAR:
-		case TID_FAR:
-		case TID_SEG:
-		case TID_NEAR_REF:
-		case TID_FAR_REF:
-			if (at)
-				getPointer(t, at, where);
-			return t->to;
-		case TID_ARRAY:
-			return t->to;
-		case TID_PARRAY:
-			return t->to;
-		case TID_PSTR:
-			return TYPE_PCHAR;
-		}
+	switch (t->id) {
+	case TID_NEAR:
+	case TID_FAR:
+	case TID_SEG:
+	case TID_NEAR_REF:
+	case TID_FAR_REF:
+		if (at)
+			getPointer(t, at, where);
+		return t->to;
+	case TID_ARRAY:
+		return t->to;
+	case TID_PARRAY:
+		return t->to;
+	case TID_PSTR:
+		return TYPE_PCHAR;
+	}
 	return 0;
 }
 
+/* the info in the record of TYPE */
 static int near pascal infoOf(register int type)
 {
 	return typeNumbered(type)->info;
@@ -1771,6 +1804,7 @@ int far pascal checkTopBit(register int type)
 	return infoOf(type) & 0x80;
 }
 
+/* 1 when functions of TYPE are called in Pascal's way */
 int far pascal isPascalType(register int type)
 {
 	char convention;
@@ -1779,25 +1813,28 @@ int far pascal isPascalType(register int type)
 	return convention == NEAR_PASCAL || convention == FAR_PASCAL;
 }
 
-int far pointerForSegment(typeRecord far *t)
+/* the segment that the pointer or reference T points into, SEGMENT_IN_POINTER, or 0 for other types */
+int far pointerSegment(typeRecord far *t)
 {
 	if (t->id == TID_FAR || t->id == TID_FAR_REF)
-		return -1;
+		return SEGMENT_IN_POINTER;
 	if (t->id == TID_NEAR || t->id == TID_NEAR_REF)
-		return usualRegisterBase(t->info);
+		return usualSegment(t->info);
 	if (t->id == TID_SEG)
-		return -1;
+		return SEGMENT_IN_POINTER;
 	return 0;
 }
 
+/* the same for the number of a type */
 int far pascal pointerSegmentOfType(register int type)
 {
 	if (!type || type == UNKNOWN_TYPE)
 		return 0;
-	return pointerForSegment(typeNumbered(type));
+	return pointerSegment(typeNumbered(type));
 }
 
-int far pascal lookRecordType(register int type, register typeRecord far **t)
+/* the TC_ of TYPE; *T gets its record */
+int far pascal classAndRecord(register int type, register typeRecord far **t)
 {
 	*t = typeNumbered(type);
 	if (type && type != UNKNOWN_TYPE)
@@ -1805,22 +1842,24 @@ int far pascal lookRecordType(register int type, register typeRecord far **t)
 	return TC_NONE;
 }
 
-int far pascal getClassKind(register int type)
+/* only the TC_ */
+int far pascal classOfType(register int type)
 {
 	typeRecord far *t;
 
-	return lookRecordType(type, &t);
+	return classAndRecord(type, &t);
 }
 
-/* TYPE is a class; *CLASS gets its TC_ */
-int far pascal checkClass(register int type, register int *class)
+/* 1 when TYPE is a class of C++ or an object of Pascal; *CLASS gets its TC_ */
+int far pascal isClassType(register int type, register int *class)
 {
 	typeRecord far *t;
 
-	*class = lookRecordType(type, &t);
+	*class = classAndRecord(type, &t);
 	return t && t->id == TID_CLASS;
 }
 
+/* 1 when TYPE is a reference of C++ */
 int far pascal isReference(register int type)
 {
 	register int id;
@@ -1829,7 +1868,8 @@ int far pascal isReference(register int type)
 	return id == TID_NEAR_REF || id == TID_FAR_REF;
 }
 
-int far pascal isOrdinaryKindPointer(register int type)
+/* 1 when TYPE is a near or far pointer, but not for _seg pointers and references */
+int far pascal isPointerType(register int type)
 {
 	register int id;
 
@@ -1840,10 +1880,11 @@ int far pascal isOrdinaryKindPointer(register int type)
 #ifndef TDW
 #pragma codeseg VALUES3_TEXT
 #endif
-/* ---- ovr146 goes on */
+/* ---- overlay 3 goes on */
+
 /* the name of the Nth of the members from NUMBER on that isAccepted() takes, into TO, with the width of a bit field.
    0, or how many are missing when there are fewer */
-int far pascal putNthNameFrom(int number, char *to, register int n, int which)
+int far pascal putNthMemberName(int number, char *to, register int n, int which)
 {
 	member far *m;
 	register int bits;
@@ -1870,12 +1911,14 @@ int far pascal putNthNameFrom(int number, char *to, register int n, int which)
 	return 0;
 }
 
-int far pascal putNameOfType(typeRecord far *type, register char *to, register int n)
+/* the same for the members of the structure TYPE, all of them */
+int far pascal putNameOfMember(typeRecord far *type, register char *to, register int n)
 {
-	return putNthNameFrom(membersOfType(type), to, n, 0);
+	return putNthMemberName(membersOfType(type), to, n, ANY_MEMBER);
 }
 
-int far pascal countAllWantedInList(register int number, int which)
+/* how many of the members from NUMBER on isAccepted() takes */
+int far pascal countMembersFrom(register int number, int which)
 {
 	int bits;
 	member far *m;
@@ -1909,7 +1952,7 @@ void far pascal virtualSlotOf(register int *slot, register int bits, int type)
 
 /* the type of the Nth of the members from NUMBER on that isAccepted() takes, or 0; N is counted down. OFFSET, SLOT and BIT
    say where it is, and WIDTH how wide a bit field is */
-int far pascal locateNthInStructure(register int number, register int *n, unsigned *offset, int *slot,
+int far pascal nthMember(register int number, register int *n, unsigned *offset, int *slot,
 	unsigned *bit, int *width, int which)
 {
 	int bits;
@@ -1950,8 +1993,8 @@ void far pascal bitFieldMask(register int width, int shift, register unsigned *m
 	*mask = bits;
 }
 
-/* look for NAME, in the way of searchKind, among the members from NUMBER on of a type of the kind KIND. The type of the
-   member found, or 0; 1 when some were added to matches. AT is moved on to the member, MASK gets the mask of a bit
+/* looks for NAME, in the way of searchKind, among the members from NUMBER on of a type of the kind KIND. The type of the
+   member found, or 0; 1 when some were added to matchingNames. AT is moved on to the member, MASK gets the mask of a bit
    field, and BITS those of a function or static member */
 int far pascal lookAmong(register int number, char *name, unsigned *at, int *slot, unsigned *mask, char *bits,
 	char kind)
@@ -1991,8 +2034,8 @@ int far pascal lookAmong(register int number, char *name, unsigned *at, int *slo
 					if (!(its & IS_FLAGGED) && (its = its & WIDTH_MASK) != 0)
 						bitFieldMask(its, bit, mask);
 					foundMember = number;
-					if (bits && (has(its, MB_FUNCTION) || has(its,
-							MB_STATIC_FUNCTION) || has(its, MB_STATIC))) {
+					if (bits && (has(its, MB_FUNCTION) || has(its, MB_STATIC_FUNCTION)
+							|| has(its, MB_STATIC))) {
 						*bits = its;
 						found = typeOfMember(m);
 					} else
@@ -2017,7 +2060,7 @@ int far pascal lookAmong(register int number, char *name, unsigned *at, int *slo
 }
 
 /* the same for a structure, union or class TYPE */
-int far pascal matchMemberByNameInStructure(int type, char *name, register unsigned *offset, unsigned *mask,
+int far pascal findMemberByName(int type, char *name, register unsigned *offset, unsigned *mask,
 	register char *bits)
 {
 	typeRecord far *t;
@@ -2036,10 +2079,12 @@ int far pascal matchMemberByNameInStructure(int type, char *name, register unsig
 #ifndef TDW
 #pragma codeseg VALUES5_TEXT
 #endif
-/* ---- ovr148 goes on */
-/* line N for the value of TYPE at AT: the name of the part at the left, its value at the right.
+/* ---- overlay 5 goes on */
+
+/* line N in the window W for the value of TYPE at AT: the name of the part at the left, its value at the right.
    FROM is the first element shown. With a MASK it is a bit field */
-char * far pascal partLine(window *w, int type, address *at, register int from, unsigned first, register int n, char where, unsigned mask)
+char * far pascal partLine(window *w, int type, address *at, register int from, unsigned first, register int n, char where,
+	unsigned mask)
 {
 	address place;
 	unsigned char id;
@@ -2056,10 +2101,10 @@ char * far pascal partLine(window *w, int type, address *at, register int from, 
 	partOf(&place, type, 1, text + 1, &where, 0);
 	t = followToPointer(&place, &partType, first, text, &where);
 	if (n == 1)
-		return twoColumnsHere(80, text, noText);
+		return twoColumns(LONGEST_TEXT - 1, text, noText);
 	id = type ? t->id : TID_NONE;
 	if (isElementaryValue(id))
-		typeText(partType, left, 0, 80);
+		typeText(partType, left, 0, LONGEST_TEXT - 1);
 	else {
 		base = 2;
 		switch (id) {
@@ -2070,7 +2115,7 @@ char * far pascal partLine(window *w, int type, address *at, register int from, 
 		case TID_UNION:
 		case TID_BIG_STRUCT:
 		case TID_BIG_UNION:
-			putNameOfType(t, left, n - 1);
+			putNameOfMember(t, left, n - 1);
 			break;
 		case TID_PARRAY:
 			type = t->to;
@@ -2081,7 +2126,8 @@ char * far pascal partLine(window *w, int type, address *at, register int from, 
 		case TID_FAR:
 		case TID_SEG:
 			if (language == LANGUAGE_PASCAL && !(t->info & TO_CHARACTERS))
-				base = 1;
+				base = 1;		/* what a pointer of Pascal points to counts from 1 on */
+			/* fall through */
 		case TID_PSTR:
 		case TID_ARRAY:
 			sprintf(left, "[%d]", from + n - base);
@@ -2094,7 +2140,7 @@ char * far pascal partLine(window *w, int type, address *at, register int from, 
 					else
 						partType = TYPE_PCHAR;
 				place.offset += typeSize(partType) * (from + n - 2);
-				showAllText(partType, text, &place, where);
+				valueText(partType, text, &place, where);
 				return paneText(w, left, text);
 			}
 			break;
@@ -2112,7 +2158,7 @@ char * far pascal partLine(window *w, int type, address *at, register int from, 
 			break;
 		case TID_NEAR_REF:
 		case TID_FAR_REF:
-			typeText(t->to, left, 0, 80);
+			typeText(t->to, left, 0, LONGEST_TEXT - 1);
 			break;
 		default:
 			return "*** UNKNOWN ***";
@@ -2128,7 +2174,7 @@ char * far pascal partLine(window *w, int type, address *at, register int from, 
 	return paneText(w, left, text);
 }
 
-/* how many lines there are for the value of TYPE at AT, at most 7FFFh */
+/* how many lines there are for the value of TYPE at AT, at most MOST_PARTS */
 unsigned far pascal numberOfParts(int type, address *at, int inBytes, register unsigned first, char where)
 {
 	address place;
@@ -2154,7 +2200,7 @@ unsigned far pascal numberOfParts(int type, address *at, int inBytes, register u
 	case TID_UNION:
 	case TID_BIG_STRUCT:
 	case TID_BIG_UNION:
-		n += countAllWantedInList(membersOfType(t), ANY_MEMBER);
+		n += countMembersFrom(membersOfType(t), ANY_MEMBER);
 		break;
 	case TID_FUNCTION:
 	case TID_PROTOTYPE:
@@ -2180,7 +2226,7 @@ unsigned far pascal numberOfParts(int type, address *at, int inBytes, register u
 			char c;
 
 			if ((partType == TYPE_CHAR || partType == TYPE_UCHAR || partType == TYPE_PCHAR) && hasText(&place))
-				while (((c = readByte(&place)) >= ' ' || strchr(specialCharacters, c)) && c && first < 0x7FFF) {
+				while (((c = readByte(&place)) >= ' ' || strchr(specialCharacters, c)) && c && first < MOST_PARTS) {
 					first++;
 					place.offset++;
 				}
@@ -2193,8 +2239,8 @@ unsigned far pascal numberOfParts(int type, address *at, int inBytes, register u
 	default:
 		n++;
 	}
-	if (n > 0x7FFF)
-		return 0x7FFF;
+	if (n > MOST_PARTS)
+		return MOST_PARTS;
 	return n;
 }
 
@@ -2219,65 +2265,65 @@ int far pascal partOf(register address *at, int type, int n, char *to, char *whe
 				sprintf(to, "%.4X:%.4X", at->segment, at->offset);
 		}
 	} else {
-	typeRecord far *t;
-	int id;
-	unsigned offset;
-	int slot;
-	unsigned shift;
-	int width;
-	typeBuffer copy;
+		typeRecord far *t;
+		int id;
+		unsigned offset;
+		int slot;
+		unsigned shift;
+		int width;
+		typeBuffer copy;
 
-	if ((t = typeNumbered(partType)) == 0)
-		return partType;
-	copy = *(typeBuffer far *)t;
-	id = copy.type.id;
-	if (!isElementaryValue(id) && id != TID_SET && id != TID_TEXT_FILE && id != TID_FILE && id != TID_TO_MEMBER)
-		switch (id) {
-		case TID_PSTR:
-			at->offset += n - 2;
-			partType = TYPE_PCHAR;
-			break;
-		case TID_NEAR:
-		case TID_FAR:
-		case TID_SEG:
-		case TID_NEAR_REF:
-		case TID_FAR_REF:
-			getPointer(&copy.type, at, *where);
-			partType = copy.type.to;
-			at->offset += (n - 2) * typeSize(partType);
-			place.offset = (unsigned)at;
-			place.segment = _DS;
-			showAllText(type, to, &place, AT_CONSTANT);
+		if ((t = typeNumbered(partType)) == 0)
 			return partType;
-		case TID_STRUCT:
-		case TID_UNION:
-		case TID_BIG_STRUCT:
-		case TID_BIG_UNION:
-		case TID_CLASS:
-			shift = 0;
-			n--;
-			partType = locateNthInStructure(membersOfType(&copy.type), &n, &offset, &slot, &shift, &width, ANY_MEMBER);
-			if (id == TID_STRUCT || id == TID_BIG_STRUCT)
-				at->offset += offset;
-			else
+		copy = *(typeBuffer far *)t;
+		id = copy.type.id;
+		if (!isElementaryValue(id) && id != TID_SET && id != TID_TEXT_FILE && id != TID_FILE && id != TID_TO_MEMBER)
+			switch (id) {
+			case TID_PSTR:
+				at->offset += n - 2;
+				partType = TYPE_PCHAR;
+				break;
+			case TID_NEAR:
+			case TID_FAR:
+			case TID_SEG:
+			case TID_NEAR_REF:
+			case TID_FAR_REF:
+				getPointer(&copy.type, at, *where);
+				partType = copy.type.to;
+				at->offset += (n - 2) * typeSize(partType);
+				place.offset = (unsigned)at;
+				place.segment = _DS;
+				valueText(type, to, &place, AT_CONSTANT);
+				return partType;
+			case TID_STRUCT:
+			case TID_UNION:
+			case TID_BIG_STRUCT:
+			case TID_BIG_UNION:
+			case TID_CLASS:
 				shift = 0;
-			if (width) {
-				*where = AT_BITS;
-				if (mask)
-					bitFieldMask(width, shift, mask);
-				if (to)
-					sprintf(to, "%d", readBitField(width, shift, at, partType));
+				n--;
+				partType = nthMember(membersOfType(&copy.type), &n, &offset, &slot, &shift, &width, ANY_MEMBER);
+				if (id == TID_STRUCT || id == TID_BIG_STRUCT)
+					at->offset += offset;
+				else
+					shift = 0;
+				if (width) {
+					*where = AT_BITS;
+					if (mask)
+						bitFieldMask(width, shift, mask);
+					if (to)
+						sprintf(to, "%d", readBitField(width, shift, at, partType));
+					return partType;
+				}
+				break;
+			case TID_ARRAY:
+			case TID_PARRAY:
+				at->offset += typeSize(partType = copy.type.to) * (n - 2);
+				break;
+			default:
 				return partType;
 			}
-			break;
-		case TID_ARRAY:
-		case TID_PARRAY:
-			at->offset += typeSize(partType = copy.type.to) * (n - 2);
-			break;
-		default:
-			return partType;
-		}
-	showAllText(partType, to, at, *where);
+		valueText(partType, to, at, *where);
 	}
 	return partType;
 }
@@ -2285,7 +2331,8 @@ int far pascal partOf(register address *at, int type, int n, char *to, char *whe
 #ifndef TDW
 #pragma codeseg VALUES6_TEXT
 #endif
-/* ---- ovr149 goes on */
+/* ---- overlay 6 goes on */
+
 /* the declaration of NAME (or 0) with TYPE, in TO: at most SIZE characters */
 void far pascal typeText(int type, register char *to, char *name, register int size)
 {
@@ -2315,7 +2362,7 @@ void far pascal typeText(int type, register char *to, char *name, register int s
 		while (type && end < types + DEEPEST_TYPE) {
 			int class;
 
-			class = lookRecordType(type, &t);
+			class = classAndRecord(type, &t);
 			id = t->id;
 			if (t->name && class != TC_STRUCT && (class != TC_CHOICE || language == LANGUAGE_PASCAL)) {
 				nameText(t->name, to);
@@ -2393,6 +2440,7 @@ void far pascal typeText(int type, register char *to, char *name, register int s
 						joinTexts("pascal ", joinResult, 0);
 						if (convention == NEAR_PASCAL)
 							break;
+						/* fall through */
 					case FAR_C:
 						joinTexts("far ", joinResult, 0);
 						break;
@@ -2504,7 +2552,7 @@ void far pascal typeText(int type, register char *to, char *name, register int s
 		*to = 0;
 	}
 	strncat(to, joinResult, size);
-	/* bug: with an empty text this looks at the character before TO */
+	/* bug (read, not run): with an empty text this looks at the character before TO */
 	if (to[(size = strlen(to)) - 1] == ' ')
 		*(to + size - 1) = 0;
 	joinResult = savedLine;

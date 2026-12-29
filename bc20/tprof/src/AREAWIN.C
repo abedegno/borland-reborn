@@ -2,8 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* AREAWIN.C: the Areas window, the changes of areas that the user asks for, and the files that keep them.
 
-   This one source fills four overlays: the commands of the window (ovr075), its pane (ovr076), the changes (ovr077) and the files
-   .tfa (ovr078).
+   This one source fills four overlays: the commands of the window, its pane, the changes, and the files .tfa.
 
    The profiler does not only change the areas: it keeps a list of what the user has asked for, areasRequests. When a program is
    loaded again its addresses can be others, so the areas are thrown away and all changes are carried out once more. The same
@@ -39,19 +38,20 @@
 #include "VALUETXT.H"
 
 /* numbers in errors[] and headings[] */
-#define NO_SUCH_ROUTINE		1
-#define ENTER_ROUTINE		0
+#define NOT_A_ROUTINE		1	/* "Symbol not a routine name" */
+#define ENTER_ROUTINE		0	/* "Enter routine name to add" */
 
 /* what the window keeps */
 typedef struct {
 	listPane *lines;
-	int sorting;			/* also the number of the item in sortMenu */
+	int sorting;			/* BY_, also the number of the item in sortMenu */
+} areasData;
 #define BY_NAME		0
 #define BY_ADDRESS	1
-} areasData;
 #define DATA(w)		((areasData *)(w)->data)
 
 #define LINE_WIDTH	81
+#define FEW		100		/* chooseFirstAreas(): with fewer lines or routines all of them become areas */
 
 list *areaHistory;			/* of what was typed in askARoutine() */
 char areasTooMany;
@@ -60,7 +60,8 @@ list *areasRequests;
 char menuAdds;
 char newValue;
 char newOption;
-char savedOptions[sizeof(countedKinds)];	/* wantedKinds, from a file. match: at an odd address, where the compiler puts no structure */
+char savedOptions[sizeof(countedKinds)];	/* wantedKinds, from a file. match: at an odd address, where the compiler puts
+					   no structure */
 
 extern menuItem sortItems[], whatItems[], areaItems[];
 menu sortMenu = { sortItems, currentSort, 0, 0, ML_LOCAL, 0 };
@@ -70,6 +71,8 @@ menuItem sortItems[] = {
 	{ 0 }
 };
 /* runAreasMenu() and removeAreaMenu() fill in the texts and the letter that are missing */
+#define ITEM_ALL	0
+#define ITEM_ROUTINE	2
 menu whatMenu = { whatItems, 0, 0, 0, ML_FIRST, 0 };
 menuItem whatItems[] = {
 	{ 0, 'A', doAll, 0, 0, 134, 0, 0, MI_CLOSES, HT_AREAS_ALL },
@@ -91,7 +94,7 @@ char *actionTexts[] = { normalText, stopText, enableText, disableText };
 
 #pragma codeseg AREAPANE_TEXT
 
-/* ---- the pane (ovr076) */
+/* ---- the pane */
 
 void far showAreas(register window *w, int what)
 {
@@ -175,10 +178,12 @@ char * far describeAreaLine(register int n, register void *data)
 
 #pragma codeseg AREASET_TEXT
 
-/* ---- the changes and the window (ovr077) */
+/* ---- the changes and the window */
 
 place leastAreasWindow = { 40, 7 }, areasWindowSize = { 60, 8 };
-windowType areasWindowType = { &leastAreasWindow, 3, WB_SINGLE, arrangeAreasWindow, disposeAreaList, W_AREAS, sizeof(areasData), 137 };
+#define AREAS_HELP	137		/* topic in the help file */
+windowType areasWindowType = { &leastAreasWindow, 3, WB_SINGLE, arrangeAreasWindow, disposeAreaList, W_AREAS, sizeof(areasData),
+	AREAS_HELP };
 
 int far applyOne(register areaChange *c)
 {
@@ -226,8 +231,8 @@ void far pascal carryOutChanges(register int all)
 void far renewAreaWindow(register window *w)
 {
 	if (w == frontWindow && !menusOpen && !dialogDepth) {
-		showAreas(w, 0);
-		showAreas(w, 1);
+		showAreas(w, PS_DRAW);
+		showAreas(w, PS_ENTER);
 	} else {
 		changeOfKind(w, W_AREAS);
 		if (!dialogDepth)
@@ -321,7 +326,8 @@ void far pascal addAreasOfModules(int what)
 	}
 }
 
-/* bug: placeByName() counts from 0, but areaNumber() from 1: by address the line below the area is selected */
+/* bug (read, not run): placeByName() counts from 0, but areaNumber() from 1: in the order of addresses the line below the
+   area is selected */
 void far pascal selectArea(register window *w, area far *a)
 {
 	int n;
@@ -467,8 +473,8 @@ int far useAreaLimit(int most)
 	return done;
 }
 
-/* before newOption of the area is set to another value: when it is not 0 now, the change that made it so is taken out of the
-   list. The answer is that of cancelChangeOfArea() */
+/* before newOption of the area is set to another value: when it is not the usual one now, the change that
+   made it so is taken out of the list. The answer is that of cancelChangeOfArea() */
 static int near pascal cancelOldOption(area far *a)
 {
 	address at;
@@ -482,10 +488,10 @@ static int near pascal cancelOldOption(area far *a)
 	place = 0;
 	switch (newOption) {
 	case OPTION_TIMING:
-		isSet = (newValue = a->options.timing) != 0;
+		isSet = (newValue = a->options.timing) != TIMING_SEPARATE;
 		break;
 	case OPTION_ACTION:
-		isSet = (newValue = a->options.action) != 0;
+		isSet = (newValue = a->options.action) != ACTION_NORMAL;
 		break;
 	}
 	if (isSet)
@@ -494,13 +500,14 @@ static int near pascal cancelOldOption(area far *a)
 	return place;
 }
 
+/* newOption of the area A is set to newValue. What the callers give for ALL is not used */
 void far pascal setNewOption(area far *a, register int all)
 {
 	address at;
 
 	at = a->at;
 	redraw = 1;
-	all = setArea(&at, -1, SA_ALWAYS);	/* what the caller gives is not used */
+	all = setArea(&at, -1, SA_ALWAYS);
 	doTheChanges(all);
 	if (!dialogDepth)
 		updateScreen(0);
@@ -512,6 +519,7 @@ void far pascal areaNormalAction(area far *a)
 	setNewOption(a, cancelOldOption(a));
 }
 
+/* this and the next ones are the commands: the action that the area has already goes back to the normal one */
 void far pascal toggleStops(area far *a)
 {
 	register int place;
@@ -614,7 +622,7 @@ void far startChanges(void)
 
 #pragma codeseg
 
-/* ---- the commands (ovr075) */
+/* ---- the commands */
 
 char *orderNames[] = { "Name", "Address" };
 
@@ -705,10 +713,10 @@ int far setNormal(void)
 	return 1;
 }
 
-/* bug: the last area is not printed */
+/* bug (seen by running): the last area is not printed */
 void far pascal printAreaList(window *w)
 {
-	char line[258];
+	char line[PRINTED_LINE];
 	register areasData *d;
 	register int n;
 
@@ -717,7 +725,7 @@ void far pascal printAreaList(window *w)
 		printLine("Areas sorted by %s:", d->sorting ? "address" : "name");
 		printLine("");
 		sprintf(line, "Name%*c", nameWidth - 4, ' ');
-		strncat(line, "   Start  Length  Clock    Action  Callers", 256 - nameWidth - 5);
+		strncat(line, "   Start  Length  Clock    Action  Callers", PRINTED_LINE - 2 - nameWidth - 5);
 		printLine(line);
 		printLine("");
 		for (n = 1; n < areaTotal; n++)
@@ -786,7 +794,7 @@ int far useAModule(void)
 	else if ((module = pickFromList(&headings[PICK_MODULE], (lineText)moduleNameNumber, 0, (lineCounter)sourceModules, 0, 0, 1)) != 0
 	&& (module = sourceModule(module)) != 0) {
 		all = 0;
-		if (menuAdds == 0)
+		if (menuAdds == CH_REMOVE)
 			all = dropRequestsForModule(module);
 		requestAreasChange(moduleNameAt(module), 0, AREAS_MODULE, menuAdds);
 		doTheChanges(all);
@@ -801,7 +809,7 @@ int far askARoutine(void)
 	register int answer;
 	register window *w;
 
-	if (menuAdds == 1) {
+	if (menuAdds == CH_ADD) {
 		answer = 0;
 		if ((name = askText(&headings[ENTER_ROUTINE], &areaHistory)) != 0) {
 			addressOfThisWindow((w = findKind(W_MODULE)) != 0 ? w : frontWindow, &at);
@@ -812,7 +820,7 @@ int far askARoutine(void)
 				} else
 					answer = 0;
 			} else
-				showMessage(&errors[NO_SUCH_ROUTINE]);
+				showMessage(&errors[NOT_A_ROUTINE]);
 			dispose(name);
 		}
 		return answer;
@@ -831,19 +839,19 @@ static int near runWhatMenu(void)
 
 int far runAreasMenu(void)
 {
-	menuAdds = 1;
-	whatMenu.items[0].text = "All routines";
-	whatMenu.items[2].text = "Routine...";
-	whatMenu.items[2].key = 'R';
+	menuAdds = CH_ADD;
+	whatMenu.items[ITEM_ALL].text = "All routines";
+	whatMenu.items[ITEM_ROUTINE].text = "Routine...";
+	whatMenu.items[ITEM_ROUTINE].key = 'R';
 	return runWhatMenu();
 }
 
 int far removeAreaMenu(void)
 {
-	menuAdds = 0;
-	whatMenu.items[0].text = "All areas";
-	whatMenu.items[2].text = "This area";
-	whatMenu.items[2].key = 'T';
+	menuAdds = CH_REMOVE;
+	whatMenu.items[ITEM_ALL].text = "All areas";
+	whatMenu.items[ITEM_ROUTINE].text = "This area";
+	whatMenu.items[ITEM_ROUTINE].key = 'T';
 	return runWhatMenu();
 }
 
@@ -874,7 +882,7 @@ dialogItem areaOptionItems[] = {
 };
 #define AREA		(*(area far **)context)
 
-int far handleEvent(register dialog *d, int item, int event, register void *context, int key)
+int far optionsBoxEvent(register dialog *d, int item, int event, register void *context, int key)
 {
 	int chosen;
 
@@ -939,19 +947,19 @@ int far setOptions(register window *w)
 
 	if ((edited.of = currentArea(w)) != 0) {
 		edited.before = edited.of->options;
-		runDialogBox(&optionsDialog, handleEvent, &edited);
+		runDialogBox(&optionsDialog, optionsBoxEvent, &edited);
 	}
 	return 0;
 }
 
 #pragma codeseg AREAFILE_TEXT
 
-/* ---- the files .tfa (ovr078). A file .tfa is made when the profiler leaves a program, and read when the program is loaded. It
-   begins with areasFileText, whose last character is a Ctrl-Z, then the mark of a configuration file, a byte 1 and another byte 1;
-   putStart() writes them. findMark() passes any text up to the Ctrl-Z, and wants the mark and the first byte 1 behind it, which is
-   all there is of a version. Then come records as in a configuration file (CONFIG.H): a word with
-   the id, a word with the length, and so many bytes. A block that is longer than expected is skipped at its end, a shorter one
-   fills only the beginning, and a record that is not known is skipped.
+/* ---- the files .tfa. A file .tfa is made when the profiler leaves a program, and read when the program is loaded. It
+   begins with areasFileText, whose last character is a Ctrl-Z, then the mark of a configuration file, and two bytes 1;
+   putStart() writes them. findMark() passes any text up to the Ctrl-Z, and wants the mark and the first byte 1 behind it,
+   which is all there is of a version. Then come records as in a configuration file (CONFIG.H): a word with the id, a word
+   with the length, and so many bytes. A block that is longer than expected is skipped at its end, a shorter one fills only
+   the beginning, and a record that is not known is skipped.
 
    The first part has the areas. They can only be used with the program that they were made for: */
 #define AF_BEGIN	0x4000		/* empty */
@@ -962,17 +970,15 @@ int far setOptions(register window *w)
 					   The address is found again by the text; but for a module its old number is used */
 #define AF_AREAS_END	0x4004		/* empty */
 #define AF_END		0x4005		/* empty: behind the interrupts, the last record of a file .tfa */
-#define AF_OPTIONS	0x4006		/* four bytes: callersWanted, filesWanted, interruptsWanted, overlaysWanted */
+#define AF_OPTIONS	0x4006		/* wantedKinds, four bytes */
 #define AF_TICKS	0x4007		/* a word: ticksPerSecond */
 #define AF_MODE		0x4008		/* a byte: profileMode */
-/* AF_OPTIONS to AF_MODE stand between AF_MOST_AREAS and the changes. The second part is INTCOUNT.C's: */
-#define AF_INTERRUPTS	0x7000		/* the interrupts that are watched, up to 7002h */
-/* A file .tfs, with statistics, has all this behind its own first text, and then 2000h and on the counters (MAINCMDS.C and
-   saveCallersOf()), 5000h and on the interrupts' (INTCOUNT.C), 6000h and on those of the overlays (ovr081), 8000h to 8006h the files
-   (FILEACT.C), and FFFFh as the end. MAINCMDS.C has their numbers, SF_ */
+/* AF_OPTIONS to AF_MODE stand between AF_MOST_AREAS and the changes. The second part, the interrupts that are
+   watched, is INTCOUNT.C's and begins with WATCHED_BEGIN */
+/* A file .tfs, with statistics, has all this behind its own first text, and then the counters: see MAINCMDS.C */
 
-/* when there is no file: the lines of the main module if it has less than 100, the routines of all modules if there are less than
-   100, or else those of the main module */
+/* what is profiled in a program that has just been loaded: what its file .tfa says. When there is no file: all lines of the main
+   module, if the program has few; all routines, if they are few; or else the routines of the main module */
 void far chooseFirstAreas(void)
 {
 	address at;
@@ -985,20 +991,20 @@ void far chooseFirstAreas(void)
 		programStartPlace(&at);
 		if ((module = moduleNumber(&at)) == 0)
 			module = sourceModule(1);
-		if (lineCount() < 100) {
+		if (lineCount() < FEW) {
 			if (module)
 				newAreaChange(0, AREAS_LINES, moduleNameAt(module));
-		} else if ((unsigned)routineCount < 100)
+		} else if ((unsigned)routineCount < FEW)
 			addAreasOfModules(CH_ADD);
 		else if (module)
 			newAreaChange(0, AREAS_MODULE, moduleNameAt(module));
 		carryOutChanges(1);
 		if ((w = openWindowOfKind(W_AREAS)) != 0)
 			renewAreaWindow(w);
-		callersWanted = 0;
-		filesWanted = 1;
-		interruptsWanted = 0;
-		overlaysWanted = withOverlays ? 1 : 0;
+		wantedKinds.callers = 0;
+		wantedKinds.files = 1;
+		wantedKinds.interrupts = 0;
+		wantedKinds.overlays = withOverlays ? 1 : 0;
 	}
 }
 
@@ -1027,7 +1033,7 @@ static int near pascal writeAreaPart(register int file)
 	writeRecordToFile(file, AF_MOST_AREAS, sizeof(int), &most);
 	writeRecordToFile(file, AF_OPTIONS, sizeof(savedOptions), &wantedKinds);
 	writeRecordToFile(file, AF_TICKS, sizeof(int), &ticksPerSecond);
-	writeRecordToFile(file, AF_MODE, 1, &profileMode);
+	writeRecordToFile(file, AF_MODE, sizeof(char), &profileMode);
 	done = forEach(areasRequests, (visitor)writeChange, (void *)file);
 	writeRecordToFile(file, AF_AREAS_END, 0, 0);
 	return done;
@@ -1043,8 +1049,8 @@ int far pascal writeAreaRecords(register int file)
 	return done;
 }
 
-/* bug: interruptsWatched is meant to be called, but only its address is tested, which is never 0. So a file is written even
-   when there is nothing to keep */
+/* bug (read, not run): interruptsWatched is meant to be called, but only its address is tested, which is never 0. So a file
+   is written even when there is nothing to keep */
 void far saveAreasNow(void)
 {
 	register int file;
@@ -1061,8 +1067,8 @@ void far saveAreasNow(void)
 	}
 }
 
-/* 1 when something was wrong. When the place of a change cannot be found in the program, the rest of the part is not read, and that
-   counts as going well */
+/* 1 when something was wrong. When the place of a change cannot be found in the program, the rest of the part is not read,
+   and that counts as going well */
 static int near pascal readAreaPart(int file)
 {
 	window *w;
@@ -1107,13 +1113,13 @@ static int near pascal readAreaPart(int file)
 		case AF_OPTIONS:
 			readRecordFromFile(file, used = smaller(length, sizeof(savedOptions)), savedOptions);
 			if (!withOverlays)
-				overlaysWanted = 0;	/* bug: readAreasAndSettings() sets it to the byte in savedOptions[] at the end */
+				wantedKinds.overlays = 0;	/* bug (read, not run): readAreasAndSettings() sets it to the byte in savedOptions[] at the end */
 			break;
 		case AF_TICKS:
 			readRecordFromFile(file, used = smaller(length, sizeof(int)), &ticksPerSecond);
 			break;
 		case AF_MODE:
-			readRecordFromFile(file, used = smaller(length, 1), &profileMode);
+			readRecordFromFile(file, used = smaller(length, sizeof(char)), &profileMode);
 			break;
 		case AF_CHANGE:
 			if (most == 0)
@@ -1167,7 +1173,7 @@ int far pascal readAreasAndSettings(register int file)
 		if ((id = readHeader(file, &length)) == AF_BEGIN) {
 			if ((failed = readAreaPart(file)) == 0)
 				movmem(savedOptions, &wantedKinds, sizeof(savedOptions));
-		} else if (id == AF_INTERRUPTS)
+		} else if (id == WATCHED_BEGIN)
 			failed = readInterrupts(file);
 		else {
 			if (first)

@@ -84,17 +84,22 @@ extern int searchKind;
 
 /* ---- members of structures (VALUES.C) */
 extern int foundMember;			/* the number of the last member found, or 0 */
+/* match: the names on the right are those that the linker sees. It puts the functions of an overlay in the order of a hash of
+   their names, and no better name fits into it */
+#define countMembersFrom	countAllWantedInList
+#define nthMember		locateNthInStructure
+#define findMemberByName	matchMemberByNameInStructure
 int far virtualUnequal(int name);
 void far pascal skipOverMember(member far *m, unsigned *bit, unsigned *offset, int *slot);
 int far pascal membersOfType(typeRecord far *type);
 int far pascal memberValues(int number, char *text, char *to, address *at, int start, int isUnion);
-int far pascal putNthNameFrom(int number, char *to, int n, int which);
-int far pascal putNameOfType(typeRecord far *type, char *to, int n);
-int far pascal countAllWantedInList(int number, int which);
+int far pascal putNthMemberName(int number, char *to, int n, int which);
+int far pascal putNameOfMember(typeRecord far *type, char *to, int n);
+int far pascal countMembersFrom(int number, int which);
 void far pascal virtualSlotOf(int *slot, int bits, int type);
-int far pascal locateNthInStructure(int number, int *n, unsigned *offset, int *slot, unsigned *bit, int *width, int which);
+int far pascal nthMember(int number, int *n, unsigned *offset, int *slot, unsigned *bit, int *width, int which);
 int far pascal lookAmong(int number, char *name, unsigned *at, int *slot, unsigned *mask, char *bits, char kind);
-int far pascal matchMemberByNameInStructure(int type, char *name, unsigned *offset, unsigned *mask, char *bits);
+int far pascal findMemberByName(int type, char *name, unsigned *offset, unsigned *mask, char *bits);
 
 /* ---- which members a function takes, for isAccepted() */
 #define ANY_MEMBER	0
@@ -131,11 +136,11 @@ extern char showInherited;	/* the members of parents belong to a class, too */
 
 scopeClasses far * far pascal scopeClassesAtNumber(unsigned number);
 moduleClasses far * far pascal moduleClassExtent(unsigned number);
-/* match: the linker puts the functions of an overlay in the order of a hash of their names; these two need the ones on the
-   right */
+/* match: as above */
 #define countMembers	countMembersType
 #define typeOfMember	typeOfMemberOf
-classRecord far * far pascal getClassAt(int number);
+#define classRecordAt	getClassAt
+classRecord far * far pascal classRecordAt(int number);
 unsigned far * far pascal getParentClassFromTable(unsigned number);
 int far pascal trueSize(int type, address *at);
 int far pascal classByType(int type);

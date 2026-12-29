@@ -387,7 +387,7 @@ int far mayBePointer(register int type)
 {
 	register int class;
 
-	class = getClassKind(type);
+	class = classOfType(type);
 	return class == TC_INTEGER || class == TC_POINTER || class == TC_CHOICE;
 }
 #endif

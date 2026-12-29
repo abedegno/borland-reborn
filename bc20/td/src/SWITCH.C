@@ -26,9 +26,7 @@ unsigned stackedCodes[2];
 #define SPEAKER		0x61		/* bit 1: the loudspeaker is on */
 #define EMULATOR_INT	0x34
 
-/* functions of the monitor: ../td386/src/TD386.ASM, MON_FUNCTIONS */
-#define MONITOR_DETECT		4	/* any that does no harm: is there a monitor? */
-#define MONITOR_RUN		13	/* back to the program */
+/* functions of the monitor that only this file uses; VECTORS.H has the others */
 #define MONITOR_ARM_BREAKS	0x21
 #define MONITOR_FPU		0x27	/* AL: FPU_SAVE or FPU_RESTORE */
 #define FPU_SAVE		0x36
@@ -258,7 +256,7 @@ go:
 	asm	iret
 byMonitor:
 	asm	push	bx
-	asm	mov	bx, MONITOR_RUN
+	asm	mov	bx, MONITOR_RETURN
 	asm	int	MONITOR
 }
 

@@ -40,10 +40,12 @@
 #define EMULATOR_FIRST	0x34		/* interrupts of the 8087 emulator */
 #define EMULATOR_LAST	0x3D
 #define PATH_BYTES	4096
+#define LONGEST_CALLERS	160		/* listCallers() begins no other name behind so many characters */
+#define UNKNOWN_CALLER	"<Unknown>"
 
 /* match: the names of the uninitialised variables have to give their order. In memory it is this one, too */
 static area far *enteredArea;		/* the area that was reached last */
-char originalByte;		/* what was put back for one instruction */
+char originalByte;		/* what was put back at stepAt for one instruction */
 char stepping;			/* that instruction runs */
 static char timingOn;			/* areas have their own time now; 0 inside one with TIMING_ACTIVE */
 static char stopPlanted;		/* the program is to stop at resumePlace, too */
@@ -59,13 +61,13 @@ static char resumeByte;			/* what was at resumePlace */
 static callFrame *callsBottom;
 static unsigned areaStack;		/* SP must be higher than this, or it is another call that returns to backAddress */
 static address backAddress;		/* where the innermost area returns to */
-address unknown;			/* nothing uses it */
-address stepAt;			/* where originalByte is */
+address deadAddress;			/* nothing uses it */
+address stepAt;			/* the INT 3 that is away while that instruction runs */
 
 static area noArea = { 0 };		/* before the first area is reached */
 static counter noCounter = { 0 };
 static callFrame callStack[CALL_FRAMES + 1] = {
-	{ &noArea, &noArea, { 0xFFFF, 0xFFFF }, 0xFFFF }	/* nothing returns to it */
+	{ &noArea, &noArea, { 0xFFFF, 0xFFFF }, 0xFFFF }	/* the bottom: nothing returns to it */
 };
 static char *freePath = 0;		/* in pathSpace */
 countedKinds wantedKinds = { 0, 1, 0, 0 };
@@ -254,7 +256,7 @@ void far runMeasured(void)
 	continueProgram();
 }
 
-/* writes to an address with the segment of an overlay's stub, if the overlay is in memory */
+/* writes to an address that has the segment of an overlay's stub; not when the overlay is out of memory */
 static void near pascal setCodeByte(register address *a, char c)
 {
 	address at;
@@ -359,7 +361,7 @@ static void near pascal enterArea(area far *a)
 	char c;
 
 	if (callsBottom + CALL_FRAMES - 1 < callsNext)
-		stopForUser(2);
+		stopForUser(PS_TOO_DEEP);
 	callsNext->caller = enteredArea;
 	if (timingOn != 0) {
 		callsNext->timedBefore = currentTimed;
@@ -389,7 +391,7 @@ static void near pascal pushWord(int word)
 
 	at.segment = programStack;
 	at.offset = programSp -= 2;
-	writeBlock(&word, &at, 2);
+	writeBlock(&word, &at, sizeof(word));
 }
 
 static void near pushFlags(void)
@@ -567,7 +569,7 @@ again:
 		enterArea(a);
 		setCodeByte(&backAddress, INT3);
 	}
-	if (!collectingOff && callersWanted != 0 && options.returns != RETURNS_NEVER && callsNext != callsBottom) {
+	if (!collectingOff && wantedKinds.callers != 0 && options.returns != RETURNS_NEVER && callsNext != callsBottom) {
 		callerRecord * far *link;
 		area far **from;
 		register callerRecord *path;
@@ -643,7 +645,8 @@ counted:
 			regsOfDebuggee.flags.interrupts = 0;
 			plantAgain();
 		} else if (!stopPlanted) {
-			/* the emulator writes over its interrupts. bug (read, not run): no INT 3 is written to resumePlace, so the program does not stop there */
+			/* the emulator writes over its interrupts.
+			   bug (read, not run): no INT 3 is written to resumePlace, so the program does not stop there */
 			resumePlace.segment = programCounter.segment;
 			resumePlace.offset = programCounter.offset + disassemble(&programCounter, 0, 0);
 			resumeByte = byteOf(&resumePlace);
@@ -694,7 +697,7 @@ void far reachedBreakpoint(void)
 void far pascal listCallers(pairs *list, area far *a)
 {
 	int number, i;
-	char text[200];
+	char text[LONGEST_CALLERS + 40];
 	register callerRecord *path;
 	register char *to;
 
@@ -705,11 +708,11 @@ void far pascal listCallers(pairs *list, area far *a)
 		*to++ = ' ';
 		*to++ = ' ';
 		if (path->depth == 0)
-			strcpy(to, "<Unknown>");
+			strcpy(to, UNKNOWN_CALLER);
 		else {
-			for (i = 0; text + 160 > to && path->depth > i; i++) {
+			for (i = 0; text + LONGEST_CALLERS > to && path->depth > i; i++) {
 				if (path->from[i] == &noArea)
-					strcpy(to, "<Unknown>");
+					strcpy(to, UNKNOWN_CALLER);
 				else {
 					addressText(&path->from[i]->at, to, path->from[i]->kind);
 					if (!*to)

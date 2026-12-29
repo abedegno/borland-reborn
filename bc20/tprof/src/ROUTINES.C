@@ -13,22 +13,22 @@
 #include "TIMES.H"
 #include "WINDOWS.H"
 
-#define SOURCES		3		/* the three places */
+#define SOURCES		3		/* the three places. The numbers and offsets that were found in them are in arrays: */
 #define IN_GLOBALS	0
 #define IN_MODULE	1
 #define IN_SCOPES	2
 
 char routineText[NAME_SIZE];
 
-/* which of the offsets is the largest */
+/* which of the offsets is the largest: IN_ */
 static int near pascal largestOf(register unsigned *offsets)
 {
 	if (offsets[0] > offsets[1]) {
 		if (offsets[0] > offsets[2])
-			return 0;
+			return IN_GLOBALS;
 	} else if (offsets[1] > offsets[2])
-		return 1;
-	return 2;
+		return IN_MODULE;
+	return IN_SCOPES;
 }
 
 /* the first symbol behind AT, when S is the one at AT or before it. S 0: the search has found nothing, and
@@ -121,15 +121,15 @@ int far pascal backToRoutine(register address *at)
 	return 1;
 }
 
-/* which of the offsets is the smallest that is not 0 */
+/* which of the offsets is the smallest that is not 0: IN_ */
 static int near pascal smallestOf(register unsigned *offsets)
 {
 	if (offsets[0] && (!offsets[1] || offsets[0] < offsets[1])) {
 		if (!offsets[2] || offsets[0] < offsets[2])
-			return 0;
+			return IN_GLOBALS;
 	} else if (offsets[1] && (!offsets[2] || offsets[1] < offsets[2]))
-		return 1;
-	return 2;
+		return IN_MODULE;
+	return IN_SCOPES;
 }
 
 /* the last symbol at AT or before it, when S is what a search has found. S 0: the search ended at lastProbe */
@@ -208,14 +208,14 @@ static symbol far * far pascal symbolAfter(address far *at)
 	return (n = numbers[smallestOf(offsets)]) != 0 ? symbolEntryAt(n) : 0;
 }
 
-/* the bytes between two addresses, at most 0xFFFF */
+/* the bytes between two addresses. TO_THE_END: that many or more */
 unsigned far pascal distance(address far *from, address far *to)
 {
 	unsigned long bytes;
 
 	bytes = (((unsigned long)to->segment << 4) + to->offset) - (((unsigned long)from->segment << 4) + from->offset);
-	if (bytes > 0xFFFF)
-		bytes = 0xFFFF;
+	if (bytes > TO_THE_END)
+		bytes = TO_THE_END;
 	return bytes;
 }
 
@@ -279,6 +279,7 @@ unsigned far pascal lengthOfArea(area far * far *next, address far *at)
 	return distance(from, &end);
 }
 
+/* the length of the routine that begins at AT: up to the next symbol */
 unsigned far pascal lengthOfCode(address far *at)
 {
 	symbol far *s;
@@ -316,6 +317,7 @@ int far pascal symbolsInModule(register int module)
 	return s->byAddress;
 }
 
+/* the same for a unit of Turbo Pascal, which has all its symbols in one scope */
 int far pascal unitSymbolCount(register int unit)
 {
 	return scopeRecordAt(unit)->symbolCount;
@@ -341,16 +343,19 @@ int far pascal compareSegmentsNumerically(register unsigned segment, segmentReco
 	return compareNumbers(segment, s->segment);
 }
 
+/* the module that SEGMENT belongs to, or 0 */
 int far pascal whichModuleHoldingSegment(register unsigned segment)
 {
 	segmentRecord far *s;
 
-	s = findSorted((void *)segment, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord), (comparison)compareSegmentsNumerically);
+	s = findSorted((void *)segment, (char far *)codeSegmentNumber(1), headerOfSymbols.segments, sizeof(segmentRecord),
+		(comparison)compareSegmentsNumerically);
 	if (s)
 		return s->module;
 	return 0;
 }
 
+/* of the module that AT is in, or 0 */
 int far pascal moduleNumber(register address *at)
 {
 	moduleRecord far *m;
@@ -361,6 +366,7 @@ int far pascal moduleNumber(register address *at)
 	return 0;
 }
 
+/* segments of the program that are in overlays */
 int far numberOfOverlays(void)
 {
 	segmentRecord far *s;
@@ -458,7 +464,8 @@ int far pascal nextFunctionInAModule(register int number, int module, int inclus
 	return nextRoutineSymbolFrom(number, first + m->symbolCount - 1, inclusive);
 }
 
-/* the number of the last routine before symbol NUMBER, down to FIRST, or 0 */
+/* the number of the last routine before symbol NUMBER, down to FIRST, or 0. This and the next two go backwards as the three
+   above go forwards */
 int far pascal previousRoutineFrom(register unsigned number, register unsigned first)
 {
 	symbol far *s;
@@ -500,7 +507,7 @@ int far pascal precedingInAModule(register int number, register int module)
 }
 
 /* the number of the global symbol whose place in the list by name is PLACE */
-int far pascal symbolNumberWithName(register int place)
+int far pascal numberOfGlobalByName(register int place)
 {
 	return *(unsigned far *)recordAt(place, T_GLOBALS_BY_NAME);
 }
@@ -587,6 +594,7 @@ int far countUnits(void)
 	return symbolTable->units;
 }
 
+/* lines of the source that have code, in the whole program */
 int far lineCount(void)
 {
 	return headerOfSymbols.lines;

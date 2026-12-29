@@ -1,5 +1,5 @@
-/* ACTIVITY.H: the activity windows of the profiler: Files (FILEACT.C, seg007) and Interrupts (INTWIN.C, ovr082), and what counts
-   the interrupts of the program and tells the first one about its files (INTCOUNT.C, seg010) */
+/* ACTIVITY.H: the activity windows of the profiler: Files (FILEACT.C) and Interrupts (INTWIN.C), and what counts
+   the interrupts of the program and tells the first one about its files (INTCOUNT.C) */
 #ifndef ACTIVITY_H
 #define ACTIVITY_H
 
@@ -39,25 +39,26 @@ typedef struct {
 	unsigned char order;		/* as in a fileRecord */
 } transfer;
 
-/* ---- FILEACT.C (seg007) */
-int far pascal openFilesWindow(place *size);		/* 0848: 0 when there is no memory for it; SIZE can be 0 */
-void far startFileLists(void);				/* 0998 */
-void far forgetFiles(void);				/* 09CF */
-void far pascal printFiles(window *w);			/* 0FD9 */
-void far pascal writeFiles(int file);			/* 105F: into a file .tfs */
-int far pascal readFiles(int file);			/* 1131: back from it; 1 when something was wrong */
-extern char staleFiles;				/* 70A8h: the list of events has to be made again */
+/* ---- FILEACT.C */
+int far pascal openFilesWindow(place *size);		/* 0 when there is no memory for it; SIZE can be 0 */
+void far startFileLists(void);
+void far forgetFiles(void);
+void far pascal printFiles(window *w);
+void far pascal writeFiles(int file);			/* into a file .tfs */
+int far pascal readFiles(int file);			/* back from it; 1 when something was wrong */
+#define FILES_BEGIN	0x8000				/* the first record. The caller of readFiles() has read it */
+extern char staleFiles;				/* the list of events has to be made again */
 
-/* for the handler of INT 21h (seg010): the first of a pair before the call of DOS, the second after it. WENT is 1 when DOS gave
-   back no error, and for a close when it gave back AX = 0; nothing here looks at it */
-void far fileOpens(void);				/* 0ADA */
-void far fileOpened(int handle, char *name, char how);	/* 0AEF: FO_ */
-void far fileCloses(int handle);			/* 0BF9 */
-void far fileClosed(int went);				/* 0C17 */
-void far fileReads(int handle);				/* 0CAB */
-void far fileWasRead(int bytes, int went);		/* 0DF6 */
-void far fileWrites(int handle);			/* 0E0F */
-void far fileWasWritten(int bytes, int went);		/* 0E2D */
+/* for the handler of INT 21h in INTCOUNT.C: the first of a pair before the call of DOS, the second after it. WENT is 1 when
+   DOS gave back no error, and for a close when it gave back AX = 0; nothing here looks at it */
+void far fileOpens(void);
+void far fileOpened(int handle, char *name, char how);	/* FO_ */
+void far fileCloses(int handle);
+void far fileClosed(int went);
+void far fileReads(int handle);
+void far fileWasRead(int bytes, int went);
+void far fileWrites(int handle);
+void far fileWasWritten(int bytes, int went);
 
 /* ---- the interrupts that are watched */
 #define SLOTS		5		/* so many at once */
@@ -73,8 +74,8 @@ typedef struct {
 	unsigned long time;		/* that all of them took */
 	char unused;
 } watchedInterrupt;
-extern watchedInterrupt interrupts[SLOTS + 1];	/* 44BEh */
-extern char interruptCount;		/* 83B0h: of those that are in use */
+extern watchedInterrupt interrupts[SLOTS + 1];
+extern char interruptCount;		/* of those that are in use */
 
 typedef struct {
 	unsigned char number;
@@ -92,14 +93,14 @@ typedef struct {
 	unsigned char function;
 } interruptEvent;
 #define MOST_CALLS	50
-extern interruptEvent recentEvents[MOST_CALLS];	/* 8182h, a ring: see eventIndex() */
-extern unsigned char eventCount;	/* 83A9h */
+extern interruptEvent recentEvents[MOST_CALLS];	/* a ring: see eventIndex() */
+extern unsigned char eventCount;
 
 typedef struct {
 	char *name;			/* 0 ends the table */
 	unsigned char number;
 } numberName;
-extern numberName commonInterrupts[];	/* 2EE4h: what "Pick" offers */
+extern numberName commonInterrupts[];	/* what "Pick" offers */
 
 /* what TDREMOTE sends after an interrupt */
 typedef struct {
@@ -114,34 +115,36 @@ typedef struct {
 	unsigned flags;
 } remoteCall;
 
-/* ---- INTCOUNT.C (seg010) */
-int far pascal eventIndex(int n);	/* 043B: of the Nth call, from 1, in recentEvents[] */
-void far clearInterruptCounts(void);	/* 0900 */
-void far startInterruptLists(void);	/* 0994 */
-void far startInterruptCounts(void);	/* 0A4C: hooks them, when the program goes on */
-void far stopInterruptCounts(void);	/* 0B1A */
-int far subfunctionsSeen(void);		/* 0B6A */
-void far pascal interruptName(char *to, int n);		/* 0B74: of the Nth, from 1 */
-void far pascal callName(char *to, int number, int function);	/* 0BD2 */
-void far pascal subfunctionLine(char *to, int n, unsigned long *time, unsigned long *calls);	/* 0C3A: TO gets the name, or "" */
-void far pascal interruptPacket(remoteCall *packet);	/* 0CA4: a call was counted on the other machine */
-void far pascal filePacket(int ax, int bx);	/* 0DA7: DOS is called there */
-int far pascal writeInterrupts(int file);	/* 0DC3: which are watched, into a file .tfa */
-int far pascal readInterrupts(int file);	/* 0E12: 1 when something was wrong */
-void far pascal writeInterruptCounts(int file);	/* 0ED7: the counts, into a file .tfs */
-int far pascal readInterruptCounts(int file);	/* 0FFD */
-void far pascal removeInterrupt(int slot);	/* 11CF */
-void far pascal addInterrupt(int number);	/* 123E */
-int far watchedBy(int number);		/* 1292: its slot + 1, or 0 */
-int far interruptsWatched(void);	/* 12C2 */
-void far removeAllInterrupts(void);	/* 12C7 */
-void far measureHooks(void);		/* 134C: how long the counting itself takes */
+/* ---- INTCOUNT.C */
+int far pascal eventIndex(int n);	/* of the Nth call, from 1, in recentEvents[] */
+void far clearInterruptCounts(void);
+void far startInterruptLists(void);
+void far startInterruptCounts(void);	/* hooks them, when the program goes on */
+void far stopInterruptCounts(void);
+int far subfunctionsSeen(void);
+void far pascal interruptName(char *to, int n);		/* of the Nth, from 1 */
+void far pascal callName(char *to, int number, int function);
+void far pascal subfunctionLine(char *to, int n, unsigned long *time, unsigned long *calls);	/* TO gets the name, or "" */
+void far pascal interruptPacket(remoteCall *packet);	/* a call was counted on the other machine */
+void far pascal filePacket(int ax, int bx);	/* DOS is called there */
+int far pascal writeInterrupts(int file);	/* which are watched, into a file .tfa */
+int far pascal readInterrupts(int file);	/* 1 when something was wrong */
+#define WATCHED_BEGIN	0x7000			/* the first record. The caller of readInterrupts() has read it */
+void far pascal writeInterruptCounts(int file);	/* the counts, into a file .tfs */
+int far pascal readInterruptCounts(int file);
+#define COUNTS_BEGIN	0x5000			/* the same for readInterruptCounts() */
+void far pascal removeInterrupt(int slot);
+void far pascal addInterrupt(int number);
+int far watchedBy(int number);		/* its slot + 1, or 0 */
+int far interruptsWatched(void);
+void far removeAllInterrupts(void);
+void far measureHooks(void);		/* how long the counting itself takes */
 
-/* ---- INTWIN.C (ovr082) */
-int far pascal openInterruptWindow(place *size);	/* 05C6: 0 when there is no memory for it; SIZE can be 0 */
-void far pascal renewInterruptCounts(window *w);		/* 081F: the counts have changed */
-void far watchUsualInterrupts(void);	/* 09CD: 10h, 16h and 21h, if there are none */
-void far printInterrupts(window *w);	/* 0E0F */
-extern char staleSums;		/* 70BCh: the sums and the greatest counts have to be found again */
+/* ---- INTWIN.C */
+int far pascal openInterruptWindow(place *size);	/* 0 when there is no memory for it; SIZE can be 0 */
+void far pascal renewInterruptCounts(window *w);		/* the counts have changed */
+void far watchUsualInterrupts(void);	/* 10h, 16h and 21h, if there are none */
+void far printInterrupts(window *w);
+extern char staleSums;		/* the sums and the greatest counts have to be found again */
 
 #endif
