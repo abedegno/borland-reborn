@@ -465,9 +465,6 @@ extern char contentValue[40];			/* 885Eh: "ds:1234 = 5678", an operand in memory
 
 /* ---- of other packages */
 void far pascal behindStub(address *at, int flow);	/* ovr152: from the stub of an overlaid function to its code */
-#define lookUp	seg022_0253
-#define hexByte	seg022_01E2
-#define hexWord	seg022_0214
 int far pascal lookUp(unsigned char *pairs, unsigned char key);	/* seg022_0253: how many, and pairs of a key and a value;
 								   -1 when it is not there */
 void far pascal hexByte(char *to, char c);		/* seg022_01E2 */

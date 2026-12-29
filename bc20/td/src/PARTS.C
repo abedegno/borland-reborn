@@ -22,7 +22,7 @@ static int near pascal askFrom(int low, register int indexType)
 	putValue(indexType, text, &at, 1, AT_CONSTANT);
 	sprintf(text + strlen(text), commaNumber, usualLength);
 	if ((answer = askLine(&headings[ENTER_RANGE], text)) != 0) {
-		answered = seg022_0286(answer, &rangeStart, &rangeCount);
+		answered = twoNumbers(answer, &rangeStart, &rangeCount);
 		clamp(&rangeCount, 0, 0x7FFF);
 		rangeStart -= low;
 		dispose(answer);

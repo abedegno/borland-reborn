@@ -120,7 +120,7 @@ quoted:
 						sprintf(s, "%d ", c);
 						s += strlen(s);
 					} else {
-						seg022_01E2(s, c);
+						hexByte(s, c);
 						s[2] = ' ';
 						s += 3;
 					}

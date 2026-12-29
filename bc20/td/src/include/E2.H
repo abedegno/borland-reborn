@@ -361,8 +361,8 @@ void far pascal ovr136_04E6(char target, char *number);	/* the check that a lang
 void far pascal ovr138_1377(char target, char *number);	/* ... assigned to node TARGET. It may put another one above it */
 void far pascal convertAssigned(char target, char *number);
 void far pascal ovr137_02AC(node *p, int op);		/* the next or the previous value: OP_SUCC, OP_PRED (inferred) */
-void far pascal ovr178_033E(int place, int unknown);	/* after the coprocessor's register or word PLACE has changed (inferred) */
-void far pascal seg022_01E2(char *to, char c);		/* two hexadecimal digits */
+int far pascal setTag(int n, int what);			/* after the coprocessor's register N has changed: D7.H */
+void far pascal hexByte(char *to, char c);		/* two hexadecimal digits */
 char far pascal ovr135_177B(char *text);		/* parses TEXT: Pascal, assembler, C and C++. The top of the tree */
 char far pascal ovr138_159E(char *text);
 char far pascal parseC(char *text);

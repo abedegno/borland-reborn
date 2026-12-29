@@ -31,7 +31,7 @@ int far pascal writeMacros(int file);
 /* what opens a window of each kind, at a place whose size is AT; 0 for no place */
 int far pascal openSizedLog(place *at);		/* the Log window */
 int far pascal openWatchesWindow(place *size);		/* the Watches window */
-int far pascal ovr178_0084(place *at);		/* the coprocessor window */
+int far pascal openCoprocessorWindow(place *at);		/* the coprocessor window */
 int far pascal ovr184_0076(place *at);		/* the Stack window */
 int far pascal ovr122_138B(place *at);		/* the Registers window */
 int far pascal ovr173_0000(place *at);		/* the History window */
@@ -58,7 +58,7 @@ static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but
 	openSizedLog,
 	0, 0,
 	(opener)openWatchesWindow,
-	ovr178_0084,
+	openCoprocessorWindow,
 	ovr184_0076,
 	0, 0,
 	ovr122_138B,

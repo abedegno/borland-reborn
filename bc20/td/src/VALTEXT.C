@@ -55,7 +55,7 @@ static int near pascal characterText(char c, register char *to)
 			to[2] = 0;
 		} else {
 			to[1] = 'x';
-			seg022_01E2(to + 2, c);
+			hexByte(to + 2, c);
 			to[4] = 0;
 		}
 	}
@@ -77,7 +77,7 @@ static char * near pascal characterConstant(char c)
 static void near pascal putOffset(register char *to, register unsigned offset)
 {
 	*to++ = ':';
-	seg022_0214(to, offset);
+	hexWord(to, offset);
 }
 
 /* add WHAT to the line TO, with a comma if COMMA; 0 if it did not fit */
@@ -226,7 +226,7 @@ void far pascal hexBytesHere(register char *to, char *prefix, register char *fro
 	to += strlen(to);
 	from += n - 1;
 	while (n--) {
-		seg022_01E2(to, *from--);
+		hexByte(to, *from--);
 		to += 2;
 	}
 }
@@ -327,7 +327,7 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 		break;
 	case TID_SCHAR:
 	case TID_UCHAR:
-		seg022_01E2(hex, v.c);
+		hexByte(hex, v.c);
 		if (base)
 			if (id == TID_SCHAR)
 				sprintf(decimal, numberText, v.c);
@@ -396,7 +396,7 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 				strcpy(to, nilText);
 				break;
 			}
-			seg022_0214(to, segment);
+			hexWord(to, segment);
 			to += 4;
 		}
 		putOffset(to, offset);
@@ -470,7 +470,7 @@ void far pascal putValue(int type, register char *to, address *at, int brief, ch
 	case TID_LABEL:
 	case TID_PROTOTYPE:
 		*to++ = '@';
-		seg022_0214(to, at->segment);
+		hexWord(to, at->segment);
 		putOffset(to += 4, at->offset);
 		break;
 	case TID_ENUM:

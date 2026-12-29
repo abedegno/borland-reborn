@@ -191,7 +191,7 @@ int far pascal activeCalls(pairs *l, address *at, unsigned bp)
 				address caller;
 
 				for (i = 0; i < 8; i++)
-					if (seg022_00AA(&caller, bp + i * 2, &entry)) {
+					if (findCaller(&caller, bp + i * 2, &entry)) {
 						caller.offset += disassemble(&caller, 0, 0);
 						break;
 					}

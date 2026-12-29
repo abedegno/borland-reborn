@@ -95,9 +95,8 @@ int far isWindows(void);
 int far isLoadedSegment(int segment);
 int far mayLeaveWindows(void);
 void far programChanged(void);
-#define lookUp	seg022_0253
 int far pascal lookUp(unsigned char *pairs, unsigned char key);	/* the value of a key, or -1 */
-char far pascal seg022_0007(unsigned segment, unsigned offset);	/* a byte of the program's memory */
+char far pascal byteAt(unsigned segment, unsigned offset);	/* a byte of the program's memory */
 void far seg019_0573(void);			/* the mouse: forgets what was pressed (inferred) */
 int far pascal testIsTrue(void *code, char steps, void *types, char typeCount);	/* the value: true or not */
 int far pascal disassemble(address *at, char *to, int size);	/* the length of the instruction there */
@@ -799,7 +798,7 @@ static int near tryBreakpoint(register breakpoint *b)
 			if (b->when.memory.at.segment >= 0xA000 && b->when.memory.at.segment < 0xC000)
 				saveProgramScreen();
 			for (i = 0; i < b->when.memory.size; i++)
-				if (seg022_0007(b->when.memory.at.segment, b->when.memory.at.offset + i) != b->when.memory.contents[i]) {
+				if (byteAt(b->when.memory.at.segment, b->when.memory.at.offset + i) != b->when.memory.contents[i]) {
 					happened = 1;
 					statusToShow = 1;
 					break;

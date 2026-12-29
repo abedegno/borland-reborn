@@ -109,7 +109,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | D4 | CPU and dump windows | ovr098 1641, ovr099 191, ovr100 75, ovr122 5466, ovr123 7927 | 15300 | 149 | B5 B4 C2 B1 D7 |
 | D5 | Class windows | ovr110 1112, ovr111 598, ovr112 734, ovr113 955, ovr118 3181 | 6580 | 73 | B5 E3 B3 E1 B1 |
 | D6 | Module, stack, history windows | ovr173 715, ovr174 480, ovr175 3249, ovr176 590, ovr177 1656, ovr184 403, ovr185 300 | 7393 | 90 | B5 B3 C3 D3 E1 |
-| D7 | Coprocessor window | seg022 781, ovr178 1034, ovr179 1448 | 3263 | 37 | B5 B3 E2 C2 A4 |
+| D7 (done) | Coprocessor window | seg022 781, ovr178 1034, ovr179 1448 | 3263 | 37 | B5 B3 E2 C2 A4 |
 | E1 (done) | Symbol table access | ovr071 5=, ovr086 675=, ovr087 293=, ovr119 1931~, ovr139 1960, ovr141 4190, ovr142 3088~, ovr143 558= | 12700 | 110 | A3 C3 A4 E7 C2 |
 | E2 (done) | Expression machinery | ovr077 5169, ovr078 758, ovr079 1581, ovr080 1333, ovr081 3132, ovr082 5589, ovr083 2210, ovr084 606 | 20378 | 114 | E8 E1 A2 E3 C2 |
 | E3 (done) | Names and members | ovr114 8738, ovr115 1395, ovr146 2273 | 12406 | 91 | E1 C2 E8 E2 E7 |

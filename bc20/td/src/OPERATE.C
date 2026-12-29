@@ -73,7 +73,7 @@ static void near pascal storeNode(register node *p)
 			changeMemoryAt(&x, &p->at, p->flags & NF_OWN, typeSize(p->type));
 	}
 	if (p->type == 0x10 && p->flags & NF_OWN)
-		ovr178_033E(p->op, 1);
+		setTag(p->op, 1);
 	programChanged();
 }
 

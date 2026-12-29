@@ -231,8 +231,8 @@ void far pascal behindStub(register address *at, int flow)
 		entry = at->offset;
 		if (wordAt(at->segment, at->offset + ENTRY_INT) == INT_3F) {
 			at->offset = wordAt(at->segment, entry + ENTRY_OFFSET);
-			at->segment = windowsProgram ? selectors[(unsigned char)seg022_0007(at->segment, entry + ENTRY_SEGMENT)]
-				: (unsigned char)seg022_0007(at->segment, entry + ENTRY_SEGMENT);
+			at->segment = windowsProgram ? selectors[(unsigned char)byteAt(at->segment, entry + ENTRY_SEGMENT)]
+				: (unsigned char)byteAt(at->segment, entry + ENTRY_SEGMENT);
 		} else {
 			at->offset = wordAt(at->segment, entry + FAR_JUMP_OFFSET);
 			at->segment = wordAt(at->segment, entry + FAR_JUMP_SEGMENT);

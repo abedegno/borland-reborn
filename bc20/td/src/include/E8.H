@@ -285,19 +285,19 @@ extern char specialCharacters[];	/* 4D54h: those that C writes with a \: 8, 0Ch,
 
 /* ---- elsewhere. What CLASSES.C and MEMBERS.C have is in E3.H, which comes behind this file */
 void far dropHistory(void);
-int far pascal seg022_00AA(address *from, unsigned stack, address *callee);	/* the word at STACK is where a call of CALLEE returns */
+int far pascal findCaller(address *from, unsigned stack, address *callee);	/* the word at STACK is where a call of CALLEE returns */
 int far pascal disassemble(address *at, char *to, int size);	/* ovr094: the bytes the instruction has; TO may be 0 */
 void far pascal codeToStubSegment(address *at);				/* for programs with overlays */
 void far stubCodeOffset(address *at);
 int far pascal unsignedTypeHere(int type);				/* PARSER.C */
 int far pascal isSubroutine(int kind);
 void far pascal storeFrom(extended *from, void *to, int type);
-int far pascal seg022_0286(char *text, int *first, int *second);	/* reads two numbers with a comma; 0 when it cannot */
+int far pascal twoNumbers(char *text, int *first, int *second);	/* reads two numbers with a comma; 0 when it cannot */
 void far pascal elementBrackets(typeRecord far *t, char *value, char *to, unsigned first, unsigned n);	/* the index of an array's element */
 void far pascal putValueAsSet(address *at, char *to, int type, int elementType);	/* a set */
 void far pascal fileVariableAsText(address *at, char *to);			/* a file of Pascal */
-void far pascal seg022_01E2(char *to, char c);				/* two hexadecimal digits */
-void far pascal seg022_0214(char *to, unsigned n);			/* four of them */
+void far pascal hexByte(char *to, char c);				/* two hexadecimal digits */
+void far pascal hexWord(char *to, unsigned n);			/* four of them */
 void far pascal changedKind(int kind);					/* seg020 */
 void far pascal setState(char state);
 void far pascal readBlock(void *to, address *from, int n);		/* seg040 */

@@ -171,7 +171,7 @@ void far pascal behindStub(address *at, int flow);
 int far pascal inStub(unsigned segment);
 extern unsigned programData;		/* 94CAh: segment of the program's data */
 void interrupt far overlayHook();	/* the overlay manager calls it when it has loaded an overlay (inferred) */
-char far pascal seg022_0007(unsigned segment, unsigned offset);	/* a byte of the program's memory */
+char far pascal byteAt(unsigned segment, unsigned offset);	/* a byte of the program's memory */
 
 /* ---- units, sets and files of Turbo Pascal (UNITS.C, ovr158) */
 #ifndef UNKNOWN_TYPE
