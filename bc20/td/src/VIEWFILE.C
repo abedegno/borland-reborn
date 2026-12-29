@@ -947,7 +947,9 @@ int far columnFound(void)
 }
 
 /* ---- commands that ask for something */
+#ifndef TDW
 #pragma codeseg VIEWASK_TEXT "OVRCODE"
+#endif
 
 #define ASK_OFFSET	0		/* listTitles: "Enter new file offset" */
 #define ASK_LINE	1		/* "Enter new line number" */
@@ -1164,4 +1166,6 @@ void far pascal changeBytes(window *w, register fileView *v, list **history)
 	}
 }
 #endif
+#ifndef TDW
 #pragma codeseg
+#endif

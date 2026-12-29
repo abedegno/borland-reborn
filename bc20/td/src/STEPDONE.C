@@ -1,4 +1,5 @@
 /* target: seg042 */
+/* tdw: seg033_02EC */
 /* opts: -mm -O -d -Y -Z */
 /* STEPDONE.C: what to do when the program reaches one of the points that LINESCAN.ASM has put into a line */
 #include <dos.h>

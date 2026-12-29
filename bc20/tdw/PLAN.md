@@ -1,0 +1,68 @@
+# TDW.EXE: survey and plan
+
+"Proved" is what check.py --tdw says equal; "inferred" follows from the code; "guess" is said where it is one.
+
+## 1. The file
+
+- NE at 270h, written by TLINK (linker version 5.10), flags 30Ah, Windows 3.0, heap 4E20h, stack 7D0h, sectors of 512 bytes. No entry
+  table, no imports by name. Resident name TDW, module text "Turbo Debugger for Windows". One icon and its group. The DOS stub is WREMOTE's.
+- 47 segments: 43 of code (moveable, discardable), 044 (5,326 bytes), 045 = DGROUP (38,937), 046 (9,840), 047 (2,615).
+- 8,150 relocated places: internal, or by ordinal from KERNEL, KEYBOARD and USER.
+- The program calls itself version 2.51, as TD.EXE and TD286.EXE do.
+- The library in seg001 is Borland C++ 2.0's (CM.LIB, CWINM.LIB), with OPEN, CREAT and VPRINTER from Turbo C++ 1.01's. Gaps remain.
+
+## 2. The sources
+
+- 135 of TD's 151 C sources compile for TDW. The others have inline assembler or belong to DOS.
+- Without any change of the source 31 whole sources are equal.
+- About 24,900 bytes of functions are like nothing in TD: the library, and code of its own. Most is in seg001, seg034, seg037, seg043,
+  seg012, seg025 and seg041.
+
+What differs, by kind:
+
+1. **Several modules in one segment.** The linker packed them, and made far calls inside a segment near (`90 0E E8`). Not every call
+   was made near: in seg023 45 stay far. Why is open; it matters for the link.
+2. **`#pragma codeseg`.** The overlays that only cut a large source in pieces are not there (ASSEMBLE, BREAKWIN, CPUWIN, DISASM,
+   NAMING, PASCAL, VALUES, VIEWFILE, a part of MODWIN). The panes are still apart, and lie before their window.
+3. **Another order of functions.** Some functions that TD has in a pane's overlay stand in the middle of the window's code. The source
+   can have that order for both: STACKWIN and VARWIN are done so.
+4. **Pieces of their own.** A function is sometimes used as one of another segment although it lies just before: a sign of a file of
+   its own. READFILE's and VARWIN's last parts are made with a `#pragma codeseg` for TDW; that they were files is a guess.
+5. **Two of our sources may be one.** WINDOWS and WINFRAME are mixed in seg003, EVALUATE and EXPRTEXT in seg028. In TD.EXE they lie in
+   different segments (WINDOWS in a resident one), which `#pragma codeseg` can do.
+6. **Texts and data**, as the mark "r&cjw" of the configuration file.
+7. **Windows itself**: screen, keyboard, memory, the debugged program, DLLs, messages.
+
+Spelling: the order of the factors in `a * b` shows in TDW and not in TD.EXE. TDW has both orders, and no swap rule that was tried
+explains them, so they are taken for the source's (inferred).
+
+## 3. Packages
+
+"All" is the code of the sources, "open" the functions not even found by shape. A package of more than 12 KB is to be cut by source.
+
+| | Sources | All | Open |
+|---|---|---:|---:|
+| 1 | **done**: the 37 of matched.txt; guards for `#pragma codeseg` | 31,035 | 0 |
+| 2 | windows: MODWIN INSPECT WATCHES HISTWIN HIERWIN CLASSWIN FPUWIN FILEWIN LOGWIN BREAKWIN | 30,439 | 10,311 |
+| 3 | WINDOWS with WINFRAME, DIALOG MENUS ICONS | 33,625 | 7,829 |
+| 4 | expressions: EVALUATE with EXPRTEXT, PARSER MEMBNODE CASTS CPARSE CTYPE PASCAL ASMPARSE | 33,151 | 10,288 |
+| 5 | OPERATE FUNCNODE EVALNODE VALUES NAMING | 29,917 | 13,975 |
+| 6 | CLASSES VIRTBASE CLSTREE HISTORY UNDOSTEP | 16,352 | 3,849 |
+| 7 | symbols: LOOKUP SYMBOLS RECORDS NAMELIST SYMLOAD OVERLAYS UNMANGLE | 24,628 | 15,993 |
+| 8 | DISASM ASSEMBLE ASMOPER CPUWIN DUMPCMDS VIEWFILE | 41,910 | 13,843 |
+| 9 | CMDLINE CONFIG STARTUP LOADUI DISKTAB HEXTOOLS FILENAME ASKFILE HELP TOOLS COMMANDS MAINLOOP KEYS | 27,694 | 8,682 |
+| 10 | screen, system: VIDEO SCRNINIT SCREENS CURSOR CURSTATE USERSCRN VECTORS MEMORY BEEP | 7,863 | 4,859 |
+| 11 | the debugged program: RUN PROGMEM NOPROG MSGWIN MSGBREAK DLLS LOADPROG GETINFO MAIN DRAG | 19,740 | 10,705 |
+| 12 | floating point and library: LDCMP FLTTOLD PASREAL XCVT REALCVT TABPAGES | 1,962 | 1,471 |
+| 13 | code of its own (about 24,900 bytes with the library), the assembler modules, the link | | |
+
+Start with 2: a wrong place or order is most of what is left in several of them, and they give names to all the others.
+
+- MODWIN: the order in seg019 is watchWord; goToSourceLine to showModule; showOther to anotherModule; codeAtCursor to updateArrowsIn;
+  leaveModuleWindow, shownPlace, viewPicked; pickSourceModule, askModule, pickModule; two or three more; resizeWatches; wordAtCursor ...
+- INSPECT: the panes are right but for 4 bytes; refreshInspectorValue comes last. si and di are exchanged in assignValueAt.
+- ASMPARSE: all code and _DATA are equal; the references to _BSS show two bases (7A5B, 7A60).
+- HEXTOOLS probably begins at 086E and not at 08CE.
+- HELP static_01B8 and ASMOPER readInstructionOperand: `|=` with a value that is worked out goes by a register, too. With a char
+  variable it does not. The rule for this is not found.
+- Lines `tdw:` in sources that are not in matched.txt are guesses until check.py says otherwise. build/x/heads.txt has them all.

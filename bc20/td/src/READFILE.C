@@ -1,5 +1,6 @@
 /* target: ovr107 */
 /* tprof: ovr138 */
+/* tdw: seg004_0F60 seg004_1622 */
 /* opts: -mm -O -d -Y -Z */
 /* READFILE.C: files that are read through a buffer */
 #include <fcntl.h>
@@ -307,6 +308,9 @@ int far pascal readFileBlock(char *to, register int n, readFile *f)
 	return wanted - n;
 }
 
+#ifdef TDW
+#pragma codeseg SUSPEND_TEXT	/* a piece of its own there: it calls openIfClosed() as a function of another segment */
+#endif
 #ifndef PROFILER
 /* ---- all files, when the program ends */
 

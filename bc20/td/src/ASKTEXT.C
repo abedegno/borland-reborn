@@ -1,5 +1,6 @@
 /* target: ovr168 */
 /* tprof: ovr119 */
+/* tdw: seg031_0656 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKTEXT.C: asks for a line of text, in a dialog with one input line */
 #include "DIALOG.H"
@@ -16,11 +17,6 @@ typedef struct {
 	message far *title;
 	char *answer;
 } request;
-
-#if !defined(PROFILER) && !defined(INSTALLER)
-/* ERRTEXT.C uses it. It may be of STRINGS.C, whose data would lie before this file's */
-char enterConditionText[] = "Enter expression for conditional breakpoint";
-#endif
 
 /* the keys of an input line */
 hint lineHints[] = {

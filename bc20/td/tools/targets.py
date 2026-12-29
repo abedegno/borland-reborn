@@ -10,6 +10,7 @@ with '{' on the next one, or after the declarations of old-style parameters. A p
 `/* part: 0322-0A40 */` says that the source has only the part of the segment from one offset to before the other. Its
 `target:` is then the segment and the first offset, as in seg041_0322.
 
+A source for TDW.EXE has `/* tdw: seg016_12A4 */`: segments there with the offset where its code begins.
 A source for TPROF.EXE has `/* tprof: ovr133 */`, with all its segments there in the order of its code segments, and when it is
 only a part of one, `/* tprof part: 0322-0A40 */`. Functions under the other program's #ifdef are left out."""
 import glob, os, re, sys
@@ -104,6 +105,15 @@ def part(im, path):
     if not s.start <= a < b <= s.end or seg != '%s_%04X' % (im.name(s.index), a):
         sys.exit('%s: the lines target: and part: do not agree with the segment' % path)
     return s._replace(start=a, end=b, base=s.base + a - s.start, code=s.code[a - s.start:b - s.start]), [x for x in f if a <= x[0] < b]
+
+
+def place(im, name, size):
+    """SIZE bytes of a segment of TDW.EXE, from the offset in the name (seg016_12A4), or fewer when the segment ends before"""
+    m = re.fullmatch(r'seg(\d+)_([0-9A-F]{4})', name)
+    if not m:
+        sys.exit('%s: not a segment and an offset, as in seg016_12A4' % name)
+    s, a = im.segs[int(m.group(1))], int(m.group(2), 16)
+    return s._replace(start=a, end=min(a + size, s.end), base=s.base + a, code=s.code[a:a + size])
 
 
 def write(im, path):

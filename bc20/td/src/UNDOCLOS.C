@@ -1,5 +1,6 @@
 /* target: seg013 */
 /* tprof: seg041 */
+/* tdw: seg002_0356 */
 /* opts: -mm -O -d -Y -Z */
 /* UNDOCLOS.C: closing windows, and opening the last one closed again */
 #include "WINDOWS.H"

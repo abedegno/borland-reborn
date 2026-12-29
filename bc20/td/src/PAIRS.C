@@ -1,5 +1,6 @@
 /* target: ovr153 */
 /* tprof: ovr105 */
+/* tdw: seg021_0DDC */
 /* td286: seg072 */
 /* opts: -mm -O -d -Y -Z */
 /* PAIRS.C: lists of pairs of pointers */

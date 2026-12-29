@@ -1,5 +1,6 @@
 /* target: seg031 */
 /* tprof: seg016 */
+/* tdw: seg016_12A4 */
 /* td286: seg054 */
 /* opts: -mm -O -d -Y -Z */
 /* RECTS.C: rectangles, and drawing in a buffer that has the cells of a rectangle of the screen. SCREEN.H says how the places in it are

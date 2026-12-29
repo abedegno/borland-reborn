@@ -939,7 +939,9 @@ int far pascal encodeJumpSynonym(register int n)
 }
 
 /* ---- the second overlay */
+#ifndef TDW
 #pragma codeseg ASSEMBL2_TEXT
+#endif
 
 /* emitByte() again: that one is near, and cannot be called from here */
 static void near pascal emitNewByte(register char b)
@@ -1123,7 +1125,9 @@ int far pascal encode286(int n)
 }
 
 /* ---- the first overlay again */
+#ifndef TDW
 #pragma codeseg
+#endif
 
 /* reads a comma and an operand. 0 when there is none */
 static int near pascal nextOperand(register operand *o)

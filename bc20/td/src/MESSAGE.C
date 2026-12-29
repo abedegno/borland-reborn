@@ -1,5 +1,6 @@
 /* target: ovr170 */
 /* tprof: ovr121 */
+/* tdw: seg031_0EE6 */
 /* opts: -mm -O -d -Y -Z */
 /* MESSAGE.C: message boxes: errors, and questions that a key answers */
 #include <stdarg.h>

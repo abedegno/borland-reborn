@@ -1,0 +1,21 @@
+# Turbo Debugger for Windows, TDW.EXE of Borland C++ 2.0. Its sources are those of ../td with a line `tdw:`; src/ here is for the
+# ones that only TDW.EXE has. ../td/tools/image.py reads this file, adds -DTDW to the compile command and ../td/src/include to
+# the directories of headers. Exhume's match.py and verify.py are not used for this program: they do not read a New Executable
+[project]
+name = "Turbo Debugger for Windows, TDW.EXE of Borland C++ 2.0"
+root = "."
+src = "src"
+targets = "targets"
+symbols = "symbols.tsv"
+matched = "matched.txt"
+map = "map"
+build = "build/obj"
+
+[binary]
+exe = "../../toolchains/BC20/IDE/TDW.EXE"
+
+[toolchain]
+profile = "../../bc20/tdw/profile"
+# tools/setup.py fills it
+stage = ["build/toolchain"]
+dos = "auto"

@@ -142,7 +142,9 @@ char *longFormats[] = { "%s%lX%s%s", "%s%ld%s", "%s%ld%s%s (%s%lX%s)" };
 char *unsignedFormats[] = { "%s%X%s", "%s%u", "%s%u%s (%s%X%s)" };
 char *unsignedLongFormats[] = { "%s%lX%s%s", "%s%lu%s", "%s%lu%s%s (%s%lX%s)" };
 
+#ifndef TDW
 #pragma codeseg VALUES2_TEXT
+#endif
 /* ---- ovr145: the arguments of functions, the list of the functions that are active, and what a function gives back */
 
 /* ---- what eachArgument() calls. They give back 0 to end it */
@@ -533,7 +535,9 @@ int far pascal typeMatchesType(int type, int parameter)
 	return 0;
 }
 
+#ifndef TDW
 #pragma codeseg VALUES3_TEXT
+#endif
 /* ---- ovr146: the members of structures, unions and classes */
 
 /* the member after M; I is the number of M */
@@ -664,7 +668,9 @@ int far pascal memberValues(int number, register char *text, char *to, address *
 	return fits;
 }
 
+#ifndef TDW
 #pragma codeseg VALUES4_TEXT
+#endif
 /* ---- ovr147: names for values of types */
 
 /* the name of VALUE of the enumeration TYPE, with the number behind it, in TO */
@@ -700,7 +706,9 @@ typeRecord far * far plainType(typeRecord far *type)
 	return type;
 }
 
+#ifndef TDW
 #pragma codeseg
+#endif
 /* ---- ovr144 goes on */
 static void near pascal putOffset(register char *to, register unsigned offset)
 {
@@ -1306,7 +1314,9 @@ char * far pascal paneText(window *w, register char *left, register char *right)
 	return twoColumnsHere(insideWidth(w), left, right);
 }
 
+#ifndef TDW
 #pragma codeseg VALUES5_TEXT
+#endif
 /* ---- ovr148: the lines of an Inspector window: the elements of an array, the members of a structure, what a pointer leads to.
    Parts are numbered from 2 on, and part 1 is the value itself */
 
@@ -1359,7 +1369,9 @@ int far pascal askElements(register int type)
 	return 0;
 }
 
+#ifndef TDW
 #pragma codeseg VALUES6_TEXT
+#endif
 /* ---- ovr149: a type as text, in the language of the current module */
 
 /* ---- the text grows from the inside out: joinTexts() puts more before and behind it. It lies in a local array of
@@ -1452,7 +1464,9 @@ static void near joinTexts(char *text, ...)
 	joinSpace = joinResult + typeLength + 1;
 }
 
+#ifndef TDW
 #pragma codeseg
+#endif
 /* ---- ovr144 goes on */
 /* ---- pointers */
 
@@ -1823,7 +1837,9 @@ int far pascal isOrdinaryKindPointer(register int type)
 	return id == TID_NEAR || id == TID_FAR;
 }
 
+#ifndef TDW
 #pragma codeseg VALUES3_TEXT
+#endif
 /* ---- ovr146 goes on */
 /* the name of the Nth of the members from NUMBER on that isAccepted() takes, into TO, with the width of a bit field.
    0, or how many are missing when there are fewer */
@@ -2017,7 +2033,9 @@ int far pascal matchMemberByNameInStructure(int type, char *name, register unsig
 		return lookAmong(membersOfType(t), name, offset, 0, mask, bits, kind);
 }
 
+#ifndef TDW
 #pragma codeseg VALUES5_TEXT
+#endif
 /* ---- ovr148 goes on */
 /* line N for the value of TYPE at AT: the name of the part at the left, its value at the right.
    FROM is the first element shown. With a MASK it is a bit field */
@@ -2264,7 +2282,9 @@ int far pascal partOf(register address *at, int type, int n, char *to, char *whe
 	return partType;
 }
 
+#ifndef TDW
 #pragma codeseg VALUES6_TEXT
+#endif
 /* ---- ovr149 goes on */
 /* the declaration of NAME (or 0) with TYPE, in TO: at most SIZE characters */
 void far pascal typeText(int type, register char *to, char *name, register int size)

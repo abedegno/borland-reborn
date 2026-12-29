@@ -1,4 +1,5 @@
 /* target: ovr085 */
+/* tdw: seg041_0A92 */
 /* opts: -mm -O -d -Y -Z */
 /* HWBREAK.C: breakpoints in hardware. The driver for it is the device TDHDEBUG: a request is written to it, and the
    answer is read */

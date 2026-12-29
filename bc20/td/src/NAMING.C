@@ -48,7 +48,9 @@ int far unitCount(void)
 	return n;
 }
 
+#ifndef TDW
 #pragma codeseg NAMING2_TEXT
+#endif
 /* ---- the second overlay: entries of the lists of variables, and the choice between several symbols */
 
 /* the first value of a TYPE that can number an array or a set, and how many there are; 0 if it cannot */
@@ -129,7 +131,9 @@ int far inspectReturnValue(void)
 char *otherThisNames[] = { "SELF", "THIS" };
 char *thisNames[] = { "self", "this" };
 
+#ifndef TDW
 #pragma codeseg
+#endif
 /* ---- the first overlay goes on */
 /* the symbol "this" or "self" among COUNT symbols from NUMBER on, or 0 */
 symbol far * far pascal findThis(register int number, register int count)
@@ -459,7 +463,9 @@ int far pascal inCurrentScope(register int number)
 	return scopeOfAddress(&at) == scopeOfAddress(&programAt);
 }
 
+#ifndef TDW
 #pragma codeseg NAMING2_TEXT
+#endif
 /* ---- the second overlay goes on */
 /* is TYPE a number, a pointer, a choice or a string? */
 int far pascal isScalarType(register int type)

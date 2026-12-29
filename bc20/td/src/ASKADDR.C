@@ -1,4 +1,5 @@
 /* target: ovr165 */
+/* tdw: seg033_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKADDR.C: addresses and numbers that the user types */
 #include "ASK.H"

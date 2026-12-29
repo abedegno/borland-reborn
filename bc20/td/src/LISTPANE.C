@@ -1,5 +1,6 @@
 /* target: seg038 */
 /* tprof: ovr107 */
+/* tdw: seg021_1008 */
 /* opts: -mm -O -d -Y -Z */
 /* LISTPANE.C: panes that show a list of lines, one of which is selected */
 #include "DIALOG.H"

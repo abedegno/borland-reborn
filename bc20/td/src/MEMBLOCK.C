@@ -1,4 +1,5 @@
 /* target: ovr161 */
+/* tdw: seg039_0CF8 */
 /* opts: -mm -O -d -Y -Z */
 /* MEMBLOCK.C: blocks of the program's memory: fill, copy, and to and from a file. The names give the stub order */
 #include <io.h>

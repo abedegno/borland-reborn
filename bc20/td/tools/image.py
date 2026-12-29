@@ -22,9 +22,18 @@ R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..
 TOOLCHAINS = os.path.join(R, 'toolchain') if os.path.isdir(os.path.join(R, 'toolchain')) else os.path.join(R, '..', '..', 'toolchains')
 TD = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD.EXE')
 TPROF = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TPROF.EXE')
+TDW = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TDW.EXE')
 TD286 = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD286.EXE')
 
 from iced_x86 import Code, Decoder, FlowControl, Formatter, FormatterSyntax, Mnemonic, OpKind, Register
+
+
+def windows_switches(path, switches):
+    """the switches of a source for TDW.EXE: those of its line `tdw opts:`, or its usual ones for Borland C++ 2.0 and Windows"""
+    m = re.search(r'/\* tdw opts: (.*?) \*/', open(path, encoding='latin1').read(4000))
+    if m or path.upper().endswith('.ASM'):
+        return m.group(1) if m else switches
+    return ' '.join(['-mm -2 -WS -O -d -Z -v -Fc'] + [x for x in switches.split() if x[:3] in ('-zR', '-zT', '-zS', '-zC', '-r-', '-B')])
 
 
 class Program:
@@ -32,8 +41,10 @@ class Program:
 
     home     the directory of its tables: exhume.toml, symbols.tsv, dgroup.tsv, matched.txt, map/, and src/ and build/
     keyword  the line in a source that names its segments there: `target:` or `tprof:`
-    define   the macro that its files are compiled with, or None"""
-    def __init__(self, key, title, exe, sha, home, keyword, define):
+    define   the macro that its files are compiled with, or None
+    windows  a New Executable, compiled by another compiler: the switches in a source's opts line are translated"""
+    def __init__(self, key, title, exe, sha, home, keyword, define, windows=False):
+        self.windows = windows
         self.key, self.title, self.exe, self.sha, self.home, self.keyword, self.define = key, title, exe, sha, home, keyword, define
         self._cfg = None
 
@@ -51,6 +62,9 @@ class Program:
             if self is not PROGRAMS['td']:          # its own headers come first, then the shared ones
                 c.includes.insert(1, os.path.join(R, 'src', 'include'))
                 c.stage.append(os.path.join(R, 'src', 'RECORDS.C'))     # LOOKUP.C includes it: one module in the profiler
+            if self.windows:
+                c.compiler = lambda src: None
+                c.directives = lambda src, read=c.directives: (read(src)[0], windows_switches(src, read(src)[1]))
             if self.define:
                 cc, asm = c.profile['c'], c.profile['asm']
                 cc['command'] = cc['command'].replace('{opts}', '{opts} -D' + self.define)
@@ -66,7 +80,9 @@ PROGRAMS = {
     'tprof': Program('tprof', 'TPROF.EXE', TPROF, 'efb56ba6da635c8ac0defeea819457a8a37cd5d221d410cf7806ef5ef1b5ac6a',
                      os.path.abspath(os.path.join(R, '..', 'tprof')), 'tprof', 'PROFILER'),
     'td286': Program('td286', 'TD286.EXE', TD286, '592d98a785ce6fc06ea38f8e47b1c531765d4f1e7d6e8b9ec1fee3521f905831',
-                     os.path.abspath(os.path.join(R, '..', 'td286')), 'td286', 'TD286')}
+                     os.path.abspath(os.path.join(R, '..', 'td286')), 'td286', 'TD286'),
+    'tdw': Program('tdw', 'TDW.EXE', TDW, '75b2194c975590b6a788b40699224a8d08697d97ecf1f67a801f33f71acd4501',
+                   os.path.abspath(os.path.join(R, '..', 'tdw')), 'tdw', 'TDW', windows=True)}
 
 
 def choose(arguments):
@@ -87,6 +103,13 @@ Seg = collections.namedtuple('Seg', 'index para start end flags base code stubs 
 
 
 class Image:
+    def __new__(cls, path=TD):
+        if isinstance(path, Program) and path.windows:
+            sys.path.append(path.path('tools'))
+            import neimage
+            cls = neimage.NeImage
+        return object.__new__(cls)
+
     def __init__(self, path=TD):
         if isinstance(path, Program):
             path = path.exe

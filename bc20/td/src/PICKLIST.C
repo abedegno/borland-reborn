@@ -1,5 +1,6 @@
 /* target: ovr166 */
 /* tprof: ovr123 */
+/* tdw: seg033_0128 */
 /* opts: -mm -O -d -Y -Z */
 /* PICKLIST.C: lets the user select a line of a list, in a dialog */
 #include "DIALOG.H"

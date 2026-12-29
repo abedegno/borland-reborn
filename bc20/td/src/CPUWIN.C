@@ -207,7 +207,9 @@ list *newDataBytes;
 char nameOnLineAbove;				/* codeLine() has made a line with a name, so the next one is the instruction */
 char lineOfPane[82];			/* a line, until it is copied to its place in the list */
 
+#ifndef TDW
 #pragma codeseg CPUPANES_TEXT
+#endif
 
 /* how many times lineBytes[] a line of the data pane has */
 int far pascal dataHalves(register window *w, char display)
@@ -1372,7 +1374,9 @@ void far refreshWholeCpu(window *w)
 	changeOfKind(w, W_CPU);
 }
 
+#ifndef TDW
 #pragma codeseg
+#endif
 
 int far alterSelectedFlag(register window *w)
 {

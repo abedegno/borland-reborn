@@ -1,5 +1,6 @@
 /* target: seg011 */
 /* tprof: seg039 */
+/* tdw: seg002_0000 */
 /* td286: seg008 */
 /* opts: -mm -O -d -Y -Z */
 /* CLOCK.C: the timer, and the time of day as text */

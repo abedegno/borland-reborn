@@ -79,7 +79,9 @@ void far breaksClosed(window *w);
 windowType breakpointsWindow = { &leastBreakpoints, 5, WB_SINGLE, splitBreakpointPane, breaksClosed, W_BREAKPOINTS,
 	sizeof(listPane *), BREAKPOINTS_HELP };
 
+#ifndef TDW
 #pragma codeseg OVR121_TEXT
+#endif
 /* describes the breakpoint, or `draft' while the dialog for hardware breakpoints is at work.
    bug: a line of it is made in 100 bytes, but "Data changed" with an expression of 80 characters can have 117 */
 void far describeBreakpoint(register window *w)
@@ -191,7 +193,9 @@ int far allowBreakpointClicks(window *w, int row, int line)
 {
 	return 1;
 }
+#ifndef TDW
 #pragma codeseg
+#endif
 
 /* ---- the window */
 

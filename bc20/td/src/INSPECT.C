@@ -1133,6 +1133,9 @@ void far closeInspectorData(register window *w)
 	}
 }
 
+#ifdef TDW
+#pragma codeseg
+#endif
 /* for forEach(), after the program has run: the values are read again when the window is drawn */
 int far refreshInspectorValue(register window *w)
 {

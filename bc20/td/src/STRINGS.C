@@ -1,10 +1,15 @@
 /* target: ovr167 */
 /* tprof: seg036 */
+/* tdw: seg034_05F6 */
 /* td286: seg006 */
 /* opts: -mm -O -d -Y -Z */
 /* STRINGS.C: strings on the heap, and the words of a line */
 #include "SYMBOLS.H"
 #include "TEXTS.H"
+
+#if !defined(PROFILER) && !defined(INSTALLER)
+char enterConditionText[] = "Enter expression for conditional breakpoint";	/* for ERRTEXT.C */
+#endif
 
 #define LINEWIDTH	80
 

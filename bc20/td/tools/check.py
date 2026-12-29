@@ -1,7 +1,7 @@
 """Compile every source, and require that its whole segment equals Turbo Debugger's (or Turbo Profiler's), that every address and datum in it
 is the right one, and that a name has the same address in all of them.
 
-    ../../.venv/bin/python tools/check.py [--tprof] [-q] [-j N] [--update] [src/FILE.C ...]
+    ../../.venv/bin/python tools/check.py [--tprof|--tdw] [-q] [-j N] [--update] [src/FILE.C ...]
 
 --update writes the addresses found into symbols.tsv and dgroup.tsv. With no file named, matched.txt must list exactly
 the sources of src/, and is written by --update. An .ASM source is checked by asmcheck.py, and need not be a whole
@@ -10,7 +10,7 @@ processes, by default 7; with --update there is only one. Exit status 0 when all
 
 --tprof checks against TPROF.EXE the sources that have a line `tprof:` with its segments there. They are compiled with
 PROFILER defined, all C files are checked by multiseg.py, and the tables are those of ../tprof: symbols.tsv, dgroup.tsv,
-matched.txt."""
+matched.txt. --tdw does the same for TDW.EXE, with the line `tdw:`, the macro TDW and the tables of ../tdw."""
 import contextlib, io, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,7 +32,7 @@ def shared(sources, program, jobs, quiet):
     """check the sources in several processes: (the equal ones, their bytes, functions in C, the others)"""
     # the largest first, and in turn, so that all processes end at about the same time
     order = sorted(sources, key=lambda f: -os.path.getsize(os.path.join(R, f)))
-    me = [sys.executable, os.path.abspath(__file__), '-j', '1'] + ['--tprof'] * (program is not image.PROGRAMS['td']) + ['-q'] * quiet
+    me = [sys.executable, os.path.abspath(__file__), '-j', '1'] + ['--' + program.key] * (program is not image.PROGRAMS['td']) + ['-q'] * quiet
     one = lambda k: subprocess.run(me + [os.path.join(R, f) for f in order[k::jobs]], capture_output=True, text=True)
     size, funcs, bad, lines = 0, 0, [], []
     with ThreadPoolExecutor(jobs) as pool:
@@ -58,6 +58,8 @@ def main(a):
         sys.exit(__doc__)
     if not os.path.exists(os.path.join(R, 'build', 'TD.EXE')) or not td and not os.path.isdir(os.path.join(R, 'build', 'toolchain')):
         subprocess.run([sys.executable, os.path.join(R, 'tools', 'setup.py')], check=True)
+    if program.windows and not os.path.isdir(program.path('build', 'toolchain')):
+        subprocess.run([sys.executable, program.path('tools', 'setup.py')], check=True)
     im = image.Image(program)
     sources = [os.path.relpath(os.path.abspath(f), R) for f in some] or sorted(os.path.relpath(f, R) for f in targets.sources(program))
     good, size, funcs, bad = [], 0, 0, []
@@ -86,7 +88,11 @@ def main(a):
             with contextlib.redirect_stdout(said):
                 ok = multiseg.run(os.path.join(R, f), segs, quiet=True, im=im, update=update)
             for t in segs:
-                s = im.segs[im.index(t)] if td or '_' not in t else targets.part(im, os.path.join(R, f))[0]; n = len(im.functions(s)) if len(segs) > 1 else len(targets.names(os.path.join(R, f), program)[1])
+                if program.windows:
+                    s = targets.place(im, t, multiseg.code_sizes(program, os.path.join(R, f))[segs.index(t)] if ok else 0)
+                else:
+                    s = im.segs[im.index(t)] if td or '_' not in t else targets.part(im, os.path.join(R, f))[0]
+                n = len(im.functions(s)) if len(segs) > 1 and not program.windows else len(targets.names(os.path.join(R, f), program)[1])
                 if ok:
                     size += len(s.code); funcs += n
                 if not quiet or not ok:

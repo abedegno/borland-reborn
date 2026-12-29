@@ -1,4 +1,5 @@
 /* target: ovr164 */
+/* tdw: seg002_0A9A */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 026A */
 /* HOTKEYS.C: the keys that work in every window, such as F7 and Alt-1; and Shift with an arrow, which moves the cursor

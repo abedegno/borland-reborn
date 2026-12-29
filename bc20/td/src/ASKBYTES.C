@@ -1,4 +1,5 @@
 /* target: ovr172 */
+/* tdw: seg031_125E */
 /* opts: -mm -O -d -Y -Z */
 /* ASKBYTES.C: ask for a list of bytes */
 #include "ASK.H"

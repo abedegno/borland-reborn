@@ -1,4 +1,5 @@
 /* target: seg033 */
+/* tdw: seg017_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* BREAKS.C: breakpoints: the list of them, and the INT3s in the program */
 #include "EXPR.H"

@@ -1,4 +1,5 @@
 /* target: ovr099 */
+/* tdw: seg039_1ABC */
 /* opts: -mm -O -d -Y -Z */
 /* DUMPWIN.C: opening the Dump and the Registers window. CPUWIN.C does the work */
 #include "COMMANDS.H"

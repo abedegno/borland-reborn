@@ -973,7 +973,9 @@ int far pascalTypeNamed(void)
 	return type;
 }
 
+#ifndef TDW
 #pragma codeseg PASCAL2_TEXT
+#endif
 /* ---- parts of the parser for Pascal: constants of sets, names of types, arguments, and what may be assigned */
 
 #define NO_ELEMENT	0xFFFF
@@ -1265,7 +1267,9 @@ void far pascal checkAssignment(char target, char *number)
 	}
 }
 
+#ifndef TDW
 #pragma codeseg PASCAL3_TEXT
+#endif
 /* ---- functions of Turbo Pascal that expressions have: MemAvail, MaxAvail, Succ and Pred; and the check of ranges */
 
 /* Turbo Pascal's heap grows up from HeapOrg to HeapPtr. The list of free blocks lies at the other end and grows down: it

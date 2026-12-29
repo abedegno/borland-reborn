@@ -1,4 +1,5 @@
 /* target: ovr184 */
+/* tdw: seg020_1D00 seg020_1C30 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr185 */
 /* STACKWIN.C: the Stack window, and the list of the active functions that it shows. The functions of the pane and of the
@@ -74,29 +75,6 @@ int far pascal openStack(place *size)
 	return 1;
 }
 
-int far pascal placeOfCall(register window *w, register address *to)
-{
-	activation *call;
-
-	if (callInStack(w, &call)) {
-		*to = call->at;
-		return 1;
-	}
-	return 0;
-}
-
-int far showLocalsOfCall(register window *w)
-{
-	activation *call;
-
-	if (callInStack(w, &call) && openVariableWindow(0)) {
-		showLocalsAt(frontWindow, &call->at, call->bp, 1);
-		changeOfKind(frontWindow, W_VARIABLES);
-		return 1;
-	}
-	return 0;
-}
-
 /* ---- the pane */
 #pragma codeseg CALLPANE_TEXT
 
@@ -136,6 +114,9 @@ void far addStackPane(register window *w)
 	addPane(w, 0, 0, &callsPane);
 }
 
+#ifdef TDW
+#pragma codeseg
+#endif
 int far renewStack(register window *w)
 {
 	if (w->kind == W_STACK) {
@@ -175,4 +156,29 @@ void far dropHistory(void)
 {
 	emptyPairList(stackCalls);
 }
+
+#ifndef TDW
 #pragma codeseg
+#endif
+int far pascal placeOfCall(register window *w, register address *to)
+{
+	activation *call;
+
+	if (callInStack(w, &call)) {
+		*to = call->at;
+		return 1;
+	}
+	return 0;
+}
+
+int far showLocalsOfCall(register window *w)
+{
+	activation *call;
+
+	if (callInStack(w, &call) && openVariableWindow(0)) {
+		showLocalsAt(frontWindow, &call->at, call->bp, 1);
+		changeOfKind(frontWindow, W_VARIABLES);
+		return 1;
+	}
+	return 0;
+}

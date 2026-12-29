@@ -461,7 +461,9 @@ void far relativeTarget(void)
 }
 
 /* ---- the second overlay: the 8087 */
+#ifndef TDW
 #pragma codeseg DISASM2_TEXT
+#endif
 
 /* a register of the 8087, after "st" if WITH_TOP, or memory */
 static void near pascal floatOperand(char withTop)
@@ -641,7 +643,9 @@ char far escapeOperands(unsigned char opcode)
 
 /* ---- the third overlay: what came with the processors after the 8086. The functions give 0 when there is no such
    instruction */
+#ifndef TDW
 #pragma codeseg DISASM3_TEXT
+#endif
 
 /* the name of an instruction of names186[] or names286[] */
 static void near pascal addNewName(register int n, register char **names)
@@ -914,7 +918,9 @@ int far opcode386(void)
 }
 
 /* ---- the first overlay again */
+#ifndef TDW
 #pragma codeseg
+#endif
 
 /* the text of the segment that the operand is in; operandAddress gets the segment */
 static char * far operandSegment(void)

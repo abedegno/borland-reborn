@@ -1,7 +1,7 @@
 """Check a source against the image alone, without exhume's tables: whole segments, every address, the data. For TD.EXE that
-is a source whose code goes into several segments with #pragma codeseg; for TPROF.EXE every C source.
+is a source whose code goes into several segments with #pragma codeseg; for TPROF.EXE and TDW.EXE every C source.
 
-    ../../.venv/bin/python tools/multiseg.py [--tprof] FILE.C [-d FUNCTION|all] [-n] [-q]
+    ../../.venv/bin/python tools/multiseg.py [--tprof|--tdw] FILE.C [-d FUNCTION|all] [-n] [-q]
 
 The segments are those of the lines `target:` and `also target:`, or `tprof:`. -d shows a function's difference, -n compares the last
 build, -q shows less. tools/check.py runs this for such a source.
@@ -9,7 +9,10 @@ build, -q shows less. tools/check.py runs this for such a source.
 The code segments of the object are taken in their order. Every fixup is resolved with the bytes of the program: a name must
 have one address, and that of symbols.tsv; the file's own names the address that the object gives them; _DATA and _BSS
 one base each; _DATA must be equal; the publics in the order of the stubs. For TPROF.EXE it also keeps dgroup.tsv, as exhume's
-verify.py does for TD.EXE: _DATA and _BSS must have a place, and not lie in another file's."""
+verify.py does for TD.EXE: _DATA and _BSS must have a place, and not lie in another file's.
+
+TDW.EXE has the code of several sources in one segment. Its line `tdw:` gives the segment and the offset where the source's code
+begins, as in seg016_12A4; the object says how long it is. TLINK makes near calls also to the other sources of the segment."""
 import sys,os,re,struct,difflib,collections
 H=os.path.dirname(os.path.abspath(__file__)); R=os.path.abspath(os.path.join(H,'..'))
 sys.path[:0]=[os.path.join(R,'tools'),os.path.join(R,'..','..','exhume','tools')]
@@ -36,6 +39,12 @@ def own_data(program,stem,segs,base,update):
     return out
 
 
+def code_sizes(program,path):
+    """the sizes of the code segments in a source's last object"""
+    cfg=program.config(); segs=module_masked(open(cfg.obj(cfg.stem(path)),'rb').read())[1]
+    return [s[2] for s in segs if s[1].endswith('CODE')]
+
+
 def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     im=im or image.Image()
     program=im.program; cfg=program.config(); table=program.path('symbols.tsv')
@@ -48,7 +57,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     d=open(cfg.obj(stem),'rb').read(); o=fixups(d); _,segs,data,mask,_=module_masked(d)
     codes=[i+1 for i,s in enumerate(segs) if s[1].endswith('CODE')]
     if len(codes)!=len(targets): print('PROBLEM %d code segments in the object, %d in the line %s:'%(len(codes),len(targets),program.keyword)); return False
-    T=dict(zip(codes,[source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for t in targets]))
+    T=dict(zip(codes,[source.place(im,t,len(data[c])) if im.program.windows else source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for c,t in zip(codes,targets)]))
     pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
     prob=[]; raw={}
     dg=im.dgroup
@@ -61,11 +70,12 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for at,f in fx.items():
             tm,ti=f['target']
             same=tm==0 and ti==ci or tm==2 and pubs.get(o['ext'][ti],(0,))[0]==ci
-            if s.flags&2 and f['loc']==3 and at and code[at-1]==0x9A and same:
+            other=program.windows and want[at-1:at+2]==b'\x90\x0e\xe8'     # not all of them: the library's
+            if (other or same and s.flags&2) and f['loc']==3 and at and code[at-1]==0x9A:
                 near.add(at)
-                to=struct.unpack_from('<H',code,at)[0]+(pubs[o['ext'][ti]][1] if tm==2 else 0)
+                to=struct.unpack_from('<H',code,at)[0]+(pubs[o['ext'][ti]][1] if same and tm==2 else 0)
                 code[at-1:at+2]=b'\x90\x0e\xe8'; struct.pack_into('<H',code,at+2,(to+s.start-at-4-s.start)&0xffff)
-                for q in range(4): m[at+q]=0
+                for q in range(4): m[at+q]=q>1 and not same        # the distance to another file's function is seen below, by the names
         n=sum(1 for i in range(max(len(want),len(code))) if i>=len(want) or i>=len(code) or (not m[i] and want[i]!=code[i]))
         print('%s: %d bytes, want %d; %s'%(im.name(s.index),len(code),len(want),'equal' if not n else '%d differ'%n)); bad+=bool(n)
         ps=sorted((off,k) for k,(si,off) in pubs.items() if si==ci)
@@ -86,7 +96,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             by=collections.OrderedDict()
             for g in sm.get_grouped_opcodes(2):
                 at=x[min(g[0][1]+2,g[0][2],len(x)-1)][0]
-                f=([z for z in fs if z[0]<=at] or fs[:1])[-1][0]
+                f=([z for z in fs if z[0]<=at] or fs[:1] or [(s.start,)])[-1][0]
                 for tag,i1,i2,j1,j2 in g:
                     by.setdefault(f,[]).extend(['      '+t for _,t in x[i1:i2]] if tag=='equal' else ['    - %04X %s'%(s.start+p,t) for p,t in x[i1:i2]]+['    + %s'%t for _,t in y[j1:j2]])
                 by[f].append('    ...')
@@ -101,13 +111,14 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             tm,ti=f['target']; loc=f['loc']
             if loc==3:
                 isnear=at in near
-                if isnear: v=(s.index,(struct.unpack_from('<H',want,at+2)[0]+at+4)&0xffff)
+                if isnear: v=(s.index,(struct.unpack_from('<H',want,at+2)[0]+at+4+s.start)&0xffff)
                 else:
                     a,b=struct.unpack_from('<2H',want,at); v=im.resolve(b,a,ov)
                 add=struct.unpack_from('<H',data[ci],at)[0]+f['disp']
                 if tm==2:
                     names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if add==0 else ('?',v,add))
-                    if not isnear: raw[o['ext'][ti]]='%04X:%04X'%(im.segs[v[0]].para,a)
+                    if not isnear: raw[o['ext'][ti]]='%04X:%04X'%(b if program.windows else im.segs[v[0]].para,a)
+                    elif program.windows: raw[o['ext'][ti]]='%04X:%04X'%(s.para,v[1])
                 elif tm==0:
                     t=T[ti]; w=(t.index,t.start+add)
                     if tuple(v[:2])!=w: prob.append('call at %s:%04X goes to %s, not %s'%(im.name(s.index),at,v,w))
@@ -120,7 +131,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                     if len(sg)>1: prob.append('%s in several segments'%o['ext'][ti])
                     v=im.resolve(min(sg),(w-add)&0xffff,ov)
                     names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if v else ('?',w))
-                    if v: raw[o['ext'][ti]]='%04X:%04X'%(im.segs[v[0]].para,(w-add)&0xffff)
+                    if v: raw[o['ext'][ti]]='%04X:%04X'%(v[0] if program.windows else im.segs[v[0]].para,(w-add)&0xffff)
                 elif tm==2 and not f['rel']:     # a near call of another module's function in the same segment
                     v=(w-add+s.start+at+2)&0xffff
                     names.setdefault(o['ext'][ti],set()).add(('F',s.index,v)); raw[o['ext'][ti]]='%04X:%04X'%(s.para,v)
@@ -228,6 +239,11 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     if not quiet:
         for n,v in sorted(out.items(),key=lambda z:str(z[1])):
             if n not in kb: print('   new', n, 'DS:%04X'%v[1] if v[0]=='D' else '%s_%04X'%(im.name(v[1]),v[2]) if v[0]=='F' else v)
+    if program.windows and not bad:                 # data that no code of its own names, as a text for another file: where its bytes are, if only there
+        for si,(n,_,z) in enumerate(segs,1):
+            if n=='_DATA' and n not in base and z>=16 and not any(f['seg']==si for f in o['fixups']):
+                at=[x.start() for x in re.finditer(re.escape(bytes(data[si])),bytes(dg.code))]
+                if len(at)==1: base[n]=dg.start+at[0]
     if program is not TD and not bad:
         more=own_data(program,stem,segs,base,update and not prob)
         for p in more: print('PROBLEM '+p)

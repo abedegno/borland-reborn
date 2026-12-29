@@ -1,4 +1,5 @@
 /* target: ovr097 */
+/* tdw: seg039_0EB2 */
 /* opts: -mm -O -d -Y -Z */
 /* HWDIALOG.C: the dialog "Hardware breakpoint options" */
 #include "COMMANDS.H"

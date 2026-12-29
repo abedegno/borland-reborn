@@ -1,5 +1,6 @@
 /* target: seg008 */
 /* tprof: seg033 */
+/* tdw: seg026_16BA */
 /* td286: seg094 */
 /* opts: -mm -O -d -Y -Z */
 /* MINMAX.C: the larger and the smaller of two numbers, and limits */

@@ -390,7 +390,9 @@ void far openItsAgain(window *w)
 }
 
 /* ---- choosing a module or a file, and the tiled windows */
+#ifndef TDW
 #pragma codeseg MODPICK_TEXT
+#endif
 
 int far switchSourceInWindow(window *w)
 {
