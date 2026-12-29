@@ -1,4 +1,5 @@
 /* target: ovr088 */
+/* tprof: ovr135 */
 /* opts: -mm -O -d -Y -Z */
 /* ICONS.C: windows as icons, their names, and choosing one from the Window menu or a list. A window's number here
    goes on after 9, for the windows that have none of their own */
@@ -8,6 +9,15 @@
 #include "CPUWIN.H"
 #include "MODWIN.H"
 #include "TEXTS.H"
+#ifdef PROFILER
+#include "ACTIVITY.H"
+
+#define W_COVERAGE	0x5D		/* no recovered source opens such a window */
+extern char routinesTitle[];		/* DS:196C: "Routines" */
+extern char disassemblyTitle[];		/* DS:19AB: "Disassembly" */
+extern char profileWord[];		/* DS:19C9: "Profile"; a provisional name, as the next */
+extern char coverageTitle[];		/* DS:1B0E: "Coverage" */
+#endif
 
 /* variables that the headers declare */
 char openingIcon;
@@ -17,6 +27,19 @@ struct kind {
 	char kind;
 	char *name;
 } kinds[] = {
+#ifdef PROFILER
+	W_MODULE, moduleTitle,
+	W_VARIABLES, routinesTitle,
+	W_OVERLAYS, overlaysTitle,
+	W_PROFILE, profileWord,
+	W_AREAS, areasTitle,
+	W_CALLERS, callersTitle,
+	W_INTERRUPTS, interruptsTitle,
+	W_FILES, filesTitle,
+	W_CPU, disassemblyTitle,
+	W_FILE, "Disk file",
+	W_COVERAGE, coverageTitle,
+#else
 	W_CPU, cpuTitle,
 	W_FILE, fileTitle,
 	W_MODULE, moduleTitle,
@@ -33,6 +56,7 @@ struct kind {
 	W_HIERARCHY, hierarchyTitle,
 	W_CLASS, "Type inspector",
 	W_MESSAGES, messagesTitle,
+#endif
 	0, 0
 };
 
@@ -46,8 +70,14 @@ int far pascal noRoomForWindow(register void *block)
 	return 0;
 }
 
+#ifdef PROFILER
+#define KIND_REGISTER			/* K gets the register, as less is done with W */
+#else
+#define KIND_REGISTER	register
+#endif
+
 /* the name of an icon: the kind, and which module, file or address it shows; 0 for a window without kind */
-int far kindName(register window *w, register char *to)
+int far kindName(KIND_REGISTER window *w, register char *to)
 {
 	struct kind *k;
 	sourcePlace at;
@@ -64,9 +94,11 @@ int far kindName(register window *w, register char *to)
 		} else if (w->kind == W_FILE) {
 			*to++ = ' ';
 			strcpy(to, nameIn(shownFile(w)));
+#ifndef PROFILER
 		} else if (w->kind == W_DUMP) {
 			*to++ = ' ';
 			dumpAddressAsText(w, to);
+#endif
 		}
 		return 1;
 	}
@@ -204,7 +236,11 @@ void far noZoom(register window *w)
 		w->flags |= WF_NOZOOM;
 }
 
+#ifdef PROFILER
+#define FIXED_ITEMS	8
+#else
 #define FIXED_ITEMS	9		/* the commands before the windows in the menu */
+#endif
 
 /* put the first nine windows into the Window menu, and "Window pick..." when there are more */
 void far addWindows(register menuItem *items)

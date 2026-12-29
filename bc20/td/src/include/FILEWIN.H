@@ -23,6 +23,9 @@ void far pascal dropFileLines(window *w);				/* ovr125_00A1 */
 int far useFileKey(window *w, int key);					/* ovr125_0044 */
 void far closeFileView(window *w);					/* ovr125_0000 */
 void far drawFile(window *w, int what);					/* ovr125_001F */
+#ifdef PROFILER
+int far chooseFileColour(window *w, int line);				/* ovr141_00A1 */
+#endif
 int far markFileLine(window *w, int what);				/* ovr125_005F */
 char * far pascal shownFile(window *w);					/* ovr124_0377: of a File window */
 

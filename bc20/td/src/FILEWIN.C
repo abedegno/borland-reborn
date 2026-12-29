@@ -1,8 +1,10 @@
 /* target: ovr124 */
+/* tprof: ovr140 ovr141 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr125 */
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
-   overlay of their own, ovr125. VIEWFILE.C does the work */
+   overlay of their own, ovr125. VIEWFILE.C does the work.
+   Turbo Profiler shows only text there */
 #include <fcntl.h>
 #include "MESSAGES.H"
 #include "COMMANDS.H"
@@ -11,19 +13,29 @@
 #include "CONFIG.H"
 #include "SHELL.H"
 #include "TEXTS.H"
+#ifdef PROFILER
+#include "ACTIVITY.H"
+#include "HINTTEXT.H"
 
+#define ASK_FILE	22		/* headings: "Enter name of file to view" */
+#define CANNOT_OPEN	42		/* errors: "Error opening file %s" */
+#define filePane	diskFilePane	/* FILEACT.C has a filePane */
+#else
 #define ASK_FILE	19		/* headings: "Enter name of file to view" */
 #define CANNOT_OPEN	29		/* errors: "Error writing log file %s" */
+#endif
 #define TITLE_SIZE	81
 
 /* what a File window keeps */
 typedef struct {
 	fileView *view;
 	char *name;
+#ifndef PROFILER
 	char mode;			/* FM_ */
+#endif
 	list *places;			/* what was typed: numbers of lines, ... */
 	list *searches;
-	list *bytes;
+	list *bytes;			/* Turbo Profiler has it, but does not use it */
 } fileData;
 #define DATA(w)		((fileData *)(w)->data)
 #define FM_UNKNOWN	0		/* look at the file first */
@@ -37,15 +49,27 @@ extern menuItem fileItems[];
 
 menu fileMenu = { fileItems, 0, 0, 0, ML_FIRST, 'S' - '@' };
 menuItem fileItems[] = {
+#ifdef PROFILER
+	{ gotoText, 'G', jumpToLine, 0, 0, 371, 0, 0, MI_CLOSES, HT_TEXT_LINE },
+	{ searchText, 'S', findText, 0, 0, 372, 0, 0, MI_CLOSES, HT_TEXT_SEARCH },
+	{ nextText, 'N', repeatSearch, 0, 0, 373, 0, 1, MI_CLOSES, HT_TEXT_NEXT },
+	{ "File", 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 374, 0, 0, MI_CLOSES, HT_TEXT_FILE },
+	{ editText, 'E', (menuCommand)editThisFile, 0, 0, 375, 0, 0, MI_CLOSES, HT_TEXT_EDIT },
+#else
 	{ gotoText, 'G', jumpToLine, 0, MF_ASKS, 224, 0, 0, MI_CLOSES, 20 },
 	{ searchText, 'S', findText, 0, MF_ASKS, 225, 0, 0, MI_CLOSES, 21 },
 	{ nextText, 'N', repeatSearch, 0, 0, 226, 0, 1, MI_CLOSES, 22 },
 	{ "Display as        ", 'D', (menuCommand)changeDisplayMode, displayAs, 0, 227, 0, 0, MI_SETTING, 23 },
 	{ fileTitle, 'F', (menuCommand)chooseOtherFile, 0, MF_ASKS, 355, 0, 0, MI_CLOSES, 24 },
 	{ editText, 'E', (menuCommand)editThisFile, 0, MF_ASKS, 228, 0, 0, MI_CLOSES, 25 },
+#endif
 	{ 0 }
 };
+#ifdef PROFILER
+#define FILE_HELP	376
+#else
 #define FILE_HELP	0x84
+#endif
 paneType filePane = { drawFile, useFileKey, 0, markFileLine, (void *)&fileMenu, FILE_HELP };
 place leastFile = { 30, 4 }, usualFileSize = { 50, 8 };
 windowType fileWindow = { &leastFile, 2, WB_SINGLE, arrangeFile, fileWindowClosed, W_FILE, sizeof(fileData), FILE_HELP };
@@ -61,6 +85,7 @@ char * far askFileToView(void)
 	return chooseFileName(&headings[ASK_FILE], anyFile, FILE_EXISTS, &fileNames);
 }
 
+#ifndef PROFILER
 /* the handle, or 0 */
 static int far openForView(register fileData *d)
 {
@@ -70,8 +95,34 @@ static int far openForView(register fileData *d)
 		handle = openView(d->view, d->name, O_RDONLY | O_BINARY);
 	return handle;
 }
+#endif
 
 /* open the file that the window's data names, and show it; 0 when that fails */
+#ifdef PROFILER
+static int near pascal showFile(register window *w)
+{
+	int handle;
+	readFile *f;
+	char title[90];
+	register fileData *d = DATA(w);
+
+	closeFileView(w);
+	d->view = newFileView(chooseFileColour);
+	if ((handle = openView(d->view, d->name, O_RDWR | O_BINARY)) == 0)
+		handle = openView(d->view, d->name, O_RDONLY | O_BINARY);
+	if (handle > 0) {
+		f = fileOfHandle(&handle);
+		seekPosition(f, 0L, SEEK_SET);
+		d->view->kind = FV_ARROWS;
+		strcpy(title, "File ");
+		strncat(title, d->name, TITLE_SIZE - strlen(title));
+		setCurrentTitle(w, title);
+		drawFile(w, PS_DRAW);
+		return 1;
+	}
+	return 0;
+}
+#else
 static int near pascal showFile(window *w)
 {
 	int handle;
@@ -109,9 +160,10 @@ static int near pascal showFile(window *w)
 	}
 	return 0;
 }
+#endif
 
-/* bug: this says "Error writing log file". It is the message before that one, "Error opening file %s", that belongs here,
-   and LOGWIN.C shows that when it cannot write */
+/* bug, in Turbo Debugger only: this says "Error writing log file". It is the message before that one, "Error opening file
+   %s", that belongs here, and LOGWIN.C shows that when it cannot write */
 static void near pascal sayCannotOpen(register char *name)
 {
 	if (!rectanglesGiven)
@@ -149,7 +201,9 @@ void far viewAnotherFile(char *name)
 	register char *old = d->name;
 
 	d->name = name;
+#ifndef PROFILER
 	d->mode = FM_UNKNOWN;
+#endif
 	if (showFile(frontWindow)) {
 		showWindow(frontWindow);
 		dispose(old);
@@ -169,6 +223,7 @@ int far chooseOtherFile(void)
 	return 0;
 }
 
+#ifndef PROFILER
 int far changeDisplayMode(void)
 {
 	register fileData *d = DATA(frontWindow);
@@ -187,6 +242,7 @@ char * far displayAs(void)
 {
 	return modeNames[DATA(frontWindow)->mode == FM_TEXT ? 0 : 1];
 }
+#endif
 
 int far jumpToLine(window *w)
 {
@@ -212,9 +268,12 @@ void far editThisFile(window *w)
 {
 	register fileData *d = DATA(w);
 
+#ifndef PROFILER
 	if (d->mode == FM_BYTES)
 		changeBytes(w, d->view, &d->bytes);
-	else if (editFile(d->name)) {
+	else
+#endif
+	if (editFile(d->name)) {
 		closeFile(d->view->handle);
 		showFile(w);
 	}
@@ -230,6 +289,7 @@ fileView * far viewOfFileWindow(register window *w)
 	return DATA(w)->view;
 }
 
+#ifndef PROFILER
 /* READFILE.C calls it after the program has run, for DOS may have closed the file */
 void far openItsFile(window *w)
 {
@@ -243,6 +303,7 @@ void far openItsFile(window *w)
 			d->view->handle = f->handle;
 	}
 }
+#endif
 
 /* ---- the window's pane */
 #pragma codeseg FILEPANE_TEXT
@@ -282,6 +343,16 @@ void far fileWindowClosed(register window *w)
 		closeFileView(w);
 	}
 }
+
+#ifdef PROFILER
+/* no areas are marked here */
+int far chooseFileColour(register window *w, int line)
+{
+	beginMark = ' ';
+	areaMark = ' ';
+	return w->colours->sourceText | w->colours->background;
+}
+#endif
 
 /* the lines are read again, from the first column on */
 void far pascal dropFileLines(register window *w)

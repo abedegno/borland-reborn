@@ -34,7 +34,11 @@ typedef struct {
 #define FV_ARROWS	2		/* text. Two columns at the left are free for the arrow */
 #define FV_NO_END	4		/* End does not work; nothing sets this */
 #define BYTES_IN_LINE	8
+#ifdef PROFILER
+#define ARROW_COLUMNS	3		/* before the arrow the action of the area, and whether it begins there */
+#else
 #define ARROW_COLUMNS	2
+#endif
 
 /* ---- VIEWFILE.C (seg004 and ovr073) */
 fileView * far pascal newFileView(viewColourer colour);			/* 0004 */
@@ -62,6 +66,10 @@ int far pascal placeInLine(fileView *v, unsigned line, int column);	/* 187A */
 int far columnFound(void);						/* 18E9 */
 int far pascal askWhereTo(window *w, fileView *v, list **history);	/* ovr073_0000 */
 int far pascal searchFileView(window *w, fileView *v, int again, list **history);	/* ovr073_01ED */
+#ifdef PROFILER
+int far pascal printFileLine(fileView *v, unsigned line, char *text);	/* ovr108_027F: a line from 0, behind TEXT; 0 at the end of the file */
+extern char beginMark;			/* 6E2Ah: stands before a line of source, behind areaMark: whether an area begins there */
+#endif
 void far pascal changeBytes(window *w, fileView *v, list **history);	/* ovr073_04D9 */
 extern unsigned char tabSize;		/* 2D41h: a tab goes to its next multiple. The scroll bars move by it, too */
 #define LINE_SIZE	192		/* longer lines are cut off */

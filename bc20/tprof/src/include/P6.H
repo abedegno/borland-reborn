@@ -37,7 +37,6 @@ int far pickWithSource(void);				/* 03DD: the user picks a module whose source i
 int far pickModuleToUse(void);				/* 046C: picks any module: its number, or 0 */
 int far moduleShown(void);				/* 050D: of the Module window, or 0; nothing calls it */
 area far * far pascal areaSelectedAtLine(window *w);	/* 0000: the area that the cursor's line is in, or 0 */
-extern char beginMark;					/* 6E2Ah: what stands before the line that is drawn: see chooseLineColour() */
 
 /* ovr074: finding the window, and showing a place in it */
 int far pascal bringSourceLine(sourcePlace *place, char toFront);	/* 0159: 0 when there is no Module window for it. This is TD's
@@ -45,9 +44,5 @@ int far pascal bringSourceLine(sourcePlace *place, char toFront);	/* 0159: 0 whe
 int far pascal changeAtLine(window *w, int isAddress, int what);	/* 02FC: setArea() at the cursor's line; 1 when it did something */
 int far pascal showSourceCode(address *at);		/* 034F: the source at AT, or a CPU window; 0 when nothing can be shown */
 int far pascal inspectAreaCode(area far *a);		/* 03CE: the same for an area */
-
-/* ---- of other packages. The names in the object files are placeholders */
-#define printFileLine	ovr108_027F
-int far pascal printFileLine(fileView *v, int line, char *text);	/* a line from 0, behind TEXT; 0 at the end of the file */
 
 #endif
