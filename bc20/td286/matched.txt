@@ -12,6 +12,10 @@ src/screen/CURSOR.C
 src/screen/CURSTATE.C
 src/screen/RECTS.C
 src/screen/USERSCRN.C
+src/symbols/ADDRLOOK.C
+src/symbols/DISKTAB.C
+src/symbols/SYMLOAD.C
+src/symbols/TABPAGES.C
 src/texts/HINTTEXT.C
 src/tools/ARRAY.C
 src/tools/BEEP.C

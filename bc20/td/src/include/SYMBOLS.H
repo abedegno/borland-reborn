@@ -72,6 +72,9 @@ extern list *matchingNames;	/* the symbols found then, by their numbers */
 extern char classWanted;	/* of a symbol. 0: anything but typedefs and tags; otherwise only this SC_ */
 extern char membersToo;		/* compareSymbol() also finds member functions */
 extern symbol far *foundSymbol;	/* by the last search */
+#ifdef TD286
+#define nameLength	lettersInNames	/* match: the order of the variables of SYMLOAD.C */
+#endif
 extern int nameLength;		/* of a name of the program that is compared */
 extern unsigned char startAtEntry;	/* the configuration: do not go on to main() */
 extern address startAddress;	/* where the program begins */

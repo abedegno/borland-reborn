@@ -25,7 +25,6 @@ int far pascal compareSymbolName(char *name, unsigned far *number)
 	symbol far *s;
 	int type;
 	char far *text;
-	char copy[LONGEST_SYMBOL];
 	int order;
 
 	page = holdPageOrMark();
@@ -33,11 +32,14 @@ int far pascal compareSymbolName(char *name, unsigned far *number)
 	type = s->type;
 	text = nameBytes(s->name);
 	if (charsToCompare) {
-		if ((order = farMemcmp(name, text, charsToCompare)) == 0)
+		order = farMemcmp(name, text, charsToCompare);
+		if (order == 0)
 			if (farStrlen(text) > charsToCompare && text[charsToCompare] != '$')
 				order = -1;
 	} else {
 		if ((*text == '@' && debugExtra.classes) || (headerOfSymbols.flags & DF_CPP)) {
+			char copy[LONGEST_SYMBOL];
+
 			farMemmove(copy, text, CHARACTERS);
 			readableName(copy, scratch, NAME_SIZE - 1, 0, 0, 0);
 			text = scratch;
@@ -55,9 +57,7 @@ int far pascal compareSymbol(char *name, symbol far *s)
 {
 	int page, type;
 	char far *text;
-	char copy[LONGEST_SYMBOL];
 	int order;
-	int length;
 
 	order = 1;
 	if ((!classWanted && classOf(s) < SC_TYPEDEF) || classOf(s) == classWanted) {
@@ -65,11 +65,16 @@ int far pascal compareSymbol(char *name, symbol far *s)
 		type = s->type;
 		text = nameBytes(s->name);
 		if (charsToCompare) {
-			if ((order = farMemcmp(name, text, charsToCompare)) == 0 && text[charsToCompare] != '$')
+			order = farMemcmp(name, text, charsToCompare);
+			if (order == 0 && text[charsToCompare] != '$')
 				order = -1;
 		} else {
 			if ((*text == '@' && debugExtra.classes) || (headerOfSymbols.flags & DF_CPP)) {
-				if ((length = farStrlen(text)) > CHARACTERS)
+				char copy[LONGEST_SYMBOL];
+				int length;
+
+				length = farStrlen(text);
+				if (length > CHARACTERS)
 					length = CHARACTERS;
 				farMemmove(copy, text, length);
 				copy[length] = 0;
@@ -92,7 +97,8 @@ char * far pascal prependUnderscoreName(char *name)
 	int length;
 
 	length = strlen(name);
-	if ((with = newZeroed(length + 2)) != 0) {
+	with = newZeroed(length + 2);
+	if (with) {
 		*with = '_';
 		strcpy(with + 1, name);
 		if (length == nameLength)
@@ -108,7 +114,8 @@ char * far pascal appendUnderbar(char *name)
 	int length;
 
 	length = strlen(name);
-	if ((with = newZeroed(length + 2)) != 0) {
+	with = newZeroed(length + 2);
+	if (with) {
 		strcpy(with, name);
 		with[strlen(with)] = '_';
 		if (length == nameLength)
@@ -131,13 +138,14 @@ static int near pascal resolveFound(address *to, int *flags)
    begin like NAME are added to matchingNames instead, and the result is UNKNOWN_TYPE */
 int far pascal symbolNamedInModule(address *to, char *name, int module, char class, int *flags)
 {
-	int end;
-	symbol far *s;
 	moduleRecord m;
 	int number;
 
 	m = *moduleRecordAt(module);
 	if (m.symbolCount) {
+		int end;
+		symbol far *s;
+
 		number = m.symbols;
 		end = m.symbols + m.symbolCount;
 		s = symbolEntryAt(number);
@@ -160,8 +168,7 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 			return UNKNOWN_TYPE;
 	}
 	if (module == chosenModule && !class && debugExtra.classes && flags) {
-		number = findClassInModuleWithName(module, name);
-		if (number)
+		if ((number = findClassInModuleWithName(module, name)) != 0)
 #ifdef PROFILER
 			return tryQualifiedName(number, to, flags);	/* a simpler one, in ADDRTEXT.C */
 #else
@@ -360,7 +367,7 @@ int far pascal lookInSystemUnit(address *to, char *name)
 	return result;
 }
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 /* does the current symbol table belong to the program itself, and not to one of its libraries? */
 int far isTableOfProgram(void)
 {
@@ -384,14 +391,12 @@ char *separators[] = { hashText, dotText, hashText, hashText, hashText };
 void far pascal programStartPlace(address *to)
 {
 	sourcePlace place;
-	moduleRecord far *m;
-	int moduleLanguage;
 	int type;
 
 	if (placeOf(to, &place) > 0)
 		return;
 	type = findGlobalSymbolNamed(to, "main", 0);
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	if (type == UNKNOWN_TYPE && isWindows()) {
 		type = findGlobalSymbolNamed(to, nameCase ? "winmain" : "WINMAIN", 0);
 		if (type == UNKNOWN_TYPE)
@@ -404,11 +409,13 @@ void far pascal programStartPlace(address *to)
 			headerOfSymbols.flags |= DF_UNDERBAR;
 	}
 	if (type != UNKNOWN_TYPE) {
+		moduleRecord far *m;
+		int moduleLanguage;
+
 		m = moduleOfAddress(to);
 		moduleLanguage = m ? m->language : -1;
 		if (!startAtEntry) {
-			type = typeKind(type);
-			if ((type == TID_FUNCTION || type == TID_PROTOTYPE || type == TID_LABEL)
+			if (((type = typeKind(type)) == TID_FUNCTION || type == TID_PROTOTYPE || type == TID_LABEL)
 					&& (moduleLanguage == LANGUAGE_C || moduleLanguage == LANGUAGE_CPP || (headerOfSymbols.flags & DF_UNDERBAR)))
 				return;
 		}

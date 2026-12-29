@@ -1,6 +1,7 @@
 /* target: ovr141 */
 /* tprof: ovr088 ovr089 seg013 */
 /* tdw: seg009_0000 */
+/* td286: seg034 */
 /* opts: -mm -O -d -Y -Z */
 /* ADDRLOOK.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
@@ -28,9 +29,9 @@ int codeLineBytes;
 int chosenModule, moduleOfLastLine, fileOfLine, recentLine;
 debugExtension debugExtra;
 
-/* Turbo Debugger for Windows has SEARCH.C, SYMRECS.C, this file, SYMBOLS.C and NAMELIST.C as one module, in this order, with the
-   last function of SYMRECS.C at the end */
-#ifdef TDW
+/* Turbo Debugger for Windows and Turbo Debugger 286 have SEARCH.C, SYMRECS.C, this file, SYMBOLS.C and NAMELIST.C as one module, in
+   this order; in the first the last function of SYMRECS.C is at the end, the second does not have it */
+#if defined(TDW) || defined(TD286)
 #include "SEARCH.C"
 #include "SYMRECS.C"
 #endif
@@ -55,7 +56,7 @@ unsigned far pascal segmentHoldingTheSymbol(symbol far *s)
 	switch (classOf(s)) {
 	case SC_STATIC:
 	case SC_ABSOLUTE:
-#ifdef PROFILER
+#if defined(PROFILER) || defined(TD286)
 		segment = s->segment;
 #else
 		segment = windowsProgram ? selectors[s->segment] : s->segment;
@@ -104,11 +105,9 @@ int far pascal compareWithSegment(address *at, segmentRecord far *s)
 	limit.segment = s->segment;
 	limit.offset = s->offset;
 	if (!withOverlays || (order = compareNumbers(at->segment, limit.segment)) == 0) {
-		order = compareAddresses(at, &limit);
-		if (order == 1 && s->length) {
+		if ((order = compareAddresses(at, &limit)) == 1 && s->length) {
 			limit.offset = s->offset + s->length - 1;
-			order = compareAddresses(at, &limit);
-			if (order == -1)
+			if ((order = compareAddresses(at, &limit)) == -1)
 				order = 0;
 		}
 		if (order == 0 && !s->length)
@@ -120,7 +119,7 @@ int far pascal compareWithSegment(address *at, segmentRecord far *s)
 /* the record of the segment that AT is in, or 0 */
 segmentRecord far * far pascal whichSegment(address *at)
 {
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	address place;
 
 	if (windowsProgram) {
@@ -150,7 +149,7 @@ void far countAtAddress(address *at)
 /* leaves the segment that AT is in in segmentBefore and segmentFoundNumber */
 FOR_FILE void far findTheSegmentAt(address *at)
 {
-#ifdef PROFILER
+#if defined(PROFILER) || defined(TD286)
 	segmentRecord far *s;
 
 	if (!segmentFoundNumber || compareWithSegment(at, &segmentBefore)) {
@@ -244,14 +243,8 @@ static unsigned near pascal endOfLines(segmentRecord far *s, unsigned i)
 FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *file)
 {
 	int i;
-	unsigned end;
-	lineRecord far *found;
-	lineRecord far *line;
-	correlation c;
-	int inside;
-	int number;
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	if (!windowsProgram)
 #endif
 	{
@@ -263,13 +256,21 @@ FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *fi
 		return recentLine;
 	}
 	for (i = 0; s->correlationCount > i; i++) {
+		unsigned end;
+		lineRecord far *found;
+		lineRecord far *line;
+		correlation c;
+
 		c = *correlationRecord(s->correlations + i);
 		end = endOfLines(s, i);
 		line = lineRecordAt(c.lines);
 		if (line->offset <= at->offset && at->offset < end) {
-			inside = 0;
+			int inside = 0;
+			int number;
+
 			*file = c.file;
-			if ((number = findLine(at, line, c.lineCount, &inside)) != 0) {
+			number = findLine(at, line, c.lineCount, &inside);
+			if (number) {
 				found = lineRecordAt(number);
 				if (number != c.lines && i) {
 					unsigned offset = found->offset;
@@ -332,25 +333,27 @@ symbol far * far pascal searchSymbolAt(address *at, int module)
    In front of its name, for TO, come the names of the functions that it is in */
 FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address *at, char *to)
 {
-	unsigned end;
-	int inner;
-	symbol far *candidate;
-	int left;
 	char functions[NAME_SIZE];
-	scope around;
-	char name[NAME_SIZE];
+	unsigned end;
 	unsigned number;
 
 	number = s->scopes;
 	end = number + s->scopeCount;
 	functions[0] = 0;
 	for (; number < end; number++) {
+		scope around;
+
 		around = *scopeRecordAt(number);
 		if (!isNotFunction(&around) && isInScope(at->offset, &around)) {
+			int inner;
+
 			inner = innerScopeAt(number, end - 1, at->offset);
 			if (inner)
 				around = *scopeRecordAt(number = inner);
 			for (;;) {
+				symbol far *candidate;
+				int left;
+
 				candidate = symbolEntryAt(around.symbols);
 				left = around.symbolCount;
 				while (left--) {
@@ -367,6 +370,8 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address
 				if (isNotFunction(&around))
 					return 0;
 				while (around.function && at->offset != around.offset && !isNotFunction(&around)) {
+					char name[NAME_SIZE];
+
 					putFullSymbolName(symbolEntryAt(around.function), name, 0);
 					strcat(name, separators[language - 1]);
 					strncat(name, functions, NAME_SIZE - strlen(name) - 3);
@@ -396,18 +401,11 @@ symbol far * far pascal globalSymbolOf(address *at)
 int far pascal nameAddress(address *at, char *to, char what)
 {
 	char known;
-#ifdef PROFILER
-	char *p;
-#else
+#if !defined(PROFILER) && !defined(TD286)
 	address place;
-	char *p;
 #endif
-	int file;
-	int line;
-	address copy;
-	moduleRecord m;
 
-#ifdef PROFILER
+#if defined(PROFILER) || defined(TD286)
 #define numbered at		/* it has a real segment already */
 #else
 #define numbered (&place)
@@ -429,7 +427,9 @@ int far pascal nameAddress(address *at, char *to, char what)
 		findTheSegmentAt(&programCounter);
 	}
 	if (segmentFoundNumber) {
-		p = to;
+		char *p = to;
+		moduleRecord m;
+
 		m = *moduleRecordAt(segmentBefore.module);
 		if (language != LANGUAGE_PASCAL)
 			*p++ = *separators[language - 1];
@@ -450,6 +450,10 @@ int far pascal nameAddress(address *at, char *to, char what)
 			return NAME_IN_MODULE;
 		}
 		if (known && segmentBefore.correlationCount && (what == NAME_ANY || what == NAME_LINE)) {
+			int file;
+			int line;
+			address copy;
+
 			copy = *numbered;
 			if ((line = lineOfAddress(&copy, &segmentBefore, &file)) > 0) {
 				if (file != m.files) {
@@ -531,8 +535,11 @@ static int near pascal lineAddress(address *to, sourcePlace *p, correlation far 
 			line++;
 	}
 	if ((number = to->offset) != 0) {
-		line = number != first ? lineRecordAt(number - 1) + 1 : lineRecordAt(number);
-#ifdef PROFILER
+		if (number != first)
+			line = lineRecordAt(number - 1) + 1;
+		else
+			line = lineRecordAt(number);
+#if defined(PROFILER) || defined(TD286)
 		to->segment = s.segment;
 #else
 		to->segment = windowsProgram ? selectors[s.segment] : s.segment;
@@ -558,21 +565,22 @@ int far pascal positionOfLine(address *to, sourcePlace *p)
 	address at;
 	int distance;
 	int nearest = NO_LINE, how = 0;
-	moduleRecord far *r;
-	correlation far *c;
-	int page;
-	moduleRecord m;
 	int i;
+	moduleRecord m;
+	moduleRecord far *r;
 
 	r = moduleRecordAt(p->module);
 	if (r) {
 		m = *r;
 		for (i = 0; i < m.correlationCount; i++) {
+			correlation far *c;
+
 			c = correlationRecord(m.correlations + i);
 			if (c->file == p->file + m.files) {
+				int page;
+
 				page = holdPageOrMark();
-				how = lineAddress(&at, p, c, &distance);
-				if (how && distance < nearest) {
+				if ((how = lineAddress(&at, p, c, &distance)) != 0 && distance < nearest) {
 					*to = at;
 					if ((nearest = distance) == 0) {
 						if (tablesInFile)
@@ -613,19 +621,20 @@ int far pascal placeOf(address *at, sourcePlace *p)
 int far pascal rangeForLineAddress(address *at, unsigned *start, int *length)
 {
 	int i;
-	int scopeNumber;
-	int inside;
-	lineRecord far *line;
-	lineRecord far *first;
-	correlation c;
-	unsigned end;
 
 	nextLinePlace.line = 0;
 	findTheSegmentAt(at);
 	if (segmentFoundNumber && segmentBefore.correlationCount) {
+		int scopeNumber;
+
 		scopeNumber = searchScopeOfAddress(at, &segmentBefore);
 		for (i = 0; i < segmentBefore.correlationCount; i++) {
-			inside = 0;
+			int inside = 0;
+			lineRecord far *line;
+			lineRecord far *first;
+			correlation c;
+			unsigned end;
+
 			c = *correlationRecord(segmentBefore.correlations + i);
 			end = endOfLines(&segmentBefore, i);
 			if (scopeNumber) {
@@ -642,11 +651,12 @@ int far pascal rangeForLineAddress(address *at, unsigned *start, int *length)
 			if (first->offset <= at->offset && at->offset < end) {
 				int unused;
 				int number;
-				unsigned offset;
-				int buffered;
 
 				number = findLine(at, first, c.lineCount, &unused);
 				if (number) {
+					unsigned offset;
+					int buffered;
+
 					buffered = BUFFERED_LINES;
 					line = lineRecordAt(number);
 					*start = line->offset;
@@ -699,9 +709,11 @@ void far resetAllTicksOfModules(void)
 }
 #endif
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #include "SYMBOLS.C"
 #include "NAMELIST.C"
+#endif
+#ifdef TDW
 #define SYMRECS_END
 #include "SYMRECS.C"
 #endif

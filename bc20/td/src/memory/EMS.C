@@ -144,7 +144,7 @@ int far pascal emsForSymbols(int pages)
 {
 	freeSymbolsEms();
 	if (pages && useEms)
-		symbolsInEms = allocateEms(symbolPages = pages, &symbolsEms);
+		symbolsInEms = allocateEms(symbolPageCount = pages, &symbolsEms);
 	return symbolsInEms;
 }
 
@@ -232,7 +232,7 @@ void far pascal freeEms(int handle, int ofProgram)
 void far freeSymbolsEms(void)
 {
 	if (symbolsInEms) {
-		emsUsed -= symbolPages;
+		emsUsed -= symbolPageCount;
 		symbolsInEms = 0;
 		freeEms(symbolsEms, 0);
 	}

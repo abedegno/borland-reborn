@@ -84,7 +84,8 @@ typedef struct {
 	int to;				/* the type it points to, returns, has as elements ... */
 	int more[2];
 	int members;			/* of an enumeration: the first one's number */
-} typeRecord;
+	char rest[2];
+} typeRecord;				/* 16 bytes: a type takes two records of the table */
 
 /* a type with the smallest and the largest value */
 typedef struct {
@@ -137,9 +138,8 @@ void far pascal nameText(int name, char *to);
 void far pascal enumerationName(char *to, int value, typeRecord far *type);
 typeRecord far * far plainType(typeRecord far *type);
 
-typedef struct {			/* two records of the table */
+typedef struct {
 	typeRecord type;
-	char rest[2];
 } typeBuffer;
 
 /* ---- bit fields (BITFIELD.C) */

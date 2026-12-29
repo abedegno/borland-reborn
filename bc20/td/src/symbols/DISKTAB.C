@@ -1,9 +1,10 @@
 /* target: ovr119 */
 /* tprof: ovr102 */
 /* tdw: seg004_1A42 */
+/* td286: seg023 */
 /* opts: -mm -O -d -Y -Z */
 /* DISKTAB.C: large tables of the symbol table that stay in the file, for want of memory. Blocks of the file are kept
-   in memory; the one used last is the first of the list. diskRecord() gives a copy of the record in pageBuffer,
+   in memory; the one used last is the first of the list. diskRecord() gives a copy of the record in diskEntry,
    which the next call overwrites. saveMark() notes which record that was and restoreRecord() reads it again */
 #include <dos.h>
 #include "SYMBOLS.H"
@@ -32,8 +33,8 @@ block far *blocks;
 int tableFile;
 union {
 	symbol symbol;
-	char name[LONGEST_SYMBOL];
-} pageBuffer;
+	char name[LONGEST_SYMBOL - 1];
+} diskEntry;
 request lastQuery;
 mark *savedMarks;
 long tableStart;			/* where the tables begin in the file */
@@ -72,7 +73,7 @@ static block far * far findBlock(int file, int number)
 	return 0;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 /* get memory for COUNT blocks. 1 when there was enough */
 static int near pascal newBlocks(int count)
 {
@@ -112,7 +113,7 @@ void near pascal readBytes(int file, long position, char *to, int size)
 	farMemmove(to, (char far *)blocks + offset, two ? first : size);
 	if (two) {
 		fillBlock(file, number + 1);
-		farMemmove(to + first, blocks, size - first);
+		farMemmove((char far *)to + first, blocks, size - first);
 	}
 }
 
@@ -128,20 +129,20 @@ void far * far pascal diskRecord(long position, int size, int table)
 		size = 16;
 	else if (table == T_LINES)
 		size *= 16;
-	readBytes(tableFile, position + tableStart, (char *)&pageBuffer, size);
+	readBytes(tableFile, position + tableStart, (char *)&diskEntry, size);
 	if (table == T_SYMBOLS) {
-		if (classOf(&pageBuffer.symbol) == SC_STATIC)
-			pageBuffer.symbol.segment = pageBuffer.symbol.segment + loadSegment;
+		if (classOf(&diskEntry.symbol) == SC_STATIC)
+			diskEntry.symbol.segment += (long)loadSegment;	/* match: see shiftSymbols() */
 	} else if (table == T_NAMES) {
 		if (nameCase == CASE_SMALL)
-			lowerCase(pageBuffer.name);
+			lowerCase(diskEntry.name);
 		else if (nameCase == CASE_CAPITALS)
-			toCapitals(pageBuffer.name);
+			toCapitals(diskEntry.name);
 	}
-	return &pageBuffer;
+	return &diskEntry;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 static int near pascal readTable(int file, long position, long size, char far *to)
 {
 	lseek(file, tableStart + position, 0);
@@ -151,7 +152,7 @@ static int near pascal readTable(int file, long position, long size, char far *t
 
 /* the tables begin where FILE is now. Read the ones that must be in memory, and leave the others on the disk.
    NAMEOFFSETS is where the names end, and END where the tables that the debugger makes will end. 1 when it worked.
-   Turbo Debugger for Windows has all tables in memory, and this only clears what is left of the other way; nothing calls it there */
+   TDW.EXE and TD286.EXE have all tables in memory, and this only clears what is left of the other way; nothing calls it there */
 int far openTables(int file, unsigned long nameOffsets, unsigned long end)
 {
 	int done = 0;
@@ -163,7 +164,7 @@ int far openTables(int file, unsigned long nameOffsets, unsigned long end)
 		dispose(m);
 	}
 	loadSegment = 0;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	if (nameOffsets > 0x8000L) {
 		int count;
 		char huge *p;
@@ -213,7 +214,7 @@ int far openTables(int file, unsigned long nameOffsets, unsigned long end)
 	return done;
 }
 
-/* the number of the record that pageBuffer has, when it is of TABLE; otherwise 0. START is where the table begins */
+/* the number of the record that diskEntry has, when it is of TABLE; otherwise 0. START is where the table begins */
 int far pascal numberInFile(int table, long start, int size)
 {
 	if (table == lastQuery.table && table != T_NAMES)

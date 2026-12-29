@@ -365,6 +365,7 @@ _differsPrefixes	0020:238E	provisional
 _directoriesToSearch	DS:8EA7	provisional
 _directory	DS:20F6	provisional
 _dirList	DS:7D3C	provisional
+_diskEntry	DS:7960	provisional
 _diskItems	DS:3F9A	provisional
 _diskMenu	DS:3F92	provisional
 _displayAs	0012:123E	provisional
@@ -1112,7 +1113,6 @@ _ownColours	0017:0E69	provisional
 _ownFileName	0025:17B6	provisional
 _ownScreen	DS:3AF8	provisional
 _packedByte	DS:7D36	provisional
-_pageBuffer	DS:7960	provisional
 _pageButtonsShown	DS:7D29	provisional
 _palettes	DS:01E7	provisional
 _paneAreas	0023:351B	provisional
@@ -1571,7 +1571,7 @@ _switchBoxOn	0023:2F4B	provisional
 _switchSourceInWindow	0013:0545	provisional
 _symbolFileHistory	DS:7EB6	provisional
 _symbolMemory	DS:019C	provisional
-_symbolPages	DS:8DB4	provisional
+_symbolPageCount	DS:8DB4	provisional
 _symbolsEms	DS:8D87	provisional
 _symbolsInEms	DS:8D86	provisional
 _symbolsMark	DS:2EB3	provisional

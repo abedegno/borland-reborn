@@ -18,7 +18,7 @@ extern int emsUsed, monitorMapsEms, firstEms, emsFound, savedEms, historyEms;
 extern unsigned emsSegment;
 extern char emsDevice[];		/* EMSERROR.C */
 extern char useEms;			/* the configuration allows it, and there is some */
-extern char symbolPages, symbolsInEms;	/* for the symbol table */
+extern char symbolPageCount, symbolsInEms;	/* for the symbol table */
 extern int symbolsEms;
 extern char savesInEms;		/* for what windows cover */
 extern int historyInEms;		/* for the execution history */

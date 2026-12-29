@@ -1,14 +1,15 @@
 /* target: ovr086 */
 /* tprof: ovr130 */
 /* tdw: seg001_1BC0 */
+/* td286: seg007 */
 /* opts: -mm -O -d -Y -Z */
 /* TABPAGES.C: finds a record of the symbol table, which may lie in far memory, in expanded memory, or in the file */
 #include <dos.h>
 #include "SYMTAB.H"
 
 /* variables that the headers declare */
-char symbolPages, tablesInFile, symbolsInEms;
-#ifdef TDW
+char symbolPageCount, tablesInFile, symbolsInEms;
+#ifdef TDW			/* in TD286.EXE SYMLOAD.C has it */
 tableBlock *tableBlocks[TABLES];
 #endif
 
@@ -45,7 +46,7 @@ int far pascal pageOfPosition(long position)
 	return (FP_SEG(position) << 2) + (FP_OFF(position) >> 14);
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 /* where the byte at POSITION of the tables is in memory, or 0. It must be in TABLE */
 void far * far pascal placeInBlocks(long position, int table)
 {
@@ -66,8 +67,6 @@ void far * far pascal placeInBlocks(long position, int table)
 long far recordPositionInFile(int number, int table)
 {
 	long position;
-	int field;
-	unsigned size;
 
 	if (--number == -1 && table != T_NAMES)
 		return -1;
@@ -79,6 +78,9 @@ long far recordPositionInFile(int number, int table)
 		else
 			position = *(long far *)recordAt(number + 1, T_NAME_OFFSETS);
 	} else {
+		int field;
+		unsigned size;
+
 		field = tableKinds[table].position;
 		size = tableKinds[table].size;
 		position = *(long *)((char *)symbolTable + field) + (long)(unsigned)number * size;
@@ -90,17 +92,17 @@ long far recordPositionInFile(int number, int table)
 void far * far pascal recordAt(int number, int table)
 {
 	long position;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	unsigned char page, wanted;
 #endif
 
 	position = recordPositionInFile(number, table);
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	page = 0;
 #endif
 	if (position < 0)
 		return 0;
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	return placeInBlocks(position, table);
 #else
 	if (tablesInFile && tableKinds[table].onDisk)
@@ -109,9 +111,9 @@ void far * far pascal recordAt(int number, int table)
 	position = (unsigned)position & PAGE_SIZE - 1;
 	if (!symbolsInEms)
 		return MK_FP(FP_SEG(symbolTable->start) + (page << 10), (unsigned)position + FP_OFF(symbolTable->start));
-	if (page > symbolPages - 4) {
+	if (page > symbolPageCount - 4) {
 		wanted = page;
-		page = larger(symbolPages - 4, 0);
+		page = larger(symbolPageCount - 4, 0);
 		position += (wanted - page) << 14;
 	}
 	if (page != currentPage) {
@@ -122,7 +124,7 @@ void far * far pascal recordAt(int number, int table)
 #endif
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #include "NUMBEROF.C"
 #endif
 
@@ -133,7 +135,7 @@ void far loadSymbolPages(void)
 
 	if (currentPage != NO_PAGE)
 		for (i = 0; i < 4; i++)
-			mapPage(symbolsEms, currentPage + i, i, symbolPages);
+			mapPage(symbolsEms, currentPage + i, i, symbolPageCount);
 }
 
 /* what switchToPage() needs to get the last record back */

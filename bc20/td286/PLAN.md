@@ -62,6 +62,9 @@ segments 219 functions are found only with `-Z` and none only without. A source 
 | Unchanged | 12 files, 3,296 bytes |
 | After package 0 (below) | 19 files, 8,480 bytes |
 | After H1 | 25 files, 19,378 bytes |
+| After S1 | 26 files, 28,669 bytes |
+| After W4 | 1 more, 13,262 bytes |
+| After H2 | 10 more, 4,965 bytes |
 | Single functions of the unchanged sources, equal but for addresses | 652 of 1,514; 38,555 bytes |
 
 [map/segments.tsv](map/segments.tsv) has every segment with the TD sources whose functions it has. Of the 129 segments before the library
@@ -84,7 +87,24 @@ hint text's `_loadds`.
    has no `_loadds`. It reads the texts through `_CS & ~8`, the data selector of the same segment.
 8. **Names.** Turbo C 2.01 places uninitialised variables by (first letter + 4 * last letter + 32 * length) mod 1024 of the name. So this program limits
    the names, as the overlay stubs do in TD.EXE. `cursorPlace` had to become `cursorPosition`.
-9. **Own code**, about 5,500 bytes: exception entries (seg110, assembler), seg117, seg118, and `dragWindow`'s module seg101, larger than TD's.
+9. **Own code**, about 5,500 bytes: seg110 (A.I. Architects' stub for the kernel, assembler, as in ../xloader), seg117, seg118 (REALPART.C), and `dragWindow`'s module seg101, larger than TD's.
+
+### The part in real mode (H2; read, and used by equal sources)
+
+The program under test runs in real mode, and a small part of the debugger stays there with it. PROTECT.H has what is known of that side:
+
+- `int 21h`, AH = E3h: a real-mode interrupt. AL is its number, DS:DX a block of nine registers (`realRegisters`), BX its size.
+- `selectorFor(segment)` and `selectorInProgram(segment)` (seg118) turn a segment into a selector; the second one keeps up to 32 of them.
+- `real` points to a block that both sides reach (`realPart`): the program's registers, what a service gets and gives, and copies of a few options.
+  KEYLOG's `recordsKeys`, `playsKeys` and `inHook` are in it, because the interrupt handlers of the other side read them.
+- `int 3` with a number in AX is a request to that part.
+
+Without overlays there is no overlay manager either: TASKS.C switches with setjmp() and longjmp(), and main() only calls runDebugger().
+
+### Switches of TASM
+
+Turbo C 2.01 has no `-T`. Three sources with inline assembler are equal only with a switch of TASM's: EMS and FARMEM with /jNOSMART, KEYHOOK with /m5;
+FLTTOLD and LDINT only without /m5. In a source it stands as `-TjNOSMART` in `td286 opts:`, and check286.py writes TASM.CFG. How Borland gave them is not known.
 
 ## Packages
 
@@ -94,18 +114,17 @@ the same segment shared by two packages.
 | | What | Segments | Bytes |
 |---|---|---|---|
 | H1, done | Messages and hint texts as near texts: TD.H, MESSAGES.H, TEXTS.H, HINTTEXT.H, ERRTEXT.C, MSGTEXT.C; first users | seg089, seg102, seg103, seg100, seg003, seg028 | 10,897 |
-| H2 | Calls of real-mode interrupts through a register block, selectors for real addresses, far memory | seg019, seg076, seg014, seg078, seg004, seg005, seg015, seg022, seg039, seg077 (empty), seg106 (empty) | 4,764 |
+| H2, done | Calls of real-mode interrupts through a register block, selectors for real addresses, far memory | seg019, seg076, seg014, seg078, seg004, seg005, seg015, seg022, seg039, seg077 (empty), seg106 (empty) | 4,764 |
 | H3 | UNDOCLOS with ICONS, small windows tools | seg010, seg009, seg011, seg017, seg018, seg027, seg065 | 6,323 |
 | W1 | WINDOWS with WINFRAME | seg016 | 12,357 |
 | W2 | Lists and prompts | seg074, seg046, seg024, seg029 | 8,429 |
 | W3 | Menus, main loop | seg092, seg087, seg081 | 8,927 |
-| W4a | DIALOG, first half | seg115 (half) | 6,631 |
-| W4b | DIALOG, second half | seg115 (half) | 6,631 |
+| W4, done | DIALOG | seg115 | 13,262 |
 | W5 | Screen, mouse, keyboard | seg082, seg083, seg084, seg090, seg112 | 9,241 |
 | W6 | Screen start, adapter, help, hot things | seg111, seg113, seg114, seg043, seg101 | 8,332 |
 | F1 | Files: reading, viewing | seg020, seg075 | 9,450 |
 | F2 | File, log, history and class windows | seg059, seg068, seg060, seg107, seg108, seg063, seg067 | 11,006 |
-| S1 | Symbols: LOOKUP, SYMBOLS, RECORDS, SEARCH in one module | seg034 | 9,291 |
+| S1, done | Symbols: LOOKUP, SYMBOLS, RECORDS, SEARCH in one module | seg034 | 9,291 |
 | S2 | Symbol table loader | seg038, seg023 | 11,161 |
 | S3 | Classes | seg109 | 9,615 |
 | S4 | Units, names, unmangling | seg045, seg036, seg091 | 9,143 |
@@ -126,7 +145,7 @@ the same segment shared by two packages.
 | R1 | Running a program | seg098, seg105 | 8,962 |
 | R2 | Loading, start, configuration | seg099, seg030, seg026, seg053, seg049 | 8,261 |
 | R3 | Remote link, history, key log | seg048, seg069, seg085, seg007, seg025, seg037, seg088 | 9,503 |
-| K1 | Own code: exception entries, protected-mode services, switch to the program | seg110, seg118, seg117, seg012, seg001 | 9,427 |
+| K1 | Own code: the kernel's stub (seg110), services of the part in real mode, switch to the program | seg110, seg118, seg117, seg012, seg001 | 9,427 |
 | L1 | Long double library, conversions | seg119, seg120, seg121, seg122, seg123, seg124, seg125, seg129 | 3,712 |
 
 The packages have 297,641 bytes. Then the library (seg130 to seg204), DGROUP and the link.
@@ -142,15 +161,15 @@ The packages have 297,641 bytes. Then the library (seg130 to seg204), DGROUP and
 
 | | |
 |---|---|
-| [tools/check286.py](tools/check286.py) | the same check as below on ../td itself, with `--controls`; it is not in build/ |
-| `refresh.sh` | a mirror of ../td in `build/repo`, with the changes to shared files carried over; writes `common.patch` (sources) and `tools.patch` (image.py) |
-| `check286.py [FILE.C]` | compiles with Turbo C 2.01 and compares whole segments, all addresses and data, by TD's multiseg.py |
-| `controls.py` | six deliberate mistakes that must be found, and two files that must pass |
-| `both.sh FILE.C` | a source against TD.EXE, TPROF.EXE and TD286.EXE |
-| `forms.py`, `perm.py` | forms of a function, and orders of its declarations, against TD.EXE and TD286.EXE at once |
-| `fd.py`, `ls.py`, `near.py` | the difference of an object's functions, a listing, the share of equal functions by file |
+| [tools/check286.py](tools/check286.py) | compiles with Turbo C 2.01, or assembles, and compares whole segments, all addresses and data; `--controls` makes six mistakes that it must find. It is not in build/ |
+| work.py | a mirror of the shared sources, `refresh` with what others changed, `prove` for all programs, `patch` |
+| fit.py | how far a source is from a segment; `-v` shows the differences |
+| var.py | several forms of one place, against all programs that have the file |
+| names.py | the place of a name in the uninitialised data, for both compilers |
+| who.py, piece.py | which instructions name an address; a piece of a segment as instructions |
+| TIPS.txt | the traps that all packages share |
 
-`tools.patch` gives image.py the third program and the reader for the `XP` image. check.py does not yet compile with Turbo C 2.01 for this program; that is in check286.py.
+check.py does not compile for this program; tools/check286.py does.
 
 ## Traps
 
@@ -158,3 +177,9 @@ The packages have 297,641 bytes. Then the library (seg130 to seg204), DGROUP and
 - A regular expression for TD.EXE's overlays must allow `nop / push cs / call near` for a far call.
 - Turbo C 2.01 wants CR LF in all files; check286.py converts copies.
 - The start of a segment is a finding of the tool, not in the file. When the first bytes of a segment differ, suspect it.
+- A far function called before its definition with `push cs / call near` is static here (inputKey, scrollListPane, rememberInput of DIALOG.C). TD.EXE and
+  TPROF.EXE have it among the overlay's stubs, so there it is public.
+- Turbo C 2.01 joins equal ends for `a ? b : c`, not for `if` and `else`. A value stored once behind the jump is `?:`; stored in both branches it is `if`.
+- TD.EXE's compiler puts arrays and structures last in the frame, wherever they are declared. With inner blocks one source served both compilers in every
+  function of DIALOG.C and of seg034 whose frames differed.
+- A name of an uninitialised variable must fit up to three orders: Turbo C 2.01's, TD.EXE's and TDW's (build/names.py; build/W4/names4.py searches).

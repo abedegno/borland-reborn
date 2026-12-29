@@ -1,5 +1,6 @@
 /* target: ovr089 */
 /* tprof: ovr129 */
+/* td286: seg038 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0B20 0B25 0B2D 0B32 1F88 24B3 */
 /* tdw: seg012_0000 */
@@ -12,9 +13,9 @@
 	namePlace	where each name is: its page of 16 KB and the offset in it, as a far pointer
 	nameCopy	the names themselves, when the tables are not in ordinary memory
 	globalSymbols	the name of each global symbol, so that a symbol's record need not be read for it
-	publicNumbers	the numbers of the global symbols, which are sorted here
+	theGlobalNumbers the numbers of the global symbols, which are sorted here
 
-   Turbo Debugger for Windows does it in another way: each table is read into a block of global memory of its own, or into
+   TDW.EXE and TD286.EXE, which work in protected mode, do it in another way: each table is read into a block of its own, or into
    a list of them (tableBlock) when it has more than 64K. A block ends with the scopes of a segment, the symbols of a module or
    the lines of a file, so that these lie behind each other. It never leaves tables in the file: nothing there sets tablesInFile */
 #include <dos.h>
@@ -33,7 +34,7 @@
 #include "CLASSWIN.H"
 #include "CONFIG.H"
 #include "TOOLS.H"
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #include "SYMBOLS.H"
 #endif
 #ifdef PROFILER
@@ -54,7 +55,7 @@ void far findModules(void);			/* fills globalModules */
 #define MOST_SEGMENTS	512			/* in selectors[] */
 #define MOST_NAMES	0x3F80
 #define FAR_BLOCK_END	0xFF00			/* go no further with one pointer */
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define MOST_IN_BLOCK	0xFE00			/* bytes of a table in one tableBlock */
 #endif
 #define SORT_STACK	1024
@@ -89,7 +90,7 @@ typedef struct {
 
 static int symbolFile = -1;			/* open while tablesInFile */
 static char sorting = 0;			/* the task runs */
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 static unsigned char firstInFrame = NO_PAGE;	/* the pages that compareNames() has mapped */
 static unsigned char secondInFrame = NO_PAGE;
 #endif
@@ -139,32 +140,40 @@ static struct {
 	}
 };
 
-static unsigned far *publicNumbers;
-#ifndef PROFILER
+#ifdef TD286	/* match: Turbo C 2.01 orders the variables by a sum over their names, and these two would not fit */
+#define sortSymbols		symbolsToSort
+#define countOfComparisons	stepsSincePause
+#endif
+
+static unsigned far *theGlobalNumbers;
+#if !defined(PROFILER) && !defined(TD286)
 static char *debuggedModule;			/* the Windows program that the table is for */
 #endif
-static void far *reservedMemory;
-static int sortTask;
+static void far *reservedBlocks;
+static int sortingTaskId;
 static unsigned far *sortedArray;		/* what quickSort() works on; only set */
-static int far *sortSymbols;			/* the names of the symbols that are sorted now, from firstNumber on */
+static int far *sortSymbols;			/* the names of the symbols that are sorted now, from baseOfIndex on */
 int loadSegment;
-#ifndef TDW
+#ifdef TD286
+tableBlock *tableBlocks[TABLES];
+#endif
+#if !defined(TDW) && !defined(TD286)
 static void far * far *namePlace;
 static char far *nameCopy;
 #endif
 static int far *globalSymbols;
-static int firstNumber;
+static int baseOfIndex;
 static unsigned countOfComparisons;		/* comparisons since the last pause */
-static unsigned loadedAt;			/* the segment for which the symbols are right now */
+static unsigned addedParagraph;			/* the segment for which the symbols are right now */
 int nameLength;
-#ifdef TDW
-static long tableStart;			/* where the tables begin in the file */
+#if defined(TDW) || defined(TD286)
+static long allTablesStart;			/* where the tables begin in the file */
 #endif
 static numberComparison compareBy;
 
 #define hasAddress(s)	(classOf(s) == SC_STATIC || classOf(s) == SC_ABSOLUTE || classOf(s) == SC_CONSTANT)
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define symbolAt	symbolEntryAt
 #define moduleAt	moduleRecordAt
 #define segmentAt	codeSegmentNumber
@@ -323,10 +332,10 @@ static int near countGlobals(void)
 {
 	int segment;
 	unsigned segments;
+	unsigned inSegments;
 	int count;
 	symbol far *s;
 	int n;
-	unsigned inSegments;
 
 	segment = -1;
 	segments = 0;
@@ -360,17 +369,18 @@ static int near countGlobals(void)
 	return count;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 /* where the name with that number is, which counts from 0 here; or 0 */
 static char far * near pascal placeOfName(int number)
 {
 	long position;
-	unsigned long offset;
 	tableBlock *block;
 
 	position = ((long far *)tableBlocks[T_NAME_OFFSETS]->memory)[number];
 	block = tableBlocks[T_NAMES];
 	do {
+		unsigned long offset;
+
 		offset = position - block->start;
 		if (block->size > offset)
 			return block->memory + (unsigned)offset;
@@ -383,9 +393,9 @@ static char far * near pascal placeOfName(int number)
    in the source */
 static int near compareNames(int a, int b, int readable)
 {
+	char buffer[LONGEST_SYMBOL - 1];
 	char far *first;
 	char far *second;
-	char buffer[LONGEST_SYMBOL - 1];
 
 	first = placeOfName(a);
 	second = placeOfName(b);
@@ -445,14 +455,14 @@ static int near compareNames(int a, int b, int readable)
 		if (namePlace == 0 || holdPageOrMark() == NO_PAGE)
 			firstInFrame = secondInFrame = NO_PAGE;
 		if (firstPage != firstInFrame) {
-			mapPage(symbolsEms, firstPage, 0, symbolPages);
-			mapPage(symbolsEms, firstPage + 1, 1, symbolPages);
+			mapPage(symbolsEms, firstPage, 0, symbolPageCount);
+			mapPage(symbolsEms, firstPage + 1, 1, symbolPageCount);
 			firstInFrame = firstPage;
 		}
 		if (secondPage != firstPage) {
 			if (secondPage != secondInFrame) {
-				mapPage(symbolsEms, secondPage, 2, symbolPages);
-				mapPage(symbolsEms, secondPage + 1, 3, symbolPages);
+				mapPage(symbolsEms, secondPage, 2, symbolPageCount);
+				mapPage(symbolsEms, secondPage + 1, 3, symbolPageCount);
 				secondInFrame = secondPage;
 			}
 			inFrame = 2 * PAGE_SIZE;
@@ -489,8 +499,8 @@ int far pascal compareGlobal(unsigned far *a, unsigned far *b)
 	int result;
 	int other;
 
-	name = sortSymbols[*a - firstNumber];
-	other = sortSymbols[*b - firstNumber];
+	name = sortSymbols[*a - baseOfIndex];
+	other = sortSymbols[*b - baseOfIndex];
 	result = compareNames(name, other, debugExtra.classes || headerOfSymbols.flags & DF_CPP);
 	if (result == 0) {
 		type = typeAt(symbolAt(*a)->type);
@@ -515,7 +525,7 @@ int far pascal compareModule(unsigned far *a, unsigned far *b)
 	modules = moduleAt(1);
 	name = (modules + *a - 1)->name - 1;
 	other = (modules + *b - 1)->name - 1;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	if (!tablesInFile && nameCopy == 0)
 		forgetSymbolPage();
 #endif
@@ -525,16 +535,16 @@ int far pascal compareModule(unsigned far *a, unsigned far *b)
 /* the order of two names, for the task: what the debugger had in the page frame must be there again afterwards */
 int far pascal compareNumberedTexts(unsigned far *a, unsigned far *b)
 {
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	int mark;
 #endif
 	int result;
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	mark = holdPageOrMark();
 #endif
 	result = compareNames(*a - 1, *b - 1, 0);
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	if (!tablesInFile) {
 		forgetSymbolPage();
 		switchToPage(mark);
@@ -559,7 +569,7 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 	unsigned n;
 
 	start = number;
-	s = symbolAt(firstNumber = number);
+	s = symbolAt(baseOfIndex = number);
 	segment = -1;
 	segments = 0;
 	inSegments = 0;
@@ -570,9 +580,9 @@ static void near pascal indexSymbols(unsigned far *numbers, segmentIndex far *in
 			numbers[n] = number;
 			n++;
 			if (names)
-				*(names + number - firstNumber) = s->name - 1;
+				*(names + number - baseOfIndex) = s->name - 1;
 		} else if (n == 0)
-			firstNumber++;
+			baseOfIndex++;
 		if (tablesInFile) {
 			if (classOf(s) == SC_STATIC) {
 				if (s->segment != segment) {
@@ -622,9 +632,9 @@ void far nothing(void)
 static void near sortGlobals(void)
 {
 	if (headerOfSymbols.globals) {
-		indexSymbols(publicNumbers, symbolTable->globalIndex, symbolTable->firstWithAddress, globalSymbols, symbolTable->globalCount);
+		indexSymbols(theGlobalNumbers, symbolTable->globalIndex, symbolTable->firstWithAddress, globalSymbols, symbolTable->globalCount);
 		sortSymbols = globalSymbols;
-		sortArrayNow(publicNumbers, symbolTable->globalCount, compareGlobal);
+		sortArrayNow(theGlobalNumbers, symbolTable->globalCount, compareGlobal);
 	}
 }
 
@@ -649,14 +659,13 @@ void far orderNameNumbers(void)
    them */
 static void near prepareNames(void)
 {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	unsigned far *sorted;
 	unsigned names;
 	char far *p;
 	unsigned long position;			/* in the table of names */
 	unsigned long start;			/* the same of BLOCK */
 	long far *offsets;
-	int length;
 	tableBlock *block = tableBlocks[T_NAMES];
 	unsigned n = 0;
 
@@ -669,7 +678,8 @@ static void near prepareNames(void)
 	if (nameCase && symbolTable->units)
 		nameCase = CASE_CAPITALS;
 	for (n = 0; n < names; n++, offsets++) {
-		length = 0;
+		int length = 0;
+
 		if ((n + 1) % MOST_NAMES == 0)
 			offsets = recordAt(n + 1, T_NAME_OFFSETS);
 		*offsets = position + symbolTable->names;
@@ -680,9 +690,9 @@ static void near prepareNames(void)
 		}
 		while (*p) {
 			if (nameCase == CASE_SMALL && *p >= 'A' && *p <= 'Z')
-				*p = *p + ('a' - 'A');
+				*p += 'a' - 'A';
 			if (nameCase == CASE_CAPITALS && *p >= 'a' && *p <= 'z')
-				*p = *p - ('a' - 'A');
+				*p += 'A' - 'a';
 			p++;
 			length++;
 		}
@@ -726,9 +736,9 @@ static void near prepareNames(void)
 		while (*p) {
 			if (!tablesInFile || nameCopy) {
 				if (nameCase == CASE_SMALL && *p >= 'A' && *p <= 'Z')
-					*p = *p + ('a' - 'A');
+					*p += 'a' - 'A';
 				else if (nameCase == CASE_CAPITALS && *p >= 'a' && *p <= 'z')
-					*p = *p - ('a' - 'A');
+					*p += 'A' - 'a';
 			}
 			p++;
 			length++;
@@ -754,7 +764,7 @@ static void near prepareNames(void)
 #endif
 	if (!tablesInFile) {
 		/* bug (read, not run): newTask() gives -1 or -2 when it cannot, and never 0 */
-		if ((sortTask = newTask(orderNameNumbers, SORT_STACK)) == 0)
+		if ((sortingTaskId = newTask(orderNameNumbers, SORT_STACK)) == 0)
 			fatal("Can't start symbol table sorting task");
 		else
 			sorting++;
@@ -766,15 +776,16 @@ static void near prepareNames(void)
 static int near pascal newSymbolIndex(int first, int count, void far * far *table, int n, int total)
 {
 	int located;
-	symbol far *s;
-	int segment;
-	int segments;
-	unsigned inSegments;
 	unsigned all;
 
 	all = 0;
 	located = 0;
 	if (count) {
+		symbol far *s;
+		int segment;
+		int segments;
+		unsigned inSegments;
+
 		s = symbolAt(first);
 		segment = -1;
 		segments = 0;
@@ -822,15 +833,16 @@ static int near pascal newSymbolIndex(int first, int count, void far * far *tabl
 static void far * near newModuleIndexes(void)
 {
 	void far * far *table;
-	moduleRecord far *m;
 	unsigned n;
 
 	table = newFarBlock(headerOfSymbols.modules * 2 * sizeof(void far *));
 	if (table)
 		for (n = 0; n < headerOfSymbols.modules; n++) {
+		moduleRecord far *m;
+
 			m = moduleAt(n + 1);
 			if (m->language == LANGUAGE_CPP)
-				headerOfSymbols.flags = headerOfSymbols.flags | DF_CPP;
+				headerOfSymbols.flags |= DF_CPP;
 			if (!newSymbolIndex(m->symbols, m->symbolCount, table, n, headerOfSymbols.modules))
 				return 0;
 		}
@@ -874,7 +886,6 @@ static int near countUnits(void)
 static void far * near newUnitIndexes(void)
 {
 	void far * far *table;
-	scope far *s;
 	unsigned n;
 	unsigned units;
 
@@ -882,6 +893,8 @@ static void far * near newUnitIndexes(void)
 	table = newFarBlock(units * 2 * sizeof(void far *));
 	if (table)
 		for (n = 0; n < units; n++) {
+		scope far *s;
+
 			s = scopeAt(n + 1);
 			if (!newSymbolIndex(s->symbols, s->symbolCount, table, n, units))
 				return 0;
@@ -892,18 +905,19 @@ static void far * near newUnitIndexes(void)
 /* fill in the symbols of unit N, and sort them by name */
 static void near pascal sortUnit(int n)
 {
-	unsigned far *numbers;
-	unsigned count;
-	segmentIndex far *index;
-	scope far *s;
-	int *names;
-
 	if ((*(symbolTable->unitSymbols + n - 1))) {
+		unsigned far *numbers;
+		unsigned count;
+		segmentIndex far *index;
+		scope far *s;
+		int *names;
+
 		numbers = (*(symbolTable->unitSymbols + n - 1))->symbols;
 		count = numbers[-1];
 		index = (segmentIndex far *)*(symbolTable->unitSymbols + symbolTable->units + n - 1);
 		s = scopeAt(n);
-		if ((names = newZeroed(s->symbolCount * sizeof(int))) != 0) {
+		names = newZeroed(s->symbolCount * sizeof(int));
+		if (names) {
 			sortSymbols = names;
 			indexSymbols(numbers, index, s->symbols, sortSymbols, count);
 			sortArrayNow(numbers, count, compareGlobal);
@@ -912,7 +926,7 @@ static void near pascal sortUnit(int n)
 	}
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 /* copy the names from the tables to nameCopy, or, when OUT is 0, back into the tables: their letters may have been changed */
 static void near pascal copyNames(int out)
 {
@@ -950,7 +964,7 @@ static void near pascal copyNames(int out)
 		goto done; \
 	}
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 /* read SIZE bytes of a table, which begin at START of the tables, into BLOCK. 0 when there is no memory, or no such bytes */
 static int near pascal readPiece(int file, tableBlock *block, long start, unsigned size)
 {
@@ -958,7 +972,7 @@ static int near pascal readPiece(int file, tableBlock *block, long start, unsign
 		return 0;
 	block->size = size;
 	block->start = start;
-	lseek(file, tableStart + start, SEEK_SET);
+	lseek(file, allTablesStart + start, SEEK_SET);
 	if (farRead(file, block->memory, size) == -1)
 		return 0;
 	return 1;
@@ -981,7 +995,7 @@ static int near pascal readTypes(int file)
 			return 0;
 		block->size = size;
 		block->start = position;
-		lseek(file, tableStart + position, SEEK_SET);
+		lseek(file, allTablesStart + position, SEEK_SET);
 		if (farRead(file, block->memory, size) == -1)
 			return 0;
 		left -= size;
@@ -1032,11 +1046,9 @@ static int near pascal readScopes(int file)
 {
 	long left;
 	long position;
+	tableBlock *block;
 	segmentRecord far *s;
 	unsigned done;				/* scopes */
-	unsigned size;
-	tableBlock *block;
-	unsigned n;
 
 	left = (unsigned long)(unsigned)headerOfSymbols.scopes * sizeof(scope);
 	position = symbolTable->scopes;
@@ -1044,10 +1056,12 @@ static int near pascal readScopes(int file)
 	s = segmentAt(1);
 	done = 0;
 	while (left) {
+		unsigned size;
+
 		if (left > MOST_IN_BLOCK) {
 			unsigned most = MOST_IN_BLOCK / sizeof(scope);
+			unsigned n = 0;
 
-			n = 0;
 			while (s->scopes + s->scopeCount < most + done || n == 0) {
 				if (s->scopeCount > 0)
 					n = s->scopes + s->scopeCount - done;
@@ -1118,10 +1132,8 @@ static int near pascal readLines(int file)
 	long left;
 	long position;
 	unsigned done;				/* lines */
-	correlation far *c;
-	unsigned size;
 	tableBlock *block;
-	unsigned n;
+	correlation far *c;
 
 	left = (unsigned long)headerOfSymbols.lines * sizeof(lineRecord);
 	position = symbolTable->lines;
@@ -1129,10 +1141,12 @@ static int near pascal readLines(int file)
 	block = tableBlocks[T_LINES];
 	c = correlationRecord(1);
 	while (left) {
+		unsigned size;
+
 		if (left > MOST_IN_BLOCK) {
 			unsigned most = MOST_IN_BLOCK / sizeof(lineRecord);
+			unsigned n = 0;
 
-			n = 0;
 			while (c->lines + c->lineCount < most + done) {
 				n = c->lines + c->lineCount - done - 1;
 				c++;
@@ -1182,15 +1196,16 @@ static int near pascal readMembers(int file)
 /* memory for the tables that are not in the file */
 static int near newNameOffsets(void)
 {
-	long position;
-	unsigned size;
-	tableBlock *block;
 	unsigned left;
+	tableBlock *block;
+	long position;
 
 	left = headerOfSymbols.names * sizeof(long);
 	block = tableBlocks[T_NAME_OFFSETS];
 	position = symbolTable->nameOffsets;
 	while (left) {
+		unsigned size;
+
 		size = left > MOST_IN_BLOCK ? MOST_IN_BLOCK : left;
 		if ((block->memory = newFarBlock(size)) == 0)
 			return 0;
@@ -1236,7 +1251,7 @@ static int near pascal readAllTables(int file)
 	int i;
 	int done;
 
-	tableStart = lseek(file, 0L, SEEK_CUR);
+	allTablesStart = lseek(file, 0L, SEEK_CUR);
 	for (i = 0; i < TABLES; i++)
 		tableBlocks[i] = newZeroed(sizeof(tableBlock));
 	if ((done = readPiece(file, tableBlocks[T_SYMBOLS], 0L, headerOfSymbols.globals * sizeof(symbol))) != 0
@@ -1268,7 +1283,7 @@ static int near pascal readAllTables(int file)
    sort. The result is SYMBOLS_ */
 static int near pascal readTables(int file)
 {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	int result = SYMBOLS_LOADED;
 #else
 	char huge *start;
@@ -1303,14 +1318,14 @@ static int near pascal readTables(int file)
 			: symbolTable->coverageOffsets + debugExtra.coverageOffsets * sizeof(int);
 	}
 	/* up to here they are in the file; the debugger makes the others */
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	size = symbolTable->nameOffsets = symbolTable->names + headerOfSymbols.nameBytes;
 #endif
 	symbolTable->globalsByName = symbolTable->nameOffsets + headerOfSymbols.names * sizeof(long);
 	if (headerOfSymbols.names > MOST_NAMES)
 		return SYMBOLS_BAD;
 	symbolTable->sortedNames = symbolTable->globalsByName + headerOfSymbols.globals * sizeof(int);
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	if (!readAllTables(file))
 		result = SYMBOLS_NO_ROOM;
 #else
@@ -1340,7 +1355,7 @@ withoutEms:
 			start = MK_FP(emsSegment, 0);
 			while (size) {
 				part = size > PAGE_SIZE ? PAGE_SIZE : size;
-				mapPage(symbolsEms, page++, 0, symbolPages);
+				mapPage(symbolsEms, page++, 0, symbolPageCount);
 				if (farRead(file, buffer, part) == -1) {
 					result = SYMBOLS_BAD;
 					break;
@@ -1361,10 +1376,10 @@ withoutEms:
 		int n;
 
 		globalSymbols = 0;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 		namePlace = 0;
 #endif
-		publicNumbers = 0;
+		theGlobalNumbers = 0;
 		symbolTable->units = countUnits();
 		symbolTable->globalCount = countGlobals();
 		if (headerOfSymbols.modules && (symbolTable->modulesByName = newFarBlock(headerOfSymbols.modules * sizeof(int))) == 0)
@@ -1384,13 +1399,13 @@ withoutEms:
 			NO_ROOM()
 		if (symbolTable->units && (symbolTable->unitSymbols = newUnitIndexes()) == 0)
 			NO_ROOM()
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 		if (headerOfSymbols.globals && (globalSymbols = farmalloc(headerOfSymbols.globals * sizeof(int))) == 0)
 			NO_ROOM()
 		newGlobalsByName();	/* bug (read, not run): without memory for it recordAt() gives 0, and the numbers go over the interrupt vectors */
-		publicNumbers = recordAt(1, T_GLOBALS_BY_NAME);
+		theGlobalNumbers = recordAt(1, T_GLOBALS_BY_NAME);
 #else
-		if (symbolTable->globalCount && (publicNumbers = farmalloc(symbolTable->globalCount * sizeof(int))) == 0)
+		if (symbolTable->globalCount && (theGlobalNumbers = farmalloc(symbolTable->globalCount * sizeof(int))) == 0)
 			NO_ROOM()
 		if (headerOfSymbols.names && (namePlace = farmalloc(headerOfSymbols.names * sizeof(void far *))) == 0 || headerOfSymbols.names > 0x4000)
 			NO_ROOM()
@@ -1408,8 +1423,8 @@ withoutEms:
 			indexModule(n);
 		for (n = 1; n <= symbolTable->units; n++)
 			sortUnit(n);
-#ifndef TDW
-		farMemmove(recordAt(1, T_GLOBALS_BY_NAME), publicNumbers, symbolTable->globalCount * sizeof(int));
+#if !defined(TDW) && !defined(TD286)
+		farMemmove(recordAt(1, T_GLOBALS_BY_NAME), theGlobalNumbers, symbolTable->globalCount * sizeof(int));
 		if (nameCopy) {
 			nameCopy = (char huge *)nameCopy + symbolTable->names;
 			if (!tablesInFile)
@@ -1419,11 +1434,11 @@ withoutEms:
 #endif
 		if (globalSymbols)
 			farfree(globalSymbols);
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 		if (namePlace)
 			farfree(namePlace);
-		if (publicNumbers)
-			farfree(publicNumbers);
+		if (theGlobalNumbers)
+			farfree(theGlobalNumbers);
 		namePlace = 0;
 		nameCopy = 0;
 #endif
@@ -1485,10 +1500,10 @@ readHeader:
    appendedHeader has */
 static int near pascal findTable(int file)
 {
+	appendedHeader header;
 	long position;
 	int magic;
 	int got;
-	appendedHeader header;
 	int result = 0;
 
 	header = *(appendedHeader *)&headerOfSymbols;
@@ -1521,10 +1536,6 @@ long far findSymbolsPosition(int file)
 		char id[4];
 		long size;
 	} tail;
-#ifndef TDW
-	long position;
-	exeHeader exe;
-#endif
 
 	length = bytesOfOpenFile(file);
 	lseek(file, length - sizeof(tail), SEEK_SET);
@@ -1536,24 +1547,29 @@ long far findSymbolsPosition(int file)
 			return length - tail.size;
 	}
 #ifndef TDW
-	lseek(file, 0L, SEEK_SET);
-	if (read(file, &exe, sizeof(exe)) == sizeof(exe) && exe.magic == EXE_MAGIC) {
-		position = exe.lastPage + ((unsigned long)(exe.pages - (exe.lastPage ? 1 : 0)) << 9);
-		position += 15;
-		position &= ~15L;
-		if (lseek(file, position, SEEK_SET) != -1L
-			&& read(file, &headerOfSymbols, sizeof(debugHeader)) == sizeof(debugHeader)) {
-			if (headerOfSymbols.magic == DEBUG_MAGIC)
-				length = position;
-			else if (!findAppended(file, position))
-				length = lseek(file, 0L, SEEK_CUR) - sizeof(debugHeader);
+	{
+		long position;
+		exeHeader exe;
+
+		lseek(file, 0L, SEEK_SET);
+		if (read(file, &exe, sizeof(exe)) == sizeof(exe) && exe.magic == EXE_MAGIC) {
+			position = exe.lastPage + ((unsigned long)(exe.pages - (exe.lastPage ? 1 : 0)) << 9);
+			position += 15;
+			position &= ~15L;
+			if (lseek(file, position, SEEK_SET) != -1L
+				&& read(file, &headerOfSymbols, sizeof(debugHeader)) == sizeof(debugHeader)) {
+				if (headerOfSymbols.magic == DEBUG_MAGIC)
+					length = position;
+				else if (!findAppended(file, position))
+					length = lseek(file, 0L, SEEK_CUR) - sizeof(debugHeader);
+			}
 		}
 	}
 #endif
 	return length;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 void far disposeTables(void)
 {
 	tableBlock *next;
@@ -1576,11 +1592,11 @@ void far forgetSymbols(void)
 		symbolFile = -1;
 	}
 	if (sorting) {
-		endTask(sortTask);
+		endTask(sortingTaskId);
 		sorting = 0;
 	}
 	disposeFarBlocks();
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	disposeTables();
 #endif
 	setmem(symbolTable, sizeof(symbolTables), 0);
@@ -1589,32 +1605,35 @@ void far forgetSymbols(void)
 	hasSymbolTable = 0;
 }
 
-void far pascal readTableQuietly(char *program)
+int far pascal readTableQuietly(char *program)
 {
 	register int result;	/* match: register */
 
 	quiet++;
 	result = loadTheTable(program);
 	quiet = 0;
+#ifdef TD286
+	return result;		/* the other programs forget it */
+#endif
 }
 
 void far reserveSymbolMemory(void)
 {
 	unsigned long size;
 
-	if (symbolMemory && reservedMemory == 0) {
+	if (symbolMemory && reservedBlocks == 0) {
 		size = (long)(int)symbolMemory << 10;
 		if (useEms && size < PAGE_SIZE)
 			size = PAGE_SIZE;
-		reservedMemory = farmalloc(size);
+		reservedBlocks = farmalloc(size);
 	}
 }
 
 void far returnMemory(void)
 {
-	if (reservedMemory) {
-		farfree(reservedMemory);
-		reservedMemory = 0;
+	if (reservedBlocks) {
+		farfree(reservedBlocks);
+		reservedBlocks = 0;
 	}
 	freeSymbolsEms();
 }
@@ -1627,7 +1646,6 @@ static int near pascal readSymbols(char *program, int load)
 {
 	int tryAgain;
 	debugHeader saved;
-	char name[128];
 	int file;
 	int result;
 
@@ -1637,8 +1655,9 @@ static int near pascal readSymbols(char *program, int load)
 	if (load) {
 		if (!startingUp)
 			setState(1);
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 		if (isWindows()) {
+			char name[128];
 			int i;
 
 			strcpy(name, nameIn(program));
@@ -1658,7 +1677,6 @@ static int near pascal readSymbols(char *program, int load)
 		return result = SYMBOLS_NO_FILE;
 	else {
 		long position;
-		int size;
 
 		position = findSymbolsPosition(file);
 		exeProgram = 1;
@@ -1674,6 +1692,8 @@ again:
 					result = SYMBOLS_NEWER;
 				else {
 					if (headerOfSymbols.extensionSize) {
+						int size;
+
 						size = smaller(headerOfSymbols.extensionSize, EXTENSION_SIZE);
 						read(file, &debugExtra, size);
 						lseek(file, (unsigned long)(headerOfSymbols.extensionSize - size), SEEK_CUR);
@@ -1692,6 +1712,8 @@ again:
 		} else
 			exeProgram = 0;
 		if (result && result != SYMBOLS_NO_ROOM && tryAgain) {
+			char name[128];
+
 			tryAgain = 0;
 			close(file);
 			strcpy(name, program);
@@ -1709,7 +1731,7 @@ again:
 			close(file);
 		if (result) {
 			setmem(&headerOfSymbols, sizeof(debugHeader), 0);
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 			dispose(debuggedModule);
 			debuggedModule = 0;
 			/* bug (read, not run): without Windows selectors is 0, and this clears the first word of DGROUP */
@@ -1734,7 +1756,7 @@ int far pascal hasSymbolFile(char *program)
 	return readSymbols(program, 0) == SYMBOLS_LOADED;
 }
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 void far selectorToNumber(address *at, address *to)
 {
 	unsigned *p;
@@ -1763,13 +1785,12 @@ static int near findFarFunction(void)
 	t = recordAt(1, T_TYPES);
 	most = smaller(headerOfSymbols.types, (unsigned)(FAR_BLOCK_END - 0x100 - FP_OFF(t)) >> 4);
 	for (n = 0; n < most; n++, t++) {
-		char id;
 		char kind;
+		char id;
 
-		id = t->id;
-		if (id == TID_FUNCTION || id == TID_PROTOTYPE) {
-			kind = t->info & 0x7F;		/* the top bit: it takes any number of arguments */
-			if (kind == FAR_C || kind == FAR_PASCAL)
+		if ((id = t->id) == TID_FUNCTION || id == TID_PROTOTYPE) {
+			if ((kind = t->info & 0x7F) == FAR_C		/* the top bit: it takes any number of arguments */
+				|| kind == FAR_PASCAL)
 				return n + 1;
 		} else if (id >= TID_SCHAR && id <= TID_ULONG || id == TID_PCHAR || id == TID_BIG_STRUCT || id == TID_BIG_UNION
 				|| id == TID_ENUM || id == TID_PROTOTYPE) {
@@ -1791,11 +1812,11 @@ static void near pascal shiftIndex(segmentIndex far *index, unsigned by)
 
 void far pascal setLoadSegmentTo(unsigned segment)
 {
-	shiftSymbols(segment - loadedAt);
-	loadedAt = segment;
+	shiftSymbols(segment - addedParagraph);
+	addedParagraph = segment;
 }
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 void far everySelector(selectorVisitor visit, int context)
 {
 	unsigned *p;
@@ -1826,7 +1847,8 @@ void far fetchSelectors(char *program)
 
 /* the program was loaded, and its segments are BY higher now. The symbol of a function in an overlay is an entry of VROOMM's
    stubs. Once the overlay is in memory, or when it is one that stays, the entry is a far jump, and the symbol is moved to where
-   that leads */
+   that leads.
+   match: with `+= (long)by' Turbo C 2.01 adds BY to memory, as TD286.EXE does, and the other compilers add in AX */
 void far pascal shiftSymbols(unsigned by)
 {
 	segmentRecord far *segment;
@@ -1836,7 +1858,7 @@ void far pascal shiftSymbols(unsigned by)
 
 	farFunction = findFarFunction();
 	s = symbolAt(1);
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	if (isWindows()) {
 		int n;
 		int selector;
@@ -1851,7 +1873,7 @@ void far pascal shiftSymbols(unsigned by)
 	}
 #endif
 	if (!tablesInFile) {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 		for (i = 1; i <= headerOfSymbols.globals; i++) {
 #else
 		for (i = 1; i <= headerOfSymbols.symbols; i++) {
@@ -1859,7 +1881,7 @@ void far pascal shiftSymbols(unsigned by)
 			if (classOf(s) == SC_STATIC) {
 				address at;
 
-				s->segment = s->segment + by;
+				s->segment += (long)by;
 				at.segment = s->segment;
 				at.offset = 0;
 				if (readWord(&at) == OVERLAY_STUB) {
@@ -1876,7 +1898,7 @@ void far pascal shiftSymbols(unsigned by)
 					}
 				}
 			}
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 			if (FP_OFF(s) > FAR_BLOCK_END)
 				s = symbolAt(i + 1);
 			else
@@ -1885,27 +1907,28 @@ void far pascal shiftSymbols(unsigned by)
 		}
 	} else
 		loadSegment = by;
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	{					/* the other symbols are in blocks of their own */
 		tableBlock *block;
 		int number;
-		unsigned count;
 
 		block = tableBlocks[T_SYMBOLS];
 		number = headerOfSymbols.globals + 1;
 		while (block && block->next) {
+			unsigned count;
+
 			block = block->next;
 			count = block->size / sizeof(symbol);
 			s = symbolAt(number);
 			for (i = 0; i < count; i++, number++, s++)
 				if (classOf(s) == SC_STATIC)
-					s->segment = s->segment + by;
+					s->segment += (long)by;
 		}
 	}
 #endif
 	segment = segmentAt(1);
 	for (i = 0; i < headerOfSymbols.segments; i++, segment++)
-		segment->segment = segment->segment + by;
+		segment->segment += (long)by;
 	headerOfSymbols.hook = MK_FP(FP_SEG(headerOfSymbols.hook) + by, FP_OFF(headerOfSymbols.hook));
 	if (tablesInFile) {
 		segmentIndex far * far *p;
@@ -1923,7 +1946,7 @@ void far pascal shiftSymbols(unsigned by)
 	findProgramEnd();
 	findModules();
 #endif
-	loadedAt = by;
+	addedParagraph = by;
 }
 
 void far setOwnTypes(void)
@@ -1932,7 +1955,7 @@ void far setOwnTypes(void)
 	setmem(&headerOfSymbols, sizeof(debugHeader), 0);
 	symbolTable->start = (char far *)&ownTypes;
 	headerOfSymbols.types = sizeof(ownTypes) / sizeof(plainRecord);
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	{
 		tableBlock *block;
 

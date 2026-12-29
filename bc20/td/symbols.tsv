@@ -523,6 +523,7 @@ _directoriesToSearch	DS:989A	provisional
 _directory	DS:5EBA	provisional
 _dirList	DS:9DAA	provisional
 _disableMenuCommands	17B9:0048	provisional
+_diskEntry	DS:95E6	provisional
 _diskItems	DS:23EE	provisional
 _diskMenu	DS:23E6	provisional
 _displayAs	1859:0034	provisional
@@ -1602,7 +1603,6 @@ _ownColours	0748:0134	provisional
 _ownScreen	DS:09D2	provisional
 _ownState	DS:9046	provisional
 _packedByte	DS:9DA2	provisional
-_pageBuffer	DS:95E6	provisional
 _pageButtonsShown	DS:9D93	provisional
 _pageOffsets	DS:0A4A	provisional
 _pagesFlip	DS:95AB	provisional
@@ -2224,7 +2224,7 @@ _switchSourceInWindow	196C:0034	provisional
 _symbolFileHistory	DS:903C	provisional
 _symbolMemory	DS:2D3C	provisional
 _symbolNotFound	1A22:0000	provisional
-_symbolPages	DS:871C	provisional
+_symbolPageCount	DS:871C	provisional
 _symbolsEms	DS:7FDC	provisional
 _symbolsInEms	DS:871E	provisional
 _symbolsMark	DS:6D49	provisional

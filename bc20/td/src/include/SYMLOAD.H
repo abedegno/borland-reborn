@@ -15,7 +15,7 @@
 #define SYMBOLS_NONE	5
 
 int far pascal loadTheTable(char *program);
-void far pascal readTableQuietly(char *program);	/* nothing calls it, and nothing looks at its flag */
+int far pascal readTableQuietly(char *program);	/* SYMBOLS_, or nothing but in TD286.EXE; nothing calls it, and nothing looks at its flag */
 void far forgetSymbols(void);
 void far setOwnTypes(void);				/* an empty table, but for the types that every program has */
 int far pascal hasSymbolFile(char *program);

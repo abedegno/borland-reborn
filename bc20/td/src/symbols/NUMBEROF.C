@@ -1,7 +1,7 @@
 /* target: ovr087 */
 /* tprof: ovr131 */
 /* opts: -mm -O -d -Y -Z */
-/* NUMBEROF.C: the number of a record of the symbol table. Turbo Debugger for Windows has the function in TABPAGES.C, which includes this */
+/* NUMBEROF.C: the number of a record of the symbol table. TDW.EXE and TD286.EXE have the function in TABPAGES.C, which includes this */
 #include <dos.h>
 #include "SYMTAB.H"
 
@@ -10,9 +10,10 @@ int far pascal numberOfRecord(void far *record, int table)
 {
 	long position = 0;
 	unsigned size;
-	long start;
 
 	if (tablesInFile && tableKinds[table].onDisk) {
+		long start;
+
 		if (table == T_SYMBOLS || table == T_NAMES)
 			start = 0;
 		else {
@@ -22,12 +23,12 @@ int far pascal numberOfRecord(void far *record, int table)
 		}
 		return numberInFile(table, start, tableKinds[table].size);
 	}
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	{
 		tableBlock *block;
 
 		for (block = tableBlocks[table]; block; block = block->next) {
-			if (FP_SEG(block->memory) == FP_SEG(record)) {
+			if (FP_SEG(record) == FP_SEG(block->memory)) {
 				position += FP_OFF(record) - FP_OFF(block->memory);
 				break;
 			}
@@ -44,14 +45,14 @@ int far pascal numberOfRecord(void far *record, int table)
 		size = sizeof(symbol);
 	else if (table == T_NAMES) {
 		size = 1;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 		position = 0;
 #endif
 	} else {
 		int field;
 
 		size = tableKinds[table].size;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 		field = tableKinds[table].position;
 		position -= *(long *)((char *)symbolTable + field);
 #endif

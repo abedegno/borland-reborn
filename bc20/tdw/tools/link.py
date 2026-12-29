@@ -105,7 +105,7 @@ def link(objects):
     files = [(windows.tool('TLINK.EXE'), 'TLINK.EXE'), (windows.tool('IMPORT.LIB', 'LIB'), 'IMPORT.LIB'), (os.path.join(B, 'O'), 'O')] + \
             [(os.path.join(library.OUT, f), f) for f in ('CWINM.LIB', 'CM.LIB')] + [(os.path.join(B, f), f) for f in ('TDW.DEF', 'LINK.RSP', 'TDW.RC', 'TDW.ICO', 'WINSTUB.EXE')] + \
             [(windows.tool('RC.EXE', 'IDE'), 'RC.EXE'), (windows.tool('RCPP.EXE', 'IDE'), 'RCPP.EXE'), (windows.windows_file('RCPP.ERR'), 'RCPP.ERR')]
-    code, log = padlib.dosrun(OUT, files, ['TLINK @LINK.RSP', 'RC -r TDW.RC', 'RC TDW.RES'], ['TDW.EXE', 'TDW.MAP'], timeout=300)
+    code, log = padlib.dosrun(OUT, files, ['TLINK @LINK.RSP', 'RC -r TDW.RC', 'RC -k TDW.RES'], ['TDW.EXE', 'TDW.MAP'], timeout=300)
     path = os.path.join(OUT, 'RUN.LOG')
     log = (open(path, encoding='latin1').read() if os.path.exists(path) else '') + log
     errors = sorted(set(re.findall(r'(?:Error|Fatal|Warning): ([^\r\n]+)', log)))

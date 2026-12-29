@@ -448,6 +448,7 @@ _dirList	DS:949C	provisional
 _disableCollectionText	DS:19E3	provisional
 _disableText	DS:17D3	provisional
 _disassemblyTitle	DS:19AB	provisional
+_diskEntry	DS:8DF4	provisional
 _diskFilePane	DS:6704	provisional
 _diskItems	DS:06C2	provisional
 _diskMenu	DS:06BA	provisional
@@ -1240,7 +1241,6 @@ _ownScreen	DS:529E	provisional
 _ownSP	DS:8126	provisional
 _ownState	DS:92E8	provisional
 _packedByte	DS:9212	provisional
-_pageBuffer	DS:8DF4	provisional
 _pageButtonsShown	DS:9203	provisional
 _pageLengthText	197E:002F	provisional
 _pageLine	DS:6D2A	provisional
@@ -1739,7 +1739,7 @@ _switchInterruptStatistics	1965:003E	provisional
 _symbolIsData	1B51:0000	provisional
 _symbolMemory	DS:5F56	provisional
 _symbolNotFound	1B53:0000	provisional
-_symbolPages	DS:94D8	provisional
+_symbolPageCount	DS:94D8	provisional
 _symbolsEms	DS:9186	provisional
 _symbolsInEms	DS:94DA	provisional
 _symbolTable	DS:468D	provisional

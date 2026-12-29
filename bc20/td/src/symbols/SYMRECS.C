@@ -63,7 +63,8 @@ char * far fileNameFor(int number, int module)
 {
 	int file;
 
-	if ((file = moduleFile(number, module)) != 0)
+	file = moduleFile(number, module);
+	if (file)
 		nameText(getFileAt(file)->name, spelledName);
 	else
 		spelledName[0] = 0;
@@ -135,7 +136,7 @@ typeRecord far * far pascal rawTypeAt(int number)
 /* put the address of S into TO; the result is its type */
 int far pascal symbolPlace(symbol far *s, address *to)
 {
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	char name[NAME_SIZE];
 
 	if (isImports(s)) {
@@ -160,11 +161,11 @@ int far pascal addressOfNumbered(int number, address *to)
 typeRecord far * far pascal typeNumbered(int number)
 {
 	if (number >= FIRST_OWN_TYPE)
-		return &parserTypes[number - FIRST_OWN_TYPE].type;
+		return (typeRecord far *)parserTypes + number - FIRST_OWN_TYPE;
 	return rawTypeAt(number);
 }
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 /* is S in another module of a Windows program? */
 int far isImports(symbol far *s)
 {
@@ -185,7 +186,6 @@ void far pascal putFullSymbolName(symbol far *s, char *to, int inFull)
 {
 	int page;
 	typeRecord far *type;
-	char name[NAME_SIZE];
 	int used;
 
 	page = holdPageOrMark();
@@ -194,13 +194,14 @@ void far pascal putFullSymbolName(symbol far *s, char *to, int inFull)
 		if (isMemberFunction(type = typeNumbered(s->type))) {
 			nameText(typeNumbered(CLASS_OF(type))->name, to);
 			strcat(to, language == LANGUAGE_PASCAL ? dotText : colonsText);
-			used = strlen(to);
-			to += used;
+			to += used = strlen(to);
 		}
 	}
 	switchToPage(page);
 	nameText(s->name, to);
 	if (*to == '@' && (debugExtra.classes || (headerOfSymbols.flags & DF_CPP))) {
+		char name[NAME_SIZE];
+
 		strcpy(name, to);
 		if (inFull)
 			readableName(name, to, NAME_SIZE - used - 1, 0, 0, 1);
@@ -355,7 +356,7 @@ void far pascal assumeModuleNumber(int number)
 
 #endif /* SYMRECS_END */
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 #if defined SYMRECS_END || !defined TDW
 /* SEGMENT belongs to a module of a Windows program whose symbols are not the current ones: load them. 1 when it did.
    A module without a file for them is not tried again */

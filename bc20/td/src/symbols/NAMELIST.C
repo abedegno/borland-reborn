@@ -49,16 +49,18 @@ static int near pascal firstName(char *prefix)
 static void far addNames(list *l, char *prefix)
 {
 	int number;
-	unsigned far *p;
-	int page;
-	int added;
-	int first;
 
 	if ((number = firstName(prefix)) != 0) {
+		unsigned far *p;
+		int first;
+		int added;
+
 		p = recordAt(number, T_SORTED_NAMES);
 		first = 1;
 		added = 0;
 		while (comparePrefix(prefix, p) == 0) {
+			int page;
+
 			page = holdPageOrMark();
 			farStrcpy(spelledName, nameBytes(*p));
 			switchToPage(page);
@@ -81,11 +83,12 @@ static void far addNames(list *l, char *prefix)
 list * far namesBeginning(char *with)
 {
 	list *l;
-	list *underscored;
-	char name[NAME_SIZE];
 
 	l = newList(0);
 	if (!sortingNames()) {
+		list *underscored;
+		char name[NAME_SIZE];
+
 		underscored = newList(0);
 		addNames(l, with);
 		name[0] = '_';
@@ -96,8 +99,10 @@ list * far namesBeginning(char *with)
 	return l;
 }
 
+#ifndef TD286			/* there VALUES.C has it */
 /* how many symbols the last search has found, for the list to choose from */
 int far matchCount(void)
 {
 	return listCount(matchingNames);
 }
+#endif

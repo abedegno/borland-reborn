@@ -63,6 +63,10 @@ void far pascal quickSort(void *array, int count, int size, int (far *compare)(v
 
 /* ---- searches (SEARCH.C) */
 typedef int (far pascal *comparison)(void *key, void far *element);
+#ifdef TD286				/* match: the order of the variables, as in SYMTAB.H */
+#define lastProbe	lastElementSeen
+#define unusedLong	unusedLongNumber
+#endif
 extern void far *lastProbe;		/* the last element that findSorted() looked at */
 void far * far pascal findFirst(void *key, char far *element, int count, int size, comparison compare);
 void far * far pascal findSorted(void *key, char far *array, int count, int size, comparison compare);

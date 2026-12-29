@@ -10,6 +10,22 @@
 #include "TYPES.H"
 #include "EMS.H"
 
+#ifdef TD286
+/* match: the names on the right are those that the linker sees. In TD286.EXE the variables of all sources about the symbol
+   table are in one module, and its compiler puts them in the order of a hash of their names */
+#define segmentBefore		segmentSeenBefore
+#define tablesOfSymbols		allTables
+#define directoriesToSearch	searchPath
+#define lastLineAddress		lastAddress
+#define classWanted		wantedClass
+#define withOverlays		hasOverlaysHere
+#define spelledName		nameBufferNow
+#define moduleOfLastLine	thatModuleSeen
+#define fileOfLine		sourceFileNow
+#define recentLine		lastLineNumber
+#define chosenModule		chosenModuleHere
+#endif
+
 /* ---- the records in the file. DEBUGTAB.H of ../tdump has the same with bit fields */
 typedef struct {
 	unsigned magic;
@@ -212,8 +228,9 @@ typedef struct {
 	char onDisk;			/* stays in the file while tablesInFile */
 } tableKind;
 extern tableKind tableKinds[];
-#ifdef TDW
-typedef struct tableBlock {		/* a piece of a table in global memory, less than 64K. A long table has several */
+#if defined(TDW) || defined(TD286)
+typedef struct tableBlock {		/* a piece of a table, less than 64K, as a pointer does not reach further in protected
+				   mode. A long table has several. TDW.EXE and TD286.EXE */
 	long start;			/* its place in the tables, counted as the numbers of symbolTables */
 	unsigned size;
 	char far *memory;
@@ -235,7 +252,7 @@ extern unsigned char currentPage;	/* the first of the four in the frame, or NO_P
 int far pascal pageOfPosition(long position);
 long far recordPositionInFile(int number, int table);
 void far * far pascal recordAt(int number, int table);
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 void far * far pascal placeInBlocks(long position, int table);
 #endif
 void far loadSymbolPages(void);
