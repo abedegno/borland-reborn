@@ -81,7 +81,7 @@ int far pascal openWatchesWindow(place *size)
 			listPane **l;
 
 			if (tiled)
-				ovr176_0124(smaller(mostLinesOfWatches(), lines ? lines : 1) + 2);
+				shrinkModuleLines(smaller(mostLinesOfWatches(), lines ? lines : 1) + 2);
 			l = w->data;
 			if ((*l = newListPane((lineFormatter)buildWatch, watches, LP_LIST)) == 0)
 				return noRoomForWindow(w);
@@ -123,7 +123,7 @@ static void near pascal growWatches(register window *w, int lines)
 		showTitle(w);
 	} else
 		w->restored.top -= lines;
-	ovr176_0124(lines);
+	shrinkModuleLines(lines);
 }
 
 /* a watch that is there already is only selected */
@@ -171,7 +171,7 @@ char * far pascal askExpressionAt(window *w, message far *title, list **history)
 	register char *proposal;
 	register char *text;
 
-	proposal = ovr175_0555(w, 0);
+	proposal = wordAtCursor(w, 0);
 	text = editWithHistory(title, history, proposal);
 	dispose(proposal);
 	return text;

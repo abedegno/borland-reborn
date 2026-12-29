@@ -321,13 +321,12 @@ int far forgetWindowFile(register window *w)
 	register fileView *v = 0;
 
 	if (w->kind == W_MODULE)
-		v = ovr175_065C(w);
+		v = viewOfModuleWindow(w);
 	else if (w->kind == W_FILE)
 		v = viewOfFileWindow(w);
 	if (v) {
 		v->handle = 0;
-		v->unknown1D = 0;
-		v->unknown1B = 0;
+		v->atLine = 0;
 	}
 	return 0;
 }
@@ -341,7 +340,7 @@ void far suspendFiles(void)
 int far reopenItsFile(register window *w)
 {
 	if (w->kind == W_MODULE)
-		ovr175_066B(w);
+		openItsAgain(w);
 	else if (w->kind == W_FILE)
 		openItsFile(w);
 	return 0;

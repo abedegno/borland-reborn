@@ -38,7 +38,7 @@ void far pascal showNewProgram(register int isNew)
 			currentPlace = line;
 		switchToModule(line.module);
 		if (!loadWindowsFromFile(0)) {
-			if (!ovr175_02CC(-1, &line, 0))
+			if (!buildModuleWindow(-1, &line, 0))
 				showACpu(0);
 			else {
 				w = currentWindow;
@@ -53,7 +53,7 @@ void far pascal showNewProgram(register int isNew)
 			reloadStage = 2;
 			runToAddress(&start);
 		} else
-			ovr177_04E4(&currentPlace, 0);
+			findPlaceInModule(&currentPlace, 0);
 	} else if (!loadWindowsFromFile(0))
 		showACpu(0);
 	if (programShown)
@@ -82,7 +82,7 @@ void far runToStart(void)
 		} else {
 			changedKind(W_MODULE);
 			if (isWindows() && findKind(W_MODULE) && currentPlace.line > 0)
-				ovr175_03B6(&currentPlace, 0);
+				showSourceAt(&currentPlace, 0);
 		}
 	} else if (isWindows())
 		ovr122_0EC1();

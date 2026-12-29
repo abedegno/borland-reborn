@@ -353,7 +353,7 @@ void far logStop(register address *at)
 			recordKey(at->segment - loadSegment);
 			recordKey(programState);
 		}
-		ovr173_027E();
+		updateHistoryCounts();
 	}
 }
 

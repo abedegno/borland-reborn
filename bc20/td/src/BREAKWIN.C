@@ -302,7 +302,7 @@ int far inspectBreakpoint(register window *w)
 	address at;
 
 	if (addressOfCurrentEntry(w, &at))
-		ovr177_05EA(&at, 0);
+		showCode(&at, 0);
 	else
 		shortBeep();
 	return 1;
@@ -416,14 +416,14 @@ void far pascal codeAtHere(register address *to)
 			codeToStubSegment(to);
 			break;
 		case W_MODULE:
-			if (!ovr177_0497(currentWindow, to))
+			if (!codeAtCursor(currentWindow, to))
 				to->offset = to->segment = 0;
 			break;
 		case W_VARIABLES:
 			hasFunctionLine(currentWindow, to);
 			break;
 		case W_STACK:
-			ovr184_0107(currentWindow, to);
+			placeOfCall(currentWindow, to);
 		}
 }
 
@@ -496,7 +496,7 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 			char *name;
 
 			if (kind == NAME_ANY) {
-				if ((name = ovr175_0617(currentWindow)) != 0) {
+				if ((name = symbolNameInModule(currentWindow)) != 0) {
 					strcpy(text, name);
 					made = MADE_BY_MODULE;
 					dispose(name);

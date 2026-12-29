@@ -220,7 +220,7 @@ int far pascal scopeOfNames(register address *to)
 			codeToStubSegment(to);
 			break;
 		case W_MODULE:
-			if ((found = ovr177_0497(currentWindow, to)) == 0)
+			if ((found = codeAtCursor(currentWindow, to)) == 0)
 				to->offset = to->segment = 0;
 			break;
 		case W_INSPECTOR:
@@ -230,7 +230,7 @@ int far pascal scopeOfNames(register address *to)
 			found = scopeOfVariablesWindow(currentWindow, to);
 			break;
 		case W_STACK:
-			found = ovr184_0107(currentWindow, to);
+			found = placeOfCall(currentWindow, to);
 			break;
 		case W_BREAKPOINTS:
 			found = addressOfCurrentEntry(currentWindow, to);
@@ -466,7 +466,7 @@ int far inspectSelectedPart(register window *w)
 			line = 2;
 		if (class == TC_FUNCTION) {
 			if (at.segment || at.offset)
-				return ovr177_05EA(&at, 1);
+				return showCode(&at, 1);
 		} else {
 			partName(w, text, class);
 			opened = showInspectorWindow(&at, type, text,
@@ -571,7 +571,7 @@ int far pascal inspectTheSymbol(int number, register int module)
 
 	name = symbolAndAddressType(&at, number, module, &type);
 	if (getClassKind(type) == TC_FUNCTION)
-		return ovr177_05EA(&at, 1);
+		return showCode(&at, 1);
 	return showInspectorWindow(&at, type, name, AT_MEMORY, 0, 0);
 }
 

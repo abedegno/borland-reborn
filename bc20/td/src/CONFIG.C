@@ -32,9 +32,9 @@ int far pascal writeMacros(int file);
 int far pascal openSizedLog(place *at);		/* the Log window */
 int far pascal openWatchesWindow(place *size);		/* the Watches window */
 int far pascal openCoprocessorWindow(place *at);		/* the coprocessor window */
-int far pascal ovr184_0076(place *at);		/* the Stack window */
+int far pascal openStack(place *size);		/* the Stack window */
 int far pascal ovr122_138B(place *at);		/* the Registers window */
-int far pascal ovr173_0000(place *at);		/* the History window */
+int far pascal newHistoryWindow(place *size);		/* the History window */
 int far pascal openMessagesWindowSized(place *at);		/* the window of Windows messages */
 int far pascal ovr122_0FC9(address *code, address *data, unsigned sp, int pane, place *at, int mode);	/* a CPU window */
 int far pascal ovr122_1235(address *data, place *at, char another);	/* a Dump window */
@@ -59,11 +59,11 @@ static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but
 	0, 0,
 	(opener)openWatchesWindow,
 	openCoprocessorWindow,
-	ovr184_0076,
+	openStack,
 	0, 0,
 	ovr122_138B,
 	0, 0,
-	ovr173_0000,
+	newHistoryWindow,
 	openMessagesWindowSized
 };
 static char paletteOfMode[] = { PALETTE_COLOUR, PALETTE_GREY, PALETTE_MONO, PALETTE_GREY };	/* by chosenMode, from 1 on */
@@ -171,10 +171,10 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 					ovr122_1235(&data, SIZE, 1);
 					break;
 				case W_MODULE:
-					if (hasProgramName() && !ovr175_02CC(0, &line, (int)SIZE)
+					if (hasProgramName() && !buildModuleWindow(0, &line, SIZE)
 					 && (line.module = sourceModule(1)) != 0) {
 						line.file = line.line = 0;
-						ovr175_02CC(0, &line, (int)SIZE);
+						buildModuleWindow(0, &line, SIZE);
 					}
 					break;
 				case W_FILE:

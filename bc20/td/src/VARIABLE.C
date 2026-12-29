@@ -338,7 +338,7 @@ unsigned far pascal frameForScope(int number)
 	if (number && !isNotFunction(s = scopeRecordAt(number))) {
 		while (!s->function && s->parent)
 			s = scopeRecordAt(number = s->parent);
-		if (!isNotFunction(s) && (calls = ovr185_0101()) != 0) {
+		if (!isNotFunction(s) && (calls = callList()) != 0) {
 			register pair *p;
 			register activation *a;
 			register int n;

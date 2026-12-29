@@ -85,7 +85,7 @@ int far evaluateDialogEvent(register dialog *d, register int item, int event, wi
 {
 	switch (event) {
 	case DE_PREPARE:
-		d->items[EXPRESSION].of.input.initial = ovr175_0555(w, 0);
+		d->items[EXPRESSION].of.input.initial = wordAtCursor(w, 0);
 		d->items[RESULT].flags |= DF_HIDDEN;
 		d->items[NEW_VALUE].flags |= DF_HIDDEN;
 		d->items[MODIFY].flags |= DF_HIDDEN;

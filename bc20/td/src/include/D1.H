@@ -70,10 +70,10 @@ extern message far errors[];		/* seg303 */
 
 /* ---- other packages */
 int far pascal ovr122_084A(window *w, address *to);	/* the code at the cursor of a CPU window */
-int far pascal ovr177_0497(window *w, address *to);	/* the same of a Module window; 0 when there is none */
-int far pascal ovr184_0107(window *w, address *to);	/* the function that is selected in a Stack window */
-int far pascal ovr177_05EA(address *at, char unknown);	/* shows the code at AT, in a Module or CPU window (inferred) */
-char * far pascal ovr175_0617(window *w);		/* a new block with the place of the cursor of a Module window; or 0 */
+int far pascal codeAtCursor(window *w, address *to);	/* the same of a Module window; 0 when there is none */
+int far pascal placeOfCall(window *w, address *to);	/* the function that is selected in a Stack window */
+int far pascal showCode(address *at, char inside);	/* shows the code at AT, in a Module or CPU window (inferred) */
+char * far pascal symbolNameInModule(window *w);		/* a new block with the place of the cursor of a Module window; or 0 */
 void far pascal toStubAddress(address *at);		/* OVERLAYS.C */
 extern char hasHardware;			/* 86FAh: there is a driver for hardware breakpoints */
 extern char okText[], cancelText[], noText[];

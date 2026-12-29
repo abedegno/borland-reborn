@@ -188,7 +188,7 @@ void far pascal clearHistory(register int show)
 	lastStep = 0;
 	historyCount = 0;
 	if (show)
-		ovr173_027E();
+		updateHistoryCounts();
 }
 
 void far startHistory(void)

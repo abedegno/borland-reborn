@@ -54,15 +54,15 @@ int far refreshInspectorValue(window *w);			/* ovr183_0848: for forEach(), after
 /* ---- elsewhere */
 #define POINTER(at)	(*(void far **)&(at))		/* an address that is one of the debugger's own */
 int far pascal ovr122_084A(window *w, address *to);	/* these four: the place that a window of theirs shows; 0 for none */
-int far pascal ovr177_0497(window *w, address *to);
-int far pascal ovr184_0107(window *w, address *to);
+int far pascal codeAtCursor(window *w, address *to);
+int far pascal placeOfCall(window *w, address *to);
 int far pascal addressOfCurrentEntry(window *w, address *to);
-int far pascal ovr177_05EA(address *at, char unknown);	/* shows the source of a function */
+int far pascal showCode(address *at, char inside);	/* shows the source of a function */
 int far pascal openHierarchyWindow(place *size, int class);	/* opens the Hierarchy window */
 extern char *logPlaceTexts[];				/* 5AA0h: "No", "Yes" */
-void far pascal ovr176_0124(int lines);			/* the Module window becomes so many lines lower (inferred) */
-int far ovr176_0118(void);				/* lets the user pick a module; its number, or 0 */
-char * far pascal ovr175_0555(window *w, int unknown);	/* the name at the cursor of a Module window, or 0 */
+void far pascal shrinkModuleLines(int lines);			/* the Module window becomes so many lines lower (inferred) */
+int far pickModule(void);				/* lets the user pick a module; its number, or 0 */
+char * far pascal wordAtCursor(window *w, int full);	/* the name at the cursor of a Module window, or 0 */
 extern char blankText[];
 extern char okText[], cancelText[];
 extern char hasSymbolTable;				/* SYMLOAD.C */

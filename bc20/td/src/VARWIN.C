@@ -261,7 +261,7 @@ int far showEvent(dialog *d, int item, int event, register window **context)
 	case DE_DONE:
 		if (item == SHOW_OK) {
 			if ((chosen = whichIsOn(d, FIRST_CHOICE)) == SHOW_MODULE)
-				if ((module = ovr176_0118()) != 0 && (module = sourceModule(module)) != 0 && v->module != module) {
+				if ((module = pickModule()) != 0 && (module = sourceModule(module)) != 0 && v->module != module) {
 					v->module = module;
 					v->shown = SHOW_ANOTHER;
 				} else

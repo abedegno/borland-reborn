@@ -146,9 +146,9 @@ extern char statusToShow;		/* 89F0h: the reason for the stop is to be shown befo
 /* views, of other packages */
 int far pascal loadWindowsFromFile(char *name);	/* only the windows from a configuration file; 0 for the one in use */
 void far showACpu(window *w);		/* opens a CPU window for what W shows, or for the program */
-int far pascal ovr175_02CC(int size, sourcePlace *place, int unused);	/* opens a Module window; 0 when it cannot */
-void far pascal ovr175_03B6(sourcePlace *place, int unused);	/* shows a place in the Module window, or opens one */
-int far pascal ovr177_04E4(sourcePlace *place, char unused);
+int far pascal buildModuleWindow(int tile, sourcePlace *at, place *size);	/* opens a Module window; 0 when it cannot */
+int far pascal showSourceAt(sourcePlace *at, place *size);	/* shows a place in the Module window, or opens one */
+int far pascal findPlaceInModule(sourcePlace *place, char toFront);
 int far pascal openWatchesWindow(place *size);		/* opens a Watches window */
 void far emptyWatchList(void);			/* empties the list of watches */
 void far redrawCpu(void);
@@ -252,7 +252,7 @@ extern char *fpuRegisters[];		/* 35FFh */
 extern char *segmentRegisters[];	/* 360Fh: ES, CS, SS, DS, FS, GS */
 extern char registerBits[];		/* 361Bh: 1, 2, 4 ... */
 extern char segmentBits[];		/* 3633h */
-void far ovr173_027E(void);		/* the History window shows the new counts */
+void far updateHistoryCounts(void);		/* the History window shows the new counts */
 
 /* ---- the run-time library's */
 char *strtok(char *s, char *between);

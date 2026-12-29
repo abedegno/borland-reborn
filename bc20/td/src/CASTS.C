@@ -175,7 +175,7 @@ void far pascal addFrame(register node *p)
 
 				if (staleStack && !(isCurrent = inCurrentScope(p->scope))) {
 					if (enoughMemory(0x800))
-						ovr185_00CA();
+						updateCalls();
 					else
 						noteMistakeOnce(ERROR_NO_MEMORY);
 				}

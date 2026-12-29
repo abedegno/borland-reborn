@@ -108,7 +108,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | D3 (done) | Log and file windows | seg004 6381~, ovr069 1807, ovr070 150, ovr073 1438, ovr124 986, ovr125 197~ | 10959 | 80 | B4 B5 B3 B2 B1 |
 | D4 | CPU and dump windows | ovr098 1641, ovr099 191, ovr100 75, ovr122 5466, ovr123 7927 | 15300 | 149 | B5 B4 C2 B1 D7 |
 | D5 (done) | Class windows | ovr110 1112, ovr111 598, ovr112 734, ovr113 955, ovr118 3181 | 6580 | 73 | B5 E3 B3 E1 B1 |
-| D6 | Module, stack, history windows | ovr173 715, ovr174 480, ovr175 3249, ovr176 590, ovr177 1656, ovr184 403, ovr185 300 | 7393 | 90 | B5 B3 C3 D3 E1 |
+| D6 (done) | Module, stack, history windows | ovr173 715, ovr174 480, ovr175 3249, ovr176 590, ovr177 1656, ovr184 403, ovr185 300 | 7393 | 90 | B5 B3 C3 D3 E1 |
 | D7 (done) | Coprocessor window | seg022 781, ovr178 1034, ovr179 1448 | 3263 | 37 | B5 B3 E2 C2 A4 |
 | E1 (done) | Symbol table access | ovr071 5=, ovr086 675=, ovr087 293=, ovr119 1931~, ovr139 1960, ovr141 4190, ovr142 3088~, ovr143 558= | 12700 | 110 | A3 C3 A4 E7 C2 |
 | E2 (done) | Expression machinery | ovr077 5169, ovr078 758, ovr079 1581, ovr080 1333, ovr081 3132, ovr082 5589, ovr083 2210, ovr084 606 | 20378 | 114 | E8 E1 A2 E3 C2 |
@@ -147,7 +147,9 @@ largest. Give each of them an agent of its own if a package turns out too long.
   should replace those of B4.H and B5.H; `listSource.unknown4` is the value of a line, `void * (*)(void far *context, int n)`; a list with
   flag 80h has a `list **` where an input line has `initial`. `readableName()` in E1.H as UNMANGLE.H has it. The colours that B3.H
   explains belong into `colourSet` of TD.H.
-  `fileView` in B4.H as D3.H has it; `colourLine()`'s line is an int.
+  `colourLine()`'s line is an int. `modulePlace` in B5.H is E1.H's `sourcePlace`. `activeCall` in RUN.C and `callOfStack` in COMMANDS.C
+  are E8.H's `activation`. E1.H has no include guard, and C1.H and D3.H both have an `askWhereTo` (two functions, one pascal).
+  Colours in TD.H: `unknown2` with `background` is a source line, `unknown0` with `unknown12[1]` one with a breakpoint.
   `lockedHandle()`'s second argument seems to be `isGlobal`.
   `hints`, `menuItem`, `menu` and `mouseEvent` in B5.H as B2.H has them; then the `#define`s at the start of B2.H can go. `dialog` in
   B4.H has a third bit behind `open` (`markedDialog` in D1.H and COMMANDS.C); every initialised dialog needs a value for it then.

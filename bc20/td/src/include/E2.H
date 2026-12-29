@@ -339,7 +339,7 @@ void far pascal chooseOperator(char number);
 
 /* ---- of other packages */
 void far * far lockedHandle(int handle, int isLocal);	/* C3.H; in fact the second one is 1 for a global handle */
-void far ovr185_00CA(void);				/* lists the active functions anew */
+void far updateCalls(void);				/* lists the active functions anew */
 int far pascal scopeOfNames(address *at);		/* where the current window stands; 0 when it has no place */
 char * far pascal askExpressionAt(window *w, message far *title, list **history);	/* asks for a text */
 long far freeMemory(void);				/* Turbo Pascal's MemAvail (PASFUNC.C) */

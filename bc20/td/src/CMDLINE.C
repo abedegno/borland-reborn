@@ -97,7 +97,7 @@ void far startFarBlocks(void);		/* MEMORY.C */
 void far reserveSymbolMemory(void);	/* SYMLOAD.C: symbolMemory */
 void far awaitHello(void);		/* waits until TDREMOTE answers, and fills remoteCpu */
 void far createWatches(void);		/* makes the list of watches, with an empty line in it */
-void far ovr185_010D(void);		/* makes an empty list of pairs, 9EB4h */
+void far createCallList(void);		/* makes an empty list of pairs, 9EB4h */
 void far disableMenuCommands(void);		/* turns off the commands that do not go with -r and -w */
 void far mainLoop(void);		/* the main loop; it does not come back */
 
@@ -172,7 +172,7 @@ void far runDebugger(int argc, char **argv)
 	startWindows();
 	openHelpFile();
 	createWatches();
-	ovr185_010D();
+	createCallList();
 	reserveSymbolMemory();
 	noProgram();
 	keepEmulatorVectors();

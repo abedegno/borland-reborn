@@ -310,7 +310,7 @@ int far twoSymbolsFit(void);						/* error 74 */
 int far pascal assignValueText(address *at, int type, char *text, int registerNumber, unsigned mask);	/* EXPRTEXT.C */
 int far pascal memberName(int class, unsigned *offset, unsigned *mask, char *bits);	/* MEMBNODE.C */
 void far pascal memberNode(unsigned offset, int classType, int type, int scope, unsigned mask, char bits);
-pairs * far ovr185_0101(void);						/* the active functions: activeCalls() */
+pairs * far callList(void);						/* the active functions: activeCalls() */
 int far pascal lookInUnits(address *to, char *name, char class, int *flags);	/* a symbol of a unit */
 int far pascal inspectObjectSymbol(symbol far *s);
 int far pascal symbolNumberInUnit(int unit, unsigned *n);

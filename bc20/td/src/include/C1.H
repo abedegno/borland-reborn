@@ -150,7 +150,7 @@ void far forgetStops(void);
 void far startKeyLog(void);
 
 void far installKeyboardHook(void);		/* KEYHOOK.C */
-void far ovr173_027E(void);			/* the History window shows the new counts */
+void far updateHistoryCounts(void);			/* the History window shows the new counts */
 
 /* ---- SWITCH.C (seg041): between the debugger and the program. A3.H has the handlers */
 int far dosDepth(void);				/* not 0: the program is in DOS */

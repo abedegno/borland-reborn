@@ -43,7 +43,7 @@ int far toggleBreakpointAtCursor(void);		/* "Toggle" of the Breakpoints menu */
 int far closeCurrentWindow(void);		/* closes the current window */
 int far restoreClosedWindow(void);		/* opens the last closed window again */
 int far askWatch(void);		/* asks for a watch and adds it */
-int far ovr175_0B4C(void);		/* asks for a module and shows it; 0 when nothing was chosen (inferred) */
+int far askForModuleOrDll(void);		/* asks for a module and shows it; 0 when nothing was chosen (inferred) */
 int far evaluateCommand(void);		/* "Evaluate/modify" */
 
 static int runKeys[] = {		/* those that let the program run */
@@ -105,7 +105,7 @@ void far pascal doHotKey(place *at)
 			toggleBreakpointAtCursor();
 			break;
 		case K_F3:
-			done = ovr175_0B4C();
+			done = askForModuleOrDll();
 			break;
 		case K_F4:
 			runToCursor();

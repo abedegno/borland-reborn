@@ -115,22 +115,22 @@ void far pascal scopeAddress(address *to, int number);	/* where a register is ke
 int far pascal scopeOfAddress(address *at);	/* the function's number there (inferred) */
 void far pascal codeToStubSegment(address *at);	/* OVERLAYS.C */
 int far pascal whereError(address *to);	/* UNITS.C */
-void far ovr173_027E(void);
-int far pascal ovr175_02CC(int size, sourcePlace *place, int unused);
-void far pascal ovr175_047C(window *w);
-char * far pascal ovr175_0555(window *w, int unknown);	/* a name at the cursor, as a proposal */
-void far ovr175_063A(void);
-int far pascal ovr177_04E4(sourcePlace *place, char unused);
-void far pascal ovr177_05D0(sourcePlace *place);
-void far pascal ovr177_05EA(address *at, char unknown);
+void far updateHistoryCounts(void);
+int far pascal buildModuleWindow(int tile, sourcePlace *at, place *size);
+void far pascal leaveModuleWindow(window *w);
+char * far pascal wordAtCursor(window *w, int full);	/* a name at the cursor, as a proposal */
+void far forgetCursorPlace(void);
+int far pascal findPlaceInModule(sourcePlace *place, char toFront);
+void far pascal updateArrowsIn(sourcePlace *place);
+int far pascal showCode(address *at, char inside);
 void far refreshVariables(void);
 int far pascal scopeOfNames(address *at);
-void far ovr185_00EC(void);
+void far refreshStackWindows(void);
 typedef struct {
 	int unknown0;
 	unsigned offset, segment;	/* where it goes on */
 } activeCall;
-pairs * far ovr185_0101(void);
+pairs * far callList(void);
 
 /* ---- data */
 char programIsResident = 0;
@@ -552,7 +552,7 @@ static void near go(void)
 				if ((runMode = stepsInstructions() ? RUN_CHECK : RUN_CHECK_LINES) == RUN_CHECK)
 					setTrap();
 			if (w->kind == W_MODULE)
-				ovr175_047C(w);
+				leaveModuleWindow(w);
 			programState = PS_RUNNING;
 			if (startingUp == 0 && reloadStage == 0)
 				setState(STATE_RUNNING);
@@ -588,7 +588,7 @@ void far runToReturn(void)
 	register pairs *calls;
 	address at;
 
-	calls = ovr185_0101();
+	calls = callList();
 	if ((caller = secondOf(calls, 2)) != 0) {
 		at.segment = caller->segment;
 		at.offset = caller->offset;
@@ -619,7 +619,7 @@ char * far askWhereTo(void)
 			return 0;
 		updateScreen(1);
 	}
-	answer = editWithHistory(&headings[TITLE_ADDRESS], &addresses, proposal = ovr175_0555(currentWindow, 1));
+	answer = editWithHistory(&headings[TITLE_ADDRESS], &addresses, proposal = wordAtCursor(currentWindow, 1));
 	dispose(proposal);
 	return answer;
 }
@@ -631,7 +631,7 @@ int far runToText(register char *text)
 
 	if ((found = evaluateAddress(text, &at, programCs)) != 0)
 		runToAddress(&at);
-	ovr175_063A();
+	forgetCursorPlace();
 	return found;
 }
 
@@ -930,7 +930,7 @@ void far showWhereStopped(void)
 
 	reopenFiles();
 	redraw = 1;
-	ovr185_00EC();
+	refreshStackWindows();
 	refreshVariables();
 	refreshTheHierarchy();
 	changedKind(W_BREAKPOINTS);
@@ -938,14 +938,14 @@ void far showWhereStopped(void)
 	if (currentPlace.line != 0)
 		switchToModule(currentPlace.module);
 	if (!startStage) {
-		ovr177_05D0(&currentPlace);
+		updateArrowsIn(&currentPlace);
 		if (!findKind(W_CPU) && (!findKind(W_MODULE) || currentPlace.line <= 0) && programState != PS_ENDED) {
 			if (currentPlace.line > 0)
-				ovr175_02CC(0, &currentPlace, 0);
+				buildModuleWindow(0, &currentPlace, 0);
 			else
 				ovr122_0EC1();
 		} else {
-			shown = ovr177_04E4(&currentPlace, 0);
+			shown = findPlaceInModule(&currentPlace, 0);
 			if (programState != PS_ENDED) {
 				cpu = findKind(W_CPU);
 				if (!shown && !cpu || currentPlace.line <= 0 && currentWindow->kind == W_MODULE)
@@ -961,7 +961,7 @@ void far showWhereStopped(void)
 		if (isWindows() && findKind(W_CPU))
 			ovr122_0EC1();
 	}
-	ovr173_027E();
+	updateHistoryCounts();
 	if (currentWindow != 0 && !(currentWindow->flags & WF_CHANGED))
 		tellPane(PS_ENTER);
 }
@@ -1203,7 +1203,7 @@ runOn:
 	}
 	showWhereStopped();
 	if (programState == PS_ENDED && whereError(&at))
-		ovr177_05EA(&at, 1);
+		showCode(&at, 1);
 	if (reloadStage != 0)
 		keepAllContents();
 	if (stepDelay != NO_ANIMATION) {
