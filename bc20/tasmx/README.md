@@ -12,7 +12,7 @@ byte.
 |---|---|
 | The original | `BIN/TASMX.EXE` of Borland C++ 2.0, 109,234 bytes, SHA-256 `d1cf3399545b567c58e30b18fa5cfa53c513f8c0bc7159e3def7e819b8e8d2cc` |
 | Build | **byte-identical** to the original |
-| Source | [STUB.ASM](src/STUB.ASM) (the DOS stub), [TASMX1.ASM](src/TASMX1.ASM) and [TASMX2.ASM](src/TASMX2.ASM) (SEG1, the first code segment of the protected-mode assembler, in two modules), [TASMX2B.ASM](src/TASMX2B.ASM) (the other three code segments) and [TASMX3.ASM](src/TASMX3.ASM) (its data segment, DGROUP: every variable and table a label), with [DGROUP.INC](src/DGROUP.INC) (the fields of the heap blocks). The flags, codes and error numbers are TASM's: the build takes [CONST.INC](../tasm/src/CONST.INC) and [ERRNUM.INC](../tasm/src/ERRNUM.INC) from ../tasm/src. The code is instructions throughout, named after [../tasm/](../tasm/)'s routines where they match, and commented: TASM's comment for each matched routine, adjusted for protected mode, and comments of their own for TASMX's routines and entry points. What is still bytes in the code is what TASM 2.51 cannot write: the opcode of four forward near jumps it would make short (their displacement is an expression), two word-immediate forms it would shorten, and the zero bytes that word-align the ends of the original modules; plus the text and tables of SEG4 (the command-line messages, the help screen, the option table). The data segment is laid out with labels: messages one to a line, the tables that point at them as offsets, the keyword tables as counted strings, and each variable of the uninitialized data its own item. The source can be changed by any size (see [Changing the source](#changing-the-source)). |
+| Source | [STUB.ASM](src/STUB.ASM) (the DOS stub) and one file of [src/](src/) for each subject, the same files as [../tasm/](../tasm/README.md#the-files) has: DATA.ASM is the data segment (DGROUP: every variable and table a label), the others are code, with [RECORDS.INC](src/RECORDS.INC) (the fields of the heap blocks). The flags, codes and error numbers are TASM's: the build takes [CONST.INC](../tasm/src/CONST.INC) and [ERRNUM.INC](../tasm/src/ERRNUM.INC) from ../tasm/src. The code is instructions throughout, named after [../tasm/](../tasm/)'s routines where they match, and commented: TASM's comment for each matched routine, adjusted for protected mode, and comments of their own for TASMX's routines and entry points. What is still bytes in the code is what TASM 2.51 cannot write: the opcode of four forward near jumps it would make short (their displacement is an expression), two word-immediate forms it would shorten, and the zero bytes that word-align the ends of the original modules; plus the text and tables of SEG4 (the command-line messages, the help screen, the option table). The data segment is laid out with labels: messages one to a line, the tables that point at them as offsets, the keyword tables as counted strings, and each variable of the uninitialized data its own item. The source can be changed by any size (see [Changing the source](#changing-the-source)). |
 
 ## Building
 
@@ -21,39 +21,36 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
 
 ## The source
 
-- **Modules.** DOS TASM 2.51 runs out of memory assembling the whole program as one module, so
-  the code is three modules and the data a fourth: TASMX1.ASM (the first part of SEG1), TASMX2.ASM (the
-  rest of SEG1; its SEG1 is word aligned so that EVEN works), TASMX2B.ASM (SEG2, SEG3 and SEG4,
-  and the entry point) and TASMX3.ASM (DGROUP). TASMX2.ASM and TASMX2B.ASM were one module, with
-  only 11 KB left; split at SEG2, they have 151 KB and 243 KB (TASMX1.ASM 116 KB, TASMX3.ASM
-  218 KB). `make check` prints what TASM reports for each. Each public, extrn, label or equate
-  costs memory (about 40 to 60 bytes); comments cost nothing. If a module runs out, move a
-  module boundary or split a module again (a new module goes into tools/build.py's MODULES, in
-  link order) rather than dropping names.
+- **Modules.** The five segments are cut into the files of [../tasm/](../tasm/README.md#the-files).
+  SEG1 has pieces of MAIN and SYMBOLS to ASSEMBLE, SEG2 of MAIN to OMF, SEG3 and SEG4 are MAIN's, SEG5
+  is DATA. A piece with EVEN in it is word aligned, so it must begin at an even address. `make check`
+  prints the memory TASM has left for each module: each public, extrn, label or equate costs about
+  40 to 60 bytes, comments cost nothing. A new module goes into tools/build.py's MODULES, in link
+  order.
 - **Names.** The routines and their entry points are named after TASM.EXE's
   ([../tasm/src/](../tasm/src/)) where the code is the same: the two programs' code was aligned
   instruction by instruction, routine by routine, and a TASMX label that sits where TASM has a
   name (or that the same jumps and calls reach) has TASM's name. Where TASM has a name at an
   instruction TASMX had no label for, TASMX has it too, written `NAME label near` so that it does
   not end a `@@` scope. TASMX's own routines (the heap, the DPMI and DOS calls) and the entry
-  points TASM has no name for have names of their own. The variables and tables have TASM's names (TASMX3.ASM's
+  points TASM has no name for have names of their own. The variables and tables have TASM's names (DATA.ASM's
   labels), and code that loads a table's or message's address writes its name
   (`mov dx, CRLF_TEXT`) where TASM's does.
 - **Comments.** Each routine's comment is TASM's for the routine of the same name, with two
   changes for protected mode: a record that TASM addresses by its segment in ES is a far
   pointer here (a handle in AX made an address ES:BP by HANDLE_ADDRESS), so "the symbol ES"
-  reads "the symbol ES:BP"; and DGROUP addresses are given as TASMX3.ASM's names. Where TASM's comment covers several routines that TASMX puts
+  reads "the symbol ES:BP"; and DGROUP addresses are given as DATA.ASM's names. Where TASM's comment covers several routines that TASMX puts
   apart, the others point at it ("see the comment at ..."). TASMX's heap (HEAP_INIT,
   ALLOC_BLOCK, HANDLE_ADDRESS and the rest) and its other own routines have comments written
   for TASMX.
-- **Records.** DGROUP.INC has TASM's equates for the fields of each kind of heap block: the
+- **Records.** RECORDS.INC has TASM's equates for the fields of each kind of heap block: the
   symbol (`SYM_`, and by its kind `LABEL_`, `SEG_`, `MEMBER_`, `FIELD_`, `STRUC_`, `MLABEL_`...),
   its data block (`DATA_`, `TEXT_`, `MAC_`, `REC_`...) and the lists hung off it, the value record
   (`VALUE_`), the operand (`OPND_`), the source record (`SRC_`), the object item and stream entry
   (`OBJ_`, `OSEG_`, `OPUB_`...), the error record (`ERR_`), and the kinds named later in TASM's
-  source (its FIELDS.INC: the heap's free blocks, the listing buffers, cross-reference entries,
-  include paths, text blocks, data lists, stream, debug and type entries; its DGROUP.INC: the
-  save blocks, pass list entries, operand pool and real-number work record). The offsets are TASM's: each kind
+  source (the heap's free blocks, the listing buffers, cross-reference entries, include paths, text
+  blocks, data lists, stream, debug and type entries, save blocks, pass list entries, operand pool
+  and real-number work record). The offsets are TASM's: each kind
   was checked against the TASMX routine that builds it (NEW_SYMBOL, NEW_OPERAND,
   INIT_SOURCE_RECORD, NEW_OBJ_ITEM, ERROR_REPORT_FAR...), and at each of the 1,400-odd
   instructions where TASM's code names a field and TASMX's has the same instruction, the offset is
@@ -66,16 +63,16 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
   `[bp+N]`, `[bp]` and `[reg+N]` references left as numbers are the heap's own block headers in
   TASMX's heap routines, and the offsets TASM's source also leaves as numbers (bytes of text,
   words of multiword numbers, DGROUP tables called through, a hash table slot at ES:BP).
-- **The data segment** (TASMX3.ASM): every variable and table is a label with its description,
+- **The data segment** (DATA.ASM): every variable and table is a label with its description,
   the initialized data up to 36A0h and the uninitialized data (from DATA_END) after it, then the
-  stack (STACK_BOTTOM, 400h bytes, to STACK_TOP); each label of TASM's M7.ASM is here under the same name, at its
+  stack (STACK_BOTTOM, 400h bytes, to STACK_TOP); each label of TASM's DATA.ASM is here under the same name, at its
   address less 2 (TASM's names for the messages, fragments, texts and tables: `ERR_`, `FRAG_`,
   `TXT_`, `BANNER_TEXT`, `ERROR_MESSAGES`...), lines split where TASM puts a
   label inside one (`PROLOG_SUB_SP_VALUE`). Messages and texts are one to a line; the error
   message table (ERROR_MESSAGES: the message of each error number) and the fatal, fragment,
   symbol-table and generated-code tables are `dw offset` entries; error messages put their
   shared fragments in with `FRAG, F_NEED` and the like; the six keyword tables are counted
-  strings. Names M7.ASM lacks are TASMX3.ASM's own, from the text or marked "(inferred)".
+  strings. Names TASM lacks are its own, from the text or marked "(inferred)".
 
 ## How it is put together
 
@@ -84,7 +81,7 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
   as a DOS program. The entry point starts with `int 3`, as DPMILOAD.EXE's does.
 - **The program**: five segments. Four are code: the protected-mode builds of TASM.EXE's four
   code segments ([../tasm/](../tasm/)), close to them but not the same bytes. The fifth is
-  DGROUP. They are assembled as four modules and linked with TLINK 4.0 into a DOS program, one
+  DGROUP. They are assembled module by module and linked with TLINK 4.0 into a DOS program, one
   segment after another.
 - **The NE file: our own writer.** TLINK 4.0 writes NE files (`/Twe`), but not this one.
   TASMX.EXE has the NE header at a 512-byte boundary, the stub's size field ending where the
@@ -99,7 +96,7 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`).
   - the checksum is the 32-bit sum of the file's doublewords.
   This is a native difference: Borland built the file with another linker, which we don't
   have.
-- [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasmx.py` regenerates the draft that src/TASMX1.ASM and TASMX2.ASM started from (stub.py: src/STUB.ASM); the source has been edited by hand since (names, comments, the module split and the changes below), so `--check` no longer gives the committed source. The routine names in tools/gen/tasmx_names.tsv were updated to the reviewed source's on 2026-12-11, so a regenerated draft has today's names; it still does not equal the source. [../tools/ne2mz.py](../tools/ne2mz.py) makes the DOS image of TASMX.EXE's segments that the draft is generated from.
+- [tools/gen/](tools/gen/) has the specs and fallback lists the draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). `../../.venv/bin/python ../tools/genloop.py tools/gen/tasmx.py` regenerates the draft that the source started from (stub.py: src/STUB.ASM); the source has been edited by hand since (names, comments, the module split and the changes below), so `--check` no longer gives the committed source. The routine names in tools/gen/tasmx_names.tsv were updated to the reviewed source's on 2026-12-11, so a regenerated draft has today's names; it still does not equal the source. [../tools/ne2mz.py](../tools/ne2mz.py) makes the DOS image of TASMX.EXE's segments that the draft is generated from.
 
 ## Changing the source
 
@@ -108,29 +105,31 @@ is a name that TASM and TLINK work out, none is a number that holds only at Borl
 `make check` then says the build differs from the original, and build/link/TASMX.EXE is the
 changed program. This was tested by padding (below).
 
-- **DGROUP names are link-time symbols.** Each variable and table is a label in TASMX3.ASM, public
+- **DGROUP names are link-time symbols.** Each variable and table is a label in DATA.ASM, public
   there. Each code module declares the ones it uses in its `extrn NAME:abs` lines at the top. With
   an absolute external, `mov si, NAME`, `ds:[NAME]` and `NAME+k` keep the encodings the numbers
   had (word immediates and displacements, with a fixup), so the unchanged build stays
   byte-identical, and when data is added the code follows. A module that starts using a name it
   did not use needs the name added to its extrn lines (TASM says "Undefined symbol" until it
-  is). A new variable is a new label in TASMX3.ASM, made public, and declared in the modules
+  is). A new variable is a new label in DATA.ASM, made public, and declared in the modules
   that use it.
 - **Put new data between items, not inside one.** Where the code addresses a place inside a table
   or buffer it writes `NAME+k`, NAME the label of the item that holds it (the uninitialized data
   is one item per name, sized up to the next name). Data inserted inside an item would move what `NAME+k` points at.
 - **Code addresses are labels.** The routines the code passes as numbers (callbacks in SI or BX,
   handler words stored in DGROUP, the listing layouts, the option table) are `offset NAME`; the
-  listing layout tables in TASMX3.ASM (LAYOUT_PAGE_HEADINGS ... LAYOUT_SYMTAB_PLAIN) give their
+  listing layout tables in DATA.ASM (LAYOUT_PAGE_HEADINGS ... LAYOUT_SYMTAB_PLAIN) give their
   field descriptors as `dw NAME`; the four hand-coded forward jumps are `db 0E9h` with
   `dw TARGET-($+2)`; `mov sp, STACK_TOP` sets the stack.
 - **The NE header follows.** tools/necfg.py computes the segments' starts, lengths and memory
   sizes, the entry point and the stack from TLINK's map and the DOS program at each build
   (DGROUP's length in the file is where TLINK's image ends, the start of the uninitialized
   data). It used to be a fixed table, so any change in size gave a broken NE file.
-- **SEG1 has 137 bytes of room.** It is FF77h bytes long, and a segment is at most 64K: a 138-byte
-  addition fails with TLINK's "Segment SEG1 exceeds 64K". Larger additions to SEG1's code
-  (TASMX1.ASM and TASMX2.ASM) need code moved to SEG2 (TASMX2B.ASM), which has about 44 KB of
+- **SEG1 has 136 bytes of room.** It is FF77h bytes long. TLINK links it up to 64K (138 bytes more
+  fail with "Segment SEG1 exceeds 64K"), but a TASMX.EXE with SEG1 of exactly 64K, 137 bytes more,
+  assembles its file and then stops with a protected mode error under the pad test's DPMI host; why
+  is not known. Larger additions to SEG1's code
+  need code moved to SEG2, which has about 44 KB of
   room, SEG3 or SEG4, and called far. `make check` prints the room left in SEG1.
 - **Short jumps.** Most conditional jumps are short; code inserted between one and its target can
   put it out of range, which TASM reports ("Relative jump out of range"). Reverse the condition
@@ -139,13 +138,13 @@ changed program. This was tested by padding (below).
   mz2ne.py pads it to a 512-byte boundary whatever its size.
 
 **Padded builds.** Pads of nops in the code, bytes in the initialized data and `?` bytes in
-the uninitialized data were put in at the start of SEG1, in TASMX1.ASM (before PARSE_HEX_LONG),
-in TASMX2.ASM's SEG1 (before DIR_INCLUDE), in SEG2 (before HEADING_SYMBOLS), at the start of
+the uninitialized data were put in at the start of SEG1, before PARSE_HEX_LONG and
+before DIR_INCLUDE, in SEG2 (before HEADING_SYMBOLS), at the start of
 SEG3, in SEG4 (before FIND_OPTION), at the start of the data (before EXIT_CODE), in its middle
 (before MEMBER_VALUE_ROUTINES), at the start of the uninitialized data, before LINE_BUFFER and
 before the stack: 1 or 3 bytes at each point; 16 bytes at each; 300 bytes at each point of
 SEG2, SEG3, SEG4, the data and the uninitialized data, with 134 bytes in SEG1; odd sizes from 3
-to 301 bytes; one byte in the data alone; seven in the uninitialized data alone; 137 bytes at
+to 301 bytes; one byte in the data alone; seven in the uninitialized data alone; 136 bytes at
 the start of SEG1; and 7 bytes in the stub's messages.
 Each padded TASMX.EXE was run under a DPMI host (BC 3.0's DPMIRES with BC 2.0's DPMILOAD.EXE,
 in DOSBox-X) on two test sources (simplified segments, STRUC, RECORD, macros with REPT and IRP,
@@ -157,7 +156,7 @@ before these changes give a TASMX.EXE that does not assemble the tests.
 **Run the padded builds yourself:** `make padtest` (or `../../.venv/bin/python tools/padtest.py`).
 It copies src/ to a scratch directory, puts in the pads, builds the copy with tools/build.py and
 compares the padded TASMX.EXE with Borland's on the sources in [tests/](tests/), in about half a
-minute: a control without pads, 1 to 7 bytes, 16 bytes and 300 bytes at the points above, 137
+minute: a control without pads, 1 to 7 bytes, 16 bytes and 300 bytes at the points above, 136
 bytes in SEG1, and a negative control (2 bytes inside STATEMENT_HANDLER_TABLE, which must make
 the outputs differ). It exits with 0 when all of them come out as expected. It needs DOSBox-X and
 a DPMI host: Borland C++ 3.0's DPMIRES.EXE, DPMI16BI.OVL and DPMILOAD.EXE, from the directory

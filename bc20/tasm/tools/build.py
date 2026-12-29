@@ -3,7 +3,7 @@ then compare it with Borland's.
 
     python3 tools/build.py
 
-1. TASM 2.51 assembles M1.ASM .. M7.ASM (/ml).
+1. TASM 2.51 assembles the files of MODULES (/ml).
 2. TLINK 2.0 (Turbo C 2.01's linker) links them in that order: TASM.EXE's header is TLINK
    2.0's (relocation table at 22h, version byte 20h), not TLINK 4.0's.
 3. SHA-256 of build/link/out/TASM.EXE against toolchains/BC20/BIN/TASM.EXE. Exit status 0
@@ -16,7 +16,9 @@ import interim_rtl as rtl
 TC = rtl.toolchains(R)
 B = os.path.join(R, 'build', 'link')
 ORIGINAL = os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE')
-MODULES = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M6B', 'M7']
+MODULES = ['MAIN', 'MEMORY', 'LISTING', 'SYMTAB', 'SYMBOLS', 'MACROS', 'LEXER', 'DOSCALLS', 'SOURCE',
+           'ERRORS', 'OBJECT', 'OMF', 'LOCATION', 'NUMBERS', 'OPERANDS', 'PROLOG', 'ENCODE', 'EXPRESS',
+           'DATADEFS', 'INSTRUCT', 'DIRECTIV', 'ASSEMBLE', 'DATA']
 
 
 def main():
@@ -32,7 +34,9 @@ def main():
         if f.upper().endswith('.INC'): cmd += ['-f', os.path.join(R, 'src', f)]
     for m in MODULES:
         cmd += ['-f', os.path.join(R, 'src', m + '.ASM'), '-c', 'TASM251 /ml %s.ASM' % m]
-    cmd += ['-c', 'TLINK20 %s,TASM,TASM' % ' '.join(MODULES), '-o', 'TASM.EXE', '-o', 'TASM.MAP']
+    rsp = os.path.join(B, 'LINK.RSP')     # the command line would be too long for DOS
+    open(rsp, 'w', newline='\r\n').write('+\n'.join(MODULES) + '\nTASM\nTASM\n\n')
+    cmd += ['-f', rsp, '-c', 'TLINK20 @LINK.RSP', '-o', 'TASM.EXE', '-o', 'TASM.MAP']
     r = subprocess.run(cmd, capture_output=True, text=True)
     out = os.path.join(B, 'out', 'TASM.EXE')
     log = os.path.join(B, 'out', 'RUN.LOG')

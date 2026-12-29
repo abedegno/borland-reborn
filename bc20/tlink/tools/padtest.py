@@ -19,7 +19,8 @@ session of its own. The programs, maps and console logs must be the same, byte f
                BUILTIN_NAMES+k: the linker's own segment and class names come out wrong (it
                passes when the outputs differ)
 
-The link jobs: TASM's seven modules (bc20/tasm/src, assembled with TASM /ml) with /m /s /l;
+The link jobs: TASM's modules (bc20/tasm/src, assembled with TASM /ml) with /m /s /l, their
+names in a response file;
 a Windows program with a module definition file, a DOS stub, imports, exports and a segment
 attribute (/Twe); a C program (BCC, C0S.OBJ and CS.LIB) with /v and /l, with an assembler
 module that names a default library (INCLUDELIB LIBA), which TLINK finds by itself; a .COM
@@ -27,7 +28,7 @@ program from two modules (/t); a program whose libraries both define one symbol,
 /d /m /s /l from a TLINK.CFG; and TLINK itself, the padded build's own objects (LINK.RSP).
 The inputs (tests/) are assembled, compiled and put in libraries once, with Borland's TASM,
 BCC, TLIB and TLINK; the original TLINK's results for the fixed jobs are made once too."""
-import glob, os, shutil, sys
+import ast, glob, os, re, shutil, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(R, '..', 'tools'))
@@ -77,11 +78,12 @@ CONFIGS = [
     Config('corestart', [('core start', 301)], note='301 bytes before CORE_START and DATA_SEGMENT'),
 ]
 
-TASM_MODULES = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7']
+# TASM's modules in link order, as its own build has them
+TASM_MODULES = ast.literal_eval(re.search(r'^MODULES = (\[[^\]]*\])', open(os.path.join(R, '..', 'tasm', 'tools', 'build.py')).read(), re.M)[1])
 # name: (inputs: built (shared/in) or toolchain files, the command line, outputs)
 JOBS = {
-    'tasm': (['%s.OBJ' % m for m in TASM_MODULES],
-             'TLINK /m /s /l %s,TASM,TASM' % ' '.join(TASM_MODULES), ['TASM.EXE', 'TASM.MAP']),
+    'tasm': (['%s.OBJ' % m for m in TASM_MODULES] + ['TASM.RSP'],
+             'TLINK /m /s /l @TASM.RSP', ['TASM.EXE', 'TASM.MAP']),
     'win': (['WINAPP.OBJ', 'WINSTUB.EXE', 'WINAPP.DEF'],
             'TLINK /Twe /m /s WINAPP,WINAPP,WINAPP,,WINAPP.DEF', ['WINAPP.EXE', 'WINAPP.MAP']),
     'cv': (['LIB/C0S.OBJ', 'LIB/CS.LIB', 'HELLO.OBJ', 'USELIB.OBJ', 'LIBA.LIB'],
@@ -119,6 +121,7 @@ def prepare(shared):
         p = os.path.join(inp + '_tasm', m + '.OBJ')
         if os.path.exists(p):
             shutil.copy(p, inp)
+    open(os.path.join(inp, 'TASM.RSP'), 'w', newline='\r\n').write('+\n'.join(TASM_MODULES) + '\nTASM\nTASM\n\n')
     for job in JOBS:
         run_job(os.path.join(BC20, 'BIN', 'TLINK.EXE'), job, os.path.join(shared, 'orig', job), inp)
 

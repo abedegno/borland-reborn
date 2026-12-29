@@ -3,7 +3,7 @@ in QEMU (qemudos.py).
 
 One DOS session installs TKERNEL, compiles with BCCX (C and C++ from Borland's examples and
 class library, with debug information, optimization, large model, and one file with errors),
-links with TLINKX (tlink's five link jobs, tlink/tools/padtest.py: TASM's seven modules, a
+links with TLINKX (tlink's five link jobs, tlink/tools/padtest.py: TASM's modules, a
 Windows program, a C program with debug information, a .COM program, a TLINK.CFG), links and
 runs a program BCCX compiled, and removes TKERNEL. run() returns every object, program, map and
 log. REAL runs the same jobs with BCC.EXE and TLINK.EXE: BCCX's objects must be BCC's, and

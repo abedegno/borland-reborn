@@ -2,7 +2,7 @@
 
     python3 tools/necfg.py TASMX.MAP TASMX.EXE OUT.py
 
-TLINK 4.0 links src/TASMX1.ASM .. TASMX3.ASM as a DOS program whose five segments lie one after
+TLINK 4.0 links the modules of src/ as a DOS program whose five segments lie one after
 another, each at a paragraph: SEG1 to SEG4 (code) and SEG5 (DGROUP, class DATA). mz2ne.py needs
 each one's start in the program image, its length in the file, its size in memory and whether it
 is data; the entry point; and the stack. All of it is read here from TLINK's map and the program,
@@ -10,7 +10,7 @@ so that the NE file follows the source when it changes size:
 
 - the segments: start and length from the map's segment list;
 - DGROUP's length in the file: TLINK leaves the uninitialized data at the end of the program out
-  of the image, so the image ends where TASMX3.ASM's initialized data ends (DATA_END); its size in
+  of the image, so the image ends where DATA.ASM's initialized data ends (DATA_END); its size in
   memory is the map's length, which ends at the top of the stack (STACK_TOP);
 - the entry point from the map ("Program entry point at"), as a segment number and offset;
 - the stack: at the end of DGROUP, the auto data segment (SP = DGROUP's size).

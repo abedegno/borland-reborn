@@ -17,8 +17,6 @@ have their own tools, and `../../scripts/` and Exhume (`../../exhume`) serve eve
   their cases are traced.
 - [rawstarts.py](rawstarts.py): the start of each run a draft left as bytes in its code, for a
   spec's entries (assembler programs: in compiled C a run may be a switch table).
-- [fbrecover.py](fbrecover.py): the fallback list a committed draft was generated with, read
-  back from the source.
 - [dosbuild.py](dosbuild.py): TASM and TLINK in headless DOS, and a TASM listing parser.
 - [libscan.py](libscan.py): finds the library modules an executable was linked with, and
   their public names by address.

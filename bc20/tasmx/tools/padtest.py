@@ -14,8 +14,8 @@ with dates, times and the memory left masked.
     odd        1 or 3 bytes at every point, 7 in the stub
     p16        16 bytes at every point
     p300       300 bytes at every point of SEG2, SEG3, SEG4 and the data, 134 in SEG1 (it has
-               137 bytes of room)
-    seg1max    137 bytes at the start of SEG1: SEG1 exactly 64K
+               136 bytes of room)
+    seg1max    136 bytes at the start of SEG1: SEG1 FFFFh bytes long, the most that works
     negative   2 bytes inside STATEMENT_HANDLER_TABLE, which the code indexes as a whole
                (and as STATEMENT_HANDLER_TABLE+22h): the directives after its first line go to
                the wrong handlers (it passes when the outputs differ)
@@ -65,20 +65,20 @@ def requirements():
 # Where the pads go (the README's points): before or after the line that begins with the name
 # given. A routine or table that is renamed in src/ needs its new name here.
 POINTS = {
-    'SEG1 start':              Pad('TASMX1.ASM', r'^WRITE_OUT_LINE_NEAR:'),
-    'SEG1 PARSE_HEX_LONG':     Pad('TASMX1.ASM', r'^PARSE_HEX_LONG:'),
-    'SEG1 DIR_INCLUDE':        Pad('TASMX2.ASM', r'^DIR_INCLUDE:'),
-    'SEG2 HEADING_SYMBOLS':    Pad('TASMX2B.ASM', r'^HEADING_SYMBOLS:'),
-    'SEG3 start':              Pad('TASMX2B.ASM', r'^EXPAND_MESSAGE:'),
-    'SEG4 FIND_OPTION':        Pad('TASMX2B.ASM', r'^FIND_OPTION:'),
-    'data start':              Pad('TASMX3.ASM', r'^EXIT_CODE\b', 'data'),
-    'data middle':             Pad('TASMX3.ASM', r'^MEMBER_VALUE_ROUTINES\b', 'data'),
-    'uninit start':            Pad('TASMX3.ASM', r'^DATA_END\b', 'bss', 'after'),
-    'before LINE_BUFFER':      Pad('TASMX3.ASM', r'^LINE_BUFFER\b', 'bss'),
-    'before the stack':        Pad('TASMX3.ASM', r'^STACK_BOTTOM\b', 'bss'),
+    'SEG1 start':              Pad('MAIN.ASM', r'^WRITE_OUT_LINE_NEAR:'),
+    'SEG1 PARSE_HEX_LONG':     Pad('NUMBERS.ASM', r'^PARSE_HEX_LONG:'),
+    'SEG1 DIR_INCLUDE':        Pad('DIRECTIV.ASM', r'^DIR_INCLUDE:'),
+    'SEG2 HEADING_SYMBOLS':    Pad('SYMTAB.ASM', r'^HEADING_SYMBOLS:'),
+    'SEG3 start':              Pad('MAIN.ASM', r'^EXPAND_MESSAGE:'),
+    'SEG4 FIND_OPTION':        Pad('MAIN.ASM', r'^FIND_OPTION:'),
+    'data start':              Pad('DATA.ASM', r'^EXIT_CODE\b', 'data'),
+    'data middle':             Pad('DATA.ASM', r'^MEMBER_VALUE_ROUTINES\b', 'data'),
+    'uninit start':            Pad('DATA.ASM', r'^DATA_END\b', 'bss', 'after'),
+    'before LINE_BUFFER':      Pad('DATA.ASM', r'^LINE_BUFFER\b', 'bss'),
+    'before the stack':        Pad('DATA.ASM', r'^STACK_BOTTOM\b', 'bss'),
     'stub messages':           Pad('STUB.ASM', r"\t'tasm\.exe', 0$", 'data'),
     # negative control: inside the dispatch table of the directives
-    'inside STATEMENT_HANDLER_TABLE': Pad('TASMX3.ASM', r'^STATEMENT_HANDLER_TABLE\b', 'data', 'after'),
+    'inside STATEMENT_HANDLER_TABLE': Pad('DATA.ASM', r'^STATEMENT_HANDLER_TABLE\b', 'data', 'after'),
 }
 SEG1 = ['SEG1 start', 'SEG1 PARSE_HEX_LONG', 'SEG1 DIR_INCLUDE']
 OTHER_CODE = ['SEG2 HEADING_SYMBOLS', 'SEG3 start', 'SEG4 FIND_OPTION']
@@ -98,7 +98,7 @@ CONFIGS = [
            note='16 bytes everywhere'),
     Config('p300', list(zip(SEG1, [44, 45, 45])) + [(p, 300) for p in OTHER_CODE + DATA + BSS] +
            [('stub messages', 7)], note='300 bytes everywhere, 134 in SEG1'),
-    Config('seg1max', [('SEG1 start', 137)], note='SEG1 grown to exactly 64K'),
+    Config('seg1max', [('SEG1 start', 136)], note='SEG1 grown to FFFFh bytes'),
     Config('negative', [('inside STATEMENT_HANDLER_TABLE', 2)], expect='differ',
            note='2 bytes inside a dispatch table: must differ'),
 ]

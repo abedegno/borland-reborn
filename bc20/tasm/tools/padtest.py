@@ -36,29 +36,29 @@ if os.path.isdir(os.path.join(R, 'toolchain', 'BC20')):
 
 # Where the pads go: before the line that begins with the name given. A routine or table that
 # is renamed in src/ needs its new name here (padtest says which one it cannot find). Code pads go at the start of a module's part of a segment (no short
-# jump crosses them); not after PARSE_THREE_OPERANDS in CODE0, nor before the start of M1's
+# jump crosses them); not after PARSE_THREE_OPERANDS in CODE0, nor before the start of MAIN's
 # C0F9B (README: what is not position-independent).
 POINTS = {
-    'M1 CODE0':  Pad('M1.ASM', r'^WRITE_OUT_LINE_NEAR:'),   # the first byte of the program
-    'M1 C1455':  Pad('M1.ASM', r'^OMF_BEGIN_RECORD:'),      # after C1455's lone RET
-    'M1 C1459':  Pad('M1.ASM', r'^PRINT_TOTALS:'),          # the start-up code segment
-    'M2 C0F9B':  Pad('M2.ASM', r'^ALLOC_EXACT:'),
-    'M3 C0F9B':  Pad('M3.ASM', r'^FREE_HASH_TABLE:'),
-    'M3 CODE0':  Pad('M3.ASM', r'^\tassume\tcs:CODE0', where='after'),
-    'M4 CODE0':  Pad('M4.ASM', r'^ERROR_REPORT:'),
-    'M4 C0F9B':  Pad('M4.ASM', r'^APPEND_SOURCE_PLACE:'),
-    'M5 CODE0':  Pad('M5.ASM', r'^NEAR_PTR_TYPE:'),
-    'M5 C0F9B':  Pad('M5.ASM', r'^OBJ_FILE_INIT:'),
-    'M6 CODE0':  Pad('M6.ASM', r'^FREE_PENDING_LISTS:'),
-    'M6B CODE0': Pad('M6B.ASM', r'^SEGREG_REACHES_OPERAND:'),   # before PARSE_SECOND_OPERAND, as it must be
-    'DATA start':         Pad('M7.ASM', r'^DATA_START\b', 'data'),
-    'layout records':     Pad('M7.ASM', r'^LAYOUT_SYMBOL_TABLE\b', 'data'),   # among the listing layouts
-    'after SYMTAB_SECTIONS': Pad('M7.ASM', r'^SEGMENT_ALIGN_NAMES\b', 'data'),
-    'before TXT_ORG_100H':   Pad('M7.ASM', r'^TXT_ORG_100H\b', 'data'),
-    'before STATEMENT_KEYWORDS': Pad('M7.ASM', r'^STATEMENT_KEYWORDS\b', 'data'),
-    'BSS start':          Pad('M7.ASM', r'^FATAL_EXIT_SP\b', 'bss'),
+    'MAIN CODE0':  Pad('MAIN.ASM', r'^WRITE_OUT_LINE_NEAR:'),   # the first byte of the program
+    'MAIN C1455':  Pad('MAIN.ASM', r'^OMF_BEGIN_RECORD:'),      # after C1455's lone RET
+    'MAIN C1459':  Pad('MAIN.ASM', r'^PRINT_TOTALS:'),          # the start-up code segment
+    'MEMORY C0F9B':  Pad('MEMORY.ASM', r'^ALLOC_EXACT:'),
+    'DOSCALLS C0F9B':  Pad('DOSCALLS.ASM', r'^FREE_HASH_TABLE:'),
+    'SYMBOLS CODE0':  Pad('SYMBOLS.ASM', r'^\tassume\tcs:CODE0', where='after'),
+    'OBJECT CODE0':  Pad('OBJECT.ASM', r'^ERROR_REPORT:'),
+    'OBJECT C0F9B':  Pad('OBJECT.ASM', r'^APPEND_SOURCE_PLACE:'),
+    'OMF CODE0':  Pad('OMF.ASM', r'^NEAR_PTR_TYPE:'),
+    'OMF C0F9B':  Pad('OMF.ASM', r'^OBJ_FILE_INIT:'),
+    'LOCATION CODE0':  Pad('LOCATION.ASM', r'^FREE_PENDING_LISTS:'),
+    'EXPRESS CODE0': Pad('EXPRESS.ASM', r'^RESOLVE_OPERAND:'),   # before PARSE_SECOND_OPERAND, as it must be
+    'DATA start':         Pad('DATA.ASM', r'^DATA_START\b', 'data'),
+    'layout records':     Pad('DATA.ASM', r'^LAYOUT_SYMBOL_TABLE\b', 'data'),   # among the listing layouts
+    'after SYMTAB_SECTIONS': Pad('DATA.ASM', r'^SEGMENT_ALIGN_NAMES\b', 'data'),
+    'before TXT_ORG_100H':   Pad('DATA.ASM', r'^TXT_ORG_100H\b', 'data'),
+    'before STATEMENT_KEYWORDS': Pad('DATA.ASM', r'^STATEMENT_KEYWORDS\b', 'data'),
+    'BSS start':          Pad('DATA.ASM', r'^FATAL_EXIT_SP\b', 'bss'),
     # negative control: inside the dispatch table of the directives
-    'inside STATEMENT_HANDLER_TABLE': Pad('M7.ASM', r'^STATEMENT_HANDLER_TABLE\b', 'data', 'after'),
+    'inside STATEMENT_HANDLER_TABLE': Pad('DATA.ASM', r'^STATEMENT_HANDLER_TABLE\b', 'data', 'after'),
 }
 CODE = [p for p in POINTS if POINTS[p].kind == 'code']
 DATA = ['DATA start', 'layout records', 'after SYMTAB_SECTIONS', 'before TXT_ORG_100H',
@@ -74,8 +74,8 @@ CONFIGS = [
     Config('odd', cycle(CODE, [1, 3, 5, 2]) + cycle(DATA, [3, 5, 9, 11, 7]) + [('BSS start', 7)],
            note='1-11 bytes everywhere'),
     Config('p16', [(p, 16) for p in CODE + DATA + ['BSS start']], note='16 bytes everywhere'),
-    Config('p300', [('M1 CODE0', 251), ('M6 CODE0', 249), ('M6B CODE0', 251), ('M3 CODE0', 249),
-                    ('M4 CODE0', 251), ('M5 CODE0', 249)] +
+    Config('p300', [('MAIN CODE0', 251), ('LOCATION CODE0', 249), ('EXPRESS CODE0', 251), ('SYMBOLS CODE0', 249),
+                    ('OBJECT CODE0', 251), ('OMF CODE0', 249)] +
            cycle([p for p in CODE if 'CODE0' not in p], [299, 301]) +
            cycle(DATA, [301, 299]) + [('BSS start', 301)], note='about 300 bytes everywhere'),
     Config('negative', [('inside STATEMENT_HANDLER_TABLE', 2)], expect='differ',
