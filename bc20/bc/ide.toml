@@ -1,0 +1,28 @@
+# The IDE's own code in BC.EXE: what tools/ide*.py give to exhume. (The compiler part has its own tools and does not read this.)
+[project]
+name = "The IDE of Borland C++ 2.0, BC.EXE"
+root = "."
+src = "src"
+targets = "build/ide/targets"
+symbols = "ide-symbols.tsv"
+matched = "ide-matched.txt"
+map = "build/ide/map"
+build = "build/ide/obj"
+
+[binary]
+exe = "../../toolchains/BC20/IDE/BC.EXE"
+dgroup_para = 0x1678
+overlay_segment = "ovr(\\d{3})"
+
+[toolchain]
+profile = "borland-bc20"
+stage = ["../../toolchains/BC20/BIN", "../../toolchains/BC20/INCLUDE"]
+# the user interface; the debugger's evaluator and the message window were compiled without -O
+c_opts = "-mm -p -Y -O -d"
+asm_opts = "/ml"
+dos = "auto"
+
+# library modules, which say `compiler: TC201`
+[toolchain.compilers.TC201]
+stage = ["../../toolchains/TC201/BIN", "../../toolchains/TC201/INCLUDE", "../../toolchains/BC20/BIN/TASM.EXE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"
