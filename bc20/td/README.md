@@ -2,7 +2,7 @@
 
 TD.EXE is the debugger that shipped with Borland C++ 2.0: 433,008 bytes, written mostly in C, with 175 code segments of
 which 123 are overlays. **All of the debugger's own code is recovered as source, but the program cannot be linked from it yet.**
-Each source is proved by itself against its segments. The library, the data that no source owns and the link are
+Each source is proved by itself against its segments. The data that no source owns and the link are
 still to do; [PLAN.md](PLAN.md) has what is left.
 
 ## Status
@@ -10,8 +10,8 @@ still to do; [PLAN.md](PLAN.md) has what is left.
 | | |
 |---|---|
 | The original | `IDE/TD.EXE` of Borland C++ 2.0, 433,008 bytes, SHA-256 `f5d7c7ed5f6985c3523ad9397d33382020ab64ca44b15bb35fab33c7905ba54c` |
-| Matched | 174 of 175 code segments: 158 sources, about 2,500 functions, 330,409 of 344,442 bytes of code, with the data that these sources define |
-| Not finished | `seg001`, the run-time library: most modules are known from other libraries, `OVRHALT.ASM` is matched, and three are open; the messages in their 155 data segments; the shared texts; DGROUP as a whole; the link |
+| Matched | all 175 code segments, 344,442 bytes, with the data that their sources define: 161 sources with about 2,500 functions, and `seg001`, the run-time library, from 101 modules, of which four are sources here |
+| Not finished | the messages in their 155 data segments; the shared texts; DGROUP as a whole; the link |
 
 "Matched" means that the whole segment compiles to the same bytes and that every address, string and overlay entry in
 it is the right one.
@@ -59,7 +59,8 @@ Tested here:
   and TDCONVRT, which is older than any released one. `NEARHEAP` is the changed one of
   [../tdconvrt/rtl](../tdconvrt/rtl/). It matches with Borland C++ 2.0's TASM and `NOSMART`, and not without that switch.
 - **Four parts of the library have no equal module anywhere**: `SETARGV`, `REALCVT` and `EXEC` in older versions, and the
-  error messages of the overlay manager (`src/OVRHALT.ASM`). The first three names rest on the parts that are the same.
+  error messages of the overlay manager. They are `src/SETARGV.ASM`, `REALCVT.C`, `EXEC.ASM` and `OVRHALT.ASM` now. The first three
+  names rest on the parts that are the same.
 
 Inferred:
 

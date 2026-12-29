@@ -1,0 +1,4 @@
+# segment seg001_0842 base 0x3442 size 0x230 org 0x842
+DIGITSOF	seg001_0842_0842	0x0	0x82
+_trim	seg001_0842_08C4	0x82	0x21
+__REALCVT	seg001_0842_08E5	0xA3	0x18D

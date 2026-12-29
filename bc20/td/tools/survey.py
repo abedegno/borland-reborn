@@ -17,9 +17,9 @@ R = image.R
 DATA_END = 0x7DD8               # the last byte of DGROUP that is not 0 lies below; from here on it is _BSS
 # found by hand: parts of seg001 that are like a released module and not equal to it (README.md, "The library")
 OLDER = [(0x3FC, 0x84, 'OVERLAY?', 'the overlay manager\'s run-time error messages'),
-         (0x72D, 0x115, 'SETARGV', 'the size of the released one; its first 79 bytes are equal'),
-         (0x842, 0x230, 'REALCVT', 'released: 429 bytes; 94 bytes from 08C4 on are equal'),
-         (0x2C7B, 0x355, 'EXEC', 'released: 887 bytes; the first 358 are equal')]
+         (0x72D, 0x115, 'SETARGV', 'src/SETARGV.ASM; the size of the released one, whose first 79 bytes are equal'),
+         (0x842, 0x230, 'REALCVT', 'src/REALCVT.C; released: 429 bytes; 94 bytes from 08C4 on are equal'),
+         (0x2C7B, 0x34F, 'EXEC', 'src/EXEC.ASM; released: 887 bytes; the first 358 are equal')]
 
 
 def users(im):

@@ -3,6 +3,7 @@ PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3
 
 check:
 	$(PYTHON) tools/check.py
+	$(PYTHON) tools/seg001.py
 
 setup:
 	$(PYTHON) tools/setup.py

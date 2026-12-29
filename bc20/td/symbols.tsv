@@ -1,6 +1,8 @@
 # name	address	name source
 # address: DS:offset for near data, segment:offset for far code (load-relative paragraphs)
 __8087	DS:0096	provisional
+__argc	DS:74C2	provisional
+__argv	DS:74C4	provisional
 __chmod	0000:1B4A	provisional
 __close	0000:1B65	provisional
 __ctype	DS:7A82	provisional
@@ -8,6 +10,7 @@ __EmsPages	1625:00DE	provisional
 __EmsRestoreMap	0375:1596	provisional
 __EmsSaveMap	0375:157E	provisional
 __envseg	DS:0088	provisional
+__exec	0000:2DE1	provisional
 __exit	0000:01AE	provisional
 __EXITEMS	0375:11CD	provisional
 __EXITEXT	0375:146F	provisional
@@ -32,6 +35,7 @@ __OvrSize	DS:00AC	provisional
 __OVRTRAP__	1625:0140	provisional
 __psp	DS:008C	provisional
 __read	0000:223F	provisional
+__REALCVT	0000:08E5	provisional
 __stklen	DS:4674	provisional
 __write	0000:1898	provisional
 _aboutBoxAnswer	192C:002F	provisional
@@ -2793,6 +2797,7 @@ MOVERECTANGLE	0EE9:0527	provisional
 MOVESEGMENT	174F:0034	provisional
 MOVETO	17C8:0070	provisional
 MULTIPLYEXTENDED	151C:0256	provisional
+N_SCOPY@	0000:35E2	library
 NAMEADDRESS	18AC:006B	provisional
 NAMEBYTES	189C:008E	provisional
 NAMECONFIGURATIONFILE	186B:002A	provisional

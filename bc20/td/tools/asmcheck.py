@@ -23,7 +23,9 @@ PLACE = {
                 '_EXEINFO_': (0x1642, 0), '_1STUB_': (0x16F7, 0)},
     'LINESCAN': {'LINESCAN_TEXT': (0x142F, 0xC), '_DATA': (DG, 0x66AA)},
     'IDADAPT': {'IDADAPT_TEXT': (0xEAB, 4), '_DATA': (DG, 0x38B6)},
-    'OVRHALT': {'_TEXT': (0, 0x3FC), '_DATA': (DG, 0xAC)}}
+    'OVRHALT': {'_TEXT': (0, 0x3FC), '_DATA': (DG, 0xAC)},
+    'SETARGV': {'_TEXT': (0, 0x72D), '_DATA': (DG, 0x74C2), '_INIT_': (0x1B65, 6)},
+    'EXEC': {'_TEXT': (0, 0x2C7B), '_DATA': (DG, 0x7DD8)}}          # its _DATA is empty: the address does not matter
 GROUPS = {'DGROUP': DG, '_OVRGROUP_': 0x1625}
 EXTERN = {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__OverlayHalt': (0, 0x45F),
           '__FAR_RETURN': (0, 0x47C), '__exit': (0, 0x1AE), '__psp': (DG, 0x8C), '__envseg': (DG, 0x88),
@@ -31,7 +33,9 @@ EXTERN = {'__OverlayOddStack': (0, 0x44F), '__OverlayReadError': (0, 0x457), '__
           'STARTOFLINE': (0x1402, 0x1FF), 'LINEOFCALL': (0x1402, 0x25F), 'READBYTE': (0x12F4, 0x3D2),
           'READWORD': (0x12F4, 0x62B), 'WRITEBYTE': (0x12F4, 0x64B), '_findFlow': (0x178B, 0x7F),
           '_restoreEmsMap': (0x68F, 0x1D5), '_saveEmsMap': (0x68F, 0x1A6), '_overlayInstruction': (DG, 0x5631),
-          '_moduleLanguage': (DG, 0x97C8), '_startsPassed': (DG, 0x9DBB), '_kindAtStart': (DG, 0x9DBA)}
+          '_moduleLanguage': (DG, 0x97C8), '_startsPassed': (DG, 0x9DBB), '_kindAtStart': (DG, 0x9DBA),
+          '__C0argc': (DG, 0x80), '__C0argv': (DG, 0x82), '__envLng': (DG, 0x86), '__osmajor': (DG, 0x8E),
+          '__version': (DG, 0x8E), '_abort': (0, 0x2B2), '__IOERROR': (0, 0x1E0A)}
 LINKER = {(0x1639, 0): '__OVRTRAP__, which TLINK fills in'}
 
 
@@ -47,6 +51,8 @@ def publics(o, place):
     """{name: 'segment:offset', or 'DS:offset'} of what the object makes public"""
     out = {}
     for n, (s, off) in o['pubs'].items():
+        if not s:                                          # an absolute one, as __setargv__
+            continue
         para, start = place[o['segs'][s][0]]
         out[n] = 'DS:%04X' % (start + off) if para == DG else '%04X:%04X' % (para, start + off)
     return out
@@ -135,7 +141,7 @@ def check(path, im, cfg, verbose=False, update=False):
         body = {l.split('\t')[0]: l for l in lines if l and l[0] != '#'}
         for n, a in names.items():
             body.setdefault(n, '%s\t%s\tprovisional' % (n, a))
-        open(table, 'w').write('\n'.join(head + [body[n] for n in sorted(body)]) + '\n')
+        open(table, 'w').write('\n'.join(head + [body[n] for n in sorted(body, key=str.lower)]) + '\n')
     return int(bool(bad) or not same)
 
 
