@@ -344,7 +344,7 @@ int far pascal nameAddress(address *at, register char *to, char what)
 		if (what == NAME_ANY || what == NAME_IN_MODULE) {
 			foundSymbol = findSymbolAt(&place, lastSegment.module);
 			if (!foundSymbol && symbolTable->units) {
-				if ((foundSymbol = symbolInUnit(&place, unitScopeOf(&lastSegment), to)) == 0)
+				if ((foundSymbol = symbolInUnit(&place, unitScopeFor(&lastSegment), to)) == 0)
 					foundSymbol = symbolInScopes(&lastSegment, &place, to);
 				else
 					strcat(to, separators[language - 1]);

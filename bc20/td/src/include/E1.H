@@ -424,9 +424,9 @@ int far pascal comparePrefix(char *prefix, unsigned far *number);
 int far matchCount(void);
 
 /* ---- C++ and Pascal scopes, of other packages */
-int far pascal findMemberNamed(int module, char *name);		/* ovr114_0DC0 */
+int far pascal findClassInModuleWithName(int module, char *name);		/* ovr114_0DC0 */
 int far pascal addressOfMember(int member, address *to, int *flags);	/* ovr078_00ED */
-scope far * far pascal unitScopeOf(segmentRecord far *s);		/* ovr158_0388 */
+scope far * far pascal unitScopeFor(segmentRecord far *s);		/* ovr158_0388 */
 symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to);	/* ovr158_026E */
 int far pascal adjustSegment(unsigned *segment);			/* ovr152_0073 */
 void far toSymbolSegment(address *at, address *to);	/* ovr089_237D: a selector becomes its segment's number */

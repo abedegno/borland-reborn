@@ -1,0 +1,248 @@
+/* target: ovr152 */
+/* opts: -mm -O -d -Y -Z */
+/* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
+#include <dos.h>
+#include "B5.H"
+#include "E1.H"
+#include "A3.H"
+#include "A4.H"
+#include "C1.H"
+#include "C2.H"
+#include "C3.H"
+
+#define NO_BACK_LINK	0xFF
+#define INT_3F		0x3FCD		/* the instruction, as a word */
+#define NE_SIGNATURE	0x454E		/* the tables of a Windows module begin with "NE" */
+#define CS_PREFIX	0x2E
+#define ENTRY_INT	5		/* offsets in an entry of a movable segment: INT 3Fh, a segment number and an offset, */
+#define ENTRY_SEGMENT	7
+#define ENTRY_OFFSET	8
+#define FAR_JUMP_OFFSET	6		/* or, when it is loaded, a far jump */
+#define FAR_JUMP_SEGMENT 8
+
+static address overlayList;		/* the program's variable with the address of the list of stubs; segment 0: none */
+static unsigned lastLoadedSegment;	/* what codeToStubSegment() found the last time: the segment with the code */
+static unsigned stubOfLast;		/* and its stub */
+static address firstStub;		/* where that list begins */
+
+unsigned char backLink = NO_BACK_LINK;	/* where in the paragraph before the code its stub is noted */
+unsigned overlayInstruction = INT_3F;
+
+#define inCase(exact, small)	(!nameCase ? exact : small)
+
+int far pascal inStub(register unsigned segment)
+{
+	address at;
+
+	if (programOverlaid && segment < 0xA000 && segment >= programPsp) {
+		at.segment = segment;
+		at.offset = 0;
+		if (readWord(&at) == overlayInstruction)
+			return 1;
+	}
+	return 0;
+}
+
+/* from the stub to the segment the overlay is in; 0 when it is not loaded */
+static int far pascal loadedSegment(register unsigned *segment)
+{
+	address at;
+
+	at.segment = *segment;
+	at.offset = STUB_LOADED;
+	return (*segment = readWord(&at)) == 0 ? 0 : 1;
+}
+
+/* the same for any segment; 0 only for an overlay that is not loaded */
+int far pascal adjustSegment(register unsigned *segment)
+{
+	return inStub(*segment) ? loadedSegment(segment) : 1;
+}
+
+/* comparison for findFirst(): code of S, which is an overlay that is loaded, is AT; AT gets the segment of ... */
+int far pascal compareInOverlayCode(register address *at, segmentRecord far *s)
+{
+	address limit;
+	register int order = 1;
+
+	limit.segment = s->segment;
+	limit.offset = s->offset;
+	if (s->length && inStub(limit.segment) && loadedSegment(&limit.segment)
+	    && (order = compareAddresses(at, &limit)) == 1) {
+		limit.offset = s->offset + s->length - 1;
+		if ((order = compareAddresses(at, &limit)) != 1) {
+			at->offset += (limit.segment - at->segment) << 4;	/* bug: the wrong sign */
+			at->segment = limit.segment;
+			order = 0;
+		}
+	}
+	return order;
+}
+
+/* from the segment that an overlay is in to its stub; the others are left as they are */
+void far pascal codeToStubSegment(register address *at)
+{
+	if (programOverlaid == 0)
+		return;
+	if (backLink != NO_BACK_LINK) {
+		address link;
+		unsigned segment;
+
+		link.segment = at->segment - 1;
+		link.offset = backLink;
+		segment = link.segment = readWord(&link);
+		if (inStub(segment) && loadedSegment(&segment) && at->segment == segment) {
+			lastLoadedSegment = at->segment;
+			stubOfLast = at->segment = link.segment;
+		}
+		return;
+	}
+	if (at->segment == lastLoadedSegment) {
+		unsigned segment;
+
+		if (inStub(segment = stubOfLast) && loadedSegment(&segment) && segment == lastLoadedSegment) {
+			at->segment = stubOfLast;
+			return;
+		}
+	}
+	if (overlayList.segment && at->segment) {
+		address stub, next;
+
+		if (!firstStub.segment)
+			readBlock(&firstStub, &overlayList, sizeof(address));
+		if (!firstStub.segment)
+			return;
+		next = firstStub;
+		for (;;) {
+			stub.offset = 0;
+			stub.segment = readWord(&next);
+			if (readWord(&stub) != overlayInstruction)
+				break;
+			stub.offset = STUB_LOADED;
+			if (readWord(&stub) == at->segment) {
+				lastLoadedSegment = at->segment;
+				stubOfLast = at->segment = stub.segment;
+				return;
+			}
+			next.offset += 2;
+		}
+		stubOfLast = lastLoadedSegment = at->segment;
+	} else {
+		segmentRecord far *s;
+
+		s = findFirst(at, (char far *)codeSegmentNumber(1), debugInfo.segments, sizeof(segmentRecord),
+			(comparison)compareInOverlayCode);
+		if (s) {
+			lastLoadedSegment = at->segment;
+			stubOfLast = at->segment = s->segment;
+			return;
+		}
+		stubOfLast = lastLoadedSegment = at->segment;
+	}
+}
+
+/* the address with the segment of the stub, unless the overlay is not loaded */
+void far pascal toStubAddress(register address *at)
+{
+	address a;
+
+	a = *at;
+	if (adjustSegment(&a.segment)) {
+		codeToStubSegment(&a);
+		*at = a;
+	}
+}
+
+/* HOOK is the address of the overlay manager's pointer for debuggers */
+static void near pascal hookManager(register address *hook)
+{
+	programOverlaid = 1;
+	routines->hookOverlays(debugInfo.hook = *(void far **)hook);
+}
+
+/* target->hookOverlays for a program here */
+void far pascal plantHookHere(void far *hook)
+{
+	*(void far * far *)debugInfo.hook = seg041_0262;
+}
+
+/* find out from the names of a new program whether it has overlays, and where its data is */
+void far lookForOverlayNames(void)
+{
+	address at;
+
+	if (symbolTable->units) {
+		if (lookInSystemName(&at, "OVRDEBUGPTR") != UNKNOWN_TYPE) {
+			programData = at.segment;
+			if (debugInfo.flags & DF_OVERLAYS)
+				hookManager(&at);
+		} else if (lookInSystemName(&at, "INOUTRES") != UNKNOWN_TYPE)
+			programData = at.segment;
+		return;
+	}
+	if (debugMore.classes && findGlobalSymbolNamed(&at, "__psp", 0) != UNKNOWN_TYPE)
+		programData = at.segment;
+	if (findGlobalSymbolNamed(&at, inCase("__ovrHook__", "__ovrhook__"), 0) != UNKNOWN_TYPE) {
+		hookManager(&at);
+		if (findGlobalSymbolNamed(&at, inCase("__ovrTrap__", "__ovrtrap__"), 0) != UNKNOWN_TYPE)
+			overlayInstruction = readWord(&at);
+		if (findGlobalSymbolNamed(&overlayList, inCase("_ovrSegList_", "_ovrseglist_"), 0) != UNKNOWN_TYPE)
+			readBlock(&firstStub, &overlayList, sizeof(address));
+		else
+			overlayList.segment = 0;
+		if (findGlobalSymbolNamed(&at, inCase("__ovrBackLink__", "__ovrbacklink__"), 0) != UNKNOWN_TYPE)
+			backLink = readByte(&at);
+		else
+			backLink = NO_BACK_LINK;
+	} else if (findGlobalSymbolNamed(&at, inCase("_ovrHook_", "_ovrhook_"), 0) != UNKNOWN_TYPE) {
+		hookManager(&at);
+		if (findGlobalSymbolNamed(&at, inCase("_ovrTrap_", "_ovrtrap_"), 0) != UNKNOWN_TYPE)
+			overlayInstruction = readWord(&at);
+		if (findGlobalSymbolNamed(&overlayList, inCase("_ovrSegList_", "_ovrseglist_"), 0) != UNKNOWN_TYPE)
+			readBlock(&firstStub, &overlayList, sizeof(address));
+		else
+			overlayList.segment = 0;
+		if (findGlobalSymbolNamed(&at, inCase("_ovrBackLink_", "_ovrbacklink_"), 0) != UNKNOWN_TYPE)
+			backLink = readByte(&at);
+		else
+			backLink = NO_BACK_LINK;
+	}
+}
+
+/* the offset that the stub of AT keeps at STUB_RETURN */
+void far stubCodeOffset(register address *at)
+{
+	at->offset = STUB_RETURN;
+	at->offset = readWord(at);
+}
+
+/* AT is in the entry table of a Windows module, at an entry for a segment that can be moved */
+int far atMovableEntry(register address *at)
+{
+	return windowsProgram && wordAt(at->segment, 0) == NE_SIGNATURE && readByte(at) == CS_PREFIX;
+}
+
+/* AT is where a call goes to: change it to the function itself when that is only a stub or an entry */
+void far pascal behindStub(register address *at, int flow)
+{
+	register unsigned entry;
+
+	if (flow == FLOW_FAR_CALL && atMovableEntry(at)) {
+		entry = at->offset;
+		if (wordAt(at->segment, at->offset + ENTRY_INT) == INT_3F) {
+			at->offset = wordAt(at->segment, entry + ENTRY_OFFSET);
+			at->segment = windowsProgram ? selectors[(unsigned char)seg022_0007(at->segment, entry + ENTRY_SEGMENT)]
+				: (unsigned char)seg022_0007(at->segment, entry + ENTRY_SEGMENT);
+		} else {
+			at->offset = wordAt(at->segment, entry + FAR_JUMP_OFFSET);
+			at->segment = wordAt(at->segment, entry + FAR_JUMP_SEGMENT);
+		}
+	} else if (flow == FLOW_FAR_CALL && inStub(at->segment)) {
+		if (readWord(at) == overlayInstruction)
+			at->offset += 2;
+		else
+			at->offset++;
+		at->offset = readWord(at);
+	} else
+		toStubAddress(at);
+}

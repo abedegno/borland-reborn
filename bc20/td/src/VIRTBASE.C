@@ -1,0 +1,248 @@
+/* target: ovr115 */
+/* opts: -mm -O -d -Y -Z */
+/* VIRTBASE.C: where the part for a parent is in an object of C++, also for virtual parents; pointers to members */
+#include "TD.H"
+#include "A2.H"
+#include "E1.H"
+#include "E8.H"
+#include "E3.H"
+
+int far pascal moduleOfClass(register unsigned class)
+{
+	moduleClass far *m;
+	register unsigned i;
+
+	for (i = 1, m = moduleRecordNumber(1); i <= debugMore.moduleClasses; i++,
+			m = tablesOnDisk ? moduleRecordNumber(i) : m + 1)
+		if (m->classes <= class && m->classes + m->classCount > class)
+			return i;
+	return 0;
+}
+
+/* a walk through an object comes to CLASS, or a parent's number with VIRTUAL_PARENT. Was that virtual parent visited
+   already? A new one is noted in virtualParents, and AT goes to it: the object has only a pointer there. When the walk has
+   left the parents of the last one, it goes back behind that pointer */
+int far pascal visitInParent(register address *at, unsigned *offset, int class)
+{
+	int last;
+	virtualParent *p;
+
+	if ((last = listCount(virtualParents)) != 0) {
+		p = listItem(virtualParents, last);
+		if (lacksParent(class, p->classes)) {
+			if (at) {
+				*at = p->at;
+				baseOffset = p->base;
+				at->offset += 2;
+				*offset = at->offset - baseOffset;
+			}
+			disposeList(p->classes);
+			dispose(p);
+			virtualParents->count--;
+		}
+	}
+	if (class & VIRTUAL_PARENT) {
+		class &= CLASS_NUMBER;
+		if (!findItem(parentsSeen, (void *)class)) {
+			addItem(parentsSeen, (void *)class);
+			if (at) {
+				if ((p = newZeroed(sizeof(virtualParent))) != 0) {
+					p->at = *at;
+					p->base = baseOffset;
+					p->class = class;
+					if (!symbolTable->units)
+						p->classes = allParents(class);
+					addItem(virtualParents, p);
+				}
+				if (baseOffset)
+					at->offset = baseOffset = readWord(at);
+				else
+					at->offset = 0;
+				*offset = 0;
+			}
+		} else {
+			if (at) {
+				at->offset += 2;
+				*offset += 2;
+			}
+			return 1;
+		}
+	}
+	return 0;
+}
+
+/* tells the expression machinery about P. For forEach() */
+int far noteParentOffset(register virtualParent *p)
+{
+	putStepNode(p->at.offset);
+	return 1;
+}
+
+/* the pointer to a member at AT, whose type is T, as text */
+void far pascal writePointerValue(register address *at, typeRecord far *t, register char *to)
+{
+	struct {
+		int added;		/* to `this` */
+		int slot;		/* its place in the virtual table and 1, or 0 */
+		address function;	/* or offset is that of the virtual table's address in the object */
+	} m;
+	int result;
+
+	if (isMethod(t->to)) {
+		readBlock(&m, at, sizeof(m));
+		if (m.slot) {
+			if (hasFarVirtualTable(CLASS_OF(t)))
+				sprintf(to, farPointerFormat, m.added, m.slot, m.function.segment, m.function.offset);
+			else
+				sprintf(to, pointerFormat, m.added, m.slot, m.function.offset);
+		} else {
+			at->segment = returnKind(t->to, &result) ? m.function.segment : programAt.segment;
+			at->offset = m.function.offset;
+			nameAddress(at, to, NAME_ANY);
+		}
+	} else
+		sprintf(to, offsetFormat, readWord(at));
+}
+
+/* how many bytes the members of CLASS itself take; START is where they begin */
+static int near pascal ownSize(int class, int start)
+{
+	classRecord far *c;
+	int number;
+	int first;
+	member far *m;
+	register int bits;
+	int end;
+
+	c = getClassAt(class);
+	number = c->members;
+	end = 0;
+	first = 0;
+	if (number) {
+		m = memberAt(number);
+		bits = m->bits;
+		if ((bits & ~LAST_MEMBER) == IS_FLAGGED) {
+			end = m->name;
+			if (!(bits & LAST_MEMBER))
+				first = end;
+			else
+				first = start;
+		}
+		for (;;) {
+			if (bits & LAST_MEMBER) {
+				if ((bits & ~LAST_MEMBER) == IS_FLAGGED)
+					end = m->name;
+				break;
+			}
+			m = tablesOnDisk ? memberAt(++number) : m + 1;
+			bits = m->bits;
+		}
+	}
+	return end - first;
+}
+
+/* the number of CLASS in L, or 0 */
+static int near pascal placeInList(register list *l, int class)
+{
+	register int *p;
+	register int i;
+	register int found = 0;
+
+	p = (int *)l->items;
+	for (i = 1; l->count >= i; i++, p++)
+		if (*p == class) {
+			found = i;
+			break;
+		}
+	return found;
+}
+
+/* go through CLASS and its parents up to the class WANTED, whose place is added to OFFSET. Was it there? */
+static int near pascal walkTo(list *l, int class, int isAccepted, register unsigned *offset, address *at)
+{
+	classRecord far *c;
+	int count;
+	unsigned n;
+	unsigned saved;
+	unsigned far *p;
+	int parent;
+	int found;
+
+	c = getClassAt(class);
+	count = c->parentCount;
+	n = c->parents;
+	saved = baseOffset;
+	found = 0;
+	while (count-- && !found) {
+		p = getParentClassFromTable(n++);
+		parent = *p;
+		if (!visitedAlreadyVirtualParent(at, offset, parent))
+			found = walkTo(l, parent & CLASS_NUMBER, isAccepted, offset, at);
+		if (count && !found) {
+			baseOffset += *offset;
+			*offset = 0;
+		}
+	}
+	*offset += baseOffset - saved;
+	baseOffset = saved;
+	if (!found && !visitedAlreadyVirtualParent(at, offset, class)) {
+		found = class == isAccepted;
+		if (!found)
+			*offset += ownSize(class, *offset);
+	}
+	return found;
+}
+
+/* what to add to the address of an object of TYPE to get to its part for PARENT. When TYPE is a parent of PARENT instead,
+   the two are exchanged and the result is negative.
+   bug: (read) CLASS is not exchanged with them, so the walk begins in the smaller class and not in the larger one. It
+   finds the part at once and the result is 0, also when the part does not lie at the beginning */
+int far offsetOfParent(int parent, int type, address *at)
+{
+	int class;
+	int swapped;
+	int offset;
+	address where;
+	list *own;
+	register list *l;
+	int n;
+
+	n = 0;
+	swapped = 0;
+	offset = 0;
+	where = *at;
+	if (parent == type)
+		return 0;
+	class = classByType(type);
+	l = allParents(class);
+	n = placeInList(l, classByType(parent));
+	if (!n) {
+		swapped = type;
+		type = parent;
+		parent = swapped;
+		disposeList(l);
+		l = allParents(classByType(type));
+		n = placeInList(l, classByType(parent));
+	}
+	if (n) {
+		own = allParents((int)listItem(l, n));
+		n += listCount(own) - 1;
+		disposeList(own);
+		parentsSeen = newList(0);
+		virtualParents = newList(0);
+		if (virtualParents && parentsSeen) {
+			baseOffset = 0;
+			walkTo(l, class, (int)listItem(l, n), (unsigned *)&offset, &where);
+			disposeList(parentsSeen);
+			disposeListAndItems(virtualParents);
+		}
+	}
+	disposeList(l);
+	return swapped ? -offset : offset;
+}
+
+/* the same for the types of pointers to objects */
+int far pointedOffset(int parent, register int type, register address *at)
+{
+	return offsetOfParent(typeNumbered(parent)->to, typeNumbered(type)->to, at);
+}

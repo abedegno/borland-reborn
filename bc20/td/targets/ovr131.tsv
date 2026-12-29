@@ -1,0 +1,9 @@
+# segment ovr131 base 0x4F6F0 size 0x251 org 0x0
+_integerFormatSetting	ovr131_0000	0x0	0x12
+_screenSwappingName	ovr131_0012	0x12	0x12
+USESOURCEDIRECTORIES	ovr131_0024	0x24	0x48
+_askSourcePath	ovr131_006C	0x6C	0x46
+_askArguments	ovr131_00B2	0xB2	0xF2
+_buttonForChosenLanguage	ovr131_01A4	0x1A4	0x16
+_languageAnswer	ovr131_01BA	0x1BA	0x6C
+_selectExpressionLanguage	ovr131_0226	0x226	0x2B

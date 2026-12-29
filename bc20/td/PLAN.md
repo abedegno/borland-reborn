@@ -100,7 +100,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | B5 (done) | Windows | seg020 9436~, ovr088 1345~, ovr106 3199~, ovr169 1569= | 15549 | 123 | B1 B2 A3 D4 D3 |
 | C1 | Running the program | seg016 2467, seg039 7265, seg041 2616, seg042 732, seg043 1526 | 14606 | 131 | C2 A4 C3 A3 E1 |
 | C2 (done) | Breakpoints and program memory | seg033 2357, seg040 1704~, seg046 845, ovr109 811, ovr161 394 | 6111 | 100 | A4 B5 C3 E1 A3 |
-| C3 | Loading and the state of the program | seg047 1409, ovr090 265, ovr108 1815, ovr131 593, ovr132 1023, ovr152 1587~, ovr155 1404~, ovr158 2159, ovr160 454~, ovr189 199 | 10908 | 90 | E1 C2 A4 C4 B1 B2 |
+| C3 (done) | Loading and the state of the program | seg047 1409, ovr090 265, ovr108 1815, ovr131 593, ovr132 1023, ovr152 1587~, ovr155 1404~, ovr158 2159, ovr160 454~, ovr189 199 | 10908 | 90 | E1 C2 A4 C4 B1 B2 |
 | C4 | Remote and Windows messages | ovr162 2575, ovr187 2449, ovr188 2875= | 7899 | 79 | A4 B3 B5 C3 B4 |
 | C5 | Start, configuration, DOS shell | seg034 412~, ovr102 915~, ovr126 1139~, ovr127 513=, ovr128 3780~, ovr164 1001 | 7760 | 37 | B1 A4 B5 C1 B4 |
 | D1 | Breakpoint windows | ovr097 1443, ovr120 3114, ovr121 762, ovr163 1610 | 6929 | 40 | B3 C2 B5 B4 B2 |
@@ -119,7 +119,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | E7 | Symbol table loader, C++ names | ovr072 2542=, ovr085 616, ovr089 10148~ | 13306 | 65 | E1 A4 A3 A1 C3 C2 |
 | E8 | Values and types as text | ovr144 6385, ovr145 2689, ovr148 2032, ovr149 2637, ovr150 2805, ovr151 1623 | 18171 | 93 | E1 C2 E3 E2 C3 |
 | F1 | Assembler | ovr091 5036, ovr092 1108, ovr093 2935 | 9079 | 38 | E2 E8 E6 D7 E1 |
-| F2 | Disassembler | ovr094 6934~, ovr095 711, ovr096 1481~ | 9126 | 40 | D7 C2 C3 E1 |
+| F2 (done) | Disassembler | ovr094 6934~, ovr095 711, ovr096 1481~ | 9126 | 40 | D7 C2 C3 E1 |
 
 Besides these there is `seg001`, the library. `library.tsv` explains all of it. Left to do: `SETARGV`, `REALCVT`, `EXEC` and
 the overlay manager's messages as source, together 1,822 bytes. A1 is best placed for the messages.

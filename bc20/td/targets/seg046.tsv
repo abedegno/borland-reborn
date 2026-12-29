@@ -1,0 +1,14 @@
+# segment seg046 base 0x174F2 size 0x34D org 0x2
+_plantMessageBreak	seg046_0002	0x0	0x2D
+_plantMessageBreaks	seg046_002F	0x2D	0x19
+_liftMessageBreak	seg046_0048	0x46	0x21
+_liftMessageBreaks	seg046_0069	0x67	0x19
+_testMessage	seg046_0082	0x80	0x1D3
+_messageArrived	seg046_0255	0x253	0x26
+_relocateMessageBreak	seg046_027B	0x279	0x1F
+_messageBreaksMoved	seg046_029A	0x298	0x3D
+_isElsewhere	seg046_02D7	0x2D5	0x16
+_isMessageBreak	seg046_02ED	0x2EB	0x21
+_toggleMessageLog	seg046_030E	0x30C	0x10
+_messageLogText	seg046_031E	0x31C	0x11
+_clearMessages	seg046_032F	0x32D	0x20

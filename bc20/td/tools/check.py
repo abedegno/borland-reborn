@@ -5,7 +5,7 @@ is the right one, and that a name has the same address in all of them.
 
 --update writes the addresses found into symbols.tsv and dgroup.tsv. With no file named, matched.txt must list exactly
 the sources of src/, and is written by --update. An .ASM source is checked by asmcheck.py, and need not be a whole
-segment. -q shows only the totals. Exit status 0 when all agree."""
+segment; a source for several segments (`also target:`) by multiseg.py. -q shows only the totals. Exit status 0 when all agree."""
 import contextlib, glob, io, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image, targets
@@ -41,6 +41,21 @@ def main(a):
                 print('%-18s %-7s %5d bytes  assembler    %s' % (f, targets.names(os.path.join(R, f))[0], n, 'equal and verified' if ok else 'DIFFERS'))
             if not ok:
                 print('\n'.join('    ' + l for l in said.getvalue().splitlines() if l.strip()))
+            continue
+        if 'also target:' in open(os.path.join(R, f), encoding='latin1').read(2000):
+            import multiseg
+            segs, said = multiseg.segments(os.path.join(R, f)), io.StringIO()
+            with contextlib.redirect_stdout(said):
+                ok = multiseg.run(os.path.join(R, f), segs, quiet=True, im=im, update=update)
+            for t in segs:
+                s = im.segs[im.index(t)]; n = len(im.functions(s))
+                if ok:
+                    size += len(s.code); funcs += n
+                if not quiet or not ok:
+                    print('%-18s %-7s %5d bytes %3d functions  %s' % (f, t, len(s.code), n, 'equal and verified' if ok else 'DIFFERS'))
+            if not ok:
+                print('\n'.join('    ' + l for l in said.getvalue().splitlines() if 'PROBLEM' in l or 'differ' in l.lower() or 'rror' in l or 'WRONG' in l))
+            (good if ok else bad).append(f)
             continue
         seg = targets.names(os.path.join(R, f))[0]
         s = im.segs[im.index(seg)]

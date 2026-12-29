@@ -1,0 +1,260 @@
+/* target: ovr155 */
+/* opts: -mm -O -d -Y -Z */
+/* LOADPROG.C: loads the program, here or on the other machine, with its symbols */
+#include <dos.h>
+#include <errno.h>
+#include "B5.H"
+#include "E1.H"
+#include "A3.H"
+#include "A4.H"
+#include "C1.H"
+#include "C2.H"
+#include "C3.H"
+
+#define LINK_OLD_COPY	27		/* messages: "Program out of date on remote, send over link?" */
+#define FIRST_LOAD_MESSAGE 8		/* messages: the texts for the answers 1 and more begin behind it */
+#define NOT_LOADED	15		/* messages */
+#define NO_ROOM		6		/* the answer when DOS has too little memory: message 14 */
+
+#define MONITOR_LOAD	8		/* function of TD386: AX the name, CX the arguments, DX the block */
+#define PSP_TERMINATE	0xA		/* in a PSP: where INT 22h and 23h go */
+#define PSP_BREAK	0xE
+#define OWN_FILES	5		/* the handles below belong to DOS */
+#define DOS_FILES	20
+#define EXE_IMAGE	0x10		/* paragraphs from the PSP to the image of an .EXE file */
+
+/* what DOS's function 4B01h reads and fills in */
+typedef struct {
+	unsigned environment;
+	char far *arguments;
+	void far *fcb1, far *fcb2;	/* TD386 gets the program's INT 22h and 23h here */
+	unsigned sp, ss, ip, cs;
+} loadBlock;
+
+extern unsigned _envseg;
+char stoppedInDll;
+
+/* target->load for a program on the other machine: sends the file first when the copy there has another time */
+int far loadRemote(register char *name, char *arguments, unsigned *psp)
+{
+	int answer;
+	char overlay[82];
+	int sent;
+
+	if (ovr162_01A0(name) != fileTime(name)) {
+		if (startingUp) {
+			drawMenuLine();
+			takeScreenBack();
+			placeCursor(&origin);
+			hideCursor();
+			startingUp = 0;
+		} else
+			redrawOrShow();
+		if ((sent = askQuestion(&messages[LINK_OLD_COPY])) != 0) {
+			setState(1);
+			sent = ovr162_02B0(name);
+			if (debugInfo.flags & DF_OVERLAYS) {
+				strcpy(overlay, name);
+				changeExt(overlay, "ovr");
+				sent = ovr162_02B0(overlay);
+			}
+		}
+		if (!sent)
+			return LOAD_FAILED;
+	}
+	if ((answer = ovr162_039B(name, arguments, psp)) == 0)
+		ovr162_00F0();
+	return answer;
+}
+
+/* target->load for a program here. ARGUMENTS has room for one character more, and is changed to what DOS wants */
+int far execProgram(char *name, register char *arguments, unsigned *psp)
+{
+	int length;
+	char *rest;
+	struct xfcb first, second;
+	loadBlock block;
+	register int file;
+
+	if (!startingUp)
+		setState(1);
+	block.environment = _envseg;
+	if (monitorRuns) {
+		block.fcb1 = seg041_01E5;
+		block.fcb2 = seg041_01AF;
+		_DX = (unsigned)&block;
+		_AX = (unsigned)name;
+		_CX = (unsigned)arguments;
+		_BX = MONITOR_LOAD;
+		geninterrupt(MONITOR);
+		if (_AX)
+			return _AX;
+		*psp = getPsp();
+	} else {
+		length = strlen(arguments);
+		movmem(arguments, arguments + 1, length);
+		arguments[0] = length;
+		arguments[length + 1] = '\r';
+		arguments[length + 2] = 0;
+		block.arguments = arguments;
+		rest = parsfnm(arguments + 1, &first.xfcb_fcb, 1);
+		parsfnm(rest, &second.xfcb_fcb, 1);
+		block.fcb1 = &first.xfcb_fcb;
+		block.fcb2 = &second.xfcb_fcb;
+		if (seg041_07A8(name, &block) < 0) {
+			if (errno == ENOMEM)		/* 8, the same as DOS's number */
+				return NO_ROOM;
+			return LOAD_FAILED;
+		}
+		if (allowPspSwitch)
+			for (file = OWN_FILES; file < DOS_FILES; file++)
+				_close(file);
+		*psp = getPsp();
+		*(unsigned far *)MK_FP(currentPsp, PSP_TERMINATE) = FP_OFF(seg041_01E5);
+		*(unsigned far *)MK_FP(currentPsp, PSP_TERMINATE + 2) = FP_SEG(seg041_01E5);
+		*(unsigned far *)MK_FP(currentPsp, PSP_BREAK) = FP_OFF(seg041_01AF);
+		*(unsigned far *)MK_FP(currentPsp, PSP_BREAK + 2) = FP_SEG(seg041_01AF);
+	}
+	programDta = getdta();
+	switchPsp(ownPsp);
+	programCs = block.cs;
+	programCounter.offset = block.ip;
+	programStack = block.ss;
+	REG16(esp) = block.sp + 2;
+	programRegs.es = programRegs.ds = currentPsp;
+	return 0;
+}
+
+/* load the program of commandLine and, when IS_NEW, its symbols; otherwise the one that is there once more. 0 when it
+   went well; another answer of ovr089_234B() when only the symbols are missing */
+static int near pascal load(int isNew)
+{
+	char keepsSymbols = 0;		/* the current symbol table is the program's, and not that of a DLL */
+	register int answer = 0;
+	int symbols = 0;
+	char *command;
+	register char *arguments;
+	char name[130];
+	char line[128];
+
+	command = copyText(commandLine);
+	arguments = strchr(command, ' ');
+	if (isTableOfProgram())
+		keepsSymbols++;
+	stoppedInDll = 0;
+	unloadProgram();
+	if (isNew)
+		freeSymbolsEms();
+	line[0] = 0;
+	if (arguments) {
+		char kept;
+
+		kept = *arguments;
+		*arguments++ = 0;
+		strcpy(line + 1, arguments);
+		line[0] = kept;
+	}
+	if (isNew) {
+		strcpy(name, command);
+		if (!absolutePath(name))
+			return LOAD_FAILED;	/* bug: COMMAND is not given back */
+	} else
+		strcpy(name, path);
+	dispose(path);
+	path = 0;
+	if (!extensionIn(name)) {
+		addExt(name, "COM");
+		if (!fileFound(name))
+			changeExt(name, "EXE");
+	} else {
+		char *extension;
+
+		extension = strrchr(name, '.');
+		if (stricmp(extension + 1, "COM") && stricmp(extension + 1, "EXE"))
+			answer = LOAD_FAILED;
+	}
+	if (!answer && !(isNew && ((answer = ovr089_234B(name)) == SYMBOLS_NO_ROOM || answer == SYMBOLS_NO_FILE))) {
+		if (isNew && answer)
+			forgetSymbols();
+		symbols = answer;
+		ownPsp = getPsp();
+		if (!startingUp)
+			setState(1);
+		hideMouse();
+		programMouse();
+		answer = routines->load(name, line, &currentPsp);
+		if (keepsSymbols)
+			symbolsModuleHandle = handleOfPath(name);
+		if (answer == LOAD_GONE) {
+			unloadProgram();
+			answer = LOAD_FAILED;
+		} else if (answer == LOAD_IN_DLL) {
+			answer = symbols = 0;
+			stoppedInDll++;
+			if (loadSymbolsFor(programCs))
+				startStage = START_IN_DLL;
+			else
+				startStage = START_IN_DLL_ONLY;
+		}
+		keepProgramMouse();
+		showMouse();
+		if (!answer) {
+			programPsp = currentPsp;
+			setStartFlags();
+			assignString(&path, name);
+			programEntry = programAt = programCounter;
+			programState = PS_LOADED;
+		}
+	}
+	dispose(command);
+	if (answer) {
+		forgetSymbols();
+		startWithoutProgram();
+	} else
+		answer = symbols;
+	return answer;
+}
+
+/* LOADED or the number of a message */
+int far reloadProgram(void)
+{
+	register int moved;
+	register int answer;
+
+	moved = programPsp;
+	rememberDlls();
+	answer = load(0) == LOAD_FAILED ? NOT_LOADED : LOADED;
+	moved = currentPsp - moved;
+	if (moved || windowsProgram && linkOpen)
+		ovr089_2541(moved);
+	forgetDlls();
+	if (answer == LOADED)
+		placeOf(&programAt, &currentPlace);
+	lookForOverlayNames();
+	return answer;
+}
+
+/* load the program of COMMAND, or that of commandLine when it is 0. LOADED or the number of a message */
+int far pascal loadCommandLine(register char *command)
+{
+	register int answer;
+
+	if (command)
+		assignString(&commandLine, command);
+	switch (answer = load(1)) {
+	case 0:
+		if (!stoppedInDll)
+			ovr089_2541(currentPsp + (isExe ? EXE_IMAGE : 0));
+		lookForOverlayNames();
+		if (linkOpen)
+			currentPsp = 0;
+		return LOADED;
+	case LOAD_FAILED:
+		answer = NOT_LOADED;
+		break;
+	default:
+		answer = answer + FIRST_LOAD_MESSAGE;
+	}
+	ovr089_2701();
+	return answer;
+}

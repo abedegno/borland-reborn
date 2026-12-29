@@ -1,0 +1,5 @@
+# segment ovr090 base 0x34900 size 0x109 org 0x0
+_makeRemotePsp	ovr090_0000	0x0	0x15
+_makeProgramPsp	ovr090_0015	0x15	0xBF
+_startWithoutProgram	ovr090_00D4	0xD4	0x2C
+_noProgram	ovr090_0100	0x100	0x9

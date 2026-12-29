@@ -1,0 +1,197 @@
+"""Check a source whose code goes into several segments with #pragma codeseg.
+
+    ../../.venv/bin/python tools/multiseg.py FILE.C [-d FUNCTION|all] [-n] [-q]
+
+The segments are those of the lines `target:` and `also target:`. -d shows a function's difference, -n compares the last
+build, -q shows less. tools/check.py runs this for such a source.
+
+The code segments of the object are taken in their order. Every fixup is resolved with the bytes of TD.EXE: a name must
+have one address, and that of symbols.tsv; the file's own names the address that the object gives them; _DATA and _BSS
+one base each; _DATA must be equal; the publics in the order of the stubs."""
+import sys,os,re,struct,difflib,collections
+H=os.path.dirname(os.path.abspath(__file__)); R=os.path.abspath(os.path.join(H,'..'))
+sys.path[:0]=[os.path.join(R,'tools'),os.path.join(R,'..','..','exhume','tools')]
+import image,config,compare
+from build import build
+from fixups import fixups
+from omf import module_masked
+cfg=config.load(os.path.join(R,'exhume.toml'))
+def segments(path):
+    """the segments that a source goes into, in the order of the object's"""
+    t=open(path,encoding='latin1').read()
+    a=re.search(r'/\* also target: ([\w ]+) \*/',t)
+    return [re.search(r'target:\s*(\w+)',t).group(1)]+(a.group(1).split() if a else [])
+
+
+def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
+    im=im or image.Image()
+    stem=cfg.stem(path)
+    if not nobuild:
+        ok,msgs=build(cfg,[os.path.abspath(path)])[stem]
+        for l in msgs:
+            if not quiet or not ok: print(l)
+        if not ok: return None
+    d=open(cfg.obj(stem),'rb').read(); o=fixups(d); _,segs,data,mask,_=module_masked(d)
+    codes=[i+1 for i,s in enumerate(segs) if s[1]=='CODE']
+    T=dict(zip(codes,[im.segs[im.index(t)] for t in targets]))
+    pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
+    prob=[]; raw={}
+    dg=[s for s in im.segs if s.para==0x1B67][0]
+    funcs={}
+    for ci,s in T.items():
+        want=bytes(s.code); code=bytearray(data[ci]); m=bytearray(mask[ci])
+        fx={f['off']:f for f in o['fixups'] if f['seg']==ci}
+        # far calls that TLINK made near
+        near=set()
+        for at,f in fx.items():
+            tm,ti=f['target']
+            same=tm==0 and ti==ci or tm==2 and pubs.get(o['ext'][ti],(0,))[0]==ci
+            if f['loc']==3 and at and code[at-1]==0x9A and same:
+                near.add(at)
+                to=struct.unpack_from('<H',code,at)[0]+(pubs[o['ext'][ti]][1] if tm==2 else 0)
+                code[at-1:at+2]=b'\x90\x0e\xe8'; struct.pack_into('<H',code,at+2,(to+s.start-at-4-s.start)&0xffff)
+                for q in range(4): m[at+q]=0
+        n=sum(1 for i in range(max(len(want),len(code))) if i>=len(want) or i>=len(code) or (not m[i] and want[i]!=code[i]))
+        print('%s: %d bytes, want %d; %s'%(im.name(s.index),len(code),len(want),'equal' if not n else '%d differ'%n)); bad+=bool(n)
+        ps=sorted((off,k) for k,(si,off) in pubs.items() if si==ci)
+        if n:
+            fs=[(a-s.start,z) for a,z,_ in im.functions(s)]
+            # instruction diff over the whole segment, by function
+            hide=lambda t: re.sub(r'\b[0-9A-F]+h\b','#',t)
+            x=compare.text(want); y0=compare.text(bytes(code))
+            sm=difflib.SequenceMatcher(None,[hide(t) for _,t in x],[hide(t) for _,t in y0],autojunk=False)
+            c2=bytearray(code)
+            for i,j,k in sm.get_matching_blocks():
+                for q in range(k):
+                    for b in range(16):
+                        p,r=x[i+q][0]+b,y0[j+q][0]+b
+                        if q+1<k and p>=x[i+q+1][0] or p>=len(want) or r>=len(code): break
+                        if m[r]: c2[r]=want[p]
+            y=compare.text(bytes(c2)); sm=difflib.SequenceMatcher(None,[t for _,t in x],[t for _,t in y],autojunk=False)
+            by=collections.OrderedDict()
+            for g in sm.get_grouped_opcodes(2):
+                at=x[min(g[0][1]+2,g[0][2],len(x)-1)][0]
+                f=[z for z in fs if z[0]<=at][-1][0]
+                for tag,i1,i2,j1,j2 in g:
+                    by.setdefault(f,[]).extend(['      '+t for _,t in x[i1:i2]] if tag=='equal' else ['    - %04X %s'%(s.start+p,t) for p,t in x[i1:i2]]+['    + %s'%t for _,t in y[j1:j2]])
+                by[f].append('    ...')
+            for f,l in by.items():
+                print('== %04X'%(f+s.start), sum(t[4] in '+-' for t in l)); 
+                if not show or '%04X'%f in show or 'all' in show: print('\n'.join(l[:200 if show else 40]))
+            continue
+        for at,f in sorted(fx.items()):
+            tm,ti=f['target']; loc=f['loc']
+            if loc==3:
+                isnear=at in near
+                if isnear: v=(s.index,(struct.unpack_from('<H',want,at+2)[0]+at+4)&0xffff)
+                else:
+                    a,b=struct.unpack_from('<2H',want,at); v=im.resolve(b,a,True)
+                add=struct.unpack_from('<H',data[ci],at)[0]+f['disp']
+                if tm==2:
+                    names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if add==0 else ('?',v,add))
+                    if not isnear: raw[o['ext'][ti]]='%04X:%04X'%(im.segs[v[0]].para,a)
+                elif tm==0:
+                    t=T[ti]; w=(t.index,t.start+add)
+                    if tuple(v[:2])!=w: prob.append('call at %s:%04X goes to %s, not %s'%(im.name(s.index),at,v,w))
+                else: prob.append('target %s'%(f,))
+            elif loc in(1,5):
+                w=struct.unpack_from('<H',want,at)[0]; add=(struct.unpack_from('<H',data[ci],at)[0]+f['disp'])&0xffff
+                if tm==2:
+                    if not f['rel']: prob.append('self relative '+o['ext'][ti])
+                    names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff))
+                elif tm==0:
+                    if ti in T:
+                        if f['rel'] and w!=(T[ti].start+add)&0xffff: prob.append('table at %04X: %04X %04X'%(at,w,add))
+                    else: bases[segs[ti-1][0]][(w-add)&0xffff]+=1
+                elif tm==1: prob.append('group offset')
+            elif loc==2:
+                pass
+            else: prob.append('loc %d'%loc)
+        # order of the stubs
+    for n,c in bases.items():
+        print('%s base %s'%(n,' '.join('%04X (%d)'%z for z in c.most_common(4)))); 
+        if len(c)>1: prob.append(n+' has several bases')
+    base={n:c.most_common(1)[0][0] for n,c in bases.items()}
+    if '_DATA' in base:
+        di=[i+1 for i,s in enumerate(segs) if s[0]=='_DATA'][0]; b=bytearray(data[di]); B=base['_DATA']; want=bytes(dg.code[B:B+len(b)])
+        for f in o['fixups']:
+            if f['seg']!=di: continue
+            at=f['off']; tm,ti=f['target']; w=struct.unpack_from('<H',want,at)[0]; add=struct.unpack_from('<H',b,at)[0]+f['disp']
+            if f['loc'] not in (1,5): prob.append('data fixup loc'); continue
+            if tm==2: names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff)); b[at:at+2]=want[at:at+2]
+            else:
+                sn=segs[ti-1][0]
+                if sn in base: struct.pack_into('<H',b,at,(add+base[sn])&0xffff)
+                else: prob.append('data refers '+sn)
+        n=[i for i in range(len(b)) if b[i]!=want[i]]
+        print('_DATA %04X-%04X: %s'%(B,B+len(b)-1,'equal' if not n else '%d bytes DIFFER, first at %04X'%(len(n),B+n[0])))
+        if n:
+            prob.append('data')
+            i=n[0]&~1; print('   want',want[i:i+48]); print('   have',bytes(b[i:i+48]))
+    known=dict(l.split('\t')[:2] for l in open(os.path.join(R,'symbols.tsv')).read().splitlines() if l and l[0]!='#')
+    seg_of={s.index:s for s in im.segs}
+    out={}
+    for n,v in sorted(names.items()):
+        if len(v)>1: prob.append('%s has several addresses: %s'%(n,v)); continue
+        out[n]=list(v)[0]
+    for n,(si,off) in pubs.items():
+        sn=segs[si-1][0]
+        if si in T: out[n]=('F',T[si].index,T[si].start+off)
+        elif sn in base: out[n]=('D',base[sn]+off)
+    # known names: resolve symbols.tsv addresses to bodies
+    def body(a):
+        if a[:3]=='DS:': return ('D',int(a[3:],16))
+        p,q=(int(z,16) for z in a.split(':'))
+        r=im.resolve(p,q,False); return ('F',)+tuple(r[:2]) if r else None
+    kb={}
+    for k,a in known.items():
+        try: kb[k]=body(a)
+        except Exception as e: kb[k]=None
+    rev=collections.defaultdict(list)
+    for k,v in kb.items(): rev[v].append(k)
+    for n,v in sorted(out.items()):
+        if n in kb and kb[n]!=v: prob.append('%s: here %s, symbols.tsv %s'%(n,v,known[n]))
+        if n not in kb and rev.get(v): prob.append('%s is at %s, which symbols.tsv calls %s'%(n,v,rev[v]))
+    inv=collections.defaultdict(list)
+    for n,v in out.items(): inv[v].append(n)
+    for v,l in inv.items():
+        if len(l)>1: prob.append('one address, two names: %s'%l)
+    # stubs
+    order=[]
+    from omf import records,idx
+    for t,b,p in records(d):
+        if t in(0x90,0x91):
+            g,i=idx(b,0); si,i=idx(b,i)
+            if not si: i+=2
+            while i<len(b):
+                l=b[i]; nme=b[i+1:i+1+l].decode('latin1'); i+=1+l+2; _,i=idx(b,i); order.append((si,nme))
+    for ci,s in T.items():
+        if not getattr(s,'stubs',None): continue
+        have=[n for si,n in order if si==ci][::-1]
+        st=s.stubs; items=sorted(st.items()) if isinstance(st,dict) else list(st)
+        offs=[ (v if isinstance(v,int) else v[-1]) for _,v in items] if items and isinstance(items[0],tuple) else items
+        want=[next((n for n,(si,off) in pubs.items() if si==ci and T[si].start+off==x),'%04X'%x) for x in offs]
+        ok=have==want
+        print('%s: %d stubs, %s'%(im.name(s.index),len(want),'in the right order' if ok else 'WRONG order'))
+        if not ok: prob.append('stubs'); print('   want',want); print('   have',have)
+    print('\n'.join('PROBLEM '+p for p in prob) or 'no problems'); 
+    if not quiet:
+        for n,v in sorted(out.items(),key=lambda z:str(z[1])):
+            if n not in kb: print('   new', n, 'DS:%04X'%v[1] if v[0]=='D' else '%s_%04X'%(im.name(v[1]),v[2]) if v[0]=='F' else v)
+    good=not bad and not prob
+    if update and good:
+        for n,(si,off) in pubs.items():
+            if si in T:
+                for e,x in getattr(T[si],'stubs',{}).items():
+                    if x==T[si].start+off: raw[n]='%04X:%04X'%(T[si].para,e)
+            elif segs[si-1][0] in base: raw[n]='DS:%04X'%(base[segs[si-1][0]]+off)
+        for n,v in out.items():
+            if v[0]=='D': raw.setdefault(n,'DS:%04X'%v[1])
+        p=os.path.join(R,'symbols.tsv'); L=open(p).read().splitlines(); d={l.split('\t')[0]:l for l in L if l and l[0]!='#'}
+        for n,a in raw.items(): d.setdefault(n,'%s\t%s\tprovisional'%(n,a))
+        open(p,'w').write('\n'.join([l for l in L if l[:1]=='#']+[d[k] for k in sorted(d, key=str.lower)])+'\n')
+    return good
+if __name__=='__main__':
+    a=sys.argv[1:]; nb='-n' in a; q='-q' in a; a=[x for x in a if x not in('-n','-q')]; show=()
+    if '-d' in a: i=a.index('-d'); show=a[i+1].split(','); del a[i:i+2]
+    sys.exit(0 if run(a[0],a[1:] or segments(a[0]),show,nb,q) else 1)

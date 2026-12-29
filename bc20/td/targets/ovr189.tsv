@@ -1,0 +1,4 @@
+# segment ovr189 base 0x69A90 size 0xC7 org 0x0
+_putTableAway	ovr189_0000	0x0	0x5F
+_useSavedTable	ovr189_005F	0x5F	0x4F
+_forgetSavedTable	ovr189_00AE	0xAE	0x19

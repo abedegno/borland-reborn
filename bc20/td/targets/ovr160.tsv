@@ -1,0 +1,2 @@
+# segment ovr160 base 0x60760 size 0x1C6 org 0x0
+GETMEMORYINFO	ovr160_0000	0x0	0x1C6

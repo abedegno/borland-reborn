@@ -299,7 +299,7 @@ int far pascal searchScopeOfAddress(address *at, segmentRecord far *segment)
 	count = segment->scopeCount;
 	page = holdPageOrMark();
 	if (symbolTable->units)
-		if ((s = unitScopeOf(segment)) != 0 && isInScope(at->offset, s))
+		if ((s = unitScopeFor(segment)) != 0 && isInScope(at->offset, s))
 			result = numberOfRecord(s, T_SCOPES);
 	if (!result) {
 		s = scopeRecordAt(first);
