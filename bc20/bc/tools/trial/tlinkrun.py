@@ -7,7 +7,7 @@ TC = os.path.join(ROOT, 'toolchains')
 PROGRAM, MAP = ('BCX.TMP', 'TE.MAP') if BCX else ('BC.EXE', 'G:\\BC.MAP')      # TLINK writes the name into the program, and the beginning of the map's behind it
 
 
-def order_objects(B, names=()):
+def order_objects(B, names=(), first=()):
     """two modules that declare every segment in the order of TLINK's table: the resident ones and DGROUP's, and the overlays"""
     o = Obj('ORDER'); d = {}
     for i in list(range(0, 119)) + list(PARTS):
@@ -16,7 +16,8 @@ def order_objects(B, names=()):
     o.group('DGROUP', [*(d[r] for r in PARTS), d['END'], d['STACK']]); o.group('_OVRGROUP_', [d[i] for i in B.manager])
     o.segment('LINKER_VARIABLES', '__GHOST__', 3, 2, 0)            # its place; TLDATA.ASM has the variables
     for n in ('__SEGTABLE__', '__SEGTABEND__', '__EXENAME__', '__EXEDATE__'): o.extern(n)
-    for n, off in names: o.public(n, d['END'], off - B.bss_end, 1)
+    for n in first: o.public(n, d['BSS'], 0, 1)             # names for the beginning of _BSS
+    for n, off in names: o.public(n, *((d['STACK'], off - B.stack) if off >= B.stack else (d['END'], off - B.bss_end)), 1)
     o.start(1, 0)
     return o.write()
 

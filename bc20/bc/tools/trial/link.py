@@ -269,6 +269,8 @@ def main(arguments):
     open(os.path.join(WORK, 'FRAMES.txt'), 'w').write(''.join('%s\t%s\n' % x for x in PLACES)); open(os.path.join(WORK, 'EXTRA.txt'), 'w').write(''.join('%s\t%s\n' % (n, ' '.join(l)) for n, l in EXTRA.items()))
     if FRAMES: print('wrong frame in the source, corrected in the object: ' + ', '.join('%s %d' % (os.path.basename(n), v) for n, v in FRAMES.items()))
     if private: open(os.path.join(WORK, 'PRIVATE.txt'), 'w').write(''.join('%s\t%s\n' % (n, ' '.join(x[0] for x in l)) for n, l in sorted(private.items())))
+    import json; json.dump({'alias': alias, 'late': late, 'private': private, 'modules': [(m, n, mods[n]) for m, n in zip([x for x in names if x[:1] == 'M' and x != 'MZZZ'], order)]},
+              open(os.path.join(HOME, 'names.json'), 'w'), indent=0)               # for tools/pad.py
     if changed: open(os.path.join(WORK, 'ORDER.txt'), 'w').write('\n'.join(changed) + '\n')
     if os.path.exists(os.path.join(OUT, tlinkrun.PROGRAM)): os.remove(os.path.join(OUT, tlinkrun.PROGRAM))
     open(os.path.join(WORK, 'RENAMED.txt'), 'w').write(''.join('%s\t%s\t%s\t%s\n' % z for z in parts_module.RENAMED))

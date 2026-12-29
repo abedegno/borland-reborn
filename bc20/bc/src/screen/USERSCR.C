@@ -296,7 +296,8 @@ void copyUserScreen(int where)
 			if (at + size <= swapBytes) takeCharacters(saved, text, size);
 			else {
 				takeCharacters(saved, text, first = swapBytes - at);
-				/* bug (read, not run): FIRST counts the colours too, so the second part comes too far to the right */
+				/* bug (seen by running): FIRST counts the colours too, so the second part comes too far to the right, here even
+				   behind the end of TEXT, over the stack: Edit|Copy ends the IDE when the program has left page 1 on the screen */
 				takeCharacters(ADDRESS(userScreen.segment, at), text + first, size - first);
 			}
 		} else takeCharacters(ADDRESS(userScreen.segment, at), text, size);

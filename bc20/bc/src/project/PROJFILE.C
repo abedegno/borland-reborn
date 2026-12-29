@@ -933,8 +933,9 @@ static int near openProject(char *name, register int *result)
 }
 
 /* a project with a name of its own; goes to its directory.
-   bug (read, not run): the user leaves the dialog of Project|Open project: result has then what the stack had, and with a 1 there the IDE goes to
-   the directory of the project that is still open; and withoutProject stays 0 though no project may be open */
+   bug (seen by running): when the user leaves the dialog of Project|Open project, withoutProject stays 0 though no project may be open: F9 makes
+   TCDEF.EXE then. bug (read, not run): result has what the stack had, and with a 1 there the IDE goes to the directory of the project
+   that is still open */
 int loadProjectByName(char *name)
 {
 	int command, result;

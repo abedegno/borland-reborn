@@ -34,15 +34,13 @@
 #define PAYLOAD_WORD(n,o) (*(unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,(n)*4+(o)))
 #define INSTRUCTION_FLAGS(n) (*(unsigned char far *)MK_FP(CODE_OP_POOL_SEG,(n)*4+1))
 /* The names of the huge pointer helpers ("padd@" and the others from DS:3F66 on) are given
-   as numbers; they lie 2FCh lower in the IDE's data. */
+   as numbers in BCC.EXE. The IDE is compiled without -O, where a name gives the same code:
+   DATA_3F66 is the label of DGROUP.ASM. */
 #ifdef IDE
-#ifdef BCX                          /* 2CF4h higher in the protected-mode IDE's */
-#define HELPER_NAME(offset) ((char near *)((offset)+0x2CF4))
+extern char near DATA_3F66[],DATA_3F6C[],DATA_3F72[],DATA_3F78[],DATA_3F7E[],DATA_3F84[];
+#define HELPER_NAME(place) DATA_##place
 #else
-#define HELPER_NAME(offset) ((char near *)((offset)-0x2FC))
-#endif
-#else
-#define HELPER_NAME(offset) ((char near *)DS_NUM(offset))
+#define HELPER_NAME(place) ((char near *)DS_NUM(0x##place))
 #endif
 
 /* GENERATE_OPERATOR: generates operator or leaf node 'input' (casts, op 0x35, go to
@@ -198,9 +196,9 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             NEW_CODE_NODE(0xB6,0,integer_operand.words.low,integer_operand.words.high);
         }
         if(EXPR_W(node,EXPR_OP)==EOP_ADD)
-            EMIT_HELPER_CALL(HELPER_NAME(0x3F66),0x1055);
+            EMIT_HELPER_CALL(HELPER_NAME(3F66),0x1055);
         else
-            EMIT_HELPER_CALL(HELPER_NAME(0x3F6C),0x1055);
+            EMIT_HELPER_CALL(HELPER_NAME(3F6C),0x1055);
         result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
         result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
         break;
@@ -309,9 +307,9 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             NEW_CODE_NODE(0xB6,0,right.words.low,right.words.high);
         }
         if(EXPR_W(node,EXPR_OP)==EOP_SUB_ASSIGN)
-            EMIT_HELPER_CALL(HELPER_NAME(0x3F72),0x1055);
+            EMIT_HELPER_CALL(HELPER_NAME(3F72),0x1055);
         else
-            EMIT_HELPER_CALL(HELPER_NAME(0x3F78),0x1055);
+            EMIT_HELPER_CALL(HELPER_NAME(3F78),0x1055);
         result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
         result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
         break;
@@ -393,9 +391,9 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
                 NEW_CODE_NODE(0xB5,0,left.words.low,left.words.high);
             }
             if(HUGE_PTR_AHSHIFT_MODE)
-                EMIT_HELPER_CALL(HELPER_NAME(0x3F7E),0x1055);
+                EMIT_HELPER_CALL(HELPER_NAME(3F7E),0x1055);
             else
-                EMIT_HELPER_CALL(HELPER_NAME(0x3F84),0x1055);
+                EMIT_HELPER_CALL(HELPER_NAME(3F84),0x1055);
             result.words.low=NEW_CONSTANT_NODE(0xC2,0UL);
             result.words.high=NEW_CONSTANT_NODE(0xC3,0UL);
         } else {

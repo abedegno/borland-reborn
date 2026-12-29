@@ -278,14 +278,22 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
 #define OUT(n) OBJ_PUT_CODE_BYTE(n)
 #define WORD(n) EMIT_CODE_WORD(n)
 #define TEXT(n) ((char near *)(n))
-#ifdef IDE   /* the same strings lie 2FCh lower in the IDE's data segment */
-#ifdef BCX   /* 2CF4h higher in the protected-mode IDE's */
-#define EMU_FIXUP(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n+0x2cf4)))
+/* the strings of the emulator's names, by their labels in DGROUP.ASM */
+#ifdef IDE   /* without -O a name gives the same code as the number */
+extern char near DATA_54E7[],DATA_54EE[],DATA_54F5[],DATA_54FC[],DATA_5503[],DATA_550A[],DATA_5511[],
+    DATA_5518[],DATA_551F[];
+#define EMU_FIXUP(name) ADD_NAMED_FIXUP(name)
 #else
-#define EMU_FIXUP(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n-0x2fc)))
-#endif
-#else
-#define EMU_FIXUP(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n)))
+#define DATA_54E7 0x54E7
+#define DATA_54EE 0x54EE
+#define DATA_54F5 0x54F5
+#define DATA_54FC 0x54FC
+#define DATA_5503 0x5503
+#define DATA_550A 0x550A
+#define DATA_5511 0x5511
+#define DATA_5518 0x5518
+#define DATA_551F 0x551F
+#define EMU_FIXUP(place) ADD_NAMED_FIXUP(TEXT(DS_NUM(place)))
 #endif
 #define MODRM(p,n) EMIT_MODRM((p),(n))
 /* OBJ_PUT_INSTRUCTION: encodes instruction number instruction with the operands LEFT
@@ -297,8 +305,8 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
    (or the model is tiny); OP_DW_ADDRESS and OP_DD_ADDRESS are addresses with a
    relocation, OP_DB a single byte; the instructions with an empty case (OP_REP,
    OP_CLI and the like) are the descriptor's prefix byte alone, written before the
-   switch. EMU_FIXUP(n) adds an emulator fixup named by the string at DS offset
-   n (FIDRQQ etc.). */
+   switch. EMU_FIXUP adds an emulator fixup named by the string at
+   that place (FIDRQQ etc.). */
 void far pascal OBJ_PUT_INSTRUCTION(register int instruction)
 {
     unsigned int symbol;
@@ -362,20 +370,20 @@ void far pascal OBJ_PUT_INSTRUCTION(register int instruction)
     case OP_FCOMP_LDBL: case OP_FTST_FLT: case OP_FTST_DBL: case OP_FTST_LDBL: case OP_FLDZ:
     case OP_FLD1: case OP_FLD_ST: case OP_FFREE: case OP_FDECSTP: case OP_FSTSW: case OP_FPOP:
     case OP_FXCH: case OP_FABS:
-        /* match: the EMU_FIXUP numbers are the emulator fixup names FIARQQ..FIWRQQ (DS:54E7..
-           551F), but they stay numbers: with names (fixups) BC no longer merges these arms'
-           common tails.  The modding build keeps them right only while the data before
-           5526h keeps its size. */
+        /* match: EMU_FIXUP's arguments are the places of the emulator fixup names FIARQQ..FIWRQQ
+           in BCC.EXE (DS:54E7..551F). There they stay numbers: with names (fixups) BC no longer
+           merges these arms' common tails. The modding build patches them
+           (map/code-numbers.tsv); the IDE has names. */
         switch(segment) {
         case REG_DS:
-            EMU_FIXUP(0x54e7);OUT(0x9b);EMU_FIXUP(0x54ee);OUT(0x3e);break;
+            EMU_FIXUP(DATA_54E7);OUT(0x9b);EMU_FIXUP(DATA_54EE);OUT(0x3e);break;
         case REG_ES:
-            EMU_FIXUP(0x54f5);OUT(0x9b);OUT(0x26);break;
+            EMU_FIXUP(DATA_54F5);OUT(0x9b);OUT(0x26);break;
         case REG_SS:
-            EMU_FIXUP(0x54fc);OUT(0x9b);EMU_FIXUP(0x5503);OUT(0x36);break;
+            EMU_FIXUP(DATA_54FC);OUT(0x9b);EMU_FIXUP(DATA_5503);OUT(0x36);break;
         case REG_CS:
-            EMU_FIXUP(0x550a);OUT(0x9b);EMU_FIXUP(0x5511);OUT(0x2e);break;
-        default:EMU_FIXUP(0x5518);OUT(0x9b);
+            EMU_FIXUP(DATA_550A);OUT(0x9b);EMU_FIXUP(DATA_5511);OUT(0x2e);break;
+        default:EMU_FIXUP(DATA_5518);OUT(0x9b);
         }
         if(LEFT.kind==OPK_NONE) WORD(description->prefix);
         else if(LEFT.kind==OPK_REGISTER) {
@@ -387,7 +395,7 @@ void far pascal OBJ_PUT_INSTRUCTION(register int instruction)
         }
         break;
     case OP_FWAIT:
-        EMU_FIXUP(0x551f);WORD(0x9b90);
+        EMU_FIXUP(DATA_551F);WORD(0x9b90);
         break;
     case OP_ENTER:
         WORD(RIGHT.offset);OUT(0);

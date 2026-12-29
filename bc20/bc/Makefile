@@ -13,8 +13,13 @@ trial-bcx:
 trial-accept: build/state.json
 	$(PYTHON) tools/trial/run.py --accept
 
+# BC.EXE with padding between everything, so that nothing has its old address: build/padded/out. SEED chooses the amounts
+SEED ?= 1
+padded: trial
+	$(PYTHON) tools/pad.py $(SEED)
+
 # which compiler sources are equal
 build/state.json:
 	$(PYTHON) tools/compare.py
 
-.PHONY: trial trial-bcx trial-accept
+.PHONY: trial trial-bcx trial-accept padded

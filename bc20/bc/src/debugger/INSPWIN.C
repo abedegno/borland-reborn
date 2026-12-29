@@ -571,7 +571,8 @@ void fillListsOfInspector(register struct window near *w)
 				it = INSPECTOR(OF(w, inspector));
 				for (line = it.topFunction; it.topFunction + it.functionRows > line; line++) {
 					if (value.functions + ADDRESS_LINE >= line && !(value.flags & IF_LOST)) showLine(line, PLAIN_LINE);
-					else clearRow(line - it.topLine + 1, PLAIN_LINE);	/* bug (read, not run): topFunction is meant */
+					else clearRow(line - it.topLine + 1, PLAIN_LINE);	/* bug (seen by running): topFunction is meant.
+						A list that is scrolled down keeps old rows when it is out of scope */
 				}
 				closeFunctionsPane(OF(w, inspector), 0);
 			}
@@ -759,7 +760,8 @@ void adjustInspectorWindow(register struct window near *w)
 		drawRule(it.typeRule, it.width + 1, 0, MOVING);
 	}
 	if (it.functionRule) {
-		if (oldFunctionRule != it.typeRule) clearRow(oldFunctionRule, MOVING);	/* bug (read, not run): functionRule is meant */
+		if (oldFunctionRule != it.typeRule) clearRow(oldFunctionRule, MOVING);	/* functionRule is meant, but it does no harm:
+			the line that is cleared too much is drawn again here */
 		drawRule(it.functionRule, it.width + 1, 0, MOVING);
 	}
 }
@@ -1015,7 +1017,8 @@ int useInspector(void)
 		if (drawBars) {
 			if (it.part == IP_VALUE) {
 				drawScrollBars(pane);
-				changeSliderDown(pane, partAt(1, value.kind & ITEM_VALUE ? 1 : 2, it.line));	/* bug (read, not run): a value with an address has 2 lines */
+				changeSliderDown(pane, partAt(1, value.kind & ITEM_VALUE ? 1 : 2, it.line));	/* bug (read, not run): a value with an address has 2 lines.
+					The window of an int, run, has no bar at the side, not even zoomed */
 				checkDisplay();
 				changeAcrossSlider(pane, partAt(0, TEXT_SIZE, it.lineColumn));
 				checkDisplay();

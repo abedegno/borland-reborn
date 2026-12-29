@@ -2,8 +2,8 @@
 address counted from another segment	6
 near reference to another part of one module	0
 order of the entries changed	99
-outside name replaced	168
-public name added	101
+outside name replaced	166
+public name added	99
 public name without an entry taken back	149
 relocations of C data turned round	1006
 segment with another class: @OVYDATA for CODE	2

@@ -119,6 +119,7 @@ Install Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP
 | `../../.venv/bin/python tools/segments.py` | write `segments.tsv` from the last full comparison |
 | `../../.venv/bin/python tools/switches.py` | try each source with other switches |
 | `make trial` | link the whole program and compare it, [see below](#the-trial-link) |
+| `make padded` | link it with padding between everything, [see below](#the-padded-link) |
 | `../../.venv/bin/python tools/trial/checknames.py RENAMES.tsv` | do new names of functions fit the order of the stubs in both programs? Run `tools/trial/nameorder.py` first |
 
 After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an identical `BCC.EXE`:
@@ -164,6 +165,25 @@ What the link does not prove:
 The six letters by which the end of the overlay manager's data differs are the names `BC.EXE` and `G:\`: they are in capitals in the original. TLINK makes its whole
 command line small, also in a response file. The linker inside the IDE has no command line and keeps the names as they are, so Borland probably linked `BC.EXE`
 in an IDE. That is inferred from TLINK's source; a trial of both ways in an emulator agrees with it.
+
+## The padded link
+
+`make padded` (`tools/pad.py [--plain] [SEED]`) links `BC.EXE` with padding between everything, about 54,000 bytes and 3,700 pieces, so that hardly anything has its old address: an object of a few bytes in
+front of the objects of the trial link, and functions, initialised and uninitialised variables in the C sources. TLINK places everything; no table of places is used. The tool then requires
+that each padded object is the unpadded one plus padding, that each part of the program is its object, and that each of the 38,488 addresses in DGROUP that TLINK wrote stands for the same byte as in Borland's file.
+
+What it still corrects in the objects depends on no address: names and classes of the code segments of sources that share a segment; outside names that have another name where they are defined;
+names that a source keeps to itself and another one uses; the four segments of the overlay manager by their names. The tables of the compiler's options and pragmas have near addresses of functions
+in overlays, where TLINK would write the address of the stub's entry (the lines with `@code`). They are numbers for that reason, so the program is linked twice, the second time with the numbers of the first link's map.
+
+What must keep its place, all of it Borland's design:
+
+- `C0.ASM` comes first, and the first 32 bytes of DGROUP keep their offsets: the start-up code and the overlay manager know them by number. The manager's own data (`OVRDATA.ASM`, `OVRDAT.ASM`) is addressed by number too, and one of the numbers depends on how many segments the program has.
+- `MESSAGES.C` must begin its overlay, and `TLDATA.ASM` is the linker's data segment as an image.
+- An overlay of class `@OVYDATA` (dialogs, menus, texts) must be one object. TLINK makes the stub only for the first object of such an overlay (`MAKE_STUB_SEGMENTS` in
+  [../tlink/src/core/LINK.ASM](../tlink/src/core/LINK.ASM)). With a second one it gives no message, puts the overlay's relocations into the header, where it has not counted them, and the table lies over the beginning of the program.
+- `BCINST` finds the options in `BC.EXE` by the mark `$*$*$*` and by distances from it, so the block of `main/SETTINGS.C` from `fileMark` to `sectionTable` stays together.
+- DGROUP has 1,936 bytes left with nothing added.
 
 ## The switches
 

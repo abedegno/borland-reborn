@@ -84,9 +84,9 @@ VDISK_INT19_HANDLER	equ	003Fh	; our int 19h handler: on to VDISK_SAVED_INT19
 
 ; ---- the program's data segment (DGROUP), bcc's offset (bcc/symbols.tsv) ----
 ifdef IDE
-HEAP_DEFAULT_OWNER_TAG	equ	8780h	; byte, written as a number as in BC.EXE
+DEFAULT_OWNER_TAG	equ	<offset DGROUP:HEAP_DEFAULT_OWNER_TAG>	; byte
 else
-HEAP_DEFAULT_OWNER_TAG	equ	06C0h	; byte, written as a number as in BCC.EXE
+DEFAULT_OWNER_TAG	equ	06C0h	; the same byte, written as a number as in BCC.EXE
 endif
 
 ; ---- a VDISK boot record, read from linear 1M onto the stack (inferred names) ----
@@ -96,6 +96,9 @@ VDISK_BOOT_SECTOR_SIZE	equ	-15h	; +0Bh: bytes per sector
 VDISK_BOOT_SECTORS	equ	-0Dh	; +13h: total sectors
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
+ifdef IDE
+		extrn	HEAP_DEFAULT_OWNER_TAG:byte
+endif
 _DATA		ends
 _BSS		segment word public 'BSS'
 _BSS		ends
@@ -801,9 +804,9 @@ REGISTER_FAR_CALLBACK:
 		ret	4
 @@new_table:
 		mov	es, word ptr cs:HEAP_PROGRAM_DS		; with no default owner tag
-		mov	al, byte ptr es:[HEAP_DEFAULT_OWNER_TAG]
+		mov	al, byte ptr es:[DEFAULT_OWNER_TAG]
 		push	ax
-		mov	byte ptr es:[HEAP_DEFAULT_OWNER_TAG], 0
+		mov	byte ptr es:[DEFAULT_OWNER_TAG], 0
 		push	word ptr cs:CALLBACK_TABLE_PTR_SEG
 		mov	ax, offset CALLBACK_TABLE_SEG
 		push	ax
@@ -812,7 +815,7 @@ REGISTER_FAR_CALLBACK:
 		call	far ptr POOL_INIT
 		mov	es, word ptr cs:HEAP_PROGRAM_DS
 		pop	bx
-		mov	byte ptr es:[HEAP_DEFAULT_OWNER_TAG], bl
+		mov	byte ptr es:[DEFAULT_OWNER_TAG], bl
 		xor	bx, bx
 		or	ax, ax
 		jne	@@return

@@ -461,8 +461,17 @@ Seen running in Borland's own BC.EXE.
   For the second it is always ABCDh, a number that was never replaced ([INSPITEM.C](bc/src/debugger/INSPITEM.C)).
 - With "Treat enums as ints" off, the Inspector leaves out the name of an `enum` value unless the byte behind it is 0.
 - The Inspector of element 10000 of an array says "out of scope" after the next step. That of element 9999 stays right.
+- In an Inspector with an index range, a new value goes to the wrong element: with the range from 5, 555 for `arr[5]` went to `arr[0]`.
+- An Inspector of an object that has only functions, scrolled down, keeps showing old rows when the object is out of scope
+  ([INSPWIN.C](bc/src/debugger/INSPWIN.C)).
+- Edit|Copy in the Output window crashes the IDE ("Invalid Opcode" from DOS) when the program has left page 1 on the screen, in 80
+  columns. With page 0 it works ([USERSCR.C](bc/src/screen/USERSCR.C)).
+- Project notes that stand in three small sections of the project file are read wrongly: the third is put over the second. The file was
+  made by hand; no way to get one from the IDE itself was found ([TEXTLIST.C](bc/src/transfer/TEXTLIST.C)).
 - At the end, a changed option that cannot be saved because `TCCONFIG.TC` is read-only is lost without the question that is
   there for it ([PROJFILE.C](bc/src/project/PROJFILE.C)).
+- Without a project, Esc in Project|Open project leaves the IDE in a wrong state: F9 on RANGE.C then makes `TCDEF.EXE`, not `RANGE.EXE`,
+  and Close project can be chosen.
 - With a damaged `TCDEF.DPR` in the directory, Project|Close project does nothing.
 - A step over an instruction with an `SS:` operand, with DS in the video memory, switches to the screen of the program for a moment.
   Borland's test for the prefix has `ES:` twice ([RUNDEBUG.ASM](bc/src/debugger/RUNDEBUG.ASM)).

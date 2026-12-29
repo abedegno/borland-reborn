@@ -1372,7 +1372,7 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 }
 
 /* Gives line LINE the value of the expression TEXT. ITEM_WRONG: the message is in TOKEN_TEXT_BUFFER.
-   bug (read, not run): with a range (IF_RANGE) firstLine is not added to LINE, as getPart() does; so with a starting index of 5 a new value
+   bug (seen by running): with a range (IF_RANGE) firstLine is not added to LINE, as getPart() does; so with a starting index of 5 a new value
    for element 5 goes to element 0 */
 int setPartValue(unsigned far *block, unsigned line, char far *text)
 {

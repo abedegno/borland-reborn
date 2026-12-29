@@ -61,8 +61,8 @@ int appendOutputList(int *list, unsigned far *pool, unsigned size)
 /* Up to SIZE bytes from the front of the list go to the block *TO, from OFFSET on; gives how many. What is taken leaves the list, and
    blocks that are empty are freed. The only callers are takeOutput(), with the offset 0, and this function itself for the rest from
    the next block.
-   bug (read, not run): that call passes PART, not OFFSET + PART. The two are the same for the second block, but text from a third one is
-   put too low, over that of the second */
+   bug (seen by running): that call passes PART, not OFFSET + PART. The two are the same for the second block, but text from a third one is
+   put too low, over that of the second. It takes three small blocks: a project file made by hand had its notes in three sections */
 int takeOutputAt(int *list, unsigned far *to, unsigned size, unsigned offset)
 {
 	struct textBlock far *p;

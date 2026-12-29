@@ -229,7 +229,7 @@ for sect in ('_DATA', '_BSS'):
         for a, b in zip(l, l[1:]):
             if b.shift is None and a.shift is not None:
                 p = b.at + a.shift; nxt = [y.at + y.shift for y in M if y.known]
-                if sect == '_DATA' and same(b, a.shift) is not None and free(p, p + b.len) and not any(p < q < p + b.len or BCX and p == q for q in nxt): b.shift = a.shift
+                if sect == '_DATA' and same(b, a.shift) is not None and free(p, p + b.len) and not any(p <= q < p + b.len for q in nxt): b.shift = a.shift
                 elif sect == '_BSS' and BC_BSS <= p and free(p, p + b.len) and not any(p - 0 <= q < p + b.len for q in nxt): b.shift = a.shift
     for k, x in enumerate(M):                               # between neighbours that agree with the table it is another value; otherwise the table is wrong
         if x.shift is None and id(x) in doubt:

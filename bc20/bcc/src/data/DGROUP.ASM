@@ -1538,6 +1538,8 @@ endif
 		public	OUTPUT_BUFFER_POS
 		public	OUTPUT_BUFFER_SEG
 		public	OUTPUT_FILE_HANDLE
+		public	INVERTED_COMPARISONS
+		public	MIRRORED_COMPARISONS
 		public	OVERLAY_DATA_SIZE
 		public	OWNER_TAG_BITMAP
 		public	PACKED_EXPR_POOL_SEG
@@ -1607,6 +1609,7 @@ endif
 		public	POOL_F_USED
 		public	POOL_HASH
 		public	POST_TO_ASSIGN_OP
+		public	POST_TO_ASSIGN_VALUES
 		public	POW10_LARGE
 		public	POW10_SMALL
 		public	PRAGMA_ARGSUSED_PENDING
@@ -7089,7 +7092,10 @@ STR_SUBSCRIPTING_2	label	byte
 		db	'Subscripting',000h
 ; @35CF
 STR_ARRAY_BOUNDS_2	label	byte
-		db	'Array bounds',000h,013h,014h
+		db	'Array bounds',000h
+; @35DC
+POST_TO_ASSIGN_VALUES	label	byte		; from operator 23h on: POST_TO_ASSIGN_OP is 23h bytes before
+		db	013h,014h
 ; @35DE
 STR_STKLEN	label	byte
 		db	'_stklen',000h
@@ -7304,8 +7310,13 @@ STR_COLON_2	label	byte
 		db	':',000h
 ; @38FA
 OUTPUT_FILE_HANDLE	label	byte
-		db	0FFh,0FFh,01Eh,000h,01Dh,000h,'"',000h,'!',000h,' ',000h,01Fh
-		db	000h,01Dh,000h,01Eh,000h,' ',000h,01Fh,000h,'"',000h,'!',000h
+		db	0FFh,0FFh
+; @38FC
+INVERTED_COMPARISONS	label	byte		; from operator 1Dh on: INVERT_COMPARE_TABLE is 3Ah bytes before
+		db	01Eh,000h,01Dh,000h,'"',000h,'!',000h,' ',000h,01Fh,000h
+; @3908
+MIRRORED_COMPARISONS	label	byte		; the same for MIRROR_COMPARE_TABLE
+		db	01Dh,000h,01Eh,000h,' ',000h,01Fh,000h,'"',000h,'!',000h
 ; @3914
 JUMP_CONDITION_INVERSE_TABLE	label	byte
 		db	001h,000h,007h,006h,009h,008h,003h,002h,005h,004h,00Bh,00Ah

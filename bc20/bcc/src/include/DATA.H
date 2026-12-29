@@ -174,7 +174,21 @@ extern char near STR_SUBSCRIPTING[];
 extern char near STR_FRIEND_3[];
 extern char near STR_VIRTUAL_3[];
 extern unsigned char near TOKEN_OPERATOR_CODE[];
+#ifdef IDE      /* tables that begin with operator 1Dh or 23h: by the name of their first entry, so that
+                   they may move. In BCC.EXE the names are places among the data before them */
+extern signed char near POST_TO_ASSIGN_VALUES[];
+extern unsigned int near INVERTED_COMPARISONS[];
+extern unsigned int near MIRRORED_COMPARISONS[];
+#define COMPARE_NEGATION_TABLE (COMPARE_NEGATE_TABLE-0x1D)
+#define POST_TO_ASSIGN_OP (POST_TO_ASSIGN_VALUES-0x23)
+#define INVERT_COMPARE_TABLE (INVERTED_COMPARISONS-0x1D)
+#define MIRROR_COMPARE_TABLE (MIRRORED_COMPARISONS-0x1D)
+#else
 extern unsigned int near COMPARE_NEGATION_TABLE[];
+extern signed char near POST_TO_ASSIGN_OP[];
+extern unsigned int INVERT_COMPARE_TABLE[];
+extern unsigned int MIRROR_COMPARE_TABLE[];
+#endif
 extern char near STR_IF_2[];
 extern char near STR_A_STANDARD_CONVERSION[];
 extern int near COMPARE_NEGATE_TABLE[];
@@ -393,7 +407,6 @@ extern unsigned int TYPECHECK_OP_FLAGS[];
 extern signed char LEVEL_ASSOCIATIVITY[];
 extern unsigned char OPERAND_KIND_MASK[];
 extern unsigned int OPERAND_KIND_MESSAGE[];
-extern signed char near POST_TO_ASSIGN_OP[];
 extern char STR_SUBSCRIPTING_2[];
 extern char near STR_STKLEN[];
 extern signed char near EXPR_OP_HAS_EFFECT[];
@@ -421,8 +434,6 @@ extern char STR_01[];
 extern char STR_DEBUG_F[];
 extern signed char EXPR_RETYPE_SHAPE[];
 extern signed char EXPR_NARROW_SHAPE[];
-extern unsigned int INVERT_COMPARE_TABLE[];
-extern unsigned int MIRROR_COMPARE_TABLE[];
 extern int OUTPUT_FILE_HANDLE;
 extern char JUMP_CONDITION_INVERSE_TABLE[];
 extern signed char KIND_SIZE_TABLE[];

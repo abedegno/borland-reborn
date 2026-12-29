@@ -412,7 +412,7 @@ static int near addFile(register char *name)
 
 /* ---- Project|Include files */
 
-/* bug (read, not run): a line without a name shows what DIRECTORY has by chance */
+/* A line without a name would show what DIRECTORY has by chance, but the list asks only for lines that have one (read, not run) */
 void listInclude(void far *list, register int line, int event)
 {
 	char text[80], directory[70], name[PATH_SIZE];
