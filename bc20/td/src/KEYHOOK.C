@@ -22,8 +22,14 @@ unsigned callersSS, callersSP;		/* the stack while the hook uses its own */
 
 /* The hook's stack. bug: every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset in the segment
    _BSS and not that in DGROUP, which is 7DD0h more. SP becomes 0D5Ah, and the bytes below that are tables of the
-   assembler (0CA6h to 0D59h, ovr091 and ovr092): they are overwritten whenever a key is recorded or played back */
+   assembler (0CA6h to 0D59h, ovr091 and ovr092): they are overwritten whenever a key is recorded or played back.
+   In a changed program it is other data. With CORRECTED defined the stack is where it should be */
 #define HOOK_STACK_SIZE	256
+#ifdef CORRECTED
+#define HOOK_STACK	DGROUP:_keyHookStack + HOOK_STACK_SIZE
+#else
+#define HOOK_STACK	_keyHookStack + HOOK_STACK_SIZE
+#endif
 char keyHookStack[HOOK_STACK_SIZE];
 
 /* dosHandler() calls this when DOS is free: reads or writes the file with the keys */
@@ -36,7 +42,7 @@ void far handleKeyFiles(void)
 		asm	mov	DGROUP:callersSP, sp
 		asm	push	ds
 		asm	pop	ss
-		asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
+		asm	mov	sp, OFFSET HOOK_STACK
 		asm	push	dx
 		asm	push	cx
 		asm	push	bx
@@ -127,7 +133,7 @@ record:
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
-	asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
+	asm	mov	sp, OFFSET HOOK_STACK
 	asm	push	cx
 	asm	push	bx
 	asm	push	es
@@ -144,7 +150,7 @@ notRecording:
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
-	asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
+	asm	mov	sp, OFFSET HOOK_STACK
 	asm	push	cx
 	asm	push	bx
 	asm	push	es
@@ -233,7 +239,7 @@ record:
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
-	asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
+	asm	mov	sp, OFFSET HOOK_STACK
 	asm	push	cx
 	asm	push	bx
 	asm	push	es
@@ -250,7 +256,7 @@ notRecording:
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
 	asm	mov	ss, dx
-	asm	mov	sp, OFFSET _keyHookStack + HOOK_STACK_SIZE
+	asm	mov	sp, OFFSET HOOK_STACK
 	asm	push	cx
 	asm	push	bx
 	asm	push	es

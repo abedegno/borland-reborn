@@ -42,5 +42,8 @@ __OvrHeapEnd		dw	0	; the paragraph after it
 __OvrDosHandle		dw	0	; the open .EXE, or 0
 __OvrLoadCount		dw	0	; overlays read
 __OvrLoadList		dw	0	; the first header of those in the buffer (OVH_CHAIN)
+; the manager starts its two chains here, as if _STUB_ were a header
+	.ERRNZ	__OvrCodeList - __OVRTRAP__ - OVH_NEXT
+	.ERRNZ	__OvrLoadList - __OVRTRAP__ - OVH_CHAIN
 _STUB_	ENDS
 	END

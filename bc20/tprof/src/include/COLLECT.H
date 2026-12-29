@@ -24,10 +24,17 @@ extern address stepAt;			/* 8148h: where the INT 3 is away for one instruction *
 extern char originalByte;		/* 711Eh: what is there instead */
 extern char stepping;			/* 711Fh: that instruction runs */
 extern long totalTime;			/* 449Bh */
-extern char callersWanted;		/* 4497h: what the user wants to be collected, besides the times */
-extern char filesWanted;		/* 4498h */
-extern char interruptsWanted;		/* 4499h */
-extern char overlaysWanted;		/* 449Ah */
+typedef struct {			/* what the user wants to be collected, besides the times. A file of areas has it as a block */
+	char callers;
+	char files;
+	char interrupts;
+	char overlays;
+} countedKinds;
+extern countedKinds wantedKinds;		/* 4497h */
+#define callersWanted	wantedKinds.callers
+#define filesWanted	wantedKinds.files
+#define interruptsWanted wantedKinds.interrupts
+#define overlaysWanted	wantedKinds.overlays
 void far clearTotalTime(void);
 void far sampleProgram(void);		/* a tick of the timer in MODE_PASSIVE */
 void far startProfiling(void);		/* sets the timer and the interrupts */

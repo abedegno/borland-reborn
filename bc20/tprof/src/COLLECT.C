@@ -68,10 +68,7 @@ static callFrame callStack[CALL_FRAMES + 1] = {
 	{ &noArea, &noArea, { 0xFFFF, 0xFFFF }, 0xFFFF }	/* nothing returns to it */
 };
 static char *freePath = 0;		/* in pathSpace */
-char callersWanted = 0;
-char filesWanted = 1;
-char interruptsWanted = 0;
-char overlaysWanted = 0;
+countedKinds wantedKinds = { 0, 1, 0, 0 };
 long totalTime = 0;
 
 /* ---- the clock */

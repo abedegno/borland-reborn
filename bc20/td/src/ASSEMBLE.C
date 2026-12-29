@@ -543,7 +543,11 @@ int far pascal servesAs(register operand *o, register unsigned char kind)
 }
 
 /* a distance of 8 bits to operand1. When it is too far away, or a size was given, gives the distance, else 0 */
+#ifdef CORRECTED
+int far emitShort(void)			/* encode386() calls it from the other overlay */
+#else
 static int near emitShort(void)
+#endif
 {
 	int distance;
 
@@ -987,7 +991,7 @@ int far pascal encode486(register int n)
 }
 
 /* bug: JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in this one,
-   behind its end (read, not run) */
+   behind its end (read, not run). With CORRECTED defined emitShort() is a far function */
 int far pascal encode386(int n)
 {
 	int old;

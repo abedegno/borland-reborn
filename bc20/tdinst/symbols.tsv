@@ -34,8 +34,7 @@ _biosModeControl	DS:26C0	provisional
 _biosSaveTable	DS:26C8	provisional
 _biostime	0000:1641	provisional
 _blockPages	DS:4678	provisional
-_blockSegment	DS:467C	provisional
-_blockStart	DS:467A	provisional
+_blockAddress	DS:467A	provisional
 _borders	DS:2318	provisional
 _bottomLeftCorner	DS:2312	provisional
 _bottomRightCorner	DS:2314	provisional
@@ -97,7 +96,7 @@ _drawWindow	11AF:1F93	provisional
 _dropMouseEvents	0E7C:0546	provisional
 _dropNumberedCalls	14B1:0351	provisional
 _dropPalettes	10AB:0240	provisional
-_earliestVectors	DS:46C6	provisional
+_debuggerVectors	DS:46C6	provisional
 _editor	DS:2AA3	provisional
 _egaPlanes	DS:45A0	provisional
 _emptyPane	DS:27B6	provisional
@@ -287,7 +286,6 @@ _outportb	0000:1D93	provisional
 _ownColours	0BF9:00F0	provisional
 _ownScreen	DS:2304	provisional
 _ownState	DS:4516	provisional
-_ownVectors	DS:4796	provisional
 _pagesFlip	DS:459D	provisional
 _pagesOff	DS:26A6	provisional
 _palettes	DS:2845	provisional

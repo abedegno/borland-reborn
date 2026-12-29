@@ -17,8 +17,7 @@ handler keyboardBefore;
 #ifdef PROFILER
 handler biosTimerHandler;
 #endif
-handler earliestVectors[VECTORS];
-handler ownVectors[VECTORS];
+handler debuggerVectors[2][VECTORS];
 handler programVectors[VECTORS];
 
 #define INT_DIVIDE	0

@@ -65,10 +65,10 @@ void far pascal getMemoryInfo(register memoryInfo *to)
 
 		changed = to->vectorChanged;
 		for (n = 0; n < VECTORS; n++)
-			/* 1 to 3 are compared with ownVectors, the table that follows earliestVectors */
+			/* 1 to 3 are compared with ownVectors, the others with earliestVectors */
 			*changed++ = (!monitorRuns && n == 0x21 ? (handler)dosHandler
 				: !monitorRuns && n == 9 ? (handler)keyboardHandler
-				: ((handler (*)[VECTORS])earliestVectors)[n >= 1 && n <= 3][n]) != programVectors[n]
+				: debuggerVectors[n >= 1 && n <= 3][n]) != programVectors[n]
 				&& FP_SEG(programVectors[n]) >= programPsp;
 	}
 }

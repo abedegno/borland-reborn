@@ -60,7 +60,7 @@ list *areasRequests;
 char menuAdds;
 char newValue;
 char newOption;
-char savedOptions[4];			/* from a file: callersWanted and the three variables behind it */
+char savedOptions[sizeof(countedKinds)];	/* wantedKinds, from a file. match: at an odd address, where the compiler puts no structure */
 
 extern menuItem sortItems[], whatItems[], areaItems[];
 menu sortMenu = { sortItems, currentSort, 0, 0, ML_LOCAL, 0 };
@@ -1025,7 +1025,7 @@ static int near pascal writeAreaPart(register int file)
 	writeRecordToFile(file, AF_BEGIN, 0, 0);
 	writeRecordToFile(file, AF_PROGRAM, strlen(name), name);
 	writeRecordToFile(file, AF_MOST_AREAS, sizeof(int), &most);
-	writeRecordToFile(file, AF_OPTIONS, sizeof(savedOptions), &callersWanted);
+	writeRecordToFile(file, AF_OPTIONS, sizeof(savedOptions), &wantedKinds);
 	writeRecordToFile(file, AF_TICKS, sizeof(int), &ticksPerSecond);
 	writeRecordToFile(file, AF_MODE, 1, &profileMode);
 	done = forEach(areasRequests, (visitor)writeChange, (void *)file);
@@ -1107,7 +1107,7 @@ static int near pascal readAreaPart(int file)
 		case AF_OPTIONS:
 			readRecordFromFile(file, used = smaller(length, sizeof(savedOptions)), savedOptions);
 			if (!withOverlays)
-				overlaysWanted = 0;	/* bug: readAreasAndSettings() sets it to savedOptions[3] at the end */
+				overlaysWanted = 0;	/* bug: readAreasAndSettings() sets it to the byte in savedOptions[] at the end */
 			break;
 		case AF_TICKS:
 			readRecordFromFile(file, used = smaller(length, sizeof(int)), &ticksPerSecond);
@@ -1166,7 +1166,7 @@ int far pascal readAreasAndSettings(register int file)
 	for (;;) {
 		if ((id = readHeader(file, &length)) == AF_BEGIN) {
 			if ((failed = readAreaPart(file)) == 0)
-				movmem(savedOptions, &callersWanted, sizeof(savedOptions));
+				movmem(savedOptions, &wantedKinds, sizeof(savedOptions));
 		} else if (id == AF_INTERRUPTS)
 			failed = readInterrupts(file);
 		else {

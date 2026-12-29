@@ -16,8 +16,9 @@ extern char monitorRuns;
 /* ---- interrupt vectors (VECTORS.C). The debugger, the program and DOS at the start each have a table of 0 to 33h */
 typedef void interrupt (far *handler)();
 #define VECTORS		52
-extern handler earliestVectors[];
-extern handler ownVectors[];
+extern handler debuggerVectors[2][VECTORS];	/* one array, because MEMINFO.C takes a vector from either table by number */
+#define earliestVectors	debuggerVectors[0]
+#define ownVectors	debuggerVectors[1]
 extern handler programVectors[];
 #ifdef PROFILER
 extern handler biosTimerHandler;	/* 866Eh: INT 8 at the start, before timerHandler() */

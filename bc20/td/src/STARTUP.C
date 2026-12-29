@@ -44,7 +44,7 @@ void far startSavedAreas(void)
 	if (emsForSavedAreas(blockPages = areaSize / PAGE + (areaSize % PAGE ? 1 : 0))) {
 		blockSegment = emsSegment;
 		blockStart = 0;
-	} else if ((*(void far **)&blockStart = farmalloc(areaSize)) == 0)
+	} else if ((*(void far **)&blockAddress = farmalloc(areaSize)) == 0)
 		fatal(noMemoryText);
 	limitOfBlock = blockStart;
 	areaInReserve = takeArea(SPARE_CELLS);

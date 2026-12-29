@@ -15,7 +15,7 @@ unsigned areaSize;
 void *keptInReserve;
 unsigned char areaInReserve;
 char memoryMessageShows, blockPages;
-unsigned blockStart, blockSegment;
+address blockAddress;
 char savesInEms;
 unsigned limitOfBlock;
 

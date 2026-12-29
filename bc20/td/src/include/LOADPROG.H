@@ -53,10 +53,10 @@ extern void far *currentDta;		/* 9D02h: where DOS writes for the program */
 typedef struct {
 	symbolTables tables;
 	debugHeader info;
-	char more[32];			/* debugExtra, with what a newer version may have behind it */
+	char more[sizeof(debugExtension)];	/* debugExtra */
 	char *program;
 } savedTable;
-typedef struct { char bytes[32]; } savedMore;
+typedef struct { char bytes[sizeof(debugExtension)]; } savedMore;
 void far putTableAway(savedTable **to, char *program);
 void far useSavedTable(savedTable *t);
 void far forgetSavedTable(savedTable *t);

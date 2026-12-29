@@ -206,14 +206,13 @@ _biosSaveTable	DS:3896	provisional
 _biostime	0000:1A9F	provisional
 _bkptText	DS:58EA	provisional
 _blankText	DS:5734	provisional
+_blockAddress	DS:8728	provisional
 _blockFiles	DS:8930	provisional
 _blockItems	DS:3F6D	provisional
 _blockMenu	DS:3F65	provisional
 _blockOfHandle	191E:00C5	provisional
 _blockPages	DS:8726	provisional
 _blocks	DS:95E0	provisional
-_blockSegment	DS:872A	provisional
-_blockStart	DS:8728	provisional
 _booleanText	DS:5B29	provisional
 _borders	DS:09E6	provisional
 _bothText	DS:57FF	provisional
@@ -492,6 +491,7 @@ _dataText	DS:58C9	provisional
 _debugDriver	DS:5DC0	provisional
 _debugExtra	DS:98FA	provisional
 _debugsWindows	0CAE:073F	provisional
+_debuggerVectors	DS:90EA	provisional
 _deepestLevel	DS:95D8	provisional
 _defaultConfiguration	DS:580D	provisional
 _delayed	DS:8711	provisional
@@ -608,7 +608,6 @@ _dwordOperands	DS:87DD	provisional
 _dwordText	DS:5AB8	provisional
 _dxText	DS:5965	provisional
 _dynamicText	DS:384F	provisional
-_earliestVectors	DS:90EA	provisional
 _earlySwitch	1864:0025	provisional
 _eaxText	DS:59BF	provisional
 _ebpText	DS:59D7	provisional
@@ -1599,7 +1598,6 @@ _OVRINITEMS	0375:0D4B	provisional
 _ownColours	0748:0134	provisional
 _ownScreen	DS:09D2	provisional
 _ownState	DS:9046	provisional
-_ownVectors	DS:91BA	provisional
 _packedByte	DS:9DA2	provisional
 _pageBuffer	DS:95E6	provisional
 _pageButtonsShown	DS:9D93	provisional

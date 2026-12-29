@@ -42,7 +42,7 @@ void far findModules(void);			/* fills globalModules */
 #define CODEVIEW_MAGIC	('N' | 'B' << 8)	/* "NB": what stands before and behind Microsoft's tables */
 #define EXE_MAGIC	('M' | 'Z' << 8)
 #define NEWEST_VERSION	0x300
-#define EXTENSION_SIZE	32			/* memory for debugExtra, which may get longer */
+#define EXTENSION_SIZE	sizeof(debugExtra)	/* a table of a newer version may have more: that is not read */
 #define MOST_SEGMENTS	512			/* in selectors[] */
 #define MOST_NAMES	0x3F80
 #define FAR_BLOCK_END	0xFF00			/* go no further with one pointer */

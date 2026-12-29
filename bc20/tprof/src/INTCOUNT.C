@@ -123,7 +123,10 @@ static void near afterInterrupt(void)
 		programRunning = 1;
 	}
 	asm	mov	bx, offset slotDepth
-	asm	add	bl, DGROUP:finishedSlot	/* BL is enough: no multiple of 256 is near */
+	asm	add	bl, DGROUP:finishedSlot	/* BL is enough: no multiple of 256 is near. SAME_256 of ../td/tools/link.py checks it */
+#ifdef CORRECTED
+	asm	adc	bh, 0
+#endif
 	asm	cmp	byte ptr cs:[bx], 0
 	asm	je	slotIsFree
 	asm	dec	byte ptr cs:[bx]
@@ -148,6 +151,7 @@ toProgram:
 	asm	iret
 	/* match: with `6 dup (0)' TASM would write a record of another kind, and the relocations would have another order */
 	asm	oldHandlerTable		dd	0, 0, 0, 0, 0, 0	/* the handlers before these, by slots */
+	asm	public	slotDepth
 	asm	slotDepth	db	0, 0, 0, 0, 0, 0	/* calls of each interrupt that the program is in */
 	asm	slotInt		db	0, 0, 0, 0, 0	/* the numbers, for the monitor */
 	asm	slotFunction	db	0, 0, 0, 0, 0, 0	/* AH of each when it was called */

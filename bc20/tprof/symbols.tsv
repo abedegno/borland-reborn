@@ -195,10 +195,9 @@ _biosSaveTable	DS:65E8	provisional
 _biostime	0000:2930	provisional
 _biosTimerHandler	DS:866E	provisional
 _blankText	DS:1779	provisional
+_blockAddress	DS:94F2	provisional
 _blockPages	DS:94F0	provisional
 _blocks	DS:8DEE	provisional
-_blockSegment	DS:94F4	provisional
-_blockStart	DS:94F2	provisional
 _borders	DS:52B2	provisional
 _bottomLeftCorner	DS:52AC	provisional
 _bottomRightCorner	DS:52AE	provisional
@@ -242,7 +241,6 @@ _callersDs	DS:83B8	provisional
 _callerStackSS	DS:83DE	provisional
 _callerState	1965:00BB	provisional
 _callersTitle	DS:1983	provisional
-_callersWanted	DS:4497	provisional
 _callersWindowSize	DS:32ED	provisional
 _callersWindowType	DS:32EF	provisional
 _callerTexts	DS:22E6	provisional
@@ -424,6 +422,7 @@ _cursorShown	DS:470E	provisional
 _cursorVisible	DS:8F90	provisional
 _cxText	DS:1A1D	provisional
 _debugExtra	DS:85C0	provisional
+_debuggerVectors	DS:8672	provisional
 _defaultCallers	DS:8462	provisional
 _defaultConfiguration	DS:1898	provisional
 _delayed	DS:9217	provisional
@@ -513,7 +512,6 @@ _dropPalettes	1716:020F	provisional
 _dsText	DS:1A35	provisional
 _dwordText	DS:1ADF	provisional
 _dxText	DS:1A20	provisional
-_earliestVectors	DS:8672	provisional
 _earlySwitch	1962:0025	provisional
 _eaxText	DS:1A77	provisional
 _ebpText	DS:1A8F	provisional
@@ -659,7 +657,6 @@ _filesPane	DS:2C04	provisional
 _filesPaneKey	06AE:029A	provisional
 _filesText	1965:009D	provisional
 _filesTitle	DS:199F	provisional
-_filesWanted	DS:4498	provisional
 _filesWin	DS:70AA	provisional
 _filesWindowSize	DS:2C42	provisional
 _filesWindowType	DS:2C44	provisional
@@ -857,7 +854,6 @@ _interrupts	DS:44BE	provisional
 _interruptShifts	DS:5F49	provisional
 _interruptsPane	DS:3022	provisional
 _interruptsTitle	DS:1994	provisional
-_interruptsWanted	DS:4499	provisional
 _interruptsWatched	09CA:12C2	provisional
 _interruptWindowSize	DS:3038	provisional
 _interruptWindowType	DS:303A	provisional
@@ -1231,7 +1227,6 @@ _overlaysListKeys	19D9:0061	provisional
 _overlaysPane	DS:2ABA	provisional
 _overlaysSetting	1965:005C	provisional
 _overlaysTitle	DS:198B	provisional
-_overlaysWanted	DS:449A	provisional
 _overlayTotalsPane	DS:2ACE	provisional
 _overlayWindowSize	DS:2AE4	provisional
 _overlayWindowType	DS:2AE6	provisional
@@ -1243,7 +1238,6 @@ _ownColours	105F:013E	provisional
 _ownScreen	DS:529E	provisional
 _ownSP	DS:8126	provisional
 _ownState	DS:92E8	provisional
-_ownVectors	DS:8742	provisional
 _packedByte	DS:9212	provisional
 _pageBuffer	DS:8DF4	provisional
 _pageButtonsShown	DS:9203	provisional
@@ -1903,6 +1897,7 @@ _wantsCancel	197E:0066	provisional
 _wantsReplace	197E:0070	provisional
 _watchedBy	09CA:1292	provisional
 _watchedLine	19E2:00C0	provisional
+_wantedKinds	DS:4497	provisional
 _watchLines	DS:5F44	provisional
 _watchUsualInterrupts	19E2:006B	provisional
 _whatIsSelected	19E2:0098	provisional

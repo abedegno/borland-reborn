@@ -1,6 +1,6 @@
 """Build TD.EXE from src/ and compare the whole file with Borland's; with --tprof TPROF.EXE, from src/ and ../tprof/src.
 
-    ../../.venv/bin/python tools/link.py [--tprof] [--objects] [-v]
+    ../../.venv/bin/python tools/link.py [--tprof] [--objects] [--corrected] [-v]
 
 1. The start-up module: the C0.ASM that tools/setup.py leaves in build/lib, with the changes in STARTUP below, assembled as there.
 2. The library: tools/setup.py's build/lib/lib/CM.LIB with the modules that tools/seg001.py found to be other ones (map/library.tsv),
@@ -13,7 +13,10 @@
 5. Every byte of the .EXE in build/program/out is compared with toolchains/BC20/IDE/TD.EXE, and what differs is listed. Exit
    status 0 when the two are identical.
 
---objects links the objects of the last run again. -v lists each byte that differs.
+6. The map is compared with LAYOUT: what the sources take for granted about the places of variables, and no compiler or linker checks.
+
+--objects links the objects of the last run again. -v lists each byte that differs. --corrected defines CORRECTED: a few bugs that do
+other harm in a program whose addresses have changed are then repaired, and the file is not Borland's.
 
 What belongs to one program only is in LINKS.
 
@@ -74,6 +77,23 @@ STARTUP = [
     ('                dw      (SERVICES-1) dup (9090h)', '_interruptCode  LABEL   WORD\r\n                dw      (SERVICES-1) dup (9090h)', 1),
     ('exitNotice      db', '                PUBLIC  _monitorRuns\r\n_monitorRuns    LABEL   BYTE\r\nexitNotice      db', 1),
 ]
+
+# What a changed program has to keep: (program or None for both, a public name, another one, how far behind the first it has to be, why).
+# All but the last two are about the settings, which TDINST and TFINST change in the .EXE and a configuration file has as blocks
+LAYOUT = [
+    (None, '_settingsMark', '_desktopCharacter', 10, 'TDINST and TFINST find the settings by the mark in front of them'),
+    (None, '_desktopCharacter', '_displayMode', 18, 'CONFIG.C reads and writes generalOptions as one block'),
+    ('td', '_displayMode', '_chosenLanguage', 14, 'CONFIG.C reads and writes switchOptions as one block'),
+    ('tprof', '_displayMode', '_collectingOff', 14, 'CONFIG.C reads and writes switchOptions as one block'),
+    ('td', '_chosenLanguage', '_recordAll', 9, 'CONFIG.C reads and writes displayOptions as one block'),
+    ('tprof', '_collectingOff', '_nameWidth', 10, 'CONFIG.C reads and writes displayOptions as one block'),
+    ('td', '_recordAll', '_unusedHistory', 2, 'CONFIG.C reads and writes historyOptions as one block'),
+    ('tprof', '_nameWidth', '_unusedHistory', 2, 'CONFIG.C reads and writes historyOptions as one block'),
+    ('td', '_names486', '_floatNames', 12, 'the end of names486[] is the 0 that floatNames[] begins with'),
+    ('tprof', '_modeTexts', '_settingTexts', 4, 'MAINCMDS.C takes the text for the third mode from settingTexts[]'),
+]
+# tables that code reaches by adding to BL alone: (program, public name, bytes)
+SAME_256 = [('tprof', 'slotDepth', 6)]
 
 STAND_INS = {
     'SEGORDER.ASM': '''; SEGORDER.ASM: a stand-in for the object that gave the classes their order
@@ -146,7 +166,7 @@ def startup(k):
     return t
 
 
-def compile_all(k):
+def compile_all(k, define=''):
     """every source to an object, the overlaid ones with the class of their code"""
     from build import build
     import dosbatch
@@ -156,6 +176,8 @@ def compile_all(k):
     def directives(src):
         target, opts = plain(src)
         s = targets.segments(src, k.program)
+        if define and src.endswith('.C'):
+            opts += ' -D' + define
         return target, opts + ' ' + OVERLAID if s and s[0][:3] == 'ovr' else opts
     cfg.directives = directives
     src = k.sources()
@@ -211,6 +233,19 @@ def link(k, objects):
     return exe
 
 
+def layout(k):
+    """compare the map with LAYOUT and SAME_256; the number of rules that are broken"""
+    text = open(os.path.join(k.out, k.name + '.MAP'), encoding='latin1').read(); bad = 0
+    at = {m[3]: (int(m[1], 16), int(m[2], 16)) for m in re.finditer(r'^ ([0-9A-F]{4}):([0-9A-F]{4})\s+(?:(?:idle|Abs|Res)\s+)?(\S+)\s*$', text, re.M)}
+    for key, a, b, n, why in LAYOUT:
+        if key in (None, k.program.key) and at[b] != (at[a][0], at[a][1] + n):
+            print('%s has to be %d bytes behind %s: %s' % (b, n, a, why)); bad += 1
+    for key, a, n in SAME_256:
+        if key == k.program.key and (at[a][1] & 0xFF) + n > 256:
+            print('the %d bytes of %s must not go over a multiple of 256 (%04X)' % (n, a, at[a][1])); bad += 1
+    return bad
+
+
 def differences(k, verbose):
     """compare the two files; the number of bytes that differ, or None when their size does"""
     want, got = (open(f, 'rb').read() for f in (k.program.exe, os.path.join(k.out, k.exe)))
@@ -258,7 +293,7 @@ def place(im, i):
 
 def main(a):
     a = list(a); k = LINKS.get(image.choose(a).key)
-    if not k or set(a) - {'--objects', '-v'}:
+    if not k or set(a) - {'--objects', '--corrected', '-v'}:
         sys.exit(__doc__)
     if not os.path.isdir(os.path.join(R, 'build', 'toolchain')) or not os.path.exists(os.path.join(R, 'build', 'lib', 'lib', 'CM.LIB')):
         setup.main()
@@ -272,7 +307,7 @@ def main(a):
     if keep:
         objects = {f: os.path.join(k.obj, f, f + '.OBJ') for f in os.listdir(k.obj)}
     else:
-        objects = compile_all(k)
+        objects = compile_all(k, 'CORRECTED' if '--corrected' in a else '')
     if 'NOCODE' in k.order:
         from build import build
         cfg = k.program.config(); cfg.build = k.obj
@@ -285,7 +320,8 @@ def main(a):
     write(os.path.join(k.build, 'C0.ASM'), startup(k))
     library(k)
     link(k, objects)
-    return int(differences(k, '-v' in a) != 0)
+    broken = layout(k)
+    return int(differences(k, '-v' in a) != 0 or broken != 0)
 
 
 if __name__ == '__main__':
