@@ -50,14 +50,14 @@
    helper (C31_* and 2883's free_size<<4), the byte shift by CL for bank_bits
    (the C form (unsigned char)(bank<<3) was tried: BCC shifts by 1 three
    times), and 2883's region walk.
-   Segment set-up is written as _DS=/_ES= assignments, as in HPALLOCH; DS goes
+   Segment set-up is written as _DS=/as in HPALLOCH; DS goes
    back to DGROUP either as _DS=FP_SEG(&SWAP_GROW_FILE_ALLOWED) (as HPALLOCH) or, where
    the original's DGROUP load is asm, as asm.
    Documented exceptions:
-   - pseudo-register reads: _AL after the bank_bits asm (21B4, 2AE9); _ES after
+   - pseudo-register reads: _AL after the bank_bits asm (21B4, 2AE9); assignments after
      2883's walk (2937).
    - register argument: __OvrPrepare (cdecl _OvrPrepare) takes the region segment in ES
-     (_ES=block.words.segment, 2B43).
+     (2B43).
    - dummy statement: the empty arm in CHANGE_HEAP_NODE_MODE at 2461.
    - ADOPT_EXTERNAL_REGIONS adds free, a long local read before its first
      assignment (29D5), to size (28E2): the original's own bug.  The asm just before it computes

@@ -28,6 +28,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 
 
@@ -49,55 +50,55 @@ unsigned int far pascal DEFINE_SEGMENT(unsigned int flag,unsigned int name,unsig
         while(group) {
             _ES=SEGDEF_POOL_SEG;
             if(COMPARE_NAME(MK_FP(STRING_POOL_SEG,ES_W(group,SEGGRP_NAME)),MK_FP(STRING_POOL_SEG,key))==0) break;
-            _ES=SEGDEF_POOL_SEG;
-            group=ES_W(group,SEGGRP_NEXT);
+            group=SEGDEF_W(group,SEGGRP_NEXT);
         }
         if(!group) {
             group=POOL_ALLOC(&SEGDEF_POOL_SEG,6);
             ++GROUP_COUNT;
-            _ES=SEGDEF_POOL_SEG;
-            ES_W(group,SEGGRP_INDEX)=GROUP_COUNT;
-            ES_W(group,SEGGRP_NAME)=key;
-            ES_W(group,SEGGRP_NEXT)=0;
+            SEGDEF_W(group,SEGGRP_INDEX)=GROUP_COUNT;
+            SEGDEF_W(group,SEGGRP_NAME)=key;
+            SEGDEF_W(group,SEGGRP_NEXT)=0;
             if(GROUP_LIST_HEAD==0) GROUP_LIST_HEAD=group;
             else {
-                _ES=SEGDEF_POOL_SEG;
-                _BX=GROUP_LIST_TAIL;
-                ES_W(_BX,SEGGRP_NEXT)=group;
+                SEGDEF_W(GROUP_LIST_TAIL,SEGGRP_NEXT)=group;
             }
             GROUP_LIST_TAIL=group;
         }
     } else group=0;
     record=SEGMENT_LIST_HEAD;
     while(record) {
-        _ES=SEGDEF_POOL_SEG;
-        if(COMPARE_NAME(MK_FP(STRING_POOL_SEG,ES_W(record,SEGDEF_NAME)),MK_FP(STRING_POOL_SEG,name))==0) {
-            _ES=SEGDEF_POOL_SEG;
-            if(ES_W(record,SEGDEF_GROUP)==group && COMPARE_NAME(MK_FP(STRING_POOL_SEG,ES_W(record,SEGDEF_CLASS_NAME)),MK_FP(STRING_POOL_SEG,other))==0) {
-                _ES=SEGDEF_POOL_SEG;
-                return ES_W(record,SEGDEF_INDEX);
+        if(COMPARE_NAME(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_NAME)),MK_FP(STRING_POOL_SEG,name))==0) {
+            if(SEGDEF_W(record,SEGDEF_GROUP)==group && COMPARE_NAME(AT_NAME(STRING_POOL_SEG,SEGDEF_W(record,SEGDEF_CLASS_NAME)),MK_FP(STRING_POOL_SEG,other))==0) {
+                return SEGDEF_W(record,SEGDEF_INDEX);
             }
         }
-        _ES=SEGDEF_POOL_SEG;
-        record=ES_W(record,SEGDEF_NEXT);
+        record=SEGDEF_W(record,SEGDEF_NEXT);
     }
-    record=POOL_ALLOC(&SEGDEF_POOL_SEG,0x1B);
-    RTL_MEMSET(MK_FP(SEGDEF_POOL_SEG,record),0,0x1B);
-    _ES=SEGDEF_POOL_SEG;
-    ES_W(record,SEGDEF_NAME)=name;
-    ES_W(record,SEGDEF_CLASS_NAME)=other;
+    record=POOL_ALLOC(&SEGDEF_POOL_SEG,SEGDEF_RECORD_SIZE);
+    RTL_MEMSET(MK_FP(SEGDEF_POOL_SEG,record),0,SEGDEF_RECORD_SIZE);
+    SEGDEF_W(record,SEGDEF_NAME)=name;
+    SEGDEF_W(record,SEGDEF_CLASS_NAME)=other;
     ++SEGMENT_COUNT;
-    ES_W(record,SEGDEF_INDEX)=SEGMENT_COUNT;
-    ES_W(record,SEGDEF_GROUP)=group;
-    *((unsigned char far *)MK_FP(_ES,record+SEGDEF_ALIGN))=flag;
-    ES_W(record,SEGDEF_PARENT_ID)=0;
+    SEGDEF_W(record,SEGDEF_INDEX)=SEGMENT_COUNT;
+    SEGDEF_W(record,SEGDEF_GROUP)=group;
+    *((unsigned char far *)MK_FP(SEGDEF_POOL_SEG,record+SEGDEF_ALIGN))=flag;
+    SEGDEF_W(record,SEGDEF_PARENT_ID)=0;
     if(SEGMENT_LIST_HEAD) {
-        _BX=SEGMENT_LIST_TAIL;
-        ES_W(_BX,SEGDEF_NEXT)=record;
+        SEGDEF_W(SEGMENT_LIST_TAIL,SEGDEF_NEXT)=record;
     } else SEGMENT_LIST_HEAD=record;
     SEGMENT_LIST_TAIL=record;
     return SEGMENT_COUNT;
 }
+
+#ifdef IDE
+/* Keeps the number of the source's last line in the record of segment 1, the code segment;
+   OBJ_WRITE_MODULE puts it in the object file. */
+unsigned int far pascal FIND_SEGMENT(unsigned int);
+void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line)
+{
+    SEGDEF_W(FIND_SEGMENT(1),SEGDEF_LAST_LINE)=line;
+}
+#endif
 
 /* ---- STAOV002 (listing ovr_1d4a_a000:0150) ---- */
 /* Adds a segment record named value4 with alignment value3 (no group, class offset 0)
@@ -142,10 +143,9 @@ long far pascal CURRENT_SEGMENT_SIZE(void)
 extern unsigned int SEGMENT_LIST_HEAD;
 
 /* Returns the record of segment id value (word 2 is SEGDEF_INDEX), or 0. */
-unsigned int far pascal FIND_SEGMENT(unsigned int value)
+unsigned int far pascal FIND_SEGMENT(unsigned int key)
 {
-    register unsigned int cursor,key;
-    key = value;
+    unsigned int cursor;
     cursor = SEGMENT_LIST_HEAD;
     while (cursor) {
         if (((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, cursor))[2] == key)
@@ -194,75 +194,54 @@ void far pascal ADD_LINENUM_ENTRY(unsigned int name, unsigned int value)
     unsigned int slot;
     unsigned int limit;
     unsigned int saved;
+    unsigned int record;
+    unsigned int next;
 
-    _DI = FIND_NODE_BY_SERIAL(name);
-    if (_DI) {
-        _SI = _DI + 14;
-        while (_SI < SEGMENT_POOL_USED) {
-            _ES = SRCFILE_POOL_SEG;
-            if (ES_W(_SI, SRCFILE_LINE_COUNT) != 0) {
-                _SI = POOL_ALLOC(&SRCFILE_POOL_SEG, 14);
-                _ES = SRCFILE_POOL_SEG;
-                ES_W(_SI, SRCFILE_NAME) = ES_W(_DI, SRCFILE_NAME);
-                ES_W(_SI, SRCFILE_SEGMENT) = CODE_SEGMENT_ID;
-                ES_W(_SI, SRCFILE_FIRST_NODE) = ES_W(_DI, SRCFILE_FIRST_NODE);
-                ES_W(_SI, SRCFILE_LINE_COUNT) = 0;
-                ES_W(_SI, SRCFILE_SERIAL) = ES_W(_DI, SRCFILE_SERIAL);
-                ES_W(_SI, SRCFILE_DEBUG_INDEX) = ES_W(_DI, SRCFILE_DEBUG_INDEX);
-                _DI = _SI;
-                break;
-            }
-            _SI += 14;
+    record = FIND_NODE_BY_SERIAL(name);
+    if (!record)
+        return;
+    next = record + 14;
+    while (next < SEGMENT_POOL_USED) {
+        if (SRCFILE_W(next, SRCFILE_LINE_COUNT) != 0) {
+            next = POOL_ALLOC(&SRCFILE_POOL_SEG, 14);
+            SRCFILE_W(next, SRCFILE_NAME) = SRCFILE_W(record, SRCFILE_NAME);
+            SRCFILE_W(next, SRCFILE_SEGMENT) = CODE_SEGMENT_ID;
+            SRCFILE_W(next, SRCFILE_FIRST_NODE) = SRCFILE_W(record, SRCFILE_FIRST_NODE);
+            SRCFILE_W(next, SRCFILE_LINE_COUNT) = 0;
+            SRCFILE_W(next, SRCFILE_SERIAL) = SRCFILE_W(record, SRCFILE_SERIAL);
+            SRCFILE_W(next, SRCFILE_DEBUG_INDEX) = SRCFILE_W(record, SRCFILE_DEBUG_INDEX);
+            record = next;
+            break;
         }
-        _BX = SELECTED_SEGDEF_ENTRY;
-        _ES = SEGDEF_POOL_SEG;
-        saved = ES_W(_BX, SEGDEF_SIZE);
-        limit = LINE_NUMBER_POOL_USED;
-        _ES = SRCFILE_POOL_SEG;
-        if (ES_W(_DI, SRCFILE_LINE_COUNT) == 0) {
-            ES_W(_DI, SRCFILE_FIRST_LINE) = limit;
-        } else {
-            _ES = SRCFILE_POOL_SEG;
-            if (ES_W(_DI, SRCFILE_FIRST_LINE) < limit) {
-                limit -= 4;
-                _ES = LINE_NUMBER_POOL_SEG;
-                _BX = limit;
-                if (ES_W(_BX, LINENUM_LINE) == value)
-                    return;
-                _ES = LINE_NUMBER_POOL_SEG;
-                _BX = limit;
-                if (ES_W(_BX, LINENUM_LINE) > value) {
-                    _ES = SRCFILE_POOL_SEG;
-                    slot = ES_W(_DI, SRCFILE_FIRST_LINE);
-                    while (slot <= limit) {
-                        _ES = LINE_NUMBER_POOL_SEG;
-                        _BX = slot;
-                        if (ES_W(_BX, LINENUM_LINE) == value)
-                            return;
-                        slot += 4;
-                    }
+        next += 14;
+    }
+    saved = SEGDEF_W(SELECTED_SEGDEF_ENTRY, SEGDEF_SIZE);
+    limit = LINE_NUMBER_POOL_USED;
+    if (SRCFILE_W(record, SRCFILE_LINE_COUNT) == 0) {
+        SRCFILE_W(record, SRCFILE_FIRST_LINE) = limit;
+    } else {
+        if (SRCFILE_W(record, SRCFILE_FIRST_LINE) < limit) {
+            limit -= 4;
+            if (LINENUM_W(limit, LINENUM_LINE) == value)
+                return;
+            if (LINENUM_W(limit, LINENUM_LINE) > value) {
+                slot = SRCFILE_W(record, SRCFILE_FIRST_LINE);
+                while (slot <= limit) {
+                    if (LINENUM_W(slot, LINENUM_LINE) == value)
+                        return;
+                    slot += 4;
                 }
             }
         }
-        slot = POOL_ALLOC(&LINE_NUMBER_POOL_SEG, 4);
-        _ES = SRCFILE_POOL_SEG;
-        ES_W(_DI, SRCFILE_LINE_COUNT)++;
-        _ES = LINE_NUMBER_POOL_SEG;
-        _BX = slot;
-        ES_W(_BX, LINENUM_LINE) = value;
-        ES_W(_BX, LINENUM_OFFSET) = saved;
-        _BX = CURRENT_CODE_FRAGMENT;
-        _ES = CODE_FRAGMENT_POOL_SEG;
-        if (ES_W(_BX, FRAG_LINE_COUNT) == 0)
-            ES_W(_BX, FRAG_FIRST_LINE) = slot;
-        _BX = CURRENT_CODE_FRAGMENT;
-        _ES = CODE_FRAGMENT_POOL_SEG;
-        ES_W(_BX, FRAG_LINE_COUNT)++;
-        _AX = ES_W(_BX, FRAG_START_OFFSET);
-        _BX = slot;
-        _ES = LINE_NUMBER_POOL_SEG;
-        ES_W(_BX, LINENUM_OFFSET) -= _AX;
     }
+    slot = POOL_ALLOC(&LINE_NUMBER_POOL_SEG, 4);
+    SRCFILE_W(record, SRCFILE_LINE_COUNT)++;
+    LINENUM_W(slot, LINENUM_LINE) = value;
+    LINENUM_W(slot, LINENUM_OFFSET) = saved;
+    if (FRAG_W(CURRENT_CODE_FRAGMENT, FRAG_LINE_COUNT) == 0)
+        FRAG_W(CURRENT_CODE_FRAGMENT, FRAG_FIRST_LINE) = slot;
+    FRAG_W(CURRENT_CODE_FRAGMENT, FRAG_LINE_COUNT)++;
+    LINENUM_W(slot, LINENUM_OFFSET) -= FRAG_W(CURRENT_CODE_FRAGMENT, FRAG_START_OFFSET);
 }
 
 /* ---- STAOV008 (listing ovr_1d4a_a000:03CD) ---- */
@@ -274,42 +253,29 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *, unsigned int);
    LEDATA records. The caller writes the bytes next. */
 void far pascal ADD_RELOCATION(unsigned int kind, unsigned int value)
 {
+    register unsigned int item,item2;
     unsigned int current;
     current = SELECTED_SEGDEF_ENTRY;
-    _BX = current;
-    _ES = SEGDEF_POOL_SEG;
-    if (ES_W(_BX, SEGDEF_FIRST_BLOCK) == 0)
-        _SI = ALLOCATE_DATA_BLOCK(current);
+    if (SEGDEF_W(current, SEGDEF_FIRST_BLOCK) == 0)
+        item = ALLOCATE_DATA_BLOCK(current);
     else {
-        _BX = current;
-        _ES = SEGDEF_POOL_SEG;
-        _SI = ES_W(_BX, SEGDEF_LAST_BLOCK);
+        item = SEGDEF_W(current, SEGDEF_LAST_BLOCK);
     }
     if (kind == 7) {
-        _ES = SEG_DATA_BLOCK_POOL_SEG;
-        if (ES_W(_SI, SEGBLK_LENGTH) > 0x3FC) {
-            _SI = ALLOCATE_DATA_BLOCK(current);
-            _SI = _SI;
+        if (SEGBLK_W(item, SEGBLK_LENGTH) > 0x3FC) {
+            item = ALLOCATE_DATA_BLOCK(current);
+            item = item;
         }
     } else {
-        _ES = SEG_DATA_BLOCK_POOL_SEG;
-        if (ES_W(_SI, SEGBLK_LENGTH) > 0x3FE)
-            _SI = ALLOCATE_DATA_BLOCK(current);
+        if (SEGBLK_W(item, SEGBLK_LENGTH) > 0x3FE)
+            item = ALLOCATE_DATA_BLOCK(current);
     }
-    _DI = POOL_ALLOC(&RELOCATION_POOL_SEG, 8);
-    _ES = RELOCATION_POOL_SEG;
-    ES_W(_DI, RELOC_KIND) = kind;
-    _ES = SEG_DATA_BLOCK_POOL_SEG;
-    _AX = ES_W(_SI, SEGBLK_LENGTH);
-    _ES = RELOCATION_POOL_SEG;
-    ES_W(_DI, RELOC_OFFSET) = _AX;
-    ES_W(_DI, RELOC_SYMBOL) = value;
-    _ES = SEG_DATA_BLOCK_POOL_SEG;
-    _AX = ES_W(_SI, SEGBLK_RELOCS);
-    _ES = RELOCATION_POOL_SEG;
-    ES_W(_DI, RELOC_NEXT) = _AX;
-    _ES = SEG_DATA_BLOCK_POOL_SEG;
-    ES_W(_SI, SEGBLK_RELOCS) = _DI;
+    item2 = POOL_ALLOC(&RELOCATION_POOL_SEG, 8);
+    RELOC_W(item2, RELOC_KIND) = kind;
+    RELOC_W(item2, RELOC_OFFSET) = SEGBLK_W(item, SEGBLK_LENGTH);
+    RELOC_W(item2, RELOC_SYMBOL) = value;
+    RELOC_W(item2, RELOC_NEXT) = SEGBLK_W(item, SEGBLK_RELOCS);
+    SEGBLK_W(item, SEGBLK_RELOCS) = item2;
 }
 
 /* ---- STAOV009 (listing ovr_1d4a_a000:047E) ---- */

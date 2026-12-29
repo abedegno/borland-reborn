@@ -127,6 +127,7 @@ static void near pascal APPEND_TAIL_TO_BRANCHES(register unsigned int node,unsig
         else if(EXPR_W(copy,EXPR_OP)==0x45)
             EXPR_W(node,EXPR_RIGHT)=copy;
     }
+    return;
 }
 
 /* ---- PARSE_INLINE_IF (listing 10A5) ---- */
@@ -178,8 +179,10 @@ static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned ch
     if(CURRENT_TOKEN==TOK_ELSE) {
         ADVANCE_TOKEN();
         IN_ERROR_RECOVERY=0;
-        else_part=CURRENT_TOKEN==TOK_IF ? PARSE_INLINE_IF(0,&else_flag,context)
-                                   : PARSE_INLINE_STATEMENT(&else_flag,context);
+        if(CURRENT_TOKEN==TOK_IF)
+            else_part=PARSE_INLINE_IF(0,&else_flag,context);
+        else
+            else_part=PARSE_INLINE_STATEMENT(&else_flag,context);
         context->returned=saved;
         any=any || else_flag && context->temps;
         list=APPEND_EXPR_CHAIN(context->temps,list);
@@ -271,8 +274,10 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct C2
         }
         REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
         if(!context->returned) {
-            result=context->by_ref ? MAKE_UNARY_NODE(0x1D,result)
-                                   : MAKE_CAST_NODE(context->type,result);
+            if(context->by_ref)
+                result=MAKE_UNARY_NODE(0x1D,result);
+            else
+                result=MAKE_CAST_NODE(context->type,result);
             *flag=1;
             context->returned=1;
         }
@@ -286,6 +291,7 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct C2
         break;
     default:   /* the original reports error 7 and, as in case 0x5A, returns result (SI) unset */
         SKIP_TO_SYNC_TOKEN(TOK_SEMICOLON);
+        break;
     }
     if(saved) {
         FREE_EXPR_TREE(result);
@@ -414,22 +420,22 @@ static unsigned int far pascal SUBSTITUTE_PARAMETER(register unsigned int node,s
     register int index;
 
     index=EXPR_REGISTER_NEED(EXPR_W(node,EXPR_LEFT),map);
-    if(index==-1)
-        return node;
-    SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)|=4;
-    convert=(EXPR_B(node,EXPR_NODE_FLAGS)&1) && index==0 && CURRENT_CLASS_TYPE &&
-            ((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x14)==0 || (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&0x20)==0);
-    entry=&map->entry[index];
-    if(entry->temp) {
-        EXPR_W(node,EXPR_LEFT)=entry->temp;
-        return node;
+    if(index!=-1) {
+        SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)|=4;
+        convert=(EXPR_B(node,EXPR_NODE_FLAGS)&1) && index==0 && CURRENT_CLASS_TYPE &&
+                ((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x14)==0 || (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&0x20)==0);
+        entry=&map->entry[index];
+        if(entry->temp)
+            EXPR_W(node,EXPR_LEFT)=entry->temp;
+        else {
+            FREE_EXPR_NODE(node);
+            node=COPY_EXPR_TREE(entry->value);
+            if(entry->by_ref && !convert)
+                EXPR_W(node,EXPR_TYPE)=entry->type;
+            if(convert)
+                node=MAKE_ADDRESS_OF(CONVERT_TO_RVALUE(node));
+        }
     }
-    FREE_EXPR_NODE(node);
-    node=COPY_EXPR_TREE(entry->value);
-    if(entry->by_ref && !convert)
-        EXPR_W(node,EXPR_TYPE)=entry->type;
-    if(convert)
-        node=MAKE_ADDRESS_OF(CONVERT_TO_RVALUE(node));
     return node;
 }
 
@@ -644,12 +650,13 @@ static void far pascal FINISH_CONSTRUCTOR_BODY(unsigned char flag,unsigned int f
             node=BUILD_THIS_ALLOCATION(CTOR_THIS_SYMBOL,CURRENT_CLASS_TYPE);
             *list=JOIN_COMMA_EXPR(MEMBER_INIT_EXPR,*list);
             *list=MAKE_CONDITIONAL_NODE(0x6B,node,*list,MAKE_INT_CONSTANT(INT_TYPE,0L));
+            MEMBER_INIT_EXPR=0;
         } else {
             *list=JOIN_COMMA_EXPR(MEMBER_INIT_EXPR,*list);
             if(flag && ASSIGNS_TO_THIS(MEMBER_INIT_EXPR))
                 *call=SAVE_THIS_ARG_IN_TEMP(*call);
+            MEMBER_INIT_EXPR=0;
         }
-        MEMBER_INIT_EXPR=0;
     }
     *list=JOIN_COMMA_EXPR(*list,BUILD_THIS_NODE(CTOR_THIS_SYMBOL));
 }
@@ -772,9 +779,9 @@ static unsigned int far pascal REPLAY_FUNCTION_BODY(register unsigned int call,
     TOKEN_TYPE.kind=0x82;
     context->returned=0;
     mark=EXPR_BANK_MARK();
-    result=SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_KIND)==3 ? EXPAND_CONSTRUCTOR_BODY(call,context)
-         : SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_KIND)==4 ? EXPAND_DESTRUCTOR_BODY(call,context)
-         : EXPAND_FUNCTION_BODY(call,context);
+    if(SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_KIND)==3) result=EXPAND_CONSTRUCTOR_BODY(call,context);
+    else if(SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_KIND)==4) result=EXPAND_DESTRUCTOR_BODY(call,context);
+    else result=EXPAND_FUNCTION_BODY(call,context);
     if(CURRENT_TOKEN==TOK_RBRACE)
         ADVANCE_TOKEN();
     SCOPE_STACK_DEPTH=saved_depth;
@@ -888,10 +895,14 @@ unsigned int far pascal EXPAND_INLINE_CALL(register unsigned int node)
         if(context.by_ref)
             context.type=TYPE_W(context.type,TYPE_TARGET);
         context.temps=0;
-        body=is_inline ? EXPAND_SPECIAL_MEMBER_BODY(node)
-             : (SCOPE_W(CURRENT_SCOPE,SCOPE_NEST_LEVEL)++,REPLAY_FUNCTION_BODY(node,&context));
+        if(is_inline) body=EXPAND_SPECIAL_MEMBER_BODY(node);
+        else {
+            SCOPE_W(CURRENT_SCOPE,SCOPE_NEST_LEVEL)++;
+            body=REPLAY_FUNCTION_BODY(node,&context);
+        }
         FREE_EXPR_TREE(node);
-        body=context.by_ref ? MAKE_UNARY_NODE(0x18,body) : MAKE_RVALUE(body);
+        if(context.by_ref) body=MAKE_UNARY_NODE(0x18,body);
+        else body=MAKE_RVALUE(body);
         node=ANALYZE_AND_DECAY(body,0);
         CURRENT_CLASS_TYPE=saved_class_type;
         BCC_TREE_SPECIAL=function;

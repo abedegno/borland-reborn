@@ -56,14 +56,13 @@ void far pascal RECORD_INLINE_BODY(register unsigned int symbol)
         SB(symbol,6)|=3;
         SB(symbol,7)=(SB(symbol,7)&7)|0x18;
         S(symbol,10)|=4;
-        if(TB(S(symbol,4),12)&4)
-            goto actual_after_symbol_join;
-        count=0;
-        for(parameter=T(S(symbol,4),9);parameter;parameter=P(parameter,0))
-            ++count;
-        eligible=count<=16;
+        if((TB(S(symbol,4),12)&4)==0) {
+            count=0;
+            for(parameter=T(S(symbol,4),9);parameter;parameter=P(parameter,0))
+                ++count;
+            eligible=count<=16;
+        }
     }
-actual_after_symbol_join:
     TOKEN_RECORD_STREAM=TOKEN_STREAM_HANDLE;
     STREAM_SEEK(TOKEN_STREAM_HANDLE,TOKEN_STREAM_POS);
     STREAM_PUT_TOKEN(TOKEN_STREAM_HANDLE,&CURRENT_TOKEN_RECORD);
@@ -79,24 +78,25 @@ actual_after_symbol_join:
             if(CURRENT_TOKEN==0) {
                 REPORT_CURRENT_TOKEN(MSG_COMPOUND_STATEMENT);
                 break;
+            } else {
+                if(CURRENT_TOKEN==TOK_LBRACE)
+                    ++nesting;
+                else if(CURRENT_TOKEN==TOK_RBRACE) {
+                    if(--nesting==0)
+                        break;
+                } else if(TYPE_FLAGS[CURRENT_TOKEN]&0x80) {
+                    if(CURRENT_TOKEN==TOK_ASM) {
+                        if(!warned) {
+                            REPORT_CURRENT_TOKEN(MSG_INLINE_ASSEMBLY_NOT_214);
+                            warned=1;
+                        }
+                        BCC_LEX_SKIP();
+                    } else
+                        REPORT_DIAGNOSTIC(MSG_FUNCTIONS_CONTAINING,NAME_TEXT_COPY(TOKEN_NAMES[CURRENT_TOKEN]),0L);
+                    eligible=0;
+                }
+                ADVANCE_TOKEN();
             }
-            if(CURRENT_TOKEN==TOK_LBRACE)
-                ++nesting;
-            else if(CURRENT_TOKEN==TOK_RBRACE) {
-                if(--nesting==0)
-                    break;
-            } else if(TYPE_FLAGS[CURRENT_TOKEN]&0x80) {
-                if(CURRENT_TOKEN==TOK_ASM) {
-                    if(!warned) {
-                        REPORT_CURRENT_TOKEN(MSG_INLINE_ASSEMBLY_NOT_214);
-                        warned=1;
-                    }
-                    BCC_LEX_SKIP();
-                } else
-                    REPORT_DIAGNOSTIC(MSG_FUNCTIONS_CONTAINING,NAME_TEXT_COPY(TOKEN_NAMES[CURRENT_TOKEN]),0L);
-                eligible=0;
-            }
-            ADVANCE_TOKEN();
         }
     }
     if(symbol && !eligible)

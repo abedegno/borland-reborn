@@ -58,14 +58,15 @@ static void far pascal LOWER_OP48_TO_TEMP_SYMBOL(unsigned int expression)
             arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),arguments);
             EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
             arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,(long)(int)EXPR_W(expression,EXPR_RIGHT)),arguments);
+            EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
         } else {
             if(TYPE_B(type,TYPE_FUNC_FLAGS)&0x40) {
                 arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),arguments);
                 EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
             }
             arguments=MAKE_LIST_NODE(BUILD_SYMBOL_EXPR(symbol),arguments);
+            EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
         }
-        EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,(long)SYM_W(symbol,SYM_VIRTUAL_INDEX)),arguments);
         EXPR_B(arguments,EXPR_NODE_FLAGS)|=1;
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,(long)(int)EXPR_W(expression,EXPR_LEFT)),arguments);
@@ -78,6 +79,7 @@ static void far pascal LOWER_OP48_TO_TEMP_SYMBOL(unsigned int expression)
     EXPR_W(expression,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
     AT_W(INIT_RECORD_POOL_SEG,record+4)=PACK_EXPR_TREE(arguments);
     C0MARK(1);
+    return;
 }
 /* MAKE_STEP_CONSTANT: the amount ++ and -- add for a value of type: 1.0 for floating
    types, the size of the target for pointers (as long for huge pointers), 1 otherwise. */
@@ -134,6 +136,8 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
         case 7:
             EXPR_W(result,EXPR_OP)=4;
             EXPR_W(result,EXPR_RIGHT)=GET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(EXPR_W(expression,EXPR_LEFT)));
+            break;
+        default:
             break;
         }
         EXPR_W(result,EXPR_LEFT)=PREPARE_SYMBOL(EXPR_W(expression,EXPR_LEFT));

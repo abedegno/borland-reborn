@@ -65,11 +65,10 @@ unsigned int far pascal NEW_ARRAY_TYPE(long extent,unsigned int type,unsigned in
     }
     node=POOL_ALLOC_REUSE(&TYPE_POOL,10);
     RTL_MEMSET(MK_FP(TYPE_POOL,node),0,10);
-    _ES=TYPE_POOL;
-    ES_B(node,TYPE_KIND)=0x11;
-    ES_W(node,TYPE_TARGET)=child;
-    ES_L(node,TYPE_C_SIZE)=extent;
-    ES_B(node,TYPE_C_BYTE9)=(unsigned char)flag;
+    TYPE_B(node,TYPE_KIND)=0x11;
+    TYPE_W(node,TYPE_TARGET)=child;
+    TYPE_L(node,TYPE_C_SIZE)=extent;
+    TYPE_B(node,TYPE_C_BYTE9)=(unsigned char)flag;
     return node;
 }
 
@@ -240,12 +239,10 @@ int far pascal TYPE_RECORDS_COMPATIBLE(register unsigned int left,register unsig
       promotion-safe parameters make it compatible (the mirror case follows) */
    if(a&8) {
     if((a&~8)!=(b&~8)) return 0;
-    if((b&8) || PARAMS_UNCHANGED_BY_PROMOTE(right)) goto parameters_done;
-    return 0;
+    if((b&8)==0 && !PARAMS_UNCHANGED_BY_PROMOTE(right)) return 0;
    } else if(b&8) {
     if((b&~8)!=(a&~8)) return 0;
-    if((a&8) || PARAMS_UNCHANGED_BY_PROMOTE(left)) goto parameters_done;
-    return 0;
+    if((a&8)==0 && !PARAMS_UNCHANGED_BY_PROMOTE(left)) return 0;
    } else {
     if(a!=b) return 0;
     /* both prototyped: compare parameters in step (mode 3 is passed on, others become 0) */
@@ -255,17 +252,17 @@ int far pascal TYPE_RECORDS_COMPATIBLE(register unsigned int left,register unsig
      if(!TYPE_RECORDS_COMPATIBLE(CPARM_W(p,CPARM_TYPE),CPARM_W(q,CPARM_TYPE),(signed char)nested)) return 0;
     if(p!=q) return 0;
    }
-parameters_done:
-   _AX=_AX;
-   goto children;
+   left=TYPE_W(left,TYPE_C_SIZE);
+   right=TYPE_W(right,TYPE_C_SIZE);
+   break;
   /* near pointer: based pointers must have the same base name, then fall through */
   case 13:
    if(!TYPE_W(left,TYPE_C_PARAMS)) {
     if(TYPE_W(right,TYPE_C_PARAMS)) return 0;
    } else {
-    if(!TYPE_W(right,TYPE_C_PARAMS)) return 0;
-    _ES=TYPE_POOL;
-    if(COMPARE_NAME(MK_FP(POOL_HASH,ES_W(left,TYPE_C_PARAMS)),MK_FP(POOL_HASH,ES_W(right,TYPE_C_PARAMS)))) return 0;
+    if(!TYPE_W(right,TYPE_C_PARAMS))
+        return 0;
+    else if(COMPARE_NAME(AT_NAME(POOL_HASH,TYPE_W(left,TYPE_C_PARAMS)),AT_NAME(POOL_HASH,TYPE_W(right,TYPE_C_PARAMS)))) return 0;
    }
   case 14:case 15:case 16:
    if(TYPE_SC(left,TYPE_C_FUNC_FLAGS)!=TYPE_SC(right,TYPE_C_FUNC_FLAGS)) return 0;
@@ -324,7 +321,6 @@ long far pascal BCC_INTEGER_COERCE(long value, unsigned char mode)   /* truncate
         break;
     case 6:
         value &= MASK_C;
-        break;
     }
     return value;
 }
@@ -488,7 +484,8 @@ int far pascal GET_TYPE_FLAGS(unsigned int node)
 /* ---- STOVR117 (listing ovr_1d22_9b84:C298) ---- */
 int far pascal IS_BASED_POINTER(register unsigned int node)
 {
-    return *(unsigned char far *)MK_FP(TYPE_POOL,node)==0x0D && *(unsigned int far *)MK_FP(TYPE_POOL,node+TYPE_C_PARAMS)!=0;
+    if(TYPE_B(node,TYPE_KIND)==0x0D && TYPE_W(node,TYPE_C_PARAMS)!=0) return 1;
+    else return 0;
 }
 /* GET_TYPE_QUALIFIERS: returns the pointer qualifier byte (+7, const and volatile bits) of node. */
 /* ---- STOVR118 (listing ovr_1d22_9b84:C2BC) ---- */

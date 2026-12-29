@@ -34,7 +34,8 @@ unsigned int far pascal CODE_OP_FOR_NODE(unsigned int value)
     index=((unsigned int far *)MK_FP(EXPR_POOL_SEG,node))[1];
     if((int)kind<=7 || kind==0x31)
         return OPERAND_BASE_BY_KIND[kind]+LEAF_OPCODE_KIND_OFFSET[index];
-    return OPERAND_BASE_BY_KIND[kind]+OPER_OPCODE_KIND_OFFSET[index];
+    else
+        return OPERAND_BASE_BY_KIND[kind]+OPER_OPCODE_KIND_OFFSET[index];
 }
 
 /* ---- REFINE_KIND_10_OPERAND (listing ovr_1dd0_b1e7:1EB3) ---- */
@@ -45,38 +46,29 @@ extern unsigned int VARIABLE_TABLE_SEG;
    is already in SI or DI (a register variable leaf 16 or a register op 8; probably the
    index-register class), 32 when it is a variable leaf 13 of an auto (5) or parameter (6),
    otherwise 14. */
-static unsigned int far pascal REFINE_KIND_10_OPERAND(unsigned int kind,unsigned int value)
+static unsigned int far pascal REFINE_KIND_10_OPERAND(register unsigned int kind,unsigned int value)
 {
-    _DI=kind;_CX=value;
-    if(_DI!=10) return _DI;
-    if(_CX==0) goto fallback;
-    _SI=_CX<<2;
-    _ES=CODE_OP_POOL_SEG;
-    if(ES_B(_SI,COP_OPCODE)==16) {
-        _ES=CODE_OPERAND_POOL_SEG;_BX=ES_W(_SI,OPND_VARIABLE);_ES=VARIABLE_TABLE_SEG;
-        if(ES_B(_BX,VAR_FLAGS)&2) {
-            _ES=CODE_OPERAND_POOL_SEG;_BX=ES_W(_SI,OPND_VARIABLE);_ES=VARIABLE_TABLE_SEG;
-            _AL=ES_B(_BX,VAR_REGISTER);_DL=_AL;
+    register unsigned int op;
+    if(kind!=10) return kind;
+    if(value==0) return 14;
+    op=value<<2;
+    if(COP_B(op,COP_OPCODE)==16) {
+        if(VAR_B(OPND_W(op,OPND_VARIABLE),VAR_FLAGS)&2) {
+            _AL=VAR_B(OPND_W(op,OPND_VARIABLE),VAR_REGISTER);_DL=_AL;
             if(_DL==8 || _DL==9) return 13;
             /* Retain the separate fallback edge without emitted instructions. */
             _DL=_DL;
-            goto fallback;
+            return 14;
         }
     }
-    _ES=CODE_OP_POOL_SEG;
-    if(ES_B(_SI,COP_OPCODE)==8) {
-        _ES=CODE_OPERAND_POOL_SEG;_AL=ES_B(_SI,OPND_REGISTER);_DL=_AL;
+    if(COP_B(op,COP_OPCODE)==8) {
+        _AL=OPND_B(op,OPND_REGISTER);_DL=_AL;
         if(_DL==8 || _DL==9) return 13;
     }
-    _ES=CODE_OP_POOL_SEG;
-    if(ES_B(_SI,COP_OPCODE)==13) {
-        _ES=CODE_OPERAND_POOL_SEG;_BX=ES_W(_SI,OPND_VARIABLE);_ES=VARIABLE_TABLE_SEG;
-        if(ES_B(_BX,VAR_SYMBOL_KIND)==5) goto thirtytwo;
-        _ES=CODE_OPERAND_POOL_SEG;_BX=ES_W(_SI,OPND_VARIABLE);_ES=VARIABLE_TABLE_SEG;
-        if(ES_B(_BX,VAR_SYMBOL_KIND)==6) {
-thirtytwo:
+    if(COP_B(op,COP_OPCODE)==13) {
+        if(VAR_B(OPND_W(op,OPND_VARIABLE),VAR_SYMBOL_KIND)==5 ||
+           VAR_B(OPND_W(op,OPND_VARIABLE),VAR_SYMBOL_KIND)==6)
             return 32;
-        }
     }
 fallback:
     return 14;

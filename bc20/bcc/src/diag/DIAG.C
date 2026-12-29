@@ -54,6 +54,9 @@ static void near pascal APPEND_NAME_TEXT(char far *text,struct C25Buffer far *bu
    dropped while SUPPRESS_WARNINGS_DEPTH is nonzero. In C++ (CPP_MODE) the
    function name is spelled with its class and parameters (FORMAT_SYMBOL); not while
    STARTUP_BODY_ACTIVE is set. */
+#ifdef IDE
+extern unsigned int LOGICAL_COLUMN;
+#endif
 void far pascal REPORT_DIAGNOSTIC_AT(register int code,long first,long second,
                        unsigned int line,unsigned int column)
 {
@@ -65,6 +68,9 @@ void far pascal REPORT_DIAGNOSTIC_AT(register int code,long first,long second,
         NO_ERRORS_YET=0;
     if(!IN_ERROR_RECOVERY || code<10) {
         LOGICAL_LINE=line;
+#ifdef IDE
+        LOGICAL_COLUMN=column;      /* the IDE puts the cursor on the error */
+#endif
         if(BCC_TREE_SPECIAL && !STARTUP_BODY_ACTIVE)
             FUNCTION_NAME_TEXT=CPP_MODE?FORMAT_SYMBOL(BCC_TREE_SPECIAL):SYMBOL_NAME_TEXT(BCC_TREE_SPECIAL);
         else

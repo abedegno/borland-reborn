@@ -31,6 +31,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* ---- CHECK_CPP_ASSIGNMENT (listing 6DE0) ---- */
 extern unsigned int EXPR_POOL_SEG;
@@ -77,7 +78,7 @@ unsigned int far pascal CHECK_CPP_ASSIGNMENT(unsigned int node)
         tmp=CONVERT_DERIVED_TO_BASE(tmp,rtype,0,type,0,0);
         EXPR_W(node,EXPR_RIGHT)=MAKE_DEREFERENCE(ANALYZE_EXPRESSION(tmp,0,0));
     }
-    if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&7) && (EXPR_FLAGS[TYPE_W(rtype,TYPE_KIND)]&0x40)) {
+    if(COMPILING && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&7) && (EXPR_FLAGS[TYPE_W(rtype,TYPE_KIND)]&0x40)) {
         EXPR_W(node,EXPR_RIGHT)=APPLY_CONVERSION_FUNCTION(EXPR_W(node,EXPR_RIGHT),7,type);
         rtype=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
     }
@@ -183,19 +184,21 @@ unsigned int far pascal CHECK_CPP_INITIALIZATION(unsigned int node)
     rtype=EXPR_W(right,EXPR_TYPE);
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_ENUM && !TYPES_COMPATIBLE(type,rtype,1))
         REPORT_DIAGNOSTIC_AT(MSG_INITIALIZING,FORMAT_TYPE(type),FORMAT_TYPE(rtype),EXPR_W(node,EXPR_SRC_LINE),0);
-    item=FIND_USER_CONVERSION(type,rtype,1,EXPR_W(node,EXPR_SRC_LINE),EXPR_W(node,EXPR_SRC_WORD3));
-    if(item && SYM_W(item,SYM_FUNC_KIND)==3 &&
-       ((EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_OP)!=0x36 && (!FIND_COPY_CTOR(type,0) || IS_LVALUE(EXPR_W(node,EXPR_RIGHT)) || IS_NAMED_OBJECT_EXPR(EXPR_W(node,EXPR_RIGHT)))) ||
-        (TYPES_COMPATIBLE(type,rtype,2)==0 && IS_BASE_CLASS(type,rtype,1)==0)) &&
-       TRY_BINARY_OPERATOR_CALL(&node,0,0))
-        return node;
-    if(IS_BASE_CLASS(type,rtype,1)) {
-        temp=MAKE_ADDRESS_OF(EXPR_W(node,EXPR_RIGHT));
-        temp=CONVERT_DERIVED_TO_BASE(temp,rtype,0,type,0,0);
-        EXPR_W(node,EXPR_RIGHT)=MAKE_DEREFERENCE(ANALYZE_EXPRESSION(temp,0,0));
+    if(COMPILING) {
+        item=FIND_USER_CONVERSION(type,rtype,1,EXPR_W(node,EXPR_SRC_LINE),EXPR_W(node,EXPR_SRC_WORD3));
+        if(item && SYM_W(item,SYM_FUNC_KIND)==3 &&
+           ((EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_OP)!=0x36 && (!FIND_COPY_CTOR(type,0) || IS_LVALUE(EXPR_W(node,EXPR_RIGHT)) || IS_NAMED_OBJECT_EXPR(EXPR_W(node,EXPR_RIGHT)))) ||
+            (TYPES_COMPATIBLE(type,rtype,2)==0 && IS_BASE_CLASS(type,rtype,1)==0)) &&
+           TRY_BINARY_OPERATOR_CALL(&node,0,0))
+            return node;
+        if(IS_BASE_CLASS(type,rtype,1)) {
+            temp=MAKE_ADDRESS_OF(EXPR_W(node,EXPR_RIGHT));
+            temp=CONVERT_DERIVED_TO_BASE(temp,rtype,0,type,0,0);
+            EXPR_W(node,EXPR_RIGHT)=MAKE_DEREFERENCE(ANALYZE_EXPRESSION(temp,0,0));
+        }
     }
     EXPR_W(node,EXPR_OP)=EOP_ASSIGN;
-    if((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&7) && (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x40)) {
+    if(COMPILING && (EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&7) && (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x40)) {
         EXPR_W(node,EXPR_RIGHT)=APPLY_CONVERSION_FUNCTION(EXPR_W(node,EXPR_RIGHT),7,type);
         rtype=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
     }
@@ -267,15 +270,16 @@ unsigned int far pascal CHECK_CPP_RETURN_VALUE(unsigned int node,unsigned int sc
                 if(ELIDE_COPY_ASSIGN(&node)) {
                     node=JOIN_COMMA_EXPR(node,BUILD_TEMP_DESTRUCTORS(SCOPE_WORD(0x10),scope));
                     return ANALYZE_EXPRESSION(node,0,0);
-                }
-                item=FIND_USER_CONVERSION(type,rtype,1,EXPR_W(node,EXPR_SRC_LINE),EXPR_W(node,EXPR_SRC_WORD3));
-                if(item && SYM_W(item,SYM_FUNC_KIND)!=3)
-                    right=CONVERT_EXPR_TO_TYPE(type,right,EXPR_W(node,EXPR_LEFT));
-                else if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) && (TYPE_B(type,TYPE_ATTRS)&4)) {
-                    temp=BUILD_CONSTRUCTOR_CALL(EXPR_W(node,EXPR_LEFT),type,MAKE_LIST_NODE(right,0));
-                    FREE_EXPR_NODE(node);
-                    temp=JOIN_COMMA_EXPR(temp,BUILD_TEMP_DESTRUCTORS(SCOPE_WORD(0x10),scope));
-                    return ANALYZE_EXPRESSION(temp,0,0);
+                } else {
+                    item=FIND_USER_CONVERSION(type,rtype,1,EXPR_W(node,EXPR_SRC_LINE),EXPR_W(node,EXPR_SRC_WORD3));
+                    if(item && SYM_W(item,SYM_FUNC_KIND)!=3)
+                        right=CONVERT_EXPR_TO_TYPE(type,right,EXPR_W(node,EXPR_LEFT));
+                    else if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) && (TYPE_B(type,TYPE_ATTRS)&4)) {
+                        temp=BUILD_CONSTRUCTOR_CALL(EXPR_W(node,EXPR_LEFT),type,MAKE_LIST_NODE(right,0));
+                        FREE_EXPR_NODE(node);
+                        temp=JOIN_COMMA_EXPR(temp,BUILD_TEMP_DESTRUCTORS(SCOPE_WORD(0x10),scope));
+                        return ANALYZE_EXPRESSION(temp,0,0);
+                    }
                 }
             }
         }
@@ -390,13 +394,15 @@ unsigned int far pascal ANALYZE_MEMBER_SELECT(register unsigned int node,unsigne
         member=EXPR_W(right,EXPR_LEFT);
     } else {
         if(EXPR_W(right,EXPR_NAME_KIND)==2) return RESOLVE_CONVERSION_MEMBER(node);
-        qualifier=EXPR_W(right,EXPR_RIGHT);
-        scope=qualifier==0 ? ltype : qualifier;
-        FIND_MEMBER_IN_BASES(EXPR_W(right,EXPR_LEFT),scope,&bad,&member,&access);
-        if(bad)
-            return REPORT_EXPR_ERROR(MSG_FIELD_AMBIGUOUS,(long)FORMAT_MEMBER_NAME(EXPR_W(right,EXPR_LEFT),EXPR_W(right,EXPR_NAME_KIND),0,scope),CLASS_NAME_OF_TYPE(bad),right);
-        if(!member)
-            return REPORT_EXPR_ERROR(MSG_NOT_MEMBER,(long)FORMAT_MEMBER_NAME(EXPR_W(right,EXPR_LEFT),EXPR_W(right,EXPR_NAME_KIND),0,scope),CLASS_NAME_OF_TYPE(scope),right);
+        else {
+            qualifier=EXPR_W(right,EXPR_RIGHT);
+            scope=qualifier==0 ? ltype : qualifier;
+            FIND_MEMBER_IN_BASES(EXPR_W(right,EXPR_LEFT),scope,&bad,&member,&access);
+            if(bad)
+                return REPORT_EXPR_ERROR(MSG_FIELD_AMBIGUOUS,(long)FORMAT_MEMBER_NAME(EXPR_W(right,EXPR_LEFT),EXPR_W(right,EXPR_NAME_KIND),0,scope),CLASS_NAME_OF_TYPE(bad),right);
+            if(!member)
+                return REPORT_EXPR_ERROR(MSG_NOT_MEMBER,(long)FORMAT_MEMBER_NAME(EXPR_W(right,EXPR_LEFT),EXPR_W(right,EXPR_NAME_KIND),0,scope),CLASS_NAME_OF_TYPE(scope),right);
+        }
     }
     if(qualifier && !IS_BASE_CLASS(qualifier,ltype,0))
         return REPORT_EXPR_ERROR(MSG_NOT_BASE_CLASS,CLASS_NAME_OF_TYPE(qualifier),CLASS_NAME_OF_TYPE(ltype),node);
@@ -484,6 +490,10 @@ unsigned int far pascal ANALYZE_DOT_STAR(register unsigned int node)
         node=ANALYZE_EXPRESSION(MAKE_CAST_NODE(MAKE_POINTER_TYPE(target,0,0),node),0,0);
         node=MAKE_DEREFERENCE(node);
     }
+#ifdef IDE
+    else if(!COMPILING)     /* the debugger's Evaluate: a pointer to a member function */
+        node=FIND_MEMBER_POINTER_FUNCTION(node);
+#endif
     return node;
 }
 
@@ -642,7 +652,7 @@ unsigned int far pascal ANALYZE_NEW_EXPRESSION(unsigned int node)
         }
     }
     if(!size) return REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,node);
-    if(TYPE_B(type,TYPE_ATTRS)&4) {
+    else if(TYPE_B(type,TYPE_ATTRS)&4) {
         if(array) {
             ctor=FIND_DEFAULT_CTOR(type,1);
             if(init) return REPORT_EXPR_ERROR_PLAIN(MSG_NO_CONSTRUCTOR,node);

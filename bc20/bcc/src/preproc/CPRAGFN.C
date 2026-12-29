@@ -26,6 +26,7 @@ extern unsigned int far pascal PARSE_CONSTANT_EXPR(unsigned int);
 void far pascal PARSE_PP_IF_EXPRESSION(void)
 {
     PARSE_CONSTANT_EXPR(5);
+    return;
 }
 
 /* ---- STOVR2 (listing ovr_1cff_95a9:5A9E) ---- */
@@ -50,7 +51,6 @@ unsigned int far pascal FIND_NAMED_FUNCTION(unsigned int required)
     }
     if(TYPE_B(CSYM_W(node,CSYM_TYPE),TYPE_KIND)==18) {
         if(required!=0 || TYPE_W(CSYM_W(node,CSYM_TYPE),TYPE_C_PARAMS)!=0) return node;
-    } else _AX=0;
-    /* The original guard-only path retains the full node result in AX. */
-    return _AX;
+    } else return 0;
+    /* The original also ends without a return on this path, with node still in AX. */
 }

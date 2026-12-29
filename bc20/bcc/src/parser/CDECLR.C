@@ -186,11 +186,14 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
             DECLARATOR_NAME_LINE=TOKEN_LINE;
             DECLARATOR_NAME_FILE=TOKEN_FILE_NODE;
             NEXT();
-        } else if(level>0) {
-            REPORT_AND_SKIP(MSG_NEED_IDENTIFIER,0L);
-            return 0;
+            node=NEW_DECLARATOR_NODE(0,0L,0,0,0,local);
+        } else {
+            if(level>0) {
+                REPORT_AND_SKIP(MSG_NEED_IDENTIFIER,0L);
+                return 0;
+            } else
+                node=NEW_DECLARATOR_NODE(0,0L,0,0,0,local);
         }
-        node=NEW_DECLARATOR_NODE(0,0L,0,0,0,local);
     }
     LOGICAL_LINE=CURRENT_LINE;
     if(TOKEN_TYPE!=1 && TOKEN_TYPE!=3 && local.second!=0 && local.second!=8 && local.second!=10 && local.second!=9)
@@ -263,9 +266,12 @@ unsigned int far pascal PARSE_PARAMETER_LIST(unsigned int input)
     register unsigned int list;
     register unsigned int type;
     saved=C_DECL_SYMBOL_FLAGS;
-    if(TOKEN_TYPE==2) goto empty;
+    if(TOKEN_TYPE==2)  {
+    PARAM_LIST_KIND=2;
+    return 0;
+    }
     if(TOKEN_STARTS_TYPE(TOKEN_TYPE)) {
-        if(LANGUAGE_MODE==1) {oldscope=C_DECL_SCOPE;newscope=CREATE_SCOPE(C_DECL_SCOPE);C_DECL_SCOPE=newscope;}
+        if(LANGUAGE_MODE==1) {oldscope=C_DECL_SCOPE;C_DECL_SCOPE=newscope=CREATE_SCOPE(C_DECL_SCOPE);}
         list=0;
         for(;;) {
             type=BCC_STMT_BUILD();
@@ -285,31 +291,32 @@ unsigned int far pascal PARSE_PARAMETER_LIST(unsigned int input)
             if(TOKEN_TYPE!=8) {PARAM_LIST_KIND=1;break;}
             NEXT();
             if(TOKEN_TYPE==9) {NEXT();PARAM_LIST_KIND=3;break;}
-            if(TOKEN_STARTS_TYPE(TOKEN_TYPE)) continue;
-            REPORT_AND_SKIP(TOKEN_TYPE==2?MSG_DECLARATION_WAS:MSG_EXPECTED_233,0L);
-            RESTORE_SCOPE();PARAM_LIST_KIND=0;return 0;
+            if(!TOKEN_STARTS_TYPE(TOKEN_TYPE)) {
+                REPORT_AND_SKIP(TOKEN_TYPE==2?MSG_DECLARATION_WAS:MSG_EXPECTED_233,0L);
+                RESTORE_SCOPE();PARAM_LIST_KIND=0;return 0;
+            }
         }
         RESTORE_SCOPE();
         if(TOKEN_TYPE!=2) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);PARAM_LIST_KIND=0;return 0;}
         if(list && TYPE_B(CPARM_W(list,CPARM_TYPE),TYPE_KIND)==12 && CPARM_W(list,CPARM_NEXT)==0 && CPARM_W(list,CPARM_NAME)==0) list=0;
         return list;
+    } else {
+        if(!input) {REPORT_AND_SKIP(MSG_PARAMETER_NAMES_ARE,0L);PARAM_LIST_KIND=0;return 0;}
+        newscope=C_DECL_SCOPE;
+        BCC_STMT_FUNCTION_NEAR();
+        list=0;
+        for(;;) {
+            if(TOKEN_TYPE!=0x31) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
+            list=BCC_STMT_ADD_FIELD(list,(unsigned int)TOKEN_CONST_VALUE,0,0);
+            NEXT();
+            if(TOKEN_TYPE==2) break;
+            if(TOKEN_TYPE!=8) {REPORT_AND_SKIP(MSG_EXPECTED_202,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
+            NEXT();
+        }
+        C_OLD_STYLE_PARAM_LIST=list;
+        PARAM_LIST_KIND=2;
+        return 0;
     }
-    if(!input) {REPORT_AND_SKIP(MSG_PARAMETER_NAMES_ARE,0L);PARAM_LIST_KIND=0;return 0;}
-    newscope=C_DECL_SCOPE;
-    BCC_STMT_FUNCTION_NEAR();
-    list=0;
-    for(;;) {
-        if(TOKEN_TYPE!=0x31) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
-        list=BCC_STMT_ADD_FIELD(list,(unsigned int)TOKEN_CONST_VALUE,0,0);
-        NEXT();
-        if(TOKEN_TYPE==2) break;
-        if(TOKEN_TYPE!=8) {REPORT_AND_SKIP(MSG_EXPECTED_202,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
-        NEXT();
-    }
-    C_OLD_STYLE_PARAM_LIST=list;
-empty:
-    PARAM_LIST_KIND=2;
-    return 0;
 }
 #undef NEXT
 #undef RESTORE_SCOPE

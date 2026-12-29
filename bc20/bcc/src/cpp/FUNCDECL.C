@@ -53,14 +53,15 @@ void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
     unsigned int member;
     if(!type) return;
     if(AT_W(TYPE_POOL,type)==0x14) {
-        if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+5)+6)+2)!=0) return;
-        if(op!=0x35) REPORT_CURRENT_TOKEN(MSG_GLOBAL_ANONYMOUS_UNION);
-        member=AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+5)+2);
-        converted=CREATE_TEMP_SYMBOL(type,0);
-        while(member) {
-            if((AT_B(MEMBER_SEGMENT,member+4)&3)==0) DECLARE_MEMBER_ALIAS(member,converted);
-            else REPORT_NAME_DIAGNOSTIC(MSG_CANNOT_DECLARED,AT_W(MEMBER_SEGMENT,member+2));
-            member=AT_W(MEMBER_SEGMENT,member);
+        if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+5)+6)+2)==0) {
+            if(op!=0x35) REPORT_CURRENT_TOKEN(MSG_GLOBAL_ANONYMOUS_UNION);
+            member=AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+5)+2);
+            converted=CREATE_TEMP_SYMBOL(type,0);
+            while(member) {
+                if((AT_B(MEMBER_SEGMENT,member+4)&3)==0) DECLARE_MEMBER_ALIAS(member,converted);
+                else REPORT_NAME_DIAGNOSTIC(MSG_CANNOT_DECLARED,AT_W(MEMBER_SEGMENT,member+2));
+                member=AT_W(MEMBER_SEGMENT,member);
+            }
         }
     } else if(AT_W(TYPE_POOL,type)==0x13) {
         if(AT_W(SYMBOL_POOL_SEG,AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,type+5)+6)+2)==0) {
@@ -147,38 +148,33 @@ extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
    parameters, _SI the new ones. */
 void far pascal BCC_TYPE_LINK(unsigned int left,unsigned int right)
 {
+    register unsigned int formal,formal2;
     unsigned int seen;
     seen=0;
-    _BX=right;_ES=TYPE_POOL;_DI=ES_W(_BX,TYPE_PARAMS);
-    _BX=left;_SI=ES_W(_BX,TYPE_PARAMS);
-    while(_DI) {
-        _ES=FORMAL_POOL_SEG;
-        if(ES_W(_DI,FORMAL_DEFAULT_ARG)!=0 && ES_W(_SI,FORMAL_DEFAULT_ARG)!=0) {
+    formal2=TYPE_W(right,TYPE_PARAMS);
+    formal=TYPE_W(left,TYPE_PARAMS);
+    while(formal2) {
+        if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)!=0 && FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0) {
             _AX=0xA1;
 raise:
             REPORT_CURRENT_TOKEN(_AX);
         }
         else {
             if(seen!=0) {
-                _ES=FORMAL_POOL_SEG;
-                if(ES_W(_DI,FORMAL_DEFAULT_ARG)==0 && ES_W(_SI,FORMAL_DEFAULT_ARG)==0) {_AX=0x7A;goto raise;}
+                if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)==0 && FORMAL_W(formal,FORMAL_DEFAULT_ARG)==0) {_AX=0x7A;goto raise;}
             }
-            _ES=FORMAL_POOL_SEG;
-            if(ES_W(_DI,FORMAL_DEFAULT_ARG)!=0 || ES_W(_SI,FORMAL_DEFAULT_ARG)!=0) {
-                _ES=FORMAL_POOL_SEG;
-                if(ES_W(_SI,FORMAL_DEFAULT_ARG)!=0) ++seen;
-                _ES=FORMAL_POOL_SEG;
-                if(ES_W(_DI,FORMAL_DEFAULT_ARG)==0) _AX=ES_W(_SI,FORMAL_DEFAULT_ARG);
-                else {_ES=FORMAL_POOL_SEG;_AX=ES_W(_DI,FORMAL_DEFAULT_ARG);}
-                _ES=FORMAL_POOL_SEG;ES_W(_SI,FORMAL_DEFAULT_ARG)=_AX;
+            if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)!=0 || FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0) {
+                if(FORMAL_W(formal,FORMAL_DEFAULT_ARG)!=0) ++seen;
+                if(FORMAL_W(formal2,FORMAL_DEFAULT_ARG)==0) _AX=FORMAL_W(formal,FORMAL_DEFAULT_ARG);
+                else {_AX=FORMAL_W(formal2,FORMAL_DEFAULT_ARG);}
+                FORMAL_W(formal,FORMAL_DEFAULT_ARG)=_AX;
             }
         }
 next:
-        _ES=FORMAL_POOL_SEG;_DI=ES_W(_DI,FORMAL_NEXT);_SI=ES_W(_SI,FORMAL_NEXT);
+        formal2=FORMAL_W(formal2,FORMAL_NEXT);formal=FORMAL_W(formal,FORMAL_NEXT);
     }
-    _BX=right;_ES=TYPE_POOL;
-    _AL=0x80 & ES_B(_BX,TYPE_FUNC_FLAGS);
-    _BX=left;ES_B(_BX,TYPE_FUNC_FLAGS)|=_AL;
+    _AL=0x80 & TYPE_B(right,TYPE_FUNC_FLAGS);
+    TYPE_B(left,TYPE_FUNC_FLAGS)|=_AL;
 }
 
 /* ---- TCOMP (listing ovr_1cce_8758:78CD) ---- */
@@ -304,75 +300,66 @@ extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsig
    (TYPE_MEMBER_CLASS set); a non-member operator needs a class (or reference to
    class) operand (MSG_MUST_MEMBER_FUNCTION). count includes this and, for a
    destructor, not its hidden flags parameter. */
-void far pascal BCC_TYPE_VALIDATE(unsigned int record,unsigned int type)
+void far pascal BCC_TYPE_VALIDATE(unsigned int record,register unsigned int type)
 {
+    register unsigned int formal;
     int count,mode;
     unsigned int argument;
     unsigned char has_result,requires_result;
-    _DI=type;mode=0;requires_result=0;
-    _BX=record;_ES=SYMBOL_POOL_SEG;
-    if(ES_W(_BX,SYM_FUNC_KIND)!=2) ES_W(_BX,SYM_FUNC_FLAGS)|=1;
+    mode=0;requires_result=0;
+    if(SYM_W(record,SYM_FUNC_KIND)!=2) SYM_W(record,SYM_FUNC_FLAGS)|=1;
     count=0;
-    _ES=TYPE_POOL;_SI=ES_W(_DI,TYPE_PARAMS);
-    while(_SI) {++count;_ES=FORMAL_POOL_SEG;_SI=ES_W(_SI,FORMAL_NEXT);}
-    _BX=record;_ES=SYMBOL_POOL_SEG;
-    if(ES_W(_BX,SYM_FUNC_KIND)==4) --count;
-    _ES=TYPE_POOL;has_result=ES_W(_DI,TYPE_MEMBER_CLASS)!=0;
-    switch(TOKEN_FROM_NAME((_BX=record,_ES=SYMBOL_POOL_SEG,ES_W(_BX,SYM_NAME)))) {
+    formal=TYPE_W(type,TYPE_PARAMS);
+    while(formal) {++count;formal=FORMAL_W(formal,FORMAL_NEXT);}
+    if(SYM_W(record,SYM_FUNC_KIND)==4) --count;
+    has_result=TYPE_W(type,TYPE_MEMBER_CLASS)!=0;
+    switch(TOKEN_FROM_NAME((SYM_W(record,SYM_NAME)))) {
     case 108:
-        _ES=TYPE_POOL;_BX=ES_W(_DI,TYPE_TARGET);_BX=ES_W(_BX,TYPE_KIND);
-        if((EXPR_FLAGS[_BX]&0x14)==0) goto first_bad;
-        _BX=ES_W(_DI,TYPE_TARGET);_BX=ES_W(_BX,TYPE_TARGET);
-        if(ES_W(_BX,TYPE_KIND)!=0xC) {
+        _ES=TYPE_POOL;
+        if((EXPR_FLAGS[ES_W(ES_W(type,TYPE_TARGET),TYPE_KIND)]&0x14)==0) goto first_bad;
+        if(ES_W(ES_W(ES_W(type,TYPE_TARGET),TYPE_TARGET),TYPE_KIND)!=0xC) {
 first_bad:
             REPORT_CURRENT_TOKEN(MSG_OPERATOR_NEW_MUST);
         }
         if(count==0) {REPORT_DIAGNOSTIC(MSG_MUST_DECLARED_ONE,(char far *)STR_OPERATOR_NEW,0L);return;}
-        _ES=TYPE_POOL;_SI=ES_W(_DI,TYPE_PARAMS);_ES=FORMAL_POOL_SEG;
-        if(!TYPES_COMPATIBLE(ES_W(_SI,FORMAL_TYPE),SIZE_T_TYPE,1)) {REPORT_CURRENT_TOKEN(MSG_OPERATOR_NEW_MUST_HAVE);return;}
+        formal=TYPE_W(type,TYPE_PARAMS);
+        if(!TYPES_COMPATIBLE(FORMAL_W(formal,FORMAL_TYPE),SIZE_T_TYPE,1)) {REPORT_CURRENT_TOKEN(MSG_OPERATOR_NEW_MUST_HAVE);return;}
         return;
     case 105:
-        _ES=TYPE_POOL;
-        if(ES_W(_DI,TYPE_TARGET)!=VOID_TYPE) REPORT_CURRENT_TOKEN(MSG_OPERATOR_DELETE_MUST);
+        if(TYPE_W(type,TYPE_TARGET)!=VOID_TYPE) REPORT_CURRENT_TOKEN(MSG_OPERATOR_DELETE_MUST);
         if(count==0 || count>2) {REPORT_DIAGNOSTIC(MSG_MUST_DECLARED_ONE,(char far *)STR_OPERATOR_DELETE,0L);return;}
-        _ES=TYPE_POOL;_SI=ES_W(_DI,TYPE_PARAMS);
-        _ES=FORMAL_POOL_SEG;_BX=ES_W(_SI,FORMAL_TYPE);_ES=TYPE_POOL;_BX=ES_W(_BX,TYPE_KIND);
-        if((EXPR_FLAGS[_BX]&0x14)==0) goto second_failed;
-        _ES=FORMAL_POOL_SEG;_BX=ES_W(_SI,FORMAL_TYPE);_ES=TYPE_POOL;_BX=ES_W(_BX,TYPE_TARGET);
-        if(ES_W(_BX,TYPE_KIND)!=0xC) goto second_failed;
-        if(count!=2) return;
-        _ES=FORMAL_POOL_SEG;_BX=ES_W(_SI,FORMAL_NEXT);
-        if(!TYPES_COMPATIBLE(ES_W(_BX,FORMAL_TYPE),SIZE_T_TYPE,1)) goto second_failed;
-        return;
+        formal=TYPE_W(type,TYPE_PARAMS);
+        if(EXPR_FLAGS[TYPE_W(FORMAL_W(formal,FORMAL_TYPE),TYPE_KIND)]&0x14 &&
+           TYPE_W(TYPE_W(FORMAL_W(formal,FORMAL_TYPE),TYPE_TARGET),TYPE_KIND)==0xC) {
+            if(count==2) {
+                if(!TYPES_COMPATIBLE(FORMAL_W(FORMAL_W(formal,FORMAL_NEXT),FORMAL_TYPE),SIZE_T_TYPE,1)) goto second_failed;
+            }
+            return;
+        }
 second_failed:
         REPORT_CURRENT_TOKEN(MSG_DECLARE_OPERATOR);return;
     case 1:case 3:
         requires_result=1;break;
     case 5:
         requires_result=1;
-        _ES=TYPE_POOL;_BX=ES_W(_DI,TYPE_PARAMS);_ES=FORMAL_POOL_SEG;_SI=ES_W(_BX,FORMAL_NEXT);
-        _ES=TYPE_POOL;_BX=ES_W(_DI,TYPE_MEMBER_CLASS);_BX=ES_W(_BX,TYPE_TAG_BODY);_ES=TAG_BODY_POOL_SEG;
-        if(ES_W(_BX,TAG_CLASS_FLAGS)&4) {_ES=FORMAL_POOL_SEG;_SI=ES_W(_SI,FORMAL_NEXT);}
-        if(!_SI) break;
-        _ES=FORMAL_POOL_SEG;
-        if(ES_W(_SI,FORMAL_NEXT)!=0) {_BX=ES_W(_SI,FORMAL_NEXT);if(ES_W(_BX,FORMAL_DEFAULT_ARG)==0) break;}
-        _ES=FORMAL_POOL_SEG;
-        if(TYPES_COMPATIBLE(ES_W(_SI,FORMAL_TYPE),(_ES=TYPE_POOL,ES_W(_DI,TYPE_MEMBER_CLASS)),1)) {
-        REPORT_DIAGNOSTIC(MSG_CONSTRUCTOR_NOT,FORMAT_SYMBOL(record),0L);
-        _ES=FORMAL_POOL_SEG;_AX=MAKE_POINTER_TYPE(ES_W(_SI,FORMAL_TYPE),0,1);
-        _ES=FORMAL_POOL_SEG;ES_W(_SI,FORMAL_TYPE)=_AX;
+        formal=FORMAL_W(TYPE_W(type,TYPE_PARAMS),FORMAL_NEXT);
+        if(TAG_W(TYPE_W(TYPE_W(type,TYPE_MEMBER_CLASS),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4) {formal=FORMAL_W(formal,FORMAL_NEXT);}
+        if(formal) {
+            if(FORMAL_W(formal,FORMAL_NEXT)!=0) {if(FORMAL_W(FORMAL_W(formal,FORMAL_NEXT),FORMAL_DEFAULT_ARG)==0) break;}
+            if(TYPES_COMPATIBLE(FORMAL_W(formal,FORMAL_TYPE),(TYPE_W(type,TYPE_MEMBER_CLASS)),1)) {
+            REPORT_DIAGNOSTIC(MSG_CONSTRUCTOR_NOT,FORMAT_SYMBOL(record),0L);
+            FORMAL_W(formal,FORMAL_TYPE)=MAKE_POINTER_TYPE(FORMAL_W(formal,FORMAL_TYPE),0,1);
+            }
         }
         break;
     case 48:
-        _ES=TYPE_POOL;_BX=ES_W(_DI,TYPE_TARGET);_BX=ES_W(_BX,TYPE_KIND);
-        if(!((unsigned int)EXPR_FLAGS[_BX]&0x40)) {
-            _BX=ES_W(_DI,TYPE_TARGET);_BX=ES_W(_BX,TYPE_KIND);
-            if(!((unsigned int)EXPR_FLAGS[_BX]&0x14)) REPORT_CURRENT_TOKEN(MSG_OPERATOR_MUST_RETURN);
+        if(!((unsigned int)EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&0x40)) {
+            if(!((unsigned int)EXPR_FLAGS[TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)]&0x14)) REPORT_CURRENT_TOKEN(MSG_OPERATOR_MUST_RETURN);
         }
 qualify:
         requires_result=1;goto mode_one;
     case 6:case 55:
-        _DI=_DI;goto qualify;
+        type=type;goto qualify;
     case 11:
         requires_result=1;goto mode_two;
     case 43:case 45:case 46:
@@ -380,7 +367,7 @@ mode_one:
         mode=1;break;
     case 8:case 12:case 13:case 14:case 15:case 16:case 17:case 18:case 19:case 20:case 21:case 25:case 26:case 28:case 29:case 30:case 31:case 34:case 35:case 36:case 37:case 38:case 39:case 40:case 41:case 102:
 mode_two:
-        mode=2;_DI=_DI;break;
+        mode=2;type=type;break;
     case 22:case 23:case 24:case 27:case 42:
         if((has_result!=0 && count==0) || count==1 || (!has_result && count==2)) mode=count;
         else mode=2;
@@ -388,23 +375,27 @@ mode_two:
     }
     if(requires_result!=0 && !has_result) REPORT_DIAGNOSTIC(MSG_MUST_MEMBER_FUNCTION_192,FORMAT_SYMBOL(record),0L);
     if(mode!=0 && (mode!=count || mode>2)) {
-        if(mode==1 && has_result!=0) _AX=0x90;
-        else if(mode==1 || (has_result!=0 && mode==2)) _AX=0x91;
-        else _AX=0x92;
-        REPORT_DIAGNOSTIC(_AX,FORMAT_SYMBOL(record),0L);
+        if(mode==1 && has_result!=0) {
+            _AX=0x90;
+            REPORT_DIAGNOSTIC(_AX,FORMAT_SYMBOL(record),0L);
+        } else {
+            if(mode==1 || (has_result!=0 && mode==2)) {
+                _AX=0x91;
+                REPORT_DIAGNOSTIC(_AX,FORMAT_SYMBOL(record),0L);
+            } else {
+                _AX=0x92;
+                REPORT_DIAGNOSTIC(_AX,FORMAT_SYMBOL(record),0L);
+            }
+        }
     }
     if(count>0) {
-        _ES=TYPE_POOL;_SI=ES_W(_DI,TYPE_PARAMS);_ES=FORMAL_POOL_SEG;argument=ES_W(_SI,FORMAL_TYPE);
-        _ES=TYPE_POOL;_BX=argument;_BX=ES_W(_BX,TYPE_KIND);
-        if(EXPR_FLAGS[_BX]&0x14) {_BX=argument;argument=ES_W(_BX,TYPE_TARGET);}
-        _ES=TYPE_POOL;_BX=argument;_BX=ES_W(_BX,TYPE_KIND);
-        if(!((unsigned int)EXPR_FLAGS[_BX]&0x40) && count>1) {
-            _ES=FORMAL_POOL_SEG;_SI=ES_W(_SI,FORMAL_NEXT);argument=ES_W(_SI,FORMAL_TYPE);
-            _ES=TYPE_POOL;_BX=argument;_BX=ES_W(_BX,TYPE_KIND);
-            if(EXPR_FLAGS[_BX]&0x14) {_BX=argument;argument=ES_W(_BX,TYPE_TARGET);}
+        formal=TYPE_W(type,TYPE_PARAMS);argument=FORMAL_W(formal,FORMAL_TYPE);
+        if(EXPR_FLAGS[TYPE_W(argument,TYPE_KIND)]&0x14) {argument=TYPE_W(argument,TYPE_TARGET);}
+        if(!((unsigned int)EXPR_FLAGS[TYPE_W(argument,TYPE_KIND)]&0x40) && count>1) {
+            formal=FORMAL_W(formal,FORMAL_NEXT);argument=FORMAL_W(formal,FORMAL_TYPE);
+            if(EXPR_FLAGS[TYPE_W(argument,TYPE_KIND)]&0x14) {argument=TYPE_W(argument,TYPE_TARGET);}
         }
-        _ES=TYPE_POOL;_BX=argument;_BX=ES_W(_BX,TYPE_KIND);
-        if(!((unsigned int)EXPR_FLAGS[_BX]&0x40)) REPORT_DIAGNOSTIC(MSG_MUST_MEMBER_FUNCTION,FORMAT_SYMBOL(record),0L);
+        if(!((unsigned int)EXPR_FLAGS[TYPE_W(argument,TYPE_KIND)]&0x40)) REPORT_DIAGNOSTIC(MSG_MUST_MEMBER_FUNCTION,FORMAT_SYMBOL(record),0L);
     }
 }
 
@@ -426,57 +417,55 @@ extern void far pascal DECLARE_FUNCTION(unsigned int,unsigned int,unsigned int,u
    (merging defaults). When none matches, MSG_NOT_MEMBER is reported and a new member
    function symbol is declared anyway (DECLARE_FUNCTION), so parsing can go on. Uses
    symbol record 0's type word as the search sentinel. */
-unsigned int far pascal TYPE_BUILD(unsigned int scope,unsigned int type,unsigned int name,unsigned int kind)
+unsigned int far pascal TYPE_BUILD(register unsigned int scope,register unsigned int type,unsigned int name,unsigned int kind)
 {
     unsigned int previous, result, member;
     unsigned char flag;
-    _DI = scope;
-    _SI = type;
-    result = LOOKUP_NAME(name);
-    if (result && (AT_B(SYMBOL_POOL_SEG,result+7) >> 3) == 11 && AT_W(SYMBOL_POOL_SEG,result+4) == _DI) {
+            result = LOOKUP_NAME(name);
+    if (result && (AT_B(SYMBOL_POOL_SEG,result+7) >> 3) == 11 && AT_W(SYMBOL_POOL_SEG,result+4) == scope) {
         kind = 3;
         name = CTOR_NAME;
     }
-    member = FIND_MEMBER_BY_NAME(name,_DI);
+    member = FIND_MEMBER_BY_NAME(name,scope);
     result = 0;
     if (!member) {
 missing:
-        REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,FORMAT_MEMBER_NAME(name,kind,_SI,_DI),FORMAT_TYPE(_DI));
+        REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,FORMAT_MEMBER_NAME(name,kind,type,scope),FORMAT_TYPE(scope));
         goto finish;
     }
     if ((AT_B(MEMBER_SEGMENT,member+4) & 3) == 3) {
         result = AT_W(MEMBER_SEGMENT,member+6);
-        AT_W(SYMBOL_POOL_SEG,SYM_TYPE) = _SI;
-        while (!TYPES_COMPATIBLE(_SI,AT_W(SYMBOL_POOL_SEG,result+4),1))
+        AT_W(SYMBOL_POOL_SEG,SYM_TYPE) = type;
+        while (!TYPES_COMPATIBLE(type,AT_W(SYMBOL_POOL_SEG,result+4),1))
             result = AT_W(SYMBOL_POOL_SEG,result+19);
         if (!result) {
-            ADD_THIS_PARAMETER(_DI,_SI);
+            ADD_THIS_PARAMETER(scope,type);
             result = AT_W(MEMBER_SEGMENT,member+6);
-            AT_W(SYMBOL_POOL_SEG,SYM_TYPE) = _SI;
-            while (!TYPES_COMPATIBLE(_SI,AT_W(SYMBOL_POOL_SEG,result+4),1))
+            AT_W(SYMBOL_POOL_SEG,SYM_TYPE) = type;
+            while (!TYPES_COMPATIBLE(type,AT_W(SYMBOL_POOL_SEG,result+4),1))
                 result = AT_W(SYMBOL_POOL_SEG,result+19);
         }
-        if (!result && (AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,_DI+5)+24) & 0x800) &&
-                       (AT_B(TYPE_POOL,_SI+12) & 0x40)) {
-            AT_B(TYPE_POOL,_SI+12) &= 0xBF;
-            AT_B(TYPE_POOL,_SI+12) |= 1;
+        if (!result && (AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,scope+5)+24) & 0x800) &&
+                       (AT_B(TYPE_POOL,type+12) & 0x40)) {
+            AT_B(TYPE_POOL,type+12) &= 0xBF;
+            AT_B(TYPE_POOL,type+12) |= 1;
             result = AT_W(MEMBER_SEGMENT,member+6);
-            AT_W(SYMBOL_POOL_SEG,SYM_TYPE) = _SI;
-            while (!TYPES_COMPATIBLE(_SI,AT_W(SYMBOL_POOL_SEG,result+4),1))
+            AT_W(SYMBOL_POOL_SEG,SYM_TYPE) = type;
+            while (!TYPES_COMPATIBLE(type,AT_W(SYMBOL_POOL_SEG,result+4),1))
                 result = AT_W(SYMBOL_POOL_SEG,result+19);
             if (result && !(AT_W(SYMBOL_POOL_SEG,result+10) & 0x100)) { result = 0; _AX = _AX; }
         }
     } else result = 0;
     if (!result) goto missing;
-    if (AT_W(SYMBOL_POOL_SEG,result+4) != _SI) {
+    if (AT_W(SYMBOL_POOL_SEG,result+4) != type) {
         previous = AT_W(SYMBOL_POOL_SEG,result+4);
-        AT_W(SYMBOL_POOL_SEG,result+4) = _SI;
-        BCC_TYPE_LINK(_SI,previous);
+        AT_W(SYMBOL_POOL_SEG,result+4) = type;
+        BCC_TYPE_LINK(type,previous);
     }
 finish:
     if (!result) {
-        DECLARE_FUNCTION(_SI,name,kind,0x36,&result,&flag);
-        AT_W(SYMBOL_POOL_SEG,result) = AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,_DI+5)+6);
+        DECLARE_FUNCTION(type,name,kind,0x36,&result,&flag);
+        AT_W(SYMBOL_POOL_SEG,result) = AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,scope+5)+6);
         AT_B(SYMBOL_POOL_SEG,result+6) |= 0x10;
         AT_W(SYMBOL_POOL_SEG,result+10) |= 1;
     }

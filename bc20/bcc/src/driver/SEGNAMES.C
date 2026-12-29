@@ -24,6 +24,7 @@
    here are back-end entry points reached through the hook table. */
 #include "SEGNAMES.H"
 #include "MSG.H"
+#include "IDE.H"
 
 /* Returns the lower-case assembler name ("ax", "dl" ...) of register number kind for
    an operand of type kind suffix (the pseudo-register entry whose flags field is kind and
@@ -105,6 +106,10 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     /* Model macro, and the model's default pointer sizes: MODEL_FAR_DATA set means data
        pointers are far by default, MODEL_FAR_CODE that functions are far. */
     MACRO_DEFINE(C52_MODEL_INFO[OPTION_MEMORY_MODEL].name,STR_1,-1,0);
+#ifdef IDE  /* the IDE has a function for the pointer sizes, and no OS/2 options */
+    SET_MODEL_POINTER_SIZES();
+    MACRO_DEFINE(STR___MSDOS__,STR_1,-1,0);
+#else
     MODEL_FAR_DATA=C52_MODEL_INFO[OPTION_MEMORY_MODEL].far_data;
     MODEL_FAR_CODE=C52_MODEL_INFO[OPTION_MEMORY_MODEL].far_code;
     if(C52_OS2_OPTION!=0) {
@@ -113,6 +118,7 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
         if(C52_DLL_OPTION!=0) MACRO_DEFINE(STR___DLL__,STR_XFB,-1,0);
         MACRO_DEFINE(STR___OS2__,STR_1,-1,0);
     } else MACRO_DEFINE(STR___MSDOS__,STR_1,-1,0);
+#endif
     if(OPTION_WINDOWS_MODE!=0) {
         MACRO_DEFINE(STR__WINDOWS,STR_XFB,-1,0);
         if(OPTION_WINDOWS_MODE==2 || OPTION_WINDOWS_MODE==5) MACRO_DEFINE(STR___DLL__,STR_1,-1,0);
@@ -158,7 +164,11 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     } else DATA_BSS_GROUPS_DIFFER=0;
     /* Output name (without extension): -o's name, unless BCC writes a temporary .asm
        for -B; else output directory + module name. */
+#ifdef IDE  /* there is no -B */
+    if(OPTION_OBJECT_NAME!=0)
+#else
     if(OPTION_OBJECT_NAME!=0 && (COMPILER_MODE==0 || OPTION_COMPILE_VIA_ASM==0))
+#endif
         ASM_OUTPUT_PATH=BCC_INTERN_STRING(OPTION_OBJECT_NAME);
     else {
         ASM_OUTPUT_PATH=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(OPTION_OUTPUT_DIR)+STRING_LENGTH(C52_MODULE_NAME)+6);
@@ -235,7 +245,10 @@ void far pascal EMIT_STARTUP_EXIT_RECORD(register unsigned int node,unsigned cha
 {
     unsigned int stream;
     stream=STREAM_HOOK(((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(2,second,0,first));
-    BYTE_HOOK(FLAG_HOOK(TYPE_HOOK(node))&1 ? 1 : 0);
+    if(FLAG_HOOK(TYPE_HOOK(node))&1)
+        BYTE_HOOK(1);
+    else
+        BYTE_HOOK(0);
     BYTE_HOOK(byte);
     if(OPTION_MEMORY_MODEL==0) {
         WORD_HOOK(node,0);

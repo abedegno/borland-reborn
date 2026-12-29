@@ -226,8 +226,7 @@ reclass:
             if (c2 == 10 || c2 == 13) {
                 LEX_NEWLINE(c2);
                 break;
-            }
-            if (c2 == '?') {
+            } else if (c2 == '?') {
                 MARK_TOKEN();
                 return TOKEN_TYPE = 0x20;
             }
@@ -238,8 +237,9 @@ reclass:
         /* End of the current input: pop back to the including file or
            the text a macro was called from; 0 at the real end. */
         case -25:
-            if (POP_INPUT_CONTEXT(0))
-                break;
+            if (!POP_INPUT_CONTEXT(0))
+                return TOKEN_TYPE = 0;
+            break;
             return TOKEN_TYPE = 0;
         /* A line end.  LEX_HASH counts it and starts a directive if the
            next line begins with '#'.  In a text mode it ends the read
@@ -254,7 +254,8 @@ reclass:
             cls = SCAN_NUMBER_TEXT(c);
             if (CLASS_TABLE(0x001))
                 return TOKEN_TYPE = CONVERT_NUMBER_TOKEN(cls);
-            break;
+            else
+                break;
         /* '/': a block or line comment (line comments only when not in
            strict ANSI mode), or the / /= operators. */
         case -5:
@@ -272,23 +273,31 @@ reclass:
                 COMMENT_LINE();
                 break;
             }
-            if (DOUBLED_CHAR_TOKEN_TABLE[5] && c2 == c)
+            if (DOUBLED_CHAR_TOKEN_TABLE[5] && c2 == c) {
                 return TOKEN_TYPE = DOUBLED_CHAR_TOKEN_TABLE[5];
-            if (c2 == '=')
-                return TOKEN_TYPE = OP_ASSIGN_TOKEN_TABLE[5];
-            INPUT_INDEX--;
-            return TOKEN_TYPE = SINGLE_CHAR_TOKEN_TABLE[5];
+            } else {
+                if (c2 == '=')
+                    return TOKEN_TYPE = OP_ASSIGN_TOKEN_TABLE[5];
+                else {
+                    INPUT_INDEX--;
+                    return TOKEN_TYPE = SINGLE_CHAR_TOKEN_TABLE[5];
+                }
+            }
         case 0: case -1: case -2: case -3: case -4:
         case -6: case -7: case -8:
             cls = -cls;
             MARK_TOKEN();
             c2 = GETBYTE;
-            if (DOUBLED_CHAR_TOKEN_TABLE[cls] && c2 == c)
+            if (DOUBLED_CHAR_TOKEN_TABLE[cls] && c2 == c) {
                 return TOKEN_TYPE = DOUBLED_CHAR_TOKEN_TABLE[cls];
-            if (c2 == '=')
-                return TOKEN_TYPE = OP_ASSIGN_TOKEN_TABLE[cls];
-            INPUT_INDEX--;
-            return TOKEN_TYPE = SINGLE_CHAR_TOKEN_TABLE[cls];
+            } else {
+                if (c2 == '=')
+                    return TOKEN_TYPE = OP_ASSIGN_TOKEN_TABLE[cls];
+                else {
+                    INPUT_INDEX--;
+                    return TOKEN_TYPE = SINGLE_CHAR_TOKEN_TABLE[cls];
+                }
+            }
         /* '"': a string literal.  Only the token is returned here; its
            characters are read later through NEXT_POOL_CHARACTER. */
         case -12:
@@ -300,26 +309,31 @@ reclass:
         case -34:
             MARK_TOKEN();
             c = GETBYTE;
-            if (c == ':')
+            if (c == ':') {
                 return TOKEN_TYPE = 0x67;
-            INPUT_INDEX--;
-            return TOKEN_TYPE = 0x21;
+            } else {
+                INPUT_INDEX--;
+                return TOKEN_TYPE = 0x21;
+            }
         case -15:
             MARK_TOKEN();
             c = GETBYTE;
             if (c == '-')
                 return TOKEN_TYPE = 0x2E;
-            if (c == '=')
+            else if (c == '=')
                 return TOKEN_TYPE = 0x0D;
             if (c == '>') {
                 c = GETBYTE;
                 if (c == '*')
                     return TOKEN_TYPE = 0x66;
+                else {
+                    INPUT_INDEX--;
+                    return TOKEN_TYPE = 0x30;
+                }
+            } else {
                 INPUT_INDEX--;
-                return TOKEN_TYPE = 0x30;
+                return TOKEN_TYPE = 0x17;
             }
-            INPUT_INDEX--;
-            return TOKEN_TYPE = 0x17;
         case -16:
             MARK_TOKEN();
             c = GETBYTE;
@@ -327,48 +341,62 @@ reclass:
                 INPUT_INDEX--;
                 cls = SCAN_NUMBER_TEXT('.');
                 return TOKEN_TYPE = CONVERT_NUMBER_TOKEN(cls);
-            }
-            if (c == '.') {
-                c = GETBYTE;
-                if (c != '.') {
-                    REPORT_ERROR(MSG_TWO_CONSECUTIVE_DOTS);
-                    INPUT_INDEX--;
-                    return TOKEN_TYPE = 0x2F;
+            } else {
+                if (c == '.') {
+                    c = GETBYTE;
+                    if (c != '.') {
+                        REPORT_ERROR(MSG_TWO_CONSECUTIVE_DOTS);
+                        INPUT_INDEX--;
+                        return TOKEN_TYPE = 0x2F;
+                    } else
+                        return TOKEN_TYPE = 9;
+                } else {
+                    if (c == '*') {
+                        return TOKEN_TYPE = 0x64;
+                    } else {
+                        INPUT_INDEX--;
+                        return TOKEN_TYPE = 0x2F;
+                    }
                 }
-                return TOKEN_TYPE = 9;
             }
-            if (c == '*')
-                return TOKEN_TYPE = 0x64;
-            INPUT_INDEX--;
-            return TOKEN_TYPE = 0x2F;
         case -17:
             MARK_TOKEN();
             c = GETBYTE;
-            if (c == '=')
+            if (c == '=') {
                 return TOKEN_TYPE = 0x28;
-            if (c == '<') {
-                c = GETBYTE;
-                if (c == '=')
-                    return TOKEN_TYPE = 0x14;
-                INPUT_INDEX--;
-                return TOKEN_TYPE = 0x1E;
+            } else {
+                if (c == '<') {
+                    c = GETBYTE;
+                    if (c == '=') {
+                        return TOKEN_TYPE = 0x14;
+                    } else {
+                        INPUT_INDEX--;
+                        return TOKEN_TYPE = 0x1E;
+                    }
+                } else {
+                    INPUT_INDEX--;
+                    return TOKEN_TYPE = 0x26;
+                }
             }
-            INPUT_INDEX--;
-            return TOKEN_TYPE = 0x26;
         case -19:
             MARK_TOKEN();
             c = GETBYTE;
-            if (c == '=')
+            if (c == '=') {
                 return TOKEN_TYPE = 0x29;
-            if (c == '>') {
-                c = GETBYTE;
-                if (c == '=')
-                    return TOKEN_TYPE = 0x15;
-                INPUT_INDEX--;
-                return TOKEN_TYPE = 0x1F;
+            } else {
+                if (c == '>') {
+                    c = GETBYTE;
+                    if (c == '=') {
+                        return TOKEN_TYPE = 0x15;
+                    } else {
+                        INPUT_INDEX--;
+                        return TOKEN_TYPE = 0x1F;
+                    }
+                } else {
+                    INPUT_INDEX--;
+                    return TOKEN_TYPE = 0x27;
+                }
             }
-            INPUT_INDEX--;
-            return TOKEN_TYPE = 0x27;
         /* The cases from here on occur only in the text-mode tables:
            backslash, line ends, comments and blanks are copied (a run of
            blanks or a comment becomes one blank), quoted text is copied
@@ -411,13 +439,16 @@ reclass:
             SCAN_EMIT_FAR(c);
             break;
         case -27:
-            if (COPY_STRING_LITERAL(c, LITERAL_CHAR_EMIT_PTR, 1))
-                break;
+            if (!COPY_STRING_LITERAL(c, LITERAL_CHAR_EMIT_PTR, 1))
+                return TOKEN_TYPE = 10;
+            break;
             return TOKEN_TYPE = 10;
         case -31:
-            if (COPY_STRING_LITERAL(c, LITERAL_CHAR_EMIT_PTR, 0))
-                break;
-            return TOKEN_TYPE = 10;
+            if (!COPY_STRING_LITERAL(c, LITERAL_CHAR_EMIT_PTR, 0))
+                return TOKEN_TYPE = 10;
+            break;
+            TOKEN_TYPE = 10;
+            return TOKEN_TYPE;
         case -29:
             c = GETBYTE;
             if (c == '#') {
@@ -508,6 +539,7 @@ finish:
         REPORT_ERROR(MSG_MACRO_EXPANSION_TOO);
     MACRO_MODE = 0;
     TOKEN_PTR = TOKEN_TEXT_BUFFER;
+    return;
 }
 #pragma option -G -y
 
@@ -569,47 +601,46 @@ static int near pascal COLLECT_MACRO_ARGUMENTS(void)
             LEX_ERROR(symbol);
         PUSH_MACRO_EXPANSION(symbol, 0, token);
         return 1;
-    } else {
-        INPUT_INDEX--;
-        c = READ_MACRO_ARGUMENT(&text_offset);
-        if (c == 26)
+    }
+    INPUT_INDEX--;
+    c = READ_MACRO_ARGUMENT(&text_offset);
+    if (c == 26)
+        return 1;
+    while (*text == ' ' || *text == '\t')
+        text++;
+    first = POOL_ALLOC(&POOL_A, 0);
+    for (;;) {
+        end = text + STRING_LENGTH((char far *)text) - 1;
+        while (end >= text && *end == ' ')
+            end--;
+        end[1] = 0;
+        if (count == 0) {
+            LEX_ERROR(symbol);
+            MACRO_EXPANSION_DEPTH--;
             return 1;
+        }
+        entry = POOL_ALLOC(&POOL_A, STRING_LENGTH((char far *)text) + 3);
+        mark = POOL_A_UNIT;
+        *(unsigned int far *)MK_FP(POOL_A, entry) = text_offset;
+        STRING_COPY((char far *)((unsigned int far *)MK_FP(POOL_A, entry) + 1), (char far *)text);
+        count--;
+        if (c != ',')
+            break;
+        text = TOKEN_PTR;
+        c = READ_MACRO_ARGUMENT(&text_offset);
+        if (c == 26) {
+            POOL_A_USED = 0;
+            POOL_A_UNIT = first;
+            return 1;
+        }
         while (*text == ' ' || *text == '\t')
             text++;
-        first = POOL_ALLOC(&POOL_A, 0);
-        for (;;) {
-            end = text + STRING_LENGTH((char far *)text) - 1;
-            while (end >= text && *end == ' ')
-                end--;
-            end[1] = 0;
-            if (count == 0) {
-                LEX_ERROR(symbol);
-                MACRO_EXPANSION_DEPTH--;
-                return 1;
-            }
-            entry = POOL_ALLOC(&POOL_A, STRING_LENGTH((char far *)text) + 3);
-            mark = POOL_A_UNIT;
-            *(unsigned int far *)MK_FP(POOL_A, entry) = text_offset;
-            STRING_COPY((char far *)((unsigned int far *)MK_FP(POOL_A, entry) + 1), (char far *)text);
-            count--;
-            if (c != ',')
-                break;
-            text = TOKEN_PTR;
-            c = READ_MACRO_ARGUMENT(&text_offset);
-            if (c == 26) {
-                POOL_A_USED = 0;
-                POOL_A_UNIT = first;
-                return 1;
-            }
-            while (*text == ' ' || *text == '\t')
-                text++;
-            POOL_A_USED = 0;
-            POOL_A_UNIT = mark;
-        }
-        if (count != 0)
-            LEX_ERROR(symbol);
-        PUSH_MACRO_EXPANSION(symbol, first, token);
+        POOL_A_USED = 0;
+        POOL_A_UNIT = mark;
     }
+    if (count != 0)
+        LEX_ERROR(symbol);
+    PUSH_MACRO_EXPANSION(symbol, first, token);
     return 1;
 }
 
@@ -640,10 +671,9 @@ int far pascal NAME_VALIDATE(char far *text)
         return 0;
     text += 2;
     if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == 1) {
-return_one:
-        return 1;
-    }
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_2) == 0) {
+        return_one:
+                return 1;
+    } else if (COMPARE_NAME(text, (char far *)PRED_NAME_2) == 0) {
         if (OPTION_FLAGS & 1) {
             /* Documented exception (dummy statement): keeps the original's
                je 0D37 over its own jmp 0D14 (0D33 -> 0D35).  Without it BC
@@ -654,11 +684,11 @@ return_one:
     }
     if (COMPARE_NAME(text, (char far *)PRED_NAME_3) == 0)
         return 2;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_4) == 0)
+    else if (COMPARE_NAME(text, (char far *)PRED_NAME_4) == 0)
         return 3;
     if (COMPARE_NAME(text, (char far *)PRED_NAME_5) == 0)
         return 4;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_6) == 0)
+    else if (COMPARE_NAME(text, (char far *)PRED_NAME_6) == 0)
         return 5;
     return 0;
 }
@@ -786,7 +816,6 @@ static int near pascal READ_MACRO_ARGUMENT(unsigned int far *offset)   /* Reads 
                 continue;
             }
             SCAN_EMIT_FAR(c);
-            break;
         }
     }
 done:
@@ -795,11 +824,12 @@ done:
     while (TOKEN_PTR > start) {
         /* store in the then-branch: no label between the test and the store,
            so BX from the compare is reused */
-        if (TOKEN_PTR[-1] == ' ')
+        if (TOKEN_PTR[-1] == ' ') {
             TOKEN_PTR[-1] = 0;
-        else
+            TOKEN_PTR--;
+        } else {
             break;
-        TOKEN_PTR--;
+        }
     }
     SCAN_EMIT_FAR(26);
     *offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)start) + 1);
@@ -1037,63 +1067,64 @@ int far pascal CLASSIFY_IDENTIFIER(void)
     MACRO_NAME_UNEXPANDED = 0;
     if (pending != 0 && MACRO_MARK_FE_SEEN == 0) {
         CURRENT_SYMBOL = BCC_SYMBOL_CREATE((char far *)TOKEN_PTR, 0);
-    } else {
-        switch (NAME_VALIDATE((char far *)TOKEN_PTR)) {
-        case 2:
-            start = TOKEN_PTR;
-            name = (char far *)MK_FP(STRING_POOL_SEG, CURRENT_FILE_NAME);
-            while (*name != 0) {
-                if (*name == '\\')
-                    SCAN_EMIT_FAR('\\');
-                SCAN_EMIT_FAR(*name);
-                name++;
-            }
-            offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)start) + 1);
-            STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)start);
-            TOKEN_PTR = start;
-set_string:
-            PENDING_STRING_TEXT = offset;
-            return 34;
-        case 3:
-            /* __LINE__: push back all digits but the first and return the
-               first. */
-            RTL_ITOA10(CURRENT_LINE, (char far *)NAME_BUFFER);
-            BCC_INPUT_STRING((char far *)(NAME_BUFFER + 1));
-            return NAME_BUFFER[0];
-        case 1:
-            return 49;
-        case 4:
-            RTL_MEMMOVE((void far *)buffer, (void far *)MONTH_ABBREVIATIONS[CURRENT_DATE.da_mon - 1], 3);
-            buffer[3] = ' ';
-            buffer[4] = CURRENT_DATE.da_day / 10 + '0';
-            buffer[5] = CURRENT_DATE.da_day % 10 + '0';
-            buffer[6] = ' ';
-            RTL_ITOA10(CURRENT_DATE.da_year, (char far *)(buffer + 7));
-            goto store;
-        case 5:
-            buffer[0] = CURRENT_TIME.ti_hour / 10 + '0';
-            buffer[1] = CURRENT_TIME.ti_hour % 10 + '0';
-            buffer[2] = ':';
-            buffer[3] = CURRENT_TIME.ti_min / 10 + '0';
-            buffer[4] = CURRENT_TIME.ti_min % 10 + '0';
-            buffer[5] = ':';
-            buffer[6] = CURRENT_TIME.ti_sec / 10 + '0';
-            buffer[7] = CURRENT_TIME.ti_sec % 10 + '0';
-            buffer[8] = 0;
-store:
-            offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)buffer) + 1);
-            STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)buffer);
-            goto set_string;
-        }
-        if (MACRO_MODE != 0 && COMPARE_NAME((char far *)TOKEN_PTR, (char far *)STR_DEFINED) == 0)
-            return LEX_DEFINED();
-        if (BCC_SYMBOL_CURRENT_TEST()) {
-            if (COLLECT_MACRO_ARGUMENTS() == 0)
-                return -1;
-            return GETBYTE;
-        }
+        MACRO_NAME_UNEXPANDED = 1;
+        return -2;
     }
-    MACRO_NAME_UNEXPANDED = 1;
+    switch (NAME_VALIDATE((char far *)TOKEN_PTR)) {
+    case 2:
+        start = TOKEN_PTR;
+        name = (char far *)MK_FP(STRING_POOL_SEG, CURRENT_FILE_NAME);
+        while (*name != 0) {
+            if (*name == '\\')
+                SCAN_EMIT_FAR('\\');
+            SCAN_EMIT_FAR(*name);
+            name++;
+        }
+        offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)start) + 1);
+        STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)start);
+        TOKEN_PTR = start;
+set_string:
+        PENDING_STRING_TEXT = offset;
+        return 34;
+    case 3:
+        /* __LINE__: push back all digits but the first and return the
+           first. */
+        RTL_ITOA10(CURRENT_LINE, (char far *)NAME_BUFFER);
+        BCC_INPUT_STRING((char far *)(NAME_BUFFER + 1));
+        return NAME_BUFFER[0];
+    case 1:
+        return 49;
+    case 4:
+        RTL_MEMMOVE((void far *)buffer, (void far *)MONTH_ABBREVIATIONS[CURRENT_DATE.da_mon - 1], 3);
+        buffer[3] = ' ';
+        buffer[4] = CURRENT_DATE.da_day / 10 + '0';
+        buffer[5] = CURRENT_DATE.da_day % 10 + '0';
+        buffer[6] = ' ';
+        RTL_ITOA10(CURRENT_DATE.da_year, (char far *)(buffer + 7));
+        goto store;
+    case 5:
+        buffer[0] = CURRENT_TIME.ti_hour / 10 + '0';
+        buffer[1] = CURRENT_TIME.ti_hour % 10 + '0';
+        buffer[2] = ':';
+        buffer[3] = CURRENT_TIME.ti_min / 10 + '0';
+        buffer[4] = CURRENT_TIME.ti_min % 10 + '0';
+        buffer[5] = ':';
+        buffer[6] = CURRENT_TIME.ti_sec / 10 + '0';
+        buffer[7] = CURRENT_TIME.ti_sec % 10 + '0';
+        buffer[8] = 0;
+store:
+        offset = POOL_ALLOC(&TOKEN_POOL, STRING_LENGTH((char far *)buffer) + 1);
+        STRING_COPY((char far *)MK_FP(TOKEN_POOL, offset), (char far *)buffer);
+        goto set_string;
+    }
+    if (MACRO_MODE != 0 && COMPARE_NAME((char far *)TOKEN_PTR, (char far *)STR_DEFINED) == 0)
+        return LEX_DEFINED();
+    else if (BCC_SYMBOL_CURRENT_TEST()) {
+        if (COLLECT_MACRO_ARGUMENTS() == 0)
+            return -1;
+        return GETBYTE;
+    } else
+        MACRO_NAME_UNEXPANDED = 1;
     return -2;
 }
 
@@ -1117,13 +1148,15 @@ static int near pascal LEX_DEFINED(void)
     if (value == 26) {
 syntax_error:
         REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
-        goto not_defined;
+        return 48;
     }
     if (value == 40) {
         parentheses = 1;
         value = SCAN_NEXT(32);
-        if (value == 26)
-            goto syntax_error;
+        if (value == 26) {
+            REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+            return 48;
+        }
     } else
         parentheses = 0;
     if (CHAR_CLASS[value + 1] != (char)0xF6) {
@@ -1131,7 +1164,8 @@ syntax_error:
            je 15A9 over its own jmp 1578 (15A5 -> 15A7).  Without it BC
            folds the goto into a jne 1578. */
         (void)0;
-        goto syntax_error;
+        REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+        return 48;
     }
     value = SCAN_TOKEN(value);
     if (parentheses != 0) {
@@ -1144,8 +1178,10 @@ syntax_error:
         INPUT_INDEX--;
     if (MACRO_DEFINED((char far *)NAME_BUFFER) != 0)
         return 49;
-not_defined:
-    return 48;
+    else {
+        not_defined:
+            return 48;
+    }
 }
 #pragma option -G -y
 
@@ -1195,7 +1231,6 @@ static int near pascal SCAN_NUMBER_TEXT(char c)   /* Copies a numeric literal in
         case '9':
             if (base == 8) {
                 if (!ANSI_CLASS) {
-emit:
                     SCAN_EMIT_FAR(c);
                     break;
                 }
@@ -1235,8 +1270,10 @@ emit:
                 }
                 /* the original shares the emit in case 8/9 here; under -y the
                    compiler does not merge a then-block tail, so jump to it */
-                if (CHAR_CLASS[c + 1] == (char)0xF5)
-                    goto emit;
+                if (CHAR_CLASS[c + 1] == (char)0xF5) {
+                    SCAN_EMIT_FAR(c);
+                    break;
+                }
                 if (ANSI_CLASS)
                     REPORT_ERROR(MSG_INCORRECT_NUMBER);
                 INPUT_INDEX--;
@@ -1248,8 +1285,11 @@ emit:
             }
         case 'A': case 'B': case 'C': case 'D':
         case 'a': case 'b': case 'c': case 'd':
-            if (base != 16)
-                goto int_end;
+            if (base != 16) {
+                INPUT_INDEX--;
+                TOKEN_AUX = 5;
+                return base;
+            }
             MACRO_MARK_FC_PENDING = 0;
             SCAN_EMIT_FAR(c);
             break;
@@ -1301,11 +1341,11 @@ emit:
                 INPUT_INDEX--;
                 TOKEN_AUX = 10;
                 return 0;
+            } else {
+                INPUT_INDEX--;
+                TOKEN_AUX = 5;
+                return base;
             }
-int_end:
-            INPUT_INDEX--;
-            TOKEN_AUX = 5;
-            return base;
         }
         c = GETBYTE;
     }
@@ -1336,7 +1376,10 @@ int far pascal LEX_COMPARE(char far *text)
         entry++;
         input++;
     }
-    return entry >= PREDEFINED_1 + 10;
+    if (entry >= PREDEFINED_1 + 10)
+        return 1;
+    else
+        return 0;
 }
 
 /* ---- CONVERT_NUMBER_TOKEN (1A6F) ---- */
@@ -1492,7 +1535,7 @@ restart:
     }
     if (c == quote)
         return -1;
-    if (c == 92) {
+    else if (c == 92) {
         c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
             ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
         switch (c) {
@@ -1517,7 +1560,10 @@ restart:
             count = 1;
             do {
                 value <<= 4;
-                value += (_CTYPE[c + 1] & 2) ? c - 48 : TOLOWER(c) - 87;
+                if (_CTYPE[c + 1] & 2)
+                    value +=c - 48;
+                else
+                    value +=TOLOWER(c) - 87;
                 if (!error && (long)value > INT_LIMIT) {
                     LOGICAL_LINE = CURRENT_LINE;
                     REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
@@ -1552,10 +1598,9 @@ restart:
                 }
                 c = INPUT_INDEX >= INPUT_LIMIT ? INPUT_REFILL() :
                     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER, 0))[INPUT_INDEX++];
-                if (c >= '0' && c <= '7')
-                    count++;
-                else
+                if (c < '0' || c > '7')
                     break;
+                count++;
             }
             if (quote == 39 && c != 39) {
                 LOGICAL_LINE = CURRENT_LINE;
@@ -1614,7 +1659,10 @@ static char far pascal LEX_STRING_ESCAPE(unsigned int far *position)
         count = 1;
         do {
             value <<= 4;
-            value += (_CTYPE[c + 1] & 2) ? c - 48 : TOLOWER(c) - 87;
+            if (_CTYPE[c + 1] & 2)
+                value +=c - 48;
+            else
+                value +=TOLOWER(c) - 87;
             if ((long)value > INT_LIMIT) {
                 LOGICAL_LINE = CURRENT_LINE;
                 REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
@@ -1643,13 +1691,11 @@ static char far pascal LEX_STRING_ESCAPE(unsigned int far *position)
                 value = 0;
             }
             c = ((unsigned char far *)MK_FP(TOKEN_POOL, 0))[offset];
-            if (c >= '0' && c <= '7') {
-                *position = offset;
-                offset++;
-                count++;
-            } else {
+            if (c < '0' || c > '7')
                 break;
-            }
+            *position = offset;
+            offset++;
+            count++;
         }
         return value;
     default:
@@ -1681,7 +1727,7 @@ void far pascal BCC_LEX_RESTORE(register int mode)
             c = POOL[offset];
             if ((unsigned char)c == 0xFC || (unsigned char)c == 0xFB)
                 goto advance;
-            if ((unsigned char)c == 0xFF) {
+            else if ((unsigned char)c == 0xFF) {
                 offset++;
                 c = POOL[offset];
             } else if (POOL[offset] == 26) {

@@ -75,34 +75,33 @@ extern unsigned int FLOW_BLOCK_POOL_SEG;
    those from its CNODE_HISTORY on whose op number lies in the block's op range. */
 static unsigned int far pascal COUNT_BLOCK_HISTORY_ENTRIES(unsigned int value)
 {
+    register unsigned int item,index;
     unsigned int end;
 
     _DX = value;
     _BX = _DX;
-    _ES = FLOW_BLOCK_POOL_SEG;
-    _AX = *((unsigned int far *)MK_FP(_ES, _BX + CNODE_FIRST_OP));
+    _AX = *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, _BX + CNODE_FIRST_OP));
     _CX = _AX;
-    _AX += *((unsigned int far *)MK_FP(_ES, _BX + CNODE_OP_COUNT));
+    _AX += *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, _BX + CNODE_OP_COUNT));
     _AX--;
     end = _AX;
-    _SI = *((unsigned int far *)MK_FP(_ES, _BX + CNODE_HISTORY));
-    _DI = 0;
+    item = *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, _BX + CNODE_HISTORY));
+    index = 0;
     goto condition;
 advance:
-    _SI += 9;
-    _DI++;
+    item += 9;
+    index++;
 condition:
-    if (_SI >= HISTORY_END_OFFSET)
+    if (item >= HISTORY_END_OFFSET)
         goto done;
     _ES = REG_HISTORY_POOL_SEG;
-    _AX = *((unsigned int far *)MK_FP(_ES, _SI + RHIST_INSN_INDEX));
+    _AX = *((unsigned int far *)MK_FP(_ES, item + RHIST_INSN_INDEX));
     if (_AX < _CX)
         goto done;
-    _AX = *((unsigned int far *)MK_FP(_ES, _SI + RHIST_INSN_INDEX));
-    if (_AX <= end)
+    if ((*((unsigned int far *)MK_FP(_ES, item + RHIST_INSN_INDEX))) <= end)
         goto advance;
 done:
-    return _DI;
+    return index;
 }
 
 /* ---- SPLIT_COMMON_TAIL (listing ovr_1dc5_b0d9:0F74) ---- */
@@ -123,33 +122,28 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
     unsigned char near *description;
     unsigned int symbol1,symbol2;
     register unsigned int history2,history1;
-    _BX=left; _ES=FLOW_BLOCK_POOL_SEG; count1=ES_W(_BX,CNODE_OP_COUNT);
-    _BX=right; count2=ES_W(_BX,CNODE_OP_COUNT);
-    _BX=left; position1=(ES_W(_BX,CNODE_FIRST_OP)+count1-1)*4;
-    _BX=right; position2=(ES_W(_BX,CNODE_FIRST_OP)+count2-1)*4;
+    count1=CNODE_W(left,CNODE_OP_COUNT);
+    count2=CNODE_W(right,CNODE_OP_COUNT);
+    position1=(CNODE_W(left,CNODE_FIRST_OP)+count1-1)*4;
+    position2=(CNODE_W(right,CNODE_FIRST_OP)+count2-1)*4;
     remaining1=COUNT_BLOCK_HISTORY_ENTRIES(left);
     remaining2=COUNT_BLOCK_HISTORY_ENTRIES(right);
-    _BX=left; _ES=FLOW_BLOCK_POOL_SEG; history1=ES_W(_BX,CNODE_HISTORY)+remaining1*9+(-9);
-    _BX=right; history2=ES_W(_BX,CNODE_HISTORY)+remaining2*9+(-9);
+    history1=CNODE_W(left,CNODE_HISTORY)+remaining1*9+(-9);
+    history2=CNODE_W(right,CNODE_HISTORY)+remaining2*9+(-9);
     changed=0;
     /* Walk back over both blocks while the ops match. */
     while(count1!=0 && count2!=0) {
-        _BX=position1; _ES=CODE_OP_POOL_SEG;
-        if(ES_B(_BX,COP_FLAGS)&0x40) {position1-=4;count1--;continue;}
-        _BX=position2; _ES=CODE_OP_POOL_SEG;
-        if(ES_B(_BX,COP_FLAGS)&0x40) {position2-=4;count2--;continue;}
+        if(COP_B(position1,COP_FLAGS)&0x40) {position1-=4;count1--;continue;}
+        if(COP_B(position2,COP_FLAGS)&0x40) {position2-=4;count2--;continue;}
         _ES=CODE_OP_POOL_SEG;
         if(ES_B(position1,COP_OPCODE)!=ES_B(position2,COP_OPCODE)) break;
         if(ES_B(position1,COP_FLAGS)!=ES_B(position2,COP_FLAGS)) break;
         if(ES_B(position1,COP_REGISTER)!=ES_B(position2,COP_REGISTER)) break;
-        _ES=CODE_OP_POOL_SEG;
-        description=CODE_OP_INFO_TABLE-3+ES_B(position1,COP_OPCODE)*19;
+        description=CODE_OP_INFO_TABLE-3+COP_B(position1,COP_OPCODE)*19;
         if((FLAGS&1L)!=0L) {
-            _ES=CODE_OPERAND_POOL_SEG;
-            symbol1=ES_W(position1,OPND_VARIABLE); symbol2=ES_W(position2,OPND_VARIABLE);
-            _BX=symbol1; _ES=VARIABLE_TABLE_SEG;
-            if((ES_B(_BX,VAR_FLAGS)&2) && (ES_B(symbol2,VAR_FLAGS)&2)) {
-                if(ES_B(symbol1,VAR_REGISTER)!=ES_B(symbol2,VAR_REGISTER)) break;
+            symbol1=OPND_W(position1,OPND_VARIABLE); symbol2=OPND_W(position2,OPND_VARIABLE);
+            if((VAR_B(symbol1,VAR_FLAGS)&2) && (VAR_B(symbol2,VAR_FLAGS)&2)) {
+                if(VAR_B(symbol1,VAR_REGISTER)!=VAR_B(symbol2,VAR_REGISTER)) break;
             } else {
                 if(symbol1!=symbol2) break;
                 _ES=CODE_OPERAND_POOL_SEG;
@@ -159,11 +153,9 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
             _ES=CODE_OPERAND_POOL_SEG;
             if(ES_UL(position1,OPND_CONST_VALUE)!=ES_UL(position2,OPND_CONST_VALUE)) break;
         } else if((FLAGS&32L)!=0L) {
-            _ES=CODE_OPERAND_POOL_SEG;
-            if(ES_W(position1,OPND_LEFT)!=ES_W(position2,OPND_LEFT)) break;
+            if(OPND_W(position1,OPND_LEFT)!=OPND_W(position2,OPND_LEFT)) break;
         } else {
-            _ES=CODE_OPERAND_POOL_SEG;
-            if(!OPERAND_TREES_EQUAL(ES_W(position1,OPND_LEFT),ES_W(position2,OPND_LEFT))) break;
+            if(!OPERAND_TREES_EQUAL(OPND_W(position1,OPND_LEFT),OPND_W(position2,OPND_LEFT))) break;
             _ES=CODE_OPERAND_POOL_SEG;
             if(!OPERAND_TREES_EQUAL(ES_W(position1,OPND_RIGHT),ES_W(position2,OPND_RIGHT))) break;
         }
@@ -177,10 +169,9 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
                 break;
             }
             if(remaining2==0 || *((unsigned int far *)MK_FP(REG_HISTORY_POOL_SEG,history2+RHIST_INSN_INDEX))!=(*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,right+CNODE_FIRST_OP)))+count2-1) {equal=0;break;}
-            _ES=REG_HISTORY_POOL_SEG;
-            if(ES_B(history1,RHIST_ACTION)!=ES_B(history2,RHIST_ACTION) || ES_B(history1,RHIST_IS_WORD)!=ES_B(history2,RHIST_IS_WORD) || ES_B(history1,RHIST_REGISTER)!=ES_B(history2,RHIST_REGISTER) ||
-               (_BX=ES_W(history1,RHIST_VALUE_OP),_BX<<=2,_ES=CODE_OP_POOL_SEG,ES_B(_BX,COP_REGISTER))!=
-               (_ES=REG_HISTORY_POOL_SEG,_BX=ES_W(history2,RHIST_VALUE_OP),_BX<<=2,_ES=CODE_OP_POOL_SEG,ES_B(_BX,COP_REGISTER))) {equal=0;break;}
+            if(RHIST_B(history1,RHIST_ACTION)!=RHIST_B(history2,RHIST_ACTION) || RHIST_B(history1,RHIST_IS_WORD)!=RHIST_B(history2,RHIST_IS_WORD) || RHIST_B(history1,RHIST_REGISTER)!=RHIST_B(history2,RHIST_REGISTER) ||
+               (_BX=RHIST_W(history1,RHIST_VALUE_OP),_BX<<=2,COP_B(_BX,COP_REGISTER))!=
+               (_BX=RHIST_W(history2,RHIST_VALUE_OP),_BX<<=2,COP_B(_BX,COP_REGISTER))) {equal=0;break;}
             history1-=9;history2-=9;remaining1--;remaining2--;
         }
         if(!equal) break;
@@ -189,26 +180,24 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
     }
     if(changed) {
         result=NEW_BLOCK();
-        _ES=FLOW_BLOCK_POOL_SEG;
-        ES_W(result,CNODE_KIND)=0;
-        ES_W(result,CNODE_JUMP_KIND)=ES_W(right,CNODE_JUMP_KIND);
-        ES_W(result,CNODE_TARGET)=ES_W(right,CNODE_TARGET);
-        ES_W(right,CNODE_JUMP_KIND)=0; ES_W(right,CNODE_TARGET)=0;
-        ES_W(result,CNODE_OP_COUNT)=ES_W(right,CNODE_OP_COUNT)-count2;
-        ES_W(result,CNODE_FIRST_OP)=ES_W(right,CNODE_FIRST_OP)+count2;
-        ES_W(right,CNODE_OP_COUNT)=count2; ES_W(left,CNODE_OP_COUNT)=count1;
-        ES_W(result,CNODE_NEXT)=ES_W(right,CNODE_NEXT);
-        history2=ES_W(right,CNODE_HISTORY);
-        while(history2<HISTORY_END_OFFSET && (_ES=REG_HISTORY_POOL_SEG,ES_W(history2,RHIST_INSN_INDEX))!=0 &&
-              ES_W(history2,RHIST_INSN_INDEX)<(_BX=result,_ES=FLOW_BLOCK_POOL_SEG,ES_W(_BX,CNODE_FIRST_OP)))
+        CNODE_W(result,CNODE_KIND)=0;
+        CNODE_W(result,CNODE_JUMP_KIND)=CNODE_W(right,CNODE_JUMP_KIND);
+        CNODE_W(result,CNODE_TARGET)=CNODE_W(right,CNODE_TARGET);
+        CNODE_W(right,CNODE_JUMP_KIND)=0; CNODE_W(right,CNODE_TARGET)=0;
+        CNODE_W(result,CNODE_OP_COUNT)=CNODE_W(right,CNODE_OP_COUNT)-count2;
+        CNODE_W(result,CNODE_FIRST_OP)=CNODE_W(right,CNODE_FIRST_OP)+count2;
+        CNODE_W(right,CNODE_OP_COUNT)=count2; CNODE_W(left,CNODE_OP_COUNT)=count1;
+        CNODE_W(result,CNODE_NEXT)=CNODE_W(right,CNODE_NEXT);
+        history2=CNODE_W(right,CNODE_HISTORY);
+        while(history2<HISTORY_END_OFFSET && (RHIST_W(history2,RHIST_INSN_INDEX))!=0 &&
+              RHIST_W(history2,RHIST_INSN_INDEX)<(CNODE_W(result,CNODE_FIRST_OP)))
             history2+=9;
-        _BX=result; _ES=FLOW_BLOCK_POOL_SEG;
-        ES_W(_BX,CNODE_HISTORY)=history2;
-        ES_W(right,CNODE_NEXT)=result;
-        ES_W(ES_W(result,CNODE_NEXT),CNODE_PREV)=result;
-        ES_W(result,CNODE_PREV)=right;
-        ES_W(left,CNODE_TARGET)=result;
-        ES_W(result,CNODE_FLAGS)=16;
+        CNODE_W(result,CNODE_HISTORY)=history2;
+        CNODE_W(right,CNODE_NEXT)=result;
+        CNODE_W(CNODE_W(result,CNODE_NEXT),CNODE_PREV)=result;
+        CNODE_W(result,CNODE_PREV)=right;
+        CNODE_W(left,CNODE_TARGET)=result;
+        CNODE_W(result,CNODE_FLAGS)=16;
         if(count1==0 || count2==0) CROSS_JUMP_CHANGED=1;
         return result;
     }
@@ -224,12 +213,13 @@ extern unsigned char OPTION_OPTIMIZE_SPEED;
    function's block list until nothing changes. */
 static void far pascal CROSS_JUMP_PASS(void)
 {
+    unsigned int block,block2;
     unsigned int node,candidate,previous,flag;
     do {
         if(CTRL_BREAK_SEEN!=0) LINE_HOOK();
         CROSS_JUMP_CHANGED=0;
         for(node=CODE_BLOCK_LIST_HEAD;node!=0;node=ES_W(_BX,CNODE_NEXT)) {
-            _BX=node; _ES=FLOW_BLOCK_POOL_SEG; ES_W(_BX,CNODE_PRED_LIST)=0;
+            CNODE_W(node,CNODE_PRED_LIST)=0;
         }
         /* First walk: for each non-empty code block that falls through or jumps unconditionally,
            find where it really continues (skipping scope blocks and empty blocks, following
@@ -237,72 +227,68 @@ static void far pascal CROSS_JUMP_PASS(void)
            jump directly) and add it to that block's predecessor list. A falling-through block
            goes to the head of the list, jumping blocks go after the head, so the head is the
            block that can keep the tail without a jump. */
-        for(node=CODE_BLOCK_LIST_HEAD;node!=0;node=(_BX=node,_ES=FLOW_BLOCK_POOL_SEG,ES_W(_BX,CNODE_NEXT))) {
+        for(node=CODE_BLOCK_LIST_HEAD;node!=0;node=(CNODE_W(node,CNODE_NEXT))) {
             _ES=FLOW_BLOCK_POOL_SEG; _BX=node;
             if(ES_W(_BX,CNODE_KIND)!=0) goto next;
             if(ES_W(_BX,CNODE_OP_COUNT)==0) goto next;
-            if(ES_W(_BX,CNODE_JUMP_KIND)==1) {_SI=ES_W(_BX,CNODE_TARGET);flag=0;}
+            if(ES_W(_BX,CNODE_JUMP_KIND)==1) {block=ES_W(_BX,CNODE_TARGET);flag=0;}
             else {
                 _BX=node;_ES=FLOW_BLOCK_POOL_SEG;
                 if(ES_W(_BX,CNODE_JUMP_KIND)!=0) goto next;
-                _SI=ES_W(_BX,CNODE_NEXT);flag=1;
-                if(_SI==0) goto next;
+                block=ES_W(_BX,CNODE_NEXT);flag=1;
+                if(block==0) goto next;
             }
-            while((_ES=FLOW_BLOCK_POOL_SEG,ES_W(_SI,CNODE_NEXT))!=0) {
-                _ES=FLOW_BLOCK_POOL_SEG;
-                if(ES_W(_SI,CNODE_KIND)==1 || ES_W(_SI,CNODE_KIND)==2) {
-                    _ES=FLOW_BLOCK_POOL_SEG;_SI=ES_W(_SI,CNODE_NEXT);continue;
+            while((CNODE_W(block,CNODE_NEXT))!=0) {
+                if(CNODE_W(block,CNODE_KIND)==1 || CNODE_W(block,CNODE_KIND)==2) {
+                    block=CNODE_W(block,CNODE_NEXT);continue;
                 }
                 _ES=FLOW_BLOCK_POOL_SEG;
-                if(ES_W(_SI,CNODE_KIND)!=0 || ES_W(_SI,CNODE_OP_COUNT)!=0) break;
-                if(ES_W(_SI,CNODE_JUMP_KIND)==0) {_SI=ES_W(_SI,CNODE_NEXT);continue;}
-                _ES=FLOW_BLOCK_POOL_SEG;
-                if(ES_W(_SI,CNODE_JUMP_KIND)==1) {_SI=ES_W(_SI,CNODE_TARGET);flag=0;}
+                if(ES_W(block,CNODE_KIND)!=0 || ES_W(block,CNODE_OP_COUNT)!=0) break;
+                if(ES_W(block,CNODE_JUMP_KIND)==0) {block=ES_W(block,CNODE_NEXT);continue;}
+                if(CNODE_W(block,CNODE_JUMP_KIND)==1) {block=CNODE_W(block,CNODE_TARGET);flag=0;}
                 break;
             }
             if(flag==0) {
-                _BX=node;_ES=FLOW_BLOCK_POOL_SEG;ES_W(_BX,CNODE_JUMP_KIND)=1;ES_W(_BX,CNODE_TARGET)=_SI;
+                CNODE_W(node,CNODE_JUMP_KIND)=1;CNODE_W(node,CNODE_TARGET)=block;
             }
             if(flag!=0) goto insert;
-            _ES=FLOW_BLOCK_POOL_SEG;
-            if(ES_W(_SI,CNODE_PRED_LIST)!=0) goto splice;
+            if(CNODE_W(block,CNODE_PRED_LIST)!=0) goto splice;
 insert:
             {
-                _ES=FLOW_BLOCK_POOL_SEG;_AX=ES_W(_SI,CNODE_PRED_LIST);_BX=node;ES_W(_BX,CNODE_PRED_NEXT)=_AX;
-                _AX=node;ES_W(_SI,CNODE_PRED_LIST)=_AX;
+                CNODE_W(node,CNODE_PRED_NEXT)=CNODE_W(block,CNODE_PRED_LIST);
+                CNODE_W(block,CNODE_PRED_LIST)=node;
             }
             goto next;
 splice:
             {
-                _ES=FLOW_BLOCK_POOL_SEG;_BX=ES_W(_SI,CNODE_PRED_LIST);_AX=ES_W(_BX,CNODE_PRED_NEXT);_BX=node;ES_W(_BX,CNODE_PRED_NEXT)=_AX;
-                _BX=ES_W(_SI,CNODE_PRED_LIST);_AX=node;ES_W(_BX,CNODE_PRED_NEXT)=_AX;
+                CNODE_W(node,CNODE_PRED_NEXT)=CNODE_W(CNODE_W(block,CNODE_PRED_LIST),CNODE_PRED_NEXT);
+                CNODE_W(CNODE_W(block,CNODE_PRED_LIST),CNODE_PRED_NEXT)=node;
             }
 next:;
         }
-        for(node=CODE_BLOCK_LIST_HEAD;node!=0;node=(_BX=node,_ES=FLOW_BLOCK_POOL_SEG,ES_W(_BX,CNODE_NEXT))) {
+        for(node=CODE_BLOCK_LIST_HEAD;node!=0;node=(CNODE_W(node,CNODE_NEXT))) {
             /* Second walk: for each block, take its predecessors in list order and compare each
                ('candidate', starting as the head) with every predecessor after it, splitting off
                common tails. Once a tail has been split off, 'candidate' is the new tail block and
                each later predecessor compared with it is unlinked from the list. When optimising
                for speed (OPTION_OPTIMIZE_SPEED), the walk stops at a predecessor that jumps, since
                merging would only add jumps. */
-            _BX=node;_ES=FLOW_BLOCK_POOL_SEG;_SI=ES_W(_BX,CNODE_PRED_LIST);
-            while(_SI!=0) {
+            block=CNODE_W(node,CNODE_PRED_LIST);
+            while(block!=0) {
                 if(OPTION_OPTIMIZE_SPEED!=0) {
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    if(ES_W(_SI,CNODE_JUMP_KIND)!=0) break;
+                    if(CNODE_W(block,CNODE_JUMP_KIND)!=0) break;
                 }
-                candidate=_SI; previous=_SI;
-                _ES=FLOW_BLOCK_POOL_SEG;_DI=ES_W(_SI,CNODE_PRED_NEXT);
-                while(_DI!=0) {
-                    candidate=SPLIT_COMMON_TAIL(_DI,candidate);
-                    if(candidate!=_SI) {
-                        _ES=FLOW_BLOCK_POOL_SEG;_DI=ES_W(_DI,CNODE_PRED_NEXT);_BX=previous;ES_W(_BX,CNODE_PRED_NEXT)=_DI;
+                candidate=block; previous=block;
+                block2=CNODE_W(block,CNODE_PRED_NEXT);
+                while(block2!=0) {
+                    candidate=SPLIT_COMMON_TAIL(block2,candidate);
+                    if(candidate!=block) {
+                        block2=CNODE_W(block2,CNODE_PRED_NEXT);CNODE_W(previous,CNODE_PRED_NEXT)=block2;
                     } else {
-                        previous=_DI;_ES=FLOW_BLOCK_POOL_SEG;_DI=ES_W(_DI,CNODE_PRED_NEXT);
+                        previous=block2;block2=CNODE_W(block2,CNODE_PRED_NEXT);
                     }
                 }
-                _ES=FLOW_BLOCK_POOL_SEG;_SI=ES_W(_SI,CNODE_PRED_NEXT);
+                block=CNODE_W(block,CNODE_PRED_NEXT);
             }
         }
     } while(CROSS_JUMP_CHANGED!=0);

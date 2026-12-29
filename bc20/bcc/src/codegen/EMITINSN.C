@@ -256,6 +256,12 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int kind)
         INSN_9C_DEFERRED=0;
     }
     switch(kind) {
+    case 2:
+        break;
+    case 1:
+        break;
+    case 0:
+        break;
     case 0x57:
         INSN_57_PENDING=1;
         return;
@@ -408,13 +414,13 @@ static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node)
     case 13: case 0x7C:
         OW(0)=2;
         OW(5)=OPND_W(cell,OPND_RIGHT);
-        if (VAR_B(OPND_W(cell,OPND_LEFT),VAR_SYMBOL_KIND)==5 ||
+        if(VAR_B(OPND_W(cell,OPND_LEFT),VAR_SYMBOL_KIND)==5 ||
             VAR_B(OPND_W(cell,OPND_LEFT),VAR_SYMBOL_KIND)==6) {
             OB(4)=10;
             OW(5)=OW(5)+VAR_W(OPND_W(cell,OPND_LEFT),VAR_FRAME_OFFSET);
             break;
-        }
-        OW(7)=VAR_W(OPND_W(cell,OPND_LEFT),VAR_SYMBOL);
+        } else
+            OW(7)=VAR_W(OPND_W(cell,OPND_LEFT),VAR_SYMBOL);
         return;
     case 12: case 0x7B:
         OW(0)=3;
@@ -472,26 +478,21 @@ extern unsigned int VARIABLE_TABLE_SEG;
    copies in the register of a register op (8) or of a register variable named by a leaf
    op 0x10/0x11 (VAR_FLAGS 2, register at VAR_REGISTER). Written with _SI/_AL to match the
    original code. */
-static void near pascal ASSIGN_NODE_REGISTER(unsigned int value)
+static void near pascal ASSIGN_NODE_REGISTER(register unsigned int value)
 {
-    _SI = value;
-    _ES = CODE_OP_POOL_SEG;
-    if (*((unsigned char far *)MK_FP(_ES, _SI + COP_REGISTER)) != 0xFF)
-        return;
-    if (*((unsigned char far *)MK_FP(_ES, _SI)) == 8) {
-        _AL = *((unsigned char far *)MK_FP(CODE_OPERAND_POOL_SEG, _SI));
-    } else {
-        _ES = CODE_OP_POOL_SEG;
-        if (*((unsigned char far *)MK_FP(_ES, _SI)) != 0x10 &&
-            *((unsigned char far *)MK_FP(_ES, _SI)) != 0x11)
-            return;
-        if ((*((unsigned char far *)MK_FP(VARIABLE_TABLE_SEG,
-                *((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG, _SI)) + 0x0E)) & 2) == 0)
-            return;
-        _AL = *((unsigned char far *)MK_FP(VARIABLE_TABLE_SEG,
-                *((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG, _SI)) + 7));
+    if(*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, value + COP_REGISTER)) == 0xFF) {
+        if(*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, value)) == 8) {
+            _AL = *((unsigned char far *)MK_FP(CODE_OPERAND_POOL_SEG, value));
+            *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, value + COP_REGISTER)) = _AL;
+        } else {
+            if((*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, value)) == 0x10 || *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, value)) == 0x11) && *((unsigned char far *)MK_FP(VARIABLE_TABLE_SEG,
+                    *((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG, value)) + 0x0E)) & 2) {
+                _AL = *((unsigned char far *)MK_FP(VARIABLE_TABLE_SEG,
+                        *((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG, value)) + 7));
+                *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, value + COP_REGISTER)) = _AL;
+            }
+        }
     }
-    *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, _SI + COP_REGISTER)) = _AL;
 }
 
 /* ---- ADD_NODE_TO_OPERAND (listing ovr_1d98_aa29:AB38) ---- */
@@ -529,7 +530,6 @@ static void near pascal ADD_NODE_TO_OPERAND(register struct Operand near *output
     case 31:
         ADD_NODE_TO_OPERAND(output,*((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,cursor)));
         ADD_NODE_TO_OPERAND(output,*((unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,cursor+OPND_RIGHT)));
-        break;
     }
 }
 

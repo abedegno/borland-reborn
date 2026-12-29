@@ -195,7 +195,7 @@ extern unsigned int far pascal FIND_SEGMENT(unsigned int);
 static void near pascal OBJ_WRITE_LINE_NUMBERS(void)
 {
     int count,remaining;
-    unsigned int section,record,minimum,index;
+    register unsigned int section,record,minimum,index;
     register unsigned int node;
     register unsigned int position;
     count=0;
@@ -216,37 +216,36 @@ static void near pascal OBJ_WRITE_LINE_NUMBERS(void)
         }
         if(!node) break;
         for(;node<SEGMENT_POOL_USED;node+=14) {
-            if(SRCFILE_W(node,SRCFILE_LINE_COUNT) && SRCFILE_W(node,SRCFILE_SEGMENT)==minimum) {
-                _ES=SRCFILE_POOL_SEG;
-                remaining=ES_W(node,SRCFILE_LINE_COUNT);
-                ES_W(node,SRCFILE_LINE_COUNT)=0;
-                OBJ_WRITE_FILE_ENTRY(node);
-                count=0;
-                record=FIND_SEGMENT(SRCFILE_W(node,SRCFILE_SEGMENT));
-                if(record && SEGDEF_W(record,SEGDEF_GROUP))
-                    section=SEGDEF_W(SEGDEF_W(record,SEGDEF_GROUP),SEGDEF_GROUP);
-                else section=0;
-                OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
-                OBJ_PUT_INDEX(section);
-                OBJ_PUT_INDEX(SRCFILE_W(node,SRCFILE_SEGMENT));
-                position=SRCFILE_W(node,SRCFILE_FIRST_LINE);
-                while(--remaining>=0) {
-                    if(count>=1000) {
-                        OBJ_WRITE_RECORD(0x94);
-                        OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
-                        OBJ_PUT_INDEX(section);
-                        OBJ_PUT_INDEX(SRCFILE_W(node,SRCFILE_SEGMENT));
-                        count=0;
-                    }
-                    *(unsigned int near *)OBJ_RECORD_CURSOR=LINENUM_W(position,LINENUM_LINE);
-                    OBJ_RECORD_CURSOR+=2;
-                    *(unsigned int near *)OBJ_RECORD_CURSOR=LINENUM_W(position,LINENUM_OFFSET);
-                    OBJ_RECORD_CURSOR+=2;
-                    position+=4;
-                    ++count;
+            if(!SRCFILE_W(node,SRCFILE_LINE_COUNT) || SRCFILE_W(node,SRCFILE_SEGMENT)!=minimum)
+                continue;
+            remaining=SRCFILE_W(node,SRCFILE_LINE_COUNT);
+            SRCFILE_W(node,SRCFILE_LINE_COUNT)=0;
+            OBJ_WRITE_FILE_ENTRY(node);
+            count=0;
+            record=FIND_SEGMENT(SRCFILE_W(node,SRCFILE_SEGMENT));
+            if(record && SEGDEF_W(record,SEGDEF_GROUP))
+                section=SEGDEF_W(SEGDEF_W(record,SEGDEF_GROUP),SEGDEF_GROUP);
+            else section=0;
+            OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
+            OBJ_PUT_INDEX(section);
+            OBJ_PUT_INDEX(SRCFILE_W(node,SRCFILE_SEGMENT));
+            position=SRCFILE_W(node,SRCFILE_FIRST_LINE);
+            while(--remaining>=0) {
+                if(count>=1000) {
+                    OBJ_WRITE_RECORD(0x94);
+                    OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
+                    OBJ_PUT_INDEX(section);
+                    OBJ_PUT_INDEX(SRCFILE_W(node,SRCFILE_SEGMENT));
+                    count=0;
                 }
-                OBJ_WRITE_RECORD(0x94);
+                *(unsigned int near *)OBJ_RECORD_CURSOR=LINENUM_W(position,LINENUM_LINE);
+                OBJ_RECORD_CURSOR+=2;
+                *(unsigned int near *)OBJ_RECORD_CURSOR=LINENUM_W(position,LINENUM_OFFSET);
+                OBJ_RECORD_CURSOR+=2;
+                position+=4;
+                ++count;
             }
+            OBJ_WRITE_RECORD(0x94);
         }
     }
 }
@@ -336,8 +335,7 @@ void far pascal OBJ_WRITE_MODULE(void)
     register unsigned int group;
     SELECT_SEGMENT(DATA_SEGMENT_ID);
     SET_SYMBOL_AT_CURRENT_POS(STRING_LITERAL_SYMBOL_HOOK());
-    _BX=SELECTED_SEGDEF_ENTRY;
-    saved=SEGDEF_W(_BX,SEGDEF_SIZE);
+    saved=SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE);
     position=0;
     count=0;
     while(count<DATA_BYTE_POOL_LENGTH) {
@@ -345,8 +343,7 @@ void far pascal OBJ_WRITE_MODULE(void)
         ++position;
         ++count;
     }
-    _AX=(int)(signed char)OPTION_NO_AUTODEPEND;
-    if(!_AX) {
+    if(!((int)(signed char)OPTION_NO_AUTODEPEND)) {
         OBJ_RECORD_CURSOR=TOKEN_TEXT_BUFFER;
         *(unsigned int near *)OBJ_RECORD_CURSOR=0xE900;
         OBJ_RECORD_CURSOR+=2;
@@ -536,12 +533,14 @@ static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,u
             OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(current,SEGDEF_GROUP),SEGDEF_GROUP));
         } else { EMIT(0x54); }
         EMIT(SEGDEF_W(current,SEGDEF_INDEX));
+        return;
     } else if(kind==5 || kind==16) {
         if(SEGDEF_W(current,SEGDEF_GROUP)) {
             EMIT(0x14);
             OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(current,SEGDEF_GROUP),SEGDEF_GROUP));
         } else { EMIT(0x54); }
         OBJ_PUT_INDEX(SEGDEF_W(current,SEGDEF_INDEX));
+        return;
     } else if(RELOC_W(link,RELOC_KIND)==10) {
         other=FIND_SEGMENT(DATA_SEGMENT_ID);
         if(SEGDEF_W(other,SEGDEF_GROUP)) {
@@ -549,6 +548,7 @@ static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,u
             OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(other,SEGDEF_GROUP),SEGDEF_GROUP));
         } else { EMIT(0x54); }
         OBJ_PUT_INDEX(SEGDEF_W(other,SEGDEF_INDEX));
+        return;
     } else if(RELOC_W(link,RELOC_KIND)==11) {
         EMIT(0x46);
         OBJ_PUT_INDEX(SYMBOL_INDEX_HOOK(symbol));
@@ -571,7 +571,6 @@ static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,u
                 OBJ_PUT_INDEX(SEGDEF_W(SEGDEF_W(other,SEGDEF_GROUP),SEGDEF_GROUP));
             } else { EMIT(0x54); }
             OBJ_PUT_INDEX(SEGDEF_W(other,SEGDEF_INDEX));
-            break;
         }
     }
 }

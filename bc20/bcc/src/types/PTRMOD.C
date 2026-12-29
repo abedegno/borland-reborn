@@ -1,5 +1,5 @@
 /* target: ovr134_STOVR95 */
-/* opts: -mm -G -O -Z -p */
+/* opts: -mm -y -G -O -Z -p */
 /* Role: types: builds the pointer type for a near, far, huge or _seg modifier, defaulting
    by memory model and function type. Entry points: PTR_TYPE_FOR_MODIFIER. Map of all
    sources: docs/SOURCE-MAP.md. */
@@ -39,8 +39,9 @@ unsigned int far pascal PTR_TYPE_FOR_MODIFIER(register unsigned int node,signed 
     case 7:kind=14;break;
     case 10:kind=16;break;
     case 8:
-        if(TYPE_SC(node,TYPE_KIND)==TK_FUNCTION) {mode=2;kind=13;}
-        else {mode=4;do kind=13; while(0);}  /* do-while: mov di,4 stays */
+        if(TYPE_SC(node,TYPE_KIND)==TK_FUNCTION) mode=2;
+        else mode=4;
+        kind=13;
         break;
     case 0:
         if(TYPE_SC(node,TYPE_KIND)==TK_FUNCTION) {
@@ -52,7 +53,6 @@ unsigned int far pascal PTR_TYPE_FOR_MODIFIER(register unsigned int node,signed 
             if(MODEL_FAR_DATA) kind=15;
             else {mode=4;kind=13;}
         }
-        break;
     }
     return NEW_POINTER_TYPE(node,(unsigned char)kind,qualifier,value,mode);
 }

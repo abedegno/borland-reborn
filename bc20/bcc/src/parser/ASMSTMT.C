@@ -100,15 +100,16 @@ dispatch:
     case '}':return 6;
     case '/':
         next=GETBYTE;
-        if(next=='*') {COMMENT_BLOCK();goto comment_restart;}
-        if(next=='/') {
+        if(next=='*') {
+            COMMENT_BLOCK();TOKEN_PTR=TOKEN_TEXT_BUFFER;
+            goto restart;
+        } else if(next=='/') {
             COMMENT_LINE();
-comment_restart:
             TOKEN_PTR=TOKEN_TEXT_BUFFER;
             goto restart;
         }
         --INPUT_INDEX;
-        break;
+        return 123;
     case '$':case '@':case '_':
     case 'A':case 'B':case 'C':case 'D':case 'E':case 'F':case 'G':case 'H':case 'I':case 'J':case 'K':case 'L':case 'M':
     case 'N':case 'O':case 'P':case 'Q':case 'R':case 'S':case 'T':case 'U':case 'V':case 'W':case 'X':case 'Y':case 'Z':
@@ -146,6 +147,8 @@ comment_restart:
     case '\'':
         do {value=GETBYTE;SCAN_EMIT_FAR((char)value);} while(value!='\'');
         return 50;
+    default:
+        break;
     }
     return 123;
     }
@@ -409,9 +412,9 @@ static int near pascal BCC_LEX_TOKEN(void)
     if(token==0x74 || token==0x77 || token==0x75) {
         if(token==0x75) CODEGEN_USED_REG_MASK|=0x1055;
         LEX_SPECIAL_BODY(separator);
-        goto return_one;
-    }
-    if(token==0x78) {
+        BCC_LEX_ADVANCE();
+        return 1;
+    } else if(token==0x78) {
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         return 2;
@@ -421,16 +424,14 @@ static int near pascal BCC_LEX_TOKEN(void)
         BCC_LEX_ADVANCE();
         token=SCAN_ASM_TOKEN();
         if(token!=0x77) goto return_three;
-return_one:
         BCC_LEX_ADVANCE();
         return 1;
-    }
-    if(token==0x2f) {
+    } else if(token==0x2f) {
         LEX_SPECIAL_BODY(separator);
         BCC_LEX_ADVANCE();
         return 4;
-    }
-    LEX_SPECIAL_BODY(separator);
+    } else
+        LEX_SPECIAL_BODY(separator);
 return_three:
     BCC_LEX_ADVANCE();
     return 3;
@@ -471,10 +472,9 @@ void far pascal BCC_LEX_SKIP(void)
     register unsigned int ch;
     for (;;) {
         ch=GETBYTE;
-        if (ch==13) return;
-        if (ch==10) return;
-        if (ch==';') return;
-        if (ch=='\'') {
+        if(ch==13 || ch==10 || ch==';')
+            return;
+        else if (ch=='\'') {
             do { ch=GETBYTE; } while (ch!='\'');
         } else if (ch=='/') {
             ch=GETBYTE;

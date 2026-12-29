@@ -36,6 +36,7 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#include "IDE.H"
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
 #define S(n,o) AT_W(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
@@ -364,8 +365,7 @@ static unsigned int near pascal PARSE_ARRAY_DECLARATOR(unsigned char runtime,
     if(expression_bound) {
         TB(result,2)|=0x20;
         T(result,13)=expression;
-        T(result,11)=0;
-        T(result,9)=0;
+        TYPE_L(result,TYPE_PARAMS)=0;
     } else
         *(long far *)MK_FP(TYPE_POOL,result+TYPE_PARAMS)=count;
     if(spec.second==10)
@@ -806,10 +806,7 @@ static unsigned int near pascal LOOKUP_OR_DECLARE_TAG(unsigned int token,unsigne
         ADVANCE_TOKEN();
     }
     if(name) {
-        if(definition)
-            symbol=FIND_NAME_IN_LIST(name,NW(CURRENT_SCOPE,6));
-        else
-            symbol=BCC_TYPE_PRIMARY(name);
+        symbol=definition ? FIND_NAME_IN_LIST(name,NW(CURRENT_SCOPE,6)) : BCC_TYPE_PRIMARY(name);
     }
     if(symbol) {
         type=S(symbol,4);
@@ -885,11 +882,7 @@ static unsigned int near pascal PARSE_RECORD_SPECIFIER(unsigned int token,unsign
             REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
         ADVANCE_TOKEN();
     }
-    if(CURRENT_TOKEN==TOK_IDENT) {
-        PEEK_TOKEN();
-        following=TOKEN_TYPE;
-    } else
-        following=CURRENT_TOKEN;
+    following=CURRENT_TOKEN==TOK_IDENT?(PEEK_TOKEN(),TOKEN_TYPE):CURRENT_TOKEN;
     definition=following==5 || (CPP_MODE && following==0x21);
     symbol=LOOKUP_OR_DECLARE_TAG(token,access,definition || (following==7 && allow_forward),&valid);
     if(!definition)
@@ -961,14 +954,13 @@ static unsigned int near pascal PARSE_ENUM_SPECIFIER(void)
         if(!symbol) {
             REPORT_TOKEN_DIAGNOSTIC(&token,MSG_UNDEFINED_SYMBOL);
             return 0;
-        } else if(T(S(symbol,4),0)==0x15)
-            return S(symbol,4);
-        else {
-            REPORT_TOKEN_DIAGNOSTIC(&token,MSG_MUST_PREVIOUSLY_206);
-            return 0;
         }
-    } else
-        REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
+        if(T(S(symbol,4),0)==0x15)
+            return S(symbol,4);
+        REPORT_TOKEN_DIAGNOSTIC(&token,MSG_MUST_PREVIOUSLY_206);
+        return 0;
+    }
+    REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     return 0;
 }
 /* 1853 */
@@ -1087,6 +1079,15 @@ static unsigned char near pascal ACCEPT_TYPE_WORD(unsigned int context,
             return 1;
         words->primary=CURRENT_TOKEN;
         ADVANCE_TOKEN();
+#ifdef IDE
+        if(!COMPILING) {        /* the name of a type in the program being debugged */
+            *type=FIND_DEBUG_TYPE(CURRENT_TOKEN_VALUE,1);
+            if(!*type)
+                _REPORT_ERROR(MSG_UNDEFINED_SYMBOL,NAME_TEXT_COPY(CURRENT_TOKEN_VALUE));
+            ADVANCE_TOKEN();
+            break;
+        }
+#endif
         if(words->primary==0x44)
             *type=PARSE_ENUM_SPECIFIER();
         else
@@ -1117,7 +1118,8 @@ static unsigned int near pascal BUILD_BASIC_TYPE(struct C16TypeWords words,
     else {
         if(!type)
             return 0;
-        result=type;
+        else
+            result=type;
     }
     if(!result) {
         if(words.primary==0x40 || words.primary==0x41) {
@@ -1206,14 +1208,14 @@ void far pascal PARSE_DECL_SPECIFIERS(unsigned int context,unsigned int far *kin
                 if(*modifier2)
                     REPORT_CURRENT_TOKEN(MSG_HAS_ALREADY_BEEN);
                 *modifier2=1;
-            } else if(CURRENT_TOKEN==TOK_INLINE && *kind==0x35) {
+            } else if(CURRENT_TOKEN==TOK_INLINE && *kind==0x35)
                 *kind=CURRENT_TOKEN;
-            } else if(!(CURRENT_TOKEN==TOK_STATIC && *kind==0x6B)) {
-                if(*kind!=0x82 && *kind!=0x6E)
-                    REPORT_CURRENT_TOKEN(MSG_TOO_MANY_STORAGE);
-                else
-                    *kind=CURRENT_TOKEN;
-            }
+            else if(CURRENT_TOKEN==TOK_STATIC && *kind==0x6B)
+                ;       /* "inline static" is the same as "inline" */
+            else if(*kind!=0x82 && *kind!=0x6E)
+                REPORT_CURRENT_TOKEN(MSG_TOO_MANY_STORAGE);
+            else
+                *kind=CURRENT_TOKEN;
             ADVANCE_TOKEN();
         } else if(TYPE_FLAGS[CURRENT_TOKEN]&2) {
             if(ACCEPT_TYPE_WORD(context,&words,&result))

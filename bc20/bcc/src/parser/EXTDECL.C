@@ -41,6 +41,14 @@
 #define HEAD(n) (*(unsigned int far *)MK_FP(NAME_POOL_SEG,(n)))
 #define LW(n) (*(unsigned int far *)MK_FP(LINKAGE_STACK_POOL_SEG,(n)))
 #define TEXT(n) ((char near *)(n))
+#ifdef IDE                          /* the strings "friend" and "virtual" in DGROUP (see C0DECL) */
+#define FRIEND_TEXT 0x58E8
+#define VIRTUAL_TEXT 0x58EF
+extern void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line);
+#else
+#define FRIEND_TEXT DS_NUM(0x702)
+#define VIRTUAL_TEXT DS_NUM(0x709)
+#endif
 
 
 /* Moves symbol input from the head list of its name into the current
@@ -204,7 +212,7 @@ void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,register unsigned 
             if(FORMAL_W(parameter,FORMAL_DEFAULT_ARG)!=0) ++marked_count;
             else if(marked_count!=0) {
                 REPORT_CURRENT_TOKEN(MSG_DEFAULT_VALUE_MISSING);
-                return;
+                break;
             }
             parameter=FORMAL_W(parameter,FORMAL_NEXT);
         }
@@ -221,14 +229,14 @@ void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,register unsigned 
         return;
     }
     if(TYPE_W(previous_type,TYPE_KIND)==TK_FUNCTION) {
-        if(CPP_MODE) {
+        if(CPP_MODE)
             BCC_TYPE_MATCH(old_record,type,CURRENT_LINKAGE,selected,changed);
-            return;
+        else {
+            *changed=0;
+            if(!special && !(SYM_B(old_record,SYM_FLAGS)&2) && CURRENT_SCOPE==GLOBAL_SCOPE)
+                SYM_W(old_record,SYM_TYPE)=type;
+            if(!TYPES_COMPATIBLE(type,previous_type,0)) REPORT_NAME_DIAGNOSTIC(MSG_TYPE_MISMATCH,SYM_W(old_record,SYM_NAME));
         }
-        *changed=0;
-        if(!special && !(SYM_B(old_record,SYM_FLAGS)&2) && CURRENT_SCOPE==GLOBAL_SCOPE)
-            SYM_W(old_record,SYM_TYPE)=type;
-        if(!TYPES_COMPATIBLE(type,previous_type,0)) REPORT_NAME_DIAGNOSTIC(MSG_TYPE_MISMATCH,SYM_W(old_record,SYM_NAME));
         return;
     }
     REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,SYM_W(old_record,SYM_NAME));
@@ -419,13 +427,60 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
                 SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DEFINE_HUGE_DATA_SEGMENTS(type));
                 if(CURRENT_SCOPE!=GLOBAL_SCOPE && !defining) EMIT_HUGE_DATA(record);
                 return record;
-            } else {
-                if(attributes.calling==9 ||
-                    ((OPTION_MEMORY_MODEL==5 || DATA_BSS_GROUPS_DIFFER!=0) && !defining && attributes.calling!=8))
+            }
+            if(attributes.calling==9 ||
+                ((OPTION_MEMORY_MODEL==5 || DATA_BSS_GROUPS_DIFFER!=0) && !defining && attributes.calling!=8))
+                SYM_B(record,SYM_FLAGS)|=0x80;
+            prepared=PREPARE_SYMBOL(record);
+            if(attributes.calling==9) SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_FAR_SEGMENT());
+            if(CURRENT_SCOPE!=GLOBAL_SCOPE && !defining) {
+                STREAM_HOOK(GET_SYMBOL_SEGMENT_HOOK(prepared));
+                ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(type));
+                DEFINE_SYMBOL_HERE_HOOK(prepared);
+                amount=(unsigned int)TYPE_SIZE(type);
+                if(amount==0) REPORT_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,SYMBOL_NAME_TEXT(record),0L);
+                else RESERVE_BYTES_HOOK(amount);
+            }
+        }
+        return record;
+    }
+    if(!TYPES_COMPATIBLE(SYM_W(record,SYM_TYPE),type,0)) REPORT_NAME_DIAGNOSTIC(MSG_TYPE_MISMATCH,name);
+    if(defining || token==0x82) {
+        SYM_B(record,SYM_FLAGS)|=6;
+        if(kind==2) SYM_B(record,SYM_STORAGE_CLASS)=(SYM_B(record,SYM_STORAGE_CLASS)&7)|8;
+        if(OPTION_AUTO_FAR_DATA) {
+            if(TYPE_SIZE(type)>=(long)FAR_DATA_THRESHOLD) {
+                if(!(SYM_B(record,SYM_FLAGS)&0x88)) {
                     SYM_B(record,SYM_FLAGS)|=0x80;
-                prepared=PREPARE_SYMBOL(record);
-                if(attributes.calling==9) SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_FAR_SEGMENT());
-                if(CURRENT_SCOPE!=GLOBAL_SCOPE && !defining) {
+                    if(SYM_W(record,SYM_STORAGE)!=0) {
+                        prepared=PREPARE_SYMBOL(record);
+                        SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_FAR_SEGMENT());
+                        CLEAR_PREPARED_FLAGS(prepared,4);
+                        SET_PREPARED_FLAGS(prepared,0x10);
+                    }
+                }
+            } else if(SYM_B(record,SYM_FLAGS)&0x80) {
+                SYM_B(record,SYM_FLAGS)&=0x7F;
+                if(SYM_W(record,SYM_STORAGE)!=0) {
+                    prepared=PREPARE_SYMBOL(record);
+                    SET_SYMBOL_SEGMENT_HOOK(prepared,DATA_SEGMENT_ID);
+                    CLEAR_PREPARED_FLAGS(prepared,0x10);
+                    SET_PREPARED_FLAGS(prepared,4);
+                }
+            }
+        }
+        if(defining || CPP_MODE) {
+            if((SYM_B(record,SYM_FLAGS)&1) && kind!=5 && kind!=4) REPORT_NAME_DIAGNOSTIC(MSG_VARIABLE_INITIALIZED,name);
+            if(!defining) {
+                if(OPTION_WINDOWS_MODE)
+                    C0FINAL(record);
+                else if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&0x40)) {
+                    SYM_B(record,SYM_FLAGS)|=0x80;
+                    SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_HUGE_DATA_SEGMENTS(type));
+                    EMIT_HUGE_DATA(record);
+                } else {
+                    prepared=PREPARE_SYMBOL(record);
+                    SET_SYMBOL_SEGMENT_HOOK(prepared,(SYM_B(record,SYM_FLAGS)&0x80)?DEFINE_FAR_SEGMENT():BSS_SEGMENT_ID);
                     STREAM_HOOK(GET_SYMBOL_SEGMENT_HOOK(prepared));
                     ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(type));
                     DEFINE_SYMBOL_HERE_HOOK(prepared);
@@ -433,64 +488,14 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
                     if(amount==0) REPORT_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,SYMBOL_NAME_TEXT(record),0L);
                     else RESERVE_BYTES_HOOK(amount);
                 }
-            }
+            } else if(SYM_B(record,SYM_FLAGS)&0x80)
+                SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DEFINE_FAR_SEGMENT());
+            else if(kind!=5)
+                SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DATA_SEGMENT_ID);
+            SYM_B(record,SYM_FLAGS)|=1;
         }
-        return record;
-    } else {
-        if(!TYPES_COMPATIBLE(SYM_W(record,SYM_TYPE),type,0)) REPORT_NAME_DIAGNOSTIC(MSG_TYPE_MISMATCH,name);
-        if(defining || token==0x82) {
-            SYM_B(record,SYM_FLAGS)|=6;
-            if(kind==2) SYM_B(record,SYM_STORAGE_CLASS)=(SYM_B(record,SYM_STORAGE_CLASS)&7)|8;
-            if(OPTION_AUTO_FAR_DATA) {
-                if(TYPE_SIZE(type)>=(long)FAR_DATA_THRESHOLD) {
-                    if(!(SYM_B(record,SYM_FLAGS)&0x88)) {
-                        SYM_B(record,SYM_FLAGS)|=0x80;
-                        if(SYM_W(record,SYM_STORAGE)!=0) {
-                            prepared=PREPARE_SYMBOL(record);
-                            SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_FAR_SEGMENT());
-                            CLEAR_PREPARED_FLAGS(prepared,4);
-                            SET_PREPARED_FLAGS(prepared,0x10);
-                        }
-                    }
-                } else if(SYM_B(record,SYM_FLAGS)&0x80) {
-                    SYM_B(record,SYM_FLAGS)&=0x7F;
-                    if(SYM_W(record,SYM_STORAGE)!=0) {
-                        prepared=PREPARE_SYMBOL(record);
-                        SET_SYMBOL_SEGMENT_HOOK(prepared,DATA_SEGMENT_ID);
-                        CLEAR_PREPARED_FLAGS(prepared,0x10);
-                        SET_PREPARED_FLAGS(prepared,4);
-                    }
-                }
-            }
-            if(defining || CPP_MODE) {
-                if((SYM_B(record,SYM_FLAGS)&1) && kind!=5 && kind!=4) REPORT_NAME_DIAGNOSTIC(MSG_VARIABLE_INITIALIZED,name);
-                if(!defining) {
-                    if(OPTION_WINDOWS_MODE)
-                        C0FINAL(record);
-                    else if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&0x40)) {
-                        SYM_B(record,SYM_FLAGS)|=0x80;
-                        SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_HUGE_DATA_SEGMENTS(type));
-                        EMIT_HUGE_DATA(record);
-                    } else {
-                        prepared=PREPARE_SYMBOL(record);
-                        SET_SYMBOL_SEGMENT_HOOK(prepared,(SYM_B(record,SYM_FLAGS)&0x80)?DEFINE_FAR_SEGMENT():BSS_SEGMENT_ID);
-                        STREAM_HOOK(GET_SYMBOL_SEGMENT_HOOK(prepared));
-                        ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(type));
-                        DEFINE_SYMBOL_HERE_HOOK(prepared);
-                        amount=(unsigned int)TYPE_SIZE(type);
-                        if(amount==0) REPORT_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,SYMBOL_NAME_TEXT(record),0L);
-                        else RESERVE_BYTES_HOOK(amount);
-                    }
-                } else if(SYM_B(record,SYM_FLAGS)&0x80)
-                    SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DEFINE_FAR_SEGMENT());
-                else if(kind!=5)
-                    SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DATA_SEGMENT_ID);
-                SYM_B(record,SYM_FLAGS)|=1;
-            }
-        }
-        if(TYPE_SIZE(SYM_W(record,SYM_TYPE))==0L) SYM_W(record,SYM_TYPE)=type;
     }
-
+    if(TYPE_SIZE(SYM_W(record,SYM_TYPE))==0L) SYM_W(record,SYM_TYPE)=type;
     return record;
 }
 
@@ -590,8 +595,8 @@ static void near pascal C0DECL(void)
                 /* match: DS:0702 and DS:0709 are the strings "friend" and "virtual", but they stay numbers:
                    with a name (a fixup) BC compiles this ?: differently.  The modding build
                    keeps these two words right only while the data before 0709h keeps its size. */
-                REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,friend_flag ? (char far *)MK_FP(_DS,DS_NUM(0x702)) :
-                    virtual_flag ? (char far *)MK_FP(_DS,DS_NUM(0x709)) : NAME_TEXT_COPY(TOKEN_NAMES[token]),0L);
+                REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,friend_flag ? (char far *)MK_FP(_DS,FRIEND_TEXT) :
+                    virtual_flag ? (char far *)MK_FP(_DS,VIRTUAL_TEXT) : NAME_TEXT_COPY(TOKEN_NAMES[token]),0L);
         }
     }
     implicit=type==0;
@@ -618,11 +623,8 @@ static void near pascal C0DECL(void)
             if(token==0x37) {
                 if(implicit) REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
                 if(context) REPORT_NAME_DIAGNOSTIC(MSG_IDENTIFIER_CANNOT_HAVE,name);
-                if(scope) {
-                    REPORT_CURRENT_TOKEN(MSG_NEED_IDENTIFIER);
-                    goto next;
-                }
-                DECLARE_TYPEDEF(base,current,name);
+                if(scope) REPORT_CURRENT_TOKEN(MSG_NEED_IDENTIFIER);
+                else DECLARE_TYPEDEF(base,current,name);
                 goto next;
             }
             if(TYPE_W(base,TYPE_KIND)==TK_FUNCTION) {
@@ -746,5 +748,9 @@ void far pascal PARSE_EXTERNAL_DECLARATIONS(void)
         }
     }
     if(CPP_MODE) PROCESS_DEFERRED_DECLS();
+#ifdef IDE
+    /* The IDE also keeps the source's last line in the code segment's record. */
+    SET_CODE_SEGMENT_LAST_LINE(CURRENT_LINE-1);
+#endif
     CHECK_FILE_SYMBOLS();
 }

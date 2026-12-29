@@ -67,42 +67,39 @@ void far pascal FIND_MEMBER_IN_BASES(unsigned int mode,unsigned int node,
                               unsigned int far *conflict,unsigned int far *out,
                               unsigned int far *state)
 {
+    register unsigned int member,base;
     unsigned int error,flag,child,childflag,first,second;
     error=0;
-    _SI=FIND_MEMBER_BY_NAME(mode,node);
+    member=FIND_MEMBER_BY_NAME(mode,node);
     flag=0;
-    if(CPP_MODE!=0 && _SI==0) {
-        _BX=node; _ES=TYPE_POOL; _BX=ES_W(_BX,TYPE_TAG_BODY); _ES=TAG_BODY_POOL_SEG; _DI=ES_W(_BX,TAG_BASES);
-        while(_DI!=0) {
-            FIND_MEMBER_IN_BASES(mode,(_ES=BASE_LIST_SEG,ES_W(_DI,BASE_TYPE)),&error,&child,&childflag);
-            if(error!=0) {_SI=child; break;}
+    if(CPP_MODE!=0 && member==0) {
+        base=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_BASES);
+        while(base!=0) {
+            FIND_MEMBER_IN_BASES(mode,(BASE_W(base,BASE_TYPE)),&error,&child,&childflag);
+            if(error!=0) {member=child; break;}
             if(child!=0) {
-                _ES=BASE_LIST_SEG; childflag|=ES_B(_DI,BASE_VIRTUAL);
-                if(_SI==0) {_SI=child;flag=childflag;goto next;}
-                if(flag!=0 && _SI==child) goto next;
-                if(flag==childflag) goto conflict;
-                _ES=MEMBER_SEGMENT;
-                if((ES_B(_SI,MEMB_FLAGS)&3)!=3) goto conflict;
-                _BX=child;
-                if((ES_B(_BX,MEMB_FLAGS)&3)!=3) goto conflict;
-                {
-                    first=MEMBER_RESULT_TYPE(_SI);
+                childflag|=BASE_B(base,BASE_VIRTUAL);
+                if(member==0) {member=child;flag=childflag;goto next;}
+                if(flag!=0 && member==child) goto next;
+                if(flag!=childflag && (MEMBER_B(member,MEMB_FLAGS)&3)==3 && (MEMBER_B(child,MEMB_FLAGS)&3)==3) {
+                    first=MEMBER_RESULT_TYPE(member);
                     second=MEMBER_RESULT_TYPE(child);
                     if(childflag!=0 && IS_BASE_CLASS(second,first,0)) goto next;
                     if(flag!=0 && IS_BASE_CLASS(first,second,0)) {
-                        _SI=child;flag=0;goto next;
+                        member=child;flag=0;goto next;
                     }
                 }
 conflict:
                 error=node;break;
             }
 next:
-            _ES=BASE_LIST_SEG;_DI=ES_W(_DI,BASE_NEXT);
+            base=BASE_W(base,BASE_NEXT);
         }
     }
-    *out=_SI;
+    *out=member;
     *conflict=error;
     *state=flag;
+    return;
 }
 
 /* ---- STAOV138 (listing ovr_1db6_af54:F6D1) ---- */

@@ -69,14 +69,24 @@ static void near pascal HOIST_SIDE_EFFECTS(unsigned int far *root,unsigned int f
     unsigned int child=EXPR_I(node,EXPR_LEFT),temporary;
     switch(EXPR_I(node,EXPR_OP)) {
     case EOP_ADD_ASSIGN:case EOP_SUB_ASSIGN:
-        if(*root==node || !(flags&1) || EXPR_I(child,EXPR_OP)>7) goto descend;
+        if(*root==node)
+            goto descend;
+        if(!(flags&1))
+            goto descend;
+        if(EXPR_I(child,EXPR_OP)>7)
+            goto descend;
         temporary=NEW_EXPR_NODE_HOOK(EXPR_I(node,EXPR_OP),EXPR_I(node,EXPR_TYPE),child,EXPR_I(node,EXPR_RIGHT));
         *output=POOL_ALLOC(&EXPR_POOL_SEG,sizeof(struct Node20));
         N(*output)=N(child);
         *root=NEW_EXPR_NODE_HOOK(42,EXPR_I(*root,EXPR_TYPE),temporary,*root);
         break;
     case EOP_POSTINC:case EOP_POSTDEC:
-        if(*root==node || !(flags&2) || EXPR_I(child,EXPR_OP)>7) goto descend;
+        if(*root==node)
+            goto descend;
+        if(!(flags&2))
+            goto descend;
+        if(EXPR_I(child,EXPR_OP)>7)
+            goto descend;
         temporary=NEW_EXPR_NODE_HOOK(POST_TO_ASSIGN_OP[EXPR_I(node,EXPR_OP)],EXPR_I(node,EXPR_TYPE),child,EXPR_I(node,EXPR_RIGHT));
         *output=POOL_ALLOC(&EXPR_POOL_SEG,sizeof(struct Node20));
         N(*output)=N(child);
@@ -215,21 +225,26 @@ unsigned int far pascal FOLD_EXPRESSION(unsigned int input)
         } else if(EXPR_W(right,EXPR_OP)==EOP_ADDR) FOLD_ADDRESS_OFFSET(right,left);
         if(EXPR_W(left,EXPR_OP)==EOP_CONST || EXPR_W(left,EXPR_OP)==EOP_ADDR) {temp=right;right=left;left=temp;}
         EXPR_W(node,EXPR_RIGHT)=right;EXPR_W(node,EXPR_LEFT)=left;
-        if(EXPR_W(left,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,left,right);
-        if(EXPR_W(right,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,right,left);
+        if(EXPR_W(left,EXPR_OP)==EXPR_W(node,EXPR_OP))
+            return REASSOCIATE_OPERANDS(node,left,right);
+        else if(EXPR_W(right,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,right,left);
         if(EXPR_W(right,EXPR_OP)==EOP_CONST && EXPR_L(right,EXPR_VALUE)==0L) {
             if(EXPR_W(left,EXPR_KIND)!=EXPR_W(node,EXPR_KIND)) left=CONVERT_EXPRESSION_TYPE(left,EXPR_W(node,EXPR_TYPE));
             return left;
         }
         break;
     case EOP_AND:
-        if(EXPR_W(left,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,left,right);
-        if(EXPR_W(right,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,right,left);
+        if(EXPR_W(left,EXPR_OP)==EXPR_W(node,EXPR_OP))
+            return REASSOCIATE_OPERANDS(node,left,right);
+        else if(EXPR_W(right,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,right,left);
         break;
     case EOP_OR:case EOP_XOR:
-        if(EXPR_W(left,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,left,right);
-        if(EXPR_W(right,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,right,left);
-        if(EXPR_W(right,EXPR_OP)!=EOP_CONST || EXPR_L(right,EXPR_VALUE)!=0L) break;
+        if(EXPR_W(left,EXPR_OP)==EXPR_W(node,EXPR_OP))
+            return REASSOCIATE_OPERANDS(node,left,right);
+        else if(EXPR_W(right,EXPR_OP)==EXPR_W(node,EXPR_OP)) return REASSOCIATE_OPERANDS(node,right,left);
+        if(EXPR_W(right,EXPR_OP)==EOP_CONST && EXPR_L(right,EXPR_VALUE)==0L)
+            return left;
+        break;
         return left;
     case 44:
         if(EXPR_W(right,EXPR_OP)==EOP_CONST && EXPR_L(right,EXPR_VALUE)==0L) {
@@ -263,18 +278,19 @@ unsigned int far pascal FOLD_EXPRESSION(unsigned int input)
         break;
     /* far pointers: < > <= >= compare the offsets only, as unsigned int */
     case EOP_GT:case EOP_LT:case EOP_GE:case EOP_LE:
-        if(EXPR_W(left,EXPR_KIND)!=TK_FAR_PTR) break;
-        newtype=MODE_HOOK(6);
-        EXPR_W(node,EXPR_LEFT)=CONVERT_EXPRESSION_TYPE(left,newtype);
-        EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPRESSION_TYPE(right,newtype);
-        EXPR_W(node,EXPR_TYPE)=newtype;EXPR_W(node,EXPR_KIND)=TK_UINT;
+        if(EXPR_W(left,EXPR_KIND)==TK_FAR_PTR) {
+            newtype=MODE_HOOK(6);
+            EXPR_W(node,EXPR_LEFT)=CONVERT_EXPRESSION_TYPE(left,newtype);
+            EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPRESSION_TYPE(right,newtype);
+            EXPR_W(node,EXPR_TYPE)=newtype;EXPR_W(node,EXPR_KIND)=TK_UINT;
+        }
         break;
     /* x == 0 / x != 0 can be tested in the narrowest kind x fits in */
     case EOP_EQ:case EOP_NE:
         if(EXPR_W(right,EXPR_OP)==EOP_CONST && EXPR_L(right,EXPR_VALUE)==0L) {
             EXPR_W(node,EXPR_LEFT)=(left=NARROW_INTEGER_EXPR(left));EXPR_W(right,EXPR_KIND)=EXPR_W(left,EXPR_KIND);
         } else if(EXPR_W(left,EXPR_OP)==EOP_CONST && EXPR_L(left,EXPR_VALUE)==0L) {
-            right=NARROW_INTEGER_EXPR(right);EXPR_W(node,EXPR_RIGHT)=right;EXPR_W(left,EXPR_KIND)=EXPR_W(right,EXPR_KIND);
+            EXPR_W(node,EXPR_RIGHT)=right=NARROW_INTEGER_EXPR(right);EXPR_W(left,EXPR_KIND)=EXPR_W(right,EXPR_KIND);
         }
         break;
     }
@@ -334,7 +350,7 @@ unsigned int far pascal FOLD_CONSTANT_NODE(register unsigned int node)   /* fold
             left=NEW_CONST_NODE_HOOK(MODE_HOOK(5),(long)r);
             /* through the common exit (one epilogue load of left), as in
                the original; a direct return compiles differently */
-            goto done;
+            return left;
         case 8:
             RTL_LDOUBLE_ADD(a,b);
             break;
@@ -354,124 +370,123 @@ unsigned int far pascal FOLD_CONSTANT_NODE(register unsigned int node)   /* fold
             return node;
         }
         RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,left+EXPR_LEFT),a,10);
-    } else {
-        if(EXPR_W(left,EXPR_OP)!=EOP_CONST || right && EXPR_W(right,EXPR_OP)!=EOP_CONST) return node;
-        lv=EXPR_L(left,EXPR_VALUE);
-        if(right) rv=EXPR_L(right,EXPR_VALUE);
-        switch(EXPR_W(node,EXPR_OP)) {
-        case EOP_ADD:
-            lv+=rv;
-            if(_FLAGS&0x800) {
-                if(!(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20)) {
-                    REPORT_CONSTANT_TOO_LARGE();
-                    lv=1;
-                }
-            }
-            break;
-        case 0x2D:    /* combine a segment and an offset into one 32-bit value */
-            if(EXPR_W(left,EXPR_KIND)==TK_SEG_PTR) lv=((long)(unsigned int)lv<<16)+rv;
-            else lv=((long)(unsigned int)rv<<16)+lv;
-            break;
-        case EOP_SUB:
-            lv-=rv;
-            if(_FLAGS&0x800) {
-                if(!(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20)) {
-                    REPORT_CONSTANT_TOO_LARGE();
-                    lv=1;
-                }
-            }
-            break;
-        case EOP_MUL:
-            if(!(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20)) {
-                lv=LMUL_WITH_OVERFLOW(lv,rv);
-                if(_FLAGS&0x800) {
-                    REPORT_CONSTANT_TOO_LARGE();
-                    lv=1;
-                }
-            } else lv*=rv;
-            break;
-        case EOP_DIV:
-            if(rv==0) REPORT_WARNING(MSG_DIVISION_ZERO_381);
-            else if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20) lv=(unsigned long)lv/rv;
-            else lv/=rv;
-            break;
-        case EOP_MOD:
-            if(rv==0) REPORT_WARNING(MSG_DIVISION_ZERO_381);
-            else if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20) lv=(unsigned long)lv%rv;
-            else lv%=rv;
-            break;
-        case EOP_SHL:
-            lv<<=rv;
-            break;
-        case EOP_SHR:
-            if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20) lv=(unsigned long)lv>>rv;
-            else lv>>=rv;
-            break;
-        case EOP_AND:
-            lv&=rv;
-            break;
-        case EOP_OR:
-            lv|=rv;
-            break;
-        case EOP_XOR:
-            lv^=rv;
-            break;
-        case EOP_NOT:
-            lv=!(int)lv;
-            break;
-        case EOP_NEG:
-            lv=-lv;
-            break;
-        case EOP_COMPL:
-            lv=~lv;
-            break;
-        case EOP_EQ:
-            lv=lv==rv;
-            break;
-        case EOP_NE:
-            lv=lv!=rv;
-            break;
-        case EOP_LT:
-            if(EXPR_FLAGS[EXPR_W(left,EXPR_KIND)]&0x20) lv=(unsigned long)lv<rv;
-            else lv=lv<rv;
-            break;
-        case EOP_GT:
-            if(EXPR_FLAGS[EXPR_W(left,EXPR_KIND)]&0x20) lv=(unsigned long)lv>rv;
-            else lv=lv>rv;
-            break;
-        case EOP_LE:
-            if(EXPR_FLAGS[EXPR_W(left,EXPR_KIND)]&0x20) lv=(unsigned long)lv<=rv;
-            else lv=lv<=rv;
-            break;
-        case EOP_GE:
-            if(EXPR_FLAGS[EXPR_W(left,EXPR_KIND)]&0x20) lv=(unsigned long)lv>=rv;
-            else lv=lv>=rv;
-            break;
-        case EOP_ANDAND:
-            lv=(int)lv && (int)rv;
-            break;
-        case EOP_OROR:
-            lv=(int)lv || (int)rv;
-            break;
-        case 0x2C:    /* pointer difference: near = int difference, huge below,
-                         otherwise far = offset-only difference */
-            if(EXPR_W(node,EXPR_KIND)==TK_NEAR_PTR) lv=(int)lv-(int)rv;
-            else if(EXPR_W(node,EXPR_KIND)==TK_HUGE_PTR) {
-                /* huge pointers: (seg<<12)+off, computed in 16-bit unsigned
-                   arithmetic (the original truncates), then subtracted */
-                lv=(FP_SEG((void far *)lv)<<12)+FP_OFF((void far *)lv);
-                rv=(FP_SEG((void far *)rv)<<12)+FP_OFF((void far *)rv);
-                lv-=rv;
-            } else lv=(lv&0xFFFF)-(rv&0xFFFF);
-            break;
-        default:
-            return node;
-        }
-        EXPR_W(left,EXPR_KIND)=EXPR_W(node,EXPR_KIND);
-        EXPR_W(left,EXPR_TYPE)=EXPR_W(node,EXPR_TYPE);
-        EXPR_L(left,EXPR_VALUE)=TOKEN_CONVERT(lv,EXPR_W(left,EXPR_KIND));
+        return left;
     }
-done:
+    if(EXPR_W(left,EXPR_OP)!=EOP_CONST || right && EXPR_W(right,EXPR_OP)!=EOP_CONST) return node;
+    lv=EXPR_L(left,EXPR_VALUE);
+    if(right) rv=EXPR_L(right,EXPR_VALUE);
+    switch(EXPR_W(node,EXPR_OP)) {
+    case EOP_ADD:
+        lv+=rv;
+        if(_FLAGS&0x800) {
+            if(!(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20)) {
+                REPORT_CONSTANT_TOO_LARGE();
+                lv=1;
+            }
+        }
+        break;
+    case 0x2D:    /* combine a segment and an offset into one 32-bit value */
+        if(EXPR_W(left,EXPR_KIND)==TK_SEG_PTR) lv=((long)(unsigned int)lv<<16)+rv;
+        else lv=((long)(unsigned int)rv<<16)+lv;
+        break;
+    case EOP_SUB:
+        lv-=rv;
+        if(_FLAGS&0x800) {
+            if(!(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20)) {
+                REPORT_CONSTANT_TOO_LARGE();
+                lv=1;
+            }
+        }
+        break;
+    case EOP_MUL:
+        if(!(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20)) {
+            lv=LMUL_WITH_OVERFLOW(lv,rv);
+            if(_FLAGS&0x800) {
+                REPORT_CONSTANT_TOO_LARGE();
+                lv=1;
+            }
+        } else lv*=rv;
+        break;
+    case EOP_DIV:
+        if(rv==0) REPORT_WARNING(MSG_DIVISION_ZERO_381);
+        else if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20) lv=(unsigned long)lv/rv;
+        else lv/=rv;
+        break;
+    case EOP_MOD:
+        if(rv==0) REPORT_WARNING(MSG_DIVISION_ZERO_381);
+        else if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20) lv=(unsigned long)lv%rv;
+        else lv%=rv;
+        break;
+    case EOP_SHL:
+        lv<<=rv;
+        break;
+    case EOP_SHR:
+        if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&0x20) lv=(unsigned long)lv>>rv;
+        else lv>>=rv;
+        break;
+    case EOP_AND:
+        lv&=rv;
+        break;
+    case EOP_OR:
+        lv|=rv;
+        break;
+    case EOP_XOR:
+        lv^=rv;
+        break;
+    case EOP_NOT:
+        lv=!(int)lv;
+        break;
+    case EOP_NEG:
+        lv=-lv;
+        break;
+    case EOP_COMPL:
+        lv=~lv;
+        break;
+    case EOP_EQ:
+        lv=lv==rv;
+        break;
+    case EOP_NE:
+        lv=lv!=rv;
+        break;
+    case EOP_LT:
+        if(EXPR_FLAGS[EXPR_W(left,EXPR_KIND)]&0x20) lv=(unsigned long)lv<rv;
+        else lv=lv<rv;
+        break;
+    case EOP_GT:
+        if(EXPR_FLAGS[EXPR_W(left,EXPR_KIND)]&0x20) lv=(unsigned long)lv>rv;
+        else lv=lv>rv;
+        break;
+    case EOP_LE:
+        if(EXPR_FLAGS[EXPR_W(left,EXPR_KIND)]&0x20) lv=(unsigned long)lv<=rv;
+        else lv=lv<=rv;
+        break;
+    case EOP_GE:
+        if(EXPR_FLAGS[EXPR_W(left,EXPR_KIND)]&0x20) lv=(unsigned long)lv>=rv;
+        else lv=lv>=rv;
+        break;
+    case EOP_ANDAND:
+        lv=(int)lv && (int)rv;
+        break;
+    case EOP_OROR:
+        lv=(int)lv || (int)rv;
+        break;
+    case 0x2C:    /* pointer difference: near = int difference, huge below,
+                     otherwise far = offset-only difference */
+        if(EXPR_W(node,EXPR_KIND)==TK_NEAR_PTR) lv=(int)lv-(int)rv;
+        else if(EXPR_W(node,EXPR_KIND)==TK_HUGE_PTR) {
+            /* huge pointers: (seg<<12)+off, computed in 16-bit unsigned
+               arithmetic (the original truncates), then subtracted */
+            lv=(FP_SEG((void far *)lv)<<12)+FP_OFF((void far *)lv);
+            rv=(FP_SEG((void far *)rv)<<12)+FP_OFF((void far *)rv);
+            lv-=rv;
+        } else lv=(lv&0xFFFF)-(rv&0xFFFF);
+        break;
+    default:
+        return node;
+    }
+    EXPR_W(left,EXPR_KIND)=EXPR_W(node,EXPR_KIND);
+    EXPR_W(left,EXPR_TYPE)=EXPR_W(node,EXPR_TYPE);
+    EXPR_L(left,EXPR_VALUE)=TOKEN_CONVERT(lv,EXPR_W(left,EXPR_KIND));
     return left;
 }
 
@@ -510,63 +525,64 @@ static unsigned int near pascal REASSOCIATE_OPERANDS(register unsigned int node,
         }
  unchanged:
         return node;
-    } else {
-        if(EXPR_W(right,EXPR_OP)==EOP_CONST) {
+    }
+    if(EXPR_W(right,EXPR_OP)==EOP_CONST) {
+        EXPR_W(left,EXPR_KIND)=EXPR_W(node,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(node,EXPR_TYPE);
+        if(!(FLAGS8(right)&0x14)) {
+            EXPR_W(node,EXPR_KIND)=EXPR_W(a,EXPR_KIND);EXPR_W(node,EXPR_TYPE)=EXPR_W(a,EXPR_TYPE);
+        }
+        EXPR_W(node,EXPR_LEFT)=a;
+        node=FOLD_EXPRESSION(node);
+        EXPR_W(left,EXPR_RIGHT)=node;
+        FOLD_ADDRESS_OFFSET(EXPR_W(left,EXPR_RIGHT),EXPR_W(left,EXPR_LEFT));
+        return left;
+    }
+    if(EXPR_W(right,EXPR_OP)==EOP_ADDR) {
+        if(EXPR_W(a,EXPR_OP)==EOP_CONST) {
+            EXPR_W(node,EXPR_RIGHT)=a;EXPR_W(node,EXPR_LEFT)=right;
+            EXPR_W(left,EXPR_RIGHT)=FOLD_EXPRESSION(node);
             EXPR_W(left,EXPR_KIND)=EXPR_W(node,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(node,EXPR_TYPE);
-            if(!(FLAGS8(right)&0x14)) {
-                EXPR_W(node,EXPR_KIND)=EXPR_W(a,EXPR_KIND);EXPR_W(node,EXPR_TYPE)=EXPR_W(a,EXPR_TYPE);
-            }
-            EXPR_W(node,EXPR_LEFT)=a;
-            node=FOLD_EXPRESSION(node);
-            EXPR_W(left,EXPR_RIGHT)=node;
             FOLD_ADDRESS_OFFSET(EXPR_W(left,EXPR_RIGHT),EXPR_W(left,EXPR_LEFT));
             return left;
-        } else if(EXPR_W(right,EXPR_OP)==EOP_ADDR) {
-            if(EXPR_W(a,EXPR_OP)==EOP_CONST) {
-                EXPR_W(node,EXPR_RIGHT)=a;EXPR_W(node,EXPR_LEFT)=right;
-                EXPR_W(left,EXPR_RIGHT)=FOLD_EXPRESSION(node);
-                EXPR_W(left,EXPR_KIND)=EXPR_W(node,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(node,EXPR_TYPE);
-                FOLD_ADDRESS_OFFSET(EXPR_W(left,EXPR_RIGHT),EXPR_W(left,EXPR_LEFT));
-                return left;
-            } else {
-                FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
-                return node;
+        }
+        FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
+        return node;
+    }
+    if(EXPR_W(right,EXPR_OP)!=kind) {
+        if((FLAGS8(a)&0x14) || (FLAGS8(right)&0x14)) {
+            EXPR_W(left,EXPR_KIND)=EXPR_W(right,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(right,EXPR_TYPE);
+        }
+        EXPR_W(left,EXPR_RIGHT)=right;EXPR_W(node,EXPR_RIGHT)=a;
+        FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
+            return node;
+    } else {
+        b=EXPR_W(right,EXPR_LEFT);c=EXPR_W(right,EXPR_RIGHT);
+        if(EXPR_W(c,EXPR_OP)!=EOP_CONST && EXPR_W(c,EXPR_OP)!=EOP_ADDR) {
+            if(FLAGS8(a)&0x14) {
+                EXPR_W(left,EXPR_KIND)=EXPR_W(b,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(b,EXPR_TYPE);
+            } else if(FLAGS8(left)&0x14) {
+                EXPR_W(right,EXPR_KIND)=EXPR_W(left,EXPR_KIND);EXPR_W(right,EXPR_TYPE)=EXPR_W(left,EXPR_TYPE);
             }
-        } else if(EXPR_W(right,EXPR_OP)!=kind) {
-            if((FLAGS8(a)&0x14) || (FLAGS8(right)&0x14)) {
-                EXPR_W(left,EXPR_KIND)=EXPR_W(right,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(right,EXPR_TYPE);
-            }
-            EXPR_W(left,EXPR_RIGHT)=right;EXPR_W(node,EXPR_RIGHT)=a;
+            EXPR_W(right,EXPR_LEFT)=left;EXPR_W(left,EXPR_RIGHT)=b;EXPR_W(right,EXPR_RIGHT)=c;
+            EXPR_W(node,EXPR_LEFT)=right;EXPR_W(node,EXPR_RIGHT)=a;
             FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
-                return node;
-        } else {
-            b=EXPR_W(right,EXPR_LEFT);c=EXPR_W(right,EXPR_RIGHT);
-            if(EXPR_W(c,EXPR_OP)!=EOP_CONST && EXPR_W(c,EXPR_OP)!=EOP_ADDR) {
-                if(FLAGS8(a)&0x14) {
-                    EXPR_W(left,EXPR_KIND)=EXPR_W(b,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(b,EXPR_TYPE);
-                } else if(FLAGS8(left)&0x14) {
-                    EXPR_W(right,EXPR_KIND)=EXPR_W(left,EXPR_KIND);EXPR_W(right,EXPR_TYPE)=EXPR_W(left,EXPR_TYPE);
-                }
-                EXPR_W(right,EXPR_LEFT)=left;EXPR_W(left,EXPR_RIGHT)=b;EXPR_W(right,EXPR_RIGHT)=c;
-                EXPR_W(node,EXPR_LEFT)=right;EXPR_W(node,EXPR_RIGHT)=a;
-                FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
-                return node;
-            } else if(EXPR_W(c,EXPR_OP)==EOP_CONST) {
-                if(!(FLAGS8(left)&0x14) || (FLAGS8(a)&0x14)) {
-                    EXPR_W(left,EXPR_KIND)=EXPR_W(b,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(b,EXPR_TYPE);
-                }
-                EXPR_W(right,EXPR_LEFT)=a;
-                EXPR_W(node,EXPR_RIGHT)=FOLD_EXPRESSION(right);
-                EXPR_W(left,EXPR_RIGHT)=b;
-                FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
-                return node;
-            } else if(EXPR_W(a,EXPR_OP)==EOP_CONST) {
-                EXPR_W(right,EXPR_LEFT)=c;EXPR_W(right,EXPR_RIGHT)=a;
-                EXPR_W(node,EXPR_RIGHT)=FOLD_EXPRESSION(right);
-                EXPR_W(left,EXPR_RIGHT)=b;
-                FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
-                return node;
+            return node;
+        }
+        if(EXPR_W(c,EXPR_OP)==EOP_CONST) {
+            if(!(FLAGS8(left)&0x14) || (FLAGS8(a)&0x14)) {
+                EXPR_W(left,EXPR_KIND)=EXPR_W(b,EXPR_KIND);EXPR_W(left,EXPR_TYPE)=EXPR_W(b,EXPR_TYPE);
             }
+            EXPR_W(right,EXPR_LEFT)=a;
+            EXPR_W(node,EXPR_RIGHT)=FOLD_EXPRESSION(right);
+            EXPR_W(left,EXPR_RIGHT)=b;
+            FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
+            return node;
+        } else if(EXPR_W(a,EXPR_OP)==EOP_CONST) {
+            EXPR_W(right,EXPR_LEFT)=c;EXPR_W(right,EXPR_RIGHT)=a;
+            EXPR_W(node,EXPR_RIGHT)=FOLD_EXPRESSION(right);
+            EXPR_W(left,EXPR_RIGHT)=b;
+            FOLD_ADDRESS_OFFSET(EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
+            return node;
         }
     }
     return node;
@@ -651,8 +667,8 @@ unsigned int far pascal NARROW_FAR_POINTER(register unsigned int node)
    "type"; a cast from a near pointer is removed by copying its operand over it. */
 static void near pascal RETYPE_POINTER_TREE(register unsigned int node,register unsigned int type)
 {
-    if(node==0) return;
-    if(EXPR_I(node,EXPR_KIND)!=TK_FAR_PTR) return;
+    if(node==0 || EXPR_I(node,EXPR_KIND)!=TK_FAR_PTR)
+        return;
     EXPR_I(node,EXPR_TYPE)=type;
     EXPR_I(node,EXPR_KIND)=*(unsigned char far *)MK_FP(TYPE_POOL,type);
     switch(EXPR_I(node,EXPR_OP)) {
@@ -713,13 +729,16 @@ static int near pascal FAR_POINTER_NARROW_MASK(register unsigned int node)
     case EOP_ADDR:
         if(EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_OP)==1) {
             if(!STBIN9(EXPR_I(node,EXPR_LEFT))) {
-                if(EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_KIND)==TK_FUNCTION) return 2;
-                return 4;
-            }
-            return 0;
+                if(EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_KIND)==TK_FUNCTION)
+                    return 2;
+                else
+                    return 4;
+            } else
+                return 0;
         } else {
-            if(EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_OP)==54 || EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_OP)==EOP_DEREF) return 0;
-            if(OPTION_SS_EQUALS_DS) return 4;
+            if(EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_OP)==54 || EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_OP)==EOP_DEREF)
+                return 0;
+            else if(OPTION_SS_EQUALS_DS) return 4;
             else return 3;
         }
     case EOP_COMMA:return FAR_POINTER_NARROW_MASK(EXPR_I(node,EXPR_RIGHT));
@@ -767,7 +786,6 @@ static int near pascal FAR_POINTER_NARROW_MASK(register unsigned int node)
     default:
         left=FAR_POINTER_NARROW_MASK(EXPR_I(node,EXPR_LEFT));
         if(left) return left;
-        break;
     }
     return FAR_POINTER_NARROW_MASK(EXPR_I(node,EXPR_RIGHT));
 }

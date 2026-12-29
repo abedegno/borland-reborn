@@ -172,8 +172,7 @@ warn_equal_size:
     } else if((EXPR_FLAGS[TYPE_W(destination,TYPE_KIND)]&1) && (EXPR_FLAGS[TYPE_W(source_type,TYPE_KIND)]&0x14)) {
         if(TYPE_SIZE(destination)==TYPE_SIZE(source_type))
             goto warn_equal_size;
-        else
-            REPORT_CURRENT_TOKEN(MSG_NONPORTABLE_POINTER);
+        REPORT_CURRENT_TOKEN(MSG_NONPORTABLE_POINTER);
     }
     if((TYPE_W(source_type,TYPE_KIND)==TK_ULONG || TYPE_W(source_type,TYPE_KIND)==TK_LONG) &&
         (int)TYPE_W(destination,TYPE_KIND)<=TK_UINT && (int)TYPE_W(destination,TYPE_KIND)>=TK_SHORT)
@@ -385,11 +384,12 @@ static void near pascal C7RANGE(register unsigned int node,unsigned int type)
     register unsigned int kind=TYPE_W(type,TYPE_KIND);
     long value;
 
-    if(kind==1 || kind==2) {
-        value=VALUE(node);
-        if(TYPE_RANGE_TABLE[kind].minimum<=value && TYPE_RANGE_TABLE[kind].maximum>=value)
-            EXPR_W(node,EXPR_TYPE)=type;
-    }
+    if(kind!=1 && kind!=2)
+        return;
+    value=VALUE(node);
+    if(TYPE_RANGE_TABLE[kind].minimum<=value && TYPE_RANGE_TABLE[kind].maximum>=value)
+        EXPR_W(node,EXPR_TYPE)=type;
+    return;
 }
 
 /* USUAL_ARITHMETIC_CONVERSIONS: converts both operands of the binary node expression to

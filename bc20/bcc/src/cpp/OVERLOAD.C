@@ -97,8 +97,7 @@ static unsigned int near pascal MATCH_RANK(register unsigned int left,register u
             if(a==b) return 7;
             if(strict||((a&~b)==a)) return 6;
             return 0;
-        }
-        return 0;
+        } else return 0;
     }
     return TYPES_COMPATIBLE(left,right,1)?7:0;
 }
@@ -109,11 +108,12 @@ static unsigned char near pascal NEEDS_REFERENCE_TEMP(unsigned int expression,un
 {
     register unsigned int left,right;
     if(!((F(desired)&0x14)&&(TYPE_B(desired,TYPE_ATTRS)&0x20))||C7_TYPE_COMPAT(desired,EXPR_W(expression,EXPR_TYPE),0)) return 0;
-    if(!(IS_LVALUE(expression)||IS_OBJECT_RVALUE(expression))) return 1;
-    left=TYPE_W(desired,TYPE_TARGET); right=EXPR_W(expression,EXPR_TYPE);
-    if((TYPE_B(left,TYPE_ATTRS)&1)<(TYPE_B(right,TYPE_ATTRS)&1)||(TYPE_B(left,TYPE_ATTRS)&2)<(TYPE_B(right,TYPE_ATTRS)&2)) return 1;
-    if(TYPES_COMPATIBLE(left,right,1)) return 0;
-    if((F(left)&0x40)&&(F(right)&0x40)) return !IS_BASE_CLASS(left,right,1);
+    if(IS_LVALUE(expression)||IS_OBJECT_RVALUE(expression)) {
+        left=TYPE_W(desired,TYPE_TARGET); right=EXPR_W(expression,EXPR_TYPE);
+        if((TYPE_B(left,TYPE_ATTRS)&1)<(TYPE_B(right,TYPE_ATTRS)&1)||(TYPE_B(left,TYPE_ATTRS)&2)<(TYPE_B(right,TYPE_ATTRS)&2)) return 1;
+        if(TYPES_COMPATIBLE(left,right,1)) return 0;
+        else if((F(left)&0x40)&&(F(right)&0x40)) return !IS_BASE_CLASS(left,right,1);
+    }
     return 1;
 }
 /* FIND_MATCHING_OVERLOAD: the overload in chain head whose type is compatible with
@@ -175,12 +175,12 @@ static unsigned int near pascal COMPARE_CONVERSIONS(register unsigned int left,r
         }
         if(ec) {
             if(ac&&!bc) return 1;
-            if(bc&&!ac) return 2;
-            return av?2:1;
+            else if(bc&&!ac) return 2;
+            else return av?2:1;
         } else {
             if(av&&!bv) return 1;
-            if(bv&&!av) return 2;
-            return ac?2:1;
+            else if(bv&&!av) return 2;
+            else return ac?2:1;
         }
     }
     if(TYPE_W(left,TYPE_KIND)==TK_VOID) return zero?0:2;
@@ -389,12 +389,12 @@ static unsigned int near pascal FIND_CONVERSION_FUNCTION(unsigned int desired,un
             base=AT_W(BASE_LIST_SEG,base);
         }
     }
-    if(!(count>1||(count==1&&(F(desired)&0x14)&&(TYPE_B(desired,TYPE_ATTRS)&0x20)&&IS_BASE_CLASS(TYPE_W(desired,TYPE_TARGET),type,1)))) goto return_result;
-    if(!line) first=0;
-    else if(!*reported)
-        REPORT_DIAGNOSTIC_AT(MSG_AMBIGUITY_BETWEEN,(long)FORMAT_SYMBOL(first),(long)(count>1?FORMAT_SYMBOL(second):(char far *)STR_A_STANDARD_CONVERSION),line,column);
-    *reported=1;
-return_result:
+    if(count>1||(count==1&&(F(desired)&0x14)&&(TYPE_B(desired,TYPE_ATTRS)&0x20)&&IS_BASE_CLASS(TYPE_W(desired,TYPE_TARGET),type,1))) {
+        if(!line) first=0;
+        else if(!*reported)
+            REPORT_DIAGNOSTIC_AT(MSG_AMBIGUITY_BETWEEN,(long)FORMAT_SYMBOL(first),(long)(count>1?FORMAT_SYMBOL(second):(char far *)STR_A_STANDARD_CONVERSION),line,column);
+        *reported=1;
+    }
     return first;
 }
 /* FIND_USER_CONVERSION: the function that converts a value of type to desired: a

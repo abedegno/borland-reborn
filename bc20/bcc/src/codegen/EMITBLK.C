@@ -70,10 +70,8 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
     signed char saved,saved2;
     unsigned int next,child,operand,amount;
     /* Self-copies keep registers live at joins without emitting instructions. */
-    _BX=node;
-    _ES=FLOW_BLOCK_POOL_SEG;
-    count=ES_W(_BX,CNODE_OP_COUNT);
-    number=ES_W(_BX,CNODE_FIRST_OP);
+    count=CNODE_W(node,CNODE_OP_COUNT);
+    number=CNODE_W(node,CNODE_FIRST_OP);
     _SI=number*4;
     for (;count;--count,++number,_SI+=4) {
         CURRENT_INSN_INDEX=number;
@@ -84,27 +82,20 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
                 LINE_NUMBER_HOOK(OPND_W(_SI,OPND_LEFT),ES_W(_SI,OPND_SOURCE_LINE));
             continue;
         }
-        _ES=CODE_OP_POOL_SEG;
-        _DI=(unsigned int)(CODE_OP_INFO_TABLE-3+ES_B(_SI,COP_OPCODE)*19);
+        _DI=(unsigned int)(CODE_OP_INFO_TABLE-3+COP_B(_SI,COP_OPCODE)*19);
         /* Table flag 0x2000: the op never produces code. Flag 0x1000: done by a run-time helper. */
         if (FLAGS&0x2000L) continue;
         if (FLAGS&0x1000L) {
             EMIT_HELPER_CALL_FOR_NODE_ENTRY(_SI,_DI);
             continue;
         }
-        _ES=CODE_OP_POOL_SEG;
-        switch (ES_B(_SI,COP_OPCODE)) {
+        switch (COP_B(_SI,COP_OPCODE)) {
         /* Register ops: the value is in the fixed register OPND_LEFT; move it when the allocator
            gave the op another register. */
         case 7: case 8:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) break;
-            _ES=CODE_OP_POOL_SEG;
-            _AX=ES_SC(_SI,COP_REGISTER);
-            _ES=CODE_OPERAND_POOL_SEG;
-            if (_AX==ES_W(_SI,OPND_LEFT)) break;
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_REG_REG(REG_MOVE_OPCODE(ES_B(_SI,COP_OPCODE)),COP_B(_SI,COP_REGISTER),OPND_B(_SI,OPND_LEFT));
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) break;
+            if (FAR_SC(CODE_OP_POOL_SEG,_SI,COP_REGISTER)==OPND_W(_SI,OPND_LEFT)) break;
+            EMIT_INSN_REG_REG(REG_MOVE_OPCODE(COP_B(_SI,COP_OPCODE)),COP_B(_SI,COP_REGISTER),OPND_B(_SI,OPND_LEFT));
             break;
         case 0xAF:
             EMIT_OP_AF_HOOK(OPND_W(_SI,OPND_LEFT));
@@ -127,13 +118,11 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
            register. 0x74 (probably POPF) re-reads the flags the same way. */
         case 0x73:
             EMIT_INSN_NO_OPERANDS(0x73);
-            _ES=CODE_OP_POOL_SEG;
-            if (ES_B(_SI,COP_FLAGS)&8) EMIT_INSN_REG(0x7F,ES_B(_SI,COP_REGISTER));
+            if (COP_B(_SI,COP_FLAGS)&8) EMIT_INSN_REG(0x7F,COP_B(_SI,COP_REGISTER));
             break;
         case 0x74:
             EMIT_INSN_NO_OPERANDS(0x74);
-            _ES=CODE_OP_POOL_SEG;
-            if (ES_B(_SI,COP_FLAGS)&8) {
+            if (COP_B(_SI,COP_FLAGS)&8) {
                 EMIT_INSN_NO_OPERANDS(0x73);
                 EMIT_INSN_REG(0x7F,COP_B(_SI,COP_REGISTER));
             }
@@ -141,29 +130,22 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
         /* Probably INT n (INTRINS.C builds op 0x72 from a constant interrupt number): the op
            becomes a constant (op 10) and is emitted as its own immediate operand. */
         case 0x72:
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(_SI,COP_OPCODE)=10;
+            COP_B(_SI,COP_OPCODE)=10;
             EMIT_INSN_NODE(0x72,number);
             break;
         case 0x97: case 0x98: case 0x99:
-            _ES=CODE_OP_POOL_SEG;
-            if (ES_B(_SI,COP_FLAGS)&8) EMIT_INSN_REG_NODE(HINT+0x9A,ES_B(_SI,COP_REGISTER),OPND_W(_SI,OPND_LEFT));
+            if (COP_B(_SI,COP_FLAGS)&8) EMIT_INSN_REG_NODE(HINT+0x9A,COP_B(_SI,COP_REGISTER),OPND_W(_SI,OPND_LEFT));
             break;
         case 0x95:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) break;
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_REG_NODE(ES_B(_SI,COP_OPCODE),ES_B(_SI,COP_REGISTER),OPND_W(_SI,OPND_LEFT));
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) break;
+            EMIT_INSN_REG_NODE(COP_B(_SI,COP_OPCODE),COP_B(_SI,COP_REGISTER),OPND_W(_SI,OPND_LEFT));
             break;
         case 14:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) break;
-            _ES=CODE_OP_POOL_SEG;
-            saved2=ES_B(_SI,COP_REGISTER);
-            ES_B(_SI,COP_REGISTER)=0xFF;
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) break;
+            saved2=COP_B(_SI,COP_REGISTER);
+            COP_B(_SI,COP_REGISTER)=0xFF;
             EMIT_INSN_REG_NODE(0x95,saved2,number);
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(_SI,COP_REGISTER)=saved2;
+            COP_B(_SI,COP_REGISTER)=saved2;
             break;
         /* Raw bytes, probably from __emit__: 0x7A one byte, 0x79 two bytes (low, high). */
         case 0x7A:
@@ -175,56 +157,43 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
             BYTE_HOOK(VALUE>>8);
             break;
         case 0x7B: case 0x7C:
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),number);
+            EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),number);
             break;
         /* Load: MOV word into the result register. COP_REGISTER is cleared around the call so
            EMIT_INSN_REG_NODE sees the op as a memory operand, not as the register itself. */
         case 17:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) break;
-            _ES=CODE_OP_POOL_SEG;
-            saved=ES_B(_SI,COP_REGISTER);
-            ES_B(_SI,COP_REGISTER)=0xFF;
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) break;
+            saved=COP_B(_SI,COP_REGISTER);
+            COP_B(_SI,COP_REGISTER)=0xFF;
             EMIT_INSN_REG_NODE(0x9C,saved,number);
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(_SI,COP_REGISTER)=saved;
+            COP_B(_SI,COP_REGISTER)=saved;
             break;
         /* Load of a far pointer's segment word into ES (12) followed by an op that loads its
            offset: merge the two into one LES. The next op is marked done (0x40), its history is
            replayed now, and this op becomes op 22 so its operand no longer adds 2 (see
            OPERAND_FROM_NODE). The 'else' branch cannot run inside case 27. */
         case 27:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) break;
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) break;
             next=_SI+4;
-            _ES=CODE_OP_POOL_SEG;
-            saved=ES_B(_SI,COP_REGISTER);
-            ES_B(_SI,COP_REGISTER)=0xFF;
-            _BX=next;
-            if ((ES_B(_BX,COP_FLAGS)&0x49)==8 && saved==12) {
-                ES_B(_BX,COP_FLAGS)|=0x40;
+            saved=COP_B(_SI,COP_REGISTER);
+            COP_B(_SI,COP_REGISTER)=0xFF;
+            if ((COP_B(next,COP_FLAGS)&0x49)==8 && saved==12) {
+                COP_B(next,COP_FLAGS)|=0x40;
                 EMIT_REGISTER_HISTORY_ENTRY(number+1);
-                _ES=CODE_OP_POOL_SEG;
-                if (ES_B(_SI,COP_OPCODE)==27) ES_B(_SI,COP_OPCODE)=22;
+                if (COP_B(_SI,COP_OPCODE)==27) COP_B(_SI,COP_OPCODE)=22;
                 else {
-                    _ES=CODE_OPERAND_POOL_SEG;
-                    ES_W(_SI,OPND_RIGHT)-=2;
+                    OPND_W(_SI,OPND_RIGHT)-=2;
                 }
                 EMIT_INSN_REG_NODE(0x96,COP_B(next,COP_REGISTER),number);
             } else EMIT_INSN_REG_NODE(0x9C,saved,number);
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(_SI,COP_REGISTER)=saved;
+            COP_B(_SI,COP_REGISTER)=saved;
             break;
         case 21: case 22:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) break;
-            _ES=CODE_OP_POOL_SEG;
-            saved=ES_B(_SI,COP_REGISTER);
-            ES_B(_SI,COP_REGISTER)=0xFF;
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) break;
+            saved=COP_B(_SI,COP_REGISTER);
+            COP_B(_SI,COP_REGISTER)=0xFF;
             EMIT_INSN_REG_NODE(HINT+0x9A,saved,number);
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(_SI,COP_REGISTER)=saved;
+            COP_B(_SI,COP_REGISTER)=saved;
             break;
         /* 0xAF and 0xB0 are switch-table ops (SWITCH.C LOWER_SWITCH_TABLE_SCAN); their code comes
            from output hooks. */
@@ -232,20 +201,16 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
             EMIT_OP_B0_HOOK(OPND_W(_SI,OPND_LEFT));
             break;
         case 0x8C:
-            _ES=CODE_OP_POOL_SEG;
-            if (ES_B(_SI,COP_FLAGS)&8) EMIT_INSN_REG(ES_B(_SI,COP_OPCODE),OPND_B(_SI,OPND_LEFT));
+            if (COP_B(_SI,COP_FLAGS)&8) EMIT_INSN_REG(COP_B(_SI,COP_OPCODE),OPND_B(_SI,OPND_LEFT));
             break;
         case 0x8D: case 0x8E:
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_REG(ES_B(_SI,COP_OPCODE),OPND_B(_SI,OPND_LEFT));
+            EMIT_INSN_REG(COP_B(_SI,COP_OPCODE),OPND_B(_SI,OPND_LEFT));
             break;
         case 0x8F:
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
+            EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
             break;
         case 0xB3:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) { EMIT_INSN_NO_OPERANDS(0x90); _AX=_AX; }
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) { EMIT_INSN_NO_OPERANDS(0x90); _AX=_AX; }
             break;
         case 0x90: case 0x91:
             _SI=_SI;
@@ -254,58 +219,45 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
            operand is on the 8087 stack, emit 0x90 (probably discards that value); when used,
            move the left operand's register into the result register. */
         case 3:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) {
-                _ES=CODE_OPERAND_POOL_SEG;
-                _BX=ES_W(_SI,OPND_RIGHT);
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) {
+                _BX=OPND_W(_SI,OPND_RIGHT);
                 _BX<<=2;
-                if (FPU_STACK_OPERAND_OR_ZERO(ES_W(_BX,OPND_LEFT))) { EMIT_INSN_NO_OPERANDS(0x90); break; }
+                if (FPU_STACK_OPERAND_OR_ZERO(OPND_W(_BX,OPND_LEFT))) { EMIT_INSN_NO_OPERANDS(0x90); break; }
             }
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) break;
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) break;
             saved=GET_ASSIGNED_REGISTER(OPND_W(_SI,OPND_LEFT));
             _ES=CODE_OP_POOL_SEG;
             if (ES_B(_SI,COP_REGISTER)==saved) break;
             EMIT_INSN_REG_REG(0x9C,ES_B(_SI,COP_REGISTER),saved);
             break;
         case 24: case 25: case 26:
-            _ES=CODE_OP_POOL_SEG;
-            if (ES_B(_SI,COP_FLAGS)&8) EMIT_INSN_NODE(HINT+0x61,number);
+            if (COP_B(_SI,COP_FLAGS)&8) EMIT_INSN_NODE(HINT+0x61,number);
             break;
         /* 8087 compares (GEN_FPU_COMPARE, SAVEREGS.C). With a memory right operand the compare
            takes it directly; otherwise the operand-less form is used and, unless the operands
            were swapped by a reload (SWAP_OPCODE_FLAG), the block's conditional jump kind goes
            through REMAP_JUMP_KIND. */
         case 0x82: case 0x83: case 0x84:
-            _ES=CODE_OPERAND_POOL_SEG;
-            if (ES_W(_SI,OPND_RIGHT)) {
-                _BX=ES_W(_SI,OPND_RIGHT);
+            if (OPND_W(_SI,OPND_RIGHT)) {
+                _BX=OPND_W(_SI,OPND_RIGHT);
                 _BX<<=2;
-                _ES=CODE_OP_POOL_SEG;
-                if (ES_B(_BX,COP_FLAGS)&1) {
-                    EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_RIGHT));
+                if (COP_B(_BX,COP_FLAGS)&1) {
+                    EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_RIGHT));
                     goto clear_pending;
                 }
             }
             if (!SWAP_OPCODE_FLAG) {
-                _BX=node;
-                _ES=FLOW_BLOCK_POOL_SEG;
-                if (ES_W(_BX,CNODE_JUMP_KIND)&0xF8FF) {
-                    _AX=REMAP_JUMP_KIND(ES_W(_BX,CNODE_JUMP_KIND));
-                    _BX=node;
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    ES_W(_BX,CNODE_JUMP_KIND)=_AX;
+                if (CNODE_W(node,CNODE_JUMP_KIND)&0xF8FF) {
+                    CNODE_W(node,CNODE_JUMP_KIND)=REMAP_JUMP_KIND(CNODE_W(node,CNODE_JUMP_KIND));
                 }
             }
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_NO_OPERANDS(ES_B(_SI,COP_OPCODE));
+            EMIT_INSN_NO_OPERANDS(COP_B(_SI,COP_OPCODE));
 clear_pending:
             SWAP_OPCODE_FLAG=0;
             break;
         /* Zero-extend a byte: MOV the high half (register+1, e.g. AH) to 0. */
         case 0xAA:
-            _ES=CODE_OP_POOL_SEG;
-            saved=ES_B(_SI,COP_REGISTER);
+            saved=COP_B(_SI,COP_REGISTER);
             ++saved;
             EMIT_INSN_REG_IMM(0x9B,saved,0);
             break;
@@ -316,30 +268,21 @@ clear_pending:
            its frame slot (the op is turned into leaf op 16 for the operand); globals go to the
            default path. */
         case 13:
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&8)==0) break;
-            _ES=CODE_OPERAND_POOL_SEG;
-            symbol=ES_W(_SI,OPND_VARIABLE);
-            _BX=symbol;
-            _ES=VARIABLE_TABLE_SEG;
-            if (ES_B(_BX,VAR_SYMBOL_KIND)!=5 && ES_B(_BX,VAR_SYMBOL_KIND)!=6) goto default_case;
-            _ES=CODE_OP_POOL_SEG;
-            saved2=ES_B(_SI,COP_REGISTER);
-            ES_B(_SI,COP_REGISTER)=0xFF;
-            ES_B(_SI,COP_OPCODE)=16;
+            if ((COP_B(_SI,COP_FLAGS)&8)==0) break;
+            symbol=OPND_W(_SI,OPND_VARIABLE);
+            if (VAR_B(symbol,VAR_SYMBOL_KIND)!=5 && VAR_B(symbol,VAR_SYMBOL_KIND)!=6) goto default_case;
+            saved2=COP_B(_SI,COP_REGISTER);
+            COP_B(_SI,COP_REGISTER)=0xFF;
+            COP_B(_SI,COP_OPCODE)=16;
             EMIT_INSN_REG_NODE(0x95,saved2,number);
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(_SI,COP_REGISTER)=saved2;
+            COP_B(_SI,COP_REGISTER)=saved2;
             break;
         /* Probably a far call through a pointer when the target is not a simple memory operand:
            PUSH CS, the hook's part, push the two pointer words, then 0xA1 (probably RETF, which
            jumps to the pushed address). Otherwise falls into 0x75 with a memory operand. */
         case 0x76:
-            _ES=CODE_OPERAND_POOL_SEG;
-            operand=ES_W(_SI,OPND_LEFT)*4;
-            _BX=operand;
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_BX,COP_FLAGS)&1)==0) {
+            operand=OPND_W(_SI,OPND_LEFT)*4;
+            if ((COP_B(operand,COP_FLAGS)&1)==0) {
                 EMIT_INSN_REG(0x94,14);
                 EMIT_OP_76_HOOK();
                 EMIT_INSN_NODE(0x94,OPND_W(_SI,OPND_RIGHT));
@@ -348,41 +291,32 @@ clear_pending:
                 break;
             }
         case 0x75:
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
+            EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
             break;
         /* Direct near or far call of the symbol in OPND_LEFT. */
         case 0x77: case 0x78:
-            _ES=CODE_OP_POOL_SEG;
-            saved2=ES_B(_SI,COP_REGISTER);
-            ES_B(_SI,COP_REGISTER)=0xFF;
-            _ES=CODE_OPERAND_POOL_SEG;
-            ES_W(_SI,OPND_RIGHT)=0;
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),number);
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(_SI,COP_REGISTER)=saved2;
+            saved2=COP_B(_SI,COP_REGISTER);
+            COP_B(_SI,COP_REGISTER)=0xFF;
+            OPND_W(_SI,OPND_RIGHT)=0;
+            EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),number);
+            COP_B(_SI,COP_REGISTER)=saved2;
             break;
         /* Shifts and rotates by a constant: the 8086 (OPTION_TARGET_CPU 0) has no shift by an
            immediate count above 1, so emit 'count' shifts by 1, then move the result if the op
            and its left operand ended up in different registers. */
         case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x49: case 0x55: case 0x56: case 0xD3: case 0xD4:
-            _ES=CODE_OPERAND_POOL_SEG;
-            child=ES_W(_SI,OPND_RIGHT)*4;
+            child=OPND_W(_SI,OPND_RIGHT)*4;
             _ES=CODE_OP_POOL_SEG;
             _BX=child;
             if (ES_B(_BX,COP_OPCODE)!=9) goto default_case;
             if ((ES_B(_BX,COP_FLAGS)&1)==0) goto default_case;
             if (OPTION_TARGET_CPU) goto default_case;
-            _ES=CODE_OPERAND_POOL_SEG;
-            amount=ES_W(_BX,OPND_LEFT);
+            amount=OPND_W(_BX,OPND_LEFT);
             while (amount>0) {
-                _ES=CODE_OP_POOL_SEG;
-                EMIT_INSN_NODE_IMM(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT),1);
+                EMIT_INSN_NODE_IMM(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT),1);
                 --amount;
             }
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&10)!=10) break;
+            if ((COP_B(_SI,COP_FLAGS)&10)!=10) break;
             amount=GET_ASSIGNED_REGISTER(OPND_W(_SI,OPND_LEFT));
             _ES=CODE_OP_POOL_SEG;
             if (ES_SC(_SI,COP_REGISTER)==amount) break;
@@ -397,39 +331,31 @@ clear_pending:
 default_case:
             if (FLAGS&2L) {
                 if (FLAGS&1L) {
-                    _ES=CODE_OP_POOL_SEG;
-                    if (ES_B(_SI,COP_FLAGS)&8) EMIT_INSN_NODE(HINT+0x61,number);
+                    if (COP_B(_SI,COP_FLAGS)&8) EMIT_INSN_NODE(HINT+0x61,number);
                 } else {
-                    _ES=CODE_OP_POOL_SEG;
-                    if (ES_B(_SI,COP_FLAGS)&2) {
-                        if (ES_B(_SI,COP_FLAGS)&8) EMIT_EVAL_STACK_INSN_ENTRY(_SI);
+                    if (COP_B(_SI,COP_FLAGS)&2) {
+                        if (COP_B(_SI,COP_FLAGS)&8) EMIT_EVAL_STACK_INSN_ENTRY(_SI);
                         else {
-                            _ES=CODE_OP_POOL_SEG;
-                            if (ES_B(_SI,COP_FLAGS)&0x80) goto zero_opcode;
+                            if (COP_B(_SI,COP_FLAGS)&0x80) goto zero_opcode;
                             if (FLAGS&4L) {
-                                _ES=CODE_OP_POOL_SEG;
-                                EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
+                                EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
                             } else {
-                                _ES=CODE_OP_POOL_SEG;
-                                EMIT_FPU_OP_ON_OPERAND(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
+                                EMIT_FPU_OP_ON_OPERAND(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
                             }
                         }
                     } else {
-                        _ES=CODE_OPERAND_POOL_SEG;
-                        if (ES_W(_SI,OPND_RIGHT)) {
-                            _BX=ES_W(_SI,OPND_RIGHT);
+                        if (OPND_W(_SI,OPND_RIGHT)) {
+                            _BX=OPND_W(_SI,OPND_RIGHT);
                             _BX<<=2;
-                            _ES=CODE_OP_POOL_SEG;
-                            if (ES_B(_BX,COP_FLAGS)&1) {
-                                EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_RIGHT));
+                            if (COP_B(_BX,COP_FLAGS)&1) {
+                                EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_RIGHT));
                                 goto check_zero;
                             }
                         }
                         if (SWAP_OPCODE_FLAG) EMIT_INSN_NO_OPERANDS(SWAP_OPERAND_OPCODE(COP_B(_SI,COP_OPCODE)));
                         else EMIT_INSN_NO_OPERANDS(COP_B(_SI,COP_OPCODE));
 check_zero:
-                        _ES=CODE_OP_POOL_SEG;
-                        if ((ES_B(_SI,COP_FLAGS)&8)==0) {
+                        if ((COP_B(_SI,COP_FLAGS)&8)==0) {
 zero_opcode:
                             EMIT_INSN_NO_OPERANDS(0x90);
                         }
@@ -439,8 +365,7 @@ zero_opcode:
                 break;
             }
             if (FLAGS&9L) {
-                _ES=CODE_OP_POOL_SEG;
-                if ((ES_B(_SI,COP_FLAGS)&8)==0) {
+                if ((COP_B(_SI,COP_FLAGS)&8)==0) {
                     if (count>1) break;
                     _BX=node;
                     _ES=FLOW_BLOCK_POOL_SEG;
@@ -449,87 +374,65 @@ zero_opcode:
                     EMIT_INSN_NODE_IMM(HINT+0x7F,number,0);
                     break;
                 }
-                _ES=CODE_OP_POOL_SEG;
-                saved=ES_B(_SI,COP_REGISTER);
-                ES_B(_SI,COP_REGISTER)=0xFF;
+                saved=COP_B(_SI,COP_REGISTER);
+                COP_B(_SI,COP_REGISTER)=0xFF;
                 EMIT_INSN_REG_NODE(HINT+0x9A,saved,number);
-                _ES=CODE_OP_POOL_SEG;
-                ES_B(_SI,COP_REGISTER)=saved;
+                COP_B(_SI,COP_REGISTER)=saved;
                 break;
             }
             saved=GET_ASSIGNED_REGISTER(OPND_W(_SI,OPND_LEFT));
-            _ES=CODE_OP_POOL_SEG;
-            if ((ES_B(_SI,COP_FLAGS)&2)==0) {
-                if (ES_B(_SI,COP_FLAGS)&8) {
-                    _ES=CODE_OPERAND_POOL_SEG;
-                    if (ES_W(_SI,OPND_RIGHT)) {
-                        _ES=CODE_OP_POOL_SEG;
-                        EMIT_INSN_REG_NODE(ES_B(_SI,COP_OPCODE),ES_B(_SI,COP_REGISTER),OPND_W(_SI,OPND_RIGHT));
+            if ((COP_B(_SI,COP_FLAGS)&2)==0) {
+                if (COP_B(_SI,COP_FLAGS)&8) {
+                    if (OPND_W(_SI,OPND_RIGHT)) {
+                        EMIT_INSN_REG_NODE(COP_B(_SI,COP_OPCODE),COP_B(_SI,COP_REGISTER),OPND_W(_SI,OPND_RIGHT));
                         break;
                     }
-                    _ES=CODE_OPERAND_POOL_SEG;
-                    if (ES_W(_SI,OPND_LEFT)) {
-                        _ES=CODE_OP_POOL_SEG;
-                        EMIT_INSN_REG(ES_B(_SI,COP_OPCODE),ES_B(_SI,COP_REGISTER));
+                    if (OPND_W(_SI,OPND_LEFT)) {
+                        EMIT_INSN_REG(COP_B(_SI,COP_OPCODE),COP_B(_SI,COP_REGISTER));
                         break;
                     }
-                    _ES=CODE_OP_POOL_SEG;
-                    EMIT_INSN_NO_OPERANDS(ES_B(_SI,COP_OPCODE));
+                    EMIT_INSN_NO_OPERANDS(COP_B(_SI,COP_OPCODE));
                     _AX=_AX;
                     break;
                 }
-                _ES=CODE_OPERAND_POOL_SEG;
-                if (ES_W(_SI,OPND_RIGHT)) {
+                if (OPND_W(_SI,OPND_RIGHT)) {
                     _ES=CODE_OP_POOL_SEG;
                     EMIT_INSN_NODE_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT),ES_W(_SI,OPND_RIGHT));
                     break;
                 }
-                _ES=CODE_OPERAND_POOL_SEG;
-                if (ES_W(_SI,OPND_LEFT)) {
-                    _ES=CODE_OP_POOL_SEG;
-                    EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
+                if (OPND_W(_SI,OPND_LEFT)) {
+                    EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
                     break;
                 }
-                _ES=CODE_OP_POOL_SEG;
-                EMIT_INSN_NO_OPERANDS(ES_B(_SI,COP_OPCODE));
+                EMIT_INSN_NO_OPERANDS(COP_B(_SI,COP_OPCODE));
                 _AX=_AX;
                 break;
             }
-            _ES=CODE_OP_POOL_SEG;
-            if (ES_B(_SI,COP_FLAGS)&8) {
-                _ES=CODE_OPERAND_POOL_SEG;
-                if (ES_W(_SI,OPND_RIGHT)) {
+            if (COP_B(_SI,COP_FLAGS)&8) {
+                if (OPND_W(_SI,OPND_RIGHT)) {
                     EMIT_REG_ASSIGNED_BINARY_ENTRY(_SI,_DI);
                     break;
                 }
-                _ES=CODE_OPERAND_POOL_SEG;
-                if (ES_W(_SI,OPND_LEFT)) {
-                    _ES=CODE_OP_POOL_SEG;
-                    EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
+                if (OPND_W(_SI,OPND_LEFT)) {
+                    EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
                     break;
                 }
-                _ES=CODE_OP_POOL_SEG;
-                EMIT_INSN_NO_OPERANDS(ES_B(_SI,COP_OPCODE));
+                EMIT_INSN_NO_OPERANDS(COP_B(_SI,COP_OPCODE));
                 _AX=_AX;
                 break;
             }
-            _ES=CODE_OP_POOL_SEG;
-            if (ES_B(_SI,COP_FLAGS)&0x80) break;
-            _ES=CODE_OPERAND_POOL_SEG;
-            if (ES_W(_SI,OPND_RIGHT)) {
+            if (COP_B(_SI,COP_FLAGS)&0x80) break;
+            if (OPND_W(_SI,OPND_RIGHT)) {
                 _ES=CODE_OP_POOL_SEG;
                 EMIT_INSN_NODE_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT),ES_W(_SI,OPND_RIGHT));
                 break;
             }
-            _ES=CODE_OPERAND_POOL_SEG;
-            if (ES_W(_SI,OPND_LEFT)) {
-                _ES=CODE_OP_POOL_SEG;
-                EMIT_INSN_NODE(ES_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
+            if (OPND_W(_SI,OPND_LEFT)) {
+                EMIT_INSN_NODE(COP_B(_SI,COP_OPCODE),OPND_W(_SI,OPND_LEFT));
                 break;
             }
 emit_opcode:
-            _ES=CODE_OP_POOL_SEG;
-            EMIT_INSN_NO_OPERANDS(ES_B(_SI,COP_OPCODE));
+            EMIT_INSN_NO_OPERANDS(COP_B(_SI,COP_OPCODE));
             break;
         }
     }

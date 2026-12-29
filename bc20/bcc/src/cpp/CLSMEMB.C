@@ -184,18 +184,15 @@ static unsigned int near pascal BCC_TYPE_FINISH(void)
     if (!CURRENT_DECLARATOR_NAME && CURRENT_TOKEN!=TOK_COLON) {
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     } else if (changed) {
-        if (POOL(TYPE_EXPR)!=0x12) {
-            if (EXPR_FLAGS[POOL(TYPE_EXPR)]&0x14) {
-                if (POOL(POOL(TYPE_EXPR+7))==0x12) goto classify;
-            }
-            if (STORAGE_CLASS_TOKEN==0x82) REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
-        }
+        if (POOL(TYPE_EXPR)!=0x12 && !((EXPR_FLAGS[POOL(TYPE_EXPR)]&0x14) && POOL(POOL(TYPE_EXPR+7))==0x12) &&
+                STORAGE_CLASS_TOKEN==0x82)
+            REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
     }
-classify:
     if (STORAGE_CLASS_TOKEN!=0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT,TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
     if (MEMBER_DECL_ATTRIBUTES.first || MEMBER_DECL_ATTRIBUTES.third || MEMBER_DECL_ATTRIBUTES.second) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
     if (SPECIAL_MEMBER_KIND) REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
-    return CURRENT_TOKEN==TOK_COLON ? 2 : 3;
+    if (CURRENT_TOKEN==TOK_COLON) return 2;
+    return 3;
 }
 #undef POOL
 
@@ -235,6 +232,7 @@ unsigned char far pascal TYPE_LOOP_FAR(void)
         case 7:BCC_DECL_CASE4();break;
         case 2:ADD_BITFIELD_MEMBER();break;
         case 3:ADD_DATA_MEMBER();break;
+        case 0:break;
         }
         if(CURRENT_TOKEN==TOK_COMMA) {
             ADVANCE_TOKEN();
@@ -352,6 +350,8 @@ void far pascal TYPE_CLOSE(void)
         case 1:
             if (TYPE_LOOP_FAR() != 0)
                 goto skip_separator;
+            break;
+        case 0:
             break;
         }
         if (CURRENT_TOKEN == TOK_SEMICOLON)

@@ -104,40 +104,32 @@ void far pascal OPTIMIZE_JUMPS(void)
         _SI=CODE_BLOCK_LIST_HEAD;
         while (_SI) {
             NESTING_CHECK();
-            _ES=FLOW_BLOCK_POOL_SEG;
-            next=ES_W(_SI,CNODE_NEXT);
+            next=CNODE_W(_SI,CNODE_NEXT);
             while (IS_SKIPPABLE_JUMP_TARGET(_SI)) {
-                RETARGET_JUMP(_SI,(_ES=FLOW_BLOCK_POOL_SEG,_BX=ES_W(_SI,CNODE_TARGET),ES_W(_BX,CNODE_NEXT)));
+                RETARGET_JUMP(_SI,(CNODE_W(CNODE_W(_SI,CNODE_TARGET),CNODE_NEXT)));
             }
-            _ES=FLOW_BLOCK_POOL_SEG;
-            if (ES_W(_SI,CNODE_KIND)==0 || ES_W(_SI,CNODE_KIND)==4) {
-                _ES=FLOW_BLOCK_POOL_SEG;
-                if (ES_W(_SI,CNODE_JUMP_KIND) && IS_JUMP_ONLY_BLOCK(ES_W(_SI,CNODE_TARGET))) {
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    if (!(ES_W(_SI,CNODE_FLAGS)&0x100)) RETARGET_JUMP(_SI,(_BX=ES_W(_SI,CNODE_TARGET),ES_W(_BX,CNODE_TARGET)));
+            if (CNODE_W(_SI,CNODE_KIND)==0 || CNODE_W(_SI,CNODE_KIND)==4) {
+                if (CNODE_W(_SI,CNODE_JUMP_KIND) && IS_JUMP_ONLY_BLOCK(CNODE_W(_SI,CNODE_TARGET))) {
+                    if (!(CNODE_W(_SI,CNODE_FLAGS)&0x100)) RETARGET_JUMP(_SI,(CNODE_W(CNODE_W(_SI,CNODE_TARGET),CNODE_TARGET)));
                 }
             }
             candidate=NEXT_CODE_NODE(_SI);
-            _ES=FLOW_BLOCK_POOL_SEG;
-            if (ES_W(_SI,CNODE_JUMP_KIND)==1 && !(ES_W(_SI,CNODE_FLAGS)&0x100)) {
+            if (CNODE_W(_SI,CNODE_JUMP_KIND)==1 && !(CNODE_W(_SI,CNODE_FLAGS)&0x100)) {
                 while (candidate && *((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,candidate+CNODE_JUMP_REFS))==0) {
                     UNLINK_NODE(candidate);
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    next=ES_W(_SI,CNODE_NEXT);
+                    next=CNODE_W(_SI,CNODE_NEXT);
                     candidate=NEXT_CODE_NODE(_SI);
                 }
             }
-            _ES=FLOW_BLOCK_POOL_SEG;
-            switch (ES_W(_SI,CNODE_KIND)) {
+            switch (CNODE_W(_SI,CNODE_KIND)) {
             /* Code or asm block with no jump: an empty unreferenced code block is unlinked; a code
                block followed by an empty block that only jumps takes over that jump (and its 'jump
                fixed' flag). With a jump: a jump to the next block is removed; an unconditional jump
                to a block with one reference may pull that block up behind it; a conditional jump
                followed by an empty unconditional jump may be merged with it. */
             case 0: case 5:
-                _ES=FLOW_BLOCK_POOL_SEG;
-                if (ES_W(_SI,CNODE_JUMP_KIND)==0) {
-                    if (ES_W(_SI,CNODE_OP_COUNT)==0 && ES_W(_SI,CNODE_KIND)==0 && ES_W(_SI,CNODE_JUMP_REFS)==0) {
+                if (CNODE_W(_SI,CNODE_JUMP_KIND)==0) {
+                    if (CNODE_W(_SI,CNODE_OP_COUNT)==0 && CNODE_W(_SI,CNODE_KIND)==0 && CNODE_W(_SI,CNODE_JUMP_REFS)==0) {
                         UNLINK_NODE(_SI);
                         goto step;
                     }
@@ -152,41 +144,32 @@ void far pascal OPTIMIZE_JUMPS(void)
                     ES_W(_SI,CNODE_JUMP_KIND)=1;
                     ES_W(_SI,CNODE_FLAGS)|=ES_W(_BX,CNODE_FLAGS)&0x100;
                     ES_W(_SI,CNODE_TARGET)=ES_W(_BX,CNODE_TARGET);
-                    _BX=ES_W(_SI,CNODE_TARGET);
-                    ++ES_W(_BX,CNODE_JUMP_REFS);
+                    ++ES_W(ES_W(_SI,CNODE_TARGET),CNODE_JUMP_REFS);
                     JUMP_OPT_CHANGED=1;
                     /* Preserve this store before the common step. */
                     _AX=_AX;
                     goto step;
                 } else {
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    if (ES_W(_SI,CNODE_FLAGS)&0x100) goto step;
+                    if (CNODE_W(_SI,CNODE_FLAGS)&0x100) goto step;
                     if (candidate) {
-                        _ES=FLOW_BLOCK_POOL_SEG;
-                        if (ES_W(_SI,CNODE_TARGET)==candidate) {
-                            _BX=candidate;
-                            --ES_W(_BX,CNODE_JUMP_REFS);
-                            ES_W(_SI,CNODE_JUMP_KIND)=0;
-                            ES_W(_SI,CNODE_TARGET)=0;
+                        if (CNODE_W(_SI,CNODE_TARGET)==candidate) {
+                            --CNODE_W(candidate,CNODE_JUMP_REFS);
+                            CNODE_W(_SI,CNODE_JUMP_KIND)=0;
+                            CNODE_W(_SI,CNODE_TARGET)=0;
                             goto changed;
                         }
                     }
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    if (ES_W(_SI,CNODE_JUMP_KIND)==1) {
-                        candidate=ES_W(_SI,CNODE_TARGET);
-                        _BX=candidate;
-                        if (ES_W(_BX,CNODE_JUMP_REFS)!=1) goto step;
+                    if (CNODE_W(_SI,CNODE_JUMP_KIND)==1) {
+                        candidate=CNODE_W(_SI,CNODE_TARGET);
+                        if (CNODE_W(candidate,CNODE_JUMP_REFS)!=1) goto step;
                         MOVE_TARGET_AFTER_JUMP(_SI,candidate);
                         goto step;
                     }
                     if (candidate==0) goto step;
-                    _BX=candidate;
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    if (ES_W(_BX,CNODE_JUMP_KIND)!=1) goto step;
+                    if (CNODE_W(candidate,CNODE_JUMP_KIND)!=1) goto step;
                     if (!IS_BLOCK_EMPTY(candidate)) goto step;
                     MERGE_JUMP_OVER_JUMP(_SI,candidate);
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    next=ES_W(_SI,CNODE_NEXT);
+                    next=CNODE_W(_SI,CNODE_NEXT);
                     goto step;
                 }
             /* Switch block: cases whose target only jumps are retargeted; cases that go to the
@@ -194,49 +177,30 @@ void far pascal OPTIMIZE_JUMPS(void)
                block that jumps to the default. */
             case 4:
                 previous=0;
-                _ES=FLOW_BLOCK_POOL_SEG;
-                _DI=ES_W(_SI,CNODE_CASE_LIST);
+                _DI=CNODE_W(_SI,CNODE_CASE_LIST);
                 while (_DI) {
-                    _ES=CASE_ENTRY_POOL_SEG;
-                    child=ES_W(_DI,SWCASE_TARGET);
+                    child=SWCASE_W(_DI,SWCASE_TARGET);
                     if (IS_JUMP_ONLY_BLOCK(child)) {
-                        _BX=child;
-                        _ES=FLOW_BLOCK_POOL_SEG;
-                        --ES_W(_BX,CNODE_JUMP_REFS);
-                        _AX=ES_W(_BX,CNODE_TARGET);
-                        _ES=CASE_ENTRY_POOL_SEG;
-                        ES_W(_DI,SWCASE_TARGET)=_AX;
-                        _BX=ES_W(_DI,SWCASE_TARGET);
-                        _ES=FLOW_BLOCK_POOL_SEG;
-                        ++ES_W(_BX,CNODE_JUMP_REFS);
-                        _ES=CASE_ENTRY_POOL_SEG;
-                        child=ES_W(_DI,SWCASE_TARGET);
+                        --CNODE_W(child,CNODE_JUMP_REFS);
+                        SWCASE_W(_DI,SWCASE_TARGET)=CNODE_W(child,CNODE_TARGET);
+                        ++CNODE_W(SWCASE_W(_DI,SWCASE_TARGET),CNODE_JUMP_REFS);
+                        child=SWCASE_W(_DI,SWCASE_TARGET);
                         JUMP_OPT_CHANGED=1;
                     }
-                    _ES=FLOW_BLOCK_POOL_SEG;
-                    if (ES_W(_SI,CNODE_TARGET)==child) {
-                        _BX=child;
-                        --ES_W(_BX,CNODE_JUMP_REFS);
+                    if (CNODE_W(_SI,CNODE_TARGET)==child) {
+                        --CNODE_W(child,CNODE_JUMP_REFS);
                         if (previous) {
-                            _ES=CASE_ENTRY_POOL_SEG;
-                            _AX=ES_W(_DI,SWCASE_NEXT);
-                            _BX=previous;
-                            ES_W(_BX,SWCASE_NEXT)=_AX;
+                            SWCASE_W(previous,SWCASE_NEXT)=SWCASE_W(_DI,SWCASE_NEXT);
                         } else {
-                            _ES=CASE_ENTRY_POOL_SEG;
-                            _AX=ES_W(_DI,SWCASE_NEXT);
-                            _ES=FLOW_BLOCK_POOL_SEG;
-                            ES_W(_SI,CNODE_CASE_LIST)=_AX;
+                            CNODE_W(_SI,CNODE_CASE_LIST)=SWCASE_W(_DI,SWCASE_NEXT);
                         }
                         JUMP_OPT_CHANGED=1;
                     } else previous=_DI;
-                    _ES=CASE_ENTRY_POOL_SEG;
-                    _DI=ES_W(_DI,SWCASE_NEXT);
+                    _DI=SWCASE_W(_DI,SWCASE_NEXT);
                 }
-                _ES=FLOW_BLOCK_POOL_SEG;
-                if (ES_W(_SI,CNODE_CASE_LIST)==0) {
-                    ES_W(_SI,CNODE_KIND)=0;
-                    ES_W(_SI,CNODE_JUMP_KIND)=1;
+                if (CNODE_W(_SI,CNODE_CASE_LIST)==0) {
+                    CNODE_W(_SI,CNODE_KIND)=0;
+                    CNODE_W(_SI,CNODE_JUMP_KIND)=1;
 changed:
                     JUMP_OPT_CHANGED=1;
                 }

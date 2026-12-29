@@ -72,6 +72,8 @@ static long far pascal GENERATE_CALL(register unsigned int input,unsigned int ot
     LOW(result)=EMIT_CALL_INSTRUCTION(EXPR_W(input,EXPR_LEFT));
     HIGH(result)=0;
     switch(EXPR_W(input,EXPR_KIND)) {
+    default:
+        break;
     case TK_LONG: case TK_ULONG: case TK_FAR_PTR: case TK_HUGE_PTR:
         HIGH(result)=NEW_CONSTANT_NODE(0xC3,0L);
         break;
@@ -103,11 +105,12 @@ static unsigned int near pascal SPLIT_ARG_LIST_BY_COUNT(register unsigned int no
         if (CALL_ARG_SPLIT_COUNT >= 0) {
             CALL_ARG_SPLIT_COUNT--;
             return node;
-        }
-        return result;
+        } else
+            return result;
+    } else {
+        CALL_ARG_SPLIT_COUNT--;
+        return node;
     }
-    CALL_ARG_SPLIT_COUNT--;
-    return node;
 }
 
 /* ---- PUSH_ARGUMENT_LIST (listing ovr_1dd7_b258:271A) ---- */
@@ -149,14 +152,14 @@ static int near pascal PUSH_ARGUMENT_CHAIN(register unsigned int value)
     if (*((unsigned int far *)MK_FP(EXPR_POOL_SEG, value)) == 0x2B) {
         result = PUSH_ARGUMENT_CHAIN(*((unsigned int far *)MK_FP(EXPR_POOL_SEG, value + EXPR_LEFT)));
         result += PUSH_ARGUMENT_CHAIN(*((unsigned int far *)MK_FP(EXPR_POOL_SEG, value + EXPR_RIGHT)));
-        return result;
+    } else {
+        if (*((unsigned char far *)MK_FP(EXPR_POOL_SEG, value + EXPR_NODE_FLAGS2)) != 0)
+            return 0;
+        result = ARGUMENT_STACK_SIZE(value);
+        PUSH_ARGUMENT(value);
+        if (result & 1)
+            result++;
     }
-    if (*((unsigned char far *)MK_FP(EXPR_POOL_SEG, value + EXPR_NODE_FLAGS2)) != 0)
-        return 0;
-    result = ARGUMENT_STACK_SIZE(value);
-    PUSH_ARGUMENT(value);
-    if (result & 1)
-        result++;
     return result;
 }
 
@@ -175,45 +178,37 @@ extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsig
    function gets PUSH CS and a near indirect call; a far pointer gets op 0x76, and a
    pointer held in a variable is forced to memory (VAR_FLAGS 4). A direct call names the
    function symbol in a near or far call op (FLAG_HOOK bit 1: far function). */
-static unsigned int near pascal EMIT_CALL_INSTRUCTION(unsigned int value)
+static unsigned int near pascal EMIT_CALL_INSTRUCTION(register unsigned int value)
 {
+    register unsigned int op;
     unsigned int result;
     unsigned long operand;
     unsigned int size,flag,node;
-    _SI=value;
-    _ES=EXPR_POOL_SEG;
-    size=CALL_KIND_HOOK(ES_W(_SI,EXPR_TYPE));
-    _ES=EXPR_POOL_SEG;
-    flag=FLAG_HOOK(ES_W(_SI,EXPR_TYPE))&1;
-    _ES=EXPR_POOL_SEG;
-    if (ES_W(_SI,EXPR_OP)==0x31) {
-        _SI=ES_W(_SI,EXPR_LEFT);
+        size=CALL_KIND_HOOK(EXPR_W(value,EXPR_TYPE));
+    flag=FLAG_HOOK(EXPR_W(value,EXPR_TYPE))&1;
+    if (EXPR_W(value,EXPR_OP)==0x31) {
+        value=EXPR_W(value,EXPR_LEFT);
         NEW_CONSTANT_NODE(5,0x1055L);
-        operand=GENERATE_EXPRESSION(_SI,1);
+        operand=GENERATE_EXPRESSION(value,1);
         if (size==4) NEW_CODE_NODE(0x73,0,0,0);
-        _ES=EXPR_POOL_SEG;
-        if (ES_W(_SI,EXPR_KIND)==13) {
+        if (EXPR_W(value,EXPR_KIND)==13) {
             if (flag) NEW_CODE_NODE(0x94,0,NEW_CODE_NODE(8,0,14,0),0);
             result=NEW_CODE_NODE(0x75,0,LOW(operand),0);
         } else if (!flag) {
             result=NEW_CODE_NODE(0x75,0,LOW(operand),0);
         } else {
-            _DI=LOW(operand)<<2;
-            _ES=CODE_OP_POOL_SEG;
-            if (ES_B(_DI,COP_OPCODE)==16 || ES_B(_DI,COP_OPCODE)==17) {
-                _ES=CODE_OPERAND_POOL_SEG;
-                node=ES_W(_DI,OPND_LEFT);
-                _BX=node;
-                _ES=VARIABLE_TABLE_SEG;
-                ES_B(_BX,VAR_FLAGS)|=4;
+            op=LOW(operand)<<2;
+            if (COP_B(op,COP_OPCODE)==16 || COP_B(op,COP_OPCODE)==17) {
+                node=OPND_W(op,OPND_LEFT);
+                VAR_B(node,VAR_FLAGS)|=4;
             }
             result=NEW_CODE_NODE(0x76,0,LOW(operand),HIGH(operand));
             /* Keep the result in its local slot at the common return. */
-            _SI=_SI;
+            value=value;
         }
     } else {
         if (size==4) NEW_CODE_NODE(0x73,0,0,0);
-        result=NEW_VARIABLE_NODE(flag?0x78:0x77,(_ES=EXPR_POOL_SEG,ES_W(_SI,EXPR_LEFT)),0x1055,ES_B(_SI,EXPR_QUAL_FLAGS));
+        result=NEW_VARIABLE_NODE(flag?0x78:0x77,(EXPR_W(value,EXPR_LEFT)),0x1055,EXPR_B(value,EXPR_QUAL_FLAGS));
     }
     return result;
 }
@@ -264,8 +259,7 @@ again:
         if (EXPR_W(value,EXPR_OP)==EOP_ADDR) {
             PUSH_ADDRESS_ARGUMENT(EXPR_W(value,EXPR_LEFT));
             break;
-        }
-        if (EXPR_W(value,EXPR_OP)==45) {
+        } else if (EXPR_W(value,EXPR_OP)==45) {
             PUSH_ARGUMENT(EXPR_W(value,EXPR_LEFT));
             PUSH_ARGUMENT(EXPR_W(value,EXPR_RIGHT));
             break;
@@ -277,16 +271,17 @@ again:
             NEW_CODE_NODE(0x94,0,NEW_CODE_NODE(8,0,(int)reg,0),0);
             operand=GENERATE_EXPRESSION(value,1);
             NEW_CODE_NODE(0x94,0,LOW(operand),0);
+            break;
         } else if (EXPR_W(value,EXPR_OP)==53 && EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_KIND)==TK_SEG_PTR) {
             operand=GENERATE_EXPRESSION(EXPR_W(value,EXPR_LEFT),1);
             NEW_CODE_NODE(0x94,0,LOW(operand),0);
             LOW(operand)=NEW_CONSTANT_NODE(10,0L);
             NEW_CODE_NODE(0x94,0,LOW(operand),0);
-        } else {
-            operand=GENERATE_EXPRESSION(value,1);
-            NEW_CODE_NODE(0x94,0,HIGH(operand),0);
-            NEW_CODE_NODE(0x94,0,LOW(operand),0);
+            break;
         }
+        operand=GENERATE_EXPRESSION(value,1);
+        NEW_CODE_NODE(0x94,0,HIGH(operand),0);
+        NEW_CODE_NODE(0x94,0,LOW(operand),0);
         break;
     case TK_SHORT: case TK_USHORT: case TK_INT: case TK_UINT: case TK_NEAR_PTR: case TK_SEG_PTR:
         operand=GENERATE_EXPRESSION(value,1);
@@ -319,18 +314,20 @@ extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
 static void near pascal PUSH_ADDRESS_ARGUMENT(register unsigned int input)
 {
     register unsigned int result;
-    if(EXPR_W(input,EXPR_OP)==1) {
+    if (EXPR_W(input,EXPR_OP)==1) {
         result=NEW_VARIABLE_NODE(12,EXPR_W(input,EXPR_LEFT),0,EXPR_B(input,EXPR_QUAL_FLAGS));
         NEW_CODE_NODE(0x94,0,result,0);
         result=NEW_VARIABLE_NODE(13,EXPR_W(input,EXPR_LEFT),EXPR_W(input,EXPR_RIGHT),EXPR_B(input,EXPR_QUAL_FLAGS));
+        NEW_CODE_NODE(0x94,0,result,0);
     } else {
-        if(EXPR_W(input,EXPR_OP)==7) {
+        if (EXPR_W(input,EXPR_OP)==7) {
             NEW_CODE_NODE(0x94,0,NEW_CODE_NODE(8,0,15,0),0);
             result=NEW_CONSTANT_NODE(14,0L);
+            NEW_CODE_NODE(0x94,0,result,0);
         } else {
             NEW_CODE_NODE(0x94,0,NEW_CODE_NODE(8,0,15,0),0);
             result=NEW_VARIABLE_NODE(13,EXPR_W(input,EXPR_LEFT),EXPR_W(input,EXPR_RIGHT),EXPR_B(input,EXPR_QUAL_FLAGS));
+            NEW_CODE_NODE(0x94,0,result,0);
         }
     }
-    NEW_CODE_NODE(0x94,0,result,0);
 }

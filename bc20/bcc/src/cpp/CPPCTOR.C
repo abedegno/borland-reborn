@@ -1153,8 +1153,9 @@ unsigned int far pascal BUILD_MEMBER_INITS(unsigned int keys)
             } else if(FIND_DEFAULT_CTOR(MEMBER_W(member,MEMB_TYPE),0)) {
                 expr=MAKE_BINARY_NODE(0x2f,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
                 result=JOIN_COMMA_EXPR(result,BUILD_CONSTRUCTOR_CALL(expr,MEMBER_W(member,MEMB_TYPE),0));
-            } else
-                REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE_224,(char far *)FORMAT_SPECIAL_MEMBER(5,0,MEMBER_W(member,MEMB_TYPE)),(long)MEMBER_NAME_TEXT(member));
+                continue;
+            }
+            REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE_224,(char far *)FORMAT_SPECIAL_MEMBER(5,0,MEMBER_W(member,MEMB_TYPE)),(long)MEMBER_NAME_TEXT(member));
         } else if((EXPR_FLAGS[TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)]&0x14) && (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&0x20))
             REPORT_NAME_DIAGNOSTIC(MSG_REFERENCE_MEMBER_NOT,MEMBER_W(member,MEMB_NAME));
         else if(TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&1)
@@ -1241,16 +1242,16 @@ unsigned int far pascal BUILD_BASE_INITS(unsigned char adjust,unsigned int keys)
         else {
             symbol=FIND_DEFAULT_CTOR(BASE_W(param,BASE_TYPE),0);
             if(symbol) {
-                if(!SYMBOL_ACCESSIBLE(symbol,CURRENT_CLASS_TYPE))
+                if(!SYMBOL_ACCESSIBLE(symbol,CURRENT_CLASS_TYPE)) {
                     REPORT_DIAGNOSTIC(0xb6,FORMAT_SYMBOL(symbol),0L);
-                else {
-                    expr=BUILD_BASE_CONSTRUCTOR_CALL(MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),BASE_W(param,BASE_TYPE),0);
-                    if(adjust && (SYM_W(symbol,SYM_FUNC_FLAGS)&0x10)) {
-                        expr=MAKE_CAST_NODE(MAKE_POINTER_TYPE(CURRENT_CLASS_TYPE,0,0),expr);
-                        expr=MAKE_BINARY_NODE(0xb,BUILD_THIS_NODE(CTOR_THIS_SYMBOL),expr);
-                    }
-                    result=JOIN_COMMA_EXPR(result,expr);
+                    continue;
                 }
+                expr=BUILD_BASE_CONSTRUCTOR_CALL(MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),BASE_W(param,BASE_TYPE),0);
+                if(adjust && (SYM_W(symbol,SYM_FUNC_FLAGS)&0x10)) {
+                    expr=MAKE_CAST_NODE(MAKE_POINTER_TYPE(CURRENT_CLASS_TYPE,0,0),expr);
+                    expr=MAKE_BINARY_NODE(0xb,BUILD_THIS_NODE(CTOR_THIS_SYMBOL),expr);
+                }
+                result=JOIN_COMMA_EXPR(result,expr);
             } else if(TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&4)
                 REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE,(char far *)FORMAT_SPECIAL_MEMBER(5,0,BASE_W(param,BASE_TYPE)),0L);
         }

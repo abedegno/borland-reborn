@@ -62,18 +62,18 @@ void far pascal DEBUG_NUMBERS(int count)
     p=OBJ_RECORD_BUFFER()+1;
     if(*p!=(char)0xE6) DEBUG_STATE=-1;
     PUT_CODE_STRING(DEBUG_PREFIX);
-start:
     printed=0;
-next:
-    EMIT_HEX_BYTE(*p);
-    ++printed;
-    ++p;
-    --count;
-    if(count<=1) goto suffix;
-    if(printed<20) goto next;
-    PUT_CODE_STRING(DEBUG_MORE);
-    goto start;
-suffix:
+    for(;;) {
+        EMIT_HEX_BYTE(*p);
+        ++printed;
+        ++p;
+        --count;
+        if(count<=1) break;
+        if(printed>=20) {
+            PUT_CODE_STRING(DEBUG_MORE);
+            printed=0;
+        }
+    }
     PUT_CODE_STRING(DEBUG_SUFFIX);
     DEBUG_STATE=saved;
 }
@@ -96,8 +96,7 @@ static void near pascal DUMP_ONE(register unsigned int node)
     char far *text;
     register unsigned int name;
     state=NB(node,7)>>3;
-    if(state!=2 && state!=1 && state!=3) return;
-    if(NW(node,8)==0) return;
+    if((state!=2 && state!=1 && state!=3) || NW(node,8)==0) return;
     name=PREPARE_SYMBOL(node);
     flags=GET_PREPARED_FLAGS(name);
     if((NB(node,6)&6)==0 && !(flags&128)) return;
@@ -143,8 +142,11 @@ static void near pascal DUMP_ONE(register unsigned int node)
         EMIT_SIGNED_DECIMAL(SYMBOL_INDEX_HOOK(name));
         PUT_CODE_STRING(DEBUG_SUFFIX);
         break;
+    default:
+        break;
     }
-    if((NB(node,7)>>3)!=3 || GET_SYMBOL_SEGMENT_HOOK(name)==0) return;
+    if((NB(node,7)>>3)!=3) return;
+    if(GET_SYMBOL_SEGMENT_HOOK(name)==0) return;
     if(flags&64) {
         text=NAME_TEXT(NW(node,2));
         while(*text) {
@@ -170,14 +172,8 @@ void far pascal DUMP_ALL(void)
 {
     register unsigned int node;
 
-    node = 0;
-    goto test;
-next:
-    DUMP_ONE(GET_PREPARED_SYMBOL(node));
-test:
-    node += 10;
-    if (node < NODE_COUNT)
-        goto next;
+    for (node = 0, node += 10; node < NODE_COUNT; node += 10)
+        DUMP_ONE(GET_PREPARED_SYMBOL(node));
     if (OPTION_SOURCE_DEBUG)
         DUMP_FINISH();
 }
@@ -252,6 +248,8 @@ static void near pascal DUMP_FINISH(void)
                             }
                         }
                         break;
+                    default:
+                        break;
                     }
                 } while(CPP_MODE && TW(NW(node,4),0)==18 && ((node=NW(node,19))!=0));
             }
@@ -270,13 +268,11 @@ void far pascal C56_EMIT_NAME(unsigned int name)
     register unsigned int node;
     node=GET_PREPARED_SYMBOL(name);
     special=NEEDS_CPP_MANGLING(node);
-    if(special)
-        text=MANGLE_SYMBOL_NAME(node);
-    else
-        text=STRING_COPY(BCC_DEBUG_NAME,NAME_TEXT(NW(node,2)));
+    text=special ? MANGLE_SYMBOL_NAME(node) : STRING_COPY(BCC_DEBUG_NAME,NAME_TEXT(NW(node,2)));
     if(GET_PREPARED_FLAGS(name)&256) ((C56CharacterWordTransport)PUT_CODE_CHAR)('@');
-    if((NB(node,7)>>3)==3) goto output;
-    if((NB(node,7)>>3)==4) {
+    if((NB(node,7)>>3)==3) {
+        PUT_CODE_STRING(text);
+    } else if((NB(node,7)>>3)==4) {
         if(GET_SYMBOL_SEGMENT_HOOK(name)==DATA_SEGMENT_ID)
             PUT_CODE_STRING(C56_DATA_MARK);
         else
@@ -286,16 +282,13 @@ void far pascal C56_EMIT_NAME(unsigned int name)
         else
             PUT_CODE_STRING(C56_WORD_MARK);
         EMIT_DECIMAL(SYMBOL_INDEX_HOOK(name));
-        return;
-    }
-    if(C56_NAME_FLAGS(name)&64) {
+    } else if(C56_NAME_FLAGS(name)&64) {
         while(*text) {
             ((C56CharacterWordTransport)PUT_CODE_CHAR)(RTL_TOUPPER((int)*text));
             ++text;
         }
-        return;
+    } else {
+        if(!special && OPTION_UNDERSCORES) ((C56CharacterWordTransport)PUT_CODE_CHAR)('_');
+        PUT_CODE_STRING(text);
     }
-    if(!special && OPTION_UNDERSCORES) ((C56CharacterWordTransport)PUT_CODE_CHAR)('_');
-output:
-    PUT_CODE_STRING(text);
 }

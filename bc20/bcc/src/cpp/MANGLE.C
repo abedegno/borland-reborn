@@ -141,20 +141,24 @@ static void near pascal C14TYPE(register unsigned int type,
         return;
     case TK_NEAR_PTR:
         C14CHAR((TYPE_B(type,TYPE_ATTRS)&0x20)?'r':'p',out);
-        goto recurse_type;
+        C14TYPE(TYPE_W(type,TYPE_TARGET),out);
+        return;
     case TK_FAR_PTR:
         C14CHAR((TYPE_B(type,TYPE_ATTRS)&0x20)?'m':'n',out);
-        goto recurse_type;
+        C14TYPE(TYPE_W(type,TYPE_TARGET),out);
+        return;
     case TK_SEG_PTR:
     case TK_HUGE_PTR:
         C14TEXT(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)],out);
-        goto recurse_type;
+        C14TYPE(TYPE_W(type,TYPE_TARGET),out);
+        return;
     case TK_ARRAY:
         C14CHAR('a',out);
         if(!((unsigned int)TYPE_B(type,TYPE_ATTRS)&0x20))
             APPEND_DECIMAL(TYPE_UL(type,TYPE_ARRAY_COUNT),out);
         C14CHAR('$',out);
-        goto recurse_type;
+        C14TYPE(TYPE_W(type,TYPE_TARGET),out);
+        return;
     case TK_STRUCT:
     case TK_UNION:
         C14LENGTH(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
@@ -163,7 +167,6 @@ static void near pascal C14TYPE(register unsigned int type,
         C14CHAR('q',out);
         C14ARGUMENTS(type,0,0,out);
         C14CHAR('$',out);
-    recurse_type:
         C14TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     default:

@@ -45,6 +45,7 @@ extern unsigned int far pascal FREE_REGISTER_MASK(void);
    whose life overlaps can get it. */
 void far pascal ASSIGN_REGISTER_VARIABLES(void)
 {
+    register unsigned int block,item;
     unsigned int saved,status,node,symbol,count;
     signed char flag;
     saved=FUNCTION_OUTER_SCOPE_BLOCK;
@@ -57,24 +58,16 @@ void far pascal ASSIGN_REGISTER_VARIABLES(void)
         flag=0;
         FIND_BEST_REGISTER_VARIABLE(saved,&count,&symbol,&node,&flag);
         if (!symbol) break;
-        _BX=symbol;
-        _ES=VARIABLE_TABLE_SEG;
-        ES_B(_BX,VAR_FLAGS)|=2;
-        _AL=flag;
-        ES_B(_BX,VAR_REGISTER)=_AL;
-        if (ES_W(_BX,VAR_SYMBOL)) REGVAR_ASSIGNED_HOOK(ES_W(_BX,VAR_SYMBOL),(int)(signed char)_AL);
-        _DI=1<<flag;
-        FUNCTION_CLAIMED_REG_MASK|=_DI;
-        _BX=node;
-        _ES=FLOW_BLOCK_POOL_SEG;
-        ES_W(_BX,CNODE_SCOPE_OWN_REGS)|=_DI;
-        for (_SI=node;_SI;_SI=ES_W(_SI,CNODE_SCOPE_PARENT)) {
-            _ES=FLOW_BLOCK_POOL_SEG;
-            ES_W(_SI,CNODE_SCOPE_REG_MASK)|=_DI;
+        VAR_B(symbol,VAR_FLAGS)|=2;
+        VAR_B(symbol,VAR_REGISTER)=flag;
+        if (VAR_W(symbol,VAR_SYMBOL)) REGVAR_ASSIGNED_HOOK(VAR_W(symbol,VAR_SYMBOL),flag);
+        item=1<<flag;
+        FUNCTION_CLAIMED_REG_MASK|=item;
+        CNODE_W(node,CNODE_SCOPE_OWN_REGS)|=item;
+        for (block=node;block;block=CNODE_W(block,CNODE_SCOPE_PARENT)) {
+            CNODE_W(block,CNODE_SCOPE_REG_MASK)|=item;
         }
-        _BX=node;
-        _ES=FLOW_BLOCK_POOL_SEG;
-        MARK_BLOCK_TREE_REGISTERS(ES_W(_BX,CNODE_SCOPE_CHILD),_DI);
+        MARK_BLOCK_TREE_REGISTERS(CNODE_W(node,CNODE_SCOPE_CHILD),item);
     }
 }
 
@@ -98,14 +91,14 @@ static void near pascal FIND_BEST_REGISTER_VARIABLE(register unsigned int root,u
     mask=~(CNODE_W(root,CNODE_SCOPE_REG_MASK)|CODEGEN_USED_REG_MASK);
     if (mask) {
         for (entry=2;entry<VARIABLE_TABLE_END;entry+=29) {
-            if (VAR_W(entry,VAR_SCOPE_BLOCK)==root) {
-                score=REGISTER_VARIABLE_SCORE(entry,&selected,mask);
-                if (*best<score) {
-                    *symbol=entry;
-                    *node=root;
-                    *best=score;
-                    *flag=selected;
-                }
+            if (VAR_W(entry,VAR_SCOPE_BLOCK)!=root)
+                continue;
+            score=REGISTER_VARIABLE_SCORE(entry,&selected,mask);
+            if (*best<score) {
+                *symbol=entry;
+                *node=root;
+                *best=score;
+                *flag=selected;
             }
         }
     }
@@ -140,14 +133,10 @@ static void near pascal MARK_BLOCK_TREE_REGISTERS(register unsigned int node, re
    i.e. the first register in a register mask. */
 static int near pascal LOWEST_SET_BIT_INDEX(unsigned int value)
 {
-    _DI = value;
-    _DL = 0;
-    _SI = 1;
-    while ((_SI & _DI) == 0) {
-        _SI <<= 1;
-        _DL++;
-    }
-    return (char)_DL;
+    unsigned int mask;
+    signed char index;
+    for (index = 0, mask = 1; (mask & value) == 0; mask <<= 1, index++) ;
+    return index;
 }
 
 /* ---- STAOV0A1 (listing ovr_1d80_a69d:6B8F) ---- */
@@ -233,70 +222,49 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *, unsigned int);
    and 0x10 set VAR_FLAGS 0x80 and 1. Globals, and every non-'register' variable under
    OPTION_REGISTER_VARS 2 (probably -rd, declared register variables only), and parameters
    under calling convention 4, are marked as staying in memory (4). */
-unsigned int far pascal FIND_OR_ADD_VARIABLE(unsigned int name, unsigned char kind,
+unsigned int far pascal FIND_OR_ADD_VARIABLE(register unsigned int name, unsigned char kind,
                                      unsigned char flags)
 {
+    register unsigned int variable;
     int category;
-    _DI = name;
-    if (_DI && (_SI = GET_SYMBOL_VARIABLE_HOOK(_DI), _SI))
-        return _SI;
-    _SI = POOL_ALLOC(&VARIABLE_TABLE_SEG, 29);
-    RTL_MEMSET((void far *)MK_FP(VARIABLE_TABLE_SEG, _SI), 0, 29);
-    _ES = VARIABLE_TABLE_SEG;
-    ES_W(_SI, VAR_SYMBOL) = _DI;
-    ES_B(_SI, VAR_PREFERRED_REG) = 0xFF;
-    if (_DI) {
-        SET_SYMBOL_VARIABLE_HOOK(_DI, _SI);
-        _AX = TYPE_HOOK(_DI);
-        _ES = VARIABLE_TABLE_SEG;
-        ES_W(_SI, VAR_TYPE) = _AX;
-        _AL = GET_TYPE_KIND_HOOK(ES_W(_SI, VAR_TYPE));
-        _ES = VARIABLE_TABLE_SEG;
-        ES_B(_SI, VAR_TYPE_KIND) = _AL;
-        _AX = GET_SYMBOL_SEGMENT_HOOK(_DI);
-        _ES = VARIABLE_TABLE_SEG;
-        ES_W(_SI, VAR_SEGMENT) = _AX;
-        category = GET_SYMBOL_KIND_HOOK(_DI);
-        _ES = VARIABLE_TABLE_SEG;
-        ES_B(_SI, VAR_SYMBOL_KIND) = _AL;
-        ES_W(_SI, VAR_SCOPE_BLOCK) = CURRENT_SCOPE_BLOCK;
-        if (category == 6 && CODEGEN_CALL_CONV == 4) {
-            _SI = _SI;
-            goto automatic;
-        }
-        if (flags & 8) {
-            _ES = VARIABLE_TABLE_SEG;
-            ES_B(_SI, VAR_FLAGS) = 8;
-        } else {
-            if (OPTION_REGISTER_VARS == 2) {
-                _SI = _SI;
-                goto automatic;
-            }
-            if (category != 6 && category != 5) {
-automatic:
-                _ES = VARIABLE_TABLE_SEG;
-                ES_B(_SI, VAR_FLAGS) = 4;
-            }
-        }
+        if (name && (variable = GET_SYMBOL_VARIABLE_HOOK(name), variable))
+        return variable;
+    variable = POOL_ALLOC(&VARIABLE_TABLE_SEG, 29);
+    RTL_MEMSET((void far *)MK_FP(VARIABLE_TABLE_SEG, variable), 0, 29);
+    VAR_W(variable, VAR_SYMBOL) = name;
+    VAR_B(variable, VAR_PREFERRED_REG) = 0xFF;
+    if (name) {
+        SET_SYMBOL_VARIABLE_HOOK(name, variable);
+        VAR_W(variable, VAR_TYPE) = TYPE_HOOK(name);
+        _AL = GET_TYPE_KIND_HOOK(VAR_W(variable, VAR_TYPE));
+        VAR_B(variable, VAR_TYPE_KIND) = _AL;
+        VAR_W(variable, VAR_SEGMENT) = GET_SYMBOL_SEGMENT_HOOK(name);
+        category = GET_SYMBOL_KIND_HOOK(name);
+        VAR_B(variable, VAR_SYMBOL_KIND) = _AL;
+        VAR_W(variable, VAR_SCOPE_BLOCK) = CURRENT_SCOPE_BLOCK;
+        if (category == 6 && CODEGEN_CALL_CONV == 4)
+            VAR_B(variable, VAR_FLAGS) = 4;
+        else if (flags & 8)
+            VAR_B(variable, VAR_FLAGS) = 8;
+        else if (OPTION_REGISTER_VARS == 2)
+            VAR_B(variable, VAR_FLAGS) = 4;
+        else if (category != 6 && category != 5)
+            VAR_B(variable, VAR_FLAGS) = 4;
         if (flags & 2) {
-            _ES = VARIABLE_TABLE_SEG;
-            ES_B(_SI, VAR_FLAGS) |= 0x80;
+            VAR_B(variable, VAR_FLAGS) |= 0x80;
         }
         if (flags & 0x10) {
-            _ES = VARIABLE_TABLE_SEG;
-            ES_B(_SI, VAR_FLAGS) |= 1;
+            VAR_B(variable, VAR_FLAGS) |= 1;
         }
         if (category != 5) {
-            _ES = VARIABLE_TABLE_SEG;
-            ES_B(_SI, VAR_FLAGS) |= 0x20;
+            VAR_B(variable, VAR_FLAGS) |= 0x20;
         }
     } else {
-        _ES = VARIABLE_TABLE_SEG;
-        ES_W(_SI, VAR_SCOPE_BLOCK) = FUNCTION_OUTER_SCOPE_BLOCK;
-        ES_B(_SI, VAR_TYPE_KIND) = kind;
-        ES_B(_SI, VAR_SYMBOL_KIND) = 5;
+        VAR_W(variable, VAR_SCOPE_BLOCK) = FUNCTION_OUTER_SCOPE_BLOCK;
+        VAR_B(variable, VAR_TYPE_KIND) = kind;
+        VAR_B(variable, VAR_SYMBOL_KIND) = 5;
     }
-    return _SI;
+    return variable;
 }
 
 /* ---- STAOV0A3 (listing ovr_1d80_a69d:6ECA) ---- */

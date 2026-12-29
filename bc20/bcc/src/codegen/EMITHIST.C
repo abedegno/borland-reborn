@@ -1,5 +1,5 @@
 /* target: ovr162_STAOV0F8 */
-/* opts: -mm -G -O -Z -p -Y */
+/* opts: -mm -y -G -O -Z -p -Y */
 /* Role: code generation: replays the register history entries for an instruction (register
    moves, pushes, pops, spills) before emitting it. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: part of the instruction emitter overlay (ovr162). The register allocator
@@ -30,53 +30,42 @@ static void near pascal EMIT_REGISTER_HISTORY(unsigned int index)
     register unsigned int node;
     unsigned char saved;
     while(REGISTER_HISTORY_CURSOR<HISTORY_END_OFFSET &&
-          (_BX=REGISTER_HISTORY_CURSOR,_ES=REG_HISTORY_POOL_SEG,ES_W(_BX,RHIST_INSN_INDEX))==index) {
-        _BX=REGISTER_HISTORY_CURSOR;
-        _ES=REG_HISTORY_POOL_SEG;
-        node=ES_W(_BX,RHIST_VALUE_OP)*4;
-        saved=ES_B(_BX,RHIST_REGISTER);
-        switch((int)ES_B(_BX,RHIST_ACTION)) {
+          (RHIST_W(REGISTER_HISTORY_CURSOR,RHIST_INSN_INDEX))==index) {
+        node=RHIST_W(REGISTER_HISTORY_CURSOR,RHIST_VALUE_OP)*4;
+        saved=RHIST_B(REGISTER_HISTORY_CURSOR,RHIST_REGISTER);
+        switch((int)RHIST_B(REGISTER_HISTORY_CURSOR,RHIST_ACTION)) {
         /* Exchange: swap the registers of the value op and its partner op (RHIST_PARTNER). */
         case 6:
-            EMIT_INSN_REG_REG(0x9A,saved,(_ES=CODE_OP_POOL_SEG,ES_B(node,COP_REGISTER)));
-            _ES=CODE_OP_POOL_SEG;
-            _AL=ES_B(node,COP_REGISTER);
-            _BX=REGISTER_HISTORY_CURSOR;
-            _ES=REG_HISTORY_POOL_SEG;
-            _BX=ES_W(_BX,RHIST_PARTNER);
+            EMIT_INSN_REG_REG(0x9A,saved,(COP_B(node,COP_REGISTER)));
+            _AL=COP_B(node,COP_REGISTER);
+            _BX=RHIST_W(REGISTER_HISTORY_CURSOR,RHIST_PARTNER);
             _BX<<=2;
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(_BX,COP_REGISTER)=_AL;
-            ES_B(node,COP_REGISTER)=saved;
+            COP_B(_BX,COP_REGISTER)=_AL;
+            COP_B(node,COP_REGISTER)=saved;
             break;
         /* Push: save the value's register on the stack. */
         case 1:
-            EMIT_INSN_REG(0x94,(_ES=CODE_OP_POOL_SEG,ES_B(node,COP_REGISTER)));
+            EMIT_INSN_REG(0x94,(COP_B(node,COP_REGISTER)));
             break;
         /* Pop: the value comes back from the stack into register 'saved'. */
         case 2:
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(node,COP_REGISTER)=saved;
+            COP_B(node,COP_REGISTER)=saved;
             EMIT_INSN_REG(0x7F,saved);
             break;
         /* Move: copy the value into register 'saved'; RHIST_IS_WORD picks MOV word or byte. */
         case 3:
-            _BX=REGISTER_HISTORY_CURSOR;
-            _ES=REG_HISTORY_POOL_SEG;
-            EMIT_INSN_REG_REG((ES_B(_BX,RHIST_IS_WORD)&1) ? 0x9C : 0x9B,saved,
-                       (_ES=CODE_OP_POOL_SEG,ES_B(node,COP_REGISTER)));
-            _ES=CODE_OP_POOL_SEG;
-            ES_B(node,COP_REGISTER)=saved;
+            EMIT_INSN_REG_REG((RHIST_B(REGISTER_HISTORY_CURSOR,RHIST_IS_WORD)&1) ? 0x9C : 0x9B,saved,
+                       (COP_B(node,COP_REGISTER)));
+            COP_B(node,COP_REGISTER)=saved;
             break;
         /* Spill: store an 8087 stack value into its temporary (RHIST_PARTNER). */
         case 4:
-            EMIT_INSN_LOCAL(0x6C,(_BX=REGISTER_HISTORY_CURSOR,_ES=REG_HISTORY_POOL_SEG,ES_W(_BX,RHIST_PARTNER)));
+            EMIT_INSN_LOCAL(0x6C,(RHIST_W(REGISTER_HISTORY_CURSOR,RHIST_PARTNER)));
             break;
         /* Reload: load the spilled 8087 value back from its temporary. */
         case 5:
-            EMIT_INSN_LOCAL(0x67,(_BX=REGISTER_HISTORY_CURSOR,_ES=REG_HISTORY_POOL_SEG,ES_W(_BX,RHIST_PARTNER)));
+            EMIT_INSN_LOCAL(0x67,(RHIST_W(REGISTER_HISTORY_CURSOR,RHIST_PARTNER)));
             SWAP_OPCODE_FLAG=saved;
-            break;
         }
         REGISTER_HISTORY_CURSOR+=9;
     }

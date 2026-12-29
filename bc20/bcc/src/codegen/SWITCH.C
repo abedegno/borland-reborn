@@ -61,49 +61,37 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned
    SWITCH_BIT_200_FLAG records an unsigned selector (CNODE_FLAGS 0x200) for the signed or
    unsigned comparisons, and the compare blocks are spliced in after 'node', which becomes
    a plain block without a jump. */
-void far pascal LOWER_SWITCH(unsigned int node)
+void far pascal LOWER_SWITCH(register unsigned int node)
 {
+    register unsigned int entry;
     unsigned int count,high_expr,low_expr,compare_block,first_case;
-    _SI=node;
-    _ES=FLOW_BLOCK_POOL_SEG;
-    first_case=ES_W(_SI,CNODE_CASE_LIST);
+        first_case=CNODE_W(node,CNODE_CASE_LIST);
     if (first_case==0) {
-        ES_W(_SI,CNODE_KIND)=0;
+        CNODE_W(node,CNODE_KIND)=0;
         return;
     }
-    for (count=1,_DI=first_case; (_ES=CASE_ENTRY_POOL_SEG, ES_W(_DI,SWCASE_NEXT));
-         ++count,_ES=CASE_ENTRY_POOL_SEG,_DI=ES_W(_DI,SWCASE_NEXT)) ;
-    _ES=FLOW_BLOCK_POOL_SEG;
-    if (ES_W(_SI,CNODE_FLAGS)&4) goto simple;
-    _ES=CASE_ENTRY_POOL_SEG;
-    _AX=ES_W(_DI,SWCASE_VALUE);
-    _BX=first_case;
-    if (_AX-ES_W(_BX,SWCASE_VALUE)>count*3 && OPTION_OPTIMIZE_SPEED==0 && count>=4) goto simple;
+    for (count=1,entry=first_case; (SWCASE_W(entry,SWCASE_NEXT));
+         ++count,entry=SWCASE_W(entry,SWCASE_NEXT)) ;
+    if (CNODE_W(node,CNODE_FLAGS)&4)  {
+    LOWER_SWITCH_TABLE_SCAN(node,count,first_case);
+    return;
+    }
+    if (SWCASE_W(entry,SWCASE_VALUE)-SWCASE_W(first_case,SWCASE_VALUE)>count*3 && OPTION_OPTIMIZE_SPEED==0 && count>=4) goto simple;
     compare_block=NEW_BLOCK();
-    _ES=FLOW_BLOCK_POOL_SEG;
-    _AX=ES_W(_SI,CNODE_SWITCH_HIGH_OP);
-    _DX=ES_W(_SI,CNODE_SWITCH_LOW_OP);
-    high_expr=_AX;
-    low_expr=_DX;
+    *(unsigned long near *)&low_expr=*(unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP);
     low_expr=NEW_CODE_NODE(0x99,0,low_expr,0);
     if (high_expr) high_expr=NEW_CODE_NODE(0x99,0,high_expr,0);
-    _BX=compare_block;
-    _ES=FLOW_BLOCK_POOL_SEG;
-    ES_W(_BX,CNODE_OP_COUNT)=CODE_OP_NEXT_INDEX-ES_W(_BX,CNODE_FIRST_OP);
-    _AX=high_expr;
-    _DX=low_expr;
-    ES_W(_SI,CNODE_SWITCH_HIGH_OP)=_AX;
-    ES_W(_SI,CNODE_SWITCH_LOW_OP)=_DX;
-    SWITCH_BIT_200_FLAG=ES_W(_SI,CNODE_FLAGS)&0x200;
-    LOWER_SWITCH_COMPARES(_SI,count,first_case,compare_block);
-    _ES=FLOW_BLOCK_POOL_SEG;
-    ES_W(_SI,CNODE_KIND)=0;
-    ES_W(_SI,CNODE_JUMP_KIND)=0;
-    ES_W(_SI,CNODE_TARGET)=0;
-    SPLICE_BLOCK_CHAIN(_SI,compare_block,ES_W(_SI,CNODE_LOOP_WEIGHT));
+    CNODE_W(compare_block,CNODE_OP_COUNT)=CODE_OP_NEXT_INDEX-CNODE_W(compare_block,CNODE_FIRST_OP);
+    *(unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP)=*(unsigned long near *)&low_expr;
+    SWITCH_BIT_200_FLAG=CNODE_W(node,CNODE_FLAGS)&0x200;
+    LOWER_SWITCH_COMPARES(node,count,first_case,compare_block);
+    CNODE_W(node,CNODE_KIND)=0;
+    CNODE_W(node,CNODE_JUMP_KIND)=0;
+    CNODE_W(node,CNODE_TARGET)=0;
+    SPLICE_BLOCK_CHAIN(node,compare_block,CNODE_W(node,CNODE_LOOP_WEIGHT));
     return;
 simple:
-    LOWER_SWITCH_TABLE_SCAN(_SI,count,first_case);
+    LOWER_SWITCH_TABLE_SCAN(node,count,first_case);
 }
 
 /* ---- STAOV070 (listing ovr_1d6c_a3dc:3F12) ---- */
@@ -221,117 +209,77 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsign
    the selector ops, put back afterwards); otherwise test the middle value (jump if equal
    to its target), jump to the upper half when greater (kind 3, or 5 when unsigned), do
    the lower half recursively, and loop on the upper half. */
-static void near pascal LOWER_SWITCH_COMPARES(unsigned int node, int count, unsigned int item, unsigned int out)
+static void near pascal LOWER_SWITCH_COMPARES(unsigned int node, int count, register unsigned int item, unsigned int out)
 {
+    register unsigned int block;
     unsigned int high_expr,low_expr,last_case,mid_case,span,lower_count,high_copy,low_copy,default_block,branch_block,skip_block;
-    _DI = item;
-    _BX = node;
-    _ES = FLOW_BLOCK_POOL_SEG;
-    _AX = ES_W(_BX,CNODE_SWITCH_HIGH_OP);
-    _DX = ES_W(_BX,CNODE_SWITCH_LOW_OP);
-    high_expr = _AX;
-    low_expr = _DX;
+        *(unsigned long near *)&low_expr = *(unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP);
     for (;;) {
         if (count <= 3) {
             for (lower_count=0; (int)lower_count < count;) {
                 if (high_expr) {
                     skip_block = NEW_BLOCK();
-                    _SI = NEW_BLOCK();
-                    NEW_CODE_NODE(0x81,0,high_expr,NEW_CONSTANT_NODE(10,(long)(int)*((unsigned int far *)MK_FP(CASE_ENTRY_POOL_SEG,_DI+SWCASE_VALUE_HIGH))));
-                    _ES = FLOW_BLOCK_POOL_SEG;
-                    ES_W(_SI,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-ES_W(_SI,CNODE_FIRST_OP);
-                    ES_W(_SI,CNODE_JUMP_KIND) = 11;
-                    ES_W(_SI,CNODE_TARGET) = skip_block;
-                    JOIN_BLOCK_CHAINS(out,_SI);
+                    block = NEW_BLOCK();
+                    NEW_CODE_NODE(0x81,0,high_expr,NEW_CONSTANT_NODE(10,(long)(int)*((unsigned int far *)MK_FP(CASE_ENTRY_POOL_SEG,item+SWCASE_VALUE_HIGH))));
+                    CNODE_W(block,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-CNODE_W(block,CNODE_FIRST_OP);
+                    CNODE_W(block,CNODE_JUMP_KIND) = 11;
+                    CNODE_W(block,CNODE_TARGET) = skip_block;
+                    JOIN_BLOCK_CHAINS(out,block);
                 }
-                _SI = NEW_BLOCK();
-                NEW_CODE_NODE(0x81,0,low_expr,NEW_CONSTANT_NODE(10,*((long far *)MK_FP(CASE_ENTRY_POOL_SEG,_DI+SWCASE_VALUE))));
-                _ES = FLOW_BLOCK_POOL_SEG;
-                ES_W(_SI,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-ES_W(_SI,CNODE_FIRST_OP);
-                ES_W(_SI,CNODE_JUMP_KIND) = 10;
-                _ES = CASE_ENTRY_POOL_SEG;
-                _AX = ES_W(_DI,SWCASE_TARGET);
-                _ES = FLOW_BLOCK_POOL_SEG;
-                ES_W(_SI,CNODE_TARGET) = _AX;
-                JOIN_BLOCK_CHAINS(out,_SI);
+                block = NEW_BLOCK();
+                NEW_CODE_NODE(0x81,0,low_expr,NEW_CONSTANT_NODE(10,*((long far *)MK_FP(CASE_ENTRY_POOL_SEG,item+SWCASE_VALUE))));
+                CNODE_W(block,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-CNODE_W(block,CNODE_FIRST_OP);
+                CNODE_W(block,CNODE_JUMP_KIND) = 10;
+                CNODE_W(block,CNODE_TARGET) = SWCASE_W(item,SWCASE_TARGET);
+                JOIN_BLOCK_CHAINS(out,block);
                 if (high_expr) JOIN_BLOCK_CHAINS(out,skip_block);
                 ++lower_count;
-                _ES = CASE_ENTRY_POOL_SEG;
-                _DI = ES_W(_DI,SWCASE_NEXT);
+                item = SWCASE_W(item,SWCASE_NEXT);
             }
-            _BX = node;
-            _ES = FLOW_BLOCK_POOL_SEG;
-            default_block = NEW_JUMP_BLOCK(ES_W(_BX,CNODE_TARGET),0,0,0,0);
+            default_block = NEW_JUMP_BLOCK(CNODE_W(node,CNODE_TARGET),0,0,0,0);
             JOIN_BLOCK_CHAINS(out,default_block);
             break;
         }
         lower_count = (unsigned int)count >> 1;
-        last_case = _DI;
+        last_case = item;
         for (span=1; span<(unsigned int)count;) {
             if (span-1 == lower_count) mid_case = last_case;
             ++span;
-            _ES = CASE_ENTRY_POOL_SEG;
-            _BX = last_case;
-            last_case = ES_W(_BX,SWCASE_NEXT);
+            last_case = SWCASE_W(last_case,SWCASE_NEXT);
         }
-        _BX = last_case;
-        _ES = CASE_ENTRY_POOL_SEG;
-        span = ES_W(_BX,SWCASE_VALUE)-ES_W(_DI,SWCASE_VALUE);
+        span = SWCASE_W(last_case,SWCASE_VALUE)-SWCASE_W(item,SWCASE_VALUE);
         if ((unsigned int)(count*3) >= span) {
-            _SI = NEW_BLOCK();
+            block = NEW_BLOCK();
             low_copy = NEW_CODE_NODE(0x99,0,low_expr,0);
             if (high_expr) high_copy = NEW_CODE_NODE(0x99,0,high_expr,0);
             else high_copy = 0;
-            _BX = node;
-            _ES = FLOW_BLOCK_POOL_SEG;
-            _AX = high_copy;
-            _DX = low_copy;
-            ES_W(_BX,CNODE_SWITCH_HIGH_OP) = _AX;
-            ES_W(_BX,CNODE_SWITCH_LOW_OP) = _DX;
-            ES_W(_SI,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-ES_W(_SI,CNODE_FIRST_OP);
-            JOIN_BLOCK_CHAINS(out,_SI);
-            _SI = LOWER_SWITCH_JUMP_TABLE(node,count,_DI,last_case);
-            _BX = node;
-            _ES = FLOW_BLOCK_POOL_SEG;
-            _AX = high_expr;
-            _DX = low_expr;
-            ES_W(_BX,CNODE_SWITCH_HIGH_OP) = _AX;
-            ES_W(_BX,CNODE_SWITCH_LOW_OP) = _DX;
-            JOIN_BLOCK_CHAINS(out,_SI);
+            *(unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP) = *(unsigned long near *)&low_copy;
+            CNODE_W(block,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-CNODE_W(block,CNODE_FIRST_OP);
+            JOIN_BLOCK_CHAINS(out,block);
+            block = LOWER_SWITCH_JUMP_TABLE(node,count,item,last_case);
+            *(unsigned long far *)MK_FP(FLOW_BLOCK_POOL_SEG,node+CNODE_SWITCH_LOW_OP) = *(unsigned long near *)&low_expr;
+            JOIN_BLOCK_CHAINS(out,block);
             break;
         }
-        _SI = NEW_BLOCK();
+        block = NEW_BLOCK();
         NEW_CODE_NODE(0x81,0,low_expr,NEW_CONSTANT_NODE(10,*((long far *)MK_FP(CASE_ENTRY_POOL_SEG,mid_case+SWCASE_VALUE))));
-        _ES = FLOW_BLOCK_POOL_SEG;
-        ES_W(_SI,CNODE_JUMP_KIND) = 10;
-        _BX = mid_case;
-        _ES = CASE_ENTRY_POOL_SEG;
-        _AX = ES_W(_BX,SWCASE_TARGET);
-        _ES = FLOW_BLOCK_POOL_SEG;
-        ES_W(_SI,CNODE_TARGET) = _AX;
-        ES_W(_SI,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-ES_W(_SI,CNODE_FIRST_OP);
+        CNODE_W(block,CNODE_JUMP_KIND) = 10;
+        CNODE_W(block,CNODE_TARGET) = SWCASE_W(mid_case,SWCASE_TARGET);
+        CNODE_W(block,CNODE_OP_COUNT) = CODE_OP_NEXT_INDEX-CNODE_W(block,CNODE_FIRST_OP);
         branch_block = NEW_BLOCK();
         skip_block = NEW_BLOCK();
         if (SWITCH_BIT_200_FLAG) {
-            _BX = branch_block;
-            _ES = FLOW_BLOCK_POOL_SEG;
-            ES_W(_BX,CNODE_JUMP_KIND) = 5;
+            CNODE_W(branch_block,CNODE_JUMP_KIND) = 5;
         } else {
-            _BX = branch_block;
-            _ES = FLOW_BLOCK_POOL_SEG;
-            ES_W(_BX,CNODE_JUMP_KIND) = 3;
+            CNODE_W(branch_block,CNODE_JUMP_KIND) = 3;
         }
-        _BX = branch_block;
-        _ES = FLOW_BLOCK_POOL_SEG;
-        ES_W(_BX,CNODE_TARGET) = skip_block;
-        JOIN_BLOCK_CHAINS(_SI,branch_block);
-        JOIN_BLOCK_CHAINS(out,_SI);
-        LOWER_SWITCH_COMPARES(node,lower_count,_DI,out);
+        CNODE_W(branch_block,CNODE_TARGET) = skip_block;
+        JOIN_BLOCK_CHAINS(block,branch_block);
+        JOIN_BLOCK_CHAINS(out,block);
+        LOWER_SWITCH_COMPARES(node,lower_count,item,out);
         JOIN_BLOCK_CHAINS(out,skip_block);
         count -= (int)(lower_count+1);
-        _ES = CASE_ENTRY_POOL_SEG;
-        _BX = mid_case;
-        _DI = ES_W(_BX,SWCASE_NEXT);
+        item = SWCASE_W(mid_case,SWCASE_NEXT);
     }
 }
 

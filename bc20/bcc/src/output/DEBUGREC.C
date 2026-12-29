@@ -158,9 +158,7 @@ void far pascal BCC_SYMBOL_SWEEP(void)
             for(item=AT_W(NAME_POOL_SEG,chain);item;item=AT_W(SYMBOL_POOL_SEG,item)) {
                 kind=TAG(item);
                 member=GET_TYPE_DEBUG_ID(AT_W(SYMBOL_POOL_SEG,item+4));
-                if(kind!=8 && kind!=9) continue;
-                if(!AT_W(SYMBOL_POOL_SEG,item+2)) continue;
-                if(!member) continue;
+                if((kind!=8 && kind!=9) || !AT_W(SYMBOL_POOL_SEG,item+2) || !member) continue;
                 if(kind==9 && !(EXPR_FLAGS[AT_W(TYPE_POOL,AT_W(SYMBOL_POOL_SEG,item+4))]&1)) continue;
                 TYPE_MEMCHECK(0xE600);
                 opened=1;
@@ -182,15 +180,14 @@ void far pascal BCC_SYMBOL_SWEEP(void)
             for(item=AT_W(NAME_POOL_SEG,chain);item;item=AT_W(SYMBOL_POOL_SEG,item)) {
                 kind=AT_W(SYMBOL_POOL_SEG,item+4);
                 member=GET_TYPE_DEBUG_ID(kind);
-                if(TAG(item)==11 && AT_W(SYMBOL_POOL_SEG,item+2) && kind && member) {
-                    TYPE_MEMCHECK(0xE600);
-                    opened=1;
-                    OBJ_PUT_NAME(STRING_COPY(BCC_DEBUG_NAME,
-                        (char far *)MK_FP(*(unsigned int near *)AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+4),
-                                         AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+2))));
-                    OBJ_PUT_INDEX(member);
-                    OBJ_PUT_BYTE(7);
-                }
+                if(TAG(item)!=11 || !AT_W(SYMBOL_POOL_SEG,item+2) || !kind || !member) continue;
+                TYPE_MEMCHECK(0xE600);
+                opened=1;
+                OBJ_PUT_NAME(STRING_COPY(BCC_DEBUG_NAME,
+                    (char far *)MK_FP(*(unsigned int near *)AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+4),
+                                     AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+2))));
+                OBJ_PUT_INDEX(member);
+                OBJ_PUT_BYTE(7);
             }
         }
     }
@@ -246,7 +243,8 @@ void far pascal EMIT_DEBUG_TYPE(register unsigned int node,register unsigned int
             SET_TYPE_DEBUG_ID(node,GET_TYPE_DEBUG_ID(VOID_TYPE));
             --TYPE_DEBUG_ID_COUNTER;
             return;
-        } else if (CPP_MODE && (LINK(24) & 0x21)) {
+        }
+        if (CPP_MODE && (LINK(24) & 0x21)) {
             LINK(8) = DEBUG_CLASS_INDEX_NEXT++;
 parameters:
             if (mode != GLOBAL_SCOPE_TAGS) {
@@ -335,11 +333,7 @@ parameters:
         OBJ_PUT_INDEX(GET_TYPE_DEBUG_ID(AT_W(TYPE_POOL,node+7)));
         if (flags == 0x30)
             OBJ_PUT_NAME(STRING_COPY(BCC_DEBUG_NAME,
-                /* Documented exception: a dummy read of the same word first, so
-                   ES (TYPE_POOL) is loaded before [POOL_HASH] is pushed, as in
-                   the original (0A1A mov es; 0A1E push [789C]). */
-                ((void)*(char near * far *)MK_FP(TYPE_POOL,node+TYPE_PARAMS),
-                 MK_FP(POOL_HASH,*(char near * far *)MK_FP(TYPE_POOL,node+TYPE_PARAMS)))));
+                AT_NAME(POOL_HASH,AT_W(TYPE_POOL,node+TYPE_PARAMS))));
         else if (flags == 0x33)
             OBJ_PUT_INDEX(AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,AT_W(TYPE_POOL,AT_W(TYPE_POOL,node+7)+3)+5)+8) & 0x7FFF);
         else
@@ -480,8 +474,7 @@ extern unsigned int far pascal BCC_MEMBER_LOOKUP(unsigned int);
 static unsigned int near pascal BCC_TYPE_PARAM0(unsigned int value)
 {
     register unsigned int member=BCC_MEMBER_LOOKUP(value);
-    if (!member) return 0;
-    return ((unsigned int far *)MK_FP(MEMBER_SEGMENT,member))[3];
+    return !member ? 0 : ((unsigned int far *)MK_FP(MEMBER_SEGMENT,member))[3];
 }
 
 /* ---- TPARAMS (listing C0DD) ---- */
@@ -629,6 +622,8 @@ static unsigned int near pascal EMIT_DEBUG_STRUCT_MEMBERS(unsigned int node,unsi
                 AT_W(NAME_POOL_SEG,AT_W(MEMBER_SEGMENT,member+2)+2))));
             OBJ_PUT_INDEX(GET_TYPE_DEBUG_ID(AT_W(MEMBER_SEGMENT,member+8)));
             break;
+        case 1:
+            break;
         case 3:
             for (type = AT_W(MEMBER_SEGMENT,member+6); type; type = AT_W(SYMBOL_POOL_SEG,type+19)) {
                 temp = 0;
@@ -762,11 +757,11 @@ void far pascal EMIT_DEBUG_SCOPE_SYMBOLS(register unsigned int frame)
             continue;
         if (kind == 5 && !(AT_B(SYMBOL_POOL_SEG,current+6) & 7))
             continue;
-        if (type == 0)
-            continue;
-        if (CPP_MODE && AT_B(SCOPE_POOL_SEG,frame+0x14) && AT_W(SYMBOL_POOL_SEG,current+2) == THIS_NAME)
-            type = AT_W(SYMBOL_POOL_SEG,current+4) = MAKE_POINTER_TYPE(AT_W(TYPE_POOL,type+7),AT_W(TYPE_POOL,type),0);
-        EMIT_DEBUG_TYPE(type,AT_W(SCOPE_POOL_SEG,frame+6));
+        if (type) {
+            if (CPP_MODE && AT_B(SCOPE_POOL_SEG,frame+0x14) && AT_W(SYMBOL_POOL_SEG,current+2) == THIS_NAME)
+                type = AT_W(SYMBOL_POOL_SEG,current+4) = MAKE_POINTER_TYPE(AT_W(TYPE_POOL,type+7),AT_W(TYPE_POOL,type),0);
+            EMIT_DEBUG_TYPE(type,AT_W(SCOPE_POOL_SEG,frame+6));
+        }
     }
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(0xE600);
@@ -832,7 +827,6 @@ void far pascal EMIT_DEBUG_SCOPE_SYMBOLS(register unsigned int frame)
             break;
         case 11:
             OBJ_PUT_BYTE(7);
-            break;
         }
     }
     if (count > 1)
@@ -862,7 +856,10 @@ static int near pascal EMIT_DEBUG_PARAM_LIST(register unsigned int node,register
         (TYPE_B(FORMAL_W(node,FORMAL_TYPE),TYPE_FUNC_FLAGS)&8))
         OBJ_PUT_BYTE(15);
     else OBJ_PUT_INDEX(GET_TYPE_DEBUG_ID(FORMAL_W(node,FORMAL_TYPE)));
-    OBJ_PUT_BYTE(CPP_MODE && FORMAL_W(node,FORMAL_NAME)==THIS_NAME ? 2 : 10);
+    if (CPP_MODE && FORMAL_W(node,FORMAL_NAME)==THIS_NAME)
+        OBJ_PUT_BYTE(2);
+    else
+        OBJ_PUT_BYTE(10);
     handle=FIND_NAME_IN_LIST(FORMAL_W(node,FORMAL_NAME),SCOPE_W(BCC_TREE_LINK,SCOPE_NAMES));
     OBJ_PUT_WORD(SYMBOL_INDEX_HOOK(PREPARE_SYMBOL(handle)));
     return count+1;
@@ -970,9 +967,10 @@ void far pascal EMIT_DEBUG_GLOBALS(void)
                         OBJ_PUT_WORD(0xEC00);
                         OBJ_PUT_SYMBOL_NAME(item,0);
                         OBJ_PUT_INDEX(GET_TYPE_DEBUG_ID(AT_W(SYMBOL_POOL_SEG,item+4)));
-                        OBJ_PUT_BYTE((AT_W(TYPE_POOL,AT_W(SYMBOL_POOL_SEG,item+4)) == 0x12 && (GET_PREPARED_FLAGS(PREPARE_SYMBOL(item)) & 0x20))
-                                    ? (AT_B(TYPE_POOL,AT_W(SYMBOL_POOL_SEG,item+4)+11) == 4 ? 0x98 : 0x18)
-                                    : 0);
+                        if (AT_W(TYPE_POOL,AT_W(SYMBOL_POOL_SEG,item+4)) == 0x12 && (GET_PREPARED_FLAGS(PREPARE_SYMBOL(item)) & 0x20))
+                            OBJ_PUT_BYTE(AT_B(TYPE_POOL,AT_W(SYMBOL_POOL_SEG,item+4)+11) == 4 ? 0x98 : 0x18);
+                        else
+                            OBJ_PUT_BYTE(0);
                         OBJ_WRITE_RECORD(0x88);
                         break;
                     }
@@ -1030,9 +1028,10 @@ void far pascal EMIT_DEBUG_GLOBALS(void)
                                         OBJ_PUT_WORD(0xEC00);
                                         OBJ_PUT_SYMBOL_NAME(nested,0);
                                         OBJ_PUT_INDEX(GET_TYPE_DEBUG_ID(type));
-                                        OBJ_PUT_BYTE((GET_PREPARED_FLAGS(PREPARE_SYMBOL(nested)) & 0x20)
-                                                    ? (AT_B(TYPE_POOL,type+11) == 4 ? 0x98 : 0x18)
-                                                    : 0);
+                                        if (GET_PREPARED_FLAGS(PREPARE_SYMBOL(nested)) & 0x20)
+                                            OBJ_PUT_BYTE(AT_B(TYPE_POOL,type+11) == 4 ? 0x98 : 0x18);
+                                        else
+                                            OBJ_PUT_BYTE(0);
                                         OBJ_WRITE_RECORD(0x88);
                                     }
                                 }
@@ -1048,15 +1047,15 @@ void far pascal EMIT_DEBUG_GLOBALS(void)
         for (chain = NAME_HASH_TABLE[bucket]; chain; chain = AT_W(HASH_CHAIN_LINK_SEG,chain)) {
             for (item = AT_W(NAME_POOL_SEG,chain); item; item = AT_W(SYMBOL_POOL_SEG,item)) {
                 member = GET_TYPE_DEBUG_ID(AT_W(SYMBOL_POOL_SEG,item+4));
-                if (TAG(item) == 8 && AT_W(SYMBOL_POOL_SEG,item+2) && member) {
-                    TYPE_MEMCHECK(0xE600);
-                    opened = 1;
-                    OBJ_PUT_NAME(STRING_COPY((char far *)BCC_DEBUG_NAME,
-                        (char far *)MK_FP(*(unsigned int near *)AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+4),
-                                          AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+2))));
-                    OBJ_PUT_INDEX(member);
-                    OBJ_PUT_BYTE(6);
-                }
+                if (TAG(item) != 8 || !AT_W(SYMBOL_POOL_SEG,item+2) || !member)
+                    continue;
+                TYPE_MEMCHECK(0xE600);
+                opened = 1;
+                OBJ_PUT_NAME(STRING_COPY((char far *)BCC_DEBUG_NAME,
+                    (char far *)MK_FP(*(unsigned int near *)AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+4),
+                                      AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+2))));
+                OBJ_PUT_INDEX(member);
+                OBJ_PUT_BYTE(6);
             }
         }
     }
@@ -1064,15 +1063,15 @@ void far pascal EMIT_DEBUG_GLOBALS(void)
         for (chain = NAME_HASH_TABLE[bucket]; chain; chain = AT_W(HASH_CHAIN_LINK_SEG,chain)) {
             for (item = AT_W(NAME_POOL_SEG,chain); item; item = AT_W(SYMBOL_POOL_SEG,item)) {
                 member = GET_TYPE_DEBUG_ID(AT_W(SYMBOL_POOL_SEG,item+4));
-                if (TAG(item) == 11 && AT_W(SYMBOL_POOL_SEG,item+4) && member && AT_W(SYMBOL_POOL_SEG,item+2)) {
-                    TYPE_MEMCHECK(0xE600);
-                    opened = 1;
-                    OBJ_PUT_NAME(STRING_COPY((char far *)BCC_DEBUG_NAME,
-                        (char far *)MK_FP(*(unsigned int near *)AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+4),
-                                          AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+2))));
-                    OBJ_PUT_INDEX(member);
-                    OBJ_PUT_BYTE(7);
-                }
+                if (TAG(item) != 11 || !AT_W(SYMBOL_POOL_SEG,item+4) || !member || !AT_W(SYMBOL_POOL_SEG,item+2))
+                    continue;
+                TYPE_MEMCHECK(0xE600);
+                opened = 1;
+                OBJ_PUT_NAME(STRING_COPY((char far *)BCC_DEBUG_NAME,
+                    (char far *)MK_FP(*(unsigned int near *)AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+4),
+                                      AT_W(NAME_POOL_SEG,AT_W(SYMBOL_POOL_SEG,item+2)+2))));
+                OBJ_PUT_INDEX(member);
+                OBJ_PUT_BYTE(7);
             }
         }
     }

@@ -46,19 +46,18 @@ static unsigned char near pascal CHECK_MEMBER_CLASS_CALLABLE(register unsigned i
 {
     register unsigned int result;
     if(!(TYPE_B(node,TYPE_ATTRS)&4)) return 1;
-    if(TYPE_W(node,TYPE_KIND)==TK_ARRAY) {
+    if (TYPE_W(node,TYPE_KIND)==TK_ARRAY) {
         while(TYPE_W(node,TYPE_KIND)==TK_ARRAY)
             node=TYPE_W(node,TYPE_TARGET);
         result=query(node,1);
         if(!result) REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_COPY,FORMAT_SPECIAL_MEMBER(mode,1,node),0L);
-failure:
         return 0;
-    }
-    result=query(node,0);
+    } else
+        result=query(node,0);
     if(result==0) return 1;
     if(!SYMBOL_ACCESSIBLE(result,CURRENT_CLASS_TYPE)) {
         REPORT_DIAGNOSTIC(0xB6,FORMAT_SYMBOL(result),0L);
-        goto failure;
+        return 0;
     }
     return 1;
 }
@@ -72,21 +71,19 @@ extern unsigned int far pascal FIND_COPY_CTOR(unsigned int,unsigned char);
    1 when the implicit member can be built. */
 static unsigned char near pascal CHECK_COPY_CTOR_MEMBERS(unsigned int node)
 {
+    register unsigned int member,base;
     unsigned char result;
     result=1;
-    _BX=node; _ES=TYPE_POOL; _BX=ES_W(_BX,TYPE_TAG_BODY); _ES=TAG_BODY_POOL_SEG; _DI=ES_W(_BX,TAG_BASES);
-    while(_DI!=0) {
-        _ES=BASE_LIST_SEG;
-        result = result & CHECK_MEMBER_CLASS_CALLABLE(ES_W(_DI,BASE_TYPE),5,FIND_COPY_CTOR);
-        _ES=BASE_LIST_SEG; _DI=ES_W(_DI,BASE_NEXT);
+    base=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_BASES);
+    while(base!=0) {
+        result = result & CHECK_MEMBER_CLASS_CALLABLE(BASE_W(base,BASE_TYPE),5,FIND_COPY_CTOR);
+        base=BASE_W(base,BASE_NEXT);
     }
-    _BX=node; _ES=TYPE_POOL; _BX=ES_W(_BX,TYPE_TAG_BODY); _ES=TAG_BODY_POOL_SEG; _SI=ES_W(_BX,TAG_MEMBERS);
-    while(_SI!=0) {
-        _ES=MEMBER_SEGMENT;
-        if(ES_B(_SI,MEMB_FLAGS)&3) goto next;
-        result = result & CHECK_MEMBER_CLASS_CALLABLE(ES_W(_SI,MEMB_TYPE),5,FIND_COPY_CTOR);
-next:
-        _ES=MEMBER_SEGMENT; _SI=ES_W(_SI,MEMB_NEXT);
+    member=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_MEMBERS);
+    while(member!=0) {
+        if ((MEMBER_B(member,MEMB_FLAGS)&3)==0)
+            result = result & CHECK_MEMBER_CLASS_CALLABLE(MEMBER_W(member,MEMB_TYPE),5,FIND_COPY_CTOR);
+        member=MEMBER_W(member,MEMB_NEXT);
     }
     return result;
 }
@@ -97,21 +94,19 @@ next:
 extern unsigned int far pascal FIND_COPY_ASSIGN(unsigned int,unsigned char);
 static unsigned char near pascal CHECK_ASSIGN_MEMBERS(unsigned int node)   /* checks operator= of every base and member is callable */
 {
+    register unsigned int member,base;
     unsigned char result;
     result=1;
-    _BX=node; _ES=TYPE_POOL; _BX=ES_W(_BX,TYPE_TAG_BODY); _ES=TAG_BODY_POOL_SEG; _DI=ES_W(_BX,TAG_BASES);
-    while(_DI!=0) {
-        _ES=BASE_LIST_SEG;
-        result = result & CHECK_MEMBER_CLASS_CALLABLE(ES_W(_DI,BASE_TYPE),11,FIND_COPY_ASSIGN);
-        _ES=BASE_LIST_SEG; _DI=ES_W(_DI,BASE_NEXT);
+    base=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_BASES);
+    while(base!=0) {
+        result = result & CHECK_MEMBER_CLASS_CALLABLE(BASE_W(base,BASE_TYPE),11,FIND_COPY_ASSIGN);
+        base=BASE_W(base,BASE_NEXT);
     }
-    _BX=node; _ES=TYPE_POOL; _BX=ES_W(_BX,TYPE_TAG_BODY); _ES=TAG_BODY_POOL_SEG; _SI=ES_W(_BX,TAG_MEMBERS);
-    while(_SI!=0) {
-        _ES=MEMBER_SEGMENT;
-        if(ES_B(_SI,MEMB_FLAGS)&3) goto next;
-        result = result & CHECK_MEMBER_CLASS_CALLABLE(ES_W(_SI,MEMB_TYPE),11,FIND_COPY_ASSIGN);
-next:
-        _ES=MEMBER_SEGMENT; _SI=ES_W(_SI,MEMB_NEXT);
+    member=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_MEMBERS);
+    while(member!=0) {
+        if ((MEMBER_B(member,MEMB_FLAGS)&3)==0)
+            result = result & CHECK_MEMBER_CLASS_CALLABLE(MEMBER_W(member,MEMB_TYPE),11,FIND_COPY_ASSIGN);
+        member=MEMBER_W(member,MEMB_NEXT);
     }
     return result;
 }
@@ -246,79 +241,50 @@ static unsigned int near pascal COPY_VECTOR_ELEMENTS(unsigned int mode,unsigned 
    exactly one of MEMB_FLAGS 0x20 and 0x80 are skipped (probably hidden members). */
 static unsigned int far pascal BUILD_ASSIGN_BODY(unsigned int type,unsigned int context)
 {
+    register unsigned int base,member;
     unsigned int a,b,sum,sum2,right,left,field;
     unsigned char mask;
     mask=0xA0;
-    _BX=context;
-    _ES=TYPE_POOL;
-    field=ES_W(_BX,TYPE_PARAMS);
-    _BX=field;
-    _ES=FORMAL_POOL_SEG;
-    b=FIND_NAME_IN_LIST(ES_W(_BX,FORMAL_NAME),(_BX=CURRENT_SCOPE,_ES=SCOPE_POOL_SEG,ES_W(_BX,SCOPE_NAMES)));
-    _ES=FORMAL_POOL_SEG;
-    _BX=field;
-    _BX=ES_W(_BX,FORMAL_NEXT);
-    a=FIND_NAME_IN_LIST(ES_W(_BX,FORMAL_NAME),(_BX=CURRENT_SCOPE,_ES=SCOPE_POOL_SEG,ES_W(_BX,SCOPE_NAMES)));
+    field=TYPE_W(context,TYPE_PARAMS);
+    b=FIND_NAME_IN_LIST(FORMAL_W(field,FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
+    a=FIND_NAME_IN_LIST(FORMAL_W(FORMAL_W(field,FORMAL_NEXT),FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
     sum=0;
     sum2=0;
-    _BX=type;
-    _ES=TYPE_POOL;
-    _BX=ES_W(_BX,TYPE_TAG_BODY);
-    _ES=TAG_BODY_POOL_SEG;
-    _SI=ES_W(_BX,TAG_BASES);
-    while (_SI) {
-        _ES=BASE_LIST_SEG;
-        if (ES_B(_SI,BASE_VIRTUAL)) {
-            left=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(b),(_ES=BASE_LIST_SEG,ES_W(_SI,BASE_OFFSET)),ES_W(_SI,BASE_TYPE));
+    base=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);
+    while (base) {
+        if (BASE_B(base,BASE_VIRTUAL)) {
+            left=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(b),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
             left=MAKE_UNARY_NODE(0x18,left);
-            right=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(a),(_ES=BASE_LIST_SEG,ES_W(_SI,BASE_OFFSET)),ES_W(_SI,BASE_TYPE));
+            right=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(a),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
             right=MAKE_UNARY_NODE(0x18,right);
         } else {
-            left=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(b),(_ES=BASE_LIST_SEG,ES_W(_SI,BASE_OFFSET)),ES_W(_SI,BASE_TYPE));
-            right=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(a),(_ES=BASE_LIST_SEG,ES_W(_SI,BASE_OFFSET)),ES_W(_SI,BASE_TYPE));
+            left=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(b),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
+            right=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(a),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
         }
-        _ES=BASE_LIST_SEG;
-        _BX=ES_W(_SI,BASE_TYPE);
-        _ES=TYPE_POOL;
-        if (ES_B(_BX,TYPE_ATTRS)&0x10) sum2=JOIN_COMMA_EXPR(sum2,BUILD_SPECIAL_MEMBER_CALL(0x0B,left,MAKE_LIST_NODE(right,0)));
+        if (TYPE_B(BASE_W(base,BASE_TYPE),TYPE_ATTRS)&0x10) sum2=JOIN_COMMA_EXPR(sum2,BUILD_SPECIAL_MEMBER_CALL(0x0B,left,MAKE_LIST_NODE(right,0)));
         else sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(0x0B,left,right));
-        _ES=BASE_LIST_SEG;
-        _SI=ES_W(_SI,BASE_NEXT);
+        base=BASE_W(base,BASE_NEXT);
     }
-    _BX=type;
-    _ES=TYPE_POOL;
-    _BX=ES_W(_BX,TYPE_TAG_BODY);
-    _ES=TAG_BODY_POOL_SEG;
-    _DI=ES_W(_BX,TAG_MEMBERS);
-    while (_DI) {
-        _ES=MEMBER_SEGMENT;
-        if (ES_B(_DI,MEMB_FLAGS)&3) goto next;
-        _AL=ES_B(_DI,MEMB_FLAGS)&mask;
-        _AH=0;
-        if (_AX && (ES_B(_DI,MEMB_FLAGS)&mask)!=mask) goto next;
-        left=MAKE_MEMBER_ACCESS(_DI,b);
-        right=MAKE_MEMBER_ACCESS(_DI,a);
-        _ES=MEMBER_SEGMENT;
-        _BX=ES_W(_DI,MEMB_TYPE);
-        _ES=TYPE_POOL;
-        if (ES_W(_BX,TYPE_KIND)==17) {
-            _ES=MEMBER_SEGMENT;
-            _BX=ES_W(_DI,MEMB_TYPE);
-            _ES=TYPE_POOL;
-            if (ES_B(_BX,TYPE_ATTRS)&0x10)
-                sum2=JOIN_COMMA_EXPR(sum2,COPY_VECTOR_ELEMENTS(0x0B,left,right,(_ES=MEMBER_SEGMENT,ES_W(_DI,MEMB_TYPE))));
-            else { sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(5,left,right)); _SI=_SI; }
-        } else {
-            _ES=MEMBER_SEGMENT;
-            _BX=ES_W(_DI,MEMB_TYPE);
-            _ES=TYPE_POOL;
-            if (ES_B(_BX,TYPE_ATTRS)&0x10)
-                sum2=JOIN_COMMA_EXPR(sum2,BUILD_SPECIAL_MEMBER_CALL(0x0B,left,MAKE_LIST_NODE(right,0)));
-            else sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(0x0B,left,right));
+    member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    while (member) {
+        if ((MEMBER_B(member,MEMB_FLAGS)&3)==0) {
+            _AL=MEMBER_B(member,MEMB_FLAGS)&mask;
+            _AH=0;
+            if (_AX && (MEMBER_B(member,MEMB_FLAGS)&mask)!=mask) goto next;
+            left=MAKE_MEMBER_ACCESS(member,b);
+            right=MAKE_MEMBER_ACCESS(member,a);
+            if (TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)==17) {
+                if (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&0x10)
+                    sum2=JOIN_COMMA_EXPR(sum2,COPY_VECTOR_ELEMENTS(0x0B,left,right,(MEMBER_W(member,MEMB_TYPE))));
+                else { sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(5,left,right)); base=base; }
+            } else {
+                if (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&0x10)
+                    sum2=JOIN_COMMA_EXPR(sum2,BUILD_SPECIAL_MEMBER_CALL(0x0B,left,MAKE_LIST_NODE(right,0)));
+                else sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(0x0B,left,right));
+            }
         }
 next:
-        _ES=MEMBER_SEGMENT;
-        _DI=ES_W(_DI,MEMB_NEXT);
+        member=MEMBER_W(member,MEMB_NEXT);
     }
     return JOIN_COMMA_EXPR(JOIN_COMMA_EXPR(sum,sum2),MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(b)));
 }
@@ -336,52 +302,45 @@ extern unsigned int far pascal BUILD_VPTR_INITS(unsigned int,unsigned int);
    COPY_VECTOR_ELEMENTS), members flagged 0x20 or 0x80 skipped; then the vptr stores. */
 static unsigned int far pascal BUILD_COPY_CTOR_BODY(unsigned int input,unsigned int types)
 {
+    register unsigned int base,item;
     unsigned int second,extra,first,node,member,child,right,left,cursor;
-    _BX=types; _ES=TYPE_POOL; cursor=ES_W(_BX,TYPE_PARAMS);
-    _BX=cursor; _ES=FORMAL_POOL_SEG;
-    first=FIND_NAME_IN_LIST(ES_W(_BX,FORMAL_NAME),(_BX=CURRENT_SCOPE,_ES=SCOPE_POOL_SEG,ES_W(_BX,SCOPE_NAMES)));
-    _ES=FORMAL_POOL_SEG; _BX=cursor; cursor=ES_W(_BX,FORMAL_NEXT);
-    _BX=cursor;
-    second=FIND_NAME_IN_LIST(ES_W(_BX,FORMAL_NAME),(_BX=CURRENT_SCOPE,_ES=SCOPE_POOL_SEG,ES_W(_BX,SCOPE_NAMES)));
-    _BX=input; _ES=TYPE_POOL; _BX=ES_W(_BX,TYPE_TAG_BODY); _ES=TAG_BODY_POOL_SEG;
-    if(ES_W(_BX,TAG_CLASS_FLAGS)&4) {
+    cursor=TYPE_W(types,TYPE_PARAMS);
+    first=FIND_NAME_IN_LIST(FORMAL_W(cursor,FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
+    cursor=FORMAL_W(cursor,FORMAL_NEXT);
+    second=FIND_NAME_IN_LIST(FORMAL_W(cursor,FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
+    if(TAG_W(TYPE_W(input,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4) {
         extra=second;
-        _ES=FORMAL_POOL_SEG; _BX=cursor; _BX=ES_W(_BX,FORMAL_NEXT);
-        second=FIND_NAME_IN_LIST(ES_W(_BX,SCOPE_NAMES),(_BX=CURRENT_SCOPE,_ES=SCOPE_POOL_SEG,ES_W(_BX,SCOPE_NAMES)));
+        second=FIND_NAME_IN_LIST(FORMAL_W(FORMAL_W(cursor,FORMAL_NEXT),FORMAL_NAME),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
     } else extra=0;
-    _DI=BUILD_VBASE_INITS(extra,0);
-    _BX=input; _ES=TYPE_POOL; _BX=ES_W(_BX,TYPE_TAG_BODY); _ES=TAG_BODY_POOL_SEG; _SI=ES_W(_BX,TAG_BASES);
-    while(_SI!=0) {
-        _ES=BASE_LIST_SEG;
-        if(!ES_B(_SI,BASE_VIRTUAL)) {
-            _BX=ES_W(_SI,BASE_TYPE); _ES=TYPE_POOL;
-            if(ES_B(_BX,TYPE_ATTRS)&4) left=MAKE_SYMBOL_NODE(first);
-            else left=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(first),(_ES=BASE_LIST_SEG,ES_W(_SI,BASE_OFFSET)),ES_W(_SI,BASE_TYPE));
-            right=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(second),(_ES=BASE_LIST_SEG,ES_W(_SI,BASE_OFFSET)),ES_W(_SI,BASE_TYPE));
-            node=BUILD_INIT_CALL(left,(_ES=BASE_LIST_SEG,ES_W(_SI,BASE_TYPE)),MAKE_LIST_NODE(right,0),0,1);
-            _DI=JOIN_COMMA_EXPR(_DI,node);
+    item=BUILD_VBASE_INITS(extra,0);
+    base=TAG_W(TYPE_W(input,TYPE_TAG_BODY),TAG_BASES);
+    while(base!=0) {
+        if(!BASE_B(base,BASE_VIRTUAL)) {
+            if(TYPE_B(BASE_W(base,BASE_TYPE),TYPE_ATTRS)&4) left=MAKE_SYMBOL_NODE(first);
+            else left=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(first),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
+            right=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(second),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
+            node=BUILD_INIT_CALL(left,(BASE_W(base,BASE_TYPE)),MAKE_LIST_NODE(right,0),0,1);
+            item=JOIN_COMMA_EXPR(item,node);
         }
-        _ES=BASE_LIST_SEG; _SI=ES_W(_SI,BASE_NEXT);
+        base=BASE_W(base,BASE_NEXT);
     }
-    _BX=input; _ES=TYPE_POOL; _BX=ES_W(_BX,TYPE_TAG_BODY); _ES=TAG_BODY_POOL_SEG;
-    member=ES_W(_BX,TAG_MEMBERS);
+    member=TAG_W(TYPE_W(input,TYPE_TAG_BODY),TAG_MEMBERS);
     while(member!=0) {
-        _BX=member; _ES=MEMBER_SEGMENT;
-        if(ES_B(_BX,MEMB_FLAGS)&3) goto next_member;
-        if(!((unsigned int)ES_B(_BX,MEMB_FLAGS)&0xA0)) {
-            left=MAKE_MEMBER_ACCESS(member,first);
-            right=MAKE_MEMBER_ACCESS(member,second);
-            _BX=member; _ES=MEMBER_SEGMENT; child=ES_W(_BX,MEMB_TYPE);
-            _BX=child; _ES=TYPE_POOL;
-            if((ES_B(_BX,TYPE_ATTRS)&4) && ES_W(_BX,TYPE_KIND)==17)
-                _DI=JOIN_COMMA_EXPR(_DI,COPY_VECTOR_ELEMENTS(5,left,right,child));
-            else _DI=JOIN_COMMA_EXPR(_DI,BUILD_INIT_CALL(left,child,MAKE_LIST_NODE(right,0),0,0));
+        if((MEMBER_B(member,MEMB_FLAGS)&3)==0) {
+            if(!((unsigned int)MEMBER_B(member,MEMB_FLAGS)&0xA0)) {
+                left=MAKE_MEMBER_ACCESS(member,first);
+                right=MAKE_MEMBER_ACCESS(member,second);
+                child=MEMBER_W(member,MEMB_TYPE);
+                if((TYPE_B(child,TYPE_ATTRS)&4) && TYPE_W(child,TYPE_KIND)==17)
+                    item=JOIN_COMMA_EXPR(item,COPY_VECTOR_ELEMENTS(5,left,right,child));
+                else item=JOIN_COMMA_EXPR(item,BUILD_INIT_CALL(left,child,MAKE_LIST_NODE(right,0),0,0));
+            }
         }
-next_member:
-        _ES=MEMBER_SEGMENT; _BX=member; member=ES_W(_BX,MEMB_NEXT);
+        member=MEMBER_W(member,MEMB_NEXT);
     }
-    _DI=JOIN_COMMA_EXPR(_DI,BUILD_VPTR_INITS(first,input));
-    return _DI=JOIN_COMMA_EXPR(_DI,MAKE_UNARY_NODE(29,MAKE_SYMBOL_NODE(first)));
+    item=JOIN_COMMA_EXPR(item,BUILD_VPTR_INITS(first,input));
+    item=JOIN_COMMA_EXPR(item,MAKE_UNARY_NODE(29,MAKE_SYMBOL_NODE(first)));
+    return item;
 }
 
 /* ---- BUILD_DEFAULT_CTOR_BODY (listing F34F) ---- */
@@ -409,7 +368,8 @@ static unsigned int far pascal BUILD_DEFAULT_CTOR_BODY(unsigned int node,unsigne
     result=JOIN_COMMA_EXPR(result,BUILD_BASE_INITS(0,0));
     result=JOIN_COMMA_EXPR(result,BUILD_MEMBER_INITS(0));
     result=JOIN_COMMA_EXPR(result,BUILD_VPTR_INITS(first,node));
-    return result=JOIN_COMMA_EXPR(result,MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(first)));
+    result=JOIN_COMMA_EXPR(result,MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(first)));
+    return result;
 }
 
 /* ---- BUILD_IMPLICIT_DESTRUCTOR (listing F44D) ---- */
@@ -423,13 +383,9 @@ static unsigned int far pascal BUILD_IMPLICIT_DESTRUCTOR(unsigned int first,unsi
     unsigned int value1,value2;
     register unsigned int node;
     _BX=second;
-    _ES=TYPE_POOL;
-    node=ES_W(_BX,TYPE_PARAMS);
-    _ES=FORMAL_POOL_SEG;
-    value1=FIND_NAME_IN_LIST(ES_W(node,SCOPE_NAMES),(_BX=CURRENT_SCOPE,_ES=SCOPE_POOL_SEG,ES_W(_BX,SCOPE_NAMES)));
-    _ES=FORMAL_POOL_SEG;
-    _BX=ES_W(node,FORMAL_NEXT);
-    value2=FIND_NAME_IN_LIST(ES_W(_BX,SCOPE_NAMES),(_BX=CURRENT_SCOPE,_ES=SCOPE_POOL_SEG,ES_W(_BX,SCOPE_NAMES)));
+    node=TYPE_W(_BX,TYPE_PARAMS);
+    value1=FIND_NAME_IN_LIST(FORMAL_W(node,SCOPE_NAMES),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
+    value2=FIND_NAME_IN_LIST(FORMAL_W(FORMAL_W(node,FORMAL_NEXT),SCOPE_NAMES),(SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES)));
     return BUILD_DESTRUCTOR_BODY(first,value1,1,value2);
 }
 

@@ -28,7 +28,7 @@
    plain C gives neither: a far pointer from MK_FP, and an _es pointer
    (as in HPSHRINK) both let BCC keep BX and merge the tails.
    Documented exceptions:
-   - _ES=ACTIVE_HEAP.program_segment at 0667: segment set-up, as in HPALLOCH.
+   - as in HPALLOCH.
    - _AL at 0672 (pseudo-register read): the byte the asm loaded.
    - In both merge functions, "else (void)0;" (dummy statement) keeps the
      then-arm's jmp at 06A3/0738 ahead of the goto's own jmp (06A5/073A).

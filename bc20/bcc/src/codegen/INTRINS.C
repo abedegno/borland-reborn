@@ -192,71 +192,61 @@ extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsig
    offset as one byte; the address of a global as its offset (0x7C), segment (0x7B) or
    both, by pointer kind; constants as a byte, a word, or two words for longs and far
    pointers. */
-static void near pascal EMIT_INLINE_ARGUMENTS(unsigned int value)
+static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
 {
+    register unsigned int cursor;
     unsigned char type;
     unsigned int node;
-    _SI=value;
-    _ES=EXPR_POOL_SEG;
-    if(ES_W(_SI,EXPR_OP)==0x2B) {
-        EMIT_INLINE_ARGUMENTS(ES_W(_SI,EXPR_LEFT));
-        _ES=EXPR_POOL_SEG;
-        _SI=ES_W(_SI,EXPR_RIGHT);
+        if(EXPR_W(value,EXPR_OP)==0x2B) {
+        EMIT_INLINE_ARGUMENTS(EXPR_W(value,EXPR_LEFT));
+        value=EXPR_W(value,EXPR_RIGHT);
     }
-    _ES=EXPR_POOL_SEG;
-    if((ES_W(_SI,EXPR_KIND)==3 || ES_W(_SI,EXPR_KIND)==5) &&
-       *((unsigned int far *)MK_FP(EXPR_POOL_SEG,_SI))==2 &&
-       ES_L(_SI,EXPR_LEFT)>=0L && *((long far *)MK_FP(EXPR_POOL_SEG,_SI+EXPR_LEFT))<=255L) type=1;
-    else { _ES=EXPR_POOL_SEG;type=ES_B(_SI,EXPR_KIND); }
-    _ES=EXPR_POOL_SEG;
-    switch(ES_W(_SI,EXPR_OP)) {
+    if((EXPR_W(value,EXPR_KIND)==3 || EXPR_W(value,EXPR_KIND)==5) &&
+       *((unsigned int far *)MK_FP(EXPR_POOL_SEG,value))==2 &&
+       EXPR_L(value,EXPR_LEFT)>=0L && *((long far *)MK_FP(EXPR_POOL_SEG,value+EXPR_LEFT))<=255L) type=1;
+    else { type=EXPR_B(value,EXPR_KIND); }
+    switch(EXPR_W(value,EXPR_OP)) {
     case 50:
-        _ES=EXPR_POOL_SEG;
-        _DI=ES_W(_SI,EXPR_LEFT);
-        if(ES_W(_DI,EXPR_OP)==5 || ES_W(_DI,EXPR_OP)==6) {
-            _ES=EXPR_POOL_SEG;
-            node=FIND_OR_ADD_VARIABLE(ES_W(_DI,EXPR_LEFT),ES_B(_DI,EXPR_KIND),ES_B(_DI,EXPR_QUAL_FLAGS));
-            _BX=node;
-            _ES=VARIABLE_TABLE_SEG;
-            ++ES_W(_BX,VAR_USE_COUNT);
-            if(ES_B(_BX,VAR_SYMBOL_KIND)!=6) ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,-FRAME_LOCALS_SIZE,0);
+        cursor=EXPR_W(value,EXPR_LEFT);
+        if(EXPR_W(cursor,EXPR_OP)==5 || EXPR_W(cursor,EXPR_OP)==6) {
+            node=FIND_OR_ADD_VARIABLE(EXPR_W(cursor,EXPR_LEFT),EXPR_B(cursor,EXPR_KIND),EXPR_B(cursor,EXPR_QUAL_FLAGS));
+            ++VAR_W(node,VAR_USE_COUNT);
+            if(VAR_B(node,VAR_SYMBOL_KIND)!=6) ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,-FRAME_LOCALS_SIZE,0);
             else if(FUNCTION_OUTER_SCOPE_BLOCK) {FRAME_HEADER_SIZE=2;ASSIGN_PARAM_OFFSETS();}
-            _BX=node;
-            _ES=VARIABLE_TABLE_SEG;
-            ES_B(_BX,VAR_FLAGS)=4;
-            NEW_CONSTANT_NODE(0x7A,(long)ES_W(_BX,VAR_FRAME_OFFSET));
+            VAR_B(node,VAR_FLAGS)=4;
+            NEW_CONSTANT_NODE(0x7A,(long)VAR_W(node,VAR_FRAME_OFFSET));
             goto done;
         }
         switch(type) {
         case 13:
-            NEW_VARIABLE_NODE(0x7C,(_ES=EXPR_POOL_SEG,ES_W(_DI,EXPR_LEFT)),ES_W(_DI,EXPR_RIGHT),ES_B(_DI,EXPR_QUAL_FLAGS));
+            NEW_VARIABLE_NODE(0x7C,(EXPR_W(cursor,EXPR_LEFT)),EXPR_W(cursor,EXPR_RIGHT),EXPR_B(cursor,EXPR_QUAL_FLAGS));
             break;
         case 14:
-            NEW_VARIABLE_NODE(0x7B,(_ES=EXPR_POOL_SEG,ES_W(_DI,EXPR_LEFT)),0,ES_B(_DI,EXPR_QUAL_FLAGS));
+            NEW_VARIABLE_NODE(0x7B,(EXPR_W(cursor,EXPR_LEFT)),0,EXPR_B(cursor,EXPR_QUAL_FLAGS));
             break;
         case 15: case 16:
-            NEW_VARIABLE_NODE(0x7C,(_ES=EXPR_POOL_SEG,ES_W(_DI,EXPR_LEFT)),ES_W(_DI,EXPR_RIGHT),ES_B(_DI,EXPR_QUAL_FLAGS));
-            NEW_VARIABLE_NODE(0x7B,(_ES=EXPR_POOL_SEG,ES_W(_DI,EXPR_LEFT)),0,ES_B(_DI,EXPR_QUAL_FLAGS));
+            NEW_VARIABLE_NODE(0x7C,(EXPR_W(cursor,EXPR_LEFT)),EXPR_W(cursor,EXPR_RIGHT),EXPR_B(cursor,EXPR_QUAL_FLAGS));
+            NEW_VARIABLE_NODE(0x7B,(EXPR_W(cursor,EXPR_LEFT)),0,EXPR_B(cursor,EXPR_QUAL_FLAGS));
             break;
         default:
             REPORT_FATAL(MSG_BAD_CALL_INTRINSIC);
             /* Keep this warning separate from the outer default. */
-            _SI=_SI;
+            value=value;
         }
         break;
     case 2:
         switch(type) {
         case 1: case 2:
-            NEW_CONSTANT_NODE(0x7A,(long)((_ES=EXPR_POOL_SEG,ES_W(_SI,EXPR_LEFT))&0xFF));
+            NEW_CONSTANT_NODE(0x7A,(long)((EXPR_W(value,EXPR_LEFT))&0xFF));
             goto done;
         default:
-            NEW_CONSTANT_NODE(0x79,(long)((_ES=EXPR_POOL_SEG,ES_W(_SI,EXPR_LEFT))&0xFFFF));
+            NEW_CONSTANT_NODE(0x79,(long)((EXPR_W(value,EXPR_LEFT))&0xFFFF));
             goto done;
         /* As written, this 'break' leaves only the inner switch, so a long or far constant falls
            into the outer default and also reports MSG_BAD_CALL_INTRINSIC after its two words. */
         case 7: case 8: case 15: case 16:
-            NEW_CONSTANT_NODE(0x79,(long)((_ES=EXPR_POOL_SEG,ES_W(_SI,EXPR_LEFT))&0xFFFF));
-            NEW_CONSTANT_NODE(0x79,(long)(int)( _ES=EXPR_POOL_SEG,ES_W(_SI,EXPR_RIGHT)));
+            NEW_CONSTANT_NODE(0x79,(long)((EXPR_W(value,EXPR_LEFT))&0xFFFF));
+            NEW_CONSTANT_NODE(0x79,(long)(int)( EXPR_W(value,EXPR_RIGHT)));
             break;
         }
     default:

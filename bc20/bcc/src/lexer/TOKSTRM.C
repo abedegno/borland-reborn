@@ -129,6 +129,8 @@ static void far pascal STREAM_ENCODE_TOKEN(struct C28Token far *token,register u
     case 0x33:
         STREAM_PUT_REAL(token,stream);
         break;
+    default:
+        break;
     }
 }
 /* 028C */
@@ -233,6 +235,8 @@ static void far pascal STREAM_DECODE_TOKEN(struct C28Token far *token,register u
     case 0x34:
         token->value.name=-STREAM_GET_INT(stream)-1;
         break;
+    default:
+        break;
     }
 }
 /* 04EF: append raw literal bytes and patch its existing signed placeholder. */
@@ -263,7 +267,8 @@ int far pascal READ_STREAM_CHAR(void)
 {
     if(CURRENT_TOKEN_VALUE--==0)
         return -1;
-    return STREAM_GET_BYTE(C26_SCOPE_STACK[SCOPE_STACK_DEPTH-1]);
+    else
+        return STREAM_GET_BYTE(C26_SCOPE_STACK[SCOPE_STACK_DEPTH-1]);
 }
 /* 058F: descriptors may share the existing first block chain. */
 /* Allocates a new stream descriptor into *destination.  With existing 0 it

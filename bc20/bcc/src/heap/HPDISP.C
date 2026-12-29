@@ -88,8 +88,7 @@ void near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,unsigned char mode)
     else {
         *((struct HeapOutputNodeView near *)node)->output=node->key;
         _CX=_AX;
-        _ES=--_CX;
-        *(unsigned int far *)MK_FP(_ES,0x0E)=(unsigned int)node;
+        *(unsigned int far *)MK_FP(--_CX,0x0E)=(unsigned int)node;
     }
 }
 

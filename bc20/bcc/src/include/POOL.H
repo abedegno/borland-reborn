@@ -13,6 +13,9 @@
 #define POOL_H
 #include <dos.h>
 #include "FIELDS.H"
+/* A name at offset o of pool segment s.  With the huge cast the compiler works out the
+   offset before it pushes the segment, which is the order the original has in its calls. */
+#define AT_NAME(s,o) ((char far *)(char huge *)MK_FP((s),(o)))
 #define AT_B(s,o) (*(unsigned char far *)MK_FP((s),(o)))
 #define AT_L(s,o) (*(long far *)MK_FP((s),(o)))
 #define AT_W(s,o) (*(unsigned int far *)MK_FP((s),(o)))

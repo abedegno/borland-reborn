@@ -3,7 +3,7 @@
    GENERATE_FUNCTION_CODE, BACKEND_NOOP_HOOK, LOWER_SWITCHES. Map of all sources:
    docs/SOURCE-MAP.md. */
 /* Original CO05B (ovr_1d69_a3c6) as one source. */
-/* opts: -mm -O -Z -p -Y -y */
+/* opts: -mm -G -O -Z -p -Y -y */
 /* Overview: the per-function back-end driver. The statement layer builds a function as a
    list of flow blocks (FLOWBLK.C, STMTBLK.C) holding code ops (CODENODE.C); when the
    function ends, FINISH_FUNCTION_BLOCKS calls GENERATE_FUNCTION_CODE (if there were no
@@ -122,8 +122,8 @@ extern void far pascal LOWER_SWITCH(unsigned int node);
    CNODE_NEXT) because lowering splices new blocks in after the switch block. */
 void far pascal LOWER_SWITCHES(void)
 {
-    register unsigned int node;
-    register unsigned int next;
+    unsigned int node;
+    unsigned int next;
 
     SWITCH_TABLE_LIST = 0;
     node = CODE_BLOCK_LIST_HEAD;

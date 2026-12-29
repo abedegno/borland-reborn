@@ -233,8 +233,7 @@ restart:
             if(SWCASE_L(p,SWCASE_VALUE)==TOKEN_CONST_VALUE) {
                 REPORT_ERROR(MSG_DUPLICATE_CASE);
                 break;
-            }
-            if(SWCASE_L(p,SWCASE_VALUE)>TOKEN_CONST_VALUE) {
+            } else if(SWCASE_L(p,SWCASE_VALUE)>TOKEN_CONST_VALUE) {
                 p=0;
                 break;
             }
@@ -642,8 +641,8 @@ restart:
                     DIAG_NAME_BUFFER=0;
                     REPORT_ERROR(MSG_MULTIPLE_DECLARATION,NAME_TEXT_COPY(CSYM_W(rec,CSYM_NAME)));
                     goto restart;
-                }
-                CSYM_W(rec,CSYM_FLAGS)|=0x40;
+                } else
+                    CSYM_W(rec,CSYM_FLAGS)|=0x40;
             }
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,CSYM_W(rec,CSYM_LABEL),LOOP_BLOCK_WEIGHT);
             goto restart;
@@ -739,11 +738,12 @@ static void near pascal EMIT_JUMP(unsigned int first,unsigned int second,unsigne
 void far pascal CHECK_EXPRESSION_EFFECT(register unsigned int node)
 {
     register unsigned int child;
-    if(node==0) return;
-    if(EXPR_W(node,EXPR_KIND)==TK_UNDEFINED) return;
+    if(node==0 || EXPR_W(node,EXPR_KIND)==TK_UNDEFINED)
+        return;
     if(EXPR_W(node,EXPR_OP)==EOP_COMMA) {
         CHECK_EXPRESSION_EFFECT(EXPR_W(node,EXPR_LEFT));
         CHECK_EXPRESSION_EFFECT(EXPR_W(node,EXPR_RIGHT));
+        return;
     } else if(EXPR_W(node,EXPR_OP)==EOP_QUESTION) {
         if(EXPR_W(node,EXPR_RIGHT)==0) return;
         child=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_LEFT);
@@ -753,12 +753,14 @@ void far pascal CHECK_EXPRESSION_EFFECT(register unsigned int node)
         if(EXPR_W(child,EXPR_OP)==0x35 && EXPR_W(child,EXPR_KIND)!=TK_VOID) child=EXPR_W(child,EXPR_LEFT);
         CHECK_EXPRESSION_EFFECT(child);
         MARK_SYMBOLS_REFERENCED(EXPR_W(node,EXPR_LEFT));
+        return;
     } else {
         if(EXPR_W(node,EXPR_OP)==EOP_POSTINC) EXPR_W(node,EXPR_OP)=EOP_ADD_ASSIGN;
         else if(EXPR_W(node,EXPR_OP)==EOP_POSTDEC) EXPR_W(node,EXPR_OP)=EOP_SUB_ASSIGN;
         else {
-            if(EXPR_W(node,EXPR_OP)==5 && CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_NAME)==0) return;
-            if(EXPR_W(node,EXPR_KIND)!=TK_VOID && !EXPR_OP_HAS_EFFECT[EXPR_W(node,EXPR_OP)]) REPORT_WARNING(MSG_CODE_HAS_NO_EFFECT);
+            if(EXPR_W(node,EXPR_OP)==5 && CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_NAME)==0)
+                return;
+            else if(EXPR_W(node,EXPR_KIND)!=TK_VOID && !EXPR_OP_HAS_EFFECT[EXPR_W(node,EXPR_OP)]) REPORT_WARNING(MSG_CODE_HAS_NO_EFFECT);
         }
         MARK_SYMBOLS_REFERENCED(node);
     }
@@ -779,8 +781,8 @@ void far pascal MARK_SYMBOLS_REFERENCED(unsigned int input)
     register unsigned int child;
     register unsigned int node=input;
     for(;;) {
-        if(!node) return;
-        if(EXPR_I(node,EXPR_KIND)==TK_UNDEFINED) return;
+        if(!node || EXPR_I(node,EXPR_KIND)==TK_UNDEFINED)
+            return;
         switch(EXPR_I(node,EXPR_OP)) {
         case 5:case 6:
             if(!(CSYM_W(EXPR_I(node,EXPR_LEFT),CSYM_FLAGS)&0x40)) WARN_USE_BEFORE_ASSIGN(EXPR_I(node,EXPR_LEFT));

@@ -161,7 +161,10 @@ static unsigned int near pascal C11UNNAMED(unsigned char hidden,
     unsigned int result;
 
     result=C11BASE(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES),hidden,list);
-    REPORT_CURRENT_TOKEN(BASE_W(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES),BASE_NEXT)?MSG_MULTIPLE_BASE_CLASSES:MSG_BASE_INITIALIZATION);
+    if(BASE_W(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES),BASE_NEXT))
+        REPORT_CURRENT_TOKEN(MSG_MULTIPLE_BASE_CLASSES);
+    else
+        REPORT_CURRENT_TOKEN(MSG_BASE_INITIALIZATION);
     return result;
 }
 
@@ -195,37 +198,40 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
             if(CURRENT_TOKEN==TOK_IDENT) {
                 name=CURRENT_TOKEN_VALUE;
                 ADVANCE_TOKEN();
-                if((member=FIND_MEMBER_BY_NAME(name,CURRENT_CLASS_TYPE)))
+                if((member=FIND_MEMBER_BY_NAME(name,CURRENT_CLASS_TYPE))) {
                     members=C11MEMBER(member,members);
-                else {
-                    if(!(symbol=LOOKUP_NAME(name))) {
-                        REPORT_NAME_DIAGNOSTIC(MSG_UNDEFINED_SYMBOL,name);
-                        goto discard;
-                    }
-                    type=SYM_W(symbol,SYM_TYPE);
-                    if(((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=11 &&
-                        ((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=8) {
-                        REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,(long)NAME_TEXT_COPY(name),
-                            (long)FORMAT_TYPE(CURRENT_CLASS_TYPE));
-                        goto discard;
-                    }
-                    found=CTORBODY(CURRENT_CLASS_TYPE,type);
-                    if(!found) {
-                        REPORT_DIAGNOSTIC(MSG_NOT_BASE_CLASS,(long)NAME_TEXT_COPY(name),
-                            (long)FORMAT_TYPE(CURRENT_CLASS_TYPE));
-                        goto discard;
-                    }
-                    if(BASE_B(found,BASE_VIRTUAL))
-                        inherited=C11BASE(found,hidden,inherited);
-                    else
-                        ordinary=C11BASE(found,hidden,ordinary);
+                    goto next;
                 }
+                if(!(symbol=LOOKUP_NAME(name))) {
+                    REPORT_NAME_DIAGNOSTIC(MSG_UNDEFINED_SYMBOL,name);
+                    C11FLUSH();
+                    goto next;
+                }
+                type=SYM_W(symbol,SYM_TYPE);
+                if(((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=11 &&
+                    ((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=8) {
+                    REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,(long)NAME_TEXT_COPY(name),
+                        (long)FORMAT_TYPE(CURRENT_CLASS_TYPE));
+                    C11FLUSH();
+                    goto next;
+                }
+                found=CTORBODY(CURRENT_CLASS_TYPE,type);
+                if(!found) {
+                    REPORT_DIAGNOSTIC(MSG_NOT_BASE_CLASS,(long)NAME_TEXT_COPY(name),
+                        (long)FORMAT_TYPE(CURRENT_CLASS_TYPE));
+                    C11FLUSH();
+                    goto next;
+                }
+                if(BASE_B(found,BASE_VIRTUAL))
+                    inherited=C11BASE(found,hidden,inherited);
+                else
+                    ordinary=C11BASE(found,hidden,ordinary);
             } else if(!parameters) {
                 REPORT_CURRENT_TOKEN(MSG_NO_BASE_CLASS);
-            discard:
                 C11FLUSH();
             } else
                 ordinary=C11UNNAMED(hidden,ordinary);
+        next:
             C11_EXPECT(5);
         }
     }

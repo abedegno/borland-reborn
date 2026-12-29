@@ -283,8 +283,9 @@ static void near pascal PUSH_ARGUMENT_TOKENS(unsigned int offset)
     cursor=(unsigned char far *)MK_FP(TOKEN_POOL,offset);
     length=0;
     while(*cursor!=0) {
-        if(*cursor&0x80) break;
-        if(*cursor==26) break;
+        if(*cursor&0x80)
+            break;
+        else if(*cursor==26) break;
         ++cursor;
         ++length;
     }
@@ -467,7 +468,6 @@ unsigned char far pascal INPUT_REFILL(void)
                     PUSH_ARGUMENT_TOKENS(FAR_W(POOL_A,argument,MARG_TEXT_OFFSET));
                 else PUSH_ARGUMENT_TEXT(argument+2);
                 value=0;
-                break;
             }
             /* Set up the next chunk, up to the next marker or the end. */
             C(context,8)=cursor;
@@ -599,9 +599,10 @@ static int near pascal BCC_INPUT_GET(void)
         INPUT_UNGET_FLAG=0;
         return INPUT_UNGET_CHAR;
     }
-    if (RTL_READ(INPUT_ACTIVE,&value,1)==1)
+    if(RTL_READ(INPUT_ACTIVE,&value,1)==1)
         return value&255;
-    return 26;
+    else
+        return 26;
 }
 
 /* ---- INUNGET (listing 2F7E) ---- */
@@ -660,7 +661,8 @@ void far pascal DUMP_SOURCE_LINES(register unsigned int limit)
 /* Puts the file handle back where the lexer left it (INPUT_FILE_POS). */
 void far pascal RESTORE_ECHO_POSITION(void)
 {
-    if (INPUT_ACTIVE)
-        RTL_LSEEK(INPUT_ACTIVE,
-            INPUT_FILE_POS,0);
+    if(!INPUT_ACTIVE)
+        return;
+    RTL_LSEEK(INPUT_ACTIVE,
+        INPUT_FILE_POS,0);
 }

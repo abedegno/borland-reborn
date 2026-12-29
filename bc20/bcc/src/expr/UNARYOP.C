@@ -24,6 +24,7 @@
 #include "BUILD6.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* C6PRE: analyses and converts to an rvalue the operand of the unary node *output
    (hint: wanted type, VOID_TYPE treated as none), rejects error and void operands, tries
@@ -46,7 +47,7 @@ static unsigned char near pascal C6PRE(unsigned int far *output,
         *output=REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,*output);
         return 1;
     }
-    if(CPP_MODE) {
+    if(CPP_MODE && COMPILING) {
         if(TRY_UNARY_OPERATOR_CALL(output,operation,context))
             return 1;
         if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x40)
@@ -125,7 +126,8 @@ static unsigned int far pascal C6KIND(register unsigned int node)
     } else if(EXPR_W(node,EXPR_OP)==EOP_DEREF) {
         if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_SEG_PTR)
             return 0x0F;
-        return TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND);
+        else
+            return TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND);
     }
     return 0;
 }
@@ -181,13 +183,21 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
     type=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE);
     if(TYPE_W(type,TYPE_KIND)==TK_VOID)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,expression);
-    if(CPP_MODE && !fresh) {
+    if(CPP_MODE && !fresh && COMPILING) {
         if(TRY_UNARY_OPERATOR_CALL(&expression,0,context))
             return expression;
     }
     /* the result is a pointer to the operand's type */
+#ifdef IDE  /* in the debugger &*p keeps the type of p, unless p is a reference */
+    if(!COMPILING && EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==0x31 &&
+            !((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x14) &&
+              (TYPE_B(EXPR_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_TYPE),TYPE_ATTRS)&0x20)))
+        EXPR_W(expression,EXPR_TYPE)=EXPR_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_TYPE);
+    else
+#endif
     EXPR_W(expression,EXPR_TYPE)=MAKE_POINTER_TYPE(type,C6KIND(EXPR_W(expression,EXPR_LEFT)),0);
     if(special) {
+        NOT_IN_DEBUGGER(MSG_NO_TEMPORARIES)
         EXPR_W(expression,EXPR_LEFT)=MAKE_INITIALIZED_TEMP(EXPR_W(expression,EXPR_LEFT));
         needs_check=1;
     }
@@ -210,9 +220,7 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
         if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)<=6)
             return expression;
         return REPORT_EXPR_ERROR_PLAIN(MSG_VARIABLE_NAME_EXPECTED,expression);
-    }
-    /* &Class::member (operator 0x4A): a member pointer constant, offset + 1 */
-    if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==0x4A) {
+    } else if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==0x4A) {
         record=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT);
         new_type=MAKE_POINTER_TYPE(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),0x0D,0);
         if(!MEMBER_ACCESSIBLE(record,CURRENT_CLASS_TYPE))

@@ -173,7 +173,7 @@ extern void far pascal PUT_FAR_STRING(unsigned int position, unsigned int segmen
 static void near pascal EMIT_GROUP_DEFINITION(unsigned int value)
 {
     register unsigned int node;
-    register unsigned int emitted;
+    unsigned int emitted;
     emitted = 0;
     node = SEGMENT_LIST_HEAD;
     PUT_FAR_STRING(*(unsigned int far *)MK_FP(SEGDEF_POOL_SEG, value + SEGDEF_INDEX), (unsigned)&STRING_POOL_SEG);
@@ -243,9 +243,9 @@ extern unsigned int far pascal EMIT_PROC_BEGIN(unsigned int);
    "\tend" followed by ^Z. */
 void far pascal EMIT_ASM_TRAILER(void)
 {
-    unsigned int current;
-    int count;
+    register unsigned int current;
     register unsigned int offset,index;
+    int count;
     PUT_CODE_STRING(TEXT(STR_DEBUG_C_E9));
     for(current=GROUP_LIST_HEAD;current;current=SEGDEF_W(current,SEGDEF_NEXT)) {
         if(SEGDEF_W(current,SEGDEF_GROUP)) EMIT_GROUP_DEFINITION(current);
@@ -263,8 +263,8 @@ void far pascal EMIT_ASM_TRAILER(void)
             PUT_CODE_CHAR('\'');
             PUT_CODE_CHAR((int)C(0));
             for(count=0;count<60;++count) {
-                if(index+1==DATA_BYTE_POOL_LENGTH) break;
-                if(C(1)<0x20 || C(1)>0x7E || C(1)=='\'') break;
+                if(index+1==DATA_BYTE_POOL_LENGTH || C(1)<0x20 || C(1)>0x7E || C(1)=='\'')
+                    break;
                 ++offset;
                 ++index;
                 PUT_CODE_CHAR((int)C(0));
@@ -450,17 +450,20 @@ static int near pascal INSTRUCTION_SIZE(unsigned int kind)
     if(kind==0x57 && OPTION_FLOAT_MODE==1) count++;
     length=(signed char)entry->pad;
     if(length==-1) {
-        if(FIRST_ASM_OPERAND.kind==1) return count+1;
-        return count+2;
-    }
-    if(length==-2) {
+        if(FIRST_ASM_OPERAND.kind==1)
+            return count+1;
+        else
+            return count+2;
+    } else if(length==-2) {
         if(SECOND_ASM_OPERAND.kind==4 && FIRST_ASM_OPERAND.kind==1 && FIRST_ASM_OPERAND.reg==0) {
-            if(((unsigned char near *)entry)[7]==2) return 3;
-            return 2;
-        }
-        return count+2;
-    }
-    return count+length;
+            if(((unsigned char near *)entry)[7]==2)
+                return 3;
+            else
+                return 2;
+        } else
+            return count+2;
+    } else
+        return count+length;
 }
 
 /* ---- OPERAND_SIZE (listing ovr_1dda_b2c2:33A6) ---- */
@@ -477,8 +480,10 @@ static int near pascal OPERAND_SIZE(register struct Operand near *operand,unsign
     case 4:
         if(entry[7]==0) return 1;
         if((*((unsigned long near *)(entry+3))&0x8000L)==0L) return 2;
-        if((int)operand->offset>127 || (int)operand->offset< -128) return 2;
-        return 1;
+        if((int)operand->offset>127 || (int)operand->offset< -128)
+            return 2;
+        else
+            return 1;
     case 2: case 3:
         return 2;
     case 5:
@@ -516,49 +521,46 @@ extern void far pascal EMIT_DECIMAL(unsigned int);
    function is written as "db 0cbh" (a far return); C8h..CAh are prefixes written with a
    space and no line end; x87 forms (descriptor flag 2) are "FCOMPP" or "nameP st(n),st(0)".
    Operands follow in the switch, by opcode. */
-void far pascal EMIT_ASM_INSTRUCTION(int opcode)
+void far pascal EMIT_ASM_INSTRUCTION(register int opcode)
 {
+    register unsigned int item2;
     int format;
     unsigned int symbol;
-    _SI=opcode;
-    *((long far *)MK_FP(SEGDEF_POOL_SEG,SELECTED_SEGDEF_ENTRY+SEGDEF_SIZE))+=(int)INSTRUCTION_SIZE(_SI);
-    _DI=(unsigned int)&OPCODE_DESCRIPTOR_TABLE[_SI];
+        *((long far *)MK_FP(SEGDEF_POOL_SEG,SELECTED_SEGDEF_ENTRY+SEGDEF_SIZE))+=(int)INSTRUCTION_SIZE(opcode);
+    item2=(unsigned int)&OPCODE_DESCRIPTOR_TABLE[opcode];
     PUT_CODE_CHAR(9);
-    if (_SI==0x78) {
+    if(opcode==0x78) {
         symbol=FIRST_ASM_OPERAND.symbol;
         if (OPTION_MEMORY_MODEL) {
-            if (symbol==0) goto normal;
-            if (GET_SYMBOL_KIND_HOOK(symbol)==2) goto normal;
-            if (GET_SYMBOL_SEGMENT_HOOK(symbol)!=FUNCTION_CODE_SEGMENT) goto normal;
+            if(symbol==0 || GET_SYMBOL_KIND_HOOK(symbol)==2 || GET_SYMBOL_SEGMENT_HOOK(symbol)!=FUNCTION_CODE_SEGMENT)
+                goto normal;
         }
         PUT_CODE_STRING(TEXT(STR_PUSH_CS_CALL));
         FORMAT(0x12);
         goto newline;
-    }
-    if (_SI==0xA1 && !(CODEGEN_FUNCTION_FLAGS&1)) { PUT_CODE_STRING(TEXT(STR_DB_0CBH)); goto done; }
-    if ((int)_SI>=0xC8 && (int)_SI<=0xCA) {
-        PUT_CODE_STRING(((struct Descriptor near *)_DI)->name);
+    } else if(opcode==0xA1 && !(CODEGEN_FUNCTION_FLAGS&1)) {
+        PUT_CODE_STRING(TEXT(STR_DB_0CBH)); goto done;
+    } else if((int)opcode>=0xC8 && (int)opcode<=0xCA) {
+        PUT_CODE_STRING(((struct Descriptor near *)item2)->name);
         PUT_CODE_CHAR(0x20);
         goto done;
-    }
-    if (((struct Descriptor near *)_DI)->flags&2L) {
-        if ((int)_SI>=0x82 && (int)_SI<=0x84 && FIRST_ASM_OPERAND.kind==0) {
+    } else if (((struct Descriptor near *)item2)->flags&2L) {
+        if((int)opcode>=0x82 && (int)opcode<=0x84 && FIRST_ASM_OPERAND.kind==0) {
             PUT_CODE_STRING(TEXT(STR_FCOMPP)); goto done;
-        }
-        if (SECOND_ASM_OPERAND.kind==1) {
-            PUT_CODE_STRING(((struct Descriptor near *)_DI)->name);
+        } else if (SECOND_ASM_OPERAND.kind==1) {
+            PUT_CODE_STRING(((struct Descriptor near *)item2)->name);
             PUT_CODE_STRING(TEXT(STR_P_ST));
             EMIT_DECIMAL((int)FIRST_ASM_OPERAND.reg);
             PUT_CODE_STRING(TEXT(STR_ST_0)); goto done;
         }
     }
 normal:
-    PUT_CODE_STRING(((struct Descriptor near *)_DI)->name);
+    PUT_CODE_STRING(((struct Descriptor near *)item2)->name);
     PUT_CODE_CHAR(9);
-    switch((int)_SI) {
+    switch((int)opcode) {
     case 0xA1: case 0xA2:
         if (SECOND_ASM_OPERAND.kind) { EMIT_DECIMAL(SECOND_ASM_OPERAND.offset); goto newline; }
-        _SI=_SI;
+        opcode=opcode;
         break;
     case 0xA4: case 0xA5: case 0x7B: case 0x7C:
         if (FIRST_ASM_OPERAND.kind!=4) EMIT_GROUP_PREFIX(FIRST_ASM_OPERAND.symbol);
@@ -590,7 +592,7 @@ normal:
         if (FIRST_ASM_OPERAND.kind==4) PUT_CODE_STRING(TEXT(STR_AX_AX));
     case 0x31: case 0x36: case 0x37:
     case 0x3F: case 0x41: case 0x42: case 0x43:
-        EMIT_ASM_OPERAND(&SECOND_ASM_OPERAND,INSN_OPERAND_FORMAT(_SI));
+        EMIT_ASM_OPERAND(&SECOND_ASM_OPERAND,INSN_OPERAND_FORMAT(opcode));
         break;
     case 0x76:
         FORMAT(7); break;
@@ -600,16 +602,15 @@ normal:
         FORMAT(0x12); break;
     default:
 fallback:
-        if (_SI==0x5D) format=7;
-        else format=INSN_OPERAND_FORMAT(_SI);
-        if (OPCODE_DESCRIPTOR_TABLE[_SI].tail[2]==1) FORMAT(1);
+        if (opcode==0x5D) format=7;
+        else format=INSN_OPERAND_FORMAT(opcode);
+        if (OPCODE_DESCRIPTOR_TABLE[opcode].tail[2]==1) FORMAT(1);
         else FORMAT(format);
         if (SECOND_ASM_OPERAND.kind) {
             PUT_CODE_CHAR(0x2C);
-            if (OPCODE_DESCRIPTOR_TABLE[_SI].tail[3]==7 || OPCODE_DESCRIPTOR_TABLE[_SI].tail[3]==1) format=1;
+            if (OPCODE_DESCRIPTOR_TABLE[opcode].tail[3]==7 || OPCODE_DESCRIPTOR_TABLE[opcode].tail[3]==1) format=1;
             EMIT_ASM_OPERAND(&SECOND_ASM_OPERAND,format);
         }
-        break;
     }
 newline:
     PUT_CODE_STRING(TEXT(&STR_DB_LINE_CRLF));
@@ -683,14 +684,12 @@ static void near pascal EMIT_ASM_OPERAND(register struct Operand near *operand,i
                 printed=printed;
             } else _AX=FIND_SEGMENT(owner);
             node=_AX;
-            _BX=node; _ES=SEGDEF_POOL_SEG;
-            if(ES_W(_BX,SEGDEF_GROUP)!=0) {
-                _BX=ES_W(_BX,SEGDEF_GROUP);
-                PUT_FAR_STRING(ES_W(_BX,SEGGRP_NAME),(unsigned)&STRING_POOL_SEG);
+            if(SEGDEF_W(node,SEGDEF_GROUP)!=0) {
+                _BX=SEGDEF_W(_BX,SEGDEF_GROUP);
+                PUT_FAR_STRING(SEGDEF_W(_BX,SEGGRP_NAME),(unsigned)&STRING_POOL_SEG);
                 return;
             }
-            _BX=node; _ES=SEGDEF_POOL_SEG;
-            PUT_FAR_STRING(ES_W(_BX,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
+            PUT_FAR_STRING(SEGDEF_W(node,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
             return;
         }
         PUT_CODE_STRING(S(STR_SEG));
@@ -746,7 +745,6 @@ static void near pascal EMIT_ASM_OPERAND(register struct Operand near *operand,i
 numeric:
             EMIT_DECIMAL(operand->offset);
         }
-        break;
     }
 }
 #undef S
@@ -763,15 +761,15 @@ void far pascal EMIT_GROUP_PREFIX(unsigned int value)
 {
     register unsigned int entry;
 
-    if (value) {
-        entry = FIND_SEGMENT(GET_SYMBOL_SEGMENT_HOOK(value));
-        if (entry) {
-            if (((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, entry))[1]) {
-                PUT_FAR_STRING(((unsigned int far *)MK_FP(SEGDEF_POOL_SEG,
-                    ((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, entry))[1]))[2],
-                    (unsigned)&STRING_POOL_SEG);
-                PUT_CODE_CHAR(0x3A);
-            }
+    if(!value)
+        return;
+    entry = FIND_SEGMENT(GET_SYMBOL_SEGMENT_HOOK(value));
+    if (entry) {
+        if (((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, entry))[1]) {
+            PUT_FAR_STRING(((unsigned int far *)MK_FP(SEGDEF_POOL_SEG,
+                ((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, entry))[1]))[2],
+                (unsigned)&STRING_POOL_SEG);
+            PUT_CODE_CHAR(0x3A);
         }
     }
 }

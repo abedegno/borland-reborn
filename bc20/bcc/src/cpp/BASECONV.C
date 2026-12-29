@@ -100,30 +100,22 @@ extern unsigned int far pascal MAKE_DEREF_NODE(unsigned int);
 unsigned int far pascal DEREF_REFERENCE_EXPR(unsigned int value)
 {
     unsigned int next;
-    if (value) {
-        if (EXPR_W(value,EXPR_OP)==1) {
-            if ((SYM_B(EXPR_W(value,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==14)
-                return REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_STRUCTURE,value);
-        }
-        if (EXPR_FLAGS[TYPE_W(EXPR_W(value,EXPR_TYPE),TYPE_KIND)]&0x14) {
-            if (TYPE_B(EXPR_W(value,EXPR_TYPE),TYPE_ATTRS)&0x20) {
-                if (EXPR_FLAGS[TYPE_W(EXPR_W(value,EXPR_TYPE),TYPE_KIND)]&0x14) {
-                    if (TYPE_W(TYPE_W(EXPR_W(value,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==18) goto done;
-                }
-                if (EXPR_W(value,EXPR_OP)==50) {
-                    if (TYPE_W(EXPR_W(value,EXPR_TYPE),TYPE_TARGET)==
-                        EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_TYPE)) {
-                        next=EXPR_W(value,EXPR_LEFT);
-                        FREE_EXPR_NODE(value);
-                        value=next;
-                        goto done;
-                    }
-                }
-                value=MAKE_DEREF_NODE(value);
-            }
-        }
+    if (!value)
+        return value;
+    if (EXPR_W(value,EXPR_OP)==1 && (SYM_B(EXPR_W(value,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==14)
+        return REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_STRUCTURE,value);
+    if ((EXPR_FLAGS[TYPE_W(EXPR_W(value,EXPR_TYPE),TYPE_KIND)]&0x14) &&
+            (TYPE_B(EXPR_W(value,EXPR_TYPE),TYPE_ATTRS)&0x20) &&
+            !((EXPR_FLAGS[TYPE_W(EXPR_W(value,EXPR_TYPE),TYPE_KIND)]&0x14) &&
+              TYPE_W(TYPE_W(EXPR_W(value,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==18)) {
+        if (EXPR_W(value,EXPR_OP)==50 &&
+                TYPE_W(EXPR_W(value,EXPR_TYPE),TYPE_TARGET)==EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_TYPE)) {
+            next=EXPR_W(value,EXPR_LEFT);
+            FREE_EXPR_NODE(value);
+            value=next;
+        } else
+            value=MAKE_DEREF_NODE(value);
     }
-done:
     return value;
 }
 
@@ -188,24 +180,26 @@ static void far pascal ACCUMULATE_BASE_OFFSET(register unsigned int left,unsigne
 {
     register unsigned int cursor;
     *state=0;
-    if(right!=left) {
-        cursor=*((unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,TYPE_W(right,TYPE_TAG_BODY)+TAG_BASES));
-        BASE_W(2,BASE_NEXT)=left;
-        while(TYPE_W(BASE_W(cursor,BASE_TYPE),TYPE_TAG_BODY)!=TYPE_W(left,TYPE_TAG_BODY)) {
-            ACCUMULATE_BASE_OFFSET(left,BASE_W(cursor,BASE_TYPE),delta,out,state);
-            if(*state!=0) break;
-            cursor=BASE_W(cursor,BASE_NEXT);
-        }
-        if(cursor==0) {
-            *state=0;
-            return;
-        }
-        if(BASE_B(cursor,BASE_VIRTUAL)!=0) {
-            *out=BUILD_BASE_ADJUST_EXPR(*out,*delta,MAKE_VBASE_POINTER_EXPR(BASE_W(cursor,BASE_TYPE)));
-            *delta=0;
-        }
-        *delta=*delta+*((int far *)MK_FP(BASE_LIST_SEG,cursor+BASE_OFFSET));
+    if(right==left) {
+        *state=1;
+        return;
     }
+    cursor=*((unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,TYPE_W(right,TYPE_TAG_BODY)+TAG_BASES));
+    BASE_W(2,BASE_NEXT)=left;
+    while(TYPE_W(BASE_W(cursor,BASE_TYPE),TYPE_TAG_BODY)!=TYPE_W(left,TYPE_TAG_BODY)) {
+        ACCUMULATE_BASE_OFFSET(left,BASE_W(cursor,BASE_TYPE),delta,out,state);
+        if(*state!=0) break;
+        cursor=BASE_W(cursor,BASE_NEXT);
+    }
+    if(cursor==0) {
+        *state=0;
+        return;
+    }
+    if(BASE_B(cursor,BASE_VIRTUAL)!=0) {
+        *out=BUILD_BASE_ADJUST_EXPR(*out,*delta,MAKE_VBASE_POINTER_EXPR(BASE_W(cursor,BASE_TYPE)));
+        *delta=0;
+    }
+    *delta=*delta+*((int far *)MK_FP(BASE_LIST_SEG,cursor+BASE_OFFSET));
     *state=1;
 }
 
@@ -226,36 +220,34 @@ extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsig
    is saved in a temporary and tested: p ? adjusted : (char *)p. Without any offset
    the conversion is just a checked cast. */
 unsigned int far pascal CONVERT_DERIVED_TO_BASE(unsigned int node,unsigned int target,
-                                 unsigned int middle,unsigned int type,
+                                 register unsigned int middle,register unsigned int type,
                                  unsigned char flag,unsigned char extra)
 {
     unsigned int first,second;
     unsigned char state;
     unsigned int result,temp;
-    _SI=middle;
-    _DI=type;
-    if (_DI!=target) {
-        if (flag) extra=0;
-        first=0;
-        second=0;
-        ACCUMULATE_BASE_OFFSET(_DI,_SI==0?target:_SI,&first,&second,&state);
-        if (_SI) ACCUMULATE_BASE_OFFSET(_SI,target,&first,&second,&state);
-        if (first || second) {
-            node=STRIP_REFERENCE(node);
-            temp=0;
-            if (extra) SAVE_EXPR_IN_TEMP(&node,&temp);
-            result=BUILD_BASE_ADJUST_EXPR(second,first,node);
-            if (extra) {
-                result=MAKE_CONDITIONAL_NODE(0x20,COPY_EXPR_TREE(node),result,
-                    MAKE_CAST_NODE(CHAR_POINTER_TYPE,COPY_EXPR_TREE(node)));
-            }
-            node=JOIN_COMMA_EXPR(temp,MAKE_CAST_NODE(MAKE_POINTER_TYPE(_DI,0,0),result));
-            node=ANALYZE_EXPRESSION(node,0,0);
-            /* Keep the conversion result in the argument slot at the join. */
-            if (flag) { node=MAKE_REFERENCE(node); _SI=_SI; }
-        } else {
-            node=CHECK_CAST(MAKE_CAST_NODE(MAKE_POINTER_TYPE(_DI,0,flag),node));
+            if (type==target)
+        return node;
+    if (flag) extra=0;
+    first=0;
+    second=0;
+    ACCUMULATE_BASE_OFFSET(type,middle==0?target:middle,&first,&second,&state);
+    if (middle) ACCUMULATE_BASE_OFFSET(middle,target,&first,&second,&state);
+    if (first || second) {
+        node=STRIP_REFERENCE(node);
+        temp=0;
+        if (extra) SAVE_EXPR_IN_TEMP(&node,&temp);
+        result=BUILD_BASE_ADJUST_EXPR(second,first,node);
+        if (extra) {
+            result=MAKE_CONDITIONAL_NODE(0x20,COPY_EXPR_TREE(node),result,
+                MAKE_CAST_NODE(CHAR_POINTER_TYPE,COPY_EXPR_TREE(node)));
         }
+        node=JOIN_COMMA_EXPR(temp,MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,0),result));
+        node=ANALYZE_EXPRESSION(node,0,0);
+        /* Keep the conversion result in the argument slot at the join. */
+        if (flag) { node=MAKE_REFERENCE(node); middle=middle; }
+    } else {
+        node=CHECK_CAST(MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,flag),node));
     }
     return node;
 }
@@ -275,28 +267,28 @@ extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsig
    cannot be converted this way; only the constant part is used). A pointer (flag 0)
    gets the null test; a reference (flag 1) is retyped as a reference. */
 unsigned int far pascal CONVERT_BASE_TO_DERIVED(unsigned int node,unsigned int target,
-                                 unsigned int type,unsigned char flag)
+                                 register unsigned int type,unsigned char flag)
 {
+    register unsigned int item2;
     unsigned int first,second;
     unsigned char state;
     unsigned int temp;
-    _SI=type;
-    first=0;
+        first=0;
     second=0;
-    ACCUMULATE_BASE_OFFSET(target,_SI,&first,&second,&state);
+    ACCUMULATE_BASE_OFFSET(target,type,&first,&second,&state);
     if (first) {
         node=STRIP_REFERENCE(node);
         SAVE_EXPR_IN_TEMP(&node,&temp);
-        _DI=BUILD_BASE_ADJUST_EXPR(0,-first,node);
+        item2=BUILD_BASE_ADJUST_EXPR(0,-first,node);
         if (!flag) {
-            _DI=MAKE_CONDITIONAL_NODE(0x20,COPY_EXPR_TREE(node),_DI,
+            item2=MAKE_CONDITIONAL_NODE(0x20,COPY_EXPR_TREE(node),item2,
                 MAKE_CAST_NODE(CHAR_POINTER_TYPE,COPY_EXPR_TREE(node)));
         }
-        node=JOIN_COMMA_EXPR(temp,MAKE_CAST_NODE(MAKE_POINTER_TYPE(_SI,0,0),_DI));
+        node=JOIN_COMMA_EXPR(temp,MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,0),item2));
         node=ANALYZE_EXPRESSION(node,0,0);
-        if (flag) { node=MAKE_REFERENCE(node); _SI=_SI; }
+        if (flag) { node=MAKE_REFERENCE(node); type=type; }
     } else {
-        node=CHECK_CAST(MAKE_CAST_NODE(MAKE_POINTER_TYPE(_SI,0,flag),node));
+        node=CHECK_CAST(MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,flag),node));
     }
     return node;
 }
@@ -345,25 +337,28 @@ unsigned int far pascal ADJUST_MEMBER_FUNC_PTR_BASE(register unsigned int node,u
         ACCUMULATE_BASE_OFFSET(right,left,&delta,&unused,&state);
         delta=-delta;
     }
-    if (delta) {
-        if (EXPR_W(node,EXPR_OP)==0x48) {
-            EXPR_W(node,EXPR_LEFT)+=delta;
-        } else {
-            if (!temp || !IS_SIDE_EFFECT_FREE(temp))
-                temp=ANALYZE_EXPRESSION(MAKE_SYMBOL_NODE(CREATE_LOCAL_TEMP(saved)),0,0);
-            aux=COPY_EXPR_TREE(temp);
-            EXPR_W(aux,EXPR_TYPE)=EXPR_W(node,EXPR_TYPE);
-            node=MAKE_BINARY_NODE(0x0B,aux,node);
-            aux=COPY_EXPR_TREE(temp);
-            EXPR_W(aux,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
-            aux=MAKE_BINARY_NODE(0x2F,aux,MAKE_FIELD_REF_NODE(MEMBER_PTR_DELTA_MEMBER));
-            result=MAKE_CONDITIONAL_NODE(0x20,COPY_EXPR_TREE(temp),
-                MAKE_INT_CONSTANT(INT_TYPE,(long)delta),MAKE_INT_CONSTANT(INT_TYPE,0L));
-            aux=MAKE_BINARY_NODE(0x0C,aux,result);
-            node=JOIN_COMMA_EXPR(node,aux);
-            node=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(node,COPY_EXPR_TREE(temp)),0,0);
-        }
+    if (!delta) {
+        EXPR_W(node,EXPR_TYPE)=saved;
+        return node;
     }
+    if (EXPR_W(node,EXPR_OP)==0x48) {
+        EXPR_W(node,EXPR_LEFT)+=delta;
+        EXPR_W(node,EXPR_TYPE)=saved;
+        return node;
+    }
+    if (!temp || !IS_SIDE_EFFECT_FREE(temp))
+        temp=ANALYZE_EXPRESSION(MAKE_SYMBOL_NODE(CREATE_LOCAL_TEMP(saved)),0,0);
+    aux=COPY_EXPR_TREE(temp);
+    EXPR_W(aux,EXPR_TYPE)=EXPR_W(node,EXPR_TYPE);
+    node=MAKE_BINARY_NODE(0x0B,aux,node);
+    aux=COPY_EXPR_TREE(temp);
+    EXPR_W(aux,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
+    aux=MAKE_BINARY_NODE(0x2F,aux,MAKE_FIELD_REF_NODE(MEMBER_PTR_DELTA_MEMBER));
+    result=MAKE_CONDITIONAL_NODE(0x20,COPY_EXPR_TREE(temp),
+        MAKE_INT_CONSTANT(INT_TYPE,(long)delta),MAKE_INT_CONSTANT(INT_TYPE,0L));
+    aux=MAKE_BINARY_NODE(0x0C,aux,result);
+    node=JOIN_COMMA_EXPR(node,aux);
+    node=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(node,COPY_EXPR_TREE(temp)),0,0);
     EXPR_W(node,EXPR_TYPE)=saved;
     return node;
 }
@@ -401,13 +396,13 @@ unsigned int far pascal ADJUST_NODE_BASE_OFFSET(register unsigned int node,unsig
         delta=-delta;
     }
     if (delta==0) {
-restore:
         EXPR_W(node,EXPR_TYPE)=type;
         return node;
     }
     if (EXPR_W(node,EXPR_OP)==EOP_CONST) {
         *((long far *)MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT))+=delta;
-        goto restore;
+        EXPR_W(node,EXPR_TYPE)=type;
+        return node;
     }
     node=MAKE_CAST_NODE(INT_TYPE,node);
     node=MAKE_BINARY_NODE(0x16,node,MAKE_INT_CONSTANT(INT_TYPE,(long)delta));
@@ -475,8 +470,7 @@ unsigned int far pascal CONSTRUCT_TEMP_OBJECT(unsigned int type,unsigned int val
     if (node) {
         if (!TYPES_COMPATIBLE(EXPR_W(node,EXPR_TYPE),type,1) || !IS_SIDE_EFFECT_FREE(node)) node=0;
     }
-    if (node==0) temp=MAKE_SYMBOL_NODE(CREATE_LOCAL_TEMP(type));
-    else temp=COPY_EXPR_TREE(node);
+    temp=node==0 ? MAKE_SYMBOL_NODE(CREATE_LOCAL_TEMP(type)) : COPY_EXPR_TREE(node);
     result=COPY_EXPR_TREE(temp);
     if (node==0) result=MAKE_UNARY_NODE(0x1D,result);
     result=JOIN_COMMA_EXPR(BUILD_CONSTRUCTOR_CALL(temp,type,value),result);
@@ -537,13 +531,9 @@ unsigned int far pascal REWRITE_FOR_REFERENCE_BIND(register unsigned int node)
     unsigned int kind,value,temp;
     register unsigned int child;
     kind=EXPR_W(node,EXPR_OP);
-    if (EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x14) {
-        if (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&0x20) goto unchanged;
-    }
-    if (IS_LVALUE(node) || !IS_OBJECT_RVALUE(node)) {
-unchanged:
+    if (((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x14) &&
+         (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&0x20)) || IS_LVALUE(node) || !IS_OBJECT_RVALUE(node))
         return node;
-    }
     if (kind==42) {
         EXPR_W(node,EXPR_RIGHT)=MAKE_ADDRESS_OF(REWRITE_FOR_REFERENCE_BIND(EXPR_W(node,EXPR_RIGHT)));
     } else if (kind==37) {

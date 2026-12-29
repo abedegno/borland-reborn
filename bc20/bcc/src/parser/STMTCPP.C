@@ -1194,6 +1194,8 @@ static void near pascal PARSE_WHILE(void)
         RELEASE_SCOPE_OBJECTS(LOOP_CONTEXT.break_scope);
     APPEND_BLOCK_IF_NONZERO(LOOP_CONTEXT.continue_label);
     switch(kind) {
+    case 0:
+        break;
     case 1:
         APPEND_JUMP_BLOCK(top,location);
         CODE_UNREACHABLE=!LOOP_CONTEXT.continued;
@@ -1272,6 +1274,8 @@ static void near pascal PARSE_DO(void)
         if(CPP_MODE)
             expr=APPEND_TEMP_DESTRUCTORS(expr,scope);
         switch(CONSTANT_TRUTH_VALUE(expr)) {
+        case 0:
+            break;
         case 1:
             APPEND_JUMP_BLOCK(top,location);
             CODE_UNREACHABLE=!LOOP_CONTEXT.continued;
@@ -1404,6 +1408,8 @@ static void near pascal PARSE_FOR(unsigned char token)
     APPEND_BLOCK_IF_NONZERO(step);
     APPEND_BLOCK_IF_NONZERO(next);
     switch(kind) {
+    case 0:
+        break;
     case 1:
         APPEND_JUMP_BLOCK(top,NO_SOURCE_LOCATION);
         CODE_UNREACHABLE=!LOOP_CONTEXT.continued;

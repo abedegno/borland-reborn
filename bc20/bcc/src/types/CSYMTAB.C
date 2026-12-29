@@ -66,8 +66,10 @@ unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsig
         node=SCOPE_W(scope,SCOPE_C_SYMBOLS);
         while(node) {
             if(CSYM_W(node,CSYM_NAME)==name && CSYM_B(node,CSYM_NAMESPACE)==kind) {
-                if(CSYM_B(node,CSYM_CLASS)==2) return CSYM_W(node,CSYM_TYPE);
-                return node;
+                if(CSYM_B(node,CSYM_CLASS)==2)
+                    return CSYM_W(node,CSYM_TYPE);
+                else
+                    return node;
             }
             node=CSYM_W(node,CSYM_NEXT);
         }
@@ -75,8 +77,10 @@ unsigned int far pascal LOOKUP_SYMBOL(unsigned int name,unsigned int input,unsig
     }
     node=NAME_W(name,NAME_SYMBOLS);
     while(node && CSYM_B(node,CSYM_NAMESPACE)!=kind) node=CSYM_W(node,CSYM_NEXT);
-    if(node && (CSYM_W(node,CSYM_FLAGS)&0x200)) return node;
-    return 0;
+    if(node && (CSYM_W(node,CSYM_FLAGS)&0x200))
+        return node;
+    else
+        return 0;
 }
 
 /* BCC_STMT_FIND2: like LOOKUP_SYMBOL but searches only the one scope given (used to
@@ -90,17 +94,21 @@ unsigned int far pascal BCC_STMT_FIND2(register unsigned int name,unsigned int s
         node=SCOPE_W(scope,SCOPE_C_SYMBOLS);
         while(node) {
             if(CSYM_W(node,CSYM_NAME)==name && CSYM_B(node,CSYM_NAMESPACE)==kind) {
-                if(CSYM_B(node,CSYM_CLASS)==2) return CSYM_W(node,CSYM_TYPE);
-                return node;
+                if(CSYM_B(node,CSYM_CLASS)==2)
+                    return CSYM_W(node,CSYM_TYPE);
+                else
+                    return node;
             }
             node=CSYM_W(node,CSYM_NEXT);
         }
-    } else {
-        node=NAME_W(name,NAME_SYMBOLS);
-        while(node && CSYM_B(node,CSYM_NAMESPACE)!=kind) node=CSYM_W(node,CSYM_NEXT);
-        if(node && (CSYM_W(node,CSYM_FLAGS)&0x200)) return node;
+        return 0;
     }
-    return 0;
+    node=NAME_W(name,NAME_SYMBOLS);
+    while(node && CSYM_B(node,CSYM_NAMESPACE)!=kind) node=CSYM_W(node,CSYM_NEXT);
+    if(node && (CSYM_W(node,CSYM_FLAGS)&0x200))
+        return node;
+    else
+        return 0;
 }
 
 /* DECLARE_SYMBOL: declares "name" (0 for an unnamed symbol) in "scope", name space
@@ -127,83 +135,84 @@ unsigned int far pascal DECLARE_SYMBOL(register unsigned int name,unsigned int s
     unsigned int isconst;
     register unsigned int node;
     isconst=flags&0x10;
-    /* unnamed and not-found symbols share the creation code below */
-    if(!name) goto create;
-    /* file level: find an earlier symbol of the same name space (class 8 symbols only
-       count if visible, flag 0x200) */
-    if(scope==C_GLOBAL_SCOPE) {
-        for(node=NAME_W(name,NAME_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
-            if(CSYM_B(node,CSYM_NAMESPACE)==storage) {
+    if(name) {
+        /* file level: find an earlier symbol of the same name space (class 8 symbols only
+           count if visible, flag 0x200) */
+        if(scope==C_GLOBAL_SCOPE) {
+            for(node=NAME_W(name,NAME_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
+                if(CSYM_B(node,CSYM_NAMESPACE)!=storage)
+                    continue;
                 if(kind!=8) break;
                 if(CSYM_W(node,CSYM_FLAGS)&0x200) break;
             }
-        }
-        if(!node) goto create;
-        if((CSYM_W(node,CSYM_FLAGS)&0x20) && (flags&0x20)) {
-            REPORT_MULTIPLE_DECLARATION(name);
-            return node;
-        }
-        switch(kind) {
-        case 2:
-            if(CSYM_B(node,CSYM_CLASS)==10) {
-                if(CSYM_W(node,CSYM_TYPE)==0) {
-                    CSYM_W(node,CSYM_TYPE)=type;
+            if(node) {
+                if((CSYM_W(node,CSYM_FLAGS)&0x20) && (flags&0x20)) {
+                    REPORT_MULTIPLE_DECLARATION(name);
                     return node;
                 }
-            } else if(CSYM_B(node,CSYM_CLASS)!=2 && CSYM_B(node,CSYM_CLASS)!=3 && CSYM_B(node,CSYM_CLASS)!=1)
-                REPORT_MULTIPLE_DECLARATION(name);
-            else if(isconst && CSYM_B(node,CSYM_CLASS)==2 && CSYM_W(node,CSYM_SEGMENT)!=0xffff) REPORT_MULTIPLE_DECLARATION(name);
-            break;
-        case 1:case 3:
-            if(CSYM_B(node,CSYM_CLASS)!=2 && CSYM_B(node,CSYM_CLASS)!=1 && CSYM_B(node,CSYM_CLASS)!=3) REPORT_MULTIPLE_DECLARATION(name);
-            else if(CSYM_B(node,CSYM_CLASS)!=3) {
-                CSYM_B(node,CSYM_CLASS)=kind;
-                CSYM_W(node,CSYM_FLAGS)|=0x40;
-                if(kind==1) CSYM_W(node,CSYM_FLAGS)|=0x80;
+                switch(kind) {
+                case 2:
+                    if(CSYM_B(node,CSYM_CLASS)==10) {
+                        if(CSYM_W(node,CSYM_TYPE)==0) {
+                            CSYM_W(node,CSYM_TYPE)=type;
+                            return node;
+                        }
+                        break;
+                    }
+                    if(CSYM_B(node,CSYM_CLASS)!=2 && CSYM_B(node,CSYM_CLASS)!=3 && CSYM_B(node,CSYM_CLASS)!=1)
+                        REPORT_MULTIPLE_DECLARATION(name);
+                    else if(isconst && CSYM_B(node,CSYM_CLASS)==2 && CSYM_W(node,CSYM_SEGMENT)!=0xffff) REPORT_MULTIPLE_DECLARATION(name);
+                    break;
+                case 1:case 3:
+                    if(CSYM_B(node,CSYM_CLASS)!=2 && CSYM_B(node,CSYM_CLASS)!=1 && CSYM_B(node,CSYM_CLASS)!=3) REPORT_MULTIPLE_DECLARATION(name);
+                    else if(CSYM_B(node,CSYM_CLASS)!=3) {
+                        CSYM_B(node,CSYM_CLASS)=kind;
+                        CSYM_W(node,CSYM_FLAGS)|=0x40;
+                        if(kind==1) CSYM_W(node,CSYM_FLAGS)|=0x80;
+                    }
+                    if(flags&0x20) CSYM_W(node,CSYM_SEGMENT)=value;
+                    break;
+                default:
+                    REPORT_MULTIPLE_DECLARATION(name);
+                }
+                CSYM_W(node,CSYM_FLAGS)|=0x200|flags;
+                if(!TYPE_RECORDS_COMPATIBLE(CSYM_W(node,CSYM_TYPE),type,0)) {
+                    DIAG_NAME_BUFFER=0;
+                    REPORT_ERROR(MSG_TYPE_MISMATCH,NAME_TEXT_COPY(name));
+                } else CSYM_W(node,CSYM_TYPE)=MERGE_DECLARED_TYPES(type,CSYM_W(node,CSYM_TYPE));
+                return node;
             }
-            if(flags&0x20) CSYM_W(node,CSYM_SEGMENT)=value;
-            break;
-        default:
-            REPORT_MULTIPLE_DECLARATION(name);
-        }
-        CSYM_W(node,CSYM_FLAGS)|=0x200|flags;
-        if(!TYPE_RECORDS_COMPATIBLE(CSYM_W(node,CSYM_TYPE),type,0)) {
-            DIAG_NAME_BUFFER=0;
-            REPORT_ERROR(MSG_TYPE_MISMATCH,NAME_TEXT_COPY(name));
-        } else CSYM_W(node,CSYM_TYPE)=MERGE_DECLARED_TYPES(type,CSYM_W(node,CSYM_TYPE));
-        return node;
-    }
-    /* block level: look for the name in this scope only */
-    for(node=SCOPE_W(scope,SCOPE_C_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
-        if(CSYM_W(node,CSYM_NAME)==name && CSYM_B(node,CSYM_NAMESPACE)==storage) break;
-    }
-    if(kind==2) {
-        if(node) {
-            if(CSYM_B(node,CSYM_CLASS)!=2) REPORT_MULTIPLE_DECLARATION(name);
-            node=CSYM_W(node,CSYM_TYPE);
-            if(!TYPE_RECORDS_COMPATIBLE(CSYM_W(node,CSYM_TYPE),type,0)) {
-                DIAG_NAME_BUFFER=0;
-                REPORT_ERROR(MSG_TYPE_MISMATCH,NAME_TEXT_COPY(name));
-            } else CSYM_W(node,CSYM_TYPE)=MERGE_DECLARED_TYPES(type,CSYM_W(node,CSYM_TYPE));
         } else {
-            node=DECLARE_GLOBAL_VARIABLE(name,C_GLOBAL_SCOPE,storage,kind,type,value,flags);
-            cell=POOL_ALLOC_REUSE(&CSYM_POOL_SEG,0x10);
-            RTL_MEMSET(MK_FP(CSYM_POOL_SEG,cell),0,0x10);
-            CSYM_W(cell,CSYM_TYPE)=node;
-            CSYM_B(cell,CSYM_CLASS)=2;
-            CSYM_W(cell,CSYM_NAME)=name;
-            CSYM_W(cell,CSYM_FLAGS)=CSYM_W(node,CSYM_FLAGS);
-            CSYM_W(cell,CSYM_NEXT)=SCOPE_W(scope,SCOPE_C_SYMBOLS);
-            SCOPE_W(scope,SCOPE_C_SYMBOLS)=cell;
+            for(node=SCOPE_W(scope,SCOPE_C_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
+                if(CSYM_W(node,CSYM_NAME)==name && CSYM_B(node,CSYM_NAMESPACE)==storage) break;
+            }
+            if(kind==2) {
+                if(node) {
+                    if(CSYM_B(node,CSYM_CLASS)!=2) REPORT_MULTIPLE_DECLARATION(name);
+                    node=CSYM_W(node,CSYM_TYPE);
+                    if(!TYPE_RECORDS_COMPATIBLE(CSYM_W(node,CSYM_TYPE),type,0)) {
+                        DIAG_NAME_BUFFER=0;
+                        REPORT_ERROR(MSG_TYPE_MISMATCH,NAME_TEXT_COPY(name));
+                    } else CSYM_W(node,CSYM_TYPE)=MERGE_DECLARED_TYPES(type,CSYM_W(node,CSYM_TYPE));
+                } else {
+                    node=DECLARE_GLOBAL_VARIABLE(name,C_GLOBAL_SCOPE,storage,kind,type,value,flags);
+                    cell=POOL_ALLOC_REUSE(&CSYM_POOL_SEG,0x10);
+                    RTL_MEMSET(MK_FP(CSYM_POOL_SEG,cell),0,0x10);
+                    CSYM_W(cell,CSYM_TYPE)=node;
+                    CSYM_B(cell,CSYM_CLASS)=2;
+                    CSYM_W(cell,CSYM_NAME)=name;
+                    CSYM_W(cell,CSYM_FLAGS)=CSYM_W(node,CSYM_FLAGS);
+                    CSYM_W(cell,CSYM_NEXT)=SCOPE_W(scope,SCOPE_C_SYMBOLS);
+                    SCOPE_W(scope,SCOPE_C_SYMBOLS)=cell;
+                }
+                return node;
+            } else if(node) {
+                REPORT_MULTIPLE_DECLARATION(name);
+                return node;
+            }
         }
-        return node;
-    }
-    if(node) {
-        REPORT_MULTIPLE_DECLARATION(name);
-        return node;
     }
 /* create a new symbol: at file level on the name's chain (or the unnamed list) ... */
-create:
     if(scope==C_GLOBAL_SCOPE) {
         node=POOL_ALLOC_REUSE(&CSYM_POOL_SEG,0x10);
         RTL_MEMSET(MK_FP(CSYM_POOL_SEG,node),0,0x10);
@@ -229,33 +238,32 @@ create:
             CSYM_W(node,CSYM_FLAGS)|=0xc0;
             break;
         case 2:
-            if(!isconst) break;
-            CSYM_W(node,CSYM_SEGMENT)=0xffff;
+            if(isconst)
+                CSYM_W(node,CSYM_SEGMENT)=0xffff;
             break;
         case 1:case 8:case 9:
             CSYM_W(node,CSYM_FLAGS)|=0xc0;
-            break;
+        }
+        return node;
+    } else {
+        node=POOL_ALLOC_REUSE(&CSYM_POOL_SEG,0x10);
+        RTL_MEMSET(MK_FP(CSYM_POOL_SEG,node),0,0x10);
+        CSYM_W(node,CSYM_NEXT)=SCOPE_W(scope,SCOPE_C_SYMBOLS);
+        SCOPE_W(scope,SCOPE_C_SYMBOLS)=node;
+        CSYM_B(node,CSYM_CLASS)=kind;
+        CSYM_W(node,CSYM_TYPE)=type;
+        CSYM_W(node,CSYM_NAME)=name;
+        CSYM_W(node,CSYM_SEGMENT)=value;
+        CSYM_W(node,CSYM_FLAGS)=flags;
+        CSYM_B(node,CSYM_NAMESPACE)=storage;
+        switch(kind) {
+        case 8:case 9:
+            CSYM_W(node,CSYM_FLAGS)|=0x80;
+        case 4:
+            CSYM_W(node,CSYM_FLAGS)|=0x40;
         }
         return node;
     }
-    /* ... or at block level at the head of the scope's symbol list */
-    node=POOL_ALLOC_REUSE(&CSYM_POOL_SEG,0x10);
-    RTL_MEMSET(MK_FP(CSYM_POOL_SEG,node),0,0x10);
-    CSYM_W(node,CSYM_NEXT)=SCOPE_W(scope,SCOPE_C_SYMBOLS);
-    SCOPE_W(scope,SCOPE_C_SYMBOLS)=node;
-    CSYM_B(node,CSYM_CLASS)=kind;
-    CSYM_W(node,CSYM_TYPE)=type;
-    CSYM_W(node,CSYM_NAME)=name;
-    CSYM_W(node,CSYM_SEGMENT)=value;
-    CSYM_W(node,CSYM_FLAGS)=flags;
-    CSYM_B(node,CSYM_NAMESPACE)=storage;
-    switch(kind) {
-    case 8:case 9:
-        CSYM_W(node,CSYM_FLAGS)|=0x80;
-    case 4:
-        CSYM_W(node,CSYM_FLAGS)|=0x40;
-    }
-    return node;
 }
 #undef TB
 
@@ -296,7 +304,8 @@ static unsigned int near pascal DECLARE_GLOBAL_VARIABLE(register unsigned int na
         } else
             CSYM_W(node,CSYM_TYPE)=MERGE_DECLARED_TYPES(type,CSYM_W(node,CSYM_TYPE));
         return node;
-    } else {
+    }
+    {
         node=POOL_ALLOC_REUSE(&CSYM_POOL_SEG,0x10);
         RTL_MEMSET(MK_FP(CSYM_POOL_SEG,node),0,0x10);
         if(prev==0) NAME_W(name,NAME_SYMBOLS)=node;
@@ -347,35 +356,26 @@ void far pascal WARN_UNUSED_SYMBOLS(register word list)   /* never-used warnings
  for(;record;record=RR(record)->next) {
   if(!RR(record)->name) continue;
   if(RR(record)->kind==11) {
-   if(T(R(record)->type)->kind==21) continue;
-   if(T(RR(record)->type)->flags) continue;
-   DIAG_NAME_BUFFER=0;
-   REPORT_WARNING(MSG_UNDEFINED_STRUCTURE_383,NAME_TEXT_COPY(RR(record)->name));
+   if(T(RR(record)->type)->kind!=21 && T(RR(record)->type)->flags==0) {
+    DIAG_NAME_BUFFER=0;
+    REPORT_WARNING(MSG_UNDEFINED_STRUCTURE_383,NAME_TEXT_COPY(RR(record)->name));
+   }
    continue;
   }
-  {
-   if(RR(record)->kind==2) continue;
-   if(!R(record)->name) continue;
-   if((R(record)->flags&0xc0)==0x40) {
-    if(R(record)->kind==6) {
-     _AX=(int)PRAGMA_ARGSUSED_PENDING;
-     if(!_AX) {
-     DIAG_NAME_BUFFER=0;
-     REPORT_WARNING(MSG_PARAMETER_NEVER_USED,NAME_TEXT_COPY(R(record)->name));
-     record=record;
+  if(RR(record)->kind!=2 && RR(record)->name!=0) {
+   if((RR(record)->flags&0xc0)==0x40) {
+    if(RR(record)->kind==6) {
+     if(!((int)PRAGMA_ARGSUSED_PENDING)) {
+      DIAG_NAME_BUFFER=0;
+      REPORT_WARNING(MSG_PARAMETER_NEVER_USED,NAME_TEXT_COPY(RR(record)->name));
      }
-
     } else if(RR(record)->storage!=1) {
      DIAG_NAME_BUFFER=0;
-     REPORT_WARNING(MSG_ASSIGNED_VALUE_THAT,NAME_TEXT_COPY(R(record)->name));
-     record=record;
-
+     REPORT_WARNING(MSG_ASSIGNED_VALUE_THAT,NAME_TEXT_COPY(RR(record)->name));
     }
    } else if(!(RR(record)->flags&0xc0)) {
     DIAG_NAME_BUFFER=0;
-    REPORT_WARNING(MSG_DECLARED_BUT_NEVER,NAME_TEXT_COPY(R(record)->name));
-     record=record;
-
+    REPORT_WARNING(MSG_DECLARED_BUT_NEVER,NAME_TEXT_COPY(RR(record)->name));
    }
   }
  }
@@ -395,15 +395,15 @@ static unsigned int near pascal MERGE_DECLARED_TYPES(unsigned int first,unsigned
     if(TYPE_B(left,TYPE_KIND)==TK_FUNCTION) {
         if(TYPE_W(left,TYPE_C_PARAMS)==0 && (TYPE_W(right,TYPE_C_PARAMS)!=0 || (TYPE_B(right,TYPE_C_FUNC_FLAGS)&8)==0))
             return right;
-        else return left;
+        return left;
     } else {
         if(TYPE_B(left,TYPE_KIND)==TK_ARRAY) {
             if(TYPE_UL(left,TYPE_C_SIZE)==0L)
                 return right;
             else return left;
-        }
+        } else
+            return left;
     }
-    return left;
 }
 
 /* LOOKUP_MEMBER: finds the struct or union member "name". With a struct type, searches
@@ -443,14 +443,15 @@ unsigned int far pascal LOOKUP_MEMBER(unsigned int name,unsigned int input,unsig
    (different offset or type), else 1. */
 /* ---- STOVR26 (listing 7DD3) ---- */
 #include <dos.h>
-static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int owner,register unsigned int name,unsigned int far *found)   /* searches one tag's members */
+static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int owner,unsigned int name,unsigned int far *found)   /* searches one tag's members */
 {
     register unsigned int node;
     node=TYPE_W(CSYM_W(owner,CSYM_TYPE),TYPE_C_PARAMS);
     while(node) {
         if(MEMBER_W(node,MEMB_NAME)==name) {
-            if(*found==0) {*found=node;return 1;}
-            if(MEMBER_W(*found,MEMB_C_OFFSET)!=MEMBER_W(node,MEMB_C_OFFSET) ||
+            if(*found==0) {
+                *found=node;return 1;
+            } else if(MEMBER_W(*found,MEMB_C_OFFSET)!=MEMBER_W(node,MEMB_C_OFFSET) ||
                !TYPE_RECORDS_COMPATIBLE(MEMBER_W(*found,MEMB_C_TYPE),MEMBER_W(node,MEMB_C_TYPE),0)) return 0;
         }
         node=MEMBER_W(node,MEMB_NEXT);
@@ -468,7 +469,7 @@ extern unsigned int near  NAME_HASH_TABLE[];
 static int near pascal FIND_MEMBER_IN_STRUCT(unsigned int,unsigned int,unsigned int far *);
 static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int scope,unsigned int name,unsigned int far *found)   /* searches the members of every tag in a scope */
 {
-    unsigned int current;
+    register unsigned int current;
     int bucket;
     register unsigned int node;
     register unsigned int chain;
@@ -476,17 +477,26 @@ static int near pascal FIND_MEMBER_IN_SCOPE(unsigned int scope,unsigned int name
         for(bucket=0;bucket<0x400;bucket++) {
             for(chain=NAME_HASH_TABLE[bucket];chain;chain=HLINK_W(chain,HLINK_NEXT)) {
                 for(node=NAME_W(chain,NAME_SYMBOLS);node;node=CSYM_W(node,CSYM_NEXT)) {
-                    if(CSYM_B(node,CSYM_CLASS)==11 && !FIND_MEMBER_IN_STRUCT(node,name,found)) return 0;
+                    if(CSYM_B(node,CSYM_CLASS)!=11)
+                        continue;
+                    if(!FIND_MEMBER_IN_STRUCT(node,name,found))
+                        return 0;
                 }
             }
         }
         for(current=C_UNNAMED_GLOBAL_LIST;current;current=CSYM_W(current,CSYM_NEXT)) {
-            if(CSYM_B(current,CSYM_CLASS)==11 && !FIND_MEMBER_IN_STRUCT(current,name,found)) return 0;
+            if(CSYM_B(current,CSYM_CLASS)!=11)
+                continue;
+            if(!FIND_MEMBER_IN_STRUCT(current,name,found))
+                return 0;
         }
-    } else {
-        for(current=SCOPE_W(scope,SCOPE_C_SYMBOLS);current;current=CSYM_W(current,CSYM_NEXT)) {
-            if(CSYM_B(current,CSYM_CLASS)==11 && !FIND_MEMBER_IN_STRUCT(current,name,found)) return 0;
-        }
+        return 1;
+    }
+    for(current=SCOPE_W(scope,SCOPE_C_SYMBOLS);current;current=CSYM_W(current,CSYM_NEXT)) {
+        if(CSYM_B(current,CSYM_CLASS)!=11)
+            continue;
+        if(!FIND_MEMBER_IN_STRUCT(current,name,found))
+            return 0;
     }
     return 1;
 }
@@ -577,13 +587,13 @@ unsigned int far pascal DECLARE_NAMED_GLOBAL(char *text,int extra)   /* declares
     node=LOOKUP_SYMBOL(name,C_GLOBAL_SCOPE,0);
     if(node) {
         CSYM_W(node,CSYM_FLAGS)|=0x80;
-    } else {
-        flags=0x80;
-        if(!NEAR_HELPER_CALLS) flags|=0x10;
-        if(extra) flags|=0x400;
-        type=COMPARE_NAME(text,STR_STKLEN) ? C_HELPER_FUNC_TYPE : MODE_HOOK(6);
-        node=DECLARE_SYMBOL(name,C_GLOBAL_SCOPE,0,2,type,0,flags);
+        return node;
     }
+    flags=0x80;
+    if(!NEAR_HELPER_CALLS) flags|=0x10;
+    if(extra) flags|=0x400;
+    type=COMPARE_NAME(text,STR_STKLEN) ? C_HELPER_FUNC_TYPE : MODE_HOOK(6);
+    node=DECLARE_SYMBOL(name,C_GLOBAL_SCOPE,0,2,type,0,flags);
     return node;
 }
 

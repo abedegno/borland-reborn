@@ -45,30 +45,30 @@ extern void far pascal EMIT_HEX_BYTE(int value);
    are written, and restored after. */
 void far pascal EMIT_HEX_BYTE_LIST(int count)
 {
+    register unsigned int index;
     unsigned int saved;
     register int out_count;
 
     saved = DEBUG_STATE;
     _AX = OBJ_RECORD_BUFFER();
     _AX++;
-    _SI = _AX;
-    if (*((unsigned char near *)_SI) != 0xE6)
+    index = _AX;
+    if (*((unsigned char near *)index) != 0xE6)
         DEBUG_STATE = 0xFFFF;
     PUT_CODE_STRING((char far *)MK_FP(_DS, (unsigned)STR_DEBUG_C));
     out_count = 0;
-output_loop:
-    EMIT_HEX_BYTE(*((signed char near *)_SI));
-    out_count++;
-    _SI++;
-    count--;
-    if (count <= 1)
-        goto done;
-    if (out_count < 20)
-        goto output_loop;
-    PUT_CODE_STRING((char far *)MK_FP(_DS, (unsigned)(STR_DEBUG_C_2)));
-    out_count = 0;
-    goto output_loop;
-done:
+    for (;;) {
+        EMIT_HEX_BYTE(*((signed char near *)index));
+        out_count++;
+        index++;
+        count--;
+        if (count <= 1)
+            break;
+        if (out_count >= 20) {
+            PUT_CODE_STRING((char far *)MK_FP(_DS, (unsigned)(STR_DEBUG_C_2)));
+            out_count = 0;
+        }
+    }
     PUT_CODE_STRING((char far *)MK_FP(_DS, (unsigned)STR_CR_NL));
     DEBUG_STATE = saved;
 }
@@ -99,94 +99,75 @@ extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int);
    and back to 3 so NAME_HOOK writes both spellings. */
 void far pascal EMIT_ASM_EXTERNALS(void)
 {
+    register unsigned int symbol,type_node;
     unsigned int number;
     long product;
     unsigned int first;
     char far *p;
-    _BX=C_GLOBAL_SCOPE;
-    _ES=SCOPE_POOL_SEG;
-    first=ES_W(_BX,SCOPE_TAGS);
-    _SI=first;
-    while (_SI) {
-        _ES=CSYM_POOL_SEG;
-        if (!(ES_W(_SI,CSYM_FLAGS)&0xC0)) goto next;
-        _ES=CSYM_POOL_SEG;
+    first=SCOPE_W(C_GLOBAL_SCOPE,SCOPE_TAGS);
+    symbol=first;
+    while (symbol) {
+        if (!(CSYM_W(symbol,CSYM_FLAGS)&0xC0)) goto next;
             /* Note: case 1 has no break and continues into case 3. */
-        switch ((unsigned int)ES_B(_SI,CSYM_CLASS)) {
+        switch ((unsigned int)CSYM_B(symbol,CSYM_CLASS)) {
         case 2:
-            _ES=CSYM_POOL_SEG;
-            if (ES_W(_SI,CSYM_FLAGS)&0x800) {
-                _DI=ES_W(_SI,CSYM_TYPE);
+            if (CSYM_W(symbol,CSYM_FLAGS)&0x800) {
+                type_node=CSYM_W(symbol,CSYM_TYPE);
                 product=1;
-                while (TYPE_B(_DI,TYPE_KIND)==17) {
-                    product*=*((long far *)MK_FP(TYPE_POOL,_DI+TYPE_MEMBER_CLASS));
-                    _ES=TYPE_POOL;
-                    _DI=ES_W(_DI,TYPE_TARGET);
+                while (TYPE_B(type_node,TYPE_KIND)==17) {
+                    product*=*((long far *)MK_FP(TYPE_POOL,type_node+TYPE_MEMBER_CLASS));
+                    type_node=TYPE_W(type_node,TYPE_TARGET);
                 }
-                EMIT_COMM_DECLARATION(_SI,(CSYM_W(_SI,CSYM_SEGMENT)!=BSS_SEGMENT_ID),SIZE_OF_TYPE_CHECKED_HOOK(_DI),product);
+                EMIT_COMM_DECLARATION(symbol,(CSYM_W(symbol,CSYM_SEGMENT)!=BSS_SEGMENT_ID),SIZE_OF_TYPE_CHECKED_HOOK(type_node),product);
             } else {
                 PUT_CODE_STRING(TEXT(STR_EXTRN));
-                NAME_HOOK(_SI);
+                NAME_HOOK(symbol);
                 PUT_CODE_CHAR(0x3A);
-                number=SYMBOL_ELEMENT_KIND_HOOK(_SI);
-                if (number==18 && CSYM_W(_SI,CSYM_SEGMENT)!=0xFFFF)
+                number=SYMBOL_ELEMENT_KIND_HOOK(symbol);
+                if (number==18 && CSYM_W(symbol,CSYM_SEGMENT)!=0xFFFF)
                     PUT_CODE_STRING(TEXT(STR_NEAR_3));
                 else PUT_CODE_STRING(ASM_TYPE_NAME_TABLE[number]);
             }
             PUT_CODE_STRING(TEXT(STR_CR_NL));
             break;
         case 1:
-            _BX=CSYM_W(_SI,CSYM_TYPE);
-            _ES=TYPE_POOL;
-            if (ES_B(_BX,TYPE_KIND)==18 && (TYPE_B(CSYM_W(_SI,CSYM_TYPE),TYPE_C_FUNC_FLAGS)&0x80))
+            if (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_KIND)==18 && (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_C_FUNC_FLAGS)&0x80))
                 PUT_CODE_STRING(TEXT(STR_PUBLICDLL));
             else PUT_CODE_STRING(TEXT(STR_PUBLIC_2));
-            NAME_HOOK(_SI);
+            NAME_HOOK(symbol);
             PUT_CODE_STRING(TEXT(STR_CR_NL));
         case 3:
-            _ES=CSYM_POOL_SEG;
-            if (ES_W(_SI,CSYM_SEGMENT)==0) {
-                _BX=CSYM_W(_SI,CSYM_TYPE);
-                _ES=TYPE_POOL;
-                if (ES_B(_BX,TYPE_KIND)!=18) {
-                    NAME_HOOK(_SI);
-                    PUT_CODE_STRING(TEXT(STR_EQU_S));
-                    _ES=CSYM_POOL_SEG;
-                    EMIT_SIGNED_DECIMAL(ES_W(_SI,CSYM_OFFSET));
-                    PUT_CODE_STRING(TEXT(STR_CR_NL));
-                }
-            }
+            if (CSYM_W(symbol,CSYM_SEGMENT)!=0)
+                break;
+            if (TYPE_B(CSYM_W(symbol,CSYM_TYPE),TYPE_KIND)==18)
+                break;
+            NAME_HOOK(symbol);
+            PUT_CODE_STRING(TEXT(STR_EQU_S));
+            EMIT_SIGNED_DECIMAL(CSYM_W(symbol,CSYM_OFFSET));
+            PUT_CODE_STRING(TEXT(STR_CR_NL));
             break;
         }
-        _ES=CSYM_POOL_SEG;
-        if (ES_B(_SI,CSYM_CLASS)!=3) goto next;
-        if (ES_W(_SI,CSYM_SEGMENT)==0) goto next;
-        if (ES_W(_SI,CSYM_FLAGS)&0x400) {
-            _BX=ES_W(_SI,CSYM_NAME);
-            _ES=NAME_POOL_SEG;
-            _BX=ES_W(_BX,NAME_TEXT_BANK);
-            _AX=*((unsigned int near *)_BX);
-            _BX=CSYM_W(_SI,CSYM_NAME);
-            _ES=NAME_POOL_SEG;
-            _DX=ES_W(_BX,NAME_TEXT_OFFSET);
-            p=(char far *)MK_FP(_AX,_DX);
-            while (*p) {
-                if (CTYPE_BY_CHAR[(int)*p]&8) break;
-                ++p;
-            }
-            if (*p==0) goto next;
-        } else if (OPTION_UNDERSCORES==0) goto next;
-        _ES=CSYM_POOL_SEG;
-        ES_B(_SI,CSYM_CLASS)=1;
-        NAME_HOOK(_SI);
-        PUT_CODE_STRING(TEXT(STR_EQU));
-        _ES=CSYM_POOL_SEG;
-        ES_B(_SI,CSYM_CLASS)=3;
-        NAME_HOOK(_SI);
-        PUT_CODE_STRING(TEXT(STR_CR_NL));
+        if (CSYM_B(symbol,CSYM_CLASS)==3 &&
+           CSYM_W(symbol,CSYM_SEGMENT)!=0) {
+            if (CSYM_W(symbol,CSYM_FLAGS)&0x400) {
+                _AX=*((unsigned int near *)NAME_W(CSYM_W(symbol,CSYM_NAME),NAME_TEXT_BANK));
+                _DX=NAME_W(CSYM_W(symbol,CSYM_NAME),NAME_TEXT_OFFSET);
+                p=(char far *)MK_FP(_AX,_DX);
+                while (*p) {
+                    if (CTYPE_BY_CHAR[(int)*p]&8) break;
+                    ++p;
+                }
+                if (*p==0) goto next;
+            } else if (OPTION_UNDERSCORES==0) goto next;
+            CSYM_B(symbol,CSYM_CLASS)=1;
+            NAME_HOOK(symbol);
+            PUT_CODE_STRING(TEXT(STR_EQU));
+            CSYM_B(symbol,CSYM_CLASS)=3;
+            NAME_HOOK(symbol);
+            PUT_CODE_STRING(TEXT(STR_CR_NL));
+        }
 next:
-        _ES=CSYM_POOL_SEG;
-        _SI=ES_W(_SI,CSYM_NEXT);
+        symbol=CSYM_W(symbol,CSYM_NEXT);
     }
     /* first: the head of the symbol list walked above. */
     if (OPTION_SOURCE_DEBUG) EMIT_ASM_FUNCTION_DEBUG(first);
@@ -266,9 +247,13 @@ void far pascal EMIT_ASM_SYMBOL_NAME(register unsigned int node)
                 ++p;
             }
         } else {
-            if (CSYM_W(node,CSYM_FLAGS)&0x2000) PUT_CODE_CHAR(0x40);
-            else if (OPTION_UNDERSCORES) PUT_CODE_CHAR(0x5F);
-            PUT_CODE_STRING(p);
+            if (CSYM_W(node,CSYM_FLAGS)&0x2000) {
+                PUT_CODE_CHAR(0x40);
+                PUT_CODE_STRING(p);
+            } else {
+                if (OPTION_UNDERSCORES) PUT_CODE_CHAR(0x5F);
+                PUT_CODE_STRING(p);
+            }
         }
     }
 }

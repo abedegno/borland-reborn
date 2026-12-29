@@ -33,6 +33,7 @@ void far pascal BCC_SCAN_FINISH_FAR(int value)
         switch(value) {
         case 10:case 13:
             --INPUT_INDEX;
+        case 26:
             return;
         case '/':
             value=GETBYTE;
@@ -46,9 +47,6 @@ void far pascal BCC_SCAN_FINISH_FAR(int value)
             break;
         case '"':case '\'':
             if(!COPY_STRING_LITERAL((signed char)value,DISCARD_CHAR_EMIT_FN,0)) return;
-            break;
-        case 26:
-            return;
         }
         value=GETBYTE;
     }

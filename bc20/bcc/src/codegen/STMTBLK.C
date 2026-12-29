@@ -30,8 +30,7 @@
    this used to say 'current output position'; the function returns a flow block.) */
 unsigned int far pascal NEW_LABEL_IF_ENABLED(void)
 {
-    if(NO_ERRORS_YET) return NEW_LABEL();
-    return 0;
+    return NO_ERRORS_YET ? NEW_LABEL() : 0;
 }
 
 /* 0015: begin the current declaration and initialize its context bank. */

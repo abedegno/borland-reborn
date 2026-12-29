@@ -23,7 +23,7 @@
    ring walk, because the ring is in the program's DS (through ES).
    The age test's "mov al,[bx+0Dh]" reads node->ring_slot through the BX the
    preceding C test left loaded with node, as the original does (0E43).
-   Segment set-up: _ES=ACTIVE_HEAP.program_segment (0E46, 0EB8), as in HPALLOCH.
+   Segment set-up: as in HPALLOCH.
    Documented exception (pseudo-register read): _CX at 0ED2, the ring slot's
    node the asm loaded. */
 #include <dos.h>

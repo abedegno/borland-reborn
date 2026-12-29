@@ -143,11 +143,13 @@ static unsigned int near pascal APPEND_DIRECTIVE_LIST(register unsigned int node
     register unsigned int last;
     if (!node)
         return value;
-    last = node;
-    while (*(unsigned int far *)MK_FP(PREAMBLE_POOL_SEG, last))
-        last = *(unsigned int far *)MK_FP(PREAMBLE_POOL_SEG, last);
-    *(unsigned int far *)MK_FP(PREAMBLE_POOL_SEG, last) = value;
-    return node;
+    else {
+        last = node;
+        while (*(unsigned int far *)MK_FP(PREAMBLE_POOL_SEG, last))
+            last = *(unsigned int far *)MK_FP(PREAMBLE_POOL_SEG, last);
+        *(unsigned int far *)MK_FP(PREAMBLE_POOL_SEG, last) = value;
+        return node;
+    }
 }
 
 /* ---- FIND_PREAMBLE (listing C0AE) ---- */
@@ -163,8 +165,9 @@ static unsigned int near pascal FIND_PREAMBLE(register unsigned int tree,registe
     unsigned int saved;
     saved=0;
     for (;;) {
-        if (tree==PCH_INDEX_POOL_USED) return saved;
-        if (PDIR_W(node,PDIR_KIND)==PCHTRIE_W(tree,PCHTRIE_KIND) &&
+        if (tree==PCH_INDEX_POOL_USED)
+            return saved;
+        else if (PDIR_W(node,PDIR_KIND)==PCHTRIE_W(tree,PCHTRIE_KIND) &&
             COMPARE_NAME((char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT),
                          (char far *)MK_FP(PCH_INDEX_POOL_SEG,tree+PCHTRIE_TEXT))==0) {
             saved=tree;
@@ -279,29 +282,30 @@ static void near pascal SAVE_MACRO_SNAPSHOT(void)
    FREE_PCH_FILE_SPACE. */
 static long near pascal ALLOC_PCH_FILE_SPACE(long size)
 {
+    register unsigned int item,item2;
     long difference;
     long best;
     long result;
 
-    _SI = 0;
-    _DI = 0;
+    item = 0;
+    item2 = 0;
     best = size;
-    while ((_ES = PCH_INDEX_POOL_SEG, _SI = ES_W(_SI, PCHFREE_NEXT), _SI)) {
-        _ES = PCH_INDEX_POOL_SEG;
-        difference = ES_L(_SI, PCHFREE_SIZE) - size;
+    while ((item = PCHTRIE_W(item, PCHFREE_NEXT), item)) {
+        difference = PCHTRIE_L(item, PCHFREE_SIZE) - size;
         if (difference < best) {
             best = difference;
-            _DI = _SI;
+            item2 = item;
         }
     }
-    if (_DI) {
+    if (item2) {
         _ES = PCH_INDEX_POOL_SEG;
-        ES_L(_DI, PCHFREE_SIZE) = 0L;
-        return ES_L(_DI, PCHFREE_FILE_POS);
+        ES_L(item2, PCHFREE_SIZE) = 0L;
+        return ES_L(item2, PCHFREE_FILE_POS);
+    } else {
+        result = PCH_INDEX_FILE_OFFSET;
+        PCH_INDEX_FILE_OFFSET += size;
+        return result;
     }
-    result = PCH_INDEX_FILE_OFFSET;
-    PCH_INDEX_FILE_OFFSET += size;
-    return result;
 }
 
 /* ---- STAOV103 (listing C33E) ---- */
@@ -371,18 +375,20 @@ static void near pascal INVALIDATE_PCH_ENTRY(void)
     if (PCH_FILE_HANDLE >= 0) {
         entry = FIND_OR_ADD_PREAMBLE(2, PREAMBLE_LIST_HEAD);
         if (PCHTRIE_L(entry, PCHTRIE_FILE_POS) == 0L) return;
-        if (RTL_LSEEK(PCH_FILE_HANDLE, PCHTRIE_L(entry, PCHTRIE_FILE_POS), 0) == PCHTRIE_L(entry, PCHTRIE_FILE_POS) &&
-            RTL_READ(PCH_FILE_HANDLE, header, sizeof(header)) == sizeof(header) &&
-            header[0] == 0xEDFE && header[1] == 6) {
-            header[0]++;
-            if (RTL_LSEEK(PCH_FILE_HANDLE, PCHTRIE_L(entry, PCHTRIE_FILE_POS), 0) == PCHTRIE_L(entry, PCHTRIE_FILE_POS)) {
-                /* The original tests the write result although both outcomes end the
-                   function: BC20 -O keeps that test (a je to the next instruction) only
-                   for this if/else shape. */
-                if (WRITE_PCH_DATA(header, sizeof(header))) {
-                } else return;
-            }
-        }
+        if (RTL_LSEEK(PCH_FILE_HANDLE, PCHTRIE_L(entry, PCHTRIE_FILE_POS), 0) != PCHTRIE_L(entry, PCHTRIE_FILE_POS))
+            return;
+        if (RTL_READ(PCH_FILE_HANDLE, header, sizeof(header)) != sizeof(header))
+            return;
+        if (header[0] != 0xEDFE || header[1] != 6)
+            return;
+        header[0]++;
+        if (RTL_LSEEK(PCH_FILE_HANDLE, PCHTRIE_L(entry, PCHTRIE_FILE_POS), 0) != PCHTRIE_L(entry, PCHTRIE_FILE_POS))
+            return;
+        /* The original tests the write result although both outcomes end the
+           function: BC20 -O keeps that test (a je to the next instruction) only
+           for this if/else shape. */
+        if (WRITE_PCH_DATA(header, sizeof(header))) {
+        } else return;
     }
 }
 
@@ -566,14 +572,13 @@ static void near pascal OFFSET_SEGMENT_RECORDS(unsigned int value)
     register unsigned int cursor;
     cursor=2;
     goto check;
-loop:
+do {
     if(((unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor))[2]>NODE_SERIAL_COUNTER)
         NODE_SERIAL_COUNTER=((unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor))[2];
     *(unsigned int far *)MK_FP(SRCFILE_POOL_SEG,cursor)+=value;
 check:
     cursor+=14;
-    if(cursor<SEGMENT_POOL_USED)
-        goto loop;
+} while(cursor<SEGMENT_POOL_USED);
 }
 
 /* ---- REPLAY_SAVED_OPTIONS (listing C83F) ---- */
@@ -668,9 +673,10 @@ static int near pascal LOAD_PCH_FILE(void)
         MACRO_SNAPSHOT_POOL_FREE=0;
         MACRO_SNAPSHOT_POOL_USED=base;
         return -1;
+    } else {
+        MACRO_SNAPSHOT_POOL_FREE=0;
+        MACRO_SNAPSHOT_POOL_USED=base;
     }
-    MACRO_SNAPSHOT_POOL_FREE=0;
-    MACRO_SNAPSHOT_POOL_USED=base;
     POOL_ALLOC(&PCH_DEPENDENCY_POOL_SEG,H(6));
     if (RTL_READ(PCH_FILE_HANDLE,MK_FP(PCH_DEPENDENCY_POOL_SEG,0),H(6))!=H(6)) return -1;
     if (PCH_OPTION_MODE==2 && PCH_DEPENDENCIES_CHANGED()) return -1;
@@ -743,13 +749,15 @@ static int near pascal NEXT_LINE_IS_DIRECTIVE(void)
             }
             if (c == 0x1A) return 0;
             break;
+        } else {
+            if (CHAR_CLASS[c + 1] == (char)0xEC) {
+                LEX_NEWLINE(c);
+                continue;
+            } else {
+                INPUT_INDEX--;
+                return 0;
+            }
         }
-        if (CHAR_CLASS[c + 1] == (char)0xEC) {
-            LEX_NEWLINE(c);
-            continue;
-        }
-        INPUT_INDEX--;
-        return 0;
     }
     INPUT_INDEX--;
     return 1;
@@ -819,14 +827,16 @@ static int near pascal PCH_DIRECTIVE_PRAGMA(int value)
         STRING_COPY(PCH_FILE_NAME,TOKEN_TEXT_BUFFER);
         BCC_SCAN_FINISH_FAR(value);
         return 1;
+    } else {
+        if (COMPARE_NAME(STR_HDRSTOP,NAME_BUFFER)==0) {
+            BCC_SCAN_FINISH_FAR(value);
+            return 0;
+        } else {
+            STRING_COPY(TOKEN_TEXT_BUFFER,STR_PRAGMA_2);
+            STRING_APPEND(TOKEN_TEXT_BUFFER,NAME_BUFFER);
+            return PUSH_BACK_DIRECTIVE(TOKEN_TEXT_BUFFER,PREAMBLE_LIST_HEAD==0 ? 1 : 0);
+        }
     }
-    if (COMPARE_NAME(STR_HDRSTOP,NAME_BUFFER)==0) {
-        BCC_SCAN_FINISH_FAR(value);
-        return 0;
-    }
-    STRING_COPY(TOKEN_TEXT_BUFFER,STR_PRAGMA_2);
-    STRING_APPEND(TOKEN_TEXT_BUFFER,NAME_BUFFER);
-    return PUSH_BACK_DIRECTIVE(TOKEN_TEXT_BUFFER,PREAMBLE_LIST_HEAD==0 ? 1 : 0);
 }
 #undef GETBYTE
 
@@ -1090,7 +1100,8 @@ rewind:
     value=SKIP_BLANKS_AND_NEWLINES(value);
     if (value!='"') {
         STRING_COPY(PREAMBLE_PUSHBACK_BUFFER,STR_EXTERN_2);
-        goto rewind;
+        --INPUT_INDEX;
+        return 0;
     }
     value=GETBYTE;
     path=TOKEN_TEXT_BUFFER;
@@ -1107,7 +1118,8 @@ rewind:
         STRING_APPEND(PREAMBLE_PUSHBACK_BUFFER,TOKEN_TEXT_BUFFER);
         STRING_APPEND(PREAMBLE_PUSHBACK_BUFFER,STR_QUOTE_CRLF);
         --CURRENT_LINE;
-        goto rewind;
+        --INPUT_INDEX;
+        return 0;
     }
     ADD_PREAMBLE_ENTRY(7,TOKEN_TEXT_BUFFER);
     return 1;
@@ -1192,7 +1204,11 @@ static unsigned int near pascal FIND_MATCHING_ENDIF(unsigned int input)
     for(;;) {
         switch(N(node)->kind) {
         case 3:case 4:case 5:++depth;break;
-        case 6:if(--depth) break;return node;
+        case 6:if (!(--depth))
+            return node;
+        break;return node;
+        default:
+            break;
         }
         if(N(node)->next) node=N(node)->next;
         else break;
@@ -1220,7 +1236,8 @@ static unsigned int near pascal FIND_BALANCED_BLOCK_END(register unsigned int no
             else {
                 if (nested)
                     return 0;
-                return node;
+                else
+                    return node;
             }
             break;
         case 6: case 8:
@@ -1232,7 +1249,8 @@ static unsigned int near pascal FIND_BALANCED_BLOCK_END(register unsigned int no
             else {
                 if (nested)
                     return 0;
-                return node;
+                else
+                    return node;
             }
             break;
         }
@@ -1300,16 +1318,18 @@ static void near pascal REBUILD_DIRECTIVE_TEXT(register unsigned int node)
             break;
         case 2:
             STRING_APPEND(TOKEN_TEXT_BUFFER,STR_DEFINE_2);
-            goto append_node;
+            STRING_APPEND(TOKEN_TEXT_BUFFER,NODETEXT);
+            break;
         case 3:
             STRING_APPEND(TOKEN_TEXT_BUFFER,STR_IF_3);
-            goto append_node;
+            STRING_APPEND(TOKEN_TEXT_BUFFER,NODETEXT);
+            break;
         case 4:
             STRING_APPEND(TOKEN_TEXT_BUFFER,STR_IFDEF);
-            goto append_node;
+            STRING_APPEND(TOKEN_TEXT_BUFFER,NODETEXT);
+            break;
         case 5:
             STRING_APPEND(TOKEN_TEXT_BUFFER,STR_IFNDEF);
-append_node:
             STRING_APPEND(TOKEN_TEXT_BUFFER,NODETEXT);
             break;
         case 6:

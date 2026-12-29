@@ -32,7 +32,6 @@ static void near pascal CHECK_DIRECTIVE_END(int value)
         switch(value) {
         case 10:case 13:
             --INPUT_INDEX;
-            return;
         case 26:
             return;
         case '/':

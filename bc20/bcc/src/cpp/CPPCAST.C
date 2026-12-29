@@ -29,6 +29,7 @@
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* ---- RESOLVE_SYMBOL_NODE (listing 6430) ---- */
 #include <dos.h>
@@ -83,6 +84,7 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
     case 4:
     case 5:
         if(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION && SYM_W(symbol,SYM_NEXT_OVERLOAD) && type) {
+            NOT_IN_DEBUGGER(MSG_NO_OVERLOADED_FUNCTIONS)
             if(((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) ||
                TYPE_W(type,TYPE_KIND)==TK_FUNCTION) {
                 symbol=FIND_MATCHING_OVERLOAD(EXPR_W(expression,EXPR_LEFT),type);
@@ -101,6 +103,7 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
         EXPR_W(expression,EXPR_LEFT)=SYM_W(symbol,SYM_ALIAS_OBJECT);
         expression=MAKE_BINARY_NODE(0x2F,expression,MAKE_FIELD_REF_NODE(SYM_W(symbol,SYM_ALIAS_MEMBER)));
         return ANALYZE_EXPRESSION(expression,0,0);
+        break;
     }
     EXPR_B(expression,EXPR_NODE_FLAGS)|=1;
     return expression;
@@ -187,103 +190,111 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
     if(TYPES_COMPATIBLE(source,target,2)) {
         EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE)=target;
         result=EXPR_W(expression,EXPR_LEFT);
-    } else {
-        symbol=0;
+        FREE_EXPR_NODE(expression);
+        return result;
+    }
+    symbol=0;
+    if(COMPILING) {
         symbol=FIND_USER_CONVERSION(target,source,1,EXPR_W(expression,EXPR_SRC_LINE),EXPR_W(expression,EXPR_SRC_WORD3));
         if(!symbol && (EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x40) && (TYPE_B(target,TYPE_ATTRS)&4)) {
             operand=FIND_MEMBER_BY_NAME(CTOR_NAME,target);
             if(operand) symbol=MEMBER_W(operand,MEMB_VALUE);
         }
-        /* No user conversion: the remaining cases are reference, member pointer and
-           class pointer casts; returning 0 means "an ordinary C cast". */
-        if(!symbol) {
-            if(reference && !((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14) && (TYPE_B(source,TYPE_ATTRS)&0x20))) {
-                operand=EXPR_W(expression,EXPR_LEFT);
-                if(member_reference) operand=MAKE_INITIALIZED_TEMP(operand);
-                if(!IS_LVALUE(operand)) operand=REWRITE_FOR_REFERENCE_BIND(operand);
-                if(IS_LVALUE(operand)) {
-                    EXPR_W(expression,EXPR_LEFT)=MAKE_REFERENCE(ANALYZE_EXPRESSION(MAKE_UNARY_NODE(0x1D,operand),0,0));
-                    source=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE);
-                } else {
-                    EXPR_W(expression,EXPR_LEFT)=operand;
-                }
+    }
+    /* No user conversion: the remaining cases are reference, member pointer and
+       class pointer casts; returning 0 means "an ordinary C cast". */
+    if(!symbol) {
+        if(reference && !((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14) && (TYPE_B(source,TYPE_ATTRS)&0x20))) {
+            operand=EXPR_W(expression,EXPR_LEFT);
+            if(member_reference) operand=MAKE_INITIALIZED_TEMP(operand);
+            if(!IS_LVALUE(operand)) operand=REWRITE_FOR_REFERENCE_BIND(operand);
+            if(IS_LVALUE(operand)) {
+                EXPR_W(expression,EXPR_LEFT)=MAKE_REFERENCE(ANALYZE_EXPRESSION(MAKE_UNARY_NODE(0x1D,operand),0,0));
+                source=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE);
+            } else {
+                EXPR_W(expression,EXPR_LEFT)=operand;
             }
-            if(!(EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14)) {
-                if(TYPE_W(target,TYPE_KIND)!=TK_NEAR_PTR || TYPE_B(target,TYPE_PTR_MODE)!=0x0B ||
-                   (EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14)==0 || TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION)
-                    return 0;
-                EXPR_W(expression,EXPR_LEFT)=CHECK_NULL_CONSTANT(EXPR_W(expression,EXPR_LEFT),&changed);
-                if(!changed)
-                    return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
-                node=EXPR_W(expression,EXPR_LEFT);
-                EXPR_W(node,EXPR_OP)=0x48;
-                EXPR_W(node,EXPR_TYPE)=EXPR_W(expression,EXPR_TYPE);
-                EXPR_W(node,EXPR_SCOPE_CLASS)=0;
-                EXPR_W(node,EXPR_LEFT)=0;
-                EXPR_W(node,EXPR_RIGHT)=0;
-                EXPR_B(node,EXPR_NODE_FLAGS)|=1;
-                FREE_EXPR_NODE(expression);
-                return node;
-            }
-            source_inner=TYPE_W(source,TYPE_TARGET);
-            if(TYPE_W(source,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(source,TYPE_PTR_MODE)==0x0B) {
-                if(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&1) {
-                    if(TYPE_W(source_inner,TYPE_KIND)==TK_FUNCTION) goto fail;
-                    return expression;
-                }
-                if(TYPE_W(target,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(target,TYPE_PTR_MODE)==0x0B &&
-                   (((EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) ==
-                    ((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(source,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION))) {
-                    target_inner=TYPE_W(target,TYPE_TARGET);
-                    if(TYPES_COMPATIBLE(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),1)) return expression;
-                    if(IS_BASE_CLASS(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),0) ||
-                       IS_BASE_CLASS(TYPE_W(target_inner,TYPE_MEMBER_CLASS),TYPE_W(source_inner,TYPE_MEMBER_CLASS),0)) {
-                        if(TYPE_W(target_inner,TYPE_KIND)==TK_FUNCTION)
-                            return ADJUST_MEMBER_FUNC_PTR_BASE(expression,TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),context);
-                        return ADJUST_NODE_BASE_OFFSET(expression,TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS));
-                    }
-                }
-fail:
+        }
+        if(!(EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14)) {
+            if(TYPE_W(target,TYPE_KIND)!=TK_NEAR_PTR || TYPE_B(target,TYPE_PTR_MODE)!=0x0B ||
+               (EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14)==0 || TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION)
+                return 0;
+            EXPR_W(expression,EXPR_LEFT)=CHECK_NULL_CONSTANT(EXPR_W(expression,EXPR_LEFT),&changed);
+            if(!changed)
                 return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
+            NOT_IN_DEBUGGER(MSG_NO_TEMPORARIES)
+            node=EXPR_W(expression,EXPR_LEFT);
+            EXPR_W(node,EXPR_OP)=0x48;
+            EXPR_W(node,EXPR_TYPE)=EXPR_W(expression,EXPR_TYPE);
+            EXPR_W(node,EXPR_SCOPE_CLASS)=0;
+            EXPR_W(node,EXPR_LEFT)=0;
+            EXPR_W(node,EXPR_RIGHT)=0;
+            EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+            FREE_EXPR_NODE(expression);
+            return node;
+        }
+        source_inner=TYPE_W(source,TYPE_TARGET);
+        if(TYPE_W(source,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(source,TYPE_PTR_MODE)==0x0B) {
+            if(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&1) {
+                if(TYPE_W(source_inner,TYPE_KIND)!=TK_FUNCTION)
+                    return expression;
+                goto fail;
             }
-            if(!(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14)) return 0;
-            target_inner=TYPE_W(target,TYPE_TARGET);
-            if(TYPES_COMPATIBLE(target_inner,source_inner,1)) return 0;
-            if(IS_BASE_CLASS(target_inner,source_inner,0)) {
-                if(!IS_UNIQUE_BASE(target_inner,source_inner))
-                    return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
-                node=EXPR_W(expression,EXPR_LEFT);
-                result=CONVERT_DERIVED_TO_BASE(node,source_inner,0,target_inner,reference,1);
+            if(TYPE_W(target,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(target,TYPE_PTR_MODE)==0x0B &&
+               (((EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) ==
+                ((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(source,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION))) {
+                target_inner=TYPE_W(target,TYPE_TARGET);
+                if(TYPES_COMPATIBLE(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),1)) return expression;
+                if(IS_BASE_CLASS(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),0) ||
+                   IS_BASE_CLASS(TYPE_W(target_inner,TYPE_MEMBER_CLASS),TYPE_W(source_inner,TYPE_MEMBER_CLASS),0)) {
+                    if(TYPE_W(target_inner,TYPE_KIND)==TK_FUNCTION) {
+                        NOT_IN_DEBUGGER(MSG_NO_TEMPORARIES)
+                        return ADJUST_MEMBER_FUNC_PTR_BASE(expression,TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),context);
+                    } else
+                        return ADJUST_NODE_BASE_OFFSET(expression,TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS));
+                }
+            }
+fail:
+            return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
+        }
+        if(!(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14)) return 0;
+        target_inner=TYPE_W(target,TYPE_TARGET);
+        if(TYPES_COMPATIBLE(target_inner,source_inner,1)) return 0;
+        if(IS_BASE_CLASS(target_inner,source_inner,0)) {
+            if(!IS_UNIQUE_BASE(target_inner,source_inner))
+                return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
+            node=EXPR_W(expression,EXPR_LEFT);
+            result=CONVERT_DERIVED_TO_BASE(node,source_inner,0,target_inner,reference,1);
+            result=ANALYZE_EXPRESSION(result,0,0);
+            if(TYPE_W(target,TYPE_KIND)!=TYPE_W(source,TYPE_KIND)) {
+                EXPR_W(expression,EXPR_LEFT)=result;
+                return CHECK_CAST(expression);
+            }
+            FREE_EXPR_NODE(expression);
+            return result;
+        }
+        if(IS_BASE_CLASS(source_inner,target_inner,0)) {
+            if(IS_UNIQUE_NONVIRTUAL_BASE(source_inner,target_inner)) {
+                result=CONVERT_BASE_TO_DERIVED(EXPR_W(expression,EXPR_LEFT),source_inner,target_inner,reference);
                 result=ANALYZE_EXPRESSION(result,0,0);
                 if(TYPE_W(target,TYPE_KIND)!=TYPE_W(source,TYPE_KIND)) {
                     EXPR_W(expression,EXPR_LEFT)=result;
                     return CHECK_CAST(expression);
                 }
                 FREE_EXPR_NODE(expression);
-                return result;
-            } else if(IS_BASE_CLASS(source_inner,target_inner,0)) {
-                if(IS_UNIQUE_NONVIRTUAL_BASE(source_inner,target_inner)) {
-                    result=CONVERT_BASE_TO_DERIVED(EXPR_W(expression,EXPR_LEFT),source_inner,target_inner,reference);
-                    result=ANALYZE_EXPRESSION(result,0,0);
-                    if(TYPE_W(target,TYPE_KIND)!=TYPE_W(source,TYPE_KIND)) {
-                        EXPR_W(expression,EXPR_LEFT)=result;
-                        return CHECK_CAST(expression);
-                    }
-                    FREE_EXPR_NODE(expression);
-                return result;
-                } else {
-                    return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
-                }
+            return result;
             } else {
-                return reference ? expression : 0;
+                return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
             }
-        } else if(SYM_W(symbol,SYM_FUNC_KIND)==3) {
-            result=CONSTRUCT_TEMP_OBJECT(EXPR_W(expression,EXPR_TYPE),MAKE_LIST_NODE(EXPR_W(expression,EXPR_LEFT),0),context);
-        } else {
-            node=MAKE_BINARY_NODE(0x2F,EXPR_W(expression,EXPR_LEFT),MAKE_SYMBOL_NODE(symbol));
-            node=MAKE_CALL_NODE(node,0,0,0,0,0);
-            result=ANALYZE_EXPRESSION(node,target,0);
         }
+        return reference ? expression : 0;
+    }
+    if(SYM_W(symbol,SYM_FUNC_KIND)==3) {
+        result=CONSTRUCT_TEMP_OBJECT(EXPR_W(expression,EXPR_TYPE),MAKE_LIST_NODE(EXPR_W(expression,EXPR_LEFT),0),context);
+    } else {
+        node=MAKE_BINARY_NODE(0x2F,EXPR_W(expression,EXPR_LEFT),MAKE_SYMBOL_NODE(symbol));
+        node=MAKE_CALL_NODE(node,0,0,0,0,0);
+        result=ANALYZE_EXPRESSION(node,target,0);
     }
     FREE_EXPR_NODE(expression);
     return result;
@@ -300,7 +311,10 @@ unsigned int far pascal CONVERT_CLASS_TO_INTEGRAL(register unsigned int expressi
 {
     expression=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(expression,INT_TYPE,0));
     if(CPP_MODE && (EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&0x40))
+    {
+        NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
         expression=APPLY_CONVERSION_FUNCTION(expression,1,0);
+    }
     return expression;
 }
 
@@ -324,6 +338,7 @@ unsigned int far pascal CONVERT_CLASS_TO_SCALAR(unsigned int expression)
     expression=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(expression,0,0));
     if(CPP_MODE) {
         if(EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&0x40) {
+            NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
             expression=APPLY_CONVERSION_FUNCTION(expression,7,0);
         } else if(TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(expression,EXPR_TYPE),TYPE_PTR_MODE)==0x0B) {
             SAVE_EXPR_IN_TEMP(&expression,&offset);

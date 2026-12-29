@@ -62,17 +62,14 @@ void far pascal EMIT_EXTDEF_PUBDEF_RECORDS(unsigned int base)
     register unsigned int node,type;
     OBJ_RESET_RECORD();
     PENDING_EXTERN_RECORD_TYPE=0;
-    node=0;   /* record 0 is skipped: the walk starts at node 10 */
-    goto next1;
-    do {
+    /* record 0 is skipped: the walk starts at node 10 */
+    for(node=0,node+=10; node<NODE_COUNT; node+=10) {
         type=GET_PREPARED_SYMBOL(node);
         if((SYM_B(type,SYM_STORAGE_CLASS)>>3)==2) {
             if(CSYM_W(node,CSYM_PREP_FLAGS)&0x100) EMIT_FUNCTION_DEBUG_RECORD(node);
             else if((SYM_B(type,SYM_FLAGS)&6) || (CSYM_W(node,CSYM_PREP_FLAGS)&0x80)) mode=ADD_EXTDEF_ENTRY(node);
         } else if((SYM_B(type,SYM_STORAGE_CLASS)>>3)==3 && (CSYM_W(node,CSYM_PREP_FLAGS)&0x100)) EMIT_FUNCTION_DEBUG_RECORD(node);
-next1:
-        node+=10;
-    } while(node<NODE_COUNT);
+    }
     if(CODE_OUTPUT_FLAGS&2) {
         if(PENDING_EXTERN_RECORD_TYPE==0xb0) {
             OBJ_WRITE_RECORD(mode);
@@ -82,9 +79,7 @@ next1:
         OBJ_PUT_BYTE(0);
         OBJ_WRITE_RECORD(0x8c);
     } else if(PENDING_EXTERN_RECORD_TYPE) OBJ_WRITE_RECORD(PENDING_EXTERN_RECORD_TYPE);
-    node=0;
-    goto next2;
-    do {
+    for(node=0,node+=10; node<NODE_COUNT; node+=10) {
         type=GET_PREPARED_SYMBOL(node);
         switch(SYM_B(type,SYM_STORAGE_CLASS)>>3) {
         case 1:
@@ -102,9 +97,7 @@ next1:
             }
             break;
         }
-next2:
-        node+=10;
-    } while(node<NODE_COUNT);
+    }
     if(OPTION_SOURCE_DEBUG) BCC_SYMBOL_SWEEP();
 }
 
@@ -139,7 +132,8 @@ static void near pascal EMIT_FUNCTION_DEBUG_RECORD(unsigned int node)
     OBJ_PUT_WORD(0xec00);
     OBJ_PUT_SYMBOL_NAME(type,0);
     OBJ_PUT_INDEX(GET_TYPE_DEBUG_ID(tp));
-    OBJ_PUT_BYTE((GET_PREPARED_FLAGS(node)&0x20) ? (TYPE_B(tp,TYPE_CALL_CONV)==4 ? 0x98 : 0x18) : 0);
+    if(GET_PREPARED_FLAGS(node)&0x20) OBJ_PUT_BYTE(TYPE_B(tp,TYPE_CALL_CONV)==4 ? 0x98 : 0x18);
+    else OBJ_PUT_BYTE(0);
     OBJ_WRITE_RECORD(0x88);
     OBJ_RESET_RECORD();
     PENDING_EXTERN_RECORD_TYPE=0;
@@ -293,8 +287,7 @@ void far pascal OBJ_PUT_SYMBOL_NAME(register unsigned int type,int flag)
     char far *p;
     register int special;
     special=CPP_MODE && ((SYM_B(type,SYM_FLAGS)&0x10) || (TYPE_W(SYM_W(type,SYM_TYPE),TYPE_KIND)==0x12 && SYM_W(type,SYM_LINKAGE)==1));
-    if(special) p=MANGLE_SYMBOL_NAME(type);
-    else p=STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(
+    p=special ? MANGLE_SYMBOL_NAME(type) : STRING_COPY(BCC_DEBUG_NAME,(char far *)MK_FP(
         *(unsigned int near *)NAME_W(SYM_W(type,SYM_NAME),NAME_TEXT_BANK),
         NAME_W(SYM_W(type,SYM_NAME),NAME_TEXT_OFFSET)));
     if(SYM_B(type,SYM_FLAGS)&0x40) {

@@ -148,7 +148,10 @@ void far pascal EMIT_THIS_ADJUST_THUNK(register unsigned int target,int addend,r
     EMIT_DATA_BYTE(0x8B);
     EMIT_DATA_BYTE(0xDC);
     EMIT_DATA_BYTE(0x36);
-    EMIT_DATA_BYTE(addend>127 || addend<-128 ? 0x81 : 0x83);
+    if(addend>127 || addend<-128)
+        EMIT_DATA_BYTE(0x81);
+    else
+        EMIT_DATA_BYTE(0x83);
     offset+=far_jump ? 4 : 2;
     if(offset>127) {
         EMIT_DATA_BYTE(0x87);
@@ -216,11 +219,12 @@ void far pascal EMIT_LOAD_DATA_SEGMENT(unsigned char kind)
         EMIT_CODE_BYTE(0x8b);
         EMIT_CODE_BYTE((kind==10 ? 0x28 : 0)+6);
         ADD_OFFSET_FIXUP(DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_DGROUP_2),1));
+        EMIT_CODE_WORD(0);
     } else {
         EMIT_CODE_BYTE(kind==10 ? 0xbd : 0xb8);
         ADD_FIXUP_KIND(10,0);
+        EMIT_CODE_WORD(0);
     }
-    EMIT_CODE_WORD(0);
 }
 
 /* Pushes the address just past the following jump as a return address: on an 8086
@@ -338,7 +342,7 @@ void far pascal ENCODE_ASM_INSTRUCTION(register int instruction)
             COMMENT(0x54fc);OUT(0x9b);COMMENT(0x5503);OUT(0x36);break;
         case 14:
             COMMENT(0x550a);OUT(0x9b);COMMENT(0x5511);OUT(0x2e);break;
-        default:COMMENT(0x5518);OUT(0x9b);break;
+        default:COMMENT(0x5518);OUT(0x9b);
         }
         if(LEFT.kind==0) WORD(description->prefix);
         else if(LEFT.kind==1) {
@@ -511,8 +515,10 @@ void far pascal ENCODE_ASM_INSTRUCTION(register int instruction)
 /* The segment-override register of a memory operand, or -1. */
 static signed char near pascal OPERAND_SEGMENT_OVERRIDE(register struct Operand near *operand)
 {
-    if(operand->kind==5) return operand->index;
-    return -1;
+    if(operand->kind==5)
+        return operand->index;
+    else
+        return -1;
 }
 
 /* Offset of segment register kind in the segment-register opcode pattern: ES 0, CS 8,
@@ -584,7 +590,6 @@ static void near pascal EMIT_IMMEDIATE_OPERAND(int mode)
     default:
         ADD_FIXUP_KIND_3(SECOND_ASM_OPERAND.symbol);
         EMIT_CODE_WORD(0);
-        break;
     }
 }
 

@@ -54,35 +54,35 @@ unsigned int far pascal EMIT_PROC_BEGIN(register unsigned int value)
     unsigned int old,outer;
     register unsigned int entry;
     if (!(ASM_OUTPUT_FLAGS&1)) EMIT_ASM_HEADER_FAR();
-    if (SELECTED_SEGMENT_ID!=value) {
-        DEBUG_STATE=-1;
-        EMIT_SEGMENT_END();
-        old=SELECTED_SEGMENT_ID;
-        if (value==0) {
-            SELECTED_SEGMENT_ID=0;
-            return old;
-        }
-        value=SELECT_SEGMENT(value);
-        entry=SELECTED_SEGDEF_ENTRY;
-        outer=SEGDEF_W(entry,SEGDEF_PARENT_ID)&0x7FFF;
-        if (outer) entry=FIND_SEGMENT(outer);
-        PUT_FAR_STRING(SEGDEF_W(entry,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
-        PUT_CODE_STRING(TEXT(STR_SEGMENT));
-        if (SEGDEF_B(entry,SEGDEF_ALIGN)==16) PUT_CODE_STRING(TEXT(STR_PARA));
-        else if (SEGDEF_SC(entry,SEGDEF_ALIGN)>1) PUT_CODE_STRING(TEXT(STR_WORD));
-        else PUT_CODE_STRING(TEXT(STR_BYTE+1));
-        PUT_CODE_STRING(TEXT(STR_PUBLIC));
-        if (FAR_B(STRING_POOL_SEG,SEGDEF_W(entry,SEGDEF_CLASS_NAME),STRPOOL_CHAR)) {
-            PUT_CODE_CHAR('\'');
-            PUT_FAR_STRING(SEGDEF_W(entry,SEGDEF_CLASS_NAME),(unsigned)&STRING_POOL_SEG);
-            PUT_CODE_CHAR('\'');
-        }
-        PUT_CODE_STRING(TEXT(STR_CRLF_3));
-        DEBUG_STATE=SEGDEF_W(entry,SEGDEF_INDEX);
-        if (outer) {
-            PUT_FAR_STRING(SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
-            PUT_CODE_STRING(TEXT(STR_SEGMENT_VIRTUAL));
-        }
+    if (SELECTED_SEGMENT_ID==value)
+        return value;
+    DEBUG_STATE=-1;
+    EMIT_SEGMENT_END();
+    old=SELECTED_SEGMENT_ID;
+    if (value==0) {
+        SELECTED_SEGMENT_ID=0;
+        return old;
+    }
+    value=SELECT_SEGMENT(value);
+    entry=SELECTED_SEGDEF_ENTRY;
+    outer=SEGDEF_W(entry,SEGDEF_PARENT_ID)&0x7FFF;
+    if (outer) entry=FIND_SEGMENT(outer);
+    PUT_FAR_STRING(SEGDEF_W(entry,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
+    PUT_CODE_STRING(TEXT(STR_SEGMENT));
+    if (SEGDEF_B(entry,SEGDEF_ALIGN)==16) PUT_CODE_STRING(TEXT(STR_PARA));
+    else if (SEGDEF_SC(entry,SEGDEF_ALIGN)>1) PUT_CODE_STRING(TEXT(STR_WORD));
+    else PUT_CODE_STRING(TEXT(STR_BYTE+1));
+    PUT_CODE_STRING(TEXT(STR_PUBLIC));
+    if (FAR_B(STRING_POOL_SEG,SEGDEF_W(entry,SEGDEF_CLASS_NAME),STRPOOL_CHAR)) {
+        PUT_CODE_CHAR('\'');
+        PUT_FAR_STRING(SEGDEF_W(entry,SEGDEF_CLASS_NAME),(unsigned)&STRING_POOL_SEG);
+        PUT_CODE_CHAR('\'');
+    }
+    PUT_CODE_STRING(TEXT(STR_CRLF_3));
+    DEBUG_STATE=SEGDEF_W(entry,SEGDEF_INDEX);
+    if (outer) {
+        PUT_FAR_STRING(SEGDEF_W(SELECTED_SEGDEF_ENTRY,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
+        PUT_CODE_STRING(TEXT(STR_SEGMENT_VIRTUAL));
     }
     return value;
 }
@@ -115,10 +115,10 @@ void far pascal ALIGN_ASM_DATA_EVEN(int value);
 /* For an alignment of 2 or more, adds one byte when the segment size is odd. */
 void far pascal ALIGN_ASM_DATA_EVEN(int value)
 {
-    if (value >= 2) {
-        if ((*(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) & 1UL) != 0)
-            RESERVE_DATA_BYTES(1);
-    }
+    if (value < 2)
+        return;
+    if ((*(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) & 1UL) != 0)
+        RESERVE_DATA_BYTES(1);
 }
 
 /* ---- EMIT_DB_DATA (listing ovr_1de3_b3c8:3E62) ---- */
@@ -157,34 +157,25 @@ extern void far pascal PUT_FAR_STRING(unsigned int,unsigned int);
    defined here), writes its label: a function (element kind 18) gets
    "\tassume\tcs:<group or code segment>" and "name\tproc\tfar" or "near" (FLAG_HOOK bit 0
    = far); data gets "name\tlabel\t<type>". It writes no extrn line. */
-void far pascal EMIT_PROC_OR_LABEL(unsigned int value)
+void far pascal EMIT_PROC_OR_LABEL(register unsigned int value)
 {
-    _DI=value;
-    SET_SYMBOL_AT_CURRENT_POS(_DI);
-    if (GET_SYMBOL_KIND_HOOK(_DI)==1 || GET_SYMBOL_KIND_HOOK(_DI)==3) {
-        if (SYMBOL_ELEMENT_KIND_HOOK(_DI)==18) {
+        register unsigned int item;
+        SET_SYMBOL_AT_CURRENT_POS(value);
+    if (GET_SYMBOL_KIND_HOOK(value)==1 || GET_SYMBOL_KIND_HOOK(value)==3) {
+        if (SYMBOL_ELEMENT_KIND_HOOK(value)==18) {
             PUT_CODE_STRING(TEXT(STR_ASSUME_CS));
-            _SI=FIND_SEGMENT(CODE_SEGMENT_ID);
-            _ES=SEGDEF_POOL_SEG;
-            if ((int)ES_W(_SI,SEGDEF_PARENT_ID)>0) _SI=FIND_SEGMENT(ES_W(_SI,SEGDEF_PARENT_ID));
-            _ES=SEGDEF_POOL_SEG;
-            if (ES_W(_SI,SEGDEF_GROUP)) {
-                _BX=ES_W(_SI,SEGDEF_GROUP);
-                _AX=ES_W(_BX,SEGGRP_NAME);
-            } else {
-                _ES=SEGDEF_POOL_SEG;
-                _AX=ES_W(_SI,SEGDEF_NAME);
-            }
-            PUT_FAR_STRING(_AX,(unsigned)&STRING_POOL_SEG);
+            item=FIND_SEGMENT(CODE_SEGMENT_ID);
+            if ((int)SEGDEF_W(item,SEGDEF_PARENT_ID)>0) item=FIND_SEGMENT(SEGDEF_W(item,SEGDEF_PARENT_ID));
+            PUT_FAR_STRING(SEGDEF_W(item,SEGDEF_GROUP) ? SEGDEF_W(SEGDEF_W(item,SEGDEF_GROUP),SEGGRP_NAME) : SEGDEF_W(item,SEGDEF_NAME),(unsigned)&STRING_POOL_SEG);
             PUT_CODE_STRING(TEXT(STR_CRLF_3));
-            NAME_HOOK(_DI);
+            NAME_HOOK(value);
             PUT_CODE_STRING(TEXT(STR_PROC));
-            if (FLAG_HOOK(TYPE_HOOK(_DI))&1) PUT_CODE_STRING(TEXT(STR_FAR_2));
-            else { PUT_CODE_STRING(TEXT(STR_NEAR_2)); _SI=_SI; }
+            if (FLAG_HOOK(TYPE_HOOK(value))&1) PUT_CODE_STRING(TEXT(STR_FAR_2));
+            else { PUT_CODE_STRING(TEXT(STR_NEAR_2)); item=item; }
         } else {
-            NAME_HOOK(_DI);
+            NAME_HOOK(value);
             PUT_CODE_STRING(TEXT(STR_LABEL));
-            PUT_CODE_STRING(ASM_TYPE_NAME_TABLE[SYMBOL_ELEMENT_KIND_HOOK(_DI)]);
+            PUT_CODE_STRING(ASM_TYPE_NAME_TABLE[SYMBOL_ELEMENT_KIND_HOOK(value)]);
         }
         PUT_CODE_STRING(TEXT(STR_CRLF_3));
     }
@@ -319,17 +310,17 @@ extern void far pascal PUT_CODE_STRING(char far *);
 static void near pascal EMIT_SEGMENT_END(void)
 {
     register unsigned int selected;
-    if (SELECTED_SEGDEF_ENTRY != 0) {
-        PUT_FAR_STRING(SEGDEF_W(SELECTED_SEGDEF_ENTRY, SEGDEF_NAME), (unsigned)&STRING_POOL_SEG);
+    if (SELECTED_SEGDEF_ENTRY == 0)
+        return;
+    PUT_FAR_STRING(SEGDEF_W(SELECTED_SEGDEF_ENTRY, SEGDEF_NAME), (unsigned)&STRING_POOL_SEG);
+    PUT_CODE_STRING((char far *)STR_ENDS);
+    if (SEGDEF_W(SELECTED_SEGDEF_ENTRY, SEGDEF_PARENT_ID) != 0) {
+        selected = FIND_SEGMENT(SEGDEF_W(SELECTED_SEGDEF_ENTRY, SEGDEF_PARENT_ID) & 0x7FFF);
+        PUT_FAR_STRING(SEGDEF_W(selected, SEGDEF_NAME), (unsigned)&STRING_POOL_SEG);
         PUT_CODE_STRING((char far *)STR_ENDS);
-        if (SEGDEF_W(SELECTED_SEGDEF_ENTRY, SEGDEF_PARENT_ID) != 0) {
-            selected = FIND_SEGMENT(SEGDEF_W(SELECTED_SEGDEF_ENTRY, SEGDEF_PARENT_ID) & 0x7FFF);
-            PUT_FAR_STRING(SEGDEF_W(selected, SEGDEF_NAME), (unsigned)&STRING_POOL_SEG);
-            PUT_CODE_STRING((char far *)STR_ENDS);
-        }
-        SELECTED_SEGDEF_ENTRY = 0;
-        DEBUG_STATE = 0;
     }
+    SELECTED_SEGDEF_ENTRY = 0;
+    DEBUG_STATE = 0;
 }
 
 /* ---- EMIT_SIGNED_DECIMAL (listing ovr_1de3_b3c8:4263) ---- */

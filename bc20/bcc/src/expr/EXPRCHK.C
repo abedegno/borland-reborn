@@ -113,8 +113,7 @@ static unsigned char near pascal PREPARE_BINARY_OPERANDS(unsigned int far *outpu
     if(TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_UNDEFINED || TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)==TK_UNDEFINED) {
         *output=REPORT_EXPR_ERROR_PLAIN(0,node);
         return 1;
-    }
-    if(CPP_MODE) {
+    } else if(CPP_MODE) {
         if(TRY_BINARY_OPERATOR_CALL(output,mask,mode))
             return 1;
         if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x40)
@@ -633,9 +632,12 @@ unsigned int far pascal CHECK_DOT_MEMBER(unsigned int node,unsigned char mode)
 
     child=EXPR_W(node,EXPR_LEFT)=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(EXPR_W(node,EXPR_LEFT),0,0));
     if(EXPR_W(child,EXPR_OP)==0) return REPORT_EXPR_ERROR_PLAIN(0,node);
-    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x40)) return REPORT_EXPR_ERROR_PLAIN(MSG_LEFT_SIDE_MUST,node);
-    if(CPP_MODE) return ANALYZE_MEMBER_SELECT(node,mode);
-    return BUILD_MEMBER_ACCESS(node);
+    if(!(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x40))
+        return REPORT_EXPR_ERROR_PLAIN(MSG_LEFT_SIDE_MUST,node);
+    else if(CPP_MODE)
+        return ANALYZE_MEMBER_SELECT(node,mode);
+    else
+        return BUILD_MEMBER_ACCESS(node);
 }
 
 /* ---- CHECK_POINTER_INDIRECTION (listing 3F34) ---- */
@@ -767,7 +769,8 @@ unsigned int far pascal CHECK_SUBTRACTION(unsigned int node,unsigned int mode,un
                 return node;
             }
             return REPORT_EXPR_ERROR_PLAIN(MSG_OPERANDS_ARE_DIFFERING,node);
-        } else if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&1)
+        }
+        if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&1)
             return SCALE_POINTER_OPERAND(node);
         return REPORT_EXPR_ERROR_PLAIN(MSG_OPERANDS_ARE_DIFFERING,node);
     }

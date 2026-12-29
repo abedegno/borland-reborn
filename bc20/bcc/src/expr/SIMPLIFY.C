@@ -293,7 +293,9 @@ static void near pascal NEGATE_CONSTANT(register unsigned int expr)
         RTL_MEMMOVE(value,MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),10);
         value[4]^=0x8000;
         RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),value,10);
+        return;
     }
+    return;
 }
 
 /* ---- WRAP_IN_UNARY_NODE (listing 778E) ---- */
@@ -389,8 +391,10 @@ static unsigned int near pascal SIMPLIFY_CAST(register unsigned int expr,unsigne
                 expr=EXPR_W(old,EXPR_LEFT);
                 EXPR_W(expr,EXPR_OP)=EOP_CONST;
                 RTL_MEMMOVE(value,MK_FP(EXPR_POOL_SEG,expr+EXPR_LEFT),10);
-                EXPR_L(expr,EXPR_VALUE)=(EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20) ?
-                    RTL_LDOUBLE_TO_ULONG(value) : RTL_LDOUBLE_TO_LONG(value);
+                if (EXPR_FLAGS[TYPE_W(EXPR_W(expr,EXPR_TYPE),TYPE_KIND)]&0x20)
+                    EXPR_L(expr,EXPR_VALUE)=RTL_LDOUBLE_TO_ULONG(value);
+                else
+                    EXPR_L(expr,EXPR_VALUE)=RTL_LDOUBLE_TO_LONG(value);
                 EXPR_L(expr,EXPR_VALUE)=TOKEN_CONVERT(EXPR_L(expr,EXPR_VALUE),type);
             } else if ((EXPR_FLAGS[type]&2) && kind==2) {
                 old=expr;
@@ -437,6 +441,8 @@ static unsigned int near pascal SIMPLIFY_NOT(unsigned int expr)
         return REPLACE_WITH_INT_CONSTANT(1L,expr);
     case 1:
         return REPLACE_WITH_INT_CONSTANT(0L,expr);
+    default:
+        break;
     }
     kind=EXPR_W(child,EXPR_OP);
     if (kind>=0x1D && kind<=0x22) {
@@ -549,6 +555,8 @@ static unsigned int near pascal SIMPLIFY_UNARY(unsigned int expr,unsigned int fl
         case EOP_NOT:
             expr=SIMPLIFY_NOT(expr);
             break;
+        default:
+            break;
         }
         if (old)
             EXPR_W(expr,EXPR_TYPE)=EXPR_W(old,EXPR_TYPE);
@@ -581,15 +589,18 @@ static unsigned int near pascal APPLY_CONSTANT_OP(unsigned int left,unsigned int
             (*unsigned_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE)) :
             (*signed_op)(EXPR_L(left,EXPR_VALUE),EXPR_L(right,EXPR_VALUE));
         result=MAKE_INT_CONSTANT(type,TOKEN_CONVERT(value,TYPE_W(type,TYPE_KIND)));
+        FREE_EXPR_NODE(right);
+        FREE_EXPR_NODE(left);
+        return result;
     } else {
         RTL_MEMMOVE(left_value,MK_FP(EXPR_POOL_SEG,left+EXPR_LEFT),10);
         RTL_MEMMOVE(right_value,MK_FP(EXPR_POOL_SEG,right+EXPR_LEFT),10);
         (*real_op)(left_value,right_value);
         result=MAKE_REAL_CONSTANT(type,(C40RealStorage far *)left_value);
+        FREE_EXPR_NODE(right);
+        FREE_EXPR_NODE(left);
+        return result;
     }
-    FREE_EXPR_NODE(right);
-    FREE_EXPR_NODE(left);
-    return result;
 }
 
 /* ---- FOLD_CONSTANT_OPERANDS (listing 7F1D) ---- */
@@ -1035,14 +1046,16 @@ static unsigned int near pascal SIMPLIFY_SUBTRACT(unsigned int expr)
                 temp=EXPR_W(right,EXPR_LEFT);
                 EXPR_W(right,EXPR_LEFT)=left;
                 EXPR_W(right,EXPR_OP)=EOP_ADD;
+                EXPR_W(expr,EXPR_RIGHT)=SIMPLIFY_NODE(EXPR_W(expr,EXPR_RIGHT),0,1);
+                EXPR_W(expr,EXPR_LEFT)=temp;
             } else {
                 temp=EXPR_W(right,EXPR_RIGHT);
                 EXPR_W(right,EXPR_RIGHT)=left;
                 EXPR_W(right,EXPR_OP)=EOP_SUB;
                 EXPR_W(expr,EXPR_RIGHT)=SWAP_OPERANDS(right);
+                EXPR_W(expr,EXPR_RIGHT)=SIMPLIFY_NODE(EXPR_W(expr,EXPR_RIGHT),0,1);
+                EXPR_W(expr,EXPR_LEFT)=temp;
             }
-            EXPR_W(expr,EXPR_RIGHT)=SIMPLIFY_NODE(EXPR_W(expr,EXPR_RIGHT),0,1);
-            EXPR_W(expr,EXPR_LEFT)=temp;
             expr=SWAP_OPERANDS(expr);
             right_const=1;
             right_offset=0;
@@ -1314,8 +1327,7 @@ static unsigned int near pascal SIMPLIFY_LOGICAL_AND(unsigned int expr,unsigned 
         FREE_EXPR_TREE(EXPR_W(expr,EXPR_RIGHT));
         FREE_EXPR_NODE(expr);
         return result;
-    }
-    if (CONSTANT_TRUTH_VALUE(EXPR_W(expr,EXPR_LEFT))==0)
+    } else if (CONSTANT_TRUTH_VALUE(EXPR_W(expr,EXPR_LEFT))==0)
         return REPLACE_WITH_INT_CONSTANT(0L,expr);
     EXPR_W(expr,EXPR_RIGHT)=SIMPLIFY_NODE(EXPR_W(expr,EXPR_RIGHT),flags,mode);
     if (EXPR_W(expr,EXPR_RIGHT) && EXPR_W(EXPR_W(expr,EXPR_RIGHT),EXPR_OP)==0) {
@@ -1333,6 +1345,8 @@ static unsigned int near pascal SIMPLIFY_LOGICAL_AND(unsigned int expr,unsigned 
         case 1:
             expr=REPLACE_WITH_INT_CONSTANT(1L,expr);
             break;
+        default:
+            break;
         }
         break;
     case 2:
@@ -1344,6 +1358,8 @@ static unsigned int near pascal SIMPLIFY_LOGICAL_AND(unsigned int expr,unsigned 
                 EXPR_W(expr,EXPR_RIGHT)=REPLACE_WITH_INT_CONSTANT(0L,EXPR_W(expr,EXPR_RIGHT));
             }
         }
+        break;
+    default:
         break;
     }
     return expr;
@@ -1365,8 +1381,7 @@ static unsigned int near pascal SIMPLIFY_LOGICAL_OR(unsigned int expr,unsigned i
         FREE_EXPR_TREE(EXPR_W(expr,EXPR_RIGHT));
         FREE_EXPR_NODE(expr);
         return result;
-    }
-    if (CONSTANT_TRUTH_VALUE(EXPR_W(expr,EXPR_LEFT))==1)
+    } else if (CONSTANT_TRUTH_VALUE(EXPR_W(expr,EXPR_LEFT))==1)
         return REPLACE_WITH_INT_CONSTANT(1L,expr);
     EXPR_W(expr,EXPR_RIGHT)=SIMPLIFY_NODE(EXPR_W(expr,EXPR_RIGHT),flags,mode);
     if (EXPR_W(expr,EXPR_RIGHT) && EXPR_W(EXPR_W(expr,EXPR_RIGHT),EXPR_OP)==0) {
@@ -1383,6 +1398,8 @@ static unsigned int near pascal SIMPLIFY_LOGICAL_OR(unsigned int expr,unsigned i
             break;
         case 1:
             expr=REPLACE_WITH_INT_CONSTANT(1L,expr);
+            break;
+        default:
             break;
         }
         break;
@@ -1401,6 +1418,8 @@ static unsigned int near pascal SIMPLIFY_LOGICAL_OR(unsigned int expr,unsigned i
         case 2:
             break;
         }
+        break;
+    default:
         break;
     }
     return expr;
@@ -1454,8 +1473,8 @@ next:
             left_stack=expr;
             expr=child;
             goto next;
-        }
-        EXPR_W(expr,EXPR_LEFT)=SIMPLIFY_NODE(child,0,0);
+        } else
+            EXPR_W(expr,EXPR_LEFT)=SIMPLIFY_NODE(child,0,0);
     }
     if (!right_done) {
         child=EXPR_W(expr,EXPR_RIGHT);
@@ -1465,9 +1484,10 @@ next:
             expr=child;
             EXPR_B(expr,EXPR_NODE_FLAGS)|=0x80;
             goto next_right;
+        } else {
+            EXPR_W(expr,EXPR_RIGHT)=SIMPLIFY_NODE(child,(left_stack && mode) ? 4 : 0,
+                left_stack ? 0 : mode);
         }
-        EXPR_W(expr,EXPR_RIGHT)=SIMPLIFY_NODE(child,(left_stack && mode) ? 4 : 0,
-            left_stack ? 0 : mode);
     }
     marked=EXPR_B(expr,EXPR_NODE_FLAGS)&0x80;
     EXPR_B(expr,EXPR_NODE_FLAGS)&=0x7F;
@@ -1487,8 +1507,7 @@ next:
         expr=parent;
         right_done=1;
         goto next;
-    }
-    if (left_stack) {
+    } else if (left_stack) {
         unsigned int parent=left_stack;
         left_stack=EXPR_W(parent,EXPR_LEFT);
         EXPR_W(parent,EXPR_LEFT)=expr;
@@ -1555,6 +1574,8 @@ static unsigned int near pascal SIMPLIFY_BINARY(unsigned int expr,unsigned int f
         case EOP_DOT:
             expr=SIMPLIFY_MEMBER(expr,mode);
             break;
+        case 2:
+            break;
         case EOP_MUL:
             expr=SIMPLIFY_MULTIPLY(expr,mode);
             break;
@@ -1608,6 +1629,8 @@ static unsigned int near pascal SIMPLIFY_BINARY(unsigned int expr,unsigned int f
             break;
         case EOP_ASSIGN:
             expr=SIMPLIFY_ASSIGN(expr);
+            break;
+        default:
             break;
         }
     }

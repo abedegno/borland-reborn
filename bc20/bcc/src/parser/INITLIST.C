@@ -275,8 +275,7 @@ static unsigned int far pascal BITFIELD_UNIT_SIZE(unsigned int type,register uns
         member=MEMBER_W(member,MEMB_NEXT);
     if(MEMBER_W(member,MEMB_VALUE)!=offset) return MEMBER_W(member,MEMB_VALUE)-offset;
     space=(unsigned int)TYPE_SIZE(type)-offset;
-    if(space>INT_TYPE_SIZE) return INT_TYPE_SIZE;
-    return space;
+    return space>INT_TYPE_SIZE ? INT_TYPE_SIZE : space;
 }
 /* 0956: aggregate members and packed bitfields; all original sentinel
    accesses and the WORD packing/shift domain are retained for Borland16. */

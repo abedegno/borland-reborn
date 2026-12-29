@@ -7,6 +7,7 @@
 #include "MEMBPTR.H"
 #include "MSG.H"
 #include "POOL.H"
+#include "IDE.H"
 #define E(n,o) AT_W(EXPR_POOL_SEG,(unsigned int)(n)+(o))
 #define EB(n,o) AT_B(EXPR_POOL_SEG,(unsigned int)(n)+(o))
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
@@ -55,10 +56,11 @@ unsigned int far pascal MAKE_MEMBER_POINTER(unsigned int expression,unsigned cha
         return expression;
     child=E(expression,10);
     symbol=E(child,10);
-    if(CPP_MODE)
+    if(COMPILING && CPP_MODE)
         QUEUE_DEFERRED_SYMBOL(symbol);
     if(fresh || !T(E(child,8),3))
         return expression;
+    NOT_IN_DEBUGGER(MSG_NO_TEMPORARIES)
     if(!SYMBOL_ACCESSIBLE(symbol,CURRENT_CLASS_TYPE))
         return REPORT_EXPR_ERROR(0xB6,FORMAT_SYMBOL(symbol),0L,expression);
     if(!E(child,14))

@@ -67,8 +67,10 @@ static void near pascal EMIT_FRAME_SETUP(void)
             EMIT_INSN_REG_REG(0x9C,13,0);
         }
         if (OPTION_STACK_CHECK) {
-            name=DECLARE_NAMED_GLOBAL_HOOK(OPTION_MEMORY_MODEL==1 || OPTION_MEMORY_MODEL==3 ?
-                          (char near *)(STR_N_CHKSTK) : (char near *)(STR_F_CHKSTK),1);
+            if (OPTION_MEMORY_MODEL==1 || OPTION_MEMORY_MODEL==3)
+                name=DECLARE_NAMED_GLOBAL_HOOK(STR_N_CHKSTK,1);
+            else
+                name=DECLARE_NAMED_GLOBAL_HOOK(STR_F_CHKSTK,1);
             EMIT_INSN_REG_IMM(0x9C,0,FRAME_LOCALS_SIZE);
             if (ASM_OUTPUT_FLAGS&8) {
                 label=NEW_VARIABLE_NODE(0x77,name,0,16);
@@ -185,24 +187,27 @@ extern void far pascal EMIT_SAVED_REG_POPS(unsigned int);
    RETF or RET, with the parameter size for conventions 2 and 3. */
 static void near pascal EMIT_WINDOWS_EPILOGUE(void)
 {
+    register unsigned int item,item2;
     if (CODEGEN_FUNCTION_FLAGS&0x10) {
-        _SI=1;
+        item=1;
         switch (GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)) {
+        default:
+            break;
         case 19: case 20:
-            _DI=SIZE_OF_TYPE_CHECKED_HOOK(CODEGEN_RETURN_TYPE);
-            if (_DI<=4 && _DI>2) _SI|=4;
-            else if (CODEGEN_FUNCTION_FLAGS&1) _SI|=4;
+            item2=SIZE_OF_TYPE_CHECKED_HOOK(CODEGEN_RETURN_TYPE);
+            if (item2<=4 && item2>2) item|=4;
+            else if (CODEGEN_FUNCTION_FLAGS&1) item|=4;
             break;
         case 7: case 8: case 15: case 16:
-            _SI|=4;
+            item|=4;
             break;
         case 9: case 10: case 11: case 12:
-            _SI=0;
+            item=0;
             break;
         }
-        if (_SI) {
+        if (item) {
             EMIT_INSN_STACK_REG(0x9C,FRAME_HEADER_SIZE-2,0);
-            if (_SI&4) EMIT_INSN_STACK_REG(0x9C,FRAME_HEADER_SIZE-4,2);
+            if (item&4) EMIT_INSN_STACK_REG(0x9C,FRAME_HEADER_SIZE-4,2);
         }
         if (FRAME_LOCALS_SIZE) EMIT_INSN_REG_REG(0x9C,11,10);
         EMIT_INSN_REG(0x7F,12);
@@ -215,16 +220,16 @@ static void near pascal EMIT_WINDOWS_EPILOGUE(void)
         EMIT_INSN_REG(0x7F,2);
         EMIT_INSN_REG(0x7F,6);
         EMIT_INSN_REG(0x7F,0);
-        _DI=(CODEGEN_FUNCTION_FLAGS&1) ? 0xA1:0xA2;
+        item2=(CODEGEN_FUNCTION_FLAGS&1) ? 0xA1:0xA2;
         if ((CODEGEN_CALL_CONV==2 || CODEGEN_CALL_CONV==3) && CODEGEN_PARAMS_SIZE)
-            EMIT_INSN_REG_IMM(_DI,14,CODEGEN_PARAMS_SIZE);
+            EMIT_INSN_REG_IMM(item2,14,CODEGEN_PARAMS_SIZE);
         else {
-            EMIT_INSN_NO_OPERANDS(_DI);
+            EMIT_INSN_NO_OPERANDS(item2);
             /* Keep AX live so this call retains its separate branch tail. */
             _AX=_AX;
         }
     } else {
-        _SI=(CODEGEN_FUNCTION_FLAGS&1) ? 0xA1:0xA2;
+        item=(CODEGEN_FUNCTION_FLAGS&1) ? 0xA1:0xA2;
         if (CODEGEN_USED_REG_MASK&0x200) EMIT_INSN_REG(0x7F,9);
         if (CODEGEN_USED_REG_MASK&0x100) EMIT_INSN_REG(0x7F,8);
         if (EXTRA) {
@@ -236,8 +241,8 @@ static void near pascal EMIT_WINDOWS_EPILOGUE(void)
         EMIT_FRAME_TEARDOWN();
         if (CODEGEN_FUNCTION_FLAGS&1) EMIT_INSN_REG(0x5B,10);
         if ((CODEGEN_CALL_CONV==2 || CODEGEN_CALL_CONV==3) && CODEGEN_PARAMS_SIZE)
-            EMIT_INSN_REG_IMM(_SI,14,CODEGEN_PARAMS_SIZE);
-        else EMIT_INSN_NO_OPERANDS(_SI);
+            EMIT_INSN_REG_IMM(item,14,CODEGEN_PARAMS_SIZE);
+        else EMIT_INSN_NO_OPERANDS(item);
     }
 }
 #undef EXTRA
@@ -367,9 +372,13 @@ static void near pascal EMIT_FRAME_TEARDOWN(void)
             EMIT_INSN_REG(0x7F, 0x0A);
             _AX = _AX;
         }
-    } else if (CODEGEN_FUNCTION_FLAGS & 0x0100) {
-        EMIT_INSN_REG(0x7F, 0x0A);
+        return;
     }
+    if (CODEGEN_FUNCTION_FLAGS & 0x0100) {
+        EMIT_INSN_REG(0x7F, 0x0A);
+        return;
+    }
+    return;
 }
 
 /* ---- STAOV0D6 (listing ovr_1d90_a8f5:9966) ---- */
@@ -395,6 +404,7 @@ extern void (far pascal *EPILOGUE_DONE_HOOK)(void);
    the outer scope's debug records and calls EPILOGUE_DONE_HOOK. */
 void far pascal EMIT_EPILOGUE(unsigned int first,unsigned int second)
 {
+    register unsigned int item,item2;
     if (OPTION_SOURCE_DEBUG || OPTION_LINE_NUMBERS || COMPILER_MODE) LINE_NUMBER_HOOK(first,second);
     if (OPTION_WINDOWS_MODE && CODEGEN_CALL_CONV!=4) EMIT_WINDOWS_EPILOGUE();
     else if (CODEGEN_CALL_CONV==4) {
@@ -410,23 +420,25 @@ void far pascal EMIT_EPILOGUE(unsigned int first,unsigned int second)
         EMIT_INSN_REG(0x7F,0);
         EMIT_INSN_NO_OPERANDS(0xA3);
     } else if (CODEGEN_FUNCTION_FLAGS&0x10) {
-        _SI=1;
+        item=1;
         switch (GET_TYPE_KIND_HOOK(CODEGEN_RETURN_TYPE)) {
+        default:
+            break;
         case 19: case 20:
-            _DI=SIZE_OF_TYPE_CHECKED_HOOK(CODEGEN_RETURN_TYPE);
-            if (_DI<=4 && _DI>2) _SI|=4;
-            else if (CODEGEN_FUNCTION_FLAGS&1) _SI|=4;
+            item2=SIZE_OF_TYPE_CHECKED_HOOK(CODEGEN_RETURN_TYPE);
+            if (item2<=4 && item2>2) item|=4;
+            else if (CODEGEN_FUNCTION_FLAGS&1) item|=4;
             break;
         case 7: case 8: case 15: case 16:
-            _SI|=4;
+            item|=4;
             break;
         case 9: case 10: case 11: case 12:
-            _SI=0;
+            item=0;
             break;
         }
-        if (_SI) {
+        if (item) {
             EMIT_INSN_STACK_REG(0x9C,FRAME_HEADER_SIZE-2,0);
-            if (_SI&4) EMIT_INSN_STACK_REG(0x9C,FRAME_HEADER_SIZE-4,2);
+            if (item&4) EMIT_INSN_STACK_REG(0x9C,FRAME_HEADER_SIZE-4,2);
         }
         if (FRAME_LOCALS_SIZE) EMIT_INSN_REG_REG(0x9C,11,10);
         EMIT_INSN_REG(0x7F,12);
@@ -439,11 +451,11 @@ void far pascal EMIT_EPILOGUE(unsigned int first,unsigned int second)
         EMIT_INSN_REG(0x7F,2);
         EMIT_INSN_REG(0x7F,6);
         EMIT_INSN_REG(0x7F,0);
-        _DI=(CODEGEN_FUNCTION_FLAGS&1) ? 0xA1:0xA2;
+        item2=(CODEGEN_FUNCTION_FLAGS&1) ? 0xA1:0xA2;
         if ((CODEGEN_CALL_CONV==2 || CODEGEN_CALL_CONV==3) && CODEGEN_PARAMS_SIZE)
-            EMIT_INSN_REG_IMM(_DI,14,CODEGEN_PARAMS_SIZE);
+            EMIT_INSN_REG_IMM(item2,14,CODEGEN_PARAMS_SIZE);
         else {
-            EMIT_INSN_NO_OPERANDS(_DI);
+            EMIT_INSN_NO_OPERANDS(item2);
             /* Keep AX live so this call retains its separate branch tail. */
             _AX=_AX;
         }
@@ -456,10 +468,10 @@ void far pascal EMIT_EPILOGUE(unsigned int first,unsigned int second)
         if ((FRAME_LOCALS_SIZE || (CODEGEN_FUNCTION_FLAGS&0x100)) &&
             ((OPTION_OVERLAY_CODE==1 && (CODEGEN_FUNCTION_FLAGS&0x40)) ||
              (OPTION_OVERLAY_CODE==2 && (CODEGEN_FUNCTION_FLAGS&1)))) EMIT_INSN_REG(0x5B,10);
-        _SI=(CODEGEN_FUNCTION_FLAGS&1) ? 0xA1:0xA2;
+        item=(CODEGEN_FUNCTION_FLAGS&1) ? 0xA1:0xA2;
         if ((CODEGEN_CALL_CONV==2 || CODEGEN_CALL_CONV==3) && CODEGEN_PARAMS_SIZE)
-            EMIT_INSN_REG_IMM(_SI,14,CODEGEN_PARAMS_SIZE);
-        else EMIT_INSN_NO_OPERANDS(_SI);
+            EMIT_INSN_REG_IMM(item,14,CODEGEN_PARAMS_SIZE);
+        else EMIT_INSN_NO_OPERANDS(item);
     }
     if (FUNCTION_OUTER_SCOPE_BLOCK && OPTION_SOURCE_DEBUG) {
         SCOPE_EXIT_DEBUG_HOOK(OUTER_SCOPE_EXIT_VALUE);
@@ -496,47 +508,32 @@ unsigned int far pascal ASSIGN_LOCAL_OFFSETS(unsigned int node,unsigned int amou
     unsigned int child,maximum;
     register unsigned int cursor,needed;
     for(cursor=2;cursor<VARIABLE_TABLE_END;cursor+=0x1D) {
-        _ES=VARIABLE_TABLE_SEG;
-        if(ES_W(cursor,VAR_SCOPE_BLOCK)!=node) continue;
-        _ES=VARIABLE_TABLE_SEG;
-        if(ES_B(cursor,VAR_SYMBOL_KIND)!=5) continue;
-        _ES=VARIABLE_TABLE_SEG;
-        if(ES_W(cursor,VAR_USE_COUNT)==0) continue;
-        if(ES_B(cursor,VAR_FLAGS)&2) continue;
-        _ES=VARIABLE_TABLE_SEG;
-        if(ES_B(cursor,VAR_TYPE_KIND)==0x11) {
-            _AX=TYPE_HOOK(ES_W(cursor,VAR_SYMBOL));
-            _ES=VARIABLE_TABLE_SEG;
-            ES_W(cursor,VAR_TYPE)=_AX;
+        if(VAR_W(cursor,VAR_SCOPE_BLOCK)!=node) continue;
+        if(VAR_B(cursor,VAR_SYMBOL_KIND)!=5) continue;
+        if (VAR_W(cursor,VAR_USE_COUNT)==0 || VAR_B(cursor,VAR_FLAGS)&2)
+            continue;
+        if(VAR_B(cursor,VAR_TYPE_KIND)==0x11) {
+            VAR_W(cursor,VAR_TYPE)=TYPE_HOOK(VAR_W(cursor,VAR_SYMBOL));
         }
-        _ES=VARIABLE_TABLE_SEG;
-        if(ES_W(cursor,VAR_TYPE) && ES_B(cursor,VAR_TYPE_KIND)>0x10)
-            needed=SIZE_OF_TYPE_CHECKED_HOOK(ES_W(cursor,VAR_TYPE));
+        if(VAR_W(cursor,VAR_TYPE) && VAR_B(cursor,VAR_TYPE_KIND)>0x10)
+            needed=SIZE_OF_TYPE_CHECKED_HOOK(VAR_W(cursor,VAR_TYPE));
         else {
-            _ES=VARIABLE_TABLE_SEG;
-            needed=KIND_SIZE_TABLE[ES_B(cursor,VAR_TYPE_KIND)*4];
+            needed=KIND_SIZE_TABLE[VAR_B(cursor,VAR_TYPE_KIND)*4];
         }
         if(needed>10) {
             if(mode==0) continue;
         } else if(mode!=0) continue;
-        _ES=VARIABLE_TABLE_SEG;
-        ES_W(cursor,VAR_FRAME_OFFSET)=amount-needed;
-        if(ES_B(cursor,VAR_TYPE_KIND)>2) ES_W(cursor,VAR_FRAME_OFFSET)&=~1;
-        _ES=VARIABLE_TABLE_SEG;
-        if(ES_W(cursor,VAR_SYMBOL)) SET_SYMBOL_OFFSET_HOOK(ES_W(cursor,VAR_SYMBOL),ES_W(cursor,VAR_FRAME_OFFSET));
-        _ES=VARIABLE_TABLE_SEG;
-        amount=ES_W(cursor,VAR_FRAME_OFFSET);
+        VAR_W(cursor,VAR_FRAME_OFFSET)=amount-needed;
+        if(VAR_B(cursor,VAR_TYPE_KIND)>2) VAR_W(cursor,VAR_FRAME_OFFSET)&=~1;
+        if(VAR_W(cursor,VAR_SYMBOL)) SET_SYMBOL_OFFSET_HOOK(VAR_W(cursor,VAR_SYMBOL),VAR_W(cursor,VAR_FRAME_OFFSET));
+        amount=VAR_W(cursor,VAR_FRAME_OFFSET);
     }
     maximum=-amount;
-    _BX=node;
-    _ES=FLOW_BLOCK_POOL_SEG;
-    child=ES_W(_BX,CNODE_SCOPE_CHILD);
+    child=CNODE_W(node,CNODE_SCOPE_CHILD);
     while(child) {
         needed=ASSIGN_LOCAL_OFFSETS(child,amount,mode);
         if(needed>maximum) maximum=needed;
-        _BX=child;
-        _ES=FLOW_BLOCK_POOL_SEG;
-        child=ES_W(_BX,CNODE_SCOPE_SIBLING);
+        child=CNODE_W(child,CNODE_SCOPE_SIBLING);
     }
     FRAME_LOCALS_SIZE=(maximum+1)&0xFFFE;
     return maximum;
@@ -553,32 +550,22 @@ extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
    function without prototype (no CODEGEN_PARAM_LIST) arrives as a double (8 bytes). */
 void far pascal COMPUTE_PARAMS_SIZE(void)
 {
-    _DI = 0;
-    _SI = 2;
-    while (_SI < VARIABLE_TABLE_END) {
-        _ES = VARIABLE_TABLE_SEG;
-        if (*((unsigned char far *)MK_FP(_ES, _SI + VAR_SYMBOL_KIND)) == 6) {
-            _ES = VARIABLE_TABLE_SEG;
-            if (*((unsigned char far *)MK_FP(_ES, _SI + VAR_TYPE_KIND)) == 9 &&
-                CODEGEN_PARAM_LIST == 0) {
-                _DI += 8;
-            } else {
-                _ES = VARIABLE_TABLE_SEG;
-                if (*((unsigned char far *)MK_FP(_ES, _SI + VAR_TYPE_KIND)) <= 8)
-                    _AX = SIZE_OF_TYPE_CHECKED_HOOK(MODE_HOOK(
-                        *((unsigned char far *)MK_FP(_ES, _SI + VAR_TYPE_KIND))));
-                else {
-                    _ES = VARIABLE_TABLE_SEG;
-                    _AX = SIZE_OF_TYPE_CHECKED_HOOK(*((unsigned int far *)MK_FP(_ES, _SI + VAR_TYPE)));
-                }
-                _DI += _AX;
-                if (_DI & 1)
-                    _DI++;
-            }
+    register unsigned int variable,index;
+    index = 0;
+    for (variable = 2; variable < VARIABLE_TABLE_END; variable += 29) {
+        if (VAR_B(variable, VAR_SYMBOL_KIND) != 6) continue;
+        if (VAR_B(variable, VAR_TYPE_KIND) == 9 && CODEGEN_PARAM_LIST == 0)
+            index += 8;
+        else {
+            if (VAR_B(variable, VAR_TYPE_KIND) <= 8)
+                index += SIZE_OF_TYPE_CHECKED_HOOK(MODE_HOOK(VAR_B(variable, VAR_TYPE_KIND)));
+            else
+                index += SIZE_OF_TYPE_CHECKED_HOOK(VAR_W(variable, VAR_TYPE));
+            if (index & 1)
+                index++;
         }
-        _SI += 0x1D;
     }
-    CODEGEN_PARAMS_SIZE = _DI;
+    CODEGEN_PARAMS_SIZE = index;
 }
 
 /* ---- ASSIGN_PARAM_OFFSETS (listing ovr_1d90_a8f5:9E5F) ---- */
@@ -592,9 +579,8 @@ extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
    up in declaration order, or for convention 2 starting at the far end and going down. */
 void far pascal ASSIGN_PARAM_OFFSETS(void)
 {
-    unsigned int type,position,base;
     register unsigned int item;
-    register unsigned int size;
+    unsigned int type,size,position,base;
     if (CODEGEN_CALL_CONV==4) base=0;
     else {
         if (CODEGEN_FUNCTION_FLAGS&1) base=4;
@@ -641,62 +627,49 @@ extern void far pascal EMIT_INSN_REG_NODE(unsigned int,unsigned char,unsigned in
    cleared meanwhile so the operand is the memory slot, and set again afterwards. */
 static void near pascal EMIT_REGISTER_PARAM_MOVES(void)
 {
+    register unsigned int variable,item;
     unsigned int first,index;
     unsigned char selected;
-    for (_SI=2;_SI<VARIABLE_TABLE_END;_SI+=29) {
-        _ES=VARIABLE_TABLE_SEG;
-        if (ES_B(_SI,VAR_SYMBOL_KIND)!=6) continue;
-        _ES=VARIABLE_TABLE_SEG;
-        if (ES_B(_SI,VAR_FLAGS)&2) continue;
-        _ES=VARIABLE_TABLE_SEG;
-        if (ES_B(_SI,VAR_TYPE_KIND)!=9 || CODEGEN_PARAM_LIST!=0) continue;
-        first=NEW_VARIABLE_NODE(19,ES_W(_SI,VAR_SYMBOL),0,0);
-        _BX=first;
-        _BX<<=2;
-        _ES=CODE_OP_POOL_SEG;
-        ES_B(_BX,COP_REGISTER)=0xFF;
-        _DI=NEW_VARIABLE_NODE(18,*((unsigned int far *)MK_FP(VARIABLE_TABLE_SEG,_SI)),0,0);
-        _BX=_DI;
-        _BX<<=2;
-        _ES=CODE_OP_POOL_SEG;
-        ES_B(_BX,COP_REGISTER)=0xFF;
-        EMIT_INSN_NODE(0x66,first);
-        EMIT_INSN_NODE(0x6A,_DI);
-        EMIT_INSN_NO_OPERANDS(0x57);
+    for (variable=2;variable<VARIABLE_TABLE_END;variable+=29) {
+        if (VAR_B(variable,VAR_SYMBOL_KIND)!=6) continue;
+        if (VAR_B(variable,VAR_FLAGS)&2) continue;
+        if (VAR_B(variable,VAR_TYPE_KIND)==9 && CODEGEN_PARAM_LIST==0) {
+            first=NEW_VARIABLE_NODE(19,VAR_W(variable,VAR_SYMBOL),0,0);
+            _BX=first;
+            _BX<<=2;
+            COP_B(_BX,COP_REGISTER)=0xFF;
+            item=NEW_VARIABLE_NODE(18,*((unsigned int far *)MK_FP(VARIABLE_TABLE_SEG,variable)),0,0);
+            _BX=item;
+            _BX<<=2;
+            COP_B(_BX,COP_REGISTER)=0xFF;
+            EMIT_INSN_NODE(0x66,first);
+            EMIT_INSN_NODE(0x6A,item);
+            EMIT_INSN_NO_OPERANDS(0x57);
+        }
     }
-    for (_SI=2;_SI<VARIABLE_TABLE_END;_SI+=29) {
-        _ES=VARIABLE_TABLE_SEG;
-        if (ES_B(_SI,VAR_SYMBOL_KIND)!=6) continue;
-        _ES=VARIABLE_TABLE_SEG;
-        if ((ES_B(_SI,VAR_FLAGS)&2)==0) continue;
-        _ES=VARIABLE_TABLE_SEG;
-        selected=ES_B(_SI,VAR_REGISTER);
-        ES_B(_SI,VAR_FLAGS)&=~2;
-        if (EXPR_FLAGS[ES_B(_SI,VAR_TYPE_KIND)]&2) {
-            EMIT_INSN_LOCAL(ES_B(_SI,VAR_TYPE_KIND)+0x5C,_SI);
+    for (variable=2;variable<VARIABLE_TABLE_END;variable+=29) {
+        if (VAR_B(variable,VAR_SYMBOL_KIND)!=6) continue;
+        if ((VAR_B(variable,VAR_FLAGS)&2)==0) continue;
+        selected=VAR_B(variable,VAR_REGISTER);
+        VAR_B(variable,VAR_FLAGS)&=~2;
+        if (EXPR_FLAGS[VAR_B(variable,VAR_TYPE_KIND)]&2) {
+            EMIT_INSN_LOCAL(VAR_B(variable,VAR_TYPE_KIND)+0x5C,variable);
             EMIT_INSN_REG(0x6A,selected+0xF1);
         } else {
-            _ES=VARIABLE_TABLE_SEG;
-            if (ES_B(_SI,VAR_TYPE_KIND)>2) {
-                _DI=NEW_VARIABLE_NODE(16,ES_W(_SI,VAR_SYMBOL),0,0);
-                _AX<<=2;
-                index=_AX;
-                _ES=CODE_OPERAND_POOL_SEG;
-                _BX=index;
-                ES_W(_BX,OPND_VARIABLE)=_SI;
-                _ES=CODE_OP_POOL_SEG;
-                ES_B(_BX,COP_REGISTER)=0xFF;
-                EMIT_INSN_REG_NODE(0x9C,selected,_DI);
+            if (VAR_B(variable,VAR_TYPE_KIND)>2) {
+                item=NEW_VARIABLE_NODE(16,VAR_W(variable,VAR_SYMBOL),0,0);
+                index=item<<2;
+                OPND_W(index,OPND_VARIABLE)=variable;
+                COP_B(index,COP_REGISTER)=0xFF;
+                EMIT_INSN_REG_NODE(0x9C,selected,item);
             } else {
-                _DI=NEW_VARIABLE_NODE(15,*((unsigned int far *)MK_FP(VARIABLE_TABLE_SEG,_SI)),0,0);
-                _BX=_DI;
+                item=NEW_VARIABLE_NODE(15,*((unsigned int far *)MK_FP(VARIABLE_TABLE_SEG,variable)),0,0);
+                _BX=item;
                 _BX<<=2;
-                _ES=CODE_OP_POOL_SEG;
-                ES_B(_BX,COP_REGISTER)=0xFF;
-                EMIT_INSN_REG_NODE(0x9B,selected,_DI);
+                COP_B(_BX,COP_REGISTER)=0xFF;
+                EMIT_INSN_REG_NODE(0x9B,selected,item);
             }
         }
-        _ES=VARIABLE_TABLE_SEG;
-        ES_B(_SI,VAR_FLAGS)|=2;
+        VAR_B(variable,VAR_FLAGS)|=2;
     }
 }

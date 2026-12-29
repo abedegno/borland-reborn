@@ -60,7 +60,7 @@ extern void far pascal OBJ_PUT_WORD(unsigned int);
    element size) or 62h near (size), lengths as one byte, 81h + word or 88h + dword. */
 void far pascal EMIT_OBJ_SYMBOLS(unsigned int offset)
 {
-    unsigned int handle;
+    register unsigned int handle;
     unsigned long extent;
     unsigned int head,count,value,previous,format,type;
     register unsigned int record,item;
@@ -129,8 +129,7 @@ void far pascal EMIT_OBJ_SYMBOLS(unsigned int offset)
             OBJ_RESET_RECORD();
             value=CSYM_W(record,CSYM_SEGMENT);
             if(!value) {
-                value=DATA_SEGMENT_ID;
-                CSYM_W(record,CSYM_SEGMENT)=value;
+                CSYM_W(record,CSYM_SEGMENT)=value=DATA_SEGMENT_ID;
                 CSYM_W(record,CSYM_OFFSET)+=offset;
             }
             handle=FIND_SEGMENT(value);
@@ -147,8 +146,10 @@ void far pascal EMIT_OBJ_SYMBOLS(unsigned int offset)
                 OBJ_RESET_RECORD();
                 OBJ_PUT_WORD(0xE100);
                 OBJ_PUT_INDEX(TYPE_W(type,TYPE_C_DEBUG_INDEX));
-                OBJ_PUT_BYTE((TYPE_B(type,TYPE_KIND)==18 && (CSYM_W(record,CSYM_FLAGS)&0x20))?
-                    (TYPE_B(type,TYPE_C_CALL_CONV)==4?0x98:0x18):0);
+                if(TYPE_B(type,TYPE_KIND)==18 && (CSYM_W(record,CSYM_FLAGS)&0x20))
+                    OBJ_PUT_BYTE(TYPE_B(type,TYPE_C_CALL_CONV)==4?0x98:0x18);
+                else
+                    OBJ_PUT_BYTE(0);
                 OBJ_WRITE_RECORD(0x88);
             }
             if(TYPE_B(TYPE(record),TYPE_KIND)==18 && (TYPE_B(TYPE(record),TYPE_C_FUNC_FLAGS)&0x80)) {
@@ -163,18 +164,22 @@ void far pascal EMIT_OBJ_SYMBOLS(unsigned int offset)
         } else if(KIND(record)==3) {
             if(!CSYM_W(record,CSYM_SEGMENT)) {CSYM_W(record,CSYM_SEGMENT)=DATA_SEGMENT_ID;CSYM_W(record,CSYM_OFFSET)+=offset;}
             if(OPTION_OVERLAY_CODE|OPTION_WINDOWS_MODE) {
-                if(TYPE_B(TYPE(record),TYPE_KIND)==18 && (TYPE_B(TYPE(record),TYPE_C_FUNC_FLAGS)&1) && (CSYM_W(record,CSYM_FLAGS)&0x100)) {
-                    OBJ_RESET_RECORD();
-                    value=CSYM_W(record,CSYM_SEGMENT);
-                    handle=FIND_SEGMENT(value);
-                    if(SEGDEF_W(handle,SEGDEF_GROUP)) count=SEGDEF_W(SEGDEF_W(handle,SEGDEF_GROUP),SEGDEF_GROUP); else count=0;
-                    OBJ_PUT_BYTE((unsigned char)count);
-                    OBJ_PUT_BYTE((unsigned char)value);
-                    WRITE_LINKER_NAME(record);
-                    OBJ_PUT_WORD(CSYM_W(record,CSYM_OFFSET));
-                    OBJ_PUT_BYTE(0);
-                    OBJ_WRITE_RECORD(0xB6);
-                }
+                if(TYPE_B(TYPE(record),TYPE_KIND)!=18)
+                    continue;
+                if((TYPE_B(TYPE(record),TYPE_C_FUNC_FLAGS)&1)==0)
+                    continue;
+                if((CSYM_W(record,CSYM_FLAGS)&0x100)==0)
+                    continue;
+                OBJ_RESET_RECORD();
+                value=CSYM_W(record,CSYM_SEGMENT);
+                handle=FIND_SEGMENT(value);
+                if(SEGDEF_W(handle,SEGDEF_GROUP)) count=SEGDEF_W(SEGDEF_W(handle,SEGDEF_GROUP),SEGDEF_GROUP); else count=0;
+                OBJ_PUT_BYTE((unsigned char)count);
+                OBJ_PUT_BYTE((unsigned char)value);
+                WRITE_LINKER_NAME(record);
+                OBJ_PUT_WORD(CSYM_W(record,CSYM_OFFSET));
+                OBJ_PUT_BYTE(0);
+                OBJ_WRITE_RECORD(0xB6);
             }
         }
     }
@@ -186,29 +191,29 @@ void far pascal EMIT_OBJ_SYMBOLS(unsigned int offset)
         OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xE600);
         count=1;
         for(record=head;record;record=CSYM_W(record,CSYM_NEXT)) {
-            if(KIND(record)==3) {
-                if(!(count&63)) {OBJ_WRITE_RECORD(0x88);OBJ_RESET_RECORD();OBJ_PUT_WORD(0xE600);count=1;}
-                EMIT_DEBUG_SYMBOL_ENTRY(record);
-                ++count;
-            }
+            if(KIND(record)!=3)
+                continue;
+            if(!(count&63)) {OBJ_WRITE_RECORD(0x88);OBJ_RESET_RECORD();OBJ_PUT_WORD(0xE600);count=1;}
+            EMIT_DEBUG_SYMBOL_ENTRY(record);
+            ++count;
         }
         for(record=head;record;record=CSYM_W(record,CSYM_NEXT)) {
-            if(KIND(record)==8 && TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX)) {
-                if(!(count&63)) {OBJ_WRITE_RECORD(0x88);OBJ_RESET_RECORD();OBJ_PUT_WORD(0xE600);count=1;}
-                ++count;
-                WRITE_DEBUG_NAME(CSYM_W(record,CSYM_NAME));
-                OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
-                OBJ_PUT_BYTE(6);
-            }
+            if(KIND(record)!=8 || !TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX))
+                continue;
+            if(!(count&63)) {OBJ_WRITE_RECORD(0x88);OBJ_RESET_RECORD();OBJ_PUT_WORD(0xE600);count=1;}
+            ++count;
+            WRITE_DEBUG_NAME(CSYM_W(record,CSYM_NAME));
+            OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
+            OBJ_PUT_BYTE(6);
         }
         for(record=head;record;record=CSYM_W(record,CSYM_NEXT)) {
-            if(KIND(record)==11 && TYPE(record) && TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX) && CSYM_W(record,CSYM_NAME)) {
-                if(!(count&63)) {OBJ_WRITE_RECORD(0x88);OBJ_RESET_RECORD();OBJ_PUT_WORD(0xE600);count=1;}
-                WRITE_DEBUG_NAME(CSYM_W(record,CSYM_NAME));
-                OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
-                OBJ_PUT_BYTE(7);
-                ++count;
-            }
+            if(KIND(record)!=11 || !TYPE(record) || !TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX) || !CSYM_W(record,CSYM_NAME))
+                continue;
+            if(!(count&63)) {OBJ_WRITE_RECORD(0x88);OBJ_RESET_RECORD();OBJ_PUT_WORD(0xE600);count=1;}
+            WRITE_DEBUG_NAME(CSYM_W(record,CSYM_NAME));
+            OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
+            OBJ_PUT_BYTE(7);
+            ++count;
         }
         if(count>1) OBJ_WRITE_RECORD(0x88);
     }
@@ -290,7 +295,10 @@ static void near pascal EMIT_TYPE_DEBUG_INFO(register unsigned int node)
         OBJ_PUT_INDEX(TYPE_W(TYPE_W(node,TYPE_TARGET),TYPE_C_DEBUG_INDEX));
         break;
     case 13:
-        OBJ_PUT_BYTE(TYPE_W(node,TYPE_TAG_BODY) ? 0x30 : 0x15);
+        if(TYPE_W(node,TYPE_TAG_BODY))
+            OBJ_PUT_BYTE(0x30);
+        else
+            OBJ_PUT_BYTE(0x15);
         OBJ_PUT_INDEX(TYPE_W(TYPE_W(node,TYPE_C_TARGET),TYPE_C_DEBUG_INDEX));
         if(TYPE_W(node,TYPE_TAG_BODY)) {
             STRING_COPY(BCC_DEBUG_NAME,MK_FP(POOL_HASH,TYPE_W(node,TYPE_TAG_BODY)));
@@ -405,6 +413,8 @@ static void near pascal EMIT_STRUCT_DEBUG_INFO(unsigned int node,unsigned int ki
             OBJ_PUT_BYTE(MEMBER_W(item,MEMB_NEXT) ? 0 : 0x80);
             position+=SIZE_OF_TYPE_CHECKED_HOOK(MEMBER_W(item,MEMB_C_TYPE));
             bits=0;
+            WRITE_DEBUG_NAME(MEMBER_W(item,MEMB_NAME));
+            OBJ_PUT_INDEX(TYPE_W(MEMBER_W(item,MEMB_C_TYPE),TYPE_C_DEBUG_INDEX));
         } else {
             delta=(signed char)MEMBER_B(item,MEMB_C_BIT_WIDTH);
             OBJ_PUT_BYTE((unsigned char)delta+(MEMBER_W(item,MEMB_NEXT) ? 0 : 0x80));
@@ -414,9 +424,9 @@ static void near pascal EMIT_STRUCT_DEBUG_INFO(unsigned int node,unsigned int ki
             } else {
                 while(bits>=8) {position++;bits-=8;}
             }
+            WRITE_DEBUG_NAME(MEMBER_W(item,MEMB_NAME));
+            OBJ_PUT_INDEX(TYPE_W(MEMBER_W(item,MEMB_C_TYPE),TYPE_C_DEBUG_INDEX));
         }
-        WRITE_DEBUG_NAME(MEMBER_W(item,MEMB_NAME));
-        OBJ_PUT_INDEX(TYPE_W(MEMBER_W(item,MEMB_C_TYPE),TYPE_C_DEBUG_INDEX));
         item=MEMBER_W(item,MEMB_NEXT);
     }
     OBJ_WRITE_RECORD(0x88);
@@ -517,17 +527,17 @@ void far pascal EMIT_SCOPE_DEBUG_INFO(int list)
     int count;
     if(list==-2) {
         _AX=(int)(signed char)COMPILER_MODE;
-        if(_AX) return;
-        EMIT_DEBUG_SYMBOLS_END();
-        _AX=_AX;
+        if(!_AX) {
+            EMIT_DEBUG_SYMBOLS_END();
+            _AX=_AX;
+        }
         return;
     }
     for(record=SCOPE_W(list,SCOPE_C_SYMBOLS);record;record=CSYM_W(record,CSYM_NEXT)) {
         if(CSYM_B(record,CSYM_CLASS)==5 && !(CSYM_W(record,CSYM_FLAGS)&0x1000) && !(CSYM_W(record,CSYM_FLAGS)&0xc0)) continue;
-        if(CSYM_B(record,CSYM_CLASS)!=2 && CSYM_B(record,CSYM_CLASS)!=3 && CSYM_B(record,CSYM_CLASS)!=9 && CSYM_W(record,CSYM_NAME)) {
-            _ES=CSYM_POOL_SEG;
-            if(ES_W(record,CSYM_TYPE)) EMIT_TYPE_DEBUG_INFO(ES_W(record,CSYM_TYPE));
-        }
+        if(CSYM_B(record,CSYM_CLASS)==2 || CSYM_B(record,CSYM_CLASS)==3 || CSYM_B(record,CSYM_CLASS)==9 || !CSYM_W(record,CSYM_NAME))
+            continue;
+        if(CSYM_W(record,CSYM_TYPE)) EMIT_TYPE_DEBUG_INFO(CSYM_W(record,CSYM_TYPE));
     }
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(0xe600);
@@ -573,12 +583,11 @@ void far pascal EMIT_SCOPE_DEBUG_INFO(int list)
             }
             break;
         case 8: OBJ_PUT_BYTE(6); break;
-        case 11: OBJ_PUT_BYTE(7); break;
+        case 11: OBJ_PUT_BYTE(7); 
         }
     }
     if(count>1) OBJ_WRITE_RECORD(0x88);
-    _AX=(int)(signed char)COMPILER_MODE;
-    if(!_AX) EMIT_DEBUG_SYMBOLS_END();
+    if(!((int)(signed char)COMPILER_MODE)) EMIT_DEBUG_SYMBOLS_END();
 }
 
 /* ---- STOVR133 (listing ovr_1d2b_9c35:D2C4) ---- */
@@ -598,11 +607,12 @@ void far pascal EMIT_LOCALS_DEBUG_INFO(void)
     register unsigned int item;
     register int count;
     for(item=2;item<VARIABLE_TABLE_END;item+=29) {
-        if(VAR_B(item,VAR_SYMBOL_KIND)==6) {
-            _ES=VARIABLE_TABLE_SEG;
-            if(CSYM_W(ES_W(item,VAR_SYMBOL),CSYM_NAME))
-                EMIT_TYPE_DEBUG_INFO(VAR_W(item,VAR_TYPE));
-        }
+        if(VAR_B(item,VAR_SYMBOL_KIND)!=6)
+            continue;
+        _ES=VARIABLE_TABLE_SEG;
+        if(!CSYM_W(ES_W(item,VAR_SYMBOL),CSYM_NAME))
+            continue;
+        EMIT_TYPE_DEBUG_INFO(VAR_W(item,VAR_TYPE));
     }
     OBJ_RESET_RECORD();
     OBJ_PUT_WORD(0xE600);
@@ -675,46 +685,48 @@ void far pascal EMIT_GLOBALS_DEBUG_INFO(void)
             OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xec00);
             WRITE_LINKER_NAME(record);
             OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
-            OBJ_PUT_BYTE((TYPE_B(TYPE(record),TYPE_KIND)==18 && (CSYM_W(record,CSYM_FLAGS)&0x20)) ?
-                (TYPE_B(TYPE(record),TYPE_C_CALL_CONV)==4 ? 0x98 : 0x18) : 0);
+            if(TYPE_B(TYPE(record),TYPE_KIND)==18 && (CSYM_W(record,CSYM_FLAGS)&0x20))
+                OBJ_PUT_BYTE(TYPE_B(TYPE(record),TYPE_C_CALL_CONV)==4 ? 0x98 : 0x18);
+            else
+                OBJ_PUT_BYTE(0);
             OBJ_WRITE_RECORD(0x88);
         } else if(KIND(record)==3) EMIT_TYPE_DEBUG_INFO(TYPE(record));
     }
     OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xe600);
     count=1;
     for(record=head;record;record=CSYM_W(record,CSYM_NEXT)) {
-        if(KIND(record)==3) {
-            if(!(count&0x3f)) {
-                OBJ_WRITE_RECORD(0x88); OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xe600);
-                count=1;
-            }
-            EMIT_DEBUG_SYMBOL_ENTRY(record);
-            ++count;
+        if(KIND(record)!=3)
+            continue;
+        if(!(count&0x3f)) {
+            OBJ_WRITE_RECORD(0x88); OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xe600);
+            count=1;
         }
+        EMIT_DEBUG_SYMBOL_ENTRY(record);
+        ++count;
     }
     for(record=head;record;record=CSYM_W(record,CSYM_NEXT)) {
-        if(KIND(record)==8 && TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX)) {
-            if(!(count&0x3f)) {
-                OBJ_WRITE_RECORD(0x88); OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xe600);
-                count=1;
-            }
-            ++count;
-            WRITE_DEBUG_NAME(CSYM_W(record,CSYM_NAME));
-            OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
-            OBJ_PUT_BYTE(6);
+        if(KIND(record)!=8 || !TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX))
+            continue;
+        if(!(count&0x3f)) {
+            OBJ_WRITE_RECORD(0x88); OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xe600);
+            count=1;
         }
+        ++count;
+        WRITE_DEBUG_NAME(CSYM_W(record,CSYM_NAME));
+        OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
+        OBJ_PUT_BYTE(6);
     }
     for(record=head;record;record=CSYM_W(record,CSYM_NEXT)) {
-        if(KIND(record)==11 && TYPE(record) && TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX) && CSYM_W(record,CSYM_NAME)) {
-            if(!(count&0x3f)) {
-                OBJ_WRITE_RECORD(0x88); OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xe600);
-                count=1;
-            }
-            WRITE_DEBUG_NAME(CSYM_W(record,CSYM_NAME));
-            OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
-            OBJ_PUT_BYTE(7);
-            ++count;
+        if(KIND(record)!=11 || !TYPE(record) || !TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX) || !CSYM_W(record,CSYM_NAME))
+            continue;
+        if(!(count&0x3f)) {
+            OBJ_WRITE_RECORD(0x88); OBJ_RESET_RECORD(); OBJ_PUT_WORD(0xe600);
+            count=1;
         }
+        WRITE_DEBUG_NAME(CSYM_W(record,CSYM_NAME));
+        OBJ_PUT_INDEX(TYPE_W(TYPE(record),TYPE_C_DEBUG_INDEX));
+        OBJ_PUT_BYTE(7);
+        ++count;
     }
     if(count>1) OBJ_WRITE_RECORD(0x88);
 }

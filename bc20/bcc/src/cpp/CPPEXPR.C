@@ -22,6 +22,7 @@
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#include "IDE.H"
 
 /* ---- PARSE_MEMBER_SELECTOR (listing 5A60) ---- */
 #include <dos.h>
@@ -68,6 +69,11 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
     if(CURRENT_TOKEN==TOK_IDENT) {
         PEEK_TOKEN();
         if(TOKEN_TYPE==0x67) {
+#ifdef IDE
+            if(!COMPILING)
+                scope=RESOLVE_DEBUG_TYPE_NAME();
+            else
+#endif
             scope=BCC_TYPE_RESOLVE_NAME();
             ADVANCE_TOKEN();
             ADVANCE_TOKEN();
@@ -86,6 +92,7 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
     } else if(CURRENT_TOKEN==TOK_IDENT || CURRENT_TOKEN==TOK_OPERATOR) {
         if(CURRENT_TOKEN==TOK_IDENT) {
             result=MAKE_MEMBER_NAME_NODE(CURRENT_TOKEN_VALUE,0);
+            ADVANCE_TOKEN();
         } else {
             ADVANCE_TOKEN();
             if(TOKEN_IS_TYPE_START((void far *)&CURRENT_TOKEN_RECORD)) {
@@ -113,8 +120,8 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
                 REPORT_CURRENT_TOKEN(MSG_OVERLOADABLE_OPERATOR);
                 bad=1;
             }
+            ADVANCE_TOKEN();
         }
-        ADVANCE_TOKEN();
 check:
         if(bad) result=REPORT_EXPR_ERROR_PLAIN(0,result);
         else EXPR_W(result,EXPR_RIGHT)=scope;
@@ -200,6 +207,11 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
     if(CURRENT_TOKEN==TOK_IDENT) {
         PEEK_TOKEN();
         if(TOKEN_TYPE==0x67) {
+#ifdef IDE
+            if(!COMPILING)
+                scope=RESOLVE_DEBUG_TYPE_NAME();
+            else
+#endif
             scope=BCC_TYPE_RESOLVE_NAME();
             ADVANCE_TOKEN();
         }
@@ -256,79 +268,86 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
 
     type=0;
     member=0;
-    if(!name) return REPORT_EXPR_ERROR_PLAIN(0,0);
-    if(destructor) {
-        if(!scope) {
-            type=FIND_NAME_IN_LIST(name,SCOPE_W(GLOBAL_SCOPE,SCOPE_NAMES));
-        } else {
-            member=FIND_MEMBER_REPORT(name,scope);
-            if(CURRENT_CLASS_TYPE) inherited=IS_BASE_CLASS(scope,CURRENT_CLASS_TYPE,0);
-        }
-    } else {
-        type=FIND_SYMBOL_IN_SCOPES(name);
-        if(!type && CURRENT_CLASS_TYPE) {
-            member=FIND_MEMBER_REPORT(name,CURRENT_CLASS_TYPE);
-            inherited=member!=0;
-        }
-        if(!type && !inherited) {
-            type=FIND_NAME_IN_LIST(name,SCOPE_W(GLOBAL_SCOPE,SCOPE_NAMES));
-        }
-    }
-    if(MACRO_MODE && LANGUAGE_MODE) type=0;
-    if(!member && !scope) return BUILD_IDENTIFIER_NODE(type,&token,where);
-    if(!member) {
-        REPORT_DIAGNOSTIC(MSG_UNDEFINED_SYMBOL,FORMAT_MEMBER_NAME(name,kind,scope,conversion),0L);
+    if(!name)
         return REPORT_EXPR_ERROR_PLAIN(0,0);
-    }
-    if(conversion) {
-        for(type=MEMBER_W(member,MEMB_VALUE); type && TYPE_W(SYM_W(type,SYM_TYPE),TYPE_TARGET)!=conversion; type=SYM_W(type,SYM_NEXT_OVERLOAD))
-            ;
-        if(!type) {
-            context=!scope ? CURRENT_CLASS_TYPE : scope;
-            code=CREATE_TYPE(0x12);
-            TYPE_W(code,TYPE_TARGET)=conversion;
-            REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,FORMAT_MEMBER_NAME(MEMBER_W(member,MEMB_NAME),2,code,context),FORMAT_TYPE(context));
-            return REPORT_EXPR_ERROR_PLAIN(0,0);
-        }
-        member=0;
-        result=MAKE_SYMBOL_NODE(type);
-        EXPR_W(result,EXPR_SCOPE_CLASS)=scope;
-    } else switch(MEMBER_B(member,MEMB_FLAGS)&3) {
-    case 0:
-        if(!CTOR_THIS_SYMBOL && BCC_TREE_SPECIAL && inherited) {
-            REPORT_NAME_DIAGNOSTIC(MSG_CANNOT_USED_STATIC,MEMBER_W(member,MEMB_NAME));
-            return REPORT_EXPR_ERROR_PLAIN(0,0);
-        }
-        result=MAKE_FIELD_REF_NODE(member);
-        EXPR_W(result,EXPR_RIGHT)=scope;
-        break;
-    case 1:
-        result=MAKE_INT_CONSTANT(MEMBER_W(member,MEMB_TYPE),(long)(int)MEMBER_W(member,MEMB_VALUE));
-        inherited=0;
-        if(!MEMBER_ACCESSIBLE(member,CURRENT_CLASS_TYPE))
-            REPORT_DIAGNOSTIC(0xB6,FORMAT_MEMBER(member),0L);
-        break;
-    case 2:
-        inherited=0;
-        result=MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE));
-        if(!MEMBER_ACCESSIBLE(member,CURRENT_CLASS_TYPE))
-            REPORT_DIAGNOSTIC(0xB6,FORMAT_MEMBER(member),0L);
-        break;
-    case 3:
-        if(!CTOR_THIS_SYMBOL || !inherited) {
-            result=MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE));
-            EXPR_W(result,EXPR_SCOPE_CLASS)=scope;
+#ifdef IDE
+    if(!COMPILING)
+        return MAKE_DEBUG_NAME_NODE(name,scope,destructor && !scope);
+#endif
+    {
+        if(destructor) {
+            if(!scope) {
+                type=FIND_NAME_IN_LIST(name,SCOPE_W(GLOBAL_SCOPE,SCOPE_NAMES));
+            } else {
+                member=FIND_MEMBER_REPORT(name,scope);
+                if(CURRENT_CLASS_TYPE) inherited=IS_BASE_CLASS(scope,CURRENT_CLASS_TYPE,0);
+            }
         } else {
+            type=FIND_SYMBOL_IN_SCOPES(name);
+            if(!type && CURRENT_CLASS_TYPE) {
+                member=FIND_MEMBER_REPORT(name,CURRENT_CLASS_TYPE);
+                inherited=member!=0;
+            }
+            if(!type && !inherited) {
+                type=FIND_NAME_IN_LIST(name,SCOPE_W(GLOBAL_SCOPE,SCOPE_NAMES));
+            }
+        }
+        if(MACRO_MODE && LANGUAGE_MODE) type=0;
+        if(!member && !scope) return BUILD_IDENTIFIER_NODE(type,&token,where);
+        if(!member) {
+            REPORT_DIAGNOSTIC(MSG_UNDEFINED_SYMBOL,FORMAT_MEMBER_NAME(name,kind,scope,conversion),0L);
+            return REPORT_EXPR_ERROR_PLAIN(0,0);
+        }
+        if(conversion) {
+            for(type=MEMBER_W(member,MEMB_VALUE); type && TYPE_W(SYM_W(type,SYM_TYPE),TYPE_TARGET)!=conversion; type=SYM_W(type,SYM_NEXT_OVERLOAD))
+                ;
+            if(!type) {
+                context=!scope ? CURRENT_CLASS_TYPE : scope;
+                code=CREATE_TYPE(0x12);
+                TYPE_W(code,TYPE_TARGET)=conversion;
+                REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,FORMAT_MEMBER_NAME(MEMBER_W(member,MEMB_NAME),2,code,context),FORMAT_TYPE(context));
+                return REPORT_EXPR_ERROR_PLAIN(0,0);
+            }
+            member=0;
+            result=MAKE_SYMBOL_NODE(type);
+            EXPR_W(result,EXPR_SCOPE_CLASS)=scope;
+        } else switch(MEMBER_B(member,MEMB_FLAGS)&3) {
+        case 0:
+            if(!CTOR_THIS_SYMBOL && BCC_TREE_SPECIAL && inherited) {
+                REPORT_NAME_DIAGNOSTIC(MSG_CANNOT_USED_STATIC,MEMBER_W(member,MEMB_NAME));
+                return REPORT_EXPR_ERROR_PLAIN(0,0);
+            }
             result=MAKE_FIELD_REF_NODE(member);
             EXPR_W(result,EXPR_RIGHT)=scope;
+            break;
+        case 1:
+            result=MAKE_INT_CONSTANT(MEMBER_W(member,MEMB_TYPE),(long)(int)MEMBER_W(member,MEMB_VALUE));
+            inherited=0;
+            if(!MEMBER_ACCESSIBLE(member,CURRENT_CLASS_TYPE))
+                REPORT_DIAGNOSTIC(0xB6,FORMAT_MEMBER(member),0L);
+            break;
+        case 2:
+            inherited=0;
+            result=MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE));
+            if(!MEMBER_ACCESSIBLE(member,CURRENT_CLASS_TYPE))
+                REPORT_DIAGNOSTIC(0xB6,FORMAT_MEMBER(member),0L);
+            break;
+        case 3:
+            if(!CTOR_THIS_SYMBOL || !inherited) {
+                result=MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE));
+                EXPR_W(result,EXPR_SCOPE_CLASS)=scope;
+            } else {
+                result=MAKE_FIELD_REF_NODE(member);
+                EXPR_W(result,EXPR_RIGHT)=scope;
+            }
+            break;
         }
-        break;
+        if(inherited && CTOR_THIS_SYMBOL) {
+            result=MAKE_BINARY_NODE(0x2F,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),result);
+            EXPR_B(result,EXPR_NODE_FLAGS)|=2;
+        }
+        return result;
     }
-    if(inherited && CTOR_THIS_SYMBOL) {
-        result=MAKE_BINARY_NODE(0x2F,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),result);
-        EXPR_B(result,EXPR_NODE_FLAGS)|=2;
-    }
-    return result;
 }
 #undef TOKEN
 
@@ -390,6 +409,7 @@ unsigned int far pascal PARSE_NEW_EXPRESSION(void)
     register unsigned int type;
     register unsigned int inner;
 
+    NOT_IN_DEBUGGER(MSG_NO_NEW_AND_DELETE)
     outer=MAKE_BINARY_NODE(0x6C,0,0);
     inner=MAKE_BINARY_NODE(0x6C,0,outer);
     if(CURRENT_TOKEN==TOK_SCOPE) {

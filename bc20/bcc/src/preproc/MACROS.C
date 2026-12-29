@@ -110,9 +110,12 @@ int far pascal MACRO_DEFINED(char far *text)
 {
     if(NAME_VALIDATE(text)) return 1;
     if(text[0]=='_' && (text[1]=='_' || text[1]=='W')) BEGIN_BACKEND_OUTPUT_HOOK();
-    if(HLINK_W(BCC_SYMBOL_CREATE(text,0),HLINK_MACRO)) return 1;
-    return 0;
+    if(HLINK_W(BCC_SYMBOL_CREATE(text,0),HLINK_MACRO))
+        return 1;
+    else
+        return 0;
 }
+#ifndef IDE  /* the IDE does not have this function */
 /* Looks up the name just scanned (in the token text buffer), leaves its
    name record in CURRENT_SYMBOL and returns nonzero if it is a macro. */
 int far pascal BCC_SYMBOL_CURRENT_TEST(void)
@@ -120,6 +123,7 @@ int far pascal BCC_SYMBOL_CURRENT_TEST(void)
     CURRENT_SYMBOL=BCC_SYMBOL_CREATE((char far *)TOKEN_PTR,0);
     return HLINK_W(CURRENT_SYMBOL,HLINK_MACRO)!=0;
 }
+#endif
 static int near pascal BCC_SYMBOL_MATCH(unsigned char far *,unsigned char far *);
 /* Returns the 1-based position of the name in the token text buffer in
    the parameter name list at offset in POOL_A, or 0 if it is not a

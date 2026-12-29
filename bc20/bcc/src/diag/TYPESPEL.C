@@ -229,32 +229,31 @@ static void near pascal APPEND_FUNCTION_NAME(register unsigned int symbol,regist
         }
         if((SYB(symbol,7)>>3)==9 || T(S(symbol,4),0)!=18) {
             APPEND_SYMBOL_NAME(symbol,out);
-            return;
+        } else {
+            switch(S(symbol,15)) {
+            case 0:
+                APPEND_SYMBOL_NAME(symbol,out);
+                break;
+            case 1:
+                APPEND_TEXT(STR_OPERATOR_3,out);
+                APPEND_SYMBOL_NAME(symbol,out);
+                break;
+            case 2:
+                APPEND_TEXT(STR_OPERATOR_3,out);
+                APPEND_TYPE_SPELLING(T(S(symbol,4),7),out);
+                break;
+            case 3:
+                *skip=(LINK(T(owner,5),24)&4)!=0;
+                APPEND_SYMBOL_NAME(LINK(T(owner,5),6),out);
+                break;
+            case 4:
+                APPEND_CHAR('~',out);
+                APPEND_SYMBOL_NAME(LINK(T(owner,5),6),out);
+                break;
+            }
         }
-        switch(S(symbol,15)) {
-        case 0:
-            APPEND_SYMBOL_NAME(symbol,out);
-            return;
-        case 1:
-            APPEND_TEXT(STR_OPERATOR_3,out);
-            break;
-        case 2:
-            APPEND_TEXT(STR_OPERATOR_3,out);
-            APPEND_TYPE_SPELLING(T(S(symbol,4),7),out);
-            return;
-        case 3:
-            *skip=(LINK(T(owner,5),24)&4)!=0;
-            APPEND_SYMBOL_NAME(LINK(T(owner,5),6),out);
-            return;
-        case 4:
-            APPEND_CHAR('~',out);
-            APPEND_SYMBOL_NAME(LINK(T(owner,5),6),out);
-            return;
-        default:
-            return;
-        }
-    }
-    APPEND_SYMBOL_NAME(symbol,out);
+    } else
+        APPEND_SYMBOL_NAME(symbol,out);
 }
 /* 0684: print call-argument types after the original implicit-argument removals. */
 /* Spells a call as written: the called function's name and the types of the actual
@@ -443,7 +442,8 @@ append_name:
         break;
     case 1:
         APPEND_TEXT(STR_OPERATOR_3,&DIAG_NAME_BUFFER);
-        goto append_name;
+        APPEND_TEXT(MK_FP(*NAME(name).segment,NAME(name).offset),&DIAG_NAME_BUFFER);
+        break;
     case 2:
         if(!type)
             return STR_TYPE_CONVERSION;

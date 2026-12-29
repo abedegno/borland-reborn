@@ -47,7 +47,8 @@ static int near pascal OPERAND_KIND_OPCODE_DELTA(unsigned int value)
         *(unsigned char far *)MK_FP(CODE_OP_POOL_SEG, value << 2) * 19];
     if (size < 4)
         return 0;
-    return size - 6;
+    else
+        return size - 6;
 }
 
 /* ---- STAOV0BB (listing ovr_1d87_a854:8578) ---- */
@@ -59,10 +60,13 @@ int far pascal SWAP_OPERAND_OPCODE(register int value)
     if ((value >= 0x29 && value <= 0x2B) ||
         (value >= 0x38 && value <= 0x3A))
         return value + 3;
-    if ((value >= 0x2C && value <= 0x2E) ||
-        (value >= 0x3B && value <= 0x3D))
-        return value - 3;
-    return value;
+    else {
+        if ((value >= 0x2C && value <= 0x2E) ||
+            (value >= 0x3B && value <= 0x3D))
+            return value - 3;
+        else
+            return value;
+    }
 }
 
 /* ---- STAOV0BC (listing ovr_1d87_a854:85BC) ---- */
@@ -216,8 +220,8 @@ unsigned int far pascal EMIT_FLOAT_CONSTANT(unsigned int node)
 {
     unsigned char first[10],second[10],zero[10],one[10];
     unsigned int offset;
+    int i;
     int size,kind;
-    register int i;
     RTL_LONG_TO_LDOUBLE(0L,zero);
     if (!COMPARE_TEN_BYTES(OPERAND,zero)) return NEW_CONSTANT_NODE(0x8A,0L);
     RTL_LONG_TO_LDOUBLE(1L,one);
@@ -246,7 +250,7 @@ unsigned int far pascal EMIT_FLOAT_CONSTANT(unsigned int node)
         EMIT_VALUE(0);
         ++offset;
     }
-    for (i=0;i<size;++i) EMIT_VALUE(first[i]);
+    for (i=0;i<size;++i) EMIT_VALUE(((unsigned char far *)first)[i]);
     offset=MERGE_DUPLICATE_BYTES(offset);
     return NEW_VARIABLE_NODE(LEAF_OPCODE_KIND_OFFSET[kind]+15,STRING_LITERAL_SYMBOL_HOOK(),offset,0);
 }
@@ -262,14 +266,15 @@ extern unsigned int FLOW_BLOCK_POOL_SEG;
    address. The count simply carries on from block to block. */
 void far pascal RESOLVE_STACK_BALANCE(void)
 {
-    unsigned int node,index,count;
+    unsigned int node;
     register unsigned int history;
     register int balance;
     if(STACK_BALANCE_NEEDED==0) return;
     balance=0;
     for(node=CODE_BLOCK_LIST_HEAD;node;) {
-        register unsigned int cursor;
-        cursor=(index=CNODE_W(node,CNODE_FIRST_OP))*4;
+        unsigned int cursor,index,count;
+        index=CNODE_W(node,CNODE_FIRST_OP);
+        cursor=index*4;
         history=CNODE_W(node,CNODE_HISTORY);
         count=CNODE_W(node,CNODE_OP_COUNT);
         while(count>0) {
@@ -342,8 +347,8 @@ unsigned int far pascal ACQUIRE_POOLED_NODE(void)
         *((unsigned char far *)MK_FP(VARIABLE_TABLE_SEG, node + VAR_FLAGS)) |= 4;
         *((unsigned int far *)MK_FP(VARIABLE_TABLE_SEG, node + VAR_USE_COUNT)) = 1;
         return node;
-    }
-    return POOLED_NODE_STACK[POOLED_NODE_TOP--];
+    } else
+        return POOLED_NODE_STACK[POOLED_NODE_TOP--];
 }
 
 /* ---- STAOV0C6 (listing ovr_1d87_a854:8BB0) ---- */

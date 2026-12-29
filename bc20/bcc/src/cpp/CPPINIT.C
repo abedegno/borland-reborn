@@ -156,16 +156,17 @@ unsigned int far pascal PARSE_OBJECT_INIT(unsigned int symbol,register unsigned 
     if(CURRENT_TOKEN==TOK_ASSIGN) {
         ADVANCE_TOKEN();
         expression=MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(symbol),PARSE_ASSIGNMENT_EXPR(8));
-    } else {
-        initial=CURRENT_TOKEN==TOK_LPAREN ? PARSE_ARGUMENT_LIST(0) : 0;
-        if(T(type,0)==0x11) {
-            if(initial)
-                expression=REPORT_EXPR_ERROR_PLAIN(MSG_VECTORS_CLASSES_MUST,0);
-            else
-                expression=INIT_VECTOR_ELEMENTS(MAKE_SYMBOL_NODE(symbol),type);
-        } else
-            expression=BUILD_INIT_CALL(MAKE_SYMBOL_NODE(symbol),type,initial,0,0);
+        LOCATION(expression)=location;
+        return expression;
     }
+    initial=CURRENT_TOKEN==TOK_LPAREN ? PARSE_ARGUMENT_LIST(0) : 0;
+    if(T(type,0)==0x11) {
+        if(initial)
+            expression=REPORT_EXPR_ERROR_PLAIN(MSG_VECTORS_CLASSES_MUST,0);
+        else
+            expression=INIT_VECTOR_ELEMENTS(MAKE_SYMBOL_NODE(symbol),type);
+    } else
+        expression=BUILD_INIT_CALL(MAKE_SYMBOL_NODE(symbol),type,initial,0,0);
     LOCATION(expression)=location;
     return expression;
 }
@@ -251,7 +252,7 @@ store_type:
             S(symbol,4)=type;
         } else if(E(expression,0)==3) {
             RTL_MEMMOVE(MK_FP(SYMBOL_POOL_SEG,symbol+SYM_STORAGE),MK_FP(EXPR_POOL_SEG,expression+EXPR_LEFT),10);
-            goto store_type;
+            S(symbol,4)=type;
         } else {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_INITIALIZATION,expression);
             S(symbol,4)=0;
