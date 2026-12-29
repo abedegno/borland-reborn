@@ -2,7 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* ICONS.C: windows as icons, their names, and choosing one from the Window menu or a list. A window's number here
    goes on after 9, for the windows that have none of their own */
-#include "B5.H"
+#include "B4.H"
 
 struct kind {
 	char kind;
@@ -127,7 +127,7 @@ window * far pickWindow(void)
 	register int n;
 
 	if (listCount(windows) > (closedWindow ? 1 : 0)
-	&& (n = pickFromList(&listTitles[PICK_A_WINDOW], numberedName, 0L, countOpen, windowPickKey, 0L, 0)) != 0)
+	&& (n = pickFromList(&listTitles[PICK_A_WINDOW], (char * (far *)(int, void far *))numberedName, 0L, (int (far *)(void far *))countOpen, windowPickKey, 0L, 0)) != 0)
 		return findNumber(n);
 	return 0;
 }

@@ -1,0 +1,3 @@
+# segment ovr171 base 0x63360 size 0xDE org 0x0
+_questionDialogEvent	ovr171_0000	0x0	0x6E
+_askQuestion	ovr171_006E	0x6E	0x70

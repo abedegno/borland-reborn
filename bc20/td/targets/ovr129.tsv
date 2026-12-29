@@ -1,0 +1,5 @@
+# segment ovr129 base 0x4F470 size 0x14D org 0x0
+_openHelpFile	ovr129_0000	0x0	0x5E
+_startSavedAreas	ovr129_005E	0x5E	0xA9
+_startWindows	ovr129_0107	0x107	0x17
+_checkNumberedCalls	ovr129_011E	0x11E	0x2F

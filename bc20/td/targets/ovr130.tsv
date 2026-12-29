@@ -1,0 +1,3 @@
+# segment ovr130 base 0x4F5E0 size 0xF4 org 0x0
+_saveDialogEvent	ovr130_0000	0x0	0xD8
+_askSaveConfiguration	ovr130_00D8	0xD8	0x1C

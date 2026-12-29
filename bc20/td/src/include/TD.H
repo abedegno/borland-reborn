@@ -302,7 +302,6 @@ void far pascal enumerationName(char *to, int value, typeRecord far *type);
 typeRecord far * far plainType(typeRecord far *type);
 
 /* ---- asking (ovr168), and reading a list of bytes out of its own text (ovr081) */
-char * far pascal askText(char *title, int history, int help);
 int far pascal textToBytes(char *text);
 
 /* ---- the two screens (seg010) and the mouse (seg019) */

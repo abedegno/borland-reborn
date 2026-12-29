@@ -1,0 +1,3 @@
+# segment ovr166 base 0x62220 size 0x1BB org 0x0
+_listDialogEvent	ovr166_0000	0x0	0x146
+PICKFROMLIST	ovr166_0146	0x146	0x75

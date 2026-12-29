@@ -160,7 +160,7 @@ void far restoreStartVectors(void);
 void far forgetSymbols(void);			/* ovr089_1F13 */
 void far forgetLastFound(void);
 void far unloadProgram(void);			/* lets the program end, and forgets it */
-void far ovr107_0739(void);
+void far closeFiles(void);
 void far closeLog(void);			/* ovr069_0074 */
 void far seg039_1A20(void);
 void far ovr085_023A(void);			/* closes the driver TDHDEBUG */
@@ -198,7 +198,7 @@ void far seg041_0637(void);			/* waits for the remote program to stop */
 void far giveScreen(void);
 void far useProgramVectors(void);
 void far ovr085_0222(void);
-void far ovr107_06AB(void);
+void far suspendFiles(void);
 int far playsBack(void);
 void far pascal setPsp(unsigned psp);		/* seg039_00B1 */
 

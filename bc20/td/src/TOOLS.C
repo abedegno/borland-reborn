@@ -101,7 +101,7 @@ void far cleanUp(void)
 	forgetSymbols();
 	forgetLastFound();
 	unloadProgram();
-	ovr107_0739();
+	closeFiles();
 	closeLog();
 	seg039_1A20();
 	freeSymbolsEms();

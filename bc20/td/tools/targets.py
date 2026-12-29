@@ -4,13 +4,13 @@
 
 The segment is the one in the source's `target:` line. The functions of the source and of the segment must be in the
 same order and of the same number. A function is recognised by a line that starts in the first column and ends in ')'
-with '{' on the next one. A pascal function is NAME in the object file, any other _name.
+with '{' on the next one, or after the declarations of old-style parameters. A pascal function is NAME in the object file, any other _name.
 `/* also at: 0064 0155 */` gives the offsets of functions that the tools do not find, because only a pointer leads to them."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import image
 
-DEF = re.compile(r'^([A-Za-z_][^\n;=#]*?)\b(\w+)\(([^\n;]*(?:\n[ \t]+[^\n;{}]*)*)\)[ \t]*\r?\n\{', re.M)
+DEF = re.compile(r'^([A-Za-z_][^\n;=#]*?)\b(\w+)\(([^\n;]*(?:\n[ \t]+[^\n;{}]*)*)\)[ \t]*(?:\r?\n[a-z][^\n(){}]*;)*\r?\n\{', re.M)
 
 
 def names(path):

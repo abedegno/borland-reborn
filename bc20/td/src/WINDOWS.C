@@ -606,7 +606,11 @@ int far pascal insideHeight(register window *w)
 	return heightOf(&w->inside);
 }
 
-void far pascal fillLine(register window *w, char line, unsigned char c)
+/* match: declared in the old style, so callers push ints and the function uses bytes */
+void far pascal fillLine(w, line, c)
+register window *w;
+char line;
+unsigned char c;
 {
 	int width;
 	rectangle r;

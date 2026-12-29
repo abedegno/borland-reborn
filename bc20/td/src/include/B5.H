@@ -120,7 +120,7 @@ int far pascal showWindow(window *w);
 void far pascal showTitle(window *w);
 int far pascal insideWidth(window *w);
 int far pascal insideHeight(window *w);
-void far pascal fillLine(window *w, char line, unsigned char c);
+void far pascal fillLine(window *w, int line, int c);
 void far pascal putText(window *w, place *at, char *text);
 int far pascal isCovered(window *w);
 int far changeOfKind(window *w, int kind);
@@ -259,8 +259,6 @@ typedef struct {
 	int unknown0[2];
 	int line;			/* the selected one, from 1 on */
 } listPane;
-int far pascal pickFromList(message far *title, char * (far *text)(int n), void (far *unknown1)(void),
-	int (far *count)(void), int (far *key)(listPane *l, int key), void (far *unknown2)(void), char unknown3);
 extern message far listTitles[];	/* seg349 */
 #define PICK_A_WINDOW	5
 #endif

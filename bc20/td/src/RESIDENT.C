@@ -59,7 +59,7 @@ void far goResident(void)
 				*(char far *)MK_FP(debugDriver, 0) = 1;
 			inDebugger = 0;
 			if (monitorRuns) {
-				ovr107_06AB();
+				suspendFiles();
 				_BX = MONITOR_RESIDENT;
 				geninterrupt(MONITOR);
 			}

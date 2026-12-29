@@ -146,7 +146,7 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 			return -1;
 	}
 	if (module == currentModule && !class && debugMore.classes && flags) {
-		number = findMemberNamed(module, name);
+		number = findClassInModuleWithName(module, name);
 		if (number)
 			return addressOfMember(number, to, flags);
 	}
