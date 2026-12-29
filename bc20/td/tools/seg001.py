@@ -25,6 +25,8 @@ TD_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'SETARGV': 'src/SETARGV.ASM', 'XCVT': '
 # the profiler has the library's own SETARGV, and an old STIME
 TPROF_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'XCVT': 'src/XCVT.C', 'REALCVT': 'src/REALCVT.C', 'STIME': '../tprof/src/STIME.C', 'EXEC': 'src/EXEC.ASM'}
 # defined by the program itself and by a library module that is in the link too: TLINK takes the first, the program's
+# modules of tables alone: library.tsv lists code, so it does not have them
+TABLES = ('CTYPE', 'FILES', 'FILES2', 'FMODE')
 PROGRAMS_OWN = {'td': ('__exitopen', '_setvect'), 'tprof': ('__exitopen',)}
 
 
@@ -65,7 +67,8 @@ def objects(program):
             libs[path] = {os.path.splitext(n)[0].upper(): raw for n, _, _, _, raw in libscan.modules(path)}
         lib = libs[path]
         out.append((name, os.path.relpath(path, os.path.join(R, '..', '..')), bytes(lib[name] if name in lib else next(iter(lib.values())))))
-    return out
+    lib = libs[os.path.join(R, FROM['old'])]
+    return out + [(n, 'tables of the library', bytes(lib[n])) for n in TABLES]
 
 
 def main(a):
@@ -75,6 +78,8 @@ def main(a):
     for name, src, raw in objects(program):
         o = fixups(raw)
         code = next(i for i, s in enumerate(o['segs']) if s and s[0] == '_TEXT')
+        if name in TABLES:
+            mods.append((name, src, o, code, at)); continue
         al = alignment(raw, code); at += -at % al
         mods.append((name, src, o, code, at)); start[name] = at
         at += o['segs'][code][2]
@@ -164,29 +169,43 @@ def main(a):
                 fix(name, o, code, org, f, got, org + f['off'], org + f['off']); count += 1
     n = [k for k in range(SIZE) if got[k] != d[k]]
     want_rel = sorted(r - im.hdr for r in im.rel if im.hdr <= r < im.hdr + SIZE)
-    print('%d modules, %d bytes (%d of them filled between modules), %d fixups: %s' % (len(mods), at, sum(filler[:SIZE]), count, 'all equal' if not n and at == SIZE else 'DIFFERENT: ' + ' '.join('%04X' % k for k in n[:20])))
+    print('%d modules, %d bytes (%d of them filled between modules), %d fixups: %s' % (len(mods) - len(TABLES), at, sum(filler[:SIZE]), count, 'all equal' if not n and at == SIZE else 'DIFFERENT: ' + ' '.join('%04X' % k for k in n[:20])))
     print('relocations: %d of %d, %s' % (len(relocs), len(want_rel), 'the same places' if sorted(relocs) == want_rel else 'DIFFERENT'))
+    same = sorted(relocs) == want_rel
     if n and '--spoil' in a:
         return 1
     # the data of the modules whose place is now known
-    ok, unk, late = 0, [], []
+    ok, unk, late, areas, count = 0, [], [], [], 0
     data_end = base['C0', '_BSS']                  # the initialised data ends where C0 begins to clear memory
+    for again in range(2):                          # a pointer in the data can be what tells the place of other data
+        for name, src, o, code, org in mods:
+            for i, s in enumerate(o['segs']):
+                p = base.get((name, s[0])) if s and i != code and s[2] else None
+                if p is None or (name, i) in areas or p + s[2] > data_end or s[0] != '_DATA':
+                    continue
+                areas.append((name, i)); relocs = []
+                b = bytearray(bytes(o['data'].get(i, b'')).ljust(s[2], b'\0')); lin = DG * 16 + p
+                for x in o['fixups']:
+                    if x['seg'] == i:
+                        fix(name, o, code, org, x, b, x['off'], lin + x['off']); count += 1
+                if b != d[lin:lin + s[2]]:
+                    bad.append('%s %s: data differs' % (name, s[0]))
+                elif sorted(relocs) != sorted(q - im.hdr for q in im.rel if lin <= q - im.hdr < lin + s[2]):
+                    bad.append('%s %s: other relocations' % (name, s[0]))
+                else:
+                    ok += s[2]; data[name, i].append((p, p + s[2]))
     for name, src, o, code, org in mods:
         for i, s in enumerate(o['segs']):
-            if not s or i == code or not s[2]:
-                continue
-            b = bytes(o['data'].get(i, b''))
-            if (name, s[0]) not in base:
-                unk.append('%s %s %d' % (name, s[0], s[2])); continue
-            p = base[name, s[0]]; img = bytes(d[DG * 16 + p:DG * 16 + p + s[2]]) if p + s[2] <= data_end else None
-            hole = {f['off'] + k for f in o['fixups'] if f['seg'] == i for k in range(4 if f['loc'] == 3 else 2)}
-            if img is None:
-                late.append('%s %s' % (name, s[0]))
-            elif all(k in hole or (b[k] if k < len(b) else 0) == img[k] for k in range(s[2])):
-                ok += s[2]
-            else:
-                bad.append('%s %s: data differs' % (name, s[0]))
-    print('data at the places the code gives: %d bytes equal%s' % (ok, ''.join('\n  PROBLEM ' + b for b in bad)))
+            if s and i != code and s[2] and (name, i) not in areas:
+                (late if (name, s[0]) in base else unk).append('%s %s' % (name, s[0]) + ('' if (name, s[0]) in base else ' %d' % s[2]))
+    print('data at the places the code gives: %d bytes and %d pointers in them equal%s' % (ok, count, ''.join('\n  PROBLEM ' + b for b in bad)))
+    spans = sorted(v[3] for k, v in data.items() if len(v) > 3 and k[0] not in ('C0', 'NEARHEAP', *(TD_OWN if program.key == 'td' else TPROF_OWN)))
+    p, left = spans[0][0], []
+    for u, v in spans + [(data_end, data_end)]:
+        if u > p and any(d[DG * 16 + p:DG * 16 + u]) or u > p + 1:
+            left.append('%04X-%04X' % (p, u))
+        p = max(p, v)
+    print('the initialised data from DS:%04X to its end at %04X is the library\'s; not explained: %s' % (spans[0][0], data_end, ' '.join(left) or 'nothing'))
     other = []
     both = [n for n in syms if n in known and syms[n][0] != 'abs' and n not in PROGRAMS]
     for x in both:
@@ -208,7 +227,7 @@ def main(a):
     if verbose:
         for k, v in sorted(base.items(), key=str):
             print('  ', k, '%04X' % v, uses[k])
-    return int(bool(n or bad or at != SIZE or sorted(relocs) != want_rel))
+    return int(bool(n or bad or left or at != SIZE or not same))
 
 
 if __name__ == '__main__':

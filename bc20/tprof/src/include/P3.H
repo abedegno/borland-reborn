@@ -106,14 +106,12 @@ void far chooseFirstAreas(void);		/* 0000: for a program that has been loaded: i
 void far saveAreasNow(void);			/* 0201: into the program's file */
 
 /* ---- functions of other packages. A #define: the name in the object files is a placeholder */
-#define textToPlace	ovr099_02F6
-#define textToLine	ovr099_034D
 void far loadProgramNamed(char *name);		/* disposes of NAME */
 int far reloadTheProgram(void);			/* 1 when it went well */
 void far refreshWholeProfile(window *w);	/* PROFWIN.C */
 void far followProgram(int always);
-int far pascal textToPlace(address *to, char *text, char complain);	/* 0 when it is wrong */
-int far pascal textToLine(address *to, char *text);
+int far pascal evaluateRoutine(address *to, char *text, char complain);	/* 0 when it is wrong */
+int far pascal evaluateLineOnly(address *to, char *text);
 
 /* TEXTS.C. The names of these are provisional */
 extern char areasExtension[];		/* DS:18B5: ".tfa" */

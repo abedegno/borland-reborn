@@ -6,6 +6,10 @@
 
 scope far * far pascal unitScopeFor(segmentRecord far *s);		/* ovr158_0388 */
 symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to);	/* ovr158_026E */
+#ifdef PROFILER
+symbol far * far pascal symbolInThisUnitAt(address *at, scope far *s);	/* only in the unit of S itself */
+int far pascal moduleWithSymbolNumber(unsigned number);
+#endif
 void far freeUnitEms(void);
 int far pascal symbolNumberInUnit(int unit, unsigned *n);
 void far pascal fileVariableAsText(address *at, char *to);

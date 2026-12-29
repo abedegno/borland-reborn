@@ -1,12 +1,13 @@
 """Check the sources that have no code: the far texts, and the tables of DGROUP that no code file defines.
 
-    ../../.venv/bin/python tools/datacheck.py [-q] [--new] [--control] [src/FILE.C ...]
+    ../../.venv/bin/python tools/datacheck.py [--tprof] [-q] [--new] [--control] [src/FILE.C ...]
 
 Such a source says in its first line where its data lies: `data: seg191-seg304` for far variables, each of which has a
 segment of its own, or `data: DS:5700` for near data that starts there. With no file named, every source of src/ with
-such a line is checked.
+such a line is checked. --tprof does it for TPROF.EXE: there the line is `tprof data: ...', in the first lines of a source of
+src/ that both programs have or of ../tprof/src.
 
-Each is compiled, its segments are put where TD.EXE has them, and every fixup is applied as TLINK does. Then all bytes
+Each is compiled, its segments are put where the program has them, and every fixup is applied as TLINK does. Then all bytes
 and the relocations have to be equal, no segment may be missing or left over, and every public name must have the address
 of symbols.tsv. The address of an outside name comes from symbols.tsv or from another of these sources. For a name that
 neither has it is read from the first pointer that needs it, every other use has to agree, and the name is reported.
@@ -20,20 +21,23 @@ import config, image
 from build import build
 from fixups import fixups
 
-LINE = re.compile(r'/\* data: (?:DS:([0-9A-F]{4})|seg(\d{3})-seg(\d{3})) \*/')
+LINE = r'/\* %s: (?:DS:([0-9A-F]{4})|seg(\d{3})-seg(\d{3})) \*/'
 
 
-def where(path):
+def where(path, program):
     """('DS', offset) or ('far', first, last), or None for a source with code"""
     with open(path, encoding='latin1') as f:
-        m = LINE.match(f.readline())
+        if program.key == 'td':
+            m = re.match(LINE % 'data', f.readline())
+        else:
+            m = next(filter(None, (re.match(LINE % 'tprof data', f.readline()) for _ in range(3))), None)
     return m and (('DS', int(m.group(1), 16)) if m.group(1) else ('far', int(m.group(2)), int(m.group(3))))
 
 
-def symbols():
+def symbols(program):
     """{name: (paragraph or 'DS', offset)}"""
     out = {}
-    for l in open(os.path.join(R, 'symbols.tsv')):
+    for l in open(program.path('symbols.tsv')):
         p = l.rstrip('\n').split('\t')
         if l[0] != '#' and len(p) > 1 and re.fullmatch(r'(DS|[0-9A-F]{4}):[0-9A-F]{4}', p[1]):
             para, off = p[1].split(':')
@@ -46,7 +50,7 @@ class Source:
     def __init__(self, path, raw, im):
         self.name, self.o, self.im = os.path.basename(path), fixups(raw), im
         self.place, self.problems = {}, []
-        w, segs = where(path), self.o['segs']
+        w, segs = where(path, im.program), self.o['segs']
         used = [i for i in range(1, len(segs)) if segs[i][2]]
         if w[0] == 'DS':
             for i in used:
@@ -88,7 +92,7 @@ def check(s, known, derived):
                 to = (dg, 0)
             elif name in known:
                 to = norm(known[name])
-            else:                                       # what the pointer in TD.EXE says, less what the object adds
+            else:                                       # what the pointer in the program says, less what the object adds
                 a = (word(base + at) - struct.unpack_from('<H', b, at)[0] - x['disp']) & 0xFFFF
                 to = derived.setdefault(name, (word(base + at + 2) if far else dg, a)) if x['loc'] != 2 else None
             if far and x['frame'][0] == 1 and to and to[0] != dg:       # `extern char far a[], b[]' makes only a[] far
@@ -154,19 +158,21 @@ def spoil(s, how):
 
 
 def main(a):
+    a = list(a); program = image.choose(a)
     some, flags = [x for x in a if x[0] != '-'], {x for x in a if x[0] == '-'}
     if flags - {'-q', '--new', '--control'}:
         sys.exit(__doc__)
     quiet = '-q' in flags or '--new' in flags
-    cfg = config.load(os.path.join(R, 'exhume.toml'))
-    every = [f for f in sorted(glob.glob(os.path.join(R, 'src', '*.C'))) if where(f)]
+    cfg = program.config()
+    dirs = [os.path.join(R, 'src')] + [program.path('src')] * (program.key != 'td')
+    every = [f for d in dirs for f in sorted(glob.glob(os.path.join(d, '*.C'))) if where(f, program)]
     chosen = [os.path.abspath(f) for f in some] or every
     for f in chosen:
-        if not where(f):
+        if not where(f, program):
             sys.exit(f + ': its first line does not say where its data lies')
     every += [f for f in chosen if f not in every]      # the others are needed for the addresses of their names
     done = build(cfg, every)
-    im, known, derived, src, new = image.Image(), symbols(), {}, {}, {}
+    im, known, derived, src, new = image.Image(program), symbols(program), {}, {}, {}
     for f in every:
         ok, said = done[cfg.stem(f)]
         if ok:
@@ -191,7 +197,7 @@ def main(a):
                 ok = ok and r != []
         good += ok; total += n
         if not quiet or not ok:
-            w = where(f)
+            w = where(f, program)
             print('%-18s %-13s %5d bytes  %s' % (os.path.relpath(f, R), 'DS:%04X' % w[1] if w[0] == 'DS' else 'seg%03d-seg%03d' % w[1:], n, 'equal' if ok else 'DIFFERS') + ('   control: ' + ', '.join(found) if found else ''))
             for l in bad:
                 print('    ' + l)

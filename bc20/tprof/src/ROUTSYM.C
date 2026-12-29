@@ -81,6 +81,6 @@ symbol far * far pascal routineInUnitAt(register address *at)
 	segment = whichSegment(at);
 	lastProbe = 0;
 	if (segment)
-		return symbolInUnitAt(at, unitScopeFor(segment));
+		return symbolInThisUnitAt(at, unitScopeFor(segment));
 	return 0;
 }

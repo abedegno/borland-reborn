@@ -1,4 +1,5 @@
 /* target: ovr094 */
+/* tprof: seg021 seg022 seg023 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr095 ovr096 */
 /* DISASM.C: the disassembler. It turns an instruction of the program into text, or finds out where it leads to, or records
@@ -14,6 +15,15 @@
 #include "OVERLAYS.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+
+/* what is recorded for the execution history. Turbo Profiler has none, and nothing there asks for it */
+#ifdef PROFILER
+#define RECORD(statement)
+#define EFFECTS(table)		0
+#else
+#define RECORD(statement)	statement
+#define EFFECTS(table)		table
+#endif
 
 /* ---- tables */
 static unsigned char segmentOverride = 0xFF;	/* the prefix INS_ES to INS_GS, or the segment that is used without one */
@@ -197,15 +207,19 @@ unsigned char floatTable[128] = {
 
 /* ---- the instruction that is being taken apart */
 static char valueIsPointer;		/* a far pointer is in memory: contentValue shows two words */
+#ifndef PROFILER
 static char recordEffects;		/* RECORD_ */
+#endif
 #define RECORD_NOT	0
 #define RECORD_CHANGES	1		/* find out what the instruction changes */
 #define RECORD_UNKNOWN	2		/* it is one that nobody knows the changes of */
 static char mnemonicSeen;		/* there is a prefix in operation already: the name goes behind it */
 static int flow;			/* FLOW_ */
 static char noString;			/* no text is wanted */
+#ifndef PROFILER
 static stepChanges changesOf;		/* what it changes */
 static char bad;			/* bytes that could not be read. Nothing asks for it */
+#endif
 static char atJump;			/* JUMP_: only for the instruction at the program counter */
 #define JUMP_NOT_HERE	0
 #define JUMP_HERE	1
@@ -214,7 +228,9 @@ static char lowRegister;		/* the register in the last three bits of the opcode *
 static unsigned char escapeOpcode;	/* of an instruction for the 8087, and its second byte */
 static unsigned char fpuModrm;
 char contentValue[40];
+#ifndef PROFILER
 static int stackBytes;			/* memory that it writes; less than 0 when it takes this off the stack */
+#endif
 static address target;			/* where a jump leads to, or the operand in memory */
 static char operation[20];		/* the text: the name, */
 static char first[60];			/* and the operands */
@@ -236,6 +252,7 @@ int far opcode286(unsigned char opcode);
 int far opcode486(void);
 int far opcode386(void);
 
+#ifndef PROFILER
 /* the instruction has the changes of this kind, CH_ */
 void far pascal noteChanges(register int n)
 {
@@ -246,16 +263,19 @@ void far pascal noteChanges(register int n)
 		changesOf.changes |= SR_LONGS;
 	}
 }
+#endif
 
 /* the segment register in bits 3 to 5 */
 char * far pascal segmentText(register int code)
 {
 	register int n = REG(code);
 
+#ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES && changesOf.segments & SR_SEGMENT_IN_REG) {
 		changesOf.segments = changesOf.segments & ~SR_SEGMENT_IN_REG;
 		changesOf.segments |= segmentBits[n];
 	}
+#endif
 	return segmentNames[n];
 }
 
@@ -322,9 +342,12 @@ int far nextByte(void)
 	register int b = (unsigned char)readByte(&nextAt);
 
 	nextAt.offset++;
+#ifndef PROFILER
 	if (memoryMissing)
 		bad++;
 	return b;
+#endif
+	/* match: Turbo Profiler has no return here and in nextWord(); the result is still in AX */
 }
 
 static int far nextWord(void)
@@ -332,9 +355,11 @@ static int far nextWord(void)
 	register int n = readWord(&nextAt);
 
 	nextAt.offset += 2;
+#ifndef PROFILER
 	if (memoryMissing)
 		bad++;
 	return n;
+#endif
 }
 
 void far pascal appendHex(register char *to, unsigned char b)
@@ -356,6 +381,7 @@ char * far pascal generalRegisterText(register int n)
 	return registerNames[wideData ? n : n + 8];
 }
 
+#ifndef PROFILER
 /* the instruction changes this register, which its second byte names */
 void far changesIn(register int n)
 {
@@ -364,13 +390,15 @@ void far changesIn(register int n)
 		changesOf.changes |= wideData ? registerBits[n] | (bigRegisters ? SR_LONGS : SR_WORDS) : byteRegisterBits[n];
 	}
 }
+#endif
 
 /* the second byte: the first operand is what it addresses, the second one its register */
 void far registerOfModrm(void)
 {
 	register int n;
 
-	changesIn(n = REG(nextModrmOperand()));
+	n = REG(nextModrmOperand());
+	RECORD(changesIn(n);)
 	appendTo(second, generalRegisterText(n), sizeof(second));
 }
 
@@ -455,7 +483,11 @@ static void near pascal floatOperand(char withTop)
 }
 
 /* one of the instructions without an operand. 0 when there is none with this code */
+#ifdef PROFILER
+static char far noOperand(register unsigned char *names, unsigned char *effects)
+#else
 static char far noOperand(register unsigned char *names, register unsigned char *effects)
+#endif
 {
 	char n;
 	char which;
@@ -463,6 +495,7 @@ static char far noOperand(register unsigned char *names, register unsigned char 
 	which = RM(fpuModrm);
 	if ((n = names[which]) != 0)
 		floatMnemonic(n);
+#ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES) {
 		noteChanges(effects[which]);
 		if (changesOf.changes & SR_IN_REG) {
@@ -471,6 +504,7 @@ static char far noOperand(register unsigned char *names, register unsigned char 
 								   that comes here has SR_IN_REG, so this never runs */
 		}
 	}
+#endif
 	return n;
 }
 
@@ -506,14 +540,16 @@ char far escapeOperands(unsigned char opcode)
 	fpuModrm = nextByte();
 	index = FLOAT_INDEX(escapeOpcode, fpuModrm);
 	n = floatTable[index];
+#ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES)
 		noteChanges(floatChanges[index]);
 	stackBytes = 10;
+#endif
 	switch (n) {
 	case F87_FLDCW:
 	case F87_FSTCW:
 	case F87_FSTSW:
-		stackBytes = 2;
+		RECORD(stackBytes = 2;)
 		if (index == FLOAT_INDEX(0xDF, 0xE0)) {
 			appendFirst(axText);
 			break;
@@ -521,12 +557,12 @@ char far escapeOperands(unsigned char opcode)
 		pointerTo(ST_WORD);		/* bug: it goes on into the next case, so 14 bytes are recorded and not 2 */
 	case F87_FLDENV:
 	case F87_FSTENV:
-		stackBytes = 14;
+		RECORD(stackBytes = 14;)
 		rmText(fpuModrm);
 		break;
 	case F87_FRSTOR:
 	case F87_FSAVE:
-		stackBytes = 94;
+		RECORD(stackBytes = 94;)
 		rmText(fpuModrm);
 		break;
 	case F87_FLD:
@@ -584,15 +620,15 @@ char far escapeOperands(unsigned char opcode)
 		floatOperand(1);
 		break;
 	case F87_D9E0:
-		return noOperand(namesD9E0, changesD9E0);
+		return noOperand(namesD9E0, EFFECTS(changesD9E0));
 	case F87_D9E8:
-		return noOperand(namesD9E8, changesD9E8);
+		return noOperand(namesD9E8, EFFECTS(changesD9E8));
 	case F87_D9F0:
-		return noOperand(namesD9F0, changesD9F0);
+		return noOperand(namesD9F0, EFFECTS(changesD9F0));
 	case F87_D9F8:
-		return noOperand(namesD9F8, changesD9F8);
+		return noOperand(namesD9F8, EFFECTS(changesD9F8));
 	case F87_DBE0:
-		return noOperand(namesDBE0, changesDBE0);
+		return noOperand(namesDBE0, EFFECTS(changesDBE0));
 	default:
 		return 0;
 	case F87_FNOP:
@@ -656,12 +692,16 @@ int far opcode286(unsigned char opcode)
 		n = OP286_ARPL;
 		wideData = 1;
 		registerOfModrm();
+#ifndef PROFILER
 		if (recordEffects == RECORD_CHANGES)
 			noteChanges(arplChanges[0]);
+#endif
 		break;
 	default:
+#ifndef PROFILER
 		if (recordEffects == RECORD_CHANGES)
 			recordEffects = RECORD_UNKNOWN;
+#endif
 		code = nextByte();
 		if (code & 0xF8)
 			return 0;
@@ -733,8 +773,10 @@ int far opcode486(void)
 			return 0;
 		}
 	}
+#ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES)
 		noteChanges(changes486[n - FIRST_486]);	/* bug: the table has three entries, for BSWAP, XADD and CMPXCHG */
+#endif
 	addName(names486[n - FIRST_486]);
 	return 1;
 }
@@ -757,18 +799,22 @@ int far opcode386(void)
 		} else if ((code & 0xF6) == 0xA0) {
 			addName(instructionNames[code & 1 ? INS_POP : INS_PUSH]);
 			appendFirst(segmentText(code));
+#ifndef PROFILER
 			if (recordEffects == RECORD_CHANGES) {
 				stackBytes = code & 1 ? -2 : 2;
 				noteChanges(segmentChanges[((code & 8) >> 2) + (code & 1)]);
 			}
+#endif
 			return 1;
 		} else {
 			if ((n = lookUp(secondOpcodes, code)) == 0xFFFF) {
 				nextAt.offset--;
 				return 0;
 			}
+#ifndef PROFILER
 			if (recordEffects == RECORD_CHANGES)
 				noteChanges(changes386[n - FIRST_386]);	/* bug: for INS_MOV and INS_IMUL this is before the table */
+#endif
 			switch (n) {
 			case OP386_SHLD:
 			case OP386_SHRD:
@@ -806,7 +852,7 @@ int far opcode386(void)
 				wideData = 1;
 				bigRegisters = wasBig;
 				appendTo(second, generalRegisterText(reg), sizeof(second));
-				changesIn(reg);
+				RECORD(changesIn(reg);)
 				break;
 			case OP386_BSF:
 			case OP386_BSR:
@@ -933,14 +979,19 @@ static void near pascal groupInstruction(unsigned char opcode)
 	};
 	unsigned char modrm;
 	unsigned char n;
-	register int group, index;
+	register int group;
+#ifndef PROFILER
+	register int index;
+#endif
 
 	modrm = nextByte();
 	group = lookUp(groups, opcodeTable[opcode]);
+#ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES && group > GROUP_SHIFT) {
 		index = ((group - GROUP_F6) * 2 + (opcode - (group == GROUP_F6 ? 0xF6 : 0xFE))) << 3 | REG(modrm);
 		noteChanges(groupChanges[index]);
 	}
+#endif
 	addName(instructionNames[n = groupNames[group << 3 | REG(modrm)]]);
 	switch (n) {
 	case INS_ADC:
@@ -976,7 +1027,7 @@ constant:
 		appendTo(second, firstOpcode & 2 ? clText : "1", sizeof(second));
 		break;
 	case INS_CALL:
-		stackBytes = 2;
+		RECORD(stackBytes = 2;)
 	case INS_JMP:
 		if (firstOpcode == 0xFF) {
 			if (n == INS_CALL)
@@ -986,8 +1037,10 @@ constant:
 				atJump++;
 			}
 			if (modrm & 8) {
+#ifndef PROFILER
 				if (recordEffects == RECORD_CHANGES && n == INS_CALL)
 					stackBytes += 2;
+#endif
 				valueIsPointer++;
 				appendFirst(farPrefix);
 			}
@@ -1011,7 +1064,7 @@ constant:
 		unknownOpcode(firstOpcode);
 		break;
 	case INS_PUSH:
-		stackBytes = bigRegisters ? 4 : 2;
+		RECORD(stackBytes = bigRegisters ? 4 : 2;)
 		sizedOperand(modrm);
 		break;
 	case INS_DEC:
@@ -1216,8 +1269,10 @@ newName:
 again:
 	firstOpcode = opcode = nextByte();
 	n = opcodeTable[opcode];
+#ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES)
 		noteChanges(opcodeChanges[opcode]);
+#endif
 	if ((bigRegisters || (bigAddresses && n == INS_JCXZ)) && (longForm = lookUp(longForms, n)) != -1) {
 		n = longForm;
 		addName(names386[n - FIRST_386]);
@@ -1281,7 +1336,7 @@ again:
 		}
 		break;
 	case INS_PUSH:
-		stackBytes = bigRegisters ? 4 : 2;
+		RECORD(stackBytes = bigRegisters ? 4 : 2;)
 		if (opcode == 0x68 || opcode == 0x6A) {
 			if (!opcode186(opcode))
 				unknownOpcode(opcode);
@@ -1295,7 +1350,7 @@ again:
 			appendLowRegister();
 		} else
 			appendFirst(segmentText(opcode));
-		stackBytes = bigRegisters ? -4 : -2;
+		RECORD(stackBytes = bigRegisters ? -4 : -2;)
 		break;
 	case INS_ESC:
 		if (_8087)
@@ -1335,7 +1390,7 @@ again:
 	case INS_CALL:
 	case INS_JMP:
 		if (n == INS_CALL) {
-			stackBytes = 2;
+			RECORD(stackBytes = 2;)
 			flow = FLOW_CALL;
 		} else {
 			flow = FLOW_JUMP;
@@ -1352,8 +1407,10 @@ again:
 			if (bigRegisters)
 				high = nextWord();
 			target.segment = nextWord();
+#ifndef PROFILER
 			if (recordEffects == RECORD_CHANGES)
 				stackBytes += 2;
+#endif
 			if (!noString) {
 				a = target;
 				behindStub(&a, flow);
@@ -1483,14 +1540,16 @@ byDistance:
 		shortTarget();
 		break;
 	case INS_IRET:
-		stackBytes = -4;			/* bug: it takes 6 bytes */
+		RECORD(stackBytes = -4;)			/* bug: it takes 6 bytes */
 		break;
 	case INS_RET:
 	case INS_RETF:
+#ifndef PROFILER
 		if (n == INS_RETF)
 			stackBytes = -4;
 		else
 			stackBytes = -2;
+#endif
 		flow = FLOW_RETURN;
 		if (!wideData) {
 			wideData = 1;
@@ -1507,10 +1566,12 @@ byDistance:
 	case OP186_OUTSW:
 	case OP186_POPA:
 	case OP186_PUSHA:
+#ifndef PROFILER
 		if (n == OP186_PUSHA)
 			stackBytes = 16;
 		else if (n == OP186_POPA)
 			stackBytes = -16;
+#endif
 		if (!opcode186(opcode))
 			unknownOpcode(opcode);
 		break;
@@ -1533,11 +1594,11 @@ byDistance:
 		unknownOpcode(opcode);
 		break;
 	case INS_INT3:
-		stackBytes = 6;
+		RECORD(stackBytes = 6;)
 		appendHex(first, 3);
 		break;
 	case INS_INT:
-		stackBytes = 6;
+		RECORD(stackBytes = 6;)
 		flow = FLOW_INT;
 		i = nextByte();
 		if (i >= 0x34 && i <= 0x3D) {		/* the 8087's emulator */
@@ -1604,18 +1665,22 @@ byDistance:
 	case INS_AAM:
 		if (nextByte() == 10)
 			break;
+#ifndef PROFILER
 		changesOf.changes = 0;
 		changesOf.segments = 0;
+#endif
 		nextAt.offset--;
 		n = INS_DB;
 		unknownOpcode(opcode);
 		break;
 	case INS_STOSW:
-		stackBytes = 1;
+		RECORD(stackBytes = 1;)
 	case INS_STOSB:
+#ifndef PROFILER
 		stackBytes++;
 		operandAddress.segment = regsOfDebuggee.es;
 		operandAddress.offset = REG16(edi);
+#endif
 	case INS_SCASB:
 	case INS_SCASW:
 		flow = FLOW_ES;
@@ -1625,11 +1690,13 @@ byDistance:
 		flow = FLOW_DS;
 		break;
 	case INS_MOVSW:
-		stackBytes = 1;
+		RECORD(stackBytes = 1;)
 	case INS_MOVSB:
+#ifndef PROFILER
 		stackBytes++;
 		operandAddress.segment = regsOfDebuggee.es;
 		operandAddress.offset = REG16(edi);
+#endif
 	case INS_CMPSB:
 	case INS_CMPSW:
 		flow = FLOW_DS_ES;
@@ -1745,11 +1812,13 @@ char far pascal rmText(unsigned char modrm)
 				appendFirst(longNames[rm]);
 				target.offset = registerValue(rm, wideData);
 				target.segment = regsOfDebuggee.cs;
+#ifndef PROFILER
 				if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_RM) {
 					changesOf.changes &= ~(SR_IN_RM | SR_SET);
 					changesOf.changes |= wideData ?
 						registerBits[rm] | (bigRegisters ? SR_LONGS : SR_WORDS) : byteRegisterBits[rm];
 				}
+#endif
 				return modrm;
 			}
 	} else
@@ -1783,20 +1852,24 @@ char far pascal rmText(unsigned char modrm)
 			appendFirst(generalRegisterText(rm));
 			target.offset = registerValue(rm, wideData);
 			target.segment = regsOfDebuggee.cs;
+#ifndef PROFILER
 			if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_RM) {
 				changesOf.changes &= ~(SR_IN_RM | SR_SET);
 				changesOf.changes |= wideData ?
 					registerBits[rm] | (bigRegisters ? SR_LONGS : SR_WORDS) : byteRegisterBits[rm];
 			}
+#endif
 			return modrm;
 		}
 	operandSegment();
 	target.offset = operandAddress.offset;
 	target.segment = operandAddress.segment;
+#ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_RM) {
 		changesOf.changes &= ~SR_IN_RM;
 		changesOf.segments = changesOf.segments | SR_MEMORY;
 	}
+#endif
 	return modrm;
 }
 
@@ -1826,6 +1899,7 @@ int far findFlow(register address *a, register int *to)
 	return length;
 }
 
+#ifndef PROFILER
 void far saveStep(void)
 {
 	address at;
@@ -1862,3 +1936,4 @@ int far pascal isCallTarget(register address *a)
 		return length;
 	return 0;
 }
+#endif

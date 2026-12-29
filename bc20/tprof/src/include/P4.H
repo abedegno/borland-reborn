@@ -121,10 +121,6 @@ int far pascal countRoutinesInUnit(int unit);				/* 00D8 */
 int far pascal everyLineOfModule(int module, int add);			/* 007A */
 
 /* ---- functions of other packages. A #define: the name in the object files is a placeholder */
-#define symbolInUnitAt	ovr132_014A
-#define moduleOfSymbol	ovr132_0438
-symbol far * far pascal symbolInUnitAt(address *at, scope far *s);
-int far pascal moduleOfSymbol(int number);
 void far pascal farQuickSort(void far *array, int count, int size, farComparison compare);
 int far pascal compareFarAddresses(address far *a, address far *b);
 area far * far pascal findArea(address *at);

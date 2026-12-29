@@ -154,7 +154,9 @@ int far pascal typePointerClass(int type);
 void far pascal classNameTo(int class, char *to);
 int far pascal searchForClassNamedInScope(int scope, char *name);
 int far lacksParent(int class, list *l);
+#ifndef PROFILER
 int far pascal visitedAlreadyVirtualParent(address *at, unsigned *offset, int class);
+#endif
 char * far pascal buildName(char *name, int class);
 char * far choiceName(int n);
 int far pascal findClassMember(int class, char *name, unsigned *offset, unsigned *mask, char *bits);
@@ -189,6 +191,9 @@ extern char dynamicText[], constructorText[], destructorText[];	/* 384Fh, 3858h,
 extern char *openObject[], *closeObject[];	/* 533Dh, 5341h: { and }; in Pascal ( and ) */
 int far pascal isMemberFunction(typeRecord far *type);	/* ovr114 */
 int far pascal findClassInModuleWithName(int module, char *name);		/* ovr114_0DC0 */
+#ifdef PROFILER
+#define addressOfMember	tryQualifiedName		/* ADDRTEXT.C has another one, for "::name" */
+#endif
 int far pascal addressOfMember(int member, address *to, int *flags);	/* ovr078_00ED */
 
 #endif

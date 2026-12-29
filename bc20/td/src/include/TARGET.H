@@ -20,6 +20,9 @@ typedef struct {
 	void (far pascal *moveMemory)(address to, address from, int n);
 	int (far pascal *loadMemory)(int file, address to, long n);	/* 1, or -1 when the file does not have as much */
 	int (far pascal *storeMemory)(int file, address from, long n);	/* 1, or -1 when the disk is full */
+#ifdef PROFILER
+	void (far *unused[3])(void);			/* emptyFunction() in all tables; no use was found */
+#endif
 } targetRoutines;
 extern targetRoutines *target;		/* 41Ch: CMDLINE.C sets it by the options */
 extern targetRoutines localTarget;	/* a program on this machine, */

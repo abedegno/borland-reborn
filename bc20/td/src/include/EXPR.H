@@ -184,6 +184,10 @@ typedef char (near *level)(void);
 #define WITH_SET	0x10
 #define WITH_CHOICES	0x20
 
+#ifdef PROFILER				/* ADDRTEXT.C has these two under other names, which fit the order there */
+#define expressionError	placeError
+#define twoSymbolsFit	foundTwoNames
+#endif
 extern int expressionError;		/* 812h: the number of a message, or one of these */
 #define NO_ERROR	-1
 #define ERROR_SILENT	-2		/* it stops without a message (inferred: the messages skip it) */

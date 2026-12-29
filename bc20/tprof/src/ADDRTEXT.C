@@ -26,7 +26,7 @@
 
 /* placeError: errors[] has its text at FIRST_ERROR and further */
 #define ERROR_NONE	-1
-#define ERROR_SILENT	-2		/* set by nothing here; becomes ERROR_AMBIGUOUS (read) */
+#define ERROR_SILENT	-2		/* CLASSES.C sets it, as an int; becomes ERROR_AMBIGUOUS (read) */
 #define ERROR_SYNTAX	0		/* "Syntax error in symbol %s" */
 #define ERROR_NOT_FOUND	1		/* "Symbol not found" */
 #define ERROR_AMBIGUOUS	2		/* "Ambiguous symbol name" */
@@ -43,11 +43,7 @@ typedef struct {
 } namedPlace;
 typedef int (far *tokenReader)(void);
 
-/* of other packages. A #define: the name in the object files is a placeholder */
-#define findAnywhere	ovr099_01CA
-#define isLabelKind	ovr099_03CD
-int far pascal findAnywhere(address *to, char *name);	/* in the chosen module, then in all: the type, or -1 */
-int far pascal isLabelKind(int kind);
+/* of FINDNAME.C, as in EXPR.H of Turbo Debugger */
 int far pascal isSubroutine(int kind);
 
 extern int nameLength;			/* 94C6h: how much of a name counts, or 0 (the configuration) */
@@ -163,7 +159,7 @@ static void near pascal lookName(register int module, register namedPlace *p)
 
 	if (module)
 		assumeModuleNumber(module);
-	if ((p->type = findAnywhere(&p->at, spelledWord)) == -1)
+	if ((p->type = findSymbolAnywhere(&p->at, spelledWord)) == -1)
 		placeError = ERROR_NOT_FOUND;
 	if (module)
 		switchToModule(old);

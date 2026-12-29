@@ -794,7 +794,7 @@ int far askARoutine(void)
 		answer = 0;
 		if ((name = askText(&headings[ENTER_ROUTINE], &areaHistory)) != 0) {
 			addressOfThisWindow((w = findKind(W_MODULE)) != 0 ? w : frontWindow, &at);
-			if (textToPlace(&at, name, 0)) {
+			if (evaluateRoutine(&at, name, 0)) {
 				if ((answer = setArea(&at, 1, menuAdds)) != -1) {
 					doTheChanges(answer);
 					answer = 1;
@@ -1118,9 +1118,9 @@ static int near pascal readAreaPart(int file)
 				if (c.which == AREAS_ALL || c.which == AREAS_MODULE || c.which == AREAS_LINES)
 					found = 1;
 				else if (c.which == AREAS_LINE)
-					found = textToLine(&c.at, text) != 0;
+					found = evaluateLineOnly(&c.at, text) != 0;
 				else
-					found = textToPlace(&c.at, text, 0) != 0;
+					found = evaluateRoutine(&c.at, text, 0) != 0;
 				if (found)
 					newAreaChange(&c.at, c.which, text);
 				else

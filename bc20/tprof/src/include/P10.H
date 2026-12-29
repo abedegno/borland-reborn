@@ -32,4 +32,12 @@ int far getHex(char *text);				/* 0697: 0 when it is not one */
 int far pascal tryQualifiedName(int class, address *to, int *flags);	/* 06DC: "::name" follows in the text: its type, or -1 */
 void far foundTwoNames(void);				/* 0752: a name has several meanings */
 
+/* ---- FINDNAME.C (ovr099) */
+int far pascal findSymbolAnywhere(address *at, char *name);	/* 01CA: from AT outwards, in the chosen module, then in all: the type, or -1 */
+int far pascal evaluateRoutine(address *to, char *text, char complain);	/* 02F6: where a routine or line is: NAME_, or 0 when TEXT is
+							   neither; COMPLAIN: a message then */
+int far pascal evaluateLineOnly(address *to, char *text);	/* 034D: only for a line: NAME_LINE, or 0 */
+int far pascal knownTypeSize(int type);			/* 0373: 0 without a type */
+int far pascal isLabelKind(int kind);			/* 03CD */
+
 #endif

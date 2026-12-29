@@ -1,4 +1,5 @@
 /* target: ovr158 */
+/* tprof: ovr132 */
 /* opts: -mm -O -d -Y -Z */
 /* UNITS.C: Turbo Pascal: the symbols of its units, values of sets and files, and where a run-time error was */
 #include <dos.h>
@@ -14,6 +15,7 @@
 #define FILE_NAME	0x30
 #define EXE_IMAGE	0x10		/* paragraphs from the PSP to the image */
 
+#ifndef PROFILER
 /* the set AT, as "[a,b,d..f]". ELEMENTTYPE 0: that of the set's TYPE */
 void far pascal putValueAsSet(address *at, register char *to, int type, int elementType)
 {
@@ -80,6 +82,7 @@ void far pascal elementBrackets(typeRecord far *t, register char *value, char *t
 	scalarTypeText(value, low + first + n - 2, typeNumbered(t->more[0]));
 	sprintf(to, "[%s]", value);
 }
+#endif
 
 static symbol far * near pascal symbolInOneUnit(register address *at, register int unit)
 {
@@ -117,6 +120,22 @@ symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to)
 	}
 	return 0;
 }
+
+#ifdef PROFILER
+/* the same, only in the unit of S itself and without its name */
+symbol far * far pascal symbolInThisUnitAt(register address *at, scope far *s)
+{
+	symbol far *found;
+	register int number;
+
+	if (s) {
+		number = numberOfRecord(s = scopeOfAlias(s), T_SCOPES);
+		if (s->symbolCount && (found = symbolInOneUnit(at, number)) != 0)
+			return found;
+	}
+	return 0;
+}
+#endif
 
 /* symbol N of a scope */
 symbol far * far pascal localSymbolInScope(register int n, register int scopeNumber)
@@ -216,6 +235,7 @@ int far pascal lookInUnits(address *to, char *name, char class, int *flags)
 	return UNKNOWN_TYPE;
 }
 
+#ifndef PROFILER
 /* the number of symbol *N in UNIT and those that it uses, or in all units when UNIT is 0; *N gets the unit it is in.
    With N 0 their count.
    match: *N is read then, too: the word at DGROUP:0, which is 0 */
@@ -261,6 +281,30 @@ int far pascal symbolNumberInUnit(register int unit, register unsigned *n)
 	}
 	return 0;
 }
+#endif
+
+#ifdef PROFILER
+/* the module that has symbol NUMBER, or 0. It looks at the scopes from the first one on, until one has no parent */
+int far pascal moduleWithSymbolNumber(register unsigned number)
+{
+	scope far *s;
+	int module;
+	scope here;
+	register int i = 1;
+
+	s = scopeRecordAt(i);
+	if (s) for (;;) {
+		here = *s;
+		module = numberOfRecord(s = scopeOfAlias(s), T_SCOPES);
+		if (s->symbolCount && s->symbols <= number && s->symbols + s->symbolCount > number)
+			return module;
+		if (!here.parent)
+			break;
+		s = scopeRecordAt(++i);
+	}
+	return 0;
+}
+#endif
 
 /* give back the expanded memory that the program has its overlays in */
 void far freeUnitEms(void)
@@ -288,6 +332,7 @@ int far pascal whereError(register address *to)
 	return 0;
 }
 
+#ifndef PROFILER
 int far pascal inspectObjectSymbol(symbol far *s)
 {
 	symbol copy;
@@ -340,3 +385,4 @@ int far mayBePointer(register int type)
 	class = getClassKind(type);
 	return class == TC_INTEGER || class == TC_POINTER || class == TC_CHOICE;
 }
+#endif

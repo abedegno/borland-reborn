@@ -6,6 +6,7 @@
 ../tprof/src/CODEWIN.C
 ../tprof/src/COLLECT.C
 ../tprof/src/FILEACT.C
+../tprof/src/FINDNAME.C
 ../tprof/src/HINTLIST.C
 ../tprof/src/INTCOUNT.C
 ../tprof/src/INTWIN.C
@@ -32,6 +33,7 @@ src/ASKFILE.C
 src/ASKTEXT.C
 src/BEEP.C
 src/BLIT.C
+src/CLASSES.C
 src/CLOCK.C
 src/CMDLINE.C
 src/CONFFILE.C
@@ -40,6 +42,7 @@ src/COVERED.C
 src/CURSOR.C
 src/CURSTATE.C
 src/DIALOG.C
+src/DISASM.C
 src/DISKTAB.C
 src/DOSSHELL.C
 src/DRAG.C
@@ -106,11 +109,13 @@ src/TABPAGES.C
 src/TASKS.C
 src/TOOLS.C
 src/UNDOCLOS.C
+src/UNITS.C
 src/UNMANGLE.C
 src/USERSCRN.C
 src/VECTORS.C
 src/VIDEO.C
 src/VIEWFILE.C
+src/VIRTBASE.C
 src/WINDOWS.C
 src/WINFRAME.C
 src/XCVT.C

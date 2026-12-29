@@ -1,4 +1,5 @@
 /* target: ovr115 */
+/* tprof: ovr093 */
 /* opts: -mm -O -d -Y -Z */
 /* VIRTBASE.C: where the part for a parent is in an object of C++, also for virtual parents; pointers to members */
 #include "EXPR.H"
@@ -67,6 +68,7 @@ int far pascal visitInParent(register address *at, unsigned *offset, int class)
 	return 0;
 }
 
+#ifndef PROFILER
 /* tells the expression machinery about P. For forEach() */
 int far noteParentOffset(register virtualParent *p)
 {
@@ -242,3 +244,4 @@ int far pointedOffset(int parent, register int type, register address *at)
 {
 	return offsetOfParent(typeNumbered(parent)->to, typeNumbered(type)->to, at);
 }
+#endif

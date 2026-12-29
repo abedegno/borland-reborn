@@ -808,7 +808,7 @@ void far resetTheCounters(void)
 	counter far *c;
 
 	clearTotalTime();
-	runsDone = 0;
+	finishedRunTotal = 0;
 	resetAllTicksOfModules();
 	for (i = 0; i < areaTotal; i++) {
 		c = COUNTER_OF(areaAtPlace(i));
@@ -902,7 +902,7 @@ int far saveStatistics(void)
 					count = areaTotal;
 					writeRecordToFile(file, SF_AREAS, 2, &count);
 					writeRecordToFile(file, SF_RUNS_WANTED, 2, &runsWanted);
-					writeRecordToFile(file, SF_RUNS_DONE, 2, &runsDone);
+					writeRecordToFile(file, SF_RUNS_DONE, 2, &finishedRunTotal);
 					writeRecordToFile(file, SF_MODE, 1, &lastModeUsed);
 					all = totalTime;
 					writeRecordToFile(file, SF_TOTAL_TIME, 4, &all);
@@ -992,7 +992,7 @@ int far restoreStatistics(void)
 					readRecordFromFile(file, done = smaller(length, 2), &runsWanted);
 					break;
 				case SF_RUNS_DONE:
-					readRecordFromFile(file, done = smaller(length, 2), &runsDone);
+					readRecordFromFile(file, done = smaller(length, 2), &finishedRunTotal);
 					break;
 				case SF_MODE:
 					readRecordFromFile(file, done = smaller(length, 1), &lastModeUsed);

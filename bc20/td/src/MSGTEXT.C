@@ -1,4 +1,5 @@
 /* data: seg305-seg349 */
+/* tprof data: seg203-seg245 */
 /* opts: -mm -O -d -Y -Z */
 /* MSGTEXT.C: the other messages, and the titles of the boxes of file windows, lists and the configuration. As in ERRTEXT.C, each
    text is a far variable with a segment of its own; code names it by its number in messages[] or listTitles[]. */
@@ -53,9 +54,11 @@ char far pickWindowTitle[] = "Pick a window";
 char far enterConfigurationName[] = "Enter name of configuration file";
 char far pickMethodName[] = "Pick a method name";
 
+#ifndef PROFILER
 /* two more messages, for Windows programs */
 char far notAWindowsProgram[] = "You are not debugging a Windows program";
 char far sysreqInterrupt[] = "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?";
+#endif
 
 message far messages[] = {
 	/*  0 */ { noPreviousSearch, 5 },
@@ -90,9 +93,11 @@ message far messages[] = {
 	/* 29 */ { noProgramLoaded, 31 },
 	/* 30 */ { badConfigurationName, 32 },
 	/* 31 */ { symbolTableNotFound, 573 },
-	/* 32 */ { valueMustBeBetween, 0 },
-	/* 33 */ { notAWindowsProgram, 52 },
-	/* 34 */ { sysreqInterrupt, 53 }
+	/* 32 */ { valueMustBeBetween, 0 }
+#ifndef PROFILER
+	, /* 33 */ { notAWindowsProgram, 52 }
+	, /* 34 */ { sysreqInterrupt, 53 }
+#endif
 };
 
 message far listTitles[] = {

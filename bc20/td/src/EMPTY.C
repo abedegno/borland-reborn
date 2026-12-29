@@ -4,8 +4,8 @@
 /* EMPTY.C: how the debugger gets at the program, by where that runs: on this machine, on the one that TDREMOTE serves, or under
    TD386. Everything goes through `target'; CMDLINE.C sets it by the options.
 
-   The only function here does nothing. Nothing calls it, and TPROF.EXE has it too. There the overlay's stub has an
-   entry for it, so there it is public; TD.EXE's stub has none, although uncalled public functions do get one */
+   The only function here does nothing. In the profiler it stands in the tables for what that program does not need. Nothing in the
+   debugger uses it, and TD.EXE's stub has no entry for it, although uncalled public functions do get one: so there it is static */
 #include "TARGET.H"
 #include "RUN.H"
 #include "VALUETXT.H"
@@ -14,7 +14,6 @@
 #include "REMOTE.H"
 #include "SYMLOAD.H"
 
-#ifndef PROFILER
 /* the library's. DOS.H cannot be read here: with it the compiler makes code of its own for these, which has no address */
 unsigned char inportb(int port);
 void outportb(int port, unsigned char value);
@@ -25,6 +24,15 @@ void outport(int port, int value);
 typedef void (far pascal *filler)(address to, char c, int n);
 typedef void (far pascal *mover)(address to, address from, int n);
 typedef int (far pascal *blockMover)(int file, address at, long n);
+
+#ifdef PROFILER
+void far emptyFunction(void);
+#define makeProgramPsp	emptyFunction
+#define makeRemotePsp	emptyFunction
+#define UNUSED		, { emptyFunction, emptyFunction, emptyFunction }
+#else
+#define UNUSED
+#endif
 
 targetRoutines *target = &localTarget;
 
@@ -44,6 +52,7 @@ targetRoutines localTarget = {
 	(mover)farMemmove,
 	(blockMover)farRead,
 	(blockMover)farWrite
+	UNUSED
 };
 
 targetRoutines remoteTarget = {
@@ -62,6 +71,7 @@ targetRoutines remoteTarget = {
 	remoteMoveBytes,
 	sendRemoteBytes,
 	copyToDisk
+	UNUSED
 };
 
 targetRoutines monitorTarget = {
@@ -76,12 +86,19 @@ targetRoutines monitorTarget = {
 	resume,
 	readHere,
 	writeHere,
+#ifdef PROFILER			/* TF386 has no such services: here these do nothing */
+	(filler)emptyFunction,
+	(mover)emptyFunction,
+	(blockMover)emptyFunction,
+	(blockMover)emptyFunction
+#else
 	fillProgramMemory,
 	copyMemory,
 	loadMemory,
 	storeMemory
-};
 #endif
+	UNUSED
+};
 
 #ifdef PROFILER
 void far emptyFunction(void)

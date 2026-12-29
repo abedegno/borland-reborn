@@ -20,6 +20,18 @@
 #include "TEXTS.H"
 #include "ACTIVITY.H"
 
+/* variables that the headers declare. match: the compiler puts these in the order of a sum over their names */
+struct regs regsOfDebuggee;
+char messageShown;
+unsigned pspNow;
+int finishedRunTotal;
+sourcePlace programPlace;
+char hasStartedProgram;
+char stoppedAt[81];
+unsigned ourPsp;
+address programAt, lineAfter;
+sourcePlace nextLinePlace;
+
 int intdos(union REGS *in, union REGS *out);
 
 #define DOS_SET_PSP	0x50
@@ -86,9 +98,9 @@ static void near startRunning(void)
 	plantAreas();
 	giveScreenIfNeeded();
 	startProfiling();
-	if (!runBegun)
+	if (!hasStartedProgram)
 		forgetCalls();
-	runBegun = 1;
+	hasStartedProgram = 1;
 	if (profileMode == MODE_ACTIVE) {
 		if ((a = areaFrom(&programAt)) != 0) {
 			/* it stands at an area, whose breakpoint does not count any more */
@@ -179,8 +191,8 @@ void far pascal stopForUser(int state)
 		r.h.ah = DOS_EXIT_CODE;
 		intdos(&r, &r);
 		sprintf(stoppedAt, "%d", r.x.ax);
-		runBegun = 0;
-		runsDone++;
+		hasStartedProgram = 0;
+		finishedRunTotal++;
 	}
 	switch (state) {
 	case PS_EXCEPTION:
@@ -195,7 +207,7 @@ void far pascal stopForUser(int state)
 		statusToShow = 1;
 		break;
 	}
-	if (state == PS_ENDED && runsDone < runsWanted)
+	if (state == PS_ENDED && finishedRunTotal < runsWanted)
 		reloadProgram();
 	redraw = 1;
 	bringSourceLine(&currentPlace, 0);
@@ -227,12 +239,12 @@ void far pascal stopForUser(int state)
 
 int far runNumber(void)
 {
-	return runBegun + runsDone;
+	return hasStartedProgram + finishedRunTotal;
 }
 
 int far betweenRuns(void)
 {
-	return runsWanted == runsDone || !runsDone && runBegun == 0;
+	return runsWanted == finishedRunTotal || !finishedRunTotal && hasStartedProgram == 0;
 }
 
 int far canRunFreely(void)
@@ -242,6 +254,6 @@ int far canRunFreely(void)
 
 void far forgetRun(void)
 {
-	runBegun = 0;
+	hasStartedProgram = 0;
 	forgetCalls();
 }

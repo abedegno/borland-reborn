@@ -543,7 +543,7 @@ char * far pascal qualifiedNameWithUnit(register int number, int unused)
 	int unit;
 
 	if (number) {
-		if ((unit = moduleOfSymbol(number)) != 0) {
+		if ((unit = moduleWithSymbolNumber(number)) != 0) {
 			strcpy(routineText, moduleNameAt(unit));
 			strcat(routineText, dotText);
 		} else

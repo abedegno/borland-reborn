@@ -23,5 +23,6 @@ map: setup
 tprof:
 	$(PYTHON) tools/check.py --tprof
 	$(PYTHON) tools/seg001.py --tprof
+	$(PYTHON) tools/datacheck.py --tprof
 
 .PHONY: check build setup map tprof
