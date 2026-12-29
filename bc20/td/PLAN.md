@@ -89,7 +89,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | | What | Segments and bytes | Bytes | Functions | Calls |
 |---|---|---|---|---|---|
 | A1 (done) | Overlay manager | seg002 5545= | 5545 | 49 | - |
-| A2 | Long double library | seg048 1718=, seg049 114, seg050 464, seg051 309=, seg052 458=, seg053 153, seg054 139=, seg055 401, seg056 479= | 4235 | 25 | - |
+| A2 (done) | Long double library | seg048 1718=, seg049 114, seg050 464, seg051 309=, seg052 458=, seg053 153, seg054 139=, seg055 401, seg056 479= | 4235 | 25 | - |
 | A3 | Assembler parts and video | seg017 648, seg023 883~, seg024 837, seg028 814=, seg030 999=, ovr116 1626= | 5807 | 80 | B1 C1 A4 A1 C2 |
 | A4 | Memory, DOS, small tools | seg003 774=, seg005 701~, seg006 352, seg021 2479~, seg027 404=, ovr074 15=, ovr075 1211= | 5936 | 91 | A3 A1 B1 C1 B5 |
 | B1 | Screens | seg010 1552=, seg012 551=, seg014 394=, seg029 1846=, seg031 1523=, seg035 758~ | 6624 | 86 | A3 B2 C2 B5 B4 |

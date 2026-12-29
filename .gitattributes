@@ -1,2 +1,12 @@
 # Turbo C 2.01 needs CRLF sources (with LF it silently writes empty objects): keep the bytes
 bc20/cpp/src/** -text
+bc20/td/src/LDARITH.C -text
+bc20/td/src/LDCMP.C -text
+bc20/td/src/LDROUND.C -text
+bc20/td/src/FLTTOLD.C -text
+bc20/td/src/LDINT.C -text
+bc20/td/src/PASREAL.C -text
+bc20/td/src/LDPOW10.C -text
+bc20/td/src/TEXTTOLD.C -text
+bc20/td/src/LDTOTEXT.C -text
+bc20/td/src/include/A2.H -text

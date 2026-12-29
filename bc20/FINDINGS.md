@@ -16,6 +16,14 @@ Also, in the overlay manager's extended-memory code (bcc's and cpp's OVREXMEM.AS
 version check `cmp [bp-22h],31h` is always true, because the major version is in the high
 byte, so XMS is always tried.
 
+- **Some ordinary `double` constants are stored slightly wrong.** `0.0018262` becomes 0.00182619999999822, and `0.0009131`,
+  `0.0067971` and `0.0135942` are off in the same way, by about 1 part in 10^12. When a constant is rounded from `long double` to
+  `double`, a carry is lost if the 13 bits above the cut are all ones: `sub bx, bx` clears the carry flag just before the
+  `adc`s that need it (`RTL_LDOUBLE_ROUND_TO_DOUBLE`, [LDRNDDBL.ASM](bcc/src/float/LDRNDDBL.ASM)). About 1 in 34,000 constants with
+  six or seven decimal places is affected; one with five or fewer cannot be. `float` constants are right. Seen by compiling
+  with Turbo C 2.01, Turbo C++ 1.00 and 1.01 and Borland C++ 2.0; Turbo C 1.5 stores all of them correctly. Turbo
+  Debugger has the same code.
+
 ## TLINK and TLINKX.OVY's core
 
 - SUM_DEBUG_COUNTS (TLINK 04AD1; TLINKX.OVY 04AA1) adds the modules' coverage-record count to `es:[3E6h]`, which

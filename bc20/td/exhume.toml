@@ -21,3 +21,8 @@ profile = "../../bc20/td/profile"
 # tools/setup.py fills it: the changed compiler, TASM, the headers
 stage = ["build/toolchain"]
 dos = "auto"
+
+# the long double library (seg048 to seg056) was compiled by Turbo C 2.01; its files say `compiler: TC201`
+[toolchain.compilers.TC201]
+stage = ["../../toolchains/TC201/BIN", "../../toolchains/TC201/INCLUDE", "build/toolchain/TASM.EXE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"

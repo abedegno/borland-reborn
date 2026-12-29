@@ -17,7 +17,7 @@ it is the right one.
 
 ## Checking
 
-Install Turbo C++ 1.00, Turbo C++ 1.01 and Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP.md)).
+Install Turbo C 2.01, Turbo C++ 1.00, Turbo C++ 1.01 and Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP.md)).
 Then run `make check`. It makes the changed compiler and a copy of TD.EXE in `build/` the first time, and compiles and
 compares every source in `src/`. That one command must stay green.
 
@@ -61,9 +61,11 @@ Inferred:
 - The overlay manager (`seg002`, now `src/OVERLAY.ASM`) is VROOMM in a version older than any released `OVERLAY.LIB`; it was
   assembled by TASM 2.51 with `NOSMART`, or one that does the same: TASM 1.01 makes it 7 bytes shorter. No released module of it
   was found in the file. Some of its functions resemble those in `../bcc`.
-- `seg048` to `seg056` are the software `long double` library of BCC.EXE, whose source is in `../bcc/src/float`. Only
-  `seg053`, for Turbo Pascal's `Real`, has no counterpart there. The two were compared by the shape of the instructions,
-  not assembled.
+- `seg048` to `seg056`, the software `long double` library, were compiled by **Turbo C 2.01**, not by the changed compiler:
+  it matches all nine, Turbo C++ 1.00 and 1.01 five of them, the changed compiler two and Borland C++ 2.0 none. That
+  Borland kept it as a library compiled earlier is an inference. Comparing, rounding and most conversions are the same
+  code as in BCC.EXE (`../bcc/src/float`), the arithmetic is another version of it, and `seg051`, `seg053` and `seg056`
+  have no counterpart there. These files have CR LF line ends, which Turbo C 2.01 needs.
 - Inline assembler goes through TASM with `NOSMART` in the smaller programs, and the profile is set up that way here. No
   file with inline assembler has been matched in this directory yet.
 
