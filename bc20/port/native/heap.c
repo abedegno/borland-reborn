@@ -29,7 +29,7 @@ typedef struct {
 static Block blocks[MAX_BLOCKS];   /* sorted by seg */
 static int block_count;
 static u16 heap_lo, heap_hi;
-static u32 reserve_paras;           /* C31_SET_MEMORY_LIMIT */
+static u32 reserve_paras;           /* SET_MEMORY_LIMIT */
 
 /* heap-owned handle words: ITEMS words in their own block */
 #define ITEMS 2048
@@ -243,14 +243,14 @@ i32 HEAP_SPACE_BELOW_LIMIT(void)
     return (i32)(paras << 4);
 }
 
-u32 C31_SET_MEMORY_LIMIT(u32 bytes)
+u32 SET_MEMORY_LIMIT(u32 bytes)
 {
     u32 paras = (bytes + 15) >> 4, available = free_paras();
     reserve_paras = paras < available ? paras : available;
     return reserve_paras << 4;
 }
 
-u32 C31_MEMORY_LIMIT(void)
+u32 GET_MEMORY_LIMIT(void)
 {
     return reserve_paras << 4;
 }

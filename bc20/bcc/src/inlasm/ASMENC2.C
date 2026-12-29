@@ -15,6 +15,9 @@
    label parsers are not. */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "TOKEN.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -43,7 +46,7 @@ unsigned int far pascal FIND_ASM_MEMBER(unsigned int name)
         for(chain=NAME_HASH_TABLE[bucket];chain;chain=HLINK_W(chain,HLINK_NEXT)) {
             for(entry=NAME_W(chain,NAME_SYMBOLS);entry;entry=SYM_W(entry,SYM_NEXT)) {
                 if((SYM_B(entry,SYM_STORAGE_CLASS)&7)==2
-                   && TYPE_W(SYM_W(entry,SYM_TYPE),TYPE_KIND)!=0x15) {
+                   && TYPE_W(SYM_W(entry,SYM_TYPE),TYPE_KIND)!=TK_ENUM) {
                     result=FIND_MEMBER_BY_NAME(name,SYM_W(entry,SYM_TYPE));
                     if(result) return result;
                 }
@@ -90,19 +93,19 @@ void far pascal ENCODE_ASM_SYMBOL_ALT(void)
     node=LOOKUP_NAME(symbol);
     if(node==0) return;
     SYM_B(node,SYM_FLAGS)|=4;
-    if(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)!=0x12) SYM_B(node,SYM_FLAGS)|=2;
+    if(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)!=TK_FUNCTION) SYM_B(node,SYM_FLAGS)|=2;
     TOKEN_TEXT_BUFFER[0]=0;
     dest=TOKEN_TEXT_BUFFER;
     if(!COMPILER_MODE) {
         switch(SYM_B(node,SYM_STORAGE_CLASS)>>3) {
-        case 1: case 2: case 3: case 4:
+        case SC_GLOBAL: case SC_EXTERN: case SC_STATIC: case SC_BLOCK_STATIC:
             dest[0]='@';dest[1]='S';
             dest[2]=NIB(PREPARE_SYMBOL(node),12);dest[3]=NIB(PREPARE_SYMBOL(node),8);
             dest[4]=NIB(PREPARE_SYMBOL(node),4);dest[5]=NIB(PREPARE_SYMBOL(node),0);
             dest[6]=(unsigned char)TYPE_SIZE(SYM_W(node,SYM_TYPE))+'a';
             dest[7]=0;
             break;
-        case 5: case 6:
+        case SC_AUTO: case SC_PARAM:
             entry=FIND_OR_ADD_VARIABLE(PREPARE_SYMBOL(node),0,GET_PREPARED_FLAGS(PREPARE_SYMBOL(node)));
             ++VAR_W(entry,VAR_USE_COUNT);
             VAR_B(entry,VAR_FLAGS)|=4;
@@ -112,19 +115,19 @@ void far pascal ENCODE_ASM_SYMBOL_ALT(void)
             dest[6]=(unsigned char)TYPE_SIZE(SYM_W(node,SYM_TYPE))+'a';
             dest[7]=0;
             break;
-        case 9:
+        case SC_ENUM_CONST:
             RTL_ITOA10(SYM_W(node,SYM_STORAGE),TOKEN_TEXT_BUFFER);
             break;
         }
     } else {
         switch(SYM_B(node,SYM_STORAGE_CLASS)>>3) {
             /* Falls into case 2 on purpose; case 3 below likewise falls into 4. */
-        case 1:
-            if(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)!=0x12 && DATA_GROUP_NAME) {
+        case SC_GLOBAL:
+            if(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)!=TK_FUNCTION && DATA_GROUP_NAME) {
                 STRING_COPY(TOKEN_TEXT_BUFFER,(char far *)MK_FP(STRING_POOL_SEG,DATA_GROUP_NAME));
                 STRING_APPEND(TOKEN_TEXT_BUFFER,STR_COLON);
             }
-        case 2:
+        case SC_EXTERN:
             dest=TOKEN_TEXT_BUFFER+STRING_LENGTH(TOKEN_TEXT_BUFFER);
             p=(char far *)MK_FP(*((unsigned int near *)NAME_W(SYM_W(node,SYM_NAME),NAME_TEXT_BANK)),
                                NAME_W(SYM_W(node,SYM_NAME),NAME_TEXT_OFFSET));
@@ -136,13 +139,13 @@ void far pascal ENCODE_ASM_SYMBOL_ALT(void)
                 STRING_COPY(dest,p);
             }
             break;
-        case 3:
-            if(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)!=0x12 && DATA_GROUP_NAME) {
+        case SC_STATIC:
+            if(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)!=TK_FUNCTION && DATA_GROUP_NAME) {
                 STRING_COPY(dest,(char far *)MK_FP(STRING_POOL_SEG,DATA_GROUP_NAME));
                 STRING_APPEND(dest,STR_COLON);
                 dest+=STRING_LENGTH(dest);
             }
-        case 4: case 5: case 6:
+        case SC_BLOCK_STATIC: case SC_AUTO: case SC_PARAM:
             {
                 unsigned int number;
                 entry=FIND_OR_ADD_VARIABLE(PREPARE_SYMBOL(node),0,GET_PREPARED_FLAGS(PREPARE_SYMBOL(node)));
@@ -155,7 +158,7 @@ void far pascal ENCODE_ASM_SYMBOL_ALT(void)
                 dest[5]=0;
             }
             break;
-        case 9:
+        case SC_ENUM_CONST:
             RTL_ITOA10(SYM_W(node,SYM_STORAGE),TOKEN_TEXT_BUFFER);
             break;
         default:
@@ -196,11 +199,11 @@ int far pascal PARSE_ASM_MEMBER(void)
         node=PARSE_TYPE_NAME(3);
         LEX_NEXT_TOKEN();
         if(!node) return 0;
-        if(TYPE_W(node,TYPE_KIND)!=0x13) {
+        if(TYPE_W(node,TYPE_KIND)!=TK_STRUCT) {
             REPORT_CURRENT_TOKEN(MSG_NOT_ALLOWED_TYPE);
             node=0;
         }
-        if(TOKEN_TYPE!=0x31) {
+        if(TOKEN_TYPE!=TOK_IDENT) {
             REPORT_CURRENT_TOKEN(MSG_INVALID_USE_DOT);
             return 2;
         }

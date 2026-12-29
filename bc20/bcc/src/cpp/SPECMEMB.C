@@ -25,6 +25,8 @@
    builds the run-time call that default constructs every element of an array. */
 #include <dos.h>
 #include "DATA.H"
+#include "TOKEN.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -115,7 +117,7 @@ extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int, unsigned int, unsi
    a member record. */
 static unsigned int near pascal MAKE_MEMBER_ACCESS(unsigned int first, unsigned int second)
 {
-    return MAKE_BINARY_NODE(0x2F, MAKE_SYMBOL_NODE(second), MAKE_FIELD_REF_NODE(first));
+    return MAKE_BINARY_NODE(TOK_DOT, MAKE_SYMBOL_NODE(second), MAKE_FIELD_REF_NODE(first));
 }
 
 
@@ -155,11 +157,11 @@ unsigned int far pascal INIT_VECTOR_ELEMENTS(unsigned int value,register unsigne
     }
     if (entry==0) return REPORT_EXPR_ERROR(MSG_CANNOT_FIND_INITIALIZE_225,FORMAT_SPECIAL_MEMBER(5,0,type),0L,0);
     return MAKE_CALL_NODE(MAKE_SYMBOL_NODE(flag?VECTOR_VNEW_SYMBOL:VECTOR_NEW_SYMBOL),
-        MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(0x1D,value)),
+        MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(TOK_XOR,value)),
         MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(type)),
         MAKE_INT_CONSTANT(INT_TYPE,product),
         MAKE_INT_CONSTANT(INT_TYPE,(long)DESTRUCTOR_CALL_FLAGS(type,entry)),
-        MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(entry)));
+        MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(entry)));
 }
 
 
@@ -182,7 +184,7 @@ static unsigned int near pascal COPY_VECTOR_ELEMENTS(unsigned int mode,unsigned 
     unsigned int entry,member,child,result,field;
     register unsigned int node;
     product=1;
-    while (TYPE_W(type,TYPE_KIND)==17) {
+    while (TYPE_W(type,TYPE_KIND)==TK_ARRAY) {
         product*=*((long far *)MK_FP(TYPE_POOL,type+TYPE_PARAMS));
         type=TYPE_W(type,TYPE_TARGET);
     }
@@ -205,12 +207,12 @@ static unsigned int near pascal COPY_VECTOR_ELEMENTS(unsigned int mode,unsigned 
     }
     if (node==0) return REPORT_EXPR_ERROR(MSG_CANNOT_FIND_COPY,FORMAT_SPECIAL_MEMBER(mode,1,type),0L,0);
     result=MAKE_CALL_NODE(
-        MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(0x1D,first)),
-        MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(0x1D,second)),
+        MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(TOK_XOR,first)),
+        MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(TOK_XOR,second)),
         MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(type)),
         MAKE_INT_CONSTANT(INT_TYPE,product),
         MAKE_INT_CONSTANT(INT_TYPE,(long)DESTRUCTOR_CALL_FLAGS(type,node)),
-        MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(node)));
+        MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(node)));
     EXPR_W(result,EXPR_RIGHT)=MAKE_LIST_NODE(MAKE_SYMBOL_NODE(flag?VECTOR_VAPPLY_SYMBOL:VECTOR_APPLY_SYMBOL),
                                          EXPR_W(result,EXPR_RIGHT));
     return result;
@@ -246,15 +248,15 @@ static unsigned int far pascal BUILD_ASSIGN_BODY(unsigned int type,unsigned int 
     while (base) {
         if (BASE_B(base,BASE_VIRTUAL)) {
             left=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(b),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
-            left=MAKE_UNARY_NODE(0x18,left);
+            left=MAKE_UNARY_NODE(TOK_STAR,left);
             right=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(a),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
-            right=MAKE_UNARY_NODE(0x18,right);
+            right=MAKE_UNARY_NODE(TOK_STAR,right);
         } else {
             left=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(b),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
             right=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(a),(BASE_W(base,BASE_OFFSET)),BASE_W(base,BASE_TYPE));
         }
         if (TYPE_B(BASE_W(base,BASE_TYPE),TYPE_ATTRS)&0x10) sum2=JOIN_COMMA_EXPR(sum2,BUILD_SPECIAL_MEMBER_CALL(0x0B,left,MAKE_LIST_NODE(right,0)));
-        else sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(0x0B,left,right));
+        else sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(TOK_ASSIGN,left,right));
         base=BASE_W(base,BASE_NEXT);
     }
     member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
@@ -265,20 +267,20 @@ static unsigned int far pascal BUILD_ASSIGN_BODY(unsigned int type,unsigned int 
             if (_AX && (MEMBER_B(member,MEMB_FLAGS)&mask)!=mask) goto next;
             left=MAKE_MEMBER_ACCESS(member,b);
             right=MAKE_MEMBER_ACCESS(member,a);
-            if (TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)==17) {
+            if (TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)==TK_ARRAY) {
                 if (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&0x10)
                     sum2=JOIN_COMMA_EXPR(sum2,COPY_VECTOR_ELEMENTS(0x0B,left,right,(MEMBER_W(member,MEMB_TYPE))));
-                else { sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(5,left,right)); base=base; }
+                else { sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(TOK_LBRACE,left,right)); base=base; }
             } else {
                 if (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&0x10)
                     sum2=JOIN_COMMA_EXPR(sum2,BUILD_SPECIAL_MEMBER_CALL(0x0B,left,MAKE_LIST_NODE(right,0)));
-                else sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(0x0B,left,right));
+                else sum=JOIN_COMMA_EXPR(sum,MAKE_BINARY_NODE(TOK_ASSIGN,left,right));
             }
         }
 next:
         member=MEMBER_W(member,MEMB_NEXT);
     }
-    return JOIN_COMMA_EXPR(JOIN_COMMA_EXPR(sum,sum2),MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(b)));
+    return JOIN_COMMA_EXPR(JOIN_COMMA_EXPR(sum,sum2),MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(b)));
 }
 
 
@@ -322,7 +324,7 @@ static unsigned int far pascal BUILD_COPY_CTOR_BODY(unsigned int input,unsigned 
                 left=MAKE_MEMBER_ACCESS(member,first);
                 right=MAKE_MEMBER_ACCESS(member,second);
                 child=MEMBER_W(member,MEMB_TYPE);
-                if((TYPE_B(child,TYPE_ATTRS)&4) && TYPE_W(child,TYPE_KIND)==17)
+                if((TYPE_B(child,TYPE_ATTRS)&4) && TYPE_W(child,TYPE_KIND)==TK_ARRAY)
                     item=JOIN_COMMA_EXPR(item,COPY_VECTOR_ELEMENTS(5,left,right,child));
                 else item=JOIN_COMMA_EXPR(item,BUILD_INIT_CALL(left,child,MAKE_LIST_NODE(right,0),0,0));
             }
@@ -330,7 +332,7 @@ static unsigned int far pascal BUILD_COPY_CTOR_BODY(unsigned int input,unsigned 
         member=MEMBER_W(member,MEMB_NEXT);
     }
     item=JOIN_COMMA_EXPR(item,BUILD_VPTR_INITS(first,input));
-    item=JOIN_COMMA_EXPR(item,MAKE_UNARY_NODE(29,MAKE_SYMBOL_NODE(first)));
+    item=JOIN_COMMA_EXPR(item,MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(first)));
     return item;
 }
 
@@ -358,7 +360,7 @@ static unsigned int far pascal BUILD_DEFAULT_CTOR_BODY(unsigned int node,unsigne
     result=JOIN_COMMA_EXPR(result,BUILD_BASE_INITS(0,0));
     result=JOIN_COMMA_EXPR(result,BUILD_MEMBER_INITS(0));
     result=JOIN_COMMA_EXPR(result,BUILD_VPTR_INITS(first,node));
-    result=JOIN_COMMA_EXPR(result,MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(first)));
+    result=JOIN_COMMA_EXPR(result,MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(first)));
     return result;
 }
 

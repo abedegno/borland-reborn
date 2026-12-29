@@ -38,7 +38,7 @@ extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 extern unsigned int far pascal NULL_CONSTANT_TO_POINTER(unsigned int,unsigned int);
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal DEFAULT_ARGUMENT(unsigned int);
 extern unsigned int far pascal CONVERT_ARGUMENT(unsigned int,unsigned int,unsigned int,int);
 extern unsigned int far pascal PREPARE_CALL(unsigned int,unsigned int far *);

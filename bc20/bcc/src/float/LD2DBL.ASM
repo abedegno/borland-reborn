@@ -3,8 +3,7 @@
 ;
 ; CODE_11:012B..01D5, Borland run-time library (hand-written assembly).
 ; pascal (long double far *src, double far *dst): calls LDRNDDBL, rebias
-; -3C00h.  The epilogue (mov sp,bp / pop bp / retf 8) lay at the start of
-; the old CODE_12 block (the deleted R12TAIL).
+; -3C00h.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

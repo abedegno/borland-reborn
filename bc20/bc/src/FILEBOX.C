@@ -482,7 +482,7 @@ static int near readLists(void)
 					part = end + 1;
 				} while (end);
 				directoryLineNumber = numberInTree;
-				if (!C45_SETJUMP(&catches[catchDepth])) readDirectory();
+				if (!SET_JUMP(&catches[catchDepth])) readDirectory();
 				if (dirList) {
 					tree = farAddress(dirList);
 					tree->current = directoryLineNumber;
@@ -1038,7 +1038,7 @@ static int near beginName(char *to, register char *from, register char *usual)
 		if (typedBits & HAS_DIRECTORY) wholeDirectory(pathDrive, pathDirectory, shownDir);
 		keepParts(WHOLE_NAME);
 		joinParts(shownDir, HAS_DRIVE | HAS_DIRECTORY);
-		if (!C45_SETJUMP(&catches[catchDepth])) {
+		if (!SET_JUMP(&catches[catchDepth])) {
 			readLists();
 			done = 1;
 		}
@@ -1084,7 +1084,7 @@ int runFileDialog(char *to, char *from, char *usual, dialog far *which)
 	}
 	field->text = enteredName;
 	field->size = PATH_SIZE;
-	if (C45_SETJUMP(&catches[catchDepth])) {
+	if (SET_JUMP(&catches[catchDepth])) {
 		answer = ANSWER_LEFT;
 		goto done;
 	}

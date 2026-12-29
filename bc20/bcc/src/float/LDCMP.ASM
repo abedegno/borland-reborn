@@ -3,9 +3,7 @@
 ;
 ; CODE_10:0004..0075, Borland run-time library (hand-written assembly).
 ; int pascal ldcmp(long double far *a, long double far *b): -1/0/1 in AX,
-; flags set; exponent 0 counts as zero.  The epilogue (pop di/si/bp,
-; retf 8) lay at the start of the old CODE_11 block (the deleted R11TAIL);
-; the FBOV segment table gives segment 09DA the span 0004..0076h.
+; flags set; exponent 0 counts as zero.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

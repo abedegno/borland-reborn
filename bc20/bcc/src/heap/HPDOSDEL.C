@@ -5,7 +5,7 @@
 /* Overview: deletes a file by its far path (int 21h AH=41h), errors
    ignored.  DISCARD_SWAP_BANK uses it to remove a swap file. */
 #include <dos.h>
-static void near pascal RH_DOS_DELETE(void far *address)   /* Deletes the file named by a far path (int 21h AH=41h). */
+void near pascal RH_DOS_DELETE(void far *address)   /* Deletes the file named by a far path (int 21h AH=41h). */
 {
     asm push ds;
     asm lds dx,dword ptr address;

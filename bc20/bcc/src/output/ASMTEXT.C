@@ -32,6 +32,7 @@
    class, flags; flag 2 marks x87 instructions). */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -322,7 +323,7 @@ extern char far * far pascal REGISTER_NAME(unsigned char,unsigned char);
 void far pascal EMIT_LOAD_DATA_SEGMENT_ASM(unsigned char value)
 {
     register unsigned int entry;
-    if (OPTION_MEMORY_MODEL==0) {
+    if (OPTION_MEMORY_MODEL==MM_TINY) {
         PUT_CODE_STRING(TEXT(STR_MOV));
         PUT_CODE_STRING(REGISTER_NAME(value,6));
         PUT_CODE_STRING(TEXT(STR_CS_DGROUP));
@@ -368,14 +369,14 @@ void far pascal EMIT_PUSH_RETURN_ADDRESS_ASM(void)
 }
 
 
-static void far pascal EMIT_DEPENDENCY_RECORD(char far *text);
+void far pascal EMIT_DEPENDENCY_RECORD(char far *text);
 extern unsigned int DEBUG_STATE;
 extern long far pascal FILE_TIME(char far *);
 /* Writes "\t?debug\tC E9" + the file time of source file text (4 bytes) + name length +
    the name, in hex, continued every 21 bytes; the same bytes a COMENT class E9h
    dependency record holds in an object file. Not written with OPTION_NO_AUTODEPEND.
    DEBUG_STATE is -1 while writing. */
-static void far pascal EMIT_DEPENDENCY_RECORD(char far *text)
+void far pascal EMIT_DEPENDENCY_RECORD(char far *text)
 {
     long timestamp;
     unsigned int saved;
@@ -509,7 +510,7 @@ void far pascal EMIT_ASM_INSTRUCTION(int opcode)
     if(opcode==0x78) {
         unsigned int symbol;
         symbol=FIRST_ASM_OPERAND.symbol;
-        if(OPTION_MEMORY_MODEL==0 || (symbol!=0 && GET_SYMBOL_KIND_HOOK(symbol)!=2 && GET_SYMBOL_SEGMENT_HOOK(symbol)==FUNCTION_CODE_SEGMENT)) {
+        if(OPTION_MEMORY_MODEL==MM_TINY || (symbol!=0 && GET_SYMBOL_KIND_HOOK(symbol)!=2 && GET_SYMBOL_SEGMENT_HOOK(symbol)==FUNCTION_CODE_SEGMENT)) {
             PUT_CODE_STRING(TEXT(STR_PUSH_CS_CALL));
             FORMAT(0x12);
             END_LINE();

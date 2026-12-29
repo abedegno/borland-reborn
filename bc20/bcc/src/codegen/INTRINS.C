@@ -18,6 +18,8 @@
 #include <stdlib.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -82,7 +84,7 @@ static long far pascal GENERATE_INTRINSIC_CALL(unsigned int input,unsigned int u
     unsigned long values[4];
     unsigned int cursor;
     LOW(result)=HIGH(result)=0;
-    if(EXPR_W(EXPR_W(input,EXPR_LEFT),EXPR_OP)!=1) return result;
+    if(EXPR_W(EXPR_W(input,EXPR_LEFT),EXPR_OP)!=EOP_SYMBOL) return result;
     head=EXPR_W(input,EXPR_LEFT);
     symbol=EXPR_W(head,EXPR_LEFT);
     if(GET_SYMBOL_KIND_HOOK(symbol)!=10) return result;
@@ -192,7 +194,7 @@ static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
     register unsigned int cursor;
     unsigned char type;
     unsigned int node;
-    if(EXPR_W(value,EXPR_OP)==0x2B) {
+    if(EXPR_W(value,EXPR_OP)==EOP_LIST) {
         EMIT_INLINE_ARGUMENTS(EXPR_W(value,EXPR_LEFT));
         value=EXPR_W(value,EXPR_RIGHT);
     }
@@ -201,12 +203,12 @@ static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
        EXPR_L(value,EXPR_LEFT)>=0L && *((long far *)MK_FP(EXPR_POOL_SEG,value+EXPR_LEFT))<=255L) type=1;
     else type=EXPR_B(value,EXPR_KIND);
     switch(EXPR_W(value,EXPR_OP)) {
-    case 50:
+    case EOP_ADDR:
         cursor=EXPR_W(value,EXPR_LEFT);
-        if(EXPR_W(cursor,EXPR_OP)==5 || EXPR_W(cursor,EXPR_OP)==6) {
+        if(EXPR_W(cursor,EXPR_OP)==EOP_LOCAL || EXPR_W(cursor,EXPR_OP)==6) {
             node=FIND_OR_ADD_VARIABLE(EXPR_W(cursor,EXPR_LEFT),EXPR_B(cursor,EXPR_KIND),EXPR_B(cursor,EXPR_QUAL_FLAGS));
             ++VAR_W(node,VAR_USE_COUNT);
-            if(VAR_B(node,VAR_SYMBOL_KIND)!=6) ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,-FRAME_LOCALS_SIZE,0);
+            if(VAR_B(node,VAR_SYMBOL_KIND)!=SC_PARAM) ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,-FRAME_LOCALS_SIZE,0);
             else if(FUNCTION_OUTER_SCOPE_BLOCK) {FRAME_HEADER_SIZE=2;ASSIGN_PARAM_OFFSETS();}
             VAR_B(node,VAR_FLAGS)=4;
             NEW_CONSTANT_NODE(0x7A,(long)VAR_W(node,VAR_FRAME_OFFSET));
@@ -227,7 +229,7 @@ static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
             REPORT_FATAL(MSG_BAD_CALL_INTRINSIC);
         }
         break;
-    case 2:
+    case EOP_CONST:
         switch(type) {
         case 1: case 2:
             NEW_CONSTANT_NODE(0x7A,EXPR_L(value,EXPR_VALUE)&0xFFL);

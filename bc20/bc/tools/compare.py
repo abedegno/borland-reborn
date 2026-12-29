@@ -11,7 +11,9 @@
 
 How a source is judged. Its object's code is laid beside each code segment of BC.EXE:
   exact    every byte outside the linker's fixups is the same (TLINK's near form of a far call into
-           the same overlay counts as the same), and --symbols has checked the fixups
+           the same overlay counts as the same), and so is every offset into the source's own code: the
+           jump tables of its switches, and the data that the source gives a value, such as its strings.
+           --symbols has checked the other fixups, which name something else
   close    the same functions, some of them different; the numbers count functions and bytes
 A function is compared by its instructions, with addresses left out, so that one function's
 length does not make its neighbours differ."""
@@ -126,8 +128,51 @@ def align(ours, theirs):
     return ops
 
 
+def own_words(o):
+    """[(offset, target)]: the words of the object's code that are an offset into this code, as in a switch's jump table"""
+    for f in o.fix:
+        if f['target'] == (0, o.ci) and f['loc'] in (1, 5) and f['rel']:
+            yield f['off'], (f['disp'] + struct.unpack_from('<H', bytes(o.code), f['off'])[0]) & 0xFFFF
+
+
+def wrong_words(o, g, at):
+    """[(offset, target, G's target)]: those that lead to another place when O lies in segment G at AT"""
+    r = []
+    for p, t in own_words(o):
+        v = (struct.unpack_from('<H', g.code, p + at)[0] - at - g.org) & 0xFFFF
+        if v != t: r.append((p, t, v))
+    return r
+
+
+def wrong_data(r, I):
+    """[what]: initialised data of the source in R that is not the same in DGROUP, at the place where R's code looks for it"""
+    o = r.obj.o; out = []
+    for i, s in enumerate(o['segs']):
+        d = bytes(o['data'][i]) if s and s[1] == 'DATA' and s[2] else b''
+        if not d: continue
+        base = {(struct.unpack_from('<H', r.seg.code, f['off'] + r.at)[0] - f['disp'] - struct.unpack_from('<H', bytes(r.obj.code), f['off'])[0]) & 0xFFFF
+                for f in r.obj.fix if f['target'] == (0, i) and f['loc'] in (1, 5) and f['rel']}
+        if len(base) > 1: out.append('%s at several places' % s[0])
+        elif not base: out.append('%s: %d bytes that the code does not use' % (s[0], len(d)))
+        else:
+            b = base.pop(); q = I.data(b, len(d))
+            d = bytearray(d)
+            for f in (f for f in o['fixups'] if f['seg'] == i):         # its pointers, as TLINK fills them in
+                to = {(0, i): b, (0, r.obj.ci): r.seg.org + r.at}.get(f['target'])
+                if to is None or f['loc'] not in (1, 5) or not f['rel']: out.append('%s+%X: a pointer that is not compared' % (s[0], f['off'])); continue
+                struct.pack_into('<H', d, f['off'], (struct.unpack_from('<H', d, f['off'])[0] + f['disp'] + to) & 0xFFFF)
+            d = bytes(d)
+            if q != d: out.append('%s at DS:%04X: %s, in the IDE %s' % (s[0], b, d[:16].hex(' '), q[:16].hex(' ')))
+    return out
+
+
 def masked_equal(o, g, at=0):
-    """O's code is the bytes of segment G from AT on, fixups aside"""
+    """O's code is the bytes of segment G from AT on, fixups aside, and its jump tables lead to the same places"""
+    return bytes_equal(o, g, at) and not wrong_words(o, g, at)
+
+
+def bytes_equal(o, g, at=0):
+    """the same without a look at the jump tables"""
     c, t = o.code, g.code[at:at + len(o.code)]
     if len(t) < len(c) or not c: return False
     i = 0
@@ -221,8 +266,9 @@ class Result: pass
 def compare(path, data, I, F):
     r = Result(); r.path = path; r.order = False; r.obj = o = Obj(data); r.names = functions(path) if path.endswith('.C') else []
     r.seg, r.at = F.find(o); r.exact = r.seg is not None and r.at is not None and masked_equal(o, r.seg, r.at)
-    r.whole = r.exact and len(o.code) == len(r.seg.code)
-    r.funcs, r.extra = [], []
+    r.whole = r.exact and len(o.code) == len(r.seg.code); r.tables = []
+    r.funcs, r.extra = [], []; r.data = wrong_data(r, I) if r.exact else []
+    if r.data: r.exact = r.whole = False
     if r.seg is None or r.exact: return r
     fs, r.extra = pair(o, r.seg, r.names)
     for n, s, e, t, u in fs:
@@ -230,7 +276,21 @@ def compare(path, data, I, F):
         x = masked_shape(o.code, o.mask, s, e); y = masked_shape(r.seg.code, None, t, u)
         ops = align(x, y); eq = sum(j - i for op, i, j, _, _ in ops if op in ('equal', 'length'))
         r.funcs.append((n, s, e, t, u, 2 * eq / max(len(x) + len(y), 1) if any(q[0] != 'equal' for q in ops) else 1.0, ops, (x, y)))
+    r.tables = table_differences(r); wrong = {n for n, _, _ in r.tables}
+    r.funcs = [f[:5] + (min(f[5], .9999),) + f[6:] if f[0] in wrong else f for f in r.funcs]
     return r
+
+
+def table_differences(r):
+    """[(function, offset, what)]: the jump table words of a source that is not exact, for functions whose code is as long as the IDE's"""
+    o, g = r.obj, r.seg; out = []; place = [f[:5] for f in r.funcs if f[3] is not None and f[2] - f[1] == f[4] - f[3]]
+    def there(x): return next(((n, t + x - s) for n, s, e, t, u in place if s <= x < e), (None, None))
+    for p, t in own_words(o):
+        n, q = there(p); _, w = there(t)
+        if q is None or w is None: continue
+        v = (struct.unpack_from('<H', g.code, q)[0] - g.org) & 0xFFFF
+        if v != w: out.append((n, p, 'the jump table leads to %X (line %d), in the IDE to %X (line %d)' % (t, o.line(t), v + t - w, o.line(v + t - w))))
+    return out
 
 
 def by_order(res, I):
@@ -288,8 +348,9 @@ def show(r, src, only=(), context=0):
             for z in range(max(ln - context, 1), min(ln + context, len(st)) + 1) if ln and context else (): print('  %s%4d %s' % ('>' if z == ln else ' ', z, st[z - 1][:170]))
             print('    ours: ' + ' | '.join(ins(o.code, z[1], z[2], o.at) for z in a[:24]))
             print('    IDE : ' + ' | '.join(ins(g.code, z[1], z[2], None) for z in b[:24]))
-    for n, p, what in byte_differences(r)[:40]:
+    for n, p, what in (byte_differences(r) + r.tables)[:40]:
         if not only or n in only: print('  %s, %X: %s' % (n, p, what))
+    for what in r.data: print('  ' + what)
     if len(o.code) != len(g.code) and g.overlay: print('== length: ours %d, IDE %d; the IDE ends %s' % (len(o.code), len(g.code), g.code[-8:].hex(' ')))
     for a, b in r.extra: print('== only in the IDE: +%X, %d bytes' % (a, b - a))
 
@@ -323,6 +384,20 @@ def byte_differences(r):
     return out
 
 
+@functools.lru_cache(None)
+def cs_operands(code, starts):
+    """offsets of the bytes of all instructions that have a cs: prefix"""
+    s = set()
+    for a, b in zip(starts, starts[1:] + (len(code),)):
+        for i in Decoder(16, code[a:b]):
+            if not i.is_invalid and code[a + i.ip16] == 0x2E: s.update(range(a + i.ip16, a + i.ip16 + i.len))
+    return s
+
+
+def reads_code(r, off):
+    code = bytes(r.obj.code); return off in cs_operands(code, tuple(split(code, r.obj.pubs)))
+
+
 def addresses(r, I):
     """[(name, kind, address)] an exact source's fixups give: far 'PARA:OFF', near data 'DS:OFF'"""
     o, g = r.obj, r.seg; out = []
@@ -346,14 +421,30 @@ def addresses(r, I):
         elif loc in (1, 5) and f['rel']:
             v = struct.unpack_from('<H', g.code, at)[0]
             if name == 'SEG': out.append((name + ' ' + o.o['segs'][s][0], 'seg', '%04X' % ((v - d - struct.unpack_from('<H', bytes(o.code), f['off'])[0]) & 0xFFFF)))
-            elif name: out.append((name, 'near', '%04X' % ((v - d - struct.unpack_from('<H', bytes(o.code), f['off'])[0]) & 0xFFFF)))
+            elif name:
+                near = (v - d - struct.unpack_from('<H', bytes(o.code), f['off'])[0]) & 0xFFFF
+                cs = reads_code(r, f['off'])
+                out.append((name, 'code', '%04X:%04X' % (g.para, near)) if cs else (name, 'near', '%04X' % near))   # cs: reads the code segment
         elif loc == 2:
             seg = g.far.get(at)
-            if name: out.append((name, 'base', '%04X' % seg if seg is not None else 'none'))
+            if k == 0 and s == o.ci:
+                if seg != g.para: out.append(('(own segment)', 'odd', '%s:%X' % (g, at)))
+            elif k == 1:
+                if seg != I.dgroup: out.append((o.o['groups'][s][0], 'odd', '%s:%X' % (g, at)))
+            elif name: out.append((name, 'base', '%04X' % seg if seg is not None else 'none'))
         elif not f['rel'] and name:
             v = struct.unpack_from('<h', g.code, at)[0]; out.append((name, 'code', '%04X:%04X' % (g.para, (at + 2 + v - d + g.org) & 0xFFFF)))
     for off, n in o.pubs.items(): out.append((n, 'def', '%04X:%04X' % (g.para, off + r.at + g.org)))
     return out
+
+
+def one_address(d, I):
+    """how symbols.tsv gives a name's address. A function's offset and segment used by themselves say nothing new when
+    its far address is known (in an overlay they are the stub's); together they are the address of data outside DGROUP"""
+    if d.get('far'): return sorted(d['far'])
+    base = sorted(set(d.get('base', ())) - {'%04X' % I.dgroup})
+    if d.get('near'): return ['%s:%s' % (base[0] if base else 'DS', x) for x in sorted(d['near'])]
+    return ['SEG ' + x for x in base]
 
 
 def symbols(results, I, write=True):
@@ -374,8 +465,7 @@ def symbols(results, I, write=True):
                     '# (tools/compare.py --symbols). DS:offset is DGROUP data; PARA:offset is a function, PARA the\n'
                     '# load paragraph of its segment or of its overlay\'s stub, or far data.\n# name\taddress\tseen in\n')
             for n, d in sorted(m.items()):
-                for k in ('far', 'near', 'base'):
-                    for a in sorted(d.get(k, ())): f.write('%s\t%s\t%d\n' % (n, {'near': 'DS:', 'base': 'SEG '}.get(k, '') + a, len(d['by'])))
+                for a in one_address(d, I): f.write('%s\t%s\t%d\n' % (n, a, len(d['by'])))
     return m, bad, odd
 
 
@@ -397,6 +487,7 @@ def main():
             else:
                 for f in r.funcs:
                     if f[5] != 1.0: print('   %-40s %s' % (f[0], '%.3f' % f[5] if f[5] is not None else 'missing'))
+                for x in r.data: print('   ' + x)
                 for x, y in r.extra: print('   only in the IDE: +%X, %d bytes' % (x, y - x))
         return
     src = B.sources(); objs = B.compile_many(src, drop, a.opts); res = []

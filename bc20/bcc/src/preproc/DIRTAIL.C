@@ -13,6 +13,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 
 
@@ -37,7 +38,7 @@ static void near pascal CHECK_DIRECTIVE_END(int value)
         case '/':
             value=GETBYTE;
             if(value=='*') COMMENT_BLOCK_BODY();
-            else if(LANGUAGE_MODE!=1 && value=='/') COMMENT_LINE_BODY();
+            else if(LANGUAGE_MODE!=LANG_ANSI && value=='/') COMMENT_LINE_BODY();
             else --INPUT_INDEX;
             break;
         case '\\':
@@ -47,7 +48,7 @@ static void near pascal CHECK_DIRECTIVE_END(int value)
         case 9:case 32:
             break;
         default:
-            if(LANGUAGE_MODE==1) REPORT_ERROR(MSG_ILLEGAL_CHARACTER_0X,value,value);
+            if(LANGUAGE_MODE==LANG_ANSI) REPORT_ERROR(MSG_ILLEGAL_CHARACTER_0X,value,value);
             SCAN_FINISH(value);
             return;
         }

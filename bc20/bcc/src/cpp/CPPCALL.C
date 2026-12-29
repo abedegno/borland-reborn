@@ -130,10 +130,10 @@ unsigned int far pascal VIRTUAL_TABLE_ENTRY(unsigned int index,register unsigned
     unsigned int member;
     register unsigned int result;
     member=BCC_MEMBER_LOOKUP(type);
-    result=MAKE_BINARY_NODE(0x30,expression,MAKE_FIELD_REF_NODE(member));
+    result=MAKE_BINARY_NODE(TOK_ARROW,expression,MAKE_FIELD_REF_NODE(member));
     result=MAKE_CAST_NODE((CL(type,24)&0x100)?FAR_VTABLE_ENTRY_PTR_TYPE:VTABLE_ENTRY_PTR_TYPE,
-        MAKE_BINARY_NODE(0x16,result,index));
-    result=MAKE_UNARY_NODE(0x18,result);
+        MAKE_BINARY_NODE(TOK_PLUS,result,index));
+    result=MAKE_UNARY_NODE(TOK_STAR,result);
     result=ANALYZE_EXPRESSION(result,0,0);
     return result;
 }
@@ -179,9 +179,9 @@ void far pascal LOWER_VIRTUAL_CALL(unsigned int expression,unsigned int far *typ
         temporary=ANALYZE_EXPRESSION(temporary,0,0);
         result=VIRTUAL_TABLE_ENTRY(MAKE_INT_CONSTANT(INT_TYPE,(long)(index-1)),context,
             COPY_EXPR_TREE(temporary));
-        member_expression=MAKE_BINARY_NODE(0x2F,result,
+        member_expression=MAKE_BINARY_NODE(TOK_DOT,result,
             MAKE_FIELD_REF_NODE(far_model?VTABLE_FAR_FUNC_MEMBER:VTABLE_NEAR_FUNC_MEMBER));
-        member_expression=MAKE_UNARY_NODE(0x18,MAKE_CAST_NODE(pointer_type,member_expression));
+        member_expression=MAKE_UNARY_NODE(TOK_STAR,MAKE_CAST_NODE(pointer_type,member_expression));
         E(E(expression,12),12)=MAKE_DEREFERENCE(ANALYZE_EXPRESSION(temporary,0,0));
         E(expression,10)=DECAY_TO_POINTER(ANALYZE_EXPRESSION(member_expression,pointer_type,0));
     }
@@ -201,7 +201,7 @@ static void near pascal CHECK_CONST_THIS(register unsigned int symbol,register u
 /* TRY_UNARY_OPERATOR_CALL: *output is a unary operator node (node flag 0x20 set by
    MAKE_UNARY_NODE) whose operand is a class object. Looks for operatorX both as a
    member of the class and as a global function (the operator's name comes from
-   C18_OPERATOR_TOKENS and TOKEN_NAMES) and lets SELECT_OVERLOAD choose. On success
+   OPERATOR_TOKENS and TOKEN_NAMES) and lets SELECT_OVERLOAD choose. On success
    replaces *output with the checked call and returns 1; returns 0 to let the caller
    apply the built-in operator. operation and context are passed on to
    SELECT_OVERLOAD and CHECK_CALL_ARGUMENTS. */
@@ -224,10 +224,10 @@ unsigned char far pascal TRY_UNARY_OPERATOR_CALL(unsigned int far *output,unsign
     wrapper=MAKE_LIST_NODE(E(original,10),0);
     EB(wrapper,6)|=0x40;
     LOCATION(wrapper)=LOCATION(original);
-    name=TOKEN_NAMES[C18_OPERATOR_TOKENS[E(original,0)]];
+    name=TOKEN_NAMES[OPERATOR_TOKENS[E(original,0)]];
     member=type==0?0:FIND_MEMBER_REPORT(name,type);
     candidate=member==0?0:M(member,6);
-    result=MAKE_BINARY_NODE(1,0,wrapper);
+    result=MAKE_BINARY_NODE(TOK_LPAREN,0,wrapper);
     LOCATION(result)=LOCATION(original);
     symbol=SELECT_OVERLOAD(result,LOOKUP_NAME(name),candidate,operation);
     if(!symbol) {
@@ -280,10 +280,10 @@ unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *output,unsig
         arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),arguments);
     arguments=MAKE_LIST_NODE(E(original,10),arguments);
     EB(arguments,6)|=0x40;
-    name=TOKEN_NAMES[C18_OPERATOR_TOKENS[E(original,0)]];
+    name=TOKEN_NAMES[OPERATOR_TOKENS[E(original,0)]];
     member=type==0?0:FIND_MEMBER_REPORT(name,type);
     candidate=member==0?0:M(member,6);
-    result=MAKE_BINARY_NODE(1,0,arguments);
+    result=MAKE_BINARY_NODE(TOK_LPAREN,0,arguments);
     LOCATION(result)=LOCATION(original);
     symbol=SELECT_OVERLOAD(result,LOOKUP_NAME(name),candidate,operation);
     if(!symbol) {
@@ -331,24 +331,24 @@ static void near pascal LOWER_MEMBER_POINTER_CALL(unsigned int far *left,unsigne
     EB(*left,6)|=1;
     SAVE_EXPR_IN_TEMP(left,&saved);
     *sequence=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(*sequence,saved),0,0);
-    left_pointer=MAKE_CAST_NODE(CHAR_POINTER_TYPE,MAKE_UNARY_NODE(0x1D,*right));
-    work=MAKE_BINARY_NODE(0x2F,COPY_EXPR_TREE(*left),MAKE_FIELD_REF_NODE(MEMBER_PTR_DELTA_MEMBER));
-    left_pointer=MAKE_BINARY_NODE(0x16,left_pointer,work);
-    offset=MAKE_BINARY_NODE(0x2F,COPY_EXPR_TREE(*left),MAKE_FIELD_REF_NODE(MEMBER_PTR_VINDEX_MEMBER));
-    work=MAKE_BINARY_NODE(0x2F,COPY_EXPR_TREE(*left),MAKE_FIELD_REF_NODE(MEMBER_PTR_OFFSET_MEMBER));
-    right_pointer=MAKE_BINARY_NODE(0x16,COPY_EXPR_TREE(left_pointer),work);
+    left_pointer=MAKE_CAST_NODE(CHAR_POINTER_TYPE,MAKE_UNARY_NODE(TOK_XOR,*right));
+    work=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(*left),MAKE_FIELD_REF_NODE(MEMBER_PTR_DELTA_MEMBER));
+    left_pointer=MAKE_BINARY_NODE(TOK_PLUS,left_pointer,work);
+    offset=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(*left),MAKE_FIELD_REF_NODE(MEMBER_PTR_VINDEX_MEMBER));
+    work=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(*left),MAKE_FIELD_REF_NODE(MEMBER_PTR_OFFSET_MEMBER));
+    right_pointer=MAKE_BINARY_NODE(TOK_PLUS,COPY_EXPR_TREE(left_pointer),work);
     right_pointer=MAKE_CAST_NODE(MAKE_POINTER_TYPE(wide?FAR_CHAR_POINTER_TYPE:TYPE_LOCAL,0,0),right_pointer);
-    address=MAKE_UNARY_NODE(0x18,right_pointer);
-    work=MAKE_BINARY_NODE(0x17,COPY_EXPR_TREE(offset),MAKE_INT_CONSTANT(INT_TYPE,1L));
-    address=MAKE_BINARY_NODE(0x16,address,work);
+    address=MAKE_UNARY_NODE(TOK_STAR,right_pointer);
+    work=MAKE_BINARY_NODE(TOK_MINUS,COPY_EXPR_TREE(offset),MAKE_INT_CONSTANT(INT_TYPE,1L));
+    address=MAKE_BINARY_NODE(TOK_PLUS,address,work);
     address=MAKE_CAST_NODE(MAKE_POINTER_TYPE(far_model?INT_FAR_FUNC_PTR_TYPE:INT_NEAR_FUNC_PTR_TYPE,wide?0x0F:0x0D,0),address);
-    address=MAKE_UNARY_NODE(0x18,address);
-    dispatch=MAKE_BINARY_NODE(0x2F,*left,MAKE_FIELD_REF_NODE(far_model?MEMBER_PTR_FAR_FUNC_MEMBER:MEMBER_PTR_NEAR_FUNC_MEMBER));
+    address=MAKE_UNARY_NODE(TOK_STAR,address);
+    dispatch=MAKE_BINARY_NODE(TOK_DOT,*left,MAKE_FIELD_REF_NODE(far_model?MEMBER_PTR_FAR_FUNC_MEMBER:MEMBER_PTR_NEAR_FUNC_MEMBER));
     *left=MAKE_CAST_NODE(MAKE_POINTER_TYPE(T(original_type,7),0,0),
         MAKE_CONDITIONAL_NODE(0x20,offset,address,dispatch));
     *left=ANALYZE_EXPRESSION(*left,0,0);
     work=MAKE_CAST_NODE(MAKE_POINTER_TYPE(E(*right,8),0,0),left_pointer);
-    work=MAKE_UNARY_NODE(0x18,work);
+    work=MAKE_UNARY_NODE(TOK_STAR,work);
     *right=ANALYZE_EXPRESSION(work,0,0);
 }
 /* REWRITE_MEMBER_CALL: the callee of call node expression is object.f or
@@ -390,7 +390,7 @@ static unsigned int near pascal FIND_CALL_OPERATOR(register unsigned int express
     register unsigned int member;
     member=FIND_MEMBER_REPORT(TOKEN_NAMES[TOK_LPAREN],E(expression,8));
     if(member) {
-        expression=ANALYZE_EXPRESSION(MAKE_BINARY_NODE(0x2F,expression,MAKE_FIELD_REF_NODE(member)),0,0);
+        expression=ANALYZE_EXPRESSION(MAKE_BINARY_NODE(TOK_DOT,expression,MAKE_FIELD_REF_NODE(member)),0,0);
         LOCATION(expression)=LOCATION(E(expression,10));
     }
     return expression;
@@ -459,10 +459,10 @@ unsigned int far pascal CONVERT_ARGUMENT(unsigned int expression,unsigned int fo
         else {
             temporary=CREATE_LOCAL_TEMP(type);
             N(CURRENT_SCOPE,16)=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(temporary),type,N(CURRENT_SCOPE,16));
-            expression=MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(temporary),expression);
+            expression=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(temporary),expression);
             LOCATION(expression)=LOCATION(E(expression,12));
             expression=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(expression,
-                MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(temporary))),type,0);
+                MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(temporary))),type,0);
         }
         type=MAKE_POINTER_TYPE(type,0,0);
         goto converted;
@@ -473,12 +473,12 @@ unsigned int far pascal CONVERT_ARGUMENT(unsigned int expression,unsigned int fo
             expression=CONVERT_EXPR_TO_TYPE(type,expression,0);
         LOCATION(expression)=saved;
         expression=REWRITE_FOR_REFERENCE_BIND(expression);
-        if(!C7_TYPE_COMPAT(type,E(expression,8),0)) {
+        if(!IS_ASSIGNABLE_TYPE(type,E(expression,8),0)) {
             expression=DEREF_REFERENCE_EXPR(expression);
             constant=IS_LVALUE(expression);
             pointer_type=MAKE_POINTER_TYPE(E(expression,8),0,1);
             if((constant || IS_NAMED_OBJECT_EXPR(expression)) && !IS_BIT_FIELD_NODE(expression) &&
-               C7_TYPE_COMPAT(type,pointer_type,0)) {
+               IS_ASSIGNABLE_TYPE(type,pointer_type,0)) {
                 expression=MAKE_ADDRESS_OF(expression);
                 E(expression,8)=pointer_type;
                 goto converted;
@@ -489,7 +489,7 @@ unsigned int far pascal CONVERT_ARGUMENT(unsigned int expression,unsigned int fo
             }
             if(CANNOT_CONVERT_TYPES(T(type,7),E(expression,8)) ||
                (T(E(expression,8),0)==0x11 && T(T(type,7),0)==0x11 &&
-                !C7_TYPE_COMPAT(type,pointer_type,0))) {
+                !IS_ASSIGNABLE_TYPE(type,pointer_type,0))) {
                 REPORT_ARGUMENT_MISMATCH(expression,formal,symbol,position,0x4D);
                 return REPORT_EXPR_ERROR_PLAIN(0,expression);
             }
@@ -499,10 +499,10 @@ unsigned int far pascal CONVERT_ARGUMENT(unsigned int expression,unsigned int fo
             } else
                 temporary=CREATE_LOCAL_TEMP(T(type,7));
             N(CURRENT_SCOPE,16)=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(temporary),S(temporary,4),N(CURRENT_SCOPE,16));
-            expression=MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(temporary),expression);
+            expression=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(temporary),expression);
             LOCATION(expression)=LOCATION(E(expression,12));
             expression=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(expression,
-                MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(temporary))),type,0);
+                MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(temporary))),type,0);
             E(expression,8)=type;
         }
     }
@@ -516,7 +516,7 @@ converted:
     expression=NULL_CONSTANT_TO_POINTER(type,expression);
     if((EXPR_FLAGS[T(type,0)]&0x40) ||
        (EXPR_FLAGS[T(E(expression,8),0)]&0x40) ||
-       C7_TYPE_COMPAT(type,E(expression,8),0)) {
+       IS_ASSIGNABLE_TYPE(type,E(expression,8),0)) {
         if(T(type,0)==0x15 && !TYPES_COMPATIBLE(type,E(expression,8),1))
             REPORT_DIAGNOSTIC_AT(MSG_ASSIGNING,(char far *)FORMAT_TYPE(E(expression,8)),FORMAT_TYPE(type),E(expression,22),0);
         return CONVERT_EXPR_TO_TYPE(type,NODE_ENUM_TO_INT(expression),0);

@@ -152,7 +152,7 @@ void SKIP_BRACE_GROUP(void)
 farptr NAME_TEXT_COPY(u16 name)
 {
     if (!name)
-        return C25_EMPTY_NAME_P;
+        return EMPTY_NAME_P;
     farptr result = fp_add(BCC_DEBUG_NAME_P, DIAG_NAME_COUNT);
     farptr text = MK_FP(W(DSPTR(NAME_W(name, NAME_TEXT_BANK))), NAME_W(name, NAME_TEXT_OFFSET));
     APPEND_NAME_TEXT(text, DIAG_NAME_BUFFER_P);
@@ -163,11 +163,11 @@ farptr NAME_TEXT_COPY(u16 name)
 /* the name of a symbol (SYM_NAME, offset 2) as text, or "" if it has none */
 farptr SYMBOL_NAME_TEXT(u16 symbol)
 {
-    return SYM_W(symbol, 2) == 0 ? C25_EMPTY_NAME_P : NAME_TEXT_COPY(SYM_W(symbol, 2));
+    return SYM_W(symbol, 2) == 0 ? EMPTY_NAME_P : NAME_TEXT_COPY(SYM_W(symbol, 2));
 }
 
 /* the name of a class member (MEMB_NAME, offset 2) as text, or "" if it has none */
 farptr MEMBER_NAME_TEXT(u16 member)
 {
-    return MEMBER_W(member, 2) == 0 ? C25_EMPTY_NAME_P : NAME_TEXT_COPY(MEMBER_W(member, 2));
+    return MEMBER_W(member, 2) == 0 ? EMPTY_NAME_P : NAME_TEXT_COPY(MEMBER_W(member, 2));
 }

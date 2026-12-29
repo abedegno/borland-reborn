@@ -15,13 +15,13 @@
 #include "ROOM.H"
 #include "EDITOR.H"
 
-extern void far C45_LONGJUMP(void far *, int);
+extern void far LONG_JUMP(void far *, int);
 extern int STRING_LENGTH(char far *text);
 extern char far *RTL_STRCHR(char far *text, int c);
 extern void RTL_MEMMOVE(void far *to, void far *from, unsigned size);
 extern int RTL_TOUPPER(int c);
 extern void fillWords(int far *to, int value, int count);
-#define GIVE_UP()	C45_LONGJUMP(&catches[catchDepth], 1)
+#define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)
 
 #define LINK_COLOUR	0
 #define TEXT_COLOUR	1

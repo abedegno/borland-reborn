@@ -14,7 +14,7 @@
    stretch of tokens later than it reads them (inline member function
    bodies, default arguments, lookahead to tell declarations from
    expressions), so it records tokens into streams (TOKSTRM.C) and plays
-   them back.  C26_SCOPE_STACK holds the streams being played back, nested
+   them back.  INLINE_STREAM_STACK holds the streams being played back, nested
    SCOPE_STACK_DEPTH deep; while it is nonzero tokens come from the
    innermost stream, and an exhausted stream (it returns 0x82) is popped.
    While RECORDING_TOKENS is set every token read is also appended to
@@ -25,6 +25,7 @@
    characters have not all been read; ADVANCE_TOKEN must drain them (or
    patch the recording) before it can move on. */
 #include "TOKADV.H"
+#include "TOKEN.H"
 /* Returns the next character of the current string literal, or -1 at its
    end (which also clears STRING_TOKEN_PENDING).  Reads from the playback
    stream when tokens are being replayed, otherwise from the lexer's
@@ -51,9 +52,9 @@ void far pascal PEEK_TOKEN(void)
 {
     if(TOKEN_TYPE.kind==0x82) {
         if(SCOPE_STACK_DEPTH>0) {
-            for(STREAM_GET_TOKEN(C26_SCOPE_STACK[SCOPE_STACK_DEPTH-1],&TOKEN_TYPE);
+            for(STREAM_GET_TOKEN(INLINE_STREAM_STACK[SCOPE_STACK_DEPTH-1],&TOKEN_TYPE);
                 TOKEN_TYPE.kind==0x82;
-                STREAM_GET_TOKEN(C26_SCOPE_STACK[SCOPE_STACK_DEPTH-1],&TOKEN_TYPE)) {
+                STREAM_GET_TOKEN(INLINE_STREAM_STACK[SCOPE_STACK_DEPTH-1],&TOKEN_TYPE)) {
                 if(!--SCOPE_STACK_DEPTH)
                     break;
             }
@@ -92,5 +93,5 @@ void far pascal ADVANCE_TOKEN(void)
     CURRENT_TOKEN_RECORD=TOKEN_TYPE;
     TOKEN_TYPE.kind=0x82;
     CURRENT_TOKEN=CURRENT_TOKEN_RECORD.kind;
-    STRING_TOKEN_PENDING=CURRENT_TOKEN==0x34;
+    STRING_TOKEN_PENDING=CURRENT_TOKEN==TOK_STRING;
 }

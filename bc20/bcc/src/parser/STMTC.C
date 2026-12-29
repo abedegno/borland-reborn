@@ -31,6 +31,8 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "TOKEN.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -76,11 +78,11 @@ int far pascal PARSE_BLOCK_BODY(unsigned int opened,unsigned int value)
         }
         do {
             BCC_STMT_DECL_PARSE();
-            if(TOKEN_TYPE!=7) REPORT_AND_SKIP(MSG_DECLARATION_MISSING,0L);
+            if(TOKEN_TYPE!=TOK_SEMICOLON) REPORT_AND_SKIP(MSG_DECLARATION_MISSING,0L);
         } while(TOKEN_STARTS_TYPE(NEXT()));
     }
     TYPE_POOL_LENGTH_MARK=TYPE_POOL_LENGTH;
-    while(TOKEN_TYPE!=6 && TOKEN_TYPE!=0) {
+    while(TOKEN_TYPE!=TOK_RBRACE && TOKEN_TYPE!=0) {
         TOKEN_PUSHED_BACK=1;
         PARSE_STATEMENT_C(&value);
         TYPE_POOL_WORD6=0;
@@ -88,7 +90,7 @@ int far pascal PARSE_BLOCK_BODY(unsigned int opened,unsigned int value)
         NEXT();
     }
     MARK_LOGICAL_LINE();
-    if(TOKEN_TYPE!=6) REPORT_ERROR(MSG_COMPOUND_STATEMENT);
+    if(TOKEN_TYPE!=TOK_RBRACE) REPORT_ERROR(MSG_COMPOUND_STATEMENT);
     if(opened) {
         C_DECL_SCOPE=*(unsigned int far *)MK_FP(SCOPE_POOL_SEG,current+SCOPE_C_PARENT);
         CURRENT_SCOPE=C_DECL_SCOPE;
@@ -218,7 +220,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
         switch(TOKEN_TYPE) {
         /* case constant: the value is inserted in the sorted case list with a
            new label, which is placed here. */
-        case 0x63:
+        case TOK_CASE:
             *flag=1;
             NEXT();
             if(!PARSE_CONSTANT_EXPR(3)) return;
@@ -251,7 +253,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             SWCASE_L(p,SWCASE_VALUE)=TOKEN_CONST_VALUE;
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
             break;
-        case 0x62:
+        case TOK_DEFAULT:
             *flag=1;
             if(NEXT()!=0x21) {
                 REPORT_ERROR(MSG_INCORRECT_USE_DEFAULT);
@@ -265,21 +267,21 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
                 APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,SWITCH_DEFAULT_LABEL,LOOP_BLOCK_WEIGHT);
             }
             break;
-        case 7:
+        case TOK_SEMICOLON:
             return;
-        case 6:
+        case TOK_RBRACE:
             TOKEN_PUSHED_BACK=1;
         case 0:
             REPORT_ERROR(MSG_STATEMENT_MISSING_234);
             return;
-        case 0x57:
+        case TOK_ASM:
             WARN_IF_UNREACHABLE(flag);
             PARSE_ASM_STATEMENT();
             return;
-        case 0x5A:
+        case TOK_ELSE:
             REPORT_ERROR(MSG_MISPLACED_ELSE_127);
             break;
-        case 0x59:
+        case TOK_IF:
             WARN_IF_UNREACHABLE(flag);
             name=STR_IF_4;
             if(NEXT()!=1) {
@@ -294,7 +296,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             MARK_SYMBOLS_REFERENCED(node);
             ifcls=BRANCH_IF_FALSE(node,label,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
             *flag=ifcls>=0;
-            if(TOKEN_TYPE!=2) {
+            if(TOKEN_TYPE!=TOK_RPAREN) {
                 REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
                 return;
             }
@@ -323,7 +325,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
            (a branch back to label2), or a plain jump back for an always-true
            test, then the break label.  cls is the test's CLASSIFY_CONDITION
            result (1 always true, -1 always false, 0 unknown). */
-        case 0x5B:
+        case TOK_FOR:
             WARN_IF_UNREACHABLE(flag);
             name=STR_FOR_2;
             ctx.prev_loop=CURRENT_LOOP_CONTEXT;
@@ -345,7 +347,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
                 APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
                 file=TOKEN_FILE_NODE;
                 line=TOKEN_LINE;
-                if(TOKEN_TYPE!=7) {
+                if(TOKEN_TYPE!=TOK_SEMICOLON) {
                     REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
                     return;
                 }
@@ -357,7 +359,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
                 if(line==line2 && file==file2) file2=0;
                 node=PARSE_EXPRESSION(0,0);
                 if(!node) return;
-                if(TOKEN_TYPE!=7) {
+                if(TOKEN_TYPE!=TOK_SEMICOLON) {
                     REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
                     return;
                 }
@@ -383,7 +385,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
                 } else file=0;
                 step=PARSE_EXPRESSION(0,0);
                 if(!step) return;
-                if(TOKEN_TYPE!=2) {
+                if(TOKEN_TYPE!=TOK_RPAREN) {
                     REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
                     return;
                 }
@@ -415,7 +417,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             CURRENT_LOOP_CONTEXT=ctx.prev_loop;
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
             return;
-        case 0x5D:
+        case TOK_DO:
             WARN_IF_UNREACHABLE(flag);
             name=STR_DO_WHILE_2;
             ctx.prev_loop=CURRENT_LOOP_CONTEXT;
@@ -453,13 +455,13 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             LEAVE_LOOP_WEIGHT();
             *flag=ctx.broken;
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,ctx.break_label,LOOP_BLOCK_WEIGHT);
-            if(TOKEN_TYPE!=2) {
+            if(TOKEN_TYPE!=TOK_RPAREN) {
                 REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
                 return;
             }
             if(NEXT()!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,name);
             return;
-        case 0x5C:
+        case TOK_WHILE:
             WARN_IF_UNREACHABLE(flag);
             name=STR_WHILE_2;
             if(NEXT()!=1) {
@@ -476,7 +478,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             *flag=1;
             node=PARSE_EXPRESSION(0,0);
             if(!node) return;
-            if(TOKEN_TYPE!=2) {
+            if(TOKEN_TYPE!=TOK_RPAREN) {
                 REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
                 return;
             }
@@ -513,7 +515,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
            long or unsigned; the cases and default found in the body are
            attached to the switch block afterwards.  A switch without default
            gets one at its end. */
-        case 0x5E:
+        case TOK_SWITCH:
             WARN_IF_UNREACHABLE(flag);
             name=STR_SWITCH_2;
             if(NEXT()!=1) {
@@ -532,7 +534,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             node=FOLD_EXPRESSION(node);
             label=NEW_SWITCH_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-            if(TOKEN_TYPE!=2) {
+            if(TOKEN_TYPE!=TOK_RPAREN) {
                 REPORT_AND_SKIP(MSG_STATEMENT_MISSING_63,name);
                 return;
             }
@@ -555,7 +557,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             CURRENT_LOOP_CONTEXT=ctx.prev_loop;
             CURRENT_SWITCH_CONTEXT=ctx.prev_switch;
             return;
-        case 0x60:
+        case TOK_BREAK:
             WARN_IF_UNREACHABLE(flag);
             if(NEXT()!=7) {
                 REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_BREAK);
@@ -568,7 +570,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             }
             *flag=0;
             return;
-        case 0x61:
+        case TOK_CONTINUE:
             WARN_IF_UNREACHABLE(flag);
             if(NEXT()!=7) {
                 REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_CONTINUE);
@@ -580,7 +582,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             return;
         /* return: RETURN_FORM_SEEN remembers whether this function used
            "return;" (1) or "return value;" (2), to warn about mixing them. */
-        case 0x5F:
+        case TOK_RETURN:
             WARN_IF_UNREACHABLE(flag);
             *flag=0;
             if(NEXT()!=7) {
@@ -590,7 +592,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
                 else node=STASSIGN(node,CURRENT_FUNCTION_TYPE);
                 if(RETURN_FORM_SEEN==1) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
                 RETURN_FORM_SEEN=2;
-                if(TOKEN_TYPE!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_RETURN);
+                if(TOKEN_TYPE!=TOK_SEMICOLON) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_64,(char far *)STR_RETURN);
             } else {
                 if(CURRENT_FUNCTION_TYPE!=PLAIN_INT_TYPE && TYPE_B(CURRENT_FUNCTION_TYPE,TYPE_KIND)!=TK_VOID) REPORT_WARNING(MSG_FUNCTION_SHOULD_RETURN_367); else if(RETURN_FORM_SEEN==2) REPORT_WARNING(MSG_BOTH_RETURN_RETURN);
                 RETURN_FORM_SEEN=1;
@@ -602,10 +604,10 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             label=NEW_RETURN_JUMP_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
             return;
-        case 5:
+        case TOK_LBRACE:
             *flag=PARSE_BLOCK_BODY(0,*flag);
             return;
-        case 0x58:
+        case TOK_GOTO:
             WARN_IF_UNREACHABLE(flag);
             if(NEXT()!=0x31) {
                 REPORT_AND_SKIP(MSG_GOTO_STATEMENT_MISSING,0L);
@@ -625,7 +627,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
            C_FUNCTION_SCOPE, flag 0x40 = defined), else the start of an
            expression statement, whose first name is passed to PARSE_EXPRESSION
            because it has already been read. */
-        case 0x31:
+        case TOK_IDENT:
             ident=TOKEN_CONST_VALUE;
             if(NEXT()==0x21) {
                 rec=LOOKUP_SYMBOL(ident,C_FUNCTION_SCOPE,1);
@@ -653,7 +655,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
             node=FOLD_STATEMENT_EXPR(node);
             label=NEW_EXPRESSION_BLOCK(node,file,line,TOKEN_FILE_NODE,TOKEN_LINE);
             APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,label,LOOP_BLOCK_WEIGHT);
-            if(TOKEN_TYPE!=7) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_234,0L);
+            if(TOKEN_TYPE!=TOK_SEMICOLON) REPORT_AND_SKIP(MSG_STATEMENT_MISSING_234,0L);
             *flag=1;
             return;
         }
@@ -743,16 +745,16 @@ void far pascal CHECK_EXPRESSION_EFFECT(register unsigned int node)
     } else if(EXPR_W(node,EXPR_OP)==EOP_QUESTION) {
         if(EXPR_W(node,EXPR_RIGHT)==0) return;
         child=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_LEFT);
-        if(EXPR_W(child,EXPR_OP)==0x35 && EXPR_W(child,EXPR_KIND)!=TK_VOID) child=EXPR_W(child,EXPR_LEFT);
+        if(EXPR_W(child,EXPR_OP)==EOP_CAST && EXPR_W(child,EXPR_KIND)!=TK_VOID) child=EXPR_W(child,EXPR_LEFT);
         CHECK_EXPRESSION_EFFECT(child);
         child=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_RIGHT);
-        if(EXPR_W(child,EXPR_OP)==0x35 && EXPR_W(child,EXPR_KIND)!=TK_VOID) child=EXPR_W(child,EXPR_LEFT);
+        if(EXPR_W(child,EXPR_OP)==EOP_CAST && EXPR_W(child,EXPR_KIND)!=TK_VOID) child=EXPR_W(child,EXPR_LEFT);
         CHECK_EXPRESSION_EFFECT(child);
         MARK_SYMBOLS_REFERENCED(EXPR_W(node,EXPR_LEFT));
         return;
     } else if(EXPR_W(node,EXPR_OP)==EOP_POSTINC) EXPR_W(node,EXPR_OP)=EOP_ADD_ASSIGN;
     else if(EXPR_W(node,EXPR_OP)==EOP_POSTDEC) EXPR_W(node,EXPR_OP)=EOP_SUB_ASSIGN;
-    else if(EXPR_W(node,EXPR_OP)==5 && CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_NAME)==0) return;
+    else if(EXPR_W(node,EXPR_OP)==EOP_LOCAL && CSYM_W(EXPR_W(node,EXPR_LEFT),CSYM_NAME)==0) return;
     else if(EXPR_W(node,EXPR_KIND)!=TK_VOID && !EXPR_OP_HAS_EFFECT[EXPR_W(node,EXPR_OP)]) REPORT_WARNING(MSG_CODE_HAS_NO_EFFECT);
     MARK_SYMBOLS_REFERENCED(node);
 }
@@ -825,10 +827,10 @@ static unsigned int near pascal COPY_STRUCT_RETURN(register unsigned int node)
     kind=TYPE_W(CURRENT_FUNCTION_TYPE,TYPE_C_SIZE);
     if(kind==1 || kind==2 || kind==4) return node;
     result=NEW_SYMBOL_NODE_HOOK(5,CSYM_W(STRUCT_RETURN_PARAM,CSYM_TYPE),STRUCT_RETURN_PARAM,0,0);
-    result=NEW_EXPR_NODE_HOOK(0x31,CURRENT_FUNCTION_TYPE,result,0);
-    node=NEW_EXPR_NODE_HOOK(0x12,CURRENT_FUNCTION_TYPE,result,node);
+    result=NEW_EXPR_NODE_HOOK(EOP_DEREF,CURRENT_FUNCTION_TYPE,result,0);
+    node=NEW_EXPR_NODE_HOOK(EOP_ASSIGN,CURRENT_FUNCTION_TYPE,result,node);
     result=NEW_SYMBOL_NODE_HOOK(5,CSYM_W(STRUCT_RETURN_PARAM,CSYM_TYPE),STRUCT_RETURN_PARAM,0,0);
-    result=NEW_EXPR_NODE_HOOK(0x31,CURRENT_FUNCTION_TYPE,result,0);
-    node=NEW_EXPR_NODE_HOOK(0x2A,CURRENT_FUNCTION_TYPE,node,result);
+    result=NEW_EXPR_NODE_HOOK(EOP_DEREF,CURRENT_FUNCTION_TYPE,result,0);
+    node=NEW_EXPR_NODE_HOOK(EOP_COMMA,CURRENT_FUNCTION_TYPE,node,result);
     return node;
 }

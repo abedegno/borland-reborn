@@ -66,8 +66,8 @@
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
     unsigned int far *offset);
-extern unsigned long far pascal C31_MEMORY_LIMIT(void);
-extern unsigned long far pascal C31_SET_MEMORY_LIMIT(unsigned long bytes);
+extern unsigned long far pascal GET_MEMORY_LIMIT(void);
+extern unsigned long far pascal SET_MEMORY_LIMIT(unsigned long bytes);
 extern unsigned int far pascal CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned int mask,
     unsigned int far *handle,unsigned int size);
 extern void far pascal OVR_PRELOAD_SEGMENT(unsigned int segment);
@@ -132,7 +132,7 @@ unsigned int far * far pascal _loadds HANDLE_ITEM_POINTER(unsigned int handle)
    loading may have moved it, take it out of the reclaimable accounting
    (overlay_size, tracked_nodes, tracked_size) and clear its flags 20h, 40h and
    400h, then fix it low with CHANGE_HEAP_NODE_MODE(8, 8).  The memory limit
-   (C31_SET_MEMORY_LIMIT) is raised by the block's size for the change and
+   (SET_MEMORY_LIMIT) is raised by the block's size for the change and
    put back after.  Returns 0, 1000h when the limit cannot be raised, or the
    result of CHANGE_HEAP_NODE_MODE.  UNPIN_SEGMENT undoes it. */
 unsigned int far pascal _loadds PIN_SEGMENT(unsigned int segment)
@@ -150,7 +150,7 @@ unsigned int far pascal _loadds PIN_SEGMENT(unsigned int segment)
         OVR_PRELOAD_SEGMENT(segment);
         _DS=HEAP_DESCRIPTOR_SEGMENTS[BCC_POOL_RESOLVE_WORD(*header,
             (unsigned int far *)&node)];
-        limit=C31_MEMORY_LIMIT();
+        limit=GET_MEMORY_LIMIT();
         /* bytes = size << 4, a paragraph count in bytes, without the
            runtime's long-shift helper */
         size=node->size;
@@ -166,12 +166,12 @@ unsigned int far pascal _loadds PIN_SEGMENT(unsigned int segment)
         asm rcl dx,1;
         asm mov word ptr bytes,ax;
         asm mov word ptr bytes+2,dx;
-        if(C31_SET_MEMORY_LIMIT(limit+bytes)!=limit+bytes) return 0x1000;
+        if(SET_MEMORY_LIMIT(limit+bytes)!=limit+bytes) return 0x1000;
         if(node->flags&0x400) ACTIVE_HEAP.overlay_size-=node->size;
         --ACTIVE_HEAP.tracked_nodes;
         ACTIVE_HEAP.tracked_size-=node->size;
         node->flags&=0xfb9f;
-        C31_SET_MEMORY_LIMIT(limit);
+        SET_MEMORY_LIMIT(limit);
         return CHANGE_HEAP_NODE_MODE(8,8,header,0);
     }
     return 0;

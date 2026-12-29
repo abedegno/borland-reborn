@@ -118,7 +118,8 @@ def equal(o, s, e, g, at, calls):
         if i.mnemonic == C.Mnemonic.CALL and i.op_kind(0) == C.OpKind.NEAR_BRANCH16 and not part.mask[i.ip + 1]:
             part.mask[i.ip + 1] = part.mask[i.ip + 2] = 1; q = at + i.ip + 1
             calls.append(((i.near_branch16 + s) & 0xFFFF, (q + 2 + int.from_bytes(g.code[q:q + 2], 'little')) & 0xFFFF))
-    return C.masked_equal(part, g, at)
+    return C.bytes_equal(part, g, at) and all(int.from_bytes(g.code[p - s + at:p - s + at + 2], 'little') == (t - s + at + g.org) & 0xFFFF
+                                             for p, t in C.own_words(o) if s <= p < e)
 
 
 def build(I, only=()):
@@ -147,7 +148,9 @@ def build(I, only=()):
                 r = Piece(); r.path, r.seg, r.at, r.obj = j[0], g, at - s, C.Obj(objs[j[3]]); r.exact = equal(o, s, e, g, at, near)
                 r.obj.fix = [f for f in o.fix if s <= f['off'] < e]; r.obj.pubs = {x: y for x, y in o.pubs.items() if s <= x < e}
                 where[j[3], s] = at; calls += [(j[3], n, x, y) for x, y in near] if names else []
-                if r.exact: same += e - s; pieces.append(r)
+                if r.exact:
+                    same += e - s; pieces.append(r)
+                    errors.extend('%04X: %s of %s: %s' % (para, n, src, x) for x in C.wrong_data(r, I) if 'does not use' not in x)
                 else: errors.append('%04X:%04X: %s of %s is different' % (para, at + g.org, n, src))
                 at += e - s
         for p, n, x, y in calls:

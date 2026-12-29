@@ -243,7 +243,7 @@ void dosShell(void)
 		catchDepth--;
 		return;
 	}
-	if (C45_SETJUMP(&catches[catchDepth])) {
+	if (SET_JUMP(&catches[catchDepth])) {
 		catchDepth--;
 		return;
 	}

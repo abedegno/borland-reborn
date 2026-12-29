@@ -19,7 +19,7 @@
    (from SAVED_OPTION_BLOCK) and is allowed only inside a compile, probably for
    #pragma option.
    Compile: COMPILE_ONE_FILE compiles one .c/.cpp file with setjmp-style error recovery
-   (C45_SETJUMP on ERROR_JUMP_BUFFER). Fatal errors and the error limit long-jump back
+   (SET_JUMP on ERROR_JUMP_BUFFER). Fatal errors and the error limit long-jump back
    with code 2. Code 3 (MODE_FALLBACK(3), raised when inline assembly or a precompiled
    header needs it) restarts the compile writing assembly and running TASM, the
    "restarting compile using assembly" path. Options changed during a compile are undone
@@ -61,7 +61,7 @@ extern NameEntry far *ARGUMENT_LIST_TAIL;
 #endif
 typedef struct OptionBlock { char data[OPTION_BLOCK_SIZE]; } OptionBlock;
 extern char OPTION_BLOCK[];
-extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_WINDOWS_MODE,C31_MEMORY_OPTION;
+extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_WINDOWS_MODE,MEMORY_LIMIT_GIVEN;
 extern unsigned char  COMPILER_MODE,OPTION_COMPILE_VIA_ASM;
 extern unsigned char  ERROR_JUMP_BUFFER[];
 extern unsigned int INIT_OPTION; extern unsigned int ERROR_COUNT; extern unsigned int STRING_POOL_SEG;
@@ -71,14 +71,14 @@ extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
 extern void far pascal SAVE_MALLOC_POOL_MARK(void);
 extern signed char far pascal ALLOCATE_OWNER_TAG(void);
 extern unsigned char far pascal GET_DEFAULT_OWNER_TAG(void);
-extern int far pascal C45_SETJUMP(void far *);
+extern int far pascal SET_JUMP(void far *);
 extern unsigned int far pascal POP_INPUT_CONTEXT(unsigned int);
 extern unsigned int far pascal RESTORE_MALLOC_POOL_MARK(void);
 extern void far pascal BEGIN_SESSION(char far *);
 extern void far pascal COMPILE_C_SOURCE(char far *);
 extern void far pascal PATH_PROCESS(char far *,unsigned int,unsigned int);
-extern unsigned long far pascal C31_SET_MEMORY_LIMIT(unsigned long);
-extern unsigned long far pascal C31_MEMORY_LIMIT(void);
+extern unsigned long far pascal SET_MEMORY_LIMIT(unsigned long);
+extern unsigned long far pascal GET_MEMORY_LIMIT(void);
 extern void far pascal ADOPT_EXTERNAL_REGIONS(unsigned int,unsigned int);
 extern void far CPP_REGION_START_MARK(void),CPP_REGION_END_MARK(void),INIT_END_C_START_MARK(void),C_REGION_END_MARK(void);
 extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
@@ -86,7 +86,7 @@ extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
 #ifdef IDE
 /* What the IDE keeps for a compile. */
 extern char far *INCLUDE_DIRECTORIES;   /* DS:66F7: the "Include directories" box */
-extern unsigned int near C31_BANKS[];   /* the banks of name texts (NAMEPOOL.C); starts with the first one's handle */
+extern unsigned int near TEXT_BANKS[];   /* the banks of name texts (NAMEPOOL.C); starts with the first one's handle */
 extern char far *FUNCTION_NAME_TEXT;
 extern char far *OPTION_OBJECT_NAME;
 extern char far *OPTION_OUTPUT_DIR;
@@ -143,7 +143,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
     option_state=GET_DEFAULT_OWNER_TAG();
-    result=C45_SETJUMP(ERROR_JUMP_BUFFER);
+    result=SET_JUMP(ERROR_JUMP_BUFFER);
     if(result!=0) {
         if(CURRENT_FILE_CONTEXT!=0) {
             while(POP_INPUT_CONTEXT(1)!=0)
@@ -158,7 +158,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
         }
         else if(result!=3) {
             /* Out of memory (code 1, from ABANDON_COMPILE): give the name texts back for the message. */
-            FREE_HANDLE_BLOCK(C31_BANKS);
+            FREE_HANDLE_BLOCK(TEXT_BANKS);
             FUNCTION_NAME_TEXT=0;
             REPORT_ERROR(MSG_OUT_MEMORY);
             FINISH_COMPILATION_HOOK(1);
@@ -187,17 +187,17 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     }
     else {
         /* Leave conventional memory free for the overlays: 90000 bytes, or 16K more than now. */
-        IDE_MEMORY_LIMIT=C31_MEMORY_LIMIT();
-        if(C31_MEMORY_OPTION!=0) {
+        IDE_MEMORY_LIMIT=GET_MEMORY_LIMIT();
+        if(MEMORY_LIMIT_GIVEN!=0) {
             limit=IDE_MEMORY_LIMIT+0x4000;
-            if(C31_SET_MEMORY_LIMIT(limit)<limit)
+            if(SET_MEMORY_LIMIT(limit)<limit)
                 REPORT_FATAL(MSG_OUT_MEMORY);
         }
         else {
-            if(C31_SET_MEMORY_LIMIT(90000L)<90000L)
+            if(SET_MEMORY_LIMIT(90000L)<90000L)
                 REPORT_FATAL(MSG_OUT_MEMORY);
         }
-        HEAP_RESERVE_BYTES=90000L-C31_MEMORY_LIMIT();
+        HEAP_RESERVE_BYTES=90000L-GET_MEMORY_LIMIT();
         if(is_cpp)
             BEGIN_SESSION(name);
         else
@@ -222,7 +222,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     *(OptionBlock *)OPTION_BLOCK=*(OptionBlock *)SAVED_OPTION_BLOCK;
     CURRENT_FILE_NAME=0;
     CURRENT_LINE=0;
-    C31_SET_MEMORY_LIMIT(IDE_MEMORY_LIMIT);
+    SET_MEMORY_LIMIT(IDE_MEMORY_LIMIT);
     COMPILER_USE=0;
     SET_DEFAULT_OWNER_TAG(option_state);
     return result;
@@ -254,7 +254,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
     option_state=GET_DEFAULT_OWNER_TAG();
-    result=C45_SETJUMP(ERROR_JUMP_BUFFER);
+    result=SET_JUMP(ERROR_JUMP_BUFFER);
         /* Reached through a long jump. First close every open input file and macro
            context. Codes 2 and 4: give up on this file. Any other code (3): run the
            compile again, now writing assembly (COMPILER_MODE) and assembling it. */
@@ -294,18 +294,18 @@ int far pascal COMPILE_ONE_FILE(char far *name)
             }
         }
     }
-        /* Normal first entry from C45_SETJUMP. Unless a memory limit was given, keep
+        /* Normal first entry from SET_JUMP. Unless a memory limit was given, keep
            100000 bytes of conventional memory free (too little is fatal). The first
            compile also calls ADOPT_EXTERNAL_REGIONS (heap/RHAPI.C) with the segments of
            two placeholder marks: those named for the C++ region for a C++ compile,
            those of the C region otherwise, so the heap takes over that span of the
            program image. */
     else {
-        if(C31_MEMORY_OPTION==0) {
-            if(C31_SET_MEMORY_LIMIT(100000L)<100000L)
+        if(MEMORY_LIMIT_GIVEN==0) {
+            if(SET_MEMORY_LIMIT(100000L)<100000L)
                 REPORT_FATAL(MSG_OUT_MEMORY);
         }
-        HEAP_RESERVE_BYTES=100000L-C31_MEMORY_LIMIT();
+        HEAP_RESERVE_BYTES=100000L-GET_MEMORY_LIMIT();
         if(COMPILE_FILE_COUNT++==0) {
             /* The arguments are the segments of four one-byte placeholder
                overlays (CO051/CO068 or CO044/CO067), relocated by the linker. */
@@ -340,13 +340,13 @@ int far pascal COMPILE_ONE_FILE(char far *name)
 }
 #endif
 
-extern void far pascal C45_LONGJUMP(void far *,int);
+extern void far pascal LONG_JUMP(void far *,int);
 
 /* Abandons the current compile: long-jumps to COMPILE_ONE_FILE with code mode. Called
    with 3 to restart the compile through the assembler. */
 void far pascal MODE_FALLBACK(unsigned int mode)
 {
-    C45_LONGJUMP(ERROR_JUMP_BUFFER,mode);
+    LONG_JUMP(ERROR_JUMP_BUFFER,mode);
 }
 #ifdef IDE
 /* 14BC:039E, only in the IDE: gives up the compile with code 1, for
@@ -354,7 +354,7 @@ void far pascal MODE_FALLBACK(unsigned int mode)
 void far ABANDON_COMPILE(void)
 {
     if(COMPILER_USE==1)
-        C45_LONGJUMP(ERROR_JUMP_BUFFER,1);
+        LONG_JUMP(ERROR_JUMP_BUFFER,1);
 }
 #endif
 
@@ -764,10 +764,10 @@ extern char LINKER_SWITCH_FLAGS[];
 #define islower(c) (_CTYPE[(c)+1]&8)
 /* -l: linker switches for RUN_LINKER. "-l-" clears them all. Otherwise each character
    (optionally preceded by '-' to turn it off) sets a flag: LINKER_SWITCH_FLAGS holds 62
-   bytes, a..z at 0..25, A..Z at 26..51 and 0..9 at 52..61 (the C51_UPPER_LINK_OPTIONS and
-   C51_DIGIT_LINK_OPTIONS arrays are the upper parts of the same block). "y?" and "T?" set
+   bytes, a..z at 0..25, A..Z at 26..51 and 0..9 at 52..61 (the LINK_UPPER_FLAGS and
+   LINK_DIGIT_FLAGS arrays are the upper parts of the same block). "y?" and "T?" set
    the /y? and /T? flags (LINKER_Y_SWITCH_FLAGS and LINKER_T_SWITCH_FLAGS, indexed by the
-   lower-case letter; their 'a'.. parts are C51_Y_LINK_OPTIONS and C51_T_LINK_OPTIONS).
+   lower-case letter; their 'a'.. parts are LINK_Y_FLAGS and LINK_T_FLAGS).
    Setting /m or /s (map file) clears /x (no map). */
 static int near pascal BCC_SET_OPTION_LIBRARY(Option near *option, char far *argument)
 {

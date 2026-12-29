@@ -144,7 +144,7 @@ extern unsigned shownSize;		/* DS:A8F2: how many bytes showParts() has shown */
 extern void far *objectAt;		/* DS:A920: the object of which the functions of CLASSES.C work out something */
 extern unsigned USE_STATE;		/* DS:2F4E */
 extern unsigned EVALUATION_JUMP_BUFFER[];	/* DS:A8DE: for running out of memory */
-extern void C45_LONGJUMP(void far *frame, int value);
+extern void LONG_JUMP(void far *frame, int value);
 extern unsigned HEAPBLOCKSIZE(unsigned far *block);
 extern void far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned count);
 extern void STRING_APPEND_N(char far *to, char far *from, unsigned size);

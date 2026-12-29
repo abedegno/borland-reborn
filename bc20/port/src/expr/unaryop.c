@@ -3,7 +3,7 @@
    function for a node whose operand is not yet analysed; each analyses the operand,
    checks it, sets the node's type and marks it analysed (EXPR_NODE_FLAGS bit 1), or
    replaces it by an error node (message 0 when the operand already carried an error).
-   C6PRE is the common first step: its operation argument is the EXPR_FLAGS mask of the
+   PREPARE_OPERAND is the common first step: its operation argument is the EXPR_FLAGS mask of the
    operand types the operator takes (14h pointers, 3 arithmetic, 1 integral, 7 scalar, 0
    for ++ and --), for C++'s search for a conversion; hint is the type the result is
    wanted in, if known.  In C++ an operand of class type may select an overloaded operator
@@ -27,14 +27,14 @@ static int function_pointer(u16 type)
     return (EXPR_FLAGS_AT(TYPE_W(type, TYPE_KIND)) & 0x14) && TYPE_W(TYPE_W(type, TYPE_TARGET), TYPE_KIND) == TK_FUNCTION;
 }
 
-/* C6PRE and TRY_UNARY_OPERATOR_CALL take the address of the caller's node variable,
+/* PREPARE_OPERAND and TRY_UNARY_OPERATOR_CALL take the address of the caller's node variable,
    which lives in the scratch area for the call */
 static u8 pre(u16 *expression, u16 context, u16 hint, u16 operation)
 {
     u16 mark = scratch_mark();
     farptr p = scratch_alloc(2);
     W(p) = *expression;
-    u8 replaced = C6PRE(p, context, hint, operation);
+    u8 replaced = PREPARE_OPERAND(p, context, hint, operation);
     *expression = W(p);
     scratch_release(mark);
     return replaced;
@@ -55,7 +55,7 @@ static u8 try_operator(u16 *expression, u16 operation, u16 context)
    type, VOID_TYPE taken as none); error and void operands rejected, a user-defined
    operator or conversion tried in C++, an enum operand made int.  1 when *output has
    been replaced (an error node or an operator call) and the caller must return it */
-u8 C6PRE(farptr output, u16 context, u16 hint, u16 operation)
+u8 PREPARE_OPERAND(farptr output, u16 context, u16 hint, u16 operation)
 {
     u16 node = W(output);
     if (hint == VOID_TYPE)
@@ -116,7 +116,7 @@ u16 BUILD_DEREF(u16 expression, u16 context, u8 keep)
 /* 1 when node (looking through ".") is a register variable, whose address cannot be
    taken: in C++ storage class 7; in C an automatic or parameter (class 5 or 6) with
    SYM_FLAGS bit 8 */
-u8 C6PRED(u16 node)
+u8 IS_REGISTER_VARIABLE(u16 node)
 {
     while (node && EXPR_W(node, EXPR_OP) == EOP_DOT)
         node = LEFT(node);
@@ -133,7 +133,7 @@ u8 C6PRED(u16 node)
 /* the pointer kind for the address of node: far (0Fh) for a far variable (SYM_FLAGS 80h)
    or for *p with p a _seg pointer, the kind of p for other *p, else 0 for
    MAKE_POINTER_TYPE's default */
-u16 C6KIND(u16 node)
+u16 ADDRESS_POINTER_KIND(u16 node)
 {
     while (EXPR_W(node, EXPR_OP) == EOP_DOT)
         node = LEFT(node);
@@ -198,7 +198,7 @@ u16 BUILD_ADDRESS_OF(u16 expression, u16 context, u16 policy)
     if (CPP_MODE && !fresh && try_operator(&expression, 0, context))
         return expression;
     /* the result is a pointer to the operand's type */
-    u16 pointer = MAKE_POINTER_TYPE(type, C6KIND(LEFT(expression)), 0);
+    u16 pointer = MAKE_POINTER_TYPE(type, ADDRESS_POINTER_KIND(LEFT(expression)), 0);
     EXPR_W(expression, EXPR_TYPE) = pointer;
     if (special) {
         left = MAKE_INITIALIZED_TEMP(LEFT(expression));
@@ -207,7 +207,7 @@ u16 BUILD_ADDRESS_OF(u16 expression, u16 context, u16 policy)
     }
     if (!needs_check)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VARIABLE_NAME_EXPECTED, expression);
-    if (C6PRED(LEFT(expression)))
+    if (IS_REGISTER_VARIABLE(LEFT(expression)))
         return REPORT_EXPR_ERROR_PLAIN(MSG_MUST_TAKE_ADDRESS, expression);
     /* a named variable: automatics and parameters get pointer mode 3 (probably
        SS-relative) when DS may differ from SS; a function is marked "address taken" */

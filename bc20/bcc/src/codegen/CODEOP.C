@@ -14,6 +14,7 @@
    and the '_DL=_DL' line are shapes kept for byte matching. */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "POOL.H"
 
 
@@ -63,8 +64,8 @@ static unsigned int far pascal REFINE_KIND_10_OPERAND(register unsigned int kind
         if(_DL==8 || _DL==9) return 13;
     }
     if(COP_B(op,COP_OPCODE)==13) {
-        if(VAR_B(OPND_W(op,OPND_VARIABLE),VAR_SYMBOL_KIND)==5 ||
-           VAR_B(OPND_W(op,OPND_VARIABLE),VAR_SYMBOL_KIND)==6)
+        if(VAR_B(OPND_W(op,OPND_VARIABLE),VAR_SYMBOL_KIND)==SC_AUTO ||
+           VAR_B(OPND_W(op,OPND_VARIABLE),VAR_SYMBOL_KIND)==SC_PARAM)
             return 32;
     }
 fallback:

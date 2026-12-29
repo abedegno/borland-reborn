@@ -137,7 +137,7 @@ def main():
     shutil.copy(modtest.ORIGINAL, WORK / "BCC.EXE")
     shutil.copy(modtest.ORIGINAL.parent / "TLINK.EXE", WORK / "TLINK.EXE")
     env_ignore = record.ignored_code()
-    env_unwind = f"{offsets['C45_LONGJUMP']:X}"
+    env_unwind = f"{offsets['LONG_JUMP']:X}"
     translated = {offsets[f] for f in genadapters.prototypes() if f in offsets}
 
     entries = far_entries()

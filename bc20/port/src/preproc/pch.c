@@ -422,12 +422,12 @@ void WRITE_PCH_ENTRY(void)
 }
 
 /* each 6-byte name record holds, in its third word, the near address of the bank (in
-   C31_BANKS) holding its text.  If C31_BANKS is at another address than in the compiler
+   TEXT_BANKS) holding its text.  If TEXT_BANKS is at another address than in the compiler
    that wrote the file, adds the difference to every record */
 void RELOCATE_NAME_BANKS(void)
 {
     u16 cursor = 2;
-    u16 delta = (u16)(FP_OFF(C31_BANKS_P) - W(MK_FP(NAME_POOL_SEG, cursor + 4)));
+    u16 delta = (u16)(FP_OFF(TEXT_BANKS_P) - W(MK_FP(NAME_POOL_SEG, cursor + 4)));
     if (!delta)
         return;
     for (; cursor < NAME_TABLE_END; cursor += 6)

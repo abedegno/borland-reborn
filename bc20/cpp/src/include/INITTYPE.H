@@ -39,7 +39,7 @@ extern unsigned int FUNCTION_NAME_TEXT; /* CPP DS:773E */
 extern unsigned char MODEL_FAR_CODE; /* CPP DS:6D9D */
 extern unsigned int NAME_POOL_SEG; /* CPP DS:6DFE */
 
-extern unsigned int near C9_TYPE_GRID[2][2][13];
+extern unsigned int near SCALAR_TYPE_GRID[2][2][13];
 extern unsigned int far *BCC_TYPE_PTR;
 struct C9Token {
     char near *name;
@@ -58,8 +58,8 @@ struct C9Intrinsic {
 };
 extern struct C9Intrinsic INTRINSIC_TABLE[];
 struct C9TokenName { unsigned int name,token; };
-extern struct C9TokenName C9_TOKEN_NAMES[];
-extern struct C9TokenName far *C9_TOKEN_END;
+extern struct C9TokenName RESERVED_NAME_TOKENS[];
+extern struct C9TokenName far *RESERVED_NAME_TOKENS_END;
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);

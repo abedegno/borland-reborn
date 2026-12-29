@@ -434,12 +434,16 @@
 /* PREAMBLE_POOL_SEG records: preamble directive entry (PCH.C ADD_PREAMBLE_ENTRY, 8 bytes +
    text): 0 next, 2 previous, 4 logical line, 6 directive kind, 8 text. Prefix PDIR_. */
 #define PDIR_NEXT                    0x00   /* next directive entry */
+#define PDIR_PREV                    0x02   /* previous directive entry */
+#define PDIR_LINE                    0x04   /* logical line of the directive */
 /* The IDE's record also has the column of the line's last character, for the message window. */
 #ifdef IDE
 #define PDIR_COLUMN                  0x06   /* LOGICAL_COLUMN at the directive (long) */
 #define PDIR_KIND                    0x0A   /* directive kind, as below */
+#define PDIR_TEXT                    0x0C   /* directive text */
 #else
 #define PDIR_KIND                    0x06   /* directive kind (0 include <>, 1 include "", 3-5 if, 6 endif, 7/8 ...) */
+#define PDIR_TEXT                    0x08   /* directive text (file name, macro text ...) */
 #endif
 /* QUEUED_WORD_POOL_SEG records: not a record: an array of words queued by OMFWRITE.C:86-87
    and written into a COMENT 0xEE record. Prefix QWORD_. */
@@ -587,16 +591,6 @@
 /* POOL_F records: macro definition text (existing prefix MACDEF_): byte 0 parameter-count
    flag, replacement text from 1. */
 #define MACDEF_TEXT                  0x01   /* macro definition: replacement text */
-/* PREAMBLE_POOL_SEG records: preprocessor directive entry of the PCH preamble (existing
-   prefix PDIR_; PCH.C ADD_PREAMBLE_ENTRY, 9 bytes + text): 2 previous entry, 4 logical
-   line, 8 directive text. */
-#define PDIR_PREV                    0x02   /* previous directive entry */
-#define PDIR_LINE                    0x04   /* logical line of the directive */
-#ifdef IDE
-#define PDIR_TEXT                    0x0C   /* directive text */
-#else
-#define PDIR_TEXT                    0x08   /* directive text (file name, macro text ...) */
-#endif
 /* SEGDEF_POOL_SEG records: segment record (existing prefix SEGDEF_): 0x13 far pointer to
    the heap handle of the in-memory data buffer. */
 #define SEGDEF_BUFFER_HANDLE         0x13   /* far pointer to the heap handle of the in-memory data buffer */

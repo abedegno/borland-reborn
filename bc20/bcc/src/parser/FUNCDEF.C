@@ -159,7 +159,7 @@ void far pascal COMPILE_FUNCTION_DEFINITION(register unsigned int type,register 
     else {
         if(code==0x35 && !INLINE_FUNCTION_STACK)
             ((void (far pascal *)(int,char far *,long))REPORT_DIAGNOSTIC)
-                (0x102,C27_STATIC_TEXT,0L);
+                (0x102,STATIC_TEXT,0L);
         symbol=TYPE_BUILD(CURRENT_CLASS_TYPE,type,name,category);
     }
     if(!symbol)

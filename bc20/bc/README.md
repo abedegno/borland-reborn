@@ -15,19 +15,23 @@ and what is known, and `../../.venv/bin/python tools/idetest.py` is its test.
 |---|---|
 | The original | `IDE/BC.EXE` of Borland C++ 2.0, 1,018,928 bytes, SHA-256 `9b3de33862fc8e1796fe810a04d7dec1f8d51e9738174d513779cf4ee55a3493` |
 | Its code | 343 segments, 881,245 bytes; 265 of the segments are overlays |
-| Sources of BCC that give the same code | 263 of 297, 450,488 bytes |
-| Functions that are the same | 1,979 of 1,989, 450,488 bytes |
+| Sources of BCC that give the same code | 264 of 297, 450,538 bytes |
+| Functions that are the same | 1,980 of 1,989, 450,538 bytes |
 
-"The same" means every byte of the code outside the linker's fixups. The fixups of the exact sources are
-checked against each other as well: each of their 2,737 names has one address, in
-[symbols.tsv](symbols.tsv). Tables and variables in the data segment are not compared.
+"The same" means every byte of the code outside the linker's fixups, every entry of the jump tables, and the
+strings and other data that a source gives a value itself. The fixups of the exact sources are
+checked against each other as well: each of their 2,749 names has one address, in
+[symbols.tsv](symbols.tsv). The compiler's tables in `DGROUP.ASM` and the variables without a value are not compared.
+
+Jump tables and data have been compared since 29 December. Before that, four sources with wrong jump table entries (`CPPCAST`,
+`EXPRDISP`, `EXPRPARS`, `OPPREC`) and two with a wrong string (`INITPOOL`, `SYMSCANC`) counted as the same.
 
 The 297 sources:
 
 | | Sources | Bytes | |
 |---|---|---|---|
-| exact | 263 | 450,488 | 139 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
-| different | 7 | 485 | five assembler files of the run-time library, one heap and one message function |
+| exact | 264 | 450,538 | 140 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
+| different | 6 | 435 | four assembler files of the run-time library, one heap and one message function |
 | not found | 27 | 8,917 | see [below](#the-sources-that-were-not-found) |
 
 By directory, exact sources and equal functions:
@@ -39,7 +43,7 @@ By directory, exact sources and equal functions:
 | diag | 3 of 7 | 32 of 33 |
 | driver | 6 of 11 | 62 of 62 |
 | expr | 17 of 17 | 267 of 267 |
-| float | 16 of 17 | 20 of 21 |
+| float | 17 of 17 | 21 of 21 |
 | heap | 73 of 78 | 137 of 138 |
 | inlasm | 5 of 5 | 206 of 206 |
 | lexer | 6 of 6 | 75 of 75 |
@@ -54,8 +58,8 @@ By directory, exact sources and equal functions:
 
 | | Segments | Bytes |
 |---|---|---|
-| exact: one or more BCC sources and nothing else | 157 | 437,631 |
-| partial: has a BCC source, not all of it the same | 4 | 22,174 |
+| exact: one or more BCC sources and nothing else | 158 | 437,681 |
+| partial: has a BCC source, not all of it the same | 3 | 22,124 |
 | none: no BCC source | 133 | 421,440 |
 | empty: an overlay's header only | 49 | 0 |
 
@@ -121,8 +125,8 @@ After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an
 
 ## What is left
 
-- Every source of the compiler itself that is in `BC.EXE` gives the same code. Seven small ones around it are different:
-  `float/LMULOVF.ASM`, `heap/OOMHAND.C`, `diag/WARNREPT.C` and four assembler files of the run-time library.
+- Every source of the compiler itself that is in `BC.EXE` gives the same code. Six small ones around it are different:
+  `heap/OOMHAND.C`, `diag/WARNREPT.C` and four assembler files of the run-time library.
 - A few statements do nothing and are there only because the IDE's code shows an extra jump. Each has a comment that begins with `match:`.
 - `diag/DIAGFMT.C` is not compared. The build of `BCC.EXE` compiles it together with another file, which the tools here do not do.
 - The other 421,440 bytes of the IDE.

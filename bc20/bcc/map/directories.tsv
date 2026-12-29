@@ -165,7 +165,7 @@ LDRNDDBL.ASM	src/float	80-bit real arithmetic
 LDRNDFLT.ASM	src/float	80-bit real arithmetic
 LDUNPACK.ASM	src/float	80-bit real arithmetic
 LEXER.C	src/lexer	lexer and input
-LMULOVF.ASM	src/float	80-bit real arithmetic
+LMULOVF.C	src/float	80-bit real arithmetic
 LONG2LD.ASM	src/float	80-bit real arithmetic
 LOOKAHD.C	src/parser	statement and declaration parsers
 LOWEREXP.C	src/expr	expression trees, checks and folding

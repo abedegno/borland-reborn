@@ -6,8 +6,8 @@
 /* CPP.EXE module CONVERT (image 0x4314..0x4754, frame 0431h): source taken from the
    BCC.EXE reconstruction (bc20/bcc/src/expr/CONVERT.C), with CPP.EXE's
    edits marked "CPP.EXE edit". CPP.EXE has only some of its functions, in the same
-   order; left out here: MAKE_DEREF_NODE, MAKE_DEREFERENCE, C7CHAIN, MAKE_ADDRESS_OF,
-   DECAY_TO_POINTER, C7CONST, IS_MODIFIABLE_NODE, IS_BIT_FIELD_NODE, C7COMPAT, C7RANK,
+   order; left out here: MAKE_DEREF_NODE, MAKE_DEREFERENCE, BUILD_ADDRESS_NODE, MAKE_ADDRESS_OF,
+   DECAY_TO_POINTER, IS_CONST_OBJECT, IS_MODIFIABLE_NODE, IS_BIT_FIELD_NODE, CAST_ALLOWED, CAST_KEEPS_LVALUE,
    BALANCE_BINARY_OPERANDS, APPLY_BASED_POINTER. */
 /* Role: expressions: conversions for #if expressions: implicit conversion to a type,
    casts, enum to int, usual arithmetic conversions. Entry points: CONVERT_EXPR_TO_TYPE,
@@ -102,7 +102,7 @@ unsigned int far pascal NODE_ENUM_TO_INT(register unsigned int node)
 /* CHECK_CAST: validates the analysed cast node expression and simplifies it. An integer
    cast to a far pointer is first made long. The cast disappears when the types are
    compatible. (BCC's version also handled based pointers, reinterpreted lvalues in
-   place (C7RANK) and reported impossible casts; see the CPP.EXE edits below.) */
+   place (CAST_KEEPS_LVALUE) and reported impossible casts; see the CPP.EXE edits below.) */
 unsigned int far pascal CHECK_CAST(unsigned int expression)
 {
     unsigned int result;
@@ -128,15 +128,15 @@ unsigned int far pascal CHECK_CAST(unsigned int expression)
         result=EXPR_W(node,EXPR_LEFT);
         FREE_EXPR_NODE(node);
     }
-    /* CPP.EXE edit: the C7COMPAT ("cannot cast") and C7RANK (lvalue reinterpretation)
+    /* CPP.EXE edit: the CAST_ALLOWED ("cannot cast") and CAST_KEEPS_LVALUE (lvalue reinterpretation)
        branches are absent (CPP image 0x44A4 follows the TYPES_COMPATIBLE branch). */
     EXPR_B(result,EXPR_NODE_FLAGS)|=1;
     return result;
 }
 
-/* C7RANGE: a constant node that fits in char / unsigned char (kind 1 or 2 of type) is
+/* NARROW_CHAR_CONSTANT: a constant node that fits in char / unsigned char (kind 1 or 2 of type) is
    given that type, so that arithmetic with a char operand can stay in bytes. */
-static void near pascal C7RANGE(register unsigned int node,unsigned int type)
+static void near pascal NARROW_CHAR_CONSTANT(register unsigned int node,unsigned int type)
 {
     register unsigned int kind=TYPE_W(type,TYPE_KIND);
     long value;
@@ -173,9 +173,9 @@ unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int requested,unsi
     requested_kind=requested==0?5:TYPE_W(requested,TYPE_KIND);
     if(requested_kind==1 || requested_kind==2) {
         if(EXPR_W(left,EXPR_OP)==EOP_CONST)
-            C7RANGE(left,EXPR_W(right,EXPR_TYPE));
+            NARROW_CHAR_CONSTANT(left,EXPR_W(right,EXPR_TYPE));
         if(EXPR_W(right,EXPR_OP)==EOP_CONST)
-            C7RANGE(right,EXPR_W(left,EXPR_TYPE));
+            NARROW_CHAR_CONSTANT(right,EXPR_W(left,EXPR_TYPE));
     }
     EXPR_W(left,EXPR_TYPE)=ENUM_UNDERLYING_TYPE(EXPR_W(left,EXPR_TYPE));
     left_type=EXPR_W(left,EXPR_TYPE);

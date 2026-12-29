@@ -14,7 +14,7 @@
 extern unsigned int ERROR_COUNT,DIAGNOSTIC_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];
 extern void near pascal BCC_FORMAT_DIAGNOSTIC(char far *,char far *,unsigned int);
-extern void far pascal C45_LONGJUMP(void far *,int);
+extern void far pascal LONG_JUMP(void far *,int);
 /* error: message number (MSG.H); the printf arguments follow it on the stack, and
    arguments points at them (the cdecl varargs layout, without <stdarg.h>). The prefix is
    "Fatal" for message numbers 1 to 3 (internal failures such as "Register allocation
@@ -26,5 +26,5 @@ void far cdecl REPORT_FATAL(int error,...)
     BCC_FORMAT_DIAGNOSTIC(code<4?STR_FATAL:STR_ERROR,arguments,code);
     ++ERROR_COUNT;
     ++DIAGNOSTIC_COUNT;
-    C45_LONGJUMP(ERROR_JUMP_BUFFER,2);
+    LONG_JUMP(ERROR_JUMP_BUFFER,2);
 }

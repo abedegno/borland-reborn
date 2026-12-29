@@ -7,6 +7,7 @@
 #include <dos.h>
 #include "BUILD.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "FIELDS.H"
 
@@ -220,7 +221,7 @@ void far pascal EMIT_SWITCH_TABLE_LOAD(unsigned int node)
    to the data group (mov reg,seg DGROUP, fixup kind 10). */
 void far pascal EMIT_LOAD_DATA_SEGMENT(unsigned char kind)
 {
-    if(OPTION_MEMORY_MODEL==0) {
+    if(OPTION_MEMORY_MODEL==MM_TINY) {
         EMIT_CODE_BYTE(0x2e);
         EMIT_CODE_BYTE(0x8b);
         EMIT_CODE_BYTE((kind==10 ? 0x28 : 0)+6);
@@ -277,7 +278,11 @@ void far pascal ADD_NAMED_FIXUP(char near *name)
 #define WORD(n) EMIT_CODE_WORD(n)
 #define TEXT(n) ((char near *)(n))
 #ifdef IDE   /* the same strings lie 2FCh lower in the IDE's data segment */
+#ifdef BCX   /* 2CF4h higher in the protected-mode IDE's */
+#define COMMENT(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n+0x2cf4)))
+#else
 #define COMMENT(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n-0x2fc)))
+#endif
 #else
 #define COMMENT(n) ADD_NAMED_FIXUP(TEXT(DS_NUM(n)))
 #endif

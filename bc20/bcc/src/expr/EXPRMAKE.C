@@ -33,6 +33,8 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -155,7 +157,7 @@ unsigned int far pascal NEW_BITFIELD_NODE(unsigned int value,register unsigned i
 {
     register unsigned int node=POOL_ALLOC(&EXPR_POOL_SEG,20);
     EXPR_W(node,EXPR_TYPE)=type;
-    EXPR_W(node,EXPR_OP)=0x33;
+    EXPR_W(node,EXPR_OP)=EOP_BITFIELD;
     EXPR_W(node,EXPR_KIND)=GET_TYPE_KIND_HOOK(type);
     EXPR_W(node,EXPR_QUAL_FLAGS)=0;
     EXPR_B(node,EXPR_NODE_FLAGS)=0;
@@ -211,7 +213,7 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
     kind=GET_TYPE_KIND_HOOK(type);
     /* first, targets that need no work or are impossible */
     switch(kind) {
-    case 12: return NEW_EXPR_NODE_HOOK(0x35,type,current,0);
+    case 12: return NEW_EXPR_NODE_HOOK(EOP_CAST,type,current,0);
     case 17: case 18: case 19: case 20: return 0;
     case 13: case 14: case 15: case 16:
         if(EXPR_W(current,EXPR_OP)==EOP_ADDR && oldkind==kind && TYPE_RECORDS_COMPATIBLE(EXPR_W(current,EXPR_TYPE),type,1)) {
@@ -223,8 +225,8 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
     case 13: case 14: case 15: case 16:
         if(EXPR_FLAGS[kind]&2) return 0;
         if(IS_BASED_POINTER_HOOK(EXPR_W(current,EXPR_TYPE)) && kind==15) current=APPLY_BASED_POINTER_C(current);
-        if(EXPR_W(current,EXPR_OP)==EOP_CONST && kind==15 && oldkind!=15) return NEW_EXPR_NODE_HOOK(0x35,type,current,0);
-        if(LANGUAGE_MODE!=1 && kind==oldkind && GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(current,EXPR_TYPE))==GET_TYPE_FLAGS_ALT_HOOK(type)) {
+        if(EXPR_W(current,EXPR_OP)==EOP_CONST && kind==15 && oldkind!=15) return NEW_EXPR_NODE_HOOK(EOP_CAST,type,current,0);
+        if(LANGUAGE_MODE!=LANG_ANSI && kind==oldkind && GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(current,EXPR_TYPE))==GET_TYPE_FLAGS_ALT_HOOK(type)) {
             EXPR_W(current,EXPR_TYPE)=type;return current;
         }
         break;
@@ -235,7 +237,7 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
     }
     /* an addressable object (symbol or *p) narrowed to a smaller integer or pointer can
        just be read with the smaller type (a far to _seg conversion reads the segment word) */
-    if(LANGUAGE_MODE!=1 && IS_ADDRESSABLE_NODE(current) && !(EXPR_FLAGS[oldkind]&2) && !(EXPR_FLAGS[kind]&2)) {
+    if(LANGUAGE_MODE!=LANG_ANSI && IS_ADDRESSABLE_NODE(current) && !(EXPR_FLAGS[oldkind]&2) && !(EXPR_FLAGS[kind]&2)) {
         size=SIZE_OF_TYPE_CHECKED_HOOK(type);
         oldsize=SIZE_OF_TYPE_CHECKED_HOOK(EXPR_W(current,EXPR_TYPE));
         if(size<=oldsize) {
@@ -245,7 +247,7 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
     } else {
         if(EXPR_W(current,EXPR_OP)==EOP_ADDR && (EXPR_FLAGS[kind]&0x14)) {
             EXPR_W(current,EXPR_KIND)=kind;EXPR_W(current,EXPR_TYPE)=type;return current;
-        } else if(LANGUAGE_MODE!=1 && KIND_INFO_TABLE[oldkind*4]==KIND_INFO_TABLE[kind*4]) {
+        } else if(LANGUAGE_MODE!=LANG_ANSI && KIND_INFO_TABLE[oldkind*4]==KIND_INFO_TABLE[kind*4]) {
             EXPR_W(current,EXPR_KIND)=kind;EXPR_W(current,EXPR_TYPE)=type;return current;
         }
         /* integer constant: convert the value now */
@@ -256,7 +258,7 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
                 else RTL_LONG_TO_LDOUBLE(EXPR_L(current,EXPR_VALUE),temp);
                 if(kind==9) RTL_LDOUBLE_ROUND_TO_FLOAT(temp);
                 else if(kind==10) RTL_LDOUBLE_ROUND_TO_DOUBLE(temp);
-                if(LANGUAGE_MODE==1 && LEX_COMPARE(temp)) REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
+                if(LANGUAGE_MODE==LANG_ANSI && LEX_COMPARE(temp)) REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
                 return NEW_REAL_CONSTANT_NODE(temp,type);
             case 14:
                 if(oldkind==15 || oldkind==16 || oldkind==8 || oldkind==7)
@@ -264,7 +266,7 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
             }
             EXPR_L(current,EXPR_VALUE)=TOKEN_CONVERT(EXPR_L(current,EXPR_VALUE),kind);
             EXPR_W(current,EXPR_KIND)=kind;EXPR_W(current,EXPR_TYPE)=type;return current;
-        } else if(EXPR_W(current,EXPR_OP)==3) {
+        } else if(EXPR_W(current,EXPR_OP)==EOP_REAL_CONST) {
             RTL_MEMMOVE(temp,MK_FP(EXPR_POOL_SEG,current+EXPR_LEFT),10);
             if(kind==9) {
                 RTL_LDOUBLE_ROUND_TO_FLOAT(temp);
@@ -281,14 +283,14 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
         }
         /* narrowing an integer expression: push the narrower type down into the tree where
            the operators allow it */
-        else if(LANGUAGE_MODE!=1 && (EXPR_FLAGS[kind]&1) && (EXPR_FLAGS[oldkind]&1) && KIND_INFO_TABLE[kind*4+1]<KIND_INFO_TABLE[oldkind*4+1]) {
+        else if(LANGUAGE_MODE!=LANG_ANSI && (EXPR_FLAGS[kind]&1) && (EXPR_FLAGS[oldkind]&1) && KIND_INFO_TABLE[kind*4+1]<KIND_INFO_TABLE[oldkind*4+1]) {
             if(EXPR_RETYPE_SHAPE[EXPR_W(current,EXPR_OP)]==0)
-                return NEW_EXPR_NODE_HOOK(0x35,type,current,0);
+                return NEW_EXPR_NODE_HOOK(EOP_CAST,type,current,0);
             return RETYPE_EXPR_TREE(current,GET_TYPE_KIND_HOOK(type));
-        } else if(LANGUAGE_MODE!=1 && kind==9 && oldkind==10 && EXPR_W(current,EXPR_OP)==0x35 && EXPR_W(EXPR_W(current,EXPR_LEFT),EXPR_KIND)==TK_FLOAT)
+        } else if(LANGUAGE_MODE!=LANG_ANSI && kind==9 && oldkind==10 && EXPR_W(current,EXPR_OP)==EOP_CAST && EXPR_W(EXPR_W(current,EXPR_LEFT),EXPR_KIND)==TK_FLOAT)
             return EXPR_W(current,EXPR_LEFT);
     }
-    return NEW_EXPR_NODE_HOOK(0x35,type,current,0);
+    return NEW_EXPR_NODE_HOOK(EOP_CAST,type,current,0);
 }
 
 
@@ -420,7 +422,7 @@ unsigned int far pascal EXPAND_COMPOUND_ASSIGN(register unsigned int node)
         EXPR_W(node,EXPR_LEFT)=COPY_TREE_SKIP_POSTINC(child);
         child=COPY_TREE_SKIP_ASSIGNS(child);
     }
-    return NEW_EXPR_NODE_HOOK(0x12,EXPR_W(node,EXPR_TYPE),COPY_TREE_SKIP_ASSIGNS(child),node);
+    return NEW_EXPR_NODE_HOOK(EOP_ASSIGN,EXPR_W(node,EXPR_TYPE),COPY_TREE_SKIP_ASSIGNS(child),node);
 }
 
 
@@ -516,15 +518,15 @@ static unsigned int near pascal HOIST_LVALUE_ADDR_TO_TEMP(register unsigned int 
 {
     unsigned int root,first,binary,result,classification;
     register unsigned int child;
-    if(EXPR_W(node,EXPR_OP)==51) root=EXPR_W(node,EXPR_LEFT);
+    if(EXPR_W(node,EXPR_OP)==EOP_BITFIELD) root=EXPR_W(node,EXPR_LEFT);
     else root=node;
     child=EXPR_W(root,EXPR_LEFT);
     classification=NEW_TEMPORARY_HOOK(EXPR_W(child,EXPR_TYPE));
     first=NEW_SYMBOL_NODE_HOOK(5,EXPR_W(child,EXPR_TYPE),classification,0,0);
     EXPR_W(root,EXPR_LEFT)=NEW_SYMBOL_NODE_HOOK(5,EXPR_W(child,EXPR_TYPE),classification,0,0);
-    binary=NEW_EXPR_NODE_HOOK(18,EXPR_W(child,EXPR_TYPE),first,child);
-    result=NEW_EXPR_NODE_HOOK(49,EXPR_W(root,EXPR_TYPE),binary,0);
-    if(EXPR_W(node,EXPR_OP)==51) result=NEW_BITFIELD_NODE_HOOK(result,EXPR_W(node,EXPR_TYPE),EXPR_B(node,EXPR_BIT_WIDTH),EXPR_B(node,EXPR_BIT_SHIFT));
+    binary=NEW_EXPR_NODE_HOOK(EOP_ASSIGN,EXPR_W(child,EXPR_TYPE),first,child);
+    result=NEW_EXPR_NODE_HOOK(EOP_DEREF,EXPR_W(root,EXPR_TYPE),binary,0);
+    if(EXPR_W(node,EXPR_OP)==EOP_BITFIELD) result=NEW_BITFIELD_NODE_HOOK(result,EXPR_W(node,EXPR_TYPE),EXPR_B(node,EXPR_BIT_WIDTH),EXPR_B(node,EXPR_BIT_SHIFT));
     return result;
 }
 
@@ -537,13 +539,13 @@ int far pascal TREE_HAS_SIDE_EFFECTS(register unsigned int node)
 {
     while(node) {
         switch(EXPR_W(node,EXPR_OP)) {
-        case 1: case EOP_CONST: case 3: case 4: case 5: case 6: case 7:
+        case EOP_SYMBOL: case EOP_CONST: case EOP_REAL_CONST: case 4: case EOP_LOCAL: case 6: case 7:
             return 0;
         case EOP_ASSIGN: case EOP_ADD_ASSIGN: case EOP_SUB_ASSIGN: case EOP_MUL_ASSIGN: case EOP_DIV_ASSIGN: case EOP_MOD_ASSIGN:
         case EOP_SHL_ASSIGN: case EOP_SHR_ASSIGN: case EOP_AND_ASSIGN: case EOP_OR_ASSIGN: case EOP_XOR_ASSIGN:
-        case EOP_POSTINC: case EOP_POSTDEC: case 54:
+        case EOP_POSTINC: case EOP_POSTDEC: case EOP_CALL:
             return 1;
-        case 51: node=EXPR_W(node,EXPR_LEFT);break;
+        case EOP_BITFIELD: node=EXPR_W(node,EXPR_LEFT);break;
         default:
             if(EXPR_W(node,EXPR_RIGHT) && TREE_HAS_SIDE_EFFECTS_HOOK(EXPR_W(node,EXPR_RIGHT)))
                 return 1;
@@ -569,7 +571,7 @@ void far pascal SEG_PTR_FROM_FAR_ADJUST(register unsigned int node,unsigned int 
     case 1: case 5: case 6: EXPR_I(node,EXPR_RIGHT)+=2;break;
     case EOP_DEREF:
         temporary=NEW_CONST_NODE_HOOK(MODE_HOOK(5),2L);
-        temporary=NEW_EXPR_NODE_HOOK(8,EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_TYPE),EXPR_I(node,EXPR_LEFT),temporary);
+        temporary=NEW_EXPR_NODE_HOOK(EOP_ADD,EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_TYPE),EXPR_I(node,EXPR_LEFT),temporary);
         EXPR_I(node,EXPR_LEFT)=FOLD_EXPRESSION(temporary);
     }
 }

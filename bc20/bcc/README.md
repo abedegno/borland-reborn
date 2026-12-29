@@ -38,6 +38,13 @@ See [../../docs/SETUP.md](../../docs/SETUP.md). After the toolchains are install
 ../../.venv/bin/python ../../exhume/tools/gate.py check --all
 ```
 
+## The data was C
+
+The compiler's data is assembler here: [`linkgroups/`](linkgroups/) has it for the exact link, and
+[`data/DGROUP.ASM`](src/data/DGROUP.ASM) as one readable file for the modding build. At Borland it was C. The header of `BCC.EXE` shows it: the relocations of the data tables run from the last address to the first, which is how the compiler writes the fixups
+inside each record of an object file; TASM writes them rising. Of the 245 steps between these relocations, 231 fall and 14 rise,
+and the rising ones are where a new record begins (inferred). `BC.EXE`, which has the same tables, shows the same.
+
 ## A tour of the source
 
 - **Start here**: [`driver/RMAIN13C.C`](src/driver/RMAIN13C.C) (main), then

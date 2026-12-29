@@ -29,6 +29,8 @@
 #include "CGEXPR.H"
 #include <stdlib.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -70,14 +72,14 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             item=SYMBOL_INDEX_HOOK(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_LEFT));
             if((item>=0x0C && item<=0x0F) || item==0xFFFF)
                 node=EXPAND_COMPOUND_ASSIGN_HOOK(node);
-        } else if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==0x33)
+        } else if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_BITFIELD)
             return GENERATE_BITFIELD_OP_ASSIGN(node,mode);
     }
     switch(EXPR_W(node,EXPR_OP)) {
-    case 0x35: /* 1A32 */
+    case EOP_CAST: /* 1A32 */
         if(EXPR_W(node,EXPR_KIND)==TK_VOID) return GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),mode);
         break;
-    case 0x33: /* 1A4E */
+    case EOP_BITFIELD: /* 1A4E */
         return GENERATE_BITFIELD_LOAD(node);
     case 0x29: /* 1A57 */
         EXPR_SC(node,EXPR_NODE_FLAGS)=-1;
@@ -143,10 +145,10 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
         item=EXPR_W(node,EXPR_LEFT);
         if(EXPR_W(node,EXPR_KIND)==TK_UNION || EXPR_W(node,EXPR_KIND)==TK_STRUCT)
             return GENERATE_STRUCT_ASSIGN(node,mode);
-        else if(EXPR_W(item,EXPR_OP)==0x33) return GENERATE_BITFIELD_STORE(item,EXPR_W(node,EXPR_RIGHT),mode);
+        else if(EXPR_W(item,EXPR_OP)==EOP_BITFIELD) return GENERATE_BITFIELD_STORE(item,EXPR_W(node,EXPR_RIGHT),mode);
         else if(EXPR_FLAGS[EXPR_W(node,EXPR_KIND)]&2) {
             unsigned int right=EXPR_W(node,EXPR_RIGHT);
-            if(EXPR_W(right,EXPR_OP)==0x35) {
+            if(EXPR_W(right,EXPR_OP)==EOP_CAST) {
                 unsigned int child=EXPR_W(right,EXPR_LEFT);
                 if(EXPR_FLAGS[EXPR_W(child,EXPR_KIND)]&2) EXPR_W(node,EXPR_RIGHT)=child;
             }
@@ -166,7 +168,7 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             result.words.high=0;
             return result.value;
         }
-        if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==0x33) return GENERATE_BITFIELD_INC_DEC(node,mode);
+        if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_BITFIELD) return GENERATE_BITFIELD_INC_DEC(node,mode);
         return GENERATE_POST_INCREMENT(node);
     /* Long division and remainder: both operands are pushed (right first, high word first) and
        the helper from OPERATOR_HELPER_NAME_TABLE is called; it pops its 8 bytes (op 0xAE) and
@@ -191,7 +193,7 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             result.words.high=0;
             return result.value;
         }
-        if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==0x33) return GENERATE_BITFIELD_INC_DEC(node,mode);
+        if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_BITFIELD) return GENERATE_BITFIELD_INC_DEC(node,mode);
         return GENERATE_POST_DECREMENT(node);
     case EOP_DIV_ASSIGN:case EOP_MOD_ASSIGN: /* 1E40 */
         if((int)EXPR_W(node,EXPR_KIND)>=TK_SHORT && (int)EXPR_W(node,EXPR_KIND)<=TK_UINT) {
@@ -244,7 +246,7 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
             }
         }
         return result.value;
-    case 0x36: /* 2073 */
+    case EOP_CALL: /* 2073 */
         return GENERATE_CALL(node,mode);
     case EOP_NOT: /* 207F */
         operation=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP);
@@ -258,8 +260,8 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
     case EOP_ANDAND:case EOP_OROR: /* 20A7 */
         item=NEW_CONST_NODE_HOOK(MODE_HOOK(5),1UL);
         temporary=NEW_CONST_NODE_HOOK(MODE_HOOK(5),0UL);
-        temporary=NEW_EXPR_NODE_HOOK(0x26,EXPR_W(item,EXPR_TYPE),item,temporary);
-        node=NEW_EXPR_NODE_HOOK(0x25,EXPR_W(item,EXPR_TYPE),node,temporary);
+        temporary=NEW_EXPR_NODE_HOOK(EOP_COLON,EXPR_W(item,EXPR_TYPE),item,temporary);
+        node=NEW_EXPR_NODE_HOOK(EOP_QUESTION,EXPR_W(item,EXPR_TYPE),node,temporary);
         /* fall through */
     case EOP_QUESTION: /* 2100 */
     {
@@ -495,7 +497,7 @@ void far pascal EMIT_COMPARE(unsigned int node,unsigned int value)
     saved=CURRENT_CODE_BLOCK;
     switch(EXPR_W(_SI,EXPR_KIND)) {
     case 7: case 8: case 15:
-        if(EXPR_W(_DI,EXPR_OP)==2 && (kind==10 || kind==11)) {
+        if(EXPR_W(_DI,EXPR_OP)==EOP_CONST && (kind==10 || kind==11)) {
             if(EXPR_UL(_DI,EXPR_LEFT)==0L) {
                 EMIT_TEST_ZERO(_SI);
                 break;
@@ -537,8 +539,8 @@ void far pascal EMIT_COMPARE(unsigned int node,unsigned int value)
         JOIN_BLOCK_CHAINS(saved,newnode);
         return;
     case 3: case 4: case 5: case 6: case 13: case 14:
-        if(EXPR_W(_DI,EXPR_OP)==2 && EXPR_UL(_DI,EXPR_LEFT)==0L) {
-            if(EXPR_W(_SI,EXPR_OP)==15 && EXPR_W(EXPR_W(_SI,EXPR_LEFT),EXPR_OP)==4 && EXPR_W(EXPR_W(_SI,EXPR_LEFT),EXPR_RIGHT)==0xFFFF)
+        if(EXPR_W(_DI,EXPR_OP)==EOP_CONST && EXPR_UL(_DI,EXPR_LEFT)==0L) {
+            if(EXPR_W(_SI,EXPR_OP)==EOP_AND && EXPR_W(EXPR_W(_SI,EXPR_LEFT),EXPR_OP)==4 && EXPR_W(EXPR_W(_SI,EXPR_LEFT),EXPR_RIGHT)==0xFFFF)
                 kind=FLAGS_BIT_TEST_JUMP_KIND(kind,_SI);
             else EMIT_TEST_ZERO(_SI);
             break;
@@ -547,7 +549,7 @@ void far pascal EMIT_COMPARE(unsigned int node,unsigned int value)
         NEW_CODE_NODE(0x81,0,LOW(first),LOW(second));
         break;
     case 1: case 2:
-        if(EXPR_W(_DI,EXPR_OP)==2 && EXPR_UL(_DI,EXPR_LEFT)==0L) {
+        if(EXPR_W(_DI,EXPR_OP)==EOP_CONST && EXPR_UL(_DI,EXPR_LEFT)==0L) {
             EMIT_TEST_ZERO(_SI);
             break;
         }
@@ -738,7 +740,7 @@ void far pascal EMIT_STACK_CHECK(void)
                       (char far *)MK_FP(_DS,(unsigned)(STR_TEXT)))) ASM_OUTPUT_FLAGS|=8;
     if (OPTION_WINDOWS_MODE) return;
     if (OPTION_STACK_CHECK==0) return;
-    if (CODEGEN_CALL_CONV==4) return;
+    if (CODEGEN_CALL_CONV==CC_INTERRUPT) return;
     done_label=NEW_LABEL();
     if (FRAME_LOCALS_SIZE>200) {
         overflow_label=NEW_LABEL();
@@ -750,8 +752,8 @@ void far pascal EMIT_STACK_CHECK(void)
         APPEND_BLOCK_CHAIN(FUNCTION_SERIAL,check_block,1);
     }
     CURRENT_CODE_BLOCK=check_block=NEW_BLOCK();
-    if (OPTION_MEMORY_MODEL!=5) {
-        if (OPTION_MEMORY_MODEL==4 || OPTION_MEMORY_MODEL==3 || OPTION_DS_NOT_SS) {
+    if (OPTION_MEMORY_MODEL!=MM_HUGE) {
+        if (OPTION_MEMORY_MODEL==MM_LARGE || OPTION_MEMORY_MODEL==MM_COMPACT || OPTION_DS_NOT_SS) {
             condition=5;
             limit_symbol=DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_STKLEN_2),0);
         } else {
@@ -886,7 +888,7 @@ void far pascal EMIT_HELPER_CALL(char near *text,unsigned int value)
     char buffer[32];
     unsigned int saved = value;
     unsigned int name;
-    if (OPTION_MEMORY_MODEL == 0 || (ASM_OUTPUT_FLAGS & 8) != 0)
+    if (OPTION_MEMORY_MODEL == MM_TINY || (ASM_OUTPUT_FLAGS & 8) != 0)
         STRING_COPY(buffer,(char far *)MK_FP(_DS,(unsigned)(STR_N)));
     else
         STRING_COPY(buffer,(char far *)MK_FP(_DS,(unsigned)(STR_F)));
@@ -1006,7 +1008,7 @@ static unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int node)
             HIGH(result) = NEW_CODE_NODE(0x99,0,HIGH(first),0);
             temp1 = NEW_CONSTANT_NODE(10,0L);
             temp2 = NEW_VARIABLE_NODE(13,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT),1),0,0x10);
-            if (EXPR_W(node,EXPR_OP)==0x23) {
+            if (EXPR_W(node,EXPR_OP)==EOP_POSTINC) {
                 NEW_CODE_NODE(0x1D,0x12,LOW(first),LOW(second));
                 item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
             } else {
@@ -1021,7 +1023,7 @@ static unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int node)
         NEW_CONSTANT_NODE(6,0x40L);
         NEW_CODE_NODE(0xBE,0,LOW(first),HIGH(first));
         NEW_CODE_NODE(0xB5,0,LOW(second),HIGH(second));
-        if (EXPR_W(node,EXPR_OP)==0x24)
+        if (EXPR_W(node,EXPR_OP)==EOP_POSTDEC)
             EMIT_HELPER_CALL(STR_PDEA,0x1055);
         else
             EMIT_HELPER_CALL(STR_PINA,0x1055);
@@ -1071,7 +1073,7 @@ static unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int node)
             HIGH(result) = NEW_CODE_NODE(0x99,0,HIGH(first),0);
             temp1 = NEW_CONSTANT_NODE(10,0L);
             temp2 = NEW_VARIABLE_NODE(13,DECLARE_NAMED_GLOBAL_HOOK((char near *)(STR_AHSHIFT),1),0,0x10);
-            if (EXPR_W(node,EXPR_OP)==0x23) {
+            if (EXPR_W(node,EXPR_OP)==EOP_POSTINC) {
                 NEW_CODE_NODE(0x1D,0x12,LOW(first),LOW(second));
                 item = NEW_CODE_NODE(0x24,0x20,temp1,HIGH(second));
             } else {
@@ -1086,7 +1088,7 @@ static unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int node)
         NEW_CONSTANT_NODE(6,0x40L);
         NEW_CODE_NODE(0xBE,0,LOW(first),HIGH(first));
         NEW_CODE_NODE(0xB5,0,LOW(second),HIGH(second));
-        if (EXPR_W(node,EXPR_OP)==0x24)
+        if (EXPR_W(node,EXPR_OP)==EOP_POSTDEC)
             EMIT_HELPER_CALL(STR_PDEA,0x1055);
         else
             EMIT_HELPER_CALL(STR_PINA,0x1055);
@@ -1111,10 +1113,10 @@ static unsigned long near pascal GENERATE_ADDRESS_OF(unsigned int node, unsigned
     unsigned int item;
     unsigned int other;
     unsigned long result;
-    if (EXPR_W(node,EXPR_OP) == 0x31)
+    if (EXPR_W(node,EXPR_OP) == EOP_DEREF)
         return GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
     if (mode != 0x0D) {
-        if (EXPR_W(node,EXPR_OP) == 1)
+        if (EXPR_W(node,EXPR_OP) == EOP_SYMBOL)
             item = NEW_VARIABLE_NODE(12,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
         else
             item = NEW_CODE_NODE(8,0,15,0);
@@ -1126,7 +1128,7 @@ static unsigned long near pascal GENERATE_ADDRESS_OF(unsigned int node, unsigned
     }
     if (mode != 0x0E) {
         /* The original has the same call in both arms. */
-        if (EXPR_W(node,EXPR_OP) == 1)
+        if (EXPR_W(node,EXPR_OP) == EOP_SYMBOL)
             other = NEW_VARIABLE_NODE(13,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));
         else
             other = NEW_VARIABLE_NODE(13,EXPR_W(node,EXPR_LEFT),EXPR_W(node,EXPR_RIGHT),EXPR_B(node,EXPR_QUAL_FLAGS));

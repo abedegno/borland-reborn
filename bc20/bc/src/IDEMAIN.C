@@ -46,7 +46,7 @@ extern char far *OPTION_OUTPUT_DIR;
 extern char far *OPTION_OBJECT_NAME;
 extern char far *PCH_FILE_NAME;
 extern char inOverlay;		/* DS:670F */
-extern signed char C31_MEMORY_OPTION;
+extern signed char MEMORY_LIMIT_GIVEN;
 struct warningSwitch { char name[3]; char on; };
 #define WARNINGS	((struct warningSwitch *)WARNING_SWITCH_TABLE)
 
@@ -475,7 +475,7 @@ int cdecl main(int count, char far * far *arguments)
 				case 'L': lcdColours = 1; break;
 				case 'P': restorePalette = 1; break;
 				case 'S':
-					if (*s != '-') C31_MEMORY_OPTION = 1;
+					if (*s != '-') MEMORY_LIMIT_GIVEN = 1;
 					break;
 				case 'X':
 					reserve = 0;
@@ -531,7 +531,7 @@ int cdecl main(int count, char far * far *arguments)
 	if (reserve != -1) extendedMemory = INIT_EXT_BANK((unsigned long)(unsigned)reserve << 10, (unsigned long)(unsigned)size << 10);
 	if (ems) expandedMemory = INIT_EMS_BANK(0, 0, ems == -1 ? 0 : ems);
 
-	if (C45_SETJUMP(outerFrame)) leaveForGood(3);
+	if (SET_JUMP(outerFrame)) leaveForGood(3);
 	else RTL_MEMMOVE(ERROR_JUMP_BUFFER, outerFrame, 14);
 	i = startDesktop();
 	if (given) STRING_COPY(fileFromSwitch, arguments[given] + 2);

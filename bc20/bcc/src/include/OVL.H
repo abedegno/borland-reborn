@@ -1,6 +1,5 @@
 /* OVL.H: functions of the ovl sources shared with other files: one
-   prototype each, written as its definition is (the defining source on each line).
-   Generated during the readability pass. */
+   prototype each, written as its definition is (the defining source on each line). */
 #ifndef OVL_H
 #define OVL_H
 unsigned int far pascal TYPE_BUILD(unsigned int scope,unsigned int type,unsigned int name,unsigned int kind); /* FUNCDECL.C */
@@ -79,17 +78,17 @@ unsigned int far pascal CREATE_LOCAL_TEMP(unsigned int type);               /* E
 unsigned int far pascal MAKE_INT_CONSTANT(unsigned int type,long value);    /* EXPRPOOL.C */
 unsigned char far pascal IS_LVALUE(unsigned int expression);        /* EXPRPOOL.C */
 unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int code,unsigned int node); /* EXPRPOOL.C */
-unsigned char far pascal C7_TYPE_COMPAT(unsigned int left,unsigned int right, unsigned char strict); /* EXPRPOOL.C */
+unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int left,unsigned int right, unsigned char strict); /* EXPRPOOL.C */
 void far pascal FREE_EXPR_TREE(unsigned int node);                            /* EXPRPOOL.C */
 unsigned int far pascal CHECK_NULL_CONSTANT(unsigned int expression,unsigned char far *zero); /* EXPRPOOL.C */
 unsigned int far pascal ALLOC_EXPR_NODE(void);                                 /* EXPRPOOL.C */
 unsigned int far pascal BUILD_SYMBOL_EXPR(unsigned int symbol);                  /* EXPRPOOL.C */
 void far pascal CLEAR_PREPARED_FLAGS(unsigned int record,unsigned int bits);   /* CPPSCOPE.C */
 unsigned int far pascal BCC_TYPE_CREATE(unsigned int name,unsigned int kind); /* CPPSCOPE.C */
-void far pascal C0MARK(unsigned char both);                            /* CPPSCOPE.C */
-unsigned int far pascal C9_ALLOC_MEMBER(unsigned int kind);            /* CPPSCOPE.C */
+void far pascal KEEP_POOL_RECORDS(unsigned char both);                            /* CPPSCOPE.C */
+unsigned int far pascal ALLOC_MEMBER_RECORD(unsigned int kind);            /* CPPSCOPE.C */
 unsigned int far pascal ALLOC_FORMAL_RECORD(void);                  /* CPPSCOPE.C */
-void far pascal C9_CLEAR_MEMBER_TABLES(void);                          /* CPPSCOPE.C */
+void far pascal CLEAR_MEMBER_CACHE(void);                          /* CPPSCOPE.C */
 unsigned int far pascal LIST_CONS_ALT(unsigned int next,unsigned int value); /* CPPSCOPE.C */
 unsigned int far pascal CREATE_TYPE(unsigned int kind);                    /* CPPSCOPE.C */
 unsigned int far pascal DECLARE_GLOBAL_SYMBOL(char far *name,unsigned int type,unsigned int value,unsigned int extra); /* CPPSCOPE.C */

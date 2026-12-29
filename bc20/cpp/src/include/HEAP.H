@@ -13,6 +13,6 @@ long far pascal _loadds HEAP_SPACE_BELOW_LIMIT(void);                           
 long far pascal _loadds INIT_EMS_BANK(unsigned int handle,unsigned int first, unsigned int pages); /* EMSBANK.C */
 long far pascal _loadds INIT_EXT_BANK(unsigned long base,unsigned long size); /* EXTBANK.C */
 void far pascal _loadds ADOPT_EXTERNAL_REGIONS(unsigned int target,unsigned int source); /* RHAPI.C */
-unsigned long far pascal _loadds C31_MEMORY_LIMIT(void);               /* RHAPI.C */
-unsigned long far pascal _loadds C31_SET_MEMORY_LIMIT(unsigned long bytes); /* RHAPI.C */
+unsigned long far pascal _loadds GET_MEMORY_LIMIT(void);               /* RHAPI.C */
+unsigned long far pascal _loadds SET_MEMORY_LIMIT(unsigned long bytes); /* RHAPI.C */
 #endif

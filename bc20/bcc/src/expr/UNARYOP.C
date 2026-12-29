@@ -21,6 +21,8 @@
    variables when DS may differ from SS. INT_TYPE is the int type. */
 #include <dos.h>
 #include "UNARYOP.H"
+#include "SYMCLASS.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -102,11 +104,11 @@ static unsigned char near pascal IS_REGISTER_VARIABLE(register unsigned int node
 {
     while(node && EXPR_W(node,EXPR_OP)==EOP_DOT)
         node=EXPR_W(node,EXPR_LEFT);
-    if(node && EXPR_W(node,EXPR_OP)==1) {
+    if(node && EXPR_W(node,EXPR_OP)==EOP_SYMBOL) {
         if(CPP_MODE)
-            return (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==7;
-        return ((SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==5 ||
-                (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==6) &&
+            return (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_PSEUDO_REG;
+        return ((SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_AUTO ||
+                (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_PARAM) &&
             (SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)&8);
     }
     return 0;
@@ -119,7 +121,7 @@ static unsigned int far pascal ADDRESS_POINTER_KIND(register unsigned int node)
 {
     while(EXPR_W(node,EXPR_OP)==EOP_DOT)
         node=EXPR_W(node,EXPR_LEFT);
-    if(EXPR_W(node,EXPR_OP)==1) {
+    if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL) {
         if(SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)&0x80)
             return 0x0F;
     } else if(EXPR_W(node,EXPR_OP)==EOP_DEREF) {
@@ -152,7 +154,7 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
     special=0;
     /* C++: a symbol of storage class 9 (probably a named constant) needs an initialised temporary to have an address */
     if(CPP_MODE && EXPR_W(expression,EXPR_LEFT)!=0 &&
-            EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==1)
+            EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL)
         special=(SYM_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==9;
     if(!(EXPR_B(EXPR_W(expression,EXPR_LEFT),EXPR_NODE_FLAGS)&1)) {
         if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_DEREF)
@@ -167,14 +169,14 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
             (TYPE_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_ATTRS)&0x20))
         EXPR_W(expression,EXPR_LEFT)=DEREF_REFERENCE_EXPR(EXPR_W(expression,EXPR_LEFT));
     if(TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)==TK_FUNCTION) {
-        if(CPP_MODE && EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==1) {
+        if(CPP_MODE && EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL) {
             EXPR_B(EXPR_W(expression,EXPR_LEFT),EXPR_NODE_FLAGS)&=0xFE;
             EXPR_W(expression,EXPR_LEFT)=RESOLVE_SYMBOL_REFERENCE(EXPR_W(expression,EXPR_LEFT),policy);
         }
         if(!CPP_MODE && !fresh)
             REPORT_CURRENT_TOKEN(MSG_SUPERFLUOUS_FUNCTION);
     } else if(TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)!=TK_ARRAY &&
-            EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)!=0x4A)
+            EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)!=EOP_FIELD_REF)
         EXPR_W(expression,EXPR_LEFT)=DECAY_TO_POINTER(EXPR_W(expression,EXPR_LEFT));
     if(CPP_MODE)
         EXPR_W(expression,EXPR_LEFT)=REWRITE_FOR_REFERENCE_BIND(EXPR_W(expression,EXPR_LEFT));
@@ -188,7 +190,7 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
     }
     /* the result is a pointer to the operand's type */
 #ifdef IDE  /* in the debugger &*p keeps the type of p, unless p is a reference */
-    if(!COMPILING && EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==0x31 &&
+    if(!COMPILING && EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_DEREF &&
             !((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x14) &&
               (TYPE_B(EXPR_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_TYPE),TYPE_ATTRS)&0x20)))
         EXPR_W(expression,EXPR_TYPE)=EXPR_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_TYPE);
@@ -206,9 +208,9 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
         return REPORT_EXPR_ERROR_PLAIN(MSG_MUST_TAKE_ADDRESS,expression);
     /* address of a named variable: automatics and parameters get pointer mode 3 (probably
        SS-relative) when DS may differ from SS; a function is marked "address taken" */
-    if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==1) {
+    if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL) {
         symbol=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT);
-        if(((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==5 || (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==6) &&
+        if(((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_AUTO || (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_PARAM) &&
                 (OPTION_DS_NOT_SS ||
                  ((signed char)MODEL_FAR_DATA & !(signed char)OPTION_SS_EQUALS_DS)))
             TYPE_B(EXPR_W(expression,EXPR_TYPE),TYPE_PTR_MODE)=3;
@@ -216,10 +218,10 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
             SYM_W(symbol,SYM_FUNC_FLAGS)|=8;
             return CPP_MODE?MAKE_MEMBER_POINTER(expression,fresh):expression;
         }
-        if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)<=6)
+        if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)<=SC_PARAM)
             return expression;
         return REPORT_EXPR_ERROR_PLAIN(MSG_VARIABLE_NAME_EXPECTED,expression);
-    } else if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==0x4A) {
+    } else if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_FIELD_REF) {
         record=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT);
         new_type=MAKE_POINTER_TYPE(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),0x0D,0);
         if(!MEMBER_ACCESSIBLE(record,CURRENT_CLASS_TYPE))

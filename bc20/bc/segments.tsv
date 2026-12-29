@@ -271,7 +271,7 @@ paragraph	kind	bytes	state	source or guess	basis
 1540	overlaid	4583	exact	expr/EXPRMAKE.C	compiled
 1547	overlaid	13083	exact	expr/EXPRPARS.C	compiled
 154E	overlaid	3645	exact	parser/CDECLR.C types/PTRMOD.C	compiled
-1553	overlaid	50	partial	float/LMULOVF.ASM (94.0%)	compiled
+1553	overlaid	50	exact	float/LMULOVF.C	compiled
 1556	overlaid	11483	exact	parser/CDECL.C	compiled
 155C	overlaid	6460	exact	parser/STMTC.C	compiled
 155F	overlaid	7560	exact	expr/CONSTFLD.C	compiled

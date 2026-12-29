@@ -3,7 +3,7 @@
    files go through COMPILE_C_SOURCE instead).
    BEGIN_SESSION reserves conventional memory for the overlays, installs the default
    back-end hook table (OBJ_RECORD_HOOK, a 196-byte block of far function pointers copied
-   from C31_DEFAULT_DISPATCH), opens the source file and runs the whole parse.  Opening the
+   from CPP_FRONTEND_HOOK_TABLE), opens the source file and runs the whole parse.  Opening the
    source (OPEN_SESSION_SOURCE) first resets the front end: INIT_POOLS_AND_KEYWORDS sets up
    the symbol, name, hash, expression and string pools and enters every keyword into the
    name table (TOKEN_NAMES[token] = its name record), and the lexer and precompiled-header
@@ -23,7 +23,7 @@
 #include "msg.h"
 #include "variadic.h"
 
-#define C31_MEMORY_OPTION SB(C31_MEMORY_OPTION_P)
+#define MEMORY_LIMIT_GIVEN SB(MEMORY_LIMIT_GIVEN_P)
 #define LANGUAGE_MODE SB(LANGUAGE_MODE_P)
 #define OPTION_FLAGS B(OPTION_FLAGS_P)
 #define OPTION_WINDOWS_MODE B(OPTION_WINDOWS_MODE_P)
@@ -42,10 +42,10 @@
    had */
 void BEGIN_SESSION(farptr name)
 {
-    if (!C31_MEMORY_OPTION && C31_SET_MEMORY_LIMIT(135000UL) < 135000UL)
+    if (!MEMORY_LIMIT_GIVEN && SET_MEMORY_LIMIT(135000UL) < 135000UL)
         REPORT_FATAL(MSG_OUT_MEMORY);
-    HEAP_RESERVE_BYTES = 135000L - (i32)C31_MEMORY_LIMIT();
-    memmove(at(OBJ_RECORD_HOOK_P), at(C31_DEFAULT_DISPATCH_P), 196);
+    HEAP_RESERVE_BYTES = 135000L - (i32)GET_MEMORY_LIMIT();
+    memmove(at(OBJ_RECORD_HOOK_P), at(CPP_FRONTEND_HOOK_TABLE_P), 196);
     OPEN_SESSION_SOURCE(name);
     PARSE_EXTERNAL_DECLARATIONS();
 }
@@ -131,7 +131,7 @@ static void init_bank(farptr bank, u16 amount)
 /* fresh front-end state for a compile: clears the 1024-entry name hash table, makes
    INIT_OPTION the heap's default owner tag, sets up eight pools, resets the error counts,
    warnings and back-end state, and clears TOKEN_TEXT_BUFFER together with the 1083h bytes
-   of globals that follow it.  Bank 0 of C31_BANKS is set with CURRENT_BANK_INDEX set to 0.
+   of globals that follow it.  Bank 0 of TEXT_BANKS is set with CURRENT_BANK_INDEX set to 0.
    Then the keywords enter the name table, group by group: LANGUAGE_MODE (0 Borland, 1 ANSI,
    and so on, set by -A) is the first group used, so stricter modes skip the leading groups
    of extension keywords; group 5 is used only for C++ (OPTION_FLAGS bit 0).  A group is a
@@ -148,7 +148,7 @@ void INIT_POOLS_AND_KEYWORDS(void)
     init_bank(STRING_POOL_SEG_P, 1);
     init_bank(POOL_HASH_P, 1);
     CURRENT_BANK_INDEX = 0;
-    init_bank(C31_BANKS_P, 1);
+    init_bank(TEXT_BANKS_P, 1);
     init_bank(SRCFILE_POOL_SEG_P, 2);
     FUNCTION_NAME_TEXT = 0;
     DIAGNOSTIC_COUNT = 0;
@@ -159,7 +159,7 @@ void INIT_POOLS_AND_KEYWORDS(void)
     RTL_MEMSET(TOKEN_TEXT_BUFFER_P, 0, 0x1083);
     i16 extended = (OPTION_FLAGS & 1) != 0;
     for (i16 group = LANGUAGE_MODE; group <= extended + 4; ++group) {
-        farptr entry = fp_add(C31_KEYWORD_GROUPS_P, group * 6);
+        farptr entry = fp_add(KEYWORD_GROUPS_P, group * 6);
         farptr words = D(entry);
         for (i16 left = SW(fp_add(entry, 4)); left; --left, words = fp_add(words, 4)) {
             u16 token = W(words);

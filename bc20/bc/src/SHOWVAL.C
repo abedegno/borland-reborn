@@ -50,7 +50,7 @@ extern void doubleToExtended(void far *from, extended far *to);		/* seg097_0076 
 extern int extendedToDigits(extended far *from, int digits, int far *sign, char far *to);	/* seg101_0001 */
 extern void RTL_LTOA10(long n, char far *to);
 extern void RTL_ULTOA10(unsigned long n, char far *to);
-extern void C45_LONGJUMP(void far *frame, int value);
+extern void LONG_JUMP(void far *frame, int value);
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *classname, char far *member, int arguments);
 extern unsigned far BCC_MESSAGE_IMAGE[];		/* 1435:0000 */
 
@@ -65,12 +65,12 @@ void putChar(char c)
 	if (outputAt >= (char near *)outputEnd) {
 		if (*outputSegment == _DS || *outputSegment == _SS || !moreRoom) {
 			END_TEXT();
-			C45_LONGJUMP(ERROR_JUMP_BUFFER, FAILED);
+			LONG_JUMP(ERROR_JUMP_BUFFER, FAILED);
 		}
 		more = moreRoom();
 		if (!more) {
 			END_TEXT();
-			C45_LONGJUMP(ERROR_JUMP_BUFFER, FAILED);
+			LONG_JUMP(ERROR_JUMP_BUFFER, FAILED);
 		}
 		outputEnd += more;
 	}
@@ -381,7 +381,7 @@ void expressionError(char far *arguments, unsigned number)
 			}
 			p++;
 		}
-	C45_LONGJUMP(ERROR_JUMP_BUFFER, FAILED);
+	LONG_JUMP(ERROR_JUMP_BUFFER, FAILED);
 }
 
 /* The value of the expression NODE as text at TO; with repeatCount, so many values from its address on. *simple becomes 0 when one has

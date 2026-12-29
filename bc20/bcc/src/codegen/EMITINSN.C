@@ -16,7 +16,7 @@
    CGCALL.C pushes op 12 then op 13 for a far address), 4 immediate, 5 memory), segment
    override register (+2, FIRST_OPERAND_SEG_REG), index register (+3), base or plain
    register (+4, FIRST_OPERAND_REG), displacement or immediate (+5, FIRST_OPERAND_VALUE),
-   symbol (+7); 0xFF means no register. The struct Operand names those bytes byte2..byte4.
+   symbol (+7); 0xFF means no register.
    Register numbers, probably: 0 AX, 2 DX, 4 BX, 6 CX, 8 SI, 9 DI, 10 BP, 11 SP, 12 ES,
    13 DS, 14 CS, 15 SS. Instruction numbers share the numbering of code ops
    (CODE_OP_INFO_TABLE); probable meanings are given where the code shows them.
@@ -26,11 +26,12 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "POOL.H"
 
 struct Operand {
     unsigned int kind;
-    signed char byte2,byte3,byte4;
+    signed char segment_reg,index_reg,base_reg;
     int number;
     unsigned int symbol;
 };
@@ -238,8 +239,8 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int kind)
 {
     unsigned char saved[27];
     if(INSN_9C_DEFERRED) {
-        if(kind==0x9C && INSN_9C_DEFERRED_OPERAND.byte4==SECOND_ASM_OPERAND.byte4 &&
-           INSN_9C_DEFERRED_OPERAND.byte3==SECOND_ASM_OPERAND.byte3 && INSN_9C_DEFERRED_OPERAND.byte2==SECOND_ASM_OPERAND.byte2 &&
+        if(kind==0x9C && INSN_9C_DEFERRED_OPERAND.base_reg==SECOND_ASM_OPERAND.base_reg &&
+           INSN_9C_DEFERRED_OPERAND.index_reg==SECOND_ASM_OPERAND.index_reg && INSN_9C_DEFERRED_OPERAND.segment_reg==SECOND_ASM_OPERAND.segment_reg &&
            INSN_9C_DEFERRED_OPERAND.symbol==SECOND_ASM_OPERAND.symbol && SECOND_ASM_OPERAND.number+2==INSN_9C_DEFERRED_OPERAND.number)
             kind=0x96;
         else {
@@ -271,7 +272,7 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int kind)
         if(FIRST_ASM_OPERAND.kind==1 && SECOND_ASM_OPERAND.kind==4 && SECOND_ASM_OPERAND.number==0) {
             kind+=-0x34;
             SECOND_ASM_OPERAND.kind=1;
-            SECOND_ASM_OPERAND.byte4=FIRST_OPERAND_REG;
+            SECOND_ASM_OPERAND.base_reg=FIRST_OPERAND_REG;
         }
         break;
     case 0x93:
@@ -286,7 +287,7 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int kind)
         if(FIRST_ASM_OPERAND.kind==1 && SECOND_ASM_OPERAND.kind==4 && SECOND_ASM_OPERAND.number==0) {
             kind=0x4F;
             SECOND_ASM_OPERAND.kind=1;
-            SECOND_ASM_OPERAND.byte4=FIRST_OPERAND_REG;
+            SECOND_ASM_OPERAND.base_reg=FIRST_OPERAND_REG;
             break;
         }
     case 0x97: case 0x9B:
@@ -294,9 +295,9 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int kind)
            register 8 or above (no byte form) is made a word MOV (0x9C). The self-assignment of
            FIRST_OPERAND_REG does nothing; both BCC.EXE and BC.EXE have it. */
         if(FIRST_ASM_OPERAND.kind==1 && SECOND_ASM_OPERAND.kind==1) {
-            if((signed char)FIRST_OPERAND_REG==SECOND_ASM_OPERAND.byte4) return;
+            if((signed char)FIRST_OPERAND_REG==SECOND_ASM_OPERAND.base_reg) return;
             if(kind==0x9C || kind==0x98) break;
-            if(SECOND_ASM_OPERAND.byte4>7) {
+            if(SECOND_ASM_OPERAND.base_reg>7) {
                 kind=0x9C;
                 FIRST_OPERAND_REG=FIRST_OPERAND_REG;
             }
@@ -415,8 +416,8 @@ static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node)
     case 13: case 0x7C:
         OW(0)=2;
         OW(5)=OPND_W(cell,OPND_RIGHT);
-        if(VAR_B(OPND_W(cell,OPND_LEFT),VAR_SYMBOL_KIND)==5 ||
-            VAR_B(OPND_W(cell,OPND_LEFT),VAR_SYMBOL_KIND)==6) {
+        if(VAR_B(OPND_W(cell,OPND_LEFT),VAR_SYMBOL_KIND)==SC_AUTO ||
+            VAR_B(OPND_W(cell,OPND_LEFT),VAR_SYMBOL_KIND)==SC_PARAM) {
             OB(4)=10;
             OW(5)=OW(5)+VAR_W(OPND_W(cell,OPND_LEFT),VAR_FRAME_OFFSET);
             break;
@@ -429,7 +430,7 @@ static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node)
         return;
     case 15: case 16: case 17: case 18: case 19: case 20: case 0x77: case 0x78:
         symbol=OPND_W(cell,OPND_LEFT);
-        if (VAR_B(symbol,VAR_SYMBOL_KIND)==5 || VAR_B(symbol,VAR_SYMBOL_KIND)==6) {
+        if (VAR_B(symbol,VAR_SYMBOL_KIND)==SC_AUTO || VAR_B(symbol,VAR_SYMBOL_KIND)==SC_PARAM) {
             if (VAR_B(symbol,VAR_FLAGS)&2) {
                 OB(4)=VAR_B(symbol,VAR_REGISTER);
                 OW(0)=1;
@@ -475,8 +476,7 @@ static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node)
 
 /* ASSIGN_NODE_REGISTER: for op record 'value' (offset, not number) with no register yet,
    copies in the register of a register op (8) or of a register variable named by a leaf
-   op 0x10/0x11 (VAR_FLAGS 2, register at VAR_REGISTER). Written with _SI/_AL to match the
-   original code. */
+   op 0x10/0x11 (VAR_FLAGS 2, register at VAR_REGISTER). */
 static void near pascal ASSIGN_NODE_REGISTER(register unsigned int value)
 {
     if(*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, value + COP_REGISTER)) == 0xFF) {
@@ -506,10 +506,10 @@ static void near pascal ADD_NODE_TO_OPERAND(register struct Operand near *output
     cursor=node*4;
     ASSIGN_NODE_REGISTER(cursor);
     if(COP_B(cursor,COP_REGISTER)!=0xFF) {
-        if(COP_B(cursor,COP_REGISTER)==10) output->byte4=COP_B(cursor,COP_REGISTER);
-        else if(COP_B(cursor,COP_REGISTER)==4) output->byte4=COP_B(cursor,COP_REGISTER);
-        else if(COP_B(cursor,COP_REGISTER)==8) output->byte3=COP_B(cursor,COP_REGISTER);
-        else if(COP_B(cursor,COP_REGISTER)==9) output->byte3=COP_B(cursor,COP_REGISTER);
+        if(COP_B(cursor,COP_REGISTER)==10) output->base_reg=COP_B(cursor,COP_REGISTER);
+        else if(COP_B(cursor,COP_REGISTER)==4) output->base_reg=COP_B(cursor,COP_REGISTER);
+        else if(COP_B(cursor,COP_REGISTER)==8) output->index_reg=COP_B(cursor,COP_REGISTER);
+        else if(COP_B(cursor,COP_REGISTER)==9) output->index_reg=COP_B(cursor,COP_REGISTER);
         return;
     }
     switch((int)COP_B(cursor,COP_OPCODE)) {
@@ -518,8 +518,8 @@ static void near pascal ADD_NODE_TO_OPERAND(register struct Operand near *output
         break;
     case 13:
         output->number+=OPND_W(cursor,OPND_RIGHT);
-        if(VAR_B(OPND_W(cursor,OPND_LEFT),VAR_SYMBOL_KIND)==5 || VAR_B(OPND_W(cursor,OPND_LEFT),VAR_SYMBOL_KIND)==6) {
-            output->byte4=10;
+        if(VAR_B(OPND_W(cursor,OPND_LEFT),VAR_SYMBOL_KIND)==SC_AUTO || VAR_B(OPND_W(cursor,OPND_LEFT),VAR_SYMBOL_KIND)==SC_PARAM) {
+            output->base_reg=10;
             output->number+=VAR_W(OPND_W(cursor,OPND_LEFT),VAR_FRAME_OFFSET);
         } else
             output->symbol=VAR_W(OPND_W(cursor,OPND_LEFT),VAR_SYMBOL);

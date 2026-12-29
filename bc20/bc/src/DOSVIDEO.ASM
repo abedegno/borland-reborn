@@ -26,7 +26,7 @@ _BSS	ends
 
 	extrn	USER_BREAK:far		; bcc/src/driver/OPTIONS.C: stops the compiler
 	extrn	breakLink:far
-	extrn	C45_LONGJUMP:far
+	extrn	LONG_JUMP:far
 
 DOSVIDEO_TEXT	segment	byte public 'CODE'
 	assume	cs:DOSVIDEO_TEXT, ds:DGROUP
@@ -73,7 +73,7 @@ stopped:
 	mov	bx, ax
 	cmp	word ptr catches[bx+FRAME_SEGMENT], -1
 	je	noFrame
-goBack:					; C45_LONGJUMP(&catches[catchDepth], 1)
+goBack:					; LONG_JUMP(&catches[catchDepth], 1)
 	push	ds
 	mov	ax, catchDepth
 	mov	dx, FRAME_SIZE
@@ -82,7 +82,7 @@ goBack:					; C45_LONGJUMP(&catches[catchDepth], 1)
 	push	ax
 	mov	ax, 1
 	push	ax
-	call	C45_LONGJUMP
+	call	LONG_JUMP
 noFrame:
 	pop	es
 	pop	dx

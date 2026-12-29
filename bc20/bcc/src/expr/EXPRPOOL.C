@@ -20,10 +20,7 @@
      Nodes they make get flag 0x20, "not analysed yet, may be an overloaded operator".
      The other constructors store operator numbers directly.
    - Operators that have no EXPROP.H name are written as numbers: 0 an error node,
-     1 a symbol leaf (EXPR_LEFT = symbol), 3 a long double constant (10 bytes at
-     EXPR_LEFT), 7 probably the "..." leaf (see MAKE_ADDR_OF_CONTEXT_NODE), 0x2B an
-     argument-list cell, 0x35 a cast, 0x36 a call, 0x38 a member-name node, 0x39 a
-     member (field) node, 0x4A a field reference; 0x42 and 0x48 also occur.
+     7 probably the "..." leaf (see MAKE_ADDR_OF_CONTEXT_NODE).
    - EXPR_OP_FLAGS[op] bits used here: 4 = leaf (its left/right words are data, not
      children), 1 = has a side effect, 2 = commutative.
    - SYM_STORAGE_CLASS >> 3 as used here: < 5 has a static address, 5 automatic, 6
@@ -32,6 +29,9 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "TOKEN.H"
+#include "EXPROP.H"
 #include "POOL.H"
 #include "MSG.H"
 #include "IDE.H"
@@ -43,8 +43,8 @@ unsigned char far pascal IS_LVALUE(register unsigned int expression);
 
 
 /* TOKEN_TO_OPERATOR: maps token op to its binary operator, or with flag set to the
-   unary operator of the same token: + to 0x49 (unary plus), - to EOP_NEG, * to
-   EOP_DEREF, & to EOP_ADDR, and code 17 to 0x42. */
+   unary operator of the same token: + to EOP_POS, - to EOP_NEG, * to EOP_DEREF, & to
+   EOP_ADDR, and ^, which is no unary operator of the language, to EOP_REF_DEREF. */
 static unsigned int far pascal TOKEN_TO_OPERATOR(register unsigned int op,unsigned char flag)
 {
     register unsigned int code;
@@ -53,16 +53,16 @@ static unsigned int far pascal TOKEN_TO_OPERATOR(register unsigned int op,unsign
     if(!flag)
         return code;
     switch(code) {
-    case 8:
-        return 0x49;
-    case 9:
-        return 0x2E;
-    case 10:
-        return 0x31;
-    case 15:
-        return 0x32;
-    case 17:
-        return 0x42;
+    case EOP_ADD:
+        return EOP_POS;
+    case EOP_SUB:
+        return EOP_NEG;
+    case EOP_MUL:
+        return EOP_DEREF;
+    case EOP_AND:
+        return EOP_ADDR;
+    case EOP_XOR:
+        return EOP_REF_DEREF;
     }
     return code;
 }
@@ -150,7 +150,7 @@ unsigned int far pascal MAKE_LIST_NODE(unsigned int item,unsigned int next)
     unsigned int node;
 
     node=ALLOC_EXPR_NODE();
-    EXPR_W(node,EXPR_OP)=0x2B;
+    EXPR_W(node,EXPR_OP)=EOP_LIST;
     EXPR_W(node,EXPR_TYPE)=VOID_TYPE;
     EXPR_W(node,EXPR_RIGHT)=item;
     EXPR_W(node,EXPR_LEFT)=next;
@@ -183,7 +183,7 @@ unsigned int far pascal MAKE_DEBUG_VALUE_NODE(unsigned int type,long value)
 
     node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,0x14);
     EXPR_W(node,EXPR_TYPE)=type;
-    EXPR_W(node,EXPR_OP)=2;
+    EXPR_W(node,EXPR_OP)=EOP_CONST;
     EXPR_W(node,EXPR_QUAL_FLAGS)=0;
     EXPR_B(node,EXPR_NODE_FLAGS)=0;
     EXPR_B(node,EXPR_NODE_FLAGS2)=0;
@@ -204,7 +204,7 @@ unsigned int far pascal MAKE_REAL_CONSTANT(unsigned int type,RealBytes far *valu
     unsigned int node;
 
     node=ALLOC_EXPR_NODE();
-    EXPR_W(node,EXPR_OP)=3;
+    EXPR_W(node,EXPR_OP)=EOP_REAL_CONST;
     EXPR_W(node,EXPR_TYPE)=type;
     EXPR_B(node,EXPR_NODE_FLAGS)=1;
     RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT),value,10);
@@ -219,7 +219,7 @@ unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int symbol)
     unsigned int node;
 
     node=ALLOC_EXPR_NODE();
-    EXPR_W(node,EXPR_OP)=1;
+    EXPR_W(node,EXPR_OP)=EOP_SYMBOL;
     EXPR_W(node,EXPR_LEFT)=symbol;
     EXPR_W(node,EXPR_RIGHT)=0;
     EXPR_W(node,EXPR_SCOPE_CLASS)=0;
@@ -235,7 +235,7 @@ unsigned int far pascal MAKE_MEMBER_NAME_NODE(unsigned int symbol,unsigned int e
     unsigned int node;
 
     node=ALLOC_EXPR_NODE();
-    EXPR_W(node,EXPR_OP)=0x38;
+    EXPR_W(node,EXPR_OP)=EOP_MEMBER_NAME;
     EXPR_W(node,EXPR_LEFT)=symbol;
     EXPR_W(node,EXPR_RIGHT)=0;
     EXPR_W(node,EXPR_SCOPE_CLASS)=0;
@@ -250,7 +250,7 @@ unsigned int far pascal MAKE_FIELD_REF_NODE(unsigned int value)
     unsigned int node;
 
     node=ALLOC_EXPR_NODE();
-    EXPR_W(node,EXPR_OP)=0x4A;
+    EXPR_W(node,EXPR_OP)=EOP_FIELD_REF;
     EXPR_W(node,EXPR_LEFT)=value;
     EXPR_W(node,EXPR_RIGHT)=0;
     return node;
@@ -268,7 +268,7 @@ unsigned int far pascal MAKE_MEMBER_NODE(register unsigned int member,struct Sou
 
     node=ALLOC_EXPR_NODE();
     EXPR_B(node,EXPR_NODE_FLAGS)=1;
-    EXPR_W(node,EXPR_OP)=0x39;
+    EXPR_W(node,EXPR_OP)=EOP_MEMBER;
     *(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,node+EXPR_SRC_FILE)=location;
     EXPR_W(node,EXPR_TYPE)=MEMBER_W(member,MEMB_TYPE);
     EXPR_W(node,EXPR_LEFT)=MEMBER_W(member,MEMB_VALUE);
@@ -304,7 +304,7 @@ unsigned int far pascal MAKE_ADDR_OF_CONTEXT_NODE(void)
     EXPR_W(node,EXPR_SCOPE_CLASS)=0;
     EXPR_W(node,EXPR_TYPE)=INT_TYPE;
     EXPR_B(node,EXPR_NODE_FLAGS)=1;
-    node=MAKE_UNARY_NODE(0x1B,node);
+    node=MAKE_UNARY_NODE(TOK_AMPERSAND,node);
     EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(INT_TYPE,0,0);
     EXPR_B(node,EXPR_NODE_FLAGS)=1;
     return node;
@@ -346,7 +346,7 @@ unsigned int far pascal MAKE_CONDITIONAL_NODE(unsigned int op,unsigned int left,
 {
     unsigned int node;
 
-    node=MAKE_BINARY_NODE(0x21,first,second);
+    node=MAKE_BINARY_NODE(TOK_COLON,first,second);
     node=MAKE_BINARY_NODE(op,left,node);
     return node;
 }
@@ -359,7 +359,7 @@ unsigned int far pascal MAKE_CAST_NODE(unsigned int type,register unsigned int o
     register unsigned int node;
 
     node=ALLOC_EXPR_NODE();
-    EXPR_W(node,EXPR_OP)=0x35;
+    EXPR_W(node,EXPR_OP)=EOP_CAST;
     EXPR_W(node,EXPR_LEFT)=operand;
     EXPR_W(node,EXPR_RIGHT)=0;
     EXPR_W(node,EXPR_TYPE)=type;
@@ -380,7 +380,7 @@ unsigned int far pascal MAKE_CALL_NODE(unsigned int value,unsigned int first_arg
     unsigned int node;
 
     node=ALLOC_EXPR_NODE();
-    EXPR_W(node,EXPR_OP)=0x36;
+    EXPR_W(node,EXPR_OP)=EOP_CALL;
     EXPR_W(node,EXPR_LEFT)=value;
     list=0;
     if(fifth_arg!=0)
@@ -413,7 +413,7 @@ unsigned int far pascal BUILD_SYMBOL_EXPR(register unsigned int symbol)
 
     saved=CURRENT_CLASS_TYPE;
     CURRENT_CLASS_TYPE=(SYM_B(symbol,SYM_FLAGS)&0x10) ? SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE) : 0;
-    result=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(symbol)),0),0);
+    result=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(symbol)),0),0);
     SYM_B(symbol,SYM_FLAGS)|=4;
     if(CPP_MODE && TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION)
         QUEUE_DEFERRED_SYMBOL(symbol);
@@ -449,7 +449,7 @@ static unsigned int far pascal GENERATE_TEMP_NAME(void)
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
 extern unsigned int far pascal ALLOC_SYMBOL_ENTRY(unsigned int,unsigned int);
 extern unsigned int far pascal PREPARE_SYMBOL(unsigned int);
-extern void far pascal C0MARK(unsigned char);
+extern void far pascal KEEP_POOL_RECORDS(unsigned char);
 
 /* CREATE_TEMP_SYMBOL: a static temporary of the given type: class 3 at file level, 4
    inside a function; global puts it in the data segment (initialised), otherwise in BSS. */
@@ -465,7 +465,7 @@ unsigned int far pascal CREATE_TEMP_SYMBOL(unsigned int type,unsigned char globa
         SYM_B(symbol,SYM_FLAGS)|=5;
     SYM_B(symbol,SYM_STORAGE_CLASS)=SYM_B(symbol,SYM_STORAGE_CLASS)&7|((CURRENT_SCOPE==GLOBAL_SCOPE ? 3 : 4)&0x1F)<<3;
     SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(symbol),global ? DATA_SEGMENT_ID : BSS_SEGMENT_ID);
-    C0MARK(1);
+    KEEP_POOL_RECORDS(1);
     return symbol;
 }
 
@@ -568,7 +568,7 @@ unsigned int far pascal JOIN_COMMA_EXPR(register unsigned int left,unsigned int 
     else if (right==0)
         result=left;
     else {
-        result=MAKE_BINARY_NODE(8,left,right);
+        result=MAKE_BINARY_NODE(TOK_COMMA,left,right);
         EXPR_B(result,EXPR_NODE_FLAGS)&=~0x20;
     }
     return result;
@@ -614,14 +614,14 @@ extern unsigned char far pascal SAME_SIGNATURE(unsigned int,unsigned int);
 /* EXPR_FLAGS&0x14 followed by a test of the target's kind reads like an
    IS_AGGREGATE(t) && ... idiom (IS_AGGREGATE is the macro below, which despite its name
    tests for a pointer). */
-/* C7_TYPE_COMPAT: 1 when a value of type right may be assigned to (or initialise) type
+/* IS_ASSIGNABLE_TYPE: 1 when a value of type right may be assigned to (or initialise) type
    left without a cast. Arithmetic types always mix; with strict also integers and
    pointers (C only, or C++ when no reference is involved). Member pointers need a
    base-class relation and the same target; ordinary pointers: void * on the left takes
    anything (and in C, void * on the right converts to anything), otherwise qualifiers
    may be added but not dropped and the targets must be compatible or, in C++, the right
    target a class derived from the left. In C++ a class object converts to a base class. */
-unsigned char far pascal C7_TYPE_COMPAT(register unsigned int left,register unsigned int right,
+unsigned char far pascal IS_ASSIGNABLE_TYPE(register unsigned int left,register unsigned int right,
     unsigned char strict)
 {
     unsigned int rbase,lbase;
@@ -702,7 +702,7 @@ unsigned int far pascal CHECK_NULL_CONSTANT(register unsigned int expression,uns
 {
     *zero=0;
     if (IS_LINK_TIME_CONSTANT(expression)) {
-        if (EXPR_W(expression,EXPR_OP)!=EOP_CONST && EXPR_W(expression,EXPR_OP)!=3)
+        if (EXPR_W(expression,EXPR_OP)!=EOP_CONST && EXPR_W(expression,EXPR_OP)!=EOP_REAL_CONST)
             expression=SIMPLIFY_EXPRESSION(expression,0);
         if (EXPR_W(expression,EXPR_OP)==EOP_CONST)
             *zero=EXPR_L(expression,EXPR_VALUE)==0;
@@ -747,7 +747,7 @@ unsigned char far pascal IS_LVALUE(register unsigned int expression)
     if (expression==0 || EXPR_W(expression,EXPR_OP)==0)
         return 0;
     switch (EXPR_W(expression,EXPR_OP)) {
-    case 0x01: case EOP_DEREF: case 0x38: case 0x39: case EOP_INDEX: case EOP_ARROW: case EOP_ARROW_STAR: case 0x4A:
+    case EOP_SYMBOL: case EOP_DEREF: case EOP_MEMBER_NAME: case EOP_MEMBER: case EOP_INDEX: case EOP_ARROW: case EOP_ARROW_STAR: case EOP_FIELD_REF:
         return 1;
     case EOP_DOT: case EOP_DOT_STAR:
         return IS_LVALUE(EXPR_W(expression,EXPR_LEFT)) && IS_LVALUE(EXPR_W(expression,EXPR_RIGHT));
@@ -765,7 +765,7 @@ unsigned char far pascal IS_SIDE_EFFECT_FREE(register unsigned int expression)
     if (expression==0 || EXPR_W(expression,EXPR_OP)==0)
         return expression==0;
     switch (EXPR_W(expression,EXPR_OP)) {
-    case 0x01: case EOP_CONST: case 0x03: case 0x07: case 0x39:
+    case EOP_SYMBOL: case EOP_CONST: case EOP_REAL_CONST: case 0x07: case EOP_MEMBER:
         return 1;
     }
     return !(EXPR_OP_FLAGS[EXPR_W(expression,EXPR_OP)]&1) &&
@@ -781,12 +781,12 @@ char far pascal IS_CONSTANT_EXPR(register unsigned int expression)
     if (expression==0 || EXPR_W(expression,EXPR_OP)==0)
         return 1;
     switch (EXPR_W(expression,EXPR_OP)) {
-    case 0x35:
+    case EOP_CAST:
         return (EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&1) &&
             (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&3) &&
             IS_LINK_TIME_CONSTANT(EXPR_W(expression,EXPR_LEFT));
-    case 0x01: case 0x03: case 0x07: case EOP_COMMA: case EOP_DEREF: case EOP_ADDR: case 0x38:
-    case 0x39: case EOP_INDEX: case EOP_DOT: case EOP_DOT_STAR: case EOP_ARROW: case EOP_ARROW_STAR: case 0x48:
+    case EOP_SYMBOL: case EOP_REAL_CONST: case 0x07: case EOP_COMMA: case EOP_DEREF: case EOP_ADDR: case EOP_MEMBER_NAME:
+    case EOP_MEMBER: case EOP_INDEX: case EOP_DOT: case EOP_DOT_STAR: case EOP_ARROW: case EOP_ARROW_STAR: case EOP_MEMBER_PTR:
         return 0;
     case EOP_CONST: case EOP_SIZEOF:
         return 1;
@@ -809,21 +809,21 @@ unsigned char far pascal IS_LINK_TIME_CONSTANT(unsigned int expression)
     case EOP_ADDR:
         if (EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_DEREF)
             return IS_LINK_TIME_CONSTANT(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT));
-        if (EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==1)
+        if (EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL)
             return (SYM_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),SYM_STORAGE_CLASS)>>3)<5;
         return IS_LINK_TIME_CONSTANT(EXPR_W(expression,EXPR_LEFT));
-    case 0x07: case EOP_COMMA: case EOP_DEREF: case 0x38: case 0x39: case EOP_INDEX: case EOP_DOT_STAR:
+    case 0x07: case EOP_COMMA: case EOP_DEREF: case EOP_MEMBER_NAME: case EOP_MEMBER: case EOP_INDEX: case EOP_DOT_STAR:
     case EOP_ARROW: case EOP_ARROW_STAR:
         return 0;
     case EOP_DOT:
-        if (EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==1)
+        if (EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL)
             return (SYM_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),SYM_STORAGE_CLASS)>>3)<5;
         return IS_LINK_TIME_CONSTANT(EXPR_W(expression,EXPR_LEFT));
-    case 0x01:
+    case EOP_SYMBOL:
         symbol=EXPR_W(expression,EXPR_LEFT);
-        return (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==9 || TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION ||
-            ((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)<5 && TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_ARRAY);
-    case EOP_CONST: case 0x03: case EOP_SIZEOF: case 0x48:
+        return (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_ENUM_CONST || TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION ||
+            ((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)<SC_AUTO && TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_ARRAY);
+    case EOP_CONST: case EOP_REAL_CONST: case EOP_SIZEOF: case EOP_MEMBER_PTR:
         return 1;
     }
     return !(EXPR_OP_FLAGS[EXPR_W(expression,EXPR_OP)]&1) &&
@@ -844,7 +844,7 @@ unsigned char far pascal IS_NAMED_OBJECT_EXPR(register unsigned int expression)
         return 0;
     type=EXPR_W(expression,EXPR_TYPE);
     for (;;) {
-        if (EXPR_W(expression,EXPR_OP)==EOP_DEREF || EXPR_W(expression,EXPR_OP)==0x42 || EXPR_W(expression,EXPR_OP)==EOP_ADDR) {
+        if (EXPR_W(expression,EXPR_OP)==EOP_DEREF || EXPR_W(expression,EXPR_OP)==EOP_REF_DEREF || EXPR_W(expression,EXPR_OP)==EOP_ADDR) {
             operation=EXPR_W(expression,EXPR_OP);
             depth+=EXPR_W(expression,EXPR_OP)==EOP_DEREF?1:-1;
             expression=EXPR_W(expression,EXPR_LEFT);
@@ -853,8 +853,8 @@ unsigned char far pascal IS_NAMED_OBJECT_EXPR(register unsigned int expression)
         else
             break;
     }
-    return EXPR_W(expression,EXPR_OP)==1 && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20) &&
-        (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)!=6 && depth==0 && operation==0x32 &&
+    return EXPR_W(expression,EXPR_OP)==EOP_SYMBOL && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20) &&
+        (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)!=SC_PARAM && depth==0 && operation==0x32 &&
         SYM_W(EXPR_W(expression,EXPR_LEFT),SYM_TYPE)==type;
 }
 
@@ -875,7 +875,7 @@ unsigned char far pascal EXPRESSIONS_EQUAL(register unsigned int first,register 
     if (EXPR_W(first,EXPR_TYPE)!=EXPR_W(second,EXPR_TYPE) || EXPR_W(first,EXPR_OP)!=EXPR_W(second,EXPR_OP))
         return 0;
     switch (EXPR_W(first,EXPR_OP)) {
-    case 0x36:
+    case EOP_CALL:
         if (!strict)
             return 0;
         if (!EXPRESSIONS_EQUAL(EXPR_W(first,EXPR_LEFT),EXPR_W(second,EXPR_LEFT),1))
@@ -890,18 +890,18 @@ unsigned char far pascal EXPRESSIONS_EQUAL(register unsigned int first,register 
             EXPRESSIONS_EQUAL(EXPR_W(first,EXPR_LEFT),EXPR_W(second,EXPR_LEFT),1);
     case EOP_CONST:
         return EXPR_L(first,EXPR_VALUE)==EXPR_L(second,EXPR_VALUE);
-    case 0x03: {
+    case EOP_REAL_CONST: {
         unsigned char one[10],two[10];
         RTL_MEMMOVE(one,MK_FP(EXPR_POOL_SEG,first+EXPR_LEFT),10);
         RTL_MEMMOVE(two,MK_FP(EXPR_POOL_SEG,second+EXPR_LEFT),10);
         return RTL_LDOUBLE_COMPARE(one,two)==0;
     }
-    case 0x48:
+    case EOP_MEMBER_PTR:
         return EXPR_W(first,EXPR_LEFT)==EXPR_W(second,EXPR_LEFT) && EXPR_W(first,EXPR_RIGHT)==EXPR_W(second,EXPR_RIGHT) &&
             EXPR_W(first,EXPR_SCOPE_CLASS)==EXPR_W(second,EXPR_SCOPE_CLASS);
-    case 0x01:
+    case EOP_SYMBOL:
         return EXPR_W(first,EXPR_LEFT)==EXPR_W(second,EXPR_LEFT) && EXPR_W(first,EXPR_RIGHT)==EXPR_W(second,EXPR_RIGHT);
-    case 0x39:
+    case EOP_MEMBER:
         return EXPR_W(first,EXPR_LEFT)==EXPR_W(second,EXPR_LEFT) && EXPR_B(first,EXPR_MEMB_BIT_SHIFT)==EXPR_B(second,EXPR_MEMB_BIT_SHIFT) &&
             EXPR_B(first,EXPR_MEMB_BIT_WIDTH)==EXPR_B(second,EXPR_MEMB_BIT_WIDTH) && (EXPR_B(first,EXPR_NODE_FLAGS)&6)==(EXPR_B(second,EXPR_NODE_FLAGS)&6);
     case 0x00:
@@ -943,11 +943,11 @@ unsigned int far pascal COPY_EXPR_TREE(register unsigned int expression)
 static unsigned int far pascal FIND_BASE_SYMBOL(register unsigned int expression)
 {
     while (expression) {
-        if (EXPR_W(expression,EXPR_OP)==EOP_ADDR || EXPR_W(expression,EXPR_OP)==0x42 || EXPR_W(expression,EXPR_OP)==EOP_DEREF)
+        if (EXPR_W(expression,EXPR_OP)==EOP_ADDR || EXPR_W(expression,EXPR_OP)==EOP_REF_DEREF || EXPR_W(expression,EXPR_OP)==EOP_DEREF)
             expression=EXPR_W(expression,EXPR_LEFT);
         else if (EXPR_W(expression,EXPR_OP)==EOP_COMMA)
             expression=EXPR_W(expression,EXPR_RIGHT);
-        else if (EXPR_W(expression,EXPR_OP)==1)
+        else if (EXPR_W(expression,EXPR_OP)==EOP_SYMBOL)
             return EXPR_W(expression,EXPR_LEFT);
         else
             return 0;   /* the original jumps from here to the shared xor ax,ax (15B0 jmp 15B6) */
@@ -982,17 +982,17 @@ void far pascal SAVE_EXPR_IN_TEMP(unsigned int far *expression,unsigned int far 
             node=MAKE_ADDRESS_OF(node);
             symbol=CREATE_LOCAL_TEMP(EXPR_W(node,EXPR_TYPE));
             wrap=1;
-            value=MAKE_BINARY_NODE(0x0B,MAKE_SYMBOL_NODE(symbol),node);
+            value=MAKE_BINARY_NODE(TOK_ASSIGN,MAKE_SYMBOL_NODE(symbol),node);
         }
         node=MAKE_SYMBOL_NODE(symbol);
         if (wrap)
-            node=MAKE_UNARY_NODE(0x18,node);
+            node=MAKE_UNARY_NODE(TOK_STAR,node);
     } else {
         if (IS_NAMED_OBJECT_EXPR(node))
             symbol=FIND_BASE_SYMBOL(node);
         else
             symbol=CREATE_LOCAL_TEMP(EXPR_W(node,EXPR_TYPE));
-        value=MAKE_BINARY_NODE(0x0B,MAKE_SYMBOL_NODE(symbol),node);
+        value=MAKE_BINARY_NODE(TOK_ASSIGN,MAKE_SYMBOL_NODE(symbol),node);
         node=MAKE_SYMBOL_NODE(symbol);
     }
     *expression=node;

@@ -27,6 +27,7 @@
    while the class body was parsed (CLASSDEF.C, CLSMEMB.C). */
 #include <dos.h>
 #include "IMPLMEMB.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -153,15 +154,15 @@ static unsigned int near pascal DECLARE_SPECIAL_MEMBER(unsigned int kind,
     TYPE_W(type,TYPE_TARGET)=result;
     TYPE_W(type,TYPE_PARAMS)=argument;
     TYPE_B(type,TYPE_FUNC_FLAGS)=MODEL_FAR_CODE?1:0x40;
-    TYPE_B(type,TYPE_CALL_CONV)=1;
+    TYPE_B(type,TYPE_CALL_CONV)=CC_CDECL;
     symbol=ALLOC_SYMBOL_ENTRY(TOKEN_NAMES[kind],6);
     SET_FUNCTION_SYMBOL_TYPE(symbol,0,type,0x35);
     if(kind==6)
-        SYM_W(symbol,SYM_FUNC_KIND)=4;
+        SYM_W(symbol,SYM_FUNC_KIND)=FK_DESTRUCTOR;
     else if(kind==5)
-        SYM_W(symbol,SYM_FUNC_KIND)=3;
+        SYM_W(symbol,SYM_FUNC_KIND)=FK_CONSTRUCTOR;
     else
-        SYM_W(symbol,SYM_FUNC_KIND)=1;
+        SYM_W(symbol,SYM_FUNC_KIND)=FK_OPERATOR;
     SYM_W(symbol,SYM_NEXT_OVERLOAD)=0;
     SYM_B(symbol,SYM_INLINE_ACCESS)=SYM_B(symbol,SYM_INLINE_ACCESS)&0xE3;
     SYM_B(symbol,SYM_INLINE_ACCESS)=(SYM_B(symbol,SYM_INLINE_ACCESS)&0xFC)|2;
@@ -336,7 +337,7 @@ static void near pascal CHECK_PURE_VIRTUALS(unsigned int type)
 /* DECLARE_IMPLICIT_MEMBERS: the end-of-class processing described in the overview.
    The local "hidden" means the class needs a virtual table; valid and valid8 collect
    the cv qualifiers the implicit copy constructor and operator= may take their
-   argument by. Calls C0MARK, probably so the records made for the class survive the
+   argument by. Calls KEEP_POOL_RECORDS, probably so the records made for the class survive the
    closing of any enclosing block scope. */
 void far pascal DECLARE_IMPLICIT_MEMBERS(void)
 {
@@ -415,15 +416,15 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
             symbol=MEMBER_W(member,MEMB_VALUE);
             flags|=1;
             switch(SYM_W(symbol,SYM_FUNC_KIND)) {
-            case 3:
+            case FK_CONSTRUCTOR:
                 attributes|=4;
                 break;
-            case 4:
+            case FK_DESTRUCTOR:
                 attributes|=8;
                 if(SYM_W(symbol,SYM_VIRTUAL_INDEX)>0)
                     flags|=0x400;
                 break;
-            case 1:
+            case FK_OPERATOR:
                 if(MEMBER_W(member,MEMB_NAME)==TOKEN_NAMES[TOK_ASSIGN]) {
                     attributes|=0x10;
                     if(SYM_W(symbol,SYM_VIRTUAL_INDEX)>0)
@@ -474,7 +475,7 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
     TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS)=flags;
     TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_OWN_SIZE)=ownsize;
     TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_SIZE)=size;
-    C0MARK(1);
+    KEEP_POOL_RECORDS(1);
     CURRENT_CLASS_TYPE=saved;
     COMPILE_RECORDED_BODIES();
 }

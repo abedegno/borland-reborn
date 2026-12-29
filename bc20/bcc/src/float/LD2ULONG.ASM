@@ -24,7 +24,7 @@ RTL_LDOUBLE_TO_ULONG	proc	far
 		lea	AX,[BP-8]
 		push	AX
 		push	CS
-		call	near ptr $-0CFh	; near call to LD2I64 in another module (the old layout keeps it as bytes with a fixed displacement) (across sources: no fixup, a fixed displacement)
+		call	near ptr $-0CFh	; LD2I64, in another module: a fixed displacement, no fixup
 		mov	AX,word ptr [BP-8]
 		mov	DX,word ptr [BP-6]
 		mov	CX,word ptr [BP-4]

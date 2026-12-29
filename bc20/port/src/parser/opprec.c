@@ -107,7 +107,7 @@ static int floatop(u16 n)
 /* a different operator with precedence between that of token 1Eh and token 1Ch */
 static int mixed(u16 n, u16 op)
 {
-    u8 t = C18_OPERATOR_TOKENS_AT(EXPR_W(n, EXPR_OP));
+    u8 t = OPERATOR_TOKENS_AT(EXPR_W(n, EXPR_OP));
     return op != 0x32 && t != op && BINARY_PRECEDENCE_BY_TOKEN_AT(t) >= BINARY_PRECEDENCE_BY_TOKEN_AT(0x1E) &&
            BINARY_PRECEDENCE_BY_TOKEN_AT(t) <= BINARY_PRECEDENCE_BY_TOKEN_AT(0x1C);
 }

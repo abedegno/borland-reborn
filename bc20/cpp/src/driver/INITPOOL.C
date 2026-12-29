@@ -100,7 +100,7 @@ void far pascal BEGIN_BACKEND_PHASE(void)
    0x1083 bytes of globals that follow it.
    Each C31Bank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
    set to the same value) and an extra word cleared to 0; POOL_INIT allocates the first
-   segment. The writes through C31_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
+   segment. The writes through TEXT_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
    0 each time and fill bank 0. */
 static void near pascal INIT_POOLS_AND_KEYWORDS(void)
 {
@@ -126,9 +126,9 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     STRING_POOL_SEG.extra=0;
     POOL_INIT(&STRING_POOL_SEG.segment,1);
     /* CPP.EXE edit: no POOL_HASH pool (seven POOL_INIT calls, not eight). */
-    C31_BANKS[CURRENT_BANK_INDEX=0].used=C31_BANKS[CURRENT_BANK_INDEX=0].capacity=1;
-    C31_BANKS[CURRENT_BANK_INDEX=0].extra=0;
-    POOL_INIT(&C31_BANKS[CURRENT_BANK_INDEX=0].segment,1);
+    TEXT_BANKS[CURRENT_BANK_INDEX=0].used=TEXT_BANKS[CURRENT_BANK_INDEX=0].capacity=1;
+    TEXT_BANKS[CURRENT_BANK_INDEX=0].extra=0;
+    POOL_INIT(&TEXT_BANKS[CURRENT_BANK_INDEX=0].segment,1);
     SRCFILE_POOL_SEG.used=SRCFILE_POOL_SEG.capacity=2;
     SRCFILE_POOL_SEG.extra=0;
     POOL_INIT(&SRCFILE_POOL_SEG.segment,2);
@@ -145,8 +145,8 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
        (OPTION_FLAGS bit 0), probably the C++ keywords. */
     extended=(OPTION_FLAGS&1)!=0;
     for(group=LANGUAGE_MODE;group<=extended+4;++group) {
-        words=C31_KEYWORD_GROUPS[group].entries;
-        left=C31_KEYWORD_GROUPS[group].count;
+        words=KEYWORD_GROUPS[group].entries;
+        left=KEYWORD_GROUPS[group].count;
         while(left) {
             TOKEN_NAMES[words->token]=BCC_SYMBOL_CREATE(words->text,words->token);
             ++words;

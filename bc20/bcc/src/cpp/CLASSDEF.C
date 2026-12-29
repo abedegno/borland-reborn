@@ -40,6 +40,8 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -81,7 +83,7 @@ unsigned int far pascal BCC_TYPE_RESOLVE_NAME(void)
     if (!node) node=LOOKUP_NAME(CURRENT_TOKEN_VALUE);
     if (!node) REPORT_CURRENT_TOKEN(MSG_UNDEFINED_SYMBOL);
     else {
-        if ((SYM_B(node,SYM_STORAGE_CLASS)>>3)==11 || (SYM_B(node,SYM_STORAGE_CLASS)>>3)==8) {
+        if ((SYM_B(node,SYM_STORAGE_CLASS)>>3)==SC_TAG || (SYM_B(node,SYM_STORAGE_CLASS)>>3)==SC_TYPEDEF) {
             if (SYM_W(node,SYM_TYPE)) {
                 if (EXPR_FLAGS[POOL_WORD(SYM_W(node,SYM_TYPE))]&0x40) {
                     result=SYM_W(node,SYM_TYPE);
@@ -158,9 +160,9 @@ loop_test:
     if (CURRENT_TOKEN==TOK_AMPERSAND)
         goto loop_body;
     if(CURRENT_TOKEN==TOK_IDENT) {
-        PEEK_TOKEN();if(TOKEN_TYPE==0x67) goto loop_body;
-        PEEK_TOKEN();if(TOKEN_TYPE==0x2F) goto loop_body;
-        if(mode==0) {PEEK_TOKEN();if(TOKEN_TYPE==0x21) goto loop_body;}
+        PEEK_TOKEN();if(TOKEN_TYPE==TOK_SCOPE) goto loop_body;
+        PEEK_TOKEN();if(TOKEN_TYPE==TOK_DOT) goto loop_body;
+        if(mode==0) {PEEK_TOKEN();if(TOKEN_TYPE==TOK_COLON) goto loop_body;}
     }
     if(!changed) *result=item;
     *text=temp;
@@ -205,7 +207,7 @@ static unsigned int far pascal TYPE_OPERATOR(unsigned int fallback,
         token = CURRENT_TOKEN;
         if (CURRENT_TOKEN != TOK_TILDE && TOKEN_IS_TYPE_START((void far *)&CURRENT_TOKEN_RECORD) != 0) {
             PEEK_TOKEN();
-            if (TOKEN_TYPE != 0x67) {
+            if (TOKEN_TYPE != TOK_SCOPE) {
                 token = 0x37;
                 value = INT_TYPE;
                 PARSE_DECL_SPECIFIERS(6, (void far *)&code, (void far *)&first,
@@ -571,8 +573,8 @@ static int far pascal TYPE_FINALIZE(void)
             }
         }
         if (SPECIAL_MEMBER_KIND == 1) {
-            if (DECLARATOR_NAME_TOKEN == 0x6C || DECLARATOR_NAME_TOKEN == 0x69) {
-                if (STORAGE_CLASS_TOKEN != 0x6B && STORAGE_CLASS_TOKEN != 0x82)
+            if (DECLARATOR_NAME_TOKEN == TOK_NEW || DECLARATOR_NAME_TOKEN == TOK_DELETE) {
+                if (STORAGE_CLASS_TOKEN != TOK_INLINE && STORAGE_CLASS_TOKEN != TOK_NONE)
                     REPORT_NAME_DIAGNOSTIC(MSG_MEMBER_FUNCTIONS_CAN, CURRENT_DECLARATOR_NAME);
                 NO_THIS_PARAMETER = 1;
             }
@@ -677,8 +679,8 @@ extern void far ADD_THIS_PARAMETER(unsigned int context, unsigned int expr);
 static void near pascal TYPE_COMMIT(void)
 {
     if (SPECIAL_MEMBER_KIND == 1) {
-        if (DECLARATOR_NAME_TOKEN == 0x6C || DECLARATOR_NAME_TOKEN == 0x69) {
-            if (STORAGE_CLASS_TOKEN != 0x6B && STORAGE_CLASS_TOKEN != 0x82)
+        if (DECLARATOR_NAME_TOKEN == TOK_NEW || DECLARATOR_NAME_TOKEN == TOK_DELETE) {
+            if (STORAGE_CLASS_TOKEN != TOK_INLINE && STORAGE_CLASS_TOKEN != TOK_NONE)
                 REPORT_NAME_DIAGNOSTIC(MSG_MEMBER_FUNCTIONS_CAN, CURRENT_DECLARATOR_NAME);
             NO_THIS_PARAMETER = 1;
         }
@@ -714,7 +716,7 @@ static unsigned int near pascal TYPE_RESOLVE(unsigned int expr,unsigned int type
     if((MEMBER_B(member,MEMB_FLAGS)&3)==3) {
         _DI=MEMBER_W(member,MEMB_VALUE);
         SYM_W(0,SYM_TYPE)=base;
-        if(SYM_W(_DI,SYM_FUNC_KIND)==2) {
+        if(SYM_W(_DI,SYM_FUNC_KIND)==FK_CONVERSION) {
             while(!TYPES_COMPATIBLE(TYPE_W(SYM_W(_DI,SYM_TYPE),TYPE_TARGET),TYPE_W(base,TYPE_TARGET),0)) _DI=SYM_W(_DI,SYM_NEXT_OVERLOAD);
         } else {
             while(!SAME_SIGNATURE(SYM_W(_DI,SYM_TYPE),base)) _DI=SYM_W(_DI,SYM_NEXT_OVERLOAD);
@@ -838,9 +840,9 @@ static unsigned int far pascal TYPE_DEFINE(void)
     register unsigned int member,symbol;
     unsigned int result,search;
     unsigned char flag;
-    if(STORAGE_CLASS_TOKEN!=0x6B && STORAGE_CLASS_TOKEN!=0x82) REPORT_CURRENT_TOKEN(MSG_MEMBER_FUNCTIONS_CAN);
+    if(STORAGE_CLASS_TOKEN!=TOK_INLINE && STORAGE_CLASS_TOKEN!=TOK_NONE) REPORT_CURRENT_TOKEN(MSG_MEMBER_FUNCTIONS_CAN);
     if(PARSE_FLAG2!=0 && (SPECIAL_MEMBER_KIND==3 || NO_THIS_PARAMETER!=0)) REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,(char far *)STR_VIRTUAL_4,0L);
-    if(CURRENT_TOKEN==TOK_ASSIGN) {PEEK_TOKEN();if(TOKEN_TYPE==3) TYPE_SETUP();}
+    if(CURRENT_TOKEN==TOK_ASSIGN) {PEEK_TOKEN();if(TOKEN_TYPE==TOK_LBRACKET) TYPE_SETUP();}
     TYPE_COMMIT();
     member=FIND_MEMBER_BY_NAME(CURRENT_DECLARATOR_NAME,STRUCT_BODY_TYPE);
     if(member!=0) {
@@ -851,7 +853,7 @@ static unsigned int far pascal TYPE_DEFINE(void)
 member_done:
     search=0;
     if(symbol!=0) {
-        if(SYM_W(symbol,SYM_FUNC_KIND)!=2) SYM_W(symbol,SYM_FUNC_FLAGS)|=1;
+        if(SYM_W(symbol,SYM_FUNC_KIND)!=FK_CONVERSION) SYM_W(symbol,SYM_FUNC_FLAGS)|=1;
         search=symbol;
         SYM_W(0,SYM_TYPE)=TYPE_EXPR;
         while(!TYPES_COMPATIBLE(SYM_W(search,SYM_TYPE),TYPE_EXPR,0)) {
@@ -859,7 +861,7 @@ member_done:
         }
     }
     if(search!=0) {
-        if(SYM_W(search,SYM_FUNC_KIND)!=2 || TYPE_W(TYPE_EXPR,TYPE_TARGET)!=0) {
+        if(SYM_W(search,SYM_FUNC_KIND)!=FK_CONVERSION || TYPE_W(TYPE_EXPR,TYPE_TARGET)!=0) {
             REPORT_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,FORMAT_SYMBOL(search),0L);return 0;
         }
     }
@@ -878,7 +880,7 @@ member_done:
         SYM_W(result,SYM_VIRTUAL_INDEX)=TYPE_OFFSET(PARSE_FLAG2,result);
     }
     SYM_W(result,SYM_LINKAGE)=1;
-    if(TYPE_B(TYPE_EXPR,TYPE_CALL_CONV)==2) {if(SYM_W(result,SYM_VIRTUAL_INDEX)!=0) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);}
+    if(TYPE_B(TYPE_EXPR,TYPE_CALL_CONV)==CC_PASCAL) {if(SYM_W(result,SYM_VIRTUAL_INDEX)!=0) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);}
     if(member==0) member=DECLARE_MEMBER(CURRENT_DECLARATOR_NAME,3);
     if(flag!=0 || symbol==0) {
         SYM_W(result,SYM_NEXT_OVERLOAD)=MEMBER_W(member,MEMB_VALUE);
@@ -886,7 +888,7 @@ member_done:
     }
     if(CURRENT_TOKEN==TOK_ASSIGN) {
         ADVANCE_TOKEN();
-        if(CURRENT_TOKEN==0x32 && CURRENT_TOKEN_VALUE==0L) {
+        if(CURRENT_TOKEN==TOK_INT_CONST && CURRENT_TOKEN_VALUE==0L) {
             if(SYM_W(result,SYM_VIRTUAL_INDEX)==0) REPORT_DIAGNOSTIC(MSG_NON_VIRTUAL_FUNCTION,FORMAT_SYMBOL(result),0L);
             else {
                 SYM_W(result,SYM_FUNC_FLAGS)|=0x20;
@@ -916,7 +918,7 @@ static void far pascal TYPE_VIRTUAL(void)
     register unsigned int node;
     if(FUNCTION_BODY_DEPTH>0) REPORT_DIAGNOSTIC(MSG_CANNOT_HAVE_LOCAL,(char far *)STR_STATIC_MEMBER,0L);
     special=((TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x108)!=0 && PARSE_CLASS!=8) ||
-        PARSE_CLASS==9 || (TYPE_W(TYPE_EXPR,TYPE_KIND)==0x11 && (TYPE_B(TYPE_EXPR,TYPE_ATTRS)&0x40));
+        PARSE_CLASS==9 || (TYPE_W(TYPE_EXPR,TYPE_KIND)==TK_ARRAY && (TYPE_B(TYPE_EXPR,TYPE_ATTRS)&0x40));
     member=DECLARE_MEMBER(CURRENT_DECLARATOR_NAME,2);
     MEMBER_W(member,MEMB_VALUE)=node=ALLOC_SYMBOL_ENTRY(CURRENT_DECLARATOR_NAME,5);
     SYM_W(node,SYM_TYPE)=TYPE_EXPR;
@@ -971,11 +973,11 @@ extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsig
 static void far pascal TYPE_BASE(void)
 {
     register unsigned int list=0;
-    SCOPE_STATE=CLASS_KEY_TOKEN==0x68?2:0;
+    SCOPE_STATE=CLASS_KEY_TOKEN==TOK_CLASS?2:0;
     CLASS_VTABLE_SIZE=0;
     EXPR_OFFSET2=0;
     if(CURRENT_TOKEN==TOK_COLON) {
-        if(CLASS_KEY_TOKEN==0x43) REPORT_CURRENT_TOKEN(MSG_UNION_CANNOT_HAVE_BASE);
+        if(CLASS_KEY_TOKEN==TOK_UNION) REPORT_CURRENT_TOKEN(MSG_UNION_CANNOT_HAVE_BASE);
         list=LIST_PARSE();
         if(CURRENT_TOKEN!=TOK_LBRACE) REPORT_CURRENT_TOKEN(MSG_CANNOT_SPECIFY_BASE);
     }
@@ -988,7 +990,7 @@ static void far pascal TYPE_BASE(void)
    union). */
 static void far pascal TYPE_SCOPE(void)
 {
-    if (CLASS_KEY_TOKEN == 0x43)
+    if (CLASS_KEY_TOKEN == TOK_UNION)
         REPORT_CURRENT_TOKEN(MSG_ACCESS_SPECIFIER_FOUND);
     if (CURRENT_TOKEN == TOK_PRIVATE)
         SCOPE_STATE = 2;
@@ -997,7 +999,7 @@ static void far pascal TYPE_SCOPE(void)
     else
         SCOPE_STATE = 0;
     PEEK_TOKEN();
-    if (TOKEN_TYPE != 0x21)
+    if (TOKEN_TYPE != TOK_COLON)
         REPORT_CURRENT_TOKEN(MSG_EXPECTED_AFTER);
     else
         ADVANCE_TOKEN();
@@ -1020,7 +1022,7 @@ static unsigned char far pascal TYPE_ENUM(void)
     unsigned int result;
 
     TYPE_EXPR = PARSE_FUNCTION_DECLARATOR(MAKE_POINTER_TYPE(STRUCT_BODY_TYPE, 0, 0),MEMBER_DECL_ATTRIBUTES);
-    if (STORAGE_CLASS_TOKEN == 0x82 &&
+    if (STORAGE_CLASS_TOKEN == TOK_NONE &&
         (CURRENT_TOKEN == TOK_LBRACE || CURRENT_TOKEN == TOK_COLON))
         STORAGE_CLASS_TOKEN = 0x6B;
     SPECIAL_MEMBER_KIND = 3;
@@ -1028,7 +1030,7 @@ static unsigned char far pascal TYPE_ENUM(void)
     result = TYPE_DEFINE();
     if (CURRENT_TOKEN == TOK_SEMICOLON) {
         PEEK_TOKEN();
-        if (TOKEN_TYPE == 5) {
+        if (TOKEN_TYPE == TOK_LBRACE) {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_TERMINATED);
             ADVANCE_TOKEN();
         }
@@ -1106,7 +1108,7 @@ static unsigned char far pascal TYPE_ARRAY(unsigned int depth)
     node = TYPE_FINALIZE();
     if (CURRENT_TOKEN == TOK_SEMICOLON) {
         PEEK_TOKEN();
-        if (TOKEN_TYPE == 5) {
+        if (TOKEN_TYPE == TOK_LBRACE) {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_TERMINATED);
             ADVANCE_TOKEN();
         }
@@ -1159,11 +1161,11 @@ static unsigned char far pascal TYPE_RECORD(unsigned int depth)
     NO_THIS_PARAMETER = 0;
     if (MEMBER_QUALIFIER_CLASS != 0 && MEMBER_QUALIFIER_CLASS != STRUCT_BODY_TYPE)
         REPORT_NAME_DIAGNOSTIC(MSG_IDENTIFIER_CANNOT_HAVE, CURRENT_DECLARATOR_NAME);
-    if (STORAGE_CLASS_TOKEN == 0x82 &&
+    if (STORAGE_CLASS_TOKEN == TOK_NONE &&
         (CURRENT_TOKEN == TOK_LBRACE || (CURRENT_TOKEN == TOK_COLON && SPECIAL_MEMBER_KIND == 3)))
         STORAGE_CLASS_TOKEN = 0x6B;
-    if (STORAGE_CLASS_TOKEN == 0x35) {
-        if (SPECIAL_MEMBER_KIND != 0 && DECLARATOR_NAME_TOKEN != 0x6C && DECLARATOR_NAME_TOKEN != 0x69)
+    if (STORAGE_CLASS_TOKEN == TOK_STATIC) {
+        if (SPECIAL_MEMBER_KIND != 0 && DECLARATOR_NAME_TOKEN != TOK_NEW && DECLARATOR_NAME_TOKEN != TOK_DELETE)
             REPORT_DIAGNOSTIC(MSG_FUNCTION_CANNOT_STATIC, CURRENT_DECLARATOR_NAME,
                 FORMAT_MEMBER_NAME(SPECIAL_MEMBER_KIND, TYPE_EXPR, STRUCT_BODY_TYPE), 0L);
         else
@@ -1173,7 +1175,7 @@ static unsigned char far pascal TYPE_RECORD(unsigned int depth)
     result = TYPE_DEFINE();
     if (CURRENT_TOKEN == TOK_SEMICOLON) {
         PEEK_TOKEN();
-        if (TOKEN_TYPE == 5) {
+        if (TOKEN_TYPE == TOK_LBRACE) {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_TERMINATED);
             ADVANCE_TOKEN();
         }
@@ -1205,7 +1207,7 @@ static unsigned int far pascal TYPE_CLASSIFY(void)
         return 2;
     if (CURRENT_TOKEN == TOK_IDENT) {
         PEEK_TOKEN();
-        if (TOKEN_TYPE == 0x67 && TYPE_LOOKUP_FAR(CURRENT_TOKEN_VALUE) != STRUCT_BODY_TYPE)
+        if (TOKEN_TYPE == TOK_SCOPE && TYPE_LOOKUP_FAR(CURRENT_TOKEN_VALUE) != STRUCT_BODY_TYPE)
             return 3;
     }
     STORAGE_CLASS_TOKEN = 0x82;
@@ -1227,8 +1229,8 @@ static unsigned int far pascal TYPE_CLASSIFY(void)
         PARSE_DECL_SPECIFIERS(2, (void far *)&STORAGE_CLASS_TOKEN, (void far *)&MEMBER_DECL_FRIEND,
             (void far *)&PARSE_FLAG2, (void far *)&TYPE_EXPR,
             (void far *)&MEMBER_DECL_ATTRIBUTES, (void far *)&MEMBER_DECL_TYPE_NAMED);
-        if (STORAGE_CLASS_TOKEN != 0x82 && STORAGE_CLASS_TOKEN != 0x35 &&
-            STORAGE_CLASS_TOKEN != 0x6B && STORAGE_CLASS_TOKEN != 0x37) {
+        if (STORAGE_CLASS_TOKEN != TOK_NONE && STORAGE_CLASS_TOKEN != TOK_STATIC &&
+            STORAGE_CLASS_TOKEN != TOK_INLINE && STORAGE_CLASS_TOKEN != TOK_TYPEDEF) {
             REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT, TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
             STORAGE_CLASS_TOKEN = 0x82;
         }
@@ -1296,13 +1298,13 @@ static unsigned int far pascal TYPE_DISPATCH(void)
                     TYPE_EXPR) + (unsigned)EXPR_FLAGS) & 0x14) == 0 ||
                 *(unsigned int far *)MK_FP(TYPE_POOL,
                     *(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR + TYPE_TARGET)) != 0x12) {
-                if (STORAGE_CLASS_TOKEN == 0x82)
+                if (STORAGE_CLASS_TOKEN == TOK_NONE)
                     REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
             }
         }
     }
 classify:
-    if (STORAGE_CLASS_TOKEN == 0x37)
+    if (STORAGE_CLASS_TOKEN == TOK_TYPEDEF)
         return 4;
     if (MEMBER_DECL_FRIEND != 0)
         return 5;
@@ -1311,15 +1313,15 @@ classify:
             REPORT_CURRENT_TOKEN(MSG_FUNCTION_DEFINITION);
         return 6;
     }
-    if (STORAGE_CLASS_TOKEN == 0x35) {
+    if (STORAGE_CLASS_TOKEN == TOK_STATIC) {
         if (CURRENT_TOKEN == TOK_COLON)
             REPORT_CURRENT_TOKEN(MSG_BIT_FIELD_CANNOT);
-        else if (CLASS_KEY_TOKEN == 0x43)
+        else if (CLASS_KEY_TOKEN == TOK_UNION)
             REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT, (char far *)STR_STATIC_2, 0L);
         else
             return 7;
     }
-    if (STORAGE_CLASS_TOKEN != 0x82)
+    if (STORAGE_CLASS_TOKEN != TOK_NONE)
         REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT, TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
     if (SPECIAL_MEMBER_KIND != 0)
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);

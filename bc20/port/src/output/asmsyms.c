@@ -7,7 +7,7 @@
      DUMP_ONE writes extrn, COMM, public, publicdll and equ lines for it; with -v
      DUMP_FINISH then writes the Turbo Debugger header and one "?debug F" line per
      function.
-   - C56_EMIT_NAME writes the assembly spelling of a symbol: the mangled name for C++ names,
+   - EMIT_SYMBOL_SPELLING writes the assembly spelling of a symbol: the mangled name for C++ names,
      the upper-case name for pascal ones, "_name" under -u, "d@+n"/"b@+n" for static data
      addressed from the data or BSS base labels.
    The storage class is byte 7 >> 3 of a symbol; as used here: 1 public, 2 external, 3
@@ -15,7 +15,7 @@
    initialized data (passed to the COMM writer), 64 pascal name, 128 communal (COMM), 256
    written with a leading '@'.  Symbol offsets: 0 next, 2 name, 4 type, 6 flags, 7 storage
    class, 8 storage, 10 function flags, 12 inline access, 17 linkage, 19 next overload.
-   C56_STACK_EQU is "\tequ\ts@+" (an offset in the string-literal block s@, not the
+   ASM_TEXT_EQU_STATIC is "\tequ\ts@+" (an offset in the string-literal block s@, not the
    stack). */
 #include "port.h"
 #include "data.h"
@@ -108,12 +108,12 @@ void DUMP_ONE(u16 node)
             u16 size = (u16)TYPE_SIZE(type);
             EMIT_COMM_DECLARATION(name, flags & 16, size, (u32)count);
         } else {
-            PUT_CODE_STRING(C56_EXTERN_P);
+            PUT_CODE_STRING(ASM_TEXT_EXTERN_P);
             name_of(name);
             PUT_CODE_CHAR(':');
             i16 kind = element_kind(name);
             if (kind == 18 && symbol_segment(name) != -1)
-                PUT_CODE_STRING(C56_NEAR_P);
+                PUT_CODE_STRING(ASM_TEXT_NEAR_P);
             else
                 PUT_CODE_STRING(ASM_TYPE_NAME(kind));
         }
@@ -122,9 +122,9 @@ void DUMP_ONE(u16 node)
     }
     case 1:
         if (CSYM_W(name, 8) & 512)
-            PUT_CODE_STRING(C56_PUBLIC_DLL_P);
+            PUT_CODE_STRING(ASM_TEXT_PUBLICDLL_P);
         else
-            PUT_CODE_STRING(C56_PUBLIC_P);
+            PUT_CODE_STRING(ASM_TEXT_PUBLIC_P);
         name_of(name);
         PUT_CODE_STRING(DEBUG_SUFFIX_P);
         /* fall through */
@@ -133,7 +133,7 @@ void DUMP_ONE(u16 node)
             ((SYM_B(node, 6) & 32) != 0 && !(SYM_B(node, 6) & 4)))
             break;
         name_of(name);
-        PUT_CODE_STRING(C56_STACK_EQU_P);
+        PUT_CODE_STRING(ASM_TEXT_EQU_STATIC_P);
         EMIT_SIGNED_DECIMAL((i16)symbol_index(name));
         PUT_CODE_STRING(DEBUG_SUFFIX_P);
         break;
@@ -150,7 +150,7 @@ void DUMP_ONE(u16 node)
         return;
     SYM_B(node, 7) = (SYM_B(node, 7) & 7) | 8;
     name_of(name);
-    PUT_CODE_STRING(C56_EQU_P);
+    PUT_CODE_STRING(ASM_TEXT_EQU_P);
     SYM_B(node, 7) = (SYM_B(node, 7) & 7) | 24;
     name_of(name);
     PUT_CODE_STRING(DEBUG_SUFFIX_P);
@@ -197,7 +197,7 @@ void DUMP_FINISH(void)
 {
     PUT_CODE_STRING(DEBUG_PREFIX_P);
     EMIT_HEX_BYTE(234);
-    PUT_CODE_STRING(CPP_MODE ? C56_VERSION_EXTENDED_P : C56_VERSION_BASE_P);
+    PUT_CODE_STRING(CPP_MODE ? DEBUG_VERSION_CPP_P : DEBUG_VERSION_C_P);
     EMIT_HEX_BYTE((u16)((i16)(i8)OPTION_MEMORY_MODEL | ((i16)(i8)OPTION_UNDERSCORES << 3)));
     PUT_CODE_STRING(DEBUG_SUFFIX_P);
     CALL_FAR0(DEBUG_HEADER_DONE_HOOK);
@@ -233,9 +233,9 @@ void DUMP_FINISH(void)
 
 /* writes the assembly spelling of prepared symbol name (see the overview).  Class 3 is
    written as is (after an optional '@'); class 4 as "d@+n", "b@+n", or with "w+" for kinds
-   above 2; a pascal name (C56_NAME_FLAGS 64) in upper case; else '_' is added under -u
+   above 2; a pascal name (GET_PREPARED_SYMBOL_FLAGS 64) in upper case; else '_' is added under -u
    unless the name is mangled */
-void C56_EMIT_NAME(u16 name)
+void EMIT_SYMBOL_SPELLING(u16 name)
 {
     u16 node = GET_PREPARED_SYMBOL(name);
     i16 special = NEEDS_CPP_MANGLING(node);
@@ -248,17 +248,17 @@ void C56_EMIT_NAME(u16 name)
     }
     if (STORAGE_CLASS(node) == 4) {
         if (symbol_segment(name) == (i16)DATA_SEGMENT_ID)
-            PUT_CODE_STRING(C56_DATA_MARK_P);
+            PUT_CODE_STRING(ASM_TEXT_DATA_PREFIX_P);
         else
             PUT_CODE_STRING(STR_BSS_BASE_LABEL_P);
         if (element_kind(name) <= 2)
-            PUT_CODE_STRING(C56_PLUS_P);
+            PUT_CODE_STRING(ASM_TEXT_PLUS_P);
         else
-            PUT_CODE_STRING(C56_WORD_MARK_P);
+            PUT_CODE_STRING(ASM_TEXT_WORD_PLUS_P);
         EMIT_DECIMAL(symbol_index(name));
         return;
     }
-    if (C56_NAME_FLAGS(name) & 64) {
+    if (GET_PREPARED_SYMBOL_FLAGS(name) & 64) {
         for (; SB(text); text = fp_add(text, 1))
             PUT_CODE_CHAR((i16)RTL_TOUPPER(SB(text)));
         return;

@@ -15,6 +15,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
 extern signed char  LANGUAGE_MODE;
 extern unsigned char far pascal INPUT_REFILL(void);
@@ -38,7 +39,7 @@ void far pascal BCC_SCAN_FINISH_FAR(int value)
         case '/':
             value=GETBYTE;
             if(value=='*') COMMENT_BLOCK_BODY();
-            else if(LANGUAGE_MODE!=1 && value=='/') COMMENT_LINE_BODY();
+            else if(LANGUAGE_MODE!=LANG_ANSI && value=='/') COMMENT_LINE_BODY();
             else --INPUT_INDEX;
             break;
         case '\\':

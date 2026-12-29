@@ -18,18 +18,19 @@
    with 'x' and 'w' before the 'q' for const and volatile member functions, and '0'
    after "@Class@" when the class is huge (class flag 0x100) or OPTION_FLAG is set
    (the same test that makes its virtual table far, see CREATE_VTABLE_SYMBOL). Argument types: one or two letters per type from
-   C14_TYPE_ENCODINGS (qualifiers 'x' const, 'w' volatile first), 'p'/'r' near
+   MANGLE_TYPE_CODES (qualifiers 'x' const, 'w' volatile first), 'p'/'r' near
    pointer/reference, 'n'/'m' far pointer/reference, 'a<count>$' arrays, 'q...$'
    functions, length-prefixed names for classes and enums, 'v' for no arguments, 'e'
    for an ellipsis, and 't<code>' to repeat an earlier argument's type (codes from
-   C14_ARGUMENT_CODES; only for types longer than two letters).
+   MANGLE_BACKREF_CODES; only for types longer than two letters).
    All output goes into a NameBuffer (length plus text, at most 0x1FF characters);
-   MANGLE_SYMBOL_NAME and MANGLE_MEMBER_NAME use the shared C14_NAME_BUFFER and
+   MANGLE_SYMBOL_NAME and MANGLE_MEMBER_NAME use the shared MANGLED_NAME_BUFFER and
    shorten the result to 63 characters, replacing the last two with a checksum of the
    cut-off part. The operator names come from TOKEN_FROM_NAME of the function name
    (token codes, see TOKEN.H). */
 #include <dos.h>
 #include "MANGLE.H"
+#include "SYMCLASS.H"
 #include "POOL.H"
 #define NAME_REF(n) (*(char far * far *)MK_FP(NAME_POOL_SEG,(n)+2))
 
@@ -146,7 +147,7 @@ static void near pascal MANGLE_TYPE(register unsigned int type,
         return;
     case TK_SEG_PTR:
     case TK_HUGE_PTR:
-        MANGLE_STRING(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)],out);
+        MANGLE_STRING(MANGLE_TYPE_CODES[TYPE_W(type,TYPE_KIND)],out);
         MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     case TK_ARRAY:
@@ -167,7 +168,7 @@ static void near pascal MANGLE_TYPE(register unsigned int type,
         MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     default:
-        MANGLE_STRING(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)],out);
+        MANGLE_STRING(MANGLE_TYPE_CODES[TYPE_W(type,TYPE_KIND)],out);
         return;
     }
 }
@@ -180,7 +181,7 @@ static unsigned char near pascal HAS_SHORT_CODE(register unsigned int type)
 
     qualifier=(TYPE_B(type,TYPE_ATTRS)&3)!=0;
     return (int)TYPE_W(type,TYPE_KIND)<=TK_VOID &&
-        STRING_LENGTH(C14_TYPE_ENCODINGS[TYPE_W(type,TYPE_KIND)])+qualifier<=2;
+        STRING_LENGTH(MANGLE_TYPE_CODES[TYPE_W(type,TYPE_KIND)])+qualifier<=2;
 }
 
 /* MANGLE_ARGUMENTS: appends the parameter types of function type, skipping the first
@@ -222,7 +223,7 @@ static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char first,
                     MANGLE_TYPE(FORMAL_W(parameter,FORMAL_TYPE),out);
                 else {
                     MANGLE_CHAR('t',out);
-                    MANGLE_CHAR(C14_ARGUMENT_CODES[workspace.fields.search],out);
+                    MANGLE_CHAR(MANGLE_BACKREF_CODES[workspace.fields.search],out);
                 }
             }
             parameter=FORMAL_W(parameter,FORMAL_NEXT);
@@ -445,20 +446,20 @@ void far pascal MANGLE_FUNCTION_PREFIX(register unsigned int owner,
     case 0:
         MANGLE_PLAIN_NAME(owner,symbol,out);
         break;
-    case 1:
+    case FK_OPERATOR:
         parameter=TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_PARAMS);
         if(FORMAL_W(parameter,FORMAL_NEXT)==0)
             MANGLE_UNARY_OPERATOR(owner,TOKEN_FROM_NAME(SYM_W(symbol,SYM_NAME)),out);
         else
             MANGLE_BINARY_OPERATOR(owner,TOKEN_FROM_NAME(SYM_W(symbol,SYM_NAME)),out);
         break;
-    case 2:
+    case FK_CONVERSION:
         MANGLE_CONVERSION(owner,TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_TARGET),out);
         break;
-    case 3:
+    case FK_CONSTRUCTOR:
         MANGLE_UNARY_OPERATOR(owner,5,out);
         break;
-    case 4:
+    case FK_DESTRUCTOR:
         MANGLE_UNARY_OPERATOR(owner,6,out);
         break;
     }
@@ -489,9 +490,9 @@ static void near pascal MANGLE_WHOLE_NAME(register unsigned int symbol,
         second=0;
         MANGLE_FUNCTION_PREFIX(owner_symbol,symbol,out);
         if(owner) {
-            if(SYM_W(symbol,SYM_FUNC_KIND)==4)
+            if(SYM_W(symbol,SYM_FUNC_KIND)==FK_DESTRUCTOR)
                 second=1;
-            else if(SYM_W(symbol,SYM_FUNC_KIND)==3)
+            else if(SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR)
                 second=(TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4)!=0;
         }
         MANGLE_ARGUMENTS(SYM_W(symbol,SYM_TYPE),first,second,out);
@@ -521,27 +522,27 @@ static void near pascal SHORTEN_NAME(register int limit,
 }
 
 /* MANGLE_SYMBOL_NAME: the mangled name of symbol as a zero-ended string in
-   C14_NAME_BUFFER (overwritten by the next call). */
+   MANGLED_NAME_BUFFER (overwritten by the next call). */
 char far * far pascal MANGLE_SYMBOL_NAME(unsigned int symbol)
 {
-    MANGLE_WHOLE_NAME(symbol,&C14_NAME_BUFFER);
-    SHORTEN_NAME(63,&C14_NAME_BUFFER);
-    C14_NAME_BUFFER.text[C14_NAME_BUFFER.length]=0;
-    return (char far *)C14_NAME_BUFFER.text;
+    MANGLE_WHOLE_NAME(symbol,&MANGLED_NAME_BUFFER);
+    SHORTEN_NAME(63,&MANGLED_NAME_BUFFER);
+    MANGLED_NAME_BUFFER.text[MANGLED_NAME_BUFFER.length]=0;
+    return (char far *)MANGLED_NAME_BUFFER.text;
 }
 
-/* MANGLE_MEMBER_NAME: @Class@name for member record member, in C14_NAME_BUFFER. */
+/* MANGLE_MEMBER_NAME: @Class@name for member record member, in MANGLED_NAME_BUFFER. */
 char far * far pascal MANGLE_MEMBER_NAME(register unsigned int member)
 {
     union NameTextRef reference;
     char far *text;
 
-    C14_NAME_BUFFER.length=0;
-    MANGLE_CLASS_PREFIX(TAG_W(TYPE_W(MEMBER_W(member,MEMB_CLASS),TYPE_TAG_BODY),TAG_SYMBOL),&C14_NAME_BUFFER);
+    MANGLED_NAME_BUFFER.length=0;
+    MANGLE_CLASS_PREFIX(TAG_W(TYPE_W(MEMBER_W(member,MEMB_CLASS),TYPE_TAG_BODY),TAG_SYMBOL),&MANGLED_NAME_BUFFER);
     reference.raw=NAME_REF(MEMBER_W(member,MEMB_NAME));
     text=MK_FP(*reference.parts.segment,reference.parts.offset);
-    MANGLE_STRING(text,&C14_NAME_BUFFER);
-    SHORTEN_NAME(63,&C14_NAME_BUFFER);
-    C14_NAME_BUFFER.text[C14_NAME_BUFFER.length]=0;
-    return (char far *)C14_NAME_BUFFER.text;
+    MANGLE_STRING(text,&MANGLED_NAME_BUFFER);
+    SHORTEN_NAME(63,&MANGLED_NAME_BUFFER);
+    MANGLED_NAME_BUFFER.text[MANGLED_NAME_BUFFER.length]=0;
+    return (char far *)MANGLED_NAME_BUFFER.text;
 }

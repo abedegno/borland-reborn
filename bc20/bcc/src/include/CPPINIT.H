@@ -21,7 +21,7 @@ extern unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int);
 extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
 extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern unsigned char far pascal IS_BIT_FIELD_NODE(unsigned int);
 extern unsigned char far pascal IS_LVALUE(unsigned int);
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);

@@ -242,7 +242,7 @@ u16 CHECK_ASSIGNMENT(u16 node)
     RIGHT(node) = operand;
     if (CPP_MODE)
         return CHECK_CPP_ASSIGNMENT(node);
-    if (!C7_TYPE_COMPAT(type, TYPE_OF(RIGHT(node)), NOT_ANSI_FLAG))
+    if (!IS_ASSIGNABLE_TYPE(type, TYPE_OF(RIGHT(node)), NOT_ANSI_FLAG))
         return type_error(MSG_CANNOT_ASSIGN, TYPE_OF(RIGHT(node)), TYPE_OF(node), node);
     operand = CONVERT_EXPR_TO_TYPE(type, NODE_ENUM_TO_INT(RIGHT(node)), LEFT(node));
     RIGHT(node) = operand;
@@ -275,7 +275,7 @@ u16 CHECK_INITIALIZATION(u16 node)
     if (CPP_MODE)
         return CHECK_CPP_INITIALIZATION(node);
     if (TYPE_W(type, TYPE_KIND) == TK_FUNCTION ||
-        !C7_TYPE_COMPAT(type, TYPE_OF(RIGHT(node)), (u8)(NOT_ANSI_FLAG & !CPP_MODE)))
+        !IS_ASSIGNABLE_TYPE(type, TYPE_OF(RIGHT(node)), (u8)(NOT_ANSI_FLAG & !CPP_MODE)))
         return type_error(MSG_CANNOT_INITIALIZE, type, TYPE_OF(RIGHT(node)), node);
     operand = CONVERT_EXPR_TO_TYPE(type, NODE_ENUM_TO_INT(RIGHT(node)), LEFT(node));
     RIGHT(node) = operand;
@@ -335,7 +335,7 @@ u16 CHECK_COMPOUND_ASSIGNMENT(u16 node, u16 mode, u16 hint)
         RIGHT(node) = count;
         return node;
     }
-    if (!C7_TYPE_COMPAT(left_type, right_type, NOT_ANSI_FLAG))
+    if (!IS_ASSIGNABLE_TYPE(left_type, right_type, NOT_ANSI_FLAG))
         return type_error(MSG_CANNOT_ASSIGN, right_type, left_type, node);
     if ((OP(node) == EOP_MOD_ASSIGN || OP(node) == EOP_DIV_ASSIGN || OP(node) == EOP_MUL_ASSIGN) && TK(left_type) <= 2)
         left_type = INT_TYPE;
@@ -399,7 +399,7 @@ u16 CHECK_RETURN_VALUE(u16 node)
     RIGHT(node) = operand;
     right_type = TYPE_OF(RIGHT(node));
     if (TYPE_W(type, TYPE_KIND) != TK_VOID) {
-        if (!C7_TYPE_COMPAT(type, right_type, NOT_ANSI_FLAG))
+        if (!IS_ASSIGNABLE_TYPE(type, right_type, NOT_ANSI_FLAG))
             return REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_TYPE_DOES, node);
         operand = CONVERT_EXPR_TO_TYPE(type, RIGHT(node), LEFT(node));
         RIGHT(node) = operand;

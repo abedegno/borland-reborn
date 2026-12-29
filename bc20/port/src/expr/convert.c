@@ -63,7 +63,7 @@ u16 MAKE_DEREFERENCE(u16 node)
    a far variable gives far, an automatic gets mode 3 (probably SS-relative) when DS may
    differ from SS, a far array (TYPE_ATTRS 40h) gives huge; otherwise mode 2 (code) or 4
    (data) */
-u16 C7CHAIN(u16 expression, u16 type)
+u16 BUILD_ADDRESS_NODE(u16 expression, u16 type)
 {
     u16 node = expression, first = 0, last = 0;
     if (EXPR_W(node, EXPR_OP) == EOP_COMMA) {
@@ -110,7 +110,7 @@ u16 C7CHAIN(u16 expression, u16 type)
 /* &node, with node's own type as the target */
 u16 MAKE_ADDRESS_OF(u16 node)
 {
-    return C7CHAIN(node, TYPE_OF(node));
+    return BUILD_ADDRESS_NODE(node, TYPE_OF(node));
 }
 
 /* the "nonportable pointer conversion" warning between an integer and a pointer, a
@@ -154,7 +154,7 @@ u16 CONVERT_EXPR_TO_TYPE(u16 destination, u16 expression, u16 mode)
         scratch_release(mark);
         if (!null_constant && (FLAGS(source_type) & 1))
             warn_nonportable(destination, source_type);
-        else if ((FLAGS(source_type) & 0x14) && !C7_TYPE_COMPAT(destination, source_type, 0)) {
+        else if ((FLAGS(source_type) & 0x14) && !IS_ASSIGNABLE_TYPE(destination, source_type, 0)) {
             if (TYPE_W(destination, TYPE_KIND) == TYPE_W(source_type, TYPE_KIND) &&
                 TYPE_B(destination, TYPE_PTR_MODE) == TYPE_B(source_type, TYPE_PTR_MODE) &&
                 TYPE_W(destination, TYPE_PTR_BASE) == TYPE_W(source_type, TYPE_PTR_BASE) &&
@@ -190,7 +190,7 @@ u16 DECAY_TO_POINTER(u16 node)
         return REPORT_EXPR_ERROR(MSG_FIELD_CANNOT_USED, NAME_TEXT_COPY(MEMBER_W(LEFT(node), MEMB_NAME)), 0, node);
     EXPR_B(node, EXPR_NODE_FLAGS) |= 1;
     if (KIND_OF(node) == TK_ARRAY)
-        return C7CHAIN(node, TYPE_W(TYPE_OF(node), TYPE_TARGET));
+        return BUILD_ADDRESS_NODE(node, TYPE_W(TYPE_OF(node), TYPE_TARGET));
     if (KIND_OF(node) == TK_FUNCTION) {
         if (EXPR_W(node, EXPR_OP) == EOP_DOT) {
             if (CPP_MODE && EXPR_W(RIGHT(node), EXPR_OP) == 1 && EXPR_W(RIGHT(node), EXPR_SCOPE_CLASS)) {
@@ -239,17 +239,17 @@ u16 NODE_ENUM_TO_INT(u16 node)
 /* 1 when an object of type cannot be modified: the type is const, or a struct or union
    with a const data member (MEMB_FLAGS & 3 == 0, probably ordinary data members) or, in
    C++, a const base class */
-u8 C7CONST(u16 type)
+u8 IS_CONST_OBJECT(u16 type)
 {
     if (!(FLAGS(type) & 0x40) || (TYPE_B(type, TYPE_ATTRS) & 1))
         return TYPE_B(type, TYPE_ATTRS) & 1;
     for (u16 member = TAG_W(TYPE_W(type, TYPE_TAG_BODY), TAG_MEMBERS); member; member = MEMBER_W(member, MEMB_NEXT))
-        if ((MEMBER_B(member, MEMB_FLAGS) & 3) == 0 && C7CONST(MEMBER_W(member, MEMB_TYPE)))
+        if ((MEMBER_B(member, MEMB_FLAGS) & 3) == 0 && IS_CONST_OBJECT(MEMBER_W(member, MEMB_TYPE)))
             return 1;
     if (!CPP_MODE)
         return 0;
     for (u16 base = TAG_W(TYPE_W(type, TYPE_TAG_BODY), TAG_BASES); base; base = BASE_W(base, BASE_NEXT))
-        if (C7CONST(BASE_W(base, BASE_TYPE)))
+        if (IS_CONST_OBJECT(BASE_W(base, BASE_TYPE)))
             return 1;
     return 0;
 }
@@ -260,7 +260,7 @@ u8 IS_MODIFIABLE_NODE(u16 node)
 {
     if (EXPR_W(node, EXPR_OP) == 0)
         return 1;
-    if (C7CONST(TYPE_OF(node)))
+    if (IS_CONST_OBJECT(TYPE_OF(node)))
         return 0;
     return (TYPE_B(TYPE_OF(node), TYPE_ATTRS) & 1) == 0;
 }
@@ -276,7 +276,7 @@ u8 IS_BIT_FIELD_NODE(u16 node)
 /* 1 when an explicit cast from second to first is allowed at all: anything to void; from
    void only to void (when NOT_ANSI_FLAG); to a reference only from a reference; otherwise
    between scalars (integers and pointers) or between arithmetic types */
-u8 C7COMPAT(u16 first, u16 second)
+u8 CAST_ALLOWED(u16 first, u16 second)
 {
     if (TYPE_W(second, TYPE_KIND) == TK_VOID)
         return NOT_ANSI_FLAG && TYPE_W(first, TYPE_KIND) == TK_VOID;
@@ -291,7 +291,7 @@ u8 C7COMPAT(u16 first, u16 second)
 /* 1 when a cast between kinds first and second can reinterpret an lvalue in place:
    integer and pointer kinds where the target is not wider, or pointer kinds of equal kind
    or no wider and neither a _seg pointer */
-u8 C7RANK(u16 first, u16 second)
+u8 CAST_KEEPS_LVALUE(u16 first, u16 second)
 {
     if (((EXPR_FLAGS_AT(first) & 1) && (EXPR_FLAGS_AT(second) & 0x15)) ||
         ((EXPR_FLAGS_AT(first) & 0x15) && (EXPR_FLAGS_AT(second) & 1)))
@@ -327,12 +327,12 @@ u16 CHECK_CAST(u16 expression)
         EXPR_W(LEFT(node), EXPR_TYPE) = type;
         result = LEFT(node);
         FREE_EXPR_NODE(node);
-    } else if (!C7COMPAT(type, source_type)) {
+    } else if (!CAST_ALLOWED(type, source_type)) {
         i32 from = FORMAT_TYPE(source_type);
         i32 to = FORMAT_TYPE(type);
         result = REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM, (farptr)from, to, node);
     } else if ((!CPP_MODE || !(FLAGS(type) & 0x14) || TYPE_W(TYPE_W(type, TYPE_TARGET), TYPE_KIND) != TK_FUNCTION) &&
-               C7RANK(TYPE_W(type, TYPE_KIND), TYPE_W(source_type, TYPE_KIND)) && IS_LVALUE(LEFT(node)) &&
+               CAST_KEEPS_LVALUE(TYPE_W(type, TYPE_KIND), TYPE_W(source_type, TYPE_KIND)) && IS_LVALUE(LEFT(node)) &&
                (EXPR_W(LEFT(node), EXPR_OP) != EOP_DOT || !(EXPR_B(RIGHT(LEFT(node)), EXPR_NODE_FLAGS) & 4))) {
         EXPR_W(LEFT(node), EXPR_TYPE) = type;
         result = LEFT(node);
@@ -344,7 +344,7 @@ u16 CHECK_CAST(u16 expression)
 
 /* a constant node that fits in char or unsigned char (kind 1 or 2 of type) takes that
    type, so that arithmetic with a char operand can stay in bytes */
-void C7RANGE(u16 node, u16 type)
+void NARROW_CHAR_CONSTANT(u16 node, u16 type)
 {
     u16 kind = TYPE_W(type, TYPE_KIND);
     if (kind == 1 || kind == 2) {
@@ -367,9 +367,9 @@ u16 USUAL_ARITHMETIC_CONVERSIONS(u16 requested, u16 expression)
     i16 requested_kind = requested == 0 ? 5 : (i16)TYPE_W(requested, TYPE_KIND);
     if (requested_kind == 1 || requested_kind == 2) {
         if (EXPR_W(left, EXPR_OP) == EOP_CONST)
-            C7RANGE(left, TYPE_OF(right));
+            NARROW_CHAR_CONSTANT(left, TYPE_OF(right));
         if (EXPR_W(right, EXPR_OP) == EOP_CONST)
-            C7RANGE(right, TYPE_OF(left));
+            NARROW_CHAR_CONSTANT(right, TYPE_OF(left));
     }
     EXPR_W(left, EXPR_TYPE) = ENUM_UNDERLYING_TYPE(TYPE_OF(left));
     u16 left_type = TYPE_OF(left);

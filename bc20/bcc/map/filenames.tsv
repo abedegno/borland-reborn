@@ -245,7 +245,7 @@ R12EXT.ASM	I642LD.ASM	descriptive	run-time library: converts a 64-bit integer to
 R11ROUND.ASM	LDRNDDBL.ASM	descriptive	run-time library: rounds an 80-bit real to double precision in place (nearest even)
 R10CMP.ASM	LDCMP.ASM	descriptive	run-time library: compares two 80-bit reals, returning -1, 0 or 1 with the flags set
 R12FROMI.ASM	LONG2LD.ASM	descriptive	run-time library: converts a long to an 80-bit real
-C141UNIT.ASM	LMULOVF.ASM	descriptive	expressions: LMUL_WITH_OVERFLOW, signed 32-bit multiply that reports overflow in OF, used by constant folding
+C141UNIT.C	LMULOVF.C	descriptive	expressions: LMUL_WITH_OVERFLOW, signed 32-bit multiply that reports overflow in OF, used by constant folding
 R11P64.ASM	LD2DBL.ASM	descriptive	run-time library: converts an 80-bit real to a double
 R12I32.ASM	LD2ULONG.ASM	descriptive	run-time library: converts an 80-bit real to an unsigned long; values that do not fit give FFFFFFFFh
 R4F8.C	USAGE.C	descriptive	prints the usage text and exits (PRINT_USAGE_AND_EXIT)

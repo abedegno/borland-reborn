@@ -27,7 +27,7 @@
 
 /* skips a parenthesised argument list after an error: parsed with IN_ERROR_RECOVERY set
    and freed */
-void C11FLUSH(void)
+void SKIP_INITIALIZER_ARGUMENTS(void)
 {
     u8 saved = IN_ERROR_RECOVERY;
     IN_ERROR_RECOVERY = 1;
@@ -55,14 +55,14 @@ u16 CTORBODY(u16 owner, u16 target)
 /* one mem-initializer member(args): an entry with this->member initialised from the
    arguments (BUILD_INIT_CALL) in front of list.  A name that is not a data member, and a
    member initialised twice, are reported.  Returns the new list */
-u16 C11MEMBER(u16 member, u16 list)
+u16 PARSE_MEMBER_INITIALIZER(u16 member, u16 list)
 {
     if (MEMBER_B(member, MEMB_FLAGS) & 3)
         REPORT_NAME_DIAGNOSTIC(MSG_NOT_DATA_MEMBER_CAN_T, MEMBER_W(member, MEMB_NAME));
     for (u16 scan = list; scan; scan = MINIT_W(scan, MINIT_NEXT))
         if (MINIT_W(scan, MINIT_TARGET) == member) {
             REPORT_NAME_DIAGNOSTIC(MSG_MEMBER_INITIALIZED, MEMBER_W(member, MEMB_NAME));
-            C11FLUSH();
+            SKIP_INITIALIZER_ARGUMENTS();
             return list;
         }
     u16 object = MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL);
@@ -80,13 +80,13 @@ u16 C11MEMBER(u16 member, u16 list)
    this; one without is assigned at its subobject address.  When the class may assign to
    this (hidden) the result is stored back into this, marked with node flag 10h.  A base
    initialised twice is reported */
-u16 C11BASE(u16 parameter, u8 hidden, u16 list)
+u16 PARSE_BASE_INITIALIZER(u16 parameter, u8 hidden, u16 list)
 {
     u16 type = BASE_W(parameter, BASE_TYPE);
     for (u16 scan = list; scan; scan = MINIT_W(scan, MINIT_NEXT))
         if (MINIT_W(scan, MINIT_TARGET) == type) {
             REPORT_NAME_DIAGNOSTIC(MSG_BASE_CLASS_INITIALIZED, SYM_W(TAG_W(TYPE_W(type, TYPE_TAG_BODY), TAG_SYMBOL), SYM_NAME));
-            C11FLUSH();
+            SKIP_INITIALIZER_ARGUMENTS();
             return list;
         }
     u16 expression = MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL);
@@ -111,9 +111,9 @@ u16 C11BASE(u16 parameter, u8 hidden, u16 list)
 
 /* an old-style mem-initializer with no name, (args), which initialises the first base
    class; reported as an error with several bases, else as an anachronism */
-u16 C11UNNAMED(u8 hidden, u16 list)
+u16 PARSE_UNNAMED_INITIALIZER(u8 hidden, u16 list)
 {
-    u16 result = C11BASE(TAG_W(TYPE_W(CURRENT_CLASS_TYPE, TYPE_TAG_BODY), TAG_BASES), hidden, list);
+    u16 result = PARSE_BASE_INITIALIZER(TAG_W(TYPE_W(CURRENT_CLASS_TYPE, TYPE_TAG_BODY), TAG_BASES), hidden, list);
     REPORT_CURRENT_TOKEN(BASE_W(TAG_W(TYPE_W(CURRENT_CLASS_TYPE, TYPE_TAG_BODY), TAG_BASES), BASE_NEXT)
                              ? MSG_MULTIPLE_BASE_CLASSES : MSG_BASE_INITIALIZATION);
     return result;
@@ -144,31 +144,31 @@ u16 PARSE_MEMBER_INITIALIZERS(u8 hidden, u16 initial)
                 u16 name = CURRENT_TOKEN_VALUE, member, symbol;
                 ADVANCE_TOKEN();
                 if ((member = FIND_MEMBER_BY_NAME(name, CURRENT_CLASS_TYPE)))
-                    members = C11MEMBER(member, members);
+                    members = PARSE_MEMBER_INITIALIZER(member, members);
                 else if (!(symbol = LOOKUP_NAME(name))) {
                     REPORT_NAME_DIAGNOSTIC(MSG_UNDEFINED_SYMBOL, name);
-                    C11FLUSH();
+                    SKIP_INITIALIZER_ARGUMENTS();
                 } else {
                     u16 type = SYM_W(symbol, SYM_TYPE);
                     if ((SYM_B(symbol, SYM_STORAGE_CLASS) >> 3) != 11 && (SYM_B(symbol, SYM_STORAGE_CLASS) >> 3) != 8) {
                         report_name_in_class(MSG_NOT_MEMBER, name);
-                        C11FLUSH();
+                        SKIP_INITIALIZER_ARGUMENTS();
                     } else {
                         u16 found = CTORBODY(CURRENT_CLASS_TYPE, type);
                         if (!found) {
                             report_name_in_class(MSG_NOT_BASE_CLASS, name);
-                            C11FLUSH();
+                            SKIP_INITIALIZER_ARGUMENTS();
                         } else if (BASE_B(found, BASE_VIRTUAL))
-                            inherited = C11BASE(found, hidden, inherited);
+                            inherited = PARSE_BASE_INITIALIZER(found, hidden, inherited);
                         else
-                            ordinary = C11BASE(found, hidden, ordinary);
+                            ordinary = PARSE_BASE_INITIALIZER(found, hidden, ordinary);
                     }
                 }
             } else if (!parameters) {
                 REPORT_CURRENT_TOKEN(MSG_NO_BASE_CLASS);
-                C11FLUSH();
+                SKIP_INITIALIZER_ARGUMENTS();
             } else
-                ordinary = C11UNNAMED(hidden, ordinary);
+                ordinary = PARSE_UNNAMED_INITIALIZER(hidden, ordinary);
             TREE_ASSERT(5);
         }
     }

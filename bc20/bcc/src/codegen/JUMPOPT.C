@@ -252,7 +252,7 @@ static int near pascal IS_SKIPPABLE_JUMP_TARGET(register unsigned int value)
 }
 
 
-#define W0(r) (*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,(r))))
+#define BLOCK_KIND(r) (*((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,(r))))
 
 /* FIND_REAL_TARGET: from jump target 'value', skips labels, scope blocks and empty code
    blocks that fall through, and returns the first block that does something (the last
@@ -261,9 +261,9 @@ static int near pascal IS_SKIPPABLE_JUMP_TARGET(register unsigned int value)
 static unsigned int near pascal FIND_REAL_TARGET(register unsigned int value)
 {
     for (; value; value = CNODE_W(value, CNODE_NEXT)) {
-        if (W0(value) == 3 || W0(value) == 1 || W0(value) == 2)
+        if (BLOCK_KIND(value) == 3 || BLOCK_KIND(value) == 1 || BLOCK_KIND(value) == 2)
             continue;
-        if (W0(value) != 0 || CNODE_W(value, CNODE_JUMP_KIND) != 0 || !IS_BLOCK_EMPTY(value))
+        if (BLOCK_KIND(value) != 0 || CNODE_W(value, CNODE_JUMP_KIND) != 0 || !IS_BLOCK_EMPTY(value))
             break;
     }
     if (!value)
@@ -272,7 +272,7 @@ static unsigned int near pascal FIND_REAL_TARGET(register unsigned int value)
     CNODE_W(value, CNODE_FLAGS) |= 0x10;
     return value;
 }
-#undef W0
+#undef BLOCK_KIND
 
 
 static void near pascal ADD_TARGET_REF(unsigned int node);

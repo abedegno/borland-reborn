@@ -9,7 +9,7 @@
    The DOS services (int 21h) the translated code reaches through the run-time library are
    done with the host's: files by handle (DOS handles are host descriptors), find first and
    next, date and time, console output.  Interrupt vectors are words in the vector table at
-   0:0, as under DOS.  C45_SETJUMP is the host's setjmp (calls.h), C45_LONGJUMP its longjmp.
+   0:0, as under DOS.  SET_JUMP is the host's setjmp (calls.h), LONG_JUMP its longjmp.
    Any other untranslated function reached stops the program with its name (stand_in). */
 #include <dirent.h>
 #include <fcntl.h>
@@ -447,7 +447,7 @@ static struct {
     farptr buffer;
     jmp_buf jump;
     u16 scratch, near_scratch;
-    unsigned stack_depth;           /* native/stack.c's shadow stack at the C45_SETJUMP */
+    unsigned stack_depth;           /* native/stack.c's shadow stack at the SET_JUMP */
 } jumps[8];
 
 jmp_buf *native_jump_slot(farptr buffer)
@@ -466,7 +466,7 @@ jmp_buf *native_jump_slot(farptr buffer)
     return &jumps[i].jump;
 }
 
-void C45_LONGJUMP(farptr buffer, i16 value)
+void LONG_JUMP(farptr buffer, i16 value)
 {
     for (unsigned i = 0; i < 8; i++)
         if (jumps[i].buffer == buffer) {

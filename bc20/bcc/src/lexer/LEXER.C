@@ -44,6 +44,7 @@
 #endif
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "HEAP.H"
 #include "MSG.H"
 #include "FIELDS.H"
@@ -216,7 +217,7 @@ int far pascal LEX_NEXT_TOKEN(void)
                 c = *(int far *)MK_FP(HASH_CHAIN_LINK_SEG, CURRENT_SYMBOL + HLINK_TOKEN);
                 if (c == 0)
                     return TOKEN_TYPE = 0x31;
-                if (MACRO_MODE && LANGUAGE_MODE == 1)
+                if (MACRO_MODE && LANGUAGE_MODE == LANG_ANSI)
                     return TOKEN_TYPE = 0x31;
                 return TOKEN_TYPE = c;
             }
@@ -279,7 +280,7 @@ int far pascal LEX_NEXT_TOKEN(void)
                 COMMENT_BLOCK();
                 break;
             }
-            if (LANGUAGE_MODE != 1 && c2 == '/') {
+            if (LANGUAGE_MODE != LANG_ANSI && c2 == '/') {
                 COMMENT_LINE();
                 break;
             }
@@ -432,7 +433,7 @@ int far pascal LEX_NEXT_TOKEN(void)
                 COMMENT_BLOCK();
                 if (TOKEN_PTR <= TOKEN_TEXT_BUFFER || TOKEN_PTR[-1] != ' ')
                     SCAN_EMIT_FAR(' ');
-            } else if (LANGUAGE_MODE != 1 && c == '/') {
+            } else if (LANGUAGE_MODE != LANG_ANSI && c == '/') {
                 COMMENT_LINE();
                 if (TOKEN_PTR <= TOKEN_TEXT_BUFFER || TOKEN_PTR[-1] != ' ')
                     SCAN_EMIT_FAR(' ');
@@ -671,7 +672,7 @@ int far pascal NAME_VALIDATE(char far *text)
     if (text[0] != 95 || text[1] != 95)
         return 0;
     text += 2;
-    if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == 1)
+    if (COMPARE_NAME(text, (char far *)PRED_NAME_1) == 0 && LANGUAGE_MODE == LANG_ANSI)
         return 1;
     else if (COMPARE_NAME(text, (char far *)PRED_NAME_2) == 0 && (OPTION_FLAGS & 1))
         return 1;
@@ -1430,7 +1431,7 @@ static int near pascal CONVERT_NUMBER_TOKEN(int base)
             RTL_LDOUBLE_ROUND_TO_FLOAT((void far *)&TOKEN_CONST_VALUE);
         else if (TOKEN_AUX == 10)
             RTL_LDOUBLE_ROUND_TO_DOUBLE((void far *)&TOKEN_CONST_VALUE);
-        if (LANGUAGE_MODE == 1 && LEX_COMPARE((char far *)&TOKEN_CONST_VALUE)) {
+        if (LANGUAGE_MODE == LANG_ANSI && LEX_COMPARE((char far *)&TOKEN_CONST_VALUE)) {
             REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
             RTL_MEMSET((void far *)&TOKEN_CONST_VALUE, 0, 10);
         }

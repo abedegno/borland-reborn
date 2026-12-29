@@ -1,5 +1,5 @@
 /* EXPROP.H: expression operators (EXPR_OP of a node).  Each name is the token
-   BCC prints for the operator, from its table C18_OPERATOR_TOKENS (operator
+   BCC prints for the operator, from its table OPERATOR_TOKENS (operator
    -> token, used by BCC's CPPCALL for diagnostics); where two operators print the same
    token the unary one says so.  Operators without a name are still literals.
    Generated during the readability pass. */

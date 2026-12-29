@@ -14,6 +14,7 @@
    the stack). */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "POOL.H"
 struct Descriptor { unsigned char reserved[13]; unsigned int index; };
 extern signed char OPTION_MEMORY_MODEL,NEAR_HELPER_CALLS;
@@ -40,7 +41,7 @@ static void near pascal EMIT_HELPER_CALL_FOR_NODE(register unsigned int node,
     OPND_W(node,OPND_RIGHT)=0;
     /* Tiny model: push CS and make a near call, so a helper that returns far still works
        inside the single segment. Otherwise a near or far call as NEAR_HELPER_CALLS says. */
-    if(OPTION_MEMORY_MODEL==0) {
+    if(OPTION_MEMORY_MODEL==MM_TINY) {
         EMIT_INSN_REG(0x94,14);
         EMIT_INSN_NODE(0x77,CURRENT_INSN_INDEX);
     } else if(NEAR_HELPER_CALLS)

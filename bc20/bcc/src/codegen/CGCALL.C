@@ -20,6 +20,7 @@
    code; 0x1055 is probably the mask of registers a call destroys. */
 #include <dos.h>
 #include "DATA.H"
+#include "EXPROP.H"
 #include "POOL.H"
 
 
@@ -38,7 +39,7 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned
 /* GENERATE_CALL: generates call node 'input' (EXPR_LEFT the function, EXPR_RIGHT the
    argument chain) and returns its result op pair packed in a long; 'other' is passed on to
    the intrinsic generator. */
-static long far pascal GENERATE_CALL(register unsigned int input,unsigned int other)
+long far pascal GENERATE_CALL(register unsigned int input,unsigned int other)
 {
     int kind,count2,count1;
     unsigned int value,saved;
@@ -56,7 +57,7 @@ static long far pascal GENERATE_CALL(register unsigned int input,unsigned int ot
         if(kind!=1) {
             child=SPLIT_ARG_LIST_BY_COUNT(value);
             if(CALL_ARG_SPLIT_COUNT<0) {
-                if(EXPR_W(child,EXPR_OP)==0x2B) {
+                if(EXPR_W(child,EXPR_OP)==EOP_LIST) {
                     saved=child;
                     child=EXPR_W(saved,EXPR_LEFT);
                     EXPR_W(saved,EXPR_LEFT)=0;
@@ -175,7 +176,7 @@ static unsigned int near pascal EMIT_CALL_INSTRUCTION(register unsigned int valu
     unsigned int size,flag,node;
         size=CALL_KIND_HOOK(EXPR_W(value,EXPR_TYPE));
     flag=FLAG_HOOK(EXPR_W(value,EXPR_TYPE))&1;
-    if (EXPR_W(value,EXPR_OP)==0x31) {
+    if (EXPR_W(value,EXPR_OP)==EOP_DEREF) {
         value=EXPR_W(value,EXPR_LEFT);
         NEW_CONSTANT_NODE(5,0x1055L);
         operand=GENERATE_EXPRESSION(value,1);
@@ -243,20 +244,20 @@ again:
         if (EXPR_W(value,EXPR_OP)==EOP_ADDR) {
             PUSH_ADDRESS_ARGUMENT(EXPR_W(value,EXPR_LEFT));
             break;
-        } else if (EXPR_W(value,EXPR_OP)==45) {
+        } else if (EXPR_W(value,EXPR_OP)==EOP_FAR_ADDR) {
             PUSH_ARGUMENT(EXPR_W(value,EXPR_LEFT));
             PUSH_ARGUMENT(EXPR_W(value,EXPR_RIGHT));
             break;
         }
     case TK_LONG: case TK_ULONG:
-        if (EXPR_W(value,EXPR_OP)==53 && EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_KIND)==TK_NEAR_PTR) {
+        if (EXPR_W(value,EXPR_OP)==EOP_CAST && EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_KIND)==TK_NEAR_PTR) {
             value=EXPR_W(value,EXPR_LEFT);
             reg=SEGMENT_REGISTER_CODE(GET_TYPE_FLAGS_ALT_HOOK(EXPR_W(value,EXPR_TYPE)));
             NEW_CODE_NODE(0x94,0,NEW_CODE_NODE(8,0,(int)reg,0),0);
             operand=GENERATE_EXPRESSION(value,1);
             NEW_CODE_NODE(0x94,0,LOW(operand),0);
             break;
-        } else if (EXPR_W(value,EXPR_OP)==53 && EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_KIND)==TK_SEG_PTR) {
+        } else if (EXPR_W(value,EXPR_OP)==EOP_CAST && EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_KIND)==TK_SEG_PTR) {
             operand=GENERATE_EXPRESSION(EXPR_W(value,EXPR_LEFT),1);
             NEW_CODE_NODE(0x94,0,LOW(operand),0);
             LOW(operand)=NEW_CONSTANT_NODE(10,0L);
@@ -294,7 +295,7 @@ again:
 static void near pascal PUSH_ADDRESS_ARGUMENT(register unsigned int input)
 {
     register unsigned int result;
-    if (EXPR_W(input,EXPR_OP)==1) {
+    if (EXPR_W(input,EXPR_OP)==EOP_SYMBOL) {
         result=NEW_VARIABLE_NODE(12,EXPR_W(input,EXPR_LEFT),0,EXPR_B(input,EXPR_QUAL_FLAGS));
         NEW_CODE_NODE(0x94,0,result,0);
         result=NEW_VARIABLE_NODE(13,EXPR_W(input,EXPR_LEFT),EXPR_W(input,EXPR_RIGHT),EXPR_B(input,EXPR_QUAL_FLAGS));

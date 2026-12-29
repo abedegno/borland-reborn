@@ -65,7 +65,7 @@ unsigned reserveRoom(unsigned size)
 		if (!itemSize) C0_TERMINATE(2);
 		if (RESIZE_POOL_BLOCK(itemBlock, itemSize)) {
 			USE_STATE = 0;
-			C45_LONGJUMP(EVALUATION_JUMP_BUFFER, -1);
+			LONG_JUMP(EVALUATION_JUMP_BUFFER, -1);
 		}
 	}
 	return at;
@@ -135,7 +135,7 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	itemUsed = itemSize = sizeof(inspectedItem);
 	if (RESIZE_POOL_BLOCK(block, itemSize)) return ITEM_NO_ROOM;
 	USE_STATE = 1;
-	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
+	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
 	ITEM(noText) = (char *)(itemSize - 1);
 	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
 	setEvaluationPlace(place);
@@ -738,7 +738,7 @@ void far *whatItPointsTo(void far *at, wholeType far *type)
 /* showValue(); an error ends the text */
 static void near tryShowValue(unsigned type, void far * far *place, int how, int index, char *text, unsigned far *segment, unsigned size)
 {
-	if (!C45_SETJUMP(ERROR_JUMP_BUFFER)) showValue(type, place, how, index, text, segment, size);
+	if (!SET_JUMP(ERROR_JUMP_BUFFER)) showValue(type, place, how, index, text, segment, size);
 }
 
 /* Shows the value of the type TYPE at *PLACE; for a pointer, that of element INDEX, and *PLACE becomes what it points to. HOW: 1: a whole
@@ -1052,7 +1052,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	itemBlock = block;
 	item = 0;
 	USE_STATE = 1;
-	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
+	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
 	if (ITEM(flags) & IF_RANGE) line += ITEM(firstLine);
 	itemUsed = ITEM(used);
 	itemSize = HEAPBLOCKSIZE(block);
@@ -1221,7 +1221,7 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	itemUsed = itemSize = sizeof(inspectedItem);
 	if (RESIZE_POOL_BLOCK(block, itemSize)) return ITEM_NO_ROOM;
 	USE_STATE = 1;
-	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
+	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
 	from = old;
 	whole = 0;
 	itemBlock = block;

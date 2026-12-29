@@ -32,6 +32,8 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -151,12 +153,12 @@ long far pascal SIZE_OF_TYPE_CHECKED(unsigned int node)   /* size in bytes; repo
     register unsigned int factor;
     if (!current) return 1L;
     length=1L;
-    while(TYPE_B(current,TYPE_KIND)==0x11) {
+    while(TYPE_B(current,TYPE_KIND)==TK_ARRAY) {
         length*=TYPE_L(current,TYPE_C_SIZE);
         current=TYPE_W(current,TYPE_TARGET);
     }
     switch((unsigned int)TYPE_B(current,TYPE_KIND)) {
-    case 0x13: case 0x14:
+    case TK_STRUCT: case TK_UNION:
         factor=TYPE_W(current,TYPE_C_SIZE);
         if (!factor) {
             DIAG_NAME_BUFFER=0;
@@ -164,7 +166,7 @@ long far pascal SIZE_OF_TYPE_CHECKED(unsigned int node)   /* size in bytes; repo
             TYPE_W(current,TYPE_C_SIZE)=1;
         }
         break;
-    case 0x15:
+    case TK_ENUM:
         factor=TYPE_W(current,TYPE_C_SIZE);
         break;
     default:
@@ -187,7 +189,7 @@ static int near pascal PARAMS_UNCHANGED_BY_PROMOTE(unsigned int node)   /* 1 if 
     item=TYPE_W(_BX,TYPE_C_PARAMS);
     while(item) {
         if(KIND(item)<5) {
-            if(LANGUAGE_MODE==1)
+            if(LANGUAGE_MODE==LANG_ANSI)
                 return 0;
         } else {
             if(KIND(item)==9)
@@ -476,7 +478,7 @@ int far pascal GET_TYPE_FLAGS(unsigned int node)
 
 int far pascal IS_BASED_POINTER(register unsigned int node)
 {
-    if(TYPE_B(node,TYPE_KIND)==0x0D && TYPE_W(node,TYPE_C_PARAMS)!=0) return 1;
+    if(TYPE_B(node,TYPE_KIND)==TK_NEAR_PTR && TYPE_W(node,TYPE_C_PARAMS)!=0) return 1;
     else return 0;
 }
 /* GET_TYPE_QUALIFIERS: returns the pointer qualifier byte (+7, const and volatile bits) of node. */

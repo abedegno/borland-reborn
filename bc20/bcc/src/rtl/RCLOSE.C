@@ -19,7 +19,7 @@ int far pascal RTL_CLOSE(register int handle)
     asm mov ah,3Eh
     asm int 21h
     asm jnc closed
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 closed:
     return 0;

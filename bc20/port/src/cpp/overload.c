@@ -39,7 +39,7 @@ u8 IS_STANDARD_CONVERSION(u16 left, u16 right, u8 zero, u8 strict)
     if ((F(left) & 3) && (F(right) & 3))
         return 1;
     if (IS_REF(left)) {
-        if (C7_TYPE_COMPAT(TYPE_W(left, TYPE_TARGET), right, 0))
+        if (IS_ASSIGNABLE_TYPE(TYPE_W(left, TYPE_TARGET), right, 0))
             return 1;
         if (F(right) & 0x40)
             return IS_BASE_CLASS(TYPE_W(left, TYPE_TARGET), right, !strict);
@@ -109,7 +109,7 @@ u16 MATCH_RANK(u16 left, u16 right, u8 strict)
    nor a derived class */
 u8 NEEDS_REFERENCE_TEMP(u16 expression, u16 desired)
 {
-    if (!IS_REF(desired) || C7_TYPE_COMPAT(desired, EXPR_W(expression, EXPR_TYPE), 0))
+    if (!IS_REF(desired) || IS_ASSIGNABLE_TYPE(desired, EXPR_W(expression, EXPR_TYPE), 0))
         return 0;
     if (!(IS_LVALUE(expression) || IS_OBJECT_RVALUE(expression)))
         return 1;
@@ -419,7 +419,7 @@ u16 FIND_CONVERSION_FUNCTION(u16 desired, u16 type, u8 exact, u16 mask, u16 line
                 i16 index = IS_REF(returned) ? (i16)TYPE_W(TYPE_W(returned, TYPE_TARGET), TYPE_KIND) : (i16)TYPE_W(returned, TYPE_KIND) - 1;
                 eligible = (EXPR_FLAGS_AT(index + 1) & (u8)mask) != 0;
             }
-            eligible = eligible && (!desired || C7_TYPE_COMPAT(desired, returned, 0));
+            eligible = eligible && (!desired || IS_ASSIGNABLE_TYPE(desired, returned, 0));
         } else {
             u16 rank = MATCH_RANK(desired, returned, 0);
             if (!rank)

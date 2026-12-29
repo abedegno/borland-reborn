@@ -24,6 +24,7 @@
    other operand (an x86 instruction has at most one memory operand). */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "POOL.H"
 
 
@@ -194,10 +195,10 @@ int far pascal REGISTER_HINT_CODE(char value, unsigned int mode)
 }
 
 
-/* OP3_REGISTER_HINT: register class for an op of size 'mode' whose class was 'value'
+/* REGISTER_CLASS_FOR_SIZE: register class for an op of size 'mode' whose class was 'value'
    (used as an index into REG_CLASS_IS_WORD at DS:4FBC): 11 for operands bigger than a
    byte, else 9 when class 'value' is a word class, else 1. */
-int far pascal OP3_REGISTER_HINT(int mode, unsigned char near *value)
+int far pascal REGISTER_CLASS_FOR_SIZE(int mode, unsigned char near *value)
 {
     register unsigned char near *pointer = value;
 
@@ -495,7 +496,7 @@ static unsigned int near pascal MARK_OPERAND_FOR_MODE(unsigned int node,unsigned
     switch(COP_B(entry,COP_OPCODE)) {
     case 13:
         symbol = OPND_W(entry,OPND_LEFT);
-        if (VAR_B(symbol,VAR_SYMBOL_KIND)==5 || VAR_B(symbol,VAR_SYMBOL_KIND)==6) return 7;
+        if (VAR_B(symbol,VAR_SYMBOL_KIND)==SC_AUTO || VAR_B(symbol,VAR_SYMBOL_KIND)==SC_PARAM) return 7;
     case 9: case 10: case 12:
         if ((flags&2) && (other&0x4000)) {
             COP_B(entry,COP_FLAGS)|=1;

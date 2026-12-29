@@ -34,6 +34,7 @@
 #include <dos.h>
 #include <stdlib.h>
 #include "DATA.H"
+#include "EXPROP.H"
 #include "HEAP.H"
 #include "POOL.H"
 
@@ -534,7 +535,7 @@ static unsigned int near pascal EMIT_COND_JUMP_TRUE(
         return current;
     default:
         if (EXPR_I(second, EXPR_KIND) <= 6) {
-            second = NEW_EXPR_NODE_HOOK(0x1E, MODE_HOOK(5), second,
+            second = NEW_EXPR_NODE_HOOK(EOP_NE, MODE_HOOK(5), second,
                 NEW_CONST_NODE_HOOK(EXPR_W(second, EXPR_TYPE), 0L));
         } else {
             EMIT_TEST_ZERO(second);
@@ -604,7 +605,7 @@ static unsigned int near pascal EMIT_COND_JUMP_FALSE(
         return current;
     default:
         if (EXPR_I(second, EXPR_KIND) <= 6) {
-            second = NEW_EXPR_NODE_HOOK(0x1E, MODE_HOOK(5), second,
+            second = NEW_EXPR_NODE_HOOK(EOP_NE, MODE_HOOK(5), second,
                 NEW_CONST_NODE_HOOK(EXPR_W(second, EXPR_TYPE), 0L));
         } else {
             EMIT_TEST_ZERO(second);

@@ -791,7 +791,7 @@ u16 DECLARE_TAG_SYMBOL(u16 type, u16 name)
     u16 link = TOKEN_NAMES_AT(TOK_STRUCT);
     S(symbol, 0) = LINK(link, 0);
     LINK(link, 0) = symbol;
-    C0MARK(1);
+    KEEP_POOL_RECORDS(1);
     return symbol;
 }
 
@@ -975,7 +975,7 @@ u16 PARSE_ENUM_SPECIFIER(void)
 }
 
 /* type with volatile (second) and/or const (first) added.  Basic types (kind 12 and below)
-   come from the fixed table C9_TYPE_GRID[2][2][13], others from INTERN_QUALIFIED_TYPE, so
+   come from the fixed table SCALAR_TYPE_GRID[2][2][13], others from INTERN_QUALIFIED_TYPE, so
    each qualified type exists once */
 u16 ADD_CV_QUALIFIERS(u16 type, u8 second, u8 first)
 {
@@ -989,7 +989,7 @@ u16 ADD_CV_QUALIFIERS(u16 type, u8 second, u8 first)
     if ((i16)T(type, 0) <= 12) {
         i16 row = (qualifiers & 2) ? 0 : 1;
         i16 column = (qualifiers & 1) ? 0 : 1;
-        return C9_TYPE_GRID_AT((row * 2 + column) * 13 + T(type, 0));
+        return SCALAR_TYPE_GRID_AT((row * 2 + column) * 13 + T(type, 0));
     }
     return INTERN_QUALIFIED_TYPE(type, qualifiers);
 }
@@ -1000,7 +1000,7 @@ u16 STRIP_CV_QUALIFIERS(u16 type)
     if (!(TB(type, 2) & 3))
         return type;
     if ((i16)T(type, 0) <= 12)
-        return C9_TYPE_GRID_AT(3 * 13 + T(type, 0));
+        return SCALAR_TYPE_GRID_AT(3 * 13 + T(type, 0));
     return INTERN_QUALIFIED_TYPE(type, 0);
 }
 

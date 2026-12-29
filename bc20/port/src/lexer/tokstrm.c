@@ -96,7 +96,7 @@ void STREAM_PUT_REAL(farptr token, u16 stream)
 }
 
 /* one token record; for a string literal (34h) the place of its placeholder length is kept
-   in C28_LITERAL_PATCH for STREAM_PATCH_LITERAL */
+   in LITERAL_COUNT_POSITION for STREAM_PATCH_LITERAL */
 void STREAM_ENCODE_TOKEN(farptr token, u16 stream)
 {
     if (S_FILE(stream) != T_LOC(token, 0)) {
@@ -121,7 +121,7 @@ void STREAM_ENCODE_TOKEN(farptr token, u16 stream)
         STREAM_PUT_BYTE(T_FLAGS(token), stream);
         break;
     case 0x34:
-        C28_LITERAL_PATCH = STREAM_TELL(stream);
+        LITERAL_COUNT_POSITION = STREAM_TELL(stream);
         STREAM_PUT_INT(-1, stream);
         break;
     case 0x33:
@@ -231,7 +231,7 @@ void STREAM_PATCH_LITERAL(void)
         STREAM_PUT_BYTE((u8)value, TOKEN_RECORD_STREAM);
     i16 position = STREAM_TELL(TOKEN_RECORD_STREAM);
     u16 line = S_LINE(TOKEN_RECORD_STREAM);
-    STREAM_SEEK(TOKEN_RECORD_STREAM, C28_LITERAL_PATCH);
+    STREAM_SEEK(TOKEN_RECORD_STREAM, LITERAL_COUNT_POSITION);
     STREAM_PUT_INT((i16)(-index - 1), TOKEN_RECORD_STREAM);
     STREAM_SEEK(TOKEN_RECORD_STREAM, position);
     S_LINE(TOKEN_RECORD_STREAM) = line;
@@ -243,7 +243,7 @@ i16 READ_STREAM_CHAR(void)
 {
     if (CURRENT_TOKEN_VALUE-- == 0)
         return -1;
-    return STREAM_GET_BYTE(C26_SCOPE_STACK_AT(SCOPE_STACK_DEPTH - 1));
+    return STREAM_GET_BYTE(INLINE_STREAM_STACK_AT(SCOPE_STACK_DEPTH - 1));
 }
 
 /* a new stream descriptor into *destination: with existing 0 it gets its own first block,
@@ -334,7 +334,7 @@ void BCC_PARSE_POP(u16 kind)
     }
     STREAM_PUT_END(TOKEN_RECORD_STREAM);
     ++SCOPE_STACK_DEPTH;
-    C26_SCOPE_STACK_AT(SCOPE_STACK_DEPTH - 1) = MODE_STREAM(kind);
+    INLINE_STREAM_STACK_AT(SCOPE_STACK_DEPTH - 1) = MODE_STREAM(kind);
     STREAM_SEEK(MODE_STREAM(kind), 0);
     STREAM_GET_TOKEN(MODE_STREAM(kind), CURRENT_TOKEN_RECORD_P);
     CURRENT_TOKEN = T_KIND(CURRENT_TOKEN_RECORD_P);
@@ -345,7 +345,7 @@ void BCC_PARSE_POP(u16 kind)
 u8 BCC_PARSE_BEGIN(u16 kind)
 {
     for (u16 index = 0; index < SCOPE_STACK_DEPTH; ++index)
-        if (C26_SCOPE_STACK_AT(index) == MODE_STREAM(kind))
+        if (INLINE_STREAM_STACK_AT(index) == MODE_STREAM(kind))
             return 0;
     return 1;
 }

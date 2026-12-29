@@ -35,7 +35,7 @@ extern unsigned int far pascal PREPARE_SYMBOL(unsigned int);
 extern unsigned int far pascal GET_PREPARED_SYMBOL(unsigned int);
 extern unsigned int far pascal GET_PREPARED_FLAGS(unsigned int);
 extern unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int);
-extern unsigned int far pascal C56_NAME_FLAGS(unsigned int);
+extern unsigned int far pascal GET_PREPARED_SYMBOL_FLAGS(unsigned int);
 extern long far pascal TYPE_SIZE(unsigned int);
 extern char far * far pascal MANGLE_SYMBOL_NAME(unsigned int);
 extern void far pascal EMIT_COMM_DECLARATION(unsigned int,unsigned int,unsigned int,unsigned long);
@@ -45,5 +45,5 @@ static void near pascal DUMP_ONE(unsigned int);
 void far pascal DUMP_ALL(void);
 static void near pascal DUMP_NODE(unsigned int);
 static void near pascal DUMP_FINISH(void);
-void far pascal C56_EMIT_NAME(unsigned int);
+void far pascal EMIT_SYMBOL_SPELLING(unsigned int);
 #endif

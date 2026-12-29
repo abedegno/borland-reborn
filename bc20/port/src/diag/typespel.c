@@ -17,7 +17,7 @@
    TAG_CLASS_FLAGS (4 virtual bases); member: 2 MEMB_NAME, 4 MEMB_FLAGS, 6 MEMB_VALUE, 10
    MEMB_CLASS; formal: 0 FORMAL_NEXT, 2 FORMAL_TYPE; expression: 8 EXPR_TYPE, 10 EXPR_LEFT,
    12 EXPR_RIGHT, 14 EXPR_SCOPE_CLASS.  Type kinds: 13..16 pointers, 17 array, 18
-   function, 19 struct, 20 union, 21 enum; C33_TYPE_NAMES holds the word for each kind.
+   function, 19 struct, 20 union, 21 enum; TYPE_KIND_NAMES holds the word for each kind.
    In C (CPP_MODE clear), "struct", "union", "enum" and "void" are spelled as C needs. */
 #include "port.h"
 #include "data.h"
@@ -106,8 +106,8 @@ void APPEND_PARAM_LIST(u16 type, u8 skip, farptr out)
     APPEND_CHAR(')', out);
 }
 
-/* the word C33_TYPE_NAMES holds for a type kind (a near pointer) */
-static farptr kind_name(u16 kind) { return DSPTR(C33_TYPE_NAMES_AT(kind)); }
+/* the word TYPE_KIND_NAMES holds for a type kind (a near pointer) */
+static farptr kind_name(u16 kind) { return DSPTR(TYPE_KIND_NAMES_AT(kind)); }
 
 /* appends the spelling of type: qualifiers, then by kind: enum/struct/union tag names,
    pointers ("int near *", function pointers as "int (far *)(int)", member pointers as
@@ -166,9 +166,9 @@ void APPEND_TYPE_SPELLING(u16 type, farptr out)
             } else
                 APPEND_TEXT(kind_name(T(type, 0)), out);
             /* a near pointer with mode 1..3 gets its qualifier word from
-               C33_POINTER_QUALIFIERS (far pointers) */
+               POINTER_QUALIFIER_TEXTS (far pointers) */
             if (T(type, 0) == 13 && TS(type, 13) != 0 && TS(type, 13) < 4)
-                APPEND_TEXT(D(fp_add(C33_POINTER_QUALIFIERS_P, TS(type, 13) * 4)), out);
+                APPEND_TEXT(D(fp_add(POINTER_QUALIFIER_TEXTS_P, TS(type, 13) * 4)), out);
             APPEND_CHAR((TB(type, 2) & 0x20) ? '&' : '*', out);
         }
         if (TB(type, 2) & 1)

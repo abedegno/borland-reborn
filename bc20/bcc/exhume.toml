@@ -64,7 +64,7 @@ GENERATE_STRUCT_ASSIGN_BODY = { target = "ovr148_STAOV057", entry = "GENERATE_ST
 EMIT_OPERATOR_HELPER_BODY = { target = "ovr148_STAOV060", entry = "EMIT_OPERATOR_HELPER" }
 BCC_NEAR_74A3 = { target = "ovr131_STOVR17", entry = "LOOKUP_SYMBOL" }
 FILE_APPEND_CALLBACK = "ovr109_LG0A3"
-LG0A1 = "ovr109_LG0A1"
+EMIT_OBJECT_NAME = "ovr109_LG0A1"
 
 # Scoped original-row proof; no address or symbol seeds.
 [proofs]

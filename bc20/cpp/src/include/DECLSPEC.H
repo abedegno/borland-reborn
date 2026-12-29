@@ -10,7 +10,7 @@ extern unsigned int ERROR_COUNT; extern unsigned int BCC_TREE_SPECIAL;
 extern unsigned int CURRENT_TOKEN_RECORD;
 extern unsigned char MODEL_FAR_CODE;
 extern unsigned char DEFAULT_CALL_CONVENTION; extern unsigned char OPTION_MEMORY_MODEL;
-extern unsigned int near C9_TYPE_GRID[2][2][13];
+extern unsigned int near SCALAR_TYPE_GRID[2][2][13];
 extern unsigned int far *BCC_TYPE_PTR;
 
 /* The genuine three-byte declaration record. Native CBW establishes the
@@ -73,7 +73,7 @@ extern unsigned int far pascal TYPE_OPERATOR_FAR(unsigned int,unsigned int,
     unsigned int far *,unsigned int far *);
 extern unsigned char far pascal PARSE_STATE_CHECK(void);
 extern unsigned int far pascal ALLOC_SYMBOL_ENTRY(unsigned int,unsigned int);
-extern void far pascal C0MARK(unsigned char);
+extern void far pascal KEEP_POOL_RECORDS(unsigned char);
 extern unsigned int far pascal FIND_NAME_IN_LIST(unsigned int,unsigned int);
 extern unsigned int far pascal BCC_TYPE_PRIMARY(unsigned int);
 extern unsigned int far pascal DECLARE_TAG(unsigned int);

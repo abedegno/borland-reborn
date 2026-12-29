@@ -37,30 +37,30 @@
 #define OPTION_OUTPUT_DIR D(OPTION_OUTPUT_DIR_P)
 #define OPTION_OBJECT_NAME D(OPTION_OBJECT_NAME_P)
 /* the -z options' texts */
-#undef C52_CODE_NAME_OPTION
-#define C52_CODE_NAME_OPTION D(C52_CODE_NAME_OPTION_P)
-#undef C52_CODE_GROUP_OPTION
-#define C52_CODE_GROUP_OPTION D(C52_CODE_GROUP_OPTION_P)
-#undef C52_CODE_CLASS_OPTION
-#define C52_CODE_CLASS_OPTION D(C52_CODE_CLASS_OPTION_P)
-#undef C52_DATA_NAME_OPTION
-#define C52_DATA_NAME_OPTION D(C52_DATA_NAME_OPTION_P)
-#undef C52_DATA_GROUP_OPTION
-#define C52_DATA_GROUP_OPTION D(C52_DATA_GROUP_OPTION_P)
-#undef C52_DATA_CLASS_OPTION
-#define C52_DATA_CLASS_OPTION D(C52_DATA_CLASS_OPTION_P)
-#undef C52_BSS_NAME_OPTION
-#define C52_BSS_NAME_OPTION D(C52_BSS_NAME_OPTION_P)
-#undef C52_BSS_GROUP_OPTION
-#define C52_BSS_GROUP_OPTION D(C52_BSS_GROUP_OPTION_P)
-#undef C52_BSS_CLASS_OPTION
-#define C52_BSS_CLASS_OPTION D(C52_BSS_CLASS_OPTION_P)
-#undef C52_FAR_NAME_OPTION
-#define C52_FAR_NAME_OPTION D(C52_FAR_NAME_OPTION_P)
-#undef C52_FAR_GROUP_OPTION
-#define C52_FAR_GROUP_OPTION D(C52_FAR_GROUP_OPTION_P)
-#undef C52_FAR_CLASS_OPTION
-#define C52_FAR_CLASS_OPTION D(C52_FAR_CLASS_OPTION_P)
+#undef CODE_NAME_OPTION
+#define CODE_NAME_OPTION D(CODE_NAME_OPTION_P)
+#undef CODE_GROUP_OPTION
+#define CODE_GROUP_OPTION D(CODE_GROUP_OPTION_P)
+#undef CODE_CLASS_OPTION
+#define CODE_CLASS_OPTION D(CODE_CLASS_OPTION_P)
+#undef DATA_NAME_OPTION
+#define DATA_NAME_OPTION D(DATA_NAME_OPTION_P)
+#undef DATA_GROUP_OPTION
+#define DATA_GROUP_OPTION D(DATA_GROUP_OPTION_P)
+#undef DATA_CLASS_OPTION
+#define DATA_CLASS_OPTION D(DATA_CLASS_OPTION_P)
+#undef BSS_NAME_OPTION
+#define BSS_NAME_OPTION D(BSS_NAME_OPTION_P)
+#undef BSS_GROUP_OPTION
+#define BSS_GROUP_OPTION D(BSS_GROUP_OPTION_P)
+#undef BSS_CLASS_OPTION
+#define BSS_CLASS_OPTION D(BSS_CLASS_OPTION_P)
+#undef FAR_NAME_OPTION
+#define FAR_NAME_OPTION D(FAR_NAME_OPTION_P)
+#undef FAR_GROUP_OPTION
+#define FAR_GROUP_OPTION D(FAR_GROUP_OPTION_P)
+#undef FAR_CLASS_OPTION
+#define FAR_CLASS_OPTION D(FAR_CLASS_OPTION_P)
 
 #define POOL_TEXT(offset) MK_FP(STRING_POOL_SEG, (offset))
 /* a pseudo-register table entry */
@@ -99,8 +99,8 @@ i16 BCC_TOKEN_FLAG(i8 kind)
 /* a pool string "<module><suffix>" with room for 6 more bytes than the module name */
 static u16 module_name_with(farptr suffix)
 {
-    u16 offset = POOL_ALLOC(STRING_POOL_SEG_P, STRING_LENGTH(C52_MODULE_NAME_P) + 6);
-    STRING_COPY(POOL_TEXT(offset), C52_MODULE_NAME_P);
+    u16 offset = POOL_ALLOC(STRING_POOL_SEG_P, STRING_LENGTH(MODULE_BASE_NAME_P) + 6);
+    STRING_COPY(POOL_TEXT(offset), MODULE_BASE_NAME_P);
     STRING_APPEND(POOL_TEXT(offset), suffix);
     return offset;
 }
@@ -119,15 +119,15 @@ static void z_option(farptr text, farptr name, int group)
     }
 }
 
-/* filename: the module's source name; its base name becomes C52_MODULE_NAME.  Also resets
+/* filename: the module's source name; its base name becomes MODULE_BASE_NAME.  Also resets
    the far-segment counter and the startup/exit segment names.  See the overview.
    OPTION_MEMORY_MODEL: 0 tiny, 1 small, 2 medium, 3 compact, 4 large, 5 huge */
 void INIT_SEGMENT_NAMES(farptr filename)
 {
-    FNSPLIT(filename, 0, 0, C52_MODULE_NAME_P, 0);
-    C52_FAR_SERIAL = 5;
-    SYMBOL_B1 = 0;
-    SYMBOL_A1 = 0;
+    FNSPLIT(filename, 0, 0, MODULE_BASE_NAME_P, 0);
+    FAR_SEGMENT_SERIAL = 5;
+    EXIT_SEGMENT_NAME = 0;
+    INIT_SEGMENT_NAME = 0;
     CODE_SEGMENT_NAME = BCC_INTERN_STRING(STR__TEXT_P);
     CODE_CLASS_NAME = BCC_INTERN_STRING(STR_CODE_P);
     CODE_GROUP_NAME = 0;
@@ -165,16 +165,16 @@ void INIT_SEGMENT_NAMES(farptr filename)
         REPORT_ERROR(MSG_CANNOT_USE_TINY_HUGE);
     /* the model macro, and the model's default pointer sizes: MODEL_FAR_DATA set means data
        pointers are far by default, MODEL_FAR_CODE that functions are far */
-    farptr model = fp_add(C52_MODEL_INFO_P, OPTION_MEMORY_MODEL * 6);
+    farptr model = fp_add(MODEL_INFO_P, OPTION_MEMORY_MODEL * 6);
     MACRO_DEFINE(D(model), STR_1_P, -1, 0);
     MODEL_FAR_DATA = B(fp_add(model, 4));
     MODEL_FAR_CODE = B(fp_add(model, 5));
-    if (C52_OS2_OPTION != 0) {
-        if (C52_MULTITHREAD_OPTION != 0)
+    if (OS2_OPTION != 0) {
+        if (MULTITHREAD_OPTION != 0)
             MACRO_DEFINE(STR___MULTI_THREAD___P, STR_XFB_P, -1, 0);
         else
             MACRO_DEFINE(STR___SINGLE_THREAD___P, STR_XFB_P, -1, 0);
-        if (C52_DLL_OPTION != 0)
+        if (DLL_OPTION != 0)
             MACRO_DEFINE(STR___DLL___P, STR_XFB_P, -1, 0);
         MACRO_DEFINE(STR___OS2___P, STR_1_P, -1, 0);
     } else
@@ -200,15 +200,15 @@ void INIT_SEGMENT_NAMES(farptr filename)
     else
         calling_macro = STR___CDECL___P;
     MACRO_DEFINE(calling_macro, STR_1_P, -1, 0);
-    z_option(C52_CODE_NAME_OPTION, CODE_SEGMENT_NAME_P, 0);
-    z_option(C52_CODE_GROUP_OPTION, CODE_GROUP_NAME_P, 1);
-    z_option(C52_CODE_CLASS_OPTION, CODE_CLASS_NAME_P, 0);
-    z_option(C52_BSS_NAME_OPTION, BSS_SEGMENT_NAME_P, 0);
-    z_option(C52_BSS_GROUP_OPTION, BSS_GROUP_NAME_P, 1);
-    z_option(C52_BSS_CLASS_OPTION, BSS_CLASS_NAME_P, 0);
-    z_option(C52_DATA_NAME_OPTION, DATA_SEGMENT_NAME_P, 0);
-    z_option(C52_DATA_GROUP_OPTION, DATA_GROUP_NAME_P, 1);
-    z_option(C52_DATA_CLASS_OPTION, DATA_CLASS_NAME_P, 0);
+    z_option(CODE_NAME_OPTION, CODE_SEGMENT_NAME_P, 0);
+    z_option(CODE_GROUP_OPTION, CODE_GROUP_NAME_P, 1);
+    z_option(CODE_CLASS_OPTION, CODE_CLASS_NAME_P, 0);
+    z_option(BSS_NAME_OPTION, BSS_SEGMENT_NAME_P, 0);
+    z_option(BSS_GROUP_OPTION, BSS_GROUP_NAME_P, 1);
+    z_option(BSS_CLASS_OPTION, BSS_CLASS_NAME_P, 0);
+    z_option(DATA_NAME_OPTION, DATA_SEGMENT_NAME_P, 0);
+    z_option(DATA_GROUP_OPTION, DATA_GROUP_NAME_P, 1);
+    z_option(DATA_CLASS_OPTION, DATA_CLASS_NAME_P, 0);
     /* a BSS class name means BSS data gets its own segment; DATA_BSS_GROUPS_DIFFER notes
        that data and BSS are not in one group */
     if (B(POOL_TEXT(BSS_CLASS_NAME)) != 0) {
@@ -222,11 +222,11 @@ void INIT_SEGMENT_NAMES(farptr filename)
     if (OPTION_OBJECT_NAME != 0 && (COMPILER_MODE == 0 || OPTION_COMPILE_VIA_ASM == 0))
         ASM_OUTPUT_PATH = BCC_INTERN_STRING(OPTION_OBJECT_NAME);
     else {
-        u16 path = POOL_ALLOC(STRING_POOL_SEG_P, STRING_LENGTH(OPTION_OUTPUT_DIR) + STRING_LENGTH(C52_MODULE_NAME_P) + 6);
+        u16 path = POOL_ALLOC(STRING_POOL_SEG_P, STRING_LENGTH(OPTION_OUTPUT_DIR) + STRING_LENGTH(MODULE_BASE_NAME_P) + 6);
         ASM_OUTPUT_PATH = path;
         STRING_COPY(POOL_TEXT(ASM_OUTPUT_PATH), OPTION_OUTPUT_DIR);
         ADD_TRAILING_BACKSLASH(POOL_TEXT(ASM_OUTPUT_PATH));
-        STRING_APPEND(POOL_TEXT(ASM_OUTPUT_PATH), C52_MODULE_NAME_P);
+        STRING_APPEND(POOL_TEXT(ASM_OUTPUT_PATH), MODULE_BASE_NAME_P);
     }
     RTL_STRUPR(POOL_TEXT(CODE_SEGMENT_NAME));
     RTL_STRUPR(POOL_TEXT(CODE_CLASS_NAME));
@@ -248,33 +248,33 @@ u16 BCC_INTERN_STRING(farptr text)
 }
 
 /* defines a new paragraph-aligned far data segment (alignment 16) and returns its id.
-   Name: the -zF text if given, else "<module><n>_FAR" with n = C52_FAR_SERIAL counting up;
+   Name: the -zF text if given, else "<module><n>_FAR" with n = FAR_SEGMENT_SERIAL counting up;
    class FAR_DATA unless overridden; group only if one was given.  The number's text is
    built at bp-0Ah in BCC's frame */
 u16 DEFINE_FAR_SEGMENT(void)
 {
     u16 segment_class = BCC_INTERN_STRING(STR_FAR_DATA_P);
-    if (SB(C52_FAR_CLASS_OPTION) != '*') {
-        segment_class = BCC_INTERN_STRING(C52_FAR_CLASS_OPTION);
+    if (SB(FAR_CLASS_OPTION) != '*') {
+        segment_class = BCC_INTERN_STRING(FAR_CLASS_OPTION);
         RTL_STRUPR(POOL_TEXT(segment_class));
     }
     u16 segment;
-    if (SB(C52_FAR_NAME_OPTION) == '*') {
+    if (SB(FAR_NAME_OPTION) == '*') {
         u16 mark = scratch_mark();
         farptr number = scratch_alloc(0x0A);
-        RTL_ITOA10((i16)C52_FAR_SERIAL, number);
-        ++C52_FAR_SERIAL;
-        segment = POOL_ALLOC(STRING_POOL_SEG_P, STRING_LENGTH(C52_MODULE_NAME_P) + STRING_LENGTH(number) + 5);
-        STRING_COPY(POOL_TEXT(segment), C52_MODULE_NAME_P);
+        RTL_ITOA10((i16)FAR_SEGMENT_SERIAL, number);
+        ++FAR_SEGMENT_SERIAL;
+        segment = POOL_ALLOC(STRING_POOL_SEG_P, STRING_LENGTH(MODULE_BASE_NAME_P) + STRING_LENGTH(number) + 5);
+        STRING_COPY(POOL_TEXT(segment), MODULE_BASE_NAME_P);
         STRING_APPEND(POOL_TEXT(segment), number);
         STRING_APPEND(POOL_TEXT(segment), STR__FAR_P);
         scratch_release(mark);
     } else
-        segment = BCC_INTERN_STRING(C52_FAR_NAME_OPTION);
+        segment = BCC_INTERN_STRING(FAR_NAME_OPTION);
     RTL_STRUPR(POOL_TEXT(segment));
     u16 group = 0;
-    if (SB(C52_FAR_GROUP_OPTION) != '*') {
-        group = BCC_INTERN_STRING(C52_FAR_GROUP_OPTION);
+    if (SB(FAR_GROUP_OPTION) != '*') {
+        group = BCC_INTERN_STRING(FAR_GROUP_OPTION);
         RTL_STRUPR(POOL_TEXT(group));
     }
     return DEFINE_SEGMENT(16, segment, group, segment_class);
@@ -312,19 +312,19 @@ void EMIT_STARTUP_EXIT_RECORD(u16 node, u8 priority, u16 name, u16 segment_class
    and INITDATA on first use */
 void ADD_STARTUP_ENTRY(u16 function, u16 priority)
 {
-    if (SYMBOL_A1 == 0) {
-        SYMBOL_A1 = BCC_INTERN_STRING(NAME_A1_P);
-        SYMBOL_A2 = BCC_INTERN_STRING(NAME_A2_P);
+    if (INIT_SEGMENT_NAME == 0) {
+        INIT_SEGMENT_NAME = BCC_INTERN_STRING(INIT_SEGMENT_TEXT_P);
+        INIT_CLASS_NAME = BCC_INTERN_STRING(INIT_CLASS_TEXT_P);
     }
-    EMIT_STARTUP_EXIT_RECORD(function, (u8)priority, SYMBOL_A1, SYMBOL_A2);
+    EMIT_STARTUP_EXIT_RECORD(function, (u8)priority, INIT_SEGMENT_NAME, INIT_CLASS_NAME);
 }
 
 /* #pragma exit: as ADD_STARTUP_ENTRY with _EXIT_ and EXITDATA */
 void ADD_EXIT_ENTRY(u16 function, u16 priority)
 {
-    if (SYMBOL_B1 == 0) {
-        SYMBOL_B1 = BCC_INTERN_STRING(NAME_B1_P);
-        SYMBOL_B2 = BCC_INTERN_STRING(NAME_B2_P);
+    if (EXIT_SEGMENT_NAME == 0) {
+        EXIT_SEGMENT_NAME = BCC_INTERN_STRING(EXIT_SEGMENT_TEXT_P);
+        EXIT_CLASS_NAME = BCC_INTERN_STRING(EXIT_CLASS_TEXT_P);
     }
-    EMIT_STARTUP_EXIT_RECORD(function, (u8)priority, SYMBOL_B1, SYMBOL_B2);
+    EMIT_STARTUP_EXIT_RECORD(function, (u8)priority, EXIT_SEGMENT_NAME, EXIT_CLASS_NAME);
 }

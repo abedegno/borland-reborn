@@ -13,7 +13,7 @@ extern struct SourceLocation NO_SOURCE_LOCATION;
 
 extern unsigned int far pascal BUILD_INIT_CALL(unsigned int,unsigned int,unsigned int,
     unsigned char,unsigned char);
-extern void far pascal C11_EXPECT(unsigned int);
+extern void far pascal ACCEPT_LIST_SEPARATOR(unsigned int);
 extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_EXPRESSION_BLOCK(unsigned int,struct SourceLocation);
 extern unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct SourceLocation);

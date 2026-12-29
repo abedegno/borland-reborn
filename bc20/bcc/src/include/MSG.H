@@ -1,7 +1,7 @@
 /* MSG.H: diagnostic message numbers.  Every error, warning and fatal error is
    reported by its index in the message table (src/MESSAGES.C); each name is made from
    the message's own text, which follows on its line.  Only the messages the sources
-   pass as literals are named.  Generated during the readability pass. */
+   pass as literals are named. */
 #ifndef MSG_H
 #define MSG_H
 #define MSG_IRREDUCIBLE_EXPRESSION 1        /* Irreducible expression tree */

@@ -19,6 +19,8 @@ import re
 import sys
 from pathlib import Path
 
+import bccsrc   # noqa: E402
+
 PORT = Path(__file__).resolve().parents[1]
 BCC20 = PORT.parent / "bcc"
 sys.path.insert(0, str(BCC20 / "tools"))
@@ -62,7 +64,7 @@ def call_graph():
                 where[name] = path
     texts = {}
     for path in sorted((BCC20 / "src").rglob("*.C")):
-        text = path.read_text(encoding="latin1")
+        text = bccsrc.read(path)
         texts[path] = text
         for m in genadapters.HEAD.finditer(re.sub(r"/\*.*?\*/", " ", text, flags=re.S)):
             if m.group(2) not in genadapters.KEYWORDS:

@@ -8,12 +8,11 @@
 ; The low byte of the header segment is XORed with HOST_MODE (DS:001A).  When the header's
 ; word at 10h is 0 the routine calls OVR_SEGMENT_TO_STUB and, on success,
 ; LOCK_HEAP_NODE, then POOL_INIT with the header's size words (08h + 0Ah) and
-; HEAP_MODE_SET_BIT5, then (only if 4DD4 succeeded) UNLOCK_HEAP_NODE, and
+; HEAP_MODE_SET_BIT5, then (only if OVR_SEGMENT_TO_STUB succeeded) UNLOCK_HEAP_NODE, and
 ; OVR_LOAD_OVERLAY_FAR; when the word is
-; 1000h or below the same 4DD4 / 28F4 / HEAP_MODE_SET_BIT13 / 2929 sequence runs.
-; The calls into CODE_2 are far.  CODE_3:0003 is the padding byte between
-; segments (OVRMGR's ret 4 at 0..2 belongs to segment 0094); the last 14
-; bytes lay at the start of the old CODE_4 block.
+; 1000h or below the same sequence runs with HEAP_MODE_SET_BIT13:
+; OVR_SEGMENT_TO_STUB, LOCK_HEAP_NODE, HEAP_MODE_SET_BIT13, UNLOCK_HEAP_NODE.
+; The calls into CODE_2 are far.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

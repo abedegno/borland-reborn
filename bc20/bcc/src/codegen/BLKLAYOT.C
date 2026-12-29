@@ -32,6 +32,7 @@
    NEW_ASM_STATEMENT_BLOCK, FLOWBLK.C). */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -621,7 +622,7 @@ void far pascal EMIT_ASM_STATEMENT(register unsigned int text)
                 ++text;
             }
             id=(unsigned int)data.value;
-            if (VAR_B(id,VAR_SYMBOL_KIND)==3 || VAR_B(id,VAR_SYMBOL_KIND)==4) {
+            if (VAR_B(id,VAR_SYMBOL_KIND)==SC_STATIC || VAR_B(id,VAR_SYMBOL_KIND)==SC_BLOCK_STATIC) {
                 NAME_HOOK(VAR_W(id,VAR_SYMBOL));
             } else {
                 if (VAR_B(id,VAR_FLAGS)&2) {

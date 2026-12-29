@@ -11,7 +11,7 @@
    for macro names, and code that invents names (GENERATE_TEMP_NAME in
    expr/EXPRPOOL.C, the C symbol table in types/CSYMTAB.C, the inline assembler).
    Data: NAME_HASH_TABLE (1024 chain heads), the two parallel 6-byte record pools
-   NAME_POOL_SEG and HASH_CHAIN_LINK_SEG described below, and the text banks C31_BANKS
+   NAME_POOL_SEG and HASH_CHAIN_LINK_SEG described below, and the text banks TEXT_BANKS
    with CURRENT_BANK_INDEX, which this file advances when a bank is nearly full (64K
    segments, so text never crosses a segment). Names are never removed.
    The search and the copy are partly inline assembler, as in the original. */
@@ -29,7 +29,7 @@
    lexer). */
 
 struct PoolBank { unsigned int segment,capacity,used,extra; };
-extern struct PoolBank near C31_BANKS[];
+extern struct PoolBank near TEXT_BANKS[];
 extern unsigned int NAME_POOL_SEG,HASH_CHAIN_LINK_SEG;
 extern unsigned int NAME_HASH_TABLE[];
 extern void far pascal POOL_INIT(unsigned int far *pool,int units);
@@ -54,7 +54,7 @@ static struct NamePlace near pascal COPY_NAME_TO_BANK(char far *text,unsigned in
     struct NamePlace place;
     struct PoolBank near *bank;
 
-    bank=&C31_BANKS[CURRENT_BANK_INDEX];
+    bank=&TEXT_BANKS[CURRENT_BANK_INDEX];
     if(bank->used+length>=0xFF00) {
         CURRENT_BANK_INDEX++;
         bank++;
@@ -125,7 +125,7 @@ static unsigned long near pascal COPY_NAME_TO_BANK(char far *text,unsigned int l
 {
     struct PoolBank near *bank;
 
-    bank=&C31_BANKS[CURRENT_BANK_INDEX];
+    bank=&TEXT_BANKS[CURRENT_BANK_INDEX];
     if(bank->used+length>=0xFF00) {
         CURRENT_BANK_INDEX++;
         bank++;

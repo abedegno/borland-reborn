@@ -6,7 +6,7 @@
    through the overlay manager's FREE_EMS_HANDLE. */
 extern void far pascal FREE_EMS_HANDLE(void);
 /* Frees the EMS bank's pages through the overlay manager. */
-static void near pascal RELEASE_EMS_BANK(void)
+void near pascal RELEASE_EMS_BANK(void)
 {
     FREE_EMS_HANDLE();
 }

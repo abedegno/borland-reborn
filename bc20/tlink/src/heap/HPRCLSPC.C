@@ -5,7 +5,7 @@
 /* Overview: the heap's last step before an allocation fails: reclaim
    blocks (move them to another bank or discard them, RH_RECLAIM_NODE) until
    RH_AVAILABLE_SPACE reaches the amount needed.  HEAP_ALLOC_NODE, the fixed
-   allocators, RESIZE_NODE, SHRINK_HEAP_TO and C31_SET_MEMORY_LIMIT call it on
+   allocators, RESIZE_NODE, SHRINK_HEAP_TO and SET_MEMORY_LIMIT call it on
    bank 0.  Nodes that are free, fixed or locked (flags 4, 8, 10h, 8000h) are
    never taken, and in the first two walks neither are recently used nodes
    (ring entries newer than the tag cursor; see HPRING.C).  Reclaiming a node

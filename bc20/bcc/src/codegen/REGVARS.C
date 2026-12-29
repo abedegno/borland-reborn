@@ -24,6 +24,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "POOL.H"
 
 
@@ -193,7 +194,7 @@ static unsigned int near pascal REGISTER_VARIABLE_SCORE(register unsigned int sy
     if (REG_MASK_BX_SI_DI&(1<<*flag)) total+=VAR_W(symbol,VAR_INDEX_WEIGHT);
     if (REG_MASK_ES&(1<<*flag)) total+=VAR_W(symbol,VAR_ES_CLASS_WEIGHT);
     if (REG_MASK_CX&(1<<*flag)) total+=VAR_W(symbol,VAR_SHIFT_COUNT_USES);
-    if (VAR_B(symbol,VAR_SYMBOL_KIND)==6) {
+    if (VAR_B(symbol,VAR_SYMBOL_KIND)==SC_PARAM) {
         if (VAR_B(symbol,VAR_PREFERRED_REG)) adjustment=0;
         else adjustment=2;
     } else adjustment=1;
@@ -238,7 +239,7 @@ unsigned int far pascal FIND_OR_ADD_VARIABLE(register unsigned int name, unsigne
         category = GET_SYMBOL_KIND_HOOK(name);
         VAR_B(variable, VAR_SYMBOL_KIND) = _AL;
         VAR_W(variable, VAR_SCOPE_BLOCK) = CURRENT_SCOPE_BLOCK;
-        if (category == 6 && CODEGEN_CALL_CONV == 4)
+        if (category == 6 && CODEGEN_CALL_CONV == CC_INTERRUPT)
             VAR_B(variable, VAR_FLAGS) = 4;
         else if (flags & 8)
             VAR_B(variable, VAR_FLAGS) = 8;
@@ -258,7 +259,7 @@ unsigned int far pascal FIND_OR_ADD_VARIABLE(register unsigned int name, unsigne
     } else {
         VAR_W(variable, VAR_SCOPE_BLOCK) = FUNCTION_OUTER_SCOPE_BLOCK;
         VAR_B(variable, VAR_TYPE_KIND) = kind;
-        VAR_B(variable, VAR_SYMBOL_KIND) = 5;
+        VAR_B(variable, VAR_SYMBOL_KIND) = SC_AUTO;
     }
     return variable;
 }

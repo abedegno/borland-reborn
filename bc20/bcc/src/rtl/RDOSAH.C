@@ -11,7 +11,7 @@
 /* Segment 0A44:000F..001A (CODE_17), Borland run-time library: a far pascal
    DOS call with only AH set from the
    first of three word parameters; the other two are not used.  It falls off
-   its end with AX as int 21h left it (documented fall-off-end); CONFIG
+   its end with AX as int 21h left it; CONFIG
    calls DOS_CALL_AH(30h,0,0) for the DOS version.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */

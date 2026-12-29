@@ -91,7 +91,7 @@ void far pascal INIT_REFERENCE(unsigned int symbol,unsigned int type)
     NO_ERRORS_YET=0;
     expression=SIMPLIFY_EXPRESSION(ANALYZE_EXPRESSION(COPY_EXPR_TREE(tree),type,0),0);
     initial_type=E(expression,8);
-    if(!C7_TYPE_COMPAT(type,initial_type,0)) {
+    if(!IS_ASSIGNABLE_TYPE(type,initial_type,0)) {
         if(IS_BIT_FIELD_NODE(expression)==0 && IS_LVALUE(expression) &&
            TYPES_COMPATIBLE(T(type,7),initial_type,1))
             goto finish_tree;
@@ -103,7 +103,7 @@ void far pascal INIT_REFERENCE(unsigned int symbol,unsigned int type)
         if((EXPR_FLAGS[T(T(type,7),0)]&0x40) &&
            (LINK(T(T(type,7),5),24)&0x80))
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)CLASS_NAME_OF_TYPE(T(type,7)),0L);
-        expression=MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(object),expression);
+        expression=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(object),expression);
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,0),0);
         NO_ERRORS_YET=saved_parse && !ERROR_COUNT;
         saved_scope=SELECT_SYMBOL_STREAM(object);
@@ -111,14 +111,14 @@ void far pascal INIT_REFERENCE(unsigned int symbol,unsigned int type)
             EMIT_CONST_INIT_VALUE(E(expression,12));
         else {
             EMIT_ZERO_BYTES((unsigned int)TYPE_SIZE(E(expression,8)));
-            tree=MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(object),tree);
+            tree=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(object),tree);
             QUEUE_INIT_EXPR(tree);
             FREE_EXPR_TREE(expression);
         }
         SET_STREAM(saved_scope);
         tree=MAKE_SYMBOL_NODE(object);
 finish_tree:
-        tree=MAKE_UNARY_NODE(0x1D,tree);
+        tree=MAKE_UNARY_NODE(TOK_XOR,tree);
         NO_ERRORS_YET=0;
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(COPY_EXPR_TREE(tree),0),0);
     }
@@ -128,7 +128,7 @@ finish_tree:
        TL(T(type,7),9)!=0L && TL(T(type,7),9)!=TL(initial_type,9))
         REPORT_DIAGNOSTIC(MSG_CANNOT_INITIALIZE,(char far *)FORMAT_TYPE(type),FORMAT_TYPE(initial_type));
     if(!IS_CONSTANT_INITIALIZER(expression)) {
-        tree=MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(symbol),tree);
+        tree=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(symbol),tree);
         EMIT_ZERO_BYTES((unsigned int)TYPE_SIZE(type));
         QUEUE_INIT_EXPR(tree);
         FREE_EXPR_TREE(expression);
@@ -151,7 +151,7 @@ unsigned int far pascal PARSE_OBJECT_INIT(unsigned int symbol,register unsigned 
     location.column=CURRENT_TOKEN_RECORD.location.column;
     if(CURRENT_TOKEN==TOK_ASSIGN) {
         ADVANCE_TOKEN();
-        expression=MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(symbol),PARSE_ASSIGNMENT_EXPR(8));
+        expression=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(symbol),PARSE_ASSIGNMENT_EXPR(8));
         LOCATION(expression)=location;
         return expression;
     }
@@ -235,7 +235,7 @@ void far pascal PARSE_CONST_INITIALIZER(register unsigned int symbol,unsigned in
         DEFINE_SCALAR_INITIALIZER(symbol,type,expression);
     else {
         expression=NULL_CONSTANT_TO_POINTER(type,expression);
-        if(C7_TYPE_COMPAT(type,E(expression,8),NOT_ANSI_FLAG))
+        if(IS_ASSIGNABLE_TYPE(type,E(expression,8),NOT_ANSI_FLAG))
             expression=SIMPLIFY_EXPRESSION(CONVERT_EXPR_TO_TYPE(type,expression,0),0);
         else
             expression=REPORT_EXPR_ERROR(MSG_CANNOT_INITIALIZE,(char far *)FORMAT_TYPE(E(expression,8)),FORMAT_TYPE(type),expression);
@@ -285,11 +285,11 @@ void far pascal CONSTRUCT_ARRAY_ELEMENTS(long count,register unsigned int symbol
     owner_type=(LINK(T(type,5),24)&4)?VECTOR_VNEW_SYMBOL:VECTOR_NEW_SYMBOL;
     expression=MAKE_CALL_NODE(
         MAKE_SYMBOL_NODE(owner_type),
-        MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(0x1D,target)),
+        MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(TOK_XOR,target)),
         MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(type)),
         MAKE_INT_CONSTANT(INT_TYPE,count),
         MAKE_INT_CONSTANT(INT_TYPE,(long)(int)DESTRUCTOR_CALL_FLAGS(type,constructor)),
-        MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(constructor)));
+        MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(constructor)));
     QUEUE_INIT_EXPR(expression);
     if((SB(symbol,7)>>3)!=5)
         PAD_TO_POSITION(*cursor+count*TYPE_SIZE(type),cursor);

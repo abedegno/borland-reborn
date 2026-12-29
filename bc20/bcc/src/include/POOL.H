@@ -7,8 +7,7 @@
    segment, STMT statement records, NAME the name pool; Pnnnn pools are named by their segment
    variable's DS offset until their role is known.  FAR_x(s, r, o) is the field at
    offset o of record r in segment s, AT_x(s, o) the item at s:o, and ES_x(r, o)
-   the field of record r in the segment held in ES.
-   Generated during the readability pass. */
+   the field of record r in the segment held in ES. */
 #ifndef POOL_H
 #define POOL_H
 #include <dos.h>

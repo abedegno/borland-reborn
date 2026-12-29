@@ -30,6 +30,7 @@
    operators, need parentheses" warnings test it. */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -131,9 +132,9 @@ extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
 #define STK(i) (*(unsigned int far *)MK_FP(OPERATOR_STACK_POOL,OPERATOR_STACK_OFFSET+(i)*2))
 #define TOP() (OPERATOR_STACK_DEPTH<=0 ? 0x82 : STK(OPERATOR_STACK_DEPTH-1))
 #define FLOATOP(n) ((EXPR_W(n,EXPR_OP)==EOP_SHL || EXPR_W(n,EXPR_OP)==EOP_SHR) && !(EXPR_B(n,EXPR_NODE_FLAGS)&8))
-#define MIXED(n) (op!=0x32 && C18_OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]!=op && \
-    BINARY_PRECEDENCE_BY_TOKEN[C18_OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]>=BINARY_PRECEDENCE_BY_TOKEN[0x1E] && \
-    BINARY_PRECEDENCE_BY_TOKEN[C18_OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]<=BINARY_PRECEDENCE_BY_TOKEN[0x1C])
+#define MIXED(n) (op!=0x32 && OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]!=op && \
+    BINARY_PRECEDENCE_BY_TOKEN[OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]>=BINARY_PRECEDENCE_BY_TOKEN[0x1E] && \
+    BINARY_PRECEDENCE_BY_TOKEN[OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]<=BINARY_PRECEDENCE_BY_TOKEN[0x1C])
 
 /* Pops the top operator, pops its operands and pushes the node built from
    them.  Special cases: ')' (2) pops its '(' and marks the node
@@ -173,7 +174,7 @@ static void near pascal REDUCE_OPERATOR(void)
             REPORT_CURRENT_TOKEN(MSG_EXPRESSION_SYNTAX);
             IN_ERROR_RECOVERY=1;
         } else {
-            node=MAKE_BINARY_NODE(3,0,0);
+            node=MAKE_BINARY_NODE(TOK_LBRACKET,0,0);
             if(next==0x60) {
                 EXPR_W(node,EXPR_OP)=EOP_DELETE;
                 EXPR_W(node,EXPR_LEFT)=POP_OPERAND();
@@ -191,7 +192,7 @@ static void near pascal REDUCE_OPERATOR(void)
             node=POP_OPERAND();
             EXPR_W(node,EXPR_RIGHT)=right;
         } else {
-            node=MAKE_BINARY_NODE(0x69,MAKE_INT_CONSTANT(INT_TYPE,1L),node);
+            node=MAKE_BINARY_NODE(TOK_DELETE,MAKE_INT_CONSTANT(INT_TYPE,1L),node);
         }
         if(op==0x63) EXPR_B(node,EXPR_NODE_FLAGS)&=0xDF;
         break;
@@ -221,24 +222,24 @@ static void near pascal REDUCE_OPERATOR(void)
         node=MAKE_UNARY_NODE(op,POP_OPERAND());
         break;
     case 0x59:
-        node=MAKE_UNARY_NODE(0x2D,POP_OPERAND());
+        node=MAKE_UNARY_NODE(TOK_INC,POP_OPERAND());
         EXPR_B(node,EXPR_NODE_FLAGS)|=2;
         break;
     case 0x5A:
-        node=MAKE_UNARY_NODE(0x2E,POP_OPERAND());
+        node=MAKE_UNARY_NODE(TOK_DEC,POP_OPERAND());
         EXPR_B(node,EXPR_NODE_FLAGS)|=2;
         break;
     case 0x5B:
-        node=MAKE_UNARY_NODE(0x16,POP_OPERAND());
+        node=MAKE_UNARY_NODE(TOK_PLUS,POP_OPERAND());
         break;
     case 0x5C:
-        node=MAKE_UNARY_NODE(0x1B,POP_OPERAND());
+        node=MAKE_UNARY_NODE(TOK_AMPERSAND,POP_OPERAND());
         break;
     case 0x5D:
-        node=MAKE_UNARY_NODE(0x18,POP_OPERAND());
+        node=MAKE_UNARY_NODE(TOK_STAR,POP_OPERAND());
         break;
     case 0x5E:
-        node=MAKE_UNARY_NODE(0x17,POP_OPERAND());
+        node=MAKE_UNARY_NODE(TOK_MINUS,POP_OPERAND());
         break;
     case 0x5F:
         op=1;
@@ -364,7 +365,7 @@ static unsigned int near pascal PARSE_MODULE_NAME(void)
     ADVANCE_TOKEN();
     module=(unsigned int)CURRENT_TOKEN_VALUE;
     ADVANCE_TOKEN();
-    if(CURRENT_TOKEN!=0x2F) _REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
+    if(CURRENT_TOKEN!=TOK_DOT) _REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
     ADVANCE_TOKEN();
     if(CURRENT_TOKEN!=TOK_IDENT) _REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
     name=(unsigned int)CURRENT_TOKEN_VALUE;
@@ -426,7 +427,7 @@ unsigned int far pascal BUILD_IDENTIFIER_NODE(unsigned int type,struct TokenReco
         REPORT_TOKEN_DIAGNOSTIC(token,MSG_UNDEFINED_SYMBOL);
         return REPORT_EXPR_ERROR_PLAIN(0,0);
     }
-    if((SYM_B(type,SYM_STORAGE_CLASS)>>3)==8 || (SYM_B(type,SYM_STORAGE_CLASS)>>3)==11) {
+    if((SYM_B(type,SYM_STORAGE_CLASS)>>3)==SC_TYPEDEF || (SYM_B(type,SYM_STORAGE_CLASS)>>3)==SC_TAG) {
         if(!SYM_W(type,SYM_NAME)) return REPORT_EXPR_ERROR_PLAIN(MSG_IMPROPER_USE_TYPEDEF,0);
         return REPORT_EXPR_ERROR(MSG_IMPROPER_USE_TYPEDEF_262,NAME_TEXT_COPY(SYM_W(type,SYM_NAME)),0L,0);
     }
@@ -506,17 +507,17 @@ static unsigned int near pascal PARSE_LITERAL(void)
     register unsigned int node;
 
     switch(CURRENT_TOKEN) {
-    case 0x65:
+    case TOK_CHAR_CONST:
         node=MAKE_INT_CONSTANT(CPP_MODE ? CHAR_TYPE : INT_TYPE,CURRENT_TOKEN_VALUE);
         break;
-    case 0x32:
+    case TOK_INT_CONST:
         node=MAKE_INT_CONSTANT(BCC_TYPE_PTR[CURRENT_TOKEN_FLAGS],CURRENT_TOKEN_VALUE);
         break;
-    case 0x33:
+    case TOK_FLOAT_CONST:
         /* DS:638B is the token value area (the 10-byte value union of the current token) */
         node=MAKE_REAL_CONSTANT(BCC_TYPE_PTR[CURRENT_TOKEN_FLAGS],(RealBytes far *)&CURRENT_TOKEN_VALUE);
         break;
-    case 0x34:
+    case TOK_STRING:
         if(!COMPILING) {
             ADVANCE_TOKEN();
             return REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_SYNTAX,0);
@@ -574,7 +575,7 @@ static unsigned char near pascal IS_CONSTRUCTOR_CALL_AHEAD(void)
 {
     if(CPP_MODE && CURRENT_TOKEN==TOK_IDENT) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==1) return TYPE_LOOKUP_FAR((unsigned int)CURRENT_TOKEN_VALUE)!=0;
+        if(TOKEN_TYPE==TOK_LPAREN) return TYPE_LOOKUP_FAR((unsigned int)CURRENT_TOKEN_VALUE)!=0;
     }
     return 0;
 }
@@ -590,7 +591,7 @@ extern unsigned char far pascal IS_PAREN_TYPE_NAME(unsigned int);
 static unsigned char far pascal IS_CAST_AHEAD(void)
 {
     PEEK_TOKEN();
-    if(!TOKEN_IS_TYPE_START((void far *)&TOKEN_TYPE) || TOKEN_TYPE==0x2B) return 0;
+    if(!TOKEN_IS_TYPE_START((void far *)&TOKEN_TYPE) || TOKEN_TYPE==TOK_TILDE) return 0;
     return CPP_MODE ? IS_PAREN_TYPE_NAME(3) : 1;
 }
 
@@ -679,7 +680,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
     register int tok;
     register unsigned int node;
 
-    if(!(TYPE_FLAGS[CURRENT_TOKEN]&EXPR_START_FLAG_MASK) && (COMPILING || CURRENT_TOKEN!=0x2F)) {
+    if(!(TYPE_FLAGS[CURRENT_TOKEN]&EXPR_START_FLAG_MASK) && (COMPILING || CURRENT_TOKEN!=TOK_DOT)) {
         result=REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_EXPECTED,0);
         IN_ERROR_RECOVERY=1;
     } else {
@@ -708,7 +709,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
             case 0x40:
             case 0x41:
             case 0x45:
-                if(CPP_MODE && (PEEK_TOKEN(),TOKEN_TYPE)==1) {
+                if(CPP_MODE && (PEEK_TOKEN(),TOKEN_TYPE)==TOK_LPAREN) {
                     node=PARSE_TYPE_CONSTRUCTOR_CALL();
                     kind=0;
                     expect=0;
@@ -732,7 +733,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
             /* '::' starts ::delete, ::new or a qualified name. */
             case 0x67:
                 PEEK_TOKEN();
-                if(TOKEN_TYPE==0x69) {
+                if(TOKEN_TYPE==TOK_DELETE) {
                     ADVANCE_TOKEN();
                     tok=0x63;
                     prec=0x0A;
@@ -740,7 +741,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                     break;
                 }
                 PEEK_TOKEN();
-                if(TOKEN_TYPE==0x6C) {
+                if(TOKEN_TYPE==TOK_NEW) {
                     node=PARSE_NEW_EXPRESSION();
                     kind=0;
                     prec=2;
@@ -784,7 +785,6 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                 prec=2;
                 break;
             case 0x2F:
-            case 0x30:
 #ifdef IDE
                 if(!COMPILING && expect && (PEEK_TOKEN(),TOKEN_TYPE)==TOK_IDENT) {
                     node=PARSE_MODULE_NAME();
@@ -794,6 +794,7 @@ static unsigned int near pascal PARSE_EXPRESSION_PREC(unsigned char flag,unsigne
                     break;
                 }
 #endif
+            case 0x30:
                 kind=1;
                 expect=0;
                 prec=BINARY_PRECEDENCE_BY_TOKEN[tok];

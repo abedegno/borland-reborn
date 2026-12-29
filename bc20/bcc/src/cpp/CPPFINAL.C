@@ -21,7 +21,7 @@
    the class and for each base subobject that needs its own pointer, in the order
    BUILD_VPTR_INITS in CPPCTOR.C assumes. For each part COLLECT_INHERITED_VIRTUALS collects the
    virtual functions by slot (sorted 6-byte records key/symbol/offset in
-   C13_ORDER_BANK, made by FIND_VTABLE_SLOT), APPLY_OVERRIDERS and OVERRIDE_ALONG_PATHS find the final overrider
+   VTABLE_SLOT_POOL, made by FIND_VTABLE_SLOT), APPLY_OVERRIDERS and OVERRIDE_ALONG_PATHS find the final overrider
    of each slot along the derivation path, and EMIT_VTABLE_SLOTS writes the entries: the
    function's address, NEAR/FAR_PURE_ERROR_SYMBOL for a pure virtual function
    (SYM_FUNC_FLAGS 0x20), or a this-adjusting thunk (NEW_THUNK_SYMBOL, emitted by EMIT_THUNKS)
@@ -47,6 +47,7 @@
    PENDING_INIT_LIST record (next, symbol, packed tree). */
 #include <dos.h>
 #include "CPPFINAL.H"
+#include "TOKEN.H"
 #include "POOL.H"
 
 #define TW(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
@@ -63,9 +64,9 @@
 #define DW(n,o) AT_W(CONS_CELL_POOL_SEG,(unsigned int)(n)+(o))
 #define FW(n,o) AT_W(INIT_RECORD_POOL_SEG,(unsigned int)(n)+(o))
 #define XW(n,o) AT_W(EXPR_POOL_SEG,(unsigned int)(n)+(o))
-#define SLOT(base,i) (*(struct VtableSlot far *)MK_FP(C13_ORDER_BANK.segment,\
+#define SLOT(base,i) (*(struct VtableSlot far *)MK_FP(VTABLE_SLOT_POOL.segment,\
     (unsigned int)(base)+(int)(i)*(int)sizeof(struct VtableSlot)))
-#define BW(n,o) AT_W(C13_BIND_BANK.segment,(unsigned int)(n)+(o))
+#define BW(n,o) AT_W(THUNK_POOL.segment,(unsigned int)(n)+(o))
 
 /* BEGIN_STARTUP_FUNCTION: declares a static function void name(void) (one of the start-up and exit
    functions), marks it defined and used, opens its body with no source position and
@@ -159,8 +160,8 @@ static void near pascal COMPILE_SPECIAL_MEMBER(register unsigned int symbol)
         APPEND_ANALYZED_EXPRESSION(expression);
     else {
         expression=member ? JOIN_COMMA_EXPR(expression,BUILD_THIS_NODE(CTOR_THIS_SYMBOL))
-            : MAKE_UNARY_NODE(0x18,expression);
-        expression=MAKE_BINARY_NODE(0x5F,0,expression);
+            : MAKE_UNARY_NODE(TOK_STAR,expression);
+        expression=MAKE_BINARY_NODE(TOK_RETURN,0,expression);
         XW(expression,8)=result_type;
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,VOID_TYPE),0);
         APPEND_RETURN_JUMP_BLOCK(expression,NO_SOURCE_LOCATION);
@@ -229,7 +230,7 @@ void far pascal FLUSH_PENDING_INITIALIZERS(unsigned char partial)
 
 /* NEW_THUNK_SYMBOL: makes the thunk symbol for a virtual table entry that must adjust this by
    offset before jumping to function symbol: a temporary symbol (far when the function
-   is far), recorded with offset and function in a 6-byte entry of C13_BIND_BANK for
+   is far), recorded with offset and function in a 6-byte entry of THUNK_POOL for
    EMIT_THUNKS. The function is queued (QUEUE_DEFERRED_SYMBOL) since its address is
    now needed. */
 static unsigned int near pascal NEW_THUNK_SYMBOL(unsigned int offset,unsigned int symbol)
@@ -245,7 +246,7 @@ static unsigned int near pascal NEW_THUNK_SYMBOL(unsigned int offset,unsigned in
         CLEAR_PREPARED_FLAGS(prepared,4);
         SET_PREPARED_FLAGS(prepared,0x10);
     }
-    entry=POOL_ALLOC(&C13_BIND_BANK.segment,6);
+    entry=POOL_ALLOC(&THUNK_POOL.segment,6);
     BW(entry,0)=offset;
     BW(entry,2)=symbol;
     QUEUE_DEFERRED_SYMBOL(symbol);
@@ -253,7 +254,7 @@ static unsigned int near pascal NEW_THUNK_SYMBOL(unsigned int offset,unsigned in
     return binding;
 }
 
-/* EMIT_VTABLE_SLOTS: writes the count+1 entries of the slot table (C13_ORDER_BANK from offset
+/* EMIT_VTABLE_SLOTS: writes the count+1 entries of the slot table (VTABLE_SLOT_POOL from offset
    0) as constant data into the current stream; *size gets the bytes written. */
 static void near pascal EMIT_VTABLE_SLOTS(int count,unsigned int far *size)
 {
@@ -302,7 +303,7 @@ static unsigned int near pascal FIND_VTABLE_SLOT(unsigned int key,int far *count
     }
     position=base+high*6+6;
     ++*count;
-    end=POOL_ALLOC(&C13_ORDER_BANK.segment,6);
+    end=POOL_ALLOC(&VTABLE_SLOT_POOL.segment,6);
     while(end>position) {
         SLOT(end,0)=SLOT(end,-1);
         end-=6;
@@ -326,9 +327,9 @@ static void near pascal COLLECT_VIRTUALS(unsigned int type,int far *count)
             for(symbol=MW(member,6);symbol;symbol=SW(symbol,19)) {
                 if(SW(symbol,21)>0 && !(SW(symbol,10)&0x100)) {
                     slot=FIND_VTABLE_SLOT(SW(symbol,21),count);
-                    if(!AT_W(C13_ORDER_BANK.segment,slot+2)) {
-                        AT_W(C13_ORDER_BANK.segment,slot+2)=symbol;
-                        AT_W(C13_ORDER_BANK.segment,slot+4)=0;
+                    if(!AT_W(VTABLE_SLOT_POOL.segment,slot+2)) {
+                        AT_W(VTABLE_SLOT_POOL.segment,slot+2)=symbol;
+                        AT_W(VTABLE_SLOT_POOL.segment,slot+4)=0;
                     }
                 }
             }
@@ -551,7 +552,7 @@ static void near pascal EMIT_THUNKS(unsigned int type)
     register unsigned int normal_label;
     normal_label=0;
     special_label=0;
-    end=C13_BIND_BANK.used;
+    end=THUNK_POOL.used;
     for(position=0;position<end;position+=6) {
         special=(SB(BW(position,4),6)&0x80)!=0;
         if(special) {
@@ -610,7 +611,7 @@ static void far pascal EMIT_DDVT_HEADER(register unsigned int type,
         displacement=(unsigned int)TYPE_SIZE(SHORT_TYPE)+(unsigned int)TYPE_SIZE(result_type)+
             ((unsigned int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(unsigned int)TYPE_SIZE(SHORT_TYPE))*
             LW(TW(type,5),26);
-        expression=MAKE_BINARY_NODE(0x16,BUILD_SYMBOL_EXPR(LW(TW(type,5),18)),
+        expression=MAKE_BINARY_NODE(TOK_PLUS,BUILD_SYMBOL_EXPR(LW(TW(type,5),18)),
             MAKE_INT_CONSTANT(INT_TYPE,(long)displacement));
         expression=MAKE_CAST_NODE(result_type,expression);
         EMIT_CONST_INIT_VALUE(SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,0),0));
@@ -630,10 +631,10 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
     unsigned int label;
     register unsigned int symbol;
     symbol=LW(TW(type,5),18);
-    C13_ORDER_BANK.limit=0;
-    C13_ORDER_BANK.used=0;
-    C13_BIND_BANK.limit=0;
-    C13_BIND_BANK.used=0;
+    VTABLE_SLOT_POOL.limit=0;
+    VTABLE_SLOT_POOL.used=0;
+    THUNK_POOL.limit=0;
+    THUNK_POOL.used=0;
     if(VTABLE_MODE==3) {
         prepared=PREPARE_SYMBOL(symbol);
         if(GET_SYMBOL_SEGMENT_HOOK(prepared)==-1) {
@@ -680,17 +681,17 @@ static void near pascal EMIT_USED_VTABLES(void)
 }
 
 /* PROCESS_DEFERRED_DECLS: the end-of-file driver (see the overview). Sets up the two
-   scratch pools C13_ORDER_BANK and C13_BIND_BANK first. */
+   scratch pools VTABLE_SLOT_POOL and THUNK_POOL first. */
 void far pascal PROCESS_DEFERRED_DECLS(void)
 {
     LEX_FILE_SERIAL_NODE=0xFFFF;
     if(NO_ERRORS_YET) {
-        C13_ORDER_BANK.used=C13_ORDER_BANK.spare=0;
-        C13_ORDER_BANK.limit=0;
-        POOL_INIT(&C13_ORDER_BANK.segment,0);
-        C13_BIND_BANK.used=C13_BIND_BANK.spare=0;
-        C13_BIND_BANK.limit=0;
-        POOL_INIT(&C13_BIND_BANK.segment,0);
+        VTABLE_SLOT_POOL.used=VTABLE_SLOT_POOL.spare=0;
+        VTABLE_SLOT_POOL.limit=0;
+        POOL_INIT(&VTABLE_SLOT_POOL.segment,0);
+        THUNK_POOL.used=THUNK_POOL.spare=0;
+        THUNK_POOL.limit=0;
+        POOL_INIT(&THUNK_POOL.segment,0);
         ++SUPPRESS_WARNINGS_DEPTH;
         COMPILE_PENDING_DEFINITIONS();
         BUILD_STATIC_CONSTRUCTORS(FILE_INIT_EXPR_QUEUE);

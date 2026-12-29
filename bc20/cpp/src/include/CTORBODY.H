@@ -19,7 +19,7 @@ extern struct C77Record6 NO_SOURCE_LOCATION;
 extern unsigned int far pascal BUILD_INIT_CALL(unsigned int,unsigned int,unsigned int,
     unsigned char,unsigned char);
 /* Actual native TYPE_LOOKUP_FAR name is occupied elsewhere in the canonical namespace. */
-extern void far pascal C11_EXPECT(unsigned int);
+extern void far pascal ACCEPT_LIST_SEPARATOR(unsigned int);
 extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_EXPRESSION_BLOCK(unsigned int,struct C77Record6);
 extern unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct C77Record6);

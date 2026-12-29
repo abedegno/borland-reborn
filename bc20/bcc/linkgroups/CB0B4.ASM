@@ -290,7 +290,7 @@ EXPR_FLAGS	label	byte
 		db	0Ch,00h,00h,40h,40h,01h
 
 ; DS:09E0  used by C235UNIT.C, C9INIT.C, C9INIT.H
-C9_TOKEN_NAMES	label	byte
+RESERVED_NAME_TOKENS	label	byte
 		db	00h,00h,82h,00h,00h,00h,01h,00h,00h,00h,02h,00h,00h,00h,03h,00h
 		db	00h,00h,04h,00h,00h,00h,05h,00h,00h,00h,06h,00h,00h,00h,07h,00h
 		db	00h,00h,08h,00h,00h,00h,09h,00h,00h,00h,0Bh,00h,00h,00h,0Ch,00h
@@ -321,22 +321,22 @@ C9_TOKEN_NAMES	label	byte
 		db	00h,00h,72h,00h,00h,00h,73h,00h
 
 ; DS:0B98  used by C235UNIT.C, C9INIT.C, C9INIT.H
-C9_TOKEN_END	label	byte
+RESERVED_NAME_TOKENS_END	label	byte
 		db	94h,0Bh
 		dw	seg BCC_SEG_180
 
 ; DS:0B9C  used by C9INIT.C, C9INIT.H
-C9_TYPE_SIZES	label	byte
+KIND_DEBUG_TYPES	label	byte
 		db	00h,02h,08h,04h,0Ah,04h,0Ah,06h,0Ch,0Eh,0Fh,10h,01h
 
 ; DS:0BA9  used by C33UNIT.C, C33UNIT.H
-C33_TYPE_NAMES	label	byte
+TYPE_KIND_NAMES	label	byte
 		db	1Fh,0Ch,29h,0Ch,2Eh,0Ch,3Ch,0Ch,42h,0Ch,51h,0Ch,55h,0Ch,62h,0Ch
 		db	67h,0Ch,75h,0Ch,7Bh,0Ch,82h,0Ch,8Eh,0Ch,93h,0Ch,98h,0Ch,9Dh,0Ch
 		db	0A1h,0Ch,0A6h,0Ch,0AEh,0Ch,0C2h,0Ch,0CAh,0Ch,0D1h,0Ch
 
 ; DS:0BD5  used by C18UNIT.C, C18UNIT.H, C232UNIT.C
-C18_OPERATOR_TOKENS	label	byte
+OPERATOR_TOKENS	label	byte
 		db	82h,31h,32h,33h,31h,31h,31h,09h,16h,17h,18h,19h,1Ah,1Eh,1Fh,1Bh
 		db	1Ch,1Dh,0Bh,0Ch,0Dh,0Eh,0Fh,10h,14h,15h,11h,12h,13h,24h,25h,27h
 		db	26h,29h,28h,82h,82h,20h,21h,23h,22h,82h,08h,82h,82h,82h,17h,2Bh
@@ -474,7 +474,7 @@ STR_VSN	label	byte
 		db	'$vsn',0
 
 ; DS:0DCE  used by C14UNIT.C, C14UNIT.H
-C14_TYPE_ENCODINGS	label	byte
+MANGLE_TYPE_CODES	label	byte
 		db	2Ah,0Eh
 		dw	seg BCC_SEG_180
 		db	2Ch,0Eh
@@ -521,7 +521,7 @@ C14_TYPE_ENCODINGS	label	byte
 		dw	seg BCC_SEG_180
 
 ; DS:0E26  used by C14UNIT.C, C14UNIT.H
-C14_ARGUMENT_CODES	label	byte
+MANGLE_BACKREF_CODES	label	byte
 		db	4Fh,0Eh
 		dw	seg BCC_SEG_180
 
@@ -747,16 +747,16 @@ STR_REFERENCE	label	byte
 		db	'reference',0
 
 ; DS:0FD4  used by C25UNIT.C, C25UNIT.H
-C25_EMPTY_NAME	label	byte
+EMPTY_NAME	label	byte
 		db	00h,00h
 
 ; DS:0FD6  used by C27UNIT.C, C27UNIT.H
-C27_STATIC_TEXT	label	byte
+STATIC_TEXT	label	byte
 		db	'static',0
 		db	00h
 
 ; DS:0FDE  used by C31UNIT.C, C31UNIT.H
-C31_DEFAULT_DISPATCH	label	byte
+CPP_FRONTEND_HOOK_TABLE	label	byte
 		db	20h,00h
 		dw	seg X039_00
 		db	20h,00h
@@ -901,7 +901,7 @@ STR_DIAG_NEWLINE	label	byte
 		db	0Ah,00h
 
 ; DS:10F6  used by C33UNIT.C, C33UNIT.H
-C33_POINTER_QUALIFIERS	label	byte
+POINTER_QUALIFIER_TEXTS	label	byte
 		db	00h,00h,00h,00h,0Ah,11h
 		dw	seg BCC_SEG_180
 		db	10h,11h
@@ -1263,7 +1263,7 @@ DEFAULT_SOURCE_EXT	label	byte
 		db	43h,00h,0FFh,1Eh,3Dh,00h,05h,1Fh,5Ch,00h,0Eh,1Fh
 
 ; DS:16CA  used by C240UNIT.C, C31UNIT.C, C31UNIT.H
-C31_KEYWORD_GROUPS	label	byte
+KEYWORD_GROUPS	label	byte
 		db	0F2h,15h
 		dw	seg BCC_SEG_180
 		db	16h,00h,4Ah,16h
@@ -1331,7 +1331,7 @@ NAME_LIMIT	label	byte
 		db	20h
 
 ; DS:16FC  used by C51UNIT.C, C51UNIT.H, C53UNIT.C, C53UNIT.H
-C51_SKIP_LINK	label	byte
+SKIP_LINK	label	byte
 		db	00h,00h
 
 ; DS:16FE  used by C107UNIT.C, C117UNIT.C
@@ -1383,15 +1383,15 @@ OPTION_OVERLAY_CODE	label	byte
 		db	00h
 
 ; DS:170A  used by C52UNIT.C, C52UNIT.H
-C52_OS2_OPTION	label	byte
+OS2_OPTION	label	byte
 		db	00h
 
 ; DS:170B  used by C52UNIT.C, C52UNIT.H
-C52_MULTITHREAD_OPTION	label	byte
+MULTITHREAD_OPTION	label	byte
 		db	00h
 
 ; DS:170C  used by C52UNIT.C, C52UNIT.H
-C52_DLL_OPTION	label	byte
+DLL_OPTION	label	byte
 		db	00h,00h,00h,00h,00h,00h
 
 ; DS:1712  used by C203UNIT.C, C238UNIT.C, EMIT045.H, EMITMAIN.H, R7MAIN.C
@@ -1415,62 +1415,62 @@ OPTION_UNDERSCORES	label	byte
 		db	01h,00h,00h,00h
 
 ; DS:171A  used by C52UNIT.C, C52UNIT.H
-C52_CODE_NAME_OPTION	label	byte
+CODE_NAME_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:171E  used by C52UNIT.C, C52UNIT.H
-C52_CODE_GROUP_OPTION	label	byte
+CODE_GROUP_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:1722  used by C52UNIT.C, C52UNIT.H
-C52_CODE_CLASS_OPTION	label	byte
+CODE_CLASS_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:1726  used by C52UNIT.C, C52UNIT.H
-C52_DATA_NAME_OPTION	label	byte
+DATA_NAME_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:172A  used by C52UNIT.C, C52UNIT.H
-C52_DATA_GROUP_OPTION	label	byte
+DATA_GROUP_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:172E  used by C52UNIT.C, C52UNIT.H
-C52_DATA_CLASS_OPTION	label	byte
+DATA_CLASS_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:1732  used by C52UNIT.C, C52UNIT.H
-C52_BSS_NAME_OPTION	label	byte
+BSS_NAME_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:1736  used by C52UNIT.C, C52UNIT.H
-C52_BSS_GROUP_OPTION	label	byte
+BSS_GROUP_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:173A  used by C52UNIT.C, C52UNIT.H
-C52_BSS_CLASS_OPTION	label	byte
+BSS_CLASS_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:173E  used by C52UNIT.C, C52UNIT.H
-C52_FAR_NAME_OPTION	label	byte
+FAR_NAME_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:1742  used by C52UNIT.C, C52UNIT.H
-C52_FAR_GROUP_OPTION	label	byte
+FAR_GROUP_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
 ; DS:1746  used by C52UNIT.C, C52UNIT.H
-C52_FAR_CLASS_OPTION	label	byte
+FAR_CLASS_OPTION	label	byte
 		db	36h,1Dh
 		dw	seg BCC_SEG_180
 
@@ -1539,7 +1539,7 @@ OPTION_WINDOWS_MODE	label	byte
 		db	00h
 
 ; DS:1777  used by C238UNIT.C, C31UNIT.C, C31UNIT.H
-C31_MEMORY_OPTION	label	byte
+MEMORY_LIMIT_GIVEN	label	byte
 		db	01h
 
 ; DS:1778  used by C127UNIT.C, C12CHECK.C, C12CHECK.H, C14UNIT.C, C14UNIT.H, C201UNIT.C, 2 more
@@ -2021,7 +2021,7 @@ ARGUMENT_LIST_TAIL	label	byte
 		db	00h,00h,00h,00h
 
 ; DS:245C  used by C51UNIT.C, C51UNIT.H
-C51_DOS_LIBRARIES	label	byte
+DOS_LIBRARIES	label	byte
 		db	16h,25h,1Eh,25h,25h,25h,2Fh,25h,1Eh,25h,25h,25h,37h,25h,3Fh,25h
 		db	46h,25h,50h,25h,58h,25h,5Fh,25h,69h,25h,71h,25h,78h,25h,82h,25h
 		db	8Ah,25h,91h,25h
@@ -2031,13 +2031,13 @@ STARTUP_SS_DS_NAMES	label	byte
 		db	9Bh,25h,0A4h,25h,0ADh,25h,0B6h,25h,0BFh,25h,0C8h,25h
 
 ; DS:248C  used by C51UNIT.C, C51UNIT.H
-C51_WINDOWS_LIBRARIES	label	byte
+WINDOWS_LIBRARIES	label	byte
 		db	0D1h,25h,1Eh,25h,25h,25h,0DAh,25h,1Eh,25h,25h,25h,0E3h,25h,3Fh,25h
 		db	46h,25h,0ECh,25h,58h,25h,5Fh,25h,0F5h,25h,71h,25h,78h,25h,0FEh,25h
 		db	8Ah,25h,91h,25h
 
 ; DS:24B0  used by C51UNIT.C, C51UNIT.H
-C51_WINDOWS_RUNTIME	label	byte
+WINDOWS_RUNTIME	label	byte
 		db	07h,26h,07h,26h,11h,26h,1Bh,26h,25h,26h,2Fh,26h
 
 ; DS:24BC  used by C51UNIT.C, C51UNIT.H
@@ -2046,7 +2046,7 @@ TASM_PROGRAM_NAME	label	byte
 		dw	seg BCC_SEG_180
 
 ; DS:24C0  used by C53UNIT.C, C53UNIT.H
-C53_OPTION_PATH	label	byte
+CONFIG_FILE_PATH	label	byte
 		db	42h,26h
 		dw	seg BCC_SEG_180
 
@@ -2057,11 +2057,11 @@ LINKER_SWITCH_FLAGS	label	byte
 		db	01h,00h,00h
 
 ; DS:24DE  used by C51UNIT.C, C51UNIT.H
-C51_UPPER_LINK_OPTIONS	label	byte
+LINK_UPPER_FLAGS	label	byte
 		db	26 dup (0)
 
 ; DS:24F8  used by C51UNIT.C, C51UNIT.H
-C51_DIGIT_LINK_OPTIONS	label	byte
+LINK_DIGIT_FLAGS	label	byte
 		db	10 dup (0)
 		db	'``````TC2.0',0
 
@@ -2070,7 +2070,7 @@ LINK_LIBRARY_ARG_SEEN	label	byte
 		db	00h,00h
 
 ; DS:2510  used by C51UNIT.C, C51UNIT.H
-C51_DLL_MODEL	label	byte
+DLL_LIBRARY_MODEL	label	byte
 		db	03h,03h,04h,03h,04h,05h,63h,30h,74h
 
 ; DS:2519  used by C51UNIT.C, C51UNIT.H
@@ -2275,7 +2275,7 @@ ASM_STATEMENT_FLAG	label	byte
 		db	00h,00h
 
 ; DS:2794  used by C52UNIT.C, C52UNIT.H
-C52_MODEL_INFO	label	byte
+MODEL_INFO	label	byte
 		db	52h,28h
 		dw	seg BCC_SEG_180
 		db	00h,00h,5Bh,28h
@@ -2447,19 +2447,19 @@ STR__FAR	label	byte
 		db	'_FAR',0
 
 ; DS:29D4  used by C52UNIT.C, C52UNIT.H
-NAME_A1	label	byte
+INIT_SEGMENT_TEXT	label	byte
 		db	'_INIT_',0
 
 ; DS:29DB  used by C52UNIT.C, C52UNIT.H
-NAME_A2	label	byte
+INIT_CLASS_TEXT	label	byte
 		db	'INITDATA',0
 
 ; DS:29E4  used by C52UNIT.C, C52UNIT.H
-NAME_B1	label	byte
+EXIT_SEGMENT_TEXT	label	byte
 		db	'_EXIT_',0
 
 ; DS:29EB  used by C52UNIT.C, C52UNIT.H
-NAME_B2	label	byte
+EXIT_CLASS_TEXT	label	byte
 		db	'EXITDATA',0
 
 ; DS:29F4  used by C113UNIT.C, C240UNIT.C, C31UNIT.C, C31UNIT.H, RMAIN13C.C
@@ -2467,15 +2467,15 @@ MIN_FREE_HEAP	label	byte
 		db	0FFh,0FFh,0Fh,00h
 
 ; DS:29F8  used by C53UNIT.C, C53UNIT.H
-C53_DEFAULT_FILE	label	byte
+DEFAULT_PCH_NAME	label	byte
 		db	'TCDEF.SYM',0
 
 ; DS:2A02  used by C53UNIT.C, C53UNIT.H
-C53_COMMAND_LINE	label	byte
+COMMAND_LINE_TEXT	label	byte
 		db	'command line',0
 
 ; DS:2A0F  used by C53UNIT.C, C53UNIT.H
-C53_CONFIG_FILE	label	byte
+CONFIG_FILE_TEXT	label	byte
 		db	'configuration file',0
 
 ; DS:2A22  used by C53UNIT.C, C53UNIT.H
@@ -2483,7 +2483,7 @@ OPT_TEXT_YO	label	byte
 		db	59h,6Fh,00h
 
 ; DS:2A25  used by C53UNIT.C, C53UNIT.H
-C53_YO_OFF	label	byte
+OPT_TEXT_YO_OFF	label	byte
 		db	'Yo-',0
 
 ; DS:2A29  used by C53UNIT.C, C53UNIT.H
@@ -2491,7 +2491,7 @@ OPT_TEXT_V	label	byte
 		db	76h,00h
 
 ; DS:2A2B  used by C53UNIT.C, C53UNIT.H
-C53_V_OFF	label	byte
+OPT_TEXT_V_OFF	label	byte
 		db	76h,2Dh,00h
 
 ; DS:2A2E  used by C53UNIT.C, C53UNIT.H
@@ -2499,7 +2499,7 @@ OPT_TEXT_VI	label	byte
 		db	76h,69h,00h
 
 ; DS:2A31  used by C53UNIT.C, C53UNIT.H
-C53_VI_OFF	label	byte
+OPT_TEXT_VI_OFF	label	byte
 		db	'vi-',0
 		db	00h
 
@@ -2516,31 +2516,31 @@ DEBUG_SUFFIX	label	byte
 		db	0Dh,0Ah,00h
 
 ; DS:2A52  used by C56UNIT.C, C56UNIT.H
-C56_EXTERN	label	byte
+ASM_TEXT_EXTERN	label	byte
 		db	09h,'extrn',09h,0
 
 ; DS:2A5A  used by C56UNIT.C, C56UNIT.H
-C56_NEAR	label	byte
+ASM_TEXT_NEAR	label	byte
 		db	'near',0
 
 ; DS:2A5F  used by C56UNIT.C, C56UNIT.H
-C56_PUBLIC_DLL	label	byte
+ASM_TEXT_PUBLICDLL	label	byte
 		db	09h,'publicdll',09h,0
 
 ; DS:2A6B  used by C56UNIT.C, C56UNIT.H
-C56_PUBLIC	label	byte
+ASM_TEXT_PUBLIC	label	byte
 		db	09h,'public',09h,0
 
 ; DS:2A74  used by C56UNIT.C, C56UNIT.H
-C56_STACK_EQU	label	byte
+ASM_TEXT_EQU_STATIC	label	byte
 		db	09h,65h,71h,75h,09h,73h,40h
 
 ; DS:2A7B  used by C56UNIT.C, C56UNIT.H
-C56_PLUS	label	byte
+ASM_TEXT_PLUS	label	byte
 		db	2Bh,00h
 
 ; DS:2A7D  used by C56UNIT.C, C56UNIT.H
-C56_EQU	label	byte
+ASM_TEXT_EQU	label	byte
 		db	09h,'equ',09h,0
 
 ; DS:2A83  used by C56UNIT.C, C56UNIT.H
@@ -2548,15 +2548,15 @@ DEBUG_NODE_PREFIX	label	byte
 		db	09h,'?debug',09h,'F ',0
 
 ; DS:2A8E  used by C56UNIT.H
-C56_VERSION_EXTENDED	label	byte
+DEBUG_VERSION_CPP	label	byte
 		db	30h,35h,00h
 
 ; DS:2A91  used by C56UNIT.C, C56UNIT.H
-C56_VERSION_BASE	label	byte
+DEBUG_VERSION_C	label	byte
 		db	30h,31h,00h
 
 ; DS:2A94  used by C56UNIT.C, C56UNIT.H
-C56_DATA_MARK	label	byte
+ASM_TEXT_DATA_PREFIX	label	byte
 		db	64h,40h,00h
 
 ; DS:2A97  used by C56UNIT.C, C56UNIT.H
@@ -2564,7 +2564,7 @@ STR_BSS_BASE_LABEL	label	byte
 		db	62h,40h,00h
 
 ; DS:2A9A  used by C56UNIT.C, C56UNIT.H
-C56_WORD_MARK	label	byte
+ASM_TEXT_WORD_PLUS	label	byte
 		db	77h,2Bh,00h,00h
 
 ; DS:2A9E  used by C13UNIT.C, C13UNIT.H, C231UNIT.C, C236UNIT.C, C31UNIT.C, C31UNIT.H

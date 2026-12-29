@@ -121,7 +121,7 @@ static int near pascal TREE_USES_REGISTER_MASK(unsigned int mask,unsigned int no
 
 static void near pascal NARROW_REGISTER_HINT(unsigned int first, unsigned int second);
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
-extern unsigned int far pascal OP3_REGISTER_HINT(unsigned int,unsigned int);
+extern unsigned int far pascal REGISTER_CLASS_FOR_SIZE(unsigned int,unsigned int);
 extern unsigned int far pascal REFINE_KIND_10_OPERAND_STUB(unsigned int,unsigned int);
 extern int far pascal IS_MARKED_MEM_OPERAND(unsigned int,unsigned int);
 #define FLAGS(p) (*((unsigned long near *)((p)+3)))
@@ -144,7 +144,7 @@ static void near pascal COLLECT_REGISTER_HINTS(unsigned int node)
         description=CODE_OP_INFO_TABLE-3+COP_B(op,COP_OPCODE)*19;
         if (FLAGS(description)&0x29L) continue;
         if (COP_B(op,COP_OPCODE)==3) {
-            available=OP3_REGISTER_HINT(count,COP_B(op,COP_REG_CLASS));
+            available=REGISTER_CLASS_FOR_SIZE(count,COP_B(op,COP_REG_CLASS));
             op2=OPND_W(op,OPND_RIGHT)*4;
             NARROW_REGISTER_HINT(op2,available);
             op2=OPND_W(op,OPND_LEFT)*4;

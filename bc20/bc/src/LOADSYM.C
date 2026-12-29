@@ -29,7 +29,7 @@ extern void FREE_OWNER_TAG(int owner);
 extern long HEAP_SPACE_BELOW_LIMIT(void);
 extern void POOL_SET_USED(unsigned far *pool, unsigned size);
 extern unsigned char ERROR_JUMP_BUFFER[];
-extern int far pascal C45_SETJUMP(void far *frame);
+extern int far pascal SET_JUMP(void far *frame);
 extern void overlayHook(void);				/* seg103_010D: the program's overlay manager calls it (inferred) */
 
 /* ---- the size of each table in bytes, and its place in the file */
@@ -145,7 +145,7 @@ sourceLine loadSymbols(char far *file, unsigned paragraphs)
 	symbolsOwner = ALLOCATE_OWNER_TAG();
 	tablesOwner = ALLOCATE_OWNER_TAG();
 	SET_DEFAULT_OWNER_TAG(symbolsOwner);
-	i = C45_SETJUMP(ERROR_JUMP_BUFFER);
+	i = SET_JUMP(ERROR_JUMP_BUFFER);
 	if (i)
 		return failLoading(i);
 	segment = FP_SEG(file);

@@ -96,7 +96,7 @@ u16 CHECK_CPP_ASSIGNMENT(u16 node)
         E(node, EXPR_RIGHT) = value;
         rtype = E(E(node, EXPR_RIGHT), EXPR_TYPE);
     }
-    if (!(KIND_FLAGS(type) & 0x40) && !C7_TYPE_COMPAT(type, rtype, 0))
+    if (!(KIND_FLAGS(type) & 0x40) && !IS_ASSIGNABLE_TYPE(type, rtype, 0))
         return error_types(MSG_CANNOT_ASSIGN, rtype, type, node);
     if (KIND(type) == TK_ENUM && !TYPES_COMPATIBLE(type, rtype, 1))
         warning_types(MSG_ASSIGNING, rtype, type, E(node, EXPR_SRC_LINE), E(node, EXPR_SRC_WORD3));
@@ -169,7 +169,7 @@ u16 CHECK_CPP_INITIALIZATION(u16 node)
         right = APPLY_CONVERSION_FUNCTION(right, 0, type);
         E(node, EXPR_RIGHT) = right;
         rtype = E(right, EXPR_TYPE);
-        if (C7_TYPE_COMPAT(type, rtype, 0))
+        if (IS_ASSIGNABLE_TYPE(type, rtype, 0))
             return node;
         right = REWRITE_FOR_REFERENCE_BIND(right);
         if (KIND(rtype) == TK_ARRAY && TYPE_L(rtype, TYPE_ARRAY_COUNT) == 0 && TYPE_SIZE(TYPE_W(type, TYPE_TARGET)))
@@ -225,7 +225,7 @@ u16 CHECK_CPP_INITIALIZATION(u16 node)
         E(node, EXPR_RIGHT) = value;
         rtype = E(E(node, EXPR_RIGHT), EXPR_TYPE);
     }
-    if (KIND(type) == TK_FUNCTION || (!(KIND_FLAGS(type) & 0x40) && !C7_TYPE_COMPAT(type, rtype, 0)))
+    if (KIND(type) == TK_FUNCTION || (!(KIND_FLAGS(type) & 0x40) && !IS_ASSIGNABLE_TYPE(type, rtype, 0)))
         return error_types(MSG_CANNOT_INITIALIZE, type, rtype, node);
     value = CONVERT_EXPR_TO_TYPE(type, NODE_ENUM_TO_INT(E(node, EXPR_RIGHT)), E(node, EXPR_LEFT));
     E(node, EXPR_RIGHT) = value;
@@ -253,7 +253,7 @@ u16 CHECK_CPP_RETURN_VALUE(u16 node, u16 scope)
         E(node, EXPR_RIGHT) = right;
         rtype = E(right, EXPR_TYPE);
     }
-    if (IS_REFERENCE(type) && !C7_TYPE_COMPAT(type, rtype, 0)) {
+    if (IS_REFERENCE(type) && !IS_ASSIGNABLE_TYPE(type, rtype, 0)) {
         right = REWRITE_FOR_REFERENCE_BIND(DEREF_REFERENCE_EXPR(right));
         if (!IS_LVALUE(right))
             return REPORT_EXPR_ERROR_PLAIN(MSG_VARIABLE_NAME_EXPECTED, node);
@@ -265,7 +265,7 @@ u16 CHECK_CPP_RETURN_VALUE(u16 node, u16 scope)
         if (E(temp, EXPR_OP) == 1 && (SYM_B(E(temp, EXPR_LEFT), SYM_STORAGE_CLASS) >> 3) == 5)
             return REPORT_EXPR_ERROR(MSG_ATTEMPTING_RETURN, SYMBOL_NAME_TEXT(E(temp, EXPR_LEFT)), 0, node);
         if (TYPES_COMPATIBLE(TYPE_W(type, TYPE_TARGET), rtype, 1)
-            || ((KIND_FLAGS(rtype) & 0x14) && C7_TYPE_COMPAT(TYPE_W(type, TYPE_TARGET), rtype, 0))
+            || ((KIND_FLAGS(rtype) & 0x14) && IS_ASSIGNABLE_TYPE(TYPE_W(type, TYPE_TARGET), rtype, 0))
             || IS_BASE_CLASS(TYPE_W(type, TYPE_TARGET), rtype, 1)) {
             value = CONVERT_EXPR_TO_TYPE(type, MAKE_REFERENCE(MAKE_ADDRESS_OF(right)), 0);
             E(node, EXPR_RIGHT) = value;
@@ -299,7 +299,7 @@ u16 CHECK_CPP_RETURN_VALUE(u16 node, u16 scope)
                 }
             }
         }
-        if (KIND(type) != TK_VOID && !C7_TYPE_COMPAT(type, E(right, EXPR_TYPE), 0))
+        if (KIND(type) != TK_VOID && !IS_ASSIGNABLE_TYPE(type, E(right, EXPR_TYPE), 0))
             return REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_TYPE_DOES, node);
         value = CONVERT_EXPR_TO_TYPE(type, right, E(node, EXPR_LEFT));
         E(node, EXPR_RIGHT) = value;

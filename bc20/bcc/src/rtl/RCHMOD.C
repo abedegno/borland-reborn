@@ -27,9 +27,9 @@ int cdecl _chmod(char far *path,int func,...)
     asm int 21h
     asm pop ds
     asm jnc done
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 done:
     if(func==1) return 0;
-    return _CX;     /* the attributes DOS returned (documented pseudo-register read) */
+    return _CX;     /* the attributes DOS returned */
 }

@@ -49,7 +49,7 @@ u8 IMPLMEMB(u16 type, u16 member)
 
 /* all bases and data members checked for an implicit default constructor; reference and
    const data members cannot be default initialised.  1 when all is well */
-u8 C12SCAN(void)
+u8 CAN_DEFAULT_CONSTRUCT(void)
 {
     u8 valid = 1;
     for (u16 parameter = TAG_W(TYPE_W(STRUCT_BODY_TYPE, TYPE_TAG_BODY), TAG_BASES); parameter; parameter = BASE_W(parameter, BASE_NEXT))
@@ -72,7 +72,7 @@ u8 C12SCAN(void)
 
 /* for an implicit destructor: the destructor of a base or member of class type with a
    destructor must be accessible.  0 when not */
-u8 C12CHECK8(u16 type)
+u8 DESTRUCTOR_ACCESSIBLE(u16 type)
 {
     if (!(TYPE_B(type, TYPE_ATTRS) & 8))
         return 1;
@@ -88,16 +88,16 @@ u8 C12CHECK8(u16 type)
     return 1;
 }
 
-/* C12CHECK8 over all bases and data members; 1 when the implicit destructor can be
+/* DESTRUCTOR_ACCESSIBLE over all bases and data members; 1 when the implicit destructor can be
    declared */
-u8 C12SCAN8(void)
+u8 CAN_DESTROY(void)
 {
     u8 valid = 1;
     for (u16 parameter = TAG_W(TYPE_W(STRUCT_BODY_TYPE, TYPE_TAG_BODY), TAG_BASES); parameter; parameter = BASE_W(parameter, BASE_NEXT))
-        valid = valid & C12CHECK8(BASE_W(parameter, BASE_TYPE));
+        valid = valid & DESTRUCTOR_ACCESSIBLE(BASE_W(parameter, BASE_TYPE));
     for (u16 member = TAG_W(TYPE_W(STRUCT_BODY_TYPE, TYPE_TAG_BODY), TAG_MEMBERS); member; member = MEMBER_W(member, MEMB_NEXT))
         if ((MEMBER_B(member, MEMB_FLAGS) & 3) == 0)
-            valid = valid & C12CHECK8(MEMBER_W(member, MEMB_TYPE));
+            valid = valid & DESTRUCTOR_ACCESSIBLE(MEMBER_W(member, MEMB_TYPE));
     return valid;
 }
 
@@ -106,7 +106,7 @@ u8 C12SCAN8(void)
    inline kind 2, with SYM_SPECIAL_KIND mode (0 assignment, 1 copy constructor, 2 default
    constructor, 3 destructor) and owned by ACTIVE_LIST.  It goes in front of the member's
    overload chain (the member record is created if needed).  Returns the symbol */
-u16 C12SPECIAL(u16 kind, u16 mode, u16 result, u16 argument)
+u16 DECLARE_SPECIAL_MEMBER(u16 kind, u16 mode, u16 result, u16 argument)
 {
     u16 type = CREATE_TYPE(0x12);
     TYPE_W(type, TYPE_TARGET) = result;
@@ -141,10 +141,10 @@ u16 C12SPECIAL(u16 kind, u16 mode, u16 result, u16 argument)
 
 /* X& operator=(X&) (the parameter qualified by valid); TYPE_OFFSET gives it a virtual slot
    when a base's operator= is virtual */
-void C12COPY(u16 valid)
+void DECLARE_ASSIGNMENT(u16 valid)
 {
     u16 argument = CREATE_PARAM_RECORD(STRUCT_BODY_TYPE, valid, 0x68);
-    u16 symbol = C12SPECIAL(11, 0, MAKE_POINTER_TYPE(STRUCT_BODY_TYPE, 0, 1), argument);
+    u16 symbol = DECLARE_SPECIAL_MEMBER(11, 0, MAKE_POINTER_TYPE(STRUCT_BODY_TYPE, 0, 1), argument);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE, SYM_W(symbol, SYM_TYPE));
     u16 index = TYPE_OFFSET(0, symbol);
     SYM_W(symbol, SYM_VIRTUAL_INDEX) = index;
@@ -152,10 +152,10 @@ void C12COPY(u16 valid)
 
 /* the copy constructor X(X&) (qualified by valid), with the hidden virtual-base flag when
    the class has virtual bases (inherited).  Constructors return X * */
-void C12CONSTRUCT(u8 inherited, u16 valid)
+void DECLARE_COPY_CONSTRUCTOR(u8 inherited, u16 valid)
 {
     u16 argument = CREATE_PARAM_RECORD(STRUCT_BODY_TYPE, valid, 0x68);
-    u16 symbol = C12SPECIAL(5, 1, MAKE_POINTER_TYPE(STRUCT_BODY_TYPE, 0, 0), argument);
+    u16 symbol = DECLARE_SPECIAL_MEMBER(5, 1, MAKE_POINTER_TYPE(STRUCT_BODY_TYPE, 0, 0), argument);
     if (inherited)
         ADD_HIDDEN_PARAMETER(SYM_W(symbol, SYM_TYPE), 0x73);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE, SYM_W(symbol, SYM_TYPE));
@@ -163,9 +163,9 @@ void C12CONSTRUCT(u8 inherited, u16 valid)
 
 /* the default constructor X(), with the hidden virtual-base flag when the class has
    virtual bases */
-void C12DEFAULT(u8 inherited)
+void DECLARE_DEFAULT_CONSTRUCTOR(u8 inherited)
 {
-    u16 symbol = C12SPECIAL(5, 2, MAKE_POINTER_TYPE(STRUCT_BODY_TYPE, 0, 0), 0);
+    u16 symbol = DECLARE_SPECIAL_MEMBER(5, 2, MAKE_POINTER_TYPE(STRUCT_BODY_TYPE, 0, 0), 0);
     if (inherited)
         ADD_HIDDEN_PARAMETER(SYM_W(symbol, SYM_TYPE), 0x73);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE, SYM_W(symbol, SYM_TYPE));
@@ -173,9 +173,9 @@ void C12DEFAULT(u8 inherited)
 
 /* the destructor ~X() with its hidden flags parameter; it may get a virtual slot, and the
    class's TAG_VTABLE_SIZE follows CLASS_VTABLE_SIZE in case that added one */
-void C12DESTROY(void)
+void DECLARE_DESTRUCTOR(void)
 {
-    u16 symbol = C12SPECIAL(6, 3, VOID_TYPE, 0);
+    u16 symbol = DECLARE_SPECIAL_MEMBER(6, 3, VOID_TYPE, 0);
     ADD_HIDDEN_PARAMETER(SYM_W(symbol, SYM_TYPE), 0x69);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE, SYM_W(symbol, SYM_TYPE));
     u16 index = TYPE_OFFSET(0, symbol);
@@ -187,7 +187,7 @@ void C12DESTROY(void)
    filled in when the table is emitted), far when OPTION_FLAG is set or the class is huge,
    with storage class 1 or 2 by the virtual table mode.  Stored as TAG_VTABLE_SYMBOL, given
    a segment, and the class queued on VTABLE_CLASS_LIST for CPPFINAL.C */
-void C12HIDDEN(void)
+void CREATE_VTABLE_SYMBOL(void)
 {
     u16 type = CREATE_TYPE(0x11);
     TYPE_W(type, TYPE_TARGET) = CHAR_TYPE;
@@ -219,7 +219,7 @@ void C12HIDDEN(void)
 
 /* compiles, without generating code, every member function of the class whose body was
    recorded (inline kind 1), then the bodies waiting on INLINE_BODY_QUEUE */
-void C12FINISH(void)
+void COMPILE_RECORDED_BODIES(void)
 {
     for (u16 member = TAG_W(TYPE_W(STRUCT_BODY_TYPE, TYPE_TAG_BODY), TAG_MEMBERS); member; member = MEMBER_W(member, MEMB_NEXT))
         if ((MEMBER_B(member, MEMB_FLAGS) & 3) == 3)
@@ -237,7 +237,7 @@ void C12FINISH(void)
 /* base type is abstract (class flag 80h): each of its pure virtual functions (SYM_FUNC_FLAGS
    20h) must have a function of the same name and signature in STRUCT_BODY_TYPE.  The
    symbol record 0 ends the overload search */
-void C12INHERITED(u16 type)
+void CHECK_PURE_VIRTUALS(u16 type)
 {
     for (u16 member = TAG_W(TYPE_W(type, TYPE_TAG_BODY), TAG_MEMBERS); member; member = MEMBER_W(member, MEMB_NEXT)) {
         u16 peer = 0;
@@ -301,7 +301,7 @@ void DECLARE_IMPLICIT_MEMBERS(void)
     for (; parameter; parameter = BASE_W(parameter, BASE_NEXT)) {
         u16 type = BASE_W(parameter, BASE_TYPE);
         if (TAG_W(TYPE_W(type, TYPE_TAG_BODY), TAG_CLASS_FLAGS) & 0x80)
-            C12INHERITED(type);
+            CHECK_PURE_VIRTUALS(type);
         attributes |= TYPE_B(type, TYPE_ATTRS) & 0x1C;
         flags |= 0x41 | (TAG_W(TYPE_W(type, TYPE_TAG_BODY), TAG_CLASS_FLAGS) & 0x118);
         simple = simple && (TAG_W(TYPE_W(type, TYPE_TAG_BODY), TAG_CLASS_FLAGS) & 2);
@@ -358,20 +358,20 @@ void DECLARE_IMPLICIT_MEMBERS(void)
     u16 saved = CURRENT_CLASS_TYPE;
     CURRENT_CLASS_TYPE = owner;
     if (hidden)
-        C12HIDDEN();
+        CREATE_VTABLE_SYMBOL();
     if ((attributes & 0x10) && !FIND_MEMBER_BY_NAME(TOKEN_NAMES_AT(TOK_ASSIGN), owner))
-        C12COPY(valid8);
+        DECLARE_ASSIGNMENT(valid8);
     if (attributes & 4) {
         if (!FIND_MEMBER_BY_NAME(CTOR_NAME, owner)) {
-            C12SCAN();
-            C12DEFAULT((flags & 4) != 0);
+            CAN_DEFAULT_CONSTRUCT();
+            DECLARE_DEFAULT_CONSTRUCTOR((flags & 4) != 0);
         }
         if (!FIND_COPY_CTOR(owner, 0))
-            C12CONSTRUCT((flags & 4) != 0, valid);
+            DECLARE_COPY_CONSTRUCTOR((flags & 4) != 0, valid);
     }
     if ((attributes & 8) && !FIND_MEMBER_BY_NAME(DTOR_NAME, owner)) {
-        if (C12SCAN8())
-            C12DESTROY();
+        if (CAN_DESTROY())
+            DECLARE_DESTRUCTOR();
     }
     if (simple)
         flags |= 2;
@@ -379,7 +379,7 @@ void DECLARE_IMPLICIT_MEMBERS(void)
     TAG_W(TYPE_W(owner, TYPE_TAG_BODY), TAG_CLASS_FLAGS) = flags;
     TAG_W(TYPE_W(owner, TYPE_TAG_BODY), TAG_OWN_SIZE) = ownsize;
     TAG_W(TYPE_W(owner, TYPE_TAG_BODY), TAG_SIZE) = size;
-    C0MARK(1);
+    KEEP_POOL_RECORDS(1);
     CURRENT_CLASS_TYPE = saved;
-    C12FINISH();
+    COMPILE_RECORDED_BODIES();
 }

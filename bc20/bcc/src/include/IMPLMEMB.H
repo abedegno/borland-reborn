@@ -23,7 +23,7 @@ extern unsigned int far pascal DECLARE_MEMBER(unsigned int,unsigned int);
 extern unsigned int far pascal PREPARE_SYMBOL(unsigned int);
 extern void far pascal SET_PREPARED_FLAGS(unsigned int,unsigned int);
 extern unsigned int far pascal LIST_CONS(unsigned int,unsigned int);
-extern void far pascal C0MARK(unsigned char);
+extern void far pascal KEEP_POOL_RECORDS(unsigned char);
 extern void far pascal SET_FUNCTION_SYMBOL_TYPE(unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal CREATE_PARAM_RECORD(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);

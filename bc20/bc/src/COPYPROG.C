@@ -66,7 +66,7 @@ void far outOfMemoryInCompiler(void)
 			USE_STATE = 0;
 			LONGJMP((void far *)EVALUATION_JUMP_BUFFER, -1);
 		case 0:
-			C31_SET_MEMORY_LIMIT(IDE_MEMORY_LIMIT);
+			SET_MEMORY_LIMIT(IDE_MEMORY_LIMIT);
 			REPORT_FATAL(6);
 	}
 }

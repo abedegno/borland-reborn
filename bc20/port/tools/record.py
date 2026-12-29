@@ -31,6 +31,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import bccsrc   # noqa: E402
+
 PORT = Path(__file__).resolve().parents[1]
 BCC20 = PORT.parent / "bcc"
 sys.path.insert(0, str(BCC20 / "tools"))
@@ -89,10 +91,10 @@ def function_offsets():
 
 
 INNER_BODIES = {
-    "C78_special_symbol": ("RESOLVE_SYMBOL_REFERENCE", 0x88),      # EXPRDISP.C
-    "C78_reconcile_pair": ("RESOLVE_SYMBOL_REFERENCE", 0xD3),
-    "C78_lower_value": ("RESOLVE_SYMBOL_REFERENCE", 0x4E5),
-    "C78_apply_value_type": ("RESOLVE_SYMBOL_REFERENCE", 0x56A),
+    "IS_FLAGGED_PARAMETER": ("RESOLVE_SYMBOL_REFERENCE", 0x88),      # EXPRDISP.C
+    "RECONCILE_OPERANDS": ("RESOLVE_SYMBOL_REFERENCE", 0xD3),
+    "LOWER_CHILD_VALUE": ("RESOLVE_SYMBOL_REFERENCE", 0x4E5),
+    "RETYPE_IF_VALUE_KEPT": ("RESOLVE_SYMBOL_REFERENCE", 0x56A),
     "REASSOCIATE_OPERANDS": ("BCC_EXPR_6CC3", 0),                 # CONSTFLD.C, under its row name
     "COUNT_SYMBOL_USES": ("IS_TRIVIAL_ARGUMENT", 0x63),           # INLINEXP.C
     "MAKE_VOID_ZERO_NODE": ("SIMPLIFY_BINARY", 0x23F),            # SIMPLIFY.C, after the switch table
@@ -102,7 +104,7 @@ INNER_BODIES = {
     "IMPLMEMB": ("C12CHECK", 0),                                  # IMPLMEMB.C, under its row name
     "HANDLE_NEGATED_FLAG_OPTION": ("HANDLE_FLAG_OPTION", 0x79),   # OPTIONS.C, after the switch table
     "COPY_TO_END": ("FNSPLIT", 0x1A5),                            # RFNSPLIT.C, after FNSPLIT's retf
-    "INITTYPE": ("C9BANKS", -0x182),                              # INITTYPE.C, at the overlay's start
+    "INITTYPE": ("INIT_TYPE_POOLS", -0x182),                              # INITTYPE.C, at the overlay's start
 }
 
 
@@ -194,7 +196,7 @@ def boundary(functions):
     taken = set()
     for path in set(where.values()):
         if path.suffix.upper() == ".C":
-            text = re.sub(r"/\*.*?\*/", " ", path.read_text(encoding="latin1"), flags=re.S)
+            text = re.sub(r"/\*.*?\*/", " ", bccsrc.read(path), flags=re.S)
             taken |= {m.group(1) for m in re.finditer(r"\b([A-Za-z_]\w*)\b(?!\s*\()", text)
                       if m.group(1) in names}
     # and the code pointers in the data segment's initial values
@@ -271,7 +273,7 @@ def main():
     env_at = ",".join(f"{o:X}" for o in wanted)
     env_inner = ",".join(f"{o:X}" for o in inner)
     env_ignore = ignored_code()
-    env_unwind = f"{offsets['C45_LONGJUMP']:X}"     # the run-time library's long jump
+    env_unwind = f"{offsets['LONG_JUMP']:X}"     # the run-time library's long jump
 
     stack = {"drop": {}, "check": {}, "root": {}}
     stack_lock = threading.Lock()

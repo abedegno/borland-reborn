@@ -20,7 +20,7 @@
    each new token to TOKEN_RECORD_STREAM.  A string literal is written with
    a placeholder length; its characters are appended when they are read,
    and STREAM_PATCH_LITERAL then writes the real length back.
-   Playback: C26_SCOPE_STACK holds the streams being read, SCOPE_STACK_DEPTH
+   Playback: INLINE_STREAM_STACK holds the streams being read, SCOPE_STACK_DEPTH
    deep; tokens come from the innermost one.
    BCC_PARSE_PUSH / BCC_PARSE_POP / BCC_PARSE_BEGIN give the parser a
    backtracking tool on the four fixed streams REPLAY_STREAM_1..4 (chosen
@@ -95,7 +95,7 @@ static void far pascal STREAM_PUT_REAL(struct TokenRecord far *token,register un
 /* Writes one token record.  location[0] is the file's serial number,
    location[1] the line and location[2] the column.  For a string literal
    (0x34) the position of its placeholder length is remembered in
-   C28_LITERAL_PATCH for STREAM_PATCH_LITERAL. */
+   LITERAL_COUNT_POSITION for STREAM_PATCH_LITERAL. */
 static void far pascal STREAM_ENCODE_TOKEN(struct TokenRecord far *token,register unsigned int stream)
 {
     if(STREAM(stream).file!=token->location[0]) {
@@ -120,7 +120,7 @@ static void far pascal STREAM_ENCODE_TOKEN(struct TokenRecord far *token,registe
         STREAM_PUT_BYTE(token->flags,stream);
         break;
     case 0x34:
-        C28_LITERAL_PATCH=STREAM_TELL(stream);
+        LITERAL_COUNT_POSITION=STREAM_TELL(stream);
         STREAM_PUT_INT(-1,stream);
         break;
     case 0x33:
@@ -244,7 +244,7 @@ void far pascal STREAM_PATCH_LITERAL(void)
         STREAM_PUT_BYTE((unsigned char)value,TOKEN_RECORD_STREAM);
     position=STREAM_TELL(TOKEN_RECORD_STREAM);
     line=STREAM(TOKEN_RECORD_STREAM).line;
-    STREAM_SEEK(TOKEN_RECORD_STREAM,C28_LITERAL_PATCH);
+    STREAM_SEEK(TOKEN_RECORD_STREAM,LITERAL_COUNT_POSITION);
     STREAM_PUT_INT(-index-1,TOKEN_RECORD_STREAM);
     STREAM_SEEK(TOKEN_RECORD_STREAM,position);
     STREAM(TOKEN_RECORD_STREAM).line=line;
@@ -257,7 +257,7 @@ int far pascal READ_STREAM_CHAR(void)
     if(CURRENT_TOKEN_VALUE--==0)
         return -1;
     else
-        return STREAM_GET_BYTE(C26_SCOPE_STACK[SCOPE_STACK_DEPTH-1]);
+        return STREAM_GET_BYTE(INLINE_STREAM_STACK[SCOPE_STACK_DEPTH-1]);
 }
 /* Allocates a new stream descriptor into *destination.  With existing 0 it
    gets its own first block; otherwise it reads and writes the same block
@@ -316,10 +316,12 @@ int far pascal STREAM_TELL(register unsigned int stream)
 {
     return STREAM(stream).cursor;
 }
+/* Writes token to the stream at its current position. */
 void far pascal STREAM_PUT_TOKEN(unsigned int stream,struct TokenRecord far *token)
 {
     STREAM_ENCODE_TOKEN(token,stream);
 }
+/* Reads the token at the stream's current position into token. */
 void far pascal STREAM_GET_TOKEN(unsigned int stream,struct TokenRecord far *token)
 {
     STREAM_DECODE_TOKEN(token,stream);
@@ -349,7 +351,7 @@ void far pascal BCC_PARSE_POP(register unsigned int kind)
     }
     STREAM_PUT_END(TOKEN_RECORD_STREAM);
     ++SCOPE_STACK_DEPTH;
-    C26_SCOPE_STACK[SCOPE_STACK_DEPTH-1]=MODE_STREAM(kind);
+    INLINE_STREAM_STACK[SCOPE_STACK_DEPTH-1]=MODE_STREAM(kind);
     STREAM_SEEK(MODE_STREAM(kind),0);
     STREAM_GET_TOKEN(MODE_STREAM(kind),&CURRENT_TOKEN_RECORD);
     CURRENT_TOKEN=CURRENT_TOKEN_RECORD.kind;
@@ -361,7 +363,7 @@ unsigned char far pascal BCC_PARSE_BEGIN(unsigned int kind)
 {
     register unsigned int index;
     for(index=0;index<SCOPE_STACK_DEPTH;++index) {
-        if(C26_SCOPE_STACK[index]==MODE_STREAM(kind))
+        if(INLINE_STREAM_STACK[index]==MODE_STREAM(kind))
             return 0;
     }
     return 1;

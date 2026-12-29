@@ -37,7 +37,7 @@ u16 MAKE_POINTER_TYPE(u16 type, u16 kind, u8 reference)
 
 /* the default argument promotion: an enum becomes its underlying integer type first;
    integral kinds below int become int, float becomes double */
-u16 C10PROMOTE(u16 type)
+u16 PROMOTED_ARGUMENT_TYPE(u16 type)
 {
     if (TYPE_W(type, TYPE_KIND) == TK_ENUM)
         type = TAG_W(TYPE_W(type, TYPE_TAG_BODY), TAG_ENUM_BASE);
@@ -50,12 +50,12 @@ u16 C10PROMOTE(u16 type)
 
 /* 1 when the prototyped function type could agree with an unprototyped declaration: no
    ellipsis (flag 4) and every parameter already its own promoted type */
-u8 C10DEFAULTS(u16 type)
+u8 MATCHES_UNPROTOTYPED(u16 type)
 {
     if (TYPE_B(type, TYPE_FUNC_FLAGS) & 4)
         return 0;
     for (u16 p = TYPE_W(type, TYPE_PARAMS); p; p = FORMAL_W(p, FORMAL_NEXT))
-        if (C10PROMOTE(FORMAL_W(p, FORMAL_TYPE)) != FORMAL_W(p, FORMAL_TYPE))
+        if (PROMOTED_ARGUMENT_TYPE(FORMAL_W(p, FORMAL_TYPE)) != FORMAL_W(p, FORMAL_TYPE))
             return 0;
     return 1;
 }
@@ -121,9 +121,9 @@ u8 TYPES_COMPATIBLE(u16 first, u16 second, u16 mode)
         if (CPP_MODE && TYPE_W(first, TYPE_MEMBER_CLASS) != TYPE_W(second, TYPE_MEMBER_CLASS))
             return 0;
         if (TYPE_B(first, TYPE_FUNC_FLAGS) & 8)
-            return CPP_MODE || C10DEFAULTS(second);
+            return CPP_MODE || MATCHES_UNPROTOTYPED(second);
         if (TYPE_B(second, TYPE_FUNC_FLAGS) & 8)
-            return CPP_MODE || C10DEFAULTS(first);
+            return CPP_MODE || MATCHES_UNPROTOTYPED(first);
         if ((TYPE_B(first, TYPE_FUNC_FLAGS) & 4) != (TYPE_B(second, TYPE_FUNC_FLAGS) & 4))
             return 0;
         u16 fp = TYPE_W(first, TYPE_PARAMS), sp = TYPE_W(second, TYPE_PARAMS);
@@ -134,9 +134,9 @@ u8 TYPES_COMPATIBLE(u16 first, u16 second, u16 mode)
                 st = TYPE_W(st, TYPE_TARGET);
             }
             if (TYPE_B(first, TYPE_FUNC_FLAGS) & 8)
-                st = C10PROMOTE(st);
+                st = PROMOTED_ARGUMENT_TYPE(st);
             else if (TYPE_B(second, TYPE_FUNC_FLAGS) & 8)
-                ft = C10PROMOTE(ft);
+                ft = PROMOTED_ARGUMENT_TYPE(ft);
             if (!TYPES_COMPATIBLE(ft, st, mode))
                 return 0;
             fp = FORMAL_W(fp, FORMAL_NEXT);

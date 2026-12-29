@@ -11,7 +11,7 @@
      global symbols with that name; the low three bits of SYM_STORAGE_CLASS tell the name
      space (1 ordinary, 2 tag).  The global scope's name and tag lists hold the marker
      records GLOBAL_SCOPE_NAMES and GLOBAL_SCOPE_TAGS, meaning "search the name's global
-     chain" (C0FIND).  Other scopes keep plain lists.
+     chain" (FIND_SYMBOL_IN_NAMESPACE).  Other scopes keep plain lists.
    - Members: DECLARE_MEMBER adds to STRUCT_BODY_TYPE, the class being defined;
      FIND_MEMBER_BY_NAME looks a name up in one class through a 32-entry cache.
    - Scopes: PUSH_SCOPE and POP_SCOPE; POP_SCOPE also warns about unused locals and
@@ -38,7 +38,7 @@
 #define CACHE_SLOT(name, type) ((u16)(((name) ^ (type)) + (((name) ^ (type)) >> 4)) & 0x1F)
 
 /* a new zeroed member record of the size for kind */
-u16 C9_ALLOC_MEMBER(u16 kind)
+u16 ALLOC_MEMBER_RECORD(u16 kind)
 {
     u16 member = POOL_ALLOC(MEMBER_SEGMENT_P, MEMBER_RECORD_SIZE(kind));
     RTL_MEMSET(MK_FP(MEMBER_SEGMENT, member), 0, MEMBER_RECORD_SIZE(kind));
@@ -127,12 +127,12 @@ u16 INTERN_QUALIFIED_TYPE(u16 type, u16 qualifiers)
 }
 
 /* the token code whose interned name is name, searching the table of {name, token} pairs
-   backwards from C9_TOKEN_END; entry 0 is the sentinel, so a name that is no keyword gives
+   backwards from RESERVED_NAME_TOKENS_END; entry 0 is the sentinel, so a name that is no keyword gives
    entry 0's token */
 u16 TOKEN_FROM_NAME(u16 name)
 {
-    W(C9_TOKEN_NAMES_P) = name;
-    farptr entry = D(C9_TOKEN_END_P);
+    W(RESERVED_NAME_TOKENS_P) = name;
+    farptr entry = D(RESERVED_NAME_TOKENS_END_P);
     while (W(entry) != name)
         entry = fp_add(entry, -4);
     return W(fp_add(entry, 2));
@@ -272,7 +272,7 @@ void DECLARE_MEMBER_ALIAS(u16 member, u16 record)
 
 /* the first symbol in name's global chain with name space kind, looking at most at the
    first two links; otherwise the third link, unchecked */
-u16 C0FIND(u16 name, u16 kind)
+u16 FIND_SYMBOL_IN_NAMESPACE(u16 name, u16 kind)
 {
     u16 symbol = NAME_W(name, NAME_SYMBOLS);
     if ((SYM_B(symbol, SYM_STORAGE_CLASS) & 7) == kind)
@@ -288,9 +288,9 @@ u16 C0FIND(u16 name, u16 kind)
 u16 FIND_NAME_IN_LIST(u16 name, u16 list)
 {
     if (list == GLOBAL_SCOPE_NAMES)
-        return C0FIND(name, 1);
+        return FIND_SYMBOL_IN_NAMESPACE(name, 1);
     if (list == GLOBAL_SCOPE_TAGS)
-        return C0FIND(name, 2);
+        return FIND_SYMBOL_IN_NAMESPACE(name, 2);
     SYM_W(0, SYM_NAME) = name;
     while (SYM_W(list, SYM_NAME) != name)
         list = SYM_W(list, SYM_NEXT);
@@ -328,7 +328,7 @@ u16 LOOKUP_NAME(u16 name)
 }
 
 /* empties the member lookup cache (all three tables) */
-void C9_CLEAR_MEMBER_TABLES(void)
+void CLEAR_MEMBER_CACHE(void)
 {
     for (int slot = 0; slot < 32; ++slot)
         MEMBER_CACHE_TYPES_AT(slot) = MEMBER_CACHE_NAMES_AT(slot) = MEMBER_CACHE_MEMBERS_AT(slot) = 0;
@@ -386,7 +386,7 @@ u16 DECLARE_MEMBER(u16 name, u16 kind)
     u16 member = FIND_MEMBER_BY_NAME(name, STRUCT_BODY_TYPE);
     if (member && !(MEMBER_B(member, MEMB_FLAGS) & 0x80))
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION, name);
-    member = C9_ALLOC_MEMBER(kind);
+    member = ALLOC_MEMBER_RECORD(kind);
     MEMBER_W(member, MEMB_NEXT) = TAG_W(TYPE_W(STRUCT_BODY_TYPE, TYPE_TAG_BODY), TAG_MEMBERS);
     TAG_W(TYPE_W(STRUCT_BODY_TYPE, TYPE_TAG_BODY), TAG_MEMBERS) = member;
     MEMBER_W(member, MEMB_NAME) = name;
@@ -653,7 +653,7 @@ void SET_PREPARED_SYMBOL_FLAGS(u16 record, u8 bits)
     SYM_B(GET_PREPARED_SYMBOL(record), SYM_FLAGS) |= bits;
 }
 
-u16 C56_NAME_FLAGS(u16 record)
+u16 GET_PREPARED_SYMBOL_FLAGS(u16 record)
 {
     return SYM_B(GET_PREPARED_SYMBOL(record), SYM_FLAGS);
 }
@@ -683,7 +683,7 @@ u16 LIST_CONS_ALT(u16 next, u16 value)
 
 /* records the current SCOPE_LINK10_MARK (and, with both, TYPE_POOL_LENGTH) in every open
    block scope, so closing them does not throw away records made now */
-void C0MARK(u8 both)
+void KEEP_POOL_RECORDS(u8 both)
 {
     for (u16 scope = CURRENT_SCOPE; scope != GLOBAL_SCOPE; scope = SCOPE_W(scope, SCOPE_PARENT)) {
         SCOPE_W(scope, SCOPE_SAVED_LINK10_MARK) = SCOPE_LINK10_MARK;

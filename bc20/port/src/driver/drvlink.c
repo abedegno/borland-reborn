@@ -5,7 +5,7 @@
      whole into one MALLOC block, words are cut out in place (BCC_READ_FILE counts them)
      and a new argv vector is built.
    - PROCESS_FILE_ARGUMENT is called for each file argument.  It adds the default source
-     extension when the name has none, expands wildcards (EXPAND_WILDCARDS) and calls LG0A1
+     extension when the name has none, expands wildcards (EXPAND_WILDCARDS) and calls EMIT_OBJECT_NAME
      for every matching file, which prints "name:" and compiles the file (.c/.cpp) or
      assembles it (.asm, PATH_PROCESS); .obj files are only noted.  The first file also
      gives the name of the .exe (LINK_OUTPUT_NAME) unless one is already set.
@@ -16,8 +16,8 @@
      files, the .exe name, the linker switches collected from -l options, then the
      libraries, and runs "tlink @turboc.$ln".
    Errors here set COMPILE_FAILED, which makes RUN_LINKER skip the link and BCC exit with
-   status 1.  The wildcard walk takes a near function pointer to its callback (LG0A1,
-   FILE_APPEND_CALLBACK, C51_EMIT_PATH_CALLBACK: their offsets in this module). */
+   status 1.  The wildcard walk takes a near function pointer to its callback (EMIT_OBJECT_NAME,
+   FILE_APPEND_CALLBACK, EMIT_LIBRARY_NAME: their offsets in this module). */
 #include "port.h"
 #include "data.h"
 #include "protos.h"
@@ -67,7 +67,7 @@
    plus bit 1, probably remembering that a C++ file was compiled.  Always returns 1, so the
    wildcard walk goes on.  The name parts sit in BCC's frame (12h bytes): extension at
    bp-6, base at bp-10h */
-i16 LG0A1(farptr path)
+i16 EMIT_OBJECT_NAME(farptr path)
 {
     u16 mark = scratch_mark();
     farptr v = scratch_alloc(0x12);
@@ -290,7 +290,7 @@ void BCC_STRING_FILE_APPEND(farptr path)
 }
 
 /* for the user library list: writes the library name and "+", line break */
-i16 C51_EMIT_PATH_CALLBACK(farptr path)
+i16 EMIT_LIBRARY_NAME(farptr path)
 {
     PUT_PATH(path);
     PUT_STRING(STR_PLUS_CRLF_P);
@@ -317,7 +317,7 @@ static void put_found(farptr name)
    next field and a trailing "+" as "continued" */
 void RUN_LINKER(i16 count, farptr arguments)
 {
-    if (C45_SETJUMP(ERROR_JUMP_BUFFER_P) != 0 || C51_SKIP_LINK != 0 || (i16)COMPILE_FAILED > 0)
+    if (SET_JUMP(ERROR_JUMP_BUFFER_P) != 0 || SKIP_LINK != 0 || (i16)COMPILE_FAILED > 0)
         return;
     i16 result = CREATE_OUTPUT_FILE(STR_TURBOC_LN_P);
     if (result < 0)
@@ -329,10 +329,10 @@ void RUN_LINKER(i16 count, farptr arguments)
     i8 windows_model = 0;
     if (OPTION_WINDOWS_MODE != 0) {
         dll_mode = OPTION_WINDOWS_MODE == 2 || OPTION_WINDOWS_MODE == 5;
-        libraries = LIBRARY(C51_WINDOWS_LIBRARIES_P, OPTION_MEMORY_MODEL);
+        libraries = LIBRARY(WINDOWS_LIBRARIES_P, OPTION_MEMORY_MODEL);
         B(fp_add(LIB_STARTUP(libraries), 2)) = dll_mode ? 'd' : 'w';
     } else
-        libraries = LIBRARY(C51_DOS_LIBRARIES_P, OPTION_MEMORY_MODEL);
+        libraries = LIBRARY(DOS_LIBRARIES_P, OPTION_MEMORY_MODEL);
     /* with the SS==DS option the start-up object comes from STARTUP_SS_DS_NAMES (the
        c0f?.obj names) */
     if (OPTION_SS_EQUALS_DS != 0 && !(i8)OPTION_WINDOWS_MODE)
@@ -343,8 +343,8 @@ void RUN_LINKER(i16 count, farptr arguments)
     if (OPTION_WINDOWS_MODE != 0) {
         windows_model = OPTION_MEMORY_MODEL;
         if (dll_mode != 0) {
-            windows_model = C51_DLL_MODEL_AT(windows_model);
-            libraries = LIBRARY(C51_WINDOWS_LIBRARIES_P, windows_model);
+            windows_model = DLL_LIBRARY_MODEL_AT(windows_model);
+            libraries = LIBRARY(WINDOWS_LIBRARIES_P, windows_model);
         }
     }
     i16 saved_count = count;
@@ -409,26 +409,26 @@ void RUN_LINKER(i16 count, farptr arguments)
             OUTPUT_CHAR((i8)(result + 'a'));
         }
     for (result = 0; result < 26; ++result)
-        if (C51_UPPER_LINK_OPTIONS_AT(result) != 0) {
+        if (LINK_UPPER_FLAGS_AT(result) != 0) {
             OUTPUT_CHAR('/');
             OUTPUT_CHAR((i8)(result + 'A'));
         }
     for (result = 0; result < 10; ++result)
-        if (C51_DIGIT_LINK_OPTIONS_AT(result) != 0) {
+        if (LINK_DIGIT_FLAGS_AT(result) != 0) {
             OUTPUT_CHAR('/');
             OUTPUT_CHAR((i8)(result + '0'));
         }
     for (result = 0; result < 26; ++result)
-        if (C51_Y_LINK_OPTIONS_AT(result) != 0) {
+        if (LINK_Y_FLAGS_AT(result) != 0) {
             PUT_STRING(STR_Y_P);
             OUTPUT_CHAR((i8)(result + 'a'));
         }
     if (OPTION_WINDOWS_MODE != 0 && dll_mode != 0) {
-        C51_T_LINK_OPTIONS_AT('w' - 'a') = 0;
+        LINK_T_FLAGS_AT('w' - 'a') = 0;
         PUT_STRING(STR_TWD_P);
     }
     for (result = 0; result < 26; ++result)
-        if (C51_T_LINK_OPTIONS_AT(result) != 0) {
+        if (LINK_T_FLAGS_AT(result) != 0) {
             PUT_STRING(STR_T_P);
             OUTPUT_CHAR((i8)(result + 'a'));
         }
@@ -470,7 +470,7 @@ void RUN_LINKER(i16 count, farptr arguments)
         put_found(STR_OVERLAY_LIB_P);
     if (OPTION_WINDOWS_MODE != 0) {
         put_found(STR_IMPORT_LIB_P);
-        put_found(DSPTR(C51_WINDOWS_RUNTIME_AT(windows_model)));
+        put_found(DSPTR(WINDOWS_RUNTIME_AT(windows_model)));
         if (OPTION_FLOAT_MODE != 0)
             put_found(LIB_MATH(libraries));
     } else if (OPTION_FLOAT_MODE != 0) {

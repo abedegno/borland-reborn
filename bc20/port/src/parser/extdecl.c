@@ -1,9 +1,9 @@
 /* extdecl.c: from bc20/bcc/src/parser/EXTDECL.C: the top level of the C++ front end's parse
    (which also compiles C when CPP_MODE is clear).  PARSE_EXTERNAL_DECLARATIONS is called
    once per compile: it initialises the parser and reads external declarations until the
-   end of the input, handling extern "C" { ... } linkage blocks (C0LINKAGE and C0UNLINK
+   end of the input, handling extern "C" { ... } linkage blocks (PUSH_LINKAGE and POP_LINKAGE
    keep a stack of CURRENT_LINKAGE), then processes deferred work and runs the end-of-file
-   symbol checks.  C0DECL parses one declaration: specifiers, then each declarator,
+   symbol checks.  PARSE_EXTERNAL_DECLARATION parses one declaration: specifiers, then each declarator,
    sending it to DECLARE_TYPEDEF, DECLARE_FUNCTION, COMPILE_FUNCTION_DEFINITION (FUNCDEF.C)
    when a body follows, or DECLARE_VARIABLE and PARSE_DECL_INITIALIZER.  The DECLARE_*
    functions serve local declarations too (STMTCPP.C).
@@ -90,7 +90,7 @@ static void reserve_here(u16 prepared, u16 type, u16 record)
 /* moves symbol input from the head list of its name into the current scope's name list,
    unless the current scope is the file scope; also sets its name-space kind to 1.  Used
    in C when a block-scope extern refers to a symbol found elsewhere */
-void C0RELINK(u16 input)
+void MOVE_TO_CURRENT_SCOPE(u16 input)
 {
     u16 record = input;
     SYM_B(record, SYM_STORAGE_CLASS) = (SYM_B(record, SYM_STORAGE_CLASS) & 0xF8) | 1;
@@ -115,7 +115,7 @@ void C0RELINK(u16 input)
    or 4 a constant).  An existing symbol is reused when the redeclaration is legal, with
    the "previously declared" diagnostics; otherwise a new one is made with the storage
    class from token, declaration and scope.  *selected gets the symbol, *created 1 if new */
-void C0SELECT(u16 name, u16 token, u16 declaration, farptr selected, farptr created)
+void DECLARE_IN_SCOPE(u16 name, u16 token, u16 declaration, farptr selected, farptr created)
 {
     u16 context = SCOPE_W(CURRENT_SCOPE, SCOPE_NAMES);
     u16 record;
@@ -127,11 +127,11 @@ void C0SELECT(u16 name, u16 token, u16 declaration, farptr selected, farptr crea
     }
     record = FIND_NAME_IN_LIST(name, context);
     if (!CPP_MODE && !record && (declaration == 6 || token == 0x36 || (context == GLOBAL_SCOPE_NAMES && token == 0x82))) {
-        record = C0FIND(name, 1);
+        record = FIND_SYMBOL_IN_NAMESPACE(name, 1);
         if (!record) {
-            record = C0FIND(name, 0);
+            record = FIND_SYMBOL_IN_NAMESPACE(name, 0);
             if (record)
-                C0RELINK(record);
+                MOVE_TO_CURRENT_SCOPE(record);
         }
     }
     if (record) {
@@ -171,7 +171,7 @@ void C0SELECT(u16 name, u16 token, u16 declaration, farptr selected, farptr crea
         else if (context == GLOBAL_SCOPE_NAMES)
             new_kind = 1;
         if (new_kind < 5)
-            C0MARK(1);
+            KEEP_POOL_RECORDS(1);
         SET_STORAGE(record, new_kind);
     } else
         B(created) = 0;
@@ -289,7 +289,7 @@ void DECLARE_FUNCTION(u16 type, u16 name, u16 scope, u16 token, farptr result, f
         token = 0x36;
     if (token != 0x36 && token != 0x35 && token != 0x6B)
         REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_131, TOKEN_NAMES_AT(token));
-    C0SELECT(name, token, 6, record, created);
+    DECLARE_IN_SCOPE(name, token, 6, record, created);
     u16 previous = B(created) ? 0 : W(record);
     MERGE_FUNCTION_DECLARATION(scope, type, record, previous, token, changed);
     if (CPP_MODE) {
@@ -335,7 +335,7 @@ void DECLARE_TYPEDEF(u16 type, u8 qualifier, u16 low, u16 name)
 /* turns a tentative definition into an extern-like symbol whose storage is placed later
    (storage class 2, prepared flag 80h), with far data flags for a far array.
    DECLARE_VARIABLE uses it for Windows programs */
-void C0FINAL(u16 input)
+void DEFER_DEFINITION(u16 input)
 {
     u16 record = input;
     SYM_B(record, SYM_STORAGE_CLASS) = (SYM_B(record, SYM_STORAGE_CLASS) & 7) | 0x10;
@@ -367,7 +367,7 @@ static u16 far_segment_of(u16 record)
 /* declares variable name of type input.  token is the storage-class token, defining
    nonzero when an initializer follows, the attributes the declaration modifiers.  Returns
    the symbol.  A C++ const object without storage class becomes static (and, when
-   initialised, a constant symbol of class 9); incomplete types are reported; C0SELECT
+   initialised, a constant symbol of class 9); incomplete types are reported; DECLARE_IN_SCOPE
    finds or creates the symbol; a new symbol gets its flags (register, defined, far data
    when far is asked for, the data and BSS groups differ, or the object is large and
    automatic far data is on); in C++ a global declared without initializer reserves its
@@ -413,7 +413,7 @@ u16 DECLARE_VARIABLE(u16 input, u16 name, u16 token, u8 defining, u8 qualifier, 
         if (TAG_W(TYPE_W(temporary, TYPE_TAG_BODY), TAG_CLASS_FLAGS) & 0x80)
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE, FORMAT_TYPE(temporary), 0);
     }
-    C0SELECT(name, token, requested_kind, record_p, created);
+    DECLARE_IN_SCOPE(name, token, requested_kind, record_p, created);
     record = W(record_p);
     if (requested_kind != 5 && STORAGE(record) == 9) {
         if (!B(created))
@@ -452,7 +452,7 @@ u16 DECLARE_VARIABLE(u16 input, u16 name, u16 token, u8 defining, u8 qualifier, 
             if (TYPE_W(type, TYPE_KIND) == TK_ARRAY && TYPE_SIZE(type) == 0)
                 REPORT_NAME_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO, name);
             if (OPTION_WINDOWS_MODE)
-                C0FINAL(record);
+                DEFER_DEFINITION(record);
             else if (TYPE_W(type, TYPE_KIND) == TK_ARRAY && (TYPE_B(type, TYPE_ATTRS) & 0x40)) {
                 SYM_B(record, SYM_FLAGS) |= 0x80;
                 huge_segments(record, type);
@@ -523,7 +523,7 @@ u16 DECLARE_VARIABLE(u16 input, u16 name, u16 token, u8 defining, u8 qualifier, 
                     REPORT_NAME_DIAGNOSTIC(MSG_VARIABLE_INITIALIZED, name);
                 if (!defining) {
                     if (OPTION_WINDOWS_MODE)
-                        C0FINAL(record);
+                        DEFER_DEFINITION(record);
                     else if (TYPE_W(type, TYPE_KIND) == TK_ARRAY && (TYPE_B(type, TYPE_ATTRS) & 0x40)) {
                         SYM_B(record, SYM_FLAGS) |= 0x80;
                         set_segment(prepared, DEFINE_HUGE_DATA_SEGMENTS(type));
@@ -587,7 +587,7 @@ void PARSE_DECL_INITIALIZER(u8 defining, u16 type, u16 record)
    least name a tag.  The position of each declarator is saved first, because a function
    definition needs the line where it started.  Errors set IN_ERROR_RECOVERY and skip to a
    synchronising token */
-void C0DECL(void)
+void PARSE_EXTERNAL_DECLARATION(void)
 {
     /* the original frame from BP-28h (offsets in the block are 28h less the BP offset) */
     u16 mark = scratch_mark();
@@ -725,7 +725,7 @@ done:
 
 /* extern "C" (or the other language name at DS:0715): pushes CURRENT_LINKAGE and sets it
    from the string literal just read (1 or 2; any other name is an error and gives 0) */
-void C0LINKAGE(void)
+void PUSH_LINKAGE(void)
 {
     u16 mark = scratch_mark();
     farptr text = scratch_alloc(10);
@@ -755,7 +755,7 @@ void C0LINKAGE(void)
 }
 
 /* the end of a linkage specification: pops CURRENT_LINKAGE */
-void C0UNLINK(void)
+void POP_LINKAGE(void)
 {
     if (LINKAGE_STACK == 0)
         REPORT_CURRENT_TOKEN(MSG_UNEXPECTED);
@@ -781,19 +781,19 @@ void PARSE_EXTERNAL_DECLARATIONS(void)
             break;
         if (CURRENT_TOKEN == TOK_EXTERN && peek_kind() == 0x34) {
             ADVANCE_TOKEN();
-            C0LINKAGE();
+            PUSH_LINKAGE();
             if (CURRENT_TOKEN == TOK_LBRACE)
                 ADVANCE_TOKEN();
             else {
                 if (CURRENT_TOKEN != TOK_LBRACE && CURRENT_TOKEN != 0)
-                    C0DECL();
-                C0UNLINK();
+                    PARSE_EXTERNAL_DECLARATION();
+                POP_LINKAGE();
             }
         } else if (CURRENT_TOKEN == TOK_RBRACE) {
-            C0UNLINK();
+            POP_LINKAGE();
             ADVANCE_TOKEN();
         } else if (CURRENT_TOKEN != TOK_LBRACE && CURRENT_TOKEN != 0)
-            C0DECL();
+            PARSE_EXTERNAL_DECLARATION();
         else {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_WAS);
             IN_ERROR_RECOVERY = 1;

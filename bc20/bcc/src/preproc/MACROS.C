@@ -22,6 +22,7 @@
    defined() and #ifdef, CLASSIFY_IDENTIFIER (LEXER.C) for each name
    scanned, and LEX_READ for parameter names in a #define body. */
 #include "MACROS.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
 /* Size in bytes of the parameter name list at offset in POOL_A, including
@@ -31,7 +32,7 @@ static unsigned int near pascal BCC_PACKED_LIST_LENGTH(unsigned int offset)
 {
     unsigned int length;
     register unsigned int cursor=offset,total;
-    if(LANGUAGE_MODE!=1) return 0;
+    if(LANGUAGE_MODE!=LANG_ANSI) return 0;
     total=1;
     while(AT_B(POOL_A,cursor)!=0) {
         length=STRING_LENGTH((char far *)MK_FP(POOL_A,cursor))+1;

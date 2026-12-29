@@ -199,7 +199,7 @@ BCC_FAR_B94E	NEW_FUNCTION_TYPE	descriptive	allocates TYPE_POOL record kind 0x12 
 BCC_FAR_D22A	NEW_POINTER_TYPE	inferred	allocates 10-byte type record with caller-supplied kind (callers pass 13 and 15 = near/far pointer), target, name and qualifier bytes
 BCC_FAR_D225	NEW_STRUCT_TYPE	inferred	allocates TYPE_POOL record kind 0x13 (TK_STRUCT) with one tag-kind byte; size starts zero (BA2B reports undefined structure)
 BCC_FAR_BA2B	SIZE_OF_TYPE_CHECKED	descriptive	multiplies array extents, struct size from record, reports MSG_UNDEFINED_STRUCTURE when size is 0
-BCC_NEAR_BB07	PARAMS_UNCHANGED_BY_PROMOTE	inferred	scans parameter list; fails on kind<5 (char/short) under COMMENT_MODE==1 or kind 9 (float); mirrors C10DEFAULTS
+BCC_NEAR_BB07	PARAMS_UNCHANGED_BY_PROMOTE	inferred	scans parameter list; fails on kind<5 (char/short) under COMMENT_MODE==1 or kind 9 (float); mirrors MATCHES_UNPROTOTYPED
 BCC_FAR_D266	TYPE_RECORDS_COMPATIBLE	descriptive	recursive compare of two TYPE_POOL records (array extent, function params, pointer names, qualifier bits) by mode
 BCC_FAR_BF4B	ARRAY_DATA_LENGTH	descriptive	multiplies array extents by element size, adds padding when over 64K, reports MSG_ARRAY_SIZE_TOO_LARGE
 BCC_FAR_D239	ALLOC_ARRAY_SEGMENTS	inferred	calls BCC_FAR_CACA once, then once more per further 64K of ARRAY_DATA_LENGTH
@@ -284,11 +284,11 @@ BCC_FAR_C9E9	DUMP_SOURCE_LINES	descriptive	reads lines of the echo file up to li
 BCC_FAR_CA02	RESTORE_ECHO_POSITION	descriptive	lseeks the echo file back to the saved INPUT_FILE_POS (original label INCLOSE)
 BCC_NEAR_CA30	COPY_NAME_TO_BANK	descriptive	copies length bytes of the name into the current name-pool bank, opening a new bank at 0xFF00 (file comment)
 X00D_00	FLUSH_PENDING_INITIALIZERS	inferred	walks list STATE_6158 emitting each pending expression chain; C27UNIT calls it with partial=1
-X00D_01	PROCESS_DEFERRED_DECLS	inferred	public whole-unit driver: sets up banks, loops C13DECLARATIONS/C13CLASSES/X00D_00; called from C83UNIT
+X00D_01	PROCESS_DEFERRED_DECLS	inferred	public whole-unit driver: sets up banks, loops COMPILE_PENDING_DEFINITIONS/EMIT_USED_VTABLES/X00D_00; called from C83UNIT
 X00E_03	APPEND_DECIMAL	descriptive	writes an unsigned long as decimal digits into the mangled-name buffer
 X00E_04	MANGLE_PLAIN_NAME	descriptive	resets the buffer and writes the owner prefix then the symbol text
 X00E_01	MANGLE_FUNCTION_PREFIX	inferred	switch on function kind (plain, operator, conversion, ctor, dtor) then appends the '$' qualifier letters
-X00E_00	MANGLE_SYMBOL_NAME	descriptive	returns the shortened, NUL-terminated mangled name of a symbol (C14NAME + C14SHORTEN 63); callers C13UNIT, C127UNIT
+X00E_00	MANGLE_SYMBOL_NAME	descriptive	returns the shortened, NUL-terminated mangled name of a symbol (MANGLE_WHOLE_NAME + SHORTEN_NAME 63); callers C13UNIT, C127UNIT
 BCC_FAR_BE00	MANGLE_MEMBER_NAME	descriptive	prefix for the member's owner plus the member name text, shortened to 63; caller C127UNIT
 C16_0000	PARSE_OLD_STYLE_PARAMS	descriptive	identifier list of a K&R function declarator; reports MSG_MULTIPLE_DECLARATION; caller X010_00
 C16_00FF	IS_VOID_PARAM_LIST	descriptive	true for TOK_VOID or an identifier naming a type of kind void (0x0C)
@@ -304,8 +304,8 @@ C16_1301	DECLARE_TAG_SYMBOL	descriptive	creates a symbol bound to a tag type and
 C16_1383	LOOKUP_OR_DECLARE_TAG	descriptive	finds or creates the struct/union/class tag; reports MSG_MULTIPLE_DECLARATION and MSG_MUST_PREVIOUSLY_240
 C16_157E	PARSE_RECORD_SPECIFIER	descriptive	struct/union/class specifier: tag, optional body via TYPE_CLOSE
 C16_1789	PARSE_ENUM_SPECIFIER	descriptive	enum tag and body via ENUM_BUILD; reports MSG_MUST_PREVIOUSLY_206
-X010_05	ADD_CV_QUALIFIERS	descriptive	ORs const/volatile bits into a type's qualifiers and returns the matching type (C9_TYPE_GRID for basic types)
-X010_02	STRIP_CV_QUALIFIERS	descriptive	returns the unqualified version of the type (C9_TYPE_GRID[1][1] or X02C_10 with 0)
+X010_05	ADD_CV_QUALIFIERS	descriptive	ORs const/volatile bits into a type's qualifiers and returns the matching type (SCALAR_TYPE_GRID for basic types)
+X010_02	STRIP_CV_QUALIFIERS	descriptive	returns the unqualified version of the type (SCALAR_TYPE_GRID[1][1] or X02C_10 with 0)
 C16_1931	ACCEPT_TYPE_WORD	descriptive	consumes one type keyword (void/char/int/float/short/long/signed/const/struct...) into the word record; reports MSG_HAS_ALREADY_BEEN
 C16_1BD6	BUILD_BASIC_TYPE	descriptive	maps the collected type words to a BCC_TYPE_PTR entry and applies const/volatile through X010_05
 C16_1CF5	MORE_TYPE_WORDS	inferred	loop condition of X010_04: token can still belong to the declaration specifiers
@@ -315,7 +315,7 @@ X012_06	RESOLVE_OVERLOADED_CALL	descriptive	picks the overload with X028_03; rep
 X012_01	VIRTUAL_TABLE_ENTRY	inferred	builds the table member plus index expression for a virtual call (X012_05 caller)
 X012_05	LOWER_VIRTUAL_CALL	inferred	when the callee has a virtual index, replaces the callee with a vtable-slot load; reports MSG_CANNOT_CALL
 C18_057C	CHECK_CONST_THIS	descriptive	reports MSG_NON_CONST_FUNCTION when a const object calls a non-const member
-X012_04	TRY_UNARY_OPERATOR_CALL	inferred	looks up the overloaded operator for a one-operand node via C18_OPERATOR_TOKENS and rewrites it as a call
+X012_04	TRY_UNARY_OPERATOR_CALL	inferred	looks up the overloaded operator for a one-operand node via OPERATOR_TOKENS and rewrites it as a call
 X012_00	TRY_BINARY_OPERATOR_CALL	inferred	same for two operands (and the assignment form for class types)
 C18_0CD2	REWRITE_MEMBER_CALL	inferred	reshapes a call whose callee is a . or -> (or .*) node into callee plus this argument
 C18_0E8F	FIND_CALL_OPERATOR	descriptive	looks up the member named TOKEN_NAMES[TOK_LPAREN] (operator()) of the object type
@@ -400,7 +400,7 @@ BCC_NEAR_C33E	FREE_PCH_FILE_SPACE	inferred	records an (offset,size) block into t
 STAOV104	WRITE_PCH_DATA	descriptive	RTL_WRITE to the header file handle STATE_85D2; on a short write closes it and deletes the file STATE_1768
 STAOV105	INVALIDATE_PCH_ENTRY	inferred	finds the entry, reads its header, increments magic 0xEDFE and rewrites it so it no longer matches
 STAOV106	WRITE_PCH_ENTRY	descriptive	creates the file if needed, builds the 0x70-byte header (magic 0xEDFE, version 6, option flags, pool sizes) and writes header and pools
-STAOV107	RELOCATE_NAME_BANKS	inferred	adds delta between C31_BANKS and the loaded word to field +4 of every 6-byte name table entry
+STAOV107	RELOCATE_NAME_BANKS	inferred	adds delta between TEXT_BANKS and the loaded word to field +4 of every 6-byte name table entry
 STAOV108	MACRO_SNAPSHOT_DIFFERS	descriptive	byte compare of two ranges of the STATE_85B6 pool; returns 1 on a difference
 STAOV109	PCH_DEPENDENCIES_CHANGED	descriptive	compares FILE_TIME of each listed file with the stored time; returns 1 if any differ
 STAOV10A	NOTIFY_PCH_DEPENDENCIES	inferred	calls HOOK_87CC with each listed dependency file name
@@ -627,14 +627,14 @@ BCC_FAR_CE80	POOL_SET_USED	inferred	grows capacity to size rounded up to 256 (0 
 X02C_0B	COPY_TYPE_RECORD	descriptive	POOL_ALLOC a record of STATE_14B6[kind] bytes in TYPE_POOL and RTL_MEMMOVEs the old type into it
 X02C_11	FIND_EQUIVALENT_TYPE	inferred	searches TYPE_POOL records from offset 15 for one of the same kind and fields 2,3,7,13 and returns it (or type itself); callers C10TYPE/C16UNIT run it on freshly built types
 X02C_10	INTERN_QUALIFIED_TYPE	inferred	searches TYPE_POOL for an identical record with the given qualifier bits (byte 2), else copies via X02C_0B; called by C16UNIT from the add/strip cv-qualifier routines
-X02C_12	TOKEN_FROM_NAME	descriptive	reverse lookup in C9_TOKEN_NAMES (sentinel search) returning the token for a name; callers C103UNIT/C14UNIT switch on it
+X02C_12	TOKEN_FROM_NAME	descriptive	reverse lookup in RESERVED_NAME_TOKENS (sentinel search) returning the token for a name; callers C103UNIT/C14UNIT switch on it
 X02C_03	CREATE_TYPE	descriptive	allocates a zeroed type record of the given kind (via BCC_NEAR_A9B2) and adds a link record for enum, struct and union; callers C10TYPE/C12CHECK pass TK kinds
 X02C_08	GET_TYPE_DEBUG_ID	inferred	reads type field 5 (LINK_W(...,0) for struct/union/enum); callers C127UNIT pair it with SET via the STATE_6482 type counter feeding EMIT_DEBUG_TYPE
 X02C_1B	SET_TYPE_DEBUG_ID	inferred	stores into type field 5 (LINK_W(...,0) for struct/union/enum); C127UNIT calls X02C_1B(node,STATE_6482++)
 X02C_1E	ALLOC_SYMBOL_ENTRY	descriptive	allocates a zeroed symbol record in TYPE_SEGMENT sized from STATE_14D2[kind] and stores name at +2; used by BCC_TYPE_CREATE and X02C_18
 X02C_18	DECLARE_TAG	inferred	creates a kind-1 symbol, reports MSG_MULTIPLE_DECLARATION on a duplicate and links it on the scope list at +6 (the tag list searched by BCC_TYPE_PRIMARY)
 BCC_FAR_C7DC	DECLARE_MEMBER_ALIAS	inferred	makes a kind-8 symbol (flag byte high bits 0x70, kind 14 tested in X02C_0E) pointing at the member and its record; C103UNIT/C121UNIT call it per member of an anonymous union
-X02C_07	FIND_NAME_IN_LIST	descriptive	searches a symbol list for the name using record 0 as sentinel; TYPE_CONTEXT and TYPE_DEFAULT go to C0FIND (the in-overlay body label X02C_07_BODY would be FIND_NAME_IN_LIST_BODY)
+X02C_07	FIND_NAME_IN_LIST	descriptive	searches a symbol list for the name using record 0 as sentinel; TYPE_CONTEXT and TYPE_DEFAULT go to FIND_SYMBOL_IN_NAMESPACE (the in-overlay body label X02C_07_BODY would be FIND_NAME_IN_LIST_BODY)
 X02C_1D	FIND_SYMBOL_IN_SCOPES	descriptive	walks scopes STATE_6398 to STATE_63C0 through P782A_W(scope,0), searching the lists at +4 and +6 with X02C_07
 X02C_22	LOOKUP_NAME	descriptive	X02C_1D over the scopes, then the global lists TYPE_CONTEXT and TYPE_DEFAULT
 X02C_1A	CACHE_MEMBER_LOOKUP	descriptive	stores (name,type,member) in the 32-entry hash tables STATE_671A/66DA/675A at slot ((n^t)+((n^t)>>4))&0x1f
@@ -657,8 +657,8 @@ X02C_17	LIST_CELL_FREE	descriptive	X043_04 on pool STATE_63EA, the free counterp
 X02C_02	LIST_CONS_ALT	descriptive	same as X02C_23 but on pool STATE_63E2
 BCC_FAR_BED1	FREE_PARAM_LIST	descriptive	walks the next links releasing each node to PARAM_SEGMENT with X043_04
 BCC_FAR_BE9F	LIST_CONTAINS_VALUE	descriptive	sentinel search of the STATE_63EA cell list (value at +2); caller C233UNIT BCC_NEAR_20CE adds the symbol if absent
-BCC_FAR_BED6	BUILD_BASE_ADDRESS	inferred	C11BASE uses it for a non-virtual base: deref this and add PARAM offset, cast to pointer to the base type
-BCC_FAR_BE45	BUILD_VBASE_ADDRESS	inferred	C11BASE uses it when PARAM_B(parameter,7) (virtual base): like BED6 with an extra pointer indirection
+BCC_FAR_BED6	BUILD_BASE_ADDRESS	inferred	PARSE_BASE_INITIALIZER uses it for a non-virtual base: deref this and add PARAM offset, cast to pointer to the base type
+BCC_FAR_BE45	BUILD_VBASE_ADDRESS	inferred	PARSE_BASE_INITIALIZER uses it when PARAM_B(parameter,7) (virtual base): like BED6 with an extra pointer indirection
 X00F_1F	BUILD_DESTRUCTOR_CALL	inferred	reports MSG_DESTRUCTOR_NOT when the destructor is inaccessible; loops array dimensions and builds the (vector) destructor call
 BCC_NEAR_0515	BUILD_SUBOBJECT_DTORS	inferred	loops non-virtual bases and members whose type has flag 8 and builds their destructor calls with X00F_1F
 X00F_06	ALLOC_TEMP_ENTRY	descriptive	BCC_FAR_CE85 on pool STATE_63A6, 6 bytes (next, number, expression)
@@ -935,9 +935,9 @@ STAOV0DE	CLONE_NODE_NEW_SERIAL	descriptive	copies node into same context with fr
 STAOV0DF	FIND_NODE_BY_SERIAL	descriptive	scans 14-byte nodes for matching serial, returns last match
 X007_01	MAKE_DEREFERENCE	descriptive	removes &x when types match, else BCC_FAR_BC91
 BCC_FAR_BC91	MAKE_DEREF_NODE	descriptive	MAKE_UNARY_NODE(0x18,node) typed as pointer target
-BCC_FAR_BC5A	MAKE_ADDRESS_OF	descriptive	C7CHAIN builds pointer-typed 0x1B node over the node's own type
+BCC_FAR_BC5A	MAKE_ADDRESS_OF	descriptive	BUILD_ADDRESS_NODE builds pointer-typed 0x1B node over the node's own type
 X007_0A	CONVERT_EXPR_TO_TYPE	descriptive	assignment-style conversion with pointer warnings (MSG_SUSPICIOUS_POINTER, MSG_CONVERSION_MAY_LOSE), builds MAKE_CAST_NODE
-X007_05	DECAY_TO_POINTER	descriptive	array or function typed node converted to pointer via C7CHAIN or address-of
+X007_05	DECAY_TO_POINTER	descriptive	array or function typed node converted to pointer via BUILD_ADDRESS_NODE or address-of
 X007_07	CONVERT_TO_RVALUE	descriptive	X007_05 after STAOV11F hook when FALLBACK_ENABLED
 X007_04	ENUM_UNDERLYING_TYPE	descriptive	returns LINK_W(enum,4) when type kind is TK_ENUM else type
 X007_09	NODE_ENUM_TO_INT	descriptive	replaces TK_ENUM type of node with its underlying type
@@ -948,11 +948,11 @@ X007_0D	USUAL_ARITHMETIC_CONVERSIONS	descriptive	picks common type by RANK table
 X007_00	BALANCE_BINARY_OPERANDS	descriptive	arithmetic goes to X007_0D, pointers get common pointer type and null constant conversion
 X007_06	APPLY_BASED_POINTER	inferred	parses expression string stored in type word 9 and combines with node (MAKE_BINARY_NODE 0x16)
 X000_00	DECLARE_VARIABLE	inferred	called from C121UNIT declarator loop for objects, reports MSG_SIZE_UNKNOWN_ZERO, MSG_VARIABLE_INITIALIZED
-X000_01	DECLARE_FUNCTION	inferred	maps tokens to 0x36 function, C0SELECT then X000_05, called with 0x36 from C103UNIT
+X000_01	DECLARE_FUNCTION	inferred	maps tokens to 0x36 function, DECLARE_IN_SCOPE then X000_05, called with 0x36 from C103UNIT
 X000_02	SET_FUNCTION_SYMBOL_TYPE	inferred	stores type/category on record, MSG_MAIN_MUST_HAVE_RETURN for main
 X000_05	MERGE_FUNCTION_DECLARATION	inferred	MSG_DEFAULT_VALUE_MISSING, MSG_TYPE_MISMATCH, MSG_MULTIPLE_DECLARATION against previous record
 X000_06	DECLARE_TYPEDEF	descriptive	called when kind==0x37 (typedef) in C27UNIT and C121UNIT; creates kind-8 symbol
-X000_03	PARSE_EXTERNAL_DECLARATIONS	descriptive	loop over C0DECL with extern linkage blocks; MSG_FILE_MUST_CONTAIN
+X000_03	PARSE_EXTERNAL_DECLARATIONS	descriptive	loop over PARSE_EXTERNAL_DECLARATION with extern linkage blocks; MSG_FILE_MUST_CONTAIN
 BCC_FAR_D3A0	EMIT_CODE_BYTE	descriptive	appends a byte to the arena at STATE_883C, bumps segment size counter
 BCC_FAR_D3DC	EMIT_CODE_WORD	descriptive	appends a word to the same buffer
 BCC_FAR_DB25	DEFINE_ASM_LABEL	descriptive	far thunk to DEFINE_LABEL
@@ -1190,9 +1190,9 @@ TEXT_5A20	STR_ENDS	descriptive	the string "\tends\r\n"
 TEXT_5ABA	STR_EMIT	descriptive	the string "__emit__"
 STATE_7846	STRING_POOL_SEG	descriptive	POOL_ALLOC(&STATE_7846,len+1) for file/path strings; MK_FP(STATE_7846,off) passed to COMPARE_NAME/STRING_COPY
 STATE_8664	CODE_SEGMENT_ID	inferred	set from DEFINE_SEGMENT(..,STATE_82EA,STATE_82F2) in C240/C31; passed to EMIT_PROC_BEGIN, FIND_SEGMENT
-STATE_82EA	CODE_GROUP_NAME	descriptive	set from BCC_INTERN_STRING(C52_CODE_GROUP_OPTION), upcased; group arg of DEFINE_SEGMENT
-STATE_82F2	CODE_CLASS_NAME	descriptive	set from BCC_INTERN_STRING(C52_CODE_CLASS_OPTION), upcased; class arg of DEFINE_SEGMENT
-STATE_830C	DATA_CLASS_NAME	descriptive	set from BCC_INTERN_STRING(C52_DATA_CLASS_OPTION), upcased; class arg of DEFINE_SEGMENT for data
+STATE_82EA	CODE_GROUP_NAME	descriptive	set from BCC_INTERN_STRING(CODE_GROUP_OPTION), upcased; group arg of DEFINE_SEGMENT
+STATE_82F2	CODE_CLASS_NAME	descriptive	set from BCC_INTERN_STRING(CODE_CLASS_OPTION), upcased; class arg of DEFINE_SEGMENT
+STATE_830C	DATA_CLASS_NAME	descriptive	set from BCC_INTERN_STRING(DATA_CLASS_OPTION), upcased; class arg of DEFINE_SEGMENT for data
 STATE_66C4	CURRENT_FILE_NAME	inferred	pool offset of path string set on file open (C133) and by #line (C130); saved in context+12; written to debug header (C128)
 STATE_8284	CURRENT_FILE_CONTEXT	inferred	set to the input context just opened/pushed in C133; compared with CONTEXT_PTR
 STATE_63E2	LIST_CELL_POOL_SEG	inferred	POOL_ALLOC_REUSE(&STATE_63E2,4) cells of (next,value) in C235; searched by key in C112
@@ -1220,7 +1220,7 @@ STATE_88A6	GROUP_LIST_HEAD	descriptive	DEFINE_SEGMENT searches it by name for a 
 STATE_889E	SEGMENT_LIST_HEAD	descriptive	head of the segment record list in STATE_8894 walked by EMIT_GROUP_DEFINITION; C108 appends when empty
 STATE_783A	HASH_CHAIN_LINK_SEG	inferred	pool whose word at chain+0 is the next chain node in TABLE_78AC[bucket] (0x400-bucket table walked by BCC_SYMBOL_SWEEP)
 STATE_82E2	CODE_SEGMENT_NAME	inferred	set in INIT_SEGMENT_NAMES from the code segment text (module name + suffix in models 2/4/5), passed as name to DEFINE_SEGMENT
-STATE_82EE	BSS_CLASS_NAME	descriptive	interned in INIT_SEGMENT_NAMES, overridden by C52_BSS_CLASS_OPTION, passed as class to DEFINE_SEGMENT(2,BSS name,...)
+STATE_82EE	BSS_CLASS_NAME	descriptive	interned in INIT_SEGMENT_NAMES, overridden by BSS_CLASS_OPTION, passed as class to DEFINE_SEGMENT(2,BSS name,...)
 STATE_8672	VARIABLE_TABLE_END	descriptive	end offset of 29-byte variable records; set to 2 by CLEAR_VARIABLE_TABLE, loops item=2;item<STATE_8672;item+=29
 STATE_8B1A	SWITCH_TABLE_LIST	descriptive	head of list built by LINK_NODE (next at +12); EMIT_SWITCH_TABLES walks it emitting value or jump tables
 STATE_86F5	FUNCTION_SERIAL	descriptive	incremented by INIT_FUNCTION_STATE per function; EMIT_LOCAL_LABEL prints it with EMIT_DECIMAL as the label number
@@ -1230,7 +1230,7 @@ STATE_829A	CURRENT_TIME	descriptive	struct time; its ti_hour/ti_min/ti_sec are f
 STATE_647E	CURRENT_LINKAGE	descriptive	set to 1 or 2 by PUSH_LANGUAGE_LINKAGE by comparing name with STR_C/STR_C_2, 0 plus error otherwise; restored by POP
 STATE_63BE	LINKAGE_STACK	descriptive	head of the saved-linkage stack: PUSH_LANGUAGE_LINKAGE pushes a node (old STATE_647E, old head), POP pops it
 STATE_6292	INLINE_BODY_QUEUE	descriptive	list built with LIST_CONS in C201; C12CHECK pops each entry and calls COMPILE_INLINE_BODY(QW(entry,2),0)
-STATE_5EAC	SCOPE_STACK_DEPTH	descriptive	index into C26_SCOPE_STACK: stored then ++ on entry, restored from saved_depth on exit
+STATE_5EAC	SCOPE_STACK_DEPTH	descriptive	index into INLINE_STREAM_STACK: stored then ++ on entry, restored from saved_depth on exit
 STATE_63F5	CPU_IS_286	inferred	set in C9INIT as BCC_CPU_LEVEL==2; read when creating temp symbol flags (C12CHECK, C13UNIT)
 STATE_5F16	PACKED_INIT_EXPR	inferred	holds PACK_EXPR_TREE(expression) when hidden, later UNPACK_EXPR_TREE(STATE_5F16) in C11FIND; cleared in the other path
 STATE_63FA	EXPR_START_FLAG_MASK	inferred	mask ANDed with TYPE_FLAGS[CURRENT_TOKEN] to tell expression-start tokens (0x40, plus 4 when FALLBACK_ENABLED); chooses MSG_TOO_MANY_INITIALIZERS
@@ -1239,9 +1239,9 @@ STATE_16F3	OPTION_FLOAT_MODE	inferred	values 0/1/2/3; 1 appends STR_E else STR_R
 TABLE_392B	TYPE_RANK_TABLE	inferred	signed char table with stride 4 indexed by type kind: macro RANK(k) in C7UNIT, TABLE_392B[TYPE_W(type,TYPE_KIND)*4] in C10TYPE
 STATE_7832	NAME_POOL_SEG	inferred	FAR_W(STATE_7832,name,0) node in C124 name lookup; STMT record field 2 points into it, text at +2/+4
 STATE_866A	HISTORY_END_OFFSET	descriptive	reset to 0 in C204; loops iterate 'history<STATE_866A' over records in STATE_8666 segment
-STATE_82DC	BSS_SEGMENT_NAME	descriptive	interned in C52 from C52_BSS_NAME_OPTION, uppercased, passed as name to DEFINE_SEGMENT(2,...)
+STATE_82DC	BSS_SEGMENT_NAME	descriptive	interned in C52 from BSS_NAME_OPTION, uppercased, passed as name to DEFINE_SEGMENT(2,...)
 STATE_2454	ARGUMENT_LIST	descriptive	C51 walks 'for(argument=STATE_2454;argument;argument=argument->next)'; built in C238 option parsing
-STATE_7822	HEAP_RESERVE_BYTES	inferred	set to 135000/100000 minus C31_MEMORY_LIMIT; subtracted from HEAP_SPACE_BELOW_LIMIT() for available space
+STATE_7822	HEAP_RESERVE_BYTES	inferred	set to 135000/100000 minus GET_MEMORY_LIMIT; subtracted from HEAP_SPACE_BELOW_LIMIT() for available space
 STATE_63CA	TEMP_DESTRUCTOR_LIST	descriptive	list head threaded through REGISTER_TEMP_DESTRUCTOR(symbol,type,STATE_63CA); reset in C9INIT
 STATE_6498	SIZE_T_TYPE	inferred	type passed to MAKE_INT_CONSTANT(STATE_6498,TYPE_SIZE(type)); operator new first param compared against it
 STATE_62FC	STORAGE_CLASS_TOKEN	inferred	filled by PARSE_DECL_SPECIFIERS, 0x82 means none, indexes TOKEN_NAMES for storage class error messages
@@ -1256,13 +1256,13 @@ STATE_629E	VOID_TYPE	descriptive	C9INIT: BCC_TYPE_PTR[12] (TK_VOID); base of voi
 STATE_6438	CURRENT_CLASS_TYPE	inferred	zero outside classes; passed as class type to TYPES_COMPATIBLE, IS_BASE_CLASS, FIND_MEMBER_BY_NAME, BUILD_DESTRUCTOR_BODY
 STATE_629C	LONG_TYPE	descriptive	C9INIT: BCC_TYPE_PTR[7] (TK_LONG); result type of sizeof/pointer-difference for huge and far pointers
 STATE_63BA	MAIN_SYMBOL	descriptive	C9INIT/C240: BCC_SYMBOL_CREATE of the string "main"; compared with symbol owner
-STATE_63D2	NEW_OPERATOR_SYMBOL	descriptive	C9INIT: C9BUILTIN of the string "new"; called with the allocation size by C236 and C230
-STATE_617C	VECTOR_DELETE_SYMBOL	descriptive	C9INIT: C9BUILTIN of "_vector_delete_"; made a call node in C236
-STATE_6162	VECTOR_APPLY_SYMBOL	descriptive	C9INIT: C9BUILTIN of "_vector_apply_"; chosen in C132 against _vector_vapply_
-STATE_616C	FAR_PURE_ERROR_SYMBOL	descriptive	C9INIT: C9BUILTIN of "_fpure_error_"; chosen in C13UNIT against _npure_error_
-STATE_5ED0	SETENVP_SYMBOL	descriptive	C9INIT: C9BUILTIN of "_setenvp__" or "__setenvp__"; flagged in C27UNIT
-STATE_5F2C	FAR_INT_PTR_TYPE	descriptive	C9INIT: C9POINTER(BCC_TYPE_INT,15) with 15=TK_FAR_PTR
-STATE_6298	FAR_VOID_PTR_TYPE	descriptive	C9INIT: C9POINTER(STATE_629E,15), void far pointer; used as cast target and sized with a short for vtable entries
+STATE_63D2	NEW_OPERATOR_SYMBOL	descriptive	C9INIT: DECLARE_BUILTIN_FUNCTION of the string "new"; called with the allocation size by C236 and C230
+STATE_617C	VECTOR_DELETE_SYMBOL	descriptive	C9INIT: DECLARE_BUILTIN_FUNCTION of "_vector_delete_"; made a call node in C236
+STATE_6162	VECTOR_APPLY_SYMBOL	descriptive	C9INIT: DECLARE_BUILTIN_FUNCTION of "_vector_apply_"; chosen in C132 against _vector_vapply_
+STATE_616C	FAR_PURE_ERROR_SYMBOL	descriptive	C9INIT: DECLARE_BUILTIN_FUNCTION of "_fpure_error_"; chosen in C13UNIT against _npure_error_
+STATE_5ED0	SETENVP_SYMBOL	descriptive	C9INIT: DECLARE_BUILTIN_FUNCTION of "_setenvp__" or "__setenvp__"; flagged in C27UNIT
+STATE_5F2C	FAR_INT_PTR_TYPE	descriptive	C9INIT: MAKE_BASIC_POINTER_TYPE(BCC_TYPE_INT,15) with 15=TK_FAR_PTR
+STATE_6298	FAR_VOID_PTR_TYPE	descriptive	C9INIT: MAKE_BASIC_POINTER_TYPE(STATE_629E,15), void far pointer; used as cast target and sized with a short for vtable entries
 STATE_5EE6	LOOP_NEST_FACTOR	descriptive	starts at 1, multiplied by 3 in PARSE_WHILE/DO/FOR and divided on exit; ==1 reports misplaced continue
 STATE_5F10	CTOR_DTOR_MODE	inferred	C11FIND sets 1 while building constructor code and 2 for destructor, 0 after; read by C121UNIT
 STATE_5F24	CURRENT_SOURCE_FILE	inferred	saved and restored around function parse in C27UNIT; loaded from token location[0] in C26UNIT
@@ -1287,7 +1287,7 @@ STATE_8640	CURRENT_OWNER_TAG	descriptive	set from ALLOCATE_OWNER_TAG in C219UNIT
 STATE_6480	STORAGE_RECORD_COUNT	inferred	zeroed in C9INIT, incremented in C235UNIT when a record is copied into the storage pool
 STATE_62F6	CURRENT_DECLARATOR_NAME	inferred	passed as the name to DECLARE_MEMBER and REPORT_NAME_DIAGNOSTIC in C131UNIT
 STATE_2A9E	ANON_NAME_COUNTER	inferred	post-incremented in C13UNIT, C231UNIT and C236UNIT when creating generated symbols (BCC_FAR_0150(counter+0x4000,...))
-STATE_8230	CURRENT_BANK_INDEX	descriptive	index into C31_BANKS (C140UNIT, CURRENT_BANK macro in C240UNIT)
+STATE_8230	CURRENT_BANK_INDEX	descriptive	index into TEXT_BANKS (C140UNIT, CURRENT_BANK macro in C240UNIT)
 STATE_16EE	OPTION_BLOCK	descriptive	first byte of the option block copied to and from STATE_819E in C238UNIT; option offsets are computed from it
 TABLE_0768	EXPR_OP_FLAGS	descriptive	indexed by EXPR_W(node,EXPR_OP); bit 4 and bit 1 tested in C233UNIT and C234UNIT
 TABLE_3F9B	CODE_OP_INFO_TABLE	descriptive	19-byte entries indexed by the code-node op byte (STATE_8680); used as TABLE_3F9B-3+op*19 in C104UNIT, C106UNIT, C107UNIT, C205UNIT
@@ -1324,7 +1324,7 @@ BCC_FAR_0D74	NEW_RETURN_JUMP_BLOCK	inferred	C113UNIT: like NEW_RETURN_BLOCK but 
 BCC_FAR_166E	INVERT_COMPARE_OP	descriptive	C113UNIT: TABLE_38C2[op]; used to negate a comparison (C123UNIT EOP_NOT over EQ/NE/GT/LT/GE/LE, C113UNIT before EMIT_COND_JUMP_TRUE)
 BCC_FAR_167E	MIRROR_COMPARE_OP	inferred	C113UNIT: TABLE_38CE[op]; used when operands are swapped (C203UNIT swaps left/right then maps kind, C119UNIT STBIN4 with swapped operands)
 BCC_NEAR_7394	REVERSE_LIST_TO_COMMA	inferred	C121UNIT: UNPACK_EXPR_TREE the list, then JOIN_COMMA_EXPR each node's right child in turn freeing the nodes; callers pass STATE_5F2A in PARSE_INITIALIZER area
-X00C_00	DECLARE_IMPLICIT_MEMBERS	inferred	C12CHECK: after a class is closed (C16UNIT) computes attribute/flag bits then calls C12DEFAULT/C12CONSTRUCT/C12COPY/C12DESTROY when the default ctor, copy ctor, operator= or dtor is missing
+X00C_00	DECLARE_IMPLICIT_MEMBERS	inferred	C12CHECK: after a class is closed (C16UNIT) computes attribute/flag bits then calls DECLARE_DEFAULT_CONSTRUCTOR/DECLARE_COPY_CONSTRUCTOR/DECLARE_ASSIGNMENT/DECLARE_DESTRUCTOR when the default ctor, copy ctor, operator= or dtor is missing
 X004_07	ELIDE_COPY_ASSIGN	inferred	C120UNIT: if the assigned right side is a comma chain ending in &left it frees the assignment node and returns the chain; called from the C230UNIT assignment/initialization conversions
 BCC_NEAR_2B9C	RESULT_SETS_FLAGS	inferred	C203UNIT EMIT_TEST_ZERO: when nonzero the generated expression (inc/dec, and/or/xor-assign, EOP_SUB/ADD with 1) already sets the flags so the compare with 0 is skipped
 BCC_NEAR_2C51	IS_IMMEDIATE_OPERAND	inferred	C203UNIT: skips casts (0x35), returns 1 for a constant node (EOP_CONST) and 3 for the address of a variable; decides operand swap in EMIT_COMPARE
@@ -1395,8 +1395,8 @@ BCC_NEAR_79E7	RESOLVE_CONVERSION_MEMBER	inferred	member select naming a conversi
 BCC_NEAR_1021	APPEND_TAIL_TO_BRANCHES	inferred	copies expr (COPY_EXPR_TREE) and JOIN_COMMA_EXPRs it onto each list entry's tail; only caller PARSE_INLINE_IF
 BCC_NEAR_1D0C	SAVE_THIS_ARG_IN_TEMP	inferred	CREATE_LOCAL_TEMP for the this argument, assigns it and rebuilds the argument; used when ASSIGNS_TO_THIS
 BCC_NEAR_1DAE	FINISH_CONSTRUCTOR_BODY	inferred	joins member-initializer list with the body, wraps in null-this test (MAKE_CONDITIONAL_NODE); called from EXPAND_CONSTRUCTOR_BODY and its destructor-side sibling
-X00F_1A	QUEUE_DEFERRED_SYMBOL	inferred	adds symbol to the STATE_6156 list that C13DECLARATIONS drains (COMPILE_INLINE_BODY for kind 1, else initialize); marks symbol bit 2
-X00F_07	CANNOT_CONVERT_TYPES	inferred	returns 1 when C7_TYPE_COMPAT fails and FIND_USER_CONVERSION finds nothing; callers C16UNIT.C, C18UNIT.C
+X00F_1A	QUEUE_DEFERRED_SYMBOL	inferred	adds symbol to the STATE_6156 list that COMPILE_PENDING_DEFINITIONS drains (COMPILE_INLINE_BODY for kind 1, else initialize); marks symbol bit 2
+X00F_07	CANNOT_CONVERT_TYPES	inferred	returns 1 when IS_ASSIGNABLE_TYPE fails and FIND_USER_CONVERSION finds nothing; callers C16UNIT.C, C18UNIT.C
 BCC_NEAR_02BA	BUILD_SINGLE_DTOR_CALL	inferred	BUILD_SPECIAL_MEMBER_CALL(6,...) with a flags list node; used by BUILD_DESTRUCTOR_CALL for the non-vector case and BUILD_SUBOBJECT_DTORS
 BCC_FAR_BEB3	BUILD_THIS_ALLOCATION	descriptive	builds this = (type*)operator new(TYPE_SIZE) using class operator new via FIND_MEMBER_REPORT or NEW_OPERATOR_SYMBOL
 X00F_27	BUILD_THIS_ALLOC_IF_NULL	descriptive	MAKE_CONDITIONAL_NODE(this, 0, BCC_FAR_BEB3(...)): allocate only when this is null; callers C11FIND.C
@@ -1470,7 +1470,7 @@ STATE_66C6	OPERAND_LIST_BASE	descriptive	sentinel list node created first; empty
 TABLE_1216	BINARY_PRECEDENCE_BY_TOKEN	descriptive	prec=TABLE_1216[tok] in the operator-precedence parser
 TABLE_131C	PREFIX_PRECEDENCE_BY_TOKEN	descriptive	prec=TABLE_131C[tok] used instead of TABLE_1216 when an operand is expected (expect set); 0x7C is a syntax error
 TABLE_1299	STACK_PRECEDENCE_BY_OP	descriptive	reduce loop: while TABLE_1299[TOP()]<=prec REDUCE_OPERATOR()
-STATE_6418	VOID_POINTER_TYPE	descriptive	C9POINTER(VOID_TYPE,0); used as the parameter/return type of the built-in operator new/delete symbols
+STATE_6418	VOID_POINTER_TYPE	descriptive	MAKE_BASIC_POINTER_TYPE(VOID_TYPE,0); used as the parameter/return type of the built-in operator new/delete symbols
 STATE_8724	PENDING_REQUESTS	descriptive	array of struct Entry (node,reg,mask,references) filled by ADD_REGISTER_REQUEST and resolved in RESOLVE_PENDING_REGISTERS
 STATE_875A	PENDING_REQUEST_COUNT	descriptive	number of entries in STATE_8724, incremented per request, zeroed at start of RESOLVE_PENDING_REGISTERS
 STATE_8754	PENDING_REGISTER_MASK	descriptive	bit mask of registers assigned to pending requests (1<<entry->reg), cleared at end of resolve
@@ -1488,11 +1488,11 @@ STATE_6306	RETURN_TYPE_OMITTED	descriptive	C201UNIT TYPE_DISPATCH: set to 1 when
 STATE_87EC	FINISH_OUTPUT_HOOK	inferred	C219UNIT SHUT_DOWN_BACKEND: called before CLOSE_OUTPUT_FILE when output is kept
 TABLE_5235	OPERATOR_HELPER_NAME_TABLE	inferred	CGEXPR EMIT_OPERATOR_HELPER: near-pointer table indexed by (word0*4+word1*2) passed as name to EMIT_HELPER_CALL
 STATE_14B6	TYPE_RECORD_SIZE	descriptive	CPPSCOPE: byte size table indexed by type kind, used for POOL_ALLOC/RTL_MEMMOVE of a type record (COPY_TYPE_RECORD)
-STATE_14CC	MEMBER_RECORD_SIZE	descriptive	CPPSCOPE C9_ALLOC_MEMBER: POOL_ALLOC(&MEMBER_SEGMENT,STATE_14CC[kind]) then memset
+STATE_14CC	MEMBER_RECORD_SIZE	descriptive	CPPSCOPE ALLOC_MEMBER_RECORD: POOL_ALLOC(&MEMBER_SEGMENT,STATE_14CC[kind]) then memset
 STATE_14D2	SYMBOL_RECORD_SIZE	descriptive	CPPSCOPE ALLOC_SYMBOL_ENTRY: size indexed [kind][FALLBACK_ENABLED] for POOL_ALLOC(&TYPE_SEGMENT,..)
 STATE_66DA	MEMBER_CACHE_TYPES	descriptive	CPPSCOPE: 32-entry cache slot=(name^type hash)&0x1f holds type; CACHE_MEMBER_LOOKUP/FIND_MEMBER_BY_NAME
 STATE_671A	MEMBER_CACHE_NAMES	descriptive	CPPSCOPE: same 32-entry member lookup cache, holds name
-STATE_675A	MEMBER_CACHE_MEMBERS	descriptive	CPPSCOPE: same cache, holds the member found; cleared by C9_CLEAR_MEMBER_TABLES
+STATE_675A	MEMBER_CACHE_MEMBERS	descriptive	CPPSCOPE: same cache, holds the member found; cleared by CLEAR_MEMBER_CACHE
 STATE_875E	CROSS_JUMP_CHANGED	descriptive	CROSSJMP: set to 1 when a merge happens, cleared at pass start, CROSS_JUMP_PASS loops while nonzero
 STATE_66D8	MEMBER_INIT_EXPR	descriptive	INLINEXP: set from PARSE_MEMBER_INITIALIZERS in EXPAND_CONSTRUCTOR_BODY, substituted/joined into the ctor expression, then freed
 TABLE_3914	JUMP_CONDITION_INVERSE_TABLE	descriptive	JUMPOPT INVERT_JUMP_CONDITION returns TABLE_3914[index]
@@ -1589,7 +1589,7 @@ TEXT_244E	STR_COMMENT_INDENT	descriptive	C133UNIT.C DUMP_SOURCE_LINES writes "  
 STATE_175E	LINK_OUTPUT_NAME	inferred	C51UNIT.C set once from the first source/object path (extension trimmed), later written with PUT_PATH into the link response and used with STRING_CONCAT for the map name
 STATE_24BC	TASM_PROGRAM_NAME	descriptive	C51UNIT.C passed to RUN_PROGRAM with the assembled command line; init pointer addresses the string "tasm.exe"
 STATE_264D	STR_COLON_CRLF	descriptive	C51UNIT.C written after each file name as ":" CR LF; STATE_264D+1 used as a plain CRLF string
-STATE_2651	STR_ASM_EXT	descriptive	C51UNIT.C compared with the file extension in LG0A1; init data ".asm"
+STATE_2651	STR_ASM_EXT	descriptive	C51UNIT.C compared with the file extension in EMIT_OBJECT_NAME; init data ".asm"
 STATE_2656	STR_CPP_EXT	descriptive	C51UNIT.C compared with the file extension; match sets OPTION_FLAGS bit 0 (C++ mode); init data ".cpp"
 TEXT_26E6	STR_SPACE_SLASH	descriptive	C51UNIT.C appended before each argument in the TASM command line; init data " /"
 TEXT_26E9	STR_SPACE_COMMA	descriptive	C51UNIT.C appended after the arguments before the object file name in the TASM command line; init data " ,"
@@ -1828,7 +1828,7 @@ X023_1F	SET_818A_2_CLEAR_818C_ALT	descriptive	STATE_818C=0, STATE_818A=2; same b
 BCC_FAR_C4AA	MAKE_MEMBER_NAME_NODE	inferred	node op 0x38 with name + kind word 16 (0 ident, 1 operator, 2 conversion, 4 destructor); EXPRCHK looks it up with FIND_MEMBER_BY_NAME
 BCC_FAR_C4AF	MAKE_FIELD_REF_NODE	inferred	node op 0x4A with left=member; EXPRCHK takes it as an already-resolved member, DECAY_TO_POINTER reports MSG_FIELD_CANNOT_USED on it
 BCC_FAR_C4B9	MAKE_ADDR_OF_CONTEXT_NODE	descriptive	builds an op-7 leaf typed TYPE_CONTEXT2, wraps it in unary 0x1B with type pointer-to-TYPE_CONTEXT2; OPPREC token 0x09 case
-BCC_NEAR_E890	NEAR_PTR_BASES_MATCH	inferred	for two near pointers compares byte 13 sub-kinds (3/4 mixing allowed by flags) and the based-expression text at +9 (COMPARE_NAME); used by C7_TYPE_COMPAT
+BCC_NEAR_E890	NEAR_PTR_BASES_MATCH	inferred	for two near pointers compares byte 13 sub-kinds (3/4 mixing allowed by flags) and the based-expression text at +9 (COMPARE_NAME); used by IS_ASSIGNABLE_TYPE
 X023_01	IS_NAMED_OBJECT_EXPR	inferred	through */&/0x42 with net depth 0 and commas, ends at a symbol node (op 1) with flag 0x20, class !=6, symbol type == expression type; callers use FIND_BASE_SYMBOL else CREATE_LOCAL_TEMP
 C40_0000	LOWER_OP48_TO_TEMP_SYMBOL	descriptive	LOWER_EXPRESSION case 0x48: creates temp symbol, packs an argument list of constants/symbol into a record chained on STATE_6158, turns node into op 1 on the temp
 BCC_FAR_CACF	PTR_SCALE_TYPE	inferred	MODE_HOOK(7) (long) when node kind is 16 (huge ptr) else MODE_HOOK(5) (int); STCVT5 uses it for the element-size constant
@@ -1858,7 +1858,7 @@ BCC_NEAR_598F	SIMPLIFY_BLOCK_ZERO_CONSTS	descriptive	for ops 4A/4B/4D/4F whose o
 X05F_0A	ALL_REGISTERS_MASK	descriptive	returns 0x1355, the full mask FREE_REGISTER_MASK/BLOCK_FREE_REGISTERS mask against; ALLOCATE_REGISTERS seeds ALLOCATABLE_REGISTER_MASK with it
 X05F_00	BYTE_REGISTERS_MASK	inferred	returns 0x55 (subset of 0x1355); REGISTER_VARIABLE_SCORE uses it as the available mask for char/unsigned char symbols (type 1/2)
 BCC_FAR_5C17	REGISTER_HINT_CODE	inferred	returns register+1 when kind==1 else register+9; ALLOCATE_BLOCK_REGISTERS stores the result in the hint byte (+3) of both nodes
-BCC_FAR_5C33	OP3_REGISTER_HINT	descriptive	returns hint code 11 if count>1, 9 if TABLE_4FBC[value] set, else 1; COLLECT_REGISTER_HINTS uses it only for op 3 before NARROW_REGISTER_HINT
+BCC_FAR_5C33	REGISTER_CLASS_FOR_SIZE	descriptive	returns hint code 11 if count>1, 9 if TABLE_4FBC[value] set, else 1; COLLECT_REGISTER_HINTS uses it only for op 3 before NARROW_REGISTER_HINT
 BCC_FAR_5C59	IS_MARKED_MEM_OPERAND	descriptive	returns 1 when operand node kind is 15h..1Bh (memory operand) with flag bit 1 set and mask&0x310; used by COLLECT_REGISTER_HINTS
 BCC_FAR_5C90	IS_OP_97_98_OR_LONG_PAIR	descriptive	returns 1 for op 97h/98h, or a 1Bh entry followed by a 16h entry (long high/low memory pair, see GENERATE_OPERATOR) not dead and marked or not +3==15h
 BCC_FAR_5D1E	IS_LONG_MEM_PAIR	descriptive	returns 1 for a 1Bh entry followed by a 16h entry (long high/low memory pair) under the same tests as BCC_FAR_5C90 minus the 97h/98h case; ALLOCATE_BLOCK_REGISTERS
@@ -1905,64 +1905,64 @@ STAOV0F6	EMIT_REG_ASSIGNED_BINARY	descriptive	emits a two-operand insn using GET
 STAOV0F7	EMIT_EVAL_STACK_INSN	descriptive	op 6Ch on a register symbol emits 68h; else 8Ch reg0 + op; STATE_16F4 emits op-2; else op and op-5; likely BCC_NEAR_BC62, called for flag-2 (eval-stack) ops with flag 8
 BCC_NEAR_7501	GUARD_STATIC_LOCAL_INIT	inferred	PARSE_DECLARATION, non-auto local with initializer: creates a flag temp, wraps the init list in a conditional on it, registers a conditional destructor call in TEMP_DESTRUCTOR_LIST
 STATE_1775	OPTION_EXPAND_INLINES	inferred	byte, default 1 in CB0B4; INIT_PARSER copies it to STATE_616E, which C5UNIT tests before EXPAND_INLINE_CALL of non-static inline functions
-STATE_5EBC	DEFAULT_CALL_CONVENTION	descriptive	set 1/2/3 from STATE_1705 by C9TYPES; passed as convention (type byte 11) to C9FUNCTION; C16UNIT uses it when a declaration gives none
-STATE_5EC4	VECTOR_NEW_SYMBOL	descriptive	C9BUILTIN("_vector_new_"); chosen by SPECMEMB/C230UNIT/C29UNIT when the class flag is clear (else _vector_vnew_)
-STATE_5ECE	SETARGV_SYMBOL	descriptive	C9BUILTIN("_setargv__"/"__setargv__"); C27UNIT marks it used (byte 6 |= 4) when main has parameters; sibling of SETENVP_SYMBOL
+STATE_5EBC	DEFAULT_CALL_CONVENTION	descriptive	set 1/2/3 from STATE_1705 by BUILD_BASIC_TYPES; passed as convention (type byte 11) to MAKE_FUNCTION_TYPE; C16UNIT uses it when a declaration gives none
+STATE_5EC4	VECTOR_NEW_SYMBOL	descriptive	DECLARE_BUILTIN_FUNCTION("_vector_new_"); chosen by SPECMEMB/C230UNIT/C29UNIT when the class flag is clear (else _vector_vnew_)
+STATE_5ECE	SETARGV_SYMBOL	descriptive	DECLARE_BUILTIN_FUNCTION("_setargv__"/"__setargv__"); C27UNIT marks it used (byte 6 |= 4) when main has parameters; sibling of SETENVP_SYMBOL
 STATE_5EF2	SWITCH_STATE_SCOPE	descriptive	the scope field (DS:5EF2) of the 17-byte switch context CURRENT_SWITCH at 5EEC (STMTCPP struct SwitchState); reset to global scope temp entry at function start
 STATE_5F01	LOOP_BREAK_SCOPE	descriptive	the break_scope field (DS:5F01) of the loop context at 5EFD (STMTCPP struct LoopState); reset to global scope temp entry at function start
-STATE_5F3C	VECTOR_VNEW_SYMBOL	descriptive	C9BUILTIN("_vector_vnew_"); chosen by SPECMEMB/C230UNIT/C29UNIT when the class flag (virtual base) is set
+STATE_5F3C	VECTOR_VNEW_SYMBOL	descriptive	DECLARE_BUILTIN_FUNCTION("_vector_vnew_"); chosen by SPECMEMB/C230UNIT/C29UNIT when the class flag (virtual base) is set
 STATE_6152	VTABLE_ENTRY_PTR_TYPE	descriptive	pointer (model default near or far) to STATE_63F6, the {far_func,near_func} class; VIRTUAL_TABLE_ENTRY casts the vtable slot address to it
-STATE_6154	INT_TYPE_SIZE	descriptive	set to 2, then TYPE_SIZE(int) in C9TYPES; UNARYOP compares operand sizes with it for promotion, C36UNIT caps a value at it
-STATE_615C	MEMBER_PTR_CLASS_TYPE	descriptive	C9CLASS with members delta, vindex, offset, pad, far_func/near_func; used as the type of member-pointer expressions (type 0x0D, byte 13 == 0x0B) in C18UNIT/C27UNIT/C38UNIT/C230UNIT
-STATE_6164	VTABLE_NEAR_FUNC_MEMBER	descriptive	C9MEMBER(near function pointer, "near_func") of the vtable entry class STATE_63F6; C18UNIT selects it when the pointer is not far
-STATE_6166	VTABLE_FAR_FUNC_MEMBER	descriptive	C9MEMBER(far function pointer, "far_func") of the vtable entry class STATE_63F6; C18UNIT selects it for far pointers
-STATE_616A	NEAR_PURE_ERROR_SYMBOL	descriptive	C9BUILTIN("_npure_error_"); C13UNIT picks it when the function is not far (else FAR_PURE_ERROR_SYMBOL)
+STATE_6154	INT_TYPE_SIZE	descriptive	set to 2, then TYPE_SIZE(int) in BUILD_BASIC_TYPES; UNARYOP compares operand sizes with it for promotion, C36UNIT caps a value at it
+STATE_615C	MEMBER_PTR_CLASS_TYPE	descriptive	BEGIN_BUILTIN_STRUCT with members delta, vindex, offset, pad, far_func/near_func; used as the type of member-pointer expressions (type 0x0D, byte 13 == 0x0B) in C18UNIT/C27UNIT/C38UNIT/C230UNIT
+STATE_6164	VTABLE_NEAR_FUNC_MEMBER	descriptive	ADD_BUILTIN_MEMBER(near function pointer, "near_func") of the vtable entry class STATE_63F6; C18UNIT selects it when the pointer is not far
+STATE_6166	VTABLE_FAR_FUNC_MEMBER	descriptive	ADD_BUILTIN_MEMBER(far function pointer, "far_func") of the vtable entry class STATE_63F6; C18UNIT selects it for far pointers
+STATE_616A	NEAR_PURE_ERROR_SYMBOL	descriptive	DECLARE_BUILTIN_FUNCTION("_npure_error_"); C13UNIT picks it when the function is not far (else FAR_PURE_ERROR_SYMBOL)
 STATE_616E	EXPAND_INLINES_FLAG	inferred	copied from STATE_1775 by INIT_PARSER; C5UNIT allows EXPAND_INLINE_CALL of storage-class-1 inline functions only when it is set
-STATE_6170	NON_CPP_CLEARED_WORD_6170	descriptive	only written: zeroed by C9TYPES in the non-C++ branch beside the C++ builtin symbols; never read
-STATE_6172	MEMBER_PTR_OFFSET_MEMBER	descriptive	C9MEMBER(short, "offset") of member-pointer class STATE_615C; C18UNIT/C229UNIT/C230UNIT read it via BCC_FAR_C4AF
-STATE_6174	MEMBER_PTR_VINDEX_MEMBER	descriptive	C9MEMBER(int, "vindex") of member-pointer class STATE_615C; read by C18UNIT/C229UNIT/C230UNIT
-STATE_6176	MEMBER_PTR_NEAR_FUNC_MEMBER	descriptive	C9MEMBER(near function pointer, "near_func") of member-pointer class STATE_615C, overlaying offset; C18UNIT uses it when not far
-STATE_6178	MEMBER_PTR_FAR_FUNC_MEMBER	descriptive	C9MEMBER(far function pointer, "far_func") of member-pointer class STATE_615C, overlaying offset; C18UNIT uses it when far
-STATE_617E	VECTOR_VAPPLY_SYMBOL	descriptive	C9BUILTIN("_vector_vapply_"); SPECMEMB picks it when flag set (else VECTOR_APPLY_SYMBOL)
+STATE_6170	NON_CPP_CLEARED_WORD_6170	descriptive	only written: zeroed by BUILD_BASIC_TYPES in the non-C++ branch beside the C++ builtin symbols; never read
+STATE_6172	MEMBER_PTR_OFFSET_MEMBER	descriptive	ADD_BUILTIN_MEMBER(short, "offset") of member-pointer class STATE_615C; C18UNIT/C229UNIT/C230UNIT read it via BCC_FAR_C4AF
+STATE_6174	MEMBER_PTR_VINDEX_MEMBER	descriptive	ADD_BUILTIN_MEMBER(int, "vindex") of member-pointer class STATE_615C; read by C18UNIT/C229UNIT/C230UNIT
+STATE_6176	MEMBER_PTR_NEAR_FUNC_MEMBER	descriptive	ADD_BUILTIN_MEMBER(near function pointer, "near_func") of member-pointer class STATE_615C, overlaying offset; C18UNIT uses it when not far
+STATE_6178	MEMBER_PTR_FAR_FUNC_MEMBER	descriptive	ADD_BUILTIN_MEMBER(far function pointer, "far_func") of member-pointer class STATE_615C, overlaying offset; C18UNIT uses it when far
+STATE_617E	VECTOR_VAPPLY_SYMBOL	descriptive	DECLARE_BUILTIN_FUNCTION("_vector_vapply_"); SPECMEMB picks it when flag set (else VECTOR_APPLY_SYMBOL)
 STATE_6240	HIDDEN_RETURN_PARAM_NAME	inferred	name key stored in STATE_63F2 (the hidden return parameter record); C38UNIT finds it in the function scope to address the return slot
-STATE_6288	MEMBER_PTR_DELTA_MEMBER	descriptive	C9MEMBER(int, "delta") of member-pointer class STATE_615C; read by C116UNIT/C18UNIT/C229UNIT/C230UNIT
-STATE_629A	FAR_VTABLE_ENTRY_PTR_TYPE	descriptive	C9POINTER(STATE_63F6 vtable entry class, far); VIRTUAL_TABLE_ENTRY casts to it when class flag 0x100 is set
-STATE_62A4	PLAIN_CHAR_TYPE	descriptive	BCC_TYPE_PTR[STATE_6402] (char or unsigned char by UNSIGNED_CHAR), assigned with BCC_TYPE_INT in C9TYPES; never read
+STATE_6288	MEMBER_PTR_DELTA_MEMBER	descriptive	ADD_BUILTIN_MEMBER(int, "delta") of member-pointer class STATE_615C; read by C116UNIT/C18UNIT/C229UNIT/C230UNIT
+STATE_629A	FAR_VTABLE_ENTRY_PTR_TYPE	descriptive	MAKE_BASIC_POINTER_TYPE(STATE_63F6 vtable entry class, far); VIRTUAL_TABLE_ENTRY casts to it when class flag 0x100 is set
+STATE_62A4	PLAIN_CHAR_TYPE	descriptive	BCC_TYPE_PTR[STATE_6402] (char or unsigned char by UNSIGNED_CHAR), assigned with BCC_TYPE_INT in BUILD_BASIC_TYPES; never read
 STATE_62B0	ENUMS_AS_INT_FLAG	inferred	copied from option byte STATE_1764 by INIT_PARSER; C131UNIT then gives every enum type int (else the smallest fitting type)
-STATE_62B2	DOUBLE_TYPE	descriptive	BCC_TYPE_PTR[10] (TK_DOUBLE) in C9TYPES; used as the double type by C27UNIT, C5UNIT, TYPESIZE
-STATE_62B4	LINKAGE_STACK_POOL_SEG	descriptive	pool of 4-byte {saved CURRENT_LINKAGE, next} nodes pushed onto LINKAGE_STACK by C0LINKAGE/PUSH_LANGUAGE_LINKAGE, freed on pop
-STATE_636E	UNSIGNED_INT_TYPE	descriptive	DS:636E is BCC_TYPE_PTR[6] (C9_TYPE_GRID[1][1][TK_UINT]); copied to SIZE_T_TYPE; C7UNIT/EXPRCHK promote unsigned short to it
-STATE_637C	EMIT_INTRINSIC_SYMBOL	descriptive	C9INTRINSICS stores the symbol of the "__emit__" intrinsic; C83UNIT compares a record with it
-STATE_637E	DOUBLE_TYPE_SIZE	descriptive	TYPE_SIZE(STATE_62B2 double) in C9TYPES; never read
+STATE_62B2	DOUBLE_TYPE	descriptive	BCC_TYPE_PTR[10] (TK_DOUBLE) in BUILD_BASIC_TYPES; used as the double type by C27UNIT, C5UNIT, TYPESIZE
+STATE_62B4	LINKAGE_STACK_POOL_SEG	descriptive	pool of 4-byte {saved CURRENT_LINKAGE, next} nodes pushed onto LINKAGE_STACK by PUSH_LINKAGE/PUSH_LANGUAGE_LINKAGE, freed on pop
+STATE_636E	UNSIGNED_INT_TYPE	descriptive	DS:636E is BCC_TYPE_PTR[6] (SCALAR_TYPE_GRID[1][1][TK_UINT]); copied to SIZE_T_TYPE; C7UNIT/EXPRCHK promote unsigned short to it
+STATE_637C	EMIT_INTRINSIC_SYMBOL	descriptive	DECLARE_INTRINSICS stores the symbol of the "__emit__" intrinsic; C83UNIT compares a record with it
+STATE_637E	DOUBLE_TYPE_SIZE	descriptive	TYPE_SIZE(STATE_62B2 double) in BUILD_BASIC_TYPES; never read
 STATE_63A2	PARSER_RESET_BYTE_63A2	descriptive	only written: INIT_PARSER sets it to 0; never read
-STATE_63A4	STRING_LITERAL_SYMBOL	descriptive	C9NAMED("s@", int); OPPREC makes a symbol node of it for string tokens (0x34); DEBUGREC skips it
+STATE_63A4	STRING_LITERAL_SYMBOL	descriptive	DECLARE_NAMED_TYPE("s@", int); OPPREC makes a symbol node of it for string tokens (0x34); DEBUGREC skips it
 STATE_63CC	PARSER_INIT_MARK_A5	descriptive	only written: INIT_PARSER stores 0xA5; never read
-STATE_63D6	IMPLICIT_FUNC_TYPE	descriptive	C9FUNCTION(int, no parameters, flags 8); OPPREC declares an undeclared called name with it
-STATE_63D8	INT_FAR_FUNC_TYPE	descriptive	C9FUNCTION(int, no parameters, flags 1 = far); its far pointer becomes TYPE_SIZE2
-STATE_63DA	RUNTIME_HELPER_FUNC_TYPE	descriptive	C9FUNCTION(int, flags 8 plus near/far by STATE_16F1); DECLARE_RUNTIME_SYMBOL declares helpers with it
+STATE_63D6	IMPLICIT_FUNC_TYPE	descriptive	MAKE_FUNCTION_TYPE(int, no parameters, flags 8); OPPREC declares an undeclared called name with it
+STATE_63D8	INT_FAR_FUNC_TYPE	descriptive	MAKE_FUNCTION_TYPE(int, no parameters, flags 1 = far); its far pointer becomes TYPE_SIZE2
+STATE_63DA	RUNTIME_HELPER_FUNC_TYPE	descriptive	MAKE_FUNCTION_TYPE(int, flags 8 plus near/far by STATE_16F1); DECLARE_RUNTIME_SYMBOL declares helpers with it
 STATE_63EA	CONS_CELL_POOL_SEG	descriptive	pool of 4-byte {next,value} cells allocated by LIST_CONS and freed by LIST_CELL_FREE
-STATE_63F2	HIDDEN_RETURN_PARAM_RECORD	descriptive	parameter record built by C9TYPES; DECLARE_HIDDEN_RETURN_PARAM sets its type to a far pointer to the result and declares it
-STATE_63F4	CPU_LEVEL_1_FLAG	descriptive	set to BCC_CPU_LEVEL==1 by INIT_PARSER (sibling of CPU_IS_286); when set C13UNIT skips C13CLASSES and C12CHECK gives the vtable symbol storage bits 0x10
-STATE_63F6	VTABLE_ENTRY_CLASS_TYPE	descriptive	C9CLASS with overlapping members far_func/near_func; pointed to by STATE_629A/STATE_6152 for vtable slot access
-STATE_6402	PLAIN_CHAR_KIND	descriptive	2 (TK_UCHAR) if UNSIGNED_CHAR else 1 (TK_CHAR); indexes BCC_TYPE_PTR in C9TYPES and C16UNIT
-STATE_6404	INT_NEAR_FUNC_TYPE	descriptive	C9FUNCTION(int, no parameters, flags 0x40 = near); its near pointer becomes TYPE_SIZE1
-STATE_641A	IMPLICIT_FUNC_PTR_TYPE	descriptive	C9POINTER(STATE_63D6 implicit function type, default kind); never read
+STATE_63F2	HIDDEN_RETURN_PARAM_RECORD	descriptive	parameter record built by BUILD_BASIC_TYPES; DECLARE_HIDDEN_RETURN_PARAM sets its type to a far pointer to the result and declares it
+STATE_63F4	CPU_LEVEL_1_FLAG	descriptive	set to BCC_CPU_LEVEL==1 by INIT_PARSER (sibling of CPU_IS_286); when set C13UNIT skips EMIT_USED_VTABLES and C12CHECK gives the vtable symbol storage bits 0x10
+STATE_63F6	VTABLE_ENTRY_CLASS_TYPE	descriptive	BEGIN_BUILTIN_STRUCT with overlapping members far_func/near_func; pointed to by STATE_629A/STATE_6152 for vtable slot access
+STATE_6402	PLAIN_CHAR_KIND	descriptive	2 (TK_UCHAR) if UNSIGNED_CHAR else 1 (TK_CHAR); indexes BCC_TYPE_PTR in BUILD_BASIC_TYPES and C16UNIT
+STATE_6404	INT_NEAR_FUNC_TYPE	descriptive	MAKE_FUNCTION_TYPE(int, no parameters, flags 0x40 = near); its near pointer becomes TYPE_SIZE1
+STATE_641A	IMPLICIT_FUNC_PTR_TYPE	descriptive	MAKE_BASIC_POINTER_TYPE(STATE_63D6 implicit function type, default kind); never read
 STATE_6420	REPLAY_STREAM_1	descriptive	first of four token streams created by INIT_PARSER; TOKSTRM MODE_STREAM(kind) indexes from it (kind 1)
 STATE_6422	REPLAY_STREAM_2	descriptive	second MODE_STREAM token stream (kind 2), created by INIT_PARSER
 STATE_6424	REPLAY_STREAM_3	descriptive	third MODE_STREAM token stream (kind 3), created by INIT_PARSER
 STATE_6426	REPLAY_STREAM_4	descriptive	fourth MODE_STREAM token stream (kind 4), created by INIT_PARSER
 STATE_6488	PARSER_RESET_BYTE_6488	descriptive	only written: INIT_PARSER sets it to 0; never read
-STATE_648C	DELETE_OPERATOR_SYMBOL	descriptive	C9BUILTIN("delete", void(void *)); C230UNIT/CPPCTOR call it; sibling of NEW_OPERATOR_SYMBOL
-STATE_648E	NON_CPP_CLEARED_WORD_648E	descriptive	only written: zeroed by C9TYPES in the non-C++ branch; never read
+STATE_648C	DELETE_OPERATOR_SYMBOL	descriptive	DECLARE_BUILTIN_FUNCTION("delete", void(void *)); C230UNIT/CPPCTOR call it; sibling of NEW_OPERATOR_SYMBOL
+STATE_648E	NON_CPP_CLEARED_WORD_648E	descriptive	only written: zeroed by BUILD_BASIC_TYPES in the non-C++ branch; never read
 STATE_66C2	DIAG_FUNC_NAME_HIGH	descriptive	high word of the far pointer STATE_66C0 that DIAG sets to the current function name; INITTYPE zeroes it
 STATE_5ECA	SUPPRESS_WARNINGS_DEPTH	descriptive	incremented around generated code (C13 initializers, inline expansion in C5UNIT); DIAG reports warnings only when it is 0
 STATE_5F20	FUNC_START_CLEARED_WORD	descriptive	only written: zeroed with CURRENT_SOURCE_FILE, STATE_5F22, STATE_5F1E when C13UNIT/C26UNIT start a function body; never read
 STATE_5F26	STARTUP_BODY_ACTIVE	descriptive	set while C13UNIT builds the generated startup/exit functions; DIAG then omits the current function name
-STATE_6156	PENDING_DEFINITION_LIST	descriptive	cons list of symbols (CPPCTOR LIST_CONS); C13DECLARATIONS reverses it and compiles inline bodies or C13INITIALIZE for each
+STATE_6156	PENDING_DEFINITION_LIST	descriptive	cons list of symbols (CPPCTOR LIST_CONS); COMPILE_PENDING_DEFINITIONS reverses it and compiles inline bodies or COMPILE_SPECIAL_MEMBER for each
 STATE_6158	PENDING_INIT_LIST	descriptive	head of 6-byte {next,symbol,packed expr} records in STATE_5F46 pushed by MAKE_INITIALIZED_TEMP/C40UNIT; FLUSH_PENDING_INITIALIZERS emits and unlinks them
-STATE_62A6	BASE_PATH_POOL_SEG	descriptive	pool of 8-byte {parent,child,type,offset} path nodes allocated by C13PATH/C13WALK while walking base classes
-STATE_63B0	SHORT_TYPE	descriptive	BCC_TYPE_PTR[3] (TK_SHORT) in C9TYPES; type of the member-pointer offset/pad fields and of vtable constants in C13UNIT/CPPCTOR
-STATE_6406	VOID_NOARG_FUNC_TYPE	descriptive	C9FUNCTION(void, no parameters, flags 8); C13NEW declares and begins generated startup/exit functions with it
+STATE_62A6	BASE_PATH_POOL_SEG	descriptive	pool of 8-byte {parent,child,type,offset} path nodes allocated by OVERRIDE_ALONG_PATHS/EMIT_BASE_VTABLES while walking base classes
+STATE_63B0	SHORT_TYPE	descriptive	BCC_TYPE_PTR[3] (TK_SHORT) in BUILD_BASIC_TYPES; type of the member-pointer offset/pad fields and of vtable constants in C13UNIT/CPPCTOR
+STATE_6406	VOID_NOARG_FUNC_TYPE	descriptive	MAKE_FUNCTION_TYPE(void, no parameters, flags 8); BEGIN_STARTUP_FUNCTION declares and begins generated startup/exit functions with it
 STATE_867E	DEFAULT_CODE_SEGMENT_ID	descriptive	set with CODE_SEGMENT_ID by DEFINE_SEGMENT(code) in INITPOOL/SYMSCANC; C13UNIT/PREPROC restore CODE_SEGMENT_ID from it
 STATE_203C	LITERAL_CHAR_EMIT_PTR	descriptive	far function pointer (initialised X030_04:0052) passed by LEXER as the per-character emit callback of COPY_STRING_LITERAL
 STATE_77D7	MACRO_EXPANSION_DEPTH	descriptive	incremented when LEXER pushes a macro expansion, decremented at end of an expansion buffer in C133UNIT; at 0 the macro pools are reset
@@ -1973,12 +1973,12 @@ STATE_8286	LEXER_INIT_CLEARED_8286	descriptive	only written: INIT_LEXER_STATE se
 TABLE_2200	LEX_READ_MODE0_CLASSES	descriptive	character class table LEX_READ installs as CHAR_CLASS_PTR when mode is 0 (#define bodies in PREPROC)
 TABLE_2300	LEX_READ_MODE1_CLASSES	descriptive	character class table LEX_READ installs when mode is nonzero (PREPROC directive operands); also hard-coded as 0x2301 in LEXER macro rescans
 STATE_1768	PCH_FILE_NAME	descriptive	far name set from the default (C53UNIT) or an option (PCH.C); PCH.C creates, opens and deletes this file
-STATE_615E	VTABLE_CLASS_LIST	inferred	cons list of class symbols added by C12CHECK after creating the vtable symbol; C13CLASSES builds each vtable; saved in the PCH header
+STATE_615E	VTABLE_CLASS_LIST	inferred	cons list of class symbols added by C12CHECK after creating the vtable symbol; EMIT_USED_VTABLES builds each vtable; saved in the PCH header
 STATE_8100	HOOK_8100	descriptive	far no-argument function pointer at DS:8100 called at sync points (start of parse, PCH load/save, "__"/"_W" macro checks, FINISH_COMPILATION)
 STATE_8194	PCH_LOAD_CLEARED_8194	descriptive	only written: PCH load zeroes it, beside restoring STATE_8192, when the file had at most 2 segment records
 STATE_85CA	PCH_HEADER_VERSION	inferred	second word of the 10-byte PCH file header at PCH_FILE_MAGIC, set to 2 when PCH.C creates the file
 STATE_14D0	DUPLICATE_TYPE_FREE_LIST	descriptive	FIND_EQUIVALENT_TYPE chains a duplicate aggregate type record here through field 3; ALLOC_TYPE_RECORD reuses records from it
-STATE_6414	SCOPE_LINK10_MARK	descriptive	copied into new scope field 10 by ALLOC_SCOPE and C0MARK; restored from it when an outer scope is left (pairs with STATE_639E in field 12)
+STATE_6414	SCOPE_LINK10_MARK	descriptive	copied into new scope field 10 by ALLOC_SCOPE and KEEP_POOL_RECORDS; restored from it when an outer scope is left (pairs with STATE_639E in field 12)
 STATE_6416	SCOPE_LINK10_MARK_HIGH	descriptive	only written: zeroed beside STATE_6414 when an outer scope is left (as STATE_63A0 is beside STATE_639E)
 STATE_8652	BSS_SEGMENT_ID	descriptive	DEFINE_SEGMENT(BSS names) when STATE_82EC, else the data segment STATE_86C8 (INITPOOL/SYMSCANC); default segment of uninitialised data
 STATE_2792	ASM_STATEMENT_FLAG	descriptive	only written: PARSE_ASM_STATEMENT sets it to 1; never read
@@ -2005,7 +2005,7 @@ STATE_63D4	TEMP_NAME_COUNTER	descriptive	GENERATE_TEMP_NAME reads and increments
 STATE_6430	PACKED_EXPR_POOL_SEG	descriptive	pool of records allocated by PACK_EXPR_TREE (C42UNIT); linked through word 10 in C29UNIT/C13UNIT
 STATE_8680	CODE_OP_POOL_SEG	descriptive	pool of 4-byte {kind,flags,word} records allocated by NEW_CODE_NODE and siblings, indexed by op index * 4
 STATE_8B18	REGISTER_HISTORY_CURSOR	descriptive	offset of the current 9-byte record in STATE_8666, stepped by EMIT_REGISTER_HISTORY up to HISTORY_END_OFFSET; loaded per block
-STATE_63C0	GLOBAL_SCOPE	descriptive	first scope from ALLOC_SCOPE in C9BANKS (CURRENT_SCOPE starts there); scope walks stop at it and CURRENT_SCOPE==it tests file scope (C0MARK, C129UNIT, C234UNIT)
+STATE_63C0	GLOBAL_SCOPE	descriptive	first scope from ALLOC_SCOPE in INIT_TYPE_POOLS (CURRENT_SCOPE starts there); scope walks stop at it and CURRENT_SCOPE==it tests file scope (KEEP_POOL_RECORDS, C129UNIT, C234UNIT)
 STATE_1764	OPTION_ENUMS_AS_INT	inferred	COMMAND_OPTION_TABLE 'b' entry sets DS:1764 (default 1); enum gets byte size only when 0 and range fits -128..127 (C202UNIT), copied to ENUMS_AS_INT_FLAG (INITTYPE)
 STATE_1779	OPTION_COMDEFS	inferred	-F sub-option table: 'c' sets DS:1779 (-Fm also); C202UNIT gives uninitialised globals (mode 1) common linkage when set
 STATE_177B	OPTION_AUTO_FAR_DATA	inferred	-F sub-option 'f' sets DS:177B (next entry 'f=' sets FAR_DATA_THRESHOLD); C202UNIT/C83UNIT make data far when size >= FAR_DATA_THRESHOLD
@@ -2104,14 +2104,14 @@ STATE_630A	MEMBER_DECL_ATTRIBUTES	descriptive	declaration attributes (C16Spec) f
 STATE_06C4	HEAP_SAVED_TOP_KEY	descriptive	SHRINK_HEAP_TO stores the heap chain tail key before shrinking; GROW_HEAP_TO(0) extends the heap back up to it
 STATE_1707	OPTION_REGISTER_VARS	inferred	-r sub-option table sets DS:1707 ('-' 0, '+' 1, 'd' 2, default 1); CGDRIVER runs ASSIGN_REGISTER_VARIABLES when set, REGVARS skips automatic ones when 2
 STATE_5F4E	DIAG_NAME_BUFFER	descriptive	struct C25Buffer {count,text[511]}; count zeroed before diagnostics, names and function spellings appended into it (DIAG, C33UNIT)
-STATE_62CC	CPP_RELAXED_CHECKS_FLAG	descriptive	read only; when set suppresses MSG_OTHER_OBJECTS_CANNOT, MSG_DECLARATION_TERMINATED, MSG_FILE_MUST_CONTAIN and relaxes C7_TYPE_COMPAT and pointer-difference checks (C83UNIT, EXPRCHK)
+STATE_62CC	CPP_RELAXED_CHECKS_FLAG	descriptive	read only; when set suppresses MSG_OTHER_OBJECTS_CANNOT, MSG_DECLARATION_TERMINATED, MSG_FILE_MUST_CONTAIN and relaxes IS_ASSIGNABLE_TYPE and pointer-difference checks (C83UNIT, EXPRCHK)
 STATE_63E0	PTRDIFF_TYPE	inferred	INITTYPE sets LONG_TYPE when DEFAULT_FLAG else int; EXPRCHK converts a pointer-difference result to it
-STATE_649A	MEMBER_PTR_PAD_MEMBER	descriptive	C9MEMBER(short, "pad") of member-pointer class STATE_615C (INITTYPE); compared in C229UNIT/C230UNIT member-pointer code
+STATE_649A	MEMBER_PTR_PAD_MEMBER	descriptive	ADD_BUILTIN_MEMBER(short, "pad") of member-pointer class STATE_615C (INITTYPE); compared in C229UNIT/C230UNIT member-pointer code
 STATE_86B6	DATA_BYTE_POOL_WORD6	descriptive	word +6 of the DATA_BYTE_POOL_SEG pool; zeroed by MERGE_DUPLICATE_BYTES when DATA_BYTE_POOL_LENGTH is cut back
 TABLE_145A	COMPARE_NEGATE_TABLE	descriptive	six words 1E,1D,22,21,20,1F: maps ==,!=,>,<,>=,<= to !=,==,<=,>=,<,>; indexed by the operator in SIMPLIFY CHECK_COMPARE_RANGE
 STATE_1706	OPTION_STANDARD_FRAME	inferred	data default 1; read only by FRAME.C prologue tests, where it alone forces push bp / mov bp,sp (behaves like the -k standard stack frame switch)
 STATE_1709	OPTION_OVERLAY_CODE	inferred	C52 reports MSG_OVERLAYS_ONLY when set in tiny/small/compact; C53 sets it on -Yo; prologue emits inc bp (0x59) before push bp for far functions; C51 adds an overlay library
-STATE_1776	OPTION_WINDOWS_MODE	inferred	values 1..5; C52 MSG_CANNOT_USE_TINY_HUGE; FRAME picks EMIT_WINDOWS_PROLOGUE/EPILOGUE; C51 uses C51_WINDOWS_LIBRARIES, 2 and 5 are the dll_mode cases
+STATE_1776	OPTION_WINDOWS_MODE	inferred	values 1..5; C52 MSG_CANNOT_USE_TINY_HUGE; FRAME picks EMIT_WINDOWS_PROLOGUE/EPILOGUE; C51 uses WINDOWS_LIBRARIES, 2 and 5 are the dll_mode cases
 STATE_80D8	EMIT_LOCALS_DEBUG_HOOK	inferred	slot 11 of the 80AC hook table, filled from STATE_3656 with EMIT_LOCALS_DEBUG_INFO; called after ASSIGN_PARAM_OFFSETS and at the first object fragment when OPTION_1700
 STATE_8138	FRAME_SYMBOL_MARK_HOOK	descriptive	slot 35 of the 80AC hook table = X04A_00 (ORs 0x20 into symbol word +6); prologue calls it with STATE_86D4 when a BP frame was built (flag 0x100)
 STATE_866E	VARIABLE_TABLE_SEG	descriptive	pool initialised by INIT_POOL(...,2) in C219; 0x1D-byte variable entries walked from 2 to VARIABLE_TABLE_END (its unit field) in ASSIGN_LOCAL_OFFSETS, COMPUTE_PARAMS_SIZE
@@ -2208,14 +2208,14 @@ STATE_10E6	DIAGNOSTIC_COUNT	descriptive	incremented by REPORT_ERROR, REPORT_FATA
 STATE_177A	OPTION_SS_EQUALS_DS	inferred	when set (not Windows) C51 links the c0f?.obj startup; address-of-auto gives near (4) in CONSTFLD; matches the DS==SS option
 STATE_6168	TOKEN_RECORD_STREAM	descriptive	stream that recorded tokens go to: set by BCC_PARSE_PUSH and C26, written by ADVANCE_TOKEN (C44) and STREAM_PATCH_LITERAL
 STATE_6384	CURRENT_TOKEN_FLAGS	descriptive	flags byte of CURRENT_TOKEN_RECORD (6382+2); OPPREC indexes BCC_TYPE_PTR with it for numeric constants
-STATE_63F8	FILE_INIT_EXPR_QUEUE	descriptive	list (link +10) of packed initializer records queued by QUEUE_INIT_EXPR outside functions; drained by C13PENDING
+STATE_63F8	FILE_INIT_EXPR_QUEUE	descriptive	list (link +10) of packed initializer records queued by QUEUE_INIT_EXPR outside functions; drained by BUILD_STATIC_CONSTRUCTORS
 STATE_66C0	FUNCTION_NAME_TEXT	descriptive	name text of the function being compiled; printed by RG4A with STR_IN_FUNCTION in diagnostics, set in C27/C202/DIAG, cleared after the body
 STATE_86CA	NODE_SERIAL_COUNTER	descriptive	pre-incremented and stored as the new node serial in C82; raised to the largest serial by PCH, zeroed in OMFWRITE
 STATE_1705	OPTION_CALLING_CONVENTION	descriptive	set by the -p option table entries (value 1); 1 adds pascal flag 0x400 / -D pascal define, 2 adds fastcall flag 0x2000 / STR_D_FASTCALL (STDEFARG, PATH_PROCESS, INITTYPE)
 STATE_1713	OPTION_DS_NOT_SS	inferred	set by the '!' entry of the -m model sub-table (-ms! etc); treated like compact/large models in EMIT_STACK_CHECK and forces SS-relative pointer mode 3 for autos (STCVTD, BUILD_ADDRESS_OF)
 STATE_35C2	STR_SUBSCRIPTING_2	descriptive	text 'Subscripting'; passed to REPORT_AND_SKIP(MSG_MISSING,...) in STUNARY
 STATE_6454	WARN_PRO_FLAG	descriptive	TABLE_643A[26], the per-warning flag of the 'pro' entry in TABLE_08B9; when 0 STDEFARG reports MSG_NO_DECLARATION
-STATE_77D1	MODEL_FAR_CODE	descriptive	set from C52_MODEL_INFO[OPTION_16EF].far_code in INIT_SEGMENT_NAMES; selects far (15) vs near (13) function pointers and far call flags
+STATE_77D1	MODEL_FAR_CODE	descriptive	set from MODEL_INFO[OPTION_16EF].far_code in INIT_SEGMENT_NAMES; selects far (15) vs near (13) function pointers and far call flags
 STATE_77E2	PLAIN_INT_TYPE	descriptive	set to MODE_HOOK(5) (kind TK_INT) in INIT_COMPILER_TABLES; used as the int result type of sizeof, comparisons, enum promotion, implicit function returns
 STATE_77E6	IMPLICIT_FUNCTION_TYPE	descriptive	BUILD_FUNCTION_TYPE(PLAIN_INT_TYPE,0,0,8) in BEGIN_BACKEND_OUTPUT; the type DECLAREd for an undeclared called function in STDEFARG
 STATE_781F	C_STRING_LITERAL_SYMBOL	inferred	symbol named STR_S ('s@') declared in BEGIN_BACKEND_OUTPUT and placed in the data segment; STUNARY builds string-literal operands against it, STBIN10 tests for it
@@ -2255,16 +2255,16 @@ STATE_8842	CODE_BYTE_POOL_FREE_LIST	descriptive	fourth word (free-list head per 
 STATE_8848	CODE_FRAGMENT_POOL_USED	descriptive	used word of CODE_FRAGMENT_POOL_SEG (8844+4); set to 2 in BEGIN_CODE_STREAM, copied into word 12 of each new fragment
 STATE_884A	CODE_FRAGMENT_POOL_FREE_LIST	descriptive	free-list word of CODE_FRAGMENT_POOL_SEG (8844+6); zeroed in BEGIN_CODE_STREAM
 TEXT_540B	STR_ASM_STATEMENT_CRLF	descriptive	text CR LF; written by EMIT_ASM_STATEMENT after the statement text
-STATE_5EC0	FUNCTION_BODY_DEPTH	descriptive	incremented by BEGIN_FUNCTION_BODY, decremented by END_FUNCTION_BODY, zeroed in C9BANKS; >0 rejects local virtual/enum/array/class forms in C201UNIT
+STATE_5EC0	FUNCTION_BODY_DEPTH	descriptive	incremented by BEGIN_FUNCTION_BODY, decremented by END_FUNCTION_BODY, zeroed in INIT_TYPE_POOLS; >0 rejects local virtual/enum/array/class forms in C201UNIT
 STATE_62FA	SPECIAL_MEMBER_KIND	inferred	scope output of PARSE_DECLARATOR in member declarations; set to 3 for a constructor name, 4 adds the destructor hidden parameter, 1 sets NO_THIS_PARAMETER for new/delete (TYPE_FINALIZE)
 STATE_6300	MEMBER_QUALIFIER_CLASS	inferred	owner output of PARSE_DECLARATOR; non-zero sends TYPE_FINALIZE to TYPE_BUILD instead of DECLARE_FUNCTION and is compared with STRUCT_BODY_TYPE
 STATE_6303	MEMBER_DECL_FRIEND	descriptive	modifier1 output of PARSE_DECL_SPECIFIERS, set by TOK_FRIEND; non-zero makes TYPE_CLASSIFY/TYPE_DISPATCH return 5
 STATE_6305	MEMBER_DECL_TYPE_NAMED	descriptive	named output of PARSE_DECL_SPECIFIERS (1 when the type came from an identifier); checked in TYPE_DISPATCH before MSG_FUNCTION_DEFINITION
 STATE_6307	DISPATCH_NUMBER_GIVEN	descriptive	set to 1 by TYPE_SETUP after reading a number in [ ], cleared in TYPE_CLASSIFY and TYPE_LOOP_FAR; TYPE_INHERIT then uses DISPATCH_NUMBER
 STATE_6308	DISPATCH_NUMBER	inferred	number read by X03D_03 in TYPE_SETUP; stored in member word 21 or compared with it in TYPE_INHERIT (MSG_MATCHING_BASE_CLASS 'different dispatch number')
-STATE_630F	CLASS_VTABLE_SIZE	inferred	zeroed in TYPE_BASE/LIST_FINISH, inherited from the base class link word 16, grown by a pointer size per new virtual in TYPE_OFFSET, stored to link word 16 by C12DESTROY
+STATE_630F	CLASS_VTABLE_SIZE	inferred	zeroed in TYPE_BASE/LIST_FINISH, inherited from the base class link word 16, grown by a pointer size per new virtual in TYPE_OFFSET, stored to link word 16 by DECLARE_DESTRUCTOR
 STATE_6313	MEMBER_FLAG_200_SWITCH	descriptive	when non-zero TYPE_DEFINE sets type byte 12 bit 0x80 and TYPE_VIRTUAL calls SET_PREPARED_FLAGS(result,0x200); not written in C
-STATE_E83E	STRUCT_BODY_TYPE	descriptive	set to the tag's type when a struct/class body starts (C16UNIT) and by C9CLASS; used as the owner of members, implicit members and vtable data
+STATE_E83E	STRUCT_BODY_TYPE	descriptive	set to the tag's type when a struct/class body starts (C16UNIT) and by BEGIN_BUILTIN_STRUCT; used as the owner of members, implicit members and vtable data
 STATE_16F0	OPTION_TARGET_CPU	descriptive	set by the -1 option (flag handler) and -2 (value 2); 1/2 emit CPU directives in CREATE_ASM_OUTPUT, 0 selects 8086 push sequences
 STATE_811C	ASM_TRAILER_HOOK	descriptive	far hook with no arguments called by EMIT_ASM_TRAILER before the final text
 STATE_86C8	DATA_SEGMENT_ID	descriptive	DEFINE_SEGMENT(2,DATA_SEGMENT_NAME,DATA_GROUP_NAME,DATA_CLASS_NAME) in BEGIN_BACKEND_OUTPUT/PHASE; passed to SELECT_SEGMENT, FIND_SEGMENT, HOOK_8140 as the data segment
@@ -2274,7 +2274,7 @@ TABLE_3FA0	OPCODE_DESC_BYTE8	descriptive	byte 8 of each 19-byte OPCODE_DESCRIPTO
 TABLE_55B2	ASM_OPERAND_FORMAT_MAP	descriptive	7-byte table mapping OPCODE_DESC_BYTE8 to an operand format in INSN_OPERAND_FORMAT
 TEXT_55C2	STR_DB_LINE_CRLF	descriptive	text CR LF; ends the line written by EMIT_DB_LINE
 STATE_16FE	OPTION_NO_AUTODEPEND	descriptive	set by the -X option entry; non-zero skips the COMENT 0xE9 dependency records (OBJ_WRITE_FILE_STAMP, OBJ_WRITE_MODULE, EMIT_DEPENDENCY_RECORD)
-STATE_80AC	OBJ_RECORD_HOOK	descriptive	far hook (length) called by OBJ_WRITE_RECORD when COMPILER_MODE; set to C31_DEFAULT_DISPATCH in BEGIN_SESSION or STATE_3656 in COMPILE_C_SOURCE
+STATE_80AC	OBJ_RECORD_HOOK	descriptive	far hook (length) called by OBJ_WRITE_RECORD when COMPILER_MODE; set to CPP_FRONTEND_HOOK_TABLE in BEGIN_SESSION or STATE_3656 in COMPILE_C_SOURCE
 STATE_8120	OBJ_WRITE_MODULE_HOOK	descriptive	far hook called by OBJ_WRITE_MODULE after the group records with word 12 of the selected SEGDEF record
 STATE_8192	SEGMENT_POOL_USED	descriptive	used word of SEGMENT_POOL_SEG (818E+4): loops over its 14-byte records stop at it (OBJ_WRITE_LINE_NUMBERS, BCC_FAR_026E); saved/restored in LOAD_PCH_FILE
 STATE_884C	QUEUED_WORD_POOL_SEG	descriptive	segment of the pool OBJ_QUEUE_WORD appends to and OBJ_FLUSH_QUEUED_WORDS writes out (QUEUED_WORD_POOL_USED is its used word)
@@ -2309,8 +2309,8 @@ STATE_864A	BACKEND_SPARE_POOL_SEG	descriptive	pool initialised in INIT_BACKEND w
 STATE_16F4	OPTION_FAST_FLOAT	descriptive	set by the 'f' entry of the -f sub-table (-ff); skips the float narrowing store in GENERATE_CONVERSION and EMIT_EVAL_STACK_INSN
 STATE_535A	REG_MASK_SI_DI	descriptive	value 0x0300 = SI/DI bits; TALLY_WEIGHTED_USES ORs it into symbol word 0x1B for opcode 0x0F operands
 STATE_61F0	TYPEDEF_TOKEN_NAME	descriptive	TOKEN_NAMES[TOK_TYPEDEF] (6182+0x37*2); used as the name of a conversion-operator member in PARSE_QUALIFIED_NAME and PARSE_MEMBER_SELECTOR
-STATE_63BC	CONDITIONAL_ARM_DEPTH	inferred	incremented around analysing the two arms in C78_reconcile_pair; non-zero gives MSG_DESTRUCTOR_REQUIRED ('in conditional expression') in REGISTER_TEMP_DESTRUCTOR
-STATE_63FC	INT_POINTER_TYPE	descriptive	C9POINTER(BCC_TYPE_INT,0) in C9TYPES (default-model pointer to int); target of MAKE_CAST_NODE in base adjustment and member-pointer code
+STATE_63BC	CONDITIONAL_ARM_DEPTH	inferred	incremented around analysing the two arms in RECONCILE_OPERANDS; non-zero gives MSG_DESTRUCTOR_REQUIRED ('in conditional expression') in REGISTER_TEMP_DESTRUCTOR
+STATE_63FC	INT_POINTER_TYPE	descriptive	MAKE_BASIC_POINTER_TYPE(BCC_TYPE_INT,0) in BUILD_BASIC_TYPES (default-model pointer to int); target of MAKE_CAST_NODE in base adjustment and member-pointer code
 STATE_82EC	BSS_SEGMENT_SEPARATE	descriptive	set 1/0 in INIT_SEGMENT_NAMES (0 for model 5, 1 when a BSS class name exists); selects defining a BSS segment vs reusing DATA_SEGMENT_ID for STATE_8652
 STATE_87DC	RESERVE_BYTES_HOOK	inferred	far hook (count) called for uninitialised/remaining storage, in 0x8000 chunks for huge data (RESERVE_ARRAY_STORAGE, EMIT_DATA_SPANS, DECLARE_VARIABLE)
 SET_818A_2_CLEAR_818C	RESET_EXPR_POOL	descriptive	EXPR_POOL_USED=0, EXPR_POOL_UNIT=2; the C front end's reset-expression-pool hook
@@ -2318,10 +2318,10 @@ SET_818A_2_CLEAR_818C_ALT	RESET_EXPR_POOL_ALT	descriptive	same body as RESET_EXP
 IS_818A_AT_MOST_2	EXPR_POOL_IS_RESET	descriptive	returns 1 while EXPR_POOL_UNIT is at most its reset value 2
 LOOKUP_TABLE_531E	REMAP_JUMP_KIND	descriptive	returns JUMP_KIND_REMAP_TABLE[index]
 BCC_TYPE_INT	CHAR_TYPE	descriptive	INITTYPE: PLAIN_CHAR_TYPE=BCC_TYPE_INT=BCC_TYPE_PTR[PLAIN_CHAR_KIND] (char or unsigned char); the old name was wrong
-INT_POINTER_TYPE	CHAR_POINTER_TYPE	descriptive	C9POINTER of the plain char type (was named from the misleading BCC_TYPE_INT)
-FAR_INT_PTR_TYPE	FAR_CHAR_POINTER_TYPE	descriptive	C9POINTER(char type, 15): far pointer to char
-TYPE_SIZE1	INT_NEAR_FUNC_PTR_TYPE	descriptive	C9POINTER(INT_NEAR_FUNC_TYPE,13); vtable/member-pointer near_func member type
-TYPE_SIZE2	INT_FAR_FUNC_PTR_TYPE	descriptive	C9POINTER(INT_FAR_FUNC_TYPE,15); vtable/member-pointer far_func member type
+INT_POINTER_TYPE	CHAR_POINTER_TYPE	descriptive	MAKE_BASIC_POINTER_TYPE of the plain char type (was named from the misleading BCC_TYPE_INT)
+FAR_INT_PTR_TYPE	FAR_CHAR_POINTER_TYPE	descriptive	MAKE_BASIC_POINTER_TYPE(char type, 15): far pointer to char
+TYPE_SIZE1	INT_NEAR_FUNC_PTR_TYPE	descriptive	MAKE_BASIC_POINTER_TYPE(INT_NEAR_FUNC_TYPE,13); vtable/member-pointer near_func member type
+TYPE_SIZE2	INT_FAR_FUNC_PTR_TYPE	descriptive	MAKE_BASIC_POINTER_TYPE(INT_FAR_FUNC_TYPE,15); vtable/member-pointer far_func member type
 C9_TEXT_0CD7	STR___EMIT__	descriptive	the string '__emit__'
 C9_TEXT_0CE0	STR_S_2	descriptive	the string 's@'
 C9_TEXT_0CE3	STR_MAIN_2	descriptive	the string 'main'
@@ -2557,7 +2557,7 @@ DEFAULT_HOOKS_546E	OBJ_OUTPUT_DEFAULT_HOOKS	descriptive	96-byte table of far stu
 FUNCTION_1F1C	DISCARD_CHAR_EMIT_FN	descriptive	initialised to stub 0C8E:0034 = SCAN_EMPTY (an empty function); passed by BCC_SCAN_FINISH_FAR to COPY_STRING_LITERAL to skip a quoted string
 FUNCTION_8130	EXPAND_INC_DEC_HOOK	descriptive	slot 33 of the 80AC hook table = stub 0D11:0066 EXPAND_POST_INC_DEC; GENERATE_BITFIELD_INC_DEC rewrites non +=/-= nodes through it
 HOOK_8140	SET_SYMBOL_SEGMENT_HOOK	descriptive	slot 37 of the 80AC hook table = stub 0D04:0043 SET_SYMBOL_SEGMENT; C83UNIT and C103UNIT call it with a symbol and a segment id
-OPTION_16EF	OPTION_MEMORY_MODEL	descriptive	indexes C52_MODEL_INFO (far data/far code) and the DOS/Windows library lists; 0 = tiny (STAOV0F5), 5 = huge tests; written into OMF and debug records
+OPTION_16EF	OPTION_MEMORY_MODEL	descriptive	indexes MODEL_INFO (far data/far code) and the DOS/Windows library lists; 0 = tiny (STAOV0F5), 5 = huge tests; written into OMF and debug records
 OPTION_1704	OPTION_SUPPRESS_RELOADS	inferred	set by command option -Z (COMMAND_OPTION_TABLE entry 'Z' -> 1704); when clear PEEPHOLE drops remembered memory values after a store
 TAG_BITMAP_06DA	OWNER_TAG_BITMAP	descriptive	256 bits, one per heap owner tag, set while the tag is in use; ALLOCATE_OWNER_TAG sets the first clear bit, FREE_OWNER_TAG clears it
 BCC_FAR_DDB4	CREATE_ASM_OUTPUT_FAR	descriptive	far stub 0DD8:0034 jumps to ASMTEXT overlay offset 0103 = listing 2D23 = static CREATE_ASM_OUTPUT; called by INIT_CODEGEN_POOLS when COMPILER_MODE (else OPEN_OUTPUT_FILE)
@@ -2628,12 +2628,12 @@ BCC_NEAR_1441	RESIZE_HANDLE_BLOCK_NEAR	descriptive	0094:1441 is RH1441.C's stati
 BCC_NEAR_AE22	EMIT_BLOCK_INSTRUCTIONS_ENTRY	descriptive	OVL:00A2:0192 is static EMIT_BLOCK_INSTRUCTIONS(node) (STAOV0F4.C); called by EMIT_FUNCTION_BODY for block nodes (entry label of the static of the same name without _ENTRY)
 BCC_RF_0094_40A8	FREE_EMS_HANDLE	descriptive	RG2BREST 40A8: if we allocated it (bit 4), int 67h 45h frees OVR_EMS_HANDLE and resets it to FFFF
 BCC_RF_0094_4592	FIX_HEAP_NODE_LOW	inferred	RG2BREST 4592: CHANGE_HEAP_NODE_MODE(8,8,ptr,0), the mode PIN_SEGMENT sets (bit 10h is the high-end fix); INIT_MEMORY_MANAGER applies it to MALLOC_POOL_SEG
-BCC_RF_0094_4E3C	C45_LONGJUMP	descriptive	RG2CEND 4E3C: overlay-aware longjmp, partner of C45_SETJUMP; called with ERROR_JUMP_BUFFER,2
+BCC_RF_0094_4E3C	LONG_JUMP	descriptive	RG2CEND 4E3C: overlay-aware longjmp, partner of SET_JUMP; called with ERROR_JUMP_BUFFER,2
 C40_REAL_09B7	REAL_ONE	descriptive	10-byte long double 1.0 (3FFF 8000...) between REAL_ZERO and REAL_MINUS_ONE; compared against in SIMPLIFY
 DEFAULT_HOOKS_5552	ASM_TEXT_DEFAULT_HOOKS	descriptive	96-byte table of far ASMTEXT/C102 stubs copied over the 87CC output hook table by CREATE_ASM_OUTPUT (-S output)
 FUNCTION_2E82	ASM_KEYWORD_COMPARE_FUNC	descriptive	far pointer word pair = 0CC3:0020 BCC_NAME_COMPARE; passed as the compare function to BCC_BINARY_SEARCH over ASM_KEYWORD_TABLE
 FUNCTION_8150	GET_SYMBOL_KIND_HOOK	descriptive	slot 41 of the 80AC hook table; C_FRONTEND_HOOK_TABLE entry = 0D04:004D GET_SYMBOL_KIND; compared with 2/3
-HOOK_8828	EMIT_THIS_ADJUST_THUNK_HOOK	descriptive	slot 23 of the 87CC output hook table: ASM entry 0DD8:007A EMIT_THIS_ADJUST_THUNK_ASM, OMF entry 0D38:0043 EMIT_THIS_ADJUST_THUNK; called by C13BINDINGS
+HOOK_8828	EMIT_THIS_ADJUST_THUNK_HOOK	descriptive	slot 23 of the 87CC output hook table: ASM entry 0DD8:007A EMIT_THIS_ADJUST_THUNK_ASM, OMF entry 0D38:0043 EMIT_THIS_ADJUST_THUNK; called by EMIT_THUNKS
 OPTION_1700	OPTION_SOURCE_DEBUG	inferred	set by -v (RMAIN13C reapplies -v options and restores it); gates EMIT_ASM_FUNCTION_DEBUG, EMIT_LOCALS_DEBUG_HOOK and enum debug fields
 LEXER_INIT_CLEARED_8286	LEXER_INIT_CLEARED_WORD	descriptive	only use: cleared by INIT_LEXER_STATE (between CURRENT_FILE_CONTEXT and INPUT_UNGET_CHAR)
 STR_LINE_FEED	STR_NEWLINE_INPUT	descriptive	"\n" pushed with BCC_INPUT_STRING when a source file is opened (C133UNIT); old name ends in hex-like FEED
@@ -2663,9 +2663,9 @@ X068_00	CPP_REGION_END_MARK	descriptive	one-byte placeholder overlay CO068; end 
 BCC_BODY_2F8A	GENERATE_STRUCT_ASSIGN_BODY	descriptive	EMIT045.H decl of in-overlay body at listing 2F8A = CGEXPR.C GENERATE_STRUCT_ASSIGN (stub 0D5C:0052); same signature
 BCC_BODY_3181	EMIT_OPERATOR_HELPER_BODY	descriptive	EMIT045.H decl of in-overlay body at listing 3181 = CGEXPR.C EMIT_OPERATOR_HELPER (stub 0D5C:002F); same signature
 R4F8	PRINT_USAGE_AND_EXIT	descriptive	writes STR_SYNTAX_IS_BCC_OPTIONS then C0_TERMINATE(0); RMAIN13C calls it when argc==1
-C53_YO	OPT_TEXT_YO	descriptive	DS:2A22 "Yo"; C53UNIT compares argv option to it (and C53_YO_OFF) to set OPTION_OVERLAY_CODE
-C53_V	OPT_TEXT_V	descriptive	DS:2A29 "v"; one of the options C53UNIT accepts (with C53_V_OFF) before FILE_FATAL(C53_COMMAND_LINE)
-C53_VI	OPT_TEXT_VI	descriptive	DS:2A2E "vi"; one of the options C53UNIT accepts (with C53_VI_OFF)
+C53_YO	OPT_TEXT_YO	descriptive	DS:2A22 "Yo"; C53UNIT compares argv option to it (and OPT_TEXT_YO_OFF) to set OPTION_OVERLAY_CODE
+C53_V	OPT_TEXT_V	descriptive	DS:2A29 "v"; one of the options C53UNIT accepts (with OPT_TEXT_V_OFF) before FILE_FATAL(COMMAND_LINE_TEXT)
+C53_VI	OPT_TEXT_VI	descriptive	DS:2A2E "vi"; one of the options C53UNIT accepts (with OPT_TEXT_VI_OFF)
 TREE_INTEGER	TOKEN_IS_TYPE_START_BODY	descriptive	body of TOKEN_IS_TYPE_START: identifier found by TYPE_LOOKUP as a type, keyword with type flag 8, or '~' in C++
 TREE_CHECK	REQUIRE_TOKEN_BODY	descriptive	body of REQUIRE_TOKEN_ELSE_ERROR
 TYPE_VALUE	CONST_EXPR_VALUE_BODY	descriptive	body of PARSE_CONSTANT_EXPR_VALUE
@@ -3150,8 +3150,8 @@ IS_NONFRAME_MEMORY_OPERAND	HAS_CONSTANT_ADDRESS_PART	descriptive	tests for a con
 STORAGE_ARG_COUNT	STORAGE_INTRINSIC_NUMBER	descriptive	reads PREPARE_SYMBOL's extra word, the intrinsic number
 FALLBACK_ENABLED	CPP_MODE	descriptive	set by INIT_PARSER from OPTION_FLAGS bit 0 (-P or .CPP); tested wherever C++ rules apply
 TYPE_CONTEXT2	INT_TYPE	descriptive	BCC_TYPE_PTR[5], the int type
-TYPE_CONTEXT	GLOBAL_SCOPE_NAMES	descriptive	the global scope's name list (C9BANKS)
-TYPE_DEFAULT	GLOBAL_SCOPE_TAGS	descriptive	the global scope's tag list (C9BANKS)
+TYPE_CONTEXT	GLOBAL_SCOPE_NAMES	descriptive	the global scope's name list (INIT_TYPE_POOLS)
+TYPE_DEFAULT	GLOBAL_SCOPE_TAGS	descriptive	the global scope's tag list (INIT_TYPE_POOLS)
 COMMENT_MODE	LANGUAGE_MODE	descriptive	-A language mode; 1 strict ANSI
 DEFAULT_FLAG	MODEL_FAR_DATA	inferred	byte after MODEL_FAR_CODE, used as the far-data model
 TYPE_RANK_TABLE	KIND_SIZE_TABLE	descriptive	same per-kind table as KIND_INFO_TABLE, 3 bytes on: byte 0 of a row is the size

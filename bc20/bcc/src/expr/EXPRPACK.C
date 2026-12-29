@@ -20,6 +20,7 @@
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "EXPRPACK.H"
+#include "EXPROP.H"
 #include "POOL.H"
 #define R(r,o) AT_W(PACKED_EXPR_POOL_SEG,(r)+(o))
 #define RB(r,o) AT_B(PACKED_EXPR_POOL_SEG,(r)+(o))
@@ -38,35 +39,35 @@ unsigned int far pascal PACK_EXPR_TREE(unsigned int expression)
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,14);
         RL(record,10)=AT_L(EXPR_POOL_SEG,expression+10);
         break;
-    case 3:
+    case EOP_REAL_CONST:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,20);
         RTL_MEMMOVE(MK_FP(PACKED_EXPR_POOL_SEG,record+PEXPR_OPERANDS),MK_FP(EXPR_POOL_SEG,expression+EXPR_LEFT),10);
         break;
-    case 0x48:
+    case EOP_MEMBER_PTR:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,16);
         R(record,10)=EXPR_W(expression,EXPR_LEFT);
         R(record,12)=EXPR_W(expression,EXPR_RIGHT);
         R(record,14)=EXPR_W(expression,EXPR_SCOPE_CLASS);
         break;
-    case 1:case 7:
+    case EOP_SYMBOL:case 7:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,16);
         R(record,10)=EXPR_W(expression,EXPR_LEFT);
         R(record,12)=EXPR_W(expression,EXPR_RIGHT);
         R(record,14)=EXPR_W(expression,EXPR_SCOPE_CLASS);
         break;
-    case 0x38:
+    case EOP_MEMBER_NAME:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,18);
         R(record,10)=EXPR_W(expression,EXPR_LEFT);
         R(record,12)=EXPR_W(expression,EXPR_RIGHT);
         R(record,14)=EXPR_W(expression,EXPR_SCOPE_CLASS);
         R(record,16)=EXPR_W(expression,EXPR_NAME_KIND);
         break;
-    case 0x4A:
+    case EOP_FIELD_REF:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,14);
         R(record,10)=EXPR_W(expression,EXPR_LEFT);
         R(record,12)=EXPR_W(expression,EXPR_RIGHT);
         break;
-    case 0x39:
+    case EOP_MEMBER:
         record=POOL_ALLOC(&PACKED_EXPR_POOL_SEG,14);
         R(record,10)=EXPR_W(expression,EXPR_LEFT);
         RB(record,12)=EXPR_B(expression,EXPR_BIT_WIDTH);

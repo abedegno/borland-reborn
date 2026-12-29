@@ -11,7 +11,7 @@ extern unsigned int FUNCTION_DEF_POSITION;
 /* Two adjacent 8-byte bank descriptors (BCC's; addresses not checked for CPP.EXE).
    No allocation or storage definition is introduced by these typed object views. */
 struct C13Bank { unsigned int segment,spare,used,limit; };
-extern struct C13Bank C13_BIND_BANK,C13_ORDER_BANK;
+extern struct C13Bank THUNK_POOL,VTABLE_SLOT_POOL;
 /* A six-byte structure, copied by the run-time helper F_SCOPY@. */
 struct C13Slot { unsigned int key,symbol,offset; };
 /* Exact six-byte existing source record passed by value via F_SPUSH@. */

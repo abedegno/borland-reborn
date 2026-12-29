@@ -18,6 +18,7 @@
    of the storage unit). The _DI/_ES register code is a shape kept for byte matching. */
 #include <dos.h>
 #include "DATA.H"
+#include "EXPROP.H"
 #include "POOL.H"
 
 
@@ -30,7 +31,7 @@ extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned
 /* GENERATE_BITFIELD_LOAD: generates the value of bit-field node 'input'. Retypes the
    storage-unit node to char or int first, then generates it and isolates the field as
    described in the overview. */
-static long far pascal GENERATE_BITFIELD_LOAD(register unsigned int input)
+long far pascal GENERATE_BITFIELD_LOAD(register unsigned int input)
 {
     int mask;
     long value;
@@ -163,7 +164,7 @@ unsigned long far pascal GENERATE_BITFIELD_INC_DEC(unsigned int node,unsigned in
     _DI=EXPR_W(_SI,EXPR_LEFT);
     child=EXPR_W(_DI,EXPR_LEFT);
     if (TREE_HAS_SIDE_EFFECTS_HOOK(child)) {
-        if (EXPR_W(_SI,EXPR_OP)==19 || EXPR_W(_SI,EXPR_OP)==20)
+        if (EXPR_W(_SI,EXPR_OP)==EOP_ADD_ASSIGN || EXPR_W(_SI,EXPR_OP)==EOP_SUB_ASSIGN)
             return GENERATE_EXPRESSION(EXPAND_COMPOUND_ASSIGN_HOOK(_SI),keep);
         else
             return GENERATE_EXPRESSION(EXPAND_INC_DEC_HOOK(_SI),keep);
@@ -174,9 +175,9 @@ unsigned long far pascal GENERATE_BITFIELD_INC_DEC(unsigned int node,unsigned in
     HIGH(temp)=HIGH(result)=0;
     LOW(temp)=NEW_CODE_NODE(0x98,0,LOW(operand),0);
     if (keep) {
-        if ((int)EXPR_W(_SI,EXPR_OP)>20) LOW(result)=NEW_CODE_NODE(0x98,0,LOW(temp),0);
+        if ((int)EXPR_W(_SI,EXPR_OP)>EOP_SUB_ASSIGN) LOW(result)=NEW_CODE_NODE(0x98,0,LOW(temp),0);
     }
-    if (EXPR_W(_SI,EXPR_OP)==0x23 || EXPR_W(_SI,EXPR_OP)==19) op=0x1F;
+    if (EXPR_W(_SI,EXPR_OP)==EOP_POSTINC || EXPR_W(_SI,EXPR_OP)==EOP_ADD_ASSIGN) op=0x1F;
     else op=0x28;
     LOW(temp)=NEW_CODE_NODE(op,0,LOW(temp),NEW_CONSTANT_NODE(10,(long)value));
     LOW(temp)=NEW_CODE_NODE(0x4B,0,LOW(temp),NEW_CONSTANT_NODE(10,(long)mask));
@@ -185,7 +186,7 @@ unsigned long far pascal GENERATE_BITFIELD_INC_DEC(unsigned int node,unsigned in
     operand=GENERATE_EXPRESSION(child,1);
     NEW_CODE_NODE(0x4D,2,LOW(operand),LOW(temp));
     if (keep) {
-        if ((int)EXPR_W(_SI,EXPR_OP)<=20) LOW(result)=LOW(temp);
+        if ((int)EXPR_W(_SI,EXPR_OP)<=EOP_SUB_ASSIGN) LOW(result)=LOW(temp);
         if (EXPR_FLAGS[EXPR_W(_DI,EXPR_KIND)]&0x20) {
             value=(1<<EXPR_SC(_DI,EXPR_BIT_WIDTH))-1;
             LOW(result)=NEW_SHIFT_NODE(LOW(result),0x47,(int)EXPR_SC(_DI,EXPR_BIT_SHIFT));

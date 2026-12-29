@@ -246,7 +246,7 @@ u16 GUARD_STATIC_LOCAL_INIT(u16 first, u16 type)
     u16 saved = SELECT_SYMBOL_STREAM(symbol);
     EMIT_ZERO_BYTES((u16)TYPE_SIZE(INT_TYPE));
     SET_STREAM(saved);
-    C0MARK(1);
+    KEEP_POOL_RECORDS(1);
     u16 increment = MAKE_UNARY_NODE(0x2D, MAKE_SYMBOL_NODE(symbol));
     result = JOIN_COMMA_EXPR(increment, result);
     u16 test = MAKE_SYMBOL_NODE(symbol);
@@ -362,7 +362,7 @@ u16 PARSE_DECLARATION(u8 nested)
                 if (W(kind) == 0x35)
                     REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258, TOKEN_NAMES_AT(TOK_STATIC));
                 DECLARE_FUNCTION(dt, W(name), W(scope), W(kind), record, created);
-                C0MARK(1);
+                KEEP_POOL_RECORDS(1);
             } else if (W(scope) != 0)
                 REPORT_CURRENT_TOKEN(MSG_NEED_IDENTIFIER);
             else {
@@ -411,7 +411,7 @@ u16 PARSE_DECLARATION(u8 nested)
                         u16 node = MAKE_SYMBOL_NODE(W(record));
                         TEMP_DESTRUCTOR_LIST = REGISTER_TEMP_DESTRUCTOR(node, dt, TEMP_DESTRUCTOR_LIST);
                     } else if (token == 0x36)
-                        C0MARK(1);
+                        KEEP_POOL_RECORDS(1);
                 } else {
                     if (defining) {
                         if (!nested) {

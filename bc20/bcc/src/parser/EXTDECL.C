@@ -7,6 +7,7 @@
    sources: docs/SOURCE-MAP.md. */
 #include <dos.h>
 #include "BUILD.H"
+#include "SYMCLASS.H"
 #include "EXTDECL.H"
 #include "MSG.H"
 #include "TOKEN.H"
@@ -36,8 +37,13 @@
 #define LW(n) (*(unsigned int far *)MK_FP(LINKAGE_STACK_POOL_SEG,(n)))
 #define TEXT(n) ((char near *)(n))
 #ifdef IDE                          /* the strings "friend" and "virtual" in DGROUP (see PARSE_EXTERNAL_DECLARATION) */
+#ifdef BCX                          /* the protected-mode IDE, BCX.OVY */
+#define FRIEND_TEXT 0x38DA
+#define VIRTUAL_TEXT 0x38E1
+#else
 #define FRIEND_TEXT 0x58E8
 #define VIRTUAL_TEXT 0x58EF
+#endif
 extern void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line);
 #else
 #define FRIEND_TEXT DS_NUM(0x702)
@@ -96,9 +102,9 @@ static void near pascal DECLARE_IN_SCOPE(unsigned int name,register unsigned int
     record=FIND_NAME_IN_LIST(name,context);
     if(!CPP_MODE && !record &&
        (declaration==6 || token==0x36 || (context==GLOBAL_SCOPE_NAMES && token==0x82))) {
-        record=C0FIND(name,1);
+        record=FIND_SYMBOL_IN_NAMESPACE(name,1);
         if(!record) {
-            record=C0FIND(name,0);
+            record=FIND_SYMBOL_IN_NAMESPACE(name,0);
             if(record) MOVE_TO_CURRENT_SCOPE(record);
         }
     }
@@ -132,7 +138,7 @@ static void near pascal DECLARE_IN_SCOPE(unsigned int name,register unsigned int
         else if(token==0x35 || token==0x6B) new_kind=3;
         else if(token==0x36 || declaration==6) new_kind=2;
         else if(context==GLOBAL_SCOPE_NAMES) new_kind=1;
-        if(new_kind<5) C0MARK(1);
+        if(new_kind<5) KEEP_POOL_RECORDS(1);
         SYM_B(record,SYM_STORAGE_CLASS)=(SYM_B(record,SYM_STORAGE_CLASS)&7)|((new_kind&0x1F)<<3);
     } else *created=0;
     *selected=record;
@@ -147,7 +153,7 @@ void far pascal SET_FUNCTION_SYMBOL_TYPE(register unsigned int record,unsigned i
 {
     SYM_W(record,SYM_TYPE)=type;
     SYM_B(record,SYM_STORAGE_CLASS)=(SYM_B(record,SYM_STORAGE_CLASS)&7)|((((token==0x35 || token==0x6B)?3:2)&0x1F)<<3);
-    if(TYPE_B(type,TYPE_CALL_CONV)==2) SYM_B(record,SYM_FLAGS)|=0x40;
+    if(TYPE_B(type,TYPE_CALL_CONV)==CC_PASCAL) SYM_B(record,SYM_FLAGS)|=0x40;
     if(TYPE_B(type,TYPE_FUNC_FLAGS)&1) SYM_B(record,SYM_FLAGS)|=0x80;
     if(CPP_MODE) {
         SYM_W(record,SYM_VIRTUAL_INDEX)=0;
@@ -194,7 +200,7 @@ void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,register unsigned 
 
     if(old_record &&
        ((SYM_W(*selected,SYM_TYPE)!=0 && TYPE_W(SYM_W(*selected,SYM_TYPE),TYPE_KIND)!=TK_FUNCTION) ||
-        ((int)SYM_B(*selected,SYM_STORAGE_CLASS)>>3)==8))
+        ((int)SYM_B(*selected,SYM_STORAGE_CLASS)>>3)==SC_TYPEDEF))
         *selected=ALLOC_SYMBOL_ENTRY(SYM_W(*selected,SYM_NAME),6);
     if(*selected!=old_record) SET_FUNCTION_SYMBOL_TYPE(*selected,scope,type,token);
     if(CPP_MODE && SYM_W(*selected,SYM_FUNC_KIND)!=0)
@@ -217,7 +223,7 @@ void far pascal MERGE_FUNCTION_DECLARATION(unsigned int scope,register unsigned 
         *changed=0;
         return;
     }
-    if(previous_type==0 && ((int)SYM_B(old_record,SYM_STORAGE_CLASS)>>3)==0x0A) {
+    if(previous_type==0 && ((int)SYM_B(old_record,SYM_STORAGE_CLASS)>>3)==SC_INTRINSIC) {
         SYM_W(old_record,SYM_TYPE)=type;
         *changed=0;
         return;
@@ -284,7 +290,7 @@ void far pascal DECLARE_TYPEDEF(register unsigned int type,struct DeclAttributes
         SYM_B(record,SYM_STORAGE_CLASS)=(SYM_B(record,SYM_STORAGE_CLASS)&7)|0x40;
         if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) && SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)==0)
             SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME)=name;
-    } else if(((SYM_B(record,SYM_STORAGE_CLASS)>>3)!=8 && ((SYM_B(record,SYM_STORAGE_CLASS)>>3)!=11 || !CPP_MODE)) ||
+    } else if(((SYM_B(record,SYM_STORAGE_CLASS)>>3)!=SC_TYPEDEF && ((SYM_B(record,SYM_STORAGE_CLASS)>>3)!=SC_TAG || !CPP_MODE)) ||
                !TYPES_COMPATIBLE(SYM_W(record,SYM_TYPE),type,0))
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
     *(struct DeclAttributes far *)MK_FP(SYMBOL_POOL_SEG,record+SYM_STORAGE)=
@@ -358,7 +364,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)FORMAT_TYPE(temporary),0L);
     }
     DECLARE_IN_SCOPE(name,token,requested_kind,&record,&created);
-    if(requested_kind!=5 && (SYM_B(record,SYM_STORAGE_CLASS)>>3)==9) {
+    if(requested_kind!=5 && (SYM_B(record,SYM_STORAGE_CLASS)>>3)==SC_ENUM_CONST) {
         if(!created) REPORT_NAME_DIAGNOSTIC(MSG_VARIABLE_INITIALIZED,name);
         return record;
     }
@@ -380,7 +386,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
             SYM_B(record,SYM_FLAGS)|=8;
         else if(attributes.distance==9 || DATA_BSS_GROUPS_DIFFER!=0 ||
             ((kind==2 || (kind==1 && TYPE_SIZE(type)>=(long)FAR_DATA_THRESHOLD)) &&
-             ((MODEL_FAR_DATA && OPTION_AUTO_FAR_DATA) || OPTION_MEMORY_MODEL==5))) {
+             ((MODEL_FAR_DATA && OPTION_AUTO_FAR_DATA) || OPTION_MEMORY_MODEL==MM_HUGE))) {
             if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) &&
                 (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x108)==0) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
             SYM_B(record,SYM_FLAGS)|=0x80;
@@ -423,7 +429,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
                 return record;
             }
             if(attributes.distance==9 ||
-                ((OPTION_MEMORY_MODEL==5 || DATA_BSS_GROUPS_DIFFER!=0) && !defining && attributes.distance!=8))
+                ((OPTION_MEMORY_MODEL==MM_HUGE || DATA_BSS_GROUPS_DIFFER!=0) && !defining && attributes.distance!=8))
                 SYM_B(record,SYM_FLAGS)|=0x80;
             prepared=PREPARE_SYMBOL(record);
             if(attributes.distance==9) SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_FAR_SEGMENT());
@@ -505,7 +511,7 @@ void far pascal PARSE_DECL_INITIALIZER(unsigned char defining,unsigned int type,
     register unsigned int current_type=type;
     register unsigned int current_record=record;
 
-    if((SYM_B(current_record,SYM_STORAGE_CLASS)>>3)==9) {
+    if((SYM_B(current_record,SYM_STORAGE_CLASS)>>3)==SC_ENUM_CONST) {
         REQUIRE_TOKEN_ELSE_ERROR(0x0B,0xC5);
         PARSE_CONST_INITIALIZER(current_record,current_type);
     } else if((EXPR_FLAGS[TYPE_W(current_type,TYPE_KIND)]&0x14) && (TYPE_B(current_type,TYPE_ATTRS)&0x20))
@@ -583,7 +589,7 @@ static void near pascal PARSE_EXTERNAL_DECLARATION(void)
     type=0;
     attributes=EXPR_TEMP2;
     if(TOKEN_IS_TYPE_START(&CURRENT_TOKEN_RECORD)) {
-        if(CURRENT_TOKEN!=TOK_IDENT || (PEEK_TOKEN(),TOKEN_TYPE)!=0x67) {
+        if(CURRENT_TOKEN!=TOK_IDENT || (PEEK_TOKEN(),TOKEN_TYPE)!=TOK_SCOPE) {
             PARSE_DECL_SPECIFIERS(0,&token,&friend_flag,&virtual_flag,&type,&attributes,&specified);
             if(friend_flag || virtual_flag || token==0x39 || token==0x38)
                 /* match: DS:0702 and DS:0709 are the strings "friend" and "virtual", but they stay numbers:
@@ -664,7 +670,7 @@ static void near pascal PARSE_EXTERNAL_DECLARATION(void)
                 TEMP_DESTRUCTOR_LIST=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(record),base,TEMP_DESTRUCTOR_LIST);
             CURRENT_CLASS_TYPE=saved_context;
 next:
-            C11_EXPECT(7);
+            ACCEPT_LIST_SEPARATOR(7);
         }
         REQUIRE_TOKEN_ELSE_ERROR(7,0x1F);
     }
@@ -722,7 +728,7 @@ void far pascal PARSE_EXTERNAL_DECLARATIONS(void)
     while(CURRENT_TOKEN!=0) {
         while((NOT_ANSI_FLAG || CPP_MODE) && CURRENT_TOKEN==TOK_SEMICOLON) ADVANCE_TOKEN();
         if(CURRENT_TOKEN==0) break;
-        if(CURRENT_TOKEN==TOK_EXTERN && (PEEK_TOKEN(),TOKEN_TYPE)==0x34) {
+        if(CURRENT_TOKEN==TOK_EXTERN && (PEEK_TOKEN(),TOKEN_TYPE)==TOK_STRING) {
             ADVANCE_TOKEN();
             PUSH_LINKAGE();
             if(CURRENT_TOKEN==TOK_LBRACE) ADVANCE_TOKEN();

@@ -3,8 +3,7 @@
 ;
 ; CODE_12:019D..01CB, Borland run-time library (hand-written assembly).
 ; pascal (unsigned long v, long double far *dst): zero-extends and converts
-; through I642LD.  The last 13 bytes (from push word ptr [bp+6]) lay in the
-; deleted R12BYTE and at the start of the old CODE_13 block.
+; through I642LD.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

@@ -1,7 +1,6 @@
 /* KIND.H: type kinds (TYPE_KIND of a type, EXPR_KIND of a node's value).  The text
    after each is BCC's own name for the kind, from its type-name table
-   (C33_TYPE_NAMES, DS:0BA9, indexed by kind).
-   Generated during the readability pass. */
+   (TYPE_KIND_NAMES, DS:0BA9, indexed by kind). */
 #ifndef KIND_H
 #define KIND_H
 #define TK_UNDEFINED 0x00 /* undefined */

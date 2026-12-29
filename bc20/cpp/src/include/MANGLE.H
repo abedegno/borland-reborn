@@ -15,10 +15,10 @@ union C14Arguments {
     unsigned int slots[37];
 };
 extern unsigned int NAME_POOL_SEG;
-extern struct C14Buffer C14_NAME_BUFFER;
-extern char far * near C14_TYPE_ENCODINGS[];
-extern char far *C14_ARGUMENT_CODES;
-static void near pascal C14ARGUMENTS(unsigned int,unsigned char,unsigned char,
+extern struct C14Buffer MANGLED_NAME_BUFFER;
+extern char far * near MANGLE_TYPE_CODES[];
+extern char far *MANGLE_BACKREF_CODES;
+static void near pascal MANGLE_ARGUMENTS(unsigned int,unsigned char,unsigned char,
     struct C14Buffer far *);
 void far pascal APPEND_DECIMAL(unsigned long,struct C14Buffer far *);
 void far pascal MANGLE_PLAIN_NAME(unsigned int,unsigned int,struct C14Buffer far *);

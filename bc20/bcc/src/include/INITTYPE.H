@@ -34,7 +34,7 @@ extern unsigned int FUNCTION_NAME_TEXT; /* DS66C0 */
 extern unsigned char MODEL_FAR_CODE; /* DS77D1 */
 extern unsigned int NAME_POOL_SEG; /* DS7832 */
 
-extern unsigned int near C9_TYPE_GRID[2][2][13];
+extern unsigned int near SCALAR_TYPE_GRID[2][2][13];
 extern unsigned int far *BCC_TYPE_PTR;
 struct PseudoRegister {
     char near *name;
@@ -53,8 +53,8 @@ struct Intrinsic {
 };
 extern struct Intrinsic INTRINSIC_TABLE[];
 struct NameToken { unsigned int name,token; };
-extern struct NameToken C9_TOKEN_NAMES[];
-extern struct NameToken far *C9_TOKEN_END;
+extern struct NameToken RESERVED_NAME_TOKENS[];
+extern struct NameToken far *RESERVED_NAME_TOKENS_END;
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);

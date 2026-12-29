@@ -73,7 +73,7 @@ void LOWER_OP48_TO_TEMP_SYMBOL(u16 expression)
     EXPR_W(expression, EXPR_TYPE) = MEMBER_PTR_CLASS_TYPE;
     u16 packed = PACK_EXPR_TREE(arguments);
     AT_W(INIT_RECORD_POOL_SEG, record + 4) = packed;
-    C0MARK(1);
+    KEEP_POOL_RECORDS(1);
 }
 
 /* what ++ and -- add: 1.0 for floating types, the target's size for pointers (a long for

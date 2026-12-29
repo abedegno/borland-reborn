@@ -7,8 +7,8 @@
 #include "HANDLES.H"
 #include "CATCH.H"
 
-extern void far C45_LONGJUMP(void far *, int);
-#define GIVE_UP()	C45_LONGJUMP(&catches[catchDepth], 1)
+extern void far LONG_JUMP(void far *, int);
+#define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)
 
 struct helpHistory {
 	unsigned size, count;

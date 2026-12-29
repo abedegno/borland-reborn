@@ -223,7 +223,7 @@ void INIT_COMPILER_TABLES(void)
     init_pool(POOL_HASH_P, 1);
     /* the original's macro sets CURRENT_BANK_INDEX on every use of the bank (four times) */
     CURRENT_BANK_INDEX = 0;
-    init_pool(C31_BANKS_P, 1);
+    init_pool(TEXT_BANKS_P, 1);
     init_pool(C_PARAM_POOL_SEG_P, 2);
     init_pool(EXPR_POOL_SEG_P, 2);
     init_pool(STRING_POOL_SEG_P, 1);
@@ -274,7 +274,7 @@ void INIT_COMPILER_TABLES(void)
     COMPILER_TABLES_INIT_FLAG = 1;
     /* keyword groups of 6 bytes: a far pointer to {token, near text} entries, a count */
     for (i16 index = LANGUAGE_MODE; index <= 3; ++index) {
-        farptr group = fp_add(C31_KEYWORD_GROUPS_P, index * 6);
+        farptr group = fp_add(KEYWORD_GROUPS_P, index * 6);
         farptr words = D(group);
         for (i16 number2 = (i16)W(fp_add(group, 4)); number2; --number2, words = fp_add(words, 4))
             TOKEN_NAMES_AT(W(words)) = BCC_SYMBOL_CREATE(DSPTR(W(fp_add(words, 2))), W(words));

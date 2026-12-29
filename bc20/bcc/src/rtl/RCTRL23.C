@@ -50,6 +50,8 @@ void far pascal INSTALL_BREAK_HANDLERS(int set_break)
     RTL_SETVECT(0x23,CTRL_C_HANDLER);
 }
 
+/* Puts the old INT 1Bh and 23h vectors back and, when set_break is not 0, DOS's old BREAK
+   setting too. */
 void far pascal RESTORE_BREAK_HANDLERS(int set_break)
 {
     RTL_SETVECT(0x1B,SAVED_INT1B_VECTOR);

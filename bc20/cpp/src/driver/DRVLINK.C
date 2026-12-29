@@ -4,7 +4,7 @@
    per-file loop and @response-file expansion. Source taken from the BCC.EXE
    reconstruction (bc20/bcc/src/driver/DRVLINK.C). CPP.EXE has only some of
    its functions, in the same order; left out here: PATH_PROCESS, PUT_STRING, SLASH_FIX,
-   PUT_PATH, FILE_APPEND_CALLBACK, BCC_STRING_FILE_APPEND, C51_EMIT_PATH_CALLBACK,
+   PUT_PATH, FILE_APPEND_CALLBACK, BCC_STRING_FILE_APPEND, EMIT_LIBRARY_NAME,
    RUN_LINKER, HAS_LIB_EXTENSION, FIND_FILE (BCC's TASM and TLINK steps; CPP.EXE has
    neither). CPP.EXE's edits to the rest are marked "CPP.EXE edit" (PREPROCESS_ONE_FILE,
    PROCESS_FILE_ARGUMENT, cdecl exit). */
@@ -124,7 +124,7 @@ static void near pascal COMPILE_FILE_REPORT_ERRORS(char far *path)
 
 
 /* (BCC's PUT_STRING, SLASH_FIX, PUT_PATH, FILE_APPEND_CALLBACK, BCC_STRING_FILE_APPEND,
-   C51_EMIT_PATH_CALLBACK, RUN_LINKER and HAS_LIB_EXTENSION are not in CPP.EXE.) */
+   EMIT_LIBRARY_NAME, RUN_LINKER and HAS_LIB_EXTENSION are not in CPP.EXE.) */
 
 /* Expands a file name that may hold wildcards: for every match (findfirst/findnext)
    builds drive + directory + found name in lower case and calls callback with it.

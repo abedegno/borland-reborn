@@ -13,7 +13,7 @@
      BCC.EXE's start-up code enters it with, which depends on the command line (main);
    - each check (STACK_CHECK, include/stack.h) compares the virtual SP, less the frame the
      function had built before its check in BCC.EXE, with 8F0Ch;
-   - a long jump (C45_LONGJUMP) puts the shadow stack back where its C45_SETJUMP left it.
+   - a long jump (LONG_JUMP) puts the shadow stack back where its SET_JUMP left it.
 
    A caller and callee pair BCC.EXE never showed lowers the SP by the callee's most common
    drop from any caller (or 10h), which only matters if such a pair lies on a deep chain.

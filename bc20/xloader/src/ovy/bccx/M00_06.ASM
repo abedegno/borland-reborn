@@ -31,7 +31,7 @@
 ;   059B3  OVR_SPACE_LEFT, 059CF OVR_CODE_PARAGRAPHS, 059DB OVR_LOAD_PARAGRAPHS
 ;          (bcc's, not called)
 ;   059F3  OVR_SEGMENT_TO_STUB    the header of a selector
-;   05A42  C45_SETJUMP, 05A69 C45_LONGJUMP
+;   05A42  SET_JUMP, 05A69 LONG_JUMP
 ;   05A9E  OVR_HEAP_EVENT         the heap's callback; 05AC4 OVR_EVENT_LOAD,
 ;          05B56 OVR_EVENT_DISCARD, 05B6D OVR_EVENT_SET_ADDRESS, 05B76 OVR_EVENT_MOVED
 ;   05B9D  OVR_IMAGE_SIZE
@@ -1307,11 +1307,11 @@ OVR_SEGMENT_TO_STUB:
 	retf
 
 ; ---------------------------------------------------------------------------
-; 05A42 C45_SETJUMP(jmp_buf): far pascal, a far pointer.  setjmp: saves BP, the
+; 05A42 SET_JUMP(jmp_buf): far pascal, a far pointer.  setjmp: saves BP, the
 ; caller's BP, the return address, DI, DS and SI in the buffer, returns 0.
 ; bcc's version also turned a return into overlay code into its header; BCCX's
 ; does not need to.
-C45_SETJUMP:
+SET_JUMP:
 	push	bp
 	mov	bp, sp
 	push	di
@@ -1338,10 +1338,10 @@ C45_SETJUMP:
 	retf	4
 
 ; ---------------------------------------------------------------------------
-; 05A69 C45_LONGJUMP(jmp_buf, value): far pascal, reached as C45_LONGJUMP
-; (STUBS.ASM).  longjmp: restores what C45_SETJUMP saved and returns value from
+; 05A69 LONG_JUMP(jmp_buf, value): far pascal, reached as LONG_JUMP
+; (STUBS.ASM).  longjmp: restores what SET_JUMP saved and returns value from
 ; it (1 if value is 0).
-C45_LONGJUMP:
+LONG_JUMP:
 	push	bp
 	mov	bp, sp
 	mov	di, word ptr [bp+6]		; value

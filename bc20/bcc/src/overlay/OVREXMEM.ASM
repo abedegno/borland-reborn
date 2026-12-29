@@ -5,8 +5,7 @@
 ; extended-memory support (its data in __OVRGROUP's segment, BCC_SEG_46),
 ; part of the same library as OVRMGR (OVERLAY.LIB-like; BANKINIT calls the
 ; set-ups in EMSBANK/EXTBANK), the heap's far callback table, and the mode
-; stubs into CHANGE_HEAP_NODE_MODE.  It includes the switch stubs at 4576..45D6
-; that the old layout split off as R4EB6 and RG2C.
+; stubs into CHANGE_HEAP_NODE_MODE.  The mode-switch stubs are at 4576..45D6.
 ;
 ; The names and comments are back-ported from the protected-mode rebuilds of this
 ; module, ../../../xloader/src/ovy/bccx/M00_05.ASM (with bccx/OVRDATA.INC) and
@@ -105,6 +104,14 @@ _BSS		ends
 		extrn	FREE_HANDLE_BLOCK:far
 		extrn	BCC_SEG_50:far
 		.186
+ifdef IDE
+; this file's own part of __OVRGROUP; the EQUs above have its offsets there
+_OVRDATA_	segment para public 'OVRINFO'
+		db	'VDISK'			; OVR_VDISK_NAME
+		db	11 dup (0)
+		dw	0, 0			; OVR_CALLBACK_CAPACITY, OVR_CALLBACK_USED
+_OVRDATA_	ends
+endif
 CODE2		segment byte public 'CODE'
 		assume	cs:CODE2
 		extrn	__OVRGROUP:word

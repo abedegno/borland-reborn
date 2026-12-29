@@ -2,7 +2,7 @@
 /* opts: -mm -G -O -Z -p -r- -B */
 /* Role: CODE_2 far-memory heap: nodes, banks (conventional, EMS, extended, swap file),
    overlay support. Entry points: SET_NODE_INFO, RH_HANDLE_TRY_FLAG40, ALLOC_BANK5_NODE,
-   C31_SET_MEMORY_LIMIT, C31_MEMORY_LIMIT, SET_NODE_REQUEST_SIZE, LOCK_HEAP_NODE,
+   SET_MEMORY_LIMIT, GET_MEMORY_LIMIT, SET_NODE_REQUEST_SIZE, LOCK_HEAP_NODE,
    UNLOCK_HEAP_NODE (+9 more). Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the far entry points that the rest of BCC (pools, overlay
    manager, start-up) uses on heap blocks, and the bank-0 allocation and mode
@@ -31,7 +31,7 @@
    - RH_HANDLE_TRY_FLAG40/295E try to reclaim a node (RH_TRY_FLAG40/RH_TRY_FLAG20).
    - SET_NODE_REQUEST_SIZE sets request_size; 28F4/2929 set and clear flag 8000h; 29C1
      returns the flags.
-   - C31_SET_MEMORY_LIMIT/C31_MEMORY_LIMIT set and read the paragraph limit
+   - SET_MEMORY_LIMIT/GET_MEMORY_LIMIT set and read the paragraph limit
      (overlay_reserve), reclaiming space first when needed.
    - ALLOC_BANK0_NODE allocates a node in bank 0 (retrying through the heap
      hook), optionally taking over a node from another bank.
@@ -180,7 +180,7 @@ unsigned int far pascal _loadds ALLOC_BANK5_NODE(unsigned int far *output,
    would exceed overlay_size plus the free space, blocks are reclaimed first; the
    reserve is then clipped to what is available.  Returns the new reserve in
    bytes.  PIN_SEGMENT raises it briefly. */
-unsigned long far pascal _loadds C31_SET_MEMORY_LIMIT(unsigned long bytes)
+unsigned long far pascal _loadds SET_MEMORY_LIMIT(unsigned long bytes)
 {
     unsigned int available;
     unsigned int paragraphs;
@@ -219,9 +219,9 @@ unsigned long far pascal _loadds C31_SET_MEMORY_LIMIT(unsigned long bytes)
     return result;
 }
 
-/* Return overlay_reserve of bank 0, the reserve set by C31_SET_MEMORY_LIMIT, in
+/* Return overlay_reserve of bank 0, the reserve set by SET_MEMORY_LIMIT, in
    bytes. */
-unsigned long far pascal _loadds C31_MEMORY_LIMIT(void)
+unsigned long far pascal _loadds GET_MEMORY_LIMIT(void)
 {
     unsigned long result;
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];

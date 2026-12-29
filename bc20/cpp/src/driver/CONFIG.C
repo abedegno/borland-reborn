@@ -15,7 +15,7 @@
       after the environment strings). BCC also looked for its precompiled-header file
       TCDEF.SYM here; CPP.EXE has no precompiled headers and skips that.
    2. Pre-scans the leading options: "+file" names another configuration file
-      (C53_OPTION_PATH, TURBOC.CFG by default); -I and -L are applied now (pass 65535) so
+      (CONFIG_FILE_PATH, TURBOC.CFG by default); -I and -L are applied now (pass 65535) so
       their directories come before those of the configuration file.
    3. Reads the configuration file (current directory, then CPP.EXE's directory; a file
       named with + must exist) into a pool segment and applies each word as an option
@@ -76,24 +76,24 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
        enough for the name after '+' plus its 0. */
     while(remaining>0 && (**cursor=='-' || **cursor=='+')) {
         if(**cursor=='+') {
-            C53_OPTION_PATH=MALLOC(STRING_LENGTH(*cursor));
-            STRING_COPY(C53_OPTION_PATH,*cursor+1);
+            CONFIG_FILE_PATH=MALLOC(STRING_LENGTH(*cursor));
+            STRING_COPY(CONFIG_FILE_PATH,*cursor+1);
             explicit_config=1;
         } else if(!APPLY_OPTION(*cursor+1,65535U)) {
-            FILE_FATAL(C53_COMMAND_LINE,*cursor);
+            FILE_FATAL(COMMAND_LINE_TEXT,*cursor);
         }
         ++cursor;
         --remaining;
     }
-    handle=RTL_OPEN(C53_OPTION_PATH,0);
+    handle=RTL_OPEN(CONFIG_FILE_PATH,0);
     if(handle<0) {
         if(explicit_config) {
             OPTION_ERROR_LIMIT=0;
-            REPORT_ERROR(MSG_COULD_NOT_FIND_FILE,C53_OPTION_PATH);
+            REPORT_ERROR(MSG_COULD_NOT_FIND_FILE,CONFIG_FILE_PATH);
             SHUTDOWN_HEAP_BANKS();
             exit(1);            /* CPP.EXE edit: cdecl exit */
         } else if(environment) {
-            FNMERGE(pathname,drive,directory,C53_OPTION_PATH,0);
+            FNMERGE(pathname,drive,directory,CONFIG_FILE_PATH,0);
             handle=RTL_OPEN(pathname,0);
         }
     }
@@ -111,7 +111,7 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
             remaining=BCC_LINE_READ(token);
             if(remaining==-1) break;
             if(token[0]!='-' || !APPLY_OPTION(token+1,1))
-                FILE_FATAL(C53_CONFIG_FILE,token);
+                FILE_FATAL(CONFIG_FILE_TEXT,token);
         }
         FREE_HANDLE_BLOCK(&BCC_LINE_SEGMENT);
     }
@@ -119,18 +119,18 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
     ++argv;
     while(argc>0 && (**argv=='-' || **argv=='+')) {
         if(**argv=='-' && !APPLY_OPTION(*argv+1,0))
-            FILE_FATAL(C53_COMMAND_LINE,*argv);
+            FILE_FATAL(COMMAND_LINE_TEXT,*argv);
         ++argv;
         --argc;
     }
     while(argc>0) {
         if(**argv=='-') {
             argument=*argv+1;
-            if(!COMPARE_NAME(argument,OPT_TEXT_YO) || !COMPARE_NAME(argument,C53_YO_OFF))
+            if(!COMPARE_NAME(argument,OPT_TEXT_YO) || !COMPARE_NAME(argument,OPT_TEXT_YO_OFF))
                 OPTION_OVERLAY_CODE=1;
-            else if(COMPARE_NAME(argument,OPT_TEXT_V) && COMPARE_NAME(argument,C53_V_OFF) &&
-                    COMPARE_NAME(argument,OPT_TEXT_VI) && COMPARE_NAME(argument,C53_VI_OFF))
-                FILE_FATAL(C53_COMMAND_LINE,*argv);
+            else if(COMPARE_NAME(argument,OPT_TEXT_V) && COMPARE_NAME(argument,OPT_TEXT_V_OFF) &&
+                    COMPARE_NAME(argument,OPT_TEXT_VI) && COMPARE_NAME(argument,OPT_TEXT_VI_OFF))
+                FILE_FATAL(COMMAND_LINE_TEXT,*argv);
         }
         ++argv;
         --argc;
@@ -138,7 +138,7 @@ char far * far pascal READ_CONFIG_AND_ARGS(register int argc,char far * far *arg
     /* BCC's code, kept: in BCC COMPILER_MODE here holds -S (assembly output only), which
        also means no link, and after this it is nonzero whenever assembly text is written
        (-S, or -B: OPTION_COMPILE_VIA_ASM, compile through TASM). CPP.EXE has neither. */
-    C51_SKIP_LINK|=COMPILER_MODE;
+    SKIP_LINK|=COMPILER_MODE;
     COMPILER_MODE|=OPTION_COMPILE_VIA_ASM;
     SAVE_WARNINGS_AS_DEFAULT();
     return *argv;

@@ -14,7 +14,7 @@ extern long MASK_C;
 
 /* CODE_MASK: mode 1 signed int, 2 unsigned int, 3 signed char, 4 unsigned char, 5 signed
    long, 6 unsigned long; any other mode returns the value unchanged. */
-static long far pascal CODE_MASK(long value, unsigned char mode)
+long far pascal CODE_MASK(long value, unsigned char mode)
 {
     switch (mode) {
     case 1:

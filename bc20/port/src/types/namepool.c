@@ -5,7 +5,7 @@
    chain heads.  A record sits at the same offset in two 6-byte pools allocated in step:
    HASH_CHAIN_LINK_SEG (+0 chain link, +2 macro definition, +4 value: the token or keyword
    code) and NAME_POOL_SEG (+0 head of the symbols bound to the name, +2 offset of its text,
-   +4 near pointer to its C31_BANKS entry).  The text banks are 64K segments (8-byte
+   +4 near pointer to its TEXT_BANKS entry).  The text banks are 64K segments (8-byte
    entries: segment, capacity, used, extra); a new one is opened when one is nearly full.
    Names are never removed.  The original's inline assembly (copy, strlen and compare
    loops) is plain C here. */
@@ -14,7 +14,7 @@
 #include "pool.h"
 #include "protos.h"
 
-#define BANK(i) (FP_OFF(C31_BANKS_P) + 8 * (i))        /* near pointer to bank entry i */
+#define BANK(i) (FP_OFF(TEXT_BANKS_P) + 8 * (i))        /* near pointer to bank entry i */
 #define NB_SEGMENT(b) W(DSPTR(b))
 #define NB_CAPACITY(b) W(DSPTR((b) + 2))
 #define NB_USED(b) W(DSPTR((b) + 4))

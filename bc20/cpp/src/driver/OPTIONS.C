@@ -23,7 +23,7 @@
    SAVED_OPTION_BLOCK) and is allowed only while a file is processed, probably for
    #pragma option.
    Per file: COMPILE_ONE_FILE preprocesses one file with setjmp-style error recovery
-   (C45_SETJUMP on ERROR_JUMP_BUFFER). Fatal errors and the error limit long-jump back
+   (SET_JUMP on ERROR_JUMP_BUFFER). Fatal errors and the error limit long-jump back
    with code 2. Options changed during the file are undone afterwards by copying
    SAVED_OPTION_BLOCK back. BCC's version also chose between its C and C++ front ends
    and could restart a compile through TASM (code 3); CPP.EXE does neither.
@@ -50,7 +50,7 @@ struct Option {
 /* CPP.EXE edit: the option block is 0x8B bytes in CPP.EXE (BCC: 0x90). */
 typedef struct OptionBlock { char data[0x8B]; } OptionBlock;
 extern char OPTION_BLOCK[];
-extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_COMPILE_VIA_ASM,OPTION_WINDOWS_MODE,C31_MEMORY_OPTION;
+extern char  OPTION_FLAGS,HUGE_PTR_AHSHIFT_MODE,OPTION_COMPILE_VIA_ASM,OPTION_WINDOWS_MODE,MEMORY_LIMIT_GIVEN;
 extern unsigned char  COMPILER_MODE;
 extern unsigned char  ERROR_JUMP_BUFFER[];
 extern unsigned int INIT_OPTION; extern unsigned int ERROR_COUNT; extern unsigned int STRING_POOL_SEG;
@@ -60,14 +60,14 @@ extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
 extern void far pascal SAVE_MALLOC_POOL_MARK(void);
 extern signed char far pascal ALLOCATE_OWNER_TAG(void);
 extern unsigned char far pascal GET_DEFAULT_OWNER_TAG(void);
-extern int far pascal C45_SETJUMP(void far *);
+extern int far pascal SET_JUMP(void far *);
 extern unsigned int far pascal POP_INPUT_CONTEXT(unsigned int);
 extern unsigned int far pascal RESTORE_MALLOC_POOL_MARK(void);
 extern void far pascal BEGIN_SESSION(char far *);
 extern void far pascal COMPILE_C_SOURCE(char far *);
 extern void far pascal PATH_PROCESS(char far *,unsigned int,unsigned int);
-extern unsigned long far pascal C31_SET_MEMORY_LIMIT(unsigned long);
-extern unsigned long far pascal C31_MEMORY_LIMIT(void);
+extern unsigned long far pascal SET_MEMORY_LIMIT(unsigned long);
+extern unsigned long far pascal GET_MEMORY_LIMIT(void);
 extern void far pascal ADOPT_EXTERNAL_REGIONS(unsigned int,unsigned int);
 extern void far CPP_REGION_START_MARK(void),CPP_REGION_END_MARK(void),INIT_END_C_START_MARK(void),C_REGION_END_MARK(void);
 extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
@@ -102,7 +102,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     *(OptionBlock *)SAVED_OPTION_BLOCK=*(OptionBlock *)OPTION_BLOCK;
     HUGE_PTR_AHSHIFT_MODE|=OPTION_WINDOWS_MODE;
     option_state=GET_DEFAULT_OWNER_TAG();
-    result=C45_SETJUMP(ERROR_JUMP_BUFFER);
+    result=SET_JUMP(ERROR_JUMP_BUFFER);
     if(result!=0) {
         if(CURRENT_FILE_CONTEXT!=0) {
             while(POP_INPUT_CONTEXT(1)!=0)
@@ -131,14 +131,14 @@ int far pascal COMPILE_ONE_FILE(char far *name)
 }
 
 /* ---- MODE_FALLBACK (CPP 0507:0111) ---- */
-extern void far pascal C45_LONGJUMP(void far *,int);
+extern void far pascal LONG_JUMP(void far *,int);
 
 /* Abandons the current file: long-jumps to COMPILE_ONE_FILE with code mode. (In BCC
    code 3 restarted the compile through the assembler; CPP.EXE's COMPILE_ONE_FILE treats
    every nonzero code alike.) */
 void far pascal MODE_FALLBACK(unsigned int mode)
 {
-    C45_LONGJUMP(ERROR_JUMP_BUFFER,mode);
+    LONG_JUMP(ERROR_JUMP_BUFFER,mode);
 }
 
 /* ---- RECORD_SOURCE_NAME (CPP 0507:0125) ---- */

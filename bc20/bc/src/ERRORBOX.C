@@ -22,7 +22,7 @@
 #include "VECTORS.H"
 #include "ERRORBOX.H"
 
-extern void far C45_LONGJUMP(void far *, int);
+extern void far LONG_JUMP(void far *, int);
 
 /* the colours of a box, from those of the dialogs */
 #define TEXT_COLOUR	dialogColours[3]
@@ -299,7 +299,7 @@ int askForDisk(int drive)
 	dropKeys();
 	if (showBox(diskButtons, text) == CANCEL_BUTTON) {
 		if (catchDepth == -1 || catches[catchDepth].words[3] != -1)
-			C45_LONGJUMP(&catches[catchDepth], 1);
+			LONG_JUMP(&catches[catchDepth], 1);
 		return 0;
 	}
 	return 1;

@@ -18,8 +18,8 @@
    Written the way Borland wrote these run-time functions (.CAS files): C
    with inline assembly, compiled by Turbo C 2.01.  Turbo C saves SI and DI
    because the inline assembly uses them; the result is left in AX (DX:AX)
-   by the assembly and the function falls off its end (documented
-   fall-off-end) unless it returns a C value. */
+   by the assembly and the function falls off its end, unless it
+   returns a C value. */
 #pragma inline
 void far pascal RTL_MEMMOVE(void far *destination,void far *source,unsigned count)   /* memmove: copies count bytes, safe for overlapping blocks. */
 {

@@ -28,6 +28,7 @@
 /* opts: -mm -y -O -Z -p -Y */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -283,11 +284,11 @@ void far pascal BCC_TYPE_VALIDATE(unsigned int record,register unsigned int type
     unsigned int argument;
     unsigned char has_result,requires_result;
     mode=0;requires_result=0;
-    if(SYM_W(record,SYM_FUNC_KIND)!=2) SYM_W(record,SYM_FUNC_FLAGS)|=1;
+    if(SYM_W(record,SYM_FUNC_KIND)!=FK_CONVERSION) SYM_W(record,SYM_FUNC_FLAGS)|=1;
     count=0;
     formal=TYPE_W(type,TYPE_PARAMS);
     while(formal) {++count;formal=FORMAL_W(formal,FORMAL_NEXT);}
-    if(SYM_W(record,SYM_FUNC_KIND)==4) --count;
+    if(SYM_W(record,SYM_FUNC_KIND)==FK_DESTRUCTOR) --count;
     has_result=TYPE_W(type,TYPE_MEMBER_CLASS)!=0;
     switch(TOKEN_FROM_NAME((SYM_W(record,SYM_NAME)))) {
     case 108:

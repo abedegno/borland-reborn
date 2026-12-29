@@ -155,7 +155,7 @@ u16 DECLARE_RUNTIME_SYMBOL(u16 text, u16 mark)
             SYM_B(symbol, SYM_FLAGS) &= 0xBF;
         if (CPP_MODE)
             SYM_W(symbol, SYM_LINKAGE) = 2;
-        C0MARK(0);
+        KEEP_POOL_RECORDS(0);
     }
     return PREPARE_SYMBOL(symbol);
 }

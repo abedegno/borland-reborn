@@ -20,8 +20,8 @@
 #include "NOTICE.H"
 #include "EDBUFFER.H"
 
-extern void far C45_LONGJUMP(void far *, int);
-#define GIVE_UP()	C45_LONGJUMP(&catches[catchDepth], 1)
+extern void far LONG_JUMP(void far *, int);
+#define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)
 
 #define VERSION		'3'
 #define SIGNATURE_SIZE	40

@@ -21,6 +21,9 @@
    promotion and "no prototype" checks. */
 #include <dos.h>
 #include "CALLCHK.H"
+#include "SYMCLASS.H"
+#include "TOKEN.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -68,7 +71,7 @@ static void far pascal RESOLVE_CALLEE(unsigned int input,unsigned int far *selec
     *selected=0;
     *restricted=0;
     callee=EXPR_W(node,EXPR_LEFT);
-    symbol=EXPR_W(callee,EXPR_OP)==1?EXPR_W(callee,EXPR_LEFT):0;
+    symbol=EXPR_W(callee,EXPR_OP)==EOP_SYMBOL?EXPR_W(callee,EXPR_LEFT):0;
     *symbol_out=symbol;
     if(CPP_MODE && TYPE_W(EXPR_W(callee,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION) {
         argument=EXPR_W(node,EXPR_RIGHT)?EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_RIGHT):0;
@@ -84,7 +87,7 @@ static void far pascal RESOLVE_CALLEE(unsigned int input,unsigned int far *selec
             EXPR_W(argument,EXPR_TYPE)=STRIP_CV_QUALIFIERS(EXPR_W(argument,EXPR_TYPE));
         }
         if(symbol) LOWER_VIRTUAL_CALL(node,selected);
-        if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==1 && (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=0x0A &&
+        if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL && (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=SC_INTRINSIC &&
             ((SYM_B(symbol,SYM_INLINE_ACCESS)&3)==1 || (SYM_B(symbol,SYM_INLINE_ACCESS)&3)==2)) {
             *restricted=(SYM_W(symbol,SYM_FUNC_FLAGS)&4) && NO_ERRORS_YET &&
                 (EXPAND_INLINES_FLAG || (SYM_B(symbol,SYM_INLINE_ACCESS)&3)==2);
@@ -140,7 +143,7 @@ static unsigned int far pascal CONVERT_CALL_ARGUMENT(unsigned int expression,uns
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_VOID)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,node);
     node=NULL_CONSTANT_TO_POINTER(type,node);
-    if(C7_TYPE_COMPAT(type,EXPR_W(node,EXPR_TYPE),1))
+    if(IS_ASSIGNABLE_TYPE(type,EXPR_W(node,EXPR_TYPE),1))
         return CONVERT_EXPR_TO_TYPE(type,NODE_ENUM_TO_INT(node),0);
     REPORT_ARGUMENT_MISMATCH(node,formal,symbol,position,0x4D);
     return REPORT_EXPR_ERROR_PLAIN(0,node);
@@ -173,7 +176,7 @@ static unsigned int far pascal ADD_RESULT_ARGUMENT(register unsigned int node,re
     second=ANALYZE_EXPRESSION(MAKE_CAST_NODE(MAKE_POINTER_TYPE(EXPR_W(node,EXPR_TYPE),0x0F,0),MAKE_ADDRESS_OF(first)),0,0);
     EXPR_W(node,EXPR_RIGHT)=MAKE_LIST_NODE(COPY_EXPR_TREE(second),EXPR_W(node,EXPR_RIGHT));
     EXPR_B(EXPR_W(node,EXPR_RIGHT),EXPR_NODE_FLAGS)|=1;
-    node=ANALYZE_EXPRESSION(MAKE_UNARY_NODE(0x18,JOIN_COMMA_EXPR(node,second)),0,0);
+    node=ANALYZE_EXPRESSION(MAKE_UNARY_NODE(TOK_STAR,JOIN_COMMA_EXPR(node,second)),0,0);
     return node;
 }
 
@@ -199,7 +202,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
     RESOLVE_CALLEE(node,&selected,&restricted,&symbol,&type);
     if(!CPP_MODE && (TYPE_B(type,TYPE_FUNC_FLAGS)&8)) {
         if(symbol) {
-            if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=0x0A)
+            if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=SC_INTRINSIC)
                 REPORT_DIAGNOSTIC(MSG_CALL_FUNCTION_NO,SYMBOL_NAME_TEXT(symbol),0L);
         } else
             REPORT_CURRENT_TOKEN(MSG_CALL_FUNCTION_NO_360);
@@ -220,7 +223,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
     position=1;
     if(CPP_MODE && TYPE_W(type,TYPE_MEMBER_CLASS)!=0) {
         position=0;
-        if(symbol && SYM_W(symbol,SYM_FUNC_KIND)==3 &&
+        if(symbol && SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR &&
                 (TAG_W(TYPE_W(TYPE_W(type,TYPE_MEMBER_CLASS),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4))
             position=-1;
     }
@@ -237,7 +240,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
                 REPORT_DIAGNOSTIC_AT(error,(char far *)text,0L,EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_SRC_LINE),0);
                 warned=1;
             }
-            if(!symbol || (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=0x0A)
+            if(!symbol || (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=SC_INTRINSIC)
                 EXPR_W(argument,EXPR_RIGHT)=PROMOTE_CALL_ARGUMENT(EXPR_W(argument,EXPR_RIGHT));
         } else if(CPP_MODE)
             EXPR_W(argument,EXPR_RIGHT)=CONVERT_ARGUMENT(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
@@ -263,7 +266,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
         node=REPORT_EXPR_ERROR(error,text,0L,node);
     }
     EXPR_B(node,EXPR_NODE_FLAGS)|=1;
-    if(restricted && EXPR_W(node,EXPR_OP)==0x36 && NO_ERRORS_YET) {
+    if(restricted && EXPR_W(node,EXPR_OP)==EOP_CALL && NO_ERRORS_YET) {
         ++SUPPRESS_WARNINGS_DEPTH;
         node=EXPAND_INLINE_CALL(node);
         --SUPPRESS_WARNINGS_DEPTH;
@@ -291,7 +294,7 @@ unsigned int far pascal ANALYZE_CALL(unsigned int expression,unsigned int other)
             !((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) &&
             TYPE_W(type,TYPE_KIND)!=TK_UNDEFINED)
         return REPORT_EXPR_ERROR_PLAIN(MSG_CALL_NONFUNCTION,node);
-    if(EXPR_W(node,EXPR_OP)==0x36)
+    if(EXPR_W(node,EXPR_OP)==EOP_CALL)
         node=CHECK_CALL_ARGUMENTS(node,other);
     return ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(selected,node),0,0);
 }

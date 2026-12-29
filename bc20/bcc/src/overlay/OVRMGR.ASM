@@ -3,9 +3,7 @@
 ;
 ; CODE_2:4682..5060, hand-written assembly: the overlay manager (Borland's
 ; VROOMM, OVERLAY.LIB-like; the publics __OVRINIT, __OVRGROUP and
-; __OvrPrepare keep Borland's names).  The routine at 504A ends with its
-; ret 4 at 5060..5062: the FBOV segment table puts those bytes in segment
-; 0094 (span 000F..5063); the old block layout had cut them into CODE_3.
+; __OvrPrepare keep Borland's names).
 ;
 ; Names: BCCX.OVY carries a protected-mode port of this file,
 ; ../../../xloader/src/ovy/bccx/M00_06.ASM, with its data named in OVRDATA.INC there.
@@ -45,8 +43,8 @@
 ;   4D94  OVR_SPACE_LEFT, 4DB0 OVR_CODE_PARAGRAPHS, 4DBC OVR_LOAD_PARAGRAPHS
 ;         (sizes; not called)
 ;   4DD4  OVR_SEGMENT_TO_STUB    the header of a loaded overlay's segment
-;   4E0B  C45_SETJUMP            overlay-aware setjmp
-;   4E3C  C45_LONGJUMP           overlay-aware longjmp
+;   4E0B  SET_JUMP            overlay-aware setjmp
+;   4E3C  LONG_JUMP           overlay-aware longjmp
 ;   4F4D  OVR_HEAP_EVENT         the heap's callback, dispatching through the word
 ;         table OVR_EVENT_HANDLERS (ds:76h): 4F73 OVR_EVENT_LOAD, 4FF7
 ;         OVR_EVENT_DISCARD, 5011 OVR_EVENT_SET_ADDRESS, 501A OVR_EVENT_MOVED
@@ -146,7 +144,7 @@ _BSS		ends
 		extrn	BCC_SEG_47:far
 		extrn	__SEGTABLE__:far
 		extrn	_abort:far
-		extrn	C31_SET_MEMORY_LIMIT:far
+		extrn	SET_MEMORY_LIMIT:far
 		extrn	ALLOC_BANK5_NODE:far
 		extrn	POOL_INIT:far
 		extrn	HEAP_MODE_SET_BIT13:far
@@ -165,8 +163,8 @@ CODE2		segment byte public 'CODE'
 		public	OVR_SHUTDOWN
 		public	OVR_READ_AT_OFFSET
 		public	__OvrPrepare
-		public	C45_SETJUMP
-		public	C45_LONGJUMP
+		public	SET_JUMP
+		public	LONG_JUMP
 		public	HEAP_PROGRAM_DS
 		public	__OVRGROUP
 
@@ -415,7 +413,7 @@ endif
 		push	ax		; 47B6
 		mov	di, dx		; 47B7
 		mov	si, ax		; 47B9
-		call	far ptr C31_SET_MEMORY_LIMIT		; 47BB
+		call	far ptr SET_MEMORY_LIMIT		; 47BB
 		cmp	dx, di		; 47C0
 		jb	@@no_memory		; 47C2
 		ja	@@ok		; 47C4
@@ -1340,7 +1338,7 @@ OVR_LOAD_PARAGRAPHS:
 		ret		; 4DD3
 
 ; ---------------------------------------------------------------------------
-; 4DD4 OVR_SEGMENT_TO_STUB: far (C45_SETJUMP calls it).  AX = a segment.  If it lies
+; 4DD4 OVR_SEGMENT_TO_STUB: far (SET_JUMP calls it).  AX = a segment.  If it lies
 ; in the heap (OVR_HEAP_START..OVR_HEAP_END) and its handle item is an overlay
 ; header whose loaded code is AX, returns the header in AX; else AX = 0 and carry
 ; set.  The port tests the heap's selector range instead.
@@ -1372,12 +1370,12 @@ OVR_SEGMENT_TO_STUB:
 		retf		; 4E0A
 
 ; ---------------------------------------------------------------------------
-; 4E0B C45_SETJUMP(jmp_buf): far pascal, a far pointer.  setjmp: saves BP, the
+; 4E0B SET_JUMP(jmp_buf): far pascal, a far pointer.  setjmp: saves BP, the
 ; caller's BP, the return address, DI, DS and SI in the buffer, returns 0.  A
 ; return segment that is a loaded overlay's code is saved as its header
-; (OVR_SEGMENT_TO_STUB), so that C45_LONGJUMP can find the code wherever it is then.
+; (OVR_SEGMENT_TO_STUB), so that LONG_JUMP can find the code wherever it is then.
 ; The port does not need this step.
-C45_SETJUMP:
+SET_JUMP:
 		push	bp		; 4E0B
 		mov	bp, sp		; 4E0C
 		push	di		; 4E0E
@@ -1410,7 +1408,7 @@ C45_SETJUMP:
 		retf	4		; 4E39
 
 ; ---------------------------------------------------------------------------
-; 4E3C C45_LONGJUMP(jmp_buf, value): far pascal.  longjmp: restores what C45_SETJUMP
+; 4E3C LONG_JUMP(jmp_buf, value): far pascal.  longjmp: restores what SET_JUMP
 ; saved and returns value from it (1 if value is 0).  The port's is only the restore.
 ; Here, first, the stack frames being dropped (from BP up to the saved caller's
 ; BP) are searched for a return parked at a discarded overlay's header (return
@@ -1422,7 +1420,7 @@ C45_SETJUMP:
 ; return segment is a header whose code is out or still unpatched, the overlay is
 ; made resident and OVR_HEAP_HOOK told (BX = the return offset); the return goes to
 ; its loaded segment.  The loop's names and this description are (inferred).
-C45_LONGJUMP:
+LONG_JUMP:
 		push	bp		; 4E3C
 		mov	bp, sp		; 4E3D
 		sub	sp, 2		; 4E3F

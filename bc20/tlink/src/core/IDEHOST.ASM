@@ -310,7 +310,7 @@ BREAKLINK:	cmp	ds:COMPILER_USE, 2	;+B41E
 	push	bx	;+B457
 	mov	ax, M_USER_BREAK	;+B458
 	push	ax	;+B45B
-	OUTCALL	C45_LONGJUMP	;+B45C
+	OUTCALL	LONG_JUMP	;+B45C
 @@1:	retf	;+B472
 ; NOMEMORYINLINKER: (far; called at 02EE:02BA) likewise message 3, "Out of memory"; gives back the memory first.
 NOMEMORYINLINKER:	cmp	ds:COMPILER_USE, 2	;+B473
@@ -335,7 +335,7 @@ NOMEMORYINLINKER:	cmp	ds:COMPILER_USE, 2	;+B473
 	push	bx	;+B4CA
 	mov	ax, M_OUT_OF_MEMORY	;+B4CB
 	push	ax	;+B4CE
-	OUTCALL	C45_LONGJUMP	;+B4CF
+	OUTCALL	LONG_JUMP	;+B4CF
 @@1:	retf	;+B4E5
 ; STARTLINKER: (far) the linker for the IDE. AX = 0, or the message that stopped it. COMPILER_USE is 2 meanwhile. The memory
 ; that it takes has owner tags of its own, so that it can be given back whatever happens; _REPORT_FATAL and the two routines
@@ -356,7 +356,7 @@ STARTLINKER:	push	bp	;+B4E6
 	push	bx	;+B51E
 	mov	bx, offset ERROR_JUMP_BUFFER	;+B51F
 	push	bx	;+B522
-	call	far ptr	C45_SETJUMP	;+B523
+	call	far ptr	SET_JUMP	;+B523
 	or	ax, ax	;+B528
 	je	@@2	;+B52A
 	mov	ds, TABLES_SEGMENT	;+B52C

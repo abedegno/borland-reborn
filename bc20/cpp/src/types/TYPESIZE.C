@@ -18,7 +18,7 @@
    BCC_PACK_FLAG is the word-alignment option;
    MODEL_FAR_DATA probably means "data pointers are far by default" (far data models);
    CPP_MODE is the C++ mode flag.
-   C10PROMOTE and C10DEFAULTS implement the old-style (unprototyped) function rules of C:
+   PROMOTED_ARGUMENT_TYPE and MATCHES_UNPROTOTYPED implement the old-style (unprototyped) function rules of C:
    a call without a prototype promotes char/short to int and float to double. */
 #include <dos.h>
 #include "TYPESIZE.H"
@@ -27,10 +27,10 @@
 #define POINTER_TARGET(n) TYPE_W(n,TYPE_TARGET)
 
 
-/* C10PROMOTE: the default argument promotion of type: an enum is first replaced by its
+/* PROMOTED_ARGUMENT_TYPE: the default argument promotion of type: an enum is first replaced by its
    underlying integer type; integral kinds smaller than int become int (INT_TYPE is
    the int type); float becomes double; anything else is returned unchanged. */
-static unsigned int near pascal C10PROMOTE(register unsigned int type)
+static unsigned int near pascal PROMOTED_ARGUMENT_TYPE(register unsigned int type)
 {
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
         type=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE);
@@ -41,11 +41,11 @@ static unsigned int near pascal C10PROMOTE(register unsigned int type)
     return type;
 }
 
-/* C10DEFAULTS: returns 1 when the prototyped function type "type" could be compatible
+/* MATCHES_UNPROTOTYPED: returns 1 when the prototyped function type "type" could be compatible
    with an unprototyped declaration of the same function: it must have no ellipsis
    (TYPE_FUNC_FLAGS bit 4) and every parameter type must already be its own promoted
    type (no char, short or float parameters). */
-static unsigned char near pascal C10DEFAULTS(register unsigned int type)
+static unsigned char near pascal MATCHES_UNPROTOTYPED(register unsigned int type)
 {
     register unsigned int parameter;
 
@@ -53,7 +53,7 @@ static unsigned char near pascal C10DEFAULTS(register unsigned int type)
         return 0;
     parameter=TYPE_W(type,TYPE_PARAMS);
     while(parameter) {
-        if(C10PROMOTE(FORMAL_W(parameter,FORMAL_TYPE))!=FORMAL_W(parameter,FORMAL_TYPE))
+        if(PROMOTED_ARGUMENT_TYPE(FORMAL_W(parameter,FORMAL_TYPE))!=FORMAL_W(parameter,FORMAL_TYPE))
             return 0;
         parameter=FORMAL_W(parameter,FORMAL_NEXT);
     }

@@ -26,8 +26,7 @@ extern unsigned CURRENT_TOKEN_VALUE;			/* of a name: its record in NAME_POOL_SEG
 extern unsigned INPUT_INDEX;				/* the offset of the next character in the text */
 extern unsigned char OPTION_FLAGS;
 extern unsigned CALLER_OWNER_TAG;			/* DS:A952 */
-extern unsigned EVALUATION_COUNT;
-#define classesMade	EVALUATION_COUNT		/* DS:A940: a list of the structs, unions and classes that compilerType() has made */
+extern unsigned classesMade;				/* DS:A940: a list of the structs, unions and classes that compilerType() has made */
 extern unsigned NAME_POOL_SEG, EXPR_POOL_SEG;
 extern unsigned far *BCC_TYPE_PTR;			/* the plain types, by TK_ */
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned prepared, unsigned number);
@@ -209,7 +208,7 @@ int expressionAsText(char far *text, char far *result, int far *isChangeable, in
 	USE_STATE = 3;
 	CALLER_OWNER_TAG = GET_DEFAULT_OWNER_TAG();
 	SET_DEFAULT_OWNER_TAG(INIT_OPTION);
-	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) {
+	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) {
 		JOB = 0;
 		USE_STATE = 0;
 		return -1;
@@ -217,7 +216,7 @@ int expressionAsText(char far *text, char far *result, int far *isChangeable, in
 	setEvaluationPlace(place);
 	OPTION_FLAGS = CPP_MODE ? 3 : 0;
 	resultIsError = NO_MESSAGE;
-	if (C45_SETJUMP(ERROR_JUMP_BUFFER)) {
+	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 		JOB = 0;
 		OPTION_FLAGS = options;
 		SET_DEFAULT_OWNER_TAG(CALLER_OWNER_TAG);
@@ -349,7 +348,7 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 	SET_DEFAULT_OWNER_TAG(INIT_OPTION);
 	OPTION_FLAGS = CPP_MODE ? 3 : 0;
 	resultIsError = NO_MESSAGE;
-	if (C45_SETJUMP(ERROR_JUMP_BUFFER)) {
+	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 		unsigned itsType;
 
 		itsType = 0;
@@ -362,7 +361,7 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 			begin = text;
 			BEGIN_EXPRESSION_TEXT(segment, (unsigned)text);
 			if (TOKEN_IS_TYPE_START(&CURRENT_TOKEN_RECORD))
-				if (C45_SETJUMP(ERROR_JUMP_BUFFER)) {
+				if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 					itsType = 0;
 					RTL_STRNCPY(resultText, message, sizeof(message));
 					text = begin;
@@ -469,7 +468,7 @@ int conditionMet(char far *text, char far *message)
 	CURRENT_PLACE = DEBUG_PLACE;
 	OPTION_FLAGS = CPP_MODE ? 3 : 0;
 	resultIsError = NO_MESSAGE;
-	if (C45_SETJUMP(ERROR_JUMP_BUFFER)) {
+	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 		JOB = 0;
 		OPTION_FLAGS = options;
 		SET_DEFAULT_OWNER_TAG(CALLER_OWNER_TAG);
@@ -513,7 +512,7 @@ static int near assignExpression(char far *text, char far *message, unsigned far
 	register unsigned result;
 
 	resultIsError = NO_MESSAGE;
-	if (C45_SETJUMP(ERROR_JUMP_BUFFER)) {
+	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 		JOB = 0;
 		if (resultIsError == NO_MESSAGE) return 0;
 		if (INPUT_INDEX >= (unsigned)text && (unsigned)text + STRING_LENGTH(text) >= INPUT_INDEX)

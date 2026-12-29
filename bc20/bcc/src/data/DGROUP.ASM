@@ -41,7 +41,7 @@ endif
 		extrn	BCC_NODE_RESET:far
 		extrn	BEGIN_BACKEND_OUTPUT:far
 		extrn	BEGIN_BACKEND_PHASE:far
-		extrn	C56_EMIT_NAME:far
+		extrn	EMIT_SYMBOL_SPELLING:far
 		extrn	CODE_MASK:far
 		extrn	COUNT_PARAMETERS:far
 		extrn	DEBUG_FLUSH:far
@@ -255,71 +255,71 @@ endif
 		public	BSS_SEGMENT_SEPARATE
 		public	BSS_START
 		public	BYTE_HOOK
-		public	C13_BIND_BANK
-		public	C13_ORDER_BANK
-		public	C14_ARGUMENT_CODES
-		public	C14_NAME_BUFFER
-		public	C14_TYPE_ENCODINGS
-		public	C18_OPERATOR_TOKENS
-		public	C25_EMPTY_NAME
-		public	C26_SCOPE_STACK
-		public	C27_STATIC_TEXT
-		public	C28_LITERAL_PATCH
-		public	C31_BANKS
-		public	C31_DEFAULT_DISPATCH
-		public	C31_KEYWORD_GROUPS
-		public	C31_MEMORY_OPTION
-		public	C33_POINTER_QUALIFIERS
-		public	C33_TYPE_NAMES
-		public	C51_DIGIT_LINK_OPTIONS
-		public	C51_DLL_MODEL
-		public	C51_DOS_LIBRARIES
-		public	C51_SKIP_LINK
-		public	C51_T_LINK_OPTIONS
-		public	C51_UPPER_LINK_OPTIONS
-		public	C51_WINDOWS_LIBRARIES
-		public	C51_WINDOWS_RUNTIME
-		public	C51_Y_LINK_OPTIONS
-		public	C52_BSS_CLASS_OPTION
-		public	C52_BSS_GROUP_OPTION
-		public	C52_BSS_NAME_OPTION
-		public	C52_CODE_CLASS_OPTION
-		public	C52_CODE_GROUP_OPTION
-		public	C52_CODE_NAME_OPTION
-		public	C52_DATA_CLASS_OPTION
-		public	C52_DATA_GROUP_OPTION
-		public	C52_DATA_NAME_OPTION
-		public	C52_DLL_OPTION
-		public	C52_FAR_CLASS_OPTION
-		public	C52_FAR_GROUP_OPTION
-		public	C52_FAR_NAME_OPTION
-		public	C52_FAR_SERIAL
-		public	C52_MODEL_INFO
-		public	C52_MODULE_NAME
-		public	C52_MULTITHREAD_OPTION
-		public	C52_OS2_OPTION
-		public	C53_COMMAND_LINE
-		public	C53_CONFIG_FILE
-		public	C53_DEFAULT_FILE
-		public	C53_OPTION_PATH
-		public	C53_VI_OFF
-		public	C53_V_OFF
-		public	C53_YO_OFF
-		public	C56_DATA_MARK
-		public	C56_EQU
-		public	C56_EXTERN
-		public	C56_NEAR
-		public	C56_PLUS
-		public	C56_PUBLIC
-		public	C56_PUBLIC_DLL
-		public	C56_STACK_EQU
-		public	C56_VERSION_BASE
-		public	C56_VERSION_EXTENDED
-		public	C56_WORD_MARK
-		public	C9_TOKEN_END
-		public	C9_TOKEN_NAMES
-		public	C9_TYPE_GRID
-		public	C9_TYPE_SIZES
+		public	THUNK_POOL
+		public	VTABLE_SLOT_POOL
+		public	MANGLE_BACKREF_CODES
+		public	MANGLED_NAME_BUFFER
+		public	MANGLE_TYPE_CODES
+		public	OPERATOR_TOKENS
+		public	EMPTY_NAME
+		public	INLINE_STREAM_STACK
+		public	STATIC_TEXT
+		public	LITERAL_COUNT_POSITION
+		public	TEXT_BANKS
+		public	CPP_FRONTEND_HOOK_TABLE
+		public	KEYWORD_GROUPS
+		public	MEMORY_LIMIT_GIVEN
+		public	POINTER_QUALIFIER_TEXTS
+		public	TYPE_KIND_NAMES
+		public	LINK_DIGIT_FLAGS
+		public	DLL_LIBRARY_MODEL
+		public	DOS_LIBRARIES
+		public	SKIP_LINK
+		public	LINK_T_FLAGS
+		public	LINK_UPPER_FLAGS
+		public	WINDOWS_LIBRARIES
+		public	WINDOWS_RUNTIME
+		public	LINK_Y_FLAGS
+		public	BSS_CLASS_OPTION
+		public	BSS_GROUP_OPTION
+		public	BSS_NAME_OPTION
+		public	CODE_CLASS_OPTION
+		public	CODE_GROUP_OPTION
+		public	CODE_NAME_OPTION
+		public	DATA_CLASS_OPTION
+		public	DATA_GROUP_OPTION
+		public	DATA_NAME_OPTION
+		public	DLL_OPTION
+		public	FAR_CLASS_OPTION
+		public	FAR_GROUP_OPTION
+		public	FAR_NAME_OPTION
+		public	FAR_SEGMENT_SERIAL
+		public	MODEL_INFO
+		public	MODULE_BASE_NAME
+		public	MULTITHREAD_OPTION
+		public	OS2_OPTION
+		public	COMMAND_LINE_TEXT
+		public	CONFIG_FILE_TEXT
+		public	DEFAULT_PCH_NAME
+		public	CONFIG_FILE_PATH
+		public	OPT_TEXT_VI_OFF
+		public	OPT_TEXT_V_OFF
+		public	OPT_TEXT_YO_OFF
+		public	ASM_TEXT_DATA_PREFIX
+		public	ASM_TEXT_EQU
+		public	ASM_TEXT_EXTERN
+		public	ASM_TEXT_NEAR
+		public	ASM_TEXT_PLUS
+		public	ASM_TEXT_PUBLIC
+		public	ASM_TEXT_PUBLICDLL
+		public	ASM_TEXT_EQU_STATIC
+		public	DEBUG_VERSION_C
+		public	DEBUG_VERSION_CPP
+		public	ASM_TEXT_WORD_PLUS
+		public	RESERVED_NAME_TOKENS_END
+		public	RESERVED_NAME_TOKENS
+		public	SCALAR_TYPE_GRID
+		public	KIND_DEBUG_TYPES
 		public	CACHE_HEAD
 		public	CACHE_POOL
 		public	CALL_ARGUMENT_NUMBER
@@ -1444,10 +1444,10 @@ endif
 		public	MODEL_FAR_DATA
 		public	MODE_HOOK
 		public	MONTH_ABBREVIATIONS
-		public	NAME_A1
-		public	NAME_A2
-		public	NAME_B1
-		public	NAME_B2
+		public	INIT_SEGMENT_TEXT
+		public	INIT_CLASS_TEXT
+		public	EXIT_SEGMENT_TEXT
+		public	EXIT_CLASS_TEXT
 		public	NAME_BUFFER
 		public	NAME_HASH_TABLE
 		public	NAME_HOOK
@@ -2182,10 +2182,10 @@ endif
 		public	SWITCH_DEFAULT_LABEL
 		public	SWITCH_STATE_SCOPE
 		public	SWITCH_TABLE_LIST
-		public	SYMBOL_A1
-		public	SYMBOL_A2
-		public	SYMBOL_B1
-		public	SYMBOL_B2
+		public	INIT_SEGMENT_NAME
+		public	INIT_CLASS_NAME
+		public	EXIT_SEGMENT_NAME
+		public	EXIT_CLASS_NAME
 		public	SYMBOL_ELEMENT_KIND_HOOK
 		public	SYMBOL_INDEX_HOOK
 		public	SYMBOL_POOL_SEG
@@ -2553,7 +2553,7 @@ EXPR_FLAGS	label	byte
 		db	0BFh,001h,'!',001h,'!',001h,'!',001h,'!',002h,002h,002h,000h
 		db	00Ch,018h,00Ch,00Ch,000h,000h,'@@',001h
 ; @09E0
-C9_TOKEN_NAMES	label	byte
+RESERVED_NAME_TOKENS	label	byte
 		db	000h,000h,082h,000h,000h,000h,001h,000h,000h,000h,002h,000h
 		db	000h,000h,003h,000h,000h,000h,004h,000h,000h,000h,005h,000h
 		db	000h,000h,006h,000h,000h,000h,007h,000h,000h,000h,008h,000h
@@ -2593,14 +2593,14 @@ C9_TOKEN_NAMES	label	byte
 DATA_0B94	label	byte
 		db	000h,000h,'s',000h
 ; @0B98
-C9_TOKEN_END	label	byte
+RESERVED_NAME_TOKENS_END	label	byte
 		dw	offset DGROUP:DATA_0B94,DGROUP_SEG
 ; @0B9C
-C9_TYPE_SIZES	label	byte
+KIND_DEBUG_TYPES	label	byte
 		db	000h,002h,008h,004h,00Ah,004h,00Ah,006h,00Ch,00Eh,00Fh,010h
 		db	001h
 ; @0BA9
-C33_TYPE_NAMES	label	byte
+TYPE_KIND_NAMES	label	byte
 		dw	offset DGROUP:DATA_0C1F
 		dw	offset DGROUP:DATA_0C29
 		dw	offset DGROUP:DATA_0C2E
@@ -2624,7 +2624,7 @@ C33_TYPE_NAMES	label	byte
 		dw	offset DGROUP:DATA_0CCA
 		dw	offset DGROUP:DATA_0CD1
 ; @0BD5
-C18_OPERATOR_TOKENS	label	byte
+OPERATOR_TOKENS	label	byte
 		db	082h,'123111',009h,016h,017h,018h,019h,01Ah,01Eh,01Fh,01Bh,01Ch
 		db	01Dh,00Bh,00Ch,00Dh,00Eh,00Fh,010h,014h,015h,011h,012h,013h
 		db	'$%',027h,'&)(',082h,082h,' !#"',082h,008h,082h,082h,082h,017h
@@ -2778,7 +2778,7 @@ STR_VSF	label	byte
 STR_VSN	label	byte
 		db	'$vsn',000h
 ; @0DCE
-C14_TYPE_ENCODINGS	label	byte
+MANGLE_TYPE_CODES	label	byte
 		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
 		dw	offset DGROUP:DATA_0E2C,DGROUP_SEG
 		dw	offset DGROUP:DATA_0E2F,DGROUP_SEG
@@ -2802,7 +2802,7 @@ C14_TYPE_ENCODINGS	label	byte
 		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
 		dw	offset DGROUP:STR_QUEST,DGROUP_SEG
 ; @0E26
-C14_ARGUMENT_CODES	label	byte
+MANGLE_BACKREF_CODES	label	byte
 		dw	offset DGROUP:DATA_0E4F,DGROUP_SEG
 ; @0E2A
 STR_QUEST	label	byte
@@ -3013,19 +3013,19 @@ STR_OPERATOR_2	label	byte
 STR_REFERENCE	label	byte
 		db	'reference',000h
 ; @0FD4
-C25_EMPTY_NAME	label	byte
+EMPTY_NAME	label	byte
 		db	000h,000h
 ; @0FD6
-C27_STATIC_TEXT	label	byte
+STATIC_TEXT	label	byte
 		db	'static',000h,000h
 ; @0FDE
-C31_DEFAULT_DISPATCH	label	byte
+CPP_FRONTEND_HOOK_TABLE	label	byte
 		dd	DEBUG_NUMBERS
 		dd	NEW_BITFIELD_NODE_ALT
 		dd	BCC_NODE_INTEGER
 		dd	BCC_NODE_BINARY
 		dd	BCC_NODE_MODE
-		dd	C56_EMIT_NAME
+		dd	EMIT_SYMBOL_SPELLING
 		dd	TEMP_STORAGE_FOR_TYPE
 		dd	BCC_NODE_RESET
 		dd	ENCODE_ASM_SYMBOL_ALT
@@ -3103,7 +3103,7 @@ STR_COLON_SPACE	label	byte
 STR_DIAG_NEWLINE	label	byte
 		db	00Ah,000h
 ; @10F6
-C33_POINTER_QUALIFIERS	label	byte
+POINTER_QUALIFIER_TEXTS	label	byte
 		db	000h,000h,000h,000h
 		dw	offset DGROUP:DATA_110A,DGROUP_SEG
 		dw	offset DGROUP:DATA_1110,DGROUP_SEG
@@ -3588,7 +3588,7 @@ DATA_165E	label	byte
 		db	'\',000h
 		dw	offset DGROUP:DATA_1F0E
 ; @16CA
-C31_KEYWORD_GROUPS	label	byte
+KEYWORD_GROUPS	label	byte
 		dw	offset DGROUP:DATA_15F2,DGROUP_SEG
 		db	016h,000h
 		dw	offset DGROUP:DATA_164A,DGROUP_SEG
@@ -3641,7 +3641,7 @@ OPTION_WARNING_LIMIT	label	byte
 NAME_LIMIT	label	byte
 		db	' '
 ; @16FC
-C51_SKIP_LINK	label	byte
+SKIP_LINK	label	byte
 		db	000h
 ; @16FD
 DATA_16FD	label	byte
@@ -3683,13 +3683,13 @@ OPTION_MERGE_STRINGS	label	byte
 OPTION_OVERLAY_CODE	label	byte
 		db	000h
 ; @170A
-C52_OS2_OPTION	label	byte
+OS2_OPTION	label	byte
 		db	000h
 ; @170B
-C52_MULTITHREAD_OPTION	label	byte
+MULTITHREAD_OPTION	label	byte
 		db	000h
 ; @170C
-C52_DLL_OPTION	label	byte
+DLL_OPTION	label	byte
 		db	000h,000h,000h,000h,000h,000h
 ; @1712
 HUGE_PTR_AHSHIFT_MODE	label	byte
@@ -3707,40 +3707,40 @@ OPTION_COMPILE_VIA_ASM	label	byte
 OPTION_UNDERSCORES	label	byte
 		db	001h,000h,000h,000h
 ; @171A
-C52_CODE_NAME_OPTION	label	byte
+CODE_NAME_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @171E
-C52_CODE_GROUP_OPTION	label	byte
+CODE_GROUP_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1722
-C52_CODE_CLASS_OPTION	label	byte
+CODE_CLASS_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1726
-C52_DATA_NAME_OPTION	label	byte
+DATA_NAME_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @172A
-C52_DATA_GROUP_OPTION	label	byte
+DATA_GROUP_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @172E
-C52_DATA_CLASS_OPTION	label	byte
+DATA_CLASS_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1732
-C52_BSS_NAME_OPTION	label	byte
+BSS_NAME_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1736
-C52_BSS_GROUP_OPTION	label	byte
+BSS_GROUP_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @173A
-C52_BSS_CLASS_OPTION	label	byte
+BSS_CLASS_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @173E
-C52_FAR_NAME_OPTION	label	byte
+FAR_NAME_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1742
-C52_FAR_GROUP_OPTION	label	byte
+FAR_GROUP_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @1746
-C52_FAR_CLASS_OPTION	label	byte
+FAR_CLASS_OPTION	label	byte
 		dw	offset DGROUP:DATA_1D36,DGROUP_SEG
 ; @174A
 OPTION_OUTPUT_DIR	label	byte
@@ -3790,7 +3790,7 @@ OPTION_EXPAND_INLINES	label	byte
 OPTION_WINDOWS_MODE	label	byte
 		db	000h
 ; @1777
-C31_MEMORY_OPTION	label	byte
+MEMORY_LIMIT_GIVEN	label	byte
 		db	001h
 ; @1778
 OPTION_FLAG	label	byte
@@ -3920,7 +3920,7 @@ COMMAND_OPTION_TABLE	label	byte
 		dw	offset DGROUP:DATA_24DB
 		db	000h,000h,'c',000h
 		dw	0039Ch	; @code HANDLE_FLAG_OPTION
-		dw	offset DGROUP:C51_SKIP_LINK
+		dw	offset DGROUP:SKIP_LINK
 		db	000h,000h,'e',000h
 		dw	005A6h	; @code SET_STRING_OPTION
 		dw	offset DGROUP:LINK_OUTPUT_NAME
@@ -4212,40 +4212,40 @@ DATA_1B96	label	byte
 DATA_1BC6	label	byte
 		db	'D',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_BSS_NAME_OPTION
+		dw	offset DGROUP:BSS_NAME_OPTION
 		db	000h,000h,'G',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_BSS_GROUP_OPTION
+		dw	offset DGROUP:BSS_GROUP_OPTION
 		db	000h,000h,'B',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_BSS_CLASS_OPTION
+		dw	offset DGROUP:BSS_CLASS_OPTION
 		db	000h,000h,'C',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_CODE_NAME_OPTION
+		dw	offset DGROUP:CODE_NAME_OPTION
 		db	000h,000h,'P',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_CODE_GROUP_OPTION
+		dw	offset DGROUP:CODE_GROUP_OPTION
 		db	000h,000h,'A',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_CODE_CLASS_OPTION
+		dw	offset DGROUP:CODE_CLASS_OPTION
 		db	000h,000h,'R',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_DATA_NAME_OPTION
+		dw	offset DGROUP:DATA_NAME_OPTION
 		db	000h,000h,'S',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_DATA_GROUP_OPTION
+		dw	offset DGROUP:DATA_GROUP_OPTION
 		db	000h,000h,'T',001h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_DATA_CLASS_OPTION
+		dw	offset DGROUP:DATA_CLASS_OPTION
 		db	000h,000h,'E',002h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_FAR_NAME_OPTION
+		dw	offset DGROUP:FAR_NAME_OPTION
 		db	000h,000h,'H',002h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_FAR_GROUP_OPTION
+		dw	offset DGROUP:FAR_GROUP_OPTION
 		db	000h,000h,'F',002h
 		dw	005A6h	; @code SET_STRING_OPTION
-		dw	offset DGROUP:C52_FAR_CLASS_OPTION
+		dw	offset DGROUP:FAR_CLASS_OPTION
 		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 ; @1C2E
 DATA_1C2E	label	byte
@@ -4321,7 +4321,7 @@ DATA_1CDE	label	byte
 		dw	00F9Fh	; @code HANDLE_EXT_MEMORY_OPTION
 		db	000h,000h,000h,000h,'s',000h
 		dw	0039Ch	; @code HANDLE_FLAG_OPTION
-		dw	offset DGROUP:C31_MEMORY_OPTION
+		dw	offset DGROUP:MEMORY_LIMIT_GIVEN
 		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 ; @1CFE
 DATA_1CFE	label	byte
@@ -4959,7 +4959,7 @@ ARGUMENT_LIST	label	byte
 ARGUMENT_LIST_TAIL	label	byte
 		db	000h,000h,000h,000h
 ; @245C
-C51_DOS_LIBRARIES	label	byte
+DOS_LIBRARIES	label	byte
 		dw	offset DGROUP:DATA_2516
 		dw	offset DGROUP:DATA_251E
 		dw	offset DGROUP:DATA_2525
@@ -4987,7 +4987,7 @@ STARTUP_SS_DS_NAMES	label	byte
 		dw	offset DGROUP:DATA_25BF
 		dw	offset DGROUP:DATA_25C8
 ; @248C
-C51_WINDOWS_LIBRARIES	label	byte
+WINDOWS_LIBRARIES	label	byte
 		dw	offset DGROUP:DATA_25D1
 		dw	offset DGROUP:DATA_251E
 		dw	offset DGROUP:DATA_2525
@@ -5007,7 +5007,7 @@ C51_WINDOWS_LIBRARIES	label	byte
 		dw	offset DGROUP:DATA_258A
 		dw	offset DGROUP:DATA_2591
 ; @24B0
-C51_WINDOWS_RUNTIME	label	byte
+WINDOWS_RUNTIME	label	byte
 		dw	offset DGROUP:DATA_2607
 		dw	offset DGROUP:DATA_2607
 		dw	offset DGROUP:DATA_2611
@@ -5018,7 +5018,7 @@ C51_WINDOWS_RUNTIME	label	byte
 TASM_PROGRAM_NAME	label	byte
 		dw	offset DGROUP:DATA_2639,DGROUP_SEG
 ; @24C0
-C53_OPTION_PATH	label	byte
+CONFIG_FILE_PATH	label	byte
 		dw	offset DGROUP:DATA_2642,DGROUP_SEG
 ; @24C4
 LINKER_SWITCH_FLAGS	label	byte
@@ -5036,19 +5036,19 @@ DATA_24D9	label	byte
 DATA_24DB	label	byte
 		db	001h,000h,000h
 ; @24DE
-C51_UPPER_LINK_OPTIONS	label	byte
+LINK_UPPER_FLAGS	label	byte
 		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h
 		db	000h,000h
 ; @24F8
-C51_DIGIT_LINK_OPTIONS	label	byte
+LINK_DIGIT_FLAGS	label	byte
 		db	000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,'``````TC2.0'
 		db	000h
 ; @250E
 LINK_LIBRARY_ARG_SEEN	label	byte
 		db	000h,000h
 ; @2510
-C51_DLL_MODEL	label	byte
+DLL_LIBRARY_MODEL	label	byte
 		db	003h,003h,004h,003h,004h,005h
 ; @2516
 DATA_2516	label	byte
@@ -5282,7 +5282,7 @@ INTEGRAL_PROMOTION_KIND	label	byte
 ASM_STATEMENT_FLAG	label	byte
 		db	000h,000h
 ; @2794
-C52_MODEL_INFO	label	byte
+MODEL_INFO	label	byte
 		dw	offset DGROUP:DATA_2852,DGROUP_SEG
 		db	000h,000h
 		dw	offset DGROUP:DATA_285B,DGROUP_SEG
@@ -5508,46 +5508,46 @@ STR___CDECL__	label	byte
 STR__FAR	label	byte
 		db	'_FAR',000h
 ; @29D4
-NAME_A1	label	byte
+INIT_SEGMENT_TEXT	label	byte
 		db	'_INIT_',000h
 ; @29DB
-NAME_A2	label	byte
+INIT_CLASS_TEXT	label	byte
 		db	'INITDATA',000h
 ; @29E4
-NAME_B1	label	byte
+EXIT_SEGMENT_TEXT	label	byte
 		db	'_EXIT_',000h
 ; @29EB
-NAME_B2	label	byte
+EXIT_CLASS_TEXT	label	byte
 		db	'EXITDATA',000h
 ; @29F4
 MIN_FREE_HEAP	label	byte
 		db	0FFh,0FFh,00Fh,000h
 ; @29F8
-C53_DEFAULT_FILE	label	byte
+DEFAULT_PCH_NAME	label	byte
 		db	'TCDEF.SYM',000h
 ; @2A02
-C53_COMMAND_LINE	label	byte
+COMMAND_LINE_TEXT	label	byte
 		db	'command line',000h
 ; @2A0F
-C53_CONFIG_FILE	label	byte
+CONFIG_FILE_TEXT	label	byte
 		db	'configuration file',000h
 ; @2A22
 OPT_TEXT_YO	label	byte
 		db	'Yo',000h
 ; @2A25
-C53_YO_OFF	label	byte
+OPT_TEXT_YO_OFF	label	byte
 		db	'Yo-',000h
 ; @2A29
 OPT_TEXT_V	label	byte
 		db	'v',000h
 ; @2A2B
-C53_V_OFF	label	byte
+OPT_TEXT_V_OFF	label	byte
 		db	'v-',000h
 ; @2A2E
 OPT_TEXT_VI	label	byte
 		db	'vi',000h
 ; @2A31
-C53_VI_OFF	label	byte
+OPT_TEXT_VI_OFF	label	byte
 		db	'vi-',000h,000h
 ; @2A36
 DEBUG_PREFIX	label	byte
@@ -5559,43 +5559,43 @@ DEBUG_MORE	label	byte
 DEBUG_SUFFIX	label	byte
 		db	00Dh,00Ah,000h
 ; @2A52
-C56_EXTERN	label	byte
+ASM_TEXT_EXTERN	label	byte
 		db	009h,'extrn',009h,000h
 ; @2A5A
-C56_NEAR	label	byte
+ASM_TEXT_NEAR	label	byte
 		db	'near',000h
 ; @2A5F
-C56_PUBLIC_DLL	label	byte
+ASM_TEXT_PUBLICDLL	label	byte
 		db	009h,'publicdll',009h,000h
 ; @2A6B
-C56_PUBLIC	label	byte
+ASM_TEXT_PUBLIC	label	byte
 		db	009h,'public',009h,000h
 ; @2A74
-C56_STACK_EQU	label	byte
+ASM_TEXT_EQU_STATIC	label	byte
 		db	009h,'equ',009h,'s@'
 ; @2A7B
-C56_PLUS	label	byte
+ASM_TEXT_PLUS	label	byte
 		db	'+',000h
 ; @2A7D
-C56_EQU	label	byte
+ASM_TEXT_EQU	label	byte
 		db	009h,'equ',009h,000h
 ; @2A83
 DEBUG_NODE_PREFIX	label	byte
 		db	009h,'?debug',009h,'F ',000h
 ; @2A8E
-C56_VERSION_EXTENDED	label	byte
+DEBUG_VERSION_CPP	label	byte
 		db	'05',000h
 ; @2A91
-C56_VERSION_BASE	label	byte
+DEBUG_VERSION_C	label	byte
 		db	'01',000h
 ; @2A94
-C56_DATA_MARK	label	byte
+ASM_TEXT_DATA_PREFIX	label	byte
 		db	'd@',000h
 ; @2A97
 STR_BSS_BASE_LABEL	label	byte
 		db	'b@',000h
 ; @2A9A
-C56_WORD_MARK	label	byte
+ASM_TEXT_WORD_PLUS	label	byte
 		db	'w+',000h,000h
 ; @2A9E
 OBJ_EXTERN_INDEX	label	byte
@@ -6896,7 +6896,7 @@ POOL_BANK_TABLE	label	byte
 		dw	offset DGROUP:DATA_BYTE_POOL_SEG
 		dw	offset DGROUP:SRCFILE_POOL_SEG
 		dw	offset DGROUP:TOKEN_POOL
-		dw	offset DGROUP:C31_BANKS
+		dw	offset DGROUP:TEXT_BANKS
 		dw	offset DGROUP:DATA_7856
 		dw	offset DGROUP:DATA_785E
 		dw	offset DGROUP:DATA_7866
@@ -9209,7 +9209,7 @@ FAR_CHAR_POINTER_TYPE	label	byte
 		db	2 dup (?)
 PARAM_LIST_DEPTH	label	byte
 		db	2 dup (?)
-C26_SCOPE_STACK	label	byte
+INLINE_STREAM_STACK	label	byte
 		db	10 dup (?)
 RECORDING_TOKENS	label	byte
 		db	2 dup (?)
@@ -9377,7 +9377,7 @@ EXPR_OFFSET2	label	byte
 		db	2 dup (?)
 MEMBER_FLAG_200_SWITCH	label	byte
 		db	1 dup (?)
-C9_TYPE_GRID	label	byte
+SCALAR_TYPE_GRID	label	byte
 		db	90 dup (?)
 UNSIGNED_INT_TYPE	label	byte
 		db	14 dup (?)
@@ -9551,13 +9551,13 @@ SIZE_T_TYPE	label	byte
 		db	2 dup (?)
 MEMBER_PTR_PAD_MEMBER	label	byte
 		db	2 dup (?)
-C13_BIND_BANK	label	byte
+THUNK_POOL	label	byte
 		db	8 dup (?)
-C13_ORDER_BANK	label	byte
+VTABLE_SLOT_POOL	label	byte
 		db	8 dup (?)
-C14_NAME_BUFFER	label	byte
+MANGLED_NAME_BUFFER	label	byte
 		db	516 dup (?)
-C28_LITERAL_PATCH	label	byte
+LITERAL_COUNT_POSITION	label	byte
 		db	14 dup (?)
 LOGICAL_LINE	label	byte
 		db	2 dup (?)
@@ -9685,7 +9685,7 @@ STRING_POOL_SEG	label	byte
 		db	4 dup (?)
 STRING_POOL_USED	label	byte
 		db	4 dup (?)
-C31_BANKS	label	byte
+TEXT_BANKS	label	byte
 		db	8 dup (?)
 DATA_7856	label	byte
 		db	8 dup (?)
@@ -9929,9 +9929,9 @@ COMPILE_FAILED	label	byte
 		db	2 dup (?)
 CURRENT_DATE	label	byte
 		db	4 dup (?)
-C51_Y_LINK_OPTIONS	label	byte
+LINK_Y_FLAGS	label	byte
 		db	26 dup (?)
-C51_T_LINK_OPTIONS	label	byte
+LINK_T_FLAGS	label	byte
 		db	22 dup (?)
 DATA_82D4	label	byte
 		db	4 dup (?)
@@ -9939,7 +9939,7 @@ TOKEN_TEXT	label	byte
 		db	4 dup (?)
 BSS_SEGMENT_NAME	label	byte
 		db	2 dup (?)
-C52_FAR_SERIAL	label	byte
+FAR_SEGMENT_SERIAL	label	byte
 		db	4 dup (?)
 CODE_SEGMENT_NAME	label	byte
 		db	2 dup (?)
@@ -9947,7 +9947,7 @@ BSS_GROUP_NAME	label	byte
 		db	2 dup (?)
 DATA_BSS_GROUPS_DIFFER	label	byte
 		db	2 dup (?)
-SYMBOL_A1	label	byte
+INIT_SEGMENT_NAME	label	byte
 		db	2 dup (?)
 CODE_GROUP_NAME	label	byte
 		db	2 dup (?)
@@ -9955,11 +9955,11 @@ BSS_SEGMENT_SEPARATE	label	byte
 		db	2 dup (?)
 BSS_CLASS_NAME	label	byte
 		db	2 dup (?)
-SYMBOL_A2	label	byte
+INIT_CLASS_NAME	label	byte
 		db	2 dup (?)
 CODE_CLASS_NAME	label	byte
 		db	2 dup (?)
-C52_MODULE_NAME	label	byte
+MODULE_BASE_NAME	label	byte
 		db	10 dup (?)
 PSEUDO_REG_BP_SYMBOL	label	byte
 		db	2 dup (?)
@@ -9967,13 +9967,13 @@ PSEUDO_REG_SP_SYMBOL	label	byte
 		db	2 dup (?)
 DATA_SEGMENT_NAME	label	byte
 		db	2 dup (?)
-SYMBOL_B1	label	byte
+EXIT_SEGMENT_NAME	label	byte
 		db	2 dup (?)
 DATA_GROUP_NAME	label	byte
 		db	2 dup (?)
 BACKEND_MODE3_TYPE	label	byte
 		db	2 dup (?)
-SYMBOL_B2	label	byte
+EXIT_CLASS_NAME	label	byte
 		db	2 dup (?)
 DATA_CLASS_NAME	label	byte
 		db	2 dup (?)

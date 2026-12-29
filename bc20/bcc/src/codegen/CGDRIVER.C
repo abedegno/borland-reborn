@@ -18,6 +18,7 @@
    line words FINISH_FUNCTION_BLOCKS passes in, handed on to EMIT_EPILOGUE. */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 
 
 void far pascal BACKEND_NOOP_HOOK(void);
@@ -81,13 +82,13 @@ void far pascal GENERATE_FUNCTION_CODE(void far *value)
        the larger ones below them. Then the parameter block size is computed. */
     if(FUNCTION_OUTER_SCOPE_BLOCK) {
         offset=0;
-        if(OPTION_WINDOWS_MODE==1 || OPTION_WINDOWS_MODE==2 || OPTION_WINDOWS_MODE==4) {
+        if(OPTION_WINDOWS_MODE==WIN_ALL || OPTION_WINDOWS_MODE==WIN_DLL || OPTION_WINDOWS_MODE==WIN_SMART) {
             if(CODEGEN_FUNCTION_FLAGS&1) {
                 offset=-2;
                 /* Preserve this assignment as a separate branch tail. */
                 offset=offset;
             }
-        } else if(OPTION_WINDOWS_MODE==3 || OPTION_WINDOWS_MODE==5) {
+        } else if(OPTION_WINDOWS_MODE==WIN_EXPLICIT || OPTION_WINDOWS_MODE==WIN_DLL_EXPLICIT) {
             if(CODEGEN_FUNCTION_FLAGS&0x80) offset=-2;
         }
         ASSIGN_LOCAL_OFFSETS(FUNCTION_OUTER_SCOPE_BLOCK,offset,0);

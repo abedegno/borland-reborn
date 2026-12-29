@@ -29,7 +29,7 @@ int far pascal FINDFIRST(char far *path,struct ffblk far *ffblk,int attrib)
     asm int 21h
     asm pop ds
     asm jae found
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 found:
     return 0;
@@ -41,7 +41,7 @@ int far pascal FINDNEXT(struct ffblk far *ffblk)
     asm mov ah,4Fh
     asm int 21h
     asm jae found
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 found:
     return 0;

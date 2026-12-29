@@ -23,8 +23,8 @@ int far pascal RTL_READ(int handle,void far *buffer,unsigned count)
     asm int 21h
     asm pop ds
     asm jc failed
-    return _AX;     /* the count DOS returned (documented pseudo-register read) */
+    return _AX;     /* the count DOS returned */
 failed:
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 }

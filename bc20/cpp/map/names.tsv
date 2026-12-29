@@ -62,10 +62,10 @@ CPP_03156	NEXT_LITERAL_CHAR	BCC source	TOKADV: the same function as in BCC.EXE's
 CPP_0319D	PEEK_TOKEN	BCC source	TOKADV: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_03223	WRITE_PREPROCESSED_TOKENS	descriptive	TOKADV.C: the preprocessor output loop (reads tokens to end of input, writes each one)
 CPP_032E4	RESOLVE_SYMBOL_REFERENCE	BCC source	EXPRDISP: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_03325	C78_special_symbol	BCC source	EXPRDISP: the same static function as in BCC.EXE's expr/EXPRDISP.C (matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_0336E	C78_reconcile_pair	BCC source	EXPRDISP: the same static function as in BCC.EXE's expr/EXPRDISP.C (matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_03683	C78_lower_value	BCC source	EXPRDISP: the same static function as in BCC.EXE's expr/EXPRDISP.C (matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_036F0	C78_apply_value_type	BCC source	EXPRDISP: the same static function as in BCC.EXE's expr/EXPRDISP.C (matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_03325	IS_FLAGGED_PARAMETER	BCC source	EXPRDISP: the same static function as in BCC.EXE's expr/EXPRDISP.C (matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_0336E	RECONCILE_OPERANDS	BCC source	EXPRDISP: the same static function as in BCC.EXE's expr/EXPRDISP.C (matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_03683	LOWER_CHILD_VALUE	BCC source	EXPRDISP: the same static function as in BCC.EXE's expr/EXPRDISP.C (matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_036F0	RETYPE_IF_VALUE_KEPT	BCC source	EXPRDISP: the same static function as in BCC.EXE's expr/EXPRDISP.C (matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_0377A	ANALYZE_EXPRESSION	BCC source	EXPRDISP: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_03DEF	CHECK_ADDITION	BCC source	EXPRCHK: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_03E83	CHECK_SUBTRACTION	BCC source	EXPRCHK: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
@@ -76,12 +76,12 @@ STORAGE_IDENTITY	CONVERT_TO_RVALUE	BCC source	CONVERT: the same function as in B
 CPP_043F3	CHECK_CAST	BCC source	CONVERT: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_048B8	INIT_EMS_EXT_BANKS	BCC source	MEMINIT: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_04950	INITTYPE	BCC source	INITTYPE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-RH_SELF_CALL_BEFORE_SWAP	C9BANKS	BCC source	INITTYPE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_049E0	C9TYPES	BCC source	INITTYPE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+RH_SELF_CALL_BEFORE_SWAP	INIT_TYPE_POOLS	BCC source	INITTYPE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+CPP_049E0	BUILD_BASIC_TYPES	BCC source	INITTYPE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_04AEC	INIT_PARSER	BCC source	INITTYPE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_04C49	TYPES_COMPATIBLE	BCC source	TYPESIZE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-C14CHAR	APPEND_NAME_BYTE	BCC source	DIAG: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-C14TEXT	APPEND_NAME_TEXT	BCC source	DIAG: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+MANGLE_CHAR	APPEND_NAME_BYTE	BCC source	DIAG: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+MANGLE_STRING	APPEND_NAME_TEXT	BCC source	DIAG: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_05071	COMPILE_ONE_FILE	BCC source	OPTIONS: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 X023_1D	MODE_FALLBACK	BCC source	OPTIONS: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_05334	HANDLE_NEGATED_FLAG_OPTION	BCC source	OPTIONS: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
@@ -133,14 +133,14 @@ CPP_0F3E5	SCAN_NUMBER_TEXT	BCC source	LEXER: the same function as in BCC.EXE's r
 CPP_0F9B5	LEX_CHARACTER	BCC source	LEXER: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 LEX_ESCAPE	DECODE_ESCAPE_CHAR	BCC source	LEXER: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 LEX_POOL_CHAR	NEXT_POOL_CHARACTER	BCC source	LEXER: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-C9_ALLOC_MEMBER	ALLOC_TYPE_RECORD	BCC source	CPPSCOPE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
+ALLOC_MEMBER_RECORD	ALLOC_TYPE_RECORD	BCC source	CPPSCOPE: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 TOKEN_IS_TYPE_START_BODY	TOKEN_IS_TYPE_START	BCC source	PARSEUTL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 REQUIRE_TOKEN_BODY	REQUIRE_TOKEN_ELSE_ERROR	BCC source	PARSEUTL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CPP_10072	COLLECT_STRING_LITERAL	BCC source	PARSEUTL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 CONST_EXPR_VALUE_BODY	PARSE_CONSTANT_EXPR_VALUE	BCC source	PARSEUTL: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
-CPP_10123	PREPROCESS_ONE_FILE	descriptive	DRVLINK.C: the per-file callback of the wildcard walk; prints the name and preprocesses the file (BCC: LG0A1, which also assembled/linked)
-CPP_1186D	C45_LONGJUMP	descriptive	C45JUMP.C: longjmp, name as BCC's callers use it
-CPP_118A3	C45_SETJUMP	descriptive	C45JUMP.C: setjmp, name as BCC's callers use it
+CPP_10123	PREPROCESS_ONE_FILE	descriptive	DRVLINK.C: the per-file callback of the wildcard walk; prints the name and preprocesses the file (BCC: EMIT_OBJECT_NAME, which also assembled/linked)
+CPP_1186D	LONG_JUMP	descriptive	C45JUMP.C: longjmp, name as BCC's callers use it
+CPP_118A3	SET_JUMP	descriptive	C45JUMP.C: setjmp, name as BCC's callers use it
 RTL_ULTOA10	RTL_LTOA10	BCC source	RLTOA: the same function as in BCC.EXE's reconstruction (its source, matched in CPP.EXE); phase-1 name came from the similarity scan
 -	C0_EMPTY_FAR_HOOK	descriptive	C0.ASM: empty far routine at 01F0 that the far data callback slot points to
 -	LEX_FIRST_LINE	descriptive	new in CPP.EXE at DS:77C6; named from the code that uses it (see the source that declares it)
@@ -152,7 +152,7 @@ RTL_ULTOA10	RTL_LTOA10	BCC source	RLTOA: the same function as in BCC.EXE's recon
 -	STR_LEX_SPACE	descriptive	new in CPP.EXE at DS:5455; named from the code that uses it (see the source that declares it)
 -	STR_OUTPUT_EXT_I	descriptive	new in CPP.EXE at DS:0365; named from the code that uses it (see the source that declares it)
 -	STR_SYNTAX_IS_CPP_OPTIONS	descriptive	new in CPP.EXE at DS:0085; named from the code that uses it (see the source that declares it)
-LG0A1	PREPROCESS_ONE_FILE	descriptive	DRVLINK.C: the per-file callback of the wildcard walk; prints the file name and preprocesses the file (BCC: LG0A1, which also assembled and linked); static
+EMIT_OBJECT_NAME	PREPROCESS_ONE_FILE	descriptive	DRVLINK.C: the per-file callback of the wildcard walk; prints the file name and preprocesses the file (BCC: EMIT_OBJECT_NAME, which also assembled and linked); static
 CPP_03155	RH_EMPTY_FAR_STUB	descriptive	HPSTUBIO.C: an empty far function (a bare retf) after the heap stubs, no BCC counterpart; static, nothing calls it
 L3FB1 ... (57 labels)	L25EB ...	CPP offset	OVREXMEM.ASM local labels renamed from BCC.EXE offsets to their CPP.EXE offsets in frame 0054h
 c<frame>_<name> (157 targets)	<source stem>	layout	the phase-1 target names (frame + guess) became the source stems; the full list is map/target-renames.tsv

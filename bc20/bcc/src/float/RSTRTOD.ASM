@@ -10,9 +10,7 @@
 ; optional '.', and an optional e/E exponent with sign (limited to 1000).
 ; The mantissa goes to RTL_INT64_TO_LDOUBLE (I642LD) for conversion and RTL_LDOUBLE_SCALE_POW10
 ; (RPOW10) scales the result, in two steps when the exponent is below -4096.
-; Returns the number of characters consumed (end of scan - s).  The first 8 bytes of the
-; old CODE_14 block finished CODE_13; the last 9 bytes lay in the old CODE_15
-; block.
+; Returns the number of characters consumed (end of scan - s).
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

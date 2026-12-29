@@ -94,8 +94,8 @@ HEAP_SPACE_BELOW_LIMIT	label	far
 	public	RESIZE_POOL_BLOCK
 RESIZE_POOL_BLOCK	label	far
 	org	5102h
-	public	C45_SETJUMP
-C45_SETJUMP	label	far
+	public	SET_JUMP
+SET_JUMP	label	far
 	org	5129h
 	public	C45_LONGJUMP_10
 C45_LONGJUMP_10	label	far
@@ -288,8 +288,8 @@ OVR_LOAD_OVERLAY_FAR	label	far
 	public	OVR_SEGMENT_TO_STUB
 OVR_SEGMENT_TO_STUB	label	far
 	org	5129h
-	public	C45_LONGJUMP
-C45_LONGJUMP	label	far
+	public	LONG_JUMP
+LONG_JUMP	label	far
 X003F	ends
 X0040	segment at 0040h
 	org	0006h
@@ -1390,8 +1390,8 @@ OV@PICK_WIDER_TYPE	label	far
 	public	OV@JOIN_COMMA_EXPR
 OV@JOIN_COMMA_EXPR	label	far
 	org	002Ah
-	public	OV@C7_TYPE_COMPAT
-OV@C7_TYPE_COMPAT	label	far
+	public	OV@IS_ASSIGNABLE_TYPE
+OV@IS_ASSIGNABLE_TYPE	label	far
 	org	002Fh
 	public	OV@MAKE_UNARY_NODE
 OV@MAKE_UNARY_NODE	label	far
@@ -1612,8 +1612,8 @@ OV@CREATE_TYPE	label	far
 	public	OV@BCC_TYPE_PRIMARY
 OV@BCC_TYPE_PRIMARY	label	far
 	org	003Eh
-	public	OV@C9_ALLOC_MEMBER
-OV@C9_ALLOC_MEMBER	label	far
+	public	OV@ALLOC_MEMBER_RECORD
+OV@ALLOC_MEMBER_RECORD	label	far
 	org	0043h
 	public	OV@ALLOC_SCOPE
 OV@ALLOC_SCOPE	label	far
@@ -1627,14 +1627,14 @@ OV@BCC_TYPE_CREATE	label	far
 	public	OV@PUSH_SCOPE
 OV@PUSH_SCOPE	label	far
 	org	0057h
-	public	OV@C56_NAME_FLAGS
-OV@C56_NAME_FLAGS	label	far
+	public	OV@GET_PREPARED_SYMBOL_FLAGS
+OV@GET_PREPARED_SYMBOL_FLAGS	label	far
 	org	005Ch
 	public	OV@COPY_TYPE_RECORD
 OV@COPY_TYPE_RECORD	label	far
 	org	0061h
-	public	OV@C0FIND
-OV@C0FIND	label	far
+	public	OV@FIND_SYMBOL_IN_NAMESPACE
+OV@FIND_SYMBOL_IN_NAMESPACE	label	far
 	org	0066h
 	public	OV@PREPARE_SYMBOL
 OV@PREPARE_SYMBOL	label	far
@@ -1663,8 +1663,8 @@ OV@GET_PREPARED_FLAGS	label	far
 	public	OV@DECLARE_MEMBER
 OV@DECLARE_MEMBER	label	far
 	org	0093h
-	public	OV@C9_CLEAR_MEMBER_TABLES
-OV@C9_CLEAR_MEMBER_TABLES	label	far
+	public	OV@CLEAR_MEMBER_CACHE
+OV@CLEAR_MEMBER_CACHE	label	far
 	org	0098h
 	public	OV@DECLARE_TAG
 OV@DECLARE_TAG	label	far
@@ -1702,8 +1702,8 @@ OV@LOOKUP_NAME	label	far
 	public	OV@LIST_CONS
 OV@LIST_CONS	label	far
 	org	00D4h
-	public	OV@C0MARK
-OV@C0MARK	label	far
+	public	OV@KEEP_POOL_RECORDS
+OV@KEEP_POOL_RECORDS	label	far
 	org	00D9h
 	public	OV@LIST_CELL_FREE
 OV@LIST_CELL_FREE	label	far
@@ -2015,8 +2015,8 @@ OV@MAKE_ADDRESS_OF_TYPED	label	far
 X03AF	ends
 X03B0	segment at 03B0h
 	org	0020h
-	public	OV@C11_EXPECT
-OV@C11_EXPECT	label	far
+	public	OV@ACCEPT_LIST_SEPARATOR
+OV@ACCEPT_LIST_SEPARATOR	label	far
 	org	0025h
 	public	OV@TOKEN_IS_TYPE_START
 OV@TOKEN_IS_TYPE_START	label	far
@@ -2652,8 +2652,8 @@ OV@MAP_SEGMENTS_MARK_OPERANDS	label	far
 	public	OV@FREE_REGISTER_MASK
 OV@FREE_REGISTER_MASK	label	far
 	org	0052h
-	public	OV@OP3_REGISTER_HINT
-OV@OP3_REGISTER_HINT	label	far
+	public	OV@REGISTER_CLASS_FOR_SIZE
+OV@REGISTER_CLASS_FOR_SIZE	label	far
 	org	0057h
 	public	OV@IS_OP_97_98_OR_LONG_PAIR
 OV@IS_OP_97_98_OR_LONG_PAIR	label	far
@@ -3116,8 +3116,8 @@ X073F	segment at 073Fh
 	public	OV@DEBUG_NUMBERS
 OV@DEBUG_NUMBERS	label	far
 	org	0025h
-	public	OV@C56_EMIT_NAME
-OV@C56_EMIT_NAME	label	far
+	public	OV@EMIT_SYMBOL_SPELLING
+OV@EMIT_SYMBOL_SPELLING	label	far
 	org	002Ah
 	public	OV@DUMP_ALL
 OV@DUMP_ALL	label	far

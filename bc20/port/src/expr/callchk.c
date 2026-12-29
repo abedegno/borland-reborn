@@ -2,11 +2,11 @@
    36h: EXPR_LEFT the callee, EXPR_RIGHT a list of MAKE_LIST_NODE cells, the argument in
    each cell's EXPR_RIGHT and the next cell in its EXPR_LEFT).  The callee is analysed, in
    C++ an overload picked (PREPARE_CALL, which may give back code to run first), and the
-   arguments are converted to their parameters' types (C5ARG in C, CONVERT_ARGUMENT in
-   C++) or given the default promotions where no parameter matches (C5WRAP).  Storage
+   arguments are converted to their parameters' types (CONVERT_CALL_ARGUMENT in C, CONVERT_ARGUMENT in
+   C++) or given the default promotions where no parameter matches (PROMOTE_CALL_ARGUMENT).  Storage
    class 0Ah, probably a built-in function, is exempt from the promotions and from the "no
    prototype" warning.  A function returning a structure gets a hidden result slot
-   (C5VALUE); in C++ a call to an inline function may be expanded in place. */
+   (ADD_RESULT_ARGUMENT); in C++ a call to an inline function may be expanded in place. */
 #include "port.h"
 #include "data.h"
 #include "pool.h"
@@ -29,7 +29,7 @@ static i32 symbol_text(u16 symbol)
 /* the default argument promotions for an argument with no parameter to match: void and
    classes that need a constructor (TYPE_ATTRS bit 4) are errors, enums and small integers
    become int (long for the long kinds), float becomes double */
-u16 C5WRAP(u16 expression)
+u16 PROMOTE_CALL_ARGUMENT(u16 expression)
 {
     u16 node = NODE_ENUM_TO_INT(CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(expression, 0, 0)));
     if (KIND_OF(node) == TK_VOID)
@@ -57,7 +57,7 @@ static void warn_qualifier(i16 message, u16 symbol, u16 argument)
    also checks const and volatile objects and queues used inline functions that have a
    body.  A call through a function pointer gets the pointer dereferenced.  The call node
    takes the function's return type. */
-void C5CHECK(u16 node, farptr selected, farptr restricted, farptr symbol_out, farptr type_out)
+void RESOLVE_CALLEE(u16 node, farptr selected, farptr restricted, farptr symbol_out, farptr type_out)
 {
     W(selected) = 0;
     B(restricted) = 0;
@@ -123,14 +123,14 @@ void REPORT_ARGUMENT_MISMATCH(u16 expression, u16 formal, u16 symbol, i16 positi
 
 /* (C) one argument, analysed with its parameter's type as the wanted type and converted
    to it; void values and incompatible types are errors */
-u16 C5ARG(u16 expression, u16 formal, u16 symbol, i16 position)
+u16 CONVERT_CALL_ARGUMENT(u16 expression, u16 formal, u16 symbol, i16 position)
 {
     u16 type = FORMAL_W(formal, FORMAL_TYPE);
     u16 node = CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(expression, type, 0));
     if (KIND_OF(node) == TK_VOID)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT, node);
     node = NULL_CONSTANT_TO_POINTER(type, node);
-    if (C7_TYPE_COMPAT(type, EXPR_W(node, EXPR_TYPE), 1))
+    if (IS_ASSIGNABLE_TYPE(type, EXPR_W(node, EXPR_TYPE), 1))
         return CONVERT_EXPR_TO_TYPE(type, NODE_ENUM_TO_INT(node), 0);
     REPORT_ARGUMENT_MISMATCH(node, formal, symbol, position, 0x4D);
     return REPORT_EXPR_ERROR_PLAIN(0, node);
@@ -142,7 +142,7 @@ u16 C5ARG(u16 expression, u16 formal, u16 symbol, i16 position)
    is a compatible destination, else a new local temporary, destroyed at the end of the
    full expression in C++.  The cast is to a far pointer (kind 0Fh); token 18h (*) makes
    the dereference.  Only the low word of the size is kept, as in the original. */
-u16 C5VALUE(u16 node, u16 other)
+u16 ADD_RESULT_ARGUMENT(u16 node, u16 other)
 {
     u16 first, size = (u16)TYPE_SIZE(EXPR_W(node, EXPR_TYPE));
     if (!(TYPE_B(EXPR_W(node, EXPR_TYPE), TYPE_ATTRS) & 4) && (size == 1 || size == 2 || size == 4))
@@ -170,7 +170,7 @@ u16 C5VALUE(u16 node, u16 other)
 
 /* checks and converts the arguments of a call node; other is a destination for a
    returned structure, or 0.  Returns the analysed call, possibly expanded inline or
-   wrapped by C5VALUE.  Wrong counts give "Extra parameter" (60h, 61h with a name) and
+   wrapped by ADD_RESULT_ARGUMENT.  Wrong counts give "Extra parameter" (60h, 61h with a name) and
    "Too few parameters" (2Dh, 2Eh). */
 u16 CHECK_CALL_ARGUMENTS(u16 expression, u16 other)
 {
@@ -180,7 +180,7 @@ u16 CHECK_CALL_ARGUMENTS(u16 expression, u16 other)
 
     u16 mark = scratch_mark();
     farptr out = scratch_alloc(8);          /* selected, restricted, symbol, type */
-    C5CHECK(node, out, fp_add(out, 2), fp_add(out, 4), fp_add(out, 6));
+    RESOLVE_CALLEE(node, out, fp_add(out, 2), fp_add(out, 4), fp_add(out, 6));
     u16 selected = W(out), symbol = W(fp_add(out, 4)), type = W(fp_add(out, 6));
     u8 restricted = B(fp_add(out, 2));
     scratch_release(mark);
@@ -225,12 +225,12 @@ u16 CHECK_CALL_ARGUMENTS(u16 expression, u16 other)
                 warned = 1;
             }
             if (!symbol || !builtin(symbol)) {
-                u16 wrapped = C5WRAP(EXPR_W(argument, EXPR_RIGHT));
+                u16 wrapped = PROMOTE_CALL_ARGUMENT(EXPR_W(argument, EXPR_RIGHT));
                 EXPR_W(argument, EXPR_RIGHT) = wrapped;
             }
         } else {
             u16 converted = CPP_MODE ? CONVERT_ARGUMENT(EXPR_W(argument, EXPR_RIGHT), parameters, symbol, position)
-                                     : C5ARG(EXPR_W(argument, EXPR_RIGHT), parameters, symbol, position);
+                                     : CONVERT_CALL_ARGUMENT(EXPR_W(argument, EXPR_RIGHT), parameters, symbol, position);
             EXPR_W(argument, EXPR_RIGHT) = converted;
         }
         if (FLAGS_OF(EXPR_W(argument, EXPR_RIGHT)) & 0x40)
@@ -264,7 +264,7 @@ u16 CHECK_CALL_ARGUMENTS(u16 expression, u16 other)
                ((int)((EXPR_FLAGS_AT(TYPE_W(result_type, TYPE_KIND)) & 0x14) &&
                  TYPE_W(TYPE_W(result_type, TYPE_TARGET), TYPE_KIND) == TK_FUNCTION) &
                 (int)(TYPE_W(result_type, TYPE_KIND) == TK_NEAR_PTR && TYPE_B(result_type, TYPE_PTR_MODE) == 0x0B)))
-        node = C5VALUE(node, other);
+        node = ADD_RESULT_ARGUMENT(node, other);
     return ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(selected, node), 0, 0);
 }
 

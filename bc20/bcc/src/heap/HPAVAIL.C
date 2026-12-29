@@ -6,7 +6,7 @@
 /* Overview: RH_AVAILABLE_SPACE returns the free space of the active bank in
    units, as the allocators and RECLAIM_FOR_SPACE judge it.  overlay_size is the
    total size of nodes flagged 400h (probably overlay code) and overlay_reserve the
-   reserve kept for them (C31_SET_MEMORY_LIMIT).  While they use less than the
+   reserve kept for them (SET_MEMORY_LIMIT).  While they use less than the
    reserve, the shortfall is held back from other allocations and bank_flags &
    40h is set; an allocation for a 400h node (bank_flags & 1, set by
    ALLOC_BANK0_NODE) may use it all. */

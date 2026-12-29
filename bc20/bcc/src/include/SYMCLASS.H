@@ -1,0 +1,41 @@
+/* SYMCLASS.H: the numbers of symbol classes, function kinds, calling conventions and modes. */
+#ifndef SYMCLASS_H
+#define SYMCLASS_H
+/* a symbol's class: CSYM_CLASS, VAR_SYMBOL_KIND, C_DECL_STORAGE_CLASS, and SYM_STORAGE_CLASS>>3 */
+#define SC_GLOBAL        1   /* defined at file level */
+#define SC_EXTERN        2   /* extern */
+#define SC_STATIC        3   /* static at file level */
+#define SC_BLOCK_STATIC  4   /* static in a block */
+#define SC_AUTO          5   /* auto */
+#define SC_PARAM         6   /* parameter */
+#define SC_PSEUDO_REG    7   /* pseudo-register, _AX and the others */
+#define SC_TYPEDEF       8   /* typedef */
+#define SC_ENUM_CONST    9   /* constant of an enum */
+#define SC_INTRINSIC     10   /* intrinsic function */
+#define SC_TAG           11   /* struct, union or enum tag */
+#define SC_REGISTER      13   /* register */
+/* SYM_FUNC_KIND; 0 is an ordinary function */
+#define FK_OPERATOR      1   /* operator function */
+#define FK_CONVERSION    2   /* conversion operator */
+#define FK_CONSTRUCTOR   3   /* constructor */
+#define FK_DESTRUCTOR    4   /* destructor */
+/* OPTION_MEMORY_MODEL */
+#define MM_TINY          0
+#define MM_SMALL         1
+#define MM_MEDIUM        2
+#define MM_COMPACT       3
+#define MM_LARGE         4
+#define MM_HUGE          5
+/* TYPE_CALL_CONV, TYPE_C_CALL_CONV, CODEGEN_CALL_CONV, C_DECL_CALL_CONVENTION */
+#define CC_CDECL         1   /* cdecl */
+#define CC_PASCAL        2   /* pascal */
+#define CC_INTERRUPT     4   /* interrupt */
+/* LANGUAGE_MODE */
+#define LANG_ANSI        1   /* strict ANSI, -A */
+/* OPTION_WINDOWS_MODE; which switch gives which number is read from what the code does */
+#define WIN_ALL          1   /* -W: every far function can be exported */
+#define WIN_DLL          2   /* -WD: the same in a DLL */
+#define WIN_EXPLICIT     3   /* -WE: only functions marked _export */
+#define WIN_SMART        4   /* -WS: smart callbacks */
+#define WIN_DLL_EXPLICIT 5   /* -WDE: a DLL, only functions marked _export */
+#endif

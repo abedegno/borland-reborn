@@ -80,8 +80,8 @@ extern unsigned char HEAP_CPU_TYPE;     /* DATA.H's (LF, not readable by Turbo C
 extern unsigned int far HEAP_PROGRAM_DS;
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,
     unsigned int far *offset);
-extern unsigned long far pascal C31_MEMORY_LIMIT(void);
-extern unsigned long far pascal C31_SET_MEMORY_LIMIT(unsigned long bytes);
+extern unsigned long far pascal GET_MEMORY_LIMIT(void);
+extern unsigned long far pascal SET_MEMORY_LIMIT(unsigned long bytes);
 extern unsigned int far pascal CHANGE_HEAP_NODE_MODE(unsigned int mode,unsigned int mask,
     unsigned int far *handle,unsigned int size);
 extern void far pascal OVR_PRELOAD_SEGMENT(unsigned int segment);

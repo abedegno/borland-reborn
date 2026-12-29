@@ -25,7 +25,7 @@ static u16 symbol_segment(u16 prepared) { return (u16)CALL_FAR(GET_SYMBOL_SEGMEN
 /* the size in bytes of the (possibly multi-dimensional) array type type, plus the padding
    described above; adjustment receives the padding (0 if none or if the object fits in 64
    KB).  For arrays the long at TYPE_PARAMS holds the element count */
-i32 C17MEASURE(u16 type, farptr adjustment)
+i32 PADDED_ARRAY_SIZE(u16 type, farptr adjustment)
 {
     i32 length = 1;
     while (TYPE_W(type, TYPE_KIND) == 0x11) {
@@ -49,13 +49,13 @@ i32 C17MEASURE(u16 type, farptr adjustment)
 }
 
 /* defines as many far data segments as an object of type type needs (at least one) and
-   returns the id of the first.  The padding word C17MEASURE writes sits at bp-6 in BCC's
+   returns the id of the first.  The padding word PADDED_ARRAY_SIZE writes sits at bp-6 in BCC's
    frame (6 bytes) */
 u16 DEFINE_HUGE_DATA_SEGMENTS(u16 type)
 {
     u16 mark = scratch_mark();
     farptr v = scratch_alloc(6);
-    i32 length = C17MEASURE(type, v);
+    i32 length = PADDED_ARRAY_SIZE(type, v);
     u16 result = DEFINE_FAR_SEGMENT();
     while (length > 0x10000L) {
         DEFINE_FAR_SEGMENT();
@@ -87,7 +87,7 @@ void EMIT_HUGE_DATA(u16 symbol)
     farptr adjustment_p = fp_add(v, 6);
     u16 prepared = PREPARE_SYMBOL(symbol);
     stream(symbol_segment(prepared));
-    i32 remaining = C17MEASURE(SYM_W(symbol, SYM_TYPE), adjustment_p);
+    i32 remaining = PADDED_ARRAY_SIZE(SYM_W(symbol, SYM_TYPE), adjustment_p);
     u16 adjustment = W(adjustment_p);
     i32 chunk;
     if (adjustment) {

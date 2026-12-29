@@ -12,7 +12,7 @@ extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsig
 extern long far pascal TYPE_SIZE(unsigned int);
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 extern unsigned int far pascal CHECK_NULL_CONSTANT(unsigned int,unsigned char far *);
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal APPLY_CONVERSION_FUNCTION(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_CAST_NODE(unsigned int,unsigned int);
 extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);

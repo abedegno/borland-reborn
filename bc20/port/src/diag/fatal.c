@@ -19,7 +19,7 @@ void REPORT_FATAL_ARGS(i16 error, farptr arguments)
     BCC_FORMAT_DIAGNOSTIC(error < 4 ? STR_FATAL_P : STR_ERROR_P, arguments, (u16)error);
     ++ERROR_COUNT;
     ++DIAGNOSTIC_COUNT;
-    C45_LONGJUMP(ERROR_JUMP_BUFFER_P, 2);
+    LONG_JUMP(ERROR_JUMP_BUFFER_P, 2);
 }
 
 void report_fatal_v(i16 error, const DosArg *args)

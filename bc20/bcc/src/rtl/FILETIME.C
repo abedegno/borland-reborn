@@ -38,7 +38,8 @@ extern void far *EDITED_WINDOW;         /* DS:21BE (inferred) */
 struct EditWindow { char other[0x18]; unsigned int far *text; };
 struct EditText { char other[0x98]; unsigned char changed; };    /* bit 0: changed since it was saved (inferred) */
 
-static long far pascal DISK_FILE_TIME(char far *path)
+/* The file's time on the disk; -1 when there is no such file or it is empty. */
+long far pascal DISK_FILE_TIME(char far *path)
 {
     int status;
     void far *saved;
@@ -52,6 +53,7 @@ static long far pascal DISK_FILE_TIME(char far *path)
     return info.ff_fsize!=0 ? ((long)info.ff_fdate<<16)+(unsigned int)info.ff_ftime : -1L;
 }
 
+/* The time of the text in the editor when the file is open there, else the disk's. */
 long far pascal FILE_TIME(char far *path)
 {
     if(IN_EDITOR(path))
@@ -84,6 +86,7 @@ void far pascal SET_KNOWN_FILE_TIME(char near *path,long stamp)
         SET_FILE_TIME(path,stamp);
 }
 
+/* The present date and time in the form of a file's time. */
 static long far CURRENT_FILE_TIME(void)
 {
     struct time now;

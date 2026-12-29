@@ -14,7 +14,7 @@
    errno set when DOS reports carry.  The error path is inline assembly too
    (no jump to the exit after it; a C return followed by a label
    compiles with a redundant jmp short under Turbo C 2.01, compare ROPEN), and the function
-   falls off its end with the result in AX (documented fall-off-end).
+   falls off its end with the result in AX.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline

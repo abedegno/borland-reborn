@@ -1,5 +1,5 @@
 /* TOKEN.H: the parser's token codes.  Names and texts come from BCC's keyword
-   table (C31_KEYWORD_GROUPS: the text BCC registers for each code, which
+   table (KEYWORD_GROUPS: the text BCC registers for each code, which
    follows on each line); TOK_IDENT is inferred from use.  The current token is
    CURRENT_TOKEN.  Generated during the readability pass. */
 #ifndef TOKEN_H

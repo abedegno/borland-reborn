@@ -87,12 +87,12 @@ unsigned int far pascal EMIT_PROC_BEGIN(register unsigned int value)
 
 
 void far pascal EMIT_DECIMAL(register unsigned int value);
-static void far pascal RESERVE_DATA_BYTES(unsigned int amount);
+void far pascal RESERVE_DATA_BYTES(unsigned int amount);
 extern void far cdecl REPORT_FATAL(unsigned int,unsigned int);
 #define TEXT(n) ((char near *)(n))
 /* Writes "\tdb\t<amount> dup (0)" (or "dup (?)" if the segment has no initialized data
    yet) and grows the segment. More than 64 KB in a segment is fatal. */
-static void far pascal RESERVE_DATA_BYTES(unsigned int amount)
+void far pascal RESERVE_DATA_BYTES(unsigned int amount)
 {
     register unsigned int record=SELECTED_SEGDEF_ENTRY;
     long total;
@@ -186,10 +186,10 @@ void far pascal EMIT_PROC_ENDP(void)
 }
 
 
-static void far pascal EMIT_DW_ADDRESS(register unsigned int name,register unsigned int value);
+void far pascal EMIT_DW_ADDRESS(register unsigned int name,register unsigned int value);
 extern void far pascal EMIT_GROUP_PREFIX(unsigned int);
 /* Writes "\tdw\t[group:]name[+value]", a near address, and grows the segment by 2. */
-static void far pascal EMIT_DW_ADDRESS(register unsigned int name,register unsigned int value)
+void far pascal EMIT_DW_ADDRESS(register unsigned int name,register unsigned int value)
 {
     SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)+=2;
     if(SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)>0x10000L)
@@ -206,9 +206,9 @@ static void far pascal EMIT_DW_ADDRESS(register unsigned int name,register unsig
 }
 
 
-static void far pascal EMIT_DD_ADDRESS(register unsigned int name,register unsigned int value);
+void far pascal EMIT_DD_ADDRESS(register unsigned int name,register unsigned int value);
 /* Writes "\tdd\t[group:]name[+value]", a far address, and grows the segment by 4. */
-static void far pascal EMIT_DD_ADDRESS(register unsigned int name,register unsigned int value)
+void far pascal EMIT_DD_ADDRESS(register unsigned int name,register unsigned int value)
 {
     SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)+=4;
     if(SEGDEF_L(SELECTED_SEGDEF_ENTRY,SEGDEF_SIZE)>0x10000L)

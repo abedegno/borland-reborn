@@ -63,7 +63,7 @@ u16 RESOLVE_SYMBOL_REFERENCE(u16 expression, u16 type)
 /* 1 for a symbol leaf of storage class 6 with SYM_FLAGS bit 20h (probably a parameter
    with some special property); such arms of ?: are always read as rvalues.  A whole word,
    of which the callers test the low byte */
-i16 C78_special_symbol(u16 expression)
+i16 IS_FLAGGED_PARAMETER(u16 expression)
 {
     if (EXPR_W(expression, EXPR_OP) == 1 && (SYM_B(LEFT(expression), SYM_STORAGE_CLASS) >> 3) == 6 &&
         (SYM_B(LEFT(expression), SYM_FLAGS) & 0x20))
@@ -79,7 +79,7 @@ i16 C78_special_symbol(u16 expression)
    void.  Otherwise the arms are balanced to a common type, pointer arms must have
    compatible targets, and a pointer result gets both targets' const and volatile bits.
    The node always ends as ?: */
-u16 C78_reconcile_pair(u16 parent, u16 type)
+u16 RECONCILE_OPERANDS(u16 parent, u16 type)
 {
     u16 first = CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(LEFT(parent), 0, 0));
     if (CPP_MODE)
@@ -96,7 +96,7 @@ u16 C78_reconcile_pair(u16 parent, u16 type)
     --CONDITIONAL_ARM_DEPTH;
 
     if (!(reference(TYPE_OF(first)) && reference(TYPE_OF(second))) ||
-        (u8)C78_special_symbol(first) || (u8)C78_special_symbol(second)) {
+        (u8)IS_FLAGGED_PARAMETER(first) || (u8)IS_FLAGGED_PARAMETER(second)) {
         first = CONVERT_TO_RVALUE(first);
         second = CONVERT_TO_RVALUE(second);
     }
@@ -167,7 +167,7 @@ u16 C78_reconcile_pair(u16 parent, u16 type)
    it (class conversions); else the operand is analysed with the target type as the wanted
    type, read as an rvalue unless the cast is to a reference, and CHECK_CAST checks the
    conversion */
-u16 C78_lower_value(u16 expression, u16 type)
+u16 LOWER_CHILD_VALUE(u16 expression, u16 type)
 {
     u16 result = CPP_MODE ? CAST_EXPRESSION(expression, type) : 0;
     if (!result) {
@@ -182,7 +182,7 @@ u16 C78_lower_value(u16 expression, u16 type)
 
 /* an int constant wanted as a smaller integer type (char, short) takes that type when its
    value survives the truncation, so that for example c == 'a' can be done on bytes */
-u16 C78_apply_value_type(u16 expression, u16 type)
+u16 RETYPE_IF_VALUE_KEPT(u16 expression, u16 type)
 {
     if (!type || !(EXPR_FLAGS_AT(TYPE_W(type, TYPE_KIND)) & 1) || (i16)TYPE_W(type, TYPE_KIND) >= TK_INT ||
         KIND_OF(expression) != TK_INT)
@@ -316,13 +316,13 @@ u16 ANALYZE_EXPRESSION(u16 expression, u16 type, u16 context)
         expression = ANALYZE_CALL(expression, context);
         break;
     case 0x35:
-        expression = C78_lower_value(expression, context);
+        expression = LOWER_CHILD_VALUE(expression, context);
         break;
     case 0x37:
         expression = ANALYZE_TEMP_OBJECT_NODE(expression, context);
         break;
     case EOP_QUESTION: case 0x45:
-        expression = C78_reconcile_pair(expression, type);
+        expression = RECONCILE_OPERANDS(expression, type);
         break;
     case EOP_SIZEOF:
         expression = analyze_sizeof(expression);
@@ -334,7 +334,7 @@ u16 ANALYZE_EXPRESSION(u16 expression, u16 type, u16 context)
         expression = RESOLVE_SYMBOL_REFERENCE(expression, type);
         break;
     case EOP_CONST:
-        expression = C78_apply_value_type(expression, type);
+        expression = RETYPE_IF_VALUE_KEPT(expression, type);
         break;
     default:
         break;

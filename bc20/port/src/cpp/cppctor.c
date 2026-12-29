@@ -93,8 +93,8 @@ void QUEUE_DEFERRED_SYMBOL(u16 symbol)
    nor through a reference on either side, and no user conversion is found */
 u8 CANNOT_CONVERT_TYPES(u16 right, u16 left)
 {
-    if (C7_TYPE_COMPAT(right, left, 0)
-        || ((KIND_FLAGS(right) & 0x14) && (TYPE_B(right, TYPE_ATTRS) & 0x20) && C7_TYPE_COMPAT(TYPE_W(right, TYPE_TARGET), left, 0)))
+    if (IS_ASSIGNABLE_TYPE(right, left, 0)
+        || ((KIND_FLAGS(right) & 0x14) && (TYPE_B(right, TYPE_ATTRS) & 0x20) && IS_ASSIGNABLE_TYPE(TYPE_W(right, TYPE_TARGET), left, 0)))
         return 0;
     if ((KIND_FLAGS(left) & 0x14) && (TYPE_B(left, TYPE_ATTRS) & 0x20))
         left = TYPE_W(left, TYPE_TARGET);
@@ -402,7 +402,7 @@ u16 BCC_MEMBER_LOOKUP(u16 type)
    the access bits 2-4 replaced by kind and MEMB_VALUE replaced by type */
 u16 COPY_MEMBER_RECORD(u16 source, u16 type, u16 next, u16 kind)
 {
-    u16 member = C9_ALLOC_MEMBER(0);
+    u16 member = ALLOC_MEMBER_RECORD(0);
     for (int i = 0; i < 12; i += 2)
         MEMBER_W(member, i) = MEMBER_W(source, i);
     MEMBER_W(member, MEMB_NEXT) = next;

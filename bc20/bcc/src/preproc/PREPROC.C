@@ -37,6 +37,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "FIELDS.H"
 #include "IDE.H"
@@ -47,7 +48,7 @@ extern signed char  LANGUAGE_MODE;
    1), where unknown or malformed pragmas are silently ignored. */
 void far pascal REPORT_PRAGMA_ERROR(unsigned int error,char far *name)
 {
-    if(LANGUAGE_MODE!=1) REPORT_ERROR(error,name);
+    if(LANGUAGE_MODE!=LANG_ANSI) REPORT_ERROR(error,name);
 }
 
 
@@ -267,7 +268,7 @@ static int near pascal PRAGMA_OPTION(int value)
             SCAN_EMIT_FAR((char)value);
             value=GETBYTE;
         }
-        if(!APPLY_OPTION(TOKEN_TEXT_BUFFER+1,1) && LANGUAGE_MODE!=1)
+        if(!APPLY_OPTION(TOKEN_TEXT_BUFFER+1,1) && LANGUAGE_MODE!=LANG_ANSI)
             REPORT_ERROR(MSG_INCORRECT_OPTION,(char far *)STR_PRAGMA_DIRECTIVE,(char far *)TOKEN_TEXT_BUFFER);
         if(((int far *)MK_FP(CONTEXT_SEG,(int near *)CONTEXT_PTR+CTX_PREV_WORD_INDEX))[0]!=0)
             SAVE_OPTION_STRING(TOKEN_TEXT_BUFFER+1);
@@ -289,7 +290,7 @@ void far pascal APPLY_OPTION_TEXT(char far *text)
             SCAN_EMIT_FAR(*text);
             ++text;
         }
-        if(!APPLY_OPTION(TOKEN_TEXT_BUFFER+1,1) && LANGUAGE_MODE!=1)
+        if(!APPLY_OPTION(TOKEN_TEXT_BUFFER+1,1) && LANGUAGE_MODE!=LANG_ANSI)
             REPORT_ERROR(MSG_INCORRECT_OPTION,(char far *)"project override",(char far *)TOKEN_TEXT_BUFFER);
         while(CHAR_CLASS[*text+1]==(char)0xF7) ++text;
     }
@@ -995,7 +996,7 @@ int far pascal SCAN_NEXT(volatile int value)
             if (value == 42) {
                 COMMENT_BLOCK_BODY();
             } else {
-                if (LANGUAGE_MODE != 1 && value == 47) {
+                if (LANGUAGE_MODE != LANG_ANSI && value == 47) {
                     COMMENT_LINE_BODY();
                 } else {
                     INPUT_INDEX--;

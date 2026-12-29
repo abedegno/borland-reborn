@@ -2,7 +2,7 @@
 /* opts: -mm -G- -O -Z -p -Y */
 /* Role: assembly text output (-S): end-of-module symbol declarations (EXTRN, PUBLIC, COMM,
    EQU), ?debug hex records and symbol name text. Entry points: DEBUG_NUMBERS, DUMP_ALL,
-   C56_EMIT_NAME. Map of all sources: docs/SOURCE-MAP.md. */
+   EMIT_SYMBOL_SPELLING. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the C++ front end's twin of ASMEXTRN.C. When BCC writes assembly text (-S,
    or -B for TASM), these write the end-of-module declarations and the symbol spellings,
    reading the C++ symbol records (SYMBOL_POOL_SEG) where ASMEXTRN.C reads the C ones.
@@ -12,7 +12,7 @@
      and DUMP_ONE writes extrn, COMM, public, publicdll and equ lines for it; with -v
      DUMP_FINISH then writes the Turbo Debugger header and one "?debug F" line per
      function.
-   - C56_EMIT_NAME writes the assembly spelling of a symbol: the mangled name for C++
+   - EMIT_SYMBOL_SPELLING writes the assembly spelling of a symbol: the mangled name for C++
      names, the upper-case name for pascal ones, "_name" under -u, "d@+n"/"b@+n" for
      static data addressed from the data or BSS base labels.
    The storage class is byte 7 >> 3 of a symbol (SYM_STORAGE_CLASS); as used here: 1
@@ -21,7 +21,7 @@
    writer), 64 pascal name, 128 communal (COMM), 256 written with a leading '@'.
    Symbol offsets used with NW/NB: 0 SYM_NEXT, 2 SYM_NAME, 4 SYM_TYPE, 6 SYM_FLAGS,
    7 SYM_STORAGE_CLASS, 8 SYM_STORAGE, 10 SYM_FUNC_FLAGS, 12 SYM_INLINE_ACCESS, 19
-   SYM_NEXT_OVERLOAD. The string name C56_STACK_EQU misleads: it is "\tequ\ts@+"
+   SYM_NEXT_OVERLOAD. The string name ASM_TEXT_EQU_STATIC misleads: it is "\tequ\ts@+"
    (an offset in the string-literal block s@, not the stack). STR_BSS_BASE_LABEL is "b@",
    the BSS base label. */
 #include "ASMSYMS.H"
@@ -112,12 +112,12 @@ static void near pascal DUMP_ONE(register unsigned int node)
             }
             EMIT_COMM_DECLARATION(name,flags&16,(unsigned int)TYPE_SIZE(type),count);
         } else {
-            PUT_CODE_STRING(C56_EXTERN);
+            PUT_CODE_STRING(ASM_TEXT_EXTERN);
             NAME_HOOK(name);
             ((PutCharWithWord)PUT_CODE_CHAR)(':');
             kind=SYMBOL_ELEMENT_KIND_HOOK(name);
             if(kind==18 && GET_SYMBOL_SEGMENT_HOOK(name)!=-1)
-                PUT_CODE_STRING(C56_NEAR);
+                PUT_CODE_STRING(ASM_TEXT_NEAR);
             else
                 PUT_CODE_STRING(ASM_TYPE_NAME_TABLE[kind]);
         }
@@ -125,20 +125,20 @@ static void near pascal DUMP_ONE(register unsigned int node)
         break;
     case 1:
         if(W(CSYM_POOL_SEG,name,8)&512)
-            PUT_CODE_STRING(C56_PUBLIC_DLL);
+            PUT_CODE_STRING(ASM_TEXT_PUBLICDLL);
         else
-            PUT_CODE_STRING(C56_PUBLIC);
+            PUT_CODE_STRING(ASM_TEXT_PUBLIC);
         NAME_HOOK(name);
         PUT_CODE_STRING(DEBUG_SUFFIX);
         /* A public declaration may also need the stack-relative definition. */
-        /* (Note: C56_STACK_EQU is "\tequ\ts@+": the definition is relative to the
+        /* (Note: ASM_TEXT_EQU_STATIC is "\tequ\ts@+": the definition is relative to the
            string-literal block s@, not to the stack. Case 1 falls into case 3 on
            purpose.) */
     case 3:
         if(GET_SYMBOL_SEGMENT_HOOK(name)!=0 || TW(NW(node,4),0)==18 ||
                 ((NB(node,6)&32)!=0 && !(NB(node,6)&4))) break;
         NAME_HOOK(name);
-        PUT_CODE_STRING(C56_STACK_EQU);
+        PUT_CODE_STRING(ASM_TEXT_EQU_STATIC);
         EMIT_SIGNED_DECIMAL(SYMBOL_INDEX_HOOK(name));
         PUT_CODE_STRING(DEBUG_SUFFIX);
         break;
@@ -159,7 +159,7 @@ static void near pascal DUMP_ONE(register unsigned int node)
     }
     NB(node,7)=(NB(node,7)&7)|8;
     NAME_HOOK(name);
-    PUT_CODE_STRING(C56_EQU);
+    PUT_CODE_STRING(ASM_TEXT_EQU);
     NB(node,7)=(NB(node,7)&7)|24;
     NAME_HOOK(name);
     PUT_CODE_STRING(DEBUG_SUFFIX);
@@ -223,7 +223,7 @@ static void near pascal DUMP_FINISH(void)
     register unsigned int head;
     PUT_CODE_STRING(DEBUG_PREFIX);
     EMIT_HEX_BYTE(234);
-    PUT_CODE_STRING(CPP_MODE?C56_VERSION_EXTENDED:C56_VERSION_BASE);
+    PUT_CODE_STRING(CPP_MODE?DEBUG_VERSION_CPP:DEBUG_VERSION_C);
     EMIT_HEX_BYTE((signed char)OPTION_MEMORY_MODEL|((int)(signed char)OPTION_UNDERSCORES<<3));
     PUT_CODE_STRING(DEBUG_SUFFIX);
     DEBUG_HEADER_DONE_HOOK();
@@ -259,9 +259,9 @@ static void near pascal DUMP_FINISH(void)
 
 /* Writes the assembly spelling of prepared symbol name (see the overview). Class 3 is
    written as is (after an optional '@'); class 4 as "d@+n", "b@+n", or with "w+" for
-   kinds above 2; a pascal name (C56_NAME_FLAGS 64) in upper case; else '_' is added
+   kinds above 2; a pascal name (GET_PREPARED_SYMBOL_FLAGS 64) in upper case; else '_' is added
    under -u unless the name is mangled. */
-void far pascal C56_EMIT_NAME(unsigned int name)
+void far pascal EMIT_SYMBOL_SPELLING(unsigned int name)
 {
     char far *text;
     int special;
@@ -274,15 +274,15 @@ void far pascal C56_EMIT_NAME(unsigned int name)
         PUT_CODE_STRING(text);
     } else if((NB(node,7)>>3)==4) {
         if(GET_SYMBOL_SEGMENT_HOOK(name)==DATA_SEGMENT_ID)
-            PUT_CODE_STRING(C56_DATA_MARK);
+            PUT_CODE_STRING(ASM_TEXT_DATA_PREFIX);
         else
             PUT_CODE_STRING(STR_BSS_BASE_LABEL);
         if(SYMBOL_ELEMENT_KIND_HOOK(name)<=2)
-            PUT_CODE_STRING(C56_PLUS);
+            PUT_CODE_STRING(ASM_TEXT_PLUS);
         else
-            PUT_CODE_STRING(C56_WORD_MARK);
+            PUT_CODE_STRING(ASM_TEXT_WORD_PLUS);
         EMIT_DECIMAL(SYMBOL_INDEX_HOOK(name));
-    } else if(C56_NAME_FLAGS(name)&64) {
+    } else if(GET_PREPARED_SYMBOL_FLAGS(name)&64) {
         while(*text) {
             ((PutCharWithWord)PUT_CODE_CHAR)(RTL_TOUPPER((int)*text));
             ++text;

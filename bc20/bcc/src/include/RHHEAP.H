@@ -45,7 +45,7 @@ struct HeapControl {
     unsigned int page_size;
     unsigned int overlay_size,overlay_reserve,tagged_size;  /* +34h: size of the nodes flagged 400h
                                                                (overlay code); +36h: the part of it
-                                                               kept in reserve (C31_SET_MEMORY_LIMIT) */
+                                                               kept in reserve (SET_MEMORY_LIMIT) */
     HeapNode near *descriptor_block,*descriptor_head;
     unsigned int descriptor_count;
     unsigned int tracked_nodes,tracked_size;

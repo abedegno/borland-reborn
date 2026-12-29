@@ -145,7 +145,7 @@ extern unsigned int far pascal REWRITE_FOR_REFERENCE_BIND(unsigned int);
 extern unsigned char far pascal IS_LVALUE(unsigned int);
 extern unsigned int far pascal NULL_CONSTANT_TO_POINTER(unsigned int,unsigned int);
 extern unsigned int far pascal CHECK_CPP_ASSIGNMENT(unsigned int);
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern char far * far pascal FORMAT_TYPE(unsigned int);
 extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,char far *,char far *,unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *output);
@@ -161,7 +161,7 @@ extern unsigned int far pascal DECAY_TO_POINTER(unsigned int);
 extern unsigned int far pascal NODE_ENUM_TO_INT(unsigned int);
 extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal NULL_CONSTANT_TO_POINTER(unsigned int,unsigned int);
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern char far * far pascal FORMAT_TYPE(unsigned int);
 extern unsigned int far pascal CHECK_CPP_INITIALIZATION(unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *);
@@ -187,7 +187,7 @@ extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,un
 extern unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *,unsigned int,unsigned int);
 extern unsigned int far pascal APPLY_CONVERSION_FUNCTION(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal REWRITE_FOR_REFERENCE_BIND(unsigned int);
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern char far * far pascal FORMAT_TYPE(unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC_AT(int,char far *,char far *,unsigned int,unsigned int);
 #define TK(n) (*(int far *)MK_FP(TYPE_POOL,(n)))
@@ -203,7 +203,7 @@ extern void far pascal FREE_EXPR_NODE(unsigned int);
 extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
 extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal NULL_CONSTANT_TO_POINTER(unsigned int,unsigned int);
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal CHECK_CPP_RETURN_VALUE(unsigned int,unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *);
 

@@ -73,7 +73,7 @@ extern void deleteAllBreaks(void);				/* 1197:0165 */
 extern void restoreDebugger(void);				/* 11C2:04E8 */
 extern void closeMenus(int level);				/* 124A:1912 */
 extern void showProjectAgain(void);				/* 125F:031C */
-extern void C45_LONGJUMP(void far *frame, int result);
+extern void LONG_JUMP(void far *frame, int result);
 
 char withoutProject;
 char timesOfClosing;				/* commandCloseProject() is at work */
@@ -230,7 +230,7 @@ static void near readAll(int file, char far *to, register int size)
 {
 	if (readBytes(file, to, size) != size) {
 		showFatal(unexpectedEnd, currentName);
-		C45_LONGJUMP(&catches[catchDepth], 1);
+		LONG_JUMP(&catches[catchDepth], 1);
 	}
 }
 

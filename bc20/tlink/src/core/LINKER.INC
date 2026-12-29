@@ -88,8 +88,8 @@ ifdef	IDE
 	extrn	FREE_OWNER_TAG:far
 	extrn	HEAP_MODE_SET_BIT5:far
 	extrn	FIX_HEAP_NODE_LOW:far
-	extrn	C45_SETJUMP:far
-	extrn	C45_LONGJUMP:far
+	extrn	SET_JUMP:far
+	extrn	LONG_JUMP:far
 	extrn	LOCK_HEAP_NODE:far
 	extrn	UNLOCK_HEAP_NODE:far
 	extrn	OVR_ENSURE_IMAGE_LOADED:far

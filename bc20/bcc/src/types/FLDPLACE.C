@@ -20,6 +20,7 @@
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "FLDPLACE.H"
+#include "TOKEN.H"
 #include "POOL.H"
 
 /* PLACE_STRUCT_MEMBER: places an ordinary member of "size" bytes. First closes any open
@@ -79,5 +80,5 @@ unsigned int far pascal MAKE_RETURN_SLOT(register unsigned int symbol)
     size=TYPE_SIZE(type);
     if(!(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) || (size<=4 && size!=3 && !(TYPE_B(type,TYPE_ATTRS)&4))) return 0;
     expression=MAKE_SYMBOL_NODE(FIND_NAME_IN_LIST(HIDDEN_RETURN_PARAM_NAME,AT_W(SCOPE_POOL_SEG,BCC_TREE_LINK+4)));
-    return MAKE_UNARY_NODE(0x18,expression);
+    return MAKE_UNARY_NODE(TOK_STAR,expression);
 }

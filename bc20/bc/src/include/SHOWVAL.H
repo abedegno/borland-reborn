@@ -1,5 +1,5 @@
 /* SHOWVAL.H: the debugger works out expressions and shows values and names as text: SHOWVAL.C (1329). The text goes to a place in memory whose segment may
-   move, or stops at its end with an error for C45_SETJUMP */
+   move, or stops at its end with an error for SET_JUMP */
 #ifndef SHOWVAL_H
 #define SHOWVAL_H
 
@@ -11,7 +11,7 @@ extern char near *outputAt;			/* DS:A966: the next character goes here */
 extern char valueText[256];			/* DS:B962 */
 
 extern unsigned char ERROR_JUMP_BUFFER[];
-extern int far pascal C45_SETJUMP(void far *frame);
+extern int far pascal SET_JUMP(void far *frame);
 
 typedef struct { unsigned m0, m1, m2, m3, signAndExponent; } extended;	/* 80 bits, as in LONGDBL.H of td/src */
 

@@ -33,7 +33,7 @@ unsigned int near pascal SET_PROGRAM_TOP(unsigned int top)
         asm mov ah,4Ah
         asm int 21h
         asm jnc dos_ok
-        return _BX+PROGRAM_PSP; /* DOS offers BX paragraphs (documented pseudo-register read) */
+        return _BX+PROGRAM_PSP; /* DOS offers BX paragraphs */
 dos_ok:
         return 0;
     }
@@ -60,7 +60,7 @@ dos_ok:
     asm rcr dx,1
     asm shr cx,1
     asm rcr dx,1
-    return _DX;     /* offered size in paragraphs (documented pseudo-register read) */
+    return _DX;     /* offered size in paragraphs */
 extender_ok:
     return 0;
 }

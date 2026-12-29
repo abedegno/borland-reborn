@@ -20,6 +20,8 @@
    back-end hook table rather than called directly. */
 #include <dos.h>
 #include "STORAGE.H"
+#include "TOKEN.H"
+#include "EXPROP.H"
 #include "POOL.H"
 #include "IDE.H"
 
@@ -204,7 +206,7 @@ unsigned int far pascal DECLARE_RUNTIME_SYMBOL(register char near *text,unsigned
     if(mark) SYM_B(symbol,SYM_FLAGS)|=0x40;
     else SYM_B(symbol,SYM_FLAGS)&=0xBF;
     if(CPP_MODE) SYM_W(symbol,SYM_LINKAGE)=2;
-    C0MARK((unsigned char)0);
+    KEEP_POOL_RECORDS((unsigned char)0);
     return PREPARE_SYMBOL(symbol);
 }
 
@@ -260,13 +262,13 @@ unsigned int far pascal MAKE_ADDRESS_OF_TYPED(unsigned int type,register unsigne
     register unsigned int node;
 
     mode=0;
-    node=MAKE_UNARY_NODE(0x1B,expression);
+    node=MAKE_UNARY_NODE(TOK_AMPERSAND,expression);
     EXPR_B(node,EXPR_NODE_FLAGS)=0;
     EXPR_B(node,EXPR_NODE_FLAGS2)=0;
-    if(EXPR_W(expression,EXPR_OP)==1 && (GET_PREPARED_FLAGS(EXPR_W(expression,EXPR_LEFT))&0x10))
+    if(EXPR_W(expression,EXPR_OP)==EOP_SYMBOL && (GET_PREPARED_FLAGS(EXPR_W(expression,EXPR_LEFT))&0x10))
         mode=0x0F;
     EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(type,force?0x10:mode,(unsigned char)0);
-    if((EXPR_W(expression,EXPR_OP)==5 || EXPR_W(expression,EXPR_OP)==4 || EXPR_W(expression,EXPR_OP)==7) &&
+    if((EXPR_W(expression,EXPR_OP)==EOP_LOCAL || EXPR_W(expression,EXPR_OP)==4 || EXPR_W(expression,EXPR_OP)==7) &&
        MODEL_FAR_DATA==0 && OPTION_DS_NOT_SS)
         TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_PTR_MODE)=3;
     EXPR_W(node,EXPR_KIND)=(unsigned int)GET_TYPE_KIND_HOOK(EXPR_W(node,EXPR_TYPE));

@@ -25,6 +25,8 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "IDE.H"
 #ifdef IDE
@@ -129,14 +131,14 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                 CSYM_W(record,CSYM_NEXT)=SCOPE_W(C_GLOBAL_SCOPE,SCOPE_TAGS);
                 SCOPE_W(C_GLOBAL_SCOPE,SCOPE_TAGS)=record;
                 switch(CSYM_B(record,CSYM_CLASS)) {
-                case 11:
-                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)!=0x15
+                case SC_TAG:
+                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)!=TK_ENUM
                        && TYPE_W(CSYM_W(record,CSYM_TYPE),TYPE_MEMBER_CLASS)==0) {
                         DIAG_NAME_BUFFER=0;
                         REPORT_WARNING(MSG_UNDEFINED_STRUCTURE_383,NAME_TEXT_COPY(CSYM_W(record,CSYM_NAME)));
                     }
                     break;
-                case 2:
+                case SC_EXTERN:
                     if(CSYM_W(record,CSYM_FLAGS)&0x800
                        && !SIZE_OF_TYPE_CHECKED_HOOK(CSYM_W(record,CSYM_TYPE))
                        /* Exception: the original also tests the high word the
@@ -145,15 +147,15 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                        && !_DX)
                         CSYM_W(record,CSYM_FLAGS)&=~0x800;
                     break;
-                case 3: case 4:
+                case SC_STATIC: case SC_BLOCK_STATIC:
                     if(!(CSYM_W(record,CSYM_FLAGS)&0x80)) {
                         DIAG_NAME_BUFFER=0;
                         REPORT_WARNING(MSG_DECLARED_BUT_NEVER,NAME_TEXT_COPY(CSYM_W(record,CSYM_NAME)));
                     }
                     /* fall through */
-                case 1:
+                case SC_GLOBAL:
                     if(CSYM_W(record,CSYM_FLAGS)&0x20) break;
-                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)==0x12) {
+                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
                         if(CSYM_W(record,CSYM_FLAGS)&0x80) {
                             DIAG_NAME_BUFFER=0;
                             REPORT_ERROR(MSG_UNDEFINED_SYMBOL,NAME_TEXT_COPY(CSYM_W(record,CSYM_NAME)));
@@ -163,7 +165,7 @@ static void near pascal SCAN_FILE_SYMBOLS_C(void)
                     if(CSYM_W(record,CSYM_SEGMENT)==0xFFFF)
                         CSYM_W(record,CSYM_SEGMENT)=BSS_SEGMENT_ID;
                     STREAM_HOOK(CSYM_W(record,CSYM_SEGMENT));
-                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)==0x11
+                    if(TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)==TK_ARRAY
                        && TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_PARAMS)!=0) {
                         RESERVE_ARRAY_STORAGE(record);
                         break;
@@ -237,12 +239,12 @@ static void near pascal BEGIN_SOURCE_FILE(char far *name)
         while(*macro==' ')
             ++macro;
         if(*text==0) {
-            MACRO_DEFINE(macro,"",-1,0);
+            MACRO_DEFINE(macro,"\xFB",-1,0);
             continue;
         }
         if(*text==';') {
             ++text;
-            MACRO_DEFINE(macro,"",-1,0);
+            MACRO_DEFINE(macro,"\xFB",-1,0);
             continue;
         }
         ++text;
@@ -355,8 +357,8 @@ extern unsigned int LOOP_BLOCK_WEIGHT;
 extern char far *FUNCTION_NAME_TEXT;
 extern signed char  LANGUAGE_MODE,OPTION_MEMORY_MODEL;
 extern unsigned char UNSIGNED_CHAR;
-extern struct PoolBank near  C31_BANKS[];
-extern struct KeywordGroup near  C31_KEYWORD_GROUPS[];
+extern struct PoolBank near  TEXT_BANKS[];
+extern struct KeywordGroup near  KEYWORD_GROUPS[];
 extern struct PseudoRegister near  PSEUDO_REGISTER_TABLE[];
 extern struct Intrinsic  INTRINSIC_TABLE[];
 extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
@@ -417,7 +419,7 @@ static void near pascal INIT_COMPILER_TABLES(void)
     /* Documented exception (undefined behaviour in standard C, predictable in
        BC): the original's macro sets CURRENT_BANK_INDEX on every use of the bank,
        storing it four times (0626, 063A, 064C, 0660). */
-#define CURRENT_BANK(i) C31_BANKS[CURRENT_BANK_INDEX=(i)]
+#define CURRENT_BANK(i) TEXT_BANKS[CURRENT_BANK_INDEX=(i)]
     CURRENT_BANK(0).used=CURRENT_BANK(0).capacity=1;
     CURRENT_BANK(0).extra=0;
     POOL_INIT(&CURRENT_BANK(0).segment,1);
@@ -449,7 +451,7 @@ static void near pascal INIT_COMPILER_TABLES(void)
     /* Intrinsics: memory models from 3 up (probably compact, large, huge)
        have far data pointers, so pointer parameters become kind 15
        (TK_FAR_PTR) instead of 13 (TK_NEAR_PTR). */
-    extended=OPTION_MEMORY_MODEL>=3;
+    extended=OPTION_MEMORY_MODEL>=MM_COMPACT;
     for(entry=INTRINSIC_TABLE,number=0;entry->name;entry++,number++) {
         for(index=0;index<entry->count;index++) {
             if(EXPR_FLAGS[(int)entry->parameters[index]]&0x14)
@@ -487,8 +489,8 @@ static void near pascal INIT_COMPILER_TABLES(void)
     LOOP_BLOCK_WEIGHT=1;
     COMPILER_TABLES_INIT_FLAG=1;
     for(index=LANGUAGE_MODE;index<=3;++index) {
-        words=C31_KEYWORD_GROUPS[index].entries;
-        for(number=C31_KEYWORD_GROUPS[index].count;number;words++,number--)
+        words=KEYWORD_GROUPS[index].entries;
+        for(number=KEYWORD_GROUPS[index].count;number;words++,number--)
             TOKEN_NAMES[words->token]=BCC_SYMBOL_CREATE(words->text,words->token);
     }
     PLAIN_INT_TYPE=MODE_HOOK(5);

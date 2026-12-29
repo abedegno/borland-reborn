@@ -18,7 +18,7 @@ extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,un
    COMPILE_C_SOURCE instead).
    BEGIN_SESSION reserves conventional memory for the overlays, installs the default
    back-end hook table (OBJ_RECORD_HOOK, a 196-byte block of far function pointers copied
-   from C31_DEFAULT_DISPATCH), opens the source file and runs the whole parse
+   from CPP_FRONTEND_HOOK_TABLE), opens the source file and runs the whole parse
    (PARSE_EXTERNAL_DECLARATIONS). Opening the source (OPEN_SESSION_SOURCE) first resets
    the front end: INIT_POOLS_AND_KEYWORDS sets up the symbol, name, hash, expression and
    string pools and enters every keyword into the name table (TOKEN_NAMES[token] =
@@ -31,17 +31,17 @@ extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,un
    writes them as dependency records into the object file.
    END_SESSION records the free-memory low-water mark, shuts the back end down and frees
    everything allocated under the session's owner tag (INIT_OPTION). */
-/* Compiles the C++ source file name. Unless a memory limit was given (C31_MEMORY_OPTION)
+/* Compiles the C++ source file name. Unless a memory limit was given (MEMORY_LIMIT_GIVEN)
    it asks the heap to leave 135000 bytes (the IDE: 125000) of conventional memory free, probably for the
    overlay buffer; too little memory is fatal. HEAP_RESERVE_BYTES records how much of
    that reserve could not be had. */
 void far pascal BEGIN_SESSION(char far *name)
 {
-    if(!C31_MEMORY_OPTION)
-        if(C31_SET_MEMORY_LIMIT(OVERLAY_MEMORY)<OVERLAY_MEMORY)
+    if(!MEMORY_LIMIT_GIVEN)
+        if(SET_MEMORY_LIMIT(OVERLAY_MEMORY)<OVERLAY_MEMORY)
             REPORT_FATAL(MSG_OUT_MEMORY);
-    HEAP_RESERVE_BYTES=OVERLAY_MEMORY-(long)C31_MEMORY_LIMIT();
-    OBJ_RECORD_HOOK=C31_DEFAULT_DISPATCH;
+    HEAP_RESERVE_BYTES=OVERLAY_MEMORY-(long)GET_MEMORY_LIMIT();
+    OBJ_RECORD_HOOK=CPP_FRONTEND_HOOK_TABLE;
     OPEN_SESSION_SOURCE(name);
     PARSE_EXTERNAL_DECLARATIONS();
 }
@@ -114,12 +114,12 @@ static void near pascal OPEN_SESSION_SOURCE(char far *name)
         while(*macro==' ')
             ++macro;
         if(*text==0) {
-            MACRO_DEFINE(macro,"",-1,0);
+            MACRO_DEFINE(macro,"\xFB",-1,0);
             continue;
         }
         if(*text==';') {
             ++text;
-            MACRO_DEFINE(macro,"",-1,0);
+            MACRO_DEFINE(macro,"\xFB",-1,0);
             continue;
         }
         ++text;
@@ -195,7 +195,7 @@ void far pascal BEGIN_BACKEND_PHASE(void)
    0x1083 bytes of globals that follow it.
    Each PoolBank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
    set to the same value) and an extra word cleared to 0; POOL_INIT allocates the first
-   segment. The writes through C31_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
+   segment. The writes through TEXT_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
    0 each time and fill bank 0. */
 static void near pascal INIT_POOLS_AND_KEYWORDS(void)
 {
@@ -223,9 +223,9 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     POOL_HASH.used=POOL_HASH.capacity=1;
     POOL_HASH.extra=0;
     POOL_INIT(&POOL_HASH.segment,1);
-    C31_BANKS[CURRENT_BANK_INDEX=0].used=C31_BANKS[CURRENT_BANK_INDEX=0].capacity=1;
-    C31_BANKS[CURRENT_BANK_INDEX=0].extra=0;
-    POOL_INIT(&C31_BANKS[CURRENT_BANK_INDEX=0].segment,1);
+    TEXT_BANKS[CURRENT_BANK_INDEX=0].used=TEXT_BANKS[CURRENT_BANK_INDEX=0].capacity=1;
+    TEXT_BANKS[CURRENT_BANK_INDEX=0].extra=0;
+    POOL_INIT(&TEXT_BANKS[CURRENT_BANK_INDEX=0].segment,1);
     SRCFILE_POOL_SEG.used=SRCFILE_POOL_SEG.capacity=2;
     SRCFILE_POOL_SEG.extra=0;
     POOL_INIT(&SRCFILE_POOL_SEG.segment,2);
@@ -257,8 +257,8 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
     extended=(OPTION_FLAGS&1)!=0;
 #endif
     for(group=LANGUAGE_MODE;group<=extended+4;++group) {
-        words=C31_KEYWORD_GROUPS[group].entries;
-        left=C31_KEYWORD_GROUPS[group].count;
+        words=KEYWORD_GROUPS[group].entries;
+        left=KEYWORD_GROUPS[group].count;
         while(left) {
             TOKEN_NAMES[words->token]=BCC_SYMBOL_CREATE(words->text,words->token);
             ++words;
@@ -272,7 +272,7 @@ static void near pascal INIT_POOLS_AND_KEYWORDS(void)
 void far pascal BEGIN_DEBUG_EXPRESSIONS(void)
 {
     COMPILER_USE=3;
-    OBJ_RECORD_HOOK=C31_DEFAULT_DISPATCH;
+    OBJ_RECORD_HOOK=CPP_FRONTEND_HOOK_TABLE;
     INIT_POOLS_AND_KEYWORDS();
 }
 #endif
@@ -294,10 +294,15 @@ struct DebugSymbol {
 struct DebugModule { unsigned int words[8]; };   /* a module's record in the same information */
 extern struct DebuggedRegisters savedRegisters;             /* DS:A778: the evaluator's own copy */
 extern struct DebuggedRegisters far *programRegisters;         /* DS:18FC */
+#ifdef BCX      /* the protected-mode IDE: the program's memory needs selectors (DEBUGTAB.H explains) */
+extern signed char haveExtended;        /* DS:001A */
+extern struct DebuggedRegisters far *serverCopy;      /* room for savedRegisters, at an address of the program's kind */
+extern void far pascal storeInProgram(void far *to,void far *from,unsigned int n);
+#endif
 extern unsigned char evalDepth;  /* DS:A944 */
 extern unsigned int USE_STATE;          /* DS:2F4E: 2 during an expression; purpose not known */
 extern unsigned int CALLER_OWNER_TAG;   /* DS:A952 */
-extern unsigned int EVALUATION_COUNT;   /* DS:A940: purpose not known; counted up in segment 131A */
+extern unsigned int classesMade;        /* DS:A940: a list of the structs, unions and classes that the evaluator has made */
 extern unsigned int EVALUATION_JUMP_BUFFER[];                   /* DS:A8DE */
 /* where the debugged program stands */
 extern struct {
@@ -308,7 +313,7 @@ extern struct {
     unsigned int from_program:1;        /* set together with has_module; purpose not known */
 } DEBUG_PLACE;                          /* DS:A74C */
 extern unsigned char CPP_MODE;
-extern int far pascal C45_SETJUMP(void far *);
+extern int far pascal SET_JUMP(void far *);
 extern void far pascal INIT_LEXER_POOLS(void);
 extern void far pascal INIT_PARSER(void);
 extern void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int id);
@@ -333,7 +338,7 @@ int far beginEvaluation(void)
     CPP_MODE=DEBUG_LANGUAGE;
     CALLER_OWNER_TAG=GET_DEFAULT_OWNER_TAG();
     INIT_OPTION=(signed char)ALLOCATE_OWNER_TAG();
-    if(C45_SETJUMP(EVALUATION_JUMP_BUFFER)) {
+    if(SET_JUMP(EVALUATION_JUMP_BUFFER)) {
         COMPILER_USE=0;
         USE_STATE=0;
         ((void (far pascal *)(unsigned int))FREE_OWNER_TAG)(INIT_OPTION);
@@ -344,8 +349,13 @@ int far beginEvaluation(void)
     INIT_LEXER_POOLS();
     INIT_PARSER();
     SET_TYPE_DEBUG_ID(0,0);
-    EVALUATION_COUNT=0;
+    classesMade=0;
     savedRegisters=*programRegisters;
+#ifdef BCX
+    /* the frames' SI and DI are read through addresses of the program */
+    if(haveExtended)
+        storeInProgram(serverCopy,&savedRegisters,sizeof(struct DebuggedRegisters));
+#endif
     firstFrame();
     nextFrame();
     DEBUG_PLACE.function=whichFunction(MK_FP(savedRegisters.cs,savedRegisters.ip),1,&function);
@@ -360,8 +370,14 @@ int far beginEvaluation(void)
         DEBUG_PLACE.scope=0;
     }
     /* at the first instruction of a function BP is still the caller's: what it will be follows from SP */
-    if(DEBUG_PLACE.function && function.offset==savedRegisters.ip && function.segment==savedRegisters.cs && function.has_return)
+    if(DEBUG_PLACE.function && function.offset==savedRegisters.ip && function.segment==savedRegisters.cs && function.has_return) {
         savedRegisters.bp=savedRegisters.sp-function.return_words*2;
+#ifdef BCX
+        /* bug (read, not run): this sends *programRegisters again, not savedRegisters with the new BP */
+        if(haveExtended)
+            storeInProgram(serverCopy,programRegisters,sizeof(struct DebuggedRegisters));
+#endif
+    }
     SET_DEFAULT_OWNER_TAG((unsigned char)CALLER_OWNER_TAG);
     COMPILER_USE=0;
     USE_STATE=0;

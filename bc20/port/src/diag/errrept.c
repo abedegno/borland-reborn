@@ -21,7 +21,7 @@ void REPORT_ERROR_ARGS(i16 error, farptr arguments)
     if (OPTION_ERROR_LIMIT && (i16)OPTION_ERROR_LIMIT <= ERROR_COUNT) {
         BCC_FORMAT_DIAGNOSTIC(STR_ERROR_P, arguments, 61);
         ++ERROR_COUNT;
-        C45_LONGJUMP(ERROR_JUMP_BUFFER_P, 2);
+        LONG_JUMP(ERROR_JUMP_BUFFER_P, 2);
     }
 }
 

@@ -71,7 +71,7 @@ extern void START_SWAP_BANK(char far *file);
 extern void SHUTDOWN_HEAP_BANKS(void);			/* 0596:2DC1 */
 extern void afterHeap(void);				/* 0596:44B2: does nothing */
 extern void OVR_TOGGLE_TRAP(void);			/* 0596:48CD: puts INT 3Fh back, or in again */
-extern void far C45_LONGJUMP(void far *, int);
+extern void far LONG_JUMP(void far *, int);
 
 /* vectors, keyboard, errors */
 extern void interrupt (far *RTL_GETVECT(int))();
@@ -124,9 +124,9 @@ int openEvaluator(void)
 
 	if (poolsAreOpen) return 0;
 	poolsAreOpen++;
-	outerLimit = C31_MEMORY_LIMIT();
-	C31_SET_MEMORY_LIMIT(outerLimit + 0x4000);
-	if ((failed = beginEvaluation()) != 0) C31_SET_MEMORY_LIMIT(outerLimit);
+	outerLimit = GET_MEMORY_LIMIT();
+	SET_MEMORY_LIMIT(outerLimit + 0x4000);
+	if ((failed = beginEvaluation()) != 0) SET_MEMORY_LIMIT(outerLimit);
 	return failed;
 }
 
@@ -134,7 +134,7 @@ void closeEvaluator(void)
 {
 	if (poolsAreOpen) {
 		poolsAreOpen--;
-		C31_SET_MEMORY_LIMIT(outerLimit);
+		SET_MEMORY_LIMIT(outerLimit);
 		endEvaluation();
 	}
 }
@@ -242,7 +242,7 @@ void heapTrouble(int domain, int status)
 					case 1:
 						showBox(okButton, "Out of memory");
 						if (catchDepth == -1 || catches[catchDepth].words[3] != -1)
-							C45_LONGJUMP(&catches[catchDepth], 1);
+							LONG_JUMP(&catches[catchDepth], 1);
 					case 0:
 						message = "Out of memory, terminating";
 						break;
@@ -298,7 +298,7 @@ void initMemory(char far *program)
 		writeText("Memory Manager cannot initialize.\n");
 		C0_TERMINATE(400);
 	}
-	wholeHeapLimit = C31_MEMORY_LIMIT();
+	wholeHeapLimit = GET_MEMORY_LIMIT();
 	for (i = 0; i < 3; i++) {
 		if (CHANGE_HEAP_NODE_MODE(SWAP_BLOCK, SWAP_BLOCK, &savingRoom[i], 0xF000)) noSwapSpace();
 		if (RH_HANDLE_TRY_FLAG20(&savingRoom[i])) noSwapSpace();
@@ -406,15 +406,15 @@ void giveMemory(unsigned size, int flags)
 {
 	unsigned needed;
 
-	wholeHeapLimit = C31_MEMORY_LIMIT();
+	wholeHeapLimit = GET_MEMORY_LIMIT();
 	if (flags & 2) CHANGE_TAG_NODES_MODE(TAG_IN_MEMORY, TAG_IN_MEMORY, keptOwner);
 	if (flags & 1) {
 		if (!haveExtended) {
-			C31_SET_MEMORY_LIMIT((unsigned long)largestOverlay());
+			SET_MEMORY_LIMIT((unsigned long)largestOverlay());
 			if ((needed = (unsigned)((unsigned long)(HEAP_SPACE_BELOW_LIMIT() + 15) >> 4) + 0xF000) < size)
 				size = needed;
 		}
-	} else C31_SET_MEMORY_LIMIT(0L);
+	} else SET_MEMORY_LIMIT(0L);
 	setProgramTop(SHRINK_HEAP_TO(size));
 }
 
@@ -422,7 +422,7 @@ void takeMemory(void)
 {
 	setProgramTop(HEAP_END_SEG);
 	GROW_HEAP_TO(HEAP_END_SEG);
-	C31_SET_MEMORY_LIMIT(wholeHeapLimit);
+	SET_MEMORY_LIMIT(wholeHeapLimit);
 	CHANGE_TAG_NODES_MODE(0, TAG_IN_MEMORY, keptOwner);
 }
 
@@ -482,7 +482,7 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 	if (flags & RUN_NOW) {
 		if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) {
 			takeMemory();
-			C31_SET_MEMORY_LIMIT(wholeHeapLimit);
+			SET_MEMORY_LIMIT(wholeHeapLimit);
 		}
 		installEmulatorVector();
 		switchInt9();

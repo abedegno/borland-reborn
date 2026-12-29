@@ -167,7 +167,7 @@ i16 REGISTER_HINT_CODE(i8 value, u16 mode)
 
 /* the register class for an op of size mode whose class was value: 11 for operands bigger
    than a byte, else 9 when class value is a word class (REG_CLASS_IS_WORD), else 1 */
-i16 OP3_REGISTER_HINT(i16 mode, u16 value)
+i16 REGISTER_CLASS_FOR_SIZE(i16 mode, u16 value)
 {
     if (mode > 1)
         return 11;

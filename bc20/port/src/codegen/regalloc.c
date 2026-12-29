@@ -155,7 +155,7 @@ void COLLECT_REGISTER_HINTS(u16 node)
         if (flags & 0x29)
             continue;
         if (op == 3) {
-            u16 available = (u16)OP3_REGISTER_HINT((i16)count, COP_B(slot, COP_REG_CLASS));
+            u16 available = (u16)REGISTER_CLASS_FOR_SIZE((i16)count, COP_B(slot, COP_REG_CLASS));
             NARROW_REGISTER_HINT(OPND_W(slot, OPND_RIGHT) * 4, available);
             NARROW_REGISTER_HINT(OPND_W(slot, OPND_LEFT) * 4, available);
             continue;

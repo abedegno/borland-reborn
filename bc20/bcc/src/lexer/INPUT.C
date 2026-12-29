@@ -39,6 +39,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "TOKEN.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -242,7 +243,7 @@ unsigned int far pascal PARSE_EXPRESSION_TEXT(unsigned int near *pool,unsigned i
     unsigned int node;
     BEGIN_EXPRESSION_TEXT(pool,text);
     node=one_expression ? PARSE_ASSIGNMENT_EXPR(8) : PARSE_COMMA_EXPRESSION(7);
-    if(CURRENT_TOKEN!=0 && (!one_expression || CURRENT_TOKEN!=8))
+    if(CURRENT_TOKEN!=0 && (!one_expression || CURRENT_TOKEN!=TOK_COMMA))
         REPORT_ERROR(MSG_EXPRESSION_SYNTAX);
     return node;
 }

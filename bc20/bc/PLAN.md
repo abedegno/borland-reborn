@@ -166,7 +166,7 @@ TLINK: the linker is the same source as TLINK.EXE's, the modules of `../tlink/sr
 
 Done: A1 to A4; C; E4, E5 (ovr156 is FINDDLG.C), E6; G3; H1, H2; M2; the resident data; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103); V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
 overlays (O1-O3, T4, the menus and others). The text pages are in `src/pages`.
-At work on 29 December: G4; the check of jump tables in `compare.py` (four sources of the compiler part differ there: CPPCAST, EXPRDISP, EXPRPARS, OPPREC).
+At work on 29 December: G4.
 
 ## What an identical BC.EXE still needs besides the packages
 
@@ -180,9 +180,9 @@ At work on 29 December: G4; the check of jump tables in `compare.py` (four sourc
 | Names that both parts use | `ide-symbols.tsv` has in column 4 the compiler part's name where ours is another one | one of the two must give way: a header of `#define`s for the compiler's sources, or renames there |
 | Segment classes | the code of segments 103 to 111 is not in the overlay table; our sources have the class `code` for it | whether each class is right can only be seen in a link |
 | DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0. The data of the resident files that have no code has sources now (SETTINGS, LINKOPTS, OPTVALUE, IDETEXT, BORDERS, SCRCOLRS, CATCH, KEYTABLE) | what is left of `_DATA` that no source claims; blockFile (DS:9428) is defined nowhere yet; the order of `_BSS` across all modules; which of the empty segments 007 to 017 belongs to which data file is inferred from the order |
-| Data outside DGROUP | segments 112 to 118: OVREXMEM, OVRDAT, OVRMGR, OVRDATA, in this order; 117 is TLINK's segment table. `src/overlay` has OVRDAT and OVRDATA; the parts of OVREXMEM and OVRMGR (20 bytes each at 107C:0000 and 0070) are missing in `bcc/src/overlay`. Segment 388: the variables of the built-in linker, 42D0h bytes of class __GHOST__ (inferred from the size) | these two parts; the declaration of 388 in the IDE part of the linker |
-| Library modules | seg000:027C-03E8 are seven modules of C?.LIB (H_LDIV, H_LLSH, H_LRSH, H_LURSH, F_LXMUL, H_SPUSH, H_SCOPY), the same bytes in BC 2.0, TC++ 1.00 and 1.01. No part of the segments 063 to 101 equals a module of the libraries compared (these and TC 2.0, 2.01); they are built from `bcc/src/rtl`, `bcc/src/float` and `src`. 069 to 088 stand in the alphabetical order of the library names, which suggests a private library (inferred). `ide-library.tsv` has a line for each | nothing for the bytes. DISK_FILE_TIME (118C:0000) is static in `bcc/src/rtl/FILETIME.C`, but EDBUFFER.C calls it, so it must be public in BC.EXE |
-| Compiler part | 263 of 297 sources are equal; seg047, ovr190 199 203 241 248 319 are the rests | package C |
+| Data outside DGROUP | segments 112 to 118: OVREXMEM, OVRDAT, OVRMGR, OVRDATA, in this order; 117 is TLINK's segment table. `src/overlay` has OVRDAT and OVRDATA; the part of OVREXMEM (20 bytes at 107C:0000) is in `bcc/src/overlay` under `ifdef IDE`; that of OVRMGR (20 bytes at 0070) comes with its division into two files. Segment 388: the variables of the built-in linker, 42D0h bytes of class __GHOST__ (inferred from the size) | OVRMGR's part; the declaration of 388 in the IDE part of the linker |
+| Library modules | seg000:027C-03E8 are seven modules of C?.LIB (H_LDIV, H_LLSH, H_LRSH, H_LURSH, F_LXMUL, H_SPUSH, H_SCOPY), the same bytes in BC 2.0, TC++ 1.00 and 1.01. No part of the segments 063 to 101 equals a module of the libraries compared (these and TC 2.0, 2.01); they are built from `bcc/src/rtl`, `bcc/src/float` and `src`. 069 to 088 stand in the alphabetical order of the library names, which suggests a private library (inferred). `ide-library.tsv` has a line for each | nothing for the bytes |
+| Compiler part | 264 of 297 sources are equal, jump tables and strings included; package C (seg047, ovr190 199 203 241 248 319) is done | six small sources that differ and 27 that were not found, see README.md |
 | Switches of the link | VROOMM overlays, TLINK 4.0 | the command line, the overlay options, and what wrote the header |
 
 A trial link can begin before this is complete: a segment without a source can be an object made from the original's bytes and relocations, with the names of the

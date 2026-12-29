@@ -6,7 +6,7 @@
 #include "OVL.H"
 extern int ENVIRONMENT_SEG;
 extern char far *PCH_FILE_NAME;
-extern char far *C53_OPTION_PATH;
+extern char far *CONFIG_FILE_PATH;
 extern unsigned char OPTION_OVERLAY_CODE; extern unsigned char COMPILER_MODE; extern unsigned char OPTION_COMPILE_VIA_ASM;
 extern char near _CTYPE[];
 extern int far pascal DOS_CALL_AH(int,int,int);

@@ -10,7 +10,7 @@
 /* CODE_30:0001..0020, Borland run-time library _open with pascal calling:
    DOS 3Dh with the access mode in AL; returns the handle, or -1 with errno
    set.  The unused register variable fd is why the function saves SI, as
-   the original does (documented dummy).
+   the original does.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
@@ -26,8 +26,8 @@ int far pascal RTL_OPEN(char far *path,int mode)
     asm int 21h
     asm pop ds
     asm jnc opened
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 opened:
-    return _AX;     /* the handle DOS returned (documented pseudo-register read) */
+    return _AX;     /* the handle DOS returned */
 }

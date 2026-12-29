@@ -9,8 +9,7 @@
    empty statement that only carries the label. */
 /* CODE_29:000E..0031, Borland run-time library lseek with pascal calling:
    DOS 42h; returns the new position, or -1L with errno set.  On success
-   the function falls off its end with the position in DX:AX from DOS
-   (documented fall-off-end).
+   the function falls off its end with the position in DX:AX from DOS.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline
@@ -25,7 +24,7 @@ long far pascal RTL_LSEEK(int handle,long position,int whence)
     asm mov ah,42h
     asm int 21h
     asm jnc moved
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1L;
 moved:
     ;

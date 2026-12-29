@@ -43,7 +43,7 @@ char far *describeCall(unsigned number)
 	outputAt = valueText;
 	outputEnd = valueText + sizeof(valueText) - 1;
 	moreRoom = 0;
-	if (C45_SETJUMP(ERROR_JUMP_BUFFER))
+	if (SET_JUMP(ERROR_JUMP_BUFFER))
 		return valueText;
 	for (; number > 0; number--, frames++)
 		if (!nextFrame()) {

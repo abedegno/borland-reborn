@@ -4,7 +4,11 @@
    and its data segment laid out a little differently; bc20/xloader defines these for it.
    The copy of the compiler inside the IDE, BC.EXE, is built with IDE defined (IDE.H). */
 #ifdef IDE
+#ifdef BCX                      /* the protected-mode IDE, BCX.OVY: 3F0h bytes more in DGROUP, below the stack */
+#define STACK_FLOOR 0xDF1C
+#else
 #define STACK_FLOOR 0xDB2C
+#endif
 #endif
 #ifndef STACK_FLOOR
 #define STACK_FLOOR 0x8F0C      /* the lowest SP the recursive parsers and code generator allow

@@ -5,7 +5,7 @@
    functions, in BCC's order. Left out here: MAKE_MEMBER_NAME_NODE, MAKE_FIELD_REF_NODE,
    MAKE_MEMBER_NODE, MAKE_ADDR_OF_CONTEXT_NODE, BUILD_SYMBOL_EXPR, GENERATE_TEMP_NAME,
    CREATE_TEMP_SYMBOL, CREATE_LOCAL_TEMP, JOIN_COMMA_EXPR, NEAR_PTR_BASES_MATCH,
-   C7_TYPE_COMPAT, IS_LVALUE, IS_SIDE_EFFECT_FREE, IS_NAMED_OBJECT_EXPR,
+   IS_ASSIGNABLE_TYPE, IS_LVALUE, IS_SIDE_EFFECT_FREE, IS_NAMED_OBJECT_EXPR,
    EXPRESSIONS_EQUAL, COPY_EXPR_TREE, FIND_BASE_SYMBOL, SAVE_EXPR_IN_TEMP,
    APPEND_TEMP_DESTRUCTORS (their declarations, and some of their comments, are left
    under section marks). */
@@ -330,7 +330,7 @@ extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
 extern unsigned int far pascal ALLOC_SYMBOL_ENTRY(unsigned int,unsigned int);
 extern unsigned int far pascal PREPARE_SYMBOL(unsigned int);
-extern void far pascal C0MARK(unsigned char);
+extern void far pascal KEEP_POOL_RECORDS(unsigned char);
 
 
 /* ---- (BCC's CREATE_LOCAL_TEMP: not in CPP.EXE) ---- */
@@ -406,7 +406,7 @@ unsigned int far pascal SWAP_OPERANDS(register unsigned int node)
    as their segment is concerned: anything not a near pointer and void pointers pass;
    ... (BCC's comment, cut short with the function.) */
 
-/* ---- (BCC's C7_TYPE_COMPAT: not in CPP.EXE) ---- */
+/* ---- (BCC's IS_ASSIGNABLE_TYPE: not in CPP.EXE) ---- */
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned char);
 extern unsigned char far pascal SAME_SIGNATURE(unsigned int,unsigned int);

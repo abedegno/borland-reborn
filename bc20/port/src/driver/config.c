@@ -6,7 +6,7 @@
       file TCDEF.SYM: in the current directory if it exists there, else in BCC.EXE's
       directory.
    2. Pre-scans the leading options: "+file" names another configuration file
-      (C53_OPTION_PATH, TURBOC.CFG by default); -I and -L are applied now (pass 65535) so
+      (CONFIG_FILE_PATH, TURBOC.CFG by default); -I and -L are applied now (pass 65535) so
       their directories come before those of the configuration file.
    3. Reads the configuration file (current directory, then BCC.EXE's directory; a file
       named with + must exist) into a pool segment and applies each word as an option (pass
@@ -27,9 +27,9 @@
 #define ENVIRONMENT_SEG W(ENVIRONMENT_SEG_P)
 /* far pointers (CONFIG.H), where globals.h reads a word */
 #undef PCH_FILE_NAME
-#undef C53_OPTION_PATH
+#undef CONFIG_FILE_PATH
 #define PCH_FILE_NAME D(PCH_FILE_NAME_P)
-#define C53_OPTION_PATH D(C53_OPTION_PATH_P)
+#define CONFIG_FILE_PATH D(CONFIG_FILE_PATH_P)
 #define OPTION_OVERLAY_CODE B(OPTION_OVERLAY_CODE_P)
 #define COMPILER_MODE B(COMPILER_MODE_P)
 #define OPTION_COMPILE_VIA_ASM B(OPTION_COMPILE_VIA_ASM_P)
@@ -65,9 +65,9 @@ farptr READ_CONFIG_AND_ARGS(i16 argc, farptr argv)
         FNSPLIT(environment, drive, directory, 0, 0);
     }
     /* TCDEF.SYM in the current directory, else in BCC.EXE's directory */
-    PCH_FILE_NAME = C53_DEFAULT_FILE_P;
+    PCH_FILE_NAME = DEFAULT_PCH_NAME_P;
     if (!FILE_TEST(PCH_FILE_NAME) && environment) {
-        FNMERGE(TOKEN_TEXT_BUFFER_P, drive, directory, C53_DEFAULT_FILE_P, 0);
+        FNMERGE(TOKEN_TEXT_BUFFER_P, drive, directory, DEFAULT_PCH_NAME_P, 0);
         farptr copy = MALLOC(STRING_LENGTH(TOKEN_TEXT_BUFFER_P) + 1);
         PCH_FILE_NAME = copy;
         STRING_COPY(PCH_FILE_NAME, TOKEN_TEXT_BUFFER_P);
@@ -80,21 +80,21 @@ farptr READ_CONFIG_AND_ARGS(i16 argc, farptr argv)
          cursor = fp_add(cursor, 4), --remaining) {
         if (ARG_CHAR(cursor) == '+') {
             farptr copy = MALLOC(STRING_LENGTH(D(cursor)));
-            C53_OPTION_PATH = copy;
-            STRING_COPY(C53_OPTION_PATH, fp_add(D(cursor), 1));
+            CONFIG_FILE_PATH = copy;
+            STRING_COPY(CONFIG_FILE_PATH, fp_add(D(cursor), 1));
             explicit_config = 1;
         } else if (!APPLY_OPTION(fp_add(D(cursor), 1), 65535U))
-            FILE_FATAL(C53_COMMAND_LINE_P, D(cursor));
+            FILE_FATAL(COMMAND_LINE_TEXT_P, D(cursor));
     }
-    i16 handle = RTL_OPEN(C53_OPTION_PATH, 0);
+    i16 handle = RTL_OPEN(CONFIG_FILE_PATH, 0);
     if (handle < 0) {
         if (explicit_config) {
             OPTION_ERROR_LIMIT = 0;
-            REPORT_ERROR(MSG_COULD_NOT_FIND_FILE, C53_OPTION_PATH);
+            REPORT_ERROR(MSG_COULD_NOT_FIND_FILE, CONFIG_FILE_PATH);
             SHUTDOWN_HEAP_BANKS();
             EXIT(1);
         } else if (environment) {
-            FNMERGE(pathname, drive, directory, C53_OPTION_PATH, 0);
+            FNMERGE(pathname, drive, directory, CONFIG_FILE_PATH, 0);
             handle = RTL_OPEN(pathname, 0);
         }
     }
@@ -110,28 +110,28 @@ farptr READ_CONFIG_AND_ARGS(i16 argc, farptr argv)
         B(MK_FP(BCC_LINE_SEGMENT, BCC_LINE_OFFSET + size)) = 26;
         while (BCC_LINE_READ(token) != -1)
             if (SB(token) != '-' || !APPLY_OPTION(fp_add(token, 1), 1))
-                FILE_FATAL(C53_CONFIG_FILE_P, token);
+                FILE_FATAL(CONFIG_FILE_TEXT_P, token);
         FREE_HANDLE_BLOCK(BCC_LINE_SEGMENT_P);
     }
     --argc;
     argv = fp_add(argv, 4);
     for (; argc > 0 && (ARG_CHAR(argv) == '-' || ARG_CHAR(argv) == '+'); argv = fp_add(argv, 4), --argc)
         if (ARG_CHAR(argv) == '-' && !APPLY_OPTION(fp_add(D(argv), 1), 0))
-            FILE_FATAL(C53_COMMAND_LINE_P, D(argv));
+            FILE_FATAL(COMMAND_LINE_TEXT_P, D(argv));
     for (; argc > 0; argv = fp_add(argv, 4), --argc) {
         if (ARG_CHAR(argv) != '-')
             continue;
         farptr argument = fp_add(D(argv), 1);
-        if (!COMPARE_NAME(argument, OPT_TEXT_YO_P) || !COMPARE_NAME(argument, C53_YO_OFF_P))
+        if (!COMPARE_NAME(argument, OPT_TEXT_YO_P) || !COMPARE_NAME(argument, OPT_TEXT_YO_OFF_P))
             OPTION_OVERLAY_CODE = 1;
-        else if (COMPARE_NAME(argument, OPT_TEXT_V_P) && COMPARE_NAME(argument, C53_V_OFF_P) &&
-                 COMPARE_NAME(argument, OPT_TEXT_VI_P) && COMPARE_NAME(argument, C53_VI_OFF_P))
-            FILE_FATAL(C53_COMMAND_LINE_P, D(argv));
+        else if (COMPARE_NAME(argument, OPT_TEXT_V_P) && COMPARE_NAME(argument, OPT_TEXT_V_OFF_P) &&
+                 COMPARE_NAME(argument, OPT_TEXT_VI_P) && COMPARE_NAME(argument, OPT_TEXT_VI_OFF_P))
+            FILE_FATAL(COMMAND_LINE_TEXT_P, D(argv));
     }
     /* COMPILER_MODE here holds -S (assembly output only), which also means no link.  After
        this COMPILER_MODE is nonzero whenever assembly text is written: for -S and for -B
        (OPTION_COMPILE_VIA_ASM, compile through TASM) */
-    C51_SKIP_LINK |= COMPILER_MODE;
+    SKIP_LINK |= COMPILER_MODE;
     COMPILER_MODE |= OPTION_COMPILE_VIA_ASM;
     SAVE_WARNINGS_AS_DEFAULT();
     scratch_release(mark);

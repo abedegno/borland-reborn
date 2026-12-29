@@ -13,7 +13,7 @@
    the compile (in SAVED_OPTION_BLOCK) and is allowed only inside a compile, probably for
    #pragma option.  The handlers are near code in this module, called through the rows.
    Compile: COMPILE_ONE_FILE compiles one .c/.cpp file with setjmp-style error recovery
-   (C45_SETJUMP on ERROR_JUMP_BUFFER).  Fatal errors and the error limit long-jump back with
+   (SET_JUMP on ERROR_JUMP_BUFFER).  Fatal errors and the error limit long-jump back with
    code 2.  Code 3 (MODE_FALLBACK(3), raised when inline assembly or a precompiled header
    needs it) restarts the compile writing assembly and running TASM.  Options changed during
    a compile are undone afterwards by copying SAVED_OPTION_BLOCK back.
@@ -33,7 +33,7 @@
 #define HUGE_PTR_AHSHIFT_MODE SB(HUGE_PTR_AHSHIFT_MODE_P)
 #define OPTION_COMPILE_VIA_ASM SB(OPTION_COMPILE_VIA_ASM_P)
 #define OPTION_WINDOWS_MODE SB(OPTION_WINDOWS_MODE_P)
-#define C31_MEMORY_OPTION SB(C31_MEMORY_OPTION_P)
+#define MEMORY_LIMIT_GIVEN SB(MEMORY_LIMIT_GIVEN_P)
 #define COMPILER_MODE B(COMPILER_MODE_P)
 #define INIT_OPTION W(INIT_OPTION_P)
 #define ERROR_COUNT W(ERROR_COUNT_P)
@@ -96,7 +96,7 @@ i16 COMPILE_ONE_FILE(farptr name)
     copy_option_block(SAVED_OPTION_BLOCK_P, OPTION_BLOCK_P);
     HUGE_PTR_AHSHIFT_MODE |= OPTION_WINDOWS_MODE;
     u8 option_state = GET_DEFAULT_OWNER_TAG();
-    i16 result = C45_SETJUMP(ERROR_JUMP_BUFFER_P);
+    i16 result = SET_JUMP(ERROR_JUMP_BUFFER_P);
     if (result != 0) {
         /* reached through a long jump: every open input file and macro context closed
            first; codes 2 and 4 give up on this file; any other code (3) runs the compile
@@ -133,9 +133,9 @@ i16 COMPILE_ONE_FILE(farptr name)
            memory are kept free (too little is fatal).  The first compile also hands the
            heap the program image between two one-byte placeholder overlays: those that
            bound the C++ region for a C++ compile, those of the C region otherwise */
-        if (C31_MEMORY_OPTION == 0 && C31_SET_MEMORY_LIMIT(100000L) < 100000L)
+        if (MEMORY_LIMIT_GIVEN == 0 && SET_MEMORY_LIMIT(100000L) < 100000L)
             REPORT_FATAL(MSG_OUT_MEMORY);
-        HEAP_RESERVE_BYTES = 100000L - (i32)C31_MEMORY_LIMIT();
+        HEAP_RESERVE_BYTES = 100000L - (i32)GET_MEMORY_LIMIT();
         if (COMPILE_FILE_COUNT++ == 0) {
             if (is_cpp)
                 ADOPT_EXTERNAL_REGIONS(CPP_REGION_START_MARK_SEG, CPP_REGION_END_MARK_SEG);
@@ -172,7 +172,7 @@ i16 COMPILE_ONE_FILE(farptr name)
    restart the compile through the assembler) */
 void MODE_FALLBACK(u16 mode)
 {
-    C45_LONGJUMP(ERROR_JUMP_BUFFER_P, (i16)mode);
+    LONG_JUMP(ERROR_JUMP_BUFFER_P, (i16)mode);
 }
 
 /* notes CURRENT_FILE_NAME as a source file of this compile, after ADD_PCH_DEPENDENCY.

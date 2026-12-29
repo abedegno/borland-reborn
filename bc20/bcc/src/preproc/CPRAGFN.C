@@ -11,6 +11,7 @@
    (scope C_DECL_SCOPE). */
 #include <dos.h>
 #include "DATA.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -46,7 +47,7 @@ unsigned int far pascal FIND_NAMED_FUNCTION(unsigned int required)
         REPORT_PRAGMA_ERROR(MSG_UNDEFINED_SYMBOL,NAME_BUFFER);
         return 0xFFFF;
     }
-    if(TYPE_B(CSYM_W(node,CSYM_TYPE),TYPE_KIND)==18) {
+    if(TYPE_B(CSYM_W(node,CSYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
         if(required!=0 || TYPE_W(CSYM_W(node,CSYM_TYPE),TYPE_C_PARAMS)!=0) return node;
     } else return 0;
     /* The original also ends without a return on this path, with node still in AX. */

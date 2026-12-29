@@ -31,6 +31,7 @@
    and STRIP_EXTENSION cuts the extension off a name in place. Errors here set
    COMPILE_FAILED, which makes RUN_LINKER skip the link and BCC exit with status 1. */
 #include "DRVLINK.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 
 /* Callback for PROCESS_FILE_ARGUMENT, called once per file that matches a file argument.
@@ -129,12 +130,12 @@ void far pascal ASSEMBLER_OPTIONS(register char *command)
     *command=0;
     if(OPTION_OVERLAY_CODE || OPTION_WINDOWS_MODE) STRING_APPEND(command,STR_O);
     switch(OPTION_MEMORY_MODEL) {
-    case 0:model=STR_D_TINY;break;
-    case 1:model=STR_D_SMALL;break;
-    case 2:model=STR_D_MEDIUM;break;
-    case 3:model=STR_D_COMPACT;break;
-    case 4:model=STR_D_LARGE;break;
-    case 5:model=STR_D_HUGE;break;
+    case MM_TINY:model=STR_D_TINY;break;
+    case MM_SMALL:model=STR_D_SMALL;break;
+    case MM_MEDIUM:model=STR_D_MEDIUM;break;
+    case MM_COMPACT:model=STR_D_COMPACT;break;
+    case MM_LARGE:model=STR_D_LARGE;break;
+    case MM_HUGE:model=STR_D_HUGE;break;
     }
     STRING_APPEND(command,model);
     if(OPTION_CALLING_CONVENTION==1) STRING_APPEND(command,STR_D_PASCAL);
@@ -178,12 +179,12 @@ void far pascal PATH_PROCESS(char far *path,unsigned int remove_original,unsigne
     STRING_COPY(command,path);
     if(OPTION_OVERLAY_CODE || OPTION_WINDOWS_MODE) STRING_APPEND(command,STR_O);
     switch(OPTION_MEMORY_MODEL) {
-    case 0:model=STR_D_TINY;break;
-    case 1:model=STR_D_SMALL;break;
-    case 2:model=STR_D_MEDIUM;break;
-    case 3:model=STR_D_COMPACT;break;
-    case 4:model=STR_D_LARGE;break;
-    case 5:model=STR_D_HUGE;break;
+    case MM_TINY:model=STR_D_TINY;break;
+    case MM_SMALL:model=STR_D_SMALL;break;
+    case MM_MEDIUM:model=STR_D_MEDIUM;break;
+    case MM_COMPACT:model=STR_D_COMPACT;break;
+    case MM_LARGE:model=STR_D_LARGE;break;
+    case MM_HUGE:model=STR_D_HUGE;break;
     }
     STRING_APPEND(command,model);
     if(OPTION_CALLING_CONVENTION==1) STRING_APPEND(command,STR_D_PASCAL);
@@ -295,7 +296,7 @@ static int near pascal EMIT_LIBRARY_NAME(char far *path)
 /* Builds TURBOC.$LN and runs TLINK. count/arguments are the file arguments and the
    options among them (RMAIN13C has already skipped the leading options). Skipped when a
    fatal error longjmps here (ERROR_JUMP_BUFFER), when -c or -S asked for no link
-   (C51_SKIP_LINK), or when an earlier step failed. Lines of the response file, in order:
+   (SKIP_LINK), or when an earlier step failed. Lines of the response file, in order:
    objects (start-up object first), .exe name, switches, libraries, and for Windows the
    .def file if one exists. TLINK reads a line break in a response file as the next field
    and a trailing "+" as "continued". */
@@ -309,17 +310,17 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
     unsigned char dll_mode;
     register int debug_requested;
     register int debug_emitted;
-    if(C45_SETJUMP(ERROR_JUMP_BUFFER)!=0 || C51_SKIP_LINK!=0 || (int)COMPILE_FAILED>0)
+    if(SET_JUMP(ERROR_JUMP_BUFFER)!=0 || SKIP_LINK!=0 || (int)COMPILE_FAILED>0)
         return;
     result=CREATE_OUTPUT_FILE(STR_TURBOC_LN);
     if(result<0) FATAL_EXIT(MSG_UNABLE_CREATE_TURBOC);
     /* Pick the start-up object and library names for the memory model. For Windows the
        third letter of the start-up name becomes 'd' (DLL) or 'w' (application). */
     if(OPTION_WINDOWS_MODE!=0) {
-        dll_mode=OPTION_WINDOWS_MODE==2 || OPTION_WINDOWS_MODE==5;
-        libraries=C51_WINDOWS_LIBRARIES+OPTION_MEMORY_MODEL;
+        dll_mode=OPTION_WINDOWS_MODE==WIN_DLL || OPTION_WINDOWS_MODE==WIN_DLL_EXPLICIT;
+        libraries=WINDOWS_LIBRARIES+OPTION_MEMORY_MODEL;
         libraries->startup[2]=dll_mode ? 'd' : 'w';
-    } else libraries=C51_DOS_LIBRARIES+OPTION_MEMORY_MODEL;
+    } else libraries=DOS_LIBRARIES+OPTION_MEMORY_MODEL;
     /* With the SS==DS option the start-up object comes from STARTUP_SS_DS_NAMES, which
        holds the c0f?.obj names (c0ft.obj ... ). */
     if(OPTION_SS_EQUALS_DS!=0 && !(signed char)OPTION_WINDOWS_MODE)
@@ -329,8 +330,8 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
     if(OPTION_WINDOWS_MODE!=0) {
         windows_model=OPTION_MEMORY_MODEL;
         if(dll_mode!=0) {
-            windows_model=C51_DLL_MODEL[windows_model];
-            libraries=C51_WINDOWS_LIBRARIES+windows_model;
+            windows_model=DLL_LIBRARY_MODEL[windows_model];
+            libraries=WINDOWS_LIBRARIES+windows_model;
         }
     }
     saved_count=count;
@@ -403,20 +404,20 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
         if(LINKER_SWITCH_FLAGS[result]!=0) { OUTPUT_CHAR('/');OUTPUT_CHAR(result+'a'); }
     }
     for(result=0;result<26;++result) {
-        if(C51_UPPER_LINK_OPTIONS[result]!=0) { OUTPUT_CHAR('/');OUTPUT_CHAR(result+'A'); }
+        if(LINK_UPPER_FLAGS[result]!=0) { OUTPUT_CHAR('/');OUTPUT_CHAR(result+'A'); }
     }
     for(result=0;result<10;++result) {
-        if(C51_DIGIT_LINK_OPTIONS[result]!=0) { OUTPUT_CHAR('/');OUTPUT_CHAR(result+'0'); }
+        if(LINK_DIGIT_FLAGS[result]!=0) { OUTPUT_CHAR('/');OUTPUT_CHAR(result+'0'); }
     }
     for(result=0;result<26;++result) {
-        if(C51_Y_LINK_OPTIONS[result]!=0) { PUT_STRING(STR_Y);OUTPUT_CHAR(result+'a'); }
+        if(LINK_Y_FLAGS[result]!=0) { PUT_STRING(STR_Y);OUTPUT_CHAR(result+'a'); }
     }
     if(OPTION_WINDOWS_MODE!=0 && dll_mode!=0) {
-        C51_T_LINK_OPTIONS['w'-'a']=0;
+        LINK_T_FLAGS['w'-'a']=0;
         PUT_STRING(STR_TWD);
     }
     for(result=0;result<26;++result) {
-        if(C51_T_LINK_OPTIONS[result]!=0) { PUT_STRING(STR_T);OUTPUT_CHAR(result+'a'); }
+        if(LINK_T_FLAGS[result]!=0) { PUT_STRING(STR_T);OUTPUT_CHAR(result+'a'); }
     }
     PUT_STRING(STR_COLON_CRLF+1);
     /* User libraries (.lib arguments), each looked up in the current directory first and
@@ -465,7 +466,7 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
         FIND_FILE(STR_IMPORT_LIB,0);
         PUT_PATH(TOKEN_TEXT_BUFFER);
         PUT_STRING(STR_PLUS_CRLF);
-        FIND_FILE(C51_WINDOWS_RUNTIME[windows_model],0);
+        FIND_FILE(WINDOWS_RUNTIME[windows_model],0);
         PUT_PATH(TOKEN_TEXT_BUFFER);
         PUT_STRING(STR_PLUS_CRLF);
         if(OPTION_FLOAT_MODE!=0) {

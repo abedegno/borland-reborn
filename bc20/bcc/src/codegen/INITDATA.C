@@ -16,6 +16,7 @@
    The expression pool is reset at the end (RESET_EXPR_POOL_HOOK). */
 #include <dos.h>
 #include "MSG.H"
+#include "EXPROP.H"
 #include "POOL.H"
 extern unsigned int EXPR_POOL_SEG;
 typedef void (far pascal *EmitByte)(unsigned char);
@@ -40,7 +41,7 @@ static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int dir
     int index;
     if(direct!=0) emit=EMIT_VALUE;
     else emit=BYTE_HOOK;
-    if(EXPR_W(node,EXPR_OP)==2) {
+    if(EXPR_W(node,EXPR_OP)==EOP_CONST) {
         switch(EXPR_W(node,EXPR_KIND)) {
         case 1: case 2:
             emit(EXPR_B(node,EXPR_VALUE));break;
@@ -53,7 +54,7 @@ static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int dir
             emit(EXPR_L(node,EXPR_LEFT)>>16);
             emit(EXPR_L(node,EXPR_LEFT)>>24);break;
         }
-    } else if(EXPR_W(node,EXPR_OP)==3) {
+    } else if(EXPR_W(node,EXPR_OP)==EOP_REAL_CONST) {
         switch(EXPR_W(node,EXPR_KIND)) {
         case 9:
             RTL_MEMMOVE(extended,MK_FP(EXPR_POOL_SEG,node+EXPR_LEFT),10);
@@ -72,9 +73,9 @@ static void far pascal EMIT_INITIALIZER_VALUE(unsigned int node,unsigned int dir
         }
     } else {
         value=node;
-        while(EXPR_W(value,EXPR_OP)==0x35) value=EXPR_W(value,EXPR_LEFT);
-        if(EXPR_W(value,EXPR_OP)!=0x32 ||
-           EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_OP)!=1)
+        while(EXPR_W(value,EXPR_OP)==EOP_CAST) value=EXPR_W(value,EXPR_LEFT);
+        if(EXPR_W(value,EXPR_OP)!=EOP_ADDR ||
+           EXPR_W(EXPR_W(value,EXPR_LEFT),EXPR_OP)!=EOP_SYMBOL)
             REPORT_ERROR(MSG_ILLEGAL_INITIALIZATION);
         else {
             value=EXPR_W(value,EXPR_LEFT);

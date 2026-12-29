@@ -2,7 +2,7 @@
    SP is below 8F0Ch at the top of its eight deeply recursive functions.  In the native build
    STACK_CHECK compares the virtual SP of native/stack.c; under replay it does nothing (no
    recorded call reaches the limit).
-   A translation that leaves calls with its own longjmp (not C45_LONGJUMP) saves the model's
+   A translation that leaves calls with its own longjmp (not LONG_JUMP) saves the model's
    depth with STACK_DEPTH() before its setjmp and puts it back with STACK_UNWIND after the
    jump, since the jump skips the calls' ends. */
 #ifndef PORT_STACK_H

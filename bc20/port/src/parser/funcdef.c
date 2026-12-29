@@ -156,7 +156,7 @@ void COMPILE_FUNCTION_DEFINITION(u16 type, u16 owner, u16 name, u16 category, u1
         symbol = 0;
     else {
         if (code == 0x35 && !INLINE_FUNCTION_STACK)
-            REPORT_DIAGNOSTIC(0x102, (i32)C27_STATIC_TEXT_P, 0);
+            REPORT_DIAGNOSTIC(0x102, (i32)STATIC_TEXT_P, 0);
         symbol = TYPE_BUILD(CURRENT_CLASS_TYPE, type, name, category);
     }
     if (!symbol) {

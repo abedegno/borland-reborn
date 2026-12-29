@@ -21,6 +21,7 @@
    TLOOP, TCHECK2, TSKIP2, TCLOSE, TWRAP and TENUM2 and do not all describe the job. */
 #include <dos.h>
 #include "DATA.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -48,7 +49,7 @@ static void near pascal ADD_BITFIELD_MEMBER(void)
     long width,offset;
     int align;
     register unsigned int member;
-    if(CLASS_KEY_TOKEN==0x43) {offset=0L;align=0;}
+    if(CLASS_KEY_TOKEN==TOK_UNION) {offset=0L;align=0;}
     else {offset=TYPE_SIZE_LOW;align=BITFIELD_ALIGN_BITS;}
     if(TYPE_SIZE(TYPE_EXPR)==0L) REPORT_NAME_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,CURRENT_DECLARATOR_NAME);
     ADVANCE_TOKEN();
@@ -63,7 +64,7 @@ static void near pascal ADD_BITFIELD_MEMBER(void)
     if(width>16L) { REPORT_CURRENT_TOKEN(MSG_BIT_FIELD_TOO_LARGE);width=16L; }
     else if(width<0L || (!width && CURRENT_DECLARATOR_NAME)) { REPORT_CURRENT_TOKEN(MSG_BIT_FIELDS_MUST);width=1L; }
     PLACE_BITFIELD_MEMBER((unsigned int)width,&offset,&align,&result,&shift);
-    if(CLASS_KEY_TOKEN==0x43) {
+    if(CLASS_KEY_TOKEN==TOK_UNION) {
         offset+=(align+7)/8;
         if(offset>TYPE_SIZE_LOW) TYPE_SIZE_LOW=offset;
     } else {TYPE_SIZE_LOW=offset;BITFIELD_ALIGN_BITS=align;}
@@ -96,7 +97,7 @@ void far pascal ADD_DATA_MEMBER(void)
     long size,offset;
     int align;
     register unsigned int member;
-    if(CLASS_KEY_TOKEN==0x43) {
+    if(CLASS_KEY_TOKEN==TOK_UNION) {
         offset=0L;
         align=0;
     } else {
@@ -111,13 +112,13 @@ void far pascal ADD_DATA_MEMBER(void)
         return;
     }
     size=TYPE_SIZE(TYPE_EXPR);
-    if(!size && (TYPE_W(TYPE_EXPR,TYPE_KIND)!=0x11 || CPP_MODE!=0)) {
+    if(!size && (TYPE_W(TYPE_EXPR,TYPE_KIND)!=TK_ARRAY || CPP_MODE!=0)) {
         REPORT_NAME_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,CURRENT_DECLARATOR_NAME);
         return;
     }
     if(size>0xFFFFL) size=2L;
     PLACE_STRUCT_MEMBER(size,&offset,&align,&result);
-    if(CLASS_KEY_TOKEN==0x43) {
+    if(CLASS_KEY_TOKEN==TOK_UNION) {
         offset+=(align+7)/8;
         if(offset>TYPE_SIZE_LOW) TYPE_SIZE_LOW=offset;
     } else {
@@ -128,7 +129,7 @@ void far pascal ADD_DATA_MEMBER(void)
     MEMBER_W(member,MEMB_TYPE)=TYPE_EXPR;
     MEMBER_W(member,MEMB_VALUE)=result;
     MEMBER_W(member,MEMB_CLASS)=STRUCT_BODY_TYPE;
-    if(CPP_MODE && CLASS_KEY_TOKEN==0x43 &&
+    if(CPP_MODE && CLASS_KEY_TOKEN==TOK_UNION &&
         ((TYPE_B(TYPE_EXPR,TYPE_ATTRS)&4) ||
         ((EXPR_FLAGS[TYPE_W(TYPE_EXPR,TYPE_KIND)]&0x14) && (TYPE_B(TYPE_EXPR,TYPE_ATTRS)&0x20))))
         REPORT_CURRENT_TOKEN(MSG_UNION_MEMBERS_CANNOT);
@@ -179,10 +180,10 @@ static unsigned int near pascal BCC_TYPE_FINISH(void)
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     } else if (changed) {
         if (POOL(TYPE_EXPR)!=0x12 && !((EXPR_FLAGS[POOL(TYPE_EXPR)]&0x14) && POOL(POOL(TYPE_EXPR+7))==0x12) &&
-                STORAGE_CLASS_TOKEN==0x82)
+                STORAGE_CLASS_TOKEN==TOK_NONE)
             REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
     }
-    if (STORAGE_CLASS_TOKEN!=0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT,TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
+    if (STORAGE_CLASS_TOKEN!=TOK_NONE) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT,TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
     if (MEMBER_DECL_ATTRIBUTES.convention || MEMBER_DECL_ATTRIBUTES.flags || MEMBER_DECL_ATTRIBUTES.distance) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
     if (SPECIAL_MEMBER_KIND) REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     if (CURRENT_TOKEN==TOK_COLON) return 2;
@@ -267,7 +268,7 @@ int far pascal TYPE_CHECK2(void)
         PARSE_DECL_SPECIFIERS(2,&STORAGE_CLASS_TOKEN,&MEMBER_DECL_FRIEND,
             &PARSE_FLAG2,&TYPE_EXPR,
             &MEMBER_DECL_ATTRIBUTES,&MEMBER_DECL_TYPE_NAMED);
-        if(STORAGE_CLASS_TOKEN!=0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT,TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
+        if(STORAGE_CLASS_TOKEN!=TOK_NONE) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT,TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
     }
     if((TYPE_FLAGS[CURRENT_TOKEN]&0x10)!=0 || CURRENT_TOKEN==TOK_COLON) return 1;
     if(AT_W(TYPE_POOL,TYPE_EXPR)!=0x15) {

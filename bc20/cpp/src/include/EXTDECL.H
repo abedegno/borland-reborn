@@ -7,8 +7,8 @@ extern unsigned int far pascal FIND_NAME_IN_LIST(unsigned int,unsigned int);
 extern unsigned int far pascal BCC_TYPE_CREATE(unsigned int,unsigned int);
 extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 /* Previously unowned real interfaces; names are neutral source-local proposals. */
-extern unsigned int far pascal C0FIND(unsigned int,unsigned int);
-extern void far pascal C0MARK(unsigned char);
+extern unsigned int far pascal FIND_SYMBOL_IN_NAMESPACE(unsigned int,unsigned int);
+extern void far pascal KEEP_POOL_RECORDS(unsigned char);
 /* (BCC: a program word in DGROUP; no pointer/ownership semantics promised.) */
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
@@ -34,8 +34,8 @@ extern long far pascal TYPE_SIZE(unsigned int);
 extern unsigned int far pascal DEFINE_HUGE_DATA_SEGMENTS(unsigned int);
 extern void far pascal EMIT_HUGE_DATA(unsigned int);
 extern unsigned int far pascal DEFINE_FAR_SEGMENT(void);
-/* BCC's C0SELECT: a near pascal function with 14 bytes of arguments (ret 14). */
-extern void near pascal C0SELECT(unsigned int,unsigned int,unsigned int,unsigned int far *,unsigned char far *);
+/* BCC's DECLARE_IN_SCOPE: a near pascal function with 14 bytes of arguments (ret 14). */
+extern void near pascal DECLARE_IN_SCOPE(unsigned int,unsigned int,unsigned int,unsigned int far *,unsigned char far *);
 extern void far pascal REGISTER_SYMBOL_VARIABLE(unsigned int);
 extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
@@ -73,7 +73,7 @@ extern void far pascal BCC_TYPE_RELATION(unsigned int,unsigned int);
 extern unsigned int far pascal DEFINE_STATIC_DATA_MEMBER(unsigned int,unsigned int,unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
 extern unsigned int far pascal REGISTER_TEMP_DESTRUCTOR(unsigned int,unsigned int,unsigned int);
-extern void far pascal C11_EXPECT(unsigned int);
+extern void far pascal ACCEPT_LIST_SEPARATOR(unsigned int);
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
 extern void far pascal INIT_PARSER(void);

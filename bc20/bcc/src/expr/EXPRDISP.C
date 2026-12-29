@@ -22,6 +22,8 @@
    MSG_OUT_MEMORY instead of running out of stack. */
 #include <dos.h>
 #include "BUILD.H"
+#include "SYMCLASS.H"
+#include "EXPROP.H"
 #include "EXPRDISP.H"
 #include "MSG.H"
 #include "POOL.H"
@@ -52,7 +54,7 @@ unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigne
    as rvalues. */
 static int near pascal IS_FLAGGED_PARAMETER(unsigned int expression)
 {
-    return EXPR_W(expression,EXPR_OP)==1 && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==6 &&
+    return EXPR_W(expression,EXPR_OP)==EOP_SYMBOL && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_PARAM &&
        (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20) ? 1 : 0;
 }
 
@@ -165,9 +167,9 @@ static unsigned int near pascal LOWER_CHILD_VALUE(unsigned int expression,unsign
 #ifdef IDE   /* in the debugger's expressions 'class::name' is first looked up among the program's statics */
     if(!COMPILING) {
         result=0;
-        if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==0x38)
+        if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_MEMBER_NAME)
             result=FIND_DEBUG_STATIC(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_W(expression,EXPR_TYPE));
-        else if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==1)
+        else if(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL)
             result=FIND_DEBUG_STATIC(SYM_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),2),EXPR_W(expression,EXPR_TYPE));
         if(result) return result;
     }
@@ -213,13 +215,13 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         expression=BUILD_DEREF(expression,context,
             (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && (TYPE_B(type,TYPE_ATTRS)&0x20));
         break;
-    case EOP_ADDR:case 0x42:
+    case EOP_ADDR:case EOP_REF_DEREF:
         expression=BUILD_ADDRESS_OF(expression,context,type);
         break;
     case EOP_INC:case EOP_DEC:
         expression=BUILD_INCDEC(expression,context);
         break;
-    case EOP_NEG:case 0x49:
+    case EOP_NEG:case EOP_POS:
         expression=BUILD_UNARY_ARITH(expression,context,type);
         break;
     case EOP_COMPL:
@@ -267,7 +269,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
     case EOP_ASSIGN:
         expression=CHECK_ASSIGNMENT(expression);
         break;
-    case 0x47:
+    case EOP_INIT:
         expression=CHECK_INITIALIZATION(expression);
         break;
     case EOP_ADD_ASSIGN:case EOP_SUB_ASSIGN:case EOP_MUL_ASSIGN:case EOP_DIV_ASSIGN:
@@ -285,17 +287,17 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
     case EOP_DELETE:
         expression=ANALYZE_DELETE_EXPRESSION(expression);
         break;
-    case 0x46:
+    case EOP_RETURN_VALUE:
         expression=CHECK_RETURN_VALUE(expression);
         break;
-    case 0x36:
+    case EOP_CALL:
         NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
         expression=ANALYZE_CALL(expression,context);
         break;
-    case 0x35:
+    case EOP_CAST:
         expression=LOWER_CHILD_VALUE(expression,context);
         break;
-    case 0x37:
+    case EOP_TEMP_OBJECT:
         NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
         expression=ANALYZE_TEMP_OBJECT_NODE(expression,context);
         break;
@@ -306,7 +308,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
        reference, and replace the whole node by a size_t constant (0 size is an error) */
     case EOP_SIZEOF:
         EXPR_W(expression,EXPR_LEFT)=child=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),0,0);
-        if(EXPR_W(child,EXPR_OP)==EOP_DOT && EXPR_W(EXPR_W(child,EXPR_RIGHT),EXPR_OP)==0x39 &&
+        if(EXPR_W(child,EXPR_OP)==EOP_DOT && EXPR_W(EXPR_W(child,EXPR_RIGHT),EXPR_OP)==EOP_MEMBER &&
            (EXPR_B(EXPR_W(child,EXPR_RIGHT),EXPR_NODE_FLAGS)&4)) {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZEOF_MAY_NOT_APPLIED,expression);
             break;
@@ -331,25 +333,25 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
             if(!TYPE_SIZE(child_type)) expression=REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,expression);
         }
         break;
-    case 0x4A:
+    case EOP_FIELD_REF:
         EXPR_W(expression,EXPR_TYPE)=MEMBER_W(EXPR_W(expression,EXPR_LEFT),MEMB_TYPE);
         break;
-    case 1:
+    case EOP_SYMBOL:
         expression=RESOLVE_SYMBOL_REFERENCE(expression,type);
         break;
     case EOP_CONST:
         expression=RETYPE_IF_VALUE_KEPT(expression,type);
         break;
-    case 3:case 4:case 5:case 6:case 7:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
-    case 0x29:case 0x2B:case 0x2C:case 0x2D:case 0x33:case 0x34:
 #ifdef IDE   /* the IDE refuses a name that was not found; BCC leaves it */
-    case 0x38:
+    case EOP_MEMBER_NAME:
         expression=REPORT_EXPR_ERROR_PLAIN(72,expression);
         break;
 #else
-    case 0x38:
+    case EOP_MEMBER_NAME:
 #endif
-    case 0x39:case 0x48:
+    case EOP_REAL_CONST:case 4:case EOP_LOCAL:case 6:case 7:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
+    case 0x29:case EOP_LIST:case EOP_PTR_DIFF:case EOP_FAR_ADDR:case EOP_BITFIELD:case 0x34:
+    case EOP_MEMBER:case EOP_MEMBER_PTR:
     default:
         break;
     }

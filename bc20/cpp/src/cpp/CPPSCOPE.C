@@ -4,15 +4,15 @@
    BCC.EXE reconstruction (bc20/bcc/src/cpp/CPPSCOPE.C). CPP.EXE has only six
    of its functions (ALLOC_TYPE_RECORD, ALLOC_ENUM_LINK, ALLOC_STRUCT_LINK, CREATE_TYPE,
    GET_TYPE_DEBUG_ID, SET_TYPE_DEBUG_ID), in the same order; left out here:
-   C9_ALLOC_MEMBER, COPY_TYPE_RECORD, FIND_EQUIVALENT_TYPE, INTERN_QUALIFIED_TYPE,
+   ALLOC_MEMBER_RECORD, COPY_TYPE_RECORD, FIND_EQUIVALENT_TYPE, INTERN_QUALIFIED_TYPE,
    TOKEN_FROM_NAME, ALLOC_SYMBOL_ENTRY, BCC_TYPE_CREATE, DECLARE_TAG,
-   DECLARE_MEMBER_ALIAS, C0FIND, FIND_NAME_IN_LIST, FIND_SYMBOL_IN_SCOPES, LOOKUP_NAME,
-   C9_CLEAR_MEMBER_TABLES, CACHE_MEMBER_LOOKUP, FIND_MEMBER_BY_NAME, BCC_TYPE_PRIMARY,
+   DECLARE_MEMBER_ALIAS, FIND_SYMBOL_IN_NAMESPACE, FIND_NAME_IN_LIST, FIND_SYMBOL_IN_SCOPES, LOOKUP_NAME,
+   CLEAR_MEMBER_CACHE, CACHE_MEMBER_LOOKUP, FIND_MEMBER_BY_NAME, BCC_TYPE_PRIMARY,
    DECLARE_MEMBER, DECLARE_GLOBAL_SYMBOL, ALLOC_SCOPE, PUSH_SCOPE, POP_SCOPE,
    ALLOC_LABEL_RECORD, ALLOC_JUMP_RECORD, PREPARE_SYMBOL, GET_PREPARED_FLAGS,
    SET_PREPARED_FLAGS, GET_PREPARED_SYMBOL, CLEAR_PREPARED_FLAGS,
-   SET_PREPARED_SYMBOL_FLAGS, C56_NAME_FLAGS, LIST_CONS, LIST_CELL_FREE, LIST_CONS_ALT,
-   C0MARK, ALLOC_FORMAL_RECORD (their declarations, and the comments of a few, are left
+   SET_PREPARED_SYMBOL_FLAGS, GET_PREPARED_SYMBOL_FLAGS, LIST_CONS, LIST_CELL_FREE, LIST_CONS_ALT,
+   KEEP_POOL_RECORDS, ALLOC_FORMAL_RECORD (their declarations, and the comments of a few, are left
    under section marks). CPP.EXE's edit is marked "CPP.EXE edit". */
 /* Role: type record allocation. Entry points: CREATE_TYPE, GET_TYPE_DEBUG_ID,
    SET_TYPE_DEBUG_ID. */
@@ -24,7 +24,7 @@
      struct, union and enum types also get a tag body in TAG_BODY_POOL_SEG
      (ALLOC_STRUCT_LINK, ALLOC_ENUM_LINK).
    - GET_TYPE_DEBUG_ID and SET_TYPE_DEBUG_ID read and write a type's debugger type
-     index (C9SCALAR in INITTYPE.C sets it from C9_TYPE_SIZES). */
+     index (MAKE_SCALAR_TYPE in INITTYPE.C sets it from KIND_DEBUG_TYPES). */
 /* BCC's file was compiled through TASM (-B) for its inline-assembly functions
    (FIND_EQUIVALENT_TYPE, FIND_MEMBER_BY_NAME). */
 /* CPP.EXE keeps -B although none of the inline-assembly functions is left: its
@@ -35,7 +35,7 @@
 #include "MSG.H"
 #include "POOL.H"
 
-/* ---- (BCC's C9_ALLOC_MEMBER: not in CPP.EXE) ---- */
+/* ---- (BCC's ALLOC_MEMBER_RECORD: not in CPP.EXE) ---- */
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 
 
@@ -57,8 +57,8 @@ extern int  FUNCTION_BODY_DEPTH;
 
 /* ---- (BCC's TOKEN_FROM_NAME: not in CPP.EXE) ---- */
 struct C9TokenName { unsigned int name,token; };
-extern struct C9TokenName  C9_TOKEN_NAMES[];
-extern struct C9TokenName far *C9_TOKEN_END;
+extern struct C9TokenName  RESERVED_NAME_TOKENS[];
+extern struct C9TokenName far *RESERVED_NAME_TOKENS_END;
 
 
 /* ---- ALLOC_TYPE_RECORD (CPP 0FE3:0001) ---- */
@@ -196,7 +196,7 @@ extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 /* ---- (BCC's DECLARE_MEMBER_ALIAS: not in CPP.EXE) ---- */
 
 
-/* ---- (BCC's C0FIND: not in CPP.EXE) ---- */
+/* ---- (BCC's FIND_SYMBOL_IN_NAMESPACE: not in CPP.EXE) ---- */
 
 
 
@@ -209,7 +209,7 @@ extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 /* ---- (BCC's LOOKUP_NAME: not in CPP.EXE) ---- */
 
 
-/* ---- (BCC's C9_CLEAR_MEMBER_TABLES: not in CPP.EXE) ---- */
+/* ---- (BCC's CLEAR_MEMBER_CACHE: not in CPP.EXE) ---- */
 
 
 /* ---- (BCC's CACHE_MEMBER_LOOKUP: not in CPP.EXE) ---- */
@@ -275,7 +275,7 @@ struct X02CTypeRecord { unsigned int head,value,extra,type,flags; };
 /* ---- (BCC's SET_PREPARED_SYMBOL_FLAGS: not in CPP.EXE) ---- */
 
 
-/* ---- (BCC's C56_NAME_FLAGS: not in CPP.EXE) ---- */
+/* ---- (BCC's GET_PREPARED_SYMBOL_FLAGS: not in CPP.EXE) ---- */
 
 
 /* ---- (BCC's LIST_CONS: not in CPP.EXE) ---- */
@@ -289,7 +289,7 @@ extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
 /* ---- (BCC's LIST_CONS_ALT: not in CPP.EXE) ---- */
 
 
-/* ---- (BCC's C0MARK: not in CPP.EXE) ---- */
+/* ---- (BCC's KEEP_POOL_RECORDS: not in CPP.EXE) ---- */
 
 
 /* ---- (BCC's ALLOC_FORMAL_RECORD: not in CPP.EXE) ---- */

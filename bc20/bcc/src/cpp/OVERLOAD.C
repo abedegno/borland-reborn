@@ -35,6 +35,8 @@
 /* opts: -mm -G- -O -Z -p -Y -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "OVERLOAD.H"
+#include "SYMCLASS.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -49,7 +51,7 @@ static unsigned char far pascal IS_STANDARD_CONVERSION(register unsigned int lef
 {
     if((F(left)&3)&&(F(right)&3)) return 1;
     if((F(left)&0x14)&&(TYPE_B(left,TYPE_ATTRS)&0x20)) {
-        if(C7_TYPE_COMPAT(TYPE_W(left,TYPE_TARGET),right,0)) return 1;
+        if(IS_ASSIGNABLE_TYPE(TYPE_W(left,TYPE_TARGET),right,0)) return 1;
         if(F(right)&0x40) return IS_BASE_CLASS(TYPE_W(left,TYPE_TARGET),right,!strict);
         return 0;
     }
@@ -107,7 +109,7 @@ static unsigned int near pascal MATCH_RANK(register unsigned int left,register u
 static unsigned char near pascal NEEDS_REFERENCE_TEMP(unsigned int expression,unsigned int desired)
 {
     register unsigned int left,right;
-    if(!((F(desired)&0x14)&&(TYPE_B(desired,TYPE_ATTRS)&0x20))||C7_TYPE_COMPAT(desired,EXPR_W(expression,EXPR_TYPE),0)) return 0;
+    if(!((F(desired)&0x14)&&(TYPE_B(desired,TYPE_ATTRS)&0x20))||IS_ASSIGNABLE_TYPE(desired,EXPR_W(expression,EXPR_TYPE),0)) return 0;
     if(IS_LVALUE(expression)||IS_OBJECT_RVALUE(expression)) {
         left=TYPE_W(desired,TYPE_TARGET); right=EXPR_W(expression,EXPR_TYPE);
         if((TYPE_B(left,TYPE_ATTRS)&1)<(TYPE_B(right,TYPE_ATTRS)&1)||(TYPE_B(left,TYPE_ATTRS)&2)<(TYPE_B(right,TYPE_ATTRS)&2)) return 1;
@@ -135,7 +137,7 @@ static unsigned int near pascal RANK_CONVERSION(register unsigned int desired,re
     if(rank) return rank;
     if((F(desired)&0x14)&&TYPE_W(TYPE_W(desired,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) {
         adjusted=EXPR_W(expression,EXPR_OP)==EOP_ADDR?EXPR_W(expression,EXPR_LEFT):expression;
-        if(EXPR_W(adjusted,EXPR_OP)==1&&TYPE_W(EXPR_W(adjusted,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION&&FIND_MATCHING_OVERLOAD(EXPR_W(adjusted,EXPR_LEFT),desired)) return 6;
+        if(EXPR_W(adjusted,EXPR_OP)==EOP_SYMBOL&&TYPE_W(EXPR_W(adjusted,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION&&FIND_MATCHING_OVERLOAD(EXPR_W(adjusted,EXPR_LEFT),desired)) return 6;
     }
     if(IS_PROMOTION(desired,type)) return 5;
     if(IS_STANDARD_CONVERSION(desired,type,EXPR_W(expression,EXPR_OP)==EOP_CONST&&AT_L(EXPR_POOL_SEG,expression+10)==0L,strict))
@@ -360,7 +362,7 @@ static unsigned int near pascal FIND_CONVERSION_FUNCTION(unsigned int desired,un
                          TYPE_B(((F(returned)&0x14)&&(TYPE_B(returned,TYPE_ATTRS)&0x20))?TYPE_W(returned,TYPE_TARGET):returned,TYPE_PTR_MODE)==0xB;
             else
                 eligible=(EXPR_FLAGS+1)[((F(returned)&0x14)&&(TYPE_B(returned,TYPE_ATTRS)&0x20))?TYPE_W(TYPE_W(returned,TYPE_TARGET),TYPE_KIND):TYPE_W(returned,TYPE_KIND)-1]&(unsigned char)mask;
-            eligible=eligible&&(!desired||C7_TYPE_COMPAT(desired,returned,0));
+            eligible=eligible&&(!desired||IS_ASSIGNABLE_TYPE(desired,returned,0));
         } else {
             rank=MATCH_RANK(desired,returned,0);
             if(!rank) eligible=IS_STANDARD_CONVERSION(desired,returned,0,1);
@@ -419,7 +421,7 @@ unsigned int far pascal FIND_USER_CONVERSION(register unsigned int desired,unsig
             expression=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),expression);
         expression=MAKE_LIST_NODE(MAKE_INT_CONSTANT(desired,1L),expression);
         EXPR_B(expression,EXPR_NODE_FLAGS)|=0x40;
-        expression=MAKE_BINARY_NODE(1,0,expression);
+        expression=MAKE_BINARY_NODE(TOK_LPAREN,0,expression);
         EXPR_W(expression,EXPR_SRC_LINE)=line; EXPR_W(expression,EXPR_SRC_WORD3)=column;
         member=FIND_MEMBER_BY_NAME(CTOR_NAME,desired);
         candidates=member==0?0:AT_W(MEMBER_SEGMENT,member+6);
@@ -448,8 +450,8 @@ unsigned int far pascal APPLY_CONVERSION_FUNCTION(register unsigned int expressi
         symbol=FIND_CONVERSION_FUNCTION(desired,EXPR_W(expression,EXPR_TYPE),0,mask,EXPR_W(expression,EXPR_SRC_LINE),EXPR_W(expression,EXPR_SRC_WORD3),&reported);
         if(symbol) {
             callee=MAKE_SYMBOL_NODE(symbol);
-            if(SYM_W(symbol,SYM_FUNC_KIND)!=2) EXPR_W(callee,EXPR_SCOPE_CLASS)=SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE);
-            expression=MAKE_CALL_NODE(MAKE_BINARY_NODE(0x2F,expression,callee),0,0,0,0,0);
+            if(SYM_W(symbol,SYM_FUNC_KIND)!=FK_CONVERSION) EXPR_W(callee,EXPR_SCOPE_CLASS)=SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE);
+            expression=MAKE_CALL_NODE(MAKE_BINARY_NODE(TOK_DOT,expression,callee),0,0,0,0,0);
             expression=ANALYZE_EXPRESSION(expression,0,0);
         }
     }

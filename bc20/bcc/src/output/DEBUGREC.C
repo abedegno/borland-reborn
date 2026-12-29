@@ -35,6 +35,8 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "KIND.H"
 #include "POOL.H"
 
 
@@ -494,7 +496,7 @@ static void near pascal EMIT_DEBUG_CLASS(register unsigned int type,unsigned int
     OBJ_PUT_INDEX(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_DEBUG_CLASS_INDEX)&0x7FFF);
     OBJ_PUT_WORD(BCC_TYPE_PARAM0(type));
     flags=(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x20)?0:1;
-    if(OPTION_MEMORY_MODEL==5 || OPTION_FLAG!=0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x100)!=0) flags|=2;
+    if(OPTION_MEMORY_MODEL==MM_HUGE || OPTION_FLAG!=0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x100)!=0) flags|=2;
     OBJ_PUT_BYTE((unsigned char)flags);
     OBJ_PUT_INDEX(count);
     for(param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
@@ -693,10 +695,10 @@ static void near pascal BCC_TYPE_EMIT_SPECIAL(register unsigned int node)
     handle=PREPARE_SYMBOL(node);
     TYPE_MEMCHECK(0xE600);
     flags=0;
-    if (TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)==0x12) {
+    if (TYPE_W(SYM_W(node,SYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
         if (COMPILER_MODE) goto done;
         if (CSYM_W(handle,CSYM_PREP_FLAGS)&0x20)
-            flags|=TYPE_B(SYM_W(node,SYM_TYPE),TYPE_CALL_CONV)==4 ? 0x98 : 0x18;
+            flags|=TYPE_B(SYM_W(node,SYM_TYPE),TYPE_CALL_CONV)==CC_INTERRUPT ? 0x98 : 0x18;
     }
     OBJ_PUT_SYMBOL_NAME(node,1);
     OBJ_PUT_INDEX(GET_TYPE_DEBUG_ID(SYM_W(node,SYM_TYPE)));
@@ -851,7 +853,7 @@ static int near pascal EMIT_DEBUG_PARAM_LIST(register unsigned int node,register
             (char far *)MK_FP(*(unsigned int near *)NAME_W(FORMAL_W(node,FORMAL_NAME),NAME_TEXT_BANK),
                              NAME_W(FORMAL_W(node,FORMAL_NAME),NAME_TEXT_OFFSET))) :
         (char far *)BCC_DEBUG_EMPTY);
-    if (TYPE_W(FORMAL_W(node,FORMAL_TYPE),TYPE_KIND)==9 &&
+    if (TYPE_W(FORMAL_W(node,FORMAL_TYPE),TYPE_KIND)==TK_FLOAT &&
         (TYPE_B(FORMAL_W(node,FORMAL_TYPE),TYPE_FUNC_FLAGS)&8))
         OBJ_PUT_BYTE(15);
     else OBJ_PUT_INDEX(GET_TYPE_DEBUG_ID(FORMAL_W(node,FORMAL_TYPE)));

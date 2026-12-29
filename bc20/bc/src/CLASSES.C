@@ -452,7 +452,7 @@ int itemMethod(unsigned far *block, unsigned line, char * far *name, char * far 
 	itemBlock = block;
 	item = 0;
 	USE_STATE = 1;
-	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
+	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
 	itemUsed = ITEM(used);
 	itemSize = HEAPBLOCKSIZE(block);
 	*how = PART_CHANGES;

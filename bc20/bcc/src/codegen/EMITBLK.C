@@ -24,6 +24,7 @@
    0x57 FWAIT. */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "POOL.H"
 struct Operand { unsigned int kind; signed char index,scale,reg; unsigned int offset,symbol; };
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
@@ -262,7 +263,7 @@ static void near pascal EMIT_BLOCK_INSTRUCTIONS(unsigned int node)
         case 13:
             if ((COP_B(cursor,COP_FLAGS)&8)==0) break;
             symbol=OPND_W(cursor,OPND_VARIABLE);
-            if (VAR_B(symbol,VAR_SYMBOL_KIND)!=5 && VAR_B(symbol,VAR_SYMBOL_KIND)!=6) goto default_case;
+            if (VAR_B(symbol,VAR_SYMBOL_KIND)!=SC_AUTO && VAR_B(symbol,VAR_SYMBOL_KIND)!=SC_PARAM) goto default_case;
             saved2=COP_B(cursor,COP_REGISTER);
             COP_B(cursor,COP_REGISTER)=0xFF;
             COP_B(cursor,COP_OPCODE)=16;

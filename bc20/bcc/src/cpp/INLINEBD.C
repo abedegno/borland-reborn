@@ -110,7 +110,7 @@ void far pascal RECORD_INLINE_BODY(register unsigned int symbol)
 /* COMPILE_INLINE_BODY: compiles the recorded body of the inline function symbol.
    Saves the current and lookahead tokens, file name, function name, parser flags and
    (when inside a function body) the current function record BCC_TREE_SPECIAL; pushes
-   symbol on INLINE_FUNCTION_STACK and the inline token stream on C26_SCOPE_STACK (the
+   symbol on INLINE_FUNCTION_STACK and the inline token stream on INLINE_STREAM_STACK (the
    input stack); seeks to SYM_INLINE_POS and calls COMPILE_FUNCTION_DEFINITION with
    storage token 0x35 (static) and the owning class for a member function. Code
    generation is on only if enabled (NO_ERRORS_YET=enabled, and stays off afterwards
@@ -142,7 +142,7 @@ void far pascal COMPILE_INLINE_BODY(register unsigned int symbol,unsigned char e
         saved_context=BCC_TREE_SPECIAL;
     SB(symbol,6)&=0xFC;
     INLINE_FUNCTION_STACK=LIST_CONS(0,symbol);
-    C26_SCOPE_STACK[SCOPE_STACK_DEPTH]=INLINE_TOKEN_STREAM;
+    INLINE_STREAM_STACK[SCOPE_STACK_DEPTH]=INLINE_TOKEN_STREAM;
     ++SCOPE_STACK_DEPTH;
     STREAM_COPY_STATE(INLINE_TOKEN_STREAM,TOKEN_STREAM_HANDLE);
     STREAM_SEEK(INLINE_TOKEN_STREAM,S(symbol,13));

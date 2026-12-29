@@ -178,7 +178,7 @@
 #define FORMAL_IMPLICIT              0x07   /* 1 for a compiler-added parameter (this, hidden) */
 #define FORMAL_DEFAULT_ARG           0x08   /* default argument (packed expression tree) */
 /* MINIT_x records: (INIT_RECORD_POOL_SEG): constructor mem-initializer entry, 6 bytes
-   (CPPCTOR.C ALLOC_INIT_ENTRY, FIND_INIT_BY_MEMBER/BASE, CTORBODY.C C11MEMBER). Prefix
+   (CPPCTOR.C ALLOC_INIT_ENTRY, FIND_INIT_BY_MEMBER/BASE, CTORBODY.C PARSE_MEMBER_INITIALIZER). Prefix
    MINIT_. */
 #define MINIT_NEXT                   0x00   /* next initializer entry */
 #define MINIT_TARGET                 0x02   /* member or base class being initialized */

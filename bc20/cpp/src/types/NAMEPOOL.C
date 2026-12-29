@@ -12,7 +12,7 @@
    (driver/INITPOOL.C), which enters the keywords with their token code as value, and
    the macro code (preproc/MACROS.C) for macro names.
    Data: NAME_HASH_TABLE (1024 chain heads), the two parallel 6-byte record pools
-   NAME_POOL_SEG and HASH_CHAIN_LINK_SEG described below, and the text banks C31_BANKS
+   NAME_POOL_SEG and HASH_CHAIN_LINK_SEG described below, and the text banks TEXT_BANKS
    with CURRENT_BANK_INDEX, which this file advances when a bank is nearly full (64K
    segments, so text never crosses a segment). Names are never removed.
    The note below and the per-function notes describe the inline asm, which is kept
@@ -29,7 +29,7 @@
    lexer). */
 
 struct C31Bank { unsigned int segment,capacity,used,extra; };
-extern struct C31Bank near C31_BANKS[];
+extern struct C31Bank near TEXT_BANKS[];
 extern unsigned int NAME_POOL_SEG,HASH_CHAIN_LINK_SEG;
 extern unsigned int NAME_HASH_TABLE[];
 extern void far pascal POOL_INIT(unsigned int far *pool,int units);
@@ -56,7 +56,7 @@ static unsigned long near pascal COPY_NAME_TO_BANK(char far *text,unsigned int l
 {
     struct C31Bank near *bank;
 
-    bank=&C31_BANKS[CURRENT_BANK_INDEX];
+    bank=&TEXT_BANKS[CURRENT_BANK_INDEX];
     if(bank->used+length>=0xFF00) {
         CURRENT_BANK_INDEX++;
         bank++;

@@ -88,9 +88,10 @@ unsigned int far pascal DEFINE_SEGMENT(unsigned int flag,unsigned int name,unsig
 }
 
 #ifdef IDE
+unsigned int far pascal FIND_SEGMENT(unsigned int);
+
 /* Keeps the number of the source's last line in the record of segment 1, the code segment;
    OBJ_WRITE_MODULE puts it in the object file. */
-unsigned int far pascal FIND_SEGMENT(unsigned int);
 void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line)
 {
     SEGDEF_W(FIND_SEGMENT(1),SEGDEF_LAST_LINE)=line;

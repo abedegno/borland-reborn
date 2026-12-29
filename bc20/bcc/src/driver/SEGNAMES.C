@@ -23,6 +23,7 @@
    register number, type kind and a debugger register code). The *_HOOK pointers called
    here are back-end entry points reached through the hook table. */
 #include "SEGNAMES.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "IDE.H"
 #include "FIELDS.H"
@@ -83,20 +84,20 @@ int far pascal FIND_PSEUDO_REGISTER(unsigned int name,int far *type)
 /* SET_MODEL_POINTER_SIZES: the default pointer sizes of the memory model, which BCC.EXE sets in INIT_SEGMENT_NAMES. */
 void far SET_MODEL_POINTER_SIZES(void)
 {
-    MODEL_FAR_DATA=C52_MODEL_INFO[OPTION_MEMORY_MODEL].far_data;
-    MODEL_FAR_CODE=C52_MODEL_INFO[OPTION_MEMORY_MODEL].far_code;
+    MODEL_FAR_DATA=MODEL_INFO[OPTION_MEMORY_MODEL].far_data;
+    MODEL_FAR_CODE=MODEL_INFO[OPTION_MEMORY_MODEL].far_code;
 }
 #endif
 
-/* filename: the module's source name; its base name becomes C52_MODULE_NAME. Also resets
+/* filename: the module's source name; its base name becomes MODULE_BASE_NAME. Also resets
    the far-segment counter and the startup/exit segment names. See the overview. */
 void far pascal INIT_SEGMENT_NAMES(char far *filename)
 {
     char far *calling_macro;
     unsigned int saved_line;
-    FNSPLIT(filename,0,0,C52_MODULE_NAME,0);
-    C52_FAR_SERIAL=5;
-    SYMBOL_A1=SYMBOL_B1=0;
+    FNSPLIT(filename,0,0,MODULE_BASE_NAME,0);
+    FAR_SEGMENT_SERIAL=5;
+    INIT_SEGMENT_NAME=EXIT_SEGMENT_NAME=0;
     CODE_SEGMENT_NAME=BCC_INTERN_STRING(STR__TEXT);
     CODE_CLASS_NAME=BCC_INTERN_STRING(STR_CODE);
     CODE_GROUP_NAME=0;
@@ -109,9 +110,9 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     BSS_SEGMENT_SEPARATE=1;
     /* OPTION_MEMORY_MODEL: 0 tiny, 1 small, 2 medium, 3 compact, 4 large, 5 huge. */
     switch(OPTION_MEMORY_MODEL) {
-    case 5:
-        DATA_SEGMENT_NAME=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(C52_MODULE_NAME)+6);
-        STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,DATA_SEGMENT_NAME),C52_MODULE_NAME);
+    case MM_HUGE:
+        DATA_SEGMENT_NAME=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(MODULE_BASE_NAME)+6);
+        STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,DATA_SEGMENT_NAME),MODULE_BASE_NAME);
         STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,DATA_SEGMENT_NAME),STR__);
         BSS_SEGMENT_SEPARATE=0;
         BSS_GROUP_NAME=0;
@@ -119,12 +120,12 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
         DATA_GROUP_NAME=0;
         DATA_CLASS_NAME=BCC_INTERN_STRING(STR_FAR_DATA);
         /* The original model5 path continues through the model2/4 code-name case. */
-    case 2: case 4:
-        CODE_SEGMENT_NAME=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(C52_MODULE_NAME)+6);
-        STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,CODE_SEGMENT_NAME),C52_MODULE_NAME);
+    case MM_MEDIUM: case MM_LARGE:
+        CODE_SEGMENT_NAME=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(MODULE_BASE_NAME)+6);
+        STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,CODE_SEGMENT_NAME),MODULE_BASE_NAME);
         STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,CODE_SEGMENT_NAME),STR_TEXT_2);
         break;
-    case 0: case 1: case 3:
+    case MM_TINY: case MM_SMALL: case MM_COMPACT:
         if(OPTION_OVERLAY_CODE!=0) {
             saved_line=LOGICAL_LINE;
             LOGICAL_LINE=0;
@@ -132,26 +133,26 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
             LOGICAL_LINE=saved_line;
         }
     }
-    if(OPTION_WINDOWS_MODE!=0 && (OPTION_MEMORY_MODEL==0 || OPTION_MEMORY_MODEL==5)) REPORT_ERROR(MSG_CANNOT_USE_TINY_HUGE);
+    if(OPTION_WINDOWS_MODE!=0 && (OPTION_MEMORY_MODEL==MM_TINY || OPTION_MEMORY_MODEL==MM_HUGE)) REPORT_ERROR(MSG_CANNOT_USE_TINY_HUGE);
     /* Model macro, and the model's default pointer sizes: MODEL_FAR_DATA set means data
        pointers are far by default, MODEL_FAR_CODE that functions are far. */
-    MACRO_DEFINE(C52_MODEL_INFO[OPTION_MEMORY_MODEL].name,STR_1,-1,0);
+    MACRO_DEFINE(MODEL_INFO[OPTION_MEMORY_MODEL].name,STR_1,-1,0);
 #ifdef IDE  /* the IDE has a function for the pointer sizes, and no OS/2 options */
     SET_MODEL_POINTER_SIZES();
     MACRO_DEFINE(STR___MSDOS__,STR_1,-1,0);
 #else
-    MODEL_FAR_DATA=C52_MODEL_INFO[OPTION_MEMORY_MODEL].far_data;
-    MODEL_FAR_CODE=C52_MODEL_INFO[OPTION_MEMORY_MODEL].far_code;
-    if(C52_OS2_OPTION!=0) {
-        if(C52_MULTITHREAD_OPTION!=0) MACRO_DEFINE(STR___MULTI_THREAD__,STR_XFB,-1,0);
+    MODEL_FAR_DATA=MODEL_INFO[OPTION_MEMORY_MODEL].far_data;
+    MODEL_FAR_CODE=MODEL_INFO[OPTION_MEMORY_MODEL].far_code;
+    if(OS2_OPTION!=0) {
+        if(MULTITHREAD_OPTION!=0) MACRO_DEFINE(STR___MULTI_THREAD__,STR_XFB,-1,0);
         else MACRO_DEFINE(STR___SINGLE_THREAD__,STR_XFB,-1,0);
-        if(C52_DLL_OPTION!=0) MACRO_DEFINE(STR___DLL__,STR_XFB,-1,0);
+        if(DLL_OPTION!=0) MACRO_DEFINE(STR___DLL__,STR_XFB,-1,0);
         MACRO_DEFINE(STR___OS2__,STR_1,-1,0);
     } else MACRO_DEFINE(STR___MSDOS__,STR_1,-1,0);
 #endif
     if(OPTION_WINDOWS_MODE!=0) {
         MACRO_DEFINE(STR__WINDOWS,STR_XFB,-1,0);
-        if(OPTION_WINDOWS_MODE==2 || OPTION_WINDOWS_MODE==5) MACRO_DEFINE(STR___DLL__,STR_1,-1,0);
+        if(OPTION_WINDOWS_MODE==WIN_DLL || OPTION_WINDOWS_MODE==WIN_DLL_EXPLICIT) MACRO_DEFINE(STR___DLL__,STR_1,-1,0);
     }
     MACRO_DEFINE(STR___TURBOC__,STR_0X0297,-1,0);
     MACRO_DEFINE(STR___BORLANDC__,STR_0X0200,-1,0);
@@ -166,24 +167,24 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
     MACRO_DEFINE(calling_macro,STR_1,-1,0);
     /* Segment-name options (-z...): the text "*" means not given; an empty group
        name means no group. */
-    if(*C52_CODE_NAME_OPTION!='*') CODE_SEGMENT_NAME=BCC_INTERN_STRING(C52_CODE_NAME_OPTION);
-    if(*C52_CODE_GROUP_OPTION!='*') {
-        if(*C52_CODE_GROUP_OPTION==0) CODE_GROUP_NAME=0;
-        else CODE_GROUP_NAME=BCC_INTERN_STRING(C52_CODE_GROUP_OPTION);
+    if(*CODE_NAME_OPTION!='*') CODE_SEGMENT_NAME=BCC_INTERN_STRING(CODE_NAME_OPTION);
+    if(*CODE_GROUP_OPTION!='*') {
+        if(*CODE_GROUP_OPTION==0) CODE_GROUP_NAME=0;
+        else CODE_GROUP_NAME=BCC_INTERN_STRING(CODE_GROUP_OPTION);
     }
-    if(*C52_CODE_CLASS_OPTION!='*') CODE_CLASS_NAME=BCC_INTERN_STRING(C52_CODE_CLASS_OPTION);
-    if(*C52_BSS_NAME_OPTION!='*') BSS_SEGMENT_NAME=BCC_INTERN_STRING(C52_BSS_NAME_OPTION);
-    if(*C52_BSS_GROUP_OPTION!='*') {
-        if(*C52_BSS_GROUP_OPTION==0) BSS_GROUP_NAME=0;
-        else BSS_GROUP_NAME=BCC_INTERN_STRING(C52_BSS_GROUP_OPTION);
+    if(*CODE_CLASS_OPTION!='*') CODE_CLASS_NAME=BCC_INTERN_STRING(CODE_CLASS_OPTION);
+    if(*BSS_NAME_OPTION!='*') BSS_SEGMENT_NAME=BCC_INTERN_STRING(BSS_NAME_OPTION);
+    if(*BSS_GROUP_OPTION!='*') {
+        if(*BSS_GROUP_OPTION==0) BSS_GROUP_NAME=0;
+        else BSS_GROUP_NAME=BCC_INTERN_STRING(BSS_GROUP_OPTION);
     }
-    if(*C52_BSS_CLASS_OPTION!='*') BSS_CLASS_NAME=BCC_INTERN_STRING(C52_BSS_CLASS_OPTION);
-    if(*C52_DATA_NAME_OPTION!='*') DATA_SEGMENT_NAME=BCC_INTERN_STRING(C52_DATA_NAME_OPTION);
-    if(*C52_DATA_GROUP_OPTION!='*') {
-        if(*C52_DATA_GROUP_OPTION==0) DATA_GROUP_NAME=0;
-        else DATA_GROUP_NAME=BCC_INTERN_STRING(C52_DATA_GROUP_OPTION);
+    if(*BSS_CLASS_OPTION!='*') BSS_CLASS_NAME=BCC_INTERN_STRING(BSS_CLASS_OPTION);
+    if(*DATA_NAME_OPTION!='*') DATA_SEGMENT_NAME=BCC_INTERN_STRING(DATA_NAME_OPTION);
+    if(*DATA_GROUP_OPTION!='*') {
+        if(*DATA_GROUP_OPTION==0) DATA_GROUP_NAME=0;
+        else DATA_GROUP_NAME=BCC_INTERN_STRING(DATA_GROUP_OPTION);
     }
-    if(*C52_DATA_CLASS_OPTION!='*') DATA_CLASS_NAME=BCC_INTERN_STRING(C52_DATA_CLASS_OPTION);
+    if(*DATA_CLASS_OPTION!='*') DATA_CLASS_NAME=BCC_INTERN_STRING(DATA_CLASS_OPTION);
     /* A BSS class name means BSS data gets its own segment; DATA_BSS_GROUPS_DIFFER
        notes that data and BSS are not in one group. */
     if(*(char far *)MK_FP(STRING_POOL_SEG.segment,BSS_CLASS_NAME)!=0) {
@@ -201,10 +202,10 @@ void far pascal INIT_SEGMENT_NAMES(char far *filename)
 #endif
         ASM_OUTPUT_PATH=BCC_INTERN_STRING(OPTION_OBJECT_NAME);
     else {
-        ASM_OUTPUT_PATH=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(OPTION_OUTPUT_DIR)+STRING_LENGTH(C52_MODULE_NAME)+6);
+        ASM_OUTPUT_PATH=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(OPTION_OUTPUT_DIR)+STRING_LENGTH(MODULE_BASE_NAME)+6);
         STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH),OPTION_OUTPUT_DIR);
         ADD_TRAILING_BACKSLASH((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH));
-        STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH),C52_MODULE_NAME);
+        STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,ASM_OUTPUT_PATH),MODULE_BASE_NAME);
     }
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,CODE_SEGMENT_NAME));
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,CODE_CLASS_NAME));
@@ -228,7 +229,7 @@ unsigned int far pascal BCC_INTERN_STRING(char far *text)
 
 /* Defines a new paragraph-aligned far data segment (DEFINE_SEGMENT alignment 16) and
    returns its id. Name:
-   -zF... text if given, else "<module><n>_FAR" with n = C52_FAR_SERIAL counting up;
+   -zF... text if given, else "<module><n>_FAR" with n = FAR_SEGMENT_SERIAL counting up;
    class FAR_DATA unless overridden; group only if one was given. */
 unsigned int far pascal DEFINE_FAR_SEGMENT(void)
 {
@@ -237,22 +238,22 @@ unsigned int far pascal DEFINE_FAR_SEGMENT(void)
     register unsigned int segment;
     register unsigned int segment_class;
     segment_class=BCC_INTERN_STRING(STR_FAR_DATA);
-    if(*C52_FAR_CLASS_OPTION!='*') {
-        segment_class=BCC_INTERN_STRING(C52_FAR_CLASS_OPTION);
+    if(*FAR_CLASS_OPTION!='*') {
+        segment_class=BCC_INTERN_STRING(FAR_CLASS_OPTION);
         RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,segment_class));
     }
-    if(*C52_FAR_NAME_OPTION=='*') {
-        RTL_ITOA10(C52_FAR_SERIAL,number);
-        ++C52_FAR_SERIAL;
-        segment=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(C52_MODULE_NAME)+STRING_LENGTH(number)+5);
-        STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,segment),C52_MODULE_NAME);
+    if(*FAR_NAME_OPTION=='*') {
+        RTL_ITOA10(FAR_SEGMENT_SERIAL,number);
+        ++FAR_SEGMENT_SERIAL;
+        segment=POOL_ALLOC(&STRING_POOL_SEG.segment,STRING_LENGTH(MODULE_BASE_NAME)+STRING_LENGTH(number)+5);
+        STRING_COPY((char far *)MK_FP(STRING_POOL_SEG.segment,segment),MODULE_BASE_NAME);
         STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,segment),number);
         STRING_APPEND((char far *)MK_FP(STRING_POOL_SEG.segment,segment),STR__FAR);
-    } else segment=BCC_INTERN_STRING(C52_FAR_NAME_OPTION);
+    } else segment=BCC_INTERN_STRING(FAR_NAME_OPTION);
     RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,segment));
-    if(*C52_FAR_GROUP_OPTION=='*') group=0;
+    if(*FAR_GROUP_OPTION=='*') group=0;
     else {
-        group=BCC_INTERN_STRING(C52_FAR_GROUP_OPTION);
+        group=BCC_INTERN_STRING(FAR_GROUP_OPTION);
         RTL_STRUPR((char far *)MK_FP(STRING_POOL_SEG.segment,group));
     }
     return ((unsigned int (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))DEFINE_SEGMENT)(16,segment,group,segment_class);
@@ -280,7 +281,7 @@ void far pascal EMIT_STARTUP_EXIT_RECORD(register unsigned int node,unsigned cha
     else
         BYTE_HOOK(0);
     BYTE_HOOK(byte);
-    if(OPTION_MEMORY_MODEL==0) {
+    if(OPTION_MEMORY_MODEL==MM_TINY) {
         WORD_HOOK(node,0);
         BYTE_HOOK(0);
         BYTE_HOOK(0);
@@ -292,19 +293,19 @@ void far pascal EMIT_STARTUP_EXIT_RECORD(register unsigned int node,unsigned cha
    class names _INIT_ and INITDATA on first use. */
 void far pascal ADD_STARTUP_ENTRY(unsigned int first,unsigned int second)
 {
-    if(SYMBOL_A1==0) {
-        SYMBOL_A1=BCC_INTERN_STRING(NAME_A1);
-        SYMBOL_A2=BCC_INTERN_STRING(NAME_A2);
+    if(INIT_SEGMENT_NAME==0) {
+        INIT_SEGMENT_NAME=BCC_INTERN_STRING(INIT_SEGMENT_TEXT);
+        INIT_CLASS_NAME=BCC_INTERN_STRING(INIT_CLASS_TEXT);
     }
-    ((void (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))EMIT_STARTUP_EXIT_RECORD)(first,second,SYMBOL_A1,SYMBOL_A2);
+    ((void (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))EMIT_STARTUP_EXIT_RECORD)(first,second,INIT_SEGMENT_NAME,INIT_CLASS_NAME);
 }
 
 /* #pragma exit: as ADD_STARTUP_ENTRY with _EXIT_ and EXITDATA. */
 void far pascal ADD_EXIT_ENTRY(unsigned int first,unsigned int second)
 {
-    if(SYMBOL_B1==0) {
-        SYMBOL_B1=BCC_INTERN_STRING(NAME_B1);
-        SYMBOL_B2=BCC_INTERN_STRING(NAME_B2);
+    if(EXIT_SEGMENT_NAME==0) {
+        EXIT_SEGMENT_NAME=BCC_INTERN_STRING(EXIT_SEGMENT_TEXT);
+        EXIT_CLASS_NAME=BCC_INTERN_STRING(EXIT_CLASS_TEXT);
     }
-    ((void (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))EMIT_STARTUP_EXIT_RECORD)(first,second,SYMBOL_B1,SYMBOL_B2);
+    ((void (far pascal *)(unsigned int,unsigned int,unsigned int,unsigned int))EMIT_STARTUP_EXIT_RECORD)(first,second,EXIT_SEGMENT_NAME,EXIT_CLASS_NAME);
 }

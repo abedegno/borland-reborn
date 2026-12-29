@@ -3,7 +3,7 @@
    The parser sees two token records: CURRENT_TOKEN_RECORD (its code is copied to
    CURRENT_TOKEN) and one token of lookahead in TOKEN_TYPE, filled on demand by PEEK_TOKEN.
    Code 82h in TOKEN_TYPE means "no lookahead read yet", 0 is end of input and 34h a string
-   literal.  Tokens come from the innermost playback stream on C26_SCOPE_STACK (tokstrm.c)
+   literal.  Tokens come from the innermost playback stream on INLINE_STREAM_STACK (tokstrm.c)
    while one is being played back, otherwise from the lexer; while RECORDING_TOKENS is set
    each new token is also appended to TOKEN_RECORD_STREAM.  A string literal's characters
    are read later through NEXT_LITERAL_CHAR; STRING_TOKEN_PENDING says some are unread. */
@@ -36,9 +36,9 @@ void PEEK_TOKEN(void)
     if (KIND(TOKEN_TYPE_P) != 0x82)
         return;
     if ((i16)SCOPE_STACK_DEPTH > 0) {
-        for (STREAM_GET_TOKEN(C26_SCOPE_STACK_AT(SCOPE_STACK_DEPTH - 1), TOKEN_TYPE_P);
+        for (STREAM_GET_TOKEN(INLINE_STREAM_STACK_AT(SCOPE_STACK_DEPTH - 1), TOKEN_TYPE_P);
              KIND(TOKEN_TYPE_P) == 0x82;
-             STREAM_GET_TOKEN(C26_SCOPE_STACK_AT(SCOPE_STACK_DEPTH - 1), TOKEN_TYPE_P))
+             STREAM_GET_TOKEN(INLINE_STREAM_STACK_AT(SCOPE_STACK_DEPTH - 1), TOKEN_TYPE_P))
             if (!--SCOPE_STACK_DEPTH)
                 break;
         if (KIND(TOKEN_TYPE_P) == 0x82)

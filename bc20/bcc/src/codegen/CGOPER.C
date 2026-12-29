@@ -27,6 +27,7 @@
    moves them with the data (found by tests/modbuild/HUGE.C with --pad-data). */
 #include <dos.h>
 #include "BUILD.H"
+#include "EXPROP.H"
 #include "CGOPER.H"
 #include "MSG.H"
 #include "POOL.H"
@@ -35,7 +36,11 @@
 /* The names of the huge pointer helpers ("padd@" and the others from DS:3F66 on) are given
    as numbers; they lie 2FCh lower in the IDE's data. */
 #ifdef IDE
+#ifdef BCX                          /* 2CF4h higher in the protected-mode IDE's */
+#define HELPER_NAME(offset) ((char near *)((offset)+0x2CF4))
+#else
 #define HELPER_NAME(offset) ((char near *)((offset)-0x2FC))
+#endif
 #else
 #define HELPER_NAME(offset) ((char near *)DS_NUM(offset))
 #endif
@@ -57,9 +62,9 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
     register unsigned int node=input;
     register unsigned int item;
 
-    if(EXPR_W(node,EXPR_OP)==0x35)
+    if(EXPR_W(node,EXPR_OP)==EOP_CAST)
         return GENERATE_CONVERSION(node);
-    if((int)EXPR_W(node,EXPR_OP)>7 && (int)EXPR_W(node,EXPR_OP)<=0x2D) {
+    if((int)EXPR_W(node,EXPR_OP)>7 && (int)EXPR_W(node,EXPR_OP)<=EOP_FAR_ADDR) {
         if(EXPR_SC(node,EXPR_NODE_FLAGS)<0) {
             left.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
             right.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),1);
@@ -67,7 +72,7 @@ unsigned long far pascal GENERATE_OPERATOR(unsigned int input)
             right.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_RIGHT),1);
             left.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
         }
-    } else if((int)EXPR_W(node,EXPR_OP)>0x2D && (int)EXPR_W(node,EXPR_OP)<=EOP_ADDR)
+    } else if((int)EXPR_W(node,EXPR_OP)>EOP_FAR_ADDR && (int)EXPR_W(node,EXPR_OP)<=EOP_ADDR)
         left.value=GENERATE_EXPRESSION(EXPR_W(node,EXPR_LEFT),1);
     result.words.low=result.words.high=0;
     switch(OPERATOR_RULES[EXPR_W(node,EXPR_OP)*21+EXPR_W(node,EXPR_KIND)]) {

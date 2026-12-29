@@ -146,9 +146,9 @@ extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
 #define STK(i) (*(unsigned int far *)MK_FP(OPERATOR_STACK_POOL,OPERATOR_STACK_OFFSET+(i)*2))
 #define TOP() (OPERATOR_STACK_DEPTH<=0 ? 0x82 : STK(OPERATOR_STACK_DEPTH-1))
 #define FLOATOP(n) ((EXPR_W(n,EXPR_OP)==EOP_SHL || EXPR_W(n,EXPR_OP)==EOP_SHR) && !(EXPR_B(n,EXPR_NODE_FLAGS)&8))
-#define MIXED(n) (op!=0x32 && C18_OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]!=op && \
-    BINARY_PRECEDENCE_BY_TOKEN[C18_OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]>=BINARY_PRECEDENCE_BY_TOKEN[0x1E] && \
-    BINARY_PRECEDENCE_BY_TOKEN[C18_OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]<=BINARY_PRECEDENCE_BY_TOKEN[0x1C])
+#define MIXED(n) (op!=0x32 && OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]!=op && \
+    BINARY_PRECEDENCE_BY_TOKEN[OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]>=BINARY_PRECEDENCE_BY_TOKEN[0x1E] && \
+    BINARY_PRECEDENCE_BY_TOKEN[OPERATOR_TOKENS[EXPR_W(n,EXPR_OP)]]<=BINARY_PRECEDENCE_BY_TOKEN[0x1C])
 
 /* Pops the top operator, pops its operands and pushes the node built from
    them.  Special cases: ')' (2) pops its '(' and marks the node

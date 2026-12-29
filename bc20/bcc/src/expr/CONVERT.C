@@ -22,6 +22,9 @@
    position, copied to nodes made here. */
 #include <dos.h>
 #include "CONVERT.H"
+#include "SYMCLASS.H"
+#include "TOKEN.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -35,7 +38,7 @@ unsigned int far pascal MAKE_DEREF_NODE(unsigned int node)
 {
     register unsigned int result;
 
-    result=MAKE_UNARY_NODE(0x18,node);
+    result=MAKE_UNARY_NODE(TOK_STAR,node);
     PAYLOAD(result)=PAYLOAD(node);
     EXPR_W(result,EXPR_TYPE)=TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET);
     EXPR_B(result,EXPR_NODE_FLAGS)|=1;
@@ -57,9 +60,9 @@ unsigned int far pascal MAKE_DEREFERENCE(register unsigned int node)
 }
 
 #ifdef IDE
-#define BUILD_ADDRESS_CALL far pascal         /* also called by DECAY_TO_POINTER from 140F */
+#define BUILD_ADDRESS_CALL unsigned int far pascal         /* also called by DECAY_TO_POINTER from 140F */
 #else
-#define BUILD_ADDRESS_CALL near pascal
+#define BUILD_ADDRESS_CALL static unsigned int near pascal
 #endif
 /* BUILD_ADDRESS_NODE: builds the analysed &expression with pointed-to type "type". For a comma
    chain the & goes onto the last operand and every comma takes the pointer type. The
@@ -67,7 +70,7 @@ unsigned int far pascal MAKE_DEREFERENCE(register unsigned int node)
    _seg pointer gives far), a far variable gives a far pointer, an automatic variable
    gets mode 3 (probably SS-relative) when DS may differ from SS, a far array (TYPE_ATTRS
    0x40) gives a huge pointer; otherwise mode 2 (code) or 4 (data). */
-static unsigned int BUILD_ADDRESS_CALL BUILD_ADDRESS_NODE(unsigned int expression,unsigned int type)
+BUILD_ADDRESS_CALL BUILD_ADDRESS_NODE(unsigned int expression,unsigned int type)
 {
     unsigned int kind;
     int attribute;
@@ -84,7 +87,7 @@ static unsigned int BUILD_ADDRESS_CALL BUILD_ADDRESS_NODE(unsigned int expressio
         }
     } else
         last=0;
-    result=MAKE_UNARY_NODE(0x1B,node);
+    result=MAKE_UNARY_NODE(TOK_AMPERSAND,node);
     PAYLOAD(result)=PAYLOAD(node);
     while(EXPR_W(node,EXPR_OP)==EOP_DOT)
         node=EXPR_W(node,EXPR_LEFT);
@@ -96,11 +99,11 @@ static unsigned int BUILD_ADDRESS_CALL BUILD_ADDRESS_NODE(unsigned int expressio
             kind=0x0F;
         else
             kind=TYPE_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE),TYPE_KIND);
-    } else if(EXPR_W(node,EXPR_OP)==1) {
+    } else if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL) {
         if(SYM_B(EXPR_W(node,EXPR_LEFT),SYM_FLAGS)&0x80) {
             kind=0x0F;
             attribute=0;
-        } else if((SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==5 &&
+        } else if((SYM_B(EXPR_W(node,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_AUTO &&
                   (OPTION_DS_NOT_SS || ((int)(signed char)MODEL_FAR_DATA &
                                   !(int)(signed char)OPTION_SS_EQUALS_DS)))
             attribute=3;
@@ -160,7 +163,7 @@ unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int target,unsigned int ex
             } else
                 REPORT_CURRENT_TOKEN(MSG_NONPORTABLE_POINTER);
         } else if(EXPR_FLAGS[TYPE_W(source_type,TYPE_KIND)]&0x14) {
-            if(!C7_TYPE_COMPAT(destination,source_type,0)) {
+            if(!IS_ASSIGNABLE_TYPE(destination,source_type,0)) {
                 if(TYPE_W(destination,TYPE_KIND)==TYPE_W(source_type,TYPE_KIND) &&
                     TYPE_B(destination,TYPE_PTR_MODE)==TYPE_B(source_type,TYPE_PTR_MODE) &&
                     TYPE_W(destination,TYPE_PTR_BASE)==TYPE_W(source_type,TYPE_PTR_BASE) &&
@@ -201,14 +204,14 @@ unsigned int far pascal DECAY_TO_POINTER(register unsigned int node)
 
     if(!node)
         return node;
-    if(EXPR_W(node,EXPR_OP)==0x4A)
+    if(EXPR_W(node,EXPR_OP)==EOP_FIELD_REF)
         return REPORT_EXPR_ERROR(MSG_FIELD_CANNOT_USED,(long)NAME_TEXT_COPY(MEMBER_W(EXPR_W(node,EXPR_LEFT),MEMB_NAME)),0L,node);
     EXPR_B(node,EXPR_NODE_FLAGS)|=1;
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_ARRAY)
         return BUILD_ADDRESS_NODE(node,TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET));
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION) {
         if(EXPR_W(node,EXPR_OP)==EOP_DOT) {
-            if(CPP_MODE && EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_OP)==1 &&
+            if(CPP_MODE && EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_OP)==EOP_SYMBOL &&
                     EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_SCOPE_CLASS)!=0) {
                 saved=node;
                 node=EXPR_W(node,EXPR_RIGHT);
@@ -218,7 +221,7 @@ unsigned int far pascal DECAY_TO_POINTER(register unsigned int node)
                 node=REPORT_EXPR_ERROR_PLAIN(MSG_USE_TAKE_ADDRESS,node);
         }
         if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION) {
-            if(EXPR_W(node,EXPR_OP)==1)
+            if(EXPR_W(node,EXPR_OP)==EOP_SYMBOL)
                 (*(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,EXPR_W(node,EXPR_LEFT)+SYM_FUNC_FLAGS))|=8;
             node=MAKE_UNARY_NODE(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_MEMBER_CLASS)==0?0x1D:0x1B,node);
             node=ANALYZE_EXPRESSION(node,0,0);
@@ -557,5 +560,5 @@ unsigned int far pascal APPLY_BASED_POINTER(register unsigned int node)
     CURRENT_TOKEN=TOKEN_WORD;
     if(!result)
         return node;
-    return MAKE_BINARY_NODE(0x16,result,node);
+    return MAKE_BINARY_NODE(TOK_PLUS,result,node);
 }

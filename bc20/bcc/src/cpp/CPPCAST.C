@@ -27,6 +27,9 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "TOKEN.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -61,14 +64,14 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
     symbol=EXPR_W(expression,EXPR_LEFT);
     base=SYM_W(symbol,SYM_TYPE);
     switch(SYM_B(symbol,SYM_STORAGE_CLASS)>>3) {
-    case 6:
+    case SC_PARAM:
         if((EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&0x40) && (TYPE_B(base,TYPE_ATTRS)&4))
             EXPR_W(expression,EXPR_TYPE)=MAKE_POINTER_TYPE(base,0,1);
         break;
     case 15:
         expression=MAKE_INT_CONSTANT(base,(long)(int)SYM_W(symbol,SYM_CONST_VALUE));
         break;
-    case 9:
+    case SC_ENUM_CONST:
         FREE_EXPR_NODE(expression);
         if(EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&1) {
             expression=MAKE_INT_CONSTANT(base,SYM_L(symbol,SYM_CONST_VALUE));
@@ -77,11 +80,11 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
             expression=MAKE_REAL_CONSTANT(base,&real);
         }
         break;
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 5:
+    case SC_GLOBAL:
+    case SC_EXTERN:
+    case SC_STATIC:
+    case SC_BLOCK_STATIC:
+    case SC_AUTO:
         if(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION && SYM_W(symbol,SYM_NEXT_OVERLOAD) && type) {
             NOT_IN_DEBUGGER(MSG_NO_OVERLOADED_FUNCTIONS)
             if(((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) ||
@@ -100,8 +103,10 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
         break;
     case 14:
         EXPR_W(expression,EXPR_LEFT)=SYM_W(symbol,SYM_ALIAS_OBJECT);
-        expression=MAKE_BINARY_NODE(0x2F,expression,MAKE_FIELD_REF_NODE(SYM_W(symbol,SYM_ALIAS_MEMBER)));
+        expression=MAKE_BINARY_NODE(TOK_DOT,expression,MAKE_FIELD_REF_NODE(SYM_W(symbol,SYM_ALIAS_MEMBER)));
         return ANALYZE_EXPRESSION(expression,0,0);
+    case SC_PSEUDO_REG:
+    case SC_INTRINSIC:
         break;
     }
     EXPR_B(expression,EXPR_NODE_FLAGS)|=1;
@@ -175,7 +180,7 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
     target=EXPR_W(expression,EXPR_TYPE);
     reference=(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14) && (TYPE_B(target,TYPE_ATTRS)&0x20);
     member_reference=0;
-    if(reference && EXPR_W(expression,EXPR_LEFT) && EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==1)
+    if(reference && EXPR_W(expression,EXPR_LEFT) && EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL)
         member_reference=(SYM_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==9;
     EXPR_W(expression,EXPR_LEFT)=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),target,0);
     if(!reference || (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x14)==0 ||
@@ -206,7 +211,7 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
             if(member_reference) operand=MAKE_INITIALIZED_TEMP(operand);
             if(!IS_LVALUE(operand)) operand=REWRITE_FOR_REFERENCE_BIND(operand);
             if(IS_LVALUE(operand)) {
-                EXPR_W(expression,EXPR_LEFT)=MAKE_REFERENCE(ANALYZE_EXPRESSION(MAKE_UNARY_NODE(0x1D,operand),0,0));
+                EXPR_W(expression,EXPR_LEFT)=MAKE_REFERENCE(ANALYZE_EXPRESSION(MAKE_UNARY_NODE(TOK_XOR,operand),0,0));
                 source=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE);
             } else {
                 EXPR_W(expression,EXPR_LEFT)=operand;
@@ -221,7 +226,7 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
                 return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
             NOT_IN_DEBUGGER(MSG_NO_TEMPORARIES)
             node=EXPR_W(expression,EXPR_LEFT);
-            EXPR_W(node,EXPR_OP)=0x48;
+            EXPR_W(node,EXPR_OP)=EOP_MEMBER_PTR;
             EXPR_W(node,EXPR_TYPE)=EXPR_W(expression,EXPR_TYPE);
             EXPR_W(node,EXPR_SCOPE_CLASS)=0;
             EXPR_W(node,EXPR_LEFT)=0;
@@ -286,10 +291,10 @@ fail:
         }
         return reference ? expression : 0;
     }
-    if(SYM_W(symbol,SYM_FUNC_KIND)==3) {
+    if(SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR) {
         result=CONSTRUCT_TEMP_OBJECT(EXPR_W(expression,EXPR_TYPE),MAKE_LIST_NODE(EXPR_W(expression,EXPR_LEFT),0),context);
     } else {
-        node=MAKE_BINARY_NODE(0x2F,EXPR_W(expression,EXPR_LEFT),MAKE_SYMBOL_NODE(symbol));
+        node=MAKE_BINARY_NODE(TOK_DOT,EXPR_W(expression,EXPR_LEFT),MAKE_SYMBOL_NODE(symbol));
         node=MAKE_CALL_NODE(node,0,0,0,0,0);
         result=ANALYZE_EXPRESSION(node,target,0);
     }
@@ -338,13 +343,13 @@ unsigned int far pascal CONVERT_CLASS_TO_SCALAR(unsigned int expression)
         } else if(TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(expression,EXPR_TYPE),TYPE_PTR_MODE)==0x0B) {
             SAVE_EXPR_IN_TEMP(&expression,&offset);
             EXPR_W(expression,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
-            tree=MAKE_BINARY_NODE(0x2F,expression,MAKE_FIELD_REF_NODE(MEMBER_PTR_DELTA_MEMBER));
-            part=MAKE_BINARY_NODE(0x2F,COPY_EXPR_TREE(expression),MAKE_FIELD_REF_NODE(MEMBER_PTR_VINDEX_MEMBER));
-            tree=MAKE_BINARY_NODE(0x1C,tree,part);
-            part=MAKE_BINARY_NODE(0x2F,COPY_EXPR_TREE(expression),MAKE_FIELD_REF_NODE(MEMBER_PTR_OFFSET_MEMBER));
-            tree=MAKE_BINARY_NODE(0x1C,tree,part);
-            part=MAKE_BINARY_NODE(0x2F,COPY_EXPR_TREE(expression),MAKE_FIELD_REF_NODE(MEMBER_PTR_PAD_MEMBER));
-            tree=MAKE_BINARY_NODE(0x1C,tree,part);
+            tree=MAKE_BINARY_NODE(TOK_DOT,expression,MAKE_FIELD_REF_NODE(MEMBER_PTR_DELTA_MEMBER));
+            part=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(expression),MAKE_FIELD_REF_NODE(MEMBER_PTR_VINDEX_MEMBER));
+            tree=MAKE_BINARY_NODE(TOK_OR,tree,part);
+            part=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(expression),MAKE_FIELD_REF_NODE(MEMBER_PTR_OFFSET_MEMBER));
+            tree=MAKE_BINARY_NODE(TOK_OR,tree,part);
+            part=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(expression),MAKE_FIELD_REF_NODE(MEMBER_PTR_PAD_MEMBER));
+            tree=MAKE_BINARY_NODE(TOK_OR,tree,part);
             expression=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(offset,tree),0,0);
         }
     }

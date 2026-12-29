@@ -10,7 +10,7 @@
    choose between these and an inline call under the DOS extender. */
 /* Segment 0A97:0009..002D (CODE_28 through CODE_29:000D), Borland run-time library getvect (DOS 35h) and
    setvect (DOS 25h) with pascal calling.  getvect falls off its end with
-   the vector in DX:AX (documented fall-off-end).
+   the vector in DX:AX.
    Written the way Borland wrote its DOS-call run-time functions (.CAS
    files): C with inline assembly for the DOS call, compiled by Turbo C 2.01. */
 #pragma inline

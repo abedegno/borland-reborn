@@ -31,7 +31,7 @@ extern void far cdecl RTL_DPRINTF(char far *,...);
 extern void far pascal RTL_DVPRINTF(char far *,char far *);
 extern int DIAGNOSTIC_COUNT,ERROR_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];
-extern void far pascal C45_LONGJUMP(void far *,int);
+extern void far pascal LONG_JUMP(void far *,int);
 /* CPP.EXE edit: the message texts are not an overlay image read through BCC_MESSAGE_TEXT
    (MSGGET.C) but a table of near string pointers in DGROUP, indexed by message number
    (CPP DS:1B44, read as `mov bx,error; shl bx,1; push ds; push [bx+1B44h]`). The name is
@@ -65,7 +65,7 @@ void far cdecl REPORT_FATAL(int error,...)
     BCC_FORMAT_DIAGNOSTIC(code<4?STR_FATAL:STR_ERROR,arguments,code);
     ++ERROR_COUNT;
     ++DIAGNOSTIC_COUNT;
-    C45_LONGJUMP(ERROR_JUMP_BUFFER,2);
+    LONG_JUMP(ERROR_JUMP_BUFFER,2);
 }
 
 /* ---- BCC diag/ERRREPT.C ---- */
@@ -83,7 +83,7 @@ void far cdecl REPORT_ERROR(int error,...)
     if(OPTION_ERROR_LIMIT && (int)OPTION_ERROR_LIMIT<=ERROR_COUNT) {
         BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,61);
         ++ERROR_COUNT;
-        C45_LONGJUMP(ERROR_JUMP_BUFFER,2);
+        LONG_JUMP(ERROR_JUMP_BUFFER,2);
     }
 }
 
@@ -106,6 +106,6 @@ void far cdecl REPORT_WARNING(unsigned int error,...)
     if(OPTION_WARNING_LIMIT && (int)OPTION_WARNING_LIMIT<=DIAGNOSTIC_COUNT-ERROR_COUNT) {
         BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,61);
         ++ERROR_COUNT;
-        C45_LONGJUMP(ERROR_JUMP_BUFFER,2);
+        LONG_JUMP(ERROR_JUMP_BUFFER,2);
     }
 }

@@ -16,7 +16,7 @@
 extern int DIAGNOSTIC_COUNT,ERROR_COUNT;
 extern unsigned char ERROR_JUMP_BUFFER[];
 extern void near pascal BCC_FORMAT_DIAGNOSTIC(char far *,char far *,unsigned int);
-extern void far pascal C45_LONGJUMP(void far *,int);
+extern void far pascal LONG_JUMP(void far *,int);
 void far cdecl REPORT_ERROR(int error,...)   /* prints and counts an error */
 {
     char far *arguments=(char far *)&error+sizeof(error);
@@ -26,6 +26,6 @@ void far cdecl REPORT_ERROR(int error,...)   /* prints and counts an error */
     if(OPTION_ERROR_LIMIT && (int)OPTION_ERROR_LIMIT<=ERROR_COUNT) {
         BCC_FORMAT_DIAGNOSTIC(STR_ERROR,arguments,61);
         ++ERROR_COUNT;
-        C45_LONGJUMP(ERROR_JUMP_BUFFER,2);
+        LONG_JUMP(ERROR_JUMP_BUFFER,2);
     }
 }

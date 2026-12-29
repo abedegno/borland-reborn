@@ -2,8 +2,8 @@
 ; /* opts: /ml */
 ;
 ; CODE_40:00CC..00E3, Borland run-time library (hand-written assembly).
-; void pascal itoa10(char far *buf, int v): cwd, then the signed core AEAF;
-; retf 6.  (Named RMSET0 by the old layout; it is not memset.)
+; void pascal itoa10(char far *buf, int v): makes v a long and calls the signed
+; core RTL_LTOA_CORE; retf 6.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -24,7 +24,7 @@ RTL_ITOA10	proc	far
 		les	DI,[BP+6]
 		mov	AX,word ptr [BP+0Ah]
 		cwd
-		call	near ptr $-6Ah	; near call to the signed core RTL_LTOA_CORE (RAHELP) in another module (the old layout keeps it as bytes with a fixed displacement) (across sources: no fixup, a fixed displacement)
+		call	near ptr $-6Ah	; RTL_LTOA_CORE (RAHELP), in another module: a fixed displacement, no fixup
 		pop	DS
 		pop	DI
 		pop	SI

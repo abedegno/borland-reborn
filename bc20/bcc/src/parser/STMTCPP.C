@@ -30,6 +30,7 @@
    label that jumps past an initialisation can be reported. */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -104,7 +105,7 @@ static unsigned char near pascal IS_DECLARATION_AHEAD(void)
 
     if(CURRENT_TOKEN==TOK_IDENT) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==0x67)
+        if(TOKEN_TYPE==TOK_SCOPE)
             return 0;
     }
     if((TYPE_FLAGS[CURRENT_TOKEN]&1) || CURRENT_TOKEN==TOK_STRUCT || CURRENT_TOKEN==TOK_UNION ||
@@ -212,7 +213,7 @@ static unsigned int near pascal PARSE_INITIALIZER(unsigned int first,register un
         result=PARSE_ASSIGNMENT_EXPR(2);
     else {
         ADVANCE_TOKEN();
-        if(CURRENT_TOKEN==TOK_LBRACE || (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (CURRENT_TOKEN==0x34 || (TYPE_B(type,TYPE_ATTRS)&4)))) {
+        if(CURRENT_TOKEN==TOK_LBRACE || (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (CURRENT_TOKEN==TOK_STRING || (TYPE_B(type,TYPE_ATTRS)&4)))) {
             if((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&7) && TYPE_W(type,TYPE_KIND)!=TK_UNDEFINED) {
                 ADVANCE_TOKEN();
                 result=PARSE_ASSIGNMENT_EXPR(7);
@@ -228,13 +229,13 @@ static unsigned int near pascal PARSE_INITIALIZER(unsigned int first,register un
                 symbol=CREATE_TEMP_SYMBOL(type,1);
                 LOCAL_INIT_EXPR_LIST=0;
                 INIT_DECLARATOR(symbol,type);
-                result=MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(first),MAKE_SYMBOL_NODE(symbol));
+                result=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(first),MAKE_SYMBOL_NODE(symbol));
                 return JOIN_COMMA_EXPR(REVERSE_LIST_TO_COMMA(LOCAL_INIT_EXPR_LIST),result);
             }
         } else
             result=PARSE_ASSIGNMENT_EXPR(8);
     }
-    return MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(first),result);
+    return MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(first),result);
 }
 
 
@@ -242,7 +243,7 @@ extern unsigned int far pascal SELECT_SYMBOL_STREAM(unsigned int);
 extern long far pascal TYPE_SIZE(unsigned int);
 extern void far pascal EMIT_ZERO_BYTES(unsigned int);
 extern void far pascal SET_STREAM(unsigned int);
-extern void far pascal C0MARK(unsigned char);
+extern void far pascal KEEP_POOL_RECORDS(unsigned char);
 extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_INT_CONSTANT(unsigned int,long);
 extern unsigned int far pascal MAKE_CONDITIONAL_NODE(unsigned int,unsigned int,unsigned int,unsigned int);
@@ -268,8 +269,8 @@ static unsigned int near pascal GUARD_STATIC_LOCAL_INIT(unsigned int first,unsig
     saved=SELECT_SYMBOL_STREAM(symbol);
     EMIT_ZERO_BYTES((unsigned int)TYPE_SIZE(INT_TYPE));
     SET_STREAM(saved);
-    C0MARK(1);
-    result=JOIN_COMMA_EXPR(MAKE_UNARY_NODE(0x2D,MAKE_SYMBOL_NODE(symbol)),result);
+    KEEP_POOL_RECORDS(1);
+    result=JOIN_COMMA_EXPR(MAKE_UNARY_NODE(TOK_INC,MAKE_SYMBOL_NODE(symbol)),result);
     result=MAKE_CONDITIONAL_NODE(0x6B,MAKE_SYMBOL_NODE(symbol),MAKE_INT_CONSTANT(VOID_TYPE,0L),result);
     if(!NO_ERRORS_YET)
         return result;
@@ -424,7 +425,7 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
                 if(kind==0x35)
                     REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,TOKEN_NAMES[TOK_STATIC]);
                 DECLARE_FUNCTION(decl_type,name,scope,kind,&record,&created);
-                C0MARK(1);
+                KEEP_POOL_RECORDS(1);
             } else if(scope!=0)
                 REPORT_CURRENT_TOKEN(MSG_NEED_IDENTIFIER);
             else {
@@ -460,7 +461,7 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
                             PARSE_DECL_INITIALIZER(is_inline,decl_type,record);
                         if(retry)
                             record=DECLARE_VARIABLE(decl_type,name,token,defining,decl_spec);
-                        if((SYM_B(record,SYM_STORAGE_CLASS)>>3)==5) {
+                        if((SYM_B(record,SYM_STORAGE_CLASS)>>3)==SC_AUTO) {
                             value=REVERSE_LIST_TO_COMMA(LOCAL_INIT_EXPR_LIST);
                             if(!nested) {
                                 value=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(value,VOID_TYPE),1);
@@ -476,7 +477,7 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
                     } else if(token==0x35 && CPP_MODE)
                         TEMP_DESTRUCTOR_LIST=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(record),decl_type,TEMP_DESTRUCTOR_LIST);
                     else if(token==0x36)
-                        C0MARK(1);
+                        KEEP_POOL_RECORDS(1);
                 } else {
                     if(defining) {
                         if(!nested) {
@@ -755,7 +756,7 @@ static void near pascal PARSE_LABELS(void)
     unsigned char reported;
 
     reported=0;
-    while((CURRENT_TOKEN==TOK_IDENT && (PEEK_TOKEN(),TOKEN_TYPE)==0x21) || CURRENT_TOKEN==TOK_CASE || CURRENT_TOKEN==TOK_DEFAULT || CURRENT_TOKEN==TOK_COLON) {
+    while((CURRENT_TOKEN==TOK_IDENT && (PEEK_TOKEN(),TOKEN_TYPE)==TOK_COLON) || CURRENT_TOKEN==TOK_CASE || CURRENT_TOKEN==TOK_DEFAULT || CURRENT_TOKEN==TOK_COLON) {
         if(CURRENT_TOKEN==TOK_COLON) {
             REPORT_CURRENT_TOKEN(MSG_UNEXPECTED_FOUND);
             ADVANCE_TOKEN();
@@ -1375,18 +1376,18 @@ static void near pascal PARSE_RETURN(void)
         special=MAKE_RETURN_SLOT(BCC_TREE_SPECIAL);
         if(list) {
             if(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) {
-                node=MAKE_BINARY_NODE(0x5F,special,node);
+                node=MAKE_BINARY_NODE(TOK_RETURN,special,node);
                 EXPR_W(node,EXPR_TYPE)=type;
                 node=JOIN_COMMA_EXPR(node,list);
             } else {
                 temp=MAKE_SYMBOL_NODE(CREATE_LOCAL_TEMP(type));
-                node=JOIN_COMMA_EXPR(MAKE_BINARY_NODE(5,temp,node),list);
-                temp=MAKE_BINARY_NODE(0x5F,special,COPY_EXPR_TREE(temp));
+                node=JOIN_COMMA_EXPR(MAKE_BINARY_NODE(TOK_LBRACE,temp,node),list);
+                temp=MAKE_BINARY_NODE(TOK_RETURN,special,COPY_EXPR_TREE(temp));
                 EXPR_W(temp,EXPR_TYPE)=type;
                 node=JOIN_COMMA_EXPR(node,temp);
             }
         } else {
-            node=MAKE_BINARY_NODE(0x5F,special,node);
+            node=MAKE_BINARY_NODE(TOK_RETURN,special,node);
             EXPR_W(node,EXPR_TYPE)=type;
         }
         node=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(node,VOID_TYPE),0);
@@ -1442,7 +1443,7 @@ static void near pascal PARSE_STATEMENT_CPP(unsigned char flag)
     PARSE_LABELS();
     if(CPP_MODE && CURRENT_TOKEN==TOK_EXTERN) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==0x34) {
+        if(TOKEN_TYPE==TOK_STRING) {
             REPORT_CURRENT_TOKEN(MSG_LINKAGE_SPECIFICATION);
             ADVANCE_TOKEN();
             ADVANCE_TOKEN();
@@ -1510,8 +1511,8 @@ static void near pascal PARSE_STATEMENT_CPP(unsigned char flag)
         break;
     case TOK_LPAREN: case TOK_ELLIPSIS: case TOK_PLUS: case TOK_MINUS: case TOK_STAR: case TOK_AMPERSAND:
     case TOK_COLON: case TOK_NOT: case TOK_TILDE: case TOK_SIZEOF: case TOK_INC: case TOK_DEC:
-    case TOK_IDENT: case 0x32: case 0x33: case 0x34: case TOK_SHORT: case TOK_INT:
-    case TOK_LONG: case TOK_FLOAT: case TOK_DOUBLE: case TOK_DEFAULT: case TOK_CASE: case 0x65:
+    case TOK_IDENT: case TOK_INT_CONST: case TOK_FLOAT_CONST: case TOK_STRING: case TOK_SHORT: case TOK_INT:
+    case TOK_LONG: case TOK_FLOAT: case TOK_DOUBLE: case TOK_DEFAULT: case TOK_CASE: case TOK_CHAR_CONST:
     case TOK_SCOPE: case TOK_DELETE: case TOK_NEW: case TOK_OPERATOR: case TOK_THIS:
         REPORT_UNREACHABLE_CODE();
         PARSE_EXPRESSION_STATEMENT();

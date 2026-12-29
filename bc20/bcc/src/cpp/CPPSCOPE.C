@@ -1,6 +1,6 @@
 /* target: ovr101_C235UNIT */
 /* opts: -mm -O -Z -p -Y -y -B */
-/* Role: C++ type and scope tables. Entry points: C9_ALLOC_MEMBER, COPY_TYPE_RECORD,
+/* Role: C++ type and scope tables. Entry points: ALLOC_MEMBER_RECORD, COPY_TYPE_RECORD,
    FIND_EQUIVALENT_TYPE, INTERN_QUALIFIED_TYPE, TOKEN_FROM_NAME, CREATE_TYPE,
    GET_TYPE_DEBUG_ID, SET_TYPE_DEBUG_ID (+31 more). Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the C++ front end's basic tables, used by every other C++ file: record
@@ -17,7 +17,7 @@
      name space (1 ordinary, 2 tag). The global scope's name and tag lists are not real
      lists: they hold the marker records GLOBAL_SCOPE_NAMES and GLOBAL_SCOPE_TAGS (made in
      driver/INITTYPE.C), and a list equal to a marker means "search the name's global
-     chain" (C0FIND). Other scopes keep plain lists (SCOPE_NAMES, SCOPE_TAGS).
+     chain" (FIND_SYMBOL_IN_NAMESPACE). Other scopes keep plain lists (SCOPE_NAMES, SCOPE_TAGS).
    - Members: DECLARE_MEMBER adds to STRUCT_BODY_TYPE, the class being defined;
      FIND_MEMBER_BY_NAME looks a name up in one class (no bases; see ACCESS.C for that)
      through a 32-entry cache (MEMBER_CACHE_NAMES/TYPES/MEMBERS).
@@ -37,6 +37,7 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -44,8 +45,8 @@
 
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 
-/* C9_ALLOC_MEMBER: a new zeroed member record of the size MEMBER_RECORD_SIZE[kind]. */
-unsigned int far pascal C9_ALLOC_MEMBER(unsigned int kind)
+/* ALLOC_MEMBER_RECORD: a new zeroed member record of the size MEMBER_RECORD_SIZE[kind]. */
+unsigned int far pascal ALLOC_MEMBER_RECORD(unsigned int kind)
 {
     unsigned int member;
 
@@ -226,18 +227,18 @@ unsigned int far pascal INTERN_QUALIFIED_TYPE(unsigned int type,unsigned int qua
 
 
 struct NameToken { unsigned int name,token; };
-extern struct NameToken  C9_TOKEN_NAMES[];
-extern struct NameToken far *C9_TOKEN_END;
+extern struct NameToken  RESERVED_NAME_TOKENS[];
+extern struct NameToken far *RESERVED_NAME_TOKENS_END;
 
 /* TOKEN_FROM_NAME: the token code whose interned name is name, searching the
-   C9_TOKEN_NAMES table backwards from C9_TOKEN_END; entry 0 is the sentinel, so a name
+   RESERVED_NAME_TOKENS table backwards from RESERVED_NAME_TOKENS_END; entry 0 is the sentinel, so a name
    that is no keyword gives entry 0's token. */
 unsigned int far pascal TOKEN_FROM_NAME(unsigned int name)
 {
     struct NameToken far *entry;
 
-    C9_TOKEN_NAMES[0].name=name;
-    for (entry=C9_TOKEN_END; entry->name!=name; --entry)
+    RESERVED_NAME_TOKENS[0].name=name;
+    for (entry=RESERVED_NAME_TOKENS_END; entry->name!=name; --entry)
         ;
     return entry->token;
 }
@@ -445,10 +446,10 @@ void far pascal DECLARE_MEMBER_ALIAS(unsigned int member,unsigned int record)
 }
 
 
-/* C0FIND: the first symbol in name's global chain with name space kind, looking at
+/* FIND_SYMBOL_IN_NAMESPACE: the first symbol in name's global chain with name space kind, looking at
    most at the first two links; otherwise returns the third link unchecked (probably
    relying on the chain holding at most one symbol of each name space before it). */
-unsigned int far pascal C0FIND(unsigned int name,unsigned int kind)
+unsigned int far pascal FIND_SYMBOL_IN_NAMESPACE(unsigned int name,unsigned int kind)
 {
     unsigned int symbol;
 
@@ -465,8 +466,8 @@ unsigned int far pascal C0FIND(unsigned int name,unsigned int kind)
    0. The global markers GLOBAL_SCOPE_NAMES and GLOBAL_SCOPE_TAGS search the global chains. */
 unsigned int far pascal FIND_NAME_IN_LIST(unsigned int name,unsigned int list)
 {
-    if (list==GLOBAL_SCOPE_NAMES) return C0FIND(name,1);
-    if (list==GLOBAL_SCOPE_TAGS) return C0FIND(name,2);
+    if (list==GLOBAL_SCOPE_NAMES) return FIND_SYMBOL_IN_NAMESPACE(name,1);
+    if (list==GLOBAL_SCOPE_TAGS) return FIND_SYMBOL_IN_NAMESPACE(name,2);
     SYM_W(0,SYM_NAME)=name;
     while (SYM_W(list,SYM_NAME)!=name)
         list=SYM_W(list,SYM_NEXT);
@@ -508,8 +509,8 @@ unsigned int far pascal LOOKUP_NAME(unsigned int name)
 }
 
 
-/* C9_CLEAR_MEMBER_TABLES: empties the member lookup cache (all three tables). */
-void far pascal C9_CLEAR_MEMBER_TABLES(void)
+/* CLEAR_MEMBER_CACHE: empties the member lookup cache (all three tables). */
+void far pascal CLEAR_MEMBER_CACHE(void)
 {
     unsigned int far *first;
     unsigned int far *second;
@@ -636,7 +637,7 @@ unsigned int far pascal DECLARE_MEMBER(unsigned int name,unsigned int kind)
     member=FIND_MEMBER_BY_NAME(name,STRUCT_BODY_TYPE);
     if (member && !(MEMBER_B(member,MEMB_FLAGS)&0x80))
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
-    member=C9_ALLOC_MEMBER(kind);
+    member=ALLOC_MEMBER_RECORD(kind);
     MEMBER_W(member,MEMB_NEXT)=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);
     TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS)=member;
     MEMBER_W(member,MEMB_NAME)=name;
@@ -744,11 +745,11 @@ void far pascal POP_SCOPE(unsigned char leaving)
             if (SYM_W(symbol,SYM_NAME)!=0) {
                 message=0;
                 switch (SYM_B(symbol,SYM_STORAGE_CLASS)>>3) {
-                case 6:
+                case SC_PARAM:
                     if (!(SYM_B(symbol,SYM_FLAGS)&4)) message=0x163;
                     break;
-                case 4:
-                case 5:
+                case SC_BLOCK_STATIC:
+                case SC_AUTO:
                     if (!(SYM_B(symbol,SYM_FLAGS)&7)) message=0x17C;
                     else if (!(SYM_B(symbol,SYM_FLAGS)&4))
                         message=(EXPR_FLAGS[TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)]&0x14) &&
@@ -784,7 +785,7 @@ void far pascal POP_SCOPE(unsigned char leaving)
         symbol=SCOPE_W(scope,SCOPE_NAMES);
         while (symbol) {
             next=SYM_W(symbol,SYM_NEXT);
-            if ((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==2) {
+            if ((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_EXTERN) {
                 SYM_B(symbol,SYM_STORAGE_CLASS)=SYM_B(symbol,SYM_STORAGE_CLASS)&0xF8;
                 SYM_W(symbol,SYM_NEXT)=NAME_W(SYM_W(symbol,SYM_NAME),NAME_SYMBOLS);
                 NAME_W(SYM_W(symbol,SYM_NAME),NAME_SYMBOLS)=symbol;
@@ -939,7 +940,7 @@ void far pascal CLEAR_PREPARED_FLAGS(unsigned int record,unsigned int bits)
 }
 
 
-/* SET_PREPARED_SYMBOL_FLAGS / C56_NAME_FLAGS: set or read the SYM_FLAGS byte of the
+/* SET_PREPARED_SYMBOL_FLAGS / GET_PREPARED_SYMBOL_FLAGS: set or read the SYM_FLAGS byte of the
    symbol a prepared record belongs to. */
 void far pascal SET_PREPARED_SYMBOL_FLAGS(unsigned int record,unsigned char bits)
 {
@@ -947,8 +948,8 @@ void far pascal SET_PREPARED_SYMBOL_FLAGS(unsigned int record,unsigned char bits
 }
 
 
-/* C56_NAME_FLAGS: returns the SYM_FLAGS byte of the symbol a prepared record belongs to. */
-unsigned int far pascal C56_NAME_FLAGS(unsigned int record)
+/* GET_PREPARED_SYMBOL_FLAGS: returns the SYM_FLAGS byte of the symbol a prepared record belongs to. */
+unsigned int far pascal GET_PREPARED_SYMBOL_FLAGS(unsigned int record)
 {
     return SYM_B(GET_PREPARED_SYMBOL(record),SYM_FLAGS);
 }
@@ -989,10 +990,10 @@ unsigned int far pascal LIST_CONS_ALT(unsigned int next,unsigned int value)
 }
 
 
-/* C0MARK: records the current SCOPE_LINK10_MARK (and, with both, TYPE_POOL_LENGTH) in
+/* KEEP_POOL_RECORDS: records the current SCOPE_LINK10_MARK (and, with both, TYPE_POOL_LENGTH) in
    every open block scope, so closing them does not throw away records made now
    (probably records that must outlive the function, such as types of statics). */
-void far pascal C0MARK(unsigned char both)
+void far pascal KEEP_POOL_RECORDS(unsigned char both)
 {
     unsigned int scope;
 

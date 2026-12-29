@@ -65,7 +65,7 @@
 #define TRACK_SIZE	6
 
 extern void RTL_ITOA10(int value, char far *text);
-extern void C45_LONGJUMP(void far *buffer, int value);
+extern void LONG_JUMP(void far *buffer, int value);
 extern unsigned char ERROR_JUMP_BUFFER[];
 extern char far *FUNCTION_NAME_TEXT;
 extern int DIAGNOSTIC_COUNT, ERROR_COUNT;
@@ -724,7 +724,7 @@ void far cdecl REPORT_FATAL(int error, ...)
 	++ERROR_TOTAL;
 	++DIAGNOSTIC_COUNT;
 	STOP_COMPILING(0);
-	C45_LONGJUMP(ERROR_JUMP_BUFFER, 2);
+	LONG_JUMP(ERROR_JUMP_BUFFER, 2);
 }
 
 void far cdecl REPORT_ERROR(int error, ...)
@@ -737,7 +737,7 @@ void far cdecl REPORT_ERROR(int error, ...)
 	++ERROR_TOTAL;
 	++DIAGNOSTIC_COUNT;
 	STOP_COMPILING(0);
-	if (checkErrors(arguments)) C45_LONGJUMP(ERROR_JUMP_BUFFER, 2);
+	if (checkErrors(arguments)) LONG_JUMP(ERROR_JUMP_BUFFER, 2);
 }
 
 void far cdecl ADD_WARNING_LINE(unsigned error, ...)
@@ -751,7 +751,7 @@ void far cdecl ADD_WARNING_LINE(unsigned error, ...)
 	putMessage(arguments, number, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
 	++DIAGNOSTIC_COUNT;
 	STOP_COMPILING(0);
-	if (checkErrors(arguments)) C45_LONGJUMP(ERROR_JUMP_BUFFER, 2);
+	if (checkErrors(arguments)) LONG_JUMP(ERROR_JUMP_BUFFER, 2);
 }
 
 /* a file is compiled: the heading "Compiling" and its name */

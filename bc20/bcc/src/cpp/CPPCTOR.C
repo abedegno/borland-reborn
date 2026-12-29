@@ -44,6 +44,8 @@
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "TOKEN.H"
 #include "MSG.H"
 #include "POOL.H"
 struct ParameterItem { unsigned int next,type,offset; unsigned char scope,qualifier,used; };
@@ -126,7 +128,7 @@ void far pascal QUEUE_DEFERRED_SYMBOL(register unsigned int symbol)
 }
 
 
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal FIND_USER_CONVERSION(unsigned int,unsigned int,unsigned char,unsigned int,unsigned int);
 
 /* CANNOT_CONVERT_TYPES: 1 when a value of type right cannot be converted to type
@@ -136,9 +138,9 @@ unsigned char far pascal CANNOT_CONVERT_TYPES(unsigned int right,unsigned int le
 {
     unsigned int result;
 
-    if(C7_TYPE_COMPAT(right,left,0) ||
+    if(IS_ASSIGNABLE_TYPE(right,left,0) ||
        ((EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14) && (TYPE_B(right,TYPE_ATTRS)&0x20) &&
-        C7_TYPE_COMPAT(TYPE_W(right,TYPE_TARGET),left,0)))
+        IS_ASSIGNABLE_TYPE(TYPE_W(right,TYPE_TARGET),left,0)))
         return 0;
     if((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && (TYPE_B(left,TYPE_ATTRS)&0x20))
         left=TYPE_W(left,TYPE_TARGET);
@@ -163,9 +165,9 @@ unsigned int far pascal BUILD_BASE_ADDRESS(unsigned int tree,int offset,unsigned
 
     pointer=MAKE_POINTER_TYPE(type,0,0);
     base=MAKE_POINTER_TYPE(CHAR_TYPE,TYPE_W(pointer,TYPE_KIND),0);
-    node=MAKE_CAST_NODE(base,MAKE_UNARY_NODE(0x1D,tree));
-    node=MAKE_BINARY_NODE(0x16,node,MAKE_INT_CONSTANT(INT_TYPE,(long)offset));
-    return MAKE_UNARY_NODE(0x18,MAKE_CAST_NODE(pointer,node));
+    node=MAKE_CAST_NODE(base,MAKE_UNARY_NODE(TOK_XOR,tree));
+    node=MAKE_BINARY_NODE(TOK_PLUS,node,MAKE_INT_CONSTANT(INT_TYPE,(long)offset));
+    return MAKE_UNARY_NODE(TOK_STAR,MAKE_CAST_NODE(pointer,node));
 }
 
 
@@ -177,10 +179,10 @@ unsigned int far pascal BUILD_VBASE_ADDRESS(unsigned int tree,int offset,unsigne
     unsigned int pointer;
     unsigned int node;
 
-    node=MAKE_CAST_NODE(CHAR_POINTER_TYPE,MAKE_UNARY_NODE(0x1D,tree));
-    node=MAKE_BINARY_NODE(0x16,node,MAKE_INT_CONSTANT(INT_TYPE,(long)offset));
+    node=MAKE_CAST_NODE(CHAR_POINTER_TYPE,MAKE_UNARY_NODE(TOK_XOR,tree));
+    node=MAKE_BINARY_NODE(TOK_PLUS,node,MAKE_INT_CONSTANT(INT_TYPE,(long)offset));
     pointer=MAKE_POINTER_TYPE(type,0,0);
-    return MAKE_UNARY_NODE(0x18,MAKE_CAST_NODE(MAKE_POINTER_TYPE(pointer,0,0),node));
+    return MAKE_UNARY_NODE(TOK_STAR,MAKE_CAST_NODE(MAKE_POINTER_TYPE(pointer,0,0),node));
 }
 
 
@@ -235,7 +237,7 @@ unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int tree,unsigned int typ
     if(TYPE_B(type,TYPE_ATTRS)&8) {
         while(TYPE_W(type,TYPE_KIND)==TK_ARRAY) {
             count*=TYPE_L(type,TYPE_ARRAY_COUNT);
-            tree=MAKE_UNARY_NODE(0x18,tree);
+            tree=MAKE_UNARY_NODE(TOK_STAR,tree);
             type=TYPE_W(type,TYPE_TARGET);
         }
         if(IS_LINK_TIME_CONSTANT(dim) && dim) {
@@ -252,7 +254,7 @@ unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int tree,unsigned int typ
                 dim=MAKE_INT_CONSTANT(INT_TYPE,count);
         } else {
             simple=0;
-            dim=MAKE_BINARY_NODE(0x18,dim,MAKE_INT_CONSTANT(INT_TYPE,count));
+            dim=MAKE_BINARY_NODE(TOK_STAR,dim,MAKE_INT_CONSTANT(INT_TYPE,count));
         }
         member=FIND_MEMBER_BY_NAME(DTOR_NAME,type);
         if(!MEMBER_ACCESSIBLE(member,CURRENT_CLASS_TYPE)) {
@@ -263,11 +265,11 @@ unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int tree,unsigned int typ
         if(simple)
             return BUILD_SINGLE_DTOR_CALL(tree,type,flags);
         return MAKE_CALL_NODE(MAKE_SYMBOL_NODE(VECTOR_DELETE_SYMBOL),
-            MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(0x1D,tree)),
+            MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(TOK_XOR,tree)),
             MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(type)),
             dim,
             MAKE_INT_CONSTANT(INT_TYPE,(long)((flags&1)<<3|DESTRUCTOR_CALL_FLAGS(type,MEMBER_W(member,MEMB_VALUE)))),
-            MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE))));
+            MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE))));
     } else {
         FREE_EXPR_TREE(tree);
         FREE_EXPR_TREE(dim);
@@ -303,7 +305,7 @@ static unsigned int far pascal BUILD_SUBOBJECT_DTORS(unsigned int tree,unsigned 
     member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
     while(member) {
         if((MEMBER_B(member,MEMB_FLAGS)&3)==0 && (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&8)) {
-            node=MAKE_BINARY_NODE(0x2F,COPY_EXPR_TREE(tree),MAKE_FIELD_REF_NODE(member));
+            node=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(tree),MAKE_FIELD_REF_NODE(member));
             result=JOIN_COMMA_EXPR(BUILD_DESTRUCTOR_CALL(node,MEMBER_W(member,MEMB_TYPE),0,2),result);
         }
         member=MEMBER_W(member,MEMB_NEXT);
@@ -409,7 +411,7 @@ int far pascal DESTRUCTOR_CALL_FLAGS(unsigned int type,unsigned int symbol)
     flags=0;
     if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&1)
         flags=1;
-    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_CALL_CONV)==2)
+    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_CALL_CONV)==CC_PASCAL)
         flags|=2;
     if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x108)
         flags|=4;
@@ -441,7 +443,7 @@ unsigned int far pascal BUILD_THIS_ALLOCATION(unsigned int symbol,register unsig
                                                    then-branch ends push ax; jmp 0852 */
     }
     tree=MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,0),tree);
-    return MAKE_BINARY_NODE(0x0B,BUILD_THIS_NODE(symbol),tree);
+    return MAKE_BINARY_NODE(TOK_ASSIGN,BUILD_THIS_NODE(symbol),tree);
 }
 
 
@@ -509,7 +511,7 @@ unsigned int far pascal BUILD_DESTRUCTOR_BODY(unsigned int type,unsigned int sym
     list=BUILD_SUBOBJECT_DTORS(MAKE_SYMBOL_NODE(symbol),type);
     node=BUILD_VBASE_DTORS(type,symbol);
     if(node) {
-        node2=MAKE_BINARY_NODE(0x1B,MAKE_SYMBOL_NODE(tree),MAKE_INT_CONSTANT(INT_TYPE,2L));
+        node2=MAKE_BINARY_NODE(TOK_AMPERSAND,MAKE_SYMBOL_NODE(tree),MAKE_INT_CONSTANT(INT_TYPE,2L));
         node=MAKE_CONDITIONAL_NODE(0x6B,node2,node,MAKE_INT_CONSTANT(INT_TYPE,0L));
         list=JOIN_COMMA_EXPR(list,node);
     }
@@ -526,7 +528,7 @@ unsigned int far pascal BUILD_DESTRUCTOR_BODY(unsigned int type,unsigned int sym
             FORMAL_W(TYPE_W(SYM_W(owner,SYM_TYPE),TYPE_PARAMS),FORMAL_NEXT) ? MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(type)) : 0,
             0,0,0);
     }
-    node2=MAKE_BINARY_NODE(0x1B,MAKE_SYMBOL_NODE(tree),MAKE_INT_CONSTANT(INT_TYPE,1L));
+    node2=MAKE_BINARY_NODE(TOK_AMPERSAND,MAKE_SYMBOL_NODE(tree),MAKE_INT_CONSTANT(INT_TYPE,1L));
     call=MAKE_CONDITIONAL_NODE(0x6B,node2,init,MAKE_INT_CONSTANT(INT_TYPE,0L));
     list=JOIN_COMMA_EXPR(list,call);
     node2=flag ? BUILD_THIS_NODE(symbol) : MAKE_INT_CONSTANT(INT_TYPE,1L);
@@ -576,7 +578,7 @@ unsigned int far pascal BCC_MEMBER_LOOKUP(register unsigned int type)
 
 
 struct MemberRecord { unsigned int words[6]; };   /* a 12-byte member record, copied whole */
-extern unsigned int far pascal C9_ALLOC_MEMBER(unsigned int);
+extern unsigned int far pascal ALLOC_MEMBER_RECORD(unsigned int);
 #define M(n) ((struct MemberRecord far *)MK_FP(MEMBER_SEGMENT,(n)))
 
 /* COPY_MEMBER_RECORD: copies the 12-byte member record source into a new record,
@@ -587,7 +589,7 @@ unsigned int far pascal COPY_MEMBER_RECORD(unsigned int source,unsigned int type
 {
     register unsigned int member;
 
-    member=C9_ALLOC_MEMBER(0);
+    member=ALLOC_MEMBER_RECORD(0);
     *M(member)=*M(source);
     MEMBER_W(member,MEMB_NEXT)=next;
     MEMBER_B(member,MEMB_FLAGS)=(MEMBER_B(member,MEMB_FLAGS)&0xE3)|((kind&7)<<2);   /* kind: bits 2-4 */
@@ -607,7 +609,7 @@ unsigned int far pascal BUILD_SPECIAL_MEMBER_CALL(register unsigned int op,unsig
     unsigned int name;
     unsigned int node;
 
-    name=MAKE_BINARY_NODE(0x2F,tree,
+    name=MAKE_BINARY_NODE(TOK_DOT,tree,
         MAKE_MEMBER_NAME_NODE(TOKEN_NAMES[op],op==5 ? 3 : op==6 ? 4 : 1));
     node=MAKE_CALL_NODE(name,0,0,0,0,0);
     EXPR_W(node,EXPR_RIGHT)=value;
@@ -663,7 +665,7 @@ unsigned int far pascal BUILD_INIT_CALL(unsigned int tree,unsigned int type,
     } else if(!node)
         result=REPORT_EXPR_ERROR_PLAIN(MSG_EXTERN_VARIABLE_CANNOT,tree);
     else {
-        result=MAKE_BINARY_NODE(5,tree,EXPR_W(node,EXPR_RIGHT));
+        result=MAKE_BINARY_NODE(TOK_LBRACE,tree,EXPR_W(node,EXPR_RIGHT));
         next=EXPR_W(node,EXPR_LEFT);
         FREE_EXPR_NODE(node);
         if(next)
@@ -1088,11 +1090,11 @@ unsigned int far pascal BUILD_MEMBER_INITS(unsigned int keys)
             result=JOIN_COMMA_EXPR(result,MINIT_W(found,MINIT_EXPR));
         else if(TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&4) {
             if(TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)==TK_ARRAY) {
-                expr=MAKE_BINARY_NODE(0x2f,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
+                expr=MAKE_BINARY_NODE(TOK_DOT,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
                 result=JOIN_COMMA_EXPR(result,INIT_VECTOR_ELEMENTS(expr,MEMBER_W(member,MEMB_TYPE)));
                 continue;
             } else if(FIND_DEFAULT_CTOR(MEMBER_W(member,MEMB_TYPE),0)) {
-                expr=MAKE_BINARY_NODE(0x2f,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
+                expr=MAKE_BINARY_NODE(TOK_DOT,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
                 result=JOIN_COMMA_EXPR(result,BUILD_CONSTRUCTOR_CALL(expr,MEMBER_W(member,MEMB_TYPE),0));
                 continue;
             }
@@ -1184,7 +1186,7 @@ unsigned int far pascal BUILD_BASE_INITS(unsigned char adjust,unsigned int keys)
                 expr=BUILD_BASE_CONSTRUCTOR_CALL(MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),BASE_W(param,BASE_TYPE),0);
                 if(adjust && (SYM_W(symbol,SYM_FUNC_FLAGS)&0x10)) {
                     expr=MAKE_CAST_NODE(MAKE_POINTER_TYPE(CURRENT_CLASS_TYPE,0,0),expr);
-                    expr=MAKE_BINARY_NODE(0xb,BUILD_THIS_NODE(CTOR_THIS_SYMBOL),expr);
+                    expr=MAKE_BINARY_NODE(TOK_ASSIGN,BUILD_THIS_NODE(CTOR_THIS_SYMBOL),expr);
                 }
                 result=JOIN_COMMA_EXPR(result,expr);
             } else if(TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&4)
@@ -1218,7 +1220,7 @@ static unsigned int far pascal BUILD_VBASE_POINTER_INITS(unsigned int type,unsig
         if(BASE_B(param,BASE_VIRTUAL) && TYPE_W(BASE_W(param,BASE_TYPE),TYPE_TAG_BODY)==TYPE_W(BASE_W(target,BASE_TYPE),TYPE_TAG_BODY)) {
             left=BUILD_VBASE_ADDRESS(MAKE_SYMBOL_NODE(context),offset+BASE_W(param,BASE_OFFSET),BASE_W(param,BASE_TYPE));
             right=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(context),BASE_W(target,BASE_OFFSET),BASE_W(target,BASE_TYPE));
-            result=JOIN_COMMA_EXPR(result,MAKE_BINARY_NODE(5,left,MAKE_UNARY_NODE(0x1d,right)));
+            result=JOIN_COMMA_EXPR(result,MAKE_BINARY_NODE(TOK_LBRACE,left,MAKE_UNARY_NODE(TOK_XOR,right)));
         }
         if(BASE_B(param,BASE_VIRTUAL)) {
             for(cur=list;;cur=BASE_W(cur,BASE_NEXT))
@@ -1306,10 +1308,10 @@ static unsigned int far pascal BUILD_VPTR_INITS_REC(unsigned int type,unsigned i
             *size=((int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(int)TYPE_SIZE(SHORT_TYPE))*TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_DDVT_COUNT)+
                 ((int)TYPE_SIZE(SHORT_TYPE)+(int)TYPE_SIZE(MEMBER_W(member,MEMB_TYPE)))+*size;
         result=BUILD_BASE_ADDRESS(COPY_EXPR_TREE(context),offset,type);
-        result=MAKE_BINARY_NODE(0x2f,result,MAKE_FIELD_REF_NODE(member));
-        expr=MAKE_UNARY_NODE(0x1d,MAKE_BINARY_NODE(3,MAKE_SYMBOL_NODE(scope),
+        result=MAKE_BINARY_NODE(TOK_DOT,result,MAKE_FIELD_REF_NODE(member));
+        expr=MAKE_UNARY_NODE(TOK_XOR,MAKE_BINARY_NODE(TOK_LBRACKET,MAKE_SYMBOL_NODE(scope),
             MAKE_INT_CONSTANT(INT_TYPE,(long)*size)));
-        result=MAKE_BINARY_NODE(0xb,result,expr);
+        result=MAKE_BINARY_NODE(TOK_ASSIGN,result,expr);
         *size+=base;
     }
     for(param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {

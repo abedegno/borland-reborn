@@ -12,8 +12,7 @@
 /* Segment 0AA0:0000..0086, Borland run-time library strchr and strrchr with
    pascal calling and far pointers (Turbo C 2.01).  strchr's scan is inline
    assembly (two characters per lodsw); on a match the asm leaves the result
-   in DX:AX and the function falls off its end (documented fall-off-end
-   policy: the value is in DX:AX, as in the original).
+   in DX:AX and the function falls off its end.
    RTL_STRCHR = strchr, STRING_FIND_CHAR = strrchr. */
 #pragma inline
 extern unsigned int far pascal STRING_LENGTH(char far *);

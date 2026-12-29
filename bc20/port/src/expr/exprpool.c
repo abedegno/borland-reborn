@@ -324,7 +324,7 @@ u16 CREATE_TEMP_SYMBOL(u16 type, u8 global)
     SYM_B(symbol, SYM_STORAGE_CLASS) = (SYM_B(symbol, SYM_STORAGE_CLASS) & 7) | (((CURRENT_SCOPE == GLOBAL_SCOPE ? 3 : 4) & 0x1F) << 3);
     u16 prepared = PREPARE_SYMBOL(symbol);
     CALL_FAR(SET_SYMBOL_SEGMENT_HOOK, A16(prepared), A16(global ? DATA_SEGMENT_ID : BSS_SEGMENT_ID));
-    C0MARK(1);
+    KEEP_POOL_RECORDS(1);
     return symbol;
 }
 
@@ -437,7 +437,7 @@ u8 NEAR_PTR_BASES_MATCH(u16 left, u16 right)
    converts to anything), else qualifiers may be added but not dropped and the targets
    must be compatible or, in C++, the right target derived from the left.  In C++ a class
    object converts to a base class */
-u8 C7_TYPE_COMPAT(u16 left, u16 right, u8 strict)
+u8 IS_ASSIGNABLE_TYPE(u16 left, u16 right, u8 strict)
 {
     if (TYPES_COMPATIBLE(left, right, 1) || ((FLAGS(left) & 3) && (FLAGS(right) & 3)))
         return 1;

@@ -12,8 +12,8 @@ union C33NameRef {
 extern struct C33Buffer DIAG_NAME_BUFFER;
 extern unsigned int NAME_POOL_SEG;
 extern unsigned int EXPR_POOL_SEG;
-extern char near * near C33_TYPE_NAMES[];
-extern char far * near C33_POINTER_QUALIFIERS[];
+extern char near * near TYPE_KIND_NAMES[];
+extern char far * near POINTER_QUALIFIER_TEXTS[];
 extern void far pascal APPEND_DECIMAL(unsigned long,struct C33Buffer far *);
 static void near pascal APPEND_CHAR(unsigned char,struct C33Buffer far *);
 static void near pascal APPEND_TEXT(char far *,struct C33Buffer far *);

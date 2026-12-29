@@ -32,7 +32,7 @@ _DATA   ends
 _BSS    segment word public 'DATA'
 _BSS    ends
 ; Consolidated original-order group ovr_1ca7_833a
-; BEGIN LG0A1 (gap	ovr_1ca7_833a:33A0)
+; BEGIN EMIT_OBJECT_NAME (gap	ovr_1ca7_833a:33A0)
 CO034_TEXT	     segment byte public 'CODE'
    	     assume  cs:CO034_TEXT
 ; Original-image layout stub: not recovered source
@@ -100,7 +100,7 @@ CO034_TEXT	     segment byte public 'CODE'
 
 
 CO034_TEXT	     ends
-; END LG0A1
+; END EMIT_OBJECT_NAME
 ; BEGIN STRCAT (listing ovr_1ca7_833a:34CE)
 
         extrn   BCC_RF_1A47_0039:far

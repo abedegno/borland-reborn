@@ -2,7 +2,6 @@
 ; /* opts: /ml */
 ;
 ; CODE_0:03A9..03C2, Borland run-time library (hand-written assembly).
-; F_LXMUL@: DX:AX * CX:BX, the low 32 bits in DX:AX.
 ; F_LXMUL@: DX:AX times CX:BX, the low 32 bits of the product in DX:AX.
 
 DGROUP		group	_DATA,_BSS
@@ -18,15 +17,15 @@ F_LXMUL@	proc	far
 		xchg	AX,SI
 		xchg	AX,DX
 		test	AX,AX
-		je	short M004_L_SKIP1
+		je	short FIRST_HIGH_ZERO
 		mul	BX
-M004_L_SKIP1:
+FIRST_HIGH_ZERO:
 		xchg	AX,CX
 		test	AX,AX
-		je	short M004_L_SKIP2
+		je	short SECOND_HIGH_ZERO
 		mul	SI
 		add	CX,AX
-M004_L_SKIP2:
+SECOND_HIGH_ZERO:
 		xchg	AX,SI
 		mul	BX
 		add	DX,CX

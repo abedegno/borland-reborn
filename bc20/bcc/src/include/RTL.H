@@ -1,6 +1,5 @@
 /* RTL.H: the run-time library functions shared across the compiler: one
-   prototype each, written as its definition is (src/<file> named on each line).
-   Generated during the readability pass. */
+   prototype each, written as its definition is (src/<file> named on each line). */
 #ifndef RTL_H
 #define RTL_H
 void far * far pascal MALLOC(unsigned int size);                       /* R5ALLOC.C */

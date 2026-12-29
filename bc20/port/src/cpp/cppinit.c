@@ -82,7 +82,7 @@ void INIT_REFERENCE(u16 symbol, u16 type)
     NO_ERRORS_YET = 0;
     u16 expression = SIMPLIFY_EXPRESSION(ANALYZE_EXPRESSION(COPY_EXPR_TREE(tree), type, 0), 0);
     u16 initial_type = E(expression, 8);
-    if (!C7_TYPE_COMPAT(type, initial_type, 0)) {
+    if (!IS_ASSIGNABLE_TYPE(type, initial_type, 0)) {
         if (IS_BIT_FIELD_NODE(expression) == 0 && IS_LVALUE(expression) && TYPES_COMPATIBLE(T(type, 7), initial_type, 1))
             goto finish_tree;
         if (IS_LVALUE(expression) && !(TB(T(type, 7), 2) & 1))
@@ -232,7 +232,7 @@ void PARSE_CONST_INITIALIZER(u16 symbol, u16 type)
         return;
     }
     expression = NULL_CONSTANT_TO_POINTER(type, expression);
-    if (C7_TYPE_COMPAT(type, E(expression, 8), NOT_ANSI_FLAG))
+    if (IS_ASSIGNABLE_TYPE(type, E(expression, 8), NOT_ANSI_FLAG))
         expression = SIMPLIFY_EXPRESSION(CONVERT_EXPR_TO_TYPE(type, expression, 0), 0);
     else {
         i32 from = FORMAT_TYPE(E(expression, 8));       /* pascal: left to right */

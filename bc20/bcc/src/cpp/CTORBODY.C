@@ -29,6 +29,7 @@
    symbol. */
 #include <dos.h>
 #include "CTORBODY.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -98,7 +99,7 @@ static unsigned int near pascal PARSE_MEMBER_INITIALIZER(register unsigned int m
         }
         scan=MINIT_W(scan,MINIT_NEXT);
     }
-    expression=MAKE_BINARY_NODE(0x2F,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),
+    expression=MAKE_BINARY_NODE(TOK_DOT,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),
         MAKE_FIELD_REF_NODE(member));
     expression=BUILD_INIT_CALL(expression,MEMBER_W(member,MEMB_TYPE),PARSE_ARGUMENT_LIST(0),0,0);
     entry=ALLOC_INIT_ENTRY(list);
@@ -140,7 +141,7 @@ static unsigned int near pascal PARSE_BASE_INITIALIZER(unsigned int parameter,
     expression=BUILD_INIT_CALL(expression,type,PARSE_ARGUMENT_LIST(0),0,1);
     if(hidden && (TYPE_B(type,TYPE_ATTRS)&4)) {
         expression=MAKE_CAST_NODE(MAKE_POINTER_TYPE(CURRENT_CLASS_TYPE,0,0),expression);
-        expression=MAKE_BINARY_NODE(11,BUILD_THIS_NODE(CTOR_THIS_SYMBOL),expression);
+        expression=MAKE_BINARY_NODE(TOK_ASSIGN,BUILD_THIS_NODE(CTOR_THIS_SYMBOL),expression);
         EXPR_B(expression,EXPR_NODE_FLAGS)|=0x10;
     }
     entry=ALLOC_INIT_ENTRY(list);
@@ -204,8 +205,8 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
                     goto next;
                 }
                 type=SYM_W(symbol,SYM_TYPE);
-                if(((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=11 &&
-                    ((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=8) {
+                if(((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=SC_TAG &&
+                    ((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=SC_TYPEDEF) {
                     REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,(long)NAME_TEXT_COPY(name),
                         (long)FORMAT_TYPE(CURRENT_CLASS_TYPE));
                     SKIP_INITIALIZER_ARGUMENTS();
@@ -228,7 +229,7 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
             } else
                 ordinary=PARSE_UNNAMED_INITIALIZER(hidden,ordinary);
         next:
-            C11_EXPECT(5);
+            ACCEPT_LIST_SEPARATOR(5);
         }
     }
     result=BUILD_VBASE_INITS(initial,inherited);

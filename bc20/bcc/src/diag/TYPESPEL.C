@@ -30,7 +30,7 @@
    FORMAL_NEXT, 2 FORMAL_TYPE; expression: 8 EXPR_TYPE, 10 EXPR_LEFT, 12 EXPR_RIGHT,
    14 EXPR_SCOPE_CLASS.
    Type kinds are those of KIND.H (13..16 pointers, 17 array, 18 function, 19 struct,
-   20 union, 21 enum); C33_TYPE_NAMES holds the word for each kind. CPP_MODE is
+   20 union, 21 enum); TYPE_KIND_NAMES holds the word for each kind. CPP_MODE is
    the C++ mode flag: in C, "struct", "union", "enum" and "void" are spelled as C needs. */
 #define W(s,o) (*(unsigned int far *)MK_FP((s),(unsigned int)(o)))
 #define B(s,o) (*(unsigned char far *)MK_FP((s),(unsigned int)(o)))
@@ -152,7 +152,7 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
                 APPEND_TYPE_SPELLING(T(function,3),out);
                 APPEND_TEXT(STR_COLON_COLON,out);
             } else
-                APPEND_TEXT(C33_TYPE_NAMES[T(type,0)],out);
+                APPEND_TEXT(TYPE_KIND_NAMES[T(type,0)],out);
             if(TB(function,11)==2)
                 APPEND_TEXT(STR_PASCAL,out);
             APPEND_TEXT(STR_STAR_RPAREN,out);
@@ -164,11 +164,11 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
                 APPEND_TYPE_SPELLING(T(T(type,7),3),out);
                 APPEND_TEXT(STR_COLON_COLON,out);
             } else
-                APPEND_TEXT(C33_TYPE_NAMES[T(type,0)],out);
+                APPEND_TEXT(TYPE_KIND_NAMES[T(type,0)],out);
                 /* A near pointer with mode 1..3 gets its qualifier word from
-                   C33_POINTER_QUALIFIERS. */
+                   POINTER_QUALIFIER_TEXTS. */
             if(T(type,0)==13 && TS(type,13)!=0 && TS(type,13)<4)
-                APPEND_TEXT(C33_POINTER_QUALIFIERS[TS(type,13)],out);
+                APPEND_TEXT(POINTER_QUALIFIER_TEXTS[TS(type,13)],out);
             APPEND_CHAR((TB(type,2)&0x20)?'&':'*',out);
         }
         if(TB(type,2)&1)
@@ -187,7 +187,7 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
     case 19:
     case 20:
         if(!CPP_MODE)
-            APPEND_TEXT(C33_TYPE_NAMES[T(type,0)],out);
+            APPEND_TEXT(TYPE_KIND_NAMES[T(type,0)],out);
         if((SYB(LINK(T(type,5),6),7)>>3)==11)
             APPEND_SYMBOL_NAME(LINK(T(type,5),6),out);
         else if(CPP_MODE)
@@ -198,7 +198,7 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
         APPEND_PARAM_LIST(type,0,out);
         break;
     default:
-        APPEND_TEXT(C33_TYPE_NAMES[T(type,0)],out);
+        APPEND_TEXT(TYPE_KIND_NAMES[T(type,0)],out);
         break;
     }
 }

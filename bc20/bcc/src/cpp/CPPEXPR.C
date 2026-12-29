@@ -19,6 +19,8 @@
    gives MSG_STORAGE_CLASS_NOT_258. */
 #include <dos.h>
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -67,7 +69,7 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
     scope=0;
     if(CURRENT_TOKEN==TOK_IDENT) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==0x67) {
+        if(TOKEN_TYPE==TOK_SCOPE) {
 #ifdef IDE
             if(!COMPILING)
                 scope=RESOLVE_DEBUG_TYPE_NAME();
@@ -83,7 +85,7 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
         if(CURRENT_TOKEN!=TOK_IDENT) return REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_SYNTAX,0);
         type=BCC_TYPE_PRIMARY(CURRENT_TOKEN_VALUE);
         if(!type) type=BCC_TYPE_PRIMARY(CURRENT_TOKEN_VALUE);
-        if(!type || ((SYM_B(type,SYM_STORAGE_CLASS)>>3)!=11 && (SYM_B(type,SYM_STORAGE_CLASS)>>3)!=8) ||
+        if(!type || ((SYM_B(type,SYM_STORAGE_CLASS)>>3)!=SC_TAG && (SYM_B(type,SYM_STORAGE_CLASS)>>3)!=SC_TYPEDEF) ||
            !TYPES_COMPATIBLE(SYM_W(type,SYM_TYPE),scope,1))
             return REPORT_EXPR_ERROR_PLAIN(MSG_DESTRUCTOR_NAME_MUST,0);
         result=MAKE_MEMBER_NAME_NODE(DTOR_NAME,4);
@@ -96,7 +98,7 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
             ADVANCE_TOKEN();
             if(TOKEN_IS_TYPE_START((void far *)&CURRENT_TOKEN_RECORD)) {
                 PEEK_TOKEN();
-                if(TOKEN_TYPE!=0x67) {
+                if(TOKEN_TYPE!=TOK_SCOPE) {
                 context=INT_TYPE;
                 PARSE_DECL_SPECIFIERS(6,&code,&first,&second,&context,&spec,&third);
                 if(code!=0x82 || first || second)
@@ -204,7 +206,7 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
     kind=0;
     if(CURRENT_TOKEN==TOK_IDENT) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==0x67) {
+        if(TOKEN_TYPE==TOK_SCOPE) {
 #ifdef IDE
             if(!COMPILING)
                 scope=RESOLVE_DEBUG_TYPE_NAME();
@@ -222,7 +224,7 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
     name=0;
     if(CURRENT_TOKEN==TOK_OPERATOR) {
         ADVANCE_TOKEN();
-        if(TOKEN_IS_TYPE_START((void far *)&CURRENT_TOKEN_RECORD) && (PEEK_TOKEN(),TOKEN_TYPE)!=0x67) {
+        if(TOKEN_IS_TYPE_START((void far *)&CURRENT_TOKEN_RECORD) && (PEEK_TOKEN(),TOKEN_TYPE)!=TOK_SCOPE) {
             kind=2;
             token=TOKEN;
             where.file=CURRENT_TOKEN_FILE;
@@ -245,9 +247,9 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
             where.column=CURRENT_TOKEN_LOC_WORD3;
             if(!(TYPE_FLAGS[CURRENT_TOKEN]&0x400)) REPORT_CURRENT_TOKEN(MSG_OVERLOADABLE_OPERATOR);
             else if(CURRENT_TOKEN==TOK_LBRACKET || CURRENT_TOKEN==TOK_LPAREN) {
-                if(CURRENT_TOKEN==TOK_LBRACKET && (PEEK_TOKEN(),TOKEN_TYPE)!=4)
+                if(CURRENT_TOKEN==TOK_LBRACKET && (PEEK_TOKEN(),TOKEN_TYPE)!=TOK_RBRACKET)
                     REPORT_DIAGNOSTIC(MSG_MISSING,(char far *)STR_OPERATOR_2,0L);
-                else if(CURRENT_TOKEN==TOK_LPAREN && (PEEK_TOKEN(),TOKEN_TYPE)!=2)
+                else if(CURRENT_TOKEN==TOK_LPAREN && (PEEK_TOKEN(),TOKEN_TYPE)!=TOK_RPAREN)
                     REPORT_CURRENT_TOKEN(MSG_EXPECTED_233);
                 else ADVANCE_TOKEN();
             }
@@ -341,7 +343,7 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
             break;
         }
         if(inherited && CTOR_THIS_SYMBOL) {
-            result=MAKE_BINARY_NODE(0x2F,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),result);
+            result=MAKE_BINARY_NODE(TOK_DOT,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),result);
             EXPR_B(result,EXPR_NODE_FLAGS)|=2;
         }
         return result;
@@ -374,11 +376,11 @@ unsigned int far pascal PARSE_TYPE_CONSTRUCTOR_CALL(void)
         REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,first ? (char far *)STR_FRIEND_2 :
             second ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
     initializer=PARSE_ARGUMENT_LIST(0);
-    expression=MAKE_BINARY_NODE(1,0,initializer);
-    EXPR_W(expression,EXPR_OP)=0x37;
+    expression=MAKE_BINARY_NODE(TOK_LPAREN,0,initializer);
+    EXPR_W(expression,EXPR_OP)=EOP_TEMP_OBJECT;
     EXPR_W(expression,EXPR_TYPE)=context;
     if(initializer && EXPR_W(initializer,EXPR_LEFT)==0) {
-        EXPR_W(expression,EXPR_OP)=0x35;
+        EXPR_W(expression,EXPR_OP)=EOP_CAST;
         EXPR_W(expression,EXPR_LEFT)=EXPR_W(initializer,EXPR_RIGHT);
         EXPR_W(expression,EXPR_RIGHT)=0;
         FREE_EXPR_NODE(initializer);
@@ -405,8 +407,8 @@ unsigned int far pascal PARSE_NEW_EXPRESSION(void)
     register unsigned int inner;
 
     NOT_IN_DEBUGGER(MSG_NO_NEW_AND_DELETE)
-    outer=MAKE_BINARY_NODE(0x6C,0,0);
-    inner=MAKE_BINARY_NODE(0x6C,0,outer);
+    outer=MAKE_BINARY_NODE(TOK_NEW,0,0);
+    inner=MAKE_BINARY_NODE(TOK_NEW,0,outer);
     if(CURRENT_TOKEN==TOK_SCOPE) {
         ADVANCE_TOKEN();
         EXPR_B(inner,EXPR_NODE_FLAGS)&=0xDF;

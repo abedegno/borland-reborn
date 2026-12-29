@@ -58,7 +58,7 @@ struct HeapControl {
     unsigned int page_size;     /* +36h */
     unsigned long overlay_size;     /* +38h: total of the nodes flagged 400h (overlay code);
                                        swap bank: far path pointer */
-    unsigned long overlay_reserve;  /* +3Ch: the part of it kept in reserve (C31_SET_MEMORY_LIMIT);
+    unsigned long overlay_reserve;  /* +3Ch: the part of it kept in reserve (SET_MEMORY_LIMIT);
                                        assumed 32-bit (fills the gap to tagged_size) */
     unsigned long tagged_size;  /* +40h */
     HeapNode near *descriptor_block,*descriptor_head;   /* +44h, +46h */

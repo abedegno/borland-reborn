@@ -25,6 +25,9 @@
 #include <dos.h>
 #include "BUILD.H"
 #include "DATA.H"
+#include "SYMCLASS.H"
+#include "TOKEN.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -83,21 +86,21 @@ struct Flags far pascal BCC_STMT_BEGIN(struct Flags flags)
     for(;;) {
         mask=first=second=0;
         switch(TOKEN_TYPE) {
-        case 0x48:first=1;break;
-        case 0x47:first=2;break;
-        case 0x46:first=4;break;
+        case TOK_CDECL:first=1;break;
+        case TOK_PASCAL:first=2;break;
+        case TOK_INTERRUPT:first=4;break;
         case 0x49:first=3;break;
-        case 0x4C:mask=2;break;
-        case 0x4E:mask=0x80;break;
-        case 0x4D:mask=0x10;break;
-        case 0x51:second=2;break;
-        case 0x52:second=4;break;
-        case 0x53:second=1;break;
-        case 0x54:second=3;break;
-        case 0x55:second=7;break;
-        case 0x4F:second=8;break;
-        case 0x50:second=9;break;
-        case 0x56:second=10;break;
+        case TOK_LOADDS:mask=2;break;
+        case TOK_EXPORT:mask=0x80;break;
+        case TOK_SAVEREGS:mask=0x10;break;
+        case TOK_CS:second=2;break;
+        case TOK_DS:second=4;break;
+        case TOK_ES:second=1;break;
+        case TOK_SS:second=3;break;
+        case TOK_SEG:second=7;break;
+        case TOK_NEAR:second=8;break;
+        case TOK_FAR:second=9;break;
+        case TOK_HUGE:second=10;break;
         default:
             if(flags.first!=0 && flags.second<=3 && flags.second>=2) {
                 flags.second=0;REPORT_ERROR(MSG_CONFLICTING_TYPE);
@@ -153,10 +156,10 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
 #endif
     local=BCC_STMT_BEGIN(C_DECL_MODIFIERS);
     C_DECL_MODIFIERS.second=0;C_DECL_MODIFIERS.first=0;C_DECL_MODIFIERS.third=0;
-    if(TOKEN_TYPE==0x18) {
+    if(TOKEN_TYPE==TOK_STAR) {
         NEXT();
         flags=PARSE_CV_QUALIFIERS();
-        if(TOKEN_TYPE==0x34) {
+        if(TOKEN_TYPE==TOK_STRING) {
             second=FLUSH_PENDING_POOL();
             NEXT();
         } else second=0;
@@ -165,9 +168,9 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
         return NEW_DECLARATOR_NODE(0xD,0L,node,second,flags,local);
     }
     DECLARATOR_NAME=0;
-    if(TOKEN_TYPE==1) {
+    if(TOKEN_TYPE==TOK_LPAREN) {
         NEXT();
-        if(TOKEN_TYPE!=2) {
+        if(TOKEN_TYPE!=TOK_RPAREN) {
             node=PARSE_DECLARATOR_TREE(input,level);
             if(!node) return 0;
         } else if(level<=0) {
@@ -179,7 +182,7 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
         }
         NEXT();
     } else {
-        if(TOKEN_TYPE==0x31 && level>=0) {
+        if(TOKEN_TYPE==TOK_IDENT && level>=0) {
             DECLARATOR_NAME=(unsigned int)TOKEN_CONST_VALUE;
             DECLARATOR_NAME_LINE=TOKEN_LINE;
             DECLARATOR_NAME_FILE=TOKEN_FILE_NODE;
@@ -194,11 +197,11 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
         }
     }
     MARK_LOGICAL_LINE();
-    if(TOKEN_TYPE!=1 && TOKEN_TYPE!=3 && local.second!=0 && local.second!=8 && local.second!=10 && local.second!=9)
+    if(TOKEN_TYPE!=TOK_LPAREN && TOKEN_TYPE!=TOK_LBRACKET && local.second!=0 && local.second!=8 && local.second!=10 && local.second!=9)
         REPORT_ERROR(MSG_CONFLICTING_TYPE);
     array=0;
-    while(TOKEN_TYPE==1 || TOKEN_TYPE==3) {
-        if(TOKEN_TYPE!=3) {
+    while(TOKEN_TYPE==TOK_LPAREN || TOKEN_TYPE==TOK_LBRACKET) {
+        if(TOKEN_TYPE!=TOK_LBRACKET) {
             unsigned int size,scope,line,params;
             NEXT();
             size=DECLARATOR_NAME;scope=DECLARATOR_NAME_LINE;line=DECLARATOR_NAME_FILE;
@@ -219,7 +222,7 @@ static unsigned int near pascal PARSE_DECLARATOR_TREE(unsigned int input,int lev
                 local.second=9;array=1;
             } else if(local.second!=0 && local.second!=8 && local.second!=9) REPORT_ERROR(MSG_CONFLICTING_TYPE);
             NEXT();
-            if(TOKEN_TYPE!=4) {
+            if(TOKEN_TYPE!=TOK_RBRACKET) {
                 size=DECLARATOR_NAME;
                 if(!PARSE_CONSTANT_EXPR(1)) return 0;
                 DECLARATOR_NAME=size;
@@ -249,7 +252,7 @@ extern unsigned int far pascal BCC_STMT_ADD_FIELD(unsigned int,unsigned int,unsi
 extern unsigned int far pascal PARSE_PARAM_DECLARATOR(void);
 extern unsigned int far pascal BCC_STMT_BIND_TYPE(unsigned int input,unsigned int type);
 #define NEXT() (TOKEN_PUSHED_BACK ? (TOKEN_PUSHED_BACK=0,TOKEN_TYPE) : LEX_NEXT_TOKEN())
-#define RESTORE_SCOPE() if(LANGUAGE_MODE==1) {C_DECL_SCOPE=oldscope;PARAM_SCOPE_MARK_AUX=0;PARAM_SCOPE_MARK=newscope;}
+#define RESTORE_SCOPE() if(LANGUAGE_MODE==LANG_ANSI) {C_DECL_SCOPE=oldscope;PARAM_SCOPE_MARK_AUX=0;PARAM_SCOPE_MARK=newscope;}
 /* Parses what follows '(' in a function declarator, up to ')'.  Returns
    the parameter list (C_PARAM_POOL_SEG records) or 0, and sets
    PARAM_LIST_KIND: 0 error, 1 prototype, 2 no prototype ("()" or an
@@ -263,39 +266,39 @@ unsigned int far pascal PARSE_PARAMETER_LIST(unsigned int input)
     register unsigned int list;
     register unsigned int type;
     saved=C_DECL_SYMBOL_FLAGS;
-    if(TOKEN_TYPE==2)  {
+    if(TOKEN_TYPE==TOK_RPAREN)  {
     PARAM_LIST_KIND=2;
     return 0;
     }
     if(TOKEN_STARTS_TYPE(TOKEN_TYPE)) {
-        if(LANGUAGE_MODE==1) {oldscope=C_DECL_SCOPE;C_DECL_SCOPE=newscope=CREATE_SCOPE(C_DECL_SCOPE);}
+        if(LANGUAGE_MODE==LANG_ANSI) {oldscope=C_DECL_SCOPE;C_DECL_SCOPE=newscope=CREATE_SCOPE(C_DECL_SCOPE);}
         list=0;
         for(;;) {
             type=BCC_STMT_BUILD();
             if(!type) {RESTORE_SCOPE();PARAM_LIST_KIND=0;return 0;}
-            if(C_DECL_STORAGE_CLASS==0) C_DECL_STORAGE_CLASS=6;
-            else if(C_DECL_STORAGE_CLASS!=13) {
+            if(C_DECL_STORAGE_CLASS==0) C_DECL_STORAGE_CLASS=SC_PARAM;
+            else if(C_DECL_STORAGE_CLASS!=SC_REGISTER) {
                 REPORT_ERROR(MSG_STORAGE_CLASS_NOT_258,(char far *)STORAGE_CLASS_NAMES[C_DECL_STORAGE_CLASS]);
-                C_DECL_STORAGE_CLASS=6;
+                C_DECL_STORAGE_CLASS=SC_PARAM;
             }
-            if(TOKEN_TYPE!=8 && TOKEN_TYPE!=2) {
+            if(TOKEN_TYPE!=TOK_COMMA && TOKEN_TYPE!=TOK_RPAREN) {
                 decl=PARSE_PARAM_DECLARATOR();
                 if(decl==0) {C_DECL_SYMBOL_FLAGS=saved;RESTORE_SCOPE();PARAM_LIST_KIND=0;return 0;}
                 type=BCC_STMT_BIND_TYPE(decl,type);
             } else PARAM_NAME=0;
             C_DECL_SYMBOL_FLAGS=saved;
             list=BCC_STMT_ADD_FIELD(list,PARAM_NAME,type,C_DECL_STORAGE_CLASS);
-            if(TOKEN_TYPE!=8) {PARAM_LIST_KIND=1;break;}
+            if(TOKEN_TYPE!=TOK_COMMA) {PARAM_LIST_KIND=1;break;}
             NEXT();
-            if(TOKEN_TYPE==9) {NEXT();PARAM_LIST_KIND=3;break;}
+            if(TOKEN_TYPE==TOK_ELLIPSIS) {NEXT();PARAM_LIST_KIND=3;break;}
             if(!TOKEN_STARTS_TYPE(TOKEN_TYPE)) {
-                REPORT_AND_SKIP(TOKEN_TYPE==2?MSG_DECLARATION_WAS:MSG_EXPECTED_233,0L);
+                REPORT_AND_SKIP(TOKEN_TYPE==TOK_RPAREN?MSG_DECLARATION_WAS:MSG_EXPECTED_233,0L);
                 RESTORE_SCOPE();PARAM_LIST_KIND=0;return 0;
             }
         }
         RESTORE_SCOPE();
-        if(TOKEN_TYPE!=2) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);PARAM_LIST_KIND=0;return 0;}
-        if(list && TYPE_B(CPARM_W(list,CPARM_TYPE),TYPE_KIND)==12 && CPARM_W(list,CPARM_NEXT)==0 && CPARM_W(list,CPARM_NAME)==0) list=0;
+        if(TOKEN_TYPE!=TOK_RPAREN) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);PARAM_LIST_KIND=0;return 0;}
+        if(list && TYPE_B(CPARM_W(list,CPARM_TYPE),TYPE_KIND)==TK_VOID && CPARM_W(list,CPARM_NEXT)==0 && CPARM_W(list,CPARM_NAME)==0) list=0;
         return list;
     } else {
         if(!input) {REPORT_AND_SKIP(MSG_PARAMETER_NAMES_ARE,0L);PARAM_LIST_KIND=0;return 0;}
@@ -303,11 +306,11 @@ unsigned int far pascal PARSE_PARAMETER_LIST(unsigned int input)
         BCC_STMT_FUNCTION_NEAR();
         list=0;
         for(;;) {
-            if(TOKEN_TYPE!=0x31) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
+            if(TOKEN_TYPE!=TOK_IDENT) {REPORT_AND_SKIP(MSG_EXPECTED_233,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
             list=BCC_STMT_ADD_FIELD(list,(unsigned int)TOKEN_CONST_VALUE,0,0);
             NEXT();
-            if(TOKEN_TYPE==2) break;
-            if(TOKEN_TYPE!=8) {REPORT_AND_SKIP(MSG_EXPECTED_202,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
+            if(TOKEN_TYPE==TOK_RPAREN) break;
+            if(TOKEN_TYPE!=TOK_COMMA) {REPORT_AND_SKIP(MSG_EXPECTED_202,0L);C_DECL_SCOPE=newscope;PARAM_LIST_KIND=0;return 0;}
             NEXT();
         }
         C_OLD_STYLE_PARAM_LIST=list;
@@ -326,11 +329,11 @@ static unsigned int near pascal PARSE_CV_QUALIFIERS(void)
     register unsigned int flags=0;
     for(;;) {
         switch(TOKEN_TYPE) {
-        case 0x4A:
+        case TOK_CONST:
             if(flags&1) REPORT_ERROR(MSG_CONFLICTING_TYPE);
             flags|=1;
             break;
-        case 0x4B:
+        case TOK_VOLATILE:
             if(flags&2) REPORT_ERROR(MSG_CONFLICTING_TYPE);
             flags|=2;
             break;
@@ -462,7 +465,7 @@ unsigned int far pascal BUILD_FUNCTION_TYPE(register unsigned int node,unsigned 
             }
         }
         if((unsigned char)(flags&0x43)==0) {
-            if(OPTION_MEMORY_MODEL==5) flags|=3;
+            if(OPTION_MEMORY_MODEL==MM_HUGE) flags|=3;
             else if(MODEL_FAR_CODE) flags|=1;
             else flags|=0x40;
         }

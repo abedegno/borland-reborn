@@ -26,6 +26,8 @@
    NOT_ANSI_FLAG is set when not in strict ANSI mode. */
 #include <dos.h>
 #include "DATA.H"
+#include "TOKEN.H"
+#include "EXPROP.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -157,7 +159,7 @@ static unsigned int near pascal SCALE_POINTER_OPERAND(unsigned int node)
     if(size==0)
         return REPORT_EXPR_ERROR_PLAIN(MSG_SIZE_THIS_EXPRESSION,node);
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_SEG_PTR) {
-        EXPR_W(node,EXPR_OP)=0x2D;
+        EXPR_W(node,EXPR_OP)=EOP_FAR_ADDR;
         EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET),0x0F,0);
     }
     EXPR_W(node,EXPR_RIGHT)=SCALE_BY_ELEMENT_SIZE(0x18,size,EXPR_W(node,EXPR_RIGHT),
@@ -186,14 +188,14 @@ unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *output)
     node=EXPR_W(*output,EXPR_RIGHT);
     wrapped=0;
     if(EXPR_W(node,EXPR_OP)==EOP_DEREF) {
-        for(node=EXPR_W(node,EXPR_LEFT);EXPR_W(node,EXPR_OP)==0x35;node=EXPR_W(node,EXPR_LEFT)) ;
+        for(node=EXPR_W(node,EXPR_LEFT);EXPR_W(node,EXPR_OP)==EOP_CAST;node=EXPR_W(node,EXPR_LEFT)) ;
         wrapped=1;
     }
     chain=0;
     if(node && EXPR_W(node,EXPR_OP)==EOP_COMMA) {
         chain=1;
         node=EXPR_W(node,EXPR_RIGHT);
-        while(EXPR_W(node,EXPR_OP)==0x35)
+        while(EXPR_W(node,EXPR_OP)==EOP_CAST)
             node=EXPR_W(node,EXPR_LEFT);
     }
     if(wrapped && node) {
@@ -218,7 +220,7 @@ extern unsigned int far pascal REWRITE_FOR_REFERENCE_BIND(unsigned int);
 extern unsigned char far pascal IS_LVALUE(unsigned int);
 extern unsigned int far pascal NULL_CONSTANT_TO_POINTER(unsigned int,unsigned int);
 extern unsigned int far pascal CHECK_CPP_ASSIGNMENT(unsigned int);
-extern unsigned char far pascal C7_TYPE_COMPAT(unsigned int,unsigned int,unsigned char);
+extern unsigned char far pascal IS_ASSIGNABLE_TYPE(unsigned int,unsigned int,unsigned char);
 extern char far * far pascal FORMAT_TYPE(unsigned int);
 extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,char far *,char far *,unsigned int);
 unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *output);
@@ -227,7 +229,7 @@ unsigned char far pascal ELIDE_COPY_ASSIGN(unsigned int far *output);
    type wanted and, unless the class has special members (TYPE_ATTRS 0x18), with the left
    side as destination (context). Then: copy elision, C++ operator=, lvalue and const
    checks, no void values and no arrays; null constants become pointers; in C the types
-   must be assignment-compatible (C7_TYPE_COMPAT) and the right side is converted to
+   must be assignment-compatible (IS_ASSIGNABLE_TYPE) and the right side is converted to
    the left type. */
 unsigned int far pascal CHECK_ASSIGNMENT(unsigned int node)
 {
@@ -259,7 +261,7 @@ unsigned int far pascal CHECK_ASSIGNMENT(unsigned int node)
     EXPR_W(node,EXPR_RIGHT)=NULL_CONSTANT_TO_POINTER(type,EXPR_W(node,EXPR_RIGHT));
     if(CPP_MODE)
         return CHECK_CPP_ASSIGNMENT(node);
-    if(!C7_TYPE_COMPAT(type,EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),NOT_ANSI_FLAG))
+    if(!IS_ASSIGNABLE_TYPE(type,EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),NOT_ANSI_FLAG))
         return REPORT_EXPR_ERROR(MSG_CANNOT_ASSIGN,FORMAT_TYPE(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE)),FORMAT_TYPE(EXPR_W(node,EXPR_TYPE)),node);
     EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(type,NODE_ENUM_TO_INT(EXPR_W(node,EXPR_RIGHT)),EXPR_W(node,EXPR_LEFT));
     return node;
@@ -294,7 +296,7 @@ unsigned int far pascal CHECK_INITIALIZATION(unsigned int node)
     if(CPP_MODE)
         return CHECK_CPP_INITIALIZATION(node);
     if(TYPE_W(type,TYPE_KIND)==TK_FUNCTION ||
-       !C7_TYPE_COMPAT(type,EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),NOT_ANSI_FLAG&!CPP_MODE))
+       !IS_ASSIGNABLE_TYPE(type,EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE),NOT_ANSI_FLAG&!CPP_MODE))
         return REPORT_EXPR_ERROR(MSG_CANNOT_INITIALIZE,FORMAT_TYPE(type),FORMAT_TYPE(EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE)),node);
     EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(type,NODE_ENUM_TO_INT(EXPR_W(node,EXPR_RIGHT)),EXPR_W(node,EXPR_LEFT));
     EXPR_W(node,EXPR_OP)=EOP_ASSIGN;
@@ -368,7 +370,7 @@ unsigned int far pascal CHECK_COMPOUND_ASSIGNMENT(unsigned int node,unsigned int
         EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(BCC_TYPE_PTR[2],right,0);
         return node;
     }
-    if(!C7_TYPE_COMPAT(left_type,right_type,NOT_ANSI_FLAG))
+    if(!IS_ASSIGNABLE_TYPE(left_type,right_type,NOT_ANSI_FLAG))
         return REPORT_EXPR_ERROR(MSG_CANNOT_ASSIGN,FORMAT_TYPE(right_type),FORMAT_TYPE(left_type),node);
     if((EXPR_W(node,EXPR_OP)==EOP_MOD_ASSIGN || EXPR_W(node,EXPR_OP)==EOP_DIV_ASSIGN || EXPR_W(node,EXPR_OP)==EOP_MUL_ASSIGN) && TK(left_type)<=2)
         left_type=INT_TYPE;
@@ -387,7 +389,7 @@ unsigned int far pascal CHECK_COMPOUND_ASSIGNMENT(unsigned int node,unsigned int
             EXPR_W(node,EXPR_OP)=op+(0x08-0x13);
             left=COPY_EXPR_TREE(left);
             EXPR_W(node,EXPR_LEFT)=CONVERT_EXPR_TO_TYPE(left_type,EXPR_W(node,EXPR_LEFT),0);
-            node=MAKE_BINARY_NODE(0x0B,left,node);
+            node=MAKE_BINARY_NODE(TOK_ASSIGN,left,node);
             node=ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(code,node),0,0);
         }
     }
@@ -431,7 +433,7 @@ unsigned int far pascal CHECK_RETURN_VALUE(unsigned int node)
     EXPR_W(node,EXPR_RIGHT)=CONVERT_TO_RVALUE(EXPR_W(node,EXPR_RIGHT));
     right_type=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_TYPE);
     if(TYPE_W(type,TYPE_KIND)!=TK_VOID) {
-        if(!C7_TYPE_COMPAT(type,right_type,NOT_ANSI_FLAG))
+        if(!IS_ASSIGNABLE_TYPE(type,right_type,NOT_ANSI_FLAG))
             return REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_TYPE_DOES,node);
         EXPR_W(node,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(type,EXPR_W(node,EXPR_RIGHT),EXPR_W(node,EXPR_LEFT));
     }
@@ -510,7 +512,7 @@ unsigned int far pascal CHECK_SUBSCRIPT(unsigned int node,unsigned int mode)
     EXPR_W(node,EXPR_OP)=EOP_ADD;
     node=CHECK_ADDITION(node,mode,0);
     EXPR_B(node,EXPR_NODE_FLAGS)|=1;
-    node=ANALYZE_EXPRESSION(MAKE_UNARY_NODE(0x18,node),0,0);
+    node=ANALYZE_EXPRESSION(MAKE_UNARY_NODE(TOK_STAR,node),0,0);
     return node;
 }
 
@@ -538,11 +540,11 @@ static unsigned int near pascal BUILD_MEMBER_ACCESS(unsigned int node)
     type=EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE);
     right=EXPR_W(node,EXPR_RIGHT);
     if(EXPR_W(right,EXPR_OP)==0) return REPORT_EXPR_ERROR_PLAIN(0,node);
-    if(EXPR_W(right,EXPR_OP)==0x38) {
+    if(EXPR_W(right,EXPR_OP)==EOP_MEMBER_NAME) {
         member=FIND_MEMBER_BY_NAME(EXPR_W(right,EXPR_LEFT),type);
         if(member==0)
             return REPORT_EXPR_ERROR(MSG_NOT_MEMBER,NAME_TEXT_COPY(EXPR_W(right,EXPR_LEFT)),FORMAT_TYPE(type),node);
-    } else if(EXPR_W(right,EXPR_OP)==0x4A)
+    } else if(EXPR_W(right,EXPR_OP)==EOP_FIELD_REF)
         member=EXPR_W(right,EXPR_LEFT);
     FREE_EXPR_NODE(right);
     EXPR_W(node,EXPR_RIGHT)=MAKE_MEMBER_NODE(member,LOCATION(right));
@@ -575,7 +577,7 @@ unsigned int far pascal CHECK_DOT_MEMBER(unsigned int node,unsigned char mode)
         if(!COMPILING && (EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x14) &&
             TYPE_W(TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) {
             child=EXPR_W(child,EXPR_LEFT);
-            if(EXPR_W(child,EXPR_OP)==1) {
+            if(EXPR_W(child,EXPR_OP)==EOP_SYMBOL) {
                 EXPR_W(node,EXPR_LEFT)=child;
                 return MAKE_FUNCTION_LOCAL_NODE(node);
             }
@@ -612,7 +614,7 @@ unsigned int far pascal CHECK_POINTER_INDIRECTION(unsigned int node,unsigned int
     if(CPP_MODE && COMPILING && (EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x40)) {
         if(EXPR_W(node,EXPR_OP)==EOP_ARROW) {
             while(EXPR_FLAGS[TYPE_W(EXPR_W(child,EXPR_TYPE),TYPE_KIND)]&0x40) {
-                temporary=MAKE_UNARY_NODE(0x30,child);
+                temporary=MAKE_UNARY_NODE(TOK_ARROW,child);
                 if(TRY_UNARY_OPERATOR_CALL(&temporary,0,0))
                     child=temporary;
                 else {
@@ -672,7 +674,7 @@ unsigned int far pascal CHECK_ADDITION(unsigned int node,unsigned int mode,unsig
        TYPES_COMPATIBLE(TYPE_W(left_type,TYPE_TARGET),TYPE_W(right_type,TYPE_TARGET),0)==0 &&
        !VOID_POINTER(left_type) && !VOID_POINTER(right_type))
         return REPORT_EXPR_ERROR_PLAIN(MSG_INVALID_POINTER,node);
-    EXPR_W(node,EXPR_OP)=0x2D;
+    EXPR_W(node,EXPR_OP)=EOP_FAR_ADDR;
     EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(VOID_POINTER(left_type)?right_type:left_type,TYPE_TARGET),0x0F,0);
     return node;
 }

@@ -9,7 +9,7 @@
      bodies, list cells, members, formals, labels; in C++ also the temporaries,
      destructor and base-class pools) and the global scope. Many pools get a dummy
      record 0 allocated at once, so that offset 0 can mean "none".
-   - BUILD_BASIC_TYPES builds the basic types: C9_TYPE_GRID[v][c][kind] holds every scalar kind
+   - BUILD_BASIC_TYPES builds the basic types: SCALAR_TYPE_GRID[v][c][kind] holds every scalar kind
      1..12 in four variants (v=0 volatile, c=0 const; [1][1] is the plain type, which
      BCC_TYPE_PTR points at). Then the common derived types (char *, void *, default
      function types), the hidden return-value parameter, the start-up helpers
@@ -28,6 +28,7 @@
    kinds 13 and 15 are TK_NEAR_PTR and TK_FAR_PTR (KIND.H). */
 #include <dos.h>
 #include "INITTYPE.H"
+#include "SYMCLASS.H"
 #include "IDE.H"
 #include "POOL.H"
 
@@ -71,8 +72,8 @@ static void near pascal INITTYPE(void)
     BANK(MEMBER_SEGMENT).used=BANK(MEMBER_SEGMENT).spare=0;
     BANK(MEMBER_SEGMENT).limit=0;
     POOL_INIT((unsigned int far *)&BANK(MEMBER_SEGMENT),0);
-    C9_ALLOC_MEMBER(0);
-    C9_CLEAR_MEMBER_TABLES();
+    ALLOC_MEMBER_RECORD(0);
+    CLEAR_MEMBER_CACHE();
 
     BANK(LIST_CELL_POOL_SEG).used=BANK(LIST_CELL_POOL_SEG).spare=0;
     BANK(LIST_CELL_POOL_SEG).limit=0;
@@ -175,7 +176,7 @@ static unsigned int near pascal MAKE_SCALAR_TYPE(register unsigned int kind,
     register unsigned int type;
 
     type=CREATE_TYPE(kind);
-    SET_TYPE_DEBUG_ID(type,(unsigned int)C9_TYPE_SIZES[kind]);
+    SET_TYPE_DEBUG_ID(type,(unsigned int)KIND_DEBUG_TYPES[kind]);
     if(!second)
         TYPE_B(type,TYPE_ATTRS)|=1;
     if(!first)
@@ -381,15 +382,15 @@ static void near pascal BUILD_BASIC_TYPES(void)
     register int second;
 
     INT_TYPE_SIZE=2;
-    BCC_TYPE_PTR=C9_TYPE_GRID[1][1];
+    BCC_TYPE_PTR=SCALAR_TYPE_GRID[1][1];
     first=0;
     while(first<=1) {
         second=0;
         while(second<=1) {
-            C9_TYPE_GRID[first][second][0]=0;
+            SCALAR_TYPE_GRID[first][second][0]=0;
             kind=1;
             while(kind<=12) {
-                C9_TYPE_GRID[first][second][kind]=MAKE_SCALAR_TYPE(kind,first,second);
+                SCALAR_TYPE_GRID[first][second][kind]=MAKE_SCALAR_TYPE(kind,first,second);
                 ++kind;
             }
             ++second;
@@ -474,7 +475,7 @@ static void near pascal BUILD_BASIC_TYPES(void)
         TAG_W(TYPE_W(MEMBER_PTR_CLASS_TYPE,TYPE_TAG_BODY),TAG_OWN_SIZE)=TAG_W(TYPE_W(MEMBER_PTR_CLASS_TYPE,TYPE_TAG_BODY),TAG_SIZE);
         FAR_CHAR_POINTER_TYPE=MAKE_BASIC_POINTER_TYPE(CHAR_TYPE,15);
         FAR_VTABLE_ENTRY_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(VTABLE_ENTRY_CLASS_TYPE,15);
-        if(OPTION_MEMORY_MODEL==5 || OPTION_FLAG) {
+        if(OPTION_MEMORY_MODEL==MM_HUGE || OPTION_FLAG) {
             TYPE_LOCAL=FAR_CHAR_POINTER_TYPE;
             VTABLE_ENTRY_PTR_TYPE=FAR_VTABLE_ENTRY_PTR_TYPE;
         } else {
@@ -511,7 +512,7 @@ void far pascal INIT_PARSER(void)
     PARSER_INIT_MARK_A5=0xA5;
     if(COMPILING)
         CPP_MODE=OPTION_FLAGS&1;
-    NOT_ANSI_FLAG=LANGUAGE_MODE!=1;
+    NOT_ANSI_FLAG=LANGUAGE_MODE!=LANG_ANSI;
     PARSER_RESET_BYTE_A=0;
     CPU_LEVEL_1_FLAG=VTABLE_MODE==1;
     CPU_IS_286=VTABLE_MODE==2;
@@ -542,7 +543,7 @@ void far pascal INIT_PARSER(void)
         TOKEN_STREAM_POS=0;
             /* Fill each entry's name with the name record of its token (from
                TOKEN_NAMES), walking down from the end; the first entry is left out. */
-        for(entry=C9_TOKEN_END;entry!=(struct NameToken far *)C9_TOKEN_NAMES;--entry)
+        for(entry=RESERVED_NAME_TOKENS_END;entry!=(struct NameToken far *)RESERVED_NAME_TOKENS;--entry)
             entry->name=TOKEN_NAMES[entry->token];
     }
     RECORDING_TOKENS=0;

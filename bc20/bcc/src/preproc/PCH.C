@@ -477,16 +477,16 @@ static void near pascal WRITE_PCH_ENTRY(void)
 
 
 #include <dos.h>
-extern struct PoolBank near  C31_BANKS[];
+extern struct PoolBank near  TEXT_BANKS[];
 
 /* Each 6-byte name record holds, in its third word, the near address of
-   the bank (in C31_BANKS) holding its text.  If C31_BANKS is at a
+   the bank (in TEXT_BANKS) holding its text.  If TEXT_BANKS is at a
    different address than in the compiler that wrote the file, adds the
    difference to every record. */
 static void near pascal RELOCATE_NAME_BANKS(void)
 {
     register unsigned int cursor=2,delta;
-    delta=(unsigned int)C31_BANKS-((unsigned int far *)MK_FP(NAME_POOL_SEG,cursor))[2];
+    delta=(unsigned int)TEXT_BANKS-((unsigned int far *)MK_FP(NAME_POOL_SEG,cursor))[2];
     if(!delta) return;
     while(cursor<NAME_TABLE_END) {
         ((unsigned int far *)MK_FP(NAME_POOL_SEG,cursor))[2]=
@@ -1294,9 +1294,9 @@ static void near pascal REBUILD_DIRECTIVE_TEXT(register unsigned int node)
     int saved_line;
     register int line;
     saved_line=CURRENT_LINE;
-    LOGICAL_LINE=CURRENT_LINE=line=WORD(4)-1;
-    for (;node;node=WORD(0)) {
-        while (WORD(4)>line) {
+    LOGICAL_LINE=CURRENT_LINE=line=WORD(PDIR_LINE)-1;
+    for (;node;node=WORD(PDIR_NEXT)) {
+        while (WORD(PDIR_LINE)>line) {
             STRING_APPEND(TOKEN_TEXT_BUFFER,STR_CRLF);
             ++line;
         }

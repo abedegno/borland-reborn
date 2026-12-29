@@ -3,7 +3,7 @@
 ;
 ; CODE_12:010D..0141, Borland run-time library (hand-written assembly).
 ; long pascal (long double far *x): via LD2I64; out of range gives
-; 80000000h.  (Named I16 by the old layout; it returns a long.)
+; 80000000h.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'

@@ -145,7 +145,7 @@ char far * far pascal NAME_TEXT_COPY(register unsigned int name)
     char far *result;
     char far *text;
     if(!name)
-        return C25_EMPTY_NAME;
+        return EMPTY_NAME;
     result=BCC_DEBUG_NAME+DIAG_NAME_BUFFER.count;
     text=MK_FP(*NAME(name).segment,NAME(name).offset);
     APPEND_NAME_TEXT(text,&DIAG_NAME_BUFFER);
@@ -155,10 +155,10 @@ char far * far pascal NAME_TEXT_COPY(register unsigned int name)
 /* The name of a symbol (SYM_NAME, offset 2) as text, or "" if it has none. */
 char far * far pascal SYMBOL_NAME_TEXT(register unsigned int symbol)
 {
-    return S(symbol,2)==0?C25_EMPTY_NAME:NAME_TEXT_COPY(S(symbol,2));
+    return S(symbol,2)==0?EMPTY_NAME:NAME_TEXT_COPY(S(symbol,2));
 }
 /* The name of a class member (MEMB_NAME, offset 2) as text, or "" if it has none. */
 char far * far pascal MEMBER_NAME_TEXT(register unsigned int member)
 {
-    return M(member,2)==0?C25_EMPTY_NAME:NAME_TEXT_COPY(M(member,2));
+    return M(member,2)==0?EMPTY_NAME:NAME_TEXT_COPY(M(member,2));
 }

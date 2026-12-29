@@ -11,7 +11,7 @@
 extern HeapNode near * near pascal GATHER_FREE_AT_HIGH_END(unsigned int needed,
     HeapNode near *stop,HeapNode near *start);
 /* Compacts bank 0 so all its free space is one node at the high end; returns that node. */
-static unsigned int far pascal _loadds GATHER_ALL_FREE_SPACE(void)
+unsigned int far pascal _loadds GATHER_ALL_FREE_SPACE(void)
 {
     _DS=HEAP_DESCRIPTOR_SEGMENTS[0];
     return (unsigned int)GATHER_FREE_AT_HIGH_END(0xffffU,ACTIVE_HEAP.head,ACTIVE_HEAP.end);

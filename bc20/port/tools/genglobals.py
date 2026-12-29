@@ -18,6 +18,8 @@ hand.
 import re
 from pathlib import Path
 
+import bccsrc   # noqa: E402
+
 PORT = Path(__file__).resolve().parents[1]
 DATA_H = PORT.parent / "bcc" / "src" / "include" / "DATA.H"
 SRC = PORT.parent / "bcc" / "src"
@@ -39,7 +41,7 @@ def main():
            "   ../bcc/src/include/DATA.H.  Do not edit; see include/data.h. */",
            "#ifndef GLOBALS_H", "#define GLOBALS_H", '#include "data.h"', ""]
     count = 0
-    for line in DATA_H.read_text(encoding="latin1").splitlines():
+    for line in bccsrc.read(DATA_H).splitlines():
         m = LINE.match(line)
         if not m:
             continue
@@ -69,7 +71,7 @@ def main():
     decl = re.compile(r"\bextern\s+([^;(){}]*?);")
     type_re = re.compile(r"^\s*((?:struct|union)\s+\w+|(?:(?:unsigned|signed|int|char|short|long)\b\s*)+)")
     for path in sorted(SRC.rglob("*.[CH]")):
-        text = re.sub(r"/\*.*?\*/", " ", path.read_text(encoding="latin1"), flags=re.S)
+        text = re.sub(r"/\*.*?\*/", " ", bccsrc.read(path), flags=re.S)
         for m in re.finditer(r"\bextern\s+[^;{}()]*\(\s*(far|near)?\s*(?:pascal|cdecl)?\s*\*\s*(\w+)\s*\)\s*\([^;{}]*\)\s*;", text):
             seen.setdefault(m.group(2), set()).add(("far fn" if m.group(1) == "far" else "near fn", False))
         for m in decl.finditer(text):

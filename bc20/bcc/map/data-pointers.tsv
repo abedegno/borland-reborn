@@ -1,26 +1,26 @@
 # offset	target	kind	evidence  (tools/findptrs.py)
-0BA9	DATA_0C1F	data	next to a pointer field of C33_TYPE_NAMES, in its range
-0BAB	DATA_0C29	data	field of a 2-byte record in C33_TYPE_NAMES
-0BAD	DATA_0C2E	data	field of a 2-byte record in C33_TYPE_NAMES
-0BAF	DATA_0C3C	data	field of a 2-byte record in C33_TYPE_NAMES
-0BB1	DATA_0C42	data	field of a 2-byte record in C33_TYPE_NAMES
-0BB3	DATA_0C51	data	field of a 2-byte record in C33_TYPE_NAMES
-0BB5	DATA_0C55	data	field of a 2-byte record in C33_TYPE_NAMES
-0BB7	DATA_0C62	data	field of a 2-byte record in C33_TYPE_NAMES
-0BB9	DATA_0C67	data	field of a 2-byte record in C33_TYPE_NAMES
-0BBB	DATA_0C75	data	field of a 2-byte record in C33_TYPE_NAMES
-0BBD	DATA_0C7B	data	field of a 2-byte record in C33_TYPE_NAMES
-0BBF	DATA_0C82	data	field of a 2-byte record in C33_TYPE_NAMES
-0BC1	DATA_0C8E	data	field of a 2-byte record in C33_TYPE_NAMES
-0BC3	DATA_0C93	data	field of a 2-byte record in C33_TYPE_NAMES
-0BC5	DATA_0C98	data	field of a 2-byte record in C33_TYPE_NAMES
-0BC7	DATA_0C9D	data	field of a 2-byte record in C33_TYPE_NAMES
-0BC9	DATA_0CA1	data	field of a 2-byte record in C33_TYPE_NAMES
-0BCB	DATA_0CA6	data	field of a 2-byte record in C33_TYPE_NAMES
-0BCD	DATA_0CAE	data	field of a 2-byte record in C33_TYPE_NAMES
-0BCF	DATA_0CC2	data	field of a 2-byte record in C33_TYPE_NAMES
-0BD1	DATA_0CCA	data	field of a 2-byte record in C33_TYPE_NAMES
-0BD3	DATA_0CD1	data	field of a 2-byte record in C33_TYPE_NAMES
+0BA9	DATA_0C1F	data	next to a pointer field of TYPE_KIND_NAMES, in its range
+0BAB	DATA_0C29	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BAD	DATA_0C2E	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BAF	DATA_0C3C	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BB1	DATA_0C42	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BB3	DATA_0C51	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BB5	DATA_0C55	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BB7	DATA_0C62	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BB9	DATA_0C67	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BBB	DATA_0C75	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BBD	DATA_0C7B	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BBF	DATA_0C82	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BC1	DATA_0C8E	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BC3	DATA_0C93	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BC5	DATA_0C98	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BC7	DATA_0C9D	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BC9	DATA_0CA1	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BCB	DATA_0CA6	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BCD	DATA_0CAE	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BCF	DATA_0CC2	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BD1	DATA_0CCA	data	field of a 2-byte record in TYPE_KIND_NAMES
+0BD3	DATA_0CD1	data	field of a 2-byte record in TYPE_KIND_NAMES
 1500	DATA_1CFE	data	next to a pointer field of DEFAULT_SOURCE_EXT, in its range
 1504	DATA_1CFF	data	next to a pointer field of DEFAULT_SOURCE_EXT, in its range
 1508	DATA_1D01	data	next to a pointer field of DEFAULT_SOURCE_EXT, in its range
@@ -209,7 +209,7 @@
 189A	DATA_24D0	data	in a pointer field of COMMAND_OPTION_TABLE (8-byte records)
 18A2	DATA_24DB	data	in a pointer field of COMMAND_OPTION_TABLE (8-byte records)
 18A8	HANDLE_FLAG_OPTION	code	field of a 12-byte record in COMMAND_OPTION_TABLE
-18AA	C51_SKIP_LINK	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+18AA	SKIP_LINK	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 18B0	SET_STRING_OPTION	code	field of a 12-byte record in COMMAND_OPTION_TABLE
 18B2	LINK_OUTPUT_NAME	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 18B8	DEFINE_MACROS_OPTION	code	field of a 8-byte record in COMMAND_OPTION_TABLE (beside its code pointers)
@@ -371,29 +371,29 @@
 1BB8	RESTORE_OPTION_DEFAULT	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1BBA	OPTION_REGISTER_VARS	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BC8	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1BCA	C52_BSS_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1BCA	BSS_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BD0	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1BD2	C52_BSS_GROUP_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1BD2	BSS_GROUP_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BD8	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1BDA	C52_BSS_CLASS_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1BDA	BSS_CLASS_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BE0	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1BE2	C52_CODE_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1BE2	CODE_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BE8	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1BEA	C52_CODE_GROUP_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1BEA	CODE_GROUP_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BF0	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1BF2	C52_CODE_CLASS_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1BF2	CODE_CLASS_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1BF8	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1BFA	C52_DATA_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1BFA	DATA_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C00	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1C02	C52_DATA_GROUP_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1C02	DATA_GROUP_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C08	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1C0A	C52_DATA_CLASS_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1C0A	DATA_CLASS_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C10	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1C12	C52_FAR_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1C12	FAR_NAME_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C18	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1C1A	C52_FAR_GROUP_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1C1A	FAR_GROUP_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C20	SET_STRING_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1C22	C52_FAR_CLASS_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1C22	FAR_CLASS_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C30	SET_OPTION_VALUE	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1C32	VTABLE_MODE	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1C38	SET_OPTION_VALUE	code	field of a 20-byte record in COMMAND_OPTION_TABLE
@@ -435,7 +435,7 @@
 1CE0	HANDLE_EMS_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1CE8	HANDLE_EXT_MEMORY_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
 1CF0	HANDLE_FLAG_OPTION	code	field of a 4-byte record in COMMAND_OPTION_TABLE
-1CF2	C31_MEMORY_OPTION	data	field of a 8-byte record in COMMAND_OPTION_TABLE
+1CF2	MEMORY_LIMIT_GIVEN	data	field of a 8-byte record in COMMAND_OPTION_TABLE
 1F20	STR_PRAGMA	data	field of a 5-byte record in DIRECTIVE_TABLE
 1F23	PARSE_PRAGMA	code	field of a 5-byte record in DIRECTIVE_TABLE
 1F25	DATA_1F8B	data	field of a 5-byte record in DIRECTIVE_TABLE
@@ -478,54 +478,54 @@
 1F7A	DATA_202A	data	field of a 4-byte record in PRAGMA_TABLE
 1F7C	PRAGMA_CODESEG	code	field of a 4-byte record in PRAGMA_TABLE
 1F7E	DATA_2033	data	field of a 4-byte record in PRAGMA_TABLE
-245C	DATA_2516	data	next to a pointer field of C51_DOS_LIBRARIES, in its range
-245E	DATA_251E	data	next to a pointer field of C51_DOS_LIBRARIES, in its range
-2460	DATA_2525	data	next to a pointer field of C51_DOS_LIBRARIES, in its range
-2462	DATA_252F	data	next to a pointer field of C51_DOS_LIBRARIES, in its range
-2464	DATA_251E	data	next to a pointer field of C51_DOS_LIBRARIES, in its range
-2466	DATA_2525	data	next to a pointer field of C51_DOS_LIBRARIES, in its range
-2468	DATA_2537	data	field of a 2-byte record in C51_DOS_LIBRARIES
-246A	DATA_253F	data	field of a 2-byte record in C51_DOS_LIBRARIES
-246C	DATA_2546	data	field of a 2-byte record in C51_DOS_LIBRARIES
-246E	DATA_2550	data	field of a 2-byte record in C51_DOS_LIBRARIES
-2470	DATA_2558	data	field of a 2-byte record in C51_DOS_LIBRARIES
-2472	DATA_255F	data	field of a 2-byte record in C51_DOS_LIBRARIES
-2474	DATA_2569	data	field of a 2-byte record in C51_DOS_LIBRARIES
-2476	DATA_2571	data	field of a 2-byte record in C51_DOS_LIBRARIES
-2478	DATA_2578	data	field of a 2-byte record in C51_DOS_LIBRARIES
-247A	DATA_2582	data	field of a 2-byte record in C51_DOS_LIBRARIES
-247C	DATA_258A	data	field of a 2-byte record in C51_DOS_LIBRARIES
-247E	DATA_2591	data	field of a 2-byte record in C51_DOS_LIBRARIES
+245C	DATA_2516	data	next to a pointer field of DOS_LIBRARIES, in its range
+245E	DATA_251E	data	next to a pointer field of DOS_LIBRARIES, in its range
+2460	DATA_2525	data	next to a pointer field of DOS_LIBRARIES, in its range
+2462	DATA_252F	data	next to a pointer field of DOS_LIBRARIES, in its range
+2464	DATA_251E	data	next to a pointer field of DOS_LIBRARIES, in its range
+2466	DATA_2525	data	next to a pointer field of DOS_LIBRARIES, in its range
+2468	DATA_2537	data	field of a 2-byte record in DOS_LIBRARIES
+246A	DATA_253F	data	field of a 2-byte record in DOS_LIBRARIES
+246C	DATA_2546	data	field of a 2-byte record in DOS_LIBRARIES
+246E	DATA_2550	data	field of a 2-byte record in DOS_LIBRARIES
+2470	DATA_2558	data	field of a 2-byte record in DOS_LIBRARIES
+2472	DATA_255F	data	field of a 2-byte record in DOS_LIBRARIES
+2474	DATA_2569	data	field of a 2-byte record in DOS_LIBRARIES
+2476	DATA_2571	data	field of a 2-byte record in DOS_LIBRARIES
+2478	DATA_2578	data	field of a 2-byte record in DOS_LIBRARIES
+247A	DATA_2582	data	field of a 2-byte record in DOS_LIBRARIES
+247C	DATA_258A	data	field of a 2-byte record in DOS_LIBRARIES
+247E	DATA_2591	data	field of a 2-byte record in DOS_LIBRARIES
 2480	DATA_259B	data	field of a 2-byte record in STARTUP_SS_DS_NAMES
 2482	DATA_25A4	data	field of a 2-byte record in STARTUP_SS_DS_NAMES
 2484	DATA_25AD	data	field of a 2-byte record in STARTUP_SS_DS_NAMES
 2486	DATA_25B6	data	field of a 2-byte record in STARTUP_SS_DS_NAMES
 2488	DATA_25BF	data	field of a 2-byte record in STARTUP_SS_DS_NAMES
 248A	DATA_25C8	data	field of a 2-byte record in STARTUP_SS_DS_NAMES
-248C	DATA_25D1	data	field of a 6-byte record in C51_WINDOWS_LIBRARIES
-248E	DATA_251E	data	field of a 6-byte record in C51_WINDOWS_LIBRARIES
-2490	DATA_2525	data	next to a pointer field of C51_WINDOWS_LIBRARIES, in its range
-2492	DATA_25DA	data	field of a 6-byte record in C51_WINDOWS_LIBRARIES
-2494	DATA_251E	data	next to a pointer field of C51_WINDOWS_LIBRARIES, in its range
-2496	DATA_2525	data	next to a pointer field of C51_WINDOWS_LIBRARIES, in its range
-2498	DATA_25E3	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-249A	DATA_253F	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-249C	DATA_2546	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-249E	DATA_25EC	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24A0	DATA_2558	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24A2	DATA_255F	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24A4	DATA_25F5	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24A6	DATA_2571	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24A8	DATA_2578	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24AA	DATA_25FE	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24AC	DATA_258A	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24AE	DATA_2591	data	field of a 2-byte record in C51_WINDOWS_LIBRARIES
-24B0	DATA_2607	data	field of a 2-byte record in C51_WINDOWS_RUNTIME
-24B2	DATA_2607	data	field of a 2-byte record in C51_WINDOWS_RUNTIME
-24B4	DATA_2611	data	field of a 2-byte record in C51_WINDOWS_RUNTIME
-24B6	DATA_261B	data	field of a 2-byte record in C51_WINDOWS_RUNTIME
-24B8	DATA_2625	data	field of a 2-byte record in C51_WINDOWS_RUNTIME
-24BA	DATA_262F	data	field of a 2-byte record in C51_WINDOWS_RUNTIME
+248C	DATA_25D1	data	field of a 6-byte record in WINDOWS_LIBRARIES
+248E	DATA_251E	data	field of a 6-byte record in WINDOWS_LIBRARIES
+2490	DATA_2525	data	next to a pointer field of WINDOWS_LIBRARIES, in its range
+2492	DATA_25DA	data	field of a 6-byte record in WINDOWS_LIBRARIES
+2494	DATA_251E	data	next to a pointer field of WINDOWS_LIBRARIES, in its range
+2496	DATA_2525	data	next to a pointer field of WINDOWS_LIBRARIES, in its range
+2498	DATA_25E3	data	field of a 2-byte record in WINDOWS_LIBRARIES
+249A	DATA_253F	data	field of a 2-byte record in WINDOWS_LIBRARIES
+249C	DATA_2546	data	field of a 2-byte record in WINDOWS_LIBRARIES
+249E	DATA_25EC	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24A0	DATA_2558	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24A2	DATA_255F	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24A4	DATA_25F5	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24A6	DATA_2571	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24A8	DATA_2578	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24AA	DATA_25FE	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24AC	DATA_258A	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24AE	DATA_2591	data	field of a 2-byte record in WINDOWS_LIBRARIES
+24B0	DATA_2607	data	field of a 2-byte record in WINDOWS_RUNTIME
+24B2	DATA_2607	data	field of a 2-byte record in WINDOWS_RUNTIME
+24B4	DATA_2611	data	field of a 2-byte record in WINDOWS_RUNTIME
+24B6	DATA_261B	data	field of a 2-byte record in WINDOWS_RUNTIME
+24B8	DATA_2625	data	field of a 2-byte record in WINDOWS_RUNTIME
+24BA	DATA_262F	data	field of a 2-byte record in WINDOWS_RUNTIME
 27B8	DATA_288F	data	field of a 7-byte record in PSEUDO_REGISTER_TABLE
 27BF	DATA_2893	data	field of a 7-byte record in PSEUDO_REGISTER_TABLE
 27C6	DATA_2897	data	field of a 7-byte record in PSEUDO_REGISTER_TABLE
@@ -820,7 +820,7 @@
 33B8	DATA_BYTE_POOL_SEG	data	field of a 2-byte record in POOL_BANK_TABLE
 33BA	SRCFILE_POOL_SEG	data	field of a 2-byte record in POOL_BANK_TABLE
 33BC	TOKEN_POOL	data	field of a 2-byte record in POOL_BANK_TABLE
-33BE	C31_BANKS	data	field of a 2-byte record in POOL_BANK_TABLE
+33BE	TEXT_BANKS	data	field of a 2-byte record in POOL_BANK_TABLE
 33C0	DATA_7856	data	next to a pointer field of POOL_BANK_TABLE, in its range
 33C2	DATA_785E	data	next to a pointer field of POOL_BANK_TABLE, in its range
 33C4	DATA_7866	data	next to a pointer field of POOL_BANK_TABLE, in its range

@@ -33,6 +33,7 @@
    near, huge class, 0x80 abstract, 0x200 had errors). */
 #include <dos.h>
 #include "DECLSPEC.H"
+#include "SYMCLASS.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
@@ -143,12 +144,12 @@ static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char fa
     tail=0;
     if(IS_VOID_PARAM_LIST()) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==2) {
+        if(TOKEN_TYPE==TOK_RPAREN) {
             ADVANCE_TOKEN();
             goto parameters_done;
         }
     }
-    while(TOKEN_IS_TYPE_START(&TOKEN) && (PEEK_TOKEN(),TOKEN_TYPE)!=0x67) {
+    while(TOKEN_IS_TYPE_START(&TOKEN) && (PEEK_TOKEN(),TOKEN_TYPE)!=TOK_SCOPE) {
         parameter=ALLOC_FORMAL_RECORD();
         type=INT_TYPE;
         PARSE_DECL_SPECIFIERS(0,&kind,&modifier1,&modifier2,&type,&spec,&named);
@@ -294,7 +295,7 @@ unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,stru
     TB(result,13)=(unsigned char)model|0x80;
     T(result,11)=0;
     ADVANCE_TOKEN();
-    if(CURRENT_TOKEN==0x34) {
+    if(CURRENT_TOKEN==TOK_STRING) {
         if(kind==0x0D) {
             T(result,9)=FLUSH_PENDING_POOL();
             STRING_TOKEN_PENDING=0;
@@ -392,7 +393,7 @@ unsigned int far pascal PARSE_FUNCTION_DECLARATOR(register unsigned int type,str
     old_style=0;
     if(CPP_MODE && CURRENT_TOKEN==TOK_ELLIPSIS) {
         PEEK_TOKEN();
-        if(TOKEN_TYPE==2) {
+        if(TOKEN_TYPE==TOK_RPAREN) {
             ADVANCE_TOKEN();
             ADVANCE_TOKEN();
             variadic=1;
@@ -420,7 +421,7 @@ parameters_done:
     flags=spec.flags;
     switch(spec.distance) {
     case 0:case 11:
-        if(OPTION_MEMORY_MODEL==5)
+        if(OPTION_MEMORY_MODEL==MM_HUGE)
             flags|=3;
         else
             flags|=MODEL_FAR_CODE?1:0x40;
@@ -766,7 +767,7 @@ static unsigned int near pascal DECLARE_TAG_SYMBOL(unsigned int type,unsigned in
     link=TOKEN_NAMES[TOK_STRUCT];
     S(symbol,0)=LINK(link,0);
     LINK(link,0)=symbol;
-    C0MARK(1);
+    KEEP_POOL_RECORDS(1);
     return symbol;
 }
 /* Reads an optional tag name and returns the tag symbol.  definition
@@ -948,7 +949,7 @@ static unsigned int near pascal PARSE_ENUM_SPECIFIER(void)
     return 0;
 }
 /* Returns type with volatile (second) and/or const (first) added.  Basic
-   types (kind 12 and below) come from the fixed table C9_TYPE_GRID, other
+   types (kind 12 and below) come from the fixed table SCALAR_TYPE_GRID, other
    types from INTERN_QUALIFIED_TYPE, so each qualified type exists once. */
 unsigned int far pascal ADD_CV_QUALIFIERS(register unsigned int type,unsigned char second,
     unsigned char first)
@@ -966,7 +967,7 @@ unsigned int far pascal ADD_CV_QUALIFIERS(register unsigned int type,unsigned ch
     if((int)T(type,0)<=12) {
         row=(qualifiers&2)?0:1;
         column=(qualifiers&1)?0:1;
-        return C9_TYPE_GRID[row][column][T(type,0)];
+        return SCALAR_TYPE_GRID[row][column][T(type,0)];
     }
     return INTERN_QUALIFIED_TYPE(type,qualifiers);
 }
@@ -976,7 +977,7 @@ unsigned int far pascal STRIP_CV_QUALIFIERS(register unsigned int type)
     if(!((unsigned int)TB(type,2)&3))
         return type;
     if((int)T(type,0)<=12)
-        return C9_TYPE_GRID[1][1][T(type,0)];
+        return SCALAR_TYPE_GRID[1][1][T(type,0)];
     return INTERN_QUALIFIED_TYPE(type,0);
 }
 /* Adds the current type keyword to words (primary: void, char, int,
@@ -1141,7 +1142,7 @@ static unsigned char near pascal MORE_TYPE_WORDS(register unsigned int primary)
     return TOKEN_IS_TYPE_START(&TOKEN) && CURRENT_TOKEN!=TOK_TILDE &&
         (CURRENT_TOKEN!=TOK_IDENT || primary==0x82) &&
         (!CPP_MODE || CURRENT_TOKEN!=TOK_IDENT ||
-         ((PEEK_TOKEN(),TOKEN_TYPE)!=0x67 &&
+         ((PEEK_TOKEN(),TOKEN_TYPE)!=TOK_SCOPE &&
           (primary==0x82 || primary==0x45 || primary==0x3A || primary==0x3C ||
            primary==0x40 || primary==0x41)));
 }

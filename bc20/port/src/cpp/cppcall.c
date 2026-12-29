@@ -199,7 +199,7 @@ void CHECK_CONST_THIS(u16 symbol, u16 expression)
 /* the operator function name for operator node op */
 static u16 operator_name(u16 op)
 {
-    return TOKEN_NAMES_AT(C18_OPERATOR_TOKENS_AT(op));
+    return TOKEN_NAMES_AT(OPERATOR_TOKENS_AT(op));
 }
 
 /* *output is a unary operator node (node flag 20h set by MAKE_UNARY_NODE) whose operand is
@@ -500,11 +500,11 @@ u16 CONVERT_ARGUMENT(u16 expression, u16 formal, u16 symbol, i16 position)
             expression = CONVERT_EXPR_TO_TYPE(type, expression, 0);
         restore_location(expression, saved);
         expression = REWRITE_FOR_REFERENCE_BIND(expression);
-        if (!C7_TYPE_COMPAT(type, E(expression, EXPR_TYPE), 0)) {
+        if (!IS_ASSIGNABLE_TYPE(type, E(expression, EXPR_TYPE), 0)) {
             expression = DEREF_REFERENCE_EXPR(expression);
             u8 constant = IS_LVALUE(expression);
             u16 pointer_type = MAKE_POINTER_TYPE(E(expression, EXPR_TYPE), 0, 1);
-            if ((constant || IS_NAMED_OBJECT_EXPR(expression)) && !IS_BIT_FIELD_NODE(expression) && C7_TYPE_COMPAT(type, pointer_type, 0)) {
+            if ((constant || IS_NAMED_OBJECT_EXPR(expression)) && !IS_BIT_FIELD_NODE(expression) && IS_ASSIGNABLE_TYPE(type, pointer_type, 0)) {
                 expression = MAKE_ADDRESS_OF(expression);
                 E(expression, EXPR_TYPE) = pointer_type;
                 goto converted;
@@ -515,7 +515,7 @@ u16 CONVERT_ARGUMENT(u16 expression, u16 formal, u16 symbol, i16 position)
                 E(expression, EXPR_TYPE) = stripped;
             }
             if (CANNOT_CONVERT_TYPES(TYPE_W(type, TYPE_TARGET), E(expression, EXPR_TYPE))
-                || (KIND(E(expression, EXPR_TYPE)) == TK_ARRAY && KIND(TYPE_W(type, TYPE_TARGET)) == TK_ARRAY && !C7_TYPE_COMPAT(type, pointer_type, 0)))
+                || (KIND(E(expression, EXPR_TYPE)) == TK_ARRAY && KIND(TYPE_W(type, TYPE_TARGET)) == TK_ARRAY && !IS_ASSIGNABLE_TYPE(type, pointer_type, 0)))
                 return bad_argument(expression, formal, symbol, position);
             u16 temporary;
             if (IS_BASE_CLASS(TYPE_W(type, TYPE_TARGET), E(expression, EXPR_TYPE), 1)) {
@@ -536,7 +536,7 @@ converted:
     if (KIND(E(expression, EXPR_TYPE)) == TK_VOID)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT, expression);
     expression = NULL_CONSTANT_TO_POINTER(type, expression);
-    if (!((KIND_FLAGS(type) & 0x40) || (KIND_FLAGS(E(expression, EXPR_TYPE)) & 0x40) || C7_TYPE_COMPAT(type, E(expression, EXPR_TYPE), 0)))
+    if (!((KIND_FLAGS(type) & 0x40) || (KIND_FLAGS(E(expression, EXPR_TYPE)) & 0x40) || IS_ASSIGNABLE_TYPE(type, E(expression, EXPR_TYPE), 0)))
         return bad_argument(expression, formal, symbol, position);
     if (KIND(type) == TK_ENUM && !TYPES_COMPATIBLE(type, E(expression, EXPR_TYPE), 1)) {
         i32 from = FORMAT_TYPE(E(expression, EXPR_TYPE));          /* pascal: left to right */

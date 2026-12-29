@@ -53,17 +53,17 @@ unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigne
     return expression;
 }
 
-/* C78_special_symbol: 1 for a symbol leaf of storage class 6 with SYM_FLAGS bit 0x20
+/* IS_FLAGGED_PARAMETER: 1 for a symbol leaf of storage class 6 with SYM_FLAGS bit 0x20
    (probably a parameter with some special property); such arms of ?: are always read
    as rvalues. */
-static int near pascal C78_special_symbol(unsigned int expression)
+static int near pascal IS_FLAGGED_PARAMETER(unsigned int expression)
 {
     if(EXPR_W(expression,EXPR_OP)==1 && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==6 &&
        (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20)) return 1;
     return 0;
 }
 
-/* C78_reconcile_pair: analyses a conditional parent = cond ? (first : second) (parent
+/* RECONCILE_OPERANDS: analyses a conditional parent = cond ? (first : second) (parent
    op EOP_QUESTION or 0x45, right operand an EOP_COLON node "tree"). The condition must
    be scalar; the arms are analysed with the wanted type (CONDITIONAL_ARM_DEPTH counts
    the nesting). Both arms stay lvalues only when both are references; void arms give a
@@ -72,7 +72,7 @@ static int near pascal C78_special_symbol(unsigned int expression)
    arms are balanced to a common type (BALANCE_BINARY_OPERANDS), pointer arms must have
    compatible targets (MSG_TWO_OPERANDS_MUST), and a pointer result gets the union of
    both targets' const/volatile bits. The node always ends as EOP_QUESTION. */
-static unsigned int near pascal C78_reconcile_pair(unsigned int parent,unsigned int type)
+static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned int type)
 {
     unsigned int second;
     unsigned char first_missing,second_missing;
@@ -97,8 +97,8 @@ static unsigned int near pascal C78_reconcile_pair(unsigned int parent,unsigned 
          (TYPE_B(EXPR_W(first,EXPR_TYPE),TYPE_ATTRS)&0x20) &&
          (EXPR_FLAGS[TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)]&0x14) &&
          (TYPE_B(EXPR_W(second,EXPR_TYPE),TYPE_ATTRS)&0x20)) ||
-       (unsigned char)C78_special_symbol(first) ||
-       (unsigned char)C78_special_symbol(second)) {
+       (unsigned char)IS_FLAGGED_PARAMETER(first) ||
+       (unsigned char)IS_FLAGGED_PARAMETER(second)) {
         first=CONVERT_TO_RVALUE(first);
         second=CONVERT_TO_RVALUE(second);
     }
@@ -167,10 +167,10 @@ static unsigned int near pascal C78_reconcile_pair(unsigned int parent,unsigned 
     return parent;
 }
 
-/* C78_lower_value: analyses a cast node (operator 0x35) to the type stored in it (BCC
+/* LOWER_CHILD_VALUE: analyses a cast node (operator 0x35) to the type stored in it (BCC
    first let CAST_EXPRESSION try C++ class conversions): the operand is analysed with the target type as wanted type, read as an rvalue unless casting to a
    reference, and CHECK_CAST validates the conversion. */
-static unsigned int near pascal C78_lower_value(unsigned int expression,unsigned int type)
+static unsigned int near pascal LOWER_CHILD_VALUE(unsigned int expression,unsigned int type)
 {
     unsigned int result=0;
     /* CPP.EXE edit: no CAST_EXPRESSION attempt; result stays 0 and the test below is
@@ -185,10 +185,10 @@ static unsigned int near pascal C78_lower_value(unsigned int expression,unsigned
     return result;
 }
 
-/* C78_apply_value_type: an int constant wanted as a smaller integer type (char, short)
+/* RETYPE_IF_VALUE_KEPT: an int constant wanted as a smaller integer type (char, short)
    takes that type when its value survives the truncation (CODE_MASK), so that for
    example c == 'a' can be done on bytes. */
-static unsigned int near pascal C78_apply_value_type(unsigned int expression,unsigned int type)
+static unsigned int near pascal RETYPE_IF_VALUE_KEPT(unsigned int expression,unsigned int type)
 {
     long converted;
     if(!type || !(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&1) || (int)TYPE_W(type,TYPE_KIND)>=TK_INT ||
@@ -247,10 +247,10 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         expression=CHECK_COMPARISON(expression,context);
         break;
     case 0x35:
-        expression=C78_lower_value(expression,context);
+        expression=LOWER_CHILD_VALUE(expression,context);
         break;
     case EOP_QUESTION:case 0x45:
-        expression=C78_reconcile_pair(expression,type);
+        expression=RECONCILE_OPERANDS(expression,type);
         break;
     /* sizeof expr: analyse the operand, refuse bitfields and functions, look through a
        reference, and replace the whole node by a size_t constant (0 size is an error) */
@@ -298,7 +298,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         expression=RESOLVE_SYMBOL_REFERENCE(expression,type);
         break;
     case EOP_CONST:
-        expression=C78_apply_value_type(expression,type);
+        expression=RETYPE_IF_VALUE_KEPT(expression,type);
         break;
     case 3:case 4:case 5:case 6:case 7:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
     case 0x29:case 0x2B:case 0x2C:case 0x2D:case 0x33:case 0x34:

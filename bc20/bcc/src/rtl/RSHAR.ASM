@@ -3,7 +3,6 @@
 ;
 ; CODE_0:038B..03A9, Borland run-time library (hand-written assembly).
 ; F_LXRSH@: signed long DX:AX >>= CL, result in DX:AX.
-; F_LXRSH@: DX:AX shifted right arithmetically by CL.
 
 DGROUP		group	_DATA,_BSS
 _DATA		segment word public 'DATA'
@@ -15,7 +14,7 @@ CODE0	segment byte public 'CODE'
 		public	F_LXRSH@
 F_LXRSH@	proc	far
 		cmp	CL,10h
-		jnc	short M003_L_LARGE
+		jnc	short SIXTEEN_OR_MORE
 		mov	BX,DX
 		shr	AX,CL
 		sar	DX,CL
@@ -24,7 +23,7 @@ F_LXRSH@	proc	far
 		shl	BX,CL
 		or	AX,BX
 		retf
-M003_L_LARGE:
+SIXTEEN_OR_MORE:
 		sub	CL,10h
 		mov	AX,DX
 		cwd

@@ -55,7 +55,7 @@ int far pascal RTL_EXEC(char far *path,char mode,void far *parameters)
     asm sti
     asm mov bp,sp
     asm jae loaded
-    errno=_AX;      /* DOS error code (documented pseudo-register read) */
+    errno=_AX;      /* DOS error code */
     return -1;
 loaded:
     /* After a load-and-run, DOS 4Dh returns the child's exit code in AL and
@@ -63,7 +63,7 @@ loaded:
     if(mode==0) {
         asm mov ah,4Dh
         asm int 21h
-        return _AX; /* the child's return code (documented pseudo-register read) */
+        return _AX; /* the child's return code */
     }
     return 0;
 }

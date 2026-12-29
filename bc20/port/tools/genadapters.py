@@ -27,6 +27,8 @@ import re
 import sys
 from pathlib import Path
 
+import bccsrc   # noqa: E402
+
 PORT = Path(__file__).resolve().parents[1]
 BCC20_SRC = PORT.parent / "bcc" / "src"
 SIZE = {"u8": 2, "i8": 2, "u16": 2, "i16": 2, "u32": 4, "i32": 4, "farptr": 4}
@@ -71,6 +73,18 @@ STRUCT_ARGUMENTS = {
     # structure through a hidden far pointer pushed before it (retf 8), and that pointer's
     # offset in AX; the structure's high word is third and a pad byte, not compared
     "BCC_STMT_BEGIN": ("u16", ["farptr", "u8", "u16"], False, False),
+    # codegen/STMTBLK.C: struct SourceLocation {file, line, word3} by value, last word first
+    "MAKE_JUMP_IF_TRUE_BLOCK": ("u16", ["u16", "u16", "u16", "u16", "u16"], False, False),
+    "APPEND_JUMP_IF_FALSE_BLOCK": ("void", ["u16", "u16", "u16", "u16", "u16"], False, False),
+    "APPEND_JUMP_IF_TRUE_BLOCK": ("void", ["u16", "u16", "u16", "u16", "u16"], False, False),
+    "MAKE_EXPRESSION_BLOCK": ("u16", ["u16", "u16", "u16", "u16"], False, False),
+    "APPEND_EXPRESSION_BLOCK": ("void", ["u16", "u16", "u16", "u16"], False, False),
+    "MAKE_RETURN_JUMP_BLOCK": ("u16", ["u16", "u16", "u16", "u16"], False, False),
+    "APPEND_RETURN_JUMP_BLOCK": ("void", ["u16", "u16", "u16", "u16"], False, False),
+    "APPEND_JUMP_BLOCK": ("void", ["u16", "u16", "u16", "u16"], False, False),
+    "APPEND_SWITCH_BLOCK": ("u16", ["u16", "u16", "u16", "u16"], False, False),
+    # codegen/CGEXPR.C GENERATE_INDIRECT_LOAD(node, address): the port passes the op pair's words, high first
+    "GENERATE_INDIRECT_LOAD": ("u32", ["u16", "u16", "u16"], True, False),
     # parser/CDECLR.C NEW_DECLARATOR_NODE(kind, value, first, second, flags, struct Flags)
     "NEW_DECLARATOR_NODE": ("u16", ["u16", "i32", "u16", "u16", "u8", "u8", "u16"], True, False),
     # cpp/CPPCTOR.C ADD_UNIQUE_PARAM(list, struct ParameterItem {next, type, offset, scope,
@@ -108,7 +122,7 @@ def typedefs():
     if _TYPEDEFS is None:
         _TYPEDEFS = {}
         for path in sorted(BCC20_SRC.rglob("*.[CH]")):
-            text = re.sub(r"/\*.*?\*/", " ", path.read_text(encoding="latin1"), flags=re.S)
+            text = re.sub(r"/\*.*?\*/", " ", bccsrc.read(path), flags=re.S)
             for m in re.finditer(r"\btypedef\s+([^;{}]*?);", text):
                 body = m.group(1)
                 f = re.search(r"\(\s*((?:far|near|pascal|cdecl|\s)*)\*\s*(\w+)\s*\)\s*\(", body)
@@ -207,7 +221,7 @@ def definitions():
     typedefs()
     found, dup = {}, set()
     for path in sorted(BCC20_SRC.rglob("*.C")):
-        text = re.sub(r"/\*.*?\*/", " ", path.read_text(encoding="latin1"), flags=re.S)
+        text = re.sub(r"/\*.*?\*/", " ", bccsrc.read(path), flags=re.S)
         for prefix, name, params in HEAD.findall(text):
             if name in KEYWORDS:
                 continue
@@ -232,7 +246,7 @@ def definitions():
     ext = re.compile(r"^\s*extern\s+([^;{}()#=\n]*?)\b([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*;", re.M)
     seen = {}
     for path in sorted(BCC20_SRC.rglob("*.[CH]")):
-        text = re.sub(r"/\*.*?\*/", " ", path.read_text(encoding="latin1"), flags=re.S)
+        text = re.sub(r"/\*.*?\*/", " ", bccsrc.read(path), flags=re.S)
         for prefix, name, params in ext.findall(text):
             if name in found or name in KEYWORDS or "(" in prefix:
                 continue

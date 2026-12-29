@@ -2,26 +2,26 @@
    the source file has been read.  PROCESS_DEFERRED_DECLS is the driver, run once at the end
    of the file (only while code generation is on).  It
    - compiles the functions queued on PENDING_DEFINITION_LIST: out-of-line copies of inline
-     functions and the bodies of compiler-declared special members (C13DECLARATIONS,
-     C13INITIALIZE);
+     functions and the bodies of compiler-declared special members (COMPILE_PENDING_DEFINITIONS,
+     COMPILE_SPECIAL_MEMBER);
    - builds the static constructor function _STCON_ from the initializations queued on
-     FILE_INIT_EXPR_QUEUE (C13PENDING) and the static destructor function _STDES_ from
-     TEMP_DESTRUCTOR_LIST (C13VALUES), registered in the start-up and exit tables;
-   - emits the virtual tables of the classes on VTABLE_CLASS_LIST (C13CLASSES), and repeats
+     FILE_INIT_EXPR_QUEUE (BUILD_STATIC_CONSTRUCTORS) and the static destructor function _STDES_ from
+     TEMP_DESTRUCTOR_LIST (BUILD_STATIC_DESTRUCTORS), registered in the start-up and exit tables;
+   - emits the virtual tables of the classes on VTABLE_CLASS_LIST (EMIT_USED_VTABLES), and repeats
      until no new function was queued (emitting a table can queue functions);
    - writes the initial data of temporaries left on PENDING_INIT_LIST
      (FLUSH_PENDING_INITIALIZERS, also called from elsewhere).
    Virtual tables: one table symbol per class (TAG_VTABLE_SYMBOL) holds the parts for the
    class and for each base subobject that needs its own pointer.  For each part
-   C13INHERITED collects the virtual functions by slot (sorted 6-byte records key, symbol,
-   offset in C13_ORDER_BANK, made by C13SLOT), C13OVERRIDE and C13PATH find the final
-   overrider of each slot along the derivation path, and C13EMIT writes the entries: the
-   function's address, a pure-virtual error function, or a this-adjusting thunk (C13BIND,
-   emitted by C13BINDINGS) when the overrider lives at another offset.  Path records
+   COLLECT_INHERITED_VIRTUALS collects the virtual functions by slot (sorted 6-byte records key, symbol,
+   offset in VTABLE_SLOT_POOL, made by FIND_VTABLE_SLOT), APPLY_OVERRIDERS and OVERRIDE_ALONG_PATHS find the final
+   overrider of each slot along the derivation path, and EMIT_VTABLE_SLOTS writes the entries: the
+   function's address, a pure-virtual error function, or a this-adjusting thunk (NEW_THUNK_SYMBOL,
+   emitted by EMIT_THUNKS) when the overrider lives at another offset.  Path records
    (BASE_PATH_POOL_SEG, 8 bytes: 0 parent, 2 child, 4 class type, 6 offset) form the chain
    from the complete class down to the subobject being filled.  A class with dynamically
    dispatched functions (class flag 800h, function flag 100h) gets a header first
-   (C13SPECIAL).  VTABLE_MODE: 1 emits no tables, 2 every table, 3 puts tables, thunks and
+   (EMIT_DDVT_HEADER).  VTABLE_MODE: 1 emits no tables, 2 every table, 3 puts tables, thunks and
    inline copies in segments of their own named after the mangled name.  The two banks are
    {segment, spare, used, limit} records at DS:649C (binds) and DS:64A4 (slots). */
 #include "port.h"
@@ -40,11 +40,11 @@
 #define BANK_SPARE(bank) W(fp_add((bank), 2))
 #define BANK_USED(bank) W(fp_add((bank), 4))
 #define BANK_LIMIT(bank) W(fp_add((bank), 6))
-#define SLOT_KEY(p) AT_W(BANK_SEGMENT(C13_ORDER_BANK_P), (u16)(p))
-#define SLOT_SYMBOL(p) AT_W(BANK_SEGMENT(C13_ORDER_BANK_P), (u16)(p) + 2)
-#define SLOT_OFFSET(p) AT_W(BANK_SEGMENT(C13_ORDER_BANK_P), (u16)(p) + 4)
+#define SLOT_KEY(p) AT_W(BANK_SEGMENT(VTABLE_SLOT_POOL_P), (u16)(p))
+#define SLOT_SYMBOL(p) AT_W(BANK_SEGMENT(VTABLE_SLOT_POOL_P), (u16)(p) + 2)
+#define SLOT_OFFSET(p) AT_W(BANK_SEGMENT(VTABLE_SLOT_POOL_P), (u16)(p) + 4)
 #define SLOT_SIZE 6
-#define BW(n, o) AT_W(BANK_SEGMENT(C13_BIND_BANK_P), (n) + (o))
+#define BW(n, o) AT_W(BANK_SEGMENT(THUNK_POOL_P), (n) + (o))
 #define TAG(type) TYPE_W((type), TYPE_TAG_BODY)
 #define CODE_SEGMENT_ID W(CODE_SEGMENT_ID_P)
 #define FUNCTION_DEF_POSITION W(FUNCTION_DEF_POSITION_P)
@@ -53,7 +53,7 @@
 /* declares a static function void name(void) (one of the start-up and exit functions),
    marks it defined and used, opens its body with no source position and returns its
    prepared storage record */
-u16 C13NEW(farptr name)
+u16 BEGIN_STARTUP_FUNCTION(farptr name)
 {
     u16 symbol = DECLARE_GLOBAL_SYMBOL(name, VOID_NOARG_FUNC_TYPE, 0, 0);
     SYM_B(symbol, SYM_STORAGE_CLASS) = (SYM_B(symbol, SYM_STORAGE_CLASS) & 7) | 0x18;
@@ -73,7 +73,7 @@ u16 C13NEW(farptr name)
    packed-expression list head (newest first, so it is reversed into source order first).
    Registered as a start-up entry with priority 20h.  Nothing is made when the list is
    empty */
-void C13PENDING(u16 head)
+void BUILD_STATIC_CONSTRUCTORS(u16 head)
 {
     u16 reversed = 0;
     while (head) {
@@ -85,7 +85,7 @@ void C13PENDING(u16 head)
     STARTUP_BODY_ACTIVE = 1;
     if (reversed) {
         CODE_SEGMENT_ID = DEFAULT_CODE_SEGMENT_ID;
-        ADD_STARTUP_ENTRY(C13NEW(STR__STCON__P), 0x20);
+        ADD_STARTUP_ENTRY(BEGIN_STARTUP_FUNCTION(STR__STCON__P), 0x20);
         while (reversed) {
             APPEND_ANALYZED_EXPRESSION(UNPACK_EXPR_TREE(QW(reversed, 12)));
             reversed = QW(reversed, 10);
@@ -98,13 +98,13 @@ void C13PENDING(u16 head)
 /* builds _STDES_, the exit function that destroys the file's static objects, from the
    temporary-destructor list node (newest first, so destruction runs in reverse order of
    construction) */
-void C13VALUES(u16 node)
+void BUILD_STATIC_DESTRUCTORS(u16 node)
 {
     if (!node)
         return;
     CODE_SEGMENT_ID = DEFAULT_CODE_SEGMENT_ID;
     STARTUP_BODY_ACTIVE = 1;
-    ADD_EXIT_ENTRY(C13NEW(STR__STDES__P), 0x20);
+    ADD_EXIT_ENTRY(BEGIN_STARTUP_FUNCTION(STR__STDES__P), 0x20);
     while (node) {
         APPEND_ANALYZED_EXPRESSION(UNPACK_EXPR_TREE(AT_W(TEMP_ENTRY_POOL_SEG, node + 4)));
         node = AT_W(TEMP_ENTRY_POOL_SEG, node);
@@ -118,7 +118,7 @@ void C13VALUES(u16 node)
    BUILD_SPECIAL_MEMBER_BODY.  A function returning a value gets a return statement (node
    built with token 5Fh): a constructor returns this, an assignment returns *this.
    Warnings are suppressed */
-void C13INITIALIZE(u16 symbol)
+void COMPILE_SPECIAL_MEMBER(u16 symbol)
 {
     ++SUPPRESS_WARNINGS_DEPTH;
     u8 member = SYM_W(symbol, SYM_FUNC_KIND) == 3;
@@ -151,8 +151,8 @@ void C13INITIALIZE(u16 symbol)
 
 /* empties PENDING_DEFINITION_LIST in the order the functions were queued, compiling each:
    a recorded inline body (inline kind 1) with COMPILE_INLINE_BODY, otherwise a special
-   member with C13INITIALIZE */
-void C13DECLARATIONS(void)
+   member with COMPILE_SPECIAL_MEMBER */
+void COMPILE_PENDING_DEFINITIONS(void)
 {
     u16 reversed = 0;
     while (PENDING_DEFINITION_LIST) {
@@ -167,7 +167,7 @@ void C13DECLARATIONS(void)
             if ((SYM_B(DW(reversed, 2), SYM_INLINE_ACCESS) & 3) == 1)
                 COMPILE_INLINE_BODY(DW(reversed, 2), 1);
             else
-                C13INITIALIZE(DW(reversed, 2));
+                COMPILE_SPECIAL_MEMBER(DW(reversed, 2));
         }
         u16 node = reversed;
         reversed = DW(reversed, 0);
@@ -200,9 +200,9 @@ void FLUSH_PENDING_INITIALIZERS(u8 partial)
 
 /* makes the thunk symbol for a virtual table entry that must adjust this by offset before
    jumping to function symbol: a temporary symbol (far when the function is far), recorded
-   with offset and function in a 6-byte entry of the bind bank for C13BINDINGS.  The
+   with offset and function in a 6-byte entry of the bind bank for EMIT_THUNKS.  The
    function is queued since its address is now needed */
-u16 C13BIND(u16 offset, u16 symbol)
+u16 NEW_THUNK_SYMBOL(u16 offset, u16 symbol)
 {
     u16 binding = CREATE_TEMP_SYMBOL(INT_TYPE, 1);
     u16 prepared = PREPARE_SYMBOL(binding);
@@ -212,7 +212,7 @@ u16 C13BIND(u16 offset, u16 symbol)
         CLEAR_PREPARED_FLAGS(prepared, 4);
         SET_PREPARED_FLAGS(prepared, 0x10);
     }
-    u16 entry = POOL_ALLOC(C13_BIND_BANK_P, 6);
+    u16 entry = POOL_ALLOC(THUNK_POOL_P, 6);
     BW(entry, 0) = offset;
     BW(entry, 2) = symbol;
     QUEUE_DEFERRED_SYMBOL(symbol);
@@ -222,7 +222,7 @@ u16 C13BIND(u16 offset, u16 symbol)
 
 /* writes the count+1 entries of the slot table (the order bank from offset 0) as constant
    data into the current stream; *size gets the bytes written */
-void C13EMIT(i16 count, farptr size)
+void EMIT_VTABLE_SLOTS(i16 count, farptr size)
 {
     W(size) = 0;
     for (i16 index = 0; index <= count; ++index) {
@@ -231,7 +231,7 @@ void C13EMIT(i16 count, farptr size)
         if (SYM_W(symbol, SYM_FUNC_FLAGS) & 0x20)
             symbol = (TYPE_B(SYM_W(symbol, SYM_TYPE), TYPE_FUNC_FLAGS) & 1) ? FAR_PURE_ERROR_SYMBOL : NEAR_PURE_ERROR_SYMBOL;
         else if (SLOT_OFFSET(position))
-            symbol = C13BIND(SLOT_OFFSET(position), symbol);
+            symbol = NEW_THUNK_SYMBOL(SLOT_OFFSET(position), symbol);
         u16 expression = BUILD_SYMBOL_EXPR(symbol);
         W(size) += (u16)TYPE_SIZE(E(expression, EXPR_TYPE));
         EMIT_CONST_INIT_VALUE(expression);
@@ -241,7 +241,7 @@ void C13EMIT(i16 count, farptr size)
 /* finds or inserts the slot record with virtual index key in the sorted table (binary
    search over *count+1 records, *count being the last index); a new record is cleared and
    *count grows.  Returns the record's offset */
-u16 C13SLOT(u16 key, farptr count)
+u16 FIND_VTABLE_SLOT(u16 key, farptr count)
 {
     i16 high = SW(count), low = 0, middle;
     u16 position;
@@ -257,7 +257,7 @@ u16 C13SLOT(u16 key, farptr count)
     }
     position = (u16)(high * SLOT_SIZE + SLOT_SIZE);
     ++SW(count);
-    u16 end = POOL_ALLOC(C13_ORDER_BANK_P, SLOT_SIZE);
+    u16 end = POOL_ALLOC(VTABLE_SLOT_POOL_P, SLOT_SIZE);
     while (end > position) {
         SLOT_KEY(end) = SLOT_KEY(end - SLOT_SIZE);
         SLOT_SYMBOL(end) = SLOT_SYMBOL(end - SLOT_SIZE);
@@ -273,14 +273,14 @@ u16 C13SLOT(u16 key, farptr count)
 /* enters every virtual function of class type (not the dynamically dispatched ones) into
    its slot, unless the slot already has a function: classes are visited most derived
    first, so the overriding function wins */
-void C13COLLECT(u16 type, farptr count)
+void COLLECT_VIRTUALS(u16 type, farptr count)
 {
     for (u16 member = TAG_W(TAG(type), TAG_MEMBERS); member; member = MEMBER_W(member, MEMB_NEXT)) {
         if ((MEMBER_B(member, MEMB_FLAGS) & 3) != 3)
             continue;
         for (u16 symbol = MEMBER_W(member, MEMB_VALUE); symbol; symbol = SYM_W(symbol, SYM_NEXT_OVERLOAD)) {
             if (SYM_W(symbol, SYM_VIRTUAL_INDEX) > 0 && !(SYM_W(symbol, SYM_FUNC_FLAGS) & 0x100)) {
-                u16 slot = C13SLOT(SYM_W(symbol, SYM_VIRTUAL_INDEX), count);
+                u16 slot = FIND_VTABLE_SLOT(SYM_W(symbol, SYM_VIRTUAL_INDEX), count);
                 if (!SLOT_SYMBOL(slot)) {
                     SLOT_SYMBOL(slot) = symbol;
                     SLOT_OFFSET(slot) = 0;
@@ -292,12 +292,12 @@ void C13COLLECT(u16 type, farptr count)
 
 /* fills the slot table for class type and the chain of bases that share its table pointer
    (BASE_USED); *count is the last slot index, -1 when the class has no virtual table */
-void C13INHERITED(u16 type, farptr count)
+void COLLECT_INHERITED_VIRTUALS(u16 type, farptr count)
 {
     SW(count) = -1;
     if (TAG_W(TAG(type), TAG_VTABLE_SIZE) > 0) {
         while (type) {
-            C13COLLECT(type, count);
+            COLLECT_VIRTUALS(type, count);
             u16 base = TAG_W(TAG(type), TAG_BASES);
             type = 0;
             while (base) {
@@ -314,7 +314,7 @@ void C13INHERITED(u16 type, farptr count)
    top (most derived) down for a function with the same name and signature; the first found
    replaces the slot's function, and the slot's offset becomes the difference between that
    class's offset and the subobject's, the this adjustment a thunk must make */
-void C13OVERRIDE(u16 path, u16 offset, i16 count)
+void APPLY_OVERRIDERS(u16 path, u16 offset, i16 count)
 {
     if (!path)
         return;
@@ -342,7 +342,7 @@ void C13OVERRIDE(u16 path, u16 offset, i16 count)
 }
 
 /* the offset of virtual base type in the COLLECT_VBASES list path, or 0 */
-u16 C13BASE(u16 path, u16 type)
+u16 VBASE_PATH_OFFSET(u16 path, u16 type)
 {
     while (path) {
         if (TAG(BASE_W(path, BASE_TYPE)) == TAG(type))
@@ -373,22 +373,22 @@ static void close_path(u16 parent, u16 path)
 }
 
 /* for a virtual base target, walks every derivation path from class type (at offset) down
-   to it, extending the path chain, and runs C13OVERRIDE for each path that reaches target,
+   to it, extending the path chain, and runs APPLY_OVERRIDERS for each path that reaches target,
    so overriders declared in any branch that derives from the shared virtual base are
-   found.  Virtual bases on the way are placed with C13BASE */
-void C13PATH(u16 type, u16 offset, u16 target, u16 bases, u16 parent, i16 count)
+   found.  Virtual bases on the way are placed with VBASE_PATH_OFFSET */
+void OVERRIDE_ALONG_PATHS(u16 type, u16 offset, u16 target, u16 bases, u16 parent, i16 count)
 {
     u16 path = open_path(parent, type, offset);
     for (u16 base = TAG_W(TAG(type), TAG_BASES); base; base = BASE_W(base, BASE_NEXT)) {
         u16 displacement;
         if (BASE_B(base, BASE_VIRTUAL))
-            displacement = C13BASE(bases, BASE_W(base, BASE_TYPE));
+            displacement = VBASE_PATH_OFFSET(bases, BASE_W(base, BASE_TYPE));
         else
             displacement = (u16)(BASE_W(base, BASE_OFFSET) + offset);
         if (TAG(BASE_W(base, BASE_TYPE)) == TAG(target))
-            C13OVERRIDE(path, displacement, count);
+            APPLY_OVERRIDERS(path, displacement, count);
         else
-            C13PATH(BASE_W(base, BASE_TYPE), displacement, target, bases, path, count);
+            OVERRIDE_ALONG_PATHS(BASE_W(base, BASE_TYPE), displacement, target, bases, path, count);
     }
     close_path(parent, path);
 }
@@ -397,18 +397,18 @@ void C13PATH(u16 type, u16 offset, u16 target, u16 bases, u16 parent, i16 count)
    recursively of its non-virtual bases.  A base that shares its derived class's table
    pointer (indirect) emits nothing itself.  bases is the virtual base list when the part
    belongs to a virtual base subobject.  *size adds up the bytes emitted */
-void C13WALK(u16 type, u16 root, u16 bases, u16 offset, u16 parent, u8 indirect, farptr size)
+void EMIT_BASE_VTABLES(u16 type, u16 root, u16 bases, u16 offset, u16 parent, u8 indirect, farptr size)
 {
     if (!indirect) {
         /* the original frame from BP-4: emitted, count at 2 */
         u16 mark = scratch_mark();
         farptr v = scratch_alloc(4);
         farptr emitted = v, count = fp_add(v, 2);
-        C13INHERITED(type, count);
-        C13OVERRIDE(parent, offset, SW(count));
+        COLLECT_INHERITED_VIRTUALS(type, count);
+        APPLY_OVERRIDERS(parent, offset, SW(count));
         if (bases)
-            C13PATH(root, 0, type, bases, 0, SW(count));
-        C13EMIT(SW(count), emitted);
+            OVERRIDE_ALONG_PATHS(root, 0, type, bases, 0, SW(count));
+        EMIT_VTABLE_SLOTS(SW(count), emitted);
         W(size) += W(emitted);
         scratch_release(mark);
     }
@@ -417,7 +417,7 @@ void C13WALK(u16 type, u16 root, u16 bases, u16 offset, u16 parent, u8 indirect,
         u16 path = open_path(parent, type, offset);
         while (base) {
             if (!BASE_B(base, BASE_VIRTUAL))
-                C13WALK(BASE_W(base, BASE_TYPE), root, bases, (u16)(BASE_W(base, BASE_OFFSET) + offset), path, BASE_B(base, BASE_USED), size);
+                EMIT_BASE_VTABLES(BASE_W(base, BASE_TYPE), root, bases, (u16)(BASE_W(base, BASE_OFFSET) + offset), path, BASE_B(base, BASE_USED), size);
             base = BASE_W(base, BASE_NEXT);
         }
         close_path(parent, path);
@@ -426,11 +426,11 @@ void C13WALK(u16 type, u16 root, u16 bases, u16 offset, u16 parent, u8 indirect,
 
 /* emits the table parts of each virtual base of type, at its offset in the complete
    object */
-void C13VIRTUAL(u16 type, farptr size)
+void EMIT_VIRTUAL_BASE_VTABLES(u16 type, farptr size)
 {
     u16 bases = COLLECT_VBASES(type);
     for (u16 node = bases; node; node = BASE_W(node, BASE_NEXT))
-        C13WALK(BASE_W(node, BASE_TYPE), type, bases, BASE_W(node, BASE_OFFSET), 0, 0, size);
+        EMIT_BASE_VTABLES(BASE_W(node, BASE_TYPE), type, bases, BASE_W(node, BASE_OFFSET), 0, 0, size);
     while (bases) {
         u16 node = bases;
         bases = BASE_W(bases, BASE_NEXT);
@@ -441,7 +441,7 @@ void C13VIRTUAL(u16 type, farptr size)
 /* the code segment for the class's thunks: with VTABLE_MODE 3 a new segment named after the
    mangled table symbol plus "@VSF" (far thunks, special set) or "@VSN" (near), otherwise
    the current CODE_SEGMENT_ID */
-u16 C13LABEL(u16 type, u8 special)
+u16 THUNK_SEGMENT(u16 type, u8 special)
 {
     u16 segment = DEFAULT_CODE_SEGMENT_ID;
     if (VTABLE_MODE != 3)
@@ -457,7 +457,7 @@ u16 C13LABEL(u16 type, u8 special)
 /* extra stack distance to this for a thunk of function type type: when the function
    returns a class through a hidden pointer (a class with constructors, or one whose size
    is not 1, 2 or 4), KIND_SIZE_TABLE[60], else 0 */
-i16 C13WIDTH(u16 type)
+i16 THIS_STACK_OFFSET(u16 type)
 {
     u16 result_type = TYPE_W(type, TYPE_TARGET);
     u16 width = (u16)TYPE_SIZE(result_type);
@@ -467,22 +467,22 @@ i16 C13WIDTH(u16 type)
     return 0;
 }
 
-/* emits each thunk recorded by C13BIND: puts the thunk symbol in a near or far thunk
-   segment (C13LABEL, made on first use) and lets EMIT_THIS_ADJUST_THUNK_HOOK write code
+/* emits each thunk recorded by NEW_THUNK_SYMBOL: puts the thunk symbol in a near or far thunk
+   segment (THUNK_SEGMENT, made on first use) and lets EMIT_THIS_ADJUST_THUNK_HOOK write code
    that adds the offset to this and jumps to the function */
-void C13BINDINGS(u16 type)
+void EMIT_THUNKS(u16 type)
 {
     u16 normal_label = 0, special_label = 0, label;
-    u16 end = BANK_USED(C13_BIND_BANK_P);
+    u16 end = BANK_USED(THUNK_POOL_P);
     for (u16 position = 0; position < end; position += 6) {
         u16 special = (SYM_B(BW(position, 4), SYM_FLAGS) & 0x80) != 0;
         if (special) {
             if (!special_label)
-                special_label = C13LABEL(type, 1);
+                special_label = THUNK_SEGMENT(type, 1);
             label = special_label;
         } else {
             if (!normal_label)
-                normal_label = C13LABEL(type, 0);
+                normal_label = THUNK_SEGMENT(type, 0);
             label = normal_label;
         }
         u16 prepared = PREPARE_SYMBOL(BW(position, 4));
@@ -490,7 +490,7 @@ void C13BINDINGS(u16 type)
         u16 saved = SELECT_SYMBOL_STREAM(BW(position, 4));
         prepared = PREPARE_SYMBOL(BW(position, 2));                 /* pascal: left to right */
         u16 offset = BW(position, 0);
-        i16 width = C13WIDTH(SYM_W(BW(position, 2), SYM_TYPE));
+        i16 width = THIS_STACK_OFFSET(SYM_W(BW(position, 2), SYM_TYPE));
         CALL_FAR(EMIT_THIS_ADJUST_THUNK_HOOK, A16(prepared), A16(offset), A16(special), A16(width));
         SET_STREAM(saved);
     }
@@ -511,7 +511,7 @@ static u16 header_size(u16 result_type, u16 count)
    (TAG_DDVT_COUNT), then a pointer into the first base's table symbol, just past that
    base's header, when that base also has such functions, else 0.  *size adds the header
    size */
-void C13SPECIAL(u16 type, farptr size)
+void EMIT_DDVT_HEADER(u16 type, farptr size)
 {
     u16 result_type = MEMBER_W(BCC_MEMBER_LOOKUP(type), MEMB_TYPE);
     for (u16 member = TAG_W(TAG(type), TAG_MEMBERS); member; member = MEMBER_W(member, MEMB_NEXT))
@@ -542,13 +542,13 @@ void C13SPECIAL(u16 type, farptr size)
    named segment in mode 3, the code segment for a far table, flag 80h), selects that stream
    and writes the dispatch header, the parts of the class and its non-virtual bases, then
    those of the virtual bases, and finally the thunks.  *size gets the table size */
-void C13BUILD(u16 type, farptr size)
+void EMIT_VTABLE(u16 type, farptr size)
 {
     u16 symbol = TAG_W(TAG(type), TAG_VTABLE_SYMBOL);
-    BANK_LIMIT(C13_ORDER_BANK_P) = 0;
-    BANK_USED(C13_ORDER_BANK_P) = 0;
-    BANK_LIMIT(C13_BIND_BANK_P) = 0;
-    BANK_USED(C13_BIND_BANK_P) = 0;
+    BANK_LIMIT(VTABLE_SLOT_POOL_P) = 0;
+    BANK_USED(VTABLE_SLOT_POOL_P) = 0;
+    BANK_LIMIT(THUNK_POOL_P) = 0;
+    BANK_USED(THUNK_POOL_P) = 0;
     if (VTABLE_MODE == 3) {
         u16 prepared = PREPARE_SYMBOL(symbol);
         if ((u16)CALL_FAR(GET_SYMBOL_SEGMENT_HOOK, A16(prepared)) == 0xFFFF) {
@@ -566,17 +566,17 @@ void C13BUILD(u16 type, farptr size)
     u16 saved = SELECT_SYMBOL_STREAM(TAG_W(TAG(type), TAG_VTABLE_SYMBOL));
     W(size) = 0;
     if (TAG_W(TAG(type), TAG_CLASS_FLAGS) & 0x800)
-        C13SPECIAL(type, size);
-    C13WALK(type, type, 0, 0, 0, 0, size);
-    C13VIRTUAL(type, size);
+        EMIT_DDVT_HEADER(type, size);
+    EMIT_BASE_VTABLES(type, type, 0, 0, 0, 0, size);
+    EMIT_VIRTUAL_BASE_VTABLES(type, size);
     SET_STREAM(saved);
-    C13BINDINGS(type);
+    EMIT_THUNKS(type);
 }
 
 /* emits the virtual table of each class on VTABLE_CLASS_LIST whose table symbol is used
    (SYM_FLAGS 4) or always in mode 2, once (SYM_FLAGS 1 marks it done), and stores the size
    in the table symbol's array type */
-void C13CLASSES(void)
+void EMIT_USED_VTABLES(void)
 {
     for (u16 node = VTABLE_CLASS_LIST; node; node = DW(node, 0)) {
         u16 type = SYM_W(DW(node, 2), SYM_TYPE);
@@ -586,7 +586,7 @@ void C13CLASSES(void)
             /* the original frame from BP-4: size */
             u16 mark = scratch_mark();
             farptr size = scratch_alloc(4);
-            C13BUILD(type, size);
+            EMIT_VTABLE(type, size);
             TYPE_UL(SYM_W(symbol, SYM_TYPE), TYPE_ARRAY_COUNT) = W(size);
             scratch_release(mark);
         }
@@ -599,20 +599,20 @@ void PROCESS_DEFERRED_DECLS(void)
     LEX_FILE_SERIAL_NODE = 0xFFFF;
     if (!NO_ERRORS_YET)
         return;
-    BANK_USED(C13_ORDER_BANK_P) = BANK_SPARE(C13_ORDER_BANK_P) = 0;
-    BANK_LIMIT(C13_ORDER_BANK_P) = 0;
-    POOL_INIT(C13_ORDER_BANK_P, 0);
-    BANK_USED(C13_BIND_BANK_P) = BANK_SPARE(C13_BIND_BANK_P) = 0;
-    BANK_LIMIT(C13_BIND_BANK_P) = 0;
-    POOL_INIT(C13_BIND_BANK_P, 0);
+    BANK_USED(VTABLE_SLOT_POOL_P) = BANK_SPARE(VTABLE_SLOT_POOL_P) = 0;
+    BANK_LIMIT(VTABLE_SLOT_POOL_P) = 0;
+    POOL_INIT(VTABLE_SLOT_POOL_P, 0);
+    BANK_USED(THUNK_POOL_P) = BANK_SPARE(THUNK_POOL_P) = 0;
+    BANK_LIMIT(THUNK_POOL_P) = 0;
+    POOL_INIT(THUNK_POOL_P, 0);
     ++SUPPRESS_WARNINGS_DEPTH;
-    C13DECLARATIONS();
-    C13PENDING(FILE_INIT_EXPR_QUEUE);
-    C13VALUES(TEMP_DESTRUCTOR_LIST);
+    COMPILE_PENDING_DEFINITIONS();
+    BUILD_STATIC_CONSTRUCTORS(FILE_INIT_EXPR_QUEUE);
+    BUILD_STATIC_DESTRUCTORS(TEMP_DESTRUCTOR_LIST);
     do {
-        C13DECLARATIONS();
+        COMPILE_PENDING_DEFINITIONS();
         if (!CPU_LEVEL_1_FLAG)
-            C13CLASSES();
+            EMIT_USED_VTABLES();
         FLUSH_PENDING_INITIALIZERS(0);
     } while (PENDING_DEFINITION_LIST);
     --SUPPRESS_WARNINGS_DEPTH;

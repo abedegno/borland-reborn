@@ -21,6 +21,8 @@
    label known and adds a jump block to the function's flow graph. */
 #include <dos.h>
 #include "DATA.H"
+#include "TOKEN.H"
+#include "KIND.H"
 #include "MSG.H"
 #include "POOL.H"
 
@@ -88,7 +90,7 @@ void far pascal ENCODE_ASM_SYMBOL(void)
             switch((unsigned int)CSYM_B(record,CSYM_CLASS)) {
                 /* Falls into case 2 on purpose. */
             case 1:
-                if (TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)!=18 && DATA_GROUP_NAME) {
+                if (TYPE_B(CSYM_W(record,CSYM_TYPE),TYPE_KIND)!=TK_FUNCTION && DATA_GROUP_NAME) {
                     STRING_COPY(TOKEN_TEXT_BUFFER,(char far *)MK_FP(STRING_POOL_SEG,DATA_GROUP_NAME));
                     STRING_APPEND(TOKEN_TEXT_BUFFER,(char near *)(STR_COLON_2));
                 }
@@ -144,7 +146,7 @@ extern void far pascal BCC_LEX_SPECIAL(unsigned char);
    character (BCC_LEX_SPECIAL). Returns 1 when done, 0 at end of line or ';' (tokens 7Ch
    and 7), 2 after a syntax error. The token numbers are the asm scanner's (0x31 a name,
    0x74..0x81 keyword classes). */
-static int far pascal PARSE_ASM_MEMBER_ALT(void)
+int far pascal PARSE_ASM_MEMBER_ALT(void)
 {
     unsigned int first,second;
     register unsigned int node;
@@ -157,11 +159,11 @@ static int far pascal PARSE_ASM_MEMBER_ALT(void)
         }
         node=PARSE_TYPE_NAME_PAREN();
         if(!node) return 0;
-        if(TYPE_B(node,TYPE_KIND)!=19 && TYPE_B(node,TYPE_KIND)!=20) {
+        if(TYPE_B(node,TYPE_KIND)!=TK_STRUCT && TYPE_B(node,TYPE_KIND)!=TK_UNION) {
             REPORT_ERROR(MSG_NOT_ALLOWED_TYPE);
             node=0;
         }
-        if(TOKEN_TYPE!=49) {
+        if(TOKEN_TYPE!=TOK_IDENT) {
             REPORT_ERROR(MSG_INVALID_USE_DOT);
             return 2;
         }
@@ -199,7 +201,7 @@ extern void far pascal APPEND_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int
    text, finds or declares the label in the function scope (with a new code label), marks
    it used, and adds a jump block of jump kind value (flag 0x100) at the current line to
    the function's block chain. */
-static void far pascal PARSE_ASM_JUMP_LABEL_ALT(unsigned int value)
+void far pascal PARSE_ASM_JUMP_LABEL_ALT(unsigned int value)
 {
     unsigned int name;
     register unsigned int symbol;
