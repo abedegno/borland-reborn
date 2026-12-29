@@ -1,4 +1,5 @@
 /* target: ovr091 */
+/* tdw: seg038_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr092 */
 /* ASSEMBLE.C: the built-in assembler. assemble() reads a line, looks its instruction up in the disassembler's tables of names
@@ -283,7 +284,7 @@ static unsigned char operandForms[256] = {
 
 /* ---- the instruction that is being put together */
 static int inputError;				/* ERROR_, or NO_ERROR */
-operand operand1, operand2, operand3;
+static operand operand1, operand2, operand3;
 static char *endAt;				/* the next free byte of assembledBytes */
 char longAddress;
 char dwordOperands;
@@ -304,7 +305,7 @@ static int far readToken(void)
 }
 
 /* one more byte of the instruction */
-static void near pascal emitByte(char b)
+static void near pascal emitByte(unsigned char b)
 {
 	*endAt++ = b;
 }
@@ -568,6 +569,200 @@ static int near emitShort(void)
 	emitByte(distance);
 	return 0;
 }
+
+/* ---- the second overlay */
+#ifndef TDW
+#pragma codeseg ASSEMBL2_TEXT
+#endif
+
+/* emitByte() again: that one is near, and cannot be called from here */
+static void near pascal emitNewByte(unsigned char b)
+{
+	*endAt++ = b;
+}
+
+/* instruction N of names486[] */
+int far pascal encode486(int n)
+{
+	unsigned char code = opcodes486[n];
+	char wrong = 0;
+
+	emitPrefixes();
+	emitNewByte(0x0F);
+	switch (n) {
+	case OP486_BSWAP - FIRST_486:
+		if (operand1.kind == OK_REG16 && operand2.kind == OK_NONE)
+			emitNewByte(0xC8 | operand1.number);
+		else
+			wrong++;
+		break;
+	case OP486_XADD - FIRST_486:
+	case OP486_CMPXCHG - FIRST_486:
+		if (servesAs(&operand1, OK_RM8) && servesAs(&operand2, OK_REG8))
+			emitNewByte(code);
+		else if (servesAs(&operand1, OK_RM16) && servesAs(&operand2, OK_REG16))
+			emitNewByte(code | 1);
+		else
+			wrong++;
+		emitModrmBytes(&operand1, operand2.number);
+		break;
+	case OP486_INVD - FIRST_486:
+	case OP486_WBINVD - FIRST_486:
+		if (operand1.kind != OK_NONE)
+			wrong++;
+		emitNewByte(code);
+		break;
+	case OP486_INVLPG - FIRST_486:
+		if (operand1.kind == OK_MEMORY && operand2.kind == OK_NONE) {
+			emitNewByte(1);
+			emitModrmBytes(&operand1, 7);
+		} else
+			wrong++;
+		break;
+	}
+	if (wrong)
+		setError(ERROR_OPERANDS);
+	return RESULT;
+}
+
+/* instruction N of names386[].
+   bug: JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in this one,
+   behind its end (read, not run). With CORRECTED defined emitShort() is a far function */
+int far pascal encode386(int n)
+{
+	int old;
+	unsigned char opcode;
+	char wrong = 0;
+	unsigned char code;
+	unsigned char form;
+
+	n += FIRST_386;
+	if ((old = findKeyByValue(longForms, n)) != -1) {	/* one of the 8086, with a prefix */
+		unsigned char *p;
+
+		for (p = opcodeTable; *p != old; p++)
+			;
+		opcode = p - opcodeTable;
+		if (old == INS_JCXZ)
+			longAddress++;
+		else
+			dwordOperands++;
+	}
+	emitPrefixes();
+	if (old != -1) {
+		code = OK_NONE;
+		emitNewByte(opcode);
+		if (old == INS_JCXZ) {
+			startOffset++;
+			emitShort();
+			code = OK_CONSTANT;
+		}
+		if (operand1.kind != code)
+			wrong++;
+	} else if ((old = findKeyByValue(secondOpcodes, n)) != -1) {
+		emitNewByte(0x0F);
+		emitNewByte(old);
+		form = forms386[pairIndex];
+		if (form == F3_EXTEND_BYTE && operand2.size != AK_BYTE)
+			form = F3_EXTEND_WORD;
+		if (!servesAs(&operand1, operands386[form].first) || !servesAs(&operand2, operands386[form].second))
+			wrong++;
+		switch (form) {
+		case F3_REGISTER_RM:
+			emitModrmBytes(&operand2, operand1.number);
+			break;
+		case F3_BIT:
+			endAt--;
+			code = bitCodes[n - OP386_BT];
+			if (operand2.kind == OK_CONSTANT) {
+				emitNewByte(0xBA);
+				emitModrmBytes(&operand1, code);
+				emitNewByte(operand2.number);
+			} else {
+				emitNewByte(0x83 | code << 3);
+				emitModrmBytes(&operand1, operand2.number);
+			}
+			break;
+		case F3_FAR_POINTER:
+			emitModrmBytes(&operand2, operand1.number);
+			break;
+		case F3_EXTEND_BYTE:
+		case F3_EXTEND_WORD:
+			if (operand2.size == AK_WORD)
+				endAt[-1] |= 1;
+			emitModrmBytes(&operand2, operand1.number);
+			break;
+		case F3_SET:
+			emitModrmBytes(&operand1, 0);
+			break;
+		case F3_DOUBLE_SHIFT:
+			switch (operand3.kind) {
+			case OK_CONSTANT:
+				emitModrmBytes(&operand1, operand2.number);
+				emitNewByte(operand3.number);
+				break;
+			case OK_REG8:
+				endAt[-1] |= 1;
+				emitModrmBytes(&operand1, operand2.number);
+				if (operand3.number != 1)	/* cl */
+					wrong++;
+				break;
+			default:
+				wrong++;
+			}
+			break;
+		}
+	} else
+		wrong++;
+	if (wrong)
+		setError(ERROR_OPERANDS);
+	return RESULT;
+}
+
+/* 1 when an operand of KIND can be used where an instruction takes WANTED */
+static int near pascal kindServes(char kind, char wanted)
+{
+	return kind == wanted || wanted == OK_RM16_286 && (kind == OK_REG16 || kind == OK_MEMORY || kind == OK_RM16);
+}
+
+/* instruction N of names286[] */
+int far pascal encode286(int n)
+{
+	simpleForm *f = &forms286[n];
+	unsigned char code = f->opcode;
+
+	emitPrefixes();
+	if (kindServes(operand1.kind, f->first) && kindServes(operand2.kind, f->second))
+		switch (code) {
+		case ARPL:
+			emitNewByte(code);
+			emitModrmBytes(&operand1, operand2.number);
+			break;
+		case CLTS:
+			emitNewByte(0x0F);
+			emitNewByte(CLTS);
+			break;
+		case LAR:
+		case LSL:
+			emitNewByte(0x0F);
+			emitNewByte(code);
+			emitModrmBytes(&operand2, operand1.number);
+			break;
+		default:
+			emitNewByte(0x0F);
+			emitNewByte(code & 3);
+			emitModrmBytes(&operand1, code >> 3);
+			break;
+		}
+	else
+		setError(ERROR_OPERANDS);
+	return RESULT;
+}
+
+/* ---- the first overlay again */
+#ifndef TDW
+#pragma codeseg
+#endif
 
 /* a far address */
 static void near emitFar(void)
@@ -953,200 +1148,6 @@ int far pascal encodeJumpSynonym(int n)
 {
 	return encode8086(synonymNumbers[n]);
 }
-
-/* ---- the second overlay */
-#ifndef TDW
-#pragma codeseg ASSEMBL2_TEXT
-#endif
-
-/* emitByte() again: that one is near, and cannot be called from here */
-static void near pascal emitNewByte(char b)
-{
-	*endAt++ = b;
-}
-
-/* instruction N of names486[] */
-int far pascal encode486(int n)
-{
-	unsigned char code = opcodes486[n];
-	char wrong = 0;
-
-	emitPrefixes();
-	emitNewByte(0x0F);
-	switch (n) {
-	case OP486_BSWAP - FIRST_486:
-		if (operand1.kind == OK_REG16 && operand2.kind == OK_NONE)
-			emitNewByte(0xC8 | operand1.number);
-		else
-			wrong++;
-		break;
-	case OP486_XADD - FIRST_486:
-	case OP486_CMPXCHG - FIRST_486:
-		if (servesAs(&operand1, OK_RM8) && servesAs(&operand2, OK_REG8))
-			emitNewByte(code);
-		else if (servesAs(&operand1, OK_RM16) && servesAs(&operand2, OK_REG16))
-			emitNewByte(code | 1);
-		else
-			wrong++;
-		emitModrmBytes(&operand1, operand2.number);
-		break;
-	case OP486_INVD - FIRST_486:
-	case OP486_WBINVD - FIRST_486:
-		if (operand1.kind != OK_NONE)
-			wrong++;
-		emitNewByte(code);
-		break;
-	case OP486_INVLPG - FIRST_486:
-		if (operand1.kind == OK_MEMORY && operand2.kind == OK_NONE) {
-			emitNewByte(1);
-			emitModrmBytes(&operand1, 7);
-		} else
-			wrong++;
-		break;
-	}
-	if (wrong)
-		setError(ERROR_OPERANDS);
-	return RESULT;
-}
-
-/* instruction N of names386[].
-   bug: JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in this one,
-   behind its end (read, not run). With CORRECTED defined emitShort() is a far function */
-int far pascal encode386(int n)
-{
-	int old;
-	unsigned char opcode;
-	char wrong = 0;
-	unsigned char code;
-	unsigned char form;
-
-	n += FIRST_386;
-	if ((old = findKeyByValue(longForms, n)) != -1) {	/* one of the 8086, with a prefix */
-		unsigned char *p;
-
-		for (p = opcodeTable; *p != old; p++)
-			;
-		opcode = p - opcodeTable;
-		if (old == INS_JCXZ)
-			longAddress++;
-		else
-			dwordOperands++;
-	}
-	emitPrefixes();
-	if (old != -1) {
-		code = OK_NONE;
-		emitNewByte(opcode);
-		if (old == INS_JCXZ) {
-			startOffset++;
-			emitShort();
-			code = OK_CONSTANT;
-		}
-		if (operand1.kind != code)
-			wrong++;
-	} else if ((old = findKeyByValue(secondOpcodes, n)) != -1) {
-		emitNewByte(0x0F);
-		emitNewByte(old);
-		form = forms386[pairIndex];
-		if (form == F3_EXTEND_BYTE && operand2.size != AK_BYTE)
-			form = F3_EXTEND_WORD;
-		if (!servesAs(&operand1, operands386[form].first) || !servesAs(&operand2, operands386[form].second))
-			wrong++;
-		switch (form) {
-		case F3_REGISTER_RM:
-			emitModrmBytes(&operand2, operand1.number);
-			break;
-		case F3_BIT:
-			endAt--;
-			code = bitCodes[n - OP386_BT];
-			if (operand2.kind == OK_CONSTANT) {
-				emitNewByte(0xBA);
-				emitModrmBytes(&operand1, code);
-				emitNewByte(operand2.number);
-			} else {
-				emitNewByte(0x83 | code << 3);
-				emitModrmBytes(&operand1, operand2.number);
-			}
-			break;
-		case F3_FAR_POINTER:
-			emitModrmBytes(&operand2, operand1.number);
-			break;
-		case F3_EXTEND_BYTE:
-		case F3_EXTEND_WORD:
-			if (operand2.size == AK_WORD)
-				endAt[-1] |= 1;
-			emitModrmBytes(&operand2, operand1.number);
-			break;
-		case F3_SET:
-			emitModrmBytes(&operand1, 0);
-			break;
-		case F3_DOUBLE_SHIFT:
-			switch (operand3.kind) {
-			case OK_CONSTANT:
-				emitModrmBytes(&operand1, operand2.number);
-				emitNewByte(operand3.number);
-				break;
-			case OK_REG8:
-				endAt[-1] |= 1;
-				emitModrmBytes(&operand1, operand2.number);
-				if (operand3.number != 1)	/* cl */
-					wrong++;
-				break;
-			default:
-				wrong++;
-			}
-			break;
-		}
-	} else
-		wrong++;
-	if (wrong)
-		setError(ERROR_OPERANDS);
-	return RESULT;
-}
-
-/* 1 when an operand of KIND can be used where an instruction takes WANTED */
-static int near pascal kindServes(char kind, char wanted)
-{
-	return kind == wanted || wanted == OK_RM16_286 && (kind == OK_REG16 || kind == OK_MEMORY || kind == OK_RM16);
-}
-
-/* instruction N of names286[] */
-int far pascal encode286(int n)
-{
-	simpleForm *f = &forms286[n];
-	unsigned char code = f->opcode;
-
-	emitPrefixes();
-	if (kindServes(operand1.kind, f->first) && kindServes(operand2.kind, f->second))
-		switch (code) {
-		case ARPL:
-			emitNewByte(code);
-			emitModrmBytes(&operand1, operand2.number);
-			break;
-		case CLTS:
-			emitNewByte(0x0F);
-			emitNewByte(CLTS);
-			break;
-		case LAR:
-		case LSL:
-			emitNewByte(0x0F);
-			emitNewByte(code);
-			emitModrmBytes(&operand2, operand1.number);
-			break;
-		default:
-			emitNewByte(0x0F);
-			emitNewByte(code & 3);
-			emitModrmBytes(&operand1, code >> 3);
-			break;
-		}
-	else
-		setError(ERROR_OPERANDS);
-	return RESULT;
-}
-
-/* ---- the first overlay again */
-#ifndef TDW
-#pragma codeseg
-#endif
 
 /* reads a comma and an operand. 0 when there is none */
 static int near pascal nextOperand(operand *o)

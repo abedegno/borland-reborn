@@ -1,4 +1,5 @@
 /* target: ovr093 */
+/* tdw: seg039_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* ASMOPER.C: the assembler's operands. The parser of ASMPARSE.C makes a tree out of the text. Here the tree is worked out in a
    way of its own: a register is not replaced by its contents, but noted as a part of the address, and counts as 0 in the sum.

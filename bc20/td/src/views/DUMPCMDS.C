@@ -1,4 +1,5 @@
 /* target: ovr098 */
+/* tdw: seg039_1438 */
 /* opts: -mm -O -d -Y -Z */
 /* DUMPCMDS.C: commands of the local menus of the CPU and the Dump window: blocks of the program's memory, and ports */
 #include <io.h>
@@ -46,7 +47,11 @@ char screenGiven = 0;			/* giveScreenFor() has done it */
 static void near pascal giveScreenFor(int port)
 {
 	screenGiven = 0;
+#ifdef TDW
+	if (port >= FIRST_VIDEO_PORT && port <= LAST_VIDEO_PORT) {
+#else
 	if (!linkOpen && port >= FIRST_VIDEO_PORT && port <= LAST_VIDEO_PORT) {
+#endif
 		giveScreen();
 		screenGiven++;
 	}

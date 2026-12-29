@@ -1,12 +1,13 @@
 /* target: ovr094 */
 /* tprof: seg021 seg022 seg023 */
+/* tdw: seg014_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr095 ovr096 */
 /* DISASM.C: the disassembler. It turns an instruction of the program into text, or finds out where it leads to, or records
    what it is going to change, so that the step can be taken back.
 
    This one source fills three overlays. #pragma codeseg puts the 8087's instructions into the second and those of the
-   newer processors into the third; the rest is in the first, before and behind them.
+   newer processors into the third; the rest is in the first. TDW.EXE has no overlays, and there one can see how the functions stood.
    Everything works on the variables below, and disassemble() begins anew each time.
    match: the names of these variables and of the functions also decide in which order they lie in the program */
 #include "EXPRASM.H"
@@ -246,7 +247,7 @@ static char wideData;			/* the operand is not a byte */
 static unsigned char firstOpcode;
 static address operandAddress;
 static char bigAddresses;		/* prefix 67: addresses of 32 bits */
-static char bigRegisters;		/* prefix 66: operands of 32 bits */
+static char with32Bits;		/* prefix 66: operands of 32 bits */
 
 char far pascal rmText(unsigned char modrm);
 char far nextModrmOperand(void);
@@ -263,7 +264,7 @@ void far pascal noteChanges(int n)
 {
 	changesOf.changes |= changeTable[n].changes;
 	changesOf.segments |= changeTable[n].segments;
-	if (recordEffects == RECORD_CHANGES && bigRegisters && changesOf.changes & SR_WORDS) {
+	if (recordEffects == RECORD_CHANGES && with32Bits && changesOf.changes & SR_WORDS) {
 		changesOf.changes &= ~SR_SET;
 		changesOf.changes |= SR_LONGS;
 	}
@@ -347,6 +348,33 @@ void far appendTbyteOperand(void)
 	rmText(fpuModrm);
 }
 
+#ifndef TDW
+#pragma codeseg DISASM2_TEXT
+#endif
+
+/* a register of the 8087, after "st" if WITH_TOP, or memory */
+static void near pascal floatOperand(char withTop)
+{
+	int format;
+
+	if ((fpuModrm & MOD) == MOD) {
+		if (withTop) {
+			reversed = escapeOpcode & 4;	/* DC to DF: st(n) comes first */
+			appendFirst(sizeNames[ST_STACK]);
+			stackRegisterOperand(second);
+		} else
+			stackRegisterOperand(first);
+	} else {
+		format = escapeOpcode & 6;		/* DC, DD: 64 bits; DE, DF: 16 */
+		appendMemorySize(format == 4 ? ST_QWORD : format == 6 ? ST_WORD : ST_DWORD);
+		rmText(fpuModrm);
+	}
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
+
 /* the next byte of the instruction */
 int far nextByte(void)
 {
@@ -388,118 +416,9 @@ static void near pascal appendHexWord(char *to, unsigned n)
 		hexWord(to + strlen(to), n);
 }
 
-/* the name of register N, with the size that the operands have */
-char * far pascal generalRegisterText(int n)
-{
-	if (bigRegisters)
-		return longNames[n];
-	return registerNames[wideData ? n : n + 8];
-}
-
-#ifndef PROFILER
-/* the instruction changes this register, which its second byte names */
-void far changesIn(int n)
-{
-	if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_REG) {
-		changesOf.changes &= ~(SR_IN_REG | SR_SET);
-		changesOf.changes |= wideData ? registerBits[n] | (bigRegisters ? SR_LONGS : SR_WORDS) : byteRegisterBits[n];
-	}
-}
-#endif
-
-/* the second byte: the first operand is what it addresses, the second one its register */
-void far registerOfModrm(void)
-{
-	int n;
-
-	n = REG(nextModrmOperand());
-	RECORD(changesIn(n);)
-	appendTo(second, generalRegisterText(n), sizeof(second));
-}
-
-/* B as a number with a sign */
-static int near withSign(unsigned char b)
-{
-	return b & 0x80 ? b | 0xFF00 : b;
-}
-
-/* adds the constant that comes next in the instruction to TO */
-void far pascal valueTo(char *to)
-{
-	int n;
-
-	if (wideData && !signByte) {
-		n = nextWord();
-		if (bigRegisters)
-			appendHexWord(to, nextWord());
-		appendHexWord(to, n);
-	} else if (signByte)
-		appendHexWord(to, withSign(nextByte()));
-	else
-		appendHex(to, nextByte());
-}
-
-/* adds C to the text TO */
-void far pascal addChar(char *to, char c)
-{
-	if (!noString) {
-		to += strlen(to);
-		*to++ = c;
-		*to = 0;
-	}
-}
-
-/* what the second byte addresses becomes the first operand, with "word ptr" before it when it is memory. Gives the byte back */
-int far pascal sizedOperand(unsigned char modrm)
-{
-	if ((modrm & MOD) != MOD) {
-		appendMemorySize(wideData ? bigRegisters ? ST_DWORD : ST_WORD : ST_BYTE);
-		appendFirst(blankText);
-	}
-	return rmText(modrm);
-}
-
-/* the target of a jump or call that has it as a distance of 16 bits */
-void far relativeTarget(void)
-{
-	address a;
-	char *name;
-
-	target.segment = nextAt.segment;
-	target.offset = nextAt.offset + nextWord();
-	if (!noString) {
-		a = target;
-		behindStub(&a, flow);
-		if ((name = symbolName(&a)) != 0)
-			appendFirst(name);
-		else
-			appendHexWord(first, a.offset);
-	}
-}
-
-/* ---- the second overlay: the 8087 */
 #ifndef TDW
 #pragma codeseg DISASM2_TEXT
 #endif
-
-/* a register of the 8087, after "st" if WITH_TOP, or memory */
-static void near pascal floatOperand(char withTop)
-{
-	int format;
-
-	if ((fpuModrm & MOD) == MOD) {
-		if (withTop) {
-			reversed = escapeOpcode & 4;	/* DC to DF: st(n) comes first */
-			appendFirst(sizeNames[ST_STACK]);
-			stackRegisterOperand(second);
-		} else
-			stackRegisterOperand(first);
-	} else {
-		format = escapeOpcode & 6;		/* DC, DD: 64 bits; DE, DF: 16 */
-		appendMemorySize(format == 4 ? ST_QWORD : format == 6 ? ST_WORD : ST_DWORD);
-		rmText(fpuModrm);
-	}
-}
 
 /* one of the instructions without an operand. 0 when there is none with this code */
 static char far noOperand(unsigned char *names, unsigned char *effects)
@@ -657,6 +576,60 @@ char far escapeOperands(unsigned char opcode)
 	return 1;
 }
 
+#ifndef TDW
+#pragma codeseg
+#endif
+
+/* the name of register N, with the size that the operands have */
+char * far pascal generalRegisterText(int n)
+{
+	if (with32Bits)
+		return longNames[n];
+	return registerNames[wideData ? n : n + 8];
+}
+
+#ifndef PROFILER
+/* the instruction changes this register, which its second byte names */
+void far changesIn(int n)
+{
+	if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_REG) {
+		changesOf.changes &= ~(SR_IN_REG | SR_SET);
+		changesOf.changes |= wideData ? registerBits[n] | (with32Bits ? SR_LONGS : SR_WORDS) : byteRegisterBits[n];
+	}
+}
+#endif
+
+/* the second byte: the first operand is what it addresses, the second one its register */
+void far registerOfModrm(void)
+{
+	int n;
+
+	n = REG(nextModrmOperand());
+	RECORD(changesIn(n);)
+	appendTo(second, generalRegisterText(n), sizeof(second));
+}
+
+/* B as a number with a sign */
+static int near withSign(unsigned char b)
+{
+	return b & 0x80 ? b | 0xFF00 : b;
+}
+
+/* adds the constant that comes next in the instruction to TO */
+void far pascal valueTo(char *to)
+{
+	if (wideData && !signByte) {
+		int n = nextWord();
+
+		if (with32Bits)
+			appendHexWord(to, nextWord());
+		appendHexWord(to, n);
+	} else if (signByte)
+		appendHexWord(to, withSign(nextByte()));
+	else
+		appendHex(to, nextByte());
+}
+
 /* ---- the third overlay: what came with the processors after the 8086. The functions give 0 when there is no such
    instruction */
 #ifndef TDW
@@ -757,6 +730,52 @@ int far opcode286(unsigned char opcode)
 	return 1;
 }
 
+#ifndef TDW
+#pragma codeseg
+#endif
+
+/* adds C to the text TO */
+void far pascal addChar(char *to, char c)
+{
+	if (!noString) {
+		to += strlen(to);
+		*to++ = c;
+		*to = 0;
+	}
+}
+
+/* what the second byte addresses becomes the first operand, with "word ptr" before it when it is memory. Gives the byte back */
+int far pascal sizedOperand(unsigned char modrm)
+{
+	if ((modrm & MOD) != MOD) {
+		appendMemorySize(wideData ? with32Bits ? ST_DWORD : ST_WORD : ST_BYTE);
+		appendFirst(blankText);
+	}
+	return rmText(modrm);
+}
+
+/* the target of a jump or call that has it as a distance of 16 bits */
+void far relativeTarget(void)
+{
+	address a;
+	char *name;
+
+	target.segment = nextAt.segment;
+	target.offset = nextAt.offset + nextWord();
+	if (!noString) {
+		a = target;
+		behindStub(&a, flow);
+		if ((name = symbolName(&a)) != 0)
+			appendFirst(name);
+		else
+			appendHexWord(first, a.offset);
+	}
+}
+
+#ifndef TDW
+#pragma codeseg DISASM3_TEXT
+#endif
+
 /* 0F and an instruction of the 80486. 0 when it is another one; the byte behind 0F is unread again then */
 int far opcode486(void)
 {
@@ -821,6 +840,7 @@ int far opcode386(void)
 			addName(instructionNames[(code & 0xF) + INS_JO]);
 			flow = FLOW_CONDITIONAL;
 			relativeTarget();
+			return 1;
 		} else if ((code & 0xF6) == 0xA0) {
 			addName(instructionNames[code & 1 ? INS_POP : INS_PUSH]);
 			appendFirst(segmentText(code));
@@ -871,12 +891,12 @@ int far opcode386(void)
 			case OP386_MOVZX:
 				reversed = 1;
 				wideData = code & 1;
-				wasBig = bigRegisters;
-				bigRegisters = 0;
+				wasBig = with32Bits;
+				with32Bits = 0;
 				code = nextByte();
 				reg = REG(sizedOperand(code));
 				wideData = 1;
-				bigRegisters = wasBig;
+				with32Bits = wasBig;
 				appendTo(second, generalRegisterText(reg), sizeof(second));
 				RECORD(changesIn(reg);)
 				break;
@@ -939,7 +959,6 @@ int far opcode386(void)
 	return 1;
 }
 
-/* ---- the first overlay again */
 #ifndef TDW
 #pragma codeseg
 #endif
@@ -1095,7 +1114,7 @@ constant:
 		unknownOpcode(firstOpcode);
 		break;
 	case INS_PUSH:
-		RECORD(stackBytes = bigRegisters ? 4 : 2;)
+		RECORD(stackBytes = with32Bits ? 4 : 2;)
 		sizedOperand(modrm);
 		break;
 	case INS_DEC:
@@ -1236,7 +1255,7 @@ static void near pascal addRegisters(char rm)
 
 	/* bug (read, not run): this is right for addresses of 32 bits, not for operands. Here 5 is [di], and [bp+...] gets ds:
 	   */
-	if (wideData && bigRegisters)
+	if (wideData && with32Bits)
 		defaultSegment(rm == BP ? INS_SS : INS_DS);
 	defaultSegment(segments[rm]);
 	operandAddress.offset += WORD_REGISTER(base[rm]);
@@ -1293,7 +1312,7 @@ int far pascal disassemble(address *at, char *to, int size)
 
 	valueIsPointer = noString = to == 0;
 	flow = FLOW_NEXT;
-	bigAddresses = bigRegisters = 0;
+	bigAddresses = with32Bits = 0;
 	contentValue[0] = 0;
 	operandAddress.offset = 0;
 	nextAt = *at;
@@ -1309,7 +1328,7 @@ again:
 	if (recordEffects == RECORD_CHANGES)
 		noteChanges(opcodeChanges[opcode]);
 #endif
-	if ((bigRegisters || (bigAddresses && n == INS_JCXZ)) && (longForm = lookUp(longForms, n)) != -1) {
+	if ((with32Bits || (bigAddresses && n == INS_JCXZ)) && (longForm = lookUp(longForms, n)) != -1) {
 		n = longForm;
 		addName(names386[n - FIRST_386]);
 		if (n == OP386_JECXZ)
@@ -1372,7 +1391,7 @@ again:
 		}
 		break;
 	case INS_PUSH:
-		RECORD(stackBytes = bigRegisters ? 4 : 2;)
+		RECORD(stackBytes = with32Bits ? 4 : 2;)
 		if (opcode == 0x68 || opcode == 0x6A) {
 			if (!opcode186(opcode))
 				unknownOpcode(opcode);
@@ -1387,7 +1406,7 @@ again:
 			appendLowRegister();
 		} else
 			appendFirst(segmentText(opcode));
-		RECORD(stackBytes = bigRegisters ? -4 : -2;)
+		RECORD(stackBytes = with32Bits ? -4 : -2;)
 		break;
 	case INS_ESC:
 		if (_8087)			/* match: it is looked at, but nothing depends on it */
@@ -1439,10 +1458,12 @@ again:
 			char *name;
 			address a;
 
-			if (opcode & 1)				/* EB */
-				goto byDistance;
+			if (opcode & 1) {			/* EB */
+				shortTarget();
+				break;
+			}
 			target.offset = nextWord();
-			if (bigRegisters)
+			if (with32Bits)
 				high = nextWord();
 			target.segment = nextWord();
 #ifndef PROFILER
@@ -1458,7 +1479,7 @@ again:
 				} else {
 					appendHexWord(first, target.segment);
 					addChar(first, ':');
-					if (bigAddresses)	/* bug (read, not run): high was read if bigRegisters */
+					if (bigAddresses)	/* bug (read, not run): high was read if with32Bits */
 						appendHexWord(first, high);
 					appendHexWord(first, target.offset);
 				}
@@ -1576,7 +1597,6 @@ again:
 				break;
 			}
 		flow = FLOW_CONDITIONAL;
-byDistance:
 		shortTarget();
 		break;
 	case INS_IRET:
@@ -1697,22 +1717,22 @@ byDistance:
 		appendFirst(operation);
 		goto newName;
 	case INS_OPERAND_SIZE:
-		bigRegisters++;
+		with32Bits++;
 		goto again;
 	case INS_ADDRESS_SIZE:
 		bigAddresses++;
 		goto again;
 	case INS_AAD:
 	case INS_AAM:
-		if (nextByte() == 10)
-			break;
+		if (nextByte() != 10) {
 #ifndef PROFILER
-		changesOf.changes = 0;
-		changesOf.segments = 0;
+			changesOf.changes = 0;
+			changesOf.segments = 0;
 #endif
-		nextAt.offset--;
-		n = INS_DB;
-		unknownOpcode(opcode);
+			nextAt.offset--;
+			n = INS_DB;
+			unknownOpcode(opcode);
+		}
 		break;
 	case INS_STOSW:
 		RECORD(stackBytes = 1;)
@@ -1758,7 +1778,7 @@ byDistance:
 			appendHexWord(contentValue, operandAddress.offset);
 			strcat(contentValue, " = ");
 			if (wideData) {
-				if (valueIsPointer || bigRegisters)
+				if (valueIsPointer || with32Bits)
 					appendHexWord(contentValue, wordAt(operandAddress.segment, operandAddress.offset + 2));
 				if (valueIsPointer)
 					strcat(contentValue, colonText);
@@ -1861,7 +1881,7 @@ char far pascal rmText(unsigned char modrm)
 				if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_RM) {
 					changesOf.changes &= ~(SR_IN_RM | SR_SET);
 					changesOf.changes |= wideData ?
-						registerBits[rm] | (bigRegisters ? SR_LONGS : SR_WORDS) : byteRegisterBits[rm];
+						registerBits[rm] | (with32Bits ? SR_LONGS : SR_WORDS) : byteRegisterBits[rm];
 				}
 #endif
 				return modrm;
@@ -1901,7 +1921,7 @@ char far pascal rmText(unsigned char modrm)
 			if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_RM) {
 				changesOf.changes &= ~(SR_IN_RM | SR_SET);
 				changesOf.changes |= wideData ?
-					registerBits[rm] | (bigRegisters ? SR_LONGS : SR_WORDS) : byteRegisterBits[rm];
+					registerBits[rm] | (with32Bits ? SR_LONGS : SR_WORDS) : byteRegisterBits[rm];
 			}
 #endif
 			return modrm;
@@ -1967,7 +1987,7 @@ void far saveStep(void)
 	else {
 		if (stackBytes == 0) {
 			if (wideData)
-				stackBytes = bigRegisters ? 4 : 2;
+				stackBytes = with32Bits ? 4 : 2;
 			else
 				stackBytes = 1;
 		}

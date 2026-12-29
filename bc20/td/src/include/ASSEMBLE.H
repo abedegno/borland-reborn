@@ -64,14 +64,9 @@ int far pascal findKeyByValue(unsigned char *pairs, unsigned char value);
 int far pascal servesAs(operand *o, unsigned char kind);
 /* instruction N of names486[], names386[] and names286[], counted from 0 on, and INS_ N of the 8086.
    match: the first three names have the same hash, so the linker keeps the order in which they are declared */
-int far pascal encode486(int n);
-int far pascal encode386(int n);
-int far pascal encode286(int n);
 /* match: the linker sees the name on the right, which has the right place in the order of the overlay's functions */
 #define encode8086	encode8086Opcode
-int far pascal encode8086(int n);
 
-extern operand operand1, operand2, operand3;
 extern char longAddress;		/* the instruction needs prefix 67: addresses of 32 bits */
 extern char dwordOperands;		/* and prefix 66: operands of 32 bits */
 extern int instructionNumber;		/* INS_ of DISASM.H */

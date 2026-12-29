@@ -1,3 +1,6 @@
+src/asm/ASMOPER.C
+src/asm/ASSEMBLE.C
+src/asm/DISASM.C
 src/dialogs/ASKADDR.C
 src/dialogs/ASKBYTES.C
 src/dialogs/ASKFILE.C
@@ -49,6 +52,8 @@ src/tools/TOOLS.C
 src/views/BREAKWIN.C
 src/views/CLASSWIN.C
 src/views/CPUDRAW.C
+src/views/CPUWIN.C
+src/views/DUMPCMDS.C
 src/views/DUMPWIN.C
 src/views/FILEWIN.C
 src/views/FPUWIN.C
@@ -59,6 +64,7 @@ src/views/LOGWIN.C
 src/views/MODWIN.C
 src/views/STACKWIN.C
 src/views/VARWIN.C
+src/views/VIEWFILE.C
 src/views/WATCHES.C
 src/windows/HELP.C
 src/windows/HINTLINE.C

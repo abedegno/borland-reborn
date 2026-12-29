@@ -1,4 +1,5 @@
 /* target: ovr122 */
+/* tdw: seg040_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr123 */
 /* CPUWIN.C: the CPU window, with panes for the program's code, registers, flags, stack and data, and the Registers and the Dump
@@ -619,7 +620,7 @@ void far scrollCodePaneBy(window *w, int *lines)
 		movmem(d->lengths + *lines, d->lengths, MOST_LINES - *lines);
 	} else if (*lines < 0) {
 		wanted = *lines;
-		least = smaller(100, (cpuType >= CPU_386 ? 12 : 6) * (-wanted + 3));
+		least = smaller(100, (-wanted + 3) * (cpuType >= CPU_386 ? 12 : 6));
 		p = lengths;
 		for (distance = least; least + 7 > distance; distance++) {
 			count = 0;
@@ -697,14 +698,6 @@ void far prepareDumpLineText(char *to, int line, window *w)
 	int bytes, items, size;
 	int i;
 	int got;
-	union {					/* match: one place in the frame, and passed to sprintf() as a structure of 8 bytes */
-		double number;
-		struct {
-			int unused;
-			address from;
-			char *p;
-		} read;
-	} u;
 	char buffer[20];
 	cpuData *d = CPU(w);
 	char *p;
@@ -719,15 +712,18 @@ void far prepareDumpLineText(char *to, int line, window *w)
 	*to++ = ' ';
 	readBlock(buffer, &at, bytes);
 	if (memoryMissing) {
+		char *into;
+		address from;
+
 		got = 0;
-		u.read.p = buffer;
-		u.read.from = at;
+		into = buffer;
+		from = at;
 		while (got < bytes) {
-			*u.read.p++ = readByte(&u.read.from);
+			*into++ = readByte(&from);
 			if (memoryMissing)
 				break;
 			got++;
-			u.read.from.offset++;
+			from.offset++;
 		}
 		if (got == 0) {
 			strcpy(to, "????");
@@ -755,10 +751,17 @@ void far prepareDumpLineText(char *to, int line, window *w)
 			to += strlen(to);
 			break;
 		default:
-			movmem(p, &u.number, size);
-			numberToDoubleValue(&u.number, itemKinds[d->display]);
-			sprintf(to, "%21.12g", u);
-			to += strlen(to);
+			{
+				struct {		/* match: passed to sprintf() as a structure */
+					double value;
+				} number;
+
+				movmem(p, &number.value, size);
+				numberToDoubleValue(&number.value, itemKinds[d->display]);
+				sprintf(to, "%21.12g", number);
+				to += strlen(to);
+			}
+			break;
 		}
 		p += size;
 		*to++ = ' ';
@@ -847,6 +850,26 @@ void far cpuRegistersAreChanged(void)
 	}
 }
 
+#ifndef TDW
+#pragma codeseg
+#endif
+
+int far alterSelectedFlag(window *w)
+{
+	int n;
+	cpuData *d = CPU(w);
+
+	n = d->flags->line - 1;
+	FLAGS16 ^= flagMasks[n];
+	cpuRegistersAreChanged();
+	changedKind(W_REGISTERS);
+	return 1;
+}
+
+#ifndef TDW
+#pragma codeseg CPUPANES_TEXT
+#endif
+
 /* SP becomes the last line of the stack pane. Higher addresses are above */
 void far showStackAtPointer(window *w, unsigned sp)
 {
@@ -873,12 +896,64 @@ void far showDataPaneAgain(window *w)
 	changePane(w, d->dataPane);
 }
 
+#ifndef TDW
+#pragma codeseg
+#endif
+
+static void far showDataAs(int display)
+{
+	CPU(frontWindow)->display = display;
+	showDataPaneAgain(frontWindow);
+}
+
+void far useByteFormat(void)
+{
+	showDataAs(DA_BYTES);
+}
+
+void far showWords(void)
+{
+	showDataAs(DA_WORDS);
+}
+
+void far putLongs(void)
+{
+	showDataAs(DA_LONGS);
+}
+
+void far putComp(void)
+{
+	showDataAs(DA_COMP);
+}
+
+void far showAsFloat(void)
+{
+	showDataAs(DA_FLOAT);
+}
+
+void far putReals(void)
+{
+	showDataAs(DA_REAL);
+}
+
+void far putAsDoubles(void)
+{
+	showDataAs(DA_DOUBLE);
+}
+
+void far showDataAsExtended(void)
+{
+	showDataAs(DA_EXTENDED);
+}
+
+#ifndef TDW
+#pragma codeseg CPUPANES_TEXT
+#endif
+
 /* make COUNT lines anew, from FIRST on */
 void far prepareLineTexts(window *w, memoryPane *p, int first, int count)
 {
 	int i;
-	char columns;
-	int bytes;
 	cpuData *d = CPU(w);
 
 	nameOnLineAbove = 0;
@@ -893,6 +968,9 @@ void far prepareLineTexts(window *w, memoryPane *p, int first, int count)
 	if (&d->code == p)
 		memoryChanged(&d->code, countBytesBefore(w, insideHeight(w)));
 	else if (&d->data == p) {
+		char columns;
+		int bytes;
+
 		columns = dataHalves(w, d->display);
 		bytes = lineBytes[d->display] * columns;
 		memoryChanged(&d->data, bytes * insideHeight(w));
@@ -1086,6 +1164,7 @@ int far trackMemoryBars(window *w, memoryPane *p, int what)
 					if (key)
 						keyToPane(w, key);
 					others = 1;
+					break;
 				}
 			else
 				others = 1;
@@ -1256,188 +1335,9 @@ int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
 	return 1;
 }
 
-void far pascal drawCodePaneAgain(window *w)
-{
-	if (!(w->flags & WF_CHANGED)) {
-		showProgramCode(w, PS_DRAW);
-		showProgramCode(w, PS_ENTER);
-	}
-}
-
-/* HOW: above 0: AT becomes the first line. 0: only the cursor goes there, if AT shows already. Below 0: the same, but it goes to
-   the name in the line above, if there is one */
-void far goToCode(window *w, address *at, char how)
-{
-	address to;
-	int i;
-	cpuData *d = CPU(w);
-
-	to = *at;
-	instructionAddress(w, &d->previousCode);
-again:
-	if (how > 0 || d->code.at.segment != to.segment || d->code.at.offset > to.offset
-			|| d->code.at.offset + countBytesBefore(w, insideHeight(w) - 1) <= to.offset) {
-		d->code.at = to;
-		d->code.row = 0;
-		dropCodeLines(d);
-	} else {
-		for (i = 0; d->code.at.offset + countBytesBefore(w, i) < to.offset; i++)
-			;
-		if (how > 0 && d->code.at.offset + countBytesBefore(w, i) != to.offset) {
-			how = 1;
-			goto again;
-		}
-		while (how >= 0 && d->lengths[i] == 0)
-			i++;
-		d->code.row = i;
-		if (!compareAddresses(at, &programCounter))
-			remakeCodeLine(i, w);
-	}
-	d->code.column = TEXT_COLUMN;
-	codeToStubSegment(&to);
-	d->codeSegment = to.segment;
-	if (d->code.changed) {
-		i = w->pane;
-		selectPane(w, CODE_PANE);
-		prepareLineTexts(w, &d->code, 0, insideHeight(w));
-		selectPane(w, i);
-	}
-	drawCodePaneAgain(w);
-	if (d->code.row == 0 && !countBytesBefore(w, 1)) {
-		showProgramCode(w, PS_LEAVE);
-		d->code.row = 1;
-		showProgramCode(w, PS_ENTER);
-	}
-}
-
-int far pascal showCodeAt(window *w, address *at)
-{
-	selectPane(w, CODE_PANE);
-	goToCode(w, at, 0);
-	showProgramCode(w, PS_LEAVE);
-	return 1;
-}
-
-void far pascal titleCpu(window *w)
-{
-	char title[82];
-
-	if (monitorRuns)
-		strcpy(title, "VIRTUAL CPU 8086");
-	else {
-		static char *cpuNames[] = { "8086", "80186", "80286", "80386", text80486 };
-
-		strcpy(title, linkOpen ? "REMOTE CPU " : "CPU ");
-		strcat(title, cpuNames[cpuType]);
-	}
-	setTitle(w, title);
-}
-
-/* all of the CPU window shows where the program stands */
-int far pascal displayProgramInCpu(window *w)
-{
-	char old;
-	int shown;
-	cpuData *d = CPU(w);
-
-	old = w->pane;
-	titleCpu(w);
-	showStackAtPointer(w, programSp);
-	if (d->programLine) {
-		selectPane(w, CODE_PANE);
-		remakeCodeLine(d->programLine - 1, w);
-	}
-	shown = showCodeAt(w, &programCounter);
-	if (w == frontWindow)
-		changePane(w, old);
-	else
-		w->pane = old;
-	return shown;
-}
-
-/* the program has changed */
-void far refreshWholeCpu(window *w)
-{
-	cpuData *d = CPU(w);
-
-	if (d->data.segment != programDs || d->code.segment != programCs) {
-		d->data.segment = programDs;
-		d->code.segment = programCs;
-		dropCodeLines(d);
-		d->data.changed = 1;
-	}
-	if (d->stack.segment != programStack) {
-		d->stack.segment = programStack;
-		d->stack.changed = 1;
-	}
-	if (d->es != programEs) {
-		d->es = programEs;
-		d->code.changed = 1;
-	}
-	changeOfKind(w, W_CPU);
-}
-
 #ifndef TDW
 #pragma codeseg
 #endif
-
-int far alterSelectedFlag(window *w)
-{
-	int n;
-	cpuData *d = CPU(w);
-
-	n = d->flags->line - 1;
-	FLAGS16 ^= flagMasks[n];
-	cpuRegistersAreChanged();
-	changedKind(W_REGISTERS);
-	return 1;
-}
-
-static void far showDataAs(int display)
-{
-	CPU(frontWindow)->display = display;
-	showDataPaneAgain(frontWindow);
-}
-
-void far useByteFormat(void)
-{
-	showDataAs(DA_BYTES);
-}
-
-void far showWords(void)
-{
-	showDataAs(DA_WORDS);
-}
-
-void far putLongs(void)
-{
-	showDataAs(DA_LONGS);
-}
-
-void far putComp(void)
-{
-	showDataAs(DA_COMP);
-}
-
-void far showAsFloat(void)
-{
-	showDataAs(DA_FLOAT);
-}
-
-void far putReals(void)
-{
-	showDataAs(DA_REAL);
-}
-
-void far putAsDoubles(void)
-{
-	showDataAs(DA_DOUBLE);
-}
-
-void far showDataAsExtended(void)
-{
-	showDataAs(DA_EXTENDED);
-}
 
 /* which byte of a line of data is at COLUMN. CHARACTER is 0 on a value, -1 behind them, and above 0 the column in the
    characters behind the values of a line of bytes. DIGIT is the place in a byte or word, or -1 */
@@ -1688,6 +1588,68 @@ void far changeDump(window *w)
 	} else
 		shortBeep();
 }
+
+#ifndef TDW
+#pragma codeseg CPUPANES_TEXT
+#endif
+
+void far pascal drawCodePaneAgain(window *w)
+{
+	if (!(w->flags & WF_CHANGED)) {
+		showProgramCode(w, PS_DRAW);
+		showProgramCode(w, PS_ENTER);
+	}
+}
+
+/* HOW: above 0: AT becomes the first line. 0: only the cursor goes there, if AT shows already. Below 0: the same, but it goes to
+   the name in the line above, if there is one */
+void far goToCode(window *w, address *at, char how)
+{
+	address to;
+	int i;
+	cpuData *d = CPU(w);
+
+	to = *at;
+	instructionAddress(w, &d->previousCode);
+again:
+	if (how > 0 || d->code.at.segment != to.segment || d->code.at.offset > to.offset
+			|| d->code.at.offset + countBytesBefore(w, insideHeight(w) - 1) <= to.offset) {
+		d->code.at = to;
+		d->code.row = 0;
+		dropCodeLines(d);
+	} else {
+		for (i = 0; d->code.at.offset + countBytesBefore(w, i) < to.offset; i++)
+			;
+		if (how > 0 && d->code.at.offset + countBytesBefore(w, i) != to.offset) {
+			how = 1;
+			goto again;
+		}
+		while (how >= 0 && d->lengths[i] == 0)
+			i++;
+		d->code.row = i;
+		if (!compareAddresses(at, &programCounter))
+			remakeCodeLine(i, w);
+	}
+	d->code.column = TEXT_COLUMN;
+	codeToStubSegment(&to);
+	d->codeSegment = to.segment;
+	if (d->code.changed) {
+		i = w->pane;
+		selectPane(w, CODE_PANE);
+		prepareLineTexts(w, &d->code, 0, insideHeight(w));
+		selectPane(w, i);
+	}
+	drawCodePaneAgain(w);
+	if (d->code.row == 0 && !countBytesBefore(w, 1)) {
+		showProgramCode(w, PS_LEAVE);
+		d->code.row = 1;
+		showProgramCode(w, PS_ENTER);
+	}
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 
 #define BY_OFFSET	0
 #define BY_POINTER	1
@@ -2064,6 +2026,59 @@ int far changeInRegister(window *w)
 	return 0;
 }
 
+#ifndef TDW
+#pragma codeseg CPUPANES_TEXT
+#endif
+
+int far pascal showCodeAt(window *w, address *at)
+{
+	selectPane(w, CODE_PANE);
+	goToCode(w, at, 0);
+	showProgramCode(w, PS_LEAVE);
+	return 1;
+}
+
+void far pascal titleCpu(window *w)
+{
+	char title[82];
+
+	if (monitorRuns)
+		strcpy(title, "VIRTUAL CPU 8086");
+	else {
+		static char *cpuNames[] = { "8086", "80186", "80286", "80386", text80486 };
+
+		strcpy(title, linkOpen ? "REMOTE CPU " : "CPU ");
+		strcat(title, cpuNames[cpuType]);
+	}
+	setTitle(w, title);
+}
+
+/* all of the CPU window shows where the program stands */
+int far pascal displayProgramInCpu(window *w)
+{
+	char old;
+	int shown;
+	cpuData *d = CPU(w);
+
+	old = w->pane;
+	titleCpu(w);
+	showStackAtPointer(w, programSp);
+	if (d->programLine) {
+		selectPane(w, CODE_PANE);
+		remakeCodeLine(d->programLine - 1, w);
+	}
+	shown = showCodeAt(w, &programCounter);
+	if (w == frontWindow)
+		changePane(w, old);
+	else
+		w->pane = old;
+	return shown;
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
+
 /* the CPU window, open or new, goes to the program */
 void far revealCpuWindow(void)
 {
@@ -2082,6 +2097,36 @@ void far revealCpuWindow(void)
 		}
 	}
 }
+
+#ifndef TDW
+#pragma codeseg CPUPANES_TEXT
+#endif
+
+/* the program has changed */
+void far refreshWholeCpu(window *w)
+{
+	cpuData *d = CPU(w);
+
+	if (d->data.segment != programDs || d->code.segment != programCs) {
+		d->data.segment = programDs;
+		d->code.segment = programCs;
+		dropCodeLines(d);
+		d->data.changed = 1;
+	}
+	if (d->stack.segment != programStack) {
+		d->stack.segment = programStack;
+		d->stack.changed = 1;
+	}
+	if (d->es != programEs) {
+		d->es = programEs;
+		d->code.changed = 1;
+	}
+	changeOfKind(w, W_CPU);
+}
+
+#ifndef TDW
+#pragma codeseg
+#endif
 
 /* memory for N lines.
    bug (read, not run): only a failure at the last line gives 0. When there is no memory for the list or for an earlier line,
@@ -2131,7 +2176,11 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 	cpuData *d;
 
 	wanted = size ? size : &cpuSize;
+#ifdef TDW
+	if (!hasProgramName()) {
+#else
 	if (windowsProgram && linkOpen && !hasProgramName()) {
+#endif
 		if (!rectanglesGiven)
 			showMessage(&errors[NO_PROGRAM]);
 		return 0;

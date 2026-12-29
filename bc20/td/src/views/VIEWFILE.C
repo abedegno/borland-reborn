@@ -1,5 +1,6 @@
 /* target: seg004 */
 /* tprof: seg024 ovr108 */
+/* tdw: seg022_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr073 */
 /* VIEWFILE.C: a pane that shows a file as text or as bytes: for the File window (FILEWIN.C), the Module window (MODWIN.C), and
@@ -15,6 +16,9 @@
 #include "MODWIN.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef TDW
+#include "WINSELF.H"
+#endif
 #ifdef PROFILER
 #include "AREALIST.H"
 #include "AREAS.H"
@@ -458,9 +462,10 @@ end:			if ((shift = strlen(text)) >= width) {
 				v->row--;
 				text = listItem(v->lines, v->row + 1);
 				goto end;
+			} else {
+				nameLeft(&p, text);
+				v->column = p - text - shift;
 			}
-			nameLeft(&p, text);
-			v->column = p - text - shift;
 			break;
 		case K_CTRL_F:
 		case K_CTRL_RIGHT:
@@ -468,9 +473,10 @@ end:			if ((shift = strlen(text)) >= width) {
 				shift = 0;
 				v->row++;
 				goto home;
+			} else {
+				nameRight(&p);
+				v->column = p - text - shift;
 			}
-			nameRight(&p);
-			v->column = p - text - shift;
 			break;
 		case K_CLICK:
 			e = lastMouseEvent();
@@ -653,6 +659,9 @@ int far pascal expandTabs(char *line, int column, int *shown)
 		}
 	}
 	*p = 0;
+#ifdef TDW
+	fromAnsi(line);
+#endif
 	return place;
 }
 
@@ -826,6 +835,7 @@ again:
 					if (key != 0)
 						keyToPane(w, key);
 					done = 1;
+					break;
 				}
 			else
 				done = 1;
@@ -854,94 +864,6 @@ int far pascal goToLine(window *w, fileView *v, long line)
 	followFile(v);
 	seekLine(v, line);
 	return showCentred(w, v);
-}
-
-/* a copy of the marked text, or the name at the cursor; 0 when there is none.
-   bug (read, not run): when more than 80 characters are marked from right to left it should be the last 80, but it begins three too early */
-char * far pascal textAtCursor(register fileView *v)
-{
-	int n;
-	char *p;
-	register int size;
-
-	textAtColumn = -1;
-	if (!(v->kind & FV_BYTES)) {
-		n = v->markFrom ? v->markLine - (int)v->top : v->row + 1;
-		strcpy(oneLine, listItem(v->lines, n));
-		if (v->markFrom) {
-			p = oneLine;
-			textAtColumn = v->markFrom;
-			if ((size = v->markTo - v->markFrom) < 0) {
-				p += v->markTo - 1;
-				if ((size = -size) > LONGEST_MARK)
-					p += size - (LONGEST_MARK + 2);
-			} else
-				p += v->markFrom - 1;
-			size = smaller(++size, LONGEST_MARK);
-			if (strlen(p) > size)
-				p[size] = 0;
-			return copyText(p);
-		}
-		textAtColumn = v->shift + v->column;
-		return findName(oneLine, &textAtColumn);
-	}
-	return 0;
-}
-
-/* close the file of sourceLine() */
-void far forgetSourceFile(void)
-{
-	disposeView(viewKept);
-	viewKept = 0;
-	keptModule = 0;
-}
-
-/* the text of a line of the source, without the blanks that indent it; empty when there is no such file.
-   TO needs ROOM characters and one more for the 0 */
-void far pascal sourceLine(sourcePlace *place, char *to, int room)
-{
-	char path[80];
-
-	if (!keptModule || place->module != keptModule || place->file != fileKept) {
-		forgetSourceFile();
-		keptModule = place->module;
-		fileKept = place->file;
-		if (findSourceFile(path, place)) {
-			viewKept = newFileView(0);
-			openView(viewKept, path, O_RDONLY | O_BINARY);
-		}
-	}
-	if (viewKept) {
-		forgetLines(viewKept);
-		squeeze++;
-		readLines(viewKept, &viewKept->lines, (long)(place->line - 1), 1);
-		squeeze--;
-		strncpy(to, listItem(viewKept->lines, 1), room);
-		to[room] = 0;
-	} else
-		*to = 0;
-}
-
-/* which character of line LINE shows at COLUMN: the tabs count as one. -1 for a file of bytes */
-int far pascal placeInLine(fileView *v, unsigned line, int column)
-{
-	readFile *f;
-
-	if (!(v->kind & FV_BYTES)) {
-		f = fileOfHandle(&v->handle);
-		followFile(v);
-		seekLine(v, (long)(line - 1));
-		readLineFromFile(oneLine, MOST, f);
-		expandTabs(oneLine, 0, &column);
-		f->line = ++v->atLine;
-		return column;
-	}
-	return -1;
-}
-
-int far columnFound(void)
-{
-	return textAtColumn;
 }
 
 /* ---- commands that ask for something */
@@ -1097,6 +1019,9 @@ int far pascal searchFileView(window *w, fileView *v, int again, list **history)
 			n = v->column + v->shift;
 			while (!ctrlBreakHit && readLineFromFile(oneLine, MOST, f)) {
 				movmem(oneLine, line, LINE_SIZE);
+#ifdef TDW
+				fromAnsi(line);
+#endif
 				expandTabs(oneLine, 0, &n);
 				lowerCase(line);
 				v->atLine++;
@@ -1169,3 +1094,93 @@ void far pascal changeBytes(window *w, fileView *v, list **history)
 #ifndef TDW
 #pragma codeseg
 #endif
+
+/* ---- text for others */
+
+/* a copy of the marked text, or the name at the cursor; 0 when there is none.
+   bug (read, not run): when more than 80 characters are marked from right to left it should be the last 80, but it begins three too early */
+char * far pascal textAtCursor(register fileView *v)
+{
+	int n;
+	char *p;
+	register int size;
+
+	textAtColumn = -1;
+	if (!(v->kind & FV_BYTES)) {
+		n = v->markFrom ? v->markLine - (int)v->top : v->row + 1;
+		strcpy(oneLine, listItem(v->lines, n));
+		if (v->markFrom) {
+			p = oneLine;
+			textAtColumn = v->markFrom;
+			if ((size = v->markTo - v->markFrom) < 0) {
+				p += v->markTo - 1;
+				if ((size = -size) > LONGEST_MARK)
+					p += size - (LONGEST_MARK + 2);
+			} else
+				p += v->markFrom - 1;
+			size = smaller(++size, LONGEST_MARK);
+			if (strlen(p) > size)
+				p[size] = 0;
+			return copyText(p);
+		}
+		textAtColumn = v->shift + v->column;
+		return findName(oneLine, &textAtColumn);
+	}
+	return 0;
+}
+
+/* close the file of sourceLine() */
+void far forgetSourceFile(void)
+{
+	disposeView(viewKept);
+	viewKept = 0;
+	keptModule = 0;
+}
+
+/* the text of a line of the source, without the blanks that indent it; empty when there is no such file.
+   TO needs ROOM characters and one more for the 0 */
+void far pascal sourceLine(sourcePlace *place, char *to, int room)
+{
+	char path[80];
+
+	if (!keptModule || place->module != keptModule || place->file != fileKept) {
+		forgetSourceFile();
+		keptModule = place->module;
+		fileKept = place->file;
+		if (findSourceFile(path, place)) {
+			viewKept = newFileView(0);
+			openView(viewKept, path, O_RDONLY | O_BINARY);
+		}
+	}
+	if (viewKept) {
+		forgetLines(viewKept);
+		squeeze++;
+		readLines(viewKept, &viewKept->lines, (long)(place->line - 1), 1);
+		squeeze--;
+		strncpy(to, listItem(viewKept->lines, 1), room);
+		to[room] = 0;
+	} else
+		*to = 0;
+}
+
+/* which character of line LINE shows at COLUMN: the tabs count as one. -1 for a file of bytes */
+int far pascal placeInLine(fileView *v, unsigned line, int column)
+{
+	readFile *f;
+
+	if (!(v->kind & FV_BYTES)) {
+		f = fileOfHandle(&v->handle);
+		followFile(v);
+		seekLine(v, (long)(line - 1));
+		readLineFromFile(oneLine, MOST, f);
+		expandTabs(oneLine, 0, &column);
+		f->line = ++v->atLine;
+		return column;
+	}
+	return -1;
+}
+
+int far columnFound(void)
+{
+	return textAtColumn;
+}

@@ -42,10 +42,10 @@ explains them, so they are taken for the source's (inferred).
 
 Four agents work here. Nobody edits a source of another's package; a header that two of them need goes through its owner.
 
-- **A** (a53d78583d0f6181b): 3, 4, 5, and CLASSES VIRTBASE CLSTREE of 6; the tables, tools/ and this plan
+- **A** (a53d78583d0f6181b): 3, 4, 5, CLASSES VIRTBASE CLSTREE of 6, EMS, all **done**; the library, the link; the tables, tools/ and this plan
 - **B** (a638032aaa79e180d): 9, then 8
 - **C** (a6f728fec125ab22a): 11, 10, HISTORY UNDOSTEP of 6, and STEPDONE SWITCH HANDLERS with what Windows has in their place
-- **D** (ab17bdf09b47a1058): 12, TDW's own code in seg012, seg025 and seg043, then 7
+- **D** (ab17bdf09b47a1058): 12, TDW's own code in seg012, seg025 and seg043, 7, then all of seg034 (with VIDEO and SCRNINIT of 10)
 
 | | Sources | All | Open |
 |---|---|---:|---:|
@@ -53,11 +53,11 @@ Four agents work here. Nobody edits a source of another's package; a header that
 | 2 | windows: WATCHES HISTWIN HIERWIN CLASSWIN FPUWIN FILEWIN LOGWIN BREAKWIN INSPECT MODWIN, **done** | 30,439 | 10,311 before piece 1 |
 | 3 | WINDOWS with WINOPEN, ICONS with UNDOCLOS, DIALOG MENUS, **done** | 33,625 | 7,829 |
 | 4 | expressions: PARSER with MEMBNODE and CASTS, EVALUATE with EXPRTEXT, CPARSE with CCASTS, PASPARSE ASMPARSE, **done** | 33,151 | 10,288 |
-| 5 | OPERATE FUNCNODE EVALNODE VALUES NAMING | 29,917 | 13,975 |
-| 6 | CLASSES VIRTBASE CLSTREE HISTORY UNDOSTEP | 16,352 | 3,849 |
+| 5 | OPERATE with CALLNODE and EVALNODE, VALUES FINDVAR, **done** | 29,917 | 13,975 |
+| 6 | CLASSES with VIRTBASE, CLSTREE **done**; HISTORY with UNDOSTEP | 16,352 | 3,849 |
 | 7 | symbols: LOOKUP SYMBOLS RECORDS NAMELIST SYMLOAD OVERLAYS UNMANGLE | 24,628 | 15,993 |
 | 8 | DISASM ASSEMBLE ASMOPER CPUWIN DUMPCMDS VIEWFILE | 41,910 | 13,843 |
-| 9 | CMDLINE CONFIG STARTUP LOADUI DISKTAB HEXTOOLS FILENAME ASKFILE HELP TOOLS COMMANDS MAINLOOP KEYS | 27,694 | 8,682 |
+| 9 | CMDLINE CONFIG STARTUP DISKTAB HEXTOOLS FILENAME ASKFILE HELP TOOLS COMMANDS MAINLOOP KEYS, **done** | 27,694 | 8,682 |
 | 10 | screen, system: VIDEO SCRNINIT SCREENS CURSOR CURSTATE USERSCRN VECTORS MEMORY BEEP | 7,863 | 4,859 |
 | 11 | the debugged program: RUN PROGMEM NOPROG MSGWIN MSGBREAK DLLS LOADPROG GETINFO MAIN DRAG | 19,740 | 10,705 |
 | 12 | floating point and library: LDCMP FLTTOLD PASREAL XCVT REALCVT TABPAGES | 1,962 | 1,471 |
