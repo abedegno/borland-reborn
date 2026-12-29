@@ -90,7 +90,7 @@ TF_FLAGS	dw	?
 TASK_FRAME	ends
 
 ; TASK_BLOCK: a task's block, the data alias of its TSS (the TSS selector plus 8, TASK_DATA):
-; the 80286 TSS (named as the loaders name it, ../../xloader/src/tlinkx/M2.ASM's T_*), then
+; the 80286 TSS (named as the loaders name it, ../../../xloader/src/loader/SERVER.ASM's T_*), then
 ; the kernel's fields for the task.
 TASK_BLOCK	struc
 T_BACKLINK	dw	?

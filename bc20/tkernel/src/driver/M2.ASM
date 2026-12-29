@@ -578,7 +578,7 @@ INT2F_HOOK:	cmp	ax, 0FBA1h
 
 ; KERNEL_LINK: two bytes, then KERNEL_STATE: the kernel stubs' state, the kernel's far entry and
 ; the buffers for finding and loading the kernel, the same block (and names) as the loaders'
-; KERNEL_STATE (../../xloader/src/tlinkx/M3B.ASM, 310h lower there).
+; KERNEL_STATE (../../../xloader/src/loader/KERNEL.ASM).
 KERNEL_LINK	db	0, 0
 KERNEL_STATE	label	byte
 KERNEL_UNLOCATED	db	0FFh	; 00: FFh until a kernel is found, resident or bound to the program

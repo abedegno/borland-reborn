@@ -7,12 +7,11 @@ For each program:
 1. The library: every module of Borland C++ 2.0's CL.LIB (large model), in that library's
    order, with PUTC compiled from ../trancopy/src/PUTC.C instead (the loaders have the
    same fputc as TRANCOPY.EXE); TLIB puts them together as CLI.LIB.
-2. BCC 2.0 compiles src/MAIN.C, main and the function after it (with -DBCCX for BCCX, -DBCX for BCX), as
-   M1.OBJ; TASM 2.51 assembles ORDER.ASM (the code segments, declared empty in image order)
-   and the four assembler modules of src/<program>/.  BCX has BCCX's (assembled with /dBCX) and
-   two of its own in src/bcx/: FIRST.ASM, linked before C0L, and KEYS.ASM, before M3B.
-3. (gone: the draft's M1 was assembler, and ../tools/revfix.py re-cut its records as BCC does.)
-4. TLINK 4.0 links C0L.OBJ, M1, ORDER, M2, M2B, M3, M3B and CLI.LIB.
+2. BCC 2.0 compiles src/loader/MAIN.C; TASM 2.51 assembles SEGORDER.ASM (the assembler's segments, declared empty in the
+   order of the image) and the other modules of src/loader/.  All three programs have the same sources; the program's name is
+   defined for both (-DBCCX, /dBCCX).  Only BCX has FIRST.ASM, which is linked before C0L, and KEYS.ASM.
+3. (gone)
+4. TLINK 4.0 links C0L.OBJ, the modules in the order of MODULES, and CLI.LIB.
 5. SHA-256 against toolchains/BC20/BIN/<program>.EXE (BCX.EXE: BC20/IDE). Exit status 0 when all are identical."""
 import hashlib, os, re, shutil, subprocess, sys
 
@@ -23,7 +22,7 @@ TC = rtl.toolchains(R)
 B = os.path.join(R, 'build', 'link')
 CORE = os.path.join(R, '..', 'tlink', 'src', 'core')
 BIN = os.path.join(TC, 'BC20', 'BIN')
-MODULES = ['M1', 'ORDER', 'M2', 'M2B', 'M3', 'M3B']
+MODULES = ['MAIN', 'SEGORDER', 'SERVER', 'DEBUGGER', 'HOOKS', 'PROGRAM', 'KERNEL', 'MEMORY']
 LOADERS = ['tlinkx', 'bccx', 'bcx']
 IDE = os.path.join(TC, 'BC20', 'IDE')
 DOSRUN = os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs')
@@ -61,22 +60,21 @@ def library():
 
 def build(prog, cli):
     name = prog.upper()
-    # each module and the directory of its source; the first list is linked before C0L
-    dirs = {m: prog for m in MODULES[1:]}
-    before, after, defines = [], list(MODULES), ''
+    before, after = [], list(MODULES)       # BEFORE is linked before C0L
     if prog == 'bcx':
-        dirs = {m: 'bccx' for m in MODULES[1:]}
-        dirs.update(FIRST='bcx', KEYS='bcx')
-        before, defines = ['FIRST'], ' /dBCX'
-        after.insert(after.index('M3B'), 'KEYS')
+        before = ['FIRST']
+        after.insert(after.index('KERNEL'), 'KEYS')
+    src = os.path.join(R, 'src', 'loader')
     w = os.path.join(B, prog)
-    main = os.path.join(R, 'src', 'MAIN.C')
+    main = os.path.join(src, 'MAIN.C')
     opts = re.search(r'/\* opts: (.*?) \*/', open(main, encoding='latin1').read()).group(1)
     if prog != 'tlinkx': opts += ' -D' + name
     args = ['--stage', BIN, '-f', os.path.join(TC, 'BC20', 'INCLUDE') + '=INCLUDE',
-            '-f', main, '-c', 'BCC %s -IINCLUDE -oM1.OBJ MAIN.C' % opts, '-o', 'M1.OBJ']
-    for m, d in dirs.items():
-        args += ['-f', os.path.join(R, 'src', d, m + '.ASM'), '-c', 'TASM /ml%s %s.ASM' % (defines, m), '-o', m + '.OBJ']
+            '-f', main, '-c', 'BCC %s -IINCLUDE MAIN.C' % opts, '-o', 'MAIN.OBJ',
+            '-f', os.path.join(src, 'LOADER.INC')]
+    for m in before + after:
+        if m == 'MAIN': continue
+        args += ['-f', os.path.join(src, m + '.ASM'), '-c', 'TASM /ml /d%s %s.ASM' % (name, m), '-o', m + '.OBJ']
     r, log = run(os.path.join(w, 'obj'), args)
     objs = [os.path.join(w, 'obj', m + '.OBJ') for m in before + after]
     if not all(os.path.exists(o) for o in objs):

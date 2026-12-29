@@ -15,7 +15,7 @@ images with Borland's tools and our own YO writer.
 | TLINKX.EXE | 31,568 bytes, SHA-256 `cbe244063f5ca3687b6e0235c7a79b8ed40a755ca995137b4af3dbc67a8c14f6`: **byte-identical** |
 | BCCX.EXE | 32,850 bytes, SHA-256 `f23dd2a18f3273d0470536b2b0cc1d03b255575c621b350dee6742456cce36ac`: **byte-identical** |
 | BCX.EXE | 33,918 bytes, SHA-256 `913811d854124b2ff184e923d2a13caf616cd8f30af770c12afbf7663a0d5eed`: **byte-identical** (see "BCX.EXE" below) |
-| Source | `main` is C again, one file for all three programs: [src/MAIN.C](src/MAIN.C) (BCCX's with `-DBCCX`, BCX's with `-DBCX`). The rest is four TASM modules per program in [src/tlinkx/](src/tlinkx/) and [src/bccx/](src/bccx/), with a comment on each routine. The data the code reaches is named: the server's data segment (S2F4, S32C in BCCX) and the debugger's vector hooks (S686) as labelled fields, the kernel stubs' state (KERNEL_STATE, with the names of TKERNEL.EXE's driver, which has the same block) and the data of `_LOAD_PROGRAM`, MAIN.C's and C0's variables by their C names (`extrn`, through DGROUP), and the register packets, the task's state, breakpoints and other records as STRUCs or equates. Each line carries its image address (`;@nnnnn`). All the code is instructions, the routines the generator did not reach too (the debugger's code walker and breakpoint handling, the server functions 1100h..1106h, the request stubs nothing calls, the EMS and extended-memory routines); the only instructions left as `db` are two `mov dx, S686`, where TASM pads the forward segment reference with a NOP. The other bytes are data: messages, tables, padding. BCCX's modules are TLINKX's at other addresses, with the same module boundaries; BCX is built from BCCX's modules and one of its own. |
+| Source | one source for all three programs in [src/loader/](src/loader/), with `-DBCCX`, `/dBCCX` and the like for what differs: `main` in C ([MAIN.C](src/loader/MAIN.C)), the rest in assembler, by subject (see "Modules" below) |
 | TLINKX.OVY | 136,772 bytes, SHA-256 `2a7922547c0abdcf82e627cd3728f09ccc3176390bb8014bfcf0b0f1d0563c6b`: **byte-identical**, its C built from source (tlink's demangler and run-time routines, [tlpm/](tlpm/)'s heap) with the assembler left, with our YO writer; the core is TLINK.EXE's source ([../tlink/src/core/](../tlink/src/core/)) with `/dTLINKX` |
 | BCCX.OVY | 502,676 bytes, SHA-256 `b94b4fae451d17fe8c3895dc3d40277d40b71bb3dcc8815ffb4e43074d2c0429`: **byte-identical**, built from C (bcc's sources and [pm/](pm/)) and the assembler left, with our YO writer |
 | The `.OVY` sources | a thinner draft than the loaders' (below): [src/ovy/](src/ovy/) |
@@ -36,22 +36,35 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`). The build us
   `TKERNEL.EXE` along the `PATH`, starts the kernel unless it is already running, creates a
   protected-mode task for the `.OVY` file, and serves the task's requests. "Internal error:
   unhandled server function" names any request it does not know.
-- **Modules.** TLINK writes relocations module by module, and the original order shows five
-  modules after C0:
-  - M1 is `main` and the functions after it, compiled C (fixups in descending order per
-    record);
-  - M2 is one assembler segment;
-  - M2B has three code segments and, in a fourth (S6FE), the first entry of a two-entry
-    table that M3 completes;
-  - M3 and M3B are the rest.
-- **M1 is [src/MAIN.C](src/MAIN.C)**, compiled by BCC 2.0 with `-ml -N -O -y -d -r-`: large
+- **Modules** (src/loader/):
+
+  | | |
+  |---|---|
+  | [MAIN.C](src/loader/MAIN.C) | `main`: finds the memory, the kernel and the `.OVY`, runs the task |
+  | [SERVER.ASM](src/loader/SERVER.ASM) | takes the task's calls (INT 41h) to the server functions, and the loader's requests to the task |
+  | [DEBUGGER.ASM](src/loader/DEBUGGER.ASM), [HOOKS.ASM](src/loader/HOOKS.ASM) | server functions 1000h and 1001h: run or step the real-mode program that is being debugged; the interrupts it is stopped by |
+  | [PROGRAM.ASM](src/loader/PROGRAM.ASM) | server functions 1100h to 1106h: load, start and end that program |
+  | [KERNEL.ASM](src/loader/KERNEL.ASM) | finds and starts TKERNEL.EXE, and calls its functions |
+  | [MEMORY.ASM](src/loader/MEMORY.ASM) | how much extended memory there is |
+  | [KEYS.ASM](src/loader/KEYS.ASM) | the IDE's keys; only in BCX.EXE |
+  | SEGORDER.ASM, FIRST.ASM, LOADER.INC | the order of the segments (ours, see below), and the records that the modules share |
+
+  The server functions are for BCX.OVY: the protected-mode IDE cannot run a real-mode program itself, so the debugger's lower half is in the
+  loader. It is the same code as in BC.EXE, the real-mode IDE ([RUNDEBUG.ASM, TRAPINTS.ASM and LOADPROG.ASM](../bc/src/)), about 95 of 100
+  instructions, and it has that source's names. What only the IDE knows (which line is this, is the breakpoint's condition true) the loader
+  asks with requests 1 to 5. TLINKX.EXE and BCCX.EXE have all this too, unused.
+
+  Borland had fewer files. TLINK writes relocations module by module, and their order shows five modules after C0: MAIN.C;
+  SERVER.ASM; DEBUGGER.ASM and HOOKS.ASM together; PROGRAM.ASM; KERNEL.ASM and MEMORY.ASM together. Because of this order the first
+  entry of the table of server functions is in HOOKS.ASM and the second in PROGRAM.ASM.
+- **[MAIN.C](src/loader/MAIN.C)** is compiled by BCC 2.0 with `-ml -N -O -y -d -r-`: large
   model, stack checking, jump optimisation, line numbers, merged strings, no register
   variables. The line numbers matter: with them BCC merges common code only within a
   statement, as the original does. One source gives all three programs; BCCX's has the -Qx option
   and BCX's the -X option (`#ifdef OPTION`), and all have the same _BSS. Its data are all of the loader's _DATA and
   _BSS; BC 2.0 lays out _BSS by a hash of each name, so the variables' names are chosen for
   their places (see its header).
-- **ORDER.ASM** declares the other code segments, empty, in image order, linked after M1: a
+- **SEGORDER.ASM** declares the other code segments, empty, in image order, linked after MAIN: a
   device of ours, as the original got the order some other way.
 - **Data.** C0's `_DATA` is 91h bytes; the loader's own data follows it, byte-aligned, before
   the library's.
@@ -59,14 +72,11 @@ then run `make check` (or `../../.venv/bin/python tools/build.py`). The build us
 ## BCX.EXE
 
 BCX.EXE starts the protected-mode IDE, BCX.OVY. It is in the IDE directory of the disks, not
-in BIN. It is the same loader as BCCX.EXE, and the build makes it from the same sources:
-MAIN.C compiled with `-DBCX`, and the five assembler files of [src/bccx/](src/bccx/) assembled
-with `/dBCX`. In those files only a few sizes differ (`ifdef BCX`): the data segment has no
-byte before it, so the data is one place lower. The segment names and the `;@` addresses in them are
-BCCX.EXE's. [src/bcx/](src/bcx/) has what only BCX.EXE has.
+in BIN. It is the same loader as BCCX.EXE, from the same sources. In the
+assembler files only a few sizes differ (`ifdef BCX`); KEYS.ASM and FIRST.ASM are only in BCX.EXE.
 
 What BCX.EXE does differently:
-- **It has a keyboard module, [KEYS.ASM](src/bcx/KEYS.ASM).** BC.EXE and BCX.OVY contain the same
+- **It has a keyboard module, [KEYS.ASM](src/loader/KEYS.ASM).** BC.EXE and BCX.OVY contain the same
   module. While the IDE runs, its INT 9 handler puts the IDE's own codes in the BIOS keyboard
   buffer for the shifted editing keys (Shift, Ctrl or Alt with Ins, Del, the arrows, and so on).
   It can also find SideKick and make it pop up, but BCX.EXE does not call the pop-up routine.
@@ -74,15 +84,15 @@ What BCX.EXE does differently:
   copy is running, and a copy that is running answers through INT 11h. Then BCX.EXE prints
   "Cannot load BCX.OVY because real-mode version is already running."
 - **It checks the version of the .OVY.** BCX.OVY has a version number at offset 5 of its first
-  segment. BCX.EXE compares it with the version in its own debugger module (M2B.ASM), all but
+  segment. BCX.EXE compares it with the version in its own debugger (HOOKS.ASM), all but
   the low byte, and stops when they differ.
 - **It needs more memory:** 576 KB from a kernel that is already loaded (BCCX: 320 KB), or 706 KB of
   extended memory (BCCX: 450 KB).
 - **Its option is `-X`,** also written `-x`, `/X` or `/x`, with the same numbers as BCCX's `-Qx`.
 
 KEYS.ASM's code is at the start of the image, before the start-up code, though C0L.OBJ comes
-first in the order of the relocations. We do this with [FIRST.ASM](src/bcx/FIRST.ASM), which
-declares the segment, empty, and is linked before C0L. It is our device, like ORDER.ASM; how
+first in the order of the relocations. We do this with [FIRST.ASM](src/loader/FIRST.ASM), which
+declares the segment, empty, and is linked before C0L. It is our device, like SEGORDER.ASM; how
 Borland did it is not known. Twelve bytes of data after MAIN.C's are in KEYS.ASM. Only one of
 them is used, and which module the others belong to is not known.
 
@@ -197,7 +207,9 @@ The sources are a first draft, thinner than the loaders':
   overlay's relocation table (`dw` tables, as TLINK wrote them after the overlay's code), the
   one-byte mark overlays, and a few gaps between objects.
 
-[tools/gen/](tools/gen/) has the specs and fallback lists the loaders' draft was generated with, for [../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). The loaders' sources are no longer exactly the generated drafts (M1 is C, the kernel routines are named for C), so `genloop.py --check` no longer matches them. The names in tlinkx_names.tsv and bccx_names.tsv were updated to the reviewed source's on 2026-12-11 (each address takes the label the source has at that `;@` address; those the source no longer labels, such as PRINT_BANNER, now C, keep the draft's name). The specs of the two `.OVY` drafts are gone: those files are built from C and from TLINK's source now.
+[tools/gen/](tools/gen/) has the specs and fallback lists that the loaders' first draft was generated with, for
+[../tools/genloop.py](../tools/genloop.py) (see [../tools/](../tools/)). They are history: the sources are no longer one file for each program and
+address range, and their names are other ones. The specs of the two `.OVY` drafts are gone: those files are built from C and from TLINK's source now.
 
 ## Changing the source
 
