@@ -1,6 +1,7 @@
 /* target: ovr127 */
 /* tprof: ovr103 */
 /* tdw: seg005_0308 */
+/* td286: seg025 */
 /* opts: -mm -O -d -Y -Z */
 /* CONFFILE.C: reads and writes the records of a configuration file. CONFIG.H describes the file */
 #include <io.h>
@@ -13,10 +14,12 @@
 
 #ifdef PROFILER
 static char mark[] = "rw&cw";	/* each program has its own, so that it does not take the file of another */
-#elif defined(TDW)
+#else
+#ifdef TDW
 static char mark[] = "r&cjw";
 #else
 static char mark[] = "cw&rw";
+#endif
 #endif
 #if defined(INSTALLER) && !defined(PROFILER)
 static char markForWindows[] = "r&cjw";
@@ -36,9 +39,9 @@ static int near pascal readOneByte(int file)
 /* pass over the text at the start, which ends with a Ctrl-Z, and look at the mark and the format */
 int far pascal findMark(int file)
 {
+	char found[40];
 	int length;
 	int c;
-	char found[40];
 	int left = LONGEST_TITLE;
 
 	while ((c = readOneByte(file)) != CTRL_Z && --left)

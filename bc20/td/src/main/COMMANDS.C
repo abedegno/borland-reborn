@@ -1,5 +1,6 @@
 /* target: ovr105 */
 /* tdw: seg024_1016 */
+/* td286: seg088 */
 /* opts: -mm -O -d -Y -Z */
 /* COMMANDS.C: the menus of the menu line, and the commands in them that do not belong to one window */
 #include "HINTTEXT.H"
@@ -199,7 +200,9 @@ menuItem viewItems[] = {
 	{ numericTitle, 'N', DO(viewNumericRegisters), 73, 0, 0, MI_CLOSES, HT_VIEW_NUMERIC },
 	{ historyTitle, 'E', DO(showRecordedSteps), 558, 0, 0, MI_CLOSES, HT_VIEW_HISTORY },
 	{ hierarchyTitle, 'H', DO(openHierarchy), 548, 0, 0, MI_CLOSES, HT_VIEW_HIERARCHY },
+#ifndef TD286
 	{ "Windows messages", 'i', DO(openMessagesWindow), 621, 0, 0, MI_CLOSES, HT_VIEW_MESSAGES },
+#endif
 	{ "Another", 'A', OPEN_ARROW(anotherMenu), 80, 1, 0, MI_CLOSES, HT_VIEW_ANOTHER },
 	{ 0 }
 };
@@ -284,9 +287,9 @@ dialogItem displayItems[] = {
 	{ DI_END }
 };
 
-list *memoryHistory;			/* what was typed into the prompts of three commands */
-list *trueHistory;
-list *symbolFileHistory;
+list *memoryExpressions;			/* what was typed into the prompts of three commands */
+list *conditions;
+list *symbolFiles;
 
 /* a breakpoint at the place that the window shows, and the dialog with its options */
 void far setBreakpointAt(void)
@@ -339,7 +342,8 @@ int far inspectNow(void)
 {
 	char *name;
 
-	if ((name = getInspectedVariable()) != 0)
+	name = getInspectedVariable();
+	if (name)
 		return inspectExpression(name);
 	return 0;
 }
@@ -376,8 +380,10 @@ static int far viewFile(int another)
 	char *name;
 	int module;
 
-	if ((name = askFileToView()) != 0) {
-		if ((module = moduleNamed(name)) != 0) {
+	name = askFileToView();
+	if (name) {
+		module = moduleNamed(name);
+		if (module) {
 			module = viewModuleNumber(module);
 			dispose(name);
 			return module;
@@ -405,7 +411,8 @@ int far openAnotherModuleWindow(void)
 {
 	int module;
 
-	if ((module = pickModule()) == 0)
+	module = pickModule();
+	if (!module)
 		return 0;
 	return anotherModule(sourceModule(module));
 }
@@ -471,9 +478,6 @@ void far showACpu(window *w)
 	address code;
 	address data;
 	int mixed;
-	int type;
-	activation *call;
-	address at;
 	int pane;
 
 	sp = programSp;
@@ -482,7 +486,11 @@ void far showACpu(window *w)
 	mixed = MIX_YES;
 	data.segment = programDs;
 	data.offset = 0;
-	if (w)
+	if (w) {
+		int type;
+		activation *call;
+		address at;
+
 		switch (w->kind) {
 		case W_BREAKPOINTS:
 			if (addressOfCurrentEntry(frontWindow, &at))
@@ -510,6 +518,7 @@ void far showACpu(window *w)
 					pane = CPU_DATA;
 				}
 		}
+	}
 	if (!adjustSegment(&code.segment))
 		code = programCounter;
 	makeCpuWindow(&code, &data, sp, pane, 0, mixed);
@@ -535,7 +544,8 @@ int far askWatch(void)
 {
 	char *name;
 
-	if ((name = askForWatch()) != 0) {
+	name = askForWatch();
+	if (name) {
 		storeWatchLine(name);
 		return 1;
 	}
@@ -548,14 +558,15 @@ static int near pascal addGlobal(int title, int (far *fill)(char *text, breakpoi
 {
 	int done = 0;
 	char *proposal;
-	int n;
 	char *text;
-	breakpoint *b;
 
 	proposal = wordAtCursor(frontWindow, 1);
 	text = editWithHistory(&headings[title], history, proposal);
 	dispose(proposal);
 	if (text) {
+		int n;
+		breakpoint *b;
+
 		if ((n = newGlobalBreakpoint()) != 0) {
 			b = breakpointNumbered(n);
 			if (!(*fill)(text, b))
@@ -573,12 +584,12 @@ static int near pascal addGlobal(int title, int (far *fill)(char *text, breakpoi
 
 int far breakpointOnChangedMemory(void)
 {
-	return addGlobal(TITLE_CHANGED, breakOnMemory, &memoryHistory);
+	return addGlobal(TITLE_CHANGED, breakOnMemory, &memoryExpressions);
 }
 
 int far breakIfExpressionIsTrue(void)
 {
-	return addGlobal(TITLE_TRUE, setConditionTrue, &trueHistory);
+	return addGlobal(TITLE_TRUE, setConditionTrue, &conditions);
 }
 
 /* a windowTest which is not a test: every source text gets the new tabs */
@@ -651,7 +662,10 @@ int far changeDisplayOptions(void)
 	register int answer;	/* match: register */
 
 	answer = runDialogBox((dialog *)&displayDialog, (dialogHandler)displayDialogHandler, 0);
-	/* match: no return; the answer is still in AX */
+#ifdef TD286
+	return answer;
+#endif
+	/* match: no return in the other programs; the answer is still in AX */
 }
 
 void far startRunning(void)
@@ -744,16 +758,20 @@ void far loadNewTable(char *name, char tell)
 	int message = 0;
 	int result;
 
-	wasExe = exeProgram;
+	wasExe = exeFile;
 	result = loadTheTable(name);
-	exeProgram = wasExe;
+	exeFile = wasExe;
 	switch (result) {
 	case SYMBOLS_LOADED:
+#ifndef TD286
 		if (isWindows())
 			fetchSelectors(name);
 #ifndef TDW
 		else
-			shiftSymbols(pspNow + (exeProgram ? EXE_IMAGE : 0));
+#endif
+#endif
+#ifndef TDW
+			shiftSymbols(pspNow + (exeFile ? EXE_IMAGE : 0));
 #endif
 		break;
 	case SYMBOLS_NEWER:
@@ -792,7 +810,7 @@ void far getSymbols(void)
 	char *name;
 	char *longer;
 
-	if ((name = chooseFileName(&headings[TITLE_TABLE], "*.tds", 0, &symbolFileHistory)) != 0) {
+	if ((name = chooseFileName(&headings[TITLE_TABLE], "*.tds", 0, &symbolFiles)) != 0) {
 		if (!extensionIn(name)) {
 			longer = newBlock(strlen(name) + 5);
 			strcpy(longer, name);
@@ -806,6 +824,7 @@ void far getSymbols(void)
 	}
 }
 
+#ifndef TD286
 void far loadDllInScratch(void)
 {
 	char name[82];
@@ -815,6 +834,7 @@ void far loadDllInScratch(void)
 	fetchSelectors(name);
 	afterNewSymbolTable();
 }
+#endif
 
 char *languageNames[] = { "Source", cText, pascalText, basicText, assemblerText };
 

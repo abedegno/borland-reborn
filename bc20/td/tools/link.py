@@ -24,6 +24,8 @@ What the .EXE says about the link:
 - /oOVRCODE has to come last, before a blank: TLINK 3.0 takes all that follows for the class's name. 3.01 and 4.0 lay out the file in
   another way (432,992 bytes). The name of the class is not in the file; any one but CODE gives the same.
 - The three characters after the program's name, `..\\`, are left from the name of the map file: it was written to the directory above.
+- Between two overlays TLINK leaves what was in its memory, and that depends on all it has read. Without the records about the headers
+  (without_headers) it is the original's: they hold the dates of our files. If only such bytes differ after a change of names, that is why.
 - The classes come in the order CODE, OVRINFO, STUBSEG. No object of the program has them in this order, so an object
   in front of the start-up module must have had them; SEGORDER is a stand-in.
 - TPROF.EXE needs no NOCODE: its three empty segments of code are those of PROFTEXT, PROFERR and MSGTEXT.
@@ -206,6 +208,17 @@ def library(k):
     return other
 
 
+def without_headers(obj):
+    """an object without the records that name the headers it was made from, with their dates (COMENT, class E9h; MAKE reads them)"""
+    d, i, out = open(obj, 'rb').read(), 0, b''
+    while i < len(d):
+        n = 3 + struct.unpack_from('<H', d, i + 1)[0]
+        if not (d[i] == 0x88 and d[i + 4] == 0xE9):
+            out += d[i:i + n]
+        i += n
+    return out
+
+
 def link(k, objects):
     import library as lib
     args, commands = [], []
@@ -215,9 +228,11 @@ def link(k, objects):
     add(os.path.join(lib.TC, 'TC101', 'STARTUP', 'RULES.ASI'))
     for f in ('C0.ASM', 'LIB.RSP', 'LINK.RSP', 'M', 'SEGORDER.ASM', 'SETDATE.ASM'):
         add(os.path.join(k.build, f), f)
+    os.makedirs(os.path.join(k.build, 'O'), exist_ok=True)
     for f in k.order:
         if f not in ('SEGORDER', 'C0M', 'NEARHEAP'):
-            add(objects[f], f + '.OBJ')
+            o = os.path.join(k.build, 'O', f + '.OBJ')
+            open(o, 'wb').write(without_headers(objects[f])); add(o, f + '.OBJ')
     add(os.path.join(R, 'build', 'lib', 'near', 'NEARHEAP.OBJ'))
     commands = ['TASM /D__MEDIUM__ /MX /T C0,C0M', 'TASM SEGORDER', 'TASM SETDATE', 'TLINK /t SETDATE', 'TLIB CMLIB.LIB /C @LIB.RSP > TLIB.LOG', 'SETDATE',
                 'TLINK @LINK.RSP']

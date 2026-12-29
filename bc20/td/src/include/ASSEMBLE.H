@@ -67,6 +67,13 @@ int far pascal servesAs(operand *o, unsigned char kind);
 /* match: the linker sees the name on the right, which has the right place in the order of the overlay's functions */
 #define encode8086	encode8086Opcode
 
+#ifdef TD286
+/* match: Turbo C 2.01 lays uninitialised variables out by a key of the name, and TD286.EXE has ASSEMBLE.C's in another order
+   than TD.EXE. The names on the right are ours and have that order; only the order is proved */
+#define assembledBytes		asmBytes
+#define instructionSegment	atSegment
+#define instructionNumber	nameNumber
+#endif
 extern char longAddress;		/* the instruction needs prefix 67: addresses of 32 bits */
 extern char dwordOperands;		/* and prefix 66: operands of 32 bits */
 extern int instructionNumber;		/* INS_ of DISASM.H */

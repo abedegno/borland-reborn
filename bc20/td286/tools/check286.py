@@ -3,7 +3,9 @@
     ../../.venv/bin/python tools/check286.py [-q] [--update] [--src DIR] [FILE.C ...]
     ../../.venv/bin/python tools/check286.py --controls
 
-A source names its segments in a line `td286: segNNN ...`, and only those are taken; `td286 opts:` adds switches. With no file named, matched.txt must list
+A source names its segments in a line `td286: segNNN ...`, and only those are taken; `td286 opts:` adds switches. An .ASM source is assembled by its line `opts:'. The sources that only this program has are in
+../td286/src (OWN), with their headers in its include/, and matched.txt lists them as `own/NAME.C`; an assembler source there is
+checked by asm286.py. With no file named, matched.txt must list
 exactly the sources that are equal; --update writes it, and the addresses found into symbols.tsv and dgroup.tsv. --src takes the
 sources from a directory other than ../td/src, for a changed copy. --controls makes deliberate mistakes in copies of equal sources,
 and each must be found. The keyword `register` is defined away: PLAN.md says why. Two DOS boxes run at once.
@@ -17,8 +19,16 @@ TOP = os.path.abspath(os.path.join(R, '..', '..'))
 arguments, sys.argv = sys.argv[1:], sys.argv[:1]
 sys.path.insert(0, os.path.join(TD, 'tools'))
 import image, multiseg
+from build import build
 
 PROGRAM = image.PROGRAMS['td286']
+OWN = os.path.join(R, 'src')                    # the sources that only this program has
+own = lambda f: os.path.abspath(f).startswith(OWN + os.sep)
+
+
+def segments_of(f):
+    """the segments that a source names: `/* td286: segNNN */', or `; td286: segNNN' in an assembler source"""
+    return multiseg.segments(f, PROGRAM) or re.findall(r'(?m)^; td286: *(\w+)', open(f, encoding='latin1').read(4000) if f.endswith('.ASM') else '')
 OPTIONS = '-mm -O -Z -d -Dregister= -DTD286'
 BOXES = 2
 
@@ -66,6 +76,16 @@ def join(read_segments, read_fixups):
 multiseg.module_masked, multiseg.fixups = join(multiseg.module_masked, multiseg.fixups)
 
 
+def code_size(f, segments, im):
+    """the bytes of code that a source answers for: whole segments, or its part of one"""
+    if f.endswith('.ASM') and own(f):
+        import asm286
+        return asm286.code_size(f, im)
+    if len(segments) == 1 and '_' in segments[0]:
+        return len(multiseg.source.part(im, f)[0].code)
+    return sum(len(im.segs[im.index(s.split('_')[0])].code) for s in segments)
+
+
 def compile(files, src, out):
     """OUT/NAME.OBJ and .LOG of each source"""
     shutil.rmtree(out, ignore_errors=True)
@@ -73,7 +93,7 @@ def compile(files, src, out):
     # Turbo C 2.01 wants lines that end with CR and LF
     put = lambda f: open(os.path.join(out, 'in', os.path.basename(f).upper()), 'wb').write(
         open(f, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'))
-    headers = glob.glob(os.path.join(src, 'include', '*'))
+    headers = glob.glob(os.path.join(src, 'include', '*')) + glob.glob(os.path.join(OWN, 'include', '*'))
     # a source that is a part of another one's module here: `#include "NAME.C"'
     parts = lambda f: [q for n in re.findall(r'^\s*#\s*include "(\w+\.C)"', open(f, encoding='latin1').read(), re.M)
                        for p in [image.find_source(n, src)] if p for q in [p] + parts(p)]
@@ -84,33 +104,58 @@ def compile(files, src, out):
     given = lambda f: ['-f', '%s=%s' % (os.path.join(out, 'in', name(f)), name(f))]
     TC = os.path.join(TOP, 'toolchains')
 
+    # -T is not a switch of Turbo C 2.01, but TASM reads its own switches from a file, too. How Borland gave them is not known
+    groups = {}
+    for f in files:
+        groups.setdefault(tuple(re.findall(r'-T(\S+)', switches(f))), []).append(f)
+    jobs = [(own, some[i::n]) for own, some in groups.items() for n in (1 if own else min(len(some), BOXES),) for i in range(n)]
+
     def box(k):
+        own, some = jobs[k]
         c = ['node', os.path.join(TOP, 'exhume', 'tools', 'dosrun.mjs'), os.path.join(out, 'box%d' % k), '-t', '600']
         for s in (os.path.join(TC, 'TC201', 'BIN', 'TCC.EXE'), os.path.join(TC, 'TC201', 'INCLUDE'), os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE')):
             c += ['--stage', s]
         for h in headers:
             c += given(h)
-        for f in files[k::BOXES]:
+        if own:
+            config = os.path.join(out, 'in', 'TASM%d.CFG' % k); open(config, 'w', newline='').write(' '.join('/' + x for x in own) + '\r\n')
+            c += ['-f', config + '=TASM.CFG']
+        for f in some:
+            for x in re.findall(r'(?m)^#include "(\w+\.C)"', open(f, encoding='latin1').read()):       # several sources that are one module here
+                put(image.find_source(x, src) or image.find_source(x)); c += given(x)
             o = name(f)[:-2]
-            c += given(f) + ['-c', 'TCC -c %s -IC:\\ %s > %s.LOG' % (switches(f), name(f), o), '-O', o + '.OBJ', '-O', o + '.LOG']
-        subprocess.run(c, capture_output=True, text=True)
-        for f in files[k::BOXES]:
+            c += given(f) + ['-c', 'TCC -c %s -IC:\\ %s > %s.LOG' % (re.sub(r' -T\S+', '', switches(f)), name(f), o), '-O', o + '.OBJ', '-O', o + '.LOG']
+        p = subprocess.run(c, capture_output=True, text=True)
+        for f in some:
             for x in ('.OBJ', '.LOG'):
-                p = os.path.join(out, 'box%d' % k, name(f)[:-2] + x)
-                if os.path.exists(p):
-                    shutil.move(p, os.path.join(out, name(f)[:-2] + x))
+                made = os.path.join(out, 'box%d' % k, name(f)[:-2] + x)
+                if os.path.exists(made):
+                    shutil.move(made, os.path.join(out, name(f)[:-2] + x))
+                elif x == '.LOG':
+                    open(os.path.join(out, name(f)[:-2] + x), 'w').write(p.stdout + p.stderr)
 
     with ThreadPoolExecutor(BOXES) as pool:
-        list(pool.map(box, range(min(BOXES, len(files)))))
+        list(pool.map(box, range(len(jobs))))
 
 
 def check(files, src, out, im, show=(), update=False):
     """{file: (equal, what was said, its segments)}"""
-    compile(files, src, out)
     config, result = PROGRAM.config(), {}
+    compile([f for f in files if f.endswith('.C')], src, out)
+    assembled = build(config, [f for f in files if f.endswith('.ASM') and not own(f)])   # by its own line `opts:', like for the other programs
+    for stem in assembled:
+        if assembled[stem][0]: shutil.copy(config.obj(stem), os.path.join(out, stem + '.OBJ'))
+        else: open(os.path.join(out, stem + '.LOG'), 'w').write('\n'.join(assembled[stem][1]))
     for f in files:
-        stem = os.path.basename(f)[:-2].upper()
-        segments, made = multiseg.segments(f, PROGRAM), os.path.join(out, stem + '.OBJ')
+        stem = os.path.splitext(os.path.basename(f))[0].upper()
+        segments, made = segments_of(f), os.path.join(out, stem + '.OBJ')
+        if f.endswith('.ASM') and own(f):               # with the assembler that its own lines name, every byte and fixup
+            import asm286
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said):
+                equal = not asm286.check(f, im, show_names=update)
+            result[f] = (equal, said.getvalue(), segments)
+            continue
         if not os.path.exists(made):
             log = os.path.join(out, stem + '.LOG')
             result[f] = (False, 'not compiled\n' + (open(log, encoding='latin1').read() if os.path.exists(log) else ''), segments)
@@ -163,27 +208,27 @@ def main():
     im = image.Image(PROGRAM)
     if control:
         return controls(src, im) > 0
-    named = [f if os.path.exists(f) else image.find_source(f, src) or sys.exit('no ' + f) for f in a]
-    files = named or sorted(f for f in image.sources_in(src, '.C') if multiseg.segments(f, PROGRAM))
+    named = [f if os.path.exists(f) else image.find_source(f, src, OWN) or sys.exit('no ' + f) for f in a]
+    files = named or sorted(f for f in image.sources_in(src) + image.sources_in(OWN) if segments_of(f))
     for f in files:
-        if not multiseg.segments(f, PROGRAM):
+        if not segments_of(f):
             sys.exit(os.path.basename(f) + ' has no line td286:')
     result = check(files, src, os.path.join(R, 'build', 'check'), im, ('all',) if named and not quiet else (), update)
     size = 0
     for f, (equal, said, segments) in result.items():
-        size += equal * sum(len(im.segs[im.index(s.split('_')[0])].code) for s in segments)
+        size += equal * code_size(f, segments, im)
         if not equal or not quiet:
             print(os.path.basename(f), 'equal' if equal else 'DIFFERENT', *segments)
         if not equal and not quiet or 'PROBLEM' in said:
             print(said)
-    good = sorted(os.path.relpath(f, src) for f in result if result[f][0])
+    good = sorted('own/' + os.path.relpath(f, OWN) if own(f) else os.path.relpath(f, src) for f in result if result[f][0])
     print('%d of %d sources equal, %d bytes' % (len(good), len(files), size))
     if named:
         return len(good) < len(files)
     table = os.path.join(R, 'matched.txt')
-    listed = sorted(x[len('src/'):] for x in open(table).read().split() if x.endswith('.C'))
+    listed = sorted(x if x.startswith('own/') else x[len('src/'):] for x in open(table).read().split() if x.endswith(('.C', '.ASM')))
     if update:
-        open(table, 'w').write(''.join('src/%s\n' % f for f in good))
+        open(table, 'w').write(''.join('%s\n' % (f if f.startswith('own/') else 'src/' + f) for f in good))
     elif listed != good:
         print('matched.txt is not right: ' + ' '.join(sorted(set(listed) ^ set(good))))
         return True

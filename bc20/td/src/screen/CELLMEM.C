@@ -1,6 +1,7 @@
 /* target: seg012 */
 /* tprof: seg040 */
 /* tdw: seg002_010C */
+/* td286: seg009 */
 /* opts: -mm -O -d -Y -Z */
 /* CELLMEM.C: areas of memory for the cells of the windows, and the message "Not enough memory". The areas lie in one block without
    gaps: when one is given back, those behind it move, so areaAt() has to be called each time. The block is in the far heap
@@ -29,6 +30,9 @@ unsigned areas[AREAS] = {		/* the offsets where they begin. Area 1 is areas[0] *
 	FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE,
 	FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE, FREE
 };
+#ifdef TD286
+#define numberOfAreas	numberOfArea		/* match: the name that puts it in its place there */
+#endif
 int numberOfAreas;
 
 /* Shows the message. It needs memory itself, so a block in reserve is given back for it */
@@ -76,8 +80,8 @@ unsigned char far pascal takeArea(int cells)
 {
 	unsigned char area;
 
-	cells *= 2;
-	if (!(area = newArea(cells))) {
+	area = newArea(cells *= 2);
+	if (!area) {
 		forgetClosed();
 		area = newArea(cells);
 	}
@@ -112,9 +116,9 @@ void far * far pascal areaAt(unsigned char area)
 
 	if (savesInEms) {
 		for (i = 0; i < blockPages; i++)
-			mapPage(savedEms, i, i, blockPages);
+			mapPage(areaEmsHandle, i, i, blockPages);
 		forgetSymbolPage();
 	}
 #endif
-	return MK_FP(blockAddress.segment, areas[area - 1]);
+	return MK_FP(FP_SEG(*(void far **)&blockAddress), areas[area - 1]);
 }

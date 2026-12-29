@@ -1,4 +1,5 @@
 ; /* target: seg043 */
+; /* td286: seg005 */
 ; /* tdw: seg034_0000 */
 ; /* opts: /mx */
 ; LINESCAN.ASM: runs a line of the program without stopping at each of its instructions. It follows the code of the
@@ -51,7 +52,7 @@ extrn	_restoreEmsMap:far, _saveEmsMap:far		; EMS.C
 
 DGROUP	group	_DATA
 _DATA	segment	word public 'DATA'
-extrn	_overlayInstruction:word, _currentLanguage:byte, _startsPassed:byte, _startKind:byte
+extrn	_overlayInstruction:word, _currentLanguage:byte, _startsPassed:byte, _originalKind:byte
 
 mapOffset	dw	0
 mapSegment	dw	0
@@ -135,7 +136,7 @@ roomInMap:
 	add	cx, bx
 	mov	lineEnd, cx
 	mov	portsWatched, 0
-	mov	_startKind, -1
+	mov	_originalKind, -1
 	mov	ax, pointsLimit
 	mov	pending, ax
 scanFrom:
@@ -446,7 +447,7 @@ tryPoint:
 	pop	ds
 	cmp	al, POINT_AGAIN
 	je	added
-	mov	_startKind, al
+	mov	_originalKind, al
 	pop	bp
 	dec	bp
 	ret

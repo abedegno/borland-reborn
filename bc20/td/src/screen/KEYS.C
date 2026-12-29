@@ -1,6 +1,7 @@
 /* target: seg015 */
 /* tprof: seg029 */
 /* tdw: seg023_15D2 */
+/* td286: seg084 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0821 */
 /* KEYS.C: reads the keyboard, does the commands of the keys that work everywhere, and records and plays macros */
@@ -52,11 +53,11 @@ typedef struct {
 macro macros[MACROS + 1];	/* the first with key 0 ends them; it is the place for the next one */
 extern int macroKeys[MACRO_KEYS];	/* TOOLS.C, among the settings */
 #ifndef INSTALLER
-int *playedKey;			/* the next one of the macro that is played */
+int *replayPosition;			/* the next one of the macro that is played */
 int macroKey;			/* the key of the macro that is recorded */
 #endif
-unsigned char keysInUse;		/* of macroKeys */
-char macroCount;
+unsigned char nextMacro;		/* the place in macroKeys for the next key of a new macro: so many are in use */
+char macrosInSet;			/* how many macros there are */
 
 static int near pascal isAltLetter(int key)
 {
@@ -80,7 +81,7 @@ int far pascal altCharacter(int key)
 /* Alt-X. The user is asked first when the program was stopped somewhere within Windows */
 void far askLeave(void)
 {
-#if defined(PROFILER) || defined(INSTALLER)
+#if defined(PROFILER) || defined(INSTALLER) || defined(TD286)
 	leave();
 #else
 	if (mayLeaveWindows())
@@ -175,7 +176,7 @@ int far keyWaits(void)
 #ifndef INSTALLER
 	nextTask();
 	breakWanted = 0;
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	ctrlBreakHit = 0;
 #endif
 #endif
@@ -224,10 +225,10 @@ int far pascal readMacros(int file, int size)
 	ok = readRecordFromFile(file, size = smaller(size, sizeof macros), macros);
 	if (ok) {
 		ok = size;
-		macroCount = 0;
+		macrosInSet = 0;
 		while (m->key) {
 			m++;
-			macroCount++;
+			macrosInSet++;
 		}
 		m--;
 	}
@@ -239,8 +240,8 @@ int far pascal readMacroKeys(int file, int size)
 	int ok;
 
 	ok = readRecordFromFile(file, size = smaller(size, sizeof macroKeys), macroKeys);
-	keysInUse = macros[macroCount - 1].first;
-	while (macroKeys[keysInUse++])
+	nextMacro = macros[macrosInSet - 1].first;
+	while (macroKeys[nextMacro++])
 		;
 	return ok ? size : 0;
 }
@@ -253,22 +254,22 @@ int far pascal writeMacros(int file)
 
 #ifndef INSTALLER
 /* bug (read, not run): the length for movmem() is a number of macros, not of their bytes, so that of many macros the last ones are not moved.
-   bug (read, not run): the keys of the later macros stay where they are in macroKeys, although FIRST and keysInUse are lowered: these macros
+   bug (read, not run): the keys of the later macros stay where they are in macroKeys, although FIRST and nextMacro are lowered: these macros
    play other keys from then on */
 static void near pascal removeMacro(macro *m)
 {
 	int n;
 
 	if (m[1].key == 0) {
-		keysInUse = m->first;
+		nextMacro = m->first;
 		m->key = 0;
 	} else {
-		keysInUse -= n = m[1].first - m->first;
+		nextMacro -= n = m[1].first - m->first;
 		movmem(m + 1, m, MACROS - (m - macros));
 		for (; m->key; m++)
 			m->first -= n;
 	}
-	macroCount--;
+	macrosInSet--;
 }
 
 #define FM_PLAY		0		/* findMacro(): begin to play it */
@@ -285,7 +286,7 @@ static int near pascal findMacro(int key, int what)
 		if (m->key == key) {
 			if (what == FM_PLAY) {
 				macroState = MACRO_PLAYS;
-				playedKey = &macroKeys[m->first];
+				replayPosition = &macroKeys[m->first];
 				return 1;
 			}
 #ifdef PROFILER
@@ -294,7 +295,7 @@ static int near pascal findMacro(int key, int what)
 			if (what == FM_DELETE || recordsKeys || playsKeys || askQuestion(&messages[OVERWRITE_MACRO]) == 1) {
 #endif
 				removeMacro(m);
-				playedKey = &macroKeys[keysInUse];
+				replayPosition = &macroKeys[nextMacro];
 				return 2;
 			}
 			return 1;
@@ -316,8 +317,8 @@ static void near pascal endRecording(int full)
 	macroState = MACRO_NONE;
 	if (full == 1)
 		showMessage(&messages[SPACE_FOR_MACROS]);
-	macroKeys[keysInUse] = 0;
-	keysInUse++;
+	macroKeys[nextMacro] = 0;
+	nextMacro++;
 }
 
 #endif
@@ -332,7 +333,7 @@ int far fetchKey(void)
 	}
 #ifndef INSTALLER
 	if (macroState == MACRO_PLAYS) {
-		while ((key = *playedKey++) != 0) {
+		while ((key = *replayPosition++) != 0) {
 			if (ctrlBreakHit) {
 				ctrlBreakHit = 0;
 				breakWanted = 0;
@@ -354,10 +355,10 @@ static int near pascal recordMacroKey(int key)
 {
 	if (key == macroKey)
 		endRecording(0);
-	else if (keysInUse == MACRO_KEYS - 1)
+	else if (nextMacro == MACRO_KEYS - 1)
 		endRecording(1);
 	else
-		return macroKeys[keysInUse++] = key;
+		return macroKeys[nextMacro++] = key;
 	return 0;
 }
 
@@ -374,9 +375,9 @@ int far takeKey(void)
 	if (macroState == MACRO_ASKS) {
 		macroState = MACRO_NONE;
 		if ((char)key != K_ESC && findMacro(key, FM_CREATE) != 1) {
-			macros[macroCount].key = key;
-			macros[macroCount].first = keysInUse;
-			macroCount++;
+			macros[macrosInSet].key = key;
+			macros[macrosInSet].first = nextMacro;
+			macrosInSet++;
 			macroState = MACRO_RECORDS;
 			return macroKey = key;
 		}
@@ -401,13 +402,13 @@ int far createMacro(void)
 	char waits;
 	int ok = 1;
 
-	if (keysInUse >= MACRO_KEYS - 1 || macroCount == MACROS)
+	if (nextMacro >= MACRO_KEYS - 1 || macrosInSet == MACROS)
 		showMessage(&messages[SPACE_FOR_MACROS]);
 	else {
 		waits = waitAfterMessage;
 		if (macroState == MACRO_RECORDS) {
 			if (askQuestion(&messages[ALREADY_RECORDS]) != 1) {
-				keysInUse--;
+				nextMacro--;
 				return ok;
 			}
 			findMacro(macroKey, FM_DELETE);
@@ -443,8 +444,8 @@ int far deleteAllMacros(void)
 {
 	setmem(macros, sizeof macros, 0);
 	setmem(macroKeys, sizeof macroKeys, 0);
-	macroCount = 0;
-	keysInUse = 0;
+	macrosInSet = 0;
+	nextMacro = 0;
 	return 0;
 }
 
@@ -465,7 +466,7 @@ static int near waitingBiosKey(void)
 	}
 #else
 	if (macroState == MACRO_PLAYS) {
-		if ((key = *playedKey) != 0)
+		if ((key = *replayPosition) != 0)
 			return key;
 		macroState = MACRO_NONE;
 	}
@@ -543,7 +544,8 @@ int far pascal ownCode(int key)
 			return K_SHIFT_RIGHT;
 		}
 	}
-	if ((c = key & 0xFF) == 0)
+	c = key & 0xFF;
+	if (c == 0)
 		return key >> 8 & 0xFF | 0x100;
 	if (c < ' ')
 		return c;

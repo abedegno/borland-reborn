@@ -1,6 +1,8 @@
 /* target: ovr116 */
 /* tprof: ovr139 */
 /* tdw: seg034_13E2 */
+/* td286: seg113 */
+/* td286 opts: -B -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Z -Y -B -Tm5 */
 /* SCRNINIT.C: decides at the start how the debugger and the program share the screen, and gets the memory for it */
 #include <dos.h>
@@ -9,6 +11,9 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef TD286
+#include "PROTECT.H"
+#endif
 #include "MEMORY.H"
 #ifdef TDW
 #include "WINAPI.H"
@@ -30,14 +35,17 @@
 #define MONITOR_MEMORY	0x2C		/* gives memory of its own in DX:CX */
 
 unsigned screenBytes;
+#ifdef TD286
+unsigned planeSegment;
+#endif
 
 char hasOther;			/* there are two adapters. Nothing looks at it */
 char pagesFlip;			/* the adapter has pages */
 
 /* what chooseMode() does next */
 #define ANY_MODE	0xFF
-int nextMode;				/* a mode, or ANY_MODE */
-int secondTried;			/* the second adapter was asked for already */
+int adapterMode;				/* a mode, or ANY_MODE */
+int otherAdapterUsed;			/* the second adapter was asked for already */
 
 char pagesOff = 1;			/* cleared below; nothing looks at it */
 /* for the modes 0 to 3 and 7, what belongs into the mode register of a CGA or an MDA. Nothing uses the table */
@@ -117,16 +125,19 @@ static void near takeMemory(void)
 			screenBytes = CELL_BYTES(ROWS);
 		else
 			screenBytes = CELL_BYTES(EGA_LINES);
+#ifdef TD286
+		mustSavePalette = 0;
+#endif
 #ifdef TDW
 		if (forWindows != 0 && ourScreen.colours != 0 && ((saveTable far *)REACH(SAVE_TABLE))->palette == 0) {
 #else
-		if (mustSavePalette != 0 && ourScreen.colours != 0 && (*biosSaveTable)->palette == 0) {
+		if (mustSavePalette != 0 && ourScreen.colours != 0 && egaSaveTable->palette == 0) {
 #endif
 			colourBytes = sizeof(kept->ega);
 			coloursKept |= VA_EGA;
 		}
-		(void)0;		/* match: a statement without code was here, or the jumps above would go straight to `plane' */
-		goto plane;
+		planeBytes = PLANE_BYTES;
+		break;
 	case VA_VGA:
 		if (fewLines != 0)
 			screenBytes = CELL_BYTES(ROWS);
@@ -145,7 +156,6 @@ static void near takeMemory(void)
 	case VA_MCGA:
 		screenBytes = CELL_BYTES(ROWS);
 		colourBytes = sizeof(kept->cga);
-plane:
 		planeBytes = PLANE_BYTES;
 		break;
 	}
@@ -162,6 +172,9 @@ plane:
 		goto noMemory;
 	farMemset(ourScreen.cells, 0, screenBytes);
 	if (colourBytes)
+#ifdef TD286
+		kept = (keptColours far *)realArea();		/* the BIOS must be able to reach it */
+#else
 		if (monitorRuns != 0) {
 			_BX = MONITOR_MEMORY;
 			geninterrupt(MONITOR);
@@ -169,6 +182,7 @@ plane:
 			FP_OFF(kept) = _CX;
 		} else
 			kept = farmalloc((unsigned long)colourBytes);
+#endif
 	if (colourBytes && kept == 0)
 		goto noMemory;
 	if ((screenOfProgram.cells = farmalloc((unsigned long)screenBytes)) == 0)
@@ -199,7 +213,7 @@ static void near takeColours(void)
 	if (coloursKept & VA_EGA) {
 		keepEgaPalette();
 		if (coloursKept & VA_EGA)
-			farMemmove(kept->ega.own, (*biosSaveTable)->palette, PALETTE);
+			farMemmove(kept->ega.own, egaSaveTable->palette, PALETTE);
 	}
 	if (coloursKept & VA_VGA)
 		readColours(kept->vga.own);
@@ -219,6 +233,11 @@ static void near prepare(void)
 /* gives the monitor */
 int far initScreen(void)
 {
+#ifdef TD286
+	biosData = MK_FP(selectorFor(FP_SEG(biosData)), FP_OFF(biosData));
+	biosEgaInfo = MK_FP(selectorFor(FP_SEG(biosEgaInfo)), FP_OFF(biosEgaInfo));
+	planeSegment = selectorFor(0xA000);
+#endif
 #ifdef TDW
 	biosData = BIOS_ADDRESS(biosData);
 	biosEgaInfo = BIOS_ADDRESS(biosEgaInfo);
@@ -235,8 +254,10 @@ void far freeScreens(void)
 {
 	if (firstVideo.cells != 0)
 		freeFarBlock(firstVideo.cells);
+#ifndef TD286
 	if (kept != 0 && !monitorRuns)
 		freeFarBlock(kept);
+#endif
 }
 
 /* frees what the way in which the screen is shared does not need */
@@ -274,9 +295,9 @@ static void near tryOther(void)
 {
 	if (displayMode == DISPLAY_TWO)
 		if (ourScreen.otherAdapter != 0) {
-			if (secondTried == 0) {
-				nextMode = ourScreen.realMode == MONO_MODE ? COLOUR_MODE : MONO_MODE;
-				secondTried = 1;
+			if (otherAdapterUsed == 0) {
+				adapterMode = ourScreen.realMode == MONO_MODE ? COLOUR_MODE : MONO_MODE;
+				otherAdapterUsed = 1;
 			}
 		} else
 			displayMode = DISPLAY_SWAP;
@@ -322,20 +343,20 @@ static int near chooseMode(void)
 	ourScreen.palette = ourScreen.pageStart = ourScreen.page = 0;
 	ourScreen.columns = COLUMNS;
 	tryOther();
-	if (nextMode != ANY_MODE)
-		if (nextMode == MONO_MODE) {
+	if (adapterMode != ANY_MODE)
+		if (adapterMode == MONO_MODE) {
 			if (ourScreen.otherMonitor & VD_MONO) {
-				useOther(nextMode);
+				useOther(adapterMode);
 				return 0;
 			}
 		} else if (!(ourScreen.monitor & VD_MONO)) {
-			ourScreen.realMode = nextMode;
+			ourScreen.realMode = adapterMode;
 			_AL = 2;
-			if (nextMode == GREY_MODE)
+			if (adapterMode == GREY_MODE)
 				_AL = 1;
 			ourScreen.colours = _AL;
 		} else if (ourScreen.otherMonitor != 0 && !(ourScreen.otherMonitor & VD_MONO)) {
-			useOther(nextMode);
+			useOther(adapterMode);
 			return 0;
 		}
 	return 1;
@@ -372,8 +393,8 @@ void far beginOwnScreen(void)
 		pagesFlip = 1;
 	if (chosenMode != 0)
 		ourScreen.realMode = modes[chosenMode - 1];
-	nextMode = ANY_MODE;
-	secondTried = 0;
+	adapterMode = ANY_MODE;
+	otherAdapterUsed = 0;
 #ifdef TDW
 	if (displayMode == DISPLAY_TWO) {
 		tryOther();

@@ -1,5 +1,6 @@
 /* target: ovr082 */
 /* tdw: seg029_0000 */
+/* td286: seg097 */
 /* opts: -mm -O -d -Y -Z */
 /* OPERATE.C: what the operators in an expression do with the values of their nodes */
 #include "EXPRPAS.H"
@@ -11,6 +12,17 @@ address currentObject;
 int currentClass;
 
 #define SIGN_BIT	0x8000		/* in the last word of a long double */
+
+/* the sign of the long double at R, which the 286 version reaches through a far pointer */
+#ifdef TD286
+#define IS_NEGATIVE(r)	(((unsigned far *)(r))[4] & SIGN_BIT)
+#define CHANGE_SIGN(r)	(((unsigned far *)(r))[4] ^= SIGN_BIT)
+#define CLEAR_SIGN(r)	(((unsigned far *)(r))[4] &= ~SIGN_BIT)
+#else
+#define IS_NEGATIVE(r)	((r)->w[4] & SIGN_BIT)
+#define CHANGE_SIGN(r)	((r)->w[4] = (r)->w[4] ^ SIGN_BIT)
+#define CLEAR_SIGN(r)	((r)->w[4] = (r)->w[4] & ~SIGN_BIT)
+#endif
 #define VALUE_FLAGS	(NF_MEMORY | NF_REGISTER | NF_BITS | NF_OWN)
 
 static extended half = {0, 0, 0, 0x8000, 0x3FFE};		/* 0.5 */
@@ -44,7 +56,7 @@ static void near pascal makeInt(node *p)
 	p->type = TYPE_INT;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define CALL_PART	1
 #include "CALLNODE.C"
 #undef CALL_PART
@@ -94,7 +106,11 @@ int far pascal unitForPointer(node *p)
 /* 1 for the kinds of truth values of Pascal */
 static int near pascal isBoolean(int kind)
 {
+#ifdef TD286
+	return kind == TID_BOOL;
+#else
 	return kind == TID_BOOL || kind == TID_WORD_BOOL || kind == TID_LONG_BOOL;
+#endif
 }
 
 /* works out the operator NUMBER, which has only an operand on the right */
@@ -206,13 +222,13 @@ void far pascal doUnaryOperation(char number)
 			case OP_ADD:
 				break;
 			case OP_SUBTRACT:
-				q->v.w[4] = q->v.w[4] ^ SIGN_BIT;
+				CHANGE_SIGN(&q->v);
 				break;
 			case OP_ABS:
-				q->v.w[4] = q->v.w[4] & ~SIGN_BIT;
+				CLEAR_SIGN(&q->v);
 				break;
 			case OP_ROUND:
-				if (q->v.w[4] & SIGN_BIT)
+				if (IS_NEGATIVE(&q->v))
 					subtractExtended(&q->v.real, &half);
 				else
 					addExtended(&q->v.real, &half);
@@ -381,7 +397,8 @@ void far pascal arrayToPointer(node *p)
 	typeBuffer own;
 
 	t = typeNumbered(p->type);
-	if ((kind = programModelType()) == DATA_NEAR && p->at.segment != programDs)
+	kind = programModelType();
+	if (kind == DATA_NEAR && p->at.segment != programDs)
 		kind = DATA_FAR;
 	setmem(&own, sizeof(own), 0);
 	chooseModel(&own, kind);
@@ -570,7 +587,7 @@ void far pascal applyTwoOperands(char number)
 					kind = typeKind(q->type);
 					if (kind == TID_SEG)
 						q->v.w[1] = r->v.i[0] * unit;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 					else if (kind == TID_FAR && typeNumbered(q->type)->info == HUGE_POINTER) {
 						if (right == TC_INTEGER)
 							q->v.w[1] += r->v.n * unit >> 4;
@@ -697,7 +714,6 @@ void far pascal applyAssignment(char number)
 {
 	node *q, *r;
 	int left, right;
-	int longest;
 
 	q = &nodeList[nodeList[number].left];
 	r = &nodeList[nodeList[number].right];
@@ -712,6 +728,8 @@ void far pascal applyAssignment(char number)
 			((char far *)q->v.pointer)[0] = 1;
 			((char far *)q->v.pointer)[1] = r->v.c[0];
 		} else {
+			int longest;
+
 			if ((longest = typeSize(q->type) - 1) < *(char far *)r->v.pointer)
 				*(char far *)r->v.pointer = longest;
 			q->v.real = r->v.real;
@@ -839,16 +857,17 @@ void far pascal useMemberPointer(char number)
 {
 	node *p, *q;
 	typeRecord far *t;
-	struct {
-		int offset;		/* of the class that has the function, in the object */
-		int slot;		/* in the virtual table, counted from 1, or 0 */
-		address at;		/* the function, or where the pointer to the table lies */
-	} value;
 
 	p = &nodeList[number];
 	q = &nodeList[p->right];
 	t = typeNumbered(p->type);
 	if (t->id == TID_SPECIAL) {
+		struct {
+			int offset;		/* of the class that has the function, in the object */
+			int slot;		/* in the virtual table, counted from 1, or 0 */
+			address at;		/* the function, or where the pointer to the table lies */
+		} value;
+
 		readMemoryOrRegisters(&value, &q->at, q->flags & NF_OWN, sizeof(value));
 		p->flags &= ~(NF_REGISTER | NF_OWN);
 		if (value.slot) {
@@ -875,13 +894,14 @@ void far pascal useMemberPointer(char number)
 	}
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define CALL_PART	2
 #include "CALLNODE.C"
 #undef CALL_PART
 #include "EVALNODE.C"
 #endif
 
+#ifndef TD286
 /* a segment of the program has moved: changes it in COUNT nodes from P on.
    match: `move = move' makes no code. It gives MOVE one use more than FLAGS, and so DI; without it FLAGS gets DI. The
    original had something else there that made no code, and it is not known what */
@@ -898,3 +918,4 @@ void far pascal moveSegment(node *p, int count, segmentMove *move)
 		p++;
 	}
 }
+#endif

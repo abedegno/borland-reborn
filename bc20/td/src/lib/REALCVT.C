@@ -4,6 +4,7 @@
 /* part: 08C4-0A72 */
 /* tdw: seg001_048B */
 /* tdw opts: -ms -O -d -Z -B */
+/* td286: seg120 */
 /* opts: -ms -O -d -Z */
 /* REALCVT.C: a floating point number to text, for printf. A part of the library's segment.
    ../../../rtl/lib/math/REALCVT.C is the released version. printf jumps to that one through a vector; this one has the name that
@@ -19,7 +20,15 @@
 #define MOST_DIGITS	40
 #define NO_NUMBER	0x7FFE		/* __xcvt()'s result; SPECIAL is an infinity then */
 
-int near pascal __xcvt(void *value, int digits, int *sign, char *to, int type);
+#ifdef TD286				/* there it is a module of the medium model like any other, with a segment of its own */
+#define MODEL
+#define CALL_MODEL	far ptr
+#else
+#define MODEL	near
+#define CALL_MODEL	near ptr
+#endif
+
+int MODEL pascal __xcvt(void *value, int digits, int *sign, char *to, int type);
 
 /* trim: for the g format, takes the zeros off the end of the number; then, for every format, the point. BX is its end,
    CX its start, DL the format; BX is the new end */
@@ -44,11 +53,11 @@ end: ;
 }
 
 /* *value to text in str, in printf's format e, f or g (or capitals) with that many digits; keepZeros is printf's # flag */
-void near pascal __realcvt(void *value, int digits, char *str, char format, char keepZeros, int type)
+void MODEL pascal __realcvt(void *value, int digits, char *str, char format, char keepZeros, int type)
 {
+	char text[44];
 	int sign;
 	int made;			/* the digits asked of __xcvt */
-	char text[44];
 
 	asm push	es
 	asm push	ds
@@ -93,7 +102,7 @@ asked:
 	asm push	si
 	asm mov	ax, type
 	asm push	ax
-	asm call	near ptr __xcvt
+	asm call	CALL_MODEL __xcvt
 	asm xchg	ax, bx			/* BX = the position of the point */
 	asm mov	di, str
 	asm cld

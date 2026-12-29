@@ -133,7 +133,7 @@ typedef struct window {
 #define W_CLASS		15
 #define W_HISTORY	16
 #define W_MESSAGES	17		/* of Windows */
-#ifdef PROFILER
+#if defined(PROFILER) || defined(TD286)	/* these two have no window for the messages */
 #define W_EVERY		17
 #else
 #define W_EVERY		18		/* for changedKind(): every window */
@@ -162,9 +162,11 @@ int far pascal takeNumber(window *w);
 void far pascal yieldNumber(window *w);
 void far toggleIcon(window *w);
 
+/* some variables have a second name, the one that puts them into their place */
 extern list *windows;
 void far outOfMemory(void);
 #define ALT_WINDOWS	9
+#define altWindows	windowNumbersTable
 extern window *altWindows[ALT_WINDOWS];	/* the windows that Alt-1 to Alt-9 go to: only these have a number in the frame */
 extern window *closedWindow;		/* UNDOCLOS.C: the last one closed, or 0 */
 extern char openingIcon;		/* an icon becomes a window again */
@@ -177,8 +179,10 @@ extern char dragging;			/* DR_ */
 extern window *dialogWindow;		/* the open dialog, or 0 */
 extern int helpId;			/* the help text for F1 */
 extern char rectanglesGiven;		/* windows open where they are told to, not where they were last */
+#define windowsDrawn	updatingIsActive
 extern char windowsDrawn;		/* redrawAll() is at work */
 extern char staleStack;			/* the Stack window has to look at the stack again */
+#define framesDrawn	layoutIsComplete
 extern char framesDrawn;		/* 0 when there was no memory for all panes of a window */
 extern paneType emptyPane;		/* all 0 but for the help text */
 

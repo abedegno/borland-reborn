@@ -1,6 +1,7 @@
 /* target: ovr129 */
 /* tprof: ovr112 */
 /* tdw: seg005_13B6 */
+/* td286: seg027 */
 /* opts: -mm -O -d -Y -Z */
 /* STARTUP.C: what the debugger makes once, at the start: the memory for its windows, their list, and the table of the help
    file */
@@ -25,7 +26,8 @@ void far openHelpFile(void)
 {
 	int n;
 
-	if ((helpFile = openAnywhere(helpFileName, O_RDONLY | O_BINARY)) != 0) {
+	helpFile = openAnywhere(helpFileName, O_RDONLY | O_BINARY);
+	if (helpFile) {
 		helpFile->flags |= RF_KEEP;
 		subjectCount = readIntegerFromFile(helpFile);
 		for (n = 0; n < HELP_TOPICS; n++)
@@ -38,7 +40,7 @@ void far openHelpFile(void)
 
 void far startSavedAreas(void)
 {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	areaSize = 0xFC00;
 #else
 	if (monitorRuns)
@@ -50,8 +52,15 @@ void far startSavedAreas(void)
 #endif
 #ifndef INSTALLER
 	if (emsForSavedAreas(blockPages = areaSize / PAGE + (areaSize % PAGE ? 1 : 0))) {
+#ifdef TD286
+		_DX = emsSegment;		/* match: the two halves of a far pointer in registers first */
+		_AX = 0;
+		blockAddress.segment = _DX;
+		blockAddress.offset = _AX;
+#else
 		blockAddress.segment = emsSegment;
 		blockAddress.offset = 0;
+#endif
 	} else
 #endif
 	if ((*(void far **)&blockAddress = farmalloc(areaSize)) == 0)
@@ -67,7 +76,7 @@ void far startWindows(void)
 	frontWindow = 0;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 void far checkNumberedCalls(void)
 {
 	int n;

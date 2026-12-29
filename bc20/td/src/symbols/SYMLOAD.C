@@ -1640,7 +1640,7 @@ void far returnMemory(void)
 
 /* read the symbol table of PROGRAM, from the program itself or from its .TDS file. When LOAD is 0, only find out whether
    there is one. The result is SYMBOLS_.
-   bug (read, not run): when LOAD is 0 headerOfSymbols is put back, but debugExtra and exeProgram keep what the other program
+   bug (read, not run): when LOAD is 0 headerOfSymbols is put back, but debugExtra and exeFile keep what the other program
    has */
 static int near pascal readSymbols(char *program, int load)
 {
@@ -1679,7 +1679,7 @@ static int near pascal readSymbols(char *program, int load)
 		long position;
 
 		position = findSymbolsPosition(file);
-		exeProgram = 1;
+		exeFile = 1;
 		if (bytesOfOpenFile(file) != position && lseek(file, position, SEEK_SET) != -1L) {
 again:
 			if (read(file, &headerOfSymbols, sizeof(debugHeader)) != sizeof(debugHeader))
@@ -1710,7 +1710,7 @@ again:
 			} else
 				result = SYMBOLS_BAD;
 		} else
-			exeProgram = 0;
+			exeFile = 0;
 		if (result && result != SYMBOLS_NO_ROOM && tryAgain) {
 			char name[128];
 
@@ -1719,7 +1719,7 @@ again:
 			strcpy(name, program);
 			changeExt(name, "tds");
 			if (fileTime(name) >= fileTime(program) && (file = open(name, O_RDONLY | O_BINARY)) >= 0) {
-				exeProgram = stricmp("COM", strrchr(program, '.') + 1);
+				exeFile = stricmp("COM", strrchr(program, '.') + 1);
 				goto again;
 			}
 		}

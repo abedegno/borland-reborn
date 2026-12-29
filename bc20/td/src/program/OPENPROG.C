@@ -1,5 +1,6 @@
 /* target: ovr132 */
 /* tdw: seg005_182E */
+/* td286: seg030 */
 /* opts: -mm -O -d -Y -Z */
 /* OPENPROG.C: "Open", "Program reset", and what the screen shows when a program has been loaded */
 #include <dos.h>
@@ -20,7 +21,7 @@
 #define PROGRAM_IS_RESIDENT 88		/* "Can't do this when user program is resident" */
 #define TITLE_PROGRAM	26		/* headings: "Enter program name to load" */
 
-static list *openNames;			/* the names typed for "Open" */
+static list *openList;			/* the names typed for "Open" */
 char startStage;
 
 static place newWindows = { 0, 1 };	/* the first window goes under the menu */
@@ -70,10 +71,11 @@ void far pascal showNewProgram(int isNew)
 void far runToStart(void)
 {
 	address start;
-	sourcePlace line;
 
 	start = programAt;
 	if (!startAtEntry && startStage != START_IN_DLL_ONLY) {
+		sourcePlace line;
+
 		programStartPlace(&start);
 		if (placeOf(&start, &line) > 0)
 			programPlace = line;
@@ -86,11 +88,16 @@ void far runToStart(void)
 			runToAddress(&start);
 		} else {
 			changedKind(W_MODULE);
+#ifndef TD286
 			if (isWindows() && findKind(W_MODULE) && programPlace.line > 0)
 				showSourceAt(&programPlace, 0);
+#endif
 		}
-	} else if (isWindows())
+	}
+#ifndef TD286
+	else if (isWindows())
 		revealCpuWindow();
+#endif
 	startStage = START_NORMAL;
 	reloadingPart = RELOAD_TO_ENTRY;
 }
@@ -114,7 +121,9 @@ void far pascal sayWhatFailed(int number)
 /* forget what belonged to the old program */
 static void near forgetProgram(void)
 {
+#ifndef TD286
 	clearMessages();
+#endif
 	clearAllBreakpoints();
 	emptyWatchList();
 	dropHistory();
@@ -141,15 +150,18 @@ int far askForProgram(void)
 	int answer;
 	char *name;
 
+#ifndef TD286
 	if (!mayLeaveWindows())
 		return 0;
+#endif
 #ifndef TDW
 	if (isResident) {
 		showMessage(&errors[WHILE_RESIDENT]);
 		return 0;
 	}
 #endif
-	if ((name = chooseFileName(&headings[TITLE_PROGRAM], "*.exe", FILE_ANY, &openNames)) != 0) {
+	name = chooseFileName(&headings[TITLE_PROGRAM], "*.exe", FILE_ANY, &openList);
+	if (name) {
 		answer = loadOther(name);
 		dispose(name);
 #ifndef TDW
@@ -168,8 +180,10 @@ int far pascal reloadAndRun(int stage)
 {
 	int answer;
 
+#ifndef TD286
 	if (!mayLeaveWindows())
 		return 0;
+#endif
 #ifndef TDW
 	if (isResident) {
 		showMessage(&errors[WHILE_RESIDENT]);
@@ -185,8 +199,7 @@ int far pascal reloadAndRun(int stage)
 		redrawCpu();
 		changedKind(W_EVERY);
 		if (stage) {
-			reloadingPart = stage;
-			if (reloadingPart == RELOAD_TO_START)
+			if ((reloadingPart = stage) == RELOAD_TO_START)
 				runToStart();
 		}
 	} else {
@@ -201,8 +214,10 @@ int far pascal reloadAndRun(int stage)
 /* "Program reset": 1 when it is loaded */
 int far startAgain(void)
 {
+#ifndef TD286
 	if (!mayLeaveWindows())
 		return 0;
+#endif
 #ifndef TDW
 	if (programIsResident)
 		showMessage(&errors[PROGRAM_IS_RESIDENT]);
@@ -210,8 +225,10 @@ int far startAgain(void)
 #endif
 	if (hasProgramName()) {
 		statusToShow = 0;
+#ifndef TD286
 		if (!isTableOfProgram())
 			loadNewTable(programPath(), 0);
+#endif
 		return reloadAndRun(RELOAD_TO_START);
 	} else
 		showMessage(&errors[NO_PROGRAM_HERE]);

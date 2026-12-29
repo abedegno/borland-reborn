@@ -36,6 +36,9 @@ extern char callRuns;			/* a function of the program is called for an expression
 extern char stepDelay;			/* ticks between the steps of "animate"; -1 when it is off */
 #ifndef PROFILER				/* ownSP of COLLECT.H there */
 extern int savedStackPointer;			/* the debugger's stack, for the time when the program stops */
+#ifdef TD286
+extern int stackTop;				/* CMDLINE.C: its first value */
+#endif
 #endif
 extern address resumeFrom;		/* after a call that is run as a whole and not recorded; segment 0: none */
 
@@ -108,9 +111,18 @@ void far resumeWindows(void);	/* the same for a program under Windows; SWITCH.C 
 void far resumeRemote(void);		/* the same on the other machine */
 void far stop(void);
 void far keepState(void);
+#ifdef TD286
+/* match: Turbo C 2.01 puts uninitialised variables in the order of another sum over their names than the compiler of the other
+   programs. These names give the order that TD286.EXE has; names that fit both have not been found */
+#define codeAtExit	statusAtExit
+#define wordsKept	savedPasses
+#define exceptionNumber	whichException
+void far resumeInRealMode(void);	/* goOn() of localTarget; SWITCH.C */
+void far stoppedInRealMode(void);	/* the program has stopped: goes on in the debugger, and does not return */
+#endif
 extern int codeAtExit;
 extern char wordsKept;
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 extern unsigned exceptionNumber, errorCode;	/* with PS_EXCEPTION: which one, and its error code */
 #else
 extern unsigned stackedCodes[2];

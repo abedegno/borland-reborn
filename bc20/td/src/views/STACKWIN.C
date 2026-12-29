@@ -1,5 +1,6 @@
 /* target: ovr184 */
 /* tdw: seg020_1C30 */
+/* td286: seg065 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr185 */
 /* STACKWIN.C: the Stack window, and the list of the active functions that it shows. The functions of the pane and of the
@@ -82,10 +83,10 @@ int far pascal callInStack(window *w, activation **to)
 int far showCodeOfCall(window *w)
 {
 	activation *call;
-	address at;
 
 	if (callInStack(w, &call)) {
-		at = call->at;
+		address at = call->at;
+
 		if (showCode(&at, 1))
 			return 1;
 	} else
@@ -98,13 +99,13 @@ int far pascal openStack(place *size)
 	rectangle frame;
 	place *wanted;
 	window *w;
-	listPane **l;
 
 	if (!showKind(W_STACK)) {
 		wanted = size ? size : &usualStackSize;
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &stackWindow)) != 0) {
-			l = w->data;
+			listPane **l = w->data;
+
 			staleStack = 1;
 			if ((*l = buildListPane(0, stackCalls, LP_PAIRS)) == 0)
 				return noRoomForWindow(w);

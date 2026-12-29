@@ -3,7 +3,7 @@
 /* opts: -mm -O -d -Y */
 /* WINOPEN.C: opens windows with their panes, moves them, changes their size, zooms them (F5), and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
-/* In the installers and in Turbo Debugger for Windows this file is not overlaid. WINDOWS.C takes it in there, in parts, at the
+/* In the installers and in the two other debuggers, TDW and TD286, this file is not overlaid. WINDOWS.C takes it in there, in parts, at the
    places where its functions stood in the original: FRAME_PART is the number of the part */
 #ifndef FRAME_PART
 #include "MESSAGES.H"
@@ -93,11 +93,12 @@ int far pascal frameWindow(window *w)
 {
 	int colour;
 	unsigned char *from;
-	boxCells cells;
-	int *to;
 
 	framesDrawn = 1;
 	if (w->border) {
+		boxCells cells;
+		int *to;
+
 		colour = frameColour(w, w == frontWindow);
 		from = borders[w->border - 1];
 		for (to = (int *)&cells; (int *)(&cells + 1) > to; to++, from++)
@@ -135,7 +136,11 @@ static int far pascal makeImage(window *w, int help)
 				return 0;
 			cover(w);
 		}
-		w->kind = w->kind & ~0x8000;
+#ifdef TDW
+		w->kind = w->kind & ~0x8000;		/* match: written out, this version loads and stores it */
+#else
+		w->kind &= ~0x8000;
+#endif
 	}
 	disposeListAndItems(w->panes);
 	if ((w->panes = newList(0)) != 0 && (p = newPane()) != 0) {
@@ -157,7 +162,8 @@ window * far pascal buildWindow(rectangle *frame, windowType *type)
 	int flat;
 	window *w;
 
-	if ((w = newZeroed(sizeof(window))) != 0) {
+	w = newZeroed(sizeof(window));
+	if (w) {
 		if (type->border) {
 			flat = colourSets[type->colours].flat;
 			if (type->kind == W_NONE && !flat) {	/* room for the shadow */
@@ -212,13 +218,14 @@ static void near pascal joinLine(window *w, place *at, int way, int colour)
 int far pascal addPane(window *w, int split, place *size, paneType *type)
 {
 	int n;
-	int far *cells;
-	pane *old;
-	int colour;
 	pane *p;
 
 	p = listItem(w->panes, 1);
 	if (split && (p = newPane()) != 0) {
+		int far *cells;
+		pane *old;
+		int colour;
+
 		cells = areaAt(w->image);
 		old = listItem(w->panes, split);
 		colour = frameColour(w, w == frontWindow);
@@ -303,11 +310,11 @@ int far pascal changeRectangle(window *w, rectangle *to)
 /* move W without a change of its size */
 void far pascal moveTo(window *w, place *to)
 {
-	int by;
+	place by;
 
-	by = WHOLE(*to) - FIRST(&w->frame);
-	FIRST(&w->inside) += by;
-	LAST(&w->inside) += by;
+	WHOLE(by) = WHOLE(*to) - FIRST(&w->frame);
+	FIRST(&w->inside) += WHOLE(by);
+	LAST(&w->inside) += WHOLE(by);
 	moveRectangle(&w->frame, to);
 	changePane(w, w->pane);
 	redraw = 1;
@@ -403,11 +410,6 @@ int far logContents(window *w)
 {
 	int row, height, width, frameWidth;
 	int far *from;
-	char far *cell;
-	char *to;
-	int left;
-	int hasText;
-	char line[82];
 	pane *p;
 
 	if (w) {
@@ -418,6 +420,12 @@ int far logContents(window *w)
 		width = widthOf(&p->area);
 		recordLine(w->title);
 		for (row = 0; row < height; row++) {
+			char far *cell;
+			char *to;
+			int left;
+			int hasText;
+			char line[82];
+
 			to = line;
 			left = width;
 			hasText = 0;
@@ -456,17 +464,17 @@ int far moveOrResize(int size)
 	place cursor;
 	int result;
 	int background;
-	rectangle old, new;
-	place least;
-	int help;
-	rectangle inside;
 	window *w;
-	int done;
 
 	w = activeWindow();
 	background = colourSets->background2;
 	colourSets->background2 = w->colours->background;
 	if (w) {
+		rectangle old, new;
+		place least;
+		int help;
+		int done;
+
 		old = w->frame;
 		help = helpId;
 		if (w == frontWindow)
@@ -481,7 +489,8 @@ int far moveOrResize(int size)
 		else
 			dragging = DR_MOUSE;
 		do {
-			if ((done = dragWindow(&new, &w->frame, &least, HELP_MOVE, hasShadow(w))) == 0) {
+			done = dragWindow(&new, &w->frame, &least, HELP_MOVE, hasShadow(w));
+			if (!done) {
 				done = 1;
 				new = old;
 			}
@@ -501,6 +510,8 @@ int far moveOrResize(int size)
 				if (menusOpen && w == frontWindow)
 					placeCursor(&cursor);
 			} else {
+				rectangle inside;
+
 				if (dialogState)
 					subtractPlace(&inside, &w->inside, (place *)&w->frame);
 				WHOLE(cursor) -= FIRST(&w->frame);

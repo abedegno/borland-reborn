@@ -32,6 +32,9 @@
 #define CALL_OP		1
 
 /* ---- CPARSE.C */
+#ifdef TD286
+static		/* match: CCASTS.C is in this module there, and the calls before the function know that */
+#endif
 char far readCExpression(void);			/* with its assignments, up to a token that does not belong to it */
 char far pascal parseC(char *text);		/* the top of the tree */
 tokenReader far cTokenReader(void);		/* scanCToken() */

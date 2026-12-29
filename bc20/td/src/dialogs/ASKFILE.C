@@ -1,6 +1,7 @@
 /* target: ovr159 */
 /* tprof: ovr128 */
 /* tdw: seg016_0000 */
+/* td286: seg046 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKFILE.C: the dialog that asks for a file. The user types a name or a mask, or picks from the list of the files that fit the mask and
    the list of the directories. Below them are the directory with the mask, and the size and time of the selected file. The two
@@ -41,9 +42,9 @@ typedef struct {
 char *directory = 0;
 char *fileMask = 0;			/* what the list of files shows; may have a directory, too */
 extern dialog fileDialog;
-int itemBefore;				/* the item that was the current one, or -1 */
+int previousItemNumber;			/* the item that was the current one, or -1 */
 char badName;			/* the lists or a name could not be made, for want of memory: the dialog ends */
-list *dirList;
+list *allDirsList;
 list *fileList;
 
 /* the items of the dialog. Behind them, 4 is Cancel and 5 a button that is as OK here */
@@ -117,9 +118,11 @@ static int near pascal directoryAttribute(char *name)
 {
 	int attribute = 0;
 
-	if (!hasWildcard(name))
-		if ((attribute = _chmod(name, 0)) != -1)
+	if (!hasWildcard(name)) {
+		attribute = _chmod(name, 0);
+		if (attribute != -1)
 			attribute &= FA_DIREC;
+	}
 	return attribute;
 }
 
@@ -144,10 +147,13 @@ static void near splitMask(void)
 		strcpy(path, directory);
 		pathAndName(path, fileMask);
 	}
-	if (absolutePath(path) && (last = strrchr(path, '\\')) != 0) {
-		*last = 0;
-		assignString(&directory, path);
-		assignString(&fileMask, last + 1);
+	if (absolutePath(path)) {
+		last = strrchr(path, '\\');
+		if (last) {
+			*last = 0;
+			assignString(&directory, path);
+			assignString(&fileMask, last + 1);
+		}
 	}
 }
 
@@ -161,8 +167,8 @@ int far compareNames(char **a, char **b)
    bug (read, not run): `attribute' has no value when *NAME is a drive or a root */
 static int near pascal checkPath(char **name)
 {
-	int attribute;
 	struct ffblk b;
+	int attribute;
 	int bad = 0;
 
 	dropBackslash(*name);
@@ -182,10 +188,9 @@ static int near pascal checkPath(char **name)
 /* read the two lists again, when R says so */
 static void near pascal readFiles(dialog *d, request *r)
 {
-	char tooMany;
 	char path[90];
+	char tooMany;
 	struct ffblk b;
-	char name[80];
 	list *l;
 
 	if (r->reread) {
@@ -195,9 +200,9 @@ static void near pascal readFiles(dialog *d, request *r)
 		if ((badName = !enoughMemory(256)) == 0) {
 			splitMask();
 			disposeListAndItems(l);
-			disposeListAndItems(dirList);
+			disposeListAndItems(allDirsList);
 			l = fileList = newList(0);
-			dirList = newList(0);
+			allDirsList = newList(0);
 			strcpy(path, directory);
 			pathAndName(path, fileMask);
 			if (findfirst(path, &b, SHOWN_FILES) == 0) {
@@ -218,8 +223,10 @@ static void near pascal readFiles(dialog *d, request *r)
 				quickSort(l->items, l->count, sizeof(char *), (int (far *)(void *, void *))compareNames);
 				strcpy(path, directory);
 				pathAndName(path, anyFile);
-				l = dirList;
+				l = allDirsList;
 				if (findfirst(path, &b, FA_DIREC) == 0) {
+					char name[80];
+
 					while (!badName) {
 						if (strcmp(b.ff_name, noText) && strcmp(b.ff_name, dotText)
 							&& b.ff_attrib & FA_DIREC) {
@@ -257,11 +264,8 @@ static void near pascal readFiles(dialog *d, request *r)
    when *FULL is this file already; and the full name goes to *FULL */
 static char * near pascal describeFile(char *name, char **full)
 {
-	char *oldMask;
-	fileStamp t;
-	int half;
 	char path[128];
-	struct ffblk b;
+	char *oldMask;
 	char *line;
 
 	oldMask = fileMask;
@@ -273,7 +277,11 @@ static char * near pascal describeFile(char *name, char **full)
 	else {
 		*scratch = 0;
 		if (strcmp(*full, path)) {
+			struct ffblk b;
+			fileStamp t;
+
 			if (findfirst(path, &b, SHOWN_FILES) == 0) {
+				int half;
 				static char *months[12] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
 					"Dec" };
 				static char halfDays[2] = { 'a', 'p' };
@@ -304,8 +312,8 @@ static char * near pascal describeFile(char *name, char **full)
 static void near forgetLists(void)
 {
 	disposeListAndItems(fileList);
-	disposeListAndItems(dirList);
-	fileList = dirList = 0;
+	disposeListAndItems(allDirsList);
+	fileList = allDirsList = 0;
 }
 
 /* OK, with what is in the input line. The answer is the handler's: 0 when it is a file, and else the item to go to, plus 1;
@@ -315,8 +323,6 @@ static int far takeName(dialog *d, request *r)
 	int attribute = 0;
 	char *name;
 	char *old;
-	int handle;
-	struct ffblk b;
 
 	name = itemText(d, INPUT_ITEM);
 	setInputString(d, INPUT_ITEM, 0, KEEP_TEXT);
@@ -332,6 +338,8 @@ static int far takeName(dialog *d, request *r)
 	if (!hasWildcard(name) && attribute == 0 && !isDrive(name) && *(name + strlen(name) - 1) != '\\') {
 		if (r->mode != FILE_NEW || mayWrite(name)) {
 			if (r->mode == FILE_NEW) {
+				int handle;
+
 				if ((handle = open(name, O_RDONLY | O_CREAT, S_IREAD | S_IWRITE)) < 0) {
 					showMessage(&messages[FILE_NOT_FOUND]);
 					dispose(name);
@@ -347,6 +355,8 @@ static int far takeName(dialog *d, request *r)
 	} else if (directory || currentPathName(&directory)) {
 		toCapitals(name);
 		if (strcmp(name, fileMask)) {
+			struct ffblk b;
+
 			if (findfirst(name, &b, ANY_FILES) && errno == EINVAL) {
 				dispose(name);
 				return GO_TO(INPUT_ITEM);
@@ -380,8 +390,8 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 		i = &d->items[DIRECTORIES];
 		i->flags |= DF_NO_LINE;
 		fileList = newList(0);
-		dirList = newList(0);
-		itemBefore = NO_ITEM;
+		allDirsList = newList(0);
+		previousItemNumber = NO_ITEM;
 		break;
 	}
 	case DE_OPENED:
@@ -405,7 +415,7 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 			refreshItem(d, FILE_TEXT);
 			stay = 1;
 		}
-		if (itemBefore == INPUT_ITEM && item != INPUT_ITEM) {	/* the input line was left: its text is the new mask */
+		if (previousItemNumber == INPUT_ITEM && item != INPUT_ITEM) {	/* the input line was left: its text is the new mask */
 			char *name;
 
 			name = itemText(d, INPUT_ITEM);
@@ -418,7 +428,7 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 			readFiles(d, r);
 			dispose(name);
 		}
-		itemBefore = item;
+		previousItemNumber = item;
 		if (stay)
 			return GO_TO(item);
 		break;
@@ -446,7 +456,7 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 		case INPUT_ITEM:
 		case OK_BUTTON:
 		case OTHER_BUTTON:
-			return itemBefore = takeName(d, r);
+			return previousItemNumber = takeName(d, r);
 		case FILES:
 			r->result = describeFile(itemText(d, FILES), 0);
 			setInputString(d, INPUT_ITEM, copyText(r->result), KEEP_TEXT);
@@ -454,8 +464,8 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 			fileMask = 0;
 			break;
 		case DIRECTORIES: {
-			char *name;
 			char path[128];
+			char *name;
 
 			name = itemText(d, DIRECTORIES);
 			strcpy(path, directory);
@@ -511,7 +521,7 @@ dialog fileDialog = { { 0, 0 }, { 52, 20 }, 1, 0, 1, 0, noText, fileDialogItems 
 dialogItem fileDialogItems[] = {
 	{ DI_INPUT, { 1, 1 }, { 34, 1 }, DF_STOP | DF_GROUP, "File name", 'n', { 0 }, 21, HT_ENTER_FILE },
 	{ DI_LIST, { 1, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Files", 'F', { (list **)(DC_LIST | FIND_SORTED), (char *)&fileList }, 22, HT_PICK_FILE },
-	{ DI_LIST, { 20, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Directories", 'D', { (list **)(DC_LIST | FIND_SORTED), (char *)&dirList }, 20, HT_PICK_DIRECTORY },
+	{ DI_LIST, { 20, 4 }, { 15, 12 }, DF_STOP | DF_GROUP, "Directories", 'D', { (list **)(DC_LIST | FIND_SORTED), (char *)&allDirsList }, 20, HT_PICK_DIRECTORY },
 	{ DI_BUTTON, { 40, 2 }, { 6, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, HELP_OK, HT_OK },
 	{ DI_BUTTON, { 40, 5 }, { 6, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, HELP_CANCEL, HT_CANCEL },
 	{ DI_BUTTON, { 40, 8 }, { 6, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 19, HT_HELP },

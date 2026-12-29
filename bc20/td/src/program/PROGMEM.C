@@ -1,6 +1,7 @@
 /* target: seg040 */
 /* tprof: seg034 */
 /* tdw: seg031_0000 */
+/* td286: seg099 */
 /* opts: -mm -O -d -Y -Z */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
    are either those of this file or those of the link to TDREMOTE */
@@ -20,18 +21,18 @@
 #include "CONFIG.H"
 
 /* variables that the headers declare */
-#ifndef PROFILER
-unsigned programPsp;		/* MAIN.C has it in Turbo Profiler */
+#if !defined(PROFILER) && !defined(TD286)
+unsigned programPsp;		/* MAIN.C has it in Turbo Profiler, and TD286.EXE somewhere else, too */
 #endif
-char *commandLine;
-char exeProgram;
-address startAddress;
-#ifndef PROFILER
+char *programCommand;
+char exeFile;
+address startPlace;
+#if !defined(PROFILER) && !defined(TD286)
 unsigned *selectors;
 #endif
 void far *currentDta;
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 /* LOADPROG.C was a part of this source there: see below */
 #include "LOADPROG.H"
 #endif
@@ -57,7 +58,7 @@ int symbolsModuleHandle = 0;
 char hasSymbolTable = 0;
 char *path = 0;
 static char defaultName[] = "td";
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 static address lowMemory = { 0x500, 0 };	/* where DOS begins. Before it are the vectors and the BIOS's variables */
 #endif
 
@@ -93,7 +94,7 @@ char * far programPath(void)
 
 char ** far commandLineAt(void)
 {
-	return &commandLine;
+	return &programCommand;
 }
 
 void far programIsLoaded(void)
@@ -104,7 +105,7 @@ void far programIsLoaded(void)
 
 int far hasProgramName(void)
 {
-	return isLoaded() && commandLine && *commandLine;
+	return isLoaded() && programCommand && *programCommand;
 }
 
 char * far pascal newNameWith(char *extension)
@@ -115,14 +116,15 @@ char * far pascal newNameWith(char *extension)
 		from = nameIn(path);
 	else
 		from = defaultName;
-	if ((name = newZeroed(strlen(from) + 5)) != 0) {
+	name = newZeroed(strlen(from) + 5);
+	if (name) {
 		strcpy(name, from);
 		changeExt(name, extension);
 	}
 	return name;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 /* do what DOS would at the program's end: give back its memory and close its files */
 void far freeProgram(void)
 {
@@ -161,7 +163,7 @@ void far unloadProgram(void)
 	if (programPsp) {
 		if (programState != PS_ENDED)
 			(*target->endProgram)();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 		resetProgramVectors();
 #endif
 		switchToModule(0);
@@ -175,7 +177,7 @@ void far unloadProgram(void)
 	programState = PS_NONE;
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 static int near pascal isInEmsFrame(unsigned segment)
 {
 	return emsSegment && segment >= emsSegment && emsSegment + EMS_FRAME > segment;
@@ -208,19 +210,19 @@ static int near pascal overlapsScreen(address *from, int n)
 void far pascal readBlock(void *to, address *from, int n)
 {
 	address at;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	char inEms;
 #endif
 
 	at = *from;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	if (linkOpen || monitorRuns || overlapsScreen(from, n) || compareAddresses(from, &lowMemory) <= 0)
 #endif
 		while (n--) {
 			*((char *)to)++ = readByte(&at);
 			at.offset++;
 		}
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	else {
 		if ((inEms = isInEmsFrame(from->segment)) != 0)
 			restoreEmsMap();
@@ -234,19 +236,19 @@ void far pascal readBlock(void *to, address *from, int n)
 void far pascal writeBlock(void *from, address *to, int n)
 {
 	address at;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	char inEms;
 #endif
 
 	at = *to;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	if (linkOpen || monitorRuns || overlapsScreen(to, n) || compareAddresses(to, &lowMemory) <= 0)
 #endif
 		while (n--) {
 			writeByte(&at, *((char *)from)++);
 			at.offset++;
 		}
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	else {
 		if ((inEms = isInEmsFrame(to->segment)) != 0)
 			restoreEmsMap();
@@ -280,7 +282,7 @@ char far pascal readByte(address *from)
 	return (*target->readByte)(from);
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 /* a byte that the debugger has changed for itself; the program's is in a copy.
    bug (read, not run): the first byte of each of the two parts, 0000:0449 (the video mode) and 0000:0484 (the last row), is
    left out, here and in writeHidden(). It is read and written where the debugger has its own */
@@ -381,11 +383,11 @@ void far pascal writeByte(address *to, char c)
 	(*target->writeByte)(to, c);
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #include "LOADPROG.C"
 #endif
 
-#ifdef PROFILER
+#if defined(PROFILER) || defined(TD286)
 /* the same place written in two ways is one place. -1, 0 or 1 */
 int far pascal compareAddresses(address *a, address *b)
 {

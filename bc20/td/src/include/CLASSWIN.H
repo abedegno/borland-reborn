@@ -7,6 +7,9 @@
 /* ---- CLSTREE.C: which class comes from which. Each class with several parents is below each of them, but only
    below the first one with its own children. Lines are numbered from 1 */
 #define TREE_LINE	160			/* room for the text of a line of the tree, and of the list of parents */
+#ifdef TD286
+#define multipleParents	multiParents		/* match: the name that gives it its place among CLSTREE.C's variables */
+#endif
 extern char multipleParents;			/* some class has more than one parent */
 int far allocateClassTree(void);		/* gets memory for the children of each class, when a symbol
 						   table was loaded; 0 when there is none */

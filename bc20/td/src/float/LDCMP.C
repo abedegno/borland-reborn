@@ -1,5 +1,6 @@
 /* target: seg049 */
 /* tdw: seg043_06B6 */
+/* td286: seg124 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDCMP.C: compare two long doubles.
@@ -20,7 +21,14 @@ int far pascal compareExtended(extended far *a, extended far *b)
 	asm shl	dx, 1
 	asm rcr	bh, 1
 	asm mov	cx, ax
+#ifdef TD286				/* an older form of the same test: the larger of the two, where the others have both */
+	asm cmp	ax, dx
+	asm ja	larger
+	asm mov	cx, dx
+larger:
+#else
 	asm or	cx, dx
+#endif
 	asm jcxz	equal
 	asm cmp	bl, bh
 	asm jg	greater

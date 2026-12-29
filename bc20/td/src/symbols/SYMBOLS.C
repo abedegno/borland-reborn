@@ -420,7 +420,7 @@ void far pascal programStartPlace(address *to)
 				return;
 		}
 	}
-	*to = startAddress;
+	*to = startPlace;
 }
 
 /* the number of the last scope from FIRST to LAST that OFFSET is in, as long as they begin inside FIRST; or 0.

@@ -1,6 +1,8 @@
 /* target: seg048 */
 /* tprof: seg050 */
 /* tdw: seg043_0000 */
+/* td286: seg121 */
+/* td286 opts: -TjNOSMART */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDARITH.C: add, subtract, multiply and divide long doubles.
@@ -9,6 +11,17 @@
    upper word, and the last bits of a quotient come from one division less. The rest is the same.
    Compiled with Turbo C 2.01, as all files that begin with LD, and FLTTOLD, TEXTTOLD and PASREAL: see LONGDBL.H */
 #include "LONGDBL.H"
+
+/* TD286.EXE has the older version that BCC.EXE has, too (see above): there the two helpers are far, and isNaN() gets a near pointer */
+#ifdef TD286
+#define HELPER		far
+#define CALL_HELPER	far ptr
+#define OPERAND_FAR
+#else
+#define HELPER		near
+#define CALL_HELPER	near ptr
+#define OPERAND_FAR	far
+#endif
 
 /* an operand taken apart */
 typedef struct {
@@ -19,7 +32,7 @@ typedef struct {
 
 /* DS:SI is the number, SS:DI where its parts go. Leaves ES = SS.
    match: the operands of MOVS are written out, for the compiler saves SI and DI when it sees their names */
-static void near unpack(void)
+static void HELPER unpack(void)
 {
 	asm push	ss
 	asm pop	es
@@ -37,13 +50,13 @@ static void near unpack(void)
 }
 
 /* no number, as against an infinity */
-static int near pascal isNaN(operand far *x)
+static int near pascal isNaN(operand OPERAND_FAR *x)
 {
 	return x->exponent == SPECIAL && (x->w3 != 0x8000 || x->w0 || x->w1 || x->w2);
 }
 
 /* *to + *from, or with SUBTRACT = 1 *to - *from */
-static void near pascal addOrSubtract(char subtract, extended far *to, extended far *from)
+static void HELPER pascal addOrSubtract(char subtract, extended far *to, extended far *from)
 {
 	char count, guard;		/* bits still to shift; the eight bits below the mantissa of the smaller one */
 	operand a, b;
@@ -51,10 +64,10 @@ static void near pascal addOrSubtract(char subtract, extended far *to, extended 
 	asm push	ds
 	asm lds	si, to
 	asm lea	di, a
-	asm call	near ptr unpack
+	asm call	CALL_HELPER unpack
 	asm lds	si, from
 	asm lea	di, b
-	asm call	near ptr unpack
+	asm call	CALL_HELPER unpack
 	asm pop	ds
 	asm lea	si, a
 	asm lea	di, b
@@ -192,8 +205,10 @@ normLoopBody:
 	asm add	a.exponent, si
 	asm jmp	round
 resultZero:
+#ifndef TD286				/* there a sum is taken for 0 after 64 shifts, without a look at the upper word */
 	asm or	dx, dx
 	asm jne	normLoopBody
+#endif
 	asm mov	word ptr a.exponent, 0
 	asm mov	byte ptr a.sign, 0
 	asm jmp	short store
@@ -257,10 +272,10 @@ void far pascal multiplyExtended(extended far *to, extended far *from)
 	asm push	ds
 	asm lds	si, to
 	asm lea	di, a
-	asm call	near ptr unpack
+	asm call	CALL_HELPER unpack
 	asm lds	si, from
 	asm lea	di, b
-	asm call	near ptr unpack
+	asm call	CALL_HELPER unpack
 	asm pop	ds
 	asm mov	cl, byte ptr b.sign
 	asm xor	byte ptr a.sign, cl
@@ -279,7 +294,12 @@ sumExponents:
 	asm add	ax, bx
 	asm sub	ax, EXPONENT_BIAS-1
 	asm jc	resultZero
+#ifdef TD286				/* there the exponent is tested before the product is made, and not after it */
+	asm cmp	ax, SPECIAL
+	asm jb	multiply
+#else
 	asm jmp	multiply
+#endif
 overflow:
 	asm mov	di, SPECIAL
 	asm mov	dx, 8000h
@@ -432,9 +452,11 @@ round:
 	asm rcr	dx, 1
 	asm inc	di
 checkOverflow:
+#ifndef TD286
 	asm cmp	di, SPECIAL
 	asm jb	store
 	asm jmp	overflow
+#endif
 store:
 	asm mov	si, di
 	asm les	di, to
@@ -463,10 +485,10 @@ void far pascal divideExtended(extended far *to, extended far *from)
 	asm push	ds
 	asm lds	si, to
 	asm lea	di, a
-	asm call	near ptr unpack
+	asm call	CALL_HELPER unpack
 	asm lds	si, from
 	asm lea	di, b
-	asm call	near ptr unpack
+	asm call	CALL_HELPER unpack
 	asm pop	ds
 	asm mov	al, byte ptr a.sign
 	asm xor	al, byte ptr b.sign
@@ -484,7 +506,12 @@ void far pascal divideExtended(extended far *to, extended far *from)
 	asm add	ax, EXPONENT_BIAS-1
 	asm sub	ax, si
 	asm jc	resultZero
+#ifdef TD286
+	asm cmp	ax, SPECIAL
+	asm jb	divide
+#else
 	asm jmp	divide
+#endif
 infinity:
 	asm mov	dx, SPECIAL
 	asm mov	si, 8000h
@@ -496,9 +523,15 @@ defaultNan:
 	asm jmp	short clearLow
 resultZero:
 	asm sub	dx, dx
+#ifdef TD286
+	asm mov	si, 8000h
+	asm cmp	ax, SPECIAL
+	asm jae	defaultNan
+#else
 	asm sub	si, si
 	asm cmp	ax, SPECIAL
 	asm je	defaultNan
+#endif
 clearLow:
 	asm sub	ax, ax
 	asm mov	bx, ax
@@ -644,6 +677,51 @@ q3Mulsub:
 	asm mul	si
 	asm add	ax, cx
 	asm adc	dx, 0
+#ifdef TD286				/* there the last bits of the quotient come from one division less */
+	asm sub	bx, rest
+	asm sbb	ax, a.w0
+	asm sbb	dx, a.w1
+	asm mov	rest, bx
+	asm mov	a.w0, ax
+	asm mov	si, b.w2
+	asm add	si, si
+	asm mov	si, b.w3
+	asm adc	si, 0
+	asm jnc	lastDivide
+	asm xchg	bx, dx
+	asm jmp	short combine
+lastDivide:
+	asm shl	bx, 1
+	asm rcl	ax, 1
+	asm rcl	dx, 1
+	asm div	si
+	asm xchg	ax, bx
+	asm div	si
+	asm shr	bx, 1
+	asm rcr	ax, 1
+	asm rcr	dh, 1
+combine:
+	asm mov	cx, 0FFFFh
+	asm mov	si, cx
+	asm mov	dl, cl
+	asm not	bx
+	asm not	ax
+	asm neg	dh
+	asm cmc
+	asm adc	ax, 0
+	asm adc	bx, q.w1
+	asm adc	cx, q.w2
+	asm adc	si, q.w3
+	asm adc	dl, byte ptr top
+	asm shr	dl, 1
+	asm jnc	round
+	asm rcr	si, 1
+	asm rcr	cx, 1
+	asm rcr	bx, 1
+	asm rcr	ax, 1
+	asm rcr	dh, 1
+	asm inc	word ptr q.exponent
+#else
 	asm mov	cx, bx
 	asm sub	cx, rest
 	asm sbb	ax, a.w0
@@ -703,6 +781,7 @@ q4Mulsub:
 	asm rcr	ax, 1
 	asm rcr	dh, 1
 	asm inc	word ptr q.exponent
+#endif
 round:
 	asm sub	di, di
 	asm add	dh, dh
@@ -720,9 +799,11 @@ checkOverflow:
 	asm jb	checkAgain
 	asm jmp	infinity
 checkAgain:
+#ifndef TD286
 	asm cmp	dx, SPECIAL		/* the same test again: always true */
 	asm jb	store
 	asm jmp	infinity
+#endif
 store:
 	asm les	di, to
 	asm cld

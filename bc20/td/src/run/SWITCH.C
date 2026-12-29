@@ -1,6 +1,9 @@
 /* target: seg041_0322 */
 /* part: 0322-0A40 */
 /* tdw: seg002_10E8 */
+/* td286: seg012_01C2 */
+/* td286 part: 01C2-075B */
+/* td286 opts: -zCHANDLERS_TEXT -TjNOSMART -Tm5 */
 /* opts: -zCHANDLERS_TEXT -mm -O -d -Y -Z -TjSMART -Tm5 */
 /* tdw opts: -zCHANDLERS_TEXT -mm -2 -WS -O -d -Z -v -Fc -B -TjSMART -Tm5 */
 /* SWITCH.C: changes between the debugger and the program, and finds out what the processor is. HANDLERS.C has the
@@ -20,12 +23,15 @@
 #include "WINAPI.H"
 #include "WINDEBUG.H"
 #endif
+#ifdef TD286
+#include "PROTECT.H"
+#endif
 
 /* variables that the headers declare */
 char programState;
 int codeAtExit;
 char wordsKept, cpuType;
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 unsigned exceptionNumber, errorCode;
 #else
 unsigned stackedCodes[2];
@@ -63,8 +69,14 @@ struct stopPacket {
 };
 
 #define arrived		(*(struct stopPacket *)&reply)	/* what has arrived (REMOTE.H) */
+#ifdef TD286				/* match: names for the order of the variables, as in RUN.H */
+#define descriptorTable	globalDescriptors
+#define savedSS		ourSS
+#endif
 char descriptorTable[6];		/* what SGDT stores: its last byte is 0FFh on a 286 */
+#ifndef TD286
 unsigned control;			/* the control word of the 8087 */
+#endif
 unsigned keptSP, savedSS;		/* a stack that is taken again later */
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
 
@@ -84,7 +96,7 @@ void far startProgram(void)
 		maskKeyboard();
 	allowNmi();
 	disable();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)	/* in TD286.EXE the part in real mode has the program's PSP and its vectors */
 	switchPsp(pspNow);
 	useProgramVectors();
 #endif
@@ -103,22 +115,22 @@ void far startProgram(void)
 /* the program has stopped: keeps what it has set in the computer, and sets what the debugger needs */
 void far keepState(void)
 {
-	breakpoint *temporary;
 	int keepCount;
+	breakpoint *temporary;
 
 	if (programState != PS_OVERLAY) {
 		asm	in	al, SPEAKER		/* the loudspeaker off */
 		asm	and	al, 0FDh
 		asm	out	SPEAKER, al
 	}
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	saveProgramVectors();
 	useOwnVectors();
 	if (!linkOpen)
 		pspNow = getPsp();
 #endif
 	currentDta = getdta();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	switchPsp(ourPsp);
 #endif
 	if (programState != PS_OVERLAY && !callRuns) {
@@ -145,7 +157,8 @@ void far stop(void)
 	asm	sti
 	asm	pop	di			/* the compiler pushed them */
 	asm	pop	si
-#ifndef TDW				/* bug (read, not run): BP and DS are on the stack, too, but nothing comes here in Windows */
+#if !defined(TDW) && !defined(TD286)	/* bug (read, not run): BP and DS are on the stack, too, but nothing comes here in Windows.
+					   TD286.EXE's compiler makes no frame here */
 	asm	pop	bp
 #endif
 	asm	push	ds
@@ -162,8 +175,8 @@ void far stop(void)
 	asm	out	PIC, al
 	if (cpuType >= 3) {
 		asm	.386
-		asm	mov	word ptr DGROUP:regsOfDebuggee.fs, fs
-		asm	mov	word ptr DGROUP:regsOfDebuggee.gs, gs
+		asm	mov	word ptr DGROUP:REGS_FS, fs
+		asm	mov	word ptr DGROUP:REGS_GS, gs
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.eax, eax
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.ebx, ebx
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.ecx, ecx
@@ -175,7 +188,7 @@ void far stop(void)
 		asm	.8086
 	}
 	asm	pop	word ptr DGROUP:regsOfDebuggee.edx
-	asm	pop	word ptr DGROUP:regsOfDebuggee.ds
+	asm	pop	word ptr DGROUP:REGS_DS
 	asm	pop	ax
 	asm	pop	ax
 	asm	pop	word ptr DGROUP:regsOfDebuggee.eax
@@ -184,10 +197,10 @@ void far stop(void)
 	asm	mov	word ptr DGROUP:regsOfDebuggee.ebp, bp
 	asm	mov	word ptr DGROUP:regsOfDebuggee.esi, si
 	asm	mov	word ptr DGROUP:regsOfDebuggee.edi, di
-	asm	mov	word ptr DGROUP:regsOfDebuggee.es, es
-	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
+	asm	mov	word ptr DGROUP:REGS_ES, es
+	asm	mov	word ptr DGROUP:REGS_SS, ss
 	if (programState == PS_EXCEPTION) {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 		asm	pop	word ptr DGROUP:exceptionNumber
 		asm	pop	word ptr DGROUP:errorCode
 #else
@@ -200,8 +213,8 @@ void far stop(void)
 		programState = PS_DRIVER_STUCK;
 #endif
 	asm	pop	word ptr DGROUP:regsOfDebuggee.ip
-	asm	pop	word ptr DGROUP:regsOfDebuggee.cs
-	asm	pop	word ptr DGROUP:regsOfDebuggee.flags
+	asm	pop	word ptr DGROUP:REGS_CS
+	asm	pop	word ptr DGROUP:REGS_FLAGS
 	asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 	asm	mov	es, dx
 	asm	mov	ss, dx
@@ -209,7 +222,7 @@ void far stop(void)
 	if (monitorRuns != 0) {
 		asm	mov	bx, MONITOR_GET_STACK
 		asm	int	MONITOR
-		asm	mov	word ptr DGROUP:regsOfDebuggee.ss, dx
+		asm	mov	word ptr DGROUP:REGS_SS, dx
 		asm	.386
 		asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, eax
 		asm	.8086
@@ -226,7 +239,7 @@ void far resume(void)
 	if (cpuType >= 3) {
 		asm	.386
 		if (monitorRuns != 0) {
-			asm	mov	dx, word ptr DGROUP:regsOfDebuggee.ss
+			asm	mov	dx, word ptr DGROUP:REGS_SS
 			asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.esp
 			asm	mov	bx, MONITOR_SET_STACK
 			asm	int	MONITOR
@@ -238,8 +251,8 @@ void far resume(void)
 		asm	mov	esi, dword ptr DGROUP:regsOfDebuggee.esi
 		asm	mov	edi, dword ptr DGROUP:regsOfDebuggee.edi
 		asm	mov	ebp, dword ptr DGROUP:regsOfDebuggee.ebp
-		asm	mov	fs, word ptr DGROUP:regsOfDebuggee.fs
-		asm	mov	gs, word ptr DGROUP:regsOfDebuggee.gs
+		asm	mov	fs, word ptr DGROUP:REGS_FS
+		asm	mov	gs, word ptr DGROUP:REGS_GS
 		if (monitorRuns == 0) {
 			asm	cli
 			asm	mov	esp, dword ptr DGROUP:regsOfDebuggee.esp
@@ -256,18 +269,18 @@ void far resume(void)
 	asm	cmp	DGROUP:monitorRuns, 0
 	asm	cli
 	asm	jne	hasStack
-	asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+	asm	mov	ss, word ptr DGROUP:REGS_SS
 	asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 hasStack:
 	inDebugger = 0;
-	asm	push	word ptr DGROUP:regsOfDebuggee.flags
-	asm	push	word ptr DGROUP:regsOfDebuggee.cs
+	asm	push	word ptr DGROUP:REGS_FLAGS
+	asm	push	word ptr DGROUP:REGS_CS
 	asm	push	word ptr DGROUP:regsOfDebuggee.ip
 	if (breakWanted != 0) {				/* the interrupt key came meanwhile */
 		breakWanted = 0;
 		asm	push	word ptr DGROUP:regsOfDebuggee.eax
 		asm	mov	al, PS_BREAK_KEY2
-		asm	mov	ds, word ptr DGROUP:regsOfDebuggee.ds
+		asm	mov	ds, word ptr DGROUP:REGS_DS
 		stop();
 	}
 	asm	cmp	DGROUP:debugDriver, 0
@@ -279,8 +292,8 @@ tellDriver:
 	asm	mov	es, DGROUP:debugDriver
 	asm	mov	byte ptr es:[0], 1
 go:
-	asm	mov	es, word ptr DGROUP:regsOfDebuggee.es
-	asm	mov	ds, word ptr DGROUP:regsOfDebuggee.ds
+	asm	mov	es, word ptr DGROUP:REGS_ES
+	asm	mov	ds, word ptr DGROUP:REGS_DS
 	asm	jne	byMonitor
 	asm	iret
 byMonitor:
@@ -288,6 +301,34 @@ byMonitor:
 	asm	mov	bx, MONITOR_RETURN
 	asm	int	MONITOR
 }
+
+#ifdef TD286
+/* goOn() of localTarget: the part in real mode runs the program, and comes back when it has stopped */
+void far resumeInRealMode(void)
+{
+	if (!(regsOfDebuggee.flags.trap && runsByLines()) && !onStopPoint && programState != PS_OVERLAY && !callRuns)
+		plantBreakpoints();
+	runInRealMode();
+	stoppedInRealMode();
+}
+
+/* the program has stopped in the part in real mode: goes on in the debugger, on the stack that it keeps for that. Does not
+   return */
+void far stoppedInRealMode(void)
+{
+	asm	mov	sp, DGROUP:savedStackPointer
+	asm	mov	bp, 0
+	asm	push	bp
+	asm	mov	bp, sp
+	if (programState != PS_OVERLAY && !callRuns) {
+		breakpoint *temporary;
+		int keepCount;
+
+		LIFT_BREAKPOINTS()
+	}
+	programStopped();
+}
+#endif
 
 #ifdef TDW
 /* goes on with the program, until Windows tells of something that stops it. Does not return */
@@ -330,6 +371,7 @@ void far waitForRemote(void)
 		programState = arrived.state;
 		codeAtExit = arrived.u.exitCode;
 		remoteHasFpu = arrived.fpuType;
+#ifndef TD286				/* it does not debug programs for Windows */
 		stoppedBySysreq = arrived.sysreq;
 		{
 			int answer = whatArrived();
@@ -337,6 +379,7 @@ void far waitForRemote(void)
 			stopped = answer == 1;
 			ended = answer == 0;
 		}
+#endif
 		if (programState == PS_OVERLAY) {
 			overlayEvent(arrived.event, arrived.overlaySegment, arrived.u.overlayOffset);
 			send.length = 0;
@@ -391,11 +434,21 @@ unsigned debugDriver = 0;
 /* DOS's function to load a program without running it; -1 when it cannot, and errno is DOS's error then */
 int far pascal exec(char *name, void *block)
 {
+#ifdef TD286				/* the same in other instructions */
+	asm	mov	ax, sp
+	asm	mov	DGROUP:keptSP, ax
+	asm	mov	ax, ss
+	asm	mov	DGROUP:savedSS, ax
+	asm	mov	cx, DGROUP:_psp
+	asm	push	ds
+	asm	pop	es
+#else
 	asm	mov	DGROUP:keptSP, sp
 	asm	mov	DGROUP:savedSS, ss
 	asm	mov	cx, DGROUP:_psp
 	asm	mov	ax, ds
 	asm	mov	es, ax
+#endif
 	_BX = (unsigned)block;
 	_DX = (unsigned)name;
 	asm	mov	ah, DOS_LOAD
@@ -420,7 +473,7 @@ ok:
 void far detectCpu(void)
 {
 	monitorRuns = 0;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)	/* TD286.EXE cannot write into its code */
 	asm	mov	ax, 0FFFFh
 	asm	mov	es, ax
 	asm	mov	al, es:[0Eh]
@@ -464,7 +517,7 @@ same:
 	asm	popfd
 	asm	mov	esp, edx
 	asm	push	ax
-#ifndef TDW				/* the monitor does not run below Windows */
+#if !defined(TDW) && !defined(TD286)	/* the monitor does not run below Windows, nor TD286.EXE under it */
 	asm	xor	bx, bx			/* INT 0FFh: the monitor takes it; without one it goes to noMonitor */
 	asm	mov	es, bx
 	asm	push	word ptr es:[3FCh]
@@ -491,6 +544,7 @@ done:
 	cpuType = _AL;
 }
 
+#ifndef TD286				/* there the coprocessor is the business of the part in real mode */
 /* sets _8087 like Borland's start-up code: 1 8087, 2 287, 3 387; and 4 for the 486's */
 void far detectFpu(void)
 {
@@ -533,13 +587,19 @@ found:
 		*(int *)&_8087 = 4;
 }
 
+#endif
+
 int far hasFpu(void)
 {
+#ifdef TD286
+	return realFpuType();
+#else
 #ifndef TDW
 	if (linkOpen != 0)
 		return remoteHasFpu;
 #endif
 	return _8087 != 0 || emulatorLoaded();
+#endif
 }
 
 /* the monitor saves or restores savedFpu; the operation is in AL */
@@ -560,6 +620,7 @@ static void near monitorFpu(void)
 	geninterrupt(MONITOR);
 }
 
+#ifndef TD286
 /* keeps the state of the 8087 or of the program's emulator in savedFpu */
 void far saveFpu(void)
 {
@@ -578,7 +639,7 @@ void far saveFpu(void)
 #else
 				asm	mov	DGROUP:keptSP, sp
 				asm	mov	DGROUP:savedSS, ss
-				asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+				asm	mov	ss, word ptr DGROUP:REGS_SS
 				asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 				asm	instruction: fsave DGROUP:savedFpu
 				asm	cmp	byte ptr cs:instruction, INSTRUCTION_INT
@@ -617,7 +678,7 @@ void far restoreFpu(void)
 				asm	mov	ax, ds
 				asm	mov	es, ax
 				asm	mov	DGROUP:savedSS, ss
-				asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+				asm	mov	ss, word ptr DGROUP:REGS_SS
 				asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 				asm	frstor	DGROUP:savedFpu
 				asm	mov	ss, DGROUP:savedSS
@@ -631,6 +692,7 @@ void far restoreFpu(void)
 		}
 	}
 }
+#endif
 
 /* the flags for a program that starts: the debugger's, with interrupts */
 void far setStartFlags(void)
@@ -638,6 +700,6 @@ void far setStartFlags(void)
 	asm	pushf
 	asm	pop	ax
 	asm	and	ax, START_FLAGS
-	asm	mov	word ptr DGROUP:regsOfDebuggee.flags, ax
+	asm	mov	word ptr DGROUP:REGS_FLAGS, ax
 	regsOfDebuggee.flags.interrupts = 1;
 }

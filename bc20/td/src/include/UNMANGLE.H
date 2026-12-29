@@ -2,14 +2,17 @@
 #ifndef UNMANGLE_H
 #define UNMANGLE_H
 
-/* ---- what readableName() has found */
-#define RN_PLAIN	0		/* not a mangled name */
-#define RN_FUNCTION	1
-#define RN_CONSTRUCTOR	2
-#define RN_DESTRUCTOR	3
-#define RN_OPERATOR	4
-#define RN_CONVERSION	5
-#define RN_DATA		6		/* a member without arguments */
+/* ---- what readableName() has found. It is an enum: Turbo C 2.01 keeps a variable of such a type out of the registers, and
+   TD286.EXE has readableName()'s there */
+enum nameKind {
+	RN_PLAIN,			/* not a mangled name */
+	RN_FUNCTION,
+	RN_CONSTRUCTOR,
+	RN_DESTRUCTOR,
+	RN_OPERATOR,
+	RN_CONVERSION,
+	RN_DATA				/* a member without arguments */
+};
 int far pascal readableName(char *name, char *to, int size, char *className, char *member, int withArguments);
 
 #endif

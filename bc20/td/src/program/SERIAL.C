@@ -1,5 +1,6 @@
 /* target: seg003 */
 /* tprof: ovr104 */
+/* td286: seg069 */
 /* opts: -mm -O -d -Y -Z */
 /* SERIAL.C: the link to TDREMOTE over a serial port: packets come in by interrupt and go out by waiting. TDREMOTE and
    TDRF have the same file */
@@ -33,12 +34,14 @@ static int port = 0x3F8;
 static void (far *whenReceived)(void) = emptyHandler;	/* called when a packet has come in */
 static char timedOut = 0;
 char linkOpen = 0;
+#ifndef TD286
 static char divisors[4] = { 12, 6, 3, 1 };
+#endif
 
 static char gotOne;		/* a packet has come in */
 struct packet send, reply;
-static void interrupt (far *oldVector)();
-static unsigned char savedMask;	/* of the interrupt controller */
+static void interrupt (far *previousIrqHandler)();
+static unsigned char previousControllerMask;	/* of the interrupt controller */
 
 void far emptyHandler(void)
 {
@@ -95,6 +98,13 @@ static void near startReceiving(void)
 	outportb(PIC + 1, inportb(PIC + 1) & ~(1 << irq));
 }
 
+#ifdef TD286
+/* no link: TD286.EXE cannot work with another machine */
+int far pascal openLink(int comPort, int speed)
+{
+	return 1;
+}
+#else
 /* COMPORT is 0 or 1 for COM1 or COM2, SPEED 0 to 3 for 9600 to 115200 bits a second */
 int far pascal openLink(int comPort, int speed)
 {
@@ -106,10 +116,10 @@ int far pascal openLink(int comPort, int speed)
 	outportb(port + DATA, divisors[speed]);
 	outportb(port + DATA + 1, 0);
 	outportb(port + LINE, BITS8);
-	oldVector = getvect(irq + 8);
+	previousIrqHandler = getvect(irq + 8);
 	*(void interrupt (far * far *)())(long)((irq + 8) * 4) = receive;
 	debuggerVectors[OWN][(unsigned)(irq + 8)] = receive;
-	savedMask = inportb(PIC + 1);
+	previousControllerMask = inportb(PIC + 1);
 	outportb(PIC + 1, inportb(PIC + 1) | 1 << irq);
 	outportb(port + INTERRUPTS, 0);
 	outportb(port + MODEM, DTR_RTS);
@@ -122,15 +132,16 @@ int far pascal openLink(int comPort, int speed)
 	linkOpen++;
 	return 1;
 }
+#endif
 
 void far closeLink(void)
 {
 	if (linkOpen) {
 		linkOpen = 0;
-		outportb(PIC + 1, savedMask);
+		outportb(PIC + 1, previousControllerMask);
 		outportb(port + INTERRUPTS, 0);
 		outportb(port + MODEM, DTR_RTS);
-		*(void interrupt (far * far *)())(long)((irq + 8) * 4) = oldVector;
+		*(void interrupt (far * far *)())(long)((irq + 8) * 4) = previousIrqHandler;
 	}
 }
 
@@ -150,7 +161,6 @@ int far havePacket(void)
 void far transmitWholePacket(void)
 {
 	unsigned n;
-	long start;
 	char *p;
 
 	p = send.data;
@@ -159,6 +169,8 @@ void far transmitWholePacket(void)
 	if (!timedOut) {
 		writePort(n);
 		if (n > 0 && !noWait) {		/* wait for the answer, but no longer than a second */
+			long start;
+
 			start = ticks();
 			do
 				if (havePacket())

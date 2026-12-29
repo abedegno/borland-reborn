@@ -1,12 +1,13 @@
 /* target: seg027 */
 /* tprof: seg038 */
 /* tdw: seg004_182C */
+/* td286: seg022 */
 /* opts: -mm -O -d -Y -Z */
 /* TASKS.C: tasks that work while the debugger waits for a key. The only one is the sorting of the symbol table. The overlay
    manager makes the switches: its task 0 is the debugger itself, and each other one has a stack in the near heap.
-   Turbo Debugger for Windows has no overlay manager, and switches with setjmp() and longjmp() between the debugger's stack and
-   the task's */
-#ifdef TDW
+   Turbo Debugger for Windows and TD286.EXE have no overlay manager, and switch with setjmp() and longjmp() between the
+   debugger's stack and the task's */
+#if defined(TDW) || defined(TD286)
 #include <dos.h>
 #endif
 #include "MEMORY.H"
@@ -14,17 +15,17 @@
 #include "TASKS.H"
 
 typedef struct {
-	taskState state;		/* where it goes on. Only Turbo Debugger for Windows uses it: the overlay manager keeps its own */
+	taskState state;		/* where it goes on. Only TDW.EXE and TD286.EXE use it: the overlay manager keeps its own */
 	void *stack;
-	int number;			/* the overlay manager's; Turbo Debugger for Windows counts them itself */
+	int number;			/* the overlay manager's; TDW.EXE and TD286.EXE count them themselves */
 } task;
 
 #define MOST_TASKS	8
 
 static int turn = 0;			/* the task in the list that ran last */
 static list *tasks = 0;
-static char inTask = 0;			/* a task runs. Only Turbo Debugger for Windows asks */
-#ifdef TDW
+static char inTask = 0;			/* a task runs. Only TDW.EXE and TD286.EXE ask */
+#if defined(TDW) || defined(TD286)
 static int nextNumber = 1;		/* for the next new task */
 
 static taskState debugger;		/* where the debugger goes on when a task pauses or ends */
@@ -52,7 +53,7 @@ int far newTask(void (far *run)(void), int stackSize)
 	}
 	addItem(tasks, t);
 	turn = taskCount();
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	t->number = nextNumber++;
 	/* as if the task had called setjmp() at its first instruction, on its own stack */
 	t->state.sp = (unsigned)t->stack + stackSize;
@@ -87,7 +88,7 @@ int far findTask(task *t, int *number, int place)
 	return 1;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 /* end a task; 0 is for the task that calls this.
    bug (read, not run): a task that ends itself gives its own stack back, and runs on it until longjmp() has left it */
 void far endTask(int number)

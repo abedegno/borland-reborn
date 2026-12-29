@@ -1,6 +1,7 @@
 /* target: ovr094 */
 /* tprof: seg021 seg022 seg023 */
 /* tdw: seg014_0000 */
+/* td286: seg042 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr095 ovr096 */
 /* DISASM.C: the disassembler. It turns an instruction of the program into text, or finds out where it leads to, or records
@@ -16,6 +17,32 @@
 #include "OVERLAYS.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+
+#ifdef TD286
+#undef register		/* match: in this file Turbo C 2.01 needs the keyword (README.md, `register') */
+/* match: Turbo C 2.01 lays uninitialised variables out by a key of the name, and TD286.EXE has them in another order than
+   TD.EXE. The names on the right are ours and have that order; only the order is proved. DISASM.H has contentValue's.
+   first, changesOf, firstOpcode and stackBytes fit as they are */
+#define lowRegister	opReg
+#define escapeOpcode	escape
+#define fpuModrm	fpuRm
+#define operation	opName
+#define second		latter
+#define bigAddresses	bigAddr
+#define with32Bits	dwordSize
+#define reversed	isReversed
+#define signByte	signExtend
+#define wideData	wordOrMore
+#define recordEffects	recordState
+#define nextAt		readingFrom
+#define operandAddress	whereOperand
+#define target		jumpAddress
+#define atJump		jumpDecision
+#define noString	textNotWanted
+#define flow		flowOfControl
+#define valueIsPointer	showsPointer
+#define mnemonicSeen	prefixPresent
+#endif
 
 /* what is recorded for the execution history. Turbo Profiler has none, and nothing there asks for it */
 #ifdef PROFILER
@@ -224,7 +251,9 @@ static int flow;			/* FLOW_ */
 static char noString;			/* no text is wanted */
 #ifndef PROFILER
 static stepChanges changesOf;		/* what it changes */
+#ifndef TD286
 static char bad;			/* bytes that could not be read. Nothing asks for it */
+#endif
 #endif
 static char atJump;			/* JUMP_: only for the instruction at the program counter */
 #define JUMP_NOT_HERE	0
@@ -249,8 +278,15 @@ static address operandAddress;
 static char bigAddresses;		/* prefix 67: addresses of 32 bits */
 static char with32Bits;		/* prefix 66: operands of 32 bits */
 
-char far pascal rmText(unsigned char modrm);
-char far nextModrmOperand(void);
+/* these two are called before they are defined. match: in TD286.EXE such a call is push cs and a near call, which Turbo C 2.01
+   makes only for a function that it knows to be in this segment, so they are static there (inferred from the calls) */
+#ifdef TD286
+#define FORWARD	static
+#else
+#define FORWARD
+#endif
+FORWARD char far pascal rmText(unsigned char modrm);
+FORWARD char far nextModrmOperand(void);
 void far pascal appendMemorySize(int size);
 char far escapeOperands(unsigned char opcode);
 int far opcode186(unsigned char opcode);
@@ -278,7 +314,7 @@ char * far pascal segmentText(int code)
 
 #ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES && changesOf.segments & SR_SEGMENT_IN_REG) {
-		changesOf.segments = changesOf.segments & ~SR_SEGMENT_IN_REG;
+		changesOf.segments &= ~SR_SEGMENT_IN_REG;
 		changesOf.segments |= segmentBits[n];
 	}
 #endif
@@ -322,7 +358,7 @@ void far pascal addName(char *name)
 /* the same for an instruction of the 8087: F87_ */
 void far pascal addNameOfFloat(int n)
 {
-	addName(floatNames[n]);
+	addName((&floatNames[1])[n - 1]);	/* match: so Turbo C 2.01 counts N down itself. The first entry is 0 */
 }
 
 /* adds "word ptr", or another size, ST_, to the first operand */
@@ -381,9 +417,11 @@ int far nextByte(void)
 	register int b = (unsigned char)readByte(&nextAt);	/* match: register */
 
 	nextAt.offset++;
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	if (memoryMissing)
 		bad++;
+#endif
+#ifndef PROFILER
 	return b;
 #endif
 	/* match: Turbo Profiler has no return here and in nextWord(); the result is still in AX */
@@ -395,9 +433,11 @@ static int far nextWord(void)
 	register int n = readWord(&nextAt);	/* match: register */
 
 	nextAt.offset += 2;
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	if (memoryMissing)
 		bad++;
+#endif
+#ifndef PROFILER
 	return n;
 #endif
 }
@@ -426,8 +466,7 @@ static char far noOperand(unsigned char *names, unsigned char *effects)
 	char n;
 	char which;
 
-	which = RM(fpuModrm);
-	if ((n = names[which]) != 0)
+	if ((n = names[which = RM(fpuModrm)]) != 0)
 		addNameOfFloat(n);
 #ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES) {
@@ -473,8 +512,7 @@ char far escapeOperands(unsigned char opcode)
 	reversed = 0;
 	escapeOpcode = opcode;
 	fpuModrm = nextByte();
-	index = FLOAT_INDEX(escapeOpcode, fpuModrm);
-	n = floatTable[index];
+	n = floatTable[index = FLOAT_INDEX(escapeOpcode, fpuModrm)];
 #ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES)
 		noteChanges(floatChanges[index]);
@@ -526,7 +564,7 @@ char far escapeOperands(unsigned char opcode)
 	case F87_FILD:
 	case F87_FISTP:
 		if (fpuModrm & 0x20) {
-			escapeOpcode = escapeOpcode & ~2;	/* 64 bits, not 16 */
+			escapeOpcode &= ~2;	/* 64 bits, not 16 */
 			floatOperand(1);
 			break;
 		}
@@ -893,8 +931,7 @@ int far opcode386(void)
 				wideData = code & 1;
 				wasBig = with32Bits;
 				with32Bits = 0;
-				code = nextByte();
-				reg = REG(sizedOperand(code));
+				reg = REG(sizedOperand(code = nextByte()));
 				wideData = 1;
 				with32Bits = wasBig;
 				appendTo(second, generalRegisterText(reg), sizeof(second));
@@ -1040,7 +1077,8 @@ static void near pascal groupInstruction(unsigned char opcode)
 		noteChanges(groupChanges[index]);
 	}
 #endif
-	addName(instructionNames[n = groupNames[group << 3 | REG(modrm)]]);
+	n = groupNames[group << 3 | REG(modrm)];
+	addName(instructionNames[n]);
 	switch (n) {
 	case INS_ADC:
 	case INS_ADD:
@@ -1054,7 +1092,6 @@ static void near pascal groupInstruction(unsigned char opcode)
 		sizedOperand(modrm);
 		if (firstOpcode & 4)
 			signByte = 0;
-constant:
 		valueTo(second);
 		break;
 	case INS_NOT:
@@ -1070,7 +1107,8 @@ constant:
 			break;
 		if (opcodeTable[opcode] == INS_SHIFT_BY) {
 			wideData = 0;
-			goto constant;
+			valueTo(second);
+			break;
 		}
 		appendTo(second, firstOpcode & 2 ? clText : "1", sizeof(second));
 		break;
@@ -1200,8 +1238,8 @@ static void near closeAddress(void)
 static void near directAddress(char inBrackets)
 {
 	address a;
-	register int high;	/* match: register */
 	char *name;
+	int high;
 
 	switch (segmentOverride) {
 	case INS_ES:
@@ -1307,7 +1345,7 @@ int far pascal disassemble(address *at, char *to, int size)
 	static char emulated[4] = { 0, 2, 1, 3 };	/* es, ss, cs, ds, by SP_: the middle bits of their prefixes */
 	unsigned char opcode;
 	unsigned char n;
-	int i;
+	register int i;	/* match: register */
 	int longForm;
 
 	valueIsPointer = noString = to == 0;
@@ -1344,7 +1382,7 @@ again:
 		i = (opcode & 2) == 0;
 		opcode = nextByte();
 		reversed = 1;
-		if ((opcode & MOD) == MOD && REG(opcode) == RM(opcode))
+		if ((opcode & MOD) == MOD && RM(opcode) == REG(opcode))
 			appendTo(second, generalRegisterText(RM(opcode)), sizeof(second));
 		else {
 			nextAt.offset--;
@@ -1456,9 +1494,11 @@ again:
 		if (opcode & 2) {			/* 9A, EA and EB */
 			int high;
 			char *name;
-			address a;
 
 			if (opcode & 1) {			/* EB */
+#ifdef TD286
+shortJump:
+#endif
 				shortTarget();
 				break;
 			}
@@ -1471,6 +1511,8 @@ again:
 				stackBytes += 2;
 #endif
 			if (!noString) {
+				address a;
+
 				a = target;
 				behindStub(&a, flow);
 				if ((name = symbolName(&a)) != 0) {
@@ -1514,6 +1556,16 @@ again:
 			case INS_LOOPZ:
 				if (REG16(ecx) == 1)
 					break;
+#ifdef TD286
+				if (opcodeTable[opcode] == INS_LOOPZ) {
+					if (FLAGS16 & FLAG_ZERO)
+taken:
+						atJump++;
+				} else if (opcodeTable[opcode] == INS_LOOPNZ)
+					goto notZero;		/* match: see INS_JA below */
+				else
+					goto taken;
+#else
 				if (opcodeTable[opcode] == INS_LOOPZ) {
 					if (FLAGS16 & FLAG_ZERO)
 						atJump++;
@@ -1522,6 +1574,7 @@ again:
 						atJump++;
 				} else
 					atJump++;
+#endif
 				break;
 			case INS_JCXZ:
 				if (REG16(ecx) == 0)
@@ -1563,26 +1616,49 @@ again:
 				if (FLAGS16 & FLAG_SIGN)
 					atJump++;
 				break;
+#ifndef TD286
 			case INS_JNE:
 				if (!(FLAGS16 & FLAG_ZERO))
 					atJump++;
 				break;
+#endif
 			case INS_JNL:
 				if (CONDITION.sign == CONDITION.overflow)
 					atJump++;
 				break;
 			case INS_JG:
+#ifdef TD286
+				if (CONDITION.sign != CONDITION.overflow)
+					break;
+				goto notZero;			/* match: see INS_JA below */
+#else
 				if (CONDITION.sign == CONDITION.overflow && !(FLAGS16 & FLAG_ZERO))
 					atJump++;
+#endif
 				break;
 			case INS_JNB:
 				if (!(FLAGS16 & FLAG_CARRY))
 					atJump++;
 				break;
+#ifdef TD286
+			/* match: TD286.EXE tests the zero flag for "not zero" in one place only, at the end of JA, and LOOPNZ and JG
+			   jump there. Both compilers join equal ends, each in its own way; no form without a goto gave Turbo C 2.01's
+			   (tried: the cases as TD.EXE has them). The form is inferred from the code */
+			case INS_JA:
+				if (FLAGS16 & FLAG_CARRY)
+					break;
+				/* fall through */
+			case INS_JNE:
+notZero:
+				if (!(FLAGS16 & FLAG_ZERO))
+					atJump++;
+				break;
+#else
 			case INS_JA:
 				if (!(FLAGS16 & FLAG_CARRY) && !(FLAGS16 & FLAG_ZERO))
 					atJump++;
 				break;
+#endif
 			case INS_JNP:
 				if (!(FLAGS16 & FLAG_PARITY))
 					atJump++;
@@ -1597,8 +1673,13 @@ again:
 				break;
 			}
 		flow = FLOW_CONDITIONAL;
+#ifdef TD286
+		goto shortJump;		/* match: both compilers join the two equal ends, but Turbo C 2.01 keeps the first one here
+					   and TD.EXE's compiler the second. No form without a goto gave both */
+#else
 		shortTarget();
 		break;
+#endif
 	case INS_IRET:
 		RECORD(stackBytes = -4;)			/* bug (read, not run): it takes 6 bytes */
 		break;
@@ -1804,14 +1885,15 @@ char far pascal rmText(unsigned char modrm)
 	static char scales[4] = { '1', '2', '4', '8' };
 	char rm;
 	char mod;
-	unsigned char sib;
-	char scale, index, hasBase, base;
-	unsigned scaled;
 
 	mod = modrm >> 6;
 	rm = RM(modrm);
 	if (bigAddresses) {
 		if (mod != 3 && rm == RM_SIB) {			/* another byte: base + scale * index */
+			unsigned char sib;
+			char scale, index, hasBase, base;
+			unsigned scaled;
+
 			sib = nextByte();
 			scale = sib >> 6;
 			index = REG(sib);
@@ -1932,7 +2014,7 @@ char far pascal rmText(unsigned char modrm)
 #ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_RM) {
 		changesOf.changes &= ~SR_IN_RM;
-		changesOf.segments = changesOf.segments | SR_MEMORY;
+		changesOf.segments |= SR_MEMORY;
 	}
 #endif
 	return modrm;

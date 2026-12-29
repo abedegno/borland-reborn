@@ -1,5 +1,7 @@
 /* target: seg023 */
 /* tprof: seg045 */
+/* td286: seg019 */
+/* td286 opts: -r- -TjNOSMART */
 /* tdw: seg004_0BFC */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -r- -B */
 /* opts: -mm -O -d -Z -Y -r- */
@@ -19,89 +21,91 @@ colourSet *secondColours;
 #define PIECE		0xFE00		/* bytes that are read or written at a time */
 #define KEYBOARD	0x16
 #define BIOS_PEEK	1		/* INT 16h: is there a key? */
+#ifdef TD286
+#define SEGMENT_OF(p)	((unsigned)((long)(p) >> 16))
+#else
+#define SEGMENT_OF(p)	FP_SEG(p)
+#endif
 
+#ifdef TD286
+#define criticalSP	criticalSPLevel		/* match: the linker sees this name, which puts it behind secondColours */
+#endif
 unsigned criticalSP;		/* the stack pointer in int24Handler() */
 
 /* the order of two strings as strcmp's */
 int far pascal farStrcmp(char far *a, char far *b)
 {
-	asm {
-		push	ds
-		push	si
-		push	di
-		lds	si, a
-		les	di, b
-		xor	ax, ax
-		mov	cx, 0FFFFh
-		mov	dx, di
-		cld
-		repne	scasb
-		mov	cx, di
-		sub	cx, dx
-		mov	di, dx
-		dec	cx
-		repe	cmpsb
-		je	atEnd
-		jg	greater
-	}
+	asm	push	ds
+	asm	push	si
+	asm	push	di
+	asm	lds	si, a
+	asm	les	di, b
+	asm	xor	ax, ax
+	asm	mov	cx, 0FFFFh
+	asm	mov	dx, di
+	asm	cld
+	asm	repne	scasb
+	asm	mov	cx, di
+	asm	sub	cx, dx
+	asm	mov	di, dx
+	asm	dec	cx
+	asm	repe	cmpsb
+	asm	je	atEnd
+	asm	jg	greater
 less:
-	asm dec	ax
-	asm jmp	short done
+	asm	dec	ax
+	asm	jmp	short done
 greater:
-	asm inc	ax
-	asm jmp	short done
+	asm	inc	ax
+	asm	jmp	short done
 atEnd:
-	asm cmp	[si], al		/* a may go on */
-	asm jne	greater
+	asm	cmp	[si], al		/* a may go on */
+	asm	jne	greater
 done:
-	asm pop	di
-	asm pop	si
-	asm pop	ds
+	asm	pop	di
+	asm	pop	si
+	asm	pop	ds
 	return _AX;
 }
 
 int far pascal farStrlen(char far *s)
 {
-	asm {
-		push	es
-		push	di
-		les	di, s
-		mov	al, 0
-		mov	cx, 0FFFFh
-		cld
-		repne	scasb
-		mov	ax, di
-		sub	ax, word ptr s
-		dec	ax
-		pop	di
-		pop	es
-	}
+	asm	push	es
+	asm	push	di
+	asm	les	di, s
+	asm	mov	al, 0
+	asm	mov	cx, 0FFFFh
+	asm	cld
+	asm	repne	scasb
+	asm	mov	ax, di
+	asm	sub	ax, word ptr s
+	asm	dec	ax
+	asm	pop	di
+	asm	pop	es
 	return _AX;
 }
 
 /* 0 when they are equal; otherwise the order, of signed bytes */
 int far pascal farMemcmp(void far *a, void far *b, int n)
 {
-	asm {
-		push	ds
-		push	si
-		push	di
-		lds	si, a
-		les	di, b
-		xor	ax, ax
-		mov	cx, n
-		repe	cmpsb
-		je	done
-		jg	greater
-		dec	ax
-		jmp	short done
-	}
+	asm	push	ds
+	asm	push	si
+	asm	push	di
+	asm	lds	si, a
+	asm	les	di, b
+	asm	xor	ax, ax
+	asm	mov	cx, n
+	asm	repe	cmpsb
+	asm	je	done
+	asm	jg	greater
+	asm	dec	ax
+	asm	jmp	short done
 greater:
-	asm inc	ax
+	asm	inc	ax
 done:
-	asm pop	di
-	asm pop	si
-	asm pop	ds
+	asm	pop	di
+	asm	pop	si
+	asm	pop	ds
 	return _AX;
 }
 
@@ -115,95 +119,83 @@ void far pascal farMemmove(void far *to, void far *from, unsigned n)
 {
 	char backwards;
 
-#ifdef TDW
-	backwards = FP_SEG(from) == FP_SEG(to) && FP_OFF(from) < FP_OFF(to) && FP_OFF(to) - FP_OFF(from) < n;
+#if defined(TDW) || defined(TD286)
+	backwards = SEGMENT_OF(from) == SEGMENT_OF(to) && FP_OFF(from) < FP_OFF(to) && FP_OFF(to) - FP_OFF(from) < n;
 #else
 	if (FP_OFF(from) < FP_OFF(to) && (long)FP_OFF(to) - FP_OFF(from) < n)
 		backwards = 1;
 	else
 		backwards = 0;
 #endif
-	asm {
-		cld
-		push	ds
-		push	es
-		push	si
-		push	di
-		lds	si, from
-		les	di, to
-		mov	cx, n
-		cmp	byte ptr backwards, 0
-		je	copy
-		add	si, cx
-		dec	si
-		add	di, cx
-		dec	di
-		std
-	}
+	asm	cld
+	asm	push	ds
+	asm	push	es
+	asm	push	si
+	asm	push	di
+	asm	lds	si, from
+	asm	les	di, to
+	asm	mov	cx, n
+	asm	cmp	byte ptr backwards, 0
+	asm	je	copy
+	asm	add	si, cx
+	asm	dec	si
+	asm	add	di, cx
+	asm	dec	di
+	asm	std
 copy:
-	asm {
-		rep	movsb
-		cld
-		pop	di
-		pop	si
-		pop	es
-		pop	ds
-	}
+	asm	rep	movsb
+	asm	cld
+	asm	pop	di
+	asm	pop	si
+	asm	pop	es
+	asm	pop	ds
 }
 
 void far pascal fillWords(void *to, int value, unsigned n)
 {
-	asm {
-		push	di
-		mov	di, to
-		mov	ax, ds
-		mov	es, ax
-		mov	cx, n
-		mov	ax, value
-		cld
-		rep	stosw
-		pop	di
-	}
+	asm	push	di
+	asm	mov	di, to
+	asm	mov	ax, ds
+	asm	mov	es, ax
+	asm	mov	cx, n
+	asm	mov	ax, value
+	asm	cld
+	asm	rep	stosw
+	asm	pop	di
 }
 
 void far pascal farFillWords(void far *to, int value, unsigned n)
 {
-	asm {
-		push	di
-		les	di, to
-		mov	cx, n
-		mov	ax, value
-		cld
-		rep	stosw
-		pop	di
-	}
+	asm	push	di
+	asm	les	di, to
+	asm	mov	cx, n
+	asm	mov	ax, value
+	asm	cld
+	asm	rep	stosw
+	asm	pop	di
 }
 
 void far pascal farMemset(void far *to, char value, unsigned n)
 {
-	asm {
-		push	di
-		les	di, to
-		mov	cx, n
-		mov	al, value
-		cld
-		rep	stosb
-		pop	di
-	}
+	asm	push	di
+	asm	les	di, to
+	asm	mov	cx, n
+	asm	mov	al, value
+	asm	cld
+	asm	rep	stosb
+	asm	pop	di
 }
 
 static int near pascal readFar(int file, void far *to, unsigned n)
 {
-	asm {
-		mov	cx, n
-		mov	bx, file
-		mov	ah, 3Fh
-		push	ds
-		lds	dx, to
-		int	21h
-		pop	ds
-		jc	failed
-	}
+	asm	mov	cx, n
+	asm	mov	bx, file
+	asm	mov	ah, 3Fh
+	asm	push	ds
+	asm	lds	dx, to
+	asm	int	21h
+	asm	pop	ds
+	asm	jc	failed
 	return _AX;
 failed:
 	return -1;
@@ -212,10 +204,10 @@ failed:
 /* 1, or -1 when there are fewer than N bytes */
 int far pascal farRead(int file, void far *to, long n)
 {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	if (n > PIECE)			/* a selector cannot be counted up */
 		fatal("READFAR transfer count too large: %ld", n);
-	if (readFar(file, to, n) != (unsigned)n)
+	if (readFar(file, to, (unsigned)n) != (unsigned)n)
 		return -1;
 	return 1;
 #else
@@ -234,16 +226,14 @@ int far pascal farRead(int file, void far *to, long n)
 
 static int near pascal writeFar(int file, void far *from, unsigned n)
 {
-	asm {
-		mov	cx, n
-		mov	bx, file
-		mov	ah, 40h
-		push	ds
-		lds	dx, from
-		int	21h
-		pop	ds
-		jc	failed
-	}
+	asm	mov	cx, n
+	asm	mov	bx, file
+	asm	mov	ah, 40h
+	asm	push	ds
+	asm	lds	dx, from
+	asm	int	21h
+	asm	pop	ds
+	asm	jc	failed
 	return _AX;
 failed:
 	return -1;
@@ -252,10 +242,10 @@ failed:
 /* 1, or -1 when not all could be written */
 int far pascal farWrite(int file, void far *from, long n)
 {
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	if (n > PIECE)			/* a selector cannot be counted up */
 		fatal("WRITEFAR transfer count too large");
-	if (writeFar(file, from, n) != (unsigned)n)
+	if (writeFar(file, from, (unsigned)n) != (unsigned)n)
 		return -1;
 	return 1;
 #else
@@ -278,7 +268,7 @@ int far pascal farWrite(int file, void far *from, long n)
 int far biosKey(int function)
 {
 	asm	mov	ah, byte ptr function
-#if !defined(PROFILER) && !defined(INSTALLER)
+#if !defined(PROFILER) && !defined(INSTALLER) && !defined(TD286)
 	if (hookKeyboard) {
 		asm	pushf
 		keyboardHook();
@@ -300,7 +290,12 @@ ready:
 void interrupt int24Handler(unsigned bp, unsigned di, unsigned si, unsigned ds, unsigned es, unsigned dx,
 	unsigned cx, unsigned bx, unsigned ax)
 {
+#ifdef TD286
+	_AX = _SP;
+	criticalSP = _AX;
+#else
 	criticalSP = _SP;
+#endif
 	ax = askRetry(ax);
 }
 
@@ -312,24 +307,28 @@ void far failDosCall(int result)
 {
 	bdos(0x54, 0, 0);			/* any function, so that DOS is in order again */
 	_AX = result;
-	asm {
-		mov	ax, DGROUP:criticalSP
-		add	ax, 26			/* what is on it up to DOS's AX, and AX */
-		mov	sp, ax
-		mov	bp, ax
-		or	byte ptr [bp + 20], 1	/* carry, in the flags */
-		pop	bx
-		pop	cx
-		pop	dx
-		pop	si
-		pop	di
-		pop	bp
-		pop	ds
-		pop	es
-		cmp	DGROUP:monitorRuns, 0
-		jne	withMonitor
-		iret
-	}
+#ifdef TD286
+	asm	mov	bp, DGROUP:criticalSP
+	asm	add	bp, 26			/* here AX still has RESULT */
+	asm	mov	sp, bp
+#else
+	asm	mov	ax, DGROUP:criticalSP
+	asm	add	ax, 26			/* what is on it up to DOS's AX, and AX */
+	asm	mov	sp, ax
+	asm	mov	bp, ax
+#endif
+	asm	or	byte ptr [bp + 20], 1	/* carry, in the flags */
+	asm	pop	bx
+	asm	pop	cx
+	asm	pop	dx
+	asm	pop	si
+	asm	pop	di
+	asm	pop	bp
+	asm	pop	ds
+	asm	pop	es
+	asm	cmp	DGROUP:monitorRuns, 0
+	asm	jne	withMonitor
+	asm	iret
 withMonitor:
 	asm	push	bx
 	asm	mov	bx, MONITOR_RETURN
@@ -337,17 +336,17 @@ withMonitor:
 }
 
 #ifndef INSTALLER
-/* Windows has no overlays */
+/* TDW.EXE and TD286.EXE have no overlays */
 void far closeOverlays(void)
 {
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	overlayFileClose();
 #endif
 }
 
 void far openOverlays(void)
 {
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	overlayFileOpen();
 #endif
 }

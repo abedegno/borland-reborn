@@ -18,6 +18,15 @@ struct regs {
 	unsigned ip, cs, ds, ss, es, fs, gs;
 };
 extern struct regs regsOfDebuggee;
+/* the words after the 32-bit registers for lines of assembler. match: Turbo C 2.01, which made TD286.EXE, does not take a
+   member there that has the name of a register, or one that another structure has too ("Ambiguous symbol") */
+#define REGS_FLAGS	regsOfDebuggee.ip - 2
+#define REGS_CS		regsOfDebuggee.ip + 2
+#define REGS_DS		regsOfDebuggee.ip + 4
+#define REGS_SS		regsOfDebuggee.ip + 6
+#define REGS_ES		regsOfDebuggee.ip + 8
+#define REGS_FS		regsOfDebuggee.ip + 10
+#define REGS_GS		regsOfDebuggee.ip + 12
 #define REG16(r)	(*(unsigned *)&regsOfDebuggee.r)	/* its low word */
 #define FLAGS16		(*(unsigned *)&regsOfDebuggee.flags)
 
@@ -74,6 +83,9 @@ extern char cpuType;			/* 0: 8086, 1: 186, 2: 286, 3: 386, 4: 486 */
 #define programDs	regsOfDebuggee.ds
 #define programStack	regsOfDebuggee.ss
 #define programEs	regsOfDebuggee.es
+#ifdef TD286
+#define staticsOfProgram	dataSegment	/* match: the order of the variables of CLASSES.C (CLASSES.H) */
+#endif
 extern unsigned staticsOfProgram;		/* segment of the program's data */
 
 /* ---- why the program has stopped */
@@ -126,9 +138,9 @@ void far pascal pokeMonitor(address *to, char c);
 char far pascal readHere(address *from);		/* readByte() and writeByte() for a program in this computer */
 void far pascal writeHere(address *to, char c);
 int far pascal codeSums(address *from, int length, int *sum5, int *sum3);
-extern char *commandLine;		/* PROGMEM.C: the program and its arguments, as they were typed */
+extern char *programCommand;		/* PROGMEM.C: the program and its arguments, as they were typed */
 extern char *path;			/* PROGMEM.C: the program's */
-extern char exeProgram;			/* from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
+extern char exeFile;			/* from loadTheTable(): 0 for a .COM program, whose segments begin at its PSP */
 
 /* ---- MEMBLOCK.C */
 void far pascal copyMemory(address to, address from, int n);

@@ -1,6 +1,9 @@
 /* target: seg041_0008 */
 /* part: 0008-0322 */
 /* tdw: seg002_0E8A */
+/* td286: seg012_0001 */
+/* td286 part: 0001-01C2 */
+/* td286 opts: -Tm5 */
 /* opts: -mm -O -d -Z -k- -Tm5 */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
 /* also at: 0008 00B5 00C6 01AF 01D3 01DC 01E5 023D 0248 0251 0259 0262 */
@@ -31,7 +34,7 @@
 #define INT_CTRL_C	23h		/* and DOS this one when it finds that */
 #define PC_AT_MODEL	0xFC		/* the computer's model, a byte of the BIOS */
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 char lastScanCode = 0;			/* that was taken from the program; 0: none */
 #endif
 
@@ -115,7 +118,7 @@ int far dosBusy(void)
 
 void far setDosFunction(int ax)
 {
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)	/* TD286.EXE cannot write into its code, and its part in real mode has the handler of INT 21h */
 	_AX = ax;
 	asm	mov	word ptr cs:dosFunction, ax
 #endif
@@ -123,14 +126,14 @@ void far setDosFunction(int ax)
 
 int far getDosFunction(void)
 {
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	asm	mov	ax, word ptr cs:dosFunction
 #endif
 }
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 /* Windows has the interrupts; WINKEYS.C sees the keys. Only INT 21h's handler and those from allowNmi() on are left, and nobody
-   sets them */
+   sets them. In TD286.EXE the part in real mode has these handlers */
 
 /* the key has been read */
 static void near endKey(void)
@@ -388,7 +391,7 @@ void far overlayHook(void)
 	asm	push	bx
 	asm	mov	bx, MONITOR_GET_STACK
 	asm	int	MONITOR
-	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, dx
+	asm	mov	word ptr DGROUP:REGS_SS, dx
 	asm	.386
 	asm	mov	dword ptr DGROUP:regsOfDebuggee.esp, eax
 	asm	.8086
@@ -396,7 +399,7 @@ void far overlayHook(void)
 	asm	pop	ax
 	asm	jmp	short stackKept
 ownWay:
-	asm	mov	word ptr DGROUP:regsOfDebuggee.ss, ss
+	asm	mov	word ptr DGROUP:REGS_SS, ss
 	asm	mov	word ptr DGROUP:regsOfDebuggee.esp, sp
 	asm	mov	dx, DGROUP
 	asm	mov	ss, dx
@@ -415,7 +418,7 @@ stackKept:
 	startProgram();
 	asm	cmp	DGROUP:monitorRuns, 0
 	asm	je	ownStack
-	asm	mov	dx, word ptr DGROUP:regsOfDebuggee.ss
+	asm	mov	dx, word ptr DGROUP:REGS_SS
 	asm	.386
 	asm	mov	eax, dword ptr DGROUP:regsOfDebuggee.esp
 	asm	.8086
@@ -423,7 +426,7 @@ stackKept:
 	asm	int	MONITOR
 	asm	jmp	short tellDriver
 ownStack:
-	asm	mov	ss, word ptr DGROUP:regsOfDebuggee.ss
+	asm	mov	ss, word ptr DGROUP:REGS_SS
 	asm	mov	sp, word ptr DGROUP:regsOfDebuggee.esp
 tellDriver:
 	asm	cmp	DGROUP:debugDriver, 0

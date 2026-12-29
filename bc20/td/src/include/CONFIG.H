@@ -204,8 +204,10 @@ extern colourSet *secondColours;
 
 /* CMDLINE.C */
 void far runDebugger(int argc, char **argv);
+#ifndef TD286
 void far setOption(char *option);
 void far earlySwitch(char *option);
+#endif
 extern char mustSavePalette;
 extern char forWindows;			/* the settings are those of TDW */
 extern char configurationRead;

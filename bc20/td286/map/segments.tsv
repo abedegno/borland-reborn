@@ -1,3 +1,4 @@
+seg104	68F	3F321	98	1	similar	56	0	0	ASKBYTES.C 98
 # segment	selector	place	size	functions	class	like TD, per cent	equal bytes	no counterpart	TD sources, bytes (library: nearest released module)
 seg001	01F	00100	2207	11	start	39	0	965	REALCVT.C XCVT.C SETARGV.ASM OVRHALT.ASM EXEC.ASM 404
 seg002	02F	0099F	231	6	similar	71	136	0	ASKADDR.C 151
@@ -101,7 +102,6 @@ seg100	64F	3E7C2	544	5	similar	71	0	0	ASKTEXT.C 187
 seg101	65F	3E9E2	1567	3	own	49	39	1290	DRAG.C 277
 seg102	66F	3F001	585	6	similar	79	0	0	MSGBOX.C 556
 seg103	67F	3F24A	215	2	similar	93	0	0	YESNO.C 215
-seg104	68F	3F321	98	1	similar	56	0	0	STRINGS.C 98
 seg105	69F	3F383	2533	19	similar	62	146	498	HISTORY.C 1350; UNDOSTEP.C 652
 seg107	6BF	3FD68	1629	23	similar	83	27	0	HIERWIN.C 1398
 seg108	6CF	403C5	1660	21	similar	81	66	0	CLASSWIN.C 1270; INSPECT.C 212; VARWIN.C 119

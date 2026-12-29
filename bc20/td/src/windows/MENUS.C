@@ -1,10 +1,11 @@
 /* target: ovr076 */
 /* tprof: ovr116 */
 /* tdw: seg026_0000 */
+/* td286: seg092 */
 /* opts: -mm -O -d -Y -Z */
 /* MENUS.C: shows the menu line, the menus that hang from it and the local menus, lets the user pick a command with the keys or the
    mouse, and runs it. pickItem() does it for one menu, and calls itself for the menus that open from it. What another place wants of the
-   menus, such as F10, waits in "requests" until the main loop or the open menu looks */
+   menus, such as F10, waits in "wishNow" until the main loop or the open menu looks */
 #include "MESSAGES.H"
 #include "MOUSE.H"
 #include "HINTTEXT.H"
@@ -16,25 +17,29 @@ windowType menuType = { 0, SET_MENU, WB_NONE };
 char ctrlKey[] = "Ctrl: A";
 #define LETTER		6		/* where the letter is in it */
 
-char lineHintText[81];
+char explanationForItem[81];
 char barGap;				/* blanks between the items of the menu line */
-hint commandHints[13];			/* made from a local menu; the last one stays 0 */
+hint ctrlTable[13];			/* made from a local menu; the last one stays 0 */
 char menusOpen;
 #ifdef INSTALLER
 #define MAX_OPEN	10
 #endif
-char unreferencedInMenus;			/* nothing refers to it, but there was a variable of one byte here, as before menuWindow */
-#ifdef INSTALLER
-window *openWindows[MAX_OPEN];		/* the menus on the screen, the last one on top */
-int depthTotal;				/* how many */
+#ifndef TD286
+char unreferencedMenus;			/* nothing refers to it, but there was a variable of one byte here, as before menuWindow */
 #endif
-unsigned char openTheNext;			/* a menu of the menu line was open: with the next item its menu opens, too */
-unsigned char requests;			/* MR_ */
-#define MR_NUMBERED	1		/* open the menu wantedItem of the menu line */
+#ifdef INSTALLER
+window *openedList[MAX_OPEN];		/* the menus on the screen, the last one on top */
+int shownDepth;				/* how many */
+#endif
+unsigned char nextOpen;			/* a menu of the menu line was open: with the next item its menu opens, too */
+unsigned char wishNow;			/* MR_ */
+#define MR_NUMBERED	1		/* open the menu barNumber of the menu line */
 #define MR_BAR		2		/* go to the menu line */
 #define MR_LOCAL	4		/* open the local menu */
-unsigned char wantedItem;
-char spareInMenuCode;			/* nothing refers to this one either */
+unsigned char barNumber;
+#ifndef TD286
+char spareMenuItem;			/* nothing refers to this one either */
+#endif
 window *menuWindow;
 int textShown;				/* HT_ */
 window *worksOn;			/* the window that the next command gets, if not the current one */
@@ -72,8 +77,6 @@ static int near pascal drawMenu(menu *m, char gap)
 	int width;
 	char *along;
 	int colour;
-	char *text;
-	int disabled;
 	menuItem *item;
 
 	width = widthOf(&menuWindow->frame);
@@ -89,6 +92,9 @@ static int near pascal drawMenu(menu *m, char gap)
 	}
 	at.row = 0;
 	for (n = 0, item = m->items; item->text; item++, *along += gap, n++) {
+		char *text;
+		int disabled;
+
 		text = item->text;
 		disabled = item->flags & MF_DISABLED;
 		if (shown == -1 && item[1].text == 0 && m->selected != NO_LINE)
@@ -120,16 +126,19 @@ static int near pascal drawMenu(menu *m, char gap)
 		putText(menuWindow, &at, text);
 		if (!disabled) {
 			char *letter;
-			place end;
 
 			if (item->flags & MF_ASKS) {
+				place end;
+
 				end = at;
 				end.column += strlen(item->text);
 				putText(menuWindow, &end, "...");
 			}
 			if (item->flags & MF_ARROW) {
+				place end;
+
 				end = at;
-				end.column = width + end.column - 4;
+				end.column += width - 4;
 				putText(menuWindow, &end, "\x10");		/* a triangle that points to the right */
 			}
 			if ((letter = strchr(item->text, item->key)) != 0) {
@@ -205,8 +214,7 @@ int far pascal itemSpacing(menu *m, int width)
 
 	used = count = 1;
 	for (item = m->items; item->text; item++, count++) {
-		length = strlen(item->text) + 1;
-		if (used + length > width)
+		if (used + (length = strlen(item->text) + 1) > width)
 			break;
 		used += length;
 	}
@@ -216,31 +224,31 @@ int far pascal itemSpacing(menu *m, int width)
 /* ---- what is wanted of the menus */
 int far menuPressed(void)
 {
-	return requests & (MR_NUMBERED | MR_BAR);
+	return wishNow & (MR_NUMBERED | MR_BAR);
 }
 
 int far paneMenuAsked(void)
 {
-	return requests & MR_LOCAL;
+	return wishNow & MR_LOCAL;
 }
 
 int far menuIsWanted(void)
 {
-	return requests & (MR_NUMBERED | MR_BAR | MR_LOCAL) || kindOfHotKey();
+	return wishNow & (MR_NUMBERED | MR_BAR | MR_LOCAL) || kindOfHotKey();
 }
 
 void far pascal openNumbered(int n)
 {
-	requests = MR_NUMBERED;
-	wantedItem = n;
+	wishNow = MR_NUMBERED;
+	barNumber = n;
 }
 
 /* explains an item, a dialog's item or a pane in the last line of the screen: text number N, HT_ */
 void far setItemHint(int n)
 {
 	textShown = n;
-	hintText(lineHintText, n);
-	itemKeys[0].key = lineHintText;
+	hintText(explanationForItem, n);
+	itemKeys[0].key = explanationForItem;
 	itemKeys[0].text = 0;
 	itemKeys[1].key = 0;
 	hintsStale++;
@@ -320,13 +328,13 @@ menuCommand far pickItem(menu *m, rectangle *line)
 		if (arrows)
 			size.column++;
 		LAST(&frame) = FIRST(&frame) + WHOLE(size) + FRAME_EDGE;
-		frame.right = frame.right + 2;
+		frame.right += 2;
 		keepInside(&frame);
 	}
 	if ((menuWindow = w = buildWindow(&frame, &menuType)) == 0)
 		return 0;
 #ifdef INSTALLER
-	openWindows[depthTotal++] = w;
+	openedList[shownDepth++] = w;
 #endif
 	oldHints = setHints(errorBoxRuns ? &noHints : &menuHints);
 	if ((e = lastMouseEvent()) != 0 && (e->buttons & (MB_LEFT | MB_RIGHT)) && !isWithin(menuWindow, &e->at)) {
@@ -358,28 +366,29 @@ again:
 		*along = drawMenu(m, gap);
 		hadKey = key;
 		key = 0;
-		if (((requests & MR_NUMBERED) || openTheNext) && m == menuBar && !kindOfHotKey()) {
-			if (requests & MR_NUMBERED) {
-				m->selected = wantedItem;
+		if (((wishNow & MR_NUMBERED) || nextOpen) && m == menuBar && !kindOfHotKey()) {
+			if (wishNow & MR_NUMBERED) {
+				m->selected = barNumber;
 				*along = drawMenu(m, gap);
 			}
 			if (m->items[m->selected].opensMenu)
 				key = K_ENTER;
 		}
-		requests = 0;
+		wishNow = 0;
 		setItemHint(m->selected == NO_LINE ? HT_NONE : m->items[m->selected].line);
 		showWindow(menuWindow);
 		if (hadKey)
 			putCursor(menuWindow, *along, m->isBar);
-		if (key == 0)
+		if (key == 0) {
+			place start;
+			char buttons;
+			char hitColumn;
+			int column;
+			int length;
+			int down;
+			menuItem *item;
+
 			for (;;) {
-				place start;
-				char buttons;
-				char hitColumn;
-				int column;
-				int length;
-				int down;
-				menuItem *item;
 				char isNew;
 
 				if (keyWaits()) {
@@ -402,13 +411,14 @@ again:
 				down = (char)e->changed & (ME_MOVED | ME_DOWN);
 				if (down || look) {
 					int reach;
-					int row;
 
 					reach = look;
 					look = 0;
 					if (buttons || (e->changed & ~ME_MOVED)) {
 						column = gap;
 						if (isWithin(menuWindow, &e->at)) {
+							int row;
+
 							row = e->at.row - start.row;
 							i = 0;
 							for (item = m->items; item->text; item++, i++) {
@@ -472,12 +482,13 @@ again:
 #ifndef INSTALLER
 				if (down && (buttons || isRelease(e)) && e->at.row == 0 && !m->isBar && m->level == ML_PULLED) {
 					menu *bar;
-					int number;
 
 					bar = menuBar;
 					column = barGap;
 					i = 0;
 					for (item = bar->items; item->text; item++, i++) {
+						int number;
+
 						length = strlen(item->text);
 						if (e->at.column >= column && e->at.column < column + length && !(item->flags & MF_DISABLED)) {
 							if (mainMenuNumber() != (number = item - bar->items)) {
@@ -492,15 +503,18 @@ again:
 						}
 						column += length + barGap;
 					}
-					if (requests == MR_NUMBERED && m == menuBar)
-						requests = 0;
+					if (wishNow == MR_NUMBERED && m == menuBar)
+						wishNow = 0;
 				}
 #endif
 				if (isNew == 0)
 					continue;
 				if (isRelease(e)) {
 					if (isWithin(menuWindow, &e->at)) {
-						e->at.column = m->isBar ? hitColumn : start.column;
+						if (m->isBar)
+							e->at.column = hitColumn;
+						else
+							e->at.column = start.column;
 						placeCursor(&e->at);
 						goto chosen;
 					}
@@ -527,6 +541,7 @@ again:
 				} else if (isPress(e))
 					look = 1;
 			}
+		}
 		switch (key) {
 		case K_CTRL_E:
 		case K_UP:
@@ -552,12 +567,12 @@ again:
 		case K_RIGHT:
 			if (!m->isBar) {
 				if (m->level == ML_PULLED) {
-					requests = MR_NUMBERED;
+					wishNow = MR_NUMBERED;
 					command = (menuCommand)onlyClose;
 					if (key == K_LEFT || key == K_CTRL_S)
-						wantedItem = menuBefore();
+						barNumber = menuBefore();
 					else
-						wantedItem = nextMainMenu();
+						barNumber = nextMainMenu();
 					goto close;
 				}
 				shortBeep();
@@ -575,7 +590,7 @@ again:
 		case K_CTRL_F:
 		case K_END:
 			while (m->items[m->selected + 1].text)
-				m->selected++;
+				m->selected = m->selected + 1;
 			if (m->items[m->selected].flags & MF_DISABLED)
 				previousItem(m);
 			goto again;
@@ -607,7 +622,7 @@ again:
 			i = m->items[m->selected].kind;
 			if (m->items[m->selected].opensMenu) {
 				if (m->isBar)
-					openTheNext = 1;
+					nextOpen = 1;
 				command = pickItem(m->items[m->selected].does.menu, 0);
 			} else if (i == MI_SETTING) {
 				if (!(*(int (far *)(void))m->items[m->selected].does.command)()) {
@@ -628,9 +643,9 @@ again:
 				command = m->items[m->selected].does.command;
 			menuWindow = w;
 			if (m == menuBar) {
-				if (requests & MR_NUMBERED)
+				if (wishNow & MR_NUMBERED)
 					goto again;
-				if (requests & MR_BAR)
+				if (wishNow & MR_BAR)
 					command = 0;
 			}
 			if (i == MI_RUNS && !menuIsWanted()) {
@@ -665,17 +680,17 @@ again:
 			look = 1;
 			if (m == menuBar && kindOfHotKey() == 1)
 				goto again;
-			if (requests != MR_NUMBERED)
+			if (wishNow != MR_NUMBERED)
 				if (m->level == ML_PULLED && kindOfHotKey() != 1)
-					openTheNext = 0;
+					nextOpen = 0;
 				else if (m == menuBar) {
-					openTheNext = 0;
-					if (requests != MR_LOCAL)
-						requests = 0;
+					nextOpen = 0;
+					if (wishNow != MR_LOCAL)
+						wishNow = 0;
 				}
 			disposeWindow(menuWindow);
 #ifdef INSTALLER
-			depthTotal--;
+			shownDepth--;
 #endif
 			menuWindow = 0;
 			placeCursor(&before);
@@ -698,13 +713,13 @@ again:
 			} else {
 				if (m == menuBar && !paneMenuAsked())	/* never true here: M is not menuBar */
 					goto again;
-				if (m->level == ML_PULLED && requests == MR_NUMBERED) {
-					openTheNext = 0;
-					if (mainMenuNumber() == wantedItem) {
-						requests = 0;
+				if (m->level == ML_PULLED && wishNow == MR_NUMBERED) {
+					nextOpen = 0;
+					if (mainMenuNumber() == barNumber) {
+						wishNow = 0;
 						goto again;
 					}
-					chooseMenu(wantedItem);
+					chooseMenu(barNumber);
 				}
 			}
 			command = (menuCommand)onlyClose;
@@ -716,19 +731,19 @@ again:
 /* ---- what the next look at the menus will find: nothing, F10, or Alt-F10 */
 void far closeMenu(void)
 {
-	requests = 0;
+	wishNow = 0;
 }
 
 void far openMenuBar(void)
 {
-	requests = MR_BAR;
-	openTheNext = 0;
+	wishNow = MR_BAR;
+	nextOpen = 0;
 }
 
 void far openPopup(void)
 {
-	requests = MR_LOCAL;
-	openTheNext = 0;
+	wishNow = MR_LOCAL;
+	nextOpen = 0;
 }
 
 /* show M at the cursor and run the command that is chosen; its answer, or 0. Without a menu, nothing is wanted any more */
@@ -738,12 +753,12 @@ int far pascal runMenu(menu *m)
 	int answer;
 
 	if (!m)
-		return openTheNext = requests = 0;
+		return nextOpen = wishNow = 0;
 	menusOpen = 1;
 	command = pickItem(m, 0);
 	menusOpen = 0;
 	answer = runCommand(command);
-	requests = requests & ~MR_LOCAL;
+	wishNow &= ~MR_LOCAL;
 	return answer;
 }
 
@@ -786,7 +801,7 @@ int far pascal runCommand(menuCommand command)
 	return answer;
 }
 
-#define LETTER_HINTS	12			/* as many as commandHints[] has room for */
+#define LETTER_HINTS	12			/* as many as ctrlTable[] has room for */
 #define CTRL(letter)	((letter) - '@')	/* the key with Ctrl */
 
 /* the hints while Ctrl is down: the letters of the current pane's local menu, each with the first word of its item; when Ctrl and a
@@ -794,25 +809,27 @@ int far pascal runCommand(menuCommand command)
 hint * far ctrlHints(void)
 {
 	window *w;
-	menu *local;
-	char *key;
-	char *to;
-	char text[20];
-	int i;
-	char *s;
 
 	if (ctrlShortcuts) {
 		if ((w = frontWindow) != 0) {
+			menu *local;
+			char text[20];
+			char *key;
+			int i;
+
 			local = (menu *)PANE(w)->type.localMenu;
 			key = ctrlKey;
 			for (i = 0; i < LETTER_HINTS; i++) {
-				dispose(commandHints[i].key);
-				dispose(commandHints[i].text);
+				dispose(ctrlTable[i].key);
+				dispose(ctrlTable[i].text);
 			}
-			setmem(commandHints, LETTER_HINTS * sizeof(hint), 0);
+			setmem(ctrlTable, LETTER_HINTS * sizeof(hint), 0);
 			if (!local || !local->items)
 				return 0;
 			for (i = 0; i < LETTER_HINTS; i++) {
+				char *to;
+				char *s;
+
 				to = text;
 				if ((s = local->items[i].text) == 0)
 					break;
@@ -822,11 +839,11 @@ hint * far ctrlHints(void)
 				while (*s && *s != ' ' && *s != '.')
 					*to++ = *s++;
 				*to = 0;
-				commandHints[i].key = copyText(key);
-				commandHints[i].text = copyText(text);
-				commandHints[i].code = CTRL(ctrlKey[LETTER]);
+				ctrlTable[i].key = copyText(key);
+				ctrlTable[i].text = copyText(text);
+				ctrlTable[i].code = CTRL(ctrlKey[LETTER]);
 			}
-			return commandHints;
+			return ctrlTable;
 		}
 		return 0;
 	}
@@ -841,7 +858,7 @@ void far redrawMenus(void)
 
 	clearDesktop();
 	showWindowsArea();
-	for (i = 0; i < depthTotal; i++)
-		showNewWindow(openWindows[i]);
+	for (i = 0; i < shownDepth; i++)
+		showNewWindow(openedList[i]);
 }
 #endif

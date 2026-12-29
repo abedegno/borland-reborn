@@ -1,6 +1,7 @@
 ; /* target: seg030 */
 ; /* tprof: seg048 */
 ; /* tdw: seg034_1B5C */
+; /* td286: seg114 */
 ; /* opts: /mx /m */
 ; IDADAPT.ASM: finds out which video adapters and monitors the computer has, and reads the state of the one
 ; in use. NOSMART (from the profile) keeps LEA with a direct address and the far call of fitCursor as they
@@ -9,7 +10,7 @@
 ; Everywhere DI has the offset of the caller's videoState (VIDEO.H). Its segment is in ES, but most of the code
 ; that fills in the monitors, and findActive, use DS: it must be in DGROUP.
 ;
-; TDW runs in protected mode: it asks for a selector for each segment of the BIOS.
+; TDW and TD286.EXE run in protected mode: they need a selector for each segment of the BIOS. In TD286.EXE the kernel calls the video BIOS.
 
 VIDEO		equ	10h		; the BIOS's interrupt
 SCAN_LINES_200	equ	200
@@ -92,10 +93,39 @@ place		dd	?
 bytes		db	?		; ended by 0
 mark		ends
 
+ifdef TD286
+; what the kernel's service for an interrupt of real mode gets and gives (PROTECT.H)
+DOS		equ	21h
+REAL_INTERRUPT	equ	0E3h
+realRegisters	struc
+realAx		dw	0
+realBx		dw	0
+realCx		dw	0
+realDx		dw	0
+realBp		dw	0
+realSi		dw	0
+realDi		dw	0
+realDs		dw	0
+realEs		dw	0
+realRegisters	ends
+
+extrn	SELECTORINPROGRAM:far		; REALPART.C: a selector for a segment of real mode
+selectorOf	equ	SELECTORINPROGRAM
+
+videoBios	macro
+	call	far ptr _realInt10
+	endm
+else
+videoBios	macro
+	int	VIDEO
+	endm
+endif
+
 DGROUP	group	_DATA
 ifdef TDW
 ; here, outside the segments: in one of them it would be taken for a part of it, and the linker could not reach it
 	extrn	LOWSELECTOR:far			; DLLS.C: Windows' selector for a segment of the first megabyte
+selectorOf	equ	LOWSELECTOR
 endif
 
 _DATA	segment	word public 'DATA'
@@ -145,6 +175,9 @@ foundOther	dw	0
 foundDisplay	dw	0
 foundOtherDisplay dw	0
 foundComputer	db	0
+ifdef TD286
+biosRegisters	realRegisters	<>
+endif
 
 ifdef TDW
 ; the registers for an interrupt in real mode, as DPMI wants them
@@ -171,6 +204,39 @@ _DATA	ends
 IDADAPT_TEXT	segment	word public 'CODE'
 	assume	cs:IDADAPT_TEXT, ds:DGROUP
 	public	IDENTIFYVIDEO
+ifdef TD286
+	public	_realInt10
+
+; int 10h in real mode, with the caller's registers. All but BP come back as the BIOS leaves them; DS is the caller's
+_realInt10	proc	far
+	push	ds
+	push	ax
+	mov	ax, DGROUP
+	mov	ds, ax
+	pop	biosRegisters.realAx
+	pop	biosRegisters.realDs
+	mov	biosRegisters.realBx, bx
+	mov	biosRegisters.realCx, cx
+	mov	biosRegisters.realDx, dx
+	mov	biosRegisters.realSi, si
+	mov	biosRegisters.realDi, di
+	mov	biosRegisters.realEs, es
+	mov	bx, size realRegisters
+	mov	ax, REAL_INTERRUPT * 100h + VIDEO
+	mov	dx, offset DGROUP:biosRegisters
+	int	DOS
+	mov	ax, DGROUP
+	mov	ds, ax
+	mov	ax, biosRegisters.realAx
+	mov	bx, biosRegisters.realBx
+	mov	cx, biosRegisters.realCx
+	mov	dx, biosRegisters.realDx
+	mov	si, biosRegisters.realSi
+	mov	di, biosRegisters.realDi
+	mov	ds, biosRegisters.realDs
+	ret
+_realInt10	endp
+endif
 ifdef TDW
 	public	_realInt10
 
@@ -313,7 +379,7 @@ addAdapter	endp
 ; the BIOS of a PS/2 or a VGA knows both adapters
 findPs2		proc	near
 	mov	ax, 1A00h
-	int	VIDEO
+	videoBios
 	cmp	al, 1Ah
 	jne	noPs2
 	mov	cx, bx
@@ -357,7 +423,7 @@ findPs2		endp
 findEga		proc	near
 	mov	bl, 10h				; what does the BIOS know of an EGA?
 	mov	ah, 12h
-	int	VIDEO
+	videoBios
 	cmp	bl, 10h
 	je	noEga
 	mov	ax, VA_EGA
@@ -506,7 +572,7 @@ notEga:
 	jz	noMaker
 	push	bx
 	mov	ax, 6F00h
-	int	VIDEO
+	videoBios
 	cmp	bx, VIDEO7_ID
 	mov	ax, VA_VIDEO7
 	pop	bx
@@ -522,11 +588,11 @@ readBiosData	proc	near
 	push	di
 	push	ds
 	push	ax
-ifdef TDW
+ifdef selectorOf
 	push	es
 	xor	ax, ax
 	push	ax
-	call	LOWSELECTOR
+	call	selectorOf
 	mov	ds, ax
 	pop	es
 else
@@ -560,9 +626,9 @@ findComputer	proc	near
 	push	di
 	push	es
 	lea	di, modelByte
-ifdef TDW
+ifdef selectorOf
 	push	word ptr [di + 2]
-	call	LOWSELECTOR
+	call	selectorOf
 	mov	es, ax
 	mov	di, [di]
 else
@@ -611,7 +677,7 @@ describeScreen	proc	near
 	mov	ax, 1130h			; CX: lines of a character, DL: the last row
 	mov	bh, 0
 	mov	dl, 0FFh
-	int	VIDEO
+	videoBios
 	pop	es
 	pop	bp
 	pop	di
@@ -638,7 +704,7 @@ haveRows:
 	test	ax, VA_VIDEO7
 	jz	notVideo7
 	mov	ax, 6F04h
-	int	VIDEO
+	videoBios
 	jmp	haveMode
 notVideo7:
 	test	ax, VA_ATI
@@ -700,9 +766,9 @@ describeScreen	endp
 ; AL: the mode of a Hercules, by what was written to its mode register. Changes ES
 herculesMode	proc	near
 	xor	ax, ax
-ifdef TDW
+ifdef selectorOf
 	push	ax
-	call	LOWSELECTOR
+	call	selectorOf
 endif
 	mov	es, ax
 	mov	al, es:[465h]
@@ -721,10 +787,10 @@ compareMark	proc	near
 	push	di
 	push	es
 	mov	di, ax
-ifdef TDW
+ifdef selectorOf
 	push	ax
 	push	word ptr [di].place + 2
-	call	LOWSELECTOR
+	call	selectorOf
 	mov	es, ax
 	mov	di, word ptr [di].place
 	pop	ax

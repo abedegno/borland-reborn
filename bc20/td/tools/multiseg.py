@@ -251,7 +251,10 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         except Exception as e: kb[k]=None
     rev=collections.defaultdict(list)
     for k,v in kb.items(): rev[v].append(k)
+    own={t.index for t in T.values()}
     for n,v in sorted(out.items()):
+        # an offset into the source's own code segment, as `cs:name' of another source of that segment gives, is no datum of DGROUP
+        if v[0]=='D' and kb.get(n) and kb[n][0]=='F' and kb[n][1] in own and kb[n][2]==v[1]: out[n]=v=kb[n]
         if n in kb and kb[n]!=v: prob.append('%s: here %s, symbols.tsv %s'%(n,v,known[n]))
         if n not in kb and rev.get(v): prob.append('%s is at %s, which symbols.tsv calls %s'%(n,v,rev[v]))
     inv=collections.defaultdict(list)

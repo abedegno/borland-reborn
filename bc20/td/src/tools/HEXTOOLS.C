@@ -1,10 +1,14 @@
 /* target: seg022 */
 /* tprof: seg044 */
 /* tdw: seg004_086E */
+/* td286: seg018 */
 /* opts: -mm -O -d -Y -Z */
 /* HEXTOOLS.C: small tools: bytes and words of the program's memory, hexadecimal numbers, tables of bytes */
 #include "EXPR.H"
 #include "TOOLS.H"
+#ifdef TD286
+#undef register		/* match: here Turbo C 2.01 needs the keyword (README.md, `register') */
+#endif
 
 /* 8086 instructions */
 #define I_CALL_NEAR	0xE8		/* a word follows: the distance from the next instruction */
@@ -26,7 +30,7 @@ char far pascal byteAt(unsigned segment, unsigned offset)
 	return readByte(&at);
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 /* nothing calls it */
 void far setByteAt(unsigned segment, unsigned offset, char value)
 {
@@ -113,14 +117,11 @@ char far pascal hexDigit(int n)
 /* the first byte of PAIRS is their number */
 int far pascal lookUp(unsigned char *pairs, unsigned char key)
 {
-	register int n = *pairs;
+	register int n;
 
-	pairs++;
-	while (n--) {
+	for (n = *pairs++; n--; pairs++)
 		if (*pairs++ == key)
 			return *pairs;
-		pairs++;
-	}
 	return -1;
 }
 

@@ -1,5 +1,6 @@
 /* target: ovr180 */
 /* tdw: seg019_1642 */
+/* td286: seg063 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr181 */
 /* VARWIN.C: the Variables window: the global symbols, and below them those of a module or function. The functions of
@@ -47,7 +48,14 @@ int far globalsKey(window *w, int key);
 int far markGlobals(window *w, int what);
 void far addVariablePanes(window *w);
 void far variablesClosed(window *w);
-int far countGlobals(window *w);
+/* TD286 calls a function as a static one; in the overlays of the other programs it has an entry in the stub */
+#ifdef TD286
+#define LOCAL		static
+#else
+#define LOCAL
+#endif
+
+LOCAL int far countGlobals(window *w);
 
 extern menuItem globalItems[], localItems[];
 menu globalsMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
@@ -127,10 +135,11 @@ int far globalsKey(window *w, int key)
 
 	if (key == K_ENTER)
 		inspectSelectedGlobal(w);
-	else if (v->unitSymbols)
-		return listKey(w, v->globals, key);
-	else
+	else {
+		if (v->unitSymbols)
+			return listKey(w, v->globals, key);
 		return findSortedLine(w, v->globals, key);
+	}
 	return 1;
 }
 
@@ -194,13 +203,14 @@ int far inspectSelectedGlobal(window *w)
 
 int far watchSelectedGlobal(window *w)
 {
+	variables *v = w->data;
 	int type;
 	address at;
-	char *name;
-	variables *v = w->data;
 	int number;
 
 	if ((number = v->globals->line) != 0) {
+		char *name;
+
 		if (symbolTable->globalCount)
 			number = *(unsigned far *)recordAt(number, T_GLOBALS_BY_NAME);
 		name = fullNameOfNumber(number);
@@ -244,8 +254,8 @@ int far inspectLocalVariable(window *w)
 int far watchLocalVariable(window *w)
 {
 	char *name;
-	int n;
 	variables *v = w->data;
+	int n;
 
 	if ((n = v->locals->line) != 0) {
 		name = 0;
@@ -268,7 +278,7 @@ int far watchLocalVariable(window *w)
 #ifndef TDW
 #pragma codeseg VARPANES_TEXT
 #endif
-int far countGlobals(window *w)
+LOCAL int far countGlobals(window *w)
 {
 	variables *v = w->data;
 
@@ -337,7 +347,8 @@ void far refreshVariables(void)
 {
 	window *w;
 
-	if ((w = findKind(W_VARIABLES)) != 0)
+	w = findKind(W_VARIABLES);
+	if (w)
 		showLocalsAt(w, &programAt, 0, 0);
 }
 
@@ -425,7 +436,8 @@ int far showEvent(dialog *d, int item, int event, window **context)
 		return 1;
 	case DE_DONE:
 		if (item == SHOW_OK) {
-			if ((chosen = whichIsOn(d, FIRST_CHOICE)) == SHOW_MODULE)
+			chosen = whichIsOn(d, FIRST_CHOICE);
+			if (chosen == SHOW_MODULE)
 				if ((module = pickModule()) != 0 && (module = sourceModule(module)) != 0 && v->module != module) {
 					v->module = module;
 					v->shown = SHOW_ANOTHER;
@@ -433,8 +445,7 @@ int far showEvent(dialog *d, int item, int event, window **context)
 					chosen = v->shown;
 			if (v->shown != chosen) {
 				redraw = 1;
-				v->shown = chosen;
-				if (chosen == SHOW_MODULE)
+				if ((v->shown = chosen) == SHOW_MODULE)
 					showLocalsAt(*context, 0, 0, 0);
 				changeOfKind(*context, W_VARIABLES);
 			}

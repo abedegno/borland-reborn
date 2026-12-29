@@ -45,7 +45,7 @@ TD = Places(DG, {
           'STARTOFLINE': (0x1402, 0x1FF), 'LINEOFCALL': (0x1402, 0x25F), 'READBYTE': (0x12F4, 0x3D2),
           'READWORD': (0x12F4, 0x62B), 'WRITEBYTE': (0x12F4, 0x64B), '_findFlow': (0x178B, 0x7F),
           '_restoreEmsMap': (0x68F, 0x1D5), '_saveEmsMap': (0x68F, 0x1A6), '_overlayInstruction': (DG, 0x5631),
-          '_currentLanguage': (DG, 0x97C8), '_startsPassed': (DG, 0x9DBB), '_startKind': (DG, 0x9DBA),
+          '_currentLanguage': (DG, 0x97C8), '_startsPassed': (DG, 0x9DBB), '_originalKind': (DG, 0x9DBA),
           '__C0argc': (DG, 0x80), '__C0argv': (DG, 0x82), '__envLng': (DG, 0x86), '__osmajor': (DG, 0x8E),
           '__version': (DG, 0x8E), '_abort': (0, 0x2B2), '__IOERROR': (0, 0x1E0A)},
     {(0x1639, 0): '__OVRTRAP__, which TLINK fills in'})

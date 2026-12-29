@@ -4,6 +4,7 @@
 /* part: 0842-08C4 */
 /* tdw: seg001_0409 */
 /* tdw opts: -ms -O -d -Z */
+/* td286: seg119 */
 /* opts: -ms -O -d -Z */
 /* XCVT.C: the digits of a floating point number, for REALCVT.C. A part of the library's segment, and a module of its own: its
    relocations are in the order that the compiler gives them, and REALCVT.C's would be in TASM's.
@@ -16,8 +17,14 @@
 #define F_8BYTE		6		/* double; any other is long double */
 #define NO_NUMBER	0x7FFE		/* the result; SPECIAL is an infinity then */
 
+#ifdef TD286				/* there it is a module of the medium model like any other, with a segment of its own */
+#define MODEL
+#else
+#define MODEL	near
+#endif
+
 /* the digits of *VALUE in TO, and the place of the point, as extendedToDigits() has them */
-int near pascal __xcvt(void *value, int digits, int *sign, char *to, int type)
+int MODEL pascal __xcvt(void *value, int digits, int *sign, char *to, int type)
 {
 	extended x;
 	int point;

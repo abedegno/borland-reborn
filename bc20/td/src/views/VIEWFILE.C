@@ -1,6 +1,7 @@
 /* target: seg004 */
 /* tprof: seg024 ovr108 */
 /* tdw: seg022_0000 */
+/* td286: seg075 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr073 */
 /* VIEWFILE.C: a pane that shows a file as text or as bytes: for the File window (FILEWIN.C), the Module window (MODWIN.C), and
@@ -50,16 +51,21 @@ static char squeeze = 0;		/* expandTabs() makes one blank of tabs and of several
 /* sourceLine() keeps the last file open */
 int fileKept;
 fileView *viewKept;
-int keptModule;			/* 0: none */
+int viewModule;			/* 0: none */
 
 char oneLine[LINE_SIZE];
 int textAtColumn;			/* from textAtCursor(): where the text begins in its line. -1: there was none */
+
+static long far pascal seekLine(fileView *v, long line);
+static long far pascal countLines(fileView *v);
+static int far pascal readLines(fileView *v, list **to, long first, int n);
 
 fileView * far pascal newFileView(viewColourer colour)
 {
 	fileView *v;
 
-	if ((v = newZeroed(sizeof(fileView))) != 0)
+	v = newZeroed(sizeof(fileView));
+	if (v)
 		v->colour = colour;
 	return v;
 }
@@ -85,15 +91,18 @@ void far pascal followFile(fileView *v)
 {
 	readFile *f;
 
-	if (v && (f = fileOfHandle(&v->handle)) != 0 && v->atLine != f->line && v->kind != FV_BYTES) {
-		long line = v->atLine;
+	if (v) {
+		f = fileOfHandle(&v->handle);
+		if (f && v->atLine != f->line && v->kind != FV_BYTES) {
+			long line = v->atLine;
 
-		v->atLine = f->line;
-		if (v->known < v->atLine) {
-			v->known = v->atLine;
-			v->knownAt = seekPosition(f, 0L, SEEK_CUR);
+			v->atLine = f->line;
+			if (v->known < v->atLine) {
+				v->known = v->atLine;
+				v->knownAt = seekPosition(f, 0L, SEEK_CUR);
+			}
+			seekLine(v, line);
 		}
-		seekLine(v, line);
 	}
 }
 
@@ -208,8 +217,6 @@ void far pascal showView(window *w, fileView *v, int what)
 	int height;
 	int beyond;
 	place at;
-	char *text;
-	char arrow[4];
 
 	height = insideHeight(w);
 	if (v) {
@@ -227,12 +234,16 @@ void far pascal showView(window *w, fileView *v, int what)
 				readLines(v, &v->lines, v->top, height);
 			v->arrowLine = 0;
 			for (WHOLE(at) = 0; at.row < height; at.row++) {
+				char *text;
+
 				text = listItem(v->lines, at.row + 1);
 				w->attribute = v->colour ? v->colour(w, (int)v->top + at.row) : PLAIN(w);
 				fillLine(w, at.row, ' ');
 				if (text) {
 					at.column = 0;
 					if (v->kind & FV_ARROWS) {
+						char arrow[4];
+
 #ifdef PROFILER
 						arrow[0] = areaCharacter;		/* COLOUR has set these two */
 						arrow[1] = startMark;
@@ -343,10 +354,6 @@ static int near pascal scrollTo(window *w, fileView *v, long line, int shift)
 	int width;
 	int n;
 	int moved;
-	long distance;
-	long mark;
-	list *more;
-	int count;
 	int height;
 
 	width = viewWidth(w, v);
@@ -367,8 +374,14 @@ static int near pascal scrollTo(window *w, fileView *v, long line, int shift)
 	else
 		line = smallerLong(line, v->count == UNKNOWN_COUNT ? 0x7FFFFFFFL : v->count ? v->count - 1 : 0L);
 	if (v->shift != shift || v->top != line) {
+		long distance;
+		long mark;
+
 		distance = line - v->top;
 		if (distance) {
+			list *more;
+			int count;
+
 			more = 0;
 			if (height < distance || -height > distance)
 				count = height;
@@ -426,10 +439,6 @@ int far pascal viewKey(window *w, fileView *v, int key)
 			mouseEvent *e;
 			int found;
 			place at;
-			int first;		/* columns of the pane */
-			int start;		/* column of the line */
-			int there;
-			int column;
 
 		case K_HOME:
 home:			shift = 0;
@@ -493,51 +502,56 @@ end:			if ((shift = strlen(text)) >= width) {
 				if (v->markFrom)
 					unmark(w, v);
 				clickBreakpoint(w, &v->row);
-				break;
-			}
-			/* mark text as long as the button is down */
-			first = v->column = at.column - ARROW_COLUMNS;
-			start = v->shift + v->column;
-			v->row = at.row;
-			if (v->markFrom)
-				unmark(w, v);
-			mouseSetsPlace = 1;
-			for (;;) {
-				while ((e = nextMouseEvent()) == 0)
-					;
-				at = e->at;
-				if ((there = paneAt(w, &at, 1)) >= 0) {
-					at.row = there;
-					at.column = there >> 8;
-				}
-				if (isRelease(e))
-					break;
-				if ((e->changed & ME_MOVED) && there >= 0) {
-					if ((column = at.column - ARROW_COLUMNS) == first) {
-						if (v->markFrom)
-							unmark(w, v);
-					} else {
-						if (!v->markFrom) {
-							v->markLine = v->row + (int)v->top + 1;
-							v->markFrom = start + 1;
+			} else {
+				int first;		/* columns of the pane */
+				int start;		/* column of the line */
+				int there;
+				int column;
+
+				/* mark text as long as the button is down */
+				first = v->column = at.column - ARROW_COLUMNS;
+				start = v->shift + v->column;
+				v->row = at.row;
+				if (v->markFrom)
+					unmark(w, v);
+				mouseSetsPlace = 1;
+				for (;;) {
+					while ((e = nextMouseEvent()) == 0)
+						;
+					at = e->at;
+					if ((there = paneAt(w, &at, 1)) >= 0) {
+						at.row = there;
+						at.column = there >> 8;
+					}
+					if (isRelease(e))
+						break;
+					if ((e->changed & ME_MOVED) && there >= 0) {
+						if ((column = at.column - ARROW_COLUMNS) == first) {
+							if (v->markFrom)
+								unmark(w, v);
+						} else {
+							if (!v->markFrom) {
+								v->markLine = v->row + (int)v->top + 1;
+								v->markFrom = start + 1;
+							}
+							if (column > first)
+								column--;
+							else
+								column++;
+							there = ((column + ARROW_COLUMNS) << 8) + v->row;
+							viewKey(w, v, there | K_MOUSE);
+							v->markTo = v->shift + v->column + 1;
+							showMark(w, v, height);
 						}
-						if (column > first)
-							column--;
-						else
-							column++;
-						there = ((column + ARROW_COLUMNS) << 8) + v->row;
-						viewKey(w, v, there | K_MOUSE);
-						v->markTo = v->shift + v->column + 1;
-						showMark(w, v, height);
 					}
 				}
+				mouseSetsPlace = 0;
+				column = at.column - ARROW_COLUMNS;
+				if (first == column)
+					unmark(w, v);
+				else
+					v->column = column + (column > first ? -1 : 1);
 			}
-			mouseSetsPlace = 0;
-			column = at.column - ARROW_COLUMNS;
-			if (first == column)
-				unmark(w, v);
-			else
-				v->column = column + (column > first ? -1 : 1);
 			break;
 		case K_INS:
 			if (v->kind != FV_BYTES) {
@@ -601,7 +615,7 @@ static char * near pascal lineBefore(char *buffer, int room, readFile *f)
 	return buffer;
 }
 
-long far pascal seekLine(fileView *v, long line)
+static long far pascal seekLine(fileView *v, long line)
 {
 	readFile *f;
 
@@ -625,8 +639,6 @@ int far pascal expandTabs(char *line, int column, int *shown)
 	int last;
 	int n;
 	int place;
-	int room;
-	int blanks;
 	char *p = line;
 
 	last = strlen(line) - 1;
@@ -643,6 +655,9 @@ int far pascal expandTabs(char *line, int column, int *shown)
 		if (squeeze && *p == '\t')
 			*p = ' ';
 		if (*p == '\t') {
+			int room;
+			int blanks;
+
 			blanks = smaller(tabSize, room = MOST - (p - line));
 			if (tabSize == blanks)
 				blanks -= (p - line) % tabSize;
@@ -666,11 +681,12 @@ int far pascal expandTabs(char *line, int column, int *shown)
 }
 
 /* all of the file; a file of text is read to its end */
-long far pascal countLines(fileView *v)
+static long far pascal countLines(fileView *v)
 {
 	readFile *f;
 
-	if ((f = fileOfHandle(&v->handle)) == 0)
+	f = fileOfHandle(&v->handle);
+	if (f == 0)
 		return 0;
 #ifndef PROFILER
 	if (v->kind & FV_BYTES)
@@ -685,7 +701,7 @@ long far pascal countLines(fileView *v)
 }
 
 /* a new list of the texts of N lines from FIRST on; how many there are */
-int far pascal readLines(register fileView *v, list **to, long first, ONLY_TEXT int n)	/* match: register */
+static int far pascal readLines(register fileView *v, list **to, long first, ONLY_TEXT int n)	/* match: register */
 {
 	int got;
 	int wanted = n;
@@ -695,8 +711,6 @@ int far pascal readLines(register fileView *v, list **to, long first, ONLY_TEXT 
 	readFile *f;
 #ifndef PROFILER
 	unsigned i;
-	long at;
-	unsigned char bytes[BYTES_IN_LINE];
 #endif
 
 	if ((f = fileOfHandle(&v->handle)) == 0)
@@ -705,6 +719,9 @@ int far pascal readLines(register fileView *v, list **to, long first, ONLY_TEXT 
 	*to = newList(n);
 	if (v->kind & FV_BYTES) {
 #ifndef PROFILER
+		long at;
+		unsigned char bytes[BYTES_IN_LINE];
+
 		at = first * BYTES_IN_LINE;
 		seekPosition(f, at, SEEK_SET);
 		while (n-- && (got = readFileBlock((char *)bytes, BYTES_IN_LINE, f)) > 0) {
@@ -788,7 +805,6 @@ int far pascal markView(window *w, fileView *v, int what)
 		int horizontal;			/* places of the thumbs */
 		int vertical;
 		long last;
-		int n;
 
 		most = LINE_SIZE - viewWidth(w, v);
 		line = v->top;
@@ -798,6 +814,8 @@ int far pascal markView(window *w, fileView *v, int what)
 		vertical = (vertical = barHeight = heightOf(&verticalBar) - 2) > 1 && last > 0
 			? (int)(v->top * (vertical - 1) / last) + 1 : 0;
 		if ((what & PM_VALUE_U) > PM_LINE) {
+			int n;
+
 			if (what & PM_SIDEWAYS) {
 				n = (what & PM_VALUE_U) - PM_LINE;
 				shift = most * (n - 1) / barWidth;
@@ -885,19 +903,16 @@ int far pascal goToLine(window *w, fileView *v, long line)
 int far pascal askWhereTo(window *w, fileView *v, list **history)
 {
 	char *line;
-	union {
-		long number;
-		address halves;
-	} to;
-#ifndef PROFILER
-	char *text;
-#endif
 
 	followFile(v);
 	if (v->kind & FV_BYTES) {
 #ifndef PROFILER
-		if ((text = askText(&listTitles[ASK_OFFSET], history)) != 0 && readNumber(text, (unsigned long *)&to.number)) {
-			v->top = (to.halves.offset + ((long)to.halves.segment << 16)) / BYTES_IN_LINE;
+		address to;
+		char *text;
+
+		text = askText(&listTitles[ASK_OFFSET], history);
+		if (text && readNumber(text, (unsigned long *)&to)) {
+			v->top = (to.offset + ((long)to.segment << 16)) / BYTES_IN_LINE;
 			if (v->top < 0)
 				v->top = 0;
 			else
@@ -910,14 +925,16 @@ int far pascal askWhereTo(window *w, fileView *v, list **history)
 		}
 #endif
 	} else if ((line = askText(&listTitles[ASK_LINE], history)) != 0) {
-		to.number = numberOf(line);
-		if (to.number > 0) {
-			goToLine(w, v, to.number);
+		long number;
+
+		number = numberOf(line);
+		if (number > 0) {
+			goToLine(w, v, number);
 			showView(w, v, PS_DRAW);
 		} else
 			showMessage(&messages[INVALID_NUMBER]);
 		dispose(line);
-		return to.number > 0;
+		return number > 0;
 	}
 	return 0;
 }
@@ -954,7 +971,8 @@ int far pascal searchFileView(window *w, fileView *v, int again, list **history)
 	int size;
 	readFile *f;
 
-	if ((f = fileOfHandle(&v->handle)) == 0)
+	f = fileOfHandle(&v->handle);
+	if (f == 0)
 		return 0;
 	followFile(v);
 	if (again) {
@@ -988,8 +1006,6 @@ int far pascal searchFileView(window *w, fileView *v, int again, list **history)
 		int n;
 		int column;
 		int c;
-		int rest;
-		long at;
 
 		column = seekToCursor(v);
 		if (again)
@@ -998,6 +1014,9 @@ int far pascal searchFileView(window *w, fileView *v, int again, list **history)
 		while (!ctrlBreakHit && (c = nextByteFromFile(f)) != END_OF_TEXT) {
 			if ((unsigned char)wanted[n] == c) {
 				if (++n == v->wantedSize) {
+					int rest;
+					long at;
+
 					v->top = (at = seekPosition(f, 0L, SEEK_CUR) - v->wantedSize) / BYTES_IN_LINE;
 					rest = at % BYTES_IN_LINE;
 					v->column = column < FIRST_CHARACTER ? rest * 3 + FIRST_BYTE : rest + FIRST_CHARACTER;
@@ -1014,7 +1033,8 @@ int far pascal searchFileView(window *w, fileView *v, int again, list **history)
 		int n;
 		char *line;
 
-		if ((line = newZeroed(LINE_SIZE)) != 0) {
+		line = newZeroed(LINE_SIZE);
+		if (line) {
 			seekLine(v, v->top + v->row);
 			n = v->column + v->shift;
 			while (!ctrlBreakHit && readLineFromFile(oneLine, MOST, f)) {
@@ -1075,19 +1095,23 @@ void far pascal changeBytes(window *w, fileView *v, list **history)
 {
 	char *bytes = 0;
 	int size;
-	long at;
 	readFile *f;
 
-	if ((size = askBytes(&bytes, &listTitles[ASK_NEW_BYTES], history)) > 0 && (f = fileOfHandle(&v->handle)) != 0) {
-		seekToCursor(v);
-		lseek(f->handle, at = seekPosition(f, 0L, SEEK_CUR), SEEK_SET);
-		if (write(f->handle, bytes, size) != size)
-			showMessage(&errors[WRITE_ERROR]);
-		seekPosition(f, at, SEEK_SET);
-		dispose(bytes);
-		v->count = UNKNOWN_COUNT;
-		forgetLines(v);
-		showView(w, v, PS_DRAW);
+	if ((size = askBytes(&bytes, &listTitles[ASK_NEW_BYTES], history)) > 0) {
+		f = fileOfHandle(&v->handle);
+		if (f) {
+			long at;
+
+			seekToCursor(v);
+			lseek(f->handle, at = seekPosition(f, 0L, SEEK_CUR), SEEK_SET);
+			if (write(f->handle, bytes, size) != size)
+				showMessage(&errors[WRITE_ERROR]);
+			seekPosition(f, at, SEEK_SET);
+			dispose(bytes);
+			v->count = UNKNOWN_COUNT;
+			forgetLines(v);
+			showView(w, v, PS_DRAW);
+		}
 	}
 }
 #endif
@@ -1102,7 +1126,6 @@ void far pascal changeBytes(window *w, fileView *v, list **history)
 char * far pascal textAtCursor(register fileView *v)
 {
 	int n;
-	char *p;
 	register int size;
 
 	textAtColumn = -1;
@@ -1110,11 +1133,14 @@ char * far pascal textAtCursor(register fileView *v)
 		n = v->markFrom ? v->markLine - (int)v->top : v->row + 1;
 		strcpy(oneLine, listItem(v->lines, n));
 		if (v->markFrom) {
+			char *p;
+
 			p = oneLine;
 			textAtColumn = v->markFrom;
 			if ((size = v->markTo - v->markFrom) < 0) {
 				p += v->markTo - 1;
-				if ((size = -size) > LONGEST_MARK)
+				size = -size;
+				if (size > LONGEST_MARK)
 					p += size - (LONGEST_MARK + 2);
 			} else
 				p += v->markFrom - 1;
@@ -1134,7 +1160,7 @@ void far forgetSourceFile(void)
 {
 	disposeView(viewKept);
 	viewKept = 0;
-	keptModule = 0;
+	viewModule = 0;
 }
 
 /* the text of a line of the source, without the blanks that indent it; empty when there is no such file.
@@ -1143,9 +1169,9 @@ void far pascal sourceLine(sourcePlace *place, char *to, int room)
 {
 	char path[80];
 
-	if (!keptModule || place->module != keptModule || place->file != fileKept) {
+	if (!viewModule || place->module != viewModule || place->file != fileKept) {
 		forgetSourceFile();
-		keptModule = place->module;
+		viewModule = place->module;
 		fileKept = place->file;
 		if (findSourceFile(path, place)) {
 			viewKept = newFileView(0);

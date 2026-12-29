@@ -1,5 +1,6 @@
 /* target: ovr091 */
 /* tdw: seg038_0000 */
+/* td286: seg040 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr092 */
 /* ASSEMBLE.C: the built-in assembler. assemble() reads a line, looks its instruction up in the disassembler's tables of names
@@ -9,6 +10,17 @@
    on; the few instructions of the 80186 are in the first.
    match: the names of the variables and functions also decide in which order they lie in the program */
 #include "ASSEMBLE.H"
+
+#ifdef TD286
+#undef register		/* match: in this file Turbo C 2.01 needs the keyword (README.md, `register') */
+/* match: Turbo C 2.01 lays uninitialised variables out by a key of the name, and TD286.EXE has them in another order than
+   TD.EXE. The names on the right are ours and have that order; only the order is proved. ASSEMBLE.H has the public ones */
+#define fpuStart	fpuLead
+#define startOffset	atOffset
+#define endAt		endOfBytes
+#define inputError	encodeError
+#define pairIndex	positionOfPair
+#endif
 
 /* ---- other names for instructions, and what they stand for */
 static char *setAliases[] = {
@@ -559,7 +571,7 @@ int far emitShort(void)			/* encode386() calls it from the other overlay */
 static int near emitShort(void)
 #endif
 {
-	int distance;
+	register int distance;	/* match: register */
 
 	distance = operand1.number - startOffset - BYTES_SO_FAR - 1;
 	if (operand1.size)
@@ -633,8 +645,6 @@ int far pascal encode386(int n)
 	int old;
 	unsigned char opcode;
 	char wrong = 0;
-	unsigned char code;
-	unsigned char form;
 
 	n += FIRST_386;
 	if ((old = findKeyByValue(longForms, n)) != -1) {	/* one of the 8086, with a prefix */
@@ -650,6 +660,8 @@ int far pascal encode386(int n)
 	}
 	emitPrefixes();
 	if (old != -1) {
+		unsigned char code;
+
 		code = OK_NONE;
 		emitNewByte(opcode);
 		if (old == INS_JCXZ) {
@@ -660,6 +672,9 @@ int far pascal encode386(int n)
 		if (operand1.kind != code)
 			wrong++;
 	} else if ((old = findKeyByValue(secondOpcodes, n)) != -1) {
+		unsigned char code;
+		unsigned char form;
+
 		emitNewByte(0x0F);
 		emitNewByte(old);
 		form = forms386[pairIndex];
@@ -1167,10 +1182,7 @@ static int near pascal nextOperand(operand *o)
 static int near encodeLine(void)
 {
 	char *start;
-	char isSegment, segment;
-	char name[NAME_SIZE + 1];
 	int n;
-	int length;
 
 	operand1.kind = OK_NONE;
 	operand2.kind = OK_NONE;
@@ -1180,10 +1192,14 @@ static int near encodeLine(void)
 	operand3.prefix = NO_PREFIX;
 again:
 	if (currentKind == TK_NAME) {
+		char name[NAME_SIZE + 1];
+
 		if ((instructionNumber = findTextIgnoringCase(instructionNames, nameOfToken)) < 0
 		    && (instructionNumber = findTextIgnoringCase(synonyms, nameOfToken)) >= 0)
 			instructionNumber = synonymNumbers[instructionNumber];
 		if (instructionNumber == INS_REPNZ || instructionNumber == INS_REP || instructionNumber == INS_LOCK) {
+			int length;
+
 			length = encode8086(instructionNumber);
 			readToken();
 			if (currentKind != TK_END)
@@ -1194,9 +1210,13 @@ again:
 		start = exprText;
 		readToken();
 		if (currentKind != TK_END) {
+			char isSegment;
+
 			isSegment = 0;
 			if (currentKind == TK_REGISTER && operatorOfToken >= FIRST_SEGMENT_REGISTER
 			    && operatorOfToken <= LAST_SEGMENT_REGISTER) {
+				char segment;
+
 				segment = operatorOfToken - FIRST_SEGMENT_REGISTER;	/* movsb es: */
 				readToken();
 				if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON) {
@@ -1243,7 +1263,7 @@ again:
 int far pascal assemble(address *at, char *text, int *error)
 {
 	char oldLanguage = language;
-	register int n;
+	register int n;	/* match: register */
 
 	language = LANGUAGE_ASM;
 	commaIsOperator = 1;

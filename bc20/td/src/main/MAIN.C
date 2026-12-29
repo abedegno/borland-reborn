@@ -1,5 +1,6 @@
 /* target: seg034 */
 /* tprof: seg005 */
+/* td286: seg015 */
 /* opts: -mm -O -d -Y -Z */
 /* MAIN.C: the first C function of the debugger. It has to be resident: it gets the buffer for the overlays, whose size the
    options -y and -ye set, and starts the overlay manager. All other options are left to CMDLINE.C */
@@ -11,6 +12,13 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 
+#ifdef TD286
+/* no overlays, so nothing to do */
+void far main(int argc, char **argv)
+{
+	runDebugger(argc, argv);
+}
+#else
 int overlayPages = -1;			/* 16 KB pages of expanded memory for overlays: -ye. -1: the usual number */
 #ifdef PROFILER
 #define USUAL_PAGES	10
@@ -101,3 +109,4 @@ void far main(int argc, char **argv)
 #endif
 	runDebugger(argc, argv);
 }
+#endif

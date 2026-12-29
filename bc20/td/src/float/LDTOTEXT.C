@@ -1,6 +1,8 @@
 /* target: seg056 */
 /* tprof: seg054 */
 /* tdw: seg043_0EAC */
+/* td286: seg123 */
+/* td286 opts: -TjNOSMART */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDTOTEXT.C: a long double to its decimal digits */
@@ -9,6 +11,7 @@
 #define NO_LIMIT	8000h
 #define MOST_DIGITS	18
 #define LOG_OF_2	4D10h		/* 65536 times the decimal one */
+#define NO_NUMBER	7FFEh		/* TD286.EXE's answer for what is no number; in the others __xcvt() finds that out */
 
 static long double tenTo8 = 1e8L;
 
@@ -52,6 +55,20 @@ limitKnown:
 	asm je	zero
 	asm cmp	ax, SPECIAL
 	asm jb	regular
+#ifdef TD286				/* an older form: an infinity is told from what is no number here */
+	asm cmp	x.m0, 0
+	asm jne	noNumber
+	asm cmp	x.m1, 0
+	asm jne	noNumber
+	asm cmp	x.m2, 0
+	asm jne	noNumber
+	asm cmp	x.m3, 8000h
+	asm je	infinity
+noNumber:
+	asm mov	dx, NO_NUMBER
+	asm jmp	short noDigits
+infinity:
+#endif
 	asm mov	dx, SPECIAL
 	asm jmp	short noDigits
 zero:
@@ -91,9 +108,23 @@ scale:					/* POINT: about how many digits are before it, from the exponent and 
 	asm cmp	si, ax
 	asm jl	lastStep
 	asm sub	si, ax
+#ifdef TD286				/* there the calls are written in assembler, too */
+	asm push	ax
+	asm lea	ax, x
+	asm push	ss
+	asm push	ax
+	asm call	far ptr scaleByPowerOf10
+lastStep:
+	asm push	si
+	asm lea	ax, x
+	asm push	ss
+	asm push	ax
+	asm call	far ptr scaleByPowerOf10
+#else
 	scaleByPowerOf10(_AX, &x);
 lastStep:				/* now 8 are, and x fits into 32 bits */
 	scaleByPowerOf10(_SI, &x);
+#endif
 scaled:
 	asm mov	keepSP, sp
 nextGroup:				/* the whole part to DX:AX; the rest becomes x again, as a fraction with zeros in front */
@@ -165,12 +196,31 @@ firstDone:
 	asm call	putFour
 	asm mov	point, bx
 	asm mov	word ptr next, di
+#ifdef TD286
+	asm lea	ax, x
+	asm push	ss
+	asm push	ax
+	asm cmp	byte ptr x.m3+1, 0
+	asm js	nextFour
+	asm push	ss
+	asm push	ax
+	asm push	ss
+	asm push	ax
+	asm call	far ptr int64ToExtended
+	asm sub	word ptr x.signAndExponent, 64
+nextFour:
+	asm lea	ax, DGROUP:tenTo8
+	asm push	ds
+	asm push	ax
+	asm call	far ptr multiplyExtended
+#else
 	asm cmp	byte ptr x.m3+1, 0
 	asm js	nextFour
 	int64ToExtended((int64 far *)&x, &x);
 	asm sub	word ptr x.signAndExponent, 64	/* it was a fraction and not a whole number */
 nextFour:
 	multiplyExtended(&x, (extended *)&tenTo8);
+#endif
 	asm sub	ax, ax
 	asm mov	dx, ax
 	asm cmp	word ptr x.signAndExponent, EXPONENT_BIAS

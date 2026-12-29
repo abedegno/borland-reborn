@@ -22,10 +22,11 @@ void outportb(int port, unsigned char value);
 int inport(int port);
 void outport(int port, int value);
 
+/* filling and moving take far pointers, as the functions of FARMEM.C do, which serve this machine. The others take an address,
+   which is the same on the stack. Reading and writing blocks take an address, and there FARMEM.C's functions are the odd ones */
+typedef void (far pascal *filler)(void far *to, char c, int n);
+typedef void (far pascal *mover)(void far *to, void far *from, int n);
 #ifndef TDW
-/* on this machine the blocks go to the functions of FARMEM.C. They take a far pointer, which is an address, too */
-typedef void (far pascal *filler)(address to, char c, int n);
-typedef void (far pascal *mover)(address to, address from, int n);
 typedef int (far pascal *blockMover)(int file, address at, long n);
 #endif
 
@@ -62,8 +63,8 @@ targetRoutines localTarget = {
 	readHere,
 	writeHere,
 #ifdef TDW
-	fillHere,
-	moveHere,
+	(filler)fillHere,
+	(mover)moveHere,
 	loadHere,
 	storeHere
 #else
@@ -88,8 +89,8 @@ targetRoutines remoteTarget = {
 	resumeRemote,
 	getByteFromRemote,
 	writeRemoteByteTo,
-	fillRemote,
-	remoteMoveBytes,
+	(filler)fillRemote,
+	(mover)remoteMoveBytes,
 	sendRemoteBytes,
 	copyToDisk
 	UNUSED
@@ -113,8 +114,8 @@ targetRoutines monitorTarget = {
 	(blockMover)emptyFunction,
 	(blockMover)emptyFunction
 #else
-	fillProgramMemory,
-	copyMemory,
+	(filler)fillProgramMemory,
+	(mover)copyMemory,
 	loadMemory,
 	storeMemory
 #endif

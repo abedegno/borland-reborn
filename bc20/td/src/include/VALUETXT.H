@@ -31,7 +31,11 @@ typedef struct {
 #define MOST_CALLS	128
 #define programTop	(*(extended *)savedFpu.registers)	/* ST(0) */
 
+#ifdef TD286
+#define mayShowList	mayShowAList		/* match: the order of the variables of CLASSES.C (CLASSES.H) */
+#endif
 extern int mayShowList;			/* a name with several meanings may open a list of them */
+#define askedOnce	askedAlready		/* match: the linker's name; see EXPR.H */
 extern char askedOnce;			/* that was done */
 
 /* ---- FINDVAR.C: types, entries of lists with values, and choosing among symbols of one name */
@@ -69,6 +73,7 @@ int far pascal askElements(int type);
 #define MOST_PARTS	0x7FFF		/* no list gets longer */
 char * far pascal partLine(window *w, int type, address *at, int from, unsigned first, int n, char where, unsigned mask);
 unsigned far pascal numberOfParts(int type, address *at, int inBytes, unsigned first, char where);
+#define rangeStart	leastElement	/* match: the name that puts it where it is among the variables of INSPECT.C in TD286.EXE */
 extern int rangeStart, rangeCount;	/* the answer to askElements() */
 /* of the configuration (CONFIG.H): how many elements to show when nothing else is said, and digits of a real */
 extern unsigned char usualLength, realDigits;
@@ -105,6 +110,9 @@ void far pascal charactersText(address *at, char *to, int room, int limit, int w
 void far pascal scalarTypeText(char *to, long n, typeRecord far *t);
 unsigned far pascal elementCount(typeRecord far *t, unsigned size);
 void far pascal hexBytes(char *to, char *prefix, char *from, int n);
+#ifdef TD286
+static		/* match: all its callers are in VALUES.C, and those before the function know that there */
+#endif
 void far pascal putValue(int type, char *to, address *at, int brief, char where);
 void far pascal valueText(int type, char *to, address *at, int where);
 void far pascal shortValueText(int type, char *to, address *at, int where);
@@ -118,7 +126,13 @@ int far pascal typeSize(int type);
 char * far pascal twoColumns(int width, char *left, char *right);
 char * far pascal paneText(window *w, char *left, char *right);
 typeRecord far * far pascal followToPointer(address *at, int *type, unsigned first, char *to, char *where);
+#ifdef TD286
+static		/* match: all its callers are in VALUES.C, and those before the function know that there */
+#endif
 unsigned far pascal usualSegment(char info);
+#ifdef TD286
+static		/* match: all its callers are in VALUES.C, and those before the function know that there */
+#endif
 void far pascal getPointer(typeRecord far *t, address *at, int where);
 int far pascal modelDataKind(address *at);
 #define DATA_NEAR	0		/* what it gives: the pointers to data of the memory model */
@@ -145,9 +159,15 @@ int far pascal isPointerType(int type);
 
 /* ---- VALUES.C: arguments of functions, and the active functions */
 typedef int (far *argumentVisitor)(symbol far *s, void *to, int n, char *counter, int context);
+#ifdef TD286
+#define passedByReference	wasReference	/* match: for the order of the variables, see SYMTAB.H */
+#endif
 extern int passedByReference;			/* the argument asked for last is a var parameter */
 int far pascal functionArguments(address *at, char *to, int n);
 int far pascal activeCalls(pairs *l, address *at, unsigned bp);
+#ifdef TD286
+static		/* match: all its callers are in VALUES.C, and those before the function know that there */
+#endif
 int far pascal beforeFrame(address *at, unsigned *bp);
 unsigned far pascal frameNow(address *at);
 int far pascal functionResultValue(void *to, int type);

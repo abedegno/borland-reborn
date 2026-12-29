@@ -13,14 +13,26 @@ int far askRetry(int ax);			/* an error of a disk or a device, for INT 24h: 1 to
 int far keepRunning(void);
 int far runShell(char *command);		/* COMMAND.COM, with one command or, for 0, until EXIT; -1 when it does not start */
 void far pascal setSearchDirectory(char *name);
+#ifdef TD286
+char far * far realBreakFlag(void);	/* ../td286/src/REALPART.C */
+#define ctrlBreakHit	(*realBreakFlag())	/* the flag is in real memory, where the handlers of the part in real mode see it */
+#else
 extern char ctrlBreakHit;		/* the user has pressed Ctrl-Break in the debugger */
+#endif
 void interrupt far breakHandler();	/* sets it */
 void far failDosCall(int unused);
 
 /* ---- a call of a routine by its number, which this debugger does not use: TOOLS.C tells more */
 void far useNumberedCalls(void);
 void far dropNumberedCalls(void);
+#ifdef TD286
+void far numberedCall(void);		/* ../td286/src/REALPART.C: does nothing */
+#else
 void interrupt numberedCall(void);	/* in the start-up module */
+#endif
+#ifdef TD286
+#define hasNumberedCalls	callTableKnown	/* match: the name that puts it in its place there */
+#endif
 extern char hasNumberedCalls;
 
 /* ---- programs of Windows, which run on another machine */

@@ -1,11 +1,16 @@
 /* target: seg005 */
 /* tprof: seg025 */
 /* tdw: seg023_0000 */
+/* td286: seg076 */
+/* td286 opts: -r- -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -r- -B */
 /* EMS.C: expanded memory for the symbol table, for what windows cover and for the execution history */
 #include <dos.h>
 #include "EMS.H"
 #include "REMOTE.H"
+#ifdef TD286
+#include "PROTECT.H"
+#endif
 #include "TOOLS.H"
 
 #define DOS		0x21
@@ -29,14 +34,49 @@
 #define MONITOR_RESTOREMAP 0x2B
 
 /* match: the compiler puts these in the order of a sum over their names */
-int emsUsed;				/* pages that the debugger has */
-int monitorMapsEms;				/* answer to MONITOR_HASEMS */
-int firstEms;			/* pages that were in use when the debugger started */
-int emsFound;
-int savedEms;				/* the handle for what windows cover; the page map is kept under it too */
-int historyEms;				/* the handle for the execution history. Turbo Profiler has it, but never uses it */
+int ownPages;				/* pages that the debugger has */
+int td386HandlesEmsPages;		/* answer to MONITOR_HASEMS */
+int usedEms;			/* pages that were in use when the debugger started */
+int emsDriverPresent;
+int areaEmsHandle;			/* the handle for what windows cover; the page map is kept under it too */
+int undoEmsHandle;			/* the handle for the execution history. Turbo Profiler has it, but never uses it */
 unsigned emsSegment;			/* segment of the page frame, 0 without EMS */
 int symbolsEms;				/* the handle for the symbol table */
+
+#ifdef TD286
+#define EMS_CALL	callDriver()
+unsigned emsFrame;			/* the segment of the page frame; emsSegment is a selector for it */
+realRegisters driverRegisters;
+
+/* the EMS driver is a real-mode program */
+static void near callDriver(void)
+{
+	driverRegisters.ax = _AX;
+	driverRegisters.bx = _BX;
+	driverRegisters.dx = _DX;
+	driverRegisters.di = _DI;
+	driverRegisters.es = _ES;
+	_DX = (unsigned)&driverRegisters;
+	_BX = sizeof(driverRegisters);
+	_AX = REAL_INTERRUPT << 8 | EMS;
+	geninterrupt(DOS);
+	_AX = driverRegisters.ax;
+	_BX = driverRegisters.bx;
+	_DX = driverRegisters.dx;
+}
+
+int far findEms(void)
+{
+	return real->emsPresent;
+}
+
+/* pages that all programs have together */
+int far emsPagesInUse(void)
+{
+	return realEmsPagesInUse();
+}
+#else
+#define EMS_CALL	geninterrupt(EMS)
 
 /* look for an EMS driver by the name in the header of its device, which is in the segment of its interrupt */
 int far findEms(void)
@@ -49,7 +89,7 @@ int far findEms(void)
 	if (monitorRuns) {
 		_BX = MONITOR_HASEMS;
 		geninterrupt(MONITOR);
-		monitorMapsEms = _AX;
+		td386HandlesEmsPages = _AX;
 	}
 	asm	mov	ah, DOS_GET_VECTOR
 	asm	mov	al, EMS
@@ -67,7 +107,7 @@ none:
 found:
 	asm	pop	si
 	asm	pop	di
-	return (emsFound = _AX) | monitorMapsEms;
+	return (emsDriverPresent = _AX) | td386HandlesEmsPages;
 #endif
 }
 
@@ -81,7 +121,7 @@ int far emsPagesInUse(void)
 
 	h = handles;
 	pages = 0;
-	if (emsFound == 0)
+	if (emsDriverPresent == 0)
 		return 0;
 	asm	mov	ax, ds
 	asm	mov	es, ax
@@ -99,16 +139,21 @@ int far emsPagesInUse(void)
 	}
 	return pages;
 }
+#endif
 
 void far startEms(void)
 {
 	if (findEms()) {
 		_AH = EMS_FRAME;
-		geninterrupt(EMS);
+		EMS_CALL;
 		if (_AH)
 			emsError();
+#ifdef TD286
+		emsFrame = _BX;
+		_BX = selectorFor(emsFrame);
+#endif
 		emsSegment = _BX;
-		firstEms = emsPagesInUse();
+		usedEms = emsPagesInUse();
 	} else
 		useEms = 0;
 }
@@ -116,7 +161,7 @@ void far startEms(void)
 int far emsPagesFree(void)
 {
 	asm	mov	ah, EMS_PAGES
-	asm	int	EMS
+	EMS_CALL;
 	asm	or	ah, ah
 	asm	je	known
 	asm	mov	bx, 0
@@ -129,10 +174,10 @@ static int near pascal allocateEms(int pages, int *handle)
 	if (emsPagesFree() >= pages) {
 		asm	mov	ah, EMS_ALLOCATE
 		asm	mov	bx, pages
-		asm	int	EMS
+		EMS_CALL;
 		if (_AH == 0) {
 			*handle = _DX;
-			emsUsed += pages;
+			ownPages += pages;
 			return 1;
 		}
 	}
@@ -151,7 +196,7 @@ int far pascal emsForSymbols(int pages)
 int far pascal emsForSavedAreas(int pages)
 {
 	if (pages && useEms)
-		savesInEms = allocateEms(pages, &savedEms);
+		savesInEms = allocateEms(pages, &areaEmsHandle);
 	if (!savesInEms)
 		useEms = 0;
 	else
@@ -163,7 +208,7 @@ int far pascal emsForSavedAreas(int pages)
 int far pascal emsForHistory(int pages)
 {
 	if (pages && useEms)
-		historyInEms = allocateEms(pages, &historyEms);
+		historyInEms = allocateEms(pages, &undoEmsHandle);
 	if (historyInEms == 0)
 		useEms = 0;
 	else
@@ -176,29 +221,29 @@ int far pascal emsForHistory(int pages)
 void far saveEmsMap(void)
 {
 #ifndef TDW
-	if (monitorMapsEms) {
+	if (td386HandlesEmsPages) {
 		_BX = MONITOR_SAVEMAP;
 		geninterrupt(MONITOR);
+		forgetSymbolPage();
 	} else if (useEms && !linkOpen) {
-		_AH = EMS_SAVEMAP;
-		_DX = savedEms;
-		geninterrupt(EMS);
-	} else
-		return;
-	forgetSymbolPage();
+		asm	mov	ah, EMS_SAVEMAP		/* match: with _AH and _DX Turbo C 2.01 joins the two calls */
+		asm	mov	dx, areaEmsHandle
+		EMS_CALL;
+		forgetSymbolPage();
+	}
 #endif
 }
 
 void far restoreEmsMap(void)
 {
 #ifndef TDW
-	if (monitorMapsEms) {
+	if (td386HandlesEmsPages) {
 		_BX = MONITOR_RESTOREMAP;
 		geninterrupt(MONITOR);
 	} else if (savesInEms && !linkOpen) {
 		_AH = EMS_RESTOREMAP;
-		_DX = savedEms;
-		geninterrupt(EMS);
+		_DX = areaEmsHandle;
+		EMS_CALL;
 	}
 #endif
 }
@@ -211,7 +256,7 @@ void far pascal mapPage(int handle, unsigned page, char framePage, unsigned char
 		_BX = page;
 		_AL = framePage;
 		_AH = EMS_MAP;
-		geninterrupt(EMS);
+		EMS_CALL;
 		if (_AH)
 			emsError();
 	}
@@ -219,12 +264,12 @@ void far pascal mapPage(int handle, unsigned page, char framePage, unsigned char
 
 void far pascal freeEms(int handle, int ofProgram)
 {
-	if (emsFound == 0 && ofProgram)
+	if (emsDriverPresent == 0 && ofProgram)
 		_AH = 5;		/* not known: no function of EMS, whose numbers begin at 40h. 45h may be meant */
 	else
 		_AH = EMS_FREE;
 	_DX = handle;
-	geninterrupt(EMS);
+	EMS_CALL;
 	if (_AH)
 		fatal("EMSfreehandle failed: %d", _AH);
 }
@@ -232,7 +277,7 @@ void far pascal freeEms(int handle, int ofProgram)
 void far freeSymbolsEms(void)
 {
 	if (symbolsInEms) {
-		emsUsed -= symbolPageCount;
+		ownPages -= symbolPageCount;
 		symbolsInEms = 0;
 		freeEms(symbolsEms, 0);
 	}
@@ -244,7 +289,7 @@ void far freeHistoryEms(void)
 	if (historyInEms) {
 		historyInEms = 0;
 		restoreEmsMap();
-		freeEms(historyEms, 0);
+		freeEms(undoEmsHandle, 0);
 	}
 }
 #endif
@@ -254,6 +299,6 @@ void far freeSavedAreasEms(void)
 	if (savesInEms) {
 		restoreEmsMap();
 		savesInEms = 0;
-		freeEms(savedEms, 0);
+		freeEms(areaEmsHandle, 0);
 	}
 }

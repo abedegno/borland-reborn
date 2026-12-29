@@ -1,6 +1,7 @@
 /* target: ovr103 */
 /* tprof: ovr117 */
 /* tdw: seg024_04DA */
+/* td286: seg087 */
 /* opts: -mm -O -d -Y -Z */
 /* MAINLOOP.C: the main loop of the debugger, which waits for keys and the mouse and gives what comes to the menus and to the current
    window; the menu line; and updateScreen(), which draws everything anew */
@@ -57,7 +58,8 @@ static int near pascal menuUnder(mouseEvent *e)
 
 	if (e->at.row == 0) {
 		width = BAR_WIDTH - 1;
-		at = gap = itemSpacing(menuBar, width);
+		gap = itemSpacing(menuBar, width);
+		at = gap;
 		n = 0;
 		for (item = menuBar->items; item->text; item++, n++) {
 			length = strlen(item->text);
@@ -134,12 +136,9 @@ void far mainLoop(void)
 	int key;
 	int pointer;
 	int openBar = 0;
-	menu *local;
-	int typedKey;
-	char typed;
 
 	breakWanted = 0;
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	ctrlBreakHit = 0;
 #endif
 	if (startingUp) {
@@ -169,6 +168,10 @@ void far mainLoop(void)
 	menusOpen = 0;
 	worksOn = 0;
 	for (;;) {
+		menu *local;
+		int typedKey;
+		char typed;
+
 		typed = 0;
 		if (openBar) {
 			openBar = 0;
@@ -253,12 +256,13 @@ void far mainLoop(void)
 					if (isWithin(w, &e->at)) {
 						int line;
 						int onEdge;
-						place at;
 
 						line = paneAt(w, &e->at, changed & ME_LEFT_DOWN);
 						onEdge = isOnEdge(e);
 						if (line >= 0) {
 							if (changed & ~ME_MOVED) {
+								place at;
+
 								at = e->at;
 								if (onEdge)
 									at.column = frontWindow->inside.left + EDGE;
@@ -274,12 +278,13 @@ void far mainLoop(void)
 						if (e->at.row == w->frame.top) {
 							int width;
 							int onSecond;
-							int stillThere;
 
 							width = w->flags & (WF_ZOOMED | WF_ICON | WF_NOZOOM) ? ONE_ARROW : TWO_ARROWS;
 							onSecond = ON_SECOND_ARROW;
 							if (between(e->at.column, w->frame.right - width - 1, w->frame.right - 2)) {
 								if (isPress(e)) {
+									int stillThere;
+
 									waitForRelease();
 									e = lastMouseEvent();
 									stillThere = ON_SECOND_ARROW;
@@ -434,6 +439,9 @@ int far menuBefore(void)
 	return previousItem(menuBar);
 }
 
+#ifdef TD286
+#undef register			/* match: here Turbo C 2.01 needs the keyword (README.md, `register') */
+#endif
 /* the menu line, but only into the image of the screen */
 void far drawTopLine(void)
 {
@@ -442,10 +450,8 @@ void far drawTopLine(void)
 	rectangle line;
 	int left;
 	int gap;
-	int colour;
-	int length;
-	int *p;
-	unsigned char *s;
+	register int *p;
+	register unsigned char *s;
 
 	line = ownScreen;
 	line.bottom = line.top;
@@ -453,12 +459,16 @@ void far drawTopLine(void)
 	left = widthOf(&line);
 	p = cells = newZeroed(left * sizeof(int));
 	if (p) {
+		int colour;
+
 		colour = C_MENU;
 		fillWords(p, CELL(colour, ' '), left);
 		gap = itemSpacing(menuBar, left - 2);
 		left -= gap;
 		item = menuBar->items;
 		while (item->text) {
+			int length;
+
 			s = (unsigned char *)item->text;
 			length = strlen((char *)s);
 			if (length > left)

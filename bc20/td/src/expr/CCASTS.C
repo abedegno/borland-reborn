@@ -1,8 +1,8 @@
 /* target: ovr134 */
 /* opts: -mm -O -d -Y -Z */
 /* CCASTS.C: expressions of C: the types in casts, the arguments of calls, and what an assignment converts.
-   In Turbo Debugger for Windows CPARSE.C takes this file in, in three parts, where its functions stood: CASTS_PART is the number of
-   the part */
+   In Turbo Debugger for Windows and Turbo Debugger 286 CPARSE.C takes this file in, in three parts, where its functions stood:
+   CASTS_PART is the number of the part */
 #if !defined(CASTS_PART) || CASTS_PART == 1
 #include "EXPRC.H"
 #endif
@@ -38,7 +38,10 @@ void far pascal readCType(int *type)
 		if (currentKind == TK_NAME) {
 			if ((*type = lookForTypeName(nameOfToken, &evalAddress)) == 0
 			    && (*type = lookByTagName(nameOfToken, &evalAddress)) == 0
-			    && (*type = isHandleCast(nameOfToken)) == 0) {
+#ifndef TD286
+			    && (*type = isHandleCast(nameOfToken)) == 0
+#endif
+			   ) {
 				isNone = 1;
 				*type = UNKNOWN_TYPE;
 			}
@@ -176,7 +179,8 @@ int far pascal globalName(node *p)
 	int type;
 
 	p->at = evalAddress;
-	if ((type = findAnywhereName(&p->at, &p->flags, nameOfToken, &p->scope, 1)) == UNKNOWN_TYPE)
+	type = findAnywhereName(&p->at, &p->flags, nameOfToken, &p->scope, 1);
+	if (type == UNKNOWN_TYPE)
 		noteMistakeOnce(ERROR_NOT_FOUND);
 	return type;
 }
@@ -188,12 +192,13 @@ int far pascal globalName(node *p)
    node of the next one on the right. Gives the number of the node for the call, or 0 after an error */
 char far pascal readArguments(char function)
 {
-	char first = NO_NODE, number, count = 0, argument;
+	char first = NO_NODE, number, count = 0;
 	node *p;
 
 	commaIsOperator = 1;		/* a comma is an operator now */
 	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
 		node *last;
+		char argument;
 
 		argument = readCExpression();
 		last = &nodeList[number];		/* before the first argument that is not set, and not used */
@@ -252,10 +257,11 @@ void far pascal convertAssigned(char target, char *number)
 char far pascal copyTree(char number)
 {
 	char copy = NO_NODE;
-	node *to, *from;
+	node *to;
 
 	if (number != NO_NODE && (copy = treeSize++) < NODES - 1) {
-		from = &nodeList[number];
+		node *from = &nodeList[number];
+
 		to = &nodeList[copy];
 		*to = *from;
 		to->left = copyTree(from->left);

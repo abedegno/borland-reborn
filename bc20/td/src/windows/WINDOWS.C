@@ -3,13 +3,15 @@
 /* tdw: seg003_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* installer: -mm -O -d */
+/* td286: seg016 */
+/* td286 opts: -Z- */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
    first ("image"), and what shows of it is brought to the screen */
 #include "MENUS.H"
 #include "DIALOG.H"
 #include "INSPECT.H"
 #include "CPUWIN.H"
-#if defined(INSTALLER) || defined(TDW)
+#if defined(INSTALLER) || defined(TDW) || defined(TD286)
 #include "MESSAGES.H"
 #include "LOGWIN.H"
 #endif
@@ -76,9 +78,9 @@ int far pascal windowNumber(window *w)
 	return 0;
 }
 
-/* In the installers and in Turbo Debugger for Windows, which have no overlays, the functions of WINOPEN.C stand between those
+/* In the installers, TDW and TD286, which have no overlays, the functions of WINOPEN.C stand between those
    of this file, so its five parts are taken in where they were */
-#if defined(INSTALLER) || defined(TDW)
+#if defined(INSTALLER) || defined(TDW) || defined(TD286)
 #ifdef TDW
 #pragma option -Z-
 #endif
@@ -122,7 +124,8 @@ static void near pascal drawSymbols(window *w)
 	int symbol;
 	int colour;
 
-	line = (current = w == frontWindow) ? DOUBLE_LINE : SINGLE_LINE;
+	current = w == frontWindow;
+	line = current ? DOUBLE_LINE : SINGLE_LINE;
 	cell = (int far *)areaAt(w->image) + 2;
 	colour = frameColour(w, current);
 	symbol = w->colours->symbol | w->colours->background;
@@ -231,9 +234,10 @@ window * far pascal windowAtPlace(place *at)
 window * far pascal findWindow(windowTest test, void *context)
 {
 	int n;
-	window *w;
 
 	for (n = listCount(windows); n > 0; n--) {
+		window *w;
+
 		w = listItem(windows, n);
 		if (!(w->flags & WF_CLOSED) && test(w, context))
 			return w;
@@ -340,7 +344,7 @@ void far bringSomeToFront(void)
 		bringToFront(w);
 }
 
-#if defined(INSTALLER) || defined(TDW)
+#if defined(INSTALLER) || defined(TDW) || defined(TD286)
 #ifdef TDW
 #pragma option -Z-
 #endif
@@ -377,8 +381,8 @@ static void near pascal swapShadow(window *w, int save)
 		r.left = w->frame.left + width;
 		r.top = w->frame.top + 1;
 		LAST(&r) = FIRST(&r);
-		r.right = r.right + 1;
-		r.bottom = height + r.bottom - 1;
+		r.right += 1;
+		r.bottom += height - 1;
 		fromScreen(cells, &r);
 		for (j = 0; j < height; j++)
 			for (i = 0; i < 2; i++)
@@ -396,7 +400,7 @@ static void near pascal swapShadow(window *w, int save)
 		r.left = w->frame.left + 2;
 		r.top = w->frame.top + height;
 		LAST(&r) = FIRST(&r);
-		r.right = width + r.right - 3;
+		r.right += width - 3;
 		fromScreen(cells, &r);
 		cell = cells;
 		for (i = 0; width - 2 > i; i++)
@@ -427,7 +431,7 @@ void far pascal cover(window *w)
 	swapShadow(w, 1);
 }
 
-#if defined(INSTALLER) || defined(TDW)
+#if defined(INSTALLER) || defined(TDW) || defined(TD286)
 #ifdef TDW
 #pragma option -Z-
 #endif
@@ -471,9 +475,9 @@ void far pascal setTitle(window *w, char *title)
    bug (read, not run): with 0 it measures the string at address 0 */
 void far pascal setTitleNote(window *w, char *note)
 {
+	char text[TITLE_ROOM];
 	int n;
 	rectangle inside;
-	char text[TITLE_ROOM];
 	char *end;
 
 	inside = w->inside;
@@ -521,20 +525,10 @@ static void near pascal changeLine(int far *cells, window *w, place *at, int col
 void far pascal drawTitle(window *w, int current)
 {
 	int far *cells;
-#ifdef INSTALLER
 	char *title;
-	int colour;
-#endif
 	place at;
 	int last;
-#ifndef INSTALLER
 	int colour;
-#endif
-	int width, height;
-	place edge;
-#ifndef INSTALLER
-	char *title;
-#endif
 
 	title = w->title;
 	colour = frameColour(w, current);
@@ -548,6 +542,9 @@ void far pascal drawTitle(window *w, int current)
 	if ((w->flags & (WF_CLOSEBOX | WF_ICON)) == WF_CLOSEBOX && at.column < 6)
 		at.column = 6;
 	if (current ^ *(unsigned char far *)cells == doubleTopLeft) {	/* the frame of the current window is double */
+		int width, height;
+		place edge;
+
 		width = widthOf(&w->frame) - 1;
 		height = heightOf(&w->frame) - 1;
 		for (WHOLE(edge) = 0; edge.column < width; edge.column++)
@@ -607,7 +604,7 @@ void far pascal showLine(window *w, int line)
 	rectangle r;
 
 	r = w->inside;
-	r.bottom = r.top = r.top + line;
+	r.bottom = r.top += line;
 	if (!(w->flags & (WF_CLOSED | WF_ICON)) && (!redraw || w->kind == W_NONE))
 		toScreen((int far *)areaAt(w->image) + (r.top - w->frame.top) * widthOf(&w->frame)
 			+ (r.left - w->frame.left), &r);
@@ -618,21 +615,20 @@ void far pascal showLine(window *w, int line)
 /* swapShadow() has saved the colours before */
 static void near pascal drawShadow(window *w)
 {
-	rectangle r;
-	int width, height;
-	int i, j;
-	int cells[SHADOW_ROOM];
-	char *cell;
-
 	if (hasShadow(w)) {
+		rectangle r;
+		int width, height;
+		int i, j;
+		int cells[SHADOW_ROOM];
+		char *cell;
 		width = widthOf(&w->frame);
 		height = heightOf(&w->frame);
 		cell = (char *)cells;
 		r.left = w->frame.left + width;
 		r.top = w->frame.top + 1;
 		LAST(&r) = FIRST(&r);
-		r.right = r.right + 1;
-		r.bottom = height + r.bottom - 1;
+		r.right += 1;
+		r.bottom += height - 1;
 		fromScreen(cells, &r);
 		for (j = 0; j < height; j++)
 			for (i = 0; i < 2; i++) {
@@ -643,7 +639,7 @@ static void near pascal drawShadow(window *w)
 		r.left = w->frame.left + 2;
 		r.top = w->frame.top + height;
 		LAST(&r) = FIRST(&r);
-		r.right = width + r.right - 3;
+		r.right += width - 3;
 		fromScreen(cells, &r);
 		cell = (char *)cells;
 		for (i = 0; width - 2 > i; i++) {
@@ -674,7 +670,7 @@ void far pascal showTitle(window *w)
 	drawTitle(w, w == frontWindow);
 }
 
-#if defined(INSTALLER) || defined(TDW)
+#if defined(INSTALLER) || defined(TDW) || defined(TD286)
 #ifdef TDW
 #pragma option -Z-
 #endif
@@ -706,8 +702,7 @@ unsigned char c;
 	rectangle r;
 
 	width = insideWidth(w);
-	r.left = w->inside.left;
-	r.right = r.left + width - 1;
+	r.right = (r.left = w->inside.left) + width - 1;
 	r.bottom = r.top = line + w->inside.top;
 	fillPart(areaAt(w->image), &w->frame, &r, CELLOF(w->attribute, c));
 }
@@ -735,8 +730,8 @@ static int near pascal overlap(window *a, window *b)
 /* is there a window in front of W? */
 int far pascal isCovered(window *w)
 {
-	window *other;
 	int n;
+	window *other;
 
 	n = findItem(windows, w) + 1;
 	if (menusOpen > 1)
@@ -818,7 +813,8 @@ int far pascal keyToPane(window *w, int key)
 	paneKeys f;
 	pane *p;
 
-	if ((p = currentPane(w)) != 0 && (f = p->type.key) != 0 && key != K_NONE)
+	p = currentPane(w);
+	if (p && (f = p->type.key) != 0 && key != K_NONE)
 		return f(w, key);
 	return 0;
 }
@@ -887,7 +883,7 @@ void far pascal colourLine(window *w, int line, int colour)
 	rectangle r;
 
 	r = w->inside;
-	r.bottom = r.top = r.top + line;
+	r.bottom = r.top += line;
 	colourPart(areaAt(w->image), &w->frame, &r, colour);
 }
 
@@ -911,10 +907,11 @@ int far pascal paneAt(window *w, place *at, int change)
 {
 	int n;
 	place p;
-	pane *q;
 
 	WHOLE(p) = WHOLE(*at) - FIRST(&w->frame);
 	for (n = 1; listCount(w->panes) >= n; n++) {
+		pane *q;
+
 		q = listItem(w->panes, n);
 		if (isInside(&q->area, &p) && (change || w->pane == n)) {
 			if (change && w->pane != n) {
@@ -1086,7 +1083,7 @@ window * far activeWindow(void)
 	return frontWindow;
 }
 
-#if defined(INSTALLER) || defined(TDW)
+#if defined(INSTALLER) || defined(TDW) || defined(TD286)
 #ifdef TDW
 #pragma option -Z-
 #endif
@@ -1190,8 +1187,7 @@ static int near pascal reversed(int colour)
 	int old = colour;
 
 	colour = colour & 0x88 | colour << 4 & 0x70 | colour >> 4 & 7;
-	colour = (colour & 0x70) >> 4 == (colour & 7) ? colour & 0xF : colour;
-	if (colour == old)
+	if ((colour = (colour & 0x70) >> 4 == (colour & 7) ? colour & 0xF : colour) == old)
 		colour |= 0x70;
 	return colour;
 }
@@ -1218,15 +1214,15 @@ static int near pascal barColour(window *w)
 /* draw a scroll bar on the screen; THUMB is the place of the sliding part from 1 on, and -1 draws nothing */
 static void near pascal drawBar(window *w, rectangle *bar, int thumb, int horizontal)
 {
-	int width;
-	int i;
-	int far *cell;				/* it is moved along, but nothing is written there */
-	place at;
-	int length, step;
-	int colour;
-	char *moving;
-
 	if (thumb != -1 && !(w->flags & WF_CLOSED)) {
+		int width;
+		int i;
+		int far *cell;			/* it is moved along, but nothing is written there */
+		place at;
+		int length, step;
+		int colour;
+		char *moving;
+
 		cell = (int far *)areaAt(w->image) + (width = widthOf(&w->frame)) * (bar->top - w->frame.top)
 			+ (bar->left - w->frame.left);
 		WHOLE(at) = FIRST(bar);
@@ -1261,12 +1257,6 @@ static void near pascal drawBar(window *w, rectangle *bar, int thumb, int horizo
    the new place at the end. AT becomes the place in the bar */
 static int near pascal barKey(window *w, rectangle *bar, place *at, int action, int thumb)
 {
-	place p;
-	int colour;
-	int horizontal;
-	int length, first, position;
-	mouseEvent *e;
-
 	if (WHOLE(*at) == FIRST(bar)) {
 		switch (action) {
 		case BA_PRESSED:
@@ -1282,13 +1272,22 @@ static int near pascal barKey(window *w, rectangle *bar, place *at, int action, 
 			return K_RIGHT;
 		}
 	} else if (thumb > 0) {
+		place p;
+		int colour;
+		int horizontal;
+
 		colour = barColour(w);
 		horizontal = action & PM_SIDEWAYS;
 		WHOLE(*at) -= FIRST(bar);
 		if ((horizontal ? at->column : at->row) == thumb) {
+			int length, first;
+
 			length = (horizontal ? widthOf(bar) : heightOf(bar)) - 2;
 			first = horizontal ? at->column : at->row;
-			do {
+			for (;;) {
+				int position;
+				mouseEvent *e;
+
 				while ((e = nextMouseEvent()) == 0)
 					;
 				p = *at = e->at;
@@ -1308,7 +1307,9 @@ static int near pascal barKey(window *w, rectangle *bar, place *at, int action, 
 					WHOLE(p) = FIRST(bar) + (horizontal ? thumb : thumb << 8);
 					putSymbol(&p, horizontal ? THUMB : THUMB, reversed(colour));
 				}
-			} while (!!e->buttons);
+				if (!e->buttons)
+					break;
+			}
 			if (horizontal && between(at->row, bar->top - NEAR_ENOUGH, bar->top + NEAR_ENOUGH)
 			|| !horizontal && between(at->column, bar->left - NEAR_ENOUGH, bar->left + NEAR_ENOUGH)) {
 				markLine(w, thumb + PM_LINE | action & PM_SIDEWAYS);
@@ -1319,7 +1320,6 @@ static int near pascal barKey(window *w, rectangle *bar, place *at, int action, 
 				putSymbol(&p, horizontal ? BAR : BAR, colour);
 				WHOLE(p) = FIRST(bar) + (horizontal ? first : first << 8);
 				putSymbol(&p, horizontal ? THUMB : THUMB, reversed(colour));
-				return K_NONE;
 			}
 			return K_NONE;
 		}
@@ -1378,12 +1378,12 @@ int far pascal useBars(window *w, int action, place *at, rectangle *vertical, re
 /* draw a box of the kind BORDER, a WB_, in the image; R is counted from the window's corner */
 void far pascal drawInnerBox(window *w, rectangle *r, int border, int colour)
 {
+	boxCells box;
 	int *to;
 	int far *cells;
 	unsigned char *from;
 	int width, height;
 	place at;
-	boxCells box;
 
 	cells = areaAt(w->image);
 	at = *(place *)r;

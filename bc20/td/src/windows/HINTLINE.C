@@ -1,6 +1,7 @@
 /* target: seg009 */
 /* tprof: seg026 */
 /* tdw: seg023_0816 */
+/* td286: seg081 */
 /* opts: -mm -O -d -Y -Z */
 /* HINTLINE.C: the last line of the screen, which says what the function keys do, or what a menu's item does; and the debugger's state
    at the right of the menu line. The hints change while Shift, Ctrl or Alt is down. The mouse can press them like buttons */
@@ -17,10 +18,10 @@ char *stateNames[] = {			/* in the order of STATE_ */
 	"PLAYBACK", "READY..."
 };
 
-char shiftsNow;				/* the shift keys that the line is for */
+char currentModifiers;			/* the shift keys that the line is for */
 char delayed;				/* the time is up and the hints for them show */
-long hintsSince;
 char hintsStale;			/* it has to be drawn anew */
+long heldSince;				/* when the shift keys were pressed */
 
 #define NOTHING_PRESSED	(-1)
 
@@ -31,15 +32,17 @@ static void near pascal drawHints(rectangle *area, hint *h, int pressed)
 	int *cells;
 	int text, key, textPressed, keyPressed;
 	int *p;
-	unsigned char *s;
 
 	left = widthOf(area);
-	p = cells = newZeroed(left * sizeof(int));
+	cells = newZeroed(left * sizeof(int));
+	p = cells;
 	text = C_MENU;
 	key = C_MENU_LETTER;
 	textPressed = C_HINT_PRESSED;
 	keyPressed = C_KEY_PRESSED;
 	if (cells) {
+		unsigned char *s;
+
 		fillWords(p, CELL(text, ' '), left);
 		if (!h->text)			/* one text alone: the explanation of a menu item */
 			p++;
@@ -103,7 +106,8 @@ void far showHints(int shifts)
 {
 	hint *h;
 
-	if ((h = hintsFor(shifts)) != 0)
+	h = hintsFor(shifts);
+	if (h)
 		drawLastLine(h, NOTHING_PRESSED);
 	if (hintHeld == 1)
 		pressHint(lastMouseEvent()->at.column, 1);
@@ -114,21 +118,21 @@ void far showHints(int shifts)
 /* Called again and again while the debugger waits. The hints for a shift key come when it has been down for half a second */
 void far updateHints(void)
 {
-	char old = shiftsNow;
+	char old = currentModifiers;
 	int delay;
 
-	shiftsNow = shiftKeys() & SHIFT_ALL;
-	delay = dialogState && (shiftsNow & SHIFT_ALT) ? 0 : DELAY;
-	if (hintsStale || (shiftsNow ^ old)) {
-		if (shiftsNow && !hintsStale) {
+	currentModifiers = shiftKeys() & SHIFT_ALL;
+	delay = dialogState && (currentModifiers & SHIFT_ALT) ? 0 : DELAY;
+	if (hintsStale || (currentModifiers ^ old)) {
+		if (currentModifiers && !hintsStale) {
 			delayed = 0;
-			hintsSince = ticks();
+			heldSince = ticks();
 		} else
-			showHints(shiftsNow);
-	} else if (!delayed && shiftsNow && ticks() >= hintsSince + delay || hintsStale) {
+			showHints(currentModifiers);
+	} else if (!delayed && currentModifiers && ticks() >= heldSince + delay || hintsStale) {
 		if (delay)
-			showHints(shiftsNow);
-		hintsSince -= delay;
+			showHints(currentModifiers);
+		heldSince -= delay;
 		delayed = 1;
 	}
 	hintsStale = 0;
@@ -167,9 +171,9 @@ void far pascal setState(char state)
 /* at the right end of the menu line */
 void far drawState(void)
 {
+	int cells[STATE_WIDTH];
 	rectangle r;
 	int blank, colour;
-	int cells[STATE_WIDTH];
 	unsigned char *s;
 	int *p;
 
@@ -196,11 +200,13 @@ int far pressHint(int column, int press)
 	int x = 0;
 	int code = 0;
 	hint *first;
-	int width;
 	hint *h;
 
-	if ((h = first = hintsFor(shiftKeys() & SHIFT_ALL)) != 0) {
+	h = first = hintsFor(shiftKeys() & SHIFT_ALL);
+	if (h) {
 		while (h->key) {
+			int width;
+
 			width = strlen(h->key) + strlen(h->text) + 1;
 			if (column >= x) {		/* match: not one condition with the next */
 				if (x + width > column) {

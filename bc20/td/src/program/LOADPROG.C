@@ -52,8 +52,8 @@ char stoppedInDll;
 /* target->load for a program on the other machine: sends the file first when the copy there has another time */
 int far loadRemote(char *name, char *arguments, unsigned *psp)
 {
-	int answer;
 	char overlay[82];
+	int answer;
 	int sent;
 
 	if (remoteStampOfFile(name) != fileTime(name)) {
@@ -74,6 +74,7 @@ int far loadRemote(char *name, char *arguments, unsigned *psp)
 				sent = upload(overlay);
 			}
 		}
+		(void)sent;		/* match: a use that makes no code; with it Turbo C 2.01 gives sent the register SI, as TD286.EXE has it */
 		if (!sent)
 			return LOAD_FAILED;
 	}
@@ -82,6 +83,7 @@ int far loadRemote(char *name, char *arguments, unsigned *psp)
 	return answer;
 }
 
+#ifndef TD286		/* there the part in real mode loads the program */
 /* target->load for a program here. ARGUMENTS has room for one character more, and is changed to what DOS wants */
 int far execProgram(char *name, char *arguments, unsigned *psp)
 {
@@ -139,26 +141,27 @@ int far execProgram(char *name, char *arguments, unsigned *psp)
 	regsOfDebuggee.es = regsOfDebuggee.ds = pspNow;
 	return 0;
 }
+#endif
 
 #endif
 
-/* load the program of commandLine and, when IS_NEW, its symbols; otherwise the one that is there once more. 0 when it
+/* load the program of programCommand and, when IS_NEW, its symbols; otherwise the one that is there once more. 0 when it
    went well; another answer of loadTheTable() when only the symbols are missing */
 static int near pascal load(int isNew)
 {
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	char keepsSymbols = 0;		/* the current symbol table is the program's, and not that of a DLL */
 #endif
 	int answer = 0;
 	int symbols = 0;
-	char *command;
-	char *arguments;
 	char name[130];
 	char line[128];
+	char *command;
+	char *arguments;
 
-	command = copyText(commandLine);
+	command = copyText(programCommand);
 	arguments = strchr(command, ' ');
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	if (isTableOfProgram())
 		keepsSymbols++;
 #endif
@@ -210,7 +213,7 @@ static int near pascal load(int isNew)
 			forgetSymbols();
 #endif
 		symbols = answer;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 		ourPsp = getPsp();
 #endif
 		if (!startingUp)
@@ -218,7 +221,7 @@ static int near pascal load(int isNew)
 		hideMouse();
 		programMouse();
 		answer = target->load(name, line, &pspNow);
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 		if (keepsSymbols)
 			symbolsModuleHandle = handleOfPath(name);
 		if (answer == LOAD_GONE) {
@@ -239,7 +242,7 @@ static int near pascal load(int isNew)
 			programPsp = pspNow;
 			setStartFlags();
 			assignString(&path, name);
-			startAddress = programAt = programCounter;
+			startPlace = programAt = programCounter;
 			programState = PS_LOADED;
 		}
 	}
@@ -265,7 +268,7 @@ int far reloadProgram(void)
 #ifndef TDW
 	moved = programPsp;
 #endif
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	rememberDlls();
 #endif
 	answer = load(0) == LOAD_FAILED ? NOT_LOADED : LOADED;
@@ -273,11 +276,10 @@ int far reloadProgram(void)
 	if (!stoppedInDll)
 		shiftSymbols(0);
 #else
-	moved = pspNow - moved;
-	if (moved || windowsProgram && linkOpen)
+	if ((moved = pspNow - moved) != 0 || windowsProgram && linkOpen)
 		shiftSymbols(moved);
 #endif
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	forgetDlls();
 #endif
 	if (answer == LOADED)
@@ -286,7 +288,7 @@ int far reloadProgram(void)
 	return answer;
 }
 
-/* load the program of COMMAND, or that of commandLine when it is 0. LOADED or the number of a message */
+/* load the program of COMMAND, or that of programCommand when it is 0. LOADED or the number of a message */
 int far pascal loadCommandLine(char *command)
 {
 	int answer;
@@ -294,11 +296,11 @@ int far pascal loadCommandLine(char *command)
 #ifdef PROFILER
 	if (command) {
 		maxAreas = 0;
-		assignString(&commandLine, command);
+		assignString(&programCommand, command);
 	}
 #else
 	if (command)
-		assignString(&commandLine, command);
+		assignString(&programCommand, command);
 #endif
 	switch (answer = load(1)) {
 	case 0:
@@ -306,7 +308,7 @@ int far pascal loadCommandLine(char *command)
 		keepOwnStack();
 #endif
 		if (!stoppedInDll)
-			shiftSymbols(pspNow + (exeProgram ? EXE_IMAGE : 0));
+			shiftSymbols(pspNow + (exeFile ? EXE_IMAGE : 0));
 		lookForOverlayNames();
 #ifndef TDW
 		if (linkOpen)

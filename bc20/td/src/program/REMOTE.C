@@ -1,5 +1,6 @@
 /* target: ovr162 */
 /* tprof: ovr127 */
+/* td286: seg048 */
 /* opts: -mm -O -d -Y -Z */
 /* REMOTE.C: the requests to TDREMOTE, or to WREMOTE for a Windows program, on the other machine; Turbo Profiler has TFREMOTE
    there. SERIAL.C has the link itself. A request goes out in send, and the answer comes in reply. ../tdremote and ../wremote
@@ -15,6 +16,9 @@
 #include "TOOLS.H"
 #ifdef PROFILER
 #include "CONFIG.H"
+#endif
+#ifdef TD286
+#include "PROTECT.H"
 #endif
 
 #define COMMAND		send.data[0]
@@ -101,15 +105,15 @@ struct line {
 	char text[1];
 };
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 static char endInstructions[4] = { 0xB4, 0x4C, 0xCD, 0x21 };	/* mov ah, 4Ch; int 21h */
 #endif
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 address programStart;
 #endif
 unsigned char remoteCpu;
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 char stoppedBySysreq;
 #endif
 char remoteHasFpu;
@@ -130,7 +134,11 @@ void far pascal commandRemote(char command)
 void far awaitHello(void)
 {
 	do {
+#ifdef TD286
+		if (*realBreakFlag())
+#else
 		if (ctrlBreakHit)
+#endif
 			fatal("\nInterrupted");
 		acknowledge();
 		waitTicks(HELLO_TICKS);
@@ -212,7 +220,7 @@ long far pascal remoteStampOfFile(char *path)
 	return ANSWER(long);
 }
 
-#ifdef PROFILER
+#if defined(PROFILER) || defined(TD286)
 void far killRemoteProgram(void)
 {
 	commandRemote(R_ENDPROGRAM);
@@ -268,7 +276,8 @@ int far pascal upload(char *path)
 	int n;
 	int file;
 
-	if ((file = open(path, O_RDONLY | O_BINARY)) < 0)
+	file = open(path, O_RDONLY | O_BINARY);
+	if (file < 0)
 		return 0;
 	send.length = strlen(path) + 6;
 	COMMAND = R_RECEIVEFILE;
@@ -294,7 +303,7 @@ int far pascal upload(char *path)
 	return ANSWER(char);
 }
 
-#ifdef PROFILER
+#if defined(PROFILER) || defined(TD286)
 int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp)
 {
 	int result;
@@ -539,7 +548,9 @@ void far finishCounting(int number)
 	transmitWholePacket();
 	waitReplyInOneSecond();
 }
-#else
+#endif
+
+#if !defined(PROFILER) && !defined(TD286)
 int far whatArrived(void)
 {
 	char result;

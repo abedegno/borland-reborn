@@ -120,6 +120,10 @@ int far menuIsWanted(void);		/* one of the three, or a key of the program window
 void far setItemHint(int n);
 int far paneMenuAsked(void);		/* openPopup() was called */
 extern menu *windowMenu;
+/* the names of these three have to fit the order of the variables in both programs, TD.EXE and TD286.EXE */
+#define worksOn		givenWindow
+#define menuWindow	menuFrame
+#define menusOpen	openMenus
 extern window *worksOn;			/* the window that the next command gets, if not the current one */
 extern place cursorInMenu;		/* where the cursor was when an item was chosen */
 extern window *menuWindow;		/* the open menu, or 0 */

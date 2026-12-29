@@ -63,7 +63,7 @@ int far pascal everyLineOfModule(int module, int add)
 			at.offset = line->offset;
 			if (at.offset != before) {
 				if (number) {
-					if (next == at.offset && (!symbolTable->units || compareFarAddresses(&at, &startAddress)))
+					if (next == at.offset && (!symbolTable->units || compareFarAddresses(&at, &startPlace)))
 						kind = NAME_GLOBAL;
 					while (number && next <= at.offset)
 						next = nextFunctionScope(&at.offset, &number, end);

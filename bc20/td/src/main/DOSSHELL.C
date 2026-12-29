@@ -1,6 +1,7 @@
 /* target: ovr102 */
 /* tprof: ovr126 */
 /* tdw: seg016_11D6 */
+/* td286: seg053 */
 /* opts: -mm -O -d -Y -Z */
 /* DOSSHELL.C: runs DOS's command processor, or the user's editor. While it runs, the upper part of the memory of the
    program that is debugged is in the file swap.$$$. Turbo Debugger for Windows starts the editor as a program of Windows, and swaps
@@ -18,6 +19,9 @@
 #include "SHELL.H"
 #include "TOOLS.H"
 #include "TEXTS.H"
+#ifdef TD286
+#include "PROTECT.H"
+#endif
 #ifdef TDW
 #include "WINAPI.H"
 #endif
@@ -30,7 +34,7 @@
 #define SWAP_OUT_FAILED	7		/* "Can't swap user program to disk" */
 #define NO_SHELL	8		/* "Can't execute DOS command processor" */
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)	/* TD286.EXE swaps nothing: its part in real mode runs the shell */
 typedef struct { char bytes[16]; } memoryBlock;		/* DOS's header of a block of memory */
 #define HEADEROF(segment)	(*(memoryBlock far *)MK_FP((segment) - 1, 0))
 
@@ -46,7 +50,7 @@ static unsigned fullSize;		/* paragraphs of the whole program */
 #endif
 char runningShell;
 
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 
 /* gives DOS the program's memory, or as much of it as shellSwapSize says. 0 when the disk fails */
 static int near swapOut(void)
@@ -145,7 +149,6 @@ int far pascal runInShell(char *command, int showHint)
 	int page = firstVideo.page;
 	videoState kept;
 	int result;
-	int ok;
 
 	runningShell = 1;
 #ifndef PROFILER
@@ -154,11 +157,13 @@ int far pascal runInShell(char *command, int showHint)
 		return 0;
 	}
 #endif
+#ifndef TD286
 	if (!swapOut()) {
 		runningShell = 0;
 		showMessage(&messages[SWAP_OUT_FAILED]);
 		return 0;
 	}
+#endif
 	kept = screenOfProgram;
 	hideMouse();
 	if (displayMode == DISPLAY_TWO) {
@@ -172,25 +177,39 @@ int far pascal runInShell(char *command, int showHint)
 	restoreStartMouse();
 	if (showHint)
 		printf("%s", exitText);
-	restoreStartVectors();
-	result = runShell(command);
-	useOwnVectors();
-	ok = swapIn();
-	cursorOff();
-	takeScreen(0);
-	screenOfProgram = kept;
-	firstVideo.page = page;
-	redraw = 1;
-	redrawAll();
-	showScreen();
-	if (frontWindow)
-		markLine(frontWindow, PM_SHOW);
-	showMouse();
-	if (result == -1)
-		showMessage(&messages[NO_SHELL]);
-	if (!ok) {
-		showMessage(&messages[SWAP_IN_FAILED]);
-		startAgain();
+	{
+		int ok;		/* match: in a block of its own it has its place on the stack in both programs */
+
+#ifndef TD286
+		restoreStartVectors();
+#endif
+#ifdef TD286
+		result = realShell(command);
+#else
+		result = runShell(command);
+#endif
+#ifndef TD286
+		useOwnVectors();
+		ok = swapIn();
+#endif
+		cursorOff();
+		takeScreen(0);
+		screenOfProgram = kept;
+		firstVideo.page = page;
+		redraw = 1;
+		redrawAll();
+		showScreen();
+		if (frontWindow)
+			markLine(frontWindow, PM_SHOW);
+		showMouse();
+		if (result == -1)
+			showMessage(&messages[NO_SHELL]);
+		/* bug (read, not run): TD286.EXE never sets ok, for it swaps nothing, and still asks it: the program is loaded again
+		   whenever the word on the stack happens to be 0 */
+		if (!ok) {
+			showMessage(&messages[SWAP_IN_FAILED]);
+			startAgain();
+		}
 	}
 	runningShell = 0;
 	return 1;

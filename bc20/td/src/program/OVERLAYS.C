@@ -1,6 +1,7 @@
 /* target: ovr152 */
 /* tprof: seg037 */
 /* tdw: seg011_1204 */
+/* td286: seg037 */
 /* opts: -mm -O -d -Y -Z */
 /* OVERLAYS.C: programs with overlays: from the segment that an overlay is loaded in to its stub, and back */
 #include <dos.h>
@@ -25,7 +26,7 @@
 
 static address overlayList;		/* the program's variable with the address of the list of stubs; segment 0: none */
 static unsigned lastLoadedSegment;	/* what codeToStubSegment() found the last time: the segment with the code */
-static unsigned stubOfLast;		/* and its stub */
+static unsigned lastStub;		/* and its stub */
 static address firstStub;		/* where that list begins */
 
 unsigned char backLink = NO_BACK_LINK;	/* where in the paragraph before the code its stub is noted */
@@ -96,15 +97,15 @@ void far pascal codeToStubSegment(address *at)
 		segment = link.segment = readWord(&link);
 		if (inStub(segment) && loadedSegment(&segment) && at->segment == segment) {
 			lastLoadedSegment = at->segment;
-			stubOfLast = at->segment = link.segment;
+			lastStub = at->segment = link.segment;
 		}
 		return;
 	}
 	if (at->segment == lastLoadedSegment) {
 		unsigned segment;
 
-		if (inStub(segment = stubOfLast) && loadedSegment(&segment) && segment == lastLoadedSegment) {
-			at->segment = stubOfLast;
+		if (inStub(segment = lastStub) && loadedSegment(&segment) && segment == lastLoadedSegment) {
+			at->segment = lastStub;
 			return;
 		}
 	}
@@ -126,13 +127,13 @@ void far pascal codeToStubSegment(address *at)
 				stub.offset = STUB_LOADED;
 				if (readWord(&stub) == at->segment) {
 					lastLoadedSegment = at->segment;
-					stubOfLast = at->segment = stub.segment;
+					lastStub = at->segment = stub.segment;
 					return;
 				}
 				next.offset += 2;
 			}
 		}
-		stubOfLast = lastLoadedSegment = at->segment;
+		lastStub = lastLoadedSegment = at->segment;
 	} else {
 		{
 			segmentRecord far *s;
@@ -141,11 +142,11 @@ void far pascal codeToStubSegment(address *at)
 				(comparison)compareInOverlayCode);
 			if (s) {
 				lastLoadedSegment = at->segment;
-				stubOfLast = at->segment = s->segment;
+				lastStub = at->segment = s->segment;
 				return;
 			}
 		}
-		stubOfLast = lastLoadedSegment = at->segment;
+		lastStub = lastLoadedSegment = at->segment;
 	}
 }
 
@@ -171,7 +172,10 @@ static void near pascal hookManager(address *hook)
 #endif
 }
 
-/* target->hookOverlays for a program here */
+/* target->hookOverlays for a program here. TD286.EXE has it too, but uses the one in REALPART.C */
+#ifdef TD286
+#define plantHookHere	plantHookDirectly
+#endif
 void far pascal plantHookHere(void far *hook)
 {
 	*(void far * far *)headerOfSymbols.hook = overlayHook;
@@ -248,7 +252,7 @@ void far stubCodeOffset(address *at)
 	at->offset = readWord(at);
 }
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 /* AT is in the entry table of a Windows module, at an entry for a segment that can be moved */
 int far atMovableEntry(address *at)
 {
@@ -257,7 +261,7 @@ int far atMovableEntry(address *at)
 #endif
 
 /* AT is where a call goes to: change it to the function itself when that is only a stub or an entry */
-#ifdef PROFILER
+#if defined(PROFILER) || defined(TD286)
 void far pascal behindStub(address *at, int flow)
 {
 #else

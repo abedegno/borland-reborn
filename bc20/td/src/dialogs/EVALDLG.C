@@ -1,4 +1,5 @@
 /* target: ovr101 */
+/* td286: seg052 */
 /* tdw: seg016_0F82 */
 /* opts: -mm -O -d -Y -Z */
 /* EVALDLG.C: "Evaluate/modify" of the Data menu: works out an expression, and changes the variable that it names */
@@ -21,13 +22,13 @@
 int resultIsInDebugger;
 address resultAt;
 unsigned evaluatedBitMask;
-list *oldTexts;
+list *oldExpressions;
 int resultType;
 
 extern dialogItem evaluateItems[];
 dialog evaluateDialog = { { 0, 0 }, { 61, 13 }, 1, 0, 0, 0, 0, evaluateItems };
 dialogItem evaluateItems[] = {
-	{ DI_INPUT, { 1, 0 }, { 46, 3 }, DF_STOP | DF_GROUP, "Expression", 'p', { &oldTexts }, 167, 4 },
+	{ DI_INPUT, { 1, 0 }, { 46, 3 }, DF_STOP | DF_GROUP, "Expression", 'p', { &oldExpressions }, 167, 4 },
 	{ DI_INPUT, { 1, 5 }, { 46, 1 }, DF_STOP | DF_GROUP | DF_FROM_HISTORY, "Result", 'R', { 0 }, 168, 5 },
 	{ DI_INPUT, { 1, 8 }, { 46, 3 }, DF_STOP | DF_GROUP, "New value", 'N', { 0 }, 169, 3 },
 	{ DI_BUTTON, { 51, 1 }, { 6, 0 }, DF_AT_START | DF_STOP | DF_GROUP, "Eval", 'E', { 0 }, 170, 2 },
@@ -42,11 +43,12 @@ char *languageTitles[] = { cText, cText, pascalText, 0, assemblerText, "C++" };	
 static void near pascal modify(dialog *d)
 {
 	char *text;
-	char *expression;
 
 	text = itemText(d, NEW_VALUE);
 	setInputString(d, NEW_VALUE, 0, KEEP_TEXT);
 	if (assignValueRefresh(&resultAt, resultType, text, resultIsInDebugger, evaluatedBitMask)) {
+		char *expression;
+
 		expression = itemText(d, EXPRESSION);
 		evaluateText(expression, 1);
 		dispose(expression);

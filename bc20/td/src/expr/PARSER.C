@@ -1,5 +1,6 @@
 /* target: ovr077 */
 /* tdw: seg027_0000 */
+/* td286: seg095 */
 /* opts: -mm -O -d -Y -Z */
 /* PARSER.C: what the parsers of the languages share: nodes, names, numbers, operators and registers */
 #include <dos.h>
@@ -268,8 +269,7 @@ int far pascal isUnsignedType(int type)
 {
 	int kind;
 
-	kind = typeKind(type);
-	return kind == TID_UCHAR || kind == TID_UINT || kind == TID_ULONG || kind == TID_PCHAR;
+	return (kind = typeKind(type)) == TID_UCHAR || kind == TID_UINT || kind == TID_ULONG || kind == TID_PCHAR;
 }
 
 /* P is a constant: gets its value. `at' is the number itself, or where it is in the symbol table's data */
@@ -315,10 +315,6 @@ static void near pascal lookName(int module, node **pp, int *scope)
 	int isCall;
 	int kind;
 	parserMark mark;
-	address start;
-	int what;
-	unsigned char page;
-	char name[NAME_SIZE + 1];
 
 	oldModule = chosenModule;
 	isCall = 0;
@@ -335,10 +331,16 @@ static void near pascal lookName(int module, node **pp, int *scope)
 	if (((*pp)->type = findNamed(&(*pp)->at, &(*pp)->flags, nameOfToken, scope, everywhere)) == UNKNOWN_TYPE)
 		noteMistakeOnce(ERROR_NOT_FOUND);
 	else {
-		*pp = &nodeList[treeSize - 1];
+		address start;
+		int what;
+
+		*pp = nodeList + treeSize - 1;
 		kind = typeKind((*pp)->type);
 		/* in a function of Pascal its name with a ( is not the variable for the result but a call */
 		if (isCall && !isSubroutine(kind) && *scope) {
+			unsigned char page;
+			char name[NAME_SIZE + 1];
+
 			scopeAddress(&start, *scope);
 			what = nameAddress(&start, name, NAME_ANY);
 			if (what == NAME_GLOBAL || what == NAME_IN_MODULE) {
@@ -390,33 +392,34 @@ static int near pascal moduleAndFile(sourcePlace *place)
 	unsigned n;
 	char *start;
 
-	if (currentKind == TK_NAME && (n = moduleNamed(nameOfToken)) != 0) {
-		start = textOfStart;
-		place->module = n;
-		place->file = 0;
-		place->line = 1;
-		if (*exprText == '#' || *exprText == '.') {
-			n = 0;
-			textOfStart = ++exprText;
-			while (*exprText && *exprText != '#' && n < NAME_SIZE - 1) {
-				nameOfToken[n] = *exprText;
-				exprText++;
-				n++;
-			}
-			nameOfToken[n] = 0;
-			if (*exprText)
-				exprText++;
-			if ((n = whichFile(nameOfToken, place->module)) != 0)
-				place->file = n - 1;
-			else
-				exprText = textOfStart;
-			nextToken();
-		} else if (onlyParse) {
-			exprText = start;
-			nextToken();
-		} else
-			noSuchSymbol();
-		return 1;
+	if (currentKind == TK_NAME) {
+		n = moduleNamed(nameOfToken);
+		if (n) {
+			start = textOfStart;
+			place->module = n;
+			place->file = 0;
+			place->line = 1;
+			if (*exprText == '#' || *exprText == '.') {
+				n = 0;
+				textOfStart = ++exprText;
+				while (*exprText && *exprText != '#' && n < NAME_SIZE - 1) {
+					nameOfToken[n++] = *exprText++;
+				}
+				nameOfToken[n] = 0;
+				if (*exprText)
+					exprText++;
+				if ((n = whichFile(nameOfToken, place->module)) != 0)
+					place->file = n - 1;
+				else
+					exprText = textOfStart;
+				nextToken();
+			} else if (onlyParse) {
+				exprText = start;
+				nextToken();
+			} else
+				noSuchSymbol();
+			return 1;
+		}
 	}
 	return 0;
 }
@@ -424,12 +427,13 @@ static int near pascal moduleAndFile(sourcePlace *place)
 /* follows the names behind the one that is in *PP: those of the variables of a function, behind # or . */
 static void near pascal followNames(node **pp, int module, int *scope)
 {
-	int isFunction;
 	sourcePlace place;
-	int kind;
 
 	place.module = module;
 	while (expressionError == NO_ERROR) {
+		int isFunction;
+		int kind;
+
 		kind = typeKind((*pp)->type);
 		isFunction = 0;
 		if ((*pp)->kind == NK_OPERATOR && !onlyParse)
@@ -555,8 +559,7 @@ static void near pascal shiftDigitIn(unsigned char *n, int bits, unsigned char d
 /* appends the hexadecimal digit DIGIT to N. 0 when it is none */
 int far pascal appendHexDigit(unsigned char *n, char digit)
 {
-	digit = hexValue(digit);
-	if (!isHexValue(digit))
+	if (!isHexValue(digit = hexValue(digit)))
 		return 0;
 	shiftDigitIn(n, 4, digit);
 	return 1;
@@ -571,8 +574,7 @@ int far pascal isOctalValue(char digit)
 /* the same as appendHexDigit() for octal digits */
 int far pascal appendOctalDigit(unsigned char *n, char digit)
 {
-	digit -= '0';
-	if (!isOctalValue(digit))
+	if (!isOctalValue(digit -= '0'))
 		return 0;
 	shiftDigitIn(n, 3, digit);
 	return 1;
@@ -581,8 +583,7 @@ int far pascal appendOctalDigit(unsigned char *n, char digit)
 /* the same for binary digits */
 int far pascal appendBinaryDigit(unsigned char *n, char digit)
 {
-	digit -= '0';
-	if (digit < 0 || digit > 1)
+	if ((digit -= '0') < 0 || digit > 1)
 		return 0;
 	shiftDigitIn(n, 1, digit);
 	return 1;
@@ -651,10 +652,12 @@ void far pascal storeReal(extended *from, void *to, int kind)
 /* parses an operand with OPERAND, and when a : follows it a second one: a segment and an offset, which make a pointer */
 char far pascal parseSegmentedValue(tokenReader next, char (far *operand)(void))
 {
-	char number, second;
+	char number;
 
 	number = operand();
 	if (currentKind == TK_OPERATOR && operatorOfToken == OP_COLON) {
+		char second;
+
 		next();
 		second = operand();
 		number = makeNode(NK_OPERATOR, OP_COLON, nodeList[second].type, number, second, 0);
@@ -663,7 +666,7 @@ char far pascal parseSegmentedValue(tokenReader next, char (far *operand)(void))
 	return number;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define MEMBER_PART	1
 #include "MEMBNODE.C"
 #undef MEMBER_PART
@@ -679,12 +682,13 @@ void far pascal getReal(char *text)
    there is none */
 int far pascal recognizeNextOperator(operatorEntry *table, int count)
 {
-	operatorEntry *p;
-	char *s;
 	operatorEntry *best = 0;
 	char *name;
+	operatorEntry *p;
 
 	for (p = table; table + count - 1 > p; p++) {
+		char *s;
+
 		name = p->text;
 		s = exprText;
 		while (*name && *name == *s++)
@@ -708,7 +712,8 @@ int far pascal isNameStart(char c)
 {
 	int ok;
 
-	if ((ok = isLetter(c)) == 0) {
+	ok = isLetter(c);
+	if (!ok) {
 		if (language == LANGUAGE_CPP && c == '@')
 			ok = 1;
 		else if (language == LANGUAGE_C || language == LANGUAGE_PASCAL || language == LANGUAGE_CPP)
@@ -724,7 +729,8 @@ int far pascal isNameCharacter(char c)
 {
 	int ok;
 
-	if ((ok = c == '_' || isLetter(c) || isDigit(c)) == 0) {
+	ok = c == '_' || isLetter(c) || isDigit(c);
+	if (!ok) {
 		if (language == LANGUAGE_ASM)
 			ok = c == '$' || c == '@' || c == '?';
 		else if (language == LANGUAGE_CPP)
@@ -758,8 +764,7 @@ int far registerName(void)
 {
 	int n;
 
-	n = findTextIgnoringCase(registerNames, nameOfToken) + 2;
-	if (n < 2) {
+	if ((n = findTextIgnoringCase(registerNames, nameOfToken) + 2) < 2) {
 		if ((n = findTextIgnoringCase(segmentNames, nameOfToken)) >= 0)
 			n += FIRST_SEGMENT_REGISTER;
 		else if ((n = findTextIgnoringCase(longNames, nameOfToken)) >= 0)
@@ -772,7 +777,7 @@ int far registerName(void)
 	return n;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #include "CASTS.C"
 #endif
 
@@ -895,7 +900,7 @@ void far pascal adaptCase(char *name)
 		toCapitals(name);
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define MEMBER_PART	2
 #include "MEMBNODE.C"
 #undef MEMBER_PART
@@ -926,6 +931,7 @@ void far pascal setMemberFlags(node *p, char bits)
 		p->flags |= NF_SPECIAL;
 }
 
+#ifndef TD286
 /* the type for the casts lh2fp and gh2fp, which make a far pointer of a handle of a local or a global block of Windows.
    0 for another NAME */
 int far isHandleCast(char *name)
@@ -945,3 +951,4 @@ int far isHandleCast(char *name)
 	t.type.to = TYPE_CHAR;
 	return addType(&t);
 }
+#endif

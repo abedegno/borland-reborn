@@ -1,6 +1,7 @@
 /* target: seg010 */
 /* tprof: seg027 */
 /* tdw: seg023_0D1C */
+/* td286: seg082 */
 /* opts: -mm -O -d -Y -Z */
 /* SCREENS.C: the debugger's screen and the program's. They are on two adapters, or they are pages of one adapter, or there is one
    screen and the contents are copied (DISPLAY_). showOwnScreen() and showProgramScreen() change between them. The debugger draws
@@ -27,10 +28,16 @@
 #endif
 
 /* variables that the headers declare */
-char resizing, keysMasked, waitRetrace;
+char resizing, irqOff, waitRetrace;
 
 #define TIMER_AND_KEYBOARD 3			/* their bits in the mask of the interrupt controller */
-#define BIOS_EQUIPMENT	(*(unsigned char far *)MK_FP(0x40, BD_EQUIPMENT))
+#ifdef TD286
+#include "PROTECT.H"
+#define BIOS_SEGMENT	selectorFor(BIOS_DATA)
+#else
+#define BIOS_SEGMENT	0x40
+#endif
+#define BIOS_EQUIPMENT	(*(unsigned char far *)MK_FP(BIOS_SEGMENT, BD_EQUIPMENT))
 
 rectangle ownScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
 rectangle largestScreen = { 0, 0, COLUMNS - 1, ROWS - 1 };
@@ -83,11 +90,13 @@ int far isTall(void)
 /* from now on the page that V shows is drawn on */
 void far pascal usePage(videoState *v)
 {
-#ifdef TDW
+#if defined(TDW)
 	if (displayMode == DISPLAY_TWO)
 		screenSegment = lowSelector(MONO_SEGMENT);
 	else
 		screenSegment = lowSelector(v->segment);
+#elif defined(TD286)
+	screenSegment = selectorFor(v->segment + ((unsigned)(v->page * v->pageSize) >> 4));
 #else
 	screenSegment = v->segment + ((unsigned)(v->page * v->pageSize) >> 4);
 #endif
@@ -208,7 +217,7 @@ void far showStartScreen(void)
 	if (displayMode == DISPLAY_TWO)
 		return;
 #endif
-	egaPlanes = egaPlanes & 0xF0;
+	egaPlanes &= 0xF0;
 	usePage(&firstVideo);
 	displayMode = DISPLAY_SWAP;
 	screenSwapping = SWAP_ALWAYS;
@@ -265,20 +274,20 @@ void far pascal readCursor(place *p)
 	int at;
 
 	at = getCursor(ourScreen.page);
-	WHOLE(*p) = at;
+	*p = *(place *)&at;
 }
 
 void far maskKeyboard(void)
 {
-	if (!keysMasked) {
-		keysMasked = 1;
+	if (!irqOff) {
+		irqOff = 1;
 		outportb(PIC_MASK, inportb(PIC_MASK) | TIMER_AND_KEYBOARD);
 	}
 }
 
 void far unmaskKeyboard(void)
 {
-	keysMasked = 0;
+	irqOff = 0;
 	outportb(PIC_MASK, inportb(PIC_MASK) & ~TIMER_AND_KEYBOARD);
 }
 
@@ -322,8 +331,7 @@ void far setLines(int small)
 	menusOpen = 0;
 	ourScreen.realMode |= NO_CLEAR;
 	changeMode(&ourScreen, &ourScreen);
-	ourScreen.page = page;
-	showPage(ourScreen.page);
+	showPage(ourScreen.page = page);
 	readVideo(&ourScreen);
 	if (small)
 		ourScreen.cursorShape = ourScreen.shape = SMALL_CURSOR;

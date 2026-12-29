@@ -16,7 +16,7 @@
 
 /* variables that the headers declare */
 message shownResult;
-char resultText[LONGEST_TEXT + 1];
+char resultBuffer[LONGEST_TEXT];
 
 #define ROOM		78		/* for one value */
 #define HELP_RESULT	172
@@ -27,6 +27,7 @@ char resultText[LONGEST_TEXT + 1];
    hexadecimal), p pointer, s string, r as always. WHERE is what the values of VALUETXT.H have */
 static void near pascal formatValue(node *p, char *to, char *format, int class, int where)
 {
+	char text[LONGEST_TEXT];
 	char *s;
 	char letter;
 	char *start;
@@ -36,7 +37,6 @@ static void near pascal formatValue(node *p, char *to, char *format, int class, 
 	int characters;
 	address oldAt;
 	typeRecord far *t;
-	char text[LONGEST_TEXT + 1];
 	node copy;
 
 	start = to;
@@ -63,9 +63,11 @@ static void near pascal formatValue(node *p, char *to, char *format, int class, 
 		count = 1;
 	if (count > 1)
 		repeated = 1;
-	letter = *format;
-	while (isDigit(*++format))
+	letter = *format++;
+	while (isDigit(*format)) {
 		precision = precision * 10 + (*format - '0');
+		format++;
+	}
 	if (letter >= 'A' && letter <= 'Z')
 		letter += 'a' - 'A';
 	if ((t->id == TID_SCHAR || t->id == TID_UCHAR || t->id == TID_PCHAR) && letter == 'c') {
@@ -95,6 +97,7 @@ quoted:
 						break;
 					at.offset++;
 				}
+closing:
 				*s++ = '\'';
 				*s = 0;
 				break;
@@ -104,9 +107,7 @@ quoted:
 				if ((c = p->v.c[0]) == 0)
 					c = ' ';
 				*s++ = c;
-				*s++ = '\'';
-				*s = 0;
-				break;
+				goto closing;
 			}
 			goto plain;
 		case 'm':
@@ -137,8 +138,7 @@ quoted:
 				}
 			/* bug (read, not run): with the format ms S is still at the start of the text, so this writes in front
 			   of it: into COPY, which only the format s uses */
-			s--;
-			*s = 0;
+			*--s = 0;
 			break;
 		case 'f':
 			typeKept = 1;
@@ -225,13 +225,14 @@ static void near pascal typeAndValue(int type, address *at, char *to, int where)
 static int far pascal nodeText(char number, char *to, char *format)
 {
 	node *p;
-	int class, where;
-	address at;
 
 	if (!onlyParse) {
 		if (nodeList[number].type == 0)
 			noteMistakeOnce(ERROR_NO_TYPE);
 		if (expressionError == NO_ERROR) {
+			int class, where;
+			address at;
+
 			p = &nodeList[number];
 			class = classOfType(p->type);
 			where = !(p->flags & NF_MEMORY);
@@ -275,9 +276,10 @@ int far pascal savedAsString(node *from, char count, typeBuffer *types, char typ
 int far pascal evaluateAs(char *text, char *to, char inWindow)
 {
 	char number;
-	char *format;
 
 	if (*text) {
+		char *format;
+
 		format = lastComma(text);
 		if (inWindow)
 			scopeOfNames(&evalAddress);
@@ -306,7 +308,7 @@ int far pascal evaluateText(char *text, int complete)
 
 	changesForbidden = onlyParse = !complete;
 	mayShowList = complete;
-	evaluateAs(text, resultText, 1);
+	evaluateAs(text, resultBuffer, 1);
 	onlyParse = changesForbidden = 0;
 	mayShowList = 1;
 	if (complete || tellError()) {
@@ -316,7 +318,7 @@ int far pascal evaluateText(char *text, int complete)
 				expressionError = ERROR_AMBIGUOUS;
 			shownResult = errors[expressionError];
 		} else {
-			shownResult.text = resultText;
+			shownResult.text = resultBuffer;
 			shownResult.help = HELP_RESULT;
 			if (p->flags & (NF_MEMORY | NF_REGISTER | NF_BITS))
 				return RESULT_IS_VARIABLE;
@@ -388,7 +390,6 @@ node * far pascal keepExpression(char *text, char *count, typeBuffer **types, ch
 	address *context)
 {
 	char number;
-	node *kept;
 
 	if (context && (context->segment || context->offset))
 		evalAddress = *context;
@@ -397,8 +398,11 @@ node * far pascal keepExpression(char *text, char *count, typeBuffer **types, ch
 	forgetFrameAddress();
 	number = translateWholeTree(text);
 	if (tellError()) {
+		node *kept;
+
 		*count = number + 1;
-		if ((kept = newZeroed(*count * sizeof(node))) != 0) {
+		kept = newZeroed(*count * sizeof(node));
+		if (kept) {
 			movmem(nodeList, kept, *count * sizeof(node));
 			*typeCount = nextOwnType - parserTypes;
 			if (*typeCount) {

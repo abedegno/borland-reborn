@@ -1,5 +1,6 @@
 /* target: ovr067 */
 /* tdw: seg021_0000 */
+/* td286: seg067 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr068 */
 /* WATCHES.C: the Watches window. The functions of the window's pane are in an overlay of their own */
@@ -15,7 +16,7 @@
 #define EDIT_WATCH	30		/* "Edit watch expression" */
 #define FREE_FOR_WATCH	2048		/* bytes of memory that must be there for another line */
 
-window *drawnWatches;			/* the window that is drawn, for buildWatch() */
+window *painted;			/* the window that is being drawn, for buildWatch() */
 list *watches;
 char oldLanguage;
 list *typedWatches;
@@ -61,7 +62,7 @@ void far showWatchList(window *w, int what)
 {
 	listPane **l = w->data;
 
-	drawnWatches = w;
+	painted = w;
 	if (what == PS_LEAVE)
 		(*l)->marked = (*l)->line;
 	else if (what == PS_ENTER)
@@ -73,10 +74,11 @@ void far showWatchList(window *w, int what)
 int far doWatchesKey(window *w, int key)
 {
 	int result = 1;
-	char *text;
 	listPane **l = w->data;
 
 	if (key == K_INS || key == K_ENTER && getSizeOfList(*l) == (*l)->line) {
+		char *text;
+
 		if ((text = askForWatch()) != 0)
 			storeWatchLine(text);
 	} else if (isDeleteKey(key))
@@ -146,8 +148,8 @@ char * far pascal makeWatchText(char *text)
 /* the expression at the left and its value at the right */
 void far buildWatch(char *to, char *watch)
 {
+	char value[81];
 	char drawn = windowsDrawn;
-	char value[82];
 
 	windowsDrawn = 1;
 	mayShowList = 0;
@@ -155,7 +157,7 @@ void far buildWatch(char *to, char *watch)
 	evaluateAs(watch, value, 0);
 	resetLanguage();
 	mayShowList = 1;
-	strcpy(to, paneText(drawnWatches, watch, value));
+	strcpy(to, paneText(painted, watch, value));
 	windowsDrawn = drawn;
 }
 
@@ -174,9 +176,9 @@ int far pascal openWatchesWindow(place *size)
 {
 	int lines;
 	rectangle frame;
+	place *wanted;
 	place at;
 	window *w;
-	place *wanted;
 
 	if (!showKind(W_WATCHES)) {
 		lines = listCount(watches) - 1;
@@ -196,7 +198,7 @@ int far pascal openWatchesWindow(place *size)
 			wanted = &at;
 		}
 		placeAtCursor(&frame, wanted);
-		if ((drawnWatches = w = buildWindow(&frame, &watchesWindow)) != 0) {
+		if ((painted = w = buildWindow(&frame, &watchesWindow)) != 0) {
 			listPane **l;
 
 			if (tiled)
@@ -217,9 +219,9 @@ int far pascal openWatchesWindow(place *size)
 /* after a change of the list */
 static void near pascal refreshWatches(window *w)
 {
-	listPane *l;
-
 	if (!(w->flags & WF_ICON)) {
+		listPane *l;
+
 		l = *(listPane **)w->data;
 		if (w != frontWindow) {
 			l->marked = l->line;
@@ -317,8 +319,7 @@ static char * far askChangedWatch(window *w)
 
 	old = listItem(watches, (*(listPane **)w->data)->line);
 	if (old) {
-		text = editWithHistory(&headings[EDIT_WATCH], &typedWatches, old);
-		if (text) {
+		if ((text = editWithHistory(&headings[EDIT_WATCH], &typedWatches, old)) != 0) {
 			if (evaluateText(text, 0))
 				return text;
 			dispose(text);
@@ -332,7 +333,8 @@ int far addWatch(void)
 {
 	char *text;
 
-	if ((text = askForWatch()) != 0)
+	text = askForWatch();
+	if (text)
 		storeWatchLine(text);
 	return 0;
 }
@@ -355,10 +357,11 @@ int far dropCurrentWatch(window *w)
 int far editWatch(window *w)
 {
 	char *text;
-	listPane **l;
-	char *old;
 
 	if ((text = askChangedWatch(w)) != 0) {
+		listPane **l;
+		char *old;
+
 		l = w->data;
 		if ((old = listItem(watches, (*l)->line)) != 0) {
 			if (*old) {
@@ -400,10 +403,11 @@ int far dropAllWatchLines(window *w)
 
 int far pascal valueOfSelectedWatch(window *w, address *at, int *type, char **text, unsigned *mask)
 {
-	int where;
 	char *watch;
 
 	if (listCount(watches) > 1 && *(watch = listItem(watches, (*(listPane **)w->data)->line))) {
+		int where;
+
 		if (text)
 			*text = watch;
 		useWatchLanguage(watch);
@@ -440,8 +444,7 @@ int far changeWatched(window *w)
 	char *text;
 	int where;
 
-	where = valueOfSelectedWatch(w, &at, &type, &text, &mask);
-	if (where == AT_MEMORY || where == AT_REGISTER || where == AT_BITS) {
+	if ((where = valueOfSelectedWatch(w, &at, &type, &text, &mask)) == AT_MEMORY || where == AT_REGISTER || where == AT_BITS) {
 		assignValueAt(&at, type, text, where == AT_REGISTER, mask);
 		refreshWatches(w);
 	} else if (where == AT_CONSTANT)

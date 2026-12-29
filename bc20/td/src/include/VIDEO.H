@@ -21,7 +21,7 @@ typedef struct {
 	int cursorShape;
 	unsigned char page;
 	int port;			/* the CRT controller's index register */
-	char modeRegister;
+	unsigned char modeRegister;
 	char palette;
 	/* 12 bytes from 0040:0084 on */
 	char lastRow;
@@ -102,6 +102,9 @@ typedef struct {
 
 void far pascal identifyVideo(videoState far *v);	/* IDADAPT.ASM */
 
+/* the names of these two have to fit the order of the variables in both programs, TD.EXE and TD286.EXE */
+#define screenOfProgram	stateUser
+#define ourScreen	displayOfTd
 extern videoState screenOfProgram, ourScreen;		/* the program's screen and the debugger's */
 extern videoState firstVideo;		/* the screen as it was when the debugger started */
 
@@ -137,8 +140,8 @@ extern unsigned char far *biosEquipment;	/* 0040:0010 */
 
 /* ---- the adapter's registers (ADAPTER.C) */
 void far int10(void);
-#ifdef TDW
-void far realInt10(void);		/* IDADAPT.ASM: the BIOS's own, in real mode; SI is the segment for ES */
+#if defined(TDW) || defined(TD286)
+void far realInt10(void);		/* IDADAPT.ASM: the BIOS's own, in real mode. In TDW, SI is the segment for ES */
 extern unsigned planeSegment;		/* the selector of the adapter's graphics memory */
 #endif
 void far pascal screenOff(videoState *v);
@@ -178,6 +181,13 @@ typedef union {
 extern int coloursKept;			/* VA_ of the adapters whose colours are kept */
 extern keptColours far *kept;		/* or 0 */
 extern saveTable far * far *biosSaveTable;	/* 0040:00A8 */
+/* the table that the BIOS uses now */
+#ifdef TD286
+#define SELECTED(p)	MK_FP(selectorInProgram(FP_SEG(p)), FP_OFF(p))	/* p is an address of real mode */
+#define egaSaveTable	((saveTable far *)SELECTED(*(saveTable far * far *)SELECTED(biosSaveTable)))
+#else
+#define egaSaveTable	(*biosSaveTable)
+#endif
 extern unsigned char allowSnow;		/* do not wait for the retrace of a CGA */
 
 /* ---- offsets in the BIOS's data, from 0040:0000 */

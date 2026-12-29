@@ -1,5 +1,6 @@
 /* target: ovr138 */
 /* tdw: seg008_0000 */
+/* td286: seg033 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 0FEE 1004 101A 1030 109B */
 /* ASMPARSE.C: the scanner and the parser for expressions of the assembler. The parser goes down from an assignment through a
@@ -86,6 +87,11 @@ char inOperand;
 char bracketDepth;
 char wordsAreNames;
 char usuallyDecimal;
+#ifdef TD286				/* three names that have to fit another order of the variables there */
+#define segmentNode nodeOfSegment
+#define hasRadixR bitsOfReal
+#define onlyType onlyWant
+#endif
 static char segmentNode;		/* the operand before a colon, or NO_NODE */
 static char hasRadixR;			/* the last number had an r behind it: it is the bits of a real */
 address *dollarAt;
@@ -108,7 +114,7 @@ static void near pascal readString(char quote)
 
 	tokenLength = 0;
 	for (;;) {
-		if ((c = *++exprText) == quote) {
+		if ((c = *++exprText, c) == quote) {	/* match: Turbo C 2.01 reads c again here, and only with the comma */
 			if (exprText[1] != quote) {
 				exprText++;
 				break;
@@ -297,7 +303,7 @@ static char near pascal withSegment(char number, int type)
    bug (read, not run): 32767 fits into an int, too, but gets the type unsigned */
 static char far readOperand(void)
 {
-	char number, n, segment;
+	char number, n;
 	node *p;
 
 	number = makeNode(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
@@ -328,8 +334,7 @@ static char far readOperand(void)
 		break;
 	case TK_NAME:
 		p->at = evalAddress;
-		number = readNameOrLineOperand(scanAssemblerToken, number);
-		p = &nodeList[number];
+		p = &nodeList[number = readNameOrLineOperand(scanAssemblerToken, number)];
 		if (expressionError == NO_ERROR && classOfType(p->type) != TC_FUNCTION
 		    && (bracketDepth || wantsAddress || *exprText == '[')) {
 			int type = makePointerTo(p->type, DATA_FAR);
@@ -375,7 +380,8 @@ static char far readOperand(void)
 			break;
 		}
 		if (operatorOfToken == OP_OPEN) {
-			segment = segmentNode;
+			char segment = segmentNode;
+
 			segmentNode = NO_NODE;
 			treeSize--;		/* it is not needed */
 			scanAssemblerToken();
@@ -400,7 +406,7 @@ static char far readOperand(void)
    a[bx] each name in the rest of the expression stands for its address */
 static char near bracketLevel(void)
 {
-	char number, segment, index;
+	char number, segment;
 	int hasBrackets = 0;
 
 	segment = segmentNode;
@@ -418,6 +424,8 @@ static char near bracketLevel(void)
 	} else
 		number = followReference(readOperand());
 	while (currentKind == TK_OPERATOR && operatorOfToken == OP_INDEX) {
+		char index;
+
 		bracketDepth++;
 		scanAssemblerToken();
 		index = readExpression();
@@ -505,8 +513,6 @@ static char near signLevel(void)
 static char near memberLevel(void)
 {
 	char number;
-	unsigned offset, mask;
-	char bits, object;
 	node old;
 	node *p;
 
@@ -514,6 +520,8 @@ static char near memberLevel(void)
 	p = &nodeList[number];
 	old = *p;
 	while (currentKind == TK_OPERATOR && operatorOfToken == OP_DOT && expressionError == NO_ERROR) {
+		unsigned offset, mask;
+
 		scanAssemblerToken();
 		if (wantsAddress || bracketDepth) {
 			old = nodeList[number];
@@ -526,6 +534,8 @@ static char near memberLevel(void)
 		if (classOfType(p->type) != TC_STRUCT && !onlyParse)
 			noteMistakeOnce(ERROR_NOT_STRUCT);
 		else {
+			char bits, object;
+
 			object = number;
 			activeNode = &object;
 			if (currentKind == TK_NAME
@@ -617,10 +627,12 @@ static void near pascal matchOperands(char *left, char *right, char op)
 /* operands that OPERAND reads, with any of the COUNT operators in LIST between them; they belong together from the left */
 static char near pascal operatorLevel(level operand, int *list, int count)
 {
-	char left, op, right;
+	char left;
 
 	left = operand();
 	while (currentKind == TK_OPERATOR && isOneOf(operatorOfToken, list, count)) {
+		char op, right;
+
 		op = operatorOfToken;
 		scanAssemblerToken();
 		right = operand();
@@ -835,10 +847,11 @@ static char near readExpression(void)
 {
 	if (strchr(exprText, '=')) {
 		int target;
-		char value;
 
 		target = memberLevel();
 		if (currentKind == TK_OPERATOR && operatorFlags & OF_ASSIGN) {
+			char value;
+
 			if (changesForbidden) {
 				noteMistakeOnce(ERROR_CHANGES);
 				return 0;

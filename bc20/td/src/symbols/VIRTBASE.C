@@ -3,8 +3,8 @@
 /* opts: -mm -O -d -Y -Z */
 /* VIRTBASE.C: where the part for a parent is in an object of C++, also for virtual parents; pointers to members as text.
    visitInParent() is one step of every walk through an object, here and in CLASSES.C.
-   In Turbo Debugger for Windows CLASSES.C takes this file in, in three parts, where its functions stood: BASE_PART is the number
-   of the part */
+   In Turbo Debugger for Windows and in TD286.EXE CLASSES.C takes this file in, in three parts, where its functions stood:
+   BASE_PART is the number of the part */
 #if !defined(BASE_PART) || BASE_PART == 1
 #include "EXPR.H"
 #endif
@@ -32,9 +32,10 @@ int far pascal moduleOfClass(unsigned class)
 int far pascal visitInParent(register address *at, unsigned *offset, int class)	/* match: register */
 {
 	int last;
-	virtualParent *p;
 
 	if ((last = listCount(virtualList)) != 0) {
+		virtualParent *p;
+
 		p = listItem(virtualList, last);
 		if (lacksParent(class, p->classes)) {
 			if (at) {
@@ -53,7 +54,10 @@ int far pascal visitInParent(register address *at, unsigned *offset, int class)	
 		if (!findItem(basesSeen, (void *)class)) {
 			addItem(basesSeen, (void *)class);
 			if (at) {
-				if ((p = newZeroed(sizeof(virtualParent))) != 0) {
+				virtualParent *p;
+
+				p = newZeroed(sizeof(virtualParent));
+				if (p) {
 					p->at = *at;
 					p->base = offsetOfBase;
 					p->class = class;
@@ -99,7 +103,6 @@ void far pascal writePointerValue(register address *at, typeRecord far *t, char 
 		int slot;		/* its place in the virtual table and 1, or 0 */
 		address function;	/* or offset is that of the virtual table's address in the object */
 	} m;
-	int result;
 
 	if (isMethod(t->to)) {
 		readBlock(&m, at, sizeof(m));
@@ -109,6 +112,8 @@ void far pascal writePointerValue(register address *at, typeRecord far *t, char 
 			else
 				sprintf(to, pointerFormat, m.added, m.slot, m.function.offset);
 		} else {
+			int result;
+
 			at->segment = returnKind(t->to, &result) ? m.function.segment : programAt.segment;
 			at->offset = m.function.offset;
 			nameAddress(at, to, NAME_ANY);
@@ -123,7 +128,6 @@ static int near pascal ownSize(int class, int start)
 	classRecord far *c;
 	int number;
 	int first;
-	member far *m;
 	int bits;
 	int end;
 
@@ -132,6 +136,8 @@ static int near pascal ownSize(int class, int start)
 	end = 0;
 	first = 0;
 	if (number) {
+		member far *m;
+
 		m = memberAt(number);
 		bits = m->bits;
 		if ((bits & ~LAST_MEMBER) == IS_FLAGGED) {
@@ -177,8 +183,6 @@ static int near pascal walkTo(list *l, int class, int wanted, unsigned *offset, 
 	int count;
 	unsigned n;
 	unsigned saved;
-	unsigned far *p;
-	int parent;
 	int found;
 
 	c = classRecordAt(class);
@@ -187,6 +191,9 @@ static int near pascal walkTo(list *l, int class, int wanted, unsigned *offset, 
 	saved = offsetOfBase;
 	found = 0;
 	while (count-- && !found) {
+		unsigned far *p;
+		int parent;
+
 		p = getParentClassFromTable(n++);
 		parent = *p;
 		if (!visitedAlreadyVirtualParent(at, offset, parent))
@@ -216,7 +223,6 @@ int far offsetOfParent(int parent, int type, address *at)
 	int swapped;
 	int offset;
 	address where;
-	list *own;
 	register list *l;	/* match: register */
 	int n;
 
@@ -228,8 +234,7 @@ int far offsetOfParent(int parent, int type, address *at)
 		return 0;
 	class = classByType(type);
 	l = allParents(class);
-	n = placeInList(l, classByType(parent));
-	if (!n) {
+	if ((n = placeInList(l, classByType(parent))) == 0) {
 		swapped = type;
 		type = parent;
 		parent = swapped;
@@ -238,6 +243,8 @@ int far offsetOfParent(int parent, int type, address *at)
 		n = placeInList(l, classByType(parent));
 	}
 	if (n) {
+		list *own;
+
 		own = allParents((int)listItem(l, n));
 		n += listCount(own) - 1;
 		disposeList(own);

@@ -1,4 +1,5 @@
 /* target: ovr175 */
+/* td286: seg061 */
 /* tdw: seg019_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr176 ovr177 */
@@ -65,9 +66,8 @@ typedef struct {
 #define PICK_MODULE	23		/* "Pick a module" */
 #define PICK_FILE	24		/* "Pick a source file" */
 
-char freshDialog;				/* the dialog has just been opened */
 window *moduleWhenTiled;
-sourcePlace selectedPlace;		/* the word that wordAtCursor() has found, with the number of the file ... */
+sourcePlace placeOfWord;		/* the word that wordAtCursor() has found, with the number of the file ... */
 int namePosition;			/* ... and its column; -1: this is not to be used any more */
 
 extern menuItem moduleItems[];
@@ -92,6 +92,15 @@ menuItem moduleItems[] = {
 paneType modulePane = { showModulePane, moduleWindowKey, 0, markInModule, &moduleMenu, MODULE_HELP };
 place leastModule = { 52, 3 }, usualModuleSize = { 59, 12 };
 windowType moduleWindow = { &leastModule, SET_TEXT, WB_SINGLE, arrangeSource, freeModule, W_MODULE, sizeof(moduleData), MODULE_HELP };
+
+/* TD286 calls checkFileFound() as a static function, also from above its definition; in the overlays of TD.EXE it has an entry
+   in the stub */
+#ifdef TD286
+#define LOCAL		static
+#else
+#define LOCAL
+#endif
+LOCAL int far pascal checkFileFound(sourcePlace *place, char tell);	/* 1 when there is the source; TELL: a message if not */
 
 /* ---- the pane */
 #ifndef TDW
@@ -168,11 +177,11 @@ static void near pascal openSource(window *w, int line)
 void far pascal loadSource(window *w, sourcePlace *place, int toFront)
 {
 	moduleData *d;
+	char title[TITLE_SIZE + 1];
 	char modified;
 	char *file;
 	unsigned long time;
 	unsigned long built;
-	char title[TITLE_SIZE + 1];
 
 	d = w->data;
 	d->place = *place;
@@ -216,7 +225,8 @@ int far watchWord(window *w)
 {
 	char *text;
 
-	if ((text = wordAtCursor(w, 0)) == 0)
+	text = wordAtCursor(w, 0);
+	if (text == 0)
 		text = askForWatch();
 	if (text) {
 		if (evaluateText(text, 0)) {
@@ -305,12 +315,13 @@ int far showOther(void)
 int far switchSourceInWindow(window *w)
 {
 	int done = 0;
+	moduleData *d = w->data;
 	sourcePlace at;
 	register int file;	/* match: register */
-	moduleData *d = w->data;
 
 	at = d->place;
-	if ((file = chooseFileIn(at.module)) != -1)
+	file = chooseFileIn(at.module);
+	if (file != -1)
 		if (file != at.file) {
 			at.file = file;
 			if (!programPlace.line)
@@ -360,7 +371,8 @@ int far inspectExpressionInSource(window *w)
 	char *text;
 	int done = 0;
 
-	if ((text = wordAtCursor(w, 1)) == 0)
+	text = wordAtCursor(w, 1);
+	if (text == 0)
 		text = getInspectedVariable();
 	if (text)
 		done = inspectExpression(text);
@@ -418,7 +430,8 @@ int far showAnyRoutine(window *w)
 	char *proposal;
 
 	proposal = wordAtCursor(frontWindow, 0);
-	if (strcmp(proposal, text = editWithHistory(&headings[ASK_CODE], &d->addresses, proposal)) == 0) {
+	text = editWithHistory(&headings[ASK_CODE], &d->addresses, proposal);
+	if (strcmp(proposal, text) == 0) {
 		dispose(text);
 		text = wordAtCursor(frontWindow, 1);	/* now the function that is meant there, if it is overloaded */
 	}
@@ -434,7 +447,7 @@ int far showAnyRoutine(window *w)
 }
 
 /* ---- opening the window */
-int far pascal checkFileFound(sourcePlace *place, char tell)
+LOCAL int far pascal checkFileFound(sourcePlace *place, char tell)
 {
 	char name[80];
 
@@ -452,7 +465,6 @@ int far pascal buildModuleWindow(int tile, sourcePlace *at, place *size)
 	rectangle frame;
 	place *wanted = &usualModuleSize;
 	place whole;
-	moduleData *d;
 	window *w;
 
 	if (checkFileFound(at, tile >= 0 && size == 0)) {
@@ -466,6 +478,8 @@ int far pascal buildModuleWindow(int tile, sourcePlace *at, place *size)
 			wanted = size;
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &moduleWindow)) != 0) {
+			moduleData *d;
+
 			if (&whole == wanted) {
 				moduleWhenTiled = w;
 				tiled = 1;
@@ -664,7 +678,6 @@ int far pascal showCode(address *at, char inside)
 {
 	sourcePlace place;
 	address code;
-	address data;
 
 	code = *at;
 	if (placeOf(&code, &place) < 0 && inside)
@@ -672,6 +685,8 @@ int far pascal showCode(address *at, char inside)
 	if (place.line > 0 && showSourceAt(&place, 0))
 		return 1;
 	if (adjustSegment(&code.segment)) {
+		address data;
+
 		data.segment = programDs;
 		data.offset = 0;
 		makeCpuWindow(&code, &data, programSp, CPU_CODE, 0, 1);
@@ -738,7 +753,6 @@ char * far pascal wordAtCursor(window *w, int full)
 {
 	fileView *v;
 	char *text;
-	int name;
 	moduleData *d;
 
 	if (w && (w->kind == W_MODULE || w->kind == W_FILE)) {
@@ -746,11 +760,13 @@ char * far pascal wordAtCursor(window *w, int full)
 		v = w->kind == W_MODULE ? d->view : viewOfFileWindow(w);
 		text = textAtCursor(v);
 		if (w->kind == W_MODULE) {
-			selectedPlace.module = d->place.module;
-			selectedPlace.file = moduleFile(d->place.file + 1, d->place.module);
-			selectedPlace.line = cursorLine(d->view);
-			namePosition = placeInLine(d->view, selectedPlace.line, columnFound());
-			if (full && (name = overloadNameHere(&selectedPlace, namePosition)) != 0) {
+			int name;
+
+			placeOfWord.module = d->place.module;
+			placeOfWord.file = moduleFile(d->place.file + 1, d->place.module);
+			placeOfWord.line = cursorLine(d->view);
+			namePosition = placeInLine(d->view, placeOfWord.line, columnFound());
+			if (full && (name = overloadNameHere(&placeOfWord, namePosition)) != 0) {
 				dispose(text);
 				nameText(name, scratch);
 				text = copyText(scratch);
@@ -788,12 +804,20 @@ void far openItsAgain(window *w)
 	moduleData *d = w->data;
 	readFile *f;
 
-	if (d->view->handle == 0)
-		if ((f = openBufferedFile(d->name, READ_TEXT)) != 0)
+	if (d->view->handle == 0) {
+		f = openBufferedFile(d->name, READ_TEXT);
+		if (f)
 			d->view->handle = f->handle;
+	}
 }
 
-/* ---- the dialog "Load module source or DLL symbols", for a Windows program */
+/* ---- the dialog "Load module source or DLL symbols", for a Windows program. TD286.EXE does not debug those, and asks for a module */
+#ifdef TD286
+int far askForModuleOrDll(void)
+{
+	return viewModuleNumber(askModule());
+}
+#else
 
 typedef struct {
 	listSource modules;
@@ -814,6 +838,7 @@ typedef struct {
 #define FLAGS(item)	(d->items[item].flags)
 #define LINES(item)	(STATEOF(&d->items[item])->lines)
 
+char freshDialog;			/* the dialog has just been opened */
 list *dllHistory = 0;
 extern dialogItem moduleDialogItems[];
 dialog moduleDialog = { { 7, 3 }, { 74, 19 }, 0, 0, 0, 0, "Load module source or DLL symbols", moduleDialogItems };
@@ -1028,6 +1053,7 @@ int far askForModuleOrDll(void)
 		return viewModuleNumber(askModule());
 	return 0;
 }
+#endif
 
 /* ---- after another symbol table was loaded: one Module window stays, and shows the program's place or the first module
    with source; the others are closed. Without a table all are, for *CLOSE is not 0 from the start */

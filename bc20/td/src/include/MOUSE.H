@@ -11,6 +11,13 @@ typedef struct {
 	char buttons;			/* MB_: those that are down */
 	unsigned char since;		/* ticks since the last event, or 255 */
 } mouseEvent;
+/* TD286.EXE has the events in the block that it shares with its part in real mode, where the handler is (PROTECT.H) */
+#ifdef TD286
+#define EVENT_FAR	far
+#else
+#define EVENT_FAR
+#endif
+#define EVENTS		16		/* places in the queue */
 #define ME_MOVED	1		/* these six are the mouse driver's */
 #define ME_LEFT_DOWN	2
 #define ME_LEFT_UP	4
@@ -26,7 +33,7 @@ void far pascal readMouseState(void *to);
 void far pascal writeMouseState(void *from);
 #ifndef TDW
 void far mouseHandler(void);
-void far pascal readMouse(mouseEvent *to);
+void far pascal readMouse(mouseEvent EVENT_FAR *to);
 #endif
 void far initMouse(void);
 void far setPointer(int character);	/* 0: a cell in other colours, else that character */
@@ -60,6 +67,7 @@ int far pascal keyLeftRight(mouseEvent *e, window *w);	/* pane, K_LEFT or K_RIGH
 void far pascal clickBreakpoint(window *w, char *line);	/* on the edge of a line of code: *LINE is the selected one */
 extern char hintHeld;			/* a mouse button is down on a hint */
 extern char mousePresent;		/* there is a driver that works */
+#define mouseSetsPlace	placeCame	/* the name has to fit the order of the variables in TD.EXE and TD286.EXE */
 extern char mouseSetsPlace;		/* the key that a pane gets came from the mouse */
 
 /* ---- who has the mouse, the debugger or the program */

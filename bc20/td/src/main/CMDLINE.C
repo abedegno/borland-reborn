@@ -1,12 +1,14 @@
 /* target: ovr126 */
 /* tprof: ovr065 */
 /* tdw: seg005_0000 */
+/* td286: seg024 */
 /* opts: -mm -O -d -Y -Z */
 /* CMDLINE.C: starts all parts of the debugger, in the order that they need, and reads the options of the command line
 
    What each option sets. A sign behind the option turns it off: -r- clears useRemote. Capital letters are the same.
    The options that have names here are the variables of switchOptions in CONFIG.H, so the configuration file sets them too,
    and the command line comes after it. Turbo Profiler has no -k, -l, -sm and -w.
+   Turbo Debugger 286 has no -r, -sm, -w and -y.
    Turbo Debugger for Windows has only -c, -do, -ds, -h, -l, -p, -sc, -sd and -t; it takes -w, too, and does not tell.
 
 	-c<file>	configurationFile: read this file and not TDCONFIG.TD		before the configuration is read
@@ -61,6 +63,13 @@ void far startInterruptLists(void);
 void far startFileLists(void);
 #endif
 
+#ifdef TD286
+#include "CLIB.H"
+#include "HWBREAK.H"
+#include "PROTECT.H"
+static void far setOption(char *option);	/* match: static here, for the calls from this file are near */
+static void far earlySwitch(char *option);
+#endif
 #ifdef TDW
 #include "GETINFO.H"
 #include "WINSELF.H"
@@ -70,8 +79,12 @@ char forWindows = 0;
 unsigned _stklen = 0x1800;
 unsigned _heaplen = 0x4000;
 #else
+#ifdef TD286
+int stackTop = -2;			/* NOPROG.C: the first value of savedStackPointer */
+#else
 unsigned _stklen = 0x800;
 unsigned _heaplen = 0x5000;
+#endif
 #endif
 char mustSavePalette = 0;			/* SCRNINIT.C reads it */
 #endif
@@ -100,7 +113,11 @@ static char usage[] =
 #ifdef PROFILER
 	"Syntax: TPROF [options] [program [arguments]]   -x-  = turn option x off\n"
 #else
+#ifdef TD286
+	"Syntax: TD286 [options] [program [arguments]]   -x-  = turn option x off\n"
+#else
 	"Syntax: TD [options] [program [arguments]]   -x-  = turn option x off\n"
+#endif
 #endif
 	"\n"
 	"  -c<file>     Use configuration file <file>\n"
@@ -113,6 +130,7 @@ static char usage[] =
 #endif
 	"  -m<#>        Set heap size to # kbytes\n"
 	"  -p           Use mouse\n"
+#ifndef TD286
 #ifdef PROFILER
 	"  -r           Use remote analysis\n"
 #else
@@ -120,19 +138,22 @@ static char usage[] =
 #endif
 	"  -rp<#>       Set COM # port for remote link\n"
 	"  -rs<#>       Remote link speed: 1=slowest, 2=slow, 3=medium, 4=fast\n"
+#endif
 	"  -sc          No case checking on symbols\n"
 	"  -sd<dir>     Source file directory <dir>\n"
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	"  -sm<#>       Set spare symbol memory to # Kbytes (max 256Kb)\n"
 #endif
 	"  -vg          Complete graphics screen save\n"
 	"  -vn          43/50 line display not allowed\n"
 	"  -vp          Enable EGA/VGA palette save\n"
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	"  -w           Debug remote Windows program (must use -r as well)\n"
 #endif
+#ifndef TD286
 	"  -y<#>        Set overlay area size in Kb\n"
 	"  -ye<#>       Set EMS overlay area size to # 16Kb pages\n"
+#endif
 #endif
 ;
 
@@ -141,6 +162,7 @@ static char usage[] =
 #define MONITOR_SPLIT_MEMORY	0x18	/* AX: the debugger's PSP. From here on the program has memory of its own */
 #define MONITOR_SET_BREAK_KEY	0x30	/* DX:AX: what is called; CL: scan code; CH: shift keys */
 #define MOST_SYMBOL_MEMORY	256
+#define HELD_FAR_MEMORY	0x9000		/* TD286: asked for first, and never given back */
 #define DOS_LINE	128		/* of DOS's command line */
 
 /* shared texts, which the window "About" shows, too */
@@ -160,7 +182,7 @@ void far runDebugger(int argc, char **argv)
 	int failed = LOADED;
 
 	startTasks();
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	savedStackPointer = _SP;
 #endif
 #ifdef TDW
@@ -168,7 +190,13 @@ void far runDebugger(int argc, char **argv)
 	windowsProgram++;
 	target = &localTarget;
 #else
+#ifdef TD286
+	farmalloc(HELD_FAR_MEMORY);
+	target = &localTarget;
+	startRealPart();
+#else
 	checkNumberedCalls();
+#endif
 	useNumberedCalls();
 #endif
 	usageLength = sizeof(usage);
@@ -182,7 +210,7 @@ void far runDebugger(int argc, char **argv)
 		changeToDirectory(startDirectory);
 #endif
 	detectCpu();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	if (monitorRuns) {
 		unsigned psp = getPsp();
 
@@ -198,12 +226,16 @@ void far runDebugger(int argc, char **argv)
 #endif
 #ifdef PROFILER
 	startChanges();
-#else
+#endif
+#if !defined(PROFILER) && !defined(TD286)
 	detectFpu();
 #endif
 	initScreen();
 	configurationRead = loadInitialSetup(ownColours());
-#ifndef TDW
+#ifdef TD286
+	openHardwareDebugger((unsigned long)realHardwareDriver());
+#endif
+#if !defined(TDW) && !defined(TD286)
 	dropNumberedCalls();
 	outportb(PORT_IRQ_MASK, inportb(PORT_IRQ_MASK) | IRQ_KEYBOARD);
 	installVectors();
@@ -222,7 +254,7 @@ void far runDebugger(int argc, char **argv)
 		setOption(*argv);
 #ifndef PROFILER
 	followLanguage();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	if (useRemote && !monitorRuns) {
 		target = &remoteTarget;
 		puts("Waiting for handshake from remote debugger (ctrl-break to quit)");
@@ -256,10 +288,12 @@ void far runDebugger(int argc, char **argv)
 	createCallList();
 	reserveSymbolMemory();
 	noProgram();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	keepEmulatorVectors();
 #endif
+#ifndef TD286
 	saveFpu();
+#endif
 #endif
 	if (argc > 0) {
 		char line[DOS_LINE];
@@ -317,7 +351,7 @@ static void near pascal invalidSwitch(char *option)
 void far setOption(char *option)
 {
 	char *p = option + 2;
-#if !defined(PROFILER) && !defined(TDW)
+#if !defined(PROFILER) && !defined(TDW) && !defined(TD286)
 	int n;
 #endif
 
@@ -357,7 +391,7 @@ void far setOption(char *option)
 	case 'p':
 		setSwitch(&useMouse, *p);
 		break;
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	case 'r':
 		switch (*p++) {
 		case 0:
@@ -385,7 +419,7 @@ void far setOption(char *option)
 		case 'd':
 			useSourceDirectories(p);
 			break;
-#if !defined(PROFILER) && !defined(TDW)
+#if !defined(PROFILER) && !defined(TDW) && !defined(TD286)
 		case 'm':
 			/* bug (seen by running): symbolMemory is a byte, so 256 becomes 0, the most that the
 			   help text allows, and what is made 256 here, too */
@@ -416,7 +450,7 @@ void far setOption(char *option)
 		}
 		break;
 #endif
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(TD286)
 	case 'w':
 		setSwitch(&windowsProgram, *p);
 		break;
@@ -426,7 +460,9 @@ void far setOption(char *option)
 	case 't':
 #else
 	case 'm':
+#ifndef TD286
 	case 'y':
+#endif
 #endif
 		break;
 	case 'h':

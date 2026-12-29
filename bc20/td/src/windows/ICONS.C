@@ -1,6 +1,7 @@
 /* target: ovr088 */
 /* tprof: ovr135 */
 /* tdw: seg002_0356 */
+/* td286: seg010 */
 /* opts: -mm -O -d -Y -Z */
 /* ICONS.C: makes windows icons and icons windows again, names the windows, and lets the user choose one from the Window menu or, when
    there are more than nine, from the list "Window pick". There the numbers go on after 9, for the windows that have none */
@@ -11,7 +12,7 @@
 #include "MODWIN.H"
 #include "TEXTS.H"
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #include "UNDOCLOS.C"		/* one source there: windowPickKey() calls closeCurrent() as a function that it has already seen */
 #endif
 
@@ -52,7 +53,9 @@ struct kind {
 	W_HISTORY, historyTitle,
 	W_HIERARCHY, hierarchyTitle,
 	W_CLASS, "Type inspector",
+#ifndef TD286
 	W_MESSAGES, messagesTitle,
+#endif
 #endif
 	0, 0
 };
@@ -181,7 +184,6 @@ void far toggleIcon(window *w)
 	window *old;
 	int column;
 	char *title;
-	window *other;
 	int n;
 
 	if (w) {
@@ -196,6 +198,8 @@ void far toggleIcon(window *w)
 			windowsArea(&screen);
 			column = (heightOf(&screen) - 2) / ICON_HEIGHT;
 			for (n = 0; ; n++) {
+				window *other;
+
 				frame.left = screen.right - (n / column + 1) * ICON_WIDTH;
 				frame.top = screen.bottom - (n % column + 1) * ICON_HEIGHT;
 				frame.right = frame.left + larger(LEAST_NAME, strlen(title) + 1);
@@ -212,7 +216,8 @@ void far toggleIcon(window *w)
 			do {
 				removeRange(windows, windows->count, 1, 0);
 				pushAndDispose(windows, w, windows->count + 1);
-			} while ((w = windowAt(windows->count)) != old && (w->flags & (WF_CLOSED | WF_ICON)));
+				w = windowAt(windows->count);
+			} while (w != old && (w->flags & (WF_CLOSED | WF_ICON)));
 			bringToFront(w);
 			if (frontWindow->flags & WF_ICON) {
 				placeCursor((place *)&frame);
@@ -243,8 +248,8 @@ void far noZoom(window *w)
 /* put the first nine windows into the Window menu, behind its commands, and "Window pick..." when there are more */
 void far addWindows(menuItem *items)
 {
-	int count;
 	int n;
+	int count;
 
 	count = OPEN_WINDOWS;
 	items += FIXED_ITEMS;

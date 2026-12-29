@@ -8,6 +8,11 @@ void far startWindows(void);
 void far startSavedAreas(void);
 
 /* the memory for what the windows cover, for CELLMEM.C */
+#ifdef TD286		/* match: its compiler places them by their names, and only such ones give the order there */
+#define areaSize	wholeBytes
+#define blockAddress	areasStart
+#define limitOfBlock	usedOffset
+#endif
 extern unsigned areaSize;
 extern void *keptInReserve;
 extern unsigned char areaInReserve;

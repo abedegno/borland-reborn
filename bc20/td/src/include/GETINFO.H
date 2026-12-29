@@ -18,7 +18,11 @@ typedef struct {
 	char vectorChanged[VECTORS];	/* interrupts that lead to the program */
 	int dosVersion;
 } memoryInfo;
+#ifdef TD286
+void far getMemoryInfo(memoryInfo *to);		/* ../td286/src/REALPART.C: the part in real mode knows */
+#else
 void far pascal getMemoryInfo(memoryInfo *to);
+#endif
 extern int overlayPages;		/* of expanded memory, for the debugger's overlays: option -ye */
 extern char productText[];
 extern char versionText[];

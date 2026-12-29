@@ -1,6 +1,7 @@
 /* target: ovr072 */
 /* tprof: ovr115 */
 /* tdw: seg025_0CC6 */
+/* td286: seg091 */
 /* opts: -mm -O -d -Y -Z */
 /* UNMANGLE.C: turns a mangled C++ name ("@class@member$qi") into a readable one ("class::member(int)"). ../tdump and
    ../tlink have a later version of this file, and ../bcc makes the names.
@@ -202,20 +203,25 @@ compound:
 			*room -= n + 1;
 		}
 	} else if (*s == 'a') {			/* the type of the elements goes before the dimensions */
-		unsigned n;
 		char dimensions[90];
+		unsigned n;
 
 		n = 0;
 		do {
-			dimensions[n++] = '[';
+			dimensions[n] = '[';
+			n++;
 			s++;
 			if (*s == '0')
 				s++;
-			while (*s && *s != '$')
-				dimensions[n++] = *s++;
+			while (*s && *s != '$') {
+				dimensions[n] = *s;
+				s++;
+				n++;
+			}
 			if (*s)
 				s++;
-			dimensions[n++] = ']';
+			dimensions[n] = ']';
+			n++;
 		} while (*s == 'a');
 		dimensions[n] = 0;
 		decodeType(&s, &d, room, 0);
@@ -232,15 +238,14 @@ compound:
 			*room = 0;
 	} else if (*s == 'q') {			/* a function. The type that it returns comes last, and is moved to the front */
 		register char *front;	/* match: register */
-		unsigned n;
-		char *start;
-		char returned[64];
 
 		front = d;
 		s++;
 		if (*room >= 3) {
 			*d++ = '(';
 			if (prefix) {
+				unsigned n;
+
 				n = strlen(prefix);
 				if (*room >= n + 2) {
 					strcpy(d, prefix);
@@ -256,6 +261,10 @@ compound:
 			*room = 0;
 		decodeArguments(&s, &d, room);
 		if (*s == '$') {
+			char returned[64];
+			unsigned n;
+			char *start;
+
 			s++;
 			start = d;
 			decodeType(&s, &d, room, 0);
@@ -281,13 +290,11 @@ static void near pascal decodeArguments(char **source, char **destination, unsig
 	char *d;
 	unsigned room;
 	unsigned length;
-	unsigned savedRoom;
-	char *savedNext;
-	char *start;
-	unsigned size;
-	char *arguments[MOST_ARGUMENTS + 1];
 	int n;
 	int count;
+	char *arguments[MOST_ARGUMENTS + 1];
+	unsigned savedRoom;
+	char *savedNext;
 
 	s = *source;
 	d = *destination;
@@ -327,6 +334,9 @@ static void near pascal decodeArguments(char **source, char **destination, unsig
 				} else
 					jumpFrame(&failed, 1);
 			} else {
+				char *start;
+				unsigned size;
+
 				start = d;
 				decodeType(&s, &d, &room, 0);
 				size = strlen(start) + 1;
@@ -372,7 +382,7 @@ int far pascal readableName(char *name, char *to, int size, char *className, cha
 	unsigned room;
 	char arena[ARENA_SIZE];
 	char copy[64];
-	int kind;
+	enum nameKind kind;
 
 	if (name == 0)
 		return RN_PLAIN;

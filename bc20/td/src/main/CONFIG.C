@@ -1,6 +1,7 @@
 /* target: ovr128 */
 /* tprof: ovr113 */
 /* tdw: seg005_052A */
+/* td286: seg026 */
 /* opts: -mm -O -d -Y -Z */
 /* CONFIG.C: loads and saves the configuration: the options, the colours, the directories, the macros and the windows.
    CONFIG.H describes the file and the variables. Turbo Profiler has no windows of 386 registers, so longRegisters is only set there */
@@ -35,6 +36,9 @@
 #endif
 #include "CONFIG.H"
 #include "TEXTS.H"
+#ifdef TD286
+#include "PROTECT.H"
+#endif
 
 #define FILE_NAME_ROOM	82		/* for a name; the longest one is cut to leave room for the extension */
 #define LONGEST_NAME	76
@@ -45,7 +49,7 @@
 
 #ifndef PROFILER
 typedef int (far pascal *opener)(place *at);
-static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but a place */
+static opener openers[W_EVERY] = {	/* for the kinds that need nothing but a place */
 	0, 0, 0, 0, 0,
 	openSizedLog,
 	0, 0,
@@ -55,13 +59,15 @@ static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but
 	0, 0,
 	openRegistersAlone,
 	0, 0,
-	newHistoryWindow,
-	openMessagesWindowSized
+	newHistoryWindow
+#ifndef TD286
+	, openMessagesWindowSized
+#endif
 };
 #endif
 static char paletteOfMode[] = { PALETTE_COLOUR, PALETTE_GREY, PALETTE_MONO, PALETTE_GREY };	/* by chosenMode, from 1 on */
 
-static switchOptions loadedSwitches;	/* as the configuration had them, before the command line: these are saved */
+static switchOptions loaded;	/* as the configuration had them, before the command line: these are saved */
 static char fileName[FILE_NAME_ROOM];
 
 /* the first variables of two blocks: a block is read and written as a whole, from its first variable on */
@@ -93,6 +99,7 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 	do {
 		unsigned id;
 		int length;
+		int shape, isCurrent;
 
 		switch (id = readHeader(file, &length)) {
 		case CR_MANY_LINES:
@@ -102,13 +109,18 @@ static void near pascal readLayout(int file, int *failed, int *ended, int wanted
 				ownScreen.bottom = largestScreen.bottom;
 			break;
 		case CR_WINDOW: {
-			int shape, isCurrent;
+#ifdef TD286				/* there these two stand first on the stack: no one order of the declarations gives both */
+			address data;
+			window w;
+#endif
 			sourcePlace line;
 			int mode, longRegisters;
+#ifndef TD286
 #ifndef PROFILER
 			address data;
 #endif
 			window w;		/* only kind, pane and frame are used */
+#endif
 			char name[FILE_NAME_ROOM];
 
 			isCurrent = shape = longRegisters = mode = 0;
@@ -285,6 +297,7 @@ static void near pascal readOptions(int file, int *failed, int *ended, int wante
 	do {
 		unsigned id;
 		int length;
+		char text[TEXT_ROOM];
 
 		taken = 0;
 		switch (id = readHeader(file, &length)) {
@@ -323,8 +336,6 @@ static void near pascal readOptions(int file, int *failed, int *ended, int wante
 		case CR_EDITOR:
 		case CR_SEARCH_DIR:
 			if (wanted & LOAD_DIRECTORIES) {
-				char text[TEXT_ROOM];
-
 				if (!textsCleared) {
 					sourcePath[0] = searchDirectory[0] = editor[0] = 0;
 					textsCleared = 1;
@@ -408,8 +419,8 @@ static int near pascal readConfiguration(int file, int wanted)
 int far pascal loadInitialSetup(int colours)
 {
 	int found = 1;
-	int file;
 	char path[TEXT_ROOM];
+	int file;
 	char directories[84];
 
 	strcpy(directories, sourcePath);	/* those that TDINST has put into TD.EXE */
@@ -426,7 +437,7 @@ int far pascal loadInitialSetup(int colours)
 	}
 	if (!fileName[0] || !found)
 		strcpy(fileName, defaultConfiguration);
-	loadedSwitches = *(switchOptions *)&displayMode;
+	loaded = *(switchOptions *)&displayMode;
 	if (chosenMode != 0) {
 		strcpy(fileName, defaultConfiguration);		/* inferred: a mistake. The name of the file is lost */
 		colours = paletteOfMode[chosenMode - 1];
@@ -449,6 +460,9 @@ int far pascal loadInitialSetup(int colours)
 		else
 			secondColours = palettes[PALETTE_MONO];
 	}
+#ifdef TD286
+	optionsToRealPart();
+#endif
 	return found;
 }
 
@@ -480,7 +494,8 @@ char * far askForFileToSave(void)
 	char *name;
 	char copy[FILE_NAME_ROOM];
 
-	if ((name = askFileName(FILE_ANY, fileName)) != 0) {
+	name = askFileName(FILE_ANY, fileName);
+	if (name) {
 		strncpy(copy, name, LONGEST_NAME);
 		copy[LONGEST_NAME] = 0;
 		if (!extensionIn(copy))
@@ -588,9 +603,10 @@ int far saveConfiguration(char *name, int what)
 {
 	int ok = 0;
 	int length;
+	int number;
 	window *w;
 	char tall = isTall();
-	int file, number;
+	int file;
 
 	nameConfigurationFile(name);
 	dispose(name);
@@ -602,7 +618,7 @@ int far saveConfiguration(char *name, int what)
 			writeRecordToFile(file, CR_COLOURS1, sizeof(palette), palettes[1]);
 			writeRecordToFile(file, CR_COLOURS2, sizeof(palette), palettes[2]);
 			writeRecordToFile(file, CR_GENERAL, sizeof(generalOptions), &desktopCharacter);
-			writeRecordToFile(file, CR_SWITCHES, sizeof(switchOptions), &loadedSwitches);
+			writeRecordToFile(file, CR_SWITCHES, sizeof(switchOptions), &loaded);
 			writeRecordToFile(file, CR_DISPLAY, sizeof(displayOptions), &FIRST_DISPLAY);
 			writeRecordToFile(file, CR_HISTORY, sizeof(historyOptions), &FIRST_HISTORY);
 			forEach(directoriesToSearch, (visitor)storePathName, (void *)file);
@@ -660,6 +676,9 @@ int far restoreConfiguration(void)
 
 	if ((name = pickExistingConfiguration()) != 0)
 		loadConfiguration(name, LOAD_DIRECTORIES | LOAD_MACROS | LOAD_LAYOUT | LOAD_SWITCHES);
+#ifdef TD286
+	optionsToRealPart();
+#endif
 	return 0;
 }
 

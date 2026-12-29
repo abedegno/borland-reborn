@@ -1,6 +1,7 @@
 /* target: seg038 */
 /* tprof: ovr107 */
 /* tdw: seg021_1008 */
+/* td286: seg074 */
 /* opts: -mm -O -d -Y -Z */
 /* LISTPANE.C: panes that show a list of lines, one of which is selected. The user moves the selection with the arrows and the mouse,
    shifts long lines to the side, uses the scroll bars, and finds a line by typing how it begins. The lists of dialogs and the
@@ -30,7 +31,8 @@ listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind)
 {
 	listPane *l;
 
-	if ((l = newZeroed(sizeof(listPane))) != 0) {
+	l = newZeroed(sizeof(listPane));
+	if (l) {
 		l->top = l->line = 1;
 		l->from.items.format = format;
 		l->from.items.lines = lines;
@@ -43,7 +45,8 @@ listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounte
 {
 	listPane *l;
 
-	if ((l = newZeroed(sizeof(listPane))) != 0) {
+	l = newZeroed(sizeof(listPane));
+	if (l) {
 		l->top = l->line = 1;
 		l->from.functions.text = text;
 		l->from.functions.value = value;
@@ -127,21 +130,24 @@ static int near pascal colourOfLine(window *w, listPane *l, int n, int count)
 /* draw a line of the pane, counted from 0, in the window's image; behind the last line of the list it is empty */
 static void near pascal drawLine(window *w, listPane *l, int row, int count)
 {
+	char buffer[ROOM];
 	place at;
 	int line;
-	char *text;
-	char buffer[ROOM];
 
 	at.column = inDialog(w) ? 1 : 0;
 	at.row = row;
 	w->attribute = colourOfLine(w, l, line = at.row + l->top, count);
 	fillLine(w, at.row, ' ');
-	if (count > 0 && line <= count && (text = textOfLine(l, line, buffer)) != 0) {
-		if (l->typed)
-			text += smaller(strlen(text), l->shift + larger(0, l->typed - (insideWidth(w) - 1)));
-		else
-			text += smaller(strlen(text), l->shift);
-		putText(w, &at, text);
+	if (count > 0 && line <= count) {
+		char *text;
+
+		if ((text = textOfLine(l, line, buffer)) != 0) {
+			if (l->typed)
+				text += smaller(strlen(text), l->shift + larger(0, l->typed - (insideWidth(w) - 1)));
+			else
+				text += smaller(strlen(text), l->shift);
+			putText(w, &at, text);
+		}
 	}
 }
 
@@ -169,9 +175,13 @@ static void near pascal showSome(window *w, listPane *l, int what, char cursor)
 			char colour;
 			char row;
 
-			colour = what == SL_SELECTED ? w->colours->selectedText | w->colours->background2 : colourOfLine(w, l, l->line, count);
+			if (what == SL_SELECTED)
+				colour = w->colours->selectedText | w->colours->background2;
+			else
+				colour = colourOfLine(w, l, l->line, count);
 			WHOLE(at) = FIRST(&w->inside);
-			at.row += row = l->line - l->top;
+			row = l->line - l->top;
+			at.row += row;
 			at.column += (inDialog(w) ? 1 : 0) + larger(0, smaller(l->typed - l->shift, insideWidth(w) - 1));
 			placeCursor(&at);
 			if (cursor == 0)
@@ -213,10 +223,10 @@ void far pascal showList(window *w, listPane *l, int what)
    draw what is new */
 static void near pascal scrollList(window *w, listPane *l, int oldTop, int shift, int count, int cursor)
 {
+	char buffer[ROOM];
 	char *text;
 	int moved;
 	int redrawn = 0;
-	char buffer[ROOM];
 
 	if ((moved = l->top - oldTop) != 0 && shift != 0 && (text = textOfLine(l, l->line, buffer)) != 0)
 		shift = smaller(shift, larger(0, strlen(text) - insideWidth(w)));
@@ -251,6 +261,7 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 	char twice = 0;
 	char forget = 1;		/* the characters that were typed */
 	char clicked = 0;
+	char buffer[ROOM];
 	char *text;
 
 	count = getSizeOfList(l);
@@ -271,8 +282,6 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 	} else {
 		showSome(w, l, SL_PLAIN, find);
 		switch (key) {
-			char buffer[ROOM];
-
 		case K_CTRL_PGUP:
 			l->top = l->line = 1;
 			break;
@@ -380,18 +389,19 @@ static int near pascal useKey(window *w, listPane *l, int key, char find)
 				if (find && key > ' ' && key <= '~' && (wanted = selectedItem(l)) != 0) {
 					char *copy;
 					char tries;
-					int first;
-					int middle;
-					int half;
-					int order;
-					int n;
-					int found;
 
 					if ((copy = newBlock(strlen(wanted) + 2)) != 0) {
 						strcpy(copy, wanted);
 						wanted = copy;
 					}
 					for (tries = 0; tries <= 1; tries++) {
+						int first;
+						int middle;
+						int half;
+						int order;
+						int n;
+						int found;
+
 						n = getSizeOfList(l);
 						wanted[l->typed] = key;
 						wanted[l->typed + 1] = 0;

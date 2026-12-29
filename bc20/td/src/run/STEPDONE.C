@@ -1,4 +1,5 @@
 /* target: seg042 */
+/* td286: seg004 */
 /* tdw: seg033_02EC */
 /* opts: -mm -O -d -Y -Z */
 /* STEPDONE.C: what to do when the program reaches one of the points that LINESCAN.ASM has put into a line */
@@ -10,7 +11,14 @@
 #include "TOOLS.H"
 
 /* variables that the headers declare */
-char startKind, startsPassed;
+char originalKind, startsPassed;
+
+/* the answer to LINESCAN.ASM: the line in AX, and 0 in DX. match: no expression gives this order in Turbo C 2.01 */
+#ifdef TD286
+#define ANSWER_LINE(line)	_DX = 0; _AX = line
+#else
+#define ANSWER_LINE(line)	return (long)MK_FP(0, line)
+#endif
 
 char lastPoint;			/* the point whose instruction has run alone, or -1 */
 #define NO_POINT	-1
@@ -18,7 +26,6 @@ char lastPoint;			/* the point whose instruction has run alone, or -1 */
 int far pascal pointReached(int kind)
 {
 	int usesScreen = 0;
-	int answer;
 
 	lastPoint = NO_POINT;
 	switch (kind) {
@@ -39,8 +46,10 @@ int far pascal pointReached(int kind)
 		break;
 	case POINT_AGAIN:
 		if (startsPassed++ == 0) {
-			if (startKind != -1) {
-				answer = pointReached(startKind);
+			if (originalKind != -1) {
+				int answer;
+
+				answer = pointReached(originalKind);
 				if (answer == GO_RUN || answer == GO_STEP)
 					break;
 				return answer;
@@ -134,7 +143,7 @@ long far pascal startOfLine(unsigned segment, unsigned offset, address far *to)
 		place.line = -place.line;
 		positionOfLine(&at, &place);
 	}
-	return (long)MK_FP(0, place.line);
+	ANSWER_LINE(place.line);
 }
 
 long far pascal lineOfCall(unsigned segment, unsigned offset, address far *to)
@@ -148,7 +157,9 @@ long far pascal lineOfCall(unsigned segment, unsigned offset, address far *to)
 	*to = at;
 	if (placeOf(&at, &place) < 0)
 		place.line = 0;
+#ifndef TD286
 	else if (isWindows() && place.line == 0 && loadSymbolsFor(segment) && placeOf(&at, &place) < 0)
 		place.line = 0;
-	return (long)MK_FP(0, place.line);
+#endif
+	ANSWER_LINE(place.line);
 }

@@ -1,4 +1,5 @@
 /* target: ovr178 */
+/* td286: seg062 */
 /* tdw: seg017_0A6A */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr179 */
@@ -13,6 +14,9 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 #include "HINTTEXT.H"
+#ifdef TD286
+#include "PROTECT.H"
+#endif
 
 /* variables that the headers declare */
 fpuState savedFpu;
@@ -99,7 +103,9 @@ void far showCoprocessorInstruction(window *w)
 	char text[70];
 	int kind;
 
-#ifdef TDW					/* no other machine */
+#if defined(TD286)				/* the part in real mode has looked */
+	kind = realFpuType() - 1;
+#elif defined(TDW)				/* no other machine */
 	kind = patchedFpu ? _8087 : 0;
 #else
 	kind = linkOpen ? remoteHasFpu - 1 : patchedFpu ? _8087 : 0;
@@ -269,10 +275,9 @@ char * far registerLineText(int n, void far *context)
 {
 	static char line[80];
 	int i;
-	char tag;
-	number80 number;
 	char *at = line + 5;
 	int *word;
+	char tag;
 
 	setmem(line, 69, ' ');
 	n--;
@@ -285,6 +290,8 @@ char * far registerLineText(int n, void far *context)
 	*at++ = ')';
 	*at++ = ' ';
 	if (tag != TAG_EMPTY) {
+		number80 number;
+
 		number = savedFpu.registers[n];
 		sprintf(at, "%-27.17Lg", number);
 	} else
@@ -332,17 +339,17 @@ char * far describeStatusValue(int n, void far *context)
 	return text;
 }
 
-int far numberOfRegisterLines(void far *context)
+int far numberOfRegisterLines(void)
 {
 	return REGISTERS;
 }
 
-int far mostControlLines(void far *context)
+int far mostControlLines(void)
 {
 	return CONTROL_LINES;
 }
 
-int far mostStatusLines(void far *context)
+int far mostStatusLines(void)
 {
 	return STATUS_LINES;
 }
@@ -379,9 +386,9 @@ int far pascal openCoprocessorWindow(place *size)
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &coprocessorWindow)) != 0) {
 			l = w->data;
-			l->registers = newFunctionPane(registerLineText, 0, numberOfRegisterLines, 0);
-			l->control = newFunctionPane(describeControlValue, 0, mostControlLines, 0);
-			l->status = newFunctionPane(describeStatusValue, 0, mostStatusLines, 0);
+			l->registers = newFunctionPane(registerLineText, 0, (lineCounter)numberOfRegisterLines, 0);
+			l->control = newFunctionPane(describeControlValue, 0, (lineCounter)mostControlLines, 0);
+			l->status = newFunctionPane(describeStatusValue, 0, (lineCounter)mostStatusLines, 0);
 			if (!l->registers || !l->control || !l->status)
 				return noRoomForWindow(w);
 			redraw = 1;
@@ -413,17 +420,18 @@ int far emptyRegister(window *w)
 	showRegister(w, PS_ENTER);
 }
 
-static list *typedNumbers;
-
 int far changeRegister(window *w)
 {
+	static list *typedNumbers;
 	int done = 0;
 	char *text;
-	number80 number;
-	address at;
-	int n;
 
-	if ((text = askText(&headings[ENTER_NEW_VALUE], &typedNumbers)) != 0) {
+	text = askText(&headings[ENTER_NEW_VALUE], &typedNumbers);
+	if (text) {
+		number80 number;
+		address at;
+		int n;
+
 		n = LISTS(w)->registers->line - 1;
 		at.segment = _SS;
 		at.offset = (unsigned)&number;

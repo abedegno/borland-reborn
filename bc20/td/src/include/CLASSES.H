@@ -5,6 +5,19 @@
 #include "SYMBOLS.H"
 #include "WINDOWS.H"
 
+#ifdef TD286
+/* match: the names on the right are those that the linker sees. Turbo C 2.01 puts the variables of CLASSES.C in the order of a
+   hash of their names (SYMTAB.H); staticsOfProgram (PROGRAM.H) and mayShowList (VALUETXT.H) belong to them */
+#define memoryRemains		hasMemory
+#define knownVirtuals		virtualsFound
+#define classListed		listingClass
+#define namedClass		classToLookIn
+#define virtualList		virtualBases
+#define searchKind		searchKindUsed
+#define selfOffset		offsetForThis
+#define basesSeen		basesSeenSoFar
+#endif
+
 /* ---- types with more in them than typeRecord has. DEBUGTAB.H of ../tdump has them with bit fields */
 typedef struct {
 	unsigned char id;
@@ -83,6 +96,9 @@ extern int searchKind;
 #define SEARCH_IN_CLASS	3		/* only in namedClass */
 
 /* ---- members of structures (VALUES.C) */
+#ifdef TD286
+#define foundMember	memberNumber	/* match: for the order of the variables, see SYMTAB.H */
+#endif
 extern int foundMember;			/* the number of the last member found, or 0 */
 /* match: the names on the right are those that the linker sees. It puts the functions of an overlay in the order of a hash of
    their names, and no better name fits into it */

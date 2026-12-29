@@ -1,5 +1,6 @@
 /* target: ovr093 */
 /* tdw: seg039_0000 */
+/* td286: seg041 */
 /* opts: -mm -O -d -Y -Z */
 /* ASMOPER.C: the assembler's operands. The parser of ASMPARSE.C makes a tree out of the text. Here the tree is worked out in a
    way of its own: a register is not replaced by its contents, but noted as a part of the address, and counts as 0 in the sum.
@@ -40,6 +41,9 @@ static char combinations[TC_NONE - 1][TC_NONE - 1] = {
 static unsigned char sizeWords[] = {6, 0, 0, 1, AK_BYTE, 2, AK_WORD, 4, AK_DWORD, 8, AK_QWORD, 10, AK_TBYTE};
 static unsigned char scaleBits[] = {0, 0, 0x40, 0, 0x80, 0, 0, 0, 0xC0};	/* for the third byte: by the scale */
 
+#ifdef TD286
+#define castSeen castForMemory			/* its name there has to put it behind nextRegister */
+#endif
 static char castSeen;				/* a type was given for the memory */
 typedef struct {
 	unsigned char number;
@@ -54,10 +58,9 @@ static void near pascal foldNode(char number);
 static void near pascal noteRegister(node *p)
 {
 	char number = p->op;
-	char isLong;
 
 	if (p->flags & NF_OWN) {
-		isLong = number >= FIRST_LONG_REGISTER;
+		char isLong = number >= FIRST_LONG_REGISTER;
 		if (nextRegister > registers && isLong ^ longAddress || nextRegister >= &registers[2])
 			setError(ERROR_REGISTERS);
 		longAddress = isLong;
@@ -296,10 +299,9 @@ static void near pascal foldNode(char number)
 static void near pascal takeSize(operand *o, node *p)
 {
 	int type = p->type;
-	typeRecord far *t;
 
 	if (type) {
-		t = typeNumbered(type);
+		typeRecord far *t = typeNumbered(type);
 		if (t->id == TID_NEAR || t->id == TID_FAR) {
 			type = lookUp(sizeWords, typeSize(t->to));
 			if (type > 0)
@@ -345,10 +347,11 @@ void far pascal readInstructionOperand(operand *o)
 		o->prefix = override;
 	if (memorySeen && nextRegister > registers) {			/* memory, with registers in the address */
 		long offset = p->v.n;
-		unsigned char first;
 
 		o->kind = OK_MEMORY;
 		if (longAddress) {
+			unsigned char first;		/* the first register, where the index is in the third byte */
+
 			o->modrm = RM_SIB;
 			checkScale(&registers[0]);
 			checkScale(&registers[1]);
@@ -372,12 +375,13 @@ void far pascal readInstructionOperand(operand *o)
 			else if ((o->modrm = registers[0].number) == RM_NUMBER32 && offset == 0)
 				o->modrm |= MOD_BYTE;			/* [ebp], as above */
 		} else {
-			first = registers[0].number - FIRST_WORD_REGISTER;
+			unsigned char product = registers[0].number - FIRST_WORD_REGISTER;	/* of the registers' numbers */
+
 			if (registers[1].number)
-				first *= registers[1].number - FIRST_WORD_REGISTER;
+				product *= registers[1].number - FIRST_WORD_REGISTER;
 			if (registers[0].scale != 1 || registers[1].scale != 1)
 				setError(ERROR_REGISTERS);
-			switch (first) {
+			switch (product) {
 			case BX:
 				o->modrm = 7;
 				break;

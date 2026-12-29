@@ -51,13 +51,13 @@ void far pascal getMemoryInfo(memoryInfo *to)
 	to->available = KB(largest);
 	to->hasEms = emsSegment != 0;
 	if (to->hasEms) {
-		to->emsDos = firstEms * EMS_PAGE;
-		to->emsDebugger = emsUsed * EMS_PAGE;
+		to->emsDos = usedEms * EMS_PAGE;
+		to->emsDebugger = ownPages * EMS_PAGE;
 		to->emsDos -= overlayPages * EMS_PAGE;
 		to->emsDebugger += overlayPages * EMS_PAGE;
-		to->emsProgram = (emsPagesInUse() - (firstEms + emsUsed)) * EMS_PAGE;
-		if (monitorMapsEms)
-			to->emsProgram += emsUsed * EMS_PAGE;
+		to->emsProgram = (emsPagesInUse() - (usedEms + ownPages)) * EMS_PAGE;
+		if (td386HandlesEmsPages)
+			to->emsProgram += ownPages * EMS_PAGE;
 		to->emsAvailable = emsPagesFree() * EMS_PAGE;
 	}
 	to->dosVersion = bdos(DOS_VERSION, 0, 0);

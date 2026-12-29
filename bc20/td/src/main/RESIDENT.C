@@ -1,4 +1,6 @@
 /* target: seg006 */
+/* td286: seg078_000F */
+/* td286 part: 000F-00CD */
 /* tdw: seg023_02C4 */
 /* opts: -mm -O -d -Y -Z */
 /* RESIDENT.C: the debugger stays in memory after its program did, and the end of the debugger */
@@ -18,6 +20,10 @@
 #include "WINSELF.H"
 #endif
 
+#ifdef TD286
+#include "PROTECT.H"
+#endif
+
 #ifndef TDW				/* Turbo Debugger for Windows has no code for staying resident */
 #define DOS		0x21
 #define DOS_KEEP	0x31
@@ -25,9 +31,12 @@
 #define PSP_PARENT	0x16		/* in a PSP: that of the program that has started it; COMMAND.COM's is its own */
 
 char isResident = 0;
+#ifndef TD286
 static unsigned residentPsp = 0;	/* of a program that DOS runs and that is not the one that was loaded */
+#endif
 void (far *_exitopen)(void) = noFiles;	/* the library puts the routine that closes the files here */
 
+#ifndef TD286
 /* DOS gets back what is after PARAGRAPHS */
 static void near pascal keepMemory(char code, int paragraphs)
 {
@@ -37,11 +46,12 @@ static void near pascal keepMemory(char code, int paragraphs)
 	geninterrupt(DOS);
 }
 #endif
+#endif
 
 /* before the debugger ends, or loads another program */
 void far dropProgram(void)
 {
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	if (isResident) {
 		if (wordAt(pspNow, PSP_PARENT) != pspNow && pspNow != programPsp)
 			residentPsp = pspNow;
@@ -70,18 +80,25 @@ void far goResident(void)
 		} else {
 			hideMouse();
 			giveScreen();
+#ifndef TD286
 			useProgramVectors();
+#endif
 			restoreEmsMap();
 			activateHardwareBreaks();
 			if (debugDriver)
 				*(char far *)MK_FP(debugDriver, 0) = 1;
 			inDebugger = 0;
+#ifdef TD286
+			stayResident();
+			stoppedInRealMode();
+#else
 			if (monitorRuns) {
 				suspendFiles();
 				_BX = MONITOR_RESIDENT;
 				geninterrupt(MONITOR);
 			}
 			keepMemory(0, FP_SEG(_brklvl) - _psp);
+#endif
 		}
 	}
 	showMessage(&errors[NOT_RESIDENT]);
@@ -93,7 +110,7 @@ void far leave(void)
 {
 	if (!playsBack()) {
 		cleanUp();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 		__OvrExit();
 		if (residentPsp) {
 			freemem(*(unsigned far *)MK_FP(ourPsp, PSP_ENVIRONMENT));		/* its environment */

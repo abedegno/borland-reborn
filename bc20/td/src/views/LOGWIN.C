@@ -1,5 +1,6 @@
 /* target: ovr069 */
 /* tdw: seg041_02CE */
+/* td286: seg068 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr070 */
 /* LOGWIN.C: the Log window, and the file that the log can go to as well. The functions of the window's pane are in an
@@ -30,12 +31,16 @@
 
 readFile *logFile;			/* or 0 */
 list *logLines;				/* texts; at most logLength of them */
+#ifndef TD286					/* TD286.EXE knows nothing of Windows */
 list *typedHandles;			/* what was typed as a starting handle */
+#endif
 
 char *logTitles[] = { logTitle, "Log to " };
 char *pausedText = " (Paused)";
 char logging = 1;			/* 0: paused */
+#ifndef TD286
 char globalHeapText[] = "Global heap", localHeapText[] = "Local heap", moduleListText[] = "Module list";
+#endif
 
 extern menuItem logItems[];
 
@@ -46,7 +51,9 @@ menuItem logItems[] = {
 	{ "Logging       On", 'L', (menuCommand)toggleLogging, pauseSetting, 0, 183, 0, 0, MI_SETTING, HT_LOG_LOGGING },
 	{ "Add comment", 'A', (menuCommand)putComment, 0, MF_ASKS, 378, 0, 0, MI_CLOSES, HT_LOG_COMMENT },
 	{ "Erase log", 'E', (menuCommand)dropLogContents, 0, 0, 182, 0, 0, MI_CLOSES, HT_LOG_ERASE },
+#ifndef TD286
 	{ "Display Windows info", 'D', (menuCommand)showWindowsHeaps, 0, MF_ASKS, 605, 0, 0, MI_CLOSES, HT_HEAP_DISPLAY },
+#endif
 	{ 0 }
 };
 #define LOG_HELP	369		/* number of a help text */
@@ -119,9 +126,9 @@ void far closeLog(void)
 int far pascal openSizedLog(place *size)
 {
 	rectangle frame;
+	listPane **l;
 	place *wanted;
 	window *w;
-	listPane **l;
 
 	if (!showKind(W_LOG)) {
 		wanted = size ? size : &logSize;
@@ -162,8 +169,7 @@ static int near pascal writeToFile(char *text)
 	openIfClosed(logFile);
 	seekPosition(logFile, 0L, SEEK_END);
 	sprintf(line, "%s\r\n", text);
-	n = strlen(line);
-	if (_write(logFile->handle, line, n) != n)
+	if (_write(logFile->handle, line, n = strlen(line)) != n)
 		written = 0;
 	return written;
 }
@@ -172,21 +178,23 @@ static int near pascal writeToFile(char *text)
 int far openLogOutput(window *w)
 {
 	int opened = 0;
-	int handle;
-	char *text;
-	int n;
-	int length;
 	char *name;
 	char *proposal;
 
 	if (!logFile) {
-		if ((proposal = newNameWith("LOG")) != 0
-		&& (name = chooseFileName(&headings[ASK_FILE_NAME], proposal, FILE_NEW, 0)) != 0) {
+		proposal = newNameWith("LOG");
+		if (proposal && (name = chooseFileName(&headings[ASK_FILE_NAME], proposal, FILE_NEW, 0)) != 0) {
+			int handle;
+
 			if ((handle = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE)) == -1)
 				showMessage(&errors[LOG_ERROR], name);
 			else {
 				close(handle);
 				if ((logFile = openBufferedFile(name, O_RDWR | O_BINARY)) != 0) {
+					char *text;
+					int n;
+					int length;
+
 					n = 0;
 					logFile->flags |= RF_KEEP;
 					showLogTitle(w);
@@ -194,6 +202,16 @@ int far openLogOutput(window *w)
 					opened = 1;
 					seekPosition(logFile, 0L, SEEK_END);
 					length = strlen(logBanner);
+#ifdef TD286				/* match: the two compilers keep different ones of the two calls; no single form was found */
+					if (_write(logFile->handle, logBanner, length) != length)
+						showMessage(&errors[LOG_ERROR], logFile->name);
+					else
+						while ((text = listItem(logLines, ++n)) != 0)
+							if (!writeToFile(text)) {
+								showMessage(&errors[LOG_ERROR], logFile->name);
+								break;
+							}
+#else
 					if (_write(logFile->handle, logBanner, length) != length)
 failed:						showMessage(&errors[LOG_ERROR], logFile->name);
 					else
@@ -202,6 +220,7 @@ failed:						showMessage(&errors[LOG_ERROR], logFile->name);
 								(void)0;		/* match: keeps the jump over the goto */
 								goto failed;
 							}
+#endif
 				}
 			}
 			dispose(name);
@@ -264,7 +283,8 @@ int far putComment(void)
 {
 	char *text;
 
-	if ((text = askMaybeEmpty(&headings[ASK_COMMENT], noText)) != 0) {
+	text = askMaybeEmpty(&headings[ASK_COMMENT], noText);
+	if (text) {
 		if (logging && !addLine(text))
 			showMessage(&errors[LOG_ERROR], logFile->name);
 		dispose(text);
@@ -300,6 +320,7 @@ void far reportLog(char *format, ...)
 	recordLine(line);
 }
 
+#ifndef TD286
 /* recordLine() for a pointer to a function */
 void far putString(char *s)
 {
@@ -454,3 +475,4 @@ int far showWindowsHeaps(void)
 #endif
 	return 0;
 }
+#endif

@@ -12,6 +12,10 @@ int far helpIndexPage(void);
 extern int far topicLengths[];			/* the help file's table, see HELP.C */
 #define HELP_TOPICS	646
 
+#ifdef TD286		/* match: the names that put them in their places there, see HELP.C */
+#define helpActive	helpIsActive
+#define helpFile	topicReader
+#endif
 extern char helpActive;
 extern readFile *helpFile;
 extern unsigned subjectCount;

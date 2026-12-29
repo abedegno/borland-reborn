@@ -1,5 +1,6 @@
 /* target: ovr110 */
 /* tdw: seg041_16A2 */
+/* td286: seg107 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr111 */
 /* HIERWIN.C: the Hierarchy window: all classes by name, the tree of them, and below the tree the parents of the class that
@@ -29,14 +30,21 @@ typedef struct {
 #define TREE_PANE	2
 #define PARENT_PANE	3
 
-int far inspectListedClass(window *w);
+/* TD286 calls four functions as static ones; in the overlays of the other programs they have entries in the stub */
+#ifdef TD286
+#define LOCAL		static
+#else
+#define LOCAL
+#endif
+
+LOCAL int far inspectListedClass(window *w);
 int far goToClassInTree(window *w);
-int far openTreeClass(window *w);
-int far openParentLine(window *w);
+LOCAL int far openTreeClass(window *w);
+LOCAL int far openParentLine(window *w);
 int far hideOrShowParents(void);
 char * far parentsSettingText(void);
 void far arrangeHierarchy(window *w);
-void far pascal refreshParentPane(window *w);
+LOCAL void far pascal refreshParentPane(window *w);
 void far showClassList(window *w, int what);
 int far classesKey(window *w, int key);
 int far selectClass(window *w, int what);
@@ -229,7 +237,7 @@ int far linesOfParentPane(void)
 #pragma codeseg
 #endif
 /* the third pane shows the parents of the class that is selected in the tree */
-void far pascal refreshParentPane(window *w)
+LOCAL void far pascal refreshParentPane(window *w)
 {
 	hierarchy *h = w->data;
 
@@ -264,24 +272,27 @@ int far pascal openHierarchyWindow(place *size, int class)
 {
 	int module = 0;
 	address at;
-	int made;
-	rectangle frame;
-	place *wanted;
-	int count;
 	window *w;
-	hierarchy *h;
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
 	else if (!debugExtra.classes)
 		showMessage(&errors[NO_CLASSES]);
 	else {
+		int made;
+		hierarchy *h;
+
 		if (scopeOfNames(&at))
 			module = moduleNumberOfCode(&at);
 		if (!module)
 			module = programPlace.module;
 		if (!showKind(W_HIERARCHY)) {
+			rectangle frame;
+			place *wanted;
+
 			if ((made = makeClassTree(module)) == 1) {
+				int count;
+
 				count = countAllClasses();
 				if (size)
 					wanted = size;
@@ -322,7 +333,7 @@ int far pascal openHierarchyWindow(place *size, int class)
 	return 0;
 }
 
-int far inspectListedClass(window *w)
+LOCAL int far inspectListedClass(window *w)
 {
 	hierarchy *h = w->data;
 	int class;
@@ -339,12 +350,16 @@ int far goToClassInTree(window *w)
 	int n;
 	hierarchy *h = w->data;
 
-	if ((n = classFromList(h->classes->line)) != 0 && (n = treeLineOfClass(n)) != 0)
-		goToTreeLine(w, n);
+	n = classFromList(h->classes->line);
+	if (n) {
+		n = treeLineOfClass(n);
+		if (n)
+			goToTreeLine(w, n);
+	}
 	return 0;
 }
 
-int far openTreeClass(window *w)
+LOCAL int far openTreeClass(window *w)
 {
 	hierarchy *h = w->data;
 	int class;
@@ -355,10 +370,10 @@ int far openTreeClass(window *w)
 	return 0;
 }
 
-int far openParentLine(window *w)
+LOCAL int far openParentLine(window *w)
 {
-	int class;
 	hierarchy *h = w->data;
+	int class;
 
 	if ((class = parentOfParentLine(h->parents->line)) != 0)
 		openClassInspector(class);

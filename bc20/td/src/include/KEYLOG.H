@@ -17,11 +17,18 @@ extern char hookKeyboard;			/* the program's INT 16h goes through keyboardHook()
 #define ENHANCED	0x10		/* added to these for keyboards with 101 keys */
 
 /* ---- recording what the program reads from the keyboard, and playing it back (KEYLOG.C). The file is PROGRAM.TDK */
+#ifdef TD286
+#include "PROTECT.H"
+#define recordsKeys	real->recordsKeys
+#define playsKeys	real->playsKeys
+#define inHook		real->inHook
+#else
 extern char recordsKeys;		/* keyboardHook() gives the program's keys to keyRead() */
 extern char playsKeys;			/* keyboardHook() takes the program's keys from playKey() */
 extern char inHook;			/* the debugger itself is at work: do nothing */
-extern unsigned biosRequest;		/* AX when the program called INT 16h */
-extern unsigned waitingAnswer;		/* and what the BIOS has answered */
+#endif
+extern unsigned callersAX;		/* AX when the program called INT 16h */
+extern unsigned returnedAX;		/* and what the BIOS has answered */
 int far keyRead(void);			/* the program has got a key, or the state of the shift keys: record it */
 int far playKey(void);			/* the answer to its call, from the recording */
 void far flushKeysIfNeeded(void);	/* writes the buffer to the file when it is nearly full */

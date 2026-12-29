@@ -36,7 +36,7 @@ void far putScanPoint(void);
 void far addExit(unsigned segment, unsigned offset);
 int far isInLine(unsigned segment, unsigned offset);
 extern char startsPassed;		/* POINT_AGAIN was reached */
-extern char startKind;		/* what POINT_AGAIN has replaced, or -1 */
+extern char originalKind;		/* what POINT_AGAIN has replaced, or -1 */
 extern char codeStops[];
 
 #endif

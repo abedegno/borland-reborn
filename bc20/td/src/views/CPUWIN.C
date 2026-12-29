@@ -1,5 +1,6 @@
 /* target: ovr122 */
 /* tdw: seg040_0000 */
+/* td286: seg058 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr123 */
 /* CPUWIN.C: the CPU window, with panes for the program's code, registers, flags, stack and data, and the Registers and the Dump
@@ -62,6 +63,21 @@
 #define DA_REAL		5
 #define DA_DOUBLE	6
 #define DA_EXTENDED	7
+
+/* Six functions that only this file uses are called above their definitions. In TD.EXE they are public: the two overlays of this
+   file reach each other through their stubs. Turbo Debugger 286 has the file as one module and calls them with `push cs' and a near
+   call, which Turbo C 2.01 makes for a function that it has not seen yet only when that was declared static */
+#ifdef TD286
+#define FOR_FILE	static
+#else
+#define FOR_FILE
+#endif
+FOR_FILE void far dropCodeLines(cpuData *d);
+FOR_FILE int far countBytesBefore(window *w, int n);
+FOR_FILE int far trackMemoryBars(window *w, memoryPane *p, int what);
+FOR_FILE void far redrawLinesOfMemory(window *w, memoryPane *p, int what);
+FOR_FILE int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key);
+FOR_FILE void far showLineOfProgram(window *w);
 
 char screenRows[3] = { 15, 29, 35 };	/* lines that the code pane can have on a screen of 25, 43 and more lines */
 char itemWidths[8] = { 3, 5, 9, 22, 22, 22, 22, 22 };	/* columns that a value takes */
@@ -196,17 +212,19 @@ paneType dumpKind = { showDumpInPane, keyDump, 0, placeDataCursor, &dumpMenu, DA
 paneType stackKind = { showStackRows, stackGetsKey, 0, selectInStack, &stackMenu, STACK_HELP };
 paneType flagsKind = { showFlagsOfCpu, flagsTakesKey, 0, flagsPaneSelected, &flagsMenu, FLAGS_HELP };
 
-/* what was typed before in the boxes that ask for: */
-list *searchedForCode;
-list *writtenCode;
-list *typedRegisters;
-list *searchedForBytes;
+/* what was typed before in the boxes that ask for bytes or an instruction to look for in the code, an instruction to assemble, a
+   register's value, bytes to look for in the data, an address in the code, the data and the stack, and new bytes for the data.
+   The order of the names is fixed twice, by TD.EXE's compiler and by Turbo C 2.01 */
+list *searchCodeList;
+list *newInstructions;
+list *registerHistory;
+list *searchesForData;
 list *codePlaces;
 list *dataPlaces;
-list *stackAddresses;
-list *newDataBytes;
-char nameOnLineAbove;				/* codeLine() has made a line with a name, so the next one is the instruction */
-char lineOfPane[82];			/* a line, until it is copied to its place in the list */
+list *stackTargets;
+list *dataToStore;
+char skipLabel;				/* codeLine() has made a line with a name, so the next one is the instruction */
+char lineOfPane[LINE_ROOM + 1];			/* a line, until it is copied to its place in the list */
 
 #ifndef TDW
 #pragma codeseg CPUPANES_TEXT
@@ -382,7 +400,7 @@ void far dropCpuTexts(void)
 }
 
 /* make the lines of the code pane again */
-void far dropCodeLines(cpuData *d)
+FOR_FILE void far dropCodeLines(cpuData *d)
 {
 	d->code.changed = 1;
 	d->programLine = 0;
@@ -470,15 +488,17 @@ void far prepareStackWord(char *to, int line, window *w)
 	putPlace(&to, &at, stackOrder);
 	*to++ = compareAddresses(&at, &top) ? ' ' : lineArrow;
 	hexWord(to, readWord(&at));
+#ifndef TD286			/* Turbo Debugger 286 has neither the code nor the text for memory that is missing, here and below */
 	if (memoryMissing)
 		strcpy(to, "????");
+#endif
 }
 
 /* how far line N of the code pane is from the first one */
-int far countBytesBefore(window *w, int n)
+FOR_FILE int far countBytesBefore(window *w, int n)
 {
-	unsigned char *p = CPU(w)->lengths;
 	int sum, i;
+	unsigned char *p = CPU(w)->lengths;
 
 	for (sum = i = 0; i < n; i++)
 		sum += *p++;
@@ -492,13 +512,10 @@ void far codeLine(char *to, unsigned line, window *w)
 {
 	address at, named;
 	char kind;
+	char text[LINE_ROOM + 2];
 	char *s;
 	int found;
 	sourcePlace from;
-	char asSource;
-	int room;
-	sourcePlace next;
-	char text[LINE_ROOM + 2];
 	cpuData *d = CPU(w);
 
 	at = d->code.at;
@@ -510,7 +527,7 @@ void far codeLine(char *to, unsigned line, window *w)
 	named.segment = d->codeSegment;
 	if (!inStub(at.segment) && (kind = nameAddress(&named, s, NAME_ANY)) != 0)
 		found = placeOf(&named, &from);
-	if (kind && (d->mixed == MIX_YES || kind != NAME_LINE) && (line <= 0 || d->lengths[line - 1]) && !nameOnLineAbove) {
+	if (kind && (d->mixed == MIX_YES || kind != NAME_LINE) && (line <= 0 || d->lengths[line - 1]) && !skipLabel) {
 		int n = strlen(s);
 
 		if (d->mixed == MIX_YES && found > 0 && n < LINE_ROOM - 3) {
@@ -521,18 +538,19 @@ void far codeLine(char *to, unsigned line, window *w)
 			sourceLine(&from, s, LINE_ROOM - 1 - (s - text));
 		}
 		d->lengths[line] = 0;
-		nameOnLineAbove = 1;
+		skipLabel = 1;
 	} else {
 		putPlace(&s, &at, codeOrder);
 		if (compareAddresses(&at, &programCounter))
-			*s = ' ';
+			*s++ = ' ';
 		else {
 			d->programLine = line + 1;
-			*s = lineArrow;
+			*s++ = lineArrow;
 		}
-		s++;
 		memset(s, ' ', HEX_COLUMNS);
 		{
+			char asSource;
+			int room;
 			char *column = s;
 
 			asSource = d->mixed == MIX_BOTH && found > 0;
@@ -541,6 +559,8 @@ void far codeLine(char *to, unsigned line, window *w)
 			room = LINE_ROOM - 1 - (column - text);
 			named.offset += d->lengths[line] = disassemble(&at, asSource ? 0 : column, room);
 			if (asSource) {
+				sourcePlace next;
+
 				*column = 0;
 				if (placeOf(&named, &next) > 0 || next.module != from.module)
 					sourceLine(&from, column, LINE_ROOM - 1 - (column - text));
@@ -555,8 +575,10 @@ void far codeLine(char *to, unsigned line, window *w)
 
 			for (i = 0; d->lengths[line] > i && i < 7; i++) {
 				hexByte(s, readByte(&at));
+#ifndef TD286
 				if (memoryMissing)
 					strcpy(s, "??");
+#endif
 				at.offset++;
 				s += 2;
 			}
@@ -564,7 +586,7 @@ void far codeLine(char *to, unsigned line, window *w)
 			if (d->lengths[line] > i)
 				*s = '+';
 		}
-		nameOnLineAbove = 0;
+		skipLabel = 0;
 	}
 	strcpy(to, text);
 }
@@ -599,18 +621,6 @@ void far pascal writeCodePlace(register address *at, register char *to, int size
    instruction ends where the pane begins; if none does, it begins one byte further away */
 void far scrollCodePaneBy(window *w, int *lines)
 {
-	int total;
-	int distance;
-	int wanted;
-	int least;
-	char *p;
-	int count;
-	int n;
-	address at;
-	int sum;
-	char kept;
-	char lengths[MOST_LINES];
-	char text[LINE_ROOM];
 	cpuData *d = CPU(w);
 
 	if (*lines > 0) {
@@ -619,10 +629,21 @@ void far scrollCodePaneBy(window *w, int *lines)
 		d->code.at.offset += countBytesBefore(w, *lines);
 		movmem(d->lengths + *lines, d->lengths, MOST_LINES - *lines);
 	} else if (*lines < 0) {
+		int total;
+		int distance;
+		int wanted;
+		int least;
+		char lengths[MOST_LINES];
+		char *p;
+
 		wanted = *lines;
 		least = smaller(100, (-wanted + 3) * (cpuType >= CPU_386 ? 12 : 6));
 		p = lengths;
 		for (distance = least; least + 7 > distance; distance++) {
+			int count;
+			int n;
+			address at;
+
 			count = 0;
 			at = d->code.at;
 			at.offset -= distance;
@@ -636,6 +657,8 @@ void far scrollCodePaneBy(window *w, int *lines)
 				count++;
 				n++;
 				if (d->code.at.offset == at.offset) {
+					int sum;
+
 					sum = 0;
 					while (wanted++ < 0 && n-- != 0) {
 						if (p == lengths) {
@@ -648,11 +671,16 @@ void far scrollCodePaneBy(window *w, int *lines)
 					d->code.at.offset -= sum;
 					if (*lines != -1)
 						dropCodeLines(d);
-					nameOnLineAbove = 0;
-					kept = d->lengths[0];
-					codeLine(text, 0, w);
-					d->lengths[0] = kept;
-					if (*lines == -1 && nameOnLineAbove)
+					skipLabel = 0;
+					{
+						char kept;
+						char text[LINE_ROOM];
+
+						kept = d->lengths[0];
+						codeLine(text, 0, w);
+						d->lengths[0] = kept;
+					}
+					if (*lines == -1 && skipLabel)
 						(*lines)--;
 					movmem(d->lengths, d->lengths - *lines, *lines + MOST_LINES);
 					goto done;
@@ -664,9 +692,11 @@ void far scrollCodePaneBy(window *w, int *lines)
 	}
 done:
 	if (d->programLine) {
-		total = d->programLine -= *lines;
-		clamp(&total, 0, insideHeight(w));
-		d->programLine = total;
+		int line;
+
+		line = d->programLine -= *lines;
+		clamp(&line, 0, insideHeight(w));
+		d->programLine = line;
 	}
 }
 
@@ -693,12 +723,17 @@ char dataOrder[4] = { SP_DS, SP_ES, SP_SS, SP_CS };
 
 void far prepareDumpLineText(char *to, int line, window *w)
 {
+#ifdef TD286
+	int got;		/* match: Turbo Debugger 286 has its room below the others, and no code that uses it */
+#endif
 	address at;
+	char buffer[20];
 	char columns;
 	int bytes, items, size;
 	int i;
+#ifndef TD286
 	int got;
-	char buffer[20];
+#endif
 	cpuData *d = CPU(w);
 	char *p;
 
@@ -711,6 +746,9 @@ void far prepareDumpLineText(char *to, int line, window *w)
 	putPlace(&to, &at, dataOrder);
 	*to++ = ' ';
 	readBlock(buffer, &at, bytes);
+#ifdef TD286
+	(void)got;		/* match: the room is there only when something names the variable. What did is not known */
+#else
 	if (memoryMissing) {
 		char *into;
 		address from;
@@ -731,6 +769,7 @@ void far prepareDumpLineText(char *to, int line, window *w)
 		}
 		items = got / size;
 	}
+#endif
 	p = buffer;
 	for (i = 0; i < items; i++) {
 		switch (d->display) {
@@ -827,10 +866,10 @@ char * far flagText(int n)
 /* one line of the code pane anew. LINE may be -1 */
 static void far pascal remakeCodeLine(int line, window *w)
 {
-	cpuData *d;
-	int old;
-
 	if (line >= 0) {
+		cpuData *d;
+		int old;
+
 		d = CPU(w);
 		old = w->pane;
 		selectPane(w, CODE_PANE);
@@ -856,8 +895,8 @@ void far cpuRegistersAreChanged(void)
 
 int far alterSelectedFlag(window *w)
 {
-	int n;
 	cpuData *d = CPU(w);
+	int n;
 
 	n = d->flags->line - 1;
 	FLAGS16 ^= flagMasks[n];
@@ -956,7 +995,7 @@ void far prepareLineTexts(window *w, memoryPane *p, int first, int count)
 	int i;
 	cpuData *d = CPU(w);
 
-	nameOnLineAbove = 0;
+	skipLabel = 0;
 	if (p->lines) {
 		count = smaller(listCount(p->lines) - first, count);
 		for (i = first; count + first > i; i++) {
@@ -982,16 +1021,17 @@ void far prepareLineTexts(window *w, memoryPane *p, int first, int count)
 static void far shiftLines(window *w, memoryPane *p, int by)
 {
 	int height;
-	int first;
-	int n;
-	int i;
 
 	height = insideHeight(w);
 	if (p->changed)
 		prepareLineTexts(w, p, 0, height);
 	else if (by && p->lines) {
+		int first;
+		int n;
+		int i;
+
 		first = by > 0 && by < height ? height - by : 0;
-		for (i = n = smaller(abs(by), height); i < height; i++)
+		for (n = smaller(abs(by), height), i = n; i < height; i++)
 			if (by > 0)
 				strcpy(p->lines->items[i - n], p->lines->items[i]);
 			else
@@ -1006,7 +1046,6 @@ static void near pascal drawMemoryLine(window *w, memoryPane *p, int line)
 	place at;
 	char colour;
 	char *text;
-	int skip;
 
 	width = insideWidth(w);
 	at.column = 0;
@@ -1016,10 +1055,16 @@ static void near pascal drawMemoryLine(window *w, memoryPane *p, int line)
 		text = lineOfPane;
 	} else
 		text = listItem(p->lines, line + 1);
-	w->attribute = colour = p->colour ? p->colour(w, line) : w->colours->text | w->colours->background;
+	colour = p->colour ? p->colour(w, line) : w->colours->text | w->colours->background;
+	w->attribute = colour;
 	fillLine(w, line, ' ');
 	if (text) {
-		skip = &CPU(w)->code == p ? p->column - TEXT_COLUMN : larger(0, p->column - width + 1);
+		int skip;
+
+		if (&CPU(w)->code == p)
+			skip = p->column - TEXT_COLUMN;
+		else
+			skip = larger(0, p->column - width + 1);
 		if (strlen(text) > skip)
 			putText(w, &at, text + skip);
 	}
@@ -1045,8 +1090,6 @@ static void near pascal moveMemoryCursor(window *w, memoryPane *p, int row, int 
 {
 	cpuData *d;
 	int last, right;
-	char all;
-	int anew;
 
 	d = CPU(w);
 	last = insideHeight(w) - 1;
@@ -1067,6 +1110,9 @@ static void near pascal moveMemoryCursor(window *w, memoryPane *p, int row, int 
 		p->row = last;
 	}
 	if (lines || p->column != column) {
+		char all;
+		int anew;
+
 		all = 0;
 		anew = 0;
 		if ((&d->code == p && p->column != column) || larger(0, column - right) != larger(0, p->column - right))
@@ -1089,7 +1135,7 @@ static void near pascal moveMemoryCursor(window *w, memoryPane *p, int row, int 
 }
 
 /* the scroll bars. The vertical one stands for the whole segment */
-int far trackMemoryBars(window *w, memoryPane *p, int what)
+FOR_FILE int far trackMemoryBars(window *w, memoryPane *p, int what)
 {
 	int key;
 	int lineAt;
@@ -1184,24 +1230,10 @@ int far trackMemoryBars(window *w, memoryPane *p, int what)
 
 /* the show function of the panes with memory. The code pane has no cursor, but a coloured line, and what the operand of its
    instruction has in memory stands in the frame above */
-void far redrawLinesOfMemory(window *w, memoryPane *p, int what)
+FOR_FILE void far redrawLinesOfMemory(window *w, memoryPane *p, int what)
 {
 	place at;
 	int height;
-	cpuData *d;
-	int isCurrent;
-	int width;
-	int widest;
-	char isCode, isStack;
-	address from;
-	char colour;
-	place cursor;
-	int column;
-	int frame;
-	int length;
-	int far *cells;
-	place behind;
-	char text[LINE_ROOM];
 
 	height = insideHeight(w);
 	at.column = 0;
@@ -1217,6 +1249,15 @@ void far redrawLinesOfMemory(window *w, memoryPane *p, int what)
 			markLine(w, PM_SHOW);
 		}
 	} else {
+		cpuData *d;
+		int isCurrent;
+		int width;
+		int widest;
+		char text[LINE_ROOM];
+		char isCode, isStack;
+		address from;
+		char colour;
+
 		d = CPU(w);
 		isCurrent = w == frontWindow;
 		width = insideWidth(w);
@@ -1245,11 +1286,19 @@ void far redrawLinesOfMemory(window *w, memoryPane *p, int what)
 			disassemble(&from, text, LINE_ROOM - 1);
 		WHOLE(at) = FIRST(&w->inside);
 		if (isCurrent) {
+			place cursor;
+
 			WHOLE(cursor) = FIRST(&w->inside);
 			cursor.row += p->row;
 			cursor.column += smaller(p->column, width - 1);
 			placeCursor(&cursor);
 			if (isCode) {
+				int column;
+				int frame;
+				int length;
+				int far *cells;
+				place behind;
+
 				column = strlen(w->title) + 6;
 				frame = w->colours->frame | w->colours->background;
 				length = strlen(contentValue);
@@ -1277,7 +1326,7 @@ static void near pascal remakePane(window *w, memoryPane *p)
 }
 
 /* the key function of the panes with memory */
-int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
+FOR_FILE int far obeyMemoryPaneKey(window *w, memoryPane *p, unsigned key)
 {
 	cpuData *d;
 	int last, width;
@@ -1350,8 +1399,7 @@ static int near pascal byteAtColumn(int column, char display, char *character, c
 	*character = 0;
 	if ((n = column - TEXT_COLUMN) < 0)
 		return 0;
-	width = lineItems[display] * itemWidths[display] * columns;
-	if (width <= n) {
+	if ((width = lineItems[display] * itemWidths[display] * columns) <= n) {
 		n -= width;
 		if (display || lineBytes[display] * columns <= n)
 			*character = -1;
@@ -1394,7 +1442,8 @@ void far askForStackAddress(window *w)
 	address to;
 	cpuData *d;
 
-	if ((text = askText(&headings[ASK_STACK], &stackAddresses)) != 0 && evaluateAddress(text, &to, programStack)) {
+	text = askText(&headings[ASK_STACK], &stackTargets);
+	if (text && evaluateAddress(text, &to, programStack)) {
 		d = CPU(w);
 		if (adjustSegment(&to.segment)) {
 			d->previousStack = d->stack.at.offset;
@@ -1488,7 +1537,8 @@ void far chooseDataFrom(window *w)
 	address to;
 	cpuData *d;
 
-	if ((text = askText(&headings[ASK_DATA], &dataPlaces)) != 0) {
+	text = askText(&headings[ASK_DATA], &dataPlaces);
+	if (text) {
 		d = CPU(w);
 		if (evaluateAddress(text, &to, d->data.at.segment)) {
 			if (adjustSegment(&to.segment))
@@ -1539,10 +1589,11 @@ static int near pascal findBytes(memoryPane *p, address *from, int next)
 int far locateBytesInDump(window *w)
 {
 	int n;
-	address at;
 	cpuData *d = CPU(w);
 
-	if ((n = askBytes(&d->data.wanted, &headings[ASK_SEARCH_BYTES], &searchedForBytes)) > 0) {
+	if ((n = askBytes(&d->data.wanted, &headings[ASK_SEARCH_BYTES], &searchesForData)) > 0) {
+		address at;
+
 		selectedData(&at, w);
 		d->data.wantedSize = n;
 		if (findBytes(&d->data, &at, 0)) {
@@ -1575,9 +1626,10 @@ void far changeDump(window *w)
 
 	display = d->display;
 	bytes = 0;
-	if ((character = selectedData(&at, w)) != -1) {
+	character = selectedData(&at, w);
+	if (character != -1) {
 		if (display == DA_BYTES || character) {
-			if ((n = askBytes(&bytes, &headings[ASK_NEW_BYTES], &newDataBytes)) > 0) {
+			if ((n = askBytes(&bytes, &headings[ASK_NEW_BYTES], &dataToStore)) > 0) {
 				writeBlock(bytes, &at, n);
 				dispose(bytes);
 				d->data.segment = -1;
@@ -1606,7 +1658,6 @@ void far pascal drawCodePaneAgain(window *w)
 void far goToCode(window *w, address *at, char how)
 {
 	address to;
-	int i;
 	cpuData *d = CPU(w);
 
 	to = *at;
@@ -1618,6 +1669,8 @@ again:
 		d->code.row = 0;
 		dropCodeLines(d);
 	} else {
+		int i;
+
 		for (i = 0; d->code.at.offset + countBytesBefore(w, i) < to.offset; i++)
 			;
 		if (how > 0 && d->code.at.offset + countBytesBefore(w, i) != to.offset) {
@@ -1634,10 +1687,12 @@ again:
 	codeToStubSegment(&to);
 	d->codeSegment = to.segment;
 	if (d->code.changed) {
-		i = w->pane;
+		int pane;
+
+		pane = w->pane;
 		selectPane(w, CODE_PANE);
 		prepareLineTexts(w, &d->code, 0, insideHeight(w));
-		selectPane(w, i);
+		selectPane(w, pane);
 	}
 	drawCodePaneAgain(w);
 	if (d->code.row == 0 && !countBytesBefore(w, 1)) {
@@ -1661,7 +1716,8 @@ static int near pascal followDataPointer(window *w, int how)
 	char character;
 	cpuData *d = CPU(w);
 
-	if ((character = selectedData(&at, w)) != -1) {
+	character = selectedData(&at, w);
+	if (character != -1) {
 		switch (how) {
 		case BY_SEGMENT:
 			to.offset = 0;
@@ -1701,10 +1757,10 @@ static int near pascal followCodePointer(window *w, int isFar)
 	cpuData *d;
 	address at, to;
 	char character;
-	window *cpu;
 
 	d = CPU(w);
-	if ((character = selectedData(&at, w)) != -1) {
+	character = selectedData(&at, w);
+	if (character != -1) {
 		if (isFar)
 			readBlock(&to, &at, sizeof(to));
 		else {
@@ -1715,6 +1771,8 @@ static int near pascal followCodePointer(window *w, int isFar)
 			changePane(w, CODE_PANE);
 			goToCode(w, &to, 0);
 		} else {
+			window *cpu;
+
 			revealCpuWindow();
 			if ((cpu = findKind(W_CPU)) != 0) {
 				if (!isFar)
@@ -1775,7 +1833,7 @@ int far searchCode(window *w)
 
 	found = 0;
 	instructionAddress(w, &at);
-	if ((text = askText(&headings[ASK_SEARCH_CODE], &searchedForCode)) != 0) {
+	if ((text = askText(&headings[ASK_SEARCH_CODE], &searchCodeList)) != 0) {
 		if ((n = assemble(&at, text, &error)) == 0) {
 			n = textToBytes(text);
 			bytes = text;
@@ -1808,15 +1866,17 @@ int far searchCode(window *w)
 void far assembleOneLine(window *w)
 {
 	char *text;
-	address at;
-	int n;
-	int error;
-	memoryPane *p;
-	cpuData *d;
 
-	if ((text = askText(&headings[ASK_INSTRUCTION], &writtenCode)) != 0) {
+	if ((text = askText(&headings[ASK_INSTRUCTION], &newInstructions)) != 0) {
+		address at;
+		int n;
+		int error;
+
 		instructionAddress(w, &at);
 		if ((n = assemble(&at, text, &error)) != 0) {
+			memoryPane *p;
+			cpuData *d;
+
 			d = CPU(w);
 			p = &d->code;
 			writeBlock(assembledBytes, &at, n);
@@ -1847,11 +1907,10 @@ void far cpuToOrigin(window *w)
 }
 
 /* the arrow goes to the line with the program's place */
-void far showLineOfProgram(window *w)
+FOR_FILE void far showLineOfProgram(window *w)
 {
 	int i;
 	int height;
-	unsigned offset;
 	cpuData *d = CPU(w);
 	char *s;
 
@@ -1861,6 +1920,8 @@ void far showLineOfProgram(window *w)
 		s[ARROW_PLACE] = ' ';
 	d->programLine = 0;
 	if (d->code.at.segment == programCs && d->code.at.offset <= programCounter.offset) {
+		unsigned offset;
+
 		for (offset = d->code.at.offset; offset < programCounter.offset && i < height; i++)
 			offset += d->lengths[i];
 		if (i < height && offset == programCounter.offset) {
@@ -1878,7 +1939,8 @@ void far requestCode(window *w)
 	address to;
 	char *text;
 
-	if ((text = askText(&headings[ASK_CODE], &codePlaces)) != 0 && evaluateAddress(text, &to, CPU(w)->code.at.segment)) {
+	text = askText(&headings[ASK_CODE], &codePlaces);
+	if (text && evaluateAddress(text, &to, CPU(w)->code.at.segment)) {
 		if (adjustSegment(&to.segment))
 			goToCode(w, &to, 1);
 		else
@@ -1971,9 +2033,8 @@ static void near registersSet(void)
 static void near pascal addToRegister(window *w, int n)
 {
 	int i;
-	long *l;
 	cpuData *d = CPU(w);
-	unsigned *value;
+	long *l;
 
 	l = (long *)registers386[i = d->registers->line - 1].value;
 	if (d->longRegisters && i < LONG_ONES) {
@@ -1981,6 +2042,8 @@ static void near pascal addToRegister(window *w, int n)
 		if (n == 0)
 			*l = 0;
 	} else {
+		unsigned *value;
+
 		value = (unsigned *)l;
 		if (d->longRegisters == 0)
 			value = registers86[i].value;
@@ -2016,7 +2079,7 @@ int far changeInRegister(window *w)
 	to = registers386[i = d->registers->line - 1].value;
 	if (d->longRegisters == 0)
 		to = registers86[i].value;
-	if (readNumber(askText(&headings[ASK_REGISTER], &typedRegisters), (unsigned long *)typed)) {
+	if (readNumber(askText(&headings[ASK_REGISTER], &registerHistory), (unsigned long *)typed)) {
 		*to = typed[0];
 		if (d->longRegisters && i < LONG_ONES)
 			to[1] = typed[1];
@@ -2133,11 +2196,12 @@ void far refreshWholeCpu(window *w)
    this gives 1 */
 static int near pascal newLines(memoryPane *p, int n, int size)
 {
-	char *s;
+	if ((p->lines = newList(n)) != 0) {
+		char *s;
 
-	if ((p->lines = newList(n)) != 0)
 		while (n-- && (s = newZeroed(size)) != 0)
 			addItem(p->lines, s);
+	}
 	return n ? 1 : 0;
 }
 
@@ -2176,6 +2240,7 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 	cpuData *d;
 
 	wanted = size ? size : &cpuSize;
+#ifndef TD286			/* Turbo Debugger 286 knows no Windows programs */
 #ifdef TDW
 	if (!hasProgramName()) {
 #else
@@ -2185,6 +2250,7 @@ int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane
 			showMessage(&errors[NO_PROGRAM]);
 		return 0;
 	}
+#endif
 	if (!showKind(W_CPU)) {
 		placeAtCursor(&frame, wanted);
 		if ((w = buildWindow(&frame, &cpuWindow)) != 0) {

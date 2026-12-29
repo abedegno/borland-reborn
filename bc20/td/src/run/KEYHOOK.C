@@ -1,4 +1,6 @@
 /* target: seg017 */
+/* td286: seg014 */
+/* td286 opts: -Tm5 */
 /* tdw: seg039_0B6C */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
 /* opts: -mm -O -d -Z -r- -k- -Tm5 */
@@ -19,6 +21,7 @@
 
 char filesBusy = 0;			/* handleKeyFiles() runs */
 unsigned callersSS, callersSP;		/* the stack while the hook uses its own */
+unsigned callersAX, returnedAX;
 
 /* The hook's stack. bug (read, not run): every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset
    in the segment _BSS and not that in DGROUP, which is 7DD0h more. SP becomes 0D5Ah, and the bytes below that are tables of the
@@ -27,7 +30,7 @@ unsigned callersSS, callersSP;		/* the stack while the hook uses its own */
    Turbo Debugger for Windows has the right address in its code. Why: there the stack is a communal variable (-Fc), which has no
    segment of this file to be counted from (inferred from the switch) */
 #define HOOK_STACK_SIZE	256
-#ifdef CORRECTED
+#if defined(CORRECTED) || defined(TD286)
 #define HOOK_STACK	DGROUP:_keyHookStack + HOOK_STACK_SIZE
 #else
 #define HOOK_STACK	_keyHookStack + HOOK_STACK_SIZE
@@ -63,6 +66,16 @@ void far handleKeyFiles(void)
 		filesBusy--;
 	}
 }
+
+#ifdef TD286
+#define REQUEST_OLD	13		/* of the kernel's INT 3, in AX: call the old handler. The caller's AX is on the stack */
+
+/* compares a flag of the shared block (realPart) with 0; all registers stay as they are */
+#define RECORDS		216h
+#define PLAYS		217h
+#define BUSY		218h
+#define TEST_SHARED(flag)	asm push es; asm push di; asm les di, DGROUP:real; asm push ax; asm mov ax, di; asm add ax, flag; asm mov di, ax; asm pop ax; asm cmp byte ptr es:[di], 0; asm pop di; asm pop es;
+#endif
 
 /* the flags go into those that the caller's interrupt has pushed: above BP, AX, this return address and the
    interrupt's.
@@ -104,24 +117,41 @@ void far keyboardHook(void)
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:biosRequest, ax
+	asm	mov	DGROUP:callersAX, ax
+#ifdef TD286
+	TEST_SHARED(BUSY)
+	asm	je	notBusy
+	goto notOurs;
+notBusy:
+	TEST_SHARED(RECORDS)
+	asm	jne	recording
+	goto notRecording;
+recording:
+#else
 	if (inHook != 0)
 		goto notOurs;
 	if (recordsKeys == 0)
 		goto notRecording;
+#endif
 	asm	pop	dx
 	asm	pop	ds
 	getCallersFlags();
+#ifdef TD286
+	asm	push	ax
+	asm	mov	ax, REQUEST_OLD
+	asm	int	3
+#else
 	asm	pushf
 	asm	cli
 	asm	call	dword ptr cs:oldHandler
+#endif
 	setCallersFlags();
 	asm	push	ds
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:waitingAnswer, ax
-	asm	mov	ax, DGROUP:biosRequest
+	asm	mov	DGROUP:returnedAX, ax
+	asm	mov	ax, DGROUP:callersAX
 	asm	cmp	ah, PEEK_KEY
 	asm	je	onlyPeeked
 	asm	cmp	ah, PEEK_KEY + 10	/* no such function: 11h must be meant. It does no harm, as
@@ -129,7 +159,7 @@ void far keyboardHook(void)
 	asm	je	onlyPeeked
 	asm	jmp	short record
 onlyPeeked:
-	asm	mov	ax, DGROUP:waitingAnswer
+	asm	mov	ax, DGROUP:returnedAX
 	goto done;
 record:
 	asm	mov	DGROUP:callersSS, ss
@@ -147,7 +177,11 @@ record:
 	asm	mov	sp, DGROUP:callersSP
 	goto done;
 notRecording:
+#ifdef TD286
+	TEST_SHARED(PLAYS)
+#else
 	asm	cmp	DGROUP:playsKeys, 0
+#endif
 	asm	je	notOurs
 	asm	mov	DGROUP:callersSS, ss
 	asm	mov	DGROUP:callersSP, sp
@@ -157,7 +191,7 @@ notRecording:
 	asm	push	bx
 	asm	push	es
 	playKey();
-	asm	mov	bx, DGROUP:biosRequest
+	asm	mov	bx, DGROUP:callersAX
 	asm	cmp	bh, PEEK_KEY
 	asm	je	compared
 	asm	cmp	bh, PEEK_KEY + ENHANCED
@@ -190,12 +224,19 @@ setFlags:
 notOurs:
 	asm	pop	dx
 	asm	pop	ds
+#ifdef TD286
+	asm	push	ax
+	asm	mov	ax, REQUEST_OLD
+	asm	int	3
+	asm	ret	2			/* TASM makes a far one: this function is far */
+#else
 	getCallersFlags();
 	asm	pushf
 	asm	cli
 	asm	push	word ptr cs:oldHandler + 2
 	asm	push	word ptr cs:oldHandler
 	asm	iret
+#endif
 	setCallersFlags();				/* not reached */
 	asm	push	ds
 	asm	push	dx
@@ -206,6 +247,17 @@ leave:
 	asm	iret
 }
 
+#ifdef TD286
+void far installKeyboardHook(void)
+{
+	setvect(KEYBOARD, (handler)keyboardHook);
+	hookRealKeyboard();
+}
+
+void far hookProgramKeyboard(void)
+{
+}
+#else
 #ifndef TDW
 /* INT 16h with the monitor, which calls it and wants to be told of the end */
 void far monitorKeyboardHook(void)
@@ -215,7 +267,7 @@ void far monitorKeyboardHook(void)
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:biosRequest, ax
+	asm	mov	DGROUP:callersAX, ax
 	if (inHook != 0)
 		goto notOurs;
 	if (recordsKeys == 0)
@@ -232,11 +284,11 @@ void far monitorKeyboardHook(void)
 	asm	push	dx
 	asm	mov	dx, DGROUP
 	asm	mov	ds, dx
-	asm	mov	DGROUP:waitingAnswer, ax
-	asm	mov	ax, DGROUP:biosRequest
+	asm	mov	DGROUP:returnedAX, ax
+	asm	mov	ax, DGROUP:callersAX
 	asm	cmp	ah, PEEK_KEY
 	asm	jne	record
-	asm	mov	ax, DGROUP:waitingAnswer
+	asm	mov	ax, DGROUP:returnedAX
 	goto done;
 record:
 	asm	mov	DGROUP:callersSS, ss
@@ -264,7 +316,7 @@ notRecording:
 	asm	push	bx
 	asm	push	es
 	playKey();
-	asm	mov	bx, DGROUP:biosRequest
+	asm	mov	bx, DGROUP:callersAX
 	asm	cmp	bh, PEEK_KEY		/* bug (read, not run): not for function 11h, as above */
 	asm	pop	es
 	asm	pop	bx
@@ -339,3 +391,4 @@ void far hookProgramKeyboard(void)
 		programVectors[KEYBOARD] = (handler)keyboardHook;
 #endif
 }
+#endif

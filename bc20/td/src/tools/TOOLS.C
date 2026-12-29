@@ -1,6 +1,7 @@
 /* target: seg021 */
 /* tprof: seg043 */
 /* tdw: seg004_0000 */
+/* td286: seg017 */
 /* opts: -mm -O -d -Y -Z */
 /* TOOLS.C: characters, services of DOS, the end of the program after an error, and what else has no better place */
 #include <stdarg.h>
@@ -29,6 +30,11 @@
 #endif
 #if defined(PROFILER) && !defined(INSTALLER)
 #include "TIMER.H"
+#endif
+
+/* debugs Windows programs, too */
+#if !defined(PROFILER) && !defined(INSTALLER) && !defined(TD286)
+#define FOR_WINDOWS
 #endif
 
 #define ESC		27
@@ -171,7 +177,7 @@ char runOption[] = "/c ";		/* COMMAND.COM is to run one command */
 int numberedCallInt = 0x18;		/* the interrupt that numberedCall() serves */
 #endif
 
-#if !defined(INSTALLER) && !defined(TDW)
+#if !defined(INSTALLER) && !defined(TDW) && !defined(TD286)
 /* where DOS keeps the segment of the first memory block: the offset in its data, for each version */
 static struct dosVersion {
 	unsigned version;		/* the major one is in the low byte */
@@ -183,7 +189,7 @@ static struct dosVersion {
 	{ 0 }
 };
 #endif
-#if !defined(PROFILER) && !defined(INSTALLER)
+#ifdef FOR_WINDOWS
 static list *dlls = 0;			/* names: see rememberDlls() */
 static char *line = 0;			/* a line of remoteConsole(), and where it ends */
 static char *lineEnd = 0;
@@ -201,19 +207,26 @@ struct block {
 #endif
 
 /* match: the compiler puts these in the order of a sum over their names */
+#ifdef TD286				/* another sum there */
+#define sizeOfElement	oneSize
+#define compareElements	orderItems
+#define oldCall		oldInterrupt
+#endif
 static unsigned sizeOfElement;		/* for quickSort() */
 #ifndef TDW
 char hasNumberedCalls;			/* start-up code has a table for numberedCall() */
 #endif
 char errorBoxRuns;			/* askRetry() runs */
-#if !defined(PROFILER) && !defined(INSTALLER)
+#ifdef FOR_WINDOWS
 static char isKnown;
 #endif
 colourSet *colourSets;
 #ifndef TDW
 static void interrupt (far *oldCall)();
 #endif
+#ifndef TD286
 char ctrlBreakHit;
+#endif
 static int (far *compareElements)(void *a, void *b);
 
 /* ---- files, and the end of the debugger */
@@ -249,7 +262,7 @@ void far restoreScreens(void)
 	useTimerForBios();
 #endif
 	dropPalettes();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	restoreStartVectors();
 #endif
 }
@@ -267,7 +280,7 @@ void far cleanUp(void)
 	closeFiles();
 #ifndef PROFILER
 	closeLog();
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	restoreEmulatorVectors();
 #endif
 #endif
@@ -329,7 +342,7 @@ void far fatal(char *format, ...)
 #ifdef INSTALLER
 	exit(1);
 #else
-#ifndef TDW
+#if !defined(TDW) && !defined(TD286)
 	__OvrExit();
 #endif
 	quit(1);
@@ -361,8 +374,7 @@ int far askYesOrNo(void)
 	for (;;) {
 		while (biosKey(KEY_WAITS) == 0)
 			;
-		key = (char)biosKey(0);
-		if (key == ESC) {
+		if ((key = (char)biosKey(0)) == ESC) {
 			answer = -1;
 			break;
 		}
@@ -386,23 +398,24 @@ int far askYesOrNo(void)
 int far askRetry(int ax)
 {
 	int answer;
-	rectangle box;
-	place at;
-	place where;
-	char text[82];
 	int device = 0;
-	window *w;
 
 	errorBoxRuns = 1;
 	if (ax < 0)
 		device = 1;
 	if (programShown) {
+		char text[82];
+
 		sprintf(text, diskErrors[device], ax + 'A' & 0xFF);
 		strcat(text, "$");
 		bdosptr(DOS_PRINT, text, 0);
 		answer = askYesOrNo();
 		bdosptr(DOS_PRINT, "\r\n$", 0);
 	} else {
+		rectangle box;
+		place at;
+		window *w;
+
 		sprintf(scratch, diskErrors[device], ax + 'A' & 0xFF);
 		getPlace(&at);
 		answer = 0;
@@ -412,6 +425,8 @@ int far askRetry(int ax)
 		FIRST(&box) += WHOLE(at) + CELL(1, 1);
 		LAST(&box) += WHOLE(at) + CELL(1, 1);
 		if ((w = buildWindow(&box, &errorWindow)) != 0) {
+			place where;
+
 			where.column = 2;
 			where.row = 1;
 			putText(w, &where, scratch);
@@ -430,7 +445,11 @@ int far askRetry(int ax)
 void interrupt breakHandler(void)
 {
 	ctrlBreakHit = 1;
+#ifdef TD286
+	*(char far *)MK_FP(0, 0x471) &= 0x7F;		/* bug (read, not run): in protected mode 0 is no segment, and no selector either */
+#else
 	pokeb(0, 0x471, peekb(0, 0x471) & 0x7F);
+#endif
 }
 
 /* for ctrlbrk(): INT 23h goes on with the program */
@@ -444,7 +463,6 @@ int far keepRunning(void)
 int far runShell(char *command)
 {
 	char *shell;
-	char *option;
 
 	if (monitorRuns) {
 		_BX = MONITOR_SHELL;
@@ -452,6 +470,8 @@ int far runShell(char *command)
 		geninterrupt(MONITOR);
 	} else {
 		if ((shell = getenv("COMSPEC")) != 0) {
+			char *option;
+
 			if (command == 0)
 				option = 0;
 			else
@@ -468,7 +488,7 @@ void far useNumberedCalls(void)
 {
 	if (hasNumberedCalls) {
 		oldCall = vectorOf(numberedCallInt);
-		setvect(numberedCallInt, numberedCall);
+		setvect(numberedCallInt, (void interrupt (*)())numberedCall);
 	}
 }
 
@@ -485,7 +505,7 @@ void far pascal setSearchDirectory(char *name)
 	strcpy(searchDirectory, name);
 }
 
-#if !defined(INSTALLER) && !defined(TDW)
+#if !defined(INSTALLER) && !defined(TDW) && !defined(TD286)
 /* where this version of DOS keeps the segment of its first memory block; 0 when that is not known */
 static unsigned near firstBlockAt(void)
 {
@@ -647,7 +667,7 @@ void far pascal quickSort(void *array, int count, int size, int (far *compare)(v
 	}
 }
 
-#if !defined(PROFILER) && !defined(INSTALLER)
+#ifdef FOR_WINDOWS
 /* ---- Windows programs, which run on the other machine */
 
 #ifndef TDW

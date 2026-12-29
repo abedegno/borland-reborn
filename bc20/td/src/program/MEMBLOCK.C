@@ -1,5 +1,6 @@
 /* target: ovr161 */
 /* tdw: seg039_0CF8 */
+/* td286: seg047 */
 /* opts: -mm -O -d -Y -Z */
 /* MEMBLOCK.C: blocks of the program's memory: fill, copy, and to and from a file. */
 #include <io.h>
@@ -26,11 +27,12 @@ void far pascal copyMemory(address to, address from, int n)
 
 void far pascal fillProgramMemory(address to, char c, int n)
 {
-	int part;
 	char buffer[PART];
 
 	memset(buffer, c, PART);
 	while (n > 0) {
+		int part;		/* match: declared here, Turbo C 2.01 gives it SI */
+
 		part = n < PART ? n : PART;
 		writeBlock(buffer, &to, part);
 		to.offset += PART;

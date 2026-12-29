@@ -1,5 +1,6 @@
 /* target: ovr150 */
 /* tdw: seg011_0000 */
+/* td286: seg036 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr151 */
 /* FINDVAR.C: which variable a name means where the program stands, for expressions and for the lists of variables. findNamed() and
@@ -62,8 +63,10 @@ int far pascal rangeValues(int type, long *first, long *count)
 		*count = HIGH(t) - LOW(t) + 1;
 		break;
 	case TID_BOOL:
+#ifndef TD286					/* TD286.EXE does not have these two types, here and below */
 	case TID_WORD_BOOL:
 	case TID_LONG_BOOL:
+#endif
 		*first = 0;
 		*count = 2;
 		break;
@@ -77,27 +80,32 @@ int far pascal rangeValues(int type, long *first, long *count)
 /* open an Inspector window for what the function gives back that the program is about to leave */
 int far inspectReturnValue(void)
 {
+	int n;
 	int found;
-	address at;
-	scope far *s;
-	int last;
-	sourcePlace p;
-	typeRecord far *t;
-	char name[NAME_SIZE];
-	int type, n;
 
-	if ((n = scopeOfAddress(&programAt)) != 0) {
+	n = scopeOfAddress(&programAt);
+	if (n) {
+		char name[NAME_SIZE];
+		address at;
+		scope far *s;
+		int last;
+
 		at = programAt;
 		s = scopeRecordAt(n);
 		last = s->length - 1;
 		at.offset = s->offset;
 		if ((found = nameAddress(&at, name, NAME_ANY)) == NAME_GLOBAL || found == NAME_IN_MODULE) {
+			int type;
+			sourcePlace p;
+
 			if (symbolTable->units)
 				return inspectObjectSymbol(foundSymbol);
 			type = foundSymbol->type;
 			at.offset += last;
 			if (placeOf(&at, &p) && p.module == programPlace.module && p.file == programPlace.file
 			    && (p.line == programPlace.line || p.line == -programPlace.line)) {
+				typeRecord far *t;
+
 				t = typeNumbered(type);
 				if (functionResultValue(returnValue, t->to)) {
 					at.offset = (unsigned)returnValue;
@@ -117,7 +125,11 @@ int far pascal isScalarType(int type)
 
 	id = typeKind(type);
 	return id >= TID_SCHAR && id <= TID_BCD || id == TID_NEAR || id == TID_FAR || id == TID_SET || id == TID_ENUM
-		|| id == TID_BOOL || id == TID_TYPEDEF || id == TID_PSTR || id == TID_WORD_BOOL || id == TID_LONG_BOOL;
+		|| id == TID_BOOL || id == TID_TYPEDEF || id == TID_PSTR
+#ifndef TD286
+		|| id == TID_WORD_BOOL || id == TID_LONG_BOOL
+#endif
+		;
 }
 
 /* assign the value of the expression TEXT, and show the windows anew when that went well */
@@ -157,14 +169,15 @@ char *thisNames[] = { "self", "this" };
 symbol far * far pascal findThis(int number, int count)
 {
 	symbol far *s;
-	char class;
-	int page;
-	char far *name;
-	int differs;
 
 	for (s = symbolEntryAt(number); count; count--) {
+		char class;
+
 		class = classOf(s);
 		if (s->name && class < SC_TYPEDEF) {
+			int page;
+			char far *name;
+			int differs;
 			int cpp;
 
 			page = holdPageOrMark();
@@ -186,15 +199,10 @@ symbol far * far pascal findThis(int number, int count)
    CLASS is 0 for a variable, or SC_TYPEDEF or SC_TAG; SEGMENT is the one that AT is in, or 0 */
 int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound, char class, segmentRecord far *segment)
 {
+	scope block;
 	unsigned last;
 	unsigned codeSegment;
 	int module;
-	unsigned next;			/* where the scope behind this one begins */
-	int member;
-	int count;
-	int type;
-	symbol far *s;
-	scope block;
 	unsigned n;
 
 	if (!segment)
@@ -204,6 +212,8 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 	codeSegment = segment->segment;
 	module = segment->module;
 	for (; n < last; n++) {
+		unsigned next;			/* where the scope behind this one begins */
+
 		block = *scopeRecordAt(n);
 		if (isNotFunction(&block) || !isInScope(at->offset, &block))
 			continue;
@@ -214,6 +224,11 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 				next = 0;
 		}
 		for (;;) {
+			int member;
+			int count;
+			int type;
+			symbol far *s;
+
 			s = symbolEntryAt(block.symbols);
 			count = block.symbolCount;
 			while (count--) {
@@ -258,7 +273,6 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 			}
 			if (!class && debugExtra.classes) {
 				int function;
-				symbol far *f;
 
 				if ((member = searchForClassNamedInScope(n, name)) != 0 && (type = addressOfMember(member, at, flags)) != UNKNOWN_TYPE) {
 					*scopeFound = n;
@@ -268,6 +282,8 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 				if (headerOfSymbols.flags & DF_CPP && block.parent)
 					function = scopeRecordAt(block.parent)->function;
 				if (function || headerOfSymbols.flags & DF_CPP && !block.parent) {
+					symbol far *f;
+
 					if (!function) {
 						address place;
 
@@ -282,14 +298,18 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 						int thisFlags = 0;
 						address thisAt;
 						char bits;
-						int classType, base;
 
 						if ((f = findThis(block.symbols, block.symbolCount)) != 0) {
+							int classType;
+
 							resolveSymbol(f, &thisAt, &thisFlags);
 							classType = thisType = f->type;
 							if (isPointerType(classType) || isReference(classType))
 								classType = typeNumbered(classType)->to;
-							if ((type = findMemberByName(classType, name, &offset, &mask, &bits)) == 0 && headerOfSymbols.flags & DF_CPP) {
+							type = findMemberByName(classType, name, &offset, &mask, &bits);
+							if (!type && headerOfSymbols.flags & DF_CPP) {
+								int base;
+
 								base = typeNumbered(classType)->to;
 								if (member == base || (member = findClassInModuleWithName(module, name)) != 0 && parentWithin(member, base))
 									type = memberName(member, &offset, &mask, &bits);
@@ -327,15 +347,18 @@ int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound,
 static int near pascal classInScope(char *name, address *at, int class)
 {
 	int scope;
-	address place;
 	int type;
 
 	if ((type = findVisible(at, 0, name, &scope, class, whichSegment(at))) != UNKNOWN_TYPE)
 		return type;
 	if (symbolTable->units && (type = lookInUnits(at, name, class, 0)) != UNKNOWN_TYPE)
 		return type;
-	if (chosenModule && (type = symbolNamedInModule(&place, name, chosenModule, class, 0)) != UNKNOWN_TYPE)
-		return type;
+	if (chosenModule) {
+		address place;
+
+		if ((type = symbolNamedInModule(&place, name, chosenModule, class, 0)) != UNKNOWN_TYPE)
+			return type;
+	}
 	return 0;
 }
 
@@ -358,7 +381,11 @@ int far pascal lookForTypeName(char *name, address *at)
 int far pascal isElementaryValue(unsigned char id)
 {
 	return id >= TID_SCHAR && id <= TID_BCD || id == TID_ENUM || id == TID_TYPEDEF || id == TID_BOOL || id == TID_PWORD
-		|| id == TID_TBYTE || id == TID_NEAR386 || id == TID_FAR386 || id == TID_WORD_BOOL || id == TID_LONG_BOOL;
+		|| id == TID_TBYTE || id == TID_NEAR386 || id == TID_FAR386
+#ifndef TD286
+		|| id == TID_WORD_BOOL || id == TID_LONG_BOOL
+#endif
+		;
 }
 
 #ifndef TDW
@@ -456,7 +483,11 @@ static int near pascal lookUpVariable(address *at, int *flags, char *name, int *
 			else if (symbolTable->units)
 				s = codeSegmentNumber(chosenModule);
 			if (s) {
+#ifdef TD286					/* TD286.EXE knows nothing of Windows */
+				at->segment = s->segment;
+#else
 				at->segment = windowsProgram ? selectors[s->segment] : s->segment;
+#endif
 				at->offset = s->offset;
 			}
 		}
@@ -555,7 +586,8 @@ int far pascal inspectEntry(int n, pairs *l)
 {
 	value *v;
 
-	if ((v = secondOf(l, n)) != 0) {
+	v = secondOf(l, n);
+	if (v) {
 		if (v->type || !v->where)
 			return showInspectorWindow(&v->at, v->type, firstOfPair(l, n), v->where ? AT_REGISTER : AT_MEMORY, 0, 0);
 		shortBeep();
@@ -568,7 +600,8 @@ int far pascal changeEntryValue(int n, pairs *l)
 {
 	value *v;
 
-	if ((v = secondOf(l, n)) != 0)
+	v = secondOf(l, n);
+	if (v)
 		return assignValueAt(&v->at, v->type, firstOfPair(l, n), v->where, 0);
 	return 0;
 }
@@ -578,7 +611,8 @@ int far pascal entryPlaceAndType(int n, pairs *l, address *to, int *type)
 {
 	value *v;
 
-	if ((v = secondOf(l, n)) != 0) {
+	v = secondOf(l, n);
+	if (v) {
 		*to = v->at;
 		*type = v->type;
 		return 1;
@@ -605,20 +639,22 @@ int far pascal inCurrentScope(int number)
 int far pascal typeOfObject(address *at, int number)
 {
 	scope far *s;
-	int page;
-	symbol far *function;
-	symbol far *this;
 	int type;
 
 	if (number)
 		for (s = scopeRecordAt(number); !isNotFunction(s); s = scopeRecordAt(number = s->parent)) {
 			if (s->function || !s->parent && headerOfSymbols.flags & DF_CPP) {
+				int page;
+				symbol far *function;
+
 				page = holdPageOrMark();
 				if (!s->function)
 					function = globalSymbolOf(at);
 				else
 					function = symbolEntryAt(s->function);
 				if (function && isMemberFunction(typeNumbered(function->type))) {
+					symbol far *this;
+
 					at->offset = frameForScope(number);
 					switchToPage(page);
 					if (at->offset && (this = findThis(s->symbols, s->symbolCount)) != 0) {

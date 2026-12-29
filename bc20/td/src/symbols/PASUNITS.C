@@ -1,6 +1,7 @@
 /* target: ovr158 */
 /* tprof: ovr132 */
 /* tdw: seg015_0E56 */
+/* td286: seg045 */
 /* opts: -mm -O -d -Y -Z */
 /* PASUNITS.C: Turbo Pascal: the symbols of its units, values of sets and files, and where a run-time error was */
 #include <dos.h>
@@ -103,11 +104,12 @@ static symbol far * near pascal symbolInOneUnit(address *at, int unit)
 symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to)
 {
 	symbol far *found;
-	scope here;
 	int number;
 	int page;
 
 	if (s) for (;;) {
+		scope here;
+
 		here = *s;
 		number = numberOfRecord(s = scopeOfAlias(s), T_SCOPES);
 		if (s->symbolCount && (found = symbolInOneUnit(at, number)) != 0) {
@@ -171,11 +173,11 @@ scope far * far pascal unitScopeFor(segmentRecord far *s)
 /* the type of NAME in the scope S, or UNKNOWN_TYPE. CLASS 0: anything but typedefs and tags; otherwise only this SC_ */
 static int near pascal lookInScope(scope far *s, address *to, char *name, char class, int *flags)
 {
-	int number;
 	int type;
 
 	if (s->symbolCount) {
 		if (class == 0) {
+			int number;
 			int member;
 
 			number = numberOfRecord(s, T_SCOPES);
@@ -185,16 +187,18 @@ static int near pascal lookInScope(scope far *s, address *to, char *name, char c
 			    && (type = addressOfMember(member, to, flags)) != UNKNOWN_TYPE)
 				return type;
 		} else {
-			symbol far *entry;
-			int page;
-			int order;
 			scope here;
+			symbol far *entry;
+			int number;
 
 			here = *s;
 			entry = symbolEntryAt(here.symbols);
 			number = here.symbolCount;
 			while (number--) {
 				if (entry->name && classOf(entry) == class) {
+					int page;
+					int order;
+
 					page = holdPageOrMark();
 					order = farStrcmp(name, nameBytes(entry->name));
 					switchToPage(page);
@@ -215,13 +219,14 @@ static int near pascal lookInScope(scope far *s, address *to, char *name, char c
 int far pascal lookInUnits(address *to, char *name, char class, int *flags)
 {
 	scope far *s;
-	scope here;
-	int type;
 	int unit;
+	int type;
 
 	s = unitScopeFor(whichSegment(to));
 	if (s) {
 		for (;;) {
+			scope here;
+
 			here = *s;
 			s = scopeOfAlias(s);
 			if ((type = lookInScope(s, to, name, class, flags)) != UNKNOWN_TYPE)
@@ -246,24 +251,28 @@ int far pascal symbolNumberInUnit(int unit, unsigned *n)
 {
 	int one;
 	scope far *s;
-	unsigned total;
-	int number;
-	sortedSymbols far *symbols;
-	unsigned count;
-	scope here;
 
 	one = unit;
 	if (!unit)
 		unit = 1;
 	s = scopeOutside(scopeRecordAt(unit));
 	if (s) {
+		unsigned total;
+
 		total = 0;
 		for (;;) {
+			scope here;
+			int number;
+
 			here = *s;
 			number = numberOfRecord(s = scopeOfAlias(s), T_SCOPES);
 			if (s->symbolCount) {
+				sortedSymbols far *symbols;
+
 				symbols = *(symbolTable->unitSymbols + number - 1);
 				if (symbols) {
+					unsigned count;
+
 					count = symbols->byAddress;
 					if (!n)
 						total += count;
@@ -315,8 +324,11 @@ void far freeUnitEms(void)
 	address at;
 	int handle;
 
-	if (lookInSystemUnit(&at, "OVREMSHANDLE") != UNKNOWN_TYPE && (handle = readWord(&at)) != 0)
-		freeEms(handle, 1);
+	if (lookInSystemUnit(&at, "OVREMSHANDLE") != UNKNOWN_TYPE) {
+		handle = readWord(&at);
+		if (handle)
+			freeEms(handle, 1);
+	}
 }
 
 /* the address of the run-time error that ended the program; 0 when there was none */
@@ -342,11 +354,12 @@ int far pascal inspectObjectSymbol(symbol far *s)
 {
 	symbol copy;
 	typeRecord far *t;
-	char name[82];
 
 	copy = *s;
 	t = typeNumbered(copy.type);
 	if (isSubroutine(t->id) && t->to != TYPE_VOID) {
+		char name[82];
+
 		nameText(copy.name, name);
 		return inspectExpression(copyText(name));
 	}

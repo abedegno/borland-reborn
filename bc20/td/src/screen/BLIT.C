@@ -2,6 +2,8 @@
 /* tprof: seg028 */
 /* tdw: seg023_1412 */
 /* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm2 */
+/* td286: seg083 */
+/* td286 opts: -Tm2 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* BLIT.C: copies a rectangle between a buffer and the screen's memory. On a CGA that shows snow each cell waits for
    the retrace.

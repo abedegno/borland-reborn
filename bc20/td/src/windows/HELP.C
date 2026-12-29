@@ -1,6 +1,7 @@
 /* target: ovr156 */
 /* tprof: ovr111 */
 /* tdw: seg015_0000 */
+/* td286: seg043 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 04A4 */
 /* HELP.C: the Help window.
@@ -17,6 +18,23 @@
 #include "HELP.H"
 #include "STARTUP.H"
 #include "TEXTS.H"
+
+#ifdef TD286
+/* match: this compiler places the variables by a sum over their names, and only names like these give the order that they have there */
+#define keptHalfByte	half
+#define trailLength	trailSize
+#define endOfHistory	lastVisit
+#define trailTopics	topicTrail
+#define helpWindow	ourWindow
+#define packedByte	twoLetters
+#define markedLinkNumber	linkWithBar
+#define topicBefore	startingTopic
+#define restOfTopic	nextTopicPage
+#define pageButtonsShown	shownButtons
+#define shownLink	lastLinkShown
+#define mouseOnLink	linkPointedAt
+#define links		linksInWindow
+#endif
 
 /* variables that the headers declare */
 readFile *helpFile;
@@ -79,7 +97,7 @@ int far helpButtons(window *w, int key);
 paneType helpPane = { 0, helpKey, 0, helpButtons };
 
 char keptHalfByte;
-char brokenEnd[COLUMNS_SHOWN + 2];		/* the end of a line that was too long, for the next one */
+char brokenEnd[COLUMNS_SHOWN + 1];		/* the end of a line that was too long, for the next one */
 
 /* ---- the topics that were shown */
 
@@ -132,7 +150,8 @@ static void near pascal addLink(int topic, int column, int row, int length)
 {
 	helpLink *l;
 
-	if ((l = newZeroed(sizeof(helpLink))) != 0) {
+	l = newZeroed(sizeof(helpLink));
+	if (l) {
 		l->topic = topic;
 		l->at.column = column;
 		l->at.row = row;
@@ -199,9 +218,11 @@ static int near pascal readHelpLine(char *line, int row)
 	int topic;
 	int n = 0;
 
-	line[n] = ' ';
-	while (n++, *s)
+	line[n++] = ' ';
+	while (*s) {
 		line[n] = *s++;
+		n++;
+	}
 	if (carriedLink) {
 		addLink(carriedLink, 2, row + 1, n - 2);
 		carriedLink = 0;
@@ -274,7 +295,6 @@ static void near pascal showLinks(window *w, int selected)
 {
 	int n;
 	rectangle r;
-	place at;
 	helpLink *l;
 
 	if (selected) {
@@ -284,10 +304,12 @@ static void near pascal showLinks(window *w, int selected)
 			colourPart(areaAt(w->image), &w->frame, &r, n == selected
 				? w->colours->selectedText | w->colours->background2 : w->colours->selectedText | w->colours->background);
 			if (w->colours->flat) {		/* no colours: arrows */
+				place at;
+
 				at.column = l->at.column - 2;
 				at.row = l->at.row - 1;
 				putCharacter(w, &at, n == selected ? 0xAF : ' ');
-				at.column = l->length + at.column + 2;
+				at.column += l->length + 2;
 				putCharacter(w, &at, n == selected ? 0xAE : ' ');
 			}
 		}
@@ -382,9 +404,9 @@ static void near pascal findButtons(char *to)
 /* show the topic helpId; 0 when there is none */
 static int near pascal showTopic(window *w)
 {
+	char text[80];
 	place at;
 	int line;
-	char text[80];
 
 	WHOLE(at) = 0;
 	forgetLinks();
@@ -576,7 +598,6 @@ void far pascal showHelp(int back)
 	place oldPlace;
 	rectangle r;
 	char hadCursor;
-	int key;
 	window *oldDialog;
 
 	shownLink = -1;
@@ -626,10 +647,13 @@ void far pascal showHelp(int back)
 					dialogWindow = oldDialog;
 					helpActive = 0;
 				} else {
+					int key;
+
 					oldHints = setHints(&helpHints);
-					do
+					do {
 						showSelected(helpWindow);
-					while (helpKey(helpWindow, key = waitPaneKey(helpWindow)));
+						key = waitPaneKey(helpWindow);
+					} while (helpKey(helpWindow, key));
 					rememberTopic(-1);
 					helpId = topicBefore;
 					forgetLinks();

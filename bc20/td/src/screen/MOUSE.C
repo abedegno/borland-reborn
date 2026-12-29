@@ -1,7 +1,9 @@
 /* target: seg019 */
 /* tprof: seg031 */
 /* tdw: seg025_0000 */
+/* td286: seg090 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
+/* td286 opts: -Tm5 -TjNOSMART */
 /* MOUSE.C: the mouse's events, its state for the debugger and for the program, and waiting for a key or for something that
    the mouse does in a window */
 #include <dos.h>
@@ -9,6 +11,10 @@
 #include "HELP.H"
 #include "REMOTE.H"
 #include "CONFIG.H"
+#ifdef TD286
+#include "PROTECT.H"
+#include "TOOLS.H"
+#endif
 #ifdef TDW
 #include "WINMOUSE.H"
 #include "WINSELF.H"
@@ -42,39 +48,100 @@
 #define OTHER_CHARACTER	0x7700
 #define TURN_COLOURS	0x7700
 
-#define EVENTS		16
 #define DOUBLE_TIME	6		/* ticks: a second press that comes sooner makes a double click */
 #define FIRST_DELAY	4		/* ticks before a button that is held counts again, and then each time */
 #define NEXT_DELAY	1
 
+/* the names of these have to fit the order of the variables in both programs, TD.EXE and TD286.EXE */
+#define onLastLine	isHeld
+#define oldest		firstOf
+#define lastEvent	recentOne
+
 #ifdef TDW
 char pointerOff = 1;			/* the pointer shows only at 0: hidePointer() adds one */
 #else
+#ifdef TD286
+#define DOS		0x21
+#define mouseRegisters	callTo		/* the name has to fit the order of the variables */
+realRegisters mouseRegisters;
+#define SAVED_DS	14		/* the offsets of ds and es in it: the assembler of the compiler knows several members of these names */
+#define SAVED_ES	16
+
+/* the mouse driver is a real-mode program: its interrupt, with AX, BX, CX, DX, SI, DI and ES from here and back */
+static void near callMouse(void)
+{
+	asm	push	ds
+	asm	push	ax
+	asm	mov	ax, DGROUP
+	asm	mov	ds, ax
+	asm	pop	mouseRegisters.ax
+	asm	pop	word ptr mouseRegisters + SAVED_DS
+	mouseRegisters.bx = _BX;
+	mouseRegisters.cx = _CX;
+	mouseRegisters.dx = _DX;
+	mouseRegisters.si = _SI;
+	mouseRegisters.di = _DI;
+	asm	mov	word ptr mouseRegisters + SAVED_ES, es
+	_BX = sizeof(mouseRegisters);
+	_AX = REAL_INTERRUPT << 8 | MOUSE;
+	_DX = (unsigned)&mouseRegisters;
+	geninterrupt(DOS);
+	asm	mov	ax, DGROUP
+	asm	mov	ds, ax
+	_AX = mouseRegisters.ax;
+	_BX = mouseRegisters.bx;
+	_CX = mouseRegisters.cx;
+	_DX = mouseRegisters.dx;
+	_SI = mouseRegisters.si;
+	_DI = mouseRegisters.di;
+	_ES = mouseRegisters.es;
+	_DS = mouseRegisters.ds;
+}
+#define MOUSE_CALL	callMouse()
+/* in the block that the handler in real mode fills */
+#define putAt		real->putAt
+#define eventsQueued	real->eventsQueued
+#define events		real->events
+#define newestEvent	real->newestEvent
+#else
+#define MOUSE_CALL	geninterrupt(MOUSE)
+#endif
+
 char handlerMissing = 1;
 #endif
 char mouseReady = 0;			/* initMouse() has been called */
 char mouseAway = 0;			/* the program has the mouse, or the screen is changed */
+#ifdef TD286
+mouseEvent far *lastEvent;		/* the last one that was taken from the queue */
+#else
 mouseEvent *newestEvent = 0;		/* while it waits in the queue */
 static mouseEvent events[EVENTS];
 mouseEvent *lastEvent = events;		/* the last one that was taken from the queue */
+#endif
 char mousePresent = 0;
 char barUsed = 0;			/* a scroll bar was used: the pointer stays where the user has it */
 int stateSize = 0;			/* of the driver's state; 0: it cannot save it */
 char repeating = 0;			/* the button is held outside of the pane, and the pane has scrolled already */
 
+#ifndef TD286
 static int lastEventTime;
 static unsigned char lastEventFlags;		/* ME_ */
+#endif
 static char onLastLine;			/* the button was pressed there and is still down */
+#ifndef TD286
 unsigned eventsQueued;
 unsigned putAt;				/* where the next one goes */
-void *ownState;
+#endif
+void *debuggerOwnState;
 unsigned oldest;			/* the one that is taken next */
 static mouseEvent theEvent;			/* a copy of the last one that was taken */
 char mouseSetsPlace;
 static void *startState;
 char hintHeld;
 static void *stateOfProgram;
+#ifndef TD286
 static mouseEvent events[EVENTS];
+#endif
 #ifdef TDW
 static int screenXInPoints, screenYInPoints;	/* of Windows' screen, in points */
 static place mouseAt;			/* its cell */
@@ -156,8 +223,7 @@ void far windowsMouse(char changed, char buttons, POINT where)
 			lastEventFlags &= ~ME_DOUBLE;
 		else if (((lastEventFlags & ME_LEFT_UP) && (changed & ME_LEFT_DOWN) || (lastEventFlags & ME_RIGHT_UP) && (changed & ME_RIGHT_DOWN)) && since < DOUBLE_TIME)
 			changed |= ME_DOUBLE;
-		e = newestEvent = &events[putAt];
-		putAt++;
+		e = newestEvent = &events[putAt++];
 		lastEventFlags = e->changed = changed;
 		e->buttons = buttons;
 		eventsQueued++;
@@ -214,25 +280,34 @@ void far setMouseLimits(void)
 void far pascal readMouseState(void *to)
 {
 	if (mousePresent && stateSize) {
+#ifdef TD286
+		readRealMouse(to, stateSize);
+#else
 		_BX = stateSize;
 		_DX = (unsigned)to;
 		_ES = _DS;
 		_AX = M_SAVE;
 		geninterrupt(MOUSE);
+#endif
 	}
 }
 
 void far pascal writeMouseState(void *from)
 {
 	if (mousePresent && stateSize) {
+#ifdef TD286
+		writeRealMouse(from, stateSize);
+#else
 		_BX = stateSize;
 		_DX = (unsigned)from;
 		_ES = _DS;
 		_AX = M_RESTORE;
 		geninterrupt(MOUSE);
+#endif
 	}
 }
 
+#ifndef TD286
 /* The driver calls this: AX is what has changed, BX the buttons, CX and DX the place. A movement is only put into the queue when
    the newest event is no movement; else that one gets the new place. When the queue is full the event is lost, with a beep */
 void far mouseHandler(void)
@@ -266,8 +341,7 @@ void far mouseHandler(void)
 			lastEventFlags &= ~ME_DOUBLE;
 		else if (((lastEventFlags & ME_LEFT_UP) && (changed & ME_LEFT_DOWN) || (lastEventFlags & ME_RIGHT_UP) && (changed & ME_RIGHT_DOWN)) && since < DOUBLE_TIME)
 			changed |= ME_DOUBLE;
-		e = newestEvent = &events[putAt];
-		putAt++;
+		e = newestEvent = &events[putAt++];
 		lastEventFlags = e->changed = changed;
 		e->buttons = buttons;
 		eventsQueued++;
@@ -277,39 +351,52 @@ void far mouseHandler(void)
 	e->since = since > 255 ? 255 : since;
 	lastEventTime = now;
 }
+#endif
 
 /* the driver is to call mouseHandler() for all five kinds of events */
 static void near installHandler(void)
 {
 	if (mousePresent && handlerMissing) {
+#ifdef TD286
+		hookRealMouse();
+#else
 		_BX = _CS;
 		_ES = _BX;
 		_DX = (unsigned)mouseHandler;
 		_CX = ME_MOVED | ME_LEFT_DOWN | ME_LEFT_UP | ME_RIGHT_DOWN | ME_RIGHT_UP;
 		_AX = M_SWAP_HANDLER;
 		geninterrupt(MOUSE);
+#endif
 		handlerMissing = 0;
 	}
 }
 
 /* where the mouse is and which buttons are down, without the queue */
-void far pascal readMouse(mouseEvent *to)
+void far pascal readMouse(mouseEvent EVENT_FAR *to)
 {
 	char buttons;
 	place at;
 
 	_BX = 0;
 	_AX = M_READ;
-	geninterrupt(MOUSE);
-	buttons = (_AX = _BX) & (MB_LEFT | MB_RIGHT);	/* match: the detour over AX */
+	MOUSE_CALL;
+	_AX = _BX;
+	buttons = _AL & (MB_LEFT | MB_RIGHT);
 	at.row = _DX >> CELL_SHIFT;
 	at.column = _CX >> CELL_SHIFT;
 	to->at = at;
 	to->buttons = buttons;
 }
 
+#ifdef TD286
+#define VECTOR_OFFSET	wordAt(0, MOUSE * 4)
+#define VECTOR_SEGMENT	wordAt(0, MOUSE * 4 + 2)
+#define firstByteAt(segment, offset) byteAt(segment, offset)
+#else
 #define VECTOR_OFFSET	(*(int far *)MK_FP(0, MOUSE * 4))
 #define VECTOR_SEGMENT	(*(int far *)MK_FP(0, MOUSE * 4 + 2))
+#define firstByteAt(segment, offset) (*(char far *)MK_FP(segment, offset))
+#endif
 #define IRET		0xCF
 #define IN_BIOS		0xF000			/* a segment */
 
@@ -320,30 +407,35 @@ void far initMouse(void)
 
 	lastEvent = events;
 	if (useMouse && !mouseReady && (segment = VECTOR_SEGMENT) != (int)IN_BIOS && segment != 0
-	&& *(char far *)MK_FP(segment, VECTOR_OFFSET) != (char)IRET) {
+	&& firstByteAt(segment, VECTOR_OFFSET) != (char)IRET) {
+#ifdef TD286
+		stateSize = realMouseStateSize();
+		lastEvent = events;
+#else
 		_AX = M_STATE_SIZE;
 		geninterrupt(MOUSE);
 		stateSize = _BX;
+#endif
 		mousePresent = 1;
 		hidePointer();
 		mousePresent = 0;
 		if (!mouseReady) {
 			startState = newBlock(stateSize);
 			stateOfProgram = newBlock(stateSize);
-			ownState = newBlock(stateSize);
+			debuggerOwnState = newBlock(stateSize);
 			mouseReady = mousePresent = 1;
 			readMouseState(startState);
 			readMouseState(stateOfProgram);
 			mouseReady = mousePresent = 0;
 		}
 		_AX = M_RESET;
-		geninterrupt(MOUSE);
+		MOUSE_CALL;
 		if (_AX) {
 			mousePresent = 1;
 			installHandler();
 			setMouseLimits();
 			readMouse(events);
-			readMouseState(ownState);
+			readMouseState(debuggerOwnState);
 		}
 		showPointer();
 		mouseReady = 1;
@@ -362,7 +454,7 @@ void far setPointer(int character)
 		}
 		_BX = 0;
 		_AX = M_POINTER;
-		geninterrupt(MOUSE);
+		MOUSE_CALL;
 	}
 }
 
@@ -370,7 +462,7 @@ void far showPointer(void)
 {
 	if (mousePresent) {
 		_AX = M_SHOW;
-		geninterrupt(MOUSE);
+		MOUSE_CALL;
 	}
 }
 
@@ -378,7 +470,7 @@ void far hidePointer(void)
 {
 	if (mousePresent) {
 		_AX = M_HIDE;
-		geninterrupt(MOUSE);
+		MOUSE_CALL;
 	}
 }
 
@@ -389,7 +481,7 @@ void far pascal moveMouse(place *to)
 		_CX = to->column << CELL_SHIFT;
 		_DX = to->row << CELL_SHIFT;
 		_AX = M_PLACE;
-		geninterrupt(MOUSE);
+		MOUSE_CALL;
 	}
 }
 
@@ -399,7 +491,7 @@ void far setMouseLimits(void)
 		_DX = (heightOf(&ownScreen) << CELL_SHIFT) - 1;
 		_CX = 0;
 		_AX = M_ROWS;
-		geninterrupt(MOUSE);
+		MOUSE_CALL;
 	}
 }
 #endif
@@ -416,11 +508,10 @@ void far waitForRelease(void)
 /* E goes to the end of the queue: it is taken again after those that wait */
 void far pascal putBackEvent(mouseEvent *e)
 {
-	mouseEvent *to;
+	mouseEvent EVENT_FAR *to;
 
 	disable();
-	to = newestEvent = &events[putAt];
-	putAt++;
+	to = newestEvent = &events[putAt++];
 	*to = *e;
 	if (eventsQueued < EVENTS)
 		eventsQueued++;
@@ -429,9 +520,9 @@ void far pascal putBackEvent(mouseEvent *e)
 }
 
 /* the next event, which is in EVENT, too; or 0 */
-static mouseEvent * near takeEvent(void)
+static mouseEvent EVENT_FAR * near takeEvent(void)
 {
-	mouseEvent *e;
+	mouseEvent EVENT_FAR *e;
 
 	if (eventsQueued > 0) {
 		if (--eventsQueued == 0)
@@ -449,9 +540,9 @@ void far waitForKey(void)
 {
 	while (biosKey(KEY_WAITS) == 0) {
 		if (takeEvent() && isPress(&theEvent)) {
-			while (!takeEvent() || theEvent.buttons)
-				;
-			return;
+			for (;;)
+				if (takeEvent() && theEvent.buttons == 0)
+					return;
 		}
 	}
 	fetchKey();
@@ -461,15 +552,14 @@ void far waitForKey(void)
    is down, and when it is released there its key goes to waitingKey, which readKey() gives next */
 mouseEvent * far nextMouseEvent(void)
 {
-	mouseEvent *e;
-	int isKey;
-	int was;
-	int onHints;
-	int key;
+	mouseEvent EVENT_FAR *e;
 
 	showMouseAgain();
-	e = takeEvent();
-	if (e) {
+	if ((e = takeEvent()) != 0) {
+		int isKey;
+		int was;
+		int onHints;
+
 		isKey = 0;
 		was = onLastLine;
 		onHints = theEvent.at.row == ownScreen.bottom;
@@ -477,6 +567,8 @@ mouseEvent * far nextMouseEvent(void)
 			onLastLine = 1;
 		if (isRelease(&theEvent)) {
 			if (onHints && onLastLine) {
+				int key;
+
 				key = pressHint(theEvent.at.column, 0);
 				if (key) {
 					waitingKey = key;
@@ -500,7 +592,13 @@ mouseEvent * far nextMouseEvent(void)
 
 mouseEvent * far lastMouseEvent(void)
 {
+#ifdef TD286
+	if (lastEvent)
+		theEvent = *lastEvent;
+	return &theEvent;
+#else
 	return lastEvent;
+#endif
 }
 
 void far dropMouseEvents(void)
@@ -553,14 +651,13 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 			(*idle)(w, context);
 		if ((e = nextMouseEvent()) != 0) {
 			unsigned char changed;
-			rectangle vertical, horizontal;
-			int barKey;
-			place at;
-			rectangle area;
 
 			changed = e->changed;
 			repeating = 0;
 			if ((changed & ME_MOVED) && e->buttons || (changed & ME_DOWN)) {
+				rectangle vertical, horizontal;
+				int barKey;
+
 				barKey = 0;
 				if (dialogState)
 					paneAreas(w, &vertical, &horizontal, context);
@@ -580,6 +677,8 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 						waitForRelease();
 				}
 				if (isWithin(w, &e->at) && !barKey) {
+					place at;
+
 					at = e->at;
 					if ((changed & ME_DOUBLE) && (changed & ME_LEFT_DOWN) && isInside(&w->inside, &at)) {
 						waitForRelease();
@@ -589,6 +688,8 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 						break;
 					}
 					if (dialogState) {
+						rectangle area;
+
 						area = w->frame;
 						FIRST(&area) += FRAME_EDGE;
 						LAST(&area) -= FRAME_EDGE;
@@ -597,7 +698,11 @@ static int near pascal waitWindowKey(window *w, idler idle, void *context)
 							break;
 						}
 					} else if ((key = paneAt(w, &at, 1)) >= 0) {
-						key = key | K_MOUSE;
+#ifdef TDW
+						key = key | K_MOUSE;	/* match: only TDW needs this form */
+#else
+						key |= K_MOUSE;
+#endif
 						break;
 					}
 				}
@@ -688,7 +793,7 @@ void far hideMouse(void)
 {
 	if (mouseReady && !mouseAway) {
 		hidePointer();
-		readMouseState(ownState);
+		readMouseState(debuggerOwnState);
 		mouseAway++;
 	}
 }
@@ -710,13 +815,13 @@ void far showMouse(void)
 	if (mouseReady && mouseAway) {
 #ifndef TDW
 		_AX = M_SOFT_RESET;
-		geninterrupt(MOUSE);
+		MOUSE_CALL;
 		if (_AX != 0xFFFF || _BX != 2) {
 			_AX = M_RESET;
-			geninterrupt(MOUSE);
+			MOUSE_CALL;
 		}
 #endif
-		writeMouseState(ownState);
+		writeMouseState(debuggerOwnState);
 		showPointer();
 		mouseAway--;
 	}
@@ -803,8 +908,8 @@ void far pascal clickBreakpoint(window *w, char *line)
 {
 	place at;
 	int found;
-	char old = *line;
 	mouseEvent *e;
+	char old = *line;
 
 	waitForRelease();
 	at = (e = lastMouseEvent())->at;

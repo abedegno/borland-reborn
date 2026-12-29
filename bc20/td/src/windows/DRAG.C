@@ -1,6 +1,7 @@
 /* target: ovr169 */
 /* tprof: ovr120 */
 /* tdw: seg031_08D4 */
+/* td286: seg101 */
 /* opts: -mm -O -d -Y -Z */
 /* DRAG.C: lets the user move a window or change its size. Until Enter or the release of the button only an outline moves, and what it
    covers is put back at each step. The caller, moveOrResize(), then gives the window its new frame */
@@ -10,7 +11,9 @@
 
 /* variables that the headers declare */
 char dragging;
+#ifndef TD286
 char unusedText[8];			/* nothing uses it */
+#endif
 
 int *rowCells;	/* the cells of a horizontal line as wide as the screen */
 int *downCells;		/* and of a vertical one */
@@ -52,23 +55,23 @@ static void near pascal drawOutline(int width, int height, place *at)
 
 	colour = colourSets->symbol | colourSets->background2;
 	FIRST(&r) = LAST(&r) = WHOLE(*at);
-	r.right = width + r.right - 2;
+	r.right += width - 2;
 	cellToScreen(CELLOF(colour, topLeftCorner), (place *)&r);
 	r.left++;
 	toScreen(rowCells, &r);
-	r.bottom = r.top = height + r.top - 1;
+	r.bottom = r.top += height - 1;
 	toScreen(rowCells, &r);
 	r.left--;
 	cellToScreen(CELLOF(colour, bottomLeftCorner), (place *)&r);
 	FIRST(&r) = LAST(&r) = WHOLE(*at);
 	r.top++;
-	r.bottom = height + r.bottom - 2;
+	r.bottom += height - 2;
 	toScreen(downCells, &r);
-	r.left = r.right = width + r.right - 1;
+	r.left = r.right += width - 1;
 	toScreen(downCells, &r);
 	r.top--;
 	cellToScreen(CELLOF(colour, topRightCorner), (place *)&r);
-	r.top = height + r.top - 1;
+	r.top += height - 1;
 	cellToScreen(CELLOF(colour, bottomRightCorner), (place *)&r);
 }
 
@@ -117,7 +120,6 @@ static int near pascal dragFrame(rectangle *frame, place *least, char shadowed)
 		place by;
 		int key;
 		int known;
-		place wanted, corrected;	/* BY before the limits, and what they changed */
 
 		old = frame;
 		key = 0;
@@ -243,31 +245,35 @@ static int near pascal dragFrame(rectangle *frame, place *least, char shadowed)
 		if (key == K_MOUSE && dragging == DR_KEYS && pressed) {
 			corner->column += by.column;
 			corner->row += by.row;
-			continue;
+		} else {
+			place wanted;			/* BY before the limits */
+
+			wanted = by;
+			if (frame->right + by.column > area.right)
+				by.column = area.right - frame->right;
+			if (frame->left + by.column < 0)
+				by.column = -frame->left;
+			if (frame->bottom + by.row > area.bottom)
+				by.row = area.bottom - frame->bottom;
+			if (frame->top + by.row < 1)
+				by.row = 1 - frame->top;
+			if (pressed && (buttons & MB_LEFT)) {
+				place corrected;	/* what they changed */
+
+				corrected.column = by.column - wanted.column;
+				corrected.row = by.row - wanted.row;
+				mouse.column += corrected.column;
+				mouse.row += corrected.row;
+				if (WHOLE(corrected))
+					moveMouse(&mouse);
+			}
+			frame->right += by.column;
+			frame->bottom += by.row;
+			frame->left += by.column;
+			frame->top += by.row;
+			area.left += by.column;
+			area.top += by.row;
 		}
-		wanted = by;
-		if (frame->right + by.column > area.right)
-			by.column = area.right - frame->right;
-		if (frame->left + by.column < 0)
-			by.column = -frame->left;
-		if (frame->bottom + by.row > area.bottom)
-			by.row = area.bottom - frame->bottom;
-		if (frame->top + by.row < 1)
-			by.row = 1 - frame->top;
-		if (pressed && (buttons & MB_LEFT)) {
-			corrected.column = by.column - wanted.column;
-			corrected.row = by.row - wanted.row;
-			mouse.column += corrected.column;
-			mouse.row += corrected.row;
-			if (WHOLE(corrected))
-				moveMouse(&mouse);
-		}
-		frame->right += by.column;
-		frame->bottom += by.row;
-		frame->left += by.column;
-		frame->top += by.row;
-		area.left += by.column;
-		area.top += by.row;
 	}
 }
 

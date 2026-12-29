@@ -16,11 +16,18 @@
 #define PK_DOUBLE	8
 #define PK_COMP		9
 #define PK_EXTENDED	0x0A
+#ifndef TD286
 #define PK_PCHAR	0x0B
 #define PK_NIL		0x0C
 #define PK_BOOLEAN	0x0D
 #define PK_STRING	0x0E
 #define PK_SIZEOF	0x0F
+#else				/* TD286.EXE knows nothing of Windows, and so not Turbo Pascal's PChar */
+#define PK_NIL		0x0B
+#define PK_BOOLEAN	0x0C
+#define PK_STRING	0x0D
+#define PK_SIZEOF	0x0E
+#endif
 
 #define PASCAL_CALL	2		/* node.op of a call: callNode() converts the arguments to the types of the parameters */
 #define FN_MEMAVAIL	15		/* node.op with NF_COPROCESSOR; the other FN_ are in PASPARSE.C */
@@ -39,6 +46,7 @@ void far pascal parseConstantSet(node *p);	/* behind a [ */
 void far pascal checkAssignment(char target, char *number);	/* puts a cast above node *NUMBER when node TARGET needs it */
 int far pascal readTypeName(int *type);		/* 0 when the token is not the name of a type */
 extern char inSetConstant;			/* a dot does not belong to a number: 1..5 */
+#define setBits		mapOfTheSet
 extern char *setBits;				/* the 32 bytes of the set that is being read */
 
 /* ---- PASPARSE.C: functions of Turbo Pascal */

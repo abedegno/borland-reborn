@@ -1,5 +1,6 @@
 /* target: ovr172 */
 /* tdw: seg031_125E */
+/* td286: seg104 */
 /* opts: -mm -O -d -Y -Z */
 /* ASKBYTES.C: asks for a list of bytes, to search for or to write: numbers and strings, as textToBytes() reads them */
 #include "ASK.H"
@@ -10,7 +11,8 @@ int far pascal askBytes(char **to, message TEXT_FAR *title, list **history)
 	char *answer;
 	int length = 0;
 
-	if ((answer = askText(title, history)) != 0) {
+	answer = askText(title, history);
+	if (answer) {
 		if ((length = textToBytes(answer)) != 0) {
 			dispose(*to);
 			if ((*to = newZeroed(length)) != 0)

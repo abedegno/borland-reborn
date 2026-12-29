@@ -1,6 +1,7 @@
 /* target: seg054 */
 /* tprof: seg053 */
 /* tdw: seg043_0C90 */
+/* td286: seg129 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDPOW10.C: multiply a long double by a power of ten.
@@ -29,7 +30,21 @@ positive:
 	asm jbe	inRange
 	asm mov	si, MAX_POWER
 inRange:
+#ifdef TD286				/* an older form: the calls are written in assembler, too */
+	asm mov	bx, 7
+	asm and	bx, si
+	asm shl	bx, 1
+	asm shl	bx, 1
+	asm add	bx, offset DGROUP:smallPowers
+	asm push	word ptr [bx+2]
+	asm push	word ptr [bx]
+	asm lea	ax, factor
+	asm push	ss
+	asm push	ax
+	asm call	far ptr unsignedToExtended
+#else
 	unsignedToExtended(smallPowers[_SI & 7], &factor);
+#endif
 	asm mov	cl, 3
 	asm shr	si, cl
 	asm mov	di, offset DGROUP:largePowers
@@ -38,15 +53,39 @@ nextBit:
 	asm je	apply
 	asm shr	si, 1
 	asm jae	notThisOne
+#ifdef TD286
+	asm lea	ax, factor
+	asm push	ss
+	asm push	ax
+	asm push	ds
+	asm push	di
+	asm call	far ptr multiplyExtended
+#else
 	multiplyExtended(&factor, (extended *)_DI);
+#endif
 notThisOne:
 	asm add	di, 10
 	asm jmp	nextBit
 apply:
+#ifdef TD286
+	asm les	ax, x
+	asm push	es
+	asm push	ax
+	asm lea	ax, factor
+	asm push	ss
+	asm push	ax
+	asm cmp	power, 0
+	asm jns	multiply
+	asm call	far ptr divideExtended
+	asm jmp	short done
+multiply:
+	asm call	far ptr multiplyExtended
+#else
 	if (power >= 0)
 		multiplyExtended(x, &factor);
 	else
 		divideExtended(x, &factor);
+#endif
 done:
 	return;
 }

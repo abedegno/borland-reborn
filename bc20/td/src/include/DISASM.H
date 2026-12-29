@@ -174,6 +174,9 @@ int far findFlow(address *a, int *flow);	/* the same with FLOW_; gives the lengt
 #define followCall	isCallTarget
 int far pascal followCall(address *a);		/* the length of a call, or 0; A is its target then */
 void far saveStep(void);			/* writes the instruction at programCounter into the execution history */
+#ifdef TD286
+#define contentValue	contentsText		/* match: its name there has to fit another order of the variables (DISASM.C) */
+#endif
 extern char contentValue[40];			/* "ds:1234 = 5678", an operand in memory and what is there */
 
 #endif

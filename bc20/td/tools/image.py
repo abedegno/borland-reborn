@@ -199,6 +199,14 @@ class Image:
         for m in re.finditer(b'\x9a(?=(..)(..))', d[first[0]:first[-1]], re.S):
             o, v = struct.unpack('<2H', m.group(1) + m.group(2))
             called[v].add(o)
+        for m in re.finditer(b'\xb8(..)\x50\xb8(..)\x50', d[first[0]:first[-1]], re.S):      # a pointer to a function as an argument
+            v, o = struct.unpack('<2H', m.group(1) + m.group(2))
+            if v in code: called[v].add(o)
+        z = self.hdr + group
+        pointed = collections.defaultdict(set)          # and the data: a function that does nothing is only a `retf' (SERIAL.C)
+        for p in range(z, min(z + 0x10000, len(d)) - 3):
+            o, v = struct.unpack_from('<2H', d, p)
+            pointed[v].add(o)
         starts = [0]
         for k in range(1, len(code)):
             a, z = first[k - 1], first[k]
@@ -209,9 +217,10 @@ class Image:
             begin = max(low, 0)
             for o in range(max(low, 0), min(high, 15) + 1):
                 e = d[z + o - 3:z + o]
+                if e[2] == 0xCF and re.match(rb'(\x5f)?(\x5e)?(\x8b\xe5)?\x5d[\xc3\xcb]', d[z + o:z + o + 6]): continue     # after an `iret' in C
                 if e[2] in (0xC3, 0xCB, 0xCF) or e[0] in (0xCA, 0xC2) and e[2] == 0:
                     end, near, _ = self._one(after, o)
-                    if end > o + 1 and not any(n > after.end for n in near):
+                    if (end > o + 1 or o in pointed[code[k]]) and not any(n > after.end for n in near):
                         begin = o
                         break
             else:

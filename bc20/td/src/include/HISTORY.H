@@ -97,9 +97,21 @@ void far pascal clearHistory(int show);
 void far startHistory(void);
 /* match: HISTORY.C should define these ten, for no other file comes before it; but the names that they have in other
    sources do not give the original's order */
+#ifdef TD286			/* another sum of the names there: second names that give its order */
+#define historyRecords	undoKnownSteps
+#define roomForSteps	bytesOfHistory
+#define historyExists	hasUndo
+#define endOfSteps	stepsSeam
+#define historyBlock	undoMemory
+#endif
 extern int historyRecords;		/* instructions that can be taken back; -1: not counted yet */
+#ifdef TD286
+extern char far *historyBlock;		/* the memory that was got for the ring */
+#define recordSegment	FP_SEG(historyBlock)
+#else
 extern unsigned undoOffset;		/* of the memory that was got for the ring */
 extern unsigned recordSegment;
+#endif
 extern int historyExists;
 extern unsigned endOfSteps;		/* where the newest bytes meet the oldest */
 extern unsigned pagesOfHistory;		/* of expanded memory */
@@ -114,6 +126,8 @@ extern char segmentBits[];
 void far pascal takeBytes(char far *record, unsigned *at, int n, void *to, int wraps);
 int far undoInstruction(void);
 
+#ifndef TD286
 #define historyBlock	(*(char far **)&undoOffset)
+#endif
 
 #endif

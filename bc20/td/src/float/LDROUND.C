@@ -1,5 +1,7 @@
 /* target: seg050 */
 /* tdw: seg043_0728 */
+/* td286: seg125 */
+/* td286 opts: -Tm5 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* LDROUND.C: long doubles to float and double.
@@ -212,7 +214,13 @@ infOrNan:
 	asm and	dx, 7Fh
 	asm shr	dx, 1
 	asm shr	dx, 1
+#ifdef TD286				/* match: TD286.EXE's assembler took the long form here, and the short one two lines above */
+	asm nosmart
+#endif
 	asm or	dx, 0FFE0h
+#ifdef TD286
+	asm smart
+#endif
 	asm jmp	short setSignZeroLow
 overflow:
 	asm mov	dx, 0FFE0h

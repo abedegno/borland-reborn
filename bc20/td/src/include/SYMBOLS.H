@@ -20,6 +20,9 @@ extern unsigned char nameCase;	/* CASE_ */
 #define CASE_EXACT	0
 #define CASE_SMALL	1	/* all names are changed to small letters */
 #define CASE_CAPITALS	2	/* or to capitals */
+#ifndef PROFILER				/* FINDNAME.C of Turbo Profiler has a variable parserTypes of its own */
+#define parserTypes	tableOfTypes		/* match: the linker's name; see EXPR.H */
+#endif
 extern typeBuffer parserTypes[];	/* types that no symbol table has: the parsers make them, for casts and pointers */
 #define FIRST_OWN_TYPE	32001	/* the number of the first one */
 int far pascal findSourceFile(char *to, sourcePlace *place);
@@ -77,7 +80,7 @@ extern symbol far *foundSymbol;	/* by the last search */
 #endif
 extern int nameLength;		/* of a name of the program that is compared */
 extern unsigned char startAtEntry;	/* the configuration: do not go on to main() */
-extern address startAddress;	/* where the program begins */
+extern address startPlace;	/* where the program begins */
 extern char withOverlays;	/* the program has overlays: the segments are not in order */
 /* what resolveSymbol() finds out */
 #define VF_MEMORY	1	/* in memory */

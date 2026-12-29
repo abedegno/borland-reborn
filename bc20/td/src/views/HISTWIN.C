@@ -1,5 +1,6 @@
 /* target: ovr173 */
 /* tdw: seg041_0000 */
+/* td286: seg060 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr174 */
 /* HISTWIN.C: the Execution history window. Its first pane has the instructions that can be taken back (HISTORY.C), the second
@@ -138,7 +139,8 @@ char * far keystrokeLine(int n, char *to)
 	char state;
 	int length;
 
-	if ((state = getStop(n, &at)) == PS_REPLAYED)
+	state = getStop(n, &at);
+	if (state == PS_REPLAYED)
 		return "End of recording";
 	if (state == PS_ENDED)
 		return "Terminated";
@@ -222,7 +224,9 @@ int far restoreKeystroke(window *w)
 	int result;
 
 	if (stopCount()) {
+#ifndef TD286					/* TD286.EXE knows nothing of Windows */
 		clearMessages();
+#endif
 		clearAllBreakpoints();
 		emptyWatchList();
 		playUntil(DATA(w)->stops->line);
@@ -279,7 +283,8 @@ void far updateHistoryCounts(void)
 	historyData *d;
 	window *w;
 
-	if ((w = findKind(W_HISTORY)) != 0) {
+	w = findKind(W_HISTORY);
+	if (w) {
 		d = w->data;
 		d->steps->line = larger(numberOfSteps(), 1);
 #ifndef TDW

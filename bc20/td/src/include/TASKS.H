@@ -20,8 +20,9 @@ void far openOverlays(void);
 void far pascal __OvrExit(void);		/* the overlay manager ends */
 
 /* ---- the overlay manager's setjmp() and longjmp(). Turbo Debugger for Windows has no overlays, and takes
-   the library's longjmp() for DOS (setjmp.h declares another one for Windows programs), and a setjmp() of its own with the library's code */
-#ifdef TDW
+   the library's longjmp() for DOS (setjmp.h declares another one for Windows programs), and a setjmp() of its own with the library's code.
+   TD286.EXE has no overlays either, and takes both from the library */
+#if defined(TDW) || defined(TD286)
 typedef struct {
 	unsigned sp, ss, flags, cs, ip, bp, di, es, si, ds;
 } taskState;

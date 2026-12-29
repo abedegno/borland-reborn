@@ -99,10 +99,8 @@ list * far namesBeginning(char *with)
 	return l;
 }
 
-#ifndef TD286			/* there VALUES.C has it */
 /* how many symbols the last search has found, for the list to choose from */
 int far matchCount(void)
 {
 	return listCount(matchingNames);
 }
-#endif

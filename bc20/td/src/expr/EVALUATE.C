@@ -1,5 +1,6 @@
 /* target: ovr080 */
 /* tdw: seg028_0000 */
+/* td286: seg096 */
 /* opts: -mm -O -d -Y -Z */
 /* EVALUATE.C: what the rest of the program calls to work out an expression */
 #include "EXPR.H"
@@ -29,8 +30,7 @@ static node * near pascal evaluateHere(char *text)
 	node *p;
 	char number;
 
-	number = translateWholeTree(text);
-	evaluateTree(number);
+	evaluateTree(number = translateWholeTree(text));
 	narrowReal(number);
 	if ((p = &nodeList[number])->type == 0) {
 		if (keepAddress) {
@@ -60,7 +60,7 @@ void far pascal runCompiledExpression(node *from, char count, typeBuffer *types,
 	narrowReal(count - 1);
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define TEXT_PART	1
 #include "EXPRTEXT.C"
 #undef TEXT_PART
@@ -82,14 +82,15 @@ char * far lastComma(char *text)
 {
 	char *s;
 
-	if ((s = strrchr(text, ',')) != 0)
+	s = strrchr(text, ',');
+	if (s)
 		s++;
 	if (s && (strchr(s, ')') || strchr(s, ']')))
 		s = 0;
 	return s;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define TEXT_PART	2
 #include "EXPRTEXT.C"
 #undef TEXT_PART
@@ -107,7 +108,7 @@ void far pascal placeOfResult(address *at, int *type, int *own, unsigned *mask)
 	*mask = p->flags & NF_BITS ? p->v.w[2] : 0;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define TEXT_PART	3
 #include "EXPRTEXT.C"
 #undef TEXT_PART
@@ -163,7 +164,7 @@ int far pascal valueAtPlace(char *text, address *context, address *at, int *type
 int far pascal parseTypedAddressOrValue(char **text, address *to, int what, int *scope)
 {
 	node *p;
-	int class, size;
+	int class;
 
 	forgetFrameAddress();
 	if (!scopeOfNames(&evalAddress))
@@ -171,6 +172,8 @@ int far pascal parseTypedAddressOrValue(char **text, address *to, int what, int 
 	keepAddress = what;
 	p = evaluateHere(*text);
 	if (tellError()) {
+		int size;
+
 		class = classOfType(p->type);
 		size = typeSize(p->type);
 		if (*exprText == ',')
@@ -190,7 +193,8 @@ int far pascal parseTypedAddressOrValue(char **text, address *to, int what, int 
 			}
 			if (class == TC_POINTER) {
 				*to = p->v.at;
-				return (size = unitForPointer(p)) != 0 ? size : 1;
+				size = unitForPointer(p);
+				return size ? size : 1;
 			}
 		}
 		if (class == TC_INTEGER || class == TC_CHOICE) {
@@ -221,7 +225,7 @@ int far pascal testIsTrue(node *from, char count, typeBuffer *types, char typeCo
 	runCompiledExpression(from, count, types, typeCount);
 	if (expressionError != NO_ERROR)
 		return 0;
-	return nodeIsTrue(&nodeList[count - 1]);
+	return nodeIsTrue(nodeList + count - 1);
 }
 
 /* asks for an expression, which only knows the names visible in the current window, and works it out. Gives the text, a
@@ -245,7 +249,7 @@ char * far pascal askForValue(message TEXT_FAR *title, list **history, int *type
 	return 0;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define TEXT_PART	4
 #include "EXPRTEXT.C"
 #undef TEXT_PART
@@ -263,7 +267,7 @@ void far lookInVisibleOnly(void)
 	everywhere = 0;
 }
 
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 #define TEXT_PART	5
 #include "EXPRTEXT.C"
 #undef TEXT_PART

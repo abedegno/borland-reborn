@@ -1,5 +1,6 @@
 /* target: ovr163 */
 /* tdw: seg016_0C2C */
+/* td286: seg049 */
 /* opts: -mm -O -d -Y -Z */
 /* GETINFO.C: "Get info", for a program of DOS and for one of Windows, "About", and "Change dir" */
 #include <dir.h>
@@ -73,19 +74,24 @@ dialogItem systemLines[] = {
    formatTime() gives 1 and 0 in turn, and when its answer is another one, the line is written again */
 int far infoAnswer(dialog *d, int item, int event)
 {
-	int width;
-	int n;
 	memoryInfo info;
+	int width;
 	char text[122];
 	char *p;
 
 	switch (event) {
+		int n;		/* match: declared here it lies last on the stack, where TD286.EXE has it */
+
 	case DE_PREPARE:
 		clockShown = CLOCK_NEW;
+#ifdef TD286
+		getMemoryInfo(&info);
+#else
 		if (linkOpen)
 			readMemoryInfo(&info);
 		else
 			getMemoryInfo(&info);
+#endif
 		stateText(text);
 		width = strlen(text) + 10;
 		clamp(&width, LEAST_WIDTH, MOST_WIDTH);
@@ -132,7 +138,10 @@ int far infoAnswer(dialog *d, int item, int event)
 	case DE_IDLE:
 		if ((n = formatTime(text)) == !clockShown || clockShown == CLOCK_NEW) {
 			setItemString(d, ITEM_TIME, "%-30s", text);
-			clockShown = clockShown == CLOCK_NEW ? n : !clockShown;
+			if (clockShown == CLOCK_NEW)
+				clockShown = n;
+			else
+				clockShown = !clockShown;
 			return GO_TO(ITEM_TIME);
 		}
 	}
@@ -181,8 +190,6 @@ typedef union {
 /* the same for a program of Windows, whose numbers come from WREMOTE on the other machine */
 int far windowsAnswer(dialog *d, int item, int event)
 {
-	int width;
-	int n;
 #ifdef TDW
 	windowsMemory info;
 #define ABOUT_WINDOWS	info
@@ -190,9 +197,12 @@ int far windowsAnswer(dialog *d, int item, int event)
 	anyMemory info;
 #define ABOUT_WINDOWS	info.windows
 #endif
+	int width;
 	char text[122];
 
 	switch (event) {
+		int n;		/* match: declared here it lies last on the stack, where TD286.EXE has it */
+
 	case DE_PREPARE:
 		windowsClock = CLOCK_NEW;
 #ifdef TDW
@@ -221,7 +231,10 @@ int far windowsAnswer(dialog *d, int item, int event)
 	case DE_IDLE:
 		if ((n = formatTime(text)) == !windowsClock || windowsClock == CLOCK_NEW) {
 			setItemString(d, ITEM_WINDOWS_TIME, "%-30s", text);
-			windowsClock = windowsClock == CLOCK_NEW ? n : !windowsClock;
+			if (windowsClock == CLOCK_NEW)
+				windowsClock = n;
+			else
+				windowsClock = !windowsClock;
 			return GO_TO(ITEM_WINDOWS_TIME);
 		}
 	}
@@ -246,7 +259,11 @@ int far getInfo(void)
 #ifdef TDW
 char productText[] = "Turbo Debugger for Windows";
 #else
+#ifdef TD286
+char productText[] = "Turbo Debugger 286";
+#else
 char productText[] = "Turbo Debugger ";
+#endif
 #endif
 char versionText[] = "Version 2.51";
 char copyrightText[] = " Copyright (c) 1988,91";
@@ -297,10 +314,11 @@ int far changeToDirectory(char *name)
 	char failed = 0;
 	char oldDrive = getdisk();
 	char onlyDrive = 0;
-	char drive;
 
 	dropBackslash(name);
 	if (strlen(name) > 1 && name[1] == ':') {
+		char drive;
+
 		drive = name[0];
 		onlyDrive = name[2] == 0;
 		drive -= drive >= 'a' && drive <= 'z' ? 'a' : 'A';

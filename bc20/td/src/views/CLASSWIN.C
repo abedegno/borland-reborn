@@ -1,5 +1,6 @@
 /* target: ovr112 */
 /* tdw: seg042_0000 */
+/* td286: seg108 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr113 */
 /* CLASSWIN.C: the window for a class or, in Pascal, an object type: its data members above, its functions below. The
@@ -29,7 +30,14 @@ int far inspectTheMemberClass(window *w);
 int far showClassHierarchy(window *w);
 int far toggleInheritedShown(void);
 char * far inheritedSetting(void);
-int far inspectFunction(window *w);
+/* TD286 calls a function as a static one; in the overlays of the other programs it has an entry in the stub */
+#ifdef TD286
+#define LOCAL		static
+#else
+#define LOCAL
+#endif
+
+LOCAL int far inspectFunction(window *w);
 void far showDataList(window *w, int what);
 int far dataKey(window *w, int key);
 int far markInData(window *w, int what);
@@ -84,12 +92,12 @@ int far countData(window *w)
 /* a line begins with words such as "virtual". In Pascal a constructor or destructor has no type besides them */
 char * far functionLineText(int n, window *w)
 {
+	classInspector *c = w->data;
 	int bits;
 	int used;
 	int keywords;
 	int type;
 	classMember *m;
-	classInspector *c = w->data;
 
 	bits = 0;
 	m = listItem(c->functions, n);
@@ -133,8 +141,7 @@ int far inspectTheMemberClass(window *w)
 	c = w->data;
 	m = listItem(c->data, c->dataPane->line);
 	if ((type = typeAndBitsOf(m->number, &bits)) != 0) {
-		type = typePointerClass(type);
-		if (typeKind(type) == TID_CLASS)
+		if (typeKind(type = typePointerClass(type)) == TID_CLASS)
 			return openClassInspector(classByType(type));
 	}
 	shortBeep();
@@ -296,7 +303,7 @@ int far showClassHierarchy(window *w)
 }
 
 /* open an Inspector window for the function that is selected */
-int far inspectFunction(window *w)
+LOCAL int far inspectFunction(window *w)
 {
 	address at;
 	int type;

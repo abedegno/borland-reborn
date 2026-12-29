@@ -52,10 +52,7 @@ void far pascal showView(window *w, fileView *v, int what);		/* PS_ */
 int far pascal shiftInto(fileView *v, int shift, int width);
 int far pascal moveByKey(int key, char *column, char *row, long *line, int page, int across);
 int far pascal viewKey(window *w, fileView *v, int key);
-long far pascal seekLine(fileView *v, long line);			/* the line it came to */
 int far pascal expandTabs(char *line, int column, int *shown);
-long far pascal countLines(fileView *v);
-int far pascal readLines(fileView *v, list **to, long first, int n);
 void far pascal forgetLines(fileView *v);
 int far pascal showCentred(window *w, fileView *v);
 int far pascal markView(window *w, fileView *v, int what);		/* PM_ */

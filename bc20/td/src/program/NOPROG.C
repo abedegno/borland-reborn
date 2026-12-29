@@ -1,4 +1,5 @@
 /* target: ovr090 */
+/* td286: seg039 */
 /* tdw: seg013_0000 */
 /* opts: -mm -O -d -Y -Z */
 /* NOPROG.C: the debugger without a program. There is still a PSP, with nothing behind it, so that the user can look at
@@ -11,6 +12,9 @@
 #include "LOADPROG.H"
 #include "REMOTE.H"
 #include "TOOLS.H"
+#ifdef TD286
+#include "PROTECT.H"
+#endif
 #ifdef TDW
 #include "WINDEBUG.H"
 #endif
@@ -31,6 +35,13 @@ void far makeRemotePsp(void)
 }
 
 /* target->makePsp for a program here */
+#ifdef TD286
+void far makeProgramPsp(void)
+{
+	makeRealPsp();
+	programPsp = programCs;
+}
+#else
 void far makeProgramPsp(void)
 {
 	union REGS r;
@@ -58,12 +69,16 @@ void far makeProgramPsp(void)
 	setStartFlags();
 	programCounter.offset = PSP_BYTES;
 }
+#endif
 
 #endif
 
 void far startWithoutProgram(void)
 {
-#ifndef TDW
+#ifdef TD286
+	savedStackPointer = stackTop;
+#endif
+#if !defined(TDW) && !defined(TD286)
 	ourPsp = getPsp();
 #endif
 	target->makePsp();

@@ -16,8 +16,9 @@ typedef struct {
 	void (far *goOn)(void);				/* let it run */
 	char (far pascal *readByte)(address *from);
 	void (far pascal *writeByte)(address *to, char c);
-	void (far pascal *fillMemory)(address to, char c, int n);
-	void (far pascal *moveMemory)(address to, address from, int n);
+	/* these two take far pointers: Turbo Debugger 286 shows that DUMPCMDS.C makes one of each address with MK_FP() */
+	void (far pascal *fillMemory)(void far *to, char c, int n);
+	void (far pascal *moveMemory)(void far *to, void far *from, int n);
 	int (far pascal *loadMemory)(int file, address to, long n);	/* 1, or -1 when the file does not have as much */
 	int (far pascal *storeMemory)(int file, address from, long n);	/* 1, or -1 when the disk is full */
 #ifdef PROFILER

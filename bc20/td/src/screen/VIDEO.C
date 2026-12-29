@@ -1,6 +1,8 @@
 /* target: seg029 */
 /* tprof: seg046 */
 /* tdw: seg034_0DBE */
+/* td286: seg112 */
+/* td286 opts: -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* installer: -mm -O -d -Z -B -Tm2 */
 /* VIDEO.C: saves and restores the state of the video adapter: the BIOS's variables, the mode, the number of lines, the
@@ -10,6 +12,12 @@
 #include "VIDEO.H"
 #include "REMOTE.H"
 #include "SHELL.H"
+#ifdef TD286
+#include "PROTECT.H"
+#define itsSaveTable	(*(saveTable far * far *)SELECTED(biosSaveTable))	/* an address of real mode, too: egaSaveTable is the one for us */
+#else
+#define itsSaveTable	(*biosSaveTable)
+#endif
 #ifdef TDW
 #undef outportb				/* the library's function, not the instruction */
 
@@ -67,9 +75,9 @@ char windowsPalette[PALETTE] = {		/* what the EGA's registers have when a progra
 
 videoState *videoNow;		/* nothing sets it, so it is always 0 */
 
-#ifdef INSTALLER
+#if defined(INSTALLER)
 #define OUT_AL		outportb(_DX, _AL);
-#elif !defined TDW
+#elif !defined(TDW)
 #define OUT_AL		asm	out	dx, al
 #endif
 
@@ -172,9 +180,9 @@ void far pascal changeMode(videoState *from, videoState *to)
 		}
 		if ((to->adapter & (VA_EGA | VA_ATI)) == VA_EGA) {
 			if (biosData[BD_LAST_ROW] == ROWS - 1)
-				*biosEgaInfo = *biosEgaInfo & ~EGA_CURSOR_AS_IS;
+				*biosEgaInfo &= ~EGA_CURSOR_AS_IS;
 			else {
-				*biosEgaInfo = *biosEgaInfo | EGA_CURSOR_AS_IS;
+				*biosEgaInfo |= EGA_CURSOR_AS_IS;
 				_DX = to->port;
 #ifdef TDW
 				outportb(_DX, CRT_UNDERLINE);
@@ -206,8 +214,7 @@ int far pascal switchVideo(register videoState *from, register videoState *to)	/
 	else
 		readVideo(&now);
 	setBiosData(to);
-	changed = to->realMode != now.realMode;
-	if (changed || to->rows != now.rows || to->columns != now.columns) {
+	if ((changed = to->realMode != now.realMode) != 0 || to->rows != now.rows || to->columns != now.columns) {
 		to->realMode |= NO_CLEAR;
 		changeMode(&now, to);
 	}
@@ -233,7 +240,7 @@ void far keepEgaPalette(void)
 void far dropPalettes(void)
 {
 	if (coloursKept & VA_EGA) {
-		*biosSaveTable = kept->ega.oldTable;
+		itsSaveTable = kept->ega.oldTable;
 		coloursKept = 0;
 	}
 }
@@ -245,26 +252,30 @@ void far keepEgaPalette(void)
 	int n;
 	char far *p;
 
-	kept->ega.oldTable = *biosSaveTable;
-	if ((*biosSaveTable)->palette == 0) {
-		farMemmove(kept, *biosSaveTable, sizeof(saveTable));
+	kept->ega.oldTable = itsSaveTable;
+	if (egaSaveTable->palette == 0) {
+		farMemmove(kept, egaSaveTable, sizeof(saveTable));
 		kept->ega.table.palette = kept->ega.palette;
-		*biosSaveTable = (saveTable far *)kept;
+#ifdef TD286
+		itsSaveTable = MK_FP(real->segment, FP_OFF(real->area));
+#else
+		itsSaveTable = (saveTable far *)kept;
+#endif
 	}
-	for (n = 0, p = (*biosSaveTable)->palette; n < PALETTE; n++)
+	for (n = 0, p = egaSaveTable->palette; n < PALETTE; n++)
 		*p++ = 0;
 	readVideo(&screenOfProgram);
 	screenOfProgram.realMode |= NO_CLEAR;
 	changeMode(&screenOfProgram, &screenOfProgram);
 	restorePage(&screenOfProgram);
 	readVideo(&screenOfProgram);
-	for (n = 0, p = (*biosSaveTable)->palette; n < PALETTE; n++)
+	for (n = 0, p = egaSaveTable->palette; n < PALETTE; n++)
 		if (*p++)
 			break;
 	if (n == PALETTE)
 		dropPalettes();
 	else
-		farMemmove(kept->ega.program, (*biosSaveTable)->palette, PALETTE);
+		farMemmove(kept->ega.program, egaSaveTable->palette, PALETTE);
 }
 
 #endif
@@ -277,7 +288,7 @@ static void near keepFont(void)
 	_DX = screenOfProgram.adapter;
 	if (keepsFont && _CL >= FIRST_EGA_MODE && _DX & VA_NEWER) {
 		if (_DX & VA_EGA && (_CH & EGA_MEMORY) == 0 && _CL >= MODE_350_LINES)
-			egaPlanes = egaPlanes | PS_ODD_EVEN | PS_64K;
+			egaPlanes |= PS_ODD_EVEN | PS_64K;
 		savePlane();
 	}
 }
@@ -298,7 +309,7 @@ static void near keepColours(void)
 #ifdef TDW
 		;
 #else
-		farMemmove(kept->ega.program, (*biosSaveTable)->palette, PALETTE);
+		farMemmove(kept->ega.program, egaSaveTable->palette, PALETTE);
 #endif
 	if (adapter & VA_VGA)
 		readColours(kept->vga.program);
@@ -354,7 +365,7 @@ void far pascal videoToOwn(int save)
 	int same;
 
 	SKIP_FOR_TWO
-	egaPlanes = egaPlanes & ~PS_ALL;
+	egaPlanes &= ~PS_ALL;
 	same = sameAdapter();
 	if (save)
 		readVideo(&screenOfProgram);
@@ -422,8 +433,7 @@ void far videoToProgram(void)
 		return;
 	}
 #endif
-	isOwn = videoNow == &ourScreen;
-	if (isOwn)
+	if ((isOwn = videoNow == &ourScreen) != 0)
 		readVideo(&ourScreen);
 	waitRetrace = !allowSnow && screenOfProgram.snow;
 	if (sameAdapter()) {

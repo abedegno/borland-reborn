@@ -1,6 +1,7 @@
 /* target: ovr107 */
 /* tprof: ovr138 */
 /* tdw: seg004_0F60 */
+/* td286: seg020 */
 /* opts: -mm -O -d -Y -Z */
 /* READFILE.C: files that are read through a buffer */
 #include <fcntl.h>
@@ -10,6 +11,9 @@
 
 #define IDLE_FILES	4		/* so many stay open for later */
 #define NO_FILE		(-1)
+
+/* a file is in use (0), or nobody uses it (RF_IDLE) */
+#define setIdle(f, idle)	((f)->flags = (f)->flags & ~RF_IDLE | (idle))
 
 unsigned bufferSize = 512;
 list *openFiles;			/* of readFile */
@@ -53,7 +57,7 @@ int far openIfClosed(readFile *f)
 static int far useAgain(readFile *f)
 {
 	if (openIfClosed(f)) {
-		f->flags &= ~RF_IDLE;
+		setIdle(f, 0);
 		return 1;
 	}
 	return 0;
@@ -102,7 +106,8 @@ static readFile * near pascal newFile(char *name, int access)
 		outOfMemory();
 		return 0;
 	}
-	if ((f = newZeroed(sizeof(readFile))) != 0) {
+	f = newZeroed(sizeof(readFile));
+	if (f) {
 		if ((f->buffer = newZeroed(bufferSize)) == 0) {
 			dispose(f);
 			f = 0;
@@ -125,7 +130,7 @@ static readFile * near pascal newFile(char *name, int access)
 			} else {
 				if (openFiles->count >= IDLE_FILES)
 					forEach(openFiles, (visitor)dropIfIdle, 0);
-				f->flags &= ~RF_IDLE;
+				setIdle(f, 0);
 				f->next = f->buffer;
 				loadBuffer(f);
 				addItem(openFiles, f);
@@ -161,8 +166,9 @@ readFile * far pascal openBufferedFile(char *name, int access)
 {
 	readFile *f;
 
-	if ((f = findOpenFile(name, access)) != 0) {
-		f->flags &= ~RF_IDLE;
+	f = findOpenFile(name, access);
+	if (f) {
+		setIdle(f, 0);
 		return f;
 	}
 	return newFile(name, access);
@@ -194,12 +200,13 @@ void far pascal releaseFileHandle(int handle)
 	readFile *f;
 
 	if (handle) {
-		if ((f = fileOfHandle(&handle)) == 0)
+		f = fileOfHandle(&handle);
+		if (f == 0)
 			close(handle);
 		else if (openFiles->count > IDLE_FILES)
 			dropFile(f);
 		else
-			f->flags = f->flags & ~RF_IDLE | RF_IDLE;
+			setIdle(f, RF_IDLE);
 	}
 }
 
@@ -207,7 +214,8 @@ void far pascal closeFile(int handle)
 {
 	readFile *f;
 
-	if ((f = fileOfHandle(&handle)) != 0 && f->handle == handle)
+	f = fileOfHandle(&handle);
+	if (f && f->handle == handle)
 		dropFile(f);
 }
 

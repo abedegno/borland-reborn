@@ -10,6 +10,9 @@ int far pascal placeOfCall(window *w, address *to);	/* where the selected functi
 int far showCodeOfCall(window *w);			/* "Inspect" of the local menu */
 int far showLocalsOfCall(window *w);			/* "Locals" */
 int far pascal callInStack(window *w, activation **to);	/* the selected one; 0 when there is none */
+#ifdef TD286
+#define stackCalls theCalls		/* match: the name that puts it in its place there */
+#endif
 extern pairs *stackCalls;				/* the active functions: names, and activations */
 
 /* ---- STACKWIN.C */

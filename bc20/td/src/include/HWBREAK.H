@@ -65,7 +65,7 @@ extern unsigned debugDriver;		/* its flagSegment */
 
 void far pascal openHardwareDebugger(unsigned long whenItStops);
 #ifdef TD286
-void far setRealHardwareInterrupt(int number);	/* REALPART.C: gives flagSegment to the part in real mode */
+void far setRealDriverFlag(unsigned segment);	/* REALPART.C: gives flagSegment to the part in real mode */
 #endif
 int far pascal setInHardware(breakpoint *b);	/* a BC_HARDWARE: the driver's number for it, or an error below 0 */
 int far pascal watchMemoryBreak(breakpoint *b);	/* the same for a BC_CHANGED; -1 for any error */

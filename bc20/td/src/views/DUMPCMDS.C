@@ -1,7 +1,9 @@
 /* target: ovr098 */
 /* tdw: seg039_1438 */
+/* td286: seg051 */
 /* opts: -mm -O -d -Y -Z */
 /* DUMPCMDS.C: commands of the local menus of the CPU and the Dump window: blocks of the program's memory, and ports */
+#include <dos.h>
 #include <io.h>
 #include <fcntl.h>
 #include <sys\stat.h>
@@ -39,8 +41,8 @@
 #define LAST_VIDEO_PORT	0x3DF
 
 list *ports;				/* what was typed before: ports, ... */
-list *portValues;			/* ... ports with values, ... */
-list *oldBlocks;				/* ... addresses of blocks ... */
+list *portsOut;				/* ... ports with the values to put out, ... */
+list *oldBlocks;			/* ... addresses of blocks ... */
 list *blockFiles;			/* ... and files */
 char screenGiven = 0;			/* giveScreenFor() has done it */
 
@@ -82,10 +84,11 @@ static int far pascal blockIn(char **text, address *at, long *count)
 static int far pascal askBlock(int title, address *at, long *count)
 {
 	char *s;
-	int answered = 0;
 	char *text;
+	int answered = 0;
 
-	if ((text = askText(&headings[title], &oldBlocks)) != 0) {
+	text = askText(&headings[title], &oldBlocks);
+	if (text) {
 		s = text;
 		answered = blockIn(&s, at, count);
 		dispose(text);
@@ -100,11 +103,11 @@ static void near pascal fill(address *to, unsigned long count, char c)
 	at = *to;
 	while (count > PIECE) {
 		NEXT_PIECE(at)
-		target->fillMemory(at, c, PIECE);
+		target->fillMemory(MK_FP(at.segment, at.offset), c, PIECE);
 		at.offset += PIECE;
 		count -= PIECE;
 	}
-	target->fillMemory(at, c, count);
+	target->fillMemory(MK_FP(at.segment, at.offset), c, count);
 }
 
 int far clearBlock(window *w)
@@ -125,16 +128,17 @@ int far clearBlock(window *w)
 
 int far fillMemoryBlock(window *w)
 {
+	cpuData *d = CPU(w);
 	int done;
 	address at;
 	address value;
 	long count;
-	char *s;
 	char *text;
-	cpuData *d = CPU(w);
 
 	done = 0;
 	if ((text = askText(&headings[ASK_FILL], &oldBlocks)) != 0) {
+		char *s;
+
 		s = text;
 		at.segment = d->data.at.segment;
 		if (blockIn(&s, &at, &count) && parseTypedAddressOrValue(&s, &value, A_NUMBER, 0)) {
@@ -150,27 +154,28 @@ int far fillMemoryBlock(window *w)
 
 int far moveMemoryBlock(window *w)
 {
+	cpuData *d = CPU(w);
 	int done;
 	address from, to;
 	unsigned long count;
-	char *s;
 	char *text;
-	cpuData *d = CPU(w);
 
 	done = 0;
 	if ((text = askText(&headings[ASK_MOVE], &oldBlocks)) != 0) {
+		char *s;
+
 		s = text;
 		from.segment = to.segment = d->data.at.segment;
 		if (parseTypedAddressOrValue(&s, &from, AN_ADDRESS, 0) && blockIn(&s, &to, (long *)&count)) {
 			while (count > PIECE) {
 				NEXT_PIECE(from)
 				NEXT_PIECE(to)
-				target->moveMemory(to, from, PIECE);
+				target->moveMemory(MK_FP(to.segment, to.offset), MK_FP(from.segment, from.offset), PIECE);
 				from.offset += PIECE;
 				to.offset += PIECE;
 				count -= PIECE;
 			}
-			target->moveMemory(to, from, count);
+			target->moveMemory(MK_FP(to.segment, to.offset), MK_FP(from.segment, from.offset), count);
 			d->data.segment = -1;
 			programChanged();
 			done = 1;
@@ -184,11 +189,11 @@ int far moveMemoryBlock(window *w)
    no block is given */
 int far loadBlock(window *w)
 {
+	cpuData *d = CPU(w);
 	int done;
 	address at;
 	long count;
 	char *name;
-	cpuData *d = CPU(w);
 	int file;
 
 	done = 0;
@@ -218,10 +223,11 @@ int far storeToFile(window *w)
 	address at;
 	long count;
 	char *name;
-	int file;
 
 	done = 0;
 	if ((name = chooseFileName(&headings[ASK_WRITE_FILE], noText, FILE_NEW, &blockFiles)) != 0) {
+		int file;
+
 		file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
 		at.segment = d->data.at.segment;
 		if (askBlock(ASK_STORE, &at, &count)) {
@@ -253,7 +259,7 @@ static int near pascal askPortValue(int *port, int *value)
 	char *text;
 
 	answered = 0;
-	text = askText(&headings[ASK_PORT_VALUE], &portValues);
+	text = askText(&headings[ASK_PORT_VALUE], &portsOut);
 	if (text) {
 		if (twoNumbers(text, port, value) == 2) {
 			giveScreenFor(*port);
@@ -266,8 +272,8 @@ static int near pascal askPortValue(int *port, int *value)
 
 static void near pascal showPort(int port, int value, char isWord)
 {
-	message m;
 	char text[82];
+	message m;
 	char *s;
 
 	returnScreen();
@@ -320,3 +326,8 @@ int far sendPortWord(void)
 	returnScreen();
 	return 0;
 }
+
+/* the Dump window's own functions are part of this module in Turbo Debugger 286 */
+#ifdef TD286
+#include "DUMPWIN.C"
+#endif

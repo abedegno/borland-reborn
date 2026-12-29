@@ -1,6 +1,7 @@
 /* target: ovr131 */
 /* tprof: ovr069 */
 /* tdw: seg005_15B0 */
+/* td286: seg029 */
 /* opts: -mm -O -d -Y -Z */
 /* OPTIONS.C: the program's arguments, the source directories, the language of expressions, and names for two settings.
    Turbo Profiler has no language to choose; it has the setting "Accumulation" */
@@ -80,7 +81,8 @@ int far askSourcePath(void)
 {
 	char *names;
 
-	if ((names = askMaybeEmpty(&headings[TITLE_SOURCE_PATH], sourcePath)) != 0) {
+	names = askMaybeEmpty(&headings[TITLE_SOURCE_PATH], sourcePath);
+	if (names) {
 		toCapitals(names);
 		if (directoriesToSearch)
 			disposeItems(directoriesToSearch);
@@ -97,8 +99,8 @@ int far askSourcePath(void)
    them when it is loaded again */
 void far askArguments(void)
 {
-	char *arguments;
 	char line[128];
+	char *arguments;
 	char **command;
 	char *p;
 
@@ -156,7 +158,8 @@ int far languageAnswer(dialog *d, int item, int event)
 		return 1;
 	case DE_DONE:
 		if (item == ITEM_OK) {
-			chosenLanguage = (chosenLanguage = whichIsOn(d, ITEM_CHOICES)) == 3 ? LANGUAGE_ASM : chosenLanguage;
+			chosenLanguage = whichIsOn(d, ITEM_CHOICES);
+			chosenLanguage = chosenLanguage == 3 ? LANGUAGE_ASM : chosenLanguage;
 			followLanguage();
 			programChanged();
 		}

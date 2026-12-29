@@ -56,7 +56,9 @@ void far pascal castValue(char number)
 	node *to, *p;
 	int class, size, oldClass, oldSize;
 	int changed;			/* it is not what the program has in memory any more */
+#ifndef TD286
 	char kind;
+#endif
 
 	to = &nodeList[number];
 	p = &nodeList[to->right];
@@ -65,7 +67,10 @@ void far pascal castValue(char number)
 	oldClass = classOfType(p->type);
 	oldSize = typeSize(p->type);
 	changed = 0;
+#ifndef TD286
 	kind = typeKind(to->type);
+#endif
+#ifndef TD286
 	if (kind == TID_LOCAL_HANDLE || kind == TID_GLOBAL_HANDLE) {
 		if (oldClass == TC_INTEGER && oldSize == 2) {
 			typeRecord far *t;
@@ -83,6 +88,7 @@ void far pascal castValue(char number)
 		}
 		noteMistakeOnce(ERROR_CAST);
 	}
+#endif
 	if (oldClass == TC_NONE) {
 		p->type = to->type;
 		loadNodeValue(p, 1);
@@ -134,7 +140,9 @@ void far pascal castValue(char number)
 		p->at.offset = (unsigned)&p->v;
 		p->at.segment = _DS;
 	}
+#ifndef TD286
 done:
+#endif
 	*to = *p;
 }
 
@@ -175,7 +183,10 @@ void far pascal addFrame(node *p)
 						noteMistakeOnce(ERROR_NO_MEMORY);
 				}
 				localsOfFrame = p->scope;
-				frameAddress = isCurrent ? frameNow(&programAt) : frameForScope(localsOfFrame);
+				if (isCurrent)
+					frameAddress = frameNow(&programAt);
+				else
+					frameAddress = frameForScope(localsOfFrame);
 			}
 			if (frameAddress)
 				p->at.offset += frameAddress;

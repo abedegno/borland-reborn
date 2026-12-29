@@ -1,5 +1,6 @@
 /* target: ovr164 */
 /* tdw: seg002_0A9A */
+/* td286: seg011 */
 /* opts: -mm -O -d -Y -Z */
 /* also at: 026A */
 /* HOTKEYS.C: the keys that work in every window, such as F7 and Alt-1; and Shift with an arrow, which moves the cursor
@@ -60,7 +61,8 @@ void far pascal doHotKey(place *at)
 	if (!menusOpen)
 		tellPane(PS_LEAVE);
 	if (isWindowKey(key)) {
-		if ((w = numberedWindow(key - K_ALT_1)) != 0 && w != frontWindow)
+		w = numberedWindow(key - K_ALT_1);
+		if (w && w != frontWindow)
 			bringToFront(w);
 	} else
 		switch (key) {
@@ -145,29 +147,30 @@ static void near pascal moveToPane(int across, int down)
 	register window *there;	/* match: register */
 	rectangle area;
 	place at;
-	int pane;
 
 	getPlace(&at);
 	windowsArea(&area);
-	do {
-		pane = w->pane;
+	for (;;) {
+		int pane = w->pane;
+
 		at.column += across;
 		at.row += down;
 		if (at.column < area.left || at.column > area.right || at.row < area.top || at.row > area.bottom)
 			return;
-		if ((there = windowAtPlace(&at)) != 0 && there != w && w != dialogWindow)
+		there = windowAtPlace(&at);
+		if (there && there != w && w != dialogWindow)
 			return;
 		paneAt(w, &at, 1);
-	} while (w->pane == pane);
+		if (w->pane != pane)
+			break;
+	}
 	changePane(w, w->pane);
 }
 
 /* 1 when KEY was one of those */
 int far pascal moveFreely(int key)
 {
-	int arrow = key;	/* match: a copy, and no register; else the two registers are the other way round */
-
-	switch (arrow) {
+	switch (key) {
 	case K_SHIFT_DOWN:
 		moveToPane(0, 1);
 		break;

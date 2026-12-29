@@ -20,6 +20,9 @@ void far freeFarBlock(void far *block);	/* MEMORY.C: farfree() with a check for 
 #endif
 int far largestDosBlock(void);
 unsigned far freeMemory(void);		/* NEARHEAP.ASM: what malloc() can still give */
+#ifdef TD286
+#define memoryMessageShows memoryBoxUp	/* match: the name that puts it in its place there */
+#endif
 extern char memoryMessageShows;
 extern void far *_brklvl;		/* the library's: where the far heap ends now */
 

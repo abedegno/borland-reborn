@@ -19,7 +19,7 @@ both have. They are not part of this plan. The debugger's image has the layout o
 
 The debugger has 204 code segments, 315,168 bytes, about 2,500 functions. There are no overlays and no relocations: a far address
 holds a selector, k * 16 + 15 for the code of segment k and k * 16 + 7 for the same bytes as data. A descriptor gives the paragraph where a segment
-begins but not the byte, so the tool finds that from the code; the compile has confirmed it for the 19 segments that are equal. DGROUP is selector CE7h, 64 KB.
+begins but not the byte, so the tool finds that from the code; the compile has confirmed it for every segment that is equal. DGROUP is selector CE7h, 64 KB.
 All texts are in it: the far segments that TD.EXE has for messages are not there.
 
 ## How it was built
@@ -27,7 +27,7 @@ All texts are in it: the far segments that TD.EXE has for messages are not there
 | | |
 |---|---|
 | Compiler | **Turbo C 2.01, `-mm -O -Z`, without the keyword `register`** (proved). Which of the 2.0 releases is not known: we have only 2.01 |
-| Library | seg130 to seg204, a segment for each module, 9,045 bytes. Older than Turbo C++ 1.00's and younger than Turbo C 1.5's; the banner has 1987. About ten modules are the same as in a released library (measured) |
+| Library | seg130 to seg204, a segment for each module (OUTPORTB and RENAME share one), 9,042 bytes in 76 modules. **All of it is equal**, code, data and addresses: [tools/library.py](tools/library.py). The compiler is Turbo C 2.01's with `-mm` alone (CRTINIT: `-mm -O -k`); the modules with assembler text need TASM 1.01 (proved with INTDOS, where TASM 2 gives other bytes). The sources are in rtl/ where Borland C++ 2.0's of `../rtl/lib` are not equal without a change |
 | Assembler, linker | not known, not tried |
 
 Whole segments that are equal with TD's sources unchanged, every address checked:
@@ -65,6 +65,8 @@ segments 219 functions are found only with `-Z` and none only without. A source 
 | After S1 | 26 files, 28,669 bytes |
 | After W4 | 1 more, 13,262 bytes |
 | After H2 | 10 more, 4,965 bytes |
+| After D4 | 34 files, 61,900 bytes |
+| After the packages marked done below | 139 files, 299,688 bytes |
 | Single functions of the unchanged sources, equal but for addresses | 652 of 1,514; 38,555 bytes |
 
 [map/segments.tsv](map/segments.tsv) has every segment with the TD sources whose functions it has. Of the 129 segments before the library
@@ -115,40 +117,53 @@ the same segment shared by two packages.
 |---|---|---|---|
 | H1, done | Messages and hint texts as near texts: TD.H, MESSAGES.H, TEXTS.H, HINTTEXT.H, ERRTEXT.C, MSGTEXT.C; first users | seg089, seg102, seg103, seg100, seg003, seg028 | 10,897 |
 | H2, done | Calls of real-mode interrupts through a register block, selectors for real addresses, far memory | seg019, seg076, seg014, seg078, seg004, seg005, seg015, seg022, seg039, seg077 (empty), seg106 (empty) | 4,764 |
-| H3 | UNDOCLOS with ICONS, small windows tools | seg010, seg009, seg011, seg017, seg018, seg027, seg065 | 6,323 |
-| W1 | WINDOWS with WINFRAME | seg016 | 12,357 |
-| W2 | Lists and prompts | seg074, seg046, seg024, seg029 | 8,429 |
-| W3 | Menus, main loop | seg092, seg087, seg081 | 8,927 |
+| H3, done | UNDOCLOS with ICONS, small windows tools | seg010, seg009, seg011, seg017, seg018, seg027, seg065 | 6,323 |
+| W1, done | WINDOWS with WINFRAME | seg016 | 12,357 |
+| W2, done | Lists and prompts | seg074, seg046, seg024, seg029 | 8,429 |
+| W3, done | Menus, main loop | seg092, seg087, seg081 | 8,927 |
 | W4, done | DIALOG | seg115 | 13,262 |
-| W5 | Screen, mouse, keyboard | seg082, seg083, seg084, seg090, seg112 | 9,241 |
-| W6 | Screen start, adapter, help, hot things | seg111, seg113, seg114, seg043, seg101 | 8,332 |
-| F1 | Files: reading, viewing | seg020, seg075 | 9,450 |
-| F2 | File, log, history and class windows | seg059, seg068, seg060, seg107, seg108, seg063, seg067 | 11,006 |
+| W5, done | Screen, mouse, keyboard | seg082, seg083, seg084, seg090, seg112 | 9,241 |
+| W6, done | Screen start, adapter, help, hot things | seg111, seg113, seg114, seg043, seg101 | 8,332 |
+| F1, done | Files: reading, viewing | seg020, seg075 | 9,450 |
+| F2, done | File, log, history and class windows | seg059, seg068, seg060, seg107, seg108, seg063, seg067 | 11,006 |
 | S1, done | Symbols: LOOKUP, SYMBOLS, RECORDS, SEARCH in one module | seg034 | 9,291 |
-| S2 | Symbol table loader | seg038, seg023 | 11,161 |
-| S3 | Classes | seg109 | 9,615 |
-| S4 | Units, names, unmangling | seg045, seg036, seg091 | 9,143 |
-| E1a | VALUES, first half | seg035 (half) | 7,975 |
-| E1b | VALUES, second half | seg035 (half) | 7,975 |
-| E2 | C expressions | seg031, seg097 (half) | 11,040 |
-| E3 | Operators and calls | seg097 (half), seg095 (half) | 7,949 |
-| E4 | Parser, evaluation | seg095 (half), seg096 | 8,115 |
-| E5 | Pascal expressions | seg032 | 8,594 |
-| E6 | Assembler expressions, casts of numbers | seg033, seg041 | 8,628 |
-| E7 | Assembling | seg040, seg047, seg002 | 6,636 |
-| E8 | Disassembler | seg042, seg104 | 8,937 |
-| D1a | CPU window, first half | seg058 (half) | 6,447 |
-| D1b | CPU window, second half | seg058 (half), seg051 | 8,176 |
-| D2 | Inspector | seg064, seg052 | 7,584 |
-| D3 | Module and stack windows | seg061, seg062, seg116 | 9,507 |
-| D4 | Breakpoints | seg056, seg057, seg080, seg050 | 8,015 |
-| R1 | Running a program | seg098, seg105 | 8,962 |
-| R2 | Loading, start, configuration | seg099, seg030, seg026, seg053, seg049 | 8,261 |
-| R3 | Remote link, history, key log | seg048, seg069, seg085, seg007, seg025, seg037, seg088 | 9,503 |
-| K1 | Own code: the kernel's stub (seg110), services of the part in real mode, switch to the program | seg110, seg118, seg117, seg012, seg001 | 9,427 |
-| L1 | Long double library, conversions | seg119, seg120, seg121, seg122, seg123, seg124, seg125, seg129 | 3,712 |
+| S2, done | Symbol table loader | seg038, seg023 | 11,161 |
+| S3, done | Classes | seg109 | 9,615 |
+| S4, done | Units, names, unmangling | seg045, seg036, seg091 | 9,143 |
+| E1a, done | VALUES, first half | seg035 (half) | 7,975 |
+| E1b, done | VALUES, second half | seg035 (half) | 7,975 |
+| E2, done | C expressions | seg031, seg097 (half) | 11,040 |
+| E3, done | Operators and calls | seg097 (half), seg095 (half) | 7,949 |
+| E4, done | Parser, evaluation | seg095 (half), seg096 | 8,115 |
+| E5, done | Pascal expressions | seg032 | 8,594 |
+| E6, done | Assembler expressions, casts of numbers | seg033, seg041 | 8,628 |
+| E7, done | Assembling, ASKBYTES | seg040, seg047, seg002, seg104 | 6,734 |
+| E8, done | Disassembler | seg042 | 8,839 |
+| D1a, done | CPU window, first half | seg058 (half) | 6,447 |
+| D1b, done | CPU window, second half | seg058 (half), seg051 | 8,176 |
+| D2, done | Inspector | seg064, seg052 | 7,584 |
+| D3, done | Module and stack windows | seg061, seg062, seg116 | 9,507 |
+| D4, done | Breakpoints | seg056, seg057, seg080, seg050 | 8,015 |
+| R1 | Running a program | seg098; seg105 done | 8,962 |
+| R2, done | Loading, start, configuration | seg099, seg030, seg026, seg053, seg049 | 8,261 |
+| R3, done | Remote link, history, key log | seg048, seg069, seg085, seg007, seg025, seg037, seg088 | 9,503 |
+| K1, done | Own code: the kernel's stub (seg110), services of the part in real mode, switch to the program | seg110, seg118, seg117, seg012, seg001 | 9,427 |
+| L1, done | Long double library, conversions | seg119, seg120, seg121, seg122, seg123, seg124, seg125, seg129 | 3,712 |
 
 The packages have 297,641 bytes. Then the library (seg130 to seg204), DGROUP and the link.
+
+### Facts from the packages
+
+- **Locals** (S4, measured): Turbo C 2.01 lays them upwards and TD.EXE's compiler downwards, so declare each local in the block that uses it.
+- **Enum variables get no register** in Turbo C 2.01; TD.EXE's compiler gives them one. An int that stays in memory although DI is free can be an enum.
+- **An assignment in a test** has three forms that Turbo C 2.01 tells apart: `if ((x = f()) != 0)`, `x = f(); if (x)` and `if (x = f(), x)`.
+- **Breakpoints** (D4): no message breakpoints and no test for Windows programs; `breakpointsMoved` is there and nothing uses it.
+- **Two functions `plantHookHere`** (measured): OVERLAYS.C's is in the file, but the debugger's table has the one of REALPART.C, which asks the
+  part in real mode. The same with `runShell`: TOOLS.C's is there, and DOSSHELL.C calls `realShell`.
+- **seg110** is assembler, the stub of A.I. Architects' kernel. **seg001** is twelve assembler modules: the start, and helpers that are byte-equal
+  to Turbo C 2.01's LXMUL, LDIV, LRSH, LLSH, LURSH, SCOPY and SPUSH. Its EXEC is Turbo C 1.5's; C0, SETARGV, SETENVP and SPAWN are changed for the kernel (K1).
+- **Library**: Turbo C 2.01 with plain `-mm`, without `-O` and `-Z`.
+- `fillMemory` and `moveMemory` (TARGET.H) take a `void far *` in all programs: TD286.EXE shows it, and TD.EXE keeps its bytes (D1).
 
 ## Order
 

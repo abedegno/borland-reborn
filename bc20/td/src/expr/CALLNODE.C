@@ -1,8 +1,8 @@
 /* target: ovr083 */
 /* opts: -mm -O -d -Y -Z */
 /* CALLNODE.C: function calls, ? : and the checks of ranges in the tree of an expression.
-   In Turbo Debugger for Windows OPERATE.C takes this file in, in two parts, where its functions stood: CALL_PART is the number of
-   the part */
+   In Turbo Debugger for Windows and Turbo Debugger 286 OPERATE.C takes this file in, in two parts, where its functions stood:
+   CALL_PART is the number of the part */
 #if !defined(CALL_PART) || CALL_PART == 1
 #include <dos.h>
 #include "RUN.H"
@@ -82,10 +82,11 @@ static node * near pascal nextArgument(char forC, node *p, node *call)
 {
 	if (forC) {
 		int n;
-		node *next;
 
 		for (n = 0; call->right != NO_NODE; n++) {
-			if ((next = &nodeList[call->right]) != p)
+			node *next = &nodeList[call->right];
+
+			if (next != p)
 				call = next;
 			else
 				break;
@@ -111,16 +112,16 @@ void far pascal callNode(char number)
 	int n;				/* of the argument */
 	int total;			/* bytes to push */
 	int isPascal;			/* a PASCAL_CALL: the arguments are converted here */
+	char arguments[128];
 	char *to;			/* in arguments */
 	char state;
 	int parameter;			/* the type that the function has declared */
-	address *function;
-	char arguments[128];
 	typeBuffer type;
-	struct regs registers;
-	fpuState fpu;
-	node *p, *q;
+	address *function;
+	node *p;
+#ifndef TD286
 	static char toggle = 0;
+#endif
 
 	call = &nodeList[number];
 	p = &nodeList[call->left];
@@ -154,6 +155,7 @@ void far pascal callNode(char number)
 	while ((p = nextArgument(pascalOrder, p, call)) != 0 && expressionError == NO_ERROR) {
 		address object;
 		int objectType, fits, class, parameterClass;
+		node *q;
 
 		object = currentObject;
 		objectType = currentClass;
@@ -257,35 +259,41 @@ void far pascal callNode(char number)
 		}
 	}
 	if (expressionError == NO_ERROR) {
+		int hasString = 0;
 		int resultAt;
+		struct regs registers;
+		fpuState fpu;
 		address stack, oldPlace;
 
-		q = 0;
 		registers = regsOfDebuggee;
 		fpu = savedFpu;
 		oldPlace = programAt;
+#ifndef TD286
 		if (isWindows())
 			REG16(esp) -= (toggle = 1 - toggle) != 0 ? 0x80 : 0x100;
+#endif
 		p = &nodeList[nodeList[number].left];
 		if (typeKind(typeNumbered(p->type)->to) == TID_PSTR) {
-			q = (node *)1;		/* only says that there is a string */
+			hasString = 1;
 			resultAt = ((address *)to)->offset = REG16(esp) - STRING_BYTES;
 			((address *)to)->segment = programStack;
 			to += sizeof(address);
 		}
 		size = to - arguments;
-		REG16(esp) -= size + (q ? STRING_BYTES : 0);
+		REG16(esp) -= size + (hasString ? STRING_BYTES : 0);
 		stack.segment = programStack;
 		stack.offset = REG16(esp);
 		writeBlock(arguments, &stack, size);
 		callProgram(&p->at, returnKind(p->type, &p->type), 1);
+#ifndef TD286
 		/* the call did not end at the INT 3 to which the function returns, but in another way, by the break key for example. Then it
 		   is made once more; why is not known.
 		   bug (read, not run): p->type is the type of the result by now, and not that of the function any more, so
 		   returnKind() looks at the wrong type */
 		if (programState != PS_BREAKPOINT)
 			callProgram(&p->at, returnKind(p->type, &p->type), 1);
-		if (q) {
+#endif
+		if (hasString) {
 			p->at.segment = programStack;
 			p->at.offset = resultAt;
 			p->v = call->v;

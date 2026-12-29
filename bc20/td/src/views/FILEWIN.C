@@ -1,6 +1,7 @@
 /* target: ovr124 */
 /* tprof: ovr140 ovr141 */
 /* tdw: seg018_0E64 */
+/* td286: seg059 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr125 */
 /* FILEWIN.C: the File window, which shows a file of the disk as text or as bytes. The functions of its pane are in an
@@ -196,21 +197,23 @@ static int near pascal showFile(window *w)
 static int near pascal showFile(window *w)
 {
 	int handle;
-	readFile *f;
-	char *p;
-	int n;
 	char title[90];
-	char start[FIRST_BYTES];
 	fileData *d = DATA(w);
 	char *mode;
 
 	closeFileView(w);
 	d->view = newFileView(0);
 	if ((handle = openForView(d)) > 0) {
+		readFile *f;
+
 		f = fileOfHandle(&handle);
 		mode = &d->mode;
 		seekPosition(f, 0L, SEEK_SET);
 		if (*mode == FM_UNKNOWN) {
+			char start[FIRST_BYTES];
+			char *p;
+			int n;
+
 			n = readFileBlock(start, FIRST_BYTES, f);
 			seekPosition(f, 0L, SEEK_SET);
 			*mode = FM_TEXT;
@@ -289,7 +292,8 @@ int far chooseOtherFile(void)
 {
 	char *name;
 
-	if ((name = askFileToView()) != 0)
+	name = askFileToView();
+	if (name)
 		viewAnotherFile(name);
 	return 0;
 }

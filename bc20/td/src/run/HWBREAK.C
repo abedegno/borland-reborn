@@ -36,7 +36,7 @@ void far pascal openHardwareDebugger(unsigned long whenItStops)
 			request.command = HC_STATUS;
 			ask(&request, &replyOfDriver);
 #ifdef TD286				/* the program runs in the part in real mode, so that is where it is needed */
-			setRealHardwareInterrupt(replyOfDriver.u.about.flagSegment);
+			setRealDriverFlag(replyOfDriver.u.about.flagSegment);
 #else
 			debugDriver = replyOfDriver.u.about.flagSegment;
 #endif

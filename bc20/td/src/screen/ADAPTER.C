@@ -2,6 +2,8 @@
 /* tprof: seg047 */
 /* tdw: seg034_0A04 */
 /* tdw opts: -mm -2 -O -d -Z -v -Fc -r- -B -Tm2 */
+/* td286: seg111 */
+/* td286 opts: -r- -Tm5 */
 /* opts: -mm -O -d -Z -Y -r- */
 /* ADAPTER.C: what the debugger does with the registers of the video adapters itself, without the BIOS: the font in plane 2 of an
    EGA or VGA, the mode of an MDA, a CGA or a Hercules, and the colours of a VGA */
@@ -42,6 +44,11 @@ char herculesTiming[16] = {
 /* the video BIOS, which may change SI, DI and BP. The other registers are the caller's */
 void far int10(void)
 {
+#ifdef TD286
+	asm	push	ds
+	realInt10();
+	asm	pop	ds
+#else
 #ifdef TDW
 	/* Windows does the older functions itself */
 	if (_AH > 0x10 && _AH != 0x13 && _AH != 0x1A) {
@@ -59,6 +66,7 @@ void far int10(void)
 		asm	pop	si
 		asm	pop	bp
 	}
+#endif
 }
 
 /* the screen of an MDA or CGA goes dark, and comes back. Both keep the registers */
@@ -122,7 +130,7 @@ static void near readPlane(void)
 	if (egaPlanes & PS_ODD_EVEN)
 		asm	inc	bx
 	asm	push	ds
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	asm	mov	ds, DGROUP:planeSegment
 #else
 	asm	mov	ax, 0A000h
@@ -150,7 +158,7 @@ void far savePlane(void)
 		_AX = 0x0005;			/* no odd and even addresses */
 		setRegister();
 	}
-	egaPlanes = egaPlanes | PS_FONT_SAVED;
+	egaPlanes |= PS_FONT_SAVED;
 	asm	les	di, DGROUP:savedPlane
 	asm	xor	si, si
 	readPlane();
@@ -168,7 +176,7 @@ static void near writePlane(void)
 	if (egaPlanes & PS_ODD_EVEN)
 		asm	inc	bx
 	asm	push	es
-#ifdef TDW
+#if defined(TDW) || defined(TD286)
 	asm	mov	es, DGROUP:planeSegment
 #else
 	asm	mov	ax, 0A000h
@@ -207,7 +215,7 @@ static void near pascal setBiosMode(unsigned char mode)
 {
 	_AX = mode;
 	int10();
-	*biosEgaInfo = *biosEgaInfo & ~MODE_NOT_CLEARED;
+	*biosEgaInfo &= ~MODE_NOT_CLEARED;
 }
 
 void far pascal setVideo7Mode(unsigned char mode)
@@ -215,7 +223,7 @@ void far pascal setVideo7Mode(unsigned char mode)
 	_BL = mode;
 	_AX = VIDEO7_SET_MODE;
 	int10();
-	*biosEgaInfo = *biosEgaInfo & ~MODE_NOT_CLEARED;
+	*biosEgaInfo &= ~MODE_NOT_CLEARED;
 }
 
 /* changes from the mode of one screen to that of another. On an MDA or CGA the 6845 is set here, because the BIOS
@@ -223,17 +231,17 @@ void far pascal setVideo7Mode(unsigned char mode)
 void far pascal setMode(videoState *from, videoState *to)
 {
 	_CL = to->realMode;
-	to->realMode = to->realMode & ~NO_CLEAR;
+	to->realMode &= ~NO_CLEAR;
 	if (to->adapter & VA_VIDEO7) {
-		setVideo7Mode(_CL);
+		setVideo7Mode(_CX);
 		return;
 	}
 	if (to->adapter & VA_NEWER || to->computer & PC_JUNIOR) {
-		setBiosMode(_CL);
+		setBiosMode(_CX);
 		return;
 	}
 	if (to->otherAdapter & VA_NEWER)
-		*biosEgaInfo = *biosEgaInfo | EGA_NOT_ACTIVE;
+		*biosEgaInfo |= EGA_NOT_ACTIVE;
 #ifdef TDW
 	if (_CL & M_ANOTHER || from->realMode & M_ANOTHER || !(_CL & NO_CLEAR) | !(to->adapter & VA_HERCULES)) {
 #else
@@ -248,7 +256,7 @@ void far pascal setMode(videoState *from, videoState *to)
 		_CX = to->adapter;
 		if (_CX & VA_HERCULES && _AL == MODE_HERCULES) {
 			_BX = (unsigned)herculesTiming;
-			_ES = _DS;
+			_ES = _AX = _DS;
 		} else {
 #ifdef TDW
 			char far *table, far *reached;

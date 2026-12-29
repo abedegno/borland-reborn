@@ -32,6 +32,7 @@ void far pascal removeRange(list *l, int first, int n, int disposeThem);
 int far pascal insertItem(list *l, void *item, unsigned at);
 int far pascal addString(list *l, char *s);		/* LIST.C */
 void far pascal pushAndDispose(list *l, void *item, int limit);		/* LIST.C */
+void far pascal pushAndForget(list *l, void *item, int limit);		/* LIST.C */
 void far pascal joinLists(list *l, list *more, int drop, int limit);	/* LIST.C: puts MORE at the end or in front of L */
 void far sortList(list *l, int (far *compare)(void *a, void *b));
 

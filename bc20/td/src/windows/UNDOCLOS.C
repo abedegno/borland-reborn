@@ -3,7 +3,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* UNDOCLOS.C: closes windows, and opens the last one closed again ("undo close"): a closed window stays in the list with WF_CLOSED until
    the next one is closed. And finds the window of a kind. Turbo Debugger for Windows
-   has these functions at the beginning of ICONS.C */
+   and TD286 have these functions at the beginning of ICONS.C */
 #include "WINDOWS.H"
 
 /* take the current window off the screen, and make the next one that is on it the current one */
