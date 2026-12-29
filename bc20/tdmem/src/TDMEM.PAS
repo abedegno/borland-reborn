@@ -13,6 +13,29 @@ const
   Version   = '1.0';
   MaxBlocks = 100;
 
+  { a memory control block: its first byte, and the places of its other fields }
+  McbMore  = $4D;               { 'M': more blocks follow }
+  McbLast  = $5A;               { 'Z' }
+  McbOwner = 1;
+  McbSize  = 3;
+
+  { places in a program segment prefix }
+  PspFileTable   = $18;
+  PspEnvironment = $2C;
+  PspCommandTail = $80;         { a length byte, then the text }
+  PspFiles = 20;                { entries in the file table }
+  DosPsp = 8;                   { the owner of the blocks of DOS itself }
+
+  { places in WATCH's memory, from its PSP }
+  WatchListSize = $104;
+  WatchList     = $220;
+
+  dosVersionNumber = $30;       { functions of INT 21h }
+  dosListOfLists   = $52;
+  emsPageCount     = $42;       { functions of INT 67h: free pages in BX, all pages in DX }
+  emsHandlePages   = $4D;       { the pages of every handle }
+  EmsPageSize      = 16384;
+
 type
   String4  = string[4];
   String64 = string[64];
@@ -46,7 +69,7 @@ var
   WatchBlock   : BlockIndex;          { the block of WATCH, or 0 }
   BlockCount   : BlockIndex;
   ReportedMem  : Boolean;             { the heading for memory beyond 1 MB is written }
-  Unused       : Boolean;
+  Unused       : Boolean;             { set to False and never read }
   Verbose      : Boolean;
   Watched      : Boolean;             { WATCH is in memory }
 
@@ -76,7 +99,7 @@ var
   var
     Regs : Registers;
   begin
-    Regs.AH := $52;
+    Regs.AH := dosListOfLists;
     MsDos(Regs);
     FirstMcb := MemW[Regs.ES:Regs.BX-2];
   end;
@@ -87,18 +110,18 @@ var
     OwnerPsp : Word;
     Size     : Word;
   begin
-    Size := MemW[McbSeg:3];
+    Size := MemW[McbSeg:McbSize];
     NextSeg := McbSeg+Size+1;
-    OwnerPsp := MemW[McbSeg:1];
+    OwnerPsp := MemW[McbSeg:McbOwner];
     NextId := Mem[NextSeg:0];
-    if GotLast or (NextId = $5A) or (NextId = $4D) then begin
+    if GotLast or (NextId = McbLast) or (NextId = McbMore) then begin
       BlockCount := Succ(BlockCount);
       GotFirst := True;
       with Blocks[BlockCount] do begin
         Id := Mem[McbSeg:0];
         Mcb := McbSeg;
         Psp := OwnerPsp;
-        Env := MemW[OwnerPsp:$2C];
+        Env := MemW[OwnerPsp:PspEnvironment];
         Len := Size;
         PspLen := 0;
         Count := 1;
@@ -113,14 +136,14 @@ begin
   BlockCount := 0;
   repeat
     Id := Mem[Mcb:0];
-    if Id = $4D then begin
+    if Id = McbMore then begin
       StoreBlock(Mcb, Next, GotFirst, GotLast);
       if GotFirst then
         Mcb := Next
       else
         Mcb := Mcb+1;
     end
-    else if GotFirst and (Id = $5A) then begin
+    else if GotFirst and (Id = McbLast) then begin
       GotLast := True;
       StoreBlock(Mcb, Next, GotFirst, GotLast);
     end
@@ -177,12 +200,18 @@ function DosMajor : Byte;
 var
   Regs : Registers;
 begin
-  Regs.AH := $30;
+  Regs.AH := dosVersionNumber;
   MsDos(Regs);
   DosMajor := Regs.AL;
 end;
 
 procedure ShowMemory;
+const
+  { VectorChange.Kind }
+  vcTaken    = 0;           { the program took the vector }
+  vcDisabled = 1;           { the program is disabled }
+  vcProgram  = $FF;         { the entries of a program start here }
+
 type
   CharArray = array[0..32767] of Char;
   CharArrayPtr = ^CharArray;
@@ -190,8 +219,8 @@ type
   { an entry of WATCH's list of vectors }
   VectorChange = record
     Vector : Byte;
-    Kind   : Byte;          { FFh: the entries of a program start here }
-    Psp    : Word;          { for kind FFh }
+    Kind   : Byte;          { vcTaken and others }
+    Psp    : Word;          { for vcProgram }
     Rest   : array[1..4] of Byte;
   end;
 
@@ -357,17 +386,17 @@ var
       Column    : Word;
       ThisOne   : Boolean;
     begin
-      ListSize := MemW[WatchPsp:$104];
+      ListSize := MemW[WatchPsp:WatchListSize];
       Column := Left;
       ThisOne := False;
       I := 0;
       while I < ListSize do begin
-        P := Ptr(WatchPsp, I+$220);
+        P := Ptr(WatchPsp, I+WatchList);
         with P^ do
           case Kind of
-            $FF :
+            vcProgram :
               ThisOne := Start = Psp;
-            0 :
+            vcTaken :
               if ThisOne then begin
                 if Column >= Right then begin
                   Write(^M^J, '':Left-1);
@@ -376,7 +405,7 @@ var
                 Write(HexB(Vector), ' ');
                 Column := Column+3;
               end;
-            1 :
+            vcDisabled :
               if ThisOne then begin
                 Write('disabled');
                 Exit;
@@ -461,9 +490,9 @@ var
     Handle : Byte;
   begin
     N := 0;
-    if (Psp <> 8) and (CommandLine <> 'N/A') then
-      for I := 0 to 19 do begin
-        Handle := Mem[Psp:I+$18];
+    if (Psp <> DosPsp) and (CommandLine <> 'N/A') then
+      for I := 0 to PspFiles-1 do begin
+        Handle := Mem[Psp:I+PspFileTable];
         if not (Handle in [0, 1, 2, $FF]) then
           N := N+1;
       end;
@@ -474,8 +503,8 @@ var
   var
     S, Whole : String64;
   begin
-    if Psp <> 8 then begin
-      Move(Mem[Psp:$80], S, SizeOf(S));
+    if Psp <> DosPsp then begin
+      Move(Mem[Psp:PspCommandTail], S, SizeOf(S));
       if S[0] > #64 then
         S[0] := #64;
       Whole := S;
@@ -639,7 +668,7 @@ var
 
   function FreePages(var Total : Word) : Word;
   begin
-    Regs.AH := $42;
+    Regs.AH := emsPageCount;
     Intr(EmsInt, Regs);
     if Regs.AH <> 0 then begin
       WriteLn('EMS device not responding');
@@ -653,7 +682,7 @@ var
 
   procedure GetPageMap(var Map : PageMap; var Handles : Word);
   begin
-    Regs.AH := $4D;
+    Regs.AH := emsHandlePages;
     Regs.ES := Seg(Map);
     Regs.DI := Ofs(Map);
     Regs.BX := 0;
@@ -676,7 +705,7 @@ var
     if Handles > 0 then
       for I := 0 to Handles-1 do
         if Map[I].Pages <> 0 then
-          WriteLn(I:5, '  ', LongInt(Map[I].Pages)*16384:7);
+          WriteLn(I:5, '  ', LongInt(Map[I].Pages)*EmsPageSize:7);
   end;
 
 begin
@@ -685,8 +714,8 @@ begin
     GetMem(Map, 2048);
     GetPageMap(Map^, Handles);
     WritePageMap(Map^, Handles);
-    WriteLn(' free  ', LongInt(FreePages(Total))*16384:7);
-    WriteLn('total  ', LongInt(Total)*16384:7);
+    WriteLn(' free  ', LongInt(FreePages(Total))*EmsPageSize:7);
+    WriteLn('total  ', LongInt(Total)*EmsPageSize:7);
   end;
 end;
 
@@ -788,7 +817,7 @@ end;
 begin
   GetOptions;
   FindBlocks;
-  WatchBlock := FindProgram('TSR WATCHER', $81);
+  WatchBlock := FindProgram('TSR WATCHER', PspCommandTail+1);
   ShowMemory;
   ShowExpanded;
   ShowExtended;

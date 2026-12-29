@@ -42,6 +42,10 @@ XN_NEXT		dw	?		; and of the one after (0 at the end)
 XN_NAME		db	?		; its name, ASCIIZ
 XRF_NODE	ends
 
+CRLF		equ	0A0Dh
+CTRL_Z		equ	1Ah		; ends a text file
+NO_DIGIT	equ	0FFh		; PUT_DIGIT: skip nothing
+
 XRF_HEADER_SIZE	equ	3		; an XRF record: a type byte and a length word,
 XRF_RECORD_MAX	equ	401h		; then the data, shorter than this (the buffer)
 
@@ -63,10 +67,10 @@ XRF_RECORD_MAX	equ	401h		; then the data, shorter than this (the buffer)
 	extrn	doswrite:far
 	locals
 DATA	segment word public 'DATA'
-	extrn	s_Cref_defined_at:byte
-	extrn	s_Global_Symbol_Name:byte
-	extrn	s_Module:byte
-	extrn	s_Symbol_Name:byte
+	extrn	headReferences:byte
+	extrn	headGlobalSymbols:byte
+	extrn	headModule:byte
+	extrn	headModuleSymbols:byte
 	extrn	OPTIONS:byte
 	extrn	SAVED_SP:byte
 	extrn	REPORT_OPTIONS:byte
@@ -99,7 +103,7 @@ DATA	segment word public 'DATA'
 	extrn	XRF_RECORD:byte
 	extrn	COLUMN_LAYOUT:byte
 	extrn	COLUMN_WIDTHS:byte
-	extrn	s_Page:byte
+	extrn	headPage:byte
 DATA	ends
 
 CODE	segment word public 'CODE'
@@ -185,10 +189,10 @@ BEGIN_REPORT:	mov	word ptr REPORT_TITLE, bx
 	mov	si, word ptr REPORT_TITLE
 	call	PUT_STRING
 	mov	cx, 8
-	mov	al, 20h
+	mov	al, ' '
 	rep stosb
 	call	PUT_DATE
-	mov	al, 20h
+	mov	al, ' '
 	stosb
 	call	PUT_TIME
 	sub	di, TITLE_COLUMN+COL_DATA
@@ -243,7 +247,7 @@ PUT_DEFINITION:	push	ax
 	call	COLUMN_START
 	pop	ax
 	or	al, al
-	mov	ax, 2020h
+	mov	ax, '  '
 	je	@@1
 	mov	ax, 2023h		; "# "
 @@1:	stosw
@@ -259,7 +263,7 @@ PUT_REFERENCES:	mov	byte ptr DEFINED_MARK, al
 	call	COLUMN_START
 	cmp	di, REFS_LIMIT
 	ja	@@2
-	mov	ax, 2020h
+	mov	ax, '  '
 	stosw
 	cmp	byte ptr DEFINED_MARK, 0
 	je	@@1
@@ -297,7 +301,7 @@ START_PAGE_IF_NEEDED:	cmp	byte ptr PAGE_PENDING, 0
 	call	REF_BUFFER_ROOM
 	mov	bx, TITLE_COLUMN
 	call	PUT_COLUMN
-	mov	si, offset s_Page
+	mov	si, offset headPage
 	call	PUT_STRING
 	call	PUT_PAGE_NUMBER
 	call	PUT_NEWLINE
@@ -318,22 +322,22 @@ PAGE_BREAK:	mov	cx, 2
 	ret
 ; Puts the global report's headings in the columns.
 GLOBAL_HEADING:	mov	bx, NAME_COLUMN
-	mov	si, offset s_Global_Symbol_Name
+	mov	si, offset headGlobalSymbols
 	call	PUT_COLUMN_TEXT
 ; Puts "Cref (defined at #)" in the references column.
 DEFINED_AT_HEADING:	mov	bx, REFS_COLUMN
-	mov	si, offset s_Cref_defined_at
+	mov	si, offset headReferences
 	call	PUT_COLUMN_TEXT
 	ret
 ; Puts 'Module "name" Symbol Name' (name at DX) and the references heading.
 MODULE_HEADING:	push	dx
 	mov	bx, NAME_COLUMN
 	call	COLUMN_START
-	mov	si, offset s_Module
+	mov	si, offset headModule
 	call	PUT_STRING
 	pop	si
 	call	PUT_STRING
-	mov	si, offset s_Symbol_Name
+	mov	si, offset headModuleSymbols
 	call	PUT_STRING
 	call	COLUMN_END
 	jmp	short DEFINED_AT_HEADING
@@ -421,7 +425,7 @@ PUT_EXPANDED_LINE:	mov	dx, di
 	je	@@3
 	cmp	al, 10
 	je	@@5
-	cmp	al, 1Ah
+	cmp	al, CTRL_Z
 	je	@@5
 	cmp	al, 13
 	je	@@6
@@ -435,14 +439,14 @@ PUT_EXPANDED_LINE:	mov	dx, di
 	add	cx, ax
 	neg	cx
 	add	cx, ax
-	mov	al, 20h
+	mov	al, ' '
 	rep stosb
 	jmp	short @@5
 @@6:	mov	cx, di
 	sub	cx, dx
 	ret
 ; Writes CR LF.
-PUT_NEWLINE:	mov	ax, 0A0Dh
+PUT_NEWLINE:	mov	ax, CRLF
 	stosw
 	ret
 ; Writes today's date (three two-digit numbers and the separator).
@@ -540,7 +544,7 @@ PUT_COLUMN_SPLIT:	mov	cx, si	; write up to the break, skip blanks after it
 	inc	si
 	loop	@@1
 @@2:	mov	cx, dx
-	mov	al, 20h
+	mov	al, ' '
 	rep stosb
 PUT_COLUMN_CONTINUE:	sub	si, word ptr [bx].COL_TEXT	; keep the rest for the next line
 	add	word ptr [bx].COL_TEXT, si
@@ -551,13 +555,13 @@ PUT_COLUMN_CONTINUE:	sub	si, word ptr [bx].COL_TEXT	; keep the rest for the next
 	mov	al, '+'
 	stosb
 	dec	cx
-	mov	al, 20h
+	mov	al, ' '
 	rep stosb
 @@1:	mov	ax, 4			; the rest, indented by four blanks
 	sub	word ptr [bx].COL_TEXT, ax
 	add	word ptr [bx].COL_LENGTH, ax
 	mov	si, word ptr [bx].COL_TEXT
-	mov	ax, 2020h
+	mov	ax, '  '
 	mov	word ptr [si], ax
 	mov	word ptr [si+2], ax
 	stc
@@ -583,7 +587,7 @@ PUT_FIELD_RIGHT:	mov	ax, es
 	ja	PUT_FIELD_TRUNCATE
 	sub	dx, cx
 	xchg	dx, cx
-	mov	al, 20h
+	mov	al, ' '
 	rep stosb
 	mov	cx, dx
 	rep movsb
@@ -606,7 +610,7 @@ TRIM_TRAILING_SPACES:	mov	cx, di
 	jcxz	@@1
 	dec	di
 	std
-	mov	al, 20h
+	mov	al, ' '
 	repe scasb
 	cld
 	inc	di
@@ -640,11 +644,11 @@ NAME_COLUMN_WIDTH:	mov	es, word ptr REF_BUFFER_SEGMENT
 	add	cx, word ptr es:[NAME_COLUMN].COL_WIDTH
 	add	cx, 2
 	ret
-; CX = the room the page heading needs (title width, subtitle length and 20h).
+; CX = the room the page heading needs (title width, subtitle length and 32).
 HEADER_WIDTH:	mov	es, word ptr REF_BUFFER_SEGMENT
 	mov	cx, word ptr es:[TITLE_COLUMN].COL_WIDTH
 	add	cx, word ptr es:[SUBTITLE_COLUMN].COL_LENGTH
-	add	cx, 20h
+	add	cx, 32
 	ret
 ; Shares the page width (COLUMNS) out among the columns by COLUMN_WIDTHS.
 SET_COLUMN_WIDTHS:	mov	si, offset COLUMN_WIDTHS
@@ -761,13 +765,13 @@ PUT_NUMBER:	push	ax
 	mov	si, 10
 	call	PUT_DIGIT
 	mov	si, 1
-	mov	ah, 0FFh
+	mov	ah, NO_DIGIT
 	call	PUT_DIGIT
 	pop	si
 	pop	ax
 	ret
 ; Writes the digit of CX for the power of ten SI and leaves the remainder in
-; CX; the digit is skipped if it equals AH (AH = '0' while leading).
+; CX; the digit is skipped if it equals AH (AH = '0' while leading, NO_DIGIT after that).
 PUT_DIGIT:	mov	al, '0'-1
 @@1:	inc	al
 	sub	cx, si
@@ -775,7 +779,7 @@ PUT_DIGIT:	mov	al, '0'-1
 	add	cx, si
 	cmp	al, ah
 	je	@@2
-	mov	ah, 0FFh
+	mov	ah, NO_DIGIT
 	stosb
 @@2:	ret
 ; Writes CL (0-99) as two digits.
@@ -785,7 +789,7 @@ PUT_TWO_DIGITS:	push	ax
 	cmp	cl, 99
 	ja	@@1
 	mov	ch, 0
-	mov	ah, 0FFh
+	mov	ah, NO_DIGIT
 	mov	si, 10
 	call	PUT_DIGIT
 	mov	si, 1
@@ -823,10 +827,10 @@ PUT_HEX_BYTE:	lodsb	; two hex digits
 @@1:	and	al, 15
 	cmp	al, 10
 	jae	@@2
-	add	al, 30h
+	add	al, '0'
 	stosb
 	ret
-@@2:	add	al, 37h
+@@2:	add	al, 'A'-10
 	stosb
 	ret
 ; Puts the ASCIIZ string at SI in the column at BX.
@@ -837,13 +841,13 @@ PUT_COLUMN_TEXT:	call	COLUMN_START
 XRF_LIST_INIT:	xor	ax, ax
 	mov	word ptr XRF_FIRST, ax
 	mov	word ptr XRF_LAST, ax
-	mov	word ptr XRF_HANDLE, 0FFFFh
+	mov	word ptr XRF_HANDLE, -1
 	ret
 ; Closes the open XRF file, if any.
 CLOSE_XRF_FILE:	mov	bx, word ptr XRF_HANDLE
 	cmp	bx, -1
 	je	@@1
-	mov	word ptr XRF_HANDLE, 0FFFFh
+	mov	word ptr XRF_HANDLE, -1
 	call	far ptr dosclose
 @@1:	ret
 ; The memory reclaimer: nothing to give back (CF).

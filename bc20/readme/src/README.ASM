@@ -1217,14 +1217,14 @@ CLEAR_TEXT:
 	push	bx
 	push	cx
 	push	dx
-	mov	ax, offset KEY_STATUS_BACKGROUND+0Fh
+	mov	ax, VIDEO_SCROLL_UP*256	; (0 lines: all of them)
 	jmp	SCROLL_TEXT
 SCROLL_TEXT_UP:
 	push	ax
 	push	bx
 	push	cx
 	push	dx
-	mov	ax, offset KEY_STATUS_BACKGROUND+10h
+	mov	ax, VIDEO_SCROLL_UP*256+1
 	jmp	short SCROLL_TEXT
 SCROLL_TEXT_DOWN:
 	push	ax

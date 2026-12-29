@@ -11,6 +11,7 @@ code    segment byte public
 source  equ     <ss:[bx+4]>             ; S
 result  equ     <ss:[bx+8]>
 
+; S in upper case
 StUpcase proc   far
         mov     bx,sp
         cld
@@ -35,6 +36,7 @@ StUpcase proc   far
         ret     4
 StUpcase endp
 
+; S in lower case
 StLocase proc   far
         mov     bx,sp
         cld
@@ -59,7 +61,7 @@ StLocase proc   far
         ret     4
 StLocase endp
 
-; everything up to a space counts as a blank
+; S without the blanks at its two ends; everything up to a space counts as a blank
 Trim    proc    far
         mov     bx,sp
         push    ds

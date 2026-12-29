@@ -93,8 +93,8 @@ void readnames(FILE *f, long pos, int kind)
 }
 
 /* writes the .DEF file for the DLL srcname.
- * bug: error() takes the file's name first and then the text. Both calls have them the wrong way
- * round, so the message is "Error: Not a valid DLL file - NAME". */
+ * bug: error() takes the file's name first and then the text. Every call in this file has them the
+ * wrong way round, so the message is "Error: Not a valid DLL file - NAME". */
 void readdll(void)
 {
 	FILE *f;

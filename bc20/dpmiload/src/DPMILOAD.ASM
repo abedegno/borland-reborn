@@ -144,6 +144,66 @@ EXC_FLAGS	equ	0Ch
 EXC_SP	equ	0Eh	; the faulting SS:SP
 EXC_SS	equ	10h
 
+EXC_NOT_PRESENT	equ	0Bh	; the exception
+AR_PRESENT	equ	80h	; a bit of a descriptor's access rights
+OP_CALL_FAR	equ	9Ah	; opcode: call far with the address in the instruction
+NONE	equ	0FFFFh	; no file, handle or selector
+
+; The kind of a relocation record, r_flags, and r_type
+RF_KIND	equ	3
+RF_INTERNAL	equ	0
+RF_ORDINAL	equ	1
+RF_NAME	equ	2
+RF_OSFIXUP	equ	3
+RF_ADDITIVE	equ	4
+RT_FAR_POINTER	equ	3
+ENTRY_MOVABLE	equ	0FFh	; in place of a segment number: movable, through the entry table
+
+; The loader's interface for programs: INT 2Fh with AX = LOADER_API and the function in BX
+LOADER_API	equ	0FB42h
+LA_INFO	equ	1
+LA_ALLOC	equ	2	; AllocateMemory
+LA_FREE_PARAGRAPHS	equ	3	; how much memory is free, in paragraphs
+LA_LOAD_MODULE	equ	4
+LA_ENTRY_BY_NAME	equ	5
+LA_ENTRY_BY_ORDINAL	equ	6
+LA_FREE_MODULE	equ	7
+LA_FREE	equ	8	; DeallocateMemory
+
+; INT 2Fh: is there a DPMI host?
+DPMI_CHECK	equ	1687h
+; DPMI functions (INT 31h)
+DPMI_ALLOC_SELECTORS	equ	0	; CX of them
+DPMI_FREE_SELECTOR	equ	1
+DPMI_SEGMENT_TO_SELECTOR	equ	2	; for a real-mode segment
+DPMI_SELECTOR_STEP	equ	3	; from one of ALLOC_SELECTORS to the next
+DPMI_GET_BASE	equ	6
+DPMI_SET_BASE	equ	7
+DPMI_SET_LIMIT	equ	8
+DPMI_SET_RIGHTS	equ	9
+DPMI_MAKE_ALIAS	equ	0Ah	; a data selector for a code segment
+DPMI_GET_DESCRIPTOR	equ	0Bh
+DPMI_ALLOC_DOS	equ	100h
+DPMI_FREE_DOS	equ	101h
+DPMI_SET_EXCEPTION	equ	203h
+DPMI_GET_VECTOR	equ	204h
+DPMI_SET_VECTOR	equ	205h
+DPMI_CALL_REAL_FAR	equ	301h	; a real-mode far procedure
+DPMI_FREE_MEMORY_INFO	equ	500h	; how much is free
+DPMI_ALLOC_MEMORY	equ	501h
+DPMI_FREE_MEMORY	equ	502h
+; DOS functions (INT 21h)
+DOS_PRINT		equ	9
+DOS_OPEN		equ	3Dh
+DOS_CLOSE		equ	3Eh
+DOS_READ		equ	3Fh
+DOS_SEEK		equ	42h
+DOS_ALLOC		equ	48h
+DOS_SETBLOCK		equ	4Ah		; changes the size of a block of memory
+DOS_EXIT		equ	4Ch
+DOS_GET_ERROR		equ	59h		; the extended error
+
+; The PSP
 PSP_CMDLEN	equ	80h	; PSP: command tail length
 PSP_CMDTAIL	equ	81h	; and text
 FILE_BUFFER_SIZE	equ	2A8h	; 85 file segment entries
@@ -158,7 +218,7 @@ _STACK	ends
 _TEXT	segment byte public 'CODE'
 	assume	cs:_TEXT,ds:_DATA
 ; printed by exc0bhandler (with ds not cs: see there)
-s_EXC11_LOAD_ERROR	db	13, 10, 'EXCEPTION11HANDLER:Error while loading segment$'
+msgDemandLoadError	db	13, 10, 'EXCEPTION11HANDLER:Error while loading segment$'
 ; Entry (ds=es=PSP): shrink the program's memory block to the end of its stack, switch to
 ; protected mode, install exc0bhandler for exception 0Bh and hook INT 2Fh and 21h, then
 ; LOADER_MAIN. It starts with a breakpoint left in.
@@ -173,7 +233,7 @@ start:	int	3
 	inc	cx
 	add	bx, cx
 	sub	bx, ax
-	mov	ax, 4A00h
+	mov	ax, DOS_SETBLOCK*256
 	int	21h
 	jae	@@1
 	jmp	@@8
@@ -182,28 +242,28 @@ start:	int	3
 	jmp	@@7
 @@2:	mov	word ptr DPMI_PROCESSOR, cx
 	mov	word ptr DPMI_VERSION, dx
-	mov	ax, 3
+	mov	ax, DPMI_SELECTOR_STEP
 	int	31h
 	jae	@@3
 	jmp	@@7
 @@3:	mov	word ptr SELECTOR_INCREMENT, ax
 	push	es
-	mov	bl, 11
+	mov	bl, EXC_NOT_PRESENT
 	mov	cx, cs
 	mov	dx, offset exc0bhandler
-	mov	ax, 203h
+	mov	ax, DPMI_SET_EXCEPTION
 	int	31h
 	jae	@@4
 	jmp	@@6
 @@4:	push	ds
-	mov	ax, 10
+	mov	ax, DPMI_MAKE_ALIAS
 	mov	bx, cs
 	int	31h
 	jb	@@5
 	mov	ds, ax		; a data alias of the code segment
 	assume	ds:_TEXT
 	mov	bl, 2Fh
-	mov	ax, 204h
+	mov	ax, DPMI_GET_VECTOR
 	int	31h
 	jb	@@6		; @@6 pops the saved ds as es (it exits anyway)
 	mov	word ptr ds:INT2F_PREVIOUS+2, cx
@@ -211,16 +271,16 @@ start:	int	3
 	mov	bl, 2Fh
 	mov	cx, cs
 	mov	dx, offset int2fhook
-	mov	ax, 205h
+	mov	ax, DPMI_SET_VECTOR
 	int	31h
 	jb	@@5
-	mov	ax, 204h
+	mov	ax, DPMI_GET_VECTOR
 	mov	bl, 21h
 	int	31h
 	jb	@@5
 	mov	word ptr ds:INT21_PREVIOUS+2, cx
 	mov	word ptr ds:INT21_PREVIOUS, dx
-	mov	ax, 1		; free the alias (DPMI 1)
+	mov	ax, DPMI_FREE_SELECTOR		; free the alias (DPMI 1)
 	mov	bx, ds
 	pop	ds
 	assume	ds:_DATA
@@ -230,22 +290,22 @@ start:	int	3
 	mov	bl, 21h
 	mov	cx, cs
 	mov	dx, offset int21hook
-	mov	ax, 205h
+	mov	ax, DPMI_SET_VECTOR
 	int	31h
 	jb	@@6
 	pop	es
 	jmp	LOADER_MAIN
 @@5:	pop	ds
 @@6:	pop	es
-@@7:	mov	dx, offset s_INITIAL_Error_in
-	mov	ax, 900h
+@@7:	mov	dx, offset msgInitError
+	mov	ax, DOS_PRINT*256
 	int	21h
-	mov	ax, 4C00h
+	mov	ax, DOS_EXIT*256
 	int	21h
-@@8:	mov	dx, offset s_INITIAL_Shrink_Error
-	mov	ax, 900h
+@@8:	mov	dx, offset msgShrinkError
+	mov	ax, DOS_PRINT*256
 	int	21h
-	mov	ax, 4C00h
+	mov	ax, DOS_EXIT*256
 	int	21h
 ; DPMI exception 0Bh (segment not present): the error code is the selector, whose base holds
 ; the far address of its SEGENT (SaveSegmentInfo). Load the segment from the file and retry
@@ -277,7 +337,7 @@ exc0bhandler:	push	bp
 	mov	ax, es
 	mov	ds, ax
 	mov	dx, mh_filename
-	mov	ax, 3D00h
+	mov	ax, DOS_OPEN*256
 	int	21h
 	pop	ds
 	jb	@@5
@@ -290,10 +350,10 @@ exc0bhandler:	push	bp
 	jb	@@5
 	call	CALL_LIBRARY_INIT
 	jae	@@3
-	mov	ax, offset s_DLL_Initialization_E
+	mov	ax, offset msgDllInitError
 @@2:	call	REPORT_ERROR
 	add	sp, 12h
-	mov	ax, 4C00h
+	mov	ax, DOS_EXIT*256
 	int	21h
 @@3:	pop	ax
 	pop	dx
@@ -305,20 +365,20 @@ exc0bhandler:	push	bp
 	pop	ds
 	pop	bp
 	retf
-@@5:	mov	dx, offset s_EXC11_LOAD_ERROR	; in the code segment, but ds is not cs here
-	mov	ax, 900h
+@@5:	mov	dx, offset msgDemandLoadError	; in the code segment, but ds is not cs here
+	mov	ax, DOS_PRINT*256
 	int	21h
 	pop	es
 	pop	ds
 	popa
 	pop	bp
-	mov	ax, 4C00h
+	mov	ax, DOS_EXIT*256
 	int	21h
 ; INT 2Fh hook. AX=FB42h is the loader's API for the program, BX the function: 1 loader
-; information, 2 AllocateMemory, 3 free DPMI memory in paragraphs, 4 LOAD_MODULE, 5 an entry
+; information, 2 AllocateMemory, 3 how much DPMI memory is free, in paragraphs, 4 LOAD_MODULE, 5 an entry
 ; point by name, 6 by ordinal, 7 free a module (WEP, UNLOAD_SEGMENTS), 8 DeallocateMemory.
 ; Any other AX goes on to the previous handler.
-int2fhook:	cmp	ax, 0FB42h
+int2fhook:	cmp	ax, LOADER_API
 	je	@@1
 	db	0EAh		; jmp far: the previous INT 2Fh handler
 INT2F_PREVIOUS	dd	0	; written at start-up through the alias
@@ -326,14 +386,14 @@ INT2F_PREVIOUS	dd	0	; written at start-up through the alias
 	push	ax
 	push	bx
 	mov	bx, _DATA
-	mov	ax, 2
+	mov	ax, DPMI_SEGMENT_TO_SELECTOR
 	int	31h
 	pop	bx
 	jae	@@2
 	jmp	INT2F_RETURN_POP
 @@2:	mov	ds, ax
 	pop	ax
-	cmp	bx, 1
+	cmp	bx, LA_INFO
 	jne	@@3
 	mov	ax, 1
 	mov	cx, word ptr SELECTOR_INCREMENT
@@ -341,7 +401,7 @@ INT2F_PREVIOUS	dd	0	; written at start-up through the alias
 	mov	es, word ptr DATA_SELECTOR
 	mov	bx, word ptr MODULE_LIST_BASE
 	jmp	INT2F_RETURN
-@@3:	cmp	bx, 2
+@@3:	cmp	bx, LA_ALLOC
 	jne	@@5
 	push	es
 	mov	ax, si
@@ -353,13 +413,13 @@ INT2F_PREVIOUS	dd	0	; written at start-up through the alias
 @@4:	call	REPORT_ERROR
 	sub	ax, ax
 	jmp	INT2F_RETURN
-@@5:	cmp	bx, 3
+@@5:	cmp	bx, LA_FREE_PARAGRAPHS
 	jne	@@7
 	push	di
 	push	es
 	mov	ax, ds
 	mov	es, ax
-	mov	ax, 500h
+	mov	ax, DPMI_FREE_MEMORY_INFO
 	mov	di, offset DPMI_FREE_INFO
 	int	31h
 	pop	es
@@ -376,13 +436,13 @@ INT2F_PREVIOUS	dd	0	; written at start-up through the alias
 	shr	dx, 1
 	rcr	ax, 1
 	jmp	INT2F_RETURN
-@@6:	mov	dx, offset s_INTERRUPT_2F_HOOKx
-	mov	ax, 900h
+@@6:	mov	dx, offset msgFreeInfoError
+	mov	ax, DOS_PRINT*256
 	int	21h
 	pop	di
 	pop	ds
 	iret
-@@7:	cmp	bx, 4
+@@7:	cmp	bx, LA_LOAD_MODULE
 	jne	@@9
 	pop	ax
 	push	ax
@@ -393,15 +453,15 @@ INT2F_PREVIOUS	dd	0	; written at start-up through the alias
 	popa
 	mov	cx, es
 	pop	es
-	mov	ax, 0FB42h
+	mov	ax, LOADER_API
 	jmp	INT2F_RETURN
 @@8:	call	REPORT_ERROR
 	popa
 	pop	es
-	mov	ax, 0FB42h
+	mov	ax, LOADER_API
 	xor	cx, cx
 	jmp	INT2F_RETURN
-@@9:	cmp	bx, 5
+@@9:	cmp	bx, LA_ENTRY_BY_NAME
 	jne	@@11
 	pop	ax
 	push	ax
@@ -422,14 +482,14 @@ INT2F_PREVIOUS	dd	0	; written at start-up through the alias
 	pop	es
 	pop	ds
 	push	ax
-	mov	ax, 0FB42h
+	mov	ax, LOADER_API
 	jmp	INT2F_RETURN
 @@10:	pop	si
 	pop	es
 	mov	dx, 0FFFFh
-	mov	ax, 0FB42h
+	mov	ax, LOADER_API
 	jmp	INT2F_RETURN
-@@11:	cmp	bx, 6
+@@11:	cmp	bx, LA_ENTRY_BY_ORDINAL
 	jne	@@12
 	push	es
 	push	bx
@@ -441,9 +501,9 @@ INT2F_PREVIOUS	dd	0	; written at start-up through the alias
 	pop	es
 	pop	ds
 	push	ax
-	mov	ax, 0FB42h
+	mov	ax, LOADER_API
 	jmp	INT2F_RETURN
-@@12:	cmp	bx, 7
+@@12:	cmp	bx, LA_FREE_MODULE
 	jne	@@13
 	push	es
 	mov	es, cx
@@ -453,7 +513,7 @@ INT2F_PREVIOUS	dd	0	; written at start-up through the alias
 	popa
 	pop	es
 	jmp	INT2F_RETURN
-@@13:	cmp	bx, 8
+@@13:	cmp	bx, LA_FREE
 	jne	@@15
 	push	ax
 	push	dx
@@ -477,14 +537,14 @@ INT2F_RETURN_POP:	pop	ax
 	iret
 ; An unknown function number: print the error and return.
 INT2F_REPORT:	pusha
-	mov	dx, offset s_INTERRUPT_2F_HOOK
-	mov	ax, 900h
+	mov	dx, offset msgBadRequest
+	mov	ax, DOS_PRINT*256
 	int	21h
 	popa
 	jmp	short INT2F_RETURN
 ; INT 21h hook: on AH=4Ch (terminate) call the WEP of every library and put the INT 2Fh and
 ; 21h vectors back; every call then goes on to DOS.
-int21hook:	cmp	ah, 4Ch
+int21hook:	cmp	ah, DOS_EXIT
 	je	INT21_EXIT
 INT21_CHAIN:	db	0EAh		; jmp far: the previous INT 21h handler
 INT21_PREVIOUS	dd	0	; written at start-up through the alias
@@ -493,7 +553,7 @@ INT21_EXIT:	push	ds
 	push	es
 	pusha
 	mov	bx, _DATA
-	mov	ax, 2
+	mov	ax, DPMI_SEGMENT_TO_SELECTOR
 	int	31h
 	jb	@@1
 	mov	ds, ax
@@ -501,12 +561,12 @@ INT21_EXIT:	push	ds
 @@1:	mov	bl, 2Fh
 	mov	cx, word ptr cs:INT2F_PREVIOUS+2
 	mov	dx, word ptr cs:INT2F_PREVIOUS
-	mov	ax, 205h
+	mov	ax, DPMI_SET_VECTOR
 	int	31h
 	mov	bl, 21h
 	mov	cx, word ptr cs:INT21_PREVIOUS+2
 	mov	dx, word ptr cs:INT21_PREVIOUS
-	mov	ax, 205h
+	mov	ax, DPMI_SET_VECTOR
 	int	31h
 	popa
 	pop	es
@@ -515,8 +575,8 @@ INT21_EXIT:	push	ds
 ; Print the banner, load the program named on the command line, pass it the rest of the
 ; command tail, give it its stack and far-return to its entry point with ds=es=PSP.
 LOADER_MAIN:	mov	word ptr PSP_SEGMENT, es
-	mov	dx, offset s_DPMI_Loader_Version
-	mov	ax, 900h
+	mov	dx, offset msgBanner
+	mov	ax, DOS_PRINT*256
 	int	21h
 	mov	word ptr DATA_SELECTOR, ds
 	mov	ax, offset MODULE_LIST
@@ -551,10 +611,10 @@ LOADER_MAIN:	mov	word ptr PSP_SEGMENT, es
 	retf
 	sub	ax, ax		; not reached
 @@2:	call	REPORT_ERROR
-	mov	dx, offset s_Error_loading_proces
-	mov	ax, 900h
+	mov	dx, offset msgAborted
+	mov	ax, DOS_PRINT*256
 	int	21h
-	mov	ax, 4C00h
+	mov	ax, DOS_EXIT*256
 	int	21h
 ; Append module block es to MODULE_LIST.
 ADD_MODULE:	mov	si, word ptr MODULE_LIST_NEXT
@@ -609,7 +669,7 @@ PARSE_COMMAND_LINE:	mov	es, word ptr PSP_SEGMENT
 	mov	dx, offset FILENAME_BUFFER
 	clc
 	ret
-@@7:	mov	ax, offset s_Missing_filename
+@@7:	mov	ax, offset msgNoFilename
 	stc
 	ret
 ; Move the arguments that followed the program name to the start of the PSP command tail.
@@ -657,7 +717,7 @@ LOAD_MODULE:	push	ax
 	push	dx
 	push	ds
 	mov	ds, ax
-	mov	ax, 3D00h
+	mov	ax, DOS_OPEN*256
 	int	21h
 	pop	ds
 	jae	@@1
@@ -700,15 +760,15 @@ LOAD_MODULE:	push	ax
 	call	CALL_LIBRARY_INIT
 	jae	@@3
 	mov	bx, word ptr es:[mh_file]
-	mov	word ptr es:[mh_file], 0FFFFh
-	mov	ax, 3E00h
+	mov	word ptr es:[mh_file], NONE
+	mov	ax, DOS_CLOSE*256
 	int	21h
-	mov	ax, offset s_DLL_Initialization_E
+	mov	ax, offset msgDllInitError
 	stc
 	ret
 @@3:	mov	bx, word ptr es:[mh_file]
-	mov	word ptr es:[mh_file], 0FFFFh
-	mov	ax, 3E00h
+	mov	word ptr es:[mh_file], NONE
+	mov	ax, DOS_CLOSE*256
 	int	21h
 	jb	@@7
 @@4:	ret
@@ -723,7 +783,7 @@ LOAD_MODULE:	push	ax
 ; Read the start of the file (the MZ header) into FILE_BUFFER.
 @@8:	mov	cx, FILE_BUFFER_SIZE
 	mov	dx, offset FILE_BUFFER
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	ret
 ; Seek to the NE header, read it into NE_HEADER and check its signature.
@@ -731,21 +791,21 @@ LOAD_MODULE:	push	ax
 	mov	cx, word ptr MZ_LFANEW+2
 	mov	dx, word ptr MZ_LFANEW
 	mov	word ptr NE_FILE_OFFSET, dx
-	mov	ax, 4200h
+	mov	ax, DOS_SEEK*256
 	int	21h
 	pop	bx
 	jb	@@10
 	mov	cx, size NEHDR
 	mov	dx, offset NE_HEADER
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	jb	@@10
 	mov	ax, word ptr NE_HEADER.ne_magic
-	cmp	ax, 454Eh		; 'NE'
+	cmp	ax, 'EN'		; "NE" in the file
 	jne	@@11
 	clc
 @@10:	ret
-@@11:	mov	ax, offset s_Invalid_format_tlink
+@@11:	mov	ax, offset msgNotNE
 	stc
 	ret
 ; JLOADER:CheckSegTableSpace: size the module block (header, segment table, resident tables)
@@ -771,8 +831,8 @@ LOAD_MODULE:	push	ax
 	jb	@@14
 	mov	si, ax
 	mov	di, bx
-	mov	ax, 0FB42h
-	mov	bx, 2
+	mov	ax, LOADER_API
+	mov	bx, LA_ALLOC
 	int	2Fh
 	cmp	ax, 0
 	je	@@15
@@ -780,13 +840,13 @@ LOAD_MODULE:	push	ax
 	mov	es, ax
 	clc
 	ret
-@@13:	mov	ax, offset s_JLOADER_CheckSegTabl
+@@13:	mov	ax, offset msgNoSegments
 	stc
 	ret
-@@14:	mov	ax, offset s_Cannot_allocate_LDT
+@@14:	mov	ax, offset msgNoSelectors
 	stc
 	ret
-@@15:	mov	ax, offset s_Cannot_allocate_requ
+@@15:	mov	ax, offset msgNoMemory
 	stc
 	ret
 ; Copy the file name ax:dx to the module block.
@@ -821,7 +881,7 @@ LOAD_MODULE:	push	ax
 	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[ne_segtab]
 	adc	cx, cx
-	mov	ax, 4200h
+	mov	ax, DOS_SEEK*256
 	int	21h
 	jb	@@21
 	mov	ax, word ptr NE_HEADER.ne_cseg
@@ -832,17 +892,17 @@ LOAD_MODULE:	push	ax
 	mov	cx, ax
 	mov	bx, word ptr es:[mh_file]
 	mov	dx, offset FILE_BUFFER
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	jb	@@21
 	ret
 @@21:	sub	ax, ax
 	stc
 	ret
-@@22:	mov	ax, offset s_JLOADER_CheckSegTabl
+@@22:	mov	ax, offset msgNoSegments
 	stc
 	ret
-@@23:	mov	ax, offset s_Cannot_load_EXE
+@@23:	mov	ax, offset msgTooManySegments
 	stc
 	ret
 ; Build the module block's segment table: for each file entry allocate the selectors (and the
@@ -915,7 +975,7 @@ LOAD_MODULE:	push	ax
 	jne	@@32
 	clc
 @@31:	ret
-@@32:	mov	ax, offset s_JLOADER_Inconsistent
+@@32:	mov	ax, offset msgTableSizeError
 	stc
 	ret
 ; Print the $-message at ax or, when ax is 0, the DOS extended error (INT 21h 5900h) with
@@ -924,7 +984,7 @@ REPORT_ERROR:	cmp	ax, 0
 	je	@@1
 	mov	dx, ax
 	jmp	@@2
-@@1:	mov	ax, 5900h
+@@1:	mov	ax, DOS_GET_ERROR*256
 	mov	bx, 0
 	int	21h
 	mov	di, offset DOSERR_CODE
@@ -941,17 +1001,17 @@ REPORT_ERROR:	cmp	ax, 0
 	sub	ax, ax
 	mov	al, ch
 	call	@@3
-	mov	dx, offset s_DOS_V3_30
-@@2:	mov	ax, 900h
+	mov	dx, offset msgDosError
+@@2:	mov	ax, DOS_PRINT*256
 	int	21h
 	ret
 ; Store ax at [di] as one digit, or '99'.
 @@3:	cmp	ax, 10
 	jge	@@4
-	add	ax, 30h
+	add	ax, '0'
 	mov	word ptr [di], ax
 	ret
-@@4:	mov	word ptr [di], 3939h		; '99'
+@@4:	mov	word ptr [di], '99'
 	ret
 ; DPMIALLOC:AllocateLDT: allocate the selectors of a segment with flags bx, all not present:
 ; one data selector for a data segment, else code + data alias, and a thunk selector before
@@ -963,7 +1023,7 @@ AllocateLDT:	test	bx, SF_DATA
 	mov	cx, 3
 	jmp	@@2
 @@1:	mov	cx, 2
-@@2:	mov	ax, 0
+@@2:	mov	ax, DPMI_ALLOC_SELECTORS
 	int	31h
 	jb	@@5
 	mov	cx, 0FFFFh
@@ -985,7 +1045,7 @@ AllocateLDT:	test	bx, SF_DATA
 	clc
 	ret
 @@4:	mov	cx, 1
-	mov	ax, 0
+	mov	ax, DPMI_ALLOC_SELECTORS
 	int	31h
 	jb	@@5
 	push	ax
@@ -994,11 +1054,11 @@ AllocateLDT:	test	bx, SF_DATA
 	pop	bx
 	clc
 	ret
-@@5:	mov	ax, offset s_DPMIALLOC_AllocateLD
+@@5:	mov	ax, offset msgSelectorError
 	stc
 	ret
 @@6:	add	sp, 2
-	mov	ax, offset s_DPMIALLOC_AllocateLDx
+	mov	ax, offset msgRightsError
 	stc
 	ret
 ; Code access rights, not present, at the loader's privilege level, for selector ax.
@@ -1010,7 +1070,7 @@ AllocateLDT:	test	bx, SF_DATA
 	and	ax, 3
 	shl	ax, 5
 	or	cx, ax
-	mov	ax, 9
+	mov	ax, DPMI_SET_RIGHTS
 	int	31h
 	pop	ax
 	pop	cx
@@ -1024,7 +1084,7 @@ AllocateLDT:	test	bx, SF_DATA
 	and	ax, 3
 	shl	ax, 5
 	or	cx, ax
-	mov	ax, 9
+	mov	ax, DPMI_SET_RIGHTS
 	int	31h
 	pop	ax
 	pop	cx
@@ -1041,7 +1101,7 @@ AllocateMemory:	push	ax
 	mov	word ptr BLOCK_SIZE, cx
 	test	dx, SF_REALMODE
 	jne	@@1
-	mov	ax, 501h
+	mov	ax, DPMI_ALLOC_MEMORY
 	int	31h
 	jb	@@3
 	mov	word ptr BLOCK_LINEAR_HIGH, bx
@@ -1058,7 +1118,7 @@ AllocateMemory:	push	ax
 	mov	dx, word ptr BLOCK_LINEAR
 	clc
 	ret
-@@1:	mov	ax, 100h
+@@1:	mov	ax, DPMI_ALLOC_DOS
 	mov	bx, cx
 	shr	bx, 4
 	inc	bx
@@ -1083,23 +1143,23 @@ AllocateMemory:	push	ax
 	clc
 @@2:	ret
 @@3:	add	sp, 4
-	mov	ax, offset s_xxxALLOC_AllocateMem
+	mov	ax, offset msgAllocError
 	stc
 	ret
 ; xxxALLOC:DeallocateMemory (INT 2Fh function 8): free DPMI block si:di or, for a real-mode
 ; segment (flags dx), the DOS block of selector ax.
 DeallocateMemory:	test	dx, SF_REALMODE
 	jne	@@1
-	mov	ax, 502h
+	mov	ax, DPMI_FREE_MEMORY
 	int	31h
 	jb	@@2
 	ret
 @@1:	mov	dx, ax
-	mov	ax, 101h
+	mov	ax, DPMI_FREE_DOS
 	int	31h
 	jb	@@2
 	ret
-@@2:	mov	ax, offset s_xxxALLOC_DeallocateM
+@@2:	mov	ax, offset msgFreeError
 	stc
 	ret
 ; DPMIALLOC:SetupLDT: give selectors ax and bx the base BLOCK_LINEAR and the limit BLOCK_SIZE.
@@ -1108,13 +1168,13 @@ SetupLDT:	push	bx
 	mov	cx, word ptr BLOCK_LINEAR_HIGH
 	mov	dx, word ptr BLOCK_LINEAR
 	mov	bx, ax
-	mov	ax, 7
+	mov	ax, DPMI_SET_BASE
 	int	31h
 	pop	bx
 	jb	@@3
 	mov	cx, word ptr BLOCK_SIZE_HIGH
 	mov	dx, word ptr BLOCK_SIZE
-	mov	ax, 8
+	mov	ax, DPMI_SET_LIMIT
 	push	bx
 	int	31h
 	pop	bx
@@ -1127,13 +1187,13 @@ SetupLDT:	push	bx
 	mov	dx, word ptr BLOCK_LINEAR
 	push	ax
 	push	bx
-	mov	ax, 7
+	mov	ax, DPMI_SET_BASE
 	int	31h
 	pop	bx
 	jb	@@3
 	mov	cx, word ptr BLOCK_SIZE_HIGH
 	mov	dx, word ptr BLOCK_SIZE
-	mov	ax, 8
+	mov	ax, DPMI_SET_LIMIT
 	push	bx
 	int	31h
 	pop	bx
@@ -1141,15 +1201,15 @@ SetupLDT:	push	bx
 	pop	ax
 @@1:	clc
 	ret
-@@2:	mov	ax, offset s_DPMIALLOC_SetupLDT_S
+@@2:	mov	ax, offset msgLimitError
 	jmp	@@4
-@@3:	mov	ax, offset s_DPMIALLOC_SetupLDT_Sx
+@@3:	mov	ax, offset msgBaseError
 @@4:	add	sp, 2
 	stc
 	ret
 ; Find the DPMI host (INT 2Fh 1687h), give it the real-mode memory it asks for and switch to
 ; 16-bit protected mode. Returns cx = processor type, dx = DPMI version; carry on failure.
-dpmiinit:	mov	ax, 1687h
+dpmiinit:	mov	ax, DPMI_CHECK
 	int	2Fh
 	cmp	ax, 0
 	jne	@@2
@@ -1161,7 +1221,7 @@ dpmiinit:	mov	ax, 1687h
 	push	cx
 	push	dx
 	mov	bx, si
-	mov	ax, 4800h
+	mov	ax, DOS_ALLOC*256
 	int	21h
 	pop	dx
 	pop	cx
@@ -1172,23 +1232,23 @@ dpmiinit:	mov	ax, 1687h
 	call	dword ptr DPMI_ENTRY
 	jb	@@4
 	ret
-@@2:	mov	dx, offset s_Error_getting_protec
-	mov	ax, 900h
+@@2:	mov	dx, offset msgNoDpmi
+	mov	ax, DOS_PRINT*256
 	int	21h
 	stc
 	ret
-@@3:	mov	dx, offset s_Error_allocating_mem
-	mov	ax, 900h
+@@3:	mov	dx, offset msgNoHostMemory
+	mov	ax, DOS_PRINT*256
 	int	21h
 	stc
 	ret
-@@4:	mov	dx, offset s_Error_switching_to
-	mov	ax, 900h
+@@4:	mov	dx, offset msgSwitchError
+	mov	ax, DOS_PRINT*256
 	int	21h
 	stc
 	ret
 ; printed by GetSegmentInfo (with ds not cs: see there)
-s_GETSEG_FAILED	db	13, 10, 'DPMILDT:GetSegmentInfo:DPMIGetAddress Failed$'
+msgGetAddressError	db	13, 10, 'DPMILDT:GetSegmentInfo:DPMIGetAddress Failed$'
 ; DPMISETP: set the present bit in the access rights of selectors ax and bx.
 MARK_PRESENT:	mov	word ptr SELECTOR_1, ax
 	mov	word ptr SELECTOR_2, bx
@@ -1198,13 +1258,13 @@ MARK_PRESENT:	mov	word ptr SELECTOR_1, ax
 	mov	ax, ds
 	mov	es, ax
 	mov	di, offset DESCRIPTOR_BUFFER
-	mov	ax, 11
+	mov	ax, DPMI_GET_DESCRIPTOR
 	int	31h
 	jb	GET_DESCRIPTOR_FAILED
 	mov	cx, word ptr DESCRIPTOR_ACCESS
-	or	cx, 80h		; present
+	or	cx, AR_PRESENT
 	mov	bx, word ptr SELECTOR_1
-	mov	ax, 9
+	mov	ax, DPMI_SET_RIGHTS
 	int	31h
 	jb	SET_DESCRIPTOR_FAILED
 	mov	bx, word ptr SELECTOR_2
@@ -1213,12 +1273,12 @@ MARK_PRESENT:	mov	word ptr SELECTOR_1, ax
 	mov	ax, ds
 	mov	es, ax
 	mov	di, offset DESCRIPTOR_BUFFER
-	mov	ax, 11
+	mov	ax, DPMI_GET_DESCRIPTOR
 	int	31h
 	jb	GET_DESCRIPTOR_FAILED
 	mov	cx, word ptr DESCRIPTOR_ACCESS
-	or	cx, 80h		; present
-	mov	ax, 9
+	or	cx, AR_PRESENT
+	mov	ax, DPMI_SET_RIGHTS
 	mov	bx, word ptr SELECTOR_2
 	int	31h
 	jb	SET_DESCRIPTOR_FAILED
@@ -1229,9 +1289,9 @@ MARK_PRESENT:	mov	word ptr SELECTOR_1, ax
 	clc
 	ret
 ; The error exits of MARK_PRESENT and TOGGLE_PRESENT.
-GET_DESCRIPTOR_FAILED:	mov	ax, offset s_DPMISETP_Cannot_get
+GET_DESCRIPTOR_FAILED:	mov	ax, offset msgGetDescriptorError
 	jmp	DESCRIPTOR_FAILED
-SET_DESCRIPTOR_FAILED:	mov	ax, offset s_DPMISETP_Cannot_set
+SET_DESCRIPTOR_FAILED:	mov	ax, offset msgSetDescriptorError
 DESCRIPTOR_FAILED:	pop	si
 	pop	es
 	stc
@@ -1245,13 +1305,13 @@ TOGGLE_PRESENT:	mov	word ptr SELECTOR_1, ax
 	mov	ax, ds
 	mov	es, ax
 	mov	di, offset DESCRIPTOR_BUFFER
-	mov	ax, 11
+	mov	ax, DPMI_GET_DESCRIPTOR
 	int	31h
 	jb	GET_DESCRIPTOR_FAILED
 	mov	cx, word ptr DESCRIPTOR_ACCESS
-	xor	cx, 80h		; present
+	xor	cx, AR_PRESENT
 	mov	bx, word ptr SELECTOR_1
-	mov	ax, 9
+	mov	ax, DPMI_SET_RIGHTS
 	int	31h
 	jb	SET_DESCRIPTOR_FAILED
 	mov	bx, word ptr SELECTOR_2
@@ -1260,12 +1320,12 @@ TOGGLE_PRESENT:	mov	word ptr SELECTOR_1, ax
 	mov	ax, ds
 	mov	es, ax
 	mov	di, offset DESCRIPTOR_BUFFER
-	mov	ax, 11
+	mov	ax, DPMI_GET_DESCRIPTOR
 	int	31h
 	jb	GET_DESCRIPTOR_FAILED
 	mov	cx, word ptr DESCRIPTOR_ACCESS
-	xor	cx, 80h		; present
-	mov	ax, 9
+	xor	cx, AR_PRESENT
+	mov	ax, DPMI_SET_RIGHTS
 	mov	bx, word ptr SELECTOR_2
 	int	31h
 	jb	SET_DESCRIPTOR_FAILED
@@ -1280,17 +1340,17 @@ TOGGLE_PRESENT:	mov	word ptr SELECTOR_1, ax
 SaveSegmentInfo:	push	bx
 	mov	cx, es
 	mov	dx, si
-	mov	ax, 7
+	mov	ax, DPMI_SET_BASE
 	int	31h
 	pop	bx
 	jb	@@1
 	ret
-@@1:	mov	ax, offset s_DPMILDT_SaveSegmentI
+@@1:	mov	ax, offset msgSaveBaseError
 	stc
 	ret
 ; DPMILDT:GetSegmentInfo: the reverse: es:si = the SEGENT kept as selector bx's base, and
 ; ds = the loader's data selector kept in that module block.
-GetSegmentInfo:	mov	ax, 6
+GetSegmentInfo:	mov	ax, DPMI_GET_BASE
 	push	bx
 	int	31h
 	pop	bx
@@ -1301,10 +1361,10 @@ GetSegmentInfo:	mov	ax, 6
 	mov	ds, word ptr es:[mh_loader_ds]
 	clc
 	ret
-@@2:	mov	dx, offset s_GETSEG_FAILED	; in the code segment, but ds is not cs here
-	mov	ax, 900h
+@@2:	mov	dx, offset msgGetAddressError	; in the code segment, but ds is not cs here
+	mov	ax, DOS_PRINT*256
 	int	21h
-	mov	ax, offset s_DPMILDT_GetSegmentIn
+	mov	ax, offset msgGetBaseError
 	stc
 	ret
 ; Load the segment of SEGENT es:si: allocate it if it is not, read its bytes from the file,
@@ -1319,7 +1379,7 @@ LOAD_SEGMENT:	test	byte ptr es:[si+se_flags], SF_REALMODE
 	mov	bx, word ptr es:[mh_file]
 	mov	cx, word ptr es:[si+se_filepos_hi]
 	mov	dx, word ptr es:[si+se_filepos_lo]
-	mov	ax, 4200h
+	mov	ax, DOS_SEEK*256
 	int	21h
 	jb	@@4
 	mov	cx, word ptr es:[si+se_length]
@@ -1331,7 +1391,7 @@ LOAD_SEGMENT:	test	byte ptr es:[si+se_flags], SF_REALMODE
 @@2:	push	ds
 	mov	ds, dx
 	sub	dx, dx
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	pop	ds
 	jb	@@4
@@ -1362,8 +1422,8 @@ ALLOC_SEGMENT_2F:	push	di
 	mov	cx, word ptr es:[si+se_minalloc]
 	mov	di, word ptr es:[si+se_data_sel]
 	mov	si, word ptr es:[si+se_code_sel]
-	mov	ax, 0FB42h
-	mov	bx, 2
+	mov	ax, LOADER_API
+	mov	bx, LA_ALLOC
 	int	2Fh
 	pop	es
 	cmp	ax, 0
@@ -1376,18 +1436,18 @@ ALLOC_SEGMENT_2F:	push	di
 	je	@@1
 	mov	word ptr es:[si+se_rm_seg], cx
 	mov	word ptr es:[si+se_dos_sel], dx
-	mov	word ptr es:[si+se_linear_hi], 0FFFFh
-	mov	word ptr es:[si+se_linear_lo], 0FFFFh
-	mov	word ptr es:[si+se_handle_hi], 0FFFFh
-	mov	word ptr es:[si+se_handle_lo], 0FFFFh
+	mov	word ptr es:[si+se_linear_hi], NONE
+	mov	word ptr es:[si+se_linear_lo], NONE
+	mov	word ptr es:[si+se_handle_hi], NONE
+	mov	word ptr es:[si+se_handle_lo], NONE
 	jmp	@@2
 @@1:	mov	word ptr es:[si+se_linear_hi], cx
 	mov	word ptr es:[si+se_linear_lo], dx
 	mov	cx, word ptr [bp+2]	; AllocateMemory's si: the DPMI handle's high word
 	mov	word ptr es:[si+se_handle_hi], cx
 	mov	word ptr es:[si+se_handle_lo], di
-	mov	word ptr es:[si+se_rm_seg], 0FFFFh
-	mov	word ptr es:[si+se_dos_sel], 0FFFFh
+	mov	word ptr es:[si+se_rm_seg], NONE
+	mov	word ptr es:[si+se_dos_sel], NONE
 @@2:	pop	bp
 	add	sp, 4
 	call	MARK_PRESENT
@@ -1457,10 +1517,10 @@ SETUP_SEGMENTS:	mov	bx, word ptr es:[ne_cseg]
 	jmp	short @@6
 @@7:	clc
 @@8:	ret
-@@9:	mov	ax, offset s_JLOADER_CheckSegTabl
+@@9:	mov	ax, offset msgNoSegments
 	stc
 	ret
-@@10:	mov	ax, offset s_JLOADER_Error_while
+@@10:	mov	ax, offset msgSegmentLoadError
 	stc
 	ret
 ; Sector dx to the byte offset cx:dx in the file (shifted by the alignment shift).
@@ -1500,15 +1560,15 @@ UNLOAD_SEGMENTS:	xor	cx, cx
 	mov	cx, word ptr es:[si+se_flags]
 	mov	di, word ptr es:[si+se_handle_lo]
 	mov	ax, word ptr es:[si+se_handle_hi]
-	mov	word ptr es:[si+se_handle_lo], 0FFFFh
-	mov	word ptr es:[si+se_handle_hi], 0FFFFh
-	mov	word ptr es:[si+se_linear_hi], 0FFFFh
+	mov	word ptr es:[si+se_handle_lo], NONE
+	mov	word ptr es:[si+se_handle_hi], NONE
+	mov	word ptr es:[si+se_linear_hi], NONE
 	mov	word ptr es:[si+se_linear_lo], 0FFFh	; 0FFFFh everywhere else
-	mov	word ptr es:[si+se_dos_sel], 0FFFFh
-	mov	word ptr es:[si+se_rm_seg], 0FFFFh
+	mov	word ptr es:[si+se_dos_sel], NONE
+	mov	word ptr es:[si+se_rm_seg], NONE
 	mov	si, ax
-	mov	ax, 0FB42h
-	mov	bx, 8
+	mov	ax, LOADER_API
+	mov	bx, LA_FREE
 	int	2Fh
 	pop	si
 	pop	bx
@@ -1520,7 +1580,7 @@ UNLOAD_SEGMENTS:	xor	cx, cx
 	pop	dx
 @@4:	ret
 @@5:	pop	dx
-	mov	ax, offset s_xxxALLOC_DeallocateM
+	mov	ax, offset msgFreeError
 	stc
 	ret
 ; Segment number ax to what a reference from SEGENT es:si gets: the code selector; for a
@@ -1580,7 +1640,7 @@ SEGMENT_SIZE:	dec	ax
 APPLY_RELOCATIONS:	mov	word ptr RELOCATION_FILE, bx
 	mov	cx, 2
 	mov	dx, offset RELOCATION_COUNT
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	jb	@@4
 	mov	cx, word ptr RELOCATION_COUNT
@@ -1612,7 +1672,7 @@ APPLY_RELOCATIONS:	mov	word ptr RELOCATION_FILE, bx
 	mov	bx, word ptr RELOCATION_FILE
 	mov	cx, RELOC_BUFFER_SIZE
 	mov	dx, offset RELOC_BUFFER
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	jb	@@7
 	mov	di, offset RELOC_BUFFER
@@ -1623,19 +1683,19 @@ APPLY_RELOCATIONS:	mov	word ptr RELOCATION_FILE, bx
 ; name, or a floating-point OS fixup) and write it to the chain of places it heads, or
 ; add it to one place.
 @@8:	mov	cl, byte ptr [di+r_flags]
-	and	cl, 3
-	cmp	cl, 0
+	and	cl, RF_KIND
+	cmp	cl, RF_INTERNAL
 	jne	@@9
 	jmp	@@17
-@@9:	cmp	cl, 1
+@@9:	cmp	cl, RF_ORDINAL
 	jne	@@10
 	jmp	@@13
-@@10:	cmp	cl, 2
+@@10:	cmp	cl, RF_NAME
 	jne	@@11
 	jmp	@@15
-@@11:	cmp	cl, 3
+@@11:	cmp	cl, RF_OSFIXUP
 	je	@@12
-	mov	ax, offset s_RELOCATE_FixIt_Inval
+	mov	ax, offset msgBadRelocation
 	stc
 	ret
 @@12:	mov	bx, word ptr [di+r_index]
@@ -1690,11 +1750,11 @@ APPLY_RELOCATIONS:	mov	word ptr RELOCATION_FILE, bx
 	jmp	@@19
 @@16:	pop	si
 	pop	es
-	mov	ax, offset s_RELOCATE_FixIt_Unabl
+	mov	ax, offset msgNameNotFound
 	stc
 	ret
 @@17:	mov	ax, word ptr [di+r_index]
-	cmp	ax, 0FFh		; a movable segment: [di+r_value] is an ordinal
+	cmp	ax, ENTRY_MOVABLE		; a movable segment: [di+r_value] is an ordinal
 	jne	@@18
 	mov	ax, word ptr [di+r_value]
 	call	ConvertOrdNumToSelectorOffset
@@ -1711,9 +1771,9 @@ APPLY_RELOCATIONS:	mov	word ptr RELOCATION_FILE, bx
 @@20:	mov	bx, word ptr [di+r_offset]
 	push	di
 	push	ds
-	test	byte ptr [di+r_flags], 4		; additive
+	test	byte ptr [di+r_flags], RF_ADDITIVE
 	je	@@22
-	cmp	byte ptr [di+r_type], 3		; a far pointer
+	cmp	byte ptr [di+r_type], RT_FAR_POINTER
 	je	@@21
 	mov	ds, ax
 	add	word ptr [bx], dx
@@ -1722,7 +1782,7 @@ APPLY_RELOCATIONS:	mov	word ptr RELOCATION_FILE, bx
 	add	word ptr [bx+2], dx
 	add	word ptr [bx], cx
 	jmp	@@26
-@@22:	cmp	byte ptr [di+r_type], 3		; a far pointer
+@@22:	cmp	byte ptr [di+r_type], RT_FAR_POINTER
 	je	@@24
 	mov	ds, ax
 @@23:	mov	di, word ptr [bx]
@@ -1753,7 +1813,7 @@ READ_RESOURCE_TABLE:	mov	cx, word ptr es:[ne_restab]
 	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[ne_rsrctab]
 	adc	cx, cx
-	mov	ax, 4200h
+	mov	ax, DOS_SEEK*256
 	int	21h
 	jb	@@2
 	mov	bx, word ptr es:[mh_file]
@@ -1763,7 +1823,7 @@ READ_RESOURCE_TABLE:	mov	cx, word ptr es:[ne_restab]
 	push	ds
 	mov	ax, es
 	mov	ds, ax
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	pop	ds
 	jb	@@2
@@ -1780,7 +1840,7 @@ READ_RESIDENT_NAMES:	mov	cx, word ptr es:[ne_modtab]
 	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[ne_restab]
 	adc	cx, cx
-	mov	ax, 4200h
+	mov	ax, DOS_SEEK*256
 	int	21h
 	jb	@@2
 	mov	bx, word ptr es:[mh_file]
@@ -1790,7 +1850,7 @@ READ_RESIDENT_NAMES:	mov	cx, word ptr es:[ne_modtab]
 	push	ds
 	mov	ax, es
 	mov	ds, ax
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	pop	ds
 	jb	@@2
@@ -1808,7 +1868,7 @@ READ_MODULE_REFS:	mov	cx, word ptr es:[ne_imptab]
 	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[ne_modtab]
 	adc	cx, cx
-	mov	ax, 4200h
+	mov	ax, DOS_SEEK*256
 	int	21h
 	jb	@@2
 	mov	bx, word ptr es:[mh_file]
@@ -1818,7 +1878,7 @@ READ_MODULE_REFS:	mov	cx, word ptr es:[ne_imptab]
 	push	ds
 	mov	ax, es
 	mov	ds, ax
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	pop	ds
 	jb	@@2
@@ -1837,7 +1897,7 @@ READ_IMPORTED_NAMES:	mov	bx, word ptr es:[mh_file]
 	jne	@@1
 	cmp	cx, word ptr es:[ne_nrestab+2]
 	je	@@2
-@@1:	mov	ax, 4200h
+@@1:	mov	ax, DOS_SEEK*256
 	int	21h
 	jb	@@3
 	mov	bx, word ptr es:[mh_file]
@@ -1847,7 +1907,7 @@ READ_IMPORTED_NAMES:	mov	bx, word ptr es:[mh_file]
 	push	ds
 	mov	ax, es
 	mov	ds, ax
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	pop	ds
 	jb	@@3
@@ -1863,7 +1923,7 @@ READ_NONRESIDENT_NAMES:	mov	cx, word ptr es:[ne_cbnrestab]
 	mov	bx, word ptr es:[mh_file]
 	mov	cx, word ptr es:[ne_nrestab+2]
 	mov	dx, word ptr es:[ne_nrestab]
-	mov	ax, 4200h
+	mov	ax, DOS_SEEK*256
 	int	21h
 	jb	@@2
 	mov	bx, word ptr es:[mh_file]
@@ -1872,7 +1932,7 @@ READ_NONRESIDENT_NAMES:	mov	cx, word ptr es:[ne_cbnrestab]
 	push	ds
 	mov	ax, es
 	mov	ds, ax
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	pop	ds
 	jb	@@2
@@ -1890,7 +1950,7 @@ READ_ENTRY_TABLE:	mov	cx, word ptr es:[ne_cbenttab]
 	mov	dx, word ptr NE_FILE_OFFSET
 	add	dx, word ptr es:[ne_enttab]
 	adc	cx, cx
-	mov	ax, 4200h
+	mov	ax, DOS_SEEK*256
 	int	21h
 	jb	@@2
 	mov	bx, word ptr es:[mh_file]
@@ -1899,7 +1959,7 @@ READ_ENTRY_TABLE:	mov	cx, word ptr es:[ne_cbenttab]
 	push	ds
 	mov	ax, es
 	mov	ds, ax
-	mov	ax, 3F00h
+	mov	ax, DOS_READ*256
 	int	21h
 	pop	ds
 	jb	@@2
@@ -1949,10 +2009,10 @@ CALL_LIBRARY_INIT:	test	word ptr es:[ne_flags], NF_LIBRARY
 	inc	di
 	jmp	short @@3
 @@4:	mov	byte ptr [di], '$'
-	mov	ax, offset s_Error_code
+	mov	ax, offset msgErrorCode
 	call	REPORT_ERROR
 	popa
-	mov	ax, offset s_DLL_Initialization_E
+	mov	ax, offset msgDllInitError
 	stc
 	ret
 ; Write ax as four hex digits to ERROR_CODE_HEX.
@@ -1962,10 +2022,10 @@ CALL_LIBRARY_INIT:	test	word ptr es:[ne_flags], NF_LIBRARY
 	mov	cx, 4
 @@7:	mov	ax, word ptr LIBRARY_INIT_RESULT
 	and	ax, 15
-	add	ax, 30h
-	cmp	ax, 39h
+	add	ax, '0'
+	cmp	ax, '9'
 	jle	@@6
-	add	ax, 7
+	add	ax, 'A'-'9'-1
 @@6:	mov	dx, ax
 	mov	byte ptr [di+3], dl
 	shr	word ptr LIBRARY_INIT_RESULT, 4
@@ -1995,7 +2055,7 @@ LOAD_REFERENCED_MODULES:	mov	cx, word ptr es:[ne_imptab]
 	inc	di
 	inc	si
 	loop	@@1
-	mov	si, offset s_DLL_EXTENSION
+	mov	si, offset dllExtension
 	mov	cx, 5
 	push	es
 	mov	ax, ds
@@ -2039,7 +2099,7 @@ CALL_WEP:	cmp	byte ptr es:[mh_init_done], 0
 	je	@@2
 	push	si
 	push	cx
-	mov	si, offset s_WEP_DLL
+	mov	si, offset wepName
 	call	FIND_RESIDENT_NAME
 	jb	@@1
 	call	ConvertOrdNumToSelectorOffset
@@ -2103,7 +2163,7 @@ ConvertOrdNumToSelectorOffset:	push	cx
 	mov	di, si
 	inc	si
 	mov	bx, 3
-	cmp	byte ptr es:[di], 0FFh	; type: 0FFh movable (6-byte entries), else the segment (3-byte entries)
+	cmp	byte ptr es:[di], ENTRY_MOVABLE	; type: 0FFh movable (6-byte entries), else the segment (3-byte entries)
 	jne	@@1
 	add	bx, 3
 @@1:	cmp	ax, dx
@@ -2115,7 +2175,7 @@ ConvertOrdNumToSelectorOffset:	push	cx
 @@3:	xor	ax, ax
 	mov	al, byte ptr es:[di]
 	mov	bx, word ptr es:[si+1]	; fixed entry: flags, offset
-	cmp	al, 0FFh
+	cmp	al, ENTRY_MOVABLE
 	jne	@@4
 	mov	al, byte ptr es:[si+3]	; movable entry: flags, int 3Fh, segment, offset
 	mov	bx, word ptr es:[si+4]	; its offset
@@ -2131,7 +2191,7 @@ ConvertOrdNumToSelectorOffset:	push	cx
 	pop	dx
 	pop	cx
 	mov	bx, 0FFFFh
-	mov	ax, offset s_EXETABLES_ConvertOrd
+	mov	ax, offset msgBadOrdinal
 	stc
 	ret
 ; EXCEPTION_11_HANDLER:PMtoRMCallTHUNK: a far call through a real-mode segment's thunk
@@ -2149,7 +2209,7 @@ PMtoRMCallTHUNK:	mov	ax, word ptr es:[si+se_rm_seg]
 	mov	di, offset RMCALL_REGS
 	mov	word ptr es:[di+rm_cs], ax
 	lds	si, dword ptr [bp+EXC_IP]
-	cmp	byte ptr [si], 9Ah		; call far
+	cmp	byte ptr [si], OP_CALL_FAR
 	jne	EXC0B_NOT_CALL
 	pop	ds
 	pop	si
@@ -2170,30 +2230,30 @@ PMtoRMCallTHUNK:	mov	ax, word ptr es:[si+se_rm_seg]
 	push	cx
 	mov	cx, 2
 	xor	bx, bx
-	mov	ax, 301h
+	mov	ax, DPMI_CALL_REAL_FAR
 	int	31h
 	jb	EXC0B_BAD_SEGMENT
 	add	sp, 4
 	mov	ax, word ptr es:[di+rm_eax]
 	mov	dx, word ptr es:[di+rm_edx]
-	add	word ptr [bp+EXC_IP], 5
+	add	word ptr [bp+EXC_IP], 5	; past the instruction
 	clc
 ; The exits of PMtoRMCallTHUNK.
 EXC0B_RETURN:	pop	di
 	pop	es
 	ret
-EXC0B_NO_SEGMENT:	mov	ax, offset s_EXCEPTION_11_HANDLER
+EXC0B_NO_SEGMENT:	mov	ax, offset msgThunkSelector
 	stc
 	jmp	short EXC0B_RETURN
-EXC0B_BAD_SEGMENT:	mov	ax, offset s_EXCEPTION_11_HANDLERx
+EXC0B_BAD_SEGMENT:	mov	ax, offset msgThunkCall
 	add	sp, 4
 	stc
 	jmp	short EXC0B_RETURN
-EXC0B_NOT_CALL:	mov	ax, offset s_EXCEPTION_11_HANDER
+EXC0B_NOT_CALL:	mov	ax, offset msgThunkNotCall
 	stc
 	jmp	short EXC0B_RETURN
 ; Selector bx to the paragraph of its base, in bx; carry when the base is not on a paragraph.
-SELECTOR_PARAGRAPH:	mov	ax, 6
+SELECTOR_PARAGRAPH:	mov	ax, DPMI_GET_BASE
 	int	31h
 	jb	@@1
 	mov	ax, dx
@@ -2213,10 +2273,10 @@ SELECTOR_INCREMENT	dw	0	; DPMI function 3
 DPMI_PROCESSOR	dw	0	; from INT 2Fh 1687h
 DPMI_VERSION	dw	0
 DPMI_FREE_INFO	db	48 dup (0)	; DPMI function 500h
-s_INITIAL_Error_in	db	13, 10, 'INITIAL: Error in loader initialization -- loading process terminated$'
-s_INTERRUPT_2F_HOOK	db	13, 10, 'INTERRUPT_2F_HOOK: Invalid request code$'
-s_INTERRUPT_2F_HOOKx	db	13, 10, 'INTERRUPT_2F_HOOK: Get Available Memory Error$'
-s_INITIAL_Shrink_Error	db	13, 10, 'INITIAL: Shrink Error$'
+msgInitError	db	13, 10, 'INITIAL: Error in loader initialization -- loading process terminated$'
+msgBadRequest	db	13, 10, 'INTERRUPT_2F_HOOK: Invalid request code$'
+msgFreeInfoError	db	13, 10, 'INTERRUPT_2F_HOOK: Get Available Memory Error$'
+msgShrinkError	db	13, 10, 'INITIAL: Shrink Error$'
 NE_HEADER	NEHDR	<>	; the NE header of the file being loaded
 	db	40h dup (0)
 FILE_BUFFER	db	3Ch dup (0)	; the MZ header, then the file's segment table
@@ -2231,48 +2291,48 @@ MODULE_BLOCK_SIZE	dw	0
 ARGS_START	dw	0	; the arguments after the program name
 ARGS_LENGTH	dw	0
 NAME_HAS_DOT	dw	0
-s_Error_loading_proces	db	13, 10, 'Error: loading process aborted', 13, 10, '$'
+msgAborted	db	13, 10, 'Error: loading process aborted', 13, 10, '$'
 MODULE_COUNT	dw	0
 MODULE_LIST_NEXT	dw	0
 MODULE_LIST	dw	40 dup (0)	; the module block selectors, in load order
-s_DPMI_Loader_Version	db	13, 10, 'DPMI Loader Version 1.000 Copyright (c) 1991 Borland International', 13, 10, '$'
+msgBanner	db	13, 10, 'DPMI Loader Version 1.000 Copyright (c) 1991 Borland International', 13, 10, '$'
 	db	' $*$*$*', 5, 2, 0, 0	; unreferenced
-s_DPMI_LOADER	db	'DPMI LOADER', 0, 0
-s_EXCEPTION_11_HANDLER	db	13, 10, 'EXCEPTION_11_HANDLER:PMtoRMCallTHUNK:ConvertDOSSelectorToDOSSegmentAddressError$'
-s_EXCEPTION_11_HANDLERx	db	13, 10, 'EXCEPTION_11_HANDLER:PMtoRMCallTHUNK:DPMICallRealModeProcedureError$'
-s_EXCEPTION_11_HANDER	db	13, 10, 'EXCEPTION_11_HANDER:PMtoRMCallTHUNK:InvalidTHUNKInstruction$'
-s_EXETABLES_ConvertOrd	db	13, 10, 'EXETABLES:ConvertOrdNumToSelectorOffset:InvalidOrdinalNumber$'
-s_xxxALLOC_AllocateMem	db	13, 10, 'xxxALLOC:AllocateMemory:MemoryAllocationError$'
-s_xxxALLOC_DeallocateM	db	13, 10, 'xxxALLOC:DeallocateMemory:MemoryDeallocationError$'
-s_DPMIALLOC_AllocateLD	db	13, 10, 'DPMIALLOC:AllocateLDT:GetLDTError$'
-s_DPMIALLOC_AllocateLDx	db	13, 10, 'DPMIALLOC:AllocateLDT:SetLDTAccessError$'
-s_DPMIALLOC_SetupLDT_S	db	13, 10, 'DPMIALLOC:SetupLDT:SetLDTLimitError$'
-s_DPMIALLOC_SetupLDT_Sx	db	13, 10, 'DPMIALLOC:SetupLDT:SetLDTAddressError$'
-s_DLL_Initialization_E	db	' -- DLL Initialization Error$'
-s_RELOCATE_FixIt_Reloc	db	13, 10, 'RELOCATE:FixIt:Relocatable code has zero relocations$'
-s_RELOCATE_FixIt_Unabl	db	13, 10, 'RELOCATE:FixIt:Unable to find imported name in resident name table$'
-s_RELOCATE_FixIt_Inval	db	13, 10, 'RELOCATE:FixIt:Invalid Fix Up Type in relocation table$'
-s_DPMILDT_SaveSegmentI	db	13, 10, 'DPMILDT:SaveSegmentInfo:Failed to set segment base address$'
-s_DPMILDT_SaveSegmentIx	db	13, 10, 'DPMILDT:SaveSegmentInfo:Failed to set segment limit$'
-s_DPMILDT_GetSegmentIn	db	13, 10, 'DPMILDT:GetSegmentInfo:Failed to get segment base address$'
-s_Invalid_format_tlink	db	13, 10, 'Invalid format -- tlink with /2 option', 13, 10, '$'
-s_Cannot_load_EXE	db	13, 10, 'Cannot load EXE file with more than 85 segments', 13, 10, '$'
-s_JLOADER_CheckSegTabl	db	13, 10, 'JLOADER:CheckSegTableSpace: 0 segments in EXE file', 13, 10, '$'
-s_Cannot_allocate_requ	db	13, 10, 'Cannot allocate required memory', 13, 10, '$'
-s_Cannot_allocate_LDT	db	13, 10, 'Cannot allocate LDT', 13, 10, '$'
-s_Missing_filename	db	13, 10, 'Missing filename', 13, 10, '$'
-s_DPMISETP_Cannot_get	db	13, 10, 'DPMISETP: Cannot get descriptor', 13, 10, '$'
-s_DPMISETP_Cannot_set	db	13, 10, 'DPMISETP: Cannot set descriptor access rights', 13, 10, '$'
-s_JLOADER_Error_while	db	13, 10, 'JLOADER: Error while loading segment', 13, 10, '$'
-s_JLOADER_Inconsistent	db	13, 10, 'JLOADER: Inconsistent Module Table size', 13, 10, '$'
+loaderName	db	'DPMI LOADER', 0, 0
+msgThunkSelector	db	13, 10, 'EXCEPTION_11_HANDLER:PMtoRMCallTHUNK:ConvertDOSSelectorToDOSSegmentAddressError$'
+msgThunkCall	db	13, 10, 'EXCEPTION_11_HANDLER:PMtoRMCallTHUNK:DPMICallRealModeProcedureError$'
+msgThunkNotCall	db	13, 10, 'EXCEPTION_11_HANDER:PMtoRMCallTHUNK:InvalidTHUNKInstruction$'
+msgBadOrdinal	db	13, 10, 'EXETABLES:ConvertOrdNumToSelectorOffset:InvalidOrdinalNumber$'
+msgAllocError	db	13, 10, 'xxxALLOC:AllocateMemory:MemoryAllocationError$'
+msgFreeError	db	13, 10, 'xxxALLOC:DeallocateMemory:MemoryDeallocationError$'
+msgSelectorError	db	13, 10, 'DPMIALLOC:AllocateLDT:GetLDTError$'
+msgRightsError	db	13, 10, 'DPMIALLOC:AllocateLDT:SetLDTAccessError$'
+msgLimitError	db	13, 10, 'DPMIALLOC:SetupLDT:SetLDTLimitError$'
+msgBaseError	db	13, 10, 'DPMIALLOC:SetupLDT:SetLDTAddressError$'
+msgDllInitError	db	' -- DLL Initialization Error$'
+msgNoRelocations	db	13, 10, 'RELOCATE:FixIt:Relocatable code has zero relocations$'
+msgNameNotFound	db	13, 10, 'RELOCATE:FixIt:Unable to find imported name in resident name table$'
+msgBadRelocation	db	13, 10, 'RELOCATE:FixIt:Invalid Fix Up Type in relocation table$'
+msgSaveBaseError	db	13, 10, 'DPMILDT:SaveSegmentInfo:Failed to set segment base address$'
+msgSaveLimitError	db	13, 10, 'DPMILDT:SaveSegmentInfo:Failed to set segment limit$'
+msgGetBaseError	db	13, 10, 'DPMILDT:GetSegmentInfo:Failed to get segment base address$'
+msgNotNE	db	13, 10, 'Invalid format -- tlink with /2 option', 13, 10, '$'
+msgTooManySegments	db	13, 10, 'Cannot load EXE file with more than 85 segments', 13, 10, '$'
+msgNoSegments	db	13, 10, 'JLOADER:CheckSegTableSpace: 0 segments in EXE file', 13, 10, '$'
+msgNoMemory	db	13, 10, 'Cannot allocate required memory', 13, 10, '$'
+msgNoSelectors	db	13, 10, 'Cannot allocate LDT', 13, 10, '$'
+msgNoFilename	db	13, 10, 'Missing filename', 13, 10, '$'
+msgGetDescriptorError	db	13, 10, 'DPMISETP: Cannot get descriptor', 13, 10, '$'
+msgSetDescriptorError	db	13, 10, 'DPMISETP: Cannot set descriptor access rights', 13, 10, '$'
+msgSegmentLoadError	db	13, 10, 'JLOADER: Error while loading segment', 13, 10, '$'
+msgTableSizeError	db	13, 10, 'JLOADER: Inconsistent Module Table size', 13, 10, '$'
 ; One message, printed whole by REPORT_ERROR with a digit in each of the four slots.
-s_DOS_V3_30	db	13, 10, 'DOS V3.30 Error (pp 6-42 thru 6-46/Technical Ref Manual', 13, 10, '  Extended Error Code '
+msgDosError	db	13, 10, 'DOS V3.30 Error (pp 6-42 thru 6-46/Technical Ref Manual', 13, 10, '  Extended Error Code '
 DOSERR_CODE	db	0, 0
-s_Error_Class	db	13, 10, '  Error Class '
+msgDosClass	db	13, 10, '  Error Class '
 DOSERR_CLASS	db	0, 0
-s_Suggested_Action	db	13, 10, '  Suggested Action '
+msgDosAction	db	13, 10, '  Suggested Action '
 DOSERR_ACTION	db	0, 0
-s_Locus	db	13, 10, '  Locus '
+msgDosLocus	db	13, 10, '  Locus '
 DOSERR_LOCUS	db	0, 0
 	db	13, 10, '$', 0, 0, 0, 0, 0, 0, 0
 BLOCK_SIZE_HIGH	dw	0	; AllocateMemory: size, also the limit SetupLDT sets
@@ -2283,9 +2343,9 @@ DATA_RIGHTS	dw	12h	; data, read/write, not present
 CODE_RIGHTS	dw	1Ah	; code, readable, not present
 DPMI_ENTRY	dw	0	; the DPMI host's mode switch
 DPMI_ENTRY_SEGMENT	dw	0
-s_Error_getting_protec	db	13, 10, 'Error getting protected mode entry point$'
-s_Error_allocating_mem	db	13, 10, 'Error allocating memory for DOS extender$'
-s_Error_switching_to	db	13, 10, 'Error switching to protected mode$'
+msgNoDpmi	db	13, 10, 'Error getting protected mode entry point$'
+msgNoHostMemory	db	13, 10, 'Error allocating memory for DOS extender$'
+msgSwitchError	db	13, 10, 'Error switching to protected mode$'
 	db	6 dup (0)
 DESCRIPTOR_BUFFER	db	5 dup (0)	; DPMI function 11
 DESCRIPTOR_ACCESS	dw	0	; its access rights bytes
@@ -2293,9 +2353,9 @@ DESCRIPTOR_ACCESS	dw	0	; its access rights bytes
 SELECTOR_1	dw	0	; MARK_PRESENT, TOGGLE_PRESENT
 SELECTOR_2	dw	0
 	db	820 dup (0)
-s_LOADMODULE_DemandLoa	db	13, 10, 'LOADMODULE:DemandLoad Segment$'	; unreferenced, like the next two
-s_LOADMODULE_Begin_Loa	db	13, 10, 'LOADMODULE:Begin Loading$'
-s_LOADMODULE_Segment	db	13, 10, 'LOADMODULE:Segment ', 0
+msgDemandLoad	db	13, 10, 'LOADMODULE:DemandLoad Segment$'	; unreferenced, like the next two
+msgBeginLoad	db	13, 10, 'LOADMODULE:Begin Loading$'
+msgSegment	db	13, 10, 'LOADMODULE:Segment ', 0
 	db	0, '$'
 	db	141 dup (0)
 RELOC_BUFFER	db	RELOC_BUFFER_SIZE dup (0)	; relocation records, a buffer-load at a time
@@ -2307,12 +2367,12 @@ MODULE_LIST_PTR	dw	MODULE_LIST
 ; FIDRQQ, FIWRQQ, FJARQQ, FJSRQQ, FJCRQQ (inferred from the values, which are the emulator's).
 OSFIXUP_VALUES	dw	0FE32h, 0632h, 0E32h, 1632h, 5C32h, 0A23Dh, 4000h, 8000h, 0C000h
 	db	14 dup (0)
-s_WEP_DLL	db	'WEP'
-s_DLL_EXTENSION	db	'.DLL', 0
+wepName	db	'WEP'
+dllExtension	db	'.DLL', 0
 MODULE_LIST_PTR_2	dw	MODULE_LIST
 MODULE_NUMBER	dw	0	; module references are counted from here
 ; One message: 'Error code:', four hex digits, a space and the module name.
-s_Error_code	db	13, 10, 'Error code:'
+msgErrorCode	db	13, 10, 'Error code:'
 ERROR_CODE_HEX	db	4 dup (0)
 	db	' '
 ERROR_MODULE_NAME	db	40 dup (0)

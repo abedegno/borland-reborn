@@ -1,12 +1,31 @@
 {$P512}
 program EmsTest;
 
+const
+  PageWords = $2000;            { an EMS page is 16 KB }
+  MaxTestPages = $80;
+  Rounds = 250;                 { of part three }
+  EmsInt = $67;
+  DeviceNameOfs = $000A;        { the name in the driver's header, in the segment of INT 67h }
+
+  { the functions of INT 67h }
+  emsStatus = $40;
+  emsPageFrame = $41;
+  emsPageCount = $42;           { free pages in BX, all pages in DX }
+  emsAllocate = $43;
+  emsMap = $44;
+  emsFree = $45;
+  emsVersion = $46;
+  emsSaveMap = $47;
+  emsRestoreMap = $48;
+  emsHandlePages = $4D;         { the pages of every handle }
+
 type
   Str4 = string[4];
   Str80 = string[80];
 
   IntPtr = ^integer;
-  PageArr = array[1..$2000] of integer;
+  PageArr = array[1..PageWords] of integer;
   Name8 = array[1..8] of char;
   HandleRec = record
     Handle, Pages: integer;
@@ -56,7 +75,7 @@ begin
 end;
 
 { Does nothing (never called). }
-procedure P4;
+procedure DoNothing;
 begin
 end;
 
@@ -87,7 +106,7 @@ begin
 end;
 
 const
-  Int67Words: array[0..1] of integer = ($19C, 0);
+  Int67Words: array[0..1] of integer = ($19C, 0);     { 0000:019C, the vector of INT 67h }
 var
   Int67Vec: VecPtr absolute Int67Words;
 
@@ -96,7 +115,7 @@ function EmsCall(Func: byte; var Regs: RegType): byte;
 begin
   Regs.AH := Func;
   Regs.DX := Handle;
-  Intr($67, Regs);
+  Intr(EmsInt, Regs);
   EmsCall := Regs.AH;
 end;
 
@@ -136,8 +155,8 @@ procedure Quit;
 begin
   if Handle <> -1 then
   begin
-    if StatusOk(EmsCall($48, Regs)) then ;
-    if StatusOk(EmsCall($45, Regs)) then ;
+    if StatusOk(EmsCall(emsRestoreMap, Regs)) then ;
+    if StatusOk(EmsCall(emsFree, Regs)) then ;
   end;
   Halt;
 end;
@@ -182,7 +201,7 @@ end;
 { Returns the segment of the EMS page frame. }
 function FrameSeg: integer;
 begin
-  if StatusOk(EmsCall($41, Regs)) then
+  if StatusOk(EmsCall(emsPageFrame, Regs)) then
     FrameSeg := Regs.BX
   else
     Quit;
@@ -191,7 +210,7 @@ end;
 { Returns the number of free EMS pages. }
 function FreePageCount: integer;
 begin
-  if StatusOk(EmsCall($42, Regs)) then
+  if StatusOk(EmsCall(emsPageCount, Regs)) then
     FreePageCount := Regs.BX
   else
     Quit;
@@ -202,7 +221,7 @@ procedure MapPage(Physical, Logical: integer);
 begin
   Regs.AL := Physical;
   Regs.BX := Logical;
-  if not StatusOk(EmsCall($44, Regs)) then
+  if not StatusOk(EmsCall(emsMap, Regs)) then
     Quit;
 end;
 
@@ -212,7 +231,7 @@ var
   I: integer;
 begin
   MapPage(Physical, Logical);
-  for I := 1 to $2000 do
+  for I := 1 to PageWords do
     Page[Physical]^[I] := I + Logical;
 end;
 
@@ -225,7 +244,7 @@ var
 begin
   CheckPage := true;
   P := Ptr(Seg(Page[Physical]^), Ofs(Page[Physical]^));
-  for I := 1 to $2000 do
+  for I := 1 to PageWords do
   begin
     if P^ <> I + Logical then
     begin
@@ -266,7 +285,7 @@ end;
 function Allocate(Pages: integer): integer;
 begin
   Regs.BX := Pages;
-  if StatusOk(EmsCall($43, Regs)) then
+  if StatusOk(EmsCall(emsAllocate, Regs)) then
     Allocate := Pages
   else
     Quit;
@@ -276,7 +295,7 @@ end;
 { Frees the handle and its pages. }
 procedure Deallocate;
 begin
-  if not StatusOk(EmsCall($45, Regs)) then
+  if not StatusOk(EmsCall(emsFree, Regs)) then
     Quit;
   Handle := -1;
 end;
@@ -284,7 +303,7 @@ end;
 { Saves the page map for the handle, then maps the window. }
 procedure SaveMap;
 begin
-  if not StatusOk(EmsCall($47, Regs)) then
+  if not StatusOk(EmsCall(emsSaveMap, Regs)) then
     Quit;
   MapWindow;
 end;
@@ -292,7 +311,7 @@ end;
 { Restores the page map saved for the handle. }
 procedure RestoreMap;
 begin
-  if not StatusOk(EmsCall($48, Regs)) then
+  if not StatusOk(EmsCall(emsRestoreMap, Regs)) then
     Quit;
 end;
 
@@ -302,7 +321,7 @@ procedure PartOne;
   { Returns the manager's LIM version, in BCD. }
   function Version: byte;
   begin
-    if StatusOk(EmsCall($46, Regs)) then
+    if StatusOk(EmsCall(emsVersion, Regs)) then
       Version := Regs.AL
     else
       Quit;
@@ -311,7 +330,7 @@ procedure PartOne;
   { Returns the total number of EMS pages. }
   function TotalPages: integer;
   begin
-    if StatusOk(EmsCall($42, Regs)) then
+    if StatusOk(EmsCall(emsPageCount, Regs)) then
       TotalPages := Regs.DX
     else
       Quit;
@@ -326,9 +345,9 @@ procedure PartOne;
       EmsInstalled := false;
       Writeln('Expanded Memory Manager Interrupt (INT 67H) not installed.');
     end
-    else if EmsCall($40, Regs) = 0 then
+    else if EmsCall(emsStatus, Regs) = 0 then
     begin
-      NamePtr := Ptr(Seg(Int67Vec^^), $000A);
+      NamePtr := Ptr(Seg(Int67Vec^^), DeviceNameOfs);
       if NamePtr^ <> 'EMMXXXX0' then
       begin
         EmsInstalled := false;
@@ -338,7 +357,7 @@ procedure PartOne;
     else
     begin
       EmsInstalled := false;
-      if Regs.AH <> $40 then
+      if Regs.AH <> emsStatus then
       begin
         if StatusOk(Regs.AH) then ;
       end
@@ -356,7 +375,7 @@ procedure PartOne;
       Regs.ES := Seg(Map);
       Regs.DI := Ofs(Map);
       Regs.BX := 0;
-      if StatusOk(EmsCall($4D, Regs)) then
+      if StatusOk(EmsCall(emsHandlePages, Regs)) then
         HandlePages := Regs.BX
       else
         Quit;
@@ -401,10 +420,10 @@ begin
   FreeBefore := FreePageCount;
   WinSeg := FrameSeg;
   Page[0] := Ptr(WinSeg, 0);
-  Page[1] := Ptr(WinSeg + 1 * ($2000 div 8), 0);
-  Page[2] := Ptr(WinSeg + 2 * ($2000 div 8), 0);
-  Page[3] := Ptr(WinSeg + 3 * ($2000 div 8), 0);
-  NumPages := Min($80, FreeBefore);
+  Page[1] := Ptr(WinSeg + 1 * (PageWords div 8), 0);
+  Page[2] := Ptr(WinSeg + 2 * (PageWords div 8), 0);
+  Page[3] := Ptr(WinSeg + 3 * (PageWords div 8), 0);
+  NumPages := Min(MaxTestPages, FreeBefore);
   Write('Allocating ' + IntStr(NumPages, 0) + ' pages EMS memory: ':38);
   NumPages := Allocate(NumPages);
   Report(NumPages = FreeBefore - FreePageCount, 'Memory allocation failure');

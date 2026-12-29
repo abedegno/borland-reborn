@@ -65,6 +65,66 @@ typedef struct {
 #define OP_INSERT	0x38	/* + text, closed by a zero byte */
 #define OP_LITERAL	0x39	/* + number */
 
+/* the commands of the environment that OP_RETURN can give; the names are those a script uses */
+#define CMD_EXIT		1
+#define CMD_WRITE_BLOCK		2
+#define CMD_READ_BLOCK		3
+#define CMD_GET_FIND_STRING	4
+#define CMD_REPEAT_SEARCH	5
+#define CMD_REPLACE		6
+#define CMD_WORD_HELP		9
+#define CMD_PRINT_BLOCK		11
+#define CMD_SAVE_FILE		18
+#define CMD_QUIT		(-126)
+#define CMD_NEXT_WINDOW		(-125)
+#define CMD_HELP		(-124)
+#define CMD_LAST_HELP		(-123)
+#define CMD_ZOOM_WINDOW		(-117)
+#define CMD_MENU		(-116)
+#define CMD_CLOSE_WINDOW	(-115)
+#define CMD_OPEN_FILE		(-114)
+#define CMD_NEXT_ERROR		(-112)
+#define CMD_PREV_ERROR		(-111)
+#define CMD_COMPILE_FILE	(-110)
+#define CMD_MAKE_PROJECT	(-109)
+#define CMD_VIEW_USER_SCREEN	(-108)
+#define CMD_RUN_PROGRAM		(-107)
+#define CMD_TRACE		(-106)
+#define CMD_STEP		(-105)
+#define CMD_RUN_TO_HERE		(-104)
+#define CMD_MODIFY		(-102)
+#define CMD_SET_BREAKPOINT	(-100)
+#define CMD_ADD_WATCH		(-98)
+#define CMD_RESET_PROGRAM	(-96)
+#define CMD_VIEW_CALL_STACK	(-95)
+#define CMD_INSPECT		(-94)
+#define CMD_GOTO_WINDOW1	(-91)
+#define CMD_GOTO_WINDOW2	(-90)
+#define CMD_GOTO_WINDOW3	(-89)
+#define CMD_GOTO_WINDOW4	(-88)
+#define CMD_GOTO_WINDOW5	(-87)
+#define CMD_GOTO_WINDOW6	(-86)
+#define CMD_GOTO_WINDOW7	(-85)
+#define CMD_GOTO_WINDOW8	(-84)
+#define CMD_GOTO_WINDOW9	(-83)
+#define CMD_WINDOW_LIST		(-82)
+#define CMD_80			(-80)
+#define CMD_SYSTEM_MENU		(-73)
+#define CMD_FILE_MENU		(-72)
+#define CMD_EDIT_MENU		(-71)
+#define CMD_SEARCH_MENU		(-70)
+#define CMD_RUN_MENU		(-69)
+#define CMD_COMPILE_MENU	(-68)
+#define CMD_DEBUG_MENU		(-67)
+#define CMD_OPTIONS_MENU	(-65)
+#define CMD_WINDOW_MENU		(-63)
+#define CMD_HELP_MENU		(-62)
+#define CMD_CLIP_CUT		(-61)
+#define CMD_CLIP_PASTE		(-60)
+#define CMD_CLIP_COPY		(-59)
+#define CMD_CLIP_CLEAR		(-58)
+#define CMD_CLIP_SHOW		(-57)
+
 typedef struct {
 	int id;
 	unsigned size;

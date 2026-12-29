@@ -330,7 +330,8 @@ done:
 }
 
 /* Spells an argument list "(int, char *)": the codes up to the next '$' or the end. Each
- * argument's spelling is kept in poolnext for later t<n> codes. */
+ * argument's spelling is kept in poolnext for later t<n> codes.
+ * bug: there is room in seen for 35 arguments, and nothing checks for more. */
 void dargs(char **src, char **dst, unsigned *roomp)
 {
 	register int i;

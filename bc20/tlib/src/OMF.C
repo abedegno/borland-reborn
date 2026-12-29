@@ -38,8 +38,33 @@
 #define LEDATA	0xA0
 #define LIDATA	0xA2
 #define COMDEF	0xB0
+#define CC_LIBRARY_MIN	0x9E	/* classes of COMENT that are not for the debugger: the default library and others */
+#define CC_LIBRARY_MAX	0xA1
 #define LIBHDR	0xF0	/* a library's header record */
 #define LIBEND	0xF1	/* the record that pads a library's last page */
+
+#define NAME_MAX	61	/* longer names are cut */
+#define DICT_BLOCK	512	/* bytes in a block of the dictionary: a byte for each bucket, one for
+				 * the free space, then the names */
+#define NBUCKETS	37
+#define BLOCK_FULL	0xFF	/* in place of the free space */
+
+/* The extended dictionary: its first word, and the numbers that seedlnames() gives to the names
+ * every module uses. The two negative ones stand for names made of the module's own. */
+#define EXTDICT_MAGIC	0x2BAD
+#define LN__TEXT	1
+#define LN__DATA	2
+#define LN__BSS		3
+#define LN_CODE		5
+#define LN_DATA		6
+#define LN_BSS		7
+#define LN_MOD_DATA	(-31)	/* <module>_DATA */
+#define LN_MOD_TEXT	(-32)	/* <module>_TEXT */
+
+/* the attribute byte of a SEGDEF */
+#define SEG_ALIGN	0xE0
+#define BYTE_PUBLIC	0x28
+#define WORD_PUBLIC	0x48
 
 /* A library's header record: written first with a page size, rewritten at the end with
  * the dictionary's place and size. */
@@ -98,7 +123,7 @@ int nxnames = 0;
 void noextdict(char *why)
 {
 	edict = 0;
-	error(0, "%s - extended dictionary not created.", why);
+	error(WARNING, "%s - extended dictionary not created.", why);
 }
 
 /* Frees a list of names and empties it. */
@@ -153,7 +178,7 @@ char *omfstring(void)
 
 	n = *rec_p;
 	rec_p++;
-	m = n < 61 ? n : 61;
+	m = n < NAME_MAX ? n : NAME_MAX;
 	memcpy(nbuf, rec_p, m);
 	nbuf[m] = 0;
 	rec_p += n;
@@ -168,9 +193,9 @@ void putrec(FILE *fp)
 		errno = 0;
 		if (fwrite(recbuf, 1, rec_size, fp) < rec_size)
 			if (errno)
-				error(2, "Could not write output.");
+				error(DOS_ERROR, "Could not write output.");
 			else
-				error(1, "Output device is full.");
+				error(ERROR, "Output device is full.");
 	}
 }
 
@@ -206,19 +231,19 @@ again:
 		if ((c & 0xFE) == 0xF0)
 			rec_type = c;
 		else
-			error(1, "bad OMF record type 0x%X encountered", c);
+			error(ERROR, "bad OMF record type 0x%X encountered", c);
 	*(word *)rec_p = recdatalen = getw(fp);
 	rec_size = recdatalen + 3;
 	rec_p += 2;
 	if (rec_size > bufsize) {
 		bufsize = rec_size;
 		if ((recbuf = realloc(recbuf, bufsize)) == NULL)
-			error(1, "record length %u exceeds available buffer.", rec_size);
+			error(ERROR, "record length %u exceeds available buffer.", rec_size);
 		rec_p = recbuf + 3;
 	}
 	fread(rec_p, 1, recdatalen, fp);
 	in_pos += rec_size;
-	if (rec_type == KIND(LINNUM) || rec_type == KIND(COMENT) && (recbuf[4] < 0x9E || recbuf[4] > 0xA1)) {
+	if (rec_type == KIND(LINNUM) || rec_type == KIND(COMENT) && (recbuf[4] < CC_LIBRARY_MIN || recbuf[4] > CC_LIBRARY_MAX)) {
 		if (zeroflag)
 			goto again;
 		if (edict && (rec_type == KIND(LINNUM) || rec_type == KIND(COMENT) && (recbuf[4] > 0xE0 || recbuf[4] <= 0xF8)))
@@ -247,7 +272,7 @@ char nextmod(FILE *fp, word page)
 	} else if ((rec_type & 0xFE) == 0xF0)
 		return 0;
 	else
-		error(1, " record kind 0x%X found, expected theadr or lheadr", rec_type * 2 + 0x6E);
+		error(ERROR, " record kind 0x%X found, expected theadr or lheadr", rec_type * 2 + 0x6E);
 	return 1;
 }
 
@@ -258,7 +283,7 @@ void newmod(void)
 	struct mod *m;
 
 	if ((m = calloc(1, sizeof(struct mod))) == NULL)
-		error(1, "Memory full");
+		error(ERROR, "Memory full");
 	m->next = module_chain;
 	module_chain = m;
 	m->page = out_pos >> pageshift;
@@ -287,7 +312,7 @@ void pubdef(void)
 	while (rec_p - recbuf + 2 < rec_size) {
 		name = omfstring();
 		if (!lookup(1, publics_table, name, hash(name), &data))
-			error(1, "public '%s' in module '%s' clashes with prior module '%.*s'", demangle(name), module_name,
+			error(ERROR, "public '%s' in module '%s' clashes with prior module '%.*s'", demangle(name), module_name,
 			      strlen((*(struct mod **)data)->sym + 6) - 1, (*(struct mod **)data)->sym + 6);
 		*(struct mod **)data = module_chain;
 		offset = *(word *)rec_p;
@@ -311,8 +336,8 @@ void pubdef(void)
 	}
 }
 
-/* For the extended dictionary: -31 for a segment named <module>_DATA, -32 for
- * <module>_TEXT, else 0 (lnameidx() gives those names no LNAME of their own). */
+/* For the extended dictionary: LN_MOD_DATA for a segment named
+ * <module>_DATA, LN_MOD_TEXT for <module>_TEXT, else 0 (lnameidx() gives those names no LNAME of their own). */
 int groupseg(char *s)
 {
 	unsigned n;
@@ -320,9 +345,9 @@ int groupseg(char *s)
 	if ((n = strlen(s)) > 5 && strlen(module_name) == n - 5)
 		if (strcmp("_DATA", s + n - 5) == 0) {
 			if (strncmp(s, module_name, n - 5) == 0)
-				return -31;
+				return LN_MOD_DATA;
 		} else if (strcmp("_TEXT", s + n - 5) == 0 && strncmp(s, module_name, n - 5) == 0)
-			return -32;
+			return LN_MOD_TEXT;
 	return 0;
 }
 
@@ -610,9 +635,9 @@ void omfrec(int kind)
 		if (lebufsize) {
 			if (lebufsize < rec_size)
 				if ((lebuf = realloc(lebuf, rec_size)) == NULL)
-					error(1, "can't grow LE/LIDATA record buffer");
+					error(ERROR, "can't grow LE/LIDATA record buffer");
 		} else if ((lebuf = malloc(lebufsize = bufsize)) == NULL)
-			error(1, "couldn't get LE/LIDATA record buffer");
+			error(ERROR, "couldn't get LE/LIDATA record buffer");
 		memcpy(lebuf, recbuf, rec_size);
 		break;
 	case KIND(COMDEF):
@@ -635,7 +660,7 @@ void omfrec(int kind)
 		if (!edict)
 			break;
 		if ((x = calloc(1, sizeof(struct ext))) == NULL)
-			error(1, "couldn't alloc memory for per module data");
+			error(ERROR, "couldn't alloc memory for per module data");
 		omfstring();
 		exthead != NULL ? (curext->next = x) : (exthead = x);	/* match: a ?: gives the original's stores */
 		curext = x;
@@ -660,14 +685,14 @@ void copymod(struct cmd *c)
 	out = NULL;
 	ops = 0;
 	if (c != NULL) {
-		if ((ops = c->ops) & 4)
+		if ((ops = c->ops) & OP_EXTRACT)
 			if ((out = fopen(c->path, "wb")) == NULL) {
-				error(0, "'%s' couldn't be created, original won't be changed", c->path);
+				error(WARNING, "'%s' couldn't be created, original won't be changed", c->path);
 				c->ops = ops = 0;
 			}
-		c->ops &= ~5;
+		c->ops &= ~(OP_REMOVE | OP_EXTRACT);
 	}
-	if ((skip = ops & 1) == 0)
+	if ((skip = ops & OP_REMOVE) == 0)
 		newmod();
 	for (;;) {
 		putrec(out);
@@ -711,7 +736,7 @@ void addmod(FILE *fp, struct cmd *c)
 		*p = sum;
 	} else {
 		if (rec_type != LIBHDR || !nextmod(fp, page = rec_size)) {
-			error(0, "added file '%s' does not begin correctly, ignored", c->path);
+			error(WARNING, "added file '%s' does not begin correctly, ignored", c->path);
 			return;
 		}
 		ok = 1;
@@ -776,12 +801,12 @@ void listing(char *name)
 		return;
 	remove(name);
 	if ((fp = fopen(name, "w+")) == NULL)
-		error(2, name);
+		error(DOS_ERROR, name);
 	if ((n = count = tcount(publics_table)) == 0)
 		fputs("No public symbols exist.\n", fp);
 	else {
 		if ((sp = syms = calloc(count, 4)) == NULL) {
-			error(0, "\r\nMemory full listing truncated!\r\n");
+			error(WARNING, "\r\nMemory full listing truncated!\r\n");
 			return;
 		}
 		data = NULL;
@@ -827,15 +852,15 @@ void dictsize(word extra)
 		nsyms++;
 		bytes += (strlen(data + 6) + 4) & ~1;
 	}
-	a = (nsyms + 34) / 35;
-	b = (bytes + 474 - extra - extra - 1) / (474 - extra);
+	a = (nsyms + NBUCKETS - 3) / (NBUCKETS - 2);
+	b = (bytes + (DICT_BLOCK - NBUCKETS - 1) - extra - extra - 1) / ((DICT_BLOCK - NBUCKETS - 1) - extra);
 	dictpages = a > b ? a : b;
 	dictpages = dictpages > 1 ? dictpages : 1;
-	if ((dictbuf = calloc(dictpages, 512)) == NULL)
-		error(1, "Out of memory");
+	if ((dictbuf = calloc(dictpages, DICT_BLOCK)) == NULL)
+		error(ERROR, "Out of memory");
 	a = dictpages;
 	while (a--)
-		dictbuf[a * 512 + 37] = 0x13;
+		dictbuf[a * DICT_BLOCK + NBUCKETS] = (NBUCKETS + 1) / 2;
 }
 
 /* Enters NAME (length-prefixed, followed by its module's page) in the dictionary by the
@@ -876,28 +901,28 @@ word dictadd(byte *name)
 		bucket_d ^= *p | 0x20;
 		p++;
 	}
-	bucket = bucket_x %= 37;
-	if ((bucket_d %= 37) == 0)
+	bucket = bucket_x %= NBUCKETS;
+	if ((bucket_d %= NBUCKETS) == 0)
 		bucket_d = 1;
 	block = block_x %= dictpages;
 	if ((block_d %= dictpages) == 0)
 		block_d = 1;
 	do {
-		p = dictbuf + block * 512;
+		p = dictbuf + block * DICT_BLOCK;
 		do {
 			if (p[bucket] == 0) {
-				off = p[37] * 2;
+				off = p[NBUCKETS] * 2;
 				len = (*name + 4) & ~1;
-				if (512 - off < len)
-					p[37] = 0xFF;
+				if (DICT_BLOCK - off < len)
+					p[NBUCKETS] = BLOCK_FULL;
 				else {
 					p[bucket] = off >> 1;
 					memcpy(p + off, name, len);
-					p[37] += len >> 1;
-					return block * 512 + off;
+					p[NBUCKETS] += len >> 1;
+					return block * DICT_BLOCK + off;
 				}
 			}
-		} while ((bucket = (bucket + bucket_d) % 37) != bucket_x);
+		} while ((bucket = (bucket + bucket_d) % NBUCKETS) != bucket_x);
 	} while ((block = (block + block_d) % dictpages) != block_x);
 	return 0;
 }
@@ -918,7 +943,7 @@ char writedict(void)
 	if (count == 0)
 		return 1;
 	if ((sp = syms = calloc(count, 4)) == NULL)
-		error(1, "Out of memory");
+		error(ERROR, "Out of memory");
 	data = NULL;
 	while (left-- && (*sp++ = data = walk(publics_table, data)) != NULL)
 		;
@@ -929,7 +954,7 @@ char writedict(void)
 		memset(buf, 0, 64);
 		data = *sp;
 		sp++;
-		buf[0] = n = strlen(data + 6) < 61 ? strlen(data + 6) : 61;
+		buf[0] = n = strlen(data + 6) < NAME_MAX ? strlen(data + 6) : NAME_MAX;
 		memcpy(buf + 1, data + 6, n);
 		*(word *)&buf[++n] = (*(struct mod **)data)->page;	/* match: the increment in the index orders the code as the original's */
 		if (n & 1)
@@ -1103,40 +1128,40 @@ void putsegs(struct seg *s, unsigned n)
 		attr = p->attr;
 		code = 0;
 		switch (name) {
-		case 1:
-			if (class == 5 && attr == 0x28)
-				code = 0xC0;
+		case LN__TEXT:
+			if (class == LN_CODE && attr == BYTE_PUBLIC)
+				code = 0xC0;	/* _TEXT */
 			break;
-		case 2:
-			if (class == 6 && attr == 0x48)
-				code = 0xC1;
+		case LN__DATA:
+			if (class == LN_DATA && attr == WORD_PUBLIC)
+				code = 0xC1;	/* _DATA */
 			break;
-		case 3:
-			if (class == 7 && attr == 0x48)
-				code = 0xC2;
+		case LN__BSS:
+			if (class == LN_BSS && attr == WORD_PUBLIC)
+				code = 0xC2;	/* _BSS */
 			break;
-		case -32:
-			if (class == 5 && attr == 0x28)
-				code = 0xC4;
+		case LN_MOD_TEXT:
+			if (class == LN_CODE && attr == BYTE_PUBLIC)
+				code = 0xC4;	/* <module>_TEXT */
 			break;
-		case -31:
-			if (class == 6 && attr == 0x48)
-				code = 0xC5;
+		case LN_MOD_DATA:
+			if (class == LN_DATA && attr == WORD_PUBLIC)
+				code = 0xC5;	/* <module>_DATA */
 			break;
 		}
 		if (code)
 			putbyte(code);
 		else {
-			if (class >= (word)-32)
+			if (class >= (word)LN_MOD_TEXT)
 				putbyte(class);
 			else
 				putindex(class);
-			if (name >= (word)-32)
+			if (name >= (word)LN_MOD_TEXT)
 				putbyte(name);
 			else
 				putindex(name);
 			putbyte(attr);
-			if (!(attr & 0xE0))
+			if (!(attr & SEG_ALIGN))	/* 0: an absolute segment */
 				putword(p->frame);
 		}
 		putvlen(p->len);
@@ -1221,10 +1246,10 @@ void writeext(void)
 		close(dup(outfile->fd));
 		return;
 	}
-	if ((rem = pos % 512) != 0)
-		for (pad = 512 - rem; pad > 0; pad -= 16)
+	if ((rem = pos % DICT_BLOCK) != 0)
+		for (pad = DICT_BLOCK - rem; pad > 0; pad -= 16)
 			fwrite(zero_pad, 1, pad < 16 ? pad : 16, outfile);
-	putword(0x2BAD);
+	putword(EXTDICT_MAGIC);
 	putword(nmods);
 	putword(nsegs);
 	putword(npubs);
@@ -1247,14 +1272,14 @@ void process(void)
 	word extra;
 
 	if ((recbuf = malloc(bufsize)) == NULL)
-		error(1, "Out of memory");
+		error(ERROR, "Out of memory");
 	if (edict)
 		seedlnames();
 	in_pos = 0;
 	if (in_file != NULL) {
 		readrec(in_file);
 		if (rec_type != LIBHDR || rec_size < 16)
-			error(1, "Bad header in input LIB");
+			error(ERROR, "Bad header in input LIB");
 		page = rec_size;
 		if (!pageset) {
 			pagesize = page;
@@ -1277,10 +1302,10 @@ void process(void)
 				break;
 			for (c = commandlist; c != NULL; c = c->next)
 				if (strcmp(module_name, c->modname) == 0) {
-					if ((c->ops & 2) && !(c->ops & 1)) {
-						error(0, "'%s' already in LIB, not changed!", module_name);
+					if ((c->ops & OP_ADD) && !(c->ops & OP_REMOVE)) {
+						error(WARNING, "'%s' already in LIB, not changed!", module_name);
 						copymod(NULL);
-						c->ops &= ~2;
+						c->ops &= ~OP_ADD;
 					} else
 						copymod(c);
 					break;
@@ -1288,17 +1313,17 @@ void process(void)
 			if (c == NULL)
 				copymod(NULL);
 		}
-	if ((buf = malloc(0x4000)) == NULL)
-		error(1, "Out of memory");
+	if ((buf = malloc(FILE_BUFFER)) == NULL)
+		error(ERROR, "Out of memory");
 	for (c = commandlist; c != NULL; c = c->next) {
-		if (c->ops & 5)
-			error(0, "'%s' not found in library", c->modname);
-		if (c->ops & 2)
+		if (c->ops & (OP_REMOVE | OP_EXTRACT))
+			error(WARNING, "'%s' not found in library", c->modname);
+		if (c->ops & OP_ADD)
 			if ((fp = fopen(c->path, "rb")) == NULL)
-				error(0, "'%s' file not found", c->path);
+				error(WARNING, "'%s' file not found", c->path);
 			else {
 				in_pos = 0;
-				setvbuf(fp, buf, _IOFBF, 0x4000);
+				setvbuf(fp, buf, _IOFBF, FILE_BUFFER);
 				addmod(fp, c);
 				fclose(fp);
 			}
@@ -1307,10 +1332,10 @@ void process(void)
 	if (outfile != NULL) {
 		hdr.len = pagesize - 3;
 		hdr.dictoff = out_pos;
-		rec_size = 512 - (out_pos & 0x1FF);
+		rec_size = DICT_BLOCK - (out_pos & (DICT_BLOCK - 1));
 		hdr.dictoff += rec_size;
 		if (hdr.dictoff > (0x10000L << pageshift))
-			error(1, "library too large, please restart with /P%d", pagesize * 2);
+			error(ERROR, "library too large, please restart with /P%d", pagesize * 2);
 		memset(recbuf, 0, rec_size);
 		recbuf[0] = LIBEND;
 		*(word *)(recbuf + 1) = rec_size - 3;
@@ -1323,11 +1348,11 @@ void process(void)
 			extra += 16;
 		}
 		hdr.dictsize = dictpages;
-		fwrite(dictbuf, 512, dictpages, outfile);
+		fwrite(dictbuf, DICT_BLOCK, dictpages, outfile);
 		if (edict) {
 			writeext();
 			if (edict > 1)
-				error(0, "use /E with TLINK to obtain debug information from library");
+				error(WARNING, "use /E with TLINK to obtain debug information from library");
 		}
 		rewind(outfile);
 		fwrite(&hdr, 1, 9, outfile);

@@ -90,7 +90,7 @@ char nextc(void)
 	case FROM_FILE0:
 		mode = FROM_FILE;
 		if ((cmdbuf = calloc(1, 128)) == NULL)
-			error(1, "Not enough memory for command-line buffer");
+			error(ERROR, "Not enough memory for command-line buffer");
 		cursor = cmdbuf;
 	case FROM_FILE:
 		if ((c = *cursor++) != 0)
@@ -144,9 +144,9 @@ void option(void)
 				return;
 			}
 		}
-		error(0, "invalid page size value ignored");
+		error(WARNING, "invalid page size value ignored");
 	} else
-		error(0, "unknown command line switch '%c' ignored", c);
+		error(WARNING, "unknown command line switch '%c' ignored", c);
 }
 
 /* The next name (a path, a module): up to 64 characters that are not blanks or one of
@@ -169,7 +169,7 @@ char *getname(void)
 	heldch = c;
 	*p = 0;
 	if (n == 64)
-		error(1, "'%s' - path is too long", namebuf);
+		error(ERROR, "'%s' - path is too long", namebuf);
 	else if (n == 0)
 		return NULL;
 	strupr(namebuf);
@@ -197,10 +197,10 @@ char nextsig(void)
 			option();
 		else if (c == '@') {
 			if ((name = getname()) == NULL)
-				error(1, "'@' seen, expected a response-file's name");
+				error(ERROR, "'@' seen, expected a response-file's name");
 			close(0);
 			if (open(name, O_RDONLY) != 0)
-				error(2, "using '%s' for responses", name);
+				error(DOS_ERROR, "using '%s' for responses", name);
 			mode = FROM_FILE0;
 			echoon = 1;
 		}
@@ -221,7 +221,7 @@ char addcmd(struct cmd **head, int ops)
 		return 0;
 	addext(name, ".OBJ");
 	if (strlen(name) > 63)
-		error(0, "ignored '%s', path is too long", name);
+		error(WARNING, "ignored '%s', path is too long", name);
 	else {
 		path = strdup(name);
 		if ((name = strrchr(path, '\\')) == NULL && (name = strrchr(path, ':')) == NULL)
@@ -240,7 +240,7 @@ char addcmd(struct cmd **head, int ops)
 				it = it->next;
 			}
 		if ((node = calloc(1, sizeof(struct cmd))) == NULL)
-			error(2, "Memory full");
+			error(DOS_ERROR, "Memory full");
 		node->path = path;
 		node->modname = modname;
 		node->ops = ops;
@@ -250,7 +250,7 @@ char addcmd(struct cmd **head, int ops)
 			*head = node;
 check:
 		if ((ops & (OP_ADD | OP_EXTRACT)) == (OP_ADD | OP_EXTRACT))
-			error(1, "the combinations '+*' or '*+' are not allowed");
+			error(ERROR, "the combinations '+*' or '*+' are not allowed");
 	}
 	return 1;
 }
@@ -267,7 +267,7 @@ char nextsep(char comma)
 		heldch = c;
 	else {
 		if (c != ',')
-			error(1, "unexpected char '%c' in command line", c);
+			error(ERROR, "unexpected char '%c' in command line", c);
 		heldch = nextsig();
 	}
 	return 1;
@@ -384,9 +384,9 @@ void main(void)
 	ops = 0;
 	if (!new_library) {
 		if ((in_file = fopen(libname, "rb")) == NULL)
-			error(2, "opening '%s'", libname);
-		if (setvbuf(in_file, NULL, _IOFBF, 0x4000))
-			error(2, "changing file buffer size");
+			error(DOS_ERROR, "opening '%s'", libname);
+		if (setvbuf(in_file, NULL, _IOFBF, FILE_BUFFER))
+			error(DOS_ERROR, "changing file buffer size");
 		for (p = commandlist; p != NULL; p = p->next)
 			ops |= p->ops;
 	}
@@ -395,9 +395,9 @@ void main(void)
 		strcat(drive, "libtmpXXXXXX");
 		tmpname = mktemp(drive);
 		if ((outfile = fopen(tmpname, "wb")) == NULL)
-			error(2, "opening '%s' for output", tmpname);
-		if (setvbuf(outfile, NULL, _IOFBF, 0x4000))
-			error(2, "changing file buffer size");
+			error(DOS_ERROR, "opening '%s' for output", tmpname);
+		if (setvbuf(outfile, NULL, _IOFBF, FILE_BUFFER))
+			error(DOS_ERROR, "changing file buffer size");
 	}
 	process();
 	if (in_file)
@@ -409,11 +409,11 @@ void main(void)
 		bakname = basename(libname, ".BAK");
 		remove(bakname);
 		if (in_file && rename(libname, bakname)) {
-			error(0, "results are safe in file '%s'", tmpname);
-			error(2, "renaming '%s' to '%s'", libname, bakname);
+			error(WARNING, "results are safe in file '%s'", tmpname);
+			error(DOS_ERROR, "renaming '%s' to '%s'", libname, bakname);
 		}
 		if (rename(tmpname, libname))
-			error(2, "renaming '%s' to '%s'", tmpname, libname);
+			error(DOS_ERROR, "renaming '%s' to '%s'", tmpname, libname);
 	}
 	exit(0);
 }

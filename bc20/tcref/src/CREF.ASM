@@ -437,7 +437,7 @@ HASH_NAME:	mov	bx, si
 	jb	@@1
 	cmp	al, 'z'+1
 	jae	@@1
-	sub	al, 20h
+	sub	al, 'a'-'A'
 @@1:	stosb
 	cbw
 	rol	bp, cl

@@ -9,6 +9,7 @@ VARS	EQU	DS:[8042h]	; 7 register, 0Fh flags: 2 when it is in a register
 INFO	EQU	3B6Eh		; 14h bytes for each opcode; the flags are at 4
 	.CODE
 	ORG	0BF30h
+; EQUAL(a, b): not 0 when the operand trees with the numbers a and b are the same
 EQUAL	PROC	FAR
 	push	bp
 	mov	bp,sp

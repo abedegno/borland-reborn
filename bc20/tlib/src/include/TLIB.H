@@ -15,6 +15,8 @@ typedef unsigned short word;	/* match: Turbo C 2.01 never puts an unsigned short
 				   register of its own accord, so the code's word locals stay on
 				   the stack as they do in the original */
 
+#define FILE_BUFFER	0x4000	/* bytes of buffer for each file */
+
 /* One library command from the command line: +name adds, -name removes, *name extracts,
  * and -+, +-, -* and *- combine them. */
 #define OP_REMOVE	1
@@ -133,7 +135,10 @@ char *walk(struct table *t, char *data);
 
 /* ERROR.C: messages */
 void conmode(void);
-void error(int level, char *fmt, ...);	/* 0 warning, 1 error, 2 DOS error; 1 and 2 stop TLIB */
+void error(int level, char *fmt, ...);
+#define WARNING		0
+#define ERROR		1	/* stops TLIB */
+#define DOS_ERROR	2	/* the same, with DOS's own message */
 
 /* FNAME.C: file names */
 void addext(char *name, char *ext);

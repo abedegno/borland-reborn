@@ -30,6 +30,46 @@ O_W	equ	0100h	; -w word search
 O_O	equ	0200h	; -o UNIX output format
 O_U	equ	0400h	; -u update the default options
 
+CR	equ	13
+LF	equ	10
+TAB	equ	9
+CTRL_Z	equ	1Ah	; ends a text file
+
+BUFFER_MIN	equ	400h	; the least room to search in
+SET_SIZE	equ	20h	; bytes of a [ ] set: a bit for each character
+PATTERN_MAX	equ	3Fh	; elements of a pattern
+PATH_SIZE	equ	80	; a path with its 0
+CURRENT_DIR	equ	43h	; "D:\" and the current directory: a local of nextspec
+
+PSP_MEMORY_TOP	equ	2	; the segment after the program's memory
+PSP_ENVIRONMENT	equ	2Ch
+PSP_COMMAND_TAIL	equ	80h	; its length, then the text
+
+; What DOS's find functions leave in the DTA
+DTA_STATE	equ	15h	; bytes that belong to DOS
+DTA_ATTRIBUTE	equ	15h
+DTA_NAME	equ	1Eh
+ATTR_DIRECTORY	equ	10h
+
+; DOS functions (INT 21h)
+DOS_PUTCHAR		equ	2
+DOS_READ_LINE		equ	0Ah
+DOS_KEY_STATUS		equ	0Bh
+DOS_GET_DRIVE		equ	19h
+DOS_SET_DTA		equ	1Ah
+DOS_VERSION		equ	30h
+DOS_CHDIR		equ	3Bh
+DOS_CREATE		equ	3Ch
+DOS_OPEN		equ	3Dh
+DOS_CLOSE		equ	3Eh
+DOS_READ		equ	3Fh
+DOS_WRITE		equ	40h
+DOS_IOCTL		equ	44h
+DOS_GET_DIR		equ	47h
+DOS_EXIT		equ	4Ch
+DOS_FIND_FIRST		equ	4Eh
+DOS_FIND_NEXT		equ	4Fh
+
 ; the codes of the pattern (with patlit L_CODE)
 P_BOL	equ	1	; ^
 P_EOL	equ	2	; $
@@ -55,7 +95,7 @@ defopts	dw	O_R	; the default options, rewritten by -u
 
 ; stdintty: ZF set when stdin is the console (IOCTL 4400h on handle 0)
 stdintty:	xor	bx, bx
-	mov	ax, 4400h
+	mov	ax, DOS_IOCTL*256
 	int	21h
 	not	dl
 	test	dl, 80h
@@ -88,19 +128,19 @@ puts:	push	dx
 @@1:	lodsb
 	or	al, al
 	je	@@3
-	cmp	al, 10
+	cmp	al, LF
 	je	@@1
-	cmp	al, 13
+	cmp	al, CR
 	je	@@2
 	mov	dl, al
-	mov	ah, 2
+	mov	ah, DOS_PUTCHAR
 	int	21h
 	jmp	short @@1
-@@2:	mov	dl, 13
-	mov	ah, 2
+@@2:	mov	dl, CR
+	mov	ah, DOS_PUTCHAR
 	int	21h
-	mov	dl, 10
-	mov	ah, 2
+	mov	dl, LF
+	mov	ah, DOS_PUTCHAR
 	int	21h
 	jmp	short @@1
 @@3:	pop	si
@@ -135,9 +175,9 @@ error:	push	ax
 	call	puts
 	ret
 
-; fatal: error, then exit with code 4Ch... AL
+; fatal: error, then exit. The exit code is 0: error leaves 0 in AL
 fatal:	call	error
-	mov	ah, 4Ch
+	mov	ah, DOS_EXIT
 	int	21h
 
 ; filehead: writes "File name:" before a file's first matching line
@@ -154,8 +194,8 @@ filehead:	cmp	byte ptr headdone, 0FFh
 	and	ax, O_L or O_C or O_N or O_Z
 	cmp	ax, O_L
 	je	@@2
-	mov	dl, 9
-	mov	ah, 2
+	mov	dl, TAB
+	mov	ah, DOS_PUTCHAR
 	int	21h
 	jmp	short @@4
 @@2:	mov	ax, offset crlf
@@ -208,7 +248,7 @@ report:	mov	al, byte ptr matched
 	inc	word ptr nlines
 	test	word ptr opts, O_Z
 	jne	@@3
-	mov	al, 13
+	mov	al, CR
 	push	di
 	repne scasb
 	pop	ax
@@ -218,10 +258,10 @@ report:	mov	al, byte ptr matched
 	mov	ax, word ptr lineno
 	mov	dx, word ptr lineno+2
 	call	putnum
-	mov	dl, 9
-	mov	ah, 2
+	mov	dl, TAB
+	mov	ah, DOS_PUTCHAR
 	int	21h
-@@4:	mov	al, 10
+@@4:	mov	al, LF
 	mov	cx, 0FFFFh
 	push	di
 	std
@@ -233,32 +273,32 @@ report:	mov	al, byte ptr matched
 @@5:	lodsb
 	cmp	si, cx
 	jbe	@@6
-	cmp	al, 13
+	cmp	al, CR
 	je	@@8
 @@6:	call	noecho
 	jb	@@5
 	mov	dl, al
-	cmp	al, 20h
+	cmp	al, ' '
 	jae	@@7
-	cmp	al, 9
+	cmp	al, TAB
 	je	@@7
 	mov	dh, dl
 	mov	dl, '^'
-	mov	ah, 2
+	mov	ah, DOS_PUTCHAR
 	int	21h
 	mov	dl, dh
-	or	dl, 40h
-@@7:	mov	ah, 2
+	or	dl, 40h	; a control character: ^A and so on
+@@7:	mov	ah, DOS_PUTCHAR
 	int	21h
 	jmp	short @@5
 @@8:	xchg	di, si
 	call	noecho
 	jb	@@9
-	mov	dl, 13
-	mov	ah, 2
+	mov	dl, CR
+	mov	ah, DOS_PUTCHAR
 	int	21h
-	mov	dl, 10
-	mov	ah, 2
+	mov	dl, LF
+	mov	ah, DOS_PUTCHAR
 	int	21h
 @@9:	call	restlen
 @@10:	ret
@@ -350,7 +390,7 @@ readmore:	push	bx
 	push	cx
 	push	dx
 	push	di
-	mov	ah, 11
+	mov	ah, DOS_KEY_STATUS	; lets DOS see a Ctrl-Break
 	int	21h
 	mov	bx, word ptr handle
 	mov	cx, word ptr bufsize
@@ -358,7 +398,7 @@ readmore:	push	bx
 	sub	cx, ax
 	mov	dx, word ptr bufp
 	add	dx, ax
-	mov	ah, 3Fh
+	mov	ah, DOS_READ
 	int	21h
 	jae	@@1
 	mov	ax, offset readmsg
@@ -371,26 +411,26 @@ readmore:	push	bx
 	mov	cx, word ptr buflen
 	je	@@5
 	mov	byte ptr lastblock, 0FFh
-@@2:	cmp	byte ptr [bx], 1Ah
+@@2:	cmp	byte ptr [bx], CTRL_Z
 	jne	@@3
 	dec	bx
 	dec	cx
 	jmp	short @@2
-@@3:	cmp	byte ptr [bx], 10
+@@3:	cmp	byte ptr [bx], LF
 	jne	@@4
 	dec	bx
 	dec	cx
-@@4:	cmp	byte ptr [bx], 13
+@@4:	cmp	byte ptr [bx], CR
 	je	@@5
 	inc	bx
 	inc	cx
-	mov	byte ptr [bx], 13
+	mov	byte ptr [bx], CR
 @@5:	mov	word ptr buflen, cx
 	mov	cx, bx
 	sub	cx, dx
 	inc	cx
 	mov	di, bx
-	mov	al, 13
+	mov	al, CR
 	std
 	repne scasb
 	cld
@@ -419,7 +459,7 @@ nextblock:	push	di
 	mov	cx, di
 	sub	cx, word ptr bufp
 	inc	cx
-	mov	al, 10
+	mov	al, LF
 	std
 	repne scasb
 	cld
@@ -453,13 +493,13 @@ nextblock:	push	di
 enterdir:	mov	di, offset path
 	call	strlen
 	add	di, ax
-	mov	si, offset dta+1Eh
+	mov	si, offset dta+DTA_NAME
 @@1:	lodsb
 	or	al, al
 	je	@@2
 	stosb
 	jmp	short @@1
-@@2:	mov	ax, 5Ch
+@@2:	mov	ax, '\'
 	stosw
 	dec	di
 	ret
@@ -487,10 +527,10 @@ leavedir:	mov	dx, offset path
 
 ; pushdta: copies the search state of the DTA onto the stack, for a recursive search
 pushdta:	pop	ax
-	sub	sp, 16h
+	sub	sp, DTA_STATE+1
 	mov	si, offset dta
 	mov	di, sp
-	mov	cx, 15h
+	mov	cx, DTA_STATE
 	rep movsb
 	push	ax
 	ret
@@ -499,9 +539,9 @@ pushdta:	pop	ax
 popdta:	pop	ax
 	mov	si, sp
 	mov	di, offset dta
-	mov	cx, 15h
+	mov	cx, DTA_STATE
 	rep movsb
-	add	sp, 16h
+	add	sp, DTA_STATE+1
 	push	ax
 	ret
 
@@ -514,29 +554,29 @@ dofiles:	call	stackchk
 	jmp	short @@6
 @@1:	test	word ptr opts, O_D
 	je	@@4
-	mov	ah, 4Eh
+	mov	ah, DOS_FIND_FIRST
 @@2:	mov	dx, offset fullname
 	mov	di, dx
 	mov	si, offset path
 	call	strcpy
 	mov	si, offset allfiles
 	call	strcpy
-	mov	cx, 10h
+	mov	cx, ATTR_DIRECTORY
 	int	21h
 	jb	@@4
-	test	byte ptr dta+15h, cl
+	test	byte ptr dta+DTA_ATTRIBUTE, cl
 	je	@@3
-	cmp	byte ptr dta+1Eh, 2Eh
+	cmp	byte ptr dta+DTA_NAME, '.'
 	je	@@3
 	call	enterdir
 	call	pushdta
 	call	dofiles
 	call	popdta
 	call	leavedir
-@@3:	mov	ah, 4Fh
+@@3:	mov	ah, DOS_FIND_NEXT
 	jmp	short @@2
-@@4:	mov	ah, 4Eh
-	mov	byte ptr dta+1Eh, 0
+@@4:	mov	ah, DOS_FIND_FIRST
+	mov	byte ptr dta+DTA_NAME, 0
 @@5:	mov	dx, offset fullname
 	mov	di, dx
 	mov	si, offset path
@@ -549,9 +589,9 @@ dofiles:	call	stackchk
 	mov	di, dx
 	mov	si, offset path
 	call	strcpy
-	mov	si, offset dta+1Eh
+	mov	si, offset dta+DTA_NAME
 	call	strcpy
-	mov	ah, 3Dh
+	mov	ah, DOS_OPEN
 	int	21h
 	jae	@@6
 	mov	ax, offset openmsg
@@ -567,11 +607,11 @@ dofiles:	call	stackchk
 @@7:	mov	bx, word ptr handle
 	or	bx, bx
 	je	@@10
-	mov	ah, 3Eh
+	mov	ah, DOS_CLOSE
 	int	21h
-	mov	ah, 4Fh
+	mov	ah, DOS_FIND_NEXT
 	jmp	short @@5
-@@8:	cmp	byte ptr dta+1Eh, 0
+@@8:	cmp	byte ptr dta+DTA_NAME, 0
 	jne	@@10
 	test	word ptr opts, O_Z
 	jne	@@9
@@ -626,13 +666,13 @@ compile:	mov	dx, 0FFh
 	jne	@@3
 	cmp	byte ptr [bx+pattern+1], 0
 	je	@@4
-	mov	byte ptr [bx+pattern], 24h
+	mov	byte ptr [bx+pattern], '$'
 	mov	byte ptr [bx+patlit], L_LIT
 @@3:	cmp	al, P_BOL
 	jne	@@2
 	or	bx, bx
 	je	@@2
-	mov	byte ptr [bx+pattern], 5Eh
+	mov	byte ptr [bx+pattern], '^'
 	mov	byte ptr [bx+patlit], L_LIT
 	jmp	short @@2
 @@4:	test	word ptr opts, O_W
@@ -730,11 +770,11 @@ compile:	mov	dx, 0FFh
 	jmp	fatal
 @@22:	cmp	al, P_BOL
 	jne	@@23
-	mov	al, 10
+	mov	al, LF
 	jmp	short @@26
 @@23:	cmp	al, P_EOL
 	jne	@@29
-	mov	al, 13
+	mov	al, CR
 	jmp	short @@26
 @@24:	cmp	byte ptr [si+patlit], L_LIT
 	je	@@25
@@ -751,7 +791,7 @@ compile:	mov	dx, 0FFh
 	xlat
 	mov	al, cl
 	mov	al, ah
-	or	al, 20h
+	or	al, 20h	; to lower case
 	xlat
 	cmp	al, cl
 	jae	@@27
@@ -770,14 +810,14 @@ compile:	mov	dx, 0FFh
 	jmp	@@18
 @@29:	cmp	al, P_SET
 	jne	@@24
-	cmp	word ptr bufsize, 400h
+	cmp	word ptr bufsize, BUFFER_MIN
 	jae	@@30
 	mov	ax, offset memmsg
 	jmp	fatal
 @@30:	push	si
 	mov	al, byte ptr [si+pattern]
 	mov	ah, byte ptr [si+patlit]
-	mov	cx, 10h
+	mov	cx, SET_SIZE/2
 	mov	di, word ptr bufp
 	cmp	ah, 0
 	jne	@@32
@@ -811,7 +851,7 @@ compile:	mov	dx, 0FFh
 	inc	byte ptr [si+pattern]
 @@37:	call	setbit
 	jmp	short @@34
-@@38:	mov	ax, 20h
+@@38:	mov	ax, SET_SIZE
 	add	word ptr bufp, ax
 	sub	word ptr bufsize, ax
 	mov	bx, si
@@ -853,11 +893,11 @@ usage:	mov	di, word ptr argp
 	xor	bx, bx
 	mov	cx, 11
 @@2:	mov	di, word ptr [bx+helpopts]
-	mov	byte ptr [di], 2Dh
+	mov	byte ptr [di], '-'
 	clc
 	rcr	ax, 1
 	jae	@@3
-	mov	byte ptr [di], 2Bh
+	mov	byte ptr [di], '+'
 @@3:	inc	bx
 	inc	bx
 	loop	@@2
@@ -880,7 +920,7 @@ usage:	mov	di, word ptr argp
 	mov	ah, al
 	push	ax
 	mov	dl, al
-	mov	ah, 2
+	mov	ah, DOS_PUTCHAR
 	int	21h
 	pop	ax
 	jmp	short @@4
@@ -892,13 +932,13 @@ usage:	mov	di, word ptr argp
 	je	@@4
 	push	ax
 	mov	dl, '-'
-	mov	ah, 2
+	mov	ah, DOS_PUTCHAR
 	int	21h
 	pop	ax
 	push	ax
 	dec	al
 	mov	dl, al
-	mov	ah, 2
+	mov	ah, DOS_PUTCHAR
 	int	21h
 	pop	ax
 	jmp	short @@4
@@ -909,7 +949,7 @@ usage:	mov	di, word ptr argp
 	call	puts
 	mov	ax, offset syntax
 	call	puts
-@@9:	mov	ah, 4Ch
+@@9:	mov	ah, DOS_EXIT
 	int	21h
 @@10:	mov	word ptr argp, di
 	ret
@@ -925,7 +965,7 @@ getopts:	mov	di, word ptr argp
 @@3:	mov	al, byte ptr [di]
 	inc	di
 	mov	byte ptr optch, al
-	or	al, 20h
+	or	al, 20h	; to lower case
 	mov	bx, offset optlets
 	mov	cx, 11
 	call	inset
@@ -954,17 +994,17 @@ getopts:	mov	di, word ptr argp
 	pop	ax
 	cmp	ax, O_W
 	jne	@@17
-	cmp	byte ptr [di], 5Bh
+	cmp	byte ptr [di], '['
 	jne	@@17
 	inc	di
 	xor	ax, ax
-	cmp	byte ptr [di], 5Eh
+	cmp	byte ptr [di], '^'
 	jne	@@8
 	dec	ax
 	inc	di
 @@8:	push	di
 	mov	di, offset wordset
-	mov	cx, 10h
+	mov	cx, SET_SIZE/2
 	cld
 	rep stosw
 	pop	di
@@ -988,7 +1028,7 @@ getopts:	mov	di, word ptr argp
 	jmp	fatal
 @@11:	cmp	al, ']'
 	je	@@17
-	cmp	byte ptr [di], 2Dh
+	cmp	byte ptr [di], '-'
 	jne	@@13
 	cmp	al, byte ptr [di+1]
 	jbe	@@12
@@ -1006,13 +1046,13 @@ getopts:	mov	di, word ptr argp
 	jb	@@14
 	cmp	al, 'z'
 	ja	@@16
-	and	al, 0DFh
+	and	al, not 20h	; to upper case
 	jmp	short @@15
 @@14:	cmp	al, 'A'
 	jb	@@16
 	cmp	al, 'Z'
 	ja	@@16
-	or	al, 20h
+	or	al, 20h	; to lower case
 @@15:	call	setbit
 @@16:	pop	di
 	jmp	short @@9
@@ -1158,7 +1198,7 @@ getpat:	mov	di, word ptr argp
 	je	@@23
 	mov	dh, P_RANGE
 	mov	byte ptr iscode, L_CODE
-@@25:	cmp	si, 3Fh
+@@25:	cmp	si, PATTERN_MAX
 	jb	@@26
 	mov	ax, offset patmsg
 	jmp	fatal
@@ -1225,12 +1265,12 @@ splitname:	mov	si, offset path
 ; stands for every file in it. ZF set when there are no more
 nextspec:	push	bp
 	mov	bp, sp
-	sub	sp, 43h
+	sub	sp, CURRENT_DIR
 	mov	di, word ptr argp
 	call	skipblank
 	xor	si, si
 	mov	al, 0
-	mov	byte ptr dta+1Eh, al
+	mov	byte ptr dta+DTA_NAME, al
 	mov	byte ptr fname, al
 @@1:	mov	al, byte ptr [di]
 	or	al, al
@@ -1240,13 +1280,13 @@ nextspec:	push	bp
 	jb	@@2
 	cmp	al, 'z'
 	ja	@@2
-	and	al, 0DFh
+	and	al, not 20h	; to upper case
 @@2:	mov	bx, offset blanks
 	mov	cx, 2
 	mov	dl, al
 	call	inset
 	je	@@4
-	cmp	si, 4Fh
+	cmp	si, PATH_SIZE-1
 	jb	@@3
 	mov	ax, offset specmsg
 	jmp	fatal
@@ -1269,18 +1309,18 @@ nextspec:	push	bp
 @@6:	mov	ax, word ptr path
 	cmp	ah, ':'
 	je	@@7
-	mov	ah, 19h
+	mov	ah, DOS_GET_DRIVE
 	int	21h
 	add	al, 'A'
-	mov	ah, 3Ah
-@@7:	mov	word ptr [bp-43h], ax
-	mov	byte ptr [bp-41h], 5Ch
-	lea	si, [bp-40h]
+	mov	ah, ':'
+@@7:	mov	word ptr [bp-CURRENT_DIR], ax
+	mov	byte ptr [bp-CURRENT_DIR+2], '\'
+	lea	si, [bp-CURRENT_DIR+3]
 	mov	dl, al
-	sub	dl, 40h
-	mov	ah, 47h
+	sub	dl, 'A'-1	; the drive, 1 for A
+	mov	ah, DOS_GET_DIR
 	int	21h
-	mov	ah, 3Bh
+	mov	ah, DOS_CHDIR
 	mov	dx, offset fullname
 	mov	di, dx
 	mov	si, offset path
@@ -1289,15 +1329,15 @@ nextspec:	push	bp
 	call	strcpy
 	int	21h
 	jb	@@8
-	mov	ah, 3Bh
-	lea	dx, [bp-43h]
+	mov	ah, DOS_CHDIR
+	lea	dx, [bp-CURRENT_DIR]
 	int	21h
 	mov	di, offset path
 	call	strlen
 	add	di, ax
 	mov	si, offset fname
 	call	strcpy
-	mov	word ptr [di], 5Ch
+	mov	word ptr [di], '\'
 	mov	di, offset fname
 	mov	si, offset allfiles
 	call	strcpy
@@ -1326,11 +1366,11 @@ chmatch:	mov	bp, bx
 	jmp	short @@5
 @@1:	cmp	byte ptr [bx+patlit], L_CODE
 	jne	@@4
-	cmp	al, 10
+	cmp	al, LF
 	jne	@@2
 	cmp	ah, P_BOL
 	jmp	short @@5
-@@2:	cmp	al, 13
+@@2:	cmp	al, CR
 	jne	@@3
 	cmp	ah, P_EOL
 	jmp	short @@5
@@ -1490,7 +1530,7 @@ scanall:	jcxz	@@5
 	mov	dl, byte ptr [di]
 	inc	di
 	dec	cx
-	cmp	dl, 10
+	cmp	dl, LF
 	jne	@@1
 	test	word ptr opts, O_N or O_Z
 	je	@@1
@@ -1510,7 +1550,7 @@ scanall:	jcxz	@@5
 	mov	byte ptr matched, 0FFh
 @@3:	call	report
 	jmp	short scanall
-@@4:	cmp	dl, 13
+@@4:	cmp	dl, CR
 	jne	scanall
 	test	word ptr opts, O_V
 	je	scanall
@@ -1570,8 +1610,8 @@ init:	mov	sp, offset stktop
 	cld
 	mov	ax, cs
 	neg	ax
-	add	ax, word ptr ds:[2]	; the PSP: the top of memory
-	cmp	ax, 1000h
+	add	ax, word ptr ds:[PSP_MEMORY_TOP]
+	cmp	ax, 1000h	; paragraphs: 64K
 	jb	@@1
 	mov	ax, 0FFFFh
 	jmp	short @@2
@@ -1579,7 +1619,7 @@ init:	mov	sp, offset stktop
 	shl	ax, cl
 @@2:	sub	ax, word ptr bufp
 	inc	ax
-	cmp	ax, 400h
+	cmp	ax, BUFFER_MIN
 	jae	@@3
 	mov	ax, offset memmsg
 	jmp	fatal
@@ -1587,9 +1627,9 @@ init:	mov	sp, offset stktop
 	mov	ax, word ptr cs:defopts
 	mov	word ptr opts, ax
 	mov	dx, offset dta
-	mov	ah, 1Ah
+	mov	ah, DOS_SET_DTA
 	int	21h
-	mov	di, 80h
+	mov	di, PSP_COMMAND_TAIL
 	mov	bl, byte ptr [di]
 	inc	di
 	mov	bh, 0
@@ -1603,7 +1643,7 @@ init:	mov	sp, offset stktop
 	je	@@5
 	mov	di, offset casemap+'a'
 	mov	al, 'A'
-	mov	cx, 1Ah
+	mov	cx, 'Z'-'A'+1
 @@4:	stosb
 	inc	al
 	loop	@@4
@@ -1614,18 +1654,18 @@ init:	mov	sp, offset stktop
 	je	@@8
 @@7:	call	dofiles
 	jmp	short @@6
-@@8:	mov	ah, 4Ch
+@@8:	mov	ah, DOS_EXIT
 	int	21h
 
 ; update: -u: writes the options into a copy of GREP.COM
 update:	mov	ax, word ptr opts
 	and	ax, not O_U
 	mov	word ptr defopts, ax
-	mov	ah, 30h
+	mov	ah, DOS_VERSION
 	int	21h
 	cmp	al, 3
 	jb	@@4
-	mov	ax, word ptr ds:[2Ch]	; the PSP: the environment
+	mov	ax, word ptr ds:[PSP_ENVIRONMENT]
 	mov	es, ax
 	xor	di, di
 	mov	al, 0
@@ -1662,9 +1702,9 @@ update:	mov	ax, word ptr opts
 	call	puts
 	mov	ax, offset outprompt2
 	call	puts
-	mov	word ptr kbdbuf, 50h
+	mov	word ptr kbdbuf, PATH_SIZE
 	mov	dx, offset kbdbuf
-	mov	ah, 10
+	mov	ah, DOS_READ_LINE
 	int	21h
 	mov	ax, offset crlf
 	call	puts
@@ -1680,7 +1720,7 @@ update:	mov	ax, word ptr opts
 @@5:	mov	dx, offset progpath
 @@6:	mov	word ptr kbdbuf, dx
 	xor	cx, cx
-	mov	ah, 3Ch
+	mov	ah, DOS_CREATE
 	int	21h
 	mov	word ptr outhandle, ax
 	jae	@@7
@@ -1694,18 +1734,18 @@ update:	mov	ax, word ptr opts
 	mov	cx, offset progend
 	sub	cx, offset start
 	mov	bx, word ptr outhandle
-	mov	ah, 40h
+	mov	ah, DOS_WRITE
 	int	21h
 	jb	@@8
 	cmp	ax, cx
 	je	@@9
-@@8:	mov	ah, 3Eh
+@@8:	mov	ah, DOS_CLOSE
 	int	21h
 	mov	ax, offset writemsg
 	jmp	fatal
-@@9:	mov	ah, 3Eh
+@@9:	mov	ah, DOS_CLOSE
 	int	21h
-	mov	ah, 4Ch
+	mov	ah, DOS_EXIT
 	int	21h
 ; 8 zero bytes after the last instruction: padding that puts stkbot on a
 ; paragraph (0FB0h); nothing reads them

@@ -10,6 +10,17 @@ PSP_TAIL	equ	81h	; the command tail
 ; The stack lives in STK but is addressed from DATA (SS = DS): SP starts here.
 STACK_TOP	equ	102Ah
 RESPONSE_SIZE	equ	200h	; response files are read in blocks of this size
+CRLF	equ	0A0Dh
+DIGITS_MAX	equ	32	; READ_NUMBER: the longest number
+DIGITS_END	equ	0FFh	; and what ends its digits
+; A wrong command line is shown from at most this many characters before the error, at most
+; SHOWN_MAX characters of it
+SHOWN_BEFORE	equ	55
+SHOWN_MAX	equ	75
+; DOS functions (INT 21h)
+DOS_PRINT		equ	9
+DOS_SET_VECTOR		equ	25h
+DOS_SWITCH_CHAR		equ	37h
 ; The columns in the REF buffer (as in REPORT.ASM).
 NAME_COLUMN	equ	0
 TITLE_COLUMN	equ	108h
@@ -41,7 +52,7 @@ STK	ends
 	extrn	doswrite:far
 	extrn	dosseek:far
 	extrn	dosdelete:far
-	public	s_Copyright_c_1988, s_Cref_defined_at, s_Global_Symbol_Name, s_Module, s_Symbol_Name
+	public	msgCopyright, headReferences, headGlobalSymbols, headModule, headModuleSymbols
 	public	OPTIONS, SAVED_SP, REPORT_OPTIONS, PAGE_LENGTH, PAGE_WIDTH, ERROR_CODE
 	public	REF_BUFFER_POINTER, REF_BUFFER_SEGMENT, REF_BUFFER_END, REF_BUFFER_SIZE, REF_HANDLE, PAGE_NUMBER
 	public	PAGE_SECTION, LINE_NUMBER, HEX_VALUE, HEX_VALUE_HIGH, LINES_PER_PAGE, COLUMNS
@@ -52,7 +63,7 @@ STK	ends
 	public	FILE_TABLE_SIZE, FILE_COUNT, SYMBOL_TABLE, SYMBOL_TABLE_SEGMENT, SYMBOL_TABLE_SIZE, SYMBOL_COUNT
 	public	REFERENCE_TABLE, REFERENCE_TABLE_SEGMENT, REFERENCE_TABLE_SIZE, REFERENCE_COUNT, SYMBOL_INDEX, SYMBOL_INDEX_SEGMENT
 	public	SYMBOL_INDEX_SIZE, SYMBOL_INDEX_COUNT, REFERENCE_INDEX, REFERENCE_INDEX_SEGMENT, REFERENCE_INDEX_SIZE, REFERENCE_INDEX_COUNT
-	public	MODULE_NAME, XRF_RECORD, s_NUL, s_Page, COLUMN_LAYOUT, COLUMN_WIDTHS, XRF_GLOBAL_HANDLERS, XRF_MODULE_HANDLERS
+	public	MODULE_NAME, XRF_RECORD, nulName, headPage, COLUMN_LAYOUT, COLUMN_WIDTHS, XRF_GLOBAL_HANDLERS, XRF_MODULE_HANDLERS
 	extrn	XRF_SKIP_RECORD:near
 	extrn	XRF_FILE_RECORD:near
 	extrn	XRF_PUBLIC_SYMBOL:near
@@ -80,9 +91,9 @@ start:	cld
 	mov	byte ptr es:[bx], 0
 	push	ss
 	pop	es
-	mov	dx, offset s_Turbo_CREF_Version
+	mov	dx, offset msgBanner
 	call	putstr
-	mov	dx, offset s_Copyright_c_1988
+	mov	dx, offset msgCopyright
 	call	putstr
 	call	init
 	mov	ax, word ptr ARG_BUFFER_SEGMENT
@@ -94,7 +105,7 @@ start:	cld
 	jb	SHOW_ERROR_CONTEXT
 	cmp	word ptr XRF_FILE_COUNT, 0
 	jne	CLEANUP_AND_EXIT
-	mov	dx, offset s_Syntax_TCREF_xrffile
+	mov	dx, offset msgSyntax
 	call	putstr
 	mov	byte ptr ERROR_LEVEL, 0
 CLEANUP_AND_EXIT:	mov	al, byte ptr ERROR_LEVEL	; delete the output if needed and exit
@@ -117,26 +128,26 @@ SHOW_ERROR_CONTEXT:	push	ds
 	mov	es, word ptr ARG_SEGMENT
 	lds	ax, dword ptr ARG_POINTER
 	mov	bx, ax
-	cmp	ax, 41h
+	cmp	ax, SHOWN_BEFORE+10
 	jb	@@1
 	mov	dx, ax
-	sub	dx, 37h
-	mov	bx, 37h
+	sub	dx, SHOWN_BEFORE
+	mov	bx, SHOWN_BEFORE
 	mov	si, dx
-	mov	word ptr [si], 2E2Eh
-	mov	byte ptr [si+2], 2Eh
+	mov	word ptr [si], '..'
+	mov	byte ptr [si+2], '.'
 @@1:	mov	si, dx
-	mov	cx, 4Bh
+	mov	cx, SHOWN_MAX
 @@3:	mov	al, byte ptr [si]
 	or	al, al
 	je	@@4
-	cmp	al, 20h
+	cmp	al, ' '
 	jae	@@2
-	mov	byte ptr [si], 20h
+	mov	byte ptr [si], ' '
 @@2:	inc	si
 	loop	@@3
-	mov	word ptr [si], 2E2Eh
-	mov	word ptr [si+2], 2Eh
+	mov	word ptr [si], '..'
+	mov	word ptr [si+2], '.'
 @@4:	push	dx
 	push	bx
 	call	putstr
@@ -149,19 +160,19 @@ SHOW_ERROR_CONTEXT:	push	ds
 	mov	ax, ss
 	mov	es, ax
 	mov	di, offset ITEM_TEXT
-	mov	ax, 0A0Dh
+	mov	ax, CRLF
 	stosw
-	mov	al, 20h
+	mov	al, ' '
 	rep stosb
 	mov	al, '^'
 	stosb
-	mov	ax, 0A0Dh
+	mov	ax, CRLF
 	stosw
 	xor	al, al
 	stosb
 	mov	dx, offset ITEM_TEXT
 	call	putstr
-	mov	dx, offset s_Fatal_Invalid_comman
+	mov	dx, offset msgBadCommandLine
 	call	putstr
 	mov	byte ptr ERROR_LEVEL, 2
 	jmp	CLEANUP_AND_EXIT
@@ -170,7 +181,7 @@ HOOK_CTRL_C:	push	ds
 	push	cs
 	pop	ds
 	mov	dx, offset CTRL_C_HANDLER
-	mov	ax, 2523h
+	mov	ax, DOS_SET_VECTOR*256+23h
 	int	21h
 	pop	ds
 	mov	byte ptr BREAK_ALLOWED, 0
@@ -189,7 +200,7 @@ TO_UPPER:	cmp	al, 'a'
 	jb	@@1
 	cmp	al, 'z'
 	ja	@@1
-	sub	al, 20h
+	sub	al, 'a'-'A'
 @@1:	ret
 ; Returns in CX the length of the ASCIIZ string at ES:DI.
 STRING_LENGTH:	push	di
@@ -353,7 +364,7 @@ READ_WORD:	mov	di, word ptr NAME_BUFFER
 NEXT_ITEM:	call	PEEK_CHAR
 	or	al, al
 	je	@@2
-	cmp	al, 20h
+	cmp	al, ' '
 	ja	@@1
 	call	NEXT_CHAR
 	jmp	short NEXT_ITEM
@@ -402,7 +413,7 @@ SKIP_OPTIONS:	call	NEXT_ITEM
 ; Reads a decimal number, or hex with digits A-F or an 'H' suffix, into AX; CF
 ; when it is malformed, longer than 32 digits, or not followed by a delimiter.
 READ_NUMBER:	push	bp
-	sub	sp, 20h
+	sub	sp, DIGITS_MAX
 	mov	bp, sp
 	push	si
 	mov	bl, 10
@@ -413,7 +424,7 @@ READ_NUMBER:	push	bp
 	call	IS_DELIMITER
 	pop	si
 	je	@@3
-	cmp	si, 20h
+	cmp	si, DIGITS_MAX
 	jae	@@8
 	cmp	al, '0'
 	jb	@@3
@@ -423,8 +434,8 @@ READ_NUMBER:	push	bp
 	jb	@@3
 	cmp	al, 'F'
 	ja	@@3
-	mov	bl, 10h
-	sub	al, 7
+	mov	bl, 16
+	sub	al, 'A'-'9'-1
 @@1:	sub	al, '0'
 	mov	byte ptr [bp+si], al
 	push	si
@@ -432,15 +443,15 @@ READ_NUMBER:	push	bp
 	pop	si
 	inc	si
 	jmp	short @@2
-@@3:	mov	byte ptr [bp+si], 0FFh
+@@3:	mov	byte ptr [bp+si], DIGITS_END
 	call	PEEK_CHAR
 	call	TO_UPPER
 	cmp	al, 'H'
 	jne	@@4
 	call	NEXT_CHAR
-	mov	bl, 10h
+	mov	bl, 16
 	jmp	short @@5
-@@4:	cmp	bl, 10h
+@@4:	cmp	bl, 16
 	je	@@8
 @@5:	call	PEEK_CHAR
 	call	IS_DELIMITER
@@ -448,7 +459,7 @@ READ_NUMBER:	push	bp
 	xor	si, si
 	xor	bh, bh
 	xor	ax, ax
-@@6:	cmp	byte ptr [bp+si], 0FFh
+@@6:	cmp	byte ptr [bp+si], DIGITS_END
 	je	@@7
 	mul	bx
 	add	al, byte ptr [bp+si]
@@ -464,7 +475,7 @@ READ_NUMBER:	push	bp
 @@10:	pop	si
 	pushf
 	pop	bp
-	add	sp, 20h
+	add	sp, DIGITS_MAX
 	push	bp
 	popf
 	pop	bp
@@ -553,11 +564,11 @@ option:	mov	al, byte ptr SWITCH_CHAR
 	cmp	al, 'V'
 	je	@@2
 	mov	byte ptr OPTION_CHAR, al
-	mov	dx, offset s_Fatal_Bad_switch
+	mov	dx, offset msgBadSwitch
 	call	putstr
 	stc
 	ret
-@@1:	mov	dx, offset s_Fatal_Missing_switch
+@@1:	mov	dx, offset msgNoSwitchChar
 	call	putstr
 	stc
 	ret
@@ -577,12 +588,12 @@ option:	mov	al, byte ptr SWITCH_CHAR
 	jb	@@7
 	mov	word ptr PAGE_WIDTH, ax
 	ret
-@@7:	mov	dx, offset s_Fatal_Invalid_number
+@@7:	mov	dx, offset msgBadNumber
 	call	putstr
 	mov	byte ptr OPTION_TEXT_END, 0
 	mov	dx, offset OPTION_TEXT
 	call	putstr
-	mov	dx, offset s_CRLF
+	mov	dx, offset msgNewLine
 	call	putstr
 	stc
 	ret
@@ -641,12 +652,12 @@ cmdline:	mov	byte ptr IN_RESPONSE_FILE, 1
 PARSE_NAMES_FAILED:	jmp	CMDLINE_RETURN
 PARSE_FILE_NAMES:	mov	byte ptr BREAK_ALLOWED, 1	; the switches are done: read the file names
 	mov	word ptr NAME_BUFFER, offset ITEM_TEXT
-	mov	word ptr DEFAULT_EXTENSION, offset s_XRF
+	mov	word ptr DEFAULT_EXTENSION, offset xrfExtension
 	call	READ_XRF_NAMES
 	jb	PARSE_NAMES_FAILED
 	jne	PARSE_NAMES_FAILED
 	mov	word ptr NAME_BUFFER, offset REF_NAME
-	mov	word ptr DEFAULT_EXTENSION, offset s_REF
+	mov	word ptr DEFAULT_EXTENSION, offset refExtension
 	call	READ_REF_NAME
 	mov	si, offset REF_NAME
 	mov	di, offset EXTRA_NAME
@@ -656,10 +667,10 @@ PARSE_FILE_NAMES:	mov	byte ptr BREAK_ALLOWED, 1	; the switches are done: read th
 	call	FIND_EXTENSION
 	mov	byte ptr [si], 0
 	mov	word ptr NAME_BUFFER, offset EXTRA_NAME
-	mov	word ptr DEFAULT_EXTENSION, offset s_REF
+	mov	word ptr DEFAULT_EXTENSION, offset refExtension
 	call	READ_REF_NAME
 	mov	word ptr NAME_BUFFER, offset ITEM_TEXT
-	mov	word ptr DEFAULT_EXTENSION, offset s_XRF
+	mov	word ptr DEFAULT_EXTENSION, offset xrfExtension
 	call	NEXT_ARGUMENT
 	cmp	ax, 3
 	jne	@@1
@@ -681,13 +692,13 @@ PARSE_FILE_NAMES:	mov	byte ptr BREAK_ALLOWED, 1	; the switches are done: read th
 	call	NEXT_ARGUMENT
 @@3:	cmp	ax, 0
 	jne	CMDLINE_FAILED
-	mov	si, offset s_REF
+	mov	si, offset refExtension
 	mov	di, offset REF_NAME
 	call	ADD_DEFAULT_EXTENSION
 	cmp	word ptr XRF_FILE_COUNT, 0
 	je	CMDLINE_RETURN
 	mov	dx, offset REF_NAME
-	mov	bx, offset s_Turbo_CREF_Version
+	mov	bx, offset msgBanner
 	push	es
 	call	far ptr FAR_CREF
 	pop	es
@@ -712,7 +723,7 @@ SHOW_MESSAGE:	inc	al
 	call	far ptr doswrite
 	mov	ax, ss
 	mov	es, ax
-	mov	dx, offset s_CRLF_3
+	mov	dx, offset msgNewLineAfterError
 	call	putstr
 	clc
 	ret
@@ -811,11 +822,11 @@ respfile:	push	si
 @@6:	mov	ax, ss
 	mov	ds, ax
 	mov	es, ax
-	mov	dx, offset s_Fatal_Can_t
+	mov	dx, offset msgNoResponseFile
 	call	putstr
 	mov	dx, offset ITEM_TEXT
 	call	putstr
-	mov	dx, offset s_CRLF_2
+	mov	dx, offset msgNewLineAfterFile
 	call	putstr
 	mov	byte ptr ERROR_LEVEL, 2
 	jmp	CLEANUP_AND_EXIT
@@ -896,7 +907,7 @@ fatal:	mov	bl, byte ptr ERROR_CODE
 	or	dx, dx
 	je	@@1
 	push	dx
-	mov	dx, offset s_Fatal
+	mov	dx, offset msgFatal
 	call	putstr
 	pop	dx
 	call	putstr
@@ -923,10 +934,10 @@ init:	mov	ax, STACK_TOP
 	jb	baddos
 	call	HOOK_CTRL_C
 	call	BUILD_ARG_TEXT
-	mov	word ptr PAGE_LENGTH, 3Eh
-	mov	word ptr PAGE_WIDTH, 84h
+	mov	word ptr PAGE_LENGTH, 62
+	mov	word ptr PAGE_WIDTH, 132
 	mov	word ptr OPTIONS, 0
-	mov	ax, 3700h
+	mov	ax, DOS_SWITCH_CHAR*256
 	int	21h
 	mov	byte ptr SWITCH_CHAR, dl
 	ret
@@ -936,8 +947,8 @@ baddos:	push	word ptr PSP_SEGMENT
 	push	ax
 	push	ss
 	pop	ds
-	mov	dx, offset s_Fatal_Incorrect_DOS
-	mov	ah, 9
+	mov	dx, offset msgWrongDos
+	mov	ah, DOS_PRINT
 	int	21h
 	retf
 MAIN	ends
@@ -946,41 +957,46 @@ DATA	segment word public 'DATA'
 	assume	cs:DATA,ds:DATA
 ; A signature and the program's name, as Borland's tools carry for their
 ; install/patch program to find (inferred).
-	db	24h, 2Ah, 24h, 2Ah, 24h, 2Ah, 1, 3, 0, 2
-s_TURBOCREF	db	'TURBOCREF', 0
+	db	'$*$*$*', 1, 3, 0, 2
+programId	db	'TURBOCREF', 0
 OPTIONS	db	0, 0		; bit 0: /c (case matters), bit 1: /r (module report)
 ERROR_LEVEL	db	0		; the exit code: 1 warning, 2 fatal, 3 Ctrl-C
-SWITCH_CHAR	db	2Fh		; DOS's switch character (INT 21h AX=3700h)
+SWITCH_CHAR	db	'/'		; DOS's switch character (INT 21h AX=3700h)
 HASH_SLOTS	dw	1FFFh		; the hash table's size asked of CREF_INIT
 SEPARATOR	db	0		; the separator NEXT_ITEM last found
 ADD_EXTENSION	db	1		; 1 until the first XRF name gave REF_NAME
-s_XRF	db	'.XRF', 0
-s_REF	db	'.REF', 0
-s_Turbo_CREF_Version	db	'Turbo CREF  Version 2.0', 0
-s_Copyright_c_1988	db	'  Copyright (c) 1988, 1991 Borland International', 13, 10, 13, 10, 0
-s_CRLF	db	13, 10, 0
-s_Fatal_Invalid_comman	db	'**Fatal** Invalid command line', 13, 10, 0
-s_Fatal_Missing_switch	db	'**Fatal** Missing switch character', 13, 10, 0
-s_Fatal_Bad_switch	db	'**Fatal** Bad switch: /'
+xrfExtension	db	'.XRF', 0
+refExtension	db	'.REF', 0
+msgBanner	db	'Turbo CREF  Version 2.0', 0
+msgCopyright	db	'  Copyright (c) 1988, 1991 Borland International', 13, 10, 13, 10, 0
+msgNewLine	db	13, 10, 0
+msgBadCommandLine	db	'**Fatal** Invalid command line', 13, 10, 0
+msgNoSwitchChar	db	'**Fatal** Missing switch character', 13, 10, 0
+msgBadSwitch	db	'**Fatal** Bad switch: /'
 OPTION_CHAR	db	0, 13, 10, 0
-s_Fatal_Invalid_number	db	'**Fatal** Invalid number after ', 0
-s_Fatal_Can_t	db	'**Fatal** Can', 27h, 't find @file ', 0
-s_CRLF_2	db	13, 10, 0
-s_Fatal_Incorrect_DOS	db	'**Fatal** Incorrect DOS version', 13, 10, '$'
-s_Syntax_TCREF_xrffile	db	'Syntax:  TCREF xrffiles, reffile [options]', 13, 10, 13, 10, '@xxxx indicates use response file xxxx', 13, 10, 'Options:', 13, 10, '         /c  = lower case significant in symbols', 13, 10, '         /r  = full module level report', 13, 10, '         /p# = page length (# in lines)', 13, 10, '         /w# = page width  (# in characters)', 13, 10, 0
-s_Fatal	db	'**Fatal** ', 0
+msgBadNumber	db	'**Fatal** Invalid number after ', 0
+msgNoResponseFile	db	"**Fatal** Can't find @file ", 0
+msgNewLineAfterFile	db	13, 10, 0
+msgWrongDos	db	'**Fatal** Incorrect DOS version', 13, 10, '$'
+msgSyntax	db	'Syntax:  TCREF xrffiles, reffile [options]', 13, 10, 13, 10, '@xxxx indicates use response file xxxx', 13, 10
+	db	'Options:', 13, 10
+	db	'         /c  = lower case significant in symbols', 13, 10
+	db	'         /r  = full module level report', 13, 10
+	db	'         /p# = page length (# in lines)', 13, 10
+	db	'         /w# = page width  (# in characters)', 13, 10, 0
+msgFatal	db	'**Fatal** ', 0
 ; The message for each ERROR_CODE (0-5), shown by fatal.
-ERROR_MESSAGES	dw	s_Internal_undefined_e, s_Out_of_memory, s_Can_t_write
-	dw	s_Invalid_file_format, s_Maximum_hash_space, s_Array_overflowed_64K
-s_Internal_undefined_e	db	'Internal undefined error', 13, 10, 0
-s_Out_of_memory	db	'Out of memory', 13, 10, 0
-s_Can_t_write	db	'Can', 27h, 't write REF file', 13, 10, 0
-s_Invalid_file_format	db	'Invalid file format', 13, 10, 0
-s_Maximum_hash_space	db	'Maximum hash space exceeded', 13, 10, 0
-s_Array_overflowed_64K	db	'Array overflowed 64K', 13, 10, 0
+ERROR_MESSAGES	dw	msgInternalError, msgOutOfMemory, msgWriteError
+	dw	msgBadFormat, msgHashFull, msgTableFull
+msgInternalError	db	'Internal undefined error', 13, 10, 0
+msgOutOfMemory	db	'Out of memory', 13, 10, 0
+msgWriteError	db	"Can't write REF file", 13, 10, 0
+msgBadFormat	db	'Invalid file format', 13, 10, 0
+msgHashFull	db	'Maximum hash space exceeded', 13, 10, 0
+msgTableFull	db	'Array overflowed 64K', 13, 10, 0
 DELIMITERS	db	' ,;=+[]'	; IS_DELIMITER's list (7)
 NAME_ENDS	db	'/+;[]"|<>=,'	; IS_NAME_END's list (11)
-s_CRLF_3	db	13, 10, 0
+msgNewLineAfterError	db	13, 10, 0
 ERROR_LEVELS	db	0, 0, 1, 2	; SHOW_MESSAGE: the error level of severity -1 to 2
 ; The REF columns (REPORT.ASM): offset in the REF buffer, width, gap after it.
 COLUMN_LAYOUT	dw	NAME_COLUMN
@@ -998,12 +1014,12 @@ COLUMN_WIDTHS	dw	NAME_COLUMN, 250
 	db	40, 20
 	dw	REFS_COLUMN, -1
 	db	3, 40
-s_Page	db	'Page ', 0
-s_Global_Symbol_Name	db	'Global Symbol Name', 0
-s_Module	db	'Module "', 0
-s_Symbol_Name	db	'" Symbol Name', 0
-s_Cref_defined_at	db	'Cref (defined at #)', 0
-s_NUL	db	'NUL', 0
+headPage	db	'Page ', 0
+headGlobalSymbols	db	'Global Symbol Name', 0
+headModule	db	'Module "', 0
+headModuleSymbols	db	'" Symbol Name', 0
+headReferences	db	'Cref (defined at #)', 0
+nulName	db	'NUL', 0
 ; How cref reads each XRF record type: 0 the module name, 1 (skipped), 2 a source
 ; file name, 3 a symbol with its references.
 XRF_GLOBAL_HANDLERS	dw	XRF_SKIP_RECORD, XRF_SKIP_RECORD, XRF_FILE_RECORD, XRF_PUBLIC_SYMBOL

@@ -317,7 +317,8 @@ static void writemodend(void)
 	}
 }
 
-/* starts the library with a header record; writedict() writes the final one over it */
+/* starts the library with a header record; writedict() writes the final one over it. The two
+ * bytes set here say that the dictionary is at 200h and has one block (LIBDICT.C's header). */
 static void writeheader(void)
 {
 	objrec.type = LIBHDR;

@@ -37,7 +37,6 @@ typedef struct key {
 #define ALT	3
 
 #define NTABLES		10	/* tables 0 and 1, and 8 for the keys that start a sequence */
-#define CMD_OPEN	(-114)	/* the environment's command for F3, its first in keyTable */
 
 /* the sizes of the buffers; grow() makes them larger */
 unsigned nameSpace = 0x400;
@@ -62,15 +61,24 @@ char lastTable = 1;		/* the highest table; in actGoal(), the number of tables */
 /* a macro that leaves the editor with a command of the environment */
 #define RETURN(n) { OP_RETURN, (n) & 0xFF, ((n) >> 8) & 0xFF, OP_END }
 char returnMacros[58][4] = {
-	RETURN(1), RETURN(2), RETURN(3), RETURN(4), RETURN(5), RETURN(6), RETURN(9), RETURN(11), RETURN(18),
-	RETURN(-126), RETURN(-125), RETURN(-124), RETURN(-123), RETURN(-117), RETURN(-116),
-	RETURN(-115), RETURN(-114), RETURN(-112), RETURN(-111), RETURN(-110), RETURN(-109),
-	RETURN(-108), RETURN(-107), RETURN(-106), RETURN(-105), RETURN(-104), RETURN(-102),
-	RETURN(-100), RETURN(-98), RETURN(-96), RETURN(-95), RETURN(-94), RETURN(-91), RETURN(-90),
-	RETURN(-89), RETURN(-88), RETURN(-87), RETURN(-86), RETURN(-85), RETURN(-84), RETURN(-83),
-	RETURN(-82), RETURN(-80), RETURN(-73), RETURN(-72), RETURN(-71), RETURN(-70), RETURN(-69),
-	RETURN(-68), RETURN(-67), RETURN(-65), RETURN(-63), RETURN(-62), RETURN(-61), RETURN(-60),
-	RETURN(-59), RETURN(-58), RETURN(-57)
+	RETURN(CMD_EXIT), RETURN(CMD_WRITE_BLOCK), RETURN(CMD_READ_BLOCK),
+	RETURN(CMD_GET_FIND_STRING), RETURN(CMD_REPEAT_SEARCH), RETURN(CMD_REPLACE),
+	RETURN(CMD_WORD_HELP), RETURN(CMD_PRINT_BLOCK), RETURN(CMD_SAVE_FILE), RETURN(CMD_QUIT),
+	RETURN(CMD_NEXT_WINDOW), RETURN(CMD_HELP), RETURN(CMD_LAST_HELP), RETURN(CMD_ZOOM_WINDOW),
+	RETURN(CMD_MENU), RETURN(CMD_CLOSE_WINDOW), RETURN(CMD_OPEN_FILE), RETURN(CMD_NEXT_ERROR),
+	RETURN(CMD_PREV_ERROR), RETURN(CMD_COMPILE_FILE), RETURN(CMD_MAKE_PROJECT),
+	RETURN(CMD_VIEW_USER_SCREEN), RETURN(CMD_RUN_PROGRAM), RETURN(CMD_TRACE), RETURN(CMD_STEP),
+	RETURN(CMD_RUN_TO_HERE), RETURN(CMD_MODIFY), RETURN(CMD_SET_BREAKPOINT),
+	RETURN(CMD_ADD_WATCH), RETURN(CMD_RESET_PROGRAM), RETURN(CMD_VIEW_CALL_STACK),
+	RETURN(CMD_INSPECT), RETURN(CMD_GOTO_WINDOW1), RETURN(CMD_GOTO_WINDOW2),
+	RETURN(CMD_GOTO_WINDOW3), RETURN(CMD_GOTO_WINDOW4), RETURN(CMD_GOTO_WINDOW5),
+	RETURN(CMD_GOTO_WINDOW6), RETURN(CMD_GOTO_WINDOW7), RETURN(CMD_GOTO_WINDOW8),
+	RETURN(CMD_GOTO_WINDOW9), RETURN(CMD_WINDOW_LIST), RETURN(CMD_80), RETURN(CMD_SYSTEM_MENU),
+	RETURN(CMD_FILE_MENU), RETURN(CMD_EDIT_MENU), RETURN(CMD_SEARCH_MENU),
+	RETURN(CMD_RUN_MENU), RETURN(CMD_COMPILE_MENU), RETURN(CMD_DEBUG_MENU),
+	RETURN(CMD_OPTIONS_MENU), RETURN(CMD_WINDOW_MENU), RETURN(CMD_HELP_MENU),
+	RETURN(CMD_CLIP_CUT), RETURN(CMD_CLIP_PASTE), RETURN(CMD_CLIP_COPY),
+	RETURN(CMD_CLIP_CLEAR), RETURN(CMD_CLIP_SHOW)
 };
 
 /* what PREDEF.value stands for in a MACRO. No name has 42. */
@@ -452,7 +460,7 @@ int initActions(void)
 		} else
 			s->code = p->value;
 	}
-	while (hotKeys->command != CMD_OPEN)
+	while (hotKeys->command != CMD_OPEN_FILE)
 		hotKeys++;
 	head.id = SEC_KEYS;
 	status = CFG_OK;
@@ -528,6 +536,17 @@ char *actAlt(void)
 	return NULL;
 }
 
+/* extended codes of keys */
+#define KEY_CTRL_2	3		/* Ctrl-2 and Ctrl-@ */
+#define KEY_F1		0x3B
+#define KEY_SHIFT_F1	0x54
+#define KEY_CTRL_F1	0x5E
+#define KEY_ALT_F1	0x68
+#define KEY_ALT_1	0x78
+#define KEY_ALT_0	0x81
+#define KEY_ALT_MINUS	0x82
+#define KEY_ALT_EQUALS	0x83
+
 /* the extended codes of Alt-A to Alt-Z */
 char altCodes[26] = {
 	0x1E, 0x30, 0x2E, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32,
@@ -590,16 +609,16 @@ int keyCode(int *extended)
 			if (keyPrefix == ALT) {
 				*extended = 1;
 				if (c > '0')
-					return c + 0x47;
-				return 0x81;
+					return c + (KEY_ALT_1 - '1');
+				return KEY_ALT_0;
 			}
 			if (keyPrefix == CTRL) {
 				if (c == '2') {
 					*extended = 1;
-					return 3;
+					return KEY_CTRL_2;
 				}
 				if (c == '6')
-					return 0x1E;
+					return '^' - '@';
 				return 0;
 			}
 			return c;
@@ -609,18 +628,18 @@ int keyCode(int *extended)
 				return (c & ~0x20) - '@';
 			if (c == '@') {
 				*extended = 1;
-				return 3;
+				return KEY_CTRL_2;
 			}
 			return 0;
 		}
 		if (keyPrefix == ALT) {
 			if (c == '=') {
 				*extended = 1;
-				return 0x83;
+				return KEY_ALT_EQUALS;
 			}
 			if (c == '-') {
 				*extended = 1;
-				return 0x82;
+				return KEY_ALT_MINUS;
 			}
 			return 0;
 		}
@@ -631,12 +650,12 @@ int keyCode(int *extended)
 			&& end == acceptedUpTo && n <= 10) {
 		*extended = 1;
 		if (keyPrefix == CTRL)
-			return n + 0x5D;
+			return n + (KEY_CTRL_F1 - 1);
 		if (keyPrefix == ALT)
-			return n + 0x67;
+			return n + (KEY_ALT_F1 - 1);
 		if (keyPrefix == SHIFT)
-			return n + 0x53;
-		return n + 0x3A;
+			return n + (KEY_SHIFT_F1 - 1);
+		return n + (KEY_F1 - 1);
 	}
 	for (i = 0; i < 21; i++) {
 		*acceptedUpTo = 0;

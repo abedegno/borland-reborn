@@ -15,6 +15,10 @@
 #include "TEMC.H"
 #include "CONFIG.H"
 
+#define DOS_IOCTL_GET	0x4400
+#define IOCTL_DEVICE	0x80		/* the handle is a device, not a file */
+#define READ_MAX	0x7FFF		/* bytes of one read() */
+
 /* marks the program and its version, 2.0; not used here */
 char idBlock[] = "$*$*$*\1\0\0\2TEMC";
 int warnings = 0;
@@ -86,10 +90,10 @@ int main(int argc, char **argv)
 		printf("File %s not found.\n", scriptPath);
 		usage(2);
 	}
-	_AX = 0x4400;			/* is it a device? */
+	_AX = DOS_IOCTL_GET;		/* is it a device? */
 	_BX = file;
 	geninterrupt(0x21);
-	if (_DX & 0x80) {
+	if (_DX & IOCTL_DEVICE) {
 		printf("%s is the name of a device, not a file.\n", scriptPath);
 		usage(8);
 	}
@@ -104,13 +108,13 @@ int main(int argc, char **argv)
 		printf("Cannot allocate memory for file.\n");
 		exit(4);
 	}
-	if ((count = read(file, text, 0x7FFF)) == 0) {
+	if ((count = read(file, text, READ_MAX)) == 0) {
 		printf("File %s is empty.\n", scriptPath);
 		usage(5);
 	}
 	total = count;
 	if (count > 0)
-		count = read(file, text + count, 0x7FFF);
+		count = read(file, text + count, READ_MAX);
 	if (count < 0) {
 		printf("Read error on file %s.\n", scriptPath);
 		exit(6);
@@ -134,10 +138,10 @@ int main(int argc, char **argv)
 		}
 	}
 	if (config > 0) {
-		_AX = 0x4400;
+		_AX = DOS_IOCTL_GET;		/* is it a device? */
 		_BX = config;
 		geninterrupt(0x21);
-		if (_DX & 0x80) {
+		if (_DX & IOCTL_DEVICE) {
 			printf("%s is the name of a device, not a file.\n", configName);
 			usage(8);
 		}

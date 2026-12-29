@@ -12,10 +12,11 @@ char *dllname;				/* the DLL being read, for messages */
 char dllentry[80];			/* the last entry read: length, characters, ordinal */
 
 /* reads the next entry of a name table into dllentry and returns the length of its name.
- * bug: at the end of a table it reads the two bytes after the zero length byte as an ordinal,
- * so a table at the very end of the file is reported as an error, with the text of whatever
- * error came last ("No such file or directory"), for reading too little sets none. Also, a name longer than 77
- * characters runs past dllentry. */
+ * bug: at the end of a table it reads the two bytes after the zero length byte as an ordinal.
+ * So a table at the very end of the file is reported as an error. Reading too little sets no
+ * error of its own, so the text is that of whatever error came last ("No such file or
+ * directory").
+ * bug: a name longer than 77 characters runs past dllentry. */
 static int readentry(FILE *f)
 {
 	int length;

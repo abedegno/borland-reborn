@@ -28,7 +28,7 @@ char lookup(int create, struct table *t, char *name, unsigned h, char **result)
 	if (!create)
 		return 1;
 	if ((curtab->last = e = calloc(1, strlen(name) + 13)) == NULL)
-		error(2, "Memory full");
+		error(DOS_ERROR, "Memory full");
 	e->hi = hi;
 	e->lo = lo;
 	*result = e->data;
