@@ -70,6 +70,10 @@ def compile(path, out):
     for f in glob.glob(os.path.join(TD, 'src', 'include', '*')) + glob.glob(os.path.join(R, 'src', 'include', '*')) + glob.glob(os.path.join(os.path.dirname(path), '*.H')) + [path]:
         copy = os.path.join(out, 'in', os.path.basename(f).upper())
         open(copy, 'wb').write(open(f, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'))
+    # a source of TD.EXE's that this one takes in whole, by a line #include "NAME.C"
+    for name in re.findall(r'^#include "(\w+\.C)"', open(path, encoding='latin1').read(), re.M):
+        f = glob.glob(os.path.join(TD, 'src', '*', name))[0]
+        open(os.path.join(out, 'in', name.upper()), 'wb').write(open(f, 'rb').read().replace(b'\r', b'').replace(b'\n', b'\r\n'))
     for f in os.listdir(os.path.join(out, 'in')):
         c += ['-f', '%s=%s' % (os.path.join(out, 'in', f), f)]
     switches = ' '.join(x for x in directive(path, 'td286l opts', OPTIONS).split() if not x.startswith('-T'))

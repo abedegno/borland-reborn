@@ -25,7 +25,7 @@ OBJ, OUT = os.path.join(B, 'obj'), os.path.join(B, 'out')
 # ERRTEXT, MSGTEXT and TEXTS have no code; SWITCH's is in HANDLERS' segment
 STOOD = {'ERRTEXT': 5.1, 'MSGTEXT': 5.2, 'TEXTS': 70.1, 'SWITCH': 99.5}
 NO_CODE = ['ERRTEXT', 'MSGTEXT', 'TEXTS']
-LIBRARY_DATA = ['CTYPE', 'FILES', 'FILES2']                     # its modules without code; they stood behind ATEXIT
+HEAPLEN, LIBRARY_DATA = ['HEAPLEN'], ['CTYPE', 'FILES', 'FILES2']   # its modules without code: they stood in front of ATEXIT and behind it
 LINKER = 'TC100'
 PSP = 0x100                                                     # the image begins behind it
 
@@ -42,7 +42,7 @@ def place(f):
 def order(files):
     """all modules as TLINK gets them. Those of the start-up segment but the first came from the library: SPAWN's data stand behind SEARCHP's"""
     names = [(place(f)[0], os.path.splitext(os.path.basename(f))[0].upper()) for f in files]
-    lib = library.NAMES[:3] + LIBRARY_DATA + library.NAMES[3:]; k = lib.index('SEARCHP') + 1; lib = ['L_' + n for n in lib]
+    lib = library.NAMES[:2] + HEAPLEN + library.NAMES[2:3] + LIBRARY_DATA + library.NAMES[3:]; k = lib.index('SEARCHP') + 1; lib = ['L_' + n for n in lib]
     start = [n for s, n in names if s == 1]
     return start[:1] + [n for s, n in names if s != 1] + lib[:k] + start[1:] + lib[k:]
 
@@ -67,8 +67,8 @@ def compile_all(files):
         else: said = ''
         if not o or not os.path.exists(o): sys.exit(n + ' does not compile\n' + said + (open(o[:-4] + '.LOG', encoding='latin1').read() if not said else ''))
         shutil.copy(o, os.path.join(OBJ, n + '.OBJ'))
-    library.compile(library.NAMES + LIBRARY_DATA, os.path.join(B, 'rtl'))
-    for n in library.NAMES + LIBRARY_DATA: shutil.copy(os.path.join(B, 'rtl', 'box', n + '.OBJ'), os.path.join(OBJ, 'L_' + n + '.OBJ'))
+    library.compile(library.NAMES + HEAPLEN + LIBRARY_DATA, os.path.join(B, 'rtl'))
+    for n in library.NAMES + HEAPLEN + LIBRARY_DATA: shutil.copy(os.path.join(B, 'rtl', 'box', n + '.OBJ'), os.path.join(OBJ, 'L_' + n + '.OBJ'))
 
 
 def tlink(order):

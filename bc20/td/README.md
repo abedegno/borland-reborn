@@ -10,7 +10,7 @@ which 123 are overlays. **`make build` compiles all of it from source and links 
 |---|---|
 | The original | `IDE/TD.EXE` of Borland C++ 2.0, 433,008 bytes, SHA-256 `f5d7c7ed5f6985c3523ad9397d33382020ab64ca44b15bb35fab33c7905ba54c` |
 | Built | the whole file, byte for byte, from `src/` and the compilers and libraries in `toolchains/`: `make build`, about 7 seconds |
-| Sources | 158: 155 with the 174 code segments of the debugger's own (2,500 functions in C and more in assembler) and the run-time library's own modules, and three with nothing but data: `ERRTEXT.C`, `MSGTEXT.C`, `TEXTS.C` |
+| Sources | 159: 156 with the 174 code segments of the debugger's own (2,500 functions in C and more in assembler) and the run-time library's own modules, and three with nothing but data: `ERRTEXT.C`, `MSGTEXT.C`, `TEXTS.C` |
 | Library | `seg001`, 102 modules, of which five are sources here |
 | Not known | whose the empty segment 26 is, and which object gave the segments' classes their order. `tools/link.py` has a small stand-in for each |
 
@@ -61,6 +61,7 @@ comparison is with this copy; nothing else in it is changed.
 | `src/include/` | 68 headers, one for each subject; the first comment says what for. Each reads the headers that it needs, so a source names only what it uses |
 | `targets/`, `symbols.tsv`, `dgroup.tsv`, `matched.txt` | Exhume's tables; `tools/check.py --update` writes them |
 | `profile/`, `exhume.toml` | the settings for Exhume |
+| [tests/](tests/README.md) | runs TD.EXE and TPROF.EXE without a person and looks at their screens |
 | [map/](map/README.md) | the map: every segment, library module and data segment, and the tests of compiler and linker |
 | [tools/](tools/) | each has its description at the top |
 
@@ -145,8 +146,9 @@ Exhume does not know for `pascal` functions; `profile/bssorder.py` looks the spe
 
 ## Bugs
 
-The sources mark 144 places with `bug:`. Nearly all were found by reading, and not one was tried in the running debugger. The
-table has the first ones only.
+The sources mark 192 places with `bug (seen by running):` or `bug (read, not run):`. 10 of them were seen in Borland's files; the tests in
+[tests/](tests/README.md) show them again. The others were found by reading only. [../FINDINGS.md](../FINDINGS.md) has those that a user
+meets. The table has the first ones only, none of them tried.
 
 | | Where | |
 |---|---|---|

@@ -15,7 +15,7 @@ Marks: **proved** = compiled and compared with the bytes; **measured** = counted
 | 1EA4Dh - end | the debugger, an `XP` image: a header of 68h bytes, 417 descriptors, 5CF20h bytes of image |
 
 Driver and kernel are relatives of [TKERNEL.EXE](../tkernel/), not the same: about 75,000 bytes are in runs of 24 or more that
-both have. They are not part of this plan. The debugger's image has the layout of the YO files of [xloader](../xloader/).
+both have. They are taken from the original when the file is built. The debugger's image has the layout of the YO files of [xloader](../xloader/).
 
 The debugger has 204 code segments, 315,168 bytes, about 2,500 functions. There are no overlays and no relocations: a far address
 holds a selector, k * 16 + 15 for the code of segment k and k * 16 + 7 for the same bytes as data. A descriptor gives the paragraph where a segment
@@ -27,7 +27,7 @@ All texts are in it: the far segments that TD.EXE has for messages are not there
 | | |
 |---|---|
 | Compiler | **Turbo C 2.01, `-mm -O -Z`, without the keyword `register`** (proved). Which of the 2.0 releases is not known: we have only 2.01 |
-| Library | seg130 to seg204, a segment for each module, 9,042 bytes in 75 modules, and three with data alone. **All of it is equal**, code, data and addresses: [tools/library.py](tools/library.py). The compiler is Turbo C 2.01's with `-mm` alone (CRTINIT: `-mm -O -k`); the modules with assembler text need TASM 1.01 (proved with INTDOS, where TASM 2 gives other bytes). The sources are in rtl/ where Borland C++ 2.0's of `../rtl/lib` are not equal without a change |
+| Library | seg130 to seg204, a segment for each module, 9,042 bytes in 75 modules, and four with data alone. **All of it is equal**, code, data and addresses: [tools/library.py](tools/library.py). The compiler is Turbo C 2.01's with `-mm` alone (CRTINIT: `-mm -O -k`); the modules with assembler text need TASM 1.01 (proved with INTDOS, where TASM 2 gives other bytes). The sources are in rtl/ where Borland C++ 2.0's of `../rtl/lib` are not equal without a change |
 | Library of TD286L | paragraphs 02CD to 0497, 7,352 bytes in 54 modules. **All of it is equal**, with the relocations: `tools/library.py --real`. The same compiler and assembler; the library is another: MALLOC, BRK, PUTC, VPRINTER and SEARCHP differ (`#ifdef TD286L` in the sources), and SETBLOCK and SYSTEM are only in this one |
 | Assembler | TASM 1.01 gives the bytes of all assembler sources |
 | Linker | TLINK 3.0 or later (measured): the TLINK of Turbo C 1.5 and 2.01 puts HINTTEXT's segment elsewhere. The link uses Turbo C++ 1.00's |
@@ -47,8 +47,16 @@ TLINK makes an ordinary DOS program with a detailed map. From these two:
 The order of the modules in TLINK's list follows from the code, and for sources without code from their data: ERRTEXT and MSGTEXT stood behind LINESCAN,
 TEXTS behind SERIAL. The start-up segment's helpers came from the library, all but C0: SPAWN's data lie behind SEARCHP's.
 
+### The part in real mode (proved: all 22,442 bytes are equal)
+
+The same compiler and linker made TD286L. TLINK keeps the relocations in the order of its modules, and that showed where the helpers of the start-up segment
+stood among the library's: SETARGS and SETENVP behind ATEXIT, NOFLOAT behind CHMODA, SPAWN behind SEARCHP. TLINK's header was 600h bytes long; the tool of A.I.
+Architects' put 200h more behind it, with the letters AI and the places of the kernel, the driver and the debugger.
+
+### Not explained
+
 Some places in the data are not explained, and the sources say so: six bytes in DRAG.C, one in ASKTEXT.C and two in READFILE.C that nothing uses.
-So are two bytes in front of `_atexitcnt` and the word 10h in `_BSSEND`.
+So are the word 10h in `_BSSEND` and nine bytes behind `vectors` in TD286L.C.
 
 Whole segments that are equal with TD's sources unchanged, every address checked:
 
@@ -203,6 +211,8 @@ The packages have 297,641 bytes. The library (seg130 to seg204), DGROUP and the 
 | names.py | the place of a name in the uninitialised data, for both compilers |
 | who.py, piece.py | which instructions name an address; a piece of a segment as instructions |
 | TIPS.txt | the traps that all packages share |
+| [tools/make286.py](tools/make286.py) | `make build`: the whole file |
+| [tools/linkreal.py](tools/linkreal.py), [tools/real286.py](tools/real286.py) | the part in real mode: the link, and each source by itself |
 | [tools/link.py](tools/link.py) | builds the debugger and compares it; a wrong address and a changed byte are its controls |
 
 check.py does not compile for this program; tools/check286.py does.

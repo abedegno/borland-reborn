@@ -101,8 +101,8 @@ static simpleForm forms186[] = {
 	{OK_CONSTANT, OK_NONE, 0x68}		/* push */
 };
 /* for most of them the opcode is the byte behind 0F, 0 or 1, and the middle bits of the byte that follows.
-   bug: there is none for LOADALL, the last one of names286[]. What it finds are the bytes behind the table, and since no operand
-   fits these, the answer is "Invalid operand(s)" (read, not run) */
+   bug (read, not run): there is none for LOADALL, the last one of names286[]. What it finds are the bytes behind the table, and since
+   no operand fits these, the answer is "Invalid operand(s)" */
 #define GROUP_286(middle, opcode)	((middle) << 3 | (opcode))
 #define ARPL		0x63
 #define CLTS		6
@@ -364,8 +364,8 @@ static int near pascal encodeName(char **names, char *name, encoder encode)
 }
 
 /* the second byte of an instruction, with REG in the middle, and what belongs to it: the third byte and the displacement.
-   bug: 6 in the last bits is an address without registers only when it has 16 bits. With 32 bits it is [esi], and gets two
-   bytes more than it should have (read, not run) */
+   bug (read, not run): 6 in the last bits is an address without registers only when it has 16 bits. With 32 bits it is [esi], and
+   gets two bytes more than it should have */
 void far pascal emitModrmBytes(operand *o, int reg)
 {
 	emitByte(o->modrm | reg << 3);
@@ -638,8 +638,8 @@ int far pascal encode486(int n)
 }
 
 /* instruction N of names386[].
-   bug: JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in this one,
-   behind its end (read, not run). With CORRECTED defined emitShort() is a far function */
+   bug (read, not run): JECXZ calls emitShort(), which is a near function of the other overlay. The call goes to the same offset in
+   this one, behind its end. With CORRECTED defined emitShort() is a far function */
 int far pascal encode386(int n)
 {
 	int old;
@@ -844,9 +844,9 @@ static void near pascal emitOpcode(int opcode)
 
 /* instruction N of instructionNames[]. The first opcode that fits the operands is taken: from opcodeTable[], or else from
    the groups.
-   bug: a constant below -80h is pushed as one byte, too: push -200d becomes push 38h (read, not run).
-   bug: imul takes the form with one byte for every constant below 100h, but the processor extends that with its sign. So imul
-   ax,bx,200d multiplies by -56 (read, not run) */
+   bug (seen by running): a constant below -80h is pushed as one byte, too: push -200d becomes push 38h.
+   bug (seen by running): imul takes the form with one byte for every constant below 100h, but the processor extends that with its
+   sign. So imul ax,bx,200d multiplies by -56 */
 int far pascal encode8086(int n)
 {
 	operand *address = &operand1;
@@ -918,8 +918,8 @@ int far pascal encode8086(int n)
 						}
 						break;
 					case GROUP_SHIFT:	/* rol ... sar */
-						/* bug: dword ptr gets the opcode for a byte, and every byte register counts as cl
-						   (read, not run) */
+						/* bug (read, not run): dword ptr gets the opcode for a byte, and every byte register
+						   counts as cl */
 						if (operand2.number < 0x100 && (operand2.kind == OK_REG8 || operand2.kind == OK_CONSTANT)
 						    && (operand1.kind == OK_MEMORY || operand1.kind == OK_REG8 || operand1.kind == OK_REG16)) {
 							if (operand1.size == 0)

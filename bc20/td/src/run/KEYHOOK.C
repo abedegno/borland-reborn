@@ -19,7 +19,9 @@
 #define MONITOR_RETURN	13		/* back to the program, from a handler that the monitor has called */
 #define MONITOR_CALL	0x2D		/* the program's own handler of interrupt BH */
 
+#ifndef TD286L
 char filesBusy = 0;			/* handleKeyFiles() runs */
+#endif
 unsigned callersSS, callersSP;		/* the stack while the hook uses its own */
 unsigned callersAX, returnedAX;
 
@@ -30,13 +32,14 @@ unsigned callersAX, returnedAX;
    Turbo Debugger for Windows has the right address in its code. Why: there the stack is a communal variable (-Fc), which has no
    segment of this file to be counted from (inferred from the switch) */
 #define HOOK_STACK_SIZE	256
-#if defined(CORRECTED) || defined(TD286)
+#if defined(CORRECTED) || defined(TD286) || defined(TD286L)
 #define HOOK_STACK	DGROUP:_keyHookStack + HOOK_STACK_SIZE
 #else
 #define HOOK_STACK	_keyHookStack + HOOK_STACK_SIZE
 #endif
 char keyHookStack[HOOK_STACK_SIZE];
 
+#ifndef TD286L
 /* dosHandler() calls this when DOS is free: reads or writes the file with the keys */
 void far handleKeyFiles(void)
 {
@@ -66,6 +69,7 @@ void far handleKeyFiles(void)
 		filesBusy--;
 	}
 }
+#endif
 
 #ifdef TD286
 #define REQUEST_OLD	13		/* of the kernel's INT 3, in AX: call the old handler. The caller's AX is on the stack */
@@ -93,6 +97,10 @@ static void near setCallersFlags(void)
 	asm	pop	bp
 	asm	pop	ax
 	asm	ret
+#ifdef TD286L				/* there the main module restores the handler, too */
+	asm	public	_oldHandler
+	asm	_oldHandler label dword
+#endif
 	asm	oldHandler label dword
 	asm	dd	0
 }
@@ -110,8 +118,10 @@ static void near getCallersFlags(void)
 /* INT 16h without the monitor */
 void far keyboardHook(void)
 {
+#ifndef TD286L
 	asm	pop	di			/* the compiler pushed them */
 	asm	pop	si
+#endif
 	asm	sti
 	asm	push	ds
 	asm	push	dx
@@ -128,6 +138,10 @@ notBusy:
 	goto notRecording;
 recording:
 #else
+#ifdef TD286L
+	if (inDebugger)
+		goto notOurs;
+#endif
 	if (inHook != 0)
 		goto notOurs;
 	if (recordsKeys == 0)
@@ -180,7 +194,7 @@ notRecording:
 #ifdef TD286
 	TEST_SHARED(PLAYS)
 #else
-	asm	cmp	DGROUP:playsKeys, 0
+	asm	cmp	byte ptr DGROUP:playsKeys, 0
 #endif
 	asm	je	notOurs
 	asm	mov	DGROUP:callersSS, ss
@@ -247,6 +261,7 @@ leave:
 	asm	iret
 }
 
+#ifndef TD286L				/* the main module there installs the hook */
 #ifdef TD286
 void far installKeyboardHook(void)
 {
@@ -391,4 +406,5 @@ void far hookProgramKeyboard(void)
 		programVectors[KEYBOARD] = (handler)keyboardHook;
 #endif
 }
+#endif
 #endif

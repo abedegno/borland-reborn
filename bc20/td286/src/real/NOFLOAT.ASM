@@ -3,7 +3,7 @@
 ; td286l data: _DATA=053C _CVTSEG=060A _SCNSEG=060E
 ; NOFLOAT.ASM: what printf() and scanf() come to in a program that has no floating point: the vectors through which
 ; they convert such numbers lead here, where a message is written and the program is ended. A module of the library's
-; segment of TD286L, the real-mode program in front of TD286.EXE's protected-mode image. Behind it stands __realcvt,
+; segment of TD286L, the real-mode program in front of TD286.EXE's protected-mode image. Behind it stands __REALCVT,
 ; the four bytes through which the library reaches the first vector; whether that is a module of its own is not known.
 ; Inferred: that the module is Turbo C's (no released library was compared), and every name; the vectors' names are
 ; those that the start-up module has for the two segments.
@@ -13,6 +13,11 @@
 DOS		EQU	21h
 DOS_WRITE	EQU	40h
 STDERR		EQU	2
+
+; what the linker adds to a floating point instruction with its wait: `wait / esc 5' becomes INT 39h, for the emulator, as in
+; Turbo C's EMU.LIB. SWITREAL.C has two, for the emulator of the program under test. Where Borland's link got it is not known
+	PUBLIC	FIDRQQ
+FIDRQQ		EQU	5C32h
 
 DGROUP	GROUP	_DATA, _CVTSEG, _SCNSEG
 	EXTRN	_abort:FAR
@@ -40,10 +45,10 @@ NotLinked:
 NoScanTod	ENDP
 
 ; converts a floating point number for printf(), through the vector
-	PUBLIC	__realcvt
-__realcvt	PROC	FAR
+	PUBLIC	__REALCVT
+__REALCVT	PROC	FAR
 	jmp	DWORD PTR __RealCvtVector
-__realcvt	ENDP
+__REALCVT	ENDP
 _TEXT	ENDS
 
 _DATA	SEGMENT	WORD PUBLIC 'DATA'

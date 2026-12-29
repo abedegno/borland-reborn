@@ -8,7 +8,7 @@
 # the protected-mode part that have the same bytes but for far addresses (measured: 27 of its 75, 1,775 bytes).
 # paragraph	place in the file	bytes	relocations	class	what
 0000	00800	1456	11	start	the start-up module and the helpers of the library's _TEXT
-005B	00DB0	4528	106	own	Borland's: main, the request handler of INT 3, loading and freeing the program, its memory and vectors, mouse, EMS; TD.EXE's functions. Turbo C 2.01 -mm -O -Z gives its first two functions (proved)
+005B	00DB0	4528	106	own	Borland's: main, the request handler of INT 3, loading and freeing the program, its memory and vectors, mouse, EMS; TD.EXE's functions. Its source is TD286L.C (proved)
 0176	01F60	1440	21	own	Borland's: the switch to the program and the handlers of its interrupts (SWITCH.C and HANDLERS.C of TD.EXE), the coprocessor
 01D0	02500	656	2	own	Borland's: the handler of INT 16h with the recording and playing of keys (KEYHOOK.C and parts of KEYLOG.C)
 01F9	02790	3392	5	kernel stubs	A.I. Architects' stubs for the kernel's requests, with the code that finds or loads the kernel

@@ -1,7 +1,9 @@
 # bc20/tprof: Turbo Profiler's TPROF.EXE
 
 TPROF.EXE is the profiler that shipped with Borland C++ 2.0, version 1.11: 331,104 bytes. **`make build` compiles all of it from
-source and links it, and the result is byte-identical to Borland's file.** The program that it makes was compared, not run. It is made from the same sources as Turbo Debugger, so its
+source and links it, and the result is byte-identical to Borland's file.** The program that
+it makes was run, too: the tests in [../td/tests](../td/tests/README.md) give the same screens with it as
+with Borland's, apart from measured times. It is made from the same sources as Turbo Debugger, so its
 recovered code is in [../td/src](../td/src/): a source that both programs use has a line `/* tprof: ovrNNN */` with its
 segments here, and `#ifdef PROFILER` where the two differ. `src/` in this directory is for what only the profiler has.
 

@@ -321,10 +321,11 @@ static void near pascal checkScale(addressRegister *r)
 
 /* reads an operand of the instruction, from the current token on, into O: a register, memory with or without registers in its
    address, a constant, or a far address. Mistakes go to setError().
-   bug: with registers of 16 bits only the product of the numbers of the two is looked at. cx is 1 and dx is 2, so [bx+cx] becomes
-   [bx], and [bx+dx] becomes [si] (read, not run).
-   bug: [eax*4] has no base register, which the processor takes from the first two bits of the second byte. With a number behind it
-   these bits are changed for the number's size, and then ebp is the base: [eax*4+10h] becomes [ebp+eax*4+10h] (read, not run) */
+   bug (seen by running): with registers of 16 bits only the product of the numbers of the two is looked at. cx is 1 and dx is 2, so
+   [bx+cx] becomes [bx], and [bx+dx] becomes [si].
+   bug (seen by running): [eax*4] has no base register, which the processor takes from the first two bits of the second byte. That is
+   right alone, but with a number behind it these bits are changed for the number's size, and then ebp is the base: [eax*4+10h] becomes
+   [ebp+eax*4+10h] */
 void far pascal readInstructionOperand(operand *o)
 {
 	char number;

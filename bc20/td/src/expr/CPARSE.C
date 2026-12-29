@@ -123,7 +123,7 @@ static char questionDepth;		/* a ? has been read, and a : belongs to it */
 
 /* gives the character that C stands for in a string or behind a ', and leaves exprText at the last letter of it. C is the one
    at exprText.
-   bug: behind \x without a hexadecimal digit the result is not set (read, not run) */
+   bug (read, not run): behind \x without a hexadecimal digit the result is not set */
 static char near pascal escapedCharacter(char c)
 {
 	char value;
@@ -333,7 +333,7 @@ char far cOperand(void)
 	case TK_LONG:
 		if (currentKind == TK_LONG)
 			p->type = TYPE_LONG;
-		else	/* bug: 32767 fits into an int, too, but gets the type unsigned (read, not run) */
+		else	/* bug (seen by running): 32767 fits into an int, too, but gets the type unsigned */
 			p->type = tokenNumber.u >= 0x7FFF ? tokenNumber.u >= 0x10000 ? TYPE_LONG : TYPE_UINT : TYPE_INT;
 		p->v.real = tokenNumber.real;
 		break;
@@ -346,8 +346,8 @@ char far cOperand(void)
 			exprText++;
 			type = TYPE_FLOAT;
 		}
-		/* bug: these want a TID_, so a float is rounded as a real of Pascal; and the rounded number is overwritten
-		   (read, not run) */
+		/* bug (read, not run): these want a TID_, so a float is rounded as a real of Pascal; and the rounded number is
+		   overwritten */
 		storeReal(&tokenNumber.real, &rounded, type);
 		toLongDouble(&rounded, &p->v.real, type);
 		p->v.real = tokenNumber.real;
@@ -553,7 +553,8 @@ static char near postfixLevel(void)
 }
 
 /* casts, the operators in front of an operand, and sizeof.
-   bug: ++ and -- are not refused here while changesForbidden is set, as those behind an operand are (read, not run) */
+   bug (seen by running): ++ and -- are not refused here while changesForbidden is set, as those behind an operand are. A watch ++x
+   changes x each time it is shown */
 static char near unaryLevel(void)
 {
 	char number;
@@ -773,8 +774,8 @@ static char near logicalOrLevel(void)
 }
 
 /* ? : makes two nodes: the condition with the second node on its right, and that one with the two values.
-   bug: questionDepth is only counted down again when the : is missing. After a complete ? : a single : is not taken as
-   segment:offset any more, for the rest of the expression (read, not run) */
+   bug (seen by running): questionDepth is only counted down again when the : is missing. After a complete ? : a single : is not taken
+   as segment:offset any more, for the rest of the expression */
 static char near conditionLevel(void)
 {
 	char condition;
@@ -808,8 +809,9 @@ static char near conditionLevel(void)
 
 /* an expression with its assignments. When there is a = further on, the left side is read first as if it was one; without an
    assignment behind it the parser goes back.
-   bug: for -= the node that is assigned stands for both operands in typeOfResult(), so that p -= 1 with a pointer gets
-   the type int, as p - p would (read, not run) */
+   For -= the node that is assigned stands for both operands in typeOfResult(), so that with a pointer the difference p - 1 gets the
+   type int, as p - p would. No harm was seen by running it: the assignment has the type of its target, and p -= 1 gave the right
+   pointer, near and far */
 char far readCExpression(void)
 {
 	if (strchr(exprText, '=')) {
@@ -876,7 +878,7 @@ tokenReader far cTokenReader(void)
 }
 
 /* reads the type at exprText, with or without brackets round it. UNKNOWN_TYPE when there is none.
-   bug: the text with brackets is never given back, because nothing sets COPY (read, not run) */
+   bug (read, not run): the text with brackets is never given back, because nothing sets COPY */
 int far typeInC(void)
 {
 #ifdef TD286		/* match: the same variables, in the order in which that compiler places them */
