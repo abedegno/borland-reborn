@@ -6,10 +6,12 @@ import os,re,subprocess,sys,struct
 R=os.path.abspath(os.path.join(os.path.dirname(__file__),'..'))
 EX=os.path.join(R,'..', '..','exhume')
 def listing(path):
-    ents=[]
+    ents=[]; call=None                       # call: the marker of a macro's line; the bytes are in the lines of its expansion
     t=open(path,'rb').read().decode('latin1').replace('\r','')
     for l in t.split('\n'):
         l=l.expandtabs(8)
+        level=re.match(r'^\d+ +\d+ ',l)          # an expanded line begins with its depth
+        if level: l=' '+l[1:]
         if not re.match(r'^\s*\d+ ',l): continue
         adr=l[8:12]; field=l[14:37]
         bs=bytearray(); wild=[]
@@ -22,6 +24,9 @@ def listing(path):
             elif re.fullmatch(r'[0-9A-F]{2,4}\*\([0-9A-F]{2}\)',tok): k,v=tok[:-1].split('*('); bs+=bytes([int(v,16)])*int(k,16); wild+=[w]*int(k,16)
             else: break
         mk=re.search(r';@([0-9A-F]{5})',l)
+        if mk and not bs and not adr.strip(): call=int(mk.group(1),16); continue
+        if level and call is not None and re.fullmatch(r'[0-9A-F]{4}',adr): ents.append([call,bytes(bs),l,int(adr,16),wild]); call=None; continue
+        if not level: call=None
         if re.fullmatch(r'[0-9A-F]{4}',adr) and mk: ents.append([int(mk.group(1),16),bytes(bs),l,int(adr,16),wild])
         elif ents and bs and (adr.strip()=='' or re.fullmatch(r'[0-9A-F]{4}',adr)): ents[-1][1]+=bytes(bs); ents[-1][4]+=wild
     return ents

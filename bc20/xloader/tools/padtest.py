@@ -26,19 +26,20 @@ import padlib, pmjobs, qemudos
 from padlib import Pad, Edit, Config
 
 SRC = 'ovy/tlinkx/TLINKX.ASM'
+CORE = 'ovy/tlinkx/TLINK.ASM'     # a copy of ../tlink/src/core/TLINK.ASM; ;= marks are addresses in TLINKX, ;@ in TLINK.EXE
 POINTS = {
-    'core start':       Pad(SRC, r';@00000$'),           # CORE_START
-    'code start':       Pad(SRC, r';@00012$'),           # SET_DEFAULTS
-    'EXTENSIONS':       Pad(SRC, r';@0106B$'),
-    'BUILTIN_NAMES':    Pad(SRC, r';@05750$'),
-    'READ_MODULE':      Pad(SRC, r';@05768$'),
-    'DEFAULT_STUB':     Pad(SRC, r'^DEFAULT_STUB\tlabel\b'),
-    'DEF_CHAR_CLASSES': Pad(SRC, r';@0A4EA$'),
-    'FIND_DEF_KEYWORD': Pad(SRC, r';@0A963$'),
-    'core end':         Pad(SRC, r';@0BC94$'),
+    'core start':       Pad(CORE, r';=00000$'),           # CORE_START
+    'code start':       Pad(CORE, r';@00012$'),           # SET_DEFAULTS
+    'EXTENSIONS':       Pad(CORE, r';=0106B$'),
+    'BUILTIN_NAMES':    Pad(CORE, r';=05750$'),
+    'READ_MODULE':      Pad(CORE, r';@05942$'),
+    'DEFAULT_STUB':     Pad(CORE, r'^DEFAULT_STUB\tdb\b'),
+    'DEF_CHAR_CLASSES': Pad(CORE, r';@0A7DA$'),
+    'FIND_DEF_KEYWORD': Pad(CORE, r';@0AC53$'),
+    'core end':         Pad(CORE, r'^CORE_TEXT\tends'),
 }
 CODE = [p for p in POINTS if p not in ('core start', 'core end')]
-TABLES = [Edit(SRC, r'^(TLBSS_SIZE\tequ\t)0B8C0h', r'\g<1>0B9C0h', 'TLBSS_SIZE 0B9C0h'),
+TABLES = [Edit(CORE, r'^(TLBSS_SIZE\tequ\t)0B8C0h', r'\g<1>0B9C0h', 'TLBSS_SIZE 0B9C0h'),
           Edit(SRC, r'^(TABLES_SIZE\tequ\t)0FCD8h', r'\g<1>0FDD8h', 'TABLES_SIZE 0FDD8h')]
 
 
@@ -84,7 +85,8 @@ def run_tests(padded, original, work, shared):
 SUITE = padlib.Suite('xloader', R, os.path.join('tlinkx_ovy', 'TLINKX.OVY'),
                      os.path.join(pmjobs.TC, 'BIN', 'TLINKX.OVY'), POINTS, CONFIGS, run_tests,
                      required=pmjobs.outputs(), prepare=prepare, requirements=qemudos.missing,
-                     build_args=(['tlinkx.ovy'],))
+                     build_args=(['tlinkx.ovy'],),
+                     borrowed=[(os.path.join(R, '..', 'tlink', 'src', 'core', 'TLINK.ASM'), CORE)])
 
 if __name__ == '__main__':
     sys.exit(padlib.main(SUITE))

@@ -1,7 +1,10 @@
+; /* target: ovr324 */ /* place: TLDATA ovr324:0000 */ /* opts: /ml /m2 /dIDE */ (the messages, a module of BC.EXE too)
 	.286
 	locals
 	public	MESSAGE_TABLE
+ifndef	IDE
 	public	B117E_START
+endif
 
 TLDATA	segment para public 'TLDATA'
 ; The messages, by number (the M_ equates of TLINK.ASM): FATAL, ERROR and WARNING print them
@@ -74,6 +77,10 @@ MSG_DEF_DUP_IMPORT_INTERNAL	db	'%s (%d) : Duplicate internal name in imports', 0
 MSG_COM_DEBUG_IGNORED	db	'Debug info switch ignored for COM files', 0
 MSG_NO_DEF_FILE	db	'No module definition file specified: using defaults', 0
 ; Each message's offset in this segment, by number.
+ifdef	IDE
+	public	LINKERMESSAGES	; the name that the IDE uses
+LINKERMESSAGES	label	word
+endif
 MESSAGE_TABLE	dw	offset MSG_INTERNAL_UNDEFINED
 	dw	offset MSG_CANT_OPEN_FILE
 	dw	offset MSG_WRITE_FAILED
@@ -141,9 +148,12 @@ MESSAGE_TABLE	dw	offset MSG_INTERNAL_UNDEFINED
 	dw	offset MSG_DEF_DUP_IMPORT_INTERNAL
 	dw	offset MSG_COM_DEBUG_IGNORED
 	dw	offset MSG_NO_DEF_FILE
+ifndef	IDE
 	db	13 dup (0)	; up to the stack segment's paragraph
+endif
 TLDATA	ends
 
+ifndef	IDE
 _STACK	segment para stack 'STACK'
 	db	800h dup (0)	;@10AF0
 _STACK	ends
@@ -151,4 +161,5 @@ _STACK	ends
 TLBSS	segment para public 'BSS'
 B117E_START	db	7AC0h dup (?)	;@117E0
 TLBSS	ends
+endif
 	end

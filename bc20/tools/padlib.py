@@ -71,13 +71,15 @@ class Suite:
     tests ran at all); prepare(shared): optional, run once before the configurations;
     requirements(): optional, a message when something needed is missing, else None;
     mask(name, data): optional, more masking after padlib.mask; build_args: arguments for the
-    main() of the project's tools/build.py."""
+    main() of the project's tools/build.py; borrowed: [(a source of another project, its place
+    under src/)], copied so that a pad does not go into that project."""
     def __init__(self, name, project, built, original, points, configs, run_tests, required=(),
-                 prepare=None, requirements=None, mask=None, build_args=()):
+                 prepare=None, requirements=None, mask=None, build_args=(), borrowed=()):
         self.name, self.project, self.built, self.original = name, project, built, original
         self.points, self.configs, self.run_tests, self.required = points, configs, run_tests, list(required)
         self.prepare, self.requirements, self.mask = prepare, requirements, mask
         self.build_args = build_args
+        self.borrowed = borrowed
 
 
 # ---------------------------------------------------------------------------------------
@@ -245,6 +247,8 @@ def run_config(suite, config, work, shared):
            'equal': [], 'differ': [], 'error': None}
     try:
         proj = stage_project(suite.project, work)
+        for f, place in suite.borrowed:
+            shutil.copy(f, os.path.join(proj, 'src', place))
         res['pads'] = apply(os.path.join(proj, 'src'), suite.points, config)
         status, out = build(suite.project, proj, suite.build_args)
         res['build'] = status

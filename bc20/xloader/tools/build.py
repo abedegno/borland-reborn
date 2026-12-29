@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(R, '..', '..', 'scripts'))
 import interim_rtl as rtl
 TC = rtl.toolchains(R)
 B = os.path.join(R, 'build', 'link')
+CORE = os.path.join(R, '..', 'tlink', 'src', 'core')
 BIN = os.path.join(TC, 'BC20', 'BIN')
 MODULES = ['M1', 'ORDER', 'M2', 'M2B', 'M3', 'M3B']
 LOADERS = ['tlinkx', 'bccx', 'bcx']
@@ -113,6 +114,10 @@ def build_ovy(prog):
     # include files the modules share (OVRDATA.INC)
     for f in sorted(os.listdir(src)):
         if f.upper().endswith('.INC'): args += ['-f', os.path.join(src, f)]
+    # TLINKX's core is TLINK's own source, which TLINKX.ASM includes (tools/padtest.py has a copy in src/)
+    if name == 'tlinkx':
+        own = os.path.join(src, 'TLINK.ASM')
+        args += ['-f', own if os.path.exists(own) else os.path.join(CORE, 'TLINK.ASM'), '-f', os.path.join(CORE, 'TLXVARS.INC')]
     if os.path.exists(os.path.join(src, 'LINK.LST')):
         # C objects compiled from source and converted (tools/bccx_link.py, tools/tlinkx_link.py)
         # with the assembler
