@@ -4,7 +4,8 @@
 0020	0634	_DATA	SETTINGS.C	proved	the checker compares it
 0635	0635	_DATA	-	pad	a word begins behind it
 0636	065A	_DATA	PROGRESS.C	proved	the checker compares it
-065B	065D	_DATA	open	open	
+065B	065B	_DATA	-	pad	a word begins behind it
+065C	065D	_DATA	OPTFUNCS.C	proved	the checker compares it
 065E	066D	_DATA	COMPRUN.C	proved	the checker compares it
 066E	0697	_DATA	LINKOPTS.C	proved	the checker compares it
 0698	0A9B	_DATA	OPTVALUE.C	proved	the checker compares it

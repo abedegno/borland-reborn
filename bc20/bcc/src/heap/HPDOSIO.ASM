@@ -4,7 +4,7 @@
 ; CODE_2:45E6..4664, hand-written assembly: DOS file wrappers used by the
 ; CODE_2 overlay and swap code (callers at 3484..4FE1).  Near pascal.
 ; RH_DOS_DELETE (delete, AH=41h) and RH_DOS_CLOSE (close, AH=3Eh), accepted as C, and
-; the dup wrapper at 4682 (AH=45h, not yet source) follow in the same
+; RH_DOS_DUP (duplicate, AH=45h, overlay/HPDOSDUP.ASM) follow in the same
 ; style; they may have been one original module.
 ;
 ; RH_DOS_OPEN(path, mode)     AH=3Dh: handle, or -1 with CF set.

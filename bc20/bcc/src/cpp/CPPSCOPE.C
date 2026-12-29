@@ -31,9 +31,8 @@
      symbol.
    Several searches put the key into record 0 (or the null marker record) first, so the
    loop always ends (a sentinel). FIND_EQUIVALENT_TYPE and FIND_MEMBER_BY_NAME are
-   inline assembly in the original and are kept as such (the unit is built with -B). */
-/* Compiled through TASM (-B): the original has TASM's and r16,imm8 encoding
-   (83 /4) at 07B5, 07F8, 0E9F and 0F9E, and a jmp+nop at 00A5. */
+   inline assembly (the unit is built with -B). */
+/* match: compiled through TASM (-B), whose encoding of and with a small number is shorter */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -85,7 +84,7 @@ unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int type)
     register unsigned int pool;
     unsigned int base;
 
-    if (type==0 || !(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14)) return type;
+    if (type==0 || !(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND)) return type;
     TYPE_B(type,TYPE_PTR_MODE)&=~0x80;
     if (FUNCTION_BODY_DEPTH) return type;
     pool=TYPE_POOL;
@@ -109,6 +108,7 @@ unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int type)
     return type;
 }
 #else
+/* FIND_EQUIVALENT_TYPE: the same in assembler. */
 unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int type)
 {
     asm mov ax,word ptr type;
@@ -196,7 +196,7 @@ unsigned int far pascal INTERN_QUALIFIED_TYPE(unsigned int type,unsigned int qua
     kind=FAR_W(pool,base,TYPE_KIND);
     qualifiers|=FAR_B(pool,base,TYPE_ATTRS)&0xfffc;
     for (cur=15; cur<TYPE_POOL_LENGTH; cur+=TYPE_RECORD_SIZE[other]) {
-        unsigned int entry=cur;    /* block local: BC keeps it in CX, as the original does */
+        unsigned int entry=cur;
         other=FAR_W(pool,entry,TYPE_KIND);
         if (other==kind && FAR_B(pool,entry,TYPE_ATTRS)==qualifiers
                 && FAR_W(pool,entry,TYPE_MEMBER_CLASS)==FAR_W(pool,base,TYPE_MEMBER_CLASS))
@@ -243,7 +243,7 @@ unsigned int far pascal TOKEN_FROM_NAME(unsigned int name)
     return entry->token;
 }
 
-#ifndef IDE     /* in segment 140F there */
+#ifndef IDE     /* in another segment there */
 
 
 /* ALLOC_TYPE_RECORD: a zeroed type record of kind; a pointer-kind record is taken
@@ -252,7 +252,7 @@ static unsigned int near pascal ALLOC_TYPE_RECORD(unsigned int kind)
 {
     unsigned int type;
 
-    if (FUNCTION_BODY_DEPTH==0 && (EXPR_FLAGS[kind]&0x14)!=0 && DUPLICATE_TYPE_FREE_LIST!=0) {
+    if (FUNCTION_BODY_DEPTH==0 && (EXPR_FLAGS[kind]&POINTER_KIND)!=0 && DUPLICATE_TYPE_FREE_LIST!=0) {
         type=DUPLICATE_TYPE_FREE_LIST;
         DUPLICATE_TYPE_FREE_LIST=TYPE_W(type,TYPE_FREE_NEXT);
     } else
@@ -263,8 +263,8 @@ static unsigned int near pascal ALLOC_TYPE_RECORD(unsigned int kind)
 }
 
 
-/* ALLOC_ENUM_LINK / ALLOC_STRUCT_LINK: a zeroed tag body: 8 bytes for an enum or a C
-   struct, 0x1C bytes for a C++ class (bases, vtable data, class flags). */
+/* ALLOC_ENUM_LINK / ALLOC_STRUCT_LINK: a zeroed tag body: C++ classes have a longer one
+   (bases, vtable data, class flags). */
 static unsigned int near pascal ALLOC_ENUM_LINK(void)
 {
     unsigned int link;
@@ -275,7 +275,8 @@ static unsigned int near pascal ALLOC_ENUM_LINK(void)
 }
 
 
-/* ALLOC_STRUCT_LINK: a zeroed tag body for a struct, union or class: 0x1C bytes in C++ mode, 8 in C. */
+/* ALLOC_STRUCT_LINK: a zeroed tag body for a struct, union or class: the long form in C++,
+   the short one in C. */
 static unsigned int near pascal ALLOC_STRUCT_LINK(void)
 {
     unsigned int size;
@@ -288,8 +289,8 @@ static unsigned int near pascal ALLOC_STRUCT_LINK(void)
 }
 
 
-/* CREATE_TYPE: a new type record of kind; enum (0x15), struct (0x13) and union (0x14)
-   types get a new tag body. */
+/* CREATE_TYPE: a new type record of kind; enum, struct and union types get a new tag
+   body. */
 unsigned int far pascal CREATE_TYPE(unsigned int kind)
 {
     unsigned int type;
@@ -309,7 +310,7 @@ unsigned int far pascal CREATE_TYPE(unsigned int kind)
    body (TAG_DEBUG_ID). */
 unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int type)
 {
-    /* Each case returns explicitly; BC cross-jumps the identical returns. */
+    /* match: each case has its own return */
     switch (TYPE_W(type,TYPE_KIND)) {
     case TK_NEAR_PTR:
     case TK_SEG_PTR:
@@ -330,30 +331,30 @@ unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int type)
 
 
 /* SET_TYPE_DEBUG_ID: stores the debug type index of type, in the tag body for struct, union and enum (the mirror of GET_TYPE_DEBUG_ID). */
-void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int value)
+void far pascal SET_TYPE_DEBUG_ID(unsigned int type,unsigned int id)
 {
-    /* Each case stores explicitly; BC cross-jumps the identical stores. */
+    /* match: each case has its own store */
     switch (TYPE_W(type,TYPE_KIND)) {
     case TK_NEAR_PTR:
     case TK_SEG_PTR:
     case TK_HUGE_PTR:
-        TYPE_W(type,TYPE_DEBUG_ID)=value;
+        TYPE_W(type,TYPE_DEBUG_ID)=id;
         break;
     case TK_ARRAY:
-        TYPE_W(type,TYPE_DEBUG_ID)=value;
+        TYPE_W(type,TYPE_DEBUG_ID)=id;
         break;
     case TK_FUNCTION:
-        TYPE_W(type,TYPE_DEBUG_ID)=value;
+        TYPE_W(type,TYPE_DEBUG_ID)=id;
         break;
     case TK_STRUCT:
     case TK_UNION:
-        TAG_W(TYPE_W(type,TYPE_DEBUG_ID),TAG_DEBUG_ID)=value;
+        TAG_W(TYPE_W(type,TYPE_DEBUG_ID),TAG_DEBUG_ID)=id;
         break;
     case TK_ENUM:
-        TAG_W(TYPE_W(type,TYPE_DEBUG_ID),TAG_DEBUG_ID)=value;
+        TAG_W(TYPE_W(type,TYPE_DEBUG_ID),TAG_DEBUG_ID)=id;
         break;
     default:
-        TYPE_W(type,TYPE_DEBUG_ID)=value;
+        TYPE_W(type,TYPE_DEBUG_ID)=id;
         break;
     }
 }
@@ -377,8 +378,8 @@ unsigned int far pascal ALLOC_SYMBOL_ENTRY(unsigned int name,unsigned int kind)
 
 extern unsigned int  SCOPE_POOL_SEG;
 extern unsigned int  NAME_POOL_SEG;
-/* FIND_NAME_IN_LIST is defined later in this overlay; the original reaches it through an
-   external reference (linker-relaxed far call), as DIRTAIL does with COMMENT_BLOCK_BODY. */
+/* FIND_NAME_IN_LIST stands further on in this file. match: called as a far function of
+   another module. */
 extern unsigned int far pascal FIND_NAME_IN_LIST_BODY(unsigned int,unsigned int);
 extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 
@@ -414,7 +415,7 @@ unsigned int far pascal DECLARE_TAG(unsigned int name)
     unsigned int head;
     unsigned int symbol;
 
-    symbol=ALLOC_SYMBOL_ENTRY(name,1);
+    symbol=ALLOC_SYMBOL_ENTRY(name,SC_GLOBAL);
     head=SCOPE_W(CURRENT_SCOPE,SCOPE_TAGS);
     if (FIND_NAME_IN_LIST_BODY(name,head)!=0)
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
@@ -431,8 +432,8 @@ unsigned int far pascal DECLARE_TAG(unsigned int name)
 
 
 /* DECLARE_MEMBER_ALIAS: makes the member of an anonymous union visible as a plain name
-   in the current scope: a symbol of storage class 14 that refers to member of the
-   union object record (SYM_ALIAS_MEMBER, SYM_ALIAS_OBJECT). Uses of it become
+   in the current scope: a symbol of storage class SC_MEMBER_ALIAS that refers to member
+   of the union object record (SYM_ALIAS_MEMBER, SYM_ALIAS_OBJECT). Uses of it become
    object.member (RESOLVE_SYMBOL_NODE). */
 void far pascal DECLARE_MEMBER_ALIAS(unsigned int member,unsigned int record)
 {
@@ -512,16 +513,15 @@ unsigned int far pascal LOOKUP_NAME(unsigned int name)
 /* CLEAR_MEMBER_CACHE: empties the member lookup cache (all three tables). */
 void far pascal CLEAR_MEMBER_CACHE(void)
 {
-    unsigned int far *first;
-    unsigned int far *second;
-    unsigned int far *third;
+    unsigned int far *types;
+    unsigned int far *names;
+    unsigned int far *members;
 
     /* The end test compares with the next table, MEMBER_CACHE_NAMES, which follows
-       MEMBER_CACHE_TYPES directly (0x66DA+64); the original's fixup names MEMBER_CACHE_NAMES,
-       so it is not written as MEMBER_CACHE_TYPES+32. */
-    for (first=MEMBER_CACHE_TYPES,second=MEMBER_CACHE_NAMES,third=MEMBER_CACHE_MEMBERS;
-         first<(unsigned int far *)MEMBER_CACHE_NAMES; first++,second++,third++)
-        *first=*second=*third=0;
+       MEMBER_CACHE_TYPES directly. */
+    for (types=MEMBER_CACHE_TYPES,names=MEMBER_CACHE_NAMES,members=MEMBER_CACHE_MEMBERS;
+         types<(unsigned int far *)MEMBER_CACHE_NAMES; types++,names++,members++)
+        *types=*names=*members=0;
 }
 
 
@@ -537,11 +537,10 @@ void far pascal CACHE_MEMBER_LOOKUP(unsigned int name,unsigned int type,unsigned
 }
 
 
-/* Inline assembly in the original (xchg si,bx; the hash slot kept in BX).
-   Equivalent C: look up (name,type) in the 32-entry cache MEMBER_CACHE_NAMES/66DA/675A,
-   slot ((name^type)+((name^type)>>4))&0x1f; on a miss, store the key, find the
-   member named `name` in the list at LW(TW(type,5),2) (sentinel MW(0,2)=name)
-   and cache and return it. */
+/* In C: look up (name,type) in the 32-entry cache MEMBER_CACHE_NAMES, _TYPES and the
+   results, slot ((name^type)+((name^type)>>4))&0x1f; on a miss, store the key, find the
+   member named `name` in the list at LW(TW(type,5),2) (sentinel MW(0,2)=name) and cache
+   and return it. */
 #ifdef IDE
 /* The same in C, as the IDE has it. */
 unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int name,unsigned int type)
@@ -553,15 +552,16 @@ unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int name,unsigned int type)
     if (MEMBER_CACHE_NAMES[slot]==name && MEMBER_CACHE_TYPES[slot]==type)
         return MEMBER_CACHE_MEMBERS[slot];
     member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
-    MEMBER_W(0,2)=name;
-    while (MEMBER_W(member,2)!=name)
-        member=MEMBER_W(member,0);
+    MEMBER_W(0,MEMB_NAME)=name;
+    while (MEMBER_W(member,MEMB_NAME)!=name)
+        member=MEMBER_W(member,MEMB_NEXT);
     MEMBER_CACHE_TYPES[slot]=type;
     MEMBER_CACHE_NAMES[slot]=name;
     MEMBER_CACHE_MEMBERS[slot]=member;
     return member;
 }
 #else
+/* FIND_MEMBER_BY_NAME: the same in assembler. */
 unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int name,unsigned int type)
 {
     asm mov ax,word ptr name;
@@ -626,10 +626,10 @@ unsigned int far pascal BCC_TYPE_PRIMARY(unsigned int name)
 }
 
 
-/* DECLARE_MEMBER: adds a member called name of kind (0 data, 1 enumerator, 2 static,
-   3 function) to the class being defined, STRUCT_BODY_TYPE, with the current access
-   SCOPE_STATE. A name already declared is MSG_MULTIPLE_DECLARATION unless the old
-   member has flag 0x80. Members are kept newest first and entered in the cache. */
+/* DECLARE_MEMBER: adds a member called name of kind (MEMBER_IS_FIELD and the others) to
+   the class being defined, STRUCT_BODY_TYPE, with the current access SCOPE_STATE. A
+   name already declared is MSG_MULTIPLE_DECLARATION unless the old member has flag
+   0x80. Members are kept newest first and entered in the cache. */
 unsigned int far pascal DECLARE_MEMBER(unsigned int name,unsigned int kind)
 {
     unsigned int member;
@@ -650,23 +650,24 @@ unsigned int far pascal DECLARE_MEMBER(unsigned int name,unsigned int kind)
 
 extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 
-/* DECLARE_GLOBAL_SYMBOL: a global symbol (storage class 2) for a name given as text,
-   used for compiler-made functions such as _STCON_ and run-time helpers. value goes to
-   SYM_GLOBAL_FLAGS; in C++, extra is the function kind and linkage is 1. */
-unsigned int far pascal DECLARE_GLOBAL_SYMBOL(char far *name,unsigned int type,unsigned int value,unsigned int extra)
+/* DECLARE_GLOBAL_SYMBOL: a global symbol (storage class SC_EXTERN) for a name given as
+   text, used for compiler-made functions such as _STCON_ and run-time helpers. flags
+   goes to SYM_GLOBAL_FLAGS; in C++, function_kind is the function kind and linkage is
+   1. */
+unsigned int far pascal DECLARE_GLOBAL_SYMBOL(char far *name,unsigned int type,unsigned int flags,unsigned int function_kind)
 {
     unsigned int symbol;
 
-    symbol=ALLOC_SYMBOL_ENTRY(BCC_SYMBOL_CREATE(name,0),6);
+    symbol=ALLOC_SYMBOL_ENTRY(BCC_SYMBOL_CREATE(name,0),SC_PARAM);
     SYM_B(symbol,SYM_STORAGE_CLASS)=(SYM_B(symbol,SYM_STORAGE_CLASS)&0xF8)|1;
     SYM_B(symbol,SYM_STORAGE_CLASS)=(SYM_B(symbol,SYM_STORAGE_CLASS)&7)|0x10;
     SYM_W(symbol,SYM_NEXT)=NAME_W(SYM_W(symbol,SYM_NAME),NAME_SYMBOLS);
     NAME_W(SYM_W(symbol,SYM_NAME),NAME_SYMBOLS)=symbol;
     SYM_W(symbol,SYM_TYPE)=type;
     SYM_W(symbol,SYM_STORAGE)=0;
-    SYM_W(symbol,SYM_GLOBAL_FLAGS)=value;
+    SYM_W(symbol,SYM_GLOBAL_FLAGS)=flags;
     if (CPP_MODE) {
-        SYM_W(symbol,SYM_FUNC_KIND)=extra;
+        SYM_W(symbol,SYM_FUNC_KIND)=function_kind;
         SYM_W(symbol,SYM_LINKAGE)=1;
         SYM_B(symbol,SYM_INLINE_ACCESS)=SYM_B(symbol,SYM_INLINE_ACCESS)&0xFC;
     }
@@ -719,8 +720,8 @@ extern void far pascal FREE_TEMP_ENTRY(unsigned int);
    - warns about unused names: a parameter never used (MSG_PARAMETER_NEVER_USED, class
      6), an auto variable never used (MSG_DECLARED_BUT_NEVER) or set but never read
      (MSG_ASSIGNED_VALUE_THAT; a reference counts as never used);
-   - moves names of storage class 2 (extern declarations inside a block) to their
-     global chains so they stay known;
+   - moves SC_EXTERN names (extern declarations inside a block) to their global chains
+     so they stay known;
    - at a function's outermost scope, frees the temporaries recorded on labels and
      resets the type pool and link marks saved when the scope was opened, dropping the
      function's local type records.
@@ -729,7 +730,7 @@ extern void far pascal FREE_TEMP_ENTRY(unsigned int);
    initializations) see them (probably). */
 void far pascal POP_SCOPE(unsigned char leaving)
 {
-    unsigned int item;
+    unsigned int destructor;
     unsigned int block;
     unsigned char outer;
     unsigned int next;
@@ -746,14 +747,14 @@ void far pascal POP_SCOPE(unsigned char leaving)
                 message=0;
                 switch (SYM_B(symbol,SYM_STORAGE_CLASS)>>3) {
                 case SC_PARAM:
-                    if (!(SYM_B(symbol,SYM_FLAGS)&4)) message=0x163;
+                    if (!(SYM_B(symbol,SYM_FLAGS)&SFLAG_USED)) message=MSG_PARAMETER_NEVER_USED;
                     break;
                 case SC_BLOCK_STATIC:
                 case SC_AUTO:
-                    if (!(SYM_B(symbol,SYM_FLAGS)&7)) message=0x17C;
-                    else if (!(SYM_B(symbol,SYM_FLAGS)&4))
-                        message=(EXPR_FLAGS[TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)]&0x14) &&
-                            (TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&0x20) ? 0x17C : 0x173;
+                    if (!(SYM_B(symbol,SYM_FLAGS)&(SFLAG_INITIALIZED|SFLAG_DEFINED|SFLAG_USED))) message=MSG_DECLARED_BUT_NEVER;
+                    else if (!(SYM_B(symbol,SYM_FLAGS)&SFLAG_USED))
+                        message=(EXPR_FLAGS[TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+                            (TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE) ? 0x17C : 0x173;
                     break;
                 default:
                     break;
@@ -768,9 +769,9 @@ void far pascal POP_SCOPE(unsigned char leaving)
         if (outer && !leaving) {
             if (CPP_MODE) {
                 while (LABEL_W(block,LABEL_TEMPS)) {
-                    item=LABEL_W(block,LABEL_TEMPS);
-                    LABEL_W(block,LABEL_TEMPS)=TDTOR_W(item,TDTOR_NEXT);
-                    FREE_TEMP_ENTRY(item);
+                    destructor=LABEL_W(block,LABEL_TEMPS);
+                    LABEL_W(block,LABEL_TEMPS)=TDTOR_W(destructor,TDTOR_NEXT);
+                    FREE_TEMP_ENTRY(destructor);
                 }
             }
         } else if ((LABEL_I(block,LABEL_SERIAL_HIGH)>SCOPE_I(scope,SCOPE_SAVED_INIT_SERIAL) && LABEL_I(block,LABEL_SERIAL_HIGH)<=DECL_INIT_SERIAL) ||
@@ -802,7 +803,7 @@ void far pascal POP_SCOPE(unsigned char leaving)
 }
 
 
-/* ALLOC_LABEL_RECORD: a zeroed 13-byte label record linked on LABEL_LIST_HEAD, with
+/* ALLOC_LABEL_RECORD: a zeroed label record linked on LABEL_LIST_HEAD, with
    LABEL_SERIAL_HIGH open (0x7FFF). */
 unsigned int far pascal ALLOC_LABEL_RECORD(void)
 {
@@ -830,20 +831,20 @@ unsigned int far pascal ALLOC_JUMP_RECORD(void)
     return block;
 }
 
-#ifndef IDE     /* in segment 140F there */
+#ifndef IDE     /* in another segment there */
 
 extern unsigned int  CODE_SEGMENT_ID;
 extern unsigned int far pascal DEFINE_FAR_SEGMENT(void);
 struct StorageRecord { unsigned int head,value,extra,type,flags; };
 
 /* PREPARE_SYMBOL: returns the storage record of symbol (cached in SYM_STORAGE), making
-   it the first time. A member alias uses its union object's record. The segment word
-   is CODE_SEGMENT_ID for near functions, 0xFFFF for far functions, far arrays and
+   it the first time. A member alias uses its union object's record. The segment word is
+   CODE_SEGMENT_ID for near functions, 0xFFFF for far functions, far arrays and
    externals that need it, a new far segment for far data, DATA_SEGMENT_ID for
    initialized data and BSS_SEGMENT_ID otherwise. The flag word gets 4 (near) or 0x10
    (far), const 1, volatile 2, flag 0x40 from the symbol and 0x200 for functions with
-   type flag 0x80. Autos and parameters (classes 5, 6) go to STORAGE_POOL_SEG with bit
-   0 set in the returned offset; others to CSYM_POOL_SEG. */
+   type flag 0x80. Autos and parameters go to STORAGE_POOL_SEG with bit 0 set in the
+   returned offset; others to CSYM_POOL_SEG. */
 unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
 {
     unsigned char flags;
@@ -851,7 +852,7 @@ unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
     struct StorageRecord record;
     unsigned int type;
 
-    if ((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==14) return PREPARE_SYMBOL(SYM_W(symbol,SYM_ALIAS_OBJECT));
+    if ((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_MEMBER_ALIAS) return PREPARE_SYMBOL(SYM_W(symbol,SYM_ALIAS_OBJECT));
     if (SYM_W(symbol,SYM_STORAGE)!=0) return SYM_W(symbol,SYM_STORAGE);
     type=SYM_W(symbol,SYM_TYPE);
     flags=SYM_B(symbol,SYM_FLAGS);
@@ -860,17 +861,17 @@ unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
     if (TYPE_W(type,TYPE_KIND)==TK_FUNCTION)
         record.value=flags&0x80 ? 0xFFFF : CODE_SEGMENT_ID;
     else switch (kind) {
-    case 2:
+    case SC_EXTERN:
         if ((flags&0x80) || DATA_BSS_GROUPS_DIFFER) {
             record.value=0xFFFF;
             break;
         }
         /* fall through */
-    case 1:
-    case 3:
-    case 4:
-        if (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&0x40)) {
-            record.value=0xFFFF;    /* cross-jumped onto the copy in case 2 */
+    case SC_GLOBAL:
+    case SC_STATIC:
+    case SC_BLOCK_STATIC:
+        if (TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&TYPEF_FAR_ARRAY)) {
+            record.value=0xFFFF;    /* match: the same copy as in case 2 */
         } else if (flags&0x80) record.value=DEFINE_FAR_SEGMENT();
         else record.value=flags&1 ? DATA_SEGMENT_ID : BSS_SEGMENT_ID;
         break;
@@ -882,12 +883,11 @@ unsigned int far pascal PREPARE_SYMBOL(register unsigned int symbol)
         record.extra=SYM_W(symbol,SYM_INTRINSIC_NUM);
     record.type=symbol;
     record.flags=(flags&0x40)|(flags&0x80 ? 0x10 : 4);
-    if (TYPE_B(type,TYPE_ATTRS)&1) record.flags|=1;
-    if (TYPE_B(type,TYPE_ATTRS)&2) record.flags|=2;
+    if (TYPE_B(type,TYPE_ATTRS)&TYPEF_CONST) record.flags|=1;
+    if (TYPE_B(type,TYPE_ATTRS)&TYPEF_VOLATILE) record.flags|=2;
     if (TYPE_W(type,TYPE_KIND)==TK_FUNCTION && (TYPE_B(type,TYPE_FUNC_FLAGS)&0x80)) record.flags|=0x200;
-    /* Each branch has its own `copy` (one shared stack slot); the block locals
-       keep BC from merging the two struct-copy tails, as in the original. */
-    if (kind==5 || kind==6) {
+    /* match: each branch has a `copy` of its own */
+    if (kind==SC_AUTO || kind==SC_PARAM) {
         unsigned int copy;
 
         copy=POOL_ALLOC(&STORAGE_POOL_SEG,10);
@@ -971,7 +971,7 @@ unsigned int far pascal LIST_CONS(unsigned int next,unsigned int value)
 
 
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
-/* LIST_CELL_FREE: returns a CONS cell to CONS_CELL_POOL_SEG (despite the name, not the LCELL pool). */
+/* LIST_CELL_FREE: returns a CONS cell to CONS_CELL_POOL_SEG . */
 void far pascal LIST_CELL_FREE(unsigned int cell)
 {
     POOL_FREE_ITEM(&CONS_CELL_POOL_SEG,cell);

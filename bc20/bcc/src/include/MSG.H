@@ -44,6 +44,7 @@
 #define MSG_MISPLACED_ELSE 38               /* Misplaced else directive */
 #define MSG_MISPLACED_ENDIF 39              /* Misplaced endif directive */
 #define MSG_ENUM_SYNTAX_ERROR 40            /* Enum syntax error */
+#define MSG_EOF_IN_COMMENT 41               /* Unexpected end of file in comment started on line %d */
 #define MSG_UNEXPECTED_END_FILE_42 42       /* Unexpected end of file in conditional started on line %d */
 #define MSG_EXPRESSION_SYNTAX 43            /* Expression syntax */
 #define MSG_UNABLE_EXECUTE_COMMAND 44       /* Unable to execute command '%s' */
@@ -72,6 +73,7 @@
 #define MSG_TOO_MANY_EXPONENTS 69           /* Too many exponents */
 #define MSG_TOO_MANY_INITIALIZERS 70        /* Too many initializers */
 #define MSG_INLINE_ASSEMBLY_NOT 71          /* Inline assembly not allowed */
+#define MSG_NO_TYPE_INFORMATION 72          /* No type information (the IDE only) */
 #define MSG_NO_FILE_NAMES_GIVEN 73          /* No file names given */
 #define MSG_INCORRECT_NUMBER 74             /* Incorrect number format */
 #define MSG_NUMERIC_CONSTANT_TOO 75         /* Numeric constant too large */
@@ -95,12 +97,14 @@
 #define MSG_NONPORTABLE_POINTER 94          /* Nonportable pointer conversion */
 #define MSG_EXTRA_PARAMETER_CALL 96         /* Extra parameter in call */
 #define MSG_EXTRA_PARAMETER_CALL_97 97      /* Extra parameter in call to %s */
+#define MSG_NEAR_POINTER_CONVERSION 99      /* Conversion of near pointer not allowed (the IDE only) */
 #define MSG_MULTIPLE_BASE_CLASSES 100       /* Multiple base classes require explicit class names */
 #define MSG_FIELD_AMBIGUOUS 101             /* Field '%s' is ambiguous in '%s' */
 #define MSG_CANNOT_DISTINGUISHED 102        /* '%s' cannot be distinguished from '%s' */
 #define MSG_INACCESSIBLE_BECAUSE 103        /* '%s' is inaccessible because also in '%s' */
 #define MSG_EXPRESSION_ARITHMETIC 104       /* Expression of arithmetic type expected */
 #define MSG_ACCESS_DECLARATIONS 105         /* Access declarations cannot grant or reduce access */
+#define MSG_OPERATOR_OPERAND_TYPES 106      /* Operator cannot be applied to these operand types */
 #define MSG_ARRAY_MUST_HAVE_LEAST 107       /* Array must have at least one element */
 #define MSG_OPERATOR_MUST_RETURN 108        /* operator-> must return a pointer or a class */
 #define MSG_CANNOT_ASSIGN 109               /* Cannot assign '%s' to '%s' */
@@ -153,8 +157,11 @@
 #define MSG_BIT_FIELDS_MUST 158             /* Bit fields must contain at least one bit */
 #define MSG_OVERLOADABLE_OPERATOR 159       /* Overloadable operator expected */
 #define MSG_CONSTRUCTOR_NOT 160             /* The constructor '%s' is not allowed */
+#define MSG_DEFAULT_ARGUMENT_CHANGED 161    /* Previously specified default argument value cannot be changed */
 #define MSG_DECLARATION_NOT 162             /* Declaration is not allowed here */
 #define MSG_VECTORS_CLASSES_MUST 163        /* Vectors of classes must use the default constructor */
+#define MSG_DERIVE_FAR_FROM_NEAR 164        /* Trying to derive a far class from a near base */
+#define MSG_DERIVE_NEAR_FROM_FAR 165        /* Trying to derive a near class from a far base */
 #define MSG_DESTRUCTOR_NOT 166              /* Destructor for '%s' is not accessible */
 #define MSG_DIVISION_ZERO 167               /* Division by zero */
 #define MSG_TOO_MANY_DEFAULT_CASES 168      /* Too many default cases */
@@ -171,6 +178,7 @@
 #define MSG_DECLARATION_DOES_NOT 179        /* Declaration does not specify a tag or an identifier */
 #define MSG_EXPRESSION_TOO 180              /* Expression is too complicated */
 #define MSG_UNEXPECTED 181                  /* Unexpected } */
+#define MSG_NOT_ACCESSIBLE 182              /* '%s' is not accessible */
 #define MSG_UNION_MEMBERS_CANNOT 184        /* Union members cannot require initialization */
 #define MSG_EXPRESSION_INTEGRAL 185         /* Expression of integral type expected */
 #define MSG_FUNCTION_DEFINED 186            /* Function defined inline after use as extern */
@@ -245,6 +253,7 @@
 #define MSG_SIZEOF_MAY_NOT_APPLIED_257 257  /* sizeof may not be applied to a function */
 #define MSG_STORAGE_CLASS_NOT_258 258       /* Storage class '%s' is not allowed here */
 #define MSG_CASE_BYPASSES 259               /* Case bypasses initialization of a local variable */
+#define MSG_ACCESS_CHANGED_ONLY 260         /* Access can only be changed to public or protected */
 #define MSG_VARIABLE_INITIALIZED 261        /* Variable '%s' is initialized twice */
 #define MSG_IMPROPER_USE_TYPEDEF_262 262    /* Improper use of typedef '%s' */
 #define MSG_OPERANDS_ARE_DIFFERING 263      /* Operands are of differing or incompatible type */
@@ -259,6 +268,7 @@
 #define MSG_REFERENCE_MEMBER_NEEDS 272      /* Reference member '%s' needs a temporary for initialization */
 #define MSG_ACCESS_SPECIFIER_FOUND 273      /* Access specifier '%s' found in a union */
 #define MSG_CANNOT_DECLARED 274             /* '%s' cannot be declared in an anonymous union */
+#define MSG_FRIEND_NEEDS_SIGNATURE 276      /* Friend declarations need a function signature */
 #define MSG_FUNCTION_CANNOT_STATIC 277      /* Function '%s' cannot be static */
 #define MSG_CANNOT_CALL_MAIN_FROM 278       /* Cannot call 'main' from within the program */
 #define MSG_CANNOT_OVERLOAD_MAIN 279        /* Cannot overload 'main' */
@@ -284,6 +294,10 @@
 #define MSG_INVALID_REGISTER 305            /* Invalid register combination (e.g. [BP+BX]) */
 #define MSG_INVALID_COMBINATION 306         /* Invalid combination of opcode and operands */
 #define MSG_286_287_INSTRUCTIONS 307        /* 286/287 instructions not enabled */
+#define MSG_DERIVE_HUGE_FROM_FAR 308        /* Trying to derive a huge class from the far base '%s' */
+#define MSG_DERIVE_FAR_FROM_HUGE 309        /* Trying to derive a far class from the huge base '%s' */
+#define MSG_DERIVE_HUGE_FROM_NEAR 310       /* Trying to derive a huge class from the near base '%s' */
+#define MSG_DERIVE_NEAR_FROM_HUGE 311       /* Trying to derive a near class from the huge base '%s' */
 #define MSG_CANNOT_HAVE_NEAR_312 312        /* Cannot have a near member in a huge class */
 #define MSG_CANNOT_USE_TINY_HUGE 313        /* Cannot use tiny or huge memory model with Windows */
 #define MSG_CANNOT_HAVE_LOCAL 314           /* Cannot have a %s in a local class */

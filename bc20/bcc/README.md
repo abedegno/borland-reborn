@@ -6,7 +6,7 @@ rebuilds Borland's `BCC.EXE` byte for byte (502,432 bytes, SHA-256
 
 | | |
 |---|---|
-| Sources | 298: 236 C files built with Borland C++ 2.0, 29 with Turbo C 2.01, 33 TASM modules |
+| Sources | 299: 236 C files built with Borland C++ 2.0, 29 with Turbo C 2.01, 34 TASM modules |
 | Lines | about 71,000 lines of C, a fifth of them comments |
 | Names | about 3,100 functions, globals and labels; 300 record fields; 40 record layouts |
 | Status | every function matches, every relocation verifies, the linked EXE is byte-identical |

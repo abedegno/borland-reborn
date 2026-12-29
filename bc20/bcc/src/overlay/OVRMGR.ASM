@@ -1,7 +1,7 @@
 ; /* target: CODE_2_RG2CEND */
 ; /* opts: /ml */
 ;
-; CODE_2:4682..5060, hand-written assembly: the overlay manager (Borland's
+; CODE_2:4694..5060, hand-written assembly: the overlay manager (Borland's
 ; VROOMM, OVERLAY.LIB-like; the publics __OVRINIT, __OVRGROUP and
 ; __OvrPrepare keep Borland's names).
 ;
@@ -20,7 +20,6 @@
 ; move the code.  An entry of an unloaded overlay is "int 3Fh, offset"; the trap
 ; handler has the heap load the code and rewrites the entries as "jmp far".
 ;
-;   4682  RH_DOS_DUP             DOS dup handle (AH=45h), like the HPDOSIO wrappers
 ;   4694  __OVRGROUP (the manager's data segment), HEAP_PROGRAM_DS, PATH_PREFIX,
 ;         PROGRAM_LOAD_SEGMENT
 ;   469F  __OVRINIT              open the overlay file, find the FBOV header, set up
@@ -158,7 +157,6 @@ CODE2		segment byte public 'CODE'
 		extrn	RH_DOS_OPEN:near
 		extrn	RH_DOS_READ:near
 		extrn	RESIZE_HANDLE_BLOCK_NEAR:near
-		public	RH_DOS_DUP
 		public	__OVRINIT
 		public	OVR_SHUTDOWN
 		public	OVR_READ_AT_OFFSET
@@ -168,105 +166,6 @@ CODE2		segment byte public 'CODE'
 		public	HEAP_PROGRAM_DS
 		public	__OVRGROUP
 
-; ---------------------------------------------------------------------------
-; 4682 RH_DOS_DUP(handle): near pascal.  DOS function 45h, duplicate a handle.
-; Returns the new handle, or -1 with carry set.
-RH_DOS_DUP:
-		push	bp		; 4682
-		mov	bp, sp		; 4683
-		mov	bx, word ptr [bp+4]		; 4685
-		mov	ah, 45h		; 4688
-		int	21h		; 468A
-		jae	@@done		; 468C
-		sbb	ax, ax		; 468E
-@@done:
-		pop	bp		; 4690
-		ret	2		; 4691
-ifdef IDE
-		extrn	HEAP_STATUS:word
-; The next three are only in the IDE and no direct call to them was found there.  The first
-; calls only itself, probably a leftover.  The other two are DOS's allocate and free with
-; the interface of the port's heap functions.
-DOS_UNUSED:
-		push	bp
-		mov	bp, sp
-		call	DOS_UNUSED
-		pop	bp
-		ret
-
-; DOS_ALLOCATE(long size): far pascal.  DOS function 48h.  Returns a far pointer to at least
-; size bytes, 0 when there is no such block (or size is 1M or more), and for size -1 the
-; largest block there is.
-DOS_ALLOCATE:
-		push	bp
-		mov	bp, sp
-		sub	sp, 4
-		push	ds
-		mov	ax, DGROUP
-		mov	ds, ax
-		cmp	word ptr [bp+8], -1
-		jne	@@round
-		cmp	word ptr [bp+6], -1
-		jne	@@round
-		mov	bx, 0FFFFh		; fails with the largest size in BX; ask again for that
-		mov	ax, 4800h
-		int	21h
-		mov	ax, 4800h
-		int	21h
-		mov	word ptr [bp-4], 0
-		mov	word ptr [bp-2], ax
-		jmp	short @@allocated
-@@round:
-		mov	cx, word ptr [bp+8]		; BX = the paragraphs, rounded up
-		mov	bx, word ptr [bp+6]
-		add	bx, 0Fh
-		adc	cx, 0
-		mov	bl, bh
-		mov	bh, cl
-		or	ch, ch
-		je	@@ask
-		xor	dx, dx
-		xor	ax, ax
-		jmp	short @@return
-@@ask:
-		mov	ax, 4800h
-		int	21h
-		mov	word ptr [bp-4], 0
-		mov	word ptr [bp-2], ax
-		jae	@@allocated
-		xor	dx, dx
-		xor	ax, ax
-		jmp	short @@return
-@@allocated:
-		mov	dx, word ptr [bp-2]
-		mov	ax, word ptr [bp-4]
-@@return:
-		pop	ds
-		mov	sp, bp
-		pop	bp
-		retf	4
-
-; DOS_FREE(void far *block): far pascal.  DOS function 49h.  Returns 0, or HEAP_STATUS when
-; DOS refuses.
-DOS_FREE:
-		push	bp
-		mov	bp, sp
-		push	ds
-		mov	ax, DGROUP
-		mov	ds, ax
-		mov	es, word ptr [bp+8]
-		mov	ax, 4900h
-		int	21h
-		jae	@@freed
-		mov	ax, word ptr ds:HEAP_STATUS
-		jmp	short @@return
-@@freed:
-		xor	ax, ax
-@@return:
-		pop	ds
-		pop	bp
-		retf	4
-endif
 __OVRGROUP	dw	seg BCC_SEG_46		; 4694: the overlay manager's data segment
 HEAP_PROGRAM_DS	dw	DGROUP		; 4696: the program's DS (DGROUP)
 PATH_PREFIX	db	'PATH='		; 4698
@@ -382,10 +281,12 @@ endif
 		mov	word ptr ds:[OVR_DATA_OFFSET], ax		; 4761
 		mov	word ptr ds:[OVR_DATA_OFFSET+2], dx		; 4764
 		mov	es, word ptr cs:HEAP_PROGRAM_DS		; 4768
+		assume	es:DGROUP
 		mov	ax, word ptr [bp-10h]		; 476D
 		mov	word ptr es:OVERLAY_DATA_SIZE, ax		; 4770
 		mov	ax, word ptr [bp-0Eh]		; 4774
 		mov	word ptr es:OVERLAY_DATA_SIZE+2, ax		; 4777
+		assume	es:nothing
 		push	word ptr ds:[OVR_FILE_HANDLE]		; 477B
 		call	RH_DOS_CLOSE		; 477F
 		mov	word ptr ds:[OVR_FILE_HANDLE], 0		; 4782
@@ -729,7 +630,7 @@ OVR_INIT_SEGMENTS:
 		mov	ax, OVH_HANDLE		; 49AC
 		push	ax		; 49AF
 		push	dx		; 49B0
-		mov	ax,CODE2		; 49B1
+		mov	ax, seg OVR_HEAP_EVENT		; 49B1
 		push	ax		; 49B4
 		mov	ax, offset OVR_HEAP_EVENT		; 49B5
 		push	ax		; 49B8

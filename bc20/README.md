@@ -100,7 +100,7 @@ Borland's either, and `UNZIP` is PKWARE's:
 
 ## The compiler at a glance
 
-- **298 sources** in 15 subsystem directories: 265 C files (Borland C++ 2.0 and Turbo C 2.01)
+- **299 sources** in 15 subsystem directories: 265 C files (Borland C++ 2.0 and Turbo C 2.01)
   and 33 hand-written TASM modules. The original's own split into compiled C and hand-written
   assembly is kept: assembly was never forced into C, and compiled code was never left as
   assembly.

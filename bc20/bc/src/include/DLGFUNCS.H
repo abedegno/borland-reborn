@@ -7,24 +7,24 @@ extern void drawInfo(void far *control, int event);        /* 0521 */
 
 /* ovr123, 1168 */
 extern int pressedPortability(void);                              /* 0000 */
-extern int pressedAnsi(void);                                     /* 0021 */
-extern int pressedMoreAnsi(void);                                 /* 0042 */
-extern int pressedFrequent(void);                                 /* 0063 */
-extern int pressedMoreFrequent(void);                             /* 0084 */
-extern int pressedCppWarnings(void);                              /* 00A5 */
-extern int hitWarnings(void far *control, int column, int row);   /* 014B */
-extern int letterWarnings(void far *control, char key);           /* 0173 */
-extern int runWarnings(void far *control);                        /* 01B9 */
-extern void drawWarnings(void far *control, int event);           /* 01FB */
+extern int chosenAnsiWarningsButton(void);                                     /* 0021 */
+extern int chosenMoreAnsiButton(void);                                 /* 0042 */
+extern int pressFrequentButton(void);                                 /* 0063 */
+extern int showMoreFrequentWarnings(void);                             /* 0084 */
+extern int pushedCppButton(void);                              /* 00A5 */
+extern int hitsWarningCheck(void far *control, int column, int row);   /* 014B */
+extern int letterOfWarningsBox(void far *control, char key);           /* 0173 */
+extern int enterWarningsBox(void far *control);                        /* 01B9 */
+extern void paintWarnings(void far *control, int event);           /* 01FB */
 extern int doneMessages(int answer);                              /* 0233 */
-extern int checkIdentifierLength(void far *field, int key, int event);/* 025C */
-extern int checkErrorLimit(void far *field, int key, int event);  /* 0290 */
-extern int checkWarningLimit(void far *field, int key, int event);/* 02C3 */
-extern int checkFarThreshold(void far *field, int key, int event);/* 02F6 */
+extern int acceptNameLengthValue(void far *field, int key, int event);/* 025C */
+extern int checkErrorLimitSetting(void far *field, int key, int event);  /* 0290 */
+extern int checkWarningLimitValue(void far *field, int key, int event);/* 02C3 */
+extern int checkFarThresholdText(void far *field, int key, int event);/* 02F6 */
 extern int checkCodePackSize(void far *field, int key, int event);/* 0329 */
-extern int checkSegmentAlign(void far *field, int key, int event);/* 035C */
+extern int checkSegmentAlignEntry(void far *field, int key, int event);/* 035C */
 extern int pressedMoreCodeGen(void);                              /* 0390 */
-extern int doneOutputKind(int answer);                            /* 03B1 */
+extern int closeOptionsDialog(int answer);                            /* 03B1 */
 
 /* ---- BREAKTAB.C (1197) */
 extern int pressedBreakListOk(void);                                  /* 127E */

@@ -92,6 +92,7 @@ class Ide(image.Program):
             c.src = self.path('src')
             c.includes = [self.path('src', 'include')] + [os.path.join(BC, 'src', 'include')] * (not self.live) + [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'include')]
             c.build = os.path.join(BC, 'build', 'ide', 'obj') if self.live else self.path('obj')
+            c.profile.setdefault('log', {})['fatal'] = r'^\*{0,2}(Error|Fatal)'      # not a warning that names a function with Error in it
             self._cfg = c
         return self._cfg
 

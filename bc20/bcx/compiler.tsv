@@ -38,7 +38,7 @@ cpp/BASECONV.C	ovr344	0000	3186	equal
 cpp/CLASSDEF.C	ovr322	0000	9171	equal
 cpp/CLSMEMB.C	ovr323	0000	3339	equal
 cpp/CPPCALL.C	ovr286	0000	5989	equal
-cpp/CPPCAST.C	-	-	2993	names
+cpp/CPPCAST.C	ovr288	0000	2993	equal
 cpp/CPPCTOR.C	ovr283	0000	9130	equal
 cpp/CPPEXPCK.C	ovr290	0000	8605	equal
 cpp/CPPEXPR.C	ovr287	0000	2769	equal
@@ -76,11 +76,11 @@ expr/CONSTFLD.C	ovr340	0000	7560	equal
 expr/CONSTVAL.C	ovr320	0215	115	equal
 expr/CONVERT.C	ovr271	0000	4407	equal
 expr/EXPRCHK.C	ovr268	0000	8008	equal
-expr/EXPRDISP.C	-	-	2969	names
+expr/EXPRDISP.C	ovr267	0000	2969	equal
 expr/EXPRMAKE.C	ovr335	0000	4583	equal
 expr/EXPRNOD2.C	ovr318	0000	2592	equal
 expr/EXPRPACK.C	ovr305	0000	1229	equal
-expr/EXPRPARS.C	-	-	13083	names
+expr/EXPRPARS.C	ovr336	0000	13083	equal
 expr/EXPRPOOL.C	ovr300	0000	6275	equal
 expr/INLINEXP.C	ovr291	0000	6100	equal
 expr/LOWEREXP.C	ovr303	0000	2043	equal
@@ -99,7 +99,7 @@ float/LDISNAN.C	seg094	0024	67	equal
 float/LDRNDDBL.ASM	seg096	00D5	86	equal
 float/LDRNDFLT.ASM	seg096	0006	90	equal
 float/LDUNPACK.ASM	seg094	000B	25	equal
-float/LMULOVF.ASM	-	-	48	differs
+float/LMULOVF.C	ovr330	0000	50	equal
 float/LONG2LD.ASM	seg098	0174	46	equal
 float/RPOW10.ASM	seg099	0001	124	equal
 float/RSTRTOD.ASM	seg100	000D	289	equal
@@ -126,9 +126,10 @@ output/OBJSEGS.C	ovr378	0000	2093	equal
 output/OBJSYMS.C	ovr331	0000	5359	equal
 output/OMFWRITE.C	ovr377	0000	3719	equal
 output/SRCSEGS.C	ovr358	0000	466	equal
+overlay/HPDOSDUP.ASM	seg044	493A	151	equal
 overlay/OVREXMEM.ASM	-	-	1615	differs
 overlay/OVRLOAD.ASM	seg045	0004	460	equal
-overlay/OVRMGR.ASM	-	-	2686	differs
+overlay/OVRMGR.ASM	-	-	2522	differs
 parser/ASMSTMT.C	ovr319	0000	2543	equal
 parser/CDECL.C	ovr338	0000	11483	equal
 parser/CDECLR.C	ovr337	0000	3426	equal
@@ -137,7 +138,7 @@ parser/EXTDECL.C	ovr263	0000	6629	equal
 parser/FUNCDEF.C	ovr295	0000	2577	equal
 parser/INITLIST.C	ovr311	0000	4136	equal
 parser/LOOKAHD.C	ovr297	0000	1118	equal
-parser/OPPREC.C	-	-	5713	names
+parser/OPPREC.C	ovr299	0000	5713	equal
 parser/STMTC.C	ovr339	0000	6460	equal
 parser/STMTCPP.C	ovr273	0000	10264	equal
 parser/SYMSCAN.C	ovr292	0000	651	equal
@@ -194,7 +195,7 @@ pm/HPSWPDIS.C	seg044	3E54	50	equal
 pm/HPTAG.C	seg044	0D38	55	equal
 pm/HPUNTAG.C	seg044	0D6F	55	equal
 pm/M00_05.ASM	seg044	427F	1551	equal
-pm/M00_06.ASM	seg044	493A	2602	equal
+pm/M00_06.ASM	seg044	49D1	2451	equal
 pm/OWNERTAG.C	seg044	2E4F	20	equal
 pm/RHAPI.C	seg044	2026	3625	equal
 pm/RHFORGET.C	seg044	08BF	110	equal

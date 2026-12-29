@@ -8502,11 +8502,16 @@ CODE_2 segment byte public 'CODE'
 	db 004h,0B4h,03Eh,0CDh,021h,05Dh,0C2h,002h,000h
 CODE_2 ends
 ; END RH4674
-; BEGIN RG2CEND (derived native CODE_2:4682..5060)
+; BEGIN RH4682 (derived native CODE_2:4682..4694)
 CODE_2 segment byte public 'CODE'
 	assume cs:CODE_2
 	db 055h,08Bh,0ECh,08Bh,05Eh
 	db 004h,0B4h,045h,0CDh,021h,073h,002h,01Bh,0C0h,05Dh,0C2h,002h,000h
+CODE_2 ends
+; END RH4682
+; BEGIN RG2CEND (derived native CODE_2:4694..5060)
+CODE_2 segment byte public 'CODE'
+	assume cs:CODE_2
 		public	__OVRGROUP
 		public	__OVRINIT
 __OVRGROUP	label	far

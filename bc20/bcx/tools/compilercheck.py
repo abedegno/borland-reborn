@@ -20,6 +20,9 @@ SIZE = {0: 1, 1: 2, 2: 2, 3: 4, 4: 1, 5: 2}
 # in ../xloader/pm for BCCX.OVY only: the IDE has its own code for these (../bc/src/MEMORY.C, IDEMAIN.C)
 NOT_HERE = {'MEMINIT.C', 'BANKINIT.C', 'POOLMARK.C'}
 
+MANAGER = 'M00_05.ASM', 'M00_06.ASM', 'OVREXMEM.ASM', 'OVRMGR.ASM'     # the overlay manager's files, by their numbers or their names
+PM, OVY = (os.path.join(ROOT, 'bc20', 'xloader', *n) for n in (('pm', 'src'), ('src', 'ovy', 'bccx')))
+
 
 def heap(B, pm, ovy):
     """{name of the source: object} of seg044: the protected-mode heap, compiled with -DBCX, and the overlay manager"""
@@ -28,7 +31,7 @@ def heap(B, pm, ovy):
     files = [f for f in sorted(glob.glob(pm + '/heap/*.C')) if os.path.basename(f) not in NOT_HERE]
     out = {'pm/' + os.path.basename(f): d for f, d in B.compile_many(files, jobs=1).items()}
     work = os.path.join(WORK, 'manager'); os.makedirs(work, exist_ok=True)
-    sources = [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'heap', 'HPDOSIO.ASM')] + [os.path.join(ovy, n) for n in ('M00_05.ASM', 'M00_06.ASM')]
+    sources = [os.path.join(ROOT, 'bc20', 'bcc', 'src', 'heap', 'HPDOSIO.ASM')] + [os.path.join(ovy, n) for n in MANAGER if os.path.exists(os.path.join(ovy, n))]
     names = [os.path.basename(p) for p in sources]; objects = [n[:-4] + '.OBJ' for n in names]
     for n in objects:
         if os.path.exists(os.path.join(work, n)):
@@ -39,11 +42,22 @@ def heap(B, pm, ovy):
     return out
 
 
-def compiled(src=None, pm=None, ovy=None):
-    """{name of the source: object}"""
+def builder():
+    """bc/tools/build.py, with a store of objects of our own"""
     s = importlib.util.spec_from_file_location('bcbuild', os.path.join(BC, 'tools', 'build.py')); B = importlib.util.module_from_spec(s)
     saved = sys.modules.pop('image', None); s.loader.exec_module(B); sys.modules['image'] = saved
     B.WORK = WORK
+    return B
+
+
+def heap_only(ovy=None):
+    """for the trial link: the objects of seg044 alone"""
+    return heap(builder(), PM, os.path.abspath(ovy or OVY))
+
+
+def compiled(src=None, pm=None, ovy=None):
+    """{name of the source: object}"""
+    B = builder()
     if src:
         B.SRC = os.path.abspath(src); B.INC = os.path.join(B.SRC, 'include')
     plain = B.command
@@ -55,8 +69,7 @@ def compiled(src=None, pm=None, ovy=None):
     # the heap in seg044 is the protected-mode one below
     files = [f for f in sorted(glob.glob(B.SRC + '/**/*.C', recursive=True) + glob.glob(B.SRC + '/**/*.ASM', recursive=True)) if not os.path.relpath(f, B.SRC).startswith('heap/')]
     out = {os.path.relpath(f, B.SRC): d for f, d in B.compile_many(files, jobs=1).items()}
-    x = os.path.join(ROOT, 'bc20', 'xloader')
-    out.update(heap(B, os.path.abspath(pm or os.path.join(x, 'pm', 'src')), os.path.abspath(ovy or os.path.join(x, 'src', 'ovy', 'bccx'))))
+    out.update(heap(B, os.path.abspath(pm or PM), os.path.abspath(ovy or OVY)))
     return out
 
 

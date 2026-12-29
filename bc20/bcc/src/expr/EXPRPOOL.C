@@ -41,15 +41,15 @@ unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int symbol);
 unsigned char far pascal IS_LVALUE(register unsigned int expression);
 
 
-/* TOKEN_TO_OPERATOR: maps token op to its binary operator, or with flag set to the
+/* TOKEN_TO_OPERATOR: maps token op to its binary operator, or with unary set to the
    unary operator of the same token: + to EOP_POS, - to EOP_NEG, * to EOP_DEREF, & to
    EOP_ADDR, and ^, which is no unary operator of the language, to EOP_REF_DEREF. */
-static unsigned int far pascal TOKEN_TO_OPERATOR(register unsigned int op,unsigned char flag)
+static unsigned int far pascal TOKEN_TO_OPERATOR(register unsigned int op,unsigned char unary)
 {
     register unsigned int code;
 
     code=TOKEN_OPERATOR_CODE[op];
-    if(!flag)
+    if(!unary)
         return code;
     switch(code) {
     case EOP_ADD:
@@ -228,9 +228,9 @@ unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int symbol)
 #endif
 
 
-/* MAKE_MEMBER_NAME_NODE: EOP_MEMBER_NAME leaf for a member name; extra goes to
+/* MAKE_MEMBER_NAME_NODE: EOP_MEMBER_NAME leaf for a member name; kind goes to
    EXPR_NAME_KIND (2 for a conversion operator). */
-unsigned int far pascal MAKE_MEMBER_NAME_NODE(unsigned int symbol,unsigned int extra)
+unsigned int far pascal MAKE_MEMBER_NAME_NODE(unsigned int symbol,unsigned int kind)
 {
     unsigned int node;
 
@@ -239,19 +239,19 @@ unsigned int far pascal MAKE_MEMBER_NAME_NODE(unsigned int symbol,unsigned int e
     EXPR_W(node,EXPR_LEFT)=symbol;
     EXPR_W(node,EXPR_RIGHT)=0;
     EXPR_W(node,EXPR_SCOPE_CLASS)=0;
-    EXPR_W(node,EXPR_NAME_KIND)=extra;
+    EXPR_W(node,EXPR_NAME_KIND)=kind;
     return node;
 }
 
 
-/* MAKE_FIELD_REF_NODE: EOP_FIELD_REF leaf holding value in EXPR_LEFT. */
-unsigned int far pascal MAKE_FIELD_REF_NODE(unsigned int value)
+/* MAKE_FIELD_REF_NODE: EOP_FIELD_REF leaf holding member in EXPR_LEFT. */
+unsigned int far pascal MAKE_FIELD_REF_NODE(unsigned int member)
 {
     unsigned int node;
 
     node=ALLOC_EXPR_NODE();
     EXPR_W(node,EXPR_OP)=EOP_FIELD_REF;
-    EXPR_W(node,EXPR_LEFT)=value;
+    EXPR_W(node,EXPR_LEFT)=member;
     EXPR_W(node,EXPR_RIGHT)=0;
     return node;
 }
@@ -339,7 +339,7 @@ unsigned int far pascal MAKE_BINARY_NODE(unsigned int op,unsigned int left,unsig
 
 
 /* MAKE_CONDITIONAL_NODE: builds left op (first : second); with op = '?' this is the
-   conditional expression (TOK_COLON is TOK_COLON). */
+   conditional expression. */
 unsigned int far pascal MAKE_CONDITIONAL_NODE(unsigned int op,unsigned int left,
     unsigned int first,unsigned int second)
 {
@@ -369,10 +369,10 @@ unsigned int far pascal MAKE_CAST_NODE(unsigned int type,register unsigned int o
 }
 
 
-/* MAKE_CALL_NODE: call (EOP_CALL) of value with up to five arguments (0 = absent),
+/* MAKE_CALL_NODE: call (EOP_CALL) of function with up to five arguments (0 = absent),
    chained into a MAKE_LIST_NODE list in EXPR_RIGHT. Used for calls the compiler
    generates itself. */
-unsigned int far pascal MAKE_CALL_NODE(unsigned int value,unsigned int first_arg,unsigned int second_arg,
+unsigned int far pascal MAKE_CALL_NODE(unsigned int function,unsigned int first_arg,unsigned int second_arg,
     unsigned int third_arg,unsigned int fourth_arg,unsigned int fifth_arg)
 {
     unsigned int list;
@@ -380,7 +380,7 @@ unsigned int far pascal MAKE_CALL_NODE(unsigned int value,unsigned int first_arg
 
     node=ALLOC_EXPR_NODE();
     EXPR_W(node,EXPR_OP)=EOP_CALL;
-    EXPR_W(node,EXPR_LEFT)=value;
+    EXPR_W(node,EXPR_LEFT)=function;
     list=0;
     if(fifth_arg!=0)
         list=MAKE_LIST_NODE(fifth_arg,list);
@@ -958,23 +958,23 @@ extern unsigned int far pascal MAKE_ADDRESS_OF(unsigned int);
 void far pascal SAVE_EXPR_IN_TEMP(unsigned int far *expression,unsigned int far *result)
 {
     unsigned char wrap;
-    unsigned int value;
+    unsigned int address_of;
     register unsigned int node;
     register unsigned int symbol;
 
     node=*expression;
     if (IS_SIDE_EFFECT_FREE(node) || TYPE_SIZE(EXPR_W(node,EXPR_TYPE))==0)
-        value=0;
+        address_of=0;
     else if (IS_LVALUE(node)) {
         wrap=EXPR_W(node,EXPR_OP)==EOP_DEREF && IS_NAMED_OBJECT_EXPR(EXPR_W(node,EXPR_LEFT));
         if (wrap || IS_NAMED_OBJECT_EXPR(node)) {
             symbol=FIND_BASE_SYMBOL(node);
-            value=node;
+            address_of=node;
         } else {
             node=MAKE_ADDRESS_OF(node);
             symbol=CREATE_LOCAL_TEMP(EXPR_W(node,EXPR_TYPE));
             wrap=1;
-            value=MAKE_BINARY_NODE(TOK_ASSIGN,MAKE_SYMBOL_NODE(symbol),node);
+            address_of=MAKE_BINARY_NODE(TOK_ASSIGN,MAKE_SYMBOL_NODE(symbol),node);
         }
         node=MAKE_SYMBOL_NODE(symbol);
         if (wrap)
@@ -984,11 +984,11 @@ void far pascal SAVE_EXPR_IN_TEMP(unsigned int far *expression,unsigned int far 
             symbol=FIND_BASE_SYMBOL(node);
         else
             symbol=CREATE_LOCAL_TEMP(EXPR_W(node,EXPR_TYPE));
-        value=MAKE_BINARY_NODE(TOK_ASSIGN,MAKE_SYMBOL_NODE(symbol),node);
+        address_of=MAKE_BINARY_NODE(TOK_ASSIGN,MAKE_SYMBOL_NODE(symbol),node);
         node=MAKE_SYMBOL_NODE(symbol);
     }
     *expression=node;
-    *result=value;
+    *result=address_of;
 }
 
 
@@ -1003,7 +1003,7 @@ extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsi
    is not void). */
 unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int expression,unsigned int scope)
 {
-    unsigned int extra;
+    unsigned int save;
     register unsigned int list;
     register unsigned int entry;
 
@@ -1017,7 +1017,7 @@ unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int expression,unsigned
         return expression;
     if (TYPE_SIZE(EXPR_W(expression,EXPR_TYPE))==0)
         return ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(expression,list),0,0);
-    extra=0;
-    SAVE_EXPR_IN_TEMP(&expression,&extra);
-    return ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(JOIN_COMMA_EXPR(extra,list),expression),0,0);
+    save=0;
+    SAVE_EXPR_IN_TEMP(&expression,&save);
+    return ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(JOIN_COMMA_EXPR(save,list),expression),0,0);
 }

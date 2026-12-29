@@ -199,7 +199,8 @@ The sources are a first draft, thinner than the loaders':
   not in Borland's entry order (see ../bcc/docs/MODDING.md).
 - The overlay manager is commented TASM source with bcc's names: M00_05.ASM (bcc's OVREXMEM:
   EMS and extended memory, the callback table, the segment-not-present handler) and
-  M00_06.ASM (bcc's OVRMGR: opening the overlay file, loading, relocating, trapping), with
+  M00_06.ASM (bcc's OVRMGR: opening the overlay file, loading, relocating, trapping; the file handle's
+  duplicate before it is bcc's HPDOSDUP.ASM), with
   the data names of [OVRDATA.INC](src/ovy/bccx/OVRDATA.INC); M01_08.ASM is their data, laid out field by field under OVRDATA.INC's names (with the
   fake VDISK header, TLINK's segment table of 188 entries and the event handlers by name). The out-of-memory handler is bcc's OOMHAND.C, compiled as it is.
 - The rest of the assembler in [src/ovy/bccx/](src/ovy/bccx/) (190 assembler files in all, in

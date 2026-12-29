@@ -29,6 +29,7 @@ Modules by share of code that ran (lowest first):
 | RIRQ1B | 32 | 0% |
 | HPGATHER | 31 | 0% |
 | RT2F09 | 26 | 0% |
+| HPDOSDUP | 18 | 0% |
 | RINIT | 17 | 0% |
 | HPDOSDEL | 16 | 0% |
 | GETSTAT | 15 | 0% |
@@ -94,8 +95,8 @@ Modules by share of code that ran (lowest first):
 | HPFREEHB | 112 | 78% |
 | RATOL | 170 | 78% |
 | SIMPLIFY | 11988 | 78% |
-| OVRMGR | 2529 | 79% |
 | MANGLE | 3097 | 79% |
+| OVRMGR | 2511 | 79% |
 | POOLS | 337 | 80% |
 | OBJSYMS | 4961 | 80% |
 | OPPREC | 4979 | 81% |

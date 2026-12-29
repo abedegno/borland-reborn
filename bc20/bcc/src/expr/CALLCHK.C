@@ -113,23 +113,23 @@ static void far pascal RESOLVE_CALLEE(unsigned int input,unsigned int far *selec
 void far pascal REPORT_ARGUMENT_MISMATCH(unsigned int expression,register unsigned int formal,
     unsigned int symbol,int position,register unsigned int error)
 {
-    long first;
-    long second;
+    long which;
+    long function;
 
     if(FORMAL_W(formal,FORMAL_NAME)==0)
-        first=(long)position;
+        which=(long)position;
     else {
-        first=(long)NAME_TEXT_COPY(FORMAL_W(formal,FORMAL_NAME));
+        which=(long)NAME_TEXT_COPY(FORMAL_W(formal,FORMAL_NAME));
         ++error;
     }
     if(symbol)
-        second=(long)(CPP_MODE?FORMAT_SYMBOL(symbol):SYMBOL_NAME_TEXT(symbol));
+        function=(long)(CPP_MODE?FORMAT_SYMBOL(symbol):SYMBOL_NAME_TEXT(symbol));
     else {
-        second=0L;
+        function=0L;
         error+=2;
     }
     /* first is a far pointer or a number, as the message needs. */
-    REPORT_DIAGNOSTIC_AT(error,(char far *)first,second,EXPR_W(expression,EXPR_SRC_LINE),0);
+    REPORT_DIAGNOSTIC_AT(error,(char far *)which,function,EXPR_W(expression,EXPR_SRC_LINE),0);
 }
 
 /* CONVERT_CALL_ARGUMENT: (C mode) analyses one argument with its parameter's type as the wanted type and
@@ -156,28 +156,28 @@ static unsigned int far pascal CONVERT_CALL_ARGUMENT(unsigned int expression,uns
    place is "other" (a copy of it) when the caller already has a compatible destination,
    else a new local temporary, destroyed at the end of the full expression in C++. The
    cast uses a far pointer (kind TK_FAR_PTR); TOK_STAR makes the dereference. */
-static unsigned int far pascal ADD_RESULT_ARGUMENT(register unsigned int node,register unsigned int other)
+static unsigned int far pascal ADD_RESULT_ARGUMENT(register unsigned int node,register unsigned int destination)
 {
-    unsigned int first;
-    unsigned int second;
+    unsigned int place;
+    unsigned int address;
     unsigned int size;
     unsigned int record;
 
     /* the size is cut to a word */
     size=(unsigned int)TYPE_SIZE(EXPR_W(node,EXPR_TYPE));
     if(!(TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&TYPEF_CTOR) && (size==1 || size==2 || size==4)) return node;
-    if(other && !TYPES_COMPATIBLE(EXPR_W(other,EXPR_TYPE),EXPR_W(node,EXPR_TYPE),1)) other=0;
-    if(!other) {
+    if(destination && !TYPES_COMPATIBLE(EXPR_W(destination,EXPR_TYPE),EXPR_W(node,EXPR_TYPE),1)) destination=0;
+    if(!destination) {
         record=CREATE_LOCAL_TEMP(EXPR_W(node,EXPR_TYPE));
-        first=ANALYZE_EXPRESSION(MAKE_SYMBOL_NODE(record),0,0);
+        place=ANALYZE_EXPRESSION(MAKE_SYMBOL_NODE(record),0,0);
         if(CPP_MODE)
             SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS)=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(record),EXPR_W(node,EXPR_TYPE),SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS));
     } else
-        first=COPY_EXPR_TREE(other);
-    second=ANALYZE_EXPRESSION(MAKE_CAST_NODE(MAKE_POINTER_TYPE(EXPR_W(node,EXPR_TYPE),TK_FAR_PTR,0),MAKE_ADDRESS_OF(first)),0,0);
-    EXPR_W(node,EXPR_RIGHT)=MAKE_LIST_NODE(COPY_EXPR_TREE(second),EXPR_W(node,EXPR_RIGHT));
+        place=COPY_EXPR_TREE(destination);
+    address=ANALYZE_EXPRESSION(MAKE_CAST_NODE(MAKE_POINTER_TYPE(EXPR_W(node,EXPR_TYPE),TK_FAR_PTR,0),MAKE_ADDRESS_OF(place)),0,0);
+    EXPR_W(node,EXPR_RIGHT)=MAKE_LIST_NODE(COPY_EXPR_TREE(address),EXPR_W(node,EXPR_RIGHT));
     EXPR_B(EXPR_W(node,EXPR_RIGHT),EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
-    node=ANALYZE_EXPRESSION(MAKE_UNARY_NODE(TOK_STAR,JOIN_COMMA_EXPR(node,second)),0,0);
+    node=ANALYZE_EXPRESSION(MAKE_UNARY_NODE(TOK_STAR,JOIN_COMMA_EXPR(node,address)),0,0);
     return node;
 }
 

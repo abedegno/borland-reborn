@@ -129,7 +129,7 @@ object files needs no expanded memory, overlays, interrupt handlers or precompil
   generator is BCC compiling interrupt functions, not platform code.)
 - **Memory banks:** the heap keeps records in conventional memory (bank 0), EMS (3),
   extended memory (4) or a swap file (1 and 2): `heap/EMSBANK.C`, `EXTBANK.C`,
-  `HPDOSIO.ASM`, `HPDOSCLS.C`, `HPDOSDEL.C` and `RHINIT.C`. 24 heap files use inline
+  `HPDOSIO.ASM`, `HPDOSDUP.ASM`, `HPDOSCLS.C`, `HPDOSDEL.C` and `RHINIT.C`. 24 heap files use inline
   assembly. A port needs only bank 0, backed by host memory.
 - **Overlays:** `overlay/OVRMGR.ASM`, `OVRLOAD.ASM` and `OVREXMEM.ASM` (Borland's VROOMM
   manager). A port has no overlays: the 144 overlaid modules link as ordinary code. A

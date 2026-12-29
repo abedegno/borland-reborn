@@ -118,7 +118,7 @@ static inputField codePackSizeField = { { 47, 12, 8, HC_CODE_PACK_SIZE, hintCode
 	codePackSizeText, 6, 0, checkCodePackSize, 0, &codePackSizeTitle };
 static caption segmentAlignmentTitle = { 27, 13, 0, segmentAlignmentText };
 static inputField segmentAlignmentField = { { 47, 13, 8, HC_SEGMENT_ALIGNMENT, hintSegmentAlignment },
-	segmentAlignText, 6, 0, checkSegmentAlign, 0, &segmentAlignmentTitle };
+	segmentAlignText, 6, 0, checkSegmentAlignEntry, 0, &segmentAlignmentTitle };
 static button linkerOk = { { 23, 15, 0, HC_OK, hintOk }, okText, pressedOk };
 static button linkerCancel = { { 35, 15, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button linkerHelp = { { 46, 15, 0, HC_LINKER_HELP, hintDialogHelp }, helpText, pressHelp };
@@ -135,7 +135,7 @@ static control linkerControls[] = {
 
 static char linkerWindowTitle[] = " Linker ";
 dialog linkerDialog = { DIALOG_SHAPE(linkerWindowTitle, 56, 16),
-	&linkerOk, 8, linkerControls, doneOutputKind };
+	&linkerOk, 8, linkerControls, closeOptionsDialog };
 
 /* ---- Options|Debugger */
 static char sourceDebuggingText[] = "Source Debugging";

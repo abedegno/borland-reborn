@@ -103,7 +103,7 @@ void far pascal REPORT_NAME_DIAGNOSTIC(int code,unsigned int name)
    identifier token (kind 0x31), else the token's text from TOKEN_NAMES. */
 void far pascal REPORT_TOKEN_DIAGNOSTIC(struct TokenRecord far *token,int code)
 {
-    REPORT_DIAGNOSTIC_AT(code,(long)NAME_TEXT_COPY(token->kind==0x31?token->name:TOKEN_NAMES[token->kind]),
+    REPORT_DIAGNOSTIC_AT(code,(long)NAME_TEXT_COPY(token->kind==TOK_IDENT?token->name:TOKEN_NAMES[token->kind]),
         0L,token->location[1],token->location[2]);
 }
 /* The same at the current token. */
@@ -157,10 +157,10 @@ char far * far pascal NAME_TEXT_COPY(register unsigned int name)
 /* The name of a symbol (SYM_NAME, offset 2) as text, or "" if it has none. */
 char far * far pascal SYMBOL_NAME_TEXT(register unsigned int symbol)
 {
-    return S(symbol,2)==0?EMPTY_NAME:NAME_TEXT_COPY(S(symbol,2));
+    return S(symbol,SYM_NAME)==0?EMPTY_NAME:NAME_TEXT_COPY(S(symbol,SYM_NAME));
 }
 /* The name of a class member (MEMB_NAME, offset 2) as text, or "" if it has none. */
 char far * far pascal MEMBER_NAME_TEXT(register unsigned int member)
 {
-    return M(member,2)==0?EMPTY_NAME:NAME_TEXT_COPY(M(member,2));
+    return M(member,MEMB_NAME)==0?EMPTY_NAME:NAME_TEXT_COPY(M(member,MEMB_NAME));
 }

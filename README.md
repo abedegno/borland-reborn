@@ -33,7 +33,7 @@ cd bc20/bcc
 ../../.venv/bin/python ../../exhume/tools/gate.py check --all
 ```
 
-The last command compiles all 298 sources in DOS, checks every function against the
+The last command compiles all 299 sources in DOS, checks every function against the
 original byte for byte, verifies every relocation and name, and links a new `BCC.EXE` that is
 identical to Borland's.
 

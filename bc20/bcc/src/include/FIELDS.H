@@ -158,6 +158,7 @@
 #define TAG_ENUM_BASE                0x04   /* enum: its underlying integer type */
 #define TAG_SIZE                     0x04   /* struct/union size in bytes */
 #define TAG_SYMBOL                   0x06   /* the tag's symbol (TSEG) */
+#define TAG_FRIEND_OF                0x0A   /* list of the classes that made this class their friend */
 #define TAG_BASES                    0x0C   /* first base class (PARAM/BASE list) */
 #define TAG_VTABLE_SIZE              0x10   /* virtual table size (>0 when the class has virtual functions) */
 #define TAG_VTABLE_SYMBOL            0x12   /* the class's virtual table symbol */

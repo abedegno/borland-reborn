@@ -1,5 +1,5 @@
-; M00_06: image 0521Dh..05BB5h of BCCX.OVY, in the resident code segment (F00940,
-; selector 3Fh, offsets 48DDh..5275h).  Hand-written assembly.
+; M00_06: image 0522Fh..05BB5h of BCCX.OVY, in the resident code segment (F00940,
+; selector 3Fh, offsets 48EFh..5275h).  Hand-written assembly.
 ;
 ; This is bcc's OVRMGR (../../../../bcc/src/overlay/OVRMGR.ASM), Borland's overlay
 ; manager (VROOMM), rebuilt for protected mode: overlay code lives in blocks of the
@@ -10,7 +10,6 @@
 ; jump to a discarded overlay's code faults as "segment not present" (M00_05's
 ; NOT_PRESENT_HANDLER).  Names and data: OVRDATA.INC.
 ;
-;   0521D  RH_DOS_DUP             DOS dup handle
 ;   0522F  __OVRGROUP, HEAP_PROGRAM_DS, PATH_PREFIX, PROGRAM_LOAD_SEGMENT
 ;   0523A  __OVRINIT              open the overlay file, find FBOV, set up
 ;   0537F  OVR_TOGGLE_TRAP        swap the INT 3Fh vector, open/close the file
@@ -40,7 +39,6 @@
 	locals
 	include	OVRDATA.INC
 
-	public	RH_DOS_DUP
 	public	OVR_TRAP_HANDLER, OVR_EVENT_LOAD, OVR_EVENT_DISCARD, OVR_EVENT_MOVED
 	public	OVR_EVENT_SET_ADDRESS, OVR_PATCH_TRAPS, OVR_UNPATCH_TRAPS	; for M01_08
 	public	__OVRGROUP
@@ -72,100 +70,6 @@
 F00940	segment byte public 'CODE'
 	assume	cs:F00940
 
-; ---------------------------------------------------------------------------
-; 0521D RH_DOS_DUP(handle): near pascal.  DOS function 45h, duplicate a handle.
-; Returns the new handle, or -1 with carry set.
-RH_DOS_DUP:
-	push	bp
-	mov	bp, sp
-	mov	bx, word ptr [bp+4]
-	mov	ah, 45h
-	int	21h
-	jae	@@done
-	sbb	ax, ax
-@@done:
-	pop	bp
-	ret	2
-
-ifdef BCX
-; ---------------------------------------------------------------------------
-; Three routines that only the IDE has; no direct call to them was found.  The first calls only
-; itself, probably a leftover.  The other two are the extender's allocate and DOS's free, with
-; the interface that they have in BC.EXE (bcc's OVRMGR.ASM).
-DOS_UNUSED:
-	push	bp
-	mov	bp, sp
-	call	DOS_UNUSED
-	pop	bp
-	ret
-
-; DOS_ALLOCATE(long size): far pascal.  Function E800h of the extender, with the size in CX:DX.
-; Returns a far pointer to the block.  For size -1 it asks twice, as BC.EXE does; there the first
-; call fails and gives the largest size for the second one.
-; bug: the test for a failure compares 0 with 0, so it never finds one.
-DOS_ALLOCATE:
-	push	bp
-	mov	bp, sp
-	sub	sp, 4
-	push	ds
-	mov	ax, DGROUP_SEL
-	mov	ds, ax
-	cmp	word ptr [bp+8], -1
-	jne	@@sized
-	cmp	word ptr [bp+6], -1
-	jne	@@sized
-	mov	cx, 0FFFFh
-	mov	dx, cx
-	mov	ax, 0E800h
-	int	21h
-	mov	ax, 0E800h
-	int	21h
-	mov	word ptr [bp-4], 0
-	mov	word ptr [bp-2], ax
-	jmp	short @@allocated
-@@sized:
-	mov	cx, word ptr [bp+8]
-	mov	dx, word ptr [bp+6]
-	mov	ax, 0E800h
-	int	21h
-	mov	word ptr [bp-4], 0
-	mov	word ptr [bp-2], ax
-	cmp	word ptr [bp-4], 0
-	jae	@@allocated
-	xor	dx, dx
-	xor	ax, ax
-	jmp	short @@return
-@@allocated:
-	mov	dx, word ptr [bp-2]
-	mov	ax, word ptr [bp-4]
-@@return:
-	pop	ds
-	leave
-	retf	4
-
-; DOS_FREE(void far *block): far pascal.  DOS function 49h.  Returns HEAP_STATUS when AX comes
-; back as an error number (below 0Ah), else 0.
-DOS_FREE:
-	push	bp
-	mov	bp, sp
-	push	ds
-	mov	ax, DGROUP_SEL
-	mov	ds, ax
-	mov	es, word ptr [bp+8]
-	mov	ax, 4900h
-	int	21h
-	cmp	ax, 0Ah
-	jae	@@freed
-	mov	ax, word ptr ds:[HEAP_STATUS]
-	jmp	short @@free_done
-@@freed:
-	xor	ax, ax
-@@free_done:
-	pop	ds
-	pop	bp
-	retf	4
-
-endif
 __OVRGROUP	dw	OVRGROUP_SEL	; 0522F (cs:48EF): the selector of the manager's data
 HEAP_PROGRAM_DS	dw	DGROUP_SEL	; 05231 (cs:48F1): the program's DS
 PATH_PREFIX	db	'PATH='		; 05233 (cs:48F3)

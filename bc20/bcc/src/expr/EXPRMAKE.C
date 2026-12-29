@@ -148,9 +148,8 @@ unsigned int far pascal NEW_REAL_CONSTANT_NODE(void far *value,register unsigned
 }
 
 
-/* C_NEW_BITFIELD_NODE: bitfield access (EOP_BITFIELD) of the object value; left is the
-   width and right the shift. */
-unsigned int far pascal C_NEW_BITFIELD_NODE(unsigned int value,register unsigned int type,unsigned char left,unsigned char right)
+/* C_NEW_BITFIELD_NODE: bitfield access (EOP_BITFIELD) of object. */
+unsigned int far pascal C_NEW_BITFIELD_NODE(unsigned int object,register unsigned int type,unsigned char width,unsigned char shift)
 {
     register unsigned int node=POOL_ALLOC(&EXPR_POOL_SEG,20);
     EXPR_W(node,EXPR_TYPE)=type;
@@ -159,9 +158,9 @@ unsigned int far pascal C_NEW_BITFIELD_NODE(unsigned int value,register unsigned
     EXPR_W(node,EXPR_QUAL_FLAGS)=0;
     EXPR_B(node,EXPR_NODE_FLAGS)=0;
     EXPR_B(node,EXPR_NODE_FLAGS2)=0;
-    EXPR_W(node,EXPR_LEFT)=value;
-    EXPR_B(node,EXPR_BIT_WIDTH)=left;
-    EXPR_B(node,EXPR_BIT_SHIFT)=right;
+    EXPR_W(node,EXPR_LEFT)=object;
+    EXPR_B(node,EXPR_BIT_WIDTH)=width;
+    EXPR_B(node,EXPR_BIT_SHIFT)=shift;
     return node;
 }
 
@@ -196,7 +195,7 @@ extern int far pascal LEX_COMPARE(char far *);
 unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int type)
 {
     unsigned int oldkind,size,oldsize;
-    char temp[10];
+    char real[10];
     register unsigned int current=node;
     register unsigned int kind;
     if(EXPR_W(current,EXPR_OP)==0) return current;
@@ -251,12 +250,12 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
         else if(EXPR_W(current,EXPR_OP)==EOP_CONST) {
             switch(kind) {
             case TK_FLOAT: case TK_DOUBLE: case TK_LDOUBLE:
-                if(EXPR_FLAGS[oldkind]&UNSIGNED_KIND) RTL_ULONG_TO_LDOUBLE((unsigned long)EXPR_L(current,EXPR_VALUE),temp);
-                else RTL_LONG_TO_LDOUBLE(EXPR_L(current,EXPR_VALUE),temp);
-                if(kind==TK_FLOAT) RTL_LDOUBLE_ROUND_TO_FLOAT(temp);
-                else if(kind==TK_DOUBLE) RTL_LDOUBLE_ROUND_TO_DOUBLE(temp);
-                if(LANGUAGE_MODE==LANG_ANSI && LEX_COMPARE(temp)) REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
-                return NEW_REAL_CONSTANT_NODE(temp,type);
+                if(EXPR_FLAGS[oldkind]&UNSIGNED_KIND) RTL_ULONG_TO_LDOUBLE((unsigned long)EXPR_L(current,EXPR_VALUE),real);
+                else RTL_LONG_TO_LDOUBLE(EXPR_L(current,EXPR_VALUE),real);
+                if(kind==TK_FLOAT) RTL_LDOUBLE_ROUND_TO_FLOAT(real);
+                else if(kind==TK_DOUBLE) RTL_LDOUBLE_ROUND_TO_DOUBLE(real);
+                if(LANGUAGE_MODE==LANG_ANSI && LEX_COMPARE(real)) REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
+                return NEW_REAL_CONSTANT_NODE(real,type);
             case TK_SEG_PTR:
                 if(oldkind==TK_FAR_PTR || oldkind==TK_HUGE_PTR || oldkind==TK_ULONG || oldkind==TK_LONG)
                     EXPR_L(current,EXPR_VALUE)=(unsigned long)EXPR_W(current,EXPR_RIGHT);
@@ -264,16 +263,16 @@ unsigned int far pascal CONVERT_EXPRESSION_TYPE(unsigned int node,unsigned int t
             EXPR_L(current,EXPR_VALUE)=TOKEN_CONVERT(EXPR_L(current,EXPR_VALUE),kind);
             EXPR_W(current,EXPR_KIND)=kind;EXPR_W(current,EXPR_TYPE)=type;return current;
         } else if(EXPR_W(current,EXPR_OP)==EOP_REAL_CONST) {
-            RTL_MEMMOVE(temp,MK_FP(EXPR_POOL_SEG,current+EXPR_LEFT),10);
+            RTL_MEMMOVE(real,MK_FP(EXPR_POOL_SEG,current+EXPR_LEFT),10);
             if(kind==TK_FLOAT) {
-                RTL_LDOUBLE_ROUND_TO_FLOAT(temp);
-                RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,current+EXPR_LEFT),temp,10);
+                RTL_LDOUBLE_ROUND_TO_FLOAT(real);
+                RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,current+EXPR_LEFT),real,10);
             } else if(kind==TK_DOUBLE) {
-                RTL_LDOUBLE_ROUND_TO_DOUBLE(temp);
-                RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,current+EXPR_LEFT),temp,10);
+                RTL_LDOUBLE_ROUND_TO_DOUBLE(real);
+                RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG,current+EXPR_LEFT),real,10);
             } else if(kind!=TK_LDOUBLE) {
-                if(EXPR_FLAGS[kind]&UNSIGNED_KIND) EXPR_L(current,EXPR_VALUE)=RTL_LDOUBLE_TO_ULONG(temp);
-                else EXPR_L(current,EXPR_VALUE)=RTL_LDOUBLE_TO_LONG(temp);
+                if(EXPR_FLAGS[kind]&UNSIGNED_KIND) EXPR_L(current,EXPR_VALUE)=RTL_LDOUBLE_TO_ULONG(real);
+                else EXPR_L(current,EXPR_VALUE)=RTL_LDOUBLE_TO_LONG(real);
                 EXPR_W(current,EXPR_OP)=EOP_CONST;
             }
             EXPR_W(current,EXPR_KIND)=kind;EXPR_W(current,EXPR_TYPE)=type;return current;
@@ -329,7 +328,7 @@ extern struct Range TYPE_RANGE_TABLE[];
    operators take the larger of their operands' kinds. */
 static unsigned char near pascal NARROWEST_EXPR_KIND(unsigned int item)
 {
-    int current,candidate;
+    int own_kind,candidate;
     unsigned char left,right;
     long value;
     register unsigned int node=item;
@@ -353,9 +352,9 @@ static unsigned char near pascal NARROWEST_EXPR_KIND(unsigned int item)
         else
             return (unsigned char)EXPR_I(node,EXPR_KIND);
     case 2:
-        current=EXPR_I(node,EXPR_KIND);
+        own_kind=EXPR_I(node,EXPR_KIND);
         candidate=EXPR_I(EXPR_I(node,EXPR_LEFT),EXPR_KIND);
-        if(candidate>TK_ULONG || KIND_INFO_TABLE[current*4+1]<=KIND_INFO_TABLE[candidate*4+1])
+        if(candidate>TK_ULONG || KIND_INFO_TABLE[own_kind*4+1]<=KIND_INFO_TABLE[candidate*4+1])
             return (unsigned char)EXPR_I(node,EXPR_KIND);
         return NARROWEST_EXPR_KIND(EXPR_I(node,EXPR_LEFT));
     default:
@@ -513,15 +512,15 @@ extern unsigned int (far pascal *NEW_BITFIELD_NODE_HOOK)(unsigned int,unsigned i
    and node afterwards evaluates p only once. */
 static unsigned int near pascal HOIST_LVALUE_ADDR_TO_TEMP(register unsigned int node)
 {
-    unsigned int root,first,save,result,temporary;
+    unsigned int root,target,save,result,temporary;
     register unsigned int child;
     if(EXPR_W(node,EXPR_OP)==EOP_BITFIELD) root=EXPR_W(node,EXPR_LEFT);
     else root=node;
     child=EXPR_W(root,EXPR_LEFT);
     temporary=NEW_TEMPORARY_HOOK(EXPR_W(child,EXPR_TYPE));
-    first=NEW_SYMBOL_NODE_HOOK(EOP_LOCAL,EXPR_W(child,EXPR_TYPE),temporary,0,0);
+    target=NEW_SYMBOL_NODE_HOOK(EOP_LOCAL,EXPR_W(child,EXPR_TYPE),temporary,0,0);
     EXPR_W(root,EXPR_LEFT)=NEW_SYMBOL_NODE_HOOK(EOP_LOCAL,EXPR_W(child,EXPR_TYPE),temporary,0,0);
-    save=NEW_EXPR_NODE_HOOK(EOP_ASSIGN,EXPR_W(child,EXPR_TYPE),first,child);
+    save=NEW_EXPR_NODE_HOOK(EOP_ASSIGN,EXPR_W(child,EXPR_TYPE),target,child);
     result=NEW_EXPR_NODE_HOOK(EOP_DEREF,EXPR_W(root,EXPR_TYPE),save,0);
     if(EXPR_W(node,EXPR_OP)==EOP_BITFIELD) result=NEW_BITFIELD_NODE_HOOK(result,EXPR_W(node,EXPR_TYPE),EXPR_B(node,EXPR_BIT_WIDTH),EXPR_B(node,EXPR_BIT_SHIFT));
     return result;

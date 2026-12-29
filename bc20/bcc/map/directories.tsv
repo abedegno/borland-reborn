@@ -185,6 +185,7 @@ OPPREC.C	src/parser	statement and declaration parsers
 OPTIONS.C	src/driver	start-up, main, compile driver, options and initialisation
 OUTINIT.C	src/codegen	code generator and optimiser passes
 OVERLOAD.C	src/cpp	C++ classes, members, overloading, names
+HPDOSDUP.ASM	src/overlay	overlay manager
 OVREXMEM.ASM	src/overlay	overlay manager
 OVRLOAD.ASM	src/overlay	overlay manager
 OVRMGR.ASM	src/overlay	overlay manager

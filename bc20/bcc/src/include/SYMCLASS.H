@@ -14,6 +14,8 @@
 #define SC_INTRINSIC     10   /* intrinsic function */
 #define SC_TAG           11   /* struct, union or enum tag */
 #define SC_REGISTER      13   /* register */
+#define SC_MEMBER_ALIAS  14   /* a member of an anonymous union, by its bare name (SYM_ALIAS_MEMBER, SYM_ALIAS_OBJECT) */
+#define SC_INT_CONST     15   /* an enumerator, its value in SYM_CONST_VALUE */
 /* SYM_FUNC_KIND; 0 is an ordinary function */
 #define FK_OPERATOR      1   /* operator function */
 #define FK_CONVERSION    2   /* conversion operator */

@@ -42,7 +42,7 @@ unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigne
     symbol=EXPR_W(expression,EXPR_LEFT);
     EXPR_W(expression,EXPR_TYPE)=SYM_W(symbol,SYM_TYPE);
     if(CPP_MODE) return RESOLVE_SYMBOL_NODE(expression,type);
-    if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==0x0F) {
+    if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)==SC_INT_CONST) {
         FREE_EXPR_NODE(expression);
         expression=MAKE_INT_CONSTANT(SYM_W(symbol,SYM_TYPE),(long)(int)SYM_W(symbol,SYM_CONST_VALUE));
     }
@@ -58,76 +58,76 @@ static int near pascal IS_FLAGGED_PARAMETER(unsigned int expression)
        (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&SFLAG_COMPILER_MADE) ? 1 : 0;
 }
 
-/* RECONCILE_OPERANDS: analyses a conditional parent = cond ? (first : second) (parent
-   op EOP_QUESTION or EOP_IF, right operand an EOP_COLON node "tree"). The condition
-   must be scalar; the arms are analysed with the wanted type (CONDITIONAL_ARM_DEPTH
-   counts the nesting). Both arms stay lvalues only when both are references; void arms
-   give a void result; with operator EOP_IF and a void wanted type both arms are
-   converted to void. Otherwise the arms are balanced to a common type
+/* RECONCILE_OPERANDS: analyses a conditional parent = cond ? (then_part : else_part)
+   (parent op EOP_QUESTION or EOP_IF, right operand an EOP_COLON node "tree"). The
+   condition must be scalar; the arms are analysed with the wanted type
+   (CONDITIONAL_ARM_DEPTH counts the nesting). Both arms stay lvalues only when both are
+   references; void arms give a void result; with operator EOP_IF and a void wanted type
+   both arms are converted to void. Otherwise the arms are balanced to a common type
    (BALANCE_BINARY_OPERANDS), pointer arms must have compatible targets
    (MSG_TWO_OPERANDS_MUST), and a pointer result gets the union of both targets'
    const/volatile bits. The node always ends as EOP_QUESTION. */
 static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned int type)
 {
-    unsigned int second;
+    unsigned int else_part;
     unsigned char first_missing,second_missing;
     unsigned int first_type,second_type,selected_type;
-    unsigned int first;
+    unsigned int then_part;
     register unsigned int tree;
 
-    first=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(EXPR_W(parent,EXPR_LEFT),0,0));
-    if(CPP_MODE) first=CONVERT_CLASS_TO_SCALAR(first);
-    if(TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)==TK_VOID) {
-        first=REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,first);
-    } else if(!(EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&SCALAR_KIND)) {
-        first=REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_SCALAR_TYPE,first);
+    then_part=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(EXPR_W(parent,EXPR_LEFT),0,0));
+    if(CPP_MODE) then_part=CONVERT_CLASS_TO_SCALAR(then_part);
+    if(TYPE_W(EXPR_W(then_part,EXPR_TYPE),TYPE_KIND)==TK_VOID) {
+        then_part=REPORT_EXPR_ERROR_PLAIN(MSG_VALUE_TYPE_VOID_NOT,then_part);
+    } else if(!(EXPR_FLAGS[TYPE_W(EXPR_W(then_part,EXPR_TYPE),TYPE_KIND)]&SCALAR_KIND)) {
+        then_part=REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_SCALAR_TYPE,then_part);
     }
-    EXPR_W(parent,EXPR_LEFT)=first;
+    EXPR_W(parent,EXPR_LEFT)=then_part;
     tree=EXPR_W(parent,EXPR_RIGHT);
     ++CONDITIONAL_ARM_DEPTH;
-    first=ANALYZE_EXPRESSION(EXPR_W(tree,EXPR_LEFT),type,0);
-    second=ANALYZE_EXPRESSION(EXPR_W(tree,EXPR_RIGHT),type,0);
+    then_part=ANALYZE_EXPRESSION(EXPR_W(tree,EXPR_LEFT),type,0);
+    else_part=ANALYZE_EXPRESSION(EXPR_W(tree,EXPR_RIGHT),type,0);
     --CONDITIONAL_ARM_DEPTH;
 
-    if(!((EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
-         (TYPE_B(EXPR_W(first,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE) &&
-         (EXPR_FLAGS[TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
-         (TYPE_B(EXPR_W(second,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE)) ||
-       (unsigned char)IS_FLAGGED_PARAMETER(first) ||
-       (unsigned char)IS_FLAGGED_PARAMETER(second)) {
-        first=CONVERT_TO_RVALUE(first);
-        second=CONVERT_TO_RVALUE(second);
+    if(!((EXPR_FLAGS[TYPE_W(EXPR_W(then_part,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+         (TYPE_B(EXPR_W(then_part,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE) &&
+         (EXPR_FLAGS[TYPE_W(EXPR_W(else_part,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+         (TYPE_B(EXPR_W(else_part,EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE)) ||
+       (unsigned char)IS_FLAGGED_PARAMETER(then_part) ||
+       (unsigned char)IS_FLAGGED_PARAMETER(else_part)) {
+        then_part=CONVERT_TO_RVALUE(then_part);
+        else_part=CONVERT_TO_RVALUE(else_part);
     }
-    EXPR_W(tree,EXPR_LEFT)=first;
-    EXPR_W(tree,EXPR_RIGHT)=second;
-    first_missing=!first || TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)==TK_VOID;
-    second_missing=!second || TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)==TK_VOID;
+    EXPR_W(tree,EXPR_LEFT)=then_part;
+    EXPR_W(tree,EXPR_RIGHT)=else_part;
+    first_missing=!then_part || TYPE_W(EXPR_W(then_part,EXPR_TYPE),TYPE_KIND)==TK_VOID;
+    second_missing=!else_part || TYPE_W(EXPR_W(else_part,EXPR_TYPE),TYPE_KIND)==TK_VOID;
     /* This read precedes the Boolean cases even when first is zero. */
-    selected_type=EXPR_W(first,EXPR_TYPE);
+    selected_type=EXPR_W(then_part,EXPR_TYPE);
     if(first_missing && second_missing) selected_type=VOID_TYPE;
     else if(EXPR_W(parent,EXPR_OP)!=EOP_QUESTION && TYPE_W(type,TYPE_KIND)==TK_VOID) {
         selected_type=VOID_TYPE;
-        EXPR_W(tree,EXPR_LEFT)=CONVERT_EXPR_TO_TYPE(VOID_TYPE,first,0);
-        EXPR_W(tree,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(VOID_TYPE,second,0);
+        EXPR_W(tree,EXPR_LEFT)=CONVERT_EXPR_TO_TYPE(VOID_TYPE,then_part,0);
+        EXPR_W(tree,EXPR_RIGHT)=CONVERT_EXPR_TO_TYPE(VOID_TYPE,else_part,0);
     } else if(!first_missing && !second_missing) {
-        if(TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)==TK_ENUM && TYPES_COMPATIBLE(EXPR_W(first,EXPR_TYPE),EXPR_W(second,EXPR_TYPE),1))
-            selected_type=EXPR_W(first,EXPR_TYPE);
+        if(TYPE_W(EXPR_W(then_part,EXPR_TYPE),TYPE_KIND)==TK_ENUM && TYPES_COMPATIBLE(EXPR_W(then_part,EXPR_TYPE),EXPR_W(else_part,EXPR_TYPE),1))
+            selected_type=EXPR_W(then_part,EXPR_TYPE);
         else {
             tree=BALANCE_BINARY_OPERANDS(type,tree);
             selected_type=EXPR_W(tree,EXPR_TYPE);
-            first=EXPR_W(tree,EXPR_LEFT);
-            second=EXPR_W(tree,EXPR_RIGHT);
+            then_part=EXPR_W(tree,EXPR_LEFT);
+            else_part=EXPR_W(tree,EXPR_RIGHT);
         }
     }
 
     if(selected_type!=VOID_TYPE && EXPR_W(parent,EXPR_OP)==EOP_QUESTION) {
-        if((EXPR_FLAGS[TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
-           (EXPR_FLAGS[TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)) {
-            first_type=TYPE_W(EXPR_W(first,EXPR_TYPE),TYPE_TARGET);
-            second_type=TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_TARGET);
+        if((EXPR_FLAGS[TYPE_W(EXPR_W(then_part,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND) &&
+           (EXPR_FLAGS[TYPE_W(EXPR_W(else_part,EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)) {
+            first_type=TYPE_W(EXPR_W(then_part,EXPR_TYPE),TYPE_TARGET);
+            second_type=TYPE_W(EXPR_W(else_part,EXPR_TYPE),TYPE_TARGET);
         } else {
-            first_type=EXPR_W(first,EXPR_TYPE);
-            second_type=EXPR_W(second,EXPR_TYPE);
+            first_type=EXPR_W(then_part,EXPR_TYPE);
+            second_type=EXPR_W(else_part,EXPR_TYPE);
         }
         if(!TYPES_COMPATIBLE(first_type,second_type,1))
             return REPORT_EXPR_ERROR_PLAIN(MSG_TWO_OPERANDS_MUST,parent);
@@ -135,14 +135,14 @@ static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned 
 
     EXPR_W(parent,EXPR_OP)=EOP_QUESTION;
     if(EXPR_FLAGS[TYPE_W(selected_type,TYPE_KIND)]&POINTER_KIND) {
-        first_type=EXPR_W(first,EXPR_TYPE);
+        first_type=EXPR_W(then_part,EXPR_TYPE);
         if((EXPR_FLAGS[TYPE_W(first_type,TYPE_KIND)]&POINTER_KIND) &&
            TYPE_W(TYPE_W(first_type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) {
-            if(TYPE_B(TYPE_W(first_type,TYPE_TARGET),TYPE_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE) selected_type=EXPR_W(second,EXPR_TYPE);
+            if(TYPE_B(TYPE_W(first_type,TYPE_TARGET),TYPE_FUNC_FLAGS)&FUNCF_NO_PROTOTYPE) selected_type=EXPR_W(else_part,EXPR_TYPE);
             else selected_type=first_type;
         } else {
             first_type=TYPE_W(first_type,TYPE_TARGET);
-            second_type=TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_TARGET);
+            second_type=TYPE_W(EXPR_W(else_part,EXPR_TYPE),TYPE_TARGET);
             first_type=ADD_CV_QUALIFIERS(TYPE_W(selected_type,TYPE_TARGET),
                 (TYPE_B(first_type,TYPE_ATTRS)|TYPE_B(second_type,TYPE_ATTRS))&TYPEF_VOLATILE,
                 (TYPE_B(first_type,TYPE_ATTRS)|TYPE_B(second_type,TYPE_ATTRS))&TYPEF_CONST);
@@ -344,7 +344,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         break;
 #ifdef IDE   /* the IDE refuses a name that was not found; BCC leaves it */
     case EOP_MEMBER_NAME:
-        expression=REPORT_EXPR_ERROR_PLAIN(72,expression);
+        expression=REPORT_EXPR_ERROR_PLAIN(MSG_NO_TYPE_INFORMATION,expression);
         break;
 #else
     case EOP_MEMBER_NAME:

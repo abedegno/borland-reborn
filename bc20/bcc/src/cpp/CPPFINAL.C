@@ -11,44 +11,40 @@
      out-of-line copies of inline functions and the bodies of compiler-declared special
      members (COMPILE_PENDING_DEFINITIONS, COMPILE_SPECIAL_MEMBER);
    - builds the static constructor function _STCON_ from the initializations queued on
-     FILE_INIT_EXPR_QUEUE (BUILD_STATIC_CONSTRUCTORS) and the static destructor function _STDES_ from
-     TEMP_DESTRUCTOR_LIST (BUILD_STATIC_DESTRUCTORS), registered in the start-up and exit tables;
+     FILE_INIT_EXPR_QUEUE (BUILD_STATIC_CONSTRUCTORS) and the static destructor function
+     _STDES_ from TEMP_DESTRUCTOR_LIST (BUILD_STATIC_DESTRUCTORS), registered in the
+     start-up and exit tables;
    - emits the virtual tables of the classes on VTABLE_CLASS_LIST (EMIT_USED_VTABLES), and
      repeats until no new function was queued (emitting a table can queue functions);
    - writes the initial data of temporaries left on PENDING_INIT_LIST
      (FLUSH_PENDING_INITIALIZERS, also called from elsewhere).
    Virtual tables: one table symbol per class (TAG_VTABLE_SYMBOL) holds the parts for
    the class and for each base subobject that needs its own pointer, in the order
-   BUILD_VPTR_INITS in CPPCTOR.C assumes. For each part COLLECT_INHERITED_VIRTUALS collects the
-   virtual functions by slot (sorted 6-byte records key/symbol/offset in
-   VTABLE_SLOT_POOL, made by FIND_VTABLE_SLOT), APPLY_OVERRIDERS and OVERRIDE_ALONG_PATHS find the final overrider
-   of each slot along the derivation path, and EMIT_VTABLE_SLOTS writes the entries: the
-   function's address, NEAR/FAR_PURE_ERROR_SYMBOL for a pure virtual function
-   (SYM_FUNC_FLAGS 0x20), or a this-adjusting thunk (NEW_THUNK_SYMBOL, emitted by EMIT_THUNKS)
-   when the overrider lives at another offset. Path records (BASE_PATH_POOL_SEG, 8
-   bytes: 0 parent, 2 child, 4 class type, 6 offset) form the chain from the complete
-   class down to the subobject being filled. A class with dynamically dispatched
-   (DDVT) functions (class flag 0x800, function flag 0x100) gets a header first
-   (EMIT_DDVT_HEADER).
-   VTABLE_MODE is tested here like a virtual table mode, not a CPU: 1 (CPU_LEVEL_1_FLAG)
-   emits no tables, 2 (CPU_IS_286) emits every table, 3 puts tables, thunks and inline
-   copies in segments of their own named after the mangled name; probably the -V
-   option (external, public, smart virtual tables).
-   Raw offsets through local macros: SW(n,0) SYM_OWNER_CLASS, SW(n,2) SYM_NAME,
-   SW(n,4) SYM_TYPE, SB(n,6) SYM_FLAGS (1 defined, 4 used, 0x10 member, 0x80 far),
-   SB(n,7) SYM_STORAGE_CLASS, SW(n,10) SYM_FUNC_FLAGS, SB(n,12) SYM_INLINE_ACCESS,
-   SW(n,15) SYM_FUNC_KIND, SW(n,19) SYM_NEXT_OVERLOAD, SW(n,21) SYM_VIRTUAL_INDEX;
-   TW(n,5) TYPE_TAG_BODY, TW(n,7) TYPE_TARGET; LW(n,2) TAG_MEMBERS, LW(n,12) TAG_BASES,
-   LW(n,16) TAG_VTABLE_SIZE, LW(n,18) TAG_VTABLE_SYMBOL, LW(n,24) TAG_CLASS_FLAGS,
-   LW(n,26) TAG_DDVT_COUNT (number of DDVT functions); MW(n,0) MEMB_NEXT, MB(n,4)
-   MEMB_FLAGS, MW(n,6) MEMB_VALUE, MW(n,8) MEMB_TYPE; PW/PB(n,0/2/4/7/8) BASE_NEXT,
-   BASE_TYPE, BASE_OFFSET, BASE_VIRTUAL, BASE_USED; QW(n,10)/QW(n,12) the link and tree
-   words of a packed-expression record; DW CONS cells; FW(n,0/2/4) the
-   PENDING_INIT_LIST record (next, symbol, packed tree). */
+   BUILD_VPTR_INITS in CPPCTOR.C assumes. For each part COLLECT_INHERITED_VIRTUALS
+   collects the virtual functions by slot (sorted 6-byte records key/symbol/offset in
+   VTABLE_SLOT_POOL, made by FIND_VTABLE_SLOT), APPLY_OVERRIDERS and
+   OVERRIDE_ALONG_PATHS find the final overrider of each slot along the derivation path,
+   and EMIT_VTABLE_SLOTS writes the entries: the function's address,
+   NEAR/FAR_PURE_ERROR_SYMBOL for a pure virtual function (SYMF_PURE_VIRTUAL), or a
+   this-adjusting thunk (NEW_THUNK_SYMBOL, emitted by EMIT_THUNKS) when the overrider
+   lives at another offset. Path records (BASE_PATH_POOL_SEG, 8 bytes: 0 parent, 2
+   child, 4 class type, 6 offset) form the chain from the complete class down to the
+   subobject being filled. A class with dynamically dispatched (DDVT) functions
+   (TAGF_DDVT_CLASS, SYMF_DDVT) gets a header first (EMIT_DDVT_HEADER).
+   VTABLE_MODE is the virtual table mode: 1 (CPU_LEVEL_1_FLAG) emits no tables, 2
+   (CPU_IS_286) emits every table, 3 puts tables, thunks and inline copies in segments
+   of their own named after the mangled name; probably the -V option (external, public,
+   smart virtual tables).
+   The local macros read a field of a record: SW a symbol, TW a type, LW a tag body, MW
+   a member, PW a base class, DW a CONS cell, XW an expression node; a B in place of the
+   W reads a byte. QW(n,10) and QW(n,12) are the link and the tree of a packed
+   expression; FW(n,0), (n,2), (n,4) the next, symbol and packed tree of a
+   PENDING_INIT_LIST record. */
 #include <dos.h>
 #include "CPPFINAL.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#include "SYMCLASS.H"
 
 #define TW(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
@@ -75,9 +71,9 @@ static unsigned int near pascal BEGIN_STARTUP_FUNCTION(char far *name)
 {
     register unsigned int symbol;
     symbol=DECLARE_GLOBAL_SYMBOL(name,VOID_NOARG_FUNC_TYPE,0,0);
-    SB(symbol,7)=(SB(symbol,7)&7)|0x18;
-    SB(symbol,6)|=5;
-    SW(symbol,10)|=8;
+    SB(symbol,SYM_STORAGE_CLASS)=(SB(symbol,SYM_STORAGE_CLASS)&7)|0x18;
+    SB(symbol,SYM_FLAGS)|=(SFLAG_INITIALIZED|SFLAG_USED);
+    SW(symbol,SYM_FUNC_FLAGS)|=SYMF_ADDRESS_TAKEN;
     CURRENT_TOKEN_FILE=0;
     CURRENT_TOKEN_LINE=0;
     CURRENT_SOURCE_FILE=0;
@@ -126,7 +122,7 @@ static void near pascal BUILD_STATIC_DESTRUCTORS(register unsigned int node)
         STARTUP_BODY_ACTIVE=1;
         ADD_EXIT_ENTRY(BEGIN_STARTUP_FUNCTION(STR__STDES_),0x20);
         while(node) {
-            APPEND_ANALYZED_EXPRESSION(UNPACK_EXPR_TREE(AT_W(TEMP_ENTRY_POOL_SEG,node+4)));
+            APPEND_ANALYZED_EXPRESSION(UNPACK_EXPR_TREE(AT_W(TEMP_ENTRY_POOL_SEG,node+TDTOR_EXPR)));
             node=AT_W(TEMP_ENTRY_POOL_SEG,node);
         }
         END_FUNCTION_BODY();
@@ -134,27 +130,28 @@ static void near pascal BUILD_STATIC_DESTRUCTORS(register unsigned int node)
     }
 }
 
-/* COMPILE_SPECIAL_MEMBER: compiles the body of a special member that the compiler declared for
-   a class (default or copy constructor, assignment, destructor; see IMPLMEMB.C): the
-   expression comes from BUILD_SPECIAL_MEMBER_BODY. A function returning a value gets a
-   return statement (node built with token 0x5F): a constructor returns this, an
-   assignment returns *this (the dereferenced expression). Warnings are suppressed. */
+/* COMPILE_SPECIAL_MEMBER: compiles the body of a special member that the compiler
+   declared for a class (default or copy constructor, assignment, destructor; see
+   IMPLMEMB.C): the expression comes from BUILD_SPECIAL_MEMBER_BODY. A function
+   returning a value gets a return statement (node built with TOK_RETURN): a constructor
+   returns this, an assignment returns *this (the dereferenced expression). Warnings are
+   suppressed. */
 static void near pascal COMPILE_SPECIAL_MEMBER(register unsigned int symbol)
 {
     unsigned int result_type;
     unsigned char member;
     register unsigned int expression;
     ++SUPPRESS_WARNINGS_DEPTH;
-    member=SW(symbol,15)==3;
+    member=SW(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR;
     CURRENT_SOURCE_FILE=0;
     FUNCTION_DEF_LINE=0;
     FUNC_START_CLEARED_WORD=0;
     FUNCTION_DEF_POSITION=0;
-    if(SB(symbol,6)&0x10)
-        CURRENT_CLASS_TYPE=SW(SW(symbol,0),4);
-    BEGIN_FUNCTION_BODY(symbol,SW(symbol,4));
+    if(SB(symbol,SYM_FLAGS)&SFLAG_MEMBER)
+        CURRENT_CLASS_TYPE=SW(SW(symbol,SYM_OWNER_CLASS),SYM_TYPE);
+    BEGIN_FUNCTION_BODY(symbol,SW(symbol,SYM_TYPE));
     CTOR_THIS_SYMBOL=LOOKUP_NAME(THIS_NAME);
-    result_type=TW(CURRENT_FUNCTION_TYPE,7);
+    result_type=TW(CURRENT_FUNCTION_TYPE,TYPE_TARGET);
     expression=BUILD_SPECIAL_MEMBER_BODY(symbol);
     if(result_type==VOID_TYPE)
         APPEND_ANALYZED_EXPRESSION(expression);
@@ -162,7 +159,7 @@ static void near pascal COMPILE_SPECIAL_MEMBER(register unsigned int symbol)
         expression=member ? JOIN_COMMA_EXPR(expression,BUILD_THIS_NODE(CTOR_THIS_SYMBOL))
             : MAKE_UNARY_NODE(TOK_STAR,expression);
         expression=MAKE_BINARY_NODE(TOK_RETURN,0,expression);
-        XW(expression,8)=result_type;
+        XW(expression,EXPR_TYPE)=result_type;
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,VOID_TYPE),0);
         APPEND_RETURN_JUMP_BLOCK(expression,NO_SOURCE_LOCATION);
     }
@@ -171,60 +168,58 @@ static void near pascal COMPILE_SPECIAL_MEMBER(register unsigned int symbol)
     --SUPPRESS_WARNINGS_DEPTH;
 }
 
-/* COMPILE_PENDING_DEFINITIONS: empties PENDING_DEFINITION_LIST in the order the functions were
-   queued, compiling each: a recorded inline body (inline kind 1) with
-   COMPILE_INLINE_BODY, otherwise a special member with COMPILE_SPECIAL_MEMBER. The first
-   assignment of reversed is overwritten at once; both stores are kept as in the
-   original (see the note above). */
+/* COMPILE_PENDING_DEFINITIONS: empties PENDING_DEFINITION_LIST in the order the
+   functions were queued, compiling each: a recorded inline body (inline kind 1) with
+   COMPILE_INLINE_BODY, otherwise a special member with COMPILE_SPECIAL_MEMBER. */
 static void near pascal COMPILE_PENDING_DEFINITIONS(void)
 {
     register unsigned int reversed=PENDING_DEFINITION_LIST;
     register unsigned int node;
     for(reversed=0;PENDING_DEFINITION_LIST;) {
         node=PENDING_DEFINITION_LIST;
-        PENDING_DEFINITION_LIST=DW(PENDING_DEFINITION_LIST,0);
-        DW(node,0)=reversed;
+        PENDING_DEFINITION_LIST=DW(PENDING_DEFINITION_LIST,CONS_NEXT);
+        DW(node,CONS_NEXT)=reversed;
         reversed=node;
     }
     ++SUPPRESS_WARNINGS_DEPTH;
     while(reversed) {
         if(NO_ERRORS_YET) {
-            if((SB(DW(reversed,2),12)&3)==1)
-                COMPILE_INLINE_BODY(DW(reversed,2),1);
+            if((SB(DW(reversed,CONS_VALUE),SYM_INLINE_ACCESS)&3)==1)
+                COMPILE_INLINE_BODY(DW(reversed,CONS_VALUE),1);
             else
-                COMPILE_SPECIAL_MEMBER(DW(reversed,2));
+                COMPILE_SPECIAL_MEMBER(DW(reversed,CONS_VALUE));
         }
         node=reversed;
-        reversed=DW(reversed,0);
+        reversed=DW(reversed,CONS_NEXT);
         LIST_CELL_FREE(node);
     }
     --SUPPRESS_WARNINGS_DEPTH;
 }
 
 /* FLUSH_PENDING_INITIALIZERS: writes the initial data of each temporary on
-   PENDING_INIT_LIST (queued by MAKE_INITIALIZED_TEMP and LOWEREXP.C) into its
-   symbol's segment and removes it from the list. With partial set only symbols of
-   storage class 4 are done (probably those whose storage is ready now); the others
-   stay queued. */
+   PENDING_INIT_LIST (queued by MAKE_INITIALIZED_TEMP and LOWEREXP.C) into its symbol's
+   segment and removes it from the list. With partial set only symbols of storage class
+   SC_BLOCK_STATIC are done (probably those whose storage is ready now); the others stay
+   queued. */
 void far pascal FLUSH_PENDING_INITIALIZERS(unsigned char partial)
 {
     unsigned int expression;
     unsigned int saved;
     register unsigned int node=PENDING_INIT_LIST;
     register unsigned int previous=0;
-    for(previous=0,node=PENDING_INIT_LIST;node;node=FW(node,0)) {
-        if(partial && (SB(FW(node,2),7)>>3)!=4) {
+    for(previous=0,node=PENDING_INIT_LIST;node;node=FW(node,MINIT_NEXT)) {
+        if(partial && (SB(FW(node,MINIT_TARGET),SYM_STORAGE_CLASS)>>3)!=SC_BLOCK_STATIC) {
             previous=node;
             continue;
         }
-        saved=SELECT_SYMBOL_STREAM(FW(node,2));
-        for(expression=FW(node,4);expression;expression=QW(expression,10))
+        saved=SELECT_SYMBOL_STREAM(FW(node,MINIT_TARGET));
+        for(expression=FW(node,MINIT_EXPR);expression;expression=QW(expression,10))
             EMIT_CONST_INIT_VALUE(UNPACK_EXPR_TREE(QW(expression,12)));
         SET_STREAM(saved);
         if(!previous)
-            PENDING_INIT_LIST=FW(node,0);
+            PENDING_INIT_LIST=FW(node,MINIT_NEXT);
         else
-            FW(previous,0)=FW(node,0);
+            FW(previous,MINIT_NEXT)=FW(node,MINIT_NEXT);
     }
 }
 
@@ -241,8 +236,8 @@ static unsigned int near pascal NEW_THUNK_SYMBOL(unsigned int offset,unsigned in
     binding=CREATE_TEMP_SYMBOL(INT_TYPE,1);
     prepared=PREPARE_SYMBOL(binding);
     SET_SYMBOL_SEGMENT_HOOK(prepared,0xFFFF);
-    if(TB(SW(symbol,4),12)&1) {
-        SB(binding,6)|=0x80;
+    if(TB(SW(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_FAR) {
+        SB(binding,SYM_FLAGS)|=SFLAG_FAR;
         CLEAR_PREPARED_FLAGS(prepared,4);
         SET_PREPARED_FLAGS(prepared,0x10);
     }
@@ -266,12 +261,12 @@ static void near pascal EMIT_VTABLE_SLOTS(int count,unsigned int far *size)
     *size=0;
     for(index=0;index<=count;++index) {
         symbol=SLOT(base,index).symbol;
-        if(SW(symbol,10)&0x20)
-            symbol=(TB(SW(symbol,4),12)&1)?FAR_PURE_ERROR_SYMBOL:NEAR_PURE_ERROR_SYMBOL;
+        if(SW(symbol,SYM_FUNC_FLAGS)&SYMF_PURE_VIRTUAL)
+            symbol=(TB(SW(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_FAR)?FAR_PURE_ERROR_SYMBOL:NEAR_PURE_ERROR_SYMBOL;
         else if(SLOT(base,index).offset)
             symbol=NEW_THUNK_SYMBOL(SLOT(base,index).offset,symbol);
         expression=BUILD_SYMBOL_EXPR(symbol);
-        *size+=(unsigned int)TYPE_SIZE(XW(expression,8));
+        *size+=(unsigned int)TYPE_SIZE(XW(expression,EXPR_TYPE));
         EMIT_CONST_INIT_VALUE(expression);
     }
 }
@@ -321,12 +316,12 @@ static void near pascal COLLECT_VIRTUALS(unsigned int type,int far *count)
 {
     unsigned int slot;
     unsigned int symbol;
-    register unsigned int member=LW(TW(type,5),2);
-    for(member=LW(TW(type,5),2);member;member=MW(member,0)) {
-        if((MB(member,4)&3)==3) {
-            for(symbol=MW(member,6);symbol;symbol=SW(symbol,19)) {
-                if(SW(symbol,21)>0 && !(SW(symbol,10)&0x100)) {
-                    slot=FIND_VTABLE_SLOT(SW(symbol,21),count);
+    register unsigned int member=LW(TW(type,TYPE_TAG_BODY),TAG_MEMBERS);
+    for(member=LW(TW(type,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
+        if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
+            for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD)) {
+                if(SW(symbol,SYM_VIRTUAL_INDEX)>0 && !(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)) {
+                    slot=FIND_VTABLE_SLOT(SW(symbol,SYM_VIRTUAL_INDEX),count);
                     if(!AT_W(VTABLE_SLOT_POOL.segment,slot+2)) {
                         AT_W(VTABLE_SLOT_POOL.segment,slot+2)=symbol;
                         AT_W(VTABLE_SLOT_POOL.segment,slot+4)=0;
@@ -344,15 +339,15 @@ static void near pascal COLLECT_INHERITED_VIRTUALS(register unsigned int type,in
 {
     register unsigned int base;
     *count=-1;
-    if(LW(TW(type,5),16)>0) {
+    if(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0) {
         while(type) {
             COLLECT_VIRTUALS(type,count);
-            base=LW(TW(type,5),12);
+            base=LW(TW(type,TYPE_TAG_BODY),TAG_BASES);
             type=0;
             while(base) {
-                if(PB(base,8))
-                    type=PW(base,2);
-                base=PW(base,0);
+                if(PB(base,BASE_USED))
+                    type=PW(base,BASE_TYPE);
+                base=PW(base,BASE_NEXT);
             }
         }
     }
@@ -376,15 +371,15 @@ static void near pascal APPLY_OVERRIDERS(unsigned int path,unsigned int offset,i
     table=0;
     if(path) {
         for(index=0;index<=count;++index) {
-            name=SW(SLOT(table,index).symbol,2);
-            type=SW(SLOT(table,index).symbol,4);
+            name=SW(SLOT(table,index).symbol,SYM_NAME);
+            type=SW(SLOT(table,index).symbol,SYM_TYPE);
             node=path;
             while(CW(node,0))
                 node=CW(node,0);
             while(node) {
                 member=FIND_MEMBER_BY_NAME(name,CW(node,4));
-                for(symbol=MW(member,6);symbol;symbol=SW(symbol,19)) {
-                    if(SAME_SIGNATURE(SW(symbol,4),type)) {
+                for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD)) {
+                    if(SAME_SIGNATURE(SW(symbol,SYM_TYPE),type)) {
                         SLOT(table,index).symbol=symbol;
                         SLOT(table,index).offset=CW(node,6)-offset;
                         break;
@@ -403,9 +398,9 @@ static unsigned int near pascal VBASE_PATH_OFFSET(register unsigned int path,
     register unsigned int type)
 {
     while(path) {
-        if(TW(PW(path,2),5)==TW(type,5))
-            return PW(path,4);
-        path=PW(path,0);
+        if(TW(PW(path,BASE_TYPE),TYPE_TAG_BODY)==TW(type,TYPE_TAG_BODY))
+            return PW(path,BASE_OFFSET);
+        path=PW(path,BASE_NEXT);
     }
     return 0;
 }
@@ -428,14 +423,14 @@ static void near pascal OVERRIDE_ALONG_PATHS(unsigned int type,unsigned int offs
     CW(path,4)=type;
     if(parent)
         CW(parent,2)=path;
-    base=LW(TW(type,5),12);
+    base=LW(TW(type,TYPE_TAG_BODY),TAG_BASES);
     while(base) {
-        displacement=PB(base,7) ? VBASE_PATH_OFFSET(bases,PW(base,2)) : PW(base,4)+offset;
-        if(TW(PW(base,2),5)==TW(target,5))
+        displacement=PB(base,BASE_VIRTUAL) ? VBASE_PATH_OFFSET(bases,PW(base,BASE_TYPE)) : PW(base,BASE_OFFSET)+offset;
+        if(TW(PW(base,BASE_TYPE),TYPE_TAG_BODY)==TW(target,TYPE_TAG_BODY))
             APPLY_OVERRIDERS(path,displacement,count);
         else
-            OVERRIDE_ALONG_PATHS(PW(base,2),displacement,target,bases,path,count);
-        base=PW(base,0);
+            OVERRIDE_ALONG_PATHS(PW(base,BASE_TYPE),displacement,target,bases,path,count);
+        base=PW(base,BASE_NEXT);
     }
     POOL_FREE_ITEM(&BASE_PATH_POOL_SEG,path);
     if(parent)
@@ -463,7 +458,7 @@ static void near pascal EMIT_BASE_VTABLES(unsigned int type,unsigned int root,
         EMIT_VTABLE_SLOTS(count,&emitted);
         *size+=emitted;
     }
-    base=LW(TW(type,5),12);
+    base=LW(TW(type,TYPE_TAG_BODY),TAG_BASES);
     if(base) {
         path=POOL_ALLOC_REUSE(&BASE_PATH_POOL_SEG,8);
         CW(path,0)=parent;
@@ -473,9 +468,9 @@ static void near pascal EMIT_BASE_VTABLES(unsigned int type,unsigned int root,
         if(parent)
             CW(parent,2)=path;
         while(base) {
-            if(!PB(base,7))
-                EMIT_BASE_VTABLES(PW(base,2),root,bases,PW(base,4)+offset,path,PB(base,8),size);
-            base=PW(base,0);
+            if(!PB(base,BASE_VIRTUAL))
+                EMIT_BASE_VTABLES(PW(base,BASE_TYPE),root,bases,PW(base,BASE_OFFSET)+offset,path,PB(base,BASE_USED),size);
+            base=PW(base,BASE_NEXT);
         }
         POOL_FREE_ITEM(&BASE_PATH_POOL_SEG,path);
         if(parent)
@@ -492,12 +487,12 @@ static void near pascal EMIT_VIRTUAL_BASE_VTABLES(unsigned int type,unsigned int
     bases=COLLECT_VBASES(type);
     node=bases;
     while(node) {
-        EMIT_BASE_VTABLES(PW(node,2),type,bases,PW(node,4),0,0,size);
-        node=PW(node,0);
+        EMIT_BASE_VTABLES(PW(node,BASE_TYPE),type,bases,PW(node,BASE_OFFSET),0,0,size);
+        node=PW(node,BASE_NEXT);
     }
     while(bases) {
         node=bases;
-        bases=PW(bases,0);
+        bases=PW(bases,BASE_NEXT);
         POOL_FREE_ITEM(&BASE_LIST_SEG,node);
     }
 }
@@ -515,7 +510,7 @@ static unsigned int near pascal THUNK_SEGMENT(register unsigned int type,
         return CODE_SEGMENT_ID;
     if(special)
         segment|=0x8000;
-    name=MANGLE_SYMBOL_NAME(LW(TW(type,5),18));
+    name=MANGLE_SYMBOL_NAME(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL));
     name=STRING_APPEND(name,special?STR_VSF:STR_VSN);
     return DEFINE_SEGMENT_FIXED_ID(OBJ_EXTERN_INDEX++ +0x4000,segment,2,
         BCC_INTERN_STRING(name));
@@ -529,10 +524,10 @@ static int near pascal THIS_STACK_OFFSET(unsigned int type)
 {
     register unsigned int result_type;
     register unsigned int width;
-    result_type=TW(type,7);
+    result_type=TW(type,TYPE_TARGET);
     width=(unsigned int)TYPE_SIZE(result_type);
-    if((EXPR_FLAGS[TW(result_type,0)]&0x40) &&
-        ((TB(result_type,2)&4) || (width!=1 && width!=2 && width!=4)))
+    if((EXPR_FLAGS[TW(result_type,TYPE_KIND)]&TAG_KIND) &&
+        ((TB(result_type,TYPE_ATTRS)&TYPEF_CTOR) || (width!=1 && width!=2 && width!=4)))
         return KIND_SIZE_TABLE[60];
     return 0;
 }
@@ -554,7 +549,7 @@ static void near pascal EMIT_THUNKS(unsigned int type)
     special_label=0;
     end=THUNK_POOL.used;
     for(position=0;position<end;position+=6) {
-        special=(SB(BW(position,4),6)&0x80)!=0;
+        special=(SB(BW(position,4),SYM_FLAGS)&SFLAG_FAR)!=0;
         if(special) {
             if(!special_label)
                 special_label=THUNK_SEGMENT(type,1);
@@ -567,7 +562,7 @@ static void near pascal EMIT_THUNKS(unsigned int type)
         SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(BW(position,4)),label);
         saved=SELECT_SYMBOL_STREAM(BW(position,4));
         EMIT_THIS_ADJUST_THUNK_HOOK(PREPARE_SYMBOL(BW(position,2)),BW(position,0),special,
-            THIS_STACK_OFFSET(SW(BW(position,2),4)));
+            THIS_STACK_OFFSET(SW(BW(position,2),SYM_TYPE)));
         SET_STREAM(saved);
     }
 }
@@ -585,33 +580,33 @@ static void far pascal EMIT_DDVT_HEADER(register unsigned int type,
     unsigned int expression;
     unsigned int displacement;
     register unsigned int member;
-    result_type=MW(BCC_MEMBER_LOOKUP(type),8);
-    for(member=LW(TW(type,5),2);member;member=MW(member,0)) {
-        if((MB(member,4)&3)==3) {
-            for(symbol=MW(member,6);symbol;symbol=SW(symbol,19))
-                if(SW(symbol,10)&0x100)
+    result_type=MW(BCC_MEMBER_LOOKUP(type),MEMB_TYPE);
+    for(member=LW(TW(type,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
+        if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
+            for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD))
+                if(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)
                     EMIT_CONST_INIT_VALUE(BUILD_SYMBOL_EXPR(symbol));
         }
     }
-    for(member=LW(TW(type,5),2);member;member=MW(member,0)) {
-        if((MB(member,4)&3)==3) {
-            for(symbol=MW(member,6);symbol;symbol=SW(symbol,19))
-                if(SW(symbol,10)&0x100)
-                    EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(SHORT_TYPE,(long)SW(symbol,21)));
+    for(member=LW(TW(type,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MW(member,MEMB_NEXT)) {
+        if((MB(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
+            for(symbol=MW(member,MEMB_VALUE);symbol;symbol=SW(symbol,SYM_NEXT_OVERLOAD))
+                if(SW(symbol,SYM_FUNC_FLAGS)&SYMF_DDVT)
+                    EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(SHORT_TYPE,(long)SW(symbol,SYM_VIRTUAL_INDEX)));
         }
     }
-    EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(SHORT_TYPE,(long)LW(TW(type,5),26)));
+    EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(SHORT_TYPE,(long)LW(TW(type,TYPE_TAG_BODY),TAG_DDVT_COUNT)));
     *size+=(unsigned int)TYPE_SIZE(SHORT_TYPE)+(unsigned int)TYPE_SIZE(result_type)+
         ((unsigned int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(unsigned int)TYPE_SIZE(SHORT_TYPE))*
-        LW(TW(type,5),26);
-    type=LW(TW(type,5),12)==0?0:PW(LW(TW(type,5),12),2);
-    if(!type || !(LW(TW(type,5),24)&0x800))
+        LW(TW(type,TYPE_TAG_BODY),TAG_DDVT_COUNT);
+    type=LW(TW(type,TYPE_TAG_BODY),TAG_BASES)==0?0:PW(LW(TW(type,TYPE_TAG_BODY),TAG_BASES),BASE_TYPE);
+    if(!type || !(LW(TW(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS))
         EMIT_CONST_INIT_VALUE(MAKE_INT_CONSTANT(result_type,0L));
     else {
         displacement=(unsigned int)TYPE_SIZE(SHORT_TYPE)+(unsigned int)TYPE_SIZE(result_type)+
             ((unsigned int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(unsigned int)TYPE_SIZE(SHORT_TYPE))*
-            LW(TW(type,5),26);
-        expression=MAKE_BINARY_NODE(TOK_PLUS,BUILD_SYMBOL_EXPR(LW(TW(type,5),18)),
+            LW(TW(type,TYPE_TAG_BODY),TAG_DDVT_COUNT);
+        expression=MAKE_BINARY_NODE(TOK_PLUS,BUILD_SYMBOL_EXPR(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL)),
             MAKE_INT_CONSTANT(INT_TYPE,(long)displacement));
         expression=MAKE_CAST_NODE(result_type,expression);
         EMIT_CONST_INIT_VALUE(SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,0),0));
@@ -619,9 +614,9 @@ static void far pascal EMIT_DDVT_HEADER(register unsigned int type,
 }
 
 /* EMIT_VTABLE: emits the whole virtual table of class type: picks the table symbol's
-   segment (its own named segment in mode 3, the code segment for a far table, flag
-   0x80), selects that stream and writes the DDVT header, the parts of the class and
-   its non-virtual bases, then those of the virtual bases, and finally the thunks.
+   segment (its own named segment in mode 3, the code segment for a far table,
+   SFLAG_FAR), selects that stream and writes the DDVT header, the parts of the class
+   and its non-virtual bases, then those of the virtual bases, and finally the thunks.
    *size gets the table size. */
 static void near pascal EMIT_VTABLE(register unsigned int type,
     unsigned int far *size)
@@ -630,7 +625,7 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
     unsigned int prepared;
     unsigned int label;
     register unsigned int symbol;
-    symbol=LW(TW(type,5),18);
+    symbol=LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL);
     VTABLE_SLOT_POOL.limit=0;
     VTABLE_SLOT_POOL.used=0;
     THUNK_POOL.limit=0;
@@ -639,17 +634,17 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
         prepared=PREPARE_SYMBOL(symbol);
         if(GET_SYMBOL_SEGMENT_HOOK(prepared)==-1) {
             label=DEFINE_SEGMENT_FIXED_ID(OBJ_EXTERN_INDEX+0x4000,
-                (SB(symbol,6)&0x80)?DEFAULT_CODE_SEGMENT_ID:DATA_SEGMENT_ID,2,
+                (SB(symbol,SYM_FLAGS)&SFLAG_FAR)?DEFAULT_CODE_SEGMENT_ID:DATA_SEGMENT_ID,2,
                 BCC_INTERN_STRING(MANGLE_SYMBOL_NAME(symbol)));
             SET_SYMBOL_SEGMENT_HOOK(prepared,label);
             SET_SYMBOL_OFFSET_HOOK(prepared,OBJ_EXTERN_INDEX++);
             SET_PREPARED_FLAGS(prepared,0x100);
         }
-    } else if(SB(symbol,6)&0x80)
-        SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(LW(TW(type,5),18)),CODE_SEGMENT_ID);
-    saved=SELECT_SYMBOL_STREAM(LW(TW(type,5),18));
+    } else if(SB(symbol,SYM_FLAGS)&SFLAG_FAR)
+        SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL)),CODE_SEGMENT_ID);
+    saved=SELECT_SYMBOL_STREAM(LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL));
     *size=0;
-    if(LW(TW(type,5),24)&0x800)
+    if(LW(TW(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)
         EMIT_DDVT_HEADER(type,size);
     EMIT_BASE_VTABLES(type,type,0,0,0,0,size);
     EMIT_VIRTUAL_BASE_VTABLES(type,size);
@@ -657,24 +652,25 @@ static void near pascal EMIT_VTABLE(register unsigned int type,
     EMIT_THUNKS(type);
 }
 
-/* EMIT_USED_VTABLES: emits the virtual table of each class on VTABLE_CLASS_LIST whose table
-   symbol is used (SYM_FLAGS 4) or always in mode 2 (CPU_IS_286), once (SYM_FLAGS 1
-   marks it done), and stores the size in the table symbol's array type. */
+/* EMIT_USED_VTABLES: emits the virtual table of each class on VTABLE_CLASS_LIST whose
+   table symbol is used (SFLAG_USED) or always in mode 2 (CPU_IS_286), once
+   (SFLAG_INITIALIZED marks it done), and stores the size in the table symbol's array
+   type. */
 static void near pascal EMIT_USED_VTABLES(void)
 {
     unsigned int type;
     unsigned int size;
     register unsigned int symbol;
     register unsigned int node;
-    for(node=VTABLE_CLASS_LIST;node;node=DW(node,0)) {
-        type=SW(DW(node,2),4);
-        symbol=LW(TW(type,5),18);
-        if((SB(symbol,6)&4) || CPU_IS_286) {
-            if(!((unsigned int)SB(symbol,6)&1)) {
-                SB(symbol,6)|=1;
+    for(node=VTABLE_CLASS_LIST;node;node=DW(node,CONS_NEXT)) {
+        type=SW(DW(node,CONS_VALUE),SYM_TYPE);
+        symbol=LW(TW(type,TYPE_TAG_BODY),TAG_VTABLE_SYMBOL);
+        if((SB(symbol,SYM_FLAGS)&SFLAG_USED) || CPU_IS_286) {
+            if(!((unsigned int)SB(symbol,SYM_FLAGS)&SFLAG_INITIALIZED)) {
+                SB(symbol,SYM_FLAGS)|=SFLAG_INITIALIZED;
                 EMIT_VTABLE(type,&size);
                 *(unsigned long far *)MK_FP(TYPE_POOL,
-                    (unsigned int)SW(symbol,4)+9)=size;
+                    (unsigned int)SW(symbol,SYM_TYPE)+9)=size;
             }
         }
     }

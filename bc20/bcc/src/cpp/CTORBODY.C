@@ -17,16 +17,15 @@
    (so virtual calls in the body see this class); the body; destroy temporaries; then
    BUILD_DESTRUCTOR_BODY (members, bases, virtual bases, operator delete, by the hidden
    flags parameter).
-   Old-style constructors may assign to this. That is allowed for classes with class
-   flag 2 (no bases, or one non-virtual base that has the flag; set by
-   DECLARE_IMPLICIT_MEMBERS), called "hidden" here: for them the initialization code is kept packed in PACKED_INIT_EXPR and
-   CHECK_CPP_ASSIGNMENT inserts it after the assignment to this; if the body turns out
-   not to assign to this, the normal sequence is spliced in at the start after all.
-   The hidden parameters are found by name: THIS_NAME (TOKEN_NAMES[0x72]) is this,
-   VTABLE_PTR_NAME (TOKEN_NAMES[0x73]) the constructor's virtual-base flag and
-   OPERATOR_DELETE_NAME (TOKEN_NAMES[0x69]) the destructor's flags; see CPPCTOR.C.
-   BCC_TREE_LINK is the function's outermost scope and BCC_TREE_SPECIAL the function
-   symbol. */
+   Old-style constructors may assign to this. That is allowed for classes with
+   TAGF_SIMPLE_BASES (no bases, or one non-virtual base that has the flag; set by
+   DECLARE_IMPLICIT_MEMBERS), called "hidden" here: for them the initialization code is
+   kept packed in PACKED_INIT_EXPR and CHECK_CPP_ASSIGNMENT inserts it after the
+   assignment to this; if the body turns out not to assign to this, the normal sequence
+   is spliced in at the start after all. The hidden parameters are found by name:
+   THIS_NAME is this, VTABLE_PTR_NAME the constructor's virtual-base flag and
+   OPERATOR_DELETE_NAME the destructor's flags; see CPPCTOR.C. BCC_TREE_LINK is the
+   function's outermost scope and BCC_TREE_SPECIAL the function symbol. */
 #include <dos.h>
 #include "CTORBODY.H"
 #include "SYMCLASS.H"
@@ -35,7 +34,7 @@
 #include "POOL.H"
 
 
-/* 0000..002A: discard a parsed tree while suppressing ordinary call handling. */
+/* discards a parsed tree while suppressing ordinary call handling. */
 /* SKIP_INITIALIZER_ARGUMENTS: skips a parenthesized argument list after an error: parses it with
    IN_ERROR_RECOVERY set (so no calls are processed, probably) and frees it. */
 static void near pascal SKIP_INITIALIZER_ARGUMENTS(void)
@@ -48,7 +47,7 @@ static void near pascal SKIP_INITIALIZER_ARGUMENTS(void)
     IN_ERROR_RECOVERY=saved;
 }
 
-/* 002A..00C2: direct bases precede recursive searches through their bases. */
+/* the direct bases first, then the bases of each */
 /* CTORBODY: finds the base-list entry for class target among the bases of owner:
    first the direct bases, then, recursively, deeper bases, but a deeper one is only
    accepted when it is a virtual base (only virtual bases may be initialized by a more
@@ -88,7 +87,7 @@ static unsigned int near pascal PARSE_MEMBER_INITIALIZER(register unsigned int m
     unsigned int entry;
     register unsigned int scan;
 
-    if(MEMBER_B(member,MEMB_FLAGS)&3)
+    if(MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)
         REPORT_NAME_DIAGNOSTIC(MSG_NOT_DATA_MEMBER_CAN_T,MEMBER_W(member,MEMB_NAME));
     scan=list;
     while(scan) {
@@ -108,13 +107,13 @@ static unsigned int near pascal PARSE_MEMBER_INITIALIZER(register unsigned int m
     return entry;
 }
 
-/* PARSE_BASE_INITIALIZER: one mem-initializer Base(args) for base entry parameter: parses the
-   arguments and adds an entry for the base class to list. A base with constructors is
-   initialized by a base-constructor call on this; one without is assigned at its
-   subobject address (virtual bases through the virtual base pointer). When the class
-   may assign to this (hidden) the result is stored back into this, marked with node
-   flag 0x10 so CHECK_CPP_ASSIGNMENT does not warn. A base initialized twice is
-   MSG_BASE_CLASS_INITIALIZED. */
+/* PARSE_BASE_INITIALIZER: one mem-initializer Base(args) for base entry parameter:
+   parses the arguments and adds an entry for the base class to list. A base with
+   constructors is initialized by a base-constructor call on this; one without is
+   assigned at its subobject address (virtual bases through the virtual base pointer).
+   When the class may assign to this (hidden) the result is stored back into this,
+   marked with NODEF_SETS_THIS so CHECK_CPP_ASSIGNMENT does not warn. A base initialized
+   twice is MSG_BASE_CLASS_INITIALIZED. */
 static unsigned int near pascal PARSE_BASE_INITIALIZER(unsigned int parameter,
     unsigned char hidden,unsigned int list)
 {
@@ -132,17 +131,17 @@ static unsigned int near pascal PARSE_BASE_INITIALIZER(unsigned int parameter,
         }
     }
     expression=MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL);
-    if(!((unsigned int)TYPE_B(type,TYPE_ATTRS)&4)) {
+    if(!((unsigned int)TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR)) {
         if(BASE_B(parameter,BASE_VIRTUAL))
             expression=BUILD_VBASE_ADDRESS(expression,BASE_W(parameter,BASE_OFFSET),type);
         else
             expression=BUILD_BASE_ADDRESS(expression,BASE_W(parameter,BASE_OFFSET),type);
     }
     expression=BUILD_INIT_CALL(expression,type,PARSE_ARGUMENT_LIST(0),0,1);
-    if(hidden && (TYPE_B(type,TYPE_ATTRS)&4)) {
+    if(hidden && (TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR)) {
         expression=MAKE_CAST_NODE(MAKE_POINTER_TYPE(CURRENT_CLASS_TYPE,0,0),expression);
         expression=MAKE_BINARY_NODE(TOK_ASSIGN,BUILD_THIS_NODE(CTOR_THIS_SYMBOL),expression);
-        EXPR_B(expression,EXPR_NODE_FLAGS)|=0x10;
+        EXPR_B(expression,EXPR_NODE_FLAGS)|=NODEF_SETS_THIS;
     }
     entry=ALLOC_INIT_ENTRY(list);
     MINIT_W(entry,MINIT_TARGET)=type;
@@ -240,17 +239,17 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
 }
 
 /* COMPILE_CONSTRUCTOR: compiles a constructor body (see the overview for the shape).
-   The pieces are built as statement blocks first (first: allocate if this is 0;
-   second: jump to begin if this is not 0; third: return this; finish: the
-   initializations) and appended in that order, or, for a class that may assign to
-   this, held back and spliced in at insertion only if the body did not assign to
-   this. SYM_FUNC_FLAGS bit 0x10 of the constructor (assigns to this) is cleared when it
-   does not. CTOR_DTOR_MODE is 1 while compiling. */
+   The pieces are built as statement blocks first (allocate: allocate if this is 0;
+   skip: jump to begin if this is not 0; leave: return this; finish: the
+   initializations) and appended in that order, or, for a class that may assign to this,
+   held back and spliced in at insertion only if the body did not assign to this.
+   SYMF_CTOR_ASSIGNS_THIS of the constructor (assigns to this) is cleared when it does
+   not. CTOR_DTOR_MODE is 1 while compiling. */
 void far pascal COMPILE_CONSTRUCTOR(void)
 {
-    unsigned int first;
-    unsigned int second;
-    unsigned int third;
+    unsigned int allocate;
+    unsigned int skip;
+    unsigned int leave;
     unsigned int begin;
     unsigned int initial;
     unsigned int finish;
@@ -262,12 +261,12 @@ void far pascal COMPILE_CONSTRUCTOR(void)
     CTOR_DTOR_MODE=1;
     CTOR_THIS_SYMBOL=FIND_NAME_IN_LIST(THIS_NAME,SCOPE_W(BCC_TREE_LINK,SCOPE_NAMES));
     CTOR_CHECK_THIS_ASSIGN=0;
-    hidden=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&2)!=0;
+    hidden=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
     CPP_BODY_END_LABEL=NEW_LABEL_IF_ENABLED();
     initial=FIND_NAME_IN_LIST(VTABLE_PTR_NAME,SCOPE_W(BCC_TREE_LINK,SCOPE_NAMES));
     expression=PARSE_MEMBER_INITIALIZERS(hidden,initial);
     CTOR_THIS_ASSIGNED=0;
-    REQUIRE_TOKEN_ELSE_ERROR(5,0xD8);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_LBRACE,MSG_EXPECTED_216);
     ++BLOCK_NEST_LEVEL;
     expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,VOID_TYPE),1);
     begin=NEW_LABEL_IF_ENABLED();
@@ -282,16 +281,16 @@ void far pascal COMPILE_CONSTRUCTOR(void)
     }
     finish=MAKE_EXPRESSION_BLOCK(hidden?UNPACK_EXPR_TREE(PACKED_INIT_EXPR):expression,NO_SOURCE_LOCATION);
     expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(BUILD_THIS_ALLOC_IF_NULL(CTOR_THIS_SYMBOL,CURRENT_CLASS_TYPE),VOID_TYPE),1);
-    first=MAKE_EXPRESSION_BLOCK(expression,NO_SOURCE_LOCATION);
+    allocate=MAKE_EXPRESSION_BLOCK(expression,NO_SOURCE_LOCATION);
     expression=CONVERT_CLASS_TO_SCALAR(BUILD_THIS_NODE(CTOR_THIS_SYMBOL));
-    second=MAKE_JUMP_IF_TRUE_BLOCK(SIMPLIFY_EXPRESSION(expression,0),begin,NO_SOURCE_LOCATION);
-    third=MAKE_RETURN_JUMP_BLOCK(BUILD_THIS_NODE(CTOR_THIS_SYMBOL),NO_SOURCE_LOCATION);
+    skip=MAKE_JUMP_IF_TRUE_BLOCK(SIMPLIFY_EXPRESSION(expression,0),begin,NO_SOURCE_LOCATION);
+    leave=MAKE_RETURN_JUMP_BLOCK(BUILD_THIS_NODE(CTOR_THIS_SYMBOL),NO_SOURCE_LOCATION);
     if(hidden)
         CTOR_CHECK_THIS_ASSIGN=1;
     else {
-        APPEND_BLOCK_IF_NONZERO(first);
-        APPEND_BLOCK_IF_NONZERO(second);
-        APPEND_BLOCK_IF_NONZERO(third);
+        APPEND_BLOCK_IF_NONZERO(allocate);
+        APPEND_BLOCK_IF_NONZERO(skip);
+        APPEND_BLOCK_IF_NONZERO(leave);
         APPEND_BLOCK_IF_NONZERO(begin);
         SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=0xFFEF;
         APPEND_BLOCK_IF_NONZERO(finish);
@@ -304,9 +303,9 @@ void far pascal COMPILE_CONSTRUCTOR(void)
     /* No assignment to this was found: put the normal start sequence back in. */
     if(hidden) {
         if(!(int)CTOR_THIS_ASSIGNED) {
-            SPLICE_STATEMENT_CHAIN(third,insertion);
-            SPLICE_STATEMENT_CHAIN(second,insertion);
-            SPLICE_STATEMENT_CHAIN(first,insertion);
+            SPLICE_STATEMENT_CHAIN(leave,insertion);
+            SPLICE_STATEMENT_CHAIN(skip,insertion);
+            SPLICE_STATEMENT_CHAIN(allocate,insertion);
             SPLICE_STATEMENT_CHAIN(finish,begin);
             SYM_W(BCC_TREE_SPECIAL,SYM_FUNC_FLAGS)&=0xFFEF;
         }
@@ -328,12 +327,12 @@ void far pascal COMPILE_DESTRUCTOR(void)
     unsigned int member;
     register unsigned int begin;
 
-    REQUIRE_TOKEN_ELSE_ERROR(5,0xD8);
+    REQUIRE_TOKEN_ELSE_ERROR(TOK_LBRACE,MSG_EXPECTED_216);
     ++BLOCK_NEST_LEVEL;
     CTOR_DTOR_MODE=2;
     CPP_BODY_END_LABEL=NEW_LABEL_IF_ENABLED();
     begin=NEW_LABEL_IF_ENABLED();
-    CTOR_CHECK_THIS_ASSIGN=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&2)!=0;
+    CTOR_CHECK_THIS_ASSIGN=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
     PACKED_INIT_EXPR=0;
     CTOR_THIS_ASSIGNED=0;
     CTOR_THIS_SYMBOL=LOOKUP_NAME(THIS_NAME);

@@ -13,11 +13,11 @@
    (USUAL_ARITHMETIC_CONVERSIONS, BALANCE_BINARY_OPERANDS). Conversions are expressed by
    cast nodes (MAKE_CAST_NODE, EOP_CAST) that ANALYZE_EXPRESSION then checks; where a
    conversion changes nothing the operand is simply retyped. MAKE_UNARY_NODE takes token
-   codes: TOK_STAR is a dereference, TOK_AMPERSAND address-of; 0x1D is another unary
-   token used for plain functions. RANK(k) is byte 0 of the kind's KIND_SIZE_TABLE row,
-   which is its size in bytes. INT_TYPE is the int type. A pointer type with
-   TYPEF_REFERENCE is a C++ reference. The node payload at offset 20 (PAYLOAD) is the
-   source position, copied to nodes made here. */
+   codes: TOK_STAR is a dereference, TOK_AMPERSAND address-of; a unary TOK_XOR is
+   EOP_REF_DEREF, used for plain functions. RANK(k) is byte 0 of the kind's
+   KIND_SIZE_TABLE row, which is its size in bytes. INT_TYPE is the int type. A pointer
+   type with TYPEF_REFERENCE is a C++ reference. The node payload at offset 20 (PAYLOAD)
+   is the source position, copied to nodes made here. */
 #include <dos.h>
 #include "CONVERT.H"
 #include "SYMCLASS.H"
@@ -73,12 +73,12 @@ BUILD_ADDRESS_CALL BUILD_ADDRESS_NODE(unsigned int expression,unsigned int type)
     unsigned int kind;
     int attribute;
     unsigned int last;
-    unsigned int first;
+    unsigned int root;
     register unsigned int result;
     unsigned int node=expression;
 
     if(EXPR_W(node,EXPR_OP)==EOP_COMMA) {
-        first=node;
+        root=node;
         while(EXPR_W(node,EXPR_OP)==EOP_COMMA) {
             last=node;
             node=EXPR_W(node,EXPR_RIGHT);
@@ -116,12 +116,12 @@ BUILD_ADDRESS_CALL BUILD_ADDRESS_NODE(unsigned int expression,unsigned int type)
     if(!last)
         return result;
     EXPR_W(last,EXPR_RIGHT)=result;
-    node=first;
+    node=root;
     while(EXPR_W(node,EXPR_OP)==EOP_COMMA) {
         EXPR_W(node,EXPR_TYPE)=EXPR_W(result,EXPR_TYPE);
         node=EXPR_W(node,EXPR_RIGHT);
     }
-    return first;
+    return root;
 }
 
 /* MAKE_ADDRESS_OF: &node with node's own type as target (see BUILD_ADDRESS_NODE). */

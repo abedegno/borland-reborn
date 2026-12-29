@@ -10,28 +10,23 @@
    initial value is written straight into its data segment when it is a constant
    (EMIT_CONST_INIT_VALUE after SELECT_SYMBOL_STREAM picks the symbol's segment);
    anything that needs code at run time (constructor calls, non-constant values) is
-   reserved as zero bytes (EMIT_ZERO_BYTES, which emits that many zero
-   bytes) and its initialization expression is queued by QUEUE_INIT_EXPR: on
-   FILE_INIT_EXPR_QUEUE at file scope, from which CPPFINAL.C builds the static
-   initialization function, or on LOCAL_INIT_EXPR_LIST inside a function, which
-   STMTCPP.C turns into a comma expression at the declaration.
-   Initializations are first analyzed with NO_ERRORS_YET forced to 0 (only to check
-   them and to see if they are constant), then the flag is put back (and stays off if
-   errors occurred). Objects with destructors at file scope get their destructor
-   registered on TEMP_DESTRUCTOR_LIST (for the static destructor function).
-   Raw offsets through local macros: E(n,0) EXPR_OP (2 constant, 3 real constant,
-   0x12 EOP_ASSIGN), E(n,8) EXPR_TYPE, E(n,10)/EL EXPR_LEFT or constant value, E(n,12)
-   EXPR_RIGHT; S(n,0) SYM_NEXT, S(n,2) SYM_NAME, S(n,4) SYM_TYPE, SB(n,6) SYM_FLAGS,
-   SB(n,7) SYM_STORAGE_CLASS (5 auto), S/SL(n,8) SYM_CONST_VALUE; T(n,0) TYPE_KIND (0x11
-   TK_ARRAY), TB(n,2) TYPE_ATTRS, T(n,5) TYPE_TAG_BODY, T(n,7) TYPE_TARGET, TL(n,9)
-   TYPE_ARRAY_COUNT; LINK(n,24) TAG_CLASS_FLAGS (4 virtual bases, 0x80 probably
-   abstract). Token 5 builds an initialization node (operator 0x47), 0x1D takes an
-   address. */
+   reserved as zero bytes (EMIT_ZERO_BYTES, which emits that many zero bytes) and its
+   initialization expression is queued by QUEUE_INIT_EXPR: on FILE_INIT_EXPR_QUEUE at
+   file scope, from which CPPFINAL.C builds the static initialization function, or on
+   LOCAL_INIT_EXPR_LIST inside a function, which STMTCPP.C turns into a comma expression
+   at the declaration. Initializations are first analyzed with NO_ERRORS_YET forced to 0
+   (only to check them and to see if they are constant), then the flag is put back (and
+   stays off if errors occurred). Objects with destructors at file scope get their
+   destructor registered on TEMP_DESTRUCTOR_LIST (for the static destructor function).
+   The local macros read a field of a record: E an expression node, S a symbol, T a
+   type, LINK a tag body; a B in the name reads a byte, an L a long. TOK_LBRACE builds
+   an initialization node (EOP_INIT). */
 #include <dos.h>
 #include "CPPINIT.H"
 #include "MSG.H"
 #include "TOKEN.H"
 #include "POOL.H"
+#include "SYMCLASS.H"
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
 #define TL(n,o) AT_L(TYPE_POOL,(unsigned int)(n)+(o))
@@ -90,27 +85,27 @@ void far pascal INIT_REFERENCE(unsigned int symbol,unsigned int type)
     tree=PARSE_ASSIGNMENT_EXPR(8);
     NO_ERRORS_YET=0;
     expression=SIMPLIFY_EXPRESSION(ANALYZE_EXPRESSION(COPY_EXPR_TREE(tree),type,0),0);
-    initial_type=E(expression,8);
+    initial_type=E(expression,EXPR_TYPE);
     if(!IS_ASSIGNABLE_TYPE(type,initial_type,0)) {
         if(IS_BIT_FIELD_NODE(expression)==0 && IS_LVALUE(expression) &&
-           TYPES_COMPATIBLE(T(type,7),initial_type,1))
+           TYPES_COMPATIBLE(T(type,TYPE_TARGET),initial_type,1))
             goto finish_tree;
-        if(IS_LVALUE(expression) && !(TB(T(type,7),2)&1))
+        if(IS_LVALUE(expression) && !(TB(T(type,TYPE_TARGET),TYPE_ATTRS)&TYPEF_CONST))
             REPORT_DIAGNOSTIC(MSG_TEMPORARY_USED,SYMBOL_NAME_TEXT(symbol),0L);
-        object=CREATE_TEMP_SYMBOL(T(type,7),1);
-        S(object,0)=AT_W(NAME_POOL_SEG,S(object,2));
-        AT_W(NAME_POOL_SEG,S(object,2))=object;
-        if((EXPR_FLAGS[T(T(type,7),0)]&0x40) &&
-           (LINK(T(T(type,7),5),24)&0x80))
-            REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)CLASS_NAME_OF_TYPE(T(type,7)),0L);
+        object=CREATE_TEMP_SYMBOL(T(type,TYPE_TARGET),1);
+        S(object,SYM_NEXT)=AT_W(NAME_POOL_SEG,S(object,SYM_NAME));
+        AT_W(NAME_POOL_SEG,S(object,SYM_NAME))=object;
+        if((EXPR_FLAGS[T(T(type,TYPE_TARGET),TYPE_KIND)]&TAG_KIND) &&
+           (LINK(T(T(type,TYPE_TARGET),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_ABSTRACT))
+            REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)CLASS_NAME_OF_TYPE(T(type,TYPE_TARGET)),0L);
         expression=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(object),expression);
         expression=SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(expression,0),0);
         NO_ERRORS_YET=saved_parse && !ERROR_COUNT;
         saved_scope=SELECT_SYMBOL_STREAM(object);
-        if(E(expression,0)==0x12 && IS_CONSTANT_INITIALIZER(E(expression,12)))
-            EMIT_CONST_INIT_VALUE(E(expression,12));
+        if(E(expression,EXPR_OP)==EOP_ASSIGN && IS_CONSTANT_INITIALIZER(E(expression,EXPR_RIGHT)))
+            EMIT_CONST_INIT_VALUE(E(expression,EXPR_RIGHT));
         else {
-            EMIT_ZERO_BYTES((unsigned int)TYPE_SIZE(E(expression,8)));
+            EMIT_ZERO_BYTES((unsigned int)TYPE_SIZE(E(expression,EXPR_TYPE)));
             tree=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(object),tree);
             QUEUE_INIT_EXPR(tree);
             FREE_EXPR_TREE(expression);
@@ -124,8 +119,8 @@ finish_tree:
     }
     NO_ERRORS_YET=saved_parse && !ERROR_COUNT;
     saved_scope=SELECT_SYMBOL_STREAM(symbol);
-    if(T(T(type,7),0)==0x11 && T(initial_type,0)==0x11 &&
-       TL(T(type,7),9)!=0L && TL(T(type,7),9)!=TL(initial_type,9))
+    if(T(T(type,TYPE_TARGET),TYPE_KIND)==TK_ARRAY && T(initial_type,TYPE_KIND)==TK_ARRAY &&
+       TL(T(type,TYPE_TARGET),TYPE_ARRAY_COUNT)!=0L && TL(T(type,TYPE_TARGET),TYPE_ARRAY_COUNT)!=TL(initial_type,TYPE_ARRAY_COUNT))
         REPORT_DIAGNOSTIC(MSG_CANNOT_INITIALIZE,(char far *)FORMAT_TYPE(type),FORMAT_TYPE(initial_type));
     if(!IS_CONSTANT_INITIALIZER(expression)) {
         tree=MAKE_BINARY_NODE(TOK_LBRACE,MAKE_SYMBOL_NODE(symbol),tree);
@@ -133,7 +128,7 @@ finish_tree:
         QUEUE_INIT_EXPR(tree);
         FREE_EXPR_TREE(expression);
     } else
-        EMIT_CONST_INIT_VALUE(CONVERT_EXPR_TO_TYPE(MAKE_POINTER_TYPE(T(type,7),T(type,0),0),expression,0));
+        EMIT_CONST_INIT_VALUE(CONVERT_EXPR_TO_TYPE(MAKE_POINTER_TYPE(T(type,TYPE_TARGET),T(type,TYPE_KIND),0),expression,0));
     SET_STREAM(saved_scope);
 }
 /* PARSE_OBJECT_INIT: parses the initializer of class object symbol: "= expression"
@@ -156,7 +151,7 @@ unsigned int far pascal PARSE_OBJECT_INIT(unsigned int symbol,register unsigned 
         return expression;
     }
     initial=CURRENT_TOKEN==TOK_LPAREN ? PARSE_ARGUMENT_LIST(0) : 0;
-    if(T(type,0)==0x11) {
+    if(T(type,TYPE_KIND)==TK_ARRAY) {
         if(initial)
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_VECTORS_CLASSES_MUST,0);
         else
@@ -186,7 +181,7 @@ void far pascal INIT_CLASS_OBJECT(register unsigned int symbol,register unsigned
         ANALYZE_AND_DECAY(COPY_EXPR_TREE(expression),VOID_TYPE);
         NO_ERRORS_YET=saved_parse && !ERROR_COUNT;
         QUEUE_INIT_EXPR(expression);
-        if((SB(symbol,7)>>3)!=5) {
+        if((SB(symbol,SYM_STORAGE_CLASS)>>3)!=SC_AUTO) {
             saved_scope=SELECT_SYMBOL_STREAM(symbol);
             cursor=0L;
             PAD_TO_POSITION(TYPE_SIZE(type),&cursor);
@@ -196,9 +191,9 @@ void far pascal INIT_CLASS_OBJECT(register unsigned int symbol,register unsigned
     if(!BCC_TREE_SPECIAL.root)
         TEMP_DESTRUCTOR_LIST=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(symbol),type,TEMP_DESTRUCTOR_LIST);
 }
-/* DEFINE_SCALAR_INITIALIZER: turns symbol into a real variable of type initialized
-   by the (non-constant) expression initial: at file scope a static (storage class 3)
-   with storage in its data segment, inside a function an auto variable (class 5)
+/* DEFINE_SCALAR_INITIALIZER: turns symbol into a real variable of type initialized by
+   the (non-constant) expression initial: at file scope a static (storage class
+   SC_STATIC) with storage in its data segment, inside a function an auto variable
    registered with REGISTER_SYMBOL_VARIABLE; INIT_SCALAR does the initialization. */
 void far pascal DEFINE_SCALAR_INITIALIZER(register unsigned int symbol,register unsigned int type,unsigned int initial)
 {
@@ -206,27 +201,27 @@ void far pascal DEFINE_SCALAR_INITIALIZER(register unsigned int symbol,register 
     unsigned int saved_scope;
     cursor=0L;
     saved_scope=0;
-    S(symbol,8)=0;
-    SB(symbol,6)|=3;
-    S(symbol,4)=type;
+    S(symbol,SYM_STORAGE)=0;
+    SB(symbol,SYM_FLAGS)|=(SFLAG_INITIALIZED|SFLAG_DEFINED);
+    S(symbol,SYM_TYPE)=type;
     if(!BCC_TREE_SPECIAL.root) {
-        SB(symbol,7)=(SB(symbol,7)&7)|0x18;
+        SB(symbol,SYM_STORAGE_CLASS)=(SB(symbol,SYM_STORAGE_CLASS)&7)|0x18;
         PREPARE_SYMBOL(symbol);
         saved_scope=SELECT_SYMBOL_STREAM(symbol);
     } else {
-        SB(symbol,7)=(SB(symbol,7)&7)|0x28;
+        SB(symbol,SYM_STORAGE_CLASS)=(SB(symbol,SYM_STORAGE_CLASS)&7)|0x28;
         REGISTER_SYMBOL_VARIABLE(symbol);
     }
     INIT_SCALAR(symbol,type,&cursor,initial);
     if(!BCC_TREE_SPECIAL.root)
         SET_STREAM(saved_scope);
 }
-/* PARSE_CONST_INITIALIZER: initializer of a const scalar. A value known at compile
-   time is stored in the symbol itself (SYM_CONST_VALUE: a long, or the 10-byte real)
-   so uses fold to the constant (RESOLVE_SYMBOL_NODE in CPPCAST.C does that for storage
-   class 9, probably set by the caller); otherwise the symbol
-   becomes an ordinary initialized variable (DEFINE_SCALAR_INITIALIZER). An
-   incompatible or non-arithmetic constant is reported and the symbol's type cleared. */
+/* PARSE_CONST_INITIALIZER: initializer of a const scalar. A value known at compile time
+   is stored in the symbol itself (SYM_CONST_VALUE: a long, or the 10-byte real) so uses
+   fold to the constant (RESOLVE_SYMBOL_NODE in CPPCAST.C does that for SC_ENUM_CONST,
+   probably set by the caller); otherwise the symbol becomes an ordinary initialized
+   variable (DEFINE_SCALAR_INITIALIZER). An incompatible or non-arithmetic constant is
+   reported and the symbol's type cleared. */
 void far pascal PARSE_CONST_INITIALIZER(register unsigned int symbol,unsigned int type)
 {
     register unsigned int expression;
@@ -235,21 +230,21 @@ void far pascal PARSE_CONST_INITIALIZER(register unsigned int symbol,unsigned in
         DEFINE_SCALAR_INITIALIZER(symbol,type,expression);
     else {
         expression=NULL_CONSTANT_TO_POINTER(type,expression);
-        if(IS_ASSIGNABLE_TYPE(type,E(expression,8),NOT_ANSI_FLAG))
+        if(IS_ASSIGNABLE_TYPE(type,E(expression,EXPR_TYPE),NOT_ANSI_FLAG))
             expression=SIMPLIFY_EXPRESSION(CONVERT_EXPR_TO_TYPE(type,expression,0),0);
         else
-            expression=REPORT_EXPR_ERROR(MSG_CANNOT_INITIALIZE,(char far *)FORMAT_TYPE(E(expression,8)),FORMAT_TYPE(type),expression);
-        if(E(expression,0)==2) {
-            SL(symbol,8)=EL(expression,10);
+            expression=REPORT_EXPR_ERROR(MSG_CANNOT_INITIALIZE,(char far *)FORMAT_TYPE(E(expression,EXPR_TYPE)),FORMAT_TYPE(type),expression);
+        if(E(expression,EXPR_OP)==EOP_CONST) {
+            SL(symbol,SYM_CONST_VALUE)=EL(expression,EXPR_VALUE);
 store_type:
-            S(symbol,4)=type;
-        } else if(E(expression,0)==3) {
+            S(symbol,SYM_TYPE)=type;
+        } else if(E(expression,EXPR_OP)==EOP_REAL_CONST) {
             RTL_MEMMOVE(MK_FP(SYMBOL_POOL_SEG,symbol+SYM_STORAGE),MK_FP(EXPR_POOL_SEG,expression+EXPR_LEFT),10);
-            S(symbol,4)=type;
+            S(symbol,SYM_TYPE)=type;
         } else {
             expression=REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_INITIALIZATION,expression);
-            S(symbol,4)=0;
-            SL(symbol,8)=0L;
+            S(symbol,SYM_TYPE)=0;
+            SL(symbol,SYM_CONST_VALUE)=0L;
         }
         FREE_EXPR_TREE(expression);
     }
@@ -271,18 +266,18 @@ void far pascal CONSTRUCT_ARRAY_ELEMENTS(long count,register unsigned int symbol
         REPORT_CURRENT_TOKEN(MSG_ARRAY_SIZE_TOO_LARGE);
         return;
     }
-    while(T(type,0)==0x11) {
-        count*=TL(type,9);
-        type=T(type,7);
+    while(T(type,TYPE_KIND)==TK_ARRAY) {
+        count*=TL(type,TYPE_ARRAY_COUNT);
+        type=T(type,TYPE_TARGET);
     }
     constructor=FIND_DEFAULT_CTOR(type,1);
     if(!constructor) {
-        REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE_225,(char far *)FORMAT_SPECIAL_MEMBER(5,0,type),0L);
+        REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE_225,(char far *)FORMAT_SPECIAL_MEMBER(NAME_CONSTRUCTOR,0,type),0L);
         return;
     }
     target=MAKE_SYMBOL_NODE(symbol);
-    E(target,12)+=(unsigned int)*cursor;
-    owner_type=(LINK(T(type,5),24)&4)?VECTOR_VNEW_SYMBOL:VECTOR_NEW_SYMBOL;
+    E(target,EXPR_RIGHT)+=(unsigned int)*cursor;
+    owner_type=(LINK(T(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)?VECTOR_VNEW_SYMBOL:VECTOR_NEW_SYMBOL;
     expression=MAKE_CALL_NODE(
         MAKE_SYMBOL_NODE(owner_type),
         MAKE_CAST_NODE(FAR_VOID_PTR_TYPE,MAKE_UNARY_NODE(TOK_XOR,target)),
@@ -291,6 +286,6 @@ void far pascal CONSTRUCT_ARRAY_ELEMENTS(long count,register unsigned int symbol
         MAKE_INT_CONSTANT(INT_TYPE,(long)(int)DESTRUCTOR_CALL_FLAGS(type,constructor)),
         MAKE_UNARY_NODE(TOK_XOR,MAKE_SYMBOL_NODE(constructor)));
     QUEUE_INIT_EXPR(expression);
-    if((SB(symbol,7)>>3)!=5)
+    if((SB(symbol,SYM_STORAGE_CLASS)>>3)!=SC_AUTO)
         PAD_TO_POSITION(*cursor+count*TYPE_SIZE(type),cursor);
 }

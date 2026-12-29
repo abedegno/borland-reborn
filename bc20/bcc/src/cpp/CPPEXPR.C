@@ -4,19 +4,18 @@
    PARSE_MEMBER_SELECTOR, PARSE_QUALIFIED_NAME, PARSE_TYPE_CONSTRUCTOR_CALL,
    PARSE_NEW_EXPRESSION. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the C++ parts of the expression parser (parser/OPPREC.C calls these while
-   reading an expression): the member name after '.' or '->', names qualified with
-   '::', T(args) for a type T, and new expressions. They only parse and build nodes;
-   the meaning is worked out later by expression analysis (ANALYZE_MEMBER_SELECT,
-   ANALYZE_NEW_EXPRESSION in CPPEXPCK.C, ANALYZE_TEMP_OBJECT_NODE in CPPCAST.C).
-   Member names are member-name nodes made by MAKE_MEMBER_NAME_NODE(name, kind) with
-   kind 0 identifier, 1 operator function, 2 conversion function (its target type in
-   EXPR_SCOPE_CLASS), 4 destructor; EXPR_RIGHT holds the qualifying class of X::name.
-   The special names are entries of TOKEN_NAMES (see CPPCTOR.C): DTOR_NAME is
-   the destructor name, CONVERSION_FUNC_NAME (TOKEN_NAMES[0x37]) the name given to all
-   conversion functions. TOKEN_TYPE is the lookahead token filled by PEEK_TOKEN; 0x67
-   is TOK_SCOPE. Declaration specifiers inside these constructs must be plain types:
-   PARSE_DECL_SPECIFIERS returning a storage code other than 0x82, friend or virtual
-   gives MSG_STORAGE_CLASS_NOT_258. */
+   reading an expression): the member name after '.' or '->', names qualified with '::',
+   T(args) for a type T, and new expressions. They only parse and build nodes; the
+   meaning is worked out later by expression analysis (ANALYZE_MEMBER_SELECT,
+   ANALYZE_NEW_EXPRESSION in CPPEXPCK.C, ANALYZE_TEMP_OBJECT_NODE in CPPCAST.C). Member
+   names are member-name nodes made by MAKE_MEMBER_NAME_NODE(name, kind) with kind 0 for
+   an identifier, or an FK_ number (a conversion function has its target type in
+   EXPR_SCOPE_CLASS); EXPR_RIGHT holds the qualifying class of X::name. The special
+   names are entries of TOKEN_NAMES (see CPPCTOR.C): DTOR_NAME is the destructor name,
+   CONVERSION_FUNC_NAME the name given to all conversion functions. TOKEN_TYPE is the
+   lookahead token filled by PEEK_TOKEN. Declaration specifiers inside these constructs
+   must be plain types: PARSE_DECL_SPECIFIERS returning a storage code other than
+   TOK_NONE, friend or virtual gives MSG_STORAGE_CLASS_NOT_258. */
 #include <dos.h>
 #include "DATA.H"
 #include "SYMCLASS.H"
@@ -59,9 +58,9 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
     unsigned int third_value;
     unsigned int fourth_value;
     struct DeclAttributes spec;
-    unsigned char first;
-    unsigned char second;
-    unsigned char third;
+    unsigned char is_friend;
+    unsigned char is_virtual;
+    unsigned char spare;
     register unsigned int result;
     register unsigned int type;
 
@@ -100,10 +99,10 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
                 PEEK_TOKEN();
                 if(TOKEN_TYPE!=TOK_SCOPE) {
                 context=INT_TYPE;
-                PARSE_DECL_SPECIFIERS(6,&code,&first,&second,&context,&spec,&third);
-                if(code!=0x82 || first || second)
-                    REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,first ? (char far *)STR_FRIEND_2 :
-                        second ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
+                PARSE_DECL_SPECIFIERS(6,&code,&is_friend,&is_virtual,&context,&spec,&spare);
+                if(code!=0x82 || is_friend || is_virtual)
+                    REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,is_friend ? (char far *)STR_FRIEND_2 :
+                        is_virtual ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
                 PARSE_DECLARATOR(context,6,&value,&second_value,&third_value,&fourth_value,&spec,&spec);
                 result=MAKE_MEMBER_NAME_NODE(CONVERSION_FUNC_NAME,2);
                 EXPR_W(result,EXPR_SCOPE_CLASS)=value;
@@ -173,9 +172,9 @@ extern unsigned char far pascal MEMBER_ACCESSIBLE(unsigned int,unsigned int);
    reference (data member), an int constant (enumerator), a symbol node (static member
    or function; a conversion function is chosen by its target type). Inside a member
    function (CTOR_THIS_SYMBOL set) a member of the current class or its bases is made
-   this->member (node flag 2 marks it); a data member used in a function without this
-   is MSG_CANNOT_USED_STATIC. Accessibility is checked here only for enumerators and
-   static members. With MACRO_MODE and LANGUAGE_MODE both set, lookup results are
+   this->member (NODEF_QUALIFIED marks it); a data member used in a function without
+   this is MSG_CANNOT_USED_STATIC. Accessibility is checked here only for enumerators
+   and static members. With MACRO_MODE and LANGUAGE_MODE both set, lookup results are
    ignored (purpose not clear). */
 unsigned int far pascal PARSE_QUALIFIED_NAME(void)
 {
@@ -193,9 +192,9 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
     unsigned int third_value;
     unsigned int fourth_value;
     struct DeclAttributes spec;
-    unsigned char first;
-    unsigned char second;
-    unsigned char third;
+    unsigned char is_friend;
+    unsigned char is_virtual;
+    unsigned char spare;
     struct TokenRecord token;
     register unsigned int member;
     register unsigned int type;
@@ -233,10 +232,10 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
             token.kind=0x37;
             name=CONVERSION_FUNC_NAME;
             context=INT_TYPE;
-            PARSE_DECL_SPECIFIERS(6,&code,&first,&second,&context,&spec,&third);
-            if(code!=0x82 || first || second)
-                REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,first ? (char far *)STR_FRIEND_2 :
-                    second ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
+            PARSE_DECL_SPECIFIERS(6,&code,&is_friend,&is_virtual,&context,&spec,&spare);
+            if(code!=0x82 || is_friend || is_virtual)
+                REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,is_friend ? (char far *)STR_FRIEND_2 :
+                    is_virtual ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
             PARSE_DECLARATOR(context,6,&conversion,&second_value,&third_value,&fourth_value,&spec,&spec);
         } else {
             kind=1;
@@ -303,7 +302,7 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
                 ;
             if(!type) {
                 context=!scope ? CURRENT_CLASS_TYPE : scope;
-                code=CREATE_TYPE(0x12);
+                code=CREATE_TYPE(TK_FUNCTION);
                 TYPE_W(code,TYPE_TARGET)=conversion;
                 REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,FORMAT_MEMBER_NAME(MEMBER_W(member,MEMB_NAME),2,code,context),FORMAT_TYPE(context));
                 return REPORT_EXPR_ERROR_PLAIN(0,0);
@@ -311,8 +310,8 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
             member=0;
             result=MAKE_SYMBOL_NODE(type);
             EXPR_W(result,EXPR_SCOPE_CLASS)=scope;
-        } else switch(MEMBER_B(member,MEMB_FLAGS)&3) {
-        case 0:
+        } else switch(MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND) {
+        case MEMBER_IS_FIELD:
             if(!CTOR_THIS_SYMBOL && BCC_TREE_SPECIAL && inherited) {
                 REPORT_NAME_DIAGNOSTIC(MSG_CANNOT_USED_STATIC,MEMBER_W(member,MEMB_NAME));
                 return REPORT_EXPR_ERROR_PLAIN(0,0);
@@ -320,19 +319,19 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
             result=MAKE_FIELD_REF_NODE(member);
             EXPR_W(result,EXPR_RIGHT)=scope;
             break;
-        case 1:
+        case MEMBER_IS_ENUMERATOR:
             result=MAKE_INT_CONSTANT(MEMBER_W(member,MEMB_TYPE),(long)(int)MEMBER_W(member,MEMB_VALUE));
             inherited=0;
             if(!MEMBER_ACCESSIBLE(member,CURRENT_CLASS_TYPE))
-                REPORT_DIAGNOSTIC(0xB6,FORMAT_MEMBER(member),0L);
+                REPORT_DIAGNOSTIC(MSG_NOT_ACCESSIBLE,FORMAT_MEMBER(member),0L);
             break;
-        case 2:
+        case MEMBER_IS_STATIC:
             inherited=0;
             result=MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE));
             if(!MEMBER_ACCESSIBLE(member,CURRENT_CLASS_TYPE))
-                REPORT_DIAGNOSTIC(0xB6,FORMAT_MEMBER(member),0L);
+                REPORT_DIAGNOSTIC(MSG_NOT_ACCESSIBLE,FORMAT_MEMBER(member),0L);
             break;
-        case 3:
+        case MEMBER_IS_FUNCTION:
             if(!CTOR_THIS_SYMBOL || !inherited) {
                 result=MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE));
                 EXPR_W(result,EXPR_SCOPE_CLASS)=scope;
@@ -344,7 +343,7 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
         }
         if(inherited && CTOR_THIS_SYMBOL) {
             result=MAKE_BINARY_NODE(TOK_DOT,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),result);
-            EXPR_B(result,EXPR_NODE_FLAGS)|=2;
+            EXPR_B(result,EXPR_NODE_FLAGS)|=NODEF_QUALIFIED;
         }
         return result;
     }
@@ -356,25 +355,25 @@ extern unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int);
 extern void far pascal FREE_EXPR_NODE(unsigned int);
 
 /* PARSE_TYPE_CONSTRUCTOR_CALL: T(args), a type name used like a function. Parses the
-   type and the argument list and returns a temporary-object node (op 0x37, EXPR_TYPE
-   T, EXPR_RIGHT the arguments); with exactly one argument it is a cast (op 0x35) of
-   that argument instead. */
+   type and the argument list and returns a temporary-object node (EXPR_TYPE T,
+   EXPR_RIGHT the arguments); with exactly one argument it is a cast of that argument
+   instead. */
 unsigned int far pascal PARSE_TYPE_CONSTRUCTOR_CALL(void)
 {
     unsigned int code;
     unsigned int context;
     struct DeclAttributes spec;
-    unsigned char first;
-    unsigned char second;
-    unsigned char third;
+    unsigned char is_friend;
+    unsigned char is_virtual;
+    unsigned char spare;
     register unsigned int expression;
     register unsigned int initializer;
 
     context=INT_TYPE;
-    PARSE_DECL_SPECIFIERS(3,&code,&first,&second,&context,&spec,&third);
-    if(code!=0x82 || first || second)
-        REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,first ? (char far *)STR_FRIEND_2 :
-            second ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
+    PARSE_DECL_SPECIFIERS(3,&code,&is_friend,&is_virtual,&context,&spec,&spare);
+    if(code!=0x82 || is_friend || is_virtual)
+        REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258,is_friend ? (char far *)STR_FRIEND_2 :
+            is_virtual ? (char far *)STR_VIRTUAL_2 : NAME_TEXT_COPY(TOKEN_NAMES[code]),0L);
     initializer=PARSE_ARGUMENT_LIST(0);
     expression=MAKE_BINARY_NODE(TOK_LPAREN,0,initializer);
     EXPR_W(expression,EXPR_OP)=EOP_TEMP_OBJECT;
@@ -393,13 +392,12 @@ extern unsigned char far pascal IS_PAREN_TYPE_NAME(unsigned int);
 extern unsigned int far pascal PARSE_TYPE_NAME(unsigned int);
 extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
-/* PARSE_NEW_EXPRESSION: parses [::]new [(placement)] type [(initializers)], the
-   current token being '::' or new. Returns two nodes made with token 0x6C (new): the
-   outer one is EXPR_RIGHT of the inner one and holds the placement list (left) and the
-   initializer list (right). The inner node has EXPR_TYPE the allocated type and
-   EXPR_LEFT the array dimension (an expression for new T[n], else 0). ::new clears
-   node flag 0x20 on the inner node. new (T) is told apart from placement arguments by
-   IS_PAREN_TYPE_NAME. */
+/* PARSE_NEW_EXPRESSION: parses [::]new [(placement)] type [(initializers)], the current
+   token being '::' or new. Returns two nodes made with TOK_NEW (new): the outer one is
+   EXPR_RIGHT of the inner one and holds the placement list (left) and the initializer
+   list (right). The inner node has EXPR_TYPE the allocated type and EXPR_LEFT the array
+   dimension (an expression for new T[n], else 0). ::new clears NODEF_OPERATOR on the
+   inner node. new (T) is told apart from placement arguments by IS_PAREN_TYPE_NAME. */
 unsigned int far pascal PARSE_NEW_EXPRESSION(void)
 {
     unsigned int outer;
@@ -411,19 +409,19 @@ unsigned int far pascal PARSE_NEW_EXPRESSION(void)
     inner=MAKE_BINARY_NODE(TOK_NEW,0,outer);
     if(CURRENT_TOKEN==TOK_SCOPE) {
         ADVANCE_TOKEN();
-        EXPR_B(inner,EXPR_NODE_FLAGS)&=0xDF;
+        EXPR_B(inner,EXPR_NODE_FLAGS)&=~NODEF_OPERATOR;
     }
     ADVANCE_TOKEN();
     if(CURRENT_TOKEN==TOK_LPAREN && !IS_PAREN_TYPE_NAME(4)) EXPR_W(outer,EXPR_LEFT)=PARSE_ARGUMENT_LIST(0);
     if(CURRENT_TOKEN==TOK_LPAREN) {
         ADVANCE_TOKEN();
         type=PARSE_TYPE_NAME(5);
-        REQUIRE_TOKEN_ELSE_ERROR(2,0xE9);
+        REQUIRE_TOKEN_ELSE_ERROR(TOK_RPAREN,MSG_EXPECTED_233);
     } else {
         type=PARSE_TYPE_NAME(4);
     }
     if(TYPE_W(type,TYPE_KIND)==TK_ARRAY) {
-        EXPR_W(inner,EXPR_LEFT)=(TYPE_B(type,TYPE_ATTRS)&0x20) ? TYPE_W(type,TYPE_DIM_EXPR) : MAKE_INT_CONSTANT(INT_TYPE,TYPE_L(type,TYPE_ARRAY_COUNT));
+        EXPR_W(inner,EXPR_LEFT)=(TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE) ? TYPE_W(type,TYPE_DIM_EXPR) : MAKE_INT_CONSTANT(INT_TYPE,TYPE_L(type,TYPE_ARRAY_COUNT));
         type=TYPE_W(type,TYPE_TARGET);
     } else {
         EXPR_W(inner,EXPR_LEFT)=0;

@@ -36,8 +36,15 @@ extern unsigned BCC_NODE_TO_TYPE(unsigned node, unsigned type);
 extern unsigned FOLD_CONSTANT_NODE(unsigned node);
 extern void RTL_LDOUBLE_TO_FLOAT(extended far *from, float far *to);
 extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
+#ifdef BCX
+extern char far *far pascal longToText(long number, char far *to);		/* LONGTEXT.C */
+extern char far *far pascal unsignedToText(unsigned long number, char far *to);
+#define RTL_LTOA10	longToText
+#define RTL_ULTOA10	unsignedToText
+#else
 extern void RTL_LTOA10(long n, char far *to);
 extern void RTL_ULTOA10(unsigned long n, char far *to);
+#endif
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *classname, char far *member, int arguments);
 extern unsigned far BCC_MESSAGE_IMAGE[];		/* 1435:0000 */
 

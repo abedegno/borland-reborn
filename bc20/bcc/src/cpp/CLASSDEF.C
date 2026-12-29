@@ -3,39 +3,34 @@
    friend and virtual function declarations, pure specifiers, member type finishing. Entry
    points: PARSE_STATE_CHECK, BCC_TYPE_RESOLVE_NAME. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the C++ part of parsing a class definition. CLSMEMB.C runs the loop over
-   the member declarations of a class body; for C++ it calls into this file through
-   far entry stubs whose names differ from the functions here. Matching the dispatch
-   codes, the stubs are probably: TYPE_BASE_FAR TYPE_BASE (the base clause),
-   TYPE_CLASSIFY_FAR TYPE_CLASSIFY (kind of member declaration), TYPE_SCOPE_FAR
-   TYPE_SCOPE (public:/private:/protected:), TYPE_DECLARE_FAR TYPE_DECLARE (access
-   declaration Base::m;), TYPE_RELINK_FAR TYPE_RELINK (anonymous union member),
-   TYPE_FINALIZE_FAR TYPE_FINALIZE (friend), TYPE_ENUM_FAR TYPE_ENUM (constructor
-   declaration), TYPE_DEFER_FAR TYPE_DEFER (end of the member list),
-   BCC_TYPE_FINISH_FAR TYPE_DISPATCH (one declarator), and BCC_DECL_CASE0/2/3/4 for
-   TYPE_APPLY (typedef), TYPE_ARRAY (friend with a declarator), TYPE_RECORD (member
-   function) and TYPE_VIRTUAL (static data member); also TYPE_PATH_FAR,
-   TYPE_OPERATOR_FAR, TYPE_OFFSET_FAR and TYPE_ATTACH_FAR. Several names (TYPE_ENUM,
-   TYPE_ARRAY, TYPE_VIRTUAL, TYPE_RECORD) do not say what the function does.
-   State: STRUCT_BODY_TYPE is the class, ACTIVE_LIST its tag symbol, CLASS_KEY_TOKEN
-   its keyword (0x68 class, 0x43 union), SCOPE_STATE the current access (0 public, 1
-   protected, 2 private, 4 for hidden members), CLASS_VTABLE_SIZE the bytes of virtual
-   table entries so far. A member declaration is described by TYPE_EXPR,
-   CURRENT_DECLARATOR_NAME, STORAGE_CLASS_TOKEN (0x82 none, 0x35 static, 0x6B inline,
-   0x37 typedef), SPECIAL_MEMBER_KIND (0 plain, 1 operator, 2 conversion, 3
-   constructor, 4 destructor), MEMBER_QUALIFIER_CLASS (the X of X::name),
-   MEMBER_DECL_FRIEND, PARSE_FLAG2 (the virtual keyword), NO_THIS_PARAMETER (static
-   member function, operator new/delete), RETURN_TYPE_OMITTED and, for dynamically
-   dispatched (DDVT) functions declared "= [n]", DISPATCH_NUMBER and
-   DISPATCH_NUMBER_GIVEN.
-   Virtual functions get SYM_VIRTUAL_INDEX = their entry's byte offset in the table
-   plus 1 (TYPE_OFFSET); a function overriding one in the base that shares the table
-   pointer (BASE_USED) reuses its slot. Friend information is kept in two places: a
-   friend class F of class A gets A on the list at word 0x0A of F's tag body, and a
-   friend function gets A on its CACHE_HEAD entry (CACHE_ADD); IS_FRIEND in ACCESS.C
-   reads both. Many functions use register pseudo-variables and raw offsets (tag body
-   2 members, 6 tag symbol, 10 friend list, 12 bases, 16 vtable size, 24 class flags;
-   word-indexed reads such as ((unsigned int far *)p)[2] are byte offset 4, SYM_TYPE
-   for a symbol) as the original did. */
+   the member declarations of a class body; for C++ it calls into this file through far
+   entry stubs whose names differ from the functions here. Matching the dispatch codes,
+   the stubs are probably: TYPE_BASE_FAR TYPE_BASE (the base clause), TYPE_CLASSIFY_FAR
+   TYPE_CLASSIFY (kind of member declaration), TYPE_SCOPE_FAR TYPE_SCOPE
+   (public:/private:/protected:), TYPE_DECLARE_FAR TYPE_DECLARE (access declaration
+   Base::m;), TYPE_RELINK_FAR TYPE_RELINK (anonymous union member), TYPE_FINALIZE_FAR
+   TYPE_FINALIZE (friend), TYPE_ENUM_FAR TYPE_ENUM (constructor declaration),
+   TYPE_DEFER_FAR TYPE_DEFER (end of the member list), BCC_TYPE_FINISH_FAR TYPE_DISPATCH
+   (one declarator), and BCC_DECL_CASE0/2/3/4 for TYPE_APPLY (typedef), TYPE_ARRAY
+   (friend with a declarator), TYPE_RECORD (member function) and TYPE_VIRTUAL (static
+   data member); also TYPE_PATH_FAR, TYPE_OPERATOR_FAR, TYPE_OFFSET_FAR and
+   TYPE_ATTACH_FAR. State: STRUCT_BODY_TYPE is the class, ACTIVE_LIST its tag symbol,
+   CLASS_KEY_TOKEN its keyword (TOK_CLASS, TOK_UNION ...), SCOPE_STATE the current
+   access (0 public, 1 protected, 2 private, 4 for hidden members), CLASS_VTABLE_SIZE
+   the bytes of virtual table entries so far. A member declaration is described by
+   TYPE_EXPR, CURRENT_DECLARATOR_NAME, STORAGE_CLASS_TOKEN (TOK_NONE, TOK_STATIC,
+   TOK_INLINE or TOK_TYPEDEF), SPECIAL_MEMBER_KIND (0 or an FK_ number),
+   MEMBER_QUALIFIER_CLASS (the X of X::name), MEMBER_DECL_FRIEND, PARSE_FLAG2 (the
+   virtual keyword), NO_THIS_PARAMETER (static member function, operator new/delete),
+   RETURN_TYPE_OMITTED and, for dynamically dispatched (DDVT) functions declared "=
+   [n]", DISPATCH_NUMBER and DISPATCH_NUMBER_GIVEN.
+   Virtual functions get SYM_VIRTUAL_INDEX = their entry's byte offset in the table plus
+   1 (TYPE_OFFSET); a function overriding one in the base that shares the table pointer
+   (BASE_USED) reuses its slot. Friend information is kept in two places: a friend class
+   F of class A gets A on the list TAG_FRIEND_OF of F's tag body, and a friend function
+   gets A on its CACHE_HEAD entry (CACHE_ADD); IS_FRIEND in ACCESS.C reads both. Many
+   functions keep values in register pseudo-variables. A read such as ((unsigned int far
+   *)p)[2] takes the word at offset 4, SYM_TYPE of a symbol. */
 /* opts: -mm -y -O -Z -p -Y */
 #include <dos.h>
 #include "RTL.H"
@@ -72,9 +67,10 @@ extern unsigned int far pascal LOOKUP_NAME(unsigned int);
 extern void far pascal REPORT_CURRENT_TOKEN(int);
 extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 #define POOL_WORD(r) (*(unsigned int far *)MK_FP(TYPE_POOL,(r)))
-/* BCC_TYPE_RESOLVE_NAME: the class type named by the current identifier (CURRENT_TOKEN_VALUE),
-   as used before '::': a tag or typedef (storage class 11 or 8) of a class type, else
-   MSG_TYPE_QUALIFIER_MUST (or MSG_UNDEFINED_SYMBOL) and 0. Does not advance. */
+/* BCC_TYPE_RESOLVE_NAME: the class type named by the current identifier
+   (CURRENT_TOKEN_VALUE), as used before '::': a tag or typedef (SC_TAG or SC_TYPEDEF)
+   of a class type, else MSG_TYPE_QUALIFIER_MUST (or MSG_UNDEFINED_SYMBOL) and 0. Does
+   not advance. */
 unsigned int far pascal BCC_TYPE_RESOLVE_NAME(void)
 {
     register unsigned int result=0;
@@ -85,7 +81,7 @@ unsigned int far pascal BCC_TYPE_RESOLVE_NAME(void)
     else {
         if ((SYM_B(node,SYM_STORAGE_CLASS)>>3)==SC_TAG || (SYM_B(node,SYM_STORAGE_CLASS)>>3)==SC_TYPEDEF) {
             if (SYM_W(node,SYM_TYPE)) {
-                if (EXPR_FLAGS[POOL_WORD(SYM_W(node,SYM_TYPE))]&0x40) {
+                if (EXPR_FLAGS[POOL_WORD(SYM_W(node,SYM_TYPE))]&TAG_KIND) {
                     result=SYM_W(node,SYM_TYPE);
                     goto done;
                 }
@@ -108,9 +104,9 @@ extern struct DeclarationFlags far pascal PARSE_TYPE_MODIFIERS(struct Declaratio
 extern unsigned int far pascal PARSE_POINTER_DECLARATOR(unsigned int,struct DeclarationFlags);
 extern unsigned int far pascal COPY_TYPE_RECORD(unsigned int);
 extern void far pascal PEEK_TOKEN(void);
-/* TYPE_PATH: the pointer part of a C++ declarator: any sequence of '*', '&' and
-   X::*, with type modifiers, applied to type initial. X::* makes a pointer to member
-   (the member class goes into a copy of the type, pointer mode 0x0B); a qualifier X::
+/* TYPE_PATH: the pointer part of a C++ declarator: any sequence of '*', '&' and X::*,
+   with type modifiers, applied to type initial. X::* makes a pointer to member (the
+   member class goes into a copy of the type, pointer mode TO_MEMBER); a qualifier X::
    left over in front of the name is returned in *result (0 if none). mode 0 also
    accepts "X:" (reported as MSG_FOUND_INSTEAD). text and scratch receive the modifier
    sets. Returns the type built; _SI holds it and _DI the pending qualifier class. */
@@ -180,12 +176,12 @@ extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int f
 
 extern void far REQUIRE_TOKEN_ELSE_ERROR(int first, int second);
 
-/* TYPE_OPERATOR: the name part "operator op", "operator type" or "~X" of a
-   declarator. *name gets the member name (TOKEN_NAMES of the operator token, of 0x37
-   for conversion functions, or the destructor name DTOR_NAME) and *kind 1
-   operator, 2 conversion, 4 destructor. For a conversion function the declared type
-   is returned (a written return type is MSG_BAD_RETURN_TYPE_TYPE inside a class),
-   otherwise fallback. ~X must name class scope (or the class being defined). */
+/* TYPE_OPERATOR: the name part "operator op", "operator type" or "~X" of a declarator.
+   *name gets the member name (TOKEN_NAMES of the operator token, of TOK_TYPEDEF for
+   conversion functions, or the destructor name DTOR_NAME) and *kind its FK_ number. For
+   a conversion function the declared type is returned (a written return type is
+   MSG_BAD_RETURN_TYPE_TYPE inside a class), otherwise fallback. ~X must name class
+   scope (or the class being defined). */
 static unsigned int far pascal TYPE_OPERATOR(unsigned int fallback,
     unsigned int scope, unsigned int far *name, unsigned int far *kind)
 {
@@ -201,14 +197,14 @@ static unsigned int far pascal TYPE_OPERATOR(unsigned int fallback,
     register unsigned int token;
     register unsigned int node;
 
-    token = 0x82;
+    token = TOK_NONE;
     if (CURRENT_TOKEN == TOK_OPERATOR) {
         ADVANCE_TOKEN();
         token = CURRENT_TOKEN;
         if (CURRENT_TOKEN != TOK_TILDE && TOKEN_IS_TYPE_START((void far *)&CURRENT_TOKEN_RECORD) != 0) {
             PEEK_TOKEN();
             if (TOKEN_TYPE != TOK_SCOPE) {
-                token = 0x37;
+                token = TOK_TYPEDEF;
                 value = INT_TYPE;
                 PARSE_DECL_SPECIFIERS(6, (void far *)&code, (void far *)&first,
                     (void far *)&second, (void far *)&value,
@@ -234,9 +230,9 @@ static unsigned int far pascal TYPE_OPERATOR(unsigned int fallback,
         if ((TYPE_FLAGS[CURRENT_TOKEN] & 0x400) == 0)
             REPORT_CURRENT_TOKEN(MSG_OVERLOADABLE_OPERATOR);
         ADVANCE_TOKEN();
-        if (token == 1) {
-            REQUIRE_TOKEN_ELSE_ERROR(2, 0xE9);
-        } else if (token == 3) {
+        if (token == TOK_LPAREN) {
+            REQUIRE_TOKEN_ELSE_ERROR(TOK_RPAREN, MSG_EXPECTED_233);
+        } else if (token == TOK_LBRACKET) {
             if (CURRENT_TOKEN == TOK_RBRACKET)
                 ADVANCE_TOKEN();
             else
@@ -357,7 +353,7 @@ outer_body:
         REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
         goto item_done;
     }
-    if (!((unsigned int)EXPR_FLAGS[(*(unsigned int far *)MK_FP(TYPE_POOL,node))]&0x40) || *(unsigned int far *)MK_FP(TYPE_POOL,node)==0x14 ||
+    if (!((unsigned int)EXPR_FLAGS[(*(unsigned int far *)MK_FP(TYPE_POOL,node))]&TAG_KIND) || *(unsigned int far *)MK_FP(TYPE_POOL,node)==0x14 ||
         TYPE_SIZE(node) == 0) {
             REPORT_NAME_DIAGNOSTIC(MSG_MUST_PREVIOUSLY,
                 ((unsigned int far *)MK_FP(SYMBOL_POOL_SEG,
@@ -431,53 +427,52 @@ extern unsigned long TYPE_SIZE_LOW;
 /* LIST_FINISH: lays out the bases of STRUCT_BODY_TYPE: each non-virtual base at the
    next offset (TAG_OWN_SIZE of each), a virtual base taking only room for its virtual
    base pointer (the size of its TAG_THIS_TYPE). The first non-virtual base with a
-   vtable at offset 0 shares its table pointer with the class (BASE_USED) and its
-   vtable size is the start of CLASS_VTABLE_SIZE; a base with DDVT functions is always
-   marked BASE_USED and passes on class flag 0x800. Each base gets class flag 1 (used as
-   a base), 0x400 is passed on, and flag 4 is set when there are virtual bases. The
-   class's memory model (8 far, 0x100 huge, 0x10 near) must agree with its bases'
-   (messages 0xA4, 0xA5, 0x134..0x137); without any, OPTION_FLAG makes it huge,
-   MODEL_FAR_DATA far, else near. Stores TAG_BASES and sets TYPE_SIZE_LOW to the bases'
-   size. */
+   vtable at offset 0 shares its table pointer with the class (BASE_USED) and its vtable
+   size is the start of CLASS_VTABLE_SIZE; a base with DDVT functions is always marked
+   BASE_USED and passes on TAGF_DDVT_CLASS. Each base gets class flag 1 (used as a
+   base), flag 0x400 is passed on, and TAGF_VIRTUAL_BASES is set when there are virtual
+   bases. The class's memory model (far, huge, near) must agree with its bases' (the
+   MSG_DERIVE_ messages); without any, OPTION_FLAG makes it huge, MODEL_FAR_DATA far,
+   else near. Stores TAG_BASES and sets TYPE_SIZE_LOW to the bases' size. */
 static void near pascal LIST_FINISH(unsigned int list)
 {
     register unsigned int base;
     unsigned long total;
-    unsigned int current;
-    unsigned char size_flag,first,second,third;
+    unsigned int base_type;
+    unsigned char size_flag,is_far,is_near,is_huge;
     register unsigned int context;
     context=STRUCT_BODY_TYPE;
-    first=(TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&8)!=0;
-    second=(TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x10)!=0;
-    third=(TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x100)!=0;
+    is_far=(TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_FAR_CLASS)!=0;
+    is_near=(TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_NEAR_CLASS)!=0;
+    is_huge=(TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)!=0;
     total=0;
     base=list;CLASS_VTABLE_SIZE=0;size_flag=0;
     while(base) {
-        BASE_W(base,BASE_OFFSET)=(unsigned int)total;current=BASE_W(base,BASE_TYPE);
-        TAG_W(TYPE_W(current,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=1;
-        TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=TAG_W(TYPE_W(current,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x400;
-        if((TAG_W(TYPE_W(current,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x800)!=0) {
-            TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=0x800;
+        BASE_W(base,BASE_OFFSET)=(unsigned int)total;base_type=BASE_W(base,BASE_TYPE);
+        TAG_W(TYPE_W(base_type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=1;
+        TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=TAG_W(TYPE_W(base_type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x400;
+        if((TAG_W(TYPE_W(base_type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)!=0) {
+            TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=TAGF_DDVT_CLASS;
             BASE_B(base,BASE_USED)=1;
         }
-        if((TAG_W(TYPE_W(current,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&8)!=0) {
-            if(second!=0) REPORT_DIAGNOSTIC(0xA5,FORMAT_TYPE(current),0L);
-            else if(third!=0) REPORT_DIAGNOSTIC(0x134,FORMAT_TYPE(current),0L);
-            else first=1;
-        } else if((TAG_W(TYPE_W(current,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x100)!=0) {
-            if(second!=0) REPORT_DIAGNOSTIC(0x137,FORMAT_TYPE(current),0L);
-            else if(first!=0) REPORT_DIAGNOSTIC(0x135,FORMAT_TYPE(current),0L);
-            else third=1;
+        if((TAG_W(TYPE_W(base_type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_FAR_CLASS)!=0) {
+            if(is_near!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_NEAR_FROM_FAR,FORMAT_TYPE(base_type),0L);
+            else if(is_huge!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_HUGE_FROM_FAR,FORMAT_TYPE(base_type),0L);
+            else is_far=1;
+        } else if((TAG_W(TYPE_W(base_type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS)!=0) {
+            if(is_near!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_NEAR_FROM_HUGE,FORMAT_TYPE(base_type),0L);
+            else if(is_far!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_FAR_FROM_HUGE,FORMAT_TYPE(base_type),0L);
+            else is_huge=1;
         } else {
-            if(first!=0) REPORT_DIAGNOSTIC(0xA4,FORMAT_TYPE(current),0L);
-            else if(third!=0) REPORT_DIAGNOSTIC(0x136,FORMAT_TYPE(current),0L);
-            else second=1;
+            if(is_far!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_FAR_FROM_NEAR,FORMAT_TYPE(base_type),0L);
+            else if(is_huge!=0) REPORT_DIAGNOSTIC(MSG_DERIVE_HUGE_FROM_NEAR,FORMAT_TYPE(base_type),0L);
+            else is_near=1;
         }
         if(BASE_B(base,BASE_VIRTUAL)!=0) {
             total+=TYPE_SIZE(TAG_W(TYPE_W(BASE_W(base,BASE_TYPE),TYPE_TAG_BODY),TAG_THIS_TYPE));
             size_flag=1;
         } else {
-            size_flag=size_flag!=0 || (TAG_W(TYPE_W(BASE_W(base,BASE_TYPE),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4)!=0;
+            size_flag=size_flag!=0 || (TAG_W(TYPE_W(BASE_W(base,BASE_TYPE),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
             if(CLASS_VTABLE_SIZE==0 && total==0L) {
                 CLASS_VTABLE_SIZE=TAG_W(TYPE_W(BASE_W(base,BASE_TYPE),TYPE_TAG_BODY),TAG_VTABLE_SIZE);
                 if(CLASS_VTABLE_SIZE!=0) {BASE_B(base,BASE_USED)=1;}
@@ -487,12 +482,12 @@ static void near pascal LIST_FINISH(unsigned int list)
         base=BASE_W(base,BASE_NEXT);
     }
     TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_BASES)=list;
-    if(size_flag!=0) TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=4;
-    if(!first && !second && !third) {
-        if(OPTION_FLAG!=0) third=1;
-        else first=MODEL_FAR_DATA;
+    if(size_flag!=0) TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=TAGF_VIRTUAL_BASES;
+    if(!is_far && !is_near && !is_huge) {
+        if(OPTION_FLAG!=0) is_huge=1;
+        else is_far=MODEL_FAR_DATA;
     }
-    TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=first!=0?8:third!=0?0x100:0x10;
+    TAG_W(TYPE_W(context,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=is_far!=0?8:is_huge!=0?0x100:0x10;
     TYPE_SIZE_LOW=total;
 }
 
@@ -500,9 +495,9 @@ static void near pascal LIST_FINISH(unsigned int list)
 extern int far POOL_ALLOC(void far *pool, int size);
 extern int far LIST_CONS(unsigned int cached, unsigned int value);
 
-/* CACHE_ADD: adds class value to the friend list of function key in the CACHE_HEAD
+/* CACHE_ADD: adds class type to the friend list of function key in the CACHE_HEAD
    records (6 bytes: next, function, CONS list of classes), creating the record. */
-static void near pascal CACHE_ADD(register unsigned int key, unsigned int value)
+static void near pascal CACHE_ADD(register unsigned int key, unsigned int type)
 {
     register unsigned int node;
 
@@ -520,7 +515,7 @@ static void near pascal CACHE_ADD(register unsigned int key, unsigned int value)
         CACHE_HEAD = node;
     }
     ((unsigned int far *)MK_FP(CACHE_POOL, node))[2] =
-        LIST_CONS(((unsigned int far *)MK_FP(CACHE_POOL, node))[2], value);
+        LIST_CONS(((unsigned int far *)MK_FP(CACHE_POOL, node))[2], type);
 }
 
 
@@ -536,11 +531,11 @@ extern void far DECLARE_FUNCTION(unsigned int first, unsigned int second,
 extern unsigned int far NEW_RECORD_TYPE(unsigned int first, unsigned int second);
 
 /* TYPE_FINALIZE: a friend declaration in the class body. "friend class F;" adds the
-   current class to F's friend list (tag word 10). A friend function is declared or
+   current class to F's friend list (TAG_FRIEND_OF). A friend function is declared or
    found (X::f through TYPE_BUILD, others through DECLARE_FUNCTION; a constructor name
    becomes CTOR_NAME, operator new/delete are static) and gets the class on its
    CACHE_HEAD list. "friend F;" with F not yet declared declares a new class tag F
-   (storage class 11) with the current class on its list. Friends that are data are
+   (storage class SC_TAG) with the current class on its list. Friends that are data are
    MSG_FRIENDS_MUST_FUNCTIONS. Returns the function symbol, or 0. */
 static int far pascal TYPE_FINALIZE(void)
 {
@@ -550,7 +545,7 @@ static int far pascal TYPE_FINALIZE(void)
 
     if (PARSE_FLAG2 != 0 && MEMBER_QUALIFIER_CLASS == 0)
         REPORT_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_258, (char far *)STR_VIRTUAL_4, 0L);
-    if (EXPR_FLAGS[*(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR)] & 0x40) {
+    if (EXPR_FLAGS[*(unsigned int far *)MK_FP(TYPE_POOL, TYPE_EXPR)] & TAG_KIND) {
         if (CURRENT_DECLARATOR_NAME != 0)
             REPORT_CURRENT_TOKEN(MSG_FRIENDS_MUST_FUNCTIONS);
         *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
@@ -581,10 +576,10 @@ static int far pascal TYPE_FINALIZE(void)
         } else if (SPECIAL_MEMBER_KIND == 3) {
             if ((*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
                 ((unsigned int far *)MK_FP(TYPE_POOL, MEMBER_QUALIFIER_CLASS + TYPE_TAG_BODY))[0] + 24) & 4) != 0)
-                ADD_HIDDEN_PARAMETER(TYPE_EXPR, 0x73);
+                ADD_HIDDEN_PARAMETER(TYPE_EXPR,TOK_VIRTUAL);
             *(unsigned int far *)MK_FP(TYPE_POOL,TYPE_EXPR+TYPE_TARGET)=MAKE_POINTER_TYPE(MEMBER_QUALIFIER_CLASS,0,0);
         } else if (SPECIAL_MEMBER_KIND == 4) {
-            ADD_HIDDEN_PARAMETER(TYPE_EXPR, 0x69);
+            ADD_HIDDEN_PARAMETER(TYPE_EXPR,TOK_DELETE);
             *(unsigned int far *)MK_FP(TYPE_POOL,TYPE_EXPR+TYPE_TARGET)=VOID_TYPE;
         }
         if (MEMBER_QUALIFIER_CLASS != 0) {
@@ -598,23 +593,20 @@ static int far pascal TYPE_FINALIZE(void)
     }
     if (TYPE_EXPR == INT_TYPE && CURRENT_DECLARATOR_NAME != 0) {
         if (MEMBER_QUALIFIER_CLASS != 0) {
-            REPORT_CURRENT_TOKEN(0x114);
+            REPORT_CURRENT_TOKEN(MSG_FRIEND_NEEDS_SIGNATURE);
             return 0;
         }
         result = LOOKUP_NAME(CURRENT_DECLARATOR_NAME);
         if (result != 0) {
-            REPORT_CURRENT_TOKEN(0x114);
+            REPORT_CURRENT_TOKEN(MSG_FRIEND_NEEDS_SIGNATURE);
             return 0;
         }
         if (MEMBER_QUALIFIER_CLASS == 0 && SPECIAL_MEMBER_KIND == 0) {
             node = DECLARE_TAG(CURRENT_DECLARATOR_NAME);
-            ((unsigned char far *)MK_FP(SYMBOL_POOL_SEG, node))[7] =
-                (((unsigned char far *)MK_FP(SYMBOL_POOL_SEG, node))[7] & 7) | 0x58;
-            ((unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node))[2] = NEW_RECORD_TYPE(TOK_STRUCT, 0x82);
-            *(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
-                ((unsigned int far *)MK_FP(TYPE_POOL,
-                    ((unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node))[2] + 5))[0] + 6) = node;
-            TAG_W(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_TAG_BODY),10)=LIST_CONS(0, ACTIVE_LIST);
+            SYM_B(node,SYM_STORAGE_CLASS)=(SYM_B(node,SYM_STORAGE_CLASS)&7)|0x58;
+            SYM_W(node,SYM_TYPE)=NEW_RECORD_TYPE(TOK_STRUCT,0x82);
+            TAG_W(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_TAG_BODY),TAG_SYMBOL)=node;
+            TAG_W(TYPE_W(SYM_W(node,SYM_TYPE),TYPE_TAG_BODY),TAG_FRIEND_OF)=LIST_CONS(0, ACTIVE_LIST);
             (void)0;    /* match: without it BCC merges the store above with the one at the start */
         } else REPORT_CURRENT_TOKEN(MSG_FRIENDS_MUST_FUNCTIONS);
     } else REPORT_CURRENT_TOKEN(MSG_FRIENDS_MUST_FUNCTIONS);
@@ -627,14 +619,14 @@ extern unsigned int far pascal LIST_CONS_ALT(unsigned int,unsigned int);
 /* TYPE_DECLARE: an access declaration "Base::name;" (or Base::operator op): Base must
    be a direct base (MSG_NOT_BASE_CLASS); not allowed in a private section; the member's
    access (and, for functions, every overload's) must equal the current section
-   (MSG_ACCESS_DECLARATIONS, 0x69). The member is added to TAG_ACCESS_DECLS, which
+   (MSG_ACCESS_DECLARATIONS). The member is added to TAG_ACCESS_DECLS, which
    ACCESS_MODE_VIA_BASES consults. */
 static void far pascal TYPE_DECLARE(void)
 {
     unsigned int result,name,kind,inherit;
     result=TYPE_LOOKUP_FAR(CURRENT_TOKEN_VALUE);
-    if(SCOPE_STATE==2) REPORT_CURRENT_TOKEN(0x104);
-    else if(result==0) REPORT_CURRENT_TOKEN(0xF7);
+    if(SCOPE_STATE==2) REPORT_CURRENT_TOKEN(MSG_ACCESS_CHANGED_ONLY);
+    else if(result==0) REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
     else {
         _SI=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_BASES);
         BASE_W(0,BASE_TYPE)=result;
@@ -646,15 +638,15 @@ static void far pascal TYPE_DECLARE(void)
     if(CURRENT_TOKEN==TOK_OPERATOR) {
         TYPE_OPERATOR(0,0,&name,&kind);
         if(kind==2) {
-            REPORT_CURRENT_TOKEN(0x9F);SKIP_TO_SYNC_TOKEN(TOK_SEMICOLON);return;
+            REPORT_CURRENT_TOKEN(MSG_OVERLOADABLE_OPERATOR);SKIP_TO_SYNC_TOKEN(TOK_SEMICOLON);return;
         }
     } else if(CURRENT_TOKEN==TOK_IDENT) {name=CURRENT_TOKEN_VALUE;kind=0;ADVANCE_TOKEN();}
-    else {REPORT_CURRENT_TOKEN(0xD4);SKIP_TO_SYNC_TOKEN(TOK_SEMICOLON);return;}
+    else {REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);SKIP_TO_SYNC_TOKEN(TOK_SEMICOLON);return;}
     if(result==0) return;
     _DI=FIND_MEMBER_REPORT(name,result);
-    if(_DI==0) REPORT_CURRENT_TOKEN(0xD0);
-    else if(((MEMBER_B(_DI,MEMB_FLAGS)>>2)&7)!=SCOPE_STATE) REPORT_CURRENT_TOKEN(0x69);
-    else if((MEMBER_B(_DI,MEMB_FLAGS)&3)==3) {
+    if(_DI==0) REPORT_CURRENT_TOKEN(MSG_FIELD_IDENTIFIER);
+    else if(((MEMBER_B(_DI,MEMB_FLAGS)>>2)&7)!=SCOPE_STATE) REPORT_CURRENT_TOKEN(MSG_ACCESS_DECLARATIONS);
+    else if((MEMBER_B(_DI,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
         inherit=MEMBER_W(_DI,MEMB_VALUE);
         while(inherit!=0) {
             if((SYM_B(inherit,SYM_INLINE_ACCESS)>>2)!=SCOPE_STATE) {REPORT_CURRENT_TOKEN(MSG_ACCESS_DECLARATIONS);_DI=0;break;}
@@ -673,9 +665,9 @@ extern void far ADD_THIS_PARAMETER(unsigned int context, unsigned int expr);
 
 /* TYPE_COMMIT: completes a member function's type before it is declared: operator new
    and delete are static (NO_THIS_PARAMETER; only inline allowed as storage); a
-   constructor gets the hidden virtual-base flag (0x73) when the class has virtual bases
-   and returns X *; a destructor gets the hidden flags parameter (0x69) and returns
-   void; non-static functions get the this parameter. */
+   constructor gets the hidden virtual-base flag when the class has virtual bases and
+   returns X *; a destructor gets the hidden flags parameter and returns void;
+   non-static functions get the this parameter. */
 static void near pascal TYPE_COMMIT(void)
 {
     if (SPECIAL_MEMBER_KIND == 1) {
@@ -687,10 +679,10 @@ static void near pascal TYPE_COMMIT(void)
     } else if (SPECIAL_MEMBER_KIND == 3) {
         if ((*(unsigned int far *)MK_FP(TAG_BODY_POOL_SEG,
             ((unsigned int far *)MK_FP(TYPE_POOL, STRUCT_BODY_TYPE + TYPE_TAG_BODY))[0] + 24) & 4) != 0)
-            ADD_HIDDEN_PARAMETER(TYPE_EXPR, 0x73);
+            ADD_HIDDEN_PARAMETER(TYPE_EXPR,TOK_VIRTUAL);
         *(unsigned int far *)MK_FP(TYPE_POOL,TYPE_EXPR+TYPE_TARGET)=MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,0);
     } else if (SPECIAL_MEMBER_KIND == 4) {
-        ADD_HIDDEN_PARAMETER(TYPE_EXPR, 0x69);
+        ADD_HIDDEN_PARAMETER(TYPE_EXPR,TOK_DELETE);
         *(unsigned int far *)MK_FP(TYPE_POOL,TYPE_EXPR+TYPE_TARGET)=VOID_TYPE;
     }
     if (!NO_THIS_PARAMETER)
@@ -703,17 +695,17 @@ extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsig
 extern unsigned char far pascal SAME_SIGNATURE(unsigned int,unsigned int);
 extern char far * far pascal FORMAT_SYMBOL(unsigned int);
 /* TYPE_RESOLVE: looks in class expr and its bases (only the bases sharing the table
-   pointer, BASE_USED, when flag is set) for a virtual or DDVT function that function
-   symbol type would override: same name and signature (a conversion function: same
-   result type). Warns MSG_VIRTUAL_FUNCTION when the result types differ. Returns the
-   function found or 0; symbol record 0 is the search sentinel. */
-static unsigned int near pascal TYPE_RESOLVE(unsigned int expr,unsigned int type,unsigned char flag)
+   pointer, BASE_USED, when shared_only is set) for a virtual or DDVT function that
+   function symbol type would override: same name and signature (a conversion function:
+   same result type). Warns MSG_VIRTUAL_FUNCTION when the result types differ. Returns
+   the function found or 0; symbol record 0 is the search sentinel. */
+static unsigned int near pascal TYPE_RESOLVE(unsigned int expr,unsigned int type,unsigned char shared_only)
 {
     unsigned int member,result,base;
     _SI=TAG_W(TYPE_W(expr,TYPE_TAG_BODY),TAG_BASES);
     base=SYM_W(type,SYM_TYPE);
     member=FIND_MEMBER_BY_NAME(SYM_W(type,SYM_NAME),expr);
-    if((MEMBER_B(member,MEMB_FLAGS)&3)==3) {
+    if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
         _DI=MEMBER_W(member,MEMB_VALUE);
         SYM_W(0,SYM_TYPE)=base;
         if(SYM_W(_DI,SYM_FUNC_KIND)==FK_CONVERSION) {
@@ -721,14 +713,14 @@ static unsigned int near pascal TYPE_RESOLVE(unsigned int expr,unsigned int type
         } else {
             while(!SAME_SIGNATURE(SYM_W(_DI,SYM_TYPE),base)) _DI=SYM_W(_DI,SYM_NEXT_OVERLOAD);
         }
-        if(_DI!=0 && (SYM_W(_DI,SYM_VIRTUAL_INDEX)!=0 || (SYM_W(_DI,SYM_FUNC_FLAGS)&0x100)!=0)) {
+        if(_DI!=0 && (SYM_W(_DI,SYM_VIRTUAL_INDEX)!=0 || (SYM_W(_DI,SYM_FUNC_FLAGS)&SYMF_DDVT)!=0)) {
             if(!TYPES_COMPATIBLE(TYPE_W(SYM_W(_DI,SYM_TYPE),TYPE_TARGET),TYPE_W(base,TYPE_TARGET),0)) REPORT_DIAGNOSTIC(MSG_VIRTUAL_FUNCTION,FORMAT_SYMBOL(type),FORMAT_SYMBOL(_DI));
             return _DI;
         }
     }
     while(_SI) {
-        if(BASE_B(_SI,BASE_USED)!=0 || !flag) {
-            result=TYPE_RESOLVE(BASE_W(_SI,BASE_TYPE),type,flag);
+        if(BASE_B(_SI,BASE_USED)!=0 || !shared_only) {
+            result=TYPE_RESOLVE(BASE_W(_SI,BASE_TYPE),type,shared_only);
             if(result!=0) return result;
         }
         _SI=BASE_W(_SI,BASE_NEXT);
@@ -737,13 +729,13 @@ static unsigned int near pascal TYPE_RESOLVE(unsigned int expr,unsigned int type
 }
 
 
-/* TYPE_OFFSET: the SYM_VIRTUAL_INDEX for member function node: the slot of the
-   function it overrides in the table-sharing base chain; else, when it is declared
-   virtual (flag) or overrides a virtual function of some other base, a new slot at the
+/* TYPE_OFFSET: the SYM_VIRTUAL_INDEX for member function node: the slot of the function
+   it overrides in the table-sharing base chain; else, when it is declared virtual
+   (is_virtual) or overrides a virtual function of some other base, a new slot at the
    end of the class's table (CLASS_VTABLE_SIZE grows by a near or far function pointer)
    and the result is the old size plus 1; else 0 (not virtual). Also used by IMPLMEMB.C
    (TYPE_OFFSET_FAR) for implicit destructors and operator=. */
-static unsigned int far pascal TYPE_OFFSET(unsigned char flag,unsigned int node)
+static unsigned int far pascal TYPE_OFFSET(unsigned char is_virtual,unsigned int node)
 {
     unsigned int previous;
     register unsigned int result;
@@ -752,9 +744,9 @@ static unsigned int far pascal TYPE_OFFSET(unsigned char flag,unsigned int node)
     result=TYPE_RESOLVE(STRUCT_BODY_TYPE,current,1);
     if(result!=0 && *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,result+SYM_VIRTUAL_INDEX)>0)
         return *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,result+SYM_VIRTUAL_INDEX);
-    if(!flag && TYPE_RESOLVE(STRUCT_BODY_TYPE,current,0)==0) return 0;
+    if(!is_virtual && TYPE_RESOLVE(STRUCT_BODY_TYPE,current,0)==0) return 0;
     previous=CLASS_VTABLE_SIZE;
-    CLASS_VTABLE_SIZE+=(unsigned int)TYPE_SIZE((*(unsigned char far *)MK_FP(TYPE_POOL,*(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,current+SYM_TYPE)+TYPE_FUNC_FLAGS)&1)?INT_FAR_FUNC_PTR_TYPE:INT_NEAR_FUNC_PTR_TYPE);
+    CLASS_VTABLE_SIZE+=(unsigned int)TYPE_SIZE((*(unsigned char far *)MK_FP(TYPE_POOL,*(unsigned int far *)MK_FP(SYMBOL_POOL_SEG,current+SYM_TYPE)+TYPE_FUNC_FLAGS)&FUNCF_FAR)?INT_FAR_FUNC_PTR_TYPE:INT_NEAR_FUNC_PTR_TYPE);
     return previous+1;
 }
 
@@ -762,22 +754,22 @@ static unsigned int far pascal TYPE_OFFSET(unsigned char flag,unsigned int node)
 extern void far pascal PARSE_CONSTANT_EXPR_VALUE(unsigned int,long far *);
 
 /* TYPE_SETUP: parses "= [ n ]" after a member function declarator, Borland's dynamic
-   dispatch number: the class becomes a DDVT class (flag 0x800; warning
+   dispatch number: the class becomes a DDVT class (TAGF_DDVT_CLASS; warning
    MSG_CANNOT_USE_MULTIPLE when the base chain has multiple inheritance) and
    DISPATCH_NUMBER = n is given. The virtual keyword is then not needed (PARSE_FLAG2
    cleared). */
 static void far pascal TYPE_SETUP(void)
 {
     long value;
-    register unsigned int current;
-    if((TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x800)==0) {
-        current=STRUCT_BODY_TYPE;
+    register unsigned int type;
+    if((TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)==0) {
+        type=STRUCT_BODY_TYPE;
         for(;;) {
-            if(TAG_W(TYPE_W(current,TYPE_TAG_BODY),TAG_BASES)==0) break;
-            if(BASE_W(TAG_W(TYPE_W(current,TYPE_TAG_BODY),TAG_BASES),BASE_NEXT)!=0) {REPORT_WARNING(MSG_CANNOT_USE_MULTIPLE);break;}
-            current=BASE_W(TAG_W(TYPE_W(current,TYPE_TAG_BODY),TAG_BASES),BASE_TYPE);
+            if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES)==0) break;
+            if(BASE_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES),BASE_NEXT)!=0) {REPORT_WARNING(MSG_CANNOT_USE_MULTIPLE);break;}
+            type=BASE_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES),BASE_TYPE);
         }
-        TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=0x800;
+        TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=TAGF_DDVT_CLASS;
     }
     ADVANCE_TOKEN();ADVANCE_TOKEN();
     PARSE_CONSTANT_EXPR_VALUE(4,&value);
@@ -788,32 +780,32 @@ static void far pascal TYPE_SETUP(void)
 }
 
 
-/* TYPE_INHERIT: in a DDVT class, makes member function node dynamically dispatched
-   when it overrides a DDVT function (inheriting its id; a different given number is
+/* TYPE_INHERIT: in a DDVT class, makes member function node dynamically dispatched when
+   it overrides a DDVT function (inheriting its id; a different given number is
    MSG_MATCHING_BASE_CLASS) or when a dispatch number was given (overriding an ordinary
    virtual function then is MSG_MATCHING_BASE_CLASS_319). Such functions are far, get
-   SYM_FUNC_FLAGS 0x100 and the id in SYM_VIRTUAL_INDEX, and are counted in TAG_DDVT_COUNT.
+   SYMF_DDVT and the id in SYM_VIRTUAL_INDEX, and are counted in TAG_DDVT_COUNT.
    Otherwise the function gets an ordinary slot (TYPE_OFFSET). */
 static void far pascal TYPE_INHERIT(unsigned int node)
 {
     register unsigned int current=node;
     register unsigned int resolved;
     resolved=TYPE_RESOLVE(STRUCT_BODY_TYPE,current,0);
-    if(resolved!=0 && (SYM_W(resolved,SYM_FUNC_FLAGS)&0x100)!=0) {
-        SYM_W(current,SYM_FUNC_FLAGS)|=0x100;
+    if(resolved!=0 && (SYM_W(resolved,SYM_FUNC_FLAGS)&SYMF_DDVT)!=0) {
+        SYM_W(current,SYM_FUNC_FLAGS)|=SYMF_DDVT;
         SYM_W(current,SYM_VIRTUAL_INDEX)=SYM_W(resolved,SYM_VIRTUAL_INDEX);
         ++TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_DDVT_COUNT);
         TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)&=0xBF;
-        TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)|=1;
-        SYM_B(current,SYM_FLAGS)|=0x80;
+        TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)|=FUNCF_FAR;
+        SYM_B(current,SYM_FLAGS)|=SFLAG_FAR;
         if(DISPATCH_NUMBER_GIVEN!=0 && SYM_W(current,SYM_VIRTUAL_INDEX)!=DISPATCH_NUMBER)
             REPORT_DIAGNOSTIC(MSG_MATCHING_BASE_CLASS,FORMAT_SYMBOL(current),0L);
     } else if(DISPATCH_NUMBER_GIVEN!=0) {
-        SYM_W(current,SYM_FUNC_FLAGS)|=0x100;SYM_W(current,SYM_VIRTUAL_INDEX)=DISPATCH_NUMBER;
+        SYM_W(current,SYM_FUNC_FLAGS)|=SYMF_DDVT;SYM_W(current,SYM_VIRTUAL_INDEX)=DISPATCH_NUMBER;
         ++TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_DDVT_COUNT);
         TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)&=0xBF;
-        TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)|=1;
-        SYM_B(current,SYM_FLAGS)|=0x80;
+        TYPE_B(SYM_W(current,SYM_TYPE),TYPE_FUNC_FLAGS)|=FUNCF_FAR;
+        SYM_B(current,SYM_FLAGS)|=SFLAG_FAR;
         if(resolved!=0 && SYM_W(resolved,SYM_VIRTUAL_INDEX)!=0) REPORT_DIAGNOSTIC(MSG_MATCHING_BASE_CLASS_319,FORMAT_SYMBOL(current),0L);
     } else {
         SYM_W(current,SYM_VIRTUAL_INDEX)=TYPE_OFFSET(PARSE_FLAG2,current);
@@ -829,11 +821,11 @@ extern unsigned int far pascal DECLARE_MEMBER(unsigned int,unsigned int);
    the class: checks storage (only inline) and misplaced virtual (constructor, static),
    reads a dispatch number, completes the type (TYPE_COMMIT), rejects a second
    declaration with the same type, creates the symbol (member, owner ACTIVE_LIST,
-   access, SYM_FUNC_FLAGS 0x10 for constructors, 0x40 for static members), merges it
-   with an earlier declaration (MERGE_FUNCTION_DECLARATION), assigns its virtual slot
-   or DDVT id, links it into the member's overload chain and handles a pure specifier
-   "= 0" (token 0x32 with value 0: SYM_FUNC_FLAGS 0x20 and class flag 0x80; only for
-   virtual functions, MSG_NON_VIRTUAL_FUNCTION). A virtual pascal function is
+   access, SYMF_CTOR_ASSIGNS_THIS for constructors, SYMF_STATIC_MEMBER for static ones),
+   merges it with an earlier declaration (MERGE_FUNCTION_DECLARATION), assigns its
+   virtual slot or DDVT id, links it into the member's overload chain and handles a pure
+   specifier "= 0" (TOK_INT_CONST with value 0: SYMF_PURE_VIRTUAL and TAGF_ABSTRACT;
+   only for virtual functions, MSG_NON_VIRTUAL_FUNCTION). A virtual pascal function is
    MSG_CONFLICTING_TYPE. Returns the symbol. */
 static unsigned int far pascal TYPE_DEFINE(void)
 {
@@ -846,7 +838,7 @@ static unsigned int far pascal TYPE_DEFINE(void)
     TYPE_COMMIT();
     member=FIND_MEMBER_BY_NAME(CURRENT_DECLARATOR_NAME,STRUCT_BODY_TYPE);
     if(member!=0) {
-        if((MEMBER_B(member,MEMB_FLAGS)&3)==3) {symbol=MEMBER_W(member,MEMB_VALUE);goto member_done;}
+        if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {symbol=MEMBER_W(member,MEMB_VALUE);goto member_done;}
     }
     if(member!=0) REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,CURRENT_DECLARATOR_NAME);
     member=0;symbol=0;
@@ -865,17 +857,17 @@ member_done:
             REPORT_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,FORMAT_SYMBOL(search),0L);return 0;
         }
     }
-    result=ALLOC_SYMBOL_ENTRY(CURRENT_DECLARATOR_NAME,6);
+    result=ALLOC_SYMBOL_ENTRY(CURRENT_DECLARATOR_NAME,SC_PARAM);
     SYM_W(result,SYM_FUNC_KIND)=SPECIAL_MEMBER_KIND;
-    SYM_B(result,SYM_FLAGS)|=0x10;
+    SYM_B(result,SYM_FLAGS)|=SFLAG_MEMBER;
     SYM_W(result,SYM_NEXT)=ACTIVE_LIST;
     MERGE_FUNCTION_DECLARATION(SPECIAL_MEMBER_KIND,TYPE_EXPR,&result,symbol,STORAGE_CLASS_TOKEN,&flag);
     SYM_B(result,SYM_INLINE_ACCESS)=(SYM_B(result,SYM_INLINE_ACCESS)&0xE3)|(((unsigned char)SCOPE_STATE&7)<<2);
     if(symbol!=0 && SPECIAL_MEMBER_KIND!=2) SYM_W(result,SYM_FUNC_FLAGS)|=1;
-    if(SPECIAL_MEMBER_KIND==3) {SYM_W(result,SYM_FUNC_FLAGS)|=0x10;}
-    if(NO_THIS_PARAMETER!=0) {SYM_W(result,SYM_FUNC_FLAGS)|=0x40;}
+    if(SPECIAL_MEMBER_KIND==3) {SYM_W(result,SYM_FUNC_FLAGS)|=SYMF_CTOR_ASSIGNS_THIS;}
+    if(NO_THIS_PARAMETER!=0) {SYM_W(result,SYM_FUNC_FLAGS)|=SYMF_STATIC_MEMBER;}
     if(MEMBER_FLAG_200_SWITCH!=0) {TYPE_B(TYPE_EXPR,TYPE_FUNC_FLAGS)|=0x80;}
-    if(TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x800) TYPE_INHERIT(result);
+    if(TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS) TYPE_INHERIT(result);
     else {
         SYM_W(result,SYM_VIRTUAL_INDEX)=TYPE_OFFSET(PARSE_FLAG2,result);
     }
@@ -891,8 +883,8 @@ member_done:
         if(CURRENT_TOKEN==TOK_INT_CONST && CURRENT_TOKEN_VALUE==0L) {
             if(SYM_W(result,SYM_VIRTUAL_INDEX)==0) REPORT_DIAGNOSTIC(MSG_NON_VIRTUAL_FUNCTION,FORMAT_SYMBOL(result),0L);
             else {
-                SYM_W(result,SYM_FUNC_FLAGS)|=0x20;
-                TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=0x80;
+                SYM_W(result,SYM_FUNC_FLAGS)|=SYMF_PURE_VIRTUAL;
+                TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)|=TAGF_ABSTRACT;
             }
             ADVANCE_TOKEN();
         } else {REPORT_CURRENT_TOKEN(MSG_BAD_SYNTAX_PURE);SKIP_BRACE_GROUP();}
@@ -905,10 +897,10 @@ extern int FUNCTION_BODY_DEPTH;
 
 extern unsigned int far pascal PREPARE_SYMBOL(unsigned int);
 extern void far pascal SET_PREPARED_FLAGS(unsigned int,unsigned int);
-/* TYPE_VIRTUAL: despite its name, declares a static data member: a member of kind 2
-   whose value is an extern (storage class 2) member symbol, far when the class is far
-   or huge (unless declared near, PARSE_CLASS 8), when declared far (PARSE_CLASS 9), or
-   for a far array. Its definition comes later outside the class (DEFINE_STATIC_DATA_MEMBER in
+/* TYPE_VIRTUAL: declares a static data member: a MEMBER_IS_STATIC member whose value is
+   an extern (SC_EXTERN) member symbol, far when the class is far or huge (unless
+   declared near, PARSE_CLASS 8), when declared far (PARSE_CLASS 9), or for a far array.
+   Its definition comes later outside the class (DEFINE_STATIC_DATA_MEMBER in
    FUNCDECL.C). Not allowed in a local class. */
 static void far pascal TYPE_VIRTUAL(void)
 {
@@ -917,14 +909,14 @@ static void far pascal TYPE_VIRTUAL(void)
     register unsigned int member;
     register unsigned int node;
     if(FUNCTION_BODY_DEPTH>0) REPORT_DIAGNOSTIC(MSG_CANNOT_HAVE_LOCAL,(char far *)STR_STATIC_MEMBER,0L);
-    special=((TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x108)!=0 && PARSE_CLASS!=8) ||
-        PARSE_CLASS==9 || (TYPE_W(TYPE_EXPR,TYPE_KIND)==TK_ARRAY && (TYPE_B(TYPE_EXPR,TYPE_ATTRS)&0x40));
+    special=((TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))!=0 && PARSE_CLASS!=8) ||
+        PARSE_CLASS==9 || (TYPE_W(TYPE_EXPR,TYPE_KIND)==TK_ARRAY && (TYPE_B(TYPE_EXPR,TYPE_ATTRS)&TYPEF_FAR_ARRAY));
     member=DECLARE_MEMBER(CURRENT_DECLARATOR_NAME,2);
-    MEMBER_W(member,MEMB_VALUE)=node=ALLOC_SYMBOL_ENTRY(CURRENT_DECLARATOR_NAME,5);
+    MEMBER_W(member,MEMB_VALUE)=node=ALLOC_SYMBOL_ENTRY(CURRENT_DECLARATOR_NAME,SC_AUTO);
     SYM_W(node,SYM_TYPE)=TYPE_EXPR;
     SYM_W(node,SYM_NEXT)=ACTIVE_LIST;
     SYM_B(node,SYM_STORAGE_CLASS)=(SYM_B(node,SYM_STORAGE_CLASS)&7)|0x10;
-    SYM_B(node,SYM_FLAGS)|=0x12 | (special?0x80:0);
+    SYM_B(node,SYM_FLAGS)|=(SFLAG_DEFINED|SFLAG_MEMBER) | (special?0x80:0);
     SYM_W(node,SYM_STORAGE)=0;
     result=PREPARE_SYMBOL(node);
     SET_PREPARED_FLAGS(result,special?0x10:4);
@@ -952,7 +944,7 @@ static void far pascal TYPE_RELINK(void)
     inherited=MEMBER_W(member,MEMB_VALUE);
     member=TAG_W(TYPE_W(TYPE_EXPR,TYPE_TAG_BODY),TAG_MEMBERS);
     while(member) {
-        if((MEMBER_B(member,MEMB_FLAGS)&3)==0) {
+        if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD) {
             created=COPY_MEMBER_RECORD(member,inherited,TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS),SCOPE_STATE);
             TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS)=created;
             CACHE_MEMBER_LOOKUP(MEMBER_W(created,MEMB_NAME),STRUCT_BODY_TYPE,created);
@@ -1013,15 +1005,15 @@ extern unsigned int far MAKE_POINTER_TYPE(unsigned int type, unsigned int value,
 extern unsigned int far pascal PARSE_FUNCTION_DECLARATOR(unsigned int,struct DeclarationFlags);
 extern void far RECORD_INLINE_BODY(unsigned int value);
 
-/* TYPE_ENUM: despite its name, a constructor declaration "X(...)" inside class X:
-   parses the parameter list (result type X *), makes it inline when a body or
-   mem-initializer list follows, declares it (TYPE_DEFINE) and records the body
-   (RECORD_INLINE_BODY). Returns 1 when a body was recorded (no ';' expected). */
+/* TYPE_ENUM: a constructor declaration "X(...)" inside class X: parses the parameter
+   list (result type X *), makes it inline when a body or mem-initializer list follows,
+   declares it (TYPE_DEFINE) and records the body (RECORD_INLINE_BODY). Returns 1 when a
+   body was recorded (no ';' expected). */
 static unsigned char far pascal TYPE_ENUM(void)
 {
     unsigned int result;
 
-    TYPE_EXPR = PARSE_FUNCTION_DECLARATOR(MAKE_POINTER_TYPE(STRUCT_BODY_TYPE, 0, 0),MEMBER_DECL_ATTRIBUTES);
+    TYPE_EXPR = PARSE_FUNCTION_DECLARATOR(MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0, 0),MEMBER_DECL_ATTRIBUTES);
     if (STORAGE_CLASS_TOKEN == TOK_NONE &&
         (CURRENT_TOKEN == TOK_LBRACE || CURRENT_TOKEN == TOK_COLON))
         STORAGE_CLASS_TOKEN = 0x6B;
@@ -1096,11 +1088,11 @@ static void far pascal TYPE_APPLY(void)
 }
 
 
-/* TYPE_ARRAY: despite its name, a friend declaration with a declarator: declares it
-   with TYPE_FINALIZE and, when a function body follows, records it as an inline
-   function (storage class 3) queued on INLINE_BODY_QUEUE, to be compiled when the
-   class is complete. depth > 1 (not the first declarator) cannot have a body. Returns 1
-   when a body was recorded. */
+/* TYPE_ARRAY: a friend declaration with a declarator: declares it with TYPE_FINALIZE
+   and, when a function body follows, records it as an inline function (storage class
+   SC_STATIC) queued on INLINE_BODY_QUEUE, to be compiled when the class is complete.
+   depth > 1 (not the first declarator) cannot have a body. Returns 1 when a body was
+   recorded. */
 static unsigned char far pascal TYPE_ARRAY(unsigned int depth)
 {
     register unsigned int node;
@@ -1148,7 +1140,7 @@ static unsigned char far pascal TYPE_RECORD(unsigned int depth)
     if (SPECIAL_MEMBER_KIND == 0) {
         node = LOOKUP_NAME(CURRENT_DECLARATOR_NAME);
         if (node != 0 &&
-            ((int)*(unsigned char far *)MK_FP(SYMBOL_POOL_SEG, node + SYM_STORAGE_CLASS) >> 3) == 0x0B &&
+            ((int)*(unsigned char far *)MK_FP(SYMBOL_POOL_SEG, node + SYM_STORAGE_CLASS) >> 3) == SC_TAG &&
             *(unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node + SYM_TYPE) == STRUCT_BODY_TYPE) {
             SPECIAL_MEMBER_KIND = 3;
             _AX = RETURN_TYPE_OMITTED;
@@ -1198,9 +1190,9 @@ extern struct DeclarationFlags MEMBER_DECL_ATTRIBUTES,EXPR_TEMP2;
 /* TYPE_CLASSIFY: reads the start of a member declaration and returns its kind for
    TYPE_CLOSE: 2 access specifier, 3 access declaration (Base::...), 6 constructor
    declaration (X followed by '(' that PARSE_STATE_CHECK accepts), 1 declarators follow,
-   5 friend without declarator, 4 anonymous union, 0 a type alone (it must name a tag
-   or be an enum). Reads the declaration specifiers (storage only none, static, inline
-   or typedef). The table at DS:09CA read through a near pointer is EXPR_FLAGS. */
+   5 friend without declarator, 4 anonymous union, 0 a type alone (it must name a tag or
+   be an enum). Reads the declaration specifiers (storage only none, static, inline or
+   typedef). */
 static unsigned int far pascal TYPE_CLASSIFY(void)
 {
     if (CURRENT_TOKEN == TOK_PRIVATE || CURRENT_TOKEN == TOK_PUBLIC || CURRENT_TOKEN == TOK_PROTECTED)
@@ -1331,8 +1323,8 @@ classify:
 }
 
 
-/* TYPE_ATTACH: an enumerator of enum source declared inside a class becomes a member
-   of kind 1 named type with value value (the long value is passed as two words:
+/* TYPE_ATTACH: an enumerator of enum source declared inside a class becomes a
+   MEMBER_IS_ENUMERATOR member named type with value value (a long passed as two words:
    context is its high word, unused). The first one is also stored as the enum's
    TAG_MEMBERS. DECLARE_MEMBER's result is taken from _AX. */
 static void far pascal TYPE_ATTACH(unsigned int source, unsigned int type,

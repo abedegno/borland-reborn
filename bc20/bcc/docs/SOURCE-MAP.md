@@ -213,9 +213,10 @@ role column comes from each file's header comment, the functions column from its
 | output/OBJSYMS.C | ovr137_C100UNIT | object output: OMF symbol records and Turbo Debugger comment records | C_WRITE_OBJ_SYMBOLS, EMIT_TYPE_DEBUG_INFO, EMIT_ENUM_DEBUG_INFO, EMIT_STRUCT_DEBUG_INFO, EMIT_DEBUG_SYMBOL_ENTRY ... |
 | output/OMFWRITE.C | ovr144_C117UNIT | OMF object-file writer (OBJ_*) | OBJ_RESET_RECORD, OBJ_PUT_BYTE, OBJ_PUT_INDEX, OBJ_RECORD_LENGTH, OBJ_PUT_NAME ... |
 | output/SRCSEGS.C | ovr160_C82UNIT | object output: numbered records tying source files to code segments (new, clone on segment change, find by serial); probably for line-number debug records | NEW_SERIAL_NODE, CLONE_NODE_KEEP_SERIAL, CLONE_NODE_NEW_SERIAL, FIND_NODE_BY_SERIAL |
+| overlay/HPDOSDUP.ASM | CODE_2_RH4682 | overlay manager and swap file: RH_DOS_DUP duplicates a file handle (DOS 45h); in the IDE also DOS's allocate and free | RH_DOS_DUP |
 | overlay/OVREXMEM.ASM | CODE_2_RG2BREST | CODE_2:3F88..45D6, hand-written assembly: the overlay manager's EMS and |  |
 | overlay/OVRLOAD.ASM | CODE_3_R3OVR | Segment 059A:0004..00DD (CODE_3 through CODE_4:000D), part of the overlay | OVR_ENSURE_IMAGE_LOADED |
-| overlay/OVRMGR.ASM | CODE_2_RG2CEND | CODE_2:4682..5060, hand-written assembly: the overlay manager (Borland's |  |
+| overlay/OVRMGR.ASM | CODE_2_RG2CEND | CODE_2:4694..5060, hand-written assembly: the overlay manager (Borland's |  |
 | parser/ASMSTMT.C | ovr117_C129UNIT | parser: inline assembly statements (asm keyword): scans asm tokens, mnemonics and operands and hands each statement to the assembler encoder | BCC_PARSE_DIAGNOSTIC, BCC_NODE_ERROR, BCC_NAME_COMPARE, SCAN_ASM_TOKEN, PARSE_ASM_STATEMENT ... |
 | parser/CDECL.C | ovr127_C202UNIT | parser (C mode): external and local declarations: storage classes, struct fields and bitfields, initializers and their data, function definitions | BCC_STATEMENT_MAIN, TOKEN_STARTS_TYPE, BCC_STMT_BUILD, BCC_STMT_SPECIAL_CHECK, BCC_STMT_ALLOC ... |
 | parser/CDECLR.C | ovr134_C125UNIT | parser (C mode): declarators: parameter and abstract declarators, declarator trees, parameter lists, binding a declarator to its type, building function types | BCC_STMT_DECL_NEW, PARSE_PARAM_DECLARATOR, PARSE_ABSTRACT_DECLARATOR, BCC_STMT_BEGIN, PARSE_DECLARATOR_TREE ... |

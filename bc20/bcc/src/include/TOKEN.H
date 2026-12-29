@@ -118,4 +118,10 @@
 #define TOK_LE 0x28 /* '<=' */
 #define TOK_GE 0x29 /* '>=' */
 #define TOK_ARROW 0x30 /* '->' */
+#define TOK_DOT_STAR 0x64       /* '.*' */
+#define TOK_ARROW_STAR 0x66     /* '->*' */
+/* TOKEN_NAMES also holds the names the compiler gives to special members: operator functions
+   under their token, conversion functions under TOK_TYPEDEF, and these two */
+#define NAME_CONSTRUCTOR 5
+#define NAME_DESTRUCTOR 6
 #endif

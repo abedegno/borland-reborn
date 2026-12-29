@@ -119,9 +119,9 @@ static void near pascal APPEND_TYPE_SPELLING(register unsigned int type,struct N
         APPEND_CHAR('?',out);
         return;
     }
-    /* Leading const/volatile, except for kinds with EXPR_FLAGS bit 0x14 (probably the
-       pointer kinds, whose qualifiers are written after the '*' below). */
-    if(!(EXPR_FLAGS[T(type,0)]&0x14)) {
+    /* Leading const/volatile, except for kinds with POINTER_KIND (probably the pointer
+       kinds, whose qualifiers are written after the '*' below). */
+    if(!(EXPR_FLAGS[T(type,0)]&POINTER_KIND)) {
         if(TB(type,2)&1)
             APPEND_TEXT(STR_CONST,out);
         if(TB(type,2)&2)
@@ -354,9 +354,10 @@ long far pascal CLASS_NAME_OF_TYPE(register unsigned int type)
 {
     return (long)SYMBOL_NAME_TEXT(LINK(T(type,5),6));
 }
-/* Spells a compiler-generated special member of class type: kind 11 "X::operator=(...)",
-   kind 6 the destructor "X::~X(...)", else the constructor "X::X(...)". reference set
-   puts "X&" between the parentheses (copy constructor or assignment). */
+/* Spells a compiler-generated special member of class type: kind TOK_ASSIGN
+   "X::operator=(...)", kind 6 the destructor "X::~X(...)", else the constructor
+   "X::X(...)". reference set puts "X&" between the parentheses (copy constructor or
+   assignment). */
 long far pascal FORMAT_SPECIAL_MEMBER(unsigned int kind,unsigned int reference,unsigned int type)
 {
     char far *start;

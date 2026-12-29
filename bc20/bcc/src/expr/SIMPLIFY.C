@@ -311,14 +311,14 @@ extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int
 NODE_PART pascal SIMPLIFY_CALL(register unsigned int expr)
 {
     unsigned char zero;
-    unsigned int item;
+    unsigned int argument;
 
     EXPR_W(expr,EXPR_LEFT)=SIMPLIFY_NODE(EXPR_W(expr,EXPR_LEFT),4,2);
     zero=EXPR_W(EXPR_W(expr,EXPR_LEFT),EXPR_OP)==0;
-    for (item=EXPR_W(expr,EXPR_RIGHT); item; item=EXPR_W(item,EXPR_LEFT)) {
-        EXPR_W(item,EXPR_RIGHT)=SIMPLIFY_NODE(EXPR_W(item,EXPR_RIGHT),4,1);
-        if (!zero && EXPR_W(item,EXPR_RIGHT))
-            zero=EXPR_W(EXPR_W(item,EXPR_RIGHT),EXPR_OP)==0;
+    for (argument=EXPR_W(expr,EXPR_RIGHT); argument; argument=EXPR_W(argument,EXPR_LEFT)) {
+        EXPR_W(argument,EXPR_RIGHT)=SIMPLIFY_NODE(EXPR_W(argument,EXPR_RIGHT),4,1);
+        if (!zero && EXPR_W(argument,EXPR_RIGHT))
+            zero=EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_OP)==0;
     }
     if (zero)
         expr=REPORT_EXPR_ERROR_PLAIN(0,expr);
@@ -614,7 +614,7 @@ static unsigned int near pascal SIMPLIFY_MEMBER(unsigned int expr,unsigned int m
     unsigned char seg_ptr;
     unsigned char huge_ptr;
     unsigned int left;
-    unsigned int temp;
+    unsigned int address;
 
     left=EXPR_W(expr,EXPR_LEFT);
     right=EXPR_W(expr,EXPR_RIGHT);
@@ -626,19 +626,19 @@ static unsigned int near pascal SIMPLIFY_MEMBER(unsigned int expr,unsigned int m
     if (EXPR_W(left,EXPR_OP)==EOP_SYMBOL)
         EXPR_W(left,EXPR_RIGHT)+=EXPR_W(right,EXPR_LEFT);
     else if (EXPR_W(right,EXPR_LEFT)!=0 || seg_ptr || direct) {
-        temp=MAKE_ADDRESS_OF(left);
+        address=MAKE_ADDRESS_OF(left);
         if (!direct) {
-            temp=MAKE_BINARY_NODE(TOK_PLUS,temp,
+            address=MAKE_BINARY_NODE(TOK_PLUS,address,
                 MAKE_INT_CONSTANT(huge_ptr ? LONG_TYPE : SIZE_T_TYPE,EXPR_W(right,EXPR_LEFT)));
-            EXPR_W(temp,EXPR_TYPE)=EXPR_W(EXPR_W(temp,EXPR_LEFT),EXPR_TYPE);
+            EXPR_W(address,EXPR_TYPE)=EXPR_W(EXPR_W(address,EXPR_LEFT),EXPR_TYPE);
             if (seg_ptr) {
-                EXPR_W(temp,EXPR_OP)=EOP_FAR_ADDR;
-                EXPR_W(temp,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(EXPR_W(temp,EXPR_TYPE),TYPE_TARGET),TK_FAR_PTR,0);
+                EXPR_W(address,EXPR_OP)=EOP_FAR_ADDR;
+                EXPR_W(address,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(EXPR_W(address,EXPR_TYPE),TYPE_TARGET),TK_FAR_PTR,0);
             }
-            EXPR_B(temp,EXPR_NODE_FLAGS)=NODEF_ANALYSED;
-            left=SIMPLIFY_NODE(MAKE_DEREFERENCE(temp),mode==0 ? 0 : 4,mode);
+            EXPR_B(address,EXPR_NODE_FLAGS)=NODEF_ANALYSED;
+            left=SIMPLIFY_NODE(MAKE_DEREFERENCE(address),mode==0 ? 0 : 4,mode);
         } else {
-            left=MAKE_ADDRESS_OF(temp);
+            left=MAKE_ADDRESS_OF(address);
             EXPR_B(left,EXPR_NODE_FLAGS)=NODEF_ANALYSED;
         }
     }

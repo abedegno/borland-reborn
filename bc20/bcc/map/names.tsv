@@ -2595,7 +2595,7 @@ NON_CPP_CLEARED_WORD_6170	NON_CPP_CLEARED_WORD_A	descriptive	only use: cleared i
 PARSER_RESET_BYTE_63A2	PARSER_RESET_BYTE_A	descriptive	only use: cleared by INIT_PARSER (first of two such bytes)
 PARSER_RESET_BYTE_6488	PARSER_RESET_BYTE_B	descriptive	only use: cleared by INIT_PARSER (second of two such bytes)
 NON_CPP_CLEARED_WORD_648E	NON_CPP_CLEARED_WORD_B	descriptive	only use: cleared in INITTYPE's non-C++ branch next to NON_CPP_CLEARED_WORD_A
-BCC_DOS_DUP_4682	RH_DOS_DUP	descriptive	RG2CEND 4682: int 21h AH=45h duplicate handle, -1 on error; SWAP_EXTEND_FILE dups and closes to flush the swap file (cf RH_DOS_CLOSE)
+BCC_DOS_DUP_4682	RH_DOS_DUP	descriptive	RH4682 4682: int 21h AH=45h duplicate handle, -1 on error; SWAP_EXTEND_FILE dups and closes to flush the swap file (cf RH_DOS_CLOSE)
 BCC_FAR_55EE	OVR_PRELOAD_SEGMENT	descriptive	RG2CEND 4CAE (header comment "far preload"): if the stub segment's image is not loaded makes it resident (4C71) and calls ds:[90h]; called by PIN_SEGMENT
 SWAP_OPEN_06BE	SWAP_FILE_PREPARED	descriptive	SWAP_PREPARE_FILE tests it, sets it once, then extends the swap file by 128K
 BCC_FAR_DCD0	EMIT_INITIALIZER_VALUE_FAR	descriptive	far stub 0DCB:0020 jumps to offset 0 of STAOV15F's overlay = static EMIT_INITIALIZER_VALUE(node,direct); called by C202UNIT/C77UNIT

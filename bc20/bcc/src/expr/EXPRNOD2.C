@@ -113,7 +113,7 @@ unsigned int far pascal BCC_NODE_REAL(void far *value,register unsigned int type
 unsigned int far pascal BCC_NODE_TO_TYPE(unsigned int node,unsigned int type)
 {
     unsigned int oldkind,kind;
-    char temp[10];
+    char real[10];
 
     if(K(node)==0) return node;
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
@@ -137,7 +137,7 @@ unsigned int far pascal BCC_NODE_TO_TYPE(unsigned int node,unsigned int type)
                     L(node,EXPR_VALUE)=((unsigned long)DEBUG_DATA_SEGMENT<<16)|W(node,EXPR_LEFT);
                     return node;
                 } else
-                    _REPORT_ERROR(0x63);
+                    _REPORT_ERROR(MSG_NEAR_POINTER_CONVERSION);
             }
             return ((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
         }
@@ -163,32 +163,32 @@ unsigned int far pascal BCC_NODE_TO_TYPE(unsigned int node,unsigned int type)
         switch(kind) {
         case TK_FLOAT:case TK_DOUBLE:case TK_LDOUBLE:
             if(EXPR_FLAGS[oldkind]&UNSIGNED_KIND)
-                RTL_ULONG_TO_LDOUBLE(L(node,EXPR_VALUE),temp);
+                RTL_ULONG_TO_LDOUBLE(L(node,EXPR_VALUE),real);
             else
-                RTL_LONG_TO_LDOUBLE(L(node,EXPR_VALUE),temp);
+                RTL_LONG_TO_LDOUBLE(L(node,EXPR_VALUE),real);
             if(kind==TK_FLOAT)
-                RTL_LDOUBLE_ROUND_TO_FLOAT(temp);
+                RTL_LDOUBLE_ROUND_TO_FLOAT(real);
             else if(kind==TK_DOUBLE)
-                RTL_LDOUBLE_ROUND_TO_DOUBLE(temp);
-            return BCC_NODE_REAL(temp,type);
+                RTL_LDOUBLE_ROUND_TO_DOUBLE(real);
+            return BCC_NODE_REAL(real,type);
         }
         L(node,EXPR_VALUE)=TOKEN_CONVERT(L(node,EXPR_VALUE),kind);
         W(node,EXPR_KIND)=kind;
         W(node,EXPR_TYPE)=type;
         return node;
     } else if(K(node)==EOP_REAL_CONST) {
-        RTL_MEMMOVE(temp,MK_FP(EXPR_POOL_SEG.segment,node+10),10);
+        RTL_MEMMOVE(real,MK_FP(EXPR_POOL_SEG.segment,node+10),10);
         if(kind==TK_FLOAT) {
-            RTL_LDOUBLE_ROUND_TO_FLOAT(temp);
-            RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG.segment,node+10),temp,10);
+            RTL_LDOUBLE_ROUND_TO_FLOAT(real);
+            RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG.segment,node+10),real,10);
         } else if(kind==TK_DOUBLE) {
-            RTL_LDOUBLE_ROUND_TO_DOUBLE(temp);
-            RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG.segment,node+10),temp,10);
+            RTL_LDOUBLE_ROUND_TO_DOUBLE(real);
+            RTL_MEMMOVE(MK_FP(EXPR_POOL_SEG.segment,node+10),real,10);
         } else if(kind!=TK_LDOUBLE) {
             if(EXPR_FLAGS[kind]&UNSIGNED_KIND)
-                L(node,EXPR_VALUE)=RTL_LDOUBLE_TO_ULONG(temp);
+                L(node,EXPR_VALUE)=RTL_LDOUBLE_TO_ULONG(real);
             else
-                L(node,EXPR_VALUE)=RTL_LDOUBLE_TO_LONG(temp);
+                L(node,EXPR_VALUE)=RTL_LDOUBLE_TO_LONG(real);
             K(node)=EOP_CONST;
         }
         W(node,EXPR_KIND)=kind;
@@ -216,9 +216,9 @@ unsigned int far pascal CPP_NEW_CONSTANT_NODE(register unsigned int type,long va
 }
 #endif
 
-/* CPP_NEW_BITFIELD_NODE: a bitfield access node (EOP_BITFIELD) of the object left;
-   first = width, second = shift (C_NEW_BITFIELD_NODE). */
-unsigned int far pascal CPP_NEW_BITFIELD_NODE(unsigned int left,register unsigned int type,unsigned char first,unsigned char second)
+/* CPP_NEW_BITFIELD_NODE: a bitfield access node (EOP_BITFIELD) of object
+   (C_NEW_BITFIELD_NODE). */
+unsigned int far pascal CPP_NEW_BITFIELD_NODE(unsigned int object,register unsigned int type,unsigned char width,unsigned char shift)
 {
     register unsigned int node;
     node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));
@@ -228,9 +228,9 @@ unsigned int far pascal CPP_NEW_BITFIELD_NODE(unsigned int left,register unsigne
     W(node,EXPR_QUAL_FLAGS)=0;
     B(node,EXPR_NODE_FLAGS)=0;
     B(node,EXPR_NODE_FLAGS2)=0;
-    W(node,EXPR_LEFT)=left;
-    B(node,EXPR_BIT_WIDTH)=first;
-    B(node,EXPR_BIT_SHIFT)=second;
+    W(node,EXPR_LEFT)=object;
+    B(node,EXPR_BIT_WIDTH)=width;
+    B(node,EXPR_BIT_SHIFT)=shift;
     return node;
 }
 
@@ -320,16 +320,16 @@ static unsigned int near pascal BCC_NODE_COPY_NEAR(unsigned int node)
    (HOIST_LVALUE_ADDR_TO_TEMP). */
 static unsigned int near pascal BCC_NODE_NORMALIZE(register unsigned int node)
 {
-    unsigned int root,first,binary,result,classification;
+    unsigned int root,target,save,result,temporary;
     register unsigned int child;
     if(K(node)==EOP_BITFIELD) root=W(node,EXPR_LEFT);
     else root=node;
     child=W(root,EXPR_LEFT);
-    classification=NEW_TEMPORARY_HOOK(W(child,EXPR_TYPE));
-    first=((NewSymbolNodeWithWords)NEW_SYMBOL_NODE_HOOK)(EOP_LOCAL,W(child,EXPR_TYPE),classification,0,0);
-    W(root,EXPR_LEFT)=((NewSymbolNodeWithWords)NEW_SYMBOL_NODE_HOOK)(EOP_LOCAL,W(child,EXPR_TYPE),classification,0,0);
-    binary=((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(EOP_ASSIGN,W(child,EXPR_TYPE),first,child);
-    result=((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(EOP_DEREF,W(root,EXPR_TYPE),binary,0);
+    temporary=NEW_TEMPORARY_HOOK(W(child,EXPR_TYPE));
+    target=((NewSymbolNodeWithWords)NEW_SYMBOL_NODE_HOOK)(EOP_LOCAL,W(child,EXPR_TYPE),temporary,0,0);
+    W(root,EXPR_LEFT)=((NewSymbolNodeWithWords)NEW_SYMBOL_NODE_HOOK)(EOP_LOCAL,W(child,EXPR_TYPE),temporary,0,0);
+    save=((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(EOP_ASSIGN,W(child,EXPR_TYPE),target,child);
+    result=((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(EOP_DEREF,W(root,EXPR_TYPE),save,0);
     if(K(node)==EOP_BITFIELD)
         result=NEW_BITFIELD_NODE_HOOK(result,W(node,EXPR_TYPE),B(node,EXPR_BIT_WIDTH),B(node,EXPR_BIT_SHIFT));
     return result;

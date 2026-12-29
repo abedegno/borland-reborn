@@ -61,15 +61,15 @@ extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
 
 /* PARSE_INLINE_STATEMENTS: parses statements and declarations up to the end of the
    current block (while the token can start one, TYPE_FLAGS 0x108) and joins them with
-   commas. *flag is set when one of them returns. */
-static unsigned int far pascal PARSE_INLINE_STATEMENTS(unsigned char far *flag,struct InlineContext far *context)
+   commas. *returns is set when one of them returns. */
+static unsigned int far pascal PARSE_INLINE_STATEMENTS(unsigned char far *returns,struct InlineContext far *context)
 {
     unsigned char sub;
     register unsigned int list;
     register unsigned int item;
 
     list=0;
-    *flag=0;
+    *returns=0;
     while(TYPE_FLAGS[CURRENT_TOKEN]&0x108) {
         if(TOKEN_IS_TYPE_START(&CURRENT_TOKEN_RECORD) && (PEEK_TOKEN(),TOKEN_TYPE.kind)!=0x67 &&
            (PEEK_TOKEN(),TOKEN_TYPE.kind)!=1) {
@@ -78,7 +78,7 @@ static unsigned int far pascal PARSE_INLINE_STATEMENTS(unsigned char far *flag,s
         } else {
             item=PARSE_INLINE_STATEMENT(&sub,context);
             if(sub)
-                *flag=1;
+                *returns=1;
         }
         list=JOIN_COMMA_EXPR(list,item);
     }
@@ -107,9 +107,9 @@ extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
 
 /* APPEND_TAIL_TO_BRANCHES: for each pending conditional in the list "node", appends a
    copy of expr (the statements that follow an if) to the arm that did not return.
-   flag set (expr itself returns) removes the entry from the list. */
+   returns set (expr itself returns) removes the entry from the list. */
 static void near pascal APPEND_TAIL_TO_BRANCHES(register unsigned int node,unsigned int expr,
-    unsigned char flag)
+    unsigned char returns)
 {
     unsigned int inner;
     register unsigned int copy;
@@ -122,7 +122,7 @@ static void near pascal APPEND_TAIL_TO_BRANCHES(register unsigned int node,unsig
         inner=EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_RIGHT);
         copy=COPY_EXPR_TREE(expr);
         EXPR_W(inner,EXPR_RIGHT)=JOIN_COMMA_EXPR(EXPR_W(inner,EXPR_RIGHT),copy);
-        if(flag)
+        if(returns)
             EXPR_W(node,EXPR_RIGHT)=0;
         else if(EXPR_W(copy,EXPR_OP)==EOP_IF)
             EXPR_W(node,EXPR_RIGHT)=copy;
@@ -145,7 +145,7 @@ extern unsigned int far pascal MAKE_LIST_NODE(unsigned int,unsigned int);
    negated. chained is 1 for a statement-level if, whose following statements may then
    be pulled into the non-returning arm. A dead if (after a return) is parsed and
    dropped. */
-static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned char far *flag,
+static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned char far *returns,
     struct InlineContext far *context)
 {
     unsigned int condition;
@@ -162,7 +162,7 @@ static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned ch
     saved=context->returned;
     then_flag=0;
     else_flag=0;
-    *flag=0;
+    *returns=0;
     list=context->temps;
     context->temps=0;
     IN_ERROR_RECOVERY=0;
@@ -220,10 +220,10 @@ static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned ch
     result=MAKE_CONDITIONAL_NODE(TOK_INLINE,condition,then_part,else_part);
     if(else_flag) {
         context->returned=1;
-        *flag=1;
+        *returns=1;
     } else if(then_flag) {
         context->temps=MAKE_LIST_NODE(result,context->temps);
-        *flag=1;
+        *returns=1;
     }
     return result;
 }
@@ -238,7 +238,7 @@ extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
    (see the overview). Labels ("name :" and stray ":") are skipped. For "else" and for
    tokens that cannot start a statement, result is returned without being set. Returns 0
    for dead code (after a return). */
-unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct InlineContext far *context)
+unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *returns,struct InlineContext far *context)
 {
     unsigned char saved;
     register unsigned int result;
@@ -249,17 +249,17 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct In
             ADVANCE_TOKEN();
         ADVANCE_TOKEN();
     }
-    *flag=0;
+    *returns=0;
     switch(CURRENT_TOKEN) {
     case TOK_SEMICOLON:
         ADVANCE_TOKEN();
         result=MAKE_INT_CONSTANT(INT_TYPE,0L);
         break;
     case TOK_LBRACE:
-        result=PARSE_INLINE_BLOCK(flag,context);
+        result=PARSE_INLINE_BLOCK(returns,context);
         break;
     case TOK_IF:
-        result=PARSE_INLINE_IF(1,flag,context);
+        result=PARSE_INLINE_IF(1,returns,context);
         break;
     case TOK_ELSE:   /* bug (read, not run): result is returned without a value */
         ADVANCE_TOKEN();
@@ -278,7 +278,7 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct In
                 result=MAKE_UNARY_NODE(TOK_XOR,result);
             else
                 result=MAKE_CAST_NODE(context->type,result);
-            *flag=1;
+            *returns=1;
             context->returned=1;
         }
         break;
@@ -305,14 +305,14 @@ extern unsigned int SCOPE_POOL_SEG;
 extern void far pascal POP_SCOPE(unsigned char);
 
 /* PARSE_INLINE_BLOCK: parses { ... } as a comma list, closing the block's scope. */
-unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *flag,struct InlineContext far *context)
+unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *returns,struct InlineContext far *context)
 {
     unsigned int result;
 
     if(CURRENT_TOKEN==TOK_LBRACE)
         ADVANCE_TOKEN();
     BLOCK_NEST_LEVEL++;
-    result=PARSE_INLINE_STATEMENTS(flag,context);
+    result=PARSE_INLINE_STATEMENTS(returns,context);
     if(SCOPE_W(CURRENT_SCOPE,SCOPE_NEST_LEVEL)==BLOCK_NEST_LEVEL)
         POP_SCOPE(1);
     if(CURRENT_TOKEN==TOK_RBRACE)
@@ -692,7 +692,7 @@ extern unsigned int far pascal BUILD_DESTRUCTOR_BODY(unsigned int,unsigned int,u
    guards it all with "this != 0". */
 static unsigned int far pascal EXPAND_DESTRUCTOR_BODY(unsigned int call,struct InlineContext far *context)
 {
-    unsigned int value;
+    unsigned int this_node;
     unsigned int name;
     unsigned int alias;
     unsigned char sub;
@@ -707,8 +707,8 @@ static unsigned int far pascal EXPAND_DESTRUCTOR_BODY(unsigned int call,struct I
     BLOCK_NEST_LEVEL++;
     body=PARSE_INLINE_STATEMENTS(&sub,context);
     body=JOIN_COMMA_EXPR(body,BUILD_DESTRUCTOR_BODY(CURRENT_CLASS_TYPE,name,ASSIGNS_TO_THIS(body),alias));
-    value=BUILD_THIS_NODE(name);
-    result=MAKE_CONDITIONAL_NODE(TOK_INLINE,value,body,MAKE_INT_CONSTANT(VOID_TYPE,0L));
+    this_node=BUILD_THIS_NODE(name);
+    result=MAKE_CONDITIONAL_NODE(TOK_INLINE,this_node,body,MAKE_INT_CONSTANT(VOID_TYPE,0L));
     CTOR_CHECK_THIS_ASSIGN=(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_SIMPLE_BASES)!=0;
     result=BIND_INLINE_PARAMETERS(call,result);
     return result;

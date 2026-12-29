@@ -19,28 +19,24 @@
    - base-class questions (IS_BASE_CLASS, IS_UNIQUE_BASE, COLLECT_VBASES) and lookups of
      the default constructor, copy constructor and copy assignment.
    The trees are built with token codes, not EOP_ operators: MAKE_UNARY_NODE and
-   MAKE_BINARY_NODE translate them (TOKEN_TO_OPERATOR in EXPRPOOL.C). Codes seen here:
-   0x0B '=', 0x16 '+', 0x18 '*' (unary: dereference), 0x1B '&' (binary: bit test),
-   0x1D (unary, used as address-of), 0x2F '.', 5 (initialization, operator 0x47),
-   and MAKE_CONDITIONAL_NODE(0x6B or 0x20, c, a, b) for c ? a : b.
-   TOKEN_NAMES[] (DS:6182) doubles as the table of special member names: [5] names
-   constructors, [6] destructors, [0x0B] operator=, [0x72] the this parameter, [0x73]
-   both the hidden virtual table pointer member and the constructors' hidden
-   virtual-base flag. Several DATA.H globals are really entries of this array, under
-   names that hide it: CTOR_NAME (DS:618C) is TOKEN_NAMES[5],
-   DTOR_NAME (DS:618E) TOKEN_NAMES[6], CONVERSION_FUNC_NAME (DS:61F0)
-   TOKEN_NAMES[0x37], OPERATOR_DELETE_NAME (DS:6254) TOKEN_NAMES[0x69] (also the
-   name of the destructors' hidden flags parameter), OPERATOR_NEW_NAME (DS:625A)
-   TOKEN_NAMES[0x6C], THIS_NAME
-   (DS:6266) TOKEN_NAMES[0x72] and VTABLE_PTR_NAME (DS:6268) TOKEN_NAMES[0x73].
-   A class with virtual bases (TAG_CLASS_FLAGS bit 4) gets one more hidden int
-   parameter in its constructors (0 for a complete object, 1 when called for a base
-   subobject) that says whether the virtual bases must be built; destructors get a
-   flag parameter too (bit 1 call operator delete, bit 2 destroy virtual bases).
-   CTOR_THIS_SYMBOL is the this parameter of the member function being compiled (set
-   for every member function body, 0 outside them), not only of constructors.
-   Base lists are BASE records (struct ParameterItem below is the same 9-byte record);
-   the mem-initializer list is MINIT records. */
+   MAKE_BINARY_NODE translate them (TOKEN_TO_OPERATOR in EXPRPOOL.C). A unary TOK_STAR
+   is a dereference, a unary TOK_XOR the access through a reference (EOP_REF_DEREF), 5
+   an initialization (EOP_INIT); MAKE_CONDITIONAL_NODE with TOK_QUESTION makes c ? a :
+   b, with TOK_INLINE an EOP_IF. TOKEN_NAMES[] doubles as the table of special member
+   names: [NAME_CONSTRUCTOR], [NAME_DESTRUCTOR], [TOK_ASSIGN] for operator=, [TOK_THIS]
+   the this parameter, [TOK_VIRTUAL] both the hidden virtual table pointer member and
+   the constructors' hidden virtual-base flag, [TOK_DELETE] also the destructors' hidden
+   flags parameter. Several globals of DATA.H are entries of this array: CTOR_NAME,
+   DTOR_NAME, CONVERSION_FUNC_NAME ([TOK_TYPEDEF]), OPERATOR_DELETE_NAME,
+   OPERATOR_NEW_NAME, THIS_NAME and VTABLE_PTR_NAME ([TOK_VIRTUAL]). A class with
+   virtual bases (TAGF_VIRTUAL_BASES) gets one more hidden int parameter in its
+   constructors (0 for a complete object, 1 when called for a base subobject) that says
+   whether the virtual bases must be built; destructors get a flag parameter too (bit 1
+   call operator delete, bit 2 destroy virtual bases). CTOR_THIS_SYMBOL is the this
+   parameter of the member function being compiled (set for every member function body,
+   0 outside them), not only of constructors. Base lists are BASE records (struct
+   ParameterItem below is the same 9-byte record); the mem-initializer list is MINIT
+   records. */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -67,19 +63,19 @@ void far pascal FREE_PARAM_LIST(register unsigned int node)
 }
 
 
-/* LIST_CONTAINS_VALUE: 1 if the CONS list starting at node holds value. */
-unsigned char far pascal LIST_CONTAINS_VALUE(unsigned int value,unsigned int node)
+/* LIST_CONTAINS_VALUE: 1 if the CONS list starting at list holds value. */
+unsigned char far pascal LIST_CONTAINS_VALUE(unsigned int value,unsigned int list)
 {
-    if(node==0)
+    if(list==0)
         return 0;
-    CONS_W(0,2)=value;     /* sentinel in record 0 ends the search */
-    while(CONS_W(node,CONS_VALUE)!=value)
-        node=CONS_W(node,CONS_NEXT);
-    return node!=0;
+    CONS_W(0,CONS_VALUE)=value;     /* sentinel in record 0 ends the search */
+    while(CONS_W(list,CONS_VALUE)!=value)
+        list=CONS_W(list,CONS_NEXT);
+    return list!=0;
 }
 
 
-extern signed char  MODEL_FAR_CODE;    /* sign-extended (cbw at 00C0) */
+extern signed char  MODEL_FAR_CODE;
 extern char far * far pascal MANGLE_SYMBOL_NAME(unsigned int);
 extern unsigned int far pascal BCC_INTERN_STRING(char far *);
 extern unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(unsigned int,unsigned int,unsigned int,unsigned int);
@@ -111,9 +107,9 @@ void far pascal QUEUE_DEFERRED_SYMBOL(register unsigned int symbol)
     if((SYM_B(symbol,SYM_INLINE_ACCESS)&3)!=1 && (SYM_B(symbol,SYM_INLINE_ACCESS)&3)!=2)
         return;
     if(!(SYM_W(symbol,SYM_FUNC_FLAGS)&2)) {
-        if(VTABLE_MODE==3 && (!MODEL_FAR_CODE || (SYM_B(symbol,SYM_FLAGS)&0x90))) {
+        if(VTABLE_MODE==3 && (!MODEL_FAR_CODE || (SYM_B(symbol,SYM_FLAGS)&(SFLAG_MEMBER|SFLAG_FAR)))) {
             bits=DEFAULT_CODE_SEGMENT_ID;
-            if(SYM_B(symbol,SYM_FLAGS)&0x80)
+            if(SYM_B(symbol,SYM_FLAGS)&SFLAG_FAR)
                 bits|=0x8000;
             name=DEFINE_SEGMENT_FIXED_ID(OBJ_EXTERN_INDEX+0x4000,bits,2,
                 BCC_INTERN_STRING(MANGLE_SYMBOL_NAME(symbol)));
@@ -139,10 +135,10 @@ unsigned char far pascal CANNOT_CONVERT_TYPES(unsigned int right,unsigned int le
     unsigned int result;
 
     if(IS_ASSIGNABLE_TYPE(right,left,0) ||
-       ((EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14) && (TYPE_B(right,TYPE_ATTRS)&0x20) &&
+       ((EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(right,TYPE_ATTRS)&TYPEF_REFERENCE) &&
         IS_ASSIGNABLE_TYPE(TYPE_W(right,TYPE_TARGET),left,0)))
         return 0;
-    if((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && (TYPE_B(left,TYPE_ATTRS)&0x20))
+    if((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(left,TYPE_ATTRS)&TYPEF_REFERENCE))
         left=TYPE_W(left,TYPE_TARGET);
     result=FIND_USER_CONVERSION(right,left,0,0,0);
     return result==0;
@@ -190,16 +186,16 @@ unsigned int far pascal BUILD_SPECIAL_MEMBER_CALL(register unsigned int op,unsig
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal MAKE_LIST_NODE(unsigned int,unsigned int);
 
-/* BUILD_SINGLE_DTOR_CALL: tree.~type(flags) for one object. Unless flags bit 2 is
-   set, the qualifying class of the destructor name is set to type, which makes the
-   call non-virtual (probably: it names exactly this class's destructor). */
+/* BUILD_SINGLE_DTOR_CALL: tree.~type(flags) for one object. Unless bit 2 of flags is
+   set, the qualifying class of the destructor name is set to type, which makes the call
+   non-virtual (probably: it names exactly this class's destructor). */
 static unsigned int far pascal BUILD_SINGLE_DTOR_CALL(unsigned int tree,unsigned int type,int flags)
 {
     unsigned int count;
     unsigned int node;
 
     count=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,(long)flags),0);
-    node=BUILD_SPECIAL_MEMBER_CALL(6,tree,count);
+    node=BUILD_SPECIAL_MEMBER_CALL(NAME_DESTRUCTOR,tree,count);
     if(!(flags&2))
         EXPR_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_RIGHT),EXPR_RIGHT)=type;
     return node;
@@ -222,11 +218,11 @@ extern void far pascal FREE_EXPR_TREE(unsigned int);
 
 /* BUILD_DESTRUCTOR_CALL: builds the call that destroys tree, an object of type (or an
    array of them; dim is an extra element count for new[]-style arrays, or 0). Returns 0
-   (and frees tree and dim) when the type has no destructor (TYPE_ATTRS bit 8). Arrays
-   are flattened: the count multiplies the extents and a constant dim; one object uses
+   (and frees tree and dim) when the type has no destructor (TYPEF_DTOR). Arrays are
+   flattened: the count multiplies the extents and a constant dim; one object uses
    BUILD_SINGLE_DTOR_CALL, more use the run-time helper VECTOR_DELETE_SYMBOL with
-   (address, element size, count, mode, &destructor). Reports MSG_DESTRUCTOR_NOT
-   when the destructor is not accessible from CURRENT_CLASS_TYPE. */
+   (address, element size, count, mode, &destructor). Reports MSG_DESTRUCTOR_NOT when
+   the destructor is not accessible from CURRENT_CLASS_TYPE. */
 unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int tree,unsigned int type,unsigned int dim,int flags)
 {
     long count;
@@ -234,7 +230,7 @@ unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int tree,unsigned int typ
     unsigned char simple;
 
     count=1;
-    if(TYPE_B(type,TYPE_ATTRS)&8) {
+    if(TYPE_B(type,TYPE_ATTRS)&TYPEF_DTOR) {
         while(TYPE_W(type,TYPE_KIND)==TK_ARRAY) {
             count*=TYPE_L(type,TYPE_ARRAY_COUNT);
             tree=MAKE_UNARY_NODE(TOK_STAR,tree);
@@ -296,7 +292,7 @@ static unsigned int far pascal BUILD_SUBOBJECT_DTORS(unsigned int tree,unsigned 
     result=0;
     param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);
     while(param) {
-        if(!BASE_B(param,BASE_VIRTUAL) && (TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&8)) {
+        if(!BASE_B(param,BASE_VIRTUAL) && (TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&TYPEF_DTOR)) {
             node=BUILD_SINGLE_DTOR_CALL(COPY_EXPR_TREE(tree),BASE_W(param,BASE_TYPE),0);
             result=JOIN_COMMA_EXPR(node,result);
         }
@@ -304,7 +300,7 @@ static unsigned int far pascal BUILD_SUBOBJECT_DTORS(unsigned int tree,unsigned 
     }
     member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
     while(member) {
-        if((MEMBER_B(member,MEMB_FLAGS)&3)==0 && (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&8)) {
+        if((MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FIELD && (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&TYPEF_DTOR)) {
             node=MAKE_BINARY_NODE(TOK_DOT,COPY_EXPR_TREE(tree),MAKE_FIELD_REF_NODE(member));
             result=JOIN_COMMA_EXPR(BUILD_DESTRUCTOR_CALL(node,MEMBER_W(member,MEMB_TYPE),0,2),result);
         }
@@ -339,13 +335,13 @@ extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
 extern unsigned int far pascal PACK_EXPR_TREE(unsigned int);
 
-/* REGISTER_TEMP_DESTRUCTOR: records that the object tree (a temporary or local of
-   type) must be destroyed later. Builds its destructor call, analyzes it (inside a
-   function), packs it and links a new TDTOR record in front of next, stamped with a
-   new DESTRUCTOR_ENTRY_SERIAL. Returns the new list head, or next unchanged when the
-   type needs no destructor. Warns when this happens inside a conditional
+/* REGISTER_TEMP_DESTRUCTOR: records that the object tree (a temporary or local of type)
+   must be destroyed later. Builds its destructor call, analyzes it (inside a function),
+   packs it and links a new TDTOR record in front of next, stamped with a new
+   DESTRUCTOR_ENTRY_SERIAL. Returns the new list head, or next unchanged when the type
+   needs no destructor. Warns when this happens inside a conditional
    (CONDITIONAL_ARM_DEPTH) and stops an inline function from being expanded inline
-   (clears SYM_FUNC_FLAGS bit 4 of BCC_TREE_SPECIAL, the current function). */
+   (clears SYMF_INLINE_ACTIVE of BCC_TREE_SPECIAL, the current function). */
 unsigned int far pascal REGISTER_TEMP_DESTRUCTOR(unsigned int tree,unsigned int type,unsigned int next)
 {
     register unsigned int node;
@@ -401,19 +397,19 @@ unsigned int far pascal BUILD_TEMP_DESTRUCTORS(register unsigned int from,unsign
 }
 
 
-/* DESTRUCTOR_CALL_FLAGS: mode bits for the vector helpers: 1 the destructor symbol
-   is a far function, 2 its calling convention byte is 2 (probably pascal), 4 the
-   class is far or huge (TAG_CLASS_FLAGS 8 or 0x100), so object addresses are far. */
+/* DESTRUCTOR_CALL_FLAGS: mode bits for the vector helpers: 1 the destructor symbol is a
+   far function, 2 its calling convention byte is 2 (probably pascal), 4 the class is
+   far or huge (TAGF_FAR_CLASS, TAGF_HUGE_CLASS), so object addresses are far. */
 int far pascal DESTRUCTOR_CALL_FLAGS(unsigned int type,unsigned int symbol)
 {
     int flags;
 
     flags=0;
-    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&1)
+    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_FUNC_FLAGS)&FUNCF_FAR)
         flags=1;
     if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_CALL_CONV)==CC_PASCAL)
         flags|=2;
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x108)
+    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&(TAGF_FAR_CLASS|TAGF_HUGE_CLASS))
         flags|=4;
     return flags;
 }
@@ -439,8 +435,7 @@ unsigned int far pascal BUILD_THIS_ALLOCATION(unsigned int symbol,register unsig
     else {
         node=MAKE_SYMBOL_NODE(MEMBER_W(member,MEMB_VALUE));
         EXPR_W(node,EXPR_SCOPE_CLASS)=type;
-        tree=MAKE_CALL_NODE(node,size,0,0,0,0);   /* BC cross-jumps the shared call tail; the
-                                                   then-branch ends push ax; jmp 0852 */
+        tree=MAKE_CALL_NODE(node,size,0,0,0,0);   /* match: the call stands in each branch */
     }
     tree=MAKE_CAST_NODE(MAKE_POINTER_TYPE(type,0,0),tree);
     return MAKE_BINARY_NODE(TOK_ASSIGN,BUILD_THIS_NODE(symbol),tree);
@@ -459,7 +454,7 @@ unsigned int far pascal BUILD_THIS_ALLOC_IF_NULL(unsigned int symbol,unsigned in
 
     node=BUILD_THIS_ALLOCATION(CTOR_THIS_SYMBOL,type);
     name=BUILD_THIS_NODE(symbol);
-    node=MAKE_CONDITIONAL_NODE(0x6B,name,MAKE_INT_CONSTANT(INT_TYPE,0L),node);
+    node=MAKE_CONDITIONAL_NODE(TOK_INLINE,name,MAKE_INT_CONSTANT(INT_TYPE,0L),node);
     return node;
 }
 
@@ -478,7 +473,7 @@ unsigned int far pascal BUILD_VBASE_DTORS(unsigned int type,unsigned int symbol)
     result=0;
     list=param=COLLECT_VBASES(type);
     while(param) {
-        if(TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&8) {
+        if(TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&TYPEF_DTOR) {
             tree=BUILD_BASE_ADDRESS(MAKE_SYMBOL_NODE(symbol),BASE_W(param,BASE_OFFSET),BASE_W(param,BASE_TYPE));
             result=JOIN_COMMA_EXPR(BUILD_DESTRUCTOR_CALL(tree,BASE_W(param,BASE_TYPE),0,0),result);
         }
@@ -494,15 +489,15 @@ extern unsigned int far pascal FIND_MEMBER_QUIET(unsigned int,unsigned int);
 /* BUILD_DESTRUCTOR_BODY: the code a destructor runs after its user body: destroy
    members and non-virtual bases, then, if (flags & 2), the virtual bases, then, if
    (flags & 1), free the object with operator delete (the class's own one, preferring
-   the overload that also takes a size_t, or DELETE_OPERATOR_SYMBOL). tree is the
-   symbol of the hidden flags parameter, symbol the this parameter. When flag is set
-   the whole thing is guarded by this != 0. */
+   the overload that also takes a size_t, or DELETE_OPERATOR_SYMBOL). tree is the symbol
+   of the hidden flags parameter, symbol the this parameter. When test_this is set the
+   whole thing is guarded by this != 0. */
 unsigned int far pascal BUILD_DESTRUCTOR_BODY(unsigned int type,unsigned int symbol,
-    unsigned char flag,unsigned int tree)
+    unsigned char test_this,unsigned int tree)
 {
     unsigned int member;
     unsigned int list;
-    unsigned int node2;
+    unsigned int condition;
     unsigned int init;
     unsigned int call;
     register unsigned int owner;
@@ -511,8 +506,8 @@ unsigned int far pascal BUILD_DESTRUCTOR_BODY(unsigned int type,unsigned int sym
     list=BUILD_SUBOBJECT_DTORS(MAKE_SYMBOL_NODE(symbol),type);
     node=BUILD_VBASE_DTORS(type,symbol);
     if(node) {
-        node2=MAKE_BINARY_NODE(TOK_AMPERSAND,MAKE_SYMBOL_NODE(tree),MAKE_INT_CONSTANT(INT_TYPE,2L));
-        node=MAKE_CONDITIONAL_NODE(0x6B,node2,node,MAKE_INT_CONSTANT(INT_TYPE,0L));
+        condition=MAKE_BINARY_NODE(TOK_AMPERSAND,MAKE_SYMBOL_NODE(tree),MAKE_INT_CONSTANT(INT_TYPE,2L));
+        node=MAKE_CONDITIONAL_NODE(TOK_INLINE,condition,node,MAKE_INT_CONSTANT(INT_TYPE,0L));
         list=JOIN_COMMA_EXPR(list,node);
     }
     member=FIND_MEMBER_QUIET(OPERATOR_DELETE_NAME,type);
@@ -528,45 +523,42 @@ unsigned int far pascal BUILD_DESTRUCTOR_BODY(unsigned int type,unsigned int sym
             FORMAL_W(TYPE_W(SYM_W(owner,SYM_TYPE),TYPE_PARAMS),FORMAL_NEXT) ? MAKE_INT_CONSTANT(SIZE_T_TYPE,TYPE_SIZE(type)) : 0,
             0,0,0);
     }
-    node2=MAKE_BINARY_NODE(TOK_AMPERSAND,MAKE_SYMBOL_NODE(tree),MAKE_INT_CONSTANT(INT_TYPE,1L));
-    call=MAKE_CONDITIONAL_NODE(0x6B,node2,init,MAKE_INT_CONSTANT(INT_TYPE,0L));
+    condition=MAKE_BINARY_NODE(TOK_AMPERSAND,MAKE_SYMBOL_NODE(tree),MAKE_INT_CONSTANT(INT_TYPE,1L));
+    call=MAKE_CONDITIONAL_NODE(TOK_INLINE,condition,init,MAKE_INT_CONSTANT(INT_TYPE,0L));
     list=JOIN_COMMA_EXPR(list,call);
-    node2=flag ? BUILD_THIS_NODE(symbol) : MAKE_INT_CONSTANT(INT_TYPE,1L);
-    return MAKE_CONDITIONAL_NODE(0x6B,node2,list,MAKE_INT_CONSTANT(INT_TYPE,0L));
+    condition=test_this ? BUILD_THIS_NODE(symbol) : MAKE_INT_CONSTANT(INT_TYPE,1L);
+    return MAKE_CONDITIONAL_NODE(TOK_INLINE,condition,list,MAKE_INT_CONSTANT(INT_TYPE,0L));
 }
 
 
 extern unsigned int far pascal ADD_CV_QUALIFIERS(unsigned int,unsigned char,unsigned char);
 
 /* BUILD_THIS_NODE: a symbol node for the this parameter symbol, typed as a pointer to
-   the class (const-qualified when the this type has attribute bit 1), with node flag
-   1 set. */
+   the class (const-qualified when the this type has attribute bit 1), marked analysed. */
 unsigned int far pascal BUILD_THIS_NODE(register unsigned int symbol)
 {
     register unsigned int node;
 
     node=MAKE_SYMBOL_NODE(symbol);
     EXPR_W(node,EXPR_TYPE)=MAKE_POINTER_TYPE(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_TARGET),TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND),0);
-    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&1)
+    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&TYPEF_CONST)
         EXPR_W(node,EXPR_TYPE)=ADD_CV_QUALIFIERS(EXPR_W(node,EXPR_TYPE),0,1);
-    EXPR_B(node,EXPR_NODE_FLAGS)=1;
+    EXPR_B(node,EXPR_NODE_FLAGS)=NODEF_ANALYSED;
     return node;
 }
 
 
-/* BCC_MEMBER_LOOKUP: finds the hidden virtual table pointer member of a class that
-   has virtual functions (TAG_VTABLE_SIZE > 0) or dynamically dispatched functions
-   (class flag 0x800), searching the class
-   and then down its first base class until found. Its name is VTABLE_PTR_NAME, which is
-   TOKEN_NAMES[0x73] (see the overview). Returns 0 for a class without a
-   vtable. Used by MAKE_MEMBER_POINTER, CPPCALL.C (virtual calls), CPPFINAL.C and the
-   debug records. */
+/* BCC_MEMBER_LOOKUP: finds the hidden virtual table pointer member of a class that has
+   virtual functions (TAG_VTABLE_SIZE > 0) or dynamically dispatched functions
+   (TAGF_DDVT_CLASS), searching the class and then down its first base class until
+   found. Its name is VTABLE_PTR_NAME. Returns 0 for a class without a vtable. Used by
+   MAKE_MEMBER_POINTER, CPPCALL.C (virtual calls), CPPFINAL.C and the debug records. */
 unsigned int far pascal BCC_MEMBER_LOOKUP(register unsigned int type)
 {
     unsigned int member;
 
     member=0;
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x800)) {
+    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)) {
         while(!member) {
             member=FIND_MEMBER_BY_NAME(VTABLE_PTR_NAME,type);
             if(!member)
@@ -601,10 +593,11 @@ unsigned int far pascal COPY_MEMBER_RECORD(unsigned int source,unsigned int type
 
 extern unsigned int far pascal MAKE_MEMBER_NAME_NODE(unsigned int,unsigned int);
 
-/* BUILD_SPECIAL_MEMBER_CALL: tree.NAME(value) where NAME is TOKEN_NAMES[op]: op 5
-   builds a constructor call, 6 a destructor call, others an ordinary member function.
-   value is the argument list (list nodes), stored straight into the call node. */
-unsigned int far pascal BUILD_SPECIAL_MEMBER_CALL(register unsigned int op,unsigned int tree,unsigned int value)
+/* BUILD_SPECIAL_MEMBER_CALL: tree.NAME(arguments) where NAME is TOKEN_NAMES[op]:
+   NAME_CONSTRUCTOR builds a constructor call, NAME_DESTRUCTOR a destructor call, others
+   an ordinary member function. arguments is the argument list (list nodes), stored
+   straight into the call node. */
+unsigned int far pascal BUILD_SPECIAL_MEMBER_CALL(register unsigned int op,unsigned int tree,unsigned int arguments)
 {
     unsigned int name;
     unsigned int node;
@@ -612,31 +605,31 @@ unsigned int far pascal BUILD_SPECIAL_MEMBER_CALL(register unsigned int op,unsig
     name=MAKE_BINARY_NODE(TOK_DOT,tree,
         MAKE_MEMBER_NAME_NODE(TOKEN_NAMES[op],op==5 ? 3 : op==6 ? 4 : 1));
     node=MAKE_CALL_NODE(name,0,0,0,0,0);
-    EXPR_W(node,EXPR_RIGHT)=value;
+    EXPR_W(node,EXPR_RIGHT)=arguments;
     return node;
 }
 
 
-/* BUILD_CONSTRUCTOR_CALL: tree.type(value) for a complete object: for a class with
+/* BUILD_CONSTRUCTOR_CALL: tree.type(arguments) for a complete object: for a class with
    virtual bases the hidden first argument 0 is added (build the virtual bases). */
-unsigned int far pascal BUILD_CONSTRUCTOR_CALL(unsigned int tree,unsigned int type,unsigned int value)
+unsigned int far pascal BUILD_CONSTRUCTOR_CALL(unsigned int tree,unsigned int type,unsigned int arguments)
 {
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4)
-        value=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),value);
-    return BUILD_SPECIAL_MEMBER_CALL(5,tree,value);
+    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+        arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,0L),arguments);
+    return BUILD_SPECIAL_MEMBER_CALL(NAME_CONSTRUCTOR,tree,arguments);
 }
 
 
 /* BUILD_BASE_CONSTRUCTOR_CALL: like BUILD_CONSTRUCTOR_CALL for a base subobject: the
    hidden argument is 1 (do not build virtual bases) and the constructor name is
    qualified by type, so the base class's constructor is chosen. */
-unsigned int far pascal BUILD_BASE_CONSTRUCTOR_CALL(unsigned int tree,register unsigned int type,unsigned int value)
+unsigned int far pascal BUILD_BASE_CONSTRUCTOR_CALL(unsigned int tree,register unsigned int type,unsigned int arguments)
 {
     unsigned int node;
 
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4)
-        value=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,1L),value);
-    node=BUILD_SPECIAL_MEMBER_CALL(5,tree,value);
+    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
+        arguments=MAKE_LIST_NODE(MAKE_INT_CONSTANT(INT_TYPE,1L),arguments);
+    node=BUILD_SPECIAL_MEMBER_CALL(NAME_CONSTRUCTOR,tree,arguments);
     EXPR_W(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_RIGHT),EXPR_RIGHT)=type;
     return node;
 }
@@ -646,19 +639,18 @@ extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int
 extern void far pascal REPORT_DIAGNOSTIC_AT(unsigned int,long,long,unsigned int,unsigned int);
 
 /* BUILD_INIT_CALL: initializes tree of type from the argument list node. Calls a
-   constructor when force is set or the class has constructors (TYPE_ATTRS bit 4; flag
+   constructor when force is set or the class has constructors (TYPEF_CTOR; base_part
    selects the base-subobject form). Otherwise the object is initialized by plain
    assignment from the first argument; more than one argument, or none, is an error
-   (MSG_EXTERN_VARIABLE_CANNOT, whatever its name says) and the extra arguments are
-   freed. */
+   (MSG_EXTERN_VARIABLE_CANNOT) and the extra arguments are freed. */
 unsigned int far pascal BUILD_INIT_CALL(unsigned int tree,unsigned int type,
-    unsigned int node,unsigned char force,unsigned char flag)
+    unsigned int node,unsigned char force,unsigned char base_part)
 {
     unsigned int result;
     register unsigned int next;
 
-    if(force || ((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) && (TYPE_B(type,TYPE_ATTRS)&4))) {
-        if(flag)
+    if(force || ((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&TAG_KIND) && (TYPE_B(type,TYPE_ATTRS)&TYPEF_CTOR))) {
+        if(base_part)
             result=BUILD_BASE_CONSTRUCTOR_CALL(tree,type,node);
         else
             result=BUILD_CONSTRUCTOR_CALL(tree,type,node);
@@ -733,7 +725,7 @@ unsigned char far pascal IS_BASE_CLASS(register unsigned int derived,register un
     unsigned char virt;
     unsigned int access;
 
-    if(!(EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&0x40) || !(EXPR_FLAGS[TYPE_W(derived,TYPE_KIND)]&0x40))
+    if(!(EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&TAG_KIND) || !(EXPR_FLAGS[TYPE_W(derived,TYPE_KIND)]&TAG_KIND))
         return 0;
     if(TYPE_W(base,TYPE_TAG_BODY)==TYPE_W(derived,TYPE_TAG_BODY))
         return 1;
@@ -761,7 +753,7 @@ unsigned char far pascal IS_UNIQUE_NONVIRTUAL_BASE(unsigned int left,unsigned in
     unsigned int count;
     unsigned char ambiguous;
 
-    if(!(EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x40) || !(EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x40))
+    if(!(EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&TAG_KIND) || !(EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&TAG_KIND))
         return 0;
     if(TYPE_W(right,TYPE_TAG_BODY)==TYPE_W(left,TYPE_TAG_BODY))
         return 1;
@@ -776,7 +768,7 @@ unsigned char far pascal IS_UNIQUE_BASE(unsigned int left,unsigned int right)
     unsigned int count;
     unsigned char ambiguous;
 
-    if(!(EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x40) || !(EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x40))
+    if(!(EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&TAG_KIND) || !(EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&TAG_KIND))
         return 0;
     if(TYPE_W(right,TYPE_TAG_BODY)==TYPE_W(left,TYPE_TAG_BODY))
         return 1;
@@ -802,7 +794,7 @@ unsigned int far pascal FIND_DEFAULT_CTOR(unsigned int type,unsigned char any)
     node=MEMBER_W(member,MEMB_VALUE);
     while(node) {
         symbol=TYPE_W(SYM_W(node,SYM_TYPE),TYPE_PARAMS);
-        if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4)
+        if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)
             symbol=FORMAL_W(symbol,FORMAL_NEXT);
         if(FORMAL_W(symbol,FORMAL_NEXT)==0 || (FORMAL_W(FORMAL_W(symbol,FORMAL_NEXT),FORMAL_DEFAULT_ARG) && !any))
             return node;
@@ -814,10 +806,10 @@ unsigned int far pascal FIND_DEFAULT_CTOR(unsigned int type,unsigned char any)
 
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 
-/* FIND_COPY_MEMBER: finds the copy constructor (kind 5) or copy assignment (kind 0x0B)
-   of type: an overload whose first real parameter is compatible with a reference to
-   type and that has no other parameter (or, unless any is set, only defaulted ones).
-   Returns the function symbol or 0. */
+/* FIND_COPY_MEMBER: finds the copy constructor (kind NAME_CONSTRUCTOR) or copy
+   assignment (kind TOK_ASSIGN) of type: an overload whose first real parameter is
+   compatible with a reference to type and that has no other parameter (or, unless any
+   is set, only defaulted ones). Returns the function symbol or 0. */
 static unsigned int far pascal FIND_COPY_MEMBER(unsigned int kind,unsigned int type,
     unsigned char any)
 {
@@ -832,7 +824,7 @@ static unsigned int far pascal FIND_COPY_MEMBER(unsigned int kind,unsigned int t
         return 0;
     for(node=MEMBER_W(member,MEMB_VALUE); node; node=SYM_W(node,SYM_NEXT_OVERLOAD)) {
         symbol=TYPE_W(SYM_W(node,SYM_TYPE),TYPE_PARAMS);
-        if(kind==5 && (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4))
+        if(kind==5 && (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
             symbol=FORMAL_W(symbol,FORMAL_NEXT);
         symbol=FORMAL_W(symbol,FORMAL_NEXT);
         if(!symbol)
@@ -847,17 +839,17 @@ static unsigned int far pascal FIND_COPY_MEMBER(unsigned int kind,unsigned int t
 }
 
 
-/* FIND_COPY_CTOR: the copy constructor of type (FIND_COPY_MEMBER kind 5), or 0. */
+/* FIND_COPY_CTOR: the copy constructor of type (see FIND_COPY_MEMBER), or 0. */
 unsigned int far pascal FIND_COPY_CTOR(unsigned int type,unsigned char any)
 {
-    return FIND_COPY_MEMBER(5,type,any);
+    return FIND_COPY_MEMBER(NAME_CONSTRUCTOR,type,any);
 }
 
 
-/* FIND_COPY_ASSIGN: the copy assignment operator of type (FIND_COPY_MEMBER kind 0x0B), or 0. */
+/* FIND_COPY_ASSIGN: the copy assignment operator of type (see FIND_COPY_MEMBER), or 0. */
 unsigned int far pascal FIND_COPY_ASSIGN(unsigned int type,unsigned char any)
 {
-    return FIND_COPY_MEMBER(0xb,type,any);
+    return FIND_COPY_MEMBER(TOK_ASSIGN,type,any);
 }
 
 
@@ -876,7 +868,7 @@ unsigned int far pascal COPY_PARAM_QUALIFIERS(unsigned int kind,unsigned int typ
     }
     symbol=TYPE_W(SYM_W(FIND_COPY_MEMBER(kind,type,indirect),SYM_TYPE),TYPE_PARAMS);
     symbol=FORMAL_W(symbol,FORMAL_NEXT);
-    if(kind==5 && (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4))
+    if(kind==5 && (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES))
         symbol=FORMAL_W(symbol,FORMAL_NEXT);
     return TYPE_B(TYPE_W(FORMAL_W(symbol,FORMAL_TYPE),TYPE_TARGET),TYPE_ATTRS);
 }
@@ -899,7 +891,7 @@ unsigned int far pascal CREATE_PARAM_RECORD(unsigned int type,unsigned int flags
 
         pointer=ADD_CV_QUALIFIERS(type,(flags&2)!=0,flags&1);
         pointer=MAKE_POINTER_TYPE(pointer,TYPE_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_THIS_TYPE),TYPE_KIND),1);
-        TYPE_B(pointer,TYPE_ATTRS)|=TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_THIS_TYPE),TYPE_ATTRS)&3;
+        TYPE_B(pointer,TYPE_ATTRS)|=TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_THIS_TYPE),TYPE_ATTRS)&(TYPEF_CONST|TYPEF_VOLATILE);
         FORMAL_W(symbol,FORMAL_TYPE)=pointer;
     } else
         FORMAL_W(symbol,FORMAL_TYPE)=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_THIS_TYPE);
@@ -910,18 +902,18 @@ unsigned int far pascal CREATE_PARAM_RECORD(unsigned int type,unsigned int flags
 }
 
 
-/* ADD_THIS_PARAMETER: puts the implicit this parameter (name TOKEN_NAMES[0x72]) in
-   front of the parameter list of the member function type, qualified like the
-   function (TYPE_ATTRS bits 1-2), and records value as its member class. */
-void far pascal ADD_THIS_PARAMETER(unsigned int value,register unsigned int type)
+/* ADD_THIS_PARAMETER: puts the implicit this parameter (THIS_NAME) in front of the
+   parameter list of the member function type, qualified like the function (const,
+   volatile), and records owner as its member class. */
+void far pascal ADD_THIS_PARAMETER(unsigned int owner,register unsigned int type)
 {
     unsigned int symbol;
 
-    symbol=CREATE_PARAM_RECORD(value,TYPE_B(type,TYPE_ATTRS)&3,0x72);
+    symbol=CREATE_PARAM_RECORD(owner,TYPE_B(type,TYPE_ATTRS)&(TYPEF_CONST|TYPEF_VOLATILE),TOK_THIS);
     FORMAL_W(symbol,FORMAL_NEXT)=TYPE_W(type,TYPE_PARAMS);
     FORMAL_B(symbol,FORMAL_IMPLICIT)=1;
     TYPE_W(type,TYPE_PARAMS)=symbol;
-    TYPE_W(type,TYPE_MEMBER_CLASS)=value;
+    TYPE_W(type,TYPE_MEMBER_CLASS)=owner;
 }
 
 
@@ -935,19 +927,18 @@ unsigned char far pascal BCC_TYPE_PRED(unsigned int left,unsigned int right)
         left=MAKE_POINTER_TYPE(TYPE_W(left,TYPE_TARGET),0,0);
     same=TYPES_COMPATIBLE(left,right,0);
     if(!same) {
-        if((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&0x14) && (TYPE_B(left,TYPE_ATTRS)&0x20))
+        if((EXPR_FLAGS[TYPE_W(left,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(left,TYPE_ATTRS)&TYPEF_REFERENCE))
             same=TYPES_COMPATIBLE(TYPE_W(left,TYPE_TARGET),right,0);
-        if(!same && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&0x14) && (TYPE_B(right,TYPE_ATTRS)&0x20))
+        if(!same && (EXPR_FLAGS[TYPE_W(right,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(right,TYPE_ATTRS)&TYPEF_REFERENCE))
             same=TYPES_COMPATIBLE(left,TYPE_W(right,TYPE_TARGET),0);
     }
     return same;
 }
 
 
-/* SAME_SIGNATURE: 1 if two member function types take the same parameters after
-   this, with the same ellipsis flag and the same const/volatile of this. A function
-   without a prototype (flag 8) matches anything. Used to see if a function overrides
-   a virtual one. */
+/* SAME_SIGNATURE: 1 if two member function types take the same parameters after this,
+   with the same ellipsis flag and the same const/volatile of this. A function without a
+   prototype matches anything. Used to see if a function overrides a virtual one. */
 unsigned char far pascal SAME_SIGNATURE(unsigned int left,unsigned int right)
 {
     unsigned int left_type;
@@ -957,9 +948,9 @@ unsigned char far pascal SAME_SIGNATURE(unsigned int left,unsigned int right)
     register unsigned int right_symbol;
 
     same=0;
-    if((TYPE_B(left,TYPE_FUNC_FLAGS)|TYPE_B(right,TYPE_FUNC_FLAGS))&8)
+    if((TYPE_B(left,TYPE_FUNC_FLAGS)|TYPE_B(right,TYPE_FUNC_FLAGS))&FUNCF_NO_PROTOTYPE)
         same=1;
-    else if((TYPE_B(left,TYPE_FUNC_FLAGS)&4)==(TYPE_B(right,TYPE_FUNC_FLAGS)&4) && (TYPE_B(left,TYPE_ATTRS)&3)==(TYPE_B(right,TYPE_ATTRS)&3)) {
+    else if((TYPE_B(left,TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS)==(TYPE_B(right,TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS) && (TYPE_B(left,TYPE_ATTRS)&(TYPEF_CONST|TYPEF_VOLATILE))==(TYPE_B(right,TYPE_ATTRS)&(TYPEF_CONST|TYPEF_VOLATILE))) {
         left_symbol=FORMAL_W(TYPE_W(left,TYPE_PARAMS),FORMAL_NEXT);
         right_symbol=FORMAL_W(TYPE_W(right,TYPE_PARAMS),FORMAL_NEXT);
         same=1;
@@ -1020,7 +1011,7 @@ static unsigned int far pascal COLLECT_VBASES_REC(unsigned int type)
     register unsigned int copy;
 
     list=0;
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4) {
+    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
         for(param=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);param;param=BASE_W(param,BASE_NEXT)) {
             list=MERGE_VBASE_LIST(list,COLLECT_VBASES_REC(BASE_W(param,BASE_TYPE)));
             if(BASE_B(param,BASE_VIRTUAL)) {
@@ -1083,12 +1074,12 @@ unsigned int far pascal BUILD_MEMBER_INITS(unsigned int keys)
 
     result=0;
     for(member=TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);member;member=MEMBER_W(member,MEMB_NEXT)) {
-        if(MEMBER_B(member,MEMB_FLAGS)&3)
+        if(MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)
             continue;
         found=FIND_INIT_BY_MEMBER(member,keys);
         if(found)
             result=JOIN_COMMA_EXPR(result,MINIT_W(found,MINIT_EXPR));
-        else if(TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&4) {
+        else if(TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&TYPEF_CTOR) {
             if(TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)==TK_ARRAY) {
                 expr=MAKE_BINARY_NODE(TOK_DOT,MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),MAKE_FIELD_REF_NODE(member));
                 result=JOIN_COMMA_EXPR(result,INIT_VECTOR_ELEMENTS(expr,MEMBER_W(member,MEMB_TYPE)));
@@ -1098,18 +1089,18 @@ unsigned int far pascal BUILD_MEMBER_INITS(unsigned int keys)
                 result=JOIN_COMMA_EXPR(result,BUILD_CONSTRUCTOR_CALL(expr,MEMBER_W(member,MEMB_TYPE),0));
                 continue;
             }
-            REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE_224,(char far *)FORMAT_SPECIAL_MEMBER(5,0,MEMBER_W(member,MEMB_TYPE)),(long)MEMBER_NAME_TEXT(member));
-        } else if((EXPR_FLAGS[TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)]&0x14) && (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&0x20))
+            REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE_224,(char far *)FORMAT_SPECIAL_MEMBER(NAME_CONSTRUCTOR,0,MEMBER_W(member,MEMB_TYPE)),(long)MEMBER_NAME_TEXT(member));
+        } else if((EXPR_FLAGS[TYPE_W(MEMBER_W(member,MEMB_TYPE),TYPE_KIND)]&POINTER_KIND) && (TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE))
             REPORT_NAME_DIAGNOSTIC(MSG_REFERENCE_MEMBER_NOT,MEMBER_W(member,MEMB_NAME));
-        else if(TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&1)
+        else if(TYPE_B(MEMBER_W(member,MEMB_TYPE),TYPE_ATTRS)&TYPEF_CONST)
             REPORT_NAME_DIAGNOSTIC(MSG_CONSTANT_MEMBER_NOT,MEMBER_W(member,MEMB_NAME));
     }
     return result;
 }
 
 
-/* ALLOC_INIT_ENTRY: a new zeroed MINIT record whose MINIT_NEXT is key (the parameter
-   is the list to link in front of, despite its name). */
+/* ALLOC_INIT_ENTRY: a new zeroed MINIT record whose MINIT_NEXT is key (the list to link
+   in front of). */
 unsigned int far pascal ALLOC_INIT_ENTRY(unsigned int key)
 {
     register unsigned int node;
@@ -1149,18 +1140,15 @@ static unsigned int near pascal FIND_INIT_BY_BASE(unsigned int key,unsigned int 
 extern unsigned char far pascal SYMBOL_ACCESSIBLE(unsigned int,unsigned int);
 extern char far * far pascal FORMAT_SYMBOL(unsigned int);
 
-/* Compiled without line records (-y-): the original merges the second
-   result=JOIN_COMMA_EXPR(result,expr) into the first (1AB1 jmp 0x1A03), a
-   mid-statement merge of the call tail.  Built with -y, BC keeps both copies,
-   as the sibling BUILD_VBASE_INITS does in the original. */
+/* match: without line records (-y-) the two result=JOIN_COMMA_EXPR(result,expr) become one;
+   BUILD_VBASE_INITS keeps both. */
 #pragma option -y-
-/* BUILD_BASE_INITS: the non-virtual base part of a constructor of
-   CURRENT_CLASS_TYPE: each base uses its mem-initializer from keys, or its default
-   constructor (access-checked, message 0xB6 probably "not accessible"), or is an
-   error when it has constructors but no default one. With adjust set (the class's
-   constructors may assign to this, class flag 2) and the base constructor flagged 0x10
-   in SYM_FUNC_FLAGS (it assigns to this), the base constructor's result is stored back
-   into this. Frees keys. */
+/* BUILD_BASE_INITS: the non-virtual base part of a constructor of CURRENT_CLASS_TYPE:
+   each base uses its mem-initializer from keys, or its default constructor
+   (access-checked, MSG_NOT_ACCESSIBLE), or is an error when it has constructors but no
+   default one. With adjust set (the class's constructors may assign to this,
+   TAGF_SIMPLE_BASES) and the base constructor flagged SYMF_CTOR_ASSIGNS_THIS, the base
+   constructor's result is stored back into this. Frees keys. */
 unsigned int far pascal BUILD_BASE_INITS(unsigned char adjust,unsigned int keys)
 {
     unsigned int expr;
@@ -1180,17 +1168,17 @@ unsigned int far pascal BUILD_BASE_INITS(unsigned char adjust,unsigned int keys)
             symbol=FIND_DEFAULT_CTOR(BASE_W(param,BASE_TYPE),0);
             if(symbol) {
                 if(!SYMBOL_ACCESSIBLE(symbol,CURRENT_CLASS_TYPE)) {
-                    REPORT_DIAGNOSTIC(0xb6,FORMAT_SYMBOL(symbol),0L);
+                    REPORT_DIAGNOSTIC(MSG_NOT_ACCESSIBLE,FORMAT_SYMBOL(symbol),0L);
                     continue;
                 }
                 expr=BUILD_BASE_CONSTRUCTOR_CALL(MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL),BASE_W(param,BASE_TYPE),0);
-                if(adjust && (SYM_W(symbol,SYM_FUNC_FLAGS)&0x10)) {
+                if(adjust && (SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_CTOR_ASSIGNS_THIS)) {
                     expr=MAKE_CAST_NODE(MAKE_POINTER_TYPE(CURRENT_CLASS_TYPE,0,0),expr);
                     expr=MAKE_BINARY_NODE(TOK_ASSIGN,BUILD_THIS_NODE(CTOR_THIS_SYMBOL),expr);
                 }
                 result=JOIN_COMMA_EXPR(result,expr);
-            } else if(TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&4)
-                REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE,(char far *)FORMAT_SPECIAL_MEMBER(5,0,BASE_W(param,BASE_TYPE)),0L);
+            } else if(TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&TYPEF_CTOR)
+                REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE,(char far *)FORMAT_SPECIAL_MEMBER(NAME_CONSTRUCTOR,0,BASE_W(param,BASE_TYPE)),0L);
         }
     }
     FREE_INIT_LIST(keys);
@@ -1260,19 +1248,19 @@ unsigned int far pascal BUILD_VBASE_INITS(unsigned int context,unsigned int keys
             symbol=FIND_DEFAULT_CTOR(BASE_W(param,BASE_TYPE),0);
             if(symbol) {
                 if(!SYMBOL_ACCESSIBLE(symbol,CURRENT_CLASS_TYPE))
-                    REPORT_DIAGNOSTIC(0xb6,FORMAT_SYMBOL(symbol),0L);
+                    REPORT_DIAGNOSTIC(MSG_NOT_ACCESSIBLE,FORMAT_SYMBOL(symbol),0L);
                 else {
                     expr=MAKE_SYMBOL_NODE(CTOR_THIS_SYMBOL);
                     expr=BUILD_BASE_CONSTRUCTOR_CALL(expr,BASE_W(param,BASE_TYPE),0);
                     result=JOIN_COMMA_EXPR(result,expr);
                 }
-            } else if(TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&4)
-                REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE,(char far *)FORMAT_SPECIAL_MEMBER(5,0,BASE_W(param,BASE_TYPE)),0L);
+            } else if(TYPE_B(BASE_W(param,BASE_TYPE),TYPE_ATTRS)&TYPEF_CTOR)
+                REPORT_DIAGNOSTIC(MSG_CANNOT_FIND_INITIALIZE,(char far *)FORMAT_SPECIAL_MEMBER(NAME_CONSTRUCTOR,0,BASE_W(param,BASE_TYPE)),0L);
         }
         result=JOIN_COMMA_EXPR(BUILD_VBASE_POINTER_INITS(CURRENT_CLASS_TYPE,CTOR_THIS_SYMBOL,list,0,param),result);
     }
     if(result)
-        result=MAKE_CONDITIONAL_NODE(0x20,MAKE_SYMBOL_NODE(context),MAKE_INT_CONSTANT(INT_TYPE,0L),result);
+        result=MAKE_CONDITIONAL_NODE(TOK_QUESTION,MAKE_SYMBOL_NODE(context),MAKE_INT_CONSTANT(INT_TYPE,0L),result);
     FREE_PARAM_LIST(list);
     FREE_INIT_LIST(keys);
     return result;
@@ -1280,14 +1268,14 @@ unsigned int far pascal BUILD_VBASE_INITS(unsigned int context,unsigned int keys
 
 
 /* BUILD_VPTR_INITS_REC: stores of the virtual table pointer of type's subobject at
-   offset in context, and recursively of its non-virtual bases. Each class with a
-   vtable gets vptr = &vtable_symbol[*size]; *size then moves past its entries, so
-   the classes share one table symbol (scope) laid out in walk order. nested (the
-   base's BASE_USED flag, set by LIST_FINISH in CLASSDEF.C) skips a base whose vptr is
-   shared with its derived class. A class with flag 0x800 has dynamically dispatched (DDVT) functions, and
-   its table starts with a header that the vptr skips: per dynamic function
-   (TAG_DDVT_COUNT of them) a far pointer and a short id, then a short count and a pointer
-   the size of the vptr member (EMIT_DDVT_HEADER in CPPFINAL.C writes it). */
+   offset in context, and recursively of its non-virtual bases. Each class with a vtable
+   gets vptr = &vtable_symbol[*size]; *size then moves past its entries, so the classes
+   share one table symbol (scope) laid out in walk order. nested (the base's BASE_USED
+   flag, set by LIST_FINISH in CLASSDEF.C) skips a base whose vptr is shared with its
+   derived class. A TAGF_DDVT_CLASS class has dynamically dispatched (DDVT) functions,
+   and its table starts with a header that the vptr skips: per dynamic function
+   (TAG_DDVT_COUNT of them) a far pointer and a short id, then a short count and a
+   pointer the size of the vptr member (EMIT_DDVT_HEADER in CPPFINAL.C writes it). */
 static unsigned int far pascal BUILD_VPTR_INITS_REC(unsigned int type,unsigned int context,
     unsigned int offset,unsigned int scope,int far *size,unsigned char nested)
 {
@@ -1298,13 +1286,12 @@ static unsigned int far pascal BUILD_VPTR_INITS_REC(unsigned int type,unsigned i
     register unsigned int param;
 
     result=0;
-    if((TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x800)) && !nested) {
+    if((TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE)>0 || (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)) && !nested) {
         base=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_VTABLE_SIZE);
         member=BCC_MEMBER_LOOKUP(type);
-        if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x800)
-            /* 16-bit arithmetic on the low words of TYPE_SIZE's long results
-               (imul, add).  Not written with +=: the original adds *size last,
-               through AX (1E6A add ax,es:[bx]); += gives add es:[bx],ax. */
+        if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_DDVT_CLASS)
+            /* 16-bit arithmetic on the low words of TYPE_SIZE's long results. match:
+               not written with +=. */
             *size=((int)TYPE_SIZE(FAR_VOID_PTR_TYPE)+(int)TYPE_SIZE(SHORT_TYPE))*TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_DDVT_COUNT)+
                 ((int)TYPE_SIZE(SHORT_TYPE)+(int)TYPE_SIZE(MEMBER_W(member,MEMB_TYPE)))+*size;
         result=BUILD_BASE_ADDRESS(COPY_EXPR_TREE(context),offset,type);
@@ -1345,7 +1332,7 @@ unsigned int far pascal BUILD_VPTR_INITS(unsigned int context,unsigned int type)
     size=0;
     mark=MAKE_SYMBOL_NODE(context);
     result=BUILD_VPTR_INITS_REC(type,mark,0,scope,&size,0);
-    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4) {
+    if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES) {
         param=COLLECT_VBASES(type);
         sum=0;
         FREE_EXPR_NODE(mark);
@@ -1370,20 +1357,20 @@ unsigned int far pascal BUILD_VPTR_INITS(unsigned int context,unsigned int type)
 /* ADD_UNIQUE_PARAM: adds a copy of item to the BASE list *list unless a base of the
    same class is already in it; *found says which happened. Used by CLASSDEF.C for the
    base-specifier list (duplicate base check). */
-void far pascal ADD_UNIQUE_PARAM(unsigned int far *list,struct ParameterItem item,
+void far pascal ADD_UNIQUE_PARAM(unsigned int far *list,struct ParameterItem base,
     unsigned char far *found)
 {
     register unsigned int param;
 
     param=*list;
-    BASE_W(0,BASE_TYPE)=item.type;     /* sentinel in record 0 ends the search */
-    while(TYPE_W(BASE_W(param,BASE_TYPE),TYPE_TAG_BODY)!=TYPE_W(item.type,TYPE_TAG_BODY))
+    BASE_W(0,BASE_TYPE)=base.type;     /* sentinel in record 0 ends the search */
+    while(TYPE_W(BASE_W(param,BASE_TYPE),TYPE_TAG_BODY)!=TYPE_W(base.type,TYPE_TAG_BODY))
         param=BASE_W(param,BASE_NEXT);
     if(param)
         *found=1;
     else {
         param=POOL_ALLOC_REUSE(&BASE_LIST_SEG,9);
-        PITEM(param)=item;
+        PITEM(param)=base;
         BASE_W(param,BASE_NEXT)=*list;
         *list=param;
         *found=0;
@@ -1399,10 +1386,9 @@ void far pascal FREE_PARAM_ITEM(unsigned int param)
 }
 
 
-/* ADD_HIDDEN_PARAMETER: puts a compiler-added int parameter named TOKEN_NAMES[kind]
-   in front of the parameter list of function type type: kind 0x73 (named like
-   'virtual') for the virtual-base flag of constructors, 0x69 (named like 'delete')
-   for the flags of destructors. */
+/* ADD_HIDDEN_PARAMETER: puts a compiler-added int parameter named TOKEN_NAMES[kind] in
+   front of the parameter list of function type type: TOK_VIRTUAL for the virtual-base
+   flag of constructors, TOK_DELETE for the flags of destructors. */
 void far pascal ADD_HIDDEN_PARAMETER(unsigned int type,unsigned int kind)
 {
     register unsigned int symbol;

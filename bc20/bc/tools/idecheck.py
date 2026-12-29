@@ -25,6 +25,9 @@ FOLDERS = ['', 'pages', 'editor', 'overlay']
 OPEN = ['OVRDAT.ASM',    # seg112:01A2, an offset that the check counts from the group
         'OVRDATA.ASM']   # seg112:0120, the int 3Fh that TLINK fills in
 
+# sources of BCX.OVY alone, the IDE for protected mode: bc20/bcx checks them
+ONLY_BCX = ['LONGTEXT.C']
+
 
 def special(path):
     """the module that checks a file which is not C code, or None"""
@@ -45,7 +48,7 @@ def main(a):
         sys.exit(__doc__)
     im = load(home=home); p = im.program
     files = a or [f for d in FOLDERS for f in sorted(glob.glob(p.path('src', d, '*.C')) + glob.glob(p.path('src', d, '*.ASM')))
-                  if os.path.basename(f) not in OPEN] + [
+                  if os.path.basename(f) not in OPEN + ONLY_BCX] + [
         os.path.join(os.path.dirname(TOOLS), f) for f in OUTSIDE]
     plain = [f for f in files if not special(f)]
     built = {} if nobuild or not plain else multiseg.build(p.config(), [os.path.abspath(f) for f in plain])

@@ -9,26 +9,24 @@
    - FIND_MEMBER_IN_BASES looks a name (a NAME_POOL record) up in a class type with
      FIND_MEMBER_BY_NAME and, if it is not declared there, in each base class in turn.
      Finding it along two different paths is an ambiguity, unless the two finds are the
-     same member reached through virtual bases, or both are member functions (member
-     kind 3) and one class is a base of the other along a virtual path (the derived one
-     dominates). FIND_MEMBER_REPORT reports MSG_FIELD_AMBIGUOUS, FIND_MEMBER_QUIET does
-     not.
+     same member reached through virtual bases, or both are member functions and one
+     class is a base of the other along a virtual path (the derived one dominates).
+     FIND_MEMBER_REPORT reports MSG_FIELD_AMBIGUOUS, FIND_MEMBER_QUIET does not.
    - MEMBER_ACCESSIBLE and SYMBOL_ACCESSIBLE answer whether a member may be used from
      the code being compiled (CURRENT_CLASS_TYPE is the class whose member function is
      being compiled, 0 outside classes) when reached through an object of class value.
-   Access codes, as read from the code: bits 2-4 of MEMB_FLAGS (bits 2-4 of
-   SYM_INLINE_ACCESS for a symbol) hold 0 public, 1 protected, 2 private; 3 means not
-   accessible at all (private member of a base class) and 4 always accessible.
-   ACCESS_MODE_VIA_BASES recomputes the code as seen through the derivation path
-   (private inheritance turns public into private, a private member of a base becomes 3),
-   unless the member was named in an access declaration of the class (TAG_ACCESS_DECLS).
-   The friend list in RETURN_FORM_SEEN: in C++ that DS word is reused, while a function
-   is compiled, for the list of classes that made the function a friend (set from
-   CACHE_HEAD in FUNCDEF.C and INLINEXP.C); in C it is a byte about return statements
-   (STMTC.C). The name only fits the C use.
-   The code of FIND_MEMBER_IN_BASES works through register pseudo-variables (_SI is the
-   member found so far, _DI walks the base list, _ES/_BX read pool records directly) to
-   match the original's register use. */
+     Access codes, as read from the code: bits 2-4 of MEMB_FLAGS (bits 2-4 of
+     SYM_INLINE_ACCESS for a symbol) hold 0 public, 1 protected, 2 private; 3 means not
+     accessible at all (private member of a base class) and 4 always accessible.
+     ACCESS_MODE_VIA_BASES recomputes the code as seen through the derivation path
+     (private inheritance turns public into private, a private member of a base becomes
+     3), unless the member was named in an access declaration of the class
+     (TAG_ACCESS_DECLS). The friend list in RETURN_FORM_SEEN: in C++ that word is
+     reused, while a function is compiled, for the list of classes that made the
+     function a friend (set from CACHE_HEAD in FUNCDEF.C and INLINEXP.C); in C it is a
+     byte about return statements (STMTC.C). The
+   code of FIND_MEMBER_IN_BASES works through register pseudo-variables (_SI is the
+   member found so far, _DI walks the base list, _ES/_BX read pool records directly) . */
 /* opts: -mm -O -Z -p -Y */
 #include <dos.h>
 #include "DATA.H"
@@ -40,50 +38,50 @@ static unsigned int near pascal MEMBER_RESULT_TYPE(unsigned int value);
 
 /* MEMBER_RESULT_TYPE: the class a member belongs to: MEMB_CLASS for a data member or
    enumerator, the owner class of the symbol for a static member or a function. */
-static unsigned int near pascal MEMBER_RESULT_TYPE(register unsigned int value)
+static unsigned int near pascal MEMBER_RESULT_TYPE(register unsigned int member)
 {
-    switch (MEMBER_B(value, MEMB_FLAGS) & 3) {
-    case 0:
-        return MEMBER_W(value, MEMB_CLASS);
-    case 1:
-        return MEMBER_W(value, MEMB_CLASS);
+    switch (MEMBER_B(member, MEMB_FLAGS) & MEMBF_KIND) {
+    case MEMBER_IS_FIELD:
+        return MEMBER_W(member, MEMB_CLASS);
+    case MEMBER_IS_ENUMERATOR:
+        return MEMBER_W(member, MEMB_CLASS);
     default:
-        return SYM_W(SYM_W(MEMBER_W(value, MEMB_VALUE), SYM_OWNER_CLASS), SYM_TYPE);
+        return SYM_W(SYM_W(MEMBER_W(member, MEMB_VALUE), SYM_OWNER_CLASS), SYM_TYPE);
     }
 }
 
 
 extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
 extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned char);
-/* FIND_MEMBER_IN_BASES: looks up name mode in class node. *out gets the member found
-   (0 if none), *conflict the class in which two finds clashed (0 if unambiguous), and
-   *state is nonzero when the member was reached through a virtual base. Recurses into
-   the base classes only in C++ mode (CPP_MODE) and only when the class does
-   not declare the name itself. */
-void far pascal FIND_MEMBER_IN_BASES(unsigned int mode,unsigned int node,
+/* FIND_MEMBER_IN_BASES: looks up name in class node. *out gets the member found (0 if
+   none), *conflict the class in which two finds clashed (0 if unambiguous), and *state
+   is nonzero when the member was reached through a virtual base. Recurses into the base
+   classes only in C++ (CPP_MODE) and only when the class does not declare the name
+   itself. */
+void far pascal FIND_MEMBER_IN_BASES(unsigned int name,unsigned int node,
                               unsigned int far *conflict,unsigned int far *out,
                               unsigned int far *state)
 {
     register unsigned int member,base;
-    unsigned int error,flag,child,childflag,first,second;
+    unsigned int error,virtual_path,child,child_virtual_path,member_class,child_class;
     error=0;
-    member=FIND_MEMBER_BY_NAME(mode,node);
-    flag=0;
+    member=FIND_MEMBER_BY_NAME(name,node);
+    virtual_path=0;
     if(CPP_MODE!=0 && member==0) {
         base=TAG_W(TYPE_W(node,TYPE_TAG_BODY),TAG_BASES);
         while(base!=0) {
-            FIND_MEMBER_IN_BASES(mode,(BASE_W(base,BASE_TYPE)),&error,&child,&childflag);
+            FIND_MEMBER_IN_BASES(name,(BASE_W(base,BASE_TYPE)),&error,&child,&child_virtual_path);
             if(error!=0) {member=child; break;}
             if(child!=0) {
-                childflag|=BASE_B(base,BASE_VIRTUAL);
-                if(member==0) {member=child;flag=childflag;goto next;}
-                if(flag!=0 && member==child) goto next;
-                if(flag!=childflag && (MEMBER_B(member,MEMB_FLAGS)&3)==3 && (MEMBER_B(child,MEMB_FLAGS)&3)==3) {
-                    first=MEMBER_RESULT_TYPE(member);
-                    second=MEMBER_RESULT_TYPE(child);
-                    if(childflag!=0 && IS_BASE_CLASS(second,first,0)) goto next;
-                    if(flag!=0 && IS_BASE_CLASS(first,second,0)) {
-                        member=child;flag=0;goto next;
+                child_virtual_path|=BASE_B(base,BASE_VIRTUAL);
+                if(member==0) {member=child;virtual_path=child_virtual_path;goto next;}
+                if(virtual_path!=0 && member==child) goto next;
+                if(virtual_path!=child_virtual_path && (MEMBER_B(member,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION && (MEMBER_B(child,MEMB_FLAGS)&MEMBF_KIND)==MEMBER_IS_FUNCTION) {
+                    member_class=MEMBER_RESULT_TYPE(member);
+                    child_class=MEMBER_RESULT_TYPE(child);
+                    if(child_virtual_path!=0 && IS_BASE_CLASS(child_class,member_class,0)) goto next;
+                    if(virtual_path!=0 && IS_BASE_CLASS(member_class,child_class,0)) {
+                        member=child;virtual_path=0;goto next;
                     }
                 }
 conflict:
@@ -95,7 +93,7 @@ next:
     }
     *out=member;
     *conflict=error;
-    *state=flag;
+    *state=virtual_path;
     return;
 }
 
@@ -104,22 +102,23 @@ extern void far pascal REPORT_DIAGNOSTIC(unsigned int,long,long);
 extern long far pascal MEMBER_NAME_TEXT(unsigned int);
 extern long far pascal CLASS_NAME_OF_TYPE(unsigned int);
 
-/* FIND_MEMBER_REPORT: FIND_MEMBER_IN_BASES(name first, class second) that reports an
-   ambiguity; returns the member or 0. FIND_MEMBER_QUIET below does the same silently. */
-unsigned int far pascal FIND_MEMBER_REPORT(unsigned int first,unsigned int second)
+/* FIND_MEMBER_REPORT: FIND_MEMBER_IN_BASES that reports an ambiguity; returns the
+   member or 0. FIND_MEMBER_QUIET below does the same silently. */
+unsigned int far pascal FIND_MEMBER_REPORT(unsigned int name,unsigned int type)
 {
-    unsigned int result,temp,extra;
-    FIND_MEMBER_IN_BASES(first,second,&temp,&result,&extra);
-    if(temp) REPORT_DIAGNOSTIC(MSG_FIELD_AMBIGUOUS,MEMBER_NAME_TEXT(result),CLASS_NAME_OF_TYPE(temp));
+    unsigned int result,conflict,virtual_path;
+    FIND_MEMBER_IN_BASES(name,type,&conflict,&result,&virtual_path);
+    if(conflict) REPORT_DIAGNOSTIC(MSG_FIELD_AMBIGUOUS,MEMBER_NAME_TEXT(result),CLASS_NAME_OF_TYPE(conflict));
     return result;
 }
 
 
-/* FIND_MEMBER_QUIET: looks name first up in class second and its bases like FIND_MEMBER_REPORT, but reports no ambiguity; returns the member or 0 (types/TLOOK.C uses it). */
-unsigned int far pascal FIND_MEMBER_QUIET(unsigned int first,unsigned int second)
+/* FIND_MEMBER_QUIET: looks name up in class type and its bases like FIND_MEMBER_REPORT, but
+   reports no ambiguity; returns the member or 0 (types/TLOOK.C uses it). */
+unsigned int far pascal FIND_MEMBER_QUIET(unsigned int name,unsigned int type)
 {
-    unsigned int result,temp,extra;
-    FIND_MEMBER_IN_BASES(first,second,&temp,&result,&extra);
+    unsigned int result,conflict,virtual_path;
+    FIND_MEMBER_IN_BASES(name,type,&conflict,&result,&virtual_path);
     return result;
 }
 
@@ -159,27 +158,26 @@ static int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsign
 
 extern unsigned int RETURN_FORM_SEEN;
 
-/* IS_FRIEND: 1 if the class whose tag symbol is value has made the current code its
-   friend: value is on the friend list of the function being compiled
-   (RETURN_FORM_SEEN, see the overview) or on the list at word 0x0A of the current
-   class's tag body (the classes that declared the current class a friend; filled by
-   TYPE_FINALIZE in CLASSDEF.C).
-   Both lists are CONS cells searched with record 0 as a sentinel; the first load of
-   entry is repeated, as in the original. */
-unsigned char far pascal IS_FRIEND(unsigned int value)
+/* IS_FRIEND: 1 if the class whose tag symbol is tag has made the current code its
+   friend: tag is on the friend list of the function being compiled (RETURN_FORM_SEEN,
+   see the overview) or on the list TAG_FRIEND_OF of the current class's tag body (the
+   classes that declared the current class a friend; filled by TYPE_FINALIZE in
+   CLASSDEF.C).
+   Both lists are CONS cells searched with record 0 as a sentinel. */
+unsigned char far pascal IS_FRIEND(unsigned int tag)
 {
     register unsigned int entry;
 
     entry = RETURN_FORM_SEEN;
-    *((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, 2)) = value;
+    *((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, 2)) = tag;
     entry = RETURN_FORM_SEEN;
-    while (*((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry + CONS_VALUE)) != value)
+    while (*((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry + CONS_VALUE)) != tag)
         entry = *((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry));
     if (entry == 0 && CURRENT_CLASS_TYPE != 0) {
         entry = *((unsigned int far *)MK_FP(
             TAG_BODY_POOL_SEG,
             *((unsigned int far *)MK_FP(TYPE_POOL, CURRENT_CLASS_TYPE + TYPE_TAG_BODY)) + 0x0A));
-        while (*((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry + CONS_VALUE)) != value)
+        while (*((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry + CONS_VALUE)) != tag)
             entry = *((unsigned int far *)MK_FP(CONS_CELL_POOL_SEG, entry));
     }
     return entry != 0;
@@ -187,12 +185,12 @@ unsigned char far pascal IS_FRIEND(unsigned int value)
 
 
 static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,int mode,unsigned int node,unsigned int other);
-/* ACCESS_ALLOWED: may member key with access code mode, declared in class node, be
-   used through an object of class other? Yes when node is 0 or the code is 4; friends
-   of node (when other is 0 or derives from node) and members of node or other may use
-   all but code 3; members of a class derived from node may use public and protected
-   members (code <= 1) through an object of their own class; friends of other may use
-   all but 3. Note IS_BASE_CLASS(a,b,0) means "a is a base of b" (see CPPCTOR.C). */
+/* ACCESS_ALLOWED: may member key with access code mode, declared in class node, be used
+   through an object of class other? Yes when node is 0 or the code is 4; friends of
+   node (when other is 0 or derives from node) and members of node or other may use all
+   but code 3; members of a class derived from node may use public and protected members
+   through an object of their own class; friends of other may use all but 3. Note
+   IS_BASE_CLASS(a,b,0) means "a is a base of b" (see CPPCTOR.C). */
 static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mode,register unsigned int node,unsigned int other)
 {
     if(node==0 || mode==4) return 1;
@@ -211,34 +209,34 @@ static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mod
 
 unsigned char far pascal MEMBER_ACCESSIBLE(unsigned int node, unsigned int value);
 
-/* MEMBER_ACCESSIBLE: may member record node be used through an object of class value
-   (usually CURRENT_CLASS_TYPE or the object expression's class)? */
-unsigned char far pascal MEMBER_ACCESSIBLE(register unsigned int node, unsigned int value)
+/* MEMBER_ACCESSIBLE: may the member record member be used through an object of class
+   object_class (usually CURRENT_CLASS_TYPE or the object expression's class)? */
+unsigned char far pascal MEMBER_ACCESSIBLE(register unsigned int member, unsigned int object_class)
 {
     register unsigned int target;
-    switch (MEMBER_B(node, MEMB_FLAGS) & 3) {
-    case 0:
-        target = MEMBER_W(node, MEMB_CLASS);
+    switch (MEMBER_B(member, MEMB_FLAGS) & MEMBF_KIND) {
+    case MEMBER_IS_FIELD:
+        target = MEMBER_W(member, MEMB_CLASS);
         break;
-    case 1:
-        target = MEMBER_W(node, MEMB_CLASS);
+    case MEMBER_IS_ENUMERATOR:
+        target = MEMBER_W(member, MEMB_CLASS);
         break;
-    case 2:
-    case 3:
-        target = SYM_W(SYM_W(MEMBER_W(node, MEMB_VALUE), SYM_OWNER_CLASS), SYM_TYPE);
+    case MEMBER_IS_STATIC:
+    case MEMBER_IS_FUNCTION:
+        target = SYM_W(SYM_W(MEMBER_W(member, MEMB_VALUE), SYM_OWNER_CLASS), SYM_TYPE);
         break;
     }
-    return ACCESS_ALLOWED(node, (MEMBER_B(node, MEMB_FLAGS) >> 2) & 7, target, value);
+    return ACCESS_ALLOWED(member, (MEMBER_B(member, MEMB_FLAGS) >> 2) & 7, target, object_class);
 }
 
 
 unsigned char far pascal SYMBOL_ACCESSIBLE(unsigned int value1,unsigned int value2);
-/* SYMBOL_ACCESSIBLE: the same for a member symbol value1 (a member function or static
+/* SYMBOL_ACCESSIBLE: the same for symbol, a member symbol (a member function or static
    member): finds its member record in its owner class and checks the access code kept
    in SYM_INLINE_ACCESS. */
-unsigned char far pascal SYMBOL_ACCESSIBLE(register unsigned int value1,unsigned int value2)
+unsigned char far pascal SYMBOL_ACCESSIBLE(register unsigned int symbol,unsigned int object_class)
 {
-    unsigned int intermediate;
-    intermediate=FIND_MEMBER_BY_NAME(SYM_W(value1,SYM_NAME),SYM_W(SYM_W(value1,SYM_OWNER_CLASS),SYM_TYPE));
-    return ACCESS_ALLOWED(intermediate,(int)SYM_B(value1,SYM_INLINE_ACCESS)>>2,SYM_W(SYM_W(value1,SYM_OWNER_CLASS),SYM_TYPE),value2);
+    unsigned int member;
+    member=FIND_MEMBER_BY_NAME(SYM_W(symbol,SYM_NAME),SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE));
+    return ACCESS_ALLOWED(member,(int)SYM_B(symbol,SYM_INLINE_ACCESS)>>2,SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE),object_class);
 }

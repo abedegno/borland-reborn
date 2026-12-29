@@ -166,7 +166,7 @@ TLINK: the linker is the same source as TLINK.EXE's, the modules of `../tlink/sr
 
 Done: A1 to A4; C; E4, E5 (ovr156 is FINDDLG.C), E6; G3; H1, H2; M2; the resident data; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103), G4; V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
 overlays (O1-O3, T4, the menus and others). The text pages are in `src/pages`.
-Since 29 December also G4 (ovr164, INSPWIN.C) and seg012 (IDESTATE.C): every segment in the table has its source but ovr123 of package O1 (960 bytes, what the option dialogs do); OPTFUNCS.C for it is ready and comes next. Open: OVRDAT.ASM and OVRDATA.ASM, 2 bytes each.
+Since 29 December also G4 (ovr164, INSPWIN.C) and seg012 (IDESTATE.C): ovr123 (OPTFUNCS.C, what the option dialogs do) came last. Every segment in the table has its source now. Open: OVRDAT.ASM and OVRDATA.ASM, 2 bytes each.
 Jump tables: `idecheck.py` and `ideasm.py` compare the entries of the tables too. A wrong entry was put into each of the 31 files with tables, and `idecheck.py` reported it every
 time; `ideasm.py` did so in all samples (measured). So "equal" holds for the files here without a reserve. The hole was only in `compare.py` and `gather.py` of the compiler part.
 

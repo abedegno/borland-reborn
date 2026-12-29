@@ -1,6 +1,7 @@
 # near data of each verified file (check.py --update): file, segment, DS offset, length
 SETTINGS	_DATA	0020	615
 PROGRESS	_DATA	0636	25
+OPTFUNCS	_DATA	065C	2
 COMPRUN	_DATA	065E	10
 LINKOPTS	_DATA	066E	2A
 OPTVALUE	_DATA	0698	404

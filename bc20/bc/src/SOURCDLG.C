@@ -33,7 +33,7 @@ static choice keywordsChoices[] = {
 static radioGroup keywordsGroup = { &LANGUAGE_MODE, 1, 4, keywordsChoices, &keywordsTitle };
 static caption identifierLengthTitle = { 3, 11, 0, identifierLengthText };
 static inputField identifierLengthField = { { 21, 11, 5, HC_IDENTIFIER_LENGTH, hintIdentifierLength },
-	identifierText, 4, 0, checkIdentifierLength, 0, &identifierLengthTitle };
+	identifierText, 4, 0, acceptNameLengthValue, 0, &identifierLengthTitle };
 static button sourceOk = { { 32, 2, 0, HC_OK, hintOk }, okText, pressedOk };
 static button sourceCancel = { { 32, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button sourceHelp = { { 32, 10, 0, HC_SOURCE_HELP, hintDialogHelp }, helpText, pressHelp };

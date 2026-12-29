@@ -257,6 +257,7 @@ R5B44.C	FATAL.C	descriptive	REPORT_FATAL
 RG2A.C	HPDESC.C	descriptive	heap descriptor table: grow, release flagged, prepare
 RH1A2F.C	HPSHRINK.C	descriptive	SHRINK_HEAP_TO
 RG2CEND.ASM	OVRMGR.ASM	descriptive	the overlay manager (VROOMM)
+RH4682.ASM	HPDOSDUP.ASM	descriptive	RH_DOS_DUP duplicates a file handle (DOS 45h); in the IDE also DOS's allocate and free. Was the head of RG2CEND.ASM
 RH1B9A.C	HPALLOCH.C	descriptive	far heap allocation entry HEAP_ALLOC_HANDLE
 RH1B1C.C	POOLINIT.C	descriptive	POOL_INIT: sets up a far pool record
 RACCESS.C	RUNLINK.C	descriptive	holds DELETE_FILE, the C library unlink (DOS 41h)

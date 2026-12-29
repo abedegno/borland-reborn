@@ -135,7 +135,7 @@ static checkBox moreCodeBoxes[] = {
 static checkGroup moreCodeChecks = { 0, 7, moreCodeBoxes, &moreCodeOptionsTitle };
 static caption farDataThresholdTitle = { 21, 11, 0, farDataThresholdText };
 static inputField farDataThresholdField = { { 41, 11, 9, HC_FAR_DATA_THRESHOLD, hintFarDataThreshold },
-	farThresholdText, 6, 0, checkFarThreshold, 0, &farDataThresholdTitle };
+	farThresholdText, 6, 0, checkFarThresholdText, 0, &farDataThresholdTitle };
 static button moreCodeOk = { { 17, 13, 0, HC_OK, hintOk }, okText, pressedOk };
 static button moreCodeCancel = { { 29, 13, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button moreCodeHelp = { { 41, 13, 0, HC_MORE_CODE_HELP, hintDialogHelp }, helpText, pressHelp };

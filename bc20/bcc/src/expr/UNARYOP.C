@@ -225,7 +225,7 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
         record=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT);
         new_type=MAKE_POINTER_TYPE(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TK_NEAR_PTR,0);
         if(!MEMBER_ACCESSIBLE(record,CURRENT_CLASS_TYPE))
-            return REPORT_EXPR_ERROR(0xB6,FORMAT_MEMBER(record),0L,expression);
+            return REPORT_EXPR_ERROR(MSG_NOT_ACCESSIBLE,FORMAT_MEMBER(record),0L,expression);
         if(MEMBER_B(record,MEMB_FLAGS)&MEMBF_BIT_FIELD)
             return REPORT_EXPR_ERROR_PLAIN(MSG_ILLEGAL_TAKE_ADDRESS,expression);
         if(TYPE_W(type,TYPE_MEMBER_CLASS)==0) {

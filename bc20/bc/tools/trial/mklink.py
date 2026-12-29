@@ -12,7 +12,7 @@ L = [os.path.join(TREE, 'src', n) for n in open(os.path.join(TREE, 'ide-matched.
 for f in sorted(glob.glob(TREE + '/src/*.C') + glob.glob(TREE + '/src/*.ASM') + glob.glob(TREE + '/src/pages/*.ASM') + glob.glob(TREE + '/src/editor/*.ASM')) + sorted(glob.glob(BC + '/../tlink/src/core/*.ASM')):
     t = open(f, encoding='latin1').read(4000); g = ideimage.segments(f)
     pl = re.findall(r'/\* place: (\w+) (\w+:\w+) \*/', t); m = re.search(r'/\* part: (\w+)-', t)
-    if not g: print('no target', f); continue
+    if not g or not re.match('seg|ovr', g[0]): print('no target in this program', f); continue
     i = im.index(g[0]); spec = ','.join('%s=%s' % z for z in pl) or '%s:%s' % (im.name(i), m[1] if m else '%04X' % im.segs[i].start)
     out.append((i, 0, os.path.relpath(os.path.normpath(f), os.path.normpath(BC + '/..')), spec, 0))
 with open(os.path.join(TABLES, 'link.tsv'), 'w') as f:

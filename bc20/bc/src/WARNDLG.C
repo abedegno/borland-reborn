@@ -16,10 +16,10 @@ static char warningsStopAfterText[] = "~Warnings: Stop After";
 static char displayWarningsText[] = "~Display warnings ";
 static caption errorsStopAfterTitle = { 6, 2, 0, errorsStopAfterText };
 static inputField errorsStopAfterField = { { 27, 2, 6, HC_ERRORS_STOP_AFTER, hintErrorsStopAfter },
-	errorsText, 5, 0, checkErrorLimit, 0, &errorsStopAfterTitle };
+	errorsText, 5, 0, checkErrorLimitSetting, 0, &errorsStopAfterTitle };
 static caption warningsStopAfterTitle = { 6, 3, 0, warningsStopAfterText };
 static inputField warningsStopAfterField = { { 27, 3, 6, HC_WARNINGS_STOP_AFTER, hintWarningsStopAfter },
-	warningsText, 5, 0, checkWarningLimit, 0, &warningsStopAfterTitle };
+	warningsText, 5, 0, checkWarningLimitValue, 0, &warningsStopAfterTitle };
 static checkBox messagesBoxes[] = {
 	{ { 9, 4, 0, HC_DISPLAY_WARNINGS, hintDisplayWarnings }, displayWarningsText,
 	  &warningsOn, 1, 1, 0, 0, 0, 0, 0 }
@@ -30,13 +30,13 @@ static char ansiViolationsText[] = " ~ANSI violations... ";
 static char cppWarningsText[] = " ~C++ warnings...    ";
 static char frequentErrorsText[] = " ~Frequent errors... ";
 button messagesPortability = { { 8, 6, 0, HC_PORTABILITY, hintPortability }, portabilityText, pressedPortability };
-button messagesAnsiViolations = { { 8, 8, 0, HC_ANSI_VIOLATIONS, hintAnsiViolations }, ansiViolationsText, pressedAnsi };
-button messagesCppWarnings = { { 8, 10, 0, HC_CPP_WARNINGS, hintCppWarnings }, cppWarningsText, pressedCppWarnings };
-button messagesFrequentErrors = { { 8, 12, 0, HC_FREQUENT_ERRORS, hintFrequentErrors }, frequentErrorsText, pressedFrequent };
+button messagesAnsiViolations = { { 8, 8, 0, HC_ANSI_VIOLATIONS, hintAnsiViolations }, ansiViolationsText, chosenAnsiWarningsButton };
+button messagesCppWarnings = { { 8, 10, 0, HC_CPP_WARNINGS, hintCppWarnings }, cppWarningsText, pushedCppButton };
+button messagesFrequentErrors = { { 8, 12, 0, HC_FREQUENT_ERRORS, hintFrequentErrors }, frequentErrorsText, pressFrequentButton };
 button messagesOk = { { 3, 15, 0, HC_OK, hintOk }, okText, pressedOk };
 static button messagesCancel = { { 15, 15, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button messagesHelp = { { 27, 15, 0, HC_MESSAGES_HELP, hintDialogHelp }, helpText, pressHelp };
-static ownControl messagesOwn = { hitWarnings, letterWarnings, runWarnings, drawWarnings, messagesBoxes };
+static ownControl messagesOwn = { hitsWarningCheck, letterOfWarningsBox, enterWarningsBox, paintWarnings, messagesBoxes };
 static control messagesControls[] = {
 	{ CK_INPUT, &errorsStopAfterField },
 	{ CK_INPUT, &warningsStopAfterField },
@@ -111,7 +111,7 @@ static checkBox ansiBoxes[] = {
 	  WARNING(WARN_BIG), 1, 1, 0, 4, 0, 4, 0 }
 };
 static checkGroup ansiChecks = { 0, 6, ansiBoxes, 0 };
-static button ansiMore = { { 3, 9, 0, HC_ANSI_MORE, hintAnsiMore }, moreText, pressedMoreAnsi };
+static button ansiMore = { { 3, 9, 0, HC_ANSI_MORE, hintAnsiMore }, moreText, chosenMoreAnsiButton };
 button ansiOk = { { 16, 9, 0, HC_OK, hintOk }, okText, pressedOk };
 static button ansiCancel = { { 28, 9, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button ansiHelp = { { 40, 9, 0, HC_ANSI_HELP, hintDialogHelp }, helpText, pressHelp };
@@ -254,7 +254,7 @@ static checkBox frequentBoxes[] = {
 	  WARNING(WARN_PIA), 1, 1, 0, 5, 0, 5, 0 }
 };
 static checkGroup frequentChecks = { 0, 7, frequentBoxes, 0 };
-static button frequentMore = { { 8, 10, 0, HC_FREQUENT_MORE, hintFrequentMore }, moreText, pressedMoreFrequent };
+static button frequentMore = { { 8, 10, 0, HC_FREQUENT_MORE, hintFrequentMore }, moreText, showMoreFrequentWarnings };
 button frequentOk = { { 21, 10, 0, HC_OK, hintOk }, okText, pressedOk };
 static button frequentCancel = { { 33, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
 static button frequentHelp = { { 45, 10, 0, HC_FREQUENT_HELP, hintDialogHelp }, helpText, pressHelp };

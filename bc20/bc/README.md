@@ -15,7 +15,7 @@ and what is known, and `../../.venv/bin/python tools/idetest.py` is its test.
 |---|---|
 | The original | `IDE/BC.EXE` of Borland C++ 2.0, 1,018,928 bytes, SHA-256 `9b3de33862fc8e1796fe810a04d7dec1f8d51e9738174d513779cf4ee55a3493` |
 | Its code | 343 segments, 881,245 bytes; 265 of the segments are overlays |
-| Sources of BCC that give the same code | 264 of 297, 450,538 bytes |
+| Sources of BCC that give the same code | 265 of 298, 450,538 bytes |
 | Functions that are the same | 1,980 of 1,989, 450,538 bytes |
 
 "The same" means every byte of the code outside the linker's fixups, every entry of the jump tables, and the
@@ -26,11 +26,11 @@ checked against each other as well: each of their 2,749 names has one address, i
 Jump tables and data have been compared since 29 December. Before that, four sources with wrong jump table entries (`CPPCAST`,
 `EXPRDISP`, `EXPRPARS`, `OPPREC`) and two with a wrong string (`INITPOOL`, `SYMSCANC`) counted as the same.
 
-The 297 sources:
+The 298 sources:
 
 | | Sources | Bytes | |
 |---|---|---|---|
-| exact | 264 | 450,538 | 140 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
+| exact | 265 | 450,538 | 140 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
 | different | 6 | 435 | four assembler files of the run-time library, one heap and one message function |
 | not found | 27 | 8,917 | see [below](#the-sources-that-were-not-found) |
 
@@ -48,7 +48,7 @@ By directory, exact sources and equal functions:
 | inlasm | 5 of 5 | 206 of 206 |
 | lexer | 6 of 6 | 75 of 75 |
 | output | 11 of 11 | 132 of 132 |
-| overlay | 3 of 3 | 31 of 31 |
+| overlay | 4 of 4 | 31 of 31 |
 | parser | 17 of 17 | 186 of 186 |
 | preproc | 7 of 7 | 99 of 99 |
 | rtl | 38 of 57 | 65 of 72 |

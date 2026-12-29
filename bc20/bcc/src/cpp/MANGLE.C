@@ -16,13 +16,14 @@
      @Class@$b<op>$q... / @Class@$o<type>$q...   operators / conversion functions
      @Class@name                         static data member, ordinary data
    with 'x' and 'w' before the 'q' for const and volatile member functions, and '0'
-   after "@Class@" when the class is huge (class flag 0x100) or OPTION_FLAG is set
-   (the same test that makes its virtual table far, see CREATE_VTABLE_SYMBOL). Argument types: one or two letters per type from
-   MANGLE_TYPE_CODES (qualifiers 'x' const, 'w' volatile first), 'p'/'r' near
-   pointer/reference, 'n'/'m' far pointer/reference, 'a<count>$' arrays, 'q...$'
-   functions, length-prefixed names for classes and enums, 'v' for no arguments, 'e'
-   for an ellipsis, and 't<code>' to repeat an earlier argument's type (codes from
-   MANGLE_BACKREF_CODES; only for types longer than two letters).
+   after "@Class@" when the class is huge (TAGF_HUGE_CLASS) or OPTION_FLAG is set (the
+   same test that makes its virtual table far, see CREATE_VTABLE_SYMBOL). Argument
+   types: one or two letters per type from MANGLE_TYPE_CODES (qualifiers 'x' const, 'w'
+   volatile first), 'p'/'r' near pointer/reference, 'n'/'m' far pointer/reference,
+   'a<count>$' arrays, 'q...$' functions, length-prefixed names for classes and enums,
+   'v' for no arguments, 'e' for an ellipsis, and 't<code>' to repeat an earlier
+   argument's type (codes from MANGLE_BACKREF_CODES; only for types longer than two
+   letters).
    All output goes into a NameBuffer (length plus text, at most 0x1FF characters);
    MANGLE_SYMBOL_NAME and MANGLE_MEMBER_NAME use the shared MANGLED_NAME_BUFFER and
    shorten the result to 63 characters, replacing the last two with a checksum of the
@@ -30,23 +31,24 @@
    (token codes, see TOKEN.H). */
 #include <dos.h>
 #include "MANGLE.H"
+#include "TOKEN.H"
 #include "SYMCLASS.H"
 #include "POOL.H"
 #define NAME_REF(n) (*(char far * far *)MK_FP(NAME_POOL_SEG,(n)+2))
 
 /* MANGLE_CHAR / MANGLE_STRING: append a character or a zero-ended string to out, dropping what
    does not fit. */
-static void near pascal MANGLE_CHAR(char value,struct NameBuffer far *out)
+static void near pascal MANGLE_CHAR(char letter,struct NameBuffer far *out)
 {
     if(out->length<0x1FF)
-        out->text[out->length++]=value;
+        out->text[out->length++]=letter;
 }
 /* MANGLE_STRING: appends the zero-ended string text to out. */
 static void near pascal MANGLE_STRING(char far *text,struct NameBuffer far *out)
 {
-    char value;
-    while((value=*text++)!=0)
-        MANGLE_CHAR(value,out);
+    char letter;
+    while((letter=*text++)!=0)
+        MANGLE_CHAR(letter,out);
 }
 
 /* MANGLE_NAME_OF: appends the name of symbol (nothing for 0 or an unnamed symbol); the
@@ -105,7 +107,7 @@ static void near pascal MANGLE_CLASS_PREFIX(register unsigned int owner,
     if(owner) {
         MANGLE_NAME_OF(owner,out);
         MANGLE_CHAR('@',out);
-        if(OPTION_FLAG || (TAG_W(TYPE_W(SYM_W(owner,SYM_TYPE),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x100))
+        if(OPTION_FLAG || (TAG_W(TYPE_W(SYM_W(owner,SYM_TYPE),TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_HUGE_CLASS))
             MANGLE_CHAR('0',out);
     }
 }
@@ -129,20 +131,20 @@ static void near pascal MANGLE_TYPE(register unsigned int type,
         MANGLE_CHAR('?',out);
         return;
     }
-    if(TYPE_B(type,TYPE_ATTRS)&1)
+    if(TYPE_B(type,TYPE_ATTRS)&TYPEF_CONST)
         MANGLE_CHAR('x',out);
-    if(TYPE_B(type,TYPE_ATTRS)&2)
+    if(TYPE_B(type,TYPE_ATTRS)&TYPEF_VOLATILE)
         MANGLE_CHAR('w',out);
     switch(TYPE_W(type,TYPE_KIND)) {
     case TK_ENUM:
         MANGLE_COUNTED_NAME(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),out);
         return;
     case TK_NEAR_PTR:
-        MANGLE_CHAR((TYPE_B(type,TYPE_ATTRS)&0x20)?'r':'p',out);
+        MANGLE_CHAR((TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE)?'r':'p',out);
         MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     case TK_FAR_PTR:
-        MANGLE_CHAR((TYPE_B(type,TYPE_ATTRS)&0x20)?'m':'n',out);
+        MANGLE_CHAR((TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE)?'m':'n',out);
         MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
         return;
     case TK_SEG_PTR:
@@ -152,7 +154,7 @@ static void near pascal MANGLE_TYPE(register unsigned int type,
         return;
     case TK_ARRAY:
         MANGLE_CHAR('a',out);
-        if(!((unsigned int)TYPE_B(type,TYPE_ATTRS)&0x20))
+        if(!((unsigned int)TYPE_B(type,TYPE_ATTRS)&TYPEF_REFERENCE))
             APPEND_DECIMAL(TYPE_UL(type,TYPE_ARRAY_COUNT),out);
         MANGLE_CHAR('$',out);
         MANGLE_TYPE(TYPE_W(type,TYPE_TARGET),out);
@@ -179,18 +181,18 @@ static unsigned char near pascal HAS_SHORT_CODE(register unsigned int type)
 {
     unsigned int qualifier;
 
-    qualifier=(TYPE_B(type,TYPE_ATTRS)&3)!=0;
+    qualifier=(TYPE_B(type,TYPE_ATTRS)&(TYPEF_CONST|TYPEF_VOLATILE))!=0;
     return (int)TYPE_W(type,TYPE_KIND)<=TK_VOID &&
         STRING_LENGTH(MANGLE_TYPE_CODES[TYPE_W(type,TYPE_KIND)])+qualifier<=2;
 }
 
 /* MANGLE_ARGUMENTS: appends the parameter types of function type, skipping the first
-   parameter when first is set (this) and the next when second is set (the hidden
+   parameter when skip_this is set and the next when skip_hidden is set (the hidden
    virtual-base flag of a constructor or the flags of a destructor). A type equal to an
    earlier parameter's (up to 35 remembered) is written as 't' plus the earlier
    position's code. */
-static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char first,
-    unsigned char second,struct NameBuffer far *out)
+static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char skip_this,
+    unsigned char skip_hidden,struct NameBuffer far *out)
 {
     unsigned char variadic;
     union ArgumentHistory workspace;
@@ -198,10 +200,10 @@ static void near pascal MANGLE_ARGUMENTS(unsigned int type,unsigned char first,
     register int count;
 
     parameter=TYPE_W(type,TYPE_PARAMS);
-    variadic=(TYPE_B(type,TYPE_FUNC_FLAGS)&4)!=0;
-    if(first)
+    variadic=(TYPE_B(type,TYPE_FUNC_FLAGS)&FUNCF_ELLIPSIS)!=0;
+    if(skip_this)
         parameter=FORMAL_W(parameter,FORMAL_NEXT);
-    if(second)
+    if(skip_hidden)
         parameter=FORMAL_W(parameter,FORMAL_NEXT);
     count=0;
     if(!parameter)
@@ -245,115 +247,115 @@ static void near pascal MANGLE_BINARY_OPERATOR(unsigned int owner,unsigned int o
     MANGLE_CHAR('$',out);
     MANGLE_CHAR('b',out);
     switch(operation) {
-    case 22:
+    case TOK_PLUS:
         text=(char far *)STR_ADD;
         break;
-    case 23:
+    case TOK_MINUS:
         text=(char far *)STR_SUB;
         break;
-    case 24:
+    case TOK_STAR:
         text=(char far *)STR_MUL;
         break;
-    case 25:
+    case TOK_DIVIDE:
         text=(char far *)STR_DIV;
         break;
-    case 26:
+    case TOK_MODULO:
         text=(char far *)STR_MOD;
         break;
-    case 29:
+    case TOK_XOR:
         text=(char far *)STR_X;
         break;
-    case 27:
+    case TOK_AMPERSAND:
         text=(char far *)STR_AND;
         break;
-    case 28:
+    case TOK_OR:
         text=(char far *)STR_OR;
         break;
-    case 43:
+    case TOK_TILDE:
         text=(char far *)STR_CMP;
         break;
-    case 11:
+    case TOK_ASSIGN:
         text=(char far *)STR_ASG;
         break;
-    case 38:
+    case TOK_LT:
         text=(char far *)STR_LSS;
         break;
-    case 39:
+    case TOK_GT:
         text=(char far *)STR_GTR;
         break;
-    case 12:
+    case TOK_ADD_ASSIGN:
         text=(char far *)STR_RPLU;
         break;
-    case 13:
+    case TOK_SUB_ASSIGN:
         text=(char far *)STR_RMIN;
         break;
-    case 14:
+    case TOK_MUL_ASSIGN:
         text=(char far *)STR_RMUL;
         break;
-    case 15:
+    case TOK_DIV_ASSIGN:
         text=(char far *)STR_RDIV;
         break;
-    case 16:
+    case TOK_MOD_ASSIGN:
         text=(char far *)STR_RMOD;
         break;
-    case 19:
+    case TOK_XOR_ASSIGN:
         text=(char far *)STR_RXOR;
         break;
-    case 17:
+    case TOK_AND_ASSIGN:
         text=(char far *)STR_RAND;
         break;
-    case 18:
+    case TOK_OR_ASSIGN:
         text=(char far *)STR_ROR;
         break;
-    case 30:
+    case TOK_SHL:
         text=(char far *)STR_LSH;
         break;
-    case 31:
+    case TOK_SHR:
         text=(char far *)STR_RSH;
         break;
-    case 20:
+    case TOK_SHL_ASSIGN:
         text=(char far *)STR_RLSH;
         break;
-    case 21:
+    case TOK_SHR_ASSIGN:
         text=(char far *)STR_RRSH;
         break;
-    case 36:
+    case TOK_EQ:
         text=(char far *)STR_EQL;
         break;
-    case 37:
+    case TOK_NE:
         text=(char far *)STR_NEQ;
         break;
-    case 40:
+    case TOK_LE:
         text=(char far *)STR_LEQ;
         break;
-    case 41:
+    case TOK_GE:
         text=(char far *)STR_GEQ;
         break;
-    case 35:
+    case TOK_ANDAND:
         text=(char far *)STR_LAND;
         break;
-    case 34:
+    case TOK_OROR:
         text=(char far *)STR_LOR;
         break;
-    case 1:
+    case TOK_LPAREN:
         text=(char far *)STR_CALL;
         break;
-    case 3:
+    case TOK_LBRACKET:
         text=(char far *)STR_SUBS;
         break;
-    case 108:
+    case TOK_NEW:
         text=(char far *)STR_NEW_2;
         break;
-    case 105:
+    case TOK_DELETE:
         text=(char far *)STR_DELE;
         break;
-    case 48:
+    case TOK_ARROW:
         text=(char far *)STR_AROW;
         break;
-    case 8:
+    case TOK_COMMA:
         text=(char far *)STR_COMA;
         break;
-    case 102:
+    case TOK_ARROW_STAR:
         text=(char far *)STR_ARWM;
         break;
     default:
@@ -364,9 +366,9 @@ static void near pascal MANGLE_BINARY_OPERATOR(unsigned int owner,unsigned int o
         MANGLE_CHAR(*text++,out);
 }
 
-/* MANGLE_UNARY_OPERATOR: the same for the one-operand forms: unary operators (unary + and -,
-   ind for *, adr for &, not, inc, dec, cmp for ~), constructors (ctr, operation 5),
-   destructors (dtr, 6), new and delete. */
+/* MANGLE_UNARY_OPERATOR: the same for the one-operand forms: unary operators (unary +
+   and -, ind for *, adr for &, not, inc, dec, cmp for ~), constructors (ctr),
+   destructors (dtr), new and delete. */
 static void near pascal MANGLE_UNARY_OPERATOR(unsigned int owner,unsigned int operation,
     struct NameBuffer far *out)
 {
@@ -376,40 +378,40 @@ static void near pascal MANGLE_UNARY_OPERATOR(unsigned int owner,unsigned int op
     MANGLE_CHAR('$',out);
     MANGLE_CHAR('b',out);
     switch(operation) {
-    case 22:
+    case TOK_PLUS:
         text=(char far *)STR_ADD;
         break;
-    case 23:
+    case TOK_MINUS:
         text=(char far *)STR_SUB;
         break;
-    case 24:
+    case TOK_STAR:
         text=(char far *)STR_IND;
         break;
-    case 27:
+    case TOK_AMPERSAND:
         text=(char far *)STR_ADR;
         break;
-    case 43:
+    case TOK_TILDE:
         text=(char far *)STR_CMP;
         break;
-    case 42:
+    case TOK_NOT:
         text=(char far *)STR_NOT;
         break;
-    case 45:
+    case TOK_INC:
         text=(char far *)STR_INC;
         break;
-    case 46:
+    case TOK_DEC:
         text=(char far *)STR_DEC;
         break;
-    case 5:
+    case NAME_CONSTRUCTOR:
         text=(char far *)STR_CTR;
         break;
-    case 6:
+    case NAME_DESTRUCTOR:
         text=(char far *)STR_DTR;
         break;
-    case 108:
+    case TOK_NEW:
         text=(char far *)STR_NEW_2;
         break;
-    case 105:
+    case TOK_DELETE:
         text=(char far *)STR_DELE;
         break;
     default:
@@ -434,8 +436,7 @@ static void near pascal MANGLE_CONVERSION(unsigned int owner,unsigned int type,
    argument types, ending in $q (with x/w for const/volatile functions). The form
    depends on SYM_FUNC_KIND: 0 plain name, 1 operator function (unary when it has a
    single parameter, counting this), 2 conversion function, 3 constructor, 4 destructor.
-   (So kind 1 is an operator function here, not an ordinary one.) owner is the class's
-   tag symbol or 0. */
+   owner is the class's tag symbol or 0. */
 void far pascal MANGLE_FUNCTION_PREFIX(register unsigned int owner,
     register unsigned int symbol,struct NameBuffer far *out)
 {
@@ -464,9 +465,9 @@ void far pascal MANGLE_FUNCTION_PREFIX(register unsigned int owner,
         break;
     }
     MANGLE_CHAR('$',out);
-    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&1)
+    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&TYPEF_CONST)
         MANGLE_CHAR('x',out);
-    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&2)
+    if(TYPE_B(SYM_W(symbol,SYM_TYPE),TYPE_ATTRS)&TYPEF_VOLATILE)
         MANGLE_CHAR('w',out);
     MANGLE_CHAR('q',out);
 }
@@ -479,23 +480,23 @@ static void near pascal MANGLE_WHOLE_NAME(register unsigned int symbol,
     struct NameBuffer far *out)
 {
     unsigned int owner_symbol;
-    unsigned char first;
-    unsigned char second;
+    unsigned char skip_this;
+    unsigned char skip_hidden;
     register unsigned int owner;
 
-    owner=(SYM_B(symbol,SYM_FLAGS)&0x10)?SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE):0;
+    owner=(SYM_B(symbol,SYM_FLAGS)&SFLAG_MEMBER)?SYM_W(SYM_W(symbol,SYM_OWNER_CLASS),SYM_TYPE):0;
     owner_symbol=owner==0?0:TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_SYMBOL);
     if(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION) {
-        first=owner && !(SYM_W(symbol,SYM_FUNC_FLAGS)&0x40);
-        second=0;
+        skip_this=owner && !(SYM_W(symbol,SYM_FUNC_FLAGS)&SYMF_STATIC_MEMBER);
+        skip_hidden=0;
         MANGLE_FUNCTION_PREFIX(owner_symbol,symbol,out);
         if(owner) {
             if(SYM_W(symbol,SYM_FUNC_KIND)==FK_DESTRUCTOR)
-                second=1;
+                skip_hidden=1;
             else if(SYM_W(symbol,SYM_FUNC_KIND)==FK_CONSTRUCTOR)
-                second=(TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&4)!=0;
+                skip_hidden=(TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&TAGF_VIRTUAL_BASES)!=0;
         }
-        MANGLE_ARGUMENTS(SYM_W(symbol,SYM_TYPE),first,second,out);
+        MANGLE_ARGUMENTS(SYM_W(symbol,SYM_TYPE),skip_this,skip_hidden,out);
     } else
         MANGLE_PLAIN_NAME(owner_symbol,symbol,out);
 }

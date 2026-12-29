@@ -11,7 +11,8 @@ bc/src/overlay/OVRSIZES.ASM	seg046:0001	0596	80	-	-	before bcc/src/heap/RHCYCLE.
 bcc/src/rtl/ULDIV10.ASM	seg056:0112	-	45	-	-	between NUMTEXT.ASM and RAHELP.ASM	CODE CODE_40	assembled and equal
 bcc/src/overlay/OVREXMEM.ASM	CODE2=seg046:3FDD,_OVRDATA_=seg112:0000	107C	20	-	-	first of the four that have _OVRDATA_	OVRINFO _OVRDATA_	data equal; code equal but for 3 words, the segment 1092 (_VDISKSEG_), which the checker does not know
 bc/src/overlay/OVRDAT.ASM	_OVRDATA_=seg112:0020,_EXTSEG_=seg112:0140,_EMSSEG_=seg112:0150,_VDISKSEG_=seg112:0160	107C	177	BC20:OVERLAY.LIB	OVRDAT	second	OVRINFO, five segments	equal to the module in BC20, TC100 and TC101; the checker shows 2 bytes at 01A2, an offset it counts from the group and not from _VDISKSEG_
-bcc/src/overlay/OVRMGR.ASM	CODE2=seg046:46D8,_OVRDATA_=seg112:0070	107C	20	-	-	third	OVRINFO _OVRDATA_	data equal, 1 relocation; code equal but for 3 words, the segments 108E (_STUB_) and 1097 (_EXEINFO_)
+bcc/src/overlay/HPDOSDUP.ASM	seg046:46D8	0596	164	-	-	before bcc/src/overlay/OVRMGR.ASM; a file of its own: the relocations of the two stand in two groups	CODE CODE2	assembled and equal, 2 relocations in the same order
+bcc/src/overlay/OVRMGR.ASM	CODE2=seg046:477C,_OVRDATA_=seg112:0070	107C	20	-	-	third	OVRINFO _OVRDATA_	data equal, 1 relocation; code equal but for 3 words, the segments 108E (_STUB_) and 1097 (_EXEINFO_), which the checker does not know; 28 relocations in the same order
 bc/src/overlay/OVRDATA.ASM	_OVRDATA_=seg112:0090,_STUB_=seg112:0120,_1STUB_=seg118:0000	107C	184	-	another form of OVERLAY.LIB:OVRDATA	fourth	OVRINFO _OVRDATA_ _STUB_; STUBSEG _1STUB_	equal but for int 3Fh at 0120, which TLINK writes
 #(TLINK)	seg117:0000	1097	-	-	-	-	OVRINFO _EXEINFO_	the segment table, written by TLINK
 #tlink/src/core/TLINK.ASM	seg388:0000	0000	17104	-	-	with ovr323	__GHOST__	variables of the linker; inferred: MESSAGE_LINE + 400h is the size of the variables in all three linkers

@@ -17,13 +17,13 @@
      (constructor or conversion function), casts to references, pointer-to-member
      casts and pointer casts between base and derived classes. It returns 0 to tell
      the caller to do an ordinary C cast instead.
-   - CONVERT_CLASS_TO_INTEGRAL / CONVERT_CLASS_TO_SCALAR apply a conversion function
-     to a class value, and turn a pointer to member into something testable.
-   Storage classes (SYM_STORAGE_CLASS >> 3) seen here: 1-5 ordinary objects and
-   functions, 6 a parameter (probably), 9 a constant with a stored value, 14 a member
-   alias, 15 an int enumerator. A pointer to member is a TK_NEAR_PTR with pointer mode
-   0x0B; its run-time form is the struct MEMBER_PTR_CLASS_TYPE (fields
-   MEMBER_PTR_DELTA_MEMBER, _VINDEX_, _OFFSET_, _PAD_). */
+   - CONVERT_CLASS_TO_INTEGRAL / CONVERT_CLASS_TO_SCALAR apply a conversion function to
+     a class value, and turn a pointer to member into something testable. Storage
+     classes (SYM_STORAGE_CLASS >> 3) seen here: 1-5 ordinary objects and functions, 6 a
+     parameter (probably), 9 a constant with a stored value, 14 a member alias, 15 an
+     int enumerator. A pointer to member is a TK_NEAR_PTR with pointer mode TO_MEMBER;
+     its run-time form is the struct MEMBER_PTR_CLASS_TYPE (fields
+     MEMBER_PTR_DELTA_MEMBER, _VINDEX_, _OFFSET_, _PAD_). */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -49,12 +49,12 @@ extern unsigned int far pascal MAKE_FIELD_REF_NODE(unsigned int);
 extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);
 
-/* RESOLVE_SYMBOL_NODE: finishes symbol node expression (EXPR_LEFT is the symbol);
-   type is the type the value is wanted as, or 0. A parameter of a class with
-   constructors gets a reference type (such parameters are passed by address,
-   probably). An overloaded function name is resolved with FIND_MATCHING_OVERLOAD
-   when type is a function or pointer to function; without such a type the name is
-   ambiguous (MSG_AMBIGUITY_BETWEEN). Marks the result with node flag 1. */
+/* RESOLVE_SYMBOL_NODE: finishes symbol node expression (EXPR_LEFT is the symbol); type
+   is the type the value is wanted as, or 0. A parameter of a class with constructors
+   gets a reference type (such parameters are passed by address, probably). An
+   overloaded function name is resolved with FIND_MATCHING_OVERLOAD when type is a
+   function or pointer to function; without such a type the name is ambiguous
+   (MSG_AMBIGUITY_BETWEEN). Marks the result as analysed. */
 unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,unsigned int type)
 {
     unsigned int base;
@@ -65,15 +65,15 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
     base=SYM_W(symbol,SYM_TYPE);
     switch(SYM_B(symbol,SYM_STORAGE_CLASS)>>3) {
     case SC_PARAM:
-        if((EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&0x40) && (TYPE_B(base,TYPE_ATTRS)&4))
+        if((EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&TAG_KIND) && (TYPE_B(base,TYPE_ATTRS)&TYPEF_CTOR))
             EXPR_W(expression,EXPR_TYPE)=MAKE_POINTER_TYPE(base,0,1);
         break;
-    case 15:
+    case SC_INT_CONST:
         expression=MAKE_INT_CONSTANT(base,(long)(int)SYM_W(symbol,SYM_CONST_VALUE));
         break;
     case SC_ENUM_CONST:
         FREE_EXPR_NODE(expression);
-        if(EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&1) {
+        if(EXPR_FLAGS[TYPE_W(base,TYPE_KIND)]&INTEGER_KIND) {
             expression=MAKE_INT_CONSTANT(base,SYM_L(symbol,SYM_CONST_VALUE));
         } else {
             RTL_MEMMOVE((void far *)&real,MK_FP(SYMBOL_POOL_SEG,symbol+SYM_CONST_VALUE),10);
@@ -87,7 +87,7 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
     case SC_AUTO:
         if(TYPE_W(SYM_W(symbol,SYM_TYPE),TYPE_KIND)==TK_FUNCTION && SYM_W(symbol,SYM_NEXT_OVERLOAD) && type) {
             NOT_IN_DEBUGGER(MSG_NO_OVERLOADED_FUNCTIONS)
-            if(((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) ||
+            if(((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) ||
                TYPE_W(type,TYPE_KIND)==TK_FUNCTION) {
                 symbol=FIND_MATCHING_OVERLOAD(EXPR_W(expression,EXPR_LEFT),type);
                 if(!symbol) {
@@ -101,7 +101,7 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
             }
         }
         break;
-    case 14:
+    case SC_MEMBER_ALIAS:
         EXPR_W(expression,EXPR_LEFT)=SYM_W(symbol,SYM_ALIAS_OBJECT);
         expression=MAKE_BINARY_NODE(TOK_DOT,expression,MAKE_FIELD_REF_NODE(SYM_W(symbol,SYM_ALIAS_MEMBER)));
         return ANALYZE_EXPRESSION(expression,0,0);
@@ -109,7 +109,7 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
     case SC_INTRINSIC:
         break;
     }
-    EXPR_B(expression,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(expression,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     return expression;
 }
 
@@ -151,18 +151,17 @@ extern unsigned int far pascal MAKE_LIST_NODE(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
 extern unsigned int far pascal MAKE_CALL_NODE(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int,unsigned int);
 
-/* CAST_EXPRESSION: analyzes the cast node expression to type EXPR_TYPE. Steps:
-   analyze the operand; if the types are already compatible, the operand is just
-   retyped. Otherwise look for a user conversion, or a constructor of the target
-   class taking the value (CTOR_NAME is TOKEN_NAMES[5], the constructor
-   name). A
-   constructor gives a temporary object, a conversion function gives a member call.
-   Without one: a cast to a reference takes the operand's address (after making it
-   addressable); a 0 cast to a pointer to member function becomes a null member
-   pointer constant (op 0x48 with all parts 0); member pointer casts adjust between
-   related classes; pointer casts between classes convert derived to base (must be
-   unique) or base to derived (must be unique and non-virtual). Returns 0 when the
-   cast is not a C++ special case and the caller should treat it as a C cast. */
+/* CAST_EXPRESSION: analyzes the cast node expression to type EXPR_TYPE. Steps: analyze
+   the operand; if the types are already compatible, the operand is just retyped.
+   Otherwise look for a user conversion, or a constructor of the target class taking the
+   value (CTOR_NAME is TOKEN_NAMES[5], the constructor name). A constructor gives a
+   temporary object, a conversion function gives a member call. Without one: a cast to a
+   reference takes the operand's address (after making it addressable); a 0 cast to a
+   pointer to member function becomes a null member pointer constant (EOP_MEMBER_PTR
+   with all parts 0); member pointer casts adjust between related classes; pointer casts
+   between classes convert derived to base (must be unique) or base to derived (must be
+   unique and non-virtual). Returns 0 when the cast is not a C++ special case and the
+   caller should treat it as a C cast. */
 unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigned int context)
 {
     unsigned int source;
@@ -178,16 +177,16 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
     register unsigned int target;
 
     target=EXPR_W(expression,EXPR_TYPE);
-    reference=(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14) && (TYPE_B(target,TYPE_ATTRS)&0x20);
+    reference=(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(target,TYPE_ATTRS)&TYPEF_REFERENCE);
     member_reference=0;
     if(reference && EXPR_W(expression,EXPR_LEFT) && EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_OP)==EOP_SYMBOL)
-        member_reference=(SYM_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==9;
+        member_reference=(SYM_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==SC_ENUM_CONST;
     EXPR_W(expression,EXPR_LEFT)=ANALYZE_EXPRESSION(EXPR_W(expression,EXPR_LEFT),target,0);
-    if(!reference || (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x14)==0 ||
-       (TYPE_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_ATTRS)&0x20)==0)
+    if(!reference || (EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&POINTER_KIND)==0 ||
+       (TYPE_B(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_ATTRS)&TYPEF_REFERENCE)==0)
         EXPR_W(expression,EXPR_LEFT)=CONVERT_TO_RVALUE(EXPR_W(expression,EXPR_LEFT));
     source=EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE);
-    EXPR_B(expression,EXPR_NODE_FLAGS)|=1;
+    EXPR_B(expression,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
     /* Already compatible: the cast only changes the type. */
     if(TYPES_COMPATIBLE(source,target,2)) {
         EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE)=target;
@@ -198,7 +197,7 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
     symbol=0;
     if(COMPILING) {
         symbol=FIND_USER_CONVERSION(target,source,1,EXPR_W(expression,EXPR_SRC_LINE),EXPR_W(expression,EXPR_SRC_WORD3));
-        if(!symbol && (EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x40) && (TYPE_B(target,TYPE_ATTRS)&4)) {
+        if(!symbol && (EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&TAG_KIND) && (TYPE_B(target,TYPE_ATTRS)&TYPEF_CTOR)) {
             operand=FIND_MEMBER_BY_NAME(CTOR_NAME,target);
             if(operand) symbol=MEMBER_W(operand,MEMB_VALUE);
         }
@@ -206,7 +205,7 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
     /* No user conversion: the remaining cases are reference, member pointer and
        class pointer casts; returning 0 means "an ordinary C cast". */
     if(!symbol) {
-        if(reference && !((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14) && (TYPE_B(source,TYPE_ATTRS)&0x20))) {
+        if(reference && !((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&POINTER_KIND) && (TYPE_B(source,TYPE_ATTRS)&TYPEF_REFERENCE))) {
             operand=EXPR_W(expression,EXPR_LEFT);
             if(member_reference) operand=MAKE_INITIALIZED_TEMP(operand);
             if(!IS_LVALUE(operand)) operand=REWRITE_FOR_REFERENCE_BIND(operand);
@@ -217,9 +216,9 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
                 EXPR_W(expression,EXPR_LEFT)=operand;
             }
         }
-        if(!(EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14)) {
-            if(TYPE_W(target,TYPE_KIND)!=TK_NEAR_PTR || TYPE_B(target,TYPE_PTR_MODE)!=0x0B ||
-               (EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14)==0 || TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION)
+        if(!(EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&POINTER_KIND)) {
+            if(TYPE_W(target,TYPE_KIND)!=TK_NEAR_PTR || TYPE_B(target,TYPE_PTR_MODE)!=TO_MEMBER ||
+               (EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&POINTER_KIND)==0 || TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION)
                 return 0;
             EXPR_W(expression,EXPR_LEFT)=CHECK_NULL_CONSTANT(EXPR_W(expression,EXPR_LEFT),&changed);
             if(!changed)
@@ -231,20 +230,20 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
             EXPR_W(node,EXPR_SCOPE_CLASS)=0;
             EXPR_W(node,EXPR_LEFT)=0;
             EXPR_W(node,EXPR_RIGHT)=0;
-            EXPR_B(node,EXPR_NODE_FLAGS)|=1;
+            EXPR_B(node,EXPR_NODE_FLAGS)|=NODEF_ANALYSED;
             FREE_EXPR_NODE(expression);
             return node;
         }
         source_inner=TYPE_W(source,TYPE_TARGET);
-        if(TYPE_W(source,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(source,TYPE_PTR_MODE)==0x0B) {
-            if(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&1) {
+        if(TYPE_W(source,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(source,TYPE_PTR_MODE)==TO_MEMBER) {
+            if(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&INTEGER_KIND) {
                 if(TYPE_W(source_inner,TYPE_KIND)!=TK_FUNCTION)
                     return expression;
                 goto fail;
             }
-            if(TYPE_W(target,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(target,TYPE_PTR_MODE)==0x0B &&
-               (((EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) ==
-                ((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(source,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION))) {
+            if(TYPE_W(target,TYPE_KIND)==TK_NEAR_PTR && TYPE_B(target,TYPE_PTR_MODE)==TO_MEMBER &&
+               (((EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(target,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) ==
+                ((EXPR_FLAGS[TYPE_W(source,TYPE_KIND)]&POINTER_KIND) && TYPE_W(TYPE_W(source,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION))) {
                 target_inner=TYPE_W(target,TYPE_TARGET);
                 if(TYPES_COMPATIBLE(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),1)) return expression;
                 if(IS_BASE_CLASS(TYPE_W(source_inner,TYPE_MEMBER_CLASS),TYPE_W(target_inner,TYPE_MEMBER_CLASS),0) ||
@@ -259,7 +258,7 @@ unsigned int far pascal CAST_EXPRESSION(register unsigned int expression,unsigne
 fail:
             return REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source),FORMAT_TYPE(target),expression);
         }
-        if(!(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&0x14)) return 0;
+        if(!(EXPR_FLAGS[TYPE_W(target,TYPE_KIND)]&POINTER_KIND)) return 0;
         target_inner=TYPE_W(target,TYPE_TARGET);
         if(TYPES_COMPATIBLE(target_inner,source_inner,1)) return 0;
         if(IS_BASE_CLASS(target_inner,source_inner,0)) {
@@ -306,15 +305,15 @@ fail:
 extern unsigned int far pascal APPLY_CONVERSION_FUNCTION(unsigned int,unsigned int,unsigned int);
 
 /* CONVERT_CLASS_TO_INTEGRAL: analyzes expression wanting an int; a class value is
-   converted with a conversion function (APPLY_CONVERSION_FUNCTION mask 1, probably
-   integral types only). Used for switch selectors, probably (STMTCPP.C). */
+   converted with a conversion function (APPLY_CONVERSION_FUNCTION mask INTEGER_KIND).
+   Used for switch selectors, probably (STMTCPP.C). */
 unsigned int far pascal CONVERT_CLASS_TO_INTEGRAL(register unsigned int expression)
 {
     expression=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(expression,INT_TYPE,0));
-    if(CPP_MODE && (EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&0x40))
+    if(CPP_MODE && (EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&TAG_KIND))
     {
         NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
-        expression=APPLY_CONVERSION_FUNCTION(expression,1,0);
+        expression=APPLY_CONVERSION_FUNCTION(expression,INTEGER_KIND,0);
     }
     return expression;
 }
@@ -324,10 +323,10 @@ extern void far pascal SAVE_EXPR_IN_TEMP(unsigned int far *,unsigned int far *);
 extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
 extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
 
-/* CONVERT_CLASS_TO_SCALAR: analyzes an expression used as a condition or operand of
-   !, && and ||. A class value goes through a conversion function (mask 7). A pointer
-   to member is saved in a temporary and replaced by delta | vindex | offset | pad of
-   its struct (token 0x1C, probably '|'), which is nonzero exactly when the member
+/* CONVERT_CLASS_TO_SCALAR: analyzes an expression used as a condition or operand of !,
+   && and ||. A class value goes through a conversion function (mask SCALAR_KIND). A
+   pointer to member is saved in a temporary and replaced by delta | vindex | offset |
+   pad of its struct (TOK_OR, probably '|'), which is nonzero exactly when the member
    pointer is not null. */
 unsigned int far pascal CONVERT_CLASS_TO_SCALAR(unsigned int expression)
 {
@@ -337,10 +336,10 @@ unsigned int far pascal CONVERT_CLASS_TO_SCALAR(unsigned int expression)
 
     expression=CONVERT_TO_RVALUE(ANALYZE_EXPRESSION(expression,0,0));
     if(CPP_MODE) {
-        if(EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&0x40) {
+        if(EXPR_FLAGS[TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)]&TAG_KIND) {
             NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
-            expression=APPLY_CONVERSION_FUNCTION(expression,7,0);
-        } else if(TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(expression,EXPR_TYPE),TYPE_PTR_MODE)==0x0B) {
+            expression=APPLY_CONVERSION_FUNCTION(expression,SCALAR_KIND,0);
+        } else if(TYPE_W(EXPR_W(expression,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(expression,EXPR_TYPE),TYPE_PTR_MODE)==TO_MEMBER) {
             SAVE_EXPR_IN_TEMP(&expression,&offset);
             EXPR_W(expression,EXPR_TYPE)=MEMBER_PTR_CLASS_TYPE;
             tree=MAKE_BINARY_NODE(TOK_DOT,expression,MAKE_FIELD_REF_NODE(MEMBER_PTR_DELTA_MEMBER));

@@ -83,9 +83,13 @@ serverBlock	DD	?		; 20h bytes
 serverRegisters	DD	?		; the program's registers
 serverCopy	DD	?		; room for them once more
 endif
+ifndef	BCX
 	PUBLIC	programRoom
 programRoom	DD	?		; for PROGRESS.C and DEBUGRUN.C: the free memory before the program was loaded.  Its place is
 					; inferred: it lies behind the data of this module
+else
+	EXTRN	programRoom:DWORD	; not of this module: in BCX.OVY it lies in front of MENU.C's data, and this data elsewhere
+endif
 _BSS	ENDS
 
 	EXTRN	prepareVectors:FAR		; 0E86:005F

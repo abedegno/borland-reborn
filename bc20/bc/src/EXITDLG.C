@@ -62,7 +62,7 @@ static control prologControls[] = {
 
 static char prologWindowTitle[] = " Entry/Exit Code Generation ";
 dialog prologDialog = { DIALOG_SHAPE(prologWindowTitle, 50, 16),
-	&prologOk, 6, prologControls, doneOutputKind };
+	&prologOk, 6, prologControls, closeOptionsDialog };
 
 /* ---- Options|Application: one button sets all that such a program needs */
 static char applicationDosStandardText[] = " DOS ~Standard ";
