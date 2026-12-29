@@ -353,7 +353,7 @@ void far pascal emitModrmBytes(register operand *o, int reg)
 	if (longAddress && (o->modrm & 7) == 4) {
 		emitByte(o->sib);
 		if ((o->sib & 7) == 5 && !(o->modrm & MOD))
-			o->modrm |= 0x80;		/* no base: a displacement of 32 bits has to follow */
+			o->modrm = o->modrm | 0x80;		/* no base: a displacement of 32 bits has to follow */
 	}
 	switch (o->modrm & MOD) {
 	case 0:
@@ -598,17 +598,17 @@ static void near pascal emitOpcode(int opcode)
 		case 1:
 			b = operand2.kind == OK_CONSTANT ? 0xD0 : 0xD2;
 			if (isWord)
-				b |= 1;
+				b = b | 1;
 			break;
 		case 2:
 			b = 0xF6;
 			if (isWord)
-				b |= 1;
+				b = b | 1;
 			break;
 		case 3:
 			b = 0xFE;
 			if (isWord || opcode >= 0x11A && opcode <= 0x11D)
-				b |= 1;
+				b = b | 1;
 			break;
 		}
 		emitByte(b);

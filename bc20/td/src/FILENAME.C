@@ -1,5 +1,6 @@
 /* target: ovr075 */
 /* tprof: ovr110 */
+/* td286: seg079 */
 /* opts: -mm -O -d -Y -Z */
 /* FILENAME.C: names of files and their parts, and the directories where a file may be */
 #include <dir.h>
@@ -19,7 +20,6 @@ int far pascal absolutePath(register char *name)
 {
 	char *to;
 	char *start;
-	char drive;
 	char full[130];
 	register char *p;
 
@@ -33,6 +33,8 @@ int far pascal absolutePath(register char *name)
 	}
 	strcpy(name, full);
 	if (full[2] != '\\') {
+		char drive;
+
 		drive = full[0];
 		name[2] = '\\';
 		if (!readDirectory(name + 3, drive))
@@ -144,7 +146,8 @@ char * far pascal addExt(register char *name, char *extension)
 {
 	register int n;
 
-	if ((n = strlen(name)) > 0) {
+	n = strlen(name);
+	if (n > 0) {
 		if (*extension != '.')
 			name[n++] = '.';
 		strcpy(name + n, extension);
@@ -170,7 +173,8 @@ int far pascal extensionIn(register char *name)
 	register char *dot;
 	char *slash;
 
-	if ((dot = strrchr(name, '.')) != 0) {
+	dot = strrchr(name, '.');
+	if (dot) {
 		slash = strrchr(name, '\\');
 		return dot > slash;
 	}
@@ -195,7 +199,8 @@ char * far pascal nameIn(register char *path)
 	char *slash;
 
 	name = (name = strchr(path, ':')) == 0 ? path : name + 1;
-	return name = (slash = strrchr(name, '\\')) == 0 ? name : slash + 1;
+	name = (slash = strrchr(name, '\\')) == 0 ? name : slash + 1;
+	return name;
 }
 
 /* the size; leaves the file at its start */
@@ -213,8 +218,7 @@ int far pascal isRoot(register char *path)
 {
 	int n;
 
-	n = strlen(path);
-	return (n == 3 && path[1] == ':' || n == 1) && *(path + n - 1) == '\\';
+	return ((n = strlen(path)) == 3 && path[1] == ':' || n == 1) && *(path + n - 1) == '\\';
 }
 
 /* cut the last backslash off, but not from a root */

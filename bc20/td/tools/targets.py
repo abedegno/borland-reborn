@@ -20,12 +20,16 @@ DEF = re.compile(r'^([A-Za-z_][^\n;=#]*?)\b(\w+)\(([^\n;]*(?:\n[ \t]+[^\n;{}]*)*
 
 
 TD = image.PROGRAMS['td']
-MACROS = {p.define for p in image.PROGRAMS.values() if p.define}
+MACROS = {p.define for p in image.PROGRAMS.values() if p.define} | {'INSTALLER'}       # ../tdinst and ../tfinst
 IF = re.compile(r'\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*$')
 
 
 def decide(kind, what, define):
     """is the condition of an #if about a program's macro true? None when it is about something else"""
+    parts = re.split(r'\s*(&&|\|\|)\s*', what) if kind == 'if' else [what]
+    if len(parts) == 3:
+        a, b = decide(kind, parts[0], define), decide(kind, parts[2], define)
+        return None if a is None or b is None else (a and b if parts[1] == '&&' else a or b)
     m = re.fullmatch(r'(\w+)', what) if kind != 'if' else re.fullmatch(r'(!?)\s*defined\s*\(?\s*(\w+)\s*\)?', what)
     if not m or m.group(m.lastindex) not in MACROS:
         return None

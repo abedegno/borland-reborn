@@ -395,7 +395,7 @@ void far pascal programStartPlace(register address *to)
 	if (type == -1) {
 		type = findGlobalSymbolNamed(to, "main_", 0);
 		if (type != -1)
-			headerOfSymbols.flags |= DF_UNDERBAR;
+			headerOfSymbols.flags = headerOfSymbols.flags | DF_UNDERBAR;
 	}
 	if (type != -1) {
 		m = moduleOfAddress(to);

@@ -46,8 +46,10 @@ typedef struct {
 } macro;
 macro macros[MACROS + 1];	/* 89AEh. The first with key 0 ends them; it is the place for the next one */
 extern int macroKeys[MACRO_KEYS];	/* 3037h */
+#ifndef INSTALLER
 int *playedKey;			/* 89ACh */
 int macroKey;		/* 89EEh: the key of the macro that is recorded */
+#endif
 unsigned char keysInUse;		/* 89F4h */
 char macroCount;			/* 89F5h */
 
@@ -72,7 +74,7 @@ int far pascal altCharacter(register int key)
 
 void far askLeave(void)
 {
-#ifdef PROFILER
+#if defined(PROFILER) || defined(INSTALLER)
 	leave();
 #else
 	if (mayLeaveWindows())
@@ -97,6 +99,7 @@ static int near pascal everywhereKey(register int key)
 			else
 				key = 0;
 		} else if (boxShows != BOX_MESSAGE) {
+#ifndef INSTALLER
 			if (key == K_ALT_MINUS) {
 				takeKey();
 				stopRecordingMacro();
@@ -105,14 +108,16 @@ static int near pascal everywhereKey(register int key)
 				takeKey();
 				createMacro();
 				key = 0;
-			} else if ((dialogDepth || menusOpen > 1) && !dragging && !memoryMessageShows && key == K_CTRL_F5) {
+			} else
+#endif
+			if ((dialogDepth || menusOpen > 1) && !dragging && !memoryMessageShows && key == K_CTRL_F5) {
 				takeKey();
 				moveOrResize(1);
 				updateHints();
 			} else if (!dialogDepth) {
 				if (key == K_ALT_X) {
 					takeKey();
-#ifdef PROFILER
+#if defined(PROFILER) || defined(INSTALLER)
 					leave();
 #else
 					askLeave();
@@ -127,6 +132,8 @@ static int near pascal everywhereKey(register int key)
 						takeKey();
 						openNumbered(c);
 						key = K_MENU;
+					
+#ifndef INSTALLER
 					} else if (key == K_F10) {
 						takeKey();
 						openMenuBar();
@@ -135,6 +142,8 @@ static int near pascal everywhereKey(register int key)
 						takeKey();
 						openPopup();
 						key = K_MENU;
+					
+#endif
 					} else if (takeHotKey(key)) {
 						takeKey();
 						key = K_MENU;
@@ -150,8 +159,10 @@ int far keyWaits(void)
 {
 	register int key;
 
+#ifndef INSTALLER
 	nextTask();
 	breakWanted = 0;
+#endif
 	showMouseAgain();
 	if (startingUp) {
 		startingUp = 0;
@@ -221,6 +232,7 @@ int far pascal writeMacros(register int file)
 	return writeRecordToFile(file, 8, sizeof macros, macros) ? writeRecordToFile(file, 9, sizeof macroKeys, macroKeys) : 0;
 }
 
+#ifndef INSTALLER
 /* bug: the length for movmem() is a number of macros, not of their bytes, so that of many macros the last ones are not moved.
    bug: the keys of the later macros stay where they are in macroKeys, although FIRST and keysInUse are lowered: these macros
    play other keys from then on */
@@ -272,11 +284,13 @@ static int near pascal findMacro(int key, int what)
 	return 0;
 }
 
+#endif
 static int near biosGetKey(void)
 {
 	return biosKey(GET_KEY);
 }
 
+#ifndef INSTALLER
 static void near pascal endRecording(register int full)
 {
 	macroState = MACRO_NONE;
@@ -286,6 +300,7 @@ static void near pascal endRecording(register int full)
 	keysInUse++;
 }
 
+#endif
 int far fetchKey(void)
 {
 	register int key;
@@ -295,6 +310,7 @@ int far fetchKey(void)
 		waitingKey = 0;
 		return key;
 	}
+#ifndef INSTALLER
 	if (macroState == MACRO_PLAYS) {
 		while ((key = *playedKey++) != 0) {
 			if (ctrlBreakHit) {
@@ -308,9 +324,11 @@ int far fetchKey(void)
 		}
 		macroState = MACRO_NONE;
 	}
+#endif
 	return biosGetKey();
 }
 
+#ifndef INSTALLER
 /* add KEY to the macro. The macro's own key ends it, and the answer is 0 then */
 static int near pascal recordMacroKey(register int key)
 {
@@ -323,14 +341,16 @@ static int near pascal recordMacroKey(register int key)
 	return 0;
 }
 
+#endif
 int far takeKey(void)
 {
-	register int given = waitingKey;
-	int key;
+	int given = waitingKey;
+	register int key;
 
 	showState();
 	key = fetchKey();
 	cursorOff();
+#ifndef INSTALLER
 	if (macroState == MACRO_ASKS) {
 		macroState = MACRO_NONE;
 		if ((char)key != K_ESC && findMacro(key, FM_CREATE) != 1) {
@@ -349,9 +369,11 @@ int far takeKey(void)
 		findMacro(key, FM_DELETE);
 	} else if (findMacro(key, FM_PLAY))
 		key = takeKey();
+#endif
 	return key;
 }
 
+#ifndef INSTALLER
 int far createMacro(void)
 {
 	char old;
@@ -404,6 +426,7 @@ int far deleteAllMacros(void)
 	return 0;
 }
 
+#endif
 static int near waitingBiosKey(void)
 {
 	register int key;
@@ -412,12 +435,20 @@ static int near waitingBiosKey(void)
 		key = waitingKey;
 		return key;
 	}
+#ifdef INSTALLER
+	if (ctrlBreakHit == 1) {			/* the interrupt key left a key that nobody wants */
+		biosKey(GET_KEY);
+		ctrlBreakHit++;
+	}
+#else
 	if (macroState == MACRO_PLAYS) {
 		if ((key = *playedKey) != 0)
 			return key;
 		macroState = MACRO_NONE;
 	}
+#endif
 	key = biosKey(KEY_WAITS);
+#ifndef INSTALLER
 	if (macroState == MACRO_NONE && findMacro(key, FM_PLAY)) {
 		biosGetKey();
 		return peekKey();
@@ -427,6 +458,7 @@ static int near waitingBiosKey(void)
 		biosGetKey();
 		return 0;
 	}
+#endif
 	return key;
 }
 

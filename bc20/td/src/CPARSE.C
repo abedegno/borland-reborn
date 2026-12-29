@@ -405,8 +405,8 @@ static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask,
 					namedClass = parent;
 					found = matchMemberByNameInStructure(type, nameOfToken, offset, mask, bits);
 					if (has(*bits, MB_VIRTUAL)) {	/* the parent's own, not that of the virtual table */
-						*bits &= ~MB_VIRTUAL;
-						*bits |= MB_FUNCTION;
+						*bits = *bits & ~MB_VIRTUAL;
+						*bits = *bits | MB_FUNCTION;
 						*offset = foundMember;
 					}
 					searchKind = SEARCH_EXACT;

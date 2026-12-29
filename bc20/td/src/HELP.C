@@ -606,7 +606,7 @@ void far pascal showHelp(register int back)
 				hadCursor = hideCursor();
 				oldDialog = dialogWindow;
 				dialogWindow = helpWindow;
-				helpWindow->flags |= WF_CENTRED;
+				helpWindow->flags = helpWindow->flags | WF_CENTRED;
 				setCurrentTitle(helpWindow, helpTitle);
 				addCloseBox(helpWindow);
 				addPane(helpWindow, 0, 0, &helpPane);

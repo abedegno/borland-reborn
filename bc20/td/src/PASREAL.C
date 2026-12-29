@@ -1,4 +1,5 @@
 /* target: seg053 */
+/* td286: seg128 */
 /* compiler: TC201 */
 /* opts: -mm -d */
 /* PASREAL.C: Turbo Pascal's Real, six bytes, to long double and back */

@@ -44,6 +44,12 @@ int keepsFont = 1;
 videoState *videoNow;		/* 9560h: nothing sets it */
 
 /* shows the page of V, with its cursor */
+#ifdef INSTALLER
+#define OUT_AL		outportb(_DX, _AL);
+#else
+#define OUT_AL		asm	out	dx, al
+#endif
+
 static void near pascal restorePage(register videoState *v)
 {
 	int page, start;
@@ -57,16 +63,16 @@ static void near pascal restorePage(register videoState *v)
 	}
 	_DX = v->port;
 	_AL = CRT_START_HIGH;
-	asm	out	dx, al
+	OUT_AL
 	_DX++;
 	_AX = start >> 8;
-	asm	out	dx, al
+	OUT_AL
 	_DX--;
 	_AL = CRT_START_LOW;
-	asm	out	dx, al
+	OUT_AL
 	_DX++;
 	_AL = start;
-	asm	out	dx, al
+	OUT_AL
 	_DX = WHOLE(v->cursors[page = v->page]);
 	_BH = page;
 	_AH = 2;
@@ -120,10 +126,10 @@ void far pascal changeMode(register videoState *from, register videoState *to)
 				*biosEgaInfo = *biosEgaInfo | EGA_CURSOR_AS_IS;
 				_DX = to->port;
 				_AL = CRT_UNDERLINE;
-				asm	out	dx, al
+				OUT_AL
 				_DX++;
 				_AL = 7;
-				asm	out	dx, al
+				OUT_AL
 				_AH = 0x12;		/* print the screen with a routine for any number of lines */
 				_BL = 0x20;
 				int10();
@@ -145,7 +151,7 @@ int far pascal switchVideo(register videoState *from, register videoState *to)
 	setBiosData(to);
 	changed = to->realMode != now.realMode;
 	if (changed || to->rows != now.rows || to->columns != now.columns) {
-		to->realMode |= NO_CLEAR;
+		to->realMode = to->realMode | NO_CLEAR;
 		changeMode(&now, to);
 	}
 	restorePage(to);
@@ -365,8 +371,16 @@ void far resetProgramScreen(void)
 {
 	int far *cells;
 
+#ifdef INSTALLER
+	/* match: the original jumps over a jump here, which only a switch leaves */
+	switch (linkOpen) {
+	case 0:
+	if ((displayMode == DISPLAY_SWAP || displayMode == DISPLAY_FLIP) && screenSwapping
+	    && screenOfProgram.realMode != screenOfProgram.realMode) {
+#else
 	if (!linkOpen && (displayMode == DISPLAY_SWAP || displayMode == DISPLAY_FLIP) && screenSwapping
 	    && screenOfProgram.realMode != screenOfProgram.realMode) {
+#endif
 		cells = screenOfProgram.cells;
 		programShown = 1;
 		screenOfProgram = firstVideo;
@@ -378,4 +392,7 @@ void far resetProgramScreen(void)
 		showOwnScreen();
 		programShown = 0;
 	}
+#ifdef INSTALLER
+	}
+#endif
 }

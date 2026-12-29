@@ -419,7 +419,7 @@ _currentTimed	DS:8136	provisional
 _cursorInMenu	DS:93F4	provisional
 _cursorIsShown	0C44:00EF	provisional
 _cursorOff	0C44:00AB	provisional
-_cursorPlace	DS:8F92	provisional
+_cursorPosition	DS:8F92	provisional
 _cursorShown	DS:470E	provisional
 _cursorVisible	DS:8F90	provisional
 _cxText	DS:1A1D	provisional

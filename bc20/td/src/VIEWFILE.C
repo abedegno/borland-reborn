@@ -793,7 +793,7 @@ int far pascal markView(window *w, register fileView *v, int what)
 		if ((what & 0x3FFFU) > PM_LINE) {
 			if (what & PM_SIDEWAYS) {
 				n = (what & 0x3FFFU) - PM_LINE;
-				shift = (n - 1) * most / barWidth;
+				shift = most * (n - 1) / barWidth;
 			} else {
 				n = what - PM_LINE;
 				line = last * (n - 1) / (barHeight - 2);

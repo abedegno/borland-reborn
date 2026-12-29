@@ -477,7 +477,7 @@ _currentPage	DS:0A52	provisional
 _cursorInMenu	DS:808A	provisional
 _cursorIsShown	0FFC:0101	provisional
 _cursorOff	0FFC:00BD	provisional
-_cursorPlace	DS:9994	provisional
+_cursorPosition	DS:9994	provisional
 _cursorShown	DS:56FC	provisional
 _cursorVisible	DS:9992	provisional
 _cxText	DS:5962	provisional

@@ -1740,7 +1740,7 @@ int far pascal returnKind(int type, register int *result)
 		convention = t->info;
 		nested = convention & NESTED;
 		kind = RK_NEAR;
-		convention &= CONVENTION;
+		convention = convention & CONVENTION;
 		*result = t->to;
 		if (convention == FAR_C || convention == FAR_PASCAL)
 			kind = RK_FAR;
@@ -2056,7 +2056,7 @@ char * far pascal partLine(window *w, int type, address *at, register int from, 
 			break;
 		case TID_PARRAY:
 			type = t->to;
-			place.offset += typeSize(type) * from;
+			place.offset += from * typeSize(type);
 			elementBrackets(t, text, left, from, n);
 			break;
 		case TID_NEAR:
@@ -2226,7 +2226,7 @@ int far pascal partOf(register address *at, int type, int n, char *to, char *whe
 		case TID_FAR_REF:
 			getPointer(&copy.type, at, *where);
 			partType = copy.type.to;
-			at->offset += typeSize(partType) * (n - 2);
+			at->offset += (n - 2) * typeSize(partType);
 			place.offset = (unsigned)at;
 			place.segment = _DS;
 			showAllText(type, to, &place, AT_CONSTANT);

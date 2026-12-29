@@ -297,6 +297,10 @@ void far beginOwnScreen(void)
 		secondColours = other;
 		fewLines = 1;
 	}
+#ifdef INSTALLER
+	largestScreen.bottom = ALL_LINES - 1;
+	ownScreen.bottom = ALL_LINES - 1;
+#else
 	largestScreen.bottom = ALL_LINES - 1;
 	if (!fewLines && ourScreen.scanLines != 200)
 		if (ourScreen.adapter & VA_EGA)
@@ -309,6 +313,7 @@ void far beginOwnScreen(void)
 		ownScreen.bottom = ALL_LINES - 1;
 		manyLines = 0;
 	}
+#endif
 	ourScreen.rows = heightOf(&ownScreen);
 	setCursorLines(&ourScreen);
 	usePage(&ourScreen);

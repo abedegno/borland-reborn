@@ -22,6 +22,7 @@ R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..
 TOOLCHAINS = os.path.join(R, 'toolchain') if os.path.isdir(os.path.join(R, 'toolchain')) else os.path.join(R, '..', '..', 'toolchains')
 TD = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD.EXE')
 TPROF = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TPROF.EXE')
+TD286 = os.path.join(TOOLCHAINS, 'BC20', 'IDE', 'TD286.EXE')
 
 from iced_x86 import Code, Decoder, FlowControl, Formatter, FormatterSyntax, Mnemonic, OpKind, Register
 
@@ -63,14 +64,17 @@ class Program:
 PROGRAMS = {
     'td': Program('td', 'TD.EXE', TD, 'f5d7c7ed5f6985c3523ad9397d33382020ab64ca44b15bb35fab33c7905ba54c', R, 'target', None),
     'tprof': Program('tprof', 'TPROF.EXE', TPROF, 'efb56ba6da635c8ac0defeea819457a8a37cd5d221d410cf7806ef5ef1b5ac6a',
-                     os.path.abspath(os.path.join(R, '..', 'tprof')), 'tprof', 'PROFILER')}
+                     os.path.abspath(os.path.join(R, '..', 'tprof')), 'tprof', 'PROFILER'),
+    'td286': Program('td286', 'TD286.EXE', TD286, '592d98a785ce6fc06ea38f8e47b1c531765d4f1e7d6e8b9ec1fee3521f905831',
+                     os.path.abspath(os.path.join(R, '..', 'td286')), 'td286', 'TD286')}
 
 
 def choose(arguments):
     """the program that a tool shall work on; takes --tprof out of the list"""
-    if '--tprof' in arguments:
-        arguments.remove('--tprof')
-        return PROGRAMS['tprof']
+    for key in PROGRAMS:
+        if '--' + key in arguments:
+            arguments.remove('--' + key)
+            return PROGRAMS[key]
     return PROGRAMS['td']
 
 
@@ -88,6 +92,10 @@ class Image:
             path = path.exe
         self.program = next((p for p in PROGRAMS.values() if p.exe == path), None)     # None for any other file
         d = self.d = open(path, 'rb').read()
+        self._names, self._funcs = {}, None
+        header = struct.unpack_from('<H', d, 8)[0] * 16
+        if d[header - 0x200:header - 0x1FE] == b'AI':
+            return self._protected(struct.unpack_from('<I', d, header - 0x200 + 12)[0])
         last, pages, nrel, hp = struct.unpack_from('<4H', d, 2)
         self.hdr = hdr = hp * 16
         self.end = end = (pages - 1) * 512 + last if last else pages * 512
@@ -123,8 +131,72 @@ class Image:
         # DGROUP: the segment with the start-up module's banner 4 bytes in
         banner = d.find(b' - Copyright 1989 Borland Intl.')
         self.dgroup = next(s for s in self.segs if not s.flags & 1 and s.base <= banner < s.base + len(s.code))
-        self._names = {}
-        self._funcs = None
+
+    # ---- a protected-mode program of the A.I. Architects extender (TD286.EXE)
+    def _protected(self, at):
+        """The program behind the driver and the kernel: a header 'XP' of 68h bytes, the descriptors, the image. There are no
+        overlays and no relocations left: a far address holds a selector. Each segment has a data selector (k * 16 + 7) and a code
+        selector (k * 16 + 15), and .para is the latter, but for DGROUP. A descriptor gives the paragraph where a segment
+        begins, not the byte, nor its length: .start is found from the code, and .end is where the next one starts"""
+        d = self.d
+        if d[at:at + 2] != b'XP':
+            sys.exit('no protected-mode program in it')
+        table, count, image, size = struct.unpack_from('<4I', d, at + 4)
+        self.hdr, self.end, self.segtab = at + image - 0x100, len(d), at + table        # the 100h bytes in front are the PSP's
+        self.selectors = {}
+        for k in range(count):
+            limit, low, high, kind = struct.unpack_from('<HHBB', d, at + table + 8 * k)
+            self.selectors[8 * k + 7] = (low | high << 16, limit, kind)
+        base = lambda s: self.selectors[s][0]
+        group = d.find(b'Turbo-C - Copyright', self.hdr) - self.hdr - 4
+        data = next(s for s, x in self.selectors.items() if x[0] == group and s > 15)
+        code = [s for s in sorted(self.selectors) if s % 16 == 15 and s > 15 and base(s) < group]
+        # where each begins: behind the last function of the segment before it, and not behind the first place in it that a far
+        # call names
+        first = [self.hdr + base(s) for s in code] + [self.hdr + group]
+        called = collections.defaultdict(set)
+        for m in re.finditer(b'\x9a(?=(..)(..))', d[first[0]:first[-1]], re.S):
+            o, v = struct.unpack('<2H', m.group(1) + m.group(2))
+            called[v].add(o)
+        starts = [0]
+        for k in range(1, len(code)):
+            a, z = first[k - 1], first[k]
+            before = Seg(0, 0, 0, z - a + 16, 1, a, d[a:z + 16], {}, [])
+            after = Seg(0, 0, 0, first[k + 1] - z + 16, 1, z, d[z:first[k + 1] + 16], {}, [])
+            low = max([self._one(before, o)[0] - (z - a) for o in called[code[k - 1]] if z - a - 0x600 < o < z - a + 16] + [0])
+            high = min([o for o in called[code[k]] if o >= low] + [15])
+            begin = max(low, 0)
+            for o in range(max(low, 0), min(high, 15) + 1):
+                e = d[z + o - 3:z + o]
+                if e[2] in (0xC3, 0xCB, 0xCF) or e[0] in (0xCA, 0xC2) and e[2] == 0:
+                    end, near, _ = self._one(after, o)
+                    if end > o + 1 and not any(n > after.end for n in near):
+                        begin = o
+                        break
+            else:
+                begin = min(high, 15) if high < 15 else begin
+            starts.append(min(begin, 15))
+        self.segs, self.bypara, self.ovr, self.rel = [Seg(0, 0, 0, 0, 1, 0, b'', {}, [])], collections.defaultdict(list), None, []
+        for k, s in enumerate(code):
+            a, b = first[k] + starts[k], first[k + 1] + (starts[k + 1] if k + 1 < len(code) else 0)
+            self.segs.append(Seg(k + 1, s, starts[k], b - first[k], 1, a, d[a:b], {}, []))
+        z = self.hdr + group
+        self.segs.append(Seg(len(code) + 1, data, 0, 0x10000, 0, z, d[z:z + 0x10000], {}, []))
+        for s in self.segs[1:]:
+            self.bypara[s.para].append(s); self.bypara[s.para - 8 if s.flags & 1 else s.para].append(s)
+        self.dgroup = self.segs[-1]
+        for s in self.codesegs():                   # the selectors in the instructions
+            for i in Decoder(16, s.code, ip=s.start):
+                n = i.len
+                if i.is_invalid or i.flow_control != FlowControl.CALL and i.mnemonic not in (Mnemonic.MOV, Mnemonic.PUSH, Mnemonic.JMP):
+                    continue
+                v = struct.unpack_from('<H', s.code, i.ip - s.start + n - 2)[0] if n > 2 else 0
+                if s.code[i.ip - s.start] in (0x9A, 0xEA) and v in self.bypara or n >= 3 and v > 15 and v in self.bypara and i.op_kind(i.op_count - 1) == OpKind.IMMEDIATE16 and v % 16 in (7, 15):
+                    s.relocs.append(i.ip + n - 2)
+        for p in range(z, z + 0x10000 - 4):         # and in the data: a pointer to a function
+            o, v = struct.unpack_from('<2H', d, p)
+            if v % 16 == 15 and v in self.bypara and self.segs[self.bypara[v][0].index].start <= o < self.bypara[v][0].end:
+                self.rel.append(p + 2)
 
     def name(self, i):
         return ('ovr' if self.segs[i].flags & 2 else 'seg') + '%03d' % i

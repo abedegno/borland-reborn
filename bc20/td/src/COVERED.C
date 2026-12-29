@@ -43,7 +43,9 @@ void far outOfMemory(void)
 		memoryMessageShows = 0;
 		redraw = oldRedraw;
 		helpNumber = oldHelp;
+#ifndef INSTALLER
 		updateScreen(0);
+#endif
 	}
 }
 
@@ -98,8 +100,9 @@ void far pascal freeArea(unsigned char area, register int cells)
 	}
 }
 
-void far * far pascal areaAt(unsigned char area)
+void far * far pascal areaAt(register unsigned char area)
 {
+#ifndef INSTALLER
 	int i;
 
 	if (savesInEms) {
@@ -107,5 +110,6 @@ void far * far pascal areaAt(unsigned char area)
 			mapPage(savedEms, i, i, blockPages);
 		forgetSymbolPage();
 	}
+#endif
 	return MK_FP(blockSegment, areas[area - 1]);
 }

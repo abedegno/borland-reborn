@@ -225,6 +225,7 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 					break;
 				default:
 					known = 0;
+					break;
 				}
 			} else
 				known = 0;

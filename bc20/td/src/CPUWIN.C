@@ -264,7 +264,7 @@ void far showDumpInPane(window *w, int what)
 	columns = dataHalves(w, d->display);
 	bytes = lineBytes[d->display] * columns;
 	selectPane(w, d->dataPane);
-	if (what == PS_DRAW && memoryChanged(&d->data, insideHeight(w) * bytes))
+	if (what == PS_DRAW && memoryChanged(&d->data, bytes * insideHeight(w)))
 		d->data.changed = 1;
 	redrawLinesOfMemory(w, &d->data, what);
 }
@@ -890,7 +890,7 @@ void far prepareLineTexts(window *w, register memoryPane *p, int first, int coun
 	else if (&d->data == p) {
 		columns = dataHalves(w, d->display);
 		bytes = lineBytes[d->display] * columns;
-		memoryChanged(&d->data, insideHeight(w) * bytes);
+		memoryChanged(&d->data, bytes * insideHeight(w));
 	} else if (&d->stack == p)
 		memoryChanged(&d->stack, insideHeight(w) * 2);
 }
@@ -1036,7 +1036,7 @@ int far trackMemoryBars(register window *w, register memoryPane *p, int what)
 		width = widthOf(&horizontal) - 2;
 		if (widest > TEXT_COLUMN + 1)
 			columnAt = p->column == widest ? width
-				: larger(0, (p->column - TEXT_COLUMN) * width / (widest - (TEXT_COLUMN - 1)) + 1);
+				: larger(0, width * (p->column - TEXT_COLUMN) / (widest - (TEXT_COLUMN - 1)) + 1);
 		else
 			columnAt = 0;
 	}

@@ -101,6 +101,7 @@ static int near pascal flipTo(videoState *from, register videoState *to)
 	return modeSet;
 }
 
+#ifndef INSTALLER
 /* can the program's memory AT be changed? */
 int far pascal isWritable(register address *at)
 {
@@ -112,6 +113,7 @@ int far pascal isWritable(register address *at)
 	return (char)~was == now;
 }
 
+#endif
 /* the member colours of the debugger's screen, but 1 for a CGA in a computer that may have a screen of one colour */
 int far ownColours(void)
 {
@@ -301,7 +303,7 @@ void far setLines(register int small)
 		mouseHidden++;
 	}
 	menusOpen = 0;
-	ourScreen.realMode |= NO_CLEAR;
+	ourScreen.realMode = ourScreen.realMode | NO_CLEAR;
 	changeMode(&ourScreen, &ourScreen);
 	ourScreen.page = page;
 	showPage(ourScreen.page);

@@ -1,5 +1,6 @@
 /* target: ovr154 */
 /* tprof: ovr106 */
+/* td286: seg073 */
 /* opts: -mm -O -d -Y -Z */
 /* PAIRS2.C: more functions for the lists of pairs of PAIRS.C. The first pair is number 1 */
 #include "CLIB.H"

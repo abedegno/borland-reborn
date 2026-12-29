@@ -3,6 +3,9 @@
 /* opts: -mm -O -d -Y -Z */
 /* MESSAGE.C: message boxes: errors, and questions that a key answers */
 #include <stdarg.h>
+#ifdef INSTALLER
+#define NEAR_MESSAGES
+#endif
 #include "MESSAGES.H"
 #include "MENUS.H"
 #include "DIALOG.H"
@@ -48,7 +51,10 @@ dialogItem plainItems[] = {
 
 int far messageEvent(dialog *d, int item, int event, register messageText *m, int key)
 {
-	register dialogItem *i;
+#ifndef INSTALLER
+	register
+#endif
+		dialogItem *i;
 	unsigned width;
 
 	switch (event) {
@@ -56,14 +62,18 @@ int far messageEvent(dialog *d, int item, int event, register messageText *m, in
 		i = &d->items[1];
 		width = d->size.column = larger(strlen(m->text) + 4, 24);
 		i->help = m->help;
+#ifndef INSTALLER
 		if (waitsForAnswer || m->help == 0)
+#endif
 			i->at.column = (width - strlen(i->text)) / 2 - 1;
+#ifndef INSTALLER
 		else {
 			i->at.column = width / 2 - strlen(i->text) - 5;
 			i = &d->items[2];
 			i->help = m->help;
 			i->at.column = width / 2 + 4;
 		}
+#endif
 		d->items[0].text = m->text;
 		break;
 	case DE_KEY:

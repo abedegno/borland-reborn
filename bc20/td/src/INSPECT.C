@@ -187,7 +187,7 @@ int far pascal findSelectedPartValue(window *w, register address *at, register i
 			if (i->first && line != 1)
 				target = findTarget(*type, at, i->where == AT_REGISTER ? 1 : 0);
 		}
-		at->offset += i->castOffset + (target ? typeSize(target) * i->first : 0);
+		at->offset += i->castOffset + (target ? i->first * typeSize(target) : 0);
 		if (pane == METHODS_PANE || i->members && line > 1) {
 			*mask = 0;
 			if ((m = listItem(pane == METHODS_PANE ? i->methods : i->members, line - 1)) != 0) {
@@ -411,7 +411,7 @@ static void near pascal partName(window *w, register char *to, int class)
 					sprintf(to, "[%s]", i->name);
 				else
 					sprintf(to, "[%s + %d]", i->name,
-						typeSize(findTarget(i->type, 0, i->where == AT_REGISTER ? 1 : 0)) * n);
+						n * typeSize(findTarget(i->type, 0, i->where == AT_REGISTER ? 1 : 0)));
 			} else {
 				*to++ = '*';
 				if (n == 0)
@@ -955,7 +955,7 @@ void far pascal collectLists(register inspector *i)
 	i->methods = newList(0);
 	if (i->kind == IK_TO_CLASS) {
 		target = partOf(&at, i->type, 2, 0, &where, 0);
-		at.offset += i->castOffset + typeSize(target) * i->first;
+		at.offset += i->castOffset + i->first * typeSize(target);
 	}
 	listObjectMembersInProgram(i->type, i->methods, i->members, &at);
 	i->lineCount = listCount(i->members) + 1;

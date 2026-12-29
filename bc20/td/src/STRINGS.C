@@ -1,5 +1,6 @@
 /* target: ovr167 */
 /* tprof: seg036 */
+/* td286: seg006 */
 /* opts: -mm -O -d -Y -Z */
 /* STRINGS.C: strings on the heap, and the words of a line */
 #include "SYMBOLS.H"
@@ -41,14 +42,14 @@ void far pascal lowerCase(register char *s)
 {
 	for (; *s; s++)
 		if (*s >= 'A' && *s <= 'Z')
-			*s = *s + ('a' - 'A');
+			*s += 'a' - 'A';
 }
 
 void far pascal toCapitals(register char *s)
 {
 	for (; *s; s++)
 		if (*s >= 'a' && *s <= 'z')
-			*s = *s - ('a' - 'A');
+			*s += 'A' - 'a';
 }
 
 /* does S fit PATTERN, with its '*', '?' and '\' before a character that stands for itself?
@@ -133,6 +134,7 @@ long far numberOf(register char *s)
 	return n;
 }
 
+#ifndef INSTALLER
 /* the start of the name at COLUMN of LINE, or of the one that ends before it */
 static char * near pascal startOfName(register char *line, int column)
 {
@@ -156,12 +158,21 @@ static char * near pascal startOfName(register char *line, int column)
 }
 
 /* a copy of the name at *COLUMN, which is moved to its start; or 0 */
+#ifdef TD286
+#undef register			/* match: here Turbo C 2.01 needs the keyword (README.md, `register') */
+char * far findName(char *line, int *column)
+{
+	int n, length;
+	register char *p, *to;
+#define register
+#else
 char * far findName(char *line, register int *column)
 {
 	int length;
 	register char *p;
 	char *to;
 	int n;
+#endif
 
 	length = strlen(line);
 	if (*column == length)
@@ -193,3 +204,4 @@ int far changeName(char *line, int column, int removed, char *with)
 	memcpy(p, with, length);
 	return length - removed;
 }
+#endif

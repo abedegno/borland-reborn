@@ -302,7 +302,7 @@ static int near pascal drawStep(register list **children)
 		class = entry & CLASS_MASK;
 		if (numberOfLine + 1 == soughtNumber) {
 			if (outTo) {
-				column = (levelOfLineDrawn - 1) * levelDistance;
+				column = levelDistance * (levelOfLineDrawn - 1);
 				if (levelOfLineDrawn > 1)
 					if (column + levelDistance < LAST_COLUMN) {
 						*outTo = listCount(*children) == n ? TREE_END : TREE_BRANCH;

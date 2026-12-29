@@ -23,7 +23,7 @@
 #include "HWBREAK.H"
 #include "TOOLS.H"
 #include "CONFIG.H"
-#ifdef PROFILER
+#if defined(PROFILER) && !defined(INSTALLER)
 #include "TIMER.H"
 #endif
 
@@ -150,6 +150,7 @@ static windowType errorWindow = { 0, 1, WB_SINGLE };
 char runOption[] = "/c ";		/* COMMAND.COM is to run one command */
 int numberedCallInt = 0x18;		/* the interrupt that numberedCall() serves */
 
+#ifndef INSTALLER
 /* where DOS keeps the segment of the first memory block: the offset in its data, for each version */
 static struct dosVersion {
 	unsigned version;		/* the major one is in the low byte */
@@ -160,7 +161,8 @@ static struct dosVersion {
 	{ 0x0004, 0x24 },
 	{ 0 }
 };
-#ifndef PROFILER
+#endif
+#if !defined(PROFILER) && !defined(INSTALLER)
 static list *dlls = 0;			/* names: see rememberDlls() */
 static char *line = 0;			/* a line of remoteConsole(), and where it ends */
 static char *lineEnd = 0;
@@ -179,7 +181,7 @@ struct block {
 static unsigned sizeOfElement;		/* for quickSort() */
 char hasNumberedCalls;			/* start-up code has a table for numberedCall() */
 char errorBoxRuns;			/* askRetry() runs */
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 static char isKnown;
 #endif
 colourSet *colourSets;
@@ -213,7 +215,7 @@ void far pascal printable(register char *to, register char *from, register int n
 void far restoreScreens(void)
 {
 	freeScreens();
-#ifdef PROFILER
+#if defined(PROFILER) && !defined(INSTALLER)
 	useTimerForBios();
 #endif
 	dropPalettes();
@@ -223,6 +225,7 @@ void far restoreScreens(void)
 /* undo all that the debugger has done to the computer */
 void far cleanUp(void)
 {
+#ifndef INSTALLER
 #ifndef PROFILER
 	dropProgram();
 #endif
@@ -247,6 +250,7 @@ void far cleanUp(void)
 		breakSession();
 		closeLink();
 	}
+#endif
 	restoreStartMouse();
 	showState();
 	if (!programShown) {
@@ -255,7 +259,9 @@ void far cleanUp(void)
 		showStartScreen();
 	}
 	restoreScreens();
+#ifndef INSTALLER
 	allowNmi();
+#endif
 }
 
 /* end the program with a message */
@@ -266,8 +272,12 @@ void far fatal(register char *format, ...)
 	cleanUp();
 	args = _va_ptr;
 	vprintf(format, args);
+#ifdef INSTALLER
+	exit(1);
+#else
 	__OvrExit();
 	quit(1);
+#endif
 }
 
 int far pascal isLetter(register char c)
@@ -283,12 +293,12 @@ int far pascal isDigit(register char c)
 /* wait for y (1), n (0) or Esc (-1) */
 int far askYesOrNo(void)
 {
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 	char hooked;
 #endif
 	register int answer = 0, key;
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 	hooked = hookKeyboard;
 	hookKeyboard = 0;
 #endif
@@ -309,7 +319,7 @@ int far askYesOrNo(void)
 			break;
 		}
 	}
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 	hookKeyboard = hooked;
 #endif
 	return answer;
@@ -417,6 +427,7 @@ void far pascal setSearchDirectory(register char *name)
 	strcpy(searchDirectory, name);
 }
 
+#ifndef INSTALLER
 /* where this version of DOS keeps the segment of its first memory block; 0 when that is not known */
 static unsigned near firstBlockAt(void)
 {
@@ -478,6 +489,7 @@ again:
 	}
 }
 
+#endif
 int far pascal isHexValue(register char c)
 {
 	return c >= 0 && c <= 15;
@@ -577,7 +589,7 @@ void far pascal quickSort(void *array, register int count, register int size, in
 	}
 }
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 /* ---- Windows programs, which run on the other machine */
 
 /* the same as isWindows(), but says so when it is not */

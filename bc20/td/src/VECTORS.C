@@ -1,12 +1,13 @@
 /* target: seg024 */
 /* tprof: seg015 */
 /* opts: -mm -O -d -Z -Y -r- */
+/* installer: -mm -O -d -Z */
 /* VECTORS.C: the interrupt vectors of the debugger and of the program */
 #include <dos.h>
 #include "VECTORS.H"
 #include "HWBREAK.H"
 #include "TOOLS.H"
-#ifdef PROFILER
+#if defined(PROFILER) && !defined(INSTALLER)
 #include "CONFIG.H"
 #include "TIMER.H"
 #endif
@@ -54,6 +55,7 @@ void interrupt (far * far vectorOf(int number))()
 	/* match: the answer is in DX and AX, with no return */
 }
 
+#ifndef INSTALLER
 void far pascal setMonitorVector(int number, handler to)
 {
 	_DX = FP_SEG(to);
@@ -72,6 +74,7 @@ void far pascal clearMonitorVector(int number)
 }
 #endif
 
+#endif
 void far pascal setVector(int number, handler to)
 {
 	asm	mov	dx, word ptr to + 2
@@ -87,6 +90,18 @@ void far pascal setVector(int number, handler to)
 	asm	sti
 }
 
+#ifdef INSTALLER
+#ifndef PROFILER
+void far pascal setMonitorVector2(int number, handler to)
+{
+	_DX = FP_SEG(to);
+	_CX = FP_OFF(to);
+	_AL = number;
+	_BX = MONITOR_SET2;
+	geninterrupt(MONITOR);
+}
+#endif
+#else
 #ifdef PROFILER
 void far pascal switchMonitor(int toProgram)
 {
@@ -115,12 +130,13 @@ static void near pascal switchMonitor(int toProgram)
 }
 #endif
 
-static void near pascal saveVectors(handler *to)
+#endif
+static void near pascal saveVectors(register handler *to)
 {
 	farMemmove(to, (void far *)0L, TABLE_BYTES);
 }
 
-static void near pascal restoreVectors(handler *from)
+static void near pascal restoreVectors(register handler *from)
 {
 	farMemmove((void far *)0L, from, TABLE_BYTES);
 }
@@ -128,6 +144,7 @@ static void near pascal restoreVectors(handler *from)
 void far installVectors(void)
 {
 	saveVectors(earliestVectors);
+#ifndef INSTALLER
 	keyboardBefore = earliestVectors[INT_KEYBOARD];
 	realDos = earliestVectors[INT_DOS];
 #ifdef PROFILER
@@ -161,6 +178,7 @@ void far installVectors(void)
 	/* match: with (long) the offset is loaded into DX */
 	openHardwareDebugger((void far *)(long)hardwareStopHandler);
 #endif
+#endif
 	saveVectors(programVectors);
 	movmem(programVectors, savedVectors, 4 * sizeof(handler));
 #ifdef PROFILER
@@ -170,6 +188,9 @@ void far installVectors(void)
 #endif
 	ctrlbrk(keepRunning);
 	useNumberedCalls();
+#ifdef INSTALLER
+	setVector(INT_ERROR, (handler)int24Handler);
+#else
 #ifndef PROFILER
 	setvect(INT_ERROR, (handler)int24Handler);
 #endif
@@ -180,6 +201,7 @@ void far installVectors(void)
 		programVectors[INT_DOS] = dosHandler;
 	}
 	saveVectors(ownVectors);
+#endif
 }
 
 /* at the end. bug: does nothing when the offset of the first vector at the start was a multiple of 256; this
@@ -190,6 +212,7 @@ void far restoreStartVectors(void)
 		restoreVectors(earliestVectors);
 }
 
+#ifndef INSTALLER
 #ifdef PROFILER
 void far plantHandlers(void)
 {
@@ -262,14 +285,15 @@ void far hookTimer(void)
 }
 #endif
 
-void interrupt (far * far programVector(unsigned number))()
+#endif
+void interrupt (far * far programVector(register unsigned number))()
 {
 	return number < VECTORS ? programVectors[number] : vectorOf(number);
 }
 
 #ifndef PROFILER
 /* the library's functions call this one, too */
-void far setvect(int number, handler to)
+void far setvect(register int number, handler to)
 {
 	if (monitorRuns != 0)
 		setMonitorVector2(number, to);

@@ -17,7 +17,7 @@ typedef struct {
 	char *answer;
 } request;
 
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 /* ERRTEXT.C uses it. It may be of STRINGS.C, whose data would lie before this file's */
 char enterConditionText[] = "Enter expression for conditional breakpoint";
 #endif
@@ -37,7 +37,9 @@ dialogItem textItems[] = {
 	{ DI_INPUT, { 1, 0 }, { 0, 0 }, DF_STOP | DF_GROUP, noText },
 	{ DI_BUTTON, { 1, 0 }, { 0, 0 }, DF_DEFAULT | DF_AT_START | DF_STOP | DF_GROUP, okText, 'k', { 0 }, 33, HT_OK },
 	{ DI_BUTTON, { 9, 0 }, { 0, 0 }, DF_CANCEL | DF_STOP | DF_GROUP, cancelText, 0, { 0 }, 34, HT_CANCEL },
+#ifndef INSTALLER
 	{ DI_BUTTON, { 21, 0 }, { 0, 0 }, DF_HELP | DF_STOP | DF_GROUP, helpTitle, 0, { 0 }, 0, HT_HELP },
+#endif
 	{ DI_END }
 };
 
@@ -77,7 +79,9 @@ int far textDialogEvent(register dialog *d, int item, int event, register reques
 		width = 0;
 		i = d->items;
 		size = &i->size;
+#ifndef INSTALLER
 		i->help = d->items[3].help = r->title->help;
+#endif
 		i->line = TEXT_LINE;
 		if (r->history)
 			forEach(*r->history, (visitor)widestText, &width);
@@ -91,7 +95,9 @@ int far textDialogEvent(register dialog *d, int item, int event, register reques
 		d->title = r->title->text;
 		d->items[1].at.row = size->row + 2;
 		d->items[2].at.row = size->row + 2;
+#ifndef INSTALLER
 		d->items[3].at.row = size->row + 2;
+#endif
 		break;
 	case DE_DONE:
 		if (item == NO_ITEM)

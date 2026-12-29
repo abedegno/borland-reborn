@@ -1,0 +1,30 @@
+# Turbo Debugger 286, TD286.EXE of Borland C++ 2.0. Its sources are those of ../td with a line `td286:`; src/ here is for the
+# ones that only TD286.EXE has. ../td/tools/image.py reads this file, adds -DTD286 to the compile command and
+# ../td/src/include to the directories of headers
+[project]
+name = "Turbo Debugger 286, TD286.EXE of Borland C++ 2.0"
+root = "."
+src = "src"
+targets = "targets"
+symbols = "symbols.tsv"
+matched = "matched.txt"
+map = "map"
+build = "build/obj"
+
+[binary]
+exe = "../../toolchains/BC20/IDE/TD286.EXE"
+dgroup_para = 0x0CE7
+overlay_segment = "ovr(\\d{3})"
+
+[toolchain]
+profile = "../../bc20/td/profile"
+stage = ["../td/build/toolchain"]
+dos = "auto"
+
+[toolchain.compilers.TC201]
+stage = ["../../toolchains/TC201/BIN", "../../toolchains/TC201/INCLUDE", "../td/build/toolchain/TASM.EXE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"
+
+[toolchain.compilers.TC100]
+stage = ["../../toolchains/TC100/BIN/TCC.EXE", "../../toolchains/TC100/INCLUDE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"

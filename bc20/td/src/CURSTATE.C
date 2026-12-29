@@ -1,5 +1,6 @@
 /* target: seg035 */
 /* tprof: seg019 */
+/* td286: seg070 */
 /* opts: -mm -O -d -Y -Z */
 /* CURSTATE.C: where the cursor is and whether it shows, the state at the right of the menu line, and which of the two
    screens is on */
@@ -19,7 +20,7 @@ char programShown = 1;
 char mouseIsNew = 0;			/* the mouse was reset for the debugger: there is no state of the program's */
 
 char cursorVisible;		/* 9992h: not while the debugger is busy */
-place cursorPlace;		/* 9994h */
+place cursorPosition;		/* 9994h */
 
 #define MACRO_RECORDING	2
 
@@ -34,7 +35,7 @@ void far showState(void)
 		: dialogWindow && boxShows != BOX_PROMPT && !helpActive && !messageShown ? (boxShows && !waitsForAnswer ? STATE_ERROR : STATE_PROMPT)
 		: messageShown ? STATE_STATUS
 		: helpActive ? STATE_HELP
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 		: playsBack() ? STATE_PLAYBACK
 #endif
 		: menusOpen ? STATE_MENU
@@ -60,7 +61,7 @@ int far hideCursor(void)
 void far showCursor(void)
 {
 	cursorShown = 1;
-	placeCursor(&cursorPlace);
+	placeCursor(&cursorPosition);
 }
 
 int far cursorIsShown(void)
@@ -73,19 +74,19 @@ void far pascal setCursorShown(int show)
 	if ((cursorShown = show) == 0 || !cursorVisible)
 		parkCursor();
 	else
-		moveCursor(&cursorPlace);
+		moveCursor(&cursorPosition);
 }
 
 void far pascal placeCursor(register place *p)
 {
 	if (cursorShown && cursorVisible)
 		moveCursor(p);
-	cursorPlace = *p;
+	cursorPosition = *p;
 }
 
 void far pascal getPlace(register place *p)
 {
-	*p = cursorPlace;
+	*p = cursorPosition;
 }
 
 #ifdef PROFILER
@@ -95,10 +96,10 @@ void far advanceCursorPlace(void)
 	rectangle r;
 
 	windowsArea(&r);
-	if (cursorPlace.row < r.bottom)
-		cursorPlace.row++;
-	if (cursorPlace.column < r.right)
-		cursorPlace.column++;
+	if (cursorPosition.row < r.bottom)
+		cursorPosition.row++;
+	if (cursorPosition.column < r.right)
+		cursorPosition.column++;
 }
 #endif
 

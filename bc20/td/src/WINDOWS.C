@@ -1,12 +1,17 @@
 /* target: seg020 */
 /* tprof: seg042 */
 /* opts: -mm -O -d -Y -Z */
+/* installer: -mm -O -d */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
    first ("image"), and what shows of it is brought to the screen */
 #include "MENUS.H"
 #include "DIALOG.H"
 #include "INSPECT.H"
 #include "CPUWIN.H"
+#ifdef INSTALLER
+#include "MESSAGES.H"
+#include "LOGWIN.H"
+#endif
 
 /* variables that the headers declare */
 char windowsDrawn, rectanglesGiven;
@@ -64,6 +69,12 @@ int far pascal windowNumber(register window *w)
 	return 0;
 }
 
+#ifdef INSTALLER
+#define FRAME_PART	1
+#include "WINFRAME.C"
+#undef FRAME_PART
+#endif
+
 int far pascal frameColour(register window *w, register int current)
 {
 	return current ? w->colours->frame | w->colours->background : w->colours->text | w->colours->background;
@@ -82,7 +93,7 @@ void far pascal addCloseBox(register window *w)
 	*cell++ = CELL(colour, '[');
 	*cell++ = CELL(symbol, CLOSE_SIGN);
 	*cell++ = CELL(colour, ']');
-	w->flags |= WF_CLOSEBOX;
+	w->flags = w->flags | WF_CLOSEBOX;
 }
 
 /* the symbols and the number in the frame, and the corner that the mouse can pull */
@@ -234,6 +245,8 @@ window * far pascal windowAt(register int number)
 	return listItem(windows, number);
 }
 
+int far drawOnePane(pane *p, window *w);	/* match: declared first, or its segment is taken from CS below */
+
 int far drawOnePane(register pane *p, register window *w)
 {
 	drawPane(w, findItem(w->panes, p));
@@ -249,14 +262,14 @@ static void near pascal drawPanes(register window *w)
 			n = w->pane;
 			w->flags = (w->flags | WF_CLOSED) & ~WF_CHANGED;
 			forEach(w->panes, (visitor)drawOnePane, w);
-			w->flags &= ~WF_CLOSED;
+			w->flags = w->flags & ~WF_CLOSED;
 			w->pane = n;
 			if (w == frontWindow)
 				enterPane(w);
 		}
 		drawSymbols(w);
 	} else
-		w->flags |= WF_CHANGED;
+		w->flags = w->flags | WF_CHANGED;
 }
 
 /* put W into the list, if it is not there yet, and in front */
@@ -264,14 +277,14 @@ void far pascal addWindow(register window *w)
 {
 	redraw = 1;
 	if (!findItem(windows, w)) {
-		w->flags |= WF_CLOSEBOX;
+		w->flags = w->flags | WF_CLOSEBOX;
 		leaveCurrent();
 		addItem(windows, w);
 		takeNumber(w);
 		frontWindow = w;
 	}
 	w->type->last = w->flags & WF_ZOOMED ? w->restored : w->frame;
-	w->flags |= WF_CHANGED;
+	w->flags = w->flags | WF_CHANGED;
 	bringToFront(w);
 }
 
@@ -309,6 +322,12 @@ void far bringSomeToFront(void)
 	else
 		bringToFront(w);
 }
+
+#ifdef INSTALLER
+#define FRAME_PART	2
+#include "WINFRAME.C"
+#undef FRAME_PART
+#endif
 
 /* only a window without a kind has one */
 int far pascal hasShadow(register window *w)
@@ -384,6 +403,12 @@ void far pascal cover(register window *w)
 	fromScreen(w->covered, &w->frame);
 	swapShadow(w, 1);
 }
+
+#ifdef INSTALLER
+#define FRAME_PART	3
+#include "WINFRAME.C"
+#undef FRAME_PART
+#endif
 
 static void near pascal changeTitle(register window *w, char *title)
 {
@@ -467,17 +492,27 @@ static void near pascal changeLine(int far *cells, window *w, register place *at
 void far pascal drawTitle(register window *w, int current)
 {
 	int far *cells;
+#ifdef INSTALLER
+	char *title;
+	register int colour;
+#endif
 	place at;
 	int last;
+#ifndef INSTALLER
 	int colour;
+#endif
 	int width, height;
 	place edge;
+#ifndef INSTALLER
 	register char *title;
+#endif
 
 	title = w->title;
 	colour = frameColour(w, current);
+#ifndef INSTALLER
 	if ((w->flags & WF_ICON) && kindName(w, scratch))
 		title = scratch;
+#endif
 	cells = areaAt(w->image);
 	WHOLE(at) = w->flags & (WF_CENTRED | WF_ICON) ? (insideWidth(w) - strlen(title)) / 2 + 1
 		: w->kind == W_NONE ? 1 : 6;
@@ -543,7 +578,7 @@ void far pascal showLine(register window *w, int line)
 	r = w->inside;
 	r.bottom = r.top = r.top + line;
 	if (!(w->flags & (WF_CLOSED | WF_ICON)) && (!redraw || w->kind == W_NONE))
-		toScreen((int far *)areaAt(w->image) + widthOf(&w->frame) * (r.top - w->frame.top)
+		toScreen((int far *)areaAt(w->image) + (r.top - w->frame.top) * widthOf(&w->frame)
 			+ (r.left - w->frame.left), &r);
 }
 
@@ -606,6 +641,12 @@ void far pascal showTitle(register window *w)
 {
 	drawTitle(w, w == frontWindow);
 }
+
+#ifdef INSTALLER
+#define FRAME_PART	4
+#include "WINFRAME.C"
+#undef FRAME_PART
+#endif
 
 int far pascal insideWidth(register window *w)
 {
@@ -674,7 +715,7 @@ int far changeOfKind(register window *w, register int kind)
 	int shown;
 
 	if ((w->kind == kind || kind == W_EVERY) && !(w->flags & WF_CHANGED)) {
-		w->flags |= WF_CHANGED;
+		w->flags = w->flags | WF_CHANGED;
 		if (!redraw) {
 			if (!isCovered(w) && !programShown) {
 				shown = cursorIsShown();
@@ -765,7 +806,7 @@ void far pascal scrollLines(register window *w, int up)
 	lines = insideHeight(w) - 1;
 	line = widthOf(&w->frame);
 	width = widthOf(&w->inside);
-	cell = (int far *)areaAt(w->image) + (w->inside.top - w->frame.top) * line
+	cell = (int far *)areaAt(w->image) + line * (w->inside.top - w->frame.top)
 		+ w->inside.left - w->frame.left;
 	if (up < 0) {
 		cell += lines * line;
@@ -958,9 +999,12 @@ int far drawWindow(register window *w)
 /* draw all windows if that is wanted; 0 when it was done */
 int far redrawAll(void)
 {
+#ifndef INSTALLER
 	place cursor;
 
+#endif
 	if (redraw && !windowsDrawn && menusOpen <= 1) {
+#ifndef INSTALLER
 		windowsDrawn = 1;
 		getPlace(&cursor);
 		clearDesktop();
@@ -971,6 +1015,7 @@ int far redrawAll(void)
 		if (frontWindow)
 			markLine(frontWindow, PM_SHOW);
 		windowsDrawn = 0;
+#endif
 		return redraw = 0;
 	}
 	return 1;
@@ -1001,11 +1046,17 @@ window * far activeWindow(void)
 	return frontWindow;
 }
 
+#ifdef INSTALLER
+#define FRAME_PART	5
+#include "WINFRAME.C"
+#undef FRAME_PART
+#endif
+
 /* memory or registers of the program have changed: draw all windows that show them */
 void far programChanged(void)
 {
 	redraw = 1;
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 	if (!windowsDrawn) {
 		redrawCpu();
 		redrawDumps();
@@ -1334,7 +1385,7 @@ void far pascal shadowButton(register window *w, register rectangle *r)
 		frameWidth = widthOf(&w->frame);
 		height = heightOf(r);
 		colour = w->colours->shadow | w->colours->background;
-		cell = (int far *)areaAt(w->image) + (r->top + w->inside.top - w->frame.top) * frameWidth
+		cell = (int far *)areaAt(w->image) + frameWidth * (r->top + w->inside.top - w->frame.top)
 			+ r->left + w->inside.left - w->frame.left + width;
 		*cell = CELL(colour, 0xDC);		/* the lower half of a cell */
 		cell += frameWidth;

@@ -1,5 +1,6 @@
 /* target: seg037 */
 /* tprof: seg020 */
+/* td286: seg071 */
 /* opts: -mm -O -d -Y -Z */
 /* ARRAY.C: arrays that grow. A structure whose first members are an array's can be used as one */
 #include "TD.H"
@@ -30,10 +31,10 @@ int far pascal growArray(array *a, int more, int itemSize)
 	if (full || a->items == 0) {
 		if (full)
 			a->room += larger(10, more);
-		items = newZeroed(a->room * itemSize);
+		items = newZeroed(itemSize * a->room);
 		if (items) {
 			if (a->count > 0) {
-				movmem(a->items, items, a->count * itemSize);
+				movmem(a->items, items, itemSize * a->count);
 				dispose(a->items);
 			}
 			a->items = items;

@@ -255,7 +255,7 @@ int far pascal farWrite(int file, void far *from, long n)
 int far biosKey(int function)
 {
 	asm	mov	ah, byte ptr function
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 	if (hookKeyboard) {
 		asm	pushf
 		keyboardHook();
@@ -310,6 +310,7 @@ withMonitor:
 	asm	int	MONITOR
 }
 
+#ifndef INSTALLER
 void far closeOverlays(void)
 {
 	overlayFileClose();
@@ -355,3 +356,4 @@ int far pascal codeSums(address *from, int length, int *sum5, int *sum3)
 	}
 	return 0;
 }
+#endif

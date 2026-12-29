@@ -733,7 +733,7 @@ void far finishPendingSteps(void)
 					break;
 				}
 				case TC_POINTER:
-					p->v.w[0] += unitForPointer(p) * postIncrement;
+					p->v.w[0] += postIncrement * unitForPointer(p);
 					storeUnlessParsing(p);
 					break;
 				default:

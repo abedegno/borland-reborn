@@ -3,11 +3,16 @@
 /* opts: -mm -O -d -Y */
 /* WINFRAME.C: opens windows with their panes, changes their size, and gives them their numbers.
    match: without -Z, which most other files have. With it moveOrResize() would not load menuWindow again */
+/* In the installers this file is not overlaid. WINDOWS.C takes it in there, in parts, at the places where its functions stood
+   in the original: FRAME_PART is the number of the part */
+#ifndef FRAME_PART
 #include "MESSAGES.H"
 #include "MENUS.H"
 #include "DIALOG.H"
 #include "LOGWIN.H"
+#endif
 
+#if !defined(FRAME_PART) || FRAME_PART == 1
 /* ---- the numbers 1 to 9 */
 
 /* the Nth of the windows that have a number, from 0 on; 0 when there are not so many */
@@ -63,8 +68,9 @@ void far pascal yieldNumber(register window *w)
 		changeOfKind(numbers[8], W_EVERY);
 }
 
-/* ---- */
+#endif
 
+#if !defined(FRAME_PART) || FRAME_PART == 2
 /* put the current window behind all others */
 void far rotateWindows(void)
 {
@@ -108,6 +114,9 @@ static pane * near newPane(void)
 	return newZeroed(sizeof(pane));
 }
 
+#endif
+
+#if !defined(FRAME_PART) || FRAME_PART == 3
 /* get memory for the picture of W in its present size, with one empty pane or what "arrange" makes */
 static int far pascal makeImage(register window *w, int help)
 {
@@ -124,7 +133,7 @@ static int far pascal makeImage(register window *w, int help)
 				return 0;
 			cover(w);
 		}
-		w->kind &= ~0x8000;
+		w->kind = w->kind & ~0x8000;
 	}
 	disposeListAndItems(w->panes);
 	if ((w->panes = newList(0)) != 0 && (p = newPane()) != 0) {
@@ -204,7 +213,6 @@ int far pascal addPane(register window *w, int split, place *size, paneType *typ
 	int far *cells;
 	pane *old;
 	int colour;
-	place at;
 	register pane *p;
 
 	p = listItem(w->panes, 1);
@@ -215,6 +223,8 @@ int far pascal addPane(register window *w, int split, place *size, paneType *typ
 		n = addItem(w->panes, p);
 		p->area = old->area;
 		if (size->column) {
+			place at;
+
 			p->area.left += size->column + 2 - old->area.left;
 			old->area.right = size->column;
 			at = *(place *)&p->area;
@@ -225,6 +235,8 @@ int far pascal addPane(register window *w, int split, place *size, paneType *typ
 			at.row = p->area.bottom + 1;
 			joinLine(w, &at, GOES_UP, colour);
 		} else {
+			place at;
+
 			p->area.top += size->row + 2 - old->area.top;
 			old->area.bottom = size->row;
 			at = *(place *)&p->area;
@@ -243,6 +255,9 @@ int far pascal addPane(register window *w, int split, place *size, paneType *typ
 	return framesDrawn = 0;
 }
 
+#endif
+
+#if !defined(FRAME_PART) || FRAME_PART == 4
 /* give W the frame TO. Without memory it keeps the old one, and the result is 0 */
 int far pascal useRectangle(register window *w, register rectangle *to)
 {
@@ -259,8 +274,10 @@ int far pascal useRectangle(register window *w, register rectangle *to)
 		w->attribute = w->colours->text | w->colours->background;
 		if (makeImage(w, 0))
 			return 1;
+#ifndef INSTALLER
 		if (openingIcon)
-			w->flags |= WF_ICON;
+			w->flags = w->flags | WF_ICON;
+#endif
 		useRectangle(w, &old);
 	}
 	outOfMemory();
@@ -275,7 +292,7 @@ int far pascal changeRectangle(register window *w, rectangle *to)
 
 	n = w->pane;
 	done = useRectangle(w, to);
-	w->flags &= ~WF_ZOOMED;
+	w->flags = w->flags & ~WF_ZOOMED;
 	addWindow(w);
 	changePane(w, n);
 	return done;
@@ -294,6 +311,9 @@ void far pascal moveTo(register window *w, register place *to)
 	redraw = 1;
 }
 
+#endif
+
+#if !defined(FRAME_PART) || FRAME_PART == 5
 /* make W as large again as it was before it was zoomed */
 void far pascal restoreWindow(register window *w)
 {
@@ -308,15 +328,17 @@ void far fullOrNormal(void)
 	register window *w;
 
 	if ((w = frontWindow) != 0 && !(w->flags & WF_NOZOOM)) {
+#ifndef INSTALLER
 		if (w->flags & WF_ICON)
 			toggleIcon(w);
+#endif
 		if (w->flags & WF_ZOOMED)
 			restoreWindow(w);
 		else {
 			w->restored = w->frame;
 			windowsArea(&area);
 			if (changeRectangle(w, &area))
-				w->flags |= WF_ZOOMED;
+				w->flags = w->flags | WF_ZOOMED;
 			w->type->last = w->restored;
 		}
 	}
@@ -357,7 +379,7 @@ static void near pascal fitWindow(register window *w, register rectangle *area)
 	}
 	if (w->flags & WF_ZOOMED)
 		if (changeRectangle(w, area))
-			w->flags |= WF_ZOOMED;
+			w->flags = w->flags | WF_ZOOMED;
 }
 
 void far fitAllWindows(void)
@@ -389,7 +411,7 @@ int far logContents(register window *w)
 		height = insideHeight(w);
 		p = currentPane(w);
 		frameWidth = widthOf(&w->frame);
-		from = (int far *)areaAt(w->image) + p->area.top * frameWidth + p->area.left;
+		from = (int far *)areaAt(w->image) + frameWidth * p->area.top + p->area.left;
 		width = widthOf(&p->area);
 		recordLine(w->title);
 		for (row = 0; row < height; row++) {
@@ -512,3 +534,4 @@ int far moveOrResize(int size)
 	colourSets->background2 = background;
 	return result;
 }
+#endif

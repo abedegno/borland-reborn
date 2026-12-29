@@ -524,7 +524,7 @@ int far pascal markCurrentItem(window *w, register listPane *l, register int wha
 			else
 				vertical = 0;
 			if ((barWidth = widthOf(&horizontalBar) - 2) > 1)
-				horizontal = l->shift * barWidth / (LONGEST_LINE - width) + 1;
+				horizontal = barWidth * l->shift / (LONGEST_LINE - width) + 1;
 			else
 				horizontal = 0;
 			clamp(&horizontal, 1, barWidth);
@@ -573,6 +573,7 @@ again:
 					if (key != 0)
 						keyToPane(w, key);
 					done = 1;
+					break;
 				}
 			else
 				done = 1;

@@ -1,5 +1,6 @@
 /* target: seg032 */
 /* tprof: seg017 */
+/* td286: seg055 */
 /* opts: -mm -O -d -Y -Z */
 /* BEEP.C: the loudspeaker */
 #include <dos.h>
@@ -20,8 +21,7 @@ static void near pascal tone(int divisor, register int duration)
 		outportb(TIMERCONTROL, 0xB6);
 		outportb(TIMER, divisor);
 		outportb(TIMER, divisor >> 8);
-		old = inportb(SPEAKER);
-		outportb(SPEAKER, old | 3);
+		outportb(SPEAKER, (old = inportb(SPEAKER)) | 3);
 		waitTicks(duration);
 		outportb(SPEAKER, old);
 	}

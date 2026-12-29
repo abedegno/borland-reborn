@@ -17,7 +17,14 @@ char lineHintText[81];
 char barGap;				/* blanks between the items of the menu line */
 hint commandHints[13];			/* made from a local menu; the last one stays 0 */
 char menusOpen;
+#ifdef INSTALLER
+#define MAX_OPEN	10
+#endif
 char unreferencedInMenus;			/* 807Fh: nothing refers to it, but there must have been a variable here, as at 8083h */
+#ifdef INSTALLER
+window *openWindows[MAX_OPEN];		/* the menus on the screen, the last one on top */
+int depthTotal;				/* how many */
+#endif
 unsigned char openTheNext;			/* a menu of the menu line was open: with the next item its menu opens, too */
 unsigned char requests;			/* MR_ */
 #define MR_NUMBERED	1		/* open the menu wantedItem of the menu line */
@@ -29,6 +36,14 @@ window *menuWindow;
 int textShown;				/* HT_ */
 window *worksOn;			/* the window that the next command gets, if not the current one */
 place cursorInMenu;			/* where the cursor was when an item was chosen */
+
+#ifdef INSTALLER
+/* the "command" of a menu that was left with a click outside it: ends the menus, and with them the program */
+int far leaveMenus(void)
+{
+	return 1;
+}
+#endif
 
 /* the value of a menuItem.does.command that has nothing to do: the menus are only closed */
 int far onlyClose(void)
@@ -131,7 +146,7 @@ static int near pascal drawMenu(menu *m, char gap)
 			*along += gap;
 			menuWindow->attribute = C_MENU;
 			fillLine(menuWindow, at.row, horizontalLine);
-			cell = (int far *)areaAt(menuWindow->image) + (at.row + 1) * width;
+			cell = (int far *)areaAt(menuWindow->image) + width * (at.row + 1);
 			*cell = CELL(menuWindow->attribute, TEE_LEFT);
 			cell += insideWidth(menuWindow) + 1;
 			*cell = CELL(menuWindow->attribute, TEE_RIGHT);
@@ -254,8 +269,10 @@ menuCommand far pickItem(register menu *m, rectangle *line)
 	mouseEvent last;
 	register mouseEvent *e;
 
+#ifndef INSTALLER
 	if (m == windowMenu)
 		addWindows(m->items);
+#endif
 	menusOpen++;
 	getPlace(&before);
 	shown = hideCursor();
@@ -303,14 +320,27 @@ menuCommand far pickItem(register menu *m, rectangle *line)
 	}
 	if ((menuWindow = w = buildWindow(&frame, &menuType)) == 0)
 		return 0;
+#ifdef INSTALLER
+	openWindows[depthTotal++] = w;
+#endif
 	oldHints = setHints(errorBoxRuns ? &noHints : &menuHints);
 	if ((e = lastMouseEvent()) != 0 && (e->buttons & (MB_LEFT | MB_RIGHT)) && !isWithin(menuWindow, &e->at)) {
+#ifdef INSTALLER
+		m->selected = 0;
+		look = 0;
+#else
 		m->selected = NO_LINE;
 		look = 0;
+#endif
 	} else {
 		if (m->selected == NO_LINE)
+#ifdef INSTALLER
+			m->selected = 0;
+		look = menusOpen == 2 ? 0 : 1;
+#else
 			m->selected = 0;
 		look = 1;
+#endif
 	}
 	if (m->items[m->selected].flags & MF_DISABLED)
 		nextItem(m);
@@ -412,12 +442,17 @@ again:
 								goto again;
 							}
 							if (e->at.row || m->isBar || m->level != ML_PULLED) {
+#ifdef INSTALLER
+								command = (menuCommand)leaveMenus;
+								goto close;
+#else
 								if (!m->isBar && (menusOpen != 2 || m->level == ML_PULLED || e->at.row == 0)
 								&& e->at.row != ownScreen.bottom)
 									putBackEvent(e);
 								else
 									waits = 1;
 								goto none;
+#endif
 							} else {
 								down = 1;
 								m->selected = NO_LINE;
@@ -429,6 +464,7 @@ again:
 						}
 					}
 				}
+#ifndef INSTALLER
 				if (down && (buttons || isRelease(e)) && e->at.row == 0 && !m->isBar && m->level == ML_PULLED) {
 					menu *bar;
 					int number;
@@ -454,6 +490,7 @@ again:
 					if (requests == MR_NUMBERED && m == mainMenu)
 						requests = 0;
 				}
+#endif
 				if (isNew == 0)
 					continue;
 				if (isRelease(e)) {
@@ -463,6 +500,10 @@ again:
 						goto chosen;
 					}
 					if (e->at.row || m->isBar || m->level != ML_PULLED) {
+#ifdef INSTALLER
+						if (menusOpen == 2)
+							continue;
+#endif
 						if (!m->isBar) {
 							if (isPress(&last))
 								continue;
@@ -484,10 +525,11 @@ again:
 		switch (key) {
 		case K_CTRL_E:
 		case K_UP:
-			if (m->isBar)
+			if (m->isBar) {
 				shortBeep();
-			else
-				previousItem(m);
+				goto again;
+			}
+			previousItem(m);
 			goto again;
 		case K_CTRL_X:
 		case K_DOWN:
@@ -495,8 +537,9 @@ again:
 				if (m->items[m->selected].opensMenu)
 					goto chosen;
 				shortBeep();
-			} else
-				nextItem(m);
+				goto again;
+			}
+			nextItem(m);
 			goto again;
 		case K_CTRL_D:
 		case K_CTRL_S:
@@ -506,7 +549,10 @@ again:
 				if (m->level == ML_PULLED) {
 					requests = MR_NUMBERED;
 					command = (menuCommand)onlyClose;
-					wantedItem = key == K_LEFT || key == K_CTRL_S ? menuBefore() : nextMainMenu();
+					if (key == K_LEFT || key == K_CTRL_S)
+						wantedItem = menuBefore();
+					else
+						wantedItem = nextMainMenu();
 					goto close;
 				}
 				shortBeep();
@@ -593,10 +639,19 @@ again:
 				goto again;
 			}
 			if (!command && m != mainMenu)
+#ifdef INSTALLER
+				if (menuIsWanted())
+					goto close;
+				else {
+					frameWindow(menuWindow);
+					goto again;
+				}
+#else
 				if (menuIsWanted())
 					goto close;
 				else
 					goto again;
+#endif
 			goto close;
 		case K_ESC:
 		none:
@@ -614,6 +669,9 @@ again:
 						requests = 0;
 				}
 			disposeWindow(menuWindow);
+#ifdef INSTALLER
+			depthTotal--;
+#endif
 			menuWindow = 0;
 			placeCursor(&before);
 			setCursorShown(shown);
@@ -685,6 +743,16 @@ int far pascal runMenu(register menu *m)
 /* the command gets the cursor where it was in the menu. When it neither shows nor moves it, the cursor goes back */
 int far pascal runCommand(menuCommand command)
 {
+#ifdef INSTALLER
+	register int answer = 0;
+
+	if (command)
+		if (worksOn) {
+			answer = (*command)(worksOn);
+			worksOn = 0;
+		} else
+			answer = (*command)(frontWindow);
+#else
 	place before;
 	place now;
 	place was;
@@ -707,6 +775,7 @@ int far pascal runCommand(menuCommand command)
 			setCursorShown(shown);
 		}
 	}
+#endif
 	return answer;
 }
 
@@ -753,3 +822,16 @@ hint * far ctrlHints(void)
 	}
 	return ctrlKeys;
 }
+
+#ifdef INSTALLER
+/* after the colours have changed: the desktop and the open menus again */
+void far redrawMenus(void)
+{
+	register int i;
+
+	clearDesktop();
+	showWindowsArea();
+	for (i = 0; i < depthTotal; i++)
+		showNewWindow(openWindows[i]);
+}
+#endif

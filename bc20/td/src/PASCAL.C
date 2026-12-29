@@ -1122,7 +1122,7 @@ int far pascal readTypeName(register int *type)
 			break;
 		case PK_PCHAR:
 			p = typeNumbered(*type = farPointerType(TYPE_PCHAR));
-			p->info |= TO_CHARACTERS;
+			p->info = p->info | TO_CHARACTERS;
 			break;
 		case PK_COMP:
 			*type = TYPE_COMP;

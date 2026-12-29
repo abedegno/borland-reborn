@@ -1,4 +1,5 @@
 /* target: ovr157 */
+/* td286: seg044 */
 /* opts: -mm -O -d -Y -Z */
 /* BITFIELD.C: bit fields in the memory of the debugged program */
 #include "PROGRAM.H"

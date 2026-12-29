@@ -1,4 +1,5 @@
 /* target: ovr100 */
+/* td286: seg013 */
 /* opts: -mm -O -d -Y -Z */
 /* REDRAW.C: the CPU window and the Dump windows, after the program has run or its memory has changed */
 #include "CPUWIN.H"

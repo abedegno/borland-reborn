@@ -1,0 +1,6 @@
+# near data of each verified file (check.py --update): file, segment, DS offset, length
+CLOCK	_DATA	159C	18
+CURSTATE	_DATA	5E08	3
+MEMORY	_DATA	744A	3B
+CURSTATE	_BSS	8F6C	3
+MEMORY	_BSS	9736	6

@@ -1,5 +1,6 @@
 /* target: seg031 */
 /* tprof: seg016 */
+/* td286: seg054 */
 /* opts: -mm -O -d -Y -Z */
 /* RECTS.C: rectangles, and drawing in a buffer of cells */
 #include "SCREEN.H"
@@ -26,13 +27,14 @@ void far pascal fillPart(int far *buffer, register rectangle *area, register rec
 void far pascal colourPart(int far *buffer, register rectangle *area, register rectangle *part, int colour)
 {
 	int row, width;
-	char far *p;
-	int n;
 
 	width = widthOf(part);
 	for (row = part->top; part->bottom >= row; row++) {
+		char far *p;
+		int n;
+
 		n = width;
-		p = (char far *)(buffer + widthOf(area) * (row - area->top) + (part->left - area->left)) + 1;
+		p = (char far *)(buffer + (row - area->top) * widthOf(area) + (part->left - area->left)) + 1;
 		while (n--) {
 			*p = colour;
 			p += 2;
@@ -84,7 +86,7 @@ void far pascal putColumn(int far *buffer, rectangle *area, register place *at, 
 
 void far pascal putRow(int far *buffer, rectangle *area, register place *at, int cell, register int n)
 {
-	buffer += at->column + widthOf(area) * at->row;
+	buffer += at->column + at->row * widthOf(area);
 	while (n--) {
 		*buffer = cell;
 		buffer++;
@@ -93,12 +95,12 @@ void far pascal putRow(int far *buffer, rectangle *area, register place *at, int
 
 void far pascal putCell(int far *buffer, rectangle *area, register place *at, register int cell)
 {
-	buffer[at->column + widthOf(area) * at->row] = cell;
+	buffer[at->column + at->row * widthOf(area)] = cell;
 }
 
 int far pascal getCell(int far *buffer, register rectangle *area, register place *at)
 {
-	return buffer[at->column + widthOf(area) * at->row];
+	return buffer[at->column + at->row * widthOf(area)];
 }
 
 /* a box along the edges of AREA */

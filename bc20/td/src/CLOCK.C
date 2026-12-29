@@ -1,5 +1,6 @@
 /* target: seg011 */
 /* tprof: seg039 */
+/* td286: seg008 */
 /* opts: -mm -O -d -Y -Z */
 /* CLOCK.C: the timer, and the time of day as text */
 #include <dos.h>
@@ -21,17 +22,25 @@ void far pascal waitTicks(register int n)
 		;
 }
 
+#ifdef TD286
+#undef register		/* match: here Turbo C 2.01 needs the keyword (README.md, `register') */
+#endif
+
 /* put date and time in TO. In odd minutes the hour is followed by ':', in even ones by a blank; 1 for an odd one */
 int far pascal formatTime(register char *to)
 {
 	int odd;
 	char half = 'a', separator = ' ';
+#ifndef TD286
 	char unused[2];
+#endif
 	struct date date;
 	struct time now;
 	register int hour;
 
+#ifndef TD286
 	(void)unused;			/* match: the frame has two bytes that no code uses */
+#endif
 	getdate(&date);
 	gettime(&now);
 	hour = now.ti_hour;

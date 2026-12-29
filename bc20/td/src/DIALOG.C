@@ -379,12 +379,12 @@ static void near pascal showSides(register window *w, char *text, int shift, int
 	textContinues = 0;
 	if (shift) {
 		*cell = CELLOF(colour, TO_LEFT);
-		textContinues |= TC_LEFT;
+		textContinues = textContinues | TC_LEFT;
 	}
 	if (strlen(text) > shift + width - 1) {
 		cell += width + 1;
 		*cell = CELLOF(colour, TO_RIGHT);
-		textContinues |= TC_RIGHT;
+		textContinues = textContinues | TC_RIGHT;
 	}
 }
 
@@ -402,6 +402,7 @@ static void near pascal clearSides(register window *w, int row, int width, regis
 	showLine(w, row);
 }
 
+#ifndef INSTALLER
 /* for pickFromList(): the names that can complete what is typed */
 char * far completionName(register int n, register list *names)
 {
@@ -431,6 +432,7 @@ static int near pascal extraUnderscores(register char *name, register char *type
 	return underscores(name) - underscores(typed);
 }
 
+#endif
 /* does what KEY says to the text of the current input line, and draws it. With 0 it only draws. Gives back a key for the
    dialog, or 0 */
 static int near pascal editKey(register window *w, int key)
@@ -492,6 +494,7 @@ static int near pascal editKey(register window *w, int key)
 	case K_CTRL_F:
 		nameRight(&cursor);
 		break;
+#ifndef INSTALLER
 	case K_CTRL_N:
 		if (dialogFocus->editable != 0) {
 			int start = cursor - text;
@@ -536,6 +539,7 @@ static int near pascal editKey(register window *w, int key)
 			}
 		}
 		break;
+#endif
 	case K_CTRL_Y:
 		/* bug: from the cursor on, it also erases a text that cannot be edited */
 		if (cursor != text && dialogFocus->editable != 0)
@@ -1286,11 +1290,11 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 	dialogWindow = w;
 	cursorShown = cursorIsShown();
 	hideCursor();
-	w->flags |= WF_CLOSEBOX | WF_CENTRED;
+	w->flags = w->flags | WF_CLOSEBOX | WF_CENTRED;
 	if (d->title == 0)
 		d->title = noText;
 	showDialogTitle(w, d->title);
-	w->flags |= WF_CLOSED;
+	w->flags = w->flags | WF_CLOSED;
 	handler(d, NO_ITEM, DE_OPENED, context, 0);
 	item = d->first;
 	for (n = 0; n < count; n++) {
@@ -1339,10 +1343,11 @@ int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
 			s->isInput = 0;
 			i->text = (char *)s;
 		}
+		break;
 		}
 		drawItem(i, DS_PLAIN, w);
 	}
-	w->flags &= ~WF_CLOSED;
+	w->flags = w->flags & ~WF_CLOSED;
 	windowChanged = 1;
 	d->open = 1;
 	for (;;) {
@@ -1689,6 +1694,7 @@ finish:
 					dispose(s->lines);
 					dispose(s);
 				}
+				break;
 				}
 				if (i->flags & DF_OWN_TEXT) {
 					dispose(i->text);
@@ -1888,6 +1894,21 @@ void far setItemOff(register dialog *d, register int item)
 	changeFlags(d, item, DF_HIDDEN);
 }
 
+#ifdef INSTALLER
+/* the same for the items FROM to TO */
+void far hideItems(dialog *d, register int from, register int to)
+{
+	while (from <= to)
+		hideTheItem(d, from++);
+}
+
+void far refreshItems(dialog *d, register int from, register int to)
+{
+	while (from <= to)
+		refreshItem(d, from++);
+}
+#endif
+
 /* with KEEP_TEXT as FLAGS, TEXT, or without one what is in the line, becomes the newest line of the history, but not if
    that would change nothing and ALWAYS is 0 */
 static void far putInput(dialog *d, int item, char *text, int flags, int always)
@@ -1965,8 +1986,13 @@ void far resetChoice(dialog *d, register int item)
 	}
 }
 
+#ifdef INSTALLER
+void far redrawLetters(int unused)	/* match: nothing calls it, but it had a parameter */
+{
+#else
 void far redrawLetters(void)
 {
+#endif
 	if (!letterShown)
 		letterShown = LS_REDRAW;
 }

@@ -17,6 +17,13 @@ static char mark[] = "rw&cw";
 #else
 static char mark[] = "cw&rw";
 #endif
+#if defined(INSTALLER) && !defined(PROFILER)
+static char markForWindows[] = "r&cjw";
+extern char forWindows;			/* the settings are those of TDW */
+#define MARK		(forWindows ? markForWindows : mark)
+#else
+#define MARK		mark
+#endif
 
 static int near pascal readOneByte(register int file)
 {
@@ -37,7 +44,7 @@ int far pascal findMark(register int file)
 			return 0;
 	if (left) {
 		read(file, found, length = MARK_LENGTH);
-		if (memcmp(found, mark, length) == 0 && readOneByte(file) == FORMAT) {
+		if (memcmp(found, MARK, length) == 0 && readOneByte(file) == FORMAT) {
 			readOneByte(file);
 			return 1;
 		}
@@ -50,7 +57,7 @@ int far pascal putStart(register int file, register char *title)
 	char c;
 
 	write(file, title, strlen(title));
-	write(file, mark, MARK_LENGTH);
+	write(file, MARK, MARK_LENGTH);
 	c = FORMAT;
 	write(file, &c, 1);
 	c = 1;

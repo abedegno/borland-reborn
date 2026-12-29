@@ -51,7 +51,7 @@ int far openIfClosed(register readFile *f)
 static int far useAgain(register readFile *f)
 {
 	if (openIfClosed(f)) {
-		f->flags &= ~RF_IDLE;
+		f->flags = f->flags & ~RF_IDLE;
 		return 1;
 	}
 	return 0;
@@ -121,7 +121,7 @@ static readFile * near pascal newFile(char *name, register int access)
 			} else {
 				if (openFiles->count >= IDLE_FILES)
 					forEach(openFiles, (visitor)dropIfIdle, 0);
-				f->flags &= ~RF_IDLE;
+				f->flags = f->flags & ~RF_IDLE;
 				f->next = f->buffer;
 				loadBuffer(f);
 				addItem(openFiles, f);
@@ -158,7 +158,7 @@ readFile * far pascal openBufferedFile(char *name, register int access)
 	register readFile *f;
 
 	if ((f = findOpenFile(name, access)) != 0) {
-		f->flags &= ~RF_IDLE;
+		f->flags = f->flags & ~RF_IDLE;
 		return f;
 	}
 	return newFile(name, access);

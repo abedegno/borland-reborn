@@ -1,5 +1,6 @@
 /* target: seg007 */
 /* tprof: seg032 */
+/* td286: seg093 */
 /* opts: -mm -O -d -Y -Z */
 /* MEMORY.C: the near heap, and blocks of the far heap that the current command uses */
 #include <alloc.h>
@@ -17,7 +18,8 @@ void * far pascal newZeroed(register unsigned size)
 {
 	register void *block;
 
-	if ((block = newBlock(size)) != 0)
+	block = newBlock(size);
+	if (block)
 		memset(block, 0, size);
 	return block;
 }
@@ -27,10 +29,9 @@ void * far pascal newBlock(register unsigned size)
 {
 	register void *block;
 
-	block = malloc(size);
-	if (block == 0) {
+	if ((block = malloc(size)) == 0) {
 		forgetClosed();
-#ifndef PROFILER
+#if !defined(PROFILER) && !defined(INSTALLER)
 		if (findKind(10) == 0)
 			dropHistory();
 #endif
@@ -69,6 +70,30 @@ int far haveMemory(void)
 	return 1;
 }
 
+#ifdef TD286
+/* DOS gives the far blocks, each with a selector of its own */
+void far * far farmalloc(unsigned long size)
+{
+	unsigned segment;
+
+	size += 2;
+	if (size > 0xFFFF)
+		fatal("Attempted far allocate of > 64K");
+	segment = 0;
+	allocmem(((unsigned)size + 15) >> 4, &segment);
+	return MK_FP(segment, 0);
+}
+
+void far farfree(void far *block)
+{
+	if (block == 0)
+		fatal("Null far free");
+	if (FP_OFF(block) != 0)
+		fatal("Bad far free");
+	freemem(FP_SEG(block));
+}
+#endif
+
 void far startFarBlocks(void)
 {
 	startOfHeap = _brklvl;
@@ -98,8 +123,10 @@ void far disposeFarBlocks(void)
 	farBlocks = newList(0);
 }
 
+#ifndef TD286
 /* the size of DOS's largest free block, in paragraphs */
 int far largestDosBlock(void)
 {
 	return allocmem(0xFFFF, 0);
 }
+#endif

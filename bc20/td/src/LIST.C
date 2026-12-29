@@ -1,5 +1,6 @@
 /* target: seg018 */
 /* tprof: seg030 */
+/* td286: seg086 */
 /* opts: -mm -O -d -Y -Z */
 /* LIST.C: lists of pointers. The first element is number 1; 0 stands for none */
 #include "CLIB.H"

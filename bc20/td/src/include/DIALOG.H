@@ -135,7 +135,11 @@ void far selectRadioButton(dialog *d, int first, int which);	/* 2FB0: of the gro
 int far whichIsOn(dialog *d, int first);			/* 314B */
 void far setItemOff(dialog *d, int item);			/* 328E: it cannot be reached */
 void far hideTheItem(dialog *d, int item);			/* 3272: and does not show either */
+#ifdef INSTALLER
+void far redrawLetters(int unused);
+#else
 void far redrawLetters(void);					/* 3493: from the next key on, the letters that select items show */
+#endif
 /* what happens to a pane of a dialog */
 typedef struct {
 	int item;			/* the current one */

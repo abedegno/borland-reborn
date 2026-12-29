@@ -6,7 +6,15 @@
 #include "TD.H"
 
 /* ---- the tables. Each message has a text and a help */
+#ifdef NEAR_MESSAGES
+extern message messages[];		/* the table of TDINST and TFINST, in ../../tdinst/src/INSTTEXT.C, with numbers of its own */
+#define VALUE_RANGE		1
+#else
+/* bug: in the installers this is their table, too, but COVERED.C and SCREENS.C use it with the numbers below. It has only 16
+   messages, so NOT_ENOUGH_MEMORY and MODE_SWITCHED point into the texts behind it (read) */
 extern message far messages[];		/* seg348 */
+#define VALUE_RANGE		32
+#endif
 extern message far errors[];		/* seg303 */
 extern message far headings[];				/* seg304 */
 extern message far listTitles[];	/* seg349 */
@@ -30,7 +38,6 @@ extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */
 #define FILE_NOT_FOUND		18			/* messages: "Path or file not found" */
 #define MAY_OVERWRITE		19			/* "Overwrite %s?" */
 #define MODE_SWITCHED		20	/* "Video mode switched while flipping pages" */
-#define VALUE_RANGE		32
 #define NO_WINDOWS_PROGRAM	33	/* messages: "You are not debugging a Windows program" */
 #define SYSREQ_DANGER		34	/* "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?" */
 #define NO_PROGRAM_TO_RUN 29		/* "No program loaded" */
