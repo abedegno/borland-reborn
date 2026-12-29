@@ -100,6 +100,26 @@ no public routine near it is known only as far as these two things show it.
   some have an unusual form (BYTE_IN_HEX, FOUR_HEX_DIGITS). `../bc/tools/idecheck.py` checks the order, so a
   public routine cannot get another name without a look at it.
 
+## TLINK 3.01 and 3.00
+
+The same source gives the linkers of [Turbo C++ 1.01 and 1.00](../../tc101/) (1990), byte for byte: `make tc101` (53,510 bytes, SHA-256
+`85b3e87c...`) and `make tc100` (53,414 bytes, `9e6e32c0...`). `TC101` chooses the lines of both, `TC100` besides it those of 3.00.
+A line that only 3.01 has carries its address as `;~`. [TL3VARS.INC](src/core/TL3VARS.INC) has the places of their variables.
+
+What 4.0 has and they do not:
+- Windows and OS/2 programs, .DEF files and TLINK.CFG: no NEWEXE, DEFFILE, REPORT and LASTERR.
+- Messages by number. In 3.01 each text stands behind the call that prints it.
+- Four pools for the names, symbols and modules: 3.01 has one table of modules.
+- Two tables for the segments: 3.01 has both records in one of 14h bytes.
+- Coverage records in the debug information.
+
+3.01 already takes `/2` and `/w`, which its help does not list; we found nothing that uses the byte they set. In 3.00 they turn on NEW_EXE_OUTPUT.
+From 3.00 to 3.01 about twenty places changed: a segment's size is checked with the alignment of its parts, a stack segment
+is found when it belongs to no group, and a few tests for overlays and fixups are different.
+
+Turbo C 2.0 compiled the C files, but Turbo C++ 1.01 the five heap files that have no `compiler:` line. The heap is an older version of
+the library, the one in CPP.EXE of Turbo C++ 1.01, and comes from [../cpp/src/heap](../cpp/src/heap/). TLINK 3.01 links both.
+
 ## How Borland built it
 
 - **The core: TASM**, 286 instructions, near calls, `enter`/`leave`. Two places need care
@@ -160,16 +180,16 @@ The core (src/core/) can grow or shrink: every address in it that points at code
 data in its own segment (CODE0) is a name, so TASM and TLINK work out the value wherever the code
 ends up.
 - 45 operands that gave data in CODE0 as a number use the table's name plus an offset
-  (`offset EXTENSIONS+8`, `offset BUILTIN_SYMBOLS+0B6h`, `cs:DEF_CHAR_CLASSES[bx]`, ...); new
+  (`offset EXTENSIONS+8`, `cs:DEF_CHAR_CLASSES[bx]`, ...); new
   labels: TYPE_COUNT_BYTES, E6_EXTRA_LENGTHS, FIXUP_TARGET_FORMATS, COMMON_SEGDEFS,
   DEBUG_TYPE_TABLE, OSFIXUP_NAME_SLOTS, PATH_PREFIX.
 - The two tables of pointers that were bytes are `dw` lists: DEF_KEYWORDS (each entry points at
-  its name, DEF_KEYWORD_NAMES+n) and PREDEFINED_NAMES (BUILTIN_SYMBOLS+n and the variable that
-  gets the name, CODE_NAME ...).
+  its name, DEF_KEYWORD_NAMES+n) and PREDEFINED_NAMES (the name, S_CODE ..., and the variable that
+  gets it, CODE_NAME ...).
 - The near jump written as bytes at 04BF0h is `db 0E9h` / `dw DEBUG_OVERFLOW-$-2`.
 - DGROUP_ENV_SEGMENT is DGROUP:ACTIVE_HEAP (an external), not 0.
 - The size of TLINK's tables is TLBSS_SIZE (7AC0h) where the core uses it (CHECK_MEMORY,
-  CLEAR_TABLES). It is in core/TABLES.INC, and core/TLDATA.ASM reserves the space as `db 7AC0h dup (?)`: change both.
+  CLEAR_TABLES). It is in core/TABLES.INC, and core/TLDATA.ASM reserves that much.
 
 Still numbers: offsets in TLINK's tables (TLBSS), such as `mov di, 0C4Eh`. The core alone lays
 TLBSS out, from offset 0 of its own paragraph, so code or data growth does not move them.
@@ -177,7 +197,7 @@ TLBSS out, from offset 0 of its own paragraph, so code or data growth does not m
 How it was tested: `make check` and `make gate` stay byte-identical. Then a scratch copy got pads
 of 3, 5, 7, 16, 16, 299 and 301 bytes in the core (at the start of the code, before EXTENSIONS,
 MODULE_ENTRY_SIZES, READ_MODULE, DEFAULT_STUB, DEF_CHAR_CLASSES and FIND_DEF_KEYWORD), 301 bytes at
-the start of TLDATA, and then TLBSS_SIZE raised to 7BD2h in both files. The padded TLINK.EXE ran
+the start of TLDATA, and then TLBSS_SIZE raised to 7BD2h. The padded TLINK.EXE ran
 five links under exhume's dosrun: TASM's seven objects with /m /s /l, a Windows link with a .DEF
 file (/Twe), /v with a module that names a default library, /t, and /d with a TLINK.CFG. Its
 output (the screen log, the five programs and the five maps) was the same, byte for byte, as the
@@ -190,11 +210,11 @@ links six jobs with the padded TLINK.EXE and with Borland's, in about half a min
 above (inputs in [tests/](tests/), assembled, compiled and put in libraries with Borland's tools
 at the start of the run; TASM's objects from ../tasm/src) and TLINK's own objects. It runs a
 control without pads, pads of 3 to 7 bytes, of 16 and of about 300 bytes with TLBSS made larger,
-TLBSS alone, and a negative control (3 bytes inside BUILTIN_SYMBOLS, which must make the outputs
-differ), and exits with 0 when all of them come out as expected. The pads at "the start of the
+TLBSS alone, and a negative control (3 bytes before the first entry of PREDEFINED_NAMES, which must make the
+outputs differ), and exits with 0 when all of them come out as expected. The pads at "the start of the
 code" go before SET_DEFAULTS, and a further run (corestart) puts 301 bytes before CORE_START and
 DATA_SEGMENT. That run found GET_OPTIONS setting DATA_SEGMENT_PTR to the number 10h; it now says
-`offset DATA_SEGMENT`.
+`offset DATA_SEGMENT`. `make padtest-tc101` and `make padtest-tc100` do the same with the two older linkers and five jobs.
 
 ## Tools
 

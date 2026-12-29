@@ -21,7 +21,11 @@ DATA_SEGMENT	dw	1D7h	; the selector of TLINK's tables, loaded into DS	;=00010
 else
 CORE_START	db	'$*$*$*'	;@00000
 ifdef	TC101
+ifdef	TC100
+	db	0, 0Ch, 0, 3, 'TLINK', 0
+else
 	db	0, 0Eh, 0, 3, 'TLINK', 0
+endif
 else
 ; CORE_SIGNATURE: public in the IDE
 CORE_SIGNATURE	db	0, 2Eh, 5, 3, 'TLINK', 0
@@ -52,7 +56,9 @@ endif
 	mov	byte ptr ds:[EXT_MEMORY_ENABLED], 0	;@00036
 	mov	byte ptr ds:[EMS_ENABLED], 1	;@0003B
 ifdef	TC101
+ifndef	TC100
 	mov	word ptr ds:[FILE_COUNT], 0	;~00045
+endif
 endif
 endif
 ifndef	TC101
@@ -84,7 +90,11 @@ else
 	db	14h, 'Turbo Link  Version '	;@00063
 	call	PUT_INLINE	;@00078
 ifdef	TC101
+ifdef	TC100
+	db	3, '3.0'
+else
 	db	4, '3.01'	;~00073
+endif
 else
 	db	3, '4.0'	;@0007B
 endif
@@ -130,7 +140,9 @@ ifndef	IDE
 	mov	word ptr ds:[USE32_DWORD_EXTRA], ax	;@000E6
 endif
 ifdef	TC101
+ifndef	TC100	; 3.00 leaves it as it is
 	mov	byte ptr ds:[NEW_EXE_OUTPUT], 0	;~000CB
+endif
 else
 	cmp	byte ptr ds:[OUTPUT_PLATFORM], 0	;@000E9
 	jne	@@2	;@000EE
@@ -358,7 +370,7 @@ ifdef	TC101
 	shr	cx, 1	;~001F8
 	rep stosw	;~001FA
 	mov	di, 50h	;~001FC
-	mov	cx, 0A60h	;~001FF
+	mov	cx, FAR_CALL_CARRY_BYTES	;~001FF
 else
 	mov	cx, 146h	;@00263
 endif
@@ -386,7 +398,7 @@ ifdef	TLINKX
 	mov	di, 5250h	;=00258
 else
 ifdef	TC101
-	mov	di, 3262h	;~00208
+	mov	di, INPUT_BUFFER+INPUT_BUFFER_SIZE	;~00208
 else
 	mov	di, 344Eh	;@00278
 endif

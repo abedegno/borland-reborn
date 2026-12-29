@@ -6,7 +6,7 @@
 ;   TLINKX.OVY, the linker in protected mode: IFDEF TLINKX (../../../xloader/src/ovy/tlinkx);
 ;   the linker inside the IDE, BC.EXE: IFDEF IDE, a segment of its own with other places for the variables (TLVARS.INC);
 ;   the same in the protected-mode IDE, BCX.OVY: IFDEF BCX besides IDE;
-;   Turbo Link 3.01, the TLINK.EXE of Turbo C++ 1.01: IFDEF TC101. It has no Windows or OS/2 programs (no NEWEXE, DEFFILE, REPORT and
+;   Turbo Link 3.01, the TLINK.EXE of Turbo C++ 1.01: IFDEF TC101; and 3.00 of Turbo C++ 1.00: IFDEF TC100 besides TC101. It has no Windows or OS/2 programs (no NEWEXE, DEFFILE, REPORT and
 ;   LASTERR), no coverage information and no table of messages: the texts stand behind the calls (PUT_INLINE, FATAL_INLINE).
 ;   One module table and one segment table do what 4.0 has four pools and two tables for. TL3VARS.INC has its variables.
 ; It is hand-written 286 assembler. The C++ name demangler (UNMANGLE.C), the run-time routines and the far-memory heap (heap/) are

@@ -2290,9 +2290,16 @@ endif
 	je	@@53	;@0376D
 @@58:	mov	di, word ptr es:[di+SG_FRAME]	;@0376F
 	LOADTAB	es, <GROUP_TABLE_SEG>	;@03772
+ifdef	TC100
+	test	byte ptr ds:[FIXUP_FLAGS], 1
+	je	@@65
+	jmp	DECODE_OVERFLOW
+@@65:	mov	bx, word ptr es:[bx+GE_FIRST_SEGMENT]
+else
 	mov	bx, word ptr es:[bx+GE_FIRST_SEGMENT]	;@03776
 	test	byte ptr ds:[FIXUP_FLAGS], 1	;@0377A
 	jne	@@59	;@0377F
+endif
 	mov	di, word ptr es:[di+GE_FIRST_SEGMENT]	;@03781
 @@59:	mov	al, byte ptr ds:[FIXUP_FLAGS]	;@03785
 	test	al, 3	;@03788
@@ -2463,9 +2470,14 @@ DECODE_OVERFLOW:	jmp	FIXUP_OVERFLOW	;@0388B
 ; otherwise the value in CX stands (DECODE_DONE). Clears BP.
 DECODE_NO_FRAME:	sub	bp, bp	;@0388E
 	and	al, 3	;@03890
+ifdef	TC100	; here only two absolute ones pass: an absolute target alone overflows, too
+	cmp	al, 3
+	jne	DECODE_OVERFLOW
+else
 	cmp	al, 2	;@03892
 	je	DECODE_OVERFLOW	;@03894
 	jmp	DECODE_DONE	;@03896
+endif
 ; DECODE_SAME_FRAME: target and frame are one segment: subtract the location (nothing refers
 ; to this entry).
 DECODE_SAME_FRAME:	cmp	bx, di	;@03898
@@ -3735,7 +3747,11 @@ ifndef	IDE
 	jmp	short @@16	;@04171
 endif
 @@12:	mov	cl, ch	;@04173
+ifdef	TC100
+@@13:	mov	ch, 0
+else
 @@13:	add	byte ptr [di+RECORD_DATA_BUFFER], cl	;@04175
+endif
 ifndef	TC101
 	jmp	short @@16	;@04179
 @@14:	add	word ptr [di+RECORD_DATA_BUFFER], cx	;@0417B
@@ -3743,7 +3759,9 @@ ifndef	TC101
 	je	@@16	;@04184
 	call	NE_FLOAT_OSFIXUP	;@04186
 endif
+ifndef	TC100
 	jmp	short @@16	;@04189
+endif
 @@15:
 ifndef	IDE
 	cmp	word ptr ds:[RECORD_IS_32BIT], 1	;@0418B

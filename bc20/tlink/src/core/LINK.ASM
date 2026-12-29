@@ -603,6 +603,9 @@ RESOLVE_COMMUNALS:	push	bp	;@05E38
 	mov	ax, word ptr es:[di]	;@05E51
 	mov	word ptr [bp+CC_KIND], ax	;@05E54
 	mov	si, word ptr es:[di+SY_COMMUNAL_LIST]	;@05E57
+ifdef	TC100
+	jmp	short @@1
+endif
 @@1:	cmp	si, -1	;@05E5B
 	JFAR	jae, jb, @@6	;@05E5E
 	LOADTAB	es, <COMMUNAL_LIST_SEG>	;@05E60
@@ -652,9 +655,13 @@ endif
 	jmp	@@3	;@05ED5
 @@5:	call	@@19	;@05ED7
 	jmp	@@3	;@05EDA
+ifdef	TC100
+@@6:
+else
 @@6:	cmp	word ptr [bp+CC_MODULE], -1	;@05EDC
 	jne	@@7	;@05EE0
 	jmp	@@16	;@05EE2
+endif
 @@7:	push	di	;@05EE5
 	and	di, 3	;@05EE6
 	shl	di, 1	;@05EE9
@@ -1660,11 +1667,13 @@ endif
 	je	@@1	;@0665E
 	cmp	bx, -1	;@06660
 	je	@@2	;@06663
+ifndef	TC100
 	cmp	byte ptr ds:[OVERLAYS_PRESENT], 0	;@06665
 ifdef	IDE
 	je	@@8	;+549C
 else
 	je	@@7	;@0666A
+endif
 endif
 	cmp	ax, word ptr ds:[OVERLAY_CLASS_NAME]	;@0666C
 	je	@@2	;@06670
@@ -2298,7 +2307,9 @@ ifdef	TC101
 else
 	sub	sp, 0Ch	;@06ACD
 endif
+ifndef	TC100
 	push	dx	;@06AD0
+endif
 	push	si	;@06AD1
 	push	di	;@06AD2
 ifndef	TC101
@@ -2334,11 +2345,15 @@ ifndef	TC101
 endif
 @@4:	mov	al, byte ptr es:[si+SD_ACBP]	;@06B13
 	cmp	al, 0FFh	;@06B17
+ifdef	TC100
+	je	@@27
+else
 	jne	@@5	;@06B19
 ifdef	TC101
 	jmp	@@27	;~05906
 else
 	jmp	@@18	;@06B1B
+endif
 endif
 @@5:	test	al, 0E0h	;@06B1E
 	je	@@6	;@06B20
@@ -2405,6 +2420,17 @@ ifdef	TC101
 else
 @@10:	jmp	short @@18	;@06B99
 endif
+ifdef	TC100	; without the segments' alignment
+@@11:	mov	ax, word ptr es:[si+SD_LENGTH]
+	add	word ptr [bp+CSS_END_LOW], ax
+	mov	al, byte ptr es:[si+SD_LENGTH_HI]
+	mov	ah, 0
+	adc	word ptr [bp+CSS_END_HIGH], ax
+	mov	ax, word ptr [bp+CSS_END_HIGH]
+	or	ax, ax
+	je	@@27
+	mov	ax, word ptr [bp+CSS_END_LOW]
+else
 @@11:	mov	dx, word ptr [bp+CSS_END_HIGH]	;@06B9B
 	mov	ax, word ptr [bp+CSS_END_LOW]	;@06B9E
 	push	cx	;@06BA1
@@ -2455,6 +2481,7 @@ ifdef	TC101
 else
 	je	@@17	;@06BE9
 endif
+endif
 	or	ax, ax	;@06BEB
 ifdef	TC101
 	je	@@27	;~0598E
@@ -2486,13 +2513,21 @@ endif
 	jmp	@@2	;@06C24
 @@20:	pop	di	;@06C27
 	pop	si	;@06C28
+ifndef	TC100
 	pop	dx	;@06C29
+endif
 	mov	sp, bp	;@06C2A
 	pop	bp	;@06C2C
 	ret	;@06C2D
+ifdef	TC100
+@@21:
+else
 @@21:	cmp	word ptr ds:[SEGMENT_OVER_64K_REPORTED], -1	;@06C2E
+endif
 ifdef	TC101
+ifndef	TC100
 	jne	@@27	;~059A9
+endif
 	or	byte ptr ds:[LINK_ERROR_FLAGS], 4	;~059AB
 	push	bx	;~059B0
 	push	cx	;~059B1
@@ -3007,11 +3042,13 @@ endif
 	mov	al, byte ptr [bp+CG_KIND]	;@06FCB
 	mov	byte ptr es:[di+GE_KIND], al	;@06FCE
 ifdef	TC101
+ifndef	TC100
 	cmp	al, 0FFh	;~05CD0
 	jne	@@48	;~05CD2
 	cmp	word ptr ds:[STACK_SEGMENT], 0FFFFh	;~05CD4
 	jne	@@48	;~05CD9
 	mov	word ptr ds:[STACK_SEGMENT], si	;~05CDB
+endif
 endif
 @@48:	cmp	al, 3	;@06FD2
 	jl	@@21	;@06FD4
@@ -3056,6 +3093,10 @@ endif
 	jne	@@27	;@07038
 	cmp	word ptr ds:[STACK_SEGMENT], -1	;@0703A
 	jne	@@26	;@0703F
+ifdef	TC100
+	cmp	word ptr [bp+CG_GROUP_NAME], -1
+	je	@@26
+endif
 	mov	word ptr ds:[STACK_SEGMENT], bx	;@07041
 @@26:	mov	byte ptr es:[di+GE_KIND], 0FFh	;@07045
 @@27:	mov	ax, word ptr [bp+CG_RELOC_COUNT]	;@0704A
@@ -3068,11 +3109,13 @@ ifdef	TC101
 else
 	je	@@28	;@0705B
 endif
+ifndef	TC100
 	cmp	dh, 14h	;@0705D
 ifdef	TC101
 	je	@@49	;~05D5C
 else
 	je	@@28	;@07060
+endif
 endif
 	cmp	dh, 8	;@07062
 	jne	@@29	;@07065

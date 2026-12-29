@@ -39,7 +39,7 @@ line says where. The compiler has another build for changes, the [modding build]
 
 | Directory | Program | Status |
 |---|---|---|
-| [`tlink/`](tlink/) | **Borland C++ 2.0** (1991), `TLINK.EXE` 4.0, the linker (assembler, C and the far-memory heap) | Complete: rebuilds byte-identical (SHA-256 `81701462...`); the assembler core is named and commented, its heap records as structures |
+| [`tlink/`](tlink/) | **Borland C++ 2.0** (1991), `TLINK.EXE` 4.0, the linker (assembler, C and the far-memory heap) | Complete: rebuilds byte-identical (SHA-256 `81701462...`); the assembler core is named and commented, its heap records as structures. The same source gives TLINK 3.01 and 3.00 of Turbo C++ |
 | [`tasm/`](tasm/) | **Borland C++ 2.0** (1991), `TASM.EXE` 2.51, the assembler (assembler) | Complete: rebuilds byte-identical (SHA-256 `712e4127...`); named and commented, data and most block fields named |
 | [`tlib/`](tlib/) | **Borland C++ 2.0** (1991), `TLIB.EXE` 3.01, the librarian | Complete: rebuilds byte-identical (SHA-256 `b06333a7...`) |
 

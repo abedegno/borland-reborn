@@ -2305,8 +2305,10 @@ CLASS_KIND:	push	bx	;@09519
 	mov	al, 0	;@0953B
 	cmp	si, -1	;@0953D
 	je	@@5	;@09540
+ifndef	TC100
 	cmp	byte ptr ds:[OVERLAYS_PRESENT], 0	;@09542
 	je	@@3	;@09547
+endif
 	mov	al, 4	;@09549
 	cmp	si, word ptr ds:[OVYDATA_NAME]	;@0954B
 	je	@@5	;@0954F

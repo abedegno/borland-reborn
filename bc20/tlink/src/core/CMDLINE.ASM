@@ -469,9 +469,19 @@ endif
 @@59:	mov	byte ptr ds:[NO_EXT_DICTIONARY], bl	;@006B7
 	jmp	@@1	;@006BB
 ifdef	TC101
-@@122:	mov	byte ptr ds:[USE32_PROCESSING+1], bl	;~005F6
+; /2 and /w, for OS/2 and Windows programs, are not in the help. 3.00 turns NEW_EXE_OUTPUT on for them; nothing in 3.01 uses what they set.
+@@122:
+ifdef	TC100
+	mov	byte ptr ds:[NEW_EXE_OUTPUT], bl
+endif
+	mov	byte ptr ds:[OS2_OPTION], bl	;~005F6
 	jmp	@@1	;~005FA
-@@123:	mov	byte ptr ds:[USE32_PROCESSING+1], bl	;~005FD
+ifdef	TC100
+@@123:	mov	byte ptr ds:[NEW_EXE_OUTPUT], bl
+	mov	byte ptr ds:[WINDOWS_OPTION], bl
+else
+@@123:	mov	byte ptr ds:[OS2_OPTION], bl	;~005FD
+endif
 	jmp	@@1	;~00601
 @@124:	mov	byte ptr ds:[OUTPUT_FILE_KIND], bl	;~00604
 	cmp	byte ptr ds:[OUTPUT_EXT_DEFAULTED], 1	;~00608
@@ -993,14 +1003,22 @@ GET_OPTIONS:	mov	di, 11Eh	;@00B15
 endif
 endif
 ifdef	TC101
+ifdef	TC100
+	mov	cx, 0Eh
+else
 	mov	cx, 1Ch	;~008AC
+endif
 else
 	mov	cx, 28h	;@00B18
 endif
 	xor	ax, ax	;@00B1B
 	push	ds	;@00B1D
 	pop	es	;@00B1E
+ifdef	TC100
+	rep stosw
+else
 	rep stosb	;@00B1F
+endif
 ifndef	TC101
 	mov	byte ptr ds:[PACK_CODE_SEGMENTS], 1	;@00B21
 	mov	word ptr ds:[PACK_CODE_LIMIT], 2000h	;@00B26

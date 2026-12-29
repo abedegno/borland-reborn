@@ -3,7 +3,7 @@ survives code and data added anywhere.
 
     ../../.venv/bin/python tools/padtest.py [CONFIG ...] [-j N] [--keep] [--list]
     make padtest
-    TLINK_VERSION=tc101 ../../.venv/bin/python tools/padtest.py     the same for TLINK 3.01 (or make padtest-tc101)
+    TLINK_VERSION=tc101 ../../.venv/bin/python tools/padtest.py     the same for TLINK 3.01 (or make padtest-tc101); tc100: 3.00
 
 Each configuration copies src/ to a scratch directory, puts in pads (nops in CODE0, bytes in
 TLDATA) at the points below, builds the copy with tools/build.py, and runs the padded
@@ -40,8 +40,9 @@ if os.path.isdir(os.path.join(R, 'toolchain', 'BC20')):
     TC = os.path.join(R, 'toolchain')
 BC20 = os.path.join(TC, 'BC20')
 # TLINK 3.01 of Turbo C++ 1.01 has points of its own, no Windows programs, and Turbo C++ 1.01's run-time library in the C program
-TC101 = os.environ.get('TLINK_VERSION') == 'tc101'
-PRODUCT = os.path.join(TC, 'TC101') if TC101 else BC20
+VERSION = os.environ.get('TLINK_VERSION', '')
+TC101 = VERSION in ('tc100', 'tc101')
+PRODUCT = os.path.join(TC, VERSION.upper()) if TC101 else BC20
 TASM_SRC = os.path.join(R, '..', 'tasm', 'src')
 
 # Where the pads go (the README's points), by the ;@ address comments of Borland's layout.
@@ -73,7 +74,7 @@ if TC101:
     })
     CODE = ['code start', 'READ_FIELD', 'EXTENSIONS', 'DEBUG_OUTPUT_TABLES', 'SUM_DEBUG_COUNTS', 'READ_MODULE',
             'PREDEFINE_NAMES', 'BEGIN_ERROR', 'FATAL_INLINE']
-TLBSS = [Edit('core/TABLES.INC', r'^(TLBSS_SIZE\tequ\t)%s' % ('7470h' if TC101 else '7AC0h'), r'\g<1>7BD2h', 'TLBSS_SIZE 7BD2h')]
+TLBSS = [Edit('core/TABLES.INC', r'^(TLBSS_SIZE\tequ\t)%s' % {'tc101': '7470h', 'tc100': '7460h', '': '7AC0h'}[VERSION], r'\g<1>7BD2h', 'TLBSS_SIZE 7BD2h')]
 
 
 def cycle(points, sizes):
@@ -181,7 +182,7 @@ def run_tests(padded, original, work, shared):
 
 SUITE = padlib.Suite('tlink', R, os.path.join('out', 'TLINK.EXE'), os.path.join(PRODUCT, 'BIN', 'TLINK.EXE'),
                      POINTS, CONFIGS, run_tests, required=REQUIRED, prepare=prepare,
-                     build_args=('tc101',) if TC101 else ())
+                     build_args=(VERSION,))
 
 if __name__ == '__main__':
     sys.exit(padlib.main(SUITE))

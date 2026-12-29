@@ -3,6 +3,7 @@ compare it with Borland's.
 
     python3 tools/build.py            Borland C++ 2.0's, TLINK 4.0
     python3 tools/build.py tc101      Turbo C++ 1.01's, TLINK 3.01, into build/tc101
+    python3 tools/build.py tc100      Turbo C++ 1.00's, TLINK 3.00, into build/tc100 (TC100 defined, too)
 
 Borland C++ 2.0's:
 
@@ -37,10 +38,11 @@ B = os.path.join(R, 'build', 'link')
 
 
 def select(version):
-    """which TLINK: '' for Borland C++ 2.0's, 'tc101' for Turbo C++ 1.01's"""
-    global TC101, PRODUCT, ORIGINAL
-    TC101 = version == 'tc101'
-    PRODUCT = 'TC101' if TC101 else 'BC20'
+    """which TLINK: '' for Borland C++ 2.0's, 'tc101' for Turbo C++ 1.01's, 'tc100' for 1.00's"""
+    global TC101, TC100, PRODUCT, ORIGINAL
+    TC100 = version == 'tc100'
+    TC101 = version in ('tc100', 'tc101')
+    PRODUCT = version.upper() or 'BC20'
     ORIGINAL = os.path.join(TC, PRODUCT, 'BIN', 'TLINK.EXE')
 
 
@@ -164,7 +166,7 @@ def main(version=''):
             stem = name.rsplit('.', 1)[0]
             cmd += ['-f', dos_text(p, text) if TC101 else p]
             if kind == 'ASM':
-                cmd += ['-c', 'TASM /ml %s%s' % ('/dTC101 ' + '/m2 ' * m.startswith('core/') if TC101 else '', name)]
+                cmd += ['-c', 'TASM /ml %s%s' % ('/dTC101 ' + '/dTC100 ' * TC100 + '/m2 ' * m.startswith('core/') if TC101 else '', name)]
             else:
                 cc = 'BCC' if kind == 'BC20' else 'TCC'
                 cmd += ['-c', '%s -c %s%s -IINCLUDE -IC:\\ %s' % (cc, '-DTC101 ' * TC101 + '-a ' * group.endswith('CPP'), header(p, 'opts') or '', name)]
@@ -212,8 +214,8 @@ def main(version=''):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] not in ([], ['tc101']):
-        sys.exit('usage: build.py [tc101]')
+    if sys.argv[1:] not in ([], ['tc101'], ['tc100']):
+        sys.exit('usage: build.py [tc101|tc100]')
     if sys.argv[1:]:
         B = os.path.join(R, 'build', sys.argv[1])
     sys.exit(main(*sys.argv[1:]))
