@@ -112,9 +112,9 @@ int far markSteps(window *w, int what);			/* 0040 */
 int far markStopLine(window *w, int what);		/* 00A0 */
 
 /* ---- other packages: functions of CPUWIN.C and COMMANDS.C, and texts that several files share */
-int far pascal ovr122_0FC9(address *code, address *data, unsigned sp, int pane, place *size, int mixed);	/* openCpu() */
-void far ovr122_0EC1(void);				/* showProgramInCpu() */
-void far pascal describePlace(address *at, char *to, int size, int both);	/* ovr123_094F: the address and the instruction */
+int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane, place *size, int mixed);	/* CPUWIN.C */
+void far revealCpuWindow(void);				/* CPUWIN.C: the CPU window, open or new, goes to the program */
+void far pascal writeCodePlace(address *at, char *to, int size, int both);	/* ovr123_094F: the address and the instruction */
 void far restoreStandardLayout(void);			/* ovr105_03E2 */
 void far closeCurrent(void);				/* UNDOCLOS.C */
 extern char *logPlaceTexts[];				/* 5AA0h: "No", "Yes" */

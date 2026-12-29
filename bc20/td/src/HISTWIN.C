@@ -231,7 +231,7 @@ char * far instructionText(register int n, register char *to)
 	address at;
 
 	stepAddress(&at, n);
-	describePlace(&at, to, LONGEST_LINE, 1);
+	writeCodePlace(&at, to, LONGEST_LINE, 1);
 	return to;
 }
 
@@ -252,7 +252,7 @@ char * far keystrokeLine(int n, register char *to)
 		strcat(to, blankText);
 		length++;
 	}
-	describePlace(&at, to + length, LONGEST_LINE - length, 0);
+	writeCodePlace(&at, to + length, LONGEST_LINE - length, 0);
 	return to;
 }
 #pragma codeseg

@@ -412,7 +412,7 @@ void far pascal codeAtHere(register address *to)
 	if (currentWindow)
 		switch (currentWindow->kind) {
 		case W_CPU:
-			ovr122_084A(currentWindow, to);
+			instructionAddress(currentWindow, to);
 			codeToStubSegment(to);
 			break;
 		case W_MODULE:

@@ -107,8 +107,8 @@ void far pascal clearHistory(int show);		/* forgets the history of execution */
 int far distanceToSource(void);			/* steps back to the last line */
 void far refreshTheHierarchy(void);
 void far pascal logAction(breakpoint *b);		/* writes the expression of a BA_LOG to the log */
-void far ovr122_0EC1(void);
-void far pascal ovr123_1E1B(window *cpu);	/* the CPU window goes to the program's place (inferred) */
+void far revealCpuWindow(void);
+int far pascal displayProgramInCpu(window *w);	/* this CPU window goes to the program */
 void far runToStart(void);			/* LOADUI.C */
 int far pascal reloadAndRun(int stage);
 void far pascal scopeAddress(address *to, int number);	/* where a register is kept that a function further up uses (inferred) */
@@ -943,15 +943,15 @@ void far showWhereStopped(void)
 			if (currentPlace.line > 0)
 				buildModuleWindow(0, &currentPlace, 0);
 			else
-				ovr122_0EC1();
+				revealCpuWindow();
 		} else {
 			shown = findPlaceInModule(&currentPlace, 0);
 			if (programState != PS_ENDED) {
 				cpu = findKind(W_CPU);
 				if (!shown && !cpu || currentPlace.line <= 0 && currentWindow->kind == W_MODULE)
-					ovr122_0EC1();
+					revealCpuWindow();
 				else if (cpu)
-					ovr123_1E1B(cpu);
+					displayProgramInCpu(cpu);
 			}
 		}
 	} else {
@@ -959,7 +959,7 @@ void far showWhereStopped(void)
 		if (!reloadStage)
 			showBreakpoints();
 		if (isWindows() && findKind(W_CPU))
-			ovr122_0EC1();
+			revealCpuWindow();
 	}
 	updateHistoryCounts();
 	if (currentWindow != 0 && !(currentWindow->flags & WF_CHANGED))

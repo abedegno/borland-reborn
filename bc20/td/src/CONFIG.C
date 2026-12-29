@@ -33,18 +33,18 @@ int far pascal openSizedLog(place *at);		/* the Log window */
 int far pascal openWatchesWindow(place *size);		/* the Watches window */
 int far pascal openCoprocessorWindow(place *at);		/* the coprocessor window */
 int far pascal openStack(place *size);		/* the Stack window */
-int far pascal ovr122_138B(place *at);		/* the Registers window */
+int far pascal openRegistersAlone(place *at);		/* the Registers window */
 int far pascal newHistoryWindow(place *size);		/* the History window */
 int far pascal openMessagesWindowSized(place *at);		/* the window of Windows messages */
-int far pascal ovr122_0FC9(address *code, address *data, unsigned sp, int pane, place *at, int mode);	/* a CPU window */
-int far pascal ovr122_1235(address *data, place *at, char another);	/* a Dump window */
+int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane, place *size, int mixed);	/* a CPU window */
+int far pascal makeDumpWindow(address *data, place *at, char another);	/* a Dump window */
 int far pascal newFileWindow(char *name, place *at);	/* a File window; NAME becomes its own */
 int far pascal openBreakpointWindow(int n, place *size);	/* the Breakpoints window */
 int far pascal openVariableWindow(place *at);			/* a Variables window */
 int far pascal openHierarchyWindow(place *size, int class);	/* the Hierarchy window */
-int far pascal ovr122_11FC(window *w);			/* of a CPU window: the mode for ovr122_0FC9() */
-void far ovr122_1507(void);				/* the current window shows the registers of a 386 */
-int far ovr122_1548(window *w);				/* it does */
+int far pascal howCpuMixes(window *w);			/* of a CPU window: the mode for makeCpuWindow() */
+void far set32BitRegisters(void);				/* the current window shows the registers of a 386 */
+int far longRegistersOf(window *w);				/* it does */
 
 extern char configurationText[];	/* 5939h: "Turbo Debugger configuration file" and Ctrl-Z */
 extern char configurationMask[];	/* 5B9Fh: "*.td" */
@@ -61,7 +61,7 @@ static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but
 	openCoprocessorWindow,
 	openStack,
 	0, 0,
-	ovr122_138B,
+	openRegistersAlone,
 	0, 0,
 	newHistoryWindow,
 	openMessagesWindowSized
@@ -165,10 +165,10 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 #define SIZE	((place *)&w.frame)
 				switch (w.kind) {
 				case W_CPU:
-					ovr122_0FC9(&programCounter, &data, REG16(esp), 1, SIZE, mode);
+					makeCpuWindow(&programCounter, &data, REG16(esp), 1, SIZE, mode);
 					break;
 				case W_DUMP:
-					ovr122_1235(&data, SIZE, 1);
+					makeDumpWindow(&data, SIZE, 1);
 					break;
 				case W_MODULE:
 					if (hasProgramName() && !buildModuleWindow(0, &line, SIZE)
@@ -201,7 +201,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 				else if (shape == ICON)
 					toggleIcon(currentWindow);
 				if (longRegisters)
-					ovr122_1507();
+					set32BitRegisters();
 				if (isCurrent)
 					current = currentWindow;
 			}
@@ -511,10 +511,10 @@ static int far saveWindow(register window *w, register int file)
 			writeRecordToFile(file, CR_FILE, strlen(name), name);
 			break;
 		case W_CPU:
-			mode = ovr122_11FC(w);
+			mode = howCpuMixes(w);
 			writeRecordToFile(file, CR_CPU_MODE, sizeof(mode), &mode);
 		case W_REGISTERS:
-			if (ovr122_1548(w))
+			if (longRegistersOf(w))
 				writeRecordToFile(file, CR_LONG_REGISTERS, 0, 0);
 		}
 		writeRecordToFile(file, CR_WINDOW_END, 0, 0);

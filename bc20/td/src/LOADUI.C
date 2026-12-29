@@ -85,7 +85,7 @@ void far runToStart(void)
 				showSourceAt(&currentPlace, 0);
 		}
 	} else if (isWindows())
-		ovr122_0EC1();
+		revealCpuWindow();
 	startStage = START_NORMAL;
 	reloadStage = 0;
 }

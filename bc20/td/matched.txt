@@ -22,6 +22,7 @@ src/CONFFILE.C
 src/CONFIG.C
 src/COVERED.C
 src/CPARSE.C
+src/CPUWIN.C
 src/CTYPE.C
 src/CURSOR.C
 src/CURSTATE.C
@@ -31,6 +32,8 @@ src/DISKTAB.C
 src/DLLS.C
 src/DOSSHELL.C
 src/DRAG.C
+src/DUMPCMDS.C
+src/DUMPWIN.C
 src/EMPTY.C
 src/EMS.C
 src/EMSERROR.C
@@ -113,6 +116,7 @@ src/QUESTION.C
 src/READFILE.C
 src/RECORDS.C
 src/RECTS.C
+src/REDRAW.C
 src/REMOTE.C
 src/RESIDENT.C
 src/RUN.C

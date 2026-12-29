@@ -216,7 +216,7 @@ int far pascal scopeOfNames(register address *to)
 	if (w)
 		switch (currentWindow->kind) {
 		case W_CPU:
-			found = ovr122_084A(currentWindow, to);
+			found = instructionAddress(currentWindow, to);
 			codeToStubSegment(to);
 			break;
 		case W_MODULE:

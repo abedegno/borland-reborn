@@ -53,7 +53,7 @@ int far refreshInspectorValue(window *w);			/* ovr183_0848: for forEach(), after
 
 /* ---- elsewhere */
 #define POINTER(at)	(*(void far **)&(at))		/* an address that is one of the debugger's own */
-int far pascal ovr122_084A(window *w, address *to);	/* these four: the place that a window of theirs shows; 0 for none */
+int far pascal instructionAddress(window *w, address *to);	/* these four: the place that a window of theirs shows; 0 for none */
 int far pascal codeAtCursor(window *w, address *to);
 int far pascal placeOfCall(window *w, address *to);
 int far pascal addressOfCurrentEntry(window *w, address *to);

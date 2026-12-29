@@ -14,9 +14,9 @@
 
 /* functions of files that are not finished; the first ones are commands of the menus */
 void far addHardwareBreakpoint(void);			/* Hardware breakpoint */
-int far ovr099_0050(void);			/* Registers */
-int far ovr099_009D(void);			/* Dump */
-int far ovr099_00AE(void);			/* another Dump */
+void far openRegisters(void);			/* Registers */
+void far dumpSelected(window *w);			/* Dump */
+void far openAnotherDump(window *w);			/* another Dump */
 int far evaluateCommand(void);			/* Evaluate/modify... */
 void far showBreakpointList(void);			/* Breakpoints */
 int far getInfo(void);			/* Get info */
@@ -38,7 +38,7 @@ int far pascal inspectExpression(char *name);	/* opens an inspector */
 void far storeWatchLine(char *name);		/* adds it to the watches */
 char * far askForWatch(void);			/* asks what to watch */
 int far pascal valueOfSelectedWatch(window *w, address *at, int *type, int unknown, int *unknown2);	/* pointerOfData() of these windows ... */
-int far pascal ovr099_0000(window *w, address *at);
+int far pascal placeOfDump(window *w, address *at);
 int far pascal selectedVariable(window *w, address *at, int *type);
 int far pascal findSelectedPartValue(window *w, address *at, int *type, int unknown);	/* 1 when there is an address */
 int far pascal openHierarchyWindow(place *size, int class);		/* opens the Hierarchy window */
@@ -48,9 +48,9 @@ int far breakOnMemory(char *text, breakpoint *b);	/* "address, count" becomes th
 int far setConditionTrue(char *text, breakpoint *b);	/* the same with an expression */
 void far pascal codeAtHere(address *at);		/* of what the current window shows, or 0 */
 void far changeBreakpointDialog(int breakpoint);			/* the dialog with its options */
-int far pascal ovr122_0FC9(address *code, address *data, unsigned sp, int pane, int unknown, int kind);	/* opens a CPU window */
-void far ovr123_03E2(void);
-int far pascal ovr123_1D83(window *w, address *at);	/* shows AT in the code pane */
+int far pascal makeCpuWindow(address *code, address *data, unsigned sp, int pane, place *size, int mixed);	/* opens a CPU window */
+void far dropCpuTexts(void);
+int far pascal showCodeAt(window *w, address *at);	/* shows AT in the code pane */
 int far pascal viewModuleNumber(int module);			/* shows it in the Module window */
 int far pascal anotherModule(int module);			/* opens another Module window */
 char * far pascal wordAtCursor(window *w, int full);	/* a name at the cursor, as a proposal */
@@ -239,7 +239,7 @@ menuItem diskItems[] = {
 menu anotherMenu = INNER(anotherItems);
 menuItem anotherItems[] = {
 	{ moduleTitle, 'M', DO_ASKS(openAnotherModuleWindow), 119, 0, 0, MI_CLOSES, HT_ANOTHER_MODULE },
-	{ dumpTitle, 'D', DO(ovr099_00AE), 120, 0, 0, MI_CLOSES, HT_ANOTHER_DUMP },
+	{ dumpTitle, 'D', DO(openAnotherDump), 120, 0, 0, MI_CLOSES, HT_ANOTHER_DUMP },
 	{ fileTitle, 'F', DO_ASKS(openFile), 121, 0, 0, MI_CLOSES, HT_ANOTHER_FILE },
 	{ 0 }
 };
@@ -254,8 +254,8 @@ menuItem viewItems[] = {
 	{ "Module...          F3", 'M', DO(askForModuleOrDll), 72, 0, 0, MI_CLOSES, HT_VIEW_MODULE },
 	{ fileTitle, 'F', DO_ASKS(viewAnyFile), 70, 0, 0, MI_CLOSES, HT_VIEW_FILE },
 	{ cpuTitle, 'C', DO(showACpu), 69, 0, 0, MI_CLOSES, HT_VIEW_CPU },
-	{ dumpTitle, 'D', DO(ovr099_009D), 78, 0, 0, MI_CLOSES, HT_VIEW_DUMP },
-	{ registersTitle, 'R', DO(ovr099_0050), 79, 0, 0, MI_CLOSES, HT_VIEW_REGISTERS },
+	{ dumpTitle, 'D', DO(dumpSelected), 78, 0, 0, MI_CLOSES, HT_VIEW_DUMP },
+	{ registersTitle, 'R', DO(openRegisters), 79, 0, 0, MI_CLOSES, HT_VIEW_REGISTERS },
 	{ numericTitle, 'N', DO(viewNumericRegisters), 73, 0, 0, MI_CLOSES, HT_VIEW_NUMERIC },
 	{ historyTitle, 'E', DO(showRecordedSteps), 558, 0, 0, MI_CLOSES, HT_VIEW_HISTORY },
 	{ hierarchyTitle, 'H', DO(openHierarchy), 548, 0, 0, MI_CLOSES, HT_VIEW_HIERARCHY },
@@ -506,12 +506,12 @@ int far pascal pointerOfData(register window *w, address *at, register int *type
 		return !valueOfSelectedWatch(w, at, type, 0, &unknown);
 	if (w->kind == W_DUMP) {
 		*type = 0;
-		return ovr099_0000(w, at);
+		return placeOfDump(w, at);
 	}
 	return 0;
 }
 
-/* panes of the CPU window, as ovr122_0FC9() takes them */
+/* panes of the CPU window, as makeCpuWindow() takes them */
 #define CPU_CODE	1
 #define CPU_STACK	4
 #define CPU_DATA	5
@@ -565,7 +565,7 @@ void far showACpu(register window *w)
 		}
 	if (!adjustSegment(&code.segment))
 		code = programCounter;
-	ovr122_0FC9(&code, &data, sp, pane, 0, kind);
+	makeCpuWindow(&code, &data, sp, pane, 0, kind);
 }
 
 void far restoreStandardLayout(void)
@@ -763,7 +763,7 @@ void far oneStep(void)
 
 void far afterNewSymbolTable(void)
 {
-	ovr123_03E2();
+	dropCpuTexts();
 	changedKind(W_EVERY);
 }
 
@@ -781,7 +781,7 @@ void far tableRelocate(void)
 		if (w) {
 			at.segment = at.offset;
 			at.offset = 0;
-			ovr123_1D83(w, &at);
+			showCodeAt(w, &at);
 		}
 		afterNewSymbolTable();
 	}

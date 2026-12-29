@@ -69,7 +69,7 @@ extern message far errors[];		/* seg303 */
 #define INFO_LINE	(DF_HIDDEN | DF_STOP | DF_GROUP)	/* a DI_LINE */
 
 /* ---- other packages */
-int far pascal ovr122_084A(window *w, address *to);	/* the code at the cursor of a CPU window */
+int far pascal instructionAddress(window *w, address *to);	/* the code at the cursor of a CPU window */
 int far pascal codeAtCursor(window *w, address *to);	/* the same of a Module window; 0 when there is none */
 int far pascal placeOfCall(window *w, address *to);	/* the function that is selected in a Stack window */
 int far pascal showCode(address *at, char inside);	/* shows the code at AT, in a Module or CPU window (inferred) */

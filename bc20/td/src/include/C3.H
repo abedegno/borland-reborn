@@ -152,7 +152,7 @@ int far pascal findPlaceInModule(sourcePlace *place, char toFront);
 int far pascal openWatchesWindow(place *size);		/* opens a Watches window */
 void far emptyWatchList(void);			/* empties the list of watches */
 void far redrawCpu(void);
-void far ovr122_0EC1(void);			/* the CPU window, open or new, goes to the program */
+void far revealCpuWindow(void);			/* the CPU window, open or new, goes to the program */
 void far forgetSourceFile(void);			/* forgets the file of the Module window */
 
 /* ---- the program's overlays (OVERLAYS.C, ovr152). Each has a stub, a segment that stays, whose word at 0 is

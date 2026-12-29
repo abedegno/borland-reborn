@@ -106,7 +106,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | D1 (done) | Breakpoint windows | ovr097 1443, ovr120 3114, ovr121 762, ovr163 1610 | 6929 | 40 | B3 C2 B5 B4 B2 |
 | D2 (done) | Watches, variables, inspectors | ovr067 1707, ovr068 563, ovr101 641, ovr180 1237, ovr181 810, ovr182 4829, ovr183 2158 | 11945 | 103 | B5 E8 B3 B1 E2 |
 | D3 (done) | Log and file windows | seg004 6381~, ovr069 1807, ovr070 150, ovr073 1438, ovr124 986, ovr125 197~ | 10959 | 80 | B4 B5 B3 B2 B1 |
-| D4 | CPU and dump windows | ovr098 1641, ovr099 191, ovr100 75, ovr122 5466, ovr123 7927 | 15300 | 149 | B5 B4 C2 B1 D7 |
+| D4 (done) | CPU and dump windows | ovr098 1641, ovr099 191, ovr100 75, ovr122 5466, ovr123 7927 | 15300 | 149 | B5 B4 C2 B1 D7 |
 | D5 (done) | Class windows | ovr110 1112, ovr111 598, ovr112 734, ovr113 955, ovr118 3181 | 6580 | 73 | B5 E3 B3 E1 B1 |
 | D6 (done) | Module, stack, history windows | ovr173 715, ovr174 480, ovr175 3249, ovr176 590, ovr177 1656, ovr184 403, ovr185 300 | 7393 | 90 | B5 B3 C3 D3 E1 |
 | D7 (done) | Coprocessor window | seg022 781, ovr178 1034, ovr179 1448 | 3263 | 37 | B5 B3 E2 C2 A4 |
@@ -147,7 +147,7 @@ largest. Give each of them an agent of its own if a package turns out too long.
   should replace those of B4.H and B5.H; `listSource.unknown4` is the value of a line, `void * (*)(void far *context, int n)`; a list with
   flag 80h has a `list **` where an input line has `initial`. `readableName()` in E1.H as UNMANGLE.H has it. The colours that B3.H
   explains belong into `colourSet` of TD.H.
-  `colourLine()`'s line is an int. `modulePlace` in B5.H is E1.H's `sourcePlace`. `activeCall` in RUN.C and `callOfStack` in COMMANDS.C
+  `modulePlace` in B5.H is E1.H's `sourcePlace`. `activeCall` in RUN.C and `callOfStack` in COMMANDS.C
   are E8.H's `activation`. E1.H has no include guard, and C1.H and D3.H both have an `askWhereTo` (two functions, one pascal).
   Colours in TD.H: `unknown2` with `background` is a source line, `unknown0` with `unknown12[1]` one with a breakpoint.
   `lockedHandle()`'s second argument seems to be `isGlobal`.

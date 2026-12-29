@@ -723,7 +723,7 @@ int far pascal showCode(register address *at, char inside)
 	if (adjustSegment(&code.segment)) {
 		data.segment = programDs;
 		data.offset = 0;
-		ovr122_0FC9(&code, &data, programSp, CPU_CODE, 0, 1);
+		makeCpuWindow(&code, &data, programSp, CPU_CODE, 0, 1);
 		return 1;
 	}
 	return 0;
@@ -1001,5 +1001,5 @@ void far modulesLoaded(char failed)
 
 	findWindow((windowTest)updateModule, &close);
 	if (failed)
-		ovr122_0EC1();
+		revealCpuWindow();
 }

@@ -3,10 +3,7 @@
 #ifndef D3_H
 #define D3_H
 
-#define colourLine	oldColourLine	/* B5.H declares it with a char, but its callers pass an int */
 #include "B2.H"
-#undef colourLine
-void far pascal colourLine(window *w, int line, int colour);
 #include "B3.H"
 #include "E1.H"
 

@@ -791,7 +791,7 @@ void far pascal clearInside(register window *w)
 	fillPart(areaAt(w->image), &w->frame, &w->inside, CELL(w->attribute, ' '));
 }
 
-void far pascal colourLine(register window *w, char line, register int colour)
+void far pascal colourLine(register window *w, int line, register int colour)
 {
 	rectangle r;
 

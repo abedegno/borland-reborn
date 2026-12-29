@@ -57,7 +57,7 @@ int far kindName(register window *w, register char *to)
 			strcpy(to, nameIn(shownFile(w)));
 		} else if (w->kind == W_DUMP) {
 			*to++ = ' ';
-			dumpPlace(w, to);
+			dumpAddressAsText(w, to);
 		}
 		return 1;
 	}

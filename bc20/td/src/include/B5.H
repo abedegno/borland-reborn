@@ -134,7 +134,7 @@ int far runLocalMenu(void);
 int far pascal takesClick(window *w);
 int far pascal clickPane(window *w, int row, int line);
 void far pascal clearInside(window *w);
-void far pascal colourLine(window *w, char line, int colour);
+void far pascal colourLine(window *w, int line, int colour);
 int far pascal putCursor(window *w, int distance, char across);
 int far pascal paneAt(window *w, place *at, int change);
 void far pascal changePane(window *w, int n);
@@ -252,7 +252,7 @@ void far pascal shownPlace(window *w, modulePlace *to);			/* ovr175_0494: of a M
 char * far pascal moduleNameAt(int module);				/* RECORDS.C */
 char * far pascal shownFile(window *w);					/* ovr124_0377: of a File window */
 char * far pascal nameIn(char *path);				/* ovr075_03A0: without the directory */
-void far pascal dumpPlace(window *w, char *to);				/* ovr122_1302: of a Dump window */
+void far pascal dumpAddressAsText(window *w, char *to);				/* ovr122_1302: of a Dump window */
 
 /* choosing from a list in a dialog (ovr166, seg038) */
 typedef struct {
