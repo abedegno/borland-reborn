@@ -16,9 +16,8 @@
    CPP_MODE, through TRY_BINARY_OPERATOR_CALL). The left operand of each comma
    is analysed for its side effects only (expected type VOID_TYPE); the right operand
    gives the comma's value and type. */
-/* Complete authentic iterative node/chain routine, original19FF..1B54. */
 #include <dos.h>
-#include "EXPRF4.H"
+#include "COMMAEXP.H"
 #include "POOL.H"
 
 /* ANALYZE_COMMA_EXPR: node is the comma node; mode is passed to the operator-call check

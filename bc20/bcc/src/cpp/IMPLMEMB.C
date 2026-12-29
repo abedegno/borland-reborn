@@ -16,13 +16,13 @@
    - sets the class size (TAG_SIZE with the virtual bases, TAG_OWN_SIZE without; an
      empty class without a vtable gets size 2);
    - declares the special members the programmer did not write: operator=, the
-     default constructor, the copy constructor and the destructor (C12SPECIAL). They are
-     inline kind 2: their bodies are made later by C13INITIALIZE in CPPFINAL.C when
+     default constructor, the copy constructor and the destructor (DECLARE_SPECIAL_MEMBER). They are
+     inline kind 2: their bodies are made later by COMPILE_SPECIAL_MEMBER in CPPFINAL.C when
      they are needed;
-   - creates the virtual table symbol of a class that needs one (C12HIDDEN);
+   - creates the virtual table symbol of a class that needs one (CREATE_VTABLE_SYMBOL);
    - checks that pure virtual functions of abstract bases are overridden;
    - finally compiles (checks) the recorded inline member function bodies, now that
-     the class is complete (C12FINISH).
+     the class is complete (COMPILE_RECORDED_BODIES).
    CLASS_VTABLE_SIZE and TYPE_SIZE_LOW are the vtable size and the data size collected
    while the class body was parsed (CLASSDEF.C, CLSMEMB.C). */
 #include <dos.h>
@@ -59,11 +59,11 @@ static unsigned char near pascal IMPLMEMB(register unsigned int type,
 }
 
 
-/* C12SCAN: checks all bases and data members for an implicit default constructor
+/* CAN_DEFAULT_CONSTRUCT: checks all bases and data members for an implicit default constructor
    (IMPLMEMB); reference and const data members cannot be default initialized
    (MSG_REFERENCE_MEMBER_NOT, MSG_CONSTANT_MEMBER_NOT). Returns 1 when all is well; the
    caller declares the constructor anyway. */
-static unsigned char near pascal C12SCAN(void)
+static unsigned char near pascal CAN_DEFAULT_CONSTRUCT(void)
 {
     unsigned char valid=1;
     register unsigned int parameter;
@@ -93,9 +93,9 @@ static unsigned char near pascal C12SCAN(void)
     return valid;
 }
 
-/* C12CHECK8: for an implicit destructor: the destructor of a base or member of class
+/* DESTRUCTOR_ACCESSIBLE: for an implicit destructor: the destructor of a base or member of class
    type with a destructor (TYPE_ATTRS 8) must be accessible. Returns 0 when not. */
-static unsigned char near pascal C12CHECK8(register unsigned int type)
+static unsigned char near pascal DESTRUCTOR_ACCESSIBLE(register unsigned int type)
 {
     register unsigned int member;
 
@@ -113,9 +113,9 @@ static unsigned char near pascal C12CHECK8(register unsigned int type)
     return 1;
 }
 
-/* C12SCAN8: C12CHECK8 over all bases and data members; 1 when the implicit
+/* CAN_DESTROY: DESTRUCTOR_ACCESSIBLE over all bases and data members; 1 when the implicit
    destructor can be declared. */
-static unsigned char near pascal C12SCAN8(void)
+static unsigned char near pascal CAN_DESTROY(void)
 {
     unsigned char valid=1;
     register unsigned int parameter;
@@ -123,27 +123,26 @@ static unsigned char near pascal C12SCAN8(void)
 
     parameter=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_BASES);
     while(parameter) {
-        valid=valid&C12CHECK8(BASE_W(parameter,BASE_TYPE));
+        valid=valid&DESTRUCTOR_ACCESSIBLE(BASE_W(parameter,BASE_TYPE));
         parameter=BASE_W(parameter,BASE_NEXT);
     }
     member=TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_MEMBERS);
     while(member) {
         if((MEMBER_B(member,MEMB_FLAGS)&3)==0)
-            valid=valid&C12CHECK8(MEMBER_W(member,MEMB_TYPE));
+            valid=valid&DESTRUCTOR_ACCESSIBLE(MEMBER_W(member,MEMB_TYPE));
         member=MEMBER_W(member,MEMB_NEXT);
     }
     return valid;
 }
 
 
-/* 028A: create and link an implicit special member. */
-/* C12SPECIAL: declares an implicit special member: a function named TOKEN_NAMES[kind]
+/* DECLARE_SPECIAL_MEMBER: declares an implicit special member: a function named TOKEN_NAMES[kind]
    (5 constructor, 6 destructor, 11 operator=) returning result with parameter list
    argument, public, inline kind 2, with SYM_SPECIAL_KIND mode (0 assignment, 1 copy
    constructor, 2 default constructor, 3 destructor) and owned by ACTIVE_LIST (the class
    tag symbol). It is put in front of the member's overload chain (the member record is
    created if needed). Returns the symbol. */
-static unsigned int near pascal C12SPECIAL(unsigned int kind,
+static unsigned int near pascal DECLARE_SPECIAL_MEMBER(unsigned int kind,
     unsigned int mode,unsigned int result,unsigned int argument)
 {
     unsigned int type;
@@ -181,72 +180,67 @@ static unsigned int near pascal C12SPECIAL(unsigned int kind,
     return symbol;
 }
 
-/* 03C3 */
-/* C12COPY: declares X& operator=(X&) (the parameter const and/or volatile by valid,
+/* DECLARE_ASSIGNMENT: declares X& operator=(X&) (the parameter const and/or volatile by valid,
    from COPY_PARAM_QUALIFIERS of the bases and members); TYPE_OFFSET_FAR gives it a
    virtual slot when a base's operator= is virtual (probably). */
-static void near pascal C12COPY(unsigned int valid)
+static void near pascal DECLARE_ASSIGNMENT(unsigned int valid)
 {
     unsigned int argument;
     register unsigned int symbol;
 
     argument=CREATE_PARAM_RECORD(STRUCT_BODY_TYPE,valid,0x68);
-    symbol=C12SPECIAL(11,0,MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,1),argument);
+    symbol=DECLARE_SPECIAL_MEMBER(11,0,MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,1),argument);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE,SYM_W(symbol,SYM_TYPE));
     SYM_W(symbol,SYM_VIRTUAL_INDEX)=TYPE_OFFSET_FAR(0,symbol);
 }
 
-/* 0424 */
-/* C12CONSTRUCT: declares the copy constructor X(X&) (qualified by valid), with the
+/* DECLARE_COPY_CONSTRUCTOR: declares the copy constructor X(X&) (qualified by valid), with the
    hidden virtual-base flag when the class has virtual bases (inherited). Constructors
    return X *. */
-static void near pascal C12CONSTRUCT(unsigned char inherited,unsigned int valid)
+static void near pascal DECLARE_COPY_CONSTRUCTOR(unsigned char inherited,unsigned int valid)
 {
     unsigned int argument;
     register unsigned int symbol;
 
     argument=CREATE_PARAM_RECORD(STRUCT_BODY_TYPE,valid,0x68);
-    symbol=C12SPECIAL(5,1,MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,0),argument);
+    symbol=DECLARE_SPECIAL_MEMBER(5,1,MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,0),argument);
     if(inherited)
         ADD_HIDDEN_PARAMETER(SYM_W(symbol,SYM_TYPE),0x73);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE,SYM_W(symbol,SYM_TYPE));
 }
 
-/* 048E */
-/* C12DEFAULT: declares the default constructor X(), with the hidden virtual-base flag
+/* DECLARE_DEFAULT_CONSTRUCTOR: declares the default constructor X(), with the hidden virtual-base flag
    when the class has virtual bases. */
-static void near pascal C12DEFAULT(unsigned char inherited)
+static void near pascal DECLARE_DEFAULT_CONSTRUCTOR(unsigned char inherited)
 {
     register unsigned int symbol;
 
-    symbol=C12SPECIAL(5,2,MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,0),0);
+    symbol=DECLARE_SPECIAL_MEMBER(5,2,MAKE_POINTER_TYPE(STRUCT_BODY_TYPE,0,0),0);
     if(inherited)
         ADD_HIDDEN_PARAMETER(SYM_W(symbol,SYM_TYPE),0x73);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE,SYM_W(symbol,SYM_TYPE));
 }
 
-/* 04E1 */
-/* C12DESTROY: declares the destructor ~X() with its hidden flags parameter; it may get
+/* DECLARE_DESTRUCTOR: declares the destructor ~X() with its hidden flags parameter; it may get
    a virtual slot (TYPE_OFFSET_FAR), and the class's TAG_VTABLE_SIZE is updated from
    CLASS_VTABLE_SIZE in case that added one. */
-static void near pascal C12DESTROY(void)
+static void near pascal DECLARE_DESTRUCTOR(void)
 {
     register unsigned int symbol;
 
-    symbol=C12SPECIAL(6,3,VOID_TYPE,0);
+    symbol=DECLARE_SPECIAL_MEMBER(6,3,VOID_TYPE,0);
     ADD_HIDDEN_PARAMETER(SYM_W(symbol,SYM_TYPE),0x69);
     ADD_THIS_PARAMETER(STRUCT_BODY_TYPE,SYM_W(symbol,SYM_TYPE));
     SYM_W(symbol,SYM_VIRTUAL_INDEX)=TYPE_OFFSET_FAR(0,symbol);
     TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_VTABLE_SIZE)=CLASS_VTABLE_SIZE;
 }
 
-/* 0548 */
-/* C12HIDDEN: creates the class's virtual table symbol: an unnamed static member of
+/* CREATE_VTABLE_SYMBOL: creates the class's virtual table symbol: an unnamed static member of
    type char[] (its size is filled in when the table is emitted), far when OPTION_FLAG
    is set or the class is huge (class flag 0x100), with storage class 1 or 2 by the virtual table mode
    (CPU_IS_286, CPU_LEVEL_1_FLAG; see CPPFINAL.C). Stored as TAG_VTABLE_SYMBOL, given a
    segment, and the class is queued on VTABLE_CLASS_LIST for CPPFINAL.C. */
-static void near pascal C12HIDDEN(void)
+static void near pascal CREATE_VTABLE_SYMBOL(void)
 {
     unsigned int type;
     unsigned int expression;
@@ -279,11 +273,10 @@ static void near pascal C12HIDDEN(void)
     VTABLE_CLASS_LIST=LIST_CONS(VTABLE_CLASS_LIST,ACTIVE_LIST);
 }
 
-/* 0681 */
-/* C12FINISH: compiles, without generating code, every member function of the class
+/* COMPILE_RECORDED_BODIES: compiles, without generating code, every member function of the class
    whose body was recorded (inline kind 1), then the bodies waiting on
    INLINE_BODY_QUEUE. */
-static void near pascal C12FINISH(void)
+static void near pascal COMPILE_RECORDED_BODIES(void)
 {
     unsigned int old;
     register unsigned int member;
@@ -309,11 +302,10 @@ static void near pascal C12FINISH(void)
     }
 }
 
-/* 0729: the zero entry supplies the terminating signature sentinel. */
-/* C12INHERITED: base type is abstract (class flag 0x80): each of its pure virtual
+/* CHECK_PURE_VIRTUALS: base type is abstract (class flag 0x80): each of its pure virtual
    functions (SYM_FUNC_FLAGS 0x20) must have a function of the same name and signature
    in STRUCT_BODY_TYPE, else MSG_PURE_FUNCTION_NOT. */
-static void near pascal C12INHERITED(unsigned int type)
+static void near pascal CHECK_PURE_VIRTUALS(unsigned int type)
 {
     unsigned int peer;
     unsigned int signature;
@@ -341,7 +333,6 @@ static void near pascal C12INHERITED(unsigned int type)
     }
 }
 
-/* 0821: the segment's sole overlay export. */
 /* DECLARE_IMPLICIT_MEMBERS: the end-of-class processing described in the overview.
    The local "hidden" means the class needs a virtual table; valid and valid8 collect
    the cv qualifiers the implicit copy constructor and operator= may take their
@@ -402,7 +393,7 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
     while(parameter) {
         type=BASE_W(parameter,BASE_TYPE);
         if(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x80)
-            C12INHERITED(type);
+            CHECK_PURE_VIRTUALS(type);
         attributes|=TYPE_B(type,TYPE_ATTRS)&0x1C;
         flags|=0x41|(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x118);
         simple=simple && (TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&2);
@@ -462,20 +453,20 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
     saved=CURRENT_CLASS_TYPE;
     CURRENT_CLASS_TYPE=owner;
     if(hidden)
-        C12HIDDEN();
+        CREATE_VTABLE_SYMBOL();
     if((attributes&0x10) && !FIND_MEMBER_BY_NAME(TOKEN_NAMES[TOK_ASSIGN],owner))
-        C12COPY(valid8);
+        DECLARE_ASSIGNMENT(valid8);
     if(attributes&4) {
         if(!FIND_MEMBER_BY_NAME(CTOR_NAME,owner)) {
-            C12SCAN();
-            C12DEFAULT((flags&4)!=0);
+            CAN_DEFAULT_CONSTRUCT();
+            DECLARE_DEFAULT_CONSTRUCTOR((flags&4)!=0);
         }
         if(!FIND_COPY_CTOR(owner,0))
-            C12CONSTRUCT((flags&4)!=0,valid);
+            DECLARE_COPY_CONSTRUCTOR((flags&4)!=0,valid);
     }
     if((attributes&8) && !FIND_MEMBER_BY_NAME(DTOR_NAME,owner)) {
-        if(C12SCAN8())
-            C12DESTROY();
+        if(CAN_DESTROY())
+            DECLARE_DESTRUCTOR();
     }
     if(simple)
         flags|=2;
@@ -485,5 +476,5 @@ void far pascal DECLARE_IMPLICIT_MEMBERS(void)
     TAG_W(TYPE_W(owner,TYPE_TAG_BODY),TAG_SIZE)=size;
     C0MARK(1);
     CURRENT_CLASS_TYPE=saved;
-    C12FINISH();
+    COMPILE_RECORDED_BODIES();
 }

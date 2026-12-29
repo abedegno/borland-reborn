@@ -14,23 +14,22 @@
    NAME_POOL_SEG and HASH_CHAIN_LINK_SEG described below, and the text banks C31_BANKS
    with CURRENT_BANK_INDEX, which this file advances when a bank is nearly full (64K
    segments, so text never crosses a segment). Names are never removed.
-   The note below and the per-function notes describe the inline asm, which is kept
-   from the original. */
+   The search and the copy are partly inline assembler, as in the original. */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
 #include "POOL.H"
 #include "IDE.H"
 
-/* CO02F: the symbol-name pool.  Names are interned once: BCC_SYMBOL_CREATE
+/* The symbol-name pool.  Names are interned once: BCC_SYMBOL_CREATE
    hashes a name, searches the hash chain and, if the name is new, copies it
    into the current pool bank.  Both functions contain inline asm in the
    original (block copy, strlen and compare loops, and a jmp padded with a
    nop by TASM), so the file went through TASM (-B; -TjNOSMART as for the
    lexer). */
 
-struct C31Bank { unsigned int segment,capacity,used,extra; };
-extern struct C31Bank near C31_BANKS[];
+struct PoolBank { unsigned int segment,capacity,used,extra; };
+extern struct PoolBank near C31_BANKS[];
 extern unsigned int NAME_POOL_SEG,HASH_CHAIN_LINK_SEG;
 extern unsigned int NAME_HASH_TABLE[];
 extern void far pascal POOL_INIT(unsigned int far *pool,int units);
@@ -42,18 +41,18 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int si
    HASH_CHAIN_LINK_SEG: +0 hash-chain link, +2 macro definition (0 if none),
                +4 value (token or keyword code).
    NAME_POOL_SEG: +0 head of the symbols bound to this name, +2 offset of the
-               text, +4 near pointer to its C31Bank entry. */
+               text, +4 near pointer to its PoolBank entry. */
 
 #ifdef IDE
 /* The IDE has both functions without assembly, on the library's string functions. */
-struct NamePlace { unsigned int offset; struct C31Bank near *bank; };
+struct NamePlace { unsigned int offset; struct PoolBank near *bank; };
 
 /* Copies text, length bytes with its NUL, into the current pool bank; opens the next bank when
    used+length reaches 0xFF00. Returns the bank and the offset of the copy in its segment. */
 static struct NamePlace near pascal COPY_NAME_TO_BANK(char far *text,unsigned int length)
 {
     struct NamePlace place;
-    struct C31Bank near *bank;
+    struct PoolBank near *bank;
 
     bank=&C31_BANKS[CURRENT_BANK_INDEX];
     if(bank->used+length>=0xFF00) {
@@ -97,7 +96,7 @@ unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
     }
     node=NAME_HASH_TABLE[hash];
     for(;;) {
-        if(COMPARE_NAME(MK_FP(((struct C31Bank near *)NAME_W(node,4))->segment,NAME_W(node,NAME_TEXT_OFFSET)),text)==0)
+        if(COMPARE_NAME(MK_FP(((struct PoolBank near *)NAME_W(node,4))->segment,NAME_W(node,NAME_TEXT_OFFSET)),text)==0)
             return node;
         if(HLINK_W(node,HLINK_NEXT)==0)
             break;
@@ -116,7 +115,7 @@ unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
 #else
 /* Copy length bytes of text into the current pool bank, opening the next
    bank when used+length reaches 0xFF00.  Returns DX = near pointer to the
-   C31Bank entry and AX = offset of the copy within bank->segment.
+   PoolBank entry and AX = offset of the copy within bank->segment.
    The asm block (0057..) takes POOL_ALLOC's AX directly as the copy
    destination (mov di,ax) and leaves it untouched.
    Documented exception (falls off the end): the original leaves the result
@@ -124,7 +123,7 @@ unsigned int far pascal BCC_SYMBOL_CREATE(char far *text,unsigned int value)
    result) and has no return statement. */
 static unsigned long near pascal COPY_NAME_TO_BANK(char far *text,unsigned int length)
 {
-    struct C31Bank near *bank;
+    struct PoolBank near *bank;
 
     bank=&C31_BANKS[CURRENT_BANK_INDEX];
     if(bank->used+length>=0xFF00) {

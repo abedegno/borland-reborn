@@ -25,8 +25,7 @@
 #include "TOKEN.H"
 #include "POOL.H"
 
-/* ---- TBITFLD (listing A5B0) ---- */
-#include <dos.h>
+
 extern unsigned int far *BCC_TYPE_PTR;
 extern long  TYPE_SIZE_LOW;
 extern long far pascal TYPE_SIZE(unsigned int);
@@ -80,8 +79,7 @@ static void near pascal ADD_BITFIELD_MEMBER(void)
     }
 }
 
-/* ---- TLAYOUT (listing A7B6) ---- */
-#include <dos.h>
+
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC(int,long,long);
 extern void far pascal PLACE_STRUCT_MEMBER(long,long far *,int far *,int far *);
@@ -141,9 +139,6 @@ void far pascal ADD_DATA_MEMBER(void)
         REPORT_CURRENT_TOKEN((TAG_W(TYPE_W(STRUCT_BODY_TYPE,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x100)?MSG_CANNOT_HAVE_NEAR_312:MSG_CANNOT_HAVE_NEAR);
 }
 
-/* ---- TREVERS (listing A9E2) ---- */
-#include <dos.h>
-
 
 /* TYPE_REVERSE: reverses a member list in place (members are declared newest first)
    and returns the new head. */
@@ -162,11 +157,10 @@ static unsigned int near pascal TYPE_REVERSE(unsigned int member)
     return previous;
 }
 
-/* ---- TFINISH (listing AA0C) ---- */
-#include <dos.h>
-struct C16Spec { signed char first,second,third; };
-extern struct C16Spec  MEMBER_DECL_ATTRIBUTES;
-extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct C16Spec far *,struct C16Spec far *);
+
+struct DeclAttributes { signed char convention,distance,flags; };
+extern struct DeclAttributes  MEMBER_DECL_ATTRIBUTES;
+extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
 #define POOL(r) (*(unsigned int far *)MK_FP(TYPE_POOL,(r)))
 /* BCC_TYPE_FINISH: C mode: parses one member declarator. A declaration without a type
    gets int (MSG_TYPE_NAME_EXPECTED unless it declares a function); a storage class,
@@ -180,7 +174,7 @@ static unsigned int near pascal BCC_TYPE_FINISH(void)
     unsigned char detail[4];
     previous=TYPE_EXPR;
     if (!previous) { TYPE_EXPR=INT_TYPE;changed=1; }
-    PARSE_DECLARATOR(TYPE_EXPR,2,&TYPE_EXPR,&CURRENT_DECLARATOR_NAME,&SPECIAL_MEMBER_KIND,&MEMBER_QUALIFIER_CLASS,&MEMBER_DECL_ATTRIBUTES,(struct C16Spec far *)detail);
+    PARSE_DECLARATOR(TYPE_EXPR,2,&TYPE_EXPR,&CURRENT_DECLARATOR_NAME,&SPECIAL_MEMBER_KIND,&MEMBER_QUALIFIER_CLASS,&MEMBER_DECL_ATTRIBUTES,(struct DeclAttributes far *)detail);
     if (!CURRENT_DECLARATOR_NAME && CURRENT_TOKEN!=TOK_COLON) {
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     } else if (changed) {
@@ -189,15 +183,13 @@ static unsigned int near pascal BCC_TYPE_FINISH(void)
             REPORT_CURRENT_TOKEN(MSG_TYPE_NAME_EXPECTED);
     }
     if (STORAGE_CLASS_TOKEN!=0x82) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT,TOKEN_NAMES[STORAGE_CLASS_TOKEN]);
-    if (MEMBER_DECL_ATTRIBUTES.first || MEMBER_DECL_ATTRIBUTES.third || MEMBER_DECL_ATTRIBUTES.second) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+    if (MEMBER_DECL_ATTRIBUTES.convention || MEMBER_DECL_ATTRIBUTES.flags || MEMBER_DECL_ATTRIBUTES.distance) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
     if (SPECIAL_MEMBER_KIND) REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
     if (CURRENT_TOKEN==TOK_COLON) return 2;
     return 3;
 }
 #undef POOL
 
-/* ---- TLOOP (listing AB05) ---- */
-#include <dos.h>
 
 extern unsigned int far pascal BCC_TYPE_FINISH_FAR(void);
 static unsigned int near pascal BCC_TYPE_FINISH(void);
@@ -217,7 +209,7 @@ extern void far pascal SKIP_BRACE_GROUP(void);
 unsigned char far pascal TYPE_LOOP_FAR(void)
 {
     unsigned int active;
-    struct C16Spec saved;
+    struct DeclAttributes saved;
     register unsigned int count=1;
     active=TYPE_EXPR;
     saved=MEMBER_DECL_ATTRIBUTES;
@@ -255,13 +247,11 @@ unsigned char far pascal TYPE_LOOP_FAR(void)
     return 0;
 }
 
-/* ---- TYPE_CHECK2 (listing AC3B) ---- */
-#include <dos.h>
 
-extern struct C16Spec EXPR_TEMP2;
+extern struct DeclAttributes EXPR_TEMP2;
 extern unsigned int CURRENT_TOKEN_RECORD;
 extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
-extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct C16Spec far *,unsigned char far *);
+extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct DeclAttributes far *,unsigned char far *);
 /* TYPE_CHECK2: C mode: reads the declaration specifiers of a member declaration
    (storage classes are errors) and returns 1 when declarators follow (TYPE_FLAGS 0x10
    or ':'), 0 for a declaration of only a type, which must name a tag or be an enum
@@ -288,7 +278,7 @@ int far pascal TYPE_CHECK2(void)
     return 0;
 }
 
-/* ---- TSKIP2 (listing AD15) ---- */
+
 /* TYPE_SKIP2: reports and skips extra ';' between member declarations
    (MSG_DECLARATION_TERMINATED). */
 static void near pascal TYPE_SKIP2(void)
@@ -299,8 +289,6 @@ static void near pascal TYPE_SKIP2(void)
     }
 }
 
-/* ---- TCLOSE (listing AD3A) ---- */
-#include <dos.h>
 
 extern unsigned char  BCC_PACK_FLAG;
 extern unsigned int far TYPE_CLASSIFY_FAR(void);
@@ -381,8 +369,7 @@ skip_separator:
     REQUIRE_TOKEN_ELSE_ERROR(6, 0xE6);
 }
 
-/* ---- TWRAP (listing AEA1) ---- */
-#include <dos.h>
+
 extern unsigned int far pascal BCC_TYPE_CREATE(unsigned int,unsigned int);
 /* TYPE_WRAP: declares an enumerator name with value of enum type type in the current
    scope: storage class 15 (int enumerator), value in SYM_STORAGE (word 8), linked into
@@ -400,8 +387,6 @@ static void near pascal TYPE_WRAP(register unsigned int type,unsigned int name,l
     TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS)=node;
 }
 
-/* ---- TENUM2 (listing AF07) ---- */
-#include <dos.h>
 
 extern unsigned int  CURRENT_TOKEN_VALUE;
 extern long  BCC_ENUM_LIMIT_LO;

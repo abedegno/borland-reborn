@@ -2,7 +2,6 @@
 /* Role: statement parser, C++ mode; declarations. Entry points: RELEASE_SCOPE_OBJECTS,
    PARSE_DECLARATION, CHECK_UNDEFINED_LABELS, PARSE_STATEMENT_LIST, PARSE_FUNCTION_BODY. Map
    of all sources: docs/SOURCE-MAP.md. */
-/* Original CO008 (ovr_1bcc_571a) as one source. */
 /* opts: -mm -O -Z -p -Y -y */
 /* Overview: the statement parser of the C++ front end, which also parses C
    when CPP_MODE (the C++ language flag) is clear; every C++-only
@@ -57,9 +56,8 @@ struct LoopState {
 };
 extern struct LoopState LOOP_CONTEXT;
 
-/* ---- RELEASE_SCOPE_OBJECTS (listing 71A0) ---- */
-#include <dos.h>
-#include "CLEAN8.H"
+
+#include "STMTCPP.H"
 
 /* Emits destructor calls for the objects registered in the current
    scope's SCOPE_TEMPS list down to marker (an earlier list head), as one
@@ -87,7 +85,7 @@ void far pascal RELEASE_SCOPE_OBJECTS(unsigned int marker)
     }
 }
 
-/* ---- IS_DECLARATION_AHEAD (listing 7223) ---- */
+
 extern unsigned int TOKEN_TYPE;
 extern void far pascal PEEK_TOKEN(void);
 extern unsigned char far pascal BCC_PARSE_BEGIN(unsigned int);
@@ -122,8 +120,7 @@ static unsigned char near pascal IS_DECLARATION_AHEAD(void)
     return valid;
 }
 
-/* ---- CHECK_SWITCH_SELECTOR (listing 72C0) ---- */
-#include <dos.h>
+
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal CONVERT_CLASS_TO_INTEGRAL(unsigned int);
 extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
@@ -143,12 +140,9 @@ static unsigned int near pascal CHECK_SWITCH_SELECTOR(register unsigned int expr
     return expression;
 }
 
-/* ---- CHECK_CONDITION_EXPR (listing 7313) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
 extern unsigned int far pascal CONVERT_CLASS_TO_SCALAR(unsigned int);
-extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC_AT(unsigned int,long,long,unsigned int,unsigned int);
 
@@ -170,9 +164,7 @@ static unsigned int near pascal CHECK_CONDITION_EXPR(register unsigned int expre
     return expression;
 }
 
-/* ---- REVERSE_LIST_TO_COMMA (listing 7394) ---- */
-#include <dos.h>
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int far pascal UNPACK_EXPR_TREE(unsigned int);
 extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
 extern void far pascal FREE_EXPR_NODE(unsigned int);
@@ -196,16 +188,13 @@ static unsigned int near pascal REVERSE_LIST_TO_COMMA(unsigned int list)
     return result;
 }
 
-/* ---- PARSE_INITIALIZER (listing 73DC) ---- */
-#include <dos.h>
+
 extern void far pascal ADVANCE_TOKEN(void);
 extern unsigned int far pascal PARSE_ASSIGNMENT_EXPR(unsigned int);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 extern void far pascal INIT_DECLARATOR(unsigned int,unsigned int);
 extern unsigned int far pascal CREATE_TEMP_SYMBOL(unsigned int,unsigned char);
 extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
 extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
 
 /* Parses the initializer of local variable first of type and returns the
    initialising expression: "(value)" or "= value", a braced scalar, or a
@@ -248,23 +237,17 @@ static unsigned int near pascal PARSE_INITIALIZER(unsigned int first,register un
     return MAKE_BINARY_NODE(5,MAKE_SYMBOL_NODE(first),result);
 }
 
-/* ---- GUARD_STATIC_LOCAL_INIT (listing 7501) ---- */
-#include <dos.h>
-extern unsigned int far pascal CREATE_TEMP_SYMBOL(unsigned int,unsigned char);
+
 extern unsigned int far pascal SELECT_SYMBOL_STREAM(unsigned int);
 extern long far pascal TYPE_SIZE(unsigned int);
 extern void far pascal EMIT_ZERO_BYTES(unsigned int);
 extern void far pascal SET_STREAM(unsigned int);
 extern void far pascal C0MARK(unsigned char);
-extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
 extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
-extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_INT_CONSTANT(unsigned int,long);
 extern unsigned int far pascal MAKE_CONDITIONAL_NODE(unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int,unsigned int,unsigned int,int);
 extern unsigned int far pascal ALLOC_TEMP_ENTRY(void);
-extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
-extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
 extern unsigned int far pascal PACK_EXPR_TREE(unsigned int);
 
 /* A static local whose initialisation needs code runs it only the first
@@ -304,40 +287,31 @@ static unsigned int near pascal GUARD_STATIC_LOCAL_INIT(unsigned int first,unsig
     return result;
 }
 
-/* ---- PARSE_DECLARATION (listing 7636) ---- */
-#include <dos.h>
-struct C16Spec { signed char first,second,third; };
-#include "BCCREC6.H"
+
+struct DeclAttributes { signed char convention,distance,flags; };
+#include "SRCLOC.H"
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int BCC_TREE_SPECIAL;
 extern void far pascal PUSH_SCOPE(unsigned char);
 extern void far pascal APPEND_SCOPE_ENTER_BLOCK(void);
 extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,
-    unsigned char far *,unsigned int far *,struct C16Spec far *,unsigned char far *);
+    unsigned char far *,unsigned int far *,struct DeclAttributes far *,unsigned char far *);
 extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,
-    unsigned int far *,unsigned int far *,unsigned int far *,struct C16Spec far *,
-    struct C16Spec far *);
+    unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,
+    struct DeclAttributes far *);
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
 extern unsigned int far pascal CREATE_LOCAL_TEMP(unsigned int);
 extern void far pascal DECLARE_MEMBER_ALIAS(unsigned int,unsigned int);
-extern void far pascal DECLARE_TYPEDEF(unsigned int,struct C16Spec,unsigned int);
+extern void far pascal DECLARE_TYPEDEF(unsigned int,struct DeclAttributes,unsigned int);
 extern void far pascal DECLARE_FUNCTION(unsigned int,unsigned int,unsigned int,unsigned int,
     unsigned int far *,unsigned char far *);
-extern void far pascal C0MARK(unsigned char);
-extern unsigned int far pascal DECLARE_VARIABLE(unsigned int,unsigned int,unsigned int,unsigned char,struct C16Spec);
+extern unsigned int far pascal DECLARE_VARIABLE(unsigned int,unsigned int,unsigned int,unsigned char,struct DeclAttributes);
 extern unsigned int far pascal PARSE_OBJECT_INIT(unsigned int,unsigned int);
-extern long far pascal TYPE_SIZE(unsigned int);
 extern void far pascal PARSE_DECL_INITIALIZER(unsigned char,unsigned int,unsigned int);
-extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
-extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
-extern void far pascal APPEND_EXPRESSION_BLOCK(unsigned int,struct C77Record6);
-extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
-extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
+extern void far pascal APPEND_EXPRESSION_BLOCK(unsigned int,struct SourceLocation);
 extern unsigned int far pascal REGISTER_TEMP_DESTRUCTOR(unsigned int,unsigned int,unsigned int);
-extern void far pascal ADVANCE_TOKEN(void);
 extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
 
@@ -370,12 +344,12 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
     unsigned char defining;
     unsigned char any_defined;
     unsigned char named;
-    struct C16Spec spec;
-    struct C16Spec decl_spec;
-    struct C16Spec scratch;
+    struct DeclAttributes spec;
+    struct DeclAttributes decl_spec;
+    struct DeclAttributes scratch;
     unsigned char modifier1;
     unsigned char modifier2;
-    struct C77Record6 position;
+    struct SourceLocation position;
     unsigned int member;
     register unsigned int token;
     register unsigned int value;
@@ -389,9 +363,9 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
         else
             APPEND_SCOPE_ENTER_BLOCK();
     }
-    position.first=CURRENT_TOKEN_FILE;
-    position.second=CURRENT_TOKEN_LINE;
-    position.third=CURRENT_TOKEN_LOC_WORD3;
+    position.file=CURRENT_TOKEN_FILE;
+    position.line=CURRENT_TOKEN_LINE;
+    position.column=CURRENT_TOKEN_LOC_WORD3;
     any_defined=0;
     type=INT_TYPE;
     PARSE_DECL_SPECIFIERS(0,&kind,&modifier1,&modifier2,&type,&spec,&named);
@@ -459,9 +433,9 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
                     token=0x35;
                 is_inline=kind!=0x36 && (TYPE_B(decl_type,TYPE_ATTRS)&4);
                 defining=CURRENT_TOKEN==TOK_ASSIGN || CURRENT_TOKEN==TOK_LPAREN || is_inline;
-                position.first=CURRENT_TOKEN_FILE;
-                position.second=CURRENT_TOKEN_LINE;
-                position.third=CURRENT_TOKEN_LOC_WORD3;
+                position.file=CURRENT_TOKEN_FILE;
+                position.line=CURRENT_TOKEN_LINE;
+                position.column=CURRENT_TOKEN_LOC_WORD3;
                 needs_init=token!=0x36 && token!=0x35;
                 any_defined=any_defined || defining;
                 if(is_inline && ((EXPR_FLAGS[TYPE_W(decl_type,TYPE_KIND)]&0x40) || CURRENT_TOKEN!=TOK_ASSIGN)) {
@@ -536,11 +510,8 @@ unsigned int far pascal PARSE_DECLARATION(unsigned char nested)
     return result;
 }
 
-/* ---- COPY_NODE_LIST (listing 7DBE) ---- */
-#include <dos.h>
-extern unsigned int far pascal ALLOC_TEMP_ENTRY(void);
-#include "BCCREC6.H"
-#define NT(n) (*(struct C77Record6 far *)MK_FP(TEMP_ENTRY_POOL_SEG,(n)))
+
+#define NT(n) (*(struct SourceLocation far *)MK_FP(TEMP_ENTRY_POOL_SEG,(n)))
 
 /* Returns a copy, in the same order, of a list of destructor entries
    (TEMP_ENTRY_POOL_SEG records), so a label or goto can remember which
@@ -570,13 +541,10 @@ static unsigned int near pascal COPY_NODE_LIST(unsigned int list)
 }
 #undef NT
 
-/* ---- RESOLVE_PENDING_GOTOS (listing 7E26) ---- */
-#include <dos.h>
+
 extern unsigned int SCOPE_POOL_SEG;
-#include "BCCREC6.H"
-extern struct C77Record6 NO_SOURCE_LOCATION;
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
+extern struct SourceLocation NO_SOURCE_LOCATION;
+extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct SourceLocation);
 extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
 extern unsigned int far pascal BUILD_TEMP_DESTRUCTORS(unsigned int,unsigned int);
 extern void far pascal APPEND_ANALYZED_EXPRESSION(unsigned int);
@@ -645,11 +613,6 @@ static void near pascal RESOLVE_PENDING_GOTOS(unsigned int key,int limit)
     }
 }
 
-/* ---- CHECK_UNDEFINED_LABELS (listing 7FA8) ---- */
-#include <dos.h>
-extern char far * far pascal NAME_TEXT_COPY(unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
-extern void far pascal FREE_TEMP_ENTRY(unsigned int);
 
 /* At the end of a function body: reports labels used but never defined
    and frees the leftover goto records. */
@@ -673,15 +636,10 @@ void far pascal CHECK_UNDEFINED_LABELS(void)
     }
 }
 
-/* ---- PARSE_LABEL (listing 8030) ---- */
-#include <dos.h>
+
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int CURRENT_TOKEN_VALUE;
 extern unsigned int far pascal ALLOC_LABEL_RECORD(void);
 extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
 /* Defines the label "name:" (labels are found by name in LABEL_LIST_HEAD,
    with LABEL_W(0,2) planted as the search's end marker), records the
@@ -713,10 +671,6 @@ static void near pascal PARSE_LABEL(void)
     REQUIRE_TOKEN_ELSE_ERROR(0x21,0xC8);
 }
 
-/* ---- CHECK_CASE_BYPASS (listing 80FF) ---- */
-#include <dos.h>
-extern unsigned int SCOPE_POOL_SEG;
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 
 /* At a case or default label: reports a jump into the switch body past an
    initialisation (or, in C++, past the construction of an object still
@@ -733,19 +687,13 @@ static void near pascal CHECK_CASE_BYPASS(void)
     CURRENT_SWITCH.has_default=0;
 }
 
-/* ---- PARSE_CASE (listing 816E) ---- */
-#include <dos.h>
+
 struct Range { long minimum,maximum; };
 
 extern struct Range TYPE_RANGE_TABLE[];
 extern long (far pascal *TOKEN_CONVERT)(long,int);
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal ADVANCE_TOKEN(void);
 extern void far pascal PARSE_CONSTANT_EXPR_VALUE(unsigned int,long far *);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
 /* "case constant:": the value is converted to the selector's type, must be
    in its range, and is inserted into the sorted case list
@@ -784,13 +732,6 @@ static void near pascal PARSE_CASE(void)
     REQUIRE_TOKEN_ELSE_ERROR(0x21,0x1B);
 }
 
-/* ---- PARSE_DEFAULT (listing 82BE) ---- */
-
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
 /* "default:": places the default label (one per switch). */
 static void near pascal PARSE_DEFAULT(void)
@@ -806,11 +747,6 @@ static void near pascal PARSE_DEFAULT(void)
     REQUIRE_TOKEN_ELSE_ERROR(0x21,0x17);
 }
 
-/* ---- PARSE_LABELS (listing 8302) ---- */
-extern unsigned int TOKEN_TYPE;
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal PEEK_TOKEN(void);
-extern void far pascal ADVANCE_TOKEN(void);
 
 /* Parses any labels, case and default prefixes in front of a statement;
    afterwards the point is reachable again. */
@@ -840,19 +776,9 @@ static void near pascal PARSE_LABELS(void)
     CODE_UNREACHABLE=0;
 }
 
-/* ---- PARSE_GOTO (listing 83A0) ---- */
-#include <dos.h>
-#include "BCCREC6.H"
+
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int CURRENT_TOKEN_VALUE;
-extern unsigned int far pascal ALLOC_LABEL_RECORD(void);
 extern unsigned int far pascal ALLOC_JUMP_RECORD(void);
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal APPEND_ANALYZED_EXPRESSION(unsigned int);
-extern unsigned int far pascal BUILD_TEMP_DESTRUCTORS(unsigned int,unsigned int);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
-extern void far pascal ADVANCE_TOKEN(void);
 
 /* goto name;  A backward goto to a defined label checks for jumps past
    initialisations and (C++) destroys the objects that the jump leaves
@@ -862,13 +788,13 @@ extern void far pascal ADVANCE_TOKEN(void);
 static void near pascal PARSE_GOTO(void)
 {
     unsigned int target;
-    struct C77Record6 where;
+    struct SourceLocation where;
     unsigned int label;
     unsigned int jump;
 
-    where.first=CURRENT_TOKEN_FILE;
-    where.second=CURRENT_TOKEN_LINE;
-    where.third=CURRENT_TOKEN_LOC_WORD3;
+    where.file=CURRENT_TOKEN_FILE;
+    where.line=CURRENT_TOKEN_LINE;
+    where.column=CURRENT_TOKEN_LOC_WORD3;
     ADVANCE_TOKEN();
     STMT_NO_GOTO_OR_LABEL_FLAG=0;
     if(CURRENT_TOKEN!=TOK_IDENT) {
@@ -918,29 +844,21 @@ static void near pascal PARSE_GOTO(void)
     CODE_UNREACHABLE=1;
 }
 
-/* ---- PARSE_EXPRESSION_STATEMENT (listing 8559) ---- */
-#include <dos.h>
-#include "BCCREC6.H"
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
-extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
 extern unsigned char far pascal IS_SIDE_EFFECT_FREE(unsigned int);
-extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
-extern void far pascal APPEND_EXPRESSION_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
 /* An expression statement: warns "code has no effect" when the value is
    unused and the expression has no side effects, then appends it. */
 static void near pascal PARSE_EXPRESSION_STATEMENT(void)
 {
-    struct C77Record6 where;
+    struct SourceLocation where;
     unsigned int expr;
 
     IN_ERROR_RECOVERY=0;
-    where.first=CURRENT_TOKEN_FILE;
-    where.second=CURRENT_TOKEN_LINE;
-    where.third=CURRENT_TOKEN_LOC_WORD3;
+    where.file=CURRENT_TOKEN_FILE;
+    where.line=CURRENT_TOKEN_LINE;
+    where.column=CURRENT_TOKEN_LOC_WORD3;
     expr=ANALYZE_AND_DECAY(PARSE_COMMA_EXPRESSION(7),VOID_TYPE);
     if(expr && IS_SIDE_EFFECT_FREE(expr) && EXPR_W(expr,EXPR_TYPE)!=VOID_TYPE)
         REPORT_CURRENT_TOKEN(MSG_CODE_HAS_NO_EFFECT);
@@ -949,20 +867,12 @@ static void near pascal PARSE_EXPRESSION_STATEMENT(void)
     REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
 }
 
-/* ---- PARSE_IF_STATEMENT (listing 85E3) ---- */
+
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-#include <dos.h>
-#include "BCCREC6.H"
-extern unsigned int SCOPE_POOL_SEG;
 extern void far pascal EXPECT_TOKEN_ELSE_REPORT(unsigned int,unsigned int,char far *);
-extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
 extern unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int,unsigned int);
 extern unsigned int far pascal CONSTANT_TRUTH_VALUE(unsigned int);
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int,unsigned int,struct C77Record6);
-extern void far pascal ADVANCE_TOKEN(void);
+extern void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int,unsigned int,struct SourceLocation);
 
 /* if (condition) statement [else statement].  A constant condition makes
    the branch not taken unreachable (so it gets the warning).  The point
@@ -972,7 +882,7 @@ static void near pascal PARSE_IF_STATEMENT(void)
     unsigned char saved_flag;
     unsigned int end_label;
     unsigned int else_label;
-    struct C77Record6 where;
+    struct SourceLocation where;
     unsigned int truth;
     unsigned char then_flag;
     register unsigned int scope;
@@ -980,9 +890,9 @@ static void near pascal PARSE_IF_STATEMENT(void)
 
     IN_ERROR_RECOVERY=0;
     STATEMENT_NEST_DEPTH++;
-    where.first=CURRENT_TOKEN_FILE;
-    where.second=CURRENT_TOKEN_LINE;
-    where.third=CURRENT_TOKEN_LOC_WORD3;
+    where.file=CURRENT_TOKEN_FILE;
+    where.line=CURRENT_TOKEN_LINE;
+    where.column=CURRENT_TOKEN_LOC_WORD3;
     ADVANCE_TOKEN();
     EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_IF);
     if(CPP_MODE)
@@ -1025,10 +935,8 @@ static void near pascal PARSE_IF_STATEMENT(void)
     STATEMENT_NEST_DEPTH--;
 }
 
-/* ---- REPORT_MISPLACED_ELSE (listing 8772) ---- */
+
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal ADVANCE_TOKEN(void);
 
 /* An else without an if: reports it and parses the statement after it. */
 static void near pascal REPORT_MISPLACED_ELSE(void)
@@ -1038,20 +946,11 @@ static void near pascal REPORT_MISPLACED_ELSE(void)
     PARSE_STATEMENT_CPP(0);
 }
 
-/* ---- PARSE_SWITCH (listing 878D) ---- */
+
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-#include <dos.h>
-#include "BCCREC6.H"
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal EXPECT_TOKEN_ELSE_REPORT(unsigned int,unsigned int,char far *);
-extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
-extern unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int,unsigned int);
-extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_CAST_NODE(unsigned int,unsigned int);
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int,struct C77Record6);
+extern unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int,struct SourceLocation);
 extern void far pascal SET_SWITCH_INFO_IF_ENABLED(unsigned int,unsigned int,unsigned int);
 
 /* switch (selector) statement.  An enum selector uses its base type; small
@@ -1063,16 +962,16 @@ static void near pascal PARSE_SWITCH(void)
     unsigned char saved_no_goto;
     unsigned int saved_enclosing_kind;
     unsigned int body;
-    struct C77Record6 location;
+    struct SourceLocation location;
     unsigned int scope;
     struct SwitchState saved;
     unsigned int expr;
 
     IN_ERROR_RECOVERY=0;
     ++STATEMENT_NEST_DEPTH;
-    location.first=CURRENT_TOKEN_FILE;
-    location.second=CURRENT_TOKEN_LINE;
-    location.third=CURRENT_TOKEN_LOC_WORD3;
+    location.file=CURRENT_TOKEN_FILE;
+    location.line=CURRENT_TOKEN_LINE;
+    location.column=CURRENT_TOKEN_LOC_WORD3;
     ADVANCE_TOKEN();
     EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_SWITCH);
     if(CPP_MODE)
@@ -1124,22 +1023,12 @@ static void near pascal PARSE_SWITCH(void)
     --STATEMENT_NEST_DEPTH;
 }
 
-/* ---- PARSE_WHILE (listing 89C0) ---- */
+
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-#include <dos.h>
-#include "BCCREC6.H"
 /* 9-byte loop context at DS:5EFD (saved and restored whole). */
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal EXPECT_TOKEN_ELSE_REPORT(unsigned int,unsigned int,char far *);
-extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
-extern unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int,unsigned int);
-extern unsigned int far pascal CONSTANT_TRUTH_VALUE(unsigned int);
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
 extern void far pascal APPEND_BLOCK_AND_MARK(unsigned int);
-extern unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct C77Record6);
+extern unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct SourceLocation);
 
 /* while (condition) statement.  Layout: a jump to the test (unless always
    true), top: body, continue label: the test as a branch back to top
@@ -1149,7 +1038,7 @@ static void near pascal PARSE_WHILE(void)
 {
     unsigned int saved_enclosing_kind;
     struct LoopState saved;
-    struct C77Record6 location;
+    struct SourceLocation location;
     unsigned int exit_jump;
     unsigned int top;
     unsigned int scope;
@@ -1158,9 +1047,9 @@ static void near pascal PARSE_WHILE(void)
 
     IN_ERROR_RECOVERY=0;
     ++STATEMENT_NEST_DEPTH;
-    location.first=CURRENT_TOKEN_FILE;
-    location.second=CURRENT_TOKEN_LINE;
-    location.third=CURRENT_TOKEN_LOC_WORD3;
+    location.file=CURRENT_TOKEN_FILE;
+    location.line=CURRENT_TOKEN_LINE;
+    location.column=CURRENT_TOKEN_LOC_WORD3;
     LOOP_NEST_FACTOR*=3;
     saved_enclosing_kind=ENCLOSING_STATEMENT_KIND;
     ENCLOSING_STATEMENT_KIND=2;
@@ -1211,25 +1100,12 @@ static void near pascal PARSE_WHILE(void)
     --STATEMENT_NEST_DEPTH;
 }
 
-/* ---- PARSE_DO (listing 8B90) ---- */
+
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-#include <dos.h>
-#include "BCCREC6.H"
 /* 9-byte loop context at DS:5EFD (saved and restored whole). */
 
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal EXPECT_TOKEN_ELSE_REPORT(unsigned int,unsigned int,char far *);
-extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
-extern unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int,unsigned int);
-extern unsigned int far pascal CONSTANT_TRUTH_VALUE(unsigned int);
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern void far pascal APPEND_BLOCK_AND_MARK(unsigned int);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal APPEND_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct C77Record6);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
+extern void far pascal APPEND_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct SourceLocation);
 
 /* do statement while (condition);  Layout: top: body, continue label: the
    test branching back to top, break label. */
@@ -1237,7 +1113,7 @@ static void near pascal PARSE_DO(void)
 {
     unsigned int saved_enclosing_kind;
     struct LoopState saved;
-    struct C77Record6 location;
+    struct SourceLocation location;
     unsigned int scope;
     unsigned int expr;
     unsigned int top;
@@ -1263,9 +1139,9 @@ static void near pascal PARSE_DO(void)
     if(CPP_MODE)
         RELEASE_SCOPE_OBJECTS(LOOP_CONTEXT.break_scope);
     if(CURRENT_TOKEN==TOK_WHILE) {
-        location.first=CURRENT_TOKEN_FILE;
-        location.second=CURRENT_TOKEN_LINE;
-        location.third=CURRENT_TOKEN_LOC_WORD3;
+        location.file=CURRENT_TOKEN_FILE;
+        location.line=CURRENT_TOKEN_LINE;
+        location.column=CURRENT_TOKEN_LOC_WORD3;
         ADVANCE_TOKEN();
         EXPECT_TOKEN_ELSE_REPORT(1,0x3E,STR_DO_WHILE);
         if(CPP_MODE)
@@ -1300,31 +1176,14 @@ static void near pascal PARSE_DO(void)
     --STATEMENT_NEST_DEPTH;
 }
 
-/* ---- PARSE_FOR (listing 8D5C) ---- */
+
 static void near pascal PARSE_STATEMENT_CPP(unsigned char flag);
-#include <dos.h>
-#include "BCCREC6.H"
 /* 9-byte loop context at DS:5EFD (saved and restored whole). */
 
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal EXPECT_TOKEN_ELSE_REPORT(unsigned int,unsigned int,char far *);
-extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
-extern unsigned int far pascal APPEND_TEMP_DESTRUCTORS(unsigned int,unsigned int);
-extern unsigned int far pascal CONSTANT_TRUTH_VALUE(unsigned int);
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal APPEND_BLOCK_AND_MARK(unsigned int);
 extern unsigned int CURRENT_TOKEN_RECORD;
-extern unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int,unsigned int,struct C77Record6);
-extern unsigned int far pascal MAKE_EXPRESSION_BLOCK(unsigned int,struct C77Record6);
+extern unsigned int far pascal MAKE_EXPRESSION_BLOCK(unsigned int,struct SourceLocation);
 extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
-extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
-extern unsigned char far pascal IS_SIDE_EFFECT_FREE(unsigned int);
-extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
 
 /* for (init; condition; step) statement.  In C++ init may be a
    declaration.  Layout as for while, with the step block placed after the
@@ -1338,7 +1197,7 @@ static void near pascal PARSE_FOR(unsigned char token)
     struct LoopState saved;
     unsigned int top;
     unsigned int next;
-    struct C77Record6 location;
+    struct SourceLocation location;
     unsigned int scope;
     unsigned int expr;
     unsigned int kind;
@@ -1359,9 +1218,9 @@ static void near pascal PARSE_FOR(unsigned char token)
     } else
         PARSE_EXPRESSION_STATEMENT();
     LOOP_NEST_FACTOR*=3;
-    location.first=CURRENT_TOKEN_FILE;
-    location.second=CURRENT_TOKEN_LINE;
-    location.third=CURRENT_TOKEN_LOC_WORD3;
+    location.file=CURRENT_TOKEN_FILE;
+    location.line=CURRENT_TOKEN_LINE;
+    location.column=CURRENT_TOKEN_LOC_WORD3;
     if(CPP_MODE)
         scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
     expr=CURRENT_TOKEN==TOK_SEMICOLON ? 0 : CHECK_CONDITION_EXPR(PARSE_COMMA_EXPRESSION(2));
@@ -1374,9 +1233,9 @@ static void near pascal PARSE_FOR(unsigned char token)
         ADVANCE_TOKEN();
     else
         REPORT_DIAGNOSTIC(MSG_STATEMENT_MISSING_64,STR_FOR,0L);
-    location.first=CURRENT_TOKEN_FILE;
-    location.second=CURRENT_TOKEN_LINE;
-    location.third=CURRENT_TOKEN_LOC_WORD3;
+    location.file=CURRENT_TOKEN_FILE;
+    location.line=CURRENT_TOKEN_LINE;
+    location.column=CURRENT_TOKEN_LOC_WORD3;
     if(CPP_MODE)
         scope=SCOPE_W(CURRENT_SCOPE,SCOPE_TEMPS);
     expr=CURRENT_TOKEN==TOK_RPAREN ? 0 : ANALYZE_AND_DECAY(PARSE_COMMA_EXPRESSION(2),VOID_TYPE);
@@ -1425,17 +1284,6 @@ static void near pascal PARSE_FOR(unsigned char token)
     --STATEMENT_NEST_DEPTH;
 }
 
-/* ---- PARSE_CONTINUE (listing 9065) ---- */
-#include <dos.h>
-#include "BCCREC6.H"
-extern unsigned int SCOPE_POOL_SEG;
-
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern unsigned int far pascal BUILD_TEMP_DESTRUCTORS(unsigned int,unsigned int);
-extern void far pascal APPEND_ANALYZED_EXPRESSION(unsigned int);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
 /* continue;  Destroys the objects of the scopes being left (C++) and jumps
    to the loop's continue label; outside a loop it is an error. */
@@ -1453,18 +1301,6 @@ static void near pascal PARSE_CONTINUE(void)
     REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
 }
 
-/* ---- PARSE_BREAK (listing 90DF) ---- */
-#include <dos.h>
-#include "BCCREC6.H"
-extern unsigned int SCOPE_POOL_SEG;
-
-
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern unsigned int far pascal BUILD_TEMP_DESTRUCTORS(unsigned int,unsigned int);
-extern void far pascal APPEND_ANALYZED_EXPRESSION(unsigned int);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 
 /* break;  Jumps to the break label of the innermost loop or switch
    (ENCLOSING_STATEMENT_KIND), destroying the objects being left first. */
@@ -1494,30 +1330,13 @@ static void near pascal PARSE_BREAK(void)
     REQUIRE_TOKEN_ELSE_ERROR(7,0xEA);
 }
 
-/* ---- PARSE_RETURN (listing 91C6) ---- */
-#include <dos.h>
-#include "BCCREC6.H"
+
 extern unsigned int BCC_TREE_SPECIAL; extern unsigned int EXPR_POOL_SEG;
-extern unsigned int SCOPE_POOL_SEG;
 extern unsigned char PRAGMA_NORETVAL_PENDING;
-extern void far pascal ADVANCE_TOKEN(void);
 extern char far * far pascal FORMAT_SYMBOL(unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
-extern unsigned int far pascal BUILD_TEMP_DESTRUCTORS(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_RETURN_SLOT(unsigned int);
-extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
-extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
-extern unsigned int far pascal CREATE_LOCAL_TEMP(unsigned int);
-extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
 extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
-extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
-extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
-extern void far pascal APPEND_ANALYZED_EXPRESSION(unsigned int);
-extern void far pascal APPEND_JUMP_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int,struct C77Record6);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
+extern void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int,struct SourceLocation);
 
 /* return [value];  The value is stored through the function's return
    slot (MAKE_RETURN_SLOT; operator 0x5F builds the store).  When
@@ -1531,14 +1350,14 @@ static void near pascal PARSE_RETURN(void)
     unsigned int temp;
     unsigned int list;
     unsigned int special;
-    struct C77Record6 where;
+    struct SourceLocation where;
     register unsigned int node;
     register unsigned int type;
 
     IN_ERROR_RECOVERY=0;
-    where.first=CURRENT_TOKEN_FILE;
-    where.second=CURRENT_TOKEN_LINE;
-    where.third=CURRENT_TOKEN_LOC_WORD3;
+    where.file=CURRENT_TOKEN_FILE;
+    where.line=CURRENT_TOKEN_LINE;
+    where.column=CURRENT_TOKEN_LOC_WORD3;
     ADVANCE_TOKEN();
     type=TYPE_W(CURRENT_FUNCTION_TYPE,TYPE_TARGET);
     if(TYPE_FLAGS[CURRENT_TOKEN]&EXPR_START_FLAG_MASK) {
@@ -1598,8 +1417,6 @@ static void near pascal PARSE_RETURN(void)
     PRAGMA_NORETVAL_PENDING=0;
 }
 
-/* ---- REPORT_UNREACHABLE_CODE (listing 9439) ---- */
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 
 /* Warns once if the statement about to be parsed cannot be reached. */
 static void near pascal REPORT_UNREACHABLE_CODE(void)
@@ -1610,14 +1427,8 @@ static void near pascal REPORT_UNREACHABLE_CODE(void)
     }
 }
 
-/* ---- PARSE_STATEMENT_CPP (listing 9455) ---- */
-#include <dos.h>
+
 extern unsigned int TOKEN_TYPE; extern unsigned int CURRENT_TOKEN_RECORD; extern unsigned int SCOPE_POOL_SEG;
-extern void far pascal PEEK_TOKEN(void);
-extern void far pascal ADVANCE_TOKEN(void);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
-extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
 extern void far pascal PARSE_ASM_STATEMENT(void);
 static void near pascal PARSE_COMPOUND_STATEMENT(void);
 
@@ -1714,12 +1525,7 @@ static void near pascal PARSE_STATEMENT_CPP(unsigned char flag)
     }
 }
 
-/* ---- PARSE_STATEMENT_LIST (listing 967D) ---- */
-#include <dos.h>
-extern unsigned int SCOPE_POOL_SEG;
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
+
 extern void far pascal APPEND_SCOPE_EXIT_BLOCK(void);
 extern void far pascal POP_SCOPE(unsigned char);
 
@@ -1764,17 +1570,9 @@ static void near pascal PARSE_COMPOUND_STATEMENT(void)
     BLOCK_NEST_LEVEL--;
 }
 
-/* ---- PARSE_FUNCTION_BODY (listing 976F) ---- */
-#include <dos.h>
+
 extern unsigned int BCC_TREE_SPECIAL;
-extern unsigned char PRAGMA_NORETVAL_PENDING;
 extern unsigned int far pascal LOOKUP_NAME(unsigned int);
-extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
-extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
-extern void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern char far * far pascal FORMAT_SYMBOL(unsigned int);
-extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
 
 /* Parses a function body.  In C++ CTOR_THIS_SYMBOL is set to the symbol of
    "this" (if any).  Creates and places CPP_BODY_END_LABEL, parses the

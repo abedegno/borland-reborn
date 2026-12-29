@@ -1,16 +1,17 @@
+/* ASMSYMS.H: the declarations and record layouts of output/ASMSYMS.C. */
 #ifndef ASMSYMS_H
 #define ASMSYMS_H
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
-typedef unsigned int C56Word;
-typedef unsigned char C56Byte;
-/* Minimum byte-packed arena view; never instantiated or used as an entry stride. */
-struct C56PredicateNode {
-    C56Word next,name,type;       /* offsets 0,2,4 */
-    C56Byte flags;               /* offset 6 */
-    C56Byte opaque7_to16[10];
-    C56Word predicate_value;     /* unaligned offset 17 */
+typedef unsigned int RecordWord;
+typedef unsigned char RecordByte;
+/* The fields of a symbol record that this file reads. */
+struct SymbolRecordView {
+    RecordWord next,name,type;       /* offsets 0,2,4 */
+    RecordByte flags;               /* offset 6 */
+    RecordByte opaque7_to16[10];
+    RecordWord predicate_value;     /* unaligned offset 17 */
 };
 extern unsigned int NAME_POOL_SEG; extern unsigned int HASH_CHAIN_LINK_SEG;
 extern unsigned int near NAME_HASH_TABLE[];
@@ -26,8 +27,8 @@ extern void (far pascal *DEBUG_HEADER_DONE_HOOK)(void);
 extern char near * far pascal OBJ_RECORD_BUFFER(void);
 extern void far pascal PUT_CODE_STRING(char far *);
 extern void far pascal PUT_CODE_CHAR(char);
-/* Actual C56 callers transport full WORD values in the canonical char slot. */
-typedef void (far pascal *C56CharacterWordTransport)(unsigned int);
+/* The callers pass a whole word where PUT_CODE_CHAR takes a char. */
+typedef void (far pascal *PutCharWithWord)(unsigned int);
 extern void far pascal EMIT_HEX_BYTE(unsigned int);
 extern void far pascal EMIT_DECIMAL(unsigned int);
 extern void far pascal EMIT_SIGNED_DECIMAL(int);

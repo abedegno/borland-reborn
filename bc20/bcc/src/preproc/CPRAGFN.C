@@ -2,7 +2,6 @@
 /* Role: preprocessor (C mode): #if expression parsing hook, and looking up the function
    named in #pragma startup/exit. Entry points: PARSE_PP_IF_EXPRESSION, FIND_NAMED_FUNCTION.
    Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO048 (ovr_1cff_95a9) as one source. */
 /* opts: -mm -O -Z -p -Y -y */
 /* Overview: the C front end's counterparts of CPPIFEXP.C, two small
    functions the preprocessor reaches through function pointers.
@@ -16,8 +15,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STOVR1 (listing ovr_1cff_95a9:5A90) ---- */
 extern unsigned int far pascal PARSE_CONSTANT_EXPR(unsigned int);
 /* Parses an #if expression; 5 is probably the expected type, TK_INT.
    Declared void, but it probably serves as the int-returning
@@ -29,7 +26,7 @@ void far pascal PARSE_PP_IF_EXPRESSION(void)
     return;
 }
 
-/* ---- STOVR2 (listing ovr_1cff_95a9:5A9E) ---- */
+
 extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 extern unsigned int far pascal LOOKUP_SYMBOL(unsigned int,unsigned int,unsigned char);
 extern void far pascal REPORT_PRAGMA_ERROR(unsigned int,char far *);

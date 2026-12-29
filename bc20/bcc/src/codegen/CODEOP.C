@@ -2,7 +2,6 @@
 /* Role: code generation: maps an expression node to its code operation number through
    operand-kind tables; probably refines register-variable operands. Entry points:
    CODE_OP_FOR_NODE. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO073 (ovr_1dd0_b1e7) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: two table lookups of the code generator. CODE_OP_FOR_NODE picks the code op
    for an expression node: code ops come in families, one per expression operator, with
@@ -18,8 +17,6 @@
 #include "POOL.H"
 
 
-
-/* ---- CODE_OP_FOR_NODE (listing ovr_1dd0_b1e7:1E70) ---- */
 extern unsigned int EXPR_POOL_SEG;
 
 /* CODE_OP_FOR_NODE: returns the code op number for expression node 'value' (operator
@@ -38,7 +35,7 @@ unsigned int far pascal CODE_OP_FOR_NODE(unsigned int value)
         return OPERAND_BASE_BY_KIND[kind]+OPER_OPCODE_KIND_OFFSET[index];
 }
 
-/* ---- REFINE_KIND_10_OPERAND (listing ovr_1dd0_b1e7:1EB3) ---- */
+
 extern unsigned int VARIABLE_TABLE_SEG;
 /* REFINE_KIND_10_OPERAND: 'kind' is an operand's register class from the op table and
    'value' the operand op number. Classes other than 10 come back unchanged. For class 10

@@ -3,7 +3,6 @@
    EMIT_DB_DATA, EMIT_PROC_OR_LABEL, EMIT_PROC_ENDP, EMIT_LOCAL_LABEL,
    ADD_JUMP_18_NEXT_FRAGMENT, EMIT_ASM_LINE_MARK (+2 more). Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO077 (ovr_1de3_b3c8) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: small writers of the assembly-text output (BCC's .asm file under -S or -B),
    reached mostly through the back end's hook table. They keep the segment records
@@ -32,8 +31,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV189 (listing ovr_1de3_b3c8:3C80) ---- */
 static void near pascal EMIT_SEGMENT_END(void);
 extern unsigned int STRING_POOL_SEG;
 extern int DEBUG_STATE;
@@ -88,11 +85,10 @@ unsigned int far pascal EMIT_PROC_BEGIN(register unsigned int value)
 }
 #undef TEXT
 
-/* ---- RESERVE_DATA_BYTES (listing ovr_1de3_b3c8:3DAD) ---- */
+
 void far pascal EMIT_DECIMAL(register unsigned int value);
 static void far pascal RESERVE_DATA_BYTES(unsigned int amount);
 extern void far cdecl REPORT_FATAL(unsigned int,unsigned int);
-extern void far pascal PUT_CODE_STRING(char far *);
 #define TEXT(n) ((char near *)(n))
 /* Writes "\tdb\t<amount> dup (0)" (or "dup (?)" if the segment has no initialized data
    yet) and grows the segment. More than 64 KB in a segment is fatal. */
@@ -109,7 +105,7 @@ static void far pascal RESERVE_DATA_BYTES(unsigned int amount)
 }
 #undef TEXT
 
-/* ---- ALIGN_ASM_DATA_EVEN (listing ovr_1de3_b3c8:3E39) ---- */
+
 void far pascal ALIGN_ASM_DATA_EVEN(int value);
 
 /* For an alignment of 2 or more, adds one byte when the segment size is odd. */
@@ -121,7 +117,7 @@ void far pascal ALIGN_ASM_DATA_EVEN(int value)
         RESERVE_DATA_BYTES(1);
 }
 
-/* ---- EMIT_DB_DATA (listing ovr_1de3_b3c8:3E62) ---- */
+
 void far pascal EMIT_DB_DATA(unsigned char value);
 void far pascal EMIT_SIGNED_DECIMAL(int value);
 
@@ -139,7 +135,7 @@ void far pascal EMIT_DB_DATA(unsigned char value)
     PUT_CODE_STRING((char near *)(STR_CRLF_3));
 }
 
-/* ---- EMIT_PROC_OR_LABEL (listing ovr_1de3_b3c8:3ECA) ---- */
+
 void far pascal EMIT_PROC_OR_LABEL(unsigned int value);
 extern unsigned int CODE_SEGMENT_ID;
 extern char far *ASM_TYPE_NAME_TABLE[];
@@ -149,9 +145,6 @@ extern unsigned int (far pascal *TYPE_HOOK)(unsigned int);
 extern unsigned int (far pascal *FLAG_HOOK)(unsigned int);
 extern void (far pascal *NAME_HOOK)(unsigned int);
 extern void far pascal SET_SYMBOL_AT_CURRENT_POS(unsigned int);
-extern unsigned int far pascal FIND_SEGMENT(unsigned int);
-extern void far pascal PUT_CODE_STRING(char far *);
-extern void far pascal PUT_FAR_STRING(unsigned int,unsigned int);
 #define TEXT(n) ((char near *)(n))
 /* Places symbol value at the current position and, for kinds 1 and 3 (public or
    defined here), writes its label: a function (element kind 18) gets
@@ -182,7 +175,7 @@ void far pascal EMIT_PROC_OR_LABEL(register unsigned int value)
 }
 #undef TEXT
 
-/* ---- EMIT_PROC_ENDP (listing ovr_1de3_b3c8:3FC1) ---- */
+
 void far pascal EMIT_PROC_ENDP(void);
 
 /* Writes "name endp" for the function being generated (CODEGEN_FUNCTION_SYMBOL). */
@@ -192,11 +185,8 @@ void far pascal EMIT_PROC_ENDP(void)
     PUT_CODE_STRING(&STR_ENDP);
 }
 
-/* ---- EMIT_DW_ADDRESS (listing ovr_1de3_b3c8:3FD8) ---- */
+
 static void far pascal EMIT_DW_ADDRESS(register unsigned int name,register unsigned int value);
-extern void (far pascal *NAME_HOOK)(unsigned int);
-extern void far pascal PUT_CODE_STRING(char far *);
-extern void far pascal PUT_CODE_CHAR(unsigned int);
 extern void far pascal EMIT_GROUP_PREFIX(unsigned int);
 /* Writes "\tdw\t[group:]name[+value]", a near address, and grows the segment by 2. */
 static void far pascal EMIT_DW_ADDRESS(register unsigned int name,register unsigned int value)
@@ -215,12 +205,8 @@ static void far pascal EMIT_DW_ADDRESS(register unsigned int name,register unsig
     PUT_CODE_STRING((char near *)(STR_CRLF_3));
 }
 
-/* ---- EMIT_DD_ADDRESS (listing ovr_1de3_b3c8:4063) ---- */
+
 static void far pascal EMIT_DD_ADDRESS(register unsigned int name,register unsigned int value);
-extern void (far pascal *NAME_HOOK)(unsigned int);
-extern void far pascal PUT_CODE_STRING(char far *);
-extern void far pascal PUT_CODE_CHAR(unsigned int);
-extern void far pascal EMIT_GROUP_PREFIX(unsigned int);
 /* Writes "\tdd\t[group:]name[+value]", a far address, and grows the segment by 4. */
 static void far pascal EMIT_DD_ADDRESS(register unsigned int name,register unsigned int value)
 {
@@ -238,7 +224,7 @@ static void far pascal EMIT_DD_ADDRESS(register unsigned int name,register unsig
     PUT_CODE_STRING((char near *)(STR_CRLF_3));
 }
 
-/* ---- EMIT_LOCAL_LABEL (listing ovr_1de3_b3c8:40EE) ---- */
+
 void far pascal EMIT_LOCAL_LABEL(unsigned int value);
 
 /* Writes the definition of local jump label value of the current function:
@@ -252,7 +238,7 @@ void far pascal EMIT_LOCAL_LABEL(unsigned int value)
     PUT_CODE_STRING((char near *)(STR_LABEL_WORD));
 }
 
-/* ---- ADD_JUMP_18_NEXT_FRAGMENT (listing ovr_1de3_b3c8:4123) ---- */
+
 void far pascal ADD_JUMP_18_NEXT_FRAGMENT(unsigned int value);
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern void far pascal ADD_JUMP(unsigned int first, unsigned int second,
@@ -270,12 +256,11 @@ void far pascal ADD_JUMP_18_NEXT_FRAGMENT(unsigned int value)
     START_NEXT_FRAGMENT();
 }
 
-/* ---- EMIT_ASM_LINE_MARK (listing ovr_1de3_b3c8:414A) ---- */
+
 void far pascal EMIT_ASM_LINE_MARK(unsigned int node,register unsigned int value);
 extern unsigned char OPTION_SOURCE_DEBUG;
 extern unsigned int far pascal FIND_NODE_BY_SERIAL(unsigned int);
 extern void far pascal OBJ_WRITE_FILE_ENTRY(unsigned int);
-extern void far pascal PUT_CODE_CHAR(unsigned int);
 /* Marks source line value of file record node (a SRCSEGS.C serial) in the code text: a
    7-byte marker FFh, 01h, the line as four letters 'a'..'p' (one per hex digit) and '1'
    if node is the function's own file (FUNCTION_SOURCE_FILE), else '0'. Code text is
@@ -301,9 +286,6 @@ void far pascal EMIT_ASM_LINE_MARK(unsigned int node,register unsigned int value
     }
 }
 
-/* ---- STAOV200 (listing ovr_1de3_b3c8:41EF) ---- */
-extern void far pascal PUT_CODE_STRING(char far *);
-
 
 /* Closes the open segment: "name ends", and "parent ends" for a virtual segment. It
    ends a segment, not a procedure. */
@@ -323,7 +305,7 @@ static void near pascal EMIT_SEGMENT_END(void)
     DEBUG_STATE = 0;
 }
 
-/* ---- EMIT_SIGNED_DECIMAL (listing ovr_1de3_b3c8:4263) ---- */
+
 /* Writes value in decimal with a '-' when negative. */
 void far pascal EMIT_SIGNED_DECIMAL(int value)
 {
@@ -334,7 +316,7 @@ void far pascal EMIT_SIGNED_DECIMAL(int value)
     EMIT_DECIMAL(value);
 }
 
-/* ---- EMIT_DECIMAL (listing ovr_1de3_b3c8:4288) ---- */
+
 /* Writes value in decimal (recursive, most significant digit first). */
 void far pascal EMIT_DECIMAL(register unsigned int value)
 {

@@ -1,7 +1,6 @@
 /* target: ovr132_C122UNIT */
 /* Role: statement parser, C mode. Entry points: PARSE_BLOCK_BODY, CHECK_EXPRESSION_EFFECT,
    MARK_SYMBOLS_REFERENCED. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO04B (ovr_1d10_982e) as one source. */
 /* opts: -mm -G -O -Z -p -Y -y -k- */
 /* Overview: the statement parser of the C front end (the one COMPILE_C_SOURCE
    runs for .c files; C++ has its own in STMTCPP.C).  This front end reads
@@ -36,9 +35,8 @@
 #include "POOL.H"
 #include "IDE.H"
 
-/* ---- STOVR46 (listing 82E0) ---- */
+
 static void near pascal PARSE_STATEMENT_C(unsigned int far *flag);
-#include <dos.h>
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int BCC_TREE_SPECIAL;
 extern int  LOOP_BLOCK_WEIGHT;
 extern int  TOKEN_TYPE;
@@ -102,7 +100,7 @@ int far pascal PARSE_BLOCK_BODY(unsigned int opened,unsigned int value)
 }
 #undef NEXT
 
-/* ---- STOVR47 (listing 842E) ---- */
+
 extern unsigned char  OPTION_OPTIMIZE_SPEED;
 /* Entering a loop body: triples the block weight (when optimising for
    speed, up to a limit). */
@@ -111,22 +109,21 @@ static void near pascal ENTER_LOOP_WEIGHT(void)
     if(OPTION_OPTIMIZE_SPEED!=0 && LOOP_BLOCK_WEIGHT<=8191) LOOP_BLOCK_WEIGHT*=3;
 }
 
-/* ---- STOVR48 (listing 8449) ---- */
+
 /* Leaving a loop body: undoes ENTER_LOOP_WEIGHT. */
 static void near pascal LEAVE_LOOP_WEIGHT(void)
 {
     if(LOOP_BLOCK_WEIGHT>1) LOOP_BLOCK_WEIGHT/=3;
 }
 
-/* ---- STOVR49 (listing 845D) ---- */
+
 /* Warns "unreachable code" when the reachability flag is 0. */
 static void near pascal WARN_IF_UNREACHABLE(unsigned int far *value)
 {
     if(*value==0) REPORT_WARNING(MSG_UNREACHABLE_CODE);
 }
 
-/* ---- PARSE_STATEMENT_C (listing 847A) ---- */
-#include <dos.h>
+
 struct loop_ctx {
     struct loop_ctx far *prev_loop;
     struct loop_ctx far *prev_switch;
@@ -664,8 +661,7 @@ static void near pascal PARSE_STATEMENT_C(unsigned int far *flag)
 }
 #undef NEXT
 
-/* ---- STOVR52 (listing 9623) ---- */
-#include <dos.h>
+
 /* Classifies a folded condition: 1 if always true (a nonzero constant or an
    address), -1 if always false (zero), 0 if it must be tested.  Warns on a
    struct value and on an assignment used as a condition ("possibly
@@ -681,7 +677,7 @@ static int near pascal CLASSIFY_CONDITION(register unsigned int node)
     return 0;
 }
 
-/* ---- STOVR53 (listing 968B) ---- */
+
 extern unsigned int far pascal STBIN3(unsigned int);
 extern void far pascal MARK_SYMBOLS_REFERENCED(unsigned int input);
 /* Emits code that goes to label first when the condition node is false:
@@ -704,7 +700,7 @@ static int near pascal BRANCH_IF_FALSE(register unsigned int node,unsigned int f
     return classification;
 }
 
-/* ---- STOVR54 (listing 9704) ---- */
+
 /* The same, going to label first when the condition is true. */
 static int near pascal BRANCH_IF_TRUE(register unsigned int node,unsigned int first,unsigned int second,unsigned int third,unsigned int fourth,unsigned int fifth)
 {
@@ -721,7 +717,7 @@ static int near pascal BRANCH_IF_TRUE(register unsigned int node,unsigned int fi
     return classification;
 }
 
-/* ---- STOVR55 (listing 9778) ---- */
+
 extern unsigned int far pascal NEW_JUMP_BLOCK(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int);
 /* Appends a jump to label first (second to fifth: source positions). */
 static void near pascal EMIT_JUMP(unsigned int first,unsigned int second,unsigned int third,unsigned int fourth,unsigned int fifth)
@@ -729,8 +725,7 @@ static void near pascal EMIT_JUMP(unsigned int first,unsigned int second,unsigne
     APPEND_BLOCK_CHAIN(BCC_TREE_SPECIAL,NEW_JUMP_BLOCK(first,second,third,fourth,fifth),LOOP_BLOCK_WEIGHT);
 }
 
-/* ---- STOVR56 (listing 97A3) ---- */
-#include <dos.h>
+
 /* Checks an expression used as a statement.  Warns "code has no effect"
    for an operator without side effects (EXPR_OP_HAS_EFFECT table) whose
    value is not void, looking into comma and ?: operands.  As the value is
@@ -762,8 +757,7 @@ void far pascal CHECK_EXPRESSION_EFFECT(register unsigned int node)
     MARK_SYMBOLS_REFERENCED(node);
 }
 
-/* ---- STOVR57 (listing 98AC) ---- */
-#include <dos.h>
+
 extern void far pascal WARN_USE_BEFORE_ASSIGN(unsigned int);
 /* Walks an expression and sets the C symbol flags of the variables in it:
    0x80 used, 0x40 assigned, 0x100 address taken.  A local read before
@@ -815,8 +809,7 @@ void far pascal MARK_SYMBOLS_REFERENCED(unsigned int input)
     }
 }
 
-/* ---- STAG005 (listing 9A64) ---- */
-#include <dos.h>
+
 extern unsigned int (far pascal *NEW_SYMBOL_NODE_HOOK)(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int,unsigned int,unsigned int,unsigned int);
 /* For a function returning a struct whose size is not 1, 2 or 4: rewrites

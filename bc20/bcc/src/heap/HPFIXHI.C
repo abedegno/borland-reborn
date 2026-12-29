@@ -9,8 +9,6 @@
    the movable area, the used part is swapped above the leftover (RHSWAP) so
    it sits at the very top, and end moves down to it.  The caller sets flag
    10h.  Used by ALLOC_BANK0_NODE.  Returns the node, or 0. */
-/* Complete zero-build proposal for original resident0094:12D3..1399.
-   Caller-selected heap DS; observed views, not owned storage or full sizes. */
 #include "RHHEAP.H"
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);

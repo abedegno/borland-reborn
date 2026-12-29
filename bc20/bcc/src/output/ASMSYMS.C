@@ -27,17 +27,17 @@
 #include "ASMSYMS.H"
 #include "POOL.H"
 /* Arena offsets are byte offsets into the original node/type/name records. */
-#define W(seg,record,field) (*(C56Word far *)MK_FP((seg),(record)+(field)))
-#define B(seg,record,field) (*(C56Byte far *)MK_FP((seg),(record)+(field)))
+#define W(seg,record,field) (*(RecordWord far *)MK_FP((seg),(record)+(field)))
+#define B(seg,record,field) (*(RecordByte far *)MK_FP((seg),(record)+(field)))
 #define NW(record,field) W(SYMBOL_POOL_SEG,record,field)
 #define NB(record,field) B(SYMBOL_POOL_SEG,record,field)
-#define PREDICATE_NODE(record) ((struct C56PredicateNode far *)MK_FP(SYMBOL_POOL_SEG,(record)))
+#define PREDICATE_NODE(record) ((struct SymbolRecordView far *)MK_FP(SYMBOL_POOL_SEG,(record)))
 #define TW(record,field) W(TYPE_POOL,record,field)
 #define TB(record,field) B(TYPE_POOL,record,field)
 #define MW(record,field) W(MEMBER_SEGMENT,record,field)
 #define MB(record,field) B(MEMBER_SEGMENT,record,field)
 /* Name records hold a near pointer to their current string-segment WORD. */
-#define NAME_TEXT(record) ((char far *)MK_FP(*((C56Word near *)W(NAME_POOL_SEG,record,4)),W(NAME_POOL_SEG,record,2)))
+#define NAME_TEXT(record) ((char far *)MK_FP(*((RecordWord near *)W(NAME_POOL_SEG,record,4)),W(NAME_POOL_SEG,record,2)))
 
 /* Returns nonzero when symbol node gets a C++ mangled name: in C++ mode, a class member
    (flag 16) or a function with C++ linkage (SYM_LINKAGE, offset 17, equal to 1). */
@@ -114,7 +114,7 @@ static void near pascal DUMP_ONE(register unsigned int node)
         } else {
             PUT_CODE_STRING(C56_EXTERN);
             NAME_HOOK(name);
-            ((C56CharacterWordTransport)PUT_CODE_CHAR)(':');
+            ((PutCharWithWord)PUT_CODE_CHAR)(':');
             kind=SYMBOL_ELEMENT_KIND_HOOK(name);
             if(kind==18 && GET_SYMBOL_SEGMENT_HOOK(name)!=-1)
                 PUT_CODE_STRING(C56_NEAR);
@@ -199,9 +199,9 @@ static void near pascal DUMP_NODE(register unsigned int node)
     }
     PUT_CODE_STRING(DEBUG_NODE_PREFIX);
     NAME_HOOK(name);
-    ((C56CharacterWordTransport)PUT_CODE_CHAR)(32);
+    ((PutCharWithWord)PUT_CODE_CHAR)(32);
     EMIT_DECIMAL(GET_TYPE_DEBUG_ID(((unsigned int far *)MK_FP(SYMBOL_POOL_SEG, node))[2]));
-    ((C56CharacterWordTransport)PUT_CODE_CHAR)(32);
+    ((PutCharWithWord)PUT_CODE_CHAR)(32);
     EMIT_DECIMAL(kind);
     PUT_CODE_STRING(DEBUG_SUFFIX);
 }
@@ -269,7 +269,7 @@ void far pascal C56_EMIT_NAME(unsigned int name)
     node=GET_PREPARED_SYMBOL(name);
     special=NEEDS_CPP_MANGLING(node);
     text=special ? MANGLE_SYMBOL_NAME(node) : STRING_COPY(BCC_DEBUG_NAME,NAME_TEXT(NW(node,2)));
-    if(GET_PREPARED_FLAGS(name)&256) ((C56CharacterWordTransport)PUT_CODE_CHAR)('@');
+    if(GET_PREPARED_FLAGS(name)&256) ((PutCharWithWord)PUT_CODE_CHAR)('@');
     if((NB(node,7)>>3)==3) {
         PUT_CODE_STRING(text);
     } else if((NB(node,7)>>3)==4) {
@@ -284,11 +284,11 @@ void far pascal C56_EMIT_NAME(unsigned int name)
         EMIT_DECIMAL(SYMBOL_INDEX_HOOK(name));
     } else if(C56_NAME_FLAGS(name)&64) {
         while(*text) {
-            ((C56CharacterWordTransport)PUT_CODE_CHAR)(RTL_TOUPPER((int)*text));
+            ((PutCharWithWord)PUT_CODE_CHAR)(RTL_TOUPPER((int)*text));
             ++text;
         }
     } else {
-        if(!special && OPTION_UNDERSCORES) ((C56CharacterWordTransport)PUT_CODE_CHAR)('_');
+        if(!special && OPTION_UNDERSCORES) ((PutCharWithWord)PUT_CODE_CHAR)('_');
         PUT_CODE_STRING(text);
     }
 }

@@ -28,7 +28,7 @@
 #include "DATA.H"
 #include "MSG.H"
 
-/* ---- R6970 (listing 6970) ---- */
+
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 #ifdef IDE
 #define REPORT_WARNING ADD_WARNING_LINE     /* as in RTL.H */
@@ -41,8 +41,7 @@ static void near pascal BCC_PARSE_DIAGNOSTIC(register unsigned int error)
     else REPORT_WARNING(error);
 }
 
-/* ---- NODEERR (listing 6994) ---- */
-#include <dos.h>
+
 extern void far cdecl REPORT_ERROR(unsigned int);
 /* Reports error, at the current token in C++. */
 static void near pascal BCC_NODE_ERROR(register unsigned int error)
@@ -51,7 +50,7 @@ static void near pascal BCC_NODE_ERROR(register unsigned int error)
     else REPORT_ERROR(error);
 }
 
-/* ---- NAMECMP (listing 69B8) ---- */
+
 extern int far pascal STRING_COMPARE(char far *,char far *);
 /* Comparison function for the binary search of ASM_KEYWORD_TABLE: entry
    points at a table entry whose first word is the keyword text. */
@@ -60,8 +59,7 @@ int far pascal BCC_NAME_COMPARE(char far *name,char near * far *entry)
     return STRING_COMPARE(name,*entry);
 }
 
-/* ---- LEXSW (listing 69D1) ---- */
-#include <dos.h>
+
 struct Keyword { char near *name; unsigned char token,flags; };
 extern char *TOKEN_PTR;
 extern char NAME_LIMIT; extern char _CTYPE[];
@@ -159,10 +157,9 @@ dispatch:
 }
 #undef GETBYTE
 
-/* ---- PARSE_ASM_STATEMENT (listing 6D41) ---- */
+
 static int near pascal PARSE_ASM_MNEMONIC(void);
 static int near pascal SCAN_ASM_OPERANDS(void);
-#include <dos.h>
 extern unsigned int TOKEN_TYPE;
 extern unsigned long  TOKEN_POSITION;
 extern unsigned int STRING_POOL_SEG;
@@ -281,7 +278,7 @@ restart:
 }
 #undef GETBYTE
 
-/* ---- PARSE_ASM_MNEMONIC (listing 6F5F) ---- */
+
 static int near pascal SCAN_ASM_OPERANDS(void);
 extern int far pascal SCAN_ASM_TOKEN(void);
 static void near pascal BCC_LEX_ADVANCE(void);
@@ -335,14 +332,14 @@ static int near pascal PARSE_ASM_MNEMONIC(void)
     return 1;
 }
 
-/* ---- SCAN_ASM_OPERANDS (listing 704A) ---- */
-struct C9Token {
+
+struct PseudoRegister {
     char near *name;
     unsigned int flags;
     signed char type;
     unsigned char reserved[2];
 };
-extern struct C9Token  PSEUDO_REGISTER_TABLE[];
+extern struct PseudoRegister  PSEUDO_REGISTER_TABLE[];
 extern unsigned int far pascal RTL_TOUPPER(int);
 extern int far pascal COMPARE_NAME(char far *,char far *);
 extern void (far pascal *ASM_IDENTIFIER_HOOK)(void);
@@ -353,7 +350,7 @@ extern int (far pascal *ASM_TOKEN_2F_HOOK)(void);
    (the pseudo-register symbols) to mark the register used. */
 static int near pascal SCAN_ASM_OPERANDS(void)
 {
-    register struct C9Token near *entry;
+    register struct PseudoRegister near *entry;
     register int result;
     for(;;) switch(SCAN_ASM_TOKEN()) {
     case 0x7C:
@@ -397,7 +394,7 @@ static int near pascal SCAN_ASM_OPERANDS(void)
     }
 }
 
-/* ---- LTOKEN (listing 7146) ---- */
+
 /* context-helper-sparse-switch: 0x5A 0x238 78 */
 /* Classifies the first token of a statement: 0x7C (end of line), 5 or 6
    ('{', '}') are returned as they are; otherwise 1 for an instruction
@@ -444,7 +441,7 @@ static int near pascal BCC_LEX_TOKEN(void)
     return 3;
 }
 
-/* ---- LADV (listing 7210) ---- */
+
 /* Direct same-overlay entry has its own address, distinct from the FBOV stub. */
 /* Appends the current asm token's text (TOKEN_TEXT_BUFFER) to the statement. */
 static void near pascal BCC_LEX_ADVANCE(void)
@@ -457,7 +454,7 @@ static void near pascal BCC_LEX_ADVANCE(void)
     }
 }
 
-/* ---- LSPEC (listing 722C) ---- */
+
 /* Appends one character to ASM_STATEMENT_BUFFER (at most 0x1E0
    characters).  Overflow is reported once the closing 0 is appended. */
 void far pascal BCC_LEX_SPECIAL(char value)
@@ -468,8 +465,7 @@ void far pascal BCC_LEX_SPECIAL(char value)
     } else if(value==0) BCC_NODE_ERROR(MSG_ASSEMBLER_STATEMENT);
 }
 
-/* ---- LSKIP (listing 7258) ---- */
-#include <dos.h>
+
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : \
     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
 /* Skips the rest of an asm statement: up to a line end or ';' (left

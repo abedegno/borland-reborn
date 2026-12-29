@@ -14,7 +14,7 @@
    BCC_PACK_FLAG is the word-alignment option;
    MODEL_FAR_DATA probably means "data pointers are far by default" (far data models);
    CPP_MODE is the C++ mode flag.
-   C10PROMOTE and C10DEFAULTS implement the old-style (unprototyped) function rules of C:
+   PROMOTED_ARGUMENT_TYPE and MATCHES_UNPROTOTYPED implement the old-style (unprototyped) function rules of C:
    a call without a prototype promotes char/short to int and float to double. */
 #include <dos.h>
 #include "TYPESIZE.H"
@@ -28,7 +28,6 @@
    TAG_CLASS_FLAGS has 0x100 or 8 set (probably classes declared far/huge); else near.
    reference nonzero makes a C++ reference (TYPE_ATTRS bit 0x20) instead of a pointer.
    TYPE_PTR_MODE is set to 2 (code) for function targets and 4 (data) otherwise. */
-/* 0000: construct and canonicalize a pointer/reference type. */
 unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type,
     unsigned int kind,unsigned char reference)
 {
@@ -54,11 +53,10 @@ unsigned int far pascal MAKE_POINTER_TYPE(unsigned int type,
     return FIND_EQUIVALENT_TYPE(result);
 }
 
-/* C10PROMOTE: the default argument promotion of type: an enum is first replaced by its
+/* PROMOTED_ARGUMENT_TYPE: the default argument promotion of type: an enum is first replaced by its
    underlying integer type; integral kinds smaller than int become int (INT_TYPE is
    the int type); float becomes double; anything else is returned unchanged. */
-/* 00B1 */
-static unsigned int near pascal C10PROMOTE(register unsigned int type)
+static unsigned int near pascal PROMOTED_ARGUMENT_TYPE(register unsigned int type)
 {
     if(TYPE_W(type,TYPE_KIND)==TK_ENUM)
         type=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE);
@@ -69,12 +67,11 @@ static unsigned int near pascal C10PROMOTE(register unsigned int type)
     return type;
 }
 
-/* C10DEFAULTS: returns 1 when the prototyped function type "type" could be compatible
+/* MATCHES_UNPROTOTYPED: returns 1 when the prototyped function type "type" could be compatible
    with an unprototyped declaration of the same function: it must have no ellipsis
    (TYPE_FUNC_FLAGS bit 4) and every parameter type must already be its own promoted
    type (no char, short or float parameters). */
-/* 0109 */
-static unsigned char near pascal C10DEFAULTS(register unsigned int type)
+static unsigned char near pascal MATCHES_UNPROTOTYPED(register unsigned int type)
 {
     register unsigned int parameter;
 
@@ -82,7 +79,7 @@ static unsigned char near pascal C10DEFAULTS(register unsigned int type)
         return 0;
     parameter=TYPE_W(type,TYPE_PARAMS);
     while(parameter) {
-        if(C10PROMOTE(FORMAL_W(parameter,FORMAL_TYPE))!=FORMAL_W(parameter,FORMAL_TYPE))
+        if(PROMOTED_ARGUMENT_TYPE(FORMAL_W(parameter,FORMAL_TYPE))!=FORMAL_W(parameter,FORMAL_TYPE))
             return 0;
         parameter=FORMAL_W(parameter,FORMAL_NEXT);
     }
@@ -93,7 +90,6 @@ static unsigned char near pascal C10DEFAULTS(register unsigned int type)
    is compatible with anything). mode 0: const/volatile must match at every level; mode
    1: the top-level qualifiers are ignored but inner levels must match; mode 2: qualifiers
    are ignored at every level (used by expr/EXPRCHK.C). Called from about 90 places. */
-/* 0156, with its genuine CS switch table at0535..0547. */
 unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
     register unsigned int second,unsigned int mode)
 {
@@ -165,9 +161,9 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
         /* one side has no prototype (flag 8): C accepts it when the other side's
            parameters survive default promotion; C++ always accepts it */
         if(TYPE_B(first,TYPE_FUNC_FLAGS)&8)
-            return CPP_MODE || C10DEFAULTS(second);
+            return CPP_MODE || MATCHES_UNPROTOTYPED(second);
         if(TYPE_B(second,TYPE_FUNC_FLAGS)&8)
-            return CPP_MODE || C10DEFAULTS(first);
+            return CPP_MODE || MATCHES_UNPROTOTYPED(first);
         if((TYPE_B(first,TYPE_FUNC_FLAGS)&4)!=(TYPE_B(second,TYPE_FUNC_FLAGS)&4))
             return 0;
         firstparameter=TYPE_W(first,TYPE_PARAMS);
@@ -193,9 +189,9 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
                     secondtype=POINTER_TARGET(secondtype);
             }
             if(TYPE_B(first,TYPE_FUNC_FLAGS)&8)
-                secondtype=C10PROMOTE(secondtype);
+                secondtype=PROMOTED_ARGUMENT_TYPE(secondtype);
             else if(TYPE_B(second,TYPE_FUNC_FLAGS)&8)
-                firsttype=C10PROMOTE(firsttype);
+                firsttype=PROMOTED_ARGUMENT_TYPE(firsttype);
             if(!TYPES_COMPATIBLE(firsttype,secondtype,mode))
                 return 0;
             firstparameter=FORMAL_W(firstparameter,FORMAL_NEXT);
@@ -210,7 +206,6 @@ unsigned char far pascal TYPES_COMPATIBLE(register unsigned int first,
 
 /* TYPE_ALIGNMENT: returns 2 when word alignment is on and the type is bigger than one
    byte, else 1 (bytes). */
-/* 0547: natural alignment is capped at two bytes when enabled. */
 unsigned int far pascal TYPE_ALIGNMENT(unsigned int type)
 {
     return BCC_PACK_FLAG && TYPE_SIZE(type)>1L?2:1;
@@ -224,7 +219,6 @@ unsigned int far pascal TYPE_ALIGNMENT(unsigned int type)
    pointer (near pointer, mode 0x0B, to a non-function) is as big as an unsigned int (row 6
    of KIND_SIZE_TABLE), a member function pointer as big as MEMBER_PTR_CLASS_TYPE. All
    other kinds come from KIND_SIZE_TABLE. */
-/* 0570, with its genuine CS switch table at061B..062D. */
 long far pascal TYPE_SIZE(register unsigned int type)
 {
     if(!type)

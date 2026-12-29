@@ -8,8 +8,6 @@
    or merges outside it.  request_size gets the new byte size and tracked_size
    drops for a tracked node.  Used by CHANGE_HEAP_NODE_MODE and
    RESIZE_HANDLE_BLOCK; the caller checks that the size really shrinks. */
-/* Complete zero-build proposal for original resident0094:1399..1441.
-   Current selected heap DS, observed node/control prefixes, no owned DATA. */
 #include "RHHEAP.H"
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
 extern HeapNode near * near pascal RNEWNODE(void);

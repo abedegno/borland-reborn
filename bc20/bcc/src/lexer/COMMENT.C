@@ -17,7 +17,7 @@
    end-of-input marker; reaching it reports error 41 with the line the
    comment began on.  SCAN_EMPTY is an empty function from the same
    source, probably a placeholder hook. */
-/* ---- LEXCBLK (listing E0B3) ---- */
+
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -198,7 +198,7 @@ done:
     ;
 }
 
-/* ---- LEXCLIN (listing E166) ---- */
+
 /* Skips a line comment (two slashes) up to, but not including, the line end. */
 void far pascal COMMENT_LINE(void)
 {
@@ -258,7 +258,7 @@ done:
 
 #endif
 
-/* ---- LEXNONE (listing E1CC) ---- */
+
 /* Does nothing; value is ignored.  Probably installed where a scanner
    hook must be called but no work is needed. */
 void far pascal SCAN_EMPTY(int value)

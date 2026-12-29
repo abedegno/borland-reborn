@@ -3,7 +3,6 @@
    (code nodes, operands, data bytes, line numbers, variables). Entry points:
    CLEAR_BACKEND_STATE, INIT_BACKEND, SHUT_DOWN_BACKEND. Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO052 (ovr_1d32_9d6d) as one source. */
 /* opts: -mm -O -Z -p -Y -y */
 /* Overview: start and end of the back end for one source file.
    CLEAR_BACKEND_STATE runs early in every compile (from INIT_POOLS_AND_KEYWORDS in
@@ -21,8 +20,6 @@
    sets its growth step and calls POOL_INIT, which allocates the first segment. */
 
 
-
-/* ---- STOVR138 (listing ovr_1d32_9d6d:D6D0) ---- */
 #include "RTL.H"
 extern unsigned char NODE_SERIAL_COUNTER[0x43];
 /* Zeroes the back-end globals laid out from NODE_SERIAL_COUNTER on (0x43 bytes), so
@@ -32,7 +29,7 @@ void far pascal CLEAR_BACKEND_STATE(void)
     RTL_MEMSET(NODE_SERIAL_COUNTER,0,sizeof(NODE_SERIAL_COUNTER));
 }
 
-/* ---- STOVR139 (listing ovr_1d32_9d6d:D6E6) ---- */
+
 struct Pool { unsigned int segment,step,unit,used; };
 extern unsigned int CURRENT_OWNER_TAG,BACKEND_OWNER_TAG;
 extern struct Pool FLOW_BLOCK_POOL_SEG,CASE_ENTRY_POOL_SEG,CODE_OP_POOL_SEG,CODE_OPERAND_POOL_SEG;
@@ -70,8 +67,7 @@ void far pascal INIT_BACKEND(char far *filename)
 }
 #undef INIT_POOL
 
-/* ---- STOVR140 (listing ovr_1d32_9d6d:D82B) ---- */
-extern unsigned int CURRENT_OWNER_TAG,BACKEND_OWNER_TAG;
+
 extern void (far pascal *FINISH_OUTPUT_HOOK)(void);
 extern void far pascal FREE_TAG_NODES(unsigned int);
 extern void far pascal FREE_OWNER_TAG(unsigned int);

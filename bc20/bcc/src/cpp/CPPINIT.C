@@ -41,9 +41,8 @@
 #define E(n,o) AT_W(EXPR_POOL_SEG,(unsigned int)(n)+(o))
 #define EL(n,o) AT_L(EXPR_POOL_SEG,(unsigned int)(n)+(o))
 #define LINK(n,o) AT_W(TAG_BODY_POOL_SEG,(unsigned int)(n)+(o))
-#define LOCATION(n) (*(struct C29Location far *)MK_FP(EXPR_POOL_SEG,(unsigned int)(n)+20))
+#define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(unsigned int)(n)+20))
 
-/* 0000: serialize, consume the original tree, and publish its independent record. */
 /* QUEUE_INIT_EXPR: packs initialization expression (consumed) into a
    PACKED_EXPR_POOL_SEG record and links it (word 10 of the record) in front of
    FILE_INIT_EXPR_QUEUE outside functions or LOCAL_INIT_EXPR_LIST inside one
@@ -62,7 +61,6 @@ void far pascal QUEUE_INIT_EXPR(register unsigned int expression)
         LOCAL_INIT_EXPR_LIST=record;
     }
 }
-/* 004E: signed LONG ordering, but the real padding-count consumer is one WORD. */
 /* PAD_TO_POSITION: emits zero bytes until the data position *cursor reaches end. */
 static void near pascal PAD_TO_POSITION(long end,long far *cursor)
 {
@@ -71,7 +69,6 @@ static void near pascal PAD_TO_POSITION(long end,long far *cursor)
         *cursor=end;
     }
 }
-/* 008C: reference initialization and exact temporary-scope cleanup. */
 /* INIT_REFERENCE: parses "= expression" for reference symbol of reference type type
    and emits or queues the stored address. An lvalue of the referred type is bound
    directly. Otherwise a temporary object of the referred type is created (and linked
@@ -139,7 +136,6 @@ finish_tree:
         EMIT_CONST_INIT_VALUE(CONVERT_EXPR_TO_TYPE(MAKE_POINTER_TYPE(T(type,7),T(type,0),0),expression,0));
     SET_STREAM(saved_scope);
 }
-/* 03B1: retain the incoming source location before any scanner work. */
 /* PARSE_OBJECT_INIT: parses the initializer of class object symbol: "= expression"
    (an initialization node), "(args)" (a constructor call through BUILD_INIT_CALL), or
    nothing (default construction; arrays element by element through
@@ -148,7 +144,7 @@ finish_tree:
 unsigned int far pascal PARSE_OBJECT_INIT(unsigned int symbol,register unsigned int type)
 {
     unsigned int initial;
-    struct C29Location location;
+    struct SourceLocation location;
     register unsigned int expression;
     location.file=CURRENT_TOKEN_RECORD.location.file;
     location.line=CURRENT_TOKEN_RECORD.location.line;
@@ -170,7 +166,6 @@ unsigned int far pascal PARSE_OBJECT_INIT(unsigned int symbol,register unsigned 
     LOCATION(expression)=location;
     return expression;
 }
-/* 0478: direct class setup or expression emission, then the original outer-chain update. */
 /* INIT_CLASS_OBJECT: initializes class object symbol. "= {" is an aggregate list
    (INIT_DECLARATOR); anything else goes through PARSE_OBJECT_INIT, is checked and
    queued, and a static object's storage is reserved as zeros. At file scope the
@@ -201,7 +196,6 @@ void far pascal INIT_CLASS_OBJECT(register unsigned int symbol,register unsigned
     if(!BCC_TREE_SPECIAL.root)
         TEMP_DESTRUCTOR_LIST=REGISTER_TEMP_DESTRUCTOR(MAKE_SYMBOL_NODE(symbol),type,TEMP_DESTRUCTOR_LIST);
 }
-/* 054E: initialize symbol category and pass the genuine LONG cursor output. */
 /* DEFINE_SCALAR_INITIALIZER: turns symbol into a real variable of type initialized
    by the (non-constant) expression initial: at file scope a static (storage class 3)
    with storage in its data segment, inside a function an auto variable (class 5)
@@ -227,7 +221,6 @@ void far pascal DEFINE_SCALAR_INITIALIZER(register unsigned int symbol,register 
     if(!BCC_TREE_SPECIAL.root)
         SET_STREAM(saved_scope);
 }
-/* 05DE: scalar constant publication or the existing full initializer path. */
 /* PARSE_CONST_INITIALIZER: initializer of a const scalar. A value known at compile
    time is stored in the symbol itself (SYM_CONST_VALUE: a long, or the 10-byte real)
    so uses fold to the constant (RESOLVE_SYMBOL_NODE in CPPCAST.C does that for storage
@@ -261,7 +254,6 @@ store_type:
         FREE_EXPR_TREE(expression);
     }
 }
-/* 06F3: aggregate construction; the final BYTE is a genuine unused incoming formal. */
 /* CONSTRUCT_ARRAY_ELEMENTS: inside an aggregate initializer, the remaining count
    elements of class type (from position *cursor of array symbol) are default
    constructed: queues a call of VECTOR_NEW_SYMBOL (VECTOR_VNEW_SYMBOL with virtual

@@ -13,7 +13,6 @@
    deleted.  Returns the free node when it is big enough, else 0 (the
    compaction is done anyway).  The callers pass (needed, head, end) to
    compact the whole movable area. */
-/* Unbuilt ordinary-C caller proposal; foreign move callbacks may rebase DS. */
 #include "RHHEAP.H"
 extern void near pascal RHUNLINK(HeapNode near *node);
 struct PoolNode;

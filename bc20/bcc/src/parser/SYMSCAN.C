@@ -29,7 +29,7 @@
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 #define TB(n,o) (*(unsigned char far *)MK_FP(TYPE_POOL,(unsigned int)(n)+(o)))
 
-/* 0000: full bucket/chain/symbol traversal, genuine private near Y. */
+/* Goes through all symbols of the name hash table; see the overview. */
 static void near pascal SCAN_FILE_SYMBOLS(void)
 {
     int bucket;
@@ -51,7 +51,7 @@ static void near pascal SCAN_FILE_SYMBOLS(void)
                     break;
                 }
                 flags=SB(symbol,SYM_FLAGS);
-                /* Dispatch on the storage class (bits 3-7; C0SELECT in
+                /* Dispatch on the storage class (bits 3-7; DECLARE_IN_SCOPE in
                    EXTDECL.C assigns them): 2 extern, which reserves no
                    storage and only clears prepared flag 0x80 when the type
                    has no size; 3 file static and 4 block static, which can
@@ -114,7 +114,7 @@ static void near pascal SCAN_FILE_SYMBOLS(void)
     }
 }
 
-/* 0286: sole FAR export; the helper owns all substantive work. */
+/* The entry point: only calls SCAN_FILE_SYMBOLS. */
 void far pascal CHECK_FILE_SYMBOLS(void)
 {
     SCAN_FILE_SYMBOLS();

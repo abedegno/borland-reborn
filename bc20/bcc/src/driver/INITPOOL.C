@@ -31,7 +31,6 @@ extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,un
    writes them as dependency records into the object file.
    END_SESSION records the free-memory low-water mark, shuts the back end down and frees
    everything allocated under the session's owner tag (INIT_OPTION). */
-/* 0000: actual resource limit, complete dispatch-table installation, then session start. */
 /* Compiles the C++ source file name. Unless a memory limit was given (C31_MEMORY_OPTION)
    it asks the heap to leave 135000 bytes (the IDE: 125000) of conventional memory free, probably for the
    overlay buffer; too little memory is fatal. HEAP_RESERVE_BYTES records how much of
@@ -46,7 +45,6 @@ void far pascal BEGIN_SESSION(char far *name)
     OPEN_SESSION_SOURCE(name);
     PARSE_EXTERNAL_DECLARATIONS();
 }
-/* 0069: record the real signed LONG minimum and release the session. */
 /* status: nonzero when the compile failed (passed to SHUT_DOWN_BACKEND, which then
    deletes the output file). "elapsed" is really the free heap left now; MIN_FREE_HEAP
    keeps the lowest value seen, printed at the end as "Available memory". The calls
@@ -68,7 +66,6 @@ void far pascal END_SESSION(unsigned int status)
     RESTORE_MALLOC_POOL_MARK();     /* neither this nor the low-water mark is in the IDE */
 #endif
 }
-/* 00CE: allocate and retain the session name before opening the scanner. */
 /* Resets the front end and opens name as the main source file (fatal if it cannot be
    opened). CURRENT_FILE_NAME becomes a copy of name in the string pool. Then the name is
    added to the source-file list and the -D macros are defined. */
@@ -160,7 +157,6 @@ static void near pascal OPEN_SESSION_SOURCE(char far *name)
     DEFINE_COMMAND_LINE_MACROS();
 #endif
 }
-/* 0154: idempotent second phase; materialize names before invoking the backend. */
 /* Enters SESSION_PHASE 2 (does nothing if already there). BCC_DEBUG_NAME receives the
    main source file name (first entry of SOURCE_FILE_LIST; +2 skips the link word) and is
    used as the module name. DEFINE_SEGMENT's first argument is the alignment (1 byte,
@@ -193,19 +189,18 @@ void far pascal BEGIN_BACKEND_PHASE(void)
         EMIT_DEPENDENCY_HOOK(BCC_DEBUG_NAME);
     }
 }
-/* 0240: real bank descriptors, repeated indexed stores and native keyword groups. */
 /* Fresh front-end state for a compile: clears the 1024-entry name hash table, makes
    INIT_OPTION the heap's default owner tag (SET_DEFAULT_OWNER_TAG), sets up eight pools, resets the
    error counts, warnings and back-end state, and clears TOKEN_TEXT_BUFFER together with the
    0x1083 bytes of globals that follow it.
-   Each C31Bank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
+   Each PoolBank is a pool descriptor: segment, growth step ("capacity"), unit ("used",
    set to the same value) and an extra word cleared to 0; POOL_INIT allocates the first
    segment. The writes through C31_BANKS[CURRENT_BANK_INDEX=0] set CURRENT_BANK_INDEX to
    0 each time and fill bank 0. */
 static void near pascal INIT_POOLS_AND_KEYWORDS(void)
 {
     int extended;
-    struct C31Keyword far *words;
+    struct Keyword far *words;
     register int group;
     register int left;
     RTL_MEMSET(NAME_HASH_TABLE,0,2048);

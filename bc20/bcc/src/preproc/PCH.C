@@ -2,7 +2,6 @@
 /* Role: precompiled headers (PCH_*): hdrfile, hdrstop, saved preamble. Entry points:
    ADD_PCH_DEPENDENCY, SAVE_WARNING_SWITCH, CONTEXT_DIAGNOSTIC, SAVE_OPTION_STRING,
    REPLAY_PREAMBLE, INIT_PCH_STATE, TRY_PCH_LOAD. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO069 (ovr_1da8_abec) as one source. */
 /* opts: -mm -O -Z -p -Y -y */
 /* Overview: precompiled headers.  When the option is on (PCH_OPTION_MODE
    nonzero), TRY_PCH_LOAD runs at the start of a compile, before the
@@ -41,7 +40,7 @@
 #include "POOL.H"
 #include "IDE.H"
 
-/* ---- ADD_PCH_DEPENDENCY (listing BEC0) ---- */
+
 #include <dos.h>
 extern unsigned int STRING_POOL_SEG;
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *, unsigned int);
@@ -74,7 +73,7 @@ void far pascal ADD_PCH_DEPENDENCY(void)
     PCH_DEPENDENCY_TAIL = entry;
 }
 
-/* ---- STAOV0FA (listing BF52) ---- */
+
 #include <dos.h>
 
 /* Makes a new trie node (no sibling, no child, no saved state yet) for
@@ -95,7 +94,7 @@ static unsigned int near pascal NEW_PREAMBLE_TRIE_NODE(unsigned int node)
     return entry;
 }
 
-/* ---- STAOV0FB (listing BFD3) ---- */
+
 #include <dos.h>
 static unsigned int near pascal NEW_PREAMBLE_TRIE_NODE(unsigned int);
 extern int far pascal COMPARE_NAME(char far *,char far *);
@@ -131,7 +130,7 @@ static unsigned int near pascal FIND_OR_ADD_PREAMBLE(register unsigned int tree,
     }
 }
 
-/* ---- APPEND_DIRECTIVE_LIST (listing C077) ---- */
+
 #include <dos.h>
 
 
@@ -151,7 +150,7 @@ static unsigned int near pascal APPEND_DIRECTIVE_LIST(register unsigned int node
     }
 }
 
-/* ---- FIND_PREAMBLE (listing C0AE) ---- */
+
 #include <dos.h>
 
 /* Like FIND_OR_ADD_PREAMBLE but read-only: returns the trie node of the
@@ -187,16 +186,16 @@ static unsigned int near pascal FIND_PREAMBLE(register unsigned int tree,registe
     }
 }
 
-/* ---- COLLECT_POOL_SIZES (listing C131) ---- */
-struct C31Bank { unsigned int segment,capacity,used,extra; };
-extern struct C31Bank near * near  POOL_BANK_TABLE[];
+
+struct PoolBank { unsigned int segment,capacity,used,extra; };
+extern struct PoolBank near * near  POOL_BANK_TABLE[];
 
 /* Writes the used size of each of the 37 pools in POOL_BANK_TABLE into
    output (0xFFFF for a pool that was never set up) and returns their sum. */
 static unsigned long near pascal COLLECT_POOL_SIZES(unsigned int far *output)
 {
     unsigned long total = 0;
-    struct C31Bank near * near *entry = POOL_BANK_TABLE;
+    struct PoolBank near * near *entry = POOL_BANK_TABLE;
 
     while (entry < POOL_BANK_TABLE+37) {
         if ((*entry)->segment) {
@@ -211,7 +210,7 @@ static unsigned long near pascal COLLECT_POOL_SIZES(unsigned int far *output)
     return total;
 }
 
-/* ---- SAVE_OPTION_FLAGS (listing C18A) ---- */
+
 /* Copies the 11 option bytes listed in PCH_OPTION_FLAG_PTRS (the options
    a saved state depends on) to dest. */
 static void near pascal SAVE_OPTION_FLAGS(char far *dest)
@@ -224,7 +223,7 @@ static void near pascal SAVE_OPTION_FLAGS(char far *dest)
     }
 }
 
-/* ---- OPTION_FLAGS_DIFFER (listing C1AF) ---- */
+
 /* Nonzero if the 11 saved option bytes at text differ from the current
    options. */
 static int near pascal OPTION_FLAGS_DIFFER(unsigned char far *text)
@@ -239,7 +238,7 @@ static int near pascal OPTION_FLAGS_DIFFER(unsigned char far *text)
     return 0;
 }
 
-/* ---- SAVE_MACRO_SNAPSHOT (listing C1DD) ---- */
+
 #include <dos.h>
 extern unsigned int  NAME_POOL_SEG;
 extern unsigned int  HASH_CHAIN_LINK_SEG;
@@ -272,7 +271,7 @@ static void near pascal SAVE_MACRO_SNAPSHOT(void)
     }
 }
 
-/* ---- ALLOC_PCH_FILE_SPACE (listing C29B) ---- */
+
 #include <dos.h>
 
 /* Returns a file position for size bytes: a block from the free list at
@@ -308,7 +307,7 @@ static long near pascal ALLOC_PCH_FILE_SPACE(long size)
     }
 }
 
-/* ---- STAOV103 (listing C33E) ---- */
+
 #include <dos.h>
 
 /* Meant to put the file block at position value2, of size value1, on the
@@ -340,7 +339,7 @@ static void near pascal FREE_PCH_FILE_SPACE(long value2, long value1)
     head = block;
 }
 
-/* ---- WRITE_PCH_DATA (listing C3AE) ---- */
+
 extern char far *PCH_FILE_NAME;
 extern void far pascal RTL_CLOSE(unsigned int value);
 extern int far pascal DELETE_FILE(char far *path);
@@ -358,7 +357,7 @@ static int near pascal WRITE_PCH_DATA(void far *buffer,unsigned int size)
     return 1;
 }
 
-/* ---- INVALIDATE_PCH_ENTRY (listing C3F9) ---- */
+
 #include <dos.h>
 static unsigned int near pascal FIND_OR_ADD_PREAMBLE(unsigned int, unsigned int);
 extern long far pascal RTL_LSEEK(int, long, unsigned int);
@@ -392,7 +391,7 @@ static void near pascal INVALIDATE_PCH_ENTRY(void)
     }
 }
 
-/* ---- WRITE_PCH_ENTRY (listing C4B6) ---- */
+
 extern char  NAME_HASH_TABLE[];
 #include <dos.h>
 extern unsigned int TOKEN_STREAM_POS;
@@ -425,7 +424,7 @@ static void near pascal WRITE_PCH_ENTRY(void)
     long total;
     struct Header header;
     register unsigned int entry;
-    register struct C31Bank near * near *pool;
+    register struct PoolBank near * near *pool;
     if(PCH_FILE_HANDLE<0) {
         PCH_FILE_HANDLE=RTL_CREAT(PCH_FILE_NAME,0);
         if(PCH_FILE_HANDLE<0) return;
@@ -476,9 +475,9 @@ static void near pascal WRITE_PCH_ENTRY(void)
     if(WRITE_PCH_DATA(&PCH_FILE_MAGIC,10)) return;
 }
 
-/* ---- RELOCATE_NAME_BANKS (listing C715) ---- */
+
 #include <dos.h>
-extern struct C31Bank near  C31_BANKS[];
+extern struct PoolBank near  C31_BANKS[];
 
 /* Each 6-byte name record holds, in its third word, the near address of
    the bank (in C31_BANKS) holding its text.  If C31_BANKS is at a
@@ -496,7 +495,7 @@ static void near pascal RELOCATE_NAME_BANKS(void)
     }
 }
 
-/* ---- MACRO_SNAPSHOT_DIFFERS (listing C74D) ---- */
+
 #include <dos.h>
 
 
@@ -516,7 +515,7 @@ static int near pascal MACRO_SNAPSHOT_DIFFERS(register unsigned int second, regi
     return 0;
 }
 
-/* ---- PCH_DEPENDENCIES_CHANGED (listing C77F) ---- */
+
 #include <dos.h>
 
 
@@ -536,7 +535,7 @@ static int near pascal PCH_DEPENDENCIES_CHANGED(void)
     return 0;
 }
 
-/* ---- NOTIFY_PCH_DEPENDENCIES (listing C7CF) ---- */
+
 #include <dos.h>
 
 extern void (far *EMIT_DEPENDENCY_HOOK)(void far *value);
@@ -556,7 +555,7 @@ static void near pascal NOTIFY_PCH_DEPENDENCIES(void)
     }
 }
 
-/* ---- OFFSET_SEGMENT_RECORDS (listing C807) ---- */
+
 #include <dos.h>
 
 extern unsigned int  SRCFILE_POOL_SEG;
@@ -579,7 +578,7 @@ static void near pascal OFFSET_SEGMENT_RECORDS(unsigned int value)
     }
 }
 
-/* ---- REPLAY_SAVED_OPTIONS (listing C83F) ---- */
+
 #include <dos.h>
 extern void far pascal APPLY_OPTION(char far *,unsigned int);
 #define BYTE(n) (*((unsigned char far *)MK_FP(SAVED_OPTION_POOL_SEG,offset+(n))))
@@ -608,7 +607,7 @@ static void near pascal REPLAY_SAVED_OPTIONS(void)
 }
 #undef BYTE
 
-/* ---- LOAD_PCH_FILE (listing C900) ---- */
+
 #include <dos.h>
 struct Save { char data[14]; };
 extern unsigned char COMPILER_MODE;
@@ -645,7 +644,7 @@ static int near pascal LOAD_PCH_FILE(void)
     unsigned int base,offset,old;
     unsigned char header[112];
     struct Save saved;
-    register struct C31Bank near * near *pool;
+    register struct PoolBank near * near *pool;
     register unsigned int entry;
     PCH_FILE_HANDLE=RTL_OPEN(PCH_FILE_NAME,2);
     if (PCH_FILE_HANDLE<0) return -1;
@@ -725,7 +724,7 @@ static int near pascal LOAD_PCH_FILE(void)
 #undef POOL
 #undef SAVED_GLOBAL
 
-/* ---- NEXT_LINE_IS_DIRECTIVE (listing CC4C) ---- */
+
 extern unsigned int  INPUT_INDEX;
 extern char  CHAR_CLASS[];
 extern int far pascal SCAN_NEXT(int value);
@@ -763,7 +762,7 @@ static int near pascal NEXT_LINE_IS_DIRECTIVE(void)
     return 1;
 }
 
-/* ---- PUSH_BACK_DIRECTIVE (listing CCB3) ---- */
+
 #include <dos.h>
 extern void far pascal STRING_APPEND(char far *,char far *);
 extern void far pascal BCC_INPUT_STRING(char far *);
@@ -788,7 +787,7 @@ static int near pascal PUSH_BACK_DIRECTIVE(char near *text,register int flag)
     return flag;
 }
 
-/* ---- PCH_DIRECTIVE_PRAGMA (listing CD0F) ---- */
+
 #include <dos.h>
 extern unsigned int INPUT_LIMIT;
 extern char near *TOKEN_PTR;
@@ -840,7 +839,7 @@ static int near pascal PCH_DIRECTIVE_PRAGMA(int value)
 }
 #undef GETBYTE
 
-/* ---- ADD_PREAMBLE_ENTRY (listing CE5B) ---- */
+
 #include <dos.h>
 
 /* Appends a directive record of kind with text name and the current
@@ -867,7 +866,7 @@ static void near pascal ADD_PREAMBLE_ENTRY(unsigned int kind,char near *name)
     PREAMBLE_LIST_TAIL=entry;
 }
 
-/* ---- PCH_DIRECTIVE_INCLUDE (listing CED7) ---- */
+
 #include <dos.h>
 extern char near *far pascal TOKEN_TRIM(void);
 extern void far cdecl REPORT_ERROR(int,...);
@@ -932,7 +931,7 @@ static int near pascal PCH_DIRECTIVE_INCLUDE(int value)
 }
 #undef GETBYTE
 
-/* ---- PCH_DIRECTIVE_ELSE (listing D02D) ---- */
+
 #include <dos.h>
 
 /* A directive that cannot be recorded (#else and the like): executed at
@@ -942,7 +941,7 @@ static int near pascal PCH_DIRECTIVE_ELSE(int value)
     return PUSH_BACK_DIRECTIVE(TOKEN_TEXT_BUFFER,PREAMBLE_LIST_HEAD==0 ? 1 : 0);
 }
 
-/* ---- PCH_PUSH_BACK_DIRECTIVE_NOW (listing D04C) ---- */
+
 #include <dos.h>
 
 /* A directive that is always executed at once without ending the
@@ -952,7 +951,7 @@ static int near pascal PCH_PUSH_BACK_DIRECTIVE_NOW(int value)
     return PUSH_BACK_DIRECTIVE(TOKEN_TEXT_BUFFER,1);
 }
 
-/* ---- READ_DIRECTIVE_LINE (listing D060) ---- */
+
 #include <dos.h>
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : \
     ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])
@@ -972,7 +971,7 @@ static char near *near pascal READ_DIRECTIVE_LINE(int value)
 }
 #undef GETBYTE
 
-/* ---- PCH_DIRECTIVE_DEFINE (listing D0C5) ---- */
+
 #include <dos.h>
 
 /* #define in the preamble: executed at once while the preamble is empty
@@ -987,7 +986,7 @@ static int near pascal PCH_DIRECTIVE_DEFINE(int value)
     return 1;
 }
 
-/* ---- ADD_CONDITIONAL_ENTRY (listing D0F3) ---- */
+
 #include <dos.h>
 
 /* #if, #ifdef or #ifndef (kind 3, 4, 5) in the preamble: executed at once
@@ -1004,7 +1003,7 @@ static int near pascal ADD_CONDITIONAL_ENTRY(int value,unsigned int kind)
     return 1;
 }
 
-/* ---- PCH_DIRECTIVE_IF (listing D124) ---- */
+
 #include <dos.h>
 /* #if in the preamble: run at once or recorded (ADD_CONDITIONAL_ENTRY kind 3). */
 static int near pascal PCH_DIRECTIVE_IF(int value)
@@ -1012,7 +1011,7 @@ static int near pascal PCH_DIRECTIVE_IF(int value)
     return ADD_CONDITIONAL_ENTRY(value,3);
 }
 
-/* ---- PCH_DIRECTIVE_IFDEF (listing D137) ---- */
+
 #include <dos.h>
 /* #ifdef in the preamble: run at once or recorded (ADD_CONDITIONAL_ENTRY kind 4). */
 static int near pascal PCH_DIRECTIVE_IFDEF(int value)
@@ -1020,7 +1019,7 @@ static int near pascal PCH_DIRECTIVE_IFDEF(int value)
     return ADD_CONDITIONAL_ENTRY(value,4);
 }
 
-/* ---- PCH_DIRECTIVE_IFNDEF (listing D14A) ---- */
+
 #include <dos.h>
 /* #ifndef in the preamble: run at once or recorded (ADD_CONDITIONAL_ENTRY kind 5). */
 static int near pascal PCH_DIRECTIVE_IFNDEF(int value)
@@ -1028,7 +1027,7 @@ static int near pascal PCH_DIRECTIVE_IFNDEF(int value)
     return ADD_CONDITIONAL_ENTRY(value,5);
 }
 
-/* ---- PCH_DIRECTIVE_ENDIF (listing D15D) ---- */
+
 #include <dos.h>
 
 /* #endif in the preamble: recorded if it closes a recorded conditional,
@@ -1044,7 +1043,7 @@ static int near pascal PCH_DIRECTIVE_ENDIF(int value)
     return 1;
 }
 
-/* ---- SKIP_BLANKS_AND_NEWLINES (listing D18F) ---- */
+
 #include <dos.h>
 
 extern char  CHAR_CLASS[];
@@ -1065,7 +1064,7 @@ static unsigned int near pascal SKIP_BLANKS_AND_NEWLINES(unsigned int value)
 }
 #undef GETBYTE
 
-/* ---- SCAN_EXTERN_LINKAGE (listing D1E1) ---- */
+
 #include <dos.h>
 extern char  _CTYPE[];
 static void near pascal ADD_PREAMBLE_ENTRY(unsigned int kind,char near *name);
@@ -1129,7 +1128,7 @@ rewind:
 }
 #undef GETBYTE
 
-/* ---- SCAN_PREAMBLE_DIRECTIVE (listing D38D) ---- */
+
 #include <dos.h>
 struct Handler { char near *name; int (near pascal *run)(unsigned int); };
 extern struct Handler  PREAMBLE_DIRECTIVE_TABLE[];
@@ -1166,7 +1165,7 @@ static int near pascal SCAN_PREAMBLE_DIRECTIVE(void)
 }
 #undef GETBYTE
 
-/* ---- RESET_PCH_STATE (listing D47B) ---- */
+
 extern void far pascal POOL_TRIM(unsigned int far *,unsigned int);
 
 /* Empties all the precompiled-header pools once the preamble is done. */
@@ -1190,7 +1189,7 @@ static void near pascal RESET_PCH_STATE(void)
     PCH_DIAGNOSTIC_ISSUED=0;
 }
 
-/* ---- STAG002 (listing D504) ---- */
+
 #include <dos.h>
 /* Returns the #endif record (kind 6) that closes the conditional whose
    body starts at record input, counting nested #if kinds (3 to 5); the
@@ -1213,7 +1212,7 @@ static unsigned int near pascal FIND_MATCHING_ENDIF(unsigned int input)
     }
 }
 
-/* ---- FIND_BALANCED_BLOCK_END (listing D54F) ---- */
+
 #include <dos.h>
 
 /* Walks the directive list from node over balanced #if ... #endif and
@@ -1255,7 +1254,7 @@ static unsigned int near pascal FIND_BALANCED_BLOCK_END(register unsigned int no
     return node;
 }
 
-/* ---- FIND_PREAMBLE_END (listing D5ED) ---- */
+
 #include <dos.h>
 
 static unsigned int near pascal FIND_BALANCED_BLOCK_END(unsigned int node,unsigned int nested);
@@ -1282,7 +1281,7 @@ static unsigned int near pascal FIND_PREAMBLE_END(register unsigned int value)
     return prev;
 }
 
-/* ---- REBUILD_DIRECTIVE_TEXT (listing D635) ---- */
+
 #include <dos.h>
 #define NODETEXT ((char far *)MK_FP(PREAMBLE_POOL_SEG,node+PDIR_TEXT))
 #define WORD(n) (*((int far *)MK_FP(PREAMBLE_POOL_SEG,node+(n))))
@@ -1349,7 +1348,7 @@ static void near pascal REBUILD_DIRECTIVE_TEXT(register unsigned int node)
 #undef NODETEXT
 #undef WORD
 
-/* ---- SAVE_WARNING_SWITCH (listing D7AD) ---- */
+
 #include <dos.h>
 /* Records a #pragma warn switch made inside a header (prefix '+', '-' or
    '.', then the warning name) for REPLAY_SAVED_OPTIONS. */
@@ -1362,7 +1361,7 @@ void far pascal SAVE_WARNING_SWITCH(char far *text, unsigned char prefix)
     STRING_COPY(MK_FP(SAVED_OPTION_POOL_SEG,node), text);
 }
 
-/* ---- STAOV118 (listing D7EB) ---- */
+
 /* Notes that the headers need the compile to go through the assembler
    (called from CHECK_NAME_CONTEXT in PREPROC.C, probably the #pragma
    inline handler, when it runs inside a header); saved in the state's header so
@@ -1372,7 +1371,7 @@ void far pascal CONTEXT_DIAGNOSTIC(void)
     PCH_DIAGNOSTIC_ISSUED = 1;
 }
 
-/* ---- SAVE_OPTION_STRING (listing D7F5) ---- */
+
 #include <dos.h>
 /* Records a #pragma option text made inside a header, marked '=' (0x3D),
    for REPLAY_SAVED_OPTIONS. */
@@ -1385,7 +1384,7 @@ void far pascal SAVE_OPTION_STRING(char far *text)
     STRING_COPY(MK_FP(SAVED_OPTION_POOL_SEG,node), text);
 }
 
-/* ---- STAG003 (listing D831) ---- */
+
 #include <dos.h>
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
@@ -1407,7 +1406,7 @@ static void near pascal PUSH_LANGUAGE_LINKAGE(char far *name)
     }
 }
 
-/* ---- STAG004 (listing D8A8) ---- */
+
 #include <dos.h>
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
 /* The closing brace of an extern "name" block: restores the saved
@@ -1424,7 +1423,7 @@ static void near pascal POP_LANGUAGE_LINKAGE(void)
     }
 }
 
-/* ---- REPLAY_PREAMBLE (listing D8E3) ---- */
+
 #include <dos.h>
 extern int ERROR_COUNT;
 extern long  TOKEN_CONST_VALUE;
@@ -1553,7 +1552,7 @@ void far pascal REPLAY_PREAMBLE(void)
 }
 #undef GETBYTE
 
-/* ---- INIT_PCH_STATE (listing DBBA) ---- */
+
 /* Clears the preamble state and sets up the precompiled-header pools for
    a new compile. */
 void far pascal INIT_PCH_STATE(void)
@@ -1581,7 +1580,7 @@ void far pascal INIT_PCH_STATE(void)
     PCH_DEPENDENCY_HEAD=PCH_DEPENDENCY_TAIL=0;
 }
 
-/* ---- TRY_PCH_LOAD (listing DC7A) ---- */
+
 #include <dos.h>
 extern unsigned int TOKEN_TYPE;
 static int near pascal SCAN_PREAMBLE_DIRECTIVE(void);

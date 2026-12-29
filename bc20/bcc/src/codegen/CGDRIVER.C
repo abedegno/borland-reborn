@@ -2,7 +2,6 @@
 /* Role: per-function back-end driver (GENERATE_FUNCTION_CODE). Entry points:
    GENERATE_FUNCTION_CODE, BACKEND_NOOP_HOOK, LOWER_SWITCHES. Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO05B (ovr_1d69_a3c6) as one source. */
 /* opts: -mm -G -O -Z -p -Y -y */
 /* Overview: the per-function back-end driver. The statement layer builds a function as a
    list of flow blocks (FLOWBLK.C, STMTBLK.C) holding code ops (CODENODE.C); when the
@@ -21,8 +20,6 @@
 #include "DATA.H"
 
 
-
-/* ---- STAOV06B (listing ovr_1d69_a3c6:3C60) ---- */
 void far pascal BACKEND_NOOP_HOOK(void);
 void far pascal LOWER_SWITCHES(void);
 extern unsigned char OPTION_WINDOWS_MODE;
@@ -107,13 +104,13 @@ void far pascal GENERATE_FUNCTION_CODE(void far *value)
     CLEAR_VARIABLE_TABLE();
 }
 
-/* ---- BACKEND_NOOP_HOOK (listing ovr_1d69_a3c6:3D80) ---- */
+
 /* BACKEND_NOOP_HOOK: empty; called first by GENERATE_FUNCTION_CODE. */
 void far pascal BACKEND_NOOP_HOOK(void)
 {
 }
 
-/* ---- STAOV06D (listing ovr_1d69_a3c6:3D85) ---- */
+
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern void far pascal LOWER_SWITCH(unsigned int node);
 

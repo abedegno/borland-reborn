@@ -25,10 +25,9 @@
    match: the six helper names chosen by ?: (0x3F66..0x3F84) stay numbers, as names would
    change BC's code there; map/code-numbers.tsv lists them, so the modding build still
    moves them with the data (found by tests/modbuild/HUGE.C with --pad-data). */
-/* Complete main emitter, including its genuine 100-byte switch suffix. */
 #include <dos.h>
 #include "BUILD.H"
-#include "EMITMAIN.H"
+#include "CGOPER.H"
 #include "MSG.H"
 #include "POOL.H"
 #define PAYLOAD_WORD(n,o) (*(unsigned int far *)MK_FP(CODE_OPERAND_POOL_SEG,(n)*4+(o)))

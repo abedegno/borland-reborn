@@ -8,9 +8,6 @@
    HEAP_ENTRY_BANK view).  Returns 0, or 1002h for a bad handle, which also
    goes to the status hook.  Callers free whole pools this way (OOMHAND.C,
    CONFIG.C, RFILEIO.C). */
-/* Unbuilt complete proposal for resident0094:1C4F..1CBF (112 bytes).
-   Hook declaration is the limited physical CALLER protocol view, not a
-   compatible ordinary-returning declaration of the installed CDECL body. */
 #include <dos.h>
 #include "RHENTRY.H"
 #include "RHHOOK.H"

@@ -3,7 +3,7 @@
 /* Role: C++ compiler-generated special members (constructors, assignment). Entry points:
    INIT_VECTOR_ELEMENTS, BUILD_SPECIAL_MEMBER_BODY. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: the bodies of the special members the compiler declares for a class
-   (IMPLMEMB.C declares them; CPPFINAL.C's C13INITIALIZE compiles them when they are
+   (IMPLMEMB.C declares them; CPPFINAL.C's COMPILE_SPECIAL_MEMBER compiles them when they are
    needed). BUILD_SPECIAL_MEMBER_BODY returns, by SYM_SPECIAL_KIND, the expression that
    forms the whole body:
    - 0 operator=: assign each base and data member from the argument, by its own
@@ -20,7 +20,7 @@
    FORMAL_NAME is what is meant. The functions are written with register
    pseudo-variables (_ES, _BX, _SI, _DI) as in the original; _SI=_SI in
    BUILD_ASSIGN_BODY is a do-nothing statement kept for byte matching.
-   Constructors and the assignment end in &this (token 0x1D), which C13INITIALIZE turns
+   Constructors and the assignment end in &this (token 0x1D), which COMPILE_SPECIAL_MEMBER turns
    into the returned value. INIT_VECTOR_ELEMENTS, also used by CPPCTOR.C and CPPINIT.C,
    builds the run-time call that default constructs every element of an array. */
 #include <dos.h>
@@ -28,8 +28,7 @@
 #include "MSG.H"
 #include "POOL.H"
 
-/* ---- CHECK_MEMBER_CLASS_CALLABLE (listing E8F0) ---- */
-#include <dos.h>
+
 extern long far pascal FORMAT_SPECIAL_MEMBER(unsigned int,unsigned int,unsigned int);
 extern long far pascal FORMAT_SYMBOL(unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,long,long);
@@ -62,8 +61,6 @@ static unsigned char near pascal CHECK_MEMBER_CLASS_CALLABLE(register unsigned i
     return 1;
 }
 
-/* ---- CHECK_COPY_CTOR_MEMBERS (listing E98B) ---- */
-#include <dos.h>
 
 extern unsigned int far pascal FIND_COPY_CTOR(unsigned int,unsigned char);
 /* CHECK_COPY_CTOR_MEMBERS / CHECK_ASSIGN_MEMBERS: CHECK_MEMBER_CLASS_CALLABLE over
@@ -88,8 +85,6 @@ static unsigned char near pascal CHECK_COPY_CTOR_MEMBERS(unsigned int node)
     return result;
 }
 
-/* ---- CHECK_ASSIGN_MEMBERS (listing EA28) ---- */
-#include <dos.h>
 
 extern unsigned int far pascal FIND_COPY_ASSIGN(unsigned int,unsigned char);
 static unsigned char near pascal CHECK_ASSIGN_MEMBERS(unsigned int node)   /* checks operator= of every base and member is callable */
@@ -111,7 +106,7 @@ static unsigned char near pascal CHECK_ASSIGN_MEMBERS(unsigned int node)   /* ch
     return result;
 }
 
-/* ---- MAKE_MEMBER_ACCESS (listing EAC5) ---- */
+
 extern unsigned int far pascal MAKE_FIELD_REF_NODE(unsigned int);
 extern unsigned int far pascal MAKE_SYMBOL_NODE(unsigned int);
 extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int, unsigned int, unsigned int);
@@ -123,8 +118,7 @@ static unsigned int near pascal MAKE_MEMBER_ACCESS(unsigned int first, unsigned 
     return MAKE_BINARY_NODE(0x2F, MAKE_SYMBOL_NODE(second), MAKE_FIELD_REF_NODE(first));
 }
 
-/* ---- INIT_VECTOR_ELEMENTS (listing EAE9) ---- */
-#include <dos.h>
+
 extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
 extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,long,long,unsigned int);
 extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
@@ -168,8 +162,7 @@ unsigned int far pascal INIT_VECTOR_ELEMENTS(unsigned int value,register unsigne
         MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(entry)));
 }
 
-/* ---- COPY_VECTOR_ELEMENTS (listing EC53) ---- */
-#include <dos.h>
+
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_LIST_NODE(unsigned int,unsigned int);
@@ -223,8 +216,7 @@ static unsigned int near pascal COPY_VECTOR_ELEMENTS(unsigned int mode,unsigned 
     return result;
 }
 
-/* ---- BUILD_ASSIGN_BODY (listing EE46) ---- */
-#include <dos.h>
+
 extern unsigned int SCOPE_POOL_SEG;
 extern unsigned int far pascal FIND_NAME_IN_LIST(unsigned int,unsigned int);
 extern unsigned int far pascal BUILD_VBASE_ADDRESS(unsigned int,int,unsigned int);
@@ -289,8 +281,7 @@ next:
     return JOIN_COMMA_EXPR(JOIN_COMMA_EXPR(sum,sum2),MAKE_UNARY_NODE(0x1D,MAKE_SYMBOL_NODE(b)));
 }
 
-/* ---- BUILD_COPY_CTOR_BODY (listing F0FD) ---- */
-#include <dos.h>
+
 extern unsigned int far pascal BUILD_VBASE_INITS(unsigned int,unsigned int);
 extern unsigned int far pascal BUILD_INIT_CALL(unsigned int,unsigned int,unsigned int,unsigned char,unsigned char);
 extern unsigned int far pascal BUILD_VPTR_INITS(unsigned int,unsigned int);
@@ -343,8 +334,7 @@ static unsigned int far pascal BUILD_COPY_CTOR_BODY(unsigned int input,unsigned 
     return item;
 }
 
-/* ---- BUILD_DEFAULT_CTOR_BODY (listing F34F) ---- */
-#include <dos.h>
+
 extern unsigned int far pascal MAKE_CONDITIONAL_NODE(unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal BUILD_BASE_INITS(unsigned char,unsigned int);
 extern unsigned int far pascal BUILD_MEMBER_INITS(unsigned int);
@@ -372,8 +362,7 @@ static unsigned int far pascal BUILD_DEFAULT_CTOR_BODY(unsigned int node,unsigne
     return result;
 }
 
-/* ---- BUILD_IMPLICIT_DESTRUCTOR (listing F44D) ---- */
-#include <dos.h>
+
 extern unsigned int far pascal BUILD_DESTRUCTOR_BODY(unsigned int,unsigned int,unsigned char,unsigned int);
 /* BUILD_IMPLICIT_DESTRUCTOR: the body of the implicit destructor of class first:
    BUILD_DESTRUCTOR_BODY with this (value1) and the flags parameter (value2), guarded
@@ -389,12 +378,10 @@ static unsigned int far pascal BUILD_IMPLICIT_DESTRUCTOR(unsigned int first,unsi
     return BUILD_DESTRUCTOR_BODY(first,value1,1,value2);
 }
 
-/* ---- BUILD_SPECIAL_MEMBER_BODY (listing F4B2) ---- */
-/* Public: overlay stub 0DB1:0025 is CD 3F C2 0B = entry 0x0BC2, i.e. this function. */
+
 /* Returns the result of BUILD_ASSIGN_BODY, BUILD_COPY_CTOR_BODY, BUILD_DEFAULT_CTOR_BODY,
    BUILD_IMPLICIT_DESTRUCTOR or REPORT_EXPR_ERROR_PLAIN (CPPFINAL.C uses it). (This note
    named the last three by old numbers 132/133/134 before.) */
-#include <dos.h>
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
 
 /* BUILD_SPECIAL_MEMBER_BODY: the body expression of implicit special member node (see

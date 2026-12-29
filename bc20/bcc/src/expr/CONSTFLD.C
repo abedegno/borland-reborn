@@ -11,9 +11,7 @@
 #include "POOL.H"
 #include "IDE.H"
 
-/* CO049: expression-tree simplification and constant folding.  The whole
-   overlay as one source; the section headers name the original listing
-   modules. */
+/* Expression-tree simplification and constant folding. */
 /* Overview: tree simplification and constant folding for the C-mode front end (20-byte
    nodes, TYPE_C_* types, nodes made through NEW_EXPR_NODE_HOOK). FOLD_EXPRESSION walks a
    tree bottom up and rewrites it into cheaper equal forms before code generation:
@@ -35,7 +33,7 @@
    combination, 51 bitfield, 53 cast, 54 call. EXPR_FLAGS bit 0x20 marks unsigned kinds.
    The stack check in FOLD_EXPRESSION stops very deep trees with MSG_OUT_MEMORY. */
 
-/* ---- STOVR3 (listing 5B10) ---- */
+
 extern unsigned int  EXPR_POOL_SEG;
 static void near pascal HOIST_SIDE_EFFECTS(unsigned int far *,unsigned int far *,unsigned int,unsigned int);
 /* FOLD_EXPRESSION_BODY, LOG2_POWER_OF_TWO_BODY and NARROW_FAR_POINTER_BODY are the in-overlay body
@@ -52,7 +50,7 @@ unsigned int far pascal FOLD_STATEMENT_EXPR(unsigned int node)
     return FOLD_EXPRESSION_BODY(node);
 }
 
-/* ---- STOVR4 (listing 5B49) ---- */
+
 struct Node20 { unsigned char bytes[20]; };
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int,unsigned int,unsigned int,unsigned int);
@@ -126,7 +124,7 @@ static void near pascal HOIST_SIDE_EFFECTS(unsigned int far *root,unsigned int f
 }
 #undef N
 
-/* ---- STOVR5 (listing 5DF2) ---- */
+
 unsigned int far pascal FOLD_CONSTANT_NODE(register unsigned int node);
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
 static unsigned int near pascal REASSOCIATE_OPERANDS(unsigned int,unsigned int,unsigned int);
@@ -301,8 +299,8 @@ unsigned int far pascal FOLD_EXPRESSION(unsigned int input)
 /* FOLD_CONSTANT_NODE is described by the comment below. In short: returns the left
    operand turned into the folded constant, or node unchanged when the operands are not
    all constants or the operator cannot be folded. */
-/* ---- FOLD_CONSTANT_NODE (listing 6536) ---- */
-/* FOLD_CONSTANT_NODE (stub 0D00:002A, body BCC_FAR_6536 = OVL:0082:0A26):
+
+/* FOLD_CONSTANT_NODE:
    constant folding of a unary/binary expression node.  Float operands
    (node kind 3) go through 10-byte temporaries and far helpers; integer
    operands (kind 2) are folded as longs.
@@ -311,7 +309,7 @@ unsigned int far pascal FOLD_EXPRESSION(unsigned int input)
    CPU overflow flag after `lv += rv`, `lv -= rv` and after the signed
    multiply helper (jo at 0C51, 0CBB and 0D10).  BC compiles
    `if (_FLAGS & 0x800)` straight after the operation to that jo; no C
-   comparison produces it (precedent: the carry test in C237 POOL_ALLOC).
+   comparison produces it (as the carry test in POOL_ALLOC).
    For * the unsigned flag is checked first: unsigned operands use a plain
    multiply, signed ones the helper LMUL_WITH_OVERFLOW, which sets OF on
    (approximately detected) overflow.  After a signed overflow the folded value becomes 1.
@@ -492,14 +490,14 @@ unsigned int far pascal FOLD_CONSTANT_NODE(register unsigned int node)   /* fold
     return left;
 }
 
-/* ---- STOVR7 (listing 6CB7) ---- */
+
 /* REPORT_CONSTANT_TOO_LARGE: reports MSG_NUMERIC_CONSTANT_TOO (overflow while folding). */
 static void near pascal REPORT_CONSTANT_TOO_LARGE(void)
 {
     REPORT_ERROR(MSG_NUMERIC_CONSTANT_TOO);
 }
 
-/* ---- STOVR8 (listing 6CC3) ---- */
+
 #define FLAGS8(n) EXPR_FLAGS[EXPR_W(n,EXPR_KIND)]
 /* REASSOCIATE_OPERANDS: node and its operand left (passed as left) have the same
    associative operator; regroups (a op b) op c so that constants (and addresses, whose
@@ -587,7 +585,7 @@ static unsigned int near pascal REASSOCIATE_OPERANDS(register unsigned int node,
 }
 #undef FLAGS8
 
-/* ---- STOVR9 (listing 7011) ---- */
+
 /* FOLD_ADDRESS_OFFSET: target is &variable (leaf operator 1 or 5) and expr an index
    expression added to it. Constant parts of expr of the form (i + c) * k or
    (i + c) << n are moved into the variable's offset (c * k), leaving i * k. Recurses
@@ -624,7 +622,7 @@ static void near pascal FOLD_ADDRESS_OFFSET(register unsigned int target,registe
     }
 }
 
-/* ---- STOVR10 (listing 715B) ---- */
+
 /* LOG2_POWER_OF_TWO: n when value is 2 to the n, else -1 (also for 0). */
 int far pascal LOG2_POWER_OF_TWO(unsigned long value)
 {
@@ -640,7 +638,7 @@ int far pascal LOG2_POWER_OF_TWO(unsigned long value)
     return bit;
 }
 
-/* ---- STOVR11 (listing 71B0) ---- */
+
 static int near pascal FAR_POINTER_NARROW_MASK(unsigned int);
 static void near pascal RETYPE_POINTER_TREE(unsigned int,unsigned int);
 extern unsigned int far pascal NEW_POINTER_TYPE(unsigned int,unsigned char,int,unsigned int,int);
@@ -660,7 +658,6 @@ unsigned int far pascal NARROW_FAR_POINTER(register unsigned int node)
     return node;
 }
 
-/* ---- STOVR12 (listing 7201) ---- */
 
 /* RETYPE_POINTER_TREE: gives every far-pointer node of the tree the near pointer type
    "type"; a cast from a near pointer is removed by copying its operand over it. */
@@ -690,7 +687,7 @@ static void near pascal RETYPE_POINTER_TREE(register unsigned int node,register 
     }
 }
 
-/* ---- STOVR14 (listing 72D4) ---- */
+
 extern int far pascal STBIN9(unsigned int);
 /* FAR_POINTER_NARROW_MASK: the near-pointer mode (TYPE_C_FUNC_FLAGS byte, e.g. 2 code,
    3 stack, 4 data) that every value of the far pointer expression node shares, or 0 when

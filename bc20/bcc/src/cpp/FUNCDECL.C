@@ -7,8 +7,7 @@
    docs/SOURCE-MAP.md. */
 /* Overview: C++ checks on declarations, called by the external-declaration parser
    (parser/EXTDECL.C), the function-definition code (parser/FUNCDEF.C) and CLASSDEF.C.
-   The function names (BCC_TYPE_*, TYPE_BUILD, from the original TREL, TMETHOD, TLINK,
-   TCOMP, TMATCH, TVALID, TBIND, TNORM) do not say what they do:
+   The names of the functions say little; what they do:
    - BCC_TYPE_RELATION: a declaration with no declarator (a bare struct/union): an
      anonymous union's members become names in the current scope;
    - DEFINE_STATIC_DATA_MEMBER: the definition of a static data member X::m outside its class;
@@ -26,7 +25,6 @@
    (0x11 array, 0x13 struct, 0x14 union), 2 attributes, 3 member class, 5 tag body, 7
    target, 9 parameters, 12 function flags; tag body 2 members, 6 tag symbol, 24 class
    flags; member 0 next, 2 name, 4 flags, 6 value. */
-/* Original CO03E (ovr_1cce_8758) as one source. */
 /* opts: -mm -y -O -Z -p -Y */
 #include <dos.h>
 #include "DATA.H"
@@ -34,8 +32,6 @@
 #include "POOL.H"
 
 
-
-/* ---- TREL (listing ovr_1cce_8758:7580) ---- */
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
 extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
 extern unsigned int far pascal CREATE_TEMP_SYMBOL(unsigned int,unsigned char);
@@ -72,8 +68,7 @@ void far pascal BCC_TYPE_RELATION(register unsigned int type,unsigned int op)
         REPORT_CURRENT_TOKEN(MSG_DECLARATION_DOES_NOT);
 }
 
-/* ---- TMETHOD (listing ovr_1cce_8758:7671) ---- */
-extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
+
 extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
 extern long far pascal FORMAT_TYPE(unsigned int);
@@ -137,8 +132,7 @@ unsigned int far pascal DEFINE_STATIC_DATA_MEMBER(unsigned int base,unsigned int
     return 0;
 }
 
-/* ---- TLINK (listing ovr_1cce_8758:7804) ---- */
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
+
 /* BCC_TYPE_LINK: merges the default arguments of a redeclaration: left is the new
    function type, right the old one. A parameter defaulted in both is an error (0xA1),
    a parameter without default after one with a default is MSG_DEFAULT_VALUE_MISSING
@@ -166,7 +160,7 @@ void far pascal BCC_TYPE_LINK(unsigned int left,unsigned int right)
     TYPE_B(left,TYPE_FUNC_FLAGS)|=_AL;
 }
 
-/* ---- TCOMP (listing ovr_1cce_8758:78CD) ---- */
+
 extern unsigned char far pascal BCC_TYPE_PRED(unsigned int, unsigned int);
 /* BCC_TYPE_COMPARE: 1 if two function types differ in their parameters, so the
    functions can be overloaded. When only one is a member function its this parameter
@@ -206,9 +200,7 @@ unsigned char far pascal BCC_TYPE_COMPARE(unsigned int left, unsigned int right)
     return a != b || (AT_B(TYPE_POOL,left+12) & 4) != (AT_B(TYPE_POOL,right+12) & 4);
 }
 
-/* ---- TMATCH (listing ovr_1cce_8758:7A0F) ---- */
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
+
 extern long far pascal SPELL_SYMBOL_WITH_TYPE(unsigned int,unsigned int);
 extern long far pascal FORMAT_SYMBOL(unsigned int);
 extern long far pascal LINKAGE_NAME(unsigned int);
@@ -266,10 +258,8 @@ void far pascal BCC_TYPE_MATCH(unsigned int node,register unsigned int value,uns
     *result = active;
 }
 
-/* ---- TVALID (listing ovr_1cce_8758:7BE1) ---- */
+
 extern unsigned int far pascal TOKEN_FROM_NAME(unsigned int);
-extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
-extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
 /* BCC_TYPE_VALIDATE: checks function record of type type when it is declared. Marks
    it (SYM_FUNC_FLAGS 1) unless it is a conversion function. By the token its name
@@ -373,13 +363,9 @@ void far pascal BCC_TYPE_VALIDATE(unsigned int record,register unsigned int type
     }
 }
 
-/* ---- TBIND (listing ovr_1cce_8758:80A0) ---- */
+
 extern unsigned int far pascal LOOKUP_NAME(unsigned int);
-extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
-extern char far * far pascal FORMAT_MEMBER_NAME(unsigned int,unsigned int,unsigned int,unsigned int);
-extern long far pascal FORMAT_TYPE(unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,char far *,long);
-extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 extern void far pascal ADD_THIS_PARAMETER(unsigned int,unsigned int);
 extern void far pascal DECLARE_FUNCTION(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int far *,unsigned char far *);
 /* TYPE_BUILD: finds the member function of class scope that the out-of-class
@@ -448,8 +434,7 @@ finish:
     return result;
 }
 
-/* ---- TNORM (listing ovr_1cce_8758:82D2) ---- */
-extern unsigned int far pascal LOOKUP_NAME(unsigned int);
+
 extern void far pascal ADD_HIDDEN_PARAMETER(unsigned int, unsigned int);
 
 /* BCC_TYPE_NORMALIZE: prepares the type node of member function owner of class

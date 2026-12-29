@@ -10,9 +10,6 @@
    gathered at the low end of the movable area, and head moves past the new
    block so it joins the fixed region.  The caller sets flag 8.  Used by
    RH_NEWPAGE and ALLOC_BANK0_NODE.  Returns the node, or 0. */
-/* Complete zero-build proposal for original resident0094:1222..12D3.
-   Caller-selected heap DS; observed leading views, not owned storage.
-   No target/match/strict or historical source/name claim. */
 #include "RHHEAP.H"
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);

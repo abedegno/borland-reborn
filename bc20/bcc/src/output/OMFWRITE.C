@@ -2,7 +2,6 @@
 /* Role: OMF object-file writer (OBJ_*). Entry points: OBJ_RESET_RECORD, OBJ_PUT_BYTE,
    OBJ_PUT_INDEX, OBJ_RECORD_LENGTH, OBJ_PUT_NAME, OBJ_PUT_WORD, OBJ_WRITE_RECORD,
    OBJ_QUEUE_WORD (+7 more). Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO055 (ovr_1d43_9eb4) as one source. */
 /* opts: -mm -y -G -O -Z -p -Y -B */
 /* Overview: the OMF (Intel/Microsoft object module format) writer that produces the .obj
    file when BCC compiles straight to an object (COMPILER_MODE 0).
@@ -33,22 +32,20 @@
 #include "IDE.H"
 
 
-
-/* ---- OUTRESET (listing ovr_1d43_9eb4:EB40) ---- */
 /* Starts a new record body at the start of the buffer. */
 void far pascal OBJ_RESET_RECORD(void)
 {
     OBJ_RECORD_CURSOR=(unsigned char near *)TOKEN_TEXT_BUFFER;
 }
 
-/* ---- STOVR168 (listing ovr_1d43_9eb4:EB4B) ---- */
+
 void far pascal OBJ_PUT_BYTE(unsigned char value)   /* Appends a byte to the object record body. */
 {
     *OBJ_RECORD_CURSOR=value;
     ++OBJ_RECORD_CURSOR;
 }
 
-/* ---- STOVR169 (listing ovr_1d43_9eb4:EB5F) ---- */
+
 /* Appends an OMF index: one byte below 128, else two bytes with bit 7 set in the first
    (high byte first). */
 void far pascal OBJ_PUT_INDEX(unsigned int value)
@@ -60,14 +57,14 @@ void far pascal OBJ_PUT_INDEX(unsigned int value)
     OBJ_PUT_BYTE((unsigned char)value);
 }
 
-/* ---- STOVR170 (listing ovr_1d43_9eb4:EB89) ---- */
+
 /* Number of bytes in the record body so far. */
 int far pascal OBJ_RECORD_LENGTH(void)
 {
     return OBJ_RECORD_CURSOR-(unsigned char near *)TOKEN_TEXT_BUFFER;
 }
 
-/* ---- STOVR171 (listing ovr_1d43_9eb4:EB94) ---- */
+
 /* Appends a length-prefixed name. */
 void far pascal OBJ_PUT_NAME(char far *text)
 {
@@ -75,14 +72,14 @@ void far pascal OBJ_PUT_NAME(char far *text)
     while(*text) OBJ_PUT_BYTE(*text++);
 }
 
-/* ---- STOVR172 (listing ovr_1d43_9eb4:EBBF) ---- */
+
 void far pascal OBJ_PUT_WORD(unsigned int value)   /* Appends a word, low byte first, to the object record body. */
 {
     OBJ_PUT_BYTE((unsigned char)value);
     OBJ_PUT_BYTE(value>>8);
 }
 
-/* ---- STOVR173 (listing ovr_1d43_9eb4:EBDA) ---- */
+
 static void near pascal OBJ_BEGIN_RECORD(unsigned char type,unsigned int length);
 static void near pascal OBJ_OUT_BYTE(unsigned char value);
 static void near pascal OBJ_END_RECORD(void);
@@ -109,7 +106,7 @@ void far pascal OBJ_WRITE_RECORD(unsigned char type)
     }
 }
 
-/* ---- STOVR174 (listing ovr_1d43_9eb4:EC2F) ---- */
+
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
 /* Queues one word (a code offset, from BLKLAYOT.C under -v) for OBJ_FLUSH_QUEUED_WORDS. */
 void far pascal OBJ_QUEUE_WORD(unsigned int value)
@@ -118,7 +115,7 @@ void far pascal OBJ_QUEUE_WORD(unsigned int value)
     *(unsigned int far *)MK_FP(QUEUED_WORD_POOL_SEG,node)=value;
 }
 
-/* ---- STOVR175 (listing ovr_1d43_9eb4:EC52) ---- */
+
 /* Writes the queued words as COMENT class EEh records: segment index of the selected
    segment, then up to 1024 words per record. Empties the queue. */
 void far pascal OBJ_FLUSH_QUEUED_WORDS(void)
@@ -152,7 +149,7 @@ void far pascal OBJ_FLUSH_QUEUED_WORDS(void)
     }
 }
 
-/* ---- STOVR176 (listing ovr_1d43_9eb4:ECEE) ---- */
+
 extern unsigned int STRING_POOL_SEG; extern unsigned int SRCFILE_POOL_SEG;
 extern long far pascal FILE_TIME(char far *);
 /* Writes a COMENT class E8h naming source file record node (a SRCFILE_POOL_SEG record;
@@ -185,7 +182,7 @@ void far pascal OBJ_WRITE_FILE_ENTRY(register unsigned int node)
     OBJ_WRITE_RECORD(0x88);
 }
 
-/* ---- STOVR177 (listing ovr_1d43_9eb4:EDE8) ---- */
+
 extern unsigned int SRCFILE_POOL_SEG; extern unsigned int NODE_SERIAL_COUNTER;
 extern unsigned int far pascal FIND_SEGMENT(unsigned int);
 /* Writes the LINNUM records: code segments in ascending order; for each source file
@@ -250,7 +247,7 @@ static void near pascal OBJ_WRITE_LINE_NUMBERS(void)
     }
 }
 
-/* ---- STOVR178 (listing ovr_1d43_9eb4:EF87) ---- */
+
 extern unsigned char OPTION_OVERLAY_CODE;
 /* Starts the object file: THEADR with the module name text, a translator COMENT
    "TC86 Borland Turbo C++ 2.0", and for overlay code a COMENT class A1h with the bytes
@@ -277,8 +274,7 @@ void far pascal OBJ_WRITE_MODULE_HEADER(char far *text)
     }
 }
 
-/* ---- STOVR179 (listing ovr_1d43_9eb4:F001) ---- */
-extern long far pascal FILE_TIME(char far *);
+
 /* Writes a dependency COMENT (class E9h: file time, name length, name) for source file
    text, unless auto-dependencies are off (OPTION_NO_AUTODEPEND). */
 void far pascal OBJ_WRITE_FILE_STAMP(char far *text)
@@ -312,7 +308,7 @@ void far pascal OBJ_WRITE_FILE_STAMP(char far *text)
     OBJ_END_RECORD();
 }
 
-/* ---- STOVR180 (listing ovr_1d43_9eb4:F099) ---- */
+
 static void near pascal OBJ_WRITE_SEGMENT_DATA(unsigned int node);
 extern unsigned int STRING_POOL_SEG; extern unsigned int DATA_BYTE_POOL_SEG; extern unsigned int SEGMENT_LIST_HEAD;
 extern unsigned char OPTION_MEMORY_MODEL,OPTION_UNDERSCORES,OPTION_FLAGS;
@@ -429,13 +425,13 @@ void far pascal OBJ_WRITE_MODULE(void)
 }
 #undef NAME
 
-/* ---- STOVR181 (listing ovr_1d43_9eb4:F3FD) ---- */
+
 /* Empty hook entry. */
 void far pascal OBJ_NOP(void)
 {
 }
 
-/* ---- STOVR182 (listing ovr_1d43_9eb4:F402) ---- */
+
 static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,unsigned int link);
 /* Writes the data of segment record node, one LEDATA per data block (at most 1 KB):
    first the block's fixups are built in the record buffer (OBJ_WRITE_FIXUP, which may
@@ -473,7 +469,7 @@ static void near pascal OBJ_WRITE_SEGMENT_DATA(unsigned int node)
     }
 }
 
-/* ---- STOVR183 (listing ovr_1d43_9eb4:F515) ---- */
+
 /* Adds amount to the data word at offset of data block block in segment node (the bytes
    live in a heap buffer reached through SEGDEF_BUFFER_HANDLE, starting at segment offset
    SEGDEF_BUFFER_BASE). Used to put the known part of a fixup's value into the data. */
@@ -487,7 +483,7 @@ static void near pascal OBJ_PATCH_FIXUP_WORD(unsigned int node,unsigned int bloc
     *(unsigned int far *)MK_FP(**(unsigned int far * far *)MK_FP(SEGDEF_POOL_SEG,record+SEGDEF_BUFFER_HANDLE),relative)+=amount;
 }
 
-/* ---- STOVR184 (listing ovr_1d43_9eb4:F553) ---- */
+
 extern unsigned char OPTION_OVERLAY_CODE,OPTION_WINDOWS_MODE;
 extern unsigned int (far pascal *GET_SYMBOL_KIND_HOOK)(unsigned int);
 extern int (far pascal *SYMBOL_INDEX_HOOK)(unsigned int);
@@ -495,7 +491,6 @@ extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
 extern unsigned char (far pascal *SYMBOL_ELEMENT_KIND_HOOK)(unsigned int);
 extern unsigned int (far pascal *TYPE_HOOK)(unsigned int);
 extern unsigned int (far pascal *FLAG_HOOK)(unsigned int);
-extern unsigned int far pascal FIND_SEGMENT(unsigned int);
 #define EMIT(v) { *OBJ_RECORD_CURSOR=(unsigned char)(v); ++OBJ_RECORD_CURSOR; }
 /* Adds one FIXUPP entry for relocation link of data block block in segment record. By
    RELOC_KIND: 6 is self-relative (a near call or jump): a target in the same segment is
@@ -589,7 +584,7 @@ static void near pascal OBJ_WRITE_FIXUP(unsigned int record,unsigned int block,u
 }
 #undef EMIT
 
-/* ---- STOVR185 (listing ovr_1d43_9eb4:F87F) ---- */
+
 /* Starts writing a record directly to the file: type and length (body + checksum). */
 static void near pascal OBJ_BEGIN_RECORD(unsigned char type,unsigned int length)
 {
@@ -599,7 +594,7 @@ static void near pascal OBJ_BEGIN_RECORD(unsigned char type,unsigned int length)
     OBJ_OUT_BYTE(length>>8);
 }
 
-/* ---- STOVR186 (listing ovr_1d43_9eb4:F8A9) ---- */
+
 /* Writes one byte of a directly written record and adds it to the checksum. */
 static void near pascal OBJ_OUT_BYTE(unsigned char value)
 {
@@ -607,7 +602,7 @@ static void near pascal OBJ_OUT_BYTE(unsigned char value)
     OUTPUT_CHAR(value);
 }
 
-/* ---- STOVR187 (listing ovr_1d43_9eb4:F8C4) ---- */
+
 /* Writes the checksum byte that makes the record's bytes sum to 0. */
 static void near pascal OBJ_END_RECORD(void)
 {
@@ -616,7 +611,7 @@ static void near pascal OBJ_END_RECORD(void)
     OBJ_OUT_BYTE((unsigned char)checksum);
 }
 
-/* ---- STOVR188 (listing ovr_1d43_9eb4:F8E1) ---- */
+
 /* The original far entry returns a DS-relative pointer in AX. */
 char near * far pascal OBJ_RECORD_BUFFER(void)
 {

@@ -25,7 +25,7 @@
    same value). */
 /* Conversion emitter, including its 50-byte compiler switch table. */
 #include <dos.h>
-#include "EMIT7.H"
+#include "CGCONV.H"
 #include "MSG.H"
 #include "POOL.H"
 

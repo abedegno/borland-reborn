@@ -5,12 +5,6 @@
    SET_FUNCTION_SYMBOL_TYPE, MERGE_FUNCTION_DECLARATION, DECLARE_FUNCTION, DECLARE_TYPEDEF,
    DECLARE_VARIABLE, PARSE_DECL_INITIALIZER, PARSE_EXTERNAL_DECLARATIONS. Map of all
    sources: docs/SOURCE-MAP.md. */
-/* Original CO000 (record ovr_1b9b_5000, 6313 bytes) as one source file.
-   -Z: ES is kept across far stores into the same segment (user-accepted,
-   batch290-admission/policy-Z-extension.json).
-   "friend"/"virtual" (DS:0702/0709) are formed as MK_FP(_DS,offset): the original
-   loads DS before the offset and the inversion of the jump at 12E4 requires an
-   address the compiler sizes as a constant. */
 #include <dos.h>
 #include "BUILD.H"
 #include "EXTDECL.H"
@@ -22,16 +16,16 @@
    PARSE_EXTERNAL_DECLARATIONS is called once per compile (from
    BEGIN_SESSION in INITPOOL.C): it initialises the parser and reads
    external declarations until end of input, handling extern "C" { ... }
-   linkage blocks (C0LINKAGE / C0UNLINK keep a stack of CURRENT_LINKAGE),
+   linkage blocks (PUSH_LINKAGE / POP_LINKAGE keep a stack of CURRENT_LINKAGE),
    then processes deferred work (inline bodies and the like) and runs the
    end-of-file symbol checks (CHECK_FILE_SYMBOLS, SYMSCAN.C).
-   C0DECL parses one declaration: specifiers, then each declarator in
+   PARSE_EXTERNAL_DECLARATION parses one declaration: specifiers, then each declarator in
    turn, sending it to DECLARE_TYPEDEF, DECLARE_FUNCTION,
    COMPILE_FUNCTION_DEFINITION (FUNCDEF.C) when a body follows, or
    DECLARE_VARIABLE plus PARSE_DECL_INITIALIZER.  The same DECLARE_*
    functions serve local declarations too (STMTCPP.C).
    Storage classes are kept in bits 3-7 of SYM_STORAGE_CLASS; from how
-   C0SELECT assigns them: 1 a global definition, 2 extern, 3 file static
+   DECLARE_IN_SCOPE assigns them: 1 a global definition, 2 extern, 3 file static
    (or inline function), 4 static inside a block, 5 auto (local), 6 a
    function (the symbol of a declared function starts as 6), 8 typedef,
    9 a constant whose value is known (C++ const scalars), 10 probably a
@@ -41,7 +35,7 @@
 #define HEAD(n) (*(unsigned int far *)MK_FP(NAME_POOL_SEG,(n)))
 #define LW(n) (*(unsigned int far *)MK_FP(LINKAGE_STACK_POOL_SEG,(n)))
 #define TEXT(n) ((char near *)(n))
-#ifdef IDE                          /* the strings "friend" and "virtual" in DGROUP (see C0DECL) */
+#ifdef IDE                          /* the strings "friend" and "virtual" in DGROUP (see PARSE_EXTERNAL_DECLARATION) */
 #define FRIEND_TEXT 0x58E8
 #define VIRTUAL_TEXT 0x58EF
 extern void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line);
@@ -54,8 +48,8 @@ extern void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line);
 /* Moves symbol input from the head list of its name into the current
    scope's name list, unless the current scope is the file scope
    (GLOBAL_SCOPE_NAMES); also sets its name-space kind to 1.  Used in C when a
-   block-scope extern refers to a symbol found elsewhere (C0SELECT). */
-static void near pascal C0RELINK(unsigned int input)
+   block-scope extern refers to a symbol found elsewhere (DECLARE_IN_SCOPE). */
+static void near pascal MOVE_TO_CURRENT_SCOPE(unsigned int input)
 {
     register unsigned int record=input;
     register unsigned int current;
@@ -84,7 +78,7 @@ static void near pascal C0RELINK(unsigned int input)
    style diagnostics; otherwise a new symbol is created with the storage
    class worked out from token, declaration and scope (see the file
    overview).  *selected receives the symbol, *created 1 if it is new. */
-static void near pascal C0SELECT(unsigned int name,register unsigned int token,
+static void near pascal DECLARE_IN_SCOPE(unsigned int name,register unsigned int token,
     unsigned int declaration,unsigned int far *selected,unsigned char far *created)
 {
     unsigned int context;
@@ -105,7 +99,7 @@ static void near pascal C0SELECT(unsigned int name,register unsigned int token,
         record=C0FIND(name,1);
         if(!record) {
             record=C0FIND(name,0);
-            if(record) C0RELINK(record);
+            if(record) MOVE_TO_CURRENT_SCOPE(record);
         }
     }
     if(record) {
@@ -255,7 +249,7 @@ void far pascal DECLARE_FUNCTION(register unsigned int type,unsigned int name,un
     unsigned int record;
     if(token==0x82 || token==0x6E) token=0x36;
     if(token!=0x36 && token!=0x35 && token!=0x6B) REPORT_NAME_DIAGNOSTIC(MSG_STORAGE_CLASS_NOT_131,TOKEN_NAMES[token]);
-    C0SELECT(name,token,6,&record,created);
+    DECLARE_IN_SCOPE(name,token,6,&record,created);
     previous=*created ? 0 : record;
     MERGE_FUNCTION_DECLARATION(scope,type,&record,previous,token,&changed);
     if(CPP_MODE) {
@@ -278,7 +272,7 @@ void far pascal DECLARE_FUNCTION(register unsigned int type,unsigned int name,un
    repeating an identical earlier one is accepted.  The declaration
    attributes (memory model modifiers and the like) are kept in the
    symbol's storage word, except for pointer types. */
-void far pascal DECLARE_TYPEDEF(register unsigned int type,struct DeclarationAttributes attributes,
+void far pascal DECLARE_TYPEDEF(register unsigned int type,struct DeclAttributes attributes,
     unsigned int name)
 {
     register unsigned int record;
@@ -293,7 +287,7 @@ void far pascal DECLARE_TYPEDEF(register unsigned int type,struct DeclarationAtt
     } else if(((SYM_B(record,SYM_STORAGE_CLASS)>>3)!=8 && ((SYM_B(record,SYM_STORAGE_CLASS)>>3)!=11 || !CPP_MODE)) ||
                !TYPES_COMPATIBLE(SYM_W(record,SYM_TYPE),type,0))
         REPORT_NAME_DIAGNOSTIC(MSG_MULTIPLE_DECLARATION,name);
-    *(struct DeclarationAttributes far *)MK_FP(SYMBOL_POOL_SEG,record+SYM_STORAGE)=
+    *(struct DeclAttributes far *)MK_FP(SYMBOL_POOL_SEG,record+SYM_STORAGE)=
         (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14) ? EXPR_TEMP2 : attributes;
 }
 
@@ -301,7 +295,7 @@ void far pascal DECLARE_TYPEDEF(register unsigned int type,struct DeclarationAtt
    is placed later (storage class 2, prepared flag 0x80), with far data
    flags for a far array.  DECLARE_VARIABLE uses it for Windows programs
    instead of reserving the storage at once (why is not visible here). */
-static void far pascal C0FINAL(unsigned int input)
+static void far pascal DEFER_DEFINITION(unsigned int input)
 {
     register unsigned int record=input;
     register unsigned int prepared;
@@ -319,7 +313,7 @@ static void far pascal C0FINAL(unsigned int input)
    token, defining nonzero when an initializer follows, attributes the
    declaration modifiers.  Returns the symbol.  Main steps: a C++ const
    object without storage class becomes static (and, when initialised, a
-   constant symbol of class 9); incomplete types are reported; C0SELECT
+   constant symbol of class 9); incomplete types are reported; DECLARE_IN_SCOPE
    finds or creates the symbol; a new symbol gets its flags (register,
    defined, far data when far is requested, the data and BSS groups
    differ, or the object is large and automatic far data is on); in C++ a
@@ -327,7 +321,7 @@ static void far pascal C0FINAL(unsigned int input)
    (statics inside functions likewise); a redeclaration must have a
    compatible type and may move the object between near and far data. */
 unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
-    unsigned int token,unsigned char defining,DeclarationAttributes attributes)
+    unsigned int token,unsigned char defining,DeclAttributes attributes)
 {
     unsigned char created;
     unsigned int requested_kind;
@@ -363,7 +357,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
         if(TAG_W(TYPE_W(temporary,TYPE_TAG_BODY),TAG_CLASS_FLAGS)&0x80)
             REPORT_DIAGNOSTIC(MSG_CANNOT_CREATE_VARIABLE,(char far *)FORMAT_TYPE(temporary),0L);
     }
-    C0SELECT(name,token,requested_kind,&record,&created);
+    DECLARE_IN_SCOPE(name,token,requested_kind,&record,&created);
     if(requested_kind!=5 && (SYM_B(record,SYM_STORAGE_CLASS)>>3)==9) {
         if(!created) REPORT_NAME_DIAGNOSTIC(MSG_VARIABLE_INITIALIZED,name);
         return record;
@@ -380,11 +374,11 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
         if(token==0x38) SYM_B(record,SYM_FLAGS)|=8;
         if(kind==3 || kind==1) SYM_B(record,SYM_FLAGS)|=2;
         if(defining) SYM_B(record,SYM_FLAGS)|=3;
-        if((attributes.storage==2 || (attributes.storage==0 && OPTION_CALLING_CONVENTION==1)) &&
+        if((attributes.convention==2 || (attributes.convention==0 && OPTION_CALLING_CONVENTION==1)) &&
             (kind==1 || kind==2)) SYM_B(record,SYM_FLAGS)|=0x40;
-        if(attributes.calling==8)
+        if(attributes.distance==8)
             SYM_B(record,SYM_FLAGS)|=8;
-        else if(attributes.calling==9 || DATA_BSS_GROUPS_DIFFER!=0 ||
+        else if(attributes.distance==9 || DATA_BSS_GROUPS_DIFFER!=0 ||
             ((kind==2 || (kind==1 && TYPE_SIZE(type)>=(long)FAR_DATA_THRESHOLD)) &&
              ((MODEL_FAR_DATA && OPTION_AUTO_FAR_DATA) || OPTION_MEMORY_MODEL==5))) {
             if(CPP_MODE && (EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x40) &&
@@ -394,7 +388,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
         if(!defining && CPP_MODE && token==0x82) {
             if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && TYPE_SIZE(type)==0L) REPORT_NAME_DIAGNOSTIC(MSG_SIZE_UNKNOWN_ZERO,name);
             if(OPTION_WINDOWS_MODE)
-                C0FINAL(record);
+                DEFER_DEFINITION(record);
             else if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&0x40)) {
                 SYM_B(record,SYM_FLAGS)|=0x80;
                 SET_SYMBOL_SEGMENT_HOOK(PREPARE_SYMBOL(record),DEFINE_HUGE_DATA_SEGMENTS(type));
@@ -410,7 +404,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
             SYM_B(record,SYM_FLAGS)|=3;
         }
         if(kind==5) {
-            if(attributes.storage|attributes.calling|attributes.qualifier) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
+            if(attributes.convention|attributes.distance|attributes.flags) REPORT_CURRENT_TOKEN(MSG_CONFLICTING_TYPE);
             previous_type=SYM_W(record,SYM_TYPE);
             if(CPP_MODE &&
                 (!((EXPR_FLAGS[TYPE_W(previous_type,TYPE_KIND)]&0x14) && TYPE_W(TYPE_W(previous_type,TYPE_TARGET),TYPE_KIND)==TK_FUNCTION)) &&
@@ -428,11 +422,11 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
                 if(CURRENT_SCOPE!=GLOBAL_SCOPE && !defining) EMIT_HUGE_DATA(record);
                 return record;
             }
-            if(attributes.calling==9 ||
-                ((OPTION_MEMORY_MODEL==5 || DATA_BSS_GROUPS_DIFFER!=0) && !defining && attributes.calling!=8))
+            if(attributes.distance==9 ||
+                ((OPTION_MEMORY_MODEL==5 || DATA_BSS_GROUPS_DIFFER!=0) && !defining && attributes.distance!=8))
                 SYM_B(record,SYM_FLAGS)|=0x80;
             prepared=PREPARE_SYMBOL(record);
-            if(attributes.calling==9) SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_FAR_SEGMENT());
+            if(attributes.distance==9) SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_FAR_SEGMENT());
             if(CURRENT_SCOPE!=GLOBAL_SCOPE && !defining) {
                 STREAM_HOOK(GET_SYMBOL_SEGMENT_HOOK(prepared));
                 ALIGN_OUTPUT_HOOK(TYPE_ALIGNMENT_HOOK(type));
@@ -473,7 +467,7 @@ unsigned int far pascal DECLARE_VARIABLE(unsigned int input,unsigned int name,
             if((SYM_B(record,SYM_FLAGS)&1) && kind!=5 && kind!=4) REPORT_NAME_DIAGNOSTIC(MSG_VARIABLE_INITIALIZED,name);
             if(!defining) {
                 if(OPTION_WINDOWS_MODE)
-                    C0FINAL(record);
+                    DEFER_DEFINITION(record);
                 else if(TYPE_W(type,TYPE_KIND)==TK_ARRAY && (TYPE_B(type,TYPE_ATTRS)&0x40)) {
                     SYM_B(record,SYM_FLAGS)|=0x80;
                     SET_SYMBOL_SEGMENT_HOOK(prepared,DEFINE_HUGE_DATA_SEGMENTS(type));
@@ -545,7 +539,7 @@ void far pascal PARSE_DECL_INITIALIZER(unsigned char defining,unsigned int type,
    position of each declarator is saved first, because a function
    definition needs the line where it started.  Errors set IN_ERROR_RECOVERY and
    skip to a synchronising token. */
-static void near pascal C0DECL(void)
+static void near pascal PARSE_EXTERNAL_DECLARATION(void)
 {
     unsigned int token;
     unsigned int type;
@@ -559,8 +553,8 @@ static void near pascal C0DECL(void)
     unsigned char defining;
     unsigned char created;
     unsigned char implicit;
-    DeclarationAttributes attributes;
-    DeclarationAttributes current;
+    DeclAttributes attributes;
+    DeclAttributes current;
     unsigned long extra;
     unsigned char friend_flag;
     unsigned char virtual_flag;
@@ -679,7 +673,7 @@ next:
 /* extern "C" (or the other language name at DS:0715): pushes
    CURRENT_LINKAGE and sets it from the string literal just read (1 or 2;
    any other name is an error and gives 0). */
-static void near pascal C0LINKAGE(void)
+static void near pascal PUSH_LINKAGE(void)
 {
     char text[10];
     char far *p;
@@ -706,7 +700,7 @@ static void near pascal C0LINKAGE(void)
 }
 
 /* End of a linkage specification: pops CURRENT_LINKAGE. */
-static void near pascal C0UNLINK(void)
+static void near pascal POP_LINKAGE(void)
 {
     register unsigned int entry;
     if(LINKAGE_STACK==0) REPORT_CURRENT_TOKEN(MSG_UNEXPECTED);
@@ -730,16 +724,16 @@ void far pascal PARSE_EXTERNAL_DECLARATIONS(void)
         if(CURRENT_TOKEN==0) break;
         if(CURRENT_TOKEN==TOK_EXTERN && (PEEK_TOKEN(),TOKEN_TYPE)==0x34) {
             ADVANCE_TOKEN();
-            C0LINKAGE();
+            PUSH_LINKAGE();
             if(CURRENT_TOKEN==TOK_LBRACE) ADVANCE_TOKEN();
             else {
-                if(CURRENT_TOKEN!=TOK_LBRACE && CURRENT_TOKEN!=0) C0DECL();
-                C0UNLINK();
+                if(CURRENT_TOKEN!=TOK_LBRACE && CURRENT_TOKEN!=0) PARSE_EXTERNAL_DECLARATION();
+                POP_LINKAGE();
             }
         } else if(CURRENT_TOKEN==TOK_RBRACE) {
-            C0UNLINK();
+            POP_LINKAGE();
             ADVANCE_TOKEN();
-        } else if(CURRENT_TOKEN!=TOK_LBRACE && CURRENT_TOKEN!=0) C0DECL();
+        } else if(CURRENT_TOKEN!=TOK_LBRACE && CURRENT_TOKEN!=0) PARSE_EXTERNAL_DECLARATION();
         else {
             REPORT_CURRENT_TOKEN(MSG_DECLARATION_WAS);
             IN_ERROR_RECOVERY=1;

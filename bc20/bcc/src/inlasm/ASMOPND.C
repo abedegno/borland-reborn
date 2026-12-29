@@ -3,7 +3,6 @@
    operands, emits bytes, fixup operands and segment-override prefixes. Entry points:
    DECODE_ASM_SYMBOL, ASM_COLON_LABEL_STUB, EMIT_ASM_BYTE, EMIT_ASM_FIXUP_OPERAND,
    ASM_FLUSH_KIND2_STUB, EMIT_SEGMENT_PREFIX. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO079 (ovr_1ded_b4a9) as one source. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the services BCC's resident inline assembler (INLINASM.ASM,
    ASM_ASSEMBLE_STATEMENT) calls back into while it assembles an asm statement straight
@@ -25,8 +24,6 @@
 #include "POOL.H"
 
 
-
-/* ---- DECODE_ASM_SYMBOL (listing ovr_1ded_b4a9:4A90) ---- */
 struct Decoded { unsigned long zero;void far *operand;unsigned long value;int tag,match; };
 extern unsigned int CODE_SEGMENT_ID; extern unsigned int VARIABLE_TABLE_SEG;
 extern int (far pascal *SYMBOL_INDEX_HOOK)(unsigned int);
@@ -73,14 +70,14 @@ int far pascal DECODE_ASM_SYMBOL(char far *text,struct Decoded far *out)
 #undef NIB
 #undef HEX
 
-/* ---- STAOV211 (listing ovr_1ded_b4a9:4BEE) ---- */
+
 /* Hook entry that does nothing; returns 0. */
 int far pascal ASM_COLON_LABEL_STUB(unsigned int first, unsigned int second)
 {
     return 0;
 }
 
-/* ---- EMIT_ASM_BYTE (listing ovr_1ded_b4a9:4BF7) ---- */
+
 extern void (far pascal *BYTE_HOOK)(unsigned char value);
 extern unsigned int far pascal FIND_SEGMENT(unsigned int value);
 extern void far pascal EMIT_CODE_BYTE(unsigned char value);
@@ -96,7 +93,7 @@ unsigned int far pascal EMIT_ASM_BYTE(unsigned char value)
     return 0;
 }
 
-/* ---- EMIT_ASM_FIXUP_OPERAND (listing ovr_1ded_b4a9:4C22) ---- */
+
 extern void far pascal EMIT_CODE_WORD(unsigned int value);
 extern void far pascal ADD_FIXUP(unsigned int, unsigned int);
 
@@ -132,14 +129,14 @@ unsigned int far pascal EMIT_ASM_FIXUP_OPERAND(char value1, unsigned int value2,
     return 0;
 }
 
-/* ---- STAOV215 (listing ovr_1ded_b4a9:4C77) ---- */
+
 /* Hook entry that does nothing; returns 0. */
 int far pascal ASM_FLUSH_KIND2_STUB(unsigned int first, unsigned int second, unsigned int third)
 {
     return 0;
 }
 
-/* ---- EMIT_SEGMENT_PREFIX (listing ovr_1ded_b4a9:4C80) ---- */
+
 extern void far pascal EMIT_CODE_BYTE(unsigned char);
 extern void far pascal ADD_NAMED_FIXUP(char near *);
 #define TEXT(n) ((char near *)(n))

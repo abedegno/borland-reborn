@@ -20,7 +20,6 @@
    for a returned structure, for others probably similar).
    The stack check at the top of ANALYZE_EXPRESSION stops very deep recursion with
    MSG_OUT_MEMORY instead of running out of stack. */
-/* Complete CO003 expression dispatch and type reconciliation. */
 #include <dos.h>
 #include "BUILD.H"
 #include "EXPRDISP.H"
@@ -33,7 +32,6 @@
    symbol's type. In C++ RESOLVE_SYMBOL_NODE does the work (overloads, members, wanted
    type "type"); in C a symbol of storage class 0x0F (probably an enumerator) is
    replaced by an int constant of its value. A leaf without symbol is returned as is. */
-/* 0000: resolve a symbol reference, then mark its resulting expression. */
 unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigned int type)
 {
     unsigned int symbol;
@@ -49,17 +47,16 @@ unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int expression,unsigne
     return expression;
 }
 
-/* C78_special_symbol: 1 for a symbol leaf of storage class 6 with SYM_FLAGS bit 0x20
+/* IS_FLAGGED_PARAMETER: 1 for a symbol leaf of storage class 6 with SYM_FLAGS bit 0x20
    (probably a parameter with some special property); such arms of ?: are always read
    as rvalues. */
-/* 0088: a full-WORD Boolean; its callers consume the low-BYTE view. */
-static int near pascal C78_special_symbol(unsigned int expression)
+static int near pascal IS_FLAGGED_PARAMETER(unsigned int expression)
 {
     return EXPR_W(expression,EXPR_OP)==1 && (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_STORAGE_CLASS)>>3)==6 &&
        (SYM_B(EXPR_W(expression,EXPR_LEFT),SYM_FLAGS)&0x20) ? 1 : 0;
 }
 
-/* C78_reconcile_pair: analyses a conditional parent = cond ? (first : second) (parent
+/* RECONCILE_OPERANDS: analyses a conditional parent = cond ? (first : second) (parent
    op EOP_QUESTION or 0x45, right operand an EOP_COLON node "tree"). The condition must
    be scalar; the arms are analysed with the wanted type (CONDITIONAL_ARM_DEPTH counts
    the nesting). Both arms stay lvalues only when both are references; void arms give a
@@ -68,8 +65,7 @@ static int near pascal C78_special_symbol(unsigned int expression)
    arms are balanced to a common type (BALANCE_BINARY_OPERANDS), pointer arms must have
    compatible targets (MSG_TWO_OPERANDS_MUST), and a pointer result gets the union of
    both targets' const/volatile bits. The node always ends as EOP_QUESTION. */
-/* 00D3: reconcile the two children and propagate their common type. */
-static unsigned int near pascal C78_reconcile_pair(unsigned int parent,unsigned int type)
+static unsigned int near pascal RECONCILE_OPERANDS(unsigned int parent,unsigned int type)
 {
     unsigned int second;
     unsigned char first_missing,second_missing;
@@ -95,8 +91,8 @@ static unsigned int near pascal C78_reconcile_pair(unsigned int parent,unsigned 
          (TYPE_B(EXPR_W(first,EXPR_TYPE),TYPE_ATTRS)&0x20) &&
          (EXPR_FLAGS[TYPE_W(EXPR_W(second,EXPR_TYPE),TYPE_KIND)]&0x14) &&
          (TYPE_B(EXPR_W(second,EXPR_TYPE),TYPE_ATTRS)&0x20)) ||
-       (unsigned char)C78_special_symbol(first) ||
-       (unsigned char)C78_special_symbol(second)) {
+       (unsigned char)IS_FLAGGED_PARAMETER(first) ||
+       (unsigned char)IS_FLAGGED_PARAMETER(second)) {
         first=CONVERT_TO_RVALUE(first);
         second=CONVERT_TO_RVALUE(second);
     }
@@ -159,12 +155,11 @@ static unsigned int near pascal C78_reconcile_pair(unsigned int parent,unsigned 
     return parent;
 }
 
-/* C78_lower_value: analyses a cast node (operator 0x35) to the type stored in it: in
+/* LOWER_CHILD_VALUE: analyses a cast node (operator 0x35) to the type stored in it: in
    C++ CAST_EXPRESSION may handle it (class conversions); otherwise the operand is
    analysed with the target type as wanted type, read as an rvalue unless casting to a
    reference, and CHECK_CAST validates the conversion. */
-/* 04E5: obtain an existing value or lower and attach its child. */
-static unsigned int near pascal C78_lower_value(unsigned int expression,unsigned int type)
+static unsigned int near pascal LOWER_CHILD_VALUE(unsigned int expression,unsigned int type)
 {
     unsigned int result=0;
 #ifdef IDE   /* in the debugger's expressions 'class::name' is first looked up among the program's statics */
@@ -188,11 +183,10 @@ static unsigned int near pascal C78_lower_value(unsigned int expression,unsigned
     return result;
 }
 
-/* C78_apply_value_type: an int constant wanted as a smaller integer type (char, short)
+/* RETYPE_IF_VALUE_KEPT: an int constant wanted as a smaller integer type (char, short)
    takes that type when its value survives the truncation (TOKEN_CONVERT), so that for
    example c == 'a' can be done on bytes. */
-/* 056A: change type only when conversion preserves the complete value. */
-static unsigned int near pascal C78_apply_value_type(unsigned int expression,unsigned int type)
+static unsigned int near pascal RETYPE_IF_VALUE_KEPT(unsigned int expression,unsigned int type)
 {
     long converted;
     if(!type || !(EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&1) || (int)TYPE_W(type,TYPE_KIND)>=TK_INT ||
@@ -207,12 +201,11 @@ static unsigned int near pascal C78_apply_value_type(unsigned int expression,uns
    analysed tree (possibly a different node, an error node, or 0 for 0). The case list
    maps each operator to its checker; operators listed with the default are already in
    their final form when they reach here. */
-/* 05F4: all original kinds 1..74, with a single selected case action. */
 unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int type,unsigned int context)
 {
     unsigned int result,child,child_type;
 
-    /* A genuine architectural query, not automatic -N instrumentation. */
+    /* The stack depth is checked by reading SP, not by the -N option. */
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(!expression || ((EXPR_B(expression,EXPR_NODE_FLAGS)&1) && EXPR_W(expression,EXPR_OP)!=EOP_CONST)) return expression;
     switch(EXPR_W(expression,EXPR_OP)) {
@@ -300,14 +293,14 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         expression=ANALYZE_CALL(expression,context);
         break;
     case 0x35:
-        expression=C78_lower_value(expression,context);
+        expression=LOWER_CHILD_VALUE(expression,context);
         break;
     case 0x37:
         NOT_IN_DEBUGGER(MSG_NO_FUNCTION_CALLS)
         expression=ANALYZE_TEMP_OBJECT_NODE(expression,context);
         break;
     case EOP_QUESTION:case 0x45:
-        expression=C78_reconcile_pair(expression,type);
+        expression=RECONCILE_OPERANDS(expression,type);
         break;
     /* sizeof expr: analyse the operand, refuse bitfields and functions, look through a
        reference, and replace the whole node by a size_t constant (0 size is an error) */
@@ -345,7 +338,7 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
         expression=RESOLVE_SYMBOL_REFERENCE(expression,type);
         break;
     case EOP_CONST:
-        expression=C78_apply_value_type(expression,type);
+        expression=RETYPE_IF_VALUE_KEPT(expression,type);
         break;
     case 3:case 4:case 5:case 6:case 7:case EOP_POSTINC:case EOP_POSTDEC:case EOP_COLON:
     case 0x29:case 0x2B:case 0x2C:case 0x2D:case 0x33:case 0x34:
@@ -366,7 +359,6 @@ unsigned int far pascal ANALYZE_EXPRESSION(unsigned int expression,unsigned int 
 
 /* ANALYZE_AND_DECAY: ANALYZE_EXPRESSION followed by CONVERT_TO_RVALUE unless the value
    is discarded (type VOID_TYPE): the usual entry point when a value is needed. */
-/* 0982: dispatch first, then normalize against the freshly read default type. */
 unsigned int far pascal ANALYZE_AND_DECAY(unsigned int expression,unsigned int type)
 {
     unsigned int result;

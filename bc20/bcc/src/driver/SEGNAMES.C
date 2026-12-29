@@ -33,7 +33,7 @@
    '_'. Returns 0 when there is no such entry. Used by ASMTEXT.C to print registers. */
 char far * far pascal REGISTER_NAME(char kind,char suffix)
 {
-    struct C9Token far *entry=PSEUDO_REGISTER_TABLE;
+    struct PseudoRegister far *entry=PSEUDO_REGISTER_TABLE;
     while(entry->name) {
         if(entry->flags==kind && entry->type==suffix) {
             TOKEN_TEXT[2]=0;
@@ -51,7 +51,7 @@ char far * far pascal REGISTER_NAME(char kind,char suffix)
    (DEBUGREC.C, OBJSYMS.C). */
 int far pascal BCC_TOKEN_FLAG(signed char kind)
 {
-    struct C9Token far *entry=PSEUDO_REGISTER_TABLE;
+    struct PseudoRegister far *entry=PSEUDO_REGISTER_TABLE;
     while(entry->name) {
         if(entry->flags==kind) return (signed char)entry->reserved[0];
         ++entry;
@@ -69,7 +69,7 @@ extern int far pascal COMPARE_NAME(char far *,char far *);
    or returns -1. */
 int far pascal FIND_PSEUDO_REGISTER(unsigned int name,int far *type)
 {
-    struct C9Token near *entry;
+    struct PseudoRegister near *entry;
     char far *text=NAME_RECORD_TEXT(name);
 
     for(entry=PSEUDO_REGISTER_TABLE;entry<PSEUDO_REGISTER_TABLE+22;entry++)

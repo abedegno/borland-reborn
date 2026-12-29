@@ -31,7 +31,7 @@
 #include "DATA.H"
 #include "POOL.H"
 
-/* ---- EMIT_EXTDEF_PUBDEF_RECORDS (listing 5C20) ---- */
+
 static void near pascal EMIT_FUNCTION_DEBUG_RECORD(unsigned int node);
 static int near pascal ADD_EXTDEF_ENTRY(register unsigned int node);
 static void near pascal EMIT_PUBDEF_RECORD(register unsigned int node,int flag);
@@ -101,7 +101,7 @@ void far pascal EMIT_EXTDEF_PUBDEF_RECORDS(unsigned int base)
     if(OPTION_SOURCE_DEBUG) BCC_SYMBOL_SWEEP();
 }
 
-/* ---- EMIT_FUNCTION_DEBUG_RECORD (listing 5DBE) ---- */
+
 extern void far pascal OBJ_PUT_SYMBOL_NAME(unsigned int type,int flag);
 extern unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int);
 extern unsigned int far pascal GET_PREPARED_FLAGS(unsigned int);
@@ -139,9 +139,7 @@ static void near pascal EMIT_FUNCTION_DEBUG_RECORD(unsigned int node)
     PENDING_EXTERN_RECORD_TYPE=0;
 }
 
-/* ---- ADD_EXTDEF_ENTRY (listing 5EAF) ---- */
-extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
-extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
+
 extern long far pascal TYPE_SIZE(unsigned int);
 /* Adds external node to the pending EXTDEF record, or to a COMDEF record for a communal
    variable, and gives it the next external index. COMDEF entry: name, type index 0, then
@@ -212,11 +210,7 @@ static int near pascal ADD_EXTDEF_ENTRY(register unsigned int node)
     return mode;
 }
 
-/* ---- EMIT_PUBDEF_RECORD (listing 60E5) ---- */
-extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
-extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
-extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
-extern unsigned int (far pascal *SYMBOL_INDEX_HOOK)(unsigned int);
+
 extern unsigned int far pascal FIND_SEGMENT(unsigned int);
 /* Writes one PUBDEF (flag 0) or LPUBDEF (flag 1) record for node: group index (the
    segment's group, or 0), segment index, name, offset, type 0. A symbol without a
@@ -274,7 +268,7 @@ static void near pascal EMIT_PUBDEF_RECORD(register unsigned int node,int flag)
     }
 }
 
-/* ---- OBJ_PUT_SYMBOL_NAME (listing 62C8) ---- */
+
 extern unsigned int NAME_POOL_SEG;
 extern unsigned char OPTION_UNDERSCORES;
 extern char far * far pascal MANGLE_SYMBOL_NAME(unsigned int);

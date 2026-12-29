@@ -1,7 +1,6 @@
 /* target: ovr181_C214UNIT */
 /* Role: intrinsic calls, __emit__. Entry points: CHECK_EMIT_ARGUMENTS. Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO078 (ovr_1dea_b42c) as one source. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: inline code for calls of intrinsic functions (symbols of kind 10, numbered by
    SYMBOL_INDEX_HOOK) and for __emit__. GENERATE_INTRINSIC_CALL checks the call against
@@ -23,8 +22,6 @@
 #include "POOL.H"
 
 
-
-/* ---- GENERATE_ARGUMENTS_BY_WEIGHT (listing ovr_1dea_b42c:42C0) ---- */
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned long far pascal GENERATE_EXPRESSION(unsigned int,unsigned int);
 #define SCORE(n) (*((signed char far *)MK_FP(EXPR_POOL_SEG,(n)+6)))
@@ -58,11 +55,10 @@ static void near pascal GENERATE_ARGUMENTS_BY_WEIGHT(int count,unsigned int far 
 #undef LOW
 #undef HIGH
 
-/* ---- GENERATE_INTRINSIC_CALL (listing ovr_1dea_b42c:43B2) ---- */
+
 static void near pascal EMIT_INLINE_ARGUMENTS(unsigned int value);
 struct Node {unsigned int kind,type,padding[3],left,right;};
 struct Builtin {unsigned char prefix[2];signed char result;unsigned char byte3;signed char count; signed char types[5];};
-extern unsigned int EXPR_POOL_SEG;
 extern unsigned char KIND_INFO_TABLE[];
 extern struct Builtin INTRINSIC_TABLE[];
 extern int (far pascal *GET_SYMBOL_KIND_HOOK)(unsigned int);
@@ -178,12 +174,11 @@ static long far pascal GENERATE_INTRINSIC_CALL(unsigned int input,unsigned int u
 #undef LOW
 #undef HIGH
 
-/* ---- EMIT_INLINE_ARGUMENTS (listing ovr_1dea_b42c:47A7) ---- */
+
 extern unsigned int EXPR_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int far pascal FIND_OR_ADD_VARIABLE(unsigned int,unsigned char,unsigned char);
 extern unsigned int far pascal ASSIGN_LOCAL_OFFSETS(unsigned int,int,unsigned int);
 extern void far pascal ASSIGN_PARAM_OFFSETS(void);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
 extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
 /* EMIT_INLINE_ARGUMENTS: turns the __emit__ argument list 'value' (0x2B chain, handled
    left to right by recursion) into raw-byte code ops. An int or short constant from 0 to
@@ -251,7 +246,7 @@ static void near pascal EMIT_INLINE_ARGUMENTS(register unsigned int value)
     }
 }
 
-/* ---- CHECK_EMIT_ARGUMENTS (listing ovr_1dea_b42c:49FD) ---- */
+
 static void near pascal CHECK_EMIT_ARGUMENT_LIST(register unsigned int value);
 
 /* CHECK_EMIT_ARGUMENTS: for intrinsic number 'kind' 6 (__emit__) checks the argument list
@@ -265,8 +260,6 @@ void far pascal CHECK_EMIT_ARGUMENTS(unsigned int kind, unsigned int value)
     CHECK_EMIT_ARGUMENT_LIST(value);
 }
 
-/* ---- CHECK_EMIT_ARGUMENT_LIST (listing ovr_1dea_b42c:4A28) ---- */
-extern unsigned int EXPR_POOL_SEG;
 
 /* CHECK_EMIT_ARGUMENT_LIST: checks each argument of the 0x2B chain 'value': constants
    (EXPR_OP 2, 3) and addresses (0x32) pass, casts (0x35) are looked through. Note that

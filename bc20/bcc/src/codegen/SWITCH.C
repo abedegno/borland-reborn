@@ -1,7 +1,6 @@
 /* target: ovr152_C209UNIT */
 /* Role: switch lowering (compare tree, table scan, jump table). Entry points: LOWER_SWITCH,
    EMIT_SWITCH_TABLES. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO05C (ovr_1d6c_a3dc) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: switch statements. The parser leaves one switch block (kind 4, FLOWBLK.C
    NEW_SWITCH_BLOCK) per switch: the selector's ops (CNODE_SWITCH_LOW_OP, and
@@ -35,8 +34,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV06E (listing ovr_1d6c_a3dc:3DC0) ---- */
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* LINK_NODE: pushes table record 'node' on SWITCH_TABLE_LIST (link in word 6). */
@@ -46,10 +43,9 @@ static void near pascal LINK_NODE(unsigned int node)
     SWITCH_TABLE_LIST = node;
 }
 
-/* ---- STAOV06F (listing ovr_1d6c_a3dc:3DDD) ---- */
+
 static void near pascal LOWER_SWITCH_TABLE_SCAN(register unsigned int node, int amount, unsigned int value);
 static void near pascal LOWER_SWITCH_COMPARES(unsigned int node, int count, unsigned int item, unsigned int out);
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned char OPTION_OPTIMIZE_SPEED;
 extern unsigned int far pascal NEW_BLOCK(void);
 extern void far pascal SPLICE_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int);
@@ -94,16 +90,12 @@ simple:
     LOWER_SWITCH_TABLE_SCAN(node,count,first_case);
 }
 
-/* ---- STAOV070 (listing ovr_1d6c_a3dc:3F12) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
-extern unsigned int far pascal NEW_BLOCK(void);
+
 extern unsigned int far pascal FIND_OR_ADD_VARIABLE(unsigned int, unsigned char, unsigned char);
 extern unsigned int far pascal NEW_PLAIN_CODE_NODE(unsigned int, unsigned int, unsigned int);
 extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int, long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
 extern void far pascal JOIN_BLOCK_CHAINS(unsigned int, unsigned int);
 extern unsigned int far pascal NEW_JUMP_BLOCK(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
-extern void far pascal SPLICE_BLOCK_CHAIN(unsigned int, unsigned int, unsigned int);
 #define LOW(v) (((volatile unsigned int near *)&(v))[0])
 #define HIGH(v) (((volatile unsigned int near *)&(v))[1])
 
@@ -192,14 +184,8 @@ static void near pascal LOWER_SWITCH_TABLE_SCAN(register unsigned int node, int 
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV071 (listing ovr_1d6c_a3dc:429A) ---- */
+
 static unsigned int near pascal LOWER_SWITCH_JUMP_TABLE(unsigned int node, unsigned int value, unsigned int start, unsigned int end);
-extern unsigned int FLOW_BLOCK_POOL_SEG;
-extern unsigned int far pascal NEW_BLOCK(void);
-extern void far pascal JOIN_BLOCK_CHAINS(unsigned int, unsigned int);
-extern unsigned int far pascal NEW_JUMP_BLOCK(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int, long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
 
 /* LOWER_SWITCH_COMPARES: appends to block chain 'out' the compares for 'count' cases of
    switch block 'node' starting at case entry 'item' (_DI walks the cases). Up to three
@@ -283,12 +269,7 @@ static void near pascal LOWER_SWITCH_COMPARES(unsigned int node, int count, regi
     }
 }
 
-/* ---- STAOV072 (listing ovr_1d6c_a3dc:45A2) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
-extern unsigned int far pascal NEW_BLOCK(void);
-extern void far pascal JOIN_BLOCK_CHAINS(unsigned int, unsigned int);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int, long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
+
 #define LOW(v) (((volatile unsigned int near *)&(v))[0])
 #define HIGH(v) (((volatile unsigned int near *)&(v))[1])
 
@@ -357,8 +338,7 @@ static unsigned int near pascal LOWER_SWITCH_JUMP_TABLE(unsigned int node, unsig
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV073 (listing ovr_1d6c_a3dc:47E0) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
+
 extern unsigned char BCC_PACK_FLAG;
 extern void (far pascal *ALIGN_OUTPUT_HOOK)(unsigned int);
 extern void (far pascal *DEFINE_NODE_LABEL_HOOK)(unsigned int);
@@ -413,12 +393,6 @@ static void near pascal EMIT_SWITCH_VALUE_TABLE(unsigned int node)
 }
 #undef VALUE_AT
 
-/* ---- STAOV074 (listing ovr_1d6c_a3dc:48CC) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
-extern unsigned char BCC_PACK_FLAG;
-extern void (far pascal *ALIGN_OUTPUT_HOOK)(unsigned int);
-extern void (far pascal *DEFINE_NODE_LABEL_HOOK)(unsigned int);
-extern void (far pascal *EMIT_LABEL_WORD_HOOK)(unsigned int);
 
 /* EMIT_SWITCH_JUMP_TABLE: emits a jump table: one label word for every value from the
    first case to the last, the default target filling the gaps. */
@@ -448,8 +422,6 @@ static void near pascal EMIT_SWITCH_JUMP_TABLE(register unsigned int node)
     }
 }
 
-/* ---- STAOV075 (listing ovr_1d6c_a3dc:4981) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* EMIT_SWITCH_TABLES: emits every table record on SWITCH_TABLE_LIST (kind 1 value table,
    otherwise jump table). */

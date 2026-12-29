@@ -12,15 +12,13 @@
    (decoded by DECODE_ASM_SYMBOL in ASMOPND.C), real spellings or the 1Ah marker for
    assembly output, decimal values for enum constants, "+offset" for members. The ALT
    suffixes are swapped against ASMENC.C: here the encoder is ..._ALT and the member and
-   label parsers are not. The repeated #include <dos.h> lines come from the separate
-   listing modules this file was joined from. */
+   label parsers are not. */
 #include <dos.h>
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
 
-/* ---- FIND_ASM_MEMBER (listing BA90) ---- */
-#include <dos.h>
+
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int NAME_POOL_SEG; extern unsigned int HASH_CHAIN_LINK_SEG;
 extern unsigned int near  NAME_HASH_TABLE[];
 extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
@@ -55,8 +53,7 @@ unsigned int far pascal FIND_ASM_MEMBER(unsigned int name)
     return 0;
 }
 
-/* ---- ENCODE_ASM_SYMBOL_ALT (listing BB6A) ---- */
-#include <dos.h>
+
 extern signed char  COMPILER_MODE;
 extern unsigned char  OPTION_UNDERSCORES;
 extern unsigned int VARIABLE_TABLE_SEG; extern unsigned int STRING_POOL_SEG;
@@ -168,8 +165,7 @@ void far pascal ENCODE_ASM_SYMBOL_ALT(void)
 }
 #undef NIB
 
-/* ---- PARSE_ASM_MEMBER (listing BE7E) ---- */
-#include <dos.h>
+
 extern unsigned int CURRENT_TOKEN_RECORD;
 extern int  TOKEN_TYPE;
 extern long  TOKEN_CONST_VALUE;
@@ -233,8 +229,7 @@ int far pascal PARSE_ASM_MEMBER(void)
     return 1;
 }
 
-/* ---- PARSE_ASM_JUMP_LABEL (listing BFEC) ---- */
-#include <dos.h>
+
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned int far pascal ALLOC_LABEL_RECORD(void);
 extern unsigned int far pascal NEW_LABEL_IF_ENABLED(void);

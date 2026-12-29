@@ -1,8 +1,9 @@
+/* CPPCALL.H: the declarations and record layouts of cpp/CPPCALL.C. */
 #ifndef CPPCALL_H
 #define CPPCALL_H
 #include "DATA.H"
 extern unsigned int EXPR_POOL_SEG; extern unsigned int SCOPE_POOL_SEG;
-struct C18Location { unsigned int words[3]; };
+struct SourceLocation { unsigned int file,line,column; };
 
 extern unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int,unsigned int);
 extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsigned int);

@@ -23,21 +23,21 @@
 #include "POOL.H"
 #include "IDE.H"
 
-/* 0000: tagged storage argument count. */
+/* The number of the intrinsic function that storage stands for. In this file storage with bit 0
+   set is a record in STORAGE_POOL_SEG, without it a record of the C symbol table. */
 unsigned int far pascal STORAGE_INTRINSIC_NUMBER(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+4);
     else return AT_W(CSYM_POOL_SEG,storage+4);
 }
 
-/* 002A: tagged storage segment. */
+/* The segment of a storage record. */
 unsigned int far pascal STORAGE_SEGMENT(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,(storage&0xFFFE)+2);
     else return AT_W(CSYM_POOL_SEG,storage+2);
 }
 
-/* 0054: symbol category, transported as a full WORD. */
 /* SYMBOL_CATEGORY: returns the storage class of the record's symbol (SYM_STORAGE_CLASS
    shifted right by 3). */
 unsigned int far pascal SYMBOL_CATEGORY(unsigned int storage)
@@ -45,7 +45,6 @@ unsigned int far pascal SYMBOL_CATEGORY(unsigned int storage)
     return (int)SYM_B(GET_PREPARED_SYMBOL(storage),SYM_STORAGE_CLASS)>>3;
 }
 
-/* 0075: class of the supplied type, returned only in AL. */
 /* TYPE_CLASS_BYTE: returns the type kind the back end works with for 'type': the kind
    itself, the base kind for an enum, and 0x13 for a near pointer of mode 0x0B (member
    pointer) to a function when CPP_MODE is set. */
@@ -57,7 +56,6 @@ unsigned char far pascal TYPE_CLASS_BYTE(register unsigned int type)
     return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
 }
 
-/* 00D7: resolve storage to a type before classifying it. */
 /* STORAGE_TYPE_CLASS: the same classification for the type TYPE_HOOK gives for
    'storage', after stripping array levels to the element type. */
 unsigned char far pascal STORAGE_TYPE_CLASS(unsigned int storage)
@@ -71,14 +69,13 @@ unsigned char far pascal STORAGE_TYPE_CLASS(unsigned int storage)
     return TYPE_W(type,TYPE_KIND)==TK_ENUM ? TYPE_B(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_ENUM_BASE),TYPE_KIND) : TYPE_B(type,TYPE_KIND);
 }
 
-/* 014F: tagged storage's first WORD. */
+/* The first word of a storage record. */
 unsigned int far pascal STORAGE_FIRST_WORD(register unsigned int storage)
 {
     if(storage&1) return AT_W(STORAGE_POOL_SEG,storage&0xFFFE);
     else return AT_W(CSYM_POOL_SEG,storage);
 }
 
-/* 0177 */
 /* SET_STORAGE_FLAG_20: sets bit 0x20 in the record's flag word. */
 void far pascal SET_STORAGE_FLAG_20(register unsigned int storage)
 {
@@ -86,7 +83,6 @@ void far pascal SET_STORAGE_FLAG_20(register unsigned int storage)
     else AT_W(CSYM_POOL_SEG,storage+8)|=0x20;
 }
 
-/* 01A5 */
 /* SET_STORAGE_ARG_COUNT: stores 'value' in word 4 of the record (see STORAGE_INTRINSIC_NUMBER). */
 void far pascal SET_STORAGE_ARG_COUNT(register unsigned int storage,register unsigned int value)
 {
@@ -94,7 +90,6 @@ void far pascal SET_STORAGE_ARG_COUNT(register unsigned int storage,register uns
     else AT_W(CSYM_POOL_SEG,storage+4)=value;
 }
 
-/* 01D4 */
 /* SET_STORAGE_SEGMENT: sets the record's segment id. */
 void far pascal SET_STORAGE_SEGMENT(register unsigned int storage,register unsigned int segment)
 {
@@ -102,7 +97,6 @@ void far pascal SET_STORAGE_SEGMENT(register unsigned int storage,register unsig
     else AT_W(CSYM_POOL_SEG,storage+2)=segment;
 }
 
-/* 0203: retain the separate flag update before the segment store. */
 /* SET_STORAGE_SEGMENT_FLAG_8: sets bit 8 in the flag word and the segment id. */
 void far pascal SET_STORAGE_SEGMENT_FLAG_8(register unsigned int storage,register unsigned int segment)
 {
@@ -115,7 +109,6 @@ void far pascal SET_STORAGE_SEGMENT_FLAG_8(register unsigned int storage,registe
     }
 }
 
-/* 0244 */
 /* SET_STORAGE_FIRST_WORD: sets word 0 of the record. */
 void far pascal SET_STORAGE_FIRST_WORD(register unsigned int storage,register unsigned int value)
 {
@@ -123,47 +116,42 @@ void far pascal SET_STORAGE_FIRST_WORD(register unsigned int storage,register un
     else AT_W(CSYM_POOL_SEG,storage)=value;
 }
 
-/* 0271 */
 /* IS_BASED_NEAR_PTR: true for a near pointer with a base (TYPE_PTR_BASE set). */
 int far pascal IS_BASED_NEAR_PTR(register unsigned int type)
 {
     return TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR && TYPE_W(type,TYPE_PTR_BASE)!=0;
 }
 
-/* 0295: this consumer sign-extends the actual BYTE attribute. */
 /* NEAR_PTR_SUBKIND: the pointer mode byte (TYPE_PTR_MODE) of a near pointer, else 0. */
 int far pascal NEAR_PTR_SUBKIND(register unsigned int type)
 {
     return TYPE_W(type,TYPE_KIND)==TK_NEAR_PTR ? TYPE_SC(type,TYPE_PTR_MODE) : 0;
 }
 
-/* 02B4: INT permits the alternate family's signed BYTE result too. */
 /* TYPE_ATTR_BYTE_0C: the function flags byte of a function type (TYPE_FUNC_FLAGS). */
 int far pascal TYPE_ATTR_BYTE_0C(unsigned int type)
 {
     return TYPE_B(type,TYPE_FUNC_FLAGS);
 }
 
-/* 02C8 */
 /* TYPE_ATTR_BYTE_0B: the calling-convention byte of a function type (TYPE_CALL_CONV). */
 int far pascal TYPE_ATTR_BYTE_0B(unsigned int type)
 {
     return TYPE_B(type,TYPE_CALL_CONV);
 }
 
-/* 02DC: both DX and AX are the actual returned size. */
+/* The size of a type in bytes. */
 long far pascal STORAGE_TYPE_SIZE(unsigned int type)
 {
     return TYPE_SIZE(type);
 }
 
-/* 02EB: one true BYTE formal, rounded by the calling convention. */
+/* The basic type of kind index. */
 unsigned int far pascal BASIC_TYPE_FOR_KIND(unsigned char index)
 {
     return BCC_TYPE_PTR[index];
 }
 
-/* 0302 */
 /* SYMBOL_TYPE_OF_STORAGE: the type of the record's symbol. */
 unsigned int far pascal SYMBOL_TYPE_OF_STORAGE(unsigned int storage)
 {
@@ -198,7 +186,6 @@ unsigned char far pascal TYPE_KIND_OF(register unsigned int type)
 #endif
 
 #ifndef IDE     /* from here on in segment 13E8 there */
-/* 031B: name creation precedes the fresh context read. */
 /* DECLARE_RUNTIME_SYMBOL: returns the storage record for the run-time helper named
    'text', declaring it as a global function of type RUNTIME_HELPER_FUNC_TYPE the first
    time. The symbol gets SYM_FLAGS 4; on first declaration flag 0x40 follows 'mark', and
@@ -221,20 +208,18 @@ unsigned int far pascal DECLARE_RUNTIME_SYMBOL(register char near *text,unsigned
     return PREPARE_SYMBOL(symbol);
 }
 
-/* 039D: retained even though no covered nominal slot invokes it. */
+/* Whether storage is that of a string literal. Nothing is known to call it. */
 int far pascal IS_STRING_LITERAL_STORAGE(unsigned int storage)
 {
     return PREPARE_SYMBOL(STRING_LITERAL_SYMBOL)==storage;
 }
 
-/* 03B9 */
 /* STRING_LITERAL_STORAGE: the storage record of STRING_LITERAL_SYMBOL. */
 unsigned int far pascal STRING_LITERAL_STORAGE(void)
 {
     return PREPARE_SYMBOL(STRING_LITERAL_SYMBOL);
 }
 
-/* 03C7 */
 /* PARAMETER_COUNT: number of parameters of function type 'type' (or of the function a
    pointer type points to). Returns 0x7FFF when TYPE_FUNC_FLAGS has 8 (no prototype).
    One is added for a hidden parameter when the function returns a struct (EXPR_FLAGS bit
@@ -263,7 +248,6 @@ unsigned int far pascal PARAMETER_COUNT(register unsigned int type)
     return count;
 }
 
-/* 045F */
 /* MAKE_ADDRESS_OF_TYPED: builds '&expression' (token 0x1B is '&') whose type is a pointer
    to 'type': pointer mode 0x10 with 'force', 0x0F when the expression is a symbol whose
    storage flags have 0x10, else 0. Taking the address of an auto, parameter or register
@@ -289,7 +273,6 @@ unsigned int far pascal MAKE_ADDRESS_OF_TYPED(unsigned int type,register unsigne
     return node;
 }
 
-/* 0514 */
 /* TEMP_STORAGE_FOR_TYPE: creates a local temporary of 'type' and returns its storage
    record. */
 unsigned int far pascal TEMP_STORAGE_FOR_TYPE(unsigned int type)
@@ -297,7 +280,7 @@ unsigned int far pascal TEMP_STORAGE_FOR_TYPE(unsigned int type)
     return PREPARE_SYMBOL(CREATE_LOCAL_TEMP(type));
 }
 
-/* 0529: real exported identity, retained without a synthetic caller. */
+/* Returns its argument. */
 unsigned int far pascal STORAGE_IDENTITY(unsigned int value)
 {
     return value;

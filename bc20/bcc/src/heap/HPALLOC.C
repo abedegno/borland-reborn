@@ -15,9 +15,6 @@
    (remembering the largest node passed as the new cursor), then the bank's
    hook_26, which compacts free space; cut the node found (RHSLICE), record
    the byte size in request_size and move the roving cursor past it (RHSETCUR). */
-/* Complete zero-build proposal; no codegen/match/admission claim.
-   Original native PUBLIC HEAP_ALLOC_NODE = resident0094:110A.
-   Selected heap DS, near links and domain-qualified request26 contract. */
 #include "RHALLOC.H"
 extern unsigned int near pascal RH_ROUND_REQUEST(unsigned int request);
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);

@@ -25,7 +25,6 @@
 #define PEEK_KIND() (PEEK_TOKEN(), TOKEN_TYPE.kind)
 #define TYPE_START() TOKEN_IS_TYPE_START(&CURRENT_TOKEN_RECORD)
 
-/* 0000: unsigned delimiter depth and the original ordered synchronizing tests. */
 /* Skips a group that starts at the current token opening (for example
    '(' 1, '[' 3, '{' 5) up to and including its matching closing token,
    allowing inside only commas, nested groups and tokens whose TYPE_FLAGS
@@ -53,7 +52,6 @@ unsigned char far pascal SKIP_BALANCED_TOKENS(unsigned int mask,unsigned int ope
     return depth==0;
 }
 
-/* 008D: both original lookahead predicate blocks retain their real calls. */
 /* Skips the declaration specifiers of a declaration (type keywords,
    modifiers, a struct/union/class/enum head, or one type name).  A
    second plain identifier after a type is taken as the declarator and
@@ -87,7 +85,6 @@ unsigned char far pascal SCAN_TYPE_SPECIFIERS(void)
     return 1;
 }
 
-/* 0158: one real mode WORD, two BYTE facts and recursive declarator recognition. */
 /* Skips one declarator: modifiers, a qualifier "name::", any number of
    '*' or '&' with const/volatile, then a name or a parenthesised inner
    declarator (scanned recursively), then array and function suffixes.
@@ -153,7 +150,6 @@ unsigned char far pascal SCAN_DECLARATOR(register unsigned int mode)
     return 1;
 }
 
-/* 02F6: canonical query endpoint; consume exactly the original token sequence. */
 /* Checks that the tokens from the current '(' form a parameter list:
    parameter declarations with optional default values ("= expression"),
    separated by commas, optionally ending in "...", then ')'.  Consumes
@@ -192,7 +188,6 @@ unsigned char far pascal BCC_PARSE_QUERY(void)
     return 1;
 }
 
-/* 03BE: mode is a WORD, forwarded unchanged through all three real stream calls. */
 /* Called with the current token '(': returns 1 if the parentheses hold
    just a type name, as in a cast "(T *)x" or "sizeof(T)".  Records the
    tokens in replay stream mode and rewinds afterwards, so the token

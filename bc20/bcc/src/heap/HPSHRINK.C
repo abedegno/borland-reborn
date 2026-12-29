@@ -10,13 +10,10 @@
    reclaimed if needed, free space
    is gathered at the top, and the top free node is cut down (at least one
    paragraph is kept).  Returns the new top paragraph. */
-/* Unbuilt complete proposal for resident0094:1A2F..1AE0, 177 bytes.
-   Real program/bank DS and program ES domains; no source-state fabrication. */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"
-/* Unowned program-DGROUP WORD at06C4. Only its linked offset is used
-   while selected-bank DS is active; the actual store uses selected ES. */
+/* The option word in DGROUP. It is reached through ES, because DS is the bank here. */
 extern unsigned int near pascal RH_AVAILABLE_SPACE(void);
 extern unsigned int near pascal RECLAIM_FOR_SPACE(unsigned int needed,
     HeapNode near *first,HeapNode near *restart,HeapNode near *stop);

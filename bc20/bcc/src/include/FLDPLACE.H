@@ -1,3 +1,4 @@
+/* FLDPLACE.H: the declarations and record layouts of types/FLDPLACE.C. */
 #ifndef FLDPLACE_H
 #define FLDPLACE_H
 #include "DATA.H"

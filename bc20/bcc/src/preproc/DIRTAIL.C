@@ -15,7 +15,7 @@
 #include "DATA.H"
 #include "MSG.H"
 
-/* ---- LEXPATH (listing DE75) ---- */
+
 #include <dos.h>
 extern unsigned int INPUT_INDEX; extern unsigned int INPUT_LIMIT;
 extern signed char  LANGUAGE_MODE;

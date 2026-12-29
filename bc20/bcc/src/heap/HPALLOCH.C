@@ -12,10 +12,6 @@
    called with (1, 100h); if it frees memory (HEAP_STATUS back to 0) the
    allocation is retried, else the item is given back, HEAP_STATUS is set to
    1000h, the hook is called with (1, 1000h) and 0 is returned. */
-/* Complete181-byte reconstruction for resident0094:1B9A..1C4F.
-   Both genuine CS-to-DS loads remain explicit hardware interop. The hook
-   declaration describes its physical caller protocol, not a universal
-   ordinary-returning ABI of the installed CDECL/nonlocal handler. */
 #include <dos.h>
 #include "RHOUT.H"
 #include "RHHOOK.H"

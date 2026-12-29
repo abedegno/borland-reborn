@@ -3,7 +3,6 @@
    NEW_ASM_STATEMENT_BLOCK, INIT_FUNCTION_STATE, NEW_SCOPE_ENTER_BLOCK, NEW_SWITCH_BLOCK,
    FINISH_FUNCTION_BLOCKS, NEW_SCOPE_EXIT_BLOCK, SET_SWITCH_BLOCK_INFO (+12 more). Map of
    all sources: docs/SOURCE-MAP.md. */
-/* Original CO057 (ovr_1d51_a076) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: the flow graph the back end works on. A function is a doubly linked list of
    flow blocks (FLOW_BLOCK_POOL_SEG, 0x2E bytes, fields CNODE_*; list in
@@ -39,8 +38,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV017 (listing ovr_1d51_a076:0760) ---- */
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *,unsigned int);
 extern void far * far pascal RTL_MEMSET(void far *,int,unsigned int);
@@ -55,9 +52,8 @@ unsigned int far pascal NEW_BLOCK(void)
     return node;
 }
 
-/* ---- STAOV018 (listing ovr_1d51_a076:079B) ---- */
+
 extern unsigned int STRING_POOL_SEG;
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned int far pascal STRING_LENGTH(unsigned int, unsigned int);
 extern unsigned int far pascal POOL_ALLOC(char far *, unsigned int);
 extern void far pascal RTL_MEMMOVE(
@@ -102,7 +98,7 @@ unsigned int far pascal NEW_ASM_STATEMENT_BLOCK(
     return node;
 }
 
-/* ---- STAOV019 (listing ovr_1d51_a076:0860) ---- */
+
 unsigned int far pascal NEW_LABEL(void);
 
 /* INIT_FUNCTION_STATE: starts a new function for the back end (called by
@@ -138,8 +134,6 @@ unsigned int far pascal INIT_FUNCTION_STATE(
     return 1;
 }
 
-/* ---- STAOV020 (listing ovr_1d51_a076:08D8) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* NEW_SCOPE_ENTER_BLOCK: makes the scope entry block for scope record 'value' under the
    entry block 'node' of the enclosing scope, linking it as the first child of 'node' (see
@@ -163,14 +157,13 @@ unsigned int far pascal NEW_SCOPE_ENTER_BLOCK(unsigned int value, register unsig
     return result;
 }
 
-/* ---- STAOV021 (listing ovr_1d51_a076:092E) ---- */
+
 unsigned int far pascal LABEL_REGISTER_NEED(register unsigned int node);
 extern unsigned char OPTION_SOURCE_DEBUG;
 extern unsigned char OPTION_LINE_NUMBERS;
 extern unsigned char COMPILER_MODE;
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int ERROR_COUNT;
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
 extern long far pascal GENERATE_EXPRESSION(unsigned int, unsigned int);
@@ -217,9 +210,8 @@ unsigned int far pascal NEW_SWITCH_BLOCK(
     return CURRENT_CODE_BLOCK;
 }
 
-/* ---- STAOV022 (listing ovr_1d51_a076:0A30) ---- */
+
 void far pascal APPEND_BLOCK_CHAIN( unsigned int third, register unsigned int second, register unsigned int first);
-extern unsigned int ERROR_COUNT;
 extern void far pascal GENERATE_FUNCTION_CODE(unsigned int, unsigned int);
 
 /* FINISH_FUNCTION_BLOCKS: ends the function: appends FUNCTION_RETURN_LABEL, generates the
@@ -251,8 +243,6 @@ void far pascal FINISH_FUNCTION_BLOCKS(
     CASE_ENTRY_POOL_UNIT = 2;
 }
 
-/* ---- STAOV023 (listing ovr_1d51_a076:0AC2) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* NEW_SCOPE_EXIT_BLOCK: makes the scope exit block (kind 2) for scope entry block
    'value' (word 8 = CNODE_SCOPE_ENTRY) and returns to the enclosing scope
@@ -269,8 +259,7 @@ unsigned int far pascal NEW_SCOPE_EXIT_BLOCK(unsigned int value)
     return result;
 }
 
-/* ---- STAOV024 (listing ovr_1d51_a076:0AEC) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
+
 #define WORD_AT(offset) (*(unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG,(offset)))
 /* SET_SWITCH_BLOCK_INFO: finds the first switch block from 'start' along CNODE_NEXT
    (offset 12) and sets its default target 'value1' (offset 16, CNODE_TARGET, with jump
@@ -285,15 +274,9 @@ void far pascal SET_SWITCH_BLOCK_INFO(unsigned int start,unsigned int value1,uns
 }
 #undef WORD_AT
 
-/* ---- STAOV025 (listing ovr_1d51_a076:0B20) ---- */
-extern unsigned char OPTION_SOURCE_DEBUG;
-extern unsigned char OPTION_LINE_NUMBERS;
-extern unsigned char COMPILER_MODE;
-extern unsigned int ERROR_COUNT;
-extern unsigned int FLOW_BLOCK_POOL_SEG;
+
 extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
-extern void (far pascal *RESET_EXPR_POOL_HOOK)(void);
 
 /* NEW_EXPRESSION_BLOCK: makes a code block (the new CURRENT_CODE_BLOCK) that evaluates
    expression 'fifth' for its side effects (GENERATE_EXPRESSION with mode 0, after
@@ -321,8 +304,7 @@ unsigned int far pascal NEW_EXPRESSION_BLOCK(
     return result;
 }
 
-/* ---- STAOV026 (listing ovr_1d51_a076:0BC0) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
+
 extern void far pascal MARK_VARIABLE_ACCESS(unsigned int value);
 
 
@@ -354,11 +336,7 @@ void far pascal SPLICE_BLOCK_CHAIN(unsigned int value3, unsigned int value2,
     CNODE_W(previous, CNODE_PREV) = value2;
 }
 
-/* ---- STAOV027 (listing ovr_1d51_a076:0C37) ---- */
-extern unsigned char OPTION_SOURCE_DEBUG;
-extern unsigned char OPTION_LINE_NUMBERS;
-extern unsigned char COMPILER_MODE;
-extern unsigned int FLOW_BLOCK_POOL_SEG;
+
 extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
 
@@ -383,8 +361,6 @@ unsigned int far pascal NEW_JUMP_BLOCK(
     return result;
 }
 
-/* ---- STAOV028 (listing ovr_1d51_a076:0CBB) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* NEW_LABEL: makes an empty label block (kind 3), a jump target. */
 unsigned int far pascal NEW_LABEL(void)
@@ -396,8 +372,6 @@ unsigned int far pascal NEW_LABEL(void)
     return value;
 }
 
-/* ---- STAOV029 (listing ovr_1d51_a076:0CD1) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* SET_BLOCK_1C_FLAG_1: sets bit 1 in CNODE_FLAGS (word 14) of 'node'. Used by
    APPEND_BLOCK_AND_MARK and by the switch statement parser (parser/STMTC.C); what the bit
@@ -407,9 +381,8 @@ void far pascal SET_BLOCK_1C_FLAG_1(unsigned int node)
     ((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[14] |= 1;
 }
 
-/* ---- STAOV030 (listing ovr_1d51_a076:0CE7) ---- */
+
 void far pascal JOIN_BLOCK_CHAINS(unsigned int first, unsigned int second);
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern void far pascal MARK_VARIABLE_ACCESS(unsigned int);
 extern void far pascal EMIT_STACK_CHECK(void);
 
@@ -442,16 +415,10 @@ void far pascal APPEND_BLOCK_CHAIN(
         EMIT_STACK_CHECK();
 }
 
-/* ---- STAOV031 (listing ovr_1d51_a076:0D74) ---- */
-extern unsigned char OPTION_SOURCE_DEBUG;
-extern unsigned char OPTION_LINE_NUMBERS;
-extern unsigned char COMPILER_MODE;
-extern unsigned int ERROR_COUNT;
-extern unsigned int FLOW_BLOCK_POOL_SEG;
+
 extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
 extern void far pascal EMIT_RETURN_VALUE(unsigned int);
-extern void (far pascal *RESET_EXPR_POOL_HOOK)(void);
 
 /* NEW_RETURN_JUMP_BLOCK: 'return fifth;': a code block that loads the return value
    (EMIT_RETURN_VALUE) followed by a jump to FUNCTION_RETURN_LABEL. Returns the first block. */
@@ -478,13 +445,9 @@ unsigned int far pascal NEW_RETURN_JUMP_BLOCK(
     return result;
 }
 
-/* ---- STAOV032 (listing ovr_1d51_a076:0E22) ---- */
+
 static unsigned int near pascal EMIT_COND_JUMP_TRUE( unsigned int second, unsigned int first);
 static unsigned int near pascal EMIT_COND_JUMP_FALSE( unsigned int second, unsigned int first);
-extern unsigned char OPTION_SOURCE_DEBUG;
-extern unsigned char OPTION_LINE_NUMBERS;
-extern unsigned char COMPILER_MODE;
-extern unsigned int ERROR_COUNT;
 extern void far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                     unsigned int, unsigned int);
 extern void far pascal POOL_FREE_ITEM(unsigned int far *,unsigned int);
@@ -520,9 +483,7 @@ unsigned int far pascal NEW_BRANCH_BLOCK(
     return found;
 }
 
-/* ---- STAOV033 (listing ovr_1d51_a076:0EC6) ---- */
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int FLOW_BLOCK_POOL_SEG;
+
 extern void far pascal EMIT_TEST_ZERO(unsigned int);
 extern void far pascal EMIT_COMPARE(unsigned int, unsigned int);
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
@@ -593,13 +554,8 @@ static unsigned int near pascal EMIT_COND_JUMP_TRUE(
     }
 }
 
-/* ---- STAOV034 (listing ovr_1d51_a076:107C) ---- */
+
 unsigned int far pascal INVERT_COMPARE_OP(unsigned int index);
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int FLOW_BLOCK_POOL_SEG;
-extern void far pascal EMIT_TEST_ZERO(unsigned int);
-extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
-extern unsigned int (far pascal *NEW_CONST_NODE_HOOK)(unsigned int, unsigned long);
 extern unsigned int (far pascal *NEW_EXPR_NODE_HOOK)(unsigned int, unsigned int,
                                              unsigned int, unsigned int);
 
@@ -668,9 +624,8 @@ static unsigned int near pascal EMIT_COND_JUMP_FALSE(
     }
 }
 
-/* ---- STAOV035 (listing ovr_1d51_a076:1262) ---- */
+
 static int near pascal EXPR_REGISTER_NEED(register unsigned int node);
-extern unsigned int EXPR_POOL_SEG;
 
 #define WORD(o) (*(int far *)MK_FP(EXPR_POOL_SEG, (o)))
 #define BYTE(o) (*(signed char far *)MK_FP(EXPR_POOL_SEG, (o)))
@@ -742,8 +697,6 @@ unsigned int far pascal LABEL_REGISTER_NEED(register unsigned int node)
 #undef MIN
 #undef MAX
 
-/* ---- STAOV036 (listing ovr_1d51_a076:1550) ---- */
-extern unsigned int EXPR_POOL_SEG;
 
 /* EXPR_REGISTER_NEED: returns the register need of node 'node' from a
    table at DS:51DF indexed by the operator's class (byte table at DS:5234 by EXPR_OP)
@@ -754,9 +707,6 @@ static int near pascal EXPR_REGISTER_NEED(register unsigned int node)
         *((signed char near *)(*(unsigned int far *)MK_FP(EXPR_POOL_SEG, node) + (unsigned)((char near *)OPERATOR_HELPER_NAME_TABLE - 1))) * 21 +
         ((unsigned int far *)MK_FP(EXPR_POOL_SEG, node))[1]];
 }
-
-/* ---- STAOV037 (listing ovr_1d51_a076:157A) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 
 /* JOIN_BLOCK_CHAINS: appends the chain 'second' after the last block of the chain
@@ -814,7 +764,6 @@ void far pascal JOIN_BLOCK_CHAINS(unsigned int first, unsigned int second)
     CNODE_W(destination, CNODE_NEXT) = source;
 }
 
-/* ---- STAOV038 (listing ovr_1d51_a076:166E) ---- */
 
 /* INVERT_COMPARE_OP: the comparison operator with the opposite result (e.g. == for !=),
    from INVERT_COMPARE_TABLE. */
@@ -823,7 +772,6 @@ unsigned int far pascal INVERT_COMPARE_OP(unsigned int index)
     return INVERT_COMPARE_TABLE[index];
 }
 
-/* ---- STAOV039 (listing ovr_1d51_a076:167E) ---- */
 
 /* MIRROR_COMPARE_OP: the comparison operator for swapped operands (e.g. > for <), from
    MIRROR_COMPARE_TABLE. */

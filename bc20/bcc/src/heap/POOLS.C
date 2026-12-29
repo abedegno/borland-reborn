@@ -20,9 +20,8 @@
 #include "RTL.H"
 #include "MSG.H"
 
-/* ---- POOL_ALLOC_REUSE (listing D430) ---- */
+
 unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int size);
-/* row X043_00 (offset 0x0): stub 0CE6:0025 = POOL_ALLOC_REUSE */
 /* A pool is four words: segment, capacity, bytes used, free-list head. */
 
 /* Return a freed item of pool if there is one, else POOL_ALLOC(pool, size). */
@@ -38,8 +37,7 @@ unsigned int far pascal POOL_ALLOC_REUSE(unsigned int far *pool,unsigned int siz
     return POOL_ALLOC(pool,size);
 }
 
-/* ---- POOL_FREE_ITEM (listing D466) ---- */
-/* row POOL_FREE_ITEM (offset 0x36): stub 0CE6:0034 = POOL_FREE_ITEM */
+
 /* Put item on pool's free list. */
 void far pascal POOL_FREE_ITEM(unsigned int far *pool,register unsigned int item)
 {
@@ -47,8 +45,7 @@ void far pascal POOL_FREE_ITEM(unsigned int far *pool,register unsigned int item
     pool[3]=item;
 }
 
-/* ---- POOL_ALLOC (listing D486) ---- */
-/* row X043_02 (offset 0x56): stub 0CE6:002F = POOL_ALLOC */
+
 extern void far pascal RESIZE_POOL_BLOCK(unsigned int far *,unsigned int);
 
 /* -G: the original pops the REPORT_FATAL argument with inc sp; inc sp
@@ -94,8 +91,6 @@ unsigned int far pascal POOL_ALLOC(unsigned int far *pool,register unsigned int 
 }
 #pragma option -G-
 
-/* ---- POOL_TRIM (listing D515) ---- */
-/* row X043_03 (offset 0xE5): stub 0CE6:002A = POOL_TRIM */
 
 /* Shrink pool's block to the bytes used plus size spare bytes, when it is
    bigger. */
@@ -110,8 +105,6 @@ void far pascal POOL_TRIM(unsigned int far *pool,unsigned int size)
     }
 }
 
-/* ---- POOL_SET_USED (listing D540) ---- */
-/* row X043_01 (offset 0x110): stub 0CE6:0020 = POOL_SET_USED */
 
 /* Set the bytes used of pool to size, first growing the block to size
    rounded up to 256 bytes when it is too small. */

@@ -41,7 +41,7 @@
 #include "FIELDS.H"
 #include "IDE.H"
 
-/* ---- LG091 (listing CC30) ---- */
+
 extern signed char  LANGUAGE_MODE;
 /* Reports an error in a #pragma, except in strict ANSI mode (LANGUAGE_MODE
    1), where unknown or malformed pragmas are silently ignored. */
@@ -50,7 +50,7 @@ void far pascal REPORT_PRAGMA_ERROR(unsigned int error,char far *name)
     if(LANGUAGE_MODE!=1) REPORT_ERROR(error,name);
 }
 
-/* ---- LEXTOKEN (listing CC4F) ---- */
+
 #include <dos.h>
 struct Keyword { char near *name; signed char token; void (near pascal *function)(int); };
 extern struct Keyword  DIRECTIVE_TABLE[];
@@ -111,7 +111,7 @@ void far pascal DIRECTIVE_START(unsigned int process)
 }
 #undef GETBYTE
 
-/* ---- LEXQUAL (listing CD6A) ---- */
+
 #include <dos.h>
 extern int far pascal SCAN_TOKEN(int);
 extern void far pascal REPORT_PRAGMA_ERROR(unsigned int,char far *);
@@ -153,7 +153,7 @@ static int near pascal PRAGMA_WARN(int input)
     return value;
 }
 
-/* ---- LEXCHECK (listing CE44) ---- */
+
 #include <dos.h>
 
 extern void far CONTEXT_DIAGNOSTIC(void);
@@ -175,7 +175,7 @@ static int near pascal CHECK_NAME_CONTEXT(int value)
     return value;
 }
 
-/* ---- PARSE_STARTUP_EXIT (listing CE75) ---- */
+
 #include <dos.h>
 extern int (far pascal *PRAGMA_FUNC_LOOKUP_HOOK)(int);
 extern void far pascal ADD_STARTUP_ENTRY(unsigned int,unsigned int);
@@ -224,19 +224,19 @@ static int near pascal PARSE_STARTUP_EXIT(int input,unsigned int mode)
 }
 #undef GETBYTE
 
-/* ---- RCF6D (listing CF6D) ---- */
+
 static int near pascal PRAGMA_STARTUP(int input)   /* #pragma startup: adds the named function to the startup table. */
 {
     return PARSE_STARTUP_EXIT(input,0);
 }
 
-/* ---- RCF7F (listing CF7F) ---- */
+
 static int near pascal PRAGMA_EXIT(int input)   /* #pragma exit: adds the named function to the exit table. */
 {
     return PARSE_STARTUP_EXIT(input,1);
 }
 
-/* ---- PRAGMA_SAVEREGS (listing CF92) ---- */
+
 extern char  PRAGMA_SAVEREGS_PENDING;
 
 /* #pragma saveregs: the next function gets the _saveregs treatment. */
@@ -246,7 +246,7 @@ static int near pascal PRAGMA_SAVEREGS(int value)
     return value;
 }
 
-/* ---- PRAGMA_OPTION (listing CFA3) ---- */
+
 #include <dos.h>
 extern char *TOKEN_PTR;
 extern char  CHAR_CLASS[];
@@ -297,7 +297,7 @@ void far pascal APPLY_OPTION_TEXT(char far *text)
 }
 #endif
 
-/* ---- PRAGMA_ARGSUSED (listing D073) ---- */
+
 extern char  PRAGMA_ARGSUSED_PENDING;
 
 /* #pragma argsused: no "parameter never used" warnings for the next
@@ -308,7 +308,7 @@ static int near pascal PRAGMA_ARGSUSED(int value)
     return value;
 }
 
-/* ---- PRAGMA_NORETVAL (listing D084) ---- */
+
 extern char  PRAGMA_NORETVAL_PENDING;
 
 /* Sets PRAGMA_NORETVAL_PENDING, probably to suppress the "function should
@@ -319,7 +319,7 @@ static int near pascal PRAGMA_NORETVAL(int value)
     return value;
 }
 
-/* ---- LEXALNUM (listing D095) ---- */
+
 #include <dos.h>
 
 
@@ -335,7 +335,7 @@ static int far pascal SCAN_ALNUM(int value)
     return value;
 }
 
-/* ---- LEXDECL (listing D0E0) ---- */
+
 #include <dos.h>
 extern char PRAGMA_CODESEG_SEEN,OPTION_WINDOWS_MODE;
 extern unsigned int CODE_SEGMENT_ID;
@@ -408,7 +408,7 @@ static int near pascal PRAGMA_CODESEG(int input)
 }
 #undef GETBYTE
 
-/* ---- LEXDISP (listing D284) ---- */
+
 struct Handler { int (near pascal *function)(int); char near *name; };
 extern struct Handler  PRAGMA_TABLE[];
 /* The #pragma handler: reads the pragma name and calls its handler from
@@ -431,7 +431,7 @@ static void near pascal PARSE_PRAGMA(register int value)
     SCAN_FINISH(value);
 }
 
-/* ---- LEXSTR (listing D2EB) ---- */
+
 #include <dos.h>
 
 extern void far LEX_NEWLINE(char value);
@@ -462,7 +462,7 @@ static void near pascal PARSE_ERROR_DIRECTIVE(int value)
     REPORT_FATAL(MSG_ERROR_DIRECTIVE, (char far *)TOKEN_TEXT_BUFFER);
 }
 
-/* ---- LEXFILE (listing D3CA) ---- */
+
 #include <dos.h>
 extern char far *INCLUDE_OPTION_TEXT_PTR;
 extern void near pascal CHECK_DIRECTIVE_END(int);
@@ -539,7 +539,7 @@ static void near pascal DIRECTIVE_INCLUDE(int value)
 }
 #undef GETBYTE
 
-/* ---- LEXTRIM (listing D55B) ---- */
+
 /* Strips trailing blanks, tabs and 0xFB separators from the text in the
    token buffer (TOKEN_TEXT_BUFFER) and returns a pointer past its leading blanks. */
 char *far pascal TOKEN_TRIM(void)
@@ -562,7 +562,7 @@ char *far pascal TOKEN_TRIM(void)
     return p;
 }
 
-/* ---- LEXMACRO (listing D5AA) ---- */
+
 #include <dos.h>
 extern int far pascal NAME_VALIDATE(char far *);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
@@ -658,7 +658,7 @@ trim:
     POOL_A_UNIT=start;
 }
 
-/* ---- LEXUNDEF (listing D801) ---- */
+
 extern void far MACRO_REMOVE(char far *name);
 
 /* #undef name (the predefined names cannot be undefined). */
@@ -675,7 +675,7 @@ static void near pascal PARSE_UNDEF(int value)
     }
 }
 
-/* ---- LEXLINE (listing D85C) ---- */
+
 #include <dos.h>
 
 
@@ -691,7 +691,7 @@ static void near pascal SAVE_LINE_MARKER(int value)
     LINE_RECORD = offset + 4;
 }
 
-/* ---- LEXCOND (listing D890) ---- */
+
 extern int (far *EVAL_EXPRESSION)(void);
 static void near CONDITIONAL_SCAN();
 static void near SAVE_LINE_MARKER(int value);
@@ -717,7 +717,7 @@ static void near pascal PARSE_CONDITIONAL(int value)
         SAVE_LINE_MARKER(1);
 }
 
-/* ---- LEXIFDEF (listing D8DF) ---- */
+
 extern int far MACRO_DEFINED(char far *name);
 
 /* #ifdef (expected 1) and #ifndef (expected 0): like PARSE_CONDITIONAL,
@@ -745,7 +745,7 @@ static void near pascal PARSE_IFDEF(register int value, register int expected)
         SAVE_LINE_MARKER(1);
 }
 
-/* ---- LEXIF (listing D95A) ---- */
+
 static void near PARSE_IFDEF();
 /* The #ifdef handler. */
 static void near pascal PARSE_IFDEF_DIRECTIVE(int value)
@@ -753,14 +753,14 @@ static void near pascal PARSE_IFDEF_DIRECTIVE(int value)
     PARSE_IFDEF(value, 1);
 }
 
-/* ---- LEXIFN (listing D96D) ---- */
+
 /* The #ifndef handler. */
 static void near pascal PARSE_IFNDEF_DIRECTIVE(int value)
 {
     PARSE_IFDEF(value, 0);
 }
 
-/* ---- LEXELSE (listing D97F) ---- */
+
 #include <dos.h>
 
 
@@ -783,7 +783,7 @@ static void near pascal PARSE_ELSE(int value)
     }
 }
 
-/* ---- LEXELIF (listing D9D1) ---- */
+
 #include <dos.h>
 
 
@@ -806,7 +806,7 @@ static void near pascal PARSE_ELIF(int value)
     }
 }
 
-/* ---- LEXENDIF (listing DA34) ---- */
+
 /* #endif: pops the innermost conditional record. */
 static void near pascal PARSE_ENDIF(int value)
 {
@@ -820,7 +820,7 @@ static void near pascal PARSE_ENDIF(int value)
     CHECK_DIRECTIVE_END(value);
 }
 
-/* ---- LEXLNUM (listing DA67) ---- */
+
 #include <dos.h>
 #ifdef IDE
 /* #line in the IDE: the line is read and nothing is done with it, so that the message window and
@@ -874,7 +874,7 @@ static void near pascal BCC_PARSE_LINE(int input)
 }
 #endif
 
-/* ---- LEXTKN (listing DB5E) ---- */
+
 #include <dos.h>
 
 extern char  NAME_LIMIT;
@@ -897,7 +897,7 @@ int far pascal SCAN_TOKEN(int value)
     return value;
 }
 
-/* ---- LEXSKIP (listing DBCC) ---- */
+
 #include <dos.h>
 extern int (far *EVAL_EXPRESSION)(void);
 extern void far pascal DIRECTIVE_START(unsigned int);
@@ -950,7 +950,7 @@ static void near pascal CONDITIONAL_SCAN(int allowed,unsigned int skip)
 }
 #undef GETBYTE
 
-/* ---- LEXPUT (listing DD3A) ---- */
+
 extern char  TOKEN_LIMIT;
 
 /* Appends a byte to the token text buffer unchanged (used for marker
@@ -962,7 +962,6 @@ void far pascal SCAN_WRITE(char value)
     *TOKEN_PTR = 0;
 }
 
-/* ---- LEXEMIT (listing DD5D) ---- */
 
 /* Appends a text character to the token text buffer.  A character with
    the high bit set (except 0xFB) is preceded by 0xFF so it cannot be taken
@@ -977,7 +976,7 @@ void far pascal SCAN_EMIT_FAR(char value)
     *TOKEN_PTR = 0;
 }
 
-/* ---- LEXNEXT (listing DD97) ---- */
+
 #ifndef IDE     /* the IDE has the same function in another overlay, 140F:0B51 */
 #include <dos.h>
 

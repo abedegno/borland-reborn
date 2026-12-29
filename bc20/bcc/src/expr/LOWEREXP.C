@@ -101,7 +101,7 @@ static unsigned int far pascal LOWER_EXPR_TREE(unsigned int expression)
 #ifdef IDE
     unsigned int qualifiers=EXPR_W(result,EXPR_QUAL_FLAGS);
 #endif
-    /* The native routine observes the architectural stack pointer here. */
+    /* The stack depth is checked by reading SP. */
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(!result) return result;
     EXPR_W(result,EXPR_QUAL_FLAGS)=0;

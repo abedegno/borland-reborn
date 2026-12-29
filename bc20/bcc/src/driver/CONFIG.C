@@ -3,7 +3,6 @@
 /* Role: options and initialisation: reads TURBOC.CFG (from the current or BCC.EXE
    directory) and command-line options, locates the default precompiled-header file. Entry
    points: READ_CONFIG_AND_ARGS. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO036 (ovr_1cb1_84e9, 1314 bytes) as one source: startup/config reader plus LINEREAD, FILETEST, FILEDIE. */
 /* Overview: READ_CONFIG_AND_ARGS is called once from RMAIN13C, after @response files are
    expanded, and applies every option BCC will use, in this order:
    1. Finds the directory BCC.EXE was started from (DOS 3+ stores the program's full path

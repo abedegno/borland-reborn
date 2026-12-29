@@ -2,7 +2,6 @@
 /* Role: code generation: the data byte pool: appends bytes and merges a byte string with an
    earlier identical copy (probably string literals). Entry points: BYTE_POOL_LENGTH,
    EMIT_VALUE, MERGE_DUPLICATE_BYTES. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO05A (ovr_1d64_a3bb) as one source. */
 /* opts: -mm -O -Z -p -Y -y -B */
 /* Overview: the data byte pool, a far pool (DATA_BYTE_POOL_SEG, its length in
    DATA_BYTE_POOL_LENGTH) that collects data bytes one at a time. EMIT_VALUE appends a byte
@@ -11,14 +10,11 @@
    there is one, drops the new copy and returns the old offset, so identical strings are
    stored once. The callers are the string-literal code (lexer/STRLIT.C, only with the
    merge-duplicate-strings option -d) and expr/EXPRPARS.C.
-   The file is compiled with -B: MERGE_DUPLICATE_BYTES has inline assembler. */
+   MERGE_DUPLICATE_BYTES has inline assembler, so the file is compiled with -B (through TASM). */
 #include <dos.h>
 #include "DATA.H"
 #include "IDE.H"
 
-
-
-/* ---- STAOV068 (listing ovr_1d64_a3bb:3BB0) ---- */
 
 /* BYTE_POOL_LENGTH: returns the number of bytes in the data byte pool, which is also the
    offset the next byte will get. */
@@ -27,7 +23,7 @@ unsigned int far pascal BYTE_POOL_LENGTH(void)
     return DATA_BYTE_POOL_LENGTH;
 }
 
-/* ---- STAOV069 (listing ovr_1d64_a3bb:3BB8) ---- */
+
 extern unsigned int far POOL_ALLOC(unsigned int far *pool, unsigned int size);
 extern unsigned int DATA_BYTE_POOL_SEG;
 
@@ -40,8 +36,6 @@ void far pascal EMIT_VALUE(char value)
     *(char far *)MK_FP(DATA_BYTE_POOL_SEG, position) = value;
 }
 
-/* ---- STAOV06A (listing ovr_1d64_a3bb:3BDB) ---- */
-extern unsigned int DATA_BYTE_POOL_SEG;
 
 /* Look the byte string at offset `value` in segment DATA_BYTE_POOL_SEG up among the
    bytes before it (it ends at DATA_BYTE_POOL_LENGTH).  If an earlier copy exists, the

@@ -37,7 +37,7 @@
 #include "DATA.H"
 #include "POOL.H"
 
-/* ---- TMEMCHK (listing B200) ---- */
+
 extern int far OBJ_RECORD_LENGTH(void);
 extern void far OBJ_WRITE_RECORD(unsigned char value);
 extern void far OBJ_RESET_RECORD(void);
@@ -54,7 +54,7 @@ static void far pascal TYPE_MEMCHECK(unsigned int value)
     }
 }
 
-/* ---- TSWEEP (listing B226) ---- */
+
 void far pascal EMIT_DEBUG_TYPE(register unsigned int node,register unsigned int mode);
 extern unsigned int NAME_HASH_TABLE[]; extern unsigned int NAME_POOL_SEG; extern unsigned int HASH_CHAIN_LINK_SEG;
 extern unsigned int far pascal GET_TYPE_DEBUG_ID(unsigned int);
@@ -195,7 +195,7 @@ void far pascal BCC_SYMBOL_SWEEP(void)
 }
 #undef TAG
 #undef LINK
-/* ---- EMIT_DEBUG_TYPE (listing B885) ---- */
+
 static unsigned int near pascal EMIT_DEBUG_STRUCT_MEMBERS(unsigned int node,unsigned int mode);
 extern void far pascal SET_TYPE_DEBUG_ID(unsigned int,unsigned int);
 extern long far pascal TYPE_SIZE(unsigned int);
@@ -365,7 +365,6 @@ parameters:
 }
 #undef LINK
 
-/* ---- TEMIT2 (listing BD5C) ---- */
 
 /* For a pointer to member function: writes the class and the function type node as a
    2Dh member-function record (result type, calling convention, far bit, flags 9, class
@@ -396,7 +395,7 @@ void far pascal EMIT_DEBUG_MEMBER_PTR_TYPE(register unsigned int node, register 
     OBJ_PUT_INDEX(0);
     OBJ_WRITE_RECORD(0x88);
 }
-/* ---- TEMIT3 (listing BE43) ---- */
+
 extern void far pascal OBJ_PUT_SYMBOL_NAME(unsigned int,int);
 /* Writes the type of function symbol node as a 2Dh member-function record: result type,
    calling convention and far bit, then flags (1 member, 8 inline, 4 when SYM_FUNC_KIND
@@ -437,7 +436,7 @@ void far pascal EMIT_DEBUG_METHOD_TYPE(register unsigned int node,unsigned int m
     }
 }
 
-/* ---- TPREP (listing BFA5) ---- */
+
 extern char far * far pascal MANGLE_MEMBER_NAME(unsigned int);
 /* Writes the E4h member list of enum type: name and value per enumerator, 80h on the
    last. With TYPE_ATTRS 0x40 the members are member records (mangled names, last one
@@ -467,7 +466,7 @@ static void near pascal EMIT_DEBUG_ENUM_MEMBERS(register unsigned int type)
     }
     OBJ_WRITE_RECORD(0x88);
 }
-/* ---- TPARAM0 (listing C0B8) ---- */
+
 extern unsigned int far pascal BCC_MEMBER_LOOKUP(unsigned int);
 /* Returns MEMB_VALUE (word 3) of the member BCC_MEMBER_LOOKUP finds for class type value,
    or 0; probably the offset of the virtual table pointer. */
@@ -477,7 +476,7 @@ static unsigned int near pascal BCC_TYPE_PARAM0(unsigned int value)
     return !member ? 0 : ((unsigned int far *)MK_FP(MEMBER_SEGMENT,member))[3];
 }
 
-/* ---- TPARAMS (listing C0DD) ---- */
+
 extern unsigned char OPTION_MEMORY_MODEL;
 /* Ends the E3h record of a class with code 2Eh and its class index, then starts an EDh
    class description: class index, BCC_TYPE_PARAM0, flags (1 unless tag flag 20h, 2 for
@@ -504,7 +503,7 @@ static void near pascal EMIT_DEBUG_CLASS(register unsigned int type,unsigned int
         OBJ_PUT_WORD(flags);
     }
 }
-/* ---- EMIT_DEBUG_STRUCT_MEMBERS (listing C1FC) ---- */
+
 extern char far * far pascal MANGLE_SYMBOL_NAME(unsigned int);
 
 /* Writes the types the members of class node use, then its E2h member list, and returns
@@ -677,7 +676,7 @@ static unsigned int near pascal EMIT_DEBUG_STRUCT_MEMBERS(unsigned int node,unsi
     return saved;
 }
 
-/* ---- TSPECIAL (listing C667) ---- */
+
 extern signed char   COMPILER_MODE;
 extern unsigned int far pascal PREPARE_SYMBOL(unsigned int);
 extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
@@ -710,7 +709,7 @@ done:
     ;
 }
 
-/* ---- TFLUSH (listing C744) ---- */
+
 extern unsigned int  CODE_SEGMENT_ID;
 
 /* COMENT E5h: a scope begins at offset value of the code segment. */
@@ -723,7 +722,7 @@ void far pascal EMIT_DEBUG_BEGIN_SCOPE(unsigned int value)
     OBJ_WRITE_RECORD(0x88);
 }
 
-/* ---- EMIT_DEBUG_SCOPE_SYMBOLS (listing C772) ---- */
+
 static void near pascal EMIT_DEBUG_END_SCOPE(void);
 extern unsigned int  SCOPE_POOL_SEG;
 extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
@@ -835,7 +834,7 @@ void far pascal EMIT_DEBUG_SCOPE_SYMBOLS(register unsigned int frame)
         EMIT_DEBUG_END_SCOPE();
 }
 
-/* ---- TCOUNT (listing CB2E) ---- */
+
 extern unsigned int far pascal FIND_NAME_IN_LIST(unsigned int,unsigned int);
 /* Appends the parameters from formal list node to the E6h list, in declaration order
    (the recursion goes to the end of the list first), and returns count plus their
@@ -865,7 +864,6 @@ static int near pascal EMIT_DEBUG_PARAM_LIST(register unsigned int node,register
     return count+1;
 }
 
-/* ---- TEFIN (listing CC31) ---- */
 
 extern unsigned int  BCC_TREE_SPECIAL;
 /* Debug information for the parameters of the function being compiled: an F8h record
@@ -890,7 +888,7 @@ void far pascal EMIT_DEBUG_TREE_LOCALS(void)
     if (sym != 0 && EMIT_DEBUG_PARAM_LIST(sym, 1) > 1)
         OBJ_WRITE_RECORD(0x88);
 }
-/* ---- EMIT_DEBUG_END_SCOPE (listing CCBC) ---- */
+
 
 /* COMENT E7h with the selected segment's current size: the scope ends here. */
 static void near pascal EMIT_DEBUG_END_SCOPE(void)
@@ -904,7 +902,7 @@ static void near pascal EMIT_DEBUG_END_SCOPE(void)
     OBJ_WRITE_RECORD(0x88);
 }
 
-/* ---- EMIT_DEBUG_GLOBALS (listing CCF4) ---- */
+
 #define TAG(n) (AT_B(SYMBOL_POOL_SEG,(n)+7)>>3)
 #define LINK(t,n) AT_W(TAG_BODY_POOL_SEG,AT_W(TYPE_POOL,(t)+5)+(n))
 

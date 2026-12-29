@@ -22,7 +22,7 @@ extern void far pascal COMMENT_BLOCK_BODY(void);
 extern void far pascal COMMENT_LINE_BODY(void);
 extern void far pascal LEX_NEWLINE(char);
 
-/* ---- LEXFIN (listing DF9B) ---- */
+
 extern void (far pascal *DISCARD_CHAR_EMIT_FN)(signed char);
 extern int far pascal COPY_STRING_LITERAL(signed char,void (far pascal *)(signed char),unsigned int);
 #define GETBYTE (INPUT_INDEX>=INPUT_LIMIT ? INPUT_REFILL() : ((unsigned char far *)MK_FP(*(unsigned int near *)INPUT_BUFFER,0))[INPUT_INDEX++])

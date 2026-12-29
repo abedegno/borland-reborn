@@ -33,7 +33,6 @@
 #define TB(n,o) AT_B(TYPE_POOL,(unsigned int)(n)+(o))
 #define P(n,o) AT_W(FORMAL_POOL_SEG,(unsigned int)(n)+(o))
 
-/* 0000: record one balanced body and its genuine inline-eligibility effects. */
 /* RECORD_INLINE_BODY: records the tokens from the current token (a ':' starting a
    constructor's mem-initializer list, or the '{') to the matching '}' and leaves the
    parser after the body. symbol is the function (0 to just skip and record a body):
@@ -108,7 +107,6 @@ void far pascal RECORD_INLINE_BODY(register unsigned int symbol)
         ADVANCE_TOKEN();
 }
 
-/* 01BA: two token snapshots and conditional80B parser-context preservation. */
 /* COMPILE_INLINE_BODY: compiles the recorded body of the inline function symbol.
    Saves the current and lookahead tokens, file name, function name, parser flags and
    (when inside a function body) the current function record BCC_TREE_SPECIAL; pushes
@@ -128,9 +126,9 @@ void far pascal COMPILE_INLINE_BODY(register unsigned int symbol,unsigned char e
     unsigned char saved_context_mode;
     unsigned int saved_depth;
     unsigned char saved_permission;
-    struct C26Token saved_token;
-    struct C26Token saved_lookahead;
-    struct C26Context saved_context;
+    struct TokenRecord saved_token;
+    struct TokenRecord saved_lookahead;
+    struct ParserContext saved_context;
     saved_token=CURRENT_TOKEN_RECORD;
     saved_lookahead=TOKEN_TYPE;
     saved_input=CURRENT_FILE_NAME;

@@ -1,7 +1,9 @@
-#ifndef EMIT045_H
-#define EMIT045_H
+/* CGEXPR.H: the declarations and record layouts of codegen/CGEXPR.C. */
+#ifndef CGEXPR_H
+#define CGEXPR_H
 #include "DATA.H"
-/* Actual DX:AX result carrier: two independent16-bit emission handles, not a FAR pointer. */
+
+/* Two code nodes, returned in DX:AX: the low and the high half of a value. */
 typedef union EmissionPair {
     unsigned long value;
     struct { unsigned int low,high; } words;
@@ -24,7 +26,6 @@ extern unsigned long near pascal GENERATE_ADDRESS_OF(unsigned int,unsigned char)
 extern unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int);
 extern unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int);
 extern void far pascal EMIT_OPERATOR_HELPER_BODY(unsigned int);
-/* Existing physical caller views: WORD opcode plus32-bit payload; WORD+BYTE-slot+twoWORDs. */
 extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,unsigned long);
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 extern unsigned int far pascal GEN_FLOAT_POSTINC_DEC(unsigned int,unsigned int);
@@ -33,11 +34,11 @@ extern unsigned int far pascal NEW_BRANCH_BLOCK(unsigned int,unsigned int,unsign
 extern void far pascal JOIN_BLOCK_CHAINS(unsigned int,unsigned int);
 extern unsigned int far pascal NEW_BLOCK(void);
 extern unsigned int far pascal NEW_JUMP_BLOCK(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int);
-/* Canonical DWORD forwarding facet independently proved and adopted by parent gate233. */
 extern unsigned long far pascal GENERATE_BITFIELD_OP_ASSIGN(unsigned int,unsigned int);
 extern unsigned long far pascal GENERATE_BITFIELD_LOAD(unsigned int);
 extern unsigned long far pascal GENERATE_BITFIELD_STORE(unsigned int,unsigned int,unsigned int);
 extern unsigned long far pascal GENERATE_BITFIELD_INC_DEC(unsigned int,unsigned int);
 extern unsigned long far pascal GENERATE_CALL(unsigned int,unsigned int);
 extern unsigned long far pascal GENERATE_OPERATOR(unsigned int);
+
 #endif

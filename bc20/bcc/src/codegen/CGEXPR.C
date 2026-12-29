@@ -3,7 +3,6 @@
    EMIT_RETURN_VALUE, EMIT_TEST_ZERO, SEGMENT_REGISTER_CODE, EMIT_COMPARE, EMIT_STACK_CHECK,
    PUSH_STRUCT_VALUE, GENERATE_STRUCT_ASSIGN (+3 more). Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO059 (ovr_1d5e_a195) as one source. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the entry to expression code generation. GENERATE_EXPRESSION turns an
    analysed expression tree (EXPR_POOL_SEG nodes, after LABEL_REGISTER_NEED has filled
@@ -27,15 +26,13 @@
    0xBE a far address for a helper, 0xC2/0xC3 a helper's result in AX/DX. */
 #include <dos.h>
 #include "BUILD.H"
-#include "EMIT045.H"
+#include "CGEXPR.H"
 #include <stdlib.h>
 #include "DATA.H"
 #include "MSG.H"
 #include "POOL.H"
 
 
-
-/* ---- STAOV045 (listing ovr_1d5e_a195:1950) ---- */
 unsigned long far pascal GENERATE_STRUCT_ASSIGN(unsigned int node, unsigned int mode);
 static void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int node);
 void far pascal EMIT_OPERATOR_HELPER(unsigned int value);
@@ -320,7 +317,7 @@ unsigned long far pascal GENERATE_EXPRESSION(unsigned int input,unsigned int mod
     return GENERATE_OPERATOR(node);
 }
 
-/* ---- STAOV046 (listing ovr_1d5e_a195:237F) ---- */
+
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal LABEL_REGISTER_NEED(unsigned int);
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
@@ -348,12 +345,9 @@ void far pascal EMIT_RETURN_VALUE(unsigned int node)
     }
 }
 
-/* ---- STAOV047 (listing ovr_1d5e_a195:23F6) ---- */
+
 static unsigned int near pascal RESULT_SETS_FLAGS(unsigned int node);
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal LABEL_REGISTER_NEED(unsigned int);
 extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,unsigned long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
 extern void far pascal GEN_FPU_COMPARE(unsigned int, unsigned int);
 #define LOW(v) ((unsigned int)(v))
 #define HIGH(v) (((unsigned int near *)&(v))[1])
@@ -428,7 +422,7 @@ void far pascal EMIT_TEST_ZERO(unsigned int node)
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV048 (listing ovr_1d5e_a195:25FC) ---- */
+
 /* SEGMENT_REGISTER_CODE: the segment a pointer of segment kind 'value' (from the
    type flags) is relative to: 1 ES (12), 2 CS (14), 3 SS (15), 4 DS (13), else 0xFF. */
 signed char far pascal SEGMENT_REGISTER_CODE(unsigned int value)
@@ -447,20 +441,17 @@ signed char far pascal SEGMENT_REGISTER_CODE(unsigned int value)
     }
 }
 
-/* ---- STAOV049 (listing ovr_1d5e_a195:262D) ---- */
+
 static unsigned int near pascal SET_BLOCK_JUMP(unsigned int first, unsigned int second);
 static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(unsigned int mode, unsigned int node);
 static int near pascal IS_IMMEDIATE_OPERAND(unsigned int value);
 static int near pascal COMPARE_OP_TO_JUMP(unsigned int index, int kind);
 void far pascal EMIT_HELPER_CALL(char near *text,unsigned int value);
 extern unsigned int EXPR_POOL_SEG; extern unsigned int FLOW_BLOCK_POOL_SEG;
-extern unsigned int far pascal LABEL_REGISTER_NEED(unsigned int);
 extern unsigned int far pascal MIRROR_COMPARE_OP(unsigned int);
 extern unsigned int far pascal NEW_LABEL(void);
 extern unsigned int far pascal NEW_BLOCK(void);
 extern void far pascal JOIN_BLOCK_CHAINS(unsigned int,unsigned int);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
-extern void far pascal GEN_FPU_COMPARE(unsigned int,unsigned int);
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 #define PAIR() do { \
@@ -589,7 +580,7 @@ void far pascal EMIT_COMPARE(unsigned int node,unsigned int value)
 #undef HIGH
 #undef PAIR
 
-/* ---- STAOV050 (listing ovr_1d5e_a195:2A9C) ---- */
+
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* SET_BLOCK_JUMP: closes CURRENT_CODE_BLOCK's op run (words 2 and 3 are CNODE_FIRST_OP and
@@ -605,8 +596,7 @@ static unsigned int near pascal SET_BLOCK_JUMP(unsigned int first,
     return CURRENT_CODE_BLOCK;
 }
 
-/* ---- STAOV051 (listing ovr_1d5e_a195:2AC9) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern int far pascal LOG2_POWER_OF_TWO(unsigned long);
 
 
@@ -649,9 +639,6 @@ static unsigned int near pascal FLAGS_BIT_TEST_JUMP_KIND(unsigned int mode,
     return mode;
 }
 
-/* ---- STAOV052 (listing ovr_1d5e_a195:2B9C) ---- */
-extern unsigned int EXPR_POOL_SEG;
-
 
 /* RESULT_SETS_FLAGS: non-zero when the instruction that computes signed or plain node
    'node' already leaves the zero flag matching its result, so no compare with 0 is needed:
@@ -687,8 +674,6 @@ static unsigned int near pascal RESULT_SETS_FLAGS(unsigned int node)
     return 0;
 }
 
-/* ---- STAOV053 (listing ovr_1d5e_a195:2C51) ---- */
-extern unsigned int EXPR_POOL_SEG;
 
 #define N(n) ((unsigned int far *)MK_FP(EXPR_POOL_SEG, (n)))
 /* IS_IMMEDIATE_OPERAND: looking through casts, 1 for a constant, 3 for the address of a
@@ -708,7 +693,7 @@ static int near pascal IS_IMMEDIATE_OPERAND(unsigned int value)
 }
 #undef N
 
-/* ---- STAOV054 (listing ovr_1d5e_a195:2C9F) ---- */
+
 /* COMPARE_OP_TO_JUMP: the jump kind for comparison operator 'index' on value kind 'kind':
    from the table at DS:5268 for signed kinds (char, short, int, long, enum), else from
    DS:5262 (unsigned comparisons). */
@@ -726,16 +711,12 @@ static int near pascal COMPARE_OP_TO_JUMP(unsigned int index, int kind)
     }
 }
 
-/* ---- STAOV055 (listing ovr_1d5e_a195:2CDA) ---- */
+
 extern unsigned int STRING_POOL_SEG;
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned char OPTION_MEMORY_MODEL; extern unsigned char OPTION_WINDOWS_MODE;
 extern unsigned int (far pascal *DECLARE_NAMED_GLOBAL_HOOK)(char near *,unsigned int);
 extern unsigned int far pascal FIND_SEGMENT(unsigned int);
 extern int far pascal COMPARE_NAME(char far *,char far *);
-extern unsigned int far pascal NEW_LABEL(void);
-extern unsigned int far pascal NEW_BLOCK(void);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 extern void far pascal APPEND_BLOCK_CHAIN(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
 
@@ -797,8 +778,7 @@ void far pascal EMIT_STACK_CHECK(void)
     APPEND_BLOCK_CHAIN(FUNCTION_SERIAL,done_label,1);
 }
 
-/* ---- STAOV056 (listing ovr_1d5e_a195:2EEC) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 
 
@@ -826,9 +806,6 @@ unsigned int far pascal PUSH_STRUCT_VALUE(unsigned int node)
     return 0;
 }
 
-/* ---- STAOV057 (listing ovr_1d5e_a195:2F8A) ---- */
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 
 #define LOW(v) ((unsigned int)(v))
 #define HIGH(v) (((unsigned int near *)&(v))[1])
@@ -866,10 +843,8 @@ unsigned long far pascal GENERATE_STRUCT_ASSIGN(unsigned int node, unsigned int 
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV058 (listing ovr_1d5e_a195:308B) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
-extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 
 /* NARROW_STRUCT_TO_SCALAR: retypes struct node 'node' of 1, 2 or 4 bytes as unsigned
    char, unsigned int or unsigned long, and does the same through struct assignments
@@ -898,12 +873,10 @@ static void near pascal NARROW_STRUCT_TO_SCALAR(unsigned int node)
     }
 }
 
-/* ---- STAOV059 (listing ovr_1d5e_a195:310E) ---- */
+
 extern unsigned char OPTION_MEMORY_MODEL;
-extern unsigned int (far pascal *DECLARE_NAMED_GLOBAL_HOOK)(char near *,unsigned int);
 extern void far pascal STRING_COPY(char far *,char far *);
 extern void far pascal STRING_APPEND(char far *,char far *);
-extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
 /* EMIT_HELPER_CALL: builds a call op of the run-time helper 'text' with the name prefix
    for near calls (DS:52F7, tiny model or default code segment) or far calls (DS:52FA);
    'value' goes into the call op's right operand (probably the registers the helper
@@ -925,8 +898,6 @@ void far pascal EMIT_HELPER_CALL(char near *text,unsigned int value)
         NEW_VARIABLE_NODE(0x78,name,saved,0x10);
 }
 
-/* ---- STAOV060 (listing ovr_1d5e_a195:3181) ---- */
-extern unsigned int EXPR_POOL_SEG;
 
 /* EMIT_OPERATOR_HELPER: calls the helper for operator node 'value' from
    OPERATOR_HELPER_NAME_TABLE, indexed by operator*4 + value kind*2 bytes. */
@@ -940,10 +911,7 @@ void far pascal EMIT_OPERATOR_HELPER(unsigned int value)
     EMIT_HELPER_CALL((char near *)*(unsigned int near *)((char near *)OPERATOR_HELPER_NAME_TABLE + _BX), 0x55);
 }
 
-/* ---- STAOV061 (listing ovr_1d5e_a195:31AC) ---- */
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
+
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 
@@ -995,14 +963,10 @@ static unsigned long near pascal GENERATE_DEREF_OF_ADDRESS(unsigned int first, u
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV062 (listing ovr_1d5e_a195:3340) ---- */
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int (far pascal *DECLARE_NAMED_GLOBAL_HOOK)(char near *, unsigned int);
+
 extern void far cdecl REPORT_FATAL(unsigned int);
 extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
 
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
-extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int, unsigned int, unsigned int, unsigned char);
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 
@@ -1070,14 +1034,7 @@ static unsigned long near pascal GENERATE_POST_DECREMENT(unsigned int node)
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV063 (listing ovr_1d5e_a195:35D1) ---- */
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int (far pascal *DECLARE_NAMED_GLOBAL_HOOK)(char near *, unsigned int);
-extern void far cdecl REPORT_FATAL(unsigned int);
-extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
 
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
-extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int, unsigned int, unsigned int, unsigned char);
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 
@@ -1141,11 +1098,7 @@ static unsigned long near pascal GENERATE_POST_INCREMENT(unsigned int node)
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV064 (listing ovr_1d5e_a195:3862) ---- */
-extern unsigned int EXPR_POOL_SEG;
 
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
-extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int, unsigned int, unsigned int, unsigned char);
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 
@@ -1197,8 +1150,7 @@ static unsigned long near pascal GENERATE_ADDRESS_OF(unsigned int node, unsigned
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV065 (listing ovr_1d5e_a195:395C) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                            unsigned int, unsigned int);
@@ -1223,10 +1175,7 @@ unsigned int far pascal DEFAULT_SEGMENT_NODE(unsigned int node)
     return 0;
 }
 
-/* ---- STAOV066 (listing ovr_1d5e_a195:39DC) ---- */
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);
-extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
+
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                            unsigned int, unsigned int);
 
@@ -1275,11 +1224,9 @@ static unsigned long near pascal GENERATE_INDIRECT_LOAD(unsigned int node, unsig
 #undef LOW
 #undef HIGH
 
-/* ---- STAOV067 (listing ovr_1d5e_a195:3AF9) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char,
                                            unsigned int, unsigned int);
-extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
 #define LOW(v) (((unsigned int near *)&(v))[0])
 #define HIGH(v) (((unsigned int near *)&(v))[1])
 

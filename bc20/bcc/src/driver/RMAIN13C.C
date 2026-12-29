@@ -1,7 +1,6 @@
 /* target: CODE_1_RMAIN13C */
 /* opts: -mm -G -O -Z -p */
 /* Role: run-time library. Map of all sources: docs/SOURCE-MAP.md. */
-/* Genuine earlier definitions are individually original-proved before this body is released. */
 /* context: RVECSET.C */
 /* context: RVECGET.C */
 /* context: REXIT09F.C */
@@ -66,8 +65,6 @@ extern void far pascal RTL_GETTIME(struct WordPair far *);
 extern void far pascal WRITE_STDOUT_STRING(char far *);
 extern void far pascal PRINT_USAGE_AND_EXIT(void);
 extern void far pascal INIT_MEMORY_MANAGER(void);
-/* Return values of the following unaccepted procedures are ignored here;
-   physical formal widths/accesses are proved, C return contracts remain advisory. */
 extern void far pascal EXPAND_RESPONSE_FILES(int far *,ArgVector far *);
 extern void far pascal READ_CONFIG_AND_ARGS(int,ArgVector);
 extern void far pascal RUN_LINKER(int,ArgVector);
@@ -80,9 +77,7 @@ extern void far pascal APPLY_OPTION(char far *,unsigned int);
 extern void far cdecl RTL_DPRINTF(char far *,...);
 extern void far pascal SHUTDOWN_HEAP_BANKS(void);
 
-/* The CRT passes exactly argc and a far argv vector. It consumes AX if this
-   entry returns, but the observed final EXIT never returns normally. Void is
-   an explicit nonreturning-path reconstruction, not a historical main type claim. */
+/* C0.ASM passes argc and a far argv. The function never returns: it ends with EXIT. */
 /* The start-up code passes the DOS command line split into argc/argv. Never returns:
    it ends in EXIT. */
 static void far cdecl RMAIN13C(int argc,ArgVector argv)

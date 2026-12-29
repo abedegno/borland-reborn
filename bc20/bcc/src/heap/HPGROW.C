@@ -8,9 +8,6 @@
    by SHRINK_HEAP_TO) when request is 0, by adding free space with
    EXTEND_HEAP.  The DOS memory block itself is probably resized by the
    caller. */
-/* Unbuilt complete proposal for resident0094:1AE0..1B1C (60 bytes).
-   Scoped void result follows the actual EXECMEM return chain to an AX kill.
-   Program WORD default is read before selecting current heap bank DS. */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"

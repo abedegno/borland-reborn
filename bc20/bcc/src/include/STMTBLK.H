@@ -1,11 +1,12 @@
+/* STMTBLK.H: the declarations and record layouts of codegen/STMTBLK.C. */
 #ifndef STMTBLK_H
 #define STMTBLK_H
-#include "BCCREC6.H"
+#include "SRCLOC.H"
 #include "DATA.H"
 
-/* Bank selectors below read the first WORD of the real eight-byte objects. */
-struct C77Bank8 { unsigned int segment,spare,used,limit; };
-typedef char C77Bank8Size[(sizeof(struct C77Bank8)==8)?1:-1];
+/* The segment words of the pools. */
+struct PoolBank { unsigned int segment,spare,used,limit; };
+typedef char PoolBankSizeCheck[(sizeof(struct PoolBank)==8)?1:-1];
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int EXPR_POOL_SEG;
 /* CONTEXT_SEG names its first WORD; &CONTEXT_SEG carries the real Bank8 address. */
 extern unsigned int BCC_TREE_SPECIAL;
@@ -46,23 +47,22 @@ extern unsigned int far pascal FIND_OR_ADD_VARIABLE(unsigned int, unsigned char,
 extern unsigned int far pascal CLONE_NODE_KEEP_SERIAL(unsigned int);
 extern void far pascal EMIT_INITIALIZER_VALUE_FAR(unsigned int, unsigned int);
 
-/* All twenty-five real original export definitions, in native order. */
 unsigned int far pascal NEW_LABEL_IF_ENABLED(void);
 void far pascal START_FUNCTION_STATE(void);
 void far pascal FINISH_FUNCTION_STATE(void);
 void far pascal APPEND_SCOPE_ENTER_BLOCK(void);
 void far pascal APPEND_SCOPE_EXIT_BLOCK(void);
-unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int first, struct C77Record6 record);
+unsigned int far pascal APPEND_SWITCH_BLOCK(unsigned int first, struct SourceLocation record);
 void far pascal SET_SWITCH_INFO_IF_ENABLED(unsigned int start, unsigned int value1, unsigned int value2);
-void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int first, unsigned int second, struct C77Record6 record);
-unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int first, unsigned int second, struct C77Record6 record);
-void far pascal APPEND_JUMP_IF_TRUE_BLOCK(unsigned int first, unsigned int second, struct C77Record6 record);
-void far pascal APPEND_JUMP_BLOCK(unsigned int first, struct C77Record6 record);
-unsigned int far pascal MAKE_EXPRESSION_BLOCK(unsigned int first, struct C77Record6 record);
-void far pascal APPEND_EXPRESSION_BLOCK(unsigned int first, struct C77Record6 record);
+void far pascal APPEND_JUMP_IF_FALSE_BLOCK(unsigned int first, unsigned int second, struct SourceLocation record);
+unsigned int far pascal MAKE_JUMP_IF_TRUE_BLOCK(unsigned int first, unsigned int second, struct SourceLocation record);
+void far pascal APPEND_JUMP_IF_TRUE_BLOCK(unsigned int first, unsigned int second, struct SourceLocation record);
+void far pascal APPEND_JUMP_BLOCK(unsigned int first, struct SourceLocation record);
+unsigned int far pascal MAKE_EXPRESSION_BLOCK(unsigned int first, struct SourceLocation record);
+void far pascal APPEND_EXPRESSION_BLOCK(unsigned int first, struct SourceLocation record);
 void far pascal SPLICE_STATEMENT_CHAIN(unsigned int chain, unsigned int parent);
-unsigned int far pascal MAKE_RETURN_JUMP_BLOCK(unsigned int first, struct C77Record6 record);
-void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int first, struct C77Record6 record);
+unsigned int far pascal MAKE_RETURN_JUMP_BLOCK(unsigned int first, struct SourceLocation record);
+void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int first, struct SourceLocation record);
 void far pascal APPEND_BLOCK_IF_NONZERO(unsigned int value);
 void far pascal APPEND_BLOCK_AND_MARK(unsigned int value);
 void far pascal APPEND_ANALYZED_EXPRESSION(unsigned int value);

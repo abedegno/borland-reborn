@@ -1,7 +1,6 @@
 /* target: ovr170_C222UNIT */
 /* Role: inline assembly encoder. Entry points: ENCODE_ASM_SYMBOL. Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO06E (ovr_1dbe_b000) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: front-end support for asm statements in C compiles (the C front end's
    symbol records, CSYM_POOL_SEG; ASMENC2.C holds the same three jobs for C++). The asm
@@ -26,8 +25,6 @@
 #include "POOL.H"
 
 
-
-/* ---- ENCODE_ASM_SYMBOL (listing ovr_1dbe_b000:0000) ---- */
 extern signed char COMPILER_MODE;
 extern unsigned char OPTION_UNDERSCORES;
 extern unsigned int NAME_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG; extern unsigned int STRING_POOL_SEG;
@@ -129,7 +126,7 @@ void far pascal ENCODE_ASM_SYMBOL(void)
 }
 #undef NIB
 
-/* ---- PARSE_ASM_MEMBER_ALT (listing ovr_1dbe_b000:02FD) ---- */
+
 extern unsigned int NAME_POOL_SEG;
 extern int TOKEN_TYPE;
 extern long TOKEN_CONST_VALUE;
@@ -138,7 +135,6 @@ extern int far pascal SCAN_ASM_TOKEN(void);
 extern int far pascal LEX_NEXT_TOKEN(void);
 extern int far pascal TOKEN_STARTS_TYPE(int);
 extern unsigned int far pascal PARSE_TYPE_NAME_PAREN(void);
-extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
 extern unsigned int far pascal LOOKUP_MEMBER(unsigned int,unsigned int,unsigned int);
 extern void far pascal BCC_LEX_SPECIAL(unsigned char);
 /* Handles '.' in an asm operand. Forms: ".member" or "(type).member" (token 1 is the
@@ -193,11 +189,8 @@ static int far pascal PARSE_ASM_MEMBER_ALT(void)
     return 1;
 }
 
-/* ---- PARSE_ASM_JUMP_LABEL_ALT (listing ovr_1dbe_b000:046E) ---- */
+
 extern unsigned int BCC_TREE_SPECIAL; extern unsigned int LOOP_BLOCK_WEIGHT; extern unsigned int FLOW_BLOCK_POOL_SEG;
-extern void far pascal BCC_LEX_SPECIAL(unsigned char);
-extern unsigned int far pascal BCC_SYMBOL_CREATE(char far *,unsigned int);
-extern unsigned int far pascal LOOKUP_SYMBOL(unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal DECLARE_SYMBOL(unsigned int,unsigned int,unsigned char,unsigned int,unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal NEW_LABEL(void);
 extern unsigned int far pascal NEW_JUMP_BLOCK(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int);

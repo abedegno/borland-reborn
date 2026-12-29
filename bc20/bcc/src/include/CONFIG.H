@@ -1,3 +1,4 @@
+/* CONFIG.H: the declarations and record layouts of driver/CONFIG.C. */
 #ifndef CONFIG_H
 #define CONFIG_H
 #include <dos.h>

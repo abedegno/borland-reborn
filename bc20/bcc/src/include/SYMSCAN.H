@@ -1,3 +1,4 @@
+/* SYMSCAN.H: the declarations and record layouts of parser/SYMSCAN.C. */
 #ifndef SYMSCAN_H
 #define SYMSCAN_H
 #include "DATA.H"

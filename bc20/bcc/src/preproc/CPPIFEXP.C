@@ -25,7 +25,6 @@
 #define S(n,o) AT_W(SYMBOL_POOL_SEG,(unsigned int)(n)+(o))
 #define T(n,o) AT_W(TYPE_POOL,(unsigned int)(n)+(o))
 
-/* 0000: full token snapshots; restore parser mode before testing the result. */
 /* Returns 1 with the value in TOKEN_CONST_VALUE if the expression folds to a
    constant (an EOP_CONST node, whose long value is at offset 10), else
    reports "constant expression required" and returns 0.  The expression is
@@ -34,7 +33,7 @@
 int far pascal EVAL_CONSTANT_CONDITION(void)
 {
     unsigned char saved_mode;
-    struct C24Token saved;
+    struct TokenRecord saved;
     register unsigned int expression;
     saved_mode=RECORDING_TOKENS;
     MACRO_MODE=1;
@@ -59,7 +58,6 @@ int far pascal EVAL_CONSTANT_CONDITION(void)
     return 0;
 }
 
-/* 00C8: missing symbol returns FFFF, valid function returns prepared handle. */
 /* Looks up the name in NAME_BUFFER.  Returns 0xFFFF if it is undefined
    (reported), the prepared symbol if it is a function (TK_FUNCTION) that
    takes no parameters (or any function if allow_parameters), else 0. */

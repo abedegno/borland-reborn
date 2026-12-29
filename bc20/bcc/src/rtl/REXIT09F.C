@@ -13,7 +13,6 @@
 /* context: RVECSET.C */
 /* context-helper-entry: RVECSET */
 /* context-call: 0xF RVECSET RVECSET_BODY */
-/* Actual vector setter is separately proved against its original on each build. */
 #pragma option -G-
 extern void far *SAVED_INT1B_VECTOR;
 extern void far cdecl C0_TERMINATE(int status);

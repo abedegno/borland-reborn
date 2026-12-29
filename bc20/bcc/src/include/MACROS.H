@@ -1,3 +1,4 @@
+/* MACROS.H: the declarations and record layouts of preproc/MACROS.C. */
 #ifndef MACROS_H
 #define MACROS_H
 #include <dos.h>

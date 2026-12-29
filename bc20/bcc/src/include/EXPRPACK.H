@@ -1,14 +1,15 @@
+/* EXPRPACK.H: the declarations and record layouts of expr/EXPRPACK.C. */
 #ifndef EXPRPACK_H
 #define EXPRPACK_H
 #include "RTL.H"
 #include "DATA.H"
 #include "OVL.H"
-struct C42Location { unsigned int words[3]; };
-struct C42StoredHeader {
+struct SourceLocation { unsigned int file,line,column; };
+struct PackedExprHeader {
     unsigned char kind,flags;
     unsigned int type;
-    struct C42Location location;
+    struct SourceLocation location;
 };
-struct C42PoolState { unsigned int segment,capacity,used,word6; };
+struct PoolBank { unsigned int segment,capacity,used,word6; };
 extern unsigned int EXPR_POOL_SEG;
 #endif

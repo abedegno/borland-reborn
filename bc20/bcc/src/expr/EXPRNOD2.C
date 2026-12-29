@@ -26,11 +26,11 @@
    call. The Role line guesses these are reached through back-end hooks; that fits, as
    nothing in src/ calls the names directly. */
 #include "EXPRNOD2.H"
-#define W(node,field) (*(C58Word far *)MK_FP(EXPR_POOL_SEG.segment,(node)+(field)))
+#define W(node,field) (*(NodeWord far *)MK_FP(EXPR_POOL_SEG.segment,(node)+(field)))
 #define K(node) (*(int far *)MK_FP(EXPR_POOL_SEG.segment,(node)))
-#define B(node,field) (*(C58Byte far *)MK_FP(EXPR_POOL_SEG.segment,(node)+(field)))
+#define B(node,field) (*(NodeByte far *)MK_FP(EXPR_POOL_SEG.segment,(node)+(field)))
 #define L(node,field) (*(long far *)MK_FP(EXPR_POOL_SEG.segment,(node)+(field)))
-#define RECORD(node) (*(struct C58Record far *)MK_FP(EXPR_POOL_SEG.segment,(node)))
+#define RECORD(node) (*(struct ExprNode far *)MK_FP(EXPR_POOL_SEG.segment,(node)))
 
 /* BCC_NODE_RESET: empties the expression pool (RESET_EXPR_POOL). */
 void far pascal BCC_NODE_RESET(void)
@@ -43,7 +43,7 @@ void far pascal BCC_NODE_RESET(void)
 unsigned int far pascal BCC_NODE_BINARY(signed char kind,register unsigned int type,unsigned int left,unsigned int right)
 {
     register unsigned int node;
-    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct C58Record));
+    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));
     W(node,8)=type;
     K(node)=kind;
     W(node,4)=0;
@@ -60,7 +60,7 @@ unsigned int far pascal BCC_NODE_BINARY(signed char kind,register unsigned int t
 unsigned int far pascal BCC_NODE_MODE(signed char kind,register unsigned int type,unsigned int left,unsigned int right,signed char mode)
 {
     register unsigned int node;
-    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct C58Record));
+    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));
     W(node,8)=type;
     K(node)=kind;
     W(node,4)=mode;
@@ -99,7 +99,7 @@ extern long far pascal RTL_LDOUBLE_TO_LONG(void far *);
 unsigned int far pascal BCC_NODE_REAL(void far *value,register unsigned int type)
 {
     register unsigned int node;
-    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct C58Record));
+    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));
     W(node,8)=type;
     K(node)=3;
     W(node,2)=GET_TYPE_KIND_HOOK(type);
@@ -126,7 +126,7 @@ unsigned int far pascal BCC_NODE_TO_TYPE(unsigned int node,unsigned int type)
     kind=GET_TYPE_KIND_HOOK(type);
     switch(kind) {
     case TK_VOID:
-        return ((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
+        return ((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
     }
     switch(oldkind) {
     case TK_NEAR_PTR:case TK_SEG_PTR:case TK_FAR_PTR:case TK_HUGE_PTR:
@@ -142,7 +142,7 @@ unsigned int far pascal BCC_NODE_TO_TYPE(unsigned int node,unsigned int type)
                 } else
                     _REPORT_ERROR(0x63);
             }
-            return ((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
+            return ((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
         }
         if(kind==oldkind && GET_TYPE_FLAGS_ALT_HOOK(W(node,8))==GET_TYPE_FLAGS_ALT_HOOK(type)) {
             if(!COMPILING && K(node)==50)
@@ -199,14 +199,14 @@ unsigned int far pascal BCC_NODE_TO_TYPE(unsigned int node,unsigned int type)
         return node;
     } else if(kind==9 && oldkind==10 && K(node)==0x35 && W(W(node,10),2)==9)
         return W(node,10);
-    return ((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
+    return ((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(0x35,type,node,0);
 }
 #else
 /* BCC_NODE_INTEGER: integer constant node (operator 2) of type with value. */
 unsigned int far pascal BCC_NODE_INTEGER(register unsigned int type,long value)
 {
     register unsigned int node;
-    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct C58Record));
+    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));
     W(node,8)=type;
     K(node)=2;
     W(node,4)=0;
@@ -224,7 +224,7 @@ unsigned int far pascal BCC_NODE_INTEGER(register unsigned int type,long value)
 unsigned int far pascal NEW_BITFIELD_NODE_ALT(unsigned int left,register unsigned int type,unsigned char first,unsigned char second)
 {
     register unsigned int node;
-    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct C58Record));
+    node=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));
     W(node,8)=type;
     K(node)=51;
     W(node,2)=GET_TYPE_KIND_HOOK(type);
@@ -248,7 +248,7 @@ unsigned int far pascal EXPAND_COMPOUND_ASSIGN_ALT(register unsigned int node)
         W(node,10)=BCC_NODE_REBUILD(left);
         left=BCC_NODE_CLONE(left);
     }
-    return ((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(18,W(node,8),BCC_NODE_CLONE(left),node);
+    return ((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(18,W(node,8),BCC_NODE_CLONE(left),node);
 }
 
 /* BCC_NODE_CONVERT: x++ / x-- into sequence(old x, x += 1) (EXPAND_POST_INC_DEC). */
@@ -263,7 +263,7 @@ unsigned int far pascal BCC_NODE_CONVERT(register unsigned int node)
         result=BCC_NODE_REBUILD(left);
         W(node,10)=BCC_NODE_CLONE(left);
     }
-    return ((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(41,W(node,8),result,node);
+    return ((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(41,W(node,8),result,node);
 }
 
 /* BCC_NODE_TEST2: 1 when the tree contains a call (EXPR_CONTAINS_CALL). */
@@ -314,7 +314,7 @@ static unsigned int near pascal BCC_NODE_CLONE(register unsigned int node)
 static unsigned int near pascal BCC_NODE_COPY_NEAR(unsigned int node)
 {
     register unsigned int copy;
-    copy=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct C58Record));
+    copy=POOL_ALLOC((unsigned int far *)&EXPR_POOL_SEG,sizeof(struct ExprNode));
     RECORD(copy)=RECORD(node);
     return copy;
 }
@@ -329,10 +329,10 @@ static unsigned int near pascal BCC_NODE_NORMALIZE(register unsigned int node)
     else root=node;
     child=W(root,10);
     classification=NEW_TEMPORARY_HOOK(W(child,8));
-    first=((C58ModeWordTransport)NEW_SYMBOL_NODE_HOOK)(5,W(child,8),classification,0,0);
-    W(root,10)=((C58ModeWordTransport)NEW_SYMBOL_NODE_HOOK)(5,W(child,8),classification,0,0);
-    binary=((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(18,W(child,8),first,child);
-    result=((C58BinaryWordTransport)NEW_EXPR_NODE_HOOK)(49,W(root,8),binary,0);
+    first=((NewSymbolNodeWithWords)NEW_SYMBOL_NODE_HOOK)(5,W(child,8),classification,0,0);
+    W(root,10)=((NewSymbolNodeWithWords)NEW_SYMBOL_NODE_HOOK)(5,W(child,8),classification,0,0);
+    binary=((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(18,W(child,8),first,child);
+    result=((NewNodeWithWords)NEW_EXPR_NODE_HOOK)(49,W(root,8),binary,0);
     if(K(node)==51)
         result=NEW_BITFIELD_NODE_HOOK(result,W(node,8),B(node,12),B(node,13));
     return result;

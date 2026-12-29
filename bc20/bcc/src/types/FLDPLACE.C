@@ -17,7 +17,6 @@
    caller-supplied slot, or returns 0 when the value comes back in registers.
    EXPR_FLAGS is indexed by type kind and classes kinds (as used across src/: 1 integral,
    2 floating, 0x14 pointer kinds, 0x40 struct/union). */
-/* Whole original record96/0C5D; actual native CO027, 505 bytes. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "FLDPLACE.H"

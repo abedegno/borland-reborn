@@ -1,3 +1,4 @@
+/* IMPLMEMB.H: the declarations and record layouts of cpp/IMPLMEMB.C. */
 #ifndef IMPLMEMB_H
 #define IMPLMEMB_H
 #include "DATA.H"

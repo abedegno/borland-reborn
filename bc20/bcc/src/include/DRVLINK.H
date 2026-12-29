@@ -1,3 +1,4 @@
+/* DRVLINK.H: the declarations and record layouts of driver/DRVLINK.C. */
 #ifndef DRVLINK_H
 #define DRVLINK_H
 #include <dos.h>
@@ -7,9 +8,9 @@
 struct Argument { struct Argument far *next; char text[1]; };
 struct search_entry { unsigned char reserved[2]; struct search_entry far *next; char far *directory; };
 struct LineBuffer { struct LineBuffer far *next; char far *text; };
-struct C51Libraries { char near *startup; char near *runtime; char near *math; };
+struct ModelLibraries { char near *startup; char near *runtime; char near *math; };
 typedef int (near pascal *PathCallback)(char far *);
-extern struct C51Libraries near C51_DOS_LIBRARIES[6],C51_WINDOWS_LIBRARIES[6];
+extern struct ModelLibraries near C51_DOS_LIBRARIES[6],C51_WINDOWS_LIBRARIES[6];
 extern unsigned char LINKER_SWITCH_FLAGS[26];
 extern unsigned char OPTION_OVERLAY_CODE; extern unsigned char OPTION_WINDOWS_MODE; extern unsigned char OPTION_CALLING_CONVENTION; extern unsigned char OPTION_SOURCE_DEBUG;
 extern unsigned char OPTION_FLAGS;
@@ -52,14 +53,14 @@ extern unsigned int far pascal RTL_READ(unsigned int,char far *,unsigned int);
 extern void far pascal WRITE_STDOUT_STRING(char far *);
 extern void far cdecl REPORT_ERROR(unsigned int,...);
 extern void far cdecl RTL_DPRINTF(char far *,...);
-static int near pascal LG0A1(char far *);
+static int near pascal EMIT_OBJECT_NAME(char far *);
 static char far * near pascal BCC_STRING_CONCAT_NEAR(char far *,char far *);
 static void near pascal COMPILE_FILE_REPORT_ERRORS(char far *);
 static void near pascal PUT_STRING(char far *);
 static void near pascal SLASH_FIX(char far *);
 static void near pascal PUT_PATH(char far *);
 static int near pascal FILE_APPEND_CALLBACK(char far *);
-static int near pascal C51_EMIT_PATH_CALLBACK(char far *);
+static int near pascal EMIT_LIBRARY_NAME(char far *);
 static int near pascal HAS_LIB_EXTENSION(char far *);
 static int near pascal EXPAND_WILDCARDS(char far *,PathCallback);
 static void near pascal STRIP_EXTENSION(char far *);

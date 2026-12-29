@@ -3,7 +3,6 @@
    EMIT_INSN_STACK_REG, EMIT_INSN_REG_STACK, EMIT_INSN_REG, EMIT_INSN_NODE,
    EMIT_INSN_REG_REG, EMIT_INSN_REG_NODE, EMIT_INSN_REG_IMM (+5 more). Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO065 (ovr_1d98_aa29) as one source. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the bottom of the code generator's emit path. Every instruction the back end
    produces goes through one of the EMIT_INSN_* builders here: each fills the two operand
@@ -38,8 +37,6 @@ struct Operand {
 extern struct Operand FIRST_ASM_OPERAND,SECOND_ASM_OPERAND;
 
 
-
-/* ---- EMIT_INSN_NO_OPERANDS (listing ovr_1d98_aa29:A290) ---- */
 void far pascal EMIT_INSN_NO_OPERANDS(unsigned int value);
 static void near pascal EMIT_INSN_OPTIMIZED(register int kind);
 
@@ -51,7 +48,7 @@ void far pascal EMIT_INSN_NO_OPERANDS(unsigned int value)
     EMIT_INSN_OPTIMIZED(value);
 }
 
-/* ---- EMIT_INSN_STACK_REG (listing ovr_1d98_aa29:A2A9) ---- */
+
 void far pascal EMIT_INSN_STACK_REG(unsigned int value1, unsigned int value2, unsigned char value3);
 
 /* EMIT_INSN_STACK_REG: emits instruction 'value1' with operands [BP+value2] (register 10
@@ -69,7 +66,7 @@ void far pascal EMIT_INSN_STACK_REG(unsigned int value1, unsigned int value2, un
     EMIT_INSN_OPTIMIZED(value1);
 }
 
-/* ---- EMIT_INSN_REG_STACK (listing ovr_1d98_aa29:A2EE) ---- */
+
 void far pascal EMIT_INSN_REG_STACK(unsigned int value1, unsigned char value2, unsigned int value3);
 
 
@@ -87,7 +84,7 @@ void far pascal EMIT_INSN_REG_STACK(unsigned int value1, unsigned char value2, u
     EMIT_INSN_OPTIMIZED(value1);
 }
 
-/* ---- EMIT_INSN_REG (listing ovr_1d98_aa29:A333) ---- */
+
 void far pascal EMIT_INSN_REG(unsigned int value, unsigned char mode);
 
 /* EMIT_INSN_REG: emits instruction 'value' with the single register operand 'mode'. */
@@ -99,7 +96,7 @@ void far pascal EMIT_INSN_REG(unsigned int value, unsigned char mode)
     EMIT_INSN_OPTIMIZED(value);
 }
 
-/* ---- EMIT_INSN_NODE (listing ovr_1d98_aa29:A352) ---- */
+
 void far pascal EMIT_INSN_NODE(unsigned int first, unsigned int second);
 static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node);
 
@@ -112,7 +109,7 @@ void far pascal EMIT_INSN_NODE(unsigned int first, unsigned int second)
     EMIT_INSN_OPTIMIZED(first);
 }
 
-/* ---- EMIT_INSN_REG_REG (listing ovr_1d98_aa29:A36F) ---- */
+
 void far pascal EMIT_INSN_REG_REG(unsigned int value, signed char second, signed char third);
 
 /* EMIT_INSN_REG_REG: emits 'value' with register operands 'second' (destination) and
@@ -134,7 +131,7 @@ void far pascal EMIT_INSN_REG_REG(unsigned int value, signed char second, signed
     EMIT_INSN_OPTIMIZED(value);
 }
 
-/* ---- EMIT_INSN_REG_NODE (listing ovr_1d98_aa29:A3C2) ---- */
+
 void far pascal EMIT_INSN_REG_NODE(unsigned int value,unsigned char mode,unsigned int flags);
 /* EMIT_INSN_REG_NODE: emits 'value' with register 'mode' and code op 'flags' (an op
    number, despite the name). When the op turns out to sit in a register it goes through
@@ -149,7 +146,7 @@ void far pascal EMIT_INSN_REG_NODE(unsigned int value,unsigned char mode,unsigne
     else EMIT_INSN_OPTIMIZED(saved);
 }
 
-/* ---- EMIT_INSN_REG_IMM (listing ovr_1d98_aa29:A3FE) ---- */
+
 void far pascal EMIT_INSN_REG_IMM(unsigned int value, unsigned char mode, unsigned int detail);
 
 /* EMIT_INSN_REG_IMM: emits 'value' with register 'mode' and immediate 'detail'. */
@@ -162,7 +159,7 @@ void far pascal EMIT_INSN_REG_IMM(unsigned int value, unsigned char mode, unsign
     EMIT_INSN_OPTIMIZED(value);
 }
 
-/* ---- EMIT_INSN_NODE_REG (listing ovr_1d98_aa29:A423) ---- */
+
 void far pascal EMIT_INSN_NODE_REG(unsigned int value, unsigned int index, unsigned char mode);
 
 /* EMIT_INSN_NODE_REG: emits 'value' with code op 'index' then register 'mode'. */
@@ -174,7 +171,7 @@ void far pascal EMIT_INSN_NODE_REG(unsigned int value, unsigned int index, unsig
     EMIT_INSN_OPTIMIZED(value);
 }
 
-/* ---- EMIT_INSN_NODE_NODE (listing ovr_1d98_aa29:A446) ---- */
+
 void far pascal EMIT_INSN_NODE_NODE(unsigned int third, unsigned int second, unsigned int first);
 
 /* EMIT_INSN_NODE_NODE: emits instruction 'third' with code ops 'second' (first operand)
@@ -186,7 +183,7 @@ void far pascal EMIT_INSN_NODE_NODE(unsigned int third, unsigned int second, uns
     EMIT_INSN_OPTIMIZED(third);
 }
 
-/* ---- EMIT_INSN_NODE_IMM (listing ovr_1d98_aa29:A467) ---- */
+
 void far pascal EMIT_INSN_NODE_IMM(unsigned int value, unsigned int index, unsigned int detail);
 
 /* EMIT_INSN_NODE_IMM: emits 'value' with code op 'index' and immediate 'detail'. */
@@ -198,7 +195,7 @@ void far pascal EMIT_INSN_NODE_IMM(unsigned int value, unsigned int index, unsig
     EMIT_INSN_OPTIMIZED(value);
 }
 
-/* ---- EMIT_INSN_LOCAL (listing ovr_1d98_aa29:A48A) ---- */
+
 void far pascal EMIT_INSN_LOCAL(unsigned int value1, unsigned int value2);
 extern unsigned int VARIABLE_TABLE_SEG;
 
@@ -218,7 +215,7 @@ void far pascal EMIT_INSN_LOCAL(unsigned int value1, register unsigned int value
     EMIT_INSN_OPTIMIZED(value1);
 }
 
-/* ---- EMIT_INSN_OPTIMIZED (listing ovr_1d98_aa29:A4D3) ---- */
+
 static void near pascal FLUSH_PENDING_MARKER(register unsigned int kind);
 extern struct Operand  INSN_9C_DEFERRED_OPERAND;
 extern signed char INSN_57_PENDING,INSN_9C_DEFERRED;
@@ -345,9 +342,8 @@ static void near pascal EMIT_INSN_OPTIMIZED(register int kind)
     EMIT_INSTRUCTION_HOOK(kind);
 }
 
-/* ---- FLUSH_PENDING_MARKER (listing ovr_1d98_aa29:A775) ---- */
+
 extern signed char INSN_57_PENDING;
-extern void (far pascal *EMIT_INSTRUCTION_HOOK)(unsigned int);
 
 /* FLUSH_PENDING_MARKER: if an FWAIT is pending, decides before instruction 'kind' whether
    it must be emitted now: when 'kind' touches memory (an operand of kind 5), is one of
@@ -376,11 +372,10 @@ static void near pascal FLUSH_PENDING_MARKER(register unsigned int kind)
     }
 }
 
-/* ---- OPERAND_FROM_NODE (listing ovr_1d98_aa29:A815) ---- */
+
 static void near pascal ASSIGN_NODE_REGISTER(unsigned int value);
 static void near pascal ADD_NODE_TO_OPERAND(register struct Operand near *output,unsigned int node);
 static void near pascal SET_SEGMENT_OVERRIDE(register unsigned int node, unsigned char value);
-extern unsigned int VARIABLE_TABLE_SEG;
 #define OW(n) (*((unsigned int near *)(output+(n))))
 #define OB(n) (*((signed char near *)(output+(n))))
 
@@ -477,8 +472,6 @@ static void near pascal OPERAND_FROM_NODE(char near *output,unsigned int node)
 #undef OW
 #undef OB
 
-/* ---- ASSIGN_NODE_REGISTER (listing ovr_1d98_aa29:AAD7) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
 
 /* ASSIGN_NODE_REGISTER: for op record 'value' (offset, not number) with no register yet,
    copies in the register of a register op (8) or of a register variable named by a leaf
@@ -501,8 +494,6 @@ static void near pascal ASSIGN_NODE_REGISTER(register unsigned int value)
     }
 }
 
-/* ---- ADD_NODE_TO_OPERAND (listing ovr_1d98_aa29:AB38) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
 
 /* ADD_NODE_TO_OPERAND: adds address op 'node' (an op number) into operand record
    'output': a register op gives the base (BP 10 or BX 4) or index (SI 8 or DI 9); a
@@ -539,7 +530,7 @@ static void near pascal ADD_NODE_TO_OPERAND(register struct Operand near *output
     }
 }
 
-/* ---- SET_SEGMENT_OVERRIDE (listing ovr_1d98_aa29:AC5F) ---- */
+
 /* SET_SEGMENT_OVERRIDE: stores 'value' at byte 2 of the operand record at 'node'. Byte 2 is
    the segment override register (FIRST_OPERAND_SEG_REG sits at operand+2), so this
    sets the segment override, not the index register. */
@@ -548,7 +539,7 @@ static void near pascal SET_SEGMENT_OVERRIDE(register unsigned int node, unsigne
     *((unsigned char near *)(node + 2)) = value;
 }
 
-/* ---- INVERT_JUMP_KIND (listing ovr_1d98_aa29:AC73) ---- */
+
 unsigned int far pascal INVERT_JUMP_KIND(unsigned int index);
 
 /* INVERT_JUMP_KIND: returns the jump kind with the opposite condition, from the table

@@ -31,14 +31,13 @@
 #include "POOL.H"
 #include "IDE.H"
 
-/* ---- RESOLVE_SYMBOL_NODE (listing 6430) ---- */
-#include <dos.h>
-typedef struct { unsigned char bytes[10]; } C40RealStorage;
+
+typedef struct { unsigned char bytes[10]; } RealBytes;
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal MAKE_INT_CONSTANT(unsigned int,long);
 extern void far pascal FREE_EXPR_NODE(unsigned int);
-extern unsigned int far pascal MAKE_REAL_CONSTANT(unsigned int,C40RealStorage far *);
+extern unsigned int far pascal MAKE_REAL_CONSTANT(unsigned int,RealBytes far *);
 extern unsigned int far pascal FIND_MATCHING_OVERLOAD(unsigned int,unsigned int);
 extern long far pascal FORMAT_TYPE(unsigned int);
 extern long far pascal FORMAT_SYMBOL(unsigned int);
@@ -56,7 +55,7 @@ extern unsigned int far pascal ANALYZE_EXPRESSION(unsigned int,unsigned int,unsi
 unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,unsigned int type)
 {
     unsigned int base;
-    C40RealStorage real;
+    RealBytes real;
     register unsigned int symbol;
 
     symbol=EXPR_W(expression,EXPR_LEFT);
@@ -109,8 +108,7 @@ unsigned int far pascal RESOLVE_SYMBOL_NODE(register unsigned int expression,uns
     return expression;
 }
 
-/* ---- ANALYZE_TEMP_OBJECT_NODE (listing 663F) ---- */
-#include <dos.h>
+
 extern unsigned int far pascal CONSTRUCT_TEMP_OBJECT(unsigned int,unsigned int,unsigned int);
 
 /* ANALYZE_TEMP_OBJECT_NODE: a node standing for type(args) (EXPR_TYPE the class,
@@ -125,8 +123,7 @@ unsigned int far pascal ANALYZE_TEMP_OBJECT_NODE(register unsigned int expressio
     return result;
 }
 
-/* ---- CAST_EXPRESSION (listing 666F) ---- */
-#include <dos.h>
+
 extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal FIND_USER_CONVERSION(unsigned int,unsigned int,unsigned char,unsigned int,unsigned int);
@@ -300,8 +297,7 @@ fail:
     return result;
 }
 
-/* ---- CONVERT_CLASS_TO_INTEGRAL (listing 6C2F) ---- */
-#include <dos.h>
+
 extern unsigned int far pascal APPLY_CONVERSION_FUNCTION(unsigned int,unsigned int,unsigned int);
 
 /* CONVERT_CLASS_TO_INTEGRAL: analyzes expression wanting an int; a class value is
@@ -318,8 +314,7 @@ unsigned int far pascal CONVERT_CLASS_TO_INTEGRAL(register unsigned int expressi
     return expression;
 }
 
-/* ---- CONVERT_CLASS_TO_SCALAR (listing 6C7E) ---- */
-#include <dos.h>
+
 extern void far pascal SAVE_EXPR_IN_TEMP(unsigned int far *,unsigned int far *);
 extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
 extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);

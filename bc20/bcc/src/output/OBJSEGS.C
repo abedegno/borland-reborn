@@ -3,7 +3,6 @@
    DEFINE_SEGMENT, DEFINE_SEGMENT_FIXED_ID, SELECT_SEGMENT, CURRENT_SEGMENT_SIZE,
    FIND_SEGMENT, ADD_LINENUM_ENTRY, ADD_RELOCATION, RESERVE_BYTES (+7 more). Map of all
    sources: docs/SOURCE-MAP.md. */
-/* Original CO056 (ovr_1d4a_a000) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: the segment and group table of the module being compiled, and the in-memory
    image of each segment's data, kept until OBJ_WRITE_MODULE (OMFWRITE.C) writes it out.
@@ -31,8 +30,6 @@
 #include "IDE.H"
 
 
-
-/* ---- STAOV001 (listing ovr_1d4a_a000:0000) ---- */
 extern unsigned int STRING_POOL_SEG; extern unsigned int SEGMENT_LIST_HEAD;
 extern int far pascal COMPARE_NAME(char far *,char far *);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
@@ -100,7 +97,7 @@ void far pascal SET_CODE_SEGMENT_LAST_LINE(unsigned int line)
 }
 #endif
 
-/* ---- STAOV002 (listing ovr_1d4a_a000:0150) ---- */
+
 /* Adds a segment record named value4 with alignment value3 (no group, class offset 0)
    and gives it the caller's id value1 and parent value2 (SEGDEF_PARENT_ID), without
    using up a segment number. Used for virtual segments (CPPCTOR.C, CPPFINAL.C pass
@@ -117,7 +114,7 @@ unsigned int far pascal DEFINE_SEGMENT_FIXED_ID(register unsigned int value1,uns
     return value1;
 }
 
-/* ---- STAOV003 (listing ovr_1d4a_a000:018F) ---- */
+
 unsigned int far pascal FIND_SEGMENT(unsigned int value);
 
 /* Makes segment id value the selected one (value 0 changes nothing) and returns the
@@ -131,7 +128,6 @@ unsigned int far pascal SELECT_SEGMENT(register unsigned int value)
     return old;
 }
 
-/* ---- STAOV004 (listing ovr_1d4a_a000:01B9) ---- */
 
 /* Size so far (the location counter) of the selected segment. */
 long far pascal CURRENT_SEGMENT_SIZE(void)
@@ -139,7 +135,7 @@ long far pascal CURRENT_SEGMENT_SIZE(void)
     return *(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE);
 }
 
-/* ---- STAOV005 (listing ovr_1d4a_a000:01CE) ---- */
+
 extern unsigned int SEGMENT_LIST_HEAD;
 
 /* Returns the record of segment id value (word 2 is SEGDEF_INDEX), or 0. */
@@ -155,7 +151,7 @@ unsigned int far pascal FIND_SEGMENT(unsigned int key)
     return 0;
 }
 
-/* ---- STAOV006 (listing ovr_1d4a_a000:01FD) ---- */
+
 #define W(s,o,i) (((unsigned int far *)MK_FP((s),(o)))[i])
 
 /* Appends a new empty data block to segment record value, starting at the segment's
@@ -177,10 +173,9 @@ static unsigned int near pascal ALLOCATE_DATA_BLOCK(register unsigned int value)
 }
 #undef W
 
-/* ---- STAOV007 (listing ovr_1d4a_a000:026E) ---- */
+
 extern unsigned int SRCFILE_POOL_SEG; extern unsigned int CODE_SEGMENT_ID;
 extern unsigned int far pascal FIND_NODE_BY_SERIAL(unsigned int);
-extern unsigned int far pascal POOL_ALLOC(unsigned int far *, unsigned int);
 
 /* Records that source line value of the file with serial name starts at the current
    offset of the selected segment. A file record's line entries must be contiguous in
@@ -244,8 +239,6 @@ void far pascal ADD_LINENUM_ENTRY(unsigned int name, unsigned int value)
     LINENUM_W(slot, LINENUM_OFFSET) -= FRAG_W(CURRENT_CODE_FRAGMENT, FRAG_START_OFFSET);
 }
 
-/* ---- STAOV008 (listing ovr_1d4a_a000:03CD) ---- */
-extern unsigned int far pascal POOL_ALLOC(unsigned int far *, unsigned int);
 
 /* Adds a relocation of kind kind for target value at the current end of the selected
    segment's last data block. A new block is started first if the bytes the fixup covers
@@ -278,7 +271,7 @@ void far pascal ADD_RELOCATION(unsigned int kind, unsigned int value)
     SEGBLK_W(item, SEGBLK_RELOCS) = item2;
 }
 
-/* ---- STAOV009 (listing ovr_1d4a_a000:047E) ---- */
+
 void far pascal EMIT_DATA_BYTE(unsigned char value);
 extern void far cdecl REPORT_FATAL(unsigned int kind, unsigned int message);
 
@@ -302,7 +295,7 @@ void far pascal RESERVE_BYTES(register unsigned int count)
     }
 }
 
-/* ---- STAOV010 (listing ovr_1d4a_a000:04F6) ---- */
+
 extern void far pascal EMIT_CODE_BYTE(unsigned char value);
 
 /* For an alignment of 2 or more, makes the selected segment's size even: a 0 code byte,
@@ -326,7 +319,7 @@ void far pascal ALIGN_SEGMENT_EVEN(int value)
     }
 }
 
-/* ---- STAOV011 (listing ovr_1d4a_a000:0566) ---- */
+
 extern void far pascal EMIT_CODE_BYTE(unsigned char);
 extern unsigned int far * far pascal HEAP_ALLOC_HANDLE(unsigned int);
 extern void far pascal RESIZE_POOL_BLOCK(unsigned int far *,unsigned int);
@@ -369,7 +362,7 @@ void far pascal EMIT_DATA_BYTE(unsigned char value)
 }
 #undef HANDLE
 
-/* ---- STAOV012 (listing ovr_1d4a_a000:0679) ---- */
+
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int, unsigned int);
 extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int, unsigned int);
 
@@ -383,7 +376,7 @@ void far pascal SET_SYMBOL_AT_CURRENT_POS(unsigned int value)
     SET_SYMBOL_OFFSET_HOOK(value, ((unsigned int far *)MK_FP(SEGDEF_POOL_SEG, item))[6]);
 }
 
-/* ---- STAOV013 (listing ovr_1d4a_a000:06A5) ---- */
+
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern void far pascal ADD_JUMP(unsigned int first, unsigned int second,
                                unsigned int third);
@@ -400,7 +393,7 @@ void far pascal ADD_JUMP_18_NEXT_FRAGMENT_ALT(unsigned int value)
     START_NEXT_FRAGMENT();
 }
 
-/* ---- STAOV014 (listing ovr_1d4a_a000:06CC) ---- */
+
 /* Writes a 16-bit address of target mode plus value (relocation kind 1). */
 void far pascal EMIT_WORD_RELOC(unsigned int mode, unsigned int value)
 {
@@ -409,7 +402,7 @@ void far pascal EMIT_WORD_RELOC(unsigned int mode, unsigned int value)
     EMIT_DATA_BYTE((unsigned char)(value >> 8));
 }
 
-/* ---- STAOV015 (listing ovr_1d4a_a000:06F2) ---- */
+
 /* Writes a 32-bit far address of target mode with offset value (relocation kind 7); the
    segment word is left 0 for the linker. */
 void far pascal EMIT_DWORD_RELOC(unsigned int mode, unsigned int value)
@@ -421,8 +414,6 @@ void far pascal EMIT_DWORD_RELOC(unsigned int mode, unsigned int value)
     EMIT_DATA_BYTE(0);
 }
 
-/* ---- STAOV016 (listing ovr_1d4a_a000:0726) ---- */
-extern unsigned int SEGMENT_LIST_HEAD;
 
 /* Returns 1 if any segment has a nonzero size, else 0. */
 unsigned int far pascal ANY_SEGMENT_HAS_DATA(void)

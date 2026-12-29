@@ -1,14 +1,15 @@
+/* CPPINIT.H: the declarations and record layouts of cpp/CPPINIT.C. */
 #ifndef CPPINIT_H
 #define CPPINIT_H
 #include "RTL.H"
 #include "DATA.H"
-struct C29Location { unsigned int file,line,column; };
-struct C29Token { unsigned int kind; unsigned char flags; struct C29Location location; unsigned char payload[10]; };
-struct C29Context { unsigned int root; unsigned char bytes[78]; };
+struct SourceLocation { unsigned int file,line,column; };
+struct TokenRecord { unsigned int kind; unsigned char flags; struct SourceLocation location; unsigned char payload[10]; };
+struct ParserContext { unsigned int root; unsigned char bytes[78]; };
 extern unsigned int EXPR_POOL_SEG; extern unsigned int NAME_POOL_SEG;
 extern unsigned int ERROR_COUNT;
-extern struct C29Token CURRENT_TOKEN_RECORD,TOKEN_TYPE;
-extern struct C29Context BCC_TREE_SPECIAL;
+extern struct TokenRecord CURRENT_TOKEN_RECORD,TOKEN_TYPE;
+extern struct ParserContext BCC_TREE_SPECIAL;
 extern unsigned int far pascal MAKE_LIST_NODE(unsigned int,unsigned int);
 extern unsigned int far pascal PACK_EXPR_TREE(unsigned int);
 extern void far pascal FREE_EXPR_TREE(unsigned int);

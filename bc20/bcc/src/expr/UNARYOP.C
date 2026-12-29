@@ -9,7 +9,7 @@
    analyses the operand, checks it, sets the node's result type and marks it analysed
    (EXPR_NODE_FLAGS bit 1), or replaces the node by an error node through
    REPORT_EXPR_ERROR_PLAIN (message 0 when the operand already carried an error).
-   C6PRE is the common first step. Its "operation" argument is an EXPR_FLAGS mask of
+   PREPARE_OPERAND is the common first step. Its "operation" argument is an EXPR_FLAGS mask of
    the operand types the operator accepts (0x14 pointers, 3 arithmetic, 1 integral, 7
    scalar, 0 for ++/--), handed on to the C++ user-defined conversion search; "hint" is
    the type the result is wanted in, if known.
@@ -19,19 +19,18 @@
    &function, &Class::member (a member pointer constant, stored as offset + 1 so that 0
    can be the null member pointer) and the near-pointer mode of addresses of stack
    variables when DS may differ from SS. INT_TYPE is the int type. */
-/* Complete authentic context original0000..0902, including two accepted bodies. */
 #include <dos.h>
-#include "BUILD6.H"
+#include "UNARYOP.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
 
-/* C6PRE: analyses and converts to an rvalue the operand of the unary node *output
+/* PREPARE_OPERAND: analyses and converts to an rvalue the operand of the unary node *output
    (hint: wanted type, VOID_TYPE treated as none), rejects error and void operands, tries
    a user-defined operator or conversion in C++, and turns an enum operand into int.
    Returns 1 when *output has been replaced (error node or operator call) and the caller
    must return it as it is; 0 to continue. */
-static unsigned char near pascal C6PRE(unsigned int far *output,
+static unsigned char near pascal PREPARE_OPERAND(unsigned int far *output,
     unsigned int context,register unsigned int hint,unsigned int operation)
 {
     register unsigned int node=*output;
@@ -71,7 +70,7 @@ unsigned int far pascal BUILD_DEREF(unsigned int expression,unsigned int context
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_PTR_BASE)!=0)
         node=APPLY_BASED_POINTER(node);
     EXPR_W(expression,EXPR_LEFT)=node;
-    if(C6PRE(&expression,context,0,0x14))
+    if(PREPARE_OPERAND(&expression,context,0,0x14))
         return expression;
     node=EXPR_W(expression,EXPR_LEFT);
     kind=TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND);
@@ -96,10 +95,10 @@ unsigned int far pascal BUILD_DEREF(unsigned int expression,unsigned int context
     return expression;
 }
 
-/* C6PRED: 1 when node (looking through ".") is a register variable, whose address cannot
+/* IS_REGISTER_VARIABLE: 1 when node (looking through ".") is a register variable, whose address cannot
    be taken: in C++ storage class 7; in C an automatic or parameter (class 5 or 6) with
    SYM_FLAGS bit 8. */
-static unsigned char near pascal C6PRED(register unsigned int node)
+static unsigned char near pascal IS_REGISTER_VARIABLE(register unsigned int node)
 {
     while(node && EXPR_W(node,EXPR_OP)==EOP_DOT)
         node=EXPR_W(node,EXPR_LEFT);
@@ -113,10 +112,10 @@ static unsigned char near pascal C6PRED(register unsigned int node)
     return 0;
 }
 
-/* C6KIND: pointer kind for the address of node: TK_FAR_PTR (0x0F) for a far variable
+/* ADDRESS_POINTER_KIND: pointer kind for the address of node: TK_FAR_PTR (0x0F) for a far variable
    (SYM_FLAGS 0x80) or *p with p a _seg pointer, the kind of p for other *p, else 0 to
    let MAKE_POINTER_TYPE choose the default. */
-static unsigned int far pascal C6KIND(register unsigned int node)
+static unsigned int far pascal ADDRESS_POINTER_KIND(register unsigned int node)
 {
     while(EXPR_W(node,EXPR_OP)==EOP_DOT)
         node=EXPR_W(node,EXPR_LEFT);
@@ -195,7 +194,7 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
         EXPR_W(expression,EXPR_TYPE)=EXPR_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_LEFT),EXPR_TYPE);
     else
 #endif
-    EXPR_W(expression,EXPR_TYPE)=MAKE_POINTER_TYPE(type,C6KIND(EXPR_W(expression,EXPR_LEFT)),0);
+    EXPR_W(expression,EXPR_TYPE)=MAKE_POINTER_TYPE(type,ADDRESS_POINTER_KIND(EXPR_W(expression,EXPR_LEFT)),0);
     if(special) {
         NOT_IN_DEBUGGER(MSG_NO_TEMPORARIES)
         EXPR_W(expression,EXPR_LEFT)=MAKE_INITIALIZED_TEMP(EXPR_W(expression,EXPR_LEFT));
@@ -203,7 +202,7 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
     }
     if(!needs_check)
         return REPORT_EXPR_ERROR_PLAIN(MSG_VARIABLE_NAME_EXPECTED,expression);
-    if(C6PRED(EXPR_W(expression,EXPR_LEFT)))
+    if(IS_REGISTER_VARIABLE(EXPR_W(expression,EXPR_LEFT)))
         return REPORT_EXPR_ERROR_PLAIN(MSG_MUST_TAKE_ADDRESS,expression);
     /* address of a named variable: automatics and parameters get pointer mode 3 (probably
        SS-relative) when DS may differ from SS; a function is marked "address taken" */
@@ -257,14 +256,12 @@ unsigned int far pascal BUILD_ADDRESS_OF(unsigned int expression,unsigned int co
     return expression;
 }
 
-/* Complete authentic remaining original0902..0CC6. Earlier PRE is real context. */
-#include "TAIL6.H"
 
 /* BUILD_INCDEC: analyses ++x / --x / x++ / x--: the operand must be a modifiable lvalue
    of scalar type, and a pointer must point to a type of known size. */
 unsigned int far pascal BUILD_INCDEC(unsigned int expression,unsigned int context)
 {
-    if(C6PRE(&expression,context,0,0))
+    if(PREPARE_OPERAND(&expression,context,0,0))
         return expression;
     if(CPP_MODE)
         EXPR_W(expression,EXPR_LEFT)=REWRITE_FOR_REFERENCE_BIND(EXPR_W(expression,EXPR_LEFT));
@@ -289,7 +286,7 @@ unsigned int far pascal BUILD_UNARY_ARITH(unsigned int expression,unsigned int c
 {
     register unsigned int node;
 
-    if(C6PRE(&expression,context,hint,3))
+    if(PREPARE_OPERAND(&expression,context,hint,3))
         return expression;
     node=EXPR_W(expression,EXPR_LEFT);
     if(!(EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&3))
@@ -310,7 +307,7 @@ unsigned int far pascal BUILD_COMPLEMENT(unsigned int expression,unsigned int co
 {
     if(!hint || !(EXPR_FLAGS[TYPE_W(hint,TYPE_KIND)]&1))
         hint=INT_TYPE;
-    if(C6PRE(&expression,context,hint,1))
+    if(PREPARE_OPERAND(&expression,context,hint,1))
         return expression;
     if(!(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&1))
         return REPORT_EXPR_ERROR_PLAIN(MSG_EXPRESSION_INTEGRAL,expression);
@@ -324,7 +321,7 @@ unsigned int far pascal BUILD_COMPLEMENT(unsigned int expression,unsigned int co
    convert to one); operands smaller than int get a cast to int, and the result is int. */
 unsigned int far pascal BUILD_LOGICAL_NOT(unsigned int expression,unsigned int context)
 {
-    if(C6PRE(&expression,context,CHAR_TYPE,7))
+    if(PREPARE_OPERAND(&expression,context,CHAR_TYPE,7))
         return expression;
     if(!(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&7))
         return REPORT_EXPR_ERROR_PLAIN((EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(expression,EXPR_LEFT),EXPR_TYPE),TYPE_KIND)]&0x40)?MSG_ILLEGAL_STRUCTURE:MSG_EXPRESSION_SCALAR_TYPE,expression);

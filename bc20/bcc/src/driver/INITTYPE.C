@@ -5,18 +5,18 @@
 /* Overview: per-compile start of the parser. INIT_PARSER is called once per source file
    from the external-declaration parser (parser/EXTDECL.C) before the first token is
    read. It copies option bytes into parser flags, then:
-   - C9BANKS / INITTYPE create the parser's pools (symbols, storage records, types, tag
+   - INIT_TYPE_POOLS / INITTYPE create the parser's pools (symbols, storage records, types, tag
      bodies, list cells, members, formals, labels; in C++ also the temporaries,
      destructor and base-class pools) and the global scope. Many pools get a dummy
      record 0 allocated at once, so that offset 0 can mean "none".
-   - C9TYPES builds the basic types: C9_TYPE_GRID[v][c][kind] holds every scalar kind
+   - BUILD_BASIC_TYPES builds the basic types: C9_TYPE_GRID[v][c][kind] holds every scalar kind
      1..12 in four variants (v=0 volatile, c=0 const; [1][1] is the plain type, which
      BCC_TYPE_PTR points at). Then the common derived types (char *, void *, default
      function types), the hidden return-value parameter, the start-up helpers
      _setargv/_setenvp, and for C++ the operator new/delete and vector helpers and two
      built-in classes: the virtual-table entry and the pointer-to-member layout.
-   - C9TOKENS declares the pseudo-register variables _AX, _DX ... (from PSEUDO_REGISTER_TABLE)
-     and C9INTRINSICS the intrinsic functions such as __abs__ and __emit__ (from
+   - DECLARE_PSEUDO_REGISTERS declares the pseudo-register variables _AX, _DX ... (from PSEUDO_REGISTER_TABLE)
+     and DECLARE_INTRINSICS the intrinsic functions such as __abs__ and __emit__ (from
      INTRINSIC_TABLE).
    Names to trip over: CPP_MODE is the C++ mode flag (OPTION_FLAGS bit 0);
    NOT_ANSI_FLAG is set when the language mode (LANGUAGE_MODE, set by -A) is not
@@ -29,13 +29,11 @@
 #include <dos.h>
 #include "INITTYPE.H"
 #include "IDE.H"
-#include "IDE.H"
 #include "POOL.H"
 
-#define BANK(name) (*(struct C9Bank near *)&(name))
+#define BANK(name) (*(struct PoolBank near *)&(name))
 #define FIRST(segment) (*(unsigned int far *)MK_FP((segment),0))
 
-/* Original0000..0182: private, no-argument, near Pascal initializer. */
 /* Creates the parser's basic pools, each with its growth step, and allocates the dummy
    record 0 in most of them (symbol entry, type, cons cell, member, formal, label). */
 static void near pascal INITTYPE(void)
@@ -95,12 +93,11 @@ static void near pascal INITTYPE(void)
 }
 
 
-/* 0182 */
 /* Creates the pools (INITTYPE), the global scope with its name list (GLOBAL_SCOPE_NAMES) and
    tag list (GLOBAL_SCOPE_TAGS), the C++-only pools (temporaries, base paths, destructor
    entries, cache, initializer records, base-class list with its record 0 = a public
    non-virtual base), and resets parser state counters. */
-static void near pascal C9BANKS(void)
+static void near pascal INIT_TYPE_POOLS(void)
 {
     INITTYPE();
     GLOBAL_SCOPE=ALLOC_SCOPE();
@@ -170,10 +167,9 @@ static void near pascal C9BANKS(void)
     }
 }
 
-/* 03CB */
 /* Creates the scalar type of kind with its debugger type id. second==0 makes it const
    (TYPE_ATTRS |= 1), first==0 volatile (TYPE_ATTRS |= 2). */
-static unsigned int near pascal C9SCALAR(register unsigned int kind,
+static unsigned int near pascal MAKE_SCALAR_TYPE(register unsigned int kind,
     unsigned int first,unsigned int second)
 {
     register unsigned int type;
@@ -187,11 +183,10 @@ static unsigned int near pascal C9SCALAR(register unsigned int kind,
     return type;
 }
 
-/* 0410 */
 /* Returns the pointer-to-type type of pointer kind kind (13 near, 15 far). kind 0 means
    the model's default: for a function, far if MODEL_FAR_CODE; for data, far if
    MODEL_FAR_DATA. FIND_EQUIVALENT_TYPE returns an existing identical type if one exists. */
-static unsigned int near pascal C9POINTER(register unsigned int type,
+static unsigned int near pascal MAKE_BASIC_POINTER_TYPE(register unsigned int type,
     unsigned int kind)
 {
     unsigned char flag;
@@ -208,9 +203,8 @@ static unsigned int near pascal C9POINTER(register unsigned int type,
     return FIND_EQUIVALENT_TYPE(result);
 }
 
-/* 0482 */
 /* Allocates a formal-parameter record of type type in front of the list next. */
-static unsigned int near pascal C9PARAMETER(unsigned int next,unsigned int type)
+static unsigned int near pascal PREPEND_PARAMETER(unsigned int next,unsigned int type)
 {
     register unsigned int result;
     result=ALLOC_FORMAL_RECORD();
@@ -219,13 +213,12 @@ static unsigned int near pascal C9PARAMETER(unsigned int next,unsigned int type)
     return result;
 }
 
-/* 04A7 */
 /* Creates a function type returning result with parameter list parameters, calling
    convention convention (1 cdecl, 2 pascal, 3 the third convention option) and the
    TYPE_FUNC_FLAGS byte flags: 1 far, 0x40 near; if neither is given the model decides.
    Flag 8 is set for functions declared without parameters here, probably meaning
    "no prototype". */
-static unsigned int near pascal C9FUNCTION(unsigned int result,
+static unsigned int near pascal MAKE_FUNCTION_TYPE(unsigned int result,
     unsigned int parameters,unsigned int flags,unsigned int convention)
 {
     register unsigned int type;
@@ -239,11 +232,10 @@ static unsigned int near pascal C9FUNCTION(unsigned int result,
     return type;
 }
 
-/* 04FF */
 /* Declares a global function name used by generated code (start-up helpers, new,
    delete, vector helpers) with up to two parameter types first, second, result type
    result and function flags flags. In C++ source is stored as the symbol's linkage. */
-static unsigned int near pascal C9BUILTIN(char far *name,unsigned int category,
+static unsigned int near pascal DECLARE_BUILTIN_FUNCTION(char far *name,unsigned int category,
     unsigned int source,unsigned int flags,unsigned int result,
     unsigned int first,unsigned int second)
 {
@@ -253,10 +245,10 @@ static unsigned int near pascal C9BUILTIN(char far *name,unsigned int category,
 
     parameters=0;
     if(second)
-        parameters=C9PARAMETER(parameters,second);
+        parameters=PREPEND_PARAMETER(parameters,second);
     if(first)
-        parameters=C9PARAMETER(parameters,first);
-    type=C9FUNCTION(result,parameters,flags|(first==0?8:0),1);
+        parameters=PREPEND_PARAMETER(parameters,first);
+    type=MAKE_FUNCTION_TYPE(result,parameters,flags|(first==0?8:0),1);
     symbol=DECLARE_GLOBAL_SYMBOL(name,type,0,category);
     SYM_B(symbol,SYM_FLAGS)|=(TYPE_B(type,TYPE_FUNC_FLAGS)&1)?0x80:0;
     if(CPP_MODE)
@@ -264,11 +256,10 @@ static unsigned int near pascal C9BUILTIN(char far *name,unsigned int category,
     return symbol;
 }
 
-/* 0593 */
 /* Creates an empty struct type for a built-in class and makes it STRUCT_BODY_TYPE, the
-   class C9MEMBER adds to. In C++ the class gets flag 2 and a far (8) or near (0x10)
+   class ADD_BUILTIN_MEMBER adds to. In C++ the class gets flag 2 and a far (8) or near (0x10)
    flag after the data model. */
-static unsigned int near pascal C9CLASS(void)
+static unsigned int near pascal BEGIN_BUILTIN_STRUCT(void)
 {
     register unsigned int type;
     STRUCT_BODY_TYPE=type=CREATE_TYPE(0x13);
@@ -280,10 +271,9 @@ static unsigned int near pascal C9CLASS(void)
     return type;
 }
 
-/* 05EA */
 /* Returns the global symbol called name, creating it with type type if it does not
    exist yet. Used for the pseudo-registers and the string-literal symbol. */
-static unsigned int near pascal C9NAMED(char near *name,unsigned int type)
+static unsigned int near pascal DECLARE_NAMED_TYPE(char near *name,unsigned int type)
 {
     register unsigned int symbol;
     register unsigned int key;
@@ -302,10 +292,9 @@ static unsigned int near pascal C9NAMED(char near *name,unsigned int type)
     return symbol;
 }
 
-/* 0676 */
 /* Appends member name of type type at the end of STRUCT_BODY_TYPE and grows the class
-   size. Callers move some members back afterwards to make unions (see C9TYPES). */
-static unsigned int near pascal C9MEMBER(unsigned int type,char far *name)
+   size. Callers move some members back afterwards to make unions (see BUILD_BASIC_TYPES). */
+static unsigned int near pascal ADD_BUILTIN_MEMBER(unsigned int type,char far *name)
 {
     register unsigned int member;
     register unsigned int actual;
@@ -320,19 +309,18 @@ static unsigned int near pascal C9MEMBER(unsigned int type,char far *name)
     return member;
 }
 
-/* 070E */
 /* Declares each pseudo-register variable of PSEUDO_REGISTER_TABLE (the table of
    _AX, _DX, ...) as a register-class symbol of its type; entry->flags is the register
    number, given to the back end as the symbol's offset. */
-static void near pascal C9TOKENS(void)
+static void near pascal DECLARE_PSEUDO_REGISTERS(void)
 {
-    struct C9Token far *entry=PSEUDO_REGISTER_TABLE;
+    struct PseudoRegister far *entry=PSEUDO_REGISTER_TABLE;
     register unsigned int symbol;
     register unsigned int expression;
 
     while(entry->name) {
         if(entry->name) {
-            symbol=C9NAMED(entry->name,BCC_TYPE_PTR[entry->type]);
+            symbol=DECLARE_NAMED_TYPE(entry->name,BCC_TYPE_PTR[entry->type]);
             SYM_B(symbol,SYM_STORAGE_CLASS)=(SYM_B(symbol,SYM_STORAGE_CLASS)&7)|0x38;
             SYM_B(symbol,SYM_FLAGS)=0x0E;
             expression=PREPARE_SYMBOL(symbol);
@@ -343,14 +331,13 @@ static void near pascal C9TOKENS(void)
     }
 }
 
-/* 0787 */
 /* Declares each intrinsic function of INTRINSIC_TABLE that the program has not already
    declared; SYM_INTRINSIC_NUM is its index in the table. __emit__ gets a void function
    type and is remembered in EMIT_INTRINSIC_SYMBOL. Pointer parameter and result kinds
    in the table are replaced by the model's default data pointer kind. */
-static void near pascal C9INTRINSICS(void)
+static void near pascal DECLARE_INTRINSICS(void)
 {
-    struct C9Intrinsic far *entry=INTRINSIC_TABLE;
+    struct Intrinsic far *entry=INTRINSIC_TABLE;
     int number=0;
     char far *name;
     unsigned int key;
@@ -367,7 +354,7 @@ static void near pascal C9INTRINSICS(void)
             SYM_W(symbol,SYM_INTRINSIC_NUM)=number;
             if(COMPARE_NAME(name,(char far *)STR___EMIT__)==0) {
                 EMIT_INTRINSIC_SYMBOL=symbol;
-                SYM_W(symbol,SYM_TYPE)=C9FUNCTION(VOID_TYPE,0,4,1);
+                SYM_W(symbol,SYM_TYPE)=MAKE_FUNCTION_TYPE(VOID_TYPE,0,4,1);
             }
             parameter=0;
             while(parameter<entry->count) {
@@ -383,12 +370,11 @@ static void near pascal C9INTRINSICS(void)
     }
 }
 
-/* 08AD */
 /* Builds the basic and derived types and the built-in symbols (see the overview). In
    the middle it loads the precompiled header if any (TRY_PCH_LOAD), reads the first
    token and starts the back end's output (BEGIN_BACKEND_OUTPUT_HOOK), so the types
    after that point see what the header defined. */
-static void near pascal C9TYPES(void)
+static void near pascal BUILD_BASIC_TYPES(void)
 {
     int kind;
     register int first;
@@ -403,7 +389,7 @@ static void near pascal C9TYPES(void)
             C9_TYPE_GRID[first][second][0]=0;
             kind=1;
             while(kind<=12) {
-                C9_TYPE_GRID[first][second][kind]=C9SCALAR(kind,first,second);
+                C9_TYPE_GRID[first][second][kind]=MAKE_SCALAR_TYPE(kind,first,second);
                 ++kind;
             }
             ++second;
@@ -427,8 +413,8 @@ static void near pascal C9TYPES(void)
     BEGIN_BACKEND_OUTPUT_HOOK();
     }
     PTRDIFF_TYPE=MODEL_FAR_DATA?LONG_TYPE:INT_TYPE;
-    CHAR_POINTER_TYPE=C9POINTER(CHAR_TYPE,0);
-    STRING_LITERAL_SYMBOL=C9NAMED(STR_S_2,INT_TYPE);
+    CHAR_POINTER_TYPE=MAKE_BASIC_POINTER_TYPE(CHAR_TYPE,0);
+    STRING_LITERAL_SYMBOL=DECLARE_NAMED_TYPE(STR_S_2,INT_TYPE);
     PREPARE_SYMBOL(STRING_LITERAL_SYMBOL);
     if(OPTION_CALLING_CONVENTION==1)
         DEFAULT_CALL_CONVENTION=2;
@@ -441,59 +427,59 @@ static void near pascal C9TYPES(void)
     FORMAL_W(HIDDEN_RETURN_PARAM_RECORD,FORMAL_TYPE)=0;
     FORMAL_W(HIDDEN_RETURN_PARAM_RECORD,FORMAL_NAME)=HIDDEN_RETURN_PARAM_NAME;
     FORMAL_B(HIDDEN_RETURN_PARAM_RECORD,FORMAL_IMPLICIT)=0;
-    VOID_POINTER_TYPE=C9POINTER(VOID_TYPE,0);
-    FAR_VOID_PTR_TYPE=C9POINTER(VOID_TYPE,15);
-    IMPLICIT_FUNC_TYPE=C9FUNCTION(INT_TYPE,0,8,DEFAULT_CALL_CONVENTION);
-    INT_FAR_FUNC_TYPE=C9FUNCTION(INT_TYPE,0,1,DEFAULT_CALL_CONVENTION);
-    INT_NEAR_FUNC_TYPE=C9FUNCTION(INT_TYPE,0,0x40,DEFAULT_CALL_CONVENTION);
-    VOID_NOARG_FUNC_TYPE=C9FUNCTION(VOID_TYPE,0,8,DEFAULT_CALL_CONVENTION);
-    RUNTIME_HELPER_FUNC_TYPE=C9FUNCTION(INT_TYPE,0,8|(NEAR_HELPER_CALLS?0x40:1),DEFAULT_CALL_CONVENTION);
-    IMPLICIT_FUNC_PTR_TYPE=C9POINTER(IMPLICIT_FUNC_TYPE,0);
-    INT_NEAR_FUNC_PTR_TYPE=C9POINTER(INT_NEAR_FUNC_TYPE,13);
-    INT_FAR_FUNC_PTR_TYPE=C9POINTER(INT_FAR_FUNC_TYPE,15);
+    VOID_POINTER_TYPE=MAKE_BASIC_POINTER_TYPE(VOID_TYPE,0);
+    FAR_VOID_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(VOID_TYPE,15);
+    IMPLICIT_FUNC_TYPE=MAKE_FUNCTION_TYPE(INT_TYPE,0,8,DEFAULT_CALL_CONVENTION);
+    INT_FAR_FUNC_TYPE=MAKE_FUNCTION_TYPE(INT_TYPE,0,1,DEFAULT_CALL_CONVENTION);
+    INT_NEAR_FUNC_TYPE=MAKE_FUNCTION_TYPE(INT_TYPE,0,0x40,DEFAULT_CALL_CONVENTION);
+    VOID_NOARG_FUNC_TYPE=MAKE_FUNCTION_TYPE(VOID_TYPE,0,8,DEFAULT_CALL_CONVENTION);
+    RUNTIME_HELPER_FUNC_TYPE=MAKE_FUNCTION_TYPE(INT_TYPE,0,8|(NEAR_HELPER_CALLS?0x40:1),DEFAULT_CALL_CONVENTION);
+    IMPLICIT_FUNC_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(IMPLICIT_FUNC_TYPE,0);
+    INT_NEAR_FUNC_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(INT_NEAR_FUNC_TYPE,13);
+    INT_FAR_FUNC_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(INT_FAR_FUNC_TYPE,15);
     MAIN_SYMBOL=BCC_SYMBOL_CREATE((char far *)STR_MAIN_2,0x31);
-    SETARGV_SYMBOL=C9BUILTIN((char far *)(OPTION_UNDERSCORES?STR__SETARGV__:STR___SETARGV__),0,2,0,VOID_TYPE,0,0);
-    SETENVP_SYMBOL=C9BUILTIN((char far *)(OPTION_UNDERSCORES?STR__SETENVP__:STR___SETENVP__),0,2,0,VOID_TYPE,0,0);
+    SETARGV_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)(OPTION_UNDERSCORES?STR__SETARGV__:STR___SETARGV__),0,2,0,VOID_TYPE,0,0);
+    SETENVP_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)(OPTION_UNDERSCORES?STR__SETENVP__:STR___SETENVP__),0,2,0,VOID_TYPE,0,0);
     if(CPP_MODE) {
-        NEW_OPERATOR_SYMBOL=C9BUILTIN((char far *)STR_NEW,1,1,0,VOID_POINTER_TYPE,SIZE_T_TYPE,0);
-        VECTOR_NEW_SYMBOL=C9BUILTIN((char far *)STR__VECTOR_NEW_,0,2,0,FAR_VOID_PTR_TYPE,0,0);
-        VECTOR_VNEW_SYMBOL=C9BUILTIN((char far *)STR__VECTOR_VNEW_,0,2,0,FAR_VOID_PTR_TYPE,0,0);
-        DELETE_OPERATOR_SYMBOL=C9BUILTIN((char far *)STR_DELETE,1,1,0,VOID_TYPE,VOID_POINTER_TYPE,0);
-        VECTOR_DELETE_SYMBOL=C9BUILTIN((char far *)STR__VECTOR_DELETE_,0,2,0,VOID_TYPE,0,0);
-        VECTOR_APPLY_SYMBOL=C9BUILTIN((char far *)STR__VECTOR_APPLY_,0,2,0,VOID_TYPE,0,0);
-        VECTOR_VAPPLY_SYMBOL=C9BUILTIN((char far *)STR__VECTOR_VAPPLY_,0,2,0,VOID_TYPE,0,0);
-        FAR_PURE_ERROR_SYMBOL=C9BUILTIN((char far *)STR__FPURE_ERROR_,0,2,1,VOID_TYPE,0,0);
-        NEAR_PURE_ERROR_SYMBOL=C9BUILTIN((char far *)STR__NPURE_ERROR_,0,2,0x40,VOID_TYPE,0,0);
+        NEW_OPERATOR_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR_NEW,1,1,0,VOID_POINTER_TYPE,SIZE_T_TYPE,0);
+        VECTOR_NEW_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR__VECTOR_NEW_,0,2,0,FAR_VOID_PTR_TYPE,0,0);
+        VECTOR_VNEW_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR__VECTOR_VNEW_,0,2,0,FAR_VOID_PTR_TYPE,0,0);
+        DELETE_OPERATOR_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR_DELETE,1,1,0,VOID_TYPE,VOID_POINTER_TYPE,0);
+        VECTOR_DELETE_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR__VECTOR_DELETE_,0,2,0,VOID_TYPE,0,0);
+        VECTOR_APPLY_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR__VECTOR_APPLY_,0,2,0,VOID_TYPE,0,0);
+        VECTOR_VAPPLY_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR__VECTOR_VAPPLY_,0,2,0,VOID_TYPE,0,0);
+        FAR_PURE_ERROR_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR__FPURE_ERROR_,0,2,1,VOID_TYPE,0,0);
+        NEAR_PURE_ERROR_SYMBOL=DECLARE_BUILTIN_FUNCTION((char far *)STR__NPURE_ERROR_,0,2,0x40,VOID_TYPE,0,0);
         /* Virtual-table entry: a far and a near function pointer at the same offset
            (a union), sized as the far one. */
-        VTABLE_ENTRY_CLASS_TYPE=C9CLASS();
-        VTABLE_FAR_FUNC_MEMBER=C9MEMBER(INT_FAR_FUNC_PTR_TYPE,(char far *)STR_FAR_FUNC);
-        VTABLE_NEAR_FUNC_MEMBER=C9MEMBER(INT_NEAR_FUNC_PTR_TYPE,(char far *)STR_NEAR_FUNC);
+        VTABLE_ENTRY_CLASS_TYPE=BEGIN_BUILTIN_STRUCT();
+        VTABLE_FAR_FUNC_MEMBER=ADD_BUILTIN_MEMBER(INT_FAR_FUNC_PTR_TYPE,(char far *)STR_FAR_FUNC);
+        VTABLE_NEAR_FUNC_MEMBER=ADD_BUILTIN_MEMBER(INT_NEAR_FUNC_PTR_TYPE,(char far *)STR_NEAR_FUNC);
         MEMBER_W(VTABLE_NEAR_FUNC_MEMBER,MEMB_VALUE)=MEMBER_W(VTABLE_FAR_FUNC_MEMBER,MEMB_VALUE);
         TAG_W(TYPE_W(VTABLE_ENTRY_CLASS_TYPE,TYPE_TAG_BODY),TAG_SIZE)-=(unsigned int)TYPE_SIZE(INT_NEAR_FUNC_PTR_TYPE);
         TAG_W(TYPE_W(VTABLE_ENTRY_CLASS_TYPE,TYPE_TAG_BODY),TAG_OWN_SIZE)=TAG_W(TYPE_W(VTABLE_ENTRY_CLASS_TYPE,TYPE_TAG_BODY),TAG_SIZE);
         /* Pointer-to-member layout: delta, vindex, then a function pointer (far or
            near) overlaid on offset/pad. */
-        MEMBER_PTR_CLASS_TYPE=C9CLASS();
-        MEMBER_PTR_DELTA_MEMBER=C9MEMBER(INT_TYPE,(char far *)STR_DELTA);
-        MEMBER_PTR_VINDEX_MEMBER=C9MEMBER(INT_TYPE,(char far *)STR_VINDEX);
-        MEMBER_PTR_OFFSET_MEMBER=C9MEMBER(SHORT_TYPE,(char far *)STR_OFFSET);
-        MEMBER_PTR_PAD_MEMBER=C9MEMBER(SHORT_TYPE,(char far *)STR_PAD);
-        MEMBER_PTR_FAR_FUNC_MEMBER=C9MEMBER(INT_FAR_FUNC_PTR_TYPE,(char far *)STR_FAR_FUNC);
+        MEMBER_PTR_CLASS_TYPE=BEGIN_BUILTIN_STRUCT();
+        MEMBER_PTR_DELTA_MEMBER=ADD_BUILTIN_MEMBER(INT_TYPE,(char far *)STR_DELTA);
+        MEMBER_PTR_VINDEX_MEMBER=ADD_BUILTIN_MEMBER(INT_TYPE,(char far *)STR_VINDEX);
+        MEMBER_PTR_OFFSET_MEMBER=ADD_BUILTIN_MEMBER(SHORT_TYPE,(char far *)STR_OFFSET);
+        MEMBER_PTR_PAD_MEMBER=ADD_BUILTIN_MEMBER(SHORT_TYPE,(char far *)STR_PAD);
+        MEMBER_PTR_FAR_FUNC_MEMBER=ADD_BUILTIN_MEMBER(INT_FAR_FUNC_PTR_TYPE,(char far *)STR_FAR_FUNC);
         MEMBER_W(MEMBER_PTR_FAR_FUNC_MEMBER,MEMB_VALUE)=MEMBER_W(MEMBER_PTR_OFFSET_MEMBER,MEMB_VALUE);
         TAG_W(TYPE_W(MEMBER_PTR_CLASS_TYPE,TYPE_TAG_BODY),TAG_SIZE)-=(unsigned int)TYPE_SIZE(INT_FAR_FUNC_PTR_TYPE);
-        MEMBER_PTR_NEAR_FUNC_MEMBER=C9MEMBER(INT_NEAR_FUNC_PTR_TYPE,(char far *)STR_NEAR_FUNC);
+        MEMBER_PTR_NEAR_FUNC_MEMBER=ADD_BUILTIN_MEMBER(INT_NEAR_FUNC_PTR_TYPE,(char far *)STR_NEAR_FUNC);
         MEMBER_W(MEMBER_PTR_NEAR_FUNC_MEMBER,MEMB_VALUE)=MEMBER_W(MEMBER_PTR_OFFSET_MEMBER,MEMB_VALUE);
         TAG_W(TYPE_W(MEMBER_PTR_CLASS_TYPE,TYPE_TAG_BODY),TAG_SIZE)-=(unsigned int)TYPE_SIZE(INT_NEAR_FUNC_PTR_TYPE);
         TAG_W(TYPE_W(MEMBER_PTR_CLASS_TYPE,TYPE_TAG_BODY),TAG_OWN_SIZE)=TAG_W(TYPE_W(MEMBER_PTR_CLASS_TYPE,TYPE_TAG_BODY),TAG_SIZE);
-        FAR_CHAR_POINTER_TYPE=C9POINTER(CHAR_TYPE,15);
-        FAR_VTABLE_ENTRY_PTR_TYPE=C9POINTER(VTABLE_ENTRY_CLASS_TYPE,15);
+        FAR_CHAR_POINTER_TYPE=MAKE_BASIC_POINTER_TYPE(CHAR_TYPE,15);
+        FAR_VTABLE_ENTRY_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(VTABLE_ENTRY_CLASS_TYPE,15);
         if(OPTION_MEMORY_MODEL==5 || OPTION_FLAG) {
             TYPE_LOCAL=FAR_CHAR_POINTER_TYPE;
             VTABLE_ENTRY_PTR_TYPE=FAR_VTABLE_ENTRY_PTR_TYPE;
         } else {
-            TYPE_LOCAL=C9POINTER(CHAR_TYPE,13);
-            VTABLE_ENTRY_PTR_TYPE=C9POINTER(VTABLE_ENTRY_CLASS_TYPE,13);
+            TYPE_LOCAL=MAKE_BASIC_POINTER_TYPE(CHAR_TYPE,13);
+            VTABLE_ENTRY_PTR_TYPE=MAKE_BASIC_POINTER_TYPE(VTABLE_ENTRY_CLASS_TYPE,13);
         }
     } else {
         NEW_OPERATOR_SYMBOL=0;
@@ -511,17 +497,16 @@ static void near pascal C9TYPES(void)
         MEMBER_PTR_DELTA_MEMBER=0;
     }
     if(CPP_MODE || NOT_ANSI_FLAG)
-        C9TOKENS();
+        DECLARE_PSEUDO_REGISTERS();
     EMIT_INTRINSIC_SYMBOL=0;
-    C9INTRINSICS();
+    DECLARE_INTRINSICS();
 }
 
-/* 0E75: sole actual overlay export. */
 /* The file's only exported entry; see the overview. Ends by reading the first token
    (ADVANCE_TOKEN), so the parser can start. */
 void far pascal INIT_PARSER(void)
 {
-    struct C9TokenName far *entry;
+    struct NameToken far *entry;
 
     PARSER_INIT_MARK_A5=0xA5;
     if(COMPILING)
@@ -543,7 +528,7 @@ void far pascal INIT_PARSER(void)
         EXPR_START_FLAG_MASK|=4;
         TOKEN_MASK|=0x20;
     }
-    C9BANKS();
+    INIT_TYPE_POOLS();
     BANK(TOKEN_STREAM_POOL_SEG).used=BANK(TOKEN_STREAM_POOL_SEG).spare=0;
     BANK(TOKEN_STREAM_POOL_SEG).limit=0;
     POOL_INIT((unsigned int far *)&BANK(TOKEN_STREAM_POOL_SEG),0);
@@ -557,7 +542,7 @@ void far pascal INIT_PARSER(void)
         TOKEN_STREAM_POS=0;
             /* Fill each entry's name with the name record of its token (from
                TOKEN_NAMES), walking down from the end; the first entry is left out. */
-        for(entry=C9_TOKEN_END;entry!=(struct C9TokenName far *)C9_TOKEN_NAMES;--entry)
+        for(entry=C9_TOKEN_END;entry!=(struct NameToken far *)C9_TOKEN_NAMES;--entry)
             entry->name=TOKEN_NAMES[entry->token];
     }
     RECORDING_TOKENS=0;
@@ -578,7 +563,7 @@ void far pascal INIT_PARSER(void)
     DIAG_NAME_BUFFER=0;
     CURRENT_TOKEN=0x82;
     END_OF_INPUT_SEEN=0;
-    C9TYPES();
+    BUILD_BASIC_TYPES();
     NO_ERRORS_YET=1;
     ENUM_BODY_TREE_FLAG=0;
     if(COMPILING)

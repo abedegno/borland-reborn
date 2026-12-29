@@ -14,8 +14,6 @@
    leaves DS at the new bank; callers rely on that to fill in the rest of
    the record.  Called by INIT_MAIN_HEAP, INIT_SWAP_BANK, INIT_EMS_BANK,
    INIT_EXT_BANK and INIT_NULL_BANK. */
-/* Unbuilt complete proposal for original resident0094:1893..19BD.
-   One genuine DS-domain selection; all initialization remains typed C. */
 #include <dos.h>
 #include "RHENTRY.H"
 #include "DATA.H"

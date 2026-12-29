@@ -1,6 +1,5 @@
 /* target: ovr178_C208UNIT */
 /* Role: calls and argument passing. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO075 (ovr_1dd7_b258) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: code ops for a function call node (GENERATE_EXPRESSION, CGEXPR.C, sends call
    nodes here through a stub). GENERATE_CALL first offers the call to
@@ -24,8 +23,6 @@
 #include "POOL.H"
 
 
-
-/* ---- GENERATE_CALL (listing ovr_1dd7_b258:2580) ---- */
 static unsigned int near pascal SPLIT_ARG_LIST_BY_COUNT(register unsigned int node);
 static int near pascal PUSH_ARGUMENT_LIST(register unsigned int value);
 static int near pascal PUSH_ARGUMENT_CHAIN(register unsigned int value);
@@ -89,8 +86,6 @@ static long far pascal GENERATE_CALL(register unsigned int input,unsigned int ot
 #undef LOW
 #undef HIGH
 
-/* ---- SPLIT_ARG_LIST_BY_COUNT (listing ovr_1dd7_b258:26E0) ---- */
-extern unsigned int EXPR_POOL_SEG;
 
 /* SPLIT_ARG_LIST_BY_COUNT: walks down the left spine of argument chain 'node', counting
    CALL_ARG_SPLIT_COUNT down once per argument from the innermost one outwards, and
@@ -113,10 +108,9 @@ static unsigned int near pascal SPLIT_ARG_LIST_BY_COUNT(register unsigned int no
     }
 }
 
-/* ---- PUSH_ARGUMENT_LIST (listing ovr_1dd7_b258:271A) ---- */
+
 static unsigned int near pascal ARGUMENT_STACK_SIZE(register unsigned int node);
 static void near pascal PUSH_ARGUMENT(register unsigned int value);
-extern unsigned int EXPR_POOL_SEG;
 
 /* PUSH_ARGUMENT_LIST: pushes the arguments of chain 'value' right operand first (the last
    argument first, as C wants) and returns the number of bytes pushed, each argument
@@ -138,8 +132,6 @@ static int near pascal PUSH_ARGUMENT_LIST(register unsigned int value)
     return total;
 }
 
-/* ---- PUSH_ARGUMENT_CHAIN (listing ovr_1dd7_b258:2767) ---- */
-extern unsigned int EXPR_POOL_SEG;
 
 /* PUSH_ARGUMENT_CHAIN: the same in the opposite order (left operand first); arguments
    whose EXPR_NODE_FLAGS2 byte is set are skipped. */
@@ -163,13 +155,10 @@ static int near pascal PUSH_ARGUMENT_CHAIN(register unsigned int value)
     return result;
 }
 
-/* ---- EMIT_CALL_INSTRUCTION (listing ovr_1dd7_b258:27C3) ---- */
+
 extern unsigned int EXPR_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
-extern int (far pascal *CALL_KIND_HOOK)(unsigned int);
 extern unsigned int (far pascal *FLAG_HOOK)(unsigned int);
 extern unsigned long far pascal GENERATE_EXPRESSION(unsigned int,unsigned int);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
 #define LOW(v) (((volatile unsigned int near *)&(v))[0])
 #define HIGH(v) (((volatile unsigned int near *)&(v))[1])
@@ -215,8 +204,7 @@ static unsigned int near pascal EMIT_CALL_INSTRUCTION(register unsigned int valu
 #undef LOW
 #undef HIGH
 
-/* ---- ARGUMENT_STACK_SIZE (listing ovr_1dd7_b258:292B) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int (far *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 
 /* ARGUMENT_STACK_SIZE: size of argument 'node''s type (word 4 is EXPR_TYPE), rounded up
@@ -226,14 +214,10 @@ static unsigned int near pascal ARGUMENT_STACK_SIZE(register unsigned int node)
     return (SIZE_OF_TYPE_CHECKED_HOOK(((unsigned int far *)MK_FP(EXPR_POOL_SEG,node))[4]) + 1) & 0xFFFE;
 }
 
-/* ---- PUSH_ARGUMENT (listing ovr_1dd7_b258:2949) ---- */
+
 static void near pascal PUSH_ADDRESS_ARGUMENT(register unsigned int input);
-extern unsigned int EXPR_POOL_SEG;
 extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);
-extern unsigned long far pascal GENERATE_EXPRESSION(unsigned int,unsigned int);
 extern signed char far pascal SEGMENT_REGISTER_CODE(unsigned int);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 extern void far pascal PUSH_FLOAT_ARGUMENT(unsigned int);
 extern int far pascal PUSH_STRUCT_VALUE(unsigned int);
 #define LOW(v) (((volatile unsigned int near *)&(v))[0])
@@ -302,11 +286,7 @@ again:
 #undef LOW
 #undef HIGH
 
-/* ---- PUSH_ADDRESS_ARGUMENT (listing ovr_1dd7_b258:2B55) ---- */
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
+
 /* PUSH_ADDRESS_ARGUMENT: pushes the far address of object 'input': for a global symbol
    (op 1) its segment (op 12) and offset (op 13); for others SS (register 15) and the
    offset: of the object (op 13), or for expression op 7 the parameter-area address

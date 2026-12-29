@@ -2,7 +2,6 @@
 /* Role: prologue/epilogue and frame offsets. Entry points: EMIT_PROLOGUE, EMIT_EPILOGUE,
    CLEAR_VARIABLE_TABLE, ASSIGN_LOCAL_OFFSETS, COMPUTE_PARAMS_SIZE, ASSIGN_PARAM_OFFSETS.
    Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO063 (ovr_1d90_a8f5) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: function entry and exit code and the stack frame layout, called from
    GENERATE_FUNCTION_CODE (CGDRIVER.C): ASSIGN_LOCAL_OFFSETS and COMPUTE_PARAMS_SIZE before
@@ -32,8 +31,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV0D1 (listing ovr_1d90_a8f5:8F50) ---- */
 extern unsigned char OPTION_MEMORY_MODEL;
 extern signed char OPTION_WINDOWS_MODE;
 extern unsigned int (far pascal *DECLARE_NAMED_GLOBAL_HOOK)(char near *,unsigned int);
@@ -94,7 +91,7 @@ static void near pascal EMIT_FRAME_SETUP(void)
     }
 }
 
-/* ---- STAOV0D2 (listing ovr_1d90_a8f5:911E) ---- */
+
 void far pascal ASSIGN_PARAM_OFFSETS(void);
 static void near pascal EMIT_REGISTER_PARAM_MOVES(void);
 extern signed char OPTION_SOURCE_DEBUG,COMPILER_MODE;
@@ -103,9 +100,6 @@ extern void (far pascal *EMIT_LOCALS_DEBUG_HOOK)(void);
 extern void (far pascal *FRAME_SYMBOL_MARK_HOOK)(unsigned int);
 extern void far pascal EMIT_SAVED_REG_PUSHES(void);
 extern void far pascal EMIT_INSN_NO_OPERANDS(unsigned int);
-extern void far pascal EMIT_INSN_REG(unsigned int,unsigned char);
-extern void far pascal EMIT_INSN_REG_REG(unsigned int,unsigned char,unsigned char);
-extern void far pascal EMIT_INSN_REG_IMM(unsigned int,unsigned char,unsigned int);
 
 /* EMIT_WINDOWS_PROLOGUE: prologue of a function compiled for Windows (OPTION_WINDOWS_MODE
    set, not an interrupt function): for far functions first 'MOV AX,DS; NOP' (modes 1, 3
@@ -166,15 +160,11 @@ static void near pascal EMIT_WINDOWS_PROLOGUE(void)
     if(CODEGEN_FUNCTION_FLAGS&0x100) FRAME_SYMBOL_MARK_HOOK(CODEGEN_FUNCTION_SYMBOL);
 }
 
-/* ---- STAOV0D3 (listing ovr_1d90_a8f5:92C0) ---- */
+
 static void near pascal EMIT_FRAME_TEARDOWN(void);
 extern unsigned char (far pascal *GET_TYPE_KIND_HOOK)(unsigned int);
 extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 extern void far pascal EMIT_INSN_STACK_REG(unsigned int,unsigned int,unsigned char);
-extern void far pascal EMIT_INSN_NO_OPERANDS(unsigned int);
-extern void far pascal EMIT_INSN_REG(unsigned int,unsigned char);
-extern void far pascal EMIT_INSN_REG_REG(unsigned int,unsigned char,unsigned char);
-extern void far pascal EMIT_INSN_REG_IMM(unsigned int,unsigned char,unsigned int);
 extern void far pascal EMIT_INSN_REG_STACK(unsigned int,unsigned char,int);
 extern void far pascal EMIT_SAVED_REG_POPS(unsigned int);
 #define EXTRA ((CODEGEN_FUNCTION_FLAGS&1) && (OPTION_WINDOWS_MODE==1 || OPTION_WINDOWS_MODE==2 || OPTION_WINDOWS_MODE==4 || (OPTION_WINDOWS_MODE==3 && (CODEGEN_FUNCTION_FLAGS&0x80)) || (OPTION_WINDOWS_MODE==5 && (CODEGEN_FUNCTION_FLAGS&0x80))))
@@ -247,18 +237,11 @@ static void near pascal EMIT_WINDOWS_EPILOGUE(void)
 }
 #undef EXTRA
 
-/* ---- STAOV0D4 (listing ovr_1d90_a8f5:9537) ---- */
+
 extern signed char OPTION_TARGET_CPU,OPTION_SOURCE_DEBUG,OPTION_LINE_NUMBERS,OPTION_OPTIMIZE_SPEED,OPTION_OVERLAY_CODE,COMPILER_MODE;
 extern void (far pascal *LINE_NUMBER_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *DEFINE_SYMBOL_HERE_HOOK)(unsigned int);
 extern void (far pascal *SCOPE_ENTER_DEBUG_HOOK)(void);
-extern void (far pascal *EMIT_LOAD_DGROUP_HOOK)(unsigned char);
-extern void (far pascal *EMIT_LOCALS_DEBUG_HOOK)(void);
-extern void (far pascal *FRAME_SYMBOL_MARK_HOOK)(unsigned int);
-extern void far pascal EMIT_SAVED_REG_PUSHES(void);
-extern void far pascal EMIT_INSN_REG(unsigned int,unsigned char);
-extern void far pascal EMIT_INSN_REG_IMM(unsigned int,unsigned char,unsigned int);
-extern void far pascal EMIT_INSN_REG_REG(unsigned int,unsigned char,unsigned char);
 #define OP(r) EMIT_INSN_REG(0x94,(r))
 
 /* EMIT_PROLOGUE: emits the current function's entry code: the start line, the function's
@@ -354,7 +337,7 @@ void far pascal EMIT_PROLOGUE(void)
 }
 #undef OP
 
-/* ---- EMIT_FRAME_TEARDOWN (listing ovr_1d90_a8f5:9915) ---- */
+
 extern void far pascal EMIT_INSN_NO_OPERANDS(unsigned int value);
 extern void far pascal EMIT_INSN_REG(unsigned int first, unsigned char second);
 extern void far pascal EMIT_INSN_REG_REG(unsigned int first, unsigned char second,
@@ -381,18 +364,7 @@ static void near pascal EMIT_FRAME_TEARDOWN(void)
     return;
 }
 
-/* ---- STAOV0D6 (listing ovr_1d90_a8f5:9966) ---- */
-extern unsigned char (far pascal *GET_TYPE_KIND_HOOK)(unsigned int);
-extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
-extern void far pascal EMIT_INSN_STACK_REG(unsigned int,unsigned int,unsigned char);
-extern void far pascal EMIT_INSN_NO_OPERANDS(unsigned int);
-extern void far pascal EMIT_INSN_REG(unsigned int,unsigned char);
-extern void far pascal EMIT_INSN_REG_REG(unsigned int,unsigned char,unsigned char);
-extern void far pascal EMIT_INSN_REG_IMM(unsigned int,unsigned char,unsigned int);
-extern void far pascal EMIT_INSN_REG_STACK(unsigned int,unsigned char,int);
-extern void far pascal EMIT_SAVED_REG_POPS(unsigned int);
-extern unsigned char  OPTION_MEMORY_MODEL;
-extern void (far pascal *LINE_NUMBER_HOOK)(unsigned int,unsigned int);
+
 extern void (far pascal *SCOPE_EXIT_DEBUG_HOOK)(unsigned int);
 extern void (far pascal *EPILOGUE_DONE_HOOK)(void);
 
@@ -480,7 +452,6 @@ void far pascal EMIT_EPILOGUE(unsigned int first,unsigned int second)
     EPILOGUE_DONE_HOOK();
 }
 
-/* ---- CLEAR_VARIABLE_TABLE (listing ovr_1d90_a8f5:9C9D) ---- */
 
 /* CLEAR_VARIABLE_TABLE: empties the variable table and clears STACK_BALANCE_NEEDED (the
    last step of GENERATE_FUNCTION_CODE). */
@@ -491,10 +462,9 @@ void far pascal CLEAR_VARIABLE_TABLE(void)
     STACK_BALANCE_NEEDED = 0;
 }
 
-/* ---- STAOV0D8 (listing ovr_1d90_a8f5:9CB3) ---- */
+
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int (far pascal *TYPE_HOOK)(unsigned int);
-extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
 
 /* ASSIGN_LOCAL_OFFSETS: gives frame offsets (VAR_FRAME_OFFSET, also told to the front end
@@ -539,11 +509,10 @@ unsigned int far pascal ASSIGN_LOCAL_OFFSETS(unsigned int node,unsigned int amou
     return maximum;
 }
 
-/* ---- COMPUTE_PARAMS_SIZE (listing ovr_1d90_a8f5:9DF2) ---- */
+
 extern unsigned int VARIABLE_TABLE_SEG;
 
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
-extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 
 /* COMPUTE_PARAMS_SIZE: CODEGEN_PARAMS_SIZE = total size of the parameters, each rounded to
    a word: small kinds take their promoted size (MODE_HOOK), a float parameter of a
@@ -568,11 +537,6 @@ void far pascal COMPUTE_PARAMS_SIZE(void)
     CODEGEN_PARAMS_SIZE = index;
 }
 
-/* ---- ASSIGN_PARAM_OFFSETS (listing ovr_1d90_a8f5:9E5F) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
-extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
-extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
-extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
 
 /* ASSIGN_PARAM_OFFSETS: gives each parameter its BP-relative offset: from PARAM_FRAME_BASE
    (0 for interrupt functions, else the return address size plus FRAME_HEADER_SIZE) going
@@ -611,12 +575,7 @@ void far pascal ASSIGN_PARAM_OFFSETS(void)
     }
 }
 
-/* ---- EMIT_REGISTER_PARAM_MOVES (listing ovr_1d90_a8f5:9F63) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
-extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
-extern void far pascal EMIT_INSN_NODE(unsigned int,unsigned int);
-extern void far pascal EMIT_INSN_NO_OPERANDS(unsigned int);
-extern void far pascal EMIT_INSN_REG(unsigned int,unsigned char);
+
 extern void far pascal EMIT_INSN_LOCAL(unsigned int,unsigned int);
 extern void far pascal EMIT_INSN_REG_NODE(unsigned int,unsigned char,unsigned int);
 

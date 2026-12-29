@@ -7,8 +7,7 @@
    CURRENT_TOKEN is the expected token it is consumed with ADVANCE_TOKEN,
    otherwise the given message is reported against the current token
    (REPORT_CURRENT_TOKEN quotes its spelling).  Unlike TREE_INVOKE
-   (TCALL.C) it does not set IN_ERROR_RECOVERY.  symbols.tsv knows the exported
-   entry as REQUIRE_TOKEN_ELSE_ERROR; this file holds its body. */
+   (TCALL.C) it does not set IN_ERROR_RECOVERY.  The other files call it REQUIRE_TOKEN_ELSE_ERROR. */
 
 #include "DATA.H"
 extern void far ADVANCE_TOKEN(void);

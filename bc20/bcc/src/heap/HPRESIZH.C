@@ -8,8 +8,6 @@
    unsigned difference is negative when shrinking.  SHRINK_NODE assumes the
    new size is smaller, so callers probably only shrink.  Keeps the caller's
    DS. */
-/* Complete zero-build hardware-domain bridge proposal, original0094:1441..148F.
-   True NEAR RET6: FAR input handle pointer plus WORD request, not a FAR entry. */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"

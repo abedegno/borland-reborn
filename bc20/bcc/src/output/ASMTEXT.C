@@ -3,7 +3,6 @@
    EMIT_HEX_BYTE, EMIT_DEBUG_B_DIRECTIVE, EMIT_DEBUG_E_DIRECTIVE, DEFINE_LABEL_ASM,
    ADD_JUMP_ASM, EMIT_THIS_ADJUST_THUNK_ASM, EMIT_ASM_TRAILER, EMIT_SWITCH_JUMP_ASM (+8
    more). Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO076 (ovr_1dda_b2c2) as one source. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the core of BCC's assembly-text output, used when COMPILER_MODE is set (-S,
    or -B where TASM assembles the result). The back end calls everything through a table
@@ -37,8 +36,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV16F (listing ovr_1dda_b2c2:2C20) ---- */
 extern void far pascal PUT_CODE_CHAR(unsigned int value);
 
 /* Writes value's low byte as two upper-case hex digits. */
@@ -52,7 +49,7 @@ void far pascal EMIT_HEX_BYTE(unsigned int value)
     PUT_CODE_CHAR(digit < 10 ? digit + 0x30 : digit + 0x37);
 }
 
-/* ---- STAOV170 (listing ovr_1dda_b2c2:2C6A) ---- */
+
 extern void far pascal PUT_CODE_STRING(char far *text);
 
 /* Writes the STR_DEBUG_B text, probably the "?debug B" line that opens a block's debug
@@ -62,10 +59,9 @@ void far pascal EMIT_DEBUG_B_DIRECTIVE(void)
     PUT_CODE_STRING(&STR_DEBUG_B);
 }
 
-/* ---- EMIT_DEBUG_E_DIRECTIVE (listing ovr_1dda_b2c2:2C79) ---- */
+
 void far pascal EMIT_DEBUG_E_DIRECTIVE(unsigned int value);
 extern void far pascal INSERT_NODE_MARK_FRAGMENT(unsigned int value);
-extern void far pascal PUT_CODE_STRING(char far *text);
 
 /* Marks code node value in the fragment list, then writes STR_DEBUG_E, probably the
    matching "?debug E" line. */
@@ -75,7 +71,7 @@ void far pascal EMIT_DEBUG_E_DIRECTIVE(unsigned int value)
     PUT_CODE_STRING(&STR_DEBUG_E);
 }
 
-/* ---- STAOV172 (listing ovr_1dda_b2c2:2C92) ---- */
+
 extern void far pascal DEFINE_LABEL(unsigned int value);
 
 /* Assembly-output hook entries that just pass on to the common code: DEFINE_LABEL and,
@@ -85,7 +81,7 @@ void far pascal DEFINE_LABEL_ASM(unsigned int value)
     DEFINE_LABEL(value);
 }
 
-/* ---- ADD_JUMP_ASM (listing ovr_1dda_b2c2:2CA1) ---- */
+
 void far pascal ADD_JUMP_ASM( unsigned int first, unsigned int second, unsigned int third);
 extern void far pascal ADD_JUMP(
     unsigned int first, unsigned int second, unsigned int third);
@@ -96,10 +92,9 @@ void far pascal ADD_JUMP_ASM(
     ADD_JUMP(first, second, third);
 }
 
-/* ---- EMIT_THIS_ADJUST_THUNK_ASM (listing ovr_1dda_b2c2:2CB6) ---- */
+
 void far pascal EMIT_THIS_ADJUST_THUNK_ASM(unsigned int first, unsigned int second, unsigned int third, unsigned int fourth);
 extern void (far pascal *NAME_HOOK)(unsigned int value);
-extern void far pascal PUT_CODE_STRING(char far *text);
 extern void far pascal EMIT_DECIMAL(unsigned int value);
 
 /* Writes a C++ thunk that adjusts "this" on the stack and jumps to the real function:
@@ -119,7 +114,7 @@ void far pascal EMIT_THIS_ADJUST_THUNK_ASM(unsigned int first, unsigned int seco
     PUT_CODE_STRING((char near *)&STR_DB_LINE_CRLF);
 }
 
-/* ---- CREATE_ASM_OUTPUT (listing ovr_1dda_b2c2:2D23) ---- */
+
 static void far pascal CREATE_ASM_OUTPUT(char far *filename);
 #ifdef IDE
 extern int far pascal FNSPLIT(char far *,char far *,char far *,char far *,char far *);
@@ -168,10 +163,8 @@ static void far pascal CREATE_ASM_OUTPUT(char far *filename)
 }
 #undef TEXT
 
-/* ---- STAOV176 (listing ovr_1dda_b2c2:2E1A) ---- */
+
 extern unsigned int SEGMENT_LIST_HEAD;
-extern void far pascal PUT_CODE_CHAR(unsigned int value);
-extern void far pascal PUT_CODE_STRING(char far *text);
 extern void far pascal PUT_FAR_STRING(unsigned int position, unsigned int segment);
 
 /* Writes "NAME\tgroup\tseg1,seg2,..." for group record value, listing every segment
@@ -196,11 +189,10 @@ static void near pascal EMIT_GROUP_DEFINITION(unsigned int value)
     PUT_CODE_STRING((char near *)&STR_DB_LINE_CRLF);
 }
 
-/* ---- EMIT_ASM_HEADER (listing ovr_1dda_b2c2:2E90) ---- */
+
 static void far pascal EMIT_ASM_HEADER(void);
 extern unsigned int CODE_SEGMENT_ID;
 extern unsigned int far pascal EMIT_PROC_BEGIN(unsigned int);
-extern void far pascal PUT_CODE_STRING(char far *);
 extern unsigned int far pascal FIND_SEGMENT(unsigned int);
 extern void far pascal PUT_FAR_STRING(unsigned int,unsigned int);
 /* The first part of the file body (ASM_OUTPUT_FLAGS bit 0 marks it done): opens and
@@ -232,14 +224,12 @@ static void far pascal EMIT_ASM_HEADER(void)
     LINE_MARK_LAST_FILE=0;
 }
 
-/* ---- EMIT_ASM_TRAILER (listing ovr_1dda_b2c2:2F7D) ---- */
+
 void far pascal EMIT_ASM_TRAILER(void);
 extern unsigned int DATA_BYTE_POOL_SEG; extern unsigned int CODE_SEGMENT_ID;
 extern void (far pascal *ASM_TRAILER_HOOK)(void);
-extern void far pascal PUT_CODE_STRING(char far *);
 extern void far pascal PUT_CODE_CHAR(unsigned int);
 extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int);
-extern unsigned int far pascal EMIT_PROC_BEGIN(unsigned int);
 #define C(n) (*((signed char far *)MK_FP(DATA_BYTE_POOL_SEG,offset+(n))))
 #define TEXT(n) ((char near *)(n))
 /* End of the file: "?debug C E9" (end of dependency list), groups that belong to another
@@ -293,10 +283,8 @@ void far pascal EMIT_ASM_TRAILER(void)
 #undef C
 #undef TEXT
 
-/* ---- EMIT_SWITCH_JUMP_ASM (listing ovr_1dda_b2c2:30C5) ---- */
+
 void far pascal EMIT_SWITCH_JUMP_ASM(unsigned int value);
-extern void far pascal PUT_CODE_STRING(char far *text);
-extern void far pascal EMIT_DECIMAL(unsigned int value);
 
 /* Switch dispatch through a jump table: "\tjmp\tword ptr cs:@<serial>@C<value>[bx]"; the
    segment size grows by 5 (the instruction's length). */
@@ -310,11 +298,8 @@ void far pascal EMIT_SWITCH_JUMP_ASM(unsigned int value)
     *(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) += 5;
 }
 
-/* ---- EMIT_SWITCH_TABLE_LOAD_ASM (listing ovr_1dda_b2c2:310D) ---- */
+
 void far pascal EMIT_SWITCH_TABLE_LOAD_ASM(unsigned int value);
-extern void far pascal PUT_CODE_CHAR(unsigned int value);
-extern void far pascal PUT_CODE_STRING(char far *text);
-extern void far pascal EMIT_DECIMAL(unsigned int value);
 
 /* "\tmov\tbx,offset @<serial>@C<value>": loads the address of a switch table. */
 void far pascal EMIT_SWITCH_TABLE_LOAD_ASM(unsigned int value)
@@ -327,13 +312,10 @@ void far pascal EMIT_SWITCH_TABLE_LOAD_ASM(unsigned int value)
     PUT_CODE_STRING((char near *)&STR_DB_LINE_CRLF);
 }
 
-/* ---- EMIT_LOAD_DATA_SEGMENT_ASM (listing ovr_1dda_b2c2:314C) ---- */
+
 void far pascal EMIT_LOAD_DATA_SEGMENT_ASM(unsigned char value);
 extern unsigned char OPTION_MEMORY_MODEL;
-extern void far pascal PUT_CODE_STRING(char far *);
 extern char far * far pascal REGISTER_NAME(unsigned char,unsigned char);
-extern unsigned int far pascal FIND_SEGMENT(unsigned int);
-extern void far pascal PUT_FAR_STRING(unsigned int,unsigned int);
 #define TEXT(n) ((char near *)(n))
 /* Loads DS's value into register value: tiny model "mov reg,cs:DGROUP@" (and notes that
    DGROUP@ must be declared extrn), else "mov reg,<data group or segment>". */
@@ -359,10 +341,8 @@ void far pascal EMIT_LOAD_DATA_SEGMENT_ASM(unsigned char value)
 }
 #undef TEXT
 
-/* ---- EMIT_CS_JMP_BX_DISP_ASM (listing ovr_1dda_b2c2:31ED) ---- */
+
 void far pascal EMIT_CS_JMP_BX_DISP_ASM(unsigned int value);
-extern void far pascal PUT_CODE_STRING(char far *text);
-extern void far pascal EMIT_DECIMAL(unsigned int value);
 
 /* "\tjmp\tword ptr cs:[bx+<value>]", 5 bytes. */
 void far pascal EMIT_CS_JMP_BX_DISP_ASM(unsigned int value)
@@ -373,10 +353,8 @@ void far pascal EMIT_CS_JMP_BX_DISP_ASM(unsigned int value)
     *(unsigned long far *)MK_FP(SEGDEF_POOL_SEG, SELECTED_SEGDEF_ENTRY + SEGDEF_SIZE) += 5;
 }
 
-/* ---- EMIT_PUSH_RETURN_ADDRESS_ASM (listing ovr_1dda_b2c2:3222) ---- */
+
 void far pascal EMIT_PUSH_RETURN_ADDRESS_ASM(void);
-extern unsigned char OPTION_TARGET_CPU;
-extern void far pascal PUT_CODE_STRING(char far *text);
 
 /* Pushes a return address that points past the next instruction: on an 8086 through CX
    (STR_MOV_CX_OFFSET_7_PUSH), from the 186 on with push immediate (STR_PUSH_OFFSET_6),
@@ -389,12 +367,10 @@ void far pascal EMIT_PUSH_RETURN_ADDRESS_ASM(void)
         PUT_CODE_STRING(&STR_PUSH_OFFSET_6);
 }
 
-/* ---- EMIT_DEPENDENCY_RECORD (listing ovr_1dda_b2c2:323E) ---- */
+
 static void far pascal EMIT_DEPENDENCY_RECORD(char far *text);
 extern unsigned int DEBUG_STATE;
-extern unsigned int far pascal STRING_LENGTH(char far *);
 extern long far pascal FILE_TIME(char far *);
-extern void far pascal PUT_CODE_STRING(char far *);
 /* Writes "\t?debug\tC E9" + the file time of source file text (4 bytes) + name length +
    the name, in hex, continued every 21 bytes; the same bytes a COMENT class E9h
    dependency record holds in an object file. Not written with OPTION_NO_AUTODEPEND.
@@ -434,7 +410,7 @@ static void far pascal EMIT_DEPENDENCY_RECORD(char far *text)
     DEBUG_STATE=saved;
 }
 
-/* ---- INSTRUCTION_SIZE (listing ovr_1dda_b2c2:3306) ---- */
+
 static int near pascal INSTRUCTION_SIZE(unsigned int kind);
 struct Descriptor { char near *name; unsigned char pad; long flags; unsigned char tail[12]; };
 extern struct Descriptor OPCODE_DESCRIPTOR_TABLE[];
@@ -472,7 +448,7 @@ static int near pascal INSTRUCTION_SIZE(unsigned int kind)
         return count+length;
 }
 
-/* ---- OPERAND_SIZE (listing ovr_1dda_b2c2:33A6) ---- */
+
 /* Bytes an operand adds to instruction type: an immediate (kind 4) 1 or 2 bytes (1 when
    the instruction takes a byte, or a sign-extended byte fits); kinds 2 and 3 (offset or
    segment of a symbol) 2; a memory operand (kind 5) its displacement, 0, 1 or 2 bytes,
@@ -505,19 +481,14 @@ static int near pascal OPERAND_SIZE(register struct Operand near *operand,unsign
     }
 }
 
-/* ---- EMIT_ASM_INSTRUCTION (listing ovr_1dda_b2c2:3458) ---- */
+
 void far pascal EMIT_ASM_INSTRUCTION(int opcode);
 static int near pascal INSN_OPERAND_FORMAT(int index);
 static void near pascal EMIT_ASM_OPERAND(register struct Operand near *operand,int type);
 void far pascal EMIT_GROUP_PREFIX(unsigned int value);
 
-extern struct Descriptor OPCODE_DESCRIPTOR_TABLE[];
-extern struct Operand FIRST_ASM_OPERAND,SECOND_ASM_OPERAND;
-extern unsigned char OPTION_MEMORY_MODEL;
 extern unsigned int (far pascal *GET_SYMBOL_KIND_HOOK)(unsigned int);
 extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
-extern void far pascal PUT_CODE_CHAR(unsigned int);
-extern void far pascal PUT_CODE_STRING(char far *);
 extern void far pascal EMIT_DECIMAL(unsigned int);
 #define TEXT(n) ((char near *)(n))
 #define FORMAT(n) EMIT_ASM_OPERAND(&FIRST_ASM_OPERAND,(n))
@@ -638,7 +609,6 @@ void far pascal EMIT_ASM_INSTRUCTION(int opcode)
 #undef TEXT
 #undef FORMAT
 
-/* ---- INSN_OPERAND_FORMAT (listing ovr_1dda_b2c2:37CA) ---- */
 
 /* Operand type (a type kind, used for "byte ptr" and register width) of instruction
    index, from byte 8 of its descriptor through ASM_OPERAND_FORMAT_MAP. */
@@ -647,14 +617,9 @@ static int near pascal INSN_OPERAND_FORMAT(int index)
     return ASM_OPERAND_FORMAT_MAP[OPCODE_DESC_BYTE8[index * 19]];
 }
 
-/* ---- EMIT_ASM_OPERAND (listing ovr_1dda_b2c2:37EA) ---- */
-extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
+
 extern unsigned char (far pascal *SYMBOL_ELEMENT_KIND_HOOK)(unsigned int);
 extern void (far pascal *NAME_HOOK)(unsigned int);
-extern void far pascal PUT_CODE_STRING(char far *);
-extern void far pascal PUT_FAR_STRING(unsigned int,unsigned int);
-extern unsigned int far pascal FIND_SEGMENT(unsigned int);
-extern char far *far pascal REGISTER_NAME(unsigned char,unsigned char);
 #define S(n) ((char far *)MK_FP(_DS,(n)))
 /* Writes one operand. kind 1: a register (or "st(n)" for x87 types); 4: an immediate;
    2: "offset [group:]name[+n]"; 3: the segment of a symbol (its group or segment name, or
@@ -758,11 +723,8 @@ static void near pascal EMIT_ASM_OPERAND(register struct Operand near *operand,i
 }
 #undef S
 
-/* ---- EMIT_GROUP_PREFIX (listing ovr_1dda_b2c2:3AFA) ---- */
-extern unsigned int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
+
 extern unsigned int far pascal FIND_SEGMENT(unsigned int value);
-extern void far pascal PUT_CODE_CHAR(unsigned int value);
-extern void far pascal PUT_FAR_STRING(unsigned int, unsigned int);
 
 /* Writes "GROUP:" before a reference to symbol value when its segment belongs to a group
    (word 1 of the segment record is SEGDEF_GROUP, word 2 of the group record its name). */
@@ -783,9 +745,8 @@ void far pascal EMIT_GROUP_PREFIX(unsigned int value)
     }
 }
 
-/* ---- EMIT_DB_LINE (listing ovr_1dda_b2c2:3B42) ---- */
+
 void far pascal EMIT_DB_LINE(unsigned char value);
-extern void far pascal PUT_CODE_STRING(char far *text);
 extern void far pascal EMIT_SIGNED_DECIMAL(unsigned int value);
 
 /* Writes one "db value" line. */
@@ -796,13 +757,8 @@ void far pascal EMIT_DB_LINE(unsigned char value)
     PUT_CODE_STRING(&STR_DB_LINE_CRLF);
 }
 
-/* ---- STAOV188 (listing ovr_1dda_b2c2:3B68) ---- */
-extern void (far pascal *NAME_HOOK)(unsigned int);
-extern unsigned char (far pascal *SYMBOL_ELEMENT_KIND_HOOK)(unsigned int);
+
 extern char far *ASM_TYPE_NAME_TABLE[];
-extern void far pascal PUT_CODE_STRING(char far *);
-extern void far pascal PUT_CODE_CHAR(unsigned int);
-extern void far pascal EMIT_DECIMAL(unsigned int);
 #define TEXT(n) ((char near *)(n))
 /* Communal variable: "\tcomm\tfar|near name:type" for a single scalar of size 1, 2, 4, 8
    or 10; otherwise "\t$comm\tname,far|near,width,count" (count in hex with H when it is

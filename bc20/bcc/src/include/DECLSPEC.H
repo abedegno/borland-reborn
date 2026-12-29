@@ -1,3 +1,4 @@
+/* DECLSPEC.H: the declarations and record layouts of parser/DECLSPEC.C. */
 #ifndef DECLSPEC_H
 #define DECLSPEC_H
 #include "RTL.H"
@@ -13,28 +14,29 @@ extern unsigned char DEFAULT_CALL_CONVENTION; extern unsigned char OPTION_MEMORY
 extern unsigned int near C9_TYPE_GRID[2][2][13];
 extern unsigned int far *BCC_TYPE_PTR;
 
-/* The genuine three-byte declaration record. Native CBW establishes the
-   signed component views; by-value arguments occupy four stack bytes. */
-struct C16Spec { signed char first,second,third; };
-extern struct C16Spec EXPR_TEMP2;
-/* Real saved parser context, copied as44 bytes from canonicalDS62E8. */
-struct C16Context { unsigned char bytes[44]; };
-/* Real19-byte token image; name is the unaligned WORD at+9. */
-struct C16Token {
+/* What a declarator says besides the type: calling convention (cdecl 1, pascal 2, interrupt 4),
+   distance (near, far, huge or a segment register) and flags (_loadds 2, _saveregs 0x10, ...). */
+struct DeclAttributes { signed char convention,distance,flags; };
+extern struct DeclAttributes EXPR_TEMP2;
+/* The parser state that a nested declaration saves: 44 bytes from STRUCT_BODY_TYPE on. */
+struct DeclContext { unsigned char bytes[44]; };
+/* The current token: kind, flags, place in the source, and a value of ten bytes whose first
+   word is the name of an identifier. */
+struct TokenRecord {
     unsigned int kind;
     unsigned char flags;
     unsigned int location[3];
     unsigned int name;
     unsigned char payload[8];
 };
-/* Genuine eight-byte type-word record passed by value to private helper. */
-struct C16TypeWords {
+/* The type words read so far (int, unsigned, long, const, ...). */
+struct TypeWords {
     unsigned int primary,sign,size;
     unsigned char constant,changing;
 };
-/* Distinct real declarator kinds share their target field offset. */
-struct C16Array { unsigned char prefix[7]; unsigned int element; };
-struct C16Function { unsigned char prefix[7]; unsigned int result; };
+/* Views of an array and of a function type record; both have the target type at 7. */
+struct ArrayTypeView { unsigned char prefix[7]; unsigned int element; };
+struct FunctionTypeView { unsigned char prefix[7]; unsigned int result; };
 
 extern unsigned int far pascal ALLOC_FORMAL_RECORD(void);
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
@@ -57,7 +59,7 @@ extern unsigned int far pascal REPORT_EXPR_ERROR(unsigned int,long,long,unsigned
 extern void far pascal FREE_EXPR_TREE(unsigned int);
 extern unsigned int far pascal PACK_EXPR_TREE(unsigned int);
 extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
-extern unsigned char far pascal TOKEN_IS_TYPE_START(struct C16Token far *);
+extern unsigned char far pascal TOKEN_IS_TYPE_START(struct TokenRecord far *);
 extern unsigned int far pascal FIND_EQUIVALENT_TYPE(unsigned int);
 extern unsigned int far pascal CREATE_TYPE(unsigned int);
 extern unsigned int far pascal FLUSH_PENDING_POOL(void);
@@ -65,10 +67,8 @@ extern void far pascal PARSE_CONSTANT_EXPR_VALUE(unsigned int,long far *);
 extern unsigned int far pascal COPY_TYPE_RECORD(unsigned int);
 extern void far pascal ADD_THIS_PARAMETER(unsigned int,unsigned int);
 extern long far pascal TYPE_SIZE(unsigned int);
-/* Actual native names TYPE_FINALIZE_FAR/00/12 are occupied at other addresses in the
-   canonical namespace; these honest names bind actual0CD1 stub48/57/75. */
 extern unsigned int far pascal TYPE_PATH_FAR(unsigned int,unsigned int,
-    unsigned int far *,struct C16Spec far *,struct C16Spec far *);
+    unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
 extern unsigned int far pascal TYPE_OPERATOR_FAR(unsigned int,unsigned int,
     unsigned int far *,unsigned int far *);
 extern unsigned char far pascal PARSE_STATE_CHECK(void);
@@ -82,24 +82,23 @@ extern void far pascal SKIP_BRACE_GROUP(void);
 extern void far pascal TYPE_CLOSE(void);
 extern void far pascal DECLARE_IMPLICIT_MEMBERS(void);
 extern unsigned int far pascal ENUM_BUILD(void far *,unsigned char);
-extern void far pascal REPORT_TOKEN_DIAGNOSTIC(struct C16Token far *,unsigned int);
+extern void far pascal REPORT_TOKEN_DIAGNOSTIC(struct TokenRecord far *,unsigned int);
 extern unsigned int far pascal INTERN_QUALIFIED_TYPE(unsigned int,unsigned int);
 extern unsigned int far pascal LOOKUP_NAME(unsigned int);
 
-/* Entire original-order unit, including real private and struct-return entries. */
 static unsigned int near pascal PARSE_OLD_STYLE_PARAMS(void);
 static unsigned char near pascal IS_VOID_PARAM_LIST(void);
 static void near pascal PARSE_PARAM_LIST(unsigned int far *head,unsigned char far *variadic);
-unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,struct C16Spec spec);
+unsigned int far pascal PARSE_POINTER_DECLARATOR(register unsigned int type,struct DeclAttributes spec);
 static unsigned int near pascal PARSE_ARRAY_DECLARATOR(unsigned char runtime,
-    register unsigned int type,struct C16Spec spec);
-unsigned int far pascal PARSE_FUNCTION_DECLARATOR(register unsigned int type,struct C16Spec spec);
+    register unsigned int type,struct DeclAttributes spec);
+unsigned int far pascal PARSE_FUNCTION_DECLARATOR(register unsigned int type,struct DeclAttributes spec);
 static unsigned int near pascal ATTACH_DECLARATOR_BASE(register unsigned int declarator,
     register unsigned int base);
-struct C16Spec far pascal PARSE_TYPE_MODIFIERS(struct C16Spec value);
+struct DeclAttributes far pascal PARSE_TYPE_MODIFIERS(struct DeclAttributes value);
 void far pascal PARSE_DECLARATOR(unsigned int initial,register unsigned int mode,
     unsigned int far *type,unsigned int far *name,unsigned int far *scope,
-    unsigned int far *owner,struct C16Spec far *spec,struct C16Spec far *scratch);
+    unsigned int far *owner,struct DeclAttributes far *spec,struct DeclAttributes far *scratch);
 unsigned int far pascal NEW_RECORD_TYPE(unsigned int token,register unsigned int access);
 static unsigned int near pascal DECLARE_TAG_SYMBOL(unsigned int type,unsigned int name);
 static unsigned int near pascal LOOKUP_OR_DECLARE_TAG(unsigned int token,unsigned int access,
@@ -110,12 +109,12 @@ unsigned int far pascal ADD_CV_QUALIFIERS(register unsigned int type,unsigned ch
     unsigned char first);
 unsigned int far pascal STRIP_CV_QUALIFIERS(register unsigned int type);
 static unsigned char near pascal ACCEPT_TYPE_WORD(unsigned int context,
-    struct C16TypeWords far *words,unsigned int far *type);
-static unsigned int near pascal BUILD_BASIC_TYPE(struct C16TypeWords words,
+    struct TypeWords far *words,unsigned int far *type);
+static unsigned int near pascal BUILD_BASIC_TYPE(struct TypeWords words,
     unsigned char named,unsigned int type);
 static unsigned char near pascal MORE_TYPE_WORDS(register unsigned int primary);
 void far pascal PARSE_DECL_SPECIFIERS(unsigned int context,unsigned int far *kind,
     unsigned char far *modifier1,unsigned char far *modifier2,unsigned int far *type,
-    struct C16Spec far *spec,unsigned char far *named);
+    struct DeclAttributes far *spec,unsigned char far *named);
 
 #endif

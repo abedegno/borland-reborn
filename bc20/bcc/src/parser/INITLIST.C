@@ -3,8 +3,6 @@
    packed bitfields, scalar initializers and their data output. Entry points:
    IS_CONSTANT_INITIALIZER, INIT_SCALAR, INIT_OBJECT, INIT_DECLARATOR,
    PARSE_SCALAR_INITIALIZER. Map of all sources: docs/SOURCE-MAP.md. */
-/* Whole original CO024, 3925 bytes, eleven recovered routines.
-   Source/ABI/ownership derivation included; compiler/object proof pending. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 /* Overview: initializers of the C++ front end ("= value" and "= { ... }"
    after a declarator).  For a static object the initial value is written
@@ -32,7 +30,6 @@
 #include "TOKEN.H"
 #include "POOL.H"
 
-/* 0000: synchronize at a terminator class and consume token6 when present. */
 /* Expects the '}' closing a brace initializer.  Anything else is reported
    (as "too many initializers" if it could start another value) and
    skipped up to a synchronising token. */
@@ -45,7 +42,6 @@ static void near pascal END_BRACE_INIT(void)
     }
     if(CURRENT_TOKEN==TOK_RBRACE) ADVANCE_TOKEN();
 }
-/* 0051: signed LONG position order; actual zero-output count is a WORD. */
 /* Emits zero bytes (through EMIT_ZERO_BYTES) from *position up to target
    and advances *position. */
 static void near pascal PAD_INIT_DATA(long target,long far *position)
@@ -55,7 +51,6 @@ static void near pascal PAD_INIT_DATA(long target,long far *position)
         *position=target;
     }
 }
-/* 008F: classify literal/address initializer forms without added null guards. */
 /* Nonzero if the expression can be emitted as data: a constant (operators
    EOP_CONST, 3 and 0x48, probably string and member-pointer constants),
    or the address of a static object or function, optionally plus or
@@ -81,7 +76,6 @@ unsigned char far pascal IS_CONSTANT_INITIALIZER(register unsigned int expressio
     } else return 0;
 }
 static void far pascal INIT_STRUCT_MEMBERS(unsigned int,unsigned int,long far *);
-/* 015E: scalar initializer folding, fallback construction and constant output. */
 /* Initialises one scalar (or a class object with a constructor) of type at
    *position in symbol.  expression is the value if the caller has parsed
    it already, else 0 and the value is parsed here (it may be in braces).
@@ -159,7 +153,6 @@ void far pascal INIT_SCALAR(unsigned int symbol,unsigned int type,long far *posi
     }
 }
 
-/* 04B9: unsized array initialization counts emitted units through a FAR LONG. */
 /* Initialises an array declared without a size: from a string literal
    (for char arrays) or from a brace list of elements.  type is the element
    type, size its size; *count receives the number of elements found.  For
@@ -205,7 +198,6 @@ static void far pascal INIT_UNSIZED_ARRAY(register unsigned int symbol,register 
         END_BRACE_INIT();
     }
 }
-/* 065D: sized arrays retain the original WORD string counter and LONG bounds. */
 /* Initialises an array of count elements of type (each size bytes): from
    a string literal for char arrays (too long is an error; in C++ even when
    only the closing 0 does not fit), or from a brace list.  In C++ the
@@ -262,7 +254,6 @@ static void far pascal INIT_SIZED_ARRAY(unsigned int symbol,register unsigned in
     }
 }
 
-/* 08EF: scan member links, preserving the terminal sentinel record access. */
 /* Size in bytes of the storage unit that holds the bitfield member: the
    distance to the next member at a different offset, or to the end of the
    struct, at most the size of an int.  Non-data members (kind bits) are
@@ -277,8 +268,6 @@ static unsigned int far pascal BITFIELD_UNIT_SIZE(unsigned int type,register uns
     space=(unsigned int)TYPE_SIZE(type)-offset;
     return space>INT_TYPE_SIZE ? INT_TYPE_SIZE : space;
 }
-/* 0956: aggregate members and packed bitfields; all original sentinel
-   accesses and the WORD packing/shift domain are retained for Borland16. */
 /* Initialises the data members of a struct in order from a brace list.
    Static members, functions and other non-data members are skipped.
    Consecutive bitfields in one unit are collected in packed (shift and
@@ -347,7 +336,6 @@ static void far pascal INIT_STRUCT_MEMBERS(unsigned int symbol,unsigned int type
     }
 }
 
-/* 0C08: dispatch array, union/member and scalar initialization. */
 /* Initialises an object of type at *position in symbol, choosing by kind.
    advance: the object is in a far (attribute 0x40) array, so after it
    NEXT_DATA_BANK is called; empty is passed on to it.  A struct of unknown
@@ -378,8 +366,6 @@ void far pascal INIT_OBJECT(register unsigned int symbol,register unsigned int t
     } else INIT_SCALAR(symbol,type,position,0);
     if(advance) NEXT_DATA_BANK(empty);
 }
-/* 0D6E: wrapper retains both validation diagnostics and repeated symbol tests.
-   Meaningful consumers ignore its scalar result; historical type is non-unique. */
 /* Parses the initializer of declarator symbol of type, after the '='.
    Checks first that a brace list is used where one is needed (and not for
    a C++ class that forbids it, TAG_CLASS_FLAGS 0x40); IN_ERROR_RECOVERY is set
@@ -412,8 +398,6 @@ void far pascal INIT_DECLARATOR(register unsigned int symbol,register unsigned i
     IN_ERROR_RECOVERY=0;SET_STREAM(saved);
 }
 
-/* 0EC6: original symbol-class tests are repeated across INIT_SCALAR;
-   the saved output state remains indeterminate if that class changes5->other. */
 /* Parses a scalar initializer, optionally in braces, for symbol;
    initializer is the type to initialise.  Used where the type is known to
    be scalar. */

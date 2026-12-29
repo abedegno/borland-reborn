@@ -33,7 +33,7 @@
 #include "POOL.H"
 #include "IDE.H"
 
-/* ---- CHECK_CPP_ASSIGNMENT (listing 6DE0) ---- */
+
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned char);
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
@@ -107,8 +107,8 @@ unsigned int far pascal CHECK_CPP_ASSIGNMENT(unsigned int node)
     return node;
 }
 
-/* ---- CHECK_CPP_INITIALIZATION (listing 705E) ---- */
-struct C21Location { unsigned int first,second,third; };
+
+struct SourceLocation { unsigned int file,line,column; };
 extern unsigned int far pascal FIND_USER_CONVERSION(unsigned int,unsigned int,unsigned char,unsigned int,unsigned int);
 extern unsigned int far pascal REWRITE_FOR_REFERENCE_BIND(unsigned int);
 extern unsigned int far pascal MAKE_REFERENCE(unsigned int);
@@ -125,7 +125,7 @@ extern unsigned int far pascal CREATE_LOCAL_TEMP(unsigned int);
 extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal FIND_COPY_CTOR(unsigned int,unsigned char);
 extern unsigned char far pascal TRY_BINARY_OPERATOR_CALL(unsigned int far *,unsigned int,unsigned int);
-#define LOCATION(n) (*(struct C21Location far *)MK_FP(EXPR_POOL_SEG,(n)+20))
+#define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(n)+20))
 /* CHECK_CPP_INITIALIZATION: finishes initialization node (operator 0x47; EXPR_LEFT
    the object, EXPR_RIGHT the value, EXPR_TYPE the object's type).
    A reference is bound like this: compatible pointer value: plain assignment; an lvalue
@@ -210,7 +210,7 @@ unsigned int far pascal CHECK_CPP_INITIALIZATION(unsigned int node)
 }
 #undef LOCATION
 
-/* ---- CHECK_CPP_RETURN_VALUE (listing 7584) ---- */
+
 extern unsigned int SCOPE_POOL_SEG;
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
 extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
@@ -309,10 +309,10 @@ unsigned int far pascal CHECK_CPP_RETURN_VALUE(unsigned int node,unsigned int sc
 }
 #undef SCOPE_WORD
 
-/* ---- RESOLVE_CONVERSION_MEMBER (listing 79E7) ---- */
+
 extern unsigned int far pascal CREATE_TYPE(unsigned int);
 extern char far * far pascal FORMAT_MEMBER_NAME(unsigned int,unsigned int,unsigned int,unsigned int);
-#define LOCATION(n) (*(struct C21Location far *)MK_FP(EXPR_POOL_SEG,(n)+20))
+#define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(n)+20))
 /* RESOLVE_CONVERSION_MEMBER: object.operator T: the member name node (name kind 2)
    names a conversion function. Finds it with FIND_USER_CONVERSION from the class
    (EXPR_SCOPE_CLASS of the name node) to T (EXPR_RIGHT of the name node, else the
@@ -344,17 +344,17 @@ static unsigned int far pascal RESOLVE_CONVERSION_MEMBER(unsigned int node)
 }
 #undef LOCATION
 
-/* ---- ANALYZE_MEMBER_SELECT (listing 7AF8) ---- */
+
 extern unsigned int far pascal RESOLVE_SYMBOL_REFERENCE(unsigned int,unsigned int);
 extern void far pascal FIND_MEMBER_IN_BASES(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *);
 extern long far pascal FORMAT_MEMBER(unsigned int);
 extern unsigned char far pascal IS_UNIQUE_BASE(unsigned int,unsigned int);
 extern unsigned char far pascal MEMBER_ACCESSIBLE(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_FIELD_REF_NODE(unsigned int);
-extern unsigned int far pascal MAKE_MEMBER_NODE(unsigned int,struct C21Location);
+extern unsigned int far pascal MAKE_MEMBER_NODE(unsigned int,struct SourceLocation);
 extern unsigned int far pascal ADD_CV_QUALIFIERS(unsigned int,unsigned char,unsigned char);
 extern void far pascal FREE_EXPR_TREE(unsigned int);
-#define LOCATION(n) (*(struct C21Location far *)MK_FP(EXPR_POOL_SEG,(n)+20))
+#define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(n)+20))
 /* ANALYZE_MEMBER_SELECT: finishes a '.' node: EXPR_LEFT is the object, EXPR_RIGHT a
    member-name node (or an already found member node, op 0x4A, or a symbol). Looks the
    name up in the class or in the qualifying class X of obj.X::m (which must be a base,
@@ -454,7 +454,7 @@ unsigned int far pascal ANALYZE_MEMBER_SELECT(register unsigned int node,unsigne
 }
 #undef LOCATION
 
-/* ---- ANALYZE_DOT_STAR (listing 7F13) ---- */
+
 extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal MAKE_CAST_NODE(unsigned int,unsigned int);
 /* ANALYZE_DOT_STAR: finishes object .* member pointer. The object must be a class
@@ -497,7 +497,7 @@ unsigned int far pascal ANALYZE_DOT_STAR(register unsigned int node)
     return node;
 }
 
-/* ---- IS_NULL_MEMBER_PTR (listing 8129) ---- */
+
 /* IS_NULL_MEMBER_PTR: 1 for a member pointer constant (op 0x48) with all parts 0. */
 static unsigned char near pascal IS_NULL_MEMBER_PTR(register unsigned int node)
 {
@@ -505,7 +505,7 @@ static unsigned char near pascal IS_NULL_MEMBER_PTR(register unsigned int node)
     return 0;
 }
 
-/* ---- COMPARE_MEMBER_POINTERS (listing 8161) ---- */
+
 extern unsigned int far pascal SWAP_OPERANDS(unsigned int);
 extern unsigned int far pascal CONVERT_CLASS_TO_SCALAR(unsigned int);
 extern unsigned int far pascal MAKE_UNARY_NODE(unsigned int,unsigned int);
@@ -561,7 +561,7 @@ unsigned int far pascal COMPARE_MEMBER_POINTERS(register unsigned int node)
     return result;
 }
 
-/* ---- BUILD_ALLOC_CALL (listing 83CE) ---- */
+
 /* BUILD_ALLOC_CALL: (type)operator new(size * sizeof element, placement args) where
    symbol is the operator new to call (0: the global one) and object the placement
    argument list. When neither force nor placement arguments are given the result is
@@ -581,7 +581,7 @@ static unsigned int near pascal BUILD_ALLOC_CALL(register unsigned int symbol,un
     return MAKE_CAST_NODE(type,result);
 }
 
-/* ---- ANALYZE_NEW_EXPRESSION (listing 847F) ---- */
+
 extern unsigned char far pascal IS_LINK_TIME_CONSTANT(unsigned int);
 extern unsigned int far pascal SIMPLIFY_EXPRESSION(unsigned int,unsigned char);
 extern unsigned int far pascal FIND_MEMBER_REPORT(unsigned int,unsigned int);
@@ -589,7 +589,7 @@ extern unsigned int far pascal FIND_DEFAULT_CTOR(unsigned int,unsigned char);
 extern long far pascal FORMAT_SPECIAL_MEMBER(unsigned int,unsigned int,unsigned int);
 extern int far pascal DESTRUCTOR_CALL_FLAGS(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_CALL_NODE(unsigned int,unsigned int,unsigned int,unsigned int,unsigned int,unsigned int);
-#define LOCATION(n) (*(struct C21Location far *)MK_FP(EXPR_POOL_SEG,(n)+20))
+#define LOCATION(n) (*(struct SourceLocation far *)MK_FP(EXPR_POOL_SEG,(n)+20))
 /* ANALYZE_NEW_EXPRESSION: finishes a new node: EXPR_TYPE the allocated type, EXPR_LEFT
    the element count (0 for one object), EXPR_RIGHT a node with the placement arguments
    (left) and the initializer list (right). For a class with constructors:
@@ -698,7 +698,7 @@ unsigned int far pascal ANALYZE_NEW_EXPRESSION(unsigned int node)
 }
 #undef LOCATION
 
-/* ---- FIND_DELETE_OPERATOR (listing 8891) ---- */
+
 /* FIND_DELETE_OPERATOR: the class's own operator delete, preferring the overload
    with a second (size) parameter; 0 for a non-class or a class without one. */
 static unsigned int near pascal FIND_DELETE_OPERATOR(register unsigned int type)
@@ -713,7 +713,7 @@ static unsigned int near pascal FIND_DELETE_OPERATOR(register unsigned int type)
     return symbol;
 }
 
-/* ---- ANALYZE_DELETE_EXPRESSION (listing 8906) ---- */
+
 extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
 extern unsigned int far pascal BUILD_DESTRUCTOR_CALL(unsigned int,unsigned int,unsigned int,int);
 /* ANALYZE_DELETE_EXPRESSION: finishes delete: EXPR_RIGHT the pointer, EXPR_LEFT the

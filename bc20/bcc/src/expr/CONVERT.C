@@ -5,7 +5,6 @@
    points: MAKE_DEREF_NODE, MAKE_DEREFERENCE, MAKE_ADDRESS_OF, CONVERT_EXPR_TO_TYPE,
    DECAY_TO_POINTER, CONVERT_TO_RVALUE, ENUM_UNDERLYING_TYPE, NODE_ENUM_TO_INT (+6 more).
    Map of all sources: docs/SOURCE-MAP.md. */
-/* Complete authentic original0000..109E: fourteen exports and five private bodies. */
 /* Overview: the conversions of the C++-mode front end, used by every checker: building
    * and & nodes, decaying arrays and functions to pointers, reading a value out of a
    reference (CONVERT_TO_RVALUE), the implicit conversion of a value to a target type
@@ -22,9 +21,7 @@
    bit 0x20 is a C++ reference. The node payload at offset 20 (PAYLOAD) is the source
    position, copied to nodes made here. */
 #include <dos.h>
-#include "EXPRN7.H"
-#include "EXPRC7.H"
-#include "UNIT7.H"
+#include "CONVERT.H"
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
@@ -60,17 +57,17 @@ unsigned int far pascal MAKE_DEREFERENCE(register unsigned int node)
 }
 
 #ifdef IDE
-#define C7CHAIN_CALL far pascal         /* also called by DECAY_TO_POINTER from 140F */
+#define BUILD_ADDRESS_CALL far pascal         /* also called by DECAY_TO_POINTER from 140F */
 #else
-#define C7CHAIN_CALL near pascal
+#define BUILD_ADDRESS_CALL near pascal
 #endif
-/* C7CHAIN: builds the analysed &expression with pointed-to type "type". For a comma
+/* BUILD_ADDRESS_NODE: builds the analysed &expression with pointed-to type "type". For a comma
    chain the & goes onto the last operand and every comma takes the pointer type. The
    pointer kind and TYPE_PTR_MODE follow the object: a *p keeps p's kind and mode (a
    _seg pointer gives far), a far variable gives a far pointer, an automatic variable
    gets mode 3 (probably SS-relative) when DS may differ from SS, a far array (TYPE_ATTRS
    0x40) gives a huge pointer; otherwise mode 2 (code) or 4 (data). */
-static unsigned int C7CHAIN_CALL C7CHAIN(unsigned int expression,unsigned int type)
+static unsigned int BUILD_ADDRESS_CALL BUILD_ADDRESS_NODE(unsigned int expression,unsigned int type)
 {
     unsigned int kind;
     int attribute;
@@ -126,10 +123,10 @@ static unsigned int C7CHAIN_CALL C7CHAIN(unsigned int expression,unsigned int ty
     return first;
 }
 
-/* MAKE_ADDRESS_OF: &node with node's own type as target (see C7CHAIN). */
+/* MAKE_ADDRESS_OF: &node with node's own type as target (see BUILD_ADDRESS_NODE). */
 unsigned int far pascal MAKE_ADDRESS_OF(register unsigned int node)
 {
-    return C7CHAIN(node,EXPR_W(node,EXPR_TYPE));
+    return BUILD_ADDRESS_NODE(node,EXPR_W(node,EXPR_TYPE));
 }
 
 /* CONVERT_EXPR_TO_TYPE: implicit conversion of expression to "target" (mode is passed
@@ -208,7 +205,7 @@ unsigned int far pascal DECAY_TO_POINTER(register unsigned int node)
         return REPORT_EXPR_ERROR(MSG_FIELD_CANNOT_USED,(long)NAME_TEXT_COPY(MEMBER_W(EXPR_W(node,EXPR_LEFT),MEMB_NAME)),0L,node);
     EXPR_B(node,EXPR_NODE_FLAGS)|=1;
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_ARRAY)
-        return C7CHAIN(node,TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET));
+        return BUILD_ADDRESS_NODE(node,TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET));
     if(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_FUNCTION) {
         if(EXPR_W(node,EXPR_OP)==EOP_DOT) {
             if(CPP_MODE && EXPR_W(EXPR_W(node,EXPR_RIGHT),EXPR_OP)==1 &&
@@ -256,10 +253,10 @@ unsigned int far pascal NODE_ENUM_TO_INT(register unsigned int node)
     return node;
 }
 
-/* C7CONST: 1 when an object of type cannot be modified: the type is const, or it is a
+/* IS_CONST_OBJECT: 1 when an object of type cannot be modified: the type is const, or it is a
    struct/union with a const data member (MEMB_FLAGS & 3 == 0, probably ordinary data
    members) or, in C++, a const base class. */
-static unsigned char far pascal C7CONST(register unsigned int type)
+static unsigned char far pascal IS_CONST_OBJECT(register unsigned int type)
 {
     unsigned int parameter;
     register unsigned int member;
@@ -268,7 +265,7 @@ static unsigned char far pascal C7CONST(register unsigned int type)
         return TYPE_B(type,TYPE_ATTRS)&1;
     member=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_MEMBERS);
     while(member) {
-        if(((MEMBER_B(member,MEMB_FLAGS)&3)==0) && C7CONST(MEMBER_W(member,MEMB_TYPE)))
+        if(((MEMBER_B(member,MEMB_FLAGS)&3)==0) && IS_CONST_OBJECT(MEMBER_W(member,MEMB_TYPE)))
             return 1;
         member=MEMBER_W(member,MEMB_NEXT);
     }
@@ -276,7 +273,7 @@ static unsigned char far pascal C7CONST(register unsigned int type)
         return 0;
     parameter=TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_BASES);
     while(parameter) {
-        if(C7CONST(BASE_W(parameter,BASE_TYPE)))
+        if(IS_CONST_OBJECT(BASE_W(parameter,BASE_TYPE)))
             return 1;
         parameter=BASE_W(parameter,BASE_NEXT);
     }
@@ -289,7 +286,7 @@ unsigned char far pascal IS_MODIFIABLE_NODE(register unsigned int node)
 {
     if(EXPR_W(node,EXPR_OP)==0)
         return 1;
-    if(COMPILING && C7CONST(EXPR_W(node,EXPR_TYPE)))
+    if(COMPILING && IS_CONST_OBJECT(EXPR_W(node,EXPR_TYPE)))
         return 0;
     return (TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_ATTRS)&1)==0;
 }
@@ -303,11 +300,11 @@ unsigned char far pascal IS_BIT_FIELD_NODE(register unsigned int node)
     return (EXPR_B(node,EXPR_NODE_FLAGS)&4)!=0;
 }
 
-/* C7COMPAT: 1 when an explicit cast from type second to type first is allowed at all:
+/* CAST_ALLOWED: 1 when an explicit cast from type second to type first is allowed at all:
    anything to void; from void only to void (when NOT_ANSI_FLAG); to a
    reference only from a reference; otherwise between scalars (integers and pointers)
    or between arithmetic types. Structs cannot be cast. */
-static unsigned char far pascal C7COMPAT(register unsigned int first,
+static unsigned char far pascal CAST_ALLOWED(register unsigned int first,
     register unsigned int second)
 {
     if(TYPE_W(second,TYPE_KIND)==TK_VOID) {
@@ -326,10 +323,10 @@ static unsigned char far pascal C7COMPAT(register unsigned int first,
             (EXPR_FLAGS[TYPE_W(first,TYPE_KIND)]&3));
 }
 
-/* C7RANK: 1 when a cast between kinds first and second can be done by reinterpreting
+/* CAST_KEEPS_LVALUE: 1 when a cast between kinds first and second can be done by reinterpreting
    an lvalue in place: integer and pointer kinds where the target is not wider, or
    pointer kinds of equal kind or no wider and neither a _seg pointer. */
-static unsigned char far pascal C7RANK(register unsigned int first,
+static unsigned char far pascal CAST_KEEPS_LVALUE(register unsigned int first,
     register unsigned int second)
 {
     if(((EXPR_FLAGS[first]&1) && (EXPR_FLAGS[second]&0x15)) ||
@@ -345,7 +342,7 @@ static unsigned char far pascal C7RANK(register unsigned int first,
 /* CHECK_CAST: validates the analysed cast node expression and simplifies it. A based
    near pointer cast to far is first made a normal pointer; an integer cast to a far
    pointer is first made long. The cast disappears when the types are compatible, or
-   when an lvalue (not a bitfield) can be reinterpreted in place (C7RANK); impossible
+   when an lvalue (not a bitfield) can be reinterpreted in place (CAST_KEEPS_LVALUE); impossible
    casts give MSG_CANNOT_CAST_FROM. */
 unsigned int far pascal CHECK_CAST(unsigned int expression)
 {
@@ -370,11 +367,11 @@ unsigned int far pascal CHECK_CAST(unsigned int expression)
         EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE)=type;
         result=EXPR_W(node,EXPR_LEFT);
         FREE_EXPR_NODE(node);
-    } else if(!C7COMPAT(type,source_type))
+    } else if(!CAST_ALLOWED(type,source_type))
         result=REPORT_EXPR_ERROR(MSG_CANNOT_CAST_FROM,FORMAT_TYPE(source_type),FORMAT_TYPE(type),node);
     else if((!CPP_MODE || ((EXPR_FLAGS[TYPE_W(type,TYPE_KIND)]&0x14)==0) ||
              TYPE_W(TYPE_W(type,TYPE_TARGET),TYPE_KIND)!=TK_FUNCTION) &&
-            C7RANK(TYPE_W(type,TYPE_KIND),TYPE_W(source_type,TYPE_KIND)) &&
+            CAST_KEEPS_LVALUE(TYPE_W(type,TYPE_KIND),TYPE_W(source_type,TYPE_KIND)) &&
             IS_LVALUE(EXPR_W(node,EXPR_LEFT)) &&
             (EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)!=EOP_DOT || ((EXPR_B(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_RIGHT),EXPR_NODE_FLAGS)&4)==0))) {
         EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_TYPE)=type;
@@ -385,9 +382,9 @@ unsigned int far pascal CHECK_CAST(unsigned int expression)
     return result;
 }
 
-/* C7RANGE: a constant node that fits in char / unsigned char (kind 1 or 2 of type) is
+/* NARROW_CHAR_CONSTANT: a constant node that fits in char / unsigned char (kind 1 or 2 of type) is
    given that type, so that arithmetic with a char operand can stay in bytes. */
-static void near pascal C7RANGE(register unsigned int node,unsigned int type)
+static void near pascal NARROW_CHAR_CONSTANT(register unsigned int node,unsigned int type)
 {
     register unsigned int kind=TYPE_W(type,TYPE_KIND);
     long value;
@@ -425,9 +422,9 @@ unsigned int far pascal USUAL_ARITHMETIC_CONVERSIONS(unsigned int requested,unsi
     requested_kind=requested==0?5:TYPE_W(requested,TYPE_KIND);
     if(requested_kind==1 || requested_kind==2) {
         if(EXPR_W(left,EXPR_OP)==EOP_CONST)
-            C7RANGE(left,EXPR_W(right,EXPR_TYPE));
+            NARROW_CHAR_CONSTANT(left,EXPR_W(right,EXPR_TYPE));
         if(EXPR_W(right,EXPR_OP)==EOP_CONST)
-            C7RANGE(right,EXPR_W(left,EXPR_TYPE));
+            NARROW_CHAR_CONSTANT(right,EXPR_W(left,EXPR_TYPE));
     }
     EXPR_W(left,EXPR_TYPE)=ENUM_UNDERLYING_TYPE(EXPR_W(left,EXPR_TYPE));
     left_type=EXPR_W(left,EXPR_TYPE);
@@ -548,7 +545,7 @@ unsigned int far pascal BALANCE_BINARY_OPERANDS(unsigned int requested,unsigned 
    node unchanged when the base does not parse. */
 unsigned int far pascal APPLY_BASED_POINTER(register unsigned int node)
 {
-    struct C7Token saved;
+    struct TokenRecord saved;
     register unsigned int result;
 
     saved=CURRENT_TOKEN_RECORD;

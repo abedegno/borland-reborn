@@ -4,8 +4,7 @@
    the opcode descriptor table. Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: one small helper of the instruction emitter (overlay ovr162, with EMITBLK.C,
    EMITBIN.C, EMITFPU.C, EMITHELP.C and EMITHIST.C). OPCODE_DESCRIPTOR_TABLE is the same
-   19-byte-per-op table as CODE_OP_INFO_TABLE, seen from 3 bytes earlier (symbols.tsv puts
-   it at DS:3F98, CODE_OP_INFO_TABLE at DS:3F9B), so 'flags' here is the op's flag long
+   19-byte-per-op table as CODE_OP_INFO_TABLE, seen from 3 bytes earlier (DS:3F98 and DS:3F9B), so 'flags' here is the op's flag long
    and tail[0] is the op's operand-size byte (1 byte, 2 word; EMITBLK.C reads the same byte
    as HINT). Instruction numbers and code-op numbers share one numbering: 0x9B and 0x9C are
    probably the byte and word forms of MOV (EMITBLK.C forms them as HINT+0x9A). */

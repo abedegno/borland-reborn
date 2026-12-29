@@ -1,15 +1,16 @@
+/* INITPOOL.H: the declarations and record layouts of driver/INITPOOL.C. */
 #ifndef INITPOOL_H
 #define INITPOOL_H
 #include "RTL.H"
 #include "HEAP.H"
-struct C31Dispatch { unsigned char representation[196]; };
-struct C31Bank { unsigned int segment,capacity,used,extra; };
-struct C31Keyword { unsigned int token; char near *text; };
-struct C31KeywordGroup { struct C31Keyword far *entries; int count; };
-extern struct C31Dispatch OBJ_RECORD_HOOK,C31_DEFAULT_DISPATCH;
-extern struct C31Bank SCOPE_POOL_SEG,NAME_POOL_SEG,HASH_CHAIN_LINK_SEG,EXPR_POOL_SEG,STRING_POOL_SEG,POOL_HASH,SRCFILE_POOL_SEG;
-extern struct C31Bank near C31_BANKS[];
-extern struct C31KeywordGroup near C31_KEYWORD_GROUPS[];
+struct OutputHooks { unsigned char representation[196]; };
+struct PoolBank { unsigned int segment,capacity,used,extra; };
+struct Keyword { unsigned int token; char near *text; };
+struct KeywordGroup { struct Keyword far *entries; int count; };
+extern struct OutputHooks OBJ_RECORD_HOOK,C31_DEFAULT_DISPATCH;
+extern struct PoolBank SCOPE_POOL_SEG,NAME_POOL_SEG,HASH_CHAIN_LINK_SEG,EXPR_POOL_SEG,STRING_POOL_SEG,POOL_HASH,SRCFILE_POOL_SEG;
+extern struct PoolBank near C31_BANKS[];
+extern struct KeywordGroup near C31_KEYWORD_GROUPS[];
 extern signed char C31_MEMORY_OPTION,LANGUAGE_MODE;
 extern unsigned char OPTION_FLAGS,OPTION_WINDOWS_MODE,PRAGMA_CODESEG_SEEN;
 extern unsigned int INIT_OPTION,SESSION_PHASE,CODE_SEGMENT_ID,DEFAULT_CODE_SEGMENT_ID,DATA_SEGMENT_ID,BSS_SEGMENT_ID;

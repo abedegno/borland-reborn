@@ -38,7 +38,6 @@
 #define LINK(n,o) AT_W(TAG_BODY_POOL_SEG,(unsigned int)(n)+(o))
 #define CACHE(n,o) AT_W(CACHE_POOL,(unsigned int)(n)+(o))
 
-/* 0000: old-style parameter declarations, including the real name sentinel. */
 /* Reads the parameter declarations between an old-style declarator and
    the body ("f(a, b) int a; char *b; {").  Each declared name must be in
    the function type's parameter list; its type is stored there, adjusted
@@ -55,9 +54,9 @@ static void near pascal PARSE_KR_PARAMETERS(unsigned int function)
     unsigned char named;
     unsigned int scope;
     unsigned int owner;
-    struct C27Spec spec;
-    struct C27Spec declaration;
-    struct C27Spec scratch;
+    struct DeclAttributes spec;
+    struct DeclAttributes declaration;
+    struct DeclAttributes scratch;
     unsigned char modifier1;
     unsigned char modifier2;
     register unsigned int parameter;
@@ -119,7 +118,6 @@ static void near pascal PARSE_KR_PARAMETERS(unsigned int function)
             P(parameter,2)=INT_TYPE;
 }
 
-/* 0294: declare and compile one body, with its actual common cleanup. */
 /* Compiles a function definition whose declarator has just been read.
    type: the function type; owner: the class for a member function
    defined outside its class (0 otherwise); name: its name; category:
@@ -228,7 +226,6 @@ void far pascal COMPILE_FUNCTION_DEFINITION(register unsigned int type,register 
     FUNCTION_NAME_TEXT=0;
 }
 
-/* 051A: materialize the parameter list and publish nested aggregate members. */
 /* Declares each parameter in the list starting at parameter as a local
    symbol of the function scope (storage class 6 in bits 3-7).  In C a
    parameter without a name is an error.  Parameters of a class type with
@@ -275,7 +272,6 @@ void far pascal DECLARE_PARAMETERS(unsigned int parameter,unsigned char existing
     }
 }
 
-/* 06BA: actual low-WORD size consumer of the canonical LONG size function. */
 /* A function returning a struct gets a hidden first parameter, a far
    pointer to where the result goes, unless the struct is 1, 2 or 4 bytes
    and has no copy constructor (it is then returned in registers).  A
@@ -296,7 +292,6 @@ void far pascal DECLARE_HIDDEN_RETURN_PARAM(register unsigned int type,unsigned 
     SB(CW(CURRENT_SCOPE,4),6)|=4;
 }
 
-/* 074F: initialize the genuine80-byte context, retaining four overlapping WORDs. */
 /* Starts compiling the body of function symbol owner with type function:
    clears the per-function state (keeping the definition's file, line and
    position), opens the function's scope, declares the parameters, and
@@ -354,7 +349,6 @@ void far pascal BEGIN_FUNCTION_BODY(unsigned int owner,unsigned int function)
     PRAGMA_ARGSUSED_PENDING=0;
 }
 
-/* 08EE: normal body cleanup and exact original scope restoration. */
 /* Finishes a function body: in C++ calls destructors for objects of the
    outer scope and emits pending static initializers, closes the body
    block, finishes the function (FINISH_FUNCTION_STATE, probably handing

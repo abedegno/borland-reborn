@@ -8,8 +8,6 @@
    INIT_SWAP_BANK.  Called by SWAP_PREPARE_FILE when the file cannot be grown
    and by SHUTDOWN_HEAP_BANKS.  The caller clears the bank's
    HEAP_DESCRIPTOR_SEGMENTS entry when needed. */
-/* Complete reconstruction of original0094:38C7..38FB/full52.
-   Only the actual DS save/select/restore uses hardware interoperation. */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"

@@ -1,6 +1,5 @@
 /* target: ovr172_C106UNIT */
 /* Role: cross-jumping (merging common code tails). Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO070 (ovr_1dc5_b0d9) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: the cross-jumping pass, run by GENERATE_FUNCTION_CODE (through
    CROSS_JUMP_PASS_STUB) after register allocation when optimising (OPTIMIZE_ENABLED).
@@ -23,8 +22,6 @@
 #include "IDE.H"
 
 
-
-/* ---- OPERAND_TREES_EQUAL (listing ovr_1dc5_b0d9:0D90) ---- */
 static int far pascal OPERAND_TREES_EQUAL(unsigned int left,unsigned int right);
 extern unsigned int VARIABLE_TABLE_SEG;
 struct Descriptor { unsigned char prefix[3]; long flags; unsigned char tail[12]; };
@@ -68,7 +65,7 @@ static int far pascal OPERAND_TREES_EQUAL(unsigned int left,unsigned int right)
     }
 }
 
-/* ---- COUNT_BLOCK_HISTORY_ENTRIES (listing ovr_1dc5_b0d9:0F25) ---- */
+
 static unsigned int far pascal COUNT_BLOCK_HISTORY_ENTRIES(unsigned int value);
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
@@ -90,7 +87,7 @@ static unsigned int far pascal COUNT_BLOCK_HISTORY_ENTRIES(unsigned int value)
     return index;
 }
 
-/* ---- SPLIT_COMMON_TAIL (listing ovr_1dc5_b0d9:0F74) ---- */
+
 static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int right);
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int far pascal NEW_BLOCK(void);
@@ -211,9 +208,8 @@ static unsigned int far pascal SPLIT_COMMON_TAIL(unsigned int left,unsigned int 
 #undef FLAGS
 #undef OPERANDS
 
-/* ---- CROSS_JUMP_PASS (listing ovr_1dc5_b0d9:13A2) ---- */
+
 static void far pascal CROSS_JUMP_PASS(void);
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned char OPTION_OPTIMIZE_SPEED;
 /* CROSS_JUMP_PASS: runs the cross-jumping described in the overview over the current
    function's block list until nothing changes. */

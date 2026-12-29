@@ -11,9 +11,6 @@
    called with (1, 100h) and the allocation retried if it frees memory;
    otherwise HEAP_STATUS is set to 1000h, the hook called with (1, 1000h) and
    1000h returned.  Returns 0 on success. */
-/* Complete126-byte resident0094:1B1C..1B9A reconstruction.
-   The scoped bounded-prefix verifier proves the genuine late CS load's
-   reference. Hardware segment selection remains explicit below. */
 #include <dos.h>
 #include "RHOUT.H"
 #include "RHHOOK.H"
@@ -22,8 +19,6 @@ extern unsigned int far HEAP_PROGRAM_DS;
 /* Existing real program-data byte supplies only its fixed segment here;
    this body neither reads it nor depends on its value or offset. */
 extern unsigned char far SWAP_GROW_FILE_ALLOWED;
-/* Descriptive identity for the genuine near no-argument0138 body.
-   It is not the unrelated RHCYCLE entry at000F; no address seed is added. */
 extern unsigned int near pascal RH_PREPARE_DESCRIPTORS(void);
 extern HeapNode near * near pascal HEAP_ALLOC_NODE(unsigned int request);
 extern unsigned int near pascal RH_UPDATE_NODE_ADDRESS(HeapNode near *node,

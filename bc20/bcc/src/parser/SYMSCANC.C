@@ -21,8 +21,7 @@
    SESSION_PHASE tracks progress: 1 after the source is open, 2 once the
    back end has been started (BEGIN_BACKEND_OUTPUT returns at once if it
    is already 2).  The C++ front end has its own scan, CHECK_FILE_SYMBOLS
-   in SYMSCAN.C.  The "row" and "listing" comments record where each
-   function sat in the original overlay. */
+   in SYMSCAN.C. */
 #include <dos.h>
 #include "RTL.H"
 #include "DATA.H"
@@ -33,10 +32,8 @@ extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,un
 #endif
 #include "POOL.H"
 
-/* ---- COMPILE_C_SOURCE (row 0000, listing D5A0) ---- */
-/* row X045_02 (offset 0x0000): stub 0CED:0020 = COMPILE_C_SOURCE */
-struct C31Dispatch { unsigned char representation[196]; };
-extern struct C31Dispatch  OBJ_RECORD_HOOK,C_FRONTEND_HOOK_TABLE;
+struct OutputHooks { unsigned char representation[196]; };
+extern struct OutputHooks  OBJ_RECORD_HOOK,C_FRONTEND_HOOK_TABLE;
 extern void far pascal TRY_PCH_LOAD(void);
 extern void far pascal BCC_STATEMENT_MAIN(void);
 static void near pascal BEGIN_SOURCE_FILE(char far *);
@@ -52,8 +49,7 @@ void far pascal COMPILE_C_SOURCE(char far *name)
     BCC_STATEMENT_MAIN();
 }
 
-/* ---- FINISH_COMPILATION (listing D5CC) ---- */
-/* row FINISH_COMPILATION (offset 0x002C): stub 0CED:0025 = FINISH_COMPILATION */
+
 static void near pascal SCAN_FILE_SYMBOLS_C(void);
 extern unsigned int  SESSION_PHASE,INIT_OPTION;
 extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);
@@ -88,8 +84,7 @@ void far pascal FINISH_COMPILATION(unsigned int status)
 #endif
 }
 
-/* ---- SCAN_FILE_SYMBOLS_C (listing D63F) ---- */
-/* row SCAN_FILE_SYMBOLS_C (offset 0x009F): static, no stub; also holds static BEGIN_SOURCE_FILE (0x02F7) */
+
 static void near pascal INIT_COMPILER_TABLES(void);
 /* This row holds two private near functions: D63F (row offset 009F)
    and D897 (row offset 02F7, after D63F's switch table). */
@@ -285,8 +280,7 @@ static void near pascal BEGIN_SOURCE_FILE(char far *name)
 #endif
 }
 
-/* ---- BEGIN_BACKEND_OUTPUT (listing D91C) ---- */
-/* row BEGIN_BACKEND_OUTPUT (offset 0x037C): stub 0CED:002A = BEGIN_BACKEND_OUTPUT */
+
 extern unsigned int CODE_SEGMENT_ID;
 extern unsigned char  NEAR_HELPER_CALLS,OPTION_WINDOWS_MODE;
 extern unsigned int (far pascal *MODE_HOOK)(unsigned int);
@@ -337,18 +331,17 @@ void far pascal BEGIN_BACKEND_OUTPUT(void)
     MAIN_SYMBOL=BCC_SYMBOL_CREATE(STR_MAIN,0x31);
 }
 
-/* ---- INIT_COMPILER_TABLES (listing DAA4) ---- */
-/* row INIT_COMPILER_TABLES (offset 0x0504): static, no stub */
-struct C31Bank { unsigned int segment,capacity,used,extra; };
-struct C31Keyword { unsigned int token; char near *text; };
-struct C31KeywordGroup { struct C31Keyword far *entries; int count; };
-struct C9Token {
+
+struct PoolBank { unsigned int segment,capacity,used,extra; };
+struct Keyword { unsigned int token; char near *text; };
+struct KeywordGroup { struct Keyword far *entries; int count; };
+struct PseudoRegister {
     char near *name;
     unsigned int flags;
     signed char type;
     unsigned char reserved[2];
 };
-struct C9Intrinsic {
+struct Intrinsic {
     char near *name;
     signed char result;
     unsigned char reserved3;
@@ -362,16 +355,16 @@ extern unsigned int LOOP_BLOCK_WEIGHT;
 extern char far *FUNCTION_NAME_TEXT;
 extern signed char  LANGUAGE_MODE,OPTION_MEMORY_MODEL;
 extern unsigned char UNSIGNED_CHAR;
-extern struct C31Bank near  C31_BANKS[];
-extern struct C31KeywordGroup near  C31_KEYWORD_GROUPS[];
-extern struct C9Token near  PSEUDO_REGISTER_TABLE[];
-extern struct C9Intrinsic  INTRINSIC_TABLE[];
+extern struct PoolBank near  C31_BANKS[];
+extern struct KeywordGroup near  C31_KEYWORD_GROUPS[];
+extern struct PseudoRegister near  PSEUDO_REGISTER_TABLE[];
+extern struct Intrinsic  INTRINSIC_TABLE[];
 extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);
 extern void far pascal RESET_WARNINGS_TO_DEFAULT(void);
 extern void far pascal CLEAR_BACKEND_STATE(void);
 extern void far pascal INIT_LEXER_POOLS(void);
-#define BANK(name) (*(struct C31Bank near *)&(name))
+#define BANK(name) (*(struct PoolBank near *)&(name))
 /* Clears and initialises everything the C front end keeps per compile:
    the name hash table, the option set (SET_DEFAULT_OWNER_TAG), every record pool
    (types start from the fixed INITIAL_TYPE_POOL_IMAGE of 0x82 bytes holding
@@ -388,9 +381,9 @@ static void near pascal INIT_COMPILER_TABLES(void)
 {
     int index;
     int number;
-    struct C31Keyword far *words;
-    struct C9Intrinsic far *entry;
-    struct C9Token near *token;
+    struct Keyword far *words;
+    struct Intrinsic far *entry;
+    struct PseudoRegister near *token;
     unsigned int symbol;
     unsigned int record;
     int extended;

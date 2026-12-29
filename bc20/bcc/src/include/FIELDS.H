@@ -97,7 +97,7 @@
 /* CSYM_x records: (CSYM_POOL_SEG): In C mode a 16-byte C symbol record
    (CSYMTAB.C DECLARE_SYMBOL allocates 0x10: next, name, namespace, class, flags, type, var
    entry, segment, offset). In C++ mode the same pool holds 10-byte prepared storage
-   records (CPPSCOPE.C PREPARE_SYMBOL, struct X02CTypeRecord
+   records (CPPSCOPE.C PREPARE_SYMBOL, struct StorageRecord
    {head,value,extra,type(symbol),flags}); only the flags word at 0x08 is read through
    CSYM_W in C++ files (variant CSYM_PREP_FLAGS). Prefix CSYM_. */
 #define CSYM_NEXT                    0x00   /* next symbol in the scope/name chain */
@@ -178,7 +178,7 @@
 #define FORMAL_IMPLICIT              0x07   /* 1 for a compiler-added parameter (this, hidden) */
 #define FORMAL_DEFAULT_ARG           0x08   /* default argument (packed expression tree) */
 /* MINIT_x records: (INIT_RECORD_POOL_SEG): constructor mem-initializer entry, 6 bytes
-   (CPPCTOR.C ALLOC_INIT_ENTRY, FIND_INIT_BY_MEMBER/BASE, CTORBODY.C C11MEMBER). Prefix
+   (CPPCTOR.C ALLOC_INIT_ENTRY, FIND_INIT_BY_MEMBER/BASE, CTORBODY.C PARSE_MEMBER_INITIALIZER). Prefix
    MINIT_. */
 #define MINIT_NEXT                   0x00   /* next initializer entry */
 #define MINIT_TARGET                 0x02   /* member or base class being initialized */
@@ -380,8 +380,6 @@
 #define VAR_FRAME_OFFSET             0x0F   /* BP-relative frame offset */
 #define VAR_USE_COUNT                0x11   /* use count / weight of the variable */
 #define VAR_STORE_STAMP              0x19   /* peephole stamp of the last store */
-
-
 
 /* FLOW_BLOCK_POOL_SEG records: flow-graph block (existing prefix CNODE_): 0x1E code
    fragment of the block. for-loop steps whose body ends with

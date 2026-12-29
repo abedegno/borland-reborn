@@ -1,7 +1,6 @@
 /* target: ovr173_C101UNIT */
 /* Role: peephole pass over the code-node list: tracks register contents, drops redundant
    loads. Entry points: ELIMINATE_REDUNDANT_LOADS. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO071 (ovr_1dc8_b159) as one source. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: the redundant-load pass, run by GENERATE_FUNCTION_CODE after register
    allocation when optimising. It walks the function's code ops in block order and keeps,
@@ -27,8 +26,6 @@
 #include "POOL.H"
 
 
-
-/* ---- CLEAR_REGISTER_SLOTS (listing ovr_1dc8_b159:1590) ---- */
 static void near pascal CLEAR_REGISTER_SLOTS(void);
 /* CLEAR_REGISTER_SLOTS: forgets the contents of all 16 register slots (the value words
    from DS:8762 to DS:879E) and the last pointer store. */
@@ -40,7 +37,7 @@ static void near pascal CLEAR_REGISTER_SLOTS(void)
     PEEPHOLE_MEMORY_STORE_STAMP=0;
 }
 
-/* ---- CLEAR_SLOTS_BY_MASK (listing ovr_1dc8_b159:15B1) ---- */
+
 /* CLEAR_SLOTS_BY_MASK: forgets the slots of the registers whose bits are set in 'mask'. */
 static void near pascal CLEAR_SLOTS_BY_MASK(unsigned int mask)
 {
@@ -55,7 +52,7 @@ static void near pascal CLEAR_SLOTS_BY_MASK(unsigned int mask)
     }
 }
 
-/* ---- REGISTER_HOLDS_VALUE (listing ovr_1dc8_b159:15D9) ---- */
+
 static int near pascal REGISTER_HOLDS_VALUE(unsigned int left,unsigned int right,unsigned int limit);
 extern unsigned int VARIABLE_TABLE_SEG;
 struct Descriptor { unsigned char prefix[3]; long flags; unsigned char tail[12]; };
@@ -92,7 +89,7 @@ static int near pascal REGISTER_HOLDS_VALUE(unsigned int left,unsigned int right
     }
 }
 
-/* ---- FIND_ASSIGNED_REGISTER (listing ovr_1dc8_b159:170B) ---- */
+
 static unsigned char near pascal FIND_ASSIGNED_REGISTER(unsigned int value);
 
 
@@ -122,7 +119,7 @@ static unsigned char near pascal FIND_ASSIGNED_REGISTER(unsigned int value)
     return *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, (value << 2) + COP_REGISTER));
 }
 
-/* ---- MARK_REDUNDANT_OPERAND (listing ovr_1dc8_b159:1774) ---- */
+
 static void far pascal MARK_REDUNDANT_OPERAND(unsigned int second, unsigned int first);
 
 /* MARK_REDUNDANT_OPERAND: folded operand op 'second' may use registers of class 'first'.
@@ -154,11 +151,10 @@ static void far pascal MARK_REDUNDANT_OPERAND(unsigned int second, unsigned int 
     }
 }
 
-/* ---- STAOV15E (listing ovr_1dc8_b159:17E6) ---- */
+
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 
 struct Slot { unsigned int value,stamp; };
-extern struct Descriptor OPCODE_DESCRIPTOR_TABLE[];
 extern signed char far pascal GET_ASSIGNED_REGISTER(unsigned int);
 #define SLOT(n) (((struct Slot near *)((char near *)&PEEPHOLE_STORE_STAMP+2))+(n))
 /* ELIMINATE_REDUNDANT_LOADS: the pass described in the overview, over the current

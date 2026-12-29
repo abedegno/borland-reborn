@@ -24,9 +24,8 @@
 #include "POOL.H"
 #include "IDE.H"
 
-/* ---- PARSE_MEMBER_SELECTOR (listing 5A60) ---- */
-#include <dos.h>
-struct C16Spec { signed char first,second,third; };
+
+struct DeclAttributes { signed char convention,distance,flags; };
 extern unsigned int TOKEN_TYPE; extern unsigned int CURRENT_TOKEN_RECORD; extern unsigned int CURRENT_TOKEN_VALUE;
 extern unsigned int EXPR_POOL_SEG;
 extern void far pascal PEEK_TOKEN(void);
@@ -37,8 +36,8 @@ extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsig
 extern unsigned int far pascal REPORT_EXPR_ERROR_PLAIN(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_MEMBER_NAME_NODE(unsigned int,unsigned int);
 extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
-extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct C16Spec far *,unsigned char far *);
-extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct C16Spec far *,struct C16Spec far *);
+extern void far pascal PARSE_DECL_SPECIFIERS(unsigned int,unsigned int far *,unsigned char far *,unsigned char far *,unsigned int far *,struct DeclAttributes far *,unsigned char far *);
+extern void far pascal PARSE_DECLARATOR(unsigned int,unsigned int,unsigned int far *,unsigned int far *,unsigned int far *,unsigned int far *,struct DeclAttributes far *,struct DeclAttributes far *);
 extern char far * far pascal NAME_TEXT_COPY(unsigned int);
 extern void far pascal REPORT_DIAGNOSTIC();
 extern void far pascal REPORT_CURRENT_TOKEN(unsigned int);
@@ -57,7 +56,7 @@ unsigned int far pascal PARSE_MEMBER_SELECTOR(unsigned int node)
     unsigned int second_value;
     unsigned int third_value;
     unsigned int fourth_value;
-    struct C16Spec spec;
+    struct DeclAttributes spec;
     unsigned char first;
     unsigned char second;
     unsigned char third;
@@ -132,18 +131,17 @@ check:
     return node;
 }
 
-/* ---- PARSE_QUALIFIED_NAME (listing 5D01) ---- */
-#include <dos.h>
-#include "BCCREC6.H"
 
-struct C24Token {
+#include "SRCLOC.H"
+
+struct TokenRecord {
     unsigned int kind;
     unsigned char flags;
     unsigned int location[3];
     unsigned int name;
     unsigned char payload[8];
 };
-#define TOKEN (*(struct C24Token near *)&CURRENT_TOKEN_RECORD)
+#define TOKEN (*(struct TokenRecord near *)&CURRENT_TOKEN_RECORD)
 extern unsigned int SCOPE_POOL_SEG; extern unsigned int BCC_TREE_SPECIAL;
 extern unsigned char LANGUAGE_MODE;
 extern void far pascal REPORT_NAME_DIAGNOSTIC(unsigned int,unsigned int);
@@ -152,7 +150,7 @@ extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned
 extern int far pascal FIND_SYMBOL_IN_SCOPES(unsigned int);
 extern unsigned int far pascal FIND_NAME_IN_LIST(unsigned int,unsigned int);
 extern unsigned int far pascal CREATE_TYPE(unsigned int);
-extern unsigned int far pascal BUILD_IDENTIFIER_NODE(unsigned int,struct C24Token far *,struct C77Record6);
+extern unsigned int far pascal BUILD_IDENTIFIER_NODE(unsigned int,struct TokenRecord far *,struct SourceLocation);
 extern char far * far pascal FORMAT_MEMBER_NAME(unsigned int,unsigned int,unsigned int,unsigned int);
 extern long far pascal FORMAT_MEMBER(unsigned int);
 extern long far pascal FORMAT_TYPE(unsigned int);
@@ -186,17 +184,17 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
     unsigned int result;
     unsigned char inherited;
     unsigned int conversion;
-    struct C77Record6 where;
+    struct SourceLocation where;
     unsigned int context;
     unsigned int code;
     unsigned int second_value;
     unsigned int third_value;
     unsigned int fourth_value;
-    struct C16Spec spec;
+    struct DeclAttributes spec;
     unsigned char first;
     unsigned char second;
     unsigned char third;
-    struct C24Token token;
+    struct TokenRecord token;
     register unsigned int member;
     register unsigned int type;
 
@@ -227,9 +225,9 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
         if(TOKEN_IS_TYPE_START((void far *)&CURRENT_TOKEN_RECORD) && (PEEK_TOKEN(),TOKEN_TYPE)!=0x67) {
             kind=2;
             token=TOKEN;
-            where.first=CURRENT_TOKEN_FILE;
-            where.second=CURRENT_TOKEN_LINE;
-            where.third=CURRENT_TOKEN_LOC_WORD3;
+            where.file=CURRENT_TOKEN_FILE;
+            where.line=CURRENT_TOKEN_LINE;
+            where.column=CURRENT_TOKEN_LOC_WORD3;
             token.kind=0x37;
             name=CONVERSION_FUNC_NAME;
             context=INT_TYPE;
@@ -242,9 +240,9 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
             kind=1;
             name=TOKEN_NAMES[CURRENT_TOKEN_RECORD];
             token=TOKEN;
-            where.first=CURRENT_TOKEN_FILE;
-            where.second=CURRENT_TOKEN_LINE;
-            where.third=CURRENT_TOKEN_LOC_WORD3;
+            where.file=CURRENT_TOKEN_FILE;
+            where.line=CURRENT_TOKEN_LINE;
+            where.column=CURRENT_TOKEN_LOC_WORD3;
             if(!(TYPE_FLAGS[CURRENT_TOKEN]&0x400)) REPORT_CURRENT_TOKEN(MSG_OVERLOADABLE_OPERATOR);
             else if(CURRENT_TOKEN==TOK_LBRACKET || CURRENT_TOKEN==TOK_LPAREN) {
                 if(CURRENT_TOKEN==TOK_LBRACKET && (PEEK_TOKEN(),TOKEN_TYPE)!=4)
@@ -258,9 +256,9 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
     } else if(CURRENT_TOKEN==TOK_IDENT) {
         name=CURRENT_TOKEN_VALUE;
         token=TOKEN;
-        where.first=CURRENT_TOKEN_FILE;
-        where.second=CURRENT_TOKEN_LINE;
-        where.third=CURRENT_TOKEN_LOC_WORD3;
+        where.file=CURRENT_TOKEN_FILE;
+        where.line=CURRENT_TOKEN_LINE;
+        where.column=CURRENT_TOKEN_LOC_WORD3;
         ADVANCE_TOKEN();
     } else {
         REPORT_CURRENT_TOKEN(MSG_IDENTIFIER_EXPECTED);
@@ -351,8 +349,6 @@ unsigned int far pascal PARSE_QUALIFIED_NAME(void)
 }
 #undef TOKEN
 
-/* ---- PARSE_TYPE_CONSTRUCTOR_CALL (listing 6246) ---- */
-#include <dos.h>
 
 extern unsigned int far pascal PARSE_ARGUMENT_LIST(unsigned int);
 extern void far pascal FREE_EXPR_NODE(unsigned int);
@@ -365,7 +361,7 @@ unsigned int far pascal PARSE_TYPE_CONSTRUCTOR_CALL(void)
 {
     unsigned int code;
     unsigned int context;
-    struct C16Spec spec;
+    struct DeclAttributes spec;
     unsigned char first;
     unsigned char second;
     unsigned char third;
@@ -390,8 +386,7 @@ unsigned int far pascal PARSE_TYPE_CONSTRUCTOR_CALL(void)
     return expression;
 }
 
-/* ---- PARSE_NEW_EXPRESSION (listing 631C) ---- */
-#include <dos.h>
+
 extern unsigned char far pascal IS_PAREN_TYPE_NAME(unsigned int);
 extern unsigned int far pascal PARSE_TYPE_NAME(unsigned int);
 extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);

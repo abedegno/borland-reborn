@@ -3,7 +3,6 @@
    EMIT_CODE_WORD, DEFINE_ASM_LABEL, ADD_ASM_JUMP, EMIT_THIS_ADJUST_THUNK, OPEN_OUTPUT_FILE,
    EMIT_SWITCH_JUMP, EMIT_SWITCH_TABLE_LOAD (+5 more). Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO054 record142: STOVR142..STOVR167 (inline assembler encoder). */
 /* opts: -mm -y -G -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "BUILD.H"

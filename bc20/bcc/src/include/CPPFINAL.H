@@ -1,37 +1,30 @@
+/* CPPFINAL.H: the declarations and record layouts of cpp/CPPFINAL.C. */
 #ifndef CPPFINAL_H
 #define CPPFINAL_H
 
-/* Existing canonical DS identities: all storage is extern-owned. */
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int CODE_SEGMENT_ID;
 
-/* New observed extern-only WORD/BYTE identities. */
 extern unsigned int FUNCTION_DEF_POSITION;
 
-/* Actual adjacent8-byte bank descriptors at649C and64A4. No allocation
-   or storage definition is introduced by these typed object views. */
-struct C13Bank { unsigned int segment,spare,used,limit; };
-extern struct C13Bank C13_BIND_BANK,C13_ORDER_BANK;
-/* Exact six-byte structure copied by native F_SCOPY@0:0402. */
-struct C13Slot { unsigned int key,symbol,offset; };
-/* Exact six-byte existing source record passed by value via F_SPUSH@. */
-#include "BCCREC6.H"
+/* The pools of the this-adjusting thunks and of the virtual table slots. */
+struct PoolBank { unsigned int segment,spare,used,limit; };
+extern struct PoolBank C13_BIND_BANK,C13_ORDER_BANK;
+/* One slot of the virtual table that is being built: the virtual index, the function that
+   fills it, and the distance that a thunk must add to this. */
+struct VtableSlot { unsigned int key,symbol,offset; };
+#include "SRCLOC.H"
 #include "RTL.H"
 #include "DATA.H"
 #include "OVL.H"
-extern struct C77Record6 NO_SOURCE_LOCATION;
+extern struct SourceLocation NO_SOURCE_LOCATION;
 
-/* Existing real FAR Pascal callback protocols. */
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
 extern int (far pascal *GET_SYMBOL_SEGMENT_HOOK)(unsigned int);
 extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *EMIT_THIS_ADJUST_THUNK_HOOK)(unsigned int,unsigned int,unsigned int,int);
 
-extern void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int,struct C77Record6);
+extern void far pascal APPEND_RETURN_JUMP_BLOCK(unsigned int,struct SourceLocation);
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);
-
-/* Native PUBLIC names below are unused in the current canonical namespace;
-   each is independently joined to its actual original record/stub/body. */
-
 
 #endif

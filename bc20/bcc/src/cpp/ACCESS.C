@@ -29,7 +29,6 @@
    The code of FIND_MEMBER_IN_BASES works through register pseudo-variables (_SI is the
    member found so far, _DI walks the base list, _ES/_BX read pool records directly) to
    match the original's register use. */
-/* Original CO06C (ovr_1db6_af54) as one source. */
 /* opts: -mm -O -Z -p -Y */
 #include <dos.h>
 #include "DATA.H"
@@ -37,8 +36,6 @@
 #include "POOL.H"
 
 
-
-/* ---- MEMBER_RESULT_TYPE (listing ovr_1db6_af54:F540) ---- */
 static unsigned int near pascal MEMBER_RESULT_TYPE(unsigned int value);
 
 /* MEMBER_RESULT_TYPE: the class a member belongs to: MEMB_CLASS for a data member or
@@ -55,7 +52,7 @@ static unsigned int near pascal MEMBER_RESULT_TYPE(register unsigned int value)
     }
 }
 
-/* ---- STAOV137 (listing ovr_1db6_af54:F585) ---- */
+
 extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
 extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned char);
 /* FIND_MEMBER_IN_BASES: looks up name mode in class node. *out gets the member found
@@ -102,7 +99,7 @@ next:
     return;
 }
 
-/* ---- STAOV138 (listing ovr_1db6_af54:F6D1) ---- */
+
 extern void far pascal REPORT_DIAGNOSTIC(unsigned int,long,long);
 extern long far pascal MEMBER_NAME_TEXT(unsigned int);
 extern long far pascal CLASS_NAME_OF_TYPE(unsigned int);
@@ -117,7 +114,7 @@ unsigned int far pascal FIND_MEMBER_REPORT(unsigned int first,unsigned int secon
     return result;
 }
 
-/* ---- STAOV139 (listing ovr_1db6_af54:F71C) ---- */
+
 /* FIND_MEMBER_QUIET: looks name first up in class second and its bases like FIND_MEMBER_REPORT, but reports no ambiguity; returns the member or 0 (types/TLOOK.C uses it). */
 unsigned int far pascal FIND_MEMBER_QUIET(unsigned int first,unsigned int second)
 {
@@ -126,10 +123,9 @@ unsigned int far pascal FIND_MEMBER_QUIET(unsigned int first,unsigned int second
     return result;
 }
 
-/* ---- ACCESS_MODE_VIA_BASES (listing ovr_1db6_af54:F744) ---- */
+
 static int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsigned int type,unsigned int node);
 extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
-extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned char);
 /* ACCESS_MODE_VIA_BASES: the access code of member key, declared in class type, as
    seen through class node. Returns fallback (the declared code) when node is type
    itself, when type is not a base of node, or when node has an access declaration
@@ -160,7 +156,7 @@ static int far pascal ACCESS_MODE_VIA_BASES(int fallback,unsigned int key,unsign
     return best;
 }
 
-/* ---- STAOV13B (listing ovr_1db6_af54:F833) ---- */
+
 extern unsigned int RETURN_FORM_SEEN;
 
 /* IS_FRIEND: 1 if the class whose tag symbol is value has made the current code its
@@ -189,10 +185,8 @@ unsigned char far pascal IS_FRIEND(unsigned int value)
     return entry != 0;
 }
 
-/* ---- ACCESS_ALLOWED (listing ovr_1db6_af54:F8A2) ---- */
+
 static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,int mode,unsigned int node,unsigned int other);
-extern unsigned char far pascal TYPES_COMPATIBLE(unsigned int,unsigned int,unsigned int);
-extern unsigned char far pascal IS_BASE_CLASS(unsigned int,unsigned int,unsigned char);
 /* ACCESS_ALLOWED: may member key with access code mode, declared in class node, be
    used through an object of class other? Yes when node is 0 or the code is 4; friends
    of node (when other is 0 or derives from node) and members of node or other may use
@@ -214,7 +208,7 @@ static unsigned char far pascal ACCESS_ALLOWED(unsigned int key,register int mod
     return 0;
 }
 
-/* ---- MEMBER_ACCESSIBLE (listing ovr_1db6_af54:F9A5) ---- */
+
 unsigned char far pascal MEMBER_ACCESSIBLE(unsigned int node, unsigned int value);
 
 /* MEMBER_ACCESSIBLE: may member record node be used through an object of class value
@@ -237,9 +231,8 @@ unsigned char far pascal MEMBER_ACCESSIBLE(register unsigned int node, unsigned 
     return ACCESS_ALLOWED(node, (MEMBER_B(node, MEMB_FLAGS) >> 2) & 7, target, value);
 }
 
-/* ---- SYMBOL_ACCESSIBLE (listing ovr_1db6_af54:FA10) ---- */
+
 unsigned char far pascal SYMBOL_ACCESSIBLE(unsigned int value1,unsigned int value2);
-extern unsigned int far pascal FIND_MEMBER_BY_NAME(unsigned int,unsigned int);
 /* SYMBOL_ACCESSIBLE: the same for a member symbol value1 (a member function or static
    member): finds its member record in its owner class and checks the access code kept
    in SYM_INLINE_ACCESS. */

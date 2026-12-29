@@ -9,8 +9,6 @@
    space below it; otherwise it merges outside the movable area.  Returns the
    free node now at the top.  Used by GROW_HEAP_TO and by the swap banks after
    growing their file (HEAP_ALLOC_NODE, SWAP_MAKE_ROOM). */
-/* Unbuilt ordinary-C proposal for original resident0094:180E..1893.
-   Canonical observed unowned current-DS views; no new storage or layout. */
 #include "RHHEAP.H"
 extern HeapNode near * near pascal RNEWNODE(void);
 extern void near pascal RHLINK(HeapNode near *after,HeapNode near *node);

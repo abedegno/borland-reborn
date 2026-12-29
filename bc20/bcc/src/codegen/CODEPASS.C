@@ -3,7 +3,6 @@
    RESERVE_ALL_REGISTERS, RESTORE_RESERVED_REGISTERS, FREE_REGISTER_MASK,
    BLOCK_FREE_REGISTERS, ALL_REGISTERS_MASK, BYTE_REGISTERS_MASK, REGISTER_HINT_CODE (+5
    more). Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO05F (ovr_1d79_a596) as one source. */
 /* opts: -mm -y -G -O -Z -p -Y */
 /* Overview: passes over the code ops that run before register allocation
    (GENERATE_FUNCTION_CODE, CGDRIVER.C), and the register masks the allocators use.
@@ -28,8 +27,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV088 (listing ovr_1d79_a596:5960) ---- */
 static void near pascal SIMPLIFY_BLOCK_ZERO_CONSTS(unsigned int node);
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
@@ -49,8 +46,6 @@ void far pascal SIMPLIFY_ZERO_CONST_INSNS(void)
     }
 }
 
-/* ---- STAOV089 (listing ovr_1d79_a596:598F) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 #define OPND_L(op) (*((unsigned long far *)MK_FP(CODE_OPERAND_POOL_SEG, (op) + OPND_CONST_VALUE)))
 /* SIMPLIFY_BLOCK_ZERO_CONSTS: walks the ops of block 'node' from the last to the first,
@@ -132,7 +127,6 @@ next:
     }
 }
 
-/* ---- STAOV08A (listing ovr_1d79_a596:5B9E) ---- */
 
 /* RESERVE_ALL_REGISTERS: marks every register but SI and DI as used and returns the old
    mask. GENERATE_FUNCTION_CODE calls it around the first ASSIGN_REGISTER_VARIABLES, so
@@ -146,7 +140,6 @@ unsigned int far pascal RESERVE_ALL_REGISTERS(void)
     return value;
 }
 
-/* ---- STAOV08B (listing ovr_1d79_a596:5BB3) ---- */
 
 /* RESTORE_RESERVED_REGISTERS: puts back the mask saved by RESERVE_ALL_REGISTERS, keeping
    the SI/DI bits the register-variable round set. */
@@ -156,7 +149,6 @@ void far pascal RESTORE_RESERVED_REGISTERS(unsigned int value)
     CODEGEN_USED_REG_MASK |= value;
 }
 
-/* ---- STAOV08C (listing ovr_1d79_a596:5BC7) ---- */
 
 /* FREE_REGISTER_MASK: allocatable registers (0x1355) not used yet. A used high byte marks
    its whole register used, and the registers never handed out (high bytes, BP, SP, DS,
@@ -168,8 +160,6 @@ unsigned int far pascal FREE_REGISTER_MASK(void)
     return 0x1355 & ~CODEGEN_USED_REG_MASK;
 }
 
-/* ---- STAOV08D (listing ovr_1d79_a596:5BEA) ---- */
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* BLOCK_FREE_REGISTERS: allocatable registers not taken by the register variables of scope
    block 'node' (word 10, offset 0x14, CNODE_SCOPE_OWN_REGS). */
@@ -178,21 +168,21 @@ unsigned int far pascal BLOCK_FREE_REGISTERS(unsigned int node)
     return 0x1355 & ~((unsigned int far *)MK_FP(FLOW_BLOCK_POOL_SEG, node))[10];
 }
 
-/* ---- STAOV08E (listing ovr_1d79_a596:5C07) ---- */
+
 /* ALL_REGISTERS_MASK: the allocatable registers: AX, DX, BX, CX, SI, DI, ES. */
 int far pascal ALL_REGISTERS_MASK(void)
 {
     return 0x1355;
 }
 
-/* ---- STAOV08F (listing ovr_1d79_a596:5C0F) ---- */
+
 /* BYTE_REGISTERS_MASK: the registers with byte halves: AX, DX, BX, CX. */
 int far pascal BYTE_REGISTERS_MASK(void)
 {
     return 0x55;
 }
 
-/* ---- STAOV090 (listing ovr_1d79_a596:5C17) ---- */
+
 /* REGISTER_HINT_CODE: the register class meaning 'exactly register 'value'': value+1 for
    a 1-byte operand ('mode' 1), value+9 otherwise (used by REGALLOC.C for hints). */
 int far pascal REGISTER_HINT_CODE(char value, unsigned int mode)
@@ -203,7 +193,7 @@ int far pascal REGISTER_HINT_CODE(char value, unsigned int mode)
         return value + 9;
 }
 
-/* ---- STAOV091 (listing ovr_1d79_a596:5C33) ---- */
+
 /* OP3_REGISTER_HINT: register class for an op of size 'mode' whose class was 'value'
    (used as an index into REG_CLASS_IS_WORD at DS:4FBC): 11 for operands bigger than a
    byte, else 9 when class 'value' is a word class, else 1. */
@@ -219,7 +209,6 @@ int far pascal OP3_REGISTER_HINT(int mode, unsigned char near *value)
         return 1;
 }
 
-/* ---- STAOV092 (listing ovr_1d79_a596:5C59) ---- */
 
 /* IS_MARKED_MEM_OPERAND: true when op 'value' is a folded indirect memory operand (ops
    0x15-0x1B, COP_FLAGS 1) and 'mode' has any of bits 0x310. */
@@ -235,7 +224,7 @@ unsigned int far pascal IS_MARKED_MEM_OPERAND(unsigned int mode, unsigned int va
     return 0;
 }
 
-/* ---- STAOV093 (listing ovr_1d79_a596:5C90) ---- */
+
 #define B(offset) (*((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, node + (offset))))
 
 /* IS_OP_97_98_OR_LONG_PAIR: for op record 'node': true for the register copies 0x97/0x98,
@@ -261,7 +250,6 @@ unsigned int far pascal IS_OP_97_98_OR_LONG_PAIR(register unsigned int node)
 }
 #undef B
 
-/* ---- STAOV094 (listing ovr_1d79_a596:5D1E) ---- */
 
 /* IS_LONG_MEM_PAIR: the same test for the 0x1B/0x16 pair alone. */
 unsigned int far pascal IS_LONG_MEM_PAIR(register unsigned int node)
@@ -280,9 +268,8 @@ unsigned int far pascal IS_LONG_MEM_PAIR(register unsigned int node)
     return *((unsigned char far *)MK_FP(CODE_OP_POOL_SEG, node + COP_REG_CLASS)) != 0x15;
 }
 
-/* ---- STAOV095 (listing ovr_1d79_a596:5D78) ---- */
+
 static void near pascal MARK_BLOCK_OPERANDS(unsigned int node);
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int CODE_SEGMENT_ID;
 extern unsigned char OPTION_OVERLAY_CODE;
@@ -326,12 +313,11 @@ void far pascal MAP_SEGMENTS_MARK_OPERANDS(void)
     }
 }
 
-/* ---- STAOV096 (listing ovr_1d79_a596:5E3D) ---- */
+
 static unsigned int near pascal MARK_OPERAND_FOR_MODE(unsigned int node,unsigned int flags, unsigned int other,int expected);
 static unsigned int near pascal NODE_REGISTER_NUMBER(register unsigned int value);
 static void near pascal MARK_SEGMENT_REGISTER_OPERAND(unsigned int value);
 static void near pascal MARK_ADDRESS_REGISTERS(unsigned int node);
-extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned char OPTION_TARGET_CPU;
 #define INFO description[8]
 /* Explicit AX uses retain the original call-tail boundaries. */
@@ -482,8 +468,6 @@ next:
 #undef INFO
 #undef CALL
 
-/* ---- STAOV097 (listing ovr_1d79_a596:6424) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
 
 /* MARK_OPERAND_FOR_MODE: folds operand op 'node' into its parent if its form is allowed
    by 'flags' (see the overview) and returns the forms left for the other operand.
@@ -574,8 +558,6 @@ static unsigned int near pascal MARK_OPERAND_FOR_MODE(unsigned int node,unsigned
     return (flags&9)|7;
 }
 
-/* ---- STAOV098 (listing ovr_1d79_a596:6692) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
 
 /* NODE_REGISTER_NUMBER: the register of op record 'value' when it is a register op (7, 8)
    or a leaf (0x0F-0x11) of a register variable (VAR_FLAGS 2, register at offset 7); else
@@ -596,8 +578,6 @@ static unsigned int near pascal NODE_REGISTER_NUMBER(register unsigned int value
         return 0;
 }
 
-/* ---- STAOV099 (listing ovr_1d79_a596:66F5) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
 
 /* HAS_CONSTANT_ADDRESS_PART: true when op record 'value' can be the displacement of an
    address: a word constant (0x0A), a symbol segment (0x0C) or the address of a global
@@ -620,8 +600,6 @@ static int near pascal HAS_CONSTANT_ADDRESS_PART(register unsigned int value)
         return 0;
 }
 
-/* ---- STAOV09A (listing ovr_1d79_a596:674F) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
 
 /* IS_FRAME_VARIABLE_NODE: true when op record 'value' is the address (op 0x0D) of an auto
    or parameter, i.e. BP plus a constant. */
@@ -639,7 +617,6 @@ static int near pascal IS_FRAME_VARIABLE_NODE(register unsigned int value)
         return 0;
 }
 
-/* ---- STAOV09B (listing ovr_1d79_a596:6794) ---- */
 
 /* MARK_SEGMENT_REGISTER_OPERAND: folds segment op 'value' (an op number) when it is
    already in a segment register (12-15), so it becomes a segment override. */
@@ -653,8 +630,6 @@ static void near pascal MARK_SEGMENT_REGISTER_OPERAND(unsigned int value)
         *(unsigned char far *)MK_FP(CODE_OP_POOL_SEG, index + COP_FLAGS) |= 1;
 }
 
-/* ---- STAOV09C (listing ovr_1d79_a596:67CB) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
 
 /* MARK_ADDRESS_REGISTERS: folds the parts of address op 'node' that the x86 addressing
    mode can hold: a register op or register variable in BX, SI, DI or BP (4, 8, 9, 10),

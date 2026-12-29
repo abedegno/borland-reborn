@@ -9,7 +9,7 @@
    copies such a tree into PACKED_EXPR_POOL_SEG in a compact form, and copies it back
    into fresh expression nodes when it is needed (UNPACK_EXPR_TREE, each time, so every
    use gets its own nodes). A packed record has a header (byte 0 operator, byte 1 node
-   flags, word 2 type, words 4..9 the source position, struct C42StoredHeader) followed
+   flags, word 2 type, words 4..9 the source position, struct PackedExprHeader) followed
    from offset 10 (PEXPR_OPERANDS) by what the operator needs: the long value of a
    constant, the 10-byte long double of a floating constant (operator 3), the operand
    words of a leaf (operators 1 and 7 symbols, 0x48, 0x38 member names, 0x4A, 0x39
@@ -17,7 +17,6 @@
    Leaves are therefore 14 to 20 bytes instead of a full 0x1A-byte node. Error nodes and
    empty trees pack to 0. EXPR_BANK_MARK / EXPR_BANK_RESET let a caller free everything
    packed after a mark. */
-/* Compact expression records and their reconstruction. */
 /* opts: -mm -G- -O -Z -p -Y -B -TjNOSMART -Tm2 */
 #include <dos.h>
 #include "EXPRPACK.H"
@@ -25,9 +24,9 @@
 #define R(r,o) AT_W(PACKED_EXPR_POOL_SEG,(r)+(o))
 #define RB(r,o) AT_B(PACKED_EXPR_POOL_SEG,(r)+(o))
 #define RL(r,o) AT_L(PACKED_EXPR_POOL_SEG,(r)+(o))
-#define RECORD(r) (*(struct C42StoredHeader far *)MK_FP(PACKED_EXPR_POOL_SEG,(r)))
-#define LOCATION(s,o) (*(struct C42Location far *)MK_FP((s),(o)))
-#define BANK (*(struct C42PoolState near *)&PACKED_EXPR_POOL_SEG)
+#define RECORD(r) (*(struct PackedExprHeader far *)MK_FP(PACKED_EXPR_POOL_SEG,(r)))
+#define LOCATION(s,o) (*(struct SourceLocation far *)MK_FP((s),(o)))
+#define BANK (*(struct PoolBank near *)&PACKED_EXPR_POOL_SEG)
 /* PACK_EXPR_TREE: packs expression (recursively) and returns the packed record, or 0
    for a null tree or an error node. The source tree is left as it is. */
 unsigned int far pascal PACK_EXPR_TREE(unsigned int expression)

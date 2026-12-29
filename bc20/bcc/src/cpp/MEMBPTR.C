@@ -44,7 +44,6 @@
    QUEUE_DEFERRED_SYMBOL, which queues an inline function for an out-of-line copy
    at the end of the file, since its address is now taken. EXPR_LEFT of the result
    comes from GET_BASE_OFFSET(qualifying class, function's class). */
-/* 0000: preserve both early-return ownership and the two separate releases. */
 unsigned int far pascal MAKE_MEMBER_POINTER(unsigned int expression,unsigned char fresh)
 {
     unsigned int member;
@@ -88,7 +87,6 @@ unsigned int far pascal MAKE_MEMBER_POINTER(unsigned int expression,unsigned cha
    generation is still on (NO_ERRORS_YET, cleared after errors) or we are at global
    scope, the expression is first wrapped in a list node, packed and queued with the
    symbol on PENDING_INIT_LIST as the temporary's initializer. */
-/* 0160: optional six-byte registry record, then consume and rebuild expression. */
 unsigned int far pascal MAKE_INITIALIZED_TEMP(register unsigned int expression)
 {
     unsigned int symbol;

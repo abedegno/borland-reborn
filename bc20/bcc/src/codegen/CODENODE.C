@@ -2,7 +2,6 @@
 /* Role: code-node allocators. Entry points: NEW_CODE_NODE, NEW_VARIABLE_NODE,
    NEW_PLAIN_CODE_NODE, NEW_CONSTANT_NODE, MARK_VARIABLE_ACCESS. Map of all sources:
    docs/SOURCE-MAP.md. */
-/* Original CO058 (ovr_1d5a_a169) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: allocators for code ops, the back end's intermediate code. Each op takes one
    4-byte record in CODE_OP_POOL_SEG (opcode, COP_FLAGS, COP_REGISTER, COP_REG_CLASS) and
@@ -26,8 +25,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV040 (listing ovr_1d5a_a169:1690) ---- */
 extern unsigned int far pascal POOL_ALLOC(char far *, unsigned int);
 
 /* NEW_CODE_NODE: appends op 'kind' with COP_FLAGS 'flags' and operands 'left' and
@@ -68,7 +65,7 @@ unsigned int far pascal NEW_CODE_NODE(unsigned int kind, unsigned char flags,
     return _AX;
 }
 
-/* ---- STAOV041 (listing ovr_1d5a_a169:1769) ---- */
+
 extern unsigned int far pascal POOL_ALLOC(char far *state, unsigned int size);
 extern unsigned int far pascal FIND_OR_ADD_VARIABLE(unsigned int kind,
     unsigned char mode, unsigned char value);
@@ -97,8 +94,6 @@ unsigned int far pascal NEW_VARIABLE_NODE(unsigned char kind,
     return _AX;
 }
 
-/* ---- STAOV042 (listing ovr_1d5a_a169:17D0) ---- */
-extern unsigned int far pascal POOL_ALLOC(char far *state, unsigned int size);
 
 /* NEW_PLAIN_CODE_NODE: appends op 'kind' with the raw operand words 'value1' (left) and
    'value2' (right) and no flag side effects; returns the op number. */
@@ -118,8 +113,6 @@ unsigned int far pascal NEW_PLAIN_CODE_NODE(unsigned char kind,
     return _AX;
 }
 
-/* ---- STAOV043 (listing ovr_1d5a_a169:1824) ---- */
-extern unsigned int far pascal POOL_ALLOC(char far *state, unsigned int size);
 
 /* NEW_CONSTANT_NODE: appends op 'kind' carrying a long constant. Callers pass a long (see
    the prototypes in SAVEREGS.C, NEW_CONSTANT_NODE(unsigned int,long)); in this pascal
@@ -145,7 +138,7 @@ unsigned int far pascal NEW_CONSTANT_NODE(unsigned char kind,
     return _AX;
 }
 
-/* ---- STAOV044 (listing ovr_1d5a_a169:1878) ---- */
+
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 extern unsigned int VARIABLE_TABLE_SEG;
 

@@ -5,7 +5,6 @@
 /* Overview: far entry: nonzero when the block behind a handle word is in
    bank 5, that is, discarded or not yet loaded (only its descriptor
    exists). */
-/* Complete reconstruction, original0094:2C7B..2CA7/full44. */
 #include <dos.h>
 #include "RHHEAP.H"
 extern unsigned int near pascal BCC_POOL_RESOLVE_WORD(unsigned int handle,

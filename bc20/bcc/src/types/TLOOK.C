@@ -14,7 +14,7 @@
    global tag list GLOBAL_SCOPE_TAGS is tried.
    Things to trip over: CPP_MODE is the C++ flag (set from OPTION_FLAGS bit 0 by
    INIT_PARSER: -P or a .CPP file); GLOBAL_SCOPE_NAMES and GLOBAL_SCOPE_TAGS are not types but the
-   heads of the global scope's name list and tag list (set in driver/INITTYPE.C C9BANKS).
+   heads of the global scope's name list and tag list (set in driver/INITTYPE.C INIT_TYPE_POOLS).
    The parameter called "type" is really a name record (NAME_POOL). Symbol fields are read
    with raw offsets: byte 7 is SYM_STORAGE_CLASS, word [2] (offset 4) is SYM_TYPE. */
 

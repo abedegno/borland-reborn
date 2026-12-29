@@ -1,23 +1,18 @@
+/* INITTYPE.H: the declarations and record layouts of driver/INITTYPE.C. */
 #ifndef INITTYPE_H
 #define INITTYPE_H
 #include "RTL.H"
 #include "DATA.H"
 #include "OVL.H"
 
-/* Original eight-byte bank descriptor; canonical segment scalars remain extern. */
-struct C9Bank {
+/* The head of a pool: its segment and how much of it is in use. */
+struct PoolBank {
     unsigned int segment,spare,used,limit;
 };
 
-/* Real MZ record2 is resident0094; the original six-byte-argument RETF6 body. */
 extern unsigned int far pascal POOL_INIT(unsigned int far *,unsigned int);
 
-/* New addresses whose actual native PUBLIC names are already occupied. */
-/* Actual native PUBLIC ALLOC_LABEL_RECORD is unoccupied in the canonical namespace. */
-
-
-/* Extern-only extension from the remaining original bodies. */
-extern unsigned int SCOPE_POOL_SEG; /* Existing canonical DS782A arena selector. */
+extern unsigned int SCOPE_POOL_SEG;
 extern unsigned char OPTION_BLOCK; /* DS16EE */
 extern unsigned char OPTION_MEMORY_MODEL; /* DS16EF */
 extern unsigned char NEAR_HELPER_CALLS; /* DS16F1 */
@@ -41,14 +36,14 @@ extern unsigned int NAME_POOL_SEG; /* DS7832 */
 
 extern unsigned int near C9_TYPE_GRID[2][2][13];
 extern unsigned int far *BCC_TYPE_PTR;
-struct C9Token {
+struct PseudoRegister {
     char near *name;
     unsigned int flags;
     signed char type;
     unsigned char reserved[2];
 };
-extern struct C9Token PSEUDO_REGISTER_TABLE[];
-struct C9Intrinsic {
+extern struct PseudoRegister PSEUDO_REGISTER_TABLE[];
+struct Intrinsic {
     char near *name;
     signed char result;
     unsigned char reserved3;
@@ -56,10 +51,10 @@ struct C9Intrinsic {
     unsigned char reserved5;
     signed char parameters[4];
 };
-extern struct C9Intrinsic INTRINSIC_TABLE[];
-struct C9TokenName { unsigned int name,token; };
-extern struct C9TokenName C9_TOKEN_NAMES[];
-extern struct C9TokenName far *C9_TOKEN_END;
+extern struct Intrinsic INTRINSIC_TABLE[];
+struct NameToken { unsigned int name,token; };
+extern struct NameToken C9_TOKEN_NAMES[];
+extern struct NameToken far *C9_TOKEN_END;
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *SET_SYMBOL_OFFSET_HOOK)(unsigned int,unsigned int);
 extern void (far pascal *BEGIN_BACKEND_OUTPUT_HOOK)(void);

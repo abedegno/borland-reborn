@@ -2,7 +2,6 @@
 /* Role: bitfield load, store and increment. Entry points: GENERATE_BITFIELD_STORE,
    GENERATE_BITFIELD_OP_ASSIGN, GENERATE_BITFIELD_INC_DEC, NEW_SHIFT_NODE. Map of all
    sources: docs/SOURCE-MAP.md. */
-/* Original CO074 (ovr_1dd3_b1f8) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: code for bit-field accesses, called from GENERATE_EXPRESSION (CGEXPR.C) when
    it meets a bit-field node (EXPR_OP 0x33: EXPR_LEFT the containing storage unit,
@@ -22,8 +21,6 @@
 #include "POOL.H"
 
 
-
-/* ---- GENERATE_BITFIELD_LOAD (listing ovr_1dd3_b1f8:1F80) ---- */
 unsigned int far pascal NEW_SHIFT_NODE(register unsigned int start, unsigned int value, register int flag);
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned long far pascal GENERATE_EXPRESSION(unsigned int,unsigned int);
@@ -71,10 +68,7 @@ static long far pascal GENERATE_BITFIELD_LOAD(register unsigned int input)
 }
 #undef LOW
 
-/* ---- GENERATE_BITFIELD_STORE (listing ovr_1dd3_b1f8:2091) ---- */
-extern unsigned int EXPR_POOL_SEG;
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
+
 #define LOW(v) (((volatile unsigned int near *)&(v))[0])
 #define HIGH(v) (((volatile unsigned int near *)&(v))[1])
 /* GENERATE_BITFIELD_STORE: generates 'dest = source' for bit-field node 'dest'; 'keep'
@@ -137,7 +131,7 @@ unsigned long far pascal GENERATE_BITFIELD_STORE(unsigned int dest,register unsi
 #undef LOW
 #undef HIGH
 
-/* ---- GENERATE_BITFIELD_OP_ASSIGN (listing ovr_1dd3_b1f8:22D9) ---- */
+
 extern unsigned int (far pascal *EXPAND_COMPOUND_ASSIGN_HOOK)(unsigned int);
 
 /* GENERATE_BITFIELD_OP_ASSIGN: compound assignment to a bit-field: rewritten by
@@ -148,12 +142,9 @@ unsigned long far pascal GENERATE_BITFIELD_OP_ASSIGN(unsigned int first, unsigne
     return GENERATE_EXPRESSION(EXPAND_COMPOUND_ASSIGN_HOOK(first), second);
 }
 
-/* ---- GENERATE_BITFIELD_INC_DEC (listing ovr_1dd3_b1f8:22F0) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern int (far pascal *TREE_HAS_SIDE_EFFECTS_HOOK)(unsigned int);
 extern unsigned int (far pascal *EXPAND_INC_DEC_HOOK)(unsigned int);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 #define LOW(v) (((volatile unsigned int near *)&(v))[0])
 #define HIGH(v) (((volatile unsigned int near *)&(v))[1])
 /* GENERATE_BITFIELD_INC_DEC: x++ or x-- (EXPR_OP 0x23/0x24; 19/20 are += and -=) on a
@@ -211,9 +202,6 @@ unsigned long far pascal GENERATE_BITFIELD_INC_DEC(unsigned int node,unsigned in
 #undef LOW
 #undef HIGH
 
-/* ---- NEW_SHIFT_NODE (listing ovr_1dd3_b1f8:2541) ---- */
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int, long);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int, unsigned char, unsigned int, unsigned int);
 
 /* NEW_SHIFT_NODE: returns op 'start' shifted by shift op 'value' (0x45, 0x47 or 0x49) by
    'flag' bits, or 'start' itself when 'flag' is 0. */

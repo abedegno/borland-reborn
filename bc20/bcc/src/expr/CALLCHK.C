@@ -11,27 +11,23 @@
    and give back extra code to run first, "selected"), checks that it is a function or
    a pointer to one, and lets CHECK_CALL_ARGUMENTS walk the arguments against the
    parameter list (FORMAL records of the function type). Each argument is converted to
-   its parameter's type (C5ARG in C, CONVERT_ARGUMENT in C++); arguments beyond the
-   prototype, or to a function without one, get the default promotions (C5WRAP). Wrong
+   its parameter's type (CONVERT_CALL_ARGUMENT in C, CONVERT_ARGUMENT in C++); arguments beyond the
+   prototype, or to a function without one, get the default promotions (PROMOTE_CALL_ARGUMENT). Wrong
    counts give "Too few / Extra parameter in call" (messages 45/46 and 96/97). In C++
    missing trailing arguments come from the default arguments (DEFAULT_ARGUMENT), calls
    to inline functions may be expanded in place (EXPAND_INLINE_CALL), and a function
-   returning a class or a member function pointer gets a hidden return slot (C5VALUE).
+   returning a class or a member function pointer gets a hidden return slot (ADD_RESULT_ARGUMENT).
    Storage class 0x0A, probably an intrinsic/built-in function, is exempt from the
    promotion and "no prototype" checks. */
-/* Complete authentic seven-body original0000..0AFB context. */
 #include <dos.h>
-#include "EXPRW5.H"
-#include "EXPRC5.H"
-#include "EXPRV5.H"
-#include "UNIT5.H"
+#include "CALLCHK.H"
 #include "MSG.H"
 #include "POOL.H"
 
-/* C5WRAP: the default argument promotions for an argument with no parameter to match:
+/* PROMOTE_CALL_ARGUMENT: the default argument promotions for an argument with no parameter to match:
    analyse it, reject void and classes that need a constructor (TYPE_ATTRS bit 4), turn
    enums and small integers into int (or long for long kinds) and float into double. */
-static unsigned int far pascal C5WRAP(unsigned int expression)
+static unsigned int far pascal PROMOTE_CALL_ARGUMENT(unsigned int expression)
 {
     register unsigned int node=expression;
 
@@ -49,7 +45,7 @@ static unsigned int far pascal C5WRAP(unsigned int expression)
     return node;
 }
 
-/* C5CHECK: preparation shared by CHECK_CALL_ARGUMENTS for call node input. Outputs:
+/* RESOLVE_CALLEE: preparation shared by CHECK_CALL_ARGUMENTS for call node input. Outputs:
    *symbol_out the called symbol when the callee is a plain name (else 0); *type_out the
    function type; *selected extra code from LOWER_VIRTUAL_CALL; *restricted 1 when the
    call should be expanded inline. In C++ it also warns about calling a non-const /
@@ -57,7 +53,7 @@ static unsigned int far pascal C5WRAP(unsigned int expression)
    the object) and queues used inline functions whose body exists. A call through a
    function pointer gets the pointer dereferenced. Sets the call node's type to the
    function's return type. */
-static void far pascal C5CHECK(unsigned int input,unsigned int far *selected,
+static void far pascal RESOLVE_CALLEE(unsigned int input,unsigned int far *selected,
     unsigned char far *restricted,unsigned int far *symbol_out,unsigned int far *type_out)
 {
     unsigned int argument;
@@ -128,14 +124,13 @@ void far pascal REPORT_ARGUMENT_MISMATCH(unsigned int expression,register unsign
         second=0L;
         error+=2;
     }
-    /* Existing diagnostic first-argument facet carries all original32 bits,
-       including the signed numeric alternative; no dereference is implied. */
+    /* first is a far pointer or a number, as the message needs. */
     REPORT_DIAGNOSTIC_AT(error,(char far *)first,second,EXPR_W(expression,EXPR_SRC_LINE),0);
 }
 
-/* C5ARG: (C mode) analyses one argument with its parameter's type as the wanted type and
+/* CONVERT_CALL_ARGUMENT: (C mode) analyses one argument with its parameter's type as the wanted type and
    converts it to that type; void values and incompatible types are errors. */
-static unsigned int far pascal C5ARG(unsigned int expression,unsigned int formal,
+static unsigned int far pascal CONVERT_CALL_ARGUMENT(unsigned int expression,unsigned int formal,
     unsigned int symbol,int position)
 {
     register unsigned int node=expression;
@@ -151,13 +146,13 @@ static unsigned int far pascal C5ARG(unsigned int expression,unsigned int formal
     return REPORT_EXPR_ERROR_PLAIN(0,node);
 }
 
-/* C5VALUE: for a call node returning a struct/class (other than a plain 1, 2 or 4 byte
+/* ADD_RESULT_ARGUMENT: for a call node returning a struct/class (other than a plain 1, 2 or 4 byte
    one) or a member function pointer, passes the address of a place for the result as
    a hidden extra argument and rewrites the call into *(call, &place). The place is
    "other" (a copy of it) when the caller already has a compatible destination, else a
    new local temporary, destroyed at the end of the full expression in C++. The cast
    uses a far pointer (kind 0x0F); token 0x18 (TOK_STAR) makes the dereference. */
-static unsigned int far pascal C5VALUE(register unsigned int node,register unsigned int other)
+static unsigned int far pascal ADD_RESULT_ARGUMENT(register unsigned int node,register unsigned int other)
 {
     unsigned int first;
     unsigned int second;
@@ -184,7 +179,7 @@ static unsigned int far pascal C5VALUE(register unsigned int node,register unsig
 
 /* CHECK_CALL_ARGUMENTS: checks and converts the arguments of the call node expression
    (see the overview); "other" is a destination for a returned structure, or 0. Returns
-   the analysed call, possibly expanded inline or wrapped as described in C5VALUE. */
+   the analysed call, possibly expanded inline or wrapped as described in ADD_RESULT_ARGUMENT. */
 unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned int other)
 {
     unsigned int type;
@@ -201,7 +196,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
 
     if(EXPR_W(EXPR_W(node,EXPR_LEFT),EXPR_OP)==0)
         return REPORT_EXPR_ERROR_PLAIN(0,node);
-    C5CHECK(node,&selected,&restricted,&symbol,&type);
+    RESOLVE_CALLEE(node,&selected,&restricted,&symbol,&type);
     if(!CPP_MODE && (TYPE_B(type,TYPE_FUNC_FLAGS)&8)) {
         if(symbol) {
             if((SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=0x0A)
@@ -243,11 +238,11 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
                 warned=1;
             }
             if(!symbol || (SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=0x0A)
-                EXPR_W(argument,EXPR_RIGHT)=C5WRAP(EXPR_W(argument,EXPR_RIGHT));
+                EXPR_W(argument,EXPR_RIGHT)=PROMOTE_CALL_ARGUMENT(EXPR_W(argument,EXPR_RIGHT));
         } else if(CPP_MODE)
             EXPR_W(argument,EXPR_RIGHT)=CONVERT_ARGUMENT(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
         else
-            EXPR_W(argument,EXPR_RIGHT)=C5ARG(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
+            EXPR_W(argument,EXPR_RIGHT)=CONVERT_CALL_ARGUMENT(EXPR_W(argument,EXPR_RIGHT),parameters,symbol,position);
         if(EXPR_FLAGS[TYPE_W(EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_TYPE),TYPE_KIND)]&0x40)
             REPORT_DIAGNOSTIC_AT(MSG_STRUCTURE_PASSED_VALUE,(char far *)0,0L,EXPR_W(EXPR_W(argument,EXPR_RIGHT),EXPR_SRC_LINE),0);
         if(parameters)
@@ -276,7 +271,7 @@ unsigned int far pascal CHECK_CALL_ARGUMENTS(unsigned int expression,unsigned in
             (((EXPR_FLAGS[TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)]&0x14) &&
               TYPE_W(TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_TARGET),TYPE_KIND)==TK_FUNCTION) &
              (TYPE_W(EXPR_W(node,EXPR_TYPE),TYPE_KIND)==TK_NEAR_PTR && TYPE_B(EXPR_W(node,EXPR_TYPE),TYPE_PTR_MODE)==0x0B)))
-        node=C5VALUE(node,other);
+        node=ADD_RESULT_ARGUMENT(node,other);
     return ANALYZE_EXPRESSION(JOIN_COMMA_EXPR(selected,node),0,0);
 }
 

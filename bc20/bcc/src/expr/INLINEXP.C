@@ -30,7 +30,7 @@
    INLINE_FUNCTION_STACK lists the functions being expanded so a recursive inline call
    is compiled as a normal call instead.
    The "flag" outputs of the PARSE_INLINE_* functions mean "this part contains a
-   return". struct C25Context: returned (a return was already seen on this path, so
+   return". struct InlineContext: returned (a return was already seen on this path, so
    what follows is dead and is freed), type (the return type), by_ref (returns a
    reference), temps (list of conditional results that still need the code after them).
    MAKE_UNARY_NODE / MAKE_BINARY_NODE / MAKE_CONDITIONAL_NODE take token codes: 0x18
@@ -38,22 +38,22 @@
    probably maps to operator 0x45, the conditional the compiler builds itself; 5 probably
    maps to the initialisation operator 0x47. */
 
-/* ---- PARSE_INLINE_STATEMENTS (listing 0F60) ---- */
+
 /* 6-byte statement context passed down the inline-body parser. */
-struct C25Context {
+struct InlineContext {
     unsigned char returned;     /* 0 */
     unsigned int type;          /* 1 */
     unsigned char by_ref;       /* 3 */
     unsigned int temps;         /* 4 */
 };
-unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct C25Context far *context);
-struct C233Token {
+unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct InlineContext far *context);
+struct TokenRecord {
     unsigned int kind;
     unsigned char flags;
     unsigned int location[3];
     unsigned char value[10];
 };
-extern struct C233Token  CURRENT_TOKEN_RECORD,TOKEN_TYPE;
+extern struct TokenRecord  CURRENT_TOKEN_RECORD,TOKEN_TYPE;
 extern unsigned char far pascal TOKEN_IS_TYPE_START(void far *);
 extern void far pascal PEEK_TOKEN(void);
 extern unsigned int far pascal PARSE_DECLARATION(unsigned char);
@@ -62,7 +62,7 @@ extern unsigned int far pascal JOIN_COMMA_EXPR(unsigned int,unsigned int);
 /* PARSE_INLINE_STATEMENTS: parses statements and declarations up to the end of the
    current block (while the token can start one, TYPE_FLAGS 0x108) and joins them with
    commas. *flag is set when one of them returns. */
-static unsigned int far pascal PARSE_INLINE_STATEMENTS(unsigned char far *flag,struct C25Context far *context)
+static unsigned int far pascal PARSE_INLINE_STATEMENTS(unsigned char far *flag,struct InlineContext far *context)
 {
     unsigned char sub;
     register unsigned int list;
@@ -85,7 +85,7 @@ static unsigned int far pascal PARSE_INLINE_STATEMENTS(unsigned char far *flag,s
     return list;
 }
 
-/* ---- APPEND_EXPR_CHAIN (listing 0FE9) ---- */
+
 extern unsigned int  EXPR_POOL_SEG;
 
 /* APPEND_EXPR_CHAIN: appends list tail to list head (cells linked through EXPR_LEFT). */
@@ -102,7 +102,7 @@ static unsigned int near pascal APPEND_EXPR_CHAIN(register unsigned int head,uns
     return head;
 }
 
-/* ---- APPEND_TAIL_TO_BRANCHES (listing 1021) ---- */
+
 extern unsigned int far pascal COPY_EXPR_TREE(unsigned int);
 
 /* APPEND_TAIL_TO_BRANCHES: for each pending conditional in the list "node", appends a
@@ -130,7 +130,7 @@ static void near pascal APPEND_TAIL_TO_BRANCHES(register unsigned int node,unsig
     return;
 }
 
-/* ---- PARSE_INLINE_IF (listing 10A5) ---- */
+
 extern void far pascal ADVANCE_TOKEN(void);
 extern void far pascal EXPECT_TOKEN_ELSE_REPORT(unsigned int,unsigned int,char far *);
 extern unsigned int far pascal PARSE_COMMA_EXPRESSION(unsigned int);
@@ -146,7 +146,7 @@ extern unsigned int far pascal MAKE_LIST_NODE(unsigned int,unsigned int);
    be pulled into the non-returning arm. A dead if (after a return) is parsed and
    dropped. */
 static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned char far *flag,
-    struct C25Context far *context)
+    struct InlineContext far *context)
 {
     unsigned int condition;
     unsigned int then_part;
@@ -228,8 +228,8 @@ static unsigned int far pascal PARSE_INLINE_IF(unsigned char chained,unsigned ch
     return result;
 }
 
-/* ---- PARSE_INLINE_STATEMENT (listing 1314) ---- */
-unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *flag,struct C25Context far *context);
+
+unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *flag,struct InlineContext far *context);
 extern void far pascal REQUIRE_TOKEN_ELSE_ERROR(unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_CAST_NODE(unsigned int,unsigned int);
 extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
@@ -238,7 +238,7 @@ extern void far pascal SKIP_TO_SYNC_TOKEN(unsigned int);
    (see the overview). Labels ("name :" and stray ":") are skipped. For "else" and for
    tokens that cannot start a statement, result is returned without being set, as in the
    original. Returns 0 for dead code (after a return). */
-unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct C25Context far *context)
+unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct InlineContext far *context)
 {
     unsigned char saved;
     register unsigned int result;
@@ -300,12 +300,12 @@ unsigned int far pascal PARSE_INLINE_STATEMENT(unsigned char far *flag,struct C2
     return result;
 }
 
-/* ---- PARSE_INLINE_BLOCK (listing 14F5) ---- */
+
 extern unsigned int SCOPE_POOL_SEG;
 extern void far pascal POP_SCOPE(unsigned char);
 
 /* PARSE_INLINE_BLOCK: parses { ... } as a comma list, closing the block's scope. */
-unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *flag,struct C25Context far *context)
+unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *flag,struct InlineContext far *context)
 {
     unsigned int result;
 
@@ -321,24 +321,24 @@ unsigned int far pascal PARSE_INLINE_BLOCK(unsigned char far *flag,struct C25Con
     return result;
 }
 
-/* ---- EXPR_REGISTER_NEED (listing 1550) ---- */
+
 /* 9-byte parameter binding and the 0x9F-byte binding table. */
-struct C25Entry {
+struct InlineParameter {
     unsigned int name;          /* 0 */
     unsigned int type;          /* 2 */
     unsigned int value;         /* 4 */
     unsigned int temp;          /* 6 */
     unsigned char by_ref;       /* 8 */
 };
-struct C25Map {
-    struct C25Entry entry[17];  /* 00 */
+struct InlineParameters {
+    struct InlineParameter entry[17];  /* 00 */
     int count;                  /* 99 */
     unsigned int list;          /* 9B */
     unsigned int result;        /* 9D */
 };
 
 /* EXPR_REGISTER_NEED: index of the parameter symbol name in the binding table, or -1. */
-static int far pascal EXPR_REGISTER_NEED(unsigned int name,struct C25Map far *map)
+static int far pascal EXPR_REGISTER_NEED(unsigned int name,struct InlineParameters far *map)
 {
     register int index;
 
@@ -349,8 +349,8 @@ static int far pascal EXPR_REGISTER_NEED(unsigned int name,struct C25Map far *ma
     return index;
 }
 
-/* ---- SUBSTITUTE_LVALUE_PARAM (listing 1588) ---- */
-unsigned int far pascal SUBSTITUTE_PARAMETERS(register unsigned int node,struct C25Map far *map);
+
+unsigned int far pascal SUBSTITUTE_PARAMETERS(register unsigned int node,struct InlineParameters far *map);
 extern unsigned char far pascal IS_NAMED_OBJECT_EXPR(unsigned int);
 extern void far pascal FREE_EXPR_NODE(unsigned int);
 extern unsigned int far pascal CREATE_LOCAL_TEMP(unsigned int);
@@ -363,12 +363,12 @@ extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsign
    a temporary that is then used, since the function may change its own copy. For the
    first parameter of a member function ("this", index 0) the temporary becomes
    map->result and CTOR_THIS_ASSIGNED records whether it was assigned (flag). */
-unsigned int far pascal SUBSTITUTE_LVALUE_PARAM(register unsigned int node,struct C25Map far *map,
+unsigned int far pascal SUBSTITUTE_LVALUE_PARAM(register unsigned int node,struct InlineParameters far *map,
     unsigned char flag)
 {
     unsigned int declaration;
     unsigned int type;
-    struct C25Entry far *entry;
+    struct InlineParameter far *entry;
     register int index;
 
     if(EXPR_W(node,EXPR_OP)==EOP_DOT) {
@@ -406,17 +406,17 @@ unsigned int far pascal SUBSTITUTE_LVALUE_PARAM(register unsigned int node,struc
     return node;
 }
 
-/* ---- SUBSTITUTE_PARAMETER (listing 1703) ---- */
+
 extern unsigned int far pascal CONVERT_TO_RVALUE(unsigned int);
 extern unsigned int far pascal MAKE_ADDRESS_OF(unsigned int);
 
 /* SUBSTITUTE_PARAMETER: replaces one use (a symbol leaf) of a parameter by its
    temporary, or by a copy of the argument expression. A use of "this" as an object in a
    member function is turned back into an address. */
-static unsigned int far pascal SUBSTITUTE_PARAMETER(register unsigned int node,struct C25Map far *map)
+static unsigned int far pascal SUBSTITUTE_PARAMETER(register unsigned int node,struct InlineParameters far *map)
 {
     unsigned char convert;
-    struct C25Entry far *entry;
+    struct InlineParameter far *entry;
     register int index;
 
     index=EXPR_REGISTER_NEED(EXPR_W(node,EXPR_LEFT),map);
@@ -439,12 +439,12 @@ static unsigned int far pascal SUBSTITUTE_PARAMETER(register unsigned int node,s
     return node;
 }
 
-/* ---- SUBSTITUTE_PARAMETERS (listing 17FE) ---- */
+
 extern void far cdecl REPORT_FATAL(unsigned int);
 
 /* SUBSTITUTE_PARAMETERS: walks the body and substitutes every parameter use; the
    targets of assignments, ++/-- and & get SUBSTITUTE_LVALUE_PARAM. */
-unsigned int far pascal SUBSTITUTE_PARAMETERS(register unsigned int node,struct C25Map far *map)
+unsigned int far pascal SUBSTITUTE_PARAMETERS(register unsigned int node,struct InlineParameters far *map)
 {
     if(_SP<STACK_FLOOR) REPORT_FATAL(MSG_OUT_MEMORY);
     if(node==0 || EXPR_W(node,EXPR_OP)==0)
@@ -463,7 +463,6 @@ unsigned int far pascal SUBSTITUTE_PARAMETERS(register unsigned int node,struct 
     return node;
 }
 
-/* ---- FIND_LVALUE_SYMBOL (listing 18DF) ---- */
 
 /* FIND_LVALUE_SYMBOL: the symbol at the bottom of an lvalue expression (following the
    right side of commas and the left side of everything else). */
@@ -478,7 +477,6 @@ static unsigned int far pascal FIND_LVALUE_SYMBOL(register unsigned int node)
     return EXPR_W(node,EXPR_LEFT);
 }
 
-/* ---- IS_TRIVIAL_ARGUMENT (listing 1913) ---- */
 
 /* IS_TRIVIAL_ARGUMENT: 1 for arguments cheap enough to repeat: symbols, constants,
    member pointer constants (0x48) and &symbol. */
@@ -507,7 +505,7 @@ static unsigned int far pascal COUNT_SYMBOL_USES(register unsigned int name,regi
     return COUNT_SYMBOL_USES(name,EXPR_W(node,EXPR_LEFT))+COUNT_SYMBOL_USES(name,EXPR_W(node,EXPR_RIGHT));
 }
 
-/* ---- BIND_INLINE_PARAMETERS (listing 19E2) ---- */
+
 extern unsigned int BCC_TREE_SPECIAL;
 extern unsigned int far pascal FIND_NAME_IN_LIST(unsigned int,unsigned int);
 extern unsigned int far pascal ANALYZE_AND_DECAY(unsigned int,unsigned int);
@@ -524,8 +522,8 @@ static unsigned int far pascal BIND_INLINE_PARAMETERS(unsigned int call,unsigned
 {
     unsigned char reference;
     unsigned int result;
-    struct C25Entry far *entry;
-    struct C25Map map;
+    struct InlineParameter far *entry;
+    struct InlineParameters map;
     register unsigned int argument;
     register unsigned int parameter;
 
@@ -536,7 +534,7 @@ static unsigned int far pascal BIND_INLINE_PARAMETERS(unsigned int call,unsigned
     CTOR_THIS_ASSIGNED=0;
     parameter=TYPE_W(SYM_W(BCC_TREE_SPECIAL,SYM_TYPE),TYPE_PARAMS);
     while(parameter) {
-        entry=(struct C25Entry far *)map.entry+map.count++;
+        entry=(struct InlineParameter far *)map.entry+map.count++;
         entry->name=FIND_NAME_IN_LIST(FORMAL_W(parameter,FORMAL_NAME),SCOPE_W(CURRENT_SCOPE,SCOPE_NAMES));
         entry->type=FORMAL_W(parameter,FORMAL_TYPE);
         entry->by_ref=(EXPR_FLAGS[TYPE_W(entry->type,TYPE_KIND)]&0x14) && (TYPE_B(entry->type,TYPE_ATTRS)&0x20);
@@ -569,11 +567,10 @@ static unsigned int far pascal BIND_INLINE_PARAMETERS(unsigned int call,unsigned
     return result;
 }
 
-/* ---- EXPAND_FUNCTION_BODY (listing 1C20) ---- */
 
 /* EXPAND_FUNCTION_BODY: parses an ordinary inline function body ({ expected) and binds
    the call's arguments into it. */
-static unsigned int far pascal EXPAND_FUNCTION_BODY(unsigned int call,struct C25Context far *context)
+static unsigned int far pascal EXPAND_FUNCTION_BODY(unsigned int call,struct InlineContext far *context)
 {
     unsigned char sub;
     register unsigned int body;
@@ -588,7 +585,6 @@ static unsigned int far pascal EXPAND_FUNCTION_BODY(unsigned int call,struct C25
     return body;
 }
 
-/* ---- ASSIGNS_TO_THIS (listing 1C79) ---- */
 
 /* ASSIGNS_TO_THIS: 1 when the tree assigns to the "this" symbol (CTOR_THIS_SYMBOL),
    the old C++ way for a constructor to choose its own storage. */
@@ -602,7 +598,7 @@ static unsigned char far pascal ASSIGNS_TO_THIS(register unsigned int node)
     return ASSIGNS_TO_THIS(EXPR_W(node,EXPR_LEFT)) || ASSIGNS_TO_THIS(EXPR_W(node,EXPR_RIGHT));
 }
 
-/* ---- SAVE_THIS_ARG_IN_TEMP (listing 1D0C) ---- */
+
 extern unsigned int far pascal BUILD_THIS_NODE(unsigned int);
 
 /* SAVE_THIS_ARG_IN_TEMP: for a constructor that assigns to this: stores the call's
@@ -622,7 +618,7 @@ static unsigned int far pascal SAVE_THIS_ARG_IN_TEMP(register unsigned int node)
     return node;
 }
 
-/* ---- FINISH_CONSTRUCTOR_BODY (listing 1DAE) ---- */
+
 extern unsigned int far pascal CHECK_NULL_CONSTANT(unsigned int,unsigned char far *);
 extern unsigned int far pascal BUILD_THIS_ALLOCATION(unsigned int,unsigned int);
 
@@ -661,12 +657,12 @@ static void far pascal FINISH_CONSTRUCTOR_BODY(unsigned char flag,unsigned int f
     *list=JOIN_COMMA_EXPR(*list,BUILD_THIS_NODE(CTOR_THIS_SYMBOL));
 }
 
-/* ---- EXPAND_CONSTRUCTOR_BODY (listing 1EEC) ---- */
+
 extern unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char,unsigned int);
 
 /* EXPAND_CONSTRUCTOR_BODY: parses the member initialiser list and body of an inline
    constructor and binds the arguments. */
-static unsigned int far pascal EXPAND_CONSTRUCTOR_BODY(unsigned int call,struct C25Context far *context)
+static unsigned int far pascal EXPAND_CONSTRUCTOR_BODY(unsigned int call,struct InlineContext far *context)
 {
     unsigned char sub;
     unsigned int body;
@@ -689,13 +685,13 @@ static unsigned int far pascal EXPAND_CONSTRUCTOR_BODY(unsigned int call,struct 
     return body;
 }
 
-/* ---- EXPAND_DESTRUCTOR_BODY (listing 1FB7) ---- */
+
 extern unsigned int far pascal BUILD_DESTRUCTOR_BODY(unsigned int,unsigned int,unsigned char,unsigned int);
 
 /* EXPAND_DESTRUCTOR_BODY: parses an inline destructor body, appends the member and
    base destructor calls (BUILD_DESTRUCTOR_BODY, with the delete flag parameter) and
    guards it all with "this != 0". */
-static unsigned int far pascal EXPAND_DESTRUCTOR_BODY(unsigned int call,struct C25Context far *context)
+static unsigned int far pascal EXPAND_DESTRUCTOR_BODY(unsigned int call,struct InlineContext far *context)
 {
     unsigned int value;
     unsigned int name;
@@ -719,7 +715,7 @@ static unsigned int far pascal EXPAND_DESTRUCTOR_BODY(unsigned int call,struct C
     return result;
 }
 
-/* ---- MAKE_RVALUE (listing 209E) ---- */
+
 extern unsigned char far pascal IS_LVALUE(unsigned int);
 
 /* MAKE_RVALUE: makes sure the expanded body is not an lvalue (prefixes "0,") so the
@@ -731,7 +727,7 @@ static unsigned int far pascal MAKE_RVALUE(register unsigned int list)
     return list;
 }
 
-/* ---- CHECK_RECURSIVE_EXPANSION (listing 20CE) ---- */
+
 extern unsigned char far pascal LIST_CONTAINS_VALUE(unsigned int,unsigned int);
 extern unsigned int far pascal LIST_CONS(unsigned int,unsigned int);
 
@@ -745,9 +741,9 @@ static unsigned char far pascal CHECK_RECURSIVE_EXPANSION(register unsigned int 
     return 0;
 }
 
-/* ---- REPLAY_FUNCTION_BODY (listing 20FB) ---- */
+
 extern void far pascal STREAM_SEEK(unsigned int,int);
-extern void far pascal STREAM_GET_TOKEN(unsigned int,struct C233Token far *);
+extern void far pascal STREAM_GET_TOKEN(unsigned int,struct TokenRecord far *);
 extern unsigned int far pascal EXPR_BANK_MARK(void);
 extern unsigned int far pascal PACK_EXPR_TREE(unsigned int);
 extern void far pascal EXPR_BANK_RESET(unsigned int);
@@ -758,13 +754,13 @@ extern void far pascal EXPR_BANK_RESET(unsigned int);
    (CURRENT_FUNCTION_TYPE), and frees packed trees made meanwhile. For a constructor the
    member initialisers are analysed and kept packed in PACKED_INIT_EXPR. */
 static unsigned int far pascal REPLAY_FUNCTION_BODY(register unsigned int call,
-    struct C25Context far *context)
+    struct InlineContext far *context)
 {
     unsigned int saved_input;
     unsigned int saved_depth;
     unsigned int mark;
-    struct C233Token saved_token;
-    struct C233Token saved_lookahead;
+    struct TokenRecord saved_token;
+    struct TokenRecord saved_lookahead;
     register unsigned int result;
 
     saved_token=CURRENT_TOKEN_RECORD;
@@ -801,7 +797,7 @@ static unsigned int far pascal REPLAY_FUNCTION_BODY(register unsigned int call,
     return result;
 }
 
-/* ---- EXPAND_SPECIAL_MEMBER_BODY (listing 2272) ---- */
+
 extern unsigned int far pascal BUILD_SPECIAL_MEMBER_BODY(unsigned int);
 
 /* EXPAND_SPECIAL_MEMBER_BODY: expansion of a compiler-generated special member (its
@@ -818,7 +814,7 @@ static unsigned int far pascal EXPAND_SPECIAL_MEMBER_BODY(unsigned int call)
     return body;
 }
 
-/* ---- EXPAND_INLINE_CALL (listing 22E0) ---- */
+
 extern unsigned int RETURN_FORM_SEEN;
 extern void far pascal QUEUE_DEFERRED_SYMBOL(unsigned int);
 extern void far pascal PUSH_SCOPE(unsigned char);
@@ -839,7 +835,7 @@ unsigned int far pascal EXPAND_INLINE_CALL(register unsigned int node)
     unsigned int function_type;
     unsigned int pending;
     unsigned char is_inline;
-    struct C25Context context;
+    struct InlineContext context;
     unsigned int saved_class_type;
     unsigned int function;      /* the called function, then the saved BCC_TREE_SPECIAL: one stack slot in the original */
     unsigned int saved_root;

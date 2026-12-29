@@ -5,9 +5,6 @@
 /* Overview: far entry that compacts the movable area of bank 0 so that all
    its free space forms one node at the high end; returns that node's offset
    (valid in bank 0's DS) or 0. */
-/* Unbuilt hardware-domain wrapper proposal for resident0094:19FB..1A1A.
-   WORD result transports the actual AX bank-relative offset; no observed
-   consumer establishes a stronger cross-bank pointer/result interpretation. */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"

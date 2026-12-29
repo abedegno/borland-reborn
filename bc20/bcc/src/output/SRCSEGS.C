@@ -3,7 +3,6 @@
    segment change, find by serial); probably for line-number debug records. Entry points:
    NEW_SERIAL_NODE, CLONE_NODE_KEEP_SERIAL, CLONE_NODE_NEW_SERIAL, FIND_NODE_BY_SERIAL. Map
    of all sources: docs/SOURCE-MAP.md. */
-/* Original CO064 record160: NEW_SERIAL_NODE CLONE_NODE_KEEP_SERIAL CLONE_NODE_NEW_SERIAL FIND_NODE_BY_SERIAL. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: a small table of source-file records kept in SRCFILE_POOL_SEG, each naming
    one source file used in one code segment and numbered by a serial. The lexer makes a
@@ -22,11 +21,11 @@
 #include <dos.h>
 
 /* Bank descriptor view shared with INITPOOL.H (segment/capacity/used/extra). */
-struct C82Bank { unsigned int segment,capacity,used,extra; };
+struct PoolBank { unsigned int segment,capacity,used,extra; };
 /* 14-byte slot; bytes 12..13 are not accessed by this unit. */
-struct C82Node { unsigned int key,flag,serial,mark,context,next; };
+struct SourceFileRecord { unsigned int key,flag,serial,mark,context,next; };
 
-extern struct C82Bank SRCFILE_POOL_SEG;
+extern struct PoolBank SRCFILE_POOL_SEG;
 extern unsigned int CODE_SEGMENT_ID;
 extern unsigned int NODE_SERIAL_COUNTER;
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int size);
@@ -34,7 +33,7 @@ extern unsigned int far pascal POOL_ALLOC(unsigned int far *pool,unsigned int si
 /* -Z: after a far store into the arena, the compiler keeps the ES already
    loaded from SRCFILE_POOL_SEG.segment instead of reading it again (as the original
    does). This assumes arena stores never alias DS:818E or DS:86CA. */
-#define NODE(h) ((struct C82Node far *)MK_FP(SRCFILE_POOL_SEG.segment,(h)))
+#define NODE(h) ((struct SourceFileRecord far *)MK_FP(SRCFILE_POOL_SEG.segment,(h)))
 
 unsigned int far pascal FIND_NODE_BY_SERIAL(unsigned int key);
 

@@ -1,3 +1,4 @@
+/* TYPESIZE.H: the declarations and record layouts of types/TYPESIZE.C. */
 #ifndef TYPESIZE_H
 #define TYPESIZE_H
 #include "RTL.H"

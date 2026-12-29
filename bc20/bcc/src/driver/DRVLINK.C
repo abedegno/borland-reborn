@@ -13,7 +13,7 @@
      them) and a new argv vector is built.
    - PROCESS_FILE_ARGUMENT is called for each file argument. It adds the default source extension when the name has none
      (DEFAULT_SOURCE_EXT, the extension set by -P, ".cpp" in the image), expands wildcards
-     (EXPAND_WILDCARDS) and calls LG0A1 for every matching file. LG0A1 prints
+     (EXPAND_WILDCARDS) and calls EMIT_OBJECT_NAME for every matching file. EMIT_OBJECT_NAME prints
      "name:" and compiles the file (.c/.cpp, COMPILE_ONE_FILE in OPTIONS.C) or assembles
      it (.asm, PATH_PROCESS); .obj files are only noted. The first file also gives the
      name of the .exe (LINK_OUTPUT_NAME) unless one is already set (probably by -e).
@@ -41,7 +41,7 @@
    C++ forced (OPTION_FLAGS bit 0); afterwards OPTION_FLAGS gets back its old value plus
    bit 1 (value 2), probably remembering that a C++ file was compiled.
    Always returns 1, so the wildcard walk goes on. */
-static int near pascal LG0A1(char far *path)
+static int near pascal EMIT_OBJECT_NAME(char far *path)
 {
     char extension[6],base[10];
     unsigned char saved;
@@ -106,7 +106,7 @@ void far pascal PROCESS_FILE_ARGUMENT(char far *path)
     unsigned int first,second;
     if(!HAS_LIB_EXTENSION(path)) {
         path=ADD_DEFAULT_EXTENSION(path,DEFAULT_SOURCE_EXT);
-        if(EXPAND_WILDCARDS(path,LG0A1)<0) {
+        if(EXPAND_WILDCARDS(path,EMIT_OBJECT_NAME)<0) {
             first=OPTION_ERROR_LIMIT;
             second=OPTION_WARNING_LIMIT;
             OPTION_WARNING_LIMIT=OPTION_ERROR_LIMIT=0;
@@ -285,7 +285,7 @@ void far pascal BCC_STRING_FILE_APPEND(char far *path)
 }
 
 /* Callback for the user library list: writes the library name and "+", line break. */
-static int near pascal C51_EMIT_PATH_CALLBACK(char far *path)
+static int near pascal EMIT_LIBRARY_NAME(char far *path)
 {
     PUT_PATH(path);
     PUT_STRING(STR_PLUS_CRLF);
@@ -303,7 +303,7 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
 {
     int result,saved_count;
     char far * far *saved_arguments;
-    struct C51Libraries near *libraries;
+    struct ModelLibraries near *libraries;
     int overlay_emitted,overlay_requested,changed;
     signed char windows_model;
     unsigned char dll_mode;
@@ -446,7 +446,7 @@ void far pascal RUN_LINKER(int count,char far * far *arguments)
                     PUT_STRING(STR_PLUS_CRLF);
                 }
                 FIND_FILE(*saved_arguments,1);
-                EXPAND_WILDCARDS(TOKEN_TEXT_BUFFER,C51_EMIT_PATH_CALLBACK);
+                EXPAND_WILDCARDS(TOKEN_TEXT_BUFFER,EMIT_LIBRARY_NAME);
             }
             ++saved_arguments;
             --saved_count;

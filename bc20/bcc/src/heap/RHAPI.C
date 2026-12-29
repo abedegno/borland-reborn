@@ -22,8 +22,7 @@
    reserve overlay_reserve (C31_*), and evict a block (RH_HANDLE_TRY_FLAG20/40).
    ADOPT_EXTERNAL_REGIONS runs once at start-up (INIT_MEMORY_MANAGER in
    MEMINIT.C).  Bank 0's record is told from the others by bank_flags & 4. */
-/* CODE_2:1D7F..2BB0, the heap's handle API (no listing; the old linkgroup
-   gap LG002).  Most entries are far pascal _loadds functions taking a
+/* The heap's handle API.  Most entries are far pascal _loadds functions taking a
    handle pointer: they resolve the handle to a bank and node offset
    (BCC_POOL_RESOLVE_WORD), switch DS to that bank, act on the node, and
    report status in HEAP_STATUS (0, 1000h, 1002h).

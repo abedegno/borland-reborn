@@ -1,3 +1,4 @@
+/* INITLIST.H: the declarations and record layouts of parser/INITLIST.C. */
 #ifndef INITLIST_H
 #define INITLIST_H
 #include "DATA.H"

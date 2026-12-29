@@ -4,8 +4,6 @@
    Map of all sources: docs/SOURCE-MAP.md. */
 /* Overview: far entry that returns the byte size last asked for (request_size) of
    the block behind a handle word, in whatever bank it is. */
-/* Complete reconstruction, original0094:2C48..2C7B/full51.
-   Current-bank near view; no owned storage or observed-caller claim. */
 #include <dos.h>
 #include "RHHEAP.H"
 #include "DATA.H"

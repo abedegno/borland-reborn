@@ -7,8 +7,6 @@
    deletes the swap files (banks 1 and 2), frees the EMS pages (bank 3) and
    extended memory (bank 4) of the banks that were set up, then shuts the
    overlay manager down. */
-/* Complete reconstruction of original0094:2D67..2DA8/full65.
-   Declarations describe only these actual ignored-result call sites. */
 #include "DATA.H"
 extern void near pascal DISCARD_SWAP_BANK(unsigned int bank);
 extern void near pascal RELEASE_EMS_BANK(void);

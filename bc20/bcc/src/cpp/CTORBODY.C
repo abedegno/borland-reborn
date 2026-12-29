@@ -35,9 +35,9 @@
 
 
 /* 0000..002A: discard a parsed tree while suppressing ordinary call handling. */
-/* C11FLUSH: skips a parenthesized argument list after an error: parses it with
+/* SKIP_INITIALIZER_ARGUMENTS: skips a parenthesized argument list after an error: parses it with
    IN_ERROR_RECOVERY set (so no calls are processed, probably) and frees it. */
-static void near pascal C11FLUSH(void)
+static void near pascal SKIP_INITIALIZER_ARGUMENTS(void)
 {
     unsigned char saved;
 
@@ -76,12 +76,11 @@ static unsigned int near pascal CTORBODY(register unsigned int owner,
 }
 
 
-/* 00C2 */
-/* C11MEMBER: one mem-initializer member(args): parses the arguments and adds an entry
+/* PARSE_MEMBER_INITIALIZER: one mem-initializer member(args): parses the arguments and adds an entry
    with this->member initialized from them (BUILD_INIT_CALL) in front of list. Reports a
    name that is not a data member (MSG_NOT_DATA_MEMBER_CAN_T) and a member initialized
    twice (MSG_MEMBER_INITIALIZED; the arguments are skipped). Returns the new list. */
-static unsigned int near pascal C11MEMBER(register unsigned int member,
+static unsigned int near pascal PARSE_MEMBER_INITIALIZER(register unsigned int member,
     unsigned int list)
 {
     unsigned int expression;
@@ -94,7 +93,7 @@ static unsigned int near pascal C11MEMBER(register unsigned int member,
     while(scan) {
         if(MINIT_W(scan,MINIT_TARGET)==member) {
             REPORT_NAME_DIAGNOSTIC(MSG_MEMBER_INITIALIZED,MEMBER_W(member,MEMB_NAME));
-            C11FLUSH();
+            SKIP_INITIALIZER_ARGUMENTS();
             return list;
         }
         scan=MINIT_W(scan,MINIT_NEXT);
@@ -108,15 +107,14 @@ static unsigned int near pascal C11MEMBER(register unsigned int member,
     return entry;
 }
 
-/* 017F */
-/* C11BASE: one mem-initializer Base(args) for base entry parameter: parses the
+/* PARSE_BASE_INITIALIZER: one mem-initializer Base(args) for base entry parameter: parses the
    arguments and adds an entry for the base class to list. A base with constructors is
    initialized by a base-constructor call on this; one without is assigned at its
    subobject address (virtual bases through the virtual base pointer). When the class
    may assign to this (hidden) the result is stored back into this, marked with node
    flag 0x10 so CHECK_CPP_ASSIGNMENT does not warn. A base initialized twice is
    MSG_BASE_CLASS_INITIALIZED. */
-static unsigned int near pascal C11BASE(unsigned int parameter,
+static unsigned int near pascal PARSE_BASE_INITIALIZER(unsigned int parameter,
     unsigned char hidden,unsigned int list)
 {
     unsigned int scan;
@@ -128,7 +126,7 @@ static unsigned int near pascal C11BASE(unsigned int parameter,
     for(scan=list;scan;scan=MINIT_W(scan,MINIT_NEXT)) {
         if(MINIT_W(scan,MINIT_TARGET)==type) {
             REPORT_NAME_DIAGNOSTIC(MSG_BASE_CLASS_INITIALIZED,SYM_W(TAG_W(TYPE_W(type,TYPE_TAG_BODY),TAG_SYMBOL),SYM_NAME));
-            C11FLUSH();
+            SKIP_INITIALIZER_ARGUMENTS();
             return list;
         }
     }
@@ -151,16 +149,15 @@ static unsigned int near pascal C11BASE(unsigned int parameter,
     return entry;
 }
 
-/* 02AE */
-/* C11UNNAMED: an old-style mem-initializer with no name, (args), which initializes the
+/* PARSE_UNNAMED_INITIALIZER: an old-style mem-initializer with no name, (args), which initializes the
    first base class; reports MSG_MULTIPLE_BASE_CLASSES when the class has more than one
    base, else MSG_BASE_INITIALIZATION (probably an anachronism warning). */
-static unsigned int near pascal C11UNNAMED(unsigned char hidden,
+static unsigned int near pascal PARSE_UNNAMED_INITIALIZER(unsigned char hidden,
     unsigned int list)
 {
     unsigned int result;
 
-    result=C11BASE(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES),hidden,list);
+    result=PARSE_BASE_INITIALIZER(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES),hidden,list);
     if(BASE_W(TAG_W(TYPE_W(CURRENT_CLASS_TYPE,TYPE_TAG_BODY),TAG_BASES),BASE_NEXT))
         REPORT_CURRENT_TOKEN(MSG_MULTIPLE_BASE_CLASSES);
     else
@@ -168,7 +165,6 @@ static unsigned int near pascal C11UNNAMED(unsigned char hidden,
     return result;
 }
 
-/* 030B: first genuine overlay export. */
 /* PARSE_MEMBER_INITIALIZERS: parses an optional ": init, init ..." list of the
    constructor of CURRENT_CLASS_TYPE, sorting the entries into members, ordinary bases
    and virtual bases, and returns the whole initialization expression: virtual bases
@@ -199,12 +195,12 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
                 name=CURRENT_TOKEN_VALUE;
                 ADVANCE_TOKEN();
                 if((member=FIND_MEMBER_BY_NAME(name,CURRENT_CLASS_TYPE))) {
-                    members=C11MEMBER(member,members);
+                    members=PARSE_MEMBER_INITIALIZER(member,members);
                     goto next;
                 }
                 if(!(symbol=LOOKUP_NAME(name))) {
                     REPORT_NAME_DIAGNOSTIC(MSG_UNDEFINED_SYMBOL,name);
-                    C11FLUSH();
+                    SKIP_INITIALIZER_ARGUMENTS();
                     goto next;
                 }
                 type=SYM_W(symbol,SYM_TYPE);
@@ -212,25 +208,25 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
                     ((int)SYM_B(symbol,SYM_STORAGE_CLASS)>>3)!=8) {
                     REPORT_DIAGNOSTIC(MSG_NOT_MEMBER,(long)NAME_TEXT_COPY(name),
                         (long)FORMAT_TYPE(CURRENT_CLASS_TYPE));
-                    C11FLUSH();
+                    SKIP_INITIALIZER_ARGUMENTS();
                     goto next;
                 }
                 found=CTORBODY(CURRENT_CLASS_TYPE,type);
                 if(!found) {
                     REPORT_DIAGNOSTIC(MSG_NOT_BASE_CLASS,(long)NAME_TEXT_COPY(name),
                         (long)FORMAT_TYPE(CURRENT_CLASS_TYPE));
-                    C11FLUSH();
+                    SKIP_INITIALIZER_ARGUMENTS();
                     goto next;
                 }
                 if(BASE_B(found,BASE_VIRTUAL))
-                    inherited=C11BASE(found,hidden,inherited);
+                    inherited=PARSE_BASE_INITIALIZER(found,hidden,inherited);
                 else
-                    ordinary=C11BASE(found,hidden,ordinary);
+                    ordinary=PARSE_BASE_INITIALIZER(found,hidden,ordinary);
             } else if(!parameters) {
                 REPORT_CURRENT_TOKEN(MSG_NO_BASE_CLASS);
-                C11FLUSH();
+                SKIP_INITIALIZER_ARGUMENTS();
             } else
-                ordinary=C11UNNAMED(hidden,ordinary);
+                ordinary=PARSE_UNNAMED_INITIALIZER(hidden,ordinary);
         next:
             C11_EXPECT(5);
         }
@@ -242,7 +238,6 @@ unsigned int far pascal PARSE_MEMBER_INITIALIZERS(unsigned char hidden,unsigned 
     return result;
 }
 
-/* 04E0 */
 /* COMPILE_CONSTRUCTOR: compiles a constructor body (see the overview for the shape).
    The pieces are built as statement blocks first (first: allocate if this is 0;
    second: jump to begin if this is not 0; third: return this; finish: the
@@ -323,7 +318,6 @@ void far pascal COMPILE_CONSTRUCTOR(void)
     CTOR_DTOR_MODE=0;
 }
 
-/* 0764 */
 /* COMPILE_DESTRUCTOR: compiles a destructor body (see the overview). CTOR_DTOR_MODE is
    2 while compiling. CTOR_THIS_ASSIGNED, set if the body assigned to this, is passed
    to BUILD_DESTRUCTOR_BODY so the whole tail is then guarded by this != 0. */

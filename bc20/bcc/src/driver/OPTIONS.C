@@ -52,8 +52,7 @@ struct NameEntry {
 extern NameEntry far *ARGUMENT_LIST;
 extern NameEntry far *ARGUMENT_LIST_TAIL;
 
-/* ---- COMPILE_ONE_FILE (listing B960) ---- */
-/* row X02E_08 (offset 0x0): stub 0C85:002A = COMPILE_ONE_FILE */
+
 /* The 0x90-byte option settings and their saved copy; copied whole. */
 #ifdef IDE
 #define OPTION_BLOCK_SIZE 0x82
@@ -87,7 +86,6 @@ extern void far pascal SET_DEFAULT_OWNER_TAG(unsigned char);
 #ifdef IDE
 /* What the IDE keeps for a compile. */
 extern char far *INCLUDE_DIRECTORIES;   /* DS:66F7: the "Include directories" box */
-#include "MSG.H"
 extern unsigned int near C31_BANKS[];   /* the banks of name texts (NAMEPOOL.C); starts with the first one's handle */
 extern char far *FUNCTION_NAME_TEXT;
 extern char far *OPTION_OBJECT_NAME;
@@ -341,8 +339,7 @@ int far pascal COMPILE_ONE_FILE(char far *name)
     return result;
 }
 #endif
-/* ---- MODE_FALLBACK (listing BB95) ---- */
-/* row X02E_09 (offset 0x235): stub 0C85:002F = MODE_FALLBACK */
+
 extern void far pascal C45_LONGJUMP(void far *,int);
 
 /* Abandons the current compile: long-jumps to COMPILE_ONE_FILE with code mode. Called
@@ -361,8 +358,7 @@ void far ABANDON_COMPILE(void)
 }
 #endif
 
-/* ---- RECORD_SOURCE_NAME (listing BBA9) ---- */
-/* row X02E_06 (offset 0x249): stub 0C85:0043 = RECORD_SOURCE_NAME */
+
 extern void (far pascal *EMIT_DEPENDENCY_HOOK)(char far *);
 extern void far pascal ADD_PCH_DEPENDENCY(void);
 extern unsigned int far pascal POOL_ALLOC(unsigned int far *,unsigned int);
@@ -460,8 +456,7 @@ static int near pascal OPEN_IN_DIRECTORIES(char far *directories,char far *name)
 #endif
 
 #ifndef IDE     /* in segment 1322 there */
-/* ---- RESET_WARNINGS_TO_DEFAULT (listing BC3C) ---- */
-/* row RESET_WARNINGS_TO_DEFAULT (offset 0x2DC): stub 0C85:003E = RESET_WARNINGS_TO_DEFAULT */
+
 
 /* Sets the on/off state of all 60 warnings (WARNING_SWITCH_STATE) from the defaults
    kept in WARNING_SWITCH_TABLE. Each table entry is 4 bytes: the 3-letter -w code and
@@ -474,8 +469,6 @@ void far pascal RESET_WARNINGS_TO_DEFAULT(void)
         WARNING_SWITCH_STATE[i]=WARNING_SWITCH_TABLE[i*4+3];
 }
 
-/* ---- SAVE_WARNINGS_AS_DEFAULT (listing BC5B) ---- */
-/* row SAVE_WARNINGS_AS_DEFAULT (offset 0x2FB): stub 0C85:0039 = SAVE_WARNINGS_AS_DEFAULT */
 
 /* The reverse: makes the current warning states the defaults, so the -w options from
    the command line and configuration file hold for every file. */
@@ -487,9 +480,8 @@ void far pascal SAVE_WARNINGS_AS_DEFAULT(void)
         WARNING_SWITCH_TABLE[i*4+3]=WARNING_SWITCH_STATE[i];
 }
 #endif
-/* ---- APPLY_OPTION (listing BC7A) ---- */
+
 static int near pascal DISPATCH_OPTION_TABLE(Option near *option,char far *argument);
-/* row X02E_04 (offset 0x31A): stub 0C85:004D = APPLY_OPTION */
 extern Option  COMMAND_OPTION_TABLE[];
 
 /* Applies one option word (argument has no leading '-'). Returns nonzero when the option
@@ -507,8 +499,6 @@ int far pascal APPLY_OPTION(char far *argument,register unsigned int pass)
     return DISPATCH_OPTION_TABLE(COMMAND_OPTION_TABLE,argument);
 }
 
-/* ---- DISPATCH_OPTION_TABLE (listing BCB2) ---- */
-/* row DISPATCH_OPTION_TABLE (offset 0x352): private, no stub */
 
 /* Runs every row of the table option whose letter is argument[0] and whose level is at
    least SESSION_PHASE (so options with a low level are refused inside a compile). Returns
@@ -530,8 +520,6 @@ static int near pascal DISPATCH_OPTION_TABLE(Option near *option,char far *argum
     return found;
 }
 
-/* ---- HANDLE_FLAG_OPTION (listing BCFC) ---- */
-/* row HANDLE_FLAG_OPTION (offset 0x39C, first of two functions in the row): private, no stub */
 
 /* Byte flag: "x" or "x+" sets it to 1, "x-" to 0. "x." (only inside a compile)
    stores the current value into SAVED_OPTION_BLOCK at the same offset, so that the value
@@ -559,7 +547,6 @@ static int near pascal HANDLE_FLAG_OPTION(Option near *option,char far *argument
     }
     return 1;
 }
-/* row HANDLE_FLAG_OPTION (offset 0x415, second function inside that row, after the switch table): private, no stub */
 
 /* Like HANDLE_FLAG_OPTION for options whose flag means the opposite: "x" or "x+"
    clears the byte, "x-" sets it. */
@@ -579,8 +566,6 @@ static int near pascal HANDLE_NEGATED_FLAG_OPTION(register Option near *option,c
     return 1;
 }
 
-/* ---- HANDLE_WARNING_OPTION (listing BDB1) ---- */
-/* row HANDLE_WARNING_OPTION (offset 0x451): private, no stub */
 
 /* -w options: "-w" / "-w-" turn all warnings on or off; "-wxxx" / "-w-xxx" one warning
    by its 3-letter code; "-w." (inside a compile) all warnings back to their defaults and
@@ -627,8 +612,6 @@ static int near pascal HANDLE_WARNING_OPTION(Option near *option,char far *argum
     return 1;
 }
 
-/* ---- RESTORE_OPTION_DEFAULT (listing BE98) ---- */
-/* row RESTORE_OPTION_DEFAULT (offset 0x538): private, no stub */
 
 /* Same as the "." case of HANDLE_FLAG_OPTION: keeps the current value of the option byte
    past the end of the compile. Refused outside a compile. */
@@ -643,8 +626,6 @@ static int near pascal RESTORE_OPTION_DEFAULT(Option near *option,char far *argu
     return 1;
 }
 
-/* ---- HANDLE_SUBTABLE_OPTION (listing BEC7) ---- */
-/* row HANDLE_SUBTABLE_OPTION (offset 0x567): private, no stub */
 
 /* For multi-letter options: the row's variable is a second option table, searched with
    the next letter. */
@@ -653,8 +634,6 @@ static int near pascal HANDLE_SUBTABLE_OPTION(register Option near *option,char 
     return DISPATCH_OPTION_TABLE((Option near *)option->variable,argument);
 }
 
-/* ---- SET_OPTION_VALUE (listing BEE1) ---- */
-/* row SET_OPTION_VALUE (offset 0x581): private, no stub */
 
 /* Stores the row's fixed value into its byte variable (for example a memory model). */
 static int near pascal SET_OPTION_VALUE(register Option near *option,char far *argument)
@@ -663,16 +642,13 @@ static int near pascal SET_OPTION_VALUE(register Option near *option,char far *a
     return 1;
 }
 
-/* ---- IGNORE_OPTION (listing BEFA) ---- */
-/* row IGNORE_OPTION (offset 0x59A): private, no stub */
+
 /* Accepts the option and does nothing (handler of an option row that is ignored). */
 static int near pascal IGNORE_OPTION(Option near *option,char far *argument)
 {
     return 1;
 }
 
-/* ---- SET_STRING_OPTION (listing BF06) ---- */
-/* row SET_STRING_OPTION (offset 0x5A6): private, no stub */
 
 /* Stores a MALLOC copy of the rest of the word into the row's far-pointer variable
    (file and directory names such as -o, -n, -e). */
@@ -686,8 +662,7 @@ static int near pascal SET_STRING_OPTION(register Option near *option,char far *
     return 1;
 }
 
-/* ---- SET_BYTE_NUMBER_OPTION (listing BF53) ---- */
-/* row SET_BYTE_NUMBER_OPTION (offset 0x5F3): private, no stub */
+
 extern char  _CTYPE[];
 #define isdigit(c) (_CTYPE[(c)+1]&2)
 
@@ -707,8 +682,6 @@ static int near pascal SET_BYTE_NUMBER_OPTION(register Option near *option,char 
     return 1;
 }
 
-/* ---- SET_INT_NUMBER_OPTION (listing BFA7) ---- */
-/* row SET_INT_NUMBER_OPTION (offset 0x647): private, no stub */
 
 /* As SET_BYTE_NUMBER_OPTION, storing into a word. */
 static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char far *argument)
@@ -724,8 +697,7 @@ static int near pascal SET_INT_NUMBER_OPTION(register Option near *option,char f
     return 1;
 }
 
-/* ---- ADD_NAME_LIST_OPTION (listing BFFB) ---- */
-/* row ADD_NAME_LIST_OPTION (offset 0x69B): private, no stub */
+
 /* Appends the text to ARGUMENT_LIST, the list of extra TASM arguments that PATH_PROCESS
    (DRVLINK.C) adds; the text "-" alone empties the list. A node is a far link (4 bytes)
    and the text, hence MALLOC(length+5). */
@@ -749,8 +721,7 @@ static int near pascal ADD_NAME_LIST_OPTION(Option near *option,char far *argume
 }
 
 #ifndef IDE
-/* ---- HANDLE_CPP_EXT_OPTION (listing C09D) ---- */
-/* row HANDLE_CPP_EXT_OPTION (offset 0x73D): private, no stub */
+
 
 /* -P: compile every file as C++ (OPTION_FLAGS=1) with ".cpp" as default extension.
    -P- turns C++ forcing off. A following text (-Pext or -P-ext, with or without a
@@ -783,9 +754,9 @@ static int near pascal HANDLE_CPP_EXT_OPTION(Option near *option,char far *argum
     return 1;
 }
 
-/* ---- OPTLIB (listing C124) ---- */
-/* OPTLIB: accepted module carried over; its original options were -mm -G -O -Z -p -Y.
-   The pragmas switch to -G and no line records, then back to the unit default. */
+
+/* The linker options (-l). This part was compiled with -G and
+   without line records: the pragmas switch to that and back to the default of the file. */
 #pragma option -G -y-
 extern char LINKER_SWITCH_FLAGS[];
 #define isalnum(c) (_CTYPE[(c)+1]&14)
@@ -860,13 +831,12 @@ next_library_character:
 #pragma option -G- -y
 #endif
 
-/* ---- DEFINE_MACROS_OPTION (listing C289) ---- */
+
 #ifdef IDE
 extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
 extern void far pascal MACRO_REMOVE(char far *);
 #endif
 void far pascal ADD_COMMAND_LINE_MACRO(char far *name, char far *value);
-/* row DEFINE_MACROS_OPTION (offset 0x929): private, no stub */
 /* -Dname, -Dname=value, several separated by ';' (a backslash protects the next
    character from being taken as a separator). Each one goes to ADD_COMMAND_LINE_MACRO;
    a name without "=" gets STR_EMPTY_MACRO_VALUE. The argument text is cut in place. */
@@ -919,9 +889,8 @@ static int near pascal DEFINE_MACROS_OPTION(Option near *option, char far *argum
     return 1;
 }
 
-/* ---- UNDEFINE_MACRO_OPTION (listing C346) ---- */
+
 void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name);
-/* row UNDEFINE_MACRO_OPTION (offset 0x9E6): private, no stub */
 /* -Uname: removes name from the -D list. */
 static int near pascal UNDEFINE_MACRO_OPTION(Option near *option, char far *argument)
 {
@@ -934,9 +903,9 @@ static int near pascal UNDEFINE_MACRO_OPTION(Option near *option, char far *argu
 }
 
 #ifndef IDE
-/* ---- PATHS (listing C35D) ---- */
-/* PATHS: accepted module carried over; its original options were -mm -G -O -Z -p -Y.
-   The pragmas switch to -G and no line records, then back to the unit default. */
+
+/* The options for directories (-I, -L). This part was compiled with -G and without line
+   records: the pragmas switch to that and back to the default of the file. */
 #pragma option -G -y-
 typedef struct PathNode PathNode;
 extern PathNode far *INCLUDE_DIR_LIST;
@@ -959,10 +928,10 @@ static int near pascal BCC_SET_OPTION_LIBRARY_PATH(Option near *option,char far 
 }
 #pragma option -G- -y
 
-/* ---- PATHLIB (listing C39B) ---- */
+
 static char far *near pascal BCC_COPY_PATH(char far *path);
-/* PATHLIB: accepted module carried over; its original options were -mm -G -O -Z -p -Y.
-   The pragmas switch to -G and no line records, then back to the unit default. */
+/* Adds directories to a list. This part was compiled with -G and without line
+   records: the pragmas switch to that and back to the default of the file. */
 #pragma option -G -y-
 
 struct PathNode {
@@ -994,8 +963,7 @@ static void near pascal BCC_ADD_PATHS(char far *argument,PathNode far * far *lis
 }
 #pragma option -G- -y
 
-/* ---- ADD_COMMAND_LINE_MACRO (listing C436) ---- */
-/* row X02E_05 (offset 0xAD6): stub 0C85:0052 = ADD_COMMAND_LINE_MACRO */
+
 typedef struct DefineNode DefineNode;
 struct DefineNode {
     DefineNode far *next;
@@ -1045,8 +1013,6 @@ void far pascal ADD_COMMAND_LINE_MACRO(char far *name, char far *value)
     node->next = 0;
 }
 
-/* ---- REMOVE_COMMAND_LINE_MACRO (listing C5BD) ---- */
-/* row X02E_02 (offset 0xC5D): stub 0C85:0034 = REMOVE_COMMAND_LINE_MACRO */
 
 /* Unlinks the first -D node named name, if any. The node is not freed. */
 void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name)
@@ -1067,9 +1033,9 @@ void far pascal REMOVE_COMMAND_LINE_MACRO(char far *name)
     }
 }
 
-/* ---- PATHREV (listing C64A) ---- */
-/* PATHREV: accepted module carried over; its original options were -mm -G -O -Z -p (only far functions, so the unit-wide -Y, which pragmas cannot change, has no effect).
-   The pragmas switch to -G and no line records, then back to the unit default. */
+
+/* Puts the lists of directories in order. This part was compiled with -G and without line
+   records: the pragmas switch to that and back to the default of the file. */
 #pragma option -G -y-
 
 /* Reverses INCLUDE_DIR_LIST and SEARCH_LIST in place (see BCC_ADD_PATHS). Called once
@@ -1098,8 +1064,7 @@ void pascal far BCC_REVERSE_PATHS(void)
 }
 #pragma option -G- -y
 
-/* ---- BCC_COPY_PATH (listing C70C) ---- */
-/* row BCC_NEAR_C70C (offset 0xDAC): private, no stub (called from the PATHLIB code above as BCC_COPY_PATH) */
+
 /* Returns a MALLOC copy of the directory path with a backslash added, unless the path is
    empty or already ends in '/', '\' or ':'. */
 static char far *near pascal BCC_COPY_PATH(char far *path)
@@ -1119,8 +1084,6 @@ static char far *near pascal BCC_COPY_PATH(char far *path)
     return copy;
 }
 
-/* ---- OPEN_INCLUDE_FILE (listing C7A9) ---- */
-/* row X02E_07 (offset 0xE49): stub 0C85:0048 = OPEN_INCLUDE_FILE */
 
 extern unsigned int far pascal OPEN_SOURCE_FILE(char far *);
 /* Tries to open name in each -I directory in turn (the name is built in TOKEN_TEXT_BUFFER).
@@ -1138,8 +1101,6 @@ int far pascal OPEN_INCLUDE_FILE(char far *name)
     return 0;
 }
 
-/* ---- DEFINE_COMMAND_LINE_MACROS (listing C811) ---- */
-/* row DEFINE_COMMAND_LINE_MACROS (offset 0xEB1): stub 0C85:0020 = DEFINE_COMMAND_LINE_MACROS */
 
 extern unsigned int far pascal MACRO_DEFINE(char far *,char far *,signed char,unsigned int);
 /* Defines every -D macro in the preprocessor at the start of a compile (called from
@@ -1155,8 +1116,6 @@ void far pascal DEFINE_COMMAND_LINE_MACROS(void)
     }
 }
 
-/* ---- HANDLE_EMS_OPTION (listing C871) ---- */
-/* row HANDLE_EMS_OPTION (offset 0xF11): private, no stub */
 
 /* EMS use: "-" no EMS (EMS_PAGE_LIMIT -1), empty use all (0), "=n" use n KB, stored in
    16 KB pages rounded up; "=0" means none. */
@@ -1189,8 +1148,7 @@ static int near pascal HANDLE_EMS_OPTION(Option near *option, char far *argument
     return 1;
 }
 
-/* ---- HANDLE_EXT_MEMORY_OPTION (listing C8FF) ---- */
-/* row HANDLE_EXT_MEMORY_OPTION (offset 0xF9F): private, no stub */
+
 /* Extended memory use: "-" none (EXT_MEMORY_BASE -1), empty all (limit and bank size 0),
    "=n" sets the limit to (n+1024) KB in bytes, probably the top address with the first
    megabyte included; ",m" sets the bank size to m KB (the limit then defaults to 1 MB if

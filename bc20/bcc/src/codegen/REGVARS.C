@@ -1,7 +1,6 @@
 /* target: ovr156_C212UNIT */
 /* Role: register variable allocation. Entry points: ASSIGN_REGISTER_VARIABLES,
    FIND_OR_ADD_VARIABLE, RELEASE_VARIABLE_TABLE. Map of all sources: docs/SOURCE-MAP.md. */
-/* Original CO060 (ovr_1d80_a69d) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: the code generator's variable table and the choice of register variables.
    The variable table (VARIABLE_TABLE_SEG, 29-byte entries from offset 2 up to
@@ -28,8 +27,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV09D (listing ovr_1d80_a69d:69D0) ---- */
 static void near pascal FIND_BEST_REGISTER_VARIABLE(register unsigned int root,unsigned int far *best, unsigned int far *symbol,unsigned int far *node, signed char far *flag);
 static void near pascal MARK_BLOCK_TREE_REGISTERS(register unsigned int node, register unsigned int flags);
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
@@ -71,7 +68,7 @@ void far pascal ASSIGN_REGISTER_VARIABLES(void)
     }
 }
 
-/* ---- STAOV09E (listing ovr_1d80_a69d:6A8A) ---- */
+
 static unsigned int near pascal REGISTER_VARIABLE_SCORE(register unsigned int symbol,signed char far *flag, register unsigned int mask);
 extern unsigned int FLOW_BLOCK_POOL_SEG; extern unsigned int VARIABLE_TABLE_SEG;
 
@@ -109,8 +106,8 @@ static void near pascal FIND_BEST_REGISTER_VARIABLE(register unsigned int root,u
     }
 }
 
-/* ---- STAOV09F (listing ovr_1d80_a69d:6B38) ---- */
-/* -Z: ES is kept across far stores into the same segment (user-accepted, batch290-admission/policy-Z-extension.json). */
+
+/* -Z: ES is kept across far stores into the same segment. */
 
 
 extern unsigned int FLOW_BLOCK_POOL_SEG;
@@ -128,7 +125,7 @@ static void near pascal MARK_BLOCK_TREE_REGISTERS(register unsigned int node, re
     }
 }
 
-/* ---- STAOV0A0 (listing ovr_1d80_a69d:6B6D) ---- */
+
 /* LOWEST_SET_BIT_INDEX: number of the lowest set bit of 'value' (which must not be 0),
    i.e. the first register in a register mask. */
 static int near pascal LOWEST_SET_BIT_INDEX(unsigned int value)
@@ -139,7 +136,7 @@ static int near pascal LOWEST_SET_BIT_INDEX(unsigned int value)
     return index;
 }
 
-/* ---- STAOV0A1 (listing ovr_1d80_a69d:6B8F) ---- */
+
 extern unsigned int VARIABLE_TABLE_SEG;
 extern unsigned int far pascal BYTE_REGISTERS_MASK(void);
 
@@ -204,8 +201,7 @@ static unsigned int near pascal REGISTER_VARIABLE_SCORE(register unsigned int sy
     return total-adjustment;
 }
 
-/* ---- STAOV0A2 (listing ovr_1d80_a69d:6DA5) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
+
 extern unsigned int (far pascal *GET_SYMBOL_VARIABLE_HOOK)(unsigned int);
 extern void (far pascal *SET_SYMBOL_VARIABLE_HOOK)(unsigned int, unsigned int);
 extern unsigned int (far pascal *TYPE_HOOK)(unsigned int);
@@ -267,9 +263,7 @@ unsigned int far pascal FIND_OR_ADD_VARIABLE(register unsigned int name, unsigne
     return variable;
 }
 
-/* ---- STAOV0A3 (listing ovr_1d80_a69d:6ECA) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
-extern void (far pascal *SET_SYMBOL_VARIABLE_HOOK)(unsigned int, unsigned int);
+
 extern void far pascal RESET_TEMP_POOL(void);
 
 /* RELEASE_VARIABLE_TABLE: clears the symbol-to-entry links of all entries, empties the

@@ -4,7 +4,6 @@
    GEN_FPU_BINARY_OP, GEN_FPU_COMPARE, FPU_STORE_NODE_6C, PUSH_FLOAT_ARGUMENT,
    GEN_FLOAT_POSTINC_DEC, EMIT_FLOAT_CONSTANT, RESOLVE_STACK_BALANCE (+12 more). Map of all
    sources: docs/SOURCE-MAP.md. */
-/* Original CO062 (ovr_1d87_a854) as one source. */
 /* opts: -mm -G -O -Z -p -Y */
 /* Overview: most of this file is the code generator's 8087
    support. It builds floating-point code ops (binary ops, compares, stores, float
@@ -34,9 +33,6 @@
 #include "POOL.H"
 
 
-
-/* ---- STAOV0BA (listing ovr_1d87_a854:8540) ---- */
-
 /* OPERAND_KIND_OPCODE_DELTA: how far the 8087 op for op 'value''s operand size lies from
    the base op: reads the size byte of the op's table entry (DS:3F9F = CODE_OP_INFO_TABLE+4)
    and returns 0 below 4 bytes, else size-6 (-2 float, 2 double, 4 long double). */
@@ -51,7 +47,7 @@ static int near pascal OPERAND_KIND_OPCODE_DELTA(unsigned int value)
         return size - 6;
 }
 
-/* ---- STAOV0BB (listing ovr_1d87_a854:8578) ---- */
+
 /* SWAP_OPERAND_OPCODE: the operand-reversed form of 8087 op 'value' (0x29-0x2B and
    0x38-0x3A move up by 3, 0x2C-0x2E and 0x3B-0x3D down by 3; probably FSUB/FSUBR and
    FDIV/FDIVR); other ops are returned unchanged. */
@@ -69,7 +65,7 @@ int far pascal SWAP_OPERAND_OPCODE(register int value)
     }
 }
 
-/* ---- STAOV0BC (listing ovr_1d87_a854:85BC) ---- */
+
 extern unsigned int EXPR_POOL_SEG;
 extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
@@ -89,9 +85,8 @@ unsigned int far pascal GEN_FPU_BINARY_OP(unsigned int type,register unsigned in
     return NEW_CODE_NODE(offset+OPERAND_KIND_OPCODE_DELTA(last),0,first,last);
 }
 
-/* ---- STAOV0BD (listing ovr_1d87_a854:8614) ---- */
+
 unsigned int far pascal FLOAT_TEMP_NODE(int index, unsigned int value);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
 
 /* GEN_FPU_COMPARE: builds an 8087 compare of 'other' with 'value', then moves the 8087
@@ -113,7 +108,7 @@ void far pascal GEN_FPU_COMPARE(unsigned int other,register unsigned int value)
     NEW_CONSTANT_NODE(0xA9,0L);
 }
 
-/* ---- STAOV0BE (listing ovr_1d87_a854:86D9) ---- */
+
 /* FPU_STORE_NODE_6C: builds 'store 8087 value 'mode' into 'value'' (op 0x6C sized by
    'value', working in place on it) followed by FWAIT; returns the store op. */
 unsigned int far pascal FPU_STORE_NODE_6C(unsigned int value, unsigned int mode)
@@ -126,11 +121,9 @@ unsigned int far pascal FPU_STORE_NODE_6C(unsigned int value, unsigned int mode)
     return result;
 }
 
-/* ---- STAOV0BF (listing ovr_1d87_a854:8712) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int (far pascal *SIZE_OF_TYPE_CHECKED_HOOK)(unsigned int);
 extern unsigned long far pascal GENERATE_EXPRESSION(unsigned int,unsigned int);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
 
 /* PUSH_FLOAT_ARGUMENT: passes floating argument 'node': SP is lowered by its size (op 0xAD
    with -size), and the value is stored into the new stack slot (op 0xB2, whose offset
@@ -152,12 +145,8 @@ unsigned int far pascal PUSH_FLOAT_ARGUMENT(register unsigned int node)
     return result;
 }
 
-/* ---- STAOV0C0 (listing ovr_1d87_a854:879C) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned int (far pascal *EXPAND_COMPOUND_ASSIGN_HOOK)(unsigned int);
-extern unsigned int far pascal CODE_OP_FOR_NODE(unsigned int);
-extern unsigned int far pascal NEW_CODE_NODE(unsigned int,unsigned char,unsigned int,unsigned int);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
 
 /* GEN_FLOAT_POSTINC_DEC: x++ or x-- on a floating x (EOP_POSTINC/EOP_POSTDEC): loads x
    (the result), adds or subtracts 1 to a copy (FLD ST(0), FLD1 and the op of the
@@ -179,7 +168,7 @@ unsigned int far pascal GEN_FLOAT_POSTINC_DEC(register unsigned int node,unsigne
     return result;
 }
 
-/* ---- STAOV0C1 (listing ovr_1d87_a854:885C) ---- */
+
 /* COMPARE_TEN_BYTES: 0 when the two 10-byte long doubles are identical, else 1. */
 static int near pascal COMPARE_TEN_BYTES(unsigned char far *first,
                                       unsigned char far *second)
@@ -196,15 +185,13 @@ static int near pascal COMPARE_TEN_BYTES(unsigned char far *first,
     return 0;
 }
 
-/* ---- STAOV0C2 (listing ovr_1d87_a854:888A) ---- */
-extern unsigned int EXPR_POOL_SEG;
+
 extern unsigned char BCC_PACK_FLAG;
 extern unsigned int (far pascal *STRING_LITERAL_SYMBOL_HOOK)(void);
 extern void far pascal RTL_LONG_TO_LDOUBLE(long,void far *);
 extern void far pascal RTL_LDOUBLE_ROUND_TO_FLOAT(void far *);
 extern void far pascal RTL_LDOUBLE_TO_FLOAT(void far *,void far *);
 extern void far pascal RTL_LDOUBLE_TO_DOUBLE(void far *,void far *);
-extern unsigned int far pascal NEW_CONSTANT_NODE(unsigned int,long);
 extern unsigned int far pascal NEW_VARIABLE_NODE(unsigned int,unsigned int,unsigned int,unsigned char);
 extern unsigned int far pascal BYTE_POOL_LENGTH(void);
 extern unsigned int far pascal MERGE_DUPLICATE_BYTES(unsigned int);
@@ -256,7 +243,7 @@ unsigned int far pascal EMIT_FLOAT_CONSTANT(unsigned int node)
 }
 #undef OPERAND
 
-/* ---- STAOV0C3 (listing ovr_1d87_a854:8A27) ---- */
+
 extern unsigned int FLOW_BLOCK_POOL_SEG;
 
 /* RESOLVE_STACK_BALANCE: when STACK_BALANCE_NEEDED, walks all ops in block order counting
@@ -318,7 +305,6 @@ void far pascal RESOLVE_STACK_BALANCE(void)
     }
 }
 
-/* ---- STAOV0C4 (listing ovr_1d87_a854:8B5C) ---- */
 
 /* RESET_TEMP_POOL: forgets the spill temporaries, the scratch temporary and the 8087 stack
    depth (called by RELEASE_VARIABLE_TABLE after each function). */
@@ -329,9 +315,9 @@ void far pascal RESET_TEMP_POOL(void)
     EVAL_STACK_MAX = -1;
 }
 
-/* ---- ACQUIRE_POOLED_NODE (listing ovr_1d87_a854:8B73) ---- */
+
 unsigned int far pascal ACQUIRE_POOLED_NODE(void);
-/* -Z: ES is kept across far stores into the same segment (user-accepted, batch290-admission/policy-Z-extension.json). */
+/* -Z: ES is kept across far stores into the same segment. */
 
 
 extern unsigned int VARIABLE_TABLE_SEG;
@@ -351,7 +337,6 @@ unsigned int far pascal ACQUIRE_POOLED_NODE(void)
         return POOLED_NODE_STACK[POOLED_NODE_TOP--];
 }
 
-/* ---- STAOV0C6 (listing ovr_1d87_a854:8BB0) ---- */
 
 /* RELEASE_POOLED_NODE: returns spill temporary 'value' for reuse (at most 100 are kept). */
 void far pascal RELEASE_POOLED_NODE(unsigned int value)
@@ -362,8 +347,7 @@ void far pascal RELEASE_POOLED_NODE(unsigned int value)
     }
 }
 
-/* ---- STAOV0C7 (listing ovr_1d87_a854:8BCF) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
+
 extern unsigned int far pascal FIND_OR_ADD_VARIABLE(unsigned int value,
     unsigned char first, unsigned char second);
 extern unsigned int far pascal NEW_PLAIN_CODE_NODE(unsigned int size,
@@ -385,7 +369,7 @@ unsigned int far pascal FLOAT_TEMP_NODE(int index, unsigned int value)
     return NEW_PLAIN_CODE_NODE(LEAF_OPCODE_KIND_OFFSET[index] + 0x0F, SCRATCH_TEMP_VARIABLE, value);
 }
 
-/* ---- STAOV0C8 (listing ovr_1d87_a854:8C34) ---- */
+
 extern unsigned int far pascal POOL_ALLOC(char far *state, unsigned int size);
 
 /* SPILL_EVAL_STACK_TO_TEMPS: before op 'value', records a spill (history action 4) of
@@ -407,7 +391,6 @@ void far pascal SPILL_EVAL_STACK_TO_TEMPS(unsigned int value)
     EVAL_STACK_SPILLED = EVAL_STACK_TOP;
 }
 
-/* ---- STAOV0C9 (listing ovr_1d87_a854:8CA3) ---- */
 
 /* FPU_STACK_OPERAND_OR_ZERO: returns op 'value' when its result is a value on the 8087
    stack (an op with table flag 2 that is neither dead nor folded into an operand,
@@ -434,8 +417,6 @@ unsigned int far pascal FPU_STACK_OPERAND_OR_ZERO(unsigned int value)
     return 0;
 }
 
-/* ---- STAOV0CA (listing ovr_1d87_a854:8D1A) ---- */
-extern unsigned int far pascal POOL_ALLOC(char far *state, unsigned int size);
 
 /* RELOAD_SPILLED_EVAL_ENTRY: before op 'second', records the reload (history action 5) of
    spilled value 'first' from the top spilled level's temporary, which is released.
@@ -455,7 +436,6 @@ static void far pascal RELOAD_SPILLED_EVAL_ENTRY(unsigned int first, unsigned in
     EVAL_STACK_SPILLED--;
 }
 
-/* ---- STAOV0CB (listing ovr_1d87_a854:8D84) ---- */
 
 /* POP_EVAL_STACK_OPERANDS: op 'node' (a record offset) at op number 'value' consumes its
    8087 operands: right, then left (not for a sequence op 3), each reloaded first if it
@@ -483,7 +463,6 @@ void far pascal POP_EVAL_STACK_OPERANDS(register unsigned int node,unsigned int 
     EVAL_STACK_TOP=level;
 }
 
-/* ---- STAOV0CC (listing ovr_1d87_a854:8E15) ---- */
 
 /* PUSH_EVAL_STACK: op 'value' leaves its result on the 8087 stack. */
 void far pascal PUSH_EVAL_STACK(unsigned int value)
@@ -494,8 +473,7 @@ void far pascal PUSH_EVAL_STACK(unsigned int value)
         EVAL_STACK_MAX = EVAL_STACK_TOP;
 }
 
-/* ---- STAOV0CD (listing ovr_1d87_a854:8E3B) ---- */
-extern unsigned int VARIABLE_TABLE_SEG;
+
 extern void far pascal EMIT_INSN_NO_OPERANDS(unsigned int);
 extern void far pascal EMIT_INSN_NODE(unsigned int,unsigned int);
 extern void far pascal EMIT_INSN_NODE_REG(unsigned int,unsigned int,unsigned char);
@@ -524,7 +502,6 @@ void far pascal EMIT_FPU_OP_ON_OPERAND(unsigned int kind,register unsigned int v
     }
 }
 
-/* ---- STAOV0CE (listing ovr_1d87_a854:8EBD) ---- */
 
 /* REMAP_JUMP_KIND: the jump kind to use after an 8087 compare, from JUMP_KIND_REMAP_TABLE
    (probably signed conditions to the unsigned ones that SAHF's carry and zero flags
@@ -535,7 +512,6 @@ int far pascal REMAP_JUMP_KIND(register unsigned int index)
     return index;
 }
 
-/* ---- STAOV0CF (listing ovr_1d87_a854:8ED0) ---- */
 
 /* EMIT_SAVED_REG_PUSHES: emits one FLDZ (0x8A) per bit of SAVED_REG_MASK, probably
    reserving 8087 stack slots at function entry (called from the prologues in FRAME.C). */
@@ -550,7 +526,7 @@ void far pascal EMIT_SAVED_REG_PUSHES(void)
     }
 }
 
-/* ---- STAOV0D0 (listing ovr_1d87_a854:8EF2) ---- */
+
 extern void far pascal EMIT_INSN_REG(unsigned int value, unsigned char count);
 
 /* EMIT_SAVED_REG_POPS: removes those slots at function exit: one discard (0x90) per slot,

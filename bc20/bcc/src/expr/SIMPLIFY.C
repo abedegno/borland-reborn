@@ -36,7 +36,7 @@
 #include "MSG.H"
 #include "POOL.H"
 #include "IDE.H"
-typedef struct { unsigned char bytes[10]; } C40RealStorage;   /* a 10-byte real, as in LOWEREXP.H */
+typedef struct { unsigned char bytes[10]; } RealBytes;   /* a 10-byte real, as in LOWEREXP.H */
 
 /* FOLD_ADD_SIGNED .. FOLD_SHIFT_UNSIGNED: the constant arithmetic used by the folding
    code, one function per operator and signedness so that APPLY_CONSTANT_OP can be
@@ -44,50 +44,43 @@ typedef struct { unsigned char bytes[10]; } C40RealStorage;   /* a 10-byte real,
    from both divisions and 0 from FOLD_MOD_UNSIGNED; only FOLD_MOD_SIGNED has no check.
    SIMPLIFY_DIVIDE and SIMPLIFY_MODULO report division by zero before folding. The
    shift helpers shift right for a negative count (SIMPLIFY_SHIFT folds >> that way). */
-/* ---- FOLD_ADD_SIGNED (listing 7380) ---- */
-/* row FOLD_ADD_SIGNED (offset 0x0): stub 0C67:002A = FOLD_ADD_SIGNED */
+
 long far pascal FOLD_ADD_SIGNED(long left,long right)
 {
     return left+right;
 }
 /* FOLD_ADD_UNSIGNED: left + right as unsigned longs. */
-/* ---- FOLD_ADD_UNSIGNED (listing 7393) ---- */
-/* row FOLD_ADD_UNSIGNED (offset 0x13): stub 0C67:0020 = FOLD_ADD_UNSIGNED */
+
 unsigned long far pascal FOLD_ADD_UNSIGNED(unsigned long left,unsigned long right)
 {
     return left+right;
 }
 /* FOLD_SUB_SIGNED: left - right as signed longs. */
-/* ---- FOLD_SUB_SIGNED (listing 73A6) ---- */
-/* row FOLD_SUB_SIGNED (offset 0x26): stub 0C67:0066 = FOLD_SUB_SIGNED */
+
 long far pascal FOLD_SUB_SIGNED(long left,long right)
 {
     return left-right;
 }
 /* FOLD_SUB_UNSIGNED: left - right as unsigned longs. */
-/* ---- FOLD_SUB_UNSIGNED (listing 73B9) ---- */
-/* row FOLD_SUB_UNSIGNED (offset 0x39): stub 0C67:003E = FOLD_SUB_UNSIGNED */
+
 unsigned long far pascal FOLD_SUB_UNSIGNED(unsigned long left,unsigned long right)
 {
     return left-right;
 }
 /* FOLD_MUL_SIGNED: left * right as signed longs. */
-/* ---- FOLD_MUL_SIGNED (listing 73CC) ---- */
-/* row FOLD_MUL_SIGNED (offset 0x4C): stub 0C67:006B = FOLD_MUL_SIGNED */
+
 long far pascal FOLD_MUL_SIGNED(long left,long right)
 {
     return left*right;
 }
 /* FOLD_MUL_UNSIGNED: left * right as unsigned longs. */
-/* ---- FOLD_MUL_UNSIGNED (listing 73E4) ---- */
-/* row FOLD_MUL_UNSIGNED (offset 0x64): stub 0C67:0043 = FOLD_MUL_UNSIGNED */
+
 unsigned long far pascal FOLD_MUL_UNSIGNED(unsigned long left,unsigned long right)
 {
     return left*right;
 }
 /* FOLD_DIV_SIGNED: left / right as signed longs; a zero divisor gives left unchanged. */
-/* ---- FOLD_DIV_SIGNED (listing 73FC) ---- */
-/* row FOLD_DIV_SIGNED (offset 0x7C): stub 0C67:005C = FOLD_DIV_SIGNED */
+
 long far pascal FOLD_DIV_SIGNED(long left,long right)
 {
     if (right==0)
@@ -95,8 +88,7 @@ long far pascal FOLD_DIV_SIGNED(long left,long right)
     return left/right;
 }
 /* FOLD_DIV_UNSIGNED: left / right as unsigned longs; a zero divisor gives left unchanged. */
-/* ---- FOLD_DIV_UNSIGNED (listing 7424) ---- */
-/* row FOLD_DIV_UNSIGNED (offset 0xA4): stub 0C67:0039 = FOLD_DIV_UNSIGNED */
+
 unsigned long far pascal FOLD_DIV_UNSIGNED(unsigned long left,unsigned long right)
 {
     if (right==0)
@@ -104,15 +96,13 @@ unsigned long far pascal FOLD_DIV_UNSIGNED(unsigned long left,unsigned long righ
     return left/right;
 }
 /* FOLD_MOD_SIGNED: left % right as signed longs (no zero check). */
-/* ---- FOLD_MOD_SIGNED (listing 744C) ---- */
-/* row FOLD_MOD_SIGNED (offset 0xCC): stub 0C67:0070 = FOLD_MOD_SIGNED */
+
 long far pascal FOLD_MOD_SIGNED(long left,long right)
 {
     return left%right;
 }
 /* FOLD_MOD_UNSIGNED: left % right as unsigned longs; a zero divisor gives 0. */
-/* ---- FOLD_MOD_UNSIGNED (listing 7464) ---- */
-/* row FOLD_MOD_UNSIGNED (offset 0xE4): stub 0C67:0048 = FOLD_MOD_UNSIGNED */
+
 unsigned long far pascal FOLD_MOD_UNSIGNED(unsigned long left,unsigned long right)
 {
     if (right==0)
@@ -120,29 +110,25 @@ unsigned long far pascal FOLD_MOD_UNSIGNED(unsigned long left,unsigned long righ
     return left%right;
 }
 /* FOLD_AND_LONG: left & right. */
-/* ---- FOLD_AND_LONG (listing 748A) ---- */
-/* row FOLD_AND_LONG (offset 0x10A): stub 0C67:002F = FOLD_AND_LONG */
+
 long far pascal FOLD_AND_LONG(long left,long right)
 {
     return left&right;
 }
 /* FOLD_OR_LONG: left | right. */
-/* ---- FOLD_OR_LONG (listing 749D) ---- */
-/* row SIMPLIFY_EXPRESSION (offset 0x11D): stub 0C67:0025 = FOLD_OR_LONG (SIMPLIFY_EXPRESSION is the name of stub 0C67:0061) */
+
 long far pascal FOLD_OR_LONG(long left,long right)
 {
     return left|right;
 }
 /* FOLD_XOR_LONG: left ^ right. */
-/* ---- FOLD_XOR_LONG (listing 74B0) ---- */
-/* row FOLD_XOR_LONG (offset 0x130): stub 0C67:0034 = FOLD_XOR_LONG */
+
 long far pascal FOLD_XOR_LONG(long left,long right)
 {
     return left^right;
 }
 /* FOLD_SHIFT_SIGNED: value shifted left by count, or arithmetically right by minus a negative count. */
-/* ---- FOLD_SHIFT_SIGNED (listing 74C3) ---- */
-/* row FOLD_SHIFT_SIGNED (offset 0x143): stub 0C67:0057 = FOLD_SHIFT_SIGNED */
+
 long far pascal FOLD_SHIFT_SIGNED(long value,long count)
 {
     if (count<0)
@@ -150,8 +136,7 @@ long far pascal FOLD_SHIFT_SIGNED(long value,long count)
     return value<<count;
 }
 /* FOLD_SHIFT_UNSIGNED: value shifted left by count, or logically right by minus a negative count. */
-/* ---- FOLD_SHIFT_UNSIGNED (listing 74F8) ---- */
-/* row FOLD_SHIFT_UNSIGNED (offset 0x178): stub 0C67:004D = FOLD_SHIFT_UNSIGNED */
+
 unsigned long far pascal FOLD_SHIFT_UNSIGNED(unsigned long value,long count)
 {
     if (count<0)
@@ -159,8 +144,7 @@ unsigned long far pascal FOLD_SHIFT_UNSIGNED(unsigned long value,long count)
     return value<<count;
 }
 
-/* ---- COMPARE_SIGNED_LONG (listing 752D) ---- */
-/* row COMPARE_SIGNED_LONG (offset 0x1AD): stub none (static) = COMPARE_SIGNED_LONG */
+
 /* COMPARE_SIGNED_LONG / COMPARE_UNSIGNED_LONG: -1, 0 or 1 like strcmp, for folding
    comparisons of constants. */
 static int far pascal COMPARE_SIGNED_LONG(long left,long right)
@@ -172,8 +156,7 @@ static int far pascal COMPARE_SIGNED_LONG(long left,long right)
     return 1;
 }
 /* COMPARE_UNSIGNED_LONG: -1, 0 or 1 comparing left and right as unsigned longs. */
-/* ---- COMPARE_UNSIGNED_LONG (listing 7562) ---- */
-/* row COMPARE_UNSIGNED_LONG (offset 0x1E2): stub none (static) = COMPARE_UNSIGNED_LONG */
+
 static int far pascal COMPARE_UNSIGNED_LONG(unsigned long left,unsigned long right)
 {
     if (left==right)
@@ -183,16 +166,14 @@ static int far pascal COMPARE_UNSIGNED_LONG(unsigned long left,unsigned long rig
     return 1;
 }
 
-/* ---- NO_REAL_FOLD (listing 7597) ---- */
-/* row NO_REAL_FOLD (offset 0x217): stub 0C67:0052 = NO_REAL_FOLD */
+
 /* NO_REAL_FOLD: the "floating" operation for operators that have none (%, &, |, ^,
    shifts); it leaves the left value unchanged. */
 void far pascal NO_REAL_FOLD(long left,long right)
 {
 }
 
-/* ---- POWER_OF_TWO_SHIFT (listing 759E) ---- */
-/* row POWER_OF_TWO_SHIFT (offset 0x21E): stub none (static) = POWER_OF_TWO_SHIFT */
+
 /* POWER_OF_TWO_SHIFT: *single = 1 when value (> 0) is a power of two, with *shift its
    exponent. */
 static void near pascal POWER_OF_TWO_SHIFT(long value,unsigned char far *single,int far *shift)
@@ -205,10 +186,9 @@ static void near pascal POWER_OF_TWO_SHIFT(long value,unsigned char far *single,
     *shift=count;
 }
 
-/* ---- CONSTANT_TRUTH_VALUE (listing 75F6) ---- */
-/* row X02A_11 (offset 0x276): stub 0C67:0075 = CONSTANT_TRUTH_VALUE */
+
 extern unsigned int  EXPR_POOL_SEG;
-extern C40RealStorage near  REAL_ZERO;     /* the 10-byte real 0.0 */
+extern RealBytes near  REAL_ZERO;     /* the 10-byte real 0.0 */
 extern int far pascal RTL_LDOUBLE_COMPARE(void far *,void far *);
 
 /* CONSTANT_TRUTH_VALUE: truth value of expr when known at compile time: 0 for a zero
@@ -235,8 +215,7 @@ unsigned int far pascal CONSTANT_TRUTH_VALUE(register unsigned int expr)
     return 2;
 }
 
-/* ---- REPLACE_WITH_INT_CONSTANT (listing 767A) ---- */
-/* row REPLACE_WITH_INT_CONSTANT (offset 0x2FA): stub none (static) = REPLACE_WITH_INT_CONSTANT */
+
 extern unsigned int far pascal MAKE_INT_CONSTANT(unsigned int,long);
 extern void far pascal FREE_EXPR_TREE(unsigned int);
 
@@ -250,8 +229,6 @@ static unsigned int near pascal REPLACE_WITH_INT_CONSTANT(long value,unsigned in
     return result;
 }
 
-/* ---- REPLACE_WITH_TYPED_CONSTANT (listing 76A4) ---- */
-/* row REPLACE_WITH_TYPED_CONSTANT (offset 0x324): stub none (static) = REPLACE_WITH_TYPED_CONSTANT */
 
 /* REPLACE_WITH_TYPED_CONSTANT: frees expr and returns a constant value of expr's type. */
 static unsigned int near pascal REPLACE_WITH_TYPED_CONSTANT(long value,unsigned int expr)
@@ -263,8 +240,7 @@ static unsigned int near pascal REPLACE_WITH_TYPED_CONSTANT(long value,unsigned 
     return result;
 }
 
-/* ---- REPLACE_WITH_LEFT (listing 76D5) ---- */
-/* row REPLACE_WITH_LEFT (offset 0x355): stub none (static) = REPLACE_WITH_LEFT */
+
 extern void far pascal FREE_EXPR_NODE(unsigned int);
 
 /* REPLACE_WITH_LEFT: frees expr and its right operand and returns its left operand. */
@@ -278,8 +254,7 @@ static unsigned int near pascal REPLACE_WITH_LEFT(unsigned int expr)
     return result;
 }
 
-/* ---- NEGATE_CONSTANT (listing 7704) ---- */
-/* row NEGATE_CONSTANT (offset 0x384): stub none (static) = NEGATE_CONSTANT */
+
 extern long (far pascal *TOKEN_CONVERT)(long,int);
 
 /* NEGATE_CONSTANT: negates an integer or floating constant node in place (for floating
@@ -298,10 +273,9 @@ static void near pascal NEGATE_CONSTANT(register unsigned int expr)
     }
 }
 
-/* ---- WRAP_IN_UNARY_NODE (listing 778E) ---- */
-/* row WRAP_IN_UNARY_NODE (offset 0x40E): stub none (static) = WRAP_IN_UNARY_NODE */
+
 extern unsigned int far pascal ALLOC_EXPR_NODE(void);
-struct C023Node { unsigned int words[13]; };
+struct ExprNode { unsigned int words[13]; };
 
 /* WRAP_IN_UNARY_NODE: a new node with operator op (e.g. 0x2E EOP_NEG, 0x2F EOP_COMPL)
    over expr, copying expr's type and source position. */
@@ -310,16 +284,15 @@ static unsigned int near pascal WRAP_IN_UNARY_NODE(unsigned int op,unsigned int 
     register unsigned int node;
 
     node=ALLOC_EXPR_NODE();
-    *(struct C023Node far *)MK_FP(EXPR_POOL_SEG,node)=
-        *(struct C023Node far *)MK_FP(EXPR_POOL_SEG,expr);
+    *(struct ExprNode far *)MK_FP(EXPR_POOL_SEG,node)=
+        *(struct ExprNode far *)MK_FP(EXPR_POOL_SEG,expr);
     EXPR_W(node,EXPR_OP)=op;
     EXPR_W(node,EXPR_LEFT)=expr;
     EXPR_W(node,EXPR_RIGHT)=0;
     return node;
 }
 
-/* ---- SIMPLIFY_CALL (listing 77CD) ---- */
-/* row SIMPLIFY_CALL (offset 0x44D): stub none (static) = SIMPLIFY_CALL */
+
 /* The IDE keeps SIMPLIFY_NODE and SIMPLIFY_EXPRESSION in another segment, with other much used
    functions; it calls the functions marked NODE_PART from there. */
 #ifdef IDE
@@ -352,8 +325,7 @@ NODE_PART pascal SIMPLIFY_CALL(register unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_CAST (listing 7878) ---- */
-/* row SIMPLIFY_CAST (offset 0x4F8): stub none (static) = SIMPLIFY_CAST */
+
 extern unsigned long far pascal RTL_LDOUBLE_TO_ULONG(void far *);
 extern long far pascal RTL_LDOUBLE_TO_LONG(void far *);
 extern void far pascal RTL_ULONG_TO_LDOUBLE(unsigned long,void far *);
@@ -431,8 +403,6 @@ NODE_PART pascal SIMPLIFY_CAST(register unsigned int expr,unsigned int flags,
     return expr;
 }
 
-/* ---- SIMPLIFY_NOT (listing 7B1C) ---- */
-/* row SIMPLIFY_NOT (offset 0x79C): stub none (static) = SIMPLIFY_NOT */
 
 /* SIMPLIFY_NOT: !constant becomes 0 or 1; !(a op b) for a comparison becomes the
    opposite comparison (COMPARE_NEGATION_TABLE), and !(x != 0) for x smaller than long
@@ -467,8 +437,6 @@ static unsigned int near pascal SIMPLIFY_NOT(unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_UNARY (listing 7BD9) ---- */
-/* row SIMPLIFY_UNARY (offset 0x859): stub none (static) = SIMPLIFY_UNARY */
 
 /* SIMPLIFY_UNARY: simplifies a unary node. The operand of &, ++ and -- counts as read
    and written (flags 6), except a function under &. In a discarded position (mode 0) *p
@@ -571,9 +539,8 @@ NODE_PART pascal SIMPLIFY_UNARY(unsigned int expr,unsigned int flags,
     return expr;
 }
 
-/* ---- APPLY_CONSTANT_OP (listing 7E38) ---- */
-/* row APPLY_CONSTANT_OP (offset 0xAB8): stub none (static) = APPLY_CONSTANT_OP */
-extern unsigned int far pascal MAKE_REAL_CONSTANT(unsigned int,C40RealStorage far *);
+
+extern unsigned int far pascal MAKE_REAL_CONSTANT(unsigned int,RealBytes far *);
 
 /* APPLY_CONSTANT_OP: computes left op right for two constants of the same sort and
    returns a new constant of type: integers with unsigned_op or signed_op (by the
@@ -599,15 +566,13 @@ static unsigned int near pascal APPLY_CONSTANT_OP(unsigned int left,unsigned int
         RTL_MEMMOVE(left_value,MK_FP(EXPR_POOL_SEG,left+EXPR_LEFT),10);
         RTL_MEMMOVE(right_value,MK_FP(EXPR_POOL_SEG,right+EXPR_LEFT),10);
         (*real_op)(left_value,right_value);
-        result=MAKE_REAL_CONSTANT(type,(C40RealStorage far *)left_value);
+        result=MAKE_REAL_CONSTANT(type,(RealBytes far *)left_value);
     }
     FREE_EXPR_NODE(right);
     FREE_EXPR_NODE(left);
     return result;
 }
 
-/* ---- FOLD_CONSTANT_OPERANDS (listing 7F1D) ---- */
-/* row FOLD_CONSTANT_OPERANDS (offset 0xB9D): stub none (static) = FOLD_CONSTANT_OPERANDS */
 
 /* FOLD_CONSTANT_OPERANDS: when both operands of expr are constants of the same sort,
    replaces expr by the folded constant (APPLY_CONSTANT_OP). */
@@ -630,8 +595,7 @@ static unsigned int near pascal FOLD_CONSTANT_OPERANDS(unsigned int expr,
     return expr;
 }
 
-/* ---- SIMPLIFY_MEMBER (listing 7F78) ---- */
-/* row SIMPLIFY_MEMBER (offset 0xBF8): stub none (static) = SIMPLIFY_MEMBER */
+
 extern unsigned int far pascal MAKE_BINARY_NODE(unsigned int,unsigned int,unsigned int);
 extern unsigned int far pascal MAKE_ADDRESS_OF(unsigned int);
 extern unsigned int far pascal MAKE_POINTER_TYPE(unsigned int,unsigned int,unsigned char);
@@ -691,11 +655,10 @@ static unsigned int near pascal SIMPLIFY_MEMBER(unsigned int expr,unsigned int m
     return expr;
 }
 
-/* ---- SIMPLIFY_MULTIPLY (listing 8149) ---- */
-/* row SIMPLIFY_MULTIPLY (offset 0xDC9): stub none (static) = SIMPLIFY_MULTIPLY */
+
 extern unsigned int far *BCC_TYPE_PTR;
-extern C40RealStorage near  REAL_ONE;   /* 1.0 */
-extern C40RealStorage near  REAL_MINUS_ONE;     /* -1.0 */
+extern RealBytes near  REAL_ONE;   /* 1.0 */
+extern RealBytes near  REAL_MINUS_ONE;     /* -1.0 */
 extern long (far pascal *FOLD_MUL_SIGNED_FN)(long,long);
 extern long (far pascal *FOLD_MUL_UNSIGNED_FN)(long,long);
 extern void (far pascal *REAL_MUL_FN)(void far *,void far *);
@@ -776,8 +739,7 @@ static unsigned int near pascal SIMPLIFY_MULTIPLY(unsigned int expr,unsigned int
     return expr;
 }
 
-/* ---- SIMPLIFY_DIVIDE (listing 8433) ---- */
-/* row SIMPLIFY_DIVIDE (offset 0x10B3): stub none (static) = SIMPLIFY_DIVIDE */
+
 extern long (far pascal *FOLD_DIV_SIGNED_FN)(long,long);
 extern long (far pascal *FOLD_DIV_UNSIGNED_FN)(long,long);
 extern void (far pascal *REAL_DIV_FN)(void far *,void far *);
@@ -819,8 +781,7 @@ static unsigned int near pascal SIMPLIFY_DIVIDE(unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_MODULO (listing 85BB) ---- */
-/* row SIMPLIFY_MODULO (offset 0x123B): stub none (static) = SIMPLIFY_MODULO */
+
 extern long (far pascal *FOLD_MOD_SIGNED_FN)(long,long);
 extern long (far pascal *FOLD_MOD_UNSIGNED_FN)(long,long);
 extern void (far pascal *NO_REAL_FOLD_FN)(void far *,void far *);
@@ -854,8 +815,6 @@ static unsigned int near pascal SIMPLIFY_MODULO(unsigned int expr)
     return expr;
 }
 
-/* ---- BOTH_SAME_KIND_CONSTANT (listing 86A7) ---- */
-/* row BOTH_SAME_KIND_CONSTANT (offset 0x1327): stub none (static) = BOTH_SAME_KIND_CONSTANT */
 
 /* BOTH_SAME_KIND_CONSTANT: 1 when left and right are both integer constants or both
    floating constants. */
@@ -864,8 +823,7 @@ static unsigned char near pascal BOTH_SAME_KIND_CONSTANT(unsigned int left,unsig
     return (EXPR_W(left,EXPR_OP)==EOP_CONST || EXPR_W(left,EXPR_OP)==3) && EXPR_W(left,EXPR_OP)==EXPR_W(right,EXPR_OP);
 }
 
-/* ---- SIMPLIFY_ADD (listing 86DD) ---- */
-/* row SIMPLIFY_ADD (offset 0x135D): stub none (static) = SIMPLIFY_ADD */
+
 extern long (far pascal *FOLD_ADD_SIGNED_FN)(long,long);
 extern long (far pascal *FOLD_ADD_UNSIGNED_FN)(long,long);
 extern void (far pascal *REAL_ADD_FN)(void far *,void far *);
@@ -988,8 +946,6 @@ static unsigned int near pascal SIMPLIFY_ADD(unsigned int expr)
     return expr;
 }
 
-/* ---- FOLD_FAR_POINTER_CONSTANT (listing 8B84) ---- */
-/* row FOLD_FAR_POINTER_CONSTANT (offset 0x1804): stub none (static) = FOLD_FAR_POINTER_CONSTANT */
 
 /* FOLD_FAR_POINTER_CONSTANT: segment:offset (operator 0x2D) of two constants becomes
    one 32-bit constant (segment in the high word). */
@@ -1001,8 +957,7 @@ static unsigned int near pascal FOLD_FAR_POINTER_CONSTANT(unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_SUBTRACT (listing 8BCA) ---- */
-/* row SIMPLIFY_SUBTRACT (offset 0x184A): stub none (static) = SIMPLIFY_SUBTRACT */
+
 extern long (far pascal *FOLD_SUB_SIGNED_FN)(long,long);
 extern long (far pascal *FOLD_SUB_UNSIGNED_FN)(long,long);
 extern void (far pascal *REAL_SUB_FN)(void far *,void far *);
@@ -1148,8 +1103,7 @@ static unsigned int near pascal SIMPLIFY_SUBTRACT(unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_AND (listing 9106) ---- */
-/* row SIMPLIFY_AND (offset 0x1D86): stub none (static) = SIMPLIFY_AND */
+
 extern long (far pascal *FOLD_AND_LONG_FN)(long,long);
 
 /* SIMPLIFY_AND: constants fold; x & 0 is 0, x & -1 is x. */
@@ -1168,8 +1122,7 @@ static unsigned int near pascal SIMPLIFY_AND(unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_OR (listing 91B0) ---- */
-/* row SIMPLIFY_OR (offset 0x1E30): stub none (static) = SIMPLIFY_OR */
+
 extern long (far pascal *FOLD_OR_LONG_FN)(long,long);
 
 /* SIMPLIFY_OR: constants fold; x | 0 is x, x | -1 is -1. */
@@ -1188,8 +1141,7 @@ static unsigned int near pascal SIMPLIFY_OR(unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_XOR (listing 925C) ---- */
-/* row SIMPLIFY_XOR (offset 0x1EDC): stub none (static) = SIMPLIFY_XOR */
+
 extern long (far pascal *FOLD_XOR_LONG_FN)(long,long);
 
 /* SIMPLIFY_XOR: constants fold; x ^ 0 is x, x ^ -1 is ~x. */
@@ -1208,8 +1160,7 @@ static unsigned int near pascal SIMPLIFY_XOR(unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_SHIFT (listing 9308) ---- */
-/* row SIMPLIFY_SHIFT (offset 0x1F88): stub none (static) = SIMPLIFY_SHIFT */
+
 extern long (far pascal *FOLD_SHIFT_SIGNED_FN)(long,long);
 extern long (far pascal *FOLD_SHIFT_UNSIGNED_FN)(long,long);
 
@@ -1239,8 +1190,7 @@ static unsigned int near pascal SIMPLIFY_SHIFT(unsigned int expr,int direction)
     return expr;
 }
 
-/* ---- CHECK_COMPARE_RANGE (listing 945C) ---- */
-/* row CHECK_COMPARE_RANGE (offset 0x20DC): stub none (static) = CHECK_COMPARE_RANGE */
+
 struct Range { long minimum,maximum; };
 extern struct Range  TYPE_RANGE_TABLE[];
 extern void far pascal REPORT_DIAGNOSTIC_AT(int,long,long,unsigned int,unsigned int);
@@ -1279,8 +1229,7 @@ static void near pascal CHECK_COMPARE_RANGE(unsigned int expr)
     }
 }
 
-/* ---- SIMPLIFY_COMPARISON (listing 95ED) ---- */
-/* row SIMPLIFY_COMPARISON (offset 0x226D): stub none (static) = SIMPLIFY_COMPARISON */
+
 extern unsigned char far pascal EXPRESSIONS_EQUAL(unsigned int,unsigned int,unsigned char);
 
 /* SIMPLIFY_COMPARISON: equal is 1 when the comparison holds for equal operands (==, <=,
@@ -1321,8 +1270,7 @@ static unsigned int near pascal SIMPLIFY_COMPARISON(unsigned int expr,unsigned c
     return expr;
 }
 
-/* ---- SIMPLIFY_LOGICAL_AND (listing 974D) ---- */
-/* row SIMPLIFY_LOGICAL_AND (offset 0x23CD): stub none (static) = SIMPLIFY_LOGICAL_AND */
+
 extern unsigned char far pascal IS_SIDE_EFFECT_FREE(unsigned int);
 
 /* SIMPLIFY_LOGICAL_AND: simplifies a && b. A false constant left side makes it 0 (the
@@ -1379,8 +1327,6 @@ NODE_PART pascal SIMPLIFY_LOGICAL_AND(unsigned int expr,unsigned int mode)
     return expr;
 }
 
-/* ---- SIMPLIFY_LOGICAL_OR (listing 988C) ---- */
-/* row SIMPLIFY_LOGICAL_OR (offset 0x250C): stub none (static) = SIMPLIFY_LOGICAL_OR */
 
 /* SIMPLIFY_LOGICAL_OR: the same for a || b with true and false exchanged. */
 NODE_PART pascal SIMPLIFY_LOGICAL_OR(unsigned int expr,unsigned int mode)
@@ -1440,8 +1386,6 @@ NODE_PART pascal SIMPLIFY_LOGICAL_OR(unsigned int expr,unsigned int mode)
     return expr;
 }
 
-/* ---- SIMPLIFY_ASSIGN (listing 99DB) ---- */
-/* row SIMPLIFY_ASSIGN (offset 0x265B): stub none (static) = SIMPLIFY_ASSIGN */
 
 /* SIMPLIFY_ASSIGN: x = x is replaced by x. */
 static unsigned int near pascal SIMPLIFY_ASSIGN(unsigned int expr)
@@ -1457,8 +1401,6 @@ static unsigned int near pascal SIMPLIFY_ASSIGN(unsigned int expr)
     return expr;
 }
 
-/* ---- SIMPLIFY_COMMA (listing 9A1B) ---- */
-/* row SIMPLIFY_COMMA (offset 0x269B): stub none (static) = SIMPLIFY_COMMA */
 
 /* SIMPLIFY_COMMA: simplifies a chain of commas without recursion, in the same threaded
    stack style as ANALYZE_COMMA_EXPR (expr/COMMAEXP.C): left_stack and right_stack are
@@ -1535,8 +1477,7 @@ NODE_PART pascal SIMPLIFY_COMMA(unsigned int expr,unsigned int mode)
     }
 }
 
-/* ---- SIMPLIFY_BINARY (listing 9B6B) ---- */
-/* row SIMPLIFY_BINARY (offset 0x27EB): stub none (static) = SIMPLIFY_BINARY */
+
 /* This row also holds MAKE_VOID_ZERO_NODE (offset 0x2A2A, after the switch table), which has no row of its own. */
 extern unsigned int far pascal CONVERT_EXPR_TO_TYPE(unsigned int,unsigned int,unsigned int);
 
@@ -1673,8 +1614,6 @@ static unsigned int near pascal MAKE_VOID_ZERO_NODE(void)
     return CONVERT_EXPR_TO_TYPE(VOID_TYPE,MAKE_INT_CONSTANT(INT_TYPE,0L),0);
 }
 
-/* ---- SIMPLIFY_CONDITIONAL (listing 9DCD) ---- */
-/* row SIMPLIFY_CONDITIONAL (offset 0x2A4D): stub none (static) = SIMPLIFY_CONDITIONAL */
 
 /* SIMPLIFY_CONDITIONAL: c ? a : b. A constant condition keeps only the chosen arm; equal
    arms make it (c, a); in a discarded position both arms become void. Any error makes
@@ -1738,8 +1677,7 @@ NODE_PART pascal SIMPLIFY_CONDITIONAL(unsigned int expr,unsigned int mode)
 }
 
 #ifndef IDE     /* in segment 140F there */
-/* ---- SIMPLIFY_NODE (listing A02F) ---- */
-/* row SIMPLIFY_NODE (offset 0x2CAF): stub none (static) = SIMPLIFY_NODE */
+
 extern char far * far pascal SYMBOL_NAME_TEXT(unsigned int);
 
 /* SIMPLIFY_NODE: the dispatcher (see the overview). Symbol leaves record their use and
@@ -1813,8 +1751,6 @@ NODE_DISPATCHER pascal SIMPLIFY_NODE(unsigned int expr,unsigned int flags,
     return expr;
 }
 
-/* ---- SIMPLIFY_EXPRESSION (listing A224) ---- */
-/* row X02A_05 (offset 0x2EA4): stub 0C67:0061 = SIMPLIFY_EXPRESSION */
 
 /* SIMPLIFY_EXPRESSION: entry point. mode nonzero: the value is discarded (expression
    statement); 0: the value is used and its symbols count as read. Returns the
