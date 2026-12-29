@@ -29,13 +29,30 @@ code	segment	byte public 'CODE'
 	extrn	beep:near
 	extrn	tsrsetup:near
 
+; DOS functions (INT 21h)
+DOS_GET_DTA		equ	2Fh
+DOS_VERSION		equ	30h
+DOS_KEEP		equ	31h		; ends the program and stays resident
+DOS_GET_INDOS		equ	34h		; where the InDOS flag is
+DOS_GET_VECTOR		equ	35h
+DOS_CLOSE		equ	3Eh
+
+TSR_MUX	equ	'TS'		; the INT 2Fh interface, see TESS.ASM
+TSR_ENABLE	equ	10h
+COPYRIGHT_SUM	equ	0E0h		; what the bytes of the copyright line add up to
+
+; the keyboard buffer in the BIOS data area
+KBHEAD	equ	1Ah
+KBSTART	equ	80h		; on an AT: where the buffer starts and ends
+KBBUF	equ	1Eh		; where it is when the BIOS does not say so
+
 ; TsrInstall: AX = hot key, BX = flags, DX = bytes to keep resident.
 ; Hooks the interrupts and terminates, staying resident
 tsrinstall:	mov	word ptr tsrcs, cs
 	push	dx
 	push	bx
 	push	ax
-	mov	ax, 3000h
+	mov	ax, DOS_VERSION*256
 	int	21h
 	mov	byte ptr dosmajor, al
 	push	cs
@@ -44,15 +61,15 @@ tsrinstall:	mov	word ptr tsrcs, cs
 	mov	di, offset tsrinfo
 	mov	cx, 0Ah
 	rep movsb
-	mov	ax, 3400h
+	mov	ax, DOS_GET_INDOS*256
 	int	21h
 	mov	word ptr indosptr, bx
 	mov	word ptr indosptr+2, es
 	cmp	byte ptr dosmajor, 4
 	ja	@@7
 	mov	word ptr critptr+2, es
-	mov	cx, 8000h
-	mov	bx, 0
+	mov	cx, 8000h		; find DOS's critical error flag: look for "cmp byte ptr [flag], n"
+	mov	bx, 0			; with "mov sp" after it, at even addresses and then at odd ones
 @@1:	mov	ax, 3E80h
 	mov	di, bx
 	repne scasw
@@ -84,7 +101,7 @@ tsrinstall:	mov	word ptr tsrcs, cs
 	xor	ax, ax
 	mov	word ptr tsrflags, ax
 	push	es
-	mov	ax, 2F00h
+	mov	ax, DOS_GET_DTA*256
 	int	21h
 	mov	word ptr tsrdta+2, es
 	mov	word ptr tsrdta, bx
@@ -102,14 +119,14 @@ tsrinstall:	mov	word ptr tsrcs, cs
 	je	@@11
 	add	ah, al
 	jmp	@@10
-@@11:	cmp	ah, 0E0h		; or THELP beeps for ever
+@@11:	cmp	ah, COPYRIGHT_SUM		; or THELP beeps for ever
 	je	@@12
 	call	beep
 	jmp	@@11
 @@12:	push	ds
 	mov	ax, word ptr tsrpsp
 	mov	ds, ax
-	mov	bx, 18h
+	mov	bx, 18h			; close the standard files, but keep their entries in the PSP
 	mov	cx, 3
 @@13:	push	word ptr [bx]
 	inc	bx
@@ -119,7 +136,7 @@ tsrinstall:	mov	word ptr tsrcs, cs
 @@14:	push	cx
 	mov	bx, cx
 	dec	bx
-	mov	ah, 3Eh
+	mov	ah, DOS_CLOSE
 	int	21h
 	pop	cx
 	loop	@@14
@@ -130,13 +147,13 @@ tsrinstall:	mov	word ptr tsrcs, cs
 	dec	bx
 	loop	@@15
 	pop	ds
-	mov	ax, 3508h
+	mov	ax, DOS_GET_VECTOR*256+8
 	int	21h
-	cmp	word ptr es:[bx-4], 4B53h
+	cmp	word ptr es:[bx-4], 'KS'	; SideKick's timer handler?
 	jne	@@18
-	cmp	word ptr es:[bx-2], 4942h
+	cmp	word ptr es:[bx-2], 'IB'
 	jne	@@18
-	mov	cx, 64h
+	mov	cx, 100			; a je a little after a "pop ds" becomes a jmp
 	mov	al, 1Fh
 	mov	di, bx
 @@16:	repne scasb
@@ -148,19 +165,19 @@ tsrinstall:	mov	word ptr tsrcs, cs
 @@18:	push	ds
 	mov	ax, 40h
 	mov	ds, ax
-	mov	si, 80h
+	mov	si, KBSTART
 	lodsw
 	or	ax, ax
 	jne	@@19
-	mov	di, 80h
+	mov	di, KBSTART
 	push	ds
 	pop	es
 	cli
-	mov	ax, 1Eh
+	mov	ax, KBBUF
 	stosw
 	add	ax, 20h
 	stosw
-	mov	di, 1Ah
+	mov	di, KBHEAD
 	sub	ax, 20h
 	stosw
 	stosw
@@ -169,8 +186,8 @@ tsrinstall:	mov	word ptr tsrcs, cs
 	xor	ax, ax
 	inc	ax
 	call	tsrhook
-	mov	ax, 5453h
-	mov	bx, 10h
+	mov	ax, TSR_MUX
+	mov	bx, TSR_ENABLE
 	mov	cx, word ptr tsrnumber
 	int	2Fh
 	push	ds
@@ -186,7 +203,7 @@ tsrinstall:	mov	word ptr tsrcs, cs
 	shr	dx, 1
 	inc	dx
 	xor	al, al
-	mov	ah, 31h
+	mov	ah, DOS_KEEP
 	int	21h
 @@20:	ret
 
@@ -214,8 +231,8 @@ tsrcheck:	push	ds
 	push	ds
 	push	si
 	xor	cx, cx
-	xor	bx, bx
-	mov	ax, 5453h
+	xor	bx, bx			; function 0: is it loaded?
+	mov	ax, TSR_MUX
 	int	2Fh
 	pop	si
 	pop	ds
@@ -247,13 +264,13 @@ tsrstacks:	push	cs
 	mov	word ptr cs:fgstack, sp
 	mov	word ptr cs:fgstack+2, ss
 	jmp	short @@2
-	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	nosmart				; as MASM encodes it
 @@1:	and bx, 0FFFEh
 	smart
 	mov	word ptr cs:fgstack, bx
 	mov	word ptr cs:fgstack+2, es
 @@2:	mov	bx, si
-	nosmart				; MASM's encoding (TesSeRact was written for MASM): a word immediate
+	nosmart				; as MASM encodes it
 	and bx, 0FFFEh
 	smart
 	mov	word ptr cs:bgstack, bx

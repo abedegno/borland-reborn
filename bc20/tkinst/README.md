@@ -74,6 +74,8 @@ original with Exhume.
   because any IDT that cannot take `INT 3` will do.
 - `VCPI_PRESENT` is never set. So the 386 path of the switch tests for a VCPI machine can
   never run, and `analyze()` has already stopped by then on a VCPI machine anyway.
+- The safety tests of shutdown codes 0Ah and 9P set code 9's "save the 8259 masks" where they mean
+  their own (`checksafety`; only read in the code).
 - `print` is followed by unused debugging code that writes hex straight to the screen.
   Its protected-mode version uses selector 50h, an unused descriptor whose base stays 0.
 - TKINST.EXE keeps no symbols. Names are descriptive, ANALYZE.ASM's too: its return-to-real

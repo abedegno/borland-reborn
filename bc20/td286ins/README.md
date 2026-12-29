@@ -79,6 +79,7 @@ Each has a `bug:` comment at its place in the source. "Run" means seen by runnin
 | When TD286.EXE cannot be opened for writing it says "Cannot access" and then "Cannot find" as well. | `main` | run |
 | The database is not found when there is another `!` before its marker. | `finddb` | run, with a made file |
 | It asks for the machine's name also when no `.DB` file is written (`-a -x`): the test jumps to the next instruction. | `getcomment` | read |
+| The safety tests of shutdown codes 0Ah and 9P set code 9's "save the 8259 masks" where they mean their own. | `checksafety` | read |
 | `-x`, "Don't try to update", does nothing without `-a`. | `main` | read |
 | A `.DB` file that cannot be made is not noticed. | `writedb` | read |
 
