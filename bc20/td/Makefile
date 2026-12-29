@@ -17,5 +17,6 @@ map: setup
 # the same for Turbo Profiler, whose tables are in ../tprof
 tprof:
 	$(PYTHON) tools/check.py --tprof
+	$(PYTHON) tools/seg001.py --tprof
 
 .PHONY: check setup map tprof

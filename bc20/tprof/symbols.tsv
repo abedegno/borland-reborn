@@ -392,6 +392,7 @@ _dosFunctions	DS:451E	provisional
 _dosHandler	091B:01E8	provisional
 _dosInterrupt	09CA:0221	provisional
 _dosSlot	DS:83AC	provisional
+_dostounix	0000:237E	provisional
 _doTheChanges	19B9:0043	provisional
 _dotText	DS:188A	provisional
 _dotWillDo	DS:4662	provisional
@@ -759,6 +760,7 @@ _links	DS:9208	provisional
 _listDialog	DS:5998	provisional
 _listDialogEvent	1ACA:0025	provisional
 _listEvents	06AE:05E1	provisional
+_listItems	DS:59A4	provisional
 _listNamesCount	1AFC:003E	provisional
 _listTitles	1C39:0000	provisional
 _loadAreas	19C4:0025	provisional
@@ -1263,6 +1265,7 @@ _separators	DS:468F	provisional
 _setblock	0000:3409	provisional
 _setbuf	0000:1FB2	provisional
 _setCaller	19B9:0070	provisional
+_setdate	0000:3425	provisional
 _setdisk	0000:29CE	provisional
 _setErrorHandler	091B:09F3	provisional
 _setFewLines	105F:0588	provisional
@@ -1284,6 +1287,7 @@ _setStartFlags	091B:09FE	provisional
 _setStop	19AA:005C	provisional
 _setTabs	1965:0084	provisional
 _setTheRoutine	1992:0020	provisional
+_settime	0000:3438	provisional
 _settingItems	DS:046A	provisional
 _settingsMark	DS:5F30	provisional
 _settingsPane	DS:2FFA	provisional
@@ -1416,6 +1420,7 @@ _statusToShow	DS:9266	provisional
 _stepAt	DS:8148	provisional
 _stepHandler	091B:0339	provisional
 _stepping	DS:711F	provisional
+_stime	0000:21C0	provisional
 _stop	091B:00C5	provisional
 _stopInterruptCounts	09CA:0B1A	provisional
 _stoppedAt	DS:6D6B	provisional
@@ -1446,7 +1451,6 @@ _symbolMemory	DS:5F56	provisional
 _symbolPages	DS:94D8	provisional
 _symbolsEms	DS:9186	provisional
 _symbolsInEms	DS:94DA	provisional
-_symbolsModuleHandle	DS:5A02	provisional
 _symbolTable	DS:468D	provisional
 _systemDialog	DS:0AE8	provisional
 _systemItems	DS:072A	provisional
@@ -1513,6 +1517,7 @@ _typedFiles	DS:6D2C	provisional
 _typedNumbers	DS:70BA	provisional
 _typesOfLeft	DS:8654	provisional
 _undoClose	13E4:0061	provisional
+_unixtodos	0000:24A1	provisional
 _unknown	DS:8144	provisional
 _unlink	0000:382A	provisional
 _unloadProgram	1296:0183	provisional

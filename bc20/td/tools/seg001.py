@@ -1,11 +1,13 @@
-"""Put the whole of seg001 together from the modules of map/library.tsv, in that order, and compare all 14,165 bytes.
+"""Put the whole of seg001 together from the modules of map/library.tsv, in that order, and compare all 14,165 bytes; or
+that of Turbo Profiler, 18,697 bytes, from those of ../tprof/map/library.tsv.
 
-    ../../.venv/bin/python tools/seg001.py [-v] [--need] [--spoil OFFSET]
+    ../../.venv/bin/python tools/seg001.py [--tprof] [-v] [--need] [--spoil OFFSET]
 
 The code comes from the object files: the start-up module and the library that tools/setup.py builds ("old"),
-../tdconvrt/rtl's NEARHEAP, Turbo C++ 1.00's CM.LIB, and the four sources of src/ that are assembled here.
+../tdconvrt/rtl's NEARHEAP, Turbo C++ 1.00's CM.LIB, and the four sources of src/ (for the profiler one is in ../tprof/src)
+that are built here.
 Each module's code is laid behind the one before it with the alignment that its object file asks for. Every fixup is
-then applied as TLINK does. An address in seg001 comes from this layout, never from TD.EXE. The library's data lies among
+then applied as TLINK does. An address in seg001 comes from this layout, never from the program. The library's data lies among
 the program's, which is not linked here; so the place of each module's data segment is read from the first
 address that needs it and every other use has to agree with it, and so has the data itself, byte for byte. The addresses of names
 that no module here defines come from symbols.tsv, or in the same way from their first use. Then the relocations are compared.
@@ -19,10 +21,11 @@ from fixups import fixups
 
 T = image.TOOLCHAINS
 FROM = {'old': 'build/lib/lib/CM.LIB', 'tdconvrt': 'build/lib/near/NEARHEAP.OBJ', 'TC100': T + '/TC100/LIB/CM.LIB', 'BC20': T + '/BC20/LIB/CM.LIB'}
-OWN = {'OVERLAY?': 'OVRHALT.ASM', 'SETARGV': 'SETARGV.ASM', 'REALCVT': 'REALCVT.C', 'EXEC': 'EXEC.ASM'}
+TD_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'SETARGV': 'src/SETARGV.ASM', 'REALCVT': 'src/REALCVT.C', 'EXEC': 'src/EXEC.ASM'}
+# the profiler has the library's own SETARGV, and an old STIME
+TPROF_OWN = {'OVERLAY?': 'src/OVRHALT.ASM', 'REALCVT': 'src/REALCVT.C', 'STIME': '../tprof/src/STIME.C', 'EXEC': 'src/EXEC.ASM'}
 # defined by the program itself and by a library module that is in the link too: TLINK takes the first, the program's
-PROGRAMS = ('__exitopen', '_setvect')
-SIZE, DG, DATA_END = 14165, 0x1B67, 0x7DDA         # the library's initialised data ends with SETENVP's
+PROGRAMS_OWN = {'td': ('__exitopen', '_setvect'), 'tprof': ('__exitopen',)}
 
 
 def records(raw):
@@ -37,12 +40,14 @@ def alignment(raw, i):
     return {1: 1, 2: 2, 3: 16, 4: 256}[a]
 
 
-def objects():
+def objects(program):
     """[(name, where from, raw object)] in the order of library.tsv, a place once"""
     libs, out, seen = {}, [], set()
-    cfg = config.load(os.path.join(R, 'exhume.toml'))
-    done = build(cfg, [os.path.join(R, 'src', f) for f in OWN.values()])
-    for l in open(os.path.join(R, 'map', 'library.tsv')):
+    cfg, OWN = program.config(), TD_OWN if program.key == 'td' else TPROF_OWN
+    done = {}
+    for f in OWN.values():                          # they do not all have the same compiler
+        done.update(build(cfg, [os.path.abspath(os.path.join(R, f))]))
+    for l in open(program.path('map', 'library.tsv')):
         if l[0] == '#':
             continue
         off, size, name, equal = l.rstrip('\n').split('\t')
@@ -50,10 +55,10 @@ def objects():
             continue
         seen.add(off)
         if name in OWN:
-            stem = OWN[name].split('.')[0]
+            stem = cfg.stem(OWN[name])
             if not done[stem][0]:
                 sys.exit('\n'.join(done[stem][1]))
-            out.append((name, 'src/' + OWN[name], open(cfg.obj(stem), 'rb').read())); continue
+            out.append((name, OWN[name], open(cfg.obj(stem), 'rb').read())); continue
         tag = next(t for t in ('tdconvrt', 'old', 'TC100', 'BC20') if t in equal.split())
         path = os.path.join(R, FROM[tag] if name != 'C0' else 'build/lib/lib/C0M.OBJ')
         if path not in libs:
@@ -64,9 +69,10 @@ def objects():
 
 
 def main(a):
-    im = image.Image(); d = im.d[im.hdr:]; verbose = '-v' in a
+    a = list(a); program = image.choose(a); im = image.Image(program); d = im.d[im.hdr:]; verbose = '-v' in a
+    SIZE, DG, PROGRAMS = len(im.segs[im.index('seg001')].code), im.dgroup.para, PROGRAMS_OWN[program.key]
     mods, at, ends, start = [], 0, [], {}
-    for name, src, raw in objects():
+    for name, src, raw in objects(program):
         o = fixups(raw)
         code = next(i for i, s in enumerate(o['segs']) if s and s[0] == '_TEXT')
         al = alignment(raw, code); at += -at % al
@@ -83,7 +89,7 @@ def main(a):
             else:
                 syms.setdefault(n, ('data', name, o['segs'][s][0], off))
     known = {}
-    for l in open(os.path.join(R, 'symbols.tsv')):
+    for l in open(program.path('symbols.tsv')):
         f = l.split('\t')
         if l[0] != '#' and ':' in f[1] and f[1].count(':') == 1:
             p, q = f[1].split(':'); known[f[0]] = (DG if p == 'DS' else int(p, 16), int(q, 16))
@@ -103,7 +109,7 @@ def main(a):
         return base.setdefault(key, want & 0xFFFF)
 
     def fix(name, o, code, org, f, buf, pos, here):
-        """here: linear address of the place in TD.EXE"""
+        """here: linear address of the place in the program"""
         m, i = f['target']; far = f['loc'] in (2, 3)
         want = lambda: struct.unpack_from('<H', d, here)[0]
         have = struct.unpack_from('<H', buf, pos)[0] if f['loc'] != 2 else 0
@@ -164,6 +170,7 @@ def main(a):
         return 1
     # the data of the modules whose place is now known
     ok, unk, late = 0, [], []
+    data_end = base['C0', '_BSS']                  # the initialised data ends where C0 begins to clear memory
     for name, src, o, code, org in mods:
         for i, s in enumerate(o['segs']):
             if not s or i == code or not s[2]:
@@ -171,7 +178,7 @@ def main(a):
             b = bytes(o['data'].get(i, b''))
             if (name, s[0]) not in base:
                 unk.append('%s %s %d' % (name, s[0], s[2])); continue
-            p = base[name, s[0]]; img = bytes(d[DG * 16 + p:DG * 16 + p + s[2]]) if p + s[2] <= DATA_END else None
+            p = base[name, s[0]]; img = bytes(d[DG * 16 + p:DG * 16 + p + s[2]]) if p + s[2] <= data_end else None
             hole = {f['off'] + k for f in o['fixups'] if f['seg'] == i for k in range(4 if f['loc'] == 3 else 2)}
             if img is None:
                 late.append('%s %s' % (name, s[0]))

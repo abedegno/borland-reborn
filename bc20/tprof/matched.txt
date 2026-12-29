@@ -23,6 +23,7 @@
 ../tprof/src/ROUTWIN.C
 ../tprof/src/RUNNING.C
 ../tprof/src/SRCWIN.C
+../tprof/src/STIME.C
 ../tprof/src/TIMER.C
 ../tprof/src/TIMES.C
 src/ADAPTER.C

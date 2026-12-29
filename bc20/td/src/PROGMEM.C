@@ -47,7 +47,9 @@ void far *currentDta;
 #define BIOS_EGA_END	0x490
 #define BIOS_END_SEGMENT 0x50
 
+#ifndef PROFILER
 int symbolsModuleHandle = 0;
+#endif
 char hasSymbolTable = 0;
 char *path = 0;
 static char defaultName[] = "td";

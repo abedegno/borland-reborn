@@ -25,3 +25,8 @@ dos = "auto"
 [toolchain.compilers.TC201]
 stage = ["../../toolchains/TC201/BIN", "../../toolchains/TC201/INCLUDE", "../td/build/toolchain/TASM.EXE"]
 c_command = "TCC -c {opts} -IC:\\ {file}"
+
+# library modules in an older version than any released one: they were compiled by Turbo C++ 1.00 as it was sold
+[toolchain.compilers.TC100]
+stage = ["../../toolchains/TC100/BIN/TCC.EXE", "../../toolchains/TC100/INCLUDE"]
+c_command = "TCC -c {opts} -IC:\\ {file}"
