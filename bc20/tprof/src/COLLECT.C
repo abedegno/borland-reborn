@@ -107,7 +107,7 @@ void far sampleProgram(void)
 		totalTime++;
 		if (!linkOpen) {
 			programAt = programCounter;
-			toStubAddress(&programAt);
+			codeToStubSegment(&programAt);
 		}
 		if ((a = areaAround(&programAt)) != 0)
 			counters[a->counter].time++;
@@ -475,7 +475,7 @@ static void near atBreakpoint(void)
 	areaOptions options;
 
 	if (programOverlaid)
-		toStubAddress(&programAt);
+		codeToStubSegment(&programAt);
 	at = programAt;
 	if (!collectingOff)
 		ADD_TIME()
@@ -543,7 +543,7 @@ again:
 					callsNext->instruction = byteOf(&there);
 				} else {
 					callsNext->returnTo.offset = offset;
-					toStubAddress(&callsNext->returnTo);
+					codeToStubSegment(&callsNext->returnTo);
 				}
 			} else
 				callsNext->returnTo.offset = offset;
@@ -706,7 +706,7 @@ void far pascal listCallers(pairs *list, area far *a)
 				if (path->from[i] == &noArea)
 					strcpy(to, "<Unknown>");
 				else {
-					nameOfArea(path->from[i], to, path->from[i]->kind);
+					addressText(&path->from[i]->at, to, path->from[i]->kind);
 					if (!*to)
 						strcpy(to, "PROGRAM");
 				}

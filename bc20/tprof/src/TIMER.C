@@ -598,7 +598,7 @@ void far resumeRemote(void)
 		FLAGS16 = stopped.flags;
 		if (programState == PS_SAMPLE) {
 			programAt = programCounter;
-			toStubAddress(&programAt);
+			codeToStubSegment(&programAt);
 			answerRemote();
 			sampleProgram();
 			continue;

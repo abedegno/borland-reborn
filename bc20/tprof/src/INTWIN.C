@@ -7,6 +7,7 @@
 #include "MESSAGES.H"
 #include "PROGRAM.H"
 #include "CONFIG.H"
+#include "TEXTS.H"
 #include "STRINGS.H"
 #include "ASK.H"
 #include "COMMANDS.H"
@@ -255,7 +256,7 @@ static void near pascal addCount(char *to, window *w, unsigned long time, unsign
 	end = to + strlen(to);
 	*end++ = ' ';
 	if (kind == SHOW_TIME) {
-		sprintf(end, "%10s %s \xB3", timeText(time), percentText(time, d->time));
+		sprintf(end, "%10s %s \xB3", timeText(time), percentage(time, d->time));
 		if (d->mostTime) {
 			end += strlen(end);
 			room -= end - to;
@@ -263,7 +264,7 @@ static void near pascal addCount(char *to, window *w, unsigned long time, unsign
 				fillText(end, '=', time * room / d->mostTime);
 		}
 	} else {
-		sprintf(end, "%10ld %s \xB3", calls, percentText(calls, d->calls));
+		sprintf(end, "%10ld %s \xB3", calls, percentage(calls, d->calls));
 		if (d->mostCalls) {
 			end += strlen(end);
 			room -= end - to;
@@ -604,7 +605,7 @@ static int far printCount(int n, window *w)
 	register char *end;
 	register interruptsData *d = w->data;
 
-	room = ovr070_0291();
+	room = paperColumns();
 	switch (d->shows) {
 	case SHOW_EVENTS:
 		e = &recentEvents[eventIndex(n)];
@@ -615,7 +616,7 @@ static int far printCount(int n, window *w)
 	case SHOW_TIME:
 		subfunctionLine(scratch, n, &time, &calls);
 		end = scratch + strlen(scratch);
-		sprintf(end, "%10s %s %c", timeText(time), percentText(time, d->time), printedLines[printsGraphics]);
+		sprintf(end, "%10s %s %c", timeText(time), percentage(time, d->time), printedLines[printsGraphics]);
 		if (d->mostTime) {
 			end += strlen(end);
 			room -= end - scratch;
@@ -626,7 +627,7 @@ static int far printCount(int n, window *w)
 	case SHOW_CALLS:
 		subfunctionLine(scratch, n, &time, &calls);
 		end = scratch + strlen(scratch);
-		sprintf(end, "%10ld %s %c", calls, percentText(calls, d->calls), printedLines[printsGraphics]);
+		sprintf(end, "%10ld %s %c", calls, percentage(calls, d->calls), printedLines[printsGraphics]);
 		if (d->mostCalls) {
 			end += strlen(end);
 			room -= end - scratch;
@@ -642,7 +643,7 @@ static int far printCount(int n, window *w)
 		d->shows = SHOW_BOTH;
 		return 1;
 	}
-	ovr070_0245(scratch);
+	printText(scratch);
 	return 1;
 }
 
@@ -658,11 +659,11 @@ void far printInterrupts(window *w)
 	count = getSizeOfList(d->counts);
 	numbers = getSizeOfList(d->interrupts);
 	if (numbers || count) {
-		ovr070_01CC("Interrupt call statistics");
+		printLine("Interrupt call statistics");
 		for (i = 1; i <= numbers; i++)
-			ovr070_01CC(watchedLine(i));
+			printLine(watchedLine(i));
 		for (i = 1; i <= count; i++)
 			printCount(i, w);
-		ovr070_01CC("");
+		printLine("");
 	}
 }

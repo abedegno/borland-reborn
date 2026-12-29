@@ -4,6 +4,7 @@
 ../tprof/src/INTCOUNT.C
 ../tprof/src/INTWIN.C
 ../tprof/src/MODLINES.C
+../tprof/src/PROFWIN.C
 ../tprof/src/ROUTCNT.C
 ../tprof/src/ROUTINES.C
 ../tprof/src/ROUTSYM.C

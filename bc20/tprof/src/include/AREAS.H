@@ -69,4 +69,7 @@ typedef struct {
 } counter;
 #define CALLER_SIZE(depth)	(sizeof(callerRecord) + ((depth) ? ((depth) - 1) * sizeof(area far *) : 0))
 
+/* gives the order of two elements of a far array, for farQuickSort() (TIMES.C): below 0, 0 or above 0 */
+typedef int (far *farComparison)(void far *a, void far *b);
+
 #endif

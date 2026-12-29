@@ -691,7 +691,7 @@ int far printEvent(int n)
 	register fileRecord *f;
 	register transfer *t;
 
-	width = ovr070_0291();
+	width = paperColumns();
 	f = firstOfPair(fileEvents, n);
 	t = secondOf(fileEvents, n);
 	switch ((int)t) {
@@ -721,7 +721,7 @@ int far printEvent(int n)
 		strcpy(startText, timeText(start));
 		sprintf(scratch, "At %s %s handle %d for %s", startText, what, f->handle, timeText(time));
 	}
-	ovr070_0245(scratch);
+	printText(scratch);
 	return 1;
 }
 
@@ -733,17 +733,17 @@ void far pascal printFiles(window *w)
 	register filesData *d = w->data;
 
 	if ((fileCount = count = getSizeOfList(d->files)) != 0) {
-		ovr070_01CC("File access statistics");
+		printLine("File access statistics");
 		for (n = 1; n <= count; n++)
 			printFile(n);
-		ovr070_01CC("");
+		printLine("");
 	}
 	if ((count = getSizeOfList(d->events)) != 0) {
 		if (!fileCount)
-			ovr070_01CC("File access statistics");
+			printLine("File access statistics");
 		for (n = 1; n <= count; n++)
 			printEvent(n);
-		ovr070_01CC("");
+		printLine("");
 	}
 }
 

@@ -130,7 +130,6 @@ int far pascal routineAddress(symbol far *s, address *to);	/* the same, and wher
 symbol far * far pascal symbolInUnitAt(address *at, scope far *s);
 int far pascal moduleOfSymbol(int number);
 char far pascal findNameOf(address *at, int *name, unsigned char *file, char what);	/* a NAME_ */
-typedef int (far *farComparison)(void far *a, void far *b);
 void far pascal farQuickSort(void far *array, int count, int size, farComparison compare);
 int far pascal compareFarAddresses(address far *a, address far *b);
 area far * far pascal findArea(address *at);
