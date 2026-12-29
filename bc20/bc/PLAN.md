@@ -175,7 +175,7 @@ time; `ideasm.py` did so in all samples (measured). So "equal" holds for the fil
 `make trial` links the whole program since 29 December 2026. 14 of 1,018,928 bytes differ:
 
 - **Eight bytes of the header.** Five relocations stand in another order. The set is the same.
-- **Six letters** of the program's name in the overlay manager's data (segment 117, 0C28 to 0C31): capitals at Borland, small ones here. A trial in an emulator gave capitals
+- **Six letters** of `BC.EXE` and `G:\` in the overlay manager's data (segment 117, 0C28 to 0C31): capitals at Borland, small ones here. A trial in an emulator gave capitals
   when a program was linked inside the IDE, and small letters with `TLINK.EXE`. So Borland most likely linked `BC.EXE` in an IDE (inferred).
 
 Two things are not proved by this link. The tool corrects objects first ([link/kinds.tsv](link/kinds.tsv) counts how often): above all it puts the public names of 98 modules in the
