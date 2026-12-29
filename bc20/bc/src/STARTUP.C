@@ -23,7 +23,8 @@
 #include "PROJECT.H"
 #include "MESSAGE.H"
 #include "DIALOGS.H"
-#include "DLGTOOLS.H"
+#include "DIALOG.H"
+#include "FILEBOX.H"
 #include "DLGFUNCS.H"
 #include "TEXTS.H"
 #include "IDETEXT.H"
@@ -37,7 +38,6 @@ extern char dottedExtension[];			/* DS:220E */
 extern int screenMode;				/* DS:009C: the video mode that the user wants, or ANY_MODE */
 #define ANY_MODE	0xFF
 extern char anyProjectLoaded;				/* DS:8D8C: from the configuration (inferred) */
-extern int runFileDialog(char *name, int unused, char *pattern, dialog far *which);	/* 11EC:1C3F: -1 for Cancel */
 extern int loadProjectByName(char *name);		/* 11A7:190C: a command */
 extern int commandCloseProject(void);		/* 11A7:1961 */
 extern void applyNewValues(void);		/* 11A7:12AB */
@@ -139,7 +139,7 @@ void leaveForGood(register int code)
 int commandAbout(void)
 {
 	showNames = 0;
-	runDialog(&aboutDialog);
+	showDialog(&aboutDialog);
 	return DONE;
 }
 
@@ -148,7 +148,7 @@ int commandAbout(void)
 
 void drawAbout(void far *control, register int event)
 {
-	watchLetter(NAMES_LETTER);
+	addLetter(NAMES_LETTER);
 	if (showNames) {
 		(*controlDraws[CK_TEXT])(((ownControl far *)farAddress(control))->data, event);
 		(*controlDraws[CK_TEXT])((caption far *)((ownControl far *)farAddress(control))->data + 1, event);
@@ -159,7 +159,7 @@ int letterInAbout(void far *control, char key)
 {
 	if (key == NAMES_LETTER && (lastKey->key & 0xFF00) == NAMES_SCAN_CODE) {
 		showNames = 1;
-		redrawDialog();
+		paintControls();
 	}
 	return 0;
 }

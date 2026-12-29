@@ -23,8 +23,6 @@
 
 extern char far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned count);	/* bcc/src/rtl */
 
-extern int askDialog(dialog far *what, int keepMenus);	/* 11D6:4B27: gives the answer */
-extern int askInDialog(dialog far *what);	/* 11D6:4CCB: askDialog(what, 1) */
 extern char escapeKey[];			/* DS:0CAC: the keys that answer, as capitals */
 extern char yesNoKeys[];			/* DS:0CAE */
 extern char retryKeys[];			/* DS:0CB2 */

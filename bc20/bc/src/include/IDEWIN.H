@@ -15,7 +15,7 @@ struct windowKind {
 	struct place place;		/* where the first one opens */
 	int flags;
 	char border, activeBorder;	/* the kind of line, also when it is the active window */
-	unsigned char fill;		/* the character of an empty window */
+	unsigned char writeOptions;	/* WRITE_ (SCREEN.H), for all that is written into it */
 	void (far *open)(struct window near *w);	/* draws the contents */
 };
 extern struct windowKind windowKinds[];	/* DS:2AF7 */
@@ -89,7 +89,7 @@ struct box {
 	int page;			/* -1: closed */
 	unsigned char left, top, right, bottom;
 	char border;
-	unsigned char fill;
+	unsigned char writeOptions;	/* WRITE_, SCREEN.H */
 	char shadow;
 };
 extern unsigned char windowsOpen;	/* DS:2240: the IDE's screen is shown (EVENTS.C) */

@@ -17,7 +17,7 @@ caption sourceNameTitle = { 20, 1, 0, 0 };
 static char viewText[] = "  ~View  ";
 static button includesView = { { 49, 5, 0, HC_INCLUDES_VIEW, hintIncludesView }, viewText, pressedOk };
 static button includesCancel = { { 49, 8, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button includesHelp = { { 49, 12, 0, HC_INCLUDES_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button includesHelp = { { 49, 12, 0, HC_INCLUDES_HELP, hintDialogHelp }, helpText, pressHelp };
 
 static char includeFilesLocationText[] = "~Include files        Location";
 static caption includeFilesLocationTitle = { 1, 0, 0, includeFilesLocationText };
@@ -47,7 +47,7 @@ static caption projectItemTitle = { 2, 1, 15, projectItemText };
 caption itemNameTitle = { 16, 1, 0, 0 };
 static button localOptionsOk = { { 46, 4, 0, HC_OK, hintOk }, okText, pressedOk };
 static button localOptionsCancel = { { 46, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button localOptionsHelp = { { 46, 16, 0, HC_LOCAL_OPTIONS_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button localOptionsHelp = { { 46, 16, 0, HC_LOCAL_OPTIONS_HELP, hintDialogHelp }, helpText, pressHelp };
 static caption commandLineOptionsTitle = { 3, 3, 0, commandLineOptionsText };
 inputField commandLineOptionsField = { { 3, 4, 38, HC_COMMAND_LINE_OPTIONS, hintCommandLineOptions },
 	0, 0, 8, 0, IF_BLANKS, &commandLineOptionsTitle };
@@ -55,7 +55,7 @@ static caption outputPathTitle = { 3, 6, 0, outputPathText };
 inputField outputPathField = { { 3, 7, 40, HC_OUTPUT_PATH, hintOutputPath },
 	0, 0, 0, checkOutputPath, 0, &outputPathTitle };
 static caption projectFileTranslatorsTitle = { 1, 0, 0, projectFileTranslatorsText };
-listBox projectFileTranslatorsList = { { { dialogColours, 0, -1, 7, 40, 7, 3, 9, 0, 0, WF_LIST, 7, 7, ' ', 0 },
+listBox projectFileTranslatorsList = { { { dialogColours, 0, -1, 7, 40, 7, 3, 9, 0, 0, WF_LIST, 7, 7, WRITE_CUT, 0 },
 	  HC_PROJECT_FILE_TRANSLATORS_LIST, hintProjectFileTranslatorsList,
 	  listTranslators, &projectFileTranslatorsTitle, 0, 0, 1, 1, 1 } };
 static checkBox localOptionsBoxes[] = {

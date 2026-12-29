@@ -86,6 +86,7 @@ extern button far openFileOpen;
 extern button far openFileReplace;
 extern inputField far nameField;
 extern listBox far filesList;
+extern button far openFileHelp;
 extern dialog far openFileDialog;
 extern dialog far findSourceDialog;
 extern dialog far saveAsDialog;

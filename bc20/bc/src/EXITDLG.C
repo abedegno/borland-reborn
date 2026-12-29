@@ -50,7 +50,7 @@ static checkBox prologBoxes[] = {
 static checkGroup prologChecks = { 0, 2, prologBoxes, &stackOptionsTitle };
 static button prologOk = { { 16, 15, 0, HC_OK, hintOk }, okText, pressedOk };
 static button prologCancel = { { 28, 15, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button prologHelp = { { 40, 15, 0, HC_PROLOG_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button prologHelp = { { 40, 15, 0, HC_PROLOG_HELP, hintDialogHelp }, helpText, pressHelp };
 static control prologControls[] = {
 	{ CK_RADIO, &prologEpilogCodeGenerationGroup },
 	{ CK_RADIO, &callingConventionGroup },
@@ -76,7 +76,7 @@ static button applicationWindowsApp = { { 38, 10, 0, HC_WINDOWS_APP, hintWindows
 static button applicationWindowsDll = { { 55, 10, 0, HC_WINDOWS_DLL, hintWindowsDll }, windowsDllText, pressedWindowsDll };
 static button applicationOk = { { 36, 14, 0, HC_OK, hintOk }, okText, pressedOk };
 static button applicationCancel = { { 48, 14, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button applicationHelp = { { 60, 14, 0, HC_APPLICATION_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button applicationHelp = { { 60, 14, 0, HC_APPLICATION_HELP, hintDialogHelp }, helpText, pressHelp };
 static control applicationControls[] = {
 	{ CK_BUTTON, &applicationOk },
 	{ CK_BUTTON, &applicationCancel },

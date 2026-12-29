@@ -25,7 +25,7 @@
 #include "PROGRESS.H"
 #include "OPTIONS.H"
 #include "DIALOGS.H"
-#include "DLGTOOLS.H"
+#include "DIALOG.H"
 #include "IDEWIN.H"
 #include "IDEMEM.H"
 #include "IDEMAIN.H"
@@ -683,7 +683,7 @@ int commandApplication(void)
 	if (linkGraphics) graphText = optionYes;
 	else graphText = optionNo;
 	presetPressed = 0;
-	if (runDialog(&applicationDialog) == 1 && presetPressed) {
+	if (showDialog(&applicationDialog) == 1 && presetPressed) {
 		switch (applicationButton) {
 			case DOS_STANDARD:
 				prologKind = outputKind = PROLOG_DOS;
@@ -753,8 +753,8 @@ void drawApplication(void far *control, int event)
 static void near showChoice(void)
 {
 	drawApplication(&applicationDrawn, 1);
-	currentControl(&applicationOk);
-	drawControl(&applicationOk, 1);
+	selectThisControl(&applicationOk);
+	showButtonAs(&applicationOk, CD_NORMAL);
 	presetPressed = 1;
 }
 

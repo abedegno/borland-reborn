@@ -45,6 +45,13 @@ extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the me
 #define COLUMN_RIGHT	0x16
 #define ENTER		0x1D
 #define ESCAPE		0x1E
+#define MARK_UP		0x17		/* Shift and the arrow */
+#define MARK_DOWN	0x18
+#define MARK_LEFT	0x19
+#define MARK_RIGHT	0x1A
+#define WORD_LEFT	0x1B		/* Ctrl+Left */
+#define WORD_RIGHT	0x1C		/* Ctrl+Right */
+#define BACKSPACE	0x21
 #define LEFT_END	0x22
 #define RIGHT_END	0x24
 #define PAGE_UP		0x26
@@ -55,6 +62,9 @@ extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the me
 #define LAST_LINE	0x2D
 #define SCREEN_TOP	0x35
 #define SCREEN_BOTTOM	0x36
+#define CTRL_Y		0x3B
+#define TAB_KEY		0x3E
+#define BACK_TAB	0x3F		/* Shift+Tab */
 #define NUM_LOCK	0x2E		/* the keys themselves; they come without being typed */
 #define CAPS_LOCK	0x2F
 #define SCROLL_LOCK	0x30
@@ -69,7 +79,7 @@ extern int keyOf(int key);		/* 02D0:000D: what the key means: a number of the me
 #define MOUSE_TWICE	0x45
 #define DOWN_BAR_DRAGGED 0x49		/* lastKey->at has the part in ten thousandths */
 #define ACROSS_BAR_DRAGGED 0x4A
-#define PRESSED_OUTSIDE	0xFFAF		/* the command of a click that is not in the window */
+#define PRESSED_OUTSIDE	(-81)		/* the command of a click that is not in the window */
 extern int altCharacter(unsigned key);	/* 02D0:0055: 0 is none */
 extern int ctrlCharacter(unsigned key);	/* 02D0:00A6 */
 extern int rightButton(void);		/* 02D0:00FF: what it means */

@@ -49,8 +49,6 @@ extern unsigned char evaluateText(char far *expression, char far *result, int fa
 extern unsigned char storeText(char far *value, char far *result);	/* 131A:0D9F: so, too */
 
 /* ---- parts of dialogs */
-extern int drawListLine(void far *list, char far *text, int line, int event);	/* 11D6:3539 */
-extern int numberInRange(int *to, char *text, int least, int most);	/* 129A:0B98: 0 after a message */
 
 /* ---- the windows of the debugger */
 extern void redrawWatches(void);		/* 12BF:0293 */

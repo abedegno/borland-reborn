@@ -22,7 +22,7 @@
 #include "PROJECT.H"
 #include "BUILD.H"
 #include "DIALOGS.H"
-#include "DLGTOOLS.H"
+#include "DIALOG.H"
 #include "IDEWIN.H"
 #include "SAVEDWIN.H"
 #include "MENUS.H"
@@ -978,7 +978,7 @@ static int near runProgramOf(int program, char *arguments, int how)
 	}
 	if (runMode & ASK_ARGUMENTS) {
 		((inputField far *)farAddress(&enterProgramParametersField))->text = promptPlace;
-		if (runDialog(&parametersDialog) == -1) return -1;
+		if (showDialog(&parametersDialog) == -1) return -1;
 	}
 	if (runMode & (TO_EDITOR | TO_MESSAGES)) {
 		output = sameFileAgain(OUTPUT);
@@ -1246,7 +1246,7 @@ int pressedEditProgram(void)
 	room = countTransferList(listEdited) < MAX_PROGRAMS;
 	((button far *)farAddress(&transferEditNew))->head.state = room ? 0 : OFF;
 	((dialog far *)farAddress(&transferEditDialog))->standard = room ? &transferEditNew : &transferEditModify;
-	if ((answer = runDialog(&transferEditDialog)) != -1) {
+	if ((answer = showDialog(&transferEditDialog)) != -1) {
 		switch (answer) {
 		case NEW_ANSWER:
 			if (room) insertProgram(chosenProgram);
@@ -1267,7 +1267,7 @@ int pressedEditProgram(void)
 	}
 	count = countTransferList(listEdited);
 	((listBox far *)farAddress(&programTitlesList))->pane.count = count < MAX_PROGRAMS ? count : MAX_PROGRAMS - 1;
-	redrawDialog();
+	paintControls();
 	return 0;
 }
 
@@ -1279,8 +1279,8 @@ int pressedDeleteProgram(void)
 	removeProgram(chosenProgram);
 	count = countTransferList(listEdited);
 	((listBox far *)farAddress(&programTitlesList))->pane.count = count;
-	currentControl(&programTitlesList);
-	redrawDialog();
+	selectThisControl(&programTitlesList);
+	paintControls();
 	return 0;
 }
 
@@ -1303,20 +1303,20 @@ int verifyProgramPath(void far *field, register int key, int event)
 {
 	char path[PATH_ROOM];
 
-	if (!(event & FIELD_LEFT)) return key;
+	if (!(event & CD_END)) return key;
 	STRING_COPY(path, ((inputField far *)farAddress(field))->text);
 	if (path[0] != 0 && !splitName(path)) key = 0;
 	return key;
 }
 
-int showPrograms(void far *list, register int line, register int event)
+void showPrograms(void far *list, register int line, register int event)
 {
 	char title[TITLE_ROOM];
 
-	if (event & DRAW_CURRENT) chosenProgram = line - 1;
+	if (event & CD_ACTIVE) chosenProgram = line - 1;
 	title[0] = 0;
 	if (!IS_LAST(copyNow()[line - 1])) STRING_COPY(title, copyNow()[line - 1].title);
-	return drawListLine(list, title, line, event);
+	displayListText(list, title, line, event);
 }
 
 /* ---- the translators, for the dialog of a project's file; NUMBER counts only them */

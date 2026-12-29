@@ -36,7 +36,7 @@ static inputField identifierLengthField = { { 21, 11, 5, HC_IDENTIFIER_LENGTH, h
 	identifierText, 4, 0, checkIdentifierLength, 0, &identifierLengthTitle };
 static button sourceOk = { { 32, 2, 0, HC_OK, hintOk }, okText, pressedOk };
 static button sourceCancel = { { 32, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button sourceHelp = { { 32, 10, 0, HC_SOURCE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button sourceHelp = { { 32, 10, 0, HC_SOURCE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control sourceControls[] = {
 	{ CK_CHECKS, &sourceChecks },
 	{ CK_RADIO, &keywordsGroup },

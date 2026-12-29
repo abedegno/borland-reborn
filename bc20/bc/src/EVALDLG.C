@@ -28,7 +28,7 @@ inputField newValueField = { { 3, 9, 35, HC_EVALUATE_NEW_VALUE, hintEvaluateNewV
 button evaluateEvaluate = { { 43, 3, 0, HC_EVALUATE, hintEvaluate }, evaluateText, pressedEvaluateNow };
 button evaluateModify = { { 43, 6, 0, HC_MODIFY_EXPRESSION, hintModifyExpression }, modifyText, modifyExpression };
 static button evaluateCancel = { { 43, 9, 0, HC_CANCEL, hintCancel }, evaluateCancelText, pressedCancel };
-static button evaluateHelp = { { 43, 12, 0, HC_EVALUATE_HELP, hintDialogHelp }, evaluateHelpText, pressedHelp };
+static button evaluateHelp = { { 43, 12, 0, HC_EVALUATE_HELP, hintDialogHelp }, evaluateHelpText, pressHelp };
 static control evaluateControls[] = {
 	{ CK_INPUT, &expressionField },
 	{ CK_INPUT, &resultField },
@@ -50,7 +50,7 @@ static inputField inspectField = { { 3, 3, 30, HC_INSPECT_OBJECT, hintInspectObj
 	inspectText, 256, 2, 0, IF_WORD, &inspectTitle };
 static button inspectOk = { { 3, 6, 0, HC_OK, hintOk }, okText, pressedInspectOk };
 static button inspectCancel = { { 15, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button inspectHelp = { { 27, 6, 0, HC_INSPECT_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button inspectHelp = { { 27, 6, 0, HC_INSPECT_HELP, hintDialogHelp }, helpText, pressHelp };
 static control inspectControls[] = {
 	{ CK_INPUT, &inspectField },
 	{ CK_BUTTON, &inspectOk },
@@ -67,7 +67,7 @@ static char modifyNewValueText[] = "~New Value                     ";
 static caption modifyNewValueTitle = { 3, 2, 0, modifyNewValueText };
 static inputField modifyNewValueField = { { 3, 3, 30, HC_MODIFY_NEW_VALUE, hintModifyNewValue },
 	inspectText, 256, 2, 0, IF_WORD, &modifyNewValueTitle };
-static button modifyHelp = { { 27, 6, 0, HC_MODIFY_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button modifyHelp = { { 27, 6, 0, HC_MODIFY_HELP, hintDialogHelp }, helpText, pressHelp };
 static control modifyControls[] = {
 	{ CK_INPUT, &modifyNewValueField },
 	{ CK_BUTTON, &inspectOk },
@@ -90,7 +90,7 @@ static inputField countField = { { 3, 7, 14, HC_COUNT, hintCount },
 	rangeCount, 10, 2, 0, 0, &countTitle };
 static button rangeOk = { { 22, 3, 0, HC_OK, hintOk }, okText, pressedOk };
 static button rangeCancel = { { 22, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button rangeHelp = { { 22, 9, 0, HC_RANGE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button rangeHelp = { { 22, 9, 0, HC_RANGE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control rangeControls[] = {
 	{ CK_INPUT, &startingIndexField },
 	{ CK_INPUT, &countField },
@@ -110,7 +110,7 @@ inputField watchExpressionField = { { 3, 3, 47, HC_IN_WINDOW, hintNoText },
 	0, 80, 3, 0, IF_WORD, &watchExpressionTitle };
 static button watchOk = { { 22, 5, 0, HC_OK, hintOk }, okText, pressedOk };
 static button watchCancel = { { 34, 5, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-button watchHelp = { { 45, 5, 0, HC_IN_WINDOW, hintDialogHelp }, helpText, pressedHelp };
+button watchHelp = { { 45, 5, 0, HC_IN_WINDOW, hintDialogHelp }, helpText, pressHelp };
 static control watchControls[] = {
 	{ CK_INPUT, &watchExpressionField },
 	{ CK_BUTTON, &watchOk },
@@ -127,7 +127,7 @@ listBox callStackList = { { LIST_SHAPE(3, 2, 36, 10, WF_LIST), HC_CALL_STACK_LIS
 	  stackList, &callStackTitle } };
 static button callStackOk = { { 42, 6, 0, HC_OK, hintOk }, okText, pressedOk };
 static button callStackCancel = { { 42, 9, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button callStackHelp = { { 42, 12, 0, HC_CALL_STACK_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button callStackHelp = { { 42, 12, 0, HC_CALL_STACK_HELP, hintDialogHelp }, helpText, pressHelp };
 static control callStackControls[] = {
 	{ CK_LIST, &callStackList },
 	{ CK_BUTTON, &callStackOk },

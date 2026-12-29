@@ -41,7 +41,7 @@ static choice optimizeForChoices[] = {
 static radioGroup optimizeForGroup = { &OPTION_OPTIMIZE_SPEED, 1, 2, optimizeForChoices, &optimizeForTitle };
 static button optimizeOk = { { 32, 4, 0, HC_OK, hintOk }, okText, pressedOk };
 static button optimizeCancel = { { 32, 8, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button optimizeHelp = { { 32, 12, 0, HC_OPTIMIZE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button optimizeHelp = { { 32, 12, 0, HC_OPTIMIZE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control optimizeControls[] = {
 	{ CK_CHECKS, &optimizeChecks },
 	{ CK_RADIO, &registerVariablesGroup },

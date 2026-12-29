@@ -25,7 +25,9 @@
 #include "DIALOGS.H"
 #include "DLGVARS.H"
 #include "DLGFUNCS.H"
-#include "DLGTOOLS.H"
+#include "DIALOG.H"
+#include "INPUTLIN.H"
+#include "FILEBOX.H"
 #include "MENUCMDS.H"
 #include "MENUS.H"
 #include "DEBUGTAB.H"
@@ -44,7 +46,6 @@ extern int numberOfCalls(void);			/* 1304:0000 */
 extern char far *describeCall(int number);	/* 1304:003C */
 extern sourceLine callLine(int number);		/* 1304:02AC */
 extern char dottedExtension[];			/* DS:220E: .CPP, or what the user has chosen */
-extern int runFileDialog(char *name, char *result, char *extension, dialog far *which);	/* 11EC:1C3F */
 extern void afterDebugger(void);		/* 0596:44B1: does nothing */
 extern void dropKeys(void);		/* 04EF:0134 */
 
@@ -172,9 +173,9 @@ int showLineOfFile(sourceLine at)
 }
 
 /* ---- the call stack */
-int stackList(void far *list, int line, int event)
+void stackList(void far *list, int line, int event)
 {
-	return drawListLine(list, describeCall(line), line, event);
+	displayListText(list, describeCall(line), line, event);
 }
 
 /* lets the user choose a call, and shows its line. TO gets the place */
@@ -189,7 +190,7 @@ int showCallList(sourceLine *to)
 	pane->count = calls;
 	pane->current = pane->top = 1;
 	if (!openEvaluator()) {
-		if (runDialog(&callStackDialog) == 1) {
+		if (showDialog(&callStackDialog) == 1) {
 			callLine(((listPane far *)farAddress(&callStackList))->current);
 			to->file = _AX;			/* match: *to = callLine(..) stores .line first */
 			to->line = _DX;
@@ -232,21 +233,21 @@ static void near clearFields(void)
 int checkOperand(void far *field, int key, int event)
 {
 	if (event & 0x100)
-		drawControl(&evaluateEvaluate, ((button far *)farAddress(&evaluateEvaluate))->head.state | 2);
+		showButtonAs(&evaluateEvaluate, ((button far *)farAddress(&evaluateEvaluate))->head.state | 2);
 	return key;
 }
 
 int checkResult(void far *field, int key, int event)
 {
 	if (event & 0x100)
-		drawControl(&evaluateEvaluate, ((button far *)farAddress(&evaluateEvaluate))->head.state | 2);
+		showButtonAs(&evaluateEvaluate, ((button far *)farAddress(&evaluateEvaluate))->head.state | 2);
 	return key;
 }
 
 int checkValueNew(void far *field, int key, int event)
 {
 	if (event & 0x100)
-		drawControl(&evaluateModify, ((button far *)farAddress(&evaluateModify))->head.state | 2);
+		showButtonAs(&evaluateModify, ((button far *)farAddress(&evaluateModify))->head.state | 2);
 	return key;
 }
 
@@ -312,7 +313,7 @@ int pressedEvaluateNow(void)
 	wasEvaluated = 0;
 	if (evaluate(1) < 0)
 		valueEntered[0] = 0;
-	redrawDialog();
+	paintControls();
 	return 0;
 }
 
@@ -320,7 +321,7 @@ int modifyExpression(void)
 {
 	if (evaluate(0) < 0)
 		evaluateChanged = 1;
-	redrawDialog();
+	paintControls();
 	return 0;
 }
 
@@ -340,7 +341,7 @@ int evaluateEvaluateDialog(int withWord)
 		((inputField far *)farAddress(&resultField))->size = sizeof(resultLine);
 		((inputField far *)farAddress(&newValueField))->text = valueEntered;
 		((inputField far *)farAddress(&newValueField))->size = sizeof(valueEntered);
-		switch (runDialog(&evaluateDialog)) {
+		switch (showDialog(&evaluateDialog)) {
 		case WITHOUT:
 			evaluate(1);
 		}
@@ -513,16 +514,16 @@ sourceLine runToStop(int how)
 }
 
 /* ---- Options|Debugger */
-#define FIELD_LEFT	0x400
+#define CD_END	0x400
 #define MOST_HEAP	640
 
 int checkHeap(void far *field, int key, int event)
 {
 	int size;
 
-	if (event & FIELD_LEFT) {
+	if (event & CD_END) {
 		size = heapSize;
-		if (!numberInRange(&size, heapSizeText, 4, MOST_HEAP))
+		if (!checkWordInField(&size, heapSizeText, 4, MOST_HEAP))
 			return 0;
 		heapSize = size;
 	}
@@ -534,7 +535,7 @@ int commandDebugSetup(void)
 	int before = heapSize;
 
 	unsignedText(heapSize, heapSizeText);
-	if (runDialog(currentArgument()) != 1)
+	if (showDialog(currentArgument()) != 1)
 		heapSize = before;
 	return DONE;
 }

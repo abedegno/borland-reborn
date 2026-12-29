@@ -59,7 +59,7 @@ static button transferEdit = { { 30, 4, 0, HC_TRANSFER_EDIT, hintTransferEdit },
 static char deleteText[] = " ~Delete ";
 static button transferDelete = { { 30, 6, 0, HC_TRANSFER_DELETE, hintTransferDelete }, deleteText, pressedDeleteProgram };
 static button transferCancel = { { 30, 8, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button transferHelp = { { 30, 10, 0, HC_TRANSFER_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button transferHelp = { { 30, 10, 0, HC_TRANSFER_HELP, hintDialogHelp }, helpText, pressHelp };
 
 static char programTitlesText[] = "Program ~Titles         ";
 static caption programTitlesTitle = { 1, 0, 0, programTitlesText };
@@ -125,7 +125,7 @@ static char transferEditHelpText[] = " Help   ";
 button transferEditNew = { { 11, 14, 0, HC_TRANSFER_EDIT_NEW, hintTransferEditNew }, newText, pressedTransferNew };
 button transferEditModify = { { 24, 14, 0, HC_TRANSFER_EDIT_MODIFY, hintTransferEditModify }, modifyText, pressedModifyTransfer };
 static button transferEditCancel = { { 37, 14, 0, HC_CANCEL, hintCancel }, transferEditCancelText, pressedCancel };
-static button transferEditHelp = { { 50, 14, 0, HC_TRANSFER_EDIT_HELP, hintDialogHelp }, transferEditHelpText, pressedHelp };
+static button transferEditHelp = { { 50, 14, 0, HC_TRANSFER_EDIT_HELP, hintDialogHelp }, transferEditHelpText, pressHelp };
 
 static char translatorText[] = "T~ranslator ";
 checkBox transferEditBoxes[] = {
@@ -155,7 +155,7 @@ inputField enterProgramParametersField = { { 3, 4, 47, HC_PROGRAM_PARAMETERS, hi
 	0, 80, 3, 0, 0, &enterProgramParametersTitle };
 static button parametersOk = { { 22, 6, 0, HC_OK, hintOk }, okText, pressedOk };
 static button parametersCancel = { { 34, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button parametersHelp = { { 45, 6, 0, HC_PARAMETERS_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button parametersHelp = { { 45, 6, 0, HC_PARAMETERS_HELP, hintDialogHelp }, helpText, pressHelp };
 static control parametersControls[] = {
 	{ CK_INPUT, &enterProgramParametersField },
 	{ CK_BUTTON, &parametersOk },
@@ -253,7 +253,7 @@ listBox windowsList = { { LIST_SHAPE(3, 2, 36, 10, WF_LIST), HC_WINDOWS_LIST, hi
 static button windowListOk = { { 42, 3, 0, HC_OK, hintOk }, okText, pressedOk };
 static button windowListDelete = { { 42, 6, 0, HC_WINDOW_LIST_DELETE, hintWindowListDelete }, deleteText, pressedDeleteWindow };
 static button windowListCancel = { { 42, 9, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button windowListHelp = { { 42, 12, 0, HC_WINDOW_LIST_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button windowListHelp = { { 42, 12, 0, HC_WINDOW_LIST_HELP, hintDialogHelp }, helpText, pressHelp };
 static control windowListControls[] = {
 	{ CK_LIST, &windowsList },
 	{ CK_BUTTON, &windowListOk },

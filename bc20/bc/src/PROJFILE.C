@@ -27,6 +27,7 @@
 #include "IDEMAIN.H"
 #include "EDITOR.H"
 #include "EDITCMDS.H"
+#include "FILEBOX.H"
 #include "DIALOGS.H"
 #include "SHORTNAM.H"
 #include "PROJFILE.H"
@@ -41,7 +42,7 @@
 #define OTHER_VERSION	2
 
 /* the former inputs of a field in the file, before the two blocks */
-struct historyHead { int count; unsigned textsSize, startsSize; };
+struct historyHead { int count; unsigned startsSize, textsSize; };
 
 struct breakpointRecord { char data[357]; };
 
@@ -70,7 +71,6 @@ extern void openNotes(int withText);				/* 11F4:0C81 */
 extern int saveEditors(int unasked);				/* 11F4:2B92: 0 when the user stops it */
 extern int editorFlags(windowHandle window);			/* 120A:0602 */
 #define TEXT_CHANGED	1
-extern int runFileDialog(char *to, char *pattern, char *extension, void far *dialog);	/* 11EC:1C3F */
 extern int goToDirectory(char *path);				/* 1219:0462 */
 extern void readTransfers(void);				/* 12AB:0300 */
 extern void updateMenuTitles(void);				/* 12AB:0010 */
@@ -327,24 +327,24 @@ struct sectionHead { int id; unsigned size; };
 static void near readHistory(struct sectionHead *head, struct section *section)
 {
 	register unsigned block;
-	unsigned texts, starts;
+	unsigned starts, texts;
 	struct historyHead far *from;
 	inputField far *field;
 
 	if ((block = allocHandle(head->size)) == NO_HANDLE) return;
 	from = lockHandle(block);
 	readAll(contextFile, (char far *)from, head->size);
-	if ((starts = allocHandle(from->startsSize)) != NO_HANDLE) {
-		if ((texts = allocHandle(from->textsSize)) == NO_HANDLE) freeHandle(starts);
+	if ((texts = allocHandle(from->textsSize)) != NO_HANDLE) {
+		if ((starts = allocHandle(from->startsSize)) == NO_HANDLE) freeHandle(texts);
 		else {
 			field = farAddress(section->data);
-			field->historyTexts = texts;
 			field->historyStarts = starts;
+			field->historyTexts = texts;
 			field->historyCount = from->count;
-			RTL_MEMMOVE(handleAddress(texts), (char far *)from + sizeof(struct historyHead), from->textsSize);
-			unlockHandle(texts);
-			RTL_MEMMOVE(handleAddress(starts), (char far *)from + from->textsSize + sizeof(struct historyHead), from->startsSize);
+			RTL_MEMMOVE(handleAddress(starts), (char far *)from + sizeof(struct historyHead), from->startsSize);
 			unlockHandle(starts);
+			RTL_MEMMOVE(handleAddress(texts), (char far *)from + from->startsSize + sizeof(struct historyHead), from->textsSize);
+			unlockHandle(texts);
 			unfixHandle(block);
 		}
 	}
@@ -535,29 +535,29 @@ static int near writeOptions(register struct option *option)
 /* returns -1 when it fails */
 static int near writeHistory(register struct section *section)
 {
-	unsigned texts;
-	register unsigned starts;
+	unsigned starts;
+	register unsigned texts;
 	int good;
 	struct historyHead head;
 	inputField far *field;
 
 	field = farAddress(section->data);
-	starts = field->historyStarts;
 	texts = field->historyTexts;
+	starts = field->historyStarts;
 	head.count = field->historyCount;
-	if (starts != 0) {
-		head.startsSize = blockSize(starts);
+	if (texts != 0) {
 		head.textsSize = blockSize(texts);
-		section->size = head.startsSize + head.textsSize + sizeof(struct historyHead);
+		head.startsSize = blockSize(starts);
+		section->size = head.textsSize + head.startsSize + sizeof(struct historyHead);
 		if (!writeBytes(contextFile, (char far *)section, HEAD_SIZE)) return -1;
 		if (!writeBytes(contextFile, (char far *)&head, sizeof(struct historyHead))) return -1;
-		good = writeBytes(contextFile, lockHandle(texts), head.textsSize);
-		unfixHandle(texts);
-		unlockHandle(texts);
-		if (!good) return -1;
 		good = writeBytes(contextFile, lockHandle(starts), head.startsSize);
 		unfixHandle(starts);
 		unlockHandle(starts);
+		if (!good) return -1;
+		good = writeBytes(contextFile, lockHandle(texts), head.textsSize);
+		unfixHandle(texts);
+		unlockHandle(texts);
 		if (!good) return -1;
 	}
 	return 0;
@@ -1004,17 +1004,17 @@ int saveFilesAndDesktop(register int how, int windowsToo)
 
 static void near dropHistory(inputField far *field)
 {
-	register unsigned starts, texts;
+	register unsigned texts, starts;
 	inputField far *p;
 
 	p = farAddress(field);
-	starts = p->historyStarts;
 	texts = p->historyTexts;
+	starts = p->historyStarts;
 	p->historyCount = 0;
-	p->historyStarts = 0;
 	p->historyTexts = 0;
-	if (starts != 0) freeHandle(starts);
+	p->historyStarts = 0;
 	if (texts != 0) freeHandle(texts);
+	if (starts != 0) freeHandle(starts);
 }
 
 void dropHistories(void)

@@ -24,7 +24,7 @@ static button breakpointsDelete = { { 21, 12, 0, HC_BREAKPOINTS_DELETE, hintBrea
 static button breakpointsView = { { 32, 12, 0, HC_BREAKPOINTS_VIEW, hintBreakpointsView }, viewText, pressedViewInBreaks };
 button breakpointsAt = { { 41, 12, 0, HC_AT, hintBreakAt }, atText, pressedAtBreaks };
 static button breakpointsCancel = { { 50, 12, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button breakpointsHelp = { { 61, 12, 0, HC_BREAKPOINTS_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button breakpointsHelp = { { 61, 12, 0, HC_BREAKPOINTS_HELP, hintDialogHelp }, helpText, pressHelp };
 static control breakpointsControls[] = {
 	{ CK_LIST, &breakpointList },
 	{ CK_BUTTON, &breakpointsOk },
@@ -64,7 +64,7 @@ inputField lineNumberField = { { 3, 12, 30, HC_BREAK_LINE, hintBreakLine },
 static button breakEditModify = { { 38, 3, 0, HC_BREAK_EDIT_MODIFY, hintBreakEditModify }, modifyText, changeBreakpoint };
 static button breakEditNew = { { 38, 6, 0, HC_BREAK_EDIT_NEW, hintBreakEditNew }, newText, pressedNewBreakpoint };
 static button breakEditCancel = { { 38, 9, 0, HC_CANCEL, hintCancel }, breakEditCancelText, pressedCancel };
-static button breakEditHelp = { { 38, 12, 0, HC_BREAK_EDIT_HELP, hintDialogHelp }, breakEditHelpText, pressedHelp };
+static button breakEditHelp = { { 38, 12, 0, HC_BREAK_EDIT_HELP, hintDialogHelp }, breakEditHelpText, pressHelp };
 static control breakEditControls[] = {
 	{ CK_INPUT, &conditionField },
 	{ CK_INPUT, &passCountField },
@@ -87,7 +87,7 @@ inputField symbolNameField = { { 3, 3, 43, HC_SYMBOL_NAME, hintBreakSymbol },
 	0, 0, 2, 0, 0, &symbolNameTitle };
 static button breakAtOk = { { 17, 6, 0, HC_OK, hintOk }, okText, pressedOk };
 static button breakAtCancel = { { 29, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button breakAtHelp = { { 40, 6, 0, HC_BREAK_AT_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button breakAtHelp = { { 40, 6, 0, HC_BREAK_AT_HELP, hintDialogHelp }, helpText, pressHelp };
 static control breakAtControls[] = {
 	{ CK_INPUT, &symbolNameField },
 	{ CK_BUTTON, &breakAtOk },

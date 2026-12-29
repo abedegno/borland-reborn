@@ -41,7 +41,7 @@ static checkBox makeBoxes[] = {
 };
 static button makeOk = { { 3, 15, 0, HC_OK, hintOk }, okText, pressedOk };
 static button makeCancel = { { 15, 15, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button makeHelp = { { 27, 15, 0, HC_MAKE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button makeHelp = { { 27, 15, 0, HC_MAKE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control makeControls[] = {
 	{ CK_RADIO, &breakMakeOnGroup },
 	{ CK_RADIO, &generateImportLibraryGroup },
@@ -121,7 +121,7 @@ static inputField segmentAlignmentField = { { 47, 13, 8, HC_SEGMENT_ALIGNMENT, h
 	segmentAlignText, 6, 0, checkSegmentAlign, 0, &segmentAlignmentTitle };
 static button linkerOk = { { 23, 15, 0, HC_OK, hintOk }, okText, pressedOk };
 static button linkerCancel = { { 35, 15, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button linkerHelp = { { 46, 15, 0, HC_LINKER_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button linkerHelp = { { 46, 15, 0, HC_LINKER_HELP, hintDialogHelp }, helpText, pressHelp };
 static control linkerControls[] = {
 	{ CK_RADIO, &mapFileGroup },
 	{ CK_CHECKS, &linkerChecks },
@@ -188,7 +188,7 @@ static inputField programHeapSizeField = { { 22, 11, 7, HC_PROGRAM_HEAP_SIZE, hi
 static caption kBytesTitle = { 30, 11, 13, kBytesText };
 static button debuggerOk = { { 44, 3, 0, HC_OK, hintOk }, okText, pressedOk };
 static button debuggerCancel = { { 44, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button debuggerHelp = { { 44, 9, 0, HC_DEBUGGER_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button debuggerHelp = { { 44, 9, 0, HC_DEBUGGER_HELP, hintDialogHelp }, helpText, pressHelp };
 static control debuggerControls[] = {
 	{ CK_RADIO, &sourceDebuggingGroup },
 	{ CK_RADIO, &displaySwappingGroup },
@@ -256,7 +256,7 @@ static inputField farDataClassField = { { 51, 12, 16, HC_NAME_OF_SEGMENT, hintFa
 	farClassName, 30, 0, 0, IF_CAPITALS, &farDataClassTitle };
 static button namesOk = { { 34, 14, 0, HC_OK, hintOk }, okText, pressedOk };
 static button namesCancel = { { 46, 14, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button namesHelp = { { 58, 14, 0, HC_NAME_OF_SEGMENT, hintDialogHelp }, helpText, pressedHelp };
+static button namesHelp = { { 58, 14, 0, HC_NAME_OF_SEGMENT, hintDialogHelp }, helpText, pressHelp };
 static control namesControls[] = {
 	{ CK_INPUT, &codeSegmentField },
 	{ CK_INPUT, &codeGroupField },
@@ -294,7 +294,7 @@ static inputField outputDirectoryField = { { 3, 9, 53, HC_OUTPUT_DIRECTORY, hint
 	outputDirectory, 68, 0, 0, IF_CAPITALS, &outputDirectoryTitle };
 static button directoriesOk = { { 23, 11, 0, HC_OK, hintOk }, okText, pressedOk };
 static button directoriesCancel = { { 35, 11, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button directoriesHelp = { { 47, 11, 0, HC_DIRECTORIES_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button directoriesHelp = { { 47, 11, 0, HC_DIRECTORIES_HELP, hintDialogHelp }, helpText, pressHelp };
 static control directoriesControls[] = {
 	{ CK_INPUT, &includeDirectoriesField },
 	{ CK_INPUT, &libraryDirectoriesField },
@@ -315,7 +315,7 @@ static inputField argumentsField = { { 3, 4, 48, HC_PROGRAM_ARGUMENTS, hintProgr
 	programArguments, 128, 2, 0, 0, &argumentsTitle };
 static button argumentsOk = { { 22, 6, 0, HC_OK, hintOk }, okText, pressedOk };
 static button argumentsCancel = { { 34, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button argumentsHelp = { { 45, 6, 0, HC_ARGUMENTS_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button argumentsHelp = { { 45, 6, 0, HC_ARGUMENTS_HELP, hintDialogHelp }, helpText, pressHelp };
 static control argumentsControls[] = {
 	{ CK_INPUT, &argumentsField },
 	{ CK_BUTTON, &argumentsOk },
@@ -330,7 +330,7 @@ dialog argumentsDialog = { DIALOG_SHAPE(argumentsWindowTitle, 55, 7),
 /* ---- File|Get info */
 static drawnControl informationDrawn = { drawInfo, 0 };
 static button informationOk = { { 25, 12, 0, HC_OK, hintOk }, okText, pressedOk };
-static button informationHelp = { { 45, 12, 0, HC_INFORMATION_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button informationHelp = { { 45, 12, 0, HC_INFORMATION_HELP, hintDialogHelp }, helpText, pressHelp };
 static control informationControls[] = {
 	{ CK_DRAWN, &informationDrawn },
 	{ CK_BUTTON, &informationOk },

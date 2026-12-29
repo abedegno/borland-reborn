@@ -57,7 +57,7 @@ static checkBox oldMessagesBox[] = {
 };
 static button preferencesOk = { { 15, 10, 0, HC_OK, hintOk }, okText, pressedOk };
 static button preferencesCancel = { { 27, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button preferencesHelp = { { 39, 10, 0, HC_PREFERENCES_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button preferencesHelp = { { 39, 10, 0, HC_PREFERENCES_HELP, hintDialogHelp }, helpText, pressHelp };
 static control preferencesControls[] = {
 	{ CK_DRAWN, &preferencesDrawn },
 	{ CK_RADIO, &screenSizeGroup },
@@ -90,7 +90,7 @@ static radioGroup shortPreferencesScreenSizeGroup = { &screenSmallLetters, 2, 2,
 static drawnControl shortPreferencesDrawn = { beginScreenPreferences, shortPreferencesScreenSizeChoices };
 static button shortPreferencesOk = { { 3, 10, 0, HC_OK, hintOk }, okText, pressedOk };
 static button shortPreferencesCancel = { { 15, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button shortPreferencesHelp = { { 27, 10, 0, HC_SHORT_PREFERENCES_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button shortPreferencesHelp = { { 27, 10, 0, HC_SHORT_PREFERENCES_HELP, hintDialogHelp }, helpText, pressHelp };
 static control shortPreferencesControls[] = {
 	{ CK_DRAWN, &shortPreferencesDrawn },
 	{ CK_CHECK, shortPreferencesBoxes },
@@ -146,7 +146,7 @@ static inputField defaultExtensionField = { { 21, 15, 6, HC_DEFAULT_EXTENSION, h
 	defaultExtension, 4, 0, checkDefaultExtension, IF_CAPITALS, &defaultExtensionTitle };
 static button editorOk = { { 30, 4, 0, HC_OK, hintOk }, okText, pressedOk };
 static button editorCancel = { { 30, 8, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button editorHelp = { { 30, 12, 0, HC_EDITOR_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button editorHelp = { { 30, 12, 0, HC_EDITOR_HELP, hintDialogHelp }, helpText, pressHelp };
 static drawnControl editorDrawn = { enterEditorOptions, 0 };
 static control editorControls[] = {
 	{ CK_DRAWN, &editorDrawn },
@@ -194,7 +194,7 @@ static checkBox mouseBoxes[] = {
 };
 static button mouseOk = { { 18, 11, 0, HC_OK, hintOk }, okText, pressedOk };
 static button mouseCancel = { { 30, 11, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button mouseHelp = { { 42, 11, 0, HC_MOUSE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button mouseHelp = { { 42, 11, 0, HC_MOUSE_HELP, hintDialogHelp }, helpText, pressHelp };
 static drawnControl mouseDrawn = { enterMouseOptions, 0 };
 static control mouseControls[] = {
 	{ CK_DRAWN, &mouseDrawn },
@@ -225,7 +225,7 @@ static checkBox saveOptionsBoxes[] = {
 static checkGroup saveOptionsChecks = { 0, 3, saveOptionsBoxes, 0 };
 static button saveOptionsOk = { { 3, 6, 0, HC_OK, hintOk }, okText, pressedOk };
 static button saveOptionsCancel = { { 15, 6, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button saveOptionsHelp = { { 27, 6, 0, HC_SAVE_OPTIONS_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button saveOptionsHelp = { { 27, 6, 0, HC_SAVE_OPTIONS_HELP, hintDialogHelp }, helpText, pressHelp };
 static control saveOptionsControls[] = {
 	{ CK_CHECKS, &saveOptionsChecks },
 	{ CK_BUTTON, &saveOptionsOk },
@@ -255,7 +255,7 @@ static checkBox desktopBoxes[] = {
 static checkGroup desktopChecks = { 0, 4, desktopBoxes, 0 };
 static button desktopOk = { { 3, 7, 0, HC_OK, hintOk }, okText, pressedOk };
 static button desktopCancel = { { 15, 7, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button desktopHelp = { { 27, 7, 0, HC_DESKTOP_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button desktopHelp = { { 27, 7, 0, HC_DESKTOP_HELP, hintDialogHelp }, helpText, pressHelp };
 static control desktopControls[] = {
 	{ CK_CHECKS, &desktopChecks },
 	{ CK_BUTTON, &desktopOk },

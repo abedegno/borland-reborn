@@ -36,12 +36,12 @@ extern int pressedViewInBreaks(void);                                /* 170A */
 extern int pressedAtBreaks(void);                                  /* 17EB */
 extern int pressedNewBreakpoint(void);                                 /* 1A5E */
 extern int changeBreakpoint(void);                              /* 1A71 */
-extern int listBreaks(void far *list, int line, int event);  /* 1A84 */
+extern void listBreaks(void far *list, int line, int event);  /* 1A84 */
 extern int keyInBreaks(void far *list, int key);               /* 1CEE */
 
 /* ovr143, 11B7 */
 extern int pressedWithout(void);                                   /* 00BD */
-extern int stackList(void far *list, int line, int event);    /* 0223 */
+extern void stackList(void far *list, int line, int event);    /* 0223 */
 extern int checkOperand(void far *field, int key, int event);  /* 033D */
 extern int checkResult(void far *field, int key, int event);      /* 0374 */
 extern int checkValueNew(void far *field, int key, int event);    /* 03AB */
@@ -65,16 +65,16 @@ extern int checkDefaultExtension(void far *field, int key, int event);   /* 0581
 extern int keyDel(void far *list, int key);                /* 05D6 */
 
 /* ovr150, 11EC */
-extern int listFiles(void far *list, int line, int event);        /* 00C2 */
-extern void drawFileInfo(void far *control, int event);           /* 1D98 */
-extern int checkFileName(void far *field, int key, int event);    /* 1EC2 */
-extern int pressedReplaceFile(void);                              /* 22E8 */
-extern int pressedOpenFile(void);                                 /* 22FE */
-extern int pressedFileOk(void);                                   /* 231A */
-extern int pressedChdir(void);                                    /* 23A3 */
-extern int pressedDirOk(void);                                    /* 23BB */
-extern int pressedRevert(void);                                   /* 23C7 */
-extern int checkDirectory(void far *field, int key, int event);   /* 24E1 */
+extern void listTreeLine(void far *list, int line, int event);        /* 00C2 */
+extern void showFileInfoLater(void far *control, int event);           /* 1D98 */
+extern int checkFile(void far *field, int key, int event);    /* 1EC2 */
+extern int pressedReplace(void);                              /* 22E8 */
+extern int pressedOpen(void);                                 /* 22FE */
+extern int pressedOkWithFile(void);                                   /* 231A */
+extern int pressedChdirButton(void);                                    /* 23A3 */
+extern int pressedOkForChdir(void);                                    /* 23BB */
+extern int revertPressed(void);                                   /* 23C7 */
+extern int takePathName(void far *field, int key, int event);   /* 24E1 */
 
 /* ovr151, 11F4 */
 extern int pressedReplaceOk(void);                                /* 1A1F */
@@ -126,7 +126,7 @@ extern int pressedDeleteProgram(void);                           /* 23A2 */
 extern int pressedTransferNew(void);                              /* 241C */
 extern int pressedModifyTransfer(void);                           /* 244B */
 extern int verifyProgramPath(void far *field, int key, int event); /* 2453 */
-extern int showPrograms(void far *list, int line, int event);    /* 24A6 */
+extern void showPrograms(void far *list, int line, int event);    /* 24A6 */
 
 /* seg011, 0074 */
 extern void drawApplication(void far *control, int event);        /* 1370 */

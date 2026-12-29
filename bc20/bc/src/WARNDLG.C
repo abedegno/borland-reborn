@@ -35,7 +35,7 @@ button messagesCppWarnings = { { 8, 10, 0, HC_CPP_WARNINGS, hintCppWarnings }, c
 button messagesFrequentErrors = { { 8, 12, 0, HC_FREQUENT_ERRORS, hintFrequentErrors }, frequentErrorsText, pressedFrequent };
 button messagesOk = { { 3, 15, 0, HC_OK, hintOk }, okText, pressedOk };
 static button messagesCancel = { { 15, 15, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button messagesHelp = { { 27, 15, 0, HC_MESSAGES_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button messagesHelp = { { 27, 15, 0, HC_MESSAGES_HELP, hintDialogHelp }, helpText, pressHelp };
 static ownControl messagesOwn = { hitWarnings, letterWarnings, runWarnings, drawWarnings, messagesBoxes };
 static control messagesControls[] = {
 	{ CK_INPUT, &errorsStopAfterField },
@@ -76,7 +76,7 @@ static checkBox portabilityBoxes[] = {
 static checkGroup portabilityChecks = { 0, 6, portabilityBoxes, 0 };
 static button portabilityOk = { { 19, 9, 0, HC_OK, hintOk }, okText, pressedOk };
 static button portabilityCancel = { { 31, 9, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button portabilityHelp = { { 43, 9, 0, HC_PORTABILITY_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button portabilityHelp = { { 43, 9, 0, HC_PORTABILITY_HELP, hintDialogHelp }, helpText, pressHelp };
 static control portabilityControls[] = {
 	{ CK_CHECKS, &portabilityChecks },
 	{ CK_BUTTON, &portabilityOk },
@@ -114,7 +114,7 @@ static checkGroup ansiChecks = { 0, 6, ansiBoxes, 0 };
 static button ansiMore = { { 3, 9, 0, HC_ANSI_MORE, hintAnsiMore }, moreText, pressedMoreAnsi };
 button ansiOk = { { 16, 9, 0, HC_OK, hintOk }, okText, pressedOk };
 static button ansiCancel = { { 28, 9, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button ansiHelp = { { 40, 9, 0, HC_ANSI_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button ansiHelp = { { 40, 9, 0, HC_ANSI_HELP, hintDialogHelp }, helpText, pressHelp };
 static control ansiControls[] = {
 	{ CK_CHECKS, &ansiChecks },
 	{ CK_BUTTON, &ansiMore },
@@ -157,7 +157,7 @@ static checkBox moreAnsiBoxes[] = {
 static checkGroup moreAnsiChecks = { 0, 8, moreAnsiBoxes, 0 };
 static button moreAnsiOk = { { 27, 11, 0, HC_OK, hintOk }, okText, pressedOk };
 static button moreAnsiCancel = { { 39, 11, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button moreAnsiHelp = { { 51, 11, 0, HC_MORE_ANSI_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button moreAnsiHelp = { { 51, 11, 0, HC_MORE_ANSI_HELP, hintDialogHelp }, helpText, pressHelp };
 static control moreAnsiControls[] = {
 	{ CK_CHECKS, &moreAnsiChecks },
 	{ CK_BUTTON, &moreAnsiOk },
@@ -217,7 +217,7 @@ static checkBox cppWarningsBoxes[] = {
 static checkGroup cppWarningsChecks = { 0, 14, cppWarningsBoxes, 0 };
 static button cppWarningsOk = { { 26, 18, 0, HC_OK, hintOk }, okText, pressedOk };
 static button cppWarningsCancel = { { 39, 18, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button cppWarningsHelp = { { 52, 18, 0, HC_CPP_WARNINGS_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button cppWarningsHelp = { { 52, 18, 0, HC_CPP_WARNINGS_HELP, hintDialogHelp }, helpText, pressHelp };
 static control cppWarningsControls[] = {
 	{ CK_CHECKS, &cppWarningsChecks },
 	{ CK_BUTTON, &cppWarningsOk },
@@ -257,7 +257,7 @@ static checkGroup frequentChecks = { 0, 7, frequentBoxes, 0 };
 static button frequentMore = { { 8, 10, 0, HC_FREQUENT_MORE, hintFrequentMore }, moreText, pressedMoreFrequent };
 button frequentOk = { { 21, 10, 0, HC_OK, hintOk }, okText, pressedOk };
 static button frequentCancel = { { 33, 10, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button frequentHelp = { { 45, 10, 0, HC_FREQUENT_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button frequentHelp = { { 45, 10, 0, HC_FREQUENT_HELP, hintDialogHelp }, helpText, pressHelp };
 static control frequentControls[] = {
 	{ CK_CHECKS, &frequentChecks },
 	{ CK_BUTTON, &frequentMore },
@@ -309,7 +309,7 @@ static checkBox moreFrequentBoxes[] = {
 static checkGroup moreFrequentChecks = { 0, 11, moreFrequentBoxes, 0 };
 static button moreFrequentOk = { { 30, 14, 0, HC_OK, hintOk }, okText, pressedOk };
 static button moreFrequentCancel = { { 42, 14, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button moreFrequentHelp = { { 54, 14, 0, HC_MORE_FREQUENT_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button moreFrequentHelp = { { 54, 14, 0, HC_MORE_FREQUENT_HELP, hintDialogHelp }, helpText, pressHelp };
 static control moreFrequentControls[] = {
 	{ CK_CHECKS, &moreFrequentChecks },
 	{ CK_BUTTON, &moreFrequentOk },

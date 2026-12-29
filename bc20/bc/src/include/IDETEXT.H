@@ -1,4 +1,4 @@
-/* IDETEXT.H: texts in the data segment, DS:0C12 to 1230. Only their data is known, not the name of their file */
+/* IDETEXT.H: texts in the data segment, DS:0C12 to 124F. Only their data is known, not the name of their file */
 #ifndef IDETEXT_H
 #define IDETEXT_H
 
@@ -81,5 +81,10 @@ extern char exitCodeInfo[];		/* DS:1204 */
 /* the start-up code and the libraries of a program */
 extern char startupLetters[];		/* DS:121A: "SSMCLH": the letter of each memory model */
 extern char startupName[];		/* DS:1221: "C0" */
+
+/* in the file dialog */
+extern char drivesText[];		/* DS:1231 */
+extern char anyFileName[];		/* DS:1238: ????????.??? */
+extern char directoryText[];		/* DS:1245 */
 
 #endif

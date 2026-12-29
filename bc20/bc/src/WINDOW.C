@@ -73,20 +73,20 @@ extern void drawInspector(struct window near *w);	/* 123E */
 extern void drawProject(struct window near *w);		/* 125F */
 
 struct box boxes[3] = {
-	{ statusColours, 0, -1, 0, 24, 79, 24, 0, ' ', 0 },
-	{ listBoxColours, 0, -1, 59, 24, 0, 0, 1, ' ', 1 },
-	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, ' ', 1 }
+	{ statusColours, 0, -1, 0, 24, 79, 24, 0, WRITE_CUT, 0 },
+	{ listBoxColours, 0, -1, 59, 24, 0, 0, 1, WRITE_CUT, 1 },
+	{ listBoxColours, compilingTitle, -1, 19, 7, 59, 19, 5, WRITE_CUT, 1 }
 };
 struct windowKind windowKinds[] = {
-	{ editorColours, 0, 1, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, ' ', drawEditor },
-	{ outputColours, outputTitle, 5, 0, 25, 1, { 0, 1, 79, 15 }, USUAL_FLAGS, 1, 5, ' ', drawOutput },
-	{ messageColours, messageTitle, 4, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, ' ', listLines },
-	{ watchColours, watchTitle, 6, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, ' ', drawWatches },
+	{ editorColours, 0, 1, 0, 25, 1, { 0, 1, 79, 20 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawEditor },
+	{ outputColours, outputTitle, 5, 0, 25, 1, { 0, 1, 79, 15 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawOutput },
+	{ messageColours, messageTitle, 4, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, listLines },
+	{ watchColours, watchTitle, 6, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawWatches },
 	{ helpColours, helpTitle, 8, 0, 25, 1, { 15, 5, 64, 21 }, USUAL_FLAGS, 1, 5, 0, drawHelp },
 	{ clipboardColours, 0, -1, 0, 48, 16, { 0, 0, 0, 0 }, 0, 1, 1, 0, 0 },
-	{ messageColours, cpuTitle, 16, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, ' ', drawRegisters },
-	{ inspectorColours, 0, 17, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, ' ', drawInspector },
-	{ projectColours, projectTitle, 18, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, ' ', drawProject }
+	{ messageColours, cpuTitle, 16, 0, 11, 9, { 61, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawRegisters },
+	{ inspectorColours, 0, 17, 0, 32, 2, { 39, 1, 79, 11 }, CAN_MOVE | 0x200 | HAS_ZOOM_BOX | HAS_CORNER | HAS_CLOSE_BOX, 1, 5, WRITE_CUT, drawInspector },
+	{ projectColours, projectTitle, 18, 0, 25, 1, { 0, 17, 79, 23 }, USUAL_FLAGS, 1, 5, WRITE_CUT, drawProject }
 };
 int stripOrder[] = { 0, 3, 2, 1 };
 char icon[] = { '[', ' ', 0x0F, ' ', ']', ' ' };	/* characters and colours of a box in the frame */
@@ -111,7 +111,7 @@ int openSimpleWindow(int number)
 		colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
 	if (box->shadow) castAShadow(8);
 	if (box->title) setTitle(box->title, colours[TITLE_COLOUR]);
-	setWriteOptions(box->fill);
+	setWriteOptions(box->writeOptions);
 	showPage(1);
 	checkDisplay();
 	return box->page;
@@ -362,7 +362,7 @@ unsigned putOnScreen(register struct window near *w)
 		kind->border, colours[BORDER_COLOUR], colours[TEXT_COLOUR], 0, 1, 1);
 	if (kind->flags & HAS_SHADOW) castAShadow(8);
 	if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
-	setWriteOptions(kind->fill);
+	setWriteOptions(kind->writeOptions);
 	if (kind->open) kind->open(w);
 	checkDisplay();
 	return OF(w, page);
@@ -993,7 +993,7 @@ static void near placeWindow(register struct window near *w, int left, int right
 	if (kind->flags & HAS_SHADOW) castAShadow(8);
 	if (kind->title) setTitle(kind->title, colours[TITLE_COLOUR]);
 	else if (OF(w, editor)) EDITOR_RECORD(OF(w, editor))->page = OF(w, page);
-	setWriteOptions(kind->fill);
+	setWriteOptions(kind->writeOptions);
 	if (kind->open) kind->open(w);
 	usePage(OF(w, page));
 	showPage(1);

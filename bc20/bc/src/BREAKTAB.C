@@ -24,7 +24,8 @@
 #include "DIALOGS.H"
 #include "DLGVARS.H"
 #include "DLGFUNCS.H"
-#include "DLGTOOLS.H"
+#include "DIALOG.H"
+#include "INPUTLIN.H"
 #include "MENUCMDS.H"
 #include "BREAKS.H"
 #include "DEBUGGER.H"
@@ -55,7 +56,7 @@ struct runs { int count; struct run run[1]; };
 #define DELETE_KEY	0x20			/* keyOf()'s (inferred) */
 #define VIEWED		0x1002			/* the answer of the button View: closes the dialog */
 #define NEW_ONE		0x1001			/* that of the button New */
-#define FIELD_LEFT	0x400
+#define CD_END	0x400
 #define ITEM_CHOSEN	4			/* event of a list */
 
 char breakLine[80];			/* a line of the list in the dialog */
@@ -553,7 +554,7 @@ int testFileOfBreakpoint(void far *field, register int key, int event)
 {
 	char name[80];
 
-	if (!(event & FIELD_LEFT))
+	if (!(event & CD_END))
 		return key;
 	STRING_COPY(name, ((inputField far *)farAddress(field))->text);
 	capitals(name);
@@ -561,7 +562,7 @@ int testFileOfBreakpoint(void far *field, register int key, int event)
 	if (!findCharacter(name, '.'))
 		joinText(name, dottedExtension);
 	STRING_COPY(((inputField far *)farAddress(field))->text, name);
-	redrawDialog();
+	paintControls();
 	return key;
 }
 
@@ -570,10 +571,10 @@ int checkBreakLine(void far *field, register int key, int event)
 	int number;
 	char text[20];
 
-	if (!(event & FIELD_LEFT))
+	if (!(event & CD_END))
 		return key;
 	STRING_COPY(text, ((inputField far *)farAddress(field))->text);
-	if (!numberInRange(&number, text, 1, -1))
+	if (!checkWordInField(&number, text, 1, -1))
 		return 0;
 	return key;
 }
@@ -617,7 +618,7 @@ int pressedEditButton(void)
 	((inputField far *)farAddress(&conditionField))->size = sizeof(condition);
 	((inputField far *)farAddress(&passCountField))->text = passText;
 	((inputField far *)farAddress(&passCountField))->size = sizeof(passText);
-	switch (runDialog(&breakEditDialog)) {
+	switch (showDialog(&breakEditDialog)) {
 	case NEW_ONE:
 		insertNumbered(currentBreak);
 		inserted = 1;
@@ -645,17 +646,17 @@ int pressedEditButton(void)
 		currentBreak++;
 		((listPane far *)farAddress(&breakpointList))->current = currentBreak;
 	}
-	currentControl(&breakpointList);
-	redrawDialog();
+	selectThisControl(&breakpointList);
+	paintControls();
 	return 0;
 }
 
 int pressedBreakDelete(void)
 {
-	currentControl(&breakpointList);
+	selectThisControl(&breakpointList);
 	if (currentBreak <= breakpointCount) {
 		removeNumbered(currentBreak);
-		redrawDialog();
+		paintControls();
 	}
 	return 0;
 }
@@ -694,7 +695,7 @@ int pressedAtBreaks(void)
 	takeWordAtCursor(name, sizeof(name));
 	((inputField far *)farAddress(&symbolNameField))->text = name;
 	((inputField far *)farAddress(&symbolNameField))->size = sizeof(name);
-	switch (runDialog(&breakAtDialog)) {
+	switch (showDialog(&breakAtDialog)) {
 	case 1:
 		if (!openEvaluator()) {
 			at = startLineOf(name);
@@ -723,7 +724,7 @@ int pressedAtBreaks(void)
 		if ((b = addBreakpoint()) != 0) {
 			new.place.column = -1;
 			*LOCKED(b) = new;
-			redrawDialog();
+			paintControls();
 			break;
 		}
 		showFatal(tooManyBreakpoints, 0);
@@ -777,7 +778,7 @@ int changeBreakpoint(void)
 }
 
 /* writes a line of the list; the last one is empty, for a new breakpoint */
-int listBreaks(void far *list, int number, int event)
+void listBreaks(void far *list, int number, int event)
 {
 	char name[80];
 
@@ -795,7 +796,7 @@ int listBreaks(void far *list, int number, int event)
 	} else
 		formatInto(breakLine, "%-26s  %-5s  %-23s  %-5s ", (char far *)emptyText, (char far *)emptyText, (char far *)emptyText,
 			(char far *)emptyText);
-	return drawListLine(list, breakLine, number, event);
+	displayListText(list, breakLine, number, event);
 }
 
 static void near saveTable(void)
@@ -833,7 +834,7 @@ int commandBreakpointList(void)
 	saveTable();
 	((listPane far *)farAddress(&breakpointList))->count = breakpointCount + 1;
 	enableControl(&breakpointsAt, DEBUG_PROGRAM_STATE == PROGRAM_LOADED);
-	switch (runDialog(currentArgument())) {
+	switch (showDialog(currentArgument())) {
 	case ANSWER_CANCEL:
 		endChanges(0);
 		break;

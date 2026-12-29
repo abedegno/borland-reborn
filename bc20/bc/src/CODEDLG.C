@@ -65,7 +65,7 @@ static inputField definesField = { { 11, 15, 38, HC_DEFINES, hintDefines },
 static button codeGenMore = { { 3, 17, 0, HC_CODE_GEN_MORE, hintCodeGenMore }, moreText, pressedMoreCodeGen };
 button codeGenOk = { { 16, 17, 0, HC_OK, hintOk }, okText, pressedOk };
 static button codeGenCancel = { { 28, 17, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button codeGenHelp = { { 40, 17, 0, HC_CODE_GEN_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button codeGenHelp = { { 40, 17, 0, HC_CODE_GEN_HELP, hintDialogHelp }, helpText, pressHelp };
 static control codeGenControls[] = {
 	{ CK_RADIO, &modelGroup },
 	{ CK_CHECKS, &codeGenChecks },
@@ -138,7 +138,7 @@ static inputField farDataThresholdField = { { 41, 11, 9, HC_FAR_DATA_THRESHOLD, 
 	farThresholdText, 6, 0, checkFarThreshold, 0, &farDataThresholdTitle };
 static button moreCodeOk = { { 17, 13, 0, HC_OK, hintOk }, okText, pressedOk };
 static button moreCodeCancel = { { 29, 13, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button moreCodeHelp = { { 41, 13, 0, HC_MORE_CODE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button moreCodeHelp = { { 41, 13, 0, HC_MORE_CODE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control moreCodeControls[] = {
 	{ CK_RADIO, &floatingPointGroup },
 	{ CK_CHECKS, &moreCodeChecks },
@@ -189,7 +189,7 @@ static checkBox cppBoxes[] = {
 static checkGroup cppChecks = { 0, 2, cppBoxes, &cppOptionsTitle };
 static button cppOk = { { 14, 12, 0, HC_OK, hintOk }, okText, pressedOk };
 static button cppCancel = { { 26, 12, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button cppHelp = { { 38, 12, 0, HC_CPP_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button cppHelp = { { 38, 12, 0, HC_CPP_HELP, hintDialogHelp }, helpText, pressHelp };
 static control cppControls[] = {
 	{ CK_RADIO, &cppVirtualTablesGroup },
 	{ CK_RADIO, &useCppCompilerGroup },

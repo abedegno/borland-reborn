@@ -15,7 +15,7 @@ inputField enterNewLineNumberField = { { 25, 2, 8, HC_ENTER_NEW_LINE_NUMBER, hin
 	0, 0, 3, 0, IF_CAPITALS, &enterNewLineNumberTitle };
 static button goToLineOk = { { 3, 4, 0, HC_OK, hintOk }, okText, pressedLineOk };
 static button goToLineCancel = { { 15, 4, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button goToLineHelp = { { 27, 4, 0, HC_GO_TO_LINE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button goToLineHelp = { { 27, 4, 0, HC_GO_TO_LINE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control goToLineControls[] = {
 	{ CK_INPUT, &enterNewLineNumberField },
 	{ CK_BUTTON, &goToLineOk },
@@ -81,7 +81,7 @@ static choice originChoices[] = {
 static radioGroup originGroup = { &findFromStart, 2, 2, originChoices, &originTitle };
 static button findOk = { { 20, 13, 0, HC_OK, hintOk }, okText, pressedOk };
 static button findCancel = { { 31, 13, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button findHelp = { { 43, 13, 0, HC_FIND_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button findHelp = { { 43, 13, 0, HC_FIND_HELP, hintDialogHelp }, helpText, pressHelp };
 static control findControls[] = {
 	{ CK_INPUT, &textToFindField },
 	{ CK_CHECKS, &findChecks },
@@ -152,7 +152,7 @@ static radioGroup replaceOriginGroup = { &findFromStart, 2, 2, replaceOriginChoi
 static button replaceOk = { { 3, 16, 0, HC_REPLACE_OK, hintReplaceOk }, okText, pressedReplaceOk };
 static button replaceChangeAll = { { 15, 16, 0, HC_REPLACE_OK, hintReplaceChangeAll }, changeAllText, pressedReplaceAll };
 static button replaceCancel = { { 31, 16, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button replaceHelp = { { 43, 16, 0, HC_REPLACE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button replaceHelp = { { 43, 16, 0, HC_REPLACE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control replaceControls[] = {
 	{ CK_INPUT, &textToFindField },
 	{ CK_INPUT, &newTextField },
@@ -177,7 +177,7 @@ inputField functionNameField = { { 3, 3, 28, HC_FUNCTION_NAME, hintFunctionName 
 	0, 0, 3, 0, IF_WORD, &functionNameTitle };
 static button locateOk = { { 3, 5, 0, HC_OK, hintOk }, okText, pressedOk };
 static button locateCancel = { { 14, 5, 0, HC_CANCEL, hintCancel }, cancelText, pressedCancel };
-static button locateHelp = { { 25, 5, 0, HC_LOCATE_HELP, hintDialogHelp }, helpText, pressedHelp };
+static button locateHelp = { { 25, 5, 0, HC_LOCATE_HELP, hintDialogHelp }, helpText, pressHelp };
 static control locateControls[] = {
 	{ CK_INPUT, &functionNameField },
 	{ CK_BUTTON, &locateOk },

@@ -13,14 +13,14 @@
 #include "IDEWIN.H"
 #include "OPTIONS.H"
 #include "TEXTS.H"
-#include "DLGTOOLS.H"
+#include "DIALOG.H"
+#include "INPUTLIN.H"
 #include "DLGFUNCS.H"
 #include "DLGVARS.H"
 
 extern void editorToDialog(void);		/* 11F4:0650: the bits of the editor's options to the variables of the dialog, */
 extern void dialogToEditor(void);		/* 11F4:06E5: and back */
 extern void setTabSizes(void);			/* 11F4:05E4: tabSize to all editors */
-extern int checkNumber(char *number, char *text, int from, int to);	/* 1288:0B5A: takes it from the text; or a message, and 0 */
 extern unsigned placeInPage(unsigned at);	/* 15B6:0550 */
 extern char tabSize;				/* DS:21B5 */
 extern char dottedExtension[];			/* DS:220E: the point, and defaultExtension */
@@ -45,14 +45,14 @@ void beginScreenPreferences(void far *control, int event)
 
 	manyLines = (choice far *)farAddress(((drawnControl far *)farAddress(control))->data) + 1;
 	if (ideScreen.adapter & (VA_EGA | VA_VGA)) {
-		if (ideScreen.scanLines == 200) manyLines->head.state |= 8;
-	} else manyLines->head.state |= 8;
+		if (ideScreen.scanLines == 200) manyLines->head.state |= CS_GREY;
+	} else manyLines->head.state |= CS_GREY;
 }
 
 int checkTabSize(void far *field, int key, int event)
 {
-	if (!(event & FIELD_LEFT)) return key;
-	if (checkNumber(&tabSize, tabSizeText, 2, 16)) return key;
+	if (!(event & CD_END)) return key;
+	if (checkByteInField(&tabSize, tabSizeText, 2, 16)) return key;
 	return 0;
 }
 
@@ -117,18 +117,18 @@ int enterMouseSpeed(void far *control)
 
 	dragging = done = marked = 0;
 	width = STRING_LENGTH(OVR_ENSURE_IMAGE_LOADED(mouseTestLine));
-	openPane(PANE_OF(control), dialogColours[3], dialogColours[0x2E], DRAW_CURRENT);
-	drawCaption(((listPane far *)farAddress(PANE_OF(control)))->title, DRAW_CURRENT);
+	openWindowForList(PANE_OF(control), dialogColours[DC_TEXT], dialogColours[DC_LIST], CD_ACTIVE);
+	displayTitle(((listPane far *)farAddress(PANE_OF(control)))->title, CD_ACTIVE);
 	writeAt(2, 1, mouseTestLine);
 	pane = farAddress(PANE_OF(control));
-	window = (struct window near *)pane->handle;
-	showControlHint(pane->help, pane->hint);
-	wasPressed();
+	window = pane->record;
+	useHelpAndHint(pane->help, pane->hint);
+	isMouseDown();
 	drawLowerScrollBar(window);
 	while (1) {
 		changeAcrossSlider(window, partAt(2, width, doubleClickTime));
 		if (done) break;
-		showControlHint(((listPane far *)farAddress(PANE_OF(control)))->help, ((listPane far *)farAddress(PANE_OF(control)))->hint);
+		useHelpAndHint(((listPane far *)farAddress(PANE_OF(control)))->help, ((listPane far *)farAddress(PANE_OF(control)))->hint);
 		key = keyOf(nextInput());
 		if (dragging) {
 			if (key == MOUSE_UP) dragging = 0;
@@ -165,8 +165,8 @@ int enterMouseSpeed(void far *control)
 				done = 1;
 		}
 	}
-	drawCaption(((listPane far *)farAddress(PANE_OF(control)))->title, DRAW_IDLE);
-	closePane(PANE_OF(control), 0);
+	displayTitle(((listPane far *)farAddress(PANE_OF(control)))->title, CD_NORMAL);
+	endListPane(PANE_OF(control), 0);
 	return key;
 }
 
@@ -176,14 +176,14 @@ void drawMouseSpeed(void far *control, register int event)
 	register struct window near *window;
 
 	width = STRING_LENGTH(OVR_ENSURE_IMAGE_LOADED(mouseTestLine)) - 2;
-	openPane(PANE_OF(control), dialogColours[3], dialogColours[0x2E], event);
-	drawCaption(((listPane far *)farAddress(PANE_OF(control)))->title, event);
+	openWindowForList(PANE_OF(control), dialogColours[DC_TEXT], dialogColours[DC_LIST], event);
+	displayTitle(((listPane far *)farAddress(PANE_OF(control)))->title, event);
 	writeAt(2, 1, mouseTestLine);
-	window = (struct window near *)((listPane far *)farAddress(PANE_OF(control)))->handle;
+	window = ((listPane far *)farAddress(PANE_OF(control)))->record;
 	drawLowerScrollBar(window);
 	changeAcrossSlider(window, partAt(1, width, doubleClickTime));
-	window = (struct window near *)((listPane far *)farAddress(PANE_OF(control)))->handle;
-	closePane(PANE_OF(control), 0);
+	window = ((listPane far *)farAddress(PANE_OF(control)))->record;
+	endListPane(PANE_OF(control), 0);
 }
 
 /* the points that the user has typed go away: there is one before the text already */
@@ -191,7 +191,7 @@ int checkDefaultExtension(void far *field, register int key, int event)
 {
 	register char *s;
 
-	if (!(event & FIELD_LEFT)) return key;
+	if (!(event & CD_END)) return key;
 	s = defaultExtension;
 	while (*s == '.') copyText(s, s + 1);
 	if (splitPath(dottedExtension, 0, 0, 0, 0) & HAS_WILDCARD) {

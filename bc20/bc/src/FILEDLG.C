@@ -24,27 +24,27 @@ static char sampleTimeText[] = "12:00pm ";
 caption fileTimeTitle = { 39, 17, 9, sampleTimeText };
 
 static char openText[] = " ~Open    ";
-button openFileOpen = { { 36, 3, 0, HC_OPEN_FILE_OPEN, hintOpenFileOpen }, openText, pressedOpenFile };
+button openFileOpen = { { 36, 3, 0, HC_OPEN_FILE_OPEN, hintOpenFileOpen }, openText, pressedOpen };
 
 static char replaceText[] = " ~Replace ";
-button openFileReplace = { { 36, 6, 0, HC_OPEN_FILE_REPLACE, hintOpenFileReplace }, replaceText, pressedReplaceFile };
+button openFileReplace = { { 36, 6, 0, HC_OPEN_FILE_REPLACE, hintOpenFileReplace }, replaceText, pressedReplace };
 
 static char openFileCancelText[] = " Cancel  ";
 static button openFileCancel = { { 36, 11, 0, HC_CANCEL, hintCancel }, openFileCancelText, pressedCancel };
 
 static char openFileHelpText[] = " Help    ";
-static button openFileHelp = { { 36, 14, 0, HC_OPEN_FILE_HELP, hintDialogHelp }, openFileHelpText, pressedHelp };
-static drawnControl openFileDrawn = { drawFileInfo, 0 };
+button openFileHelp = { { 36, 14, 0, HC_OPEN_FILE_HELP, hintDialogHelp }, openFileHelpText, pressHelp };
+static drawnControl openFileDrawn = { showFileInfoLater, 0 };
 
 static char nameText[] = "~Name                        ";
 static caption nameTitle = { 3, 2, 0, nameText };
 inputField nameField = { { 3, 3, 28, HC_FILE_NAME, hintFileName },
-	0, 0, 8, checkFileName, IF_CAPITALS, &nameTitle };
+	0, 0, 8, checkFile, IF_CAPITALS, &nameTitle };
 
 static char filesText[] = "~Files                          ";
 static caption filesTitle = { 1, 0, 0, filesText };
 listBox filesList = { { LIST_SHAPE(3, 5, 31, 8, WF_COLUMNS), HC_FILE_LIST, hintFileList,
-	  listFiles, &filesTitle } };
+	  listTreeLine, &filesTitle } };
 static control openFileControls[] = {
 	{ CK_DRAWN, &openFileDrawn },
 	{ CK_INPUT, &nameField },
@@ -65,12 +65,12 @@ dialog openFileDialog = { DIALOG_SHAPE(openFileWindowTitle, 47, 17),
 	&openFileOpen, 12, openFileControls };
 
 /* ---- the debugger does not find a source file */
-static button findSourceOk = { { 36, 3, 0, HC_OK, hintOk }, okText, pressedFileOk };
+static button findSourceOk = { { 36, 3, 0, HC_OK, hintOk }, okText, pressedOkWithFile };
 
 static char cantFindSourceFileText[] = "~Can't Find Source File         ";
 static caption cantFindSourceFileTitle = { 3, 2, 0, cantFindSourceFileText };
 static inputField cantFindSourceFileField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },
-	0, 0, 0, checkFileName, IF_CAPITALS, &cantFindSourceFileTitle };
+	0, 0, 0, checkFile, IF_CAPITALS, &cantFindSourceFileTitle };
 
 static char ignoreText[] = " ~Ignore ";
 static button findSourceIgnore = { { 36, 6, 0, HC_OK, hintOk }, ignoreText, pressedWithout };
@@ -97,7 +97,7 @@ dialog findSourceDialog = { DIALOG_SHAPE(findSourceWindowTitle, 47, 17),
 static char saveFileAsText[] = "~Save File As                   ";
 static caption saveFileAsTitle = { 3, 2, 0, saveFileAsText };
 static inputField saveFileAsField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },
-	0, 0, 0, checkFileName, IF_CAPITALS, &saveFileAsTitle };
+	0, 0, 0, checkFile, IF_CAPITALS, &saveFileAsTitle };
 static control saveAsControls[] = {
 	{ CK_DRAWN, &openFileDrawn },
 	{ CK_INPUT, &saveFileAsField },
@@ -120,7 +120,7 @@ dialog saveAsDialog = { DIALOG_SHAPE(saveAsWindowTitle, 47, 17),
 static char loadProjectFileText[] = "~Load Project File              ";
 static caption loadProjectFileTitle = { 3, 2, 0, loadProjectFileText };
 static inputField loadProjectFileField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },
-	0, 0, 0, checkFileName, IF_CAPITALS, &loadProjectFileTitle };
+	0, 0, 0, checkFile, IF_CAPITALS, &loadProjectFileTitle };
 static control openProjectControls[] = {
 	{ CK_DRAWN, &openFileDrawn },
 	{ CK_INPUT, &loadProjectFileField },
@@ -143,7 +143,7 @@ dialog openProjectDialog = { DIALOG_SHAPE(openProjectWindowTitle, 47, 17),
 static char readBlockFromText[] = "~Read Block From                ";
 static caption readBlockFromTitle = { 3, 2, 0, readBlockFromText };
 static inputField readBlockFromField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },
-	0, 0, 0, checkFileName, IF_CAPITALS, &readBlockFromTitle };
+	0, 0, 0, checkFile, IF_CAPITALS, &readBlockFromTitle };
 static control readBlockControls[] = {
 	{ CK_DRAWN, &openFileDrawn },
 	{ CK_INPUT, &readBlockFromField },
@@ -166,7 +166,7 @@ dialog readBlockDialog = { DIALOG_SHAPE(readBlockWindowTitle, 47, 17),
 static char writeBlockToText[] = "~Write Block To                 ";
 static caption writeBlockToTitle = { 3, 2, 0, writeBlockToText };
 static inputField writeBlockToField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },
-	0, 0, 0, checkFileName, IF_CAPITALS, &writeBlockToTitle };
+	0, 0, 0, checkFile, IF_CAPITALS, &writeBlockToTitle };
 static control writeBlockControls[] = {
 	{ CK_DRAWN, &openFileDrawn },
 	{ CK_INPUT, &writeBlockToField },
@@ -189,7 +189,7 @@ dialog writeBlockDialog = { DIALOG_SHAPE(writeBlockWindowTitle, 47, 17),
 static char saveEditorFileAsText[] = "~Save Editor File As            ";
 static caption saveEditorFileAsTitle = { 3, 2, 0, saveEditorFileAsText };
 static inputField saveEditorFileAsField = { { 3, 3, 31, HC_FILE_NAME, hintFileName },
-	0, 0, 0, checkFileName, IF_CAPITALS, &saveEditorFileAsTitle };
+	0, 0, 0, checkFile, IF_CAPITALS, &saveEditorFileAsTitle };
 static control saveFileControls[] = {
 	{ CK_DRAWN, &openFileDrawn },
 	{ CK_INPUT, &saveEditorFileAsField },
@@ -212,19 +212,19 @@ dialog saveFileDialog = { DIALOG_SHAPE(saveFileWindowTitle, 47, 17),
 static char directoryNameText[] = "~Directory Name            ";
 static caption directoryNameTitle = { 3, 2, 0, directoryNameText };
 inputField directoryNameField = { { 3, 3, 26, HC_FILE_NAME, hintDirectoryName },
-	0, 0, 4, checkDirectory, IF_CAPITALS, &directoryNameTitle };
+	0, 0, 4, takePathName, IF_CAPITALS, &directoryNameTitle };
 
 static char directoryTreeText[] = "Directory ~Tree            ";
 static caption directoryTreeTitle = { 1, 0, 0, directoryTreeText };
 listBox directoryTreeList = { { LIST_SHAPE(3, 5, 25, 9, WF_LIST), HC_DIRECTORY_TREE_LIST, hintDirectoryTreeList,
-	  listFiles, &directoryTreeTitle } };
+	  listTreeLine, &directoryTreeTitle } };
 
 static char chdirText[] = " ~Chdir  ";
 static char revertText[] = " ~Revert ";
-button changeDirOk = { { 31, 5, 0, HC_CHANGE_DIR_OK, hintOk }, okText, pressedDirOk };
-button changeDirChdir = { { 31, 8, 0, HC_CHANGE_DIR_OK, hintChdir }, chdirText, pressedChdir };
-static button changeDirRevert = { { 31, 11, 0, HC_CANCEL, hintRevert }, revertText, pressedRevert };
-static button changeDirHelp = { { 31, 14, 0, HC_CHANGE_DIR_HELP, hintDialogHelp }, helpText, pressedHelp };
+button changeDirOk = { { 31, 5, 0, HC_CHANGE_DIR_OK, hintOk }, okText, pressedOkForChdir };
+button changeDirChdir = { { 31, 8, 0, HC_CHANGE_DIR_OK, hintChdir }, chdirText, pressedChdirButton };
+static button changeDirRevert = { { 31, 11, 0, HC_CANCEL, hintRevert }, revertText, revertPressed };
+static button changeDirHelp = { { 31, 14, 0, HC_CHANGE_DIR_HELP, hintDialogHelp }, helpText, pressHelp };
 static control changeDirControls[] = {
 	{ CK_INPUT, &directoryNameField },
 	{ CK_LIST, &directoryTreeList },
@@ -248,7 +248,7 @@ static char doneText[] = " ~Done    ";
 static button addItemDone = { { 36, 11, 0, HC_ADD_ITEM_DONE, hintAddItemDone }, doneText, pressedCancel };
 static caption addItemNameTitle = { 3, 2, 0, nameText };
 inputField addItemNameField = { { 3, 3, 28, HC_FILE_NAME, hintFileName },
-	0, 0, 8, checkFileName, IF_CAPITALS, &addItemNameTitle };
+	0, 0, 8, checkFile, IF_CAPITALS, &addItemNameTitle };
 static control addItemControls[] = {
 	{ CK_DRAWN, &addItemDrawn },
 	{ CK_DRAWN, &openFileDrawn },
