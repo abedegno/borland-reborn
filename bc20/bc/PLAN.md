@@ -106,7 +106,7 @@ assembler is **open**, and it is the largest open question of the plan: 21,207 b
 - **The key of the names** (from 960, as in BC 2.0): consistent, not independently proved. Every matched file with two or more stubs fits, but I invented the names.
   In the compiler part the present names do not fit: 71 of 72 overlays are out of order. bcc's build sorts the overlays from a table, so its names were never held to the rule. Give IDE names in the spelling the
   source has, not in capitals, and let the key choose between good names. A function without a stub that has a neighbour as caller is `static`.
-- No link was made.
+- The link came later: see "What an identical BC.EXE still needs".
 
 ## Packages
 
@@ -170,9 +170,21 @@ Since 29 December also G4 (ovr164, INSPWIN.C) and seg012 (IDESTATE.C): ovr123 (O
 Jump tables: `idecheck.py` and `ideasm.py` compare the entries of the tables too. A wrong entry was put into each of the 31 files with tables, and `idecheck.py` reported it every
 time; `ideasm.py` did so in all samples (measured). So "equal" holds for the files here without a reserve. The hole was only in `compare.py` and `gather.py` of the compiler part.
 
-## What an identical BC.EXE still needs besides the packages
+## What an identical BC.EXE still needs
 
-| Point | What is known | What is missing |
+`make trial` links the whole program since 29 December 2026. 14 of 1,018,928 bytes differ:
+
+- **Eight bytes of the header.** Five relocations stand in another order. The set is the same.
+- **Six letters** of the program's name in the overlay manager's data (segment 117, 0C28 to 0C31): capitals at Borland, small ones here. A trial in an emulator gave capitals
+  when a program was linked inside the IDE, and small letters with `TLINK.EXE`. So Borland most likely linked `BC.EXE` in an IDE (inferred).
+
+Two things are not proved by this link. The tool corrects objects first ([link/kinds.tsv](link/kinds.tsv) counts how often): above all it puts the public names of 98 modules in the
+order of Borland's stubs, which depends on names that are ours. And 31 bytes of data come from the original.
+
+The table is from before the link. It is kept for what it says about the original; most of its right column is done.
+
+
+| Point | What is known | What was missing |
 |---|---|---|
 | Order of the modules | overlays: IDE 115C to 1333, compiler 1336 to 1575, TLINK 157A and 15B0, screen library and editor engine 15B6 to 1676; `ide-dgroup.tsv` has places in `_DATA` and `_BSS` of the sources that are equal, and these follow the same order | one list of all modules, resident and overlaid, with the libraries. Many small objects without code or data leave a trace only in the 49 overlays that are only a header |
 | Order of the entries in the overlays' stubs | C: the linker's key of the name, checked for every C file | assembler: `ideasm.py` checks it too since 29 December (TASM's hash of the name, `slot()`). Open: the order of the modules in an overlay |
