@@ -16,7 +16,7 @@
 #define NO_PROGRAM_LOADED 14		/* errors: "No program loaded" */
 #define DATA(w)		((profileData *)(w)->data)
 #define LEAST_NAME	16		/* SHOW_BOTH: columns for the names, at least */
-#define COUNTER(a)	(&counters[(a)->counter])
+#define COUNTER(a)	(&runCounters[(a)->counter])
 
 /* the texts by SHOW_, SORT_ and FILTER_ */
 char *barTexts[] = { "Time", "Counts", "Both" };	/* nothing uses it */
@@ -552,8 +552,8 @@ int far orderTheTimes(register int *a, register int *b)
 {
 	unsigned long timeA, timeB;
 
-	timeA = counters[AREA(a)->counter].time;
-	timeB = counters[AREA(b)->counter].time;
+	timeA = runCounters[AREA(a)->counter].time;
+	timeB = runCounters[AREA(b)->counter].time;
 	return GREATEST_FIRST(timeA, timeB);
 }
 
@@ -561,8 +561,8 @@ int far compareLongestCalls(register int *a, register int *b)
 {
 	unsigned long timeA, timeB;
 
-	timeA = counters[AREA(a)->counter].longest;
-	timeB = counters[AREA(b)->counter].longest;
+	timeA = runCounters[AREA(a)->counter].longest;
+	timeB = runCounters[AREA(b)->counter].longest;
 	return GREATEST_FIRST(timeA, timeB);
 }
 
@@ -600,8 +600,8 @@ int far orderByCalls(register int *a, register int *b)
 {
 	unsigned long callsA, callsB;
 
-	callsA = counters[AREA(a)->counter].calls;
-	callsB = counters[AREA(b)->counter].calls;
+	callsA = runCounters[AREA(a)->counter].calls;
+	callsB = runCounters[AREA(b)->counter].calls;
 	return GREATEST_FIRST(callsA, callsB);
 }
 

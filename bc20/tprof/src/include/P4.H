@@ -11,21 +11,21 @@
 #include "ISROUT.H"
 
 /* ---- the areas (AREALIST.C, seg011, allocates these). The names of what AREALIST.C and TIMES.C have are those of P2.H */
-extern area far *areaList;			/* 8450h */
+extern area far *areasByAddress;			/* 8450h */
 extern int far *areasByName;		/* 8464h: numbers of areas, from 0 */
-extern counter far *counters;		/* 845Ah */
+extern counter far *runCounters;		/* 845Ah */
 extern int areaTotal;			/* 846Ch */
 extern int orderedCount;			/* 844Ah: how many are in areasByName; differs from areaTotal until sortAreas() */
 extern int countedAreas;		/* 844Eh */
-extern int mostAreas;		/* 846Ah */
+extern int maxAreas;		/* 846Ah */
 extern char areasUnordered;		/* 8469h: areas have been added at the end, for sortAreas() */
-extern char countersState;		/* 8461h */
+extern char validCounters;		/* 8461h */
 #define COUNTERS_IN_STEP	0	/* counter n + 1 belongs to area n */
 #define COUNTERS_MATCHED	1	/* each area knows the number of its own */
 #define COUNTERS_OLD		2	/* assignCounters() has to look for them by address */
-extern char allNoteCallers;		/* 8460h: all areas were told to note their callers, and new ones do it, too: */
-extern char callersOption;		/* 8462h: in this way, CALLERS_ */
-extern char callersFound;			/* 844Ch: an area was told so */
+extern char alwaysNoteCallers;		/* 8460h: all areas were told to note their callers, and new ones do it, too: */
+extern char defaultCallers;		/* 8462h: in this way, CALLERS_ */
+extern char anyCallersNoted;			/* 844Ch: an area was told so */
 extern char callersWanted;		/* 4497h (seg008): the callers are noted */
 
 /* ---- AREAS.C (ovr087) */
@@ -44,9 +44,9 @@ extern char callersWanted;		/* 4497h (seg008): the callers are noted */
 
 /* ---- ROUTINES.C (ovr094) and the small files, for each other */
 extern int routineCount;		/* 864Ah: all routines of the program */
-extern int globalRoutines;		/* 864Ch: those among the global symbols and, for Turbo Pascal, of all units */
+extern int routineGlobals;		/* 864Ch: those among the global symbols and, for Turbo Pascal, of all units */
 extern unsigned far *globalModules;	/* 864Eh: the module of each global symbol; ovr129 allocates it */
-extern address programEnd;		/* 8656h: behind the last segment that has symbols */
+extern address endOfCode;		/* 8656h: behind the last segment that has symbols */
 extern char routineText[NAME_SIZE];	/* 85F8h: for qualifiedNameWithUnit() */
 
 /* AREAS.C (ovr087) */

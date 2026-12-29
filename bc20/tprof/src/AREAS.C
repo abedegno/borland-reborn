@@ -4,7 +4,7 @@
    binary. createAreas() with a whole program or module puts new areas at the end instead, and sortAreas() is called when all
    are there.
 
-   The counters are another array, so that an area can move without its counts. While countersState is COUNTERS_IN_STEP or
+   The counters are another array, so that an area can move without its counts. While validCounters is COUNTERS_IN_STEP or
    COUNTERS_MATCHED each area has the number of its counter; COUNTERS_OLD makes assignCounters() look for them again */
 #include "P4.H"
 #include "CONFIG.H"
@@ -22,6 +22,16 @@
 #define AR_CALLER	0x200B		/* a word: the number of an area, from 1 */
 #define AR_CALLERS_END	0x200C		/* empty */
 #define AR_NO_CALLERS	0x200D		/* empty */
+
+/* the header says what these are. See AREALIST.C for those before them */
+char alwaysNoteCallers;
+char validCounters;
+char defaultCallers;
+int far *areasByName;
+char unusedByte;			/* 8468h: nothing in the program names it */
+char areasUnordered;
+int maxAreas;
+int areaTotal;
 
 /* the order of names: global symbols, then module by module: symbols, lines, and areas without a name */
 int far pascal compareTwoNames(area far *a, area far *b)
@@ -64,7 +74,7 @@ int far pascal compareWithNumbered(register area *a, int far *number)
 	register int order;
 
 	probe = lastProbe;
-	order = compareTwoNames(a, &areaList[*number]);
+	order = compareTwoNames(a, &areasByAddress[*number]);
 	lastProbe = probe;
 	return order;
 }
@@ -80,7 +90,7 @@ int far * far pascal lookUpByName(area far *a)
 
 int far compareAreasByNumbers(int far *a, int far *b)
 {
-	return compareTwoNames(&areaList[*a], &areaList[*b]);
+	return compareTwoNames(&areasByAddress[*a], &areasByAddress[*b]);
 }
 
 static void near pascal sortNames(void)
@@ -109,9 +119,9 @@ void far sortAreas(void)
 
 	if (areasUnordered == 0)
 		return;
-	a = areaList;
+	a = areasByAddress;
 	setState(STATE_WAIT);
-	farQuickSort(areaList, areaTotal, sizeof(area), (farComparison)compareAreaAddresses);
+	farQuickSort(areasByAddress, areaTotal, sizeof(area), (farComparison)compareAreaAddresses);
 	for (n = 1; n < areaTotal; n++, a++)
 		a->length = distance(&a->at, &(a + 1)->at);
 	if (areaTotal > 0) {
@@ -146,36 +156,36 @@ void far assignCounters(void)
 	address at;
 	register int last, n;
 
-	if (countersState != COUNTERS_OLD)
+	if (validCounters != COUNTERS_OLD)
 		return;
 	last = countedAreas;
-	a = areaList;
-	farQuickSort(counters + 1, countedAreas, sizeof(counter), (farComparison)compareCounters);
+	a = areasByAddress;
+	farQuickSort(runCounters + 1, countedAreas, sizeof(counter), (farComparison)compareCounters);
 	for (n = 0; n < areaTotal; n++, a++) {
 		at = a->at;
-		if ((c = findSorted(&at, (char far *)(counters + 1), countedAreas, sizeof(counter), (comparison)compareToCounters)) != 0)
-			a->counter = c - counters;
+		if ((c = findSorted(&at, (char far *)(runCounters + 1), countedAreas, sizeof(counter), (comparison)compareToCounters)) != 0)
+			a->counter = c - runCounters;
 		else {
 			last++;
-			farMemset(&counters[last], 0, sizeof(counter));
-			counters[last].at = a->at;
+			farMemset(&runCounters[last], 0, sizeof(counter));
+			runCounters[last].at = a->at;
 			a->counter = last;
 		}
 	}
-	countersState = COUNTERS_MATCHED;
+	validCounters = COUNTERS_MATCHED;
 	countedAreas = areaTotal;
 }
 
 area far * far pascal areaByName(register int number)
 {
 	sortAreas();
-	return &areaList[areasByName[number]];
+	return &areasByAddress[areasByName[number]];
 }
 
 area far * far pascal areaAtPlace(register int number)
 {
 	sortAreas();
-	return &areaList[number];
+	return &areasByAddress[number];
 }
 
 /* OPTION: OPTION_ */
@@ -186,9 +196,9 @@ static void near pascal setAreaOption(area far *a, char option, char value)
 		a->options.timing = value;
 		break;
 	case OPTION_CALLERS:
-		allNoteCallers = 0;
-		callersWanted = callersFound = 1;
-		callersOption = a->options.callers = value;
+		alwaysNoteCallers = 0;
+		callersWanted = anyCallersNoted = 1;
+		defaultCallers = a->options.callers = value;
 		break;
 	case OPTION_ACTION:
 		a->options.action = value;
@@ -206,11 +216,11 @@ void far pascal setAreaOptions(char which, register address *at, char option, ch
 	switch (which) {
 	case AREAS_ALL:
 		for (n = 0; n < areaTotal; n++) {
-			a = &areaList[n];
+			a = &areasByAddress[n];
 			setAreaOption(a, option, value);
 		}
 		if (option == OPTION_CALLERS)
-			allNoteCallers = 1;
+			alwaysNoteCallers = 1;
 		break;
 	case AREAS_ROUTINE:
 	case AREAS_LINE:
@@ -222,7 +232,7 @@ void far pascal setAreaOptions(char which, register address *at, char option, ch
 		module = at->offset;
 		if (module)
 			for (n = 0; n < areaTotal; n++) {
-				a = &areaList[n];
+				a = &areasByAddress[n];
 				if (a->module == module)
 					setAreaOption(a, option, value);
 			}
@@ -266,7 +276,7 @@ static void near pascal insertArea(register address *at, int returns, int module
 			place = entry - areasByName;
 		}
 		farMemmove(areasByName + place + 1, areasByName + place, (areaTotal - place) * sizeof(int));
-		number = areasByName[place] = next ? next - areaList : areaTotal;
+		number = areasByName[place] = next ? next - areasByAddress : areaTotal;
 		p = areasByName;
 		for (n = 0; n <= areaTotal; n++, p++)		/* the areas behind it get other numbers */
 			if (n != place && *p >= number)
@@ -274,28 +284,28 @@ static void near pascal insertArea(register address *at, int returns, int module
 		orderedCount++;
 	}
 	if (!next)
-		next = &areaList[areaTotal];
+		next = &areasByAddress[areaTotal];
 	else
-		farMemmove(next + 1, next, (areaTotal - (next - areaList)) * sizeof(area));
-	if (countersState == COUNTERS_IN_STEP) {
+		farMemmove(next + 1, next, (areaTotal - (next - areasByAddress)) * sizeof(area));
+	if (validCounters == COUNTERS_IN_STEP) {
 		new.counter = areaTotal + 1;
-		farMemset(counters + areaTotal + 1, 0, sizeof(counter));
-		(counters + areaTotal + 1)->at = *at;
+		farMemset(runCounters + areaTotal + 1, 0, sizeof(counter));
+		(runCounters + areaTotal + 1)->at = *at;
 		countedAreas++;
 	} else
-		countersState = COUNTERS_OLD;
+		validCounters = COUNTERS_OLD;
 	*next = new;
 	next->length = length;
 	next->options.returns = returns;
-	if (allNoteCallers)
-		next->options.callers = callersOption;
+	if (alwaysNoteCallers)
+		next->options.callers = defaultCallers;
 	areaTotal++;
 }
 
 /* whether there is no room for another area. Says so */
 static int far noRoom(void)
 {
-	if (areaTotal == mostAreas) {
+	if (areaTotal == maxAreas) {
 		if (!programShown) {
 			redrawOrShow();
 			showMessage(&errors[TOO_MANY_AREAS]);
@@ -341,8 +351,8 @@ int far pascal createAreas(char which, address *at, int file, int line)
 	case AREAS_ALL:
 		modules = countModuleRecords();
 		if (areaTotal) {			/* only lines and addresses stay */
-			countersState = COUNTERS_OLD;
-			a = &areaList[areaTotal] - 1;
+			validCounters = COUNTERS_OLD;
+			a = &areasByAddress[areaTotal] - 1;
 			for (n = areaTotal; n > 0; n--, a--)
 				if (a->options.returns != RETURNS_NEVER)
 					dropArea(a);
@@ -362,7 +372,7 @@ int far pascal createAreas(char which, address *at, int file, int line)
 			switchToPage(page);
 			s = tablesOnDisk ? symbolEntryAt(n) : s + 1;
 		}
-		farQuickSort(areaList, areaTotal, sizeof(area), (farComparison)compareAreaAddresses);
+		farQuickSort(areasByAddress, areaTotal, sizeof(area), (farComparison)compareAreaAddresses);
 		orderedCount = areaTotal;
 		if (symbolTable->units)
 			for (unit = 1; unit <= modules; unit++) {
@@ -492,7 +502,7 @@ static void near pascal giveLengthBack(area far *a)
 {
 	area far *before;
 
-	if (a == areaList)
+	if (a == areasByAddress)
 		return;
 	before = a - 1;
 	if (a->options.returns == RETURNS_NEVER && before->at.segment == a->at.segment && before->at.offset + before->length >= a->at.offset)
@@ -526,19 +536,19 @@ void far pascal dropArea(area far *a)
 		entry++;
 	place = entry - areasByName;
 	farMemmove(areasByName + place, areasByName + place + 1, (areaTotal - place) * sizeof(int));
-	number = a - areaList;
+	number = a - areasByAddress;
 	p = areasByName;
 	for (n = 0; n < areaTotal; n++, p++)
 		if (*p > number)
 			--*p;
-	farMemmove(a, a + 1, (areaTotal - (a - areaList)) * sizeof(area));
-	if (countersState == COUNTERS_OLD)
+	farMemmove(a, a + 1, (areaTotal - (a - areasByAddress)) * sizeof(area));
+	if (validCounters == COUNTERS_OLD)
 		return;
-	for (n = 0, a = areaList; n < areaTotal; n++, a++)
+	for (n = 0, a = areasByAddress; n < areaTotal; n++, a++)
 		if (a->counter > itsCounter)
 			a->counter--;
-	if (countersState == COUNTERS_MATCHED && itsCounter != countedAreas)
-		farMemmove(&counters[itsCounter], &counters[itsCounter] + 1, (countedAreas - itsCounter) * sizeof(counter));
+	if (validCounters == COUNTERS_MATCHED && itsCounter != countedAreas)
+		farMemmove(&runCounters[itsCounter], &runCounters[itsCounter] + 1, (countedAreas - itsCounter) * sizeof(counter));
 	countedAreas--;
 }
 
@@ -551,7 +561,7 @@ void far pascal discardTheAreas(char which, register address *at)
 
 	switch (which) {
 	case AREAS_ALL:
-		callersFound = 0;
+		anyCallersNoted = 0;
 		forgetAreas();
 		break;
 	case AREAS_ROUTINE:
@@ -571,7 +581,7 @@ void far pascal discardTheAreas(char which, register address *at)
 	case AREAS_MODULE:
 		module = at->offset;
 		for (n = 0; n < areaTotal; n++) {
-			a = &areaList[n];
+			a = &areasByAddress[n];
 			if (a->module == module && (a->kind == NAME_GLOBAL || a->kind == NAME_IN_MODULE)) {
 				giveLengthBack(a);
 				dropArea(a);
@@ -623,20 +633,20 @@ int far pascal routineLines(register address *at, int add)
 /* what was counted for an area */
 void far pascal readCountsOfArea(long *calls, long *time, register long *longest, register long *longestCall, register int ofArea)
 {
-	ofArea = areaList[ofArea].counter;
-	*calls = counters[ofArea].calls;
-	*time = counters[ofArea].time;
-	*longest = counters[ofArea].longest;
-	*longestCall = counters[ofArea].longestCall;
+	ofArea = areasByAddress[ofArea].counter;
+	*calls = runCounters[ofArea].calls;
+	*time = runCounters[ofArea].time;
+	*longest = runCounters[ofArea].longest;
+	*longestCall = runCounters[ofArea].longestCall;
 }
 
 void far pascal setCounterOfArea(long calls, long time, long longest, long longestCall, register int ofArea)
 {
-	ofArea = areaList[ofArea].counter;
-	counters[ofArea].calls = calls;
-	counters[ofArea].time = time;
-	counters[ofArea].longest = longest;
-	counters[ofArea].longestCall = longestCall;
+	ofArea = areasByAddress[ofArea].counter;
+	runCounters[ofArea].calls = calls;
+	runCounters[ofArea].time = time;
+	runCounters[ofArea].longest = longest;
+	runCounters[ofArea].longestCall = longestCall;
 }
 
 /* writes the callers of an area, for readCallersOf().
@@ -647,7 +657,7 @@ int far pascal saveCallersOf(register int file, int ofArea)	/* match: it gives b
 	int number;
 	register callerRecord *c;
 
-	c = counters[areaList[ofArea].counter].callers;
+	c = runCounters[areasByAddress[ofArea].counter].callers;
 	if (c) {
 		writeRecordToFile(file, AR_CALLERS, 0, 0);
 		while (c) {
@@ -711,7 +721,7 @@ void far pascal readCallersOf(register int file, int ofArea)
 				if (last)
 					last->next = c;
 				else
-					counters[areaList[ofArea].counter].callers = c;
+					runCounters[areasByAddress[ofArea].counter].callers = c;
 				last = c;
 				c->calls = calls;
 				if ((c->depth = depth) != 0) {
@@ -719,7 +729,7 @@ void far pascal readCallersOf(register int file, int ofArea)
 						readRecordFromFile(file, used = smaller(length, sizeof(int)), &number);
 						if (!skipRecord(file, length - used))
 							failed = 1;
-						c->from[n] = &areaList[number] - 1;
+						c->from[n] = &areasByAddress[number] - 1;
 						id = readHeader(file, &length);
 						if (id == AR_CALLERS_END)
 							done = 1;

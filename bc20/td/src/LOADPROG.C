@@ -19,7 +19,7 @@
 #include "CONFIG.H"
 #include "TOOLS.H"
 #ifdef PROFILER
-extern int mostAreas;			/* of AREALIST.C: 0: as many as the program needs */
+extern int maxAreas;			/* of AREALIST.C: 0: as many as the program needs */
 int far newAreas(void);			/* 0, or NO_AREAS */
 void far keepOwnStack(void);
 #endif
@@ -279,7 +279,7 @@ int far pascal loadCommandLine(register char *command)
 
 #ifdef PROFILER
 	if (command) {
-		mostAreas = 0;
+		maxAreas = 0;
 		assignString(&commandLine, command);
 	}
 #else

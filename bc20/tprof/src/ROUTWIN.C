@@ -153,7 +153,7 @@ static int far pascal symbolOfGlobal(unsigned n, window *w)
 	register int distance;
 	register routinesData *d = w->data;
 
-	if (globalRoutines)
+	if (routineGlobals)
 		if (!d->units) {
 			if ((distance = n - d->globalLine) > 0)
 				while (distance--) {
@@ -206,7 +206,7 @@ static int far pascal symbolOfLocal(unsigned n, window *w)
 
 int far countLinesInProgram(window *w)
 {
-	return globalRoutines;
+	return routineGlobals;
 }
 
 static int far numberOfGlobal(register int n, register window *w)

@@ -15,6 +15,8 @@
 #define IN_MODULE	1
 #define IN_SCOPES	2
 
+char routineText[NAME_SIZE];
+
 /* which of the offsets is the largest */
 static int near pascal largestOf(register unsigned *offsets)
 {
@@ -224,7 +226,7 @@ static void near pascal toSegmentEnd(register address *at)
 		at->segment = s->segment;
 		at->offset = s->offset + s->length;
 	} else
-		*at = programEnd;
+		*at = endOfCode;
 }
 
 /* moves AT on by the length of the function whose scope it is in. 0: it is in none */

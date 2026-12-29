@@ -7,6 +7,10 @@
 #define FEWEST_AREAS	20
 #define FEW_LINES	200		/* so many are added for the lines of the program, or fewer if it has fewer */
 
+int routineCount;
+int routineGlobals;
+unsigned far *globalModules;
+
 /* bug: in all four loops, while tablesOnDisk, symbol n is read again instead of the next one, since n goes up only after
    that. The first symbol counts twice and the last one never */
 
@@ -17,10 +21,10 @@ static void near pascal countGlobalRoutines(void)
 
 	last = symbolTable->globalCount;
 	s = symbolEntryAt(1);
-	globalRoutines = 0;
+	routineGlobals = 0;
 	for (n = 1; n <= last; n++) {
 		if (isRoutine(s))
-			globalRoutines++;
+			routineGlobals++;
 		if (tablesOnDisk)
 			s = symbolEntryAt(n);
 		else
@@ -80,8 +84,8 @@ void far findProgramEnd(void)
 	segmentRecord far *s;
 
 	s = codeSegmentNumber(debugInfo.segments);
-	programEnd.segment = s->segment;
-	programEnd.offset = s->offset + s->length;
+	endOfCode.segment = s->segment;
+	endOfCode.offset = s->offset + s->length;
 }
 
 void far countRoutines(void)
@@ -91,11 +95,11 @@ void far countRoutines(void)
 
 	modules = countModuleRecords();
 	countGlobalRoutines();
-	count = globalRoutines;
+	count = routineGlobals;
 	if (symbolTable->units)
 		for (n = 1; n <= modules; n++) {
 			count += inUnit = countRoutinesInUnit(n);
-			globalRoutines += inUnit;
+			routineGlobals += inUnit;
 		}
 	for (n = 1; n <= modules; n++)
 		count += routinesInModule(n);

@@ -25,7 +25,7 @@ int overlayPages = -1;			/* 16 KB pages of expanded memory for overlays: -ye. -1
 #endif
 
 #ifdef PROFILER
-unsigned programPsp;		/* 6DCCh. That it is of this file is a guess: it lies alone, behind the variables of RUNNING.C */
+unsigned programPsp;		/* 6DCCh. That it is of this file is inferred: it lies alone between the variables of RUNNING.C and TEXTS.C */
 extern int ownSP;			/* 8126h, COLLECT.C: the stack for the time when the program has stopped */
 #endif
 

@@ -1052,7 +1052,7 @@ int far restoreStatistics(void)
 					failed = 1;
 			} while (!failed && !ended);
 			staleProfile = staleCallers = staleFiles = staleSums = staleOverlays = 1;
-			countersState = CS_VALID;
+			validCounters = CS_VALID;
 			if ((w = findKind(W_PROFILE)) != 0) {
 				area far *a = 0;
 				address at;
@@ -1415,7 +1415,7 @@ dialogItem profilingItems[] = {
 #define SLOWEST_CLOCK	18
 #define FASTEST_CLOCK	1000
 
-/* BEFORE is mostAreas as it was */
+/* BEFORE is maxAreas as it was */
 int far profilingHandler(register dialog *d, int item, int event, int *before)
 {
 	int runs;
@@ -1429,7 +1429,7 @@ int far profilingHandler(register dialog *d, int item, int event, int *before)
 		selectRadioButton(d, ITEM_ACTIVE, profileMode);
 		d->first = profileMode + 1;
 		enterNumber(d, ITEM_RUNS, runsWanted);
-		enterNumber(d, ITEM_AREAS, mostAreas);
+		enterNumber(d, ITEM_AREAS, maxAreas);
 		enterNumber(d, ITEM_CLOCK, ticksPerSecond);
 		if (profileMode != MODE_PASSIVE)
 			setItemOff(d, ITEM_CLOCK);
@@ -1483,7 +1483,7 @@ int far setProfiling(void)
 	int before;
 
 	redrawOrShow();
-	before = mostAreas;
+	before = maxAreas;
 	runDialogBox(&profileDialog, (dialogHandler)profilingHandler, &before);
 }
 

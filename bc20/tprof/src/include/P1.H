@@ -17,7 +17,7 @@ extern int ticksPerSecond;		/* 5F5Fh: for MODE_PASSIVE */
 
 /* ---- areas and their counters: AREAS.H. In a chain of callers the area pointers begin with the caller; those for CALLERS_ALL
    begin with the outermost */
-extern counter far *counters;		/* 845Ah */
+extern counter far *runCounters;		/* 845Ah */
 
 /* an area that the program is in, and has to return from. A structure for each is on callStack */
 typedef struct {

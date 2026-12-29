@@ -230,7 +230,7 @@ void far pascal loadSource(register window *w, register sourcePlace *place, int 
 }
 
 /* besides the colour, it sets the arrow, as showView() begins at the line that it is on, and the marks that showView() and the
-   printing put before the line: beginMark, when an area begins there, and areaMark */
+   printing put before the line: beginMark, when an area begins there, and areaCharacter */
 int far chooseLineColour(register window *w, int line)
 {
 	moduleData *d;
@@ -243,7 +243,7 @@ int far chooseLineColour(register window *w, int line)
 	at = d->place;
 	at.line = line + 1;
 	found = positionOfLine(&code, &at);
-	areaMark = ' ';
+	areaCharacter = ' ';
 	if (programAt.segment == code.segment && programAt.offset == code.offset && found == 1)
 		d->view->arrowLine = line + 1;
 	beginMark = ' ';
@@ -666,7 +666,7 @@ int far printTheSource(int module)
 				do {
 					*scratch = 0;
 					if (positionOfLine(&code, &at) == 1 && (a = findArea(&code)) != 0) {
-						c = &counters[a->counter];
+						c = &runCounters[a->counter];
 						time = timeText(c->time);
 						*(time + strlen(time) - 4) = 0;
 						sprintf(scratch, "%-6s %-7ld", time, c->calls);
@@ -706,7 +706,7 @@ int far chooseModuleList(void)
 	addItem(printedModules, (void *)-1);
 	a = areaAtPlace(0);
 	for (n = 0; n < areaTotal; n++, a++) {
-		c = &counters[a->counter];
+		c = &runCounters[a->counter];
 		if ((module = a->module) != 0 && (c->calls || c->time) && !findItem(printedModules, (void *)module))
 			addItem(printedModules, (void *)module);
 	}

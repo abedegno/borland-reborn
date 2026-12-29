@@ -200,7 +200,7 @@ void far pascal carryOutChanges(register int all)
 		forEach(areasRequests, (visitor)applyOne, 0);
 	} else if (areasRequests->count > 0)
 		applyOne(areasRequests->items[areasRequests->count - 1]);
-	if (areaTotal == mostAreas && !programShown) {
+	if (areaTotal == maxAreas && !programShown) {
 		redrawOrShow();
 		showMessage(&errors[ALL_AREAS_USED]);
 	}
@@ -438,7 +438,7 @@ void far doTheChanges(register int all)
 int far useAreaLimit(int most)
 {
 	register int done = 1;
-	register int before = mostAreas;
+	register int before = maxAreas;
 
 	if (setMostAreas(most))
 		if (hasProgramName()) {
@@ -946,7 +946,7 @@ int far setOptions(register window *w)
 #define AF_BEGIN	0x4000		/* empty */
 #define AF_PROGRAM	0x4001		/* text without a 0 at its end: the program, with its directory. Only the name is compared. When
 					   no program is loaded, this one is */
-#define AF_MOST_AREAS	0x4002		/* a word: mostAreas. It comes before the first AF_CHANGE */
+#define AF_MOST_AREAS	0x4002		/* a word: maxAreas. It comes before the first AF_CHANGE */
 #define AF_CHANGE	0x4003		/* an areaChange with its text, but without the 0: for each change, in their order.
 					   The address is found again by the text; but for a module its old number is used */
 #define AF_AREAS_END	0x4004		/* empty */
@@ -1010,7 +1010,7 @@ static int near pascal writeAreaPart(register int file)
 	register char *name;
 
 	name = programPath();
-	most = mostAreas;
+	most = maxAreas;
 	writeRecordToFile(file, AF_BEGIN, 0, 0);
 	writeRecordToFile(file, AF_PROGRAM, strlen(name), name);
 	writeRecordToFile(file, AF_MOST_AREAS, sizeof(int), &most);

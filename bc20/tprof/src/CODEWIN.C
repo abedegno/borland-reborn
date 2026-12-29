@@ -258,7 +258,7 @@ void far codeLine(char *to, unsigned line, window *w)
 
 			if ((a = findArea(&named)) != 0) {
 				markOfArea(a);
-				s[-2] = areaMark;
+				s[-2] = areaCharacter;
 				s[-1] = 0x10;
 			}
 		}

@@ -32,7 +32,7 @@
 /* of P4.H, whose countUnits() is another one */
 extern int routineCount;			/* all functions of the program */
 #include "OVERLAYS.H"
-extern int globalRoutines;			/* those among the global symbols */
+extern int routineGlobals;			/* those among the global symbols */
 extern unsigned far *globalModules;		/* the module of each global symbol */
 void far findProgramEnd(void);
 void far findModules(void);			/* fills globalModules */
@@ -1358,7 +1358,7 @@ void far pascal shiftSymbols(register unsigned by)
 						s->type = farFunction;
 #ifdef PROFILER
 						if (i <= headerOfSymbols.globals)
-							globalRoutines++;
+							routineGlobals++;
 						routineCount++;
 #endif
 					}

@@ -110,7 +110,7 @@ void far sampleProgram(void)
 			codeToStubSegment(&programAt);
 		}
 		if ((a = areaAround(&programAt)) != 0)
-			counters[a->counter].time++;
+			runCounters[a->counter].time++;
 		countAtAddress(&programAt);
 	}
 }
@@ -301,7 +301,7 @@ static void near leaveArea(void)
 	setCodeByte(&backAddress, callsNext->instruction);
 	if (timingOn != 0) {
 		currentTimed = callsNext->timedBefore;
-		timeCounter = &counters[callsNext->timedBefore->counter];
+		timeCounter = &runCounters[callsNext->timedBefore->counter];
 	}
 	enteredArea = callsNext->caller;
 	backAddress = callsNext[-1].returnTo;
@@ -359,7 +359,7 @@ static void near pascal enterArea(area far *a)
 	if (timingOn != 0) {
 		callsNext->timedBefore = currentTimed;
 		currentTimed = a;
-		timeCounter = &counters[a->counter];
+		timeCounter = &runCounters[a->counter];
 	}
 	enteredArea = a;
 	if (a->options.timing == TIMING_COMBINED) {
@@ -502,7 +502,7 @@ static void near atBreakpoint(void)
 		collectingOff = 1;
 		break;
 	}
-	itsCounter = &counters[a->counter];
+	itsCounter = &runCounters[a->counter];
 	if (timingOn != 0 && !collectingOff) {
 		itsCounter->calls++;
 		NOTE_LONGEST()
@@ -524,7 +524,7 @@ again:
 	if (returns == RETURNS_NEVER || callsNext[-1].sp == programSp) {
 		if (timingOn != 0) {
 			currentTimed = a;
-			timeCounter = &counters[a->counter];
+			timeCounter = &runCounters[a->counter];
 		}
 	} else {
 		switch (returns) {
@@ -693,7 +693,7 @@ void far pascal listCallers(pairs *list, area far *a)
 	register callerRecord *path;
 	register char *to;
 
-	path = counters[a->counter].callers;
+	path = runCounters[a->counter].callers;
 	for (number = 1; path != 0; number++) {
 		sprintf(text, "%6lu", path->calls);
 		to = text + strlen(text);
@@ -726,7 +726,7 @@ area far ** far pascal callersOfPath(area far *a, register int number)
 	register callerRecord *path;
 	register int i = 0;
 
-	for (path = counters[a->counter].callers; path != 0; path = path->next) {
+	for (path = runCounters[a->counter].callers; path != 0; path = path->next) {
 		i++;
 		if (number == i)
 			return path->from;
@@ -739,7 +739,7 @@ int far pascal depthOfPath(area far *a, register int number)
 	register callerRecord *path;
 	register int i = 0;
 
-	for (path = counters[a->counter].callers; path != 0; path = path->next) {
+	for (path = runCounters[a->counter].callers; path != 0; path = path->next) {
 		i++;
 		if (number == i)
 			return path->depth;

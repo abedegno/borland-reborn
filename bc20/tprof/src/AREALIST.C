@@ -2,7 +2,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* AREALIST.C: the list of the areas that are profiled: finding one, planting the breakpoints, and changing the list.
 
-   areaList[] is in the order of the addresses while nothing is changed, and findArea() looks there. While the program runs, areaFrom()
+   areasByAddress[] is in the order of the addresses while nothing is changed, and findArea() looks there. While the program runs, areaFrom()
    has to be quick: it uses a hash table with numbers of areas, which plantAreas() fills */
 #include "CLIB.H"
 #include "P2.H"
@@ -16,7 +16,7 @@
 extern int nameWidth;			/* 5F64h: columns for the name of an area */
 
 /* of other packages */
-void far countRoutines(void);		/* sets mostAreas by the memory and the symbols (inferred) */
+void far countRoutines(void);		/* sets maxAreas by the memory and the symbols (inferred) */
 void far assignCounters(void);		/* makes the counters anew: CS_STALE to CS_VALID */
 int far pascal backToRoutine(address *at);	/* moves AT to the beginning of the line there; 0 when there is none */
 int far pascal cancelChangeOfArea(address *at, char kind, char remove);	/* adds or removes the area; not 0: done */
@@ -24,22 +24,35 @@ void far pascal requestAreasChange(char *name, address *at, char kind, char what
 
 static char actionMarks[] = { '=', 's', 'e', 'd' };	/* by ACTION_ */
 
+/* The header says what these are. That the rest of 8446h to 846Dh belongs to AREAS.C is inferred: only functions of this file use the last
+   one here, and only those of AREAS.C the first one there */
+unsigned probeSlots;
+char areaCharacter;
+int orderedCount;
+char anyCallersNoted;
+int countedAreas;
+area far *areasByAddress;
+int far *hashTable;
+unsigned hashSize;
+counter far *runCounters;
+unsigned probeStep;
+
 int far newAreas(void)
 {
 	register int answer = 0;
 
-	if (!mostAreas)
+	if (!maxAreas)
 		countRoutines();
-	areaList = newFarBlock((unsigned)(mostAreas * sizeof(area)));
-	counters = newFarBlock((unsigned)((mostAreas + 1) * sizeof(counter)));	/* the first is not used */
-	areasByName = newFarBlock((unsigned)(mostAreas * sizeof(int)));
-	if (counters)
-		farMemset(counters, 0, (mostAreas + 1) * sizeof(counter));
-	hashSize = mostAreas * 3 / 2 + 15;
-	areaHash = newFarBlock((unsigned)(hashSize * sizeof(int)));
+	areasByAddress = newFarBlock((unsigned)(maxAreas * sizeof(area)));
+	runCounters = newFarBlock((unsigned)((maxAreas + 1) * sizeof(counter)));	/* the first is not used */
+	areasByName = newFarBlock((unsigned)(maxAreas * sizeof(int)));
+	if (runCounters)
+		farMemset(runCounters, 0, (maxAreas + 1) * sizeof(counter));
+	hashSize = maxAreas * 3 / 2 + 15;
+	hashTable = newFarBlock((unsigned)(hashSize * sizeof(int)));
 	orderedCount = countedAreas = areaTotal = 0;
-	if (!areaList || !areasByName || !counters || !areaHash) {
-		mostAreas = 0;
+	if (!areasByAddress || !areasByName || !runCounters || !hashTable) {
+		maxAreas = 0;
 		answer = 2;
 	}
 	return answer;
@@ -50,14 +63,14 @@ void far clearHash(void)
 	register unsigned size;
 
 	if (hashSize) {
-		farMemset(areaHash, 0, hashSize * sizeof(int));
+		farMemset(hashTable, 0, hashSize * sizeof(int));
 		size = hashSize;
-		for (nextSlots = 1; size != 1; size = size >> 1)
-			nextSlots = nextSlots << 1;
+		for (probeSlots = 1; size != 1; size = size >> 1)
+			probeSlots = probeSlots << 1;
 	}
 }
 
-/* where to look when the slot is taken. nextSlot runs through all numbers below 4 * nextSlots that leave the rest 1, so that the
+/* where to look when the slot is taken. probeStep runs through all numbers below 4 * probeSlots that leave the rest 1, so that the
    distances from FIRST reach every slot once */
 static int near pascal tryNext(register unsigned first)
 {
@@ -65,16 +78,16 @@ static int near pascal tryNext(register unsigned first)
 	register int mask;
 
 	while (!distance || distance >= hashSize) {
-		mask = nextSlots * 4 - 1;
-		nextSlot = nextSlot * 5 & mask;
-		distance = nextSlot >> 2;
+		mask = probeSlots * 4 - 1;
+		probeStep = probeStep * 5 & mask;
+		distance = probeStep >> 2;
 	}
 	return (distance + first) % hashSize;
 }
 
 static int near pascal firstSlot(register address *at)
 {
-	nextSlot = 1;
+	probeStep = 1;
 	return (at->offset ^ at->segment) % hashSize;
 }
 
@@ -82,9 +95,9 @@ static void near pascal enterArea(address *at, register int number)
 {
 	register int slot;
 
-	for (slot = firstSlot(at); areaHash[slot]; slot = tryNext(slot))
+	for (slot = firstSlot(at); hashTable[slot]; slot = tryNext(slot))
 		;
-	areaHash[slot] = number + 1;
+	hashTable[slot] = number + 1;
 }
 
 area far * far pascal areaFrom(register address *at)
@@ -93,9 +106,9 @@ area far * far pascal areaFrom(register address *at)
 	int number;
 
 	if (areaTotal)
-		for (slot = firstSlot(at); (number = areaHash[slot] - 1) >= 0; slot = tryNext(slot))
-			if (*(long *)at == *(long far *)&areaList[number].at)
-				return &areaList[number];
+		for (slot = firstSlot(at); (number = hashTable[slot] - 1) >= 0; slot = tryNext(slot))
+			if (*(long *)at == *(long far *)&areasByAddress[number].at)
+				return &areasByAddress[number];
 	return 0;
 }
 
@@ -107,7 +120,7 @@ static int far pascal compareWithArea(register address *at, area far *a)
 
 area far * far pascal findArea(register address *at)
 {
-	return findSorted(at, (char far *)areaList, orderedCount, sizeof(area), (comparison)compareWithArea);
+	return findSorted(at, (char far *)areasByAddress, orderedCount, sizeof(area), (comparison)compareWithArea);
 }
 
 void far pascal paddedAreaName(register char *to, area far *a)
@@ -136,7 +149,7 @@ area far * far pascal areaAround(register address *at)
 			end.offset += a->length;
 			if (OUTSIDE(at, a, end)) {
 				/* findSorted() can have looked last at the one behind AT */
-				if (a == areaList)
+				if (a == areasByAddress)
 					a = 0;
 				else {
 					a--;
@@ -154,7 +167,7 @@ area far * far pascal areaAround(register address *at)
 void far plantAreas(void)
 {
 	register int i;
-	area far *a = areaList;
+	area far *a = areasByAddress;
 	char instruction;
 	address at;
 
@@ -172,15 +185,15 @@ void far plantAreas(void)
 		exchangeReturns(PLANT_RETURNS);
 	}
 	countedAreas = areaTotal;
-	if (countersState == CS_STALE)
+	if (validCounters == CS_STALE)
 		assignCounters();
-	countersState = CS_VALID;
+	validCounters = CS_VALID;
 }
 
 void far pascal plantAreasIn(register unsigned segment)
 {
 	register int i;
-	area far *a = areaList;
+	area far *a = areasByAddress;
 	address at;
 	char instruction;
 
@@ -198,7 +211,7 @@ void far pascal plantAreasIn(register unsigned segment)
 void far liftAreas(void)
 {
 	register int i;
-	area far *a = areaList;
+	area far *a = areasByAddress;
 	address at;
 
 	for (i = 0; i < areaTotal; i++, a++) {
@@ -212,7 +225,7 @@ void far liftAreas(void)
 void far pascal liftAreasIn(register unsigned segment)
 {
 	register int i;
-	area far *a = areaList;
+	area far *a = areasByAddress;
 	address at;
 
 	at.segment = segment;
@@ -272,7 +285,7 @@ area far * far pascal areaNotBefore(register address *at)
 	if (a) {
 		if (compareFarAddresses(at, &a->at) > 0)
 			a++;
-		if (&areaList[areaTotal] <= a)
+		if (&areasByAddress[areaTotal] <= a)
 			a = 0;
 	}
 	return a;
@@ -280,15 +293,15 @@ area far * far pascal areaNotBefore(register address *at)
 
 int far pascal setMostAreas(register int most)
 {
-	register int old = mostAreas;
+	register int old = maxAreas;
 
-	mostAreas = smaller(most, MOST_AREAS);
-	return old != mostAreas ? 1 : 0;
+	maxAreas = smaller(most, MOST_AREAS);
+	return old != maxAreas ? 1 : 0;
 }
 
 int far pascal areaNumber(area far *a)
 {
-	return a ? a - areaList + 1 : 0;
+	return a ? a - areasByAddress + 1 : 0;
 }
 
 int far pascal placeByName(int far *element)
@@ -298,12 +311,12 @@ int far pascal placeByName(int far *element)
 
 void far pascal markOfArea(area far *a)
 {
-	areaMark = actionMarks[a->options.action];
+	areaCharacter = actionMarks[a->options.action];
 }
 
 int far hasCallers(void)
 {
-	return callersFound;
+	return anyCallersNoted;
 }
 
 void far redrawAreas(void)
@@ -317,12 +330,12 @@ void far redrawAreas(void)
 void far forgetAreas(void)
 {
 	orderedCount = areaTotal = countedAreas = 0;
-	countersState = CS_NONE;
+	validCounters = CS_NONE;
 }
 
 void far emptyAreas(void)
 {
 	orderedCount = areaTotal = 0;
-	if (countersState == CS_VALID)
-		countersState = CS_STALE;
+	if (validCounters == CS_VALID)
+		validCounters = CS_STALE;
 }

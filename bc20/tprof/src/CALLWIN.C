@@ -117,7 +117,7 @@ int far compareCallFrequency(pair *a, pair *b)
 
 	callsA = 0;
 	callsB = 0;
-	for (path = counters[calledArea->counter].callers; path && !callsA && !callsB; path = path->next) {
+	for (path = runCounters[calledArea->counter].callers; path && !callsA && !callsB; path = path->next) {
 		number++;
 		if (!callsA && (int)a->second - 1 == number)
 			callsA = path->calls;
@@ -156,7 +156,7 @@ void far pascal collectCalled(register callersData *d)
 	d->areaLines->from.items.lines = d->called = newList(0);
 	for (i = 0; i < areaTotal; i++) {
 		a = areaAtPlace(i);
-		if (counters[a->counter].callers)
+		if (runCounters[a->counter].callers)
 			addItem(d->called, (void *)(i + 1));
 	}
 }

@@ -17,7 +17,7 @@
 #include "MESSAGES.H"
 
 
-#define COUNTER_OF(a)	(&counters[(a)->counter])
+#define COUNTER_OF(a)	(&runCounters[(a)->counter])
 
 /* ---- the profiler's kinds of windows (window.kind) */
 #define W_INTERRUPTS	0x5F
@@ -28,28 +28,28 @@
 
 /* ---- AREALIST.C (seg011) */
 #define MOST_AREAS	2515
-extern unsigned nextSlots;		/* 8446h: the greatest power of two within hashSize */
-extern char areaMark;			/* 8448h: what markOfArea() has found; ' ' for a line without area */
-extern int orderedCount;		/* 844Ah: elements of areaList[] that are in order, and that findArea() can find */
-extern char callersFound;		/* 844Ch: ovr087_0471 has set CALLERS_ for some area (set from its argument) */
-extern int countedAreas;		/* 844Eh: areas that counters[] has counters for */
-extern area far *areaList;			/* 8450h: in the order of their addresses */
-extern int far *areaHash;		/* 8454h: numbers of areas from 1; 0: free */
+extern unsigned probeSlots;		/* 8446h: the greatest power of two within hashSize */
+extern char areaCharacter;			/* 8448h: what markOfArea() has found; ' ' for a line without area */
+extern int orderedCount;		/* 844Ah: elements of areasByAddress[] that are in order, and that findArea() can find */
+extern char anyCallersNoted;		/* 844Ch: ovr087_0471 has set CALLERS_ for some area (set from its argument) */
+extern int countedAreas;		/* 844Eh: areas that runCounters[] has counters for */
+extern area far *areasByAddress;			/* 8450h: in the order of their addresses */
+extern int far *hashTable;		/* 8454h: numbers of areas from 1; 0: free */
 extern unsigned hashSize;		/* 8458h */
-extern unsigned nextSlot;		/* 845Eh: see tryNext() */
-extern char countersState;		/* 8461h: CS_ */
+extern unsigned probeStep;		/* 845Eh: see tryNext() */
+extern char validCounters;		/* 8461h: CS_ */
 #define CS_NONE		0
-#define CS_VALID	1		/* they belong to areaList[] */
+#define CS_VALID	1		/* they belong to areasByAddress[] */
 #define CS_STALE	2		/* areas have come or gone since; assignCounters makes them anew */
 extern int far *areasByName;		/* 8464h: numbers of areas from 0 */
 extern char areasUnordered;		/* 8469h: ovr087_021B has to order them */
-extern int mostAreas;			/* 846Ah */
+extern int maxAreas;			/* 846Ah */
 extern int areaTotal;			/* 846Ch */
 extern char programOverlaid;		/* 8476h: the program has overlays */
 
-int far newAreas(void);			/* 0003: memory for mostAreas of them. 0, or 2 when there is not enough */
+int far newAreas(void);			/* 0003: memory for maxAreas of them. 0, or 2 when there is not enough */
 void far clearHash(void);		/* 00E9 */
-area far * far pascal areaFrom(address *at);	/* 01D2: the area that begins there, by areaHash; only in a run */
+area far * far pascal areaFrom(address *at);	/* 01D2: the area that begins there, by hashTable; only in a run */
 area far * far pascal findArea(address *at);	/* 0260: the same by the order. lastProbe comes near when there is none */
 void far pascal paddedAreaName(char *to, area far *a);	/* 028A: exactly nameWidth characters */
 void far pascal areaName(char *to, area far *a);	/* 02CC */
