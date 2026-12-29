@@ -221,7 +221,6 @@ void far noteWholeStack(void);
 void far pascal requestAreasChange(char *text, address *at, char which, char what);
 void far doTheChanges(int all);
 extern unsigned nameWidth;			/* DS:5F64: columns for the name of an area */
-#define hexNumber	ovr086_0697
-int far hexNumber(char *text);			/* 0 when another character is in it */
+int far getHex(char *text);			/* 0 when another character is in it */
 
 #endif

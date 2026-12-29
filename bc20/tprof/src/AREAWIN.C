@@ -207,7 +207,7 @@ void far pascal carryOutChanges(register int all)
 	sortAreas();
 	assignCounters();
 	redrawAreas();
-	followData(1);
+	followProgram(1);
 	if ((w = findOpenKind(W_PROFILE)) != 0)
 		refreshWholeProfile(w);
 }

@@ -70,8 +70,8 @@ ovr081	19D9	304E0	2569	25	5	20	-	-	0.0	-	-
 ovr082	19E2	30FB0	3715	42	6	34	ovr187	2449	25.5	C4	Windows Messages window
 ovr083	19EF	31F50	1616	24	2	21	ovr180	1237	28.3	D2	Variables window
 ovr084	19F8	32630	503	11	0	11	ovr174	480	53.9	D6	Execution History window: its panes
-ovr085	19FE	32860	5776	45	10	30	ovr123	7927	54.1	D4	CPU window: the panes for code, registers, flags and stack
-ovr086	1A0A	34020	1884	16	8	8	ovr118	3181	13.5	D5	tree of the classes
+ovr085	19FE	32860	5776	45	10	30	ovr123	7927	54.1	D4	CPU window: one pane with the code, CODEWIN.C
+ovr086	1A0A	34020	1884	16	8	8	ovr118	3181	13.5	D5	input of addresses and names, ADDRTEXT.C
 ovr087	1A0F	347D0	5679	26	5	20	-	-	0.0	-	-
 ovr088	1A18	35EF0	5524	51	3	47	ovr141	4190	73.2	E1	lines, files and modules for an address
 ovr089	1A29	37580	173	3	0	3	-	-	0.0	-	-

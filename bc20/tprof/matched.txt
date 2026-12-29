@@ -1,7 +1,9 @@
+../tprof/src/ADDRTEXT.C
 ../tprof/src/AREALIST.C
 ../tprof/src/AREAS.C
 ../tprof/src/AREAWIN.C
 ../tprof/src/CALLWIN.C
+../tprof/src/CODEWIN.C
 ../tprof/src/COLLECT.C
 ../tprof/src/FILEACT.C
 ../tprof/src/INTCOUNT.C

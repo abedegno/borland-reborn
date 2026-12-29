@@ -4,6 +4,7 @@
    program that is profiled only runs freely */
 #include <dos.h>
 #include "P2.H"
+#include "P10.H"
 #include "BREAKS.H"
 #include "MENUS.H"
 #include "SCREEN.H"
@@ -32,8 +33,6 @@ int intdos(union REGS *in, union REGS *out);
 /* of other packages */
 int far ovr071_082C(void);		/* "Program reset": 1 when it is loaded */
 void far openProfileWindow(place *size);	/* opens the Execution Profile window */
-void far ovr085_140C(int always);	/* the CPU window's data pane follows DS (inferred) */
-void far ovr085_165D(address *at);	/* the CPU window shows AT */
 
 char *stateTexts[] = {			/* by PS_ */
 	"No program loaded", "Control Break", "Procedure stack overflow", "Unknown control point", "Terminated, exit code %s",
@@ -200,13 +199,13 @@ void far pascal stopForUser(int state)
 		reloadProgram();
 	redraw = 1;
 	findPlaceInModule(&currentPlace, 0);
-	ovr085_165D(&programAt);
+	moveCpuWindowTo(&programAt);
 	changedKind(W_INTERRUPTS);
 	changedKind(W_OVERLAYS);
 	changedKind(W_CALLERS);
 	changedKind(W_FILES);
 	changedKind(W_AREAS);
-	ovr085_140C(0);
+	followProgram(0);
 	if (currentWindow->kind == W_FILES || currentWindow->kind == W_INTERRUPTS || currentWindow->kind == W_OVERLAYS ||
 	    currentWindow->kind == W_CALLERS)
 		front = currentWindow;

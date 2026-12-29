@@ -474,7 +474,7 @@ int far enterInterruptToAdd(register window *w)
 	if (interruptsWatched() == SLOTS)
 		showMessage(&errors[TOO_MANY_INTERRUPTS]);
 	else if ((text = askText(&headings[ENTER_INTERRUPT], &typedNumbers)) != 0) {
-		if (!watchNumber(hexNumber(text), w))
+		if (!watchNumber(getHex(text), w))
 			showMessage(&errors[BAD_INTERRUPT]);
 		dispose(text);
 	}

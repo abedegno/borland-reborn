@@ -3,6 +3,7 @@
 /* TIMES.C: times and percentages as text, the order of far arrays, and the windows for a program that has been loaded */
 #include "CLIB.H"
 #include "P2.H"
+#include "P10.H"
 #include "SCREEN.H"
 #include "FILES.H"
 #include "KEYS.H"
@@ -23,7 +24,6 @@ extern char option2D25;			/* 5F3Fh: see KEYS.C of Turbo Debugger */
 
 /* of other packages */
 void far chooseFirstAreas(void);		/* loads the areas and statistics that belong to the program (inferred) */
-void far pascal ovr085_1524(address *at, place *size, int what);	/* opens a CPU window */
 int far pascal newProfileWindow(place *size, int number, int height);	/* the Execution Profile window */
 
 static place newWindows = { 0, 1 };	/* the first window goes under the menu */
@@ -39,7 +39,7 @@ static void far showUsualWindows(register address *at)
 	if (placeOf(at, &line) > 0 && !buildModuleWindow(-1, &line, 0) && option2D25 == 1)
 		readKey();
 	if (!currentWindow)
-		ovr085_1524(at, 0, 1);
+		makeCpuWindow(at, 0, MIX_YES);
 	w = currentWindow;
 	half.column = 0;
 	half.row = heightOf(&ownScreen) / 2 + 2;

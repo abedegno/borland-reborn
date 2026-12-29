@@ -109,14 +109,13 @@ void far saveAreasNow(void);			/* 0201: into the program's file */
 #define findOpenKind	seg041_0173	/* UNDOCLOS.C */
 #define loadThisProgram	ovr071_0741
 #define loadItAgain	ovr071_0855
-#define followData	ovr085_140C
 #define textToPlace	ovr099_02F6
 #define textToLine	ovr099_034D
 window * far pascal findOpenKind(int kind);	/* as findKind(), but no icon */
 void far loadThisProgram(char *name);		/* disposes of NAME */
 int far loadItAgain(void);			/* 1 when it went well */
 void far refreshWholeProfile(window *w);	/* PROFWIN.C */
-void far followData(int always);
+void far followProgram(int always);
 int far pascal textToPlace(address *to, char *text, char complain);	/* 0 when it is wrong */
 int far pascal textToLine(address *to, char *text);
 

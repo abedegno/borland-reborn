@@ -6,11 +6,11 @@
    and keyWaiting */
 #include <dir.h>
 #include "P2.H"
+#include "P10.H"
 #include "ASK.H"
 #include "BREAKS.H"
 #include "CONFIG.H"
 #include "COMMANDS.H"
-#include "CPUWIN.H"
 #include "DIALOG.H"
 #include "FILES.H"
 #include "FILEWIN.H"
@@ -150,10 +150,7 @@ int far openProfileWindow(place *size);
 int far pascal selectedAreaAddress(window *w, address *to);	/* the area that is selected in it */
 void far refreshWholeProfile(window *w);	/* its lines are made anew */
 void far pascal selectTheAreaNumber(window *w, int number);	/* the same, and goes to that area */
-int far pascal ovr085_0F4C(window *w, address *to);	/* the instruction that the CPU window shows */
 void far doTheChanges(int all);		/* shows the Areas window anew */
-void far ovr085_140C(int always);
-int far pascal ovr085_1524(address *at, place *size, int how);	/* a CPU window */
 void far ovr088_1550(void);		/* clears what ovr097 has counted in the symbol table (inferred) */
 void far seg019_0157(void);		/* the next window begins one place further (seg019: 8F92h) */
 void far assignCounters(void);		/* AREAS.C (ovr087), as the next five; P4.H has saveCallersOf() without its value */
@@ -687,7 +684,7 @@ int far pascal addressOfThisWindow(register window *w, register address *to)
 	case W_VARIABLES:			/* here the Routines window */
 		return ovr071_0565(w, to);
 	case W_CPU:
-		ovr085_0F4C(w, to);
+		instructionAddress(w, to);
 		codeToStubSegment(to);
 		break;
 	case W_MODULE:
@@ -721,7 +718,7 @@ static void near pascal toggleArea(int isAddress)
 					assignCounters();
 					staleProfile = 1;
 					redrawAreas();
-					ovr085_140C(1);
+					followProgram(1);
 				} else
 					doTheChanges(number);
 		}
@@ -1322,14 +1319,14 @@ void far showACpu(register window *w)
 	register int kind;
 
 	code = programCounter;
-	kind = 1;
+	kind = MIX_YES;
 	if (w)
 		switch (w->kind) {
 		case W_MODULE:
 			if (codeAtCursor(w, &at))
 				code = at;
 			if (sourceLanguage(w) == LANGUAGE_ASM)
-				kind = 2;
+				kind = MIX_BOTH;
 			break;
 		default:
 			if (addressOfThisWindow(w, &at))
@@ -1337,7 +1334,7 @@ void far showACpu(register window *w)
 		}
 	if (!adjustSegment(&code.segment))
 		code = programCounter;
-	ovr085_1524(&code, 0, kind);
+	makeCpuWindow(&code, 0, kind);
 }
 
 /* ---- the Statistics menu: what is collected besides the times */
