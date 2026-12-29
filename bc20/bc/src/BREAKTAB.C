@@ -29,6 +29,7 @@
 #include "MENUCMDS.H"
 #include "BREAKS.H"
 #include "DEBUGGER.H"
+#include "INSPITEM.H"
 
 #define RECORD_SIZE	sizeof(struct breakpoint)
 #define TABLE_END	(-1)
@@ -40,7 +41,6 @@ extern unsigned char editorColours[];		/* DS:1407 */
 extern char dottedExtension[];			/* DS:220E: .CPP, or what the user has chosen */
 extern int wordFromEditor;			/* DS:95A8 */
 extern int IN_EDITOR(char far *name);		/* 1205:0076 */
-extern int evaluateCondition(char far *condition, char far *error);	/* 131A:0ACA: 0 false, 1 true, 2: an error */
 extern int changesSafe(windowHandle window);	/* 120A:108D: the text is as in the file, or another window has it too */
 extern windowHandle editorOfFile(char *name);	/* 120A:0333 */
 extern void enableControl(void far *control, int on);	/* 1168:00C6 */
@@ -295,7 +295,8 @@ void tellConditionalStop(sourceLine at)
 	}
 }
 
-/* An error in the condition stops the program too */
+/* An error in the condition should stop the program, too. bug (read, not run): conditionMet() returns how far the text was read, plus 1.
+   Only an answer of 2 is taken for an error; with a greater one the breakpoint is passed over, without a message */
 int mustBreakHere(void far *address)
 {
 	int answer;
@@ -312,7 +313,7 @@ int mustBreakHere(void far *address)
 	else {
 		STRING_COPY(condition, LOCKED(b)->condition);
 		if (!openEvaluator()) {
-			answer = evaluateCondition(condition, error);
+			answer = conditionMet(condition, error);
 			closeEvaluator();
 			switch (answer) {
 			case 0:

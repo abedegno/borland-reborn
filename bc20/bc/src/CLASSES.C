@@ -516,11 +516,11 @@ void copyBases(unsigned class, unsigned type)
 		parent = PARENT(c, i);
 		if (parent < 0) {
 			parent &= CLASS_NUMBER;
-			base = defineBase(type, parent, offset, 1);
+			base = addBaseClass(type, parent, offset, 1);
 			copyBases(parent, base);
 			offset += 2;
 		} else {
-			base = defineBase(type, parent, offset, 0);
+			base = addBaseClass(type, parent, offset, 0);
 			copyBases(parent, base);
 			offset += sizeOfClass(parent);
 		}

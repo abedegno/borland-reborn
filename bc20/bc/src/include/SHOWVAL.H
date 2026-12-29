@@ -35,6 +35,4 @@ extern void putUnsigned(unsigned long n);
 extern void putDecimal(long n);
 extern void putText(char far *text);
 
-extern unsigned compilerType(unsigned type);					/* 131A:117A */
-
 #endif

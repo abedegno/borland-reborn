@@ -2,6 +2,7 @@
    in ovr164; they hold a block of memory for each value */
 #ifndef INSPITEM_H
 #define INSPITEM_H
+#include "DEBUGTAB.H"
 
 /* the program's type as a whole: in the table it takes one record or two (typeRecord of DEBUGTAB.H) */
 typedef struct {
@@ -186,11 +187,16 @@ extern char getMethod(unsigned far *block, unsigned line, unsigned class, int is
 extern classMember *listClass(unsigned class, void far *object, unsigned _ss *members, unsigned _ss *functions);
 extern void countMembersShown(unsigned far *block, unsigned _ss *members, unsigned _ss *functions);
 
-/* ---- ovr198 */
-extern void setPlace(textPlace place);				/* 131A:0000 */
-extern int evaluateForItem(unsigned _ss *segment, char *text, void far * far *at, bitPlace far *bits, unsigned far *type,
-	unsigned far *registerNumber, int far *isPlace, int far *hasAddress);		/* 131A:05D2 */
-extern int assignText(void far *at, bitPlace bits, unsigned type, char far *text, char far *message);	/* 131A:0DDE */
-extern unsigned defineBase(unsigned type, unsigned class, unsigned offset, int isVirtual);	/* 131A:1064 */
+/* ---- EVALUATE.C, ovr198 */
+/* TEXT is an expression, with a format behind a comma; the names are those of PLACE. RESULT: its value, or a message. *ISCHANGEABLE:
+   modifyExpressionValue() can give it another value. Both return 0, or how far the text was read when an error was found, from 1 on */
+extern int expressionAsText(char far *text, char far *result, int far *isChangeable, int sideEffects, textPlace place, int unused);
+extern int modifyExpressionValue(char far *text, char far *result);
+extern int conditionMet(char far *text, char far *message);	/* 0: no, 1: yes, or as those two, but from 2 on */
+extern int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPlace far *bits, unsigned far *type,
+	unsigned far *registerNumber, int far *isPlace, int far *hasAddress);
+extern void setEvaluationPlace(textPlace place);
+extern int assignThePart(void far *at, bitPlace bits, unsigned type, char far *text, char far *message);
+extern unsigned addBaseClass(unsigned type, unsigned class, unsigned offset, int isVirtual);
 
 #endif

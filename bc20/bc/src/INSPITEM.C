@@ -138,7 +138,7 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	if (C45_SETJUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
 	ITEM(noText) = (char *)(itemSize - 1);
 	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
-	setPlace(place);
+	setEvaluationPlace(place);
 	ITEM(place) = CURRENT_PLACE;
 	resultText = valueText;
 	namesAreSaved = 1;
@@ -146,7 +146,7 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	savedNames = 0;
 	ITEM(names) = (foundName *)HEAPBLOCKSIZE(block);
 	segment = FP_SEG(text);
-	if (evaluateForItem(&segment, (char *)text, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
+	if (itemFromExpression(&segment, (char *)text, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
 failed:
 		STRING_COPY(TOKEN_TEXT_BUFFER, resultText);
 		USE_STATE = 0;
@@ -649,7 +649,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	case KIND_POINTER:
 		ITEM(kind) = ITEM_PARTS;
 		type = t.to;
-		if ((type == CHAR_TYPE || type == UCHAR_TYPE) && t.id != TID_NEAR_REF && t.id != TID_FAR_REF) {
+		if ((type == PLAIN_CHAR || type == PLAIN_UCHAR) && t.id != TID_NEAR_REF && t.id != TID_FAR_REF) {
 			if (hasAddress) {
 				char c;
 
@@ -911,7 +911,7 @@ hexUnsignedLong:
 		SEGMENT_OF(at) = itsSegment;
 		*place = at;
 		if (how == 1) {
-			if ((type == CHAR_TYPE || type == UCHAR_TYPE) && isPrintable(at)) {
+			if ((type == PLAIN_CHAR || type == PLAIN_UCHAR) && isPrintable(at)) {
 				putText(" ");
 				literalString(at, textSize(at));
 			}
@@ -932,7 +932,7 @@ hexUnsignedLong:
 		type = t.to;
 		each = sizeOfTypeNumber(type);
 		count = t.size / each;
-		if (type == CHAR_TYPE || type == UCHAR_TYPE)
+		if (type == PLAIN_CHAR || type == PLAIN_UCHAR)
 			literalString(at, count);
 		else {
 			putChar('{');
@@ -1380,7 +1380,7 @@ int setPartValue(unsigned far *block, unsigned line, char far *text)
 	}
 assign:
 	resultText = valueText;
-	if (assignText(at, bits, type, text, resultText)) {
+	if (assignThePart(at, bits, type, text, resultText)) {
 		STRING_COPY(TOKEN_TEXT_BUFFER, resultText);
 		return ITEM_WRONG;
 	}
@@ -1451,7 +1451,7 @@ int evaluateItemAgain(unsigned far *block)
 	POOL_INIT(&text, size);
 	RTL_MEMMOVE(MK_FP(text, 0), IN_ITEM(ITEM(expression)), size);
 	resultText = valueText;
-	if (evaluateForItem(&text, 0, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
+	if (itemFromExpression(&text, 0, &at, &bits, &type, &registerNumber, &isPlace, &hasAddress)) {
 failed:
 		FREE_HANDLE_BLOCK(&text);
 		ITEM(flags) |= IF_LOST;

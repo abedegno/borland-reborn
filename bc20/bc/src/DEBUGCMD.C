@@ -31,6 +31,7 @@
 #include "MENUCMDS.H"
 #include "MENUS.H"
 #include "DEBUGTAB.H"
+#include "INSPITEM.H"
 #include "BREAKS.H"
 #include "DEBUGGER.H"
 
@@ -256,7 +257,7 @@ int checkValueNew(void far *field, int key, int event)
 static int near evaluate(int onlyLook)
 {
 	unsigned char error;
-	textPosition from;
+	textPlace from;
 	int file;
 
 	RTL_MEMSET(&from, 0, sizeof(from));
@@ -266,12 +267,12 @@ static int near evaluate(int onlyLook)
 			if (EDITED_WINDOW && editorOnTop() == EDITED_WINDOW) {
 				/* the names are looked up from the place of the cursor on */
 				if ((file = lookUpFile(WINDOW_FILE_NAME(EDITED_WINDOW), EDITOR_RECORD(EDITED_WINDOW)->cursor.line)) != 0) {
-					from.file = file;
-					from.line = EDITOR_RECORD(EDITED_WINDOW)->cursor.line;
+					from.line.file = file;
+					from.line.line = EDITOR_RECORD(EDITED_WINDOW)->cursor.line;
 					from.column = EDITOR_RECORD(EDITED_WINDOW)->cursor.column;
 				}
 			}
-			error = evaluateText(evalExpression, resultLine, &canStore, 1, from, 0);
+			error = expressionAsText(evalExpression, resultLine, &canStore, 1, from, 0);
 			leaveProgram();
 			if (error) {
 				evalFields[EXPRESSION].errorAt = error - 1;
@@ -288,7 +289,7 @@ static int near evaluate(int onlyLook)
 	if (!onlyLook) {
 		if (valueEntered[0]) {
 			if (canStore) {
-				error = storeText(valueEntered, resultLine);
+				error = modifyExpressionValue(valueEntered, resultLine);
 				leaveProgram();
 				if (error) {
 					evalFields[NEW_VALUE].errorAt = error - 1;

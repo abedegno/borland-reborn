@@ -177,8 +177,8 @@ typedef struct {			/* a type; some take two records */
 #define TID_WORD_BOOL	0x36
 #define TID_LONG_BOOL	0x37
 #define FAR_CALL	4
-#define CHAR_TYPE	2		/* the numbers of two types that every program has (inferred) */
-#define UCHAR_TYPE	8
+#define PLAIN_CHAR	2		/* the numbers of two types that every program has (inferred) */
+#define PLAIN_UCHAR	8
 
 typedef struct {
 	struct { unsigned width:6, isPlace:1, last:1; } flags;	/* isPlace: no member; the next one lies at .name, if width is 0 */

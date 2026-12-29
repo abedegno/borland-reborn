@@ -14,6 +14,7 @@
 #include "DEBUGTAB.H"
 #include "EVALUATE.H"
 #include "SHOWVAL.H"
+#include "INSPITEM.H"
 
 #define EOP_SYMBOL	1		/* EXPR_LEFT is its number, EXPR_RIGHT a distance from it */
 #define EOP_REAL	3		/* a constant of 80 bits */
@@ -52,14 +53,6 @@ extern void RTL_ULTOA10(unsigned long n, char far *to);
 extern void C45_LONGJUMP(void far *frame, int value);
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *classname, char far *member, int arguments);
 extern unsigned far BCC_MESSAGE_IMAGE[];		/* 1435:0000 */
-
-extern void memberPointerAsText(void far *at, unsigned type);	/* 1314:1627 */
-extern unsigned debugType(unsigned type);			/* 131A:25F0: its number in the program's symbol table */
-extern int isMemberPointer(unsigned type);			/* 131A:2601 */
-extern int isFunctionPointer(unsigned type);			/* 131A:262B */
-
-extern char registerPlaces[];		/* DS:31EE: for a symbol in a register, the register's place in `registers' */
-
 
 #define VALUE_AT(node)	MK_FP(EXPR_POOL_SEG, (node) + EXPR_VALUE)
 #define END_TEXT()	(*((char _seg *)*outputSegment + outputAt) = 0)

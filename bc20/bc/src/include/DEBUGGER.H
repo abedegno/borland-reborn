@@ -43,11 +43,6 @@ extern int heapSize;			/* DS:2014: KB for the program besides its image */
 struct trap;
 extern sourceLine RUNDEBUGGER(int count, struct trap far *traps, int how, int far *where);
 
-/* ---- the evaluator (ovr198) */
-typedef struct { int file, line, column; } textPosition;
-extern unsigned char evaluateText(char far *expression, char far *result, int far *canStore, int commands, textPosition from, int unused);	/* 131A:019B: 0, or the column of the error, from 1 on */
-extern unsigned char storeText(char far *value, char far *result);	/* 131A:0D9F: so, too */
-
 /* ---- parts of dialogs */
 
 /* ---- the windows of the debugger */

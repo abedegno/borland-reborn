@@ -16,6 +16,13 @@ extern signed char showFlags;		/* DS:A70A: SHOW_ */
 extern void putChar(char c);			/* 1329:0000 */
 extern void showDigits(long n, unsigned digits);	/* 1329:1CA2 */
 
+/* ---- EVALUATE.C; what the windows call is in INSPITEM.H */
+extern char registerPlaces[];		/* of a symbol in a register, by its number: the register's place in `registers' */
+extern unsigned compilerType(unsigned type);		/* the compiler part's type for one of the program */
+extern unsigned debugType(unsigned type);		/* and the reverse: its number in the program's symbol table */
+extern int isMemberPointer(unsigned type);
+extern int isFunctionPointer(unsigned type);
+
 /* ---- EVALEND.C */
 extern void endEvaluation(void);
 
