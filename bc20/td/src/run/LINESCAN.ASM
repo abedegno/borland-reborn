@@ -94,7 +94,13 @@ _DATA	ends
 	public	_allowScreen, _takeScanPoint, _putScanPoint, _addExit, _isInLine
 
 LINESCAN_TEXT	segment	byte public 'CODE'
+ifdef TDW
+; match: TLINK begins a new segment of the program at one that is in a group, and packs the next sources into it
+LINECODE	group	LINESCAN_TEXT
+	assume	cs:LINECODE, ds:DGROUP
+else
 	assume	cs:LINESCAN_TEXT, ds:DGROUP
+endif
 
 ; The map is at SI:DI and has CX bytes; the points are at AX:BX and get DX bytes
 clearScan	proc	near

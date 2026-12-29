@@ -10,11 +10,10 @@
 #include "PASUNITS.H"
 #include "INSPECT.H"
 
-#define SET_TEXT	0x49		/* no more elements when the text is that long */
+#define SET_ROOM	0x49		/* no more elements when the text of a set is that long */
 #define FILE_CLOSED	0xD7B0		/* a file variable: its word at FILE_MODE has this or one of the next three */
 #define FILE_MODE	2
 #define FILE_NAME	0x30
-#define EXE_IMAGE	0x10		/* paragraphs from the PSP to the image */
 
 #ifndef PROFILER
 /* the set AT, as "[a,b,d..f]". ELEMENTTYPE 0: that of the set's TYPE */
@@ -40,7 +39,7 @@ void far pascal putValueAsSet(address *at, char *to, int type, int elementType)
 	last = n + (int)count - 1;
 	bits >>= bit = n & 7;
 	*to++ = '[';
-	while (n <= last && start + SET_TEXT > to) {
+	while (n <= last && start + SET_ROOM > to) {
 		if (bits & 1 && run++ == 0) {
 			scalarTypeText(to, (long)n, t);
 			to += strlen(to);
@@ -69,7 +68,7 @@ void far pascal putValueAsSet(address *at, char *to, int type, int elementType)
 	}
 	if (to[-1] == ',')
 		to--;
-	if (start + SET_TEXT > to)
+	if (start + SET_ROOM > to)
 		*to++ = ']';
 	*to = 0;
 }

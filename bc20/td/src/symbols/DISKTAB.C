@@ -29,15 +29,19 @@ typedef struct mark {
 	struct mark *next;
 } mark;
 
-block far *blocks;
-int tableFile;
-union {
+#ifdef TDW
+int unusedInDiskTables = -2;		/* nothing reads it */
+#endif
+
+static block far *blocks;
+static int tableFile;
+static union {
 	symbol symbol;
 	char name[LONGEST_SYMBOL - 1];
 } diskEntry;
-request lastQuery;
-mark *savedMarks;
-long tableStart;			/* where the tables begin in the file */
+static request lastQuery;
+static mark *savedMarks;
+static long tableStart;			/* where the tables begin in the file */
 
 static void near pascal moveToFront(block far *b)
 {
@@ -91,7 +95,7 @@ static int near pascal newBlocks(int count)
 }
 #endif
 
-/* make the block the first of the list */
+/* make block NUMBER of FILE the first of the list, and read it from the file when it was not in memory */
 static void near pascal fillBlock(int file, int number)
 {
 	if (!findBlock(file, number)) {

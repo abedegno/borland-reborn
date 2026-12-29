@@ -28,7 +28,8 @@
 #endif
 
 /* variables that the headers declare */
-char resizing, irqOff, waitRetrace;
+static char irqOff;			/* the interrupts of the timer and the keyboard are masked, see maskKeyboard() */
+char resizing, waitRetrace;
 
 #define TIMER_AND_KEYBOARD 3			/* their bits in the mask of the interrupt controller */
 #ifdef TD286

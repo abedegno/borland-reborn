@@ -13,12 +13,12 @@ void far startSavedAreas(void);
 #define blockAddress	areasStart
 #define limitOfBlock	usedOffset
 #endif
-extern unsigned areaSize;
+extern unsigned areaSize;		/* bytes of the whole block, not of one area */
 extern void *keptInReserve;
 extern unsigned char areaInReserve;
 extern char blockPages;
 extern address blockAddress;		/* where the block begins. One variable, so that the two words stay together */
-extern unsigned limitOfBlock;
+extern unsigned limitOfBlock;		/* the offset behind the last area in it: the next one goes there */
 #define RESERVE		1400		/* bytes, given back so that the message has memory */
 
 #endif

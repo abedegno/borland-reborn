@@ -49,12 +49,12 @@
 static char squeeze = 0;		/* expandTabs() makes one blank of tabs and of several blanks */
 
 /* sourceLine() keeps the last file open */
-int fileKept;
-fileView *viewKept;
-int viewModule;			/* 0: none */
+static int fileKept;
+static fileView *viewKept;
+static int viewModule;			/* 0: none */
 
-char oneLine[LINE_SIZE];
-int textAtColumn;			/* from textAtCursor(): where the text begins in its line. -1: there was none */
+static char oneLine[LINE_SIZE];
+static int textAtColumn;			/* from textAtCursor(): where the text begins in its line. -1: there was none */
 
 static long far pascal seekLine(fileView *v, long line);
 static long far pascal countLines(fileView *v);

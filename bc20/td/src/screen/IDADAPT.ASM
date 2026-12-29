@@ -244,7 +244,7 @@ ifdef TDW
 _realInt10	proc	far
 	push	ds
 	push	ax
-	mov	ax, DGROUP
+	mov	ax, seg real
 	mov	ds, ax
 	pop	word ptr real.realAx
 	pop	word ptr real.realDs
@@ -260,7 +260,7 @@ _realInt10	proc	far
 	xor	cx, cx
 	mov	ax, SIMULATE_INT
 	int	31h
-	mov	ax, DGROUP
+	mov	ax, seg real
 	mov	ds, ax
 	mov	ax, word ptr real.realAx
 	mov	bx, word ptr real.realBx

@@ -110,7 +110,6 @@ src/views/CLASSWIN.C
 src/views/CPUDRAW.C
 src/views/CPUWIN.C
 src/views/DUMPCMDS.C
-src/views/DUMPWIN.C
 src/views/FILEWIN.C
 src/views/FPUWIN.C
 src/views/HIERWIN.C

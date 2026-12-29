@@ -1,4 +1,4 @@
-/* opts: -W -O -Z */
+/* opts: -W -O -Z -B */
 /* HEAP.C: malloc() and its relatives for Windows, in the oldest form that we know. The near ones use the program's local heap;
    the far ones ask Windows for a block of its own each time, one that does not move. WREMOTE.EXE's (../../../wrsetup/rtl/HEAP.C)
    also deal with a missing block and with the size 0; the released ones look at __WinAllocFlag as well.
@@ -19,7 +19,7 @@ void *realloc(void *block, unsigned size)
 	return (void *)LocalReAlloc((HANDLE)block, size, FIXED);
 }
 
-/* bug: the product can be more than 64 KB, and then the block is too small */
+/* bug (read, not run): when the product is 64 KB or more, the block is too small */
 void *calloc(unsigned n, unsigned size)
 {
 	return (void *)LocalAlloc(CLEARED, size * n);

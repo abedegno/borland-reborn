@@ -73,19 +73,22 @@
 struct regs regsOfDebuggee;
 char messageShown;
 handler fpuHandlerAtStart;
-char reloadingPart, evaluating;
+static char evaluating;			/* a breakpoint's expression is being worked out */
+char reloadingPart;
 unsigned pspNow;
 sourcePlace programPlace;
-char lineFoundAlready, onStopPoint;
+static char lineFoundAlready;			/* programPlace is up to date */
+char onStopPoint;
 char stoppedAt[STOPPED_AT - 1];	/* bug (read, not run): stateText() puts a 0 behind the last byte when the state has no text.
 				   In TD286.EXE that byte is reloadingPart; in TD.EXE it is padding */
 int savedStackPointer;
-char codeStops[POINT_BYTES];
+static char codeStops[POINT_BYTES];
 unsigned ourPsp;
 address programAt, lineAfter;
-char keptRunMode;
-address resumeFrom;
-char typeOfStop, resumeManner;
+static char keptRunMode;
+static address resumeFrom;		/* after a call that is run as a whole and not recorded; segment 0: none */
+static char typeOfStop;			/* what the temporary breakpoint of BREAKS.C is for: UNTIL_ */
+char resumeManner;
 sourcePlace nextLinePlace;
 
 /* ---- instructions */
@@ -127,24 +130,26 @@ sourcePlace nextLinePlace;
 #define CALL_STACK	512		/* bytes for the debugger, while a function of the program runs for it */
 
 /* ---- variables of the program that is debugged, or of the way it runs */
-address currentLineBegin;			/* where the scan of a line begins */
-char runToUnfinished;		/* gotoAddress has to get the temporary breakpoint again */
-long delayStartTicks;			/* ticks() when the program stopped */
-char scannedMap[MAP_WORDS];		/* for startScan() */
-int pointKind;			/* the kind of the point that was reached last */
-unsigned scanStart;		/* offset of the line's first instruction */
-address callingAt;			/* the function that callProgram() runs; it returns to here, too */
-address gotoAddress;
-int scannedLength;
-taskState jumpBack;
-unsigned stackAfterCall;			/* when this is SP again, the function has returned */
-char hiddenByte;			/* what INT 3 has replaced at callingAt */
+static address currentLineBegin;			/* where the scan of a line begins */
+static char runToUnfinished;		/* gotoAddress has to get the temporary breakpoint again */
+static long delayStartTicks;			/* ticks() when the program stopped */
+static char scannedMap[MAP_WORDS];		/* for startScan() */
+static int pointKind;			/* the kind of the point that was reached last */
+static unsigned scanStart;		/* offset of the line's first instruction */
+static address callingAt;			/* the function that callProgram() runs; it returns to here, too */
+static address gotoAddress;
+static int scannedLength;
+static taskState jumpBack;
+static unsigned stackAfterCall;			/* when this is SP again, the function has returned */
+static char hiddenByte;			/* what INT 3 has replaced at callingAt */
 #ifdef TD286
 unsigned programPsp;		/* PROGMEM.C has it in the other programs */
 #else
+#ifndef TDW
 handler vectorsOfEmulator[EMULATOR_VECTORS - EMULATOR_FIRST + 1];	/* the program's */
 #endif
-char tenthsDigits[4];
+#endif
+static char tenthsDigits[4];
 
 /* ---- data */
 char programIsResident = 0;

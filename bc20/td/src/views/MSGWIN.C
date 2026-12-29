@@ -38,11 +38,11 @@ typedef struct {
 #define TARGETS_PANE	1		/* the numbers of the panes */
 #define FILTERS_PANE	3
 
-list *messageBreaks;
+static list *messageBreaks;
 static list *filterHistory;		/* names and numbers of messages that were typed */
 static window *messagesWindow;
 static list *watchedHistory;		/* procedures and handles that were typed */
-list *messageLog;
+static list *messageLog;
 
 int far dropTarget(window *w);
 int far removeOneFilter(window *w);

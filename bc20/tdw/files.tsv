@@ -15,3 +15,4 @@ symbols/SYMBOLS.C	symbols/ADDRLOOK.C	its functions stand behind those of ADDRLOO
 symbols/NAMELIST.C	symbols/ADDRLOOK.C	its functions stand behind those of SYMBOLS.C, and call them without the nop
 program/LOADPROG.C	program/PROGMEM.C	load() calls unloadProgram() with push cs and without the linker's nop, and compareAddresses() lies behind it
 # Sources of ../td/src that were one source in Turbo Debugger for Windows. For the renaming and joining at the end. Joined so far: run/UNDOSTEP.C with run/HISTORY.C, and run/MSGBREAK.C with views/MSGWIN.C.
+views/DUMPWIN.C	views/DUMPCMDS.C	the relocations of both stand in one falling row in TDW.EXE, so they were one object. In TD.EXE they lie in two overlays (ovr098, ovr099)

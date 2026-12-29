@@ -18,10 +18,10 @@ char *stateNames[] = {			/* in the order of STATE_ */
 	"PLAYBACK", "READY..."
 };
 
-char currentModifiers;			/* the shift keys that the line is for */
-char delayed;				/* the time is up and the hints for them show */
+static char currentModifiers;			/* the shift keys that the line is for */
+static char delayed;				/* the time is up and the hints for them show */
 char hintsStale;			/* it has to be drawn anew */
-long heldSince;				/* when the shift keys were pressed */
+static long heldSince;				/* when the shift keys were pressed */
 
 #define NOTHING_PRESSED	(-1)
 

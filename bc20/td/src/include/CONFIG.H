@@ -3,6 +3,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+#include "TDWNAMES.H"
 #include "DIALOG.H"
 
 /* ---- the configuration. It is a row of variables of TOOLS.C, which TDINST changes in TD.EXE itself:

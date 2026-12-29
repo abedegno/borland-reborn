@@ -40,10 +40,10 @@
 #define FIRST_VIDEO_PORT 0x3B0
 #define LAST_VIDEO_PORT	0x3DF
 
-list *ports;				/* what was typed before: ports, ... */
-list *portsOut;				/* ... ports with the values to put out, ... */
-list *oldBlocks;			/* ... addresses of blocks ... */
-list *blockFiles;			/* ... and files */
+static list *ports;				/* what was typed before: ports, ... */
+static list *portsOut;				/* ... ports with the values to put out, ... */
+static list *oldBlocks;			/* ... addresses of blocks ... */
+static list *blockFiles;			/* ... and files */
 char screenGiven = 0;			/* giveScreenFor() has done it */
 
 static void near pascal giveScreenFor(int port)
@@ -329,5 +329,9 @@ int far sendPortWord(void)
 
 /* the Dump window's own functions are part of this module in Turbo Debugger 286 */
 #ifdef TD286
+#include "DUMPWIN.C"
+#endif
+
+#ifdef TDW
 #include "DUMPWIN.C"
 #endif

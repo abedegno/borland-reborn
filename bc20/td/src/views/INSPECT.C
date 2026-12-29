@@ -63,13 +63,13 @@ typedef struct {
 
 /* what the Data menu, and the local menu's "New expression", inspect; and what was typed before, for the prompts.
    match: each compiler lays these out by a sum over the name, and the names give both programs their order */
-list *typedCastNames;
-char resultIsWhere;
-address evaluatedPlace;
-int inspectionType;
-list *inspectHistory;
+static list *typedCastNames;
+static char resultIsWhere;
+static address evaluatedPlace;
+static int inspectionType;
+static list *inspectHistory;
 int rangeCount;				/* the answer to askElements() */
-list *lastNewValues;
+static list *lastNewValues;
 int rangeStart;
 
 /* copies the debugger's own types that TYPE is made of */

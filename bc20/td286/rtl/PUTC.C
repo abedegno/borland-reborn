@@ -104,7 +104,8 @@ unsigned pascal __fputn(const void *s, register unsigned n, register FILE *fp)
 }
 #else
 /* writes n bytes, and returns how many were not written.
-   bug (read, not run): a write that fails gives -1, which counts as one byte too many left over */
+   bug (read, not run): a write that fails gives -1, which counts as one byte too many left over; and when more than a buffer is
+   written and what waits in the buffer cannot be flushed first, it returns 0, as if all had been written */
 unsigned pascal __fputn(const void *s, register unsigned n, register FILE *fp)
 {
 	unsigned written;

@@ -287,9 +287,9 @@ dialogItem displayItems[] = {
 	{ DI_END }
 };
 
-list *memoryExpressions;			/* what was typed into the prompts of three commands */
-list *conditions;
-list *symbolFiles;
+static list *memoryExpressions;			/* what was typed into the prompts of three commands */
+static list *conditions;
+static list *symbolFiles;
 
 /* a breakpoint at the place that the window shows, and the dialog with its options */
 void far setBreakpointAt(void)
@@ -303,6 +303,7 @@ void far setBreakpointAt(void)
 }
 
 #ifndef TDW
+/* greys the commands that are not to be had: with -w "Resident" and "Table relocate", with -r the hardware breakpoint */
 void far disableMenuCommands(void)
 {
 	if (windowsProgram) {
@@ -825,6 +826,7 @@ void far getSymbols(void)
 }
 
 #ifndef TD286
+/* the symbol table of the module whose file is named in scratch becomes the current one, with the segments that Windows gave it */
 void far loadDllInScratch(void)
 {
 	char name[82];

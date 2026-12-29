@@ -2,6 +2,8 @@
 #ifndef LISTS_H
 #define LISTS_H
 
+#include "TDWNAMES.H"
+
 /* ---- growing arrays (ARRAY.C) and lists of pointers, which are numbered from 1 (LIST.C) */
 typedef struct {
 	unsigned count;

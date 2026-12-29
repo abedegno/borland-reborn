@@ -25,8 +25,6 @@ typedef struct {			/* a line of the log */
 	int window;
 } messageRecord;
 #define MOST_MESSAGES	200
-extern list *messageBreaks;
-extern list *messageLog;
 
 void far plantMessageBreaks(void);
 void far liftMessageBreaks(void);

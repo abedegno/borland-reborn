@@ -1,6 +1,7 @@
 /* target: seg029 */
 /* tprof: seg046 */
 /* tdw: seg034_0DBE */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm2 */
 /* td286: seg112 */
 /* td286 opts: -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Y -Z -Tm2 */
@@ -30,6 +31,9 @@
 /* variables that the headers declare */
 unsigned char egaPlanes;
 int coloursKept;
+#ifdef TDW
+unsigned planeSegment;
+#endif
 videoState screenOfProgram, ourScreen, firstVideo;
 
 /* 6845 registers */

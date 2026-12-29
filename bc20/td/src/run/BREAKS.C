@@ -483,6 +483,8 @@ int far relocate(breakpoint *b, segmentMove *move)
 	return 1;
 }
 
+/* for forEachSegment(): what the breakpoints have in SEGMENT they have under NUMBER from now on, which stays the same when Windows
+   loads the program again; with BACK the other way round (rememberDlls(), forgetDlls()) */
 void far breakpointsMoved(int segment, int number, int back)
 {
 	segmentMove move;

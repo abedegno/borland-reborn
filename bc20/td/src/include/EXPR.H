@@ -6,6 +6,7 @@
 #ifndef EXPR_H
 #define EXPR_H
 
+#include "TDWNAMES.H"
 #include "VALUETXT.H"
 #include "CLASSES.H"
 
@@ -173,7 +174,6 @@ typedef struct {		/* to try something and go back */
 
 /* ---- how the tree is worked out */
 extern char onlyParse;		/* names and types are wanted, no values */
-extern char keepAddress;
 extern typeBuffer *nextOwnType;	/* in parserTypes */
 #define OWN_TYPES	16
 #ifdef TD286
@@ -185,8 +185,6 @@ extern typeBuffer *nextOwnType;	/* in parserTypes */
 #endif
 extern char skipDepth;		/* how many operators are being worked out */
 extern char postIncrement;	/* 1 or -1 for a ++ or -- behind an operand, or 0 */
-extern char pendingNode;	/* the operand */
-extern char pendingFlags;	/* its NF_ */
 extern address currentObject;	/* the object whose member was named last */
 extern int currentClass;
 extern address evalAddress;	/* where names are looked up */
@@ -409,7 +407,6 @@ int far pascal typeNamed(char *text);
 int far pascal assignValueText(address *at, int type, char *text, int registerNumber, unsigned mask);
 int far pascal evaluateAs(char *text, char *to, char inWindow);
 extern message shownResult;		/* for the Evaluate dialog: the result as a message */
-extern char resultBuffer[];		/* its text */
 extern char commaIsOperator;		/* tokens for textToBytes(): a comma only stands between them */
 extern char caretIsControl;		/* ^ begins a control character, as in ^A (PASPARSE.C) */
 extern unsigned char integerFormat;	/* how whole numbers are shown, by default 0, 1 or 2 */

@@ -2,6 +2,8 @@
 #ifndef STRINGS_H
 #define STRINGS_H
 
+#include "TDWNAMES.H"
+
 /* ---- strings (STRINGS.C) */
 char * far pascal copyText(char *s);	/* a new block with the same text; 0 for 0 */
 void far pascal assignString(char **to, char *s);	/* a copy of S takes the place of *TO, which is disposed of */

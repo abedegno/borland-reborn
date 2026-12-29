@@ -1,4 +1,5 @@
-/* PROTECT.H: what TD286.EXE needs in protected mode. The kernel, TKERNEL, makes selectors and calls real-mode interrupts; a part of the
+/* PROTECT.H: what TD286.EXE needs in protected mode. The kernel that the file carries in front of the debugger, A.I. Architects' and a
+   relative of TKERNEL.EXE, makes selectors and calls real-mode interrupts; a part of the
    debugger that stays in real mode runs the program and answers through a block that both can reach (REALPART.C in ../td286/src).
    The names are guesses */
 #ifndef PROTECT_H
@@ -72,7 +73,7 @@ extern realPart far *real;
 void far startRealPart(void);			/* finds the block; before anything else here */
 void far fetchRegisters(void);			/* regsOfDebuggee and savedFpu as the part in real mode has them */
 void far runInRealMode(void);			/* lets the program run, and comes back when it has stopped */
-void far stayResident(void);			/* the same, but the debugger is left behind for good */
+void far stayResident(void);			/* the same with the debugger resident in DOS: it comes back when a program has stopped */
 void far makeRealPsp(void);			/* an empty program */
 int far realExitCode(void);
 int far realShell(char *command);		/* runs a command of DOS; 0 when it went well */

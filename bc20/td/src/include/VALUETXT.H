@@ -2,6 +2,7 @@
 #ifndef VALUETXT_H
 #define VALUETXT_H
 
+#include "TDWNAMES.H"
 #include "SYMBOLS.H"
 #include "LONGDBL.H"
 #include "WINDOWS.H"
@@ -41,7 +42,6 @@ extern int mayShowList;			/* a name with several meanings may open a list of the
 extern char askedOnce;			/* that was done */
 
 /* ---- FINDVAR.C: types, entries of lists with values, and choosing among symbols of one name */
-extern char returnValue[];		/* what a function gave back, out of the program's registers */
 int far pascal rangeValues(int type, long *first, long *count);
 int far inspectReturnValue(void);
 int far pascal isScalarType(int type);
@@ -58,7 +58,8 @@ int far pascal typeOfObject(address *at, int scope);
 void far pascal readTableDataBytes(void *to, int first, int n);
 int far pascal isNumber(int class);
 unsigned far pascal countWithAddress(int module);
-int far unitCount(void);
+int far unitCount(void);		/* how many symbols with an address the units have together, not how many units: the name
+					   has to fit the order of the stubs */
 symbol far * far pascal findThis(int number, int count);
 int far pascal findVisible(address *at, int *flags, char *name, int *scope, char class, segmentRecord far *segment);
 int far pascal isElementaryValue(unsigned char id);
@@ -164,7 +165,6 @@ typedef int (far *argumentVisitor)(symbol far *s, void *to, int n, char *counter
 #ifdef TD286
 #define passedByReference	wasReference	/* match: for the order of the variables, see SYMTAB.H */
 #endif
-extern int passedByReference;			/* the argument asked for last is a var parameter */
 int far pascal functionArguments(address *at, char *to, int n);
 int far pascal activeCalls(pairs *l, address *at, unsigned bp);
 #ifdef TD286

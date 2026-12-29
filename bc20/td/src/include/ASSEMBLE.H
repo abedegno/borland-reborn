@@ -2,6 +2,7 @@
 #ifndef ASSEMBLE_H
 #define ASSEMBLE_H
 
+#include "TDWNAMES.H"
 #include "DISASM.H"
 #include "EXPRASM.H"
 

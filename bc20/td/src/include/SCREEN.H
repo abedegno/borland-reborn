@@ -2,6 +2,7 @@
 #ifndef SCREEN_H
 #define SCREEN_H
 
+#include "TDWNAMES.H"
 #include "TD.H"
 
 /* ---- cells: a character with its colour above it, as in the screen's memory */
@@ -61,7 +62,7 @@ void far pascal getPlace(place *p);
 void far pascal cellToScreen(int cell, place *at);
 void far pascal borderToScreen(int *cells, rectangle *area, place *at, int save);
 #ifdef TDW
-void far restoreOwnMode(void);		/* 0022:1B10: the mode and the page of the debugger, without clearing the screen */
+void far restoreOwnMode(void);		/* the mode and the page of the debugger, without clearing the screen */
 #endif
 void far giveScreen(void);
 #ifdef PROFILER
@@ -103,7 +104,6 @@ extern rectangle ownScreen;		/* the debugger's */
 extern rectangle largestScreen;		/* the same with as many lines as the adapter can show */
 extern unsigned screenSegment;		/* of the page that shows */
 extern char waitRetrace;		/* or there is snow */
-extern char irqOff;			/* the interrupts of the timer and the keyboard are masked, see maskKeyboard() */
 extern char resizing;			/* the number of lines is being changed */
 #ifdef TDW
 extern char drawingPointer;		/* MOUSE.C draws or erases the pointer: it is not to be hidden for that */

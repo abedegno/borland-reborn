@@ -41,7 +41,8 @@ store:
 #endif
 }
 
-/* builds the full upper case path drive:\dir\name.ext in path and looks for it; 1 when found */
+/* builds the full upper case path drive:\dir\name.ext in path and looks for it; 1 when found. A directory is found
+   only without _PROGRAM in mode */
 static int pascal near TryPath(char *path, char *drive, char *dir, char *name, char *ext, int mode)
 {
 	char *p;
@@ -68,10 +69,11 @@ static int pascal near TryPath(char *path, char *drive, char *dir, char *name, c
 	p = CopyUpper(p, name);
 	if (ext)
 		CopyUpper(p, ext);
-	return findfirst(path, &ff, (mode & 2) ? 0x27 : 0x37) + 1;
+	return findfirst(path, &ff, (mode & _PROGRAM) ? FA_RDONLY | FA_HIDDEN | FA_SYSTEM | FA_ARCH
+						  : FA_RDONLY | FA_HIDDEN | FA_SYSTEM | FA_DIREC | FA_ARCH) + 1;
 }
 
-/* looks for file as given and then, with mode bit 0, in each directory of PATH, with bit 1 also as
+/* looks for file as given and then, with _USEPATH in mode, in each directory of PATH, with _PROGRAM also as
  * .COM and .EXE; its full path, or 0 */
 char *pascal __searchpath(char *file, int mode)
 {
@@ -86,18 +88,18 @@ char *pascal __searchpath(char *file, int mode)
 		flags = fnsplit(file, s_drive, s_dir, s_name, s_ext);
 	if ((flags & (WILDCARDS | FILENAME)) != FILENAME)
 		return 0;
-	if (mode & 2) {
+	if (mode & _PROGRAM) {
 		if (flags & DIRECTORY)
-			mode &= ~1;
+			mode &= ~_USEPATH;
 		if (flags & EXTENSION)
-			mode &= ~2;
+			mode &= ~_PROGRAM;
 	}
-	if (mode & 1)
+	if (mode & _USEPATH)
 		env = getenv("PATH");
 	while (1) {
 		if (TryPath(path, s_drive, s_dir, s_name, s_ext, mode))
 			break;
-		if (mode & 2) {
+		if (mode & _PROGRAM) {
 			if (TryPath(path, s_drive, s_dir, s_name, ".COM", mode))
 				break;
 			if (TryPath(path, s_drive, s_dir, s_name, ".EXE", mode))
@@ -131,5 +133,5 @@ char *pascal __searchpath(char *file, int mode)
 /* __searchpath() with the PATH and no extensions added */
 char *searchpath(const char *file)
 {
-	return __searchpath((char *)file, 1);
+	return __searchpath((char *)file, _USEPATH);
 }

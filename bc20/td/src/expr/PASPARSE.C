@@ -19,6 +19,8 @@
 #define DECIMAL	10
 #define HEXADECIMAL	16
 
+static char inSetConstant;			/* a dot does not belong to a number: 1..5 */
+
 /* the operators, by OP_. A blank stands for those that Pascal does not have or that are words */
 static operatorEntry operators[] = {
 	{assignText, OF_ASSIGN}, {plusText, OF_UNARY}, {minusText, OF_UNARY}, {starText, 0}, {slashText, 0},
@@ -245,7 +247,6 @@ int far scanPascalToken(void)
 
 #define NO_ELEMENT	0xFFFF
 
-char inSetConstant;
 
 /* puts the elements from *FIRST to LAST into the set, and forgets the first one */
 static void near pascal addRange(unsigned *first, unsigned last)
@@ -721,7 +722,7 @@ static int near pascal builtInName(int number)
 		break;
 	case FN_MEMAVAIL:
 	case FN_MAXAVAIL:
-		if (symbolTable->units && headerOfSymbols.version <= 0x209) {
+		if (symbolTable->units && headerOfSymbols.version <= VERSION_2_09) {
 			p->flags = NF_COPROCESSOR;	/* evaluateNode() tells by n which it is */
 			p->op = n;
 			p->type = TYPE_LONG;

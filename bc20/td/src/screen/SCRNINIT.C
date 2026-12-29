@@ -1,6 +1,7 @@
 /* target: ovr116 */
 /* tprof: ovr139 */
 /* tdw: seg034_13E2 */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm2 */
 /* td286: seg113 */
 /* td286 opts: -B -Tm5 -TjNOSMART */
 /* opts: -mm -O -d -Z -Y -B -Tm5 */
@@ -34,23 +35,22 @@
 #define EQ_OTHER	(EQ_MONO ^ EQ_COLOUR80)	/* changes one into the other */
 #define MONITOR_MEMORY	0x2C		/* gives memory of its own in DX:CX */
 
-unsigned screenBytes;
+static unsigned screenBytes;
 #ifdef TD286
 unsigned planeSegment;
 #endif
 
-char hasOther;			/* there are two adapters. Nothing looks at it */
-char pagesFlip;			/* the adapter has pages */
+static char hasOther;			/* there are two adapters. Nothing looks at it */
+static char pagesFlip;			/* the adapter has pages */
 
 /* what chooseMode() does next */
 #define ANY_MODE	0xFF
-int adapterMode;				/* a mode, or ANY_MODE */
-int otherAdapterUsed;			/* the second adapter was asked for already */
+static int adapterMode;				/* a mode, or ANY_MODE */
+static int otherAdapterUsed;			/* the second adapter was asked for already */
 
 char pagesOff = 1;			/* cleared below; nothing looks at it */
 /* for the modes 0 to 3 and 7, what belongs into the mode register of a CGA or an MDA. Nothing uses the table */
 unsigned char modeRegisters[8] = { 0x2C, 0x28, 0x2D, 0x29, 0, 0, 0, 0x29 };
-/* the video modes that the configuration can choose, by chosenMode less 1: with 0 the debugger finds one out */
 #ifdef TDW
 /* the colours of the debugger's screen: the usual ones of the BIOS. The adapter's own are Windows' at this time */
 char usualPalette[PALETTE] = {
@@ -93,6 +93,7 @@ char usualColours[COLOUR_BYTES] = {		/* red, green and blue */
 	0x3F, 0x3E, 0x3D, 0x3C, 0x3B, 0x3A, 0x39, 0x38, 0x07, 0x14, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00, 0x00
 };
 #endif
+/* the video modes that the configuration can choose, by chosenMode less 1: with 0 the debugger finds one out */
 unsigned char modes[] = { COLOUR_MODE, GREY_MODE, MONO_MODE, GREY_MODE };
 
 /* all three states begin as what the adapter shows now */
@@ -126,7 +127,7 @@ static void near takeMemory(void)
 		else
 			screenBytes = CELL_BYTES(EGA_LINES);
 #ifdef TD286
-		mustSavePalette = 0;
+		mustSavePalette = 0;		/* TD286.EXE does not keep an EGA's palette: there -vp is for a VGA's colours only */
 #endif
 #ifdef TDW
 		if (forWindows != 0 && ourScreen.colours != 0 && ((saveTable far *)REACH(SAVE_TABLE))->palette == 0) {
@@ -236,14 +237,14 @@ int far initScreen(void)
 #ifdef TD286
 	biosData = MK_FP(selectorFor(FP_SEG(biosData)), FP_OFF(biosData));
 	biosEgaInfo = MK_FP(selectorFor(FP_SEG(biosEgaInfo)), FP_OFF(biosEgaInfo));
-	planeSegment = selectorFor(0xA000);
+	planeSegment = selectorFor(SCREEN_MEMORY);
 #endif
 #ifdef TDW
 	biosData = BIOS_ADDRESS(biosData);
 	biosEgaInfo = BIOS_ADDRESS(biosEgaInfo);
 	biosModeControl = BIOS_ADDRESS(biosModeControl);
 	biosEquipment = BIOS_ADDRESS(biosEquipment);
-	planeSegment = lowSelector(0xA000);
+	planeSegment = lowSelector(SCREEN_MEMORY);
 #endif
 	prepare();
 	placeCursor(&screenOfProgram.cursors[screenOfProgram.page]);

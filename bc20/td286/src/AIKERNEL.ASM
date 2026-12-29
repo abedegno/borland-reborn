@@ -60,7 +60,7 @@ EXE_SIGNATURE	equ	5A4Dh		; "MZ"
 BIND_MARK	equ	4941h		; "AI": the binder's record in the program's own file
 
 ; how a resident kernel is asked for its far entry
-QUERY_CX	equ	4149h		; "AI?A": the date of QUERY_KERNEL_RESIDENT
+QUERY_CX	equ	4149h		; "AI" and "A?": the date of QUERY_KERNEL_RESIDENT
 QUERY_DX	equ	413Fh
 MULTIPLEX_DEVICES	equ	0A1FFh	; INT 2Fh's functions, by the bit of KERNEL_SEARCH that allows each
 MULTIPLEX_AIA_OS	equ	0A1FEh
@@ -162,8 +162,8 @@ KERNEL_SEG_LOADED	dw	0	; the loaded overlay's segment (never read here)
 OWN_EXE_HEADER	db	8 dup (0)	; the program's own EXE header (24h bytes)
 OWN_HDR_PARAGRAPHS	dw	0	; its size in paragraphs
 	db	1Ah dup (0)
-OVERLAY_BYTES_LEFT	dd	0	; the overlay's bytes still to read
-OVERLAY_IMAGE_SIZE	dd	0	; the overlay's load image size, from its EXE header
+OVERLAY_BYTES_LEFT	dd	0	; bytes still to read of the EXE that is loaded (the image or the overlay)
+OVERLAY_IMAGE_SIZE	dd	0	; its load image size, from its EXE header
 RELOC_BUFFER	dd	0	; a relocation read from the file
 KERNEL_RELOC_BASE	dw	0	; the segment the relocations are moved by
 KERNEL_BLOCK_SEG	dw	0FFFFh	; the DOS block kept for the overlay,
@@ -174,7 +174,7 @@ KERNEL_FAR_ENTRY	dd	0	; the kernel's entry, which the stubs call: a resident ker
 KERNEL_START_IP	dw	0	; the overlay's entry, from its EXE header
 KERNEL_START_CS	dw	0
 KERNEL_FILE_POS	dd	0	; where LOAD_EXE_AT last sought
-BIND_RECORD	label	byte	; the bind record after the program's own image (10h bytes):
+BIND_RECORD	label	byte	; the binder's record, from the program's own EXE header (10h bytes):
 BIND_SIGNATURE	dw	0, 0	; "AI"
 BIND_KERNEL_POS	dd	0	; the kernel overlay's EXE header in the file, FFFFxxxx for none
 BIND_IMAGE_POS	dd	0	; the kernel image's EXE header in the file
@@ -809,7 +809,7 @@ OPEN_BOUND_FILE:	mov	bx, word ptr ds:OWN_PATH
 	ret
 
 ; QUERY_KERNEL_RESIDENT: the resident kernel's INT 21h hook asked: DOS's function to set the date
-; with a date that cannot be, CX:DX = "AI?A". The answer is not used: every register is restored
+; with a date that cannot be, CX = "AI" and DX = "A?". The answer is not used: every register is restored
 ; and both branches go on.
 QUERY_KERNEL_RESIDENT:	push	ax
 	push	bx
@@ -1014,7 +1014,7 @@ _KERNEL_NAME_SET_VALUE:	KERNEL_STUB	SF_NAME_SET_VALUE
 _KERNEL_NAME_GET_VALUE:	KERNEL_STUB	SF_NAME_GET_VALUE
 _KERNEL_NAME_ADD_2:	KERNEL_STUB	SF_NAME_ADD_2
 
-; SHIFT_RIGHT_32: AX:BX shifted right by CL, only the low word kept: BX gets it, AX is cleared (CH
+; SHIFT_RIGHT_32: AX:BX shifted right by CL, only the low word kept: BX gets it, AX is cleared (CX
 ; is changed).
 SHIFT_RIGHT_32:	mov	ch, cl
 	shr	bx, cl

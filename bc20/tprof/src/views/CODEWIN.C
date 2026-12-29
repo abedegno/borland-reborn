@@ -113,7 +113,8 @@ char nameOnLineAbove;			/* codeLine() has made a line with a name, so the next o
 list *codePlaces;			/* what was typed in the box of "Goto" */
 char lineOfPane[82];			/* a line, until it is copied to its place in the list */
 
-/* are the SIZE bytes that the pane shows other ones than the last time? Always, when that is not known */
+/* are the SIZE bytes that the pane shows other ones than the last time? Always, when that is not known.
+   memoryChanged() of Turbo Debugger's CPUWIN.C */
 int far shownBytesDiffer(codePane *p, int size)
 {
 	int sum1, sum2;
@@ -862,6 +863,8 @@ char * far mixingSetting(void)
 	return noYesBothTexts[CODE(frontWindow)->mixed];
 }
 
+/* shows the source line of the instruction at the cursor in a Module window, or beeps. showSourceOfCode() of Turbo
+   Debugger's CPUWIN.C */
 int far showSourceHere(window *w)
 {
 	sourcePlace from;

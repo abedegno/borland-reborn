@@ -50,7 +50,7 @@ void far int10(void)
 	asm	pop	ds
 #else
 #ifdef TDW
-	/* Windows does the older functions itself */
+	/* Windows does the older functions itself; those above 10h, but not 13h and 1Ah, go to the BIOS in real mode */
 	if (_AH > 0x10 && _AH != 0x13 && _AH != 0x1A) {
 		asm	push	ds
 		realInt10();

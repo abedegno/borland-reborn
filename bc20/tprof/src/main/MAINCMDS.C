@@ -235,7 +235,6 @@ char authorsText[] = "Written by Chris & Rich Williams";
 char programMark[] = "$*$*$*\1\030\5\1TURBOPROFILER";
 #define ITEM_AUTHORS	4
 #define ITEM_ABOUT_OK	5
-#define K_ALT_I		0x117
 extern dialogItem aboutItems[];
 dialog aboutDialog = { { 20, 7 }, { 58, 16 }, 0, 0, 0, ITEM_ABOUT_OK, 0, aboutItems };
 dialogItem aboutItems[] = {
@@ -1116,7 +1115,8 @@ dialogItem screenItems[] = {
 #define LEAST_NAME	8
 #define MOST_NAME	40
 
-/* a windowTest which is not a test: every source text gets the new tabs */
+/* a windowTest which is not a test: every source text gets the new tabs. updateNewTabs() of Turbo Debugger's COMMANDS.C;
+   that name gives another order of the stubs here */
 int far setTabs(window *w)
 {
 	if (w->kind == W_MODULE)

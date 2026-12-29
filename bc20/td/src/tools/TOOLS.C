@@ -221,8 +221,11 @@ char errorBoxRuns;			/* askRetry() runs */
 static char isKnown;
 #endif
 colourSet *colourSets;
+#ifdef TDW
+colourSet *secondColours;
+#endif
 #ifndef TDW
-static void interrupt (far *oldCall)();
+static void interrupt (far *oldCall)();	/* the handler of numberedCallInt before useNumberedCalls() */
 #endif
 #ifndef TD286
 char ctrlBreakHit;
@@ -668,7 +671,7 @@ void far pascal quickSort(void *array, int count, int size, int (far *compare)(v
 }
 
 #ifdef FOR_WINDOWS
-/* ---- Windows programs, which run on the other machine */
+/* ---- Windows programs: for TD.EXE they run on the other machine under WREMOTE, for TDW.EXE in the same Windows */
 
 #ifndef TDW
 /* the same as isWindows(), but says so when it is not */
@@ -735,7 +738,7 @@ void far compareSegment(int segment, int number, int wanted)
 		isKnown++;
 }
 
-/* does the segment belong to the Windows program? */
+/* does the segment belong to the Windows program, to one of the modules that forEachSegment() visits, and not to Windows? */
 int far isLoadedSegment(int segment)
 {
 	isKnown = 0;
@@ -743,7 +746,8 @@ int far isLoadedSegment(int segment)
 	return isKnown;
 }
 
-/* may the program go on? Asks when it was stopped somewhere within Windows */
+/* may the program go on, or be loaded anew or left for another? Asks when Ctrl-Alt-Sysreq has stopped it outside its own
+   segments, somewhere within Windows */
 int far mayLeaveWindows(void)
 {
 	return !isWindows() || !stoppedBySysreq || isLoadedSegment(programCs) || askQuestion(&messages[SYSREQ_DANGER]);
@@ -763,8 +767,10 @@ static void near logLine(void)
 
 #define LINE	80
 
-/* what the Windows program sends to the console: 0 a text in reply, which goes to the log line by line; 1 a key is wanted.
-   bug (read, not run): with 0 the result is not set */
+/* what the Windows program sends to the console: 0 a text, which goes to the log line by line (TD.EXE has it in the reply,
+   TDW.EXE at eventSegment:eventOffset); 1 a key is wanted, and is the result.
+   bug (read, not run): with 0 the result is not set.
+   bug (read, not run): in TDW.EXE a text of 80 characters or more overruns text[]: farStrcpy() copies up to the 0 */
 int far remoteConsole(int what)
 {
 	char c;

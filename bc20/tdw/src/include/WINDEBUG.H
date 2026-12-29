@@ -9,7 +9,7 @@
 #define NO_PROCESS	(-1)		/* the module of a program that is still being loaded */
 
 /* Loads the program and runs it to its start. NOTIFY is asked at a message (0) and at a question (1), as remoteConsole() is.
-   0, or LOAD_FAILED, LOAD_IN_DLL, LOAD_GONE of LOADPROG.H; 6: there is not enough memory */
+   0, or LOAD_FAILED, LOAD_IN_DLL, LOAD_GONE, LOAD_NO_ROOM of LOADPROG.H */
 int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what));
 void far endDebuggee(void);
 void far noDebuggee(void);			/* does nothing */

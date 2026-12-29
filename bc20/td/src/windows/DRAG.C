@@ -14,12 +14,12 @@ char dragging;
 #ifdef TD286
 char oldArea[6];			/* match: six bytes that nothing uses; only their place is known */
 #else
-char unusedText[8];			/* nothing uses it */
+char unusedText[7];			/* nothing uses it */
 #endif
 
-int *rowCells;	/* the cells of a horizontal line as wide as the screen */
-int *downCells;		/* and of a vertical one */
-int *coveredCells;	/* what the outline covers */
+static int *rowCells;	/* the cells of a horizontal line as wide as the screen */
+static int *downCells;		/* and of a vertical one */
+static int *coveredCells;	/* what the outline covers */
 
 #define TAB_STEP	8			/* columns */
 #define SHADOW_EDGE	0x102			/* a place: two columns and one row, as wide as a shadow */

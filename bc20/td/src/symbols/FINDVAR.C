@@ -16,7 +16,7 @@
 #include "UNMANGLE.H"
 #include "INSPECT.H"
 
-char returnValue[10];
+static char returnValue[10];		/* what a function gave back, out of the program's registers */
 
 /* ---- the first overlay: finds the variable that a name means; numbers as long doubles */
 

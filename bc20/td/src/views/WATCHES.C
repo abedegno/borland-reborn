@@ -16,10 +16,10 @@
 #define EDIT_WATCH	30		/* "Edit watch expression" */
 #define FREE_FOR_WATCH	2048		/* bytes of memory that must be there for another line */
 
-window *painted;			/* the window that is being drawn, for buildWatch() */
+static window *painted;			/* the window that is being drawn, for buildWatch() */
 list *watches;
-char oldLanguage;
-list *typedWatches;
+static char oldLanguage;
+static list *typedWatches;
 
 int far addWatch(void);
 int far editWatch(window *w);

@@ -2,6 +2,7 @@
 #ifndef PROGRAM_H
 #define PROGRAM_H
 
+#include "TDWNAMES.H"
 #include "TD.H"
 
 /* ---- the program's registers, in the order in which the link sends them. ../tdremote has the same structure.

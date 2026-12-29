@@ -12,10 +12,10 @@
 #include "HINTTEXT.H"
 
 /* the texts that the user typed are kept in the new breakpoint while the old one still has its own */
-char **stringAt;			/* the text that is worked out now goes here ... */
-char *addressAtStart;			/* the breakpoint's own when the dialog was opened */
-hardwareMatch *matchPointer;		/* ... and its value here */
-char *dataAtStart;
+static char **stringAt;			/* the text that is worked out now goes here ... */
+static char *addressAtStart;			/* the breakpoint's own when the dialog was opened */
+static hardwareMatch *matchPointer;		/* ... and its value here */
+static char *dataAtStart;
 
 char aboveText[] = "Above";
 char belowText[] = "Below";

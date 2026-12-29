@@ -7,6 +7,7 @@
 #ifndef SYMTAB_H
 #define SYMTAB_H
 
+#include "TDWNAMES.H"
 #include "TYPES.H"
 #include "EMS.H"
 
@@ -51,6 +52,9 @@ typedef struct {
 	char unused;
 	unsigned extensionSize;
 } debugHeader;
+#define VERSION_2_09	0x0209		/* debugHeader.version */
+#define VERSION_3_00	0x0300		/* 3.00, the newest version that is read. From it on there are tables behind the data, and a unit
+					   of Turbo Pascal has two sizes at the start of a virtual table */
 #define DF_CASE		1		/* linked with small and capital letters apart */
 #define DF_OVERLAYS	2		/* Turbo Pascal overlays */
 #define DF_CPP		4		/* the debugger's own: a module is in C++ */

@@ -26,6 +26,9 @@ static int turn = 0;			/* the task in the list that ran last */
 static list *tasks = 0;
 static char inTask = 0;			/* a task runs. Only TDW.EXE and TD286.EXE ask */
 #if defined(TDW) || defined(TD286)
+#ifdef TDW
+char unusedInTasks;			/* nothing refers to it. That it belongs to this file is a guess */
+#endif
 static int nextNumber = 1;		/* for the next new task */
 
 static taskState debugger;		/* where the debugger goes on when a task pauses or ends */

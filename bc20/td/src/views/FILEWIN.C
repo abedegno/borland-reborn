@@ -46,7 +46,7 @@ typedef struct {
 #define FM_BYTES	2
 #define FIRST_BYTES	128		/* a file is text when none of so many is above 7Fh */
 
-list *fileNames;			/* what was typed as the name of a file */
+static list *fileNames;			/* what was typed as the name of a file */
 
 extern menuItem fileItems[];
 

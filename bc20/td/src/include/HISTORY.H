@@ -3,6 +3,7 @@
 #ifndef HISTORY_H
 #define HISTORY_H
 
+#include "TDWNAMES.H"
 #include "TD.H"
 
 /* ---- a ring of bytes with a record for every instruction that can be taken back. Behind the record are the old contents of
@@ -104,21 +105,12 @@ void far startHistory(void);
 #define endOfSteps	stepsSeam
 #define historyBlock	undoMemory
 #endif
-extern int historyRecords;		/* instructions that can be taken back; -1: not counted yet */
 #ifdef TD286
 extern char far *historyBlock;		/* the memory that was got for the ring */
 #define recordSegment	FP_SEG(historyBlock)
 #else
-extern unsigned undoOffset;		/* of the memory that was got for the ring */
-extern unsigned recordSegment;
 #endif
 extern int historyExists;
-extern unsigned endOfSteps;		/* where the newest bytes meet the oldest */
-extern unsigned pagesOfHistory;		/* of expanded memory */
-extern unsigned roomForSteps;		/* bytes in the ring */
-extern unsigned oldestStep;		/* offset of the first one */
-extern char far *lastStep;		/* the newest record */
-extern unsigned historyLast;		/* offset of its last byte */
 extern char *fpuRegisters[];		/* ST(0) to ST(7) in savedFpu */
 extern char *segmentRegisters[];	/* ES, CS, SS, DS, FS, GS in regsOfDebuggee */
 extern unsigned char registerBits[];	/* 1, 2, 4 ... */

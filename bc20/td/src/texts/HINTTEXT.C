@@ -1,7 +1,7 @@
 /* target: ovr104 */
 /* tdw: seg024_1AA4 */
 /* tdw data: seg046 */
-/* tdw opts: -mm -2 -O -d -Z -v -Fc -zRHINTTEXT_DATA -zTHINTDATA -zS */
+/* tdw opts: -mm -2 -O -d -Z -v -zRHINTTEXT_DATA -zTHINTDATA -zS */
 /* td286: seg089_0008 */
 /* td286 part: 0008-22C1 */
 /* td286 opts: -zRHINTTEXT_TEXT -zTCODE -zS */

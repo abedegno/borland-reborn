@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <_process.h>
 
-/* finds path, in PATH too if usepath is 1, makes its command tail and environment and gives them to load. Returns what load
+/* finds path, in PATH too if usepath is _USEPATH, makes its command tail and environment and gives them to load. Returns what load
    returns, or -1 with errno set */
 int _LoadProg(loader load, char *path, char **argv, char **envp, int usepath)
 {
@@ -12,7 +12,7 @@ int _LoadProg(loader load, char *path, char **argv, char **envp, int usepath)
 	void *block;
 	int ret;
 
-	if ((path = __searchpath(path, usepath | 2)) == 0) {
+	if ((path = __searchpath(path, usepath | _PROGRAM)) == 0) {
 		errno = ENOENT;
 		return -1;
 	}

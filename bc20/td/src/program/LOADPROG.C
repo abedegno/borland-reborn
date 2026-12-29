@@ -27,7 +27,6 @@
 #define FIRST_LOAD_MESSAGE 8		/* messages: the texts for the answers 1 and more begin behind it */
 #define NOT_LOADED	15		/* messages */
 #define NO_AREAS	2		/* the answer when there is no memory for the areas */
-#define NO_ROOM		6		/* the answer when DOS has too little memory: message 14 */
 
 #define MONITOR_LOAD	8		/* function of TD386: AX the name, CX the arguments, DX the block */
 #define PSP_TERMINATE	0xA		/* in a PSP: where INT 22h and 23h go */
@@ -46,7 +45,7 @@ typedef struct {
 
 extern unsigned _envseg;
 #endif
-char stoppedInDll;
+static char stoppedInDll;		/* the last load answered LOAD_IN_DLL */
 
 #ifndef TDW				/* DLLS.C has execProgram() for that */
 /* target->load for a program on the other machine: sends the file first when the copy there has another time */
@@ -120,7 +119,7 @@ int far execProgram(char *name, char *arguments, unsigned *psp)
 		block.fcb2 = &second.xfcb_fcb;
 		if (exec(name, &block) < 0) {
 			if (errno == ENOMEM)		/* 8, the same as DOS's number */
-				return NO_ROOM;
+				return LOAD_NO_ROOM;
 			return LOAD_FAILED;
 		}
 		if (allowPspSwitch)

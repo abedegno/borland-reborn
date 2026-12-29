@@ -59,20 +59,20 @@ typedef struct {
 } visit;
 #define VISITS		20
 
-visit trailTopics[VISITS];
-char markedLinkNumber;		/* from 1 on; 0 when the topic has none */
-char trailLength;
-char endOfHistory;			/* the last entry that was filled when we went back */
-char pageButtonsShown;		/* PB_ */
+static visit trailTopics[VISITS];
+static char markedLinkNumber;		/* from 1 on; 0 when the topic has none */
+static char trailLength;
+static char endOfHistory;			/* the last entry that was filled when we went back */
+static char pageButtonsShown;		/* PB_ */
 #define PB_PREVIOUS	1
 #define PB_NEXT		2
-char mouseOnLink;		/* the mouse was on a link */
-int topicBefore;			/* the one with which the window was opened */
-list *links;			/* of helpLink */
-int shownLink;			/* the one that has the other colour now, or -1 */
-window *helpWindow;
-int restOfTopic;			/* a topic, or 0 */
-char packedByte;			/* the byte whose second half comes next */
+static char mouseOnLink;		/* the mouse was on a link */
+static int topicBefore;			/* the one with which the window was opened */
+static list *links;			/* of helpLink */
+static int shownLink;			/* the one that has the other colour now, or -1 */
+static window *helpWindow;
+static int restOfTopic;			/* a topic, or 0 */
+static char packedByte;			/* the byte whose second half comes next */
 
 hint helpKeys[] = {
 	{ f1Text, "Index", K_F1 },
@@ -96,8 +96,8 @@ int far helpKey(window *w, int key);
 int far helpButtons(window *w, int key);
 paneType helpPane = { 0, helpKey, 0, helpButtons };
 
-char keptHalfByte;
-char brokenEnd[COLUMNS_SHOWN + 1];		/* the end of a line that was too long, for the next one */
+static char keptHalfByte;
+static char brokenEnd[COLUMNS_SHOWN + 1];		/* the end of a line that was too long, for the next one */
 
 /* ---- the topics that were shown */
 
@@ -381,7 +381,7 @@ static long near topicPosition(void)
 	int n;
 
 	for (n = 0; n < helpId; n++)
-		at += topicLengths[n];
+		at += TOPIC_LENGTH(n);
 	return at + subjectCount * 2 + 2;
 }
 
@@ -410,7 +410,7 @@ static int near pascal showTopic(window *w)
 
 	WHOLE(at) = 0;
 	forgetLinks();
-	if (topicLengths[helpId] == 0) {
+	if (TOPIC_LENGTH(helpId) == 0) {
 		helpBeep();
 		return 0;
 	}

@@ -42,10 +42,10 @@ typedef struct {
 char *directory = 0;
 char *fileMask = 0;			/* what the list of files shows; may have a directory, too */
 extern dialog fileDialog;
-int previousItemNumber;			/* the item that was the current one, or -1 */
-char badName;			/* the lists or a name could not be made, for want of memory: the dialog ends */
-list *allDirsList;
-list *fileList;
+static int previousItemNumber;			/* the item that was the current one, or -1 */
+static char badName;			/* the lists or a name could not be made, for want of memory: the dialog ends */
+static list *allDirsList;
+static list *fileList;
 
 /* the items of the dialog. Behind them, 4 is Cancel and 5 a button that is as OK here */
 #define INPUT_ITEM	0

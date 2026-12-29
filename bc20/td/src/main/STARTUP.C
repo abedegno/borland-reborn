@@ -31,7 +31,7 @@ void far openHelpFile(void)
 		helpFile->flags |= RF_KEEP;
 		subjectCount = readIntegerFromFile(helpFile);
 		for (n = 0; n < HELP_TOPICS; n++)
-			topicLengths[n] = readIntegerFromFile(helpFile);
+			TOPIC_LENGTH(n) = readIntegerFromFile(helpFile);
 		helpLoaded = 1;
 	} else
 		helpLoaded = -1;

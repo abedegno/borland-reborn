@@ -1,7 +1,7 @@
 /* target: ovr099 */
-/* tdw: seg039_1ABC */
 /* opts: -mm -O -d -Y -Z */
-/* DUMPWIN.C: opening the Dump and the Registers window. CPUWIN.C does the work */
+/* DUMPWIN.C: opening the Dump and the Registers window. CPUWIN.C does the work. In Turbo Debugger for Windows it is a part
+   of DUMPCMDS.C, which includes it: the order of the relocations shows one object */
 #include "COMMANDS.H"
 #include "CPUWIN.H"
 

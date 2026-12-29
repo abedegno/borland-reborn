@@ -16,8 +16,8 @@
 #define setIdle(f, idle)	((f)->flags = (f)->flags & ~RF_IDLE | (idle))
 
 unsigned bufferSize = 512;
-list *openFiles;			/* of readFile */
-char searches;			/* look for the file in the program's directories, too */
+static list *openFiles;			/* of readFile */
+static char searches;			/* look for the file in the program's directories, too */
 #ifdef TD286
 int unusedSlots;			/* match: two bytes, here or in CURSOR.C, that nothing uses; only their place is known */
 #endif

@@ -20,8 +20,8 @@ char cursorShown = 1;			/* the debugger wants it to show; it does when cursorVis
 char programShown = 1;
 char mouseIsNew = 0;			/* the mouse was reset for the debugger: there is no state of the program's */
 
-char cursorVisible;		/* not while the debugger is busy */
-place cursorPosition;
+static char cursorVisible;		/* not while the debugger is busy */
+static place cursorPosition;
 
 /* the debugger waits for a key: the cursor may show, and the state says what kind of input is wanted */
 void far showState(void)

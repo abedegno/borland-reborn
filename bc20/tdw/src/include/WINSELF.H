@@ -14,8 +14,8 @@ void far warnInWindow(char *text);		/* the same with an exclamation mark */
    are the program's or the debugger's */
 void far goToProgram(void);
 void far comeFromProgram(void);
-void far startConversation(void);		/* tells all windows with a registered message "Turbo Pascal" that the debugger runs, and
-						   where Turbo Pascal, if it answers, can leave its requests */
+void far startConversation(void);		/* tells all windows, with DDE's message for a new conversation with "Turbo Pascal", where
+						   Turbo Pascal for Windows, if it runs, can leave its requests */
 void far obeyTurboPascal(void);			/* does what it has asked for: load a program, or quit */
 void far fromAnsi(char *text);			/* a text of a Windows file: AnsiToOem() */
 void far setLockKeys(void);			/* Caps Lock, Num Lock and Scroll Lock for Windows as the debugger has them */
@@ -33,7 +33,7 @@ void far * far windowsBlock(unsigned size);	/* a block of Windows' global memory
 /* the mouse at the start: the pointer goes to the middle, and the size of the screen in points is written. 1: there is a mouse */
 int far startPointer(int *width, int *height);
 void far movePointer(int x, int y);
-int far biosKey(int command);			/* like the BIOS' interrupt 16h: 0 waits for a key, 1 looks for one, 2 shift keys */
+int far biosKey(int command);			/* like the BIOS' interrupt 16h: GET_KEY, KEY_WAITS, GET_SHIFTS of KEYS.H */
 void far fetchEmulator(void);			/* the registers of WIN87EM.DLL to savedFpu */
 void far storeEmulator(void);			/* and back: does nothing */
 void far enterWindows(void);			/* at the start */
@@ -42,6 +42,6 @@ void far endConversation(void);			/* the debugger ends */
 /* what WINDEBUG.DLL has told about the event that stopped the program, when it is a text for the console: its address */
 extern unsigned eventSegment, eventOffset;
 
-extern HANDLE ownInstance;		/* the debugger's own, from Windows (WINMAIN.C) */
+extern HANDLE ownHandle;		/* the debugger's own, from Windows (WINMAIN.C) */
 
 #endif

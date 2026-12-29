@@ -28,7 +28,7 @@
 #define RP_RUN			4	/* its resume(); when the program has stopped: stopKind, exitCode, hasFpu */
 #define RP_HOOK_OVERLAYS	5	/* pointer: its plantHookHere() */
 #define RP_SHELL		6	/* programName: answer */
-#define RP_MEMORY		7	/* the four segments, vectorChanged */
+#define RP_MEMORY		7	/* ownPsp, programPsp, memoryEnd, largest, vectorChanged */
 #define RP_MOUSE_SIZE		8	/* INT 33h, AX = 15h: value is the size of the driver's state, and buffer memory for it */
 #define RP_MOUSE_HOOK		9	/* INT 33h, AX = 14h: the handler there gets the driver's events */
 #define RP_MOUSE_READ		10	/* INT 33h, AX = 16h: the state to buffer */
@@ -233,7 +233,7 @@ void far freeProgram(void)
 	fetchRegisters();
 }
 
-/* loads a program; 0, or what went wrong (LOAD_ or a number of DOS) */
+/* loads a program and gives the segment of its PSP; 0, or what went wrong (LOAD_ or a number of DOS) */
 int far execProgram(char *name, char *arguments, unsigned *psp)
 {
 	int answer;

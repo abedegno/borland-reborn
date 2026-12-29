@@ -82,9 +82,9 @@ static int comparisons[6] = {OP_EQUAL, OP_UNEQUAL, OP_LESS, OP_GREATER, OP_NOT_G
 static int ands[1] = {OP_AND};
 static int ors[2] = {OP_OR, OP_XOR};
 
-char wantsAddress;
-char inOperand;
-char bracketDepth;
+static char wantsAddress;		/* inside of a size, offset or seg: a name stands for its address */
+static char inOperand;			/* of an instruction: there a size may stand before something without a type */
+static char bracketDepth;		/* of [ ]: here, too, a name stands for its address */
 char wordsAreNames;
 char usuallyDecimal;
 #ifdef TD286				/* three names that have to fit another order of the variables there */
@@ -96,7 +96,7 @@ static char segmentNode;		/* the operand before a colon, or NO_NODE */
 static char hasRadixR;			/* the last number had an r behind it: it is the bits of a real */
 address *dollarAt;
 char dotWillDo;
-int onlyType;			/* the text is a type and nothing else: near, far and ptr make pointers */
+static int onlyType;			/* the text is a type and nothing else: near, far and ptr make pointers */
 
 static char near readExpression(void);
 

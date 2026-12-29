@@ -2,6 +2,7 @@
 #ifndef DIALOG_H
 #define DIALOG_H
 
+#include "TDWNAMES.H"
 #include "LISTPANE.H"
 #include "MOUSE.H"
 

@@ -3,6 +3,7 @@
 #ifndef MESSAGES_H
 #define MESSAGES_H
 
+#include "TDWNAMES.H"
 #include "TD.H"
 
 /* ---- the tables. Each message has a text and a help */

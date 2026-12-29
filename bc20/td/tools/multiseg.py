@@ -219,6 +219,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             if tm==2: names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff)); b[at:at+2]=want[at:at+2]
             else:
                 sn=segs[ti-1][0]
+                if sn=='_BSS': base.setdefault(sn,(w-add)&0xffff)        # static variables that only these data name
                 if sn in base: struct.pack_into('<H',b,at,(add+base[sn])&0xffff)
                 elif ti in T: struct.pack_into('<H',b,at,(add+T[ti].start)&0xffff)     # a near routine, in a table of an .ASM source
                 else: prob.append('data refers '+sn)

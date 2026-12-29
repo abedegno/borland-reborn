@@ -16,7 +16,9 @@
 #include "TOOLS.H"
 
 /* variables that the headers declare */
+#ifndef TDW				/* there it is one of TOOLS.C */
 colourSet *secondColours;
+#endif
 
 #define PIECE		0xFE00		/* bytes that are read or written at a time */
 #define KEYBOARD	0x16
@@ -30,9 +32,9 @@ colourSet *secondColours;
 #ifdef TD286
 #define criticalSP	criticalSPLevel		/* match: the linker sees this name, which puts it behind secondColours */
 #endif
-unsigned criticalSP;		/* the stack pointer in int24Handler() */
+static unsigned criticalSP;		/* the stack pointer in int24Handler() */
 
-/* the order of two strings as strcmp's */
+/* the order of two strings: -1, 0 or 1. The bytes are compared as signed ones, which strcmp() does not */
 int far pascal farStrcmp(char far *a, char far *b)
 {
 	asm	push	ds
@@ -302,7 +304,8 @@ void interrupt int24Handler(unsigned bp, unsigned di, unsigned si, unsigned ds, 
 /* goes back to the caller of the DOS function that had the critical error, with the carry flag set. Like the library's
    hardretn(): the stack of int24Handler() has its registers, DOS's return address and flags, and then the registers
    that DOS has pushed.
-   bug (read, not run): RESULT does not arrive: the next instruction needs AX for something else */
+   bug (read, not run): RESULT does not arrive: the next instruction needs AX for something else. Only TD286.EXE, which takes
+   BP for that, gives it back */
 void far failDosCall(int result)
 {
 	bdos(0x54, 0, 0);			/* any function, so that DOS is in order again */

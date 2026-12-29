@@ -10,6 +10,7 @@
 
    A walk through an object goes from the first parent to the class itself. offsetOfBase and the lists basesSeen and virtualList
    keep where it is; they are made anew for each walk (VIRTBASE.C) */
+#include "PRIVATE.H"
 #include "ASK.H"
 #include "UNMANGLE.H"
 #include "EXPR.H"
@@ -18,19 +19,19 @@
 
 /* variables that the headers declare */
 #ifndef PROFILER
-char memoryRemains;
+static char memoryRemains;	/* 0 when a list had to stay incomplete */
 #endif
-unsigned offsetOfBase;
+PRIVATE unsigned offsetOfBase;
 list *knownVirtuals;
 #ifndef PROFILER
-int classListed;
+static int classListed;		/* the class that listClass() was asked for last; only set */
 #endif
-list *basesSeen;
-list *classesFound;
+PRIVATE list *basesSeen;
+static list *classesFound;	/* the classes that have the name */
 int selfOffset, searchKind, charsToCompare;
 unsigned staticsOfProgram;
 int namedClass, mayShowList;
-list *virtualList;
+PRIVATE list *virtualList;
 list *matchingNames;
 
 char showInherited = 1;
@@ -115,7 +116,7 @@ static void far pascal findTable(classRecord far *c, address *object, address *t
 #ifdef TD286					/* TD286.EXE does not ask for the version of the table, nor look at the two sizes */
 		table->offset += TABLE_OFFSET(c);
 #else
-		if (!symbolTable->units || headerOfSymbols.version < 0x300)
+		if (!symbolTable->units || headerOfSymbols.version < VERSION_3_00)
 			table->offset += TABLE_OFFSET(c);
 		else {
 			start = *table;
@@ -320,7 +321,7 @@ static int near pascal goToMember(int number, int class, int slot, address *at)
 #ifdef TD286					/* nor here */
 		if (symbolTable->units)
 #else
-		if (symbolTable->units && headerOfSymbols.version < 0x300)
+		if (symbolTable->units && headerOfSymbols.version < VERSION_3_00)
 #endif
 			findAddressInVirtualTable(class, at, slot, 0);
 		else {
@@ -426,7 +427,7 @@ static int near pascal findDynamic(address *table, address *to, int wanted)
 	address a;
 	struct {
 		int parent;		/* the offset of the parent's table, or 0 */
-		int unknown2[2];	/* not used here */
+		int cache[2];		/* where the program's own search keeps what it found last; not used here */
 		int count;
 	} head;
 
@@ -436,6 +437,7 @@ static int near pascal findDynamic(address *table, address *to, int wanted)
 	return searchDynamic(to, &a, a.offset + head.count * 2, head.count, wanted, head.parent);
 }
 
+/* is TYPE that of a dynamic method of Turbo Pascal for Windows? */
 static int far isDynamic(int type)
 {
 	functionType far *f;

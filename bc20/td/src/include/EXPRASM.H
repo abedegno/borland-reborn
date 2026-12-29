@@ -33,13 +33,10 @@ void far pascal adaptAsmValue(char target, char *number);	/* puts a cast above n
 tokenReader far assemblerTokenReader(void);		/* scanAssemblerToken() */
 int far typeInAssembler(void);				/* the type that is named at exprText, or UNKNOWN_TYPE */
 
-extern char wantsAddress;		/* inside of a size, offset or seg: a name stands for its address */
 #ifdef TD286
 #define inOperand insideOperands	/* its name there has to fit another order of the variables */
 #define bracketDepth bracketsCount	/* likewise */
 #endif
-extern char inOperand;			/* of an instruction: there a size may stand before something without a type */
-extern char bracketDepth;		/* of [ ]: here, too, a name stands for its address */
 extern address *dollarAt;		/* what $ stands for */
 extern char *sizeNames[];		/* by AK_ */
 

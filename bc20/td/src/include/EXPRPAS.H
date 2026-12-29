@@ -45,7 +45,6 @@ char far pascal callArguments(char function);	/* behind the ( of a call. Gives t
 void far pascal parseConstantSet(node *p);	/* behind a [ */
 void far pascal checkAssignment(char target, char *number);	/* puts a cast above node *NUMBER when node TARGET needs it */
 int far pascal readTypeName(int *type);		/* 0 when the token is not the name of a type */
-extern char inSetConstant;			/* a dot does not belong to a number: 1..5 */
 #ifdef TD286
 #define setBits		bytesForSet		/* match: the linker's name; see EXPR.H */
 #endif

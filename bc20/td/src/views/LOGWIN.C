@@ -29,10 +29,10 @@
 #define LOG_ERROR	28		/* errors: "Error opening file %s" */
 #define ALREADY_LOGGING	30
 
-readFile *logFile;			/* or 0 */
-list *logLines;				/* texts; at most logLength of them */
+static readFile *logFile;			/* or 0 */
+static list *logLines;				/* texts; at most logLength of them */
 #ifndef TD286					/* TD286.EXE knows nothing of Windows */
-list *typedHandles;			/* what was typed as a starting handle */
+static list *typedHandles;			/* what was typed as a starting handle */
 #endif
 
 char *logTitles[] = { logTitle, "Log to " };

@@ -13,7 +13,6 @@ int far pascal callInStack(window *w, activation **to);	/* the selected one; 0 w
 #ifdef TD286
 #define stackCalls theCalls		/* match: the name that puts it in its place there */
 #endif
-extern pairs *stackCalls;				/* the active functions: names, and activations */
 
 /* ---- STACKWIN.C */
 void far disposeCallPane(window *w);

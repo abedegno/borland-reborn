@@ -17,31 +17,35 @@ windowType menuType = { 0, SET_MENU, WB_NONE };
 char ctrlKey[] = "Ctrl: A";
 #define LETTER		6		/* where the letter is in it */
 
-char explanationForItem[81];
-char barGap;				/* blanks between the items of the menu line */
-hint ctrlTable[13];			/* made from a local menu; the last one stays 0 */
+static char explanationForItem[81];
+static char barGap;				/* blanks between the items of the menu line */
+static hint ctrlTable[13];			/* made from a local menu; the last one stays 0 */
 char menusOpen;
 #ifdef INSTALLER
 #define MAX_OPEN	10
 #endif
 #ifndef TD286
+#ifndef TDW
 char unreferencedMenus;			/* nothing refers to it, but there was a variable of one byte here, as before menuWindow */
+#endif
 #endif
 #ifdef INSTALLER
 window *openedList[MAX_OPEN];		/* the menus on the screen, the last one on top */
 int shownDepth;				/* how many */
 #endif
-unsigned char nextOpen;			/* a menu of the menu line was open: with the next item its menu opens, too */
-unsigned char wishNow;			/* MR_ */
+static unsigned char nextOpen;			/* a menu of the menu line was open: with the next item its menu opens, too */
+static unsigned char wishNow;			/* MR_ */
 #define MR_NUMBERED	1		/* open the menu barNumber of the menu line */
 #define MR_BAR		2		/* go to the menu line */
 #define MR_LOCAL	4		/* open the local menu */
-unsigned char barNumber;
+static unsigned char barNumber;
 #ifndef TD286
+#ifndef TDW
 char spareMenuItem;			/* nothing refers to this one either */
 #endif
+#endif
 window *menuWindow;
-int textShown;				/* HT_ */
+static int textShown;				/* HT_ */
 window *worksOn;			/* the window that the next command gets, if not the current one */
 place cursorInMenu;			/* where the cursor was when an item was chosen */
 

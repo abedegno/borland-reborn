@@ -4,7 +4,8 @@
 /* td286: seg099 */
 /* opts: -mm -O -d -Y -Z */
 /* PROGMEM.C: the program's name, its end, and its memory. The memory is read and written through the target's routines: they
-   are either those of this file or those of the link to TDREMOTE */
+   are either those of this file or those of the link to TDREMOTE. TDW.EXE has DLLS.C's in place of those of this file, which ask
+   WINDEBUG.DLL, and TD286.EXE those of the part in real mode */
 #ifdef PROFILER
 #define newNameWith	unusedNameWith	/* nothing calls the one here: TIMES.C has another newNameWith() */
 #endif
@@ -399,7 +400,9 @@ int far pascal compareAddresses(address *a, address *b)
 	return d > 0 ? 1 : 0;
 }
 #else
-/* by segment first, and then by offset: the same place written in two ways is two places. -1, 0 or 1 */
+/* by segment first, and then by offset: the same place written in two ways is two places. -1, 0 or 1.
+   bug (read, not run): the difference of the segments is taken as a signed number, so two segments that are 8000h or more
+   apart come out the wrong way round: A000:0000 is below 0000:0500 */
 int far pascal compareAddresses(address *a, address *b)
 {
 	int d;

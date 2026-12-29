@@ -1,5 +1,6 @@
 /* data: seg191-seg304 */
 /* tdw data: seg044_0000 */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -zEMESSAGES */
 /* opts: -mm -O -d -Y -Z */
 /* ERRTEXT.C: the error messages, and the titles of the boxes that ask for something. Each text is a far variable, so it gets a
    segment of its own and takes no room in DGROUP. Code names a message by its number in errors[] or headings[]. */

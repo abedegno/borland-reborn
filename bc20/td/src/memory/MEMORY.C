@@ -15,7 +15,7 @@
 /* variables that the headers declare */
 void far *startOfHeap;
 
-list *farBlocks;			/* segments and offsets in turn */
+static list *farBlocks;			/* segments and offsets in turn */
 
 /* a block of zeros, or 0 */
 void * far pascal newZeroed(unsigned size)

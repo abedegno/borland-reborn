@@ -2,6 +2,7 @@
 #ifndef KEYLOG_H
 #define KEYLOG_H
 
+#include "TDWNAMES.H"
 #include "TD.H"
 
 /* ---- the keyboard hook (KEYHOOK.C) */

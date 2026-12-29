@@ -45,6 +45,8 @@ static void near pascal keepMemory(char code, int paragraphs)
 	geninterrupt(DOS);
 }
 #endif
+#else
+unsigned residentPsp = 0;		/* nothing reads it here */
 #endif
 
 /* before the debugger ends, or loads another program */

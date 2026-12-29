@@ -1,6 +1,6 @@
 """Link TDW.EXE from ../td/src and src, and compare it with Borland's, segment by segment.
 
-    ../../.venv/bin/python tools/link.py [--objects] [--extra DIR ...] [-v]
+    ../../.venv/bin/python tools/link.py [--objects] [--extra DIR ...] [--control] [-v]
 
 1. tools/library.py makes the start-up module, the near heap and the two libraries (once; remove build/lib to have them made again).
 2. Every source with a line `tdw:` is compiled. --objects takes the objects of the last run; --extra adds a directory of others, for a
@@ -9,7 +9,9 @@
    is the only order that gives Borland's segments. TLINK packs the segments of the sources into segments of up to 8,192 bytes itself (/P).
 4. The stub in front is the one of WRSETUP.EXE and WREMOTE.EXE (../wrsetup/tools/windows.py). Microsoft's RC.EXE puts the icon in, in the two
    steps that these programs need as well.
-5. What is undefined is listed, then the segments that differ, and whether the whole file is equal. Exit status 0 only when it is."""
+5. What is undefined is listed, then the segments that differ, and whether the whole file is equal. Exit status 0 only when it is.
+
+--control makes a mistake on purpose: two sources change places in the link. Then the file must differ, and exit status 0 means that it does."""
 import os, re, shutil, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -22,9 +24,10 @@ import icon, library
 B = os.path.join(R, 'build', 'program')
 OBJ, OUT = os.path.join(B, 'obj'), os.path.join(B, 'out')
 
-# the head of the list: these are in segment 1
-FIRST = ['C0WM', 'REALCVT', 'XCVT']
-# NEARHEAP's code is in segment 1 as well, as that of a library's module; but its data say that it stood behind DIALOG in the list
+# in segment 1 the start-up code comes first, then NEARHEAP, then these two, then the library's modules. So these two are the end of the list
+FIRST = ['C0WM']
+LAST = ['XCVT', 'REALCVT']
+# NEARHEAP's data say that it stood behind DIALOG in the list
 NEARHEAP_DATA = 0x5744
 
 # ERRTEXT and MSGTEXT have no code, but an empty word aligned segment for it: that is the byte between STRINGS, which ends at seg034:0A03, and
@@ -68,7 +71,7 @@ def data_place(path):
     m = re.search(r'/\* tdw data: DS:([0-9A-F]{4}) \*/', head)
     if m:
         return int(m[1], 16)
-    if re.search(r'/\* tdw opts:[^\n]* -zC(?!SCREEN_TEXT)', head):
+    if re.search(r'/\* tdw opts:[^\n]* -zC', head):
         name = os.path.basename(path).rsplit('.', 1)[0]
         return next((at for at, n in data_of_sources() if n == name), None)
 
@@ -127,7 +130,7 @@ def link(objects):
     shutil.rmtree(OUT, ignore_errors=True); shutil.rmtree(os.path.join(B, 'O'), ignore_errors=True); os.makedirs(os.path.join(B, 'O'))
     objects['NEARHEAP'] = (behind(NEARHEAP_DATA, objects), os.path.join(library.OUT, 'NEARHEAP.OBJ'))
     objects['C0WM'] = ((0, 0), os.path.join(library.OUT, 'C0WM.OBJ'))
-    order = [n for n in FIRST if n in objects] + sorted((n for n in objects if n not in FIRST), key=lambda n: objects[n][0])
+    order = [n for n in FIRST if n in objects] + sorted((n for n in objects if n not in FIRST + LAST), key=lambda n: objects[n][0]) + LAST
     for n in order:
         shutil.copy(objects[n][1], os.path.join(B, 'O', n + '.OBJ'))
     stub(); open(os.path.join(B, 'TDW.ICO'), 'wb').write(icon.icon(open(os.path.join(R, 'src', 'TDW.PIC')).read()))
@@ -141,7 +144,7 @@ def link(objects):
     if not errors:                                          # -k: the segments stay where they are, without an area for fast loading
         files = [(windows.tool('RC.EXE', 'IDE'), 'RC.EXE'), (windows.tool('RCPP.EXE', 'IDE'), 'RCPP.EXE'),
                  (windows.windows_file('RCPP.ERR'), 'RCPP.ERR'), (os.path.join(OUT, 'TDW.EXE'), 'TDW.EXE')] + named('TDW.RC', 'TDW.ICO')
-        log = run(files, ['RC -r TDW.RC', 'RC -k TDW.RES'], ['TDW.EXE'])
+        log = run(files, ['RC -r TDW.RC', 'RC -k -t TDW.RES'], ['TDW.EXE'])
         errors = re.findall(r'(RC: [^\r\n]+)', log)
     return errors
 
@@ -188,11 +191,16 @@ def main(a):
     for d in extra:                                         # NAME.OBJ with a first line of its place in PLACES.TXT: name, segment, offset
         for l in open(os.path.join(d, 'PLACES.TXT')):
             n, s, o = l.split(); objects.setdefault(n, ((int(s), int(o, 16)), os.path.join(d, n + '.OBJ')))
+    control = '--control' in a
+    if control:
+        x, y = objects['CLOCK'], objects['CELLMEM']; objects['CLOCK'], objects['CELLMEM'] = (y[0], x[1]), (x[0], y[1])
     errors = link(objects)
     undefined = sorted({e.split()[2] for e in errors if e.startswith('Undefined symbol')})
     print('%d objects; %d names undefined: %s' % (len(objects), len(undefined), ' '.join(undefined)))
     print('\n'.join(e for e in errors if not e.startswith('Undefined')))
     ok = compare('-v' in a)
+    if control:
+        print('the mistake was %s' % ('NOT FOUND' if ok else 'found')); return 0 if not ok and not errors else 1
     return 0 if ok and not errors else 1
 
 

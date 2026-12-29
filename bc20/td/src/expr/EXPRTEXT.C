@@ -16,7 +16,7 @@
 
 /* variables that the headers declare */
 message shownResult;
-char resultBuffer[LONGEST_TEXT];
+static char resultBuffer[LONGEST_TEXT];		/* its text */
 
 #define ROOM		78		/* for one value */
 #define HELP_RESULT	172

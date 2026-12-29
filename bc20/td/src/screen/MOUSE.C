@@ -1,6 +1,7 @@
 /* target: seg019 */
 /* tprof: seg031 */
 /* tdw: seg025_0000 */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -Tm2 -B */
 /* td286: seg090 */
 /* opts: -mm -O -d -Y -Z -Tm2 */
 /* td286 opts: -Tm5 -TjNOSMART */
@@ -67,7 +68,7 @@ realRegisters mouseRegisters;
 #define SAVED_DS	14		/* the offsets of ds and es in it: the assembler of the compiler knows several members of these names */
 #define SAVED_ES	16
 
-/* the mouse driver is a real-mode program: its interrupt, with AX, BX, CX, DX, SI, DI and ES from here and back */
+/* the mouse driver is a real-mode program: its interrupt, with AX, BX, CX, DX, SI, DI, DS and ES from here and back */
 static void near callMouse(void)
 {
 	asm	push	ds
@@ -190,7 +191,7 @@ static void far drawPointer(void)
 
 /* The hook in WINKEYS.C calls this: CHANGED is what has changed, WHERE the place in points of Windows' screen. A movement is only put
    into the queue when the newest event is no movement; else that one gets the new place. When the queue is full the event is lost,
-   with a beep */
+   with a beep. Nothing is taken while the pointer is hidden */
 void far windowsMouse(char changed, char buttons, POINT where)
 {
 	place at;

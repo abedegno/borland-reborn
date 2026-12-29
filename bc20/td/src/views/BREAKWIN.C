@@ -22,8 +22,8 @@
 #include "TEXTS.H"
 #include "HINTTEXT.H"
 
-list *conditionTyped;			/* what was typed into the dialog before */
-list *actionHistory;
+static list *conditionTyped;			/* what was typed into the dialog before */
+static list *actionHistory;
 breakpoint draft;
 
 #define DETAILS_PANE	2		/* the first one is the list */

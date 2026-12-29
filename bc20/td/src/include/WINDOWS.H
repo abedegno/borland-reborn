@@ -2,6 +2,7 @@
 #ifndef WINDOWS_H
 #define WINDOWS_H
 
+#include "TDWNAMES.H"
 #include "SCREEN.H"
 #include "KEYS.H"
 
@@ -113,7 +114,7 @@ typedef struct window {
 #define W_INSPECTOR	7
 #ifdef PROFILER
 #define W_ROUTINES	W_VARIABLES	/* this window became Turbo Profiler's Routines window */
-#define W_COVERAGE	0x5D		/* no recovered source opens such a window */
+#define W_COVERAGE	0x5D		/* nothing here opens such a window */
 #define W_FILES		0x5E
 #define W_INTERRUPTS	0x5F
 #define W_OVERLAYS	0x60

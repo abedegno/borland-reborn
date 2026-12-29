@@ -3,6 +3,7 @@
 #ifndef MOUSE_H
 #define MOUSE_H
 
+#include "TDWNAMES.H"
 #include "WINDOWS.H"
 
 typedef struct {

@@ -3,7 +3,8 @@
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
 /* DLLS.C: the modules of a Windows program: the program itself and its libraries. The other side of the link tells when
-   Windows loads one and drops one (ovr162), and is asked for everything that only Windows knows. Modules are numbered from 1 */
+   Windows loads one and drops one (REMOTE.C), and is asked for everything that only Windows knows. In TDW.EXE that is DEBUG.C,
+   which asks WINDEBUG.DLL, and the routines of the local target are here. Modules are numbered from 1 */
 #include "FILES.H"
 #include "WINPROG.H"
 #include "REMOTE.H"
@@ -32,7 +33,7 @@ int memoryMissing = 0;
 #endif
 static char emulator[] = "win87em.dll";
 static list *modules = 0;
-char emulatorInUse = 0;			/* set by ovr162 when the program's start made one more use it */
+char emulatorInUse = 0;			/* the program's start made one more use it: REMOTE.C sets it, and execProgram() here */
 
 #ifdef TDW
 /* the start of this group is at an odd address, so that these three are not of another source, which would begin at an even one */
@@ -203,7 +204,9 @@ void far pascal moveHere(address to, address from, int n)
 	farMemmove(*(char far **)&to, *(char far **)&from, n);
 }
 
-/* bug (read, not run): only the last byte is tried, and N is taken as 16 bits for that */
+/* target->loadMemory: N bytes of the file into the program's memory; -1 when that memory is not there or goes over the end of the
+   segment, and what farRead() gives otherwise.
+   bug (read, not run): only the last byte is tried, and N is taken as 16 bits for that */
 int far pascal loadHere(int file, address to, long n)
 {
 	char c;
@@ -215,6 +218,7 @@ int far pascal loadHere(int file, address to, long n)
 	return farRead(file, *(char far **)&to, n);
 }
 
+/* the same from the program's memory into the file */
 int far pascal storeHere(int file, address from, long n)
 {
 	char c;
@@ -262,7 +266,7 @@ int far execProgram(char *name, char *arguments, unsigned *psp)
 	int users;
 
 	users = emulatorUses();
-	*psp = 1;
+	*psp = 1;			/* Windows gives no PSP: 1 stands for it, because 0 means that there is no program */
 	emulatorInUse = 0;
 	giveScreen();
 	goToProgram();
@@ -273,8 +277,9 @@ int far execProgram(char *name, char *arguments, unsigned *psp)
 	return answer;
 }
 
-/* let the program run until it stops for the debugger. What it writes and asks for in between is done here. Without a screen of
-   its own the program's is not shown for a single step */
+/* let the program run until it stops for the debugger. What it writes and asks for in between is done here. With the debugger
+   on a screen of its own the program counts as shown while it runs, so that goToProgram() gives it Windows' pointer, but not
+   for a single step */
 int far runToEvent(void)
 {
 	char shown;

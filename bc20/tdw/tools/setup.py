@@ -2,7 +2,7 @@
 
     ../../.venv/bin/python tools/setup.py
 
-BCC.EXE     Borland C++ 2.0's with the three changes that ../../wrsetup/tools/windows.py makes and explains, and three more (OR_RULE, ADDRESS_RULE and INTERRUPT_RULE below): WRSETUP, WREMOTE and
+BCC.EXE     Borland C++ 2.0's with the three changes that ../../wrsetup/tools/windows.py makes and explains, and four more (OR_RULE, ADDRESS_RULE, INTERRUPT_RULE and ASSEMBLER_RULE below): WRSETUP, WREMOTE and
             TDW were compiled by the same build of it
 TASM.EXE    Borland C++ 2.0's
 the headers of Borland C++ 2.0, but for those whose names the debugger's own headers have (../../td/src/include)"""
@@ -62,9 +62,15 @@ INTERRUPT_RULE = [
      '09080d0c02060400ff' '90' '0805' + ('90' * 10 + '0805') * 2)]
 
 
+# A seventh change, only for TDW.EXE: with -W, BC 2.0 gives TASM the switch /o, as it does with -Y (ASSEMBLER_OPTIONS of bc20/bcc/src/driver/DRVLINK.C). TASM then
+# leaves the address of a far function to the loader. In the sources that went through TASM (-B) the linker has filled these addresses in:
+# TDW.EXE has no relocation for them, but it has one in every source that the compiler wrote itself. So nothing gave TASM the switch.
+ASSEMBLER_RULE = [(0x1154B, '2f6f', '0000')]
+
+
 def more_rules(path):
     d = bytearray(open(path, 'rb').read())
-    for at, old, new in OR_RULE + ADDRESS_RULE + INTERRUPT_RULE:
+    for at, old, new in OR_RULE + ADDRESS_RULE + INTERRUPT_RULE + ASSEMBLER_RULE:
         old, new = bytes.fromhex(old), bytes.fromhex(new)
         assert d[at:at + len(old)] == old
         d[at:at + len(new)] = new

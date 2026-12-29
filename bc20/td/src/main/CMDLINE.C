@@ -8,7 +8,7 @@
    What each option sets. A sign behind the option turns it off: -r- clears useRemote. Capital letters are the same.
    The options that have names here are the variables of switchOptions in CONFIG.H, so the configuration file sets them too,
    and the command line comes after it. Turbo Profiler has no -k, -l, -sm and -w.
-   Turbo Debugger 286 has no -r, -sm, -w and -y.
+   Turbo Debugger 286 has no -r, -sm, -w and -y, and its -vp does nothing on an EGA (SCRNINIT.C).
    Turbo Debugger for Windows has only -c, -do, -ds, -h, -l, -p, -sc, -sd and -t; it takes -w, too, and does not tell.
 
 	-c<file>	configurationFile: read this file and not TDCONFIG.TD		before the configuration is read

@@ -2,6 +2,7 @@
 #ifndef RUN_H
 #define RUN_H
 
+#include "TDWNAMES.H"
 #include "PROGRAM.H"
 
 /* ---- what the debugger wants */
@@ -27,8 +28,6 @@ extern char resumeManner;			/* RUN_ */
 #define resumeFrom resumeAddress	/* likewise */
 #define onStopPoint overBreakpoint	/* likewise */
 #endif
-extern char keptRunMode;
-extern char typeOfStop;			/* what the temporary breakpoint of BREAKS.C is for: UNTIL_ */
 #define UNTIL_NONE	0
 #define UNTIL_INT	1		/* an interrupt has returned */
 #define UNTIL_CALL	2		/* a call has returned */
@@ -39,9 +38,7 @@ extern char reloadingPart;		/* what is done with the program that has just been 
 #define RELOAD_TO_ENTRY	0		/* nothing: it stands at its entry. Also when nothing is being loaded */
 #define RELOAD_AND_RUN	1		/* the caller runs it */
 #define RELOAD_TO_START	2		/* it runs to the start of its own source */
-extern char lineFoundAlready;			/* programPlace is up to date */
 extern char onStopPoint;		/* one instruction runs with the breakpoints away, and then the program */
-extern char evaluating;			/* a breakpoint's expression is being worked out */
 extern char callRuns;			/* a function of the program is called for an expression */
 extern char stepDelay;			/* ticks between the steps of "animate"; -1 when it is off */
 #ifndef PROFILER				/* ownSP of COLLECT.H there */
@@ -50,7 +47,6 @@ extern int savedStackPointer;			/* the debugger's stack, for the time when the p
 extern int stackTop;				/* CMDLINE.C: its first value */
 #endif
 #endif
-extern address resumeFrom;		/* after a call that is run as a whole and not recorded; segment 0: none */
 
 /* ---- RUN.C */
 void far pascal stateText(char *to);
@@ -130,8 +126,8 @@ void far keepState(void);
 void far resumeInRealMode(void);	/* goOn() of localTarget; SWITCH.C */
 void far stoppedInRealMode(void);	/* the program has stopped: goes on in the debugger, and does not return */
 #endif
-extern int codeAtExit;
-extern char wordsKept;
+extern int codeAtExit;			/* the exit code of the program that has ended */
+extern char wordsKept;			/* the pass count of the temporary breakpoint, kept while the breakpoints are lifted */
 #if defined(TDW) || defined(TD286)
 extern unsigned exceptionNumber, errorCode;	/* with PS_EXCEPTION: which one, and its error code */
 #else

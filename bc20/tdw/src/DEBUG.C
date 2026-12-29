@@ -130,7 +130,8 @@ void far fetchRegs(void)
 	REG16(ebp) = ptrace.ebp;
 	stackPointer = REG16(esp) = ptrace.esp;
 	p = taskStack(ptrace.process);
-	copyLength = stackPointer - *p;		/* bug (read, not run): p is used before the test for NULL */
+	copyLength = stackPointer - *p;		/* bug (read, not run): p is used before the test for NULL, which it is
+						   under every Windows but 3.00 */
 	if (p && copyLength < sizeof(stackCopy))
 		movedata(ptrace.ss.value, *p, _DS, (unsigned)stackCopy, copyLength);
 	else
@@ -145,7 +146,7 @@ void far fetchRegs(void)
 	regsOfDebuggee.ss = ptrace.ss.value;
 }
 
-/* and back */
+/* regsOfDebuggee to WINDEBUG.DLL's registers */
 void far storeRegs(void)
 {
 	ptrace.eax = REG16(eax);
@@ -243,7 +244,7 @@ static void near moduleLoaded(void)
 }
 
 /* Loads the program and runs it to its start. notify is asked at a message (0) and at a question (1).
-   0: it is loaded, 6: there is not enough memory, LOAD_FAILED: another error, LOAD_IN_DLL: it has stopped in the start-up code of a module,
+   0: it is loaded, LOAD_NO_ROOM: there is not enough memory, LOAD_FAILED: another error, LOAD_IN_DLL: it has stopped in the start-up code of a module,
    where the user wanted to begin (stopsAtStart()), LOAD_GONE: there was no module with the program's name */
 int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 {
@@ -291,7 +292,8 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 			moduleDropped(ptrace.module);
 			break;
 		case E_MESSAGE:
-			eventSegment = ptrace.buffer;	/* bug (read, not run): the segment should go here */
+			eventSegment = ptrace.buffer;	/* bug (read, not run): the segment should go here, as in goOn(). A text that the
+							   program writes while it is loaded is looked for at offset:offset */
 			eventOffset = ptrace.buffer;
 			(*notify)(0);
 			break;
@@ -309,7 +311,7 @@ int far loadDebuggee(char *name, char *arguments, int (far *notify)(int what))
 	if (event == 0)
 		return 0;
 	freeDll();
-	return ptrace.value == 0 ? 6 : LOAD_FAILED;
+	return ptrace.value == 0 ? LOAD_NO_ROOM : LOAD_FAILED;
 }
 
 /* goes on with the program until something has happened that the debugger must know: PS_ or STOP_ */
@@ -495,7 +497,8 @@ void far pokeByte(unsigned segment, unsigned offset, unsigned char value)
 			memoryMissing++;
 			return;
 		}
-		/* bug (read, not run): peekByte() has set the offset already, so the word goes one byte too low */
+		/* bug (read, not run): peekByte() has set the offset already, so a byte written to the last place of a segment
+		   goes one byte too low, with its neighbour */
 		offset--;
 		ptrace.value = value << 8 | peekByte(segment, offset);
 		ptrace.offset--;
@@ -588,7 +591,8 @@ void far globalHeapLines(int start, void (far *visit)(char *line))
 	showLines(L_GLOBAL, start, visit);
 }
 
-/* Windows wants a 5 in the third word of a program's data segment, as its start-up code has it */
+/* The same for the local heap of the program's data segment. Windows wants a 5 in the third word of that segment, as its
+   start-up code has it; the lines are asked for only when a 0 is there */
 void far localHeapLines(void (far *visit)(char *line))
 {
 	int old;
@@ -600,7 +604,7 @@ void far localHeapLines(void (far *visit)(char *line))
 	}
 }
 
-/* the same for the modules */
+/* calls visit with each line of the list of modules */
 void far moduleLines(void (far *visit)(char *line))
 {
 	showLines(L_MODULES, 0, visit);

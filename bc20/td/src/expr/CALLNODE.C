@@ -269,6 +269,8 @@ void far pascal callNode(char number)
 		fpu = savedFpu;
 		oldPlace = programAt;
 #ifndef TD286
+		/* under Windows the call does not begin at the program's stack pointer but 128 bytes below it, and the next time
+		   256; why the two take turns is not known */
 		if (isWindows())
 			REG16(esp) -= (toggle = 1 - toggle) != 0 ? 0x80 : 0x100;
 #endif

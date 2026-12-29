@@ -54,11 +54,11 @@ static unsigned playEnd = -1;		/* keyPosition where the playback ends */
 #endif
 static char stopsWrap = 0;		/* there were more than STOPS: the oldest are written over */
 
-keyStop far *freeEntry;		/* where the next one goes */
-keyStop far *stops;
-int oldLog;			/* PROGRAM.TDK while keyLog is PROGRAM.TK2; otherwise 0 */
-int keyLog;
-long fileEnd;
+static keyStop far *freeEntry;		/* where the next one goes */
+static keyStop far *stops;
+static int oldLog;			/* PROGRAM.TDK while keyLog is PROGRAM.TK2; otherwise 0 */
+static int keyLog;
+static long fileEnd;
 #ifdef TD286
 #define currentKey	real->currentKey	/* the handler of interrupt 16h is in the part that stays in real mode, and uses these */
 #define keyMemory	real->keys
@@ -66,14 +66,14 @@ long fileEnd;
 #define keyPosition	real->keyPosition
 #define playEnd		real->playEnd
 #else
-int far *currentKey;			/* the next one in the buffer */
-int far *keyMemory;
-int lastShifts;
-unsigned keyPosition;		/* words recorded or played back */
+static int far *currentKey;			/* the next one in the buffer */
+static int far *keyMemory;
+static int lastShifts;
+static unsigned keyPosition;		/* words recorded or played back */
 #endif
-long partStart;		/* of the buffer, in the file */
-char *newKeyPath;			/* PROGRAM.TK2 */
-char *nameOfKeys;			/* PROGRAM.TDK */
+static long partStart;		/* of the buffer, in the file */
+static char *newKeyPath;			/* PROGRAM.TK2 */
+static char *nameOfKeys;			/* PROGRAM.TDK */
 
 int far nextKey(void);
 

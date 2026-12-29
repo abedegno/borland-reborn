@@ -14,9 +14,9 @@ extern void far *startOfHeap;		/* MEMORY.C: the symbols and everything else that
 void far startFarBlocks(void);
 void far disposeFarBlocks(void);
 #ifdef TDW
-void far freeFarBlock(void far *block);	/* MEMORY.C: farfree() with a check for 0 */
+void far freeFarBlock(void far *block);	/* MEMORY.C: farfree(), but 0 ends the debugger with "Null far free" */
 #else
-#define freeFarBlock	farfree		/* the library's, which has the check */
+#define freeFarBlock	farfree		/* the library's; TD286.EXE has one of its own in MEMORY.C, which ends the debugger for 0 */
 #endif
 int far largestDosBlock(void);
 unsigned far freeMemory(void);		/* NEARHEAP.ASM: what malloc() can still give */

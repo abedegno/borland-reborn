@@ -67,8 +67,8 @@ typedef struct {
 #define PICK_FILE	24		/* "Pick a source file" */
 
 window *moduleWhenTiled;
-sourcePlace placeOfWord;		/* the word that wordAtCursor() has found, with the number of the file ... */
-int namePosition;			/* ... and its column; -1: this is not to be used any more */
+static sourcePlace placeOfWord;		/* the word that wordAtCursor() has found, with the number of the file ... */
+static int namePosition;			/* ... and its column; -1: this is not to be used any more */
 
 extern menuItem moduleItems[];
 menu moduleMenu = { moduleItems, 0, 0, 0, ML_FIRST, 'G' - '@' };
@@ -552,6 +552,8 @@ int far isModule(window *w, int module)
 	return w->kind == W_MODULE && DATA(w)->place.module == module;
 }
 
+/* shows the line PLACE in a Module window that is open: the one of its module, or else the first one. With TOFRONT that
+   window becomes the current one. 0 when there is no Module window, or the source file was not found. It opens no window */
 int far pascal findPlaceInModule(sourcePlace *place, char toFront)
 {
 	window *old = frontWindow;
@@ -838,7 +840,7 @@ typedef struct {
 #define FLAGS(item)	(d->items[item].flags)
 #define LINES(item)	(STATEOF(&d->items[item])->lines)
 
-char freshDialog;			/* the dialog has just been opened */
+static char freshDialog;			/* the dialog has just been opened */
 list *dllHistory = 0;
 extern dialogItem moduleDialogItems[];
 dialog moduleDialog = { { 7, 3 }, { 74, 19 }, 0, 0, 0, 0, "Load module source or DLL symbols", moduleDialogItems };

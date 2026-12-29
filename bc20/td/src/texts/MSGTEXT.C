@@ -1,6 +1,7 @@
 /* data: seg305-seg349 */
 /* tprof data: seg203-seg245 */
 /* tdw data: seg044_0EE0 */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -zEMESSAGES */
 /* opts: -mm -O -d -Y -Z */
 /* MSGTEXT.C: the other messages, and the titles of the boxes of file windows, lists and the configuration. As in ERRTEXT.C, each
    text is a far variable with a segment of its own; code names it by its number in messages[] or listTitles[]. */

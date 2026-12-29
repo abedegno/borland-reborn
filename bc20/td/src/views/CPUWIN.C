@@ -215,16 +215,16 @@ paneType flagsKind = { showFlagsOfCpu, flagsTakesKey, 0, flagsPaneSelected, &fla
 /* what was typed before in the boxes that ask for bytes or an instruction to look for in the code, an instruction to assemble, a
    register's value, bytes to look for in the data, an address in the code, the data and the stack, and new bytes for the data.
    The order of the names is fixed twice, by TD.EXE's compiler and by Turbo C 2.01 */
-list *searchCodeList;
-list *newInstructions;
-list *registerHistory;
-list *searchesForData;
-list *codePlaces;
-list *dataPlaces;
-list *stackTargets;
-list *dataToStore;
-char skipLabel;				/* codeLine() has made a line with a name, so the next one is the instruction */
-char lineOfPane[LINE_ROOM + 1];			/* a line, until it is copied to its place in the list */
+static list *searchCodeList;
+static list *newInstructions;
+static list *registerHistory;
+static list *searchesForData;
+static list *codePlaces;
+static list *dataPlaces;
+static list *stackTargets;
+static list *dataToStore;
+static char skipLabel;				/* codeLine() has made a line with a name, so the next one is the instruction */
+static char lineOfPane[LINE_ROOM + 1];			/* a line, until it is copied to its place in the list */
 
 #ifndef TDW
 #pragma codeseg CPUPANES_TEXT
@@ -2006,6 +2006,7 @@ char * far mixingSetting(void)
 	return noYesBothTexts[CPU(frontWindow)->mixed];
 }
 
+/* shows the source line of the instruction at the cursor in a Module window, or beeps */
 int far showSourceOfCode(window *w)
 {
 	sourcePlace from;

@@ -20,7 +20,7 @@ char originalKind, startsPassed;
 #define ANSWER_LINE(line)	return (long)MK_FP(0, line)
 #endif
 
-char lastPoint;			/* the point whose instruction has run alone, or -1 */
+static char lastPoint;			/* the point whose instruction has run alone, or -1 */
 #define NO_POINT	-1
 
 int far pascal pointReached(int kind)

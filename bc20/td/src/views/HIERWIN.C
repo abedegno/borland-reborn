@@ -57,8 +57,8 @@ int far selectParent(window *w, int what);
 void far hierarchyClosed(window *w);
 void far pascal goToTreeLine(window *w, int line);
 
-char treeText[TREE_LINE];
-char ancestorText[TREE_LINE];
+static char treeText[TREE_LINE];
+static char ancestorText[TREE_LINE];
 
 extern menuItem classListItems[], treeItems[], treeAndParentsItems[], parentItems[];
 menu classListMenu = { classListItems, 0, 0, 0, ML_BAR, 0 };

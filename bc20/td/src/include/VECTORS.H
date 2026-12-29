@@ -2,6 +2,8 @@
 #ifndef VECTORS_H
 #define VECTORS_H
 
+#include "TDWNAMES.H"
+
 /* ---- the services of TD386, the monitor that runs the debugger and the program on a 386 in virtual 8086 mode:
    INT 0FFh with the number in BX. Without it monitorRuns is 0. ../td386/src/TD386.ASM has the list, MON_FUNCTIONS */
 #ifdef TD286

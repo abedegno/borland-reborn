@@ -16,13 +16,12 @@
 #include "TOOLS.H"
 
 #define KEYBOARD	0x16
-#define MONITOR_RETURN	13		/* back to the program, from a handler that the monitor has called */
-#define MONITOR_CALL	0x2D		/* the program's own handler of interrupt BH */
 
 #ifndef TD286L
 char filesBusy = 0;			/* handleKeyFiles() runs */
 #endif
-unsigned callersSS, callersSP;		/* the stack while the hook uses its own */
+static unsigned callersSS;		/* the stack while the hook uses its own */
+static unsigned callersSP;
 unsigned callersAX, returnedAX;
 
 /* The hook's stack. bug (read, not run): every "mov sp" below lacks DGROUP: in front of the name. So TASM gives the offset
@@ -37,7 +36,7 @@ unsigned callersAX, returnedAX;
 #else
 #define HOOK_STACK	_keyHookStack + HOOK_STACK_SIZE
 #endif
-char keyHookStack[HOOK_STACK_SIZE];
+static char keyHookStack[HOOK_STACK_SIZE];
 
 #ifndef TD286L
 /* dosHandler() calls this when DOS is free: reads or writes the file with the keys */

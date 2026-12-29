@@ -9,6 +9,8 @@ import os, subprocess, sys
 
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 TD = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(R, '..', 'td')
+# initialised words that no code uses. No source can show where they are, so their lines stay
+UNUSED = ('_unusedInDiskTables', '_residentPsp')
 TABLES = [os.path.join(R, n) for n in ('symbols.tsv', 'dgroup.tsv', 'matched.txt')]
 
 
@@ -42,7 +44,8 @@ good, old = False, {}
 try:
     old = {t: open(t).read() for t in TABLES}
     for t in TABLES[:2]:            # the first line says what the columns are
-        open(t, 'w').write(old[t].splitlines()[0] + '\n')
+        lines = old[t].splitlines()
+        open(t, 'w').write('\n'.join(lines[:1] + [l for l in lines[1:] if t == TABLES[0] and l.split('\t')[0] in UNUSED]) + '\n')
     good, said = check('--update')
     if good:                        # once more: a source that was read early has not seen the names of the later ones
         good, said = check('-j', '2')

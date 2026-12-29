@@ -251,4 +251,4 @@ char questionMarks[] = "????";
 char text80486[] = "80486";
 
 /* for texts that are put together. That it is of this file is inferred, from where it lies; it can also have 81 bytes */
-char scratch[82];
+char scratch[81];

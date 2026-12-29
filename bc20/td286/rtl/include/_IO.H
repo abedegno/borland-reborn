@@ -19,7 +19,8 @@ void _xclose(void);		/* closes the handles from 2 up; _exitopen is set to it */
 void _xfclose(void);		/* closes every stream; _exitfopen is set to it */
 void _xfflush(void);		/* flushes the first four streams; _exitbuf is set to it */
 
-/* printf: the core, and the functions it writes with. A putnfunc writes n characters of s to dest and gives 0 on an error */
+/* printf: the core, and the functions it writes with. A putnfunc writes n characters of s to dest. What it gives is not looked at:
+   __fputn() gives how many characters it did not write, sprintf()'s always 0 */
 typedef unsigned pascal (*putnfunc)(const void *s, unsigned n, void *dest);
 int pascal __vprinter(putnfunc putn, void *dest, const char *format, void *args);
 unsigned pascal __fputn(const void *s, unsigned n, FILE *fp);

@@ -942,6 +942,9 @@ int far pascal showLineInModule(window *w, sourcePlace *place, int toFront)
 	return 1;
 }
 
+/* shows the line PLACE in a Module window that is open: the one of its module, or else the first one. With TOFRONT that
+   window becomes the current one. 0 when there is no Module window, or the source file was not found. It opens no window.
+   findPlaceInModule() of Turbo Debugger's MODWIN.C */
 int far pascal bringSourceLine(sourcePlace *place, char toFront)
 {
 	window *old = frontWindow;

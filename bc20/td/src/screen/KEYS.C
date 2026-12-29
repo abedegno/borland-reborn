@@ -53,11 +53,11 @@ typedef struct {
 macro macros[MACROS + 1];	/* the first with key 0 ends them; it is the place for the next one */
 extern int macroKeys[MACRO_KEYS];	/* TOOLS.C, among the settings */
 #ifndef INSTALLER
-int *replayPosition;			/* the next one of the macro that is played */
-int macroKey;			/* the key of the macro that is recorded */
+static int *replayPosition;			/* the next one of the macro that is played */
+static int macroKey;			/* the key of the macro that is recorded */
 #endif
-unsigned char nextMacro;		/* the place in macroKeys for the next key of a new macro: so many are in use */
-char macrosInSet;			/* how many macros there are */
+static unsigned char nextMacro;		/* the place in macroKeys for the next key of a new macro: so many are in use */
+static char macrosInSet;			/* how many macros there are */
 
 static int near pascal isAltLetter(int key)
 {

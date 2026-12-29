@@ -54,7 +54,7 @@ int far dllFromPath(char *path)
 /* the full name of TDW.EXE */
 void far ownFileName(char *to)
 {
-	GetModuleFileName(ownInstance, to, PATH_LENGTH);
+	GetModuleFileName(ownHandle, to, PATH_LENGTH);
 }
 
 /* for "Get info": the version of DOS, and how much memory Windows still has */

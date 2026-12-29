@@ -2,6 +2,7 @@
 #ifndef MENUS_H
 #define MENUS_H
 
+#include "TDWNAMES.H"
 #include "WINDOWS.H"
 
 /* ---- hints: the last line of the screen says what the function keys do */
@@ -127,7 +128,7 @@ extern menu *windowMenu;
 extern window *worksOn;			/* the window that the next command gets, if not the current one */
 extern place cursorInMenu;		/* where the cursor was when an item was chosen */
 extern window *menuWindow;		/* the open menu, or 0 */
-extern char menuHasNext;		/* the window that moves has a menu in it, which has to move along. No recovered source sets it */
+extern char menuHasNext;		/* the window that moves has a menu in it, which has to move along. Nothing here sets it */
 extern char menusOpen;			/* how many: the menu line and those that were opened from it, or from a local menu */
 void far updateHints(void);		/* when a shift key was pressed or released, or hintsStale is set */
 void far addWindows(menuItem *items);	/* ICONS.C: puts the open windows into the Window menu */

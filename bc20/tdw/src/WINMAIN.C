@@ -15,10 +15,11 @@
 #define LINE_LENGTH	128
 
 char linkOpen = 0;			/* there is no other machine; what is left of ../td/src still asks */
-HANDLE ownInstance;			/* the debugger's own, from Windows */
+HANDLE ownHandle;			/* the debugger's own, from Windows */
 taskState atEnd;			/* where quit() jumps */
 
-/* takes the command line apart for runDebugger(). quit() comes back to the setjmp() with the exit code + 1 */
+/* takes the command line apart for runDebugger(). quit() comes back to the setjmp() with the exit code + 1.
+   bug (read, not run): a command line of 32 words or more (127 characters have room for 64) writes past argv[] */
 int far pascal WinMain(HANDLE instance, HANDLE before, char far *line, int show)
 {
 	int code;
@@ -29,7 +30,7 @@ int far pascal WinMain(HANDLE instance, HANDLE before, char far *line, int show)
 	char *q;
 
 	argc = 1;
-	ownInstance = instance;
+	ownHandle = instance;
 	*p++ = "";				/* the program's name is not in LINE */
 	q = copy;
 	while ((*q++ = *line++) != 0)

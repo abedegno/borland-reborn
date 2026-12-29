@@ -196,7 +196,8 @@ void far pascal addFrame(node *p)
 	}
 }
 
-/* A gets the result of the comparison OP of A and B: -1 for true, as BASIC has it (inferred), or 0 */
+/* A gets the result of the comparison OP of A and B: -1 for true, as the assembler's EQ and LT and as BASIC have it
+   (inferred), or 0. All languages come here */
 void far pascal compareLongs(node *a, node *b, int op, char isUnsigned)
 {
 	switch (op) {

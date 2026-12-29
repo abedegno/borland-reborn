@@ -101,11 +101,11 @@ static int altLetters[] = {		/* the BIOS's codes of Alt and A to Z */
 };
 static int altDigits[] = { 0x181, 0x178, 0x179, 0x17A, 0x17B, 0x17C, 0x17D, 0x17E, 0x17F, 0x180 };
 static char busy = 0;			/* hook() runs */
-/* the counter of Windows' mouse pointer, which shows while that is not below 0: before the debugger began, the debugger's and the
-   program's */
+/* the counter of Windows' mouse pointer, which shows while that is not below 0: before the debugger began, the one that the program
+   has while it runs, and the debugger's own */
 static int firstPointer = 0;
-static int ourPointer = 0;
 static int programPointer = 0;
+static int ourPointer = 0;
 static emulatorProc saveFpu = 0;
 static emulatorProc restoreFpu = 0;
 static struct request far *requests = 0;
@@ -248,6 +248,8 @@ static void near event(void)
 	if (scanCode & RELEASED)
 		goto done;
 	code &= 0xFF;
+	/* bug (read, not run): the BIOS's codes of F11 and F12 are not next to the others. Shift with F11 and F12 comes out as Ctrl-F1 and
+	   Ctrl-F2, Ctrl with them as Alt-F1 and Alt-F2, and Alt-F12 as Ctrl-Left */
 	if (code >= VK_F1 && code <= VK_F12) {
 		scanCode = code - VK_F1;
 		if (shifts & CTRL)
@@ -305,7 +307,8 @@ static void near event(void)
 		goto done;
 	case VK_END:
 		putKey(shifts & CTRL ? K_CTRL_END : shifts & SHIFT ? K_SHIFT_END : K_END);
-		putKey(0);		/* bug (read, not run): End gives a second key, 0 */
+		putKey(0);		/* bug (read, not run): End gives a second key, 0. biosKey(KEY_WAITS) throws it away, but
+					   biosKey(GET_KEY) alone would answer it */
 		goto done;
 	case VK_INSERT:
 		putKey(K_INS);
@@ -371,12 +374,13 @@ void far hook(void)
 	asm	pop	es
 }
 
-/* the counter of Windows' mouse pointer */
+/* the counter of Windows' mouse pointer as it was: asking lowers it by one */
 static int near pointerLevel(void)
 {
 	return ShowCursor(0) + 1;
 }
 
+/* shows or hides the pointer until the counter is LEVEL */
 static void near setPointerLevel(int level)
 {
 	level -= pointerLevel() - 1;
@@ -396,7 +400,7 @@ void far enterWindows(void)
 	if (!(GetWinFlags() & (WF_STANDARD | WF_ENHANCED)))
 		fatal("Can't run TDW in real mode");
 	SetErrorMode(SEM_FAILCRITICALERRORS);
-	firstPointer = ourPointer = pointerLevel();
+	firstPointer = programPointer = pointerLevel();
 	setPointerLevel(-1);
 	SetEventHook(hook);
 	emulator = LoadLibrary("win87em.dll");
@@ -408,8 +412,8 @@ void far comeFromProgram(void)
 {
 	SetErrorMode(SEM_FAILCRITICALERRORS);
 	if (programShown) {
-		ourPointer = pointerLevel();
-		setPointerLevel(programPointer);
+		programPointer = pointerLevel();
+		setPointerLevel(ourPointer);
 	}
 	shifts = *(char far *)MK_FP(lowSelector(BIOS_DATA), BIOS_SHIFTS);
 	SetEventHook(hook);
@@ -428,8 +432,8 @@ void far goToProgram(void)
 {
 	SetEventHook(0);
 	if (programShown) {
-		programPointer = pointerLevel();
-		setPointerLevel(ourPointer);
+		ourPointer = pointerLevel();
+		setPointerLevel(programPointer);
 	}
 	SetErrorMode(0);
 }
@@ -448,7 +452,10 @@ static int far getKey(void)
 	return code;
 }
 
-/* a key from the queue as the BIOS would give it */
+/* A key from the queue as the BIOS would give it; one that biosKey(KEY_WAITS) has translated already is not done again. A key that
+   has no character is taken from the queue here and gives 0.
+   bug (read, not run): that is right after biosKey(KEY_WAITS) only. When biosKey(GET_KEY) has waited for such a key and taken it,
+   a second one is taken; with none there the queue then seems to hold its fifteen old keys */
 static int far translateKey(int code)
 {
 	unsigned char c;
@@ -473,7 +480,8 @@ static int far translateKey(int code)
 		if (translated == ' ')
 			translated = K_SPACE;
 		return translated;
-	case 2:			/* an accent that no letter came after. bug (read, not run): the second one is in the high byte of ascii[0] */
+	case 2:			/* an accent that no letter came after. bug (read, not run): AnsiToOemBuff() takes the two as bytes next to
+				   each other, putKey() the second as a word of its own; one of the two is wrong */
 		AnsiToOemBuff((char *)ascii, (char *)ascii, 2);
 		putKey(ascii[1]);
 		return translated = ascii[0] & 0xFF;
@@ -482,7 +490,8 @@ static int far translateKey(int code)
 	return 0;
 }
 
-/* like the BIOS's interrupt 16h: 0 waits for a key and takes it, 1 only looks, 2 gives the shift keys.
+/* like the BIOS's interrupt 16h: GET_KEY waits for a key and takes it, KEY_WAITS only looks and gives 0 when there is none,
+   GET_SHIFTS gives the shift keys.
    match: the results are what the statements before the returns leave in ax. With "return code;" and so on
    the compiler joins the jumps to the function's end */
 int far biosKey(int command)
@@ -490,22 +499,22 @@ int far biosKey(int command)
 	int code;
 
 	switch (command) {
-	case 0:
+	case GET_KEY:
 		while (head == tail)
 			;
 		code = getKey();
 		code = translateKey(code);
 		translated = 0;
 		return;			/* code */
-	case 1:
+	case KEY_WAITS:
 		if (head == tail)
 			return 0;
 		code = *head;
-		if (code == 0)
-			biosKey(0);
+		if (code == 0)		/* Ctrl-Break has put it there: it is thrown away */
+			biosKey(GET_KEY);
 		translateKey(code);
 		return;
-	case 2:
+	case GET_SHIFTS:
 		_AX = shifts;
 		return;
 	}

@@ -3,13 +3,17 @@
 /* td286: seg097 */
 /* opts: -mm -O -d -Y -Z */
 /* OPERATE.C: what the operators in an expression do with the values of their nodes */
+#include "PRIVATE.H"
 #include "EXPRPAS.H"
 #include "FPUWIN.H"
 
 /* variables that the headers declare */
-char skipDepth, postIncrement, pendingNode, pendingFlags;
-address currentObject;
-int currentClass;
+PRIVATE char skipDepth;
+PRIVATE char postIncrement;
+static char pendingNode;	/* the operand */
+static char pendingFlags;	/* its NF_ */
+PRIVATE address currentObject;
+PRIVATE int currentClass;
 
 #define SIGN_BIT	0x8000		/* in the last word of a long double */
 

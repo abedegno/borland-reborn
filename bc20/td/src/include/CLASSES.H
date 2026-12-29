@@ -2,6 +2,7 @@
 #ifndef CLASSES_H
 #define CLASSES_H
 
+#include "TDWNAMES.H"
 #include "SYMBOLS.H"
 #include "WINDOWS.H"
 
@@ -138,12 +139,9 @@ typedef struct {
 } virtualParent;
 
 /* ---- classes (CLASSES.C) */
-extern char memoryRemains;	/* 0 when a list had to stay incomplete */
 extern unsigned offsetOfBase;	/* where the part of the object for the parent begins that is looked at */
 extern list *knownVirtuals;	/* the names of the virtual functions that have a slot already */
-extern int classListed;		/* the class that listClass() was asked for last; only set */
 extern list *basesSeen;		/* the virtual parents that were visited */
-extern list *classesFound;	/* the classes that have the name */
 extern int selfOffset;		/* what a thunk adds to `this` before it jumps to the function */
 extern int namedClass;		/* for SEARCH_IN_CLASS */
 extern list *virtualList;	/* a virtualParent for each of basesSeen */

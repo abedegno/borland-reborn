@@ -4,6 +4,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* PARSER.C: what the parsers of the languages share: nodes, names, numbers, operators and registers */
 #include <dos.h>
+#include "PRIVATE.H"
 #include "EXPRC.H"
 #include "EXPRPAS.H"
 #include "EXPRASM.H"
@@ -22,7 +23,7 @@ int localsOfFrame;
 char *exprText;
 char commaIsOperator;
 char *setBits;
-tokenReader nextToken;
+PRIVATE tokenReader nextToken;
 char nameOfToken[NAME_SIZE + 1];
 int operatorOfToken;
 typeBuffer parserTypes[OWN_TYPES];

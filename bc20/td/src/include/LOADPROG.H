@@ -3,19 +3,20 @@
 #ifndef LOADPROG_H
 #define LOADPROG_H
 
+#include "TDWNAMES.H"
 #include "PROGRAM.H"
 #include "SYMTAB.H"
 
 /* ---- loading (LOADPROG.C) */
 #define LOAD_FAILED	-1		/* answers of target->load(), besides 0 and the numbers of DOS's errors */
-#define LOAD_IN_DLL	-2		/* the program on the other machine has stopped in the start-up code of a DLL */
-#define LOAD_GONE	-3		/* there is no program there any more. No recovered source answers this */
+#define LOAD_IN_DLL	-2		/* the Windows program, here or on the other machine, has stopped in the start-up code of a DLL */
+#define LOAD_GONE	-3		/* there is no program there any more: Windows loaded no module with its name (DEBUG.C of ../tdw) */
+#define LOAD_NO_ROOM	6		/* there is too little memory for the program */
 #define LOADED		-1		/* answer of loadCommandLine() and reloadProgram(), besides the numbers of messages */
 int far loadRemote(char *name, char *arguments, unsigned *psp);
 int far execProgram(char *name, char *arguments, unsigned *psp);
 int far pascal loadCommandLine(char *command);
 int far reloadProgram(void);
-extern char stoppedInDll;		/* the last load answered LOAD_IN_DLL */
 extern char startStage;
 #define START_NORMAL	0
 #define START_ON_THE_WAY 1		/* the program runs to the start of its own source */

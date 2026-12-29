@@ -3,6 +3,7 @@
 #ifndef SYMBOLS_H
 #define SYMBOLS_H
 
+#include "TDWNAMES.H"
 #include "SYMTAB.H"
 
 /* ---- records by number (SYMRECS.C) */
@@ -174,9 +175,6 @@ extern char lineFormat[], addressFormat[];			/* "%d"; "%.4x:%.4x" */
 extern address lastLineAddress;	/* the last address whose line was looked up */
 extern segmentRecord segmentBefore;	/* the segment of the last address that was looked up */
 extern int segmentFoundNumber;	/* its number, or 0 */
-extern int moduleOfLastLine;	/* what was found for lastLineAddress: the module, */
-extern int fileOfLine;		/* the file (its number among all) */
-extern int recentLine;		/* and the line; negative when the address is inside the line */
 
 /* go on from the symbol S, whose number is N, to the next one */
 #define nextSymbol(s, n) (tablesInFile ? symbolEntryAt(++(n)) : (s) + 1)

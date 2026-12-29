@@ -204,7 +204,7 @@ isInside:
 	asm	popf
 }
 
-/* the flags that the program's INT has pushed, behind this return address */
+/* the flags that the program's INT has pushed, behind this return address. getCallersFlags() of Turbo Debugger's KEYHOOK.C */
 static void near getProgramsFlags(void)
 {
 	asm	push	bp

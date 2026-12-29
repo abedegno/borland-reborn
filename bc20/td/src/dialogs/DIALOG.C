@@ -66,7 +66,7 @@ static paneType linesPane = { showPane, dialogToKey, lineWasClicked, scrollListP
 static windowType dialogType = { 0, SET_DIALOG, WB_SINGLE, 0, 0, W_NONE, 0, 0 };
 static char idleTimes[] = { 0, 4, 1 };		/* clock ticks between lines, while the mouse is held on an edge */
 
-place nextBoxPosition;		/* where a check box without a place of its own goes */
+static place nextBoxPosition;		/* where a check box without a place of its own goes */
 char dialogState;			/* DIALOG_ */
 static itemState *activeItem;		/* the input line or list that is being used */
 static char historyLinesWanted;		/* the user wants to see the history of an input line */

@@ -5,6 +5,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* ICONS.C: makes windows icons and icons windows again, names the windows, and lets the user choose one from the Window menu or, when
    there are more than nine, from the list "Window pick". There the numbers go on after 9, for the windows that have none */
+#include "PRIVATE.H"
 #include "COMMANDS.H"
 #include "ASK.H"
 #include "FILEWIN.H"
@@ -18,7 +19,7 @@
 
 /* variables that the headers declare */
 char openingIcon;
-window *closedWindow;
+PRIVATE window *closedWindow;
 
 /* what a window is called as an icon and in the lists */
 struct kind {
@@ -60,7 +61,7 @@ struct kind {
 	0, 0
 };
 
-char drawnLine[81];			/* what numberedName() has made */
+static char drawnLine[81];			/* what numberedName() has made */
 
 /* what to do when there is no memory for a new window's data; the result is for the caller to pass on */
 int far pascal noRoomForWindow(void *block)

@@ -17,7 +17,7 @@ struct hints mainHints = { mainKeys, altKeys, ctrlHints, 0 };
 
 #define HELP_NO_WINDOW	2		/* number of a help text */
 
-char scrolling;				/* the mouse is held at the edge of a pane, and the pane has scrolled already */
+static char scrolling;				/* the mouse is held at the edge of a pane, and the pane has scrolled already */
 
 #define FIRST_WAIT	4		/* ticks before it scrolls again: after the first time, and after the others */
 #define NEXT_WAIT	1

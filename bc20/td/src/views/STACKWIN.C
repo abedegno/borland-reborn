@@ -13,7 +13,7 @@
 #include "TEXTS.H"
 
 char staleStack;			/* stackCalls is not up to date */
-pairs *stackCalls;
+static pairs *stackCalls;				/* the active functions: names, and activations */
 
 extern menuItem callItems[];
 menu callMenu = { callItems, 0, 0, 0, ML_FIRST, 0 };

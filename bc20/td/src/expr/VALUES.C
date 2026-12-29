@@ -84,16 +84,16 @@ otherName otherNames[] = {
 
 char *truthTexts[] = { "False", "True" };
 
-int passedByReference;
+static int passedByReference;			/* the argument asked for last is a var parameter */
 int foundMember;
 
 /* the text of a type grows from the inside out: see joinTexts() */
-char *joinSpace;			/* the free space behind the text */
-char *joinResult;
+static char *joinSpace;			/* the free space behind the text */
+static char *joinResult;
 #ifdef TD286
 #define typeLength	lengthSoFar	/* match: for the order of the variables, see SYMTAB.H */
 #endif
-unsigned char typeLength;
+static unsigned char typeLength;
 
 /* ---- overlay 1: the value of a variable as text */
 
@@ -372,7 +372,7 @@ int far virtualUnequal(int name)
 #ifdef TD286
 #define SLOTS_UNKNOWN	(symbolTable->units)
 #else
-#define SLOTS_UNKNOWN	(symbolTable->units && headerOfSymbols.version < 0x300)
+#define SLOTS_UNKNOWN	(symbolTable->units && headerOfSymbols.version < VERSION_3_00)
 #endif
 
 /* goes on over the member M: BIT and OFFSET are the place in the structure, SLOT that in the virtual table */

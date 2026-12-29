@@ -48,23 +48,23 @@ typedef struct {
 #define levelDistance		columnsPerLevel
 #endif
 
-list *branchSizes;			/* for each line of the tree: how many lines its brothers have with all below them */
-list *parentLineList;			/* ancestors */
-int measuringDepth;			/* how many are in measuringParents */
-list *pendingParents;			/* visited: for countChildren() and treeLineOfClass() */
+static list *branchSizes;			/* for each line of the tree: how many lines its brothers have with all below them */
+static list *parentLineList;			/* ancestors */
+static int measuringDepth;			/* how many are in measuringParents */
+static list *pendingParents;			/* visited: for countChildren() and treeLineOfClass() */
 char multipleParents;
-list *measuringParents;			/* visited: for measureTree() */
-unsigned levelOfLineDrawn;		/* from 1 on; also the level for listParents() */
-char *outTo;				/* the text of the line goes here, or is not wanted: 0 */
-unsigned soughtNumber;			/* a line, for treeLineOfClass() a class */
-list *sortedClasses;			/* the numbers of all classes, by name */
-int countingDepth;			/* how many are in pendingParents */
-unsigned openDepth;			/* the level that is measured */
-list * far *childLists;			/* by the number of the class: the list of its children, or 0 */
-unsigned deepestLevel;
-list *firstClasses;			/* those without a parent */
-unsigned levelDistance;			/* columns from one level of the tree to the next */
-unsigned numberOfLine;			/* the lines of the tree that a walk has passed */
+static list *measuringParents;			/* visited: for measureTree() */
+static unsigned levelOfLineDrawn;		/* from 1 on; also the level for listParents() */
+static char *outTo;				/* the text of the line goes here, or is not wanted: 0 */
+static unsigned soughtNumber;			/* a line, for treeLineOfClass() a class */
+static list *sortedClasses;			/* the numbers of all classes, by name */
+static int countingDepth;			/* how many are in pendingParents */
+static unsigned openDepth;			/* the level that is measured */
+static list * far *childLists;			/* by the number of the class: the list of its children, or 0 */
+static unsigned deepestLevel;
+static list *firstClasses;			/* those without a parent */
+static unsigned levelDistance;			/* columns from one level of the tree to the next */
+static unsigned numberOfLine;			/* the lines of the tree that a walk has passed */
 
 #define childrenOf(number)	(*(childLists + (number) - 1))
 #define DRAWN_BELOW(entry)	(!((entry) & SHOWN_ABOVE))

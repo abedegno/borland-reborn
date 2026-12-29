@@ -5,6 +5,7 @@
 /* opts: -mm -O -d -Y -Z */
 /* ADDRLOOK.C: from an address to its segment, module, symbol and line, and from a line to its address.
    The last segment and the last line that were found are kept, as the next question is often about the same place */
+#include "PRIVATE.H"
 #include "SYMBOLS.H"
 #include "PROGRAM.H"
 #include "SYMLOAD.H"
@@ -13,20 +14,23 @@
 
 /* variables that the headers declare */
 char withOverlays;
-segmentRecord segmentBefore;
+PRIVATE segmentRecord segmentBefore;
 char currentLanguage;
 debugHeader headerOfSymbols;
-symbolTables tablesOfSymbols;
-address lastLineAddress;
-int segmentFoundNumber;
+PRIVATE symbolTables tablesOfSymbols;
+PRIVATE address lastLineAddress;
+PRIVATE int segmentFoundNumber;
 list *directoriesToSearch;
 symbol far *foundSymbol;
-char classWanted;
+PRIVATE char classWanted;
 char spelledName[NAME_SIZE];
 #ifdef PROFILER
 int codeLineBytes;
 #endif
-int chosenModule, moduleOfLastLine, fileOfLine, recentLine;
+static int moduleOfLastLine;	/* what was found for lastLineAddress: the module, */
+static int fileOfLine;		/* the file (its number among all) */
+static int recentLine;		/* and the line; negative when the address is inside the line */
+int chosenModule;
 debugExtension debugExtra;
 
 /* Turbo Debugger for Windows and Turbo Debugger 286 have SEARCH.C, SYMRECS.C, this file, SYMBOLS.C and NAMELIST.C as one module, in

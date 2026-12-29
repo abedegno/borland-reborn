@@ -50,7 +50,6 @@ void far findModules(void);			/* fills globalModules */
 #define DEBUG_MAGIC	0x52FB			/* debugHeader.magic */
 #define CODEVIEW_MAGIC	('N' | 'B' << 8)	/* "NB": what stands before and behind Microsoft's tables */
 #define EXE_MAGIC	('M' | 'Z' << 8)
-#define NEWEST_VERSION	0x300
 #define EXTENSION_SIZE	sizeof(debugExtra)	/* a table of a newer version may have more: that is not read */
 #define MOST_SEGMENTS	512			/* in selectors[] */
 #define MOST_NAMES	0x3F80
@@ -1309,7 +1308,7 @@ static int near pascal readTables(int file)
 	symbolTable->scopeClasses = symbolTable->overloads + (unsigned long)debugExtra.overloads * sizeof(overload);
 	symbolTable->moduleClasses = symbolTable->scopeClasses + (unsigned long)debugExtra.scopeClasses * sizeof(scopeClasses);
 	symbolTable->data = symbolTable->moduleClasses + debugExtra.moduleClasses * sizeof(moduleClasses);
-	if (headerOfSymbols.version < 0x300)
+	if (headerOfSymbols.version < VERSION_3_00)
 		symbolTable->names = symbolTable->data + headerOfSymbols.dataCount;
 	else {
 		symbolTable->coverage = symbolTable->data + headerOfSymbols.dataCount;
@@ -1402,7 +1401,8 @@ withoutEms:
 #if defined(TDW) || defined(TD286)
 		if (headerOfSymbols.globals && (globalSymbols = farmalloc(headerOfSymbols.globals * sizeof(int))) == 0)
 			NO_ROOM()
-		newGlobalsByName();	/* bug (read, not run): without memory for it recordAt() gives 0, and the numbers go over the interrupt vectors */
+		newGlobalsByName();	/* bug (read, not run): without memory for it recordAt() gives 0, and the numbers are written through
+					   that pointer: a protection fault, as both programs run in protected mode */
 		theGlobalNumbers = recordAt(1, T_GLOBALS_BY_NAME);
 #else
 		if (symbolTable->globalCount && (theGlobalNumbers = farmalloc(symbolTable->globalCount * sizeof(int))) == 0)
@@ -1570,6 +1570,7 @@ long far findSymbolsPosition(int file)
 }
 
 #if defined(TDW) || defined(TD286)
+/* forget the blocks of all tables; their memory is given back with the far blocks */
 void far disposeTables(void)
 {
 	tableBlock *next;
@@ -1688,7 +1689,7 @@ again:
 				lseek(file, position + sizeof(appendedHeader), SEEK_SET);
 				goto again;
 			} else if (headerOfSymbols.magic == DEBUG_MAGIC) {
-				if (headerOfSymbols.version > NEWEST_VERSION)
+				if (headerOfSymbols.version > VERSION_3_00)
 					result = SYMBOLS_NEWER;
 				else {
 					if (headerOfSymbols.extensionSize) {
@@ -1757,6 +1758,9 @@ int far pascal hasSymbolFile(char *program)
 }
 
 #if !defined(PROFILER) && !defined(TD286)
+/* TO gets AT as the symbol table has it: for a Windows program with the number of the segment in place of its selector.
+   bug (read, not run): for a selector that is not one of the program's, an address in a DLL or in Windows itself, the
+   segment of TO stays what it was; the callers pass a local variable that nothing has set, and search for that */
 void far selectorToNumber(address *at, address *to)
 {
 	unsigned *p;
@@ -1817,6 +1821,7 @@ void far pascal setLoadSegmentTo(unsigned segment)
 }
 
 #if !defined(PROFILER) && !defined(TD286)
+/* call VISIT for each segment of the Windows program, with its selector, its number and CONTEXT */
 void far everySelector(selectorVisitor visit, int context)
 {
 	unsigned *p;
@@ -1828,6 +1833,7 @@ void far everySelector(selectorVisitor visit, int context)
 			visit(*p, p - selectors, context);
 }
 
+/* fill selectors[] with the segments of the Windows module PROGRAM, as far as they are known */
 void far fetchSelectors(char *program)
 {
 	list *segments;

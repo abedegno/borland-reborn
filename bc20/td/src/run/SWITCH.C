@@ -73,11 +73,12 @@ struct stopPacket {
 #define descriptorTable	globalDescriptors
 #define savedSS		ourSS
 #endif
-char descriptorTable[6];		/* what SGDT stores: its last byte is 0FFh on a 286 */
+static char descriptorTable[6];		/* what SGDT stores: its last byte is 0FFh on a 286 */
 #ifndef TD286
-unsigned control;			/* the control word of the 8087 */
+static unsigned control;			/* the control word of the 8087 */
 #endif
-unsigned keptSP, savedSS;		/* a stack that is taken again later */
+static unsigned keptSP;		/* a stack that is taken again later */
+static unsigned savedSS;
 extern unsigned char far oldMask, far biosModel;	/* HANDLERS.C, in its code */
 
 /* all that has to be set before the program runs */
@@ -415,6 +416,7 @@ void far resumeRemote(void)
 }
 #endif
 
+/* goes on with the program, here or on the other machine; a Ctrl-Break that waits stops it first */
 void far callTarget(void)
 {
 	if (ctrlBreakHit != 0) {

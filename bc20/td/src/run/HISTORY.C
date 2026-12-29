@@ -9,6 +9,7 @@
    called as functions of the same file */
 #include <dos.h>
 #include <alloc.h>
+#include "PRIVATE.H"
 #include "SYMBOLS.H"
 #include "DISASM.H"
 #include "HISTORY.H"
@@ -18,17 +19,22 @@
 #include "TOOLS.H"
 
 /* variables that the headers declare */
-int historyRecords;
+/* match: global in Turbo Debugger. The bytes that TLINK leaves between the overlays of TD.EXE depend on the names that an object has */
+PRIVATE int historyRecords;		/* instructions that can be taken back; -1: not counted yet */
 #ifdef TD286
 char far *historyBlock;
 #else
-unsigned undoOffset, recordSegment;
+PRIVATE unsigned undoOffset;		/* of the memory that was got for the ring */
+PRIVATE unsigned recordSegment;
 int spareHistoryWord;		/* nothing was found that uses it */
 #endif
 int historyExists;
-unsigned endOfSteps, pagesOfHistory, roomForSteps, oldestStep;
-char far *lastStep;
-unsigned historyLast;
+PRIVATE unsigned endOfSteps;		/* where the newest bytes meet the oldest */
+PRIVATE unsigned pagesOfHistory;		/* of expanded memory */
+PRIVATE unsigned roomForSteps;		/* bytes in the ring */
+PRIVATE unsigned oldestStep;		/* offset of the first one */
+PRIVATE char far *lastStep;		/* the newest record */
+PRIVATE unsigned historyLast;		/* offset of its last byte */
 int historyInEms;
 
 #define EMS_PAGES	2

@@ -7,6 +7,7 @@
 /* td286 opts: -Z- */
 /* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
    first ("image"), and what shows of it is brought to the screen */
+#include "PRIVATE.H"
 #include "MENUS.H"
 #include "DIALOG.H"
 #include "INSPECT.H"
@@ -19,8 +20,9 @@
 /* variables that the headers declare */
 char windowsDrawn, rectanglesGiven;
 window *frontWindow;
-char framesDrawn, redraw;
-window *altWindows[ALT_WINDOWS];
+PRIVATE char framesDrawn;
+char redraw;
+PRIVATE window *altWindows[ALT_WINDOWS];
 list *windows;
 
 #define TITLE_ROOM	80
@@ -887,7 +889,8 @@ void far pascal colourLine(window *w, int line, int colour)
 	colourPart(areaAt(w->image), &w->frame, &r, colour);
 }
 
-/* put the cursor on the first line of the current pane or, unless ACROSS, into its first column */
+/* put the cursor into the current pane: with ACROSS on its first line, DISTANCE columns from the left; otherwise into its
+   first column, DISTANCE lines down. Gives the place as one word */
 int far pascal putCursor(window *w, int distance, char across)
 {
 	place at;

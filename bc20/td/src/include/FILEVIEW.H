@@ -70,7 +70,5 @@ extern char startMark;			/* stands before a line of source, behind areaCharacter
 void far pascal changeBytes(window *w, fileView *v, list **history);
 extern unsigned char tabSize;		/* a tab goes to its next multiple. The scroll bars move by it, too */
 #define LINE_SIZE	192		/* longer lines are cut off */
-extern char oneLine[LINE_SIZE];
-extern int textAtColumn;
 
 #endif

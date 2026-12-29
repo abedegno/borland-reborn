@@ -33,7 +33,7 @@ unsigned areas[AREAS] = {		/* the offsets where they begin. Area 1 is areas[0] *
 #ifdef TD286
 #define numberOfAreas	numberOfArea		/* match: the name that puts it in its place there */
 #endif
-int numberOfAreas;
+static int numberOfAreas;
 
 /* Shows the message. It needs memory itself, so a block in reserve is given back for it */
 void far outOfMemory(void)

@@ -1,5 +1,7 @@
 # TDW.EXE: survey and plan
 
+**Done.** TDW.EXE is linked byte-identical from the sources; README.md says how. What follows is the plan as it was used, with what was known then.
+
 "Proved" is what check.py --tdw says equal; "inferred" follows from the code; "guess" is said where it is one.
 
 ## 1. The file

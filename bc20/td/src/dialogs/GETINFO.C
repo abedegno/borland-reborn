@@ -22,7 +22,7 @@
 #ifndef TDW				/* there every program is one of Windows */
 char clockShown;			/* what formatTime() gave when the line with the time was made; or CLOCK_NEW */
 #endif
-char windowsClock;			/* the same in the other dialog */
+static char windowsClock;			/* the same in the other dialog */
 #define CLOCK_NEW	(-1)
 
 #define ITEM_PROGRAM	1		/* the same in both */
@@ -170,7 +170,7 @@ dialogItem windowsLines[] = {
 	{ DI_END }
 };
 #define ITEM_GLOBAL_MEMORY	5	/* four lines */
-#define ITEM_WINDOWS_VERSION	10
+#define ITEM_WINDOWS_DOS	10	/* the version of DOS under that Windows */
 #define ITEM_WINDOWS_TIME	11
 
 #ifndef TDW
@@ -187,7 +187,8 @@ typedef union {
 } anyMemory;
 #endif
 
-/* the same for a program of Windows, whose numbers come from WREMOTE on the other machine */
+/* the same for a program of Windows, whose numbers come from WREMOTE on the other machine, or in Turbo Debugger for Windows from
+   Windows itself (memoryInWindows()) */
 int far windowsAnswer(dialog *d, int item, int event)
 {
 #ifdef TDW
@@ -223,7 +224,7 @@ int far windowsAnswer(dialog *d, int item, int event)
 		setItemString(d, ITEM_GLOBAL_MEMORY + 1, "Banked     :     %5uKb", ABOUT_WINDOWS.banked >> 10);
 		setItemString(d, ITEM_GLOBAL_MEMORY + 2, "Not banked :     %5uKb", ABOUT_WINDOWS.notBanked >> 10);
 		setItemString(d, ITEM_GLOBAL_MEMORY + 3, "Largest    :     %5uKb", ABOUT_WINDOWS.largest >> 10);
-		setItemString(d, ITEM_WINDOWS_VERSION, "%d.%2.2d", ABOUT_WINDOWS.dosVersion & 0xFF,
+		setItemString(d, ITEM_WINDOWS_DOS, "%d.%2.2d", ABOUT_WINDOWS.dosVersion & 0xFF,
 			(unsigned)ABOUT_WINDOWS.dosVersion >> 8);
 		return 1;
 	case DE_DONE:
