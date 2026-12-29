@@ -13,6 +13,7 @@ _BSS		ends
 
 CODE_40	segment byte public 'CODE'
 		assume	cs:CODE_40,ds:DGROUP
+		extrn	RTL_ULDIV10:near
 		public	RTL_ULTOA_CORE
 		public	RTL_LTOA_CORE
 
@@ -24,7 +25,7 @@ NEXT_DIGIT:
 		or	BX,DX
 		je	short DIGITS_DONE
 		push	DI
-		call	near ptr $-3Ah	; RTL_ULDIV10, in another module: a fixed displacement, no fixup
+		call	RTL_ULDIV10
 		pop	DI
 		mov	BX,SI
 		add	BL,30h

@@ -1,7 +1,7 @@
 """Build BC.EXE with padding everywhere, so that everything has another address: a program that still runs like Borland's has no address left
 that is written as a number, and its parts may change their size.
 
-    ../../.venv/bin/python tools/pad.py [--plain] [SEED]         make trial comes first: this takes its list of sources and names
+    ../../.venv/bin/python tools/pad.py [--plain | --only KINDS[:FROM-TO]] [SEED]         make trial comes first: this takes its list of sources and names
 
 Two kinds of padding, in amounts that SEED chooses:
 - In front of each object of the link an object with the same segments, 1 to 40 bytes of code and a few of data. PLACED lists what keeps its
@@ -10,7 +10,8 @@ Two kinds of padding, in amounts that SEED chooses:
 - In the C sources a function in front of functions, a variable in front of some initialised variables, and variables with names that the
   compiler sorts between the uninitialised ones. Not in front of what TOGETHER names. Assembler sources stay as they are.
 
---plain adds nothing: the program that TLINK makes of the sources by itself.
+--plain adds nothing: the program that TLINK makes of the sources by itself. --only code,data,bss,source:100-200 adds only these kinds (in front
+of objects; source: in the sources), and only for these modules, by their numbers in the map: to find the place that a fault comes from.
 
 TLINK places everything. In the objects only things are changed that do not depend on an address: the names of the code segments, for the
 sources that share a segment; an outside name that has another name where it is defined; a name that others use and the source keeps to itself.
@@ -34,7 +35,11 @@ IN_FRONT = {'bcc/src/diag/MESSAGES.C': 'the compiler\'s messages: read as an ima
             'tlink/src/core/TLDATA.ASM': 'the linker\'s data segment, an image too'}
 PLACED = {'bcc/src/driver/C0.ASM': 'the program begins with it', 'CDD0000': 'the first 32 bytes of DGROUP, which the start-up code and the overlay manager know by number',
           'OVRDATA.ASM': 'the overlay manager\'s data', 'OVRDAT.ASM': 'the same'}
-TOGETHER = {'SETTINGS.C': r'\b(fileMark|projectVersion|projectFileTitle|contextVersion|contextTitle|configVersion|configTitle|tableVersion|tablePlace|sectionTable)\b'}      # BCINST finds these by their distance from the mark
+TOGETHER = {                                                # no padding in front of these: other parts take them, with what stands before, as one block
+    'SETTINGS.C': r'\b(fileMark|projectVersion|projectFileTitle|contextVersion|contextTitle|configVersion|configTitle|tableVersion|tablePlace|sectionTable)\b',      # BCINST finds these by their distance from the mark
+    'SCRCOLRS.C': r'\b(menu|submenu|editor|output|message|watch|helpPane|help|status|spare|project|inspector|dialog)Colours\[',      # setColours() copies one table to all of them
+    'LINKOPTS.C': r'^(?!int LINK_PARAMETERS)',               # the linker copies the whole file
+    'IDETEXT.C': r'\b(emptyText|wordLetters)\b'}
 
 
 CODE = re.compile(r'(\bdw\s+)0([0-9A-F]+)h(?=[,\s])([^\r\n]*;\s*@code\s+(\w+))')
@@ -264,17 +269,20 @@ def verify(B, exe, modules, files, where, places, old, steps):
 
 def main(a):
     seed = next((int(x) for x in a if x.isdigit()), 1); plain = '--plain' in a; rnd = random.Random(seed)
+    only, _, span = (a[a.index('--only') + 1] if '--only' in a else 'code,data,bss,source').partition(':'); kinds = set(only.split(','))
+    low, high = (int(x) for x in span.split('-')) if span else (0, 9999)
     share, most = 0.2, 3                                   # DGROUP has 1.9 KB left
     B = Original(open(os.path.join(BASE, 'tree.txt')).read().strip()); table = json.load(open(os.path.join(BASE, 'names.json')))
     for d in ('src', 'work', 'out'): shutil.rmtree(os.path.join(HOME, d), ignore_errors=True); os.makedirs(os.path.join(HOME, d))
     sources = [n for _, n, _ in table['modules'] if '/' in n]
     old = {n: Part(n, r) for n, r in compile_all(sources, B, lambda n, p: open(p, encoding='latin1', newline='').read()).items()}
-    texts, plain_text, count = {}, {}, {}
+    texts, plain_text, count = {}, {}, {}; inside = {n for k, (m, n, l) in enumerate(table['modules']) if low <= k <= high}
     def padded(n, p):
         t = open(p, encoding='latin1', newline='').read()
         count[n] = 0; plain_text[n] = t
         if not plain and p.endswith('.C') and 'compiler: TC201' not in t[:6000]:
-            t, count[n] = pad_source(t, rnd, share, TOGETHER.get(os.path.basename(n)))
+            u, count[n] = pad_source(t, rnd, share, TOGETHER.get(os.path.basename(n)))      # made always: the others stay the same
+            if 'source' in kinds and n in inside: t = u
         texts[n] = t; return t
     new = compile_all(sources, B, padded); steps = {}; bad = 0
     for n in sources:
@@ -311,6 +319,7 @@ def main(a):
                 if not plain and not here:
                     s = [(*filler.segment_of(B, r)[:2], b'\x90' * rnd2.randint(1, 40)) for r in dict.fromkeys(code) if r not in B.manager and filler.segment_of(B, r)[1] != filler.DATA_OVERLAY]
                     s += [('_DATA', 'DATA', b'\xA5' * rnd2.randint(1, most))] * any(r == 'DATA' for r, _, _ in l) + [('_BSS', 'BSS', rnd2.randint(1, most))] * any(r == 'BSS' for r, _, _ in l)
+                    s = [x for x in s if {'_DATA': 'data', '_BSS': 'bss'}.get(x[0], 'code') in kinds] if low <= k <= high else []
                     if s:
                         q = 'P%03d' % k; put(q, pad_object(q, s)); order.append(q)
                         if on: over.add(q)

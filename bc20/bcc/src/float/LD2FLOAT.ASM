@@ -13,6 +13,7 @@ _BSS		ends
 
 CODE11	segment byte public 'CODE'
 		assume	cs:CODE11,ds:DGROUP
+		extrn	RTL_LDOUBLE_ROUND_TO_FLOAT:near
 		public	RTL_LDOUBLE_TO_FLOAT
 
 RTL_LDOUBLE_TO_FLOAT	proc	far
@@ -34,7 +35,7 @@ RTL_LDOUBLE_TO_FLOAT	proc	far
 		lea	AX,[BP-0Ah]
 		push	AX
 		push	CS
-		call	near ptr $-78h	; LDRNDFLT, in another module: a fixed displacement, no fixup
+		call	RTL_LDOUBLE_ROUND_TO_FLOAT	; far, in the same segment: push cs and a near call
 		mov	BX,word ptr [BP-2]
 		mov	CL,0
 		shl	BX,1

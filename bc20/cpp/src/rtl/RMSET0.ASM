@@ -14,6 +14,7 @@ _BSS		ends
 
 CODE_40	segment byte public 'CODE'
 		assume	cs:CODE_40,ds:DGROUP
+		extrn	RTL_LTOA_CORE:near
 		public	RTL_ITOA10
 
 RTL_ITOA10	proc	far
@@ -25,7 +26,7 @@ RTL_ITOA10	proc	far
 		les	DI,[BP+6]
 		mov	AX,word ptr [BP+0Ah]
 		cwd
-		call	near ptr $-6Ah	; RTL_LTOA_CORE (RAHELP), in another module: a fixed displacement, no fixup
+		call	RTL_LTOA_CORE
 		pop	DS
 		pop	DI
 		pop	SI

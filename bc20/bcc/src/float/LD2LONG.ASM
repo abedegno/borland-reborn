@@ -13,6 +13,7 @@ _BSS		ends
 
 CODE12	segment byte public 'CODE'
 		assume	cs:CODE12,ds:DGROUP
+		extrn	RTL_LDOUBLE_TO_INT64:near
 		public	RTL_LDOUBLE_TO_LONG
 
 RTL_LDOUBLE_TO_LONG	proc	far
@@ -25,7 +26,7 @@ RTL_LDOUBLE_TO_LONG	proc	far
 		lea	AX,[BP-8]
 		push	AX
 		push	CS
-		call	near ptr $-9Bh	; near call to LD2I64 in another module (push cs / ) (across sources: no fixup, a fixed displacement)
+		call	RTL_LDOUBLE_TO_INT64	; far, in the same segment: push cs and a near call
 		mov	AX,word ptr [BP-6]
 		cwd
 		cmp	DX,word ptr [BP-4]

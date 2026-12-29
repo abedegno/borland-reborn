@@ -15,6 +15,7 @@ CODE12	segment byte public 'CODE'
 		assume	cs:CODE12,ds:DGROUP
 
 
+		extrn	RTL_INT64_TO_LDOUBLE:near
 		public	RTL_ULONG_TO_LDOUBLE
 
 RTL_ULONG_TO_LDOUBLE	proc	far
@@ -34,7 +35,7 @@ RTL_ULONG_TO_LDOUBLE	proc	far
 		push	word ptr [BP+8]
 		push	word ptr [BP+6]
 		push	CS
-		call	near ptr $-1BDh	; near call to I642LD in another module (push cs / ) (across sources: no fixup, a fixed displacement)
+		call	RTL_INT64_TO_LDOUBLE	; far, in the same segment: push cs and a near call
 		mov	SP,BP
 		pop	BP
 		retf	8

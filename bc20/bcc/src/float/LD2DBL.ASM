@@ -13,6 +13,7 @@ _BSS		ends
 
 CODE11	segment byte public 'CODE'
 		assume	cs:CODE11,ds:DGROUP
+		extrn	RTL_LDOUBLE_ROUND_TO_DOUBLE:near
 		public	RTL_LDOUBLE_TO_DOUBLE
 
 RTL_LDOUBLE_TO_DOUBLE	proc	far
@@ -34,7 +35,7 @@ RTL_LDOUBLE_TO_DOUBLE	proc	far
 		lea	AX,[BP-0Ah]
 		push	AX
 		push	CS
-		call	near ptr $-74h	; near call to LDRNDDBL in another module (push cs / ) (across sources: no fixup, a fixed displacement)
+		call	RTL_LDOUBLE_ROUND_TO_DOUBLE	; far, in the same segment: push cs and a near call
 		mov	AX,word ptr [BP-9]
 		mov	DI,word ptr [BP-7]
 		mov	CX,word ptr [BP-5]
