@@ -7,131 +7,131 @@
 
 /* MSGTEXT.C has these, because its tables use them as well */
 /* `far' belongs to one name only: with it in front of the list the linker would look for the others in DGROUP */
-extern char far pickSymbolName[], far noPreviousSearch[], far searchNotFound[], far noProgramLoaded[],
-	far enterSearchBytes[];
+extern char TEXT_FAR pickSymbolName[], TEXT_FAR noPreviousSearch[], TEXT_FAR searchNotFound[], TEXT_FAR noProgramLoaded[],
+	TEXT_FAR enterSearchBytes[];
 
 /* near texts, which other files use too */
 extern char enterConditionText[];	/* "Enter expression for conditional breakpoint" */
 
 /* those that the tables have more than once, or not in this order */
-char far enterAddressAndCount[] = "Enter memory address, count";
-char far videoModeNotAvailable[] = "Video mode not available";
-char far unexpectedEndOfLine[] = "Unexpected end of line";
-char far extraInput[] = "Extra input after expression";
-char far closingBracketExpected[] = "']' expected";
-char far invalidOperandS[] = "Invalid operand(s)";
-char far invalidCombination[] = "Invalid operator/data combination";
-char far enterAddressToGoTo[] = "Enter address to position to";
+char TEXT_FAR enterAddressAndCount[] = "Enter memory address, count";
+char TEXT_FAR videoModeNotAvailable[] = "Video mode not available";
+char TEXT_FAR unexpectedEndOfLine[] = "Unexpected end of line";
+char TEXT_FAR extraInput[] = "Extra input after expression";
+char TEXT_FAR closingBracketExpected[] = "']' expected";
+char TEXT_FAR invalidOperandS[] = "Invalid operand(s)";
+char TEXT_FAR invalidCombination[] = "Invalid operator/data combination";
+char TEXT_FAR enterAddressToGoTo[] = "Enter address to position to";
 
 /* errors */
-char far invalidInstructionMnemonic[] = "Invalid instruction mnemonic";
-char far invalidSeparator[] = "Invalid operand separator";
-char far notWithThisOperator[] = "Register cannot be used with this operator";
-char far sameRegisterTwice[] = "Can't use same register twice";
-char far badAddressRegister[] = "Invalid register in address expression";
-char far registerOrDisplacementExpected[] = "Register or displacement expected";
-char far badAddressRegisters[] = "Invalid register combination in address expression";
-char far invalidFarDataAddress[] = "Invalid FARDATA address";
-char far moreThanOneOverride[] = "Can't have more than one segment override";
-char far invalidRegister[] = "Invalid register";
-char far invalidSymbolInOperand[] = "Invalid symbol in operand";
-char far onlyOneOperandSizeAllowed[] = "Only one operand size allowed";
-char far unknownOperandSize[] = "Operand size unknown";
-char far immediateOutOfRange[] = "Immediate operand out of range";
-char far destinationTooFar[] = "Destination too far away";
-char far invalidInstruction[] = "Invalid instruction";
-char far cannotBreakAtAddress[] = "Can't set a breakpoint at this address";
-char far invalidPassCount[] = "Invalid passcount entered";
-char far errorReadingBlock[] = "Error reading block into memory";
-char far errorWritingBlock[] = "Error writing block to disk";
-char far countTooLarge[] = "Count value too large";
-char far overlayNotLoaded[] = "Overlay not loaded";
-char far errorOpeningFile[] = "Error opening file %s";
-char far errorWritingLogFile[] = "Error writing log file %s";
-char far alreadyLogging[] = "Already logging to a file";
-char far sourceFileNotFound[] = "Source file %s not found";
-char far noLineNumbers[] = "No modules have line number information";
-char far noCoprocessorFound[] = "No coprocessor or emulator installed";
-char far errorWritingFile[] = "Error writing to file";
-char far pathNotFound[] = "Path not found";
-char far reloadForArguments[] = "Reload program so arguments take effect?";
-char far unterminatedString[] = "Unterminated string";
-char far invalidCharacterConstant[] = "Invalid character constant";
-char far unknownCharacter[] = "Unknown character";
-char far operandMustBeInMemory[] = "Operand must be memory location";
-char far expressionTooComplex[] = "Expression too complex";
-char far symbolNotFound[] = "Symbol not found";
-char far noTypeForSymbol[] = "No type information for this symbol";
-char far keywordNotSymbol[] = "Keyword not a symbol";
-char far closingParenthesisExpected[] = "')' expected";
-char far unknownSymbol[] = "Unknown symbol";
-char far invalidArgumentList[] = "Invalid argument list";
-char far notAFunctionName[] = "Not a function name";
-char far invalidFunctionParameters[] = "Invalid function parameter(s)";
-char far leftSideNotARecord[] = "Left side not a record, structure or union";
-char far notARecordMember[] = "Not a record, structure or union member";
-char far unknownRecordName[] = "Unknown record, structure or union name";
-char far invalidTypeCast[] = "Invalid type cast";
-char far colonExpected[] = "':' expected";
-char far syntaxErrorText[] = "Syntax error";
-char far divideByZero[] = "Divide by zero";
-char far inactiveScope[] = "Cannot access an inactive scope";
-char far initializationNotComplete[] = "Initialization not complete";
-char far ambiguousSymbolName[] = "Ambiguous symbol name";
-char far valueOutOfRange[] = "Value out of range";
-char far sideEffectsNotPermitted[] = "Expression with side effects not permitted";
-char far illegalCall[] = "Illegal procedure or function call";
-char far constructorsNotCallable[] = "Constructors and destructors cannot be called";
-char far invalidFormatString[] = "Invalid format string";
-char far invalidValueEntered[] = "Invalid value entered";
-char far noHardwareDebugging[] = "No hardware debugging available";
-char far noMoreHardwareBreakpoints[] = "Can't set any more hardware breakpoints";
-char far notAHardwareBreakpoint[] = "Can't set that sort of hardware breakpoint";
-char far noConditionInHardware[] = "Can't set hardware condition on this breakpoint";
-char far noClassesInProgram[] = "Program has no objects or classes";
-char far cannotGoResidentYet[] = "Can't go resident until user program terminates";
-char far notWhenDebuggerResident[] = "Can't do this when Turbo Debugger is resident";
-char far notWhenProgramResident[] = "Can't do this when user program is resident";
-char far invalidWindowHandle[] = "Invalid window handle";
-char far dllAlreadyInList[] = "DLL already in list";
-char far dllNotLoaded[] = "DLL not loaded";
+char TEXT_FAR invalidInstructionMnemonic[] = "Invalid instruction mnemonic";
+char TEXT_FAR invalidSeparator[] = "Invalid operand separator";
+char TEXT_FAR notWithThisOperator[] = "Register cannot be used with this operator";
+char TEXT_FAR sameRegisterTwice[] = "Can't use same register twice";
+char TEXT_FAR badAddressRegister[] = "Invalid register in address expression";
+char TEXT_FAR registerOrDisplacementExpected[] = "Register or displacement expected";
+char TEXT_FAR badAddressRegisters[] = "Invalid register combination in address expression";
+char TEXT_FAR invalidFarDataAddress[] = "Invalid FARDATA address";
+char TEXT_FAR moreThanOneOverride[] = "Can't have more than one segment override";
+char TEXT_FAR invalidRegister[] = "Invalid register";
+char TEXT_FAR invalidSymbolInOperand[] = "Invalid symbol in operand";
+char TEXT_FAR onlyOneOperandSizeAllowed[] = "Only one operand size allowed";
+char TEXT_FAR unknownOperandSize[] = "Operand size unknown";
+char TEXT_FAR immediateOutOfRange[] = "Immediate operand out of range";
+char TEXT_FAR destinationTooFar[] = "Destination too far away";
+char TEXT_FAR invalidInstruction[] = "Invalid instruction";
+char TEXT_FAR cannotBreakAtAddress[] = "Can't set a breakpoint at this address";
+char TEXT_FAR invalidPassCount[] = "Invalid passcount entered";
+char TEXT_FAR errorReadingBlock[] = "Error reading block into memory";
+char TEXT_FAR errorWritingBlock[] = "Error writing block to disk";
+char TEXT_FAR countTooLarge[] = "Count value too large";
+char TEXT_FAR overlayNotLoaded[] = "Overlay not loaded";
+char TEXT_FAR errorOpeningFile[] = "Error opening file %s";
+char TEXT_FAR errorWritingLogFile[] = "Error writing log file %s";
+char TEXT_FAR alreadyLogging[] = "Already logging to a file";
+char TEXT_FAR sourceFileNotFound[] = "Source file %s not found";
+char TEXT_FAR noLineNumbers[] = "No modules have line number information";
+char TEXT_FAR noCoprocessorFound[] = "No coprocessor or emulator installed";
+char TEXT_FAR errorWritingFile[] = "Error writing to file";
+char TEXT_FAR pathNotFound[] = "Path not found";
+char TEXT_FAR reloadForArguments[] = "Reload program so arguments take effect?";
+char TEXT_FAR unterminatedString[] = "Unterminated string";
+char TEXT_FAR invalidCharacterConstant[] = "Invalid character constant";
+char TEXT_FAR unknownCharacter[] = "Unknown character";
+char TEXT_FAR operandMustBeInMemory[] = "Operand must be memory location";
+char TEXT_FAR expressionTooComplex[] = "Expression too complex";
+char TEXT_FAR symbolNotFound[] = "Symbol not found";
+char TEXT_FAR noTypeForSymbol[] = "No type information for this symbol";
+char TEXT_FAR keywordNotSymbol[] = "Keyword not a symbol";
+char TEXT_FAR closingParenthesisExpected[] = "')' expected";
+char TEXT_FAR unknownSymbol[] = "Unknown symbol";
+char TEXT_FAR invalidArgumentList[] = "Invalid argument list";
+char TEXT_FAR notAFunctionName[] = "Not a function name";
+char TEXT_FAR invalidFunctionParameters[] = "Invalid function parameter(s)";
+char TEXT_FAR leftSideNotARecord[] = "Left side not a record, structure or union";
+char TEXT_FAR notARecordMember[] = "Not a record, structure or union member";
+char TEXT_FAR unknownRecordName[] = "Unknown record, structure or union name";
+char TEXT_FAR invalidTypeCast[] = "Invalid type cast";
+char TEXT_FAR colonExpected[] = "':' expected";
+char TEXT_FAR syntaxErrorText[] = "Syntax error";
+char TEXT_FAR divideByZero[] = "Divide by zero";
+char TEXT_FAR inactiveScope[] = "Cannot access an inactive scope";
+char TEXT_FAR initializationNotComplete[] = "Initialization not complete";
+char TEXT_FAR ambiguousSymbolName[] = "Ambiguous symbol name";
+char TEXT_FAR valueOutOfRange[] = "Value out of range";
+char TEXT_FAR sideEffectsNotPermitted[] = "Expression with side effects not permitted";
+char TEXT_FAR illegalCall[] = "Illegal procedure or function call";
+char TEXT_FAR constructorsNotCallable[] = "Constructors and destructors cannot be called";
+char TEXT_FAR invalidFormatString[] = "Invalid format string";
+char TEXT_FAR invalidValueEntered[] = "Invalid value entered";
+char TEXT_FAR noHardwareDebugging[] = "No hardware debugging available";
+char TEXT_FAR noMoreHardwareBreakpoints[] = "Can't set any more hardware breakpoints";
+char TEXT_FAR notAHardwareBreakpoint[] = "Can't set that sort of hardware breakpoint";
+char TEXT_FAR noConditionInHardware[] = "Can't set hardware condition on this breakpoint";
+char TEXT_FAR noClassesInProgram[] = "Program has no objects or classes";
+char TEXT_FAR cannotGoResidentYet[] = "Can't go resident until user program terminates";
+char TEXT_FAR notWhenDebuggerResident[] = "Can't do this when Turbo Debugger is resident";
+char TEXT_FAR notWhenProgramResident[] = "Can't do this when user program is resident";
+char TEXT_FAR invalidWindowHandle[] = "Invalid window handle";
+char TEXT_FAR dllAlreadyInList[] = "DLL already in list";
+char TEXT_FAR dllNotLoaded[] = "DLL not loaded";
 
 /* titles */
-char far enterSearchInstruction[] = "Enter search instruction or bytes";
-char far enterNewData[] = "Enter new data bytes";
-char far enterInstruction[] = "Enter instruction to assemble";
-char far enterNewValue[] = "Enter new value";
-char far enterPortNumber[] = "Enter port number";
-char far enterPortAndValue[] = "Enter port number, value to output";
-char far enterSourceAndDestination[] = "Enter source address, destination, count";
-char far enterFillRange[] = "Enter address, count, byte value";
-char far enterReadFileName[] = "Enter read file name";
-char far enterWriteFileName[] = "Enter write file name";
-char far enterFileToView[] = "Enter name of file to view";
-char far enterLogFileName[] = "Enter log file name";
-char far enterLogComment[] = "Enter comment to add to end of log";
-char far pickModuleTitle[] = "Pick a module";
-char far pickSourceTitle[] = "Pick a source file";
-char far enterCoprocessorValue[] = "Enter new coprocessor register value";
-char far enterProgramName[] = "Enter program name to load";
-char far enterVariableToInspect[] = "Enter variable to inspect";
-char far enterTypeCast[] = "Enter type cast";
-char far enterWatchExpression[] = "Enter expression to watch";
-char far editWatchExpression[] = "Edit watch expression";
-char far enterNewDirectory[] = "Enter new directory";
-char far enterExpressionToEvaluate[] = "Enter expression to evaluate";
-char far enterArguments[] = "Enter command line arguments";
-char far enterSourcePath[] = "Enter source directory path";
-char far enterTabSpacing[] = "Enter tab column spacing";
-char far enterAddressToRunTo[] = "Enter code address to execute to";
-char far enterAnimateDelay[] = "Enter animate delay (10ths of sec)";
-char far enterInspectRange[] = "Enter inspect start index, range";
-char far enterMemoryAddress[] = "Enter memory address";
-char far enterRelocationSegment[] = "Enter new relocation segment value";
-char far enterSymbolTableName[] = "Enter symbol table name";
-char far enterDllName[] = "Enter DLL name to debug startup code";
+char TEXT_FAR enterSearchInstruction[] = "Enter search instruction or bytes";
+char TEXT_FAR enterNewData[] = "Enter new data bytes";
+char TEXT_FAR enterInstruction[] = "Enter instruction to assemble";
+char TEXT_FAR enterNewValue[] = "Enter new value";
+char TEXT_FAR enterPortNumber[] = "Enter port number";
+char TEXT_FAR enterPortAndValue[] = "Enter port number, value to output";
+char TEXT_FAR enterSourceAndDestination[] = "Enter source address, destination, count";
+char TEXT_FAR enterFillRange[] = "Enter address, count, byte value";
+char TEXT_FAR enterReadFileName[] = "Enter read file name";
+char TEXT_FAR enterWriteFileName[] = "Enter write file name";
+char TEXT_FAR enterFileToView[] = "Enter name of file to view";
+char TEXT_FAR enterLogFileName[] = "Enter log file name";
+char TEXT_FAR enterLogComment[] = "Enter comment to add to end of log";
+char TEXT_FAR pickModuleTitle[] = "Pick a module";
+char TEXT_FAR pickSourceTitle[] = "Pick a source file";
+char TEXT_FAR enterCoprocessorValue[] = "Enter new coprocessor register value";
+char TEXT_FAR enterProgramName[] = "Enter program name to load";
+char TEXT_FAR enterVariableToInspect[] = "Enter variable to inspect";
+char TEXT_FAR enterTypeCast[] = "Enter type cast";
+char TEXT_FAR enterWatchExpression[] = "Enter expression to watch";
+char TEXT_FAR editWatchExpression[] = "Edit watch expression";
+char TEXT_FAR enterNewDirectory[] = "Enter new directory";
+char TEXT_FAR enterExpressionToEvaluate[] = "Enter expression to evaluate";
+char TEXT_FAR enterArguments[] = "Enter command line arguments";
+char TEXT_FAR enterSourcePath[] = "Enter source directory path";
+char TEXT_FAR enterTabSpacing[] = "Enter tab column spacing";
+char TEXT_FAR enterAddressToRunTo[] = "Enter code address to execute to";
+char TEXT_FAR enterAnimateDelay[] = "Enter animate delay (10ths of sec)";
+char TEXT_FAR enterInspectRange[] = "Enter inspect start index, range";
+char TEXT_FAR enterMemoryAddress[] = "Enter memory address";
+char TEXT_FAR enterRelocationSegment[] = "Enter new relocation segment value";
+char TEXT_FAR enterSymbolTableName[] = "Enter symbol table name";
+char TEXT_FAR enterDllName[] = "Enter DLL name to debug startup code";
 
-message far errors[] = {
+message TEXT_FAR errors[] = {
 	/*  0 */ { invalidOperandS, 318 },
 	/*  1 */ { invalidInstructionMnemonic, 319 },
 	/*  2 */ { extraInput, 320 },
@@ -226,7 +226,7 @@ message far errors[] = {
 	/* 91 */ { dllNotLoaded, 641 }
 };
 
-message far headings[] = {
+message TEXT_FAR headings[] = {
 	/*  0 */ { enterAddressAndCount, 341 },
 	/*  1 */ { enterConditionText, 160 },
 	/*  2 */ { enterAddressToGoTo, 258 },

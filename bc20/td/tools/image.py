@@ -212,6 +212,8 @@ class Image:
                         break
             else:
                 begin = min(high, 15) if high < 15 else begin
+                if not begin and d[z - 1]:              # texts end the segment before (HINTTEXT.C): their last zero is its, too
+                    begin = int(d[z] == 0)
             starts.append(min(begin, 15))
         self.segs, self.bypara, self.ovr, self.rel = [Seg(0, 0, 0, 0, 1, 0, b'', {}, [])], collections.defaultdict(list), None, []
         for k, s in enumerate(code):

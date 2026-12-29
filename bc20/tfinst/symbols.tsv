@@ -620,7 +620,7 @@ _waitForKey	0E61:0402	provisional
 _waitForRelease	0E61:0356	provisional
 _waitingKey	DS:42FC	provisional
 _waitRetrace	DS:42BA	provisional
-_waitsForAnswer	DS:449C	provisional
+_asksForKey	DS:449C	provisional
 _wantedItem	DS:4412	provisional
 _watchLines	DS:23E0	provisional
 _whichIsOn	0704:2F93	provisional

@@ -5,7 +5,7 @@
 #include "ASK.H"
 
 /* ask with TITLE and HISTORY, and put the bytes that the answer stands for in *TO; how many they are */
-int far pascal askBytes(char **to, message far *title, list **history)
+int far pascal askBytes(char **to, message TEXT_FAR *title, list **history)
 {
 	char *answer;
 	int length = 0;

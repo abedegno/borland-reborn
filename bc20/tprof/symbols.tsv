@@ -1887,7 +1887,7 @@ _waitingHandle	DS:70A2	provisional
 _waitingKey	DS:9268	provisional
 _waitReplyInOneSecond	1A75:0025	provisional
 _waitRetrace	DS:9220	provisional
-_waitsForAnswer	DS:9410	provisional
+_asksForKey	DS:9410	provisional
 _wantAppend	197E:006B	provisional
 _wantedItem	DS:93EC	provisional
 _wantedKinds	DS:4497	provisional

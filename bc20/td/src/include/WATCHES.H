@@ -10,7 +10,7 @@ extern list *watches;
 int far pascal openWatchesWindow(place *size);		/* SIZE 0: as large as fits */
 void far emptyWatchList(void);
 void far createWatches(void);				/* makes the list */
-char * far pascal askExpressionAt(window *w, message far *title, list **history);	/* proposes the name at the cursor of W */
+char * far pascal askExpressionAt(window *w, message TEXT_FAR *title, list **history);	/* proposes the name at the cursor of W */
 char * far askForWatch(void);				/* a text that can be worked out, or 0 */
 int far storeWatchLine(char *text);			/* disposes of TEXT; 1 when it is there */
 int far pascal valueOfSelectedWatch(window *w, address *at, int *type, char **text, unsigned *mask);	/* of the selected

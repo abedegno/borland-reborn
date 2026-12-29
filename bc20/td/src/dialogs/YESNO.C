@@ -1,6 +1,8 @@
 /* target: ovr171 */
 /* tprof: ovr122 */
 /* tdw: seg031_1176 */
+/* td286: seg103 */
+/* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
 /* YESNO.C: a question with Yes, No and Help */
 #include <stdarg.h>
@@ -15,7 +17,7 @@ typedef struct {
 	char answer;
 } question;
 
-#define TEXT_ROOM	132			/* for the question with its arguments */
+#define TEXT_ROOM	131			/* for the question with its arguments */
 #define LEAST_WIDTH	28
 
 /* the items of the dialog */
@@ -57,11 +59,11 @@ int far questionDialogEvent(dialog *d, int item, int event, question *q)
 }
 
 /* 1 for Yes; 0 for No and Esc. M is a format for vsprintf() */
-int far askQuestion(message far *m, ...)
+int far askQuestion(message TEXT_FAR *m, ...)
 {
 	va_list arguments;
-	question q;
 	char text[TEXT_ROOM];
+	question q;
 
 	va_start(arguments, m);
 	q.help = m->help;

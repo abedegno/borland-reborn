@@ -1,6 +1,8 @@
 /* target: ovr170 */
 /* tprof: ovr121 */
 /* tdw: seg031_0EE6 */
+/* td286: seg102 */
+/* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
 /* MSGBOX.C: message boxes: errors, which the user acknowledges with OK, and questions that a key answers. All are dialogs with a
    line of text and one button or two */
@@ -15,9 +17,9 @@
 #include "TEXTS.H"
 
 /* variables that the headers declare */
-char waitsForAnswer, boxShows, menuHasNext;
+char asksForKey, boxShows, menuHasNext;
 
-#define TEXT_ROOM	132			/* for a message with its arguments */
+#define TEXT_ROOM	131			/* for a message with its arguments */
 #define LEAST_WIDTH	24
 
 /* the items of the dialogs */
@@ -72,7 +74,7 @@ int far messageEvent(dialog *d, int item, int event, messageText *m, int key)
 		width = d->size.column = larger(strlen(m->text) + 4, LEAST_WIDTH);
 		i->help = m->help;
 #ifndef INSTALLER
-		if (waitsForAnswer || m->help == 0)
+		if (asksForKey || m->help == 0)
 #endif
 			i->at.column = (width - strlen(i->text)) / 2 - 1;
 #ifndef INSTALLER
@@ -86,7 +88,7 @@ int far messageEvent(dialog *d, int item, int event, messageText *m, int key)
 		d->items[TEXT_ITEM].text = m->text;
 		break;
 	case DE_KEY:
-		if (waitsForAnswer && key != K_ESC && !(key & K_MOUSE) && key != K_NONE && key != K_CLICK && key != K_RIGHT_CLICK) {
+		if (asksForKey && key != K_ESC && !(key & K_MOUSE) && key != K_NONE && key != K_CLICK && key != K_RIGHT_CLICK) {
 			m->key = key;
 			return 1;
 		}
@@ -96,15 +98,15 @@ int far messageEvent(dialog *d, int item, int event, messageText *m, int key)
 
 /* M is a format for vsprintf(). bug (read, not run): the text of a file name or an expression that is longer than TEXT_ROOM is written over the
    stack (read) */
-static void near pascal showBox(message far *m, int beep, va_list arguments)
+static void near pascal showBox(message TEXT_FAR *m, int beep, va_list arguments)
 {
+	char text[TEXT_ROOM];
 	messageText t;
 	char oldBox, oldAsks;
-	char text[TEXT_ROOM];
 
 	oldBox = boxShows;
-	oldAsks = waitsForAnswer;
-	waitsForAnswer = 0;
+	oldAsks = asksForKey;
+	asksForKey = 0;
 	boxShows = BOX_MESSAGE;
 	t.help = m->help;
 	t.text = text;
@@ -112,15 +114,15 @@ static void near pascal showBox(message far *m, int beep, va_list arguments)
 	vsprintf(text, scratch, arguments);
 	if (beep)
 		shortBeep();
-	if (!waitsForAnswer)
+	if (!asksForKey)
 		setState(STATE_ERROR);
 	runDialogBox(m->help == 0 ? &plainDialog : &helpDialog, (dialogHandler)messageEvent, &t);
 	boxShows = oldBox;
-	waitsForAnswer = oldAsks;
+	asksForKey = oldAsks;
 }
 
 /* the box, with a beep, until the user closes it */
-void far showMessage(message far *m, ...)
+void far showMessage(message TEXT_FAR *m, ...)
 {
 	va_list arguments;
 
@@ -128,7 +130,7 @@ void far showMessage(message far *m, ...)
 	showBox(m, 1, arguments);
 }
 
-void far showWithoutBeep(message far *m, ...)
+void far showWithoutBeep(message TEXT_FAR *m, ...)
 {
 	va_list arguments;
 
@@ -137,16 +139,16 @@ void far showWithoutBeep(message far *m, ...)
 }
 
 /* the box stays until a key is pressed, which is the answer; 0 for Esc and the button */
-int far askForKey(message far *m, ...)
+int far askForKey(message TEXT_FAR *m, ...)
 {
 	va_list arguments;
 	messageText t;
-	char oldBox;
 	char text[TEXT_ROOM];
+	char oldBox;
 
 	oldBox = boxShows;
 	va_start(arguments, m);
-	waitsForAnswer = 1;
+	asksForKey = 1;
 	boxShows = BOX_MESSAGE;
 	t.help = m->help;
 	t.text = text;
@@ -155,7 +157,7 @@ int far askForKey(message far *m, ...)
 	vsprintf(text, scratch, arguments);
 	runDialogBox(&keyDialog, (dialogHandler)messageEvent, &t);
 	boxShows = oldBox;
-	waitsForAnswer = 0;
+	asksForKey = 0;
 	return t.key;
 }
 

@@ -1,10 +1,14 @@
 /* target: ovr104 */
+/* td286: seg089_0008 */
+/* td286 part: 0008-22C1 */
+/* td286 opts: -zRHINTTEXT_TEXT -zTCODE -zS */
 /* opts: -mm -O -d -Y -Z -zRHINTTEXT_TEXT -zAOVRCODE -zTOVRCODE -zS */
 /* HINTTEXT.C: the texts for the last line of the screen, which explain the selected item of a menu or a dialog.
    The switches put the initialised data into the segment of the code, and into no group, so that the texts are only in
    memory when the overlay is: -zR and -zT give the name and the class of the segment for data, and -zS without a name
    takes it out of DGROUP. Tables in the DGROUP would have cost 10 KB of it. An address of a text is then an offset in this
    segment. HINTTEXT.H has the numbers, HT_ */
+#include <dos.h>
 #include "MEMORY.H"
 #include "HELP.H"
 #include "HINTTEXT.H"
@@ -272,6 +276,7 @@ static char *hintTexts[] = {
 	"Choose variable category to display",						/* HT_VARIABLE_CATEGORY */
 	addVariable,									/* HT_GLOBALS_WATCH */
 	addVariable,									/* HT_LOCALS_WATCH */
+#ifndef TD286					/* TD286.EXE knows nothing of Windows */
 	"Display one of the Windows allocation information lists",			/* HT_HEAP_DISPLAY */
 	"Select which allocation list to display",					/* HT_HEAP_LIST */
 	"Set where to starting displaying heap",					/* HT_HEAP_START */
@@ -298,14 +303,23 @@ static char *hintTexts[] = {
 	"Choose whether to load symbols for DLL or program",				/* HT_DLL_SYMBOLS */
 	"Pick a source module to load",							/* HT_PICK_MODULE */
 	"Load the highlighted source module"						/* HT_MODULE_LOAD */
+#endif
 };
 
 /* TO needs room for a whole line. Nothing here uses the DS that _loadds sets (inferred: a rule for all files with such
    data) */
-void far _loadds hintText(char far *to, int n)
+#ifdef TD286
+/* the texts are read through the other selector of the segment: that of a code segment allows no reading as data with ES (inferred), and
+   without its bit 3 it is that of the same memory as data */
+#define IN_THIS_SEGMENT(at)	MK_FP(_CS & ~8, at)
+#else
+#define IN_THIS_SEGMENT(at)	((void _seg *)_CS + (void near *)(at))
+#endif
+
+void LOADS_DS hintText(char far *to, int n)
 {
-	char * far *table = (char * far *)((void _seg *)_CS + (void near *)hintTexts);
-	char far *text = (char far *)((void _seg *)_CS + (void near *)table[n]);
+	char * far *table = (char * far *)IN_THIS_SEGMENT(hintTexts);
+	char far *text = (char far *)IN_THIS_SEGMENT(table[n]);
 	int length;
 
 	farMemmove(to, text, length = farStrlen(text));

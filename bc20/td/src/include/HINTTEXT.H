@@ -478,6 +478,11 @@
 #define HT_MODULE_LOAD			268	/* Load the highlighted source module */
 #endif
 
-void far _loadds hintText(char far *to, int n);	/* copies one of them */
+#ifdef TD286
+#define LOADS_DS	huge		/* Turbo C 2.01 has no _loadds */
+#else
+#define LOADS_DS	far _loadds
+#endif
+void LOADS_DS hintText(char far *to, int n);	/* copies one of them */
 
 #endif

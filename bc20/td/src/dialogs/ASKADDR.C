@@ -7,7 +7,7 @@
 #include "EXPR.H"
 
 /* ask with TITLE for an address, and put it into *TO. SEGMENT is for an offset alone. 0 when there is none */
-int far pascal askAddress(address *to, unsigned segment, message far *title, list **history)
+int far pascal askAddress(address *to, unsigned segment, message TEXT_FAR *title, list **history)
 {
 	char *text;
 

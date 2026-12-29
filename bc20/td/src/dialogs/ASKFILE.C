@@ -21,7 +21,7 @@ typedef struct {
 	list **history;
 	char *mask;			/* the name or mask at the start, or 0 */
 	char *shown;			/* the file that the last line tells about */
-	message far *title;
+	message TEXT_FAR *title;
 	char mode;			/* FILE_ */
 	char *result;
 	char reread;			/* the lists do not belong to directory and fileMask any more */
@@ -486,7 +486,7 @@ int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 }
 
 /* the name with its directory, a new block; or 0. MASK is what the input line has at the start; MODE is FILE_ */
-char * far pascal askFile(message far *title, char *mask, char mode, list **history)
+char * far pascal askFile(message TEXT_FAR *title, char *mask, char mode, list **history)
 {
 	request r;
 
@@ -500,7 +500,7 @@ char * far pascal askFile(message far *title, char *mask, char mode, list **hist
 	return r.result;
 }
 
-char * far pascal chooseFileName(message far *title, char *mask, char mode, list **history)
+char * far pascal chooseFileName(message TEXT_FAR *title, char *mask, char mode, list **history)
 {
 	return askFile(title, mask, mode, history);
 }

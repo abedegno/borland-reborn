@@ -1,6 +1,8 @@
 /* target: ovr168 */
 /* tprof: ovr119 */
 /* tdw: seg031_0656 */
+/* td286: seg100 */
+/* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
 /* ASKTEXT.C: asks for a line of text, in a dialog with one input line. The dialog is as wide as the lines of the history need, within
    limits, and shows a few of them */
@@ -16,7 +18,7 @@ window *dialogWindow;
 typedef struct {
 	list **history;			/* or 0 */
 	char *initial;			/* the text at the start, or 0 */
-	message far *title;
+	message TEXT_FAR *title;
 	char *answer;
 } request;
 
@@ -109,7 +111,7 @@ int far textDialogEvent(dialog *d, int item, int event, request *r)
 }
 
 /* ---- a new block with the text, or 0 after Esc; and 0 for an empty text, too, unless EMPTYTOO */
-char * far pascal askTextDialog(message far *title, list **history, char *initial, char emptyToo)
+char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo)
 {
 	request r;
 
@@ -124,22 +126,22 @@ char * far pascal askTextDialog(message far *title, list **history, char *initia
 	return r.answer;
 }
 
-char * far pascal editWithHistory(message far *title, list **history, char *initial)
+char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial)
 {
 	return askTextDialog(title, history, initial, 0);
 }
 
-char * far pascal askMaybeEmpty(message far *title, char *initial)
+char * far pascal askMaybeEmpty(message TEXT_FAR *title, char *initial)
 {
 	return askTextDialog(title, 0, initial, 1);
 }
 
-char * far pascal askLine(message far *title, char *initial)
+char * far pascal askLine(message TEXT_FAR *title, char *initial)
 {
 	return askTextDialog(title, 0, initial, 0);
 }
 
-char * far pascal askText(message far *title, list **history)
+char * far pascal askText(message TEXT_FAR *title, list **history)
 {
 	return askTextDialog(title, history, 0, 0);
 }

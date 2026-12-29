@@ -285,7 +285,7 @@ failed:		dispose(text);
 	return 0;
 }
 
-char * far pascal askExpressionAt(window *w, message far *title, list **history)
+char * far pascal askExpressionAt(window *w, message TEXT_FAR *title, list **history)
 {
 	char *proposal;
 	char *text;

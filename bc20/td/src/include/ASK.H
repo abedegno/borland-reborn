@@ -9,16 +9,16 @@
 
 /* ---- ASKTEXT.C: asks for a line of text. The answers are new blocks. 0 for Esc, and, but for askMaybeEmpty()
    and askTextDialog() with EMPTYTOO, for an empty line */
-char * far pascal askLine(message far *title, char *initial);
-char * far pascal askText(message far *title, list **history);
-char * far pascal askTextDialog(message far *title, list **history, char *initial, char emptyToo);
-char * far pascal askMaybeEmpty(message far *title, char *initial);
-char * far pascal editWithHistory(message far *title, list **history, char *initial);
+char * far pascal askLine(message TEXT_FAR *title, char *initial);
+char * far pascal askText(message TEXT_FAR *title, list **history);
+char * far pascal askTextDialog(message TEXT_FAR *title, list **history, char *initial, char emptyToo);
+char * far pascal askMaybeEmpty(message TEXT_FAR *title, char *initial);
+char * far pascal editWithHistory(message TEXT_FAR *title, list **history, char *initial);
 hint * far textHints(void);
 
 /* ---- ASKADDR.C: the value of a text that was typed. TEXT is a new block, or 0, and is disposed of. All but
    nextAddress() give back 0 when it is empty or wrong; an error has been shown then. SEGMENT is for an offset alone */
-int far pascal askAddress(address *to, unsigned segment, message far *title, list **history);
+int far pascal askAddress(address *to, unsigned segment, message TEXT_FAR *title, list **history);
 int far pascal evaluateAddress(char *text, address *to, unsigned segment);
 int far pascal readNumber(char *text, unsigned long *to);
 int far pascal placeAndSize(char *text, address *to, unsigned segment, int *where);	/* gives the size of what is there, or 0;
@@ -27,7 +27,7 @@ int far pascal nextAddress(char **text, address *to, unsigned segment, int *wher
 									   behind it and a comma */
 
 /* ---- PICKLIST.C: shows a list; the number of the line that was selected, from 1 on, or 0 */
-int far pascal pickFromList(message far *title, lineText text, lineValue value,
+int far pascal pickFromList(message TEXT_FAR *title, lineText text, lineValue value,
 	lineCounter count, int (far *key)(listPane *l, int key), void far *context, char flags);	/* FLAGS: FIND_ */
 
 /* ---- ASKFILE.C: asks for the name of a file, with a list of the files and one of the directories. The two
@@ -35,10 +35,10 @@ int far pascal pickFromList(message far *title, lineText text, lineValue value,
 #define FILE_ANY	0		/* any name will do */
 #define FILE_EXISTS	1		/* there must be such a file */
 #define FILE_NEW	2		/* the file is made; an old one only when the user agrees */
-char * far pascal askFile(message far *title, char *mask, char mode, list **history);
-char * far pascal chooseFileName(message far *title, char *mask, char mode, list **history);
+char * far pascal askFile(message TEXT_FAR *title, char *mask, char mode, list **history);
+char * far pascal chooseFileName(message TEXT_FAR *title, char *mask, char mode, list **history);
 int far pascal currentPathName(char **to);	/* put the current drive and directory in *TO; 0 when the drive fails */
-int far pascal askBytes(char **to, message far *title, list **history);	/* ASKBYTES.C: how many; *TO is a new block */
+int far pascal askBytes(char **to, message TEXT_FAR *title, list **history);	/* ASKBYTES.C: how many; *TO is a new block */
 int far pascal textToBytes(char *text);
 
 #endif

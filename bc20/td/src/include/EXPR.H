@@ -346,7 +346,7 @@ extern char wordsAreNames;				/* an instruction is read; no operators in words, 
 extern char dotWillDo;					/* ovr138: a name may begin with a dot */
 
 /* ---- EVALUATE.C. What gives a `where' gives an AT_ of VALUETXT.H, or AT_NOWHERE */
-char * far pascal askForValue(message far *title, list **history, int *type, address *to, char *where);
+char * far pascal askForValue(message TEXT_FAR *title, list **history, int *type, address *to, char *where);
 void far pascal runCompiledExpression(node *from, char count, typeBuffer *types, char typeCount);
 void far lookEverywhere(void);
 void far pascal narrowReal(char number);

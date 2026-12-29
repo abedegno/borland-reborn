@@ -68,6 +68,7 @@ _askQuestion	001F:11EB	provisional
 _askRetry	0004:0213	provisional
 _askRunAddress	001E:0949	provisional
 _askSaveConfiguration	0005:1591	provisional
+_asksForKey	DS:9642	provisional
 _askSourcePath	0005:1634	provisional
 _askWatch	0018:14A4	provisional
 _askWhatToShow	0013:1EBC	provisional
@@ -1364,7 +1365,6 @@ _vsprintf	0001:0945	provisional
 _waitAfterMessage	DS:0185	provisional
 _waitForRelease	0019:0381	provisional
 _waitingKey	DS:95FD	provisional
-_waitsForAnswer	DS:9642	provisional
 _waitsForOverlay	0021:04D7	provisional
 _wantedItem	DS:84E8	provisional
 _wantsAddress	DS:7A5A	provisional

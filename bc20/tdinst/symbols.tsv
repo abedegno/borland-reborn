@@ -634,7 +634,7 @@ _waitForKey	0E7C:0401	provisional
 _waitForRelease	0E7C:0355	provisional
 _waitingKey	DS:43EE	provisional
 _waitRetrace	DS:43AC	provisional
-_waitsForAnswer	DS:458E	provisional
+_asksForKey	DS:458E	provisional
 _wantedItem	DS:4504	provisional
 _watchLines	DS:27E8	provisional
 _whichIsOn	0721:2F9B	provisional

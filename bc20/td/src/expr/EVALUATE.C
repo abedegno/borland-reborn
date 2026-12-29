@@ -226,7 +226,7 @@ int far pascal testIsTrue(node *from, char count, typeBuffer *types, char typeCo
 
 /* asks for an expression, which only knows the names visible in the current window, and works it out. Gives the text, a
    block of its own, or 0 */
-char * far pascal askForValue(message far *title, list **history, int *type, address *to, char *where)
+char * far pascal askForValue(message TEXT_FAR *title, list **history, int *type, address *to, char *where)
 {
 	char *text;
 	unsigned mask;

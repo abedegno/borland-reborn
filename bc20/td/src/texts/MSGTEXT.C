@@ -10,59 +10,59 @@
 #ifdef TD286
 char enterConditionText[] = "Enter expression for conditional breakpoint";	/* for ERRTEXT.C; in the others STRINGS.C has it */
 #endif
-char far pickSymbolName[] = "Pick a symbol name";
-char far noPreviousSearch[] = "No previous search expression";
-char far searchNotFound[] = "Search expression not found";
-char far noProgramLoaded[] = "No program loaded";
-char far enterSearchBytes[] = "Enter search bytes";
+char TEXT_FAR pickSymbolName[] = "Pick a symbol name";
+char TEXT_FAR noPreviousSearch[] = "No previous search expression";
+char TEXT_FAR searchNotFound[] = "Search expression not found";
+char TEXT_FAR noProgramLoaded[] = "No program loaded";
+char TEXT_FAR enterSearchBytes[] = "Enter search bytes";
 
 /* messages */
-char far invalidNumberEntered[] = "Invalid number entered";
-char far noHelpHere[] = "No help for this context";
-char far helpFileNotFound[] = "Help file %s not found";
-char far errorSwappingIn[] = "Error swapping in user program, program reloaded";
-char far noEditProgram[] = "Edit program not specified";
-char far cannotSwapToDisk[] = "Can't swap user program to disk";
-char far cannotRunCommandProcessor[] = "Can't execute DOS command processor";
-char far invalidSymbolTable[] = "Program has invalid symbol table";
-char far noMemoryForSymbolTable[] = "Not enough memory to load symbol table";
-char far programNotFound[] = "Program not found";
-char far wrongLinkerVersion[] = "Program linked with wrong linker version";
-char far noSymbolTable[] = "Program has no symbol table";
-char far noMemoryForProgram[] = "Not enough memory to load program";
-char far noMemoryForOperation[] = "Not enough memory for selected operation";
-char far tooManyFilesMatch[] = "Too many files match wildcard mask";
-char far pathOrFileNotFound[] = "Path or file not found";
-char far overwriteFile[] = "Overwrite %s?";
-char far videoModeSwitched[] = "Video mode switched while flipping pages";
-char far noSpaceForMacros[] = "Run out of space for keystroke macros";
-char far pressKeyToAssign[] = "Press key to assign macro to";
-char far alreadyRecording[] = "Already recording, do you want to abort?";
-char far overwriteMacro[] = "Overwrite existing macro on selected key";
-char far pressKeyToDelete[] = "Press key to delete macro from";
-char far errorSavingConfiguration[] = "Error saving configuration";
-char far sendProgramOverLink[] = "Program out of date on remote, send over link?";
-char far reloadEndedProgram[] = "Program already terminated, Reload?";
-char far badConfigurationName[] = "Bad configuration file name";
-char far symbolTableNotFound[] = "Symbol table file not found";
-char far valueMustBeBetween[] = "Value must be between %d and %d";
+char TEXT_FAR invalidNumberEntered[] = "Invalid number entered";
+char TEXT_FAR noHelpHere[] = "No help for this context";
+char TEXT_FAR helpFileNotFound[] = "Help file %s not found";
+char TEXT_FAR errorSwappingIn[] = "Error swapping in user program, program reloaded";
+char TEXT_FAR noEditProgram[] = "Edit program not specified";
+char TEXT_FAR cannotSwapToDisk[] = "Can't swap user program to disk";
+char TEXT_FAR cannotRunCommandProcessor[] = "Can't execute DOS command processor";
+char TEXT_FAR invalidSymbolTable[] = "Program has invalid symbol table";
+char TEXT_FAR noMemoryForSymbolTable[] = "Not enough memory to load symbol table";
+char TEXT_FAR programNotFound[] = "Program not found";
+char TEXT_FAR wrongLinkerVersion[] = "Program linked with wrong linker version";
+char TEXT_FAR noSymbolTable[] = "Program has no symbol table";
+char TEXT_FAR noMemoryForProgram[] = "Not enough memory to load program";
+char TEXT_FAR noMemoryForOperation[] = "Not enough memory for selected operation";
+char TEXT_FAR tooManyFilesMatch[] = "Too many files match wildcard mask";
+char TEXT_FAR pathOrFileNotFound[] = "Path or file not found";
+char TEXT_FAR overwriteFile[] = "Overwrite %s?";
+char TEXT_FAR videoModeSwitched[] = "Video mode switched while flipping pages";
+char TEXT_FAR noSpaceForMacros[] = "Run out of space for keystroke macros";
+char TEXT_FAR pressKeyToAssign[] = "Press key to assign macro to";
+char TEXT_FAR alreadyRecording[] = "Already recording, do you want to abort?";
+char TEXT_FAR overwriteMacro[] = "Overwrite existing macro on selected key";
+char TEXT_FAR pressKeyToDelete[] = "Press key to delete macro from";
+char TEXT_FAR errorSavingConfiguration[] = "Error saving configuration";
+char TEXT_FAR sendProgramOverLink[] = "Program out of date on remote, send over link?";
+char TEXT_FAR reloadEndedProgram[] = "Program already terminated, Reload?";
+char TEXT_FAR badConfigurationName[] = "Bad configuration file name";
+char TEXT_FAR symbolTableNotFound[] = "Symbol table file not found";
+char TEXT_FAR valueMustBeBetween[] = "Value must be between %d and %d";
 
 /* titles */
-char far enterFileOffset[] = "Enter new file offset";
-char far enterLineNumber[] = "Enter new line number";
-char far enterSearchString[] = "Enter search string";
-char far enterNewBytes[] = "Enter new bytes";
-char far pickWindowTitle[] = "Pick a window";
-char far enterConfigurationName[] = "Enter name of configuration file";
-char far pickMethodName[] = "Pick a method name";
+char TEXT_FAR enterFileOffset[] = "Enter new file offset";
+char TEXT_FAR enterLineNumber[] = "Enter new line number";
+char TEXT_FAR enterSearchString[] = "Enter search string";
+char TEXT_FAR enterNewBytes[] = "Enter new bytes";
+char TEXT_FAR pickWindowTitle[] = "Pick a window";
+char TEXT_FAR enterConfigurationName[] = "Enter name of configuration file";
+char TEXT_FAR pickMethodName[] = "Pick a method name";
 
 #ifndef PROFILER
 /* two more messages, for Windows programs */
-char far notAWindowsProgram[] = "You are not debugging a Windows program";
-char far sysreqInterrupt[] = "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?";
+char TEXT_FAR notAWindowsProgram[] = "You are not debugging a Windows program";
+char TEXT_FAR sysreqInterrupt[] = "Ctrl-Alt-Sysreq interrupt, system crash possible, continue?";
 #endif
 
-message far messages[] = {
+message TEXT_FAR messages[] = {
 	/*  0 */ { noPreviousSearch, 5 },
 	/*  1 */ { searchNotFound, 6 },
 	/*  2 */ { invalidNumberEntered, 10 },
@@ -102,7 +102,7 @@ message far messages[] = {
 #endif
 };
 
-message far listTitles[] = {
+message TEXT_FAR listTitles[] = {
 	/*  0 */ { enterFileOffset, 3 },
 	/*  1 */ { enterLineNumber, 4 },
 	/*  2 */ { enterSearchBytes, 7 },

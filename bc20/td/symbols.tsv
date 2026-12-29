@@ -2434,7 +2434,7 @@ _waitingAnswer	DS:8A24	provisional
 _waitingKey	DS:89F2	provisional
 _waitReplyInOneSecond	04CF:02BB	provisional
 _waitRetrace	DS:871A	provisional
-_waitsForAnswer	DS:9DD0	provisional
+_asksForKey	DS:9DD0	provisional
 _waitsForOverlay	1402:01DC	provisional
 _wantedItem	DS:8082	provisional
 _wantsAddress	DS:97A0	provisional

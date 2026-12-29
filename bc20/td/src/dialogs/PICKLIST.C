@@ -1,6 +1,8 @@
 /* target: ovr166 */
 /* tprof: ovr123 */
 /* tdw: seg033_0128 */
+/* td286: seg003 */
+/* td286 opts: -Z- */
 /* opts: -mm -O -d -Y -Z */
 /* PICKLIST.C: lets the user select a line of a list, in a dialog that is as large as the list needs. The lines come from functions of the
    caller */
@@ -11,7 +13,7 @@
 
 typedef struct {
 	int chosen;			/* number of the line, from 1 on; 0 for none */
-	message far *title;
+	message TEXT_FAR *title;
 	listSource source;
 	char flags;			/* how letters find a line: FIND_ */
 } request;
@@ -82,7 +84,7 @@ int far listDialogEvent(dialog *d, int item, int event, request *r)
 
 /* the number of the line, from 1 on, or 0 when none was chosen. KEY gets the keys that the list does not know, or is 0; the functions
    get CONTEXT */
-int far pascal pickFromList(message far *title, lineText text, lineValue value, lineCounter count,
+int far pascal pickFromList(message TEXT_FAR *title, lineText text, lineValue value, lineCounter count,
 	int (far *key)(listPane *l, int key), void far *context, char flags)
 {
 	request r;

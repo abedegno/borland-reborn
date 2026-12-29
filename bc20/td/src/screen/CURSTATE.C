@@ -30,7 +30,7 @@ void far showState(void)
 	setState(taskCount() > 0 ? STATE_READY_TASKS
 		: macroState == MACRO_RECORDS ? STATE_RECORDING
 		: dragging ? (dragging == DR_KEYS ? STATE_MOVE_RESIZE : STATE_MOVE)
-		: dialogWindow && boxShows != BOX_PROMPT && !helpActive && !messageShown ? (boxShows && !waitsForAnswer ? STATE_ERROR : STATE_PROMPT)
+		: dialogWindow && boxShows != BOX_PROMPT && !helpActive && !messageShown ? (boxShows && !asksForKey ? STATE_ERROR : STATE_PROMPT)
 		: messageShown ? STATE_STATUS
 		: helpActive ? STATE_HELP
 #if !defined(PROFILER) && !defined(INSTALLER)

@@ -33,9 +33,15 @@ typedef union {
 
 #define POINTER(at)	(*(void far **)&(at))		/* an address that is one of the debugger's own */
 
-/* ---- a message: a text, and the number of its help. MESSAGES.H has their tables */
+/* ---- a message: a text, and the number of its help. MESSAGES.H has their tables. TD286.EXE has the texts in DGROUP, which overlays do not
+   need there; in the others they are far, each in a segment of its own */
+#ifdef TD286
+#define TEXT_FAR
+#else
+#define TEXT_FAR	far
+#endif
 typedef struct {
-	char far *text;
+	char TEXT_FAR *text;
 	int help;
 } message;
 
