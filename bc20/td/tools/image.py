@@ -185,7 +185,7 @@ class Image:
                     calls.append(ins.near_branch16)
                 elif fc == FlowControl.INDIRECT_BRANCH:
                     if ins.op0_kind == OpKind.MEMORY and ins.segment_prefix == Register.CS and ins.memory_base == Register.BX:
-                        t = ins.memory_displacement
+                        t = self._base(s, p, ins.memory_displacement)
                         ent = self._table(s, f, p, t)
                         todo += ent; end = max(end, t + 2 * len(ent))
                     break
@@ -193,6 +193,11 @@ class Image:
                     break
                 p = nxt
         return end, calls, near
+
+    def _base(self, s, at, t):
+        # a switch with two tables (values, then addresses) has the second at BX + displacement
+        m = list(re.finditer(rb'\xb9(..)\xbb(..)\x2e\x8b\x07', s.code[max(0, at - 32 - s.start):at - s.start], re.S))
+        return (struct.unpack('<H', m[-1].group(2))[0] + t) & 0xffff if m else t
 
     def _table(self, s, f, at, t):
         """the targets in a switch's jump table at T"""
@@ -273,7 +278,7 @@ class Image:
                     elif len(z) > 2 and all(32 <= c < 127 or c in (10, 13, 9) for c in z) and off < len(self.dgroup.code):
                         note = repr(z.decode('latin1'))
                 if ins.flow_control == FlowControl.INDIRECT_BRANCH and ins.segment_prefix == Register.CS and ins.memory_displ_size:
-                    n = len(self._table(s, start, p, ins.memory_displacement)); T = ins.memory_displacement
+                    n = len(self._table(s, start, p, ins.memory_displacement)); T = self._base(s, p, ins.memory_displacement)
                     tables[T] = n
                     head = s.code[max(0, p - 32 - s.start):p - s.start]
                     m = list(re.finditer(rb'\xb9(..)\xbb(..)\x2e\x8b\x07', head, re.S))

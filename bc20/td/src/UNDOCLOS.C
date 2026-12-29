@@ -28,7 +28,7 @@ int far undoClose(void)
 	if (closedWindow) {
 		w = closedWindow;
 		closedWindow = 0;
-		w->flags = w->flags & ~WF_CLOSED | WF_REOPENED;
+		w->flags = w->flags & ~WF_CLOSED | WF_CHANGED;
 		takeNumber(w);
 		bringToFront(w);
 		return 1;

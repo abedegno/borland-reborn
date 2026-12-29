@@ -5,8 +5,8 @@
 #include <dos.h>
 #include "TD.H"
 
-extern char programRuns;
-extern char largeReserve;
+extern char menusOpen;
+extern char boxShows;
 extern void far *_heapbase;		/* C0's: where the far heap begins */
 extern void far *heapStart;
 extern list *farBlocks;			/* segments and offsets in turn */
@@ -48,7 +48,7 @@ int far pascal enoughMemory(register int size)
 {
 	register unsigned needed;
 
-	needed = programRuns ? largeReserve ? size * 2 : size * 3 / 2 + 512 : size + 1024;
+	needed = menusOpen ? boxShows ? size * 2 : size * 3 / 2 + 512 : size + 1024;
 	if (needed && coreleft() < needed) {
 		forgetClosed();
 		if (coreleft() < needed)

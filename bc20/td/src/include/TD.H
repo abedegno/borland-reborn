@@ -69,29 +69,140 @@ typedef int (far pascal *comparison)(void *key, void far *element);
 typedef struct {
 	char left, top, right, bottom;
 } rectangle;
+/* ---- places and rectangles. Both corners of a rectangle belong to it. The code often handles a place, or a
+   corner, as one int, with the row in the high byte: so two places are added, too */
+typedef struct {
+	char column, row;
+} place;
+#define WHOLE(p)	(*(int *)&(p))			/* a place as one int */
+#define FIRST(r)	(*(int *)&(r)->left)		/* the corners of a rectangle */
+#define LAST(r)		(*(int *)&(r)->right)
+
+/* ---- colours. An attribute is one of the foregrounds with one of the backgrounds; a kind of window has a set */
+typedef struct {
+	unsigned char unknown0;
+	unsigned char text;		/* foregrounds: text, and the frame of a window that is not the current one */
+	unsigned char unknown2;
+	unsigned char shadow;		/* of a button */
+	unsigned char unknown4;
+	unsigned char bar;		/* scroll bars */
+	unsigned char unknown6;
+	unsigned char frame;		/* the frame of the current window */
+	unsigned char background;
+	unsigned char background2;	/* of the first set: while a window is moved, the background of that window */
+	unsigned char unknown10;
+	unsigned char barBackground;	/* of scroll bars, while a dialog is open that the window is not */
+	unsigned char unknown12[3];
+	unsigned char symbol;		/* foreground of the symbols in the frame that the mouse can press */
+	unsigned char unknown16[4];
+	char flat;			/* the window throws no shadow */
+} colourSet;
+extern colourSet *colourSets;		/* DS:90C6 */
+
+/* ---- panes: the parts of a window. They are numbered from 1 */
+struct window;
+struct menu;
+typedef struct {
+	void (far *show)(struct window *w, int what);		/* PS_ */
+	int (far *key)(struct window *w, int key);
+	int (far *click)(struct window *w, int row, int line);	/* called by the list pane */
+	int (far *mark)(struct window *w, int what);		/* PM_: shows or moves the selected line */
+	struct menu *localMenu;
+	int help;			/* number of the help text */
+} paneType;
+typedef struct {
+	rectangle area;			/* counted from the window's corner */
+	paneType type;
+} pane;
+#define PS_DRAW		0
+#define PS_ENTER	1		/* it becomes the current pane */
+#define PS_LEAVE	2
+#define PM_SHOW		0
+#define PM_HIDE		1
+#define PM_LINE		4		/* and more: go to that line less 4 */
+#define PM_SIDEWAYS	0x8000		/* with the others: the column, not the line */
+
+/* ---- windows */
 typedef struct window {
-	int unknown0[2];
+	rectangle restored;		/* the frame it had before it was zoomed or made an icon */
 	rectangle frame;
-	rectangle inside;
-	char unknown12[4];
-	char type;			/* a WINDOWTYPE, of windowTypes[] */
-	char unknown17[2];
-	char colour;
-	char *colours;
+	rectangle inside;		/* the current pane, or all within the frame */
+	place least;			/* the smallest size */
+	list *panes;
+	char pane;			/* number of the current one */
+	char entered;			/* number of the one that got PS_ENTER, or 0 */
+	char border;			/* WB_ */
+	char attribute;			/* of the text */
+	colourSet *colours;
 	char flags;			/* WF_ */
 	int kind;			/* W_ */
-	char savedArea;			/* what it covers: a handle of SAVEAREA.C */
-	char unknown26[12];
-	void *data;			/* the pane's own */
+	unsigned char image;		/* what is in it: number of a block of seg012 */
+	int *covered;			/* the cells that a window without kind covers */
+	char *title;
+	void (far *arrange)(struct window *w);	/* adds the panes, whenever the size is new */
+	void (far *closed)(struct window *w);
+	void *data;			/* the window's own */
+	struct windowType *type;
+	char *shadowed;			/* the attributes that its shadow covers */
 } window;
-#define WF_CLOSED	4		/* off the screen, kept for "undo close" */
-#define WF_REOPENED	8
-#define WF_ICON		0x10
-typedef int (far *windowTest)(window *w, void *context);
 
-extern list *windows;
+#define WB_NONE		0
+#define WB_BLANK	1
+#define WB_SINGLE	2
+#define WB_DOUBLE	3
+
+#define WF_ZOOMED	1
+#define WF_CENTRED	2		/* the title is in the middle */
+#define WF_CLOSED	4		/* off the screen, kept for "undo close"; also while it is drawn */
+#define WF_CHANGED	8		/* has to be drawn anew */
+#define WF_ICON		0x10
+#define WF_NOZOOM	0x20
+#define WF_CLOSEBOX	0x40		/* there is a symbol to close it, and the title begins after it */
+
+/* window.kind. A window without one (a menu, a dialog, a message) is not in the list of windows by itself */
+#define W_NONE		0
+#define W_CPU		1
+#define W_FILE		2
+#define W_MODULE	3
+#define W_VARIABLES	4
+#define W_LOG		5
+#define W_INSPECTOR	7
+#define W_WATCHES	8
+#define W_COPROCESSOR	9
+#define W_STACK		10
+#define W_BREAKPOINTS	11
+#define W_DUMP		12
+#define W_REGISTERS	13
+#define W_HIERARCHY	14
+#define W_CLASS		15
+#define W_HISTORY	16
+#define W_MESSAGES	17		/* of Windows */
+#define W_EVERY		18		/* for changedKind(): every window */
+
+/* what buildWindow() makes a window from */
+typedef struct windowType {
+	place *least;
+	char colours;			/* which of colourSets */
+	char border;			/* WB_ */
+	void (far *arrange)(window *w);
+	void (far *closed)(window *w);
+	int kind;			/* W_ */
+	int dataSize;
+	int help;
+	rectangle last;			/* where the last one of them was, if there was one */
+} windowType;
+
+typedef int (far *windowTest)(window *w, void *context);
 extern window *currentWindow;
 window * far pascal findWindow(windowTest test, void *context);
+void far pascal bringToFront(window *w);
+window * far pascal windowAt(int number);	/* in the list of windows: the last one is in front */
+void far pascal disposeWindow(window *w);
+int far pascal takeNumber(window *w);
+void far pascal yieldNumber(window *w);
+void far toggleIcon(window *w);
+
+extern list *windows;
 
 /* ---- what a program window says when memory runs out */
 void far outOfMemory(void);
@@ -202,13 +313,6 @@ void far saveOwnScreen(void);
 void far showProgramScreen(void);
 void far showOwnScreen(void);
 
-/* ---- windows: order, numbers, icons */
-void far pascal bringToFront(window *w);
-window * far pascal windowAt(int number);
-void far pascal disposeWindow(window *w);
-int far pascal takeNumber(window *w);
-void far pascal yieldNumber(window *w);
-void far toggleIcon(window *w);
 
 /* ---- texts that several files use: they lie together in DGROUP, 5443h to 5605h and about 5AF0h to 5BC8h */
 extern char blankText[];		/* " " */

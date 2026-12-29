@@ -23,7 +23,7 @@ void far pascal fillPart(int far *buffer, register rectangle *area, register rec
 }
 
 /* change only the colour */
-void far pascal colourPart(int far *buffer, register rectangle *area, register rectangle *part, char colour)
+void far pascal colourPart(int far *buffer, register rectangle *area, register rectangle *part, int colour)
 {
 	int row, width;
 	char far *p;

@@ -8,15 +8,6 @@
 #define CELL(colour, c)	(((colour) << 8) + (c))		/* for a constant character; CELLOF of B5.H for a variable */
 #define GREY_BLANK	0x720
 
-/* ---- places and rectangles. Both corners of a rectangle belong to it. The code often handles a place, or a
-   corner, as one int, with the row in the high byte: so two places are added, too */
-typedef struct {
-	char column, row;
-} place;
-#define WHOLE(p)	(*(int *)&(p))			/* a place as one int */
-#define FIRST(r)	(*(int *)&(r)->left)		/* the corners of a rectangle */
-#define LAST(r)		(*(int *)&(r)->right)
-
 /* the characters and colours of a box, in the order in which drawBox() uses them */
 typedef struct {
 	int topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left;
@@ -26,7 +17,7 @@ typedef struct {
    same origin as AREA, and AT is counted from the corner of AREA */
 void far pascal fillBuffer(int far *buffer, rectangle *area, int cell);
 void far pascal fillPart(int far *buffer, rectangle *area, rectangle *part, int cell);
-void far pascal colourPart(int far *buffer, rectangle *area, rectangle *part, char colour);
+void far pascal colourPart(int far *buffer, rectangle *area, rectangle *part, int colour);
 void far pascal copyPart(int far *buffer, rectangle *area, int far *from, rectangle *part);
 int far pascal widthOf(rectangle *r);
 int far pascal heightOf(rectangle *r);
@@ -175,8 +166,6 @@ int far getCursorShape(void);
 
 /* ---- of other packages. symbols.tsv has names for these three that do not fit what they are */
 					/* A4: the link to TDREMOTE is open */
-#define menusOpen	programRuns	/* ovr076 counts the open menus here */
-#define boxShows	largeReserve
 extern char linkOpen;
 extern char menusOpen;
 extern char boxShows;			/* the kind of the box that shows: BOX_, 0 for none */

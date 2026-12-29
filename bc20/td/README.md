@@ -46,8 +46,9 @@ Tested here:
   That Borland used a pre-release compiler is an inference.
 - **Switches** ([map/compiler.tsv](map/compiler.tsv)). `-O` and `-Y` are needed, `-Y` in resident files too: it makes the
   `inc bp` in near functions. `-G`, `-K`, `-N`, `-a`, `-1`, `-r-` and `-ml` can be ruled out. `-d` and `-v` make no
-  difference in the first 16 files. We use `-d` as TDSTRIP does. `-Z` is needed for `VIDEO.C`, and all others match with it
-  too, so it is taken for a switch of the whole program.
+  difference in the first 16 files. We use `-d` as TDSTRIP does. `VIDEO.C` matches only with `-Z`, `WINFRAME.C`
+  only without it, and all other files with both. So either Borland did not use it for every file, or one of these two sources
+  is not yet as it was.
 - **Linker: a TLINK from 3.0 to 4.0, with `/o#fe`** ([map/linker.txt](map/linker.txt)). That switch puts `INT 0FEh` in the
   stubs. The reason must be that the debugged program may use 3Fh itself. All three versions sign the file with the same
   bytes, so the version is not known. The smaller programs of the same product used 3.0.

@@ -41,7 +41,7 @@ A source begins like this, with `-Y` for resident files too:
 
 ```
 /* target: ovr147 */
-/* opts: -mm -O -d -Y -Z */
+/* opts: -mm -O -d -Y -Z */	(try without -Z, too: some files may need that)
 /* TYPENAME.C: names for values of types */
 ```
 
@@ -97,7 +97,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | B2 | Main loop, menus, keys, mouse | seg009 1241=, seg015 2302=, seg019 3103=, ovr076 5126=, ovr103 2794~, ovr104 9920=, ovr105 2533 | 27019 | 149 | B5 B1 C1 B3 B4 |
 | B3 | List pane and dialog boxes | seg038 3927~, ovr117 13635= | 17562 | 35 | B5 B1 B2 E1 B4 |
 | B4 | Prompts, messages, help | ovr107 1874~, ovr129 333=, ovr130 244=, ovr156 3394=, ovr159 3191=, ovr165 261, ovr166 443=, ovr168 588=, ovr170 633=, ovr171 222= | 11183 | 93 | B3 B5 A4 B1 B2 |
-| B5 | Windows | seg020 9436~, ovr088 1345~, ovr106 3199~, ovr169 1569= | 15549 | 123 | B1 B2 A3 D4 D3 |
+| B5 (done) | Windows | seg020 9436~, ovr088 1345~, ovr106 3199~, ovr169 1569= | 15549 | 123 | B1 B2 A3 D4 D3 |
 | C1 | Running the program | seg016 2467, seg039 7265, seg041 2616, seg042 732, seg043 1526 | 14606 | 131 | C2 A4 C3 A3 E1 |
 | C2 | Breakpoints and program memory | seg033 2357, seg040 1704~, seg046 845, ovr109 811, ovr161 394 | 6111 | 100 | A4 B5 C3 E1 A3 |
 | C3 | Loading and the state of the program | seg047 1409, ovr090 265, ovr108 1815, ovr131 593, ovr132 1023, ovr152 1587~, ovr155 1404~, ovr158 2159, ovr160 454~, ovr189 199 | 10908 | 90 | E1 C2 A4 C4 B1 B2 |

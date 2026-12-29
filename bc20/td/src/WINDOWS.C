@@ -1,0 +1,1341 @@
+/* target: seg020 */
+/* opts: -mm -O -d -Y -Z */
+/* WINDOWS.C: the list of windows, their panes, frames, titles, shadows and scroll bars. A window is drawn in memory
+   first ("image"), and what shows of it is brought to the screen */
+#include "B5.H"
+
+#define TITLE_ROOM	80
+#define SHADOW_ROOM	80			/* cells for a side of a shadow */
+
+/* characters in the frame */
+#define ZOOM_SIGN	0x18			/* arrows up, down and both ways */
+#define ICON_SIGN	0x19
+#define RESTORE_SIGN	0x12
+#define CLOSE_SIGN	0xFE
+#define DOUBLE_LINE	0xCD
+#define SINGLE_LINE	0xC4
+#define LAST_CORNER	0xD9
+#define NOTE_MARK	0xFF			/* in a title, before the note */
+
+/* characters of scroll bars */
+#define TO_LEFT		0x11
+#define TO_RIGHT	0x10
+#define TO_TOP		0x1E
+#define TO_BOTTOM	0x1F
+#define THUMB		0xFE
+#define BAR		0xB1
+
+typedef void (far *paneShow)(window *w, int what);
+typedef int (far *paneKeys)(window *w, int key);
+typedef int (far *paneClick)(window *w, int row, int line);
+typedef int (far *paneMark)(window *w, int what);
+
+static void near pascal leavePane(window *w);
+static void near pascal enterPane(window *w);
+
+pane * far pascal currentPane(register window *w)
+{
+	return listItem(w->panes, w->pane);
+}
+
+window * far pascal numberedWindow(register int n)
+{
+	return between(n, 0, 8) ? numbers[n] : 0;
+}
+
+int far pascal windowNumber(register window *w)
+{
+	register int n;
+
+	for (n = 0; n < 9; n++)
+		if (numbers[n] == w)
+			return n + 1;
+	return 0;
+}
+
+int far pascal frameColour(register window *w, register int current)
+{
+	return current ? w->colours->frame | w->colours->background : w->colours->text | w->colours->background;
+}
+
+/* put the symbol that closes a window into the frame */
+void far pascal addCloseBox(register window *w)
+{
+	int far *cell;
+	int symbol;
+	register int colour;
+
+	cell = (int far *)areaAt(w->image) + 2;
+	colour = frameColour(w, 1);
+	symbol = w->colours->symbol | w->colours->background;
+	*cell++ = CELL(colour, '[');
+	*cell++ = CELL(symbol, CLOSE_SIGN);
+	*cell++ = CELL(colour, ']');
+	w->flags |= WF_CLOSEBOX;
+}
+
+/* the symbols and the number in the frame, and the corner that the mouse can pull */
+static void near pascal drawSymbols(register window *w)
+{
+	int n;
+	int current;
+	unsigned char line;
+	int far *cell;
+	int symbol;
+	register int colour;
+
+	line = (current = w == currentWindow) ? DOUBLE_LINE : SINGLE_LINE;
+	cell = (int far *)areaAt(w->image) + 2;
+	colour = frameColour(w, current);
+	symbol = w->colours->symbol | w->colours->background;
+	if (current) {
+		*cell++ = CELL(colour, '[');
+		*cell++ = CELL(symbol, CLOSE_SIGN);
+		*cell++ = CELL(colour, ']');
+		*cell++ = CELL(colour, DOUBLE_LINE);
+	} else {
+		n = 4;
+		while (n--)
+			*cell++ = CELL(colour, SINGLE_LINE);
+	}
+	cell += widthOf(&w->frame) - (w->flags & (WF_ICON | WF_NOZOOM) ? 13 : 16);
+	if ((n = windowNumber(w)) != 0)
+		*cell++ = CELLOF(colour, (unsigned char)(n + '0'));
+	else
+		*cell++ = CELLOF(colour, line);
+	*cell++ = CELLOF(colour, line);
+	if (current) {
+		if (w->flags & WF_ZOOMED) {
+			n = 3;
+			while (n--)
+				*cell++ = CELL(colour, DOUBLE_LINE);
+		}
+		*cell++ = CELL(colour, '[');
+		*cell++ = CELLOF(symbol, (unsigned char)(w->flags & WF_ZOOMED ? RESTORE_SIGN
+			: (w->flags & WF_NOZOOM) && !(w->flags & WF_ICON) ? ICON_SIGN : ZOOM_SIGN));
+		if (!(w->flags & (WF_ZOOMED | WF_ICON | WF_NOZOOM))) {
+			*cell++ = CELL(colour, ']');
+			*cell++ = CELL(colour, '[');
+			*cell++ = CELL(symbol, ICON_SIGN);
+		}
+		*cell++ = CELL(colour, ']');
+	} else {
+		n = w->flags & (WF_ICON | WF_NOZOOM) ? 3 : 6;
+		while (n--)
+			*cell++ = CELL(colour, SINGLE_LINE);
+	}
+	if (!(w->flags & WF_ICON)) {
+		cell = (int far *)areaAt(w->image) + cellsOf(&w->frame) - 2;
+		*cell++ = CELL(current ? symbol : colour, SINGLE_LINE);
+		*cell++ = CELL(current ? symbol : colour, LAST_CORNER);
+	}
+}
+
+/* "inside" becomes all that is within the frame */
+void far pascal setInside(register window *w)
+{
+	w->inside = w->frame;
+	if (w->border) {
+		FIRST(&w->inside) += 0x101;
+		LAST(&w->inside) -= 0x101;
+	}
+}
+
+/* make one pane of all */
+void far pascal joinPanes(register window *w)
+{
+	if (w->panes && w->panes->count > 1) {
+		setInside(w);
+		removeRange(w->panes, 2, w->panes->count - 1, 1);
+		subtractPlace(listItem(w->panes, 1), &w->inside, (place *)&w->frame);
+		frameWindow(w);
+	}
+}
+
+/* now there is no current window */
+static void near leaveCurrent(void)
+{
+	register window *w;
+
+	if ((w = currentWindow) != 0) {
+		currentWindow = 0;
+		joinPanes(w);
+		drawTitle(w, 0);
+		leavePane(w);
+	}
+}
+
+int far pascal isWithin(register window *w, register place *at)
+{
+	rectangle r;
+
+	r = w->frame;
+	if (w->border) {
+		FIRST(&r) += 0x101;
+		LAST(&r) -= 0x101;
+	}
+	return isInside(&r, at);
+}
+
+/* for findWindow */
+int far coversPlace(register window *w, register place *at)
+{
+	return !(w->flags & WF_CLOSED) && isInside(&w->frame, at);
+}
+
+window * far pascal windowAtPlace(register place *at)
+{
+	return findWindow((windowTest)coversPlace, at);
+}
+
+/* the first window from the front for which TEST says yes */
+window * far pascal findWindow(windowTest test, void *context)
+{
+	register int n;
+	register window *w;
+
+	for (n = listCount(windows); n > 0; n--) {
+		w = listItem(windows, n);
+		if (!(w->flags & WF_CLOSED) && test(w, context))
+			return w;
+	}
+	return 0;
+}
+
+/* make W the current window */
+void far pascal bringToFront(register window *w)
+{
+	redraw = 1;
+	if (w) {
+		if (currentWindow != w) {
+			leaveCurrent();
+			removeItem(windows, w);
+			addItem(windows, currentWindow = w);
+		}
+		joinPanes(w);
+		drawTitle(w, 1);
+		enterPane(w);
+	}
+}
+
+window * far pascal windowAt(register int number)
+{
+	return listItem(windows, number);
+}
+
+int far drawOnePane(register pane *p, register window *w)
+{
+	drawPane(w, findItem(w->panes, p));
+	return 1;
+}
+
+static void near pascal drawPanes(register window *w)
+{
+	int n;
+
+	if (!(w->flags & WF_CLOSED)) {
+		if (!(w->flags & WF_ICON)) {
+			n = w->pane;
+			w->flags = (w->flags | WF_CLOSED) & ~WF_CHANGED;
+			forEach(w->panes, (visitor)drawOnePane, w);
+			w->flags &= ~WF_CLOSED;
+			w->pane = n;
+			if (w == currentWindow)
+				enterPane(w);
+		}
+		drawSymbols(w);
+	} else
+		w->flags |= WF_CHANGED;
+}
+
+/* put W into the list, if it is not there yet, and in front */
+void far pascal addWindow(register window *w)
+{
+	redraw = 1;
+	if (!findItem(windows, w)) {
+		w->flags |= WF_CLOSEBOX;
+		leaveCurrent();
+		addItem(windows, w);
+		takeNumber(w);
+		currentWindow = w;
+	}
+	w->type->last = w->flags & WF_ZOOMED ? w->restored : w->frame;
+	w->flags |= WF_CHANGED;
+	bringToFront(w);
+}
+
+/* take W out of the list; the next window behind it that is not closed becomes the current one */
+static void near pascal forgetWindow(register window *w)
+{
+	register int n;
+
+	removeItem(windows, w);
+	yieldNumber(w);
+	if (windows->count == 0)
+		currentWindow = 0;
+	else if (w == currentWindow) {
+		n = 0;
+		currentWindow = 0;
+		do
+			w = windowAt(windows->count - n);
+		while ((w->flags & WF_CLOSED) && n++ < windows->count);
+		if (!(w->flags & WF_CLOSED))
+			currentWindow = w;
+	}
+}
+
+/* bring the last window to the front */
+void far bringSomeToFront(void)
+{
+	register int n = 1;
+	register window *w;
+
+	do
+		w = windowAt(n);
+	while ((w->flags & WF_CLOSED) && n++ < windows->count);
+	if (w->flags & WF_CLOSED)
+		currentWindow = 0;
+	else
+		bringToFront(w);
+}
+
+/* only a window without a kind has one */
+int far pascal hasShadow(register window *w)
+{
+	return w->type->kind == W_NONE && w->border && !w->colours->flat;
+}
+
+/* the shadow darkens the two columns to the right of W and the line below it: SAVE the colours of those cells,
+   or put them back */
+static void near pascal swapShadow(window *w, int save)
+{
+	rectangle r;
+	int width, height;
+	int i, j;
+	int cells[SHADOW_ROOM];
+	register int *cell;
+	register char *saved;
+
+	if (hasShadow(w)) {
+		width = widthOf(&w->frame);
+		height = heightOf(&w->frame);
+		saved = w->shadowed;
+		cell = cells;
+		r.left = w->frame.left + width;
+		r.top = w->frame.top + 1;
+		LAST(&r) = FIRST(&r);
+		r.right = r.right + 1;
+		r.bottom = height + r.bottom - 1;
+		fromScreen(cells, &r);
+		for (j = 0; j < height; j++)
+			for (i = 0; i < 2; i++)
+				if (save) {
+					*saved = *cell >> 8;
+					cell++;
+					saved++;
+				} else {
+					*cell = *cell & 0xFF | *saved << 8 & 0xFF00;
+					saved++;
+					cell++;
+				}
+		if (!save)
+			toScreen(cells, &r);
+		r.left = w->frame.left + 2;
+		r.top = w->frame.top + height;
+		LAST(&r) = FIRST(&r);
+		r.right = width + r.right - 3;
+		fromScreen(cells, &r);
+		cell = cells;
+		for (i = 0; width - 2 > i; i++)
+			if (save) {
+				*saved = *cell >> 8;
+				cell++;
+				saved++;
+			} else {
+				*cell = *cell & 0xFF | *saved << 8 & 0xFF00;
+				saved++;
+				cell++;
+			}
+		if (!save)
+			toScreen(cells, &r);
+	}
+}
+
+/* put back what a window without kind covers */
+void far pascal uncover(register window *w)
+{
+	toScreen(w->covered, &w->frame);
+	swapShadow(w, 0);
+}
+
+void far pascal cover(register window *w)
+{
+	fromScreen(w->covered, &w->frame);
+	swapShadow(w, 1);
+}
+
+static void near pascal changeTitle(register window *w, char *title)
+{
+	register int old = 0;
+
+	if (w->title) {
+		old = strlen(w->title);
+		dispose(w->title);
+	}
+	w->title = copyText(title);
+	if (strlen(title) < old) {		/* draw the frame anew */
+		setInside(w);
+		if (w->panes && w->panes->count > 1)
+			removeRange(w->panes, 2, w->panes->count - 1, 1);
+		subtractPlace(listItem(w->panes, 1), &w->inside, (place *)&w->frame);
+		frameWindow(w);
+	}
+}
+
+void far pascal setTitle(register window *w, register char *title)
+{
+	if (!(w->flags & WF_ICON)) {
+		if (w == currentWindow)
+			setCurrentTitle(w, title);
+		else
+			setOtherTitle(w, title);
+	}
+}
+
+/* keep the title but for its last part, which becomes NOTE; 0 takes that away.
+   bug: with 0 it measures the string at address 0 */
+void far pascal setTitleNote(register window *w, char *note)
+{
+	int n;
+	rectangle inside;
+	char text[TITLE_ROOM];
+	char *end;
+
+	inside = w->inside;
+	strncpy(text, w->title, n = TITLE_ROOM - strlen(note) - 5);
+	text[n] = 0;
+	if ((end = strrchr(text, NOTE_MARK)) == 0)
+		end = text + strlen(text);
+	*end = 0;
+	if (note) {
+		*end++ = NOTE_MARK;
+		strcpy(end, note);
+	}
+	setTitle(w, text);
+	setInside(w);
+	drawSymbols(w);
+	showLine(w, -1);			/* the line of the frame */
+	w->inside = inside;
+}
+
+void far pascal setCurrentTitle(register window *w, register char *title)
+{
+	changeTitle(w, title);
+	drawTitle(w, 1);
+}
+
+void far pascal setOtherTitle(register window *w, register char *title)
+{
+	changeTitle(w, title);
+	drawTitle(w, 0);
+}
+
+/* a line character at AT gets COLOUR, and becomes double if it was single, or the reverse */
+static void near pascal changeLine(int far *cells, window *w, register place *at, int colour)
+{
+	register int cell;
+
+	cell = getCell(cells, &w->frame, at);
+	if ((cell & 0xFF) - FIRST_LINE >= 0) {
+		cell = CELLOF(colour, otherLines[(cell & 0xFF) - FIRST_LINE]);
+		putCell(cells, &w->frame, at, cell);
+	}
+}
+
+/* draw the title, and the frame if CURRENT has changed since the last time */
+void far pascal drawTitle(register window *w, int current)
+{
+	int far *cells;
+	place at;
+	int last;
+	int colour;
+	int width, height;
+	place edge;
+	register char *title;
+
+	title = w->title;
+	colour = frameColour(w, current);
+	if ((w->flags & WF_ICON) && kindName(w, scratch))
+		title = scratch;
+	cells = areaAt(w->image);
+	WHOLE(at) = w->flags & (WF_CENTRED | WF_ICON) ? (insideWidth(w) - strlen(title)) / 2 + 1
+		: w->kind == W_NONE ? 1 : 6;
+	if ((w->flags & (WF_CLOSEBOX | WF_ICON)) == WF_CLOSEBOX && at.column < 6)
+		at.column = 6;
+	if (current ^ *(unsigned char far *)cells == doubleTopLeft) {
+		width = widthOf(&w->frame) - 1;
+		height = heightOf(&w->frame) - 1;
+		for (WHOLE(edge) = 0; edge.column < width; edge.column++)
+			changeLine(cells, w, &edge, colour);
+		for (; edge.row < height; edge.row++)
+			changeLine(cells, w, &edge, colour);
+		for (; edge.column > 0; edge.column--)
+			changeLine(cells, w, &edge, colour);
+		for (; edge.row > 0; edge.row--)
+			changeLine(cells, w, &edge, colour);
+	}
+	last = widthOf(&w->frame);
+	if (w->flags & WF_ICON)
+		cells += last;			/* the text of an icon is in its only line */
+	last -= w->kind == W_NONE || (w->flags & WF_ICON) ? 1 : w->flags & WF_NOZOOM ? 8 : 11;
+	for (; at.column < last && *title; at.column++)
+		putCell(cells, &w->frame, &at, CELLOF(colour, (unsigned char)*title++));
+}
+
+void far pascal disposeWindow(register window *w)
+{
+	if (w) {
+		if (!findItem(windows, w)) {
+			if (w->covered) {
+				uncover(w);
+				dispose(w->covered);
+				dispose(w->shadowed);
+			} else
+				redraw = 1;
+		}
+		if (w->closed)
+			w->closed(w);
+		forgetWindow(w);
+		freeArea(w->image, cellsOf(&w->frame));
+		dispose(w->title);
+		disposeListAndItems(w->panes);
+		dispose(w->data);
+		dispose(w);
+	}
+}
+
+/* bring all lines of the current pane to the screen */
+void far pascal showLines(register window *w)
+{
+	int height;
+	register int line;
+
+	height = insideHeight(w);
+	for (line = 0; line < height; line++)
+		showLine(w, line);
+}
+
+void far pascal showLine(register window *w, int line)
+{
+	rectangle r;
+
+	r = w->inside;
+	r.bottom = r.top = r.top + line;
+	if (!(w->flags & (WF_CLOSED | WF_ICON)) && (!redraw || w->kind == W_NONE))
+		toScreen((int far *)areaAt(w->image) + widthOf(&w->frame) * (r.top - w->frame.top)
+			+ (r.left - w->frame.left), &r);
+}
+
+#define SHADOW_COLOUR	8
+
+static void near pascal drawShadow(register window *w)
+{
+	rectangle r;
+	int width, height;
+	int i, j;
+	int cells[SHADOW_ROOM];
+	char *cell;
+
+	if (hasShadow(w)) {
+		width = widthOf(&w->frame);
+		height = heightOf(&w->frame);
+		cell = (char *)cells;
+		r.left = w->frame.left + width;
+		r.top = w->frame.top + 1;
+		LAST(&r) = FIRST(&r);
+		r.right = r.right + 1;
+		r.bottom = height + r.bottom - 1;
+		fromScreen(cells, &r);
+		for (j = 0; j < height; j++)
+			for (i = 0; i < 2; i++) {
+				cell[1] = SHADOW_COLOUR;
+				cell += 2;
+			}
+		toScreen(cells, &r);
+		r.left = w->frame.left + 2;
+		r.top = w->frame.top + height;
+		LAST(&r) = FIRST(&r);
+		r.right = width + r.right - 3;
+		fromScreen(cells, &r);
+		cell = (char *)cells;
+		for (i = 0; width - 2 > i; i++) {
+			cell[1] = SHADOW_COLOUR;
+			cell += 2;
+		}
+		toScreen(cells, &r);
+	}
+}
+
+/* bring W to the screen; if others may cover it, only note that all has to be drawn */
+int far pascal showWindow(register window *w)
+{
+	if (!(w->flags & WF_CLOSED)) {
+		if (findItem(windows, w) && (w != currentWindow || redraw))
+			redraw = 1;
+		else {
+			toScreen(areaAt(w->image), &w->frame);
+			drawShadow(w);
+			markLine(w, PM_SHOW);
+		}
+	}
+	return 1;
+}
+
+void far pascal showTitle(register window *w)
+{
+	drawTitle(w, w == currentWindow);
+}
+
+int far pascal insideWidth(register window *w)
+{
+	return widthOf(&w->inside);
+}
+
+int far pascal insideHeight(register window *w)
+{
+	return heightOf(&w->inside);
+}
+
+void far pascal fillLine(register window *w, char line, unsigned char c)
+{
+	int width;
+	rectangle r;
+
+	width = insideWidth(w);
+	r.left = w->inside.left;
+	r.right = r.left + width - 1;
+	r.bottom = r.top = line + w->inside.top;
+	fillPart(areaAt(w->image), &w->frame, &r, CELLOF(w->attribute, c));
+}
+
+/* write TEXT at a place in the current pane, up to the pane's edge */
+void far pascal putText(register window *w, register place *at, char *text)
+{
+	int far *cell;
+	int n;
+
+	n = smaller(insideWidth(w) - at->column, strlen(text));
+	cell = (int far *)areaAt(w->image) + widthOf(&w->frame) * (at->row + w->inside.top - w->frame.top)
+		+ at->column + w->inside.left - w->frame.left;
+	while (n--)
+		*cell++ = CELLOF(w->attribute, (unsigned char)*text++);
+}
+
+static int near pascal overlap(register window *a, register window *b)
+{
+	return a->frame.left <= b->frame.right && a->frame.top <= b->frame.bottom
+		&& a->frame.right >= b->frame.left && a->frame.bottom >= b->frame.top;
+}
+
+/* is there a window in front of W? */
+int far pascal isCovered(register window *w)
+{
+	window *other;
+	register int n;
+
+	n = findItem(windows, w) + 1;
+	if (menusOpen > 1)
+		return 1;
+	while ((other = listItem(windows, n++)) != 0)
+		if (overlap(other, w))
+			return 1;
+	return 0;
+}
+
+/* draw W anew if it is of KIND, now or later */
+int far changeOfKind(register window *w, register int kind)
+{
+	place cursor;
+	int shown;
+
+	if ((w->kind == kind || kind == W_EVERY) && !(w->flags & WF_CHANGED)) {
+		w->flags |= WF_CHANGED;
+		if (!redraw) {
+			if (!isCovered(w) && !programShown) {
+				shown = cursorIsShown();
+				getPlace(&cursor);
+				drawPanes(w);
+				showWindow(w);
+				placeCursor(&cursor);
+				setCursorShown(shown);
+			} else
+				redraw = 1;
+		}
+	}
+	return 1;
+}
+
+void far pascal changedKind(register int kind)
+{
+	forEach(windows, (visitor)changeOfKind, (void *)kind);
+}
+
+/* go to the next pane that takes keys, or with STEP -1 the one before */
+static void near pascal stepPane(register window *w, int step)
+{
+	register int n;
+
+	if (w && !(w->flags & WF_ICON)) {
+		n = w->pane;
+		do {
+			if (step > 0 && listCount(w->panes) == n)
+				n = 1;
+			else if (step < 0 && n == 1)
+				n = listCount(w->panes);
+			else
+				n += step;
+		} while (((pane *)listItem(w->panes, n))->type.key == 0);
+		changePane(w, n);
+		if (lastMouseEvent()->buttons)
+			mouseToCursor();
+	}
+}
+
+void far nextPane(register window *w)
+{
+	stepPane(w, 1);
+}
+
+/* a key that goes to another pane: 0 when it is none */
+int far pascal paneKey(register window *w, register int key)
+{
+	if (key == K_TAB)
+		stepPane(w, 1);
+	else if (key == K_SHIFT_TAB)
+		stepPane(w, -1);
+	else
+		return 0;
+	return 1;
+}
+
+int far pascal keyToPane(window *w, register int key)
+{
+	paneKeys f;
+	register pane *p;
+
+	if ((p = currentPane(w)) != 0 && (f = p->type.key) != 0 && key != K_NONE)
+		return f(w, key);
+	return 0;
+}
+
+/* give KEY to the current window; 0 when it had no use for it */
+int far pascal keyToWindow(register int key)
+{
+	if (currentWindow) {
+		if (!paneKey(currentWindow, key))
+			return keyToPane(currentWindow, key);
+		return 1;
+	}
+	return 0;
+}
+
+/* move the lines of the current pane by one, in the image */
+void far pascal scrollLines(register window *w, int up)
+{
+	int i;
+	int lines, width;
+	int far *cell;
+	register int line;
+
+	lines = insideHeight(w) - 1;
+	line = widthOf(&w->frame);
+	width = widthOf(&w->inside);
+	cell = (int far *)areaAt(w->image) + (w->inside.top - w->frame.top) * line
+		+ w->inside.left - w->frame.left;
+	if (up < 0) {
+		cell += lines * line;
+		line = -line;
+	}
+	for (i = 0; i < lines; i++) {
+		farMemmove(cell, cell + line, width * sizeof(int));
+		cell += line;
+	}
+}
+
+/* the local menu of the current pane */
+int far runLocalMenu(void)
+{
+	return !(currentWindow->flags & WF_ICON) ? runMenu(currentPane(currentWindow)->type.localMenu) : 0;
+}
+
+int far pascal takesClick(register window *w)
+{
+	return currentPane(w)->type.click != 0;
+}
+
+int far pascal clickPane(register window *w, int row, register int line)
+{
+	paneClick f;
+
+	if ((f = currentPane(w)->type.click) == 0)
+		return 0;
+	return f(w, row, line);
+}
+
+void far pascal clearInside(register window *w)
+{
+	fillPart(areaAt(w->image), &w->frame, &w->inside, CELL(w->attribute, ' '));
+}
+
+void far pascal colourLine(register window *w, char line, register int colour)
+{
+	rectangle r;
+
+	r = w->inside;
+	r.bottom = r.top = r.top + line;
+	colourPart(areaAt(w->image), &w->frame, &r, colour);
+}
+
+/* put the cursor on the first line of the current pane or, unless ACROSS, into its first column */
+int far pascal putCursor(register window *w, int distance, char across)
+{
+	place at;
+
+	at = *(place *)&w->inside;
+	if (across)
+		at.column += distance;
+	else
+		at.row += distance;
+	placeCursor(&at);
+	return WHOLE(at);
+}
+
+/* the place in the pane at a place of the screen: the line, and the column in the high byte. -1 when there is no pane.
+   With CHANGE that pane becomes the current one, else it has to be the current one already */
+int far pascal paneAt(register window *w, place *at, int change)
+{
+	int n;
+	place p;
+	register pane *q;
+
+	WHOLE(p) = WHOLE(*at) - FIRST(&w->frame);
+	for (n = 1; listCount(w->panes) >= n; n++) {
+		q = listItem(w->panes, n);
+		if (isInside(&q->area, &p) && (change || w->pane == n)) {
+			if (change && w->pane != n) {
+				if (q->type.key)
+					changePane(w, n);
+				else
+					return -1;
+			}
+			return p.row - q->area.top + (p.column - q->area.left << 8);
+		}
+	}
+	return -1;
+}
+
+void far pascal changePane(register window *w, int n)
+{
+	if (w && n && !(w->flags & WF_ICON)) {
+		if (w->pane != n && w != dialogWindow)
+			markLine(w, PM_HIDE);
+		leavePane(w);
+		w->pane = n;
+		enterPane(w);
+		markLine(w, PM_SHOW);
+	}
+}
+
+static void near pascal leavePane(register window *w)
+{
+	paneShow f;
+
+	if (w->entered && !(w->flags & WF_ICON)) {
+		f = ((pane *)listItem(w->panes, w->entered))->type.show;
+		if (f) {
+			w->entered = 0;
+			f(w, PS_LEAVE);
+		}
+	}
+}
+
+static void near pascal enterPane(register window *w)
+{
+	paneShow f;
+
+	if (w->pane) {
+		if (!(w->flags & WF_ICON)) {
+			f = currentPane(w)->type.show;
+			if (!dialogDepth)
+				selectPane(w, w->pane);
+			w->entered = w->pane;
+			if (f)
+				f(w, PS_ENTER);
+			helpNumber = currentPane(w)->type.help;
+		} else
+			hideCursor();
+	}
+}
+
+/* AREA, which is counted from the window's corner, becomes "inside" */
+void far placePane(register window *w, register rectangle *area)
+{
+	addPlace(&w->inside, area, (place *)&w->frame);
+}
+
+/* "inside" becomes pane N. With -1 the window gets one pane that takes nothing */
+void far pascal selectPane(register window *w, int n)
+{
+	register pane *p;
+
+	if (n > 0) {
+		w->pane = n;
+		addPlace(&w->inside, &currentPane(w)->area, (place *)&w->frame);
+	} else if (n == -1) {
+		p = currentPane(w);
+		FIRST(&p->area) = 0x101;
+		p->area.right = widthOf(&w->frame) - 2;
+		p->area.bottom = heightOf(&w->frame) - 2;
+		addPlace(&w->inside, &currentPane(w)->area, (place *)&w->frame);
+		addPane(w, 0, 0, &emptyPane);
+	}
+}
+
+int far pascal drawPane(register window *w, register int n)
+{
+	paneShow f;
+
+	if (n && !(w->flags & WF_ICON)) {
+		f = ((pane *)listItem(w->panes, n))->type.show;
+		if (f) {
+			f(w, PS_DRAW);
+			return 1;
+		}
+	}
+	return 0;
+}
+
+/* call "show" of the current pane */
+void far pascal tellPane(register int what)
+{
+	paneShow f;
+
+	if (currentWindow) {
+		if (currentWindow->flags & WF_ICON)
+			hideCursor();
+		else if ((f = ((pane *)listItem(currentWindow->panes, currentWindow->pane))->type.show) != 0)
+			f(currentWindow, what);
+	}
+}
+
+int far drawWindow(register window *w)
+{
+	if (!(w->flags & WF_CLOSED)) {
+		if ((w->flags & WF_CHANGED) && !dragging)
+			drawPanes(w);
+		else
+			drawSymbols(w);
+		drawPart(areaAt(w->image), &w->frame);
+	}
+	return 1;
+}
+
+/* draw all windows if that is wanted; 0 when it was done */
+int far redrawAll(void)
+{
+	place cursor;
+
+	if (redraw && !windowsDrawn && menusOpen <= 1) {
+		windowsDrawn = 1;
+		getPlace(&cursor);
+		clearDesktop();
+		forEach(windows, (visitor)drawWindow, 0);
+		placeCursor(&cursor);
+		drawMenuLine();
+		drawState();
+		if (currentWindow)
+			markLine(currentWindow, PM_SHOW);
+		windowsDrawn = 0;
+		return redraw = 0;
+	}
+	return 1;
+}
+
+void far redrawOrShow(void)
+{
+	if (redrawAll() == 0)
+		showScreen();
+}
+
+/* where the cursor is, and an empty rectangle one line below. Nothing calls it */
+void far pascal lineBelowCursor(register place *cursor, register rectangle *r)
+{
+	getPlace(cursor);
+	FIRST(r) = WHOLE(*cursor);
+	r->top++;
+	LAST(r) = FIRST(r);
+}
+
+/* the window that gets the keys */
+window * far activeWindow(void)
+{
+	if (dialogWindow)
+		return dialogWindow;
+	if (menuWindow && menuWindow->border)
+		return menuWindow;
+	return currentWindow;
+}
+
+/* memory or registers of the program have changed: draw all windows that show them */
+void far programChanged(void)
+{
+	redraw = 1;
+	if (!windowsDrawn) {
+		redrawCpu();
+		redrawDumps();
+		forEach(windows, (visitor)updateInspector, 0);
+		changedKind(W_COPROCESSOR);
+		changedKind(W_REGISTERS);
+		changedKind(W_WATCHES);
+		changedKind(W_VARIABLES);
+		staleStack++;
+		changedKind(W_STACK);
+	}
+}
+
+int far markLine(register window *w, register int what)
+{
+	paneMark f;
+
+	if (!(w->flags & WF_ICON) && (f = currentPane(w)->type.mark) != 0)
+		return f(w, what);
+	return 0;
+}
+
+/* where the scroll bars of the current pane are: in the frame, to the right of it and below */
+void far barAreas(window *w, register rectangle *vertical, register rectangle *horizontal)
+{
+	int height, width;
+
+	height = insideHeight(w);
+	width = insideWidth(w);
+	FIRST(horizontal) = LAST(horizontal) = FIRST(&w->inside) + (height << 8);
+	horizontal->right += width;
+	if (width > 1) {
+		if (LAST(horizontal) == LAST(&w->frame))
+			horizontal->right--;
+		horizontal->right--;
+	}
+	FIRST(vertical) = LAST(vertical) = FIRST(&w->inside) + width;
+	vertical->bottom += height;
+	if (height > 1)
+		vertical->bottom--;
+}
+
+static void near pascal showCell(register place *at, int far *cell)
+{
+	rectangle r;
+
+	FIRST(&r) = LAST(&r) = WHOLE(*at);
+	if (!redraw && !programShown)
+		toScreen(cell, &r);
+	else
+		drawPart(cell, &r);
+}
+
+/* bring a scroll bar from the image to the screen */
+static void near pascal showBar(register window *w, register rectangle *bar, int horizontal)
+{
+	int width, length, step, i;
+	place at;
+	char *moving;
+	int far *cell;
+
+	WHOLE(at) = FIRST(bar);
+	cell = (int far *)areaAt(w->image) + (width = widthOf(&w->frame)) * (bar->top - w->frame.top)
+		+ (bar->left - w->frame.left);
+	if (horizontal) {
+		length = widthOf(bar);
+		step = 1;
+		moving = &at.column;
+	} else {
+		length = heightOf(bar);
+		step = width;
+		moving = &at.row;
+	}
+	for (i = 0; i < length; i++, (*moving)++) {
+		showCell(&at, cell);
+		cell += step;
+	}
+}
+
+/* COLOUR with foreground and background exchanged, but so that it can be seen */
+static int near pascal reversed(register int colour)
+{
+	register int old = colour;
+
+	colour = colour & 0x88 | colour << 4 & 0x70 | colour >> 4 & 7;
+	colour = (colour & 0x70) >> 4 == (colour & 7) ? colour & 0xF : colour;
+	if (colour == old)
+		colour |= 0x70;
+	return colour;
+}
+
+static void near pascal putSymbol(register place *at, unsigned char c, register int colour)
+{
+	rectangle r;
+	int cell;
+
+	cell = CELLOF(colour, c);
+	FIRST(&r) = LAST(&r) = WHOLE(*at);
+	if (!redraw && !programShown)
+		toScreen(&cell, &r);
+	else
+		drawPart(&cell, &r);
+}
+
+static int near pascal barColour(register window *w)
+{
+	return dialogDepth && w != currentWindow ? w->colours->bar | w->colours->barBackground
+		: w->colours->bar | w->colours->background;
+}
+
+/* draw a scroll bar on the screen; THUMB is the place of the sliding part from 1 on, and -1 draws nothing */
+static void near pascal drawBar(register window *w, register rectangle *bar, int thumb, int horizontal)
+{
+	int width;
+	int i;
+	int far *cell;				/* set, but not used */
+	place at;
+	int length, step;
+	int colour;
+	char *moving;
+
+	if (thumb != -1 && !(w->flags & WF_CLOSED)) {
+		cell = (int far *)areaAt(w->image) + (width = widthOf(&w->frame)) * (bar->top - w->frame.top)
+			+ (bar->left - w->frame.left);
+		WHOLE(at) = FIRST(bar);
+		colour = barColour(w);
+		putSymbol((place *)bar, horizontal ? TO_LEFT : TO_TOP, reversed(colour));
+		putSymbol((place *)&bar->right, horizontal ? TO_RIGHT : TO_BOTTOM, reversed(colour));
+		thumb--;
+		if (horizontal) {
+			length = widthOf(bar) - 2;
+			step = 1;
+			moving = &at.column;
+		} else {
+			length = heightOf(bar) - 2;
+			step = width;
+			moving = &at.row;
+		}
+		cell += step;
+		(*moving)++;
+		for (i = 0; i < length; i++, (*moving)++) {
+			if (i == thumb)
+				putSymbol(&at, horizontal ? THUMB : THUMB, reversed(colour));
+			else
+				putSymbol(&at, horizontal ? BAR : BAR, colour);
+			cell += step;
+		}
+	}
+}
+
+#define NEAR_ENOUGH	2		/* the mouse may leave the bar by so many cells while it pulls the thumb */
+
+/* the mouse was pressed at AT on a scroll bar: the key that does the same. When it pulls the thumb, the pane goes to
+   the new place at the end. AT becomes the place in the bar */
+static int near pascal barKey(window *w, register rectangle *bar, register place *at, int action, int thumb)
+{
+	place p;
+	int colour;
+	int horizontal;
+	int length, first, position;
+	mouseEvent *e;
+
+	if (WHOLE(*at) == FIRST(bar)) {
+		switch (action) {
+		case BA_PRESSED:
+			return K_UP;
+		case BA_PRESSED_HORIZONTAL:
+			return K_LEFT;
+		}
+	} else if (WHOLE(*at) == LAST(bar)) {
+		switch (action) {
+		case BA_PRESSED:
+			return K_DOWN;
+		case BA_PRESSED_HORIZONTAL:
+			return K_RIGHT;
+		}
+	} else if (thumb > 0) {
+		colour = barColour(w);
+		horizontal = action & PM_SIDEWAYS;
+		WHOLE(*at) -= FIRST(bar);
+		if ((horizontal ? at->column : at->row) == thumb) {
+			length = (horizontal ? widthOf(bar) : heightOf(bar)) - 2;
+			first = horizontal ? at->column : at->row;
+			do {
+				while ((e = nextMouseEvent()) == 0)
+					;
+				p = *at = e->at;
+				p.column -= bar->left;
+				p.row -= bar->top;
+				position = horizontal ? p.column : p.row;
+				if (horizontal && !between(at->row, bar->top - NEAR_ENOUGH, bar->top + NEAR_ENOUGH)
+				|| !horizontal && !between(at->column, bar->left - NEAR_ENOUGH, bar->left + NEAR_ENOUGH)
+				|| !between(position, 1, length))
+					position = first;
+				if ((e->changed & MB_LEFT) && position != thumb) {
+					if (between(thumb, 1, length)) {
+						WHOLE(p) = FIRST(bar) + (horizontal ? thumb : thumb << 8);
+						putSymbol(&p, horizontal ? BAR : BAR, colour);
+					}
+					thumb = position;
+					WHOLE(p) = FIRST(bar) + (horizontal ? thumb : thumb << 8);
+					putSymbol(&p, horizontal ? THUMB : THUMB, reversed(colour));
+				}
+			} while (!!e->buttons);
+			if (horizontal && between(at->row, bar->top - NEAR_ENOUGH, bar->top + NEAR_ENOUGH)
+			|| !horizontal && between(at->column, bar->left - NEAR_ENOUGH, bar->left + NEAR_ENOUGH)) {
+				markLine(w, thumb + PM_LINE | action & PM_SIDEWAYS);
+				enterPane(w);
+				markLine(w, PM_SHOW);
+			} else {
+				WHOLE(p) = FIRST(bar) + (horizontal ? thumb : thumb << 8);
+				putSymbol(&p, horizontal ? BAR : BAR, colour);
+				WHOLE(p) = FIRST(bar) + (horizontal ? first : first << 8);
+				putSymbol(&p, horizontal ? THUMB : THUMB, reversed(colour));
+				return K_NONE;
+			}
+			return K_NONE;
+		}
+		if (!(action & PM_SIDEWAYS)) {
+			if (at->column == 0) {
+				WHOLE(p) = FIRST(bar) + (thumb << 8);
+				putSymbol(&p, BAR, colour);
+				if (at->row < thumb)
+					return K_PGUP;
+				return K_PGDN;
+			}
+		} else {
+			if (at->row == 0) {
+				WHOLE(p) = FIRST(bar) + thumb;
+				putSymbol(&p, BAR, colour);
+				if (at->column < thumb)
+					return K_PAGE_LEFT;
+				return K_PAGE_RIGHT;
+			}
+			return K_NONE;
+		}
+	}
+	return 0;
+}
+
+int far pascal useBars(register window *w, int action, register place *at, rectangle *vertical, rectangle *horizontal,
+	int line, int column)
+{
+	int key = 0;
+
+	*at = lastMouseEvent()->at;
+	switch (action) {
+	case BA_DRAW:
+		drawBar(w, horizontal, column, 1);
+	case BA_DRAW_VERTICAL:
+		drawBar(w, vertical, line, 0);
+		break;
+	case BA_BRING:
+		showBar(w, horizontal, 1);
+	case BA_BRING_VERTICAL:
+		showBar(w, vertical, 0);
+		break;
+	case BA_PRESSED:
+	case BA_HELD:
+		key = barKey(w, vertical, at, action, line);
+		break;
+	case BA_PRESSED_HORIZONTAL:
+	case BA_HELD_HORIZONTAL:
+		key = barKey(w, horizontal, at, action, column);
+		break;
+	}
+	return key;
+}
+
+/* draw a box in the image; R is counted from the window's corner */
+void far pascal drawInnerBox(register window *w, register rectangle *r, int border, int colour)
+{
+	int *to;
+	int far *cells;
+	unsigned char *from;
+	int width, height;
+	place at;
+	int box[8];
+
+	cells = areaAt(w->image);
+	at = *(place *)r;
+	from = borders[border - 1];
+	for (to = box; box + 8 > to; to++, from++)
+		*to = CELLOF(colour, *from);
+	width = widthOf(r);
+	height = heightOf(r);
+	at = *(place *)r;
+	putCell(cells, &w->frame, &at, box[0]);
+	at.column++;
+	putRow(cells, &w->frame, &at, box[1], width - 2);
+	at.column = r->left + width - 1;
+	putCell(cells, &w->frame, &at, box[2]);
+	at.row++;
+	if (height > 2)
+		putColumn(cells, &w->frame, &at, box[3], height - 2);
+	at.row = r->top + height - 1;
+	putCell(cells, &w->frame, &at, box[4]);
+	at.column = r->left + 1;
+	putRow(cells, &w->frame, &at, box[5], width - 2);
+	at.column = r->left;
+	putCell(cells, &w->frame, &at, box[6]);
+	at.row = r->top + 1;
+	if (height > 2)
+		putColumn(cells, &w->frame, &at, box[7], height - 2);
+}
+
+/* show a window without kind */
+void far pascal showNewWindow(register window *w)
+{
+	if (w) {
+		cover(w);
+		showWindow(w);
+	}
+}
+
+/* the shadow of a button at R in the current pane */
+void far pascal shadowButton(register window *w, register rectangle *r)
+{
+	int far *cell;
+	int width, frameWidth, height;
+	int colour;
+
+	if (!w->colours->flat) {
+		width = widthOf(r);
+		frameWidth = widthOf(&w->frame);
+		height = heightOf(r);
+		colour = w->colours->shadow | w->colours->background;
+		cell = (int far *)areaAt(w->image) + (r->top + w->inside.top - w->frame.top) * frameWidth
+			+ r->left + w->inside.left - w->frame.left + width;
+		*cell = CELL(colour, 0xDC);		/* the lower half of a cell */
+		cell += frameWidth;
+		height--;
+		while (height--) {
+			*cell = CELL(colour, 0xDB);	/* a whole one */
+			cell += frameWidth;
+		}
+		while (width--)
+			*cell-- = CELL(colour, 0xDF);	/* the upper half */
+	}
+}
+
+void far pascal putCharacter(register window *w, register place *at, unsigned char c)
+{
+	int far *cell;
+
+	cell = (int far *)areaAt(w->image) + widthOf(&w->frame) * (at->row + w->inside.top - w->frame.top)
+		+ at->column + w->inside.left - w->frame.left;
+	*cell++ = CELLOF(w->attribute, c);
+}
