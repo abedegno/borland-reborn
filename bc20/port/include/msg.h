@@ -64,6 +64,7 @@
 #define MSG_NO_FILE_NAME_ENDING 58          /* No file name ending */
 #define MSG_UNABLE_CREATE_TURBOC 59         /* Unable to create turboc.$ln */
 #define MSG_LVALUE_REQUIRED 60              /* Lvalue required */
+#define MSG_TOO_MANY_MESSAGES 61 /* Too many error or warning messages */
 #define MSG_STATEMENT_MISSING 62            /* %s statement missing ( */
 #define MSG_STATEMENT_MISSING_63 63         /* %s statement missing ) */
 #define MSG_STATEMENT_MISSING_64 64         /* %s statement missing ; */

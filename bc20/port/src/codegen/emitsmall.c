@@ -1,4 +1,4 @@
-/* emitsmall.c: from bc20/bcc/src/codegen/REGMOVOP.C, EMITHELP.C, EMITFPU.C and EMITBIN.C: four
+/* emitsmall.c: from bc20/bcc/src/codegen/EMITFUNC.C: four
    small helpers of the instruction emitter (overlay ovr162), each one source file in the
    original, kept together here.  OPCODE_DESCRIPTOR_TABLE is the 19-byte-per-op table
    CODE_OP_INFO_TABLE seen from 3 bytes earlier; a descriptor passed by near pointer is an
@@ -17,14 +17,14 @@
 #define DESCRIPTOR_SIZE(descriptor) B(DSPTR((descriptor) + 7))
 #define ARG(r) OPND_W((r), OPND_LEFT)
 
-/* REGMOVOP.C: the register-to-register move instruction for code op kind: 9Bh (MOV byte)
+/* EMITFUNC.C: the register-to-register move instruction for code op kind: 9Bh (MOV byte)
    when the op's operand size is 1, otherwise 9Ch (MOV word) */
 i16 REG_MOVE_OPCODE(i16 kind)
 {
     return B(fp_add(OPCODE_DESCRIPTOR_TABLE_P, kind * 19 + 7)) != 1 ? 0x9C : 0x9B;
 }
 
-/* EMITHELP.C: rewrites code op node into a call of the run-time helper named by the
+/* EMITFUNC.C: rewrites code op node into a call of the run-time helper named by the
    descriptor's helper number (a table of near name pointers at DS:5338) and emits the call
    for the op CURRENT_INSN_INDEX.  The op's opcode and operands are overwritten for good;
    only COP_REGISTER is restored.  In the tiny model CS is pushed and the call is near */
@@ -46,7 +46,7 @@ void EMIT_HELPER_CALL_FOR_NODE(u16 node, u16 descriptor)
     COP_B(node, COP_REGISTER) = saved;
 }
 
-/* EMITFPU.C: the instruction(s) for floating op node whose value must stay on the 8087
+/* EMITFUNC.C: the instruction(s) for floating op node whose value must stay on the 8087
    stack because it is used again.  Nothing for an op with COP_FLAGS 80h.  A store (6Ch)
    to a variable held in a register is one instruction 68h; otherwise a copy of the stack
    top (8Ch, register 0) and the store.  Other ops: one instruction op-2 with fast floating
@@ -71,7 +71,7 @@ void EMIT_EVAL_STACK_INSN(u16 node)
     }
 }
 
-/* EMITBIN.C: binary op node, working in place on its left operand with its result used
+/* EMITFUNC.C: binary op node, working in place on its left operand with its result used
    again, emitted with the registers already assigned to its operands, adding a move when
    the result must end up in another register.  The byte at offset 0 read in the last case
    but one is the op's opcode, as in the original */

@@ -5,9 +5,11 @@ program. The compiler in it is the command-line compiler `BCC.EXE`, whose comple
 [../bcc/src/](../bcc/src/). This directory shows which of those sources give `BC.EXE`'s code too. The aim is
 one source for both programs, with `#ifdef IDE` only where the IDE really has different code.
 
-**This is not a complete source of `BC.EXE`.** `make trial` links the program, with the original's bytes where a source is missing. The compiler is matched except for a few small
-files. The IDE's own code (menus, editor, debugger, project manager) is in [src/](src/): the files there that
-[ide-matched.txt](ide-matched.txt) names are equal to their segments, as is the linker ([../tlink/src/core](../tlink/src/core/)). [PLAN.md](PLAN.md) has the plan
+**`make trial` links the program from the sources, and 14 of its 1,018,928 bytes differ from the original**: some relocations in the header stand in another order, and six
+capital letters in the overlay manager's data are small ones. 31 bytes of data are still taken from the original. The link tool corrects some of the objects before the link
+(names of segments, the order of public names, [link/kinds.tsv](link/kinds.tsv) counts them), so this proves less than a plain link would. `make trial-bcx` links the protected-mode IDE, [`BCX.OVY`](../bcx/), in the
+same way: that file comes out identical. The IDE's own code (menus, editor, debugger, project manager) is in [src/](src/), and all 214 files that
+[ide-matched.txt](ide-matched.txt) names are equal to their segments. The linker is [../tlink/src/core](../tlink/src/core/). [PLAN.md](PLAN.md) has the plan
 and what is known, and `../../.venv/bin/python tools/idetest.py` checks these files in a clean copy.
 
 The tables below are about the compiler, the part that was done first.
@@ -18,37 +20,46 @@ The tables below are about the compiler, the part that was done first.
 |---|---|
 | The original | `IDE/BC.EXE` of Borland C++ 2.0, 1,018,928 bytes, SHA-256 `9b3de33862fc8e1796fe810a04d7dec1f8d51e9738174d513779cf4ee55a3493` |
 | Its code | 343 segments, 881,245 bytes; 265 of the segments are overlays |
-| Sources of BCC that give the same code | 265 of 298, 450,538 bytes |
-| Functions that are the same | 1,980 of 1,989, 450,538 bytes |
+| Sources of BCC that give the same code | 259 of 293, 450,406 bytes |
+| Functions that are the same | 1,972 of 1,981, 450,421 bytes |
 
 "The same" means every byte of the code outside the linker's fixups, every entry of the jump tables, and the
 strings and other data that a source gives a value itself. The fixups of the exact sources are
-checked against each other as well: each of their 2,749 names has one address, in
+checked against each other as well: each of their 2,740 names has one address, in
 [symbols.tsv](symbols.tsv). The compiler's tables in `DGROUP.ASM` and the variables without a value are not compared.
 
 Jump tables and data have been compared since 29 December. Before that, four sources with wrong jump table entries (`CPPCAST`,
 `EXPRDISP`, `EXPRPARS`, `OPPREC`) and two with a wrong string (`INITPOOL`, `SYMSCANC`) counted as the same.
 
-The 298 sources:
+Two sources of BCC were several files until 29 December: `codegen/CGOPER.C` (two) and `codegen/EMITFUNC.C` (seven). They were one module at Borland: joined,
+they give the code of `BC.EXE` and of `BCC.EXE` with the usual switches, including the near calls between the parts. That is why fewer sources and functions are
+counted than before for the same bytes. Two other cases stay as they are. `EXPRCHK.C` and `COMMAEXP.C` look like one module in the IDE by the order of their
+relocations, but in `BCC.EXE` the second needs the switch `-G` and 13 functions of the first differ with it. `CGDRIVER.C` may have been two modules; only the order of the stub's
+entries says so, and that order depends on names that are ours.
+
+The built-in assembler went the other way: `INLINASM.ASM` was one file and is four now, with `ASMENCOD.ASM`, `ASMOPTAB.ASM` and `ASMKEYTB.ASM`. In the overlay's stub (`ovr190`) seven of its
+names stand behind those of `ASMOPND.C`, and they are exactly the seven that the parser uses from the rest.
+
+The 293 sources:
 
 | | Sources | Bytes | |
 |---|---|---|---|
-| exact | 265 | 450,538 | 140 of them fill a whole segment of `BC.EXE`. 10 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
-| different | 6 | 435 | four assembler files of the run-time library, one heap and one message function |
+| exact | 259 | 450,406 | 142 of them fill a whole segment of `BC.EXE`. 9 tiny ones are counted only because of their place in the link order: their code is too short to prove anything |
+| different | 7 | 450 | four assembler files of the run-time library, two heap files and one message function |
 | not found | 27 | 8,917 | see [below](#the-sources-that-were-not-found) |
 
 By directory, exact sources and equal functions:
 
 | | Sources | Functions |
 |---|---|---|
-| codegen | 34 of 34 | 301 of 301 |
+| codegen | 27 of 27 | 295 of 295 |
 | cpp | 20 of 20 | 297 of 297 |
 | diag | 3 of 7 | 32 of 33 |
 | driver | 6 of 11 | 62 of 62 |
 | expr | 17 of 17 | 267 of 267 |
 | float | 17 of 17 | 21 of 21 |
 | heap | 73 of 78 | 137 of 138 |
-| inlasm | 5 of 5 | 206 of 206 |
+| inlasm | 8 of 8 | 206 of 206 |
 | lexer | 6 of 6 | 75 of 75 |
 | output | 11 of 11 | 132 of 132 |
 | overlay | 4 of 4 | 31 of 31 |
@@ -104,7 +115,7 @@ A part with a source always uses the source, also when the result is wrong.
 - The compiler's data comes from [../bcc/src/data/DGROUP.ASM](../bcc/src/data/DGROUP.ASM): both programs hold the same modules, and `tools/trial/cdata.py` cuts the
   file where the distance between them changes.
 
-The bytes that still differ are a few relocations of the header, one stub (`ovr190`, `INLINASM.ASM` and `ASMOPND.C`) and six letters. [link/relorder.tsv](link/relorder.tsv) lists the original's
+The bytes that still differ are a few relocations of the header and six letters. [link/relorder.tsv](link/relorder.tsv) lists the original's
 order for one group of five relocations that the sources do not give. The tool applies the list to a copy, `build/bclink/out/LISTED.EXE`, to show that nothing else is wrong there. The file that TLINK
 writes and the target do not use it.
 

@@ -1,4 +1,4 @@
-/* emitblk.c: from bc20/bcc/src/codegen/EMITBLK.C: the heart of the instruction emitter.
+/* emitblk.c: from bc20/bcc/src/codegen/EMITFUNC.C: the heart of the instruction emitter.
    EMIT_FUNCTION_BODY calls EMIT_BLOCK_INSTRUCTIONS for each code or switch block once
    registers are allocated; it walks the block's run of code ops and turns each into x86
    instructions through the EMIT_INSN_* builders, which fill FIRST_ASM_OPERAND and
@@ -19,7 +19,6 @@
 
 #define OPTION_OPTIMIZE_SPEED B(OPTION_OPTIMIZE_SPEED_P)
 #define OPTION_TARGET_CPU B(OPTION_TARGET_CPU_P)
-#define SWAP_OPCODE_FLAG B(SWAP_OPCODE_FLAG_P)
 #define INSN_57_PENDING B(INSN_57_PENDING_P)
 #define INSN_9C_DEFERRED B(INSN_9C_DEFERRED_P)
 #define OPERAND_SIZE 9

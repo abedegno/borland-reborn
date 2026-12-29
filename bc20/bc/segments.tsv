@@ -19,7 +19,7 @@ paragraph	kind	bytes	state	source or guess	basis
 0528	resident	310	none	screen output in assembler	from its calls
 053C	resident	753	none	memory manager	from its calls
 056B	resident	683	none	memory manager	from its calls
-0596	resident	20821	partial	heap/RHCYCLE.C heap/HPDESC.C heap/RNEWNODE.C heap/RRETNDES.C heap/HPNEWPG.C heap/HPGETITM.C heap/HPPUTITM.C heap/RHSWAP.C heap/HPCOPYD.C heap/HPADDFRE.C heap/RHUNLINK.C heap/RHLINK.C heap/RHSETCUR.C heap/HPSLICE.C heap/HPUNFXLO.C heap/HPUNFXHI.C heap/HPRELFIX.C heap/HPRELND.C heap/HPEVICT.C heap/HPTAG.C heap/HPUNTAG.C heap/HPRING.C heap/HPAVAIL.C heap/HPRCLNOD.C heap/HPRCLSPC.C heap/HPGATHHI.C heap/HPGATHLO.C heap/HPALLOC.C heap/HPFIXLO.C heap/HPFIXHI.C heap/HPSHRNKN.C heap/HPRESIZH.C heap/HPRESIZE.C heap/HPEXTEND.C heap/HPINITBK.C heap/HPNEWB5.C heap/HPRELCB.C heap/HPGATHER.C heap/HPSHRNKH.C heap/HPSHRINK.C heap/HPGROW.C heap/POOLINIT.C heap/HPALLOCH.C heap/HPFREEHB.C heap/HPFREETG.C heap/RHAPI.C heap/OWNERTAG.C heap/HPDEFTAG.C heap/HPOWNTAG.C heap/HPHSIZE.C heap/HPINBNK5.C heap/HPSTUBIN.C heap/RHINIT.C heap/HPSHUTDN.C heap/GETSTAT.C heap/HPSPACE.C heap/HPDISP.C heap/RT2F09.C heap/HEAPMAIN.C heap/HPSWPDIS.C heap/HPSTUBSW.C heap/RNOOPS.C heap/EMSBANK.C heap/HPEMSREL.C heap/HPSTUBEM.C heap/EXTBANK.C heap/HPEXTREL.C overlay/OVREXMEM.ASM heap/HPSTUBOV.C heap/HPSTUBIO.C heap/HPDOSIO.ASM heap/HPDOSDEL.C heap/HPDOSCLS.C overlay/HPDOSDUP.ASM overlay/OVRMGR.ASM	compiled
+0596	resident	20821	partial	heap/HPDEFTAG.C (99.9%) heap/RHCYCLE.C heap/HPDESC.C heap/RNEWNODE.C heap/RRETNDES.C heap/HPNEWPG.C heap/HPGETITM.C heap/HPPUTITM.C heap/RHSWAP.C heap/HPCOPYD.C heap/HPADDFRE.C heap/RHUNLINK.C heap/RHLINK.C heap/RHSETCUR.C heap/HPSLICE.C heap/HPUNFXLO.C heap/HPUNFXHI.C heap/HPRELFIX.C heap/HPRELND.C heap/HPEVICT.C heap/HPTAG.C heap/HPUNTAG.C heap/HPRING.C heap/HPAVAIL.C heap/HPRCLNOD.C heap/HPRCLSPC.C heap/HPGATHHI.C heap/HPGATHLO.C heap/HPALLOC.C heap/HPFIXLO.C heap/HPFIXHI.C heap/HPSHRNKN.C heap/HPRESIZH.C heap/HPRESIZE.C heap/HPEXTEND.C heap/HPINITBK.C heap/HPNEWB5.C heap/HPRELCB.C heap/HPGATHER.C heap/HPSHRNKH.C heap/HPSHRINK.C heap/HPGROW.C heap/POOLINIT.C heap/HPALLOCH.C heap/HPFREEHB.C heap/HPFREETG.C heap/RHAPI.C heap/OWNERTAG.C heap/HPHSIZE.C heap/HPINBNK5.C heap/HPSTUBIN.C heap/RHINIT.C heap/HPSHUTDN.C heap/GETSTAT.C heap/HPSPACE.C heap/HPDISP.C heap/RT2F09.C heap/HEAPMAIN.C heap/HPSWPDIS.C heap/HPSTUBSW.C heap/RNOOPS.C heap/EMSBANK.C heap/HPEMSREL.C heap/HPSTUBEM.C heap/EXTBANK.C heap/HPEXTREL.C overlay/OVREXMEM.ASM heap/HPSTUBOV.C heap/HPSTUBIO.C heap/HPDOSIO.ASM heap/HPDOSDEL.C heap/HPDOSCLS.C overlay/HPDOSDUP.ASM overlay/OVRMGR.ASM	compiled
 0AAB	resident	460	exact	overlay/OVRLOAD.ASM	compiled
 0AC8	resident	688	none	handles of the memory manager	from its calls
 0AF3	resident	257	none	directory list	from its calls
@@ -148,7 +148,7 @@ paragraph	kind	bytes	state	source or guess	basis
 12D8	overlaid	1306	none	help window	from its calls
 12DC	overlaid	2261	none	transfer programs: list and dialog	from its text
 12DE	overlaid	1292	none	transfer programs: defaults	from its text
-12E0	overlaid	8908	exact	inlasm/INLINASM.ASM inlasm/ASMOPND.C	compiled
+12E0	overlaid	8908	exact	inlasm/INLINASM.ASM inlasm/ASMENCOD.ASM inlasm/ASMOPTAB.ASM inlasm/ASMKEYTB.ASM inlasm/ASMOPND.C	compiled
 12EC	overlaid	4549	none	message window: compiler and linker messages	from its text
 12F5	overlaid	7192	none	debugger: symbol tables	from its calls
 1300	overlaid	1089	none	debugger: symbol tables	from its calls
@@ -178,13 +178,13 @@ paragraph	kind	bytes	state	source or guess	basis
 1369	overlaid	507	exact	codegen/OUTINIT.C	compiled
 136C	overlaid	0	empty	only the header of the overlay	
 136E	overlaid	679	exact	codegen/INITDATA.C	compiled
-1371	overlaid	6359	exact	codegen/CGOPER.C codegen/CGCONV.C	compiled
+1371	overlaid	6359	exact	codegen/CGOPER.C	compiled
 1374	overlaid	279	exact	codegen/CODEOP.C	compiled
 1377	overlaid	9768	exact	codegen/CGEXPR.C	compiled
 137D	overlaid	1642	exact	codegen/BITFIELD.C	compiled
 1381	overlaid	1923	exact	codegen/CGCALL.C	compiled
 1384	overlaid	2778	exact	codegen/SAVEREGS.C	compiled
-138D	overlaid	4891	exact	codegen/EMITFUNC.C codegen/EMITBLK.C codegen/EMITHELP.C codegen/EMITBIN.C codegen/EMITFPU.C codegen/REGMOVOP.C codegen/EMITHIST.C	compiled
+138D	overlaid	4891	exact	codegen/EMITFUNC.C	compiled
 1390	overlaid	4696	exact	codegen/FRAME.C	compiled
 1394	overlaid	4669	exact	codegen/CODEPASS.C	compiled
 139B	overlaid	3414	exact	codegen/SWITCH.C	compiled

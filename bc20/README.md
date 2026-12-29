@@ -71,7 +71,7 @@ line says where. The compiler has another build for changes, the [modding build]
 
 The integrated environment (`BC.EXE`), Turbo Debugger, Turbo Profiler and the Windows tools are
 also on the Borland C++ 2.0 disks. Their smaller programs
-and Turbo Debugger and Turbo Profiler for DOS and for Windows are done. The IDE is in work (`BC.EXE`, and `BCX.OVY` for protected mode). `HC`, `RC` and `RCPP` are Microsoft's, `WRT` is not
+and Turbo Debugger and Turbo Profiler for DOS and for Windows are done. The IDE is nearly done: `BCX.OVY`, for protected mode, links identical and `BC.EXE` differs in 14 bytes, both with a tool that corrects some objects first. `HC`, `RC` and `RCPP` are Microsoft's, `WRT` is not
 Borland's either, and `UNZIP` is PKWARE's:
 
 | Directory | Program | Status |
@@ -110,8 +110,8 @@ Borland's either, and `UNZIP` is PKWARE's:
 | [`tfinst/`](tfinst/) | `TFINST.EXE`, the same for Turbo Profiler | Complete: one source with `TDINST`, byte-identical; `make check` in `tdinst` builds both |
 | [`tdw/`](tdw/) | `TDW.EXE`, Turbo Debugger for Windows | Complete: C, one source with `td`, byte-identical, but only with Borland C++ 2.0's compiler changed: again one that was not released |
 | [`td286/`](td286/) | `TD286.EXE`, Turbo Debugger in the 286's protected mode | Partly: one source with `td`, and the file comes out byte-identical, but A.I. Architects' driver and kernel in it are taken from the original |
-| [`bc/`](bc/) | `BC.EXE`, the IDE | In work: `make trial` links it; a few parts are still taken from the original, and the result differs in a few bytes |
-| [`bcx/`](bcx/) | `BCX.OVY`, the IDE in protected mode | In work: one source with `bc`; checked source by source |
+| [`bc/`](bc/) | `BC.EXE`, the IDE | Nearly: all of its code has a source. `make trial` links it, with some objects corrected first, and 14 of 1,018,928 bytes differ |
+| [`bcx/`](bcx/) | `BCX.OVY`, the IDE in protected mode | Links identical: one source with `bc`; `make trial-bcx` there links it from the sources, with some objects corrected first |
 | [`bcinst/`](bcinst/) | `BCINST.EXE`, which changes the settings of the IDE | Complete: Turbo Pascal 5.5 and TASM, byte-identical, 110,608 bytes |
 | [`msgfilters/`](msgfilters/) | `GREP2MSG.EXE`, `IMPL2MSG.EXE`, `RC2MSG.EXE`, `TASM2MSG.EXE`, the Message window's filters | Complete: rebuild byte-identical from the sources Borland shipped as examples |
 
@@ -127,8 +127,8 @@ Borland's either, and `UNZIP` is PKWARE's:
 
 ## The compiler at a glance
 
-- **299 sources** in 15 subsystem directories: 266 C files (Borland C++ 2.0 and Turbo C 2.01)
-  and 33 hand-written TASM modules. The original's own split into compiled C and hand-written
+- **295 sources** in 15 subsystem directories: 259 C files (Borland C++ 2.0 and Turbo C 2.01)
+  and 36 hand-written TASM modules. The original's own split into compiled C and hand-written
   assembly is kept: assembly was never forced into C, and compiled code was never left as
   assembly.
 - **Every name is recovered or descriptive**: about 3,100 functions, globals and labels, 300

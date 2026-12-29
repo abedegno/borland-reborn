@@ -49,7 +49,8 @@ noTick:
 	return;					/* in DX:AX */
 }
 
-/* bug (read, not run): the time begins at 0 again after 65536 ticks (an hour) and at midnight.  If the end is beyond that, the wait is over at
+/* bug (seen by running, at midnight: a button stayed down for 10 seconds): the time begins at 0 again after 65536 ticks (an hour) and
+   at midnight.  If the end is beyond that, the wait is over at
    once; if only the time gets there before the end is seen, the wait lasts until the time has come round. */
 void pause(unsigned milliseconds)
 {

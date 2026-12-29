@@ -70,6 +70,7 @@ bcc/src/heap/HPSTUBIO.C	-	the heap is the one for protected mode, xloader/pm
 bcc/src/heap/HPDOSIO.ASM	seg044:489E	seg046:463C
 bcc/src/heap/HPDOSDEL.C	-	the heap is the one for protected mode, xloader/pm
 bcc/src/heap/HPDOSCLS.C	-	the heap is the one for protected mode, xloader/pm
+bcc/src/overlay/HPDOSDUP.ASM	seg044:493A	seg046:46D8
 bcc/src/overlay/OVRMGR.ASM	-	differs from BCX.OVY
 bcc/src/overlay/OVRLOAD.ASM	seg045:0004	seg047:0006
 bc/src/HANDLES.ASM	HANDLES_TEXT=seg060:0008,_BSS=DS:A76C,_OVRDATA_=seg112:0000	HANDLES_TEXT=seg048:0002,_BSS=DS:9FF8,_OVRDATA_=seg112:0000
@@ -215,6 +216,9 @@ bc/src/HELPCMD.C	ovr187:0000	ovr187:0000
 bc/src/TRANSFER.C	ovr188:0000	ovr188:0000
 bc/src/TRANSLAT.C	ovr189:0000	ovr189:0000
 bcc/src/inlasm/INLINASM.ASM	ovr380:0314	ovr190:0000
+bcc/src/inlasm/ASMENCOD.ASM	ovr380:0E5C	ovr190:0B48
+bcc/src/inlasm/ASMOPTAB.ASM	ovr380:16D2	ovr190:13BE
+bcc/src/inlasm/ASMKEYTB.ASM	ovr380:2168	ovr190:1E54
 bcc/src/inlasm/ASMOPND.C	ovr380:0000	ovr190:1FB9
 bc/src/MESSAGE.C	ovr347:0000	ovr191:0000
 bc/src/SYMBOLS.C	ovr250:0000	ovr192:0000
@@ -242,13 +246,13 @@ bcc/src/codegen/PEEPHOLE.C	ovr359:0000	ovr215:0000
 bcc/src/heap/POOLS.C	ovr360:0000	ovr216:0000
 bcc/src/codegen/OUTINIT.C	ovr361:0000	ovr217:0000
 bcc/src/codegen/INITDATA.C	ovr363:0000	ovr219:0000
-bcc/src/codegen/CGOPER.C+bcc/src/codegen/CGCONV.C	ovr364:0000	ovr220:0000
+bcc/src/codegen/CGOPER.C	ovr364:0000	ovr220:0000
 bcc/src/codegen/CODEOP.C	ovr365:0000	ovr221:0000
 bcc/src/codegen/CGEXPR.C	ovr366:0000	ovr222:0000
 bcc/src/codegen/BITFIELD.C	ovr367:0000	ovr223:0000
 bcc/src/codegen/CGCALL.C	ovr368:0000	ovr224:0000
 bcc/src/codegen/SAVEREGS.C	ovr369:0000	ovr225:0000
-bcc/src/codegen/EMITFUNC.C+bcc/src/codegen/EMITBLK.C+bcc/src/codegen/EMITHELP.C+bcc/src/codegen/EMITBIN.C+bcc/src/codegen/EMITFPU.C+bcc/src/codegen/REGMOVOP.C+bcc/src/codegen/EMITHIST.C	ovr370:0000	ovr226:0000
+bcc/src/codegen/EMITFUNC.C	ovr370:0000	ovr226:0000
 bcc/src/codegen/FRAME.C	ovr371:0000	ovr227:0000
 bcc/src/codegen/CODEPASS.C	ovr372:0000	ovr228:0000
 bcc/src/codegen/SWITCH.C	ovr373:0000	ovr229:0000
@@ -433,7 +437,6 @@ rtl/lib/helpers/H_SCOPY.ASM	seg000:0413	seg000:03CA
 bc/src/overlay/OVRHALT.ASM	seg000:027C	seg000:03E9
 bc/src/overlay/OVRSIZES.ASM	seg044:000A	seg046:0001
 bc/src/overlay/OVRDAT.ASM	_OVRDATA_=seg112:0020,_EXTSEG_=seg112:01D0,_EMSSEG_=seg112:01E0,_VDISKSEG_=seg112:01F0	_OVRDATA_=seg112:0020,_EXTSEG_=seg112:0140,_EMSSEG_=seg112:0150,_VDISKSEG_=seg112:0160
-bcc/src/overlay/HPDOSDUP.ASM	seg044:493A	seg046:46D8
 bc/src/overlay/OVRDATA.ASM	_OVRDATA_=seg112:0120,_STUB_=seg112:01B0,_1STUB_=seg118:0000	_OVRDATA_=seg112:0090,_STUB_=seg112:0120,_1STUB_=seg118:0000
 bc/src/data/CIDOPTS.ASM	_DATA=DS:46ED	_DATA=DS:66FB
 bc/src/data/CIDPRAG.ASM	_DATA=DS:4EF3	_DATA=DS:6F01

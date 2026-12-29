@@ -24,5 +24,8 @@ extern unsigned int far pascal GEN_FPU_BINARY_OP(unsigned int,unsigned int,unsig
 extern unsigned int far pascal FPU_STORE_NODE_6C(unsigned int,unsigned int);
 extern void far pascal EMIT_OPERATOR_HELPER(unsigned int);
 extern void far pascal EMIT_HELPER_CALL(char near *,unsigned int);
+extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);
+extern unsigned int far pascal FLOAT_TEMP_NODE(int,unsigned int);
+extern unsigned char far pascal SEGMENT_REGISTER_CODE(unsigned int);
 
 #endif

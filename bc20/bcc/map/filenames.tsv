@@ -124,15 +124,15 @@ CODEMASK.C	TRUNCVAL.C	descriptive	expressions: truncates a long constant to a gi
 EARGS.C	STRLIT.C	descriptive	lexer: joins adjacent string-literal tokens into one byte string in the data pool, counting characters and merging dupli
 STAOV0F3.C	EMITFUNC.C	descriptive	code generation: emits a function body block by block (instruction blocks, inline asm, scope debug hooks, jumps and retu
 STAOV087.C	VARUSES.C	descriptive	registers: tallies loop-weighted uses of each variable over the code-node list, probably to score register-variable cand
-STAOV0F7.C	EMITFPU.C	descriptive	code generation: emits an instruction whose operand is on the 8087 stack, with fast-float and stored-symbol variants (pr
-STAOV0F5.C	EMITHELP.C	descriptive	code generation: replaces a code node with a call to a named run-time helper and emits the near or far call
-STAOV0F6.C	EMITBIN.C	descriptive	code generation: emits a binary operation using the registers assigned to its operands, adding register moves as needed
-STAG001.C	REGMOVOP.C	descriptive	code generation: picks one of two register-to-register opcodes for a code op from the opcode descriptor table
+STAOV0F7.C	EMITFUNC.C	descriptive	joined with it (was EMITFPU.C): code generation: emits an instruction whose operand is on the 8087 stack, with fast-float and stored-symbol variants (pr
+STAOV0F5.C	EMITFUNC.C	descriptive	joined with it (was EMITHELP.C): code generation: replaces a code node with a call to a named run-time helper and emits the near or far call
+STAOV0F6.C	EMITFUNC.C	descriptive	joined with it (was EMITBIN.C): code generation: emits a binary operation using the registers assigned to its operands, adding register moves as needed
+STAG001.C	EMITFUNC.C	descriptive	joined with it (was REGMOVOP.C): code generation: picks one of two register-to-register opcodes for a code op from the opcode descriptor table
 STAOV15F.C	INITDATA.C	descriptive	code generation: emits the bytes of a constant initialiser (integers, float/double from long double, addresses through h
 STOVR95.C	PTRMOD.C	descriptive	types: builds the pointer type for a near, far, huge or _seg modifier, defaulting by memory model and function type
 STPAIR.C	POOLMARK.C	descriptive	far-memory heap: saves and restores the length mark of the malloc pool (mark and release)
-STAOV0F4.C	EMITBLK.C	descriptive	code generation: emits the x86 instructions for one block's code nodes, dispatching on code op and replaying register hi
-STAOV0F8.C	EMITHIST.C	descriptive	code generation: replays the register history entries for an instruction (register moves, pushes, pops, spills) before e
+STAOV0F4.C	EMITFUNC.C	descriptive	joined with it (was EMITBLK.C): code generation: emits the x86 instructions for one block's code nodes, dispatching on code op and replaying register hi
+STAOV0F8.C	EMITFUNC.C	descriptive	joined with it (was EMITHIST.C): code generation: replays the register history entries for an instruction (register moves, pushes, pops, spills) before e
 STOVR141.C	OUTINIT.C	descriptive	code generation: initialises the code-output pools and opens the object file or the assembly output file
 TINT.C	TYPSTART.C	descriptive	parser: tests whether a token starts a type (a type keyword or an identifier naming a type)
 TVALUE.C	CONSTVAL.C	descriptive	expressions: parses a constant expression and returns its long value, else reports "Constant expression required"
@@ -211,7 +211,7 @@ R19EC.C	HPRELCB.C	descriptive	far-memory heap: RELEASE_DISCARDED_NODE, a release
 R7MAIN.C	CGOPER.C	descriptive	code generation: GENERATE_OPERATOR generates code for one operator node through the OPERATOR_RULES table, sending conver
 RH0845.C	HPRELND.C	descriptive	far-memory heap: RH_RELEASE_DESCRIPTOR frees a node: drops its bank copy and ring entry, unfixes it, and returns it to t
 RG2A6.C	HPEVICT.C	descriptive	far-memory heap: moves a node's contents out to another bank (MOVE_NODE_OUT) or to bank 5 (DISCARD_NODE) and frees its 
-R7HELP.C	CGCONV.C	descriptive	code generation: GENERATE_CONVERSION generates code for a type conversion node through the CONVERSION_RULES table; heade
+R7HELP.C	CGOPER.C	descriptive	joined with it (was CGCONV.C): code generation: GENERATE_CONVERSION generates code for a type conversion node through the CONVERSION_RULES table; heade
 RH3CDD.C	HPEMSREL.C	descriptive	far-memory heap: RELEASE_EMS_BANK frees the EMS bank's handle
 RH38C7.C	HPSWPDIS.C	descriptive	far-memory heap: DISCARD_SWAP_BANK closes and deletes a swap-file bank
 RH19FB.C	HPGATHER.C	descriptive	far-memory heap: GATHER_ALL_FREE_SPACE moves nodes so all free space forms one block at the high end
@@ -229,6 +229,9 @@ RG2B.C	HPDISP.C	descriptive	far-memory heap: CALL_BANK_HOOK calls a bank's opera
 RH2D67.C	HPSHUTDN.C	descriptive	far-memory heap: at exit releases the swap, EMS and extended-memory banks and shuts the overlay manager down; the functi
 RH3CE7.C	HPSTUBEM.C	descriptive	far-memory heap: RH_SELF_CALL_AFTER_EMS_BANK, an uncalled stub that only calls itself, probably a placeholder kept from 
 R8UNIT.ASM	INLINASM.ASM	descriptive	inline assembler: BCC's built-in assembler for asm statements; parses prefixes, labels, data directives, mnemonics and o
+R8UNIT.ASM	ASMENCOD.ASM	descriptive	inline assembler: its encoder, a module of its own by the stub of BC.EXE
+R8UNIT.ASM	ASMOPTAB.ASM	descriptive	inline assembler: the table of mnemonics, a module of its own
+R8UNIT.ASM	ASMKEYTB.ASM	descriptive	inline assembler: the table of registers and operator words, a module of its own
 R12I16.ASM	LD2LONG.ASM	descriptive	run-time library: converts an 80-bit real to a long, out of range gives 80000000h; the name I16 misleads
 R9UNIT.ASM	LDARITH.ASM	descriptive	run-time library: software add, subtract, multiply and divide of 80-bit reals, used by constant folding
 R9UNPACK.ASM	LDUNPACK.ASM	descriptive	run-time library: unpacks an 80-bit real into the 12-byte work format used by the 80-bit arithmetic

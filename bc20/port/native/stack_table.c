@@ -723,7 +723,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)FLAGS_BIT_TEST_JUMP_KIND, 0x22, 0x0},
     {(void *)FLOAT_TEMP_NODE, 0x10, 0x0},
     {(void *)FLUSH_PENDING_INITIALIZERS, 0x5E, 0x0},
-    {(void *)FLUSH_PENDING_MARKER, 0x24, 0x0},
+    {(void *)EMIT_PENDING_FWAIT, 0x24, 0x0},
     {(void *)FNMERGE, 0x14C, 0x0},
     {(void *)FNSPLIT, 0x14C, 0x0},
     {(void *)FOLD_ADDRESS_OFFSET, 0x14, 0x0},
@@ -894,7 +894,7 @@ const StackFunction STACK_FUNCTIONS[] = {
     {(void *)LEX_WARNING, 0x9E, 0x0},
     {(void *)LEX_WHITESPACE, 0xE, 0x0},
     {(void *)EMIT_OBJECT_NAME, 0xD2, 0x0},
-    {(void *)LINK_NODE, 0x16, 0x0},
+    {(void *)ADD_SWITCH_TABLE, 0x16, 0x0},
     {(void *)LIST_CELL_FREE, 0x92, 0x0},
     {(void *)LIST_CONS, 0xA, 0x0},
     {(void *)LIST_CONS_ALT, 0xA, 0x0},
@@ -5299,7 +5299,7 @@ const StackDrop STACK_DROPS[] = {
     {717, 645, 0x8},   /* FLUSH_PENDING_INITIALIZERS from END_FUNCTION_BODY */
     {717, 1109, 0x5E},   /* FLUSH_PENDING_INITIALIZERS from PARSE_EXTERNAL_DECLARATIONS */
     {717, 1198, 0x8},   /* FLUSH_PENDING_INITIALIZERS from PROCESS_DEFERRED_DECLS */
-    {718, 589, 0x24},   /* FLUSH_PENDING_MARKER from EMIT_INSN_OPTIMIZED */
+    {718, 589, 0x24},   /* EMIT_PENDING_FWAIT from EMIT_INSN_OPTIMIZED */
     {719, 1226, 0x14C},   /* FNMERGE from READ_CONFIG_AND_ARGS */
     {720, 1226, 0x14C},   /* FNSPLIT from READ_CONFIG_AND_ARGS */
     {721, 166, 0x1D2},   /* FOLD_ADDRESS_OFFSET from BCC_STATEMENT_MAIN */
@@ -6525,8 +6525,8 @@ const StackDrop STACK_DROPS[] = {
     {887, 1165, 0x14},   /* LEX_WHITESPACE from PEEK_TOKEN */
     {887, 1489, 0x1E},   /* LEX_WHITESPACE from STUNARY */
     {888, 661, 0xD2},   /* EMIT_OBJECT_NAME from EXPAND_WILDCARDS */
-    {889, 911, 0x16},   /* LINK_NODE from LOWER_SWITCH_JUMP_TABLE */
-    {889, 912, 0x20},   /* LINK_NODE from LOWER_SWITCH_TABLE_SCAN */
+    {889, 911, 0x16},   /* ADD_SWITCH_TABLE from LOWER_SWITCH_JUMP_TABLE */
+    {889, 912, 0x20},   /* ADD_SWITCH_TABLE from LOWER_SWITCH_TABLE_SCAN */
     {890, 425, 0x92},   /* LIST_CELL_FREE from COMPILE_INLINE_BODY */
     {890, 658, 0x28},   /* LIST_CELL_FREE from EXPAND_INLINE_CALL */
     {891, 804, 0xA},   /* LIST_CONS from INITTYPE */

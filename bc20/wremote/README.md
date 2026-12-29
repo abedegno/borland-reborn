@@ -1,4 +1,4 @@
-# bc20/wremote: Turbo Debugger 2.5's WREMOTE.EXE, as source
+# bc20/wremote: Turbo Debugger 2.51's WREMOTE.EXE, as source
 
 WREMOTE runs under Windows on the machine with the program to debug, and does what Turbo Debugger for
 Windows, on another machine, asks of it over a serial line. [TDREMOTE](../tdremote/) is the same for DOS programs.

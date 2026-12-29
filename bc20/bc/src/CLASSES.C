@@ -532,7 +532,8 @@ void copyBases(unsigned class, unsigned type)
 }
 
 /* Looks for memberSearchedFor among the own members of C, whose part of the object begins at START. *SIZE: its size; SIZE may be 0.
-   bugs (read, not run): a member without a name counts as found; a function that has no symbol is taken from offset 0 of DGROUP when
+   bug (seen by running): a member without a name counts as found, so Evaluate says "No type information" for each member behind `int :4;'.
+   bug (read, not run): a function that has no symbol is taken from offset 0 of DGROUP when
    there is no current module */
 static int near findOwnMember(register classRecord _ss *c, unsigned start, unsigned _ss *size)
 {
@@ -746,7 +747,7 @@ int memberOfClass(register int class, char far *name, void far *object, void far
 	return answer;
 }
 
-/* Shows the object of CLASS at AT, with its base classes. bug (read, not run): the word in the object for a virtual base class is taken
+/* Shows the object of CLASS at AT, with its base classes. bug (seen by running): the word in the object for a virtual base class is taken
    for a distance from itself; listMembers() and findInClass() take it for the address, as it is */
 void objectAsText(unsigned class, void far *at)
 {

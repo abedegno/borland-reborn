@@ -1,4 +1,4 @@
-# bc20/tdmem: Turbo Debugger 2.5's TDMEM.EXE, as source
+# bc20/tdmem: Turbo Debugger 2.51's TDMEM.EXE, as source
 
 TDMEM shows the programs in memory, their sizes and the interrupts that they hook, and what expanded and
 extended memory there is. It shipped with Borland C++ 2.0 as a 14,256-byte `.EXE`, written in Turbo Pascal.

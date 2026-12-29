@@ -32,7 +32,7 @@ so.
 - **Preprocessor**: `PREPROC.C` (directives, `#pragma` handlers `PRAGMA_*`), `PCH.C`
   (precompiled headers, `PCH_*`).
 - **Inline assembly statements**: `ASMSTMT.C` scans `asm` statements and hands them to
-  the assembler (`INLINASM.ASM`, resident, TASM).
+  the assembler (`INLINASM.ASM` and three more modules, resident, TASM).
 - **Parser**: hand-written, no parser generator. Statements and declarations are recursive
   descent: `STMTCPP.C` (C++ mode) and `STMTC.C` (C mode) dispatch on the current token
   (`case TOK_IF: PARSE_IF_STATEMENT()`), with panic-mode recovery through

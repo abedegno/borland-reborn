@@ -18,7 +18,6 @@ Modules by share of code that ran (lowest first):
 |---|---|---|
 | EXTBANK | 655 | 0% |
 | HPFIXHI | 198 | 0% |
-| EMITHELP | 145 | 0% |
 | HPUNFXHI | 82 | 0% |
 | RLTOA | 72 | 0% |
 | OOMHAND | 68 | 0% |
@@ -49,10 +48,9 @@ Modules by share of code that ran (lowest first):
 | EXPRNOD2 | 1415 | 39% |
 | RSCAT | 144 | 40% |
 | OVREXMEM | 1614 | 40% |
-| EMITFPU | 205 | 41% |
 | ULDIV10 | 45 | 48% |
 | RNOOPS | 14 | 50% |
-| INLINASM | 8119 | 50% |
+| INLINASM, ASMENCOD, ASMOPTAB, ASMKEYTB | 8119 | 50% |
 | HPDESC | 540 | 51% |
 | RSTRCHR | 135 | 51% |
 | DRVLINK | 4687 | 51% |
@@ -74,9 +72,7 @@ Modules by share of code that ran (lowest first):
 | ASMSTMT | 2469 | 65% |
 | CPPIFEXP | 306 | 65% |
 | FRAME | 4533 | 66% |
-| EMITBIN | 350 | 68% |
-| CGCONV | 1710 | 69% |
-| CGOPER | 4397 | 70% |
+| CGOPER | 6107 | 70% |
 | RVECGET | 43 | 74% |
 | CLSMEMB | 3141 | 74% |
 | CGEXPR | 8785 | 74% |
@@ -95,6 +91,7 @@ Modules by share of code that ran (lowest first):
 | HPFREEHB | 112 | 78% |
 | RATOL | 170 | 78% |
 | SIMPLIFY | 11988 | 78% |
+| EMITFUNC | 4617 | 78% |
 | MANGLE | 3097 | 79% |
 | OVRMGR | 2511 | 79% |
 | POOLS | 337 | 80% |
@@ -106,7 +103,6 @@ Modules by share of code that ran (lowest first):
 | CODEPASS | 4205 | 82% |
 | EXPRMAKE | 3977 | 82% |
 | OBJPUBS | 1971 | 82% |
-| EMITBLK | 3153 | 82% |
 | RLSEEK | 35 | 82% |
 | LEXER | 9306 | 83% |
 | CGCALL | 1693 | 83% |
@@ -114,7 +110,6 @@ Modules by share of code that ran (lowest first):
 | INITDATA | 623 | 84% |
 | CPPFINAL | 4336 | 84% |
 | RMAIN13C | 588 | 84% |
-| EMITFUNC | 402 | 84% |
 | CDECL | 11183 | 84% |
 | HPEXTEND | 133 | 84% |
 | RHINIT | 184 | 85% |
@@ -193,7 +188,6 @@ Modules by share of code that ran (lowest first):
 | REXEC | 97 | 95% |
 | CSYMTAB | 3707 | 95% |
 | PEEPHOLE | 1643 | 95% |
-| EMITHIST | 328 | 96% |
 | CPPCAST | 2471 | 96% |
 | INPUT | 3080 | 96% |
 | HPRESIZE | 895 | 96% |
@@ -292,7 +286,6 @@ Modules by share of code that ran (lowest first):
 | TOLOWER | 36 | 100% |
 | RTOUPPER | 36 | 100% |
 | RPUTS | 34 | 100% |
-| REGMOVOP | 34 | 100% |
 | RSTACK | 33 | 100% |
 | RSCMP | 33 | 100% |
 | RLSHL | 31 | 100% |

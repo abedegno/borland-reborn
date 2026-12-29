@@ -6,7 +6,7 @@ BCX.OVY is the IDE of Borland C++ 2.0 as its loader BCX.EXE runs it in protected
 `#ifdef BCX`. BCX.EXE itself is in [../xloader](../xloader).
 
 **`make trial-bcx` in [../bc](../bc) links the identical file from the sources**: 939,874 bytes of code and data, no fillers. The link tool still corrects
-the objects first: names and classes of segments, public names, the order of the entries in 98 modules, the order of the relocations in C data
+the objects first: names and classes of segments, public names, the order of the entries in 99 modules, the order of the relocations in C data
 ([plan](PLAN.md), package 9). This directory has the checks that compare each source with the file, their tables, and the plan.
 
 | | |
@@ -14,7 +14,7 @@ the objects first: names and classes of segments, public names, the order of the
 | Code | 882,986 bytes in 295 segments, 217 of them overlays |
 | Covered by equal sources | 865,975 bytes, checked source by source; the trial link covers all |
 | The IDE's own sources | 212 of 214 files, 417,365 bytes: code, addresses, `_DATA`, order of the stubs. Not BUILD.C (10 entries of its stub in another order) and OVRHALT.ASM (its place is not in the source) |
-| The compiler and the heap | 243 of 280 sources, 449,328 bytes: code and addresses, not the data. The other 37 are 30 that differ (19 of them of the run-time library), 5 unclear, 2 with other names |
+| The compiler and the heap | 239 of 276 sources, 449,328 bytes: code and addresses, not the data. The other 37 are 30 that differ (19 of them of the run-time library), 5 unclear, 2 with other names |
 
 ## Checking
 

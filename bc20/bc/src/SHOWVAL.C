@@ -158,7 +158,8 @@ static void near storeBits(unsigned field, unsigned value)
 }
 
 /* Stores the value of the constant NODE at TO in the program, in the size of its kind; a struct is copied from its address.
-   bug (read, not run): a union is not stored. In BCX.OVY a struct is copied from its address in the program without a selector for it */
+   bug (seen by running): a union is not stored: after u2 = u1 the result shows u1, and u2 is as before.
+   bug (read, not run): in BCX.OVY a struct is copied from its address in the program without a selector for it */
 void storeValue(void far *to, unsigned node)
 {
 	long value;
@@ -926,7 +927,8 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 }
 
 /* *VALUE with DIGITS digits, or digitsWanted when that is 2 to 18.
-   bug (read, not run): an infinity shows as NAN, because its top bit of the mantissa is set and .m3 is therefore not 0 */
+   bug (seen by running): an infinity in a long double shows as NAN, because its top bit of the mantissa is set and .m3 is therefore
+   not 0. One from a float or double shows as INF: floatToExtended() and doubleToExtended() leave that bit out */
 void putFloat(extended far *value, int digits)
 {
 	int n, wanted, negative;

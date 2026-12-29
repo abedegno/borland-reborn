@@ -1,4 +1,4 @@
-# bc20/tdconvrt: Turbo Debugger 2.5's TDCONVRT.EXE, as source
+# bc20/tdconvrt: Turbo Debugger 2.51's TDCONVRT.EXE, as source
 
 TDCONVRT turns the CodeView symbols that Microsoft's compilers and LINK put in a program into Turbo
 Debugger's. It writes a new `.EXE`, or with `-c` a `.TDS` file with only the symbols. It shipped with Borland

@@ -216,7 +216,9 @@ class Finder:
                 if len(g.code) > len(o.code):
                     lit = max(re.finditer(b'\0+', bytes(o.mask)), key=lambda m: len(m[0]), default=None)
                     if lit is None or len(lit[0]) < 6: break
-                    pat = bytes(o.code[lit.start():lit.end()]); p = g.code.find(pat)
+                    pat = bytes(o.code[lit.start():lit.end()])
+                    if pat[-1:] == b'\x9A': pat = pat[:-1]          # a far call, which TLINK may have made near
+                    p = g.code.find(pat)
                     while p >= 0:
                         if p >= lit.start() and masked_equal(o, g, p - lit.start()): return g, p - lit.start()
                         p = g.code.find(pat, p + 1)

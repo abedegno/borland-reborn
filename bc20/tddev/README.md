@@ -1,4 +1,4 @@
-# bc20/tddev: Turbo Debugger 2.5's TDDEV.EXE, as source
+# bc20/tddev: Turbo Debugger 2.51's TDDEV.EXE, as source
 
 TDDEV shows the device drivers in memory, their sizes and the interrupts that they hook. It shipped with
 Borland C++ 2.0 as an 8,544-byte `.EXE`, written in Turbo Pascal. The file in [src/](src/) rebuilds it byte

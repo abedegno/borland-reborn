@@ -269,7 +269,7 @@ void EMIT_INSN_OPTIMIZED(i16 kind)
     case 0xB1:
         return;
     }
-    FLUSH_PENDING_MARKER((u16)kind);
+    EMIT_PENDING_FWAIT((u16)kind);
     hook((u16)kind);
 }
 
@@ -277,7 +277,7 @@ void EMIT_INSN_OPTIMIZED(i16 kind)
    when kind touches memory, is one of 7Eh, 7Fh (POP), A1h, A2h, A3h, or uses SP.  The FWAIT
    itself is skipped when kind has table flag 2 (an 8087 instruction, which waits by
    itself); either way the pending mark is then cleared */
-void FLUSH_PENDING_MARKER(u16 kind)
+void EMIT_PENDING_FWAIT(u16 kind)
 {
     if (!INSN_57_PENDING)
         return;

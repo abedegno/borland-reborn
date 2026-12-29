@@ -508,7 +508,8 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 	if (to[size - 1] == ' ') to[size - 1] = 0;
 }
 
-/* the segment of a pointer into a segment with a name; not finished, the number stands for it */
+/* the segment of a pointer into a segment with a name; not finished, the number stands for it.
+   bug (seen by running): the Inspector of such a pointer shows what lies at ABCD: */
 static unsigned near namedSegment(unsigned name)
 {
 	return 0xABCD;
@@ -762,7 +763,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 	return ITEM_GOOD;
 }
 
-/* The pointer at AT, whose type is TYPE. bug (read, not run): for a _seg pointer the segment is whatever lies behind the pointer; its own
+/* The pointer at AT, whose type is TYPE. bug (seen by running): for a _seg pointer the segment is whatever lies behind the pointer; its own
    word, the segment, is cleared like an offset */
 void far *whatItPointsTo(void far *at, wholeType far *type)
 {
@@ -1028,7 +1029,7 @@ hexUnsignedLong:
 		n = value.u;
 		if (t.size == 1) n &= 0xFF;
 		putUnsigned(n);
-		/* bug (read, not run): the name is looked up with the byte behind an enum of one byte */
+		/* bug (seen by running): the name is looked up with the byte behind an enum of one byte, and is missing unless that is 0 */
 		showEnumName(value.u, t.more[2]);
 		break;
 	}
@@ -1265,7 +1266,8 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	memberPlace place;
 	memberEntry m;
 	char front[4];
-	char behind[8];			/* bug (read, not run): too short for a line over 9999 */
+	char behind[8];			/* bug (seen by running): too short for a line over 9999: the Inspector of element 10000 is
+					out of scope after the next step, that of 9999 is not */
 	unsigned far *from;
 	register inspectedItem *whole;
 	register inspectedItem *item;

@@ -70,7 +70,8 @@ bcc/src/heap/HPSTUBIO.C	seg046:4634
 bcc/src/heap/HPDOSIO.ASM	seg046:463C
 bcc/src/heap/HPDOSDEL.C	seg046:46BA
 bcc/src/heap/HPDOSCLS.C	seg046:46CA
-bcc/src/overlay/OVRMGR.ASM	seg046:46D8
+bcc/src/overlay/HPDOSDUP.ASM	seg046:46D8
+bcc/src/overlay/OVRMGR.ASM	seg046:477C
 bcc/src/overlay/OVRLOAD.ASM	seg047:0006
 bc/src/HANDLES.ASM	HANDLES_TEXT=seg048:0002,_BSS=DS:9FF8,_OVRDATA_=seg112:0000
 bc/src/SORT.C	seg049:0002
@@ -215,6 +216,9 @@ bc/src/HELPCMD.C	ovr187:0000
 bc/src/TRANSFER.C	ovr188:0000
 bc/src/TRANSLAT.C	ovr189:0000
 bcc/src/inlasm/INLINASM.ASM	ovr190:0000
+bcc/src/inlasm/ASMENCOD.ASM	ovr190:0B48
+bcc/src/inlasm/ASMOPTAB.ASM	ovr190:13BE
+bcc/src/inlasm/ASMKEYTB.ASM	ovr190:1E54
 bcc/src/inlasm/ASMOPND.C	ovr190:1FB9
 bc/src/MESSAGE.C	ovr191:0000
 bc/src/SYMBOLS.C	ovr192:0000
@@ -242,13 +246,13 @@ bcc/src/codegen/PEEPHOLE.C	ovr215:0000
 bcc/src/heap/POOLS.C	ovr216:0000
 bcc/src/codegen/OUTINIT.C	ovr217:0000
 bcc/src/codegen/INITDATA.C	ovr219:0000
-bcc/src/codegen/CGOPER.C+bcc/src/codegen/CGCONV.C	ovr220:0000
+bcc/src/codegen/CGOPER.C	ovr220:0000
 bcc/src/codegen/CODEOP.C	ovr221:0000
 bcc/src/codegen/CGEXPR.C	ovr222:0000
 bcc/src/codegen/BITFIELD.C	ovr223:0000
 bcc/src/codegen/CGCALL.C	ovr224:0000
 bcc/src/codegen/SAVEREGS.C	ovr225:0000
-bcc/src/codegen/EMITFUNC.C+bcc/src/codegen/EMITBLK.C+bcc/src/codegen/EMITHELP.C+bcc/src/codegen/EMITBIN.C+bcc/src/codegen/EMITFPU.C+bcc/src/codegen/REGMOVOP.C+bcc/src/codegen/EMITHIST.C	ovr226:0000
+bcc/src/codegen/EMITFUNC.C	ovr226:0000
 bcc/src/codegen/FRAME.C	ovr227:0000
 bcc/src/codegen/CODEPASS.C	ovr228:0000
 bcc/src/codegen/SWITCH.C	ovr229:0000

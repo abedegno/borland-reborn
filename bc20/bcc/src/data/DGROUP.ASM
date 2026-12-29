@@ -8406,7 +8406,7 @@ JUMP_KIND_REMAP_TABLE	label	byte
 		db	0FFh,000h
 ; @5338
 STR_SLXMUL	label	byte
-		dw	offset DGROUP:STR_SLXMUL+2	; read as a table of near pointers (EMITHELP.C): its first
+		dw	offset DGROUP:STR_SLXMUL+2	; read as a table of near pointers (EMITFUNC.C): its first
 		db	'lxmul@',000h,000h			; entry points at the name after it
 ; @5342
 STR_N_CHKSTK	label	byte

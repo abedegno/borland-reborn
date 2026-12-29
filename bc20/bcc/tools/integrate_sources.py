@@ -100,7 +100,6 @@ LISTING_STEMS = {
     "CGOPER": "R7MAIN",
     "HPRELND": "RH0845",
     "HPEVICT": "RG2A6",
-    "CGCONV": "R7HELP",
     "HPEMSREL": "RH3CDD",
     "HPSWPDIS": "RH38C7",
     "HPGATHER": "RH19FB",
@@ -119,6 +118,9 @@ LISTING_STEMS = {
     "HPSHUTDN": "RH2D67",
     "HPSTUBEM": "RH3CE7",
     "INLINASM": "R8UNIT",
+    "ASMENCOD": "R8ENCOD",
+    "ASMOPTAB": "R8OPTAB",
+    "ASMKEYTB": "R8KEYTB",
     "LD2LONG": "R12I16",
     "LDARITH": "R9UNIT",
     "LDUNPACK": "R9UNPACK",
@@ -204,15 +206,9 @@ LISTING_STEMS = {
     "STRLIT": "EARGS",
     "EMITFUNC": "STAOV0F3",
     "VARUSES": "STAOV087",
-    "EMITFPU": "STAOV0F7",
-    "EMITHELP": "STAOV0F5",
-    "EMITBIN": "STAOV0F6",
-    "REGMOVOP": "STAG001",
     "INITDATA": "STAOV15F",
     "PTRMOD": "STOVR95",
     "POOLMARK": "STPAIR",
-    "EMITBLK": "STAOV0F4",
-    "EMITHIST": "STAOV0F8",
     "OUTINIT": "STOVR141",
     "TYPSTART": "TINT",
     "CONSTVAL": "TVALUE",
@@ -364,13 +360,8 @@ GLOBAL_ALIASES = {
     "LINK_LIBRARY_ARG_SEEN": "BCC_STATE_250E",
     "OPTION_MEMORY_MODEL": "OPTION_16EF",
     "ASM_OPEN_OUTPUT_FAR": "BCC_FAR_DDB4",
-    "EMIT_HELPER_CALL_FOR_NODE_ENTRY": "BCC_NEAR_BA73",
-    "EMIT_REG_ASSIGNED_BINARY_ENTRY": "BCC_NEAR_BB04",
-    "EMIT_EVAL_STACK_INSN_ENTRY": "BCC_NEAR_BC62",
-    "EMIT_REGISTER_HISTORY_ENTRY": "BCC_NEAR_BD51",
     "EMIT_INITIALIZER_VALUE_FAR": "BCC_FAR_DCD0",
     "RESIZE_POOL_BLOCK": "BCC_FAR_4EB6",
-    "EMIT_BLOCK_INSTRUCTIONS_ENTRY": "BCC_NEAR_AE22",
     "CHAR_TYPE": "BCC_TYPE_INT",
     "ENUMS_AS_INT_FLAG": "STATE_62B0",
     "NOT_ANSI_FLAG": "STATE_62CC",
@@ -1778,6 +1769,9 @@ GROUP_ABSOLUTES = {
         "BCC_STMT_STATE": 0x5EE0,
     },
 }
+# The listing of these modules' group begins at 0, their code at CODE_8:0004, so an offset leads
+# to another instruction there.  Their references are bound by name (GLOBAL_ALIASES) alone.
+BOUND_BY_NAME = {"INLINASM", "ASMENCOD"}
 MODULE_OFFSET_ALIASES = {
     "TCLOSE": {
         "BCC_RD_EC3E_W": "BCC_RD_62EC_W",
@@ -1785,8 +1779,7 @@ MODULE_OFFSET_ALIASES = {
     },
 }
 MODULE_ALIASES = {
-    'CGOPER': {'EMIT_FLOAT_CONSTANT': 'X062_0A', 'GEN_FPU_BINARY_OP': 'X062_0C', 'FPU_STORE_NODE_6C': 'X062_07', 'EMIT_OPERATOR_HELPER': 'X059_07', 'EMIT_HELPER_CALL': 'X059_01'},
-    'CGCONV': {'FLOAT_TEMP_NODE': 'X062_0F', 'EMIT_HELPER_CALL': 'X059_01'},
+    'CGOPER': {'EMIT_FLOAT_CONSTANT': 'X062_0A', 'GEN_FPU_BINARY_OP': 'X062_0C', 'FPU_STORE_NODE_6C': 'X062_07', 'EMIT_OPERATOR_HELPER': 'X059_07', 'EMIT_HELPER_CALL': 'X059_01', 'FLOAT_TEMP_NODE': 'X062_0F'},
     'STAOV045': {'GENERATE_BITFIELD_OP_ASSIGN': 'X074_01', 'GENERATE_BITFIELD_STORE': 'X074_02', 'GEN_FLOAT_POSTINC_DEC': 'X062_05', 'NEW_BRANCH_BLOCK': 'X057_09'},
     'HPINBNK5': {'RESOLVE_HANDLE': 'BCC_NEAR_3801'},
     'HPHSIZE': {'RESOLVE_HANDLE': 'BCC_NEAR_3801'},
@@ -4380,6 +4373,8 @@ def transform_c_object(module, group, module_base, block, alias_rows, symbol_add
     protected_offsets = data_offsets | far_locations | overlay_offsets
     by_offset, addend_adjustments, raw_near, near_locations, literal_offsets = offset_aliases(
         group, module_base, object_records)
+    if module in BOUND_BY_NAME:
+        by_offset, addend_adjustments, raw_near, near_locations, literal_offsets = {}, {}, {}, set(), set()
     canonical_addresses = set(canonical_data) | set(body_addresses) | set(far_native) | set(overlay_targets)
     by_offset = {name: offsets for name, offsets in by_offset.items() if name not in canonical_addresses}
     code_adjustments = {offset: adjustment for name, occurrences in addend_adjustments.items()

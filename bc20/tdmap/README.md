@@ -1,4 +1,4 @@
-# bc20/tdmap: Turbo Debugger 2.5's TDMAP.EXE, as source
+# bc20/tdmap: Turbo Debugger 2.51's TDMAP.EXE, as source
 
 TDMAP reads the map file of a linker (LINK, TLINK or PLINK) and makes Turbo Debugger's symbols from it. It
 puts them at the end of the `.EXE` file or in a `.TDS` file. It shipped with Borland C++ 2.0 as a 17,920-byte

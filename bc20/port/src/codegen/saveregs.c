@@ -294,7 +294,7 @@ void RELEASE_POOLED_NODE(u16 value)
 
 /* a leaf op of value kind index reading the scratch temporary at offset value.  The
    temporary is made on first use and its kind grows to the largest index asked for, so it
-   is big enough for every use (CGCONV.C moves values between the CPU and the 8087 in it) */
+   is big enough for every use (CGOPER.C moves values between the CPU and the 8087 in it) */
 u16 FLOAT_TEMP_NODE(i16 index, u16 value)
 {
     if (SCRATCH_TEMP_VARIABLE == 0) {

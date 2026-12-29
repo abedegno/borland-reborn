@@ -1,4 +1,4 @@
-# bc20/tdrf: Turbo Debugger 2.5's TDRF.EXE, as source
+# bc20/tdrf: Turbo Debugger 2.51's TDRF.EXE, as source
 
 TDRF works with the files of another machine over a serial line: it copies them both ways, lists, renames
 and deletes them, and makes, removes and changes directories. TDREMOTE runs on the other machine. TDRF

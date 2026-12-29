@@ -2144,8 +2144,7 @@ M000_L_703A:
 BCC_FAR_5F79    endp
 CODE7   ends
 
-; END R7MAIN
-; BEGIN R7TABLE (listing CODE_7:10D2)
+;  (R7TABLE: listing CODE_7:10D2)
 CODE7   segment byte public 'CODE'
    	     assume  cs:CODE7
 
@@ -2203,8 +2202,7 @@ BCC_TABLE_7042  label   word
    	     dw	     010B9h
 
 CODE7   ends
-; END R7TABLE
-; BEGIN R7HELP (listing CODE_7:1136)
+;  (R7HELP: listing CODE_7:1136)
 
    	     extrn   BCC_FAR_5B44:far
    	     extrn   X058_00:far
@@ -3134,7 +3132,7 @@ M002_L_7713:
 BCC_NEAR_70A6   endp
 CODE7   ends
 
-; END R7HELP
+; END R7MAIN
 ; BEGIN R7TAB2 (listing CODE_7:17B2)
 CODE7   segment byte public 'CODE'
    	     assume  cs:CODE7

@@ -205,8 +205,7 @@ M000_L_AE12:
 STAOV0F3	     endp
 CO066_TEXT	     ends
 
-; END STAOV0F3
-; BEGIN STOVT187 (listing ovr_1d9f_aac9:AE16)
+;  (STOVT187: listing ovr_1d9f_aac9:AE16)
 CO066_TEXT	     segment byte public 'CODE'
    	     assume  cs:CO066_TEXT
 
@@ -219,8 +218,7 @@ STOVT187	     label   word
    	     dw	     00044h
 
 CO066_TEXT	     ends
-; END STOVT187
-; BEGIN STAOV0F4 (listing ovr_1d9f_aac9:AE22)
+;  (STAOV0F4: listing ovr_1d9f_aac9:AE22)
 
    	     extrn   BCC_FAR_03E3:far
    	     extrn   BCC_FAR_0402:far
@@ -1616,8 +1614,7 @@ M002_L_B9C5:
 STAOV0F4	     endp
 CO066_TEXT	     ends
 
-; END STAOV0F4
-; BEGIN STOVT188 (listing ovr_1d9f_aac9:B9D7)
+;  (STOVT188: listing ovr_1d9f_aac9:B9D7)
 CO066_TEXT	     segment byte public 'CODE'
    	     assume  cs:CO066_TEXT
 
@@ -1702,8 +1699,7 @@ STOVT188	     label   word
    	     dw	     00725h
 
 CO066_TEXT	     ends
-; END STOVT188
-; BEGIN STAOV0F5 (listing ovr_1d9f_aac9:BA73)
+;  (STAOV0F5: listing ovr_1d9f_aac9:BA73)
 
    	     extrn   X060_02:far
    	     extrn   X065_02:far
@@ -1790,8 +1786,7 @@ M004_L_BAE6:
 STAOV0F5	     endp
 CO066_TEXT	     ends
 
-; END STAOV0F5
-; BEGIN STAOV0F6 (listing ovr_1d9f_aac9:BB04)
+;  (STAOV0F6: listing ovr_1d9f_aac9:BB04)
 
    	     extrn   X061_01:far
    	     extrn   X065_07:far
@@ -1963,8 +1958,7 @@ M005_L_BC59:
 STAOV0F6	     endp
 CO066_TEXT	     ends
 
-; END STAOV0F6
-; BEGIN STAOV0F7 (listing ovr_1d9f_aac9:BC62)
+;  (STAOV0F7: listing ovr_1d9f_aac9:BC62)
 
    	     extrn   X065_02:far
    	     extrn   X065_03:far
@@ -2072,8 +2066,7 @@ M006_L_BD26:
 STAOV0F7	     endp
 CO066_TEXT	     ends
 
-; END STAOV0F7
-; BEGIN STAG001 (listing ovr_1d9f_aac9:BD2F)
+;  (STAG001: listing ovr_1d9f_aac9:BD2F)
 
 CO066_TEXT	     segment byte public 'CODE'
    	     assume  cs:CO066_TEXT,ds:DGROUP
@@ -2101,8 +2094,7 @@ M007_L_BD4C:
 BCC_NEAR_BD2F   endp
 CO066_TEXT	     ends
 
-; END STAG001
-; BEGIN STAOV0F8 (listing ovr_1d9f_aac9:BD51)
+;  (STAOV0F8: listing ovr_1d9f_aac9:BD51)
 
    	     extrn   X065_03:far
    	     extrn   X065_04:far
@@ -2256,7 +2248,7 @@ M008_L_BE85:
 STAOV0F8	     endp
 CO066_TEXT	     ends
 
-; END STAOV0F8
+; END STAOV0F3
 ; BEGIN STOVT189 (listing ovr_1d9f_aac9:BE8D)
 CO066_TEXT	     segment byte public 'CODE'
    	     assume  cs:CO066_TEXT

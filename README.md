@@ -10,7 +10,7 @@ wrong.
 
 | Directory | Product | Status |
 |---|---|---|
-| [`bc20/`](bc20/) | **Borland C++ 2.0** (1991): the compiler `BCC.EXE`, `CPP`, `TLINK`, `TASM`, `TLIB`, `MAKE`, the protected-mode tools (`TKERNEL`, `BCCX`, `TLINKX`, `TASMX`) and the utilities, 22 executables in all; 38 of the programs that came with its IDE and debugger; the graphics drivers; its run-time libraries for DOS and Windows; and a native port of the compiler | Every one of these programs rebuilds byte-identical. For 16 of them the compiler must be changed first, as Borland used versions it did not release. The IDE itself (`BC.EXE`, `BCX.OVY`) is in work, and `TD286.EXE` still takes a driver and a kernel that are not Borland's from the original. [bc20/README.md](bc20/README.md) lists each one |
+| [`bc20/`](bc20/) | **Borland C++ 2.0** (1991): the compiler `BCC.EXE`, `CPP`, `TLINK`, `TASM`, `TLIB`, `MAKE`, the protected-mode tools (`TKERNEL`, `BCCX`, `TLINKX`, `TASMX`) and the utilities, 22 executables in all; 38 of the programs that came with its IDE and debugger; the graphics drivers; its run-time libraries for DOS and Windows; and a native port of the compiler | Every one of these programs rebuilds byte-identical. For 16 of them the compiler must be changed first, as Borland used versions it did not release. The IDE is nearly done: the protected-mode `BCX.OVY` links identical and `BC.EXE` differs in 14 bytes, but the link tool corrects some objects first. `TD286.EXE` still takes a driver and a kernel that are not Borland's from the original. [bc20/README.md](bc20/README.md) lists each one |
 
 More Borland and Turbo versions will join as further top-level directories (`tc201/`, ...), sharing the
 [`scripts/`](scripts/) and the [Exhume](https://github.com/abedegno/Exhume) build tools.
@@ -34,7 +34,7 @@ cd bc20/bcc
 ../../.venv/bin/python ../../exhume/tools/gate.py check --all
 ```
 
-The last command compiles all 299 sources in DOS, checks every function against the
+The last command compiles all 295 sources in DOS, checks every function against the
 original byte for byte, verifies every relocation and name, and links a new `BCC.EXE` that is
 identical to Borland's.
 

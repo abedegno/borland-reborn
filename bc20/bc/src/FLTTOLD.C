@@ -4,7 +4,8 @@
 /* FLTTOLD.C: float and double to long double */
 #include "LONGDBL.H"
 
-/* bug (read, not run): an infinity gets a mantissa of 0 and not 8000..., so isNaN() of LDARITH.C takes it for no number */
+/* An infinity gets a mantissa of 0 and not 8000...  putFloat() of SHOWVAL.C needs that to show INF. bug (read, not run): isNaN() of
+   LDARITH.C takes it for no number; in Evaluate the comparisons that were tried came out right */
 void far pascal floatToExtended(float far *from, extended far *to)
 {
 	asm cld

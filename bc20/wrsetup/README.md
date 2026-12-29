@@ -1,4 +1,4 @@
-# bc20/wrsetup: Turbo Debugger 2.5's WRSETUP.EXE, as source
+# bc20/wrsetup: Turbo Debugger 2.51's WRSETUP.EXE, as source
 
 WRSETUP is a small Windows program for the settings of [WREMOTE.EXE](../wremote/), the Windows end of a
 debugging session over a serial line: speed, port, starting directory, and whether to stop the clock's

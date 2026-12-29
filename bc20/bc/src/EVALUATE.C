@@ -420,8 +420,8 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 			symbol far *s;
 
 			s = readEntry(T_SYMBOLS, EXPR_W(lowered, EXPR_LEFT), 0);
-			if (s->flags.class == SC_REGISTER) *registerNumber = s->segment;	/* perhaps a bug (read, not run):
-				everywhere else the register is s->offset */
+			if (s->flags.class == SC_REGISTER) *registerNumber = s->segment;	/* everywhere else the register is
+				s->offset; but an Inspector of a variable in DI shows the right register and value when run */
 		} else if (EXPR_W(lowered, EXPR_OP) == EOP_BITS) {
 			bits->width = EXPR_B(lowered, EXPR_BIT_WIDTH);
 			bits->shift = EXPR_B(lowered, EXPR_BIT_SHIFT);
@@ -1190,8 +1190,8 @@ static unsigned near wordOfPointer(unsigned node, int offset, int isLong, unsign
 }
 
 /* (object.*pointer) for a function: a pointer to the function (the compiler part asks). For the record see `pointedMember' in CLASSES.C.
-   bug (read, not run): that one's `slot' is the place in the virtual table plus 1, as the compiler part makes it, and here 1 is added
-   and not taken away */
+   bug (seen by running): that one's `slot' is the place in the virtual table plus 1, as the compiler part makes it, and here 1 is added
+   and not taken away: with a pointer to the first virtual function the second is shown, with one to the second the third */
 unsigned functionThroughPointer(unsigned node)
 {
 	unsigned offset;

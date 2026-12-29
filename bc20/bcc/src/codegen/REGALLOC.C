@@ -8,7 +8,7 @@
    (COP_REGISTER) from the class its CODE_OP_INFO_TABLE entry allows. It never rewrites
    the ops: when a value must move it appends register history entries
    (REG_HISTORY_POOL_SEG, RECORD_REGISTER_MOVE: HIST_PUSH, HIST_POP, HIST_MOVE and
-   HIST_EXCHANGE; the two 8087 actions come from SAVEREGS.C), which the emitter replays (EMITHIST.C).
+   HIST_EXCHANGE; the two 8087 actions come from SAVEREGS.C), which the emitter replays (EMITFUNC.C).
    Data: register classes are indexes into REG_CLASS_MASK_TABLE (allowed registers) and
    REG_CLASS_IS_WORD; an op's wanted class is COP_REG_CLASS (low 6 bits), first filled
    backwards from its users by COLLECT_REGISTER_HINTS. The table entry gives the operand

@@ -1,9 +1,7 @@
 # sources that were one module at Borland: the overlay's stub, its relocations or its near calls show it. Compiled together, in this order.
 # Behind them, for the time until their declarations agree: N:NAMES to rename in file N (from 0), again: to keep repeated headers, opts:SWITCHES
-bcc/src/codegen/CGOPER.C+bcc/src/codegen/CGCONV.C	1:EmissionPair	opts:-mm -p -Y
 bcc/src/expr/EXPRCHK.C+bcc/src/expr/COMMAEXP.C	again:	1:REPORT_EXPR_ERROR REPORT_DIAGNOSTIC_AT FORMAT_TYPE
 bcc/src/preproc/PREPROC.C+bcc/src/preproc/DIRTAIL.C+bcc/src/preproc/SKIPLINE.C+bcc/src/lexer/COMMENT.C
-bcc/src/codegen/EMITFUNC.C+bcc/src/codegen/EMITBLK.C+bcc/src/codegen/EMITHELP.C+bcc/src/codegen/EMITBIN.C+bcc/src/codegen/EMITFPU.C+bcc/src/codegen/REGMOVOP.C+bcc/src/codegen/EMITHIST.C	2:Descriptor GET_ASSIGNED_REGISTER	3:Descriptor GET_ASSIGNED_REGISTER	4:Descriptor	5:REG_MOVE_OPCODE	6:SWAP_OPCODE_FLAG Descriptor
 bcc/src/parser/TASSERT.C+bcc/src/parser/TYPSTART.C+bcc/src/types/TLOOK.C+bcc/src/parser/TCHECK.C+bcc/src/parser/TCALL.C+bcc/src/lexer/STRLIT.C+bcc/src/expr/CONSTVAL.C
 bcc/src/parser/CDECLR.C+bcc/src/types/PTRMOD.C
 bcc/src/rtl/R5ALLOC.C	opts:-mm -G -O -Z -p

@@ -444,6 +444,40 @@ Seen running. Their READMEs list more, some found in the code only.
 - TDDEV shows segment 0000 for every driver's entry points, and counts unused interrupt vectors as
   the NUL device's.
 
+## BC.EXE
+
+Seen running in Borland's own BC.EXE.
+
+- A breakpoint whose condition has an error (`nosuch > 1`, `i +`) never stops the program, and there is no message.
+  Only a condition of one letter gives one: `q` stops with "Undefined symbol 'q'" ([BREAKTAB.C](bc/src/BREAKTAB.C)).
+- Evaluate/modify shows `u2 = u1` for two unions as if it had worked, but `u2` keeps its old value ([SHOWVAL.C](bc/src/SHOWVAL.C)).
+- An infinity in a `long double` is shown as `NAN`. One in a `float` or `double` is shown as `INF`.
+- `b.*pointer` with a pointer to a virtual function shows the function after the right one: the third for a pointer to the second
+  ([EVALUATE.C](bc/src/EVALUATE.C)).
+- In a class with an unnamed bit field (`int :4;`), Evaluate says "No type information" for every member behind it.
+  The Inspector shows them ([CLASSES.C](bc/src/CLASSES.C)).
+- The Inspector shows a wrong value for the virtual base class of an object that is a member of another: 0 where 500 was right.
+- The Inspector of a `_seg` pointer, or of a near pointer with a named segment, shows memory from a wrong segment.
+  For the second it is always ABCDh, a number that was never replaced ([INSPITEM.C](bc/src/INSPITEM.C)).
+- With "Treat enums as ints" off, the Inspector leaves out the name of an `enum` value unless the byte behind it is 0.
+- The Inspector of element 10000 of an array says "out of scope" after the next step. That of element 9999 stays right.
+- At the end, a changed option that cannot be saved because `TCCONFIG.TC` is read-only is lost without the question that is
+  there for it ([PROJFILE.C](bc/src/PROJFILE.C)).
+- With a damaged `TCDEF.DPR` in the directory, Project|Close project does nothing.
+- A step over an instruction with an `SS:` operand, with DS in the video memory, switches to the screen of the program for a moment.
+  Borland's test for the prefix has `ES:` twice ([RUNDEBUG.ASM](bc/src/RUNDEBUG.ASM)).
+- A button that is pressed just before midnight can stay down for 10 seconds, and the IDE waits as long ([DELAY.C](bc/src/DELAY.C)).
+
+Read in the code only. For the first one there is a measurement that fits; the runs did not show the last two.
+
+- A dialog that is left with OK does not free the block with its old values ([DIALOG.C](bc/src/DIALOG.C)). Get info showed 1K less
+  memory after each 25 times OK, twice; 25 times Esc cost 1K the first time and nothing the second time.
+- After a hard error in the program, AX has an address on the stack and not the error code ([HARDERR.C](bc/src/HARDERR.C)).
+- The include files of the first file of a project are read from its object file each time and not kept
+  ([PROJITEM.C](bc/src/PROJITEM.C)). Its list on the screen is right.
+- In a help page, going left by word stops on the second letter of a word at the very start of a line
+  ([HELPWIN.C](bc/src/HELPWIN.C)). In the 14 topics that were opened no word starts there.
+
 ## TD.EXE and TPROF.EXE (Turbo Debugger 2.51, Turbo Profiler 1.11)
 
 "Seen" means seen by running Borland's file; [td/tests](td/tests/README.md) shows it again. The rest is read in the code only and

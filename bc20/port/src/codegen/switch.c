@@ -34,7 +34,7 @@ static void close_block(u16 block)
 }
 
 /* pushes table record node on SWITCH_TABLE_LIST */
-void LINK_NODE(u16 node)
+void ADD_SWITCH_TABLE(u16 node)
 {
     CNODE_W(node, CNODE_NEXT) = SWITCH_TABLE_LIST;
     SWITCH_TABLE_LIST = node;
@@ -90,7 +90,7 @@ void LOWER_SWITCH_TABLE_SCAN(u16 node, i16 amount, u16 value)
     CNODE_W(table_node, CNODE_CASE_LIST) = value;
     CNODE_W(table_node, CNODE_FLAGS) = CNODE_W(node, CNODE_FLAGS);
     CNODE_W(table_node, CNODE_CASE_COUNT) = (u16)amount;
-    LINK_NODE(table_node);
+    ADD_SWITCH_TABLE(table_node);
     u16 low = CNODE_W(node, CNODE_SWITCH_LOW_OP), high = CNODE_W(node, CNODE_SWITCH_HIGH_OP);
     u16 index_var = FIND_OR_ADD_VARIABLE(0, wide ? 8 : 6, 0);
     u16 setup_block = NEW_BLOCK();
@@ -283,7 +283,7 @@ u16 LOWER_SWITCH_JUMP_TABLE(u16 node, u16 value, u16 start, u16 end)
     CNODE_W(table_node, CNODE_CASE_LIST) = start;
     CNODE_W(table_node, CNODE_CASE_COUNT) = value;
     CNODE_W(table_node, CNODE_TARGET) = CNODE_W(node, CNODE_TARGET);
-    LINK_NODE(table_node);
+    ADD_SWITCH_TABLE(table_node);
     CNODE_W(cur, CNODE_SWITCH_TABLE) = table_node;
     return head_block;
 }

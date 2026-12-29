@@ -1,4 +1,4 @@
-/* cgconv.c: from bc20/bcc/src/codegen/CGCONV.C: code for one conversion (cast) node.  The
+/* cgconv.c: from bc20/bcc/src/codegen/CGOPER.C: code for one conversion (cast) node.  The
    operand is generated first; then CONVERSION_RULES (17 value kinds by 17, indexed by
    source*17+destination) gives the rule number, and each case builds the code ops that turn
    the operand into the result.  A value is a pair of op numbers packed in a long: the low

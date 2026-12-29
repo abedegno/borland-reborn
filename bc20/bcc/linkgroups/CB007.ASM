@@ -2205,8 +2205,7 @@ BCC_TABLE_7042	label	word
 		dw	010B9h
 
 CODE7	ends
-; END R7MAIN
-; BEGIN R7HELP (listing CODE_7:1136)
+;  (R7HELP: listing CODE_7:1136)
 
 X059_06	equ	X059_00+0CACh
 X062_13	equ	X062_00-323h
@@ -3163,5 +3162,5 @@ BCC_TABLE_7722	label	word
 		dw	01798h
 
 CODE7	ends
-; END R7HELP
+; END R7MAIN
 		end

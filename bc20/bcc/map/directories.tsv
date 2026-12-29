@@ -20,7 +20,6 @@ CALLCHK.C	src/expr	expression trees, checks and folding
 CDECL.C	src/parser	statement and declaration parsers
 CDECLR.C	src/parser	statement and declaration parsers
 CGCALL.C	src/codegen	code generator and optimiser passes
-CGCONV.C	src/codegen	code generator and optimiser passes
 CGDRIVER.C	src/codegen	code generator and optimiser passes
 CGEXPR.C	src/codegen	code generator and optimiser passes
 CGOPER.C	src/codegen	code generator and optimiser passes
@@ -56,12 +55,7 @@ DIRTAIL.C	src/preproc	preprocessor and precompiled headers
 DPRINTF.C	src/rtl	run-time library
 DRVLINK.C	src/driver	start-up, main, compile driver, options and initialisation
 DVPRINTF.C	src/rtl	run-time library
-EMITBIN.C	src/codegen	code generator and optimiser passes
-EMITBLK.C	src/codegen	code generator and optimiser passes
-EMITFPU.C	src/codegen	code generator and optimiser passes
 EMITFUNC.C	src/codegen	code generator and optimiser passes
-EMITHELP.C	src/codegen	code generator and optimiser passes
-EMITHIST.C	src/codegen	code generator and optimiser passes
 EMITINSN.C	src/codegen	code generator and optimiser passes
 EMSBANK.C	src/heap	far-memory heap and pools
 ERRREPT.C	src/diag	diagnostics and the message table
@@ -148,6 +142,9 @@ INITMARK.C	src/heap	far-memory heap and pools
 INITPOOL.C	src/driver	start-up, main, compile driver, options and initialisation
 INITTYPE.C	src/driver	start-up, main, compile driver, options and initialisation
 INLINASM.ASM	src/inlasm	inline assembler and instruction encoders
+ASMENCOD.ASM	src/inlasm	inline assembler and instruction encoders
+ASMOPTAB.ASM	src/inlasm	inline assembler and instruction encoders
+ASMKEYTB.ASM	src/inlasm	inline assembler and instruction encoders
 INLINEBD.C	src/cpp	C++ classes, members, overloading, names
 INLINEXP.C	src/expr	expression trees, checks and folding
 INPUT.C	src/lexer	lexer and input
@@ -214,7 +211,6 @@ RDOSAH.C	src/rtl	run-time library
 RDOSPTR.C	src/rtl	run-time library
 RDRV388.C	src/driver	start-up, main, compile driver, options and initialisation
 REGALLOC.C	src/codegen	code generator and optimiser passes
-REGMOVOP.C	src/codegen	code generator and optimiser passes
 REGVARS.C	src/codegen	code generator and optimiser passes
 REXEC.C	src/rtl	run-time library
 REXIT09F.C	src/rtl	run-time library

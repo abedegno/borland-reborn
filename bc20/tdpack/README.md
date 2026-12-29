@@ -1,4 +1,4 @@
-# bc20/tdpack: Turbo Debugger 2.5's TDPACK.EXE, as source
+# bc20/tdpack: Turbo Debugger 2.51's TDPACK.EXE, as source
 
 TDPACK makes Turbo Debugger's symbols in an `.EXE` or `.TDS` file smaller. It keeps names, types and members
 once that are there more than once. It shipped with Borland C++ 2.0 as a 25,600-byte `.EXE`, written in Turbo

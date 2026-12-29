@@ -1,4 +1,4 @@
-/* emithist.c: from bc20/bcc/src/codegen/EMITHIST.C: part of the instruction emitter. The
+/* emithist.c: from bc20/bcc/src/codegen/EMITFUNC.C: part of the instruction emitter. The
    register allocator and the 8087 stack code do not change the code ops when a value has to
    move; they append 9-byte entries to REG_HISTORY_POOL_SEG, each tagged with the op number
    before which it happens.  While emitting, REGISTER_HISTORY_CURSOR walks these entries in
@@ -11,7 +11,6 @@
 #include "pool.h"
 #include "protos.h"
 
-#define SWAP_OPCODE_FLAG B(SWAP_OPCODE_FLAG_P)
 
 /* emits every history entry at REGISTER_HISTORY_CURSOR tagged with op number index,
    advancing the cursor past them.  Action 5 (reload) also sets SWAP_OPCODE_FLAG from the

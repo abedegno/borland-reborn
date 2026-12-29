@@ -1,4 +1,4 @@
-# bc20/tdh386: Turbo Debugger 2.5's TDH386.SYS, as source
+# bc20/tdh386: Turbo Debugger 2.51's TDH386.SYS, as source
 
 TDH386.SYS is a DOS device driver for the 80386. It has two jobs. It is the device `TDHDEBUG`, through which
 Turbo Debugger sets breakpoints in the processor's debug registers. And it holds the code and the buffers of

@@ -15,12 +15,12 @@
    up, and MALLOC gives a pointer to it; the handle itself is lost, so nothing frees the block.
    ROOM_IN_WORD and ROOM_LEFT are only in the IDE's version. */
 extern unsigned int far pascal allocHandle(unsigned int size);
-extern void far * far pascal lockHandle(unsigned int handle);
+extern void far * far pascal fixHandle(unsigned int handle);
 extern long far pascal HEAP_SPACE_BELOW_LIMIT(void);
 
 void far * far pascal MALLOC(unsigned int size)
 {
-    return lockHandle(allocHandle(size));
+    return fixHandle(allocHandle(size));
 }
 
 /* The bytes the heap still has, 65535 at most. */

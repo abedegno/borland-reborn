@@ -1,4 +1,4 @@
-# bc20/tdstrip: Turbo Debugger 2.5's TDSTRIP.EXE, as source
+# bc20/tdstrip: Turbo Debugger 2.51's TDSTRIP.EXE, as source
 
 TDSTRIP takes Turbo Debugger's symbols out of an `.EXE` or `.OBJ` file. With `-s` it puts those of an
 `.EXE` in a `.TDS` file of their own, and with `-c` it makes a `.COM` file. It shipped with Borland C++ 2.0

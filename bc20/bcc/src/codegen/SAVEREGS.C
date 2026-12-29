@@ -13,7 +13,7 @@
    registers; at an OP_SPILL_REGS op whose value is not used the values on it are
    spilled into 10-byte temporaries and reloaded when they are used; spills and reloads
    are register history entries (HIST_FPU_SPILL and HIST_FPU_RELOAD) that
-   EMIT_REGISTER_HISTORY (EMITHIST.C) replays. A reloaded value can end up above the
+   EMIT_REGISTER_HISTORY (EMITFUNC.C) replays. A reloaded value can end up above the
    other operand, so the reload records that the next op must use its operand-swapped
    form (SWAP_OPERAND_OPCODE).
    State: EVAL_STACK_TOP (top index, -1 when empty), EVAL_STACK_SPILLED (entries up to
@@ -369,7 +369,7 @@ extern unsigned int far pascal NEW_PLAIN_CODE_NODE(unsigned int,
    offset 'offset'. The temporary is created on first use as a short and its kind grows to
    the largest 'kind' asked for (the kinds are compared by number, which follows their
    size for the integer and floating kinds used here), so it is big enough for every use
-   (CGCONV.C uses it to move values between the CPU and the 8087). */
+   (CGOPER.C uses it to move values between the CPU and the 8087). */
 unsigned int far pascal FLOAT_TEMP_NODE(int kind, unsigned int offset)
 {
     if (SCRATCH_TEMP_VARIABLE == 0) {
@@ -526,7 +526,7 @@ void far pascal EMIT_FPU_OP_ON_OPERAND(unsigned int insn,register unsigned int o
 /* REMAP_JUMP_KIND: the jump kind that tests the same condition as 'kind' after a compare
    whose operands stand the other way round, from JUMP_KIND_REMAP_TABLE: JB and JA change
    places, JBE and JAE too, JE and JNE stay; the table has 0xFF for the other kinds. Used
-   for the 8087 compare without an operand (EMITBLK.C). */
+   for the 8087 compare without an operand (EMITFUNC.C). */
 int far pascal REMAP_JUMP_KIND(register unsigned int kind)
 {
     kind = JUMP_KIND_REMAP_TABLE[kind];

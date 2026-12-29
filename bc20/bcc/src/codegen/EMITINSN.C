@@ -9,8 +9,7 @@
    records FIRST_ASM_OPERAND and SECOND_ASM_OPERAND (the same records the inline assembler
    uses) and passes an instruction number to EMIT_INSN_OPTIMIZED, which applies a few
    last-moment rewrites and calls EMIT_INSTRUCTION_HOOK (object bytes or assembly text,
-   chosen by the output layer). Callers: EMITBLK.C, EMITBIN.C, EMITHIST.C, EMITHELP.C,
-   EMITFPU.C, FRAME.C, SAVEREGS.C and others.
+   chosen by the output layer). Callers: EMITFUNC.C, FRAME.C, SAVEREGS.C and others.
    An operand record (struct Operand) is 9 bytes: the kind (OPK_: none, register, offset
    of a symbol plus displacement, segment of a symbol, immediate, memory), the segment
    override register (FIRST_OPERAND_SEG_REG), the index register, the base or plain
@@ -208,7 +207,7 @@ extern unsigned int VARIABLE_TABLE_SEG;
 
 /* EMIT_INSN_LOCAL: emits 'insn' with one operand, the frame slot [BP+offset] of
    variable-table entry 'variable' (VAR_FRAME_OFFSET). Used for 8087 spill temporaries
-   (EMITHIST.C). */
+   (EMITFUNC.C). */
 void far pascal EMIT_INSN_LOCAL(unsigned int insn, register unsigned int variable)
 {
     RTL_MEMSET(&FIRST_ASM_OPERAND, 0, sizeof(struct Operand));
@@ -389,7 +388,7 @@ static void near pascal SET_SEGMENT_OVERRIDE(register unsigned int operand, unsi
    words and bytes) for code op 'node' (the number of the op). An op with an assigned
    register is a register operand. Otherwise by opcode: the register ops; OP_STACK_SLOT a
    stack slot relative to the frame; OP_VAR_ADDRESS and OP_DW_OFFSET the address of a
-   variable (its BP-relative frame slot for autos and parameters, which EMITBLK.C turns
+   variable (its BP-relative frame slot for autos and parameters, which EMITFUNC.C turns
    into LEA, else the symbol's offset); OP_VAR_SEGMENT and OP_DW_SEGMENT the segment of a
    symbol; the OP_VAR_ ops and direct calls a variable with offset, or the register of a
    register variable (VARF_IN_REGISTER), whose number is adjusted by the op's register

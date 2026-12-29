@@ -1566,7 +1566,8 @@ notNumber:
 sizeActions	DW	gotPrefix, shortTarget, nearTarget, farTarget, decoded, decoded, withModrm, withModrmByte
 		DW	withValue, withValuePush, withValueMov, withModrmValue, withModrmAlu, withModrmImul
 		DW	withModrmLong, stringES, stringDS, stringBoth, floatSegment, withOffset
-; bug (read, not run): ES: is tested for twice.  The second should be SS: (36h); an operand with SS: counts as one in DS
+; bug (seen by running): ES: is tested for twice.  The second should be SS: (36h); an operand with SS: counts as one in DS, so with DS in
+; the video memory a step over it shows the screen of the program
 gotPrefix:
 	mov	al, es:[di]
 	inc	di

@@ -10,20 +10,14 @@ role column comes from each file's header comment, the functions column from its
 | codegen/BLKLAYOT.C | ovr153_C114UNIT | block layout, jump shortening, assembly or object byte output | BEGIN_CODE_STREAM, NEW_CODE_FRAGMENT, CLOSE_CODE_FRAGMENT, START_NEXT_FRAGMENT, ADD_FIXUP ... |
 | codegen/BYTEPOOL.C | ovr149_C221UNIT | code generation: the data byte pool: appends bytes and merges a byte string with an earlier identical copy (probably string literals) | BYTE_POOL_LENGTH, EMIT_VALUE, MERGE_DUPLICATE_BYTES |
 | codegen/CGCALL.C | ovr178_C208UNIT | calls and argument passing | GENERATE_CALL, SPLIT_ARG_LIST_BY_COUNT, PUSH_ARGUMENT_LIST, PUSH_ARGUMENT_CHAIN, EMIT_CALL_INSTRUCTION ... |
-| codegen/CGCONV.C | CODE_7_R7HELP | code generation: GENERATE_CONVERSION generates code for a type conversion node through the CONVERSION_RULES table | GENERATE_CONVERSION |
 | codegen/CGDRIVER.C | ovr151_C220UNIT | per-function back-end driver (GENERATE_FUNCTION_CODE) | GENERATE_FUNCTION_CODE, BACKEND_NOOP_HOOK, LOWER_SWITCHES |
 | codegen/CGEXPR.C | ovr148_C203UNIT | x86 code generation: expression generator | GENERATE_EXPRESSION, EMIT_RETURN_VALUE, EMIT_TEST_ZERO, SEGMENT_REGISTER_CODE, EMIT_COMPARE ... |
-| codegen/CGOPER.C | CODE_7_R7MAIN | code generation: GENERATE_OPERATOR generates code for one operator node through the OPERATOR_RULES table, sending conversions to GENERATE_CONVERSION | GENERATE_OPERATOR |
+| codegen/CGOPER.C | CODE_7_R7MAIN | code generation: GENERATE_OPERATOR generates code for one operator node through the OPERATOR_RULES table, sending conversions to GENERATE_CONVERSION | GENERATE_OPERATOR, GENERATE_CONVERSION |
 | codegen/CODENODE.C | ovr147_C216UNIT | code-node allocators | NEW_CODE_NODE, NEW_VARIABLE_NODE, NEW_PLAIN_CODE_NODE, NEW_CONSTANT_NODE, MARK_VARIABLE_ACCESS |
 | codegen/CODEOP.C | ovr176_C223UNIT | code generation: maps an expression node to its code operation number through operand-kind tables; probably refines register-variable operands | CODE_OP_FOR_NODE, REFINE_KIND_10_OPERAND |
 | codegen/CODEPASS.C | ovr155_C205UNIT | code-node passes and register masks | SIMPLIFY_ZERO_CONST_INSNS, SIMPLIFY_BLOCK_ZERO_CONSTS, RESERVE_ALL_REGISTERS, RESTORE_RESERVED_REGISTERS, FREE_REGISTER_MASK ... |
 | codegen/CROSSJMP.C | ovr172_C106UNIT | cross-jumping (merging common code tails) | OPERAND_TREES_EQUAL, COUNT_BLOCK_HISTORY_ENTRIES, SPLIT_COMMON_TAIL, CROSS_JUMP_PASS |
-| codegen/EMITBIN.C | ovr162_STAOV0F6 | code generation: emits a binary operation using the registers assigned to its operands, adding register moves as needed | EMIT_REG_ASSIGNED_BINARY |
-| codegen/EMITBLK.C | ovr162_STAOV0F4 | code generation: emits the x86 instructions for one block's code nodes, dispatching on code op and replaying register history | EMIT_BLOCK_INSTRUCTIONS |
-| codegen/EMITFPU.C | ovr162_STAOV0F7 | code generation: emits an instruction whose operand is on the 8087 stack, with fast-float and stored-symbol variants (probably floating point) | EMIT_EVAL_STACK_INSN |
-| codegen/EMITFUNC.C | ovr162_STAOV0F3 | code generation: emits a function body block by block (instruction blocks, inline asm, scope debug hooks, jumps and returns) | EMIT_FUNCTION_BODY |
-| codegen/EMITHELP.C | ovr162_STAOV0F5 | code generation: replaces a code node with a call to a named run-time helper and emits the near or far call | EMIT_HELPER_CALL_FOR_NODE |
-| codegen/EMITHIST.C | ovr162_STAOV0F8 | code generation: replays the register history entries for an instruction (register moves, pushes, pops, spills) before emitting it | EMIT_REGISTER_HISTORY |
+| codegen/EMITFUNC.C | ovr162_STAOV0F3 | code generation: the instruction emitter: walks a function's blocks and turns their code ops into x86 instructions | EMIT_FUNCTION_BODY, EMIT_BLOCK_INSTRUCTIONS, EMIT_HELPER_CALL_FOR_NODE, EMIT_REG_ASSIGNED_BINARY, EMIT_EVAL_STACK_INSN ... |
 | codegen/EMITINSN.C | ovr161_C104UNIT | instruction emitters (EMIT_INSN_*) | EMIT_INSN_NO_OPERANDS, EMIT_INSN_STACK_REG, EMIT_INSN_REG_STACK, EMIT_INSN_REG, EMIT_INSN_NODE ... |
 | codegen/FLOWBLK.C | ovr146_C113UNIT | flow-graph blocks for the code generator | NEW_BLOCK, NEW_ASM_STATEMENT_BLOCK, INIT_FUNCTION_STATE, NEW_SCOPE_ENTER_BLOCK, NEW_SWITCH_BLOCK ... |
 | codegen/FRAME.C | ovr159_C207UNIT | prologue/epilogue and frame offsets | EMIT_FRAME_SETUP, EMIT_WINDOWS_PROLOGUE, EMIT_WINDOWS_EPILOGUE, EMIT_PROLOGUE, EMIT_FRAME_TEARDOWN ... |
@@ -33,7 +27,6 @@ role column comes from each file's header comment, the functions column from its
 | codegen/OUTINIT.C | ovr140_STOVR141 | code generation: initialises the code-output pools and opens the object file or the assembly output file | INIT_CODEGEN_POOLS |
 | codegen/PEEPHOLE.C | ovr173_C101UNIT | peephole pass over the code-node list: tracks register contents, drops redundant loads | CLEAR_REGISTER_SLOTS, CLEAR_SLOTS_BY_MASK, REGISTER_HOLDS_VALUE, FIND_ASSIGNED_REGISTER, MARK_REDUNDANT_OPERAND ... |
 | codegen/REGALLOC.C | ovr157_C204UNIT | register allocator | ALLOCATE_REGISTERS, TREE_USES_REGISTER_MASK, COLLECT_REGISTER_HINTS, NARROW_REGISTER_HINT, ALLOCATE_BLOCK_REGISTERS ... |
-| codegen/REGMOVOP.C | ovr162_STAG001 | code generation: picks one of two register-to-register opcodes for a code op from the opcode descriptor table | REG_MOVE_OPCODE |
 | codegen/REGVARS.C | ovr156_C212UNIT | register variable allocation | ASSIGN_REGISTER_VARIABLES, FIND_BEST_REGISTER_VARIABLE, MARK_BLOCK_TREE_REGISTERS, LOWEST_SET_BIT_INDEX, REGISTER_VARIABLE_SCORE ... |
 | codegen/SAVEREGS.C | ovr158_C109UNIT | code generation: 8087 support (floating-point operations, compares, stores, the 8087 register stack) and the saved-register pushes | OPERAND_KIND_OPCODE_DELTA, SWAP_OPERAND_OPCODE, GEN_FPU_BINARY_OP, GEN_FPU_COMPARE, FPU_STORE_NODE_6C ... |
 | codegen/STMTBLK.C | ovr058_C77UNIT | code generation: parser-to-back-end interface; appends function, scope, jump, return and expression blocks to the flow graph only while code generation is enabled | NEW_LABEL_IF_ENABLED, START_FUNCTION_STATE, FINISH_FUNCTION_STATE, APPEND_SCOPE_ENTER_BLOCK, APPEND_SCOPE_EXIT_BLOCK ... |
@@ -195,6 +188,9 @@ role column comes from each file's header comment, the functions column from its
 | inlasm/ASMENC.C | ovr170_C222UNIT | inline assembly encoder | C_ENCODE_ASM_SYMBOL, C_PARSE_ASM_MEMBER, C_PARSE_ASM_JUMP |
 | inlasm/ASMENC2.C | ovr088_C227UNIT | inline assembly encoder (second copy, other pools) | FIND_ASM_MEMBER, CPP_ENCODE_ASM_SYMBOL, CPP_PARSE_ASM_MEMBER, CPP_PARSE_ASM_JUMP |
 | inlasm/ASMOPND.C | ovr182_C213UNIT | inline assembly: operand helpers for the encoder in INLINASM.ASM: decodes symbol operands, emits bytes, fixup operands and segment-override prefixes | DECODE_ASM_SYMBOL, ASM_COLON_LABEL_STUB, EMIT_ASM_BYTE, EMIT_ASM_FIXUP_OPERAND, ASM_FLUSH_KIND2_STUB ... |
+| inlasm/ASMENCOD.ASM | CODE_8_R8ENCOD | the encoder of BCC's built-in inline assembler | ASM_ENCODE_INSTRUCTION, ASM_ENCODE_NO_OPERANDS, ASM_REJECT_OPERAND_FORM, ASM_ENCODE_NEAR_INDIRECT ... |
+| inlasm/ASMKEYTB.ASM | CODE_8_R8KEYTB | the built-in assembler's table of registers and operator words | ASM_KEYWORD_TABLE_ADDRESS |
+| inlasm/ASMOPTAB.ASM | CODE_8_R8OPTAB | the built-in assembler's table of mnemonics | ASM_OPCODE_TABLE_ADDRESS |
 | inlasm/INLINASM.ASM | CODE_8_R8UNIT | CODE_8: BCC's built-in inline assembler (resident).  Hand-written | ASM_ASSEMBLE_STATEMENT, ASM_INIT_STATE, ASM_FLUSH_EMIT_RECORDS, ASM_PARSE_PREFIXES, ASM_PARSE_DATA_DIRECTIVE ... |
 | lexer/COMMENT.C | ovr105_C138UNIT | lexer: comment skipping (block and line comments) in the input buffer, written as inline assembly | COMMENT_BLOCK, COMMENT_LINE, SCAN_EMPTY |
 | lexer/INPUT.C | ovr107_C133UNIT | lexer and input: the input stack: opening source files, macro-expansion and argument contexts, buffer refill, string literal copying, input position, source echo | BCC_INPUT_POP, BCC_INPUT_PUSH, OPEN_SOURCE_FILE, RETURN_MINUS_ONE_STUB, POP_INPUT_CONTEXT ... |

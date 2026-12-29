@@ -14,6 +14,7 @@
 #define TOK_SEMICOLON 0x07      /* ';' */
 #define TOK_COMMA 0x08          /* ',' */
 #define TOK_ELLIPSIS 0x09       /* '...' */
+#define TOK_LINE_END 0x0A       /* the end of a line, while a directive is read */
 #define TOK_ASSIGN 0x0B         /* '=' */
 #define TOK_PLUS 0x16           /* '+' */
 #define TOK_MINUS 0x17          /* '-' */
@@ -85,7 +86,7 @@
 #define TOK_THIS 0x72           /* 'this' */
 #define TOK_VIRTUAL 0x73        /* 'virtual' */
 /* codes used throughout but not in the keyword table (from the lexer and parser; marked probably where inferred) */
-#define TOK_QUESTION 0x20       /* '?' (probably) */
+#define TOK_QUESTION 0x20       /* '?' */
 #define TOK_INT_CONST 0x32      /* integer constant */
 #define TOK_FLOAT_CONST 0x33    /* floating constant */
 #define TOK_STRING 0x34         /* string literal */

@@ -2329,14 +2329,13 @@ CODE8	ends
 
 CODE8	segment byte public 'CODE'
 		assume	cs:CODE8
-		public	BCC_BYTES_829B
-BCC_BYTES_829B	label	byte
-		db	0
 CODE8	ends
 
 
 
 
+; END R8UNIT
+; BEGIN R8ENCOD (listing CODE_8:0B4C)
 CODE8	segment byte public 'CODE'
 		assume	cs:CODE8,ds:DGROUP
 		public	BCC_NEAR_829C
@@ -4191,6 +4190,8 @@ BCC_TABLE_8AA4	label	word
 
 CODE8	ends
 
+; END R8ENCOD
+; BEGIN R8OPTAB (listing CODE_8:13C0)
 CODE8	segment byte public 'CODE'
 		assume	cs:CODE8,ds:DGROUP
 
@@ -5563,6 +5564,8 @@ BCC_TABLE_8B14	label	word
 
 CODE8	ends
 
+; END R8OPTAB
+; BEGIN R8KEYTB (listing CODE_8:1E56)
 CODE8	segment byte public 'CODE'
 		assume	cs:CODE8,ds:DGROUP
 
@@ -5754,5 +5757,5 @@ BCC_TABLE_95AA	label	word
 
 		db	065h,002h,003h,0ABh,01Fh,002h,053h,054h,065h,004h,000h	; register table tail (was R9HEAD)
 CODE8	ends
-; END R8UNIT
+; END R8KEYTB
 		end

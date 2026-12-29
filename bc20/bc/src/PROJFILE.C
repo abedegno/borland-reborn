@@ -744,7 +744,8 @@ int projectChangesToSave(void)
 	return listUnequal(listOfFile(PROJECT_LIST), oldProjectCheck) || mustSaveProject || readState(projectNotes) & TEXT_MODIFIED;
 }
 
-/* bug (read, not run): returns an unset number when the file cannot be made */
+/* bug (seen by running): returns an unset number when the file cannot be made: at the end the IDE leaves without asking, though the
+   options are not saved */
 int saveConfig(void)
 {
 	int good;
@@ -950,7 +951,7 @@ int loadProjectByName(char *name)
 }
 
 /* without a project the IDE has TCDEF.DPR for one.
-   bug (read, not run): a call from openProject(), when that file is not good, only takes 1 from timesOfClosing, so after the end it is -1 and the command does
+   bug (seen by running): a call from openProject(), when that file is not good, only takes 1 from timesOfClosing, so after the end it is -1 and the command does
    nothing more than this */
 int commandCloseProject(void)
 {

@@ -287,8 +287,9 @@ void tellConditionalStop(sourceLine at)
 	}
 }
 
-/* An error in the condition should stop the program, too. bug (read, not run): conditionMet() returns how far the text was read, plus 1.
-   Only an answer of 2 is taken for an error; with a greater one the breakpoint is passed over, without a message */
+/* An error in the condition should stop the program, too. bug (seen by running): conditionMet() returns how far the text was read, plus 1.
+   Only an answer of 2 is taken for an error; with a greater one the breakpoint is passed over, without a message: `q' stops with "Undefined
+   symbol", `nosuch > 1' and `i +' never stop */
 int mustBreakHere(void far *address)
 {
 	int answer;

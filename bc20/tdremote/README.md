@@ -1,4 +1,4 @@
-# bc20/tdremote: Turbo Debugger 2.5's TDREMOTE.EXE, as source
+# bc20/tdremote: Turbo Debugger 2.51's TDREMOTE.EXE, as source
 
 TDREMOTE runs on the machine with the program that is debugged. Turbo Debugger runs on another one and
 tells it over a serial line to load the program, run it, read and write its memory, and work with files.

@@ -362,7 +362,7 @@
 #define PCHFREE_SIZE                 0x06   /* free block: size in bytes (long, 0 unused) */
 /* REG_HISTORY_POOL_SEG records (reached through ES): register history entry, 9 bytes
    (REGALLOC.C RECORD_REGISTER_MOVE; SAVEREGS.C SPILL_EVAL_STACK_TO_TEMPS,
-   RELOAD_SPILLED_EVAL_ENTRY): an action to replay before an instruction (EMITHIST.C
+   RELOAD_SPILLED_EVAL_ENTRY): an action to replay before an instruction (EMITFUNC.C
    EMIT_REGISTER_HISTORY). Prefix RHIST_. */
 #define RHIST_SIZE                   9
 #define RHIST_ACTION                 0x00   /* HIST_ of OPCODE.H */
