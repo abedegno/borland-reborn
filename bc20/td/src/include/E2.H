@@ -278,7 +278,7 @@ extern char dotInNames;			/* 97AAh: ovr138: a name may begin with a dot */
 
 /* ---- EVALUATE.C (ovr080). What gives a `where' gives an AT_ of E8.H, or AT_NOWHERE */
 #define AT_NOWHERE	3
-char * far pascal askForValue(char *title, int history, int help, int *type, address *to, char *where);
+char * far pascal askForValue(message far *title, list **history, int *type, address *to, char *where);
 void far pascal runCompiledExpression(node *from, char count, typeBuffer *types, char typeCount);
 void far lookEverywhere(void);
 void far pascal narrowReal(char number);
@@ -340,8 +340,8 @@ void far pascal chooseOperator(char number);
 /* ---- of other packages */
 void far * far lockedHandle(int handle, int isLocal);	/* C3.H; in fact the second one is 1 for a global handle */
 void far ovr185_00CA(void);				/* lists the active functions anew */
-int far pascal ovr182_01F3(address *at);		/* where the current window stands; 0 when it has no place */
-char * far pascal ovr067_02F9(window *w, char *title, int history, int help);	/* asks for a text */
+int far pascal scopeOfNames(address *at);		/* where the current window stands; 0 when it has no place */
+char * far pascal askExpressionAt(window *w, message far *title, list **history);	/* asks for a text */
 long far ovr137_023A(void);				/* the control word of the coprocessor */
 long far ovr137_0246(void);				/* its status word */
 int far pascal ovr137_0252(int type, long n);		/* 1 when N is a value of TYPE, or its size is not known */
@@ -353,19 +353,19 @@ int far pascal callProgram(address *function, int how, int ownStack);	/* C1.H */
 typedef int (far *tokenReader)(void);			/* gives a TK_ */
 tokenReader far ovr135_17C3(void);			/* nextToken() of a language, as a function with a value */
 tokenReader far ovr138_15BD(void);
-tokenReader far ovr133_146C(void);
+tokenReader far cTokenReader(void);
 int far ovr135_17CE(void);				/* reads the name of a type, up to the end of the text */
 int far ovr138_15C8(void);
-int far ovr133_1477(void);
+int far typeInC(void);
 void far pascal ovr136_04E6(char target, char *number);	/* the check that a language does before node NUMBER is ... */
 void far pascal ovr138_1377(char target, char *number);	/* ... assigned to node TARGET. It may put another one above it */
-void far pascal ovr134_0491(char target, char *number);
+void far pascal convertAssigned(char target, char *number);
 void far pascal ovr137_02AC(node *p, int op);		/* the next or the previous value: OP_SUCC, OP_PRED (inferred) */
 void far pascal ovr178_033E(int place, int unknown);	/* after the coprocessor's register or word PLACE has changed (inferred) */
 void far pascal seg022_01E2(char *to, char c);		/* two hexadecimal digits */
 char far pascal ovr135_177B(char *text);		/* parses TEXT: Pascal, assembler, C and C++. The top of the tree */
 char far pascal ovr138_159E(char *text);
-char far pascal ovr133_1424(char *text);
+char far pascal parseC(char *text);
 extern char *registerNames[16], *segmentNames[6];	/* 598Fh, 59B1h: F2.H: ax to di, al to bh; es, cs, ss ... */
 extern char *longNames[8];		/* 59DFh: F2.H: eax to edi */
 extern char ipText[];			/* 598Ch */

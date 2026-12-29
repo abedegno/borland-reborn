@@ -301,7 +301,7 @@ int far pascal inspectObjectSymbol(symbol far *s)
 	t = typeNumbered(copy.type);
 	if (isSubroutine(t->id) && t->to != 1) {
 		nameText(copy.name, name);
-		return ovr182_0BF3(copyText(name));
+		return inspectExpression(copyText(name));
 	}
 	return 0;
 }

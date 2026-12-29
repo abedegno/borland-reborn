@@ -147,7 +147,7 @@ int far pascal parseRange(char **text, register address *to, int what, int *scop
 	int class, size;
 
 	resetFrame();
-	if (!ovr182_01F3(&contextAt))
+	if (!scopeOfNames(&contextAt))
 		contextAt = programAt;
 	keepAddress = what;
 	p = evaluateHere(*text);
@@ -207,14 +207,14 @@ int far pascal testIsTrue(register node *from, char count, register typeBuffer *
 
 /* asks for an expression, which only knows the names visible in the current window, and works it out. Gives the text, a
    block of its own, or 0 */
-char * far pascal askForValue(char *title, int history, int help, int *type, address *to, register char *where)
+char * far pascal askForValue(message far *title, list **history, int *type, address *to, register char *where)
 {
 	register char *text;
 	unsigned mask;
 
-	if (!ovr182_01F3(&contextAt))
+	if (!scopeOfNames(&contextAt))
 		contextAt = programAt;
-	text = ovr067_02F9(currentWindow, title, history, help);
+	text = askExpressionAt(currentWindow, title, history);
 	if (text) {
 		everywhere = 0;
 		*where = evaluateAt(text, &contextAt, to, type, &mask, 1);

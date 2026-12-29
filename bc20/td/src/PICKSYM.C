@@ -72,7 +72,7 @@ int far inspectReturnValue(void)
 				if (functionResultValue(returnValue, t->to)) {
 					at.offset = (unsigned)returnValue;
 					at.segment = _DS;
-					return ovr182_034F(&at, t->to, returnValueText, AT_CONSTANT, 0, 0);
+					return showInspectorWindow(&at, t->to, returnValueText, AT_CONSTANT, 0, 0);
 				}
 			}
 		}
@@ -168,7 +168,7 @@ int far pascal inspectEntry(int n, register pairs *l)
 
 	if ((v = secondOf(l, n)) != 0) {
 		if (v->type || !v->where)
-			return ovr182_034F(&v->at, v->type, firstOfPair(l, n), v->where ? AT_REGISTER : AT_MEMORY, 0, 0);
+			return showInspectorWindow(&v->at, v->type, firstOfPair(l, n), v->where ? AT_REGISTER : AT_MEMORY, 0, 0);
 		shortBeep();
 	}
 	return 0;
@@ -179,7 +179,7 @@ int far pascal changeEntryValue(int n, register pairs *l)
 	register value *v;
 
 	if ((v = secondOf(l, n)) != 0)
-		return ovr182_02A6(&v->at, v->type, firstOfPair(l, n), v->where, 0);
+		return assignValueAt(&v->at, v->type, firstOfPair(l, n), v->where, 0);
 	return 0;
 }
 

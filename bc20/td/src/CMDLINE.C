@@ -96,7 +96,7 @@ void far stop(void);			/* SWITCH.C */
 void far startFarBlocks(void);		/* MEMORY.C */
 void far reserveSymbolMemory(void);	/* SYMLOAD.C: symbolMemory */
 void far ovr162_0028(void);		/* waits until TDREMOTE answers, and fills remoteCpu */
-void far ovr067_05C7(void);		/* makes the list of watches, with an empty line in it */
+void far createWatches(void);		/* makes the list of watches, with an empty line in it */
 void far ovr185_010D(void);		/* makes an empty list of pairs, 9EB4h */
 void far ovr105_0029(void);		/* turns off the commands that do not go with -r and -w */
 void far ovr103_01E4(void);		/* the main loop; it does not come back */
@@ -171,7 +171,7 @@ void far runDebugger(int argc, char **argv)
 	startFarBlocks();
 	startWindows();
 	openHelpFile();
-	ovr067_05C7();
+	createWatches();
 	ovr185_010D();
 	reserveSymbolMemory();
 	noProgram();

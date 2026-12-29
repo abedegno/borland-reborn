@@ -182,7 +182,7 @@ int far pascal inCurrentScope(int scope);
 int far pascal askElements(int type);
 char * far pascal partLine(window *w, int type, address *at, int from, unsigned first, int n, char where, unsigned mask);
 unsigned far pascal numberOfParts(int type, address *at, int inBytes, unsigned first, char where);
-extern int rangeStart, rangeLength;	/* 9EB0h, 9EACh: the answer to askElements() */
+extern int rangeStart, rangeCount;	/* 9EB0h, 9EACh: the answer to askElements() */
 extern unsigned char usualLength;	/* 2D46h, the configuration: elements to show when nothing else is said */
 int far pascal partOf(address *at, int type, int n, char *to, char *where, unsigned *mask);
 
@@ -314,5 +314,5 @@ pairs * far ovr185_0101(void);						/* the active functions: activeCalls() */
 int far pascal lookInUnits(address *to, char *name, char class, int *flags);	/* a symbol of a unit */
 int far pascal inspectObjectSymbol(symbol far *s);
 int far pascal symbolNumberInUnit(int unit, unsigned *n);
-int far pascal ovr182_034F(address *at, int type, char *title, char where, char unknown1, int unknown2);	/* opens an Inspector window */
-int far pascal ovr182_02A6(address *at, int type, char *title, int where, int unknown);	/* asks for a new value */
+int far pascal showInspectorWindow(address *at, int type, char *title, char where, char again, unsigned mask);	/* opens an Inspector window */
+int far pascal assignValueAt(address *at, int type, char *title, int inRegister, unsigned mask);	/* asks for a new value */

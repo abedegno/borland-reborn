@@ -338,7 +338,7 @@ int far pascal hasSymbolFile(char *name);	/* ovr089 */
 int far loadSymbolTable(char *name, char quiet);	/* ovr105 */
 void far showLanguage(void);			/* ovr105: in the menu */
 int far pascal isMemberFunction(typeRecord far *type);	/* ovr114 */
-int far pascal readableName(char *from, char *to, int size, int a, int b, int inFull);	/* ovr072 */
+int far pascal readableName(char *name, char *to, int size, char *className, char *member, int withArguments);	/* ovr072 */
 unsigned far pascal symbolSegmentNumber(symbol far *s);	/* ovr141 */
 extern list *sourceDirectories;
 extern char chosenLanguage;			/* LANGUAGE_, or 0: that of the module */

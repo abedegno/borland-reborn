@@ -149,8 +149,8 @@ void far ovr105_02B2(window *w);		/* opens a CPU window for what W shows, or for
 int far pascal ovr175_02CC(int size, sourcePlace *place, int unused);	/* opens a Module window; 0 when it cannot */
 void far pascal ovr175_03B6(sourcePlace *place, int unused);	/* shows a place in the Module window, or opens one */
 int far pascal ovr177_04E4(sourcePlace *place, char unused);
-void far pascal ovr067_0000(int size);		/* opens a Watches window */
-void far ovr067_04D0(void);			/* empties the list of watches */
+int far pascal openWatchesWindow(place *size);		/* opens a Watches window */
+void far emptyWatchList(void);			/* empties the list of watches */
 void far redrawCpu(void);
 void far ovr122_0EC1(void);			/* the CPU window, open or new, goes to the program */
 void far forgetSourceFile(void);			/* forgets the file of the Module window */
@@ -187,7 +187,7 @@ void far pascal scalarTypeText(char *to, long n, typeRecord far *t);	/* VALTEXT.
 int far pascal getClassKind(int type);
 int far pascal searchForClassNamedInScope(int scope, char *name);	/* findMemberNamed() for a scope: the member's number */
 int far pascal isSubroutine(int id);
-int far pascal ovr182_0BF3(char *name);			/* opens the window of the object type of that name (inferred) */
+int far pascal inspectExpression(char *name);			/* opens an Inspector for an expression, and disposes of its text */
 void far freeUnitEms(void);
 int far pascal symbolNumberInUnit(int unit, unsigned *n);
 void far pascal fileVariableAsText(address *at, char *to);

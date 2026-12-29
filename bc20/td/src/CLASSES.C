@@ -1001,7 +1001,7 @@ void far plainNameInPlace(register char *name)
 
 	if (*name == '@') {
 		strcpy(copy, name);
-		readableName(copy, 0, NAME_SIZE, 0, (int)name, 0);
+		readableName(copy, 0, NAME_SIZE, 0, name, 0);
 	}
 }
 

@@ -124,8 +124,8 @@ void far ovr175_063A(void);
 int far pascal ovr177_04E4(sourcePlace *place, char unused);
 void far pascal ovr177_05D0(sourcePlace *place);
 void far pascal ovr177_05EA(address *at, char unknown);
-void far ovr181_0305(void);
-int far pascal ovr182_01F3(address *at);
+void far refreshVariables(void);
+int far pascal scopeOfNames(address *at);
 void far ovr185_00EC(void);
 typedef struct {
 	int unknown0;
@@ -640,7 +640,7 @@ int far runToCursor(void)
 {
 	address at;
 
-	if (currentWindow != 0 && (currentWindow->kind == W_MODULE || currentWindow->kind == W_CPU) && ovr182_01F3(&at))
+	if (currentWindow != 0 && (currentWindow->kind == W_MODULE || currentWindow->kind == W_CPU) && scopeOfNames(&at))
 		runToAddress(&at);
 	shortBeep();				/* runToAddress() has not returned, if it could run the program */
 	return 0;
@@ -932,7 +932,7 @@ void far showWhereStopped(void)
 	reopenFiles();
 	redraw = 1;
 	ovr185_00EC();
-	ovr181_0305();
+	refreshVariables();
 	ovr110_03B7();
 	changedKind(W_BREAKPOINTS);
 	programChanged();

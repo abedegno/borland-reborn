@@ -104,7 +104,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | C4 | Remote and Windows messages | ovr162 2575, ovr187 2449, ovr188 2875= | 7899 | 79 | A4 B3 B5 C3 B4 |
 | C5 (done) | Start, configuration, DOS shell | seg034 412~, ovr102 915~, ovr126 1139~, ovr127 513=, ovr128 3780~, ovr164 1001 | 7760 | 37 | B1 A4 B5 C1 B4 |
 | D1 | Breakpoint windows | ovr097 1443, ovr120 3114, ovr121 762, ovr163 1610 | 6929 | 40 | B3 C2 B5 B4 B2 |
-| D2 | Watches, variables, inspectors | ovr067 1707, ovr068 563, ovr101 641, ovr180 1237, ovr181 810, ovr182 4829, ovr183 2158 | 11945 | 103 | B5 E8 B3 B1 E2 |
+| D2 (done) | Watches, variables, inspectors | ovr067 1707, ovr068 563, ovr101 641, ovr180 1237, ovr181 810, ovr182 4829, ovr183 2158 | 11945 | 103 | B5 E8 B3 B1 E2 |
 | D3 (done) | Log and file windows | seg004 6381~, ovr069 1807, ovr070 150, ovr073 1438, ovr124 986, ovr125 197~ | 10959 | 80 | B4 B5 B3 B2 B1 |
 | D4 | CPU and dump windows | ovr098 1641, ovr099 191, ovr100 75, ovr122 5466, ovr123 7927 | 15300 | 149 | B5 B4 C2 B1 D7 |
 | D5 | Class windows | ovr110 1112, ovr111 598, ovr112 734, ovr113 955, ovr118 3181 | 6580 | 73 | B5 E3 B3 E1 B1 |
@@ -113,7 +113,7 @@ doing first, because the same source then serves the profiler. "Calls" has the p
 | E1 (done) | Symbol table access | ovr071 5=, ovr086 675=, ovr087 293=, ovr119 1931~, ovr139 1960, ovr141 4190, ovr142 3088~, ovr143 558= | 12700 | 110 | A3 C3 A4 E7 C2 |
 | E2 (done) | Expression machinery | ovr077 5169, ovr078 758, ovr079 1581, ovr080 1333, ovr081 3132, ovr082 5589, ovr083 2210, ovr084 606 | 20378 | 114 | E8 E1 A2 E3 C2 |
 | E3 (done) | Names and members | ovr114 8738, ovr115 1395, ovr146 2273 | 12406 | 91 | E1 C2 E8 E2 E7 |
-| E4 | C expressions | ovr133 5347, ovr134 1484 | 6831 | 22 | E2 E8 A4 E1 E3 |
+| E4 (done) | C expressions | ovr133 5347, ovr134 1484 | 6831 | 22 | E2 E8 A4 E1 E3 |
 | E5 | Pascal expressions | ovr135 6124, ovr136 1715, ovr137 765 | 8604 | 32 | E2 E8 E1 D7 A4 |
 | E6 | Assembler expressions | ovr138 5616 | 5616 | 27 | E2 E8 A4 E1 E3 C3 |
 | E7 (done) | Symbol table loader, C++ names | ovr072 2542=, ovr085 616, ovr089 10148~ | 13306 | 65 | E1 A4 A3 A1 C3 C2 |

@@ -266,7 +266,7 @@ int far pascal evaluateAs(register char *text, register char *to, char inWindow)
 	if (*text) {
 		format = lastComma(text);
 		if (inWindow)
-			ovr182_01F3(&contextAt);
+			scopeOfNames(&contextAt);
 		else
 			contextAt = programAt;
 		resetFrame();
@@ -320,7 +320,7 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 	char number, target;
 	int kind;
 
-	if (!ovr182_01F3(&contextAt))
+	if (!scopeOfNames(&contextAt))
 		contextAt = programAt;
 	resetFrame();
 	number = translateWholeTree(text);
@@ -353,7 +353,7 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 			ovr138_1377(target, &number);
 			break;
 		default:
-			ovr134_0491(target, &number);
+			convertAssigned(target, &number);
 			break;
 		}
 		number = useNextEntry(NK_OPERATOR, OP_ASSIGN, type, target, number, 0);
@@ -414,7 +414,7 @@ int far pascal textToBytes(register char *text)
 		next = ovr138_15BD();
 		break;
 	default:
-		next = ovr133_146C();
+		next = cTokenReader();
 		break;
 	}
 	listOfBytes = 1;
@@ -475,7 +475,7 @@ int far pascal typeNamed(register char *text)
 		type = ovr138_15C8();
 		break;
 	default:
-		type = ovr133_1477();
+		type = typeInC();
 		break;
 	}
 	if (type == -1)

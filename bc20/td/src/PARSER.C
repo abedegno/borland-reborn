@@ -583,7 +583,7 @@ char far pascal translateWholeTree(register char *text)
 		case LANGUAGE_ASM:
 			return ovr138_159E(text);
 		default:
-			return ovr133_1424(text);
+			return parseC(text);
 		}
 	}
 	noteMistakeOnce(ERROR_NO_MEMORY);

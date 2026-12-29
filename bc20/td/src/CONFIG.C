@@ -30,7 +30,7 @@ int far pascal writeMacros(int file);
 
 /* what opens a window of each kind, at a place whose size is AT; 0 for no place */
 int far pascal openSizedLog(place *at);		/* the Log window */
-void far pascal ovr067_0000(int at);		/* the Watches window */
+int far pascal openWatchesWindow(place *size);		/* the Watches window */
 int far pascal ovr178_0084(place *at);		/* the coprocessor window */
 int far pascal ovr184_0076(place *at);		/* the Stack window */
 int far pascal ovr122_138B(place *at);		/* the Registers window */
@@ -40,7 +40,7 @@ int far pascal ovr122_0FC9(address *code, address *data, unsigned sp, int pane, 
 int far pascal ovr122_1235(address *data, place *at, char another);	/* a Dump window */
 int far pascal newFileWindow(char *name, place *at);	/* a File window; NAME becomes its own */
 int far pascal ovr120_016F(int unused, place *at);	/* the Breakpoints window */
-int far pascal ovr180_02B4(place *at);			/* a Variables window */
+int far pascal openVariableWindow(place *at);			/* a Variables window */
 int far pascal ovr110_00E5(place *at, int unknown);	/* the Hierarchy window */
 int far pascal ovr122_11FC(window *w);			/* of a CPU window: the mode for ovr122_0FC9() */
 void far ovr122_1507(void);				/* the current window shows the registers of a 386 */
@@ -57,7 +57,7 @@ static opener openers[W_MESSAGES + 1] = {	/* for the kinds that need nothing but
 	0, 0, 0, 0, 0,
 	openSizedLog,
 	0, 0,
-	(opener)ovr067_0000,
+	(opener)openWatchesWindow,
 	ovr178_0084,
 	ovr184_0076,
 	0, 0,
@@ -186,7 +186,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 					break;
 				case W_VARIABLES:
 					if (hasProgramName())
-						ovr180_02B4(SIZE);
+						openVariableWindow(SIZE);
 					break;
 				case W_HIERARCHY:
 					if (hasProgramName() && debugMore.classes)

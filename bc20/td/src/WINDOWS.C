@@ -997,7 +997,7 @@ void far programChanged(void)
 	if (!windowsDrawn) {
 		redrawCpu();
 		redrawDumps();
-		forEach(windows, (visitor)updateInspector, 0);
+		forEach(windows, (visitor)refreshInspectorValue, 0);
 		changedKind(W_COPROCESSOR);
 		changedKind(W_REGISTERS);
 		changedKind(W_WATCHES);

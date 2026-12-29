@@ -9,7 +9,7 @@
 extern window *numbers[9];		/* the windows that Alt-1 to Alt-9 go to */
 extern window *closedWindow;		/* UNDOCLOS.C: the last one closed, or 0 */
 extern char openingIcon;		/* 8783h: an icon becomes a window again */
-extern char tiled;			/* 2D29h: the Module window and the Watches window share the screen ... */
+extern unsigned char tiled;			/* 2D29h: the Module window and the Watches window share the screen ... */
 extern window *tiledModule;		/* 9DD6h: ... and this is the Module window */
 extern char dragging;			/* DR_ */
 #define DR_NONE		0
@@ -232,7 +232,7 @@ void far drawState(void);						/* seg009_0391: at the right of the menu line */
 int far pascal runMenu(menu *m);					/* ovr076_11F0 */
 void far redrawCpu(void);						/* ovr100_0000 */
 void far redrawDumps(void);						/* ovr100_0036 */
-int far updateInspector(window *w, void *context);			/* ovr183_0848 */
+int far refreshInspectorValue(window *w);			/* ovr183_0848 */
 typedef struct hints *hintTable;	/* keys and their texts, for the last line of the screen */
 extern struct hints dragHints;		/* 683Ah */
 extern struct hints sizeHints;		/* 6862h */

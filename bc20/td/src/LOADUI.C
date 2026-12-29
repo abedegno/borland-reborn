@@ -42,7 +42,7 @@ void far pascal showNewProgram(register int isNew)
 				ovr105_02B2(0);
 			else {
 				w = currentWindow;
-				ovr067_0000(0);
+				openWatchesWindow(0);
 				bringToFront(w);
 			}
 		}
@@ -106,7 +106,7 @@ static void near forgetProgram(void)
 {
 	clearMessages();
 	clearAllBreakpoints();
-	ovr067_04D0();
+	emptyWatchList();
 	dropHistory();
 	eraseAllWindows();
 	forgetSourceFile();
