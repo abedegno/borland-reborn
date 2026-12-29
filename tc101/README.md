@@ -1,0 +1,29 @@
+# Turbo C++ 1.01 (1990)
+
+The programs of Turbo C++ 1.01, the product before [Borland C++ 2.0](../bc20/). This is a beginning: two of its programs rebuild byte for byte.
+Where a program has the same source in both products, there is one source, in `../bc20`, with the differences in an `ifdef`.
+
+    make check        builds what is done and compares it with Borland's files
+
+It needs Turbo C++ 1.01 and Borland C++ 2.0 in `../toolchains` ([../docs/SETUP.md](../docs/SETUP.md)).
+
+| Program | Bytes | Also in Borland C++ 2.0 | Status |
+|---|---|---|---|
+| `GREP.COM` | 7,029 | 100% | **Complete**: byte-identical, from [../bc20/grep](../bc20/grep/) with `/dTC101`. The copyright line and one byte of the ID block differ. Turbo C++ 1.00 has the same file |
+| `THELP.COM` | 10,448 | the same file | **Complete**: [../bc20/thelp](../bc20/thelp/) |
+| `OBJXREF.COM` | 37,866 | 90% | not begun |
+| `TRIGRAPH.EXE` | 13,126 | 69% | not begun |
+| `TLIB.EXE` | 35,668 | 60% | not begun |
+| `CPP.EXE` | 114,900 | 59% | not begun |
+| `TLINK.EXE` | 53,510 | 43% | not begun |
+| `TCC.EXE` | 465,680 | 42% | not begun |
+| `MAKE.EXE` | 37,056 | 40% | not begun |
+| `TEMC.EXE` | 34,032 | 33% | not begun |
+| `TOUCH.COM` | 5,118 | 32% | not begun. Of the compilers tried, Turbo C 2.01 without `-O` comes closest |
+| `PRJCNVT.EXE` | 20,458 | 23% | not begun |
+| `PRJ2MAK.EXE` | 40,308 | 14% | not begun |
+| `TCINST.EXE`, `TC.EXE` and others | | not measured | not begun |
+
+The third column is the part of the program's bytes that stands in the later version, too, in runs of 10 bytes or more. Addresses differ between two
+programs, and so do the instructions of another compiler, so the share of the source that is the same should be higher. It says which program is near, not
+how much work is left.

@@ -274,6 +274,26 @@ about ten seconds on eight cores and writes:
 To see why a word was traced, run one compile by hand with `EMU2_TRACE_WATCH` set to the
 word's file offset: the tracer prints the offset of each instruction behind its first uses.
 
+## Changing a message
+
+The texts are in [`src/diag/MESSAGES.C`](../src/diag/MESSAGES.C). Each has an array that is exactly as long as the text. For a text of another length, change
+three places:
+
+1. the text;
+2. the size of its array, `message_NNN[...]`: the letters as DOS stores them, plus 1. `NNN` counts the texts of `BCC.EXE` from 0. The texts inside `#ifdef IDE` do
+   not count, and the number is not the message number;
+3. `PAYLOAD_SIZE`, by the same difference. There are two, one for `BCC.EXE` and one for the IDE.
+
+The table of offsets needs no change, as it is made with `offsetof`. If a text is too long for its array, or `PAYLOAD_SIZE` is wrong, the file does not compile. A
+text that is too short is not reported: DOS prints it correctly, and the rest of the array stays 0.
+
+Keep each `%s`, `%d` and `%ld`, in the same order: the compiler passes the arguments by position. There is no buffer to overflow, because `RTL_DVPRINTF` writes the text
+to DOS piece by piece.
+
+Two messages share their ending: number 182 points 15 bytes into `message_160`. A change to that text changes both.
+
+Tested with "Undefined symbol '%s'", made 55 letters longer: all 1,824 compiles of the corpus are the same as Borland's but for the added words.
+
 ## Limits
 
 - **Data in the middle of `_DATA`.** New data may go anywhere between two items: the corpus

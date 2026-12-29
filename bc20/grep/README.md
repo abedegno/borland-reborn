@@ -23,7 +23,7 @@ make check          # or: ../../.venv/bin/python tools/build.py
 ```
 
 It ends with `GREP.COM: byte-identical to the original (SHA-256 a4c9faa6...)`. The new file
-is `build/out/GREP.COM`.
+is `build/bc20/out/GREP.COM`. `tools/build.py tc101` builds the version of Turbo C++ 1.01 from the same source.
 
 ## How Borland built it
 

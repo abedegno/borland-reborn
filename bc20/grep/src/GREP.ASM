@@ -1,4 +1,6 @@
 ; GREP.ASM: Turbo GREP 3.0 of Borland C++ 2.0, a .COM program in assembler.
+; With TASM's /dTC101 it is the GREP.COM of Turbo C++ 1.00 and 1.01: only the copyright line and one
+; byte of the ID block are different.
 ;
 ; GREP searches files for lines that match a string or, with -r, a regular expression.
 ; usage() and getopts() read the command line, getpat() and compile() turn the search
@@ -17,6 +19,12 @@
 ; every name is descriptive.
 	locals
 	.8086
+
+ifdef TC101
+PRODUCT	equ	1	; in the ID block: Turbo C++ 1.0
+else
+PRODUCT	equ	2	; Borland C++ 2.0
+endif
 
 O_R	equ	0001h	; -r regular expression search
 O_L	equ	0002h	; -l file names only
@@ -1756,7 +1764,7 @@ update:	mov	ax, word ptr opts
 stkbot	db	512 dup (0FFh)
 
 ; the ID block, as MAKE, TLIB and OBJXREF have one; never read
-stktop	db	'$*$*$*', 2, 0, 0, 3, 'GREP', 0
+stktop	db	'$*$*$*', PRODUCT, 0, 0, 3, 'GREP', 0
 
 ; character translation for xlat: identity, or with -i the small letters
 ; mapped to capitals (init)
@@ -1916,7 +1924,11 @@ rangemsg	db	'Misuse of "-" in range', 0
 nullmsg	db	'Null [] set defined', 0
 badchmsg	db	'Invalid character in search string', 0
 nopatmsg	db	'No pattern specified', 0
+ifdef TC101
+banner	db	'Turbo GREP  Version 3.0  Copyright (c) 1987, 1990 Borland International'
+else
 banner	db	'Turbo GREP  Version 3.0  Copyright (c) 1991 Borland International'
+endif
 	db	13, 'Syntax:  GREP [-rlcnvidzuwo] searchstring file[s]', 13, 0
 syntax	db	'         GREP ? for help', 13, 0
 help	db	13, 'Options are one or more option characters preceeded by "-", and optionally'

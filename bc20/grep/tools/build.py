@@ -1,6 +1,7 @@
 """Build GREP.COM from src/GREP.ASM with the original tools, then compare it with Borland's.
 
-    python3 tools/build.py
+    python3 tools/build.py            Borland C++ 2.0's
+    python3 tools/build.py tc101      Turbo C++ 1.01's (and 1.00's, the same file), into build/tc101
 
 1. Borland C++ 2.0's TASM 2.51 assembles src/GREP.ASM (one pass, its default).
 2. Borland C++ 2.0's TLINK 4.0 links it as a .COM (/t).
@@ -11,20 +12,22 @@ import hashlib, os, shutil, subprocess, sys
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 TC = os.path.join(R, '..', '..', 'toolchains')
 EXHUME = os.path.join(R, '..', '..', 'exhume')
-B = os.path.join(R, 'build')
-ORIGINAL = os.path.join(TC, 'BC20', 'BIN', 'GREP.COM')
-ORIGINAL_SHA = 'a4c9faa6988bc6fd59abd367bfee501a4aad525549a77c2e534887d4bb0f0e43'
+OLD = sys.argv[1:] == ['tc101']
+B = os.path.join(R, 'build', 'tc101' if OLD else 'bc20')
+ORIGINAL = os.path.join(TC, 'TC101' if OLD else 'BC20', 'BIN', 'GREP.COM')
+ORIGINAL_SHA = ('dde951ffeb70173b6a2a39661a0489bf22a7441b2da4bf08bfe979846fed1acc' if OLD else
+                'a4c9faa6988bc6fd59abd367bfee501a4aad525549a77c2e534887d4bb0f0e43')
 
 
 def main():
     if not os.path.exists(ORIGINAL):
-        sys.exit('no toolchains/BC20: run scripts/setup-toolchains.py with --bc20 (docs/SETUP.md)')
+        sys.exit(f'no {ORIGINAL}: run scripts/setup-toolchains.py with --bc20 and --tc101 (docs/SETUP.md)')
     shutil.rmtree(B, ignore_errors=True)
     os.makedirs(B)
     cmd = ['node', os.path.join(EXHUME, 'tools', 'dosrun.mjs'), os.path.join(B, 'out'), '-t', '120',
            '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE'), '-f', os.path.join(TC, 'BC20', 'BIN', 'TLINK.EXE'),
            '-f', os.path.join(R, 'src', 'GREP.ASM'),
-           '-c', 'TASM GREP.ASM', '-c', 'TLINK /t GREP', '-o', 'GREP.COM', '-o', 'GREP.MAP']
+           '-c', 'TASM /dTC101 GREP.ASM' if OLD else 'TASM GREP.ASM', '-c', 'TLINK /t GREP', '-o', 'GREP.COM', '-o', 'GREP.MAP']
     r = subprocess.run(cmd, capture_output=True, text=True)
     log = os.path.join(B, 'out', 'RUN.LOG')
     out = os.path.join(B, 'out', 'GREP.COM')
