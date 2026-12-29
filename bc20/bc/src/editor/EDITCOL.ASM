@@ -9,11 +9,11 @@
 	extrn	EK_FIND_CURSOR_LINE:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
 
 EDIT1_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
 	public	EK_FIND_CURSOR, EK_GET_COLUMN, EK_WIDTH_OF_LINE
 
 ; ES:DI = the line at ES:BX, ES:BX = its character that covers column AX, which counts from 0 here. Carry: AX is
-; inside a tab. AX = 0, or how many columns AX is behind the end of the line, or behind the begin of the tab
+; inside a tab. AX = 0, or how many columns AX is behind the end of the line, or behind the beginning of the tab
 CharAtColumn	proc	near
 	call	EK_LOAD_SEGMENT
 	push	si
@@ -26,7 +26,7 @@ CharAtColumn	proc	near
 @@next:
 	cmp	ax, dx
 	jae	@@found
-	cmp	byte ptr es:[bx].lineLength, 9
+	cmp	byte ptr es:[bx], 9
 	je	@@tab
 	inc	bx
 	inc	ax
@@ -36,7 +36,7 @@ CharAtColumn	proc	near
 	mov	si, ax
 	push	dx
 	push	cx
-	mov	cx, win.tabSize
+	mov	cx, ds:win.tabSize
 	cmp	cx, 1
 	jg	@@tabStop
 	inc	ax
@@ -91,7 +91,7 @@ EK_FIND_CURSOR	proc	far
 	jb	@@none
 	mov	di, bx
 	cmp	bx, dx			; the line after the last one
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	jae	@@behind
 	dec	ax
 	call	CharAtColumn
@@ -122,7 +122,7 @@ EK_GET_COLUMN	proc	far
 	sub	cx, bx
 	jcxz	@@first
 @@next:
-	cmp	byte ptr es:[bx].lineLength, 9
+	cmp	byte ptr es:[bx], 9
 	je	@@tab
 	inc	bx
 	inc	ax
@@ -131,7 +131,7 @@ EK_GET_COLUMN	proc	far
 	jmp	@@leave
 @@tab:
 	push	cx
-	mov	cx, win.tabSize
+	mov	cx, ds:win.tabSize
 	cmp	cx, 1
 	jg	@@tabStop
 	inc	ax

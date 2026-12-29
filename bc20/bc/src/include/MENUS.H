@@ -1,4 +1,4 @@
-/* MENUS.H: the menus. MENUS.C has the records; ovr166 shows them and calls the commands */
+/* MENUS.H: the menus. MENUS.C has the records; MENU.C shows them and calls the commands */
 #ifndef MENUS_H
 #define MENUS_H
 
@@ -75,6 +75,7 @@ struct menuLook {
 
 /* bits of commands that are not always possible (after the items that have them) */
 #define CB_ZOOM		0
+#define COMMAND_BIT(bit)	(1L << (bit))		/* of one of these */
 #define CB_WINDOW	1		/* there is a window */
 #define CB_SAVE_ALL	2
 #define CB_COPY_EXAMPLE	3
@@ -100,7 +101,7 @@ struct menuLook {
 #define CB_ALWAYS	23		/* nothing sets it */
 
 
-/* ---- MENUS.C (ovr127) */
+/* ---- MENUS.C */
 extern menu far mainMenu;
 extern menu far systemMenu;				/* the programs of Options|Transfer come at its end */
 extern menuItem far transferMenuItems[];		/* they: 17 places */

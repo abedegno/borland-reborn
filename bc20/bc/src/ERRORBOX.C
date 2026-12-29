@@ -22,10 +22,8 @@
 #include "VECTORS.H"
 #include "ERRORBOX.H"
 
-extern void far LONG_JUMP(void far *, int);
-
 /* the colours of a box, from those of the dialogs */
-#define TEXT_COLOUR	dialogColours[3]
+#define BOX_COLOUR	dialogColours[3]
 #define FRAME_COLOUR	dialogColours[7]	/* 0 in the table for a colour screen: black on black (read, not seen) */
 #define CHOSEN_BUTTON	dialogColours[28]
 #define BUTTON_COLOUR	dialogColours[32]
@@ -105,7 +103,7 @@ static void near drawBox(char far *text)
 			columns = COLUMNS - 2;
 			while (columns--) {
 				*cell = ' ';
-				cell[1] = TEXT_COLOUR;
+				cell[1] = BOX_COLOUR;
 				cell += CELL;
 			}
 			cell += 2 * CELL;
@@ -130,7 +128,7 @@ static void near drawBox(char far *text)
 		top += COLUMNS * CELL;
 	}
 	putText(1, (COLUMNS - STRING_LENGTH(boxTitle)) / 2 + 1, boxTitle, FRAME_COLOUR);
-	putText(2, 3, text, TEXT_COLOUR);
+	putText(2, 3, text, BOX_COLOUR);
 	exchangeScreen(LEFT, TOP, RIGHT, BOTTOM, boxCells, 0);
 }
 
@@ -145,7 +143,7 @@ static int near makeButton(int button, int chosen, char *cells)
 	if (cells) {
 		*cells = chosen ? '\xAF' : ' ';
 		cells[(width - 1) * CELL] = chosen ? '\xAE' : ' ';
-		cells[1] = cells[(width - 1) * CELL + 1] = TEXT_COLOUR;
+		cells[1] = cells[(width - 1) * CELL + 1] = BOX_COLOUR;
 		while (*text) {
 			cells += CELL;
 			*cells = *text++;
@@ -216,6 +214,7 @@ static int near chooseButton(int *list)
 	}
 }
 
+/* shows the box until the user has chosen a button of LIST, and returns that */
 int showBox(int *list, char far *text)
 {
 	int button;
@@ -298,7 +297,7 @@ int askForDisk(int drive)
 	formatInto(text, insertDisk, (drive & 0xFF) + 'A');
 	dropKeys();
 	if (showBox(diskButtons, text) == CANCEL_BUTTON) {
-		if (catchDepth == -1 || catches[catchDepth].words[3] != -1)
+		if (catchDepth == -1 || catches[catchDepth].words[FRAME_SEGMENT] != -1)
 			LONG_JUMP(&catches[catchDepth], 1);
 		return 0;
 	}

@@ -11,7 +11,7 @@
 	extrn	EK_TYPE_CHAR:far, EK_WIDTH_OF_LINE:far
 
 EDIT2_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_CHECK_WHITESPACE:far
 	public	MCMD_INSERT_STRING, MCMD_INSERT_TEXT, MCMD_SMART_TAB
@@ -21,11 +21,11 @@ MCMD_INSERT_STRING	proc	far
 	EDITPROC
 	sub	si, si
 @@next:
-	les	bx, dword ptr argument
+	les	bx, dword ptr ds:argument
 	mov	al, es:[bx+si]
 	cmp	al, 0
 	je	@@done
-	mov	byte ptr key, al
+	mov	byte ptr ds:key, al
 	push	si
 	call	EK_INSERT_LITERAL
 	call	EK_LOAD_EDIT
@@ -39,20 +39,20 @@ MCMD_INSERT_STRING	endp
 ; command: the string that follows in the macro
 MCMD_INSERT_TEXT	proc	far
 	EDITPROC
-	push	win.options
-	and	win.options, not (INSERT_MODE or OPTIMAL_FILL)
-	or	win.options, TAB_MODE or KEEP_PLACES
+	push	ds:win.options
+	and	ds:win.options, not (OVERWRITE_MODE or OPTIMAL_FILL)
+	or	ds:win.options, TAB_MODE or KEEP_PLACES
 @@next:
 	call	EK_NEXT_COMMAND_BYTE
 	call	EK_LOAD_EDIT
 	cmp	al, 0
 	je	@@done
-	mov	byte ptr key, al
+	mov	byte ptr ds:key, al
 	call	EK_TYPE_CHAR
 	call	EK_LOAD_EDIT
 	jmp	@@next
 @@done:
-	pop	win.options
+	pop	ds:win.options
 	LEAVEPROC
 MCMD_INSERT_TEXT	endp
 
@@ -60,15 +60,15 @@ MCMD_INSERT_TEXT	endp
 ; long enough, or to the next multiple of tabSize
 MCMD_SMART_TAB	proc	far
 	EDITPROC
-	test	win.options, TAB_MODE
+	test	ds:win.options, TAB_MODE
 	je	@@blanks
-	mov	byte ptr key, 9
+	mov	byte ptr ds:key, 9
 	call	EK_TYPE_CHAR
 	jmp	@@done
 @@blanks:
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	push	ax
-	mov	cx, win.tabSize
+	mov	cx, ds:win.tabSize
 	cmp	cx, 1
 	jg	@@tabStop
 	inc	ax
@@ -83,16 +83,16 @@ MCMD_SMART_TAB	proc	far
 	sub	ax, dx
 @@haveStop:
 	pop	cx
-	push	win.line
+	push	ds:win.line
 	push	ax
 @@previous:
-	dec	win.line
+	dec	ds:win.line
 	je	@@noLine
 	call	EK_WIDTH_OF_LINE
 	call	EK_LOAD_EDIT
 	test	ax, ax
 	je	@@previous
-	cmp	ax, win.column
+	cmp	ax, ds:win.column
 	ja	@@found
 @@noLine:
 	pop	ax
@@ -113,16 +113,16 @@ MCMD_SMART_TAB	proc	far
 	call	EK_GET_COLUMN
 	call	EK_LOAD_EDIT
 	pop	bx
-	cmp	ax, win.column
+	cmp	ax, ds:win.column
 	ja	@@insert
 	mov	ax, bx			; no word begins behind the cursor
 @@insert:
-	pop	win.line
-	sub	ax, win.column
+	pop	ds:win.line
+	sub	ax, ds:win.column
 	mov	cx, ax
 @@nextBlank:
 	push	cx
-	mov	byte ptr key, ' '
+	mov	byte ptr ds:key, ' '
 	call	EK_TYPE_CHAR
 	call	EK_LOAD_EDIT
 	pop	cx

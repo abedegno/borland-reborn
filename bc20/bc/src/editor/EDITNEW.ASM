@@ -13,18 +13,18 @@ _DATA	ends
 	extrn	EK_LOAD_EDIT:far, EK_NEW_BLOCK:far, RESIZE_POOL_BLOCK:far
 
 EDIT1_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
 	public	EK_ADD_LAST_SEGMENT, EK_ADD_SEGMENT, EK_NEXT_SEGMENT
 
 ; EK_ADD_SEGMENT behind the last TEXT; the present TEXT stays the same
 EK_ADD_LAST_SEGMENT	proc	far
 	EDITPROC
-	push	current
-	mov	ax, textsEnd
-	mov	current, ax
+	push	ds:current
+	mov	ax, ds:textsEnd
+	mov	ds:current, ax
 	call	EK_ADD_SEGMENT
 	call	EK_LOAD_EDIT
-	pop	current
+	pop	ds:current
 	LEAVEPROC
 EK_ADD_LAST_SEGMENT	endp
 
@@ -35,20 +35,20 @@ EK_ADD_SEGMENT	proc	far
 	push	si
 	push	di
 	push	es
-	mov	ax, editSize
+	mov	ax, ds:editSize
 	sub	ax, size TEXT
-	sub	ax, textsEnd
+	sub	ax, ds:textsEnd
 	jae	@@room
-	mov	ax, editSize
+	mov	ax, ds:editSize
 	add	ax, 16
-	jb	@@1
-	cmp	ax, 8000h
+	jb	@@tooMany
+	cmp	ax, MOST_EDIT_DATA
 	jbe	@@grow
-@@1:
-	or	failures, TOO_MANY_TEXTS
+@@tooMany:
+	or	ds:failures, TOO_MANY_TEXTS
 	jmp	@@failed
 @@grow:
-	les	bx, win.edit
+	les	bx, ds:win.edit
 	push	es
 	push	bx
 	push	ax
@@ -56,7 +56,7 @@ EK_ADD_SEGMENT	proc	far
 	pop	ds
 	call	RESIZE_POOL_BLOCK
 	call	EK_LOAD_EDIT
-	add	editSize, 16
+	add	ds:editSize, 16
 @@room:
 	push	ds
 	push	ss
@@ -64,11 +64,11 @@ EK_ADD_SEGMENT	proc	far
 	assume	ds:DGROUP
 	cmp	SAVINGROOM, 0
 	pop	ds
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	jne	@@block
 	mov	ax, NO_ROOM
-	mov	result, ax
-	or	failures, al
+	mov	ds:result, ax
+	or	ds:failures, al
 	jmp	@@failed
 @@block:
 	call	EK_NEW_BLOCK
@@ -86,11 +86,11 @@ EK_ADD_SEGMENT	proc	far
 	push	ax
 	push	ds
 	pop	es
-	mov	si, textsEnd
+	mov	si, ds:textsEnd
 	lea	di, [si+size TEXT]
-	mov	textsEnd, di
+	mov	ds:textsEnd, di
 	mov	cx, si
-	sub	cx, current
+	sub	cx, ds:current
 	je	@@last
 	sub	cx, size TEXT
 	shr	cx, 1
@@ -112,7 +112,7 @@ EK_ADD_SEGMENT	proc	far
 	mov	[si].textLines, di
 	mov	[si].textNumber, di
 	mov	[si].textEnd, size NEAR_LINE
-	or	win.redraw, JOIN_TEXTS
+	or	ds:win.redraw, JOIN_TEXTS
 	clc
 @@leave:
 	pop	es
@@ -124,14 +124,14 @@ EK_ADD_SEGMENT	endp
 ; the next TEXT becomes the present one, which was BX. Carry: there is none
 EK_NEXT_SEGMENT	proc	far
 	EDITPROC
-	mov	ax, current
+	mov	ax, ds:current
 	mov	bx, ax
 	add	ax, size TEXT
-	cmp	ax, textsEnd
+	cmp	ax, ds:textsEnd
 	jae	@@none
 	mov	ax, [bx].textLines
-	add	firstLine, ax
-	add	current, 0ah
+	add	ds:firstLine, ax
+	add	ds:current, size TEXT
 	clc
 	jmp	@@leave
 @@none:

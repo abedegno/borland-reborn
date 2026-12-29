@@ -30,6 +30,7 @@
 #include "MAINLOOP.H"
 #include "INSPITEM.H"
 #include "INSPECT.H"
+#include "WATCH.H"
 
 extern void setScreenCursor(unsigned at);			/* 0EE6:0202, LOWSCR.ASM */
 
@@ -96,6 +97,7 @@ static void far makeLinesPane(register unsigned inspector, register struct windo
 	}
 }
 
+/* opens the part of the window with the lines, which is a page of its own, and returns its record */
 static struct window near *far openLinesPane(unsigned inspector, char borderColour, char textColour)
 {
 	int withBlock = 0;
@@ -163,6 +165,7 @@ static void far makeFunctionsPane(register unsigned inspector, register struct w
 	}
 }
 
+/* likewise the part with the functions */
 static struct window near *far openFunctionsPane(unsigned inspector, char borderColour, char textColour)
 {
 	int withBlock = 0;
@@ -455,6 +458,7 @@ static int far drawListLine(register int line, char colour, int write)
 	return length;
 }
 
+/* a line of the list with the bar; an empty one when the value is out of scope. Returns the length of its text */
 static int far showLine(int line, char colour)
 {
 	if (inspectorOutOfScope) {
@@ -567,7 +571,7 @@ void fillListsOfInspector(register struct window near *w)
 				it = INSPECTOR(OF(w, inspector));
 				for (line = it.topFunction; it.topFunction + it.functionRows > line; line++) {
 					if (value.functions + ADDRESS_LINE >= line && !(value.flags & IF_LOST)) showLine(line, PLAIN_LINE);
-					else clearRow(line - it.topLine + 1, PLAIN_LINE);	/* bug: topFunction is meant */
+					else clearRow(line - it.topLine + 1, PLAIN_LINE);	/* bug (read, not run): topFunction is meant */
 				}
 				closeFunctionsPane(OF(w, inspector), 0);
 			}
@@ -755,7 +759,7 @@ void adjustInspectorWindow(register struct window near *w)
 		drawRule(it.typeRule, it.width + 1, 0, MOVING);
 	}
 	if (it.functionRule) {
-		if (oldFunctionRule != it.typeRule) clearRow(oldFunctionRule, MOVING);	/* bug: functionRule is meant */
+		if (oldFunctionRule != it.typeRule) clearRow(oldFunctionRule, MOVING);	/* bug (read, not run): functionRule is meant */
 		drawRule(it.functionRule, it.width + 1, 0, MOVING);
 	}
 }
@@ -819,7 +823,7 @@ void renewInspectorValue(register struct window near *w)
 		shownInspector = OF(w, inspector);
 		usePage(PAGE_OF(w));
 		setInspectorFormat(OF(w, inspector));
-		if (!openEvaluator()) {		/* bug: otherwise shownInspector stays W's */
+		if (!openEvaluator()) {		/* bug (read, not run): otherwise shownInspector stays W's */
 			evaluateItemAgain(handleWord(INSPECTOR(OF(w, inspector)).value));
 			closeEvaluator();
 			fillListsOfInspector(w);
@@ -1010,7 +1014,7 @@ int useInspector(void)
 		if (drawBars) {
 			if (it.part == IP_VALUE) {
 				drawScrollBars(pane);
-				changeSliderDown(pane, partAt(1, value.kind & ITEM_VALUE ? 1 : 2, it.line));	/* bug: a value with an address has 2 lines */
+				changeSliderDown(pane, partAt(1, value.kind & ITEM_VALUE ? 1 : 2, it.line));	/* bug (read, not run): a value with an address has 2 lines */
 				checkDisplay();
 				changeAcrossSlider(pane, partAt(0, TEXT_SIZE, it.lineColumn));
 				checkDisplay();
@@ -1136,7 +1140,7 @@ int useInspector(void)
 					return DONE;
 				}
 				showLineOfFile(at);
-				return IN_EDITOR;
+				return PART_EDITOR;
 			}
 			if (!canEnter) break;
 			if (it.part == IP_LINES) {

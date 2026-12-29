@@ -17,18 +17,13 @@
 #include "INSPECT.H"
 #include "SAVEDWIN.H"
 #include "EDBUFFER.H"
+#include "FILENAME.H"
 
 #define EDITORS_KEPT	15		/* so many records of closed files, at most */
 #define LINES_AROUND	3		/* rows of the screen that are not for windows: the menus, the last line and one more */
-#define NAME_SIZE	80
 
-extern void paintEditor(windowHandle window);		/* 11F4:2996 */
 extern int helpPlace(char far **at, int *size);		/* 12D8:0438: what the help window needs to show the same again; 0 is nothing */
 extern void reopenHelp(char far *at, int size);		/* 12D8:04A5 */
-extern void copyStateOfWindow(windowHandle window, struct windowState far *to);	/* 1281:19F2 */
-extern void saveWindow(windowHandle window);		/* 1281:1B18: the state into the project's item for the file */
-
-extern unsigned textFlags;				/* DS:21B6: flags for the next editor window (inferred) */
 
 char restoring = 0;
 int savedList = 0;
@@ -41,7 +36,7 @@ struct savedView savedView;
 char specialText;
 unsigned savedHandle[2];		/* the two blocks; 0: the list is empty */
 
-
+/* room for one more record at the end of the list */
 static struct saved far *newRecord(int size)
 {
 	int at = 0;
@@ -69,6 +64,7 @@ void forgetRecord(struct saved far *p)
 	resizeHandle(savedHandle[savedList], usedInList[savedList]);
 }
 
+/* record N of this kind and state, from 1 on, or 0. The segment of the pointer is the handle of the block */
 struct saved far *getRecord(int n, int kind, int state)
 {
 	int at = 0;
@@ -106,12 +102,14 @@ int recordCount(int kind)
 	return n;
 }
 
-static struct saved far *addRecord(struct window near *w, int kind, int size, int reuse)
+/* Writes the place of a window into a record of its kind: a new one with ANOTHER, else the one that is there. Returns its address, for
+   the rest */
+static struct saved far *addRecord(struct window near *w, int kind, int size, int another)
 {
 	struct saved far *p;
 	char state = 0;
 
-	if (reuse || (p = usualRecord(1, kind)) == 0) p = newRecord(size);
+	if (another || (p = usualRecord(1, kind)) == 0) p = newRecord(size);
 	else p = (struct saved far *)farAddress(p);
 	p->view.lines = screenSize;
 	p->view.zoomed = OF(w, zoomed);
@@ -258,8 +256,8 @@ void reopenNext(struct saved far *p, char *name)
 		register unsigned inspector;
 
 		valueSize = r->size - sizeof(struct saved) - sizeof(struct inspector);
-		if ((inspector = allocHandle(sizeof(struct inspector))) != 0xFFFF) {
-			if ((value = allocHandle(valueSize)) == 0xFFFF) freeHandle(inspector);
+		if ((inspector = allocHandle(sizeof(struct inspector))) != NO_HANDLE) {
+			if ((value = allocHandle(valueSize)) == NO_HANDLE) freeHandle(inspector);
 			else {
 				{
 					char far *from;
@@ -297,7 +295,7 @@ void reopenNext(struct saved far *p, char *name)
 /* opens all windows of list 1; returns the help of the one in front, as a menu command does */
 int reopenAllKept(void)
 {
-	char name[NAME_SIZE];
+	char name[PATH_SIZE];
 	register int help;
 
 	help = -1;
@@ -344,7 +342,7 @@ void takeSavedPlaces(register struct window near *w, struct saved far *p)
 				r->view.place.top += r->view.place.bottom;
 				if (r->view.place.top <= 0) r->view.place.top = 1;
 			}
-			if (r->view.place.bottom >= screenSize) {		/* unzoomed.bottom is meant */
+			if (r->view.place.bottom >= screenSize) {		/* bug (read, not run): unzoomed.bottom is meant */
 				r->view.unzoomed.top -= r->view.unzoomed.bottom;
 				scaleRow(&r->view.unzoomed.bottom, r->view.lines, screenSize);
 				r = farAddress(p);
@@ -438,7 +436,7 @@ void reopenRecord(int n, int kind)
 	struct saved far *r;
 	struct saved far *p;
 	int flags;
-	char name[NAME_SIZE];
+	char name[PATH_SIZE];
 
 	if ((p = usualRecord(n, kind)) != 0) {
 		flags = textFlags;

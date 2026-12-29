@@ -10,7 +10,7 @@
 	extrn	EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
 
 EDIT0_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_CHECK_PLACE:far, EK_CURRENT_SEGMENT:far
 	public	EK_FIND_A_LINE, EK_FIND_CURSOR_LINE, EK_FIND_LINE_SEGMENT
@@ -70,7 +70,7 @@ EK_FIND_CURSOR_LINE	proc	far
 	EDITPROC
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
-	mov	ax, win.line
+	mov	ax, ds:win.line
 	call	LookForLine
 	LEAVEPROC
 EK_FIND_CURSOR_LINE	endp
@@ -89,9 +89,9 @@ EK_FIND_LINE_SEGMENT	proc	far
 	cmp	ax, 1			; 0 counts as 1
 	adc	al, 0
 	mov	cx, ax
-	mov	bx, current
-	mov	dx, firstLine
-	cmp	bx, textsEnd
+	mov	bx, ds:current
+	mov	dx, ds:firstLine
+	cmp	bx, ds:textsEnd
 	jb	@@backward
 	cmp	bx, offset texts
 	ja	@@first
@@ -116,7 +116,7 @@ EK_FIND_LINE_SEGMENT	proc	far
 	add	cx, dx
 	mov	ax, bx
 	add	ax, size TEXT
-	cmp	ax, textsEnd
+	cmp	ax, ds:textsEnd
 	jae	@@behind
 	add	dx, [bx].textLines
 	mov	bx, ax
@@ -124,8 +124,8 @@ EK_FIND_LINE_SEGMENT	proc	far
 @@behind:
 	mov	cx, [bx].textLines
 @@found:
-	mov	current, bx
-	mov	firstLine, dx
+	mov	ds:current, bx
+	mov	ds:firstLine, dx
 	clc
 @@leave:
 	LEAVEPROC

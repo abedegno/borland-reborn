@@ -24,7 +24,7 @@ statusItem usualStatus[] = {		/* when nothing else is said */
 };
 
 static char lineText[] = "\xB3 ";
-statusItem hintStatus[] = {		/* while a menu or dialog is open: seg033_021E puts the hint of the item into the third record */
+statusItem hintStatus[] = {		/* while a menu or dialog is open: setHint() puts the hint of the item into the third record */
 	{ helpKey, SK_HELP },
 	{ lineText, SK_NONE },
 	EMPTY_ITEM,
@@ -125,7 +125,7 @@ statusItem makingStatus[] = {		/* BC /m and BC /b */
 };
 
 static char scrollText[] = " \x18\x19\x1B\x1A Scroll ";
-statusItem scrollStatus[] = {		/* ovr134 */
+statusItem scrollStatus[] = {		/* the Output window */
 	{ helpKey, SK_HELP },
 	{ scrollText, SK_NONE },
 	EMPTY_ITEM
@@ -168,7 +168,7 @@ statusItem watchStatus[] = {		/* the Watch window */
 	EMPTY_ITEM
 };
 
-statusItem fileStatus[] = {		/* ovr155 puts "Loading" or "Saving" and the name of the file there */
+statusItem fileStatus[] = {		/* SAVEFILE.C puts "Loading" or "Saving" and the name of the file there */
 	EMPTY_ITEM,
 	EMPTY_ITEM
 };
@@ -187,7 +187,7 @@ statusItem projectStatus[] = {		/* the Project window */
 	EMPTY_ITEM
 };
 
-/* ovr164 makes the line for the Inspector window from these */
+/* the line for the Inspector window is made from these */
 char outOfScopeText[] = " Inspector is out of scope or program is terminated ";
 char inspectKey[] = " " KEY_ON "\x11\xC4\xD9" KEY_OFF " Inspect ";
 char modifyFieldKey[] = " " KEY_ON "Alt-M" KEY_OFF " Modify field ";

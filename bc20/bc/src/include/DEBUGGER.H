@@ -1,4 +1,4 @@
-/* DEBUGGER.H: running a program under the debugger. DEBUGCMD.C (ovr143), DEBUGRUN.C (ovr145), RUNDEBUG.ASM (ovr141) */
+/* DEBUGGER.H: running a program under the debugger. DEBUGCMD.C, DEBUGRUN.C, RUNDEBUG.ASM */
 #ifndef DEBUGGER_H
 #define DEBUGGER_H
 #include "DEBUGTAB.H"
@@ -12,11 +12,12 @@
 #define GO_TO_CURSOR	(-104)
 
 /* ---- DEBUGCMD.C */
-extern unsigned stoppedSegment;		/* the exit code, when the program has ended */
+#define NOT_ENDED	0xFFFF
+extern unsigned exitCode;		/* the exit code, when the program has ended; before that NOT_ENDED */
 extern int evaluateChanged;		/* Evaluate has changed a variable */
 extern char evalExpression[256];
-extern long totalRunTime;		/* since the start, in ticks of STOPWTCH.C, */
-extern long lastTime;			/* and since the last stop */
+extern unsigned long totalRunTime;		/* since the start, in microseconds (STOPWTCH.C), */
+extern unsigned long lastTime;			/* and since the last stop */
 extern sourceLine stoppedHere;		/* .file is 0: the program ended or was not started */
 extern void repairStandardHandles(void);
 extern int showLineOfFile(sourceLine at);	/* -1: the user has no such file */
@@ -37,23 +38,22 @@ extern int runFromStart(int how);
 extern int continueProgram(int how);
 extern void restoreDebugger(void);	/* ends the program and forgets its symbols */
 extern void dosShell(void);
-extern int heapSize;			/* DS:2014: KB for the program besides its image */
 
 /* ---- RUNDEBUG.ASM */
 struct trap;
 extern sourceLine runUntilStop(int count, struct trap far *traps, int how, int far *where);
 
-/* ---- parts of dialogs */
+/* ---- CALLS.C (1304): the functions that have been called and not left; number 0 is the last one */
+extern int numberOfCalls(void);			/* 0000 */
+extern char far *describeCall(int number);	/* 003C */
+extern sourceLine callLine(int number);		/* 02AC */
+
+extern int programKept;				/* DS:921E: the program runs without the debugger, and the IDE makes room for it */
+extern unsigned long programRoom;		/* DS:9E9C: the free memory before the program was loaded */
 
 /* ---- the windows of the debugger */
-extern void redrawWatches(void);		/* 12BF:0293 */
 extern void redrawAllInspectors(void);		/* 123E:25D0 */
 extern void closeInvalidInspectors(void);		/* 123E:260F */
 extern void redrawRegisters(void);		/* 129E:04AA */
-
-/* ---- the bar on the line where the program stands (ovr153, ovr151) */
-extern void refreshEditor(windowHandle editor);	/* 11F4:2947 (inferred) */
-extern void updateScreen(windowHandle editor);		/* 11F4:2982 (inferred) */
-extern void paintBehind(windowHandle editor);		/* 11F4:2A2A */
 
 #endif

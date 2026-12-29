@@ -29,6 +29,11 @@
 #include "COMPRUN.H"
 #include "SCRCOLRS.H"
 #include "EDBUFFER.H"
+#include "MSGWIN.H"
+#include "ERRORBOX.H"
+#include "IDEMAIN.H"
+#include "HELPNUMS.H"
+#include "MAINLOOP.H"
 
 /* places in messageColours */
 #define TRACKING_BAR	4
@@ -36,27 +41,16 @@
 
 /* keys as the window's loop gets them */
 #define NO_KEY		(-1)
-#define ENTER		0x1D
 #define GO_TO_SOURCE	0x4F
-#define CLOSED		(-126)
 #define LEAVE		1
 
 /* the option "Track": which files the bar takes to an editor window */
-#define TRACK_OFF	0
-#define TRACK_ALL	1
-#define TRACK_CURRENT	2
 
 /* the colour of a line */
-#define PLAIN		0
-#define SELECTED	1
-#define SELECTED_ACTIVE	2		/* the window has the keyboard */
 
 struct trackEntry {			/* see MESSAGE.C */
 	int column, line, message;
 };
-
-extern int tracking;				/* DS:06A4 */
-extern int DIAGNOSTIC_COUNT;
 
 extern unsigned far BCC_MESSAGE_IMAGE[];	/* 1435:0000: offsets of the compiler's messages, by number */
 
@@ -64,7 +58,7 @@ int barActive = 0;		/* the window has the keyboard */
 int currentLine = 1;		/* the line with the bar */
 int textWidth = 160;		/* how far the window scrolls to the right */
 
-char trackedFile[80];		/* the file whose lines trackedLines has */
+char trackedFile[PATH_SIZE];		/* the file whose lines trackedLines has */
 char formatText[256];
 int firstLine;			/* the line at the top of the window, 0 when nothing is shown */
 int lineCount, lineWidth;	/* the size of the window */
@@ -84,7 +78,7 @@ void far paintLine(register unsigned line, int colour)
 		text = (char *)TOKEN_TEXT_BUFFER;
 		window = topOfKind(MESSAGE_WINDOW);
 		page = usePage(PAGE_OF(window));
-		if (line <= messageCount) writeMessageAsText(line);
+		if (line <= countedLines) writeMessageAsText(line);
 		else TOKEN_TEXT_BUFFER[0] = 0;
 		windowColours = messageColours;
 		paintEntryLine(text, line - firstLine + 1, colour, lineWidth, &leftColumn);
@@ -94,7 +88,7 @@ void far paintLine(register unsigned line, int colour)
 
 void far listLines(struct window near *window)
 {
-	redrawLines(MESSAGE_WINDOW, messageCount, currentLine, barActive, &firstLine, &lineCount, &lineWidth, &leftColumn, 1);
+	redrawLines(MESSAGE_WINDOW, countedLines, currentLine, barActive, &firstLine, &lineCount, &lineWidth, &leftColumn, 1);
 }
 
 void far drawMessages(void)
@@ -118,7 +112,7 @@ void far showWithoutBar(int line)
 /* shows the bar; scrolls when its line is not in the window */
 void far drawSelection(void)
 {
-	if (messageCount) {
+	if (countedLines) {
 		if (currentLine < firstLine) drawMessages();
 		else if (firstLine == 0 || firstLine + lineCount <= currentLine) drawMessages();
 		else paintLine(currentLine, barActive ? SELECTED_ACTIVE : SELECTED);
@@ -143,7 +137,7 @@ int far nextMessage(register int step)
 void far goToFirstFileMessage(void)
 {
 	if (firstFile[0] != ' ') {
-		for (currentLine = 1; currentLine <= messageCount; ++currentLine) {
+		for (currentLine = 1; currentLine <= countedLines; ++currentLine) {
 			if (writeMessageAsText(currentLine) && CURRENT_FILE_POOL && *CURRENT_FILE_POOL
 			 && COMPARE_NAME(firstFile, FILE_OF_MESSAGE) == 0) break;
 		}
@@ -160,10 +154,10 @@ int far goSourceLine(void)
 	windowHandle window;
 	unsigned far *text;
 	struct editorText far *record;
-	char name[80];
+	char name[PATH_SIZE];
 	register int left, number;
 
-	if (messageCount < currentLine) return 0;
+	if (countedLines < currentLine) return 0;
 	if (!CURRENT_FILE_NAME) return 0;
 	STRING_COPY(name, FILE_OF_MESSAGE);
 	window = findTopmost();
@@ -179,7 +173,7 @@ int far goSourceLine(void)
 		followLines(trackedFile);
 		writeMessageAsText(currentLine);
 		text = EDITOR_RECORD(window)->text;
-		if (*text <= 0x1000) HEAP_MODE_SET_BIT13(text);
+		NEED(text);
 		record = MK_FP(*text, 0);
 		record->tracked = &trackedLines;
 	}
@@ -234,7 +228,7 @@ static void near trackBar(void)
 void far startMessages(register int keep)
 {
 	linesDone = (int)(ERROR_TOTAL = DIAGNOSTIC_COUNT = mistakesMade = messagesMade = 0);
-	if (messageCount) {
+	if (countedLines) {
 		barActive = 0;
 		copyText(firstFile, " ");
 		if (findTopmost()) endTracking(findTopmost());
@@ -249,7 +243,7 @@ static void near activate(int active)
 	leftColumn = 0;
 	barActive = active;
 	drawSelection();
-	if (messageCount) trackBar();
+	if (countedLines) trackBar();
 }
 
 /* F1 then explains the current message */
@@ -261,16 +255,16 @@ static void near setHelp(void)
 	if (kind == A_MESSAGE) {
 		switch (messageGroup) {
 		case FIRST_PROGRAM:
-			helpNumber = 10;
+			helpNumber = HC_MESSAGE_WINDOW;
 			break;
 		case LINKING_GROUP:
-			helpNumber = messageNumber + 1000;
+			helpNumber = messageNumber + HC_LINKER_MESSAGE;
 			break;
 		case COMPILING_GROUP:
-			helpNumber = messageNumber + 500;
+			helpNumber = messageNumber + HC_COMPILER_MESSAGE;
 			break;
 		}
-	} else helpNumber = 10;
+	} else helpNumber = HC_MESSAGE_WINDOW;
 }
 
 /* the window has the keyboard until the user leaves it; returns the key that did it */
@@ -286,11 +280,11 @@ int far useMessages(void)
 	oldColumn = leftColumn;
 	activate(1);
 	setHelp();
-	setCursor(cursorShape(messageCount ? 0 : 1));
+	setCursor(cursorShape(countedLines ? 0 : 1));
 	drawMessages();
 	for (;;) {
 		statusText = messageStatus;
-		if ((key = listKey(messageCount, lineCount, lineWidth, &leftColumn, &currentLine, &firstLine, textWidth, 3, 0, first)) < NO_KEY) break;
+		if ((key = listKey(countedLines, lineCount, lineWidth, &leftColumn, &currentLine, &firstLine, textWidth, 3, 0, first)) < NO_KEY) break;
 		first = 0;
 		if (key == NO_KEY && (char)lastKey->key == ' ' || key == GO_TO_SOURCE) {
 			goSourceLine();
@@ -339,7 +333,7 @@ int far useMessages(void)
 		}
 	}
 	if (key == ENTER) key = LEAVE;
-	else if (key != CLOSED) activate(0);
+	else if (key != ORDER_QUIT) activate(0);
 	return key;
 }
 
@@ -395,7 +389,7 @@ void far sendMessages(register int where)
 		movedBlockText = 0;
 		appendOutputList(&movedBlockText, &text, 0);
 	}
-	for (line = 1; line <= messageCount; ++line) {
+	for (line = 1; line <= countedLines; ++line) {
 		writeMessageAsText(line);
 		if (!where) {
 			formatInto(FAR(text, 0), "%s\n", (char far *)TOKEN_TEXT_BUFFER);

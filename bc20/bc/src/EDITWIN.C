@@ -38,17 +38,21 @@
 #include "INPUTLIN.H"
 #include "DLGFUNCS.H"
 #include "DLGVARS.H"
+#include "COMPILER.H"
+#include "VIDEO.H"
+#include "MSGWIN.H"
+#include "HELPNUMS.H"
+#include "MAINLOOP.H"
 
 #define LOW(x)		((unsigned char)(x))
 #define HIGH(x)		((unsigned char)((x) >> 8))
 #define AT(place)	((char far *)(place))
 
-#define NEED(block)	if (*(block) <= 0x1000) HEAP_MODE_SET_BIT13(block)
 /* a member of a text, when TEXT points to the word that has its segment */
 #define IN_TEXT(text, member)	(((struct editorText _seg *)*(text))->member)
 
 /* the options that the dialog Editor options sets */
-#define DIALOG_FLAGS	(REPLACE_BLOCK | GROUP_UNDO | CURSOR_IN_TABS | OPTIMAL_FILL | AUTO_OUTDENT | TAB_MODE | AUTO_INDENT | INSERT_MODE)
+#define DIALOG_FLAGS	(REPLACE_BLOCK | GROUP_UNDO | CURSOR_IN_TABS | OPTIMAL_FILL | AUTO_OUTDENT | TAB_MODE | AUTO_INDENT | OVERWRITE_MODE)
 
 /* findFlags and struct findText; EDITFIND.ASM uses the low ones */
 #define FIND_BACK	0x0001
@@ -79,14 +83,6 @@
 #define DO_SAVE		18
 #define DO_GO_TO_LINE	19
 
-/* what the right button can do (the dialog Mouse, ENVIRDLG.C); each less one is the same for the cursor's place */
-#define RIGHT_TOPIC	-121
-#define TOPIC_SEARCH	(RIGHT_TOPIC - 1)	/* Ctrl-F1: help for the word at the cursor */
-#define RIGHT_GO_TO	-103
-#define RIGHT_EVALUATE	-101
-#define RIGHT_BREAKPOINT -99
-#define RIGHT_ADD_WATCH	-97
-#define RIGHT_INSPECT	-93
 
 #define FIND_SIZE	80
 struct findText {
@@ -95,17 +91,10 @@ struct findText {
 	char text[FIND_SIZE + 1];
 };
 
-
-extern char far *RTL_STRCHR(char far *text, int c);
-extern void PAUSE(int milliseconds);			/* 006C:0049 */
-extern void fillWords(void far *to, int value, int count);	/* 0BFC:0008 */
-extern long FILE_TIME(char far *name);				/* 118C:0068 */
-extern void SET_KNOWN_FILE_TIME(char *name, long time);		/* 118C:00DB */
 extern void UPDATE_EDITOR_FILE_TIME(void);			/* 118C:0192: of the file in EDITED_WINDOW */
 extern void KEEPNODEINMEMORY(unsigned far *block);		/* 0596:45DA */
 extern unsigned far *OVR_DATA_ADDRESS(void far *image);		/* 0AAB:0006: the word that has the segment of an overlay with data */
 extern unsigned far EDITORKEYS[];				/* EDITKEYS.ASM */
-extern int currentLine;						/* DS:0A9E: of the Message window */
 extern char trackedFile[];					/* DS:87CC */
 
 char messageTracking = 0;
@@ -124,23 +113,23 @@ static struct shiftKey {
 	int meaning;		/* keyOf() */
 	int plain;		/* the key without Shift, as the BIOS gives it */
 } shiftKeys[] = {
-	{ MARK_DOWN, 0x5000 },
-	{ MARK_LEFT, 0x4B00 },
-	{ MARK_RIGHT, 0x4D00 },
-	{ MARK_UP, 0x4800 },
-	{ MARK_PAGE_UP, 0x4900 },
-	{ MARK_PAGE_DOWN, 0x5100 },
-	{ MARK_LEFT_END, 0x4700 },
-	{ MARK_RIGHT_END, 0x4F00 },
+	{ MARK_DOWN, CODE(0x50) },	/* Down */
+	{ MARK_LEFT, CODE(0x4B) },	/* Left */
+	{ MARK_RIGHT, CODE(0x4D) },	/* Right */
+	{ MARK_UP, CODE(0x48) },	/* Up */
+	{ MARK_PAGE_UP, CODE(0x49) },	/* PgUp */
+	{ MARK_PAGE_DOWN, CODE(0x51) },	/* PgDn */
+	{ MARK_LEFT_END, CODE(0x47) },	/* Home */
+	{ MARK_RIGHT_END, CODE(0x4F) },	/* End */
 	{ 0, 0 }
 };
 static char commentMark[2] = { '/', '*' };
 
-char lastBlockFile[80];			/* for EDBUFFER.C: the file of the last block that was read or written */
+char lastBlockFile[PATH_SIZE];			/* for EDBUFFER.C: the file of the last block that was read or written */
 static int anySearched;			/* since the program has started; before that, Search again takes the last inputs of the dialogs */
 windowHandle projectNotes;
 int onlyWholeWord;
-static char shown[80];			/* for whichFile() */
+static char shown[PATH_SIZE];			/* for whichFile() */
 int editBackspaceUnindents;
 int findWithinSelection;
 int searchFromBeginning;
@@ -149,7 +138,7 @@ int editAuto;
 int findRegularExpression;
 int editUseTabs;
 unsigned editRecords;
-int editInsert;
+int isOverwriteMode;
 int findBack;
 int optimalFill;
 windowHandle programOutputWindow;
@@ -158,7 +147,7 @@ unsigned openFilePool;
 int findCase;
 int confirmEveryChange;
 int editThroughTabs;
-int keepBlocks;
+int keysReplace;
 char keepChanged;
 int editGroupUndos;
 static struct findText theSearchText;
@@ -277,8 +266,8 @@ void makeEditorRecord(windowHandle far *window)
 	EDITOR_RECORD(*window)->keyTable = keys;
 	KEEPNODEINMEMORY(EDITOR_RECORD(*window)->keyTable);
 	p = farAddress(*window);
-	p->textColour = editorColours[3];
-	p->blockColour = editorColours[2];
+	p->textColour = editorColours[TEXT_COLOUR];
+	p->blockColour = editorColours[SELECTED_COLOUR];
 	p->runColour[0] = editorColours[12];
 	p->tabSize = tabSize;
 	p->flags = textFlags;
@@ -343,27 +332,27 @@ void setTabSizes(void)
 
 void editorToVariables(void)
 {
-	editInsert = (textFlags & INSERT_MODE) != 0;
+	isOverwriteMode = (textFlags & OVERWRITE_MODE) != 0;
 	editAuto = (textFlags & AUTO_INDENT) != 0;
 	editUseTabs = (textFlags & TAB_MODE) != 0;
 	optimalFill = (textFlags & OPTIMAL_FILL) != 0;
 	editBackspaceUnindents = (textFlags & AUTO_OUTDENT) != 0;
 	editThroughTabs = (textFlags & CURSOR_IN_TABS) != 0;
 	editGroupUndos = (textFlags & GROUP_UNDO) != 0;
-	keepBlocks = (textFlags & REPLACE_BLOCK) != 0;
+	keysReplace = (textFlags & REPLACE_BLOCK) != 0;
 }
 
 void dialogToEditor(void)
 {
 	textFlags &= ~DIALOG_FLAGS;
-	if (editInsert) textFlags |= INSERT_MODE;
+	if (isOverwriteMode) textFlags |= OVERWRITE_MODE;
 	if (editAuto) textFlags |= AUTO_INDENT;
 	if (editUseTabs) textFlags |= TAB_MODE;
 	if (optimalFill) textFlags |= OPTIMAL_FILL;
 	if (editBackspaceUnindents) textFlags |= AUTO_OUTDENT;
 	if (editThroughTabs) textFlags |= CURSOR_IN_TABS;
 	if (editGroupUndos) textFlags |= GROUP_UNDO;
-	if (keepBlocks) textFlags |= REPLACE_BLOCK;
+	if (keysReplace) textFlags |= REPLACE_BLOCK;
 	setWindowFlags(textFlags);
 }
 
@@ -407,7 +396,7 @@ void showPosition(windowHandle window, register int active)
 	if (hasModified(window)) text[0] = DIRTY_MARK;
 	old = usePage(EDITOR_RECORD(window)->page);
 	p = pageRecord();
-	drawFrameText(2, p->textBottom - p->textTop + 1 + 1, STRING_LENGTH(text) + 1, p->textBottom - p->textTop + 1 + 1, text, active ? editorColours[7] : editorColours[1]);
+	drawFrameText(2, p->textBottom - p->textTop + 1 + 1, STRING_LENGTH(text) + 1, p->textBottom - p->textTop + 1 + 1, text, active ? editorColours[ACTIVE_BORDER] : editorColours[BORDER_COLOUR]);
 	if (active) {
 		changeAcrossSlider(activeWindow, partAt(1, WIDEST_LINE, EDITOR_RECORD(window)->corner.column));
 		changeSliderDown(activeWindow, partAt(1, CallEditor(window, ED_COUNT_LINES_COMMAND), EDITOR_RECORD(window)->corner.line));
@@ -441,7 +430,7 @@ void writeEditorTitle(windowHandle window, char colour)
 {
 	unsigned old;
 	unsigned strips[4];
-	char name[82];
+	char name[PATH_SIZE + 2];		/* with a blank on both sides */
 	register struct window near *w;
 	register unsigned page;
 
@@ -746,7 +735,7 @@ static int dragSelection(windowHandle window, register int key)
 					else markFromAnchor(window, &anchor);
 					refreshEditor(window);
 					showPosition(window, 1);
-					PAUSE(100);
+					pause(100);
 				}
 				moved = 0;
 			} while (!PEEK_KEY());
@@ -947,7 +936,7 @@ void searchLoop(windowHandle window)
 					else if (lowest > row) box->window.place.top = lowest;
 					else if (above > 2) box->window.place.top = above;
 					else box->window.place.top = 2;
-					box->window.place.left = (80 - box->window.width) / 2;
+					box->window.place.left = (SCREEN_COLUMNS - box->window.width) / 2;
 					switch (showDialog(&replaceAskDialog)) {
 					case ANSWER_OK:
 						CallEditor(window, ED_REPLACE_FOUND, (struct findText far *)&theReplaceText);
@@ -1042,7 +1031,7 @@ int runKey(windowHandle window, unsigned *place, register int key)
 		anySearched = 1;
 		break;
 	case DO_WORD_HELP:
-		result = TOPIC_SEARCH;
+		result = SK_HELP_ON_WORD;
 		goto leave;
 	case DO_SAVE:
 		saveEditor(window);
@@ -1162,12 +1151,12 @@ int runKey(windowHandle window, unsigned *place, register int key)
 			markWithKeys(window, place, result);
 			break;
 		/* the right button: the command one lower is the same at the cursor that was put there */
-		case RIGHT_TOPIC:
-		case RIGHT_GO_TO:
-		case RIGHT_EVALUATE:
-		case RIGHT_BREAKPOINT:
-		case RIGHT_ADD_WATCH:
-		case RIGHT_INSPECT:
+		case SK_HELP_RIGHT_BUTTON:
+		case ORDER_GO_TO_MOUSE:
+		case ORDER_EVALUATE_AT_MOUSE:
+		case ORDER_BREAKPOINT_AT_MOUSE:
+		case ORDER_ADD_WATCH_AT_MOUSE:
+		case ORDER_INSPECT_AT_MOUSE:
 			if (pageAt(lastKey->at, place) == currentPage() && clickCursor(window)) result--;
 			goto leave;
 		case MOUSE_DOWN:
@@ -1224,8 +1213,8 @@ int doKeys(windowHandle window)
 	setCommentPair(window);
 	updateScreen(window);
 	while (!result) {
-		if (!(cursorNow() & 0x2000)) setCursor(cursorShape(textFlags & INSERT_MODE ? CURSOR_BLOCK : CURSOR_LINE));
-		helpNumber = 7;
+		if (!(cursorNow() & 0x2000)) setCursor(cursorShape(textFlags & OVERWRITE_MODE ? CURSOR_BLOCK : CURSOR_LINE));
+		helpNumber = HC_EDITOR_WINDOW;
 		statusText = statusForState();
 		if (!PEEK_KEY()) showInFrames(window);
 		key = readBelowMessage(window);
@@ -1346,8 +1335,8 @@ int workEdit(windowHandle window)
 	markExecutionLine();
 	showLinesOfBreaks(window);
 	setWriteOptions(WRITE_CUT | WRITE_STAY);
-	catches[++catchDepth].words[3] = -1;		/* no way back from here: MEMORY.C and ERRORBOX.C do not jump then */
-	if (messageCount && trackedFile[0] == 0) {
+	catches[++catchDepth].words[FRAME_SEGMENT] = -1;		/* no way back from here: MEMORY.C and ERRORBOX.C do not jump then */
+	if (countedLines && trackedFile[0] == 0) {
 		STRING_COPY(trackedFile, whichFile(window));
 		followLines(trackedFile);
 		text = EDITOR_RECORD(window)->text;
@@ -1495,7 +1484,7 @@ void nameEditor(windowHandle window, register char *name)
 		text = w->text;
 		/* match: & and not &&, both are computed */
 		for (other = MK_FP(FP_SEG(window), 0); (w = farAddress(other))->page != LAST_RECORD; other++)
-			if ((w->text == text) & (w->page != page)) writeEditorTitle(other, editorColours[0]);
+			if ((w->text == text) & (w->page != page)) writeEditorTitle(other, editorColours[TITLE_COLOUR]);
 	}
 }
 
@@ -1512,6 +1501,7 @@ int readEditorPart(register int file, void far *to, register unsigned size)
 	return readFile(file, ADDRESS(*(unsigned far *)to, 0), size);
 }
 
+/* the same for writing. Returns how many bytes are written; a number below 0 is an error of DOS */
 int writeTextPart(register int file, void far *from, register unsigned size)
 {
 	if (file == (int)FROM_LIST) return appendOutputList(&movedBlockText, from, size);

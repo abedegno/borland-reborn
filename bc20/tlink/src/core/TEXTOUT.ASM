@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:8776 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:8776 */ /* bcx place: CODE0 ovr323:85E9 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; TEXTOUT.ASM: text for the map file and the console: characters, numbers and names (C++ names demangled).
 	include	LINKER.INC
 

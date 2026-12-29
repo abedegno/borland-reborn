@@ -5,7 +5,9 @@ BCX.OVY is the IDE of Borland C++ 2.0 as its loader BCX.EXE runs it in protected
 [../bc/src](../bc/src) (the IDE), [../bcc/src](../bcc/src) (the compiler) and [../xloader/pm](../xloader/pm) (the heap). Where BCX.OVY differs a source has
 `#ifdef BCX`. BCX.EXE itself is in [../xloader](../xloader).
 
-**Nothing builds the file yet.** This directory has the checks that compare the sources with it, their tables, and the [plan](PLAN.md).
+**A trial link gives the identical file**, but not yet from sources alone: 99.4% of the bytes of its segments come from sources, the rest is cut from the
+original at each run, and the link tool corrects names, segment classes and orders in the objects first ([plan](PLAN.md), package 9). It still lies in
+`build/LINK`, with copies of sources that are not all merged. This directory has the checks that compare the sources with it, their tables, and the [plan](PLAN.md).
 
 | | |
 |---|---|
@@ -24,6 +26,8 @@ Install Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP
 | `../../.venv/bin/python tools/compilercheck.py` | the compiler's and the heap's (the heap as last compiled in ../xloader/pm) |
 | `../../.venv/bin/python tools/coverage.py` | the bytes covered, after the two above |
 | `../../.venv/bin/python tools/controls.py` | makes deliberate mistakes in C and assembler sources and in a jump table: do the checks find them? |
+| `../../.venv/bin/python tools/dosform.py test` | BCX.OVY to the DOS program that TLINK wrote and back: must give the same file |
+| `../../.venv/bin/python tools/linkdiff.py FILE` | a linked BCX.OVY against the original: what differs, by cause |
 | `../../.venv/bin/python tools/ovysurvey.py` | which functions of BC.EXE are in BCX.OVY, without any source |
 
 A source that calls the wrong function, or uses the wrong variable, is found by the names: each has one address in all sources. When one file is checked, a
@@ -41,5 +45,8 @@ The file has no list of relocations for the resident code. There the check compa
 | functions.tsv | each function of BC.EXE: the same, of the same shape, or not found |
 | symbols.tsv, dgroup.tsv, matched.txt | the IDE's names, places in the data segment and equal files; written by `ovycheck.py -u` |
 | compiler.tsv, compiler-symbols.tsv | the same for the compiler and the heap; written by `compilercheck.py` |
+
+The linker is TLINK's, [../tlink/src/core](../tlink/src/core), assembled with `/dIDE /dBCX`. Its names are in a segment that BC.EXE does not
+have; a source writes such a one as `new386`, with BCX.OVY's own number.
 
 segments.tsv and dgroup-map.tsv come from the survey and are kept by hand.

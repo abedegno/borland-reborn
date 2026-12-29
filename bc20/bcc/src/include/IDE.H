@@ -69,6 +69,7 @@ extern void far pascal IDE_CLOSE(unsigned int);                                 
 #endif
 extern unsigned int ERROR_TOTAL;        /* DS:A6CC: a second count of the errors, for the message window */
 extern unsigned char COMPILER_MODE,OPTION_COMPILE_VIA_ASM;
+#define DEBUG_LANGUAGE cppProgram       /* this spelling gives its place in _BSS */
 extern unsigned char DEBUG_LANGUAGE;    /* DS:A72C: 1 when the debugged program is C++ (inferred) */
 extern signed char DEBUG_INT_SIZE;      /* DS:3643: bytes in an int, for the debugger's types and character
                                            constants (inferred) */

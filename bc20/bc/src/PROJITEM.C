@@ -14,7 +14,7 @@
 	[last]	the lowest offset that is in use
 
    So the number of a place stays when the data move, and it is what the other records keep; 0 is no place. Each new place is made by
-   putting its offset under the lowest one again. knownFiles has two kinds of data: a struct diskFile for each file on the disk, and for each
+   putting its offset under the lowest one again. knownFiles has two kinds of data: for each file on the disk its time and name (A_FILE), and for each
    file of the project a struct dependencies, which has the places of those files. */
 #include <dir.h>
 #include <dos.h>
@@ -36,6 +36,7 @@
 #include "PROJECT.H"
 #include "SAVEDWIN.H"
 #include "EDBUFFER.H"
+#include "BUILD.H"
 
 #define FREE		0xFFFF
 #define FIRST_SIZE	1024		/* bytes of a new pool */
@@ -82,10 +83,6 @@ struct comment {
 /* the address of the item or window holds only until the next call that takes memory */
 #define ITEM(n)	(((struct projectItem far *)handleAddress(projectItems))[n])
 #define WINDOW	((struct editorWindow far *)window)
-
-extern long timeNow(void);					/* 118C:0103: as DOS has it for a file */
-extern void objectNameOf(char *to, char *name);			/* 0074:0190 */
-extern void resourceNameOf(char *to, char *name);		/* 0074:01B6 */
 
 unsigned itemTexts = 0;
 unsigned itemWindows = 0;
@@ -358,7 +355,7 @@ void setNewEntry(struct projectFile far *from, int item)
 /* the place of a file in knownFiles, or -1 */
 int searchFile(char *name)
 {
-	char wanted[NAME_ROOM];
+	char wanted[PATH_SIZE];
 	int far *p;
 	char far *base;
 	int i;
@@ -396,7 +393,7 @@ int isListChangedSince(int place, long made)
 	int far *p;
 	long far *time;
 	long now;
-	char name[NAME_ROOM];
+	char name[PATH_SIZE];
 	register int n;
 
 	if (knownFiles != 0) {
@@ -444,7 +441,7 @@ int whereInList(int place, char *name)
 {
 	struct dependencies far *list;
 	int far *p;
-	char wanted[NAME_ROOM];
+	char wanted[PATH_SIZE];
 	int n;
 
 	STRING_COPY(wanted, name);
@@ -502,6 +499,7 @@ void noteDependency(register int *place, register char *name, long now, long tim
 	appendToFileList(*place, file, time);
 }
 
+/* file N of a list, from 0 on: its name goes to TO. 0 and an empty text when there is none */
 int nthFileOfList(int place, register int n, register char *to)
 {
 	struct dependencies far *list;
@@ -535,7 +533,7 @@ int fileListSize(void)
 /* the number of a file, or -1; output may be 0 */
 int seekItem(char far *name, char far *output)
 {
-	char wanted[NAME_ROOM];
+	char wanted[PATH_SIZE];
 	struct projectFile file;
 	int i;
 
@@ -577,6 +575,7 @@ int locateItemWithEnding(char *suffix, char far *name, char far *output)
 	return -1;
 }
 
+/* the file of the project that has the same extension as NAME, or -1 */
 static int near findSameKind(char far *name)
 {
 	char suffix[6];
@@ -646,11 +645,11 @@ int condenseWindowState(struct projectFile far *file)
 /* ---- changing the project */
 
 /* adds a file before `item`, or changes what the file has that is there. A project has only one .DEF file, and one with resources; the user is told so.
-   Returns the number of the file. bug: for the first file of all that is not set (only read) */
+   Returns the number of the file. bug (read, not run): for the first file of all that is not set */
 int updateItem(struct projectFile far *file, int item, int what)
 {
 	int size = 0, sameKind = 0, otherResource = 0;
-	char name[NAME_ROOM];
+	char name[PATH_SIZE];
 	register int found;
 
 	STRING_COPY(name, file->name);
@@ -733,6 +732,7 @@ void takeOutAFile(register int item)
 	resizeHandle(projectItems, size - sizeof(struct projectItem));
 }
 
+/* a file with all its texts; 0 when the project has no such one */
 int loadItemByNumber(struct projectFile far *to, register int item)
 {
 	if (projectItems == 0) return 0;
@@ -875,6 +875,7 @@ void beginItemList(void)
 	else currentItem = NOT_BEGUN;
 }
 
+/* puts the name of the next file to make into NAME; 0 when there are no more */
 int nextItemToMake(register char *name)
 {
 	newDependencies = 0;
@@ -960,7 +961,7 @@ void readObjectFile(char *object, int *list)
 	int first = 1;
 	long now;
 	struct comment record;
-	char name[NAME_ROOM];
+	char name[PATH_SIZE];
 	register int file;
 	int type;
 
@@ -988,11 +989,11 @@ close:
 }
 
 /* must an object file be made again? made: the time it has on the disk.
-   bug: the test for currentItem > 0 leaves out the first file, 0, so its list is read from the object file each time and not kept (only read) */
+   bug (read, not run): the test for currentItem > 0 leaves out the first file, 0, so its list is read from the object file each time and not kept */
 int isItOutdated(char *object, long made)
 {
 	int list;
-	char name[NAME_ROOM];
+	char name[PATH_SIZE];
 
 	if (currentItem > 0 && (list = ITEM(currentItem).dependencies) != 0 && ITEM(currentItem).made >= made)
 		return isListChangedSince(list, made);
@@ -1020,7 +1021,7 @@ int isItOutdated(char *object, long made)
 /* the compiler calls this for each file that it reads */
 void ADD_PROJECT_DEPENDENCY(char far *path, long time)
 {
-	char name[NAME_ROOM];
+	char name[PATH_SIZE];
 
 	if (currentItem >= 0) {
 		STRING_COPY(name, path);
@@ -1033,7 +1034,7 @@ void closeCompilation(int ok)
 {
 	int list;
 	long now;
-	char output[NAME_ROOM], translator[40];
+	char output[PATH_SIZE], translator[40];
 
 	if (!ok) {
 		if (newDependencies) {
@@ -1048,7 +1049,7 @@ void closeCompilation(int ok)
 			ITEM(currentItem).made = now;
 			getTheTextOfItem(itemTexts, currentItem, ITEM_TRANSLATOR, translator, 0);
 			if (*translator != 0) {
-				char name[NAME_ROOM];
+				char name[PATH_SIZE];
 				mustSaveProject = 1;
 				dropResults(1);
 				list = ITEM(currentItem).dependencies;
@@ -1178,7 +1179,7 @@ void set_project_segment(unsigned far *segment, unsigned class, int number, long
 /* collects the names and windows of the files for the desktop file */
 void packWindows(void)
 {
-	char name[NAME_ROOM + sizeof(struct windowState)];
+	char name[PATH_SIZE + sizeof(struct windowState)];
 	int i, length;
 
 	if (projectItems != 0) {
@@ -1197,7 +1198,7 @@ void packWindows(void)
 void restoreWindows(void)
 {
 	int number = 0, item;
-	char name[NAME_ROOM];
+	char name[PATH_SIZE];
 	int i;
 
 	while ((i = nextUsedInPool(desktopWindows, &number)) != -1) {

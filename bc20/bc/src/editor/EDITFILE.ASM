@@ -25,7 +25,7 @@ readLeft	equ	word ptr [bp-4]
 readLength	equ	word ptr [bp-6]	; of the present line
 
 EDIT0_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_FIND_A_LINE:far
 	public	EK_COUNT_TEXT_LINES, MCMD_COUNT_LINES, MCMD_FILE_CLOSE, MCMD_OPEN_TEXT
@@ -33,7 +33,7 @@ EDIT0_TEXT	segment	byte public 'CODE'
 
 ; AX = the number of lines, 0FFFFh when there are more
 CountTextLines	proc	near
-	mov	dx, textsEnd
+	mov	dx, ds:textsEnd
 	mov	bx, offset texts
 	sub	ax, ax
 	jmp	@@begin
@@ -51,10 +51,10 @@ CountTextLines	proc	near
 	ret
 CountTextLines	endp
 
-; command: the text is an open file, at its begin. result -1: it is open five times
+; command: the text is an open file, at its beginning. result -1: it is open five times
 MCMD_OPEN_TEXT	proc	far
 	EDITPROC	4
-	cmp	fileLine, 0
+	cmp	ds:fileLine, 0
 	je	@@begin
 	mov	cx, OUTER_FILES
 	mov	di, offset outerFiles
@@ -66,7 +66,7 @@ MCMD_OPEN_TEXT	proc	far
 @@taken:
 	add	di, size FILE
 	loop	@@next
-	mov	result, -1
+	mov	ds:result, NOT_DONE
 	jmp	@@leave
 @@found:
 	push	cx
@@ -79,11 +79,11 @@ MCMD_OPEN_TEXT	proc	far
 	pop	cx
 @@begin:
 	sub	ax, ax
-	mov	word ptr filePlace, ax
-	mov	word ptr filePlace+2, ax
-	mov	fileOffset, ax
+	mov	word ptr ds:filePlace, ax
+	mov	word ptr ds:filePlace+2, ax
+	mov	ds:fileOffset, ax
 	inc	ax
-	mov	fileLine, ax
+	mov	ds:fileLine, ax
 @@leave:
 	LEAVEPROC
 MCMD_OPEN_TEXT	endp
@@ -91,7 +91,7 @@ MCMD_OPEN_TEXT	endp
 ; command: closes it; the one that was open before goes on
 MCMD_FILE_CLOSE	proc	far
 	EDITPROC	4
-	cmp	fileLine, 0
+	cmp	ds:fileLine, 0
 	je	@@leave
 	mov	cx, OUTER_FILES
 	mov	si, offset outerFiles + (OUTER_FILES-1)*size FILE
@@ -127,52 +127,52 @@ MCMD_FILE_CLOSE	proc	far
 	LEAVEPROC
 MCMD_FILE_CLOSE	endp
 
-; command: argument = a long, and from where: 0 the begin, 1 the present place, 2 the end
+; command: argument = a long, and from where: 0 the beginning, 1 the present place, 2 the end
 MCMD_SEEK	proc	far
 	EDITPROC	4
-	cmp	fileLine, 0
+	cmp	ds:fileLine, 0
 	jne	@@open
 	jmp	@@leave
 @@open:
-	cmp	argument+4, 1
+	cmp	ds:argument+4, 1
 	je	@@relative
 	jl	@@fromBegin
 	mov	ax, -1
 	mov	dx, 7fffh
 	jmp	@@absolute
 @@fromBegin:
-	mov	ax, argument
-	mov	dx, argument+2
+	mov	ax, ds:argument
+	mov	dx, ds:argument+2
 @@absolute:
-	mov	word ptr filePlace, ax
-	mov	word ptr filePlace+2, dx
+	mov	word ptr ds:filePlace, ax
+	mov	word ptr ds:filePlace+2, dx
 	sub	ax, ax
-	mov	fileOffset, ax
+	mov	ds:fileOffset, ax
 	mov	seekLow, ax
 	mov	seekHigh, ax
 	inc	ax
-	mov	fileLine, ax
+	mov	ds:fileLine, ax
 	jmp	@@search
 @@relative:
-	mov	ax, word ptr filePlace
-	mov	dx, word ptr filePlace+2
+	mov	ax, word ptr ds:filePlace
+	mov	dx, word ptr ds:filePlace+2
 	mov	seekLow, ax
 	mov	seekHigh, dx
-	add	ax, argument
-	adc	dx, argument+2
-	mov	word ptr filePlace, ax
-	mov	word ptr filePlace+2, dx
+	add	ax, ds:argument
+	adc	dx, ds:argument+2
+	mov	word ptr ds:filePlace, ax
+	mov	word ptr ds:filePlace+2, dx
 @@search:
 	mov	ax, seekHigh
-	cmp	ax, word ptr filePlace+2
+	cmp	ax, word ptr ds:filePlace+2
 	jg	@@store
 	jl	@@next
 	mov	ax, seekLow
-	cmp	ax, word ptr filePlace
+	cmp	ax, word ptr ds:filePlace
 	jae	@@store
 ; AX = characters from the present place to the next line
 @@next:
-	mov	ax, fileLine
+	mov	ax, ds:fileLine
 	call	EK_FIND_A_LINE
 	call	EK_LOAD_SEGMENT
 	jb	@@failed
@@ -181,26 +181,26 @@ MCMD_SEEK	proc	far
 	mov	ax, es:[bx].lineLength
 	inc	ax
 	inc	ax
-	sub	ax, fileOffset
+	sub	ax, ds:fileOffset
 	sub	dx, dx
-	mov	fileOffset, dx
+	mov	ds:fileOffset, dx
 	add	ax, seekLow
 	adc	dx, seekHigh
-	cmp	dx, word ptr filePlace+2	; a long; the comparison is without sign
+	cmp	dx, word ptr ds:filePlace+2	; a long; the comparison is without sign
 	jb	@@following
 	ja	@@inside
-	cmp	ax, word ptr filePlace
+	cmp	ax, word ptr ds:filePlace
 	ja	@@inside
 	je	@@atEnd
 @@following:
 	mov	seekLow, ax
 	mov	seekHigh, dx
-	inc	fileLine
+	inc	ds:fileLine
 	jmp	@@next
 @@inside:
-	mov	ax, word ptr filePlace
+	mov	ax, word ptr ds:filePlace
 	sub	ax, seekLow
-	mov	fileOffset, ax
+	mov	ds:fileOffset, ax
 	add	seekLow, ax
 ; a relative place backwards ends here, with fileLine and fileOffset as they were
 @@store:
@@ -208,27 +208,27 @@ MCMD_SEEK	proc	far
 @@atEnd:
 	mov	seekLow, ax
 	mov	seekHigh, dx
-	inc	fileLine
+	inc	ds:fileLine
 	jmp	@@setPlace
 @@failed:
 	sub	ax, ax
-	mov	fileOffset, ax
+	mov	ds:fileOffset, ax
 	mov	seekLow, ax
 	mov	seekHigh, ax
 	inc	ax
-	mov	fileLine, ax
+	mov	ds:fileLine, ax
 	jmp	@@set
 @@behind:
-	mov	fileOffset, 0
+	mov	ds:fileOffset, 0
 	call	CountTextLines
 	inc	ax
-	mov	fileLine, ax
+	mov	ds:fileLine, ax
 @@set:
 	mov	ax, seekLow
 	mov	dx, seekHigh
 @@setPlace:
-	mov	word ptr filePlace, ax
-	mov	word ptr filePlace+2, dx
+	mov	word ptr ds:filePlace, ax
+	mov	word ptr ds:filePlace+2, dx
 @@leave:
 	LEAVEPROC
 MCMD_SEEK	endp
@@ -236,14 +236,14 @@ MCMD_SEEK	endp
 ; command: argument = the word of a segment, the offset there, and the size. result = how many bytes it read
 MCMD_READ_TEXT	proc	far
 	EDITPROC	8
-	cmp	fileLine, 0
+	cmp	ds:fileLine, 0
 	jne	@@open
-	mov	result, -1
+	mov	ds:result, NOT_DONE
 	jmp	@@leave
 @@open:
-	mov	ax, argument+6
+	mov	ax, ds:argument+6
 	mov	readLeft, ax
-	mov	ax, argument+4
+	mov	ax, ds:argument+4
 	mov	readTo, ax
 @@next:
 	mov	cx, readLeft
@@ -254,7 +254,7 @@ MCMD_READ_TEXT	proc	far
 @@jumpEnd:
 	jmp	@@end
 @@line:
-	mov	ax, fileLine
+	mov	ax, ds:fileLine
 	push	cx
 	call	EK_FIND_A_LINE
 	call	EK_LOAD_SEGMENT
@@ -263,21 +263,21 @@ MCMD_READ_TEXT	proc	far
 	cmp	dx, bx
 	je	@@jumpEnd
 	lea	si, [bx].lineText
-	add	si, fileOffset
+	add	si, ds:fileOffset
 	mov	ax, es:[bx].lineLength
 	mov	readLength, ax
 	mov	dx, es
-	les	di, dword ptr argument
+	les	di, dword ptr ds:argument
 	mov	es, es:[di]
 	mov	di, readTo
-	sub	ax, fileOffset
+	sub	ax, ds:fileOffset
 	jbe	@@lineEnd
 	cmp	cx, ax
 	jbe	@@fits
 	mov	cx, ax
 @@fits:
 	sub	readLeft, cx
-	add	fileOffset, cx
+	add	ds:fileOffset, cx
 	push	ds
 	mov	ds, dx
 	cld
@@ -291,9 +291,9 @@ MCMD_READ_TEXT	proc	far
 	mov	cx, readLeft
 	jcxz	@@end
 	call	CountTextLines
-	cmp	ax, fileLine
+	cmp	ax, ds:fileLine
 	jbe	@@end
-	mov	ax, fileOffset
+	mov	ax, ds:fileOffset
 	cmp	ax, readLength
 	je	@@return
 	dec	ax
@@ -302,7 +302,7 @@ MCMD_READ_TEXT	proc	far
 	jmp	@@nextLine
 @@return:
 	mov	al, 13
-	inc	fileOffset
+	inc	ds:fileOffset
 	stosb
 	loop	@@feed
 	jmp	@@done
@@ -311,19 +311,19 @@ MCMD_READ_TEXT	proc	far
 	stosb
 	dec	cx
 @@nextLine:
-	inc	fileLine
-	mov	fileOffset, 0
+	inc	ds:fileLine
+	mov	ds:fileOffset, 0
 	mov	readLeft, cx
 	mov	readTo, di
 	jmp	@@next
 @@done:
 	mov	readLeft, cx
 @@end:
-	mov	ax, argument+6
+	mov	ax, ds:argument+6
 	sub	ax, readLeft
-	mov	result, ax
-	add	word ptr filePlace, ax
-	adc	word ptr filePlace+2, 0
+	mov	ds:result, ax
+	add	word ptr ds:filePlace, ax
+	adc	word ptr ds:filePlace+2, 0
 @@leave:
 	LEAVEPROC
 MCMD_READ_TEXT	endp
@@ -339,7 +339,7 @@ EK_COUNT_TEXT_LINES	endp
 MCMD_COUNT_LINES	proc	far
 	EDITPROC
 	call	CountTextLines
-	mov	result, ax
+	mov	ds:result, ax
 	LEAVEPROC
 MCMD_COUNT_LINES	endp
 

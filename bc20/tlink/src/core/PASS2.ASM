@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:14DF */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:14DF */ /* bcx place: CODE0 ovr323:14D3 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; PASS2.ASM: the object records in the second pass: data goes in the image with its fixups applied; line numbers and
 ; the debug information of the modules are written.
 	include	LINKER.INC

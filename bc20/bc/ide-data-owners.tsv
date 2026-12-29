@@ -224,12 +224,13 @@ A5B2	A631	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 8B4E-8BCE; rtl/RGETENV.
 A632	A637	_BSS	HARDERR.C	proved	the checker compares it
 A638	A6A9	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 8BCE-8C40; compiler: the search path (0D68), SEARCH_BUFFER
 A6AA	A6B7	_BSS	open	open	no reference; between the search path (0D68) and MESSAGE.C
-A6B8	A6EB	_BSS	MESSAGE.C	open: only extern	defined nowhere yet; with variables of the compiler among them: LOGICAL_LINE, CURRENT_FILE_POOL, DIAGNOSTIC_COUNT, ERROR_TOTAL, FUNCTION_NAME_TEXT, CURRENT_FILE_NAME, LOGICAL_COLUMN
-A6EC	A89B	_BSS	SYMBOLS.C, FRAMES.C, CALLS.C, LOADSYM.C	open: only extern	defined nowhere yet; the borders between these four are not known
-A89C	A8FD	_BSS	INSPITEM.C	open: only extern	defined nowhere yet; border to LOADSYM.C inferred from the users
-A8FE	A92F	_BSS	CLASSES.C	open: only extern	defined nowhere yet; borders inferred from the users
-A930	A953	_BSS	EVALUATE.C	open: only extern	defined nowhere yet; borders inferred from the users; evalDepth (A944) is EVALEND.C's too
-A954	A967	_BSS	SHOWVAL.C	open: only extern	defined nowhere yet; border inferred from the users
+A6B8	A6EB	_BSS	MESSAGE.C	proved	LOGICAL_LINE and DIAGNOSTIC_COUNT have other public names: MESSAGE.H, and for IDE bcc/src/include/DATA.H
+A6EC	A793	_BSS	SYMBOLS.C	proved	one file: inferred, for SYMBOLS.C, FRAMES.C, CALLS.C and LOADSYM.C use the variables alike. BCX.OVY has inServer in it, between overloadsOfProgram and callerSp
+A794	A89B	_BSS	LOADSYM.C	proved	border inferred from the users; the order fits
+A89C	A8FD	_BSS	INSPITEM.C	proved	A8A5-A8CD: no reference
+A8FE	A92F	_BSS	CLASSES.C	proved	the checker compares it
+A930	A953	_BSS	EVALUATE.C	proved	the checker compares it
+A954	A967	_BSS	SHOWVAL.C	proved	A958: no reference
 A968	A979	_BSS	tlink/src/UNMANGLE.C	proved	its place by 17 addresses; 18 bytes with a jump buffer of 7 words
 A97A	AE85	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 863E-8B4A
 AE86	B689	_BSS	compiler	compiler	bcc/src/data/DGROUP.ASM 5EAC-66B0

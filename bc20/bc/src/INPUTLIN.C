@@ -15,14 +15,11 @@
 #include "INPUTLIN.H"
 #include "EDBUFFER.H"
 
-#define COLUMN_OF(at)	((unsigned char)(at))
 #define LONGEST_LINE	256
 #define CTRL_P		0x10
 #define CTRL_PRESSED	4			/* in lastKey->shifts */
 #define CLICK_REPEAT_LEFT 100			/* milliseconds for one character, while the mouse is outside at the left, */
 #define CLICK_REPEAT_RIGHT 150			/* or at the right */
-
-extern void pause(int milliseconds);			/* 006C:0049 */
 
 /* the line at hand; see inputEdit */
 static int inputLength;			/* of the text */
@@ -414,6 +411,7 @@ int far editInput(inputEdit *line)
 
 /* ---- numbers. The variable keeps its value when the text is wrong, and the text shows it again */
 
+/* Reads the number in TEXT. When it is not one from LEAST to MOST, the user is told so, TEXT gets OLD and the result is -1 */
 static long near numberOrMessage(unsigned old, register char *text, unsigned least, unsigned most)
 {
 	int ok;
@@ -430,6 +428,7 @@ static long near numberOrMessage(unsigned old, register char *text, unsigned lea
 	return ok ? (long)number : -1L;
 }
 
+/* puts the number of the field into *VARIABLE; 0 when it is not allowed: then nothing changes */
 int far checkByteInField(register unsigned char *variable, char *text, unsigned least, unsigned most)
 {
 	long number;

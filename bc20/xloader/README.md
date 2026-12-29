@@ -167,10 +167,10 @@ The sources are a first draft, thinner than the loaders':
     calls in TLINK.EXE, when there is none;
   - the output image is kept in 32 KB pages where TLINK.EXE uses 8 KB, so the page routines and the input
     buffer (4000h bytes from 1250h) have other constants;
-  - the built-in names are in a segment of their own after the code.
+  - the built-in names (BUILTIN_SYMBOLS) are in a segment of their own after the code.
 - **[TLINKX.ASM](src/ovy/tlinkx/TLINKX.ASM)** comes first in the link. It declares the segments in the order of the image, each with its image address
   in a comment, and has what follows the code: the overlay library's data, the selector table,
-  BUILTIN_NAME_TEXT and _TABLE, TLINK's tables (TABLES_IMAGE) and FBOV_HEADER.
+  the place of BUILTIN_NAME_TEXT, TLINK's tables (TABLES_IMAGE) and FBOV_HEADER.
 - **BCCX.OVY is built from source.** Its code is BCC.EXE's compiler: the same C, compiled
   again. [tools/bccx_link.py](tools/bccx_link.py) compiles 280 objects and links them with
   the assembler that is left:
@@ -222,16 +222,15 @@ the last one, opens the code segment once more. The code after the core needs th
   offset, 11230h; neither changes with the core.
 
 The sizes of the tables are TLBSS_SIZE (0B8C0h, in TABLES.INC) and TABLES_SIZE (0FCD8h, in TLXVARS.INC), and TABLES_IMAGE_REST
-is computed from them. Still numbers: the selectors (1D7h, 1A7h, 197h, 1Fh ...), the offsets in selector 197h that the
-core passes for built-in names (`mov si, 0B6h`), and offsets in TLINK's tables (TLBSS).
+is computed from them. Still numbers: the selectors (1D7h, 1A7h, 197h, 1Fh ...) and offsets in TLINK's tables (TLBSS).
 
 The descriptors follow the source: [tools/tlinkx_ovy.py](tools/tlinkx_ovy.py) reads every segment's base and limit from TLINK's map of
 the link (and the tables' limit from TABLES_SIZE), so when the core changes size CORE_TEXT's limit, the base of every segment after
 it, the image size and the entry point (EIP) follow by themselves.
 
 **Run the padded builds yourself:** `make padtest` ([tools/padtest.py](tools/padtest.py)) pads a copy
-of the core at seven points (3 to 7, 16, and about 300 bytes at each; 301 bytes before
+of the core at eight points (3 to 7, 16, and about 300 bytes at each; 301 bytes before
 CORE_START; TLINK's tables 256 bytes bigger), builds TLINKX.OVY and runs it on Borland's TKERNEL in QEMU
 ([../tools/pmjobs.py](../tools/pmjobs.py)): six links, whose programs, maps and logs must be what Borland's TLINKX.OVY gives. They are, for
-every build. A negative control, 3 bytes before the built-in names that the core reaches by number, must fail and does. It needs QEMU, mtools
+every build. A negative control, 3 bytes inside the built-in names (BUILTIN_SYMBOLS, addressed as name+number), must fail and does. It needs QEMU, mtools
 and the FreeDOS boot floppy ([../../docs/SETUP.md](../../docs/SETUP.md)). BCCX.OVY is not padded: its objects take their data addresses from bccx/symbols.tsv.

@@ -24,17 +24,15 @@
 #define WINDOW_OF(found)	(~(found) - 1)
 #define EDITOR(number)	((windowHandle)ADDRESS(editRecords, (unsigned)((number) * EDITOR_STATE_SIZE)))
 
-#define NEED(block)	if (*(block) <= 0x1000) HEAP_MODE_SET_BIT13(block)
 
 int fileError;				/* DOS's number of the last error */
 #define TOO_MANY_OPEN	4
 
-#define READ_ONLY	0
-#define NEW_FILE	3
 
+/* Opens the file whose name is at the offset NAME in *BLOCK. When it fails, the result is -1 and fileError has DOS's number */
 int IDE_OPEN(unsigned far *block, unsigned name, int mode)
 {
-	char path[80];
+	char path[PATH_SIZE];
 	windowHandle window;
 	int file;
 

@@ -59,7 +59,6 @@ extern char segmentAlignText[8];                  /* DS:0A7B */
 extern char heapSizeText[20];                     /* DS:0A83 */
 extern int heapSize;                              /* DS:2014, 214: in KB */
 extern unsigned char tabSize;                     /* DS:21B5, 405 */
-extern unsigned textFlags;                         /* DS:21B6, 416: the switches of the editor; BCINST names their bits */
 extern unsigned findFlags;                        /* DS:21B8, 419: the switches of the dialog Search|Find */
 extern char messageTracking;                      /* DS:21B4, 421 */
 extern char defaultExtension[4];                  /* DS:220F */

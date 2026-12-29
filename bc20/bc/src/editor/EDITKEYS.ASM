@@ -1,8 +1,8 @@
 ; /* target: ovr383 */
 ; only data
-; EDITKEYS: the keys of the editor, until the configuration file (section 9) or BCINST gives others. TEMC makes such tables:
-; bc20/temc/src/include/CONFIG.H has the layout, and the names of the editor's commands are TEMC's. The same table is in
-; bc20/bcinst/src/DEFTABLE.ASM.
+; EDITKEYS.ASM: the keys of the editor, until the configuration file (section 9) or BCINST gives others. TEMC makes
+; such tables; KEYTABLE.INC has the layout, and the names of the commands are TEMC's. The numbers are those of the
+; table in EDITCMDS.ASM. BCINST has the same table (bc20/bcinst/src/DEFTABLE.ASM).
 
 OP_END                  equ     1       ; the end of a macro
 OP_TABLE                equ     2       ; + table: read another key, and look it up there
@@ -69,22 +69,7 @@ ToggleCursorThroughTabMode  equ  89
 UnDo                        equ  91
 ReDo                        equ  92
 
-NEXT_PLAIN              equ     0       ; a key after the first: as it is
-NEXT_CTRL               equ     1       ; with or without Ctrl
-
-KEYENTRY                struc
-keyChar                 db      0
-keyModifier             db      0
-keyMacro                dw      0       ; offset of the macro
-KEYENTRY                ends
-
-PAIR                    struc
-pairKind                db      0       ; 1 for brackets, 0 for comments and quotes, 2 at the end
-pairOpen1               db      0
-pairOpen2               db      0
-pairClose1              db      0
-pairClose2              db      0
-PAIR                    ends
+        include KEYTABLE.INC
 
 EDITKEYS_TEXT           segment para public '@OVYDATA'
         assume  cs:EDITKEYS_TEXT
@@ -162,68 +147,68 @@ Keys1                   label   byte
 
 ; table 2: the keys after Ctrl-K
 Keys2                   label   byte
-        KEYENTRY <'B'-40h, NEXT_CTRL, mSetBlockBegin-EDITORKEYS>
-        KEYENTRY <'C'-40h, NEXT_CTRL, mCopyBlock-EDITORKEYS>
-        KEYENTRY <'D'-40h, NEXT_CTRL, mExitEditor-EDITORKEYS>
-        KEYENTRY <'H'-40h, NEXT_CTRL, mHideBlock-EDITORKEYS>
-        KEYENTRY <'I'-40h, NEXT_CTRL, mBlockIndent-EDITORKEYS>
-        KEYENTRY <'K'-40h, NEXT_CTRL, mSetBlockEnd-EDITORKEYS>
-        KEYENTRY <'L'-40h, NEXT_CTRL, mMarkLine-EDITORKEYS>
-        KEYENTRY <'P'-40h, NEXT_CTRL, mPrintBlock-EDITORKEYS>
-        KEYENTRY <'Q'-40h, NEXT_CTRL, mExitEditor-EDITORKEYS>
-        KEYENTRY <'R'-40h, NEXT_CTRL, mReadBlock-EDITORKEYS>
-        KEYENTRY <'S'-40h, NEXT_CTRL, mSaveFile-EDITORKEYS>
-        KEYENTRY <'T'-40h, NEXT_CTRL, mMarkWord-EDITORKEYS>
-        KEYENTRY <'U'-40h, NEXT_CTRL, mBlockUnindent-EDITORKEYS>
-        KEYENTRY <'V'-40h, NEXT_CTRL, mMoveBlock-EDITORKEYS>
-        KEYENTRY <'W'-40h, NEXT_CTRL, mWriteBlock-EDITORKEYS>
-        KEYENTRY <'Y'-40h, NEXT_CTRL, mDeleteBlock-EDITORKEYS>
-        KEYENTRY <'0', NEXT_PLAIN, mSetMarker0-EDITORKEYS>
-        KEYENTRY <'1', NEXT_PLAIN, mSetMarker1-EDITORKEYS>
-        KEYENTRY <'2', NEXT_PLAIN, mSetMarker2-EDITORKEYS>
-        KEYENTRY <'3', NEXT_PLAIN, mSetMarker3-EDITORKEYS>
-        KEYENTRY <'4', NEXT_PLAIN, mSetMarker4-EDITORKEYS>
-        KEYENTRY <'5', NEXT_PLAIN, mSetMarker5-EDITORKEYS>
-        KEYENTRY <'6', NEXT_PLAIN, mSetMarker6-EDITORKEYS>
-        KEYENTRY <'7', NEXT_PLAIN, mSetMarker7-EDITORKEYS>
-        KEYENTRY <'8', NEXT_PLAIN, mSetMarker8-EDITORKEYS>
-        KEYENTRY <'9', NEXT_PLAIN, mSetMarker9-EDITORKEYS>
+        KEYENTRY <'B'-40h, SAME_CTRL, mSetBlockBegin-EDITORKEYS>
+        KEYENTRY <'C'-40h, SAME_CTRL, mCopyBlock-EDITORKEYS>
+        KEYENTRY <'D'-40h, SAME_CTRL, mExitEditor-EDITORKEYS>
+        KEYENTRY <'H'-40h, SAME_CTRL, mHideBlock-EDITORKEYS>
+        KEYENTRY <'I'-40h, SAME_CTRL, mBlockIndent-EDITORKEYS>
+        KEYENTRY <'K'-40h, SAME_CTRL, mSetBlockEnd-EDITORKEYS>
+        KEYENTRY <'L'-40h, SAME_CTRL, mMarkLine-EDITORKEYS>
+        KEYENTRY <'P'-40h, SAME_CTRL, mPrintBlock-EDITORKEYS>
+        KEYENTRY <'Q'-40h, SAME_CTRL, mExitEditor-EDITORKEYS>
+        KEYENTRY <'R'-40h, SAME_CTRL, mReadBlock-EDITORKEYS>
+        KEYENTRY <'S'-40h, SAME_CTRL, mSaveFile-EDITORKEYS>
+        KEYENTRY <'T'-40h, SAME_CTRL, mMarkWord-EDITORKEYS>
+        KEYENTRY <'U'-40h, SAME_CTRL, mBlockUnindent-EDITORKEYS>
+        KEYENTRY <'V'-40h, SAME_CTRL, mMoveBlock-EDITORKEYS>
+        KEYENTRY <'W'-40h, SAME_CTRL, mWriteBlock-EDITORKEYS>
+        KEYENTRY <'Y'-40h, SAME_CTRL, mDeleteBlock-EDITORKEYS>
+        KEYENTRY <'0', 0, mSetMarker0-EDITORKEYS>
+        KEYENTRY <'1', 0, mSetMarker1-EDITORKEYS>
+        KEYENTRY <'2', 0, mSetMarker2-EDITORKEYS>
+        KEYENTRY <'3', 0, mSetMarker3-EDITORKEYS>
+        KEYENTRY <'4', 0, mSetMarker4-EDITORKEYS>
+        KEYENTRY <'5', 0, mSetMarker5-EDITORKEYS>
+        KEYENTRY <'6', 0, mSetMarker6-EDITORKEYS>
+        KEYENTRY <'7', 0, mSetMarker7-EDITORKEYS>
+        KEYENTRY <'8', 0, mSetMarker8-EDITORKEYS>
+        KEYENTRY <'9', 0, mSetMarker9-EDITORKEYS>
 
 ; table 3: the keys after Ctrl-Q
 Keys3                   label   byte
-        KEYENTRY <'A'-40h, NEXT_CTRL, mFindAndReplace-EDITORKEYS>
-        KEYENTRY <'B'-40h, NEXT_CTRL, mMoveToBlockBegin-EDITORKEYS>
-        KEYENTRY <'C'-40h, NEXT_CTRL, mBottomOfFile-EDITORKEYS>
-        KEYENTRY <'D'-40h, NEXT_CTRL, mRightOfLine-EDITORKEYS>
-        KEYENTRY <'E'-40h, NEXT_CTRL, mTopOfScreen-EDITORKEYS>
-        KEYENTRY <'F'-40h, NEXT_CTRL, mFindString-EDITORKEYS>
-        KEYENTRY <'K'-40h, NEXT_CTRL, mMoveToBlockEnd-EDITORKEYS>
-        KEYENTRY <'P'-40h, NEXT_CTRL, mMoveToPreviousPos-EDITORKEYS>
-        KEYENTRY <'R'-40h, NEXT_CTRL, mTopOfFile-EDITORKEYS>
-        KEYENTRY <'S'-40h, NEXT_CTRL, mLeftOfLine-EDITORKEYS>
-        KEYENTRY <'X'-40h, NEXT_CTRL, mBottomOfScreen-EDITORKEYS>
-        KEYENTRY <'Y'-40h, NEXT_CTRL, mDeleteToEndOfLine-EDITORKEYS>
-        KEYENTRY <'0', NEXT_PLAIN, mMoveToMarker0-EDITORKEYS>
-        KEYENTRY <'1', NEXT_PLAIN, mMoveToMarker1-EDITORKEYS>
-        KEYENTRY <'2', NEXT_PLAIN, mMoveToMarker2-EDITORKEYS>
-        KEYENTRY <'3', NEXT_PLAIN, mMoveToMarker3-EDITORKEYS>
-        KEYENTRY <'4', NEXT_PLAIN, mMoveToMarker4-EDITORKEYS>
-        KEYENTRY <'5', NEXT_PLAIN, mMoveToMarker5-EDITORKEYS>
-        KEYENTRY <'6', NEXT_PLAIN, mMoveToMarker6-EDITORKEYS>
-        KEYENTRY <'7', NEXT_PLAIN, mMoveToMarker7-EDITORKEYS>
-        KEYENTRY <'8', NEXT_PLAIN, mMoveToMarker8-EDITORKEYS>
-        KEYENTRY <'9', NEXT_PLAIN, mMoveToMarker9-EDITORKEYS>
-        KEYENTRY <'['-40h, NEXT_CTRL, mMatchPair-EDITORKEYS>
-        KEYENTRY <']'-40h, NEXT_CTRL, mMatchPairBackward-EDITORKEYS>
+        KEYENTRY <'A'-40h, SAME_CTRL, mFindAndReplace-EDITORKEYS>
+        KEYENTRY <'B'-40h, SAME_CTRL, mMoveToBlockBegin-EDITORKEYS>
+        KEYENTRY <'C'-40h, SAME_CTRL, mBottomOfFile-EDITORKEYS>
+        KEYENTRY <'D'-40h, SAME_CTRL, mRightOfLine-EDITORKEYS>
+        KEYENTRY <'E'-40h, SAME_CTRL, mTopOfScreen-EDITORKEYS>
+        KEYENTRY <'F'-40h, SAME_CTRL, mFindString-EDITORKEYS>
+        KEYENTRY <'K'-40h, SAME_CTRL, mMoveToBlockEnd-EDITORKEYS>
+        KEYENTRY <'P'-40h, SAME_CTRL, mMoveToPreviousPos-EDITORKEYS>
+        KEYENTRY <'R'-40h, SAME_CTRL, mTopOfFile-EDITORKEYS>
+        KEYENTRY <'S'-40h, SAME_CTRL, mLeftOfLine-EDITORKEYS>
+        KEYENTRY <'X'-40h, SAME_CTRL, mBottomOfScreen-EDITORKEYS>
+        KEYENTRY <'Y'-40h, SAME_CTRL, mDeleteToEndOfLine-EDITORKEYS>
+        KEYENTRY <'0', 0, mMoveToMarker0-EDITORKEYS>
+        KEYENTRY <'1', 0, mMoveToMarker1-EDITORKEYS>
+        KEYENTRY <'2', 0, mMoveToMarker2-EDITORKEYS>
+        KEYENTRY <'3', 0, mMoveToMarker3-EDITORKEYS>
+        KEYENTRY <'4', 0, mMoveToMarker4-EDITORKEYS>
+        KEYENTRY <'5', 0, mMoveToMarker5-EDITORKEYS>
+        KEYENTRY <'6', 0, mMoveToMarker6-EDITORKEYS>
+        KEYENTRY <'7', 0, mMoveToMarker7-EDITORKEYS>
+        KEYENTRY <'8', 0, mMoveToMarker8-EDITORKEYS>
+        KEYENTRY <'9', 0, mMoveToMarker9-EDITORKEYS>
+        KEYENTRY <'['-40h, SAME_CTRL, mMatchPair-EDITORKEYS>
+        KEYENTRY <']'-40h, SAME_CTRL, mMatchPairBackward-EDITORKEYS>
 
 ; table 4: the keys after Ctrl-O
 Keys4                   label   byte
-        KEYENTRY <'F'-40h, NEXT_CTRL, mToggleOptimalFill-EDITORKEYS>
-        KEYENTRY <'I'-40h, NEXT_CTRL, mToggleAutoindent-EDITORKEYS>
-        KEYENTRY <'O'-40h, NEXT_CTRL, mBreakLine-EDITORKEYS>
-        KEYENTRY <'R'-40h, NEXT_CTRL, mCursorThroughTabs-EDITORKEYS>
-        KEYENTRY <'T'-40h, NEXT_CTRL, mToggleTabs-EDITORKEYS>
-        KEYENTRY <'U'-40h, NEXT_CTRL, mToggleUnindent-EDITORKEYS>
+        KEYENTRY <'F'-40h, SAME_CTRL, mToggleOptimalFill-EDITORKEYS>
+        KEYENTRY <'I'-40h, SAME_CTRL, mToggleAutoindent-EDITORKEYS>
+        KEYENTRY <'O'-40h, SAME_CTRL, mBreakLine-EDITORKEYS>
+        KEYENTRY <'R'-40h, SAME_CTRL, mCursorThroughTabs-EDITORKEYS>
+        KEYENTRY <'T'-40h, SAME_CTRL, mToggleTabs-EDITORKEYS>
+        KEYENTRY <'U'-40h, SAME_CTRL, mToggleUnindent-EDITORKEYS>
 
 ; the macros. TEMC has no name for what mReturn10 and mReturn19 do
 Macros                  label   byte

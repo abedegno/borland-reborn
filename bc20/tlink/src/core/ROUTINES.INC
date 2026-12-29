@@ -89,5 +89,5 @@ ifdef	IDE
 	global	FAIL_OUT_OF_MEMORY:near, INT_21:near, MAKE_FILE:near, OPEN_INPUT:near
 	global	SEEK_FILE:near, DOS_CALL:near, FILE_WRITE:near, FINISH_LINK:near
 	global	GET_OPTIONS:near, BREAKLINK:near, NOMEMORYINLINKER:near, STARTLINKER:near
-DOS_CALL	equ	<READ_DATA>	; int 21h with AH=3Fh, for the code that all three programs have
+DOS_CALL	equ	<READ_DATA>	; int 21h with AH=3Fh, for the code that all the programs have
 endif

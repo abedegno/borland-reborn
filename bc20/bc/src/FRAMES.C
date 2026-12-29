@@ -11,12 +11,12 @@ segmentRecord far * findSegment(unsigned segment, unsigned offset)
 
 	if (overlaid)
 		segment = mapOverlay(segment);
-	for (p = 0, i = 0; i < headerOfSymbols.segments; i++, p++)
-		if (FIELD(segments, p, segment) == segment) {
-			if (FIELD(segments, p, offset) > offset)
+	for (p = 0, i = 0; i < tableHeader.segments; i++, p++)
+		if (FIELD(segmentsTable, p, segment) == segment) {
+			if (FIELD(segmentsTable, p, offset) > offset)
 				return 0;
-			if (FIELD(segments, p, offset) <= offset && FIELD(segments, p, offset) + FIELD(segments, p, length) > offset)
-				return segments + p;
+			if (FIELD(segmentsTable, p, offset) <= offset && FIELD(segmentsTable, p, offset) + FIELD(segmentsTable, p, length) > offset)
+				return segmentsTable + p;
 		}
 	return 0;
 }
@@ -33,13 +33,13 @@ unsigned whichFunction(unsigned segment, unsigned offset, int isFunction, symbol
 	p = findSegment(segment, offset);
 	if (!p)
 		return 0;
-	m = RECORD(moduleRecord, p->module);
+	m = NEAR_RECORD(moduleRecord, p->module);
 	s.offset = 0;
-	number = nearestAt(FIELD(modules, m, symbols), FIELD(modules, m, symbolCount), segment, offset, s.offset, &s);
+	number = nearestAt(FIELD(allModules, m, symbols), FIELD(allModules, m, symbolCount), segment, offset, s.offset, &s);
 	if (!number || s.offset != offset) {
 		unsigned global;
 
-		global = nearestAt(1, headerOfSymbols.globals, segment, offset, s.offset, &s);
+		global = nearestAt(1, tableHeader.globals, segment, offset, s.offset, &s);
 		if (global)
 			number = global;
 		if (!number)
@@ -80,7 +80,7 @@ void firstFrame(void)
 #endif
 }
 
-/* Reads the instructions at the begin of a function to see where it has saved SI and DI. STACK is the place of its BP */
+/* Reads the instructions at the beginning of a function to see where it has saved SI and DI. STACK is the place of its BP */
 static void near findSavedRegisters(char far *stack, unsigned char far *code)
 {
 	if (PROGRAM_BYTE(code) == 0xC8) {				/* enter */

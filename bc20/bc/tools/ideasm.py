@@ -5,7 +5,7 @@ A source says in comments among its first lines (4000 bytes) where it belongs:
     /* target: ovr323 */                after a semicolon: the segment of BC.EXE that the module's code is
     /* place: CODE0 ovr323:0000 */      each segment that has bytes, and the offset of this module's part; DS:xxxx for DGROUP
     /* opts: /dIDE */                   switches for TASM besides /ml
-A segment that is declared with "at" (the BIOS's data) has no place and only gives offsets.
+A segment that is declared with "at" (the BIOS's data) or has the class __GHOST__ has no place and only gives offsets.
 A far call to another module of the same overlay is nop, push cs, call near: TLINK writes it so, and this shows where one module ends and the next begins.
 In an overlay, a call goes to an entry of the other overlay's stub, and a segment is its number times 8 until the overlay is loaded; in
 resident code it is a paragraph.
@@ -71,7 +71,7 @@ def compare(o, place, im, show=12, absolute=()):
     spots = {i: (find(place[s[0]][0]), place[s[0]][1]) for i, s in enumerate(o['segs']) if s and s[0] in place}
     data = {i: bytearray(o['data'][i]) for i in spots if o['segs'][i][2]}
     for i, s in enumerate(o['segs']):
-        if s and s[2] and i not in spots and s[0] not in absolute:
+        if s and s[2] and i not in spots and s[0] not in absolute and s[1] != '__GHOST__':     # TLINK gives that class no place in the program
             say.append('no line "place:" for the segment %s, %d bytes' % (s[0], s[2])); bad += 1
     relocs, seen = {i: set() for i in data}, {}
     segment = {}                                               # of an outside name whose segment is loaded somewhere
@@ -115,7 +115,8 @@ def compare(o, place, im, show=12, absolute=()):
                 elif f['loc'] in (1, 5) and not f['rel']:
                     v = (own, (w - add + base + at + 2) & 0xFFFF)
                 elif f['loc'] in (1, 5):
-                    v = (segment.get(name, im.dgroup), (w - add) & 0xFFFF)
+                    k, of = f['frame'][:2]                     # its segment: the one that the offset counts from, else DGROUP
+                    v = (segment.get(name) or (spots[of][0] if k == 0 and of in spots else im.dgroup), (w - add) & 0xFFFF)
                 elif name in segment:
                     v = None; t = (segment[name], 0)
                 else:

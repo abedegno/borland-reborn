@@ -3,6 +3,8 @@
 /* EVALUATE.C: the debugger: works out the text of an expression for the Evaluate, Watch, Inspector and breakpoint windows. The compiler
    part parses it and makes the tree; what it asks here is what the names in it are: symbols, types and members of the debugged
    program become the compiler's own. SHOWVAL.C then works out the tree */
+/* shared with bcc/src: the capitals and small letters matter for the place in _BSS, not for the public name */
+#define CALLER_OWNER_TAG	caller_owner_tAg
 #include "RTL.H"
 #include "DATA.H"
 #include "IDE.H"
@@ -25,8 +27,6 @@ extern struct TokenRecord CURRENT_TOKEN_RECORD;
 extern unsigned CURRENT_TOKEN_VALUE;			/* of a name: its record in NAME_POOL_SEG */
 extern unsigned INPUT_INDEX;				/* the offset of the next character in the text */
 extern unsigned char OPTION_FLAGS;
-extern unsigned CALLER_OWNER_TAG;			/* DS:A952 */
-extern unsigned classesMade;				/* DS:A940: a list of the structs, unions and classes that compilerType() has made */
 extern unsigned NAME_POOL_SEG, EXPR_POOL_SEG;
 extern unsigned far *BCC_TYPE_PTR;			/* the plain types, by TK_ */
 extern void (far pascal *SET_SYMBOL_SEGMENT_HOOK)(unsigned prepared, unsigned number);
@@ -67,13 +67,6 @@ extern int RTL_ATOI(char far *text);
 extern void RTL_LDOUBLE_TO_FLOAT(extended far *from, float far *to);
 extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
 
-#define EOP_SYMBOL	1		/* EXPR_LEFT is its number, EXPR_RIGHT a distance from it */
-#define EOP_REAL	3		/* a constant of 80 bits */
-#define EOP_REGISTER	4		/* EXPR_RIGHT is the register's place in `registers' */
-#define EOP_5		5		/* not known; SHOWVAL.C does not have these two */
-#define EOP_6		6
-#define EOP_BITS	0x33		/* a bit field; EXPR_LEFT is the word */
-#define EOP_MEMBER	0x39		/* EXPR_LEFT is the place in the object */
 
 #define POINTER_KIND	0x14		/* in EXPR_FLAGS, by TK_: these */
 #define NUMBER_KIND	3
@@ -86,7 +79,6 @@ extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
 
 #define TYPE_OF(node)	EXPR_W(node, EXPR_TYPE)
 #define TAG_OF(type)	TYPE_W(type, TYPE_TAG_BODY)
-#define VALUE_AT(node)	MK_FP(EXPR_POOL_SEG, (node) + EXPR_VALUE)
 #define NAME_AT(name)	MK_FP(*(unsigned *)NAME_W(name, NAME_TEXT_BANK), NAME_W(name, NAME_TEXT_OFFSET))
 #define NAME_ROOM	64
 #define IS_TO_MEMBER(node) \
@@ -108,12 +100,8 @@ extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
 #define SPACE_FUNCTION	6
 
 #define AS_THE_SYMBOL	0xFFFF		/* nodeForSymbol(): it has its own storage class */
-#define PROGRAM_LOADED	2
-#define NO_MESSAGE	(-1)		/* resultIsError: nothing has gone wrong yet */
+#define NOTHING_WRONG	(-1)		/* resultIsError: nothing has gone wrong yet */
 
-/* CTYPE_BY_CHAR */
-#define IS_BLANK(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 1)
-#define IS_DIGIT(c)	(((signed char *)CTYPE_BY_CHAR)[c] & 2)
 
 /* messages that only the IDE has */
 #define MSG_BAD_FORMAT		50	/* Not a valid expression format type */
@@ -122,15 +110,29 @@ extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
 #define MSG_SIDE_EFFECTS	95	/* Side effects are not allowed */
 #define MSG_INACTIVE_SCOPE	183	/* Cannot access an inactive scope */
 
-extern debugPlace DEBUG_PLACE;		/* DS:A74C: where the program stands */
-extern unsigned textSegment, conditionSegment, newValueSegment;	/* DS:A930, A93C, A93E: of the texts; the compiler part keeps the address */
-extern unsigned char constantValue[10];	/* DS:A932: of an expression that has no address */
 
-/* ---- the last expression that expressionAsText() or assignThePart() has worked on, for a new value */
-extern unsigned resultType;		/* DS:A942 */
-extern unsigned char resultWidth;	/* DS:A945: of a bit field, or 0 */
-extern void far *resultAt;		/* DS:A946 */
-extern unsigned char resultShift;	/* DS:A94A */
+/* ---- the variables, in the order in which they lie in _BSS. DEBUGTAB.H says why some names stand for longer ones. result...: of the last expression that
+   expressionAsText() or assignThePart() has worked on, for a new value */
+#define textSegment		ideTextSegmentSet
+#define conditionSegment	conditionSegmentSlot
+#define classesMade		madeClassesChain
+#define resultType		resultTypeStore
+#define resultShift		ownResultShift
+
+unsigned textSegment;	/* of the texts; the compiler part keeps the address */
+unsigned char numberValue[10];	/* of an expression that has no address */
+unsigned conditionSegment;
+unsigned newValueSegment;
+unsigned classesMade;		/* a list of the structs, unions and classes that compilerType() has made */
+unsigned resultType;
+unsigned char evalDepth;
+unsigned char resultFieldWidth;	/* of a bit field, or 0 */
+void far *resultAt;
+unsigned char resultShift;
+signed char digitsWanted;
+int resultIsError;
+char far *resultText;
+unsigned CALLER_OWNER_TAG;
 
 /* the names of a place in the source are to be looked up, or those of the place where the program stands */
 void setEvaluationPlace(textPlace place)
@@ -143,7 +145,7 @@ void setEvaluationPlace(textPlace place)
 	unsigned length;
 
 	if (!((unsigned)place.line.file | place.line.line)) {
-		CURRENT_PLACE = DEBUG_PLACE;
+		inspectedPlace = DEBUG_PLACE;
 		return;
 	}
 	placeFlags.hasModule = 0;
@@ -215,12 +217,12 @@ int expressionAsText(char far *text, char far *result, int far *isChangeable, in
 	}
 	setEvaluationPlace(place);
 	OPTION_FLAGS = CPP_MODE ? 3 : 0;
-	resultIsError = NO_MESSAGE;
+	resultIsError = NOTHING_WRONG;
 	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 		JOB = 0;
 		OPTION_FLAGS = options;
 		SET_DEFAULT_OWNER_TAG(CALLER_OWNER_TAG);
-		if (resultIsError == NO_MESSAGE) return 0;
+		if (resultIsError == NOTHING_WRONG) return 0;
 		if (INPUT_INDEX >= (unsigned)text && (unsigned)text + STRING_LENGTH(text) >= INPUT_INDEX)
 			return INPUT_INDEX - (unsigned)text;
 		else
@@ -249,8 +251,8 @@ int expressionAsText(char far *text, char far *result, int far *isChangeable, in
 	if (CURRENT_TOKEN == TOK_COMMA) {
 		p = (char *)INPUT_INDEX;
 		while (IS_BLANK(*p)) p++;
-		repeatCount = RTL_ATOI(p);
-		if (repeatCount != 0) {
+		numberOfValues = RTL_ATOI(p);
+		if (numberOfValues != 0) {
 			*isChangeable = 0;
 			if (CAN_BE_REPEATED(lowered))
 				;
@@ -308,15 +310,15 @@ int expressionAsText(char far *text, char far *result, int far *isChangeable, in
 				}
 		}
 	} else
-		repeatCount = 0;
+		numberOfValues = 0;
 	if (*isChangeable) {
 		resultType = TYPE_OF(lowered);
 		if (EXPR_W(lowered, EXPR_OP) == EOP_BITS) {
 			resultAt = findAddress(EXPR_W(lowered, EXPR_LEFT));
-			resultWidth = EXPR_B(lowered, EXPR_BIT_WIDTH);
+			resultFieldWidth = EXPR_B(lowered, EXPR_BIT_WIDTH);
 			resultShift = EXPR_B(lowered, EXPR_BIT_SHIFT);
 		} else {
-			resultWidth = 0;
+			resultFieldWidth = 0;
 			resultAt = findAddress(lowered);
 		}
 	}
@@ -347,7 +349,7 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 	CALLER_OWNER_TAG = GET_DEFAULT_OWNER_TAG();
 	SET_DEFAULT_OWNER_TAG(INIT_OPTION);
 	OPTION_FLAGS = CPP_MODE ? 3 : 0;
-	resultIsError = NO_MESSAGE;
+	resultIsError = NOTHING_WRONG;
 	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 		unsigned itsType;
 
@@ -422,7 +424,7 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 			symbol far *s;
 
 			s = readEntry(T_SYMBOLS, EXPR_W(lowered, EXPR_LEFT), 0);
-			if (s->flags.class == SC_REGISTER) *registerNumber = s->segment;	/* bug? (read, not run):
+			if (s->flags.class == SC_REGISTER) *registerNumber = s->segment;	/* perhaps a bug (read, not run):
 				everywhere else the register is s->offset */
 		} else if (EXPR_W(lowered, EXPR_OP) == EOP_BITS) {
 			bits->width = EXPR_B(lowered, EXPR_BIT_WIDTH);
@@ -436,24 +438,24 @@ int itemFromExpression(unsigned *segment, char *text, void far * far *at, bitPla
 	else {
 		lowered = valueNode(lowered);
 		if (EXPR_W(lowered, EXPR_OP) == EOP_CONST)
-			RTL_MEMMOVE(constantValue, VALUE_AT(lowered), sizeof(long));
+			RTL_MEMMOVE(numberValue, VALUE_AT(lowered), sizeof(long));
 		else if (EXPR_W(lowered, EXPR_OP) == EOP_REAL) {
 			extended real;
 
 			RTL_MEMMOVE(&real, VALUE_AT(lowered), sizeof(real));
-			if (EXPR_W(lowered, EXPR_KIND) == TK_DOUBLE) RTL_LDOUBLE_TO_DOUBLE(&real, (double far *)constantValue);
-			else if (EXPR_W(lowered, EXPR_KIND) == TK_FLOAT) RTL_LDOUBLE_TO_FLOAT(&real, (float far *)constantValue);
-			else if (EXPR_W(lowered, EXPR_KIND) == TK_LDOUBLE) RTL_MEMMOVE(constantValue, &real, sizeof(real));
+			if (EXPR_W(lowered, EXPR_KIND) == TK_DOUBLE) RTL_LDOUBLE_TO_DOUBLE(&real, (double far *)numberValue);
+			else if (EXPR_W(lowered, EXPR_KIND) == TK_FLOAT) RTL_LDOUBLE_TO_FLOAT(&real, (float far *)numberValue);
+			else if (EXPR_W(lowered, EXPR_KIND) == TK_LDOUBLE) RTL_MEMMOVE(numberValue, &real, sizeof(real));
 			else _REPORT_ERROR(MSG_NOT_ALLOWED_TYPE);
 		} else
 			_REPORT_ERROR(MSG_NOT_ALLOWED_TYPE);
 #ifdef BCX
 		if (haveExtended) {		/* it is read like a value of the program */
-			storeInProgram(serverBlock, constantValue, sizeof(constantValue));
+			storeInProgram(serverBlock, numberValue, sizeof(numberValue));
 			*at = serverBlock;
 		} else
 #endif
-		*at = constantValue;
+		*at = numberValue;
 	}
 	JOB = 0;
 	OPTION_FLAGS = options;
@@ -471,9 +473,9 @@ int conditionMet(char far *text, char far *message)
 	options = OPTION_FLAGS;
 	CALLER_OWNER_TAG = GET_DEFAULT_OWNER_TAG();
 	SET_DEFAULT_OWNER_TAG(INIT_OPTION);
-	CURRENT_PLACE = DEBUG_PLACE;
+	inspectedPlace = DEBUG_PLACE;
 	OPTION_FLAGS = CPP_MODE ? 3 : 0;
-	resultIsError = NO_MESSAGE;
+	resultIsError = NOTHING_WRONG;
 	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 		JOB = 0;
 		OPTION_FLAGS = options;
@@ -517,10 +519,10 @@ static int near assignExpression(char far *text, char far *message, unsigned far
 	register unsigned node;
 	unsigned result;
 
-	resultIsError = NO_MESSAGE;
+	resultIsError = NOTHING_WRONG;
 	if (SET_JUMP(ERROR_JUMP_BUFFER)) {
 		JOB = 0;
-		if (resultIsError == NO_MESSAGE) return 0;
+		if (resultIsError == NOTHING_WRONG) return 0;
 		if (INPUT_INDEX >= (unsigned)text && (unsigned)text + STRING_LENGTH(text) >= INPUT_INDEX)
 			return INPUT_INDEX - (unsigned)text;
 		else
@@ -533,13 +535,13 @@ static int near assignExpression(char far *text, char far *message, unsigned far
 	node = MAKE_CAST_NODE(resultType, node);
 	node = SIMPLIFY_EXPRESSION(ANALYZE_AND_DECAY(node, 0), 0);
 	result = valueNode(LOWER_EXPRESSION(node));
-	if (resultWidth) {
+	if (resultFieldWidth) {
 		unsigned bits;
 		unsigned mask;
 #ifdef BCX
 		unsigned word;
 
-		mask = (1 << resultWidth) - 1;
+		mask = (1 << resultFieldWidth) - 1;
 		bits = EXPR_W(result, EXPR_VALUE) & mask;
 		word = loadWord(resultAt);
 		word &= ~(mask << resultShift);
@@ -548,7 +550,7 @@ static int near assignExpression(char far *text, char far *message, unsigned far
 #else
 		unsigned far *at;
 
-		mask = (1 << resultWidth) - 1;
+		mask = (1 << resultFieldWidth) - 1;
 		bits = EXPR_W(result, EXPR_VALUE) & mask;
 		at = resultAt;
 		*at &= ~(mask << resultShift);
@@ -579,7 +581,7 @@ int assignThePart(void far *at, bitPlace bits, unsigned type, char far *text, ch
 	unsigned value;
 
 	resultAt = at;
-	resultWidth = bits.width;
+	resultFieldWidth = bits.width;
 	resultShift = bits.shift;
 	resultType = compilerType(type);
 	return assignExpression(text, message, &value);
@@ -826,11 +828,11 @@ unsigned moduleSymbolNode(register unsigned module, unsigned name)
 	register moduleRecord *p;
 
 	p = 0;
-	for (n = 0; n < headerOfSymbols.modules; n++, p++)
-		if (STRING_COMPARE(loadName(FIELD(modules, p, name)), NAME_AT(module)) == 0) break;
-	if (n >= headerOfSymbols.modules) _REPORT_ERROR(MSG_UNDEFINED_SYMBOL, NAME_TEXT_COPY(module));
+	for (n = 0; n < tableHeader.modules; n++, p++)
+		if (STRING_COMPARE(loadName(FIELD(allModules, p, name)), NAME_AT(module)) == 0) break;
+	if (n >= tableHeader.modules) _REPORT_ERROR(MSG_UNDEFINED_SYMBOL, NAME_TEXT_COPY(module));
 	STRING_COPY(text, NAME_AT(name));
-	s = searchScope(FIELD(modules, p, symbols), FIELD(modules, p, symbolCount), text, 0, 0, 0);
+	s = searchScope(FIELD(allModules, p, symbols), FIELD(allModules, p, symbolCount), text, 0, 0, 0);
 	if (!s) _REPORT_ERROR(foundNumber ? MSG_AMBIGUITY_BETWEEN : MSG_UNDEFINED_SYMBOL, (char far *)text);
 	type = compilerType(s->type);
 	return nodeForSymbol(s, type, name, SC_STATIC);
@@ -858,7 +860,7 @@ static unsigned near nodeForVariable(unsigned name, int locals, int others)
 	if (namesAreRepeated) s = foundBefore();
 	else s = findSymbol(text, locals, others, 0, 0);
 	if (!s) {
-		if (noFrame) {			/* a member of the object whose function this is */
+		if (outOfScope) {			/* a member of the object whose function this is */
 			symbol thisSymbol;
 
 			if (namesAreSaved) noteFound();
@@ -930,7 +932,7 @@ unsigned nodeForName(register unsigned name, unsigned class, char isDestructor)
 		} else {
 			s = getInstance(0);
 			if (s) node = memberOfThis(class, s, name);
-			else _REPORT_ERROR(noFrame ? MSG_INACTIVE_SCOPE : MSG_EXPRESSION_SYNTAX);
+			else _REPORT_ERROR(outOfScope ? MSG_INACTIVE_SCOPE : MSG_EXPRESSION_SYNTAX);
 		}
 	}
 	return node;
@@ -1018,15 +1020,15 @@ unsigned localOfFunction(unsigned node)
 			debugPlace place;
 			segmentRecord far *segment;
 
-			place = CURRENT_PLACE;
+			place = inspectedPlace;
 			segment = findSegment(frameCs, frameIp);
 			placeFlags.hasModule = placeFlags.inFrame = 1;
 			scopeFunction = function;
-			currentModule = RECORD(moduleRecord, segment->module);
+			currentModule = NEAR_RECORD(moduleRecord, segment->module);
 			currentScope = blockWithOffset(segment, frameIp, 0);
 			s = findSymbol(text, 1, 0, 0, 0);
 			if (!s) {
-				if (noFrame) {
+				if (outOfScope) {
 					symbol thisSymbol;
 
 					readEntry(T_SYMBOLS, foundNumber, &thisSymbol);
@@ -1035,7 +1037,7 @@ unsigned localOfFunction(unsigned node)
 					_REPORT_ERROR(MSG_UNDEFINED_SYMBOL, (char far *)text);
 			} else
 				result = nodeForSymbol(s, compilerType(s->type), name, AS_THE_SYMBOL);
-			CURRENT_PLACE = place;
+			inspectedPlace = place;
 		}
 	if (!result) {				/* the function does not run: only its statics have a value */
 		STRING_COPY(text, NAME_AT(SYM_W(EXPR_W(EXPR_W(node, EXPR_LEFT), EXPR_LEFT), SYM_NAME)));
@@ -1137,7 +1139,7 @@ unsigned getMember(unsigned node)
 		offset = 0;
 		bit = 0;
 		STRING_COPY(TOKEN_TEXT_BUFFER, text);
-		if (!(headerOfSymbols.flags & DF_CASE)) STRING_TO_UPPER(TOKEN_TEXT_BUFFER);
+		if (!(tableHeader.flags & DF_CASE)) STRING_TO_UPPER(TOKEN_TEXT_BUFFER);
 		do {
 			readEntry(T_MEMBERS, number, &m);
 			if (m.flags.isPlace != 0) {
@@ -1191,7 +1193,7 @@ static unsigned near wordOfPointer(unsigned node, int offset, int isLong, unsign
 	return MAKE_INT_CONSTANT(type, EXPR_L(value, EXPR_VALUE));
 }
 
-/* (object.*pointer) for a function: a pointer to the function (the compiler part asks). For the record see `pointed' in CLASSES.C.
+/* (object.*pointer) for a function: a pointer to the function (the compiler part asks). For the record see `pointedMember' in CLASSES.C.
    bug (read, not run): that one's `slot' is the place in the virtual table plus 1, as the compiler part makes it, and here 1 is added
    and not taken away */
 unsigned functionThroughPointer(unsigned node)

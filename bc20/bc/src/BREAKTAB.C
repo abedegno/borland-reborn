@@ -46,13 +46,9 @@ extern void enableControl(void far *control, int on);	/* 1168:00C6 */
 struct run { struct textPlace place; int colour; };
 struct runs { int count; struct run run[1]; };
 #define RUNS(r)	((struct runs far *)farAddress(r))
-#define NEED(block)	if (*(block) <= 0x1000) HEAP_MODE_SET_BIT13(block)
-#define TEXT(text)	((struct editorText far *)MK_FP(*(text), 0))
 
-#define DELETE_KEY	0x20			/* keyOf()'s (inferred) */
 #define VIEWED		0x1002			/* the answer of the button View: closes the dialog */
 #define NEW_ONE		0x1001			/* that of the button New */
-#define CD_END	0x400
 #define ITEM_CHOSEN	4			/* event of a list */
 
 char breakLine[80];			/* a line of the list in the dialog */
@@ -211,7 +207,7 @@ static void redrawBreakpoints(windowHandle window)
 int checkBreakpointLines(int quiet)
 {
 	struct breakpoint far *b;
-	char name[80];
+	char name[PATH_SIZE];
 	int answer;
 
 	if (quiet)
@@ -263,6 +259,7 @@ int standsAtOneBreakpoint(void)
 	return IS_BREAKPOINT(b);
 }
 
+/* the breakpoint at this address, or 0 */
 static struct breakpoint far * near breakAtAddress(void far *address)
 {
 	struct breakpoint far *b;
@@ -279,7 +276,7 @@ void tellConditionalStop(sourceLine at)
 	struct breakpoint far *b;
 	char condition[256];
 	char text[350];
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (addressOfStart(at, &address)) {
 		if ((b = breakAtAddress(address)) != 0 && LOCKED(b)->condition[0]) {
@@ -339,7 +336,7 @@ int mustBreakHere(void far *address)
 	return stop;
 }
 
-/* bug (read): without any editor window it goes on with the editor 0. The menu does not offer the command then */
+/* bug (read, not run): without any editor window it goes on with the editor 0. The menu does not offer the command then */
 int commandToggleBreakpoint(void)
 {
 	struct breakpoint far *b;
@@ -430,7 +427,7 @@ void restoreBreakpointLines(windowHandle window)
 {
 	struct breakpoint far *b;
 	int line;
-	char name[80];
+	char name[PATH_SIZE];
 
 	for (b = breakpoints + 1; IS_BREAKPOINT(b); b++) {
 		copyText(name, whichFile(window));
@@ -449,7 +446,7 @@ void showLinesOfBreaks(windowHandle window)
 	struct runs far *runs;
 	int count = 0;
 	unsigned far *old;
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (!EDITED_WINDOW || findTopmost() != EDITED_WINDOW)
 		return;
@@ -549,7 +546,7 @@ int pressedBreakListOk(void)
 
 int testFileOfBreakpoint(void far *field, register int key, int event)
 {
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (!(event & CD_END))
 		return key;
@@ -585,7 +582,7 @@ int pressedEditButton(void)
 	int isNumber;
 	int inserted;
 	windowHandle window;
-	char name[80];
+	char name[PATH_SIZE];
 	char condition[256];
 	register unsigned passes, line;
 
@@ -662,7 +659,7 @@ int pressedViewInBreaks(void)
 {
 	windowHandle window;
 	int line;
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (*(int far *)NUMBERED(currentBreak) != TABLE_END) {
 		STRING_COPY(name, NUMBERED(currentBreak)->fileName);
@@ -738,7 +735,7 @@ static int near isGoodBreak(void)
 	sourceLine at;
 	void far *address;
 	int isNumber;
-	char name[80];
+	char name[PATH_SIZE];
 	char text[80];
 
 	STRING_COPY(name, ((inputField far *)farAddress(&fileNameField))->text);
@@ -777,7 +774,7 @@ int changeBreakpoint(void)
 /* writes a line of the list; the last one is empty, for a new breakpoint */
 void listBreaks(void far *list, int number, int event)
 {
-	char name[80];
+	char name[PATH_SIZE];
 
 	breakLine[0] = 0;
 	((listPane far *)farAddress(list))->count = breakpointCount + 1;

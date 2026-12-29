@@ -36,7 +36,7 @@ extern struct section sections[];		/* DS:054D: for the configuration, and behind
 #define DESKTOP_LIST	2			/* see listOfFile() */
 #define PROJECT_LIST	1
 
-extern char pchFileName[80];			/* DS:8D90: precompiled headers: the project's name with .SYM */
+extern char pchFileName[PATH_SIZE];			/* DS:8D90: precompiled headers: the project's name with .SYM */
 extern char withoutProject;			/* DS:8D86: none is open; projectName is then the file TCDEF.DPR */
 extern char anyProjectLoaded;			/* DS:8D8C */
 extern int screenSmallLetters;			/* DS:8E8C: more than 25 lines */
@@ -47,14 +47,12 @@ extern void dropHistories(void);			/* 11A7:1B16 */
 extern int saveFilesAndDesktop(int how, int windowsToo);	/* 11A7:1A17: -1 when the user stops it */
 #define ASK_FOR_FILES	1	/* asks for each file that has changed; without it they are saved only if the option says so, unasked */
 #define SAVE_DESKTOP	2
-extern int commandOpenProject(void);			/* 11A7:19EC */
 extern void applyNewValues(void);			/* 11A7:12AB */
 extern int readConfigurationFromFile(void);		/* 11A7:13CA */
 extern int loadProjectByName(char *name);		/* 11A7:190C */
 extern int projectChangesToSave(void);			/* 11A7:1344 */
 extern void readDesktopOf(char *name);			/* 11A7:15DB */
 extern int listUnequal(struct section *list, int sum);	/* 11A7:12F7 */
-extern int commandCloseProject(void);			/* 11A7:1961 */
 extern int saveConfig(void);				/* 11A7:137D */
 extern int saveProject(void);				/* 11A7:1574 */
 

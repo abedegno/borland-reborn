@@ -1,8 +1,8 @@
 ; /* target: seg046 */
 ; /* place: CODE2 seg046:0001 */
 ; /* opts: /mu */
-; OVRSIZES.ASM: two sizes of overlays from the headers that TLINK makes, for the limits of the heap (CALLLINK.C, MEMORY.C), and an end of
-; the program that nothing calls
+; OVRSIZES.ASM: two sizes of overlays from the headers that TLINK makes, for the limits of the heap
+; (CALLLINK.C, MEMORY.C), and an end of the program that nothing calls
 OVH_CODE_SIZE	equ	8		; in a header: bytes of code
 OVH_NEXT	equ	12h		; the segment of the next header, or 0
 
@@ -15,7 +15,7 @@ _OVRGROUP_	group	_OVRDATA_
 
 CODE2	segment	byte public 'CODE'
 	assume	cs:CODE2
-	public	stackRoom, largestOverlay
+	public	linkerSize, largestOverlay
 
 quit	proc	far
 	inc	bp
@@ -26,8 +26,8 @@ quit	proc	far
 	int	21h
 quit	endp
 
-; unsigned stackRoom(void): the bytes of the linker's overlay
-stackRoom	proc	far
+; unsigned linkerSize(void): the bytes of the linker's overlay
+linkerSize	proc	far
 	push	bp
 	mov	bp, sp
 	mov	ax, seg STARTLINKER
@@ -35,7 +35,7 @@ stackRoom	proc	far
 	mov	ax, es:[OVH_CODE_SIZE]
 	pop	bp
 	ret
-stackRoom	endp
+linkerSize	endp
 
 ; unsigned largestOverlay(void): the bytes of the largest of the others
 largestOverlay	proc	far

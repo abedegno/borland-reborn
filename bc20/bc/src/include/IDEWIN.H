@@ -55,6 +55,11 @@ extern struct windowKind windowKinds[];	/* DS:2AF7 */
 #define SLIDER_COLOUR	10
 #define ARROW_COLOUR	11
 
+/* how a line of a list is drawn */
+#define PLAIN		0
+#define SELECTED	1
+#define SELECTED_ACTIVE	2		/* the window has the keyboard */
+
 /* a window that is open; the records are in a segment of their own, the active window's is the last */
 struct window {
 	struct place unzoomed;		/* the place to go back to */
@@ -70,7 +75,8 @@ struct window {
 };
 extern struct window _seg *windowSegment;	/* DS:A5A8 */
 extern struct window near *activeWindow;	/* DS:A5AE, or NO_WINDOW */
-extern unsigned char numbersInUse[9];	/* DS:A59E: of windows, from number 1 on */
+#define NUMBERS	9			/* so many windows can have a number */
+extern unsigned char numbersInUse[NUMBERS];	/* DS:A59E: from number 1 on */
 extern unsigned windowCount;		/* DS:A5B0 */
 #define NO_WINDOW	((struct window near *)-1)
 /* a member of a window's record */

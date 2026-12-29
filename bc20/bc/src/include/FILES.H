@@ -18,6 +18,8 @@ extern int fileExists(char far *name);				/* 03A0:03F2: leaves its size in sizeO
 extern long sizeOfFile;						/* DS:9424 */
 extern int isDirectory(char far *name);				/* 03A0:045A */
 extern int OPEN_FILE(char far *name, int mode);			/* 03A0:04F0: the handle, or DOS's error made negative; so the next two */
+#define READ_ONLY	0		/* MODE */
+#define NEW_FILE	3		/* makes it, or empties it */
 extern int readFile(int file, char far *text, int size);	/* 03A0:0550 */
 extern int writeFile(int file, char far *text, int size);	/* 03A0:058B */
 extern void CLOSE_FILE(int file);				/* 03A0:0535 */

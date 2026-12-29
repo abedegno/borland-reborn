@@ -38,7 +38,7 @@ rollPart	proc	far
 	cmp	dl, dh
 	jbe	@@good
 @@bad:
-	mov	lastError, 3
+	mov	lastError, BAD_PLACE
 	jmp	short @@leave
 @@good:
 	push	dx

@@ -14,21 +14,20 @@
 #include "CATCH.H"
 #include "ROOM.H"
 #include "EDITOR.H"
+#include "COMPILER.H"
+#include "VIDEO.H"
+#include "IDETEXT.H"
 
-extern void far LONG_JUMP(void far *, int);
 extern int STRING_LENGTH(char far *text);
-extern char far *RTL_STRCHR(char far *text, int c);
 extern void RTL_MEMMOVE(void far *to, void far *from, unsigned size);
 extern int RTL_TOUPPER(int c);
-extern void fillWords(int far *to, int value, int count);
-#define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)
 
 #define LINK_COLOUR	0
-#define TEXT_COLOUR	1
+#define PLAIN_TEXT_COLOUR	1
 #define HOT_COLOUR	2
 #define EXAMPLE_COLOUR	3
-#define BLANK		(' ' | TEXT_COLOUR << 8)
-#define MARKED_BLANK	(' ' | (HELP_COLOURS + TEXT_COLOUR) << 8)
+#define BLANK		(' ' | PLAIN_TEXT_COLOUR << 8)
+#define MARKED_BLANK	(' ' | (HELP_COLOURS + PLAIN_TEXT_COLOUR) << 8)
 
 #define LONGEST_LINE	128
 #define HIGHEST		0x7FFF
@@ -93,6 +92,7 @@ static int columnOfCode(struct helpPage *page, char far *line, char code, int ti
 	return column;
 }
 
+/* the same for the codes around examples */
 static int columnOfExample(struct helpPage *page, char far *line, int times)
 {
 	return columnOfCode(page, line, EXAMPLE_CODE, times, &times);
@@ -193,10 +193,10 @@ static char nextLetter(void)
 			textRest--;
 			return 0;
 		case LINK_CODE:
-			thisColour = (linkOn = !linkOn) != 0 ? linksShown++ == hotLink ? HOT_COLOUR : LINK_COLOUR : TEXT_COLOUR;
+			thisColour = (linkOn = !linkOn) != 0 ? linksShown++ == hotLink ? HOT_COLOUR : LINK_COLOUR : PLAIN_TEXT_COLOUR;
 			break;
 		case EXAMPLE_CODE:
-			thisColour = (exampleOn = !exampleOn) != 0 ? EXAMPLE_COLOUR : TEXT_COLOUR;
+			thisColour = (exampleOn = !exampleOn) != 0 ? EXAMPLE_COLOUR : PLAIN_TEXT_COLOUR;
 			break;
 		}
 	}
@@ -228,7 +228,7 @@ void paintCells(struct helpPage *page, char *cells, int line, int column, int wi
 		cell = cells;
 		toLine(page, line);
 		textRest = TEXT_OF(page) + whereLine;
-		thisColour = (exampleOn = exampleOpen) != 0 ? EXAMPLE_COLOUR : TEXT_COLOUR;
+		thisColour = (exampleOn = exampleOpen) != 0 ? EXAMPLE_COLOUR : PLAIN_TEXT_COLOUR;
 		linkOn = 0;
 		linksShown = linksUpTo;
 		hotLink = page->link;
@@ -240,7 +240,7 @@ void paintCells(struct helpPage *page, char *cells, int line, int column, int wi
 				;
 		while (left-- && (letter = nextLetter()) != 0) {
 			*cell++ = letter;
-			*cell = thisColour + *cell - TEXT_COLOUR;
+			*cell = thisColour + *cell - PLAIN_TEXT_COLOUR;
 			cell++;
 		}
 	}
@@ -625,6 +625,7 @@ static void beginLine(void)
 	newColumn = lineColumns = 0;
 }
 
+/* takes the next line of the old text into oldLineBuffer; 0 when there is none */
 static int readOldLine(void)
 {
 	char far *text;

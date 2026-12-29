@@ -6,9 +6,10 @@
 #include "HINTS.H"
 #include "DLGFUNCS.H"
 #include "DIALOGS.H"
+#include "FILENAME.H"
 
 /* ---- File|Open */
-static char pathText[80] = " ";
+static char pathText[PATH_SIZE] = " ";
 caption pathTitle = { 1, 16, 47, pathText };
 
 static char filenameExtText[] = " FILENAME.EXT ";

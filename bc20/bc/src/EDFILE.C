@@ -25,7 +25,7 @@ struct openFile far *findFileRecord(char *name)
 {
 	int at, number;
 	struct openFile far *file;
-	char path[80];
+	char path[PATH_SIZE];
 
 	fullPath(path, name);
 	at = 0;
@@ -41,12 +41,12 @@ int inEditor(char far *name)
 	struct openFile far *file;
 	struct editorWindow far *window;
 	unsigned far *text;
-	char path[80];
+	char path[PATH_SIZE];
 
 	STRING_COPY(path, name);
 	if ((file = findFileRecord(path)) != 0) {
 		text = FILE_RECORD(file)->text;
-		for (window = FIRST_WINDOW(); window->page != LAST_EDITOR; NEXT_WINDOW(window)) {
+		for (window = FIRST_WINDOW(); window->page != LAST_RECORD; NEXT_WINDOW(window)) {
 			if (window->text == text) return -2 - FP_OFF(window) / EDITOR_STATE_SIZE;
 		}
 	}
@@ -56,7 +56,7 @@ int inEditor(char far *name)
 long editorFileTime(char far *name)
 {
 	struct openFile far *file;
-	char path[80];
+	char path[PATH_SIZE];
 
 	STRING_COPY(path, name);
 	if ((file = findFileRecord(path)) != 0) return FILE_RECORD(file)->time;
@@ -66,7 +66,7 @@ long editorFileTime(char far *name)
 void setTextTime(char far *name, long time)
 {
 	struct openFile far *file;
-	char path[80];
+	char path[PATH_SIZE];
 
 	STRING_COPY(path, name);
 	if ((file = findFileRecord(path)) != 0) FILE_RECORD(file)->time = time;
@@ -76,7 +76,7 @@ void setTextTime(char far *name, long time)
 int keyIsWaiting(void)
 {
 	if (updating) return 0;
-	helpNumber = 7;
+	helpNumber = HC_EDITOR_WINDOW;
 	statusText = statusForState();
 	return PEEK_KEY();
 }
@@ -110,7 +110,7 @@ void dropBlock(unsigned far *block)
 void placeEditCursor(int column, int line)
 {
 	if (column) {
-		setCursor(cursorShape(textFlags & INSERT_MODE ? CURSOR_BLOCK : CURSOR_LINE));
+		setCursor(cursorShape(textFlags & OVERWRITE_MODE ? CURSOR_BLOCK : CURSOR_LINE));
 		moveCursor(column, line);
 	} else setCursor(cursorShape(CURSOR_HIDDEN));
 }

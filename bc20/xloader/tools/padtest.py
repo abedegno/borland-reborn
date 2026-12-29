@@ -16,7 +16,7 @@ core up to a multiple of 16 bytes, which its far entry points into the C code ne
     p300       299 or 301 bytes at every point
     corestart  301 bytes before CORE_START and DATA_SEGMENT
     tables     256 more bytes of TLINK's variables (TLBSS_SIZE) and of its tables (TABLES_SIZE)
-    negative   3 bytes before FAR_BUILTIN_NAMES, whose names the core reaches by number: the
+    negative   3 bytes inside BUILTIN_SYMBOLS, whose names are addressed as BUILTIN_SYMBOLS+k: the
                links must go wrong (it passes when the outputs differ)
 """
 import os, sys
@@ -32,14 +32,15 @@ POINTS = {
     'core start':       Pad(HERE + 'TLSTART.ASM', r'^CODE_BEGIN$', where='after'),    # CORE_START
     'code start':       Pad(HERE + 'TLSTART.ASM', r';@00012$'),           # SET_DEFAULTS
     'EXTENSIONS':       Pad(HERE + 'CMDLINE.ASM', r'^EXTENSIONS\tdb\b'),
-    'BUILTIN_NAMES':    Pad(HERE + 'LINK.ASM', r';=05750$'),
+    'BUILTIN_NAMES':    Pad(HERE + 'LINK.ASM', r';@05780$'),
     'READ_MODULE':      Pad(HERE + 'LINK.ASM', r';@05942$'),
     'DEFAULT_STUB':     Pad(HERE + 'NEWEXE.ASM', r'^DEFAULT_STUB\tdb\b'),
     'DEF_CHAR_CLASSES': Pad(HERE + 'DEFFILE.ASM', r';@0A7DA$'),
     'FIND_DEF_KEYWORD': Pad(HERE + 'DEFFILE.ASM', r';@0AC53$'),
-    'before FAR_BUILTIN_NAMES': Pad(HERE + 'TLINKX.ASM', r'^FAR_BUILTIN_NAMES\tlabel\b', 'data'),
+    'BUILTIN_SYMBOLS':  Pad(HERE + 'LINK.ASM', r'^BUILTIN_SYMBOLS\tdb\b', 'data'),      # in a segment of its own
+    'inside BUILTIN_SYMBOLS': Pad(HERE + 'LINK.ASM', r'^BUILTIN_SYMBOLS\tdb\b', 'data', 'after'),
 }
-CODE = [p for p in POINTS if p not in ('core start', 'before FAR_BUILTIN_NAMES')]
+CODE = [p for p in POINTS if p not in ('core start', 'inside BUILTIN_SYMBOLS')]
 TABLES = [Edit(HERE + 'TABLES.INC', r'^(TLBSS_SIZE\tequ\t)0B8C0h', r'\g<1>0B9C0h', 'TLBSS_SIZE 0B9C0h'),
           Edit(HERE + 'TLXVARS.INC', r'^(TABLES_SIZE\tequ\t)0FCD8h', r'\g<1>0FDD8h', 'TABLES_SIZE 0FDD8h')]
 
@@ -55,7 +56,7 @@ CONFIGS = [
     Config('p300', cycle([299, 301]), note='about 300 bytes everywhere'),
     Config('corestart', [('core start', 301)], note='301 bytes before CORE_START and DATA_SEGMENT'),
     Config('tables', [], TABLES, note='tables 256 bytes bigger'),
-    Config('negative', [('before FAR_BUILTIN_NAMES', 3)], expect='differ', note='names reached by number: must differ'),
+    Config('negative', [('inside BUILTIN_SYMBOLS', 3)], expect='differ', note='inside an item addressed as NAME+k: must differ'),
 ]
 
 

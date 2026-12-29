@@ -20,7 +20,7 @@ _DATA	ends
 	extrn	OVR_SEGMENT_TO_STUB:far, TAKEEDITMEMORY:far, UNLOCK_HEAP_NODE:far
 
 EDITRES_TEXT	segment	byte public 'code'
-	assume	cs:EDITRES_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDITRES_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_CLEAR_UNDO:far
 	public	EK_ERROR, EK_FREE_BLOCK, EK_LOAD_EDIT, EK_LOAD_SEGMENT, EK_NEW_BLOCK
@@ -34,7 +34,7 @@ EK_LOAD_EDIT	proc	far
 	push	bx
 	lds	bx, editData
 	mov	ds, [bx]
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	pop	bx
 	ret
 EK_LOAD_EDIT	endp
@@ -49,7 +49,7 @@ EK_ERROR	proc	far
 	pop	bp
 	ret
 EK_ERROR	endp
-	assume	ds:EDITDATA
+	assume	ds:nothing
 
 ; DS = the engine's data, ES = the block of the present TEXT, which is brought into memory. ES stays when there
 ; is no TEXT. Keeps the other registers and the flags
@@ -64,9 +64,9 @@ EK_LOAD_SEGMENT	proc	far
 	push	bx
 	lds	bx, editData
 	mov	ds, [bx]
-	assume	ds:EDITDATA
-	mov	bx, current
-	cmp	bx, textsEnd
+	assume	ds:nothing
+	mov	bx, ds:current
+	cmp	bx, ds:textsEnd
 	jae	@@leave
 	les	bx, [bx].textBlock
 	mov	ax, es
@@ -74,9 +74,9 @@ EK_LOAD_SEGMENT	proc	far
 	je	@@leave
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
-	jbe	@@1
+	jbe	@@bringIn
 	jmp	@@loaded
-@@1:
+@@bringIn:
 	push	dx
 	push	si
 	push	di
@@ -109,7 +109,7 @@ EK_LOAD_SEGMENT	proc	far
 	assume	ds:DGROUP
 	lds	bx, editData
 	mov	ds, [bx]
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	pop	bx
 	pop	es
 	pop	di
@@ -133,8 +133,8 @@ EK_LOAD_SEGMENT	endp
 EK_NEW_BLOCK	proc	far
 	EDITPROC
 	push	di
-	push	textSize
-	push	textSize
+	push	ds:textSize
+	push	ds:textSize
 	push	ss
 	pop	ds
 	call	TAKEEDITMEMORY
@@ -176,17 +176,17 @@ EK_NEW_BLOCK	proc	far
 	pop	di
 	assume	ds:DGROUP
 	cmp	EDITBLOCKSLEFT, 0
-	je	@@1
+	je	@@noneLeft
 @@giveUp:
 	jmp	EK_ERROR
-@@1:
+@@noneLeft:
 	sub	ax, ax
 	sub	dx, dx
 	stc
 @@leave:
 	LEAVEPROC
 EK_NEW_BLOCK	endp
-	assume	ds:EDITDATA
+	assume	ds:nothing
 
 ; frees the block of the word DX:BX
 EK_FREE_BLOCK	proc	far
@@ -207,18 +207,18 @@ MCMD_CLEAR_TEXT	proc	far
 	call	near ptr EK_CLEAR_UNDO
 	call	EK_LOAD_EDIT
 	sub	ax, ax
-	mov	word ptr keptText, ax
-	mov	word ptr keptText+2, ax
+	mov	word ptr ds:keptText, ax
+	mov	word ptr ds:keptText+2, ax
 	mov	bx, offset texts
-	mov	current, bx
+	mov	ds:current, bx
 	inc	ax
-	mov	firstLine, ax
-	mov	win.line, ax
-	mov	win.column, ax
-	mov	win.topLine, ax
-	mov	win.leftColumn, ax
+	mov	ds:firstLine, ax
+	mov	ds:win.line, ax
+	mov	ds:win.column, ax
+	mov	ds:win.topLine, ax
+	mov	ds:win.leftColumn, ax
 @@next:
-	cmp	bx, textsEnd
+	cmp	bx, ds:textsEnd
 	jae	@@done
 	push	bx
 	mov	dx, word ptr [bx].textBlock+2
@@ -229,14 +229,14 @@ MCMD_CLEAR_TEXT	proc	far
 	add	bx, size TEXT
 	jmp	@@next
 @@done:
-	mov	textsEnd, offset texts
+	mov	ds:textsEnd, offset texts
 	LEAVEPROC
 MCMD_CLEAR_TEXT	endp
 
 ; The TEXT at BX loses its number: its lines get their own, because one is about to be inserted or deleted.
 ; ES = its block
 EK_SPREAD_NUMBERS	proc	far
-	cmp	bx, textsEnd
+	cmp	bx, ds:textsEnd
 	jae	@@leave
 	cmp	[bx].textNumber, 0
 	je	@@leave
@@ -248,8 +248,8 @@ EK_SPREAD_NUMBERS	proc	far
 	xchg	[bx].textNumber, ax
 	mov	cx, [bx].textLines
 	jcxz	@@done
-	mov	bx, 4
-	mov	dx, textSize
+	mov	bx, size NEAR_LINE
+	mov	dx, ds:textSize
 	sub	dx, 2
 @@next:
 	cmp	bx, dx

@@ -8,6 +8,7 @@
 #include "DLGVARS.H"
 #include "DLGFUNCS.H"
 #include "DIALOGS.H"
+#include "PROJFILE.H"
 
 /* used before they are defined */
 extern char createBackupFilesText[];
@@ -121,7 +122,7 @@ static checkBox editorBoxes[] = {
 	{ { 3, 3, 0, HC_CREATE_BACKUP_FILES, hintCreateBackupFiles }, createBackupFilesText,
 	  &createBackups, 2, 1, 0, 8, 1, 8, 1 },
 	{ { 3, 4, 0, HC_INSERT_MODE, hintInsertMode }, insertModeText,
-	  &editInsert, 2, 0, 1, 0, 2, 0, 2 },
+	  &isOverwriteMode, 2, 0, 1, 0, 2, 0, 2 },
 	{ { 3, 5, 0, HC_AUTOINDENT_MODE, hintAutoindentMode }, autoindentModeText,
 	  &editAuto, 2, 1, 0, 1, 3, 1, 3 },
 	{ { 3, 6, 0, HC_USE_TAB_CHARACTER, hintUseTabCharacter }, useTabCharacterText,
@@ -135,7 +136,7 @@ static checkBox editorBoxes[] = {
 	{ { 3, 10, 0, HC_GROUP_UNDO, hintGroupUndo }, groupUndoText,
 	  &editGroupUndos, 2, 1, 0, 6, 8, 6, 8 },
 	{ { 3, 11, 0, HC_PERSISTENT_BLOCKS, hintPersistentBlocks }, persistentBlocksText,
-	  &keepBlocks, 2, 0, 1, 7, 0, 7, 0 }
+	  &keysReplace, 2, 0, 1, 7, 0, 7, 0 }
 };
 static checkGroup editorChecks = { 0, 9, editorBoxes, &editorOptionsTitle };
 static caption editorTabSizeTitle = { 3, 13, 0, shortPreferencesTabSizeText };

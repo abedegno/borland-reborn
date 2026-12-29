@@ -18,10 +18,14 @@ def ide():
         path = files[name]
         if name.endswith('.ASM') and '; only data' not in open(path, encoding='latin1').read(4000):
             stem = name[:-4]; o = fixups(open(os.path.join(BCX, 'build', 'obj', stem, stem + '.OBJ'), 'rb').read())
+            own = ovycheck.own_places(path)                     # one in far data (LINK.ASM's names) is not code and is not counted
             size = {s[0]: len(o['data'].get(i, b'')) for i, s in enumerate(o['segs']) if s}
             for n, (s, at) in ideasm.notes(path, p.config().includes)[0].items():
                 if s != 'DS':
-                    at += im.segs[im.index(s)].start - old.segs[old.index(s)].start
+                    if n in own:
+                        s, at = own[n]
+                    else:
+                        at += im.segs[im.index(s)].start - old.segs[old.index(s)].start
                     out.append((name, im.index(s), at, at + size.get(n, 0)))
         else:
             for t in targets.segments(path):

@@ -5,8 +5,10 @@
 ; the block of all windows with this text, and the lines that others have marked, breakpoints for example.
 ;
 ; AdjustMarks calls a procedure for each list: DS:SI = the first entry, CX = how many, DI = the size of one, BX =
-; the column and DX = the line of the change. Carry is set for the first call: the entries before SI are the
-; cursor of the window.
+; the column and DX = the line of the change. Carry is clear for
+; the places of another window: topLine and line lie before SI there, and the procedure moves them as well. For
+; this window it is set, because the cursor is the caller's business, and for the marked lines, which have nothing
+; before them.
 
 	locals
 	include EDIT.INC
@@ -27,7 +29,7 @@ editSegment	equ	word ptr [bp-0ah]	; DS
 firstColumn	equ	word ptr [bp-0ch]	; column of the first character of the line
 
 EDIT1_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
 	public	EK_UPDATE_DELETE_LINE, EK_UPDATE_FOR_CUT_LINE, EK_UPDATE_FOR_DELETE_CHAR
 	public	EK_UPDATE_FOR_INSERT_CHAR, EK_UPDATE_FOR_SPLIT_LINE, EK_UPDATE_LINES_JOIN
 
@@ -53,13 +55,13 @@ AdjustMarks	proc	far
 	mov	editSegment, ds
 	mov	bx, si
 	sub	bx, di
-	sub	bx, 4
-	mov	dx, win.line
-	les	si, trackedLines
+	sub	bx, LINE_HEAD-1
+	mov	dx, ds:win.line
+	les	si, ds:trackedLines
 	mov	ax, es
 	or	ax, si
 	je	@@coloured
-	mov	ax, es:[si].lineLength
+	mov	ax, es:[si]
 	test	ax, ax
 	je	@@coloured
 	mov	ds, ax
@@ -74,7 +76,7 @@ AdjustMarks	proc	far
 @@trackedDone:
 	mov	ds, editSegment
 @@coloured:
-	les	si, colouredLines
+	les	si, ds:colouredLines
 	mov	ax, es
 	or	ax, si
 	je	@@own
@@ -92,7 +94,7 @@ AdjustMarks	proc	far
 @@nextColoured:
 	cmp	dx, [si].markLine
 	jne	@@notThis
-	cmp	[si].markState, -2
+	cmp	[si].markState, DELETED
 	je	@@notThis
 	mov	[si].markState, ax
 @@notThis:
@@ -130,7 +132,7 @@ AdjustMarks	proc	far
 	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	sub	si, si
 	pop	dx
 	pop	bx
@@ -161,7 +163,7 @@ AdjustMarks	proc	far
 	pop	ax
 	sub	ax, bx
 	push	ax
-	mov	ax, win.line
+	mov	ax, ds:win.line
 	call	EK_FIND_A_LINE
 	call	EK_LOAD_SEGMENT
 	mov	di, bx
@@ -177,12 +179,12 @@ AdjustMarks	endp
 ; the line is split at the column
 SplitAt	proc	near
 	jb	@@next
-	cmp	dx, [si-size POS].posLine	; line, and topLine
+	cmp	dx, [si-size POS].posLine	; line, and topLine before it
 	jae	@@next
-	inc	word ptr [si-2]
-	cmp	dx, [si-6]
+	inc	[si-size POS].posLine
+	cmp	dx, [si-2*size POS].posLine
 	jae	@@next
-	inc	word ptr [si-6]
+	inc	[si-2*size POS].posLine
 @@next:
 	mov	ax, [si].posLine
 	cmp	ax, dx
@@ -211,13 +213,13 @@ SplitAt	endp
 
 ; the same for runLine
 RunLineDown	proc	near
-	cmp	runLine, 0
+	cmp	ds:runLine, 0
 	je	@@leave
 	push	ax
-	mov	ax, win.line
-	cmp	ax, runLine
+	mov	ax, ds:win.line
+	cmp	ax, ds:runLine
 	jae	@@leaveAX
-	inc	runLine
+	inc	ds:runLine
 @@leaveAX:
 	pop	ax
 @@leave:
@@ -226,13 +228,13 @@ RunLineDown	endp
 
 ; and when a line goes
 RunLineUp	proc	near
-	cmp	runLine, 0
+	cmp	ds:runLine, 0
 	je	@@leave
 	push	ax
-	mov	ax, win.line
-	cmp	ax, runLine
+	mov	ax, ds:win.line
+	cmp	ax, ds:runLine
 	jae	@@leaveAX
-	dec	runLine
+	dec	ds:runLine
 @@leaveAX:
 	pop	ax
 @@leave:
@@ -253,21 +255,21 @@ EK_UPDATE_FOR_SPLIT_LINE	endp
 ; the line gets the next one behind the column
 JoinAt	proc	near
 	jb	@@next
-	cmp	dx, [si-2]
+	cmp	dx, [si-size POS].posLine
 	jae	@@next
-	dec	word ptr [si-2]
-	cmp	dx, [si-6]
+	dec	[si-size POS].posLine
+	cmp	dx, [si-2*size POS].posLine
 	jae	@@next
-	dec	word ptr [si-6]
+	dec	[si-2*size POS].posLine
 @@next:
 	mov	ax, [si].posLine
 	cmp	ax, dx
 	jne	@@other
-	cmp	di, 4			; not a MARK
+	cmp	di, size POS			; not a MARK
 	je	@@notThis
 	cmp	bx, [si].posColumn
 	jg	@@notThis
-	mov	[si].posColumn, -2
+	mov	[si].posColumn, DELETED
 	jmp	@@notThis
 @@other:
 	jbe	@@notThis
@@ -356,12 +358,12 @@ EK_UPDATE_FOR_DELETE_CHAR	endp
 ; the whole line goes
 RemoveLineAt	proc	near
 	jb	@@next
-	cmp	dx, [si-2]
+	cmp	dx, [si-size POS].posLine
 	jae	@@next
-	dec	word ptr [si-2]
-	cmp	dx, [si-6]
+	dec	[si-size POS].posLine
+	cmp	dx, [si-2*size POS].posLine
 	jae	@@next
-	dec	word ptr [si-6]
+	dec	[si-2*size POS].posLine
 @@next:
 	cmp	[si].posLine, dx
 	jae	@@sameLine
@@ -378,9 +380,9 @@ RemoveLineAt	proc	near
 	ret
 @@deleted:
 	mov	[si].posColumn, 1
-	cmp	di, 4
+	cmp	di, size POS
 	je	@@notThis
-	mov	[si].posColumn, -2
+	mov	[si].posColumn, DELETED
 	jmp	@@notThis
 RemoveLineAt	endp
 
@@ -403,9 +405,9 @@ CutAt	proc	near
 	jne	@@notThis
 	cmp	[si].posColumn, bx
 	jl	@@notThis
-	cmp	di, 4
+	cmp	di, size POS
 	je	@@notThis
-	mov	[si].posColumn, -2
+	mov	[si].posColumn, DELETED
 @@notThis:
 	add	si, di
 	loop	@@next

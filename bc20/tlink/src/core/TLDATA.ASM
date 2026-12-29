@@ -6,6 +6,15 @@ ifndef	TLINKX
 endif
 endif
 
+ifdef	IDE
+; The linker's variables (TLVARS.INC). TLINK's table of the segments ends with one of 42D0h bytes at paragraph 0 that has no place in the
+; program. That it is this one is inferred: 42D0h is MESSAGE_LINE, the last variable, and 400h bytes. When the linker runs, its variables
+; are in a block of 0A000h bytes that STARTLINKER takes from the heap.
+LINKER_VARIABLES	segment para public '__GHOST__'
+	db	42D0h dup (?)
+LINKER_VARIABLES	ends
+endif
+
 ifdef	TLINKX
 TLDATA	segment para public 'CODE'
 else
@@ -85,6 +94,7 @@ ifdef	IDE
 	public	LINKERMESSAGES	; the name that the IDE uses
 LINKERMESSAGES	label	word
 endif
+	public	MESSAGE_TABLE
 MESSAGE_TABLE	dw	offset MSG_INTERNAL_UNDEFINED
 	dw	offset MSG_CANT_OPEN_FILE
 	dw	offset MSG_WRITE_FAILED

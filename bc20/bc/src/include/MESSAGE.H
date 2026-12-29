@@ -20,8 +20,27 @@ typedef struct {
 #define A_MESSAGE	1
 #define A_HEADING	2
 
-extern pool messages;			/* DS:A6E2: all messages, see MESSAGE.C */
-extern int messageCount;		/* DS:A6D6: messages and headings */
+/* the variables of MESSAGE.C.
+   The compiler puts the uninitialized variables of a file in an order that it works out from their names, not in the order of the source. Borland's
+   names are not known; where no plain name gives BC.EXE's place, the plain name stands for a longer one that does */
+#define messageIndex		ownMessageIndexData
+#define messageGroup		ideMessageGroup_
+#define trackedLines		ideTrackedLinesVar
+#define messageNumber		ownMessageNumberWord
+#define linkLimitNumber	ideLinkLimitNumber
+#define messagesFull		theMessagesFullSet
+#define messageFile		messageFileVariable
+#define messageFunction	messageFunctionSaved
+#define messagePosition	messagePositionSlot
+#define linkModule		debugLinkModuleSaved
+/* two that bcc/src uses by the plain name */
+#define LOGICAL_LINE		reportedLine
+#define DIAGNOSTIC_COUNT	reportedCount
+
+extern unsigned LOGICAL_LINE;		/* DS:A6BA: the line of a message */
+extern int DIAGNOSTIC_COUNT;		/* DS:A6CA: errors and warnings of this run */
+extern pool allMessages;			/* DS:A6E2: all messages, see MESSAGE.C */
+extern int countedLines;		/* DS:A6D6: messages and headings */
 extern int messagesFull;		/* DS:A6C8: 1 when there is no room; the last line then says so */
 extern unsigned messageIndex;		/* DS:A6B8: segment of the index, 0 when there is none */
 extern unsigned trackedLines;		/* DS:A6BE: segment of the lines followed in an editor window, or 0 */
@@ -55,6 +74,5 @@ extern void far beginLinkerMessages(void);
 extern char far * far groupTitle(int group);			/* 117C:07AC */
 extern char far * far formatOfMessage(int group, unsigned number);	/* 117C:082A */
 
-extern char firstFile[];		/* DS:0B42: the first file that the last build compiled, " " for none */
 
 #endif

@@ -1,4 +1,4 @@
-; PAGES.INC: the text pages of the screen library, for its assembler modules; PAGES.H is the same for C.
+; PAGES.INC: the text pages of the screen library, for its assembler modules; SCREEN.H is the same for C.
 ;
 ; A page is a rectangle of the screen with text of its own and perhaps a border.  Pages lie one over another, the
 ; screen itself is the lowest one.  A page has a record in the segment pageSeg, and the offset of the record is its
@@ -7,7 +7,7 @@
 ; A page can have a block of memory with a word (character, colour) for each cell of the rectangle, border included.
 ; While the page is hidden, the block has the page's text.  While it is shown, the block has what the page covers:
 ; the text of the next page below at this place.  So a page that is partly covered has the covered part of its text
-; in the block of the lowest page over it; seg110 finds these pieces for each line.
+; in the block of the lowest page over it; PAGELOW.ASM (firstPiece) finds these pieces for each line.
 ;
 ; A line and a column come from C counted from 1 and are bytes.  In the records and between the modules they are
 ; counted from 0, and a place is a word: the column in the low byte, the line in the high byte.
@@ -29,7 +29,7 @@ titleLength	db	?
 textColour	db	?
 cursorAt	dw	?		; place on the screen
 cursorForm	dw	?		; first and last line of the cursor, as INT 10h, function 1 has them
-writeOptions	dw	?		; WRITE_... for writeText and writeAt
+writeOptions	dw	?		; WRITE_... for typeText and writeAt
 savedCells	dw	?		; handle of the block, or NO_BLOCK
 above		dw	?		; the next page over this one, 0 for the highest
 below		dw	?		; the next page under it
@@ -79,6 +79,9 @@ CURSOR_BLOCK	equ	2
 
 BLANK		equ	' '
 MAX_COLUMNS	equ	80
+SCREEN_LINES	equ	25		; with letters of the usual size
+TO_SCREEN	equ	80h		; in DL for copyToScreen: one of the two sides is the screen
+STATUS_PORT	equ	3dah		; of the adapter, for its retrace bits
 MOUSE_SHOW	equ	1		; INT 33h
 MOUSE_HIDE	equ	2
 
@@ -91,7 +94,7 @@ _BSS	segment	word public 'BSS'
 	extrn	videoSegment:word
 	extrn	textCovered:byte	; another page covers some of the text of pageInUse
 	extrn	pageCovered:byte	; or some of its rectangle
-	extrn	adapterKind:word	; ADAPTER_...
+	extrn	adapterKind:word	; VA_... of ADAPTER.INC
 	extrn	crtcPort:word		; 3B4h or 3D4h
 	extrn	snow:byte		; not 0: wait for the retrace before each word
 	extrn	snowPossible:byte	; the adapter shows snow without that

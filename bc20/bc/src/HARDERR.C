@@ -47,7 +47,7 @@ void answerDos(int action)
 
 /* Leaves the handler for the program, as if its call of DOS had failed: behind the nine registers of fromDos and the return
    into DOS lie the program's registers at its INT 21h.
-   bug: the program gets an address on the stack as the error in AX: what the last push left is popped into it. */
+   bug (read, not run): the program gets an address on the stack as the error in AX: what the last push left is popped into it. */
 void failDosCall(int unused)
 {
 	asm mov	ax, unused			/* match: and not used */

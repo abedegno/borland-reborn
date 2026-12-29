@@ -2,6 +2,8 @@
 #ifndef EDBUFFER_H
 #define EDBUFFER_H
 #include "EDITOR.H"
+#include "FILENAME.H"
+#include "HEAPPOOL.H"
 
 /* A file that is open. Several windows may show it: they have the same text. The records are in a pool of PROJECT.H, so
    there are two kinds of far pointers to them. Both have the handle of the pool for their segment; the offset is that of the
@@ -11,18 +13,16 @@ struct openFile {
 	unsigned far *text;		/* as in struct editorWindow */
 	long time;			/* of the text: a change makes it new (FILETIME.C) */
 	long timeOnDisk;		/* when the file was read, written, or last asked about */
-	char name[80];			/* with drive and directory; the record ends with the name */
+	char name[PATH_SIZE];			/* with drive and directory; the record ends with the name */
 };
 typedef void far *fileNumber;
 #define FILE_RECORD(file)	((struct openFile far *)farAddress(file))	/* with HANDLES.H */
 
 /* the records of the windows are one behind the other, from offset 0 of the block editRecords */
-#define LAST_EDITOR	0xFFFF		/* .page of the end */
 #define FIRST_WINDOW()	((struct editorWindow far *)MK_FP(FP_SEG(handleAddress(editRecords)), 0))
 #define NEXT_WINDOW(w)	((char far *)(w) += EDITOR_STATE_SIZE)
 
 /* the text of a window. The word that text points to is below 1000h while the text is swapped out */
-#define NEED(text)	if (*(text) <= 0x1000) HEAP_MODE_SET_BIT13(text)
 #define TEXT(text)	((struct editorText far *)MK_FP(*(text), 0))
 
 /* match: here and below in the order of the overlay's stub. The linker takes these names by a key */

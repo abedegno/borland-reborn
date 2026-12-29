@@ -33,7 +33,8 @@ DOSVIDEO_TEXT	segment	byte public 'CODE'
 	public	DOS_CALL, VIDEO_CALL
 
 ; INT 21h. When the user stopped the call after a critical error, this goes back to the last place that waits for
-; an error (CATCH.H), or returns with carry and the error when no place waits
+; an error (CATCH.H). When that place cannot be used it returns with carry and the error.
+; bug (read, not run): when no place waits it jumps through catches[-1], which is before the array
 DOS_CALL	proc	far
 	push	bp
 	mov	bp, sp

@@ -22,17 +22,12 @@
 ; void setCursorForm(int form)
 ; int correctForm(int adapter, int form)
 	include	PAGES.INC
+	include	ADAPTER.INC
 	extrn	handleAddress:far
 
 ; in BL, for the four that share readOrWrite
 WRITING		equ	1
 OFFSET_GIVEN	equ	2		; not a place
-; in DL
-TO_SCREEN	equ	80h		; one of the two sides is the screen
-
-STATUS_PORT	equ	3dah
-MONOCHROME	equ	1		; adapterKind
-CGA		equ	2
 
 blockOffset	equ	<word ptr [bp+0eh]>
 from	equ	<dword ptr [bp+0ch]>
@@ -441,14 +436,14 @@ correctForm	proc	far
 	mov	bp, sp
 	mov	dx, adapter
 	mov	ax, form
-	test	dx, MONOCHROME
+	test	dx, VA_MDA
 	je	@@notMonochrome
 	cmp	ax, 607h
 	jne	@@leave
 	mov	ax, 0b0ch
 	jmp	short @@leave
 @@notMonochrome:
-	test	dx, CGA
+	test	dx, VA_CGA
 	je	@@leave
 	cmp	ax, 67h
 	jne	@@leave

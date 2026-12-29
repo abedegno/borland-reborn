@@ -4,7 +4,7 @@
 /* FLTTOLD.C: float and double to long double */
 #include "LONGDBL.H"
 
-/* bug: an infinity gets a mantissa of 0 and not 8000..., so isNaN() of LDARITH.C takes it for no number */
+/* bug (read, not run): an infinity gets a mantissa of 0 and not 8000..., so isNaN() of LDARITH.C takes it for no number */
 void far pascal floatToExtended(float far *from, extended far *to)
 {
 	asm cld
@@ -64,7 +64,7 @@ zero:
 	asm jmp	store
 }
 
-/* bug: returns with the direction flag set */
+/* bug (read, not run): returns with the direction flag set */
 void far pascal doubleToExtended(double far *from, extended far *to)
 {
 	asm push	ds

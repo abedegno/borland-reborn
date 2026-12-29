@@ -31,6 +31,9 @@
 #include "SYMCLASS.H"
 #include "IDE.H"
 #include "POOL.H"
+#ifdef IDE      /* one variable there: FUNCTION_NAME_TEXT is a far pointer in bc20/bc/src/MESSAGE.C */
+#define DIAG_FUNC_NAME_HIGH ((&FUNCTION_NAME_TEXT)[1])
+#endif
 
 #define BANK(name) (*(struct PoolBank near *)&(name))
 #define FIRST(segment) (*(unsigned int far *)MK_FP((segment),0))

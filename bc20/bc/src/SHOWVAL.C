@@ -16,17 +16,10 @@
 #include "SHOWVAL.H"
 #include "INSPITEM.H"
 
-#define EOP_SYMBOL	1		/* EXPR_LEFT is its number, EXPR_RIGHT a distance from it */
-#define EOP_REAL	3		/* a constant of 80 bits */
-#define EOP_REGISTER	4		/* EXPR_RIGHT is the register's place in `registers' */
-#define EOP_BOTH	0x29		/* works out both and has the value of the left one */
-#define EOP_BITS	0x33		/* a bit field; EXPR_LEFT is the word */
-#define EOP_CAST	0x35
 #define FAILED		1		/* for ERROR_JUMP_BUFFER */
 #define UNSIGNED_KIND	0x20		/* in EXPR_FLAGS */
 #define INTEGER_KIND	1
 
-#define SPECIAL		0x7FFF		/* an infinity or no number */
 
 extern unsigned EXPR_POOL_SEG;
 extern long (*TOKEN_CONVERT)(long value, int kind);
@@ -45,34 +38,38 @@ extern unsigned BCC_NODE_TO_TYPE(unsigned node, unsigned type);
 extern unsigned FOLD_CONSTANT_NODE(unsigned node);
 extern void RTL_LDOUBLE_TO_FLOAT(extended far *from, float far *to);
 extern void RTL_LDOUBLE_TO_DOUBLE(extended far *from, double far *to);
-extern void floatToExtended(void far *from, extended far *to);		/* seg097_0009 */
-extern void doubleToExtended(void far *from, extended far *to);		/* seg097_0076 */
-extern int extendedToDigits(extended far *from, int digits, int far *sign, char far *to);	/* seg101_0001 */
 extern void RTL_LTOA10(long n, char far *to);
 extern void RTL_ULTOA10(unsigned long n, char far *to);
-extern void LONG_JUMP(void far *frame, int value);
 extern int UNMANGLE(char far *name, char far *buffer, int size, char far *classname, char far *member, int arguments);
 extern unsigned far BCC_MESSAGE_IMAGE[];		/* 1435:0000 */
 
-#define VALUE_AT(node)	MK_FP(EXPR_POOL_SEG, (node) + EXPR_VALUE)
 #define END_TEXT()	(*((char _seg *)*outputSegment + outputAt) = 0)
+
+/* ---- the variables, in the order in which they lie in _BSS: SHOWVAL.H has what they are for */
+unsigned numberOfValues;
+unsigned dsOfIde;
+unsigned unusedWord;		/* nothing refers to this word (inferred that it was a variable) */
+int (far *growOutput)(void);
+unsigned far *outputSegment;
+char far *endOfOutput;
+char near *outputAt;
 
 /* writes a character, and a 0 behind it */
 void putChar(char c)
 {
 	int more;
 
-	if (outputAt >= (char near *)outputEnd) {
-		if (*outputSegment == _DS || *outputSegment == _SS || !moreRoom) {
+	if (outputAt >= (char near *)endOfOutput) {
+		if (*outputSegment == _DS || *outputSegment == _SS || !growOutput) {
 			END_TEXT();
 			LONG_JUMP(ERROR_JUMP_BUFFER, FAILED);
 		}
-		more = moreRoom();
+		more = growOutput();
 		if (!more) {
 			END_TEXT();
 			LONG_JUMP(ERROR_JUMP_BUFFER, FAILED);
 		}
-		outputEnd += more;
+		endOfOutput += more;
 	}
 	*(int far *)((char _seg *)*outputSegment + outputAt) = (unsigned char)c;
 	outputAt++;
@@ -385,8 +382,8 @@ void expressionError(char far *arguments, unsigned number)
 	segment = FP_SEG(resultText);
 	outputSegment = &segment;
 	outputAt = (char near *)resultText;
-	moreRoom = 0;
-	outputEnd = MK_FP(*outputSegment, outputAt + sizeof(valueText) - 1);
+	growOutput = 0;
+	endOfOutput = MK_FP(*outputSegment, outputAt + sizeof(valueText) - 1);
 	END_TEXT();
 	resultIsError = 1;
 	while (*p)
@@ -418,7 +415,7 @@ void expressionError(char far *arguments, unsigned number)
 	LONG_JUMP(ERROR_JUMP_BUFFER, FAILED);
 }
 
-/* The value of the expression NODE as text at TO; with repeatCount, so many values from its address on. *simple becomes 0 when one has
+/* The value of the expression NODE as text at TO; with numberOfValues, so many values from its address on. *simple becomes 0 when one has
    parts, or is text */
 void showExpression(register unsigned node, char far *to, int far *simple)
 {
@@ -434,18 +431,18 @@ void showExpression(register unsigned node, char far *to, int far *simple)
 	segment = FP_SEG(to);
 	outputSegment = &segment;
 	outputAt = (char near *)to;
-	outputEnd = MK_FP(*outputSegment, outputAt + sizeof(valueText) - 1);
-	moreRoom = 0;
+	endOfOutput = MK_FP(*outputSegment, outputAt + sizeof(valueText) - 1);
+	growOutput = 0;
 	type = EXPR_W(node, EXPR_TYPE);
 	if (EXPR_W(node, EXPR_OP) == EOP_ADDR && EXPR_W(EXPR_W(node, EXPR_LEFT), EXPR_KIND) == TK_ARRAY) {
 		node = EXPR_W(node, EXPR_LEFT);
 		type = EXPR_W(node, EXPR_TYPE);
 	}
-	if (repeatCount > 0) {
-		count = repeatCount;
+	if (numberOfValues > 0) {
+		count = numberOfValues;
 		if (showFlags & SHOW_MEMORY) {
 			count = 1;
-			size = repeatCount;
+			size = numberOfValues;
 		} else
 			size = SIZE_OF_TYPE_CHECKED_HOOK(type);
 		at = findAddress(node);
@@ -524,9 +521,9 @@ int showSymbol(symbol far *nearest, unsigned number, unsigned offset)
 	int result;
 	typeRecord far *element;
 	typeRecord record[2];
-	char text[66];
+	char text[SYMBOL_ROOM];
 	char plain[80];
-	char module[66];
+	char module[SYMBOL_ROOM];
 	moduleRecord *m;
 
 	result = 1;
@@ -546,13 +543,13 @@ int showSymbol(symbol far *nearest, unsigned number, unsigned offset)
 	if (type && record[0].id != TID_ARRAY && record[0].id != TID_SPECIAL && record[0].id != TID_FUNCTION)
 		putChar('&');
 	name = STRING_COPY(text, loadName(nearest->name));
-	if (number > headerOfSymbols.globals) {
+	if (number > tableHeader.globals) {
 		m = 0;
-		for (n = headerOfSymbols.modules; n > 0; n--, m++)
-			if ((modules + m)->symbols <= number && (modules + m)->symbols + (modules + m)->symbolCount > number) break;
+		for (n = tableHeader.modules; n > 0; n--, m++)
+			if ((allModules + m)->symbols <= number && (allModules + m)->symbols + (allModules + m)->symbolCount > number) break;
 		if (n) {
 			putChar('.');
-			p = STRING_COPY(module, loadName((modules + m)->name));
+			p = STRING_COPY(module, loadName((allModules + m)->name));
 			while (*p) putChar(TOLOWER(*p++));
 			putChar('.');
 		}
@@ -570,7 +567,7 @@ int showSymbol(symbol far *nearest, unsigned number, unsigned offset)
 			result = 2;
 		}
 	for (; *name; name++)
-		if (headerOfSymbols.flags & DF_CASE) putChar(*name);
+		if (tableHeader.flags & DF_CASE) putChar(*name);
 		else putChar(TOLOWER(*name));
 	if (offset) {
 		putChar('+');
@@ -585,7 +582,7 @@ static int near showNearest(void far *at, char before)
 	symbol nearest;
 	unsigned number;
 
-	number = nearestAt(1, headerOfSymbols.symbols, FP_SEG(at), FP_OFF(at), 0, &nearest);
+	number = nearestAt(1, tableHeader.symbols, FP_SEG(at), FP_OFF(at), 0, &nearest);
 	if (!number) return 0;
 	if (before) putChar(before);
 	return showSymbol(&nearest, number, FP_OFF(at));
@@ -644,7 +641,7 @@ int showValueAt(unsigned type, char far *at, int inIde, unsigned size)
 	char *prefix;
 	char far *pointer;
 	typeRecord far *record;
-	char text[66];
+	char text[SYMBOL_ROOM];
 	unsigned n;			/* match: the kind, the segment and the number of elements have one register */
 
 	if (showFlags & SHOW_MEMORY) {

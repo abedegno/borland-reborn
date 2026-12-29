@@ -1,0 +1,3 @@
+# one source that was several modules at Borland, as in gather.tsv: segment, source, functions of a module
+1346	codegen/CGDRIVER.C	GENERATE_FUNCTION_CODE
+1346	codegen/CGDRIVER.C	BACKEND_NOOP_HOOK LOWER_SWITCHES

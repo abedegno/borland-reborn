@@ -7,6 +7,7 @@
 #include "IDEWIN.H"
 #include "NUMTEXT.H"
 #include "DEBUGGER.H"
+#include "HELPNUMS.H"
 
 
 /* the processor's flags */
@@ -14,8 +15,8 @@ struct flagBits {
 	unsigned c : 1, : 1, p : 1, : 1, a : 1, : 1, z : 1, s : 1, t : 1, i : 1, d : 1, o : 1;
 };
 
-#define LABEL_COLOUR	messageColours[0]
-#define VALUE_COLOUR	messageColours[3]
+#define LABEL_COLOUR	messageColours[TITLE_COLOUR]
+#define VALUE_COLOUR	messageColours[TEXT_COLOUR]
 
 void drawRegisters(register struct window near *w)
 {
@@ -103,7 +104,7 @@ int waitInRegisters(void)
 
 	w = topOfKind(REGISTER_WINDOW);
 	for (;;) {
-		helpNumber = 13;
+		helpNumber = HC_REGISTER_WINDOW;
 		statusText = statusForState();
 		key = keyOf(READ_KEY());
 		if (key < -1) break;

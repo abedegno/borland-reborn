@@ -1,6 +1,7 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:B5F6 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:B5F6 */ /* bcx place: CODE0 ovr323:B469 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; REPORT.ASM: the messages: FATAL, ERROR and WARNING with a message number and arguments.
 	include	LINKER.INC
+	extrn	MESSAGE_TABLE:word	; TLDATA.ASM. match: "global" instead would put the relocation of its segment behind the next one
 
 CODE_BEGIN
 ; FORMAT_TEXT: a small printf: format string and arguments into a buffer.

@@ -1,8 +1,8 @@
 ; /* target: seg108 */
 ; /* place: SELECTOR_TEXT seg108:0004 */
 ; /* opts: /mu */
-; SELECTOR.ASM: how the screen library reaches memory at a fixed address. In protected mode, under a DOS extender, it needs a
-; selector; otherwise the paragraph is the segment. haveExtended (signed) decides; what sets it has not been read here
+; SELECTOR.ASM: how the screen library reaches memory at a fixed address. In protected mode, under a DOS extender, it
+; needs a selector; otherwise the paragraph is the segment. haveExtended decides: 0 in real mode, and so always in BC.EXE
 ;
 ; unsigned selectorOf(unsigned paragraph, unsigned size)
 ; void freeSelector(unsigned selector)

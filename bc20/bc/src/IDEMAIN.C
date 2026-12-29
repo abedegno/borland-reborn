@@ -33,10 +33,22 @@
 #include "IDEMAIN.H"
 #include "VECTORS.H"
 #include "EDBUFFER.H"
+#include "COMPILER.H"
+#include "DEBUGGER.H"
+#include "MENUS.H"
+#include "NOTICE.H"
+#include "PROJWIN.H"
+#include "VIDEO.H"
+#include "PROJFILE.H"
+#include "STATLINE.H"
+#include "KEYS.H"
+#include "ERRORBOX.H"
+#include "MAINLOOP.H"
+#include "MSGWIN.H"
+#include "WARNINGS.H"
 
 /* results of compileFile() and translateFile(): 0 good, 1 warnings, 2 errors, 3 fatal, and */
 #define FOR_ASSEMBLER	4		/* there is an assembler file that must still be translated */
-#define STOPPED		0x7FFF
 #define FAILED		(-1)
 
 /* the options as the compiler wants them */
@@ -56,58 +68,29 @@ struct warningSwitch { char name[3]; char on; };
 extern char far *TASM_OBJECT_NAME;
 extern char far *TASM_SOURCE_NAME;
 extern char far *TASM_OPTIONS;
-extern char near TOKEN_TEXT_BUFFER[];
-extern unsigned near ERROR_JUMP_BUFFER[];
 extern struct date CURRENT_DATE;
 extern struct time CURRENT_TIME;
-extern unsigned DIAGNOSTIC_COUNT;
 extern int COMPILE_ONE_FILE(char far *name);
 extern void RTL_GETDATE(struct date far *);
 extern void RTL_GETTIME(struct time far *);
-extern char far *RTL_STRCHR(char far *text, int c);
-
-
-extern unsigned cursorPlace(void);			/* 15E8:0000: line and column */
-extern void clearPage(void);			/* 15B6:0254 */
 
 /* the other parts of the IDE */
-extern int startOnly(int how);			/* 11C2:0219 */
-extern void restoreDebugger(void);
-extern void closeMenus(int keep);		/* 124A:1912 */
-extern void showFatal(char far *, char far *);
-extern void showProjectAgain(void);		/* 125F:031C */
 
 /* start and end */
-extern void askSwitchLetter(void);		/* 0BFD:000D */
 extern int memoryForEms, extendedReserve, extendedSize;	/* DS:00B0 00B2 00B4 */
-extern int lcdColours;				/* DS:9A86 */
-extern int restorePalette;			/* DS:2AB0 */
-extern char pchFileName[];				/* DS:8D90 */
-extern char fileFromSwitch[];			/* DS:00C0: /n */
 extern char far programPath[];			/* 107C:009A */
 extern char far commandLineHelp[];		/* 1238:0000 */
-extern char far makingStatus[];			/* 12A4:03B7 */
-extern void cdecl C0_TERMINATE(int);
-extern void switchInt9(void);
-extern void installErrorHandler(void);
 extern int startDesktop(void);			/* 123A:041A: the first command */
-extern void leaveForGood(int code);			/* 123A:0162 */
-extern int isSpecialWindow(void far *window);	/* 1268:1486 */
-extern void runMenusAndWindows(int command);		/* 1268:17AB */
-extern void saveProject(void);			/* 11A7:1574 */
-extern void far *EDITED_WINDOW;
-extern void startMessages(int);			/* 117C:050A */
-extern void drawMessages(void);			/* 117C:00B0 */
 
 int batchMode = 0;
 int dualMonitor = 0;
-char firstFile[80] = " ";
+char firstFile[PATH_SIZE] = " ";
 
 struct date CURRENT_DATE;
 struct time CURRENT_TIME;
 unsigned commandArguments;
-char givenFile[80];
-char targetMade[80];
+char givenFile[PATH_SIZE];
+char targetMade[PATH_SIZE];
 long linesDone;
 int linkState;
 unsigned outerFrame[7];			/* where an error goes that no command catches */
@@ -116,12 +99,12 @@ char currentFile[128];
 unsigned messagesMade;
 unsigned mistakesMade;
 char systemPath[68];
-char objName[80];
+char objName[PATH_SIZE];
 
 /* the window with the messages, if there are any */
 int removeMessages(void)
 {
-	if (messageCount) {
+	if (countedLines) {
 		startMessages(0);
 		drawMessages();
 	}
@@ -174,9 +157,9 @@ void takeOptions(void)
 	}
 
 	/* the dialogs have one button for warnings of the same name */
-	WARNINGS[6] = WARNINGS[7] = WARNINGS[8] = WARNINGS[9];
-	WARNINGS[26] = WARNINGS[27];
-	WARNINGS[58] = WARNINGS[57];
+	WARNINGS[WARN_LVC] = WARNINGS[WARN_LVC2] = WARNINGS[WARN_LVC3] = WARNINGS[WARN_LVC4];
+	WARNINGS[WARN_PRO] = WARNINGS[WARN_PRO2];
+	WARNINGS[WARN_NCF2] = WARNINGS[WARN_NCF];
 }
 
 /* Compiles one file with the options of its item in the project. The result stays STOPPED when an error
@@ -207,7 +190,7 @@ int compileFile(char *name)
 			OPTION_OBJECT_NAME = object;
 			OPTION_OUTPUT_DIR = 0;
 		}
-		WARNINGS[26].on = WARNINGS[27].on;
+		WARNINGS[WARN_PRO].on = WARNINGS[WARN_PRO2].on;
 		acceptAnyName = 1;
 		dropResults(1);
 		getLocalOptions(options);
@@ -332,7 +315,7 @@ static char * near fileOnTop(void)
    the current one */
 void nameResults(void)
 {
-	char source[80];
+	char source[PATH_SIZE];
 
 	if (outputDirectory[0] && outputDirectory[1] == ':') *(int *)targetMade = *(int *)outputDirectory;
 	else {
@@ -545,7 +528,7 @@ int cdecl main(int count, char far * far *arguments)
 		else buildAll();
 		if (autoSaveProject) saveProject();
 		leaveScreen(1);
-		for (i = 1; i <= messageCount; i++) {
+		for (i = 1; i <= countedLines; i++) {
 			writeMessageAsText(i);
 			printText(TOKEN_TEXT_BUFFER);
 			printText("\n");

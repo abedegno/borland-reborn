@@ -1,6 +1,6 @@
 ; BCXSERV.INC: what BCX.EXE, the loader of the protected-mode IDE, does for the debugger. The program that is debugged runs in real
-; mode, and so does the part of the debugger that starts, steps and stops it: that is in the loader (bc20/xloader/src/bccx, M2B.ASM
-; and M3.ASM). INT 41h with the function in BX calls it.
+; mode, and so does the part of the debugger that starts, steps and stops it: that is in the loader (bc20/xloader/src/loader,
+; DEBUGGER.ASM and PROGRAM.ASM). INT 41h with the function in BX calls it.
 
 SERVER		EQU	41h
 SERVE_RUN	EQU	1000h		; AX how, ES:DI and CX the traps. BX is 0 when the program has stopped, or a request of the loader's

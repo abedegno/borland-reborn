@@ -40,17 +40,18 @@ struct commandBit commandBits[COMMAND_BITS] = {
 
 void enableCommands(unsigned long mask, int off)
 {
-    if (off) disabledCommands |= mask;
-    else disabledCommands &= ~mask;
+	if (off) disabledCommands |= mask;
+	else disabledCommands &= ~mask;
 }
 
+/* 1 also for a command without a bit: that one is always possible */
 int isEnabled(int command)
 {
-    struct commandBit *p = commandBits;
-    int n = COMMAND_BITS;
-    while (n--) {
-        if (p->command == command) return (disabledCommands & (1L << p->bit)) == 0;
-        p++;
-    }
-    return 1;
+	struct commandBit *p = commandBits;
+	int n = COMMAND_BITS;
+	while (n--) {
+		if (p->command == command) return (disabledCommands & (1L << p->bit)) == 0;
+		p++;
+	}
+	return 1;
 }

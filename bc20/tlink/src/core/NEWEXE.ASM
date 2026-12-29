@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:8AF5 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:8AF5 */ /* bcx place: CODE0 ovr323:8968 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; NEWEXE.ASM: a new executable (Windows, OS/2): its relocations, module references, stub program, header and segment table.
 	include	LINKER.INC
 
@@ -495,7 +495,7 @@ ifdef	IDE
 	push	ds	;+8FAF
 	pop	es	;+8FB0
 	mov	bx, TABLES_SEGMENT_WORD	;+8FB1
-	mov	dx, 28h	;+8FB4
+	mov	dx, MESSAGE_NAME_1	;+8FB4
 	pop	ax	;+8FB7
 else
 	mov	ds, word ptr [bp+RS_PATH_SEG]	;@09EC4

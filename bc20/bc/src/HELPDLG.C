@@ -13,8 +13,6 @@
 #include "HANDLES.H"
 #include "CATCH.H"
 
-#define RECORD(type, p)	((type far *)farAddress(p))
-#define HISTORY_SIZE	20
 #define NO_USE		0x200		/* a flag that WINDOW.C does not look at */
 #define HINT_ITEM	2		/* the item of hintStatus that has the hint */
 
@@ -100,6 +98,7 @@ int pressedIndex(void)
 	return 0;
 }
 
+/* opens a window for the contents of a help page inside the dialog, and returns its record */
 static struct window near *openPane(int event, int withBorder)
 {
 	struct window near *window;

@@ -5,6 +5,10 @@
    bytes) are declared in each source as it compiled, not here. */
 #ifndef DATA_H
 #define DATA_H
+#ifdef IDE      /* the IDE's variables: these spellings give their places in its _BSS (bc20/bc/src/MESSAGE.C) */
+#define LOGICAL_LINE reportedLine
+#define DIAGNOSTIC_COUNT reportedCount
+#endif
 extern unsigned int HEAP_START_SEG;                     /* DS:0004 */
 extern unsigned int HEAP_END_SEG;                     /* DS:0008 */
 extern unsigned int PROGRAM_PSP;                    /* DS:0016 */

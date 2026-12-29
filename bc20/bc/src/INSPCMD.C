@@ -1,7 +1,7 @@
 /* target: ovr165 */
 /* opts: -mm -p -Y -O -Z -d -y -rd */
-/* INSPCMD.C: the commands that open an Inspector window, for an expression or for a line of another inspector. The windows
-   themselves are in ovr164, what they show in INSPITEM.C */
+/* INSPCMD.C: the commands that open an Inspector window, for an expression or for a line of another inspector. What
+   the windows show is in INSPITEM.C */
 #include "RTL.H"
 #include "HANDLES.H"
 #include "KEYS.H"
@@ -64,11 +64,11 @@ static void far placeInspector(register struct window near *w)
 	it = INSPECTOR(OF(w, inspector));
 	value = VALUE(it.value);
 	width = STRING_LENGTH(handleAddress(it.value) + value.title) + 30;
-	if (width > 80) width = 80;
+	if (width > SCREEN_COLUMNS) width = SCREEN_COLUMNS;
 	least = windowKinds[INSPECTOR_WINDOW].width + 2;
 	if (least > width) width = least;
 	at = (unsigned char)newInspectorAt + 1;
-	if (at + width >= 80) at -= at + width - 80;
+	if (at + width >= SCREEN_COLUMNS) at -= at + width - SCREEN_COLUMNS;
 	OF(w, place.left) = at;
 	OF(w, place.right) = OF(w, place.left) + width - 1;
 	switch (it.kind) {
@@ -159,7 +159,7 @@ int makeInspector(char far *text, int follow, register int line)
 			result = itemFromLine(handleWord(INSPECTOR(shownInspector).value), handleWord(it.value), i, line - 1);
 			closeEvaluator();
 		} else result = ITEM_NO_ROOM;
-	} else if (!openEvaluator()) {		/* bug: otherwise result has no value */
+	} else if (!openEvaluator()) {		/* bug (read, not run): otherwise result has no value */
 		result = inspect(text, handleWord(it.value), inspectionPlace, 0);
 		closeEvaluator();
 	}

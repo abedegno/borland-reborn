@@ -22,17 +22,15 @@
 #include "VECTORS.H"
 #include "SHORTNAM.H"
 #include "EDBUFFER.H"
+#include "COMPILER.H"
+#include "NUMTEXT.H"
 
-extern unsigned CURRENT_FILE_NAME, DIAGNOSTIC_COUNT;
+extern unsigned CURRENT_FILE_NAME;
 extern long HEAP_RESERVE_BYTES;
 /* its offset in the linker's texts; the segment moves, so linkText is asked for it */
 #define linkModuleAt	(*(unsigned *)&linkModule)
 
-extern void USER_BREAK(void);
 extern void breakLink(void);			/* 157A:B41E */
-extern long ROOM_LEFT(void);
-extern void unsignedText(unsigned number, char far *to);	/* 0C06:00B6 */
-extern void unsignedLongText(unsigned long number, char far *to);	/* 0C06:0080 */
 
 static int swappingShown = 0;
 static int roomShown = 0;		/* in kilobytes */
@@ -83,7 +81,7 @@ void updateStatusWindow(int pass, int withMessages)
 {
 	char number[20];
 	char text[80];
-	char path[80];
+	char path[PATH_SIZE];
 
 	if (breakPressed()) {
 		mayLink = 0;

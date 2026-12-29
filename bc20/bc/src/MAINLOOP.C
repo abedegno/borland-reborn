@@ -42,23 +42,15 @@
 #include "MENUCMDS.H"
 #include "MAINLOOP.H"
 #include "EDBUFFER.H"
+#include "WATCH.H"
+#include "PROJWIN.H"
 
-#define COLUMN_OF(at)	((unsigned char)(at))
-#define ROW_OF(at)	((unsigned char)((at) >> 8))
 #define MENU_BAR	1			/* its row */
-#define NUMBERS		9			/* of windows: more have none */
 #define LINE_SIZE	80
 #define EMPTY_PLACE	5			/* column and row for an input that no menu opens (inferred) */
 #define DRAWING_PAUSE	10			/* milliseconds */
-#define COMMAND_BIT(bit)	(1L << (bit))
 
-extern void pause(int milliseconds);		/* 006C:0049 */
-extern int visitWatches(void);			/* 12BF:06E9 */
-extern int visitProject(void);			/* 125F:11DC */
 extern int waitInRegisters(void);		/* 129E:0449 */
-extern int enterWatchExpression(int withWord);		/* 12BF:046D: with the word at the cursor in the input field */
-extern int inspectWord(int withWord);		/* 1245:0621 */
-extern int inspectName(void);		/* 1245:0749 */
 
 static int selectedLine;			/* of the list of windows: 1 is the user's screen */
 int saveProjectNow;			/* the boxes of the dialog Save */
@@ -70,7 +62,7 @@ int saveEnvironmentNow;
 static void near obeyWithoutText(int order)
 {
 	switch (order) {
-		case ORDER_TOPIC_AT_MOUSE:
+		case SK_HELP_RIGHT_BUTTON:
 			pushKey(command(SK_HELP_INDEX));
 			break;
 		case ORDER_EVALUATE_AT_MOUSE:
@@ -111,7 +103,7 @@ static int near pressMouse(int order)
 				EDITED_WINDOW = OF(w, editor);
 				if (inside) {
 					switch (order) {
-						case ORDER_TOPIC_AT_MOUSE:
+						case SK_HELP_RIGHT_BUTTON:
 						case ORDER_GO_TO_MOUSE:
 						case ORDER_EVALUATE_AT_MOUSE:
 						case ORDER_BREAKPOINT_AT_MOUSE:
@@ -121,7 +113,7 @@ static int near pressMouse(int order)
 							break;
 					}
 				} else obeyWithoutText(order);
-			} else if (order == ORDER_TOPIC_AT_MOUSE && help && w == help) pushKey(command(inside ? order : SK_HELP_INDEX));
+			} else if (order == SK_HELP_RIGHT_BUTTON && help && w == help) pushKey(command(inside ? order : SK_HELP_INDEX));
 			else if (OF(w, inspector) && pressed) shownInspector = OF(w, inspector);
 			else obeyWithoutText(order);
 			if (ROW_OF(at) == 0 && pressed) pushKey(command(ORDER_DRAG_TITLE));
@@ -132,6 +124,7 @@ static int near pressMouse(int order)
 	return STAY;
 }
 
+/* opens the menu of this item of the bar. Gives the part that comes next, or DONE when the item cannot be chosen */
 static int near openMenuOfBar(register int item)
 {
 	menu far *bar;
@@ -144,7 +137,7 @@ static int near openMenuOfBar(register int item)
 	bar = farAddress(&mainMenu);
 	bar->current = item;
 	pushMenu(((menuItem far *)farAddress(bar->items))[item].argument);
-	return IN_MENUS;
+	return PART_MENUS;
 }
 
 /* ---- orders */
@@ -158,28 +151,28 @@ int doOrder(register int order)
 	if (!isEnabled(order)) order = STAY;
 	switch (order) {
 		case SK_HELP:
-			return IN_HELP_F1;
+			return PART_HELP_F1;
 		case SK_PREVIOUS_TOPIC:
-			return IN_PREVIOUS_TOPIC;
+			return PART_PREVIOUS_TOPIC;
 		case SK_HELP_INDEX:
-			return IN_HELP_INDEX;
-		case ORDER_TOPIC_AT_CURSOR:
-			return IN_TOPIC_SEARCH;
-		case ORDER_CONTENTS:
-			return IN_HELP_CONTENTS;
+			return PART_HELP_INDEX;
+		case SK_HELP_ON_WORD:
+			return PART_TOPIC_SEARCH;
+		case SK_HELP_CONTENTS:
+			return PART_HELP_CONTENTS;
 		case SK_HELP_ON_HELP:
-			return IN_HELP_ON_HELP;
-		case ORDER_MENU:
-		case ORDER_MENU + 1:
-		case ORDER_MENU + 2:
-		case ORDER_MENU + 3:
-		case ORDER_MENU + 4:
-		case ORDER_MENU + 5:
-		case ORDER_MENU + 6:
-		case ORDER_MENU + 7:
-		case ORDER_MENU + 8:
-		case ORDER_MENU + 10:
-		case ORDER_MENU + 11:
+			return PART_HELP_ON_HELP;
+		case ORDER_MENU + BAR_SYSTEM:
+		case ORDER_MENU + BAR_FILE:
+		case ORDER_MENU + BAR_EDIT:
+		case ORDER_MENU + BAR_SEARCH:
+		case ORDER_MENU + BAR_RUN:
+		case ORDER_MENU + BAR_COMPILE:
+		case ORDER_MENU + BAR_DEBUG:
+		case ORDER_MENU + BAR_PROJECT:
+		case ORDER_MENU + BAR_OPTIONS:
+		case ORDER_MENU + BAR_WINDOW:
+		case ORDER_MENU + BAR_HELP:
 			return openMenuOfBar(order - ORDER_MENU);
 		case SK_MENU:
 			if (allMoves) {
@@ -188,7 +181,7 @@ int doOrder(register int order)
 				watchMoves(0);
 				break;
 			}
-			return IN_MENUS;
+			return PART_MENUS;
 		case SK_OPEN:
 			return loadOtherFileCommand();
 		case SK_SAVE:
@@ -207,7 +200,7 @@ int doOrder(register int order)
 		case ORDER_NOTHING:
 			return STAY;
 		case DONE:
-			return windowCount ? OF(activeWindow, kind)->help : IN_MENUS;
+			return windowCount ? OF(activeWindow, kind)->help : PART_MENUS;
 		case ORDER_WINDOW_1:
 		case ORDER_WINDOW_1 + 1:
 		case ORDER_WINDOW_1 + 2:
@@ -251,7 +244,7 @@ int doOrder(register int order)
 		case ORDER_EVALUATE_EMPTY:
 			return evaluateEvaluateDialog(0);
 		case PRESSED_OUTSIDE:
-		case ORDER_TOPIC_AT_MOUSE:
+		case SK_HELP_RIGHT_BUTTON:
 		case ORDER_GO_TO_MOUSE:
 		case ORDER_EVALUATE_AT_MOUSE:
 		case ORDER_BREAKPOINT_AT_MOUSE:
@@ -856,7 +849,7 @@ int showActiveCallsCommand(void)
 
 int askTableOfContentsCommand(void)
 {
-	return ORDER_CONTENTS;
+	return SK_HELP_CONTENTS;
 }
 
 int openAboutHelpCommand(void)
@@ -876,7 +869,7 @@ int lastTopicCommand(void)
 
 int findTopicCommand(void)
 {
-	return ORDER_TOPIC_AT_CURSOR;
+	return SK_HELP_ON_WORD;
 }
 
 /* ---- which commands are possible now */
@@ -892,6 +885,7 @@ int isSpecialWindow(windowHandle window)
 	return 0;
 }
 
+/* has a window a file; the clipboard, the notes and the like are none */
 static int near isFileOpen(void)
 {
 	register struct window near *w;
@@ -927,7 +921,7 @@ static void near enableEditing(void)
 		enableCommands(COMMAND_BIT(CB_COPY) | COMMAND_BIT(CB_CUT), !hasBlock(window));
 		text = EDITOR_RECORD(window)->text;
 		if (text) {
-			if (*text <= 0x1000) HEAP_MODE_SET_BIT13(text);		/* it is not in memory */
+			NEED(text);
 			status = ((struct editorText _seg *)*text)->status;
 		}
 		enableCommands(COMMAND_BIT(CB_PASTE), !hasBlock(clipboardEditor));
@@ -942,9 +936,9 @@ static void near enableUsual(void)
 	disabledCommands &= 0;
 	enableCommands(COMMAND_BIT(CB_CALL_STACK), DEBUG_PROGRAM_STATE != PROGRAM_LOADED ? 1 : 0);
 	enableCommands(COMMAND_BIT(CB_DEBUGGING), DEBUG_PROGRAM_STATE != PROGRAM_LOADED ? 1 : 0);
-	enableCommands(COMMAND_BIT(CB_MESSAGES), messageCount == 0 ? 1 : 0);
-	enableCommands(COMMAND_BIT(CB_PREVIOUS_ERROR), messageCount == 0 || nextMessage(-1) == currentLine ? 1 : 0);
-	enableCommands(COMMAND_BIT(CB_NEXT_ERROR), messageCount == 0 || nextMessage(1) == currentLine ? 1 : 0);
+	enableCommands(COMMAND_BIT(CB_MESSAGES), countedLines == 0 ? 1 : 0);
+	enableCommands(COMMAND_BIT(CB_PREVIOUS_ERROR), countedLines == 0 || nextMessage(-1) == currentLine ? 1 : 0);
+	enableCommands(COMMAND_BIT(CB_NEXT_ERROR), countedLines == 0 || nextMessage(1) == currentLine ? 1 : 0);
 	enableCommands(COMMAND_BIT(CB_PROJECT), withoutProject);
 	enableEditing();
 }
@@ -973,16 +967,16 @@ void runMenusAndWindows(register int part)
 {
 	register struct window near *w;
 
-	if (CATCH_ERROR()) part = IN_MENUS;
+	if (CATCH_ERROR()) part = PART_MENUS;
 	for (;;) {
-		if (part == STAY || part == IN_WINDOW) part = windowCount ? OF(activeWindow, kind)->help : IN_MENUS;
+		if (part == STAY || part == PART_WINDOW) part = windowCount ? OF(activeWindow, kind)->help : PART_MENUS;
 		if (part < 0) {
 			enableEditing();
 			part = doOrder(part);
 			continue;
 		}
 		switch (part) {
-			case IN_MENUS:
+			case PART_MENUS:
 				if (!windowCount) {
 					enableUsual();
 					enableOfProject();
@@ -993,19 +987,19 @@ void runMenusAndWindows(register int part)
 		}
 		enableUsual();
 		DISABLE(COMMAND_BIT(CB_COPY_EXAMPLE));		/* the help window allows it */
-		if (part != IN_EDITOR) {
+		if (part != PART_EDITOR) {
 			enableOfProject();
 			DISABLE(NEEDS_FILE | NEEDS_EDITOR);
 		} else if (isSpecialWindow(EDITED_WINDOW)) {
 			enableOfProject();
 			DISABLE(COMMAND_BIT(CB_SOURCE));
 		}
-		if (part != IN_PROJECT) {
+		if (part != PART_PROJECT) {
 			DISABLE(NEEDS_ITEM);
-			if (withoutProject || part != IN_EDITOR || isSpecialWindow(EDITED_WINDOW)) DISABLE(COMMAND_BIT(CB_INCLUDES));
+			if (withoutProject || part != PART_EDITOR || isSpecialWindow(EDITED_WINDOW)) DISABLE(COMMAND_BIT(CB_INCLUDES));
 		}
 		switch (part) {
-			case IN_EDITOR:
+			case PART_EDITOR:
 				if (!EDITED_WINDOW) {
 					part = DONE;
 					break;
@@ -1014,45 +1008,45 @@ void runMenusAndWindows(register int part)
 				raiseNewWindow(w);
 				part = workEdit(EDITED_WINDOW);
 				break;
-			case IN_MESSAGES:
+			case PART_MESSAGES:
 				openMessages();
 				part = useMessages();
 				break;
-			case IN_OUTPUT:
+			case PART_OUTPUT:
 				commandOutputPage();
 				part = keyInOutput();
 				break;
-			case IN_WATCHES:
+			case PART_WATCHES:
 				raiseNewWindow(topOfKind(WATCH_WINDOW));
 				part = visitWatches();
 				break;
-			case IN_HELP:
-			case IN_HELP_ON_HELP:
-			case IN_HELP_CONTENTS:
-			case IN_HELP_F1:
-			case IN_PREVIOUS_TOPIC:
-			case IN_HELP_INDEX:
-			case IN_TOPIC_SEARCH:
+			case PART_HELP:
+			case PART_HELP_ON_HELP:
+			case PART_HELP_CONTENTS:
+			case PART_HELP_F1:
+			case PART_PREVIOUS_TOPIC:
+			case PART_HELP_INDEX:
+			case PART_TOPIC_SEARCH:
 				part = chooseHelp(part);
 				break;
-			case IN_REGISTERS:
+			case PART_REGISTERS:
 				DISABLE(COMMAND_BIT(CB_ZOOM));
 				commandRegisters();
 				part = waitInRegisters();
 				break;
-			case IN_INSPECTOR:
+			case PART_INSPECTOR:
 				for (w = 0; OF(w, inspector) != shownInspector; w++);
 				raiseNewWindow(w);
 				part = useInspector();
 				break;
-			case IN_PROJECT:
+			case PART_PROJECT:
 				if (!withoutProject) {
 					commandProjectItems();
 					part = visitProject();
 				} else part = DONE;
 				break;
 			default:
-				part = IN_MENUS;
+				part = PART_MENUS;
 				(void)0;	/* match: without it the compiler takes the same assignment before the loop for this one */
 				break;
 		}

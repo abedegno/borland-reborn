@@ -8,13 +8,11 @@
 #include "MAINLOOP.H"
 #include "DEBUGGER.H"
 
-/* a key without a character, by its scan code; also what the mouse did, see MOUSEINT.ASM */
-#define CODE(scan)	((scan) << 8)
 /* a key to which the BIOS gives no code; KEYBOARD.ASM does */
 #define NEW_KEY(number)	((number) << 8 | 0xFF)
 #define CTRL(letter)	((letter) & 0x1F)
 
-/* bug: Del, Ctrl+G, Ctrl+Y and Ctrl+N stand in the table twice; it does no harm */
+/* bug (read, not run): Del, Ctrl+G, Ctrl+Y and Ctrl+N stand in the table twice; it does no harm */
 static struct keyMeaning keyMeanings[] = {
 	{ CODE(0x48), LINE_UP },	/* Up */
 	{ CTRL('E'), LINE_UP },
@@ -70,9 +68,9 @@ static struct keyMeaning keyMeanings[] = {
 	{ CODE(0xC1), MOUSE_DOWN },	/* mouse: left button down */
 	{ CODE(0xC2), MOUSE_UP },	/* left button up */
 	{ CODE(0xC3), MOUSE_TWICE },	/* left button down twice */
-	{ CODE(0xC4), ORDER_TOPIC_AT_CURSOR },	/* right button down */
+	{ CODE(0xC4), SK_HELP_ON_WORD },	/* right button down */
 	{ CODE(0xC8), RIGHT_UP },	/* right button up */
-	{ CODE(0xCC), ORDER_TOPIC_AT_CURSOR },	/* right button down twice */
+	{ CODE(0xCC), SK_HELP_ON_WORD },	/* right button down twice */
 	{ KEY_MEANING, GIVEN_MEANING },
 	{ KEY_COMMAND, GIVEN_COMMAND },
 	{ 0xFFFF, SK_BREAK },	/* what the handler of Ctrl+Break puts into the queue */
@@ -103,7 +101,7 @@ static struct keyMeaning keyMeanings[] = {
 	{ CODE(0x65), ORDER_TOGGLE_BREAKPOINT },	/* Ctrl+F8 */
 	{ CODE(0x3B), SK_HELP },	/* F1 */
 	{ CODE(0x68), SK_PREVIOUS_TOPIC },	/* Alt+F1 */
-	{ CODE(0x5E), ORDER_TOPIC_AT_CURSOR },	/* Ctrl+F1 */
+	{ CODE(0x5E), SK_HELP_ON_WORD },	/* Ctrl+F1 */
 	{ CODE(0x54), SK_HELP_INDEX },	/* Shift+F1 */
 	{ CODE(0x6C), ORDER_USER_SCREEN },	/* Alt+F5 */
 	{ CODE(0x6A), SK_CLOSE },	/* Alt+F3 */
@@ -117,17 +115,17 @@ static struct keyMeaning keyMeanings[] = {
 	{ CODE(0x7F), ORDER_WINDOW_1 + 7 },	/* Alt+8 */
 	{ CODE(0x80), ORDER_WINDOW_1 + 8 },	/* Alt+9 */
 	{ CODE(0x81), ORDER_WINDOW_LIST },	/* Alt+0 */
-	{ NEW_KEY(5), ORDER_MENU },	/* Alt+Space */
-	{ CODE(0x21), ORDER_MENU + 1 },	/* Alt+F */
-	{ CODE(0x12), ORDER_MENU + 2 },	/* Alt+E */
-	{ CODE(0x1F), ORDER_MENU + 3 },	/* Alt+S */
-	{ CODE(0x13), ORDER_MENU + 4 },	/* Alt+R */
-	{ CODE(0x2E), ORDER_MENU + 5 },	/* Alt+C */
-	{ CODE(0x20), ORDER_MENU + 6 },	/* Alt+D */
-	{ CODE(0x19), ORDER_MENU + 7 },	/* Alt+P */
-	{ CODE(0x18), ORDER_MENU + 8 },	/* Alt+O */
-	{ CODE(0x11), ORDER_MENU + 10 },	/* Alt+W */
-	{ CODE(0x23), ORDER_MENU + 11 },	/* Alt+H */
+	{ NEW_KEY(5), ORDER_MENU + BAR_SYSTEM },	/* Alt+Space */
+	{ CODE(0x21), ORDER_MENU + BAR_FILE },	/* Alt+F */
+	{ CODE(0x12), ORDER_MENU + BAR_EDIT },	/* Alt+E */
+	{ CODE(0x1F), ORDER_MENU + BAR_SEARCH },	/* Alt+S */
+	{ CODE(0x13), ORDER_MENU + BAR_RUN },	/* Alt+R */
+	{ CODE(0x2E), ORDER_MENU + BAR_COMPILE },	/* Alt+C */
+	{ CODE(0x20), ORDER_MENU + BAR_DEBUG },	/* Alt+D */
+	{ CODE(0x19), ORDER_MENU + BAR_PROJECT },	/* Alt+P */
+	{ CODE(0x18), ORDER_MENU + BAR_OPTIONS },	/* Alt+O */
+	{ CODE(0x11), ORDER_MENU + BAR_WINDOW },	/* Alt+W */
+	{ CODE(0x23), ORDER_MENU + BAR_HELP },	/* Alt+H */
 	{ CODE(0x2D), ORDER_QUIT },	/* Alt+X */
 	{ NEW_KEY(4), ORDER_CUT },	/* Shift+Del */
 	{ NEW_KEY(2), ORDER_PASTE },	/* Shift+Ins */

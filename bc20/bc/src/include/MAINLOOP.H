@@ -7,31 +7,28 @@
 /* A part gives back what comes next: the number of another part, or an order, or DONE (IDEMAIN.H): the active window.
    windowKind.help has the part for each kind of window */
 #define STAY		(-1)		/* a command: the menu stays. The main loop goes to the active window, too */
-#define IN_EDITOR	1
-#define IN_MENUS	3
-#define IN_MESSAGES	4
-#define IN_OUTPUT	5
-#define IN_WATCHES	6
-#define IN_WINDOW	7		/* the active one */
-#define IN_HELP		8		/* the page that was there last; and with another one: */
-#define IN_HELP_ON_HELP	10
-#define IN_HELP_CONTENTS 11
-#define IN_HELP_F1	12		/* about helpNumber */
-#define IN_PREVIOUS_TOPIC 13
-#define IN_HELP_INDEX	14
-#define IN_TOPIC_SEARCH	15		/* the word at the cursor */
-#define IN_REGISTERS	16
-#define IN_INSPECTOR	17		/* shownInspector */
-#define IN_PROJECT	18
+#define PART_EDITOR	1
+#define PART_MENUS	3
+#define PART_MESSAGES	4
+#define PART_OUTPUT	5
+#define PART_WATCHES	6
+#define PART_WINDOW	7		/* the active one */
+#define PART_HELP		8		/* the page that was there last; and with another one: */
+#define PART_HELP_ON_HELP	10
+#define PART_HELP_CONTENTS 11
+#define PART_HELP_F1	12		/* about helpNumber */
+#define PART_PREVIOUS_TOPIC 13
+#define PART_HELP_INDEX	14
+#define PART_TOPIC_SEARCH	15		/* the word at the cursor */
+#define PART_REGISTERS	16
+#define PART_INSPECTOR	17		/* shownInspector */
+#define PART_PROJECT	18
 
 /* Orders are the numbers of keys that no part uses itself; the table at DS:235E gives them, statusItem.key and
    rightButtonDoes have them, too. STATLINE.H has the names of those that stand in the last line of the screen,
    DEBUGGER.H and TRANSFER.H of others */
 #define ORDER_QUIT		(-126)
 #define ORDER_NEXT_WINDOW	(-125)
-#define ORDER_TOPIC_AT_CURSOR	(-122)
-#define ORDER_TOPIC_AT_MOUSE	(-121)		/* what the right button can do. The place is lastKey->at */
-#define ORDER_CONTENTS		(-119)
 #define ORDER_ZOOM		(-117)
 #define ORDER_USER_SCREEN	(-108)
 #define ORDER_GO_TO_MOUSE	(-103)		/* right button */
@@ -55,7 +52,18 @@
 #define ORDER_DRAG_CORNER	(-76)		/* at the bottom right */
 #define ORDER_DRAG_TITLE	(-75)		/* the window moves */
 #define ORDER_SIZE_MOVE		(-74)
-#define ORDER_MENU		(-73)		/* and up: opens the item of this number in the menu bar */
+#define ORDER_MENU		(-73)		/* and up: opens the item of this number in the menu bar: */
+#define BAR_SYSTEM	0
+#define BAR_FILE	1
+#define BAR_EDIT	2
+#define BAR_SEARCH	3
+#define BAR_RUN		4
+#define BAR_COMPILE	5
+#define BAR_DEBUG	6
+#define BAR_PROJECT	7
+#define BAR_OPTIONS	8
+#define BAR_WINDOW	10		/* 9 is the gap before it */
+#define BAR_HELP	11
 #define ORDER_CUT		(-61)
 #define ORDER_PASTE		(-60)
 #define ORDER_COPY		(-59)

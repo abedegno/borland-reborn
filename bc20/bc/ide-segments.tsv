@@ -1,6 +1,6 @@
 # The 136 segments of BC.EXE that had no source of bcc when this was made; a survey by scripts, not kept up to date. same, similar, own: bytes in functions with that likeness to another program. PLAN.md explains it
 # segment	para	kind	bytes	code	functions	near	frames	stubs	jmp $+0	same	similar	own	nearest program	package	subsystem	what	basis	callers	callees	DGROUP used
-seg001	0043	res	657	TASM	12	1	0	0	0	0	0	657	-	A2	keyboard	KEYS.ASM of xloader/src/bcx: BIOS keyboard	known source; not compared here	seg024:7 ovr182:3 ovr143:2 seg014:1 ovr163:1		0003-001A
+seg001	0043	res	657	TASM	12	1	0	0	0	0	0	657	-	A2	keyboard	KEYS.ASM of xloader/src/loader: BIOS keyboard	known source; not compared here	seg024:7 ovr182:3 ovr143:2 seg014:1 ovr163:1		0003-001A
 seg006	006C	res	139	C -O	2	0	2	0	0	0	69	70	BC20:CM:DELAY:69	A4	library	DELAY of Turbo C++'s CM.LIB, 98%	measured	ovr172:2 ovr149:1 ovr150:1 ovr151:1 ovr157:1 ovr176:1 ovr178:1	seg000:1	-
 seg011	0074	res	5815	C	22	15	22	0	1	0	0	5815	-	T1	build	driver of compile, make and link	callers, texts	ovr182:6 seg014:5 ovr170:5 seg011:3 ovr174:2 ovr121:1	seg051:32 ovr180:21 ovr174:14 ovr344:13 seg048:13 seg091:12 ovr120:12 ovr133:11	00B8-A6D8
 seg013	01E0	res	145	C -O	1	0	1	0	0	0	0	145	-	T2	build	number helper for the start of programs; uses the breakpoint texts ovr138	calls	ovr163:1	ovr138:3 seg092:2 seg048:1	14AC-14F4

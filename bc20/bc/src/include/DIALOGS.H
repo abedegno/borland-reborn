@@ -3,7 +3,7 @@
 #define DIALOGS_H
 #include "DIALOG.H"
 
-/* ---- CODEDLG.C (ovr119) */
+/* ---- CODEDLG.C */
 extern char far tinyText[];
 extern char far smallText[];
 extern char far mediumText[];
@@ -18,7 +18,7 @@ extern dialog far codeGenDialog;
 extern dialog far moreCodeDialog;
 extern dialog far cppDialog;
 
-/* ---- EXITDLG.C (ovr121) */
+/* ---- EXITDLG.C */
 extern char far dosStandardText[];
 extern char far dosOverlayText[];
 extern char far windowsAllFunctionsExportableText[];
@@ -29,7 +29,7 @@ extern char far windowsDllExplicitFunctionsText[];
 extern dialog far prologDialog;
 extern dialog far applicationDialog;
 
-/* ---- TOOLDLG.C (ovr124) */
+/* ---- TOOLDLG.C */
 extern dialog far makeDialog;
 extern char far standardDosExeText[];
 extern char far overlaidDosExeText[];
@@ -42,13 +42,13 @@ extern dialog far directoriesDialog;
 extern dialog far argumentsDialog;
 extern dialog far informationDialog;
 
-/* ---- OPTIMDLG.C (ovr129) */
+/* ---- OPTIMDLG.C */
 extern dialog far optimizeDialog;
 
-/* ---- SOURCDLG.C (ovr130) */
+/* ---- SOURCDLG.C */
 extern dialog far sourceDialog;
 
-/* ---- WARNDLG.C (ovr132) */
+/* ---- WARNDLG.C */
 extern button far messagesPortability;
 extern button far messagesAnsiViolations;
 extern button far messagesCppWarnings;
@@ -64,7 +64,7 @@ extern button far frequentOk;
 extern dialog far frequentDialog;
 extern dialog far moreFrequentDialog;
 
-/* ---- BREAKDLG.C (ovr137) */
+/* ---- BREAKDLG.C */
 extern listBox far breakpointList;
 extern button far breakpointsAt;
 extern dialog far breakpointsDialog;
@@ -76,7 +76,7 @@ extern dialog far breakEditDialog;
 extern inputField far symbolNameField;
 extern dialog far breakAtDialog;
 
-/* ---- FILEDLG.C (ovr142) */
+/* ---- FILEDLG.C */
 extern caption far pathTitle;
 extern caption far filenameExtTitle;
 extern caption far fileSizeTitle;
@@ -102,7 +102,7 @@ extern dialog far changeDirDialog;
 extern inputField far addItemNameField;
 extern dialog far addItemDialog;
 
-/* ---- EVALDLG.C (ovr144) */
+/* ---- EVALDLG.C */
 extern inputField far expressionField;
 extern inputField far resultField;
 extern inputField far newValueField;
@@ -118,7 +118,7 @@ extern dialog far watchDialog;
 extern listBox far callStackList;
 extern dialog far callStackDialog;
 
-/* ---- MISCDLG.C (ovr147) */
+/* ---- MISCDLG.C */
 extern dialog far aboutDialog;
 extern caption far errorLine1Title;
 extern caption far errorLine2Title;
@@ -149,7 +149,7 @@ extern dialog far helpWindowDialog;
 extern listBox far windowsList;
 extern dialog far windowListDialog;
 
-/* ---- ENVIRDLG.C (ovr154) */
+/* ---- ENVIRDLG.C */
 extern dialog far preferencesDialog;
 extern dialog far shortPreferencesDialog;
 extern dialog far editorDialog;
@@ -157,7 +157,7 @@ extern dialog far mouseDialog;
 extern dialog far saveOptionsDialog;
 extern dialog far desktopDialog;
 
-/* ---- FINDDLG.C (ovr156) */
+/* ---- FINDDLG.C */
 extern inputField far enterNewLineNumberField;
 extern dialog far goToLineDialog;
 extern inputField far textToFindField;
@@ -168,7 +168,7 @@ extern dialog far replaceDialog;
 extern inputField far functionNameField;
 extern dialog far locateDialog;
 
-/* ---- PROJDLG.C (ovr171) */
+/* ---- PROJDLG.C */
 extern caption far sourceNameTitle;
 extern listBox far includeFilesList;
 extern dialog far includesDialog;

@@ -34,11 +34,13 @@
 #include "WATCH.H"
 #include "PROJFILE.H"
 #include "EDBUFFER.H"
+#include "DEBUGGER.H"
+#include "MENUS.H"
+#include "PROJWIN.H"
+#include "MAINLOOP.H"
 
 #define BUFFER_SIZE	4096
 #define POLYNOMIAL	0x8404		/* of the check sum */
-#define READ_ONLY	0
-#define NEW_FILE	3
 #define HEAD_SIZE	(2 * sizeof(int))	/* of a section or an option */
 #define OUTPUT_LIST	(-16)		/* as the handle of a file: the list movedBlockText */
 #define SAME_VERSION	1
@@ -59,21 +61,8 @@ extern char contextTitle[];			/* DS:0050 */
 extern int configVersion;			/* DS:0067 */
 extern char configTitle[];			/* DS:0069 */
 
-extern int breakpointCount;			/* DS:8D78 */
-
-extern unsigned imageSize(void far *image);			/* 0AAB:0015 */
 extern void OVR_NEW_DATA(void far *image, unsigned size);
-extern void refreshStatus(int how);				/* 03FF:02B1: draws the last line when statusText is another one */
-extern void startNotes(int withText);				/* 11F4:0C81 */
-extern int saveEditorsTexts(int unasked);				/* 11F4:2B92: 0 when the user stops it */
 #define TEXT_CHANGED	1
-extern void readTransfers(void);				/* 12AB:0300 */
-extern void updateMenuTitles(void);				/* 12AB:0010 */
-extern void deleteAllBreaks(void);				/* 1197:0165 */
-extern void restoreDebugger(void);				/* 11C2:04E8 */
-extern void closeMenus(int level);				/* 124A:1912 */
-extern void showProjectAgain(void);				/* 125F:031C */
-extern void LONG_JUMP(void far *frame, int result);
 
 char withoutProject;
 char timesOfClosing;				/* commandCloseProject() is at work */
@@ -81,12 +70,12 @@ unsigned check;
 int contextFile;				/* the file that is read or written */
 char anyProjectLoaded;
 int noNameChosen;
-char pchFileName[80];
+char pchFileName[PATH_SIZE];
 unsigned buffer;				/* handle, or 0 */
 unsigned placeInBuffer;
-char configurationFile[80];
+char configurationFile[PATH_SIZE];
 int oldProjectCheck;				/* check sums of what is in the files */
-char contextDesktopName[80];
+char contextDesktopName[PATH_SIZE];
 unsigned bufferLimit;				/* up to where it is filled; when a file is written: its size, or 0 before the first byte */
 int freeFlag;					/* match: nothing uses these two bytes */
 int sumOfConfig;
@@ -105,6 +94,7 @@ static void near addToCheck(char c)
 		else check = check >> 1;
 }
 
+/* the check sum of all options and texts that the sections of the list have */
 static int near checkOfList(register struct section *list)
 {
 	register struct option *option;
@@ -236,6 +226,7 @@ static void near readAll(int file, char far *to, register int size)
 
 /* ---- reading */
 
+/* the option with this number in the list that begins here, or 0 */
 static struct option *near findOption(int id, register struct option *option)
 {
 	for (; option->id != END_OF_LIST; option++)
@@ -243,6 +234,7 @@ static struct option *near findOption(int id, register struct option *option)
 	return 0;
 }
 
+/* the section with this number, or 0 */
 static struct section *near findSection(int id, register struct section *list)
 {
 	for (; list->id != END_OF_LIST; list++)
@@ -360,7 +352,7 @@ static void near readSavedWindows(register struct sectionHead *head, register in
 }
 
 /* reads the sections of a list; others are left out.
-   bug: a section that is not in the list is looked at before the test for 0, at DS:0000 (only read; it does no harm: there is a 0) */
+   bug (read, not run): a section that is not in the list is looked at before the test for 0, at DS:0000 (it does no harm: there is a 0) */
 static int near readSections(struct section *list)
 {
 	struct sectionHead head;
@@ -478,6 +470,7 @@ next:
 
 /* ---- writing */
 
+/* makes the file and writes its title, mark and version. 0 when it fails; the user has been told */
 static int near createFile(register char *name, register char *title, int version)
 {
 	int length;
@@ -715,12 +708,12 @@ void applyNewValues(void)
 	takeOptions();
 	screenSmallLetters = 0;
 	_DX = ideScreen.adapter;		/* match: the original has the value in DX too; setRightButton() changes it only later */
-	if (screenSize > 25 && _DX & (VA_EGA | VA_VGA)) {
+	if (screenSize > USUAL_ROWS && _DX & (VA_EGA | VA_VGA)) {
 		screenSmallLetters = 1;
-		if (_DX & VA_EGA) screenSize = 43;
-		else screenSize = 50;
+		if (_DX & VA_EGA) screenSize = EGA_ROWS;
+		else screenSize = VGA_ROWS;
 	}
-	else screenSize = 25;
+	else screenSize = USUAL_ROWS;
 	setRightButton(rightButtonDoes);
 }
 
@@ -747,7 +740,7 @@ int projectChangesToSave(void)
 	return listUnequal(listOfFile(PROJECT_LIST), oldProjectCheck) || mustSaveProject || readState(projectNotes) & TEXT_CHANGED;
 }
 
-/* bug: returns an unset number when the file cannot be made (only read) */
+/* bug (read, not run): returns an unset number when the file cannot be made */
 int saveConfig(void)
 {
 	int good;
@@ -804,7 +797,7 @@ void saveDesktopFile(int closeWindows, register int windowsToo)
 static void near leaveDesktop(register char *name)
 {
 	char found = 0;
-	char desktop[80];
+	char desktop[PATH_SIZE];
 
 	if (*name != 0) {
 		desktopNameOf(desktop, name);
@@ -860,13 +853,13 @@ void readDesktopOf(register char *name)
 
 #define NOT_OPENED	0		/* what openProject() has done */
 #define OPENED		1
-#define STOPPED		2		/* by the user */
+#define STOPPED_BY_USER		2		/* by the user */
 
 /* closes the project that is open, and opens this one, or a new one when there is no such file. Returns a command */
 static int near openProject(char *name, register int *result)
 {
 	int version;
-	char desktop[80], path[80];
+	char desktop[PATH_SIZE], path[PATH_SIZE];
 
 	if (splitName(copyText(path, name)) & HAS_WILDCARD)
 		if (runFileDialog(path, path, ".PRJ", &openProjectDialog) == -1) {
@@ -874,7 +867,7 @@ static int near openProject(char *name, register int *result)
 			return DONE;
 		}
 	if (*projectName != 0 && autoSaveDesktop && !saveEditorsTexts(0)) {
-		*result = STOPPED;
+		*result = STOPPED_BY_USER;
 		return -1;
 	}
 	restoreDebugger();
@@ -932,7 +925,7 @@ static int near openProject(char *name, register int *result)
 int loadProjectByName(char *name)
 {
 	int command, result;
-	char directory[80];
+	char directory[PATH_SIZE];
 
 	withoutProject = 0;
 	command = openProject(name, &result);
@@ -945,13 +938,13 @@ int loadProjectByName(char *name)
 }
 
 /* without a project the IDE has TCDEF.DPR for one.
-   bug: a call from openProject(), when that file is not good, only takes 1 from timesOfClosing, so after the end it is -1 and the command does
-   nothing more than this (only read) */
+   bug (read, not run): a call from openProject(), when that file is not good, only takes 1 from timesOfClosing, so after the end it is -1 and the command does
+   nothing more than this */
 int commandCloseProject(void)
 {
 	register int command = DONE;
 	int result;
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (!(int)timesOfClosing) {
 		timesOfClosing++;
@@ -960,7 +953,7 @@ int commandCloseProject(void)
 		else STRING_APPEND(STRING_COPY(name, systemPath), "TCDEF.DPR");
 		withoutProject = 1;
 		command = openProject(name, &result);
-		if (result != STOPPED) {
+		if (result != STOPPED_BY_USER) {
 			withoutProject = 1;
 			showProjectAgain();
 		}
@@ -977,7 +970,7 @@ int commandOpenProject(void)
 	if (noNameChosen) return DONE;
 	applyNewValues();
 	showProjectAgain();
-	return 0x12;
+	return PART_PROJECT;
 }
 
 /* ---- all of them */

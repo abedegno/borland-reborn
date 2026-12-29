@@ -43,6 +43,7 @@ extern struct saved far *usualRecord(int n, int kind);		/* state is SAVED_FILE *
 extern int recordCount(int kind);
 extern void keepWindow(struct window near *w);
 extern void takeOldPlace(struct window near *w);
+extern void beginSavedList(void);		/* 11C6:0623 */
 extern void saveAll(int close);
 extern int reopenAllKept(void);
 extern void reopenRecord(int n, int kind);

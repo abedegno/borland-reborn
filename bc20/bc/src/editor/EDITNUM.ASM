@@ -13,7 +13,7 @@
 	extrn	EK_NEXT_SEGMENT:far
 
 EDIT2_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 	public	MCMD_GOTO_OLD_LINE, MCMD_NUMBER_LINES, MCMD_OLD_LINE_NUMBER
 
 ; command: numbers the lines anew
@@ -27,7 +27,7 @@ MCMD_NUMBER_LINES	proc	far
 	add	ax, [bx].textLines
 	add	bx, size TEXT
 @@check:
-	cmp	bx, textsEnd
+	cmp	bx, ds:textsEnd
 	jb	@@next
 	LEAVEPROC
 MCMD_NUMBER_LINES	endp
@@ -35,7 +35,7 @@ MCMD_NUMBER_LINES	endp
 ; command: the cursor goes to the line whose old number is argument. Carry: it is deleted
 MCMD_GOTO_OLD_LINE	proc	far
 	EDITPROC
-	mov	ax, argument
+	mov	ax, ds:argument
 	mov	bx, offset texts
 	mov	dx, 1
 	jmp	@@check
@@ -56,12 +56,12 @@ MCMD_GOTO_OLD_LINE	proc	far
 	add	dx, [bx].textLines
 	add	bx, size TEXT
 @@check:
-	cmp	bx, textsEnd
+	cmp	bx, ds:textsEnd
 	jb	@@nextNumbered
 	call	EK_GOTO_FIRST_SEGMENT
 	call	EK_LOAD_EDIT
 @@nextText:
-	mov	bx, current
+	mov	bx, ds:current
 	mov	cx, [bx].textNumber
 	jcxz	@@lines
 @@following:
@@ -78,8 +78,8 @@ MCMD_GOTO_OLD_LINE	proc	far
 	jb	@@jumpLeave
 	mov	dx, [bx].textEnd
 	mov	bx, size NEAR_LINE
-	mov	cx, argument
-	mov	ax, firstLine
+	mov	cx, ds:argument
+	mov	ax, ds:firstLine
 	jmp	@@checkLine
 @@nextLine:
 	cmp	cx, es:[bx].lineNumber
@@ -93,18 +93,19 @@ MCMD_GOTO_OLD_LINE	proc	far
 	jb	@@nextLine
 	jmp	@@following
 @@found:
-	mov	win.line, ax
-	mov	paintLine, ax
-	mov	win.column, 1
+	mov	ds:win.line, ax
+	mov	ds:paintLine, ax
+	mov	ds:win.column, 1
 	clc
 @@leave:
 	LEAVEPROC
 MCMD_GOTO_OLD_LINE	endp
 
-; command: result = the old number of the line that is argument now, 0: it is new
+; command: result = the old number of the line that is argument now, 0: it is new.
+; bug (read, not run): when the lines of the block have their own numbers it takes the line of the cursor instead
 MCMD_OLD_LINE_NUMBER	proc	far
 	EDITPROC
-	mov	ax, argument
+	mov	ax, ds:argument
 	call	EK_FIND_LINE_SEGMENT
 	call	EK_LOAD_EDIT
 	jb	@@none
@@ -124,7 +125,7 @@ MCMD_OLD_LINE_NUMBER	proc	far
 @@numbered:
 	add	ax, cx
 @@set:
-	mov	result, ax
+	mov	ds:result, ax
 	LEAVEPROC
 MCMD_OLD_LINE_NUMBER	endp
 

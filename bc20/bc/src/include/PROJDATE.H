@@ -8,4 +8,6 @@ typedef struct {
 } projectDate;
 extern projectDate far projectChanged;		/* 1298:0000 */
 
+extern long timeNow(void);			/* 118C:0103: as DOS has it for a file */
+
 #endif

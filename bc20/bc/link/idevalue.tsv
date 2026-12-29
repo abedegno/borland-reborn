@@ -1,0 +1,4 @@
+# variables with another start value or size in the IDE: name, line, why
+OPTION_SOURCE_DEBUG	db 001h	read in BC.EXE, 66A9
+OPTION_EXPAND_INLINES	db 000h	read in BC.EXE, 6710
+SEARCH_BUFFER	db 128 dup (?)	128 bytes in both programs; in DGROUP.ASM the last 14 stand in _BSSEND

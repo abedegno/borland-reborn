@@ -5,7 +5,7 @@ program. The compiler in it is the command-line compiler `BCC.EXE`, whose comple
 [../bcc/src/](../bcc/src/). This directory shows which of those sources give `BC.EXE`'s code too. The aim is
 one source for both programs, with `#ifdef IDE` only where the IDE really has different code.
 
-**This is not a complete source of `BC.EXE`,** and nothing here builds the program. The compiler is matched except for a few small
+**This is not a complete source of `BC.EXE`.** `make trial` links the program, with the original's bytes where a source is missing. The compiler is matched except for a few small
 files. Work on the IDE's own code (menus, editor, debugger, project manager) has begun in [src/](src/): [PLAN.md](PLAN.md) has the plan
 and what is known, and `../../.venv/bin/python tools/idetest.py` is its test.
 
@@ -80,10 +80,45 @@ Install Borland C++ 2.0 in `toolchains/` ([../../docs/SETUP.md](../../docs/SETUP
 | `../../.venv/bin/python tools/gather.py` | compare the segments made of single functions |
 | `../../.venv/bin/python tools/segments.py` | write `segments.tsv` from the last full comparison |
 | `../../.venv/bin/python tools/switches.py` | try each source with other switches |
+| `make trial` | link the whole program and compare it, [see below](#the-trial-link) |
+| `../../.venv/bin/python tools/trial/checknames.py RENAMES.tsv` | do new names of functions fit the order of the stubs in both programs? Run `tools/trial/nameorder.py` first |
 
 After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an identical `BCC.EXE`:
 `cd ../bcc && ../../.venv/bin/python ../../exhume/tools/gate.py check --all`. So must `make check` in
 [../xloader/](../xloader/) for its five programs, which use the same sources.
+
+## The trial link
+
+`make trial` links `BC.EXE` with Borland's TLINK 4.0 (3.0 and 3.01 gave the same file when all of it was fillers) and compares it with the original, region by
+region. What has no source yet comes from a filler: an object made from your own copy of `BC.EXE`, in `build/bclink/`. No such object belongs in the repository.
+A part with a source always uses the source, also when the result is wrong.
+
+- [link/targets.tsv](link/targets.tsv) has the best result: bytes from sources, bytes that differ. A better one is written there, a worse one is an error.
+- [link/kinds.tsv](link/kinds.tsv) counts what the tool still corrects in the objects before the link. More of a kind is an error, except for names and classes of segments, where each new overlay adds one. `make trial-accept` takes the
+  present numbers, for instance after a new source brought its own corrections.
+- [link/link.tsv](link/link.tsv) lists the modules and their places; it is made from the other tables. `link/more.tsv` takes a new source with one line,
+  `link/except.tsv` leaves one out or gives it another place, `link/units.tsv` names sources that were one module, `link/split.tsv` a source that was several.
+- A change that is not ready can be tried first: a file in `patched/` is taken instead of the one of the same name in `src/`, `../bcc/src/` or `../tlink/src/`.
+- The compiler's data comes from [../bcc/src/data/DGROUP.ASM](../bcc/src/data/DGROUP.ASM): both programs hold the same modules, and `tools/trial/cdata.py` cuts the
+  file where the distance between them changes.
+
+The bytes that still differ are the order of relocations, one stub (`ovr190`, `INLINASM.ASM` and `ASMOPND.C`) and six letters. [link/relorder.tsv](link/relorder.tsv) lists the original's order for
+the relocations of the heap and of the compiler's data, whose sources do not give it. The tool applies the list to a copy, `build/bclink/out/LISTED.EXE`, to show that nothing
+else is wrong there. The file that TLINK writes and the target do not use it.
+
+What the link does not prove:
+
+- **The order of the modules** was derived from `BC.EXE` (its segments, stubs and relocations). TLINK confirms that it fits, not that it is the only one.
+- **Values read in `BC.EXE`.** These come from the original, so their agreement says nothing: start values in `link/idevalue.tsv`, near functions in
+  `link/near.tsv`, pointers to the IDE's settings in the compiler's data (`build/bclink/cdata.py.log` lists them), and what the files of
+  [src/data/](src/data/) say they took from there.
+- **Names and classes of segments, and names of functions.** The program does not show them. The class of data overlays is the exception: with `OVRCODE`
+  TLINK cannot link the pointers in them, with `@OVYDATA` it can.
+- **Everything that `kinds.tsv` counts,** above all the order of public names in about 95 compiler modules, which gives the order of the stubs' entries.
+
+The six letters by which the end of the overlay manager's data differs are the names `BC.EXE` and `G:\`: they are in capitals in the original. TLINK makes its whole
+command line small, also in a response file. The linker inside the IDE has no command line and keeps the names as they are, so Borland probably linked `BC.EXE`
+in an IDE. That is inferred from TLINK's source, not tried.
 
 ## The switches
 
@@ -120,7 +155,7 @@ After a change to [../bcc/src/](../bcc/src/), BCC's own check must still give an
   start of 1423, not beside the rest of their source. [gather.tsv](gather.tsv) lists them, and `tools/gather.py` puts these segments together from the
   same sources and compares every byte. A few functions in them are only in the IDE; in the sources they are under `#ifdef IDE_GATHERED`.
 - The overlay manager has six more routines, for overlays that hold data (`overlay/OVRLOAD.ASM`).
-- TLINK's demangler, [../tlink/src/UNMANGLE.C](../tlink/src/UNMANGLE.C), is in the IDE a second time (segment 1333), compiled with `-mm! -p -Y`.
+- TLINK's demangler, [../tlink/src/UNMANGLE.C](../tlink/src/UNMANGLE.C), is in the IDE a second time (segment 1333), compiled with `-mm! -p -Y -d`.
 - The assembler takes the output file's extension from its name, not from a flag.
 
 ## What is left

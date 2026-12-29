@@ -4,8 +4,6 @@
 #include "IDETEXT.H"		/* yesText, noText */
 
 extern char versionText[];                        /* DS:008E */
-extern int screenSmallLetters;                           /* DS:8E8C */
-extern char evalExpression[256];                  /* DS:8F0C */
 extern char resultLine[256];                      /* DS:901C */
 extern char valueEntered[256];                    /* DS:911C */
 extern int mouseReversed;                         /* DS:923A */
@@ -16,13 +14,13 @@ extern int searchFromBeginning;                         /* DS:94D4 */
 extern int editAuto;                        /* DS:94D8 */
 extern int findRegularExpression;                           /* DS:94DA */
 extern int editUseTabs;                           /* DS:94DC */
-extern int editInsert;                            /* DS:94E0 */
+extern int isOverwriteMode;                            /* DS:94E0: the opposite of the check box Insert mode */
 extern int findBack;                          /* DS:94E2 */
 extern int optimalFill;                       /* DS:94E4 */
 extern int findCase;                              /* DS:94EE */
 extern int confirmEveryChange;                         /* DS:94F0 */
 extern int editThroughTabs;                 /* DS:94F2 */
-extern int keepBlocks;                  /* DS:94F4 */
+extern int keysReplace;                  /* DS:94F4: keys replace the block: the opposite of Persistent blocks */
 extern int editGroupUndos;                         /* DS:94F8 */
 extern char rangeStart[10];                       /* DS:9B68 */
 extern char rangeSize[10];                       /* DS:9B72 */

@@ -196,7 +196,7 @@ ifdef	BCX
 	mov	dl, ds:[PSP_TAIL]
 	pop	ds
 	xor	dh, dh
-	inc	dx			; the length, the 13 behind it, and one more
+	inc	dx			; for the count, the 13 at the end, and one more
 	inc	dx
 	inc	dx
 	mov	bx, SERVE_LOAD

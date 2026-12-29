@@ -278,6 +278,10 @@ void far pascal BEGIN_DEBUG_EXPRESSIONS(void)
 #endif
 
 #ifdef IDE_GATHERED     /* only in the IDE, at the start of segment 1322 */
+/* bc20/bc/src has these three by longer names, which give their places in _BSS (DEBUGTAB.H, EVALUATE.H, EVALUATE.C) */
+#define savedRegisters ownSavedRegistersSet
+#define evalDepth evalDepthItem
+#define classesMade madeClassesChain
 /* The registers of the debugged program. */
 struct DebuggedRegisters {
     unsigned int ax,bx,cx,dx,bp,si,di,ds,es;

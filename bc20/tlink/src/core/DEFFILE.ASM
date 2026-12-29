@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:968A */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:968A */ /* bcx place: CODE0 ovr323:94FD */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; DEFFILE.ASM: the module definition file (.DEF), and what comes from it: exports, imports, ordinals, the entry table and
 ; the tables of names of a new executable.
 	include	LINKER.INC

@@ -9,7 +9,7 @@
 	extrn	EK_LOAD_EDIT:far
 
 EDIT0_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_FIND_LINE_SEGMENT:far
 	public	EK_CENTER_FIX_SCREEN_POS, EK_CHECK_LAST_LINE, EK_CHECK_PLACE
@@ -20,12 +20,12 @@ EK_CHECK_LAST_LINE	proc	far
 	EDITPROC
 	push	di
 	push	bx
-	mov	ax, win.line
+	mov	ax, ds:win.line
 	inc	ax
 	call	EK_FIND_LINE_SEGMENT
 	call	EK_LOAD_EDIT
 	jb	@@leave
-; EK_FIND_A_LINE gave BX the TEXT and CX the lines before the present one
+; EK_FIND_LINE_SEGMENT gave BX the TEXT and CX the lines before the present one
 	cmp	cx, [bx].textLines
 	stc
 	je	@@leave
@@ -40,43 +40,43 @@ EK_CHECK_LAST_LINE	endp
 ScrollToMiddle	proc	near
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
-	mov	ax, win.line
-	sub	ax, win.topLine
+	mov	ax, ds:win.line
+	sub	ax, ds:win.topLine
 	jb	@@away
-	cmp	ax, win.rows
+	cmp	ax, ds:win.rows
 	jb	@@columns
 @@away:
-	mov	ax, win.rows
+	mov	ax, ds:win.rows
 	dec	ax
 	shr	ax, 1
 	neg	ax
-	add	ax, win.line
+	add	ax, ds:win.line
 	jg	@@set
 	mov	ax, 1
 @@set:
-	mov	win.topLine, ax
+	mov	ds:win.topLine, ax
 	jmp	@@wide
 @@columns:
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	cmp	ax, 1
 	adc	ax, 0
-	mov	win.column, ax
-	sub	ax, win.leftColumn
+	mov	ds:win.column, ax
+	sub	ax, ds:win.leftColumn
 	jb	@@wide
-	sub	ax, win.columns
+	sub	ax, ds:win.columns
 	jb	@@leave
 @@wide:
-	mov	win.leftColumn, 1
-	mov	ax, win.columns
-	cmp	win.column, ax
+	mov	ds:win.leftColumn, 1
+	mov	ax, ds:win.columns
+	cmp	ds:win.column, ax
 	jb	@@leave
 	shr	ax, 1
 	mov	cx, ax
 	shr	ax, 1
 	add	ax, cx
 	neg	ax
-	add	ax, win.column
-	mov	win.leftColumn, ax
+	add	ax, ds:win.column
+	mov	ds:win.leftColumn, ax
 @@leave:
 	ret
 ScrollToMiddle	endp
@@ -98,29 +98,29 @@ MCMD_CENTER_FIX_SCREEN_POS	endp
 ; line and column get values that the text has: a line behind the end becomes the last one, 0 becomes 1
 EK_CHECK_PLACE	proc	far
 	EDITPROC
-	cmp	win.column, 0
+	cmp	ds:win.column, 0
 	jne	@@line
-	mov	win.column, 1
+	mov	ds:win.column, 1
 @@line:
-	mov	ax, win.line
+	mov	ax, ds:win.line
 	test	ax, ax
 	je	@@empty
 	call	EK_FIND_LINE_SEGMENT
 	call	EK_LOAD_EDIT
 	jb	@@empty
-	mov	ax, firstLine
+	mov	ax, ds:firstLine
 	add	ax, [bx].textLines
 	dec	ax
 	je	@@empty
-	cmp	ax, win.line
+	cmp	ax, ds:win.line
 	jae	@@leave
 	jmp	@@set
 @@empty:
 	mov	ax, 1
 @@set:
-	mov	win.line, ax
-	mov	paintLine, ax
-	mov	win.column, 1
+	mov	ds:win.line, ax
+	mov	ds:paintLine, ax
+	mov	ds:win.column, 1
 @@leave:
 	LEAVEPROC
 EK_CHECK_PLACE	endp

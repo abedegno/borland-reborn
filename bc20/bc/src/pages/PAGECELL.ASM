@@ -1,7 +1,7 @@
 ; /* target: ovr327 */
 ; /* place: PAGES_TEXT ovr327:0020 */
 ; /* opts: /mu */
-; PUTCELLS.ASM: a rectangle of the page in use, from and to memory.
+; PAGECELL.ASM: a rectangle of the page in use, from and to memory.
 ;
 ; void readCells(char left, char top, char right, char bottom, void far *text, char onlyCharacters)
 ; void writeCells(char left, char top, char right, char bottom, void far *text, char onlyCharacters)

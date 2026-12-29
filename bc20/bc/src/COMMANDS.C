@@ -37,15 +37,10 @@
 #include "MENUCMDS.H"
 #include "MAINLOOP.H"
 #include "EDBUFFER.H"
+#include "COMPILER.H"
 
-#define PATH_SIZE	80
 #define FIELD_SIZE	80
 #define MOST_TRANSFERS	16
-#define FREE_PAGE	0xFFFE		/* editorWindow.page: the text is not in a window */
-#define COMMAND_BIT(bit)	(1L << (bit))
-
-extern void SET_KNOWN_FILE_TIME(char *name, long time);
-extern void leaveForGood(int code);			/* 123A:0162 */
 
 static char saveAsName[PATH_SIZE];	/* what the dialog of Save as begins with; it leaves the last name here */
 
@@ -64,7 +59,7 @@ int toErrorLine(int step)
 	register int line;
 
 	closeMenus(-1);
-	if (messageCount == 0) return STAY;
+	if (countedLines == 0) return STAY;
 	line = currentLine;
 	if ((currentLine = nextMessage(step)) == line) return STAY;
 	trackingBefore = tracking;
@@ -75,7 +70,7 @@ int toErrorLine(int step)
 		leaveToEditor = 1;
 	}
 	tracking = trackingBefore;
-	return CURRENT_FILE_NAME ? IN_EDITOR : DONE;
+	return CURRENT_FILE_NAME ? PART_EDITOR : DONE;
 }
 
 /* the menu engine calls it before it opens a menu: the system menu ends with the transfer programs */
@@ -134,7 +129,7 @@ int createNewSource(void)
 		page = putOnScreen(addWindow(EDITOR_WINDOW));
 		EDITOR_RECORD(EDITED_WINDOW)->page = page;
 		showLastWindow();
-		opened = IN_EDITOR;
+		opened = PART_EDITOR;
 	} else {
 		dropTextWindow(EDITED_WINDOW);
 		EDITED_WINDOW = before;
@@ -147,7 +142,7 @@ int writeFileCommand(void)
 	register int next = DONE;
 
 	closeMenus(-1);
-	if (!EDITED_WINDOW) return IN_MENUS;
+	if (!EDITED_WINDOW) return PART_MENUS;
 	FINISH_KEYS(EDITED_WINDOW);
 	/* the project's notes and the clipboard are not in files of their own */
 	if (EDITED_WINDOW == projectNotes) {
@@ -170,7 +165,7 @@ int saveChangedFilesCommand(void)
 int writeFileAs(void)
 {
 	closeMenus(-1);
-	if (!EDITED_WINDOW) return IN_MENUS;
+	if (!EDITED_WINDOW) return PART_MENUS;
 	if (runFileDialog(currentFile, saveAsName, dottedExtension, &saveAsDialog) == ANSWER_LEFT) return DONE;
 	if (fileExists(currentFile) && !mayOverwrite(currentFile)) return DONE;
 	FINISH_KEYS(EDITED_WINDOW);
@@ -250,7 +245,7 @@ int askForLineNumber(void)
 		raiseNewWindow(topOfKind(EDITOR_WINDOW));
 		FINISH_KEYS(EDITED_WINDOW);
 		lineNumberDialog(EDITED_WINDOW);
-		return IN_EDITOR;
+		return PART_EDITOR;
 	}
 	return next;
 }
@@ -261,7 +256,7 @@ int searchForStringCommand(void)
 	raiseNewWindow(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	findInEditor(EDITED_WINDOW);
-	return IN_EDITOR;
+	return PART_EDITOR;
 }
 
 int commandSearchReplace(void)
@@ -270,7 +265,7 @@ int commandSearchReplace(void)
 	raiseNewWindow(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	beginReplacing(EDITED_WINDOW);
-	return IN_EDITOR;
+	return PART_EDITOR;
 }
 
 int commandRepeatFind(void)
@@ -279,7 +274,7 @@ int commandRepeatFind(void)
 	raiseNewWindow(topOfKind(EDITOR_WINDOW));
 	FINISH_KEYS(EDITED_WINDOW);
 	searchLoop(EDITED_WINDOW);
-	return IN_EDITOR;
+	return PART_EDITOR;
 }
 
 /* ---- the Edit menu */
@@ -289,7 +284,7 @@ int clipboardWindowCommand(void)
 
 	closeMenus(-1);
 	EDITED_WINDOW = clipboardEditor;
-	if (EDITOR_RECORD(clipboardEditor)->page == FREE_PAGE) {
+	if (EDITOR_RECORD(clipboardEditor)->page == HAS_NO_WINDOW) {
 		makeInactive(activeWindow);
 		specialText = SAVED_CLIPBOARD;
 		page = putOnScreen(addWindow(EDITOR_WINDOW));
@@ -302,7 +297,7 @@ int clipboardWindowCommand(void)
 		CallEditor(clipboardEditor, ED_CENTER_FIX_SCREEN_POS);
 		redrawUppermost(clipboardEditor);
 	}
-	return IN_EDITOR;
+	return PART_EDITOR;
 }
 
 int copyTextCommand(void)
@@ -386,7 +381,7 @@ int showAFunction(void)
 		if (!at.file) showFatal(symbolNotFound, 0L);
 		else {
 			showLineOfFile(at);
-			next = IN_EDITOR;
+			next = PART_EDITOR;
 		}
 	}
 	return next;
@@ -437,8 +432,8 @@ int openMessages(void)
 		makeNewWindow(MESSAGE_WINDOW);
 		showPage(1);
 	}
-	enableCommands(COMMAND_BIT(CB_COPY), !messageCount);
-	enableCommands(COMMAND_BIT(CB_PRINT), !messageCount);
+	enableCommands(COMMAND_BIT(CB_COPY), !countedLines);
+	enableCommands(COMMAND_BIT(CB_PRINT), !countedLines);
 	return DONE;
 }
 

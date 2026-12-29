@@ -8,25 +8,25 @@
 /* the texts of the items that show a file name, and of the transfer programs; an empty text is no item */
 extern char menuNames[16][41];		/* DS:A08A */
 
-/* ovr136, 1197 */
+/* ---- BREAKTAB.C (1197) */
 extern int commandToggleBreakpoint(void);               /* 0A1F */
 extern int commandBreakpointList(void);                 /* 1C83 */
 
-/* ovr139, 11A7 */
+/* ---- PROJFILE.C (11A7) */
 extern int commandCloseProject(void);                   /* 1961 */
 extern int commandOpenProject(void);                    /* 19EC */
 
-/* ovr143, 11B7 */
+/* ---- DEBUGCMD.C (11B7) */
 extern int evaluateCommand(void);                       /* 06D8 */
 extern int commandDebugSetup(void);                     /* 0AFE */
 
-/* ovr163, 123A */
+/* ---- STARTUP.C (123A) */
 extern int commandAbout(void);                          /* 01AD */
 
-/* ovr165, 1245 */
+/* ---- INSPCMD.C (1245) */
 extern int commandInspect(void);                        /* 07B8 */
 
-/* ovr170, 125F */
+/* ---- PROJWIN.C (125F) */
 extern int commandNotes(void);                          /* 0347 */
 extern int commandOptionsOfItem(void);                  /* 03E9 */
 extern int commandProjectItems(void);                   /* 0D89 */
@@ -34,7 +34,7 @@ extern int commandAddItem(void);                        /* 0FA8 */
 extern int commandDeleteItem(void);                     /* 1069 */
 extern int commandShowIncludes(void);                   /* 11A1 */
 
-/* ovr172, 1268 */
+/* ---- MAINLOOP.C (1268) */
 extern int commandListWindows(void);                    /* 090C */
 extern int zoomThisWindowCommand(void);                 /* 0A30 */
 extern int sizeMoveCommand(void);                       /* 10E1 */
@@ -46,7 +46,7 @@ extern int showHelpIndexCommand(void);                  /* 145D */
 extern int lastTopicCommand(void);                      /* 1465 */
 extern int findTopicCommand(void);                      /* 146D */
 
-/* ovr173, 1270 */
+/* ---- COMMANDS.C (1270) */
 extern int loadOtherFileCommand(void);                  /* 0000 */
 extern int doSeparatorCommand(void);                    /* 0096: for lines between items */
 extern int showGivenDialog(void);                       /* 009E: shows the dialog that is the argument of the item */
@@ -90,10 +90,10 @@ extern int takeNextWindowCommand(void);                 /* 0BAA */
 extern int repaintWholeScreenCommand(void);             /* 0BB4 */
 extern int emptyAllWindowsCommand(void);                /* 0BCE */
 
-/* ovr182, 12AB */
+/* ---- TOOLS.C (12AB) */
 extern int commandRunTransfer(void);                    /* 1F2A */
 
-/* ovr185, 12BF */
+/* ---- WATCH.C (12BF) */
 extern int commandAddWatch(void);                       /* 051D */
 extern int commandDeleteWatch(void);                    /* 052A */
 extern int commandEditWatch(void);                      /* 05F2 */

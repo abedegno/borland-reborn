@@ -12,11 +12,15 @@ struct keyEvent {
 	unsigned at;		/* where the mouse was: row in the high byte, column in the low byte, from 1 on */
 };
 extern struct keyEvent *lastKey;	/* DS:222C: the one that was taken last */
+#define ROW_OF(at)	((unsigned char)((at) >> 8))
+#define COLUMN_OF(at)	((unsigned char)(at))
+#define EITHER_SHIFT	3		/* in .shifts */
 
 /* values of .key that are no keys. MOUSEINT.ASM makes C000h to CF00h of the mouse */
 #define KEY_COMMAND	0xF100		/* givenCommand */
 #define KEY_MEANING	0xF200		/* givenMeaning */
-#define KEY_F1		0x3B00
+#define CODE(scan)	((scan) << 8)	/* a key without a character, by its scan code; also what the mouse did */
+#define KEY_F1		CODE(0x3B)
 
 extern int givenMeaning, givenCommand;	/* DS:2230 2232: what KEY_MEANING and KEY_COMMAND stand for, or -1 */
 
@@ -117,7 +121,7 @@ extern int nextEvent(void);		/* 03E5: takes it */
 extern int keyReady(void);		/* 0387 */
 extern void dropKey(void);		/* 036E */
 extern void idle(void);			/* 0365 */
-extern int peekAnyKey(int givesHelp);	/* 0886: as getEvent(), without the keys that only change a state. GIVES_HELP: F1 shows help and does not come back */
+extern int peekAnyKey(int givesHelp);	/* 0886: as getEvent(), without the keys that only change a state. givesHelp: F1 shows help and does not come back */
 extern int readAnyKey(int givesHelp);	/* 093E: takes it, waits if there is none */
 extern int PEEK_KEY(void);		/* 0925: without help */
 extern int READ_KEY(void);		/* 0960 */
@@ -133,6 +137,9 @@ extern void setHint(char far *hint);		/* 0217: hintStatus with the hint of an it
 extern statusItem far *statusForState(void);	/* 0288 */
 extern void refreshStatus(int meaning);		/* 02B1 */
 #define REDRAW_STATUS	999		/* even if it is there already */
+
+/* ---- DELAY.C */
+extern void pause(int milliseconds);	/* 006C:0049 */
 
 extern int helpNumber;			/* DS:27E4: the text for F1 */
 

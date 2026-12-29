@@ -3,6 +3,8 @@
 /* INSPITEM.C: the debugger: what an Inspector window shows. A value is a block of memory with a record (inspectedItem), its texts and,
    for a class, a list of its members; the texts of a line are put behind them when the window asks for them. The declaration of a
    type as text is here, too */
+/* shared with bcc/src: the capitals and small letters matter for the place in _BSS, not for the public name */
+#define EVALUATION_JUMP_BUFFER	Evaluation_jump_buffEr
 #include "RTL.H"
 #include "HEAPPOOL.H"
 #include "FILENAME.H"
@@ -12,20 +14,35 @@
 #include "SHOWVAL.H"
 #include "INSPITEM.H"
 
-extern void cdecl C0_TERMINATE(int code);
-extern void floatToExtended(void far *from, extended far *to);		/* seg097_0009 */
-extern void doubleToExtended(void far *from, extended far *to);		/* seg097_0076 */
-extern long timeOfProgram;					/* DS:A87C */
-extern signed char registerPlaces[];				/* DS:31EE */
+/* ---- the variables, in the order in which they lie in _BSS. DEBUGTAB.H says why some names stand for longer ones */
+#define symbolAgain		ideSymbolAgainSet
+#define nextName		nextNameWord
+#define dataSegment		dataSegmentSet
+#define stackSegment		stackSegmentData
+#define savedNames		savedNamesShared
+#define declarationLength	declarationLengthVariable
+#define declarationEnd		ownDeclarationEnd
 
-extern foundName *nextName;		/* DS:A8CE: for foundBefore() */
-extern unsigned dataSegment, stackSegment;	/* DS:A8D0, A8D2: places for a segment, for outputSegment */
-extern unsigned savedNames;		/* DS:A8D6 */
-extern int roomLeft;			/* DS:A8F0: how much longer the text of a value may become */
-extern unsigned declarationLength;	/* DS:A8F6 */
-extern char _ss *declarationText, _ss *declarationEnd;	/* DS:A8F8, A8FA */
-extern char *valueStart;		/* DS:A8FC */
-extern symbol symbolAgain;		/* DS:A89C */
+symbol symbolAgain;
+char theUnusedTextItem[40];	/* nothing refers to these bytes (inferred that they were a variable) */
+foundName *nextName;	/* for foundBefore() */
+unsigned dataSegment;	/* places for a segment, for outputSegment */
+unsigned stackSegment;
+signed char namesAreSaved;
+signed char namesAreRepeated;
+unsigned savedNames;
+unsigned codeOfMain;
+unsigned itemUsed;
+unsigned itemRoom;
+unsigned EVALUATION_JUMP_BUFFER[7];
+unsigned far *itemBlock;
+int roomForValue;	/* how much longer the text of a value may become */
+unsigned shownSize;
+unsigned errnoIsIn;
+unsigned declarationLength;
+char _ss *typeBuffer;
+char _ss *declarationEnd;
+char *valueStart;
 
 #define FIRST_OWN_TYPE	0x18		/* the numbers below are types that every program has */
 #define BLOCK_STEP	0x100
@@ -33,8 +50,6 @@ extern symbol symbolAgain;		/* DS:A89C */
 #define VALUE_LENGTH	0xFA		/* the most characters */
 #define NEW_TEXT	0xFFFF		/* showValue(): in the item's block */
 #define DECLARED	80
-#define SEGMENT_OF(p)	(((unsigned *)&(p))[1])
-#define OFFSET_OF(p)	(*(unsigned *)&(p))
 
 signed char showInherited = 1, showFunctions = 1, showDecimal = 1, showHex = 1;
 unsigned USE_STATE = 0;
@@ -68,10 +83,10 @@ unsigned reserveRoom(unsigned size)
 	at = itemUsed;
 	itemUsed += size;
 	if (itemUsed < at) C0_TERMINATE(2);
-	if (itemUsed > itemSize) {
-		itemSize = itemUsed + BLOCK_STEP - 1 & ~(BLOCK_STEP - 1);
-		if (!itemSize) C0_TERMINATE(2);
-		if (RESIZE_POOL_BLOCK(itemBlock, itemSize)) {
+	if (itemUsed > itemRoom) {
+		itemRoom = itemUsed + BLOCK_STEP - 1 & ~(BLOCK_STEP - 1);
+		if (!itemRoom) C0_TERMINATE(2);
+		if (RESIZE_POOL_BLOCK(itemBlock, itemRoom)) {
 			USE_STATE = 0;
 			LONG_JUMP(EVALUATION_JUMP_BUFFER, -1);
 		}
@@ -79,20 +94,21 @@ unsigned reserveRoom(unsigned size)
 	return at;
 }
 
-/* for moreRoom of SHOWVAL.C */
+/* for growOutput of SHOWVAL.C */
 int getTextRoom(void)
 {
 	register int n;
 
-	if (roomLeft) {
-		n = roomLeft > VALUE_STEP ? VALUE_STEP : roomLeft;
-		roomLeft = roomLeft - n;
+	if (roomForValue) {
+		n = roomForValue > VALUE_STEP ? VALUE_STEP : roomForValue;
+		roomForValue = roomForValue - n;
 		reserveRoom(n);
 		return n;
 	}
 	return 0;
 }
 
+/* takes a bit field out of VALUE; ID says whether it has a sign */
 static unsigned near bitsOf(unsigned value, int shift, int width, int id)
 {
 	unsigned n, limit;
@@ -140,14 +156,14 @@ int inspect(char far *text, unsigned far *block, textPlace place, int unused)
 	stackSegment = _SS;
 	itemBlock = block;
 	item = 0;
-	itemUsed = itemSize = sizeof(inspectedItem);
-	if (RESIZE_POOL_BLOCK(block, itemSize)) return ITEM_NO_ROOM;
+	itemUsed = itemRoom = sizeof(inspectedItem);
+	if (RESIZE_POOL_BLOCK(block, itemRoom)) return ITEM_NO_ROOM;
 	USE_STATE = 1;
 	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
-	ITEM(noText) = (char *)(itemSize - 1);
+	ITEM(noText) = (char *)(itemRoom - 1);
 	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
 	setEvaluationPlace(place);
-	ITEM(place) = CURRENT_PLACE;
+	ITEM(place) = inspectedPlace;
 	resultText = valueText;
 	namesAreSaved = 1;
 	namesAreRepeated = 0;
@@ -166,7 +182,7 @@ failed:
 		goto failed;
 	}
 	if (symbolsLoaded) {
-		if (type > headerOfSymbols.types) {
+		if (type > tableHeader.types) {
 corrupted:
 			STRING_COPY(resultText, "Internal error: debug info corrupted");
 			goto failed;
@@ -205,15 +221,16 @@ int farCalls(void)
 {
 	register int model;
 
-	model = FIELD(modules, currentModule, options).model;
+	model = FIELD(allModules, currentModule, options).model;
 	return model == 2 || model == 4 || model == 5;
 }
 
+/* was the current module compiled in the compact or large model */
 int hasFarData(void)
 {
 	register int model;
 
-	model = FIELD(modules, currentModule, options).model;
+	model = FIELD(allModules, currentModule, options).model;
 	return model == 3 || model == 4;
 }
 
@@ -281,7 +298,7 @@ static void near typeName(wholeType far *type, char far *to)
 }
 
 #define PART(text)	((char far *)(text))
-#define SO_FAR	0x10001L		/* for addParts(): what declarationText holds now */
+#define SO_FAR	0x10001L		/* for addParts(): what typeBuffer holds now */
 
 /* Puts texts in front of the declaration or behind it; the last argument is 0L */
 static void near cdecl addParts(int inFront, char far *part, ...)
@@ -301,7 +318,7 @@ static void near cdecl addParts(int inFront, char far *part, ...)
 	}
 	while ((text = *next++) != 0) {
 		if (text == (char far *)SO_FAR) {
-			text = declarationText;
+			text = typeBuffer;
 			n = before - (char _ss *)text;
 		} else
 			n = STRING_LENGTH(text);
@@ -312,8 +329,8 @@ static void near cdecl addParts(int inFront, char far *part, ...)
 	}
 	*declarationEnd = 0;
 	if (inFront) {
-		RTL_MEMMOVE(declarationText, before, declarationLength + 1);
-		declarationEnd = declarationText + declarationLength;
+		RTL_MEMMOVE(typeBuffer, before, declarationLength + 1);
+		declarationEnd = typeBuffer + declarationLength;
 	}
 }
 
@@ -376,11 +393,11 @@ void declaration(unsigned type, register char _ss *to, char far *name, unsigned 
 		STRING_APPEND(to, " ");
 	}
 	size -= STRING_LENGTH(to);
-	declarationText = text;
-	if (name) STRING_COPY(declarationText, name);
-	else *declarationText = 0;
-	declarationLength = STRING_LENGTH(declarationText);
-	declarationEnd = declarationText + declarationLength;
+	typeBuffer = text;
+	if (name) STRING_COPY(typeBuffer, name);
+	else *typeBuffer = 0;
+	declarationLength = STRING_LENGTH(typeBuffer);
+	declarationEnd = typeBuffer + declarationLength;
 	first = 1;
 	for (each = chain; each < next; each++) {
 		unsigned count;
@@ -495,7 +512,7 @@ static void near putWord(unsigned n)
 static void near showEnumName(unsigned value, register unsigned member)
 {
 	memberRecord far *m;
-	char name[66];
+	char name[SYMBOL_ROOM];
 
 	for (;; member++) {
 		m = readEntry(T_MEMBERS, member, 0);
@@ -510,6 +527,7 @@ static void near showEnumName(unsigned value, register unsigned member)
 	}
 }
 
+/* 1: the text at AT, up to its 0, has only characters of ASCII that show */
 static int near isPrintable(char far *at)
 {
 	register int c;
@@ -716,7 +734,7 @@ int describeInspected(char far *expression, char far *title, void far *at, unsig
 		break;
 	}
 	ITEM(used) = itemUsed;
-	ITEM(size) = itemSize;
+	ITEM(size) = itemRoom;
 	USE_STATE = 0;
 	return ITEM_GOOD;
 }
@@ -779,13 +797,13 @@ static void near showValue(register unsigned type, void far * far *place, int in
 		if (size == NEW_TEXT) {
 			outputAt = valueStart = (char *)reserveRoom(VALUE_STEP);
 			size = VALUE_STEP;
-			roomLeft = VALUE_LENGTH - VALUE_STEP;
-			moreRoom = growText;
+			roomForValue = VALUE_LENGTH - VALUE_STEP;
+			growOutput = growText;
 		} else {
 			outputAt = text;
-			moreRoom = 0;
+			growOutput = 0;
 		}
-		outputEnd = MK_FP(*outputSegment, outputAt + size - 1);
+		endOfOutput = MK_FP(*outputSegment, outputAt + size - 1);
 	}
 	at = *place;
 	READ_VALUE(&value, at, inIde, sizeof(value));
@@ -1058,9 +1076,9 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	register inspectedItem *item;
 	register char _ss *end;
 	wholeType t;
-	char text[82];
+	char text[TEXT_LINE + 2];
 	wholeType target;
-	char words[66];
+	char words[SYMBOL_ROOM];
 
 	itemBlock = block;
 	item = 0;
@@ -1068,7 +1086,7 @@ int getPart(unsigned far *block, unsigned line, char * far *name, char * far *ty
 	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
 	if (ITEM(flags) & IF_RANGE) line += ITEM(firstLine);
 	itemUsed = ITEM(used);
-	itemSize = HEAPBLOCKSIZE(block);
+	itemRoom = HEAPBLOCKSIZE(block);
 	at = ITEM(at);
 	type = ITEM(type);
 	readEntry(T_TYPES, type, &t);
@@ -1228,18 +1246,18 @@ int itemFromLine(unsigned far *old, unsigned far *block, int isFunction, unsigne
 	register inspectedItem *whole;
 	register inspectedItem *item;
 	wholeType t;
-	char text[82];
+	char text[TEXT_LINE + 2];
 	wholeType target;
 
-	itemUsed = itemSize = sizeof(inspectedItem);
-	if (RESIZE_POOL_BLOCK(block, itemSize)) return ITEM_NO_ROOM;
+	itemUsed = itemRoom = sizeof(inspectedItem);
+	if (RESIZE_POOL_BLOCK(block, itemRoom)) return ITEM_NO_ROOM;
 	USE_STATE = 1;
 	if (SET_JUMP(EVALUATION_JUMP_BUFFER)) return ITEM_NO_ROOM;
 	from = old;
 	whole = 0;
 	itemBlock = block;
 	item = 0;
-	ITEM(noText) = (char *)(itemSize - 1);
+	ITEM(noText) = (char *)(itemRoom - 1);
 	*((char _seg *)*itemBlock + ITEM(noText)) = 0;
 	{
 		int size;
@@ -1446,11 +1464,11 @@ int evaluateItemAgain(unsigned far *block)
 		return ITEM_GOOD;
 	}
 	itemUsed = ITEM(used);
-	itemSize = HEAPBLOCKSIZE(block);
+	itemRoom = HEAPBLOCKSIZE(block);
 	namesAreSaved = 0;
 	namesAreRepeated = 1;
 	nextName = ITEM(names);
-	CURRENT_PLACE = ITEM(place);
+	inspectedPlace = ITEM(place);
 	placeFlags.inFrame = 0;
 	if (scopeFunction) {
 		firstFrame();
@@ -1548,7 +1566,7 @@ void noteFound(void)
 	n = (foundName *)reserveRoom(sizeof(foundName));
 	((foundName _seg *)*itemBlock + n)->symbolNumber = foundNumber;
 	((foundName _seg *)*itemBlock + n)->scopeNumber = foundScope;
-	if (noFrame)
+	if (outOfScope)
 		((foundName _seg *)*itemBlock + n)->kind = FOUND_NOWHERE;
 	else {
 		s = readEntry(T_SYMBOLS, foundNumber, 0);
@@ -1569,13 +1587,13 @@ symbol *foundBefore(void)
 		while (nextFrame())
 			if (functionNumber == scopeFunction) goto found;
 lost:
-		noFrame = 0;
+		outOfScope = 0;
 		foundNumber = -1;
 		return 0;
 	}
 found:
 	if (((foundName _seg *)*itemBlock + nextName)->kind == FOUND_NOWHERE) {
-		noFrame = 1;
+		outOfScope = 1;
 		nextName++;
 		return 0;
 	}

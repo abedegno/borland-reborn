@@ -7,6 +7,7 @@
 #include "DLGVARS.H"
 #include "DLGFUNCS.H"
 #include "DIALOGS.H"
+#include "DEBUGGER.H"
 
 /* ---- Debug|Evaluate/modify */
 static char expressionText[] = "E~xpression                         ";

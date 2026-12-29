@@ -8,6 +8,7 @@
 #include "HANDLES.H"
 #include "MAINLOOP.H"
 #include "OPTIONS.H"
+#include "STATLINE.H"
 
 #define MOUSE		0x33		/* the driver's interrupt, and its functions */
 #define M_RESET		0
@@ -20,7 +21,7 @@
 #define M_POINTER	0xA
 #define M_HANDLER	0xC
 #define M_STATE_SIZE	0x15
-#define M_SAVE		0x16
+#define M_SAVE_STATE		0x16
 #define M_RESTORE	0x17
 
 #define ALL_EVENTS	0x1F
@@ -32,7 +33,7 @@
 #define KEEP_CHARACTER	0x77FF
 #define TURN_COLOURS	0x7700
 
-int rightButtonDoes = ORDER_TOPIC_AT_MOUSE;	/* one of the orders in MAINLOOP.H */
+int rightButtonDoes = SK_HELP_RIGHT_BUTTON;	/* one of the orders in MAINLOOP.H */
 int doubleClickTime = 7;
 int buttonsSwapped = 0;
 int mouseThere;
@@ -80,7 +81,7 @@ void far saveMouse(unsigned state)
 		p[1] = y;
 		_ES = FP_SEG(p);
 		_DX = FP_OFF(p) + 2 * sizeof(int);
-		_AX = M_SAVE;
+		_AX = M_SAVE_STATE;
 		mouseCall();
 	}
 }
@@ -156,6 +157,7 @@ void far watchMoves(int wanted)
 	}
 }
 
+/* a block for the state of the driver: its handle, or NO_HANDLE */
 static unsigned near newState(void)
 {
 	register unsigned state = allocHandle(stateSize());
@@ -181,9 +183,9 @@ void far startMouse(void)
 		_AX = M_RESET;
 		mouseCall();
 		saveMouse(mouseAtStart);
-		if (ideScreen.rows == 50) lastRow = 49 * CELL + MIDDLE;
-		else if (ideScreen.rows == 43) lastRow = 42 * CELL + MIDDLE;
-		else lastRow = 24 * CELL + MIDDLE;
+		if (ideScreen.rows == VGA_ROWS) lastRow = (VGA_ROWS - 1) * CELL + MIDDLE;
+		else if (ideScreen.rows == EGA_ROWS) lastRow = (EGA_ROWS - 1) * CELL + MIDDLE;
+		else lastRow = (USUAL_ROWS - 1) * CELL + MIDDLE;
 		_BX = 0;
 		_CX = KEEP_CHARACTER;
 		_DX = TURN_COLOURS;

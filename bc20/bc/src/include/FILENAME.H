@@ -15,8 +15,10 @@ extern char *findCharacter(char *text, char c);			/* 0B03:0098 */
 extern int cdecl formatInto(char far *to, char far *format, ...);	/* 0B03:0E1E */
 
 /* ---- names of files */
+#define PATH_SIZE	80		/* a name with drive and directory, and the 0 */
 #define DRIVE_SIZE	4		/* "C:" */
 #define DIRECTORY_SIZE	80
+#define DOS_DIRECTORY	66		/* the longest directory of DOS, without the drive and with the 0 */
 #define NAME_SIZE	9
 #define EXTENSION_SIZE	5		/* with its dot */
 
@@ -56,5 +58,10 @@ extern void writeCharacter(char c);				/* 0B03:0939: by the BIOS */
 extern void writeText(char *text);				/* 0B03:094C */
 extern void printCharacter(char c);				/* 0B03:097E: by DOS */
 extern void printText(char far *text);				/* 0B03:098F */
+
+/* ---- FSTRPBRK.C (0D58), FSTRNCMP.C (0D54), SWITCHAR.C (0BFD) */
+extern char far *findAnyOf(char far *text, char far *characters);	/* 0002 */
+extern int compareLetters(char far *a, char far *b, int n);	/* 0007: capitals are not the same as small letters */
+extern void askSwitchLetter(void);				/* 000D: sets slash and switchLetter */
 
 #endif

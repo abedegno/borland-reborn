@@ -1,11 +1,12 @@
 """Compile the sources of BC.EXE with -DBCX and require that their segments equal BCX.OVY's: code, every address, _DATA, the order of the stubs.
 
-    ../../.venv/bin/python tools/ovycheck.py [--src DIR] [-u] [-q] [-n] [-d OFFSET|all] [FILE ...]
+    ../../.venv/bin/python tools/ovycheck.py [--src DIR] [--tables DIR] [-u] [-q] [-n] [-d OFFSET|all] [FILE ...]
 
 It is ../bc/tools/idecheck.py with BCX.OVY as the original; that file explains the switches and the lines at the top of a source. DIR is ../bc/src
 unless --src names a copy. A source names its segment by BC.EXE's number, and segments.tsv says which one of BCX.OVY that is; messages use BC.EXE's
 numbers too. Where the places differ, a source has `/* bcx part: */` or `; /* bcx place: */` besides `part:` and `place:`.
-The tables are this directory's: symbols.tsv, dgroup.tsv, matched.txt. They hold only what equal sources have proved."""
+The tables are this directory's: symbols.tsv, dgroup.tsv, matched.txt. They hold only what equal sources have proved.
+--tables names a directory with other copies of the three, for a trial."""
 from ovyimage import *
 import ideimage, glob
 import idecheck
@@ -13,15 +14,21 @@ import idecheck
 SEGMENTS = {r[0]: r[1] for r in rows(os.path.join(BCX, 'segments.tsv')) if r[0] != '-'}
 
 
+NOTHING, NO_PAIR = 2, set()         # an empty segment, in place of one that BCX.OVY does not have; and the names of those
+
+
 class Named(OvyImage):
     """BCX.OVY whose segments have the numbers of BC.EXE in their names"""
     def __init__(self, path=OVY):
         self._to = {int(a[3:]): int(b[3:]) for a, b in SEGMENTS.items()}
         # the empty segments, of modules with nothing but data, are not in the table: they follow their neighbour in both programs
-        taken = set(self._to.values())
+        taken, before = set(self._to.values()), 0
         for i in range(1, 119):
-            if i not in self._to and self._to.get(i - 1, 999) + 1 not in taken | {1000}:
-                self._to[i] = self._to[i - 1] + 1
+            if abs(self._to.get(i, i) - i) > 4:                 # a segment that has moved elsewhere
+                continue
+            if i not in self._to and before + 1 not in taken:
+                self._to[i] = before + 1
+            before = self._to.get(i, before)
         self._from = {b: a for a, b in self._to.items()}
         super().__init__(path)
 
@@ -31,20 +38,28 @@ class Named(OvyImage):
     def index(self, name):
         if name[:3] == 'new':
             return int(name[3:6])
-        return self._to[super().index(name)]
+        i = super().index(name)
+        if i not in self._to:
+            NO_PAIR.add(name); return NOTHING
+        return self._to[i]
+
+
+def own_places(path):
+    """{segment: (name, offset)} of the lines "bcx place:" in an assembler source"""
+    return dict((n, (s, int(o, 16))) for n, s, o in re.findall(r'/\* bcx place: (\w+) (\w+):(\w+) \*/', open(path, encoding='latin1').read(4000)))
 
 
 class Bcx(ideimage.Ide):
     TABLES = {'ide-symbols.tsv': 'symbols.tsv', 'ide-dgroup.tsv': 'dgroup.tsv', 'ide-matched.txt': 'matched.txt'}
 
-    def __init__(self, src):
-        self.source = os.path.abspath(src)
+    def __init__(self, src, tables=BCX):
+        self.source, self.tables = os.path.abspath(src), os.path.abspath(tables)
         super().__init__(BCX)
         self.key, self.title, self.exe, self.define = 'bcx', 'BCX.OVY', OVY, 'BCX'
 
     def path(self, *names):
         if names[0] in self.TABLES:
-            return os.path.join(BCX, self.TABLES[names[0]])
+            return os.path.join(self.tables, self.TABLES[names[0]])
         if names[0] == 'src':
             return os.path.join(self.source, *names[1:])
         return super().path(*names)
@@ -56,6 +71,7 @@ class Bcx(ideimage.Ide):
             cc, asm = c.profile['c'], c.profile['asm']
             cc['command'] = cc['command'].replace('{opts}', '{opts} -DBCX')
             asm['command'] = asm['command'].replace('{opts}', '{opts} /dBCX')
+            c.profile.setdefault('log', {})['fatal'] = r'^\*?(Error|Fatal)'       # not a warning that names a function with Error in it
             for x in c.compilers.values():
                 x['c_command'] = x['c_command'].replace('{opts}', '{opts} -DBCX')
         return self._cfg
@@ -74,7 +90,10 @@ def main(a):
     src = os.path.join(BC, 'src')
     if '--src' in a:
         i = a.index('--src'); src = a[i + 1]; del a[i:i + 2]
-    program = Bcx(src)
+    tables = BCX
+    if '--tables' in a:
+        i = a.index('--tables'); tables = a[i + 1]; del a[i:i + 2]
+    program = Bcx(src, tables)
 
     def opened(path=None, home=None):
         im = Named(); im.program = program; program.image = im
@@ -87,7 +106,8 @@ def main(a):
     def notes(path, includes=()):
         """the places in an assembler source, for BCX.OVY"""
         place, opts, absolute = read(path, includes); im = program.image
-        own = dict((n, (s, int(o, 16))) for n, s, o in re.findall(r'/\* bcx place: (\w+) (\w+):(\w+) \*/', open(path, encoding='latin1').read(4000)))
+        own = own_places(path)
+        place.update({n: v for n, v in own.items() if n not in place})     # a segment that BC.EXE does not have
         for n, (s, at) in place.items():
             if n in own:
                 place[n] = own[n]
@@ -111,7 +131,10 @@ def main(a):
         except struct.error as e:                               # the module reaches beyond the original's segment
             return 1, {}, ['    the module is longer than the segment: %s' % e]
     ideasm.compare = compared
-    return idecheck.main(a)
+    status = idecheck.main(a)
+    if NO_PAIR:
+        print('segments that BCX.OVY does not have (segments.tsv):', ' '.join(sorted(NO_PAIR)))
+    return status
 
 
 if __name__ == '__main__':

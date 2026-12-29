@@ -21,21 +21,15 @@
 #include "IDEMAIN.H"
 #include "PROGRESS.H"
 #include "VECTORS.H"
+#include "MENUS.H"
+#include "MSGWIN.H"
+#include "MENUCMDS.H"
+#include "COMPILER.H"
+#include "NUMTEXT.H"
+#include "DEBUGGER.H"
+#include "MAINLOOP.H"
 
-extern void closeMenus(int level);		/* 124A:1912 */
-extern void startMessages(int);			/* 117C:050A */
-extern void drawMessages(void);			/* 117C:00B0 */
-extern void goToFirstFileMessage(void);		/* 117C:017A */
-extern int openMessages(void);		/* 1270:09B0 */
-extern void USER_BREAK(void);
 extern int STATUS_FILE_CHANGED;
-extern long ROOM_LEFT(void);
-extern void DOS_CALL(void);			/* 02C3:0008 */
-extern void unsignedText(unsigned number, char far *to);	/* 0C06:00B6 */
-extern void unsignedLongText(unsigned long number, char far *to);	/* 0C06:0080 */
-extern unsigned stoppedSegment;			/* DS:1FCE */
-extern unsigned long programRoom;		/* DS:9E9C */
-extern unsigned long totalRunTime, lastTime;	/* DS:900C 9016: in microseconds */
 
 #define TITLE_COLUMN	2
 #define MAIN_FILE_LINE	2
@@ -43,7 +37,6 @@ extern unsigned long totalRunTime, lastTime;	/* DS:900C 9016: in microseconds */
 #define HINT_LINE	11
 #define KEY_COLUMN	20		/* "Press any key", behind the hint */
 
-#define KEY_CLOSES	0x1E		/* what keyOf() gives for Esc */
 #define NOTHING_ASKED	(-126)
 
 int progressReady;		/* the texts for a compile, or for a link, are in the window */
@@ -170,10 +163,10 @@ int closeProgress(int state)
 		next = NOTHING_ASKED;
 		if (!batchMode) {
 			statusText = statusForState();
-			helpNumber = 11;
+			helpNumber = HC_PROGRESS_WINDOW;
 			next = keyOf(READ_KEY());
-			if (next == KEY_CLOSES) next = DONE;
-			else if (next >= -1) next = 4;
+			if (next == ESCAPE) next = DONE;
+			else if (next >= -1) next = PART_MESSAGES;
 		}
 	}
 	dropOpenBox(STATUS_WINDOW);
@@ -298,7 +291,7 @@ void drawInfo(void far *control, int event)
 	writeAt(RIGHT_INFO, 7, line);
 
 	text[0] = 0;
-	if (stoppedSegment != 0xFFFF) unsignedText(stoppedSegment, text);
+	if (exitCode != NOT_ENDED) unsignedText(exitCode, text);
 	copyText(line, exitCodeInfo);
 	joinText(line, text);
 	writeAt(RIGHT_INFO, 8, line);

@@ -1,4 +1,4 @@
-/* INPUTLIN.H: one line of input in a page of the screen library, and numbers in input fields (INPUTLIN.C, ovr176) */
+/* INPUTLIN.H: one line of input in a page of the screen library, and numbers in input fields (INPUTLIN.C) */
 #ifndef INPUTLIN_H
 #define INPUTLIN_H
 

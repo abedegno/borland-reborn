@@ -8,14 +8,12 @@
 #include "COMMANDS.H"
 #include "MENUS.H"
 #include "SHORTNAM.H"
+#include "COMPILER.H"
+#include "VIDEO.H"
 
-#define COLUMNS		80
 struct cell { char character, colour; };
 
 #define COLOURS_OF(p)	((unsigned char far *)farAddress(p))
-
-extern char far * pascal RTL_STRCHR(char far *text, int c);
-extern void fillWords(void far *to, int value, int count);	/* 0BFC:0008 */
 
 int whichFrame(void)
 {
@@ -49,8 +47,8 @@ static void drawItemLine(int number, int near *rows)
 	char far *text;
 	int chosen, width, frame, inset, right, row, flags, possible;
 	void far *p;
-	struct cell cells[COLUMNS];
-	char name[COLUMNS];
+	struct cell cells[SCREEN_COLUMNS];
+	char name[SCREEN_COLUMNS];
 	register int kind, column;
 
 	{
@@ -156,7 +154,7 @@ static void drawBarItem(int number)
 	char outside, colour, letterColour, letter;
 	char far *text;
 	int marked, left, right, first, last, width;
-	struct cell cells[COLUMNS];
+	struct cell cells[SCREEN_COLUMNS];
 	register int i;
 
 	item = &ITEMS(menuNow)[number];

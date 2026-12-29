@@ -17,12 +17,11 @@
 #include "IDEMAIN.H"
 #include "IDEWIN.H"
 #include "USERSCR.H"
+#include "ERRORBOX.H"
 
 #define OUTPUT_HELP	9
 #define LONGEST_LINE	80
 #define CELL		2		/* bytes in video memory for a character and its colour */
-
-extern void fillWords(void far *to, int value, int count);	/* 0B2B:000F */
 
 int leftHidden = 0;			/* the column and row of the user's screen that the window begins with */
 int topHidden = 0;
@@ -287,7 +286,7 @@ void copyUserScreen(int where)
 			if (at + size <= swapBytes) takeCharacters(saved, text, size);
 			else {
 				takeCharacters(saved, text, first = swapBytes - at);
-				/* wrong: FIRST counts the colours too, so the second part comes too far to the right */
+				/* bug (read, not run): FIRST counts the colours too, so the second part comes too far to the right */
 				takeCharacters(ADDRESS(userScreen.segment, at), text + first, size - first);
 			}
 		} else takeCharacters(ADDRESS(userScreen.segment, at), text, size);

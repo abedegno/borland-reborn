@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:0000 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:0000 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; TLSTART.ASM: the entry point, the memory and the order of the work: RUN calls the options, the memory set-up and the link.
 ; In the IDE only RUN and the signature are left: IDEHOST has the rest.
 	include	LINKER.INC

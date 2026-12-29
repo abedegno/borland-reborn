@@ -35,6 +35,11 @@
 #include "ERRORBOX.H"
 #include "IDETEXT.H"
 #include "EDBUFFER.H"
+#include "COMPILER.H"
+#include "NUMTEXT.H"
+#include "DEBUGTAB.H"
+#include "DEBUGGER.H"
+#include "PROJFILE.H"
 
 #define SWAP_BLOCK	0x820		/* the mode bits of the blocks in savingRoom */
 #define TAG_IN_MEMORY	0x20
@@ -51,7 +56,7 @@
 #define EMS_FAILED	(int)0xE010
 #define EXTENDED_FAILED	(int)0xE020
 #define SWAP_DISK_FULL	0x100
-#define NO_MEMORY	0x1000
+#define HEAP_IS_FULL	0x1000
 #define NO_NODE_LEFT	0x1001
 #define NO_SWAP_FILE	0x1003
 #define NO_WORD_LEFT	0x1005
@@ -69,36 +74,19 @@ extern int RH_HANDLE_TRY_FLAG20(block far *);
 extern void CHANGE_TAG_NODES_MODE(unsigned mask, unsigned mode, int tag);
 extern void START_SWAP_BANK(char far *file);
 extern void SHUTDOWN_HEAP_BANKS(void);			/* 0596:2DC1 */
-extern void afterHeap(void);				/* 0596:44B2: does nothing */
 extern void OVR_TOGGLE_TRAP(void);			/* 0596:48CD: puts INT 3Fh back, or in again */
-extern void far LONG_JUMP(void far *, int);
 
 /* vectors, keyboard, errors */
-extern void interrupt (far *RTL_GETVECT(int))();
-extern void RTL_SETVECT(int, void interrupt (far *)());
 extern int emulatorInterrupt;				/* DS:00A2 */
 extern unsigned far HANDLER_TABLE[];
 extern void C0_INT_DISPATCH_HANDLER(void);			/* C0.ASM: goes on by the table */
-extern void cdecl C0_TERMINATE(int);
-
 
 /* names, boxes */
-extern void numberText(int, char far *);		/* 0C06:00D0 */
 
 /* the compiler, the linker, the debugger, the windows */
 extern int far HEAP_STATUS;
 extern int beginEvaluation(void);			/* 1322:0000 */
 extern void noMemoryInLinker(void);			/* 157A:B473 */
-extern void outOfMemoryInCompiler(void);		/* 0EBC:0113 */
-extern void far *runUntilStop(int, long, int, int far *);	/* 11B2:0000 */
-extern unsigned stoppedSegment;				/* DS:1FCE */
-extern int programKept;					/* DS:921E */
-extern void repairStandardHandles(void);				/* 11B7:001A */
-extern void reportStart(int result, char near *program);	/* 11C2:0000 */
-extern void restoreDebugger(void);			/* 11C2:04E8 */
-extern void endAll(void);			/* 12C5:098D */
-extern void saveFilesAndDesktop(int, int);			/* 11A7:1A17 */
-extern void far *EDITED_WINDOW;				/* DS:21BE */
 
 char swapDiskName[14] = "\0:\\TC000x.SWP";
 static int okButton[] = { OK_BUTTON, NO_BUTTON };
@@ -108,7 +96,7 @@ static char far *textTroubles[7] = { lineTooLong, tooManyLines, outOfSwap, swapF
 static char okOnly[] = "\2", yesNoOnly[] = "\3";
 static int leaving = 0;
 
-char swapPath[80];
+char swapPath[PATH_SIZE];
 int noMemoryMode;
 char ideOwner;					/* the owner of the IDE's own blocks */
 int poolsAreOpen;			/* the compiler's pools are open to evaluate an expression */
@@ -118,6 +106,7 @@ long outerLimit;			/* the heap's limit before the evaluator, */
 long wholeHeapLimit;			/* with all memory: at the start, and again before another program */
 block savingRoom[3];
 
+/* gets the compiler ready for expressions, until closeEvaluator(). Not 0: it was not possible, for want of memory */
 int openEvaluator(void)
 {
 	int failed;
@@ -217,7 +206,7 @@ void heapTrouble(int domain, int status)
 			break;
 		case SWAP_DISK_FULL:
 			if (runningJob || !savingRoom[0]) {
-				HEAP_STATUS = NO_MEMORY;
+				HEAP_STATUS = HEAP_IS_FULL;
 				return;
 			}
 			showBox(okButton, "Swap disk full! Save files and exit.");
@@ -236,12 +225,12 @@ void heapTrouble(int domain, int status)
 			formatInto(text, couldNot, (char far *)"read from disk");
 			message = text;
 			break;
-		case NO_MEMORY: case NO_NODE_LEFT: case NO_WORD_LEFT:
+		case HEAP_IS_FULL: case NO_NODE_LEFT: case NO_WORD_LEFT:
 			if (!runningJob) {
 				switch (noMemoryMode) {
 					case 1:
 						showBox(okButton, "Out of memory");
-						if (catchDepth == -1 || catches[catchDepth].words[3] != -1)
+						if (catchDepth == -1 || catches[catchDepth].words[FRAME_SEGMENT] != -1)
 							LONG_JUMP(&catches[catchDepth], 1);
 					case 0:
 						message = "Out of memory, terminating";
@@ -431,7 +420,7 @@ void takeMemory(void)
 int runProgram(char near *program, char near *arguments, int flags, int kilobytes)
 {
 	int result;
-	void far *stopped;
+	sourceLine stopped;
 	int line;
 	int mouse;
 	videoState now;
@@ -508,11 +497,11 @@ int runProgram(char near *program, char near *arguments, int flags, int kilobyte
 		restoreMouse(savedMouse);
 	} else {
 		DEBUG_PROGRAM_STATE = 0;
-		stopped = runUntilStop(0, 0L, 2, &line);
+		stopped = runUntilStop(0, 0, 2, &line);
 		endProgram();
 		DEBUG_PROGRAM_STATE = 0;
 		if (programKept) takeMemory();
-		stoppedSegment = FP_SEG(stopped);
+		exitCode = stopped.line;
 		saveMouse(ideMouse);
 		hideMouse();
 		showIdeScreen();

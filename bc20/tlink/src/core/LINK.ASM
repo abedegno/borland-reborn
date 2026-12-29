@@ -1,71 +1,63 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:446D */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:446D */ /* bcx place: CODE0 ovr323:4461 */ /* bcx place: BUILTIN_NAME_TEXT new386:0000 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; LINK.ASM: the link itself: reading modules, communals, stubs and frames of segments, the layout, the EXE header,
 ; the map's segments and publics, and PERFORM_LINK, which does it in order.
 	include	LINKER.INC
 
 CODE_BEGIN
-; BUILTIN_NAMES: the linker's built-in names: message pieces, segment and class names, and the
-; symbols it defines itself (`__SEGTABLE__`, `__EXEDATE__`, `_edata`, the floating-point
-; fixup names).
-ifdef	TLINKX
-BUILTIN_NAMES	db	18h, 0, 38h, 0, 38h, 0, ' in module ', 0, ' and ', 0	;=05750
-else
-BUILTIN_NAMES	db	18h, 0, 38h, 0, 38h, 0, ' in module ', 0, ' and ', 0, 6, 'DGROUP'	;@05780
+; BUILTIN_NAMES: pieces of messages; the three words are the sizes of a relocation's texts (indexed with BX).
+BUILTIN_NAMES	db	18h, 0, 38h, 0, 38h, 0, ' in module ', 0, ' and ', 0	;@05780
+; BUILTIN_SYMBOLS: the linker's own names: segments, classes and groups, the symbols it defines itself (`__SEGTABLE__`, `__EXEDATE__`,
+; `_edata`) and those of the floating-point fixups. PREDEFINED_NAMES has the variable of each name (PREDEFINED_NAME_REC). In protected
+; mode they are a segment of their own (NAMES_SEGMENT in LINKER.INC).
+	NAMES_BEGIN
+BUILTIN_SYMBOLS	db	6, 'DGROUP'	;@05798
 	db	7, 'BEGDATA', 7, 'ENDCODE', 3, 'BSS', 7, 'FAR_BSS', 9, '__GHOST__'
 	db	6, 'DEBSYM', 6, 'DEBTYP', 8, '_COMDEF_', 5, 'STACK', 4, 'CODE'
 	db	4, '????', 8, '@OVYDATA', 7, 'STUBSEG', 9, '_EXEINFO_', 7, 'OVRINFO'
 	db	0Ch, '__SEGTABLE__', 0Dh, '__SEGTABEND__', 0Bh, '__OVRTRAP__'
 	db	0Bh, '__EXENAME__', 0Bh, '__EXEDATE__', 0Ch, '__OvrPrepare'
-endif
 ifndef	IDE
-ifndef	TLINKX
 	db	5, '_TEXT', 6, '_edata', 4, '_end'
 endif
-endif
-ifndef	TLINKX
 FP_NAMES	db	6, 'FIARQQ', 6, 'FISRQQ', 6, 'FICRQQ'
 	db	6, 'FIERQQ', 6, 'FIDRQQ', 6, 'FIWRQQ', 6, 'FJARQQ', 6, 'FJSRQQ'
 	db	6, 'FJCRQQ', 5, '__WEP', 3, 'WEP'
 PREDEFINED_NAMES	label	byte
-	dw	offset BUILTIN_NAMES+62h, CODE_NAME	; CODE
+	dw	offset BUILTIN_SYMBOLS+4Ah, CODE_NAME	; CODE
 	db	80h
-	dw	offset BUILTIN_NAMES+7Dh, EXEINFO_NAME	; _EXEINFO_
+	dw	offset BUILTIN_SYMBOLS+65h, EXEINFO_NAME	; _EXEINFO_
 	db	80h
-	dw	offset BUILTIN_NAMES+87h, OVRINFO_NAME	; OVRINFO
+	dw	offset BUILTIN_SYMBOLS+6Fh, OVRINFO_NAME	; OVRINFO
 	db	80h
-	dw	offset BUILTIN_NAMES+75h, STUBSEG_NAME	; STUBSEG
+	dw	offset BUILTIN_SYMBOLS+5Dh, STUBSEG_NAME	; STUBSEG
 	db	80h
-	dw	offset BUILTIN_NAMES+18h, DGROUP_NAME	; DGROUP
+	dw	offset BUILTIN_SYMBOLS, DGROUP_NAME	; DGROUP
 	db	80h
-	dw	offset BUILTIN_NAMES+1Fh, BEGDATA_NAME	; BEGDATA
+	dw	offset BUILTIN_SYMBOLS+7, BEGDATA_NAME	; BEGDATA
 	db	80h
-	dw	offset BUILTIN_NAMES+27h, ENDCODE_NAME	; ENDCODE
+	dw	offset BUILTIN_SYMBOLS+0Fh, ENDCODE_NAME	; ENDCODE
 	db	80h
-	dw	offset BUILTIN_NAMES+2Fh, BSS_NAME	; BSS
+	dw	offset BUILTIN_SYMBOLS+17h, BSS_NAME	; BSS
 	db	80h
-	dw	offset BUILTIN_NAMES+33h, FAR_BSS_NAME	; FAR_BSS
+	dw	offset BUILTIN_SYMBOLS+1Bh, FAR_BSS_NAME	; FAR_BSS
 	db	80h
-	dw	offset BUILTIN_NAMES+53h, COMDEF_NAME	; _COMDEF_
+	dw	offset BUILTIN_SYMBOLS+3Bh, COMDEF_NAME	; _COMDEF_
 	db	80h
-	dw	offset BUILTIN_NAMES+5Ch, STACK_NAME	; STACK
+	dw	offset BUILTIN_SYMBOLS+44h, STACK_NAME	; STACK
 	db	80h
-	dw	offset BUILTIN_NAMES+3Bh, GHOST_NAME	; __GHOST__
+	dw	offset BUILTIN_SYMBOLS+23h, GHOST_NAME	; __GHOST__
 	db	80h
-endif
 ifndef	IDE
-ifndef	TLINKX
-	dw	offset BUILTIN_NAMES+0DBh, TEXT_NAME	; _TEXT
+	dw	offset BUILTIN_SYMBOLS+0C3h, TEXT_NAME	; _TEXT
 	db	80h
 endif
-endif
-ifndef	TLINKX
-	dw	offset BUILTIN_NAMES+45h, DEBSYM_NAME	; DEBSYM
+	dw	offset BUILTIN_SYMBOLS+2Dh, DEBSYM_NAME	; DEBSYM
 	db	80h
-	dw	offset BUILTIN_NAMES+4Ch, DEBTYP_NAME	; DEBTYP
+	dw	offset BUILTIN_SYMBOLS+34h, DEBTYP_NAME	; DEBTYP
 	db	80h
-	dw	offset BUILTIN_NAMES+67h, OVERLAY_CLASS_NAME	; ????
+	dw	offset BUILTIN_SYMBOLS+4Fh, OVERLAY_CLASS_NAME	; ????
 	db	80h
-	dw	offset BUILTIN_NAMES+6Ch, OVYDATA_NAME	; @OVYDATA
+	dw	offset BUILTIN_SYMBOLS+54h, OVYDATA_NAME	; @OVYDATA
 	db	80h
 	dw	offset FP_NAMES, FP_NAME_ENTRIES	; FIARQQ
 	db	0
@@ -89,7 +81,10 @@ ifndef	TLINKX
 	db	0
 	dw	offset FP_NAMES+3Fh, UNDERSCORE_WEP_NAME	; __WEP
 	db	0
+ifdef	TLINKX
+	db	6 dup (0)
 endif
+	NAMES_END
 ; READ_MODULE: read the records of the open file from the buffer at 144Eh (NEXT_RECORD
 ; loop) until a handler returns, after which PROCESS_FILE_LIST closes the file: MODEND of an object
 ; file's module (MODULE_ORIGIN 0), STOP_RECORDS (F1h library end, A6h..AAh), LIBRARY_HEADER
@@ -301,62 +296,30 @@ ADD_SCALED:	shl	dx, 1	;@05C58
 ; OVRINFO and a segment _EXEINFO_ of class OVRINFO (ACBP 68h) in it, kept in EXEINFO_SEGMENT, and
 ; define each found symbol in that segment and module (SYF_EXTERNAL cleared).
 DEFINE_EXEINFO_SYMBOLS:	mov	word ptr ds:[OVERLAY_PUBLICS_FOUND], 0	;@05C70
-ifdef	TLINKX
-	mov	si, 77h	;=05A9C
-else
-	mov	si, offset BUILTIN_NAMES+8Fh	;@05C76
-endif
+	mov	si, offset BUILTIN_SYMBOLS+77h	;@05C76
 	mov	ah, 0	;@05C79
-ifdef	TLINKX
-	mov	word ptr ds:[HASH_NAME_SEGMENT], 197h	;=05AA1
-else
-	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@05C7B
-endif
+	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@05C7B
 	call	LOOK_UP_SYMBOL	;@05C7F
 	mov	word ptr ds:[SEGTABLE_NAME], bx	;@05C82
 	jb	@@1	;@05C86
 	or	word ptr ds:[OVERLAY_PUBLICS_FOUND], 1	;@05C88
-ifdef	TLINKX
-@@1:	mov	si, 84h	;=05AB5
-else
-@@1:	mov	si, offset BUILTIN_NAMES+9Ch	;@05C8D
-endif
+@@1:	mov	si, offset BUILTIN_SYMBOLS+84h	;@05C8D
 	mov	ah, 0	;@05C90
-ifdef	TLINKX
-	mov	word ptr ds:[HASH_NAME_SEGMENT], 197h	;=05ABA
-else
-	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@05C92
-endif
+	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@05C92
 	call	LOOK_UP_SYMBOL	;@05C96
 	mov	word ptr ds:[SEGTABEND_NAME], bx	;@05C99
 	jb	@@2	;@05C9D
 	or	word ptr ds:[OVERLAY_PUBLICS_FOUND], 2	;@05C9F
-ifdef	TLINKX
-@@2:	mov	si, 9Eh	;=05ACE
-else
-@@2:	mov	si, offset BUILTIN_NAMES+0B6h	;@05CA4
-endif
+@@2:	mov	si, offset BUILTIN_SYMBOLS+9Eh	;@05CA4
 	mov	ah, 0	;@05CA7
-ifdef	TLINKX
-	mov	word ptr ds:[HASH_NAME_SEGMENT], 197h	;=05AD3
-else
-	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@05CA9
-endif
+	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@05CA9
 	call	LOOK_UP_SYMBOL	;@05CAD
 	mov	word ptr ds:[EXENAME_NAME], bx	;@05CB0
 	jb	@@3	;@05CB4
 	or	word ptr ds:[OVERLAY_PUBLICS_FOUND], 4	;@05CB6
-ifdef	TLINKX
-@@3:	mov	si, 0AAh	;=05AE7
-else
-@@3:	mov	si, offset BUILTIN_NAMES+0C2h	;@05CBB
-endif
+@@3:	mov	si, offset BUILTIN_SYMBOLS+0AAh	;@05CBB
 	mov	ah, 0	;@05CBE
-ifdef	TLINKX
-	mov	word ptr ds:[HASH_NAME_SEGMENT], 197h	;=05AEC
-else
-	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@05CC0
-endif
+	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@05CC0
 	call	LOOK_UP_SYMBOL	;@05CC4
 	mov	word ptr ds:[EXEDATE_NAME], bx	;@05CC7
 	jb	@@4	;@05CCB
@@ -366,6 +329,7 @@ endif
 	jmp	@@11	;@05CD9
 @@5:	push	bx	;@05CDC
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]	;@05CDD
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]	;@05CE1
 	add	di, 18h	;@05CE4
 	cmp	di, word ptr [bx]	;@05CE7
@@ -375,9 +339,7 @@ endif
 	jae	@@7	;@05CEF
 	call	FAIL_POOL_FULL	;@05CF1
 @@6:	xchg	word ptr [bx+PL_FREE], di	;@05CF4
-ifdef	IDE
-	LOADSEG	es, <bx+4>	;+49B6
-endif
+	RELOADSEG	es, <bx+4>	;+49B6
 	pop	bx	;@05CF7
 @@7:	mov	dx, di	;@05CF8
 	mov	ax, word ptr ds:[OVRINFO_NAME]	;@05CFA
@@ -1373,17 +1335,9 @@ PROCESS_MODULES:	xor	ax, ax	;@0653D
 ; CHECK_OVR_PREPARE: (a phase of PERFORM_LINK, with overlays) look up `__OvrPrepare`; when it is a
 ; defined public whose module is not linked yet (MD_LINK_ORDER below 2), link that module
 ; (PROCESS_MODULE), updating MODULE_ORDER_COUNTER and adding to EXE_RELOC_COUNT.
-ifdef	TLINKX
-CHECK_OVR_PREPARE:	mov	si, 0B6h	;=06417
-else
-CHECK_OVR_PREPARE:	mov	si, offset BUILTIN_NAMES+0CEh	;@065E9
-endif
+CHECK_OVR_PREPARE:	mov	si, offset BUILTIN_SYMBOLS+0B6h	;@065E9
 	mov	ah, 0	;@065EC
-ifdef	TLINKX
-	mov	word ptr ds:[HASH_NAME_SEGMENT], 197h	;=0641C
-else
-	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@065EE
-endif
+	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@065EE
 	call	LOOK_UP_SYMBOL	;@065F2
 	jb	@@1	;@065F5
 	push	bx	;@065F7
@@ -3312,17 +3266,9 @@ PREPARE_OVERLAY_TABLES:	mov	word ptr ds:[WANT_SEGMENT_TABLE], 0	;@076F0
 ; CHECK_OVERLAY_MANAGER: find __OVRTRAP__ and keep its address in OVRTRAP_FRAME:OVRTRAP_OFFSET
 ; (for WRITE_OVERLAY_WORD), CF clear. When it is missing or undefined (SYF_EXTERNAL): both FFFFh,
 ; CF set, and "Overlays generated and no overlay manager included" if there are overlays.
-ifdef	TLINKX
-CHECK_OVERLAY_MANAGER:	mov	si, 92h	;=07603
-else
-CHECK_OVERLAY_MANAGER:	mov	si, offset BUILTIN_NAMES+0AAh	;@077D3
-endif
+CHECK_OVERLAY_MANAGER:	mov	si, offset BUILTIN_SYMBOLS+92h	;@077D3
 	mov	ah, 0	;@077D6
-ifdef	TLINKX
-	mov	word ptr ds:[HASH_NAME_SEGMENT], 197h	;=07608
-else
-	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@077D8
-endif
+	mov	word ptr ds:[HASH_NAME_SEGMENT], NAMES_SEGMENT	;@077D8
 	call	LOOK_UP_SYMBOL	;@077DC
 	mov	ds, word ptr TABLES_SEGMENT	;@077DF
 	jb	@@1	;@077E4
@@ -3767,14 +3713,12 @@ COMPARE_PUBLIC_VALUES:	push	ax	;@07C50
 	push	si	;@07C83
 	cmp	si, di	;@07C84
 	jmp	@@2	;@07C86
+ifndef	IDE
 ; COMPARE_VALUES_3: the SORT comparison of "Publics by Value" under /3 (in place of
 ; COMPARE_PUBLIC_VALUES): the publics' segment frames (absolute ones as they are), then offsets.
 COMPARE_VALUES_3:	push	ax	;@07C88
 	push	bx	;@07C89
 	push	cx	;@07C8A
-ifdef	IDE
-COMPARE_PUBLIC_NAMES:
-else
 	push	dx	;@07C8B
 	push	di	;@07C8C
 	push	si	;@07C8D
@@ -3843,12 +3787,12 @@ else
 	push	si	;@07D1D
 	cmp	si, di	;@07D1E
 	jmp	@@6	;@07D20
+endif
 ; COMPARE_PUBLIC_NAMES: the SORT comparison of the map's "Publics by Name": the two publics'
 ; names.
 COMPARE_PUBLIC_NAMES:	push	ax	;@07D22
 	push	bx	;@07D23
 	push	cx	;@07D24
-endif
 	push	di	;@07D25
 	push	si	;@07D26
 	push	ds	;@07D27
@@ -4023,11 +3967,7 @@ MAP_PUBLICS:	call	BUILD_PUBLIC_LIST	;@07E91
 	mov	di, word ptr ds:[OUTPUT_POINTER]	;@07E94
 	call	PUT_INLINE	;@07E98
 	db	'!  Address         Publics by Name'	;@07E9B
-ifdef	IDE
-	mov	bp, 6B7Fh	;+6D67
-else
 	mov	bp, offset COMPARE_PUBLIC_NAMES	;@07EBD
-endif
 	call	@@1	;@07EC0
 	mov	di, word ptr ds:[OUTPUT_POINTER]	;@07EC3
 	call	PUT_INLINE	;@07EC7
@@ -4493,28 +4433,13 @@ endif
 ; _TEXT, ...; flag 80h), the floating-point fixup names FIARQQ...FJCRQQ, WEP and __WEP. Then
 ; rewrite the text of the '????' entry (OVERLAY_CLASS_NAME) as ':OVY' (inferred: so that no
 ; object's class name can match it).
-ifdef	TLINKX
-; PREDEFINE_NAMES: hash the linker's own names from the table at 197h:11Eh (1Ch PN entries), each
-; name entry into its PN_VARIABLE: the segment, class and group names (CODE, DGROUP, BSS, STACK,
-; _TEXT, ...; flag 80h), the floating-point fixup names FIARQQ...FJCRQQ, WEP and __WEP. Then
-; rewrite the text of the '????' entry (OVERLAY_CLASS_NAME) as ':OVY' (inferred: so that no
-; object's class name can match it).
-PREDEFINE_NAMES:	mov	di, 11Eh	;=08165
-else
 PREDEFINE_NAMES:	mov	di, offset PREDEFINED_NAMES	;@08333
-endif
 ifdef	IDE
 	mov	cx, 1Bh	;+7243
 else
 	mov	cx, 1Ch	;@08336
 endif
-ifdef	TLINKX
-	mov	ax, 197h	;=0816B
-	mov	es, ax	;=0816E
-else
-	push	cs	;@08339
-	pop	es	;@0833A
-endif
+	NAMES_TO_ES	;@08339
 @@1:	mov	si, word ptr es:[di]	;@0833B
 	mov	word ptr ds:[HASH_NAME_SEGMENT], es	;@0833E
 	push	cx	;@08342
@@ -4523,13 +4448,7 @@ endif
 	call	LOOKUP_COUNTED_NAME	;@08348
 	pop	di	;@0834B
 	pop	cx	;@0834C
-ifdef	TLINKX
-	mov	ax, 197h	;=08182
-	mov	es, ax	;=08185
-else
-	push	cs	;@0834D
-	pop	es	;@0834E
-endif
+	NAMES_TO_ES	;@0834D
 	mov	si, word ptr es:[di+PN_VARIABLE]	;@0834F
 	mov	word ptr [si], bx	;@08353
 	dec	cx	;@08355
@@ -4576,6 +4495,9 @@ DEFINE_EDATA_END:	push	ax	;+7291
 	call	FATAL	;+72BA
 PERFORM_LINK:	mov	word ptr ds:[TABLES_SEGMENT_WORD], ds	;+72BD
 	mov	word ptr ds:[CODE_SEGMENT_WORD], cs	;+72C1
+ifdef	BCX
+	mov	word ptr ds:[BUILTIN_NAMES_SLOT], NAMES_SEGMENT
+endif
 else
 DEFINE_EDATA_END:	push	bp	;@0837D
 	mov	bp, sp	;@0837E
@@ -4583,14 +4505,10 @@ DEFINE_EDATA_END:	push	bp	;@0837D
 	jne	@@2	;@08385
 	cmp	word ptr ds:[DGROUP_ENTRY], -1	;@08387
 	je	@@2	;@0838C
-ifdef	TLINKX
-	mov	si, 0C9h	;=081C6
-else
-	mov	si, offset BUILTIN_NAMES+0E1h	;@0838E
-endif
+	mov	si, offset BUILTIN_SYMBOLS+0C9h	;@0838E
 	mov	ah, 0	;@08391
 ifdef	TLINKX
-	mov	bx, 197h	;=081CB
+	mov	bx, NAMES_SEGMENT	;=081CB
 	mov	word ptr ds:[HASH_NAME_SEGMENT], bx	;=081CE
 else
 	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@08393
@@ -4610,14 +4528,10 @@ endif
 	cmp	si, -1	;@083B6
 	je	@@1	;@083B9
 	call	@@3	;@083BB
-ifdef	TLINKX
-@@1:	mov	si, 0D0h	;=081F9
-else
-@@1:	mov	si, offset BUILTIN_NAMES+0E8h	;@083BE
-endif
+@@1:	mov	si, offset BUILTIN_SYMBOLS+0D0h	;@083BE
 	mov	ah, 0	;@083C1
 ifdef	TLINKX
-	mov	bx, 197h	;=081FE
+	mov	bx, NAMES_SEGMENT	;=081FE
 	mov	word ptr ds:[HASH_NAME_SEGMENT], bx	;=08201
 else
 	mov	word ptr ds:[HASH_NAME_SEGMENT], cs	;@083C3
@@ -4651,7 +4565,7 @@ endif
 PERFORM_LINK:	mov	word ptr ds:[DS_SEGMENT_SLOT], ds	;@08408
 	mov	word ptr ds:[LINKER_CODE_SEGMENT], cs	;@0840C
 ifdef	TLINKX
-	mov	word ptr ds:[BUILTIN_NAMES_SLOT], 197h	;=0824E
+	mov	word ptr ds:[BUILTIN_NAMES_SLOT], NAMES_SEGMENT	;=0824E
 endif
 	mov	al, byte ptr ds:[OVERLAYS_ENABLED]	;@08410
 	or	al, byte ptr ds:[DEBUG_INFO_WANTED]	;@08413
@@ -4750,6 +4664,7 @@ endif
 	call	DEFINE_EXEINFO_SYMBOLS	;@0853D
 	push	bx	;@08540
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]	;@08541
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]	;@08545
 	add	di, 18h	;@08548
 	cmp	di, word ptr [bx]	;@0854B
@@ -4759,9 +4674,7 @@ endif
 	jae	@@7	;@08553
 	call	FAIL_POOL_FULL	;@08555
 @@6:	xchg	word ptr [bx+PL_FREE], di	;@08558
-ifdef	IDE
-	LOADSEG	es, <bx+4>	;+73F0
-endif
+	RELOADSEG	es, <bx+4>	;+73F0
 	pop	bx	;@0855B
 @@7:	stosw	;@0855C
 	mov	ax, word ptr ds:[SEGDEF_TABLE_END]	;@0855D

@@ -38,7 +38,7 @@ void far copyProgram(void far *to, void far *from, unsigned n)
 			if (n == 0) return;
 		}
 	} else if (!(FP_OFF(to) & ~(VECTORS - 1)) && !(FP_SEG(to) & ~(VECTORS / 16 - 1))) {
-		at = FP_SEG(from) << 4 | FP_OFF(from);		/* a slip: it should be TO */
+		at = FP_SEG(from) << 4 | FP_OFF(from);		/* bug (read, not run): the place in TO is meant */
 		if (at < VECTORS) {
 			part = VECTORS - at;
 			if (part > n) part = n;

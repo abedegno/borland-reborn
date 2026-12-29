@@ -3,6 +3,7 @@
 #define BREAKS_H
 #include "DEBUGTAB.H"
 #include "EDITOR.H"
+#include "FILENAME.H"
 
 /* The table has a handle, so these pointers want farAddress(). Its first record is for "Go to cursor"; breakpointCount records for the
    breakpoints of the user follow, and then a word of -1 */
@@ -13,7 +14,7 @@ struct breakpoint {
 	struct textPlace place;		/* its first character in the editor's text; column -1: not known yet */
 	int unknown;
 	unsigned char run;		/* its number in the editor's list of coloured runs, from 1 on, or 0 */
-	char fileName[80];
+	char fileName[PATH_SIZE];
 	char condition[256];		/* an expression, or empty */
 	int passCount;			/* stop only every so many times; 0 is always */
 	int passesLeft;

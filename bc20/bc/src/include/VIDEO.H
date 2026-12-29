@@ -122,6 +122,10 @@ extern unsigned char far *biosModeControl;	/* DS:2A9A: 0040:0065 */
 extern unsigned char far *biosEgaInfo;		/* DS:2A9E: 0040:0087 */
 
 /* ---- VIDEO.C (0C25) */
+#define SCREEN_COLUMNS	80
+#define USUAL_ROWS	25
+#define EGA_ROWS	43		/* with small letters */
+#define VGA_ROWS	50
 extern int userShown;			/* DS:2AB4: the user program's screen is the one that shows */
 extern int userScreenLost;		/* DS:2AB6: its mode may be wrong: repairUserScreen() is needed */
 extern int restorePalette;		/* DS:2AB0 */
@@ -148,5 +152,8 @@ extern void openStatusLine(void);		/* 09F1 */
 extern void drawDesktop(void);			/* 0A12 */
 
 extern void waitForRetrace(char how);		/* 15DA:001F: against snow on a CGA: 0 no, 1 yes, 2 as the adapter needs it */
+
+/* ---- FILLWORD.C */
+extern void fillWords(void far *to, int value, int count);	/* 0BFC:0008 */
 
 #endif

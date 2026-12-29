@@ -2,6 +2,7 @@
 #ifndef PROJECT_H
 #define PROJECT_H
 #include "EDITOR.H"
+#include "FILENAME.H"
 
 /* the texts of a file, and its window: numbers in places[] */
 #define ITEM_OPTIONS	0		/* command line options */
@@ -19,7 +20,6 @@
 #define ITEM_LAST	0x8000		/* the record behind the last file */
 
 #define UNKNOWN		(-1L)		/* a time or a size */
-#define NAME_ROOM	80
 
 /* what both records of a file begin with. The project file has it too (section 35h; bc20/prjcnvt, PRJFILE.H) */
 #define ITEM_HEAD \
@@ -29,7 +29,7 @@
 	long codeSize, dataSize;	/* that the compiler has reported */ \
 	int lines; \
 	int unknown;			/* 0 before the file is made; nothing else is seen to use it */ \
-	char name[NAME_ROOM]
+	char name[PATH_SIZE]
 
 /* a file as the list has it. places[]: in itemTexts, and the last one in itemWindows; 0: none */
 struct projectItem {
@@ -41,7 +41,7 @@ struct projectFile {
 	ITEM_HEAD;
 	char options[128];
 	char translator[40];
-	char output[NAME_ROOM];
+	char output[PATH_SIZE];
 	struct windowState window;
 };
 
@@ -63,7 +63,6 @@ extern char mustSaveProject;			/* DS:9FD2 */
 extern int newDependencies;			/* DS:9FD4: of the file that is being compiled */
 extern unsigned projectItems;			/* DS:9FD6 */
 extern char projectName[];			/* DS:894C: empty when there is none */
-extern char withoutProject;			/* DS:8D86: none is open; projectName is then the file TCDEF.DPR */
 
 /* match: in the order of the overlay's stub. The linker takes these names by a key, and two with the same key as they are declared */
 extern int condenseWindowState(struct projectFile far *file);

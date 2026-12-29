@@ -11,7 +11,7 @@
 nextBlock	equ	dword ptr [bp-4]	; the word of the next block
 
 EDIT0_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_FIND_CURSOR_LINE:far, EK_GET_NEXT_SEGMENT:near, EK_SKIP_EMPTY_SEGMENT:near
 	public	EK_MOVE_LAST_LINE, EK_SPLIT_SEGMENT, EK_TAKE_LINE_UP
@@ -24,10 +24,10 @@ EK_MOVE_LAST_LINE	proc	far
 	mov	word ptr nextBlock, ax
 	mov	word ptr nextBlock+2, dx
 ; is there room for it in the next block?
-	mov	ax, textSize
+	mov	ax, ds:textSize
 	sub	ax, [bx+size TEXT].textEnd
 	jbe	@@jumpFailed
-	les	si, keptText
+	les	si, ds:keptText
 	mov	es, es:[si]
 	mov	cx, [bx].textEnd
 	mov	si, cx
@@ -52,16 +52,16 @@ EK_MOVE_LAST_LINE	proc	far
 	mov	ax, bx
 	les	bx, nextBlock
 	mov	es, es:[bx]
-	mov	bx, current
+	mov	bx, ds:current
 	add	bx, size TEXT
 	call	EK_SPREAD_NUMBERS	; the TEXT of the next block
-	mov	bx, current
+	mov	bx, ds:current
 	mov	si, [bx+size TEXT].textEnd
 	inc	[bx+size TEXT].textLines
 	add	[bx+size TEXT].textEnd, ax
 	dec	[bx].textLines
 	sub	[bx].textEnd, ax
-; room at the begin of the next block
+; room at the beginning of the next block
 	push	ds
 	push	es
 	pop	ds
@@ -72,13 +72,13 @@ EK_MOVE_LAST_LINE	proc	far
 	dec	si
 	dec	si
 	mov	bx, ax
-	lea	di, [bx+si].textEnd
+	lea	di, [bx+si]
 	std
 	rep movsw
 	pop	ds
 ; and the line goes there
 	push	ds
-	lds	si, keptText
+	lds	si, ds:keptText
 	mov	ds, [si]
 	mov	ds:[nearLines], 0
 	mov	si, dx
@@ -104,15 +104,15 @@ EK_SPLIT_SEGMENT	proc	far
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_SEGMENT
 	jb	@@jumpFailed
-	mov	ax, current
+	mov	ax, ds:current
 	mov	si, ax
 	add	ax, size TEXT
-	cmp	ax, textsEnd
+	cmp	ax, ds:textsEnd
 	jae	@@jumpFailed
 	mov	cx, [si].textEnd
 	sub	cx, bx
 	jbe	@@jumpGood		; nothing is behind the line
-	mov	ax, textSize
+	mov	ax, ds:textSize
 	sub	ax, [si+size TEXT].textEnd
 	jbe	@@jumpFailed
 	cmp	ax, cx
@@ -132,11 +132,11 @@ EK_SPLIT_SEGMENT	proc	far
 	mov	es, dx
 	mov	bx, ax
 	mov	es, es:[bx]
-	mov	bx, current
+	mov	bx, ds:current
 	add	bx, size TEXT
 	call	EK_SPREAD_NUMBERS
 	mov	bx, si
-	mov	si, current
+	mov	si, ds:current
 	mov	dx, [si+size TEXT].textEnd
 	xchg	[si].textEnd, bx
 	add	[si+size TEXT].textEnd, cx
@@ -146,7 +146,7 @@ EK_SPLIT_SEGMENT	proc	far
 	mov	si, dx
 	mov	di, si
 	add	di, cx
-; room at the begin of the next block
+; room at the beginning of the next block
 	push	cx
 	mov	cx, si
 	sub	cx, size NEAR_LINE
@@ -161,7 +161,7 @@ EK_SPLIT_SEGMENT	proc	far
 	pop	ds
 ; and the lines go there
 	push	ds
-	lds	si, keptText
+	lds	si, ds:keptText
 	mov	ds, [si]
 	mov	si, bx
 	dec	si
@@ -172,9 +172,9 @@ EK_SPLIT_SEGMENT	proc	far
 	mov	es:[nearLines], 0
 	pop	ds
 ; firstLine is still that of the present TEXT
-	mov	ax, win.line
-	sub	ax, firstLine
-	mov	bx, current
+	mov	ax, ds:win.line
+	sub	ax, ds:firstLine
+	mov	bx, ds:current
 	xchg	[bx].textLines, ax
 	sub	ax, [bx].textLines
 	add	[bx+size TEXT].textLines, ax
@@ -199,7 +199,7 @@ EK_TAKE_LINE_UP	proc	far
 @@haveNext:
 	mov	word ptr nextBlock, ax
 	mov	word ptr nextBlock+2, dx
-	mov	ax, textSize
+	mov	ax, ds:textSize
 	sub	ax, [bx].textEnd
 	jbe	@@noRoom
 	les	si, nextBlock
@@ -209,7 +209,7 @@ EK_TAKE_LINE_UP	proc	far
 	and	cl, low (not 1)
 	cmp	ax, cx
 	jb	@@noRoom
-	les	si, keptText
+	les	si, ds:keptText
 	mov	es, es:[si]
 	call	EK_SPREAD_NUMBERS
 	les	si, nextBlock
@@ -229,7 +229,7 @@ EK_TAKE_LINE_UP	proc	far
 	dec	[bx+size TEXT].textLines
 	push	ds
 	push	es
-	les	bx, keptText
+	les	bx, ds:keptText
 	mov	es, es:[bx]
 	pop	ds
 	cld

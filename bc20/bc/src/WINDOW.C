@@ -24,19 +24,14 @@
 #include "WATCH.H"
 #include "EDBUFFER.H"
 #include "INPUTLIN.H"
+#include "MSGWIN.H"
+#include "IDEMEM.H"
+#include "MENUS.H"
+#include "NOTICE.H"
+#include "PROJWIN.H"
+#include "MAINLOOP.H"
+#include "IDEMAIN.H"
 
-extern void listLines(struct window near *w);		/* 117C:0080 */
-
-/* the commands that a click on a frame gives */
-#define TILED		0xFFA4
-#define ZOOM		0xFF8B
-#define CLOSE		0xFF8D
-#define DRAG_LEFT_TOP	0xFFB1
-#define DRAG_RIGHT_TOP	0xFFB2
-#define DRAG_LEFT_BOTTOM 0xFFB3
-#define DRAG_CORNER	0xFFB4
-#define MOVE		0xFFB5
-#define SLIDER_MOVED	0xF100		/* lastKey->at has the new place of the slider */
 
 #define WHOLE		10000		/* the lower or right end of a scroll bar */
 #define RECORD_SIZE	27		/* sizeof(struct window) */
@@ -47,19 +42,9 @@ extern void listLines(struct window near *w);		/* 117C:0080 */
 /* the address of a record or a member of it */
 #define AT(p)		((void _seg *)windowSegment + (p))
 
-extern void endIde(int kind);				/* 02EE:04F2 */
-extern void closeMenus(int keep);					/* 124A:1912 */
-extern void showFatal(char far *text, long more);		/* 1254:005B */
-
-
-extern char far outputTitle[], far messageTitle[], far watchTitle[], far helpTitle[], far cpuTitle[], far compilingTitle[];	/* 12A6:04C0, 04B6, 04AE, 04C9, 04D0, 04EA */
-extern char far blankLine[], far tooManyToTile[];		/* 12A6:0258, 095B */
-extern char projectTitle[];				/* DS:9F50 */
-extern void openEditorWindow(struct window near *w);		/* 11F4 */
 extern void drawOutput(struct window near *w);		/* 1190 */
 extern void drawHelp(struct window near *w);		/* 12D8 */
 extern void drawRegisters(struct window near *w);	/* 129E */
-extern void showItemsList(struct window near *w);		/* 125F */
 
 struct box boxes[3] = {
 	{ statusColours, 0, -1, 0, 24, 79, 24, 0, WRITE_CUT, 0 },
@@ -82,7 +67,7 @@ char icon[] = { '[', ' ', 0x0F, ' ', ']', ' ' };	/* characters and colours of a 
 char barShade[] = "\xB1";		/* the scroll bars are filled with it */
 
 struct screens far *savedScreens;
-unsigned char numbersInUse[9];		/* of windows, from number 1 on */
+unsigned char numbersInUse[NUMBERS];		/* of windows, from number 1 on */
 struct window _seg *windowSegment;
 char far *windowColours;
 struct window near *activeWindow;
@@ -238,6 +223,7 @@ static struct window near *near findActive(void)
 	return activeWindow = windowCount ? (struct window near *)0 + windowCount - 1 : NO_WINDOW;
 }
 
+/* room for one more window, which is the active one now */
 struct window near *makeWindowRecord(void)
 {
 	RESIZE_POOL_BLOCK((unsigned far *)&windowSegment, ++windowCount * RECORD_SIZE);
@@ -301,8 +287,8 @@ static int near freeNumber(void)
 {
 	register unsigned i;
 
-	for (i = 0; i < 9; ++i) if (!numbersInUse[i]) break;
-	if (i < 9) {
+	for (i = 0; i < NUMBERS; ++i) if (!numbersInUse[i]) break;
+	if (i < NUMBERS) {
 		numbersInUse[i] = 1;
 		++i;
 	} else i = 0;
@@ -346,6 +332,7 @@ struct window near *addWindow(int number)
 	return fillNew(makeWindowRecord(), kind);
 }
 
+/* opens the page of W and draws the window with its contents; returns the page */
 unsigned putOnScreen(register struct window near *w)
 {
 	char far *colours;
@@ -452,6 +439,7 @@ void raiseNewWindow(register struct window near *w)
 	}
 }
 
+/* the topmost window of this kind; its page becomes the current one */
 struct window near *findPage(int kind)
 {
 	struct window near *w;
@@ -501,6 +489,8 @@ void toggleZoom(void)
 	}
 }
 
+/* Draws all windows again; nobody calls it. bug (read, not run): behind the loop w is one more than the last record, so the result is no
+   help number */
 int drawWindows(void)
 {
 	register struct window near *w;
@@ -510,6 +500,7 @@ int drawWindows(void)
 	return OF(w, kind)->help;
 }
 
+/* how many windows of this kind are open */
 int kindIsOpen(int kind)
 {
 	return windowKinds[kind].count;
@@ -613,11 +604,13 @@ unsigned insideOf(unsigned at, unsigned page)
 	return result;
 }
 
+/* AT, when it is inside of the current page, or 0 */
 unsigned isInWindow(unsigned at)
 {
 	return insideOf(at, currentPage());
 }
 
+/* the size of W inside of its frame */
 int windowWidth(register struct window near *w)
 {
 	return OF(w, place.right) - OF(w, place.left) - 1;
@@ -680,6 +673,7 @@ static int near dragDown(struct window near *w, unsigned top, unsigned bottom, u
 	return part;
 }
 
+/* the same for the bar at the bottom, in row BARROW */
 static int near dragAcross(struct window near *w, unsigned left, unsigned right, unsigned barRow)
 {
 	unsigned column, row, first;
@@ -733,40 +727,42 @@ int keyForClick(int key)
 	column = (unsigned char)lastKey->at - 1;
 	if (right == column) {
 		if (flags & HAS_CORNER) {
-			if (bottom == row) return command(DRAG_CORNER);
-			if (top == row && !isInspector) return command(DRAG_RIGHT_TOP);
+			if (bottom == row) return command(ORDER_DRAG_CORNER);
+			if (top == row && !isInspector) return command(ORDER_DRAG_TOP_RIGHT);
 		}
 		if (flags & HAS_DOWN_BAR && bottom > 2) {
 			if (top + 1 == row) return mouseKey(LINE_UP);
 			if (bottom - 1 == row) return mouseKey(LINE_DOWN);
 			if (downSlider == row) {
 				if (bottom < 4) return 0;
+				/* the key takes the new place of the slider along */
 				lastKey->at = dragDown(w, top + 2, bottom - 2, column);
-				return SLIDER_MOVED;
+				return KEY_COMMAND;
 			}
 			if (top + 2 <= row && row < downSlider) return mouseKey(PAGE_UP);
 			if (downSlider < row && bottom - 2 >= row) return mouseKey(PAGE_DOWN);
 		}
 	} else if (bottom == row) {
 		if (flags & HAS_CORNER) {
-			if (right - 1 == column) return command(DRAG_CORNER);
-			if (left == column && !isInspector) return command(DRAG_LEFT_BOTTOM);
+			if (right - 1 == column) return command(ORDER_DRAG_CORNER);
+			if (left == column && !isInspector) return command(ORDER_DRAG_BOTTOM_LEFT);
 		}
 		if (flags & HAS_ACROSS_BAR) {
 			if (left + indent + 2 == column) return mouseKey(COLUMN_LEFT);
 			if (right - 2 == column) return mouseKey(COLUMN_RIGHT);
 			if (acrossSlider == column) {
+				/* here, too */
 				lastKey->at = dragAcross(w, left + indent + 3, right - 2 - 1, row);
-				return SLIDER_MOVED;
+				return KEY_COMMAND;
 			}
 			if (left + indent + 3 <= column && column < acrossSlider) return mouseKey(PAGE_LEFT);
 			if (acrossSlider < column && right - 2 - 1 >= column) return mouseKey(PAGE_RIGHT);
 		}
 	} else if (row == top) {
-		if (flags & HAS_ZOOM_BOX && (key == MOUSE_TWICE || right - 4 <= column && right - 4 + 3 > column)) return command(ZOOM);
-		if (left == column && flags & HAS_CORNER && !isInspector) return command(DRAG_LEFT_TOP);
-		if (left + 2 <= column && left + 5 > column && flags & HAS_CLOSE_BOX) return command(CLOSE);
-		if (flags & CAN_MOVE) return command(MOVE);
+		if (flags & HAS_ZOOM_BOX && (key == MOUSE_TWICE || right - 4 <= column && right - 4 + 3 > column)) return command(ORDER_ZOOM);
+		if (left == column && flags & HAS_CORNER && !isInspector) return command(ORDER_DRAG_TOP_LEFT);
+		if (left + 2 <= column && left + 5 > column && flags & HAS_CLOSE_BOX) return command(SK_CLOSE);
+		if (flags & CAN_MOVE) return command(ORDER_DRAG_TITLE);
 	}
 	return 0;
 }
@@ -1002,7 +998,7 @@ static void near placeWindow(register struct window near *w, int left, int right
 }
 
 /* the rows for the editor windows; the others get the rest of the screen, 6 rows, or 9 with 43 rows and more */
-#define EDITOR_ROWS	(ideScreen.rows - 10 - (ideScreen.rows >= 43) * 3)
+#define EDITOR_ROWS	(ideScreen.rows - 10 - (ideScreen.rows >= EGA_ROWS) * 3)
 
 /* the place of window I of the COUNT others, side by side; 0 after the last one */
 static int near tileOther(register int count, register int *i, int *left, int *right, int *top, int *bottom)
@@ -1029,14 +1025,14 @@ static int near tileEditor(register int count, register int *i, int *left, int *
 	register int columns;
 
 	if (*i >= count) return 0;
-	rows = (count > 2) + (count >= 5) + (count >= 10 && ideScreen.rows != 50) * 2 + (count >= 10 && ideScreen.rows == 50)
-		+ (count > 12 && ideScreen.rows == 50) * 2 + (count >= 18 && ideScreen.rows == 50) * 3 + (count >= 27 && ideScreen.rows == 50) * 3
-		+ (ideScreen.rows == 43) * (count >= 15) * 5 + (ideScreen.rows == 43) * (count >= 30) * 5
-		+ (ideScreen.rows == 25) * (count > 15) * 3 + (ideScreen.rows == 25) * (count > 24) * 6 + 1;
+	rows = (count > 2) + (count >= 5) + (count >= 10 && ideScreen.rows != VGA_ROWS) * 2 + (count >= 10 && ideScreen.rows == VGA_ROWS)
+		+ (count > 12 && ideScreen.rows == VGA_ROWS) * 2 + (count >= 18 && ideScreen.rows == VGA_ROWS) * 3 + (count >= 27 && ideScreen.rows == VGA_ROWS) * 3
+		+ (ideScreen.rows == EGA_ROWS) * (count >= 15) * 5 + (ideScreen.rows == EGA_ROWS) * (count >= 30) * 5
+		+ (ideScreen.rows == USUAL_ROWS) * (count > 15) * 3 + (ideScreen.rows == USUAL_ROWS) * (count > 24) * 6 + 1;
 	columns = (count + rows - 1) / rows;
 	*left = ((columns == 2) + (columns == 4) + 79 / columns) * (*i % columns);
 	*right = *left + ((columns - 1) * (columns == 3) + 79) / columns;
-	*top = ((ideScreen.rows != 43 && rows == 2 || rows == 8) + EDITOR_ROWS / rows) * (*i / columns) + 1;
+	*top = ((ideScreen.rows != EGA_ROWS && rows == 2 || rows == 8) + EDITOR_ROWS / rows) * (*i / columns) + 1;
 	*bottom = *top + (EDITOR_ROWS + (rows - 1) * (rows > 2)) / rows;
 	if (count - count / columns * columns) {
 		if (count / columns * columns <= *i) {
@@ -1050,6 +1046,7 @@ static int near tileEditor(register int count, register int *i, int *left, int *
 	return 1;
 }
 
+/* Window|Tile */
 int shareOut(void)
 {
 	int i, left, x1, x2, y1, y2;
@@ -1083,9 +1080,10 @@ int shareOut(void)
 		}
 		showLastWindow();
 	}
-	return TILED;
+	return DONE;
 }
 
+/* Window|Cascade */
 int staggerAll(void)
 {
 	int left, right, top, bottom;
@@ -1125,10 +1123,10 @@ int staggerAll(void)
 		}
 	}
 	showLastWindow();
-	return TILED;
+	return DONE;
 }
 
-/* shows the current page, or with MOVE window W, behind the window OTHER */
+/* shows the current page, or with ORDER_DRAG_TITLE window W, behind the window OTHER */
 void sendWindowBehind(register struct window near *w, register struct window near *other, int move)
 {
 	unsigned page, old;
@@ -1165,8 +1163,8 @@ unsigned fitListWindow(int number, int left, int top, int *width, int height, ch
 	if ((n = STRING_LENGTH(farAddress(box->title))) > *width) *width = n;
 	bottom = top + height + 1;
 	right = left + *width + 3;
-	if (right >= 80) {
-		n = right - 79;
+	if (right >= SCREEN_COLUMNS) {
+		n = right - (SCREEN_COLUMNS - 1);
 		right -= n;
 		if ((left -= n) < 0) {
 			left = 0;

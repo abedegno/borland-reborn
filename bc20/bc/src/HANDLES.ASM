@@ -3,8 +3,8 @@
 ; /* place: _BSS DS:9FF8 */
 ; /* place: _OVRDATA_ seg112:0000 */
 ; /* opts: /mu */
-; HANDLES.ASM: memory by handle. (The protected-mode IDE, BCX: below, at FIRST_HANDLE.) A handle is a number from FIRST_HANDLE up. It stands for a word in the handle
-; table, and that word is what the heap (bcc/src/heap) wants for a block: the segment while the block is in
+; HANDLES.ASM: memory by handle. A handle is a number from FIRST_HANDLE up. It stands for a word in the handle table,
+; and that word is what the heap (bcc/src/heap) wants for a block: the segment while the block is in
 ; memory, a small number while it is swapped out. Handle = FIRST_HANDLE + offset of the word / 2.
 ; A segment in a program for real mode is never that high, so a far pointer can have a handle for its segment.
 ;

@@ -2,7 +2,7 @@
 #ifndef DLGFUNCS_H
 #define DLGFUNCS_H
 
-/* ovr120, 115E */
+/* ---- PROGRESS.C (115E) */
 extern void drawInfo(void far *control, int event);        /* 0521 */
 
 /* ovr123, 1168 */
@@ -26,7 +26,7 @@ extern int checkSegmentAlign(void far *field, int key, int event);/* 035C */
 extern int pressedMoreCodeGen(void);                              /* 0390 */
 extern int doneOutputKind(int answer);                            /* 03B1 */
 
-/* ovr136, 1197 */
+/* ---- BREAKTAB.C (1197) */
 extern int pressedBreakListOk(void);                                  /* 127E */
 extern int testFileOfBreakpoint(void far *field, int key, int event);   /* 1286 */
 extern int checkBreakLine(void far *field, int key, int event);   /* 1319 */
@@ -39,7 +39,7 @@ extern int changeBreakpoint(void);                              /* 1A71 */
 extern void listBreaks(void far *list, int line, int event);  /* 1A84 */
 extern int keyInBreaks(void far *list, int key);               /* 1CEE */
 
-/* ovr143, 11B7 */
+/* ---- DEBUGCMD.C (11B7) */
 extern int pressedWithout(void);                                   /* 00BD */
 extern void stackList(void far *list, int line, int event);    /* 0223 */
 extern int checkOperand(void far *field, int key, int event);  /* 033D */
@@ -49,7 +49,7 @@ extern int pressedEvaluateNow(void);                                 /* 0572 */
 extern int modifyExpression(void);                                   /* 0594 */
 extern int checkHeap(void far *field, int key, int event);    /* 0AC0 */
 
-/* ovr148, 11CF */
+/* ---- ENVIROPT.C (11CF) */
 extern void beginScreenPreferences(void far *control, int event);       /* 0028 */
 extern int checkTabSize(void far *field, int key, int event);     /* 007D */
 extern int donePreferencesDialog(int answer);                           /* 00B1 */
@@ -64,7 +64,7 @@ extern void drawMouseSpeed(void far *control, int event);         /* 046C */
 extern int checkDefaultExtension(void far *field, int key, int event);   /* 0581 */
 extern int keyDel(void far *list, int key);                /* 05D6 */
 
-/* ovr150, 11EC */
+/* ---- FILEBOX.C (11EC) */
 extern void listTreeLine(void far *list, int line, int event);        /* 00C2 */
 extern void showFileInfoLater(void far *control, int event);           /* 1D98 */
 extern int checkFile(void far *field, int key, int event);    /* 1EC2 */
@@ -76,21 +76,21 @@ extern int pressedOkForChdir(void);                                    /* 23BB *
 extern int revertPressed(void);                                   /* 23C7 */
 extern int takePathName(void far *field, int key, int event);   /* 24E1 */
 
-/* ovr151, 11F4 */
+/* ---- EDITWIN.C (11F4) */
 extern int pressedReplaceOne(void);                                /* 1A1F */
 extern int choseReplaceAll(void);                               /* 1A27 */
 extern int okForLine(void);                                   /* 1B18 */
 extern int chosenTheRest(void);                               /* 1D21 */
 extern int skipThis(void);                                /* 1D29 */
 
-/* ovr163, 123A */
+/* ---- STARTUP.C (123A) */
 extern void drawAbout(void far *control, int event);              /* 01C8 */
 extern int letterInAbout(void far *control, char key);              /* 0220 */
 
-/* ovr165, 1245 */
+/* ---- INSPCMD.C (1245) */
 extern int pressedInspectOk(void);                                /* 07C5 */
 
-/* ovr168, 1254 */
+/* ---- NOTICE.C (1254) */
 extern void drawNoticeInDialog(void far *control, int event);            /* 03B7 */
 extern int pressedYesButton(void);                                      /* 03CE */
 extern int pressedNoButton(void);                                       /* 03D6 */
@@ -98,7 +98,7 @@ extern int pressedNeitherButton(void);                                /* 03DE */
 extern int pressedRetryButton(void);                                    /* 03E6 */
 extern int pressedReturnButton(void);                                    /* 03EE */
 
-/* ovr169, 125A */
+/* ---- HELPDLG.C (125A) */
 extern int pressHelpCrossRef(void);                                 /* 019C */
 extern int pressedPrevious(void);                                 /* 01AB */
 extern int pressHelpContents(void);                                 /* 01BA */
@@ -108,7 +108,7 @@ extern int letterHelp(void far *control, char key);           /* 0374 */
 extern int runPane(void far *control);                        /* 037D */
 extern void showHelpPage(void far *control, int event);           /* 0425 */
 
-/* ovr170, 125F */
+/* ---- PROJWIN.C (125F) */
 extern void drawProjectTranslators(void far *list, int line, int event);  /* 099C */
 extern int checkOutput(void far *field, int key, int event);  /* 0A26 */
 extern void listInclude(void far *list, int line, int event);     /* 0C9E */
@@ -116,11 +116,11 @@ extern void startAddDialog(void far *control, int event);           /* 0E37 */
 extern int pressedAddButton(void);                                  /* 0EAF */
 extern int leaveAddItem(int answer);                               /* 0F65 */
 
-/* ovr172, 1268 */
+/* ---- MAINLOOP.C (1268) */
 extern void drawWindowLine(void far *list, int line, int event);      /* 080A */
 extern int pressedDelete(void);                             /* 0841 */
 
-/* ovr182, 12AB */
+/* ---- TOOLS.C (12AB) */
 extern int pressedEditProgram(void);                             /* 2020 */
 extern int pressedDeleteProgram(void);                           /* 23A2 */
 extern int pressedTransferNew(void);                              /* 241C */

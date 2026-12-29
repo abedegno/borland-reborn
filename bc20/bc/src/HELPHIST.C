@@ -7,8 +7,6 @@
 #include "HANDLES.H"
 #include "CATCH.H"
 
-extern void far LONG_JUMP(void far *, int);
-#define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)
 
 struct helpHistory {
 	unsigned size, count;
@@ -41,6 +39,7 @@ void noteWidth(struct helpPage *page)
 	page->at.width = page->wrapped;
 }
 
+/* does the page show the topic that was put into the history last */
 static int isNewest(unsigned handle, struct helpPage *page)
 {
 	struct helpHistory far *history;

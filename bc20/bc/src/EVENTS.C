@@ -19,7 +19,6 @@
 #define QUEUE_LENGTH	128
 #define REPEAT_DELAY	4		/* ticks until a button that is held down repeats its meaning */
 #define ANY_KEY		(-1)		/* for refreshStatus() */
-#define COLUMNS		80
 #define COLOUR_CODE	'\xFF'		/* in the text of an item, see showText() */
 
 #define ITEM(p)		((statusItem far *)farAddress(p))
@@ -53,7 +52,7 @@ static void near showText(char far *text)
 {
 	char *next;
 	int colour = statusColours[PLAIN_COLOUR];
-	char copy[2 * COLUMNS];
+	char copy[2 * SCREEN_COLUMNS];
 	register char *code;
 	register char *from;
 
@@ -135,7 +134,7 @@ void far setHint(char far *hint)
 statusItem far *far statusForState(void)
 {
 	if (DEBUG_PROGRAM_STATE) return debugStatus;
-	if (messageCount) return nextMessageStatus;
+	if (countedLines) return nextMessageStatus;
 	return usualStatus;
 }
 
@@ -237,7 +236,7 @@ int far followMouse(int key)
 	int meaning = MOUSE_MOVED;
 	char far *from;
 	statusItem far *item;
-	char text[COLUMNS];
+	char text[SCREEN_COLUMNS];
 	register int i;
 	register char *to;
 
@@ -336,7 +335,7 @@ int far getEvent(void)
 	return key;
 }
 
-/* the key that waits, or 0. GIVES_HELP: F1 shows help and is no key for the caller. The question about Num Lock and the others is there twice */
+/* the key that waits, or 0. givesHelp: F1 shows help and is no key for the caller. The question about Num Lock and the others is there twice */
 int far peekAnyKey(int givesHelp)
 {
 	register int key, meaning;

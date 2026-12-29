@@ -35,19 +35,10 @@
 #include "BREAKS.H"
 #include "DEBUGGER.H"
 #include "EDBUFFER.H"
+#include "NUMTEXT.H"
+#include "WATCH.H"
 
-extern void DOS_CALL(void);			/* 02C3:0008: INT 21h with the registers as they are */
-extern void interrupt (far *RTL_GETVECT(int))();
-extern void RTL_SETVECT(int, void interrupt (far *)());
-extern void afterHeap(void);
-extern void unsignedText(unsigned number, char far *to);
-extern char fileFromSwitch[];			/* DS:00C0: /n */
-
-extern int numberOfCalls(void);			/* 1304:0000 */
-extern char far *describeCall(int number);	/* 1304:003C */
-extern sourceLine callLine(int number);		/* 1304:02AC */
 extern void afterDebugger(void);		/* 0596:44B1: does nothing */
-extern void dropKeys(void);		/* 04EF:0134 */
 
 #define VIDEO		0x10
 #define STANDARD_FILES	5
@@ -56,7 +47,7 @@ extern void dropKeys(void);		/* 04EF:0134 */
 #define WITHOUT		0x1001		/* the answer of the button Ignore, and of Evaluate's field after Enter (inferred) */
 #define DISPLAY_SWAP	2		/* displaySwapping: always */
 
-unsigned stoppedSegment = 0xFFFF;
+unsigned exitCode = NOT_ENDED;
 
 /* The three fields of Evaluate/modify. Only .cursor, .shift and .errorAt are ever set, and nothing looks at them: they belonged to an older
    form of the dialog (inferred) */
@@ -74,10 +65,10 @@ struct evalField evalFields[3] = { { evaluateTitle }, { resultTitle }, { newValu
 
 int evaluateChanged;			/* a variable has got a new value */
 char evalExpression[256];
-long totalRunTime;
+unsigned long totalRunTime;
 int hasValid;				/* resultLine has a value */
 sourceLine stoppedHere;
-long lastTime;
+unsigned long lastTime;
 int canStore;				/* the result is a variable */
 char resultLine[256];
 char valueEntered[256];
@@ -232,22 +223,22 @@ static void near clearFields(void)
 
 int checkOperand(void far *field, int key, int event)
 {
-	if (event & 0x100)
-		showButtonAs(&evaluateEvaluate, ((button far *)farAddress(&evaluateEvaluate))->head.state | 2);
+	if (event & CD_TITLE)
+		showButtonAs(&evaluateEvaluate, ((button far *)farAddress(&evaluateEvaluate))->head.state | CD_SECOND);
 	return key;
 }
 
 int checkResult(void far *field, int key, int event)
 {
-	if (event & 0x100)
-		showButtonAs(&evaluateEvaluate, ((button far *)farAddress(&evaluateEvaluate))->head.state | 2);
+	if (event & CD_TITLE)
+		showButtonAs(&evaluateEvaluate, ((button far *)farAddress(&evaluateEvaluate))->head.state | CD_SECOND);
 	return key;
 }
 
 int checkValueNew(void far *field, int key, int event)
 {
-	if (event & 0x100)
-		showButtonAs(&evaluateModify, ((button far *)farAddress(&evaluateModify))->head.state | 2);
+	if (event & CD_TITLE)
+		showButtonAs(&evaluateModify, ((button far *)farAddress(&evaluateModify))->head.state | CD_SECOND);
 	return key;
 }
 
@@ -325,6 +316,7 @@ int modifyExpression(void)
 	return 0;
 }
 
+/* Debug|Evaluate/modify. WITHWORD: the dialog begins with the word at the cursor */
 int evaluateEvaluateDialog(int withWord)
 {
 	int result = DONE;
@@ -405,7 +397,7 @@ int announceTheStop(sourceLine stop)
 	terminated = 0;
 	if (stop.file == 0) {
 		text[0] = 0;
-		stoppedSegment = stop.line;
+		exitCode = stop.line;
 	} else if (stop.file < 0) {
 		STRING_APPEND(text, OVR_ENSURE_IMAGE_LOADED(userBreak));
 		if (stop.line <= 0) {
@@ -514,7 +506,6 @@ sourceLine runToStop(int how)
 }
 
 /* ---- Options|Debugger */
-#define CD_END	0x400
 #define MOST_HEAP	640
 
 int checkHeap(void far *field, int key, int event)

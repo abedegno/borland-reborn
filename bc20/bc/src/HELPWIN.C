@@ -14,10 +14,6 @@
 #include "HANDLES.H"
 
 #define COLUMNS		155
-#define EITHER_SHIFT	3		/* in lastKey->shifts */
-#define UP(at)		((unsigned char)((at) >> 8))	/* the row in lastKey->at */
-#define ACROSS(at)	((unsigned char)(at))		/* and the column */
-#define RECORD(type, p)	((type far *)farAddress(p))
 #define SCROLL_DELAY	50		/* while the mouse is held outside of the text */
 
 /* what scroll() gives, one bit each */
@@ -25,7 +21,6 @@
 #define MOVED_DOWN	2
 #define ALL_DRAWN	4
 
-extern void pause(int milliseconds);			/* 006C:0049 */
 extern int absolute(int value);
 
 /* what the marked block does when the cursor moves */
@@ -169,6 +164,7 @@ static int scrollTo(int line, int column, int width, int centre)
 	return 0;
 }
 
+/* brings the cursor into the window; not 0 when it had to scroll */
 static int scrollToCursor(void)
 {
 	int moved;
@@ -216,12 +212,14 @@ static int moveAndChoose(int down, int across)
 	return moveBy(down, across, 1);
 }
 
+/* the same, and what was typed to choose a link is forgotten */
 static int moveAway(int down, int across)
 {
 	page->searchLength = 0;
 	return moveAndChoose(down, across);
 }
 
+/* the same for a key: with Shift the marked block grows, else it ends */
 static int moveByKey(int down, int across)
 {
 	markFollows = lastKey->shifts & EITHER_SHIFT ? BLOCK_GROWS : BLOCK_ENDS;
@@ -245,6 +243,7 @@ static void moveToEnd(void)
 	moveByKey(0, column - page->at.column);
 }
 
+/* one letter back, from the start of a line to the end of the one before; 0 at the start of the text */
 static int stepBack(int *line, int *column)
 {
 	if (!(*line | *column)) return 0;
@@ -344,6 +343,7 @@ int chooseHere(void)
 	return link != NO_LINK;
 }
 
+/* the letters that were typed choose a link; 0 when none begins with them */
 static int chooseByLetters(void)
 {
 	int letters, link;
@@ -382,8 +382,8 @@ static int isOverText(unsigned at)
 	struct page far *p;
 	int row, column;
 
-	row = UP(at) - 1;
-	column = ACROSS(at) - 1;
+	row = ROW_OF(at) - 1;
+	column = COLUMN_OF(at) - 1;
 	p = pageRecord();
 	return isOverPage(at) && p->textTop <= row && p->textBottom >= row && p->textLeft <= column && p->textRight >= column;
 }
@@ -399,13 +399,14 @@ static void moveToMouse(unsigned at)
 	int row, column;
 	struct page far *p;
 
-	row = UP(at) - 1;
-	column = ACROSS(at) - 1;
+	row = ROW_OF(at) - 1;
+	column = COLUMN_OF(at) - 1;
 	p = pageRecord();
 	if (moveAway(limit(p->textTop, p->textBottom, row) - (page->at.line - page->at.top + p->textTop),
 		limit(p->textLeft, p->textRight, column) - (page->at.column - page->at.left + p->textLeft))) pause(SCROLL_DELAY);
 }
 
+/* the mouse is down here: moves the cursor there. 1: it is on a link */
 static int pressAt(unsigned at)
 {
 	int onLink;

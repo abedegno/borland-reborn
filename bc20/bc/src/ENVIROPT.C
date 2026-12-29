@@ -18,12 +18,7 @@
 #include "DLGFUNCS.H"
 #include "DLGVARS.H"
 #include "EDBUFFER.H"
-
-extern void editorToVariables(void);		/* 11F4:0650: the bits of the editor's options to the variables of the dialog, */
-extern void dialogToEditor(void);		/* 11F4:06E5: and back */
-extern void setTabSizes(void);			/* 11F4:05E4: tabSize to all editors */
-extern unsigned placeInPage(unsigned at);	/* 15B6:0550 */
-extern unsigned char tabSize;				/* DS:21B5 */
+#include "PROJFILE.H"
 
 #define CANCELLED	(-1)
 
@@ -34,12 +29,13 @@ static int oldClickTime;
 /* the list behind the slider: the text to click on, and in its frame the scroll bar */
 #define PANE_OF(control)	(((ownControl far *)farAddress(control))->data)
 
+/* is the mouse on the switch that lies in the control */
 int pressACheckBox(void far *control, int column, int row)
 {
 	return (*controlHits[CK_CHECK])(PANE_OF(control), column, row);
 }
 
-/* 43 and 50 lines are not for all adapters */
+/* only an EGA or VGA with more than 200 lines of points can show 43 or 50 rows of text */
 void beginScreenPreferences(void far *control, int event)
 {
 	choice far *manyLines;
@@ -59,7 +55,7 @@ int checkTabSize(void far *field, int key, int event)
 
 int donePreferencesDialog(int answer)
 {
-	if (screenSmallLetters && screenSize == 25 || !screenSmallLetters && screenSize > 25) {
+	if (screenSmallLetters && screenSize == USUAL_ROWS || !screenSmallLetters && screenSize > USUAL_ROWS) {
 		if (screenSmallLetters) useSmallLetters();
 		else useLargeLetters();
 	}
@@ -136,7 +132,7 @@ int enterMouseSpeed(void far *control)
 			continue;
 		}
 		switch (key) {
-			case 0x43:
+			case MOUSE_DOWN:
 			case MOUSE_TWICE:
 				if (!isInWindow(lastKey->at)) goto leave;
 				dragging = 1;
@@ -146,19 +142,19 @@ int enterMouseSpeed(void far *control)
 						writeAt(2, 1, mouseTestLine);
 					} else {
 						marked = 1;
-						writeInColour(2, 1, mouseTestLine, dialogColours[0x30]);
+						writeInColour(2, 1, mouseTestLine, dialogColours[DC_LIST_ACTIVE]);
 					}
 				}
 				break;
-			case 0x15:
-			case 0x2A:
+			case COLUMN_LEFT:
+			case PAGE_LEFT:
 				if (doubleClickTime > 2) doubleClickTime--;
 				break;
-			case 0x16:
-			case 0x2B:
+			case COLUMN_RIGHT:
+			case PAGE_RIGHT:
 				if (doubleClickTime < width) doubleClickTime++;
 				break;
-			case 0x4A:
+			case ACROSS_BAR_DRAGGED:
 				doubleClickTime = sliderAt(2, width, lastKey->at);
 				break;
 			default:

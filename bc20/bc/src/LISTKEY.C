@@ -12,8 +12,6 @@
 
 #define DRAG_DELAY	50		/* milliseconds for each line while the mouse is above or below the window */
 
-extern void pause(int milliseconds);		/* 006C:0049 */
-
 static unsigned topRow;			/* the row of the window in which the list begins */
 static unsigned atColumn;				/* the column at the left of the window */
 static int lines;				/* the size of the window */

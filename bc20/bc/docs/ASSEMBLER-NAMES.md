@@ -43,3 +43,14 @@ and a check that puts the known address in does not look at what a fixup counts 
 
 There were 64 such references. `assume ds:DGROUP` at these places cures them, and `bc/tools/ideasm.py` tests for it.
 EDITMEM, EDITUNDO and EDITOPT were then linked with a small test program, which ran.
+
+## The order of the relocations shows where names were declared
+
+- **The rule** (read in TASM 2.51's source, [OBJECT.ASM](../../tasm/src/OBJECT.ASM); a simulation of it gave the order of TASM's own objects in all 13
+  sources tried): a line that uses a name not declared yet gives no fixup at first. At `END` TASM takes these lines again, in order, and puts their fixups
+  as a group in front of the data that is being written there. TLINK keeps the order in the relocation table.
+- So an `EXTRN` behind the code gives another order than one in front of it, with the same bytes. `global` acts like a late `EXTRN` here.
+- A field of a segment `at 0` makes a fixup, a field of a structure none. The number of fixups moves the groups, too.
+- Seven modules came out in the original order this way (run): six of the editor engine with their `EXTRN` lines at the end, and TLINK's REPORT.ASM.
+  That Borland's sources looked like this is inferred: another source can give the same order.
+- BCC writes the fixups of a record (up to 1,024 bytes) from the last to the first. One falling run across two C files shows that they were one file.

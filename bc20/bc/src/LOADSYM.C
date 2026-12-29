@@ -21,6 +21,8 @@
 #include "IDEMEM.H"
 #include "EVALUATE.H"
 #include "DEBUGTAB.H"
+#include "CATCH.H"
+#include "INSPITEM.H"
 
 extern void SET_DEFAULT_OWNER_TAG(char owner);
 extern unsigned char GET_DEFAULT_OWNER_TAG(void);
@@ -28,21 +30,7 @@ extern char ALLOCATE_OWNER_TAG(void);
 extern void FREE_OWNER_TAG(int owner);
 extern long HEAP_SPACE_BELOW_LIMIT(void);
 extern void POOL_SET_USED(unsigned far *pool, unsigned size);
-extern unsigned char ERROR_JUMP_BUFFER[];
-extern int far pascal SET_JUMP(void far *frame);
-extern void overlayHook(void);				/* seg103_010D: the program's overlay manager calls it (inferred) */
-
-/* ---- the size of each table in bytes, and its place in the file */
-extern long symbolBytes, moduleBytes, fileBytes, lineBytes;	/* DS:A798, A81C, A820, A842 */
-extern long scopeBytes, segmentBytes, correlationBytes;		/* DS:A812, A7BE, A818 */
-extern long typeBytes, memberBytes;				/* DS:A848, A898 */
-extern long classBytes, parentBytes, overloadBytes;		/* DS:A828, A794, A808 */
-extern long symbolsAt, modulesAt, filesAt, linesAt;		/* DS:A7F0, A7E0, A7E4, A7CC */
-extern long scopesAt, segmentsAt, correlationsAt;		/* DS:A7DA, A80C, A7F4 */
-extern long typesAt, membersAt;					/* DS:A7D0, A7F8 */
-extern long classesAt, parentsAt, overloadsAt, namesAt;		/* DS:A7E8, A800, A804, A7D4 */
-extern debugExtension extensionOfSymbols;			/* DS:A79E */
-extern int hasExtension;					/* DS:A824 */
+extern void overlayHook(void);				/* 0E86:010D: the program's overlay manager calls it (inferred) */
 
 #ifdef BCX
 #define SPARE_BYTE	1	/* the last field of a symbol is one byte; reading it as a word must not fail at the end of the segment (inferred) */
@@ -50,20 +38,87 @@ extern int hasExtension;					/* DS:A824 */
 #define SPARE_BYTE	0
 #endif
 
-extern int ownerBefore;						/* DS:A826: of heap blocks, when loadSymbols() was called */
-extern int symbolsOwner, tablesOwner;				/* DS:A884, A886 */
-extern long timeOfProgram;					/* DS:A87C */
-extern unsigned mainSegment;					/* DS:A8D8: of main(), or where the program starts */
-extern unsigned errnoSegment;					/* DS:A8F4 */
+/* ---- the variables. ...Bytes: the size of a table; ...At, or ...Start: its place in the file. The others are in DEBUGTAB.H, which also says why some names
+   stand for longer ones */
+#define parentBytes		parentBytesVar
+#define symbolBytes		symbolBytesVar
+#define segmentBytes		segmentBytesSet
+#define namesAt		namesAtVariable
+#define scopesAt		theScopesAtVariable
+#define modulesAt		ourModulesAtNow
+#define headBytes		debugHeadBytesGlobal
+#define pageBytes		debugPageBytesWord
+#define symbolsAt		theSymbolsAt
+#define correlationsAt		ourCorrelationsAtSet
+#define membersAt		ourMembersAtCurrent
+#define overloadsAt		overloadsAtWord
+#define overloadBytes		overloadBytesItem
+#define fileBytes		theFileBytes
+#define hasExtension		ownHasExtension
+#define ownerBefore		ownerBeforeKept
+#define classBytes		classBytesSet
+#define namesStart		ownNamesStartNow
+#define lineBytes		ideLineBytesVar
+#define namesSize		ideNamesSize
+#define typeBytes		theTypeBytesVar
+#define hashKeys		hashKeysItem
+#define tablesOwner		ideTablesOwnerVar
+#define memberBytes		ownMemberBytesStore
 
-/* ---- for the hash table */
-extern unsigned _seg *hashKeys;					/* DS:A880: of each name */
-extern unsigned hashedSymbols;					/* DS:A882: how many addSymbol() has had */
-extern segmentPool links, numbers;					/* DS:A888, A890: lists of symbols with the same name: the next one, its number */
+/* in the order in which they lie in _BSS */
+long parentBytes;
+long symbolBytes;
+nameBlock *firstFreeBlock;
+debugExtension extensionOfSymbols;
+long segmentBytes;
+int tablesInFile;
+segmentPool pagePool;
+long lineTableStart;
+long typeTableStart;
+long namesAt;
+int loadSegment;
+long scopesAt;
+nameBlock *firstName;
+long modulesAt;
+long filesAt;
+long classTableAt;
+unsigned headBytes;
+unsigned pageBytes;
+long symbolsAt;
+long correlationsAt;
+long membersAt;
+unsigned (far *moduleOverlay)(void);
+long parentsAt;
+long overloadsAt;
+long overloadBytes;
+long segmentsAt;
+char _seg *fileNames;
+long scopeTableBytes;
+int overlaid;
+long correlationBytes;
+long moduleTableBytes;
+long fileBytes;
+int hasExtension;
+int ownerBefore;	/* of heap blocks, when loadSymbols() was called */
+long classBytes;
+unsigned fileNamesUsed;
+segmentPool symbolNumbers;
+unsigned namesStart;	/* the part of pagePool for texts of names */
+hashedName *_seg *nameHash;
+segmentPool hashedNames;
+long lineBytes;
+unsigned namesSize;	/* its size */
+long typeBytes;
+debugHeader tableHeader;
+long timeOfProgram;
+unsigned _seg *hashKeys;	/* of each name */
+unsigned hashedCount;	/* how many addSymbol() has had */
+int symbolsOwner;
+int tablesOwner;
+segmentPool chainSymbolLinks;	/* lists of symbols with the same name: the next one */
+segmentPool listNumbers;	/* and its number */
+long memberBytes;
 
-/* ---- pagePool */
-extern unsigned headBytes, pageBytes;				/* DS:A7EC, A7EE */
-extern unsigned namesStart, namesSize;				/* DS:A836, A846: the part for texts of names */
 #define NAMES_SIZE	1024
 #define MOST_NAMES	0xFFF0		/* bytes of names that are read at a time */
 #define SYMBOLS_AT_ONCE	1024
@@ -73,7 +128,6 @@ extern unsigned namesStart, namesSize;				/* DS:A836, A846: the part for texts o
 #define CLASS_SIZE	11
 #define OVERLOAD_SIZE	8
 
-#define NAME_POSITIONS	((long _seg *)nameOffsets)
 #define POOL(p)		((unsigned far *)&(p))
 #define HIGH_WORD(n)	(((unsigned *)&(n))[1])
 
@@ -115,7 +169,7 @@ sourceLine near failLoading(int error)
 	FREE_OWNER_TAG(symbolsOwner);
 	FREE_OWNER_TAG(tablesOwner);
 	SET_DEFAULT_OWNER_TAG(ownerBefore);
-	RTL_MEMSET(&headerOfSymbols, 0, sizeof(headerOfSymbols));
+	RTL_MEMSET(&tableHeader, 0, sizeof(tableHeader));
 	symbolsLoaded = DEBUG_LANGUAGE = 0;
 	if (symbolFile >= 0) {
 		RTL_CLOSE(symbolFile);
@@ -179,11 +233,11 @@ sourceLine loadSymbols(char far *file, unsigned paragraphs)
 	IDE_LSEEK(symbolFile, position, 0);
 	overlaid = 0;
 again:
-	i = IDE_READ(symbolFile, &segment, (unsigned)&headerOfSymbols, sizeof(headerOfSymbols));
-	if (i != sizeof(headerOfSymbols))
+	i = IDE_READ(symbolFile, &segment, (unsigned)&tableHeader, sizeof(tableHeader));
+	if (i != sizeof(tableHeader))
 		return failLoading(NO_SYMBOLS);
-	if (headerOfSymbols.magic != SYMBOLS_MAGIC) {
-		if (headerOfSymbols.magic != OVERLAYS_MAGIC)
+	if (tableHeader.magic != SYMBOLS_MAGIC) {
+		if (tableHeader.magic != OVERLAYS_MAGIC)
 			return failLoading(NO_SYMBOLS);
 		IDE_LSEEK(symbolFile, position, 0);
 		IDE_READ(symbolFile, &segment, (unsigned)&overlays, sizeof(overlays));
@@ -192,19 +246,19 @@ again:
 		goto again;
 	}
 	namesAt = 0;
-	if (headerOfSymbols.extensionSize) {
+	if (tableHeader.extensionSize) {
 		unsigned size;
 
 		RTL_MEMSET(&extensionOfSymbols, 0, sizeof(extensionOfSymbols));
-		size = headerOfSymbols.extensionSize;
+		size = tableHeader.extensionSize;
 		if (size > sizeof(extensionOfSymbols))
 			size = sizeof(extensionOfSymbols);
 		i = IDE_READ(symbolFile, &segment, (unsigned)&extensionOfSymbols, size);
 		if (i != size)
 			return failLoading(NO_SYMBOLS);
-		if (headerOfSymbols.extensionSize > sizeof(extensionOfSymbols))
-			IDE_LSEEK(symbolFile, headerOfSymbols.extensionSize - sizeof(extensionOfSymbols), 1);
-		if (size >= 16 && headerOfSymbols.version >= 0x300)
+		if (tableHeader.extensionSize > sizeof(extensionOfSymbols))
+			IDE_LSEEK(symbolFile, tableHeader.extensionSize - sizeof(extensionOfSymbols), 1);
+		if (size >= 16 && tableHeader.version >= 0x300)
 			namesAt = extensionOfSymbols.names;
 		hasExtension = 1;
 	} else
@@ -218,15 +272,15 @@ again:
 		namesAt += position;
 	IDE_LSEEK(symbolFile, position, 0);
 
-	symbolBytes = (unsigned long)headerOfSymbols.symbols * sizeof(symbol);
-	moduleBytes = (unsigned long)headerOfSymbols.modules * sizeof(moduleRecord);
-	fileBytes = (unsigned long)headerOfSymbols.files * sizeof(sourceFile);
-	lineBytes = (unsigned long)headerOfSymbols.lines * sizeof(lineRecord);
-	scopeBytes = (unsigned long)headerOfSymbols.scopes * sizeof(scope);
-	segmentBytes = (unsigned long)headerOfSymbols.segments * sizeof(segmentRecord);
-	correlationBytes = (unsigned long)headerOfSymbols.correlations * sizeof(correlation);
-	typeBytes = (unsigned long)headerOfSymbols.types * sizeof(typeRecord);
-	memberBytes = (unsigned long)headerOfSymbols.members * MEMBER_SIZE;
+	symbolBytes = (unsigned long)tableHeader.symbols * sizeof(symbol);
+	moduleTableBytes = (unsigned long)tableHeader.modules * sizeof(moduleRecord);
+	fileBytes = (unsigned long)tableHeader.files * sizeof(sourceFile);
+	lineBytes = (unsigned long)tableHeader.lines * sizeof(lineRecord);
+	scopeTableBytes = (unsigned long)tableHeader.scopes * sizeof(scope);
+	segmentBytes = (unsigned long)tableHeader.segments * sizeof(segmentRecord);
+	correlationBytes = (unsigned long)tableHeader.correlations * sizeof(correlation);
+	typeBytes = (unsigned long)tableHeader.types * sizeof(typeRecord);
+	memberBytes = (unsigned long)tableHeader.members * MEMBER_SIZE;
 	if (hasExtension) {
 		classBytes = (unsigned long)extensionOfSymbols.classes * CLASS_SIZE;
 		parentBytes = (unsigned long)extensionOfSymbols.parents * sizeof(unsigned);
@@ -237,25 +291,25 @@ again:
 	symbolsAt = position;
 	position = position + symbolBytes;
 	modulesAt = position;
-	position = position + moduleBytes;
+	position = position + moduleTableBytes;
 	filesAt = position;
 	position = position + fileBytes;
-	linesAt = position;
+	lineTableStart = position;
 	position = position + lineBytes;
 	scopesAt = position;
-	position = position + scopeBytes;
+	position = position + scopeTableBytes;
 	segmentsAt = position;
 	position = position + segmentBytes;
 	correlationsAt = position;
 	position = position + correlationBytes;
-	typesAt = position;
+	typeTableStart = position;
 	position = position + typeBytes;
 	membersAt = position;
 	position = position + memberBytes;
 	if (hasExtension) {
 		if (HIGH_WORD(parentBytes))
 			return failLoading(NO_MEMORY);
-		classesAt = position;
+		classTableAt = position;
 		position = position + (classBytes + extensionOfSymbols.globalClasses * 4);
 		parentsAt = position;
 		position = position + parentBytes;
@@ -266,50 +320,50 @@ again:
 		namesAt = position;
 
 	SET_DEFAULT_OWNER_TAG(tablesOwner);
-	if ((HIGH_WORD(symbolBytes) | HIGH_WORD(moduleBytes) | HIGH_WORD(fileBytes) | HIGH_WORD(lineBytes) | HIGH_WORD(scopeBytes) |
+	if ((HIGH_WORD(symbolBytes) | HIGH_WORD(moduleTableBytes) | HIGH_WORD(fileBytes) | HIGH_WORD(lineBytes) | HIGH_WORD(scopeTableBytes) |
 	     HIGH_WORD(segmentBytes) | HIGH_WORD(correlationBytes) | HIGH_WORD(typeBytes) | HIGH_WORD(memberBytes) |
-	     HIGH_WORD(classBytes) | HIGH_WORD(parentBytes) | HIGH_WORD(overloadBytes) | HIGH_WORD(headerOfSymbols.nameBytes)) == 0) {
+	     HIGH_WORD(classBytes) | HIGH_WORD(parentBytes) | HIGH_WORD(overloadBytes) | HIGH_WORD(tableHeader.nameBytes)) == 0) {
 		unsigned long needed;
 		int failed;
 
-		needed = symbolBytes + moduleBytes + fileBytes + lineBytes + scopeBytes + segmentBytes + correlationBytes + typeBytes +
-			memberBytes + classBytes + parentBytes + overloadBytes + headerOfSymbols.nameBytes;
-		needed += headerOfSymbols.names * 4;
+		needed = symbolBytes + moduleTableBytes + fileBytes + lineBytes + scopeTableBytes + segmentBytes + correlationBytes + typeBytes +
+			memberBytes + classBytes + parentBytes + overloadBytes + tableHeader.nameBytes;
+		needed += tableHeader.names * 4;
 		needed += (unsigned long)(exe.pages * PAGE_PARAGRAPHS + paragraphs) << 4;
 		if (HEAP_SPACE_BELOW_LIMIT() * 2 / 3 > needed) {
-			failed = readTable(&symbols, symbolsAt, (unsigned)symbolBytes + SPARE_BYTE) |
-				readTable(&modules, modulesAt, (unsigned)moduleBytes) |
-				readTable(&lines, linesAt, (unsigned)lineBytes) |
-				readTable(&scopes, scopesAt, (unsigned)scopeBytes) |
-				readTable(&types, typesAt, (unsigned)typeBytes) |
-				readTable(&members, membersAt, (unsigned)memberBytes) |
-				readTable(&files, filesAt, (unsigned)fileBytes) |
-				readTable(&segments, segmentsAt, (unsigned)segmentBytes) |
-				readTable(&correlations, correlationsAt, (unsigned)correlationBytes) |
-				readTable(&classes, classesAt, (unsigned)classBytes) |
-				readTable(&parents, parentsAt, (unsigned)parentBytes) |
-				readTable(&overloads, overloadsAt, (unsigned)overloadBytes) |
-				readTable(&names, namesAt, (unsigned)headerOfSymbols.nameBytes);
+			failed = readTable(&symbolTable, symbolsAt, (unsigned)symbolBytes + SPARE_BYTE) |
+				readTable(&allModules, modulesAt, (unsigned)moduleTableBytes) |
+				readTable(&lineList, lineTableStart, (unsigned)lineBytes) |
+				readTable(&scopesMemory, scopesAt, (unsigned)scopeTableBytes) |
+				readTable(&typeTable, typeTableStart, (unsigned)typeBytes) |
+				readTable(&memberTable, membersAt, (unsigned)memberBytes) |
+				readTable(&programFilesTable, filesAt, (unsigned)fileBytes) |
+				readTable(&segmentsTable, segmentsAt, (unsigned)segmentBytes) |
+				readTable(&debugCorrelationTable, correlationsAt, (unsigned)correlationBytes) |
+				readTable(&classList, classTableAt, (unsigned)classBytes) |
+				readTable(&parentTable, parentsAt, (unsigned)parentBytes) |
+				readTable(&overloadsOfProgram, overloadsAt, (unsigned)overloadBytes) |
+				readTable(&nameTable, namesAt, (unsigned)tableHeader.nameBytes);
 			if (!failed) {
-				if ((headerOfSymbols.flags & DF_CASE) == 0) {
+				if ((tableHeader.flags & DF_CASE) == 0) {
 					char *at;
 					unsigned count;
 
-					for (count = (unsigned)headerOfSymbols.nameBytes, at = 0; count; count--, at++)
-						*(names + at) = TOLOWER(*(names + at));
+					for (count = (unsigned)tableHeader.nameBytes, at = 0; count; count--, at++)
+						*(nameTable + at) = TOLOWER(*(nameTable + at));
 				}
-				POOL_INIT(POOL(nameOffsets), headerOfSymbols.names * sizeof(unsigned));
+				POOL_INIT(POOL(nameOffsets), tableHeader.names * sizeof(unsigned));
 				if (nameOffsets) {
 					unsigned *to;
 					unsigned at;
 
 					to = 0;
 					at = 0;
-					i = headerOfSymbols.names;
+					i = tableHeader.names;
 					do {
 						*(nameOffsets + to) = at;
 						to++;
-						at += STRING_LENGTH(names + at) + 1;
+						at += STRING_LENGTH(nameTable + at) + 1;
 					} while (--i);
 					tablesInFile = 0;
 					SET_DEFAULT_OWNER_TAG(symbolsOwner);
@@ -330,22 +384,22 @@ again:
 		unsigned length;
 
 		/* the names are read in parts, for their places in the file and their hash keys */
-		left = headerOfSymbols.nameBytes;
+		left = tableHeader.nameBytes;
 		at = namesAt;
 		if (HIGH_WORD(left))
-			POOL_INIT(POOL(names), MOST_NAMES + 1);
+			POOL_INIT(POOL(nameTable), MOST_NAMES + 1);
 		else
-			POOL_INIT(POOL(names), (unsigned)left);
-		POOL_INIT(POOL(nameOffsets), (headerOfSymbols.names + 1) * sizeof(long));
-		POOL_INIT(POOL(hashKeys), headerOfSymbols.names * sizeof(unsigned));
-		if (!nameOffsets || !names || !hashKeys)
+			POOL_INIT(POOL(nameTable), (unsigned)left);
+		POOL_INIT(POOL(nameOffsets), (tableHeader.names + 1) * sizeof(long));
+		POOL_INIT(POOL(hashKeys), tableHeader.names * sizeof(unsigned));
+		if (!nameOffsets || !nameTable || !hashKeys)
 			return failLoading(NO_MEMORY);
 		to = 0;
 		key = 0;
-		i = headerOfSymbols.names;
+		i = tableHeader.names;
 		goto read;
 		do {
-			length = STRING_LENGTH(names + name) + 1;
+			length = STRING_LENGTH(nameTable + name) + 1;
 			if (name + length > (char *)size) {
 				left += length - 1;		/* the part of a name at the end is read again */
 			read:
@@ -354,16 +408,16 @@ again:
 					size = MOST_NAMES;
 				left -= size;
 				IDE_LSEEK(symbolFile, at, 0);
-				if (IDE_READ(symbolFile, POOL(names), 0, size) != size)
+				if (IDE_READ(symbolFile, POOL(nameTable), 0, size) != size)
 					;
 				name = 0;
 				if (left)
-					*(names + &name[MOST_NAMES]) = 0;
-				length = STRING_LENGTH(names + name) + 1;
+					*(nameTable + &name[MOST_NAMES]) = 0;
+				length = STRING_LENGTH(nameTable + name) + 1;
 			}
-			if ((headerOfSymbols.flags & DF_CASE) == 0)
-				RTL_STRLWR(names + name);
-			*(hashKeys + key) = hashName(names + name);
+			if ((tableHeader.flags & DF_CASE) == 0)
+				RTL_STRLWR(nameTable + name);
+			*(hashKeys + key) = hashName(nameTable + name);
 			key++;
 			*(NAME_POSITIONS + to) = at;
 			to++;
@@ -371,15 +425,15 @@ again:
 			name += length;
 		} while (--i);
 		*(NAME_POSITIONS + to) = at;
-		FREE_HANDLE_BLOCK(POOL(names));
+		FREE_HANDLE_BLOCK(POOL(nameTable));
 		i = indexGlobals();
 		if (i)
 			return failLoading(i);
-		if (readTable(&modules, modulesAt, (unsigned)moduleBytes) ||
-		    readTable(&files, filesAt, (unsigned)fileBytes) ||
-		    readTable(&segments, segmentsAt, (unsigned)segmentBytes) ||
-		    readTable(&correlations, correlationsAt, (unsigned)correlationBytes) ||
-		    readTable(&parents, parentsAt, (unsigned)parentBytes))
+		if (readTable(&allModules, modulesAt, (unsigned)moduleTableBytes) ||
+		    readTable(&programFilesTable, filesAt, (unsigned)fileBytes) ||
+		    readTable(&segmentsTable, segmentsAt, (unsigned)segmentBytes) ||
+		    readTable(&debugCorrelationTable, correlationsAt, (unsigned)correlationBytes) ||
+		    readTable(&parentTable, parentsAt, (unsigned)parentBytes))
 			return failLoading(NO_MEMORY);
 		tablesInFile = 1;
 	}
@@ -389,17 +443,17 @@ loaded:
 	POOL_INIT(POOL(fileNames), used);
 	if (!fileNames)
 		return failLoading(NO_MEMORY);
-	for (f = 0, i = 0; i < (int)headerOfSymbols.files; i++, f++)
-		if (FIELD(files, f, name)) {
+	for (f = 0, i = 0; i < (int)tableHeader.files; i++, f++)
+		if (FIELD(programFilesTable, f, name)) {
 			unsigned size;
 
-			STRING_COPY(TOKEN_TEXT_BUFFER, loadName(FIELD(files, f, name)));
+			STRING_COPY(TOKEN_TEXT_BUFFER, loadName(FIELD(programFilesTable, f, name)));
 			STRING_TO_UPPER(TOKEN_TEXT_BUFFER);
 			fullPath(TOKEN_TEXT_BUFFER, TOKEN_TEXT_BUFFER);
 			size = used + STRING_LENGTH(TOKEN_TEXT_BUFFER) + 1;
 			if (RESIZE_POOL_BLOCK(POOL(fileNames), size))
 				return failLoading(NO_MEMORY);
-			FIELD(files, f, name) = used;
+			FIELD(programFilesTable, f, name) = used;
 			STRING_COPY(fileNames + used, TOKEN_TEXT_BUFFER);
 			used = size;
 		}
@@ -415,20 +469,20 @@ loaded:
 	loadSegment = startDebugging();
 	symbolsLoaded = 1;
 	timeOfProgram = FILE_TIME(file);
-	for (m = 0, i = 0; i < (int)headerOfSymbols.modules; m++, i++)
-		if (FIELD(modules, m, language) == LANGUAGE_CPP) {
+	for (m = 0, i = 0; i < (int)tableHeader.modules; m++, i++)
+		if (FIELD(allModules, m, language) == LANGUAGE_CPP) {
 			DEBUG_LANGUAGE = 1;
 			break;
 		}
 	if (!tablesInFile) {
 		symbol *p;
 
-		for (p = 0, i = 0; i < (int)headerOfSymbols.symbols; i++, p++)
-			if (FIELD(symbols, p, flags).class == SC_STATIC)
-				FIELD(symbols, p, segment) += loadSegment;
+		for (p = 0, i = 0; i < (int)tableHeader.symbols; i++, p++)
+			if (FIELD(symbolTable, p, flags).class == SC_STATIC)
+				FIELD(symbolTable, p, segment) += loadSegment;
 	}
-	for (s = 0, i = 0; i < (int)headerOfSymbols.segments; i++, s++)
-		FIELD(segments, s, segment) += loadSegment;
+	for (s = 0, i = 0; i < (int)tableHeader.segments; i++, s++)
+		FIELD(segmentsTable, s, segment) += loadSegment;
 	SET_DEFAULT_OWNER_TAG(ownerBefore);
 	if (overlaid) {
 		void (far * far *hook)(void);
@@ -452,12 +506,12 @@ loaded:
 		found = findSymbol("__ISOVERLAYMOD", 0, 1, 0, 0);
 		if (!found)
 			return failLoading(WRONG_SYMBOLS);
-		overlayAt = FAR_POINTER(found->segment, found->offset);
+		moduleOverlay = FAR_POINTER(found->segment, found->offset);
 	}
-	mainSegment = programRegisters->cs;
+	codeOfMain = programRegisters->cs;
 	/* bug (read, not run): there is no test that errno and main are found */
 	found = findSymbol("errno", 0, 1, 0, 0);
-	errnoSegment = found->segment;
+	errnoIsIn = found->segment;
 	found = findSymbol("main", 0, 1, 0, 0);
 	start.file = 0;
 	start.line = 0;
@@ -470,7 +524,7 @@ loaded:
 		if (t->id != TID_FUNCTION)
 			return start;
 	}
-	mainSegment = found->segment;
+	codeOfMain = found->segment;
 	{
 		void far *begin;
 		unsigned length;
@@ -482,13 +536,13 @@ loaded:
 
 /* the kinds of tables */
 tableKind tableKinds[TABLES] = {
-	{ 0L, sizeof(symbol), 128, 0, 0, "symbol", (void _seg **)&symbols },
-	{ 0L, sizeof(scope), 32, 0, 0, "scope", (void _seg **)&scopes },
-	{ 0L, 2 * sizeof(typeRecord), 128, 0, 0, "type", (void _seg **)&types },
-	{ 0L, MEMBER_SIZE, 128, 0, 0, "member", (void _seg **)&members },
-	{ 0L, LINES_IN_PAGE * sizeof(lineRecord), 32, 0, 0, "line", (void _seg **)&lines },
-	{ 0L, CLASS_SIZE, 32, 0, 0, "class", (void _seg **)&classes },
-	{ 0L, OVERLOAD_SIZE, 32, 0, 0, "overload", (void _seg **)&overloads }
+	{ 0L, sizeof(symbol), 128, 0, 0, "symbol", (void _seg **)&symbolTable },
+	{ 0L, sizeof(scope), 32, 0, 0, "scope", (void _seg **)&scopesMemory },
+	{ 0L, 2 * sizeof(typeRecord), 128, 0, 0, "type", (void _seg **)&typeTable },
+	{ 0L, MEMBER_SIZE, 128, 0, 0, "member", (void _seg **)&memberTable },
+	{ 0L, LINES_IN_PAGE * sizeof(lineRecord), 32, 0, 0, "line", (void _seg **)&lineList },
+	{ 0L, CLASS_SIZE, 32, 0, 0, "class", (void _seg **)&classList },
+	{ 0L, OVERLOAD_SIZE, 32, 0, 0, "overload", (void _seg **)&overloadsOfProgram }
 };
 
 /* reads a table into a block of its own; 1 when there is no memory for it */
@@ -516,7 +570,7 @@ void closeSymbols(void)
 	if (DEBUG_PROGRAM_STATE == PROGRAM_ENDED) {
 		DEBUG_PROGRAM_STATE = 0;
 		takeMemory();
-		RTL_MEMSET(&headerOfSymbols, 0, sizeof(headerOfSymbols));
+		RTL_MEMSET(&tableHeader, 0, sizeof(tableHeader));
 		ownerBefore = GET_DEFAULT_OWNER_TAG();
 		FREE_OWNER_TAG(symbolsOwner);
 		FREE_OWNER_TAG(tablesOwner);
@@ -544,13 +598,13 @@ static void near addSymbol(unsigned name, unsigned number)
 		FIELD(hashedNames.segment, e, next) = nameHash[key];
 		nameHash[key] = e;
 	}
-	link = (unsigned *)POOL_ALLOC(POOL(links), sizeof(unsigned));
-	place = (unsigned *)POOL_ALLOC(POOL(numbers), sizeof(unsigned));
-	*((unsigned _seg *)links.segment + link) = (unsigned)FIELD(hashedNames.segment, e, symbols);
-	*((unsigned _seg *)numbers.segment + place) = number;
+	link = (unsigned *)POOL_ALLOC(POOL(chainSymbolLinks), sizeof(unsigned));
+	place = (unsigned *)POOL_ALLOC(POOL(listNumbers), sizeof(unsigned));
+	*((unsigned _seg *)chainSymbolLinks.segment + link) = (unsigned)FIELD(hashedNames.segment, e, symbols);
+	*((unsigned _seg *)listNumbers.segment + place) = number;
 	FIELD(hashedNames.segment, e, symbols) = link;
 	FIELD(hashedNames.segment, e, count)++;
-	hashedSymbols++;
+	hashedCount++;
 }
 
 /* puts the numbers of the symbols with the same name behind each other into symbolNumbers, instead of the lists. The places in links
@@ -562,16 +616,16 @@ static void near orderNumbers(void)
 	hashedName *e;
 	unsigned *link;
 
-	POOL_SET_USED(POOL(symbolNumbers), hashedSymbols * sizeof(unsigned));
+	POOL_SET_USED(POOL(symbolNumbers), hashedCount * sizeof(unsigned));
 	to = 0;
 	for (key = 0; key < HASH_KEYS; key++)
 		for (e = nameHash[key]; e; e = FIELD(hashedNames.segment, e, next)) {
 			link = FIELD(hashedNames.segment, e, symbols);
 			FIELD(hashedNames.segment, e, symbols) = to;
 			do {
-				*((unsigned _seg *)symbolNumbers.segment + to) = *((unsigned _seg *)numbers.segment + link);
+				*((unsigned _seg *)symbolNumbers.segment + to) = *((unsigned _seg *)listNumbers.segment + link);
 				to++;
-				link = (unsigned *)*((unsigned _seg *)links.segment + link);
+				link = (unsigned *)*((unsigned _seg *)chainSymbolLinks.segment + link);
 			} while (link);
 		}
 }
@@ -612,7 +666,7 @@ static void near initNames(register nameBlock *start, unsigned size)
 	FIELD(pagePool.segment, start, name) = -1;
 	FIELD(pagePool.segment, start, size) = size - firstSize - secondSize;
 	firstName = first;
-	firstFree = start;
+	firstFreeBlock = start;
 }
 
 /* makes pagePool: the ring of page heads of each table, the pages, still empty, and the part for names */
@@ -654,10 +708,10 @@ static int near initPages(void)
 	}
 	tableKinds[T_SYMBOLS].position = symbolsAt;
 	tableKinds[T_SCOPES].position = scopesAt;
-	tableKinds[T_TYPES].position = typesAt;
+	tableKinds[T_TYPES].position = typeTableStart;
 	tableKinds[T_MEMBERS].position = membersAt;
-	tableKinds[T_LINES].position = linesAt;
-	tableKinds[T_CLASSES].position = classesAt;
+	tableKinds[T_LINES].position = lineTableStart;
+	tableKinds[T_CLASSES].position = classTableAt;
 	tableKinds[T_OVERLOADS].position = overloadsAt;
 	return 0;
 }
@@ -673,10 +727,10 @@ int indexGlobals(void)
 	register symbol *s;
 	register unsigned left;
 
-	left = headerOfSymbols.symbols;
+	left = tableHeader.symbols;
 	count = 0;
-	POOL_INIT(POOL(symbols), (left > SYMBOLS_AT_ONCE ? SYMBOLS_AT_ONCE : left) * sizeof(symbol));
-	if (!symbols)
+	POOL_INIT(POOL(symbolTable), (left > SYMBOLS_AT_ONCE ? SYMBOLS_AT_ONCE : left) * sizeof(symbol));
+	if (!symbolTable)
 		return NO_MEMORY;
 	IDE_LSEEK(symbolFile, symbolsAt, 0);
 	POOL_INIT(POOL(nameHash), HASH_KEYS * sizeof(hashedName *));
@@ -689,27 +743,27 @@ int indexGlobals(void)
 		RTL_MEMSET(nameHash + all, 0, HASH_KEYS * sizeof(hashedName *));
 	}
 	INIT_POOL(hashedNames);
-	INIT_POOL(links);
-	INIT_POOL(numbers);
+	INIT_POOL(chainSymbolLinks);
+	INIT_POOL(listNumbers);
 	INIT_POOL(symbolNumbers);
-	hashedSymbols = 0;
-	for (number = 1; number <= headerOfSymbols.symbols; s++, count--, number++) {
+	hashedCount = 0;
+	for (number = 1; number <= tableHeader.symbols; s++, count--, number++) {
 		if (!count) {
 			unsigned size;
 
 			count = left > SYMBOLS_AT_ONCE ? SYMBOLS_AT_ONCE : left;
 			left -= count;
 			size = count * sizeof(symbol);
-			if (IDE_READ(symbolFile, POOL(symbols), 0, size) != size)
+			if (IDE_READ(symbolFile, POOL(symbolTable), 0, size) != size)
 				return NO_MEMORY;
 			s = 0;
 		}
-		if (FIELD(symbols, s, name) <= headerOfSymbols.names)
-			addSymbol(FIELD(symbols, s, name), number);
+		if (FIELD(symbolTable, s, name) <= tableHeader.names)
+			addSymbol(FIELD(symbolTable, s, name), number);
 	}
-	FREE_HANDLE_BLOCK(POOL(symbols));
+	FREE_HANDLE_BLOCK(POOL(symbolTable));
 	orderNumbers();
-	FREE_HANDLE_BLOCK(POOL(links));
-	FREE_HANDLE_BLOCK(POOL(numbers));
+	FREE_HANDLE_BLOCK(POOL(chainSymbolLinks));
+	FREE_HANDLE_BLOCK(POOL(listNumbers));
 	return initPages();
 }

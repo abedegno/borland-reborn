@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:B139 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:B139 */ /* bcx place: CODE0 ovr323:AFAC */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; IDEHOST.ASM: the linker's side towards the IDE, in place of the command line, the files of DOS and the messages on the screen.
 ; Only in the IDE.
 ;

@@ -23,15 +23,12 @@
 ; void drawBorder(char onlyTitle)	with onlyTitle just the line that has the title
 ; void findCovers(void)			sets textCovered and pageCovered
 	include	PAGES.INC
+	include	ADAPTER.INC
 	extrn	handleAddress:far
 	extrn	readBlock:far, readScreenAt:far, readScreenPlace:far
 	extrn	writeBlock:far, writeScreenAt:far, writeScreenPlace:far
 	extrn	screenCursor:far, screenCursorForm:far, setScreenCursor:far, setCursorForm:far
 
-SCREEN_LINES	equ	25
-EGA		equ	4		; adapterKind
-EGA_MONOCHROME	equ	20h
-MONOCHROME_PORT	equ	3b4h
 CURSOR_OFF	equ	2000h		; in the form
 
 ; the characters of a border, a record of borderTable
@@ -472,7 +469,7 @@ formOfCursor	proc	far
 	jmp	short @@leave
 @@visible:
 	mov	ax, 7			; the last line of a letter: 8 lines, or 14 on a monochrome screen with 25 lines
-	cmp	crtcPort, MONOCHROME_PORT
+	cmp	crtcPort, CRTC_MONO
 	jne	@@haveLast
 	mov	al, 0dh
 	cmp	textRows, SCREEN_LINES
@@ -485,9 +482,9 @@ formOfCursor	proc	far
 	dec	ah
 	cmp	textRows, SCREEN_LINES
 	je	@@leave
-	test	adapterKind, EGA
+	test	adapterKind, VA_EGA
 	je	@@leave
-	test	adapterKind, EGA_MONOCHROME
+	test	adapterKind, VA_ATI
 	jne	@@leave
 	mov	ax, 600h		; an EGA with 8 lines to a letter wants the last line 0 for a cursor at the foot
 @@leave:

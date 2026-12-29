@@ -17,7 +17,7 @@
 newColumn	equ	word ptr [bp-2]
 
 EDIT2_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_CHECK_WHITESPACE:far, EK_CURSOR_SWITCHED_LEFT:far, EK_CURSOR_UP:far
 	extrn	EK_FIX_SCREEN_POS:far, EK_IS_WORD_CHARACTER:far, EK_RIGHT_OF_LINE:far
@@ -30,7 +30,7 @@ EDIT2_TEXT	segment	byte public 'CODE'
 
 ; carry: REPLACE_BLOCK is set and there is a block to see
 IsSelection	proc	near
-	test	win.options, REPLACE_BLOCK
+	test	ds:win.options, REPLACE_BLOCK
 	je	@@no
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
@@ -59,11 +59,11 @@ HideSelection	endp
 DeleteSelection	proc	near
 	call	IsSelection
 	jae	@@leave
-	push	win.options
-	and	win.options, not REPLACE_BLOCK
+	push	ds:win.options
+	and	ds:win.options, not REPLACE_BLOCK
 	call	MCMD_DELETE_BLOCK
 	call	EK_LOAD_EDIT
-	pop	win.options
+	pop	ds:win.options
 	stc
 	jmp	@@leave
 @@notUsed:
@@ -74,7 +74,7 @@ DeleteSelection	endp
 
 ; deletes the end of the line before
 JoinToPrevious	proc	near
-	cmp	win.line, 1
+	cmp	ds:win.line, 1
 	ja	@@go
 	clc				; nothing is before the first line
 	jmp	@@leave
@@ -93,18 +93,18 @@ MCMD_BACKSPACE_DELETE	proc	far
 	EDITPROC	2
 	call	DeleteSelection
 	jb	@@jumpLeave
-	cmp	win.column, 1
+	cmp	ds:win.column, 1
 	jbe	@@firstColumn
-	test	win.options, AUTO_OUTDENT
+	test	ds:win.options, AUTO_OUTDENT
 	je	@@jumpOne
-	push	win.column
+	push	ds:win.column
 	call	EK_FIRST_CHAR
 	call	EK_LOAD_EDIT
-	pop	win.column
+	pop	ds:win.column
 	jb	@@jumpOne
 	jcxz	@@emptyLine
 	inc	dx
-	cmp	dx, win.column
+	cmp	dx, ds:win.column
 	je	@@outdent		; the cursor is on the first character
 @@jumpOne:
 	jmp	@@one
@@ -113,13 +113,13 @@ MCMD_BACKSPACE_DELETE	proc	far
 @@jumpLeave:
 	jmp	@@leave
 @@emptyLine:
-	mov	dx, win.column
+	mov	dx, ds:win.column
 @@outdent:
 	mov	newColumn, dx
-	push	win.line
+	push	ds:win.line
 ; the nearest line above that begins further to the left
 @@previous:
-	sub	win.line, 1
+	sub	ds:win.line, 1
 	jbe	@@noneFound
 	call	EK_FIRST_CHAR
 	call	EK_LOAD_EDIT
@@ -128,12 +128,12 @@ MCMD_BACKSPACE_DELETE	proc	far
 	inc	dx
 	cmp	dx, newColumn
 	jae	@@previous
-	pop	win.line
+	pop	ds:win.line
 	mov	ax, newColumn
-	mov	win.column, ax
+	mov	ds:win.column, ax
 	mov	newColumn, dx
 @@next:
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	cmp	ax, newColumn
 	je	@@good
 	jb	@@insert
@@ -141,18 +141,18 @@ MCMD_BACKSPACE_DELETE	proc	far
 	call	EK_LOAD_EDIT
 	jmp	@@next
 @@insert:
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	cmp	ax, newColumn
 	jae	@@good
-	mov	byte ptr key, ' '	; a tab was wider than that
+	mov	byte ptr ds:key, ' '	; a tab was wider than that
 	call	EK_INSERT_BLANK
 	call	EK_LOAD_EDIT
 	jae	@@insert
 	jmp	@@leave
 @@noneFound:
 	mov	ax, newColumn
-	mov	win.column, ax
-	pop	win.line
+	mov	ds:win.column, ax
+	pop	ds:win.line
 @@one:
 	call	EK_BACKSPACE_DELETE
 	jmp	@@leave
@@ -172,10 +172,10 @@ CloseGap	proc	near
 	rep movsw
 	mov	ds:[nearLines], 0
 	mov	ds, dx
-	mov	bx, current
+	mov	bx, ds:current
 	mov	[bx].textEnd, di
 	dec	[bx].textLines
-	or	win.redraw, DRAW_BELOW or JOIN_TEXTS
+	or	ds:win.redraw, DRAW_BELOW or JOIN_TEXTS
 	clc
 	ret
 CloseGap	endp
@@ -184,7 +184,7 @@ CloseGap	endp
 BeforeDelete	proc	near
 	call	MCMD_MARK_BUF_MODIFIED
 	call	EK_LOAD_SEGMENT
-	test	win.options, NO_UNDO
+	test	ds:win.options, NO_UNDO
 	jne	@@leave
 	call	EK_NOTE_DELETE
 	call	EK_LOAD_SEGMENT
@@ -217,18 +217,18 @@ DeleteHere	proc	near
 	cmp	dx, cx
 	jb	@@insideTab
 ; blanks up to the cursor. The x behind them keeps them from being taken away
-	mov	byte ptr key, 'x'
+	mov	byte ptr ds:key, 'x'
 	call	EK_INSERT_BLANK
 	call	EK_BACKSPACE_DELETE
 	jmp	@@again
 @@insideTab:
-	test	win.options, CURSOR_IN_TABS
+	test	ds:win.options, CURSOR_IN_TABS
 	je	@@found
 ; a tab becomes blanks. When the character is the last column of a tab it goes as a whole
-	cmp	byte ptr es:[bx].lineLength+1, 9
+	cmp	byte ptr es:[bx+1], 9
 	je	@@found
-	dec	win.column
-	mov	byte ptr key, ' '
+	dec	ds:win.column
+	mov	byte ptr ds:key, ' '
 	call	EK_INSERT_BLANK
 @@again:
 	call	EK_FIND_CURSOR
@@ -247,13 +247,13 @@ DeleteHere	proc	near
 	call	EK_LOAD_SEGMENT
 	sub	cx, dx
 	dec	cx
-	mov	bx, current
+	mov	bx, ds:current
 	call	EK_SPREAD_NUMBERS
 	mov	bx, [bx].textEnd
 	mov	dx, ds
 	mov	ax, es
 	mov	ds, ax
-	dec	[di].textEnd
+	dec	[di].lineLength
 	mov	di, si
 	inc	si
 	shr	cx, 1
@@ -271,11 +271,11 @@ DeleteHere	proc	near
 	rep movsw
 @@lastLine:
 	mov	ds, dx
-	mov	bx, current
+	mov	bx, ds:current
 	mov	[bx].textEnd, di
 @@sameSize:
 	mov	ds, dx
-	or	win.redraw, DRAW_LINE or JOIN_TEXTS
+	or	ds:win.redraw, DRAW_LINE or JOIN_TEXTS
 	call	EK_FIX_SCREEN_POS
 	clc
 	jmp	@@leave
@@ -284,7 +284,7 @@ DeleteHere	proc	near
 	inc	bx
 	and	bl, low (not 1)
 	push	si
-	mov	si, current
+	mov	si, ds:current
 	cmp	bx, [si].textEnd
 	pop	si
 	jae	@@lastInText
@@ -302,7 +302,7 @@ DeleteHere	proc	near
 	call	EK_LOAD_SEGMENT
 	push	bx
 	push	dx
-	mov	bx, current
+	mov	bx, ds:current
 	call	EK_SPREAD_NUMBERS
 	pop	dx
 	pop	bx
@@ -317,7 +317,7 @@ DeleteHere	proc	near
 	add	di, cx
 	sub	dx, cx
 	mov	cx, dx
-	mov	si, current
+	mov	si, ds:current
 	mov	ax, [si].textEnd
 	lea	si, [bx].lineText
 	mov	dx, ds
@@ -356,8 +356,8 @@ DeleteHere	proc	near
 @@tooLong:
 	call	EK_LOAD_EDIT
 	mov	ax, LINE_TOO_LONG
-	or	failures, al
-	mov	result, ax
+	or	ds:failures, al
+	mov	ds:result, ax
 @@nothing:
 	stc
 @@leave:
@@ -383,13 +383,13 @@ EK_DELETE_CHARACTER	endp
 ; deletes the character before the cursor, and writes that for undo
 EK_BACKSPACE_DELETE	proc	far
 	EDITPROC
-	cmp	win.column, 1
+	cmp	ds:win.column, 1
 	jbe	@@firstColumn
 	call	EK_CURSOR_SWITCHED_LEFT
 	call	EK_WIDTH_OF_LINE
 	call	EK_LOAD_EDIT
 	inc	ax
-	cmp	win.column, ax
+	cmp	ds:win.column, ax
 	jae	@@behind		; behind the end of the line: only the cursor moves
 	call	EK_DELETE_CHARACTER
 	call	EK_NOTE_BACKSPACE
@@ -410,7 +410,7 @@ DeleteRest	proc	near
 	call	EK_LOAD_SEGMENT
 	test	di, di
 	je	@@leave
-	sub	win.column, ax		; to the begin of the tab, or the end of the line
+	sub	ds:win.column, ax		; to the beginning of the tab, or the end of the line
 	mov	si, bx
 	cmp	di, bx
 	je	@@leave
@@ -448,7 +448,7 @@ EK_DELETE_TO_END_OF_LINE	endp
 ; takes the blanks away that the line ends with
 EK_TRIM_END_OF_LINE	proc	far
 	EDITPROC
-	test	win.options, KEEP_PLACES
+	test	ds:win.options, KEEP_PLACES
 	jne	@@leave
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_SEGMENT
@@ -474,13 +474,13 @@ EK_TRIM_END_OF_LINE	proc	far
 	loop	@@check
 @@found:
 	inc	bx
-	push	win.column
+	push	ds:win.column
 	call	EK_GET_COLUMN
 	call	EK_LOAD_EDIT
-	mov	win.column, ax
+	mov	ds:win.column, ax
 	call	EK_DELETE_TO_END_OF_LINE
 	call	EK_LOAD_EDIT
-	pop	win.column
+	pop	ds:win.column
 @@leave:
 	LEAVEPROC
 EK_TRIM_END_OF_LINE	endp
@@ -488,22 +488,22 @@ EK_TRIM_END_OF_LINE	endp
 ; writes the blanks that the line begins with anew, with as many tabs as possible
 EK_OPTIMAL_FILL	proc	far
 	EDITPROC
-	test	win.options, OPTIMAL_FILL
+	test	ds:win.options, OPTIMAL_FILL
 	je	@@jumpLeave
-	test	win.options, TAB_MODE
+	test	ds:win.options, TAB_MODE
 	je	@@jumpLeave
-	push	win.column
+	push	ds:win.column
 	call	EK_FIRST_CHAR
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_EDIT
 	jb	@@jumpDone
 	cmp	di, bx
 	je	@@jumpDone
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	dec	ax
 	jle	@@jumpDone
 	sub	dx, dx
-	mov	cx, win.tabSize
+	mov	cx, ds:win.tabSize
 	cmp	cx, 1
 	jg	@@divide
 	mov	dx, ax
@@ -524,14 +524,14 @@ EK_OPTIMAL_FILL	proc	far
 	add	ax, dx
 	sub	bx, ax
 	jle	@@done
-	or	win.redraw, DRAW_LINE or JOIN_TEXTS
-	push	win.options
+	or	ds:win.redraw, DRAW_LINE or JOIN_TEXTS
+	push	ds:win.options
 	push	bx
-	or	win.options, INSERT_MODE
-	mov	win.column, 1
+	or	ds:win.options, OVERWRITE_MODE
+	mov	ds:win.column, 1
 	push	dx
 	jcxz	@@blanks
-	mov	byte ptr key, 9
+	mov	byte ptr ds:key, 9
 @@nextTab:
 	push	cx
 	call	EK_TYPE_CHAR
@@ -539,7 +539,7 @@ EK_OPTIMAL_FILL	proc	far
 	pop	cx
 	loop	@@nextTab
 @@blanks:
-	mov	byte ptr key, ' '
+	mov	byte ptr ds:key, ' '
 	pop	cx
 	jcxz	@@old
 @@nextBlank:
@@ -558,9 +558,9 @@ EK_OPTIMAL_FILL	proc	far
 	pop	cx
 	loop	@@nextOld
 @@restore:
-	pop	win.options
+	pop	ds:win.options
 @@done:
-	pop	win.column
+	pop	ds:win.column
 @@leave:
 	LEAVEPROC
 EK_OPTIMAL_FILL	endp
@@ -573,9 +573,9 @@ RemoveLine	proc	near
 	call	EK_NOTE_PLACE
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_SEGMENT
-	mov	bx, current
+	mov	bx, ds:current
 	call	EK_SPREAD_NUMBERS
-	mov	win.column, 1
+	mov	ds:win.column, 1
 	call	EK_DELETE_TO_END_OF_LINE
 	call	EK_CHECK_LAST_LINE
 	jb	@@leave

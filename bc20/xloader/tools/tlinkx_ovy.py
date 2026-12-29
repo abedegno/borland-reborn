@@ -54,7 +54,7 @@ SEGMENTS = [
     ('OVRGROUP_DATA', 0x780, 0xFFFE),                         # 167h
     ('OVRGROUP_DATA', 0x790, 0xFFFE),                         # 177h
     ('OVRGROUP_DATA', 0x7E0, 0xFFFE),                         # 187h
-    (('BUILTIN_NAME_TEXT', 'BUILTIN_NAME_TABLE'), 0, 'END'),  # 197h: the built-in names
+    ('BUILTIN_NAME_TEXT', 0, 'END'),                          # 197h: the built-in names
     (('_DATA', '_BSS'), 0, 'END'),                            # 1A7h: DGROUP
     ('_BSS', 0, 2),                                           # 1B7h
     ('TABLES_IMAGE', 0, 0xFFFF),                              # 1C7h

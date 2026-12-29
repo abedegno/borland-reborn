@@ -3,6 +3,9 @@
 #define INITPOOL_H
 #include "RTL.H"
 #include "HEAP.H"
+#ifdef IDE      /* the IDE's variables: these spellings give their places in its _BSS (bc20/bc/src/MESSAGE.C) */
+#define DIAGNOSTIC_COUNT reportedCount
+#endif
 struct OutputHooks { unsigned char representation[196]; };
 struct PoolBank { unsigned int segment,capacity,used,extra; };
 struct Keyword { unsigned int token; char near *text; };

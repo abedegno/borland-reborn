@@ -1,11 +1,12 @@
 /* TRANSFER.H: the programs that the system menu starts, Options|Transfer. The list is section 10 of the configuration file */
 #ifndef TRANSFER_H
 #define TRANSFER_H
+#include "FILENAME.H"
 
 typedef struct transferProgram {	/* 323 bytes */
 	char kind;			/* 1: a translator, for items of the project; -1 (with the title) after the last program */
 	char title[40];			/* a ~ stands before the letter that chooses it */
-	char path[80];
+	char path[PATH_SIZE];
 	char commandLine[200];		/* with the macros of TEXTS.C */
 	int hotKey;			/* SHIFT_F2 to SHIFT_F10, or 0 */
 } transferProgram;
@@ -26,7 +27,7 @@ typedef struct transferProgram {	/* 323 bytes */
 extern transferProgram far transferPrograms[];		/* 12DC:0000, TRANSFER.C */
 extern transferProgram far defaultTranslators[];	/* 12DE:0000, TRANSLAT.C */
 
-/* ---- TOOLS.C (ovr182). match: in the order of the overlay's stub, whose key the linker makes from these names */
+/* ---- TOOLS.C. match: in the order of the overlay's stub, whose key the linker makes from these names */
 #define NOT_THERE	(-1)
 
 /* what the functions for macros do with a line */

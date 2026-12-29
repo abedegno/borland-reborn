@@ -32,6 +32,10 @@
 #include "BUILD.H"
 #include "VECTORS.H"
 #include "EDBUFFER.H"
+#include "COMPILER.H"
+#include "BREAKS.H"
+#include "PROJWIN.H"
+#include "MENUCMDS.H"
 
 /* the lists of the linker, and flags for addForLinker() */
 #define LIST_OBJECTS		1
@@ -47,23 +51,14 @@
 #define FOR_ITEM(list, flags)	((!((flags) & ITEM_OVERLAY) ? (list) : (list) | IN_OVERLAY) | (!((flags) & NO_DEBUG_INFO) ? 0 : WITHOUT_DEBUG))
 
 /* results of translateFile() */
-#define STOPPED		0x7FFF
 
 #define NO_TIME		(-1L)		/* FILE_TIME() gives it, or 0, for a file that is not there */
 #define HAS_TIME(t)	((t) != 0 && (t) != NO_TIME)
 
-extern long FILE_TIME(char far *name);
 extern void SET_FILE_TIME(char *name, long time);
-extern int compareLetters(char far *a, char far *b, int n);
-extern char far *findAnyOf(char far *text, char far *characters);
-extern unsigned heapBlockSize(void far *block);
-extern unsigned DIAGNOSTIC_COUNT, ERROR_TOTAL;
-extern signed char CTYPE_BY_CHAR[];
-#define BLANK	1
+extern unsigned ERROR_TOTAL;
 
 extern char exeProgram[];
-extern void numberAllEditors(void);		/* 1197:0CE7 */
-extern void showProjectAgain(void);		/* 125F:031C */
 extern drawnControl far applicationDrawn;
 extern button far applicationOk;
 
@@ -84,11 +79,11 @@ char far *prologLabel;
 char far *memoryModelNow;
 char far *graphText;
 char far *ssTitle;
-char projectName[80];
+char projectName[PATH_SIZE];
 int presetPressed;		/* one of the buttons of the dialog was */
 long exeTime;		/* of the program before this make */
-char itemFile[80];		/* the file that makeExe() is at, and a buffer for names */
-char exeProgram[80];		/* the program that is made */
+char itemFile[PATH_SIZE];		/* the file that makeExe() is at, and a buffer for names */
+char exeProgram[PATH_SIZE];		/* the program that is made */
 int mustRunRc;		/* the resources are newer than the program */
 unsigned finalMap;		/* the last item of a list, or 0 */
 unsigned finalObj;
@@ -96,9 +91,9 @@ int mayLink;		/* 0 after an error, or Ctrl-Break */
 unsigned finalLib;
 int mustLink;
 unsigned namesEnd;		/* the used part of linkItems */
-char defText[80];		/* the module definition file */
+char defText[PATH_SIZE];		/* the module definition file */
 unsigned lastExe;
-char resText[80];		/* the compiled resources */
+char resText[PATH_SIZE];		/* the compiled resources */
 int forImportLibrary;
 unsigned linkItems;		/* the block for the linker */
 char overlayOn;		/* the files at the end of the lists go to overlays */
@@ -108,7 +103,7 @@ int makeParts;
 static void near setSuffix(char *file, char *suffix, int always)
 {
 	char drive[DRIVE_SIZE];
-	char directory[66];
+	char directory[DOS_DIRECTORY];
 
 	makeParts = splitPath(file, drive, directory, makeItemName, makeItemType);
 	if (always || !(makeParts & HAS_EXTENSION)) {
@@ -117,6 +112,7 @@ static void near setSuffix(char *file, char *suffix, int always)
 	}
 }
 
+/* has the file that setSuffix() took apart last this suffix */
 static int near hasSuffix(char *suffix)
 {
 	return compareTexts(makeItemType, suffix) == 0;
@@ -128,6 +124,7 @@ static int near isCLibrary(void)
 	return makeItemName[0] == 'C' && findCharacter(startupLetters, makeItemName[1]);
 }
 
+/* looks for NAME in the library directories, in the way of findOnPath() */
 static int near findLibrary(char *name, int currentToo)
 {
 	return findOnPath(name, libraryDirectories, currentToo);
@@ -136,7 +133,7 @@ static int near findLibrary(char *name, int currentToo)
 /* the first file of the project begins with C0: no start-up code is added */
 static int near isStartup(void)
 {
-	char object[80];
+	char object[PATH_SIZE];
 
 	if (compareLetters(makeItemName, startupName, 2) == 0) {
 		if (hasSuffix(objectExtension)) return 1;
@@ -158,8 +155,6 @@ static void near checkLinkTime(char *file)
 	}
 }
 
-extern void outputName(char *to, char *name, char *suffix);
-
 void objectNameOf(char *to, char *name)
 {
 	fetchCurrentOutput(to);
@@ -179,7 +174,7 @@ void outputName(char *to, char *name, char *suffix)
 
 static void near growBlock(void far *block, int more)
 {
-	RESIZE_POOL_BLOCK(block, heapBlockSize(block) + more);
+	RESIZE_POOL_BLOCK(block, HEAPBLOCKSIZE(block) + more);
 }
 
 /* puts the item at namesEnd at the end of its list */
@@ -255,7 +250,7 @@ static void near addForLinker(char *text, int list)
 static void near addStartup(void)
 {
 	char far *format;
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (outputKind & OUTPUT_DLL) format = dllStartupObject;
 	else if (outputKind & OUTPUT_WINDOWS) format = windowsStartupObject;
@@ -303,6 +298,7 @@ int buildProject(void)
 	return result;
 }
 
+/* The lists for the linker, still empty. Always 0; with anything else makeExe() would give up */
 static int near beginLinkerFiles(void)
 {
 	POOL_INIT(&linkItems, 2);
@@ -324,8 +320,8 @@ static int near dependsOnNewer(long time)
 {
 	int last;
 	char options[128];
-	char directory[80];
-	char name[80];
+	char directory[PATH_SIZE];
+	char name[PATH_SIZE];
 	char *s;
 	char *file;
 
@@ -340,7 +336,7 @@ static int near dependsOnNewer(long time)
 			joinInto(directory, pathDrive, pathDirectory, 0, 0);
 		}
 		while (!last) {
-			while (CTYPE_BY_CHAR[*file] & BLANK) RTL_MEMMOVE(file, file + 1, STRING_LENGTH(file));
+			while (IS_BLANK(*file)) RTL_MEMMOVE(file, file + 1, STRING_LENGTH(file));
 			s = (char *)findAnyOf(file, " \t,;)");
 			if (!*s) last = 1;
 			else if (*s == ')') {
@@ -367,7 +363,7 @@ static void near makeItem(register int *state)
 	long sourceTime, resultTime;
 	int result = 0;
 	int flags;
-	char object[80];
+	char object[PATH_SIZE];
 	register int old;
 
 	splitName(itemFile);
@@ -383,7 +379,7 @@ static void near makeItem(register int *state)
 			writeAt(2, 3, itemFile);
 			clearTail();
 			if ((sourceTime = FILE_TIME(itemFile)) != 0 && sourceTime != NO_TIME && resultTime >= sourceTime) {
-				/* a slip: old has no value yet when the next test does not give it one */
+				/* bug (read, not run): old has no value yet when the next test does not give it one */
 				if (checkAutoDependencies && resourceWanted == 0) {
 					if ((old = isItOutdated(object, resultTime)) == -1) {
 						*state = BROKEN_OFF;
@@ -445,6 +441,8 @@ close:
 /* the library is looked for in the library directories only */
 #define ADD_LIBRARY()	findLibrary(itemFile, 0); addForLinker(itemFile, LIST_LIBRARIES)
 
+/* Makes the files of the project and links the program; then come the resources and the import library of one for Windows. STATE is what
+   the user has asked for, TO_LINK and so on. Returns the next command, or DONE, as closeProgress() has it */
 int makeExe(int state)
 {
 	int more;

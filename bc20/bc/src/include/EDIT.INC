@@ -12,6 +12,13 @@
 ; Lines and columns count from 1. Most procedures give their answer in registers, and in the carry flag that
 ; there is none.
 ;
+; EDITDATA is a structure, and its fields are reached with ds: (ds:current). As a segment at 0 it would give the
+; object a fixup for each of them, and TASM would then write the relocations in another order.
+;
+; For the same reason some modules have their EXTRN lines behind the code. TASM writes the fixups of names that
+; are not declared yet when the source is read again, and puts them in front of others, so the place of an EXTRN
+; shows in the relocation table of BC.EXE.
+;
 ; Public names: MCMD_ is a command of the table in EDITCMDS.ASM, EK_ a function for the other modules. The order of
 ; the entries in the stubs of the overlays comes from these names, so a new name can change BC.EXE.
 
@@ -20,6 +27,8 @@ _DATA	segment	word public 'DATA'
 _DATA	ends
 
 SWAPPED_OUT	equ	1000h		; a word of the heap that is not above it is no segment: the block is on disk
+MOST_EDIT_DATA	equ	8000h		; bytes that EDITDATA can grow to
+MOST_COLUMNS	equ	4000h		; the cursor stays left of this column
 STUB_BLOCK	equ	0eh		; in the stub of an overlay: the word that the heap has for its code
 
 ; An editor window as the rest of the IDE sees it (editorWindow in EDITOR.H). CallEditor copies it into EDITDATA
@@ -69,7 +78,7 @@ JOIN_TEXTS	equ	40h		; there may be blocks that fit into one
 DRAW_ANY	equ	DRAW_LINE or DRAW_BELOW or DRAW_FROM_ABOVE or DRAW_ALL
 
 ; options
-INSERT_MODE	equ	1
+OVERWRITE_MODE	equ	1		; a character takes the place of the one at the cursor
 AUTO_INDENT	equ	2
 TAB_MODE	equ	4		; the Tab key gives a tab, not blanks
 HIDE_BLOCK	equ	8
@@ -109,12 +118,19 @@ posLine		dw	?
 POS		ends
 
 MARK		struc			; a line that something outside of the editor has marked
-markState	dw	?		; column; 0 and less: none; -2: the line was deleted
+markState	dw	?		; column; 0 and less: none; DELETED
 markLine	dw	?
 markColour	db	?, ?
 MARK		ends
+DELETED		equ	-2		; posColumn and markState: the line, or this part of it, was deleted
 
-EDITDATA	segment at 0
+FIND		struc			; the argument of MCMD_SEARCH and MCMD_REPLACE_FOUND
+findOptions	dw	?		; FIND_
+findLength	db	?
+findText	db	?
+FIND		ends
+
+EDITDATA	struc
 win		EDWINDOW <>
 status		db	?		; MODIFIED and the others
 blockBreaks	db	?		; BREAK_ in EDITBLK.ASM; in EDITCMDS.ASM the list that a key was not found in
@@ -147,6 +163,11 @@ key		dw	?		; its command, a key, or the character to insert
 argument	dw	5 dup (?)
 texts		dw	?		; TEXTs up to textsEnd
 EDITDATA	ends
+
+; result, and what CallEditor returns
+NOT_DONE	equ	-1
+ENGINE_ERROR	equ	-2		; errorRoutine was told
+MACRO_DONE	equ	-2		; result only: the macro is at its end, and CallEditor returns 0
 
 ; status
 MODIFIED	equ	1		; the text is not as it was read or written last

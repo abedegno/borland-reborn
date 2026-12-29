@@ -1,0 +1,19 @@
+# sources that no other table of bc has: source (from bc20/), place
+bc/src/data/CIDOPTS.ASM	_DATA=DS:66FB
+bc/src/data/CIDPRAG.ASM	_DATA=DS:6F01
+bc/src/data/CIDPOST.ASM	_DATA=DS:852C
+bc/src/data/CIDLINK.ASM	_DATA=DS:85C2
+bc/src/data/CIDWINMN.ASM	_DATA=DS:865C
+bc/src/data/CIDMESS.ASM	_BSS=DS:A6B8
+bc/src/data/CIDSYMB.ASM	_BSS=DS:A6EC
+bc/src/data/CIDLOAD.ASM	_BSS=DS:A794
+bc/src/data/CIDINSP.ASM	_BSS=DS:A89C
+bc/src/data/CIDCLASS.ASM	_BSS=DS:A8FE
+bc/src/data/CIDEVAL.ASM	_BSS=DS:A930
+bc/src/data/CIDSHOW.ASM	_BSS=DS:A954
+bc/src/data/CIDLIMIT.ASM	_BSS=DS:C7EA
+bc/src/data/CIDTASM1.ASM	_BSS=DS:C7F2
+bc/src/data/CIDTASM2.ASM	_BSS=DS:C806
+bc/src/data/CIDLINES.ASM	_BSS=DS:D2F2
+bc/src/data/CIDREST.ASM	_BSS=DS:D83E
+bcc/src/float/LMULOVF.C	ovr313:0000

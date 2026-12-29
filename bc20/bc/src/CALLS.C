@@ -42,11 +42,11 @@ char far *describeCall(unsigned number)
 
 	firstFrame();
 	frames = 0;
-	nearSegment = _DS;
-	outputSegment = &nearSegment;
+	dsOfIde = _DS;
+	outputSegment = &dsOfIde;
 	outputAt = valueText;
-	outputEnd = valueText + sizeof(valueText) - 1;
-	moreRoom = 0;
+	endOfOutput = valueText + sizeof(valueText) - 1;
+	growOutput = 0;
 	if (SET_JUMP(ERROR_JUMP_BUFFER))
 		return valueText;
 	for (; number > 0; number--, frames++)

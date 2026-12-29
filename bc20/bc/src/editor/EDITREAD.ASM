@@ -20,6 +20,7 @@ _DATA	ends
 	extrn	MCMD_CLEAR_TEXT:far, MCMD_MARK_BUF_MODIFIED:far, MCMD_MARK_BUF_UNMODIFIED:far
 	extrn	READEDITORPART:far
 
+CTRL_Z		equ	1ah
 SEPARATOR	equ	'x'		; a character that is written and deleted again. While it is there its line
 					; is not empty, and blanks in it are not at the end
 
@@ -35,7 +36,7 @@ afterLF		equ	word ptr [bp-12h]
 readFailures	equ	word ptr [bp-14h]
 
 EDIT2_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_BACKSPACE_DELETE:far, EK_END_CURSOR:far, EK_HOME_CURSOR:far
 	extrn	EK_MOVE_TO_BLOCK_BEG:far, EK_MOVE_TO_BLOCK_END:far, EK_RIGHT_OF_LINE:far
@@ -47,13 +48,13 @@ EDIT2_TEXT	segment	byte public 'CODE'
 ; the end of the text 0
 MCMD_READ_CHAR_AT_TEMP	proc	far
 	EDITPROC
-	mov	ax, win.tempLine
+	mov	ax, ds:win.tempLine
 	call	EK_FIND_A_LINE
 	call	EK_LOAD_SEGMENT
 	sub	ax, ax
 	cmp	bx, dx
 	je	@@leave
-	mov	ax, win.tempColumn
+	mov	ax, ds:win.tempColumn
 	dec	ax
 	cmp	ax, es:[bx].lineLength
 	je	@@atEnd
@@ -64,15 +65,15 @@ MCMD_READ_CHAR_AT_TEMP	proc	far
 @@atEnd:
 	mov	al, 13
 @@next:
-	inc	win.tempColumn
+	inc	ds:win.tempColumn
 	jmp	@@leave
 @@behind:
-	inc	win.tempLine
-	mov	win.tempColumn, 1
+	inc	ds:win.tempLine
+	mov	ds:win.tempColumn, 1
 	mov	al, 10
 @@leave:
 	mov	ah, 0
-	mov	result, ax
+	mov	ds:result, ax
 	LEAVEPROC
 MCMD_READ_CHAR_AT_TEMP	endp
 
@@ -80,7 +81,7 @@ MCMD_READ_CHAR_AT_TEMP	endp
 EndText	proc	near
 	inc	di
 	and	di, not 1
-	mov	bx, current
+	mov	bx, ds:current
 	mov	[bx].textEnd, di
 	sub	ax, ax
 	xchg	newLines, ax
@@ -95,21 +96,21 @@ ReadLines	proc	near
 	mov	readFailures, ax
 	mov	afterCR, ax
 	mov	afterLF, ax
-	mov	ax, textSize
+	mov	ax, ds:textSize
 	mov	readLength, ax
 	mov	textLimit, ax
-	mov	ax, win.options
+	mov	ax, ds:win.options
 	mov	oldOptions, ax
-	or	win.options, TAB_MODE or KEEP_PLACES
-	and	win.options, not (INSERT_MODE or AUTO_INDENT or OPTIMAL_FILL)
-	or	win.redraw, DRAW_ALL
+	or	ds:win.options, TAB_MODE or KEEP_PLACES
+	and	ds:win.options, not (OVERWRITE_MODE or AUTO_INDENT or OPTIMAL_FILL)
+	or	ds:win.redraw, DRAW_ALL
 	push	ds
 	push	ss
 	pop	ds
 	assume	ds:DGROUP
 	cmp	SAVINGROOM, 0
 	pop	ds
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	jne	@@room
 	mov	readFailures, NO_ROOM
 	jmp	@@finish
@@ -139,11 +140,11 @@ ReadLines	proc	near
 	jae	@@more
 	jmp	@@done
 @@more:
-	mov	ax, textSize
+	mov	ax, ds:textSize
 	cmp	ax, readLength		; less than a buffer: that was the end
 	ja	@@endOfFile
 	les	bx, readBuffer
-	cmp	word ptr es:[bx], 1000h
+	cmp	word ptr es:[bx], SWAPPED_OUT
 	ja	@@read
 @@swappedOut:
 	mov	bx, word ptr readBuffer
@@ -151,10 +152,10 @@ ReadLines	proc	near
 	call	EK_FREE_BLOCK
 	jmp	EK_ERROR
 @@read:
-	push	argument
+	push	ds:argument
 	push	es
 	push	bx
-	push	textSize
+	push	ds:textSize
 	push	ss
 	pop	ds
 	call	READEDITORPART
@@ -174,13 +175,13 @@ ReadLines	proc	near
 	jle	@@jumpDone
 	mov	si, bx
 	add	si, ax
-	cmp	es:[si].lineText-1, 1ah
+	cmp	es:[si].lineText-1, CTRL_Z
 	jne	@@jumpDone
 	dec	es:[bx].lineLength
 	add	si, LINE_HEAD-1
 	test	si, 1
 	jne	@@jumpDone
-	mov	bx, current
+	mov	bx, ds:current
 	sub	[bx].textEnd, 2
 @@jumpDone:
 	jmp	@@done
@@ -197,11 +198,11 @@ ReadLines	proc	near
 	mov	dx, textLimit
 	cmp	bx, size NEAR_LINE
 	ja	@@haveLimit
-	sub	dx, 6
+	sub	dx, LINE_HEAD+1
 @@haveLimit:
 	push	ds
 	lds	si, readBuffer
-	cmp	word ptr [si], 1000h
+	cmp	word ptr [si], SWAPPED_OUT
 	ja	@@loaded
 	pop	ds
 	jmp	@@swappedOut
@@ -233,7 +234,7 @@ ReadLines	proc	near
 	mov	afterLF, 1
 	jmp	@@newLine
 @@character:
-	cmp	es:[bx].lineLength, 0ffah
+	cmp	es:[bx].lineLength, MAX_LINE
 	jl	@@store
 	or	readFailures, LINE_TOO_LONG
 	jmp	@@stored
@@ -255,12 +256,12 @@ ReadLines	proc	near
 @@newLine:
 	mov	ax, ds
 	pop	ds
-	cmp	win.line, -1
+	cmp	ds:win.line, -1
 	jne	@@lineAllowed
 	call	EndText
 	mov	ax, TOO_MANY_LINES
-	or	failures, al
-	mov	result, ax
+	or	ds:failures, al
+	mov	ds:result, ax
 	jmp	@@jumpEnd
 @@lineAllowed:
 	push	ds
@@ -280,7 +281,7 @@ ReadLines	proc	near
 	mov	ax, ds
 	pop	ds
 	push	ds
-	inc	win.line
+	inc	ds:win.line
 	mov	ds, ax
 	jmp	@@nextLoop
 ; The line goes on in a new block. A line that has a block of its own already loses the rest
@@ -319,8 +320,8 @@ ReadLines	proc	near
 	sub	ax, ax
 	mov	es:[bx].lineLength, ax
 	mov	es:[bx].lineNumber, ax
-	inc	win.line
-	mov	bx, current
+	inc	ds:win.line
+	mov	bx, ds:current
 	mov	[bx].textLines, 1
 	mov	[bx].textEnd, di
 	jmp	@@nextText
@@ -331,15 +332,15 @@ ReadLines	proc	near
 	call	EK_LOAD_EDIT
 @@finish:
 	mov	ax, oldOptions
-	mov	win.options, ax
+	mov	ds:win.options, ax
 	mov	ax, readFailures
-	or	failures, al
+	or	ds:failures, al
 	ret
 ReadLines	endp
 
 ; carry: REPLACE_BLOCK is set and there is a block to see
 IsSelection	proc	near
-	test	win.options, REPLACE_BLOCK
+	test	ds:win.options, REPLACE_BLOCK
 	je	@@no
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
@@ -368,11 +369,11 @@ HideSelection	endp
 DeleteSelection	proc	near
 	call	IsSelection
 	jae	@@leave
-	push	win.options
-	and	win.options, not REPLACE_BLOCK
+	push	ds:win.options
+	and	ds:win.options, not REPLACE_BLOCK
 	call	MCMD_DELETE_BLOCK
 	call	EK_LOAD_EDIT
-	pop	win.options
+	pop	ds:win.options
 	stc
 	jmp	@@leave
 @@notUsed:
@@ -388,54 +389,54 @@ MCMD_READ_BLOCK	proc	far
 	call	DeleteSelection
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
-	mov	byte ptr key, SEPARATOR
+	mov	byte ptr ds:key, SEPARATOR
 	call	EK_INSERT_BLANK
 	call	EK_LOAD_EDIT
 	jb	@@jumpLeave
-	mov	byte ptr key, 13
+	mov	byte ptr ds:key, 13
 	call	EK_INSERT_BLANK
 	call	EK_LOAD_EDIT
 	jae	@@ready
 @@jumpLeave:
 	jmp	@@leave
 @@ready:
-	push	win.options
-	or	win.options, TAB_MODE or NO_UNDO or KEEP_PLACES
-	and	win.options, not (INSERT_MODE or AUTO_INDENT or HIDE_BLOCK or OPTIMAL_FILL or REPLACE_BLOCK)
-	push	win.topLine
-	push	win.column
-	push	win.line
+	push	ds:win.options
+	or	ds:win.options, TAB_MODE or NO_UNDO or KEEP_PLACES
+	and	ds:win.options, not (OVERWRITE_MODE or AUTO_INDENT or HIDE_BLOCK or OPTIMAL_FILL or REPLACE_BLOCK)
+	push	ds:win.topLine
+	push	ds:win.column
+	push	ds:win.line
 	call	EK_END_CURSOR
 	call	EK_LOAD_EDIT
-	mov	byte ptr key, 13
+	mov	byte ptr ds:key, 13
 	call	EK_WRITE_CHAR
 	call	MCMD_SET_BLOCK_BEG
 	call	EK_LOAD_EDIT
-	dec	win.blockLine		; the block begins in the line before the one that is read
+	dec	ds:win.blockLine		; the block begins in the line before the one that is read
 	call	ReadLines
-	inc	win.blockLine
+	inc	ds:win.blockLine
 	call	EK_END_CURSOR
 	call	EK_LOAD_EDIT
-	mov	byte ptr key, SEPARATOR
+	mov	byte ptr ds:key, SEPARATOR
 	call	EK_INSERT_BLANK
 	call	EK_LOAD_EDIT
-	mov	byte ptr key, 13
+	mov	byte ptr ds:key, 13
 	call	EK_INSERT_BLANK
 	call	EK_LOAD_EDIT
 	call	MCMD_SET_BLOCK_END
 	call	EK_LOAD_EDIT
-	test	failures, NO_ROOM or READ_ERROR
+	test	ds:failures, NO_ROOM or READ_ERROR
 	je	@@good
 	call	MCMD_DELETE_BLOCK
 	call	EK_LOAD_EDIT
-	pop	win.line
-	pop	win.column
-	pop	win.topLine
-	pop	win.options
+	pop	ds:win.line
+	pop	ds:win.column
+	pop	ds:win.topLine
+	pop	ds:win.options
 	jmp	@@leave
 @@good:
-	pop	win.line
-	pop	win.column
+	pop	ds:win.line
+	pop	ds:win.column
 	call	EK_BLOCK_VISIBLE	; nothing was read
 	jne	@@move
 	call	MCMD_SET_BLOCK_BEG
@@ -454,12 +455,12 @@ MCMD_READ_BLOCK	proc	far
 	call	EK_MOVE_TO_BLOCK_END
 	call	EK_DIVIDE_SEGMENT
 	jb	@@leave
-	pop	win.topLine
+	pop	ds:win.topLine
 	call	EK_CENTER_FIX_SCREEN_POS
 	call	EK_LOAD_EDIT
-	pop	win.options
-	push	win.options
-	and	win.options, not REPLACE_BLOCK
+	pop	ds:win.options
+	push	ds:win.options
+	and	ds:win.options, not REPLACE_BLOCK
 	call	EK_NOTE_PUT
 	call	EK_NOTE_BLOCK
 	call	EK_MOVE_TO_BLOCK_END
@@ -469,7 +470,7 @@ MCMD_READ_BLOCK	proc	far
 	call	EK_BACKSPACE_DELETE
 	call	EK_BACKSPACE_DELETE
 	call	EK_LOAD_EDIT
-	pop	win.options
+	pop	ds:win.options
 	call	MCMD_SHOW_BLOCK
 	call	HideSelection
 @@leave:
@@ -487,24 +488,24 @@ MCMD_READ_FILE	proc	far
 	cld
 	rep stosw
 	dec	ax
-	push	win.options
-	or	win.options, TAB_MODE or NO_UNDO or KEEP_PLACES
-	and	win.options, not (INSERT_MODE or AUTO_INDENT or OPTIMAL_FILL or REPLACE_BLOCK)
+	push	ds:win.options
+	or	ds:win.options, TAB_MODE or NO_UNDO or KEEP_PLACES
+	and	ds:win.options, not (OVERWRITE_MODE or AUTO_INDENT or OPTIMAL_FILL or REPLACE_BLOCK)
 	mov	di, offset win.rowLength
-	mov	cx, leftColumn-rowLength-4
+	mov	cx, errorRoutine-rowLength
 	mov	al, 0ffh
 	rep stosb
 	call	MCMD_CLEAR_TEXT
 	call	EK_LOAD_EDIT
 	mov	ax, 1
-	mov	win.column, ax
-	mov	win.line, ax
-	mov	byte ptr key, SEPARATOR
+	mov	ds:win.column, ax
+	mov	ds:win.line, ax
+	mov	byte ptr ds:key, SEPARATOR
 	call	EK_WRITE_CHAR
 	call	EK_BACKSPACE_DELETE
 	call	EK_LOAD_EDIT
 	call	ReadLines
-	test	failures, NO_ROOM
+	test	ds:failures, NO_ROOM
 	je	@@good
 	jmp	EK_ERROR
 @@good:
@@ -512,9 +513,9 @@ MCMD_READ_FILE	proc	far
 	call	MCMD_MARK_BUF_UNMODIFIED
 	call	EK_CLEAR_UNDO
 	call	EK_LOAD_EDIT
-	and	status, low (not (MODIFIED or MODIFIED_NOW))
-	pop	win.options
-	cmp	failures, 0
+	and	ds:status, low (not (MODIFIED or MODIFIED_NOW))
+	pop	ds:win.options
+	cmp	ds:failures, 0
 	je	@@leave
 	call	MCMD_MARK_BUF_MODIFIED	; a part of the file is missing: the text is not what is on the disk
 @@leave:

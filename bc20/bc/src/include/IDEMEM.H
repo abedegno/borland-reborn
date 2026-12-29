@@ -25,4 +25,6 @@ extern void giveMemory(unsigned size, int flags);
 extern void takeMemory(void);
 extern int runProgram(char near *program, char near *arguments, int flags, int kilobytes);
 
+extern void afterHeap(void);			/* 0596:44B2: does nothing */
+
 #endif

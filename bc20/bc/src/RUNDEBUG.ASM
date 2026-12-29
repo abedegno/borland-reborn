@@ -114,9 +114,9 @@ _DATA	SEGMENT	WORD PUBLIC 'DATA'
 	EXTRN	programKept:WORD	; 1 when the program has no debugging information
 ifdef	BCX
 	EXTRN	haveExtended:BYTE	; the loader is there
-	EXTRN	overlaid:WORD		; the program has overlays
-	EXTRN	overlayAt:DWORD	; the program's own function that says where one is
-	EXTRN	inServer:WORD		; 1 while a request is answered
+	EXTRN	ownOverlaidNow:WORD	; the program has overlays
+	EXTRN	moduleOverlay:DWORD	; the program's own function that says where one is
+	EXTRN	ownInServerVar:WORD		; 1 while a request is answered
 endif
 
 	PUBLIC	stopped, hasSymbols, programPsp, programRegisters, programVectors, entryByte, entryAt, holdEntry
@@ -312,7 +312,7 @@ opcodes		LABEL	WORD
 	opcode	0FEh, 0, 0AEh, 0, IS_ES_STRING, 0	; SCAS
 	opcode	0FEh, 0, 0AAh, 0, IS_ES_STRING, 0	; STOS
 	opcode	0FFh, 0FFh, 0Fh, 6h, 2, 0	; CLTS
-	opcode	0FFh, 0C6h, 0Fh, 80h, 1, 0	; 0F80h to 0F88h or so; it is not clear which are meant
+	opcode	0FFh, 0C6h, 0Fh, 80h, 1, 0	; 0F80h, 81h, 88h, 89h and so on to 0FB9h; it is not clear which are meant
 	opcode	0FEh, 0, 60h, 0, 1, 0	; PUSHA, POPA
 	opcode	0FEh, 0, 0FCh, 0, 1, 0	; CLD, STD
 	opcode	0FEh, 0, 0F4h, 0, 1, 0	; HLT, CMC
@@ -389,9 +389,9 @@ ifdef	BCX
 	je	runHere
 	push	si
 	push	di
-	mov	ax, WORD PTR overlayAt
-	mov	dx, WORD PTR overlayAt+2
-	mov	cx, overlaid
+	mov	ax, WORD PTR moduleOverlay
+	mov	dx, WORD PTR moduleOverlay+2
+	mov	cx, ownOverlaidNow
 	mov	bx, SERVE_HOOK
 	int	SERVER
 	mov	ax, stepWay
@@ -1564,7 +1564,7 @@ notNumber:
 sizeActions	DW	gotPrefix, shortTarget, nearTarget, farTarget, decoded, decoded, withModrm, withModrmByte
 		DW	withValue, withValuePush, withValueMov, withModrmValue, withModrmAlu, withModrmImul
 		DW	withModrmLong, stringES, stringDS, stringBoth, floatSegment, withOffset
-; bug: ES: is tested for twice.  The second should be SS: (36h); an operand with SS: counts as one in DS
+; bug (read, not run): ES: is tested for twice.  The second should be SS: (36h); an operand with SS: counts as one in DS
 gotPrefix:
 	mov	al, es:[di]
 	inc	di
@@ -2144,7 +2144,7 @@ traceAfterBreak	PROC	NEAR
 	mov	expected, EXPECT_TRACE
 	call	traceOne
 	pop	expected
-; bug: keyboardHandler is in the segment of TRAPINTS.ASM, not in this one, so inKeyboard never does its work
+; bug (read, not run): keyboardHandler is in the segment of TRAPINTS.ASM, not in this one, so inKeyboard never does its work
 	cmp	stopped.rIP, OFFSET keyboardHandler
 	je	inKeyboard
 pressedAgain:
@@ -2241,7 +2241,7 @@ ifdef	BCX
 lineForServer	PROC	NEAR
 	push	bp
 	mov	bp, ownBP
-	mov	inServer, 1
+	mov	ownInServerVar, 1
 	push	dx
 	push	ax
 	push	ds
@@ -2254,7 +2254,7 @@ lineForServer	PROC	NEAR
 	mov	cx, askedSize
 	mov	si, askedStart+2
 	mov	di, askedStart
-	mov	inServer, 0
+	mov	ownInServerVar, 0
 	pop	bp
 	ret
 lineForServer	ENDP

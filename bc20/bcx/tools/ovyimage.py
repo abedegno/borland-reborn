@@ -57,6 +57,10 @@ class OvyImage(image.Image):
                 base, start, stop = first + mn, mn, mx
                 code = d[base:first + mx] if mx > mn and not fl & 4 and mx != 0xFFFF else b''
             self.segs.append(Seg(i, sel, start, stop, fl, base, code, stubs, relocs))
+        # far data that TLINK gave no size: the bytes up to the next segment, with the zeros that fill the paragraph
+        for s, after in list(zip(self.segs, self.segs[1:])):
+            if s.flags & 4 and s.end == 0xFFFF and after.base > s.base:
+                self.segs[s.index] = s._replace(code=d[s.base:after.base])
         self.bypara = collections.defaultdict(list)
         for s in self.segs:
             if s.end > s.start or s.stubs:

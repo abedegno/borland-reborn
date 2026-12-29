@@ -2,10 +2,10 @@
 ; /* place: KEYBOARD_TEXT seg001:0002 */
 ; /* opts: /mu */
 ; KEYBOARD.ASM: the interrupt handler for the keyboard.  BCX.EXE and BCX.OVY have the same module
-; (xloader/src/bcx/KEYS.ASM); there it can run in protected mode, and so it works both ways.
+; (xloader/src/loader/KEYS.ASM); there it can run in protected mode, and so it works both ways.
 ; It does three things:
-; - INT 9: while keys are on (keysOn), the shifted editing keys the BIOS gives no code of their
-;   own, or no key at all, put the IDE's codes in the BIOS keyboard buffer;
+; - INT 9: while keys are on (keysOn), it puts codes of the IDE's own into the BIOS keyboard buffer
+;   for shifted editing keys that have no code of their own, or none at all, in the BIOS;
 ; - INT 11h and INT 12h: a copy of the program finds out whether another is running already;
 ; - SideKick: found by its signatures, and popped up.
 ; All functions are far; KEYS.H describes them for C.
@@ -142,7 +142,7 @@ keysOff:	mov	ax, DGROUP
 findSideKick:	mov	ax, DGROUP
 	mov	es, ax
 	cmp	es:HAVEEXTENDED, 0
-	je	@@1
+	je	@@realMode
 	mov	ax, cs
 	xor	al, es:HAVEEXTENDED
 	mov	es, ax
@@ -150,19 +150,19 @@ findSideKick:	mov	ax, DGROUP
 	mov	word ptr es:SIDEKICK_SEG, 0
 	retf
 	assume	es:DGROUP
-@@1:	push	si
+@@realMode:	push	si
 	push	es
 	xor	ax, ax
 	mov	es, ax
 	les	si, dword ptr es:[IVT_INT8]
 	cmp	word ptr es:[si-2], 'IB'
-	jne	@@2
+	jne	@@store
 	mov	es, ax
 	les	si, dword ptr es:[IVT_INT25]
 	cmp	word ptr es:[si-2], 'KS'
-	jne	@@2
+	jne	@@store
 	mov	ax, es
-@@2:	mov	cs:SIDEKICK_SEG, ax
+@@store:	mov	cs:SIDEKICK_SEG, ax
 	pop	es
 	pop	si
 	retf
@@ -171,11 +171,11 @@ findSideKick:	mov	ax, DGROUP
 popUpSideKick:	push	es
 	mov	ax, cs:SIDEKICK_SEG
 	or	ax, ax
-	je	@@1
+	je	@@notThere
 	mov	es, ax
 	mov	byte ptr es:[SK_POP_UP], 0FFh
 	int	28h
-@@1:	pop	es
+@@notThere:	pop	es
 	retf
 
 ; sideKickSegment: AX = SIDEKICK_SEG.
@@ -189,11 +189,11 @@ switchInt9:	push	si
 	mov	ax, DGROUP
 	mov	es, ax
 	cmp	es:HAVEEXTENDED, 0
-	jne	@@1
+	jne	@@leave
 	mov	si, IVT_INT9
 	mov	di, offset VECTOR_9
 	call	SWAP_VECTOR
-@@1:	pop	di
+@@leave:	pop	di
 	pop	si
 	retf
 
@@ -204,11 +204,11 @@ SWAP_VECTOR:	push	es
 	mov	es, ax
 	cmp	es:HAVEEXTENDED, 0
 	pop	es
-	je	@@1
+	je	@@swap
 	cmp	si, IVT_INT9
-	je	@@1
+	je	@@swap
 	ret
-@@1:	push	ax
+@@swap:	push	ax
 	push	bx
 	push	cx
 	push	dx
@@ -272,7 +272,7 @@ INT9_HANDLER:	push	ax
 	mov	es, ax
 	cmp	es:HAVEEXTENDED, 0
 	pop	es
-	je	@@1
+	je	@@realMode
 	push	ds
 	push	es
 	pusha
@@ -282,50 +282,50 @@ INT9_HANDLER:	push	ax
 	popa
 	pop	es
 	pop	ds
-	jmp	@@2
-@@1:	xor	ah, ah
+	jmp	@@handled
+@@realMode:	xor	ah, ah
 	pushf
 	call	dword ptr ds:VECTOR_9
-@@2:	sti
+@@handled:	sti
 	pop	ax
 	push	es	; (the caller's DS)
 	test	al, 80h
-	jne	@@9	; a key let go
+	jne	@@leave	; a key let go
 	cmp	byte ptr ds:KEYS_ARE_OFF, 0
-	jne	@@9
+	jne	@@leave
 	push	cx
 	push	di
 	mov	di, offset KEY_TABLE
 	mov	cx, KEY_COUNT
-@@3:	cmp	al, [di]
-	jne	@@4
+@@nextKey:	cmp	al, [di]
+	jne	@@notThis
 	test	[di+1], ah
-	jne	@@5
-@@4:	inc	di
+	jne	@@found
+@@notThis:	inc	di
 	inc	di
-	loop	@@3
-	jmp	@@8
-@@5:	mov	ax, [di+KEY_CODES-KEY_TABLE]
+	loop	@@nextKey
+	jmp	@@restore
+@@found:	mov	ax, [di+KEY_CODES-KEY_TABLE]
 	mov	cx, BIOS_SEG
 	mov	es, cx
 	assume	es:BIOS_DATA
 	mov	di, ds:TAIL_BEFORE
 	cmp	di, es:KB_TAIL
-	jne	@@7	; the BIOS put a key there: change it
+	jne	@@store	; the BIOS put a key there: change it
 	mov	cx, di
 	inc	di
 	inc	di
 	cmp	di, offset KB_BUFFER_END
-	jne	@@6
+	jne	@@notAtEnd
 	mov	di, offset KB_BUFFER
-@@6:	cmp	di, es:KB_HEAD
-	je	@@8	; full
+@@notAtEnd:	cmp	di, es:KB_HEAD
+	je	@@restore	; full
 	mov	es:KB_TAIL, di
 	mov	di, cx
-@@7:	mov	es:[di], ax
-@@8:	pop	di
+@@store:	mov	es:[di], ax
+@@restore:	pop	di
 	pop	cx
-@@9:	pop	ds
+@@leave:	pop	ds
 	pop	es
 	assume	ds:DGROUP, es:DGROUP
 	pop	ax
@@ -369,9 +369,9 @@ restoreKeyboard:	push	si
 ; INT11_HANDLER: INT 11h, while installKeyboard waits for an answer: another copy's counted, then the
 ; old handler.
 INT11_HANDLER:	cmp	ax, COPY_CALL
-	jne	@@1
+	jne	@@oldHandler
 	cmp	bx, COPY_ANSWER
-	jne	@@1
+	jne	@@oldHandler
 	push	ax
 	push	ds
 	mov	ax, DGROUP
@@ -384,14 +384,14 @@ INT11_HANDLER:	cmp	ax, COPY_CALL
 	pop	ds
 	assume	ds:DGROUP
 	pop	ax
-@@1:	jmp	dword ptr cs:VECTOR_11
+@@oldHandler:	jmp	dword ptr cs:VECTOR_11
 
 ; INT12_HANDLER: INT 12h: a later copy's question answered, then the old handler.  (CX=101h is
 ; not looked at by INT11_HANDLER.)
 INT12_HANDLER:	cmp	ax, bx
-	jne	@@1
+	jne	@@oldHandler
 	cmp	ax, COPY_CALL
-	jne	@@1
+	jne	@@oldHandler
 	push	ax
 	push	bx
 	push	cx
@@ -401,6 +401,6 @@ INT12_HANDLER:	cmp	ax, bx
 	pop	cx
 	pop	bx
 	pop	ax
-@@1:	jmp	dword ptr cs:VECTOR_12
+@@oldHandler:	jmp	dword ptr cs:VECTOR_12
 KEYBOARD_TEXT	ends
 	end

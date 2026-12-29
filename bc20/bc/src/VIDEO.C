@@ -14,6 +14,7 @@
 #include "MENUS.H"
 #include "IDEMAIN.H"
 #include "EDBUFFER.H"
+#include "SAVEDWIN.H"
 
 #define EGA_CURSOR_AS_IS 1		/* in the BIOS's egaInfo: it does not fit the cursor to the characters */
 #define EGA_MEMORY	0x60		/* more than 64 KB */
@@ -32,11 +33,7 @@
 #define MODE_350_LINES	15		/* the first one */
 #define GRAPHICS	2		/* in modeRegister */
 
-#define COLUMNS		80
-#define ROWS		25		/* and with small characters: */
-#define EGA_ROWS	43
-#define VGA_ROWS	50
-#define CELLS(rows)	((rows) * COLUMNS * 2)
+#define CELLS(rows)	((rows) * SCREEN_COLUMNS * 2)
 #define GREY_BLANK	0x720
 #define DESKTOP_CHARACTER 0xB0
 #define FONT_SIZE	0x2000
@@ -68,9 +65,6 @@ typedef union {
 extern void far *RTL_MEMMOVE(void far *to, void far *from, unsigned size);
 extern unsigned ROOM_IN_WORD(void);			/* 0524:001D */
 extern void far *MALLOC(unsigned size);
-extern void fillWords(void far *to, int value, int count);	/* 0BFC:0008 */
-extern void beginSavedList(void);			/* 11C6:0623 */
-extern int reopenAllKept(void);			/* 11C6:091C */
 extern unsigned stackBottom;				/* DS:0018 */
 extern int snowOption;					/* DS:009E */
 
@@ -132,8 +126,8 @@ void far changeMode(videoState *from, videoState *to)
 		_CL = to->rows;
 		_DX = to->adapter;
 		if ((unsigned char)(biosData[BD_LAST_ROW] + 1) != _CL && _DX & (VA_EGA | VA_VGA)) {
-			if (_CL == ROWS) {
-				_AL = to->scanLines / ROWS;
+			if (_CL == USUAL_ROWS) {
+				_AL = to->scanLines / USUAL_ROWS;
 				if (_AL == 8)
 					_AL = FONT_8_LINES;
 				else if (_AL == 14)
@@ -147,7 +141,7 @@ void far changeMode(videoState *from, videoState *to)
 			VIDEO_CALL();
 		}
 		if ((to->adapter & (VA_EGA | VA_ATI)) == VA_EGA) {
-			if (biosData[BD_LAST_ROW] == ROWS - 1)
+			if (biosData[BD_LAST_ROW] == USUAL_ROWS - 1)
 				*biosEgaInfo &= ~EGA_CURSOR_AS_IS;
 			else {
 				*biosEgaInfo |= EGA_CURSOR_AS_IS;
@@ -189,11 +183,11 @@ int far takeScreenRoom(void)
 	if (!dualMonitor) {
 		switch (ideScreen.adapter & VA_ANY) {
 			case VA_MDA:
-				swapBytes = CELLS(ROWS);
+				swapBytes = CELLS(USUAL_ROWS);
 				keepsFont = 0;
 				break;
 			case VA_CGA:
-				swapBytes = CELLS(ROWS);
+				swapBytes = CELLS(USUAL_ROWS);
 				colours = sizeof(kept->cga);
 				coloursKept |= VA_CGA;
 				keepsFont = 0;
@@ -215,7 +209,7 @@ int far takeScreenRoom(void)
 				font = FONT_SIZE;
 				break;
 			case VA_MCGA:
-				swapBytes = CELLS(ROWS);
+				swapBytes = CELLS(USUAL_ROWS);
 				if (ideScreen.colours) {
 					colours = sizeof(kept->cga);
 					coloursKept |= VA_MCGA;
@@ -537,7 +531,7 @@ void far setRows(unsigned char rows)
 
 void far useLargeLetters(void)
 {
-	setRows(ROWS);
+	setRows(USUAL_ROWS);
 }
 
 void far useSmallLetters(void)
@@ -572,13 +566,13 @@ void far openStatusLine(void)
 void far drawDesktop(void)
 {
 	int row;
-	int cells[COLUMNS];
+	int cells[SCREEN_COLUMNS];
 
 	screenSize = ideScreen.rows;
 	beginScreen();
-	fillWords(cells, statusColours[DESKTOP_COLOUR] << 8 | DESKTOP_CHARACTER, COLUMNS);
-	for (row = 1; row <= ideScreen.rows; row++) writeCells(1, row, COLUMNS, row, cells, 0);
-	RTL_MEMMOVE(&menuLine, screenSize == ROWS ? farAddress(&menuLine25) : farAddress(&menuLineMore), sizeof(menuLine));
+	fillWords(cells, statusColours[DESKTOP_COLOUR] << 8 | DESKTOP_CHARACTER, SCREEN_COLUMNS);
+	for (row = 1; row <= ideScreen.rows; row++) writeCells(1, row, SCREEN_COLUMNS, row, cells, 0);
+	RTL_MEMMOVE(&menuLine, screenSize == USUAL_ROWS ? farAddress(&menuLine25) : farAddress(&menuLineMore), sizeof(menuLine));
 	row = ideScreen.rows - 9 - (ideScreen.rows >= EGA_ROWS) * 3;
 	windowKinds[EDITOR_WINDOW].place.bottom = row;
 	windowKinds[MESSAGE_WINDOW].place.top = row + 1;

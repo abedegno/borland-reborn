@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:414D */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:414D */ /* bcx place: CODE0 ovr323:4141 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; POOLS.ASM: the pools of the tables: far-heap blocks that grow; the larger tables have four of them.
 	include	LINKER.INC
 

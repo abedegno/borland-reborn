@@ -20,7 +20,8 @@ _DATA	ends
 	extrn	EK_LOAD_SEGMENT:far, HANDLEADDRESS:far, KEYISWAITING:far, PLACEEDITCURSOR:far
 	extrn	STARTLINEDRAWING:far, STOPLINEDRAWING:far, USEPAGE:far
 
-; variables on the stack, set up by the far procedures and used by all
+; variables on the stack, set up by the far procedures and used by all. The row lies below them
+FRAME		equ	1eh
 row		equ	word ptr [bp-2]
 toNextColour	equ	word ptr [bp-4]	; characters until the colour changes, -1: it does not
 runLength	equ	word ptr [bp-6]	; and then until it changes back
@@ -35,10 +36,8 @@ thisWindow	equ	word ptr [bp-18h]	; offset of the record of the window with the c
 redrawAll	equ	word ptr [bp-1ch]	; its redraw
 otherWindow	equ	word ptr [bp-1eh]	; 0: the window with the cursor. What was found is shown there alone
 
-thisWindow	equ	word ptr [bp-18h]
-
 EDIT0_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_BLOCK_VISIBLE:far, EK_FIND_A_LINE:far
 	public	EK_PAINT_ALL_WINDOWS, EK_PAINT_IF_NO_KEY, MCMD_FULL_PAINT_SCREEN
@@ -51,7 +50,7 @@ FindMark	proc	near
 	je	@@none
 	mov	es, es:[si]
 	mov	si, 2
-	mov	cx, es:[nearOffset]
+	mov	cx, es:[0]
 	jcxz	@@none
 	mov	di, size MARK
 @@next:
@@ -78,7 +77,7 @@ MCMD_FULL_PAINT_SCREEN	proc	far
 	push	ds
 	pop	es
 	mov	di, offset win.rowLength
-	mov	cx, leftColumn-rowLength-4
+	mov	cx, errorRoutine-rowLength
 	mov	al, 0ffh
 	cld
 	rep stosb
@@ -89,7 +88,7 @@ MCMD_FULL_PAINT_SCREEN	endp
 ; command: paints all rows
 MCMD_PAINT_SCREEN	proc	far
 	EDITPROC
-	or	win.redraw, DRAW_ALL
+	or	ds:win.redraw, DRAW_ALL
 	call	MCMD_SMART_REFRESH_SCREEN
 	LEAVEPROC
 MCMD_PAINT_SCREEN	endp
@@ -98,22 +97,22 @@ MCMD_PAINT_SCREEN	endp
 FoundRange	proc	near
 	cmp	otherWindow, 0
 	jne	@@none
-	mov	bx, foundColumn
+	mov	bx, ds:foundColumn
 	test	bx, bx
 	jle	@@none
-	mov	ax, win.tempLine
-	cmp	ax, win.line
+	mov	ax, ds:win.tempLine
+	cmp	ax, ds:win.line
 	jb	@@backward
 	ja	@@forward
-	cmp	bx, win.tempColumn
+	cmp	bx, ds:win.tempColumn
 	je	@@none
 	jb	@@backward
 @@forward:
 	dec	bx
 	mov	foundTo, bx
 	mov	foundToLine, ax
-	mov	ax, win.line
-	mov	bx, win.tempColumn
+	mov	ax, ds:win.line
+	mov	bx, ds:win.tempColumn
 	dec	bx
 	js	@@none
 	mov	foundFrom, bx
@@ -123,8 +122,8 @@ FoundRange	proc	near
 	dec	bx
 	mov	foundFrom, bx
 	mov	foundFromLine, ax
-	mov	ax, win.line
-	mov	bx, win.tempColumn
+	mov	ax, ds:win.line
+	mov	bx, ds:win.tempColumn
 	dec	bx
 	js	@@none
 	mov	foundTo, bx
@@ -144,7 +143,7 @@ FoundRange	endp
 ; paints row AX of the window
 PaintRow	proc	near
 	mov	row, ax
-	mov	ax, word ptr win.textColour
+	mov	ax, word ptr ds:win.textColour
 	mov	colours, ax
 	mov	ax, -1
 	mov	toNextColour, ax
@@ -154,7 +153,7 @@ PaintRow	proc	near
 	cld
 	sub	bx, bx
 	mov	ax, row
-	add	ax, win.topLine
+	add	ax, ds:win.topLine
 	cmp	ax, foundFromLine
 	jb	@@notFound
 	ja	@@checkFoundEnd
@@ -169,9 +168,9 @@ PaintRow	proc	near
 @@jumpColoured:
 	jmp	@@coloured
 @@notFound:
-	cmp	ax, runLine
+	cmp	ax, ds:runLine
 	jne	@@checkMarks
-	mov	al, win.runColour
+	mov	al, ds:win.runColour
 	mov	ah, al
 	mov	colours, ax
 	mov	toNextColour, 0
@@ -179,7 +178,7 @@ PaintRow	proc	near
 ; a line with a colour of its own
 @@checkMarks:
 	mov	bx, ax
-	les	si, colouredLines
+	les	si, ds:colouredLines
 	call	FindMark
 	jae	@@checkBlock
 	mov	colours, ax
@@ -192,13 +191,13 @@ PaintRow	proc	near
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
 	je	@@coloured
-	mov	ax, win.blockColumn
-	mov	bx, win.blockLine
-	mov	cx, win.endColumn
-	mov	dx, win.endLine
+	mov	ax, ds:win.blockColumn
+	mov	bx, ds:win.blockLine
+	mov	cx, ds:win.endColumn
+	mov	dx, ds:win.endLine
 	dec	ax
 	dec	cx
-	mov	si, win.topLine
+	mov	si, ds:win.topLine
 	add	si, row
 	cmp	si, bx
 	jb	@@coloured
@@ -217,7 +216,7 @@ PaintRow	proc	near
 	mov	ax, toNextColour
 	sub	runLength, ax
 ; the line. First what is to the left of the window: DX = the column, BX = what is left of toNextColour
-	mov	ax, win.topLine
+	mov	ax, ds:win.topLine
 	add	ax, row
 	call	EK_FIND_A_LINE
 	call	EK_LOAD_SEGMENT
@@ -227,7 +226,7 @@ PaintRow	proc	near
 	mov	cx, es:[bx].lineLength
 	lea	si, [bx].lineText
 	sub	dx, dx
-	mov	di, win.leftColumn
+	mov	di, ds:win.leftColumn
 	dec	di
 	mov	bx, toNextColour
 @@nextRun:
@@ -254,7 +253,7 @@ PaintRow	proc	near
 @@hiddenTab:
 	mov	ax, dx
 	push	cx
-	mov	cx, win.tabSize
+	mov	cx, ds:win.tabSize
 	cmp	cx, 1
 	jg	@@tabStop
 	inc	ax
@@ -273,8 +272,8 @@ PaintRow	proc	near
 @@emptyRow:
 	push	ss
 	pop	es
-	mov	cx, win.columns
-	lea	di, [bp-1eh]		; the row lies below the variables
+	mov	cx, ds:win.columns
+	lea	di, [bp-FRAME]		; the row lies below the variables
 	mov	bx, di
 	sub	di, cx
 	sub	di, cx
@@ -285,8 +284,8 @@ PaintRow	proc	near
 ; the first character that can be seen. It may be a tab that began to the left, and AX is its rest
 	mov	ax, dx
 	sub	ax, di
-	lea	di, [bp-1eh]
-	mov	bx, win.columns
+	lea	di, [bp-FRAME]
+	mov	bx, ds:win.columns
 	sub	di, bx
 	sub	di, bx
 	cmp	ax, bx
@@ -307,7 +306,7 @@ PaintRow	proc	near
 	push	cx
 	mov	cl, al
 	mov	ch, 0
-	mov	al, 20h
+	mov	al, ' '
 	rep stosw
 	pop	cx
 	jmp	@@counted
@@ -332,7 +331,7 @@ PaintRow	proc	near
 	push	ax
 	mov	ax, dx
 	sub	dx, dx
-	mov	cx, es:[16h]
+	mov	cx, es:[ds:win.tabSize]
 	push	ss
 	pop	es
 	cmp	cx, 1
@@ -348,7 +347,7 @@ PaintRow	proc	near
 	mov	cx, ax
 @@fits:
 	pop	ax
-	mov	al, 20h
+	mov	al, ' '
 	rep stosw
 	pop	cx
 	sub	dx, dx
@@ -371,16 +370,16 @@ PaintRow	proc	near
 ; characters were there before
 @@fill:
 	mov	ax, colours
-	cmp	al, win.textColour
+	cmp	al, ds:win.textColour
 	je	@@length
 	mov	ah, al
-	mov	al, 20h
+	mov	al, ' '
 	rep stosw
 @@length:
-	lea	ax, [di+1eh]		; DI - (BP - 1Eh - 2 * columns), in characters
+	lea	ax, [di+FRAME]		; DI - (BP - FRAME - 2 * columns), in characters
 	sub	ax, bp
-	add	ax, win.columns
-	add	ax, win.columns
+	add	ax, ds:win.columns
+	add	ax, ds:win.columns
 	shr	ax, 1
 	mov	si, row
 	xchg	al, [si].rowLength	; the new length, and the old one
@@ -393,18 +392,18 @@ PaintRow	proc	near
 	ja	@@blanks
 	mov	cx, ax
 @@blanks:
-	mov	ah, win.textColour
-	mov	al, 20h
+	mov	ah, ds:win.textColour
+	mov	al, ' '
 	rep stosw
 @@write:
-	lea	bx, [bp-1eh]
-	sub	bx, win.columns
-	sub	bx, win.columns
+	lea	bx, [bp-FRAME]
+	sub	bx, ds:win.columns
+	sub	bx, ds:win.columns
 	sub	di, bx
 	shr	di, 1
-	cmp	di, win.columns
+	cmp	di, ds:win.columns
 	jbe	@@allColumns
-	mov	di, win.columns
+	mov	di, ds:win.columns
 @@allColumns:
 	mov	ax, row
 	inc	ax
@@ -423,7 +422,7 @@ PaintRow	endp
 ; paints the rows of the present window that redraw asks for. It begins with the line of the cursor and goes to
 ; the nearer end first
 PaintWindow	proc	near
-	mov	ax, win.pageNumber
+	mov	ax, ds:win.pageNumber
 	test	ax, ax
 	jns	@@onScreen
 	jmp	@@leave
@@ -441,41 +440,41 @@ PaintWindow	proc	near
 	mov	ax, foundFrom
 	test	ax, ax
 	js	@@whichRows
-	or	win.redraw, DRAW_ALL
+	or	ds:win.redraw, DRAW_ALL
 ; BX = the first row to paint, CX = the row behind the last one
 @@whichRows:
 	sub	bx, bx
-	mov	cx, win.rows
-	mov	ax, win.topLine
-	cmp	win.paintedTop, ax
+	mov	cx, ds:win.rows
+	mov	ax, ds:win.topLine
+	cmp	ds:win.paintedTop, ax
 	jne	@@all
-	mov	ax, win.leftColumn
+	mov	ax, ds:win.leftColumn
 	test	ax, ax
 	jg	@@haveLeft
 	mov	ax, 1
-	mov	win.leftColumn, ax
+	mov	ds:win.leftColumn, ax
 @@haveLeft:
-	cmp	win.paintedLeft, ax
+	cmp	ds:win.paintedLeft, ax
 	jne	@@all
-	mov	ax, win.redraw
-	test	ax, 20h
+	mov	ax, ds:win.redraw
+	test	ax, DRAW_ALL
 	jne	@@all
-	mov	bx, paintLine
-	sub	bx, win.topLine
+	mov	bx, ds:paintLine
+	sub	bx, ds:win.topLine
 	je	@@someRows
 	dec	bx
 @@someRows:
-	test	ax, 10h
+	test	ax, DRAW_FROM_ABOVE
 	jne	@@join
-	mov	bx, paintLine
-	sub	bx, win.topLine
-	test	ax, 8
+	mov	bx, ds:paintLine
+	sub	bx, ds:win.topLine
+	test	ax, DRAW_BELOW
 	jne	@@join
 	mov	cx, bx
 	inc	cx
-	test	ax, 4
+	test	ax, DRAW_LINE
 	jne	@@join
-	mov	ax, word ptr win.repaintFrom	; repaintFrom and repaintTo
+	mov	ax, word ptr ds:win.repaintFrom	; repaintFrom and repaintTo
 	test	ax, ax
 	jne	@@oldRows
 	jmp	@@cursor
@@ -486,7 +485,7 @@ PaintWindow	proc	near
 	mov	bh, 0
 ; and what was not painted last time
 @@join:
-	mov	ax, word ptr win.repaintFrom
+	mov	ax, word ptr ds:win.repaintFrom
 	test	ax, ax
 	je	@@limit
 	cmp	al, bl
@@ -497,18 +496,18 @@ PaintWindow	proc	near
 	jbe	@@limit
 	mov	cl, ah
 @@limit:
-	cmp	cx, win.rows
+	cmp	cx, ds:win.rows
 	jbe	@@all
-	mov	cx, win.rows
+	mov	cx, ds:win.rows
 @@all:
-	mov	win.repaintFrom, bl
-	mov	win.repaintTo, cl
+	mov	ds:win.repaintFrom, bl
+	mov	ds:win.repaintTo, cl
 	cmp	bl, cl
 	jb	@@paint
 	jmp	@@nothingLeft
 @@paint:
-	mov	ax, paintLine
-	sub	ax, win.topLine
+	mov	ax, ds:paintLine
+	sub	ax, ds:win.topLine
 	cmp	al, bl
 	jbe	@@down
 	cmp	al, cl
@@ -526,7 +525,7 @@ PaintWindow	proc	near
 	call	EK_LOAD_EDIT
 	test	ax, ax
 	je	@@noKey
-	or	status, KEY_WAITS
+	or	ds:status, KEY_WAITS
 	pop	ax			; leaves repaintFrom and repaintTo for the next time
 	jmp	@@nothingLeft
 @@noKey:
@@ -534,7 +533,7 @@ PaintWindow	proc	near
 	cmp	al, ah
 	ja	@@up
 @@down:
-	mov	al, win.repaintFrom
+	mov	al, ds:win.repaintFrom
 	sub	ah, ah
 	inc	ax
 	push	ax
@@ -545,16 +544,16 @@ PaintWindow	proc	near
 	call	STARTLINEDRAWING
 	call	EK_LOAD_EDIT
 @@nextDown:
-	mov	al, win.repaintFrom
+	mov	al, ds:win.repaintFrom
 	sub	ah, ah
 	call	PaintRow
-	inc	win.repaintFrom
-	mov	al, win.repaintFrom
-	cmp	al, win.repaintTo
+	inc	ds:win.repaintFrom
+	mov	al, ds:win.repaintFrom
+	cmp	al, ds:win.repaintTo
 	jb	@@nextDown
 	jmp	@@painted
 @@up:
-	mov	al, win.repaintTo
+	mov	al, ds:win.repaintTo
 	sub	ah, ah
 	push	ax
 	sub	ax, ax
@@ -564,13 +563,13 @@ PaintWindow	proc	near
 	call	STARTLINEDRAWING
 	call	EK_LOAD_EDIT
 @@nextUp:
-	dec	win.repaintTo
+	dec	ds:win.repaintTo
 	js	@@painted
-	mov	al, win.repaintTo
+	mov	al, ds:win.repaintTo
 	mov	ah, 0
 	call	PaintRow
-	mov	al, win.repaintFrom
-	cmp	al, win.repaintTo
+	mov	al, ds:win.repaintFrom
+	cmp	al, ds:win.repaintTo
 	jbe	@@nextUp
 @@painted:
 	push	ss
@@ -579,21 +578,21 @@ PaintWindow	proc	near
 	call	EK_LOAD_EDIT
 @@nothingLeft:
 	sub	ax, ax
-	mov	word ptr win.repaintFrom, ax
+	mov	word ptr ds:win.repaintFrom, ax
 ; the cursor, or 0 when it is outside
 @@cursor:
-	mov	ax, win.column
-	sub	ax, win.leftColumn
+	mov	ax, ds:win.column
+	sub	ax, ds:win.leftColumn
 	js	@@noCursor
 	inc	ax
-	cmp	ax, win.columns
+	cmp	ax, ds:win.columns
 	ja	@@noCursor
 	push	ax
-	mov	ax, win.line
-	sub	ax, win.topLine
+	mov	ax, ds:win.line
+	sub	ax, ds:win.topLine
 	js	@@dropColumn
 	inc	ax
-	cmp	ax, win.rows
+	cmp	ax, ds:win.rows
 	jbe	@@place
 @@dropColumn:
 	pop	ax
@@ -610,26 +609,26 @@ PaintWindow	proc	near
 	pop	ds
 	call	USEPAGE
 	call	EK_LOAD_EDIT
-	mov	ax, win.topLine
-	mov	win.paintedTop, ax
-	mov	ax, win.leftColumn
-	mov	win.paintedLeft, ax
+	mov	ax, ds:win.topLine
+	mov	ds:win.paintedTop, ax
+	mov	ax, ds:win.leftColumn
+	mov	ds:win.paintedLeft, ax
 @@leave:
 	ret
 PaintWindow	endp
 
 ; copies the record of the window back to the IDE, and paints the other windows with this text
 EK_PAINT_ALL_WINDOWS	proc	far
-	EDITPROC	1eh
-	mov	ax, win.redraw
-	test	ax, 3ch
+	EDITPROC	FRAME
+	mov	ax, ds:win.redraw
+	test	ax, DRAW_ANY
 	jne	@@paint
 	jmp	@@leave
 @@paint:
 	mov	redrawAll, ax
 	mov	otherWindow, 1
-	mov	ax, win.line
-	mov	paintLine, ax
+	mov	ax, ds:win.line
+	mov	ds:paintLine, ax
 	push	ss
 	pop	ds
 	assume	ds:DGROUP
@@ -639,14 +638,14 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	mov	di, word ptr editorWindow
 	lds	bx, editData
 	mov	ds, [bx]
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	sub	si, si
 	mov	cx, size EDWINDOW / 2
 	cld
 	rep movsw
 	sub	si, si
 @@next:
-	test	status, KEY_WAITS
+	test	ds:status, KEY_WAITS
 	jne	@@restore
 	push	si
 	push	ss
@@ -663,7 +662,7 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	mov	es, dx
 	lds	si, editData
 	mov	ds, [si]
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	pop	si
 @@search:
 	cmp	si, thisWindow
@@ -673,10 +672,10 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	je	@@restore
 	js	@@another		; not on the screen
 	mov	ax, word ptr es:[si].edit
-	cmp	ax, word ptr win.edit
+	cmp	ax, word ptr ds:win.edit
 	jne	@@another
 	mov	ax, word ptr es:[si].edit+2
-	cmp	ax, word ptr win.edit+2
+	cmp	ax, word ptr ds:win.edit+2
 	jne	@@another
 	mov	ax, redrawAll
 	mov	es:[si].redraw, ax
@@ -694,7 +693,7 @@ EK_PAINT_ALL_WINDOWS	proc	far
 	mov	si, word ptr editorWindow
 	les	bx, editData
 	mov	ds, dx
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	mov	es, es:[bx]
 	sub	di, di
 	mov	cx, size EDWINDOW / 2
@@ -730,8 +729,8 @@ EK_PAINT_ALL_WINDOWS	proc	far
 @@loadedAgain:
 	lds	si, editData
 	mov	ds, [si]
-	assume	ds:EDITDATA
-	and	win.redraw, not (DRAW_LINE or DRAW_BELOW or DRAW_FROM_ABOVE or DRAW_ALL)
+	assume	ds:nothing
+	and	ds:win.redraw, not DRAW_ANY
 	mov	es, dx
 	pop	di
 	sub	si, si
@@ -748,9 +747,9 @@ EK_PAINT_ALL_WINDOWS	endp
 
 ; paints what redraw asks for, unless a key waits
 EK_PAINT_IF_NO_KEY	proc	far
-	EDITPROC	1eh
-	and	status, low (not KEY_WAITS)
-	mov	ax, win.columns
+	EDITPROC	FRAME
+	and	ds:status, low (not KEY_WAITS)
+	mov	ax, ds:win.columns
 	shl	ax, 1
 	sub	sp, ax
 	push	ax
@@ -761,18 +760,18 @@ EK_PAINT_IF_NO_KEY	proc	far
 	add	sp, ax
 	call	EK_PAINT_ALL_WINDOWS
 	call	EK_LOAD_EDIT
-	and	win.redraw, not (DRAW_LINE or DRAW_BELOW or DRAW_FROM_ABOVE or DRAW_ALL)
+	and	ds:win.redraw, not DRAW_ANY
 	LEAVEPROC
 EK_PAINT_IF_NO_KEY	endp
 
 ; command: paints what redraw asks for
 MCMD_SMART_REFRESH_SCREEN	proc	far
-	EDITPROC	1eh
-	mov	ax, win.columns
+	EDITPROC	FRAME
+	mov	ax, ds:win.columns
 	shl	ax, 1
 	sub	sp, ax
 	push	ax
-	and	status, low (not KEY_WAITS)
+	and	ds:status, low (not KEY_WAITS)
 	mov	stopForKey, 0
 	mov	otherWindow, 0
 	call	PaintWindow
@@ -780,7 +779,7 @@ MCMD_SMART_REFRESH_SCREEN	proc	far
 	add	sp, ax
 	call	EK_PAINT_ALL_WINDOWS
 	call	EK_LOAD_EDIT
-	and	win.redraw, not (DRAW_LINE or DRAW_BELOW or DRAW_FROM_ABOVE or DRAW_ALL)
+	and	ds:win.redraw, not DRAW_ANY
 	LEAVEPROC
 MCMD_SMART_REFRESH_SCREEN	endp
 

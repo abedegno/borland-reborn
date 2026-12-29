@@ -30,9 +30,6 @@
 extern char far hintWatchExpression[], far hintWatchNewExpression[];	/* HINTTEXT.C */
 
 /* the colour of a line */
-#define PLAIN		0
-#define SELECTED	1
-#define SELECTED_ACTIVE	2		/* the window has the keyboard */
 
 int watchesActive = 0;		/* the window has the keyboard */
 int firstWatch = 1;		/* the line at the top of the window */
@@ -298,7 +295,7 @@ int visitWatches(void)
 		redrawWatches();
 		do {
 			statusText = watchStatus;
-			helpNumber = 8;
+			helpNumber = HC_WATCH_WINDOW;
 			if ((key = listKey(lastWatch, watchLines, viewWidth, &firstColumn, &chosenWatch, &firstWatch, watchWidth, 3, 0, first)) < -1) break;
 			first = 0;
 			if (firstWatch != oldFirst) redrawWatches();

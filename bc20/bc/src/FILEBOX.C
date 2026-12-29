@@ -33,6 +33,7 @@
 #include "NOTICE.H"
 #include "FILEBOX.H"
 #include "EDBUFFER.H"
+#include "COMPILER.H"
 
 /* what DOS tells about a file. This is the end of the record that it fills, from offset 15h on */
 struct foundFile {
@@ -49,7 +50,6 @@ struct searchRecord {
 #define DIRECTORY	0x10		/* attributes */
 #define WHOLE_NAME	(HAS_DRIVE | HAS_DIRECTORY | HAS_NAME | HAS_EXTENSION)
 
-#define PATH_SIZE	80
 #define TITLE_SIZE	14		/* "FILENAME.EXT" */
 #define NAME_LETTERS	8
 #define EXTENSION_LETTERS 4		/* with the dot */
@@ -61,19 +61,10 @@ struct searchRecord {
 #define MOST_ROWS	26
 
 /* the record of a control or a list, wherever it is */
-#define RECORD(type, p)	((type far *)farAddress(p))
 #define PANE(list)	RECORD(listPane, list)
-#define ROW_OF(at)	((unsigned char)((at) >> 8))
-#define COLUMN_OF(at)	((unsigned char)(at))
-#define EITHER_SHIFT	3		/* struct keyEvent, shifts */
 
 #define DC_FRAME	0x09		/* dialogColours: lines inside a list */
 #define TYPED		(-1)		/* keyOf(): a character */
-
-extern void pause(int milliseconds);			/* 006C:0049 */
-extern void DOS_CALL(void);				/* 02C3:0008 */
-extern unsigned char CTYPE_BY_CHAR[];			/* <ctype.h> */
-#define IS_LOWER	8
 
 int compareFiles(void far *a, void far *b);
 static void near goToChosen(void);
@@ -342,7 +333,7 @@ static int near findTyped(char *typed)
 
 	copyText(pattern, typed);
 	capitals(pattern);
-	if (CTYPE_BY_CHAR[*typed] & IS_LOWER) {
+	if (IS_LOWER(*typed)) {
 		i = directoriesAt;
 		end = filesFound;
 	} else {

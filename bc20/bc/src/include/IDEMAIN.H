@@ -3,6 +3,7 @@
 #define IDEMAIN_H
 
 #define DONE		(-92)		/* what a command returns when there is nothing more to do */
+#define STOPPED		0x7FFF		/* compileFile(): an error ended it */
 
 /* ---- IDEMAIN.C */
 extern int batchMode;			/* the command line's /m or /b, or 0 */
@@ -36,5 +37,9 @@ extern int makeProgram(void);
 extern int linkProgram(void);
 extern int compileOnTop(void);
 extern int makeAndRun(int how);
+
+extern int lcdColours;				/* DS:9A86: /l */
+extern char fileFromSwitch[];			/* DS:00C0: /n */
+extern void leaveForGood(int code);		/* 123A:0162, STARTUP.C */
 
 #endif

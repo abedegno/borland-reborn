@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:7612 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:7612 */ /* bcx place: CODE0 ovr323:7487 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; SUPPORT.ASM: what the other modules share: the pages of the output image, the cache of object modules, the list of files,
 ; the hash table of names, sorting, small routines for the map, and searching files.
 	include	LINKER.INC
@@ -1565,14 +1565,13 @@ LOOKUP_COUNTED_NAME:	push	bp	;@0910F
 	add	ax, 4	;@091C7
 @@11:	push	bx	;@091CA
 	mov	bx, word ptr ds:[NAME_LIST_CURRENT_POOL]	;@091CB
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]	;@091CF
 	add	di, ax	;@091D2
 	cmp	di, word ptr [bx]	;@091D4
 	ja	@@15	;@091D6
 	xchg	word ptr [bx+PL_FREE], di	;@091D8
-ifdef	IDE
-	LOADSEG	es, <bx+4>	;+812F
-endif
+	RELOADSEG	es, <bx+4>	;+812F
 	pop	bx	;@091DB
 @@12:	xor	ax, ax	;@091DC
 	cmp	byte ptr ds:[DEBUG_INFO_WANTED], 0	;@091DE

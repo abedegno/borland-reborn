@@ -25,10 +25,8 @@
 #include "BREAKS.H"
 #include "DEBUGTAB.H"
 #include "DEBUGGER.H"
-
-extern long ROOM_LEFT(void);			/* 0524:0045 */
-extern char far *RTL_GETENV(char far *name);
-extern unsigned long programRoom;		/* DS:9E9C: the free memory before the program was loaded */
+#include "COMPILER.H"
+#include "WATCH.H"
 
 int heapSize = 64;
 int programKept;		/* the program runs without the debugger, and the IDE makes room for it */
@@ -119,7 +117,7 @@ int startOnly(int how)
 
 	if (saveFilesAndDesktop(2, 0) < 0)
 		return;			/* with what saveFilesAndDesktop() has given */
-	stoppedSegment = 0xFFFF;
+	exitCode = NOT_ENDED;
 	restoreDebugger();
 	programRoom = ROOM_LEFT();
 	loadCommandLine(programArguments);
@@ -179,6 +177,7 @@ end:
 	return result;
 }
 
+/* when no program is loaded, makes it first. Returns HOW, or what makeAndRun() has put in its place */
 int runFromStart(int how)
 {
 	if (DEBUG_PROGRAM_STATE != PROGRAM_LOADED) {
@@ -233,7 +232,7 @@ void restoreDebugger(void)
 
 void dosShell(void)
 {
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (CATCH_ERROR()) {
 		catchDepth--;

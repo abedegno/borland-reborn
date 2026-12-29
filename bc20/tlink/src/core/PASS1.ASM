@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:00C6 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:00C6 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; PASS1.ASM: the object records in the first pass: names, segments, groups, publics, externals and communals go in the tables,
 ; and what the second pass will need is counted.
 	include	LINKER.INC
@@ -721,6 +721,7 @@ endif
 	mov	cx, word ptr cs:BUILTIN_NAMES[bx]	;@0173A
 	push	bx	;@0173F
 	mov	bx, word ptr ds:[MODULE_LIST_CURRENT_POOL]	;@01740
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]	;@01744
 	add	di, cx	;@01747
 	cmp	di, word ptr [bx]	;@01749
@@ -730,9 +731,7 @@ endif
 	jae	@@9	;@01751
 	call	FAIL_POOL_FULL	;@01753
 @@8:	xchg	word ptr [bx+PL_FREE], di	;@01756
-ifdef	IDE
-	LOADSEG	es, <bx+4>	;+0763
-endif
+	RELOADSEG	es, <bx+4>	;+0763
 	pop	bx	;@01759
 @@9:	mov	word ptr ds:[LAST_MODULE_ENTRY], di	;@0175A
 	mov	si, di	;@0175E
@@ -793,14 +792,13 @@ MAKE_SYMBOL:	push	ax	;@017D8
 	mov	cx, word ptr ds:[SYMBOL_ENTRY_SIZE]	;@017DA
 	push	bx	;@017DE
 	mov	bx, word ptr ds:[SYMBOL_POOL_CURRENT]	;@017DF
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]	;@017E3
 	add	di, cx	;@017E6
 	cmp	di, word ptr [bx]	;@017E8
 	ja	@@2	;@017EA
 	xchg	word ptr [bx+PL_FREE], di	;@017EC
-ifdef	IDE
-	LOADSEG	es, <bx+4>	;+0803
-endif
+	RELOADSEG	es, <bx+4>	;+0803
 	pop	bx	;@017EF
 @@1:	mov	word ptr ds:[LAST_SYMBOL], di	;@017F0
 	push	di	;@017F4
@@ -836,7 +834,8 @@ ADDEXTERN:	mov	ax, word ptr es:[bx]	;@0180F
 	LOADSEG	es, <bx+NAME_POOL_SEGMENTS>	;@01834
 	pop	bx	;@01838
 	mov	word ptr es:[bx], ax	;@01839
-@@1:	les	di, dword ptr ds:[EXTERN_TABLE_END]	;@0183C
+@@1:	TOUCHTAB	<EXTERN_TABLE_SEG>
+	les	di, dword ptr ds:[EXTERN_TABLE_END]	;@0183C
 	add	di, 2	;@01840
 	cmp	di, word ptr ds:[EXTERN_TABLE_LIMIT]	;@01843
 	jbe	@@2	;@01847
@@ -847,9 +846,7 @@ ADDEXTERN:	mov	ax, word ptr es:[bx]	;@0180F
 	jae	@@3	;@01853
 	call	FAIL_POOL_FULL	;@01855
 @@2:	xchg	word ptr ds:[EXTERN_TABLE_END], di	;@01858
-ifdef	IDE
-	LOADTAB	es, <EXTERN_TABLE_SEG>	;+0881
-endif
+	RELOADTAB	es, <EXTERN_TABLE_SEG>	;+0881
 @@3:	mov	word ptr ds:[EXTERN_LIST_TAIL], di	;@0185C
 	mov	word ptr es:[di], ax	;@01860
 	ret	;@01863
@@ -1837,6 +1834,7 @@ endif
 	or	ax, 1	;@020B6
 @@15:	push	bx	;@020B9
 	mov	bx, word ptr ds:[IMPORT_REF_POOL_CURRENT]	;@020BA
+	TOUCHSEG	<bx+4>
 	les	di, dword ptr [bx+PL_FREE]	;@020BE
 	add	di, 4	;@020C1
 	cmp	di, word ptr [bx]	;@020C4
@@ -1846,9 +1844,7 @@ endif
 	jae	@@17	;@020CC
 	call	FAIL_POOL_FULL	;@020CE
 @@16:	xchg	word ptr [bx+PL_FREE], di	;@020D1
-ifdef	IDE
-	LOADSEG	es, <bx+4>	;+10B0
-endif
+	RELOADSEG	es, <bx+4>	;+10B0
 	pop	bx	;@020D4
 @@17:	mov	word ptr es:[di], ax	;@020D5
 	mov	word ptr es:[di+IR_SYMBOL], bx	;@020D8
@@ -2180,6 +2176,7 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	mov	byte ptr es:[di+SY_FLAGS], al	;@02384
 @@15:	push	di	;@02388
 	push	word ptr es:[di+SY_COMMUNAL_LIST]	;@02389
+	TOUCHTAB	<COMMUNAL_LIST_SEG>
 	les	di, dword ptr ds:[COMMUNAL_LIST_END]	;@0238D
 	add	di, 0Ch	;@02391
 	cmp	di, word ptr ds:[COMMUNAL_LIST_LIMIT]	;@02394
@@ -2191,9 +2188,7 @@ P1_COMDEF_NAMES:	push	bp	;@022C4
 	jae	@@17	;@023A4
 	call	FAIL_POOL_FULL	;@023A6
 @@16:	xchg	word ptr ds:[COMMUNAL_LIST_END], di	;@023A9
-ifdef	IDE
-	LOADTAB	es, <COMMUNAL_LIST_SEG>	;+1389
-endif
+	RELOADTAB	es, <COMMUNAL_LIST_SEG>	;+1389
 @@17:	push	di	;@023AD
 	xor	ax, ax	;@023AE
 	mov	cx, 0Ch	;@023B0
@@ -2230,6 +2225,7 @@ endif
 	pop	bx	;@023FF
 	mov	word ptr es:[bx], di	;@02400
 @@18:	mov	ax, di	;@02403
+	TOUCHTAB	<EXTERN_TABLE_SEG>
 	les	di, dword ptr ds:[EXTERN_TABLE_END]	;@02405
 	add	di, 2	;@02409
 	cmp	di, word ptr ds:[EXTERN_TABLE_LIMIT]	;@0240C
@@ -2241,9 +2237,7 @@ endif
 	jae	@@20	;@0241C
 	call	FAIL_POOL_FULL	;@0241E
 @@19:	xchg	word ptr ds:[EXTERN_TABLE_END], di	;@02421
-ifdef	IDE
-	LOADTAB	es, <EXTERN_TABLE_SEG>	;+1419
-endif
+	RELOADTAB	es, <EXTERN_TABLE_SEG>	;+1419
 @@20:	mov	word ptr ds:[EXTERN_LIST_TAIL], di	;@02425
 	mov	word ptr es:[di], ax	;@02429
 	mov	word ptr ds:[LAST_EXTERN_NAME], bx	;@0242C

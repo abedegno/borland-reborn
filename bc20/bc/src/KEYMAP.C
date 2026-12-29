@@ -5,8 +5,17 @@
 #include "KEYS.H"
 
 #define SCAN(key)	((unsigned char)((key) >> 8))
-#define RIGHT_DOWN	0xC400
-#define RIGHT_TWICE	0xCC00
+#define RIGHT_DOWN	CODE(0xC4)	/* the right button of the mouse, as MOUSEINT.ASM has it */
+#define RIGHT_TWICE	CODE(0xCC)
+
+/* scan codes */
+#define SCAN_ESC	1
+#define SCAN_BACKSPACE	14
+#define SCAN_TAB	15
+#define SCAN_ENTER	28
+#define SCAN_M		50		/* the last letter in altLetters */
+#define ALT_1		120		/* the BIOS has codes of its own for Alt+1 to Alt+0 */
+#define ALT_0		129
 
 /* the meaning of KEY, or -1 */
 int far keyOf(int key)
@@ -30,10 +39,10 @@ int far altCharacter(unsigned key)
 	register int c = 0;
 
 	if (!(unsigned char)key && (key /= 256) > 0) {
-		if (key <= 50)
+		if (key <= SCAN_M)
 			c = altLetters[key];
-		else if (key >= 120 && key <= 129) {	/* Alt+1 to Alt+0 */
-			c = key - (120 - '1');
+		else if (key >= ALT_1 && key <= ALT_0) {
+			c = key - (ALT_1 - '1');
 			if (c > '9') c = '0';
 		}
 	}
@@ -46,10 +55,10 @@ int far ctrlCharacter(unsigned key)
 	register int c = 0;
 
 	switch (SCAN(key)) {
-		case 1:		/* Esc */
-		case 14:	/* Backspace */
-		case 15:	/* Tab */
-		case 28:	/* Enter */
+		case SCAN_ESC:
+		case SCAN_BACKSPACE:
+		case SCAN_TAB:
+		case SCAN_ENTER:
 			break;
 		default:
 			if ((unsigned char)key && (unsigned char)key < ' ') c = (unsigned char)key | 0x40;

@@ -20,13 +20,11 @@
 #include "NOTICE.H"
 #include "EDBUFFER.H"
 
-extern void far LONG_JUMP(void far *, int);
-#define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)
 
 #define VERSION		'3'
 #define SIGNATURE_SIZE	40
 #define PLACE_SIZE	3		/* a place in the file, in the table of the topics */
-#define NOT_THERE	(-1L)		/* two special places */
+#define NO_PLACE	(-1L)		/* two special places */
 #define NOT_WRITTEN	(-2L)
 #define FROM_START	0		/* for seekFile */
 #define FROM_HERE	1
@@ -54,8 +52,6 @@ struct topic {
 #define FREQUENT	14
 #define HEADER_SIZE	9
 
-extern char helpFileName[];			/* DS:0CB8 */
-extern char helpFileMark[];			/* DS:0D01 */
 char helpStamp[] = "$*$* &&&&$*$";		/* the help file begins with it, behind a byte (inferred) */
 
 /* ---- while a page is read */
@@ -90,6 +86,7 @@ static void helpTrouble(const char far *text, char *name, int keepMenus)
 	noHelp = 0;
 }
 
+/* reads the head of the record at which the file stands, and returns the size of what follows */
 static unsigned recordSize(void)
 {
 	struct recordHeader record;
@@ -98,6 +95,7 @@ static unsigned recordSize(void)
 	return record.size;
 }
 
+/* reads the index into a block and returns its handle; the caller frees it */
 unsigned readIndex(void)
 {
 	unsigned index, size;
@@ -123,6 +121,7 @@ static void forgetTopics(void)
 	}
 }
 
+/* where a topic is in the file, and its size: as kept from the last time, or read from the file */
 static struct topic *findTopic(unsigned number)
 {
 	unsigned wanted = number;
@@ -138,7 +137,7 @@ static struct topic *findTopic(unsigned number)
 		seekFile(file, topicStarts + (long)wanted * PLACE_SIZE, FROM_START);
 		readFile(file, (char far *)&at, PLACE_SIZE);
 		((int *)&at)[1] = ((char *)&at)[2];
-		if (at == NOT_THERE) wanted = CONTENTS_TOPIC;
+		if (at == NO_PLACE) wanted = CONTENTS_TOPIC;
 		else if (at == NOT_WRITTEN) wanted = CONTENTS_TOPIC;
 		else break;
 	}
@@ -151,6 +150,7 @@ static struct topic *findTopic(unsigned number)
 	return topicCache;
 }
 
+/* goes to a topic in the file and returns its size */
 static unsigned seekTopic(unsigned number)
 {
 	struct topic *topic;
@@ -358,7 +358,7 @@ void closeHelpFile(void)
 int openHelpFile(register int keepMenus)
 {
 	char *next;
-	char name[80], text[SIGNATURE_SIZE];
+	char name[PATH_SIZE], text[SIGNATURE_SIZE];
 	register unsigned left;
 
 	copyText(name, helpFileName);

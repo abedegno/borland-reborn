@@ -16,11 +16,11 @@ MODULE_CACHE_ENABLED	equ	0Ah	; Keep small object modules in the heap; cleared by
 ; The numbers that are not the same in the IDE and in TLINKX
 ifdef	IDE
 FILE_ENTRY_SIZE	equ	0Ah	; size of an entry of the table of open files (MAKE_FILE_TABLE has 20h)
-MESSAGE_NAME_1	equ	028h	; text for a message: 50h bytes
-MESSAGE_NAME_2	equ	078h	; text for a message: 50h bytes
-MESSAGE_NAME_3	equ	0C8h	; text for a message
+MESSAGE_NAME_1	equ	028h+LOW_SHIFT	; text for a message: 50h bytes
+MESSAGE_NAME_2	equ	078h+LOW_SHIFT	; text for a message: 50h bytes
+MESSAGE_NAME_3	equ	0C8h+LOW_SHIFT	; text for a message
 DEBUG_RECORD	equ	0240h	; the debug record being built, one of several kinds
-INPUT_BUFFER	equ	013FAh	; the buffer of the file being read
+INPUT_BUFFER	equ	013FAh+HIGH_SHIFT	; the buffer of the file being read
 INPUT_BUFFER_SIZE	equ	01000h	; the bytes READ_MORE_INPUT reads at a time
 IMAGE_PAGE_SIZE	equ	01000h	; a page of the image that is kept in memory
 IMAGE_PAGE_SHIFT	equ	0Ch	; its logarithm

@@ -2,7 +2,15 @@
 #ifndef HELPNUMS_H
 #define HELPNUMS_H
 
+#define HC_NO_TOPIC                     2	/* where nothing else is said */
 #define HC_IN_WINDOW                    3
+#define HC_EDITOR_WINDOW                7
+#define HC_WATCH_WINDOW                 8
+#define HC_MESSAGE_WINDOW               10
+#define HC_PROGRESS_WINDOW              11
+#define HC_REGISTER_WINDOW              13
+#define HC_COMPILER_MESSAGE             500	/* and the number of the message */
+#define HC_LINKER_MESSAGE               1000
 #define HC_SYSTEM                       15
 #define HC_FILE_MENU                    16
 #define HC_EDIT_MENU                    17

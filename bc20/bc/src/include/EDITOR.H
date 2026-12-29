@@ -59,7 +59,7 @@ extern int cdecl CallEditor(windowHandle window, int command, ...);	/* 1639:0010
 #define JUST_MODIFIED	2		/* since noteChanges() has looked */
 #define DO_NOT_SAVE	0x20		/* only in saveEditorsTexts() */
 /* editorWindow.flags, and textFlags; EDIT.INC has them all */
-#define INSERT_MODE	0x0001
+#define OVERWRITE_MODE	0x0001
 #define AUTO_INDENT	0x0002
 #define TAB_MODE	0x0004
 /* BLOCK_HIDDEN		0x0008 */
@@ -71,6 +71,7 @@ extern int cdecl CallEditor(windowHandle window, int command, ...);	/* 1639:0010
 #define REPLACE_BLOCK	0x1000
 /* editorWindow.redraw */
 #define DRAW_LINE	4
+#define DRAW_ANY	0x3C		/* this one and the others that draw */
 
 /* ---- 11F4: their windows, EDITWIN.C. In the order of the overlay's stub: the linker takes these names by a key */
 extern void editorToVariables(void);			/* the options, for the dialog Editor options */

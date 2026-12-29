@@ -25,22 +25,18 @@
 #include "BREAKS.H"
 #include "DEBUGGER.H"
 #include "INPUTLIN.H"
+#include "MESSAGE.H"
+#include "COMPILER.H"
 
-#define READ_ONLY	0
-#define NEW_FILE	3
 #define MOST_EDITORS	63
 #define UNDER_LAST	(NO_WINDOW - 1)		/* placeBelowText(): there is no window that shows a text */
-#define REDRAW_LINES	0x3C			/* struct editorWindow, .redraw */
 
-extern char far *RTL_STRCHR(char far *text, int c);
 extern unsigned char GET_DEFAULT_OWNER_TAG(void);
 extern void SET_DEFAULT_OWNER_TAG(char owner);
 extern void FREE_HEAP_BLOCK(unsigned far *block);		/* 0596:4627: jumps to FREE_HANDLE_BLOCK() */
 extern long DISK_FILE_TIME(char far *path);			/* 118C:0000: -1: there is none, or it is empty */
 
 /* MESSAGE.H, which does not go together with DEBUGGER.H */
-extern unsigned trackedLines;		/* DS:A6BE */
-extern void dropTracking(void);		/* 12EC:022A */
 
 extern char trackedFile[];		/* DS:87CC */
 extern char lastBlockFile[];		/* DS:9428: the last name of openToRead() and openNewFile() */
@@ -60,7 +56,7 @@ void endTracking(windowHandle window)
 	}
 }
 
-/* the end of the next two, which have counted catchDepth up */
+/* opens the file for the next two functions, and ends the CATCH_ERROR() that they have begun. Returns what OPEN_FILE() does */
 static int openFor(char *name, int mode)
 {
 	int file;
@@ -73,7 +69,7 @@ static int openFor(char *name, int mode)
 
 int openToRead(void)
 {
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (CATCH_ERROR()) {
 		--catchDepth;
@@ -89,7 +85,7 @@ int openToRead(void)
 int openNewFile(void)
 {
 	register int file = -1;
-	char name[80];
+	char name[PATH_SIZE];
 
 	acceptPorts = 1;
 	if (CATCH_ERROR()) --catchDepth;
@@ -149,7 +145,7 @@ int atMostEditors(void)
 	register int count = 0;
 
 	if (editRecords |= 0) {		/* match: the original has the OR; what for is not known */
-		for (window = FIRST_WINDOW(); window->page != LAST_EDITOR; count++, NEXT_WINDOW(window));
+		for (window = FIRST_WINDOW(); window->page != LAST_RECORD; count++, NEXT_WINDOW(window));
 		if (count >= MOST_EDITORS) {
 			showFatal(tooManyEditors, 0);
 			return 1;
@@ -170,7 +166,7 @@ windowHandle editorOfFile(char *name)
 		text = FILE_RECORD(file)->text;
 		window = OF(activeWindow, editor);
 		if (window && EDITOR_RECORD(window)->text == text) found = window;
-		else for (window = FIRST_WINDOW(); window->page != LAST_EDITOR; NEXT_WINDOW(window)) {
+		else for (window = FIRST_WINDOW(); window->page != LAST_RECORD; NEXT_WINDOW(window)) {
 			if (window->text == text) {
 				found = ADDRESS(editRecords, FP_OFF(window));
 				break;
@@ -185,7 +181,7 @@ int openInEditor(char *name)
 	struct window near *window;
 	struct window near *active;
 	windowHandle editor;
-	char path[80];
+	char path[PATH_SIZE];
 	register struct window near *place;
 
 	if ((editor = editorOfFile(name)) != 0) {
@@ -198,7 +194,7 @@ int openInEditor(char *name)
 		fullPath(path, name);
 		if (!sameFile(whichFile(EDITED_WINDOW), path)) {
 			if (!loadNewFile(name)) return 0;
-			writeEditorTitle(EDITED_WINDOW, editorColours[0]);
+			writeEditorTitle(EDITED_WINDOW, editorColours[TITLE_COLOUR]);
 		}
 		updateScreen(EDITED_WINDOW);
 	} else {
@@ -304,7 +300,7 @@ int printBlock(void)
 
 int goToPlace(char far *name, unsigned line)
 {
-	char path[80];
+	char path[PATH_SIZE];
 
 	STRING_COPY(path, name);
 	if (openInEditor(path) && line && CallEditor(EDITED_WINDOW, ED_COUNT_LINES_COMMAND) >= line) {
@@ -333,7 +329,7 @@ windowHandle editorOfScreen(unsigned page)
 {
 	struct editorWindow far *window;
 
-	for (window = handleAddress(editRecords); window->page != LAST_EDITOR; NEXT_WINDOW(window))
+	for (window = handleAddress(editRecords); window->page != LAST_RECORD; NEXT_WINDOW(window))
 		if (window->page == page) return MK_FP(editRecords, FP_OFF(window));
 	return 0;
 }
@@ -365,7 +361,7 @@ static void setRunLine(int line)
 		NEED(text);
 		if (TEXT(text)->runLine != line) {
 			TEXT(text)->runLine = line;
-			EDITOR_RECORD(window)->redraw |= REDRAW_LINES;
+			EDITOR_RECORD(window)->redraw |= DRAW_ANY;
 		}
 	}
 }
@@ -513,7 +509,7 @@ windowHandle otherOfWindow(windowHandle window)
 
 	page = ((struct editorWindow far *)(window = farAddress(window)))->page;
 	text = ((struct editorWindow far *)window)->text;
-	for (other = MK_FP(FP_SEG(window), 0); other->page != LAST_EDITOR; NEXT_WINDOW(other))
+	for (other = MK_FP(FP_SEG(window), 0); other->page != LAST_RECORD; NEXT_WINDOW(other))
 		if (other->text == text && other->page != page) return MK_FP(editRecords, FP_OFF(other));
 	return 0;
 }
@@ -553,7 +549,7 @@ int mayOverwriteChanged(char *name)
 {
 	windowHandle window;
 	struct openFile far *file;
-	char path[80];
+	char path[PATH_SIZE];
 
 	if ((window = editorOfFile(name)) != 0) {
 		file = recordOfEditor(window);
@@ -571,10 +567,10 @@ void checkNewerFiles(void)
 {
 	windowHandle window;
 	struct openFile far *file;
-	char path[80];
+	char path[PATH_SIZE];
 	register int opened;
 
-	for (window = MK_FP(editRecords, 0); EDITOR_RECORD(window)->page != LAST_EDITOR; NEXT_WINDOW(window)) {
+	for (window = MK_FP(editRecords, 0); EDITOR_RECORD(window)->page != LAST_RECORD; NEXT_WINDOW(window)) {
 		if (!getFixedName(window, path)) {
 			file = recordOfEditor(window);
 			file = ADDRESS(FP_SEG(file), (unsigned)offsetInPool(FP_SEG(file), FP_OFF(file)));

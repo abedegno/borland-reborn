@@ -35,7 +35,7 @@ writeFailures	equ	byte ptr [bp-1eh]
 expandTabs	equ	byte ptr [bp-20h]
 
 EDIT2_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_OPTIMAL_FILL:far, EK_TRIM_END_OF_LINE:far
 	public	MCMD_BLOCK_WRITE, MCMD_WRITE_FILE
@@ -68,7 +68,7 @@ FlushBuffer	proc	near
 	call	EK_LOAD_SEGMENT
 	push	es
 	pop	ds
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	les	di, writeBuffer
 	mov	es, es:[di]
 	sub	di, di
@@ -105,19 +105,19 @@ WriteLines	proc	near
 	mov	word ptr writeBuffer+2, ax
 	mov	writeFailures, al
 	mov	expandTabs, al
-	test	win.options, WRITE_BLANKS
+	test	ds:win.options, WRITE_BLANKS
 	je	@@checkPrinter
 	inc	expandTabs
 @@checkPrinter:
-	mov	ax, argument
+	mov	ax, ds:argument
 	cmp	ax, PRINTER
 	jne	@@haveMode
 	inc	expandTabs
 @@haveMode:
 	mov	fileHandle, ax
-	mov	ax, win.tabSize
+	mov	ax, ds:win.tabSize
 	mov	tabWidth, ax
-	mov	ax, textSize
+	mov	ax, ds:textSize
 	mov	bufferSize, ax
 	call	EK_NEW_BLOCK
 	call	EK_LOAD_EDIT
@@ -158,7 +158,7 @@ WriteLines	proc	near
 	mov	cx, ax			; the last line may end earlier
 @@haveLength:
 	les	di, writeBuffer
-	cmp	word ptr es:[di], 1000h
+	cmp	word ptr es:[di], SWAPPED_OUT
 	ja	@@loaded
 	mov	bx, word ptr writeBuffer
 	mov	dx, word ptr writeBuffer+2
@@ -203,7 +203,7 @@ WriteLines	proc	near
 	div	cx
 	sub	cx, dx
 	add	columnOut, cx
-	mov	al, 20h
+	mov	al, ' '
 	rep stosb
 	pop	cx
 @@stored:
@@ -238,7 +238,7 @@ WriteLines	proc	near
 	mov	ax, writeResult
 	test	ax, ax
 	je	@@leave
-	mov	result, ax
+	mov	ds:result, ax
 	stc
 @@leave:
 	ret
@@ -247,9 +247,9 @@ WriteLines	endp
 ; command: writes all the text to the handle in argument. It counts as saved then
 MCMD_WRITE_FILE	proc	far
 	EDITPROC	20h
-	push	win.options
-	and	win.options, not REPLACE_BLOCK
-	test	status, MODIFIED
+	push	ds:win.options
+	and	ds:win.options, not REPLACE_BLOCK
+	test	ds:status, MODIFIED
 	je	@@tidy
 	call	EK_OPTIMAL_FILL
 	call	EK_TRIM_END_OF_LINE
@@ -267,7 +267,7 @@ MCMD_WRITE_FILE	proc	far
 	call	MCMD_MARK_BUF_UNMODIFIED
 	call	EK_LOAD_EDIT
 @@failed:
-	pop	win.options
+	pop	ds:win.options
 	LEAVEPROC
 MCMD_WRITE_FILE	endp
 
@@ -277,25 +277,25 @@ MCMD_BLOCK_WRITE	proc	far
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
 	je	@@leave
-	push	win.options
-	and	win.options, not REPLACE_BLOCK
-	test	status, MODIFIED
+	push	ds:win.options
+	and	ds:win.options, not REPLACE_BLOCK
+	test	ds:status, MODIFIED
 	je	@@tidy
 	call	EK_OPTIMAL_FILL
 	call	EK_TRIM_END_OF_LINE
 @@tidy:
-	mov	ax, win.blockColumn
+	mov	ax, ds:win.blockColumn
 	dec	ax
 	mov	firstSkipped, ax
-	mov	ax, win.blockLine
+	mov	ax, ds:win.blockLine
 	mov	firstLineOut, ax
-	mov	ax, win.endColumn
+	mov	ax, ds:win.endColumn
 	dec	ax
 	mov	lastLength, ax
-	mov	ax, win.endLine
+	mov	ax, ds:win.endLine
 	mov	lastLineOut, ax
 	call	WriteLines
-	pop	win.options
+	pop	ds:win.options
 @@leave:
 	LEAVEPROC
 MCMD_BLOCK_WRITE	endp

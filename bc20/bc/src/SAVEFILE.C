@@ -25,13 +25,10 @@
 #include "MENUCMDS.H"
 #include "EDITOR.H"
 #include "EDBUFFER.H"
+#include "COMPILER.H"
+#include "BREAKS.H"
 
 #define STATUS_WIDTH	80
-
-extern char far *findAnyOf(char far *text, char far *characters);
-extern long FILE_TIME(char far *path);
-extern void SET_KNOWN_FILE_TIME(char *path, long time);		/* 118C:00DB: of the file on the disk */
-extern void restoreBreakpointLines(windowHandle window);	/* 1197:0D2E */
 
 #define NOT_READ	2	/* of loadTheFile(), which gives only 0: a file that cannot be opened is taken for a new one, without a message */
 
@@ -49,7 +46,7 @@ static char *inDirectory(register char *name, char *directory)
 void findDefaultPath(register char *given, char *usual, char *to)
 {
 	register char *found = emptyText;
-	char path[80];
+	char path[PATH_SIZE];
 
 	if (*given) found = given;
 	else if (fileExists(usual)) found = usual;
@@ -143,7 +140,7 @@ int saveUnder(windowHandle window, register char *name)
 {
 	const char far *message;
 	statusItem far *status;
-	char backup[80];
+	char backup[PATH_SIZE];
 	char text[STATUS_WIDTH];
 	register int result;
 
@@ -193,7 +190,7 @@ int loadNewFile(register char *name)
 {
 	int parts;
 	int active;
-	char path[80];
+	char path[PATH_SIZE];
 	register int loaded;
 
 	copyText(path, name);
@@ -243,7 +240,7 @@ static int isNoName(register char *name)
 
 int saveEditor(windowHandle window)
 {
-	char path[80];
+	char path[PATH_SIZE];
 	register int result = DONE;
 
 	splitName(whichFile(window));
@@ -306,7 +303,7 @@ int openEditor(char *name, register int newWindow)
 int askOpening(void)
 {
 	int result = DONE;
-	char path[80];
+	char path[PATH_SIZE];
 	register int count = -1;
 	register int answer;
 

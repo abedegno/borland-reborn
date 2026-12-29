@@ -11,7 +11,7 @@
 	extrn	EK_LOAD_SEGMENT:far, EK_MOVE_TO_BLOCK_BEG:far
 
 EDIT1_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_INSERT_BLANK:far
 	public	EK_FIRST_CHAR, MCMD_INDENT_BLOCK, MCMD_OUTDENT_BLOCK
@@ -25,17 +25,17 @@ ToFirstChar	proc	near
 	jcxz	@@done
 	mov	ax, 9*256+' '
 @@next:
-	cmp	byte ptr es:[bx].lineLength, al
+	cmp	byte ptr es:[bx], al
 	jne	@@tab
 	inc	dx
 	inc	bx
 	loop	@@next
 	jmp	@@done
 @@tab:
-	cmp	byte ptr es:[bx].lineLength, ah
+	cmp	byte ptr es:[bx], ah
 	jne	@@done
 	push	cx
-	mov	cx, win.tabSize
+	mov	cx, ds:win.tabSize
 	cmp	cx, 1
 	jg	@@tabStop
 	inc	dx
@@ -56,7 +56,7 @@ ToFirstChar	proc	near
 	loop	@@next
 @@done:
 	inc	dx
-	mov	win.column, dx
+	mov	ds:win.column, dx
 	dec	dx
 	clc
 	ret
@@ -84,38 +84,38 @@ MCMD_INDENT_BLOCK	proc	far
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
 	je	@@leave
-	push	win.options
-	and	win.options, not REPLACE_BLOCK
-	mov	ax, win.blockLine
-	mov	win.line, ax
+	push	ds:win.options
+	and	ds:win.options, not REPLACE_BLOCK
+	mov	ax, ds:win.blockLine
+	mov	ds:win.line, ax
 @@next:
-	mov	ax, win.line
-	cmp	ax, win.endLine
+	mov	ax, ds:win.line
+	cmp	ax, ds:win.endLine
 	jb	@@line
 	ja	@@done
-	cmp	win.endColumn, 1
+	cmp	ds:win.endColumn, 1
 	jbe	@@done
 @@line:
 	call	EK_FIRST_CHAR
 	call	EK_LOAD_EDIT
 	jb	@@done
 	jcxz	@@nextLine
-	or	win.redraw, DRAW_BELOW
-	mov	byte ptr key, ' '
-	push	win.blockColumn		; EK_INSERT_BLANK must not move the begin of the block
+	or	ds:win.redraw, DRAW_BELOW
+	mov	byte ptr ds:key, ' '
+	push	ds:win.blockColumn		; EK_INSERT_BLANK must not move the beginning of the block
 	call	EK_INSERT_BLANK
 	call	EK_LOAD_EDIT
-	pop	win.blockColumn
+	pop	ds:win.blockColumn
 @@nextLine:
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
-	inc	win.line
+	inc	ds:win.line
 	jne	@@next
 @@done:
 	call	EK_MOVE_TO_BLOCK_BEG
 	call	EK_CENTER_FIX_SCREEN_POS
 	call	EK_LOAD_EDIT
-	pop	win.options
+	pop	ds:win.options
 @@leave:
 	LEAVEPROC
 MCMD_INDENT_BLOCK	endp
@@ -128,16 +128,16 @@ MCMD_OUTDENT_BLOCK	proc	far
 	jne	@@visible
 	jmp	@@leave
 @@visible:
-	push	win.options
-	and	win.options, not REPLACE_BLOCK
-	mov	ax, win.blockLine
-	mov	win.line, ax
+	push	ds:win.options
+	and	ds:win.options, not REPLACE_BLOCK
+	mov	ax, ds:win.blockLine
+	mov	ds:win.line, ax
 @@next:
-	mov	ax, win.line
-	cmp	ax, win.endLine
+	mov	ax, ds:win.line
+	cmp	ax, ds:win.endLine
 	jb	@@line
 	ja	@@jumpDone
-	cmp	win.endColumn, 1
+	cmp	ds:win.endColumn, 1
 	ja	@@line
 @@jumpDone:
 	jmp	@@done
@@ -148,11 +148,11 @@ MCMD_OUTDENT_BLOCK	proc	far
 	jcxz	@@nextLine
 	test	dx, dx
 	je	@@nextLine
-	or	win.redraw, DRAW_BELOW
+	or	ds:win.redraw, DRAW_BELOW
 	cmp	byte ptr es:[bx-1], 9
 	jne	@@deleteBlank
 	dec	dx
-	mov	byte ptr es:[bx-1], 20h
+	mov	byte ptr es:[bx-1], ' '
 	mov	bx, di
 	push	dx
 	call	ToFirstChar
@@ -162,7 +162,7 @@ MCMD_OUTDENT_BLOCK	proc	far
 	je	@@nextLine
 	jb	@@deleteBlank
 @@blanks:
-	mov	byte ptr key, ' '
+	mov	byte ptr ds:key, ' '
 	push	cx
 	call	EK_INSERT_BLANK
 	pop	cx
@@ -173,14 +173,14 @@ MCMD_OUTDENT_BLOCK	proc	far
 @@nextLine:
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
-	inc	win.line
+	inc	ds:win.line
 	je	@@done
 	jmp	@@next
 @@done:
 	call	EK_MOVE_TO_BLOCK_BEG
 	call	EK_CENTER_FIX_SCREEN_POS
 	call	EK_LOAD_EDIT
-	pop	win.options
+	pop	ds:win.options
 @@leave:
 	LEAVEPROC
 MCMD_OUTDENT_BLOCK	endp

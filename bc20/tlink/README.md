@@ -49,33 +49,39 @@ In the order they are linked, which is their order in the image:
 
 ## The core
 
-The linker in TLINK.EXE, in TLINKX.OVY ([../xloader/](../xloader/)) and in the IDE, BC.EXE ([../bc/](../bc/)),
-is one source. TASM's `/dTLINKX` and `/dIDE` choose the lines that differ, and all three programs
-stay byte-identical. Each line has its address: `;@` in TLINK.EXE, `;=` in TLINKX.OVY where that one
-has a line of its own, and `;+` in the IDE's segment. In the order of the image:
+The linker in TLINK.EXE, in TLINKX.OVY ([../xloader/](../xloader/)) and in the IDE, BC.EXE ([../bc/](../bc/)) and in protected mode
+BCX.OVY ([../bcx/](../bcx/)), is one source. TASM's `/dTLINKX`, `/dIDE` and `/dBCX` (besides `/dIDE`) choose the lines that differ, and
+the linker is the same in all four, byte for byte. Each line has its address: `;@` in TLINK.EXE, `;=` in TLINKX.OVY where that one
+has a line of its own, and `;+` in the segment of BC.EXE. The few lines that only BCX.OVY has are without one. In the order of the image:
 
-| Module | What it does | TLINK | IDE |
-|---|---|---|---|
-| [TLSTART](src/core/TLSTART.ASM) | the entry point, the memory and the order of the work: RUN calls the options, the memory set-up and the link. In the IDE only RUN and the signature are left: IDEHOST has the rest. | 0000 | 0000 |
-| [CMDLINE](src/core/CMDLINE.ASM) | the command line, response files and TLINK.CFG: the options and the names of the files. Not in the IDE, which fills in the options itself (GET_OPTIONS in IDEHOST). | 0360 |  |
-| [PASS1](src/core/PASS1.ASM) | the object records in the first pass: names, segments, groups, publics, externals and communals go in the tables, and what the second pass will need is counted. | 10C0 | 00C6 |
-| [PASS2](src/core/PASS2.ASM) | the object records in the second pass: data goes in the image with its fixups applied; line numbers and the debug information of the modules are written. | 24D0 | 14DF |
-| [EXTDICT](src/core/EXTDICT.ASM) | a library's extended dictionary: which modules need which, so that the library is not searched symbol by symbol. Not in the IDE. | 4440 |  |
-| [DEBUGINF](src/core/DEBUGINF.ASM) | the debug information of the whole program, for Turbo Debugger: sizes, places in the file, segments and global symbols. | 4910 | 3471 |
-| [POOLS](src/core/POOLS.ASM) | the pools of the tables: far-heap blocks that grow; the larger tables have four of them. | 54E0 | 414D |
-| [LINK](src/core/LINK.ASM) | the link itself: reading modules, communals, stubs and frames of segments, the layout, the EXE header, the map's segments and publics, and PERFORM_LINK, which does it in order. | 5780 | 446D |
-| [SUPPORT](src/core/SUPPORT.ASM) | what the other modules share: the pages of the output image, the cache of object modules, the list of files, the hash table of names, sorting, small routines for the map, and searching files. | 87D0 | 7612 |
-| [TEXTOUT](src/core/TEXTOUT.ASM) | text for the map file and the console: characters, numbers and names (C++ names demangled). | 97B0 | 8776 |
-| [NEWEXE](src/core/NEWEXE.ASM) | a new executable (Windows, OS/2): its relocations, module references, stub program, header and segment table. | 9A90 | 8AF5 |
-| [DEFFILE](src/core/DEFFILE.ASM) | the module definition file (.DEF), and what comes from it: exports, imports, ordinals, the entry table and the tables of names of a new executable. | A4F0 | 968A |
-| [IDEHOST](src/core/IDEHOST.ASM) | the linker's side towards the IDE, in place of the command line, the files of DOS and the messages on the screen. Only in the IDE. |  | B139 |
-| [REPORT](src/core/REPORT.ASM) | the messages: FATAL, ERROR and WARNING with a message number and arguments. | BDE0 | B5F6 |
-| [LASTERR](src/core/LASTERR.ASM) | the number of the last error message. The IDE compares it with the numbers it gets; a warning has a higher one. | BF80 | B5F2 |
+| Module | What it does | TLINK | BC.EXE | BCX.OVY |
+|---|---|---|---|---|
+| [TLSTART](src/core/TLSTART.ASM) | the entry point, the memory and the order of the work: RUN calls the options, the memory set-up and the link. In the IDE only RUN and the signature are left: IDEHOST has the rest. | 0000 | 0000 | 0000 |
+| [CMDLINE](src/core/CMDLINE.ASM) | the command line, response files and TLINK.CFG: the options and the names of the files. Not in the IDE, which fills in the options itself (GET_OPTIONS in IDEHOST). | 0360 |  |  |
+| [PASS1](src/core/PASS1.ASM) | the object records in the first pass: names, segments, groups, publics, externals and communals go in the tables, and what the second pass will need is counted. | 10C0 | 00C6 | 00C6 |
+| [PASS2](src/core/PASS2.ASM) | the object records in the second pass: data goes in the image with its fixups applied; line numbers and the debug information of the modules are written. | 24D0 | 14DF | 14D3 |
+| [EXTDICT](src/core/EXTDICT.ASM) | a library's extended dictionary: which modules need which, so that the library is not searched symbol by symbol. Not in the IDE. | 4440 |  |  |
+| [DEBUGINF](src/core/DEBUGINF.ASM) | the debug information of the whole program, for Turbo Debugger: sizes, places in the file, segments and global symbols. | 4910 | 3471 | 3465 |
+| [POOLS](src/core/POOLS.ASM) | the pools of the tables: far-heap blocks that grow; the larger tables have four of them. | 54E0 | 414D | 4141 |
+| [LINK](src/core/LINK.ASM) | the link itself: reading modules, communals, stubs and frames of segments, the layout, the EXE header, the map's segments and publics, and PERFORM_LINK, which does it in order. | 5780 | 446D | 4461 |
+| [SUPPORT](src/core/SUPPORT.ASM) | what the other modules share: the pages of the output image, the cache of object modules, the list of files, the hash table of names, sorting, small routines for the map, and searching files. | 87D0 | 7612 | 7487 |
+| [TEXTOUT](src/core/TEXTOUT.ASM) | text for the map file and the console: characters, numbers and names (C++ names demangled). | 97B0 | 8776 | 85E9 |
+| [NEWEXE](src/core/NEWEXE.ASM) | a new executable (Windows, OS/2): its relocations, module references, stub program, header and segment table. | 9A90 | 8AF5 | 8968 |
+| [DEFFILE](src/core/DEFFILE.ASM) | the module definition file (.DEF), and what comes from it: exports, imports, ordinals, the entry table and the tables of names of a new executable. | A4F0 | 968A | 94FD |
+| [IDEHOST](src/core/IDEHOST.ASM) | the linker's side towards the IDE, in place of the command line, the files of DOS and the messages on the screen. Only in the IDE. |  | B139 | AFAC |
+| [REPORT](src/core/REPORT.ASM) | the messages: FATAL, ERROR and WARNING with a message number and arguments. | BDE0 | B5F6 | B469 |
+| [LASTERR](src/core/LASTERR.ASM) | the number of the last error message. The IDE compares it with the numbers it gets; a warning has a higher one. | BF80 | B5F2 | B465 |
 
 [TLDATA.ASM](src/core/TLDATA.ASM) has the messages. The include files: [LINKER.INC](src/core/LINKER.INC) takes in the others and opens the code
-segment; [TABLES.INC](src/core/TABLES.INC) has the variables, with a comment each, and [TLVARS.INC](src/core/TLVARS.INC) (the IDE) and
+segment; [TABLES.INC](src/core/TABLES.INC) has the variables, with a comment each, and [TLVARS.INC](src/core/TLVARS.INC) (both IDEs) and
 [TLXVARS.INC](src/core/TLXVARS.INC) (TLINKX) have their other places; [RECORDS.INC](src/core/RECORDS.INC) the records; [MESSAGES.INC](src/core/MESSAGES.INC) the messages' numbers;
 [ROUTINES.INC](src/core/ROUTINES.INC) the routines that one module has and another calls.
+
+**What BCX.OVY has of its own.**
+- The linker's own names are a segment of their own, as in TLINKX.OVY (NAMES_SEGMENT in LINKER.INC), and one more variable has its number.
+- Before it reads the free pointer of a pool with LES, it has the heap fetch the block; BC.EXE does so after LES (TOUCHSEG and RELOADSEG in LINKER.INC).
+  LES with the selector of a block that is not there would be stopped in protected mode (inferred).
+- Variables have moved by 4 and by 2 bytes (TLVARS.INC).
 
 **Where the borders are from.** In BC.EXE the linker is an overlay, and its stub has an entry for each of its
 166 public routines. TASM writes the public names of a module in the order of its hash table (the names of
@@ -154,11 +160,11 @@ The core (src/core/) can grow or shrink: every address in it that points at code
 data in its own segment (CODE0) is a name, so TASM and TLINK work out the value wherever the code
 ends up.
 - 45 operands that gave data in CODE0 as a number use the table's name plus an offset
-  (`offset EXTENSIONS+8`, `offset BUILTIN_NAMES+0CEh`, `cs:DEF_CHAR_CLASSES[bx]`, ...); new
+  (`offset EXTENSIONS+8`, `offset BUILTIN_SYMBOLS+0B6h`, `cs:DEF_CHAR_CLASSES[bx]`, ...); new
   labels: TYPE_COUNT_BYTES, E6_EXTRA_LENGTHS, FIXUP_TARGET_FORMATS, COVERAGE_KIND_TABLE,
   DEBUG_TYPE_TABLE, OVERLAY_MANAGER_SLOTS, PATH_PREFIX.
 - The two tables of pointers that were bytes are `dw` lists: DEF_KEYWORDS (each entry points at
-  its name, DEF_KEYWORD_NAMES+n) and PREDEFINED_NAMES (BUILTIN_NAMES+n and the variable that
+  its name, DEF_KEYWORD_NAMES+n) and PREDEFINED_NAMES (BUILTIN_SYMBOLS+n and the variable that
   gets the name, CODE_NAME ...).
 - The near jump written as bytes at 04BF0h is `db 0E9h` / `dw DEBUG_OVERFLOW-$-2`.
 - DGROUP_ENV_SEGMENT is DGROUP:ACTIVE_HEAP (an external), not 0.
@@ -184,7 +190,7 @@ links six jobs with the padded TLINK.EXE and with Borland's, in about half a min
 above (inputs in [tests/](tests/), assembled, compiled and put in libraries with Borland's tools
 at the start of the run; TASM's objects from ../tasm/src) and TLINK's own objects. It runs a
 control without pads, pads of 3 to 7 bytes, of 16 and of about 300 bytes with TLBSS made larger,
-TLBSS alone, and a negative control (3 bytes inside BUILTIN_NAMES, which must make the outputs
+TLBSS alone, and a negative control (3 bytes inside BUILTIN_SYMBOLS, which must make the outputs
 differ), and exits with 0 when all of them come out as expected. The pads at "the start of the
 code" go before SET_DEFAULTS, and a further run (corestart) puts 301 bytes before CORE_START and
 DATA_SEGMENT. That run found GET_OPTIONS setting DATA_SEGMENT_PTR to the number 10h; it now says

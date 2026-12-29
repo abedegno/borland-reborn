@@ -4,7 +4,7 @@ BCX.OVY (`toolchains/BC20/IDE`, 1,020,724 bytes, SHA-256 `68c403b6...169dc9`) is
 It is `BC.EXE` compiled once more: the aim is one source tree, [../bc/src](../bc/src) and [../bcc/src](../bcc/src), with `#ifdef BCX` where the programs
 differ. BCX.EXE itself is done, in [../xloader](../xloader).
 
-**Nothing here builds the file yet.** What is known is marked: measured, read (in the code), inferred.
+A trial link gives the identical file, with fillers (package 9). What is known is marked: measured, read (in the code), inferred.
 
 ## What the file is (measured)
 
@@ -59,12 +59,22 @@ A source keeps its line `target: ovr141`, BC.EXE's number; segments.tsv translat
    LOADSYM (20), INSPITEM (170), CLASSES (58), EVALUATE (80), the options in ovr199 (19), SHOWVAL (438).
 4. **The heap**, seg044, 21,338 bytes: 15,533 are BCCX.OVY's to the byte. HPALLOC, HPRESIZE, RHAPI, HEAPMAIN, HPDISP and HPSELECT differ (2,845 bytes are in neither
    program); the overlay manager is BCCX's M00_05 and M00_06.
-5. **The linker**, ovr383, 46,668 bytes, in ../bc a dozen modules: 711 new and 988 vanished instructions of 20,058 against BC.EXE's. TLINKX.OVY's core has the protected-mode changes
-   to compare with.
+5. **The linker**: done. ovr383 (46,668 bytes), its messages ovr384 (2,387) and its names, segment 386 (403), are equal, from
+   ../tlink/src/core. TLINK.EXE, TLINKX.OVY and BC.EXE have the same source.
 6. **BUILD.C** (24 new instructions; an overlay here, resident in BC.EXE), seg062 (new: numbers as text, 206 bytes, NUMTEXT.ASM's neighbour).
 7. **The run-time library's 20 sources** that are not found, and the 27 that BC.EXE does not have either.
-8. **DGROUP**: 25,311 of the 34,752 bytes of BC.EXE's initial data are found again. The order of the modules, and the segment table of 391 entries.
-9. **The link**, as xloader's bccx_link.py: order of the objects, OVSTUBS.ASM (2,208 entries), relocation tables, descriptors with ovylayout.py, mz2yo.py. BC.EXE
-   has no link yet, so its order lists would serve both.
+8. **DGROUP**: the order of the modules is found and the segment table comes out right. Left as fillers: 510 bytes of `_DATA`, 736 of `_BSS`, 12 behind the
+   linker's names. CIDSYMB and CIDREST of BC.EXE's data modules do not fit: BCX.OVY has other variables there.
+9. **The link** (`build/LINK`, `./run.sh -d`): 1,020,724 bytes, identical. BC.EXE's trial link with a switch `--bcx`, then `tools/dosform.py`.
+   - From sources: 934,688 bytes, 99.4% of the segments. That is with changes that are only delivered (packages 2 to 5, LONGTEXT.C, `CODE8` of INLINASM.ASM with
+     word alignment, programRoom outside LOADPROG.ASM).
+   - Fillers, 5,250 bytes: the linker's messages ovr384 (2,387; the link tool has no place for one segment of TLDATA.ASM yet), ovr123 (960), the overlay
+     manager (576), the data of package 8, 69 bytes in resident segments.
+   - Corrections in the objects before the link, as for BC.EXE: names and classes of segments, public names added or taken away, the order of the entries (96
+     cases), the order of the relocations in C data (1,006). Each is something that the sources or our switches do not give yet.
+   - A trial of a changed program is still to be done: some sources of the heap (M00_05, M00_06, HEAPMAIN) have selectors as numbers, right only while no
+     segment moves.
 
-1 to 3 do not depend on each other. 8 and 9 come last.
+   The tools join bc's when those move to `../bc/tools`.
+
+1 to 3 do not depend on each other.

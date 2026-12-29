@@ -14,7 +14,6 @@
 	extrn	writeCells:far, handleAddress:far, copyToScreen:far
 
 LINE_BYTES	equ	2*MAX_COLUMNS
-TO_SCREEN	equ	80h		; for copyToScreen: the target is the screen
 
 _BSS	segment	word public 'BSS'
 linesIndirect	db	?		; not 0: with writeCells

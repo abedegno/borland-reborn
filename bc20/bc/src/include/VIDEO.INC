@@ -31,6 +31,3 @@ snowy		db	?
 mouse		db	?
 videoState	ends
 BIOS_WORDS	equ	48h		; from biosData to screenSegment
-
-CRTC_MONO	equ	3b4h		; the 6845's index register
-CRTC_COLOUR	equ	3d4h

@@ -23,7 +23,7 @@ EDIT_SIZE	equ	800h		; of EDITDATA at first; EK_GROW_BUFFER makes it larger
 TEXT_SIZE	equ	2000h
 
 EDIT0_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_CHECK_PLACE:far, EK_DO_KEY:far, EK_RUN_CMD:far, EK_UNLOCK_THIS_SEGMENT:far
 	extrn	MCMD_PAINT_SCREEN:far
@@ -78,14 +78,14 @@ _CallEditor	proc	far
 	call	HANDLEADDRESS
 	mov	si, word ptr editorWindow
 	mov	es, dx
-	mov	ax, -2
+	mov	ax, ENGINE_ERROR
 	push	ax
 	cmp	word ptr es:[si].errorRoutine+2, 0
-	je	@@1
+	je	@@told
 	mov	ax, NO_ROOM
 	push	ax
 	call	es:[si].errorRoutine
-@@1:
+@@told:
 	jmp	@@leave
 @@allocated:
 	push	dx
@@ -107,13 +107,13 @@ _CallEditor	proc	far
 	cld
 	rep stosw
 	pop	di
-	mov	es:[di+textSize], TEXT_SIZE
-	mov	es:[di+editSize], EDIT_SIZE
+	mov	es:[di+ds:textSize], TEXT_SIZE
+	mov	es:[di+ds:editSize], EDIT_SIZE
 	mov	ax, offset texts
-	mov	es:[di+textsEnd], ax
-	mov	es:[di+current], ax
-	mov	es:[di+firstLine], 1
-	mov	es:[di+foundColumn], -1
+	mov	es:[di+ds:textsEnd], ax
+	mov	es:[di+ds:current], ax
+	mov	es:[di+ds:firstLine], 1
+	mov	es:[di+ds:foundColumn], -1
 	push	dx
 	push	bx
 	push	word ptr editorWindow+2
@@ -138,13 +138,13 @@ _CallEditor	proc	far
 	les	bx, editData
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
-	ja	@@2
+	ja	@@inMemory
 	jmp	@@noMemory
-@@2:
+@@inMemory:
 	mov	es, ax
 	sub	di, di
 	mov	ds, dx
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	mov	cx, size EDWINDOW / 2
 	cld
 	rep movsw			; the window
@@ -168,14 +168,14 @@ _CallEditor	proc	far
 	mov	errorFrame, bp
 	push	es
 	pop	ds
-	assume	ds:EDITDATA
-	cmp	win.tabSize, 1
-	adc	win.tabSize, 0		; 0 counts as 1
+	assume	ds:nothing
+	cmp	ds:win.tabSize, 1
+	adc	ds:win.tabSize, 0		; 0 counts as 1
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
-	mov	ax, win.line
-	mov	paintLine, ax		; painted before and after
-	mov	ax, key
+	mov	ax, ds:win.line
+	mov	ds:paintLine, ax		; painted before and after
+	mov	ax, ds:key
 	cmp	ah, 0ffh
 	je	@@command
 	call	EK_DO_KEY
@@ -186,13 +186,13 @@ _CallEditor	proc	far
 @@failed:
 	call	MCMD_CLEAR_TEXT
 	call	EK_LOAD_EDIT
-	or	status, MODIFIED or MODIFIED_NOW
+	or	ds:status, MODIFIED or MODIFIED_NOW
 	call	MCMD_PAINT_SCREEN
 	call	EK_LOAD_EDIT
 	mov	ax, NO_ROOM
-	mov	result, ax
-	or	failures, al
-	mov	ax, -2
+	mov	ds:result, ax
+	or	ds:failures, al
+	mov	ax, ENGINE_ERROR
 	jmp	@@finish
 @@returned:
 	mov	sp, bp
@@ -214,19 +214,19 @@ _CallEditor	proc	far
 	mov	di, word ptr editorWindow
 	lds	bx, editData
 	mov	ds, [bx]
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	sub	si, si
 	mov	cx, size EDWINDOW / 2
 	cld
 	rep movsw
-	cmp	failures, 0
+	cmp	ds:failures, 0
 	je	@@leave
-	cmp	word ptr win.errorRoutine+2, 0
+	cmp	word ptr ds:win.errorRoutine+2, 0
 	je	@@leave
 ; tells the IDE. After an error the block of the text is gone, but the window goes on with an empty one
 	push	ds
 	pop	es
-	mov	ax, result
+	mov	ax, ds:result
 	push	ax
 	push	ss
 	pop	ds
@@ -238,11 +238,11 @@ _CallEditor	proc	far
 	les	di, editData
 	mov	ax, es
 	test	ax, ax
-	je	@@3
+	je	@@unlocked
 	push	es
 	push	di
 	call	HEAP_MODE_SET_BIT5
-@@3:
+@@unlocked:
 	pop	ax
 	pop	di
 	pop	si
@@ -255,7 +255,7 @@ _CallEditor	proc	far
 	pop	errorFrame
 	LEAVEPROC
 _CallEditor	endp
-	assume	ds:EDITDATA
+	assume	ds:nothing
 
 EDIT0_TEXT	ends
 	end

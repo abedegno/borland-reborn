@@ -13,17 +13,15 @@
 #include "NOTICE.H"
 #include "IDETEXT.H"
 #include "SHORTNAM.H"
+#include "COMPILER.H"
 
-#define ENTER		13
-#define ESCAPE		27
+#define ENTER_CHARACTER		13
+#define ESCAPE_CHARACTER		27
 #define NOTICE_SIZE	164
 #define NOTICE_LINES	4
 #define NAME_WIDTH	38
 #define ERROR_WIDTH	74		/* the longest second line of an error */
 #define LEAST_WIDTH	30
-
-extern char far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned count);	/* bcc/src/rtl */
-
 
 /* what the control at the top of the dialogs draws */
 struct noticeText { int kind; char *text; };
@@ -167,6 +165,8 @@ static int near askEnter(int keepMenus)
 	return askDialog(&askOkDialog, keepMenus);
 }
 
+/* Shows the texts of PARTS, a list with 0 at its end, and lets the user answer. While the IDE has no windows, the texts are lines on
+   the screen and the answer is a letter. Returns an ANSWER_ */
 static int near putNotice(int kind, int keepMenus, char far * near *parts)
 {
 	int length;
@@ -176,7 +176,7 @@ static int near putNotice(int kind, int keepMenus, char far * near *parts)
 	char far *file;
 	char *nameAt;
 	struct noticeText shown;
-	char text[NOTICE_SIZE], name[80], longName[80];
+	char text[NOTICE_SIZE], name[PATH_SIZE], longName[PATH_SIZE];
 
 	file = 0;
 	shown.kind = kind;
@@ -242,7 +242,7 @@ static int near putNotice(int kind, int keepMenus, char far * near *parts)
 	*(int *)&text[1] = '\n';
 	writeText(text);
 	switch (key) {
-	case ESCAPE:
+	case ESCAPE_CHARACTER:
 		return ANSWER_CANCEL;
 	case 'Y':
 		return ANSWER_YES;
@@ -252,7 +252,7 @@ static int near putNotice(int kind, int keepMenus, char far * near *parts)
 		return ANSWER_ABORT;
 	case 'R':
 		return ANSWER_RETRY;
-	case ENTER:
+	case ENTER_CHARACTER:
 		return ANSWER_ENTER;
 	}
 	return ANSWER_CANCEL;

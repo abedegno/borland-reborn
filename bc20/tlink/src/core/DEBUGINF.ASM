@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:3471 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:3471 */ /* bcx place: CODE0 ovr323:3465 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; DEBUGINF.ASM: the debug information of the whole program, for Turbo Debugger: sizes, places in the file, segments and global symbols.
 	include	LINKER.INC
 
@@ -80,7 +80,7 @@ SUM_DEBUG_COUNTS:	push	bp	;@04A48
 	shl	si, 1	;@04A62
 	shl	si, 1	;@04A64
 ifdef	IDE
-	LOADSEG	ds, <si+6E4h>	;+35D8
+	LOADSEG	ds, <si+MODULE_POOL_SEGMENTS>	;+35D8
 else
 	mov	ds, word ptr es:[si+MODULE_POOL_SEGMENTS]	;@04A66
 endif
@@ -573,11 +573,9 @@ endif
 	adc	word ptr ds:[DEBUG_TYPES_POS_HIGH], 0	;@04F4B
 ifdef	IDE
 	mov	word ptr ds:[CODE_SEGMENT_WORD], cs	;+3B0D
-endif
-ifdef	TLINKX
-	mov	bx, 480h	;=04F20
+	mov	bx, CODE_SEGMENT_WORD	;+3B11
 else
-	mov	bx, IMAGE_LAST_PAGE-2	;@04F50
+	mov	bx, LINKER_CODE_SEGMENT	;@04F50
 endif
 	call	IMAGE_WRITE_FAR	;@04F53
 	mov	sp, bp	;@04F56

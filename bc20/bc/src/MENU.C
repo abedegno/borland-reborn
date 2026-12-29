@@ -10,11 +10,10 @@
 #include "COMMANDS.H"
 #include "HELPNUMS.H"
 #include "MENUS.H"
+#include "MAINLOOP.H"
 
 #define LAST_COLUMN	80
 #define LEAVE		((int)PRESSED_OUTSIDE)	/* leave all menus; the click goes on to the windows */
-#define UP(at)		((unsigned char)((at) >> 8))	/* the row in lastKey->at */
-#define ACROSS(at)	((unsigned char)(at))		/* and the column */
 
 /* match: a value goes through a variable of its own on its way into a menu */
 #define SET(m, member, value)	{ unsigned char new = value; THE(m)->member = new; }
@@ -24,10 +23,6 @@
 #define KEY_GIVEN	-3		/* leave all; leavingKey says why */
 #define TO_RIGHT	-2
 #define GO_BACK		-1		/* close this menu */
-
-extern void setHint(char far *text);		/* 03FF:0217 */
-extern int nextInput(void);			/* 03FF:096C */
-extern void fillTransfers(menu far *m);		/* 1270:007C: when it is the menu of the system: the programs of Options|Transfer */
 
 static int menuDepth = -1;		/* number of the last one in menuStack */
 int fullMenus = 0;
@@ -174,13 +169,14 @@ void setHelpAndHint(void)
 			helpNumber = helpOfItem(above, THE(above)->current, &hint);
 		}
 		if (helpNumber == 0) {
-			helpNumber = 2;
+			helpNumber = HC_NO_TOPIC;
 			hint = 0;
 		}
 	}
 	setHint(hint);
 }
 
+/* makes ITEM the current one, without drawing it, and returns it */
 static int near setItem(int item, int withHint)
 {
 	THE(menuNow)->current = itemNow = item;
@@ -252,6 +248,7 @@ static void near unmark(void)
 	}
 }
 
+/* moves the bar from item FROM by STEP, and returns the item where it is then */
 static int near moveBar(int from, int step)
 {
 	int item;
@@ -419,6 +416,7 @@ static int near runItem(void)
 	return key;
 }
 
+/* the item that this letter chooses, or -1 */
 static int near itemOfLetter(int letter)
 {
 	menuItem far *p;
@@ -446,6 +444,7 @@ static int near itemOfLetter(int letter)
 
 #define INSIDE		1
 #define ON_FRAME	2
+/* where a place on the screen is: INSIDE, ON_FRAME, or 0 */
 static int near whereInMenu(menu far *m, int row, int column)
 {
 	if (THE(m)->top == row && THE(m)->kind == ME_BAR) return INSIDE;
@@ -500,8 +499,8 @@ static int near dragBar(void)
 		}
 		at = lastKey->at;
 		if (at == lastAt) continue;
-		row = UP(lastAt = at);
-		column = ACROSS(at);
+		row = ROW_OF(lastAt = at);
+		column = COLUMN_OF(at);
 		if ((where = whereInMenu(menuNow, row, column)) != 0) {
 			outside = 0;
 			if (where == INSIDE) item = menuItemAtMouse(row, column);
@@ -572,16 +571,16 @@ static int near chooseItem(void)
 			}
 			break;
 		case MOUSE_DOWN:
-			if (UP(lastKey->at) == 1) {
+			if (ROW_OF(lastKey->at) == 1) {
 				leavingKey = LEAVE;
 				result = KEY_GIVEN;
 				done = 1;
 				break;
 			}
-			if ((where = whereInMenu(menuNow, UP(lastKey->at), ACROSS(lastKey->at))) != 0) {
+			if ((where = whereInMenu(menuNow, ROW_OF(lastKey->at), COLUMN_OF(lastKey->at))) != 0) {
 				unmark();
 				if (where == INSIDE) {
-					itemNow = itemInRow(UP(lastKey->at) - THE(menuNow)->top - 1);
+					itemNow = itemInRow(ROW_OF(lastKey->at) - THE(menuNow)->top - 1);
 					mark(THE(menuNow)->current = itemNow);
 				} else itemNow = -1;
 				setHelpAndHint();
@@ -631,7 +630,7 @@ static int near chooseItem(void)
 			}
 			break;
 		case MOUSE_UP:
-			if (whereInMenu(menuNow, UP(lastKey->at), ACROSS(lastKey->at))) {
+			if (whereInMenu(menuNow, ROW_OF(lastKey->at), COLUMN_OF(lastKey->at))) {
 				dropMouse = 1;
 				if ((done = canChoose(itemNow)) >= 0) {
 					result = itemNow;
@@ -639,7 +638,7 @@ static int near chooseItem(void)
 					break;
 				}
 				if (done < 0) allMoves = 0;
-			} else if (UP(lastKey->at) == 1) {
+			} else if (ROW_OF(lastKey->at) == 1) {
 				mark(takeItem(nextItem(-1, 1)));
 				allMoves = 0;
 				break;

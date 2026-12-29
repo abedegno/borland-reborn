@@ -20,7 +20,6 @@ BOTTOM		equ	1
 LEFT		equ	2
 RIGHT		equ	3
 
-STATUS_PORT	equ	3dah
 VERTICAL_RETRACE equ	8
 HORIZONTAL	equ	4		; in a record of borderTable: the character of the horizontal lines
 VERTICAL	equ	5
@@ -273,7 +272,7 @@ extendLeftEdge	label	far
 	call	hideMouse
 	call	readColumn
 	call	makeColumn
-	call	waitForRetrace
+	call	untilRetrace
 	mov	bx, ss
 	sub	ax, ax
 @@columnLeft:
@@ -331,7 +330,7 @@ growRightEdge	label	far
 	call	hideMouse
 	call	readColumn
 	call	makeColumn
-	call	waitForRetrace
+	call	untilRetrace
 	mov	bx, ss
 	sub	ax, ax
 @@columnRight:
@@ -418,7 +417,7 @@ trimLeftEdge	label	far
 	sub	dh, amount
 	call	hideMouse
 	call	readColumn
-	call	waitForRetrace
+	call	untilRetrace
 	lea	si, screenColumn
 	mov	di, blockOffset
 @@backLeft:
@@ -471,7 +470,7 @@ reduceRightEdge	label	far
 	add	dh, amount
 	call	hideMouse
 	call	readColumn
-	call	waitForRetrace
+	call	untilRetrace
 	lea	si, screenColumn
 	mov	di, blockOffset
 	mov	ax, oldWidth
@@ -910,8 +909,8 @@ columnToScreen	label	near
 	ret
 columnFromScreen	endp
 
-; waitForRetrace: to the beginning of the vertical retrace
-waitForRetrace	proc	near
+; untilRetrace: to the beginning of the vertical retrace
+untilRetrace	proc	near
 	push	ax
 	push	dx
 	mov	dx, crtcPort
@@ -927,7 +926,7 @@ waitForRetrace	proc	near
 	pop	dx
 	pop	ax
 	ret
-waitForRetrace	endp
+untilRetrace	endp
 
 PAGEEDGE_TEXT	ends
 	end

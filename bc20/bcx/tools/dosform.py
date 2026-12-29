@@ -56,8 +56,9 @@ def places(o):
         else:
             mine = [r - y.start for r in y.relocs]
         at.update(y.base - o.hdr + k for k in mine if struct.unpack_from('<H', y.code, k)[0] in known)
-    at.update(f - o.hdr for f in o.rel)
-    at.update(data_places(o, b, listed, known))
+    moved = set(data_places(o, b, listed, known)); guessed = {f - o.hdr for f in o.rel}
+    # what only looks like a far address (a key's code, a colour) stands alone; a real one that BC.EXE does not have is in a table of them
+    at.update(moved | {f for f in guessed if (f - 4 in guessed or f + 4 in guessed)})
     at.update(o.segtab - o.hdr + 8 * i for i in range(len(o.segs)))
     out = []
     for k in sorted(at):                                        # of two that overlap the first one

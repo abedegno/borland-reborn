@@ -7,12 +7,11 @@
 	locals
 	include EDIT.INC
 
-	extrn	EK_ERROR:far, EK_FREE_BLOCK:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
-	extrn	EK_NEXT_SEGMENT:far, EK_SPREAD_NUMBERS:far, HEAP_MODE_SET_BIT13:far
-	extrn	HEAP_MODE_SET_BIT5:far, KEEPNODEINMEMORY:far, RESIZE_POOL_BLOCK:far
+; the rest is at the end: see EDIT.INC
+	extrn	EK_ERROR:far, EK_NEXT_SEGMENT:far
 
 EDIT0_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 	public	EK_COMBINE_TWO_SEGMENTS, EK_CURRENT_SEGMENT, EK_DELETE_CURRENT_SEGMENT
 	public	EK_DROP_NEXT_SEGMENT, EK_GET_NEXT_SEGMENT, EK_GOTO_FIRST_SEGMENT, EK_GROW_BUFFER
 	public	EK_KEEP_CURRENT_SEGMENT, EK_KEEP_THE_BLOCK, EK_PACK_SEGMENTS
@@ -21,22 +20,22 @@ EDIT0_TEXT	segment	byte public 'CODE'
 ; back to the first TEXT
 EK_GOTO_FIRST_SEGMENT	proc	far
 	EDITPROC
-	mov	current, offset texts
-	mov	firstLine, 1
+	mov	ds:current, offset texts
+	mov	ds:firstLine, 1
 	LEAVEPROC
 EK_GOTO_FIRST_SEGMENT	endp
 
-; makes room for AX more bytes in EDITDATA. Carry: there is none, and no more than 8000h bytes
+; makes room for AX more bytes in EDITDATA. Carry: there is none, and no more than MOST_EDIT_DATA
 EK_GROW_BUFFER	proc	far
 	EDITPROC
-	add	ax, textsEnd
+	add	ax, ds:textsEnd
 	jb	@@failed
-	cmp	ax, editSize
+	cmp	ax, ds:editSize
 	jbe	@@good
-	cmp	ax, 8000h
+	cmp	ax, MOST_EDIT_DATA
 	ja	@@failed
 	push	ax
-	les	bx, win.edit
+	les	bx, ds:win.edit
 	push	es
 	push	bx
 	push	ax
@@ -44,12 +43,12 @@ EK_GROW_BUFFER	proc	far
 	pop	ds
 	call	RESIZE_POOL_BLOCK
 	call	EK_LOAD_EDIT
-	pop	editSize
+	pop	ds:editSize
 @@good:
 	clc
 	jmp	@@leave
 @@failed:
-	or	failures, TOO_MANY_TEXTS
+	or	ds:failures, TOO_MANY_TEXTS
 	stc
 @@leave:
 	LEAVEPROC
@@ -58,9 +57,9 @@ EK_GROW_BUFFER	endp
 ; takes the TEXT behind the present one out of the list and frees its block
 EK_DROP_NEXT_SEGMENT	proc	far
 	EDITPROC
-	mov	bx, current
+	mov	bx, ds:current
 	add	bx, size TEXT
-	cmp	bx, textsEnd
+	cmp	bx, ds:textsEnd
 	jae	@@leave
 	mov	dx, word ptr [bx].textBlock+2
 	mov	bx, word ptr [bx].textBlock
@@ -68,16 +67,16 @@ EK_DROP_NEXT_SEGMENT	proc	far
 	call	EK_LOAD_EDIT
 	push	ds
 	pop	es
-	mov	di, current
+	mov	di, ds:current
 	add	di, size TEXT
 	lea	si, [di+size TEXT]
-	mov	cx, textsEnd
+	mov	cx, ds:textsEnd
 	sub	cx, si
 	jb	@@leave
 	shr	cx, 1
 	cld
 	rep movsw
-	mov	textsEnd, di
+	mov	ds:textsEnd, di
 	jmp	@@leave
 @@leave:
 	LEAVEPROC
@@ -87,35 +86,35 @@ EK_DROP_NEXT_SEGMENT	endp
 ; have become smaller
 EK_COMBINE_TWO_SEGMENTS	proc	far
 	EDITPROC
-	test	win.redraw, JOIN_TEXTS
+	test	ds:win.redraw, JOIN_TEXTS
 	je	@@leaveNow
 	mov	bx, offset texts
 @@next:
 	lea	si, [bx+size TEXT]
-	cmp	si, textsEnd
+	cmp	si, ds:textsEnd
 	jae	@@done
 	mov	ax, [bx].textEnd
 	add	ax, [si].textEnd
 	jb	@@tooBig
 	sub	ax, size NEAR_LINE
-	cmp	ax, textSize
+	cmp	ax, ds:textSize
 	jbe	@@join
 @@tooBig:
 	add	bx, size TEXT
 	jmp	@@next
 @@done:
-	cmp	firstLine, 0
+	cmp	ds:firstLine, 0
 	jne	@@joined
 	call	EK_GOTO_FIRST_SEGMENT
 	call	EK_UNLOCK_THIS_SEGMENT
 	call	EK_LOAD_EDIT
 @@joined:
-	and	win.redraw, not JOIN_TEXTS
+	and	ds:win.redraw, not JOIN_TEXTS
 @@leaveNow:
 	jmp	@@leave
 @@join:
-	mov	firstLine, 0
-	mov	current, bx
+	mov	ds:firstLine, 0
+	mov	ds:current, bx
 	call	EK_CURRENT_SEGMENT
 	call	EK_LOAD_SEGMENT
 	jb	@@done
@@ -133,7 +132,7 @@ EK_COMBINE_TWO_SEGMENTS	proc	far
 	push	ax
 	call	EK_SPREAD_NUMBERS
 	call	EK_LOAD_EDIT
-	mov	bx, current
+	mov	bx, ds:current
 	mov	ax, [bx+size TEXT].textLines
 	add	[bx].textLines, ax
 	mov	di, [bx].textEnd
@@ -152,7 +151,7 @@ EK_COMBINE_TWO_SEGMENTS	proc	far
 	rep movsw
 	call	EK_DROP_NEXT_SEGMENT
 	call	EK_LOAD_EDIT
-	mov	bx, current
+	mov	bx, ds:current
 	jmp	@@next
 @@leave:
 	LEAVEPROC
@@ -168,8 +167,8 @@ FillTexts	proc	near
 	call	EK_GOTO_FIRST_SEGMENT
 	call	EK_LOAD_EDIT
 @@nextText:
-	mov	bx, current
-	cmp	bx, textsEnd
+	mov	bx, ds:current
+	cmp	bx, ds:textsEnd
 	jae	@@done
 	cmp	[bx].textEnd, size NEAR_LINE
 	ja	@@fill
@@ -189,13 +188,13 @@ FillTexts	proc	near
 	mov	bx, ax
 	mov	es, es:[bx]
 	mov	ax, es
-	les	bx, keptText
+	les	bx, ds:keptText
 	mov	es, es:[bx]
-	mov	bx, current
+	mov	bx, ds:current
 	mov	di, [bx].textEnd
 	mov	bx, [bx+size TEXT].textEnd
 ; DS:SI = the next block, ES:DI = the end of the present one, AX counts the lines
-	mov	dx, textSize
+	mov	dx, ds:textSize
 	push	ds
 	mov	ds, ax
 	mov	si, size NEAR_LINE
@@ -218,10 +217,10 @@ FillTexts	proc	near
 	mov	cx, ds
 	pop	ds
 	test	ax, ax
-; the rest of the next block goes to its begin
+; the rest of the next block goes to its beginning
 	je	@@forward
 	push	bx
-	mov	bx, current
+	mov	bx, ds:current
 	mov	[bx].textEnd, di
 	add	[bx].textLines, ax
 	sub	[bx+size TEXT].textLines, ax
@@ -239,7 +238,7 @@ FillTexts	proc	near
 	shr	cx, 1
 	rep movsw
 	pop	ds
-	mov	bx, current
+	mov	bx, ds:current
 	mov	[bx+size TEXT].textEnd, di
 	pop	ax
 	mov	al, 1
@@ -251,7 +250,7 @@ FillTexts	proc	near
 @@empty:
 	pop	ds
 ; the next block is empty now
-	mov	bx, current
+	mov	bx, ds:current
 	mov	[bx].textEnd, di
 	add	[bx].textLines, ax
 	pop	ax
@@ -281,8 +280,8 @@ MCMD_PACK_SEGMENTS	endp
 ; frees the present TEXT and takes it out of the list. Carry: there is none
 EK_DELETE_CURRENT_SEGMENT	proc	far
 	EDITPROC
-	mov	bx, current
-	cmp	bx, textsEnd
+	mov	bx, ds:current
+	cmp	bx, ds:textsEnd
 	jae	@@none
 	les	bx, [bx].textBlock
 	mov	dx, es
@@ -290,14 +289,14 @@ EK_DELETE_CURRENT_SEGMENT	proc	far
 	call	EK_LOAD_EDIT
 	push	ds
 	pop	es
-	mov	di, current
+	mov	di, ds:current
 	lea	si, [di+size TEXT]
-	mov	cx, textsEnd
+	mov	cx, ds:textsEnd
 	sub	cx, si
 	shr	cx, 1
 	cld
 	rep movsw
-	mov	textsEnd, di
+	mov	ds:textsEnd, di
 	clc
 	jmp	@@leave
 @@none:
@@ -310,9 +309,9 @@ EK_DELETE_CURRENT_SEGMENT	endp
 EK_SKIP_EMPTY_SEGMENT	proc	near
 	call	EK_LOAD_EDIT
 @@next:
-	mov	bx, current
+	mov	bx, ds:current
 	add	bx, size TEXT
-	cmp	bx, textsEnd
+	cmp	bx, ds:textsEnd
 	jae	@@none
 	cmp	[bx].textEnd, size NEAR_LINE
 	ja	@@found
@@ -328,15 +327,22 @@ EK_SKIP_EMPTY_SEGMENT	proc	near
 	ret
 EK_SKIP_EMPTY_SEGMENT	endp
 
+EDIT0_TEXT	ends
+
+; declared here, not at the end, for the order of the relocations: see EDIT.INC
+	extrn	EK_LOAD_EDIT:far
+
+EDIT0_TEXT	segment	byte public 'CODE'
+
 ; DX:AX = the word of the present block, BX = its TEXT. Carry: there is none
 EK_CURRENT_SEGMENT	proc	far
 	EDITPROC
-	mov	bx, current
-	cmp	bx, textsEnd
+	mov	bx, ds:current
+	cmp	bx, ds:textsEnd
 	jae	@@none
 	les	ax, [bx].textBlock
 	mov	dx, es
-	mov	bx, current
+	mov	bx, ds:current
 	clc
 	jmp	@@leave
 @@none:
@@ -359,8 +365,8 @@ KeepBlock	proc	near
 	call	EK_LOAD_EDIT
 	pop	bx
 	pop	es
-	mov	word ptr keptText, bx
-	mov	word ptr keptText+2, es
+	mov	word ptr ds:keptText, bx
+	mov	word ptr ds:keptText+2, es
 	mov	ax, es:[bx]
 	cmp	ax, SWAPPED_OUT
 	ja	@@kept
@@ -373,8 +379,8 @@ KeepBlock	endp
 ; the same for the present block. Carry: there is none
 EK_KEEP_CURRENT_SEGMENT	proc	far
 	EDITPROC
-	mov	bx, current
-	cmp	bx, textsEnd
+	mov	bx, ds:current
+	cmp	bx, ds:textsEnd
 	jb	@@keep
 	stc
 	jmp	@@leave
@@ -397,10 +403,10 @@ EK_KEEP_THE_BLOCK	endp
 ; the heap may swap the present block out again
 EK_UNLOCK_THIS_SEGMENT	proc	far
 	EDITPROC
-	mov	bx, current
-	cmp	bx, textsEnd
+	mov	bx, ds:current
+	cmp	bx, ds:textsEnd
 	jae	@@clear
-	les	bx, keptText
+	les	bx, ds:keptText
 	mov	ax, es
 	or	ax, bx
 	je	@@leave
@@ -412,8 +418,8 @@ EK_UNLOCK_THIS_SEGMENT	proc	far
 	call	EK_LOAD_EDIT
 @@clear:
 	sub	ax, ax
-	mov	word ptr keptText, ax
-	mov	word ptr keptText+2, ax
+	mov	word ptr ds:keptText, ax
+	mov	word ptr ds:keptText+2, ax
 @@leave:
 	LEAVEPROC
 EK_UNLOCK_THIS_SEGMENT	endp
@@ -422,14 +428,14 @@ EK_UNLOCK_THIS_SEGMENT	endp
 ; the present TEXT. Carry: there is none, and all are 0
 EK_GET_NEXT_SEGMENT	proc	near
 	call	EK_LOAD_EDIT
-	mov	bx, current
+	mov	bx, ds:current
 	add	bx, size TEXT
-	cmp	bx, textsEnd
+	cmp	bx, ds:textsEnd
 	jae	@@none
 	call	EK_KEEP_CURRENT_SEGMENT
 	call	EK_LOAD_EDIT
 	jb	@@none
-	mov	bx, current
+	mov	bx, ds:current
 	les	bx, [bx+size TEXT].textBlock
 	mov	dx, es
 	mov	ax, es:[bx]
@@ -452,7 +458,7 @@ EK_GET_NEXT_SEGMENT	proc	near
 	jmp	EK_ERROR
 @@loaded:
 	mov	ax, bx
-	mov	bx, current
+	mov	bx, ds:current
 	clc
 	jmp	@@leave
 @@none:
@@ -465,4 +471,8 @@ EK_GET_NEXT_SEGMENT	proc	near
 EK_GET_NEXT_SEGMENT	endp
 
 EDIT0_TEXT	ends
+
+	extrn	EK_FREE_BLOCK:far, EK_LOAD_SEGMENT:far, EK_SPREAD_NUMBERS:far, HEAP_MODE_SET_BIT13:far
+	extrn	HEAP_MODE_SET_BIT5:far, KEEPNODEINMEMORY:far, RESIZE_POOL_BLOCK:far
+
 	end

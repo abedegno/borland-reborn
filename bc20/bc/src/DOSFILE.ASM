@@ -29,9 +29,13 @@ DOSFILE_TEXT	segment	byte public 'CODE'
 
 ; Makes sure that the right disk is in the drive that the path begins with. PATHSTART is the path's first two
 ; characters; without "x:" the current drive counts. On a computer with one floppy drive DOS uses it as A: and
-; as B:, and keeps at 0:504h which of them it is now. When the other one is meant, askForDisk asks for it.
+; as B:, and keeps in ONE_FLOPPY which of them it is now. When the other one is meant, askForDisk asks for it.
 ; Carry: the disk was not changed. Keeps all registers but AX
 PATHSTART	=	6
+FLOPPIES	=	0c1h		; INT 11h: there are floppy drives, and how many more than one
+HAS_FLOPPY	=	1
+BIOS_SEG	=	40h
+ONE_FLOPPY	=	104h		; there (0050:0004): 0 or 1, the drive that DOS takes the only one for
 needDisk	proc	far
 	push	bp
 	mov	bp, sp
@@ -43,8 +47,8 @@ needDisk	proc	far
 	push	cx
 	push	bx
 	int	11h
-	and	ax, 0c1h
-	cmp	ax, 1
+	and	ax, FLOPPIES
+	cmp	ax, HAS_FLOPPY		; one drive
 	jne	@@right
 	mov	ax, [bp+PATHSTART]
 	or	al, al
@@ -60,9 +64,9 @@ needDisk	proc	far
 @@compare:
 	cmp	al, 1
 	ja	@@right
-	mov	si, 40h
+	mov	si, BIOS_SEG
 	mov	es, si
-	mov	ah, es:[104h]
+	mov	ah, es:[ONE_FLOPPY]
 	cmp	ah, al
 	je	@@right
 	push	es
@@ -75,7 +79,7 @@ needDisk	proc	far
 	pop	ax
 	pop	es
 	je	@@notInserted
-	mov	es:[104h], al
+	mov	es:[ONE_FLOPPY], al
 	jmp	short @@right
 @@notInserted:
 	stc
@@ -155,7 +159,7 @@ closeFile	proc	near
 	ret
 closeFile	endp
 
-; int loadFile(char far *name, unsigned size, unsigned far *read, void far *buffer): the begin of a file, SIZE
+; int loadFile(char far *name, unsigned size, unsigned far *read, void far *buffer): the beginning of a file, SIZE
 ; bytes at most. 0; 1 it cannot be opened, 2 it cannot be read. Not used
 BUFFER	=	6
 READP	=	0ah
@@ -614,7 +618,7 @@ currentDirectory	proc	far
 @@copied:
 	pop	di
 	mov	[di], dl
-	mov	word ptr [di+1], 5c3ah
+	mov	word ptr [di+1], '\:'
 	push	ds
 	push	di
 	call	cleanPath

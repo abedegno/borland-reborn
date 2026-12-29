@@ -84,7 +84,9 @@ extern unsigned int INT_TYPE;
 extern void far * far pascal RTL_MEMMOVE(void far *,void far *,unsigned int);
 extern unsigned char KIND_INFO_TABLE[];
 extern unsigned int DEBUG_PROGRAM_STATE;        /* DS:A726: 2 when the debugged program is loaded (inferred) */
-extern unsigned int DEBUG_DATA_SEGMENT;         /* DS:A786: probably that program's data segment */
+/* DS in that program's registers: `savedRegisters' of bc20/bc/src/include/DEBUGTAB.H, by the name that gives its place */
+extern unsigned int ownSavedRegistersSet[];       /* DS:A778: AX, BX, CX, DX, BP, SI, DI, DS ... */
+#define DEBUG_DATA_SEGMENT ownSavedRegistersSet[7]
 extern unsigned int (far pascal *GET_TYPE_FLAGS_ALT_HOOK)(unsigned int);
 extern long (far pascal *TOKEN_CONVERT)(long,int);
 extern void far pascal RTL_ULONG_TO_LDOUBLE(unsigned long,void far *);

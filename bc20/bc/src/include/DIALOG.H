@@ -1,4 +1,4 @@
-/* DIALOG.H: the records that dialog boxes are made of. DIALOG.C (ovr149) shows them; the dialogs are data in overlays of their own.
+/* DIALOG.H: the records that dialog boxes are made of. DIALOG.C shows them; the dialogs are data in overlays of their own.
    A pointer in these records can lead into another overlay: the number of its segment stands where the paragraph would be, and
    only farAddress() (HANDLES.H) makes an address of it, and loads the overlay.
    The texts and records of a dialog stay in the order in which they are written: the dialog itself is always the last */

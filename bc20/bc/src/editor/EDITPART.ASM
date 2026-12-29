@@ -9,7 +9,7 @@
 	extrn	EK_FIND_CURSOR_LINE:far, EK_LOAD_EDIT:far, EK_SPLIT_SEGMENT:far
 
 EDIT1_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT1_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT1_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_ADD_SEGMENT:far
 	public	EK_DIVIDE_SEGMENT

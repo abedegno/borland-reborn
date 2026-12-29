@@ -226,7 +226,7 @@ castAShadow	proc	far
 	add	cl, 3
 	add	dx, 203h
 	mov	ch, dh
-	cmp	textRows, 19h
+	cmp	textRows, SCREEN_LINES
 	jbe	@@below
 	dec	cx
 	dec	dx
@@ -245,7 +245,7 @@ castAShadow	proc	far
 	mov	cl, dl			; beside the right border: from the second line of the page
 	mov	ch, es:[bx].outerTop
 	add	ch, 2
-	cmp	textRows, 19h
+	cmp	textRows, SCREEN_LINES
 	ja	@@right
 	dec	cx
 @@right:

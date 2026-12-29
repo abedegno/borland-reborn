@@ -24,8 +24,10 @@
 #include "DIALOG.H"
 #include "INPUTLIN.H"
 #include "FILEBOX.H"
+#include "MAINLOOP.H"
+#include "COMPILER.H"
+#include "HELPNUMS.H"
 
-#define RECORD(type, p)	((type far *)farAddress(p))
 #define THE_DIALOG	RECORD(dialog, theDialog)
 /* one of several records behind each other, of which P is the first */
 #define ITEM(type, p, i)	(RECORD(type, p) + (i))
@@ -35,23 +37,13 @@
 #define IN_COLOUR	(ideScreen.colours == ALL_COLOURS)
 #define AT_COLUMN	((unsigned char)lastKey->at)
 #define AT_ROW	((unsigned char)(lastKey->at >> 8))
-#define COLUMN_OF(at)	((unsigned char)(at))
-#define ROW_OF(at)	((unsigned char)((at) >> 8))
 
 /* commands of the menus and the frame */
-#define MOVE		(-75)		/* the mouse is on the upper edge */
-#define SIZE_MOVE	(-74)
 
 #define LEFT_BY_COMMAND	8		/* an answer, when commandEnds is set */
 #define PRESS_TIME	20		/* milliseconds that a button stays down after a key */
 
-extern void pause(int milliseconds);			/* 006C:0049 */
-extern int moveWindow(int what);			/* 1268:0E5A: the mouse moves the frame or a corner */
-extern unsigned char CTYPE_BY_CHAR[];			/* DS:2C69: for each character, as in <ctype.h> */
-#define IS_DIGIT	2
-#define IS_LETTER	0xC
 #define IS_ASCII(c)	((unsigned)((c) + 1) < 0x81)
-extern char far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned count);	/* bcc/src/rtl */
 
 static char lowerHalf[] = "\xDC";		/* the shadow of a button: half a character below, */
 static char checkText[] = " [ ] ";
@@ -104,7 +96,7 @@ static void near keepPicked(void far *list, char *text);
 /* the help and the hint that belong to the control which gets the keys */
 void far useHelpAndHint(int help, char far *hint)
 {
-	if (!(helpNumber = help)) helpNumber = 2;
+	if (!(helpNumber = help)) helpNumber = HC_NO_TOPIC;
 	setHint(hint);
 }
 
@@ -174,8 +166,8 @@ int far letterKnownHere(unsigned c)
 {
 	c &= 0xFF;
 	if (!IS_ASCII(c)) return 0;
-	if (CTYPE_BY_CHAR[c] & IS_LETTER) return shortcutLetters & 1L << (char)(RTL_TOUPPER(c) - 'A') ? 1 : 0;
-	if (CTYPE_BY_CHAR[c] & IS_DIGIT) return dialogDigits & 1 << (char)(c - '0') ? 1 : 0;
+	if (IS_LETTER(c)) return shortcutLetters & 1L << (char)(RTL_TOUPPER(c) - 'A') ? 1 : 0;
+	if (IS_DIGIT(c)) return dialogDigits & 1 << (char)(c - '0') ? 1 : 0;
 	return 0;
 }
 
@@ -183,13 +175,13 @@ void far addLetter(unsigned c)
 {
 	c &= 0xFF;
 	if (IS_ASCII(c)) {
-		if (CTYPE_BY_CHAR[c] & IS_LETTER) shortcutLetters |= 1L << (char)(RTL_TOUPPER(c) - 'A');
-		else if (CTYPE_BY_CHAR[c] & IS_DIGIT) dialogDigits |= 1 << (char)(c - '0');
+		if (IS_LETTER(c)) shortcutLetters |= 1L << (char)(RTL_TOUPPER(c) - 'A');
+		else if (IS_DIGIT(c)) dialogDigits |= 1 << (char)(c - '0');
 	}
 }
 
 /* writes a text in which a ~ stands before the letter that selects the control. The cursor is behind it then.
-   bug: a ~ at the end of the text, or before a control character, is an endless loop */
+   bug (read, not run): a ~ at the end of the text, or before a control character, is an endless loop */
 void far writeHotText(char column, char row, char far *text, int colour, int letterColour)
 {
 	char far *from;
@@ -1758,7 +1750,7 @@ static void near dropSameTexts(char *text)
 }
 
 /* 0 when there was room.
-   bug: when only the second block cannot grow, the text is not counted out again */
+   bug (read, not run): when only the second block cannot grow, the text is not counted out again */
 static int near appendText(register char *text)
 {
 	int length;
@@ -1796,7 +1788,7 @@ static void near endHistory(void far *field)
 }
 
 /* TEXT is the newest input of the field.
-   bug: whether there was memory for the blocks is asked of the variables of the field before, not of the new handles */
+   bug (read, not run): whether there was memory for the blocks is asked of the variables of the field before, not of the new handles */
 static void near keepInput(void far *field, register char *text)
 {
 	inputField far *p;
@@ -2174,7 +2166,7 @@ static void near workWithControl(void)
 							break;
 						}
 						result = ANSWER_LEFT;
-					} else moveWindow(MOVE);
+					} else moveWindow(ORDER_DRAG_TITLE);
 				} else if (findClickedControl(at)) {	/* or on a control, which gets the click again */
 					if (currentIndex != before) pushKey(command(keyOf(lastKey->key)));
 					break;
@@ -2217,10 +2209,10 @@ static void near workWithControl(void)
 		case ESCAPE:
 			result = ANSWER_LEFT;
 			break;
-		case MOVE:
-			moveWindow(MOVE);
+		case ORDER_DRAG_TITLE:
+			moveWindow(ORDER_DRAG_TITLE);
 			break;
-		case SIZE_MOVE:
+		case ORDER_SIZE_MOVE:
 			sizeMoveCommand();
 			break;
 		default:
@@ -2261,7 +2253,7 @@ static int near openDialog(register struct windowKind near *window, int inWindow
 	window->flags |= HAS_SHADOW;
 	if (window->place.left == CENTRED) {
 		window->place.left = 39 - window->width / 2;
-		window->place.top = (ideScreen.rows > 25) * 4 + 11 - window->height / 2;	/* in 43 or 50 rows, not in the middle */
+		window->place.top = (ideScreen.rows > USUAL_ROWS) * 4 + 11 - window->height / 2;	/* with small letters above the middle */
 	}
 	window->place.right = window->place.left + window->width + 1;
 	window->place.bottom = window->place.top + window->height + 1;
@@ -2314,7 +2306,7 @@ static void near closeDialog(int quiet)
 }
 
 /* Runs the dialog and gives its answer.
-   bug: the block with the old values is freed only when the user leaves with Esc or Cancel */
+   bug (read, not run): the block with the old values is freed only when the user leaves with Esc or Cancel */
 int far askDialog(dialog far *what, register int keepMenus)
 {
 	int size;

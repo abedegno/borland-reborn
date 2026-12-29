@@ -51,7 +51,7 @@ What does help:
 | seg030 | bc20/install DOSCALLS, INT21 | 70 same, 956 similar of 1,524 |
 | seg058, seg042, ovr339 | td/src/screen/VIDEO.C, ADAPTER.C, IDADAPT.ASM | about 2.3 KB similar |
 | ovr141, ovr163 | td/src/run/SWITCH.C, SCRNINIT code | about 0.7 KB similar |
-| seg001 657 | xloader/src/bcx/KEYS.ASM | read in the xloader README; not compared |
+| seg001 657 | xloader/src/loader/KEYS.ASM | read in the xloader README; not compared |
 | ovr383 919 | bc20/temc, bc20/bcinst (editor commands) | knowledge of the format |
 
 From the BCINST agent, read by it and not checked here: BCINST finds in BC.EXE a table of 16-byte items: word ID, word size, long file offset, and 4 bytes
@@ -166,7 +166,7 @@ TLINK: the linker is the same source as TLINK.EXE's, the modules of `../tlink/sr
 
 Done: A1 to A4; C; E4, E5 (ovr156 is FINDDLG.C), E6; G3; H1, H2; M2; the resident data; B; M; M1; E1 to E3 (`src/editor`); D1 to D3; F2; K1-K4; P1, P2, P3; S1, S2, S3; T1, T2, T3; G1, G2 (with seg103), G4; V1, V2 (ovr196: what an Inspector shows), V3, V4; W1, W2; all data
 overlays (O1-O3, T4, the menus and others). The text pages are in `src/pages`.
-Since 29 December also G4 (ovr164, INSPWIN.C) and seg012 (IDESTATE.C): every package in the table has its sources. Open: OVRDAT.ASM and OVRDATA.ASM, 2 bytes each.
+Since 29 December also G4 (ovr164, INSPWIN.C) and seg012 (IDESTATE.C): every segment in the table has its source but ovr123 of package O1 (960 bytes, what the option dialogs do); OPTFUNCS.C for it is ready and comes next. Open: OVRDAT.ASM and OVRDATA.ASM, 2 bytes each.
 Jump tables: `idecheck.py` and `ideasm.py` compare the entries of the tables too. A wrong entry was put into each of the 31 files with tables, and `idecheck.py` reported it every
 time; `ideasm.py` did so in all samples (measured). So "equal" holds for the files here without a reserve. The hole was only in `compare.py` and `gather.py` of the compiler part.
 
@@ -181,7 +181,7 @@ time; `ideasm.py` did so in all samples (measured). So "equal" holds for the fil
 | The zero byte behind the last function of ovr178 | LISTKEY.C gives 1,525 of the 1,526 bytes; the byte at 05F5 is most likely alignment | in the link, an empty word-aligned LISTKEY_TEXT in the object behind LISTKEY.OBJ. A trial with TLINK /o gives the byte; the original object is unknown, and the real link has not tried it |
 | Names that both parts use | `ide-symbols.tsv` has in column 4 the compiler part's name where ours is another one | one of the two must give way: a header of `#define`s for the compiler's sources, or renames there |
 | Segment classes | the code of segments 103 to 111 is not in the overlay table; our sources have the class `code` for it | whether each class is right can only be seen in a link |
-| DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0. The data of the resident files that have no code has sources now (SETTINGS, LINKOPTS, OPTVALUE, IDETEXT, BORDERS, SCRCOLRS, CATCH, KEYTABLE) | `ide-data-owners.tsv` has an owner for every byte from 0020 on, "pad" or "open". open are a few words, and A6B8 to A967, the variables of MESSAGE.C and the debugger's files, which are only declared `extern` (sources for them are ready); the order of `_BSS` across all modules; which of the empty segments 007 to 017 belongs to which data file is inferred from the order |
+| DGROUP | segment 384, paragraph 1678, 63,600 bytes; `_BSS` begins about DS:87C0. The data of the resident files that have no code has sources now (SETTINGS, LINKOPTS, OPTVALUE, IDETEXT, BORDERS, SCRCOLRS, CATCH, KEYTABLE) | `ide-data-owners.tsv` has an owner for every byte from 0020 on, "pad" or "open". open are a few words without a reference. A6B8 to A967, the variables of MESSAGE.C and the debugger's files, are defined in C since 29 December; where no plain name gives the place, a `#define` lets the plain name stand for a longer one (DEBUGTAB.H), and `bcc/src` uses the longer names under `IDE`; the order of `_BSS` across all modules; which of the empty segments 007 to 017 belongs to which data file is inferred from the order |
 | Data outside DGROUP | segments 112 to 118: OVREXMEM, OVRDAT, OVRMGR, OVRDATA, in this order; 117 is TLINK's segment table. `src/overlay` has OVRDAT and OVRDATA; the parts of OVREXMEM and OVRMGR (20 bytes each at 107C:0000 and 0070) are missing in `bcc/src/overlay`. Segment 388: the variables of the built-in linker, 42D0h bytes of class __GHOST__ (inferred from the size) | these two parts; the declaration of 388 in the IDE part of the linker |
 | Library modules | seg000:027C-03E8 are seven modules of C?.LIB (H_LDIV, H_LLSH, H_LRSH, H_LURSH, F_LXMUL, H_SPUSH, H_SCOPY), the same bytes in BC 2.0, TC++ 1.00 and 1.01. No part of the segments 063 to 101 equals a module of the libraries compared (these and TC 2.0, 2.01); they are built from `bcc/src/rtl`, `bcc/src/float` and `src`. 069 to 088 stand in the alphabetical order of the library names, which suggests a private library (inferred). `ide-library.tsv` has a line for each | nothing for the bytes. DISK_FILE_TIME (118C:0000) is static in `bcc/src/rtl/FILETIME.C`, but EDBUFFER.C calls it, so it must be public in BC.EXE |
 | Compiler part | 263 of 297 sources are equal; seg047, ovr190 199 203 241 248 319 are the rests | package C |

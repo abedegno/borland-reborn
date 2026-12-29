@@ -1,0 +1,10 @@
+# relocations of BC.EXE's header whose order the sources do not give yet: segment, the offsets in the original's order, why.
+# Read in BC.EXE. make trial applies this to a copy (LISTED.EXE) only, to show that nothing else is wrong; TLINK's file and link/targets.tsv do not use it. Take a row out when its sources give the order.
+DATA	5D80 600E 600A 6006 6002 5FFE 5FFA 5FF6 5FF2 5FEE 5FEA 5FE6 5FE2 5FDE 5FDA 5FD6 5FD2 5FCE 5FCA 5FC6 5FC2 5FBE 5FBA 5FB6	compiler data: the borders of the modules are not known
+DATA	66FD 66F9 66F5 66ED 66E9 66E5 66E1 66DD 66D9 66D5 66D1 66CD 66C9 66C5 66C1 66BD 6693 668D 6687 6681 667B 6675	compiler data: the borders of the modules are not known
+46	1A7F 1A55	the heap: probably one assembler source whose names were declared behind their use
+46	1B78 1BCF	the heap: probably one assembler source whose names were declared behind their use
+46	29CA 27A8 27D5 2864 28E5	the heap: probably one assembler source whose names were declared behind their use
+46	2C33 2C7A 2CAA 2CDC 2C85	the heap: probably one assembler source whose names were declared behind their use
+46	2DAF 2DFD 2D0E	the heap: probably one assembler source whose names were declared behind their use
+46	2E4B 2E58 2EB6	the heap: probably one assembler source whose names were declared behind their use

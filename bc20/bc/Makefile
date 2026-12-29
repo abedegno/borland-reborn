@@ -1,0 +1,16 @@
+PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3)
+
+# link BC.EXE from the sources, with fillers from your own copy of BC.EXE for what has no source, and compare it with the original.
+# An error if fewer bytes than before come from sources, if more bytes differ, or if the tool has to correct more in the objects.
+trial: build/state.json
+	$(PYTHON) tools/trial/run.py
+
+# take the present result as the new target
+trial-accept: build/state.json
+	$(PYTHON) tools/trial/run.py --accept
+
+# which compiler sources are equal
+build/state.json:
+	$(PYTHON) tools/compare.py
+
+.PHONY: trial trial-accept

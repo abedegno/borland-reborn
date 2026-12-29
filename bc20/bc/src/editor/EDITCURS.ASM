@@ -8,14 +8,10 @@
 
 	locals
 	include EDIT.INC
-
-	extrn	EK_BLOCK_VISIBLE:far, EK_CHECK_LAST_LINE:far, EK_CHECK_PLACE:far
-	extrn	EK_FIND_CURSOR:far, EK_FIND_LINE_SEGMENT:far, EK_GET_COLUMN:far
-	extrn	EK_GOTO_FIRST_SEGMENT:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
-	extrn	EK_NOTE_PLACE:far, EK_WIDTH_OF_LINE:far
+	include KEYTABLE.INC
 
 EDIT2_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_OPTIMAL_FILL:far, EK_TRIM_END_OF_LINE:far, MCMD_HIDE_BLOCK:far
 	extrn	MCMD_SET_BLOCK_BEG:far, MCMD_SET_BLOCK_END:far
@@ -36,7 +32,7 @@ EDIT2_TEXT	segment	byte public 'CODE'
 BeginMove	proc	near
 	call	EK_NOTE_PLACE
 	call	EK_LOAD_EDIT
-	test	win.options, REPLACE_BLOCK
+	test	ds:win.options, REPLACE_BLOCK
 	je	@@leave
 	call	EK_BLOCK_VISIBLE
 	call	EK_LOAD_EDIT
@@ -53,7 +49,7 @@ BeginMove	endp
 CursorToChar	proc	near
 	call	EK_GET_COLUMN
 	call	EK_LOAD_EDIT
-	mov	win.column, ax
+	mov	ds:win.column, ax
 	call	EK_FIX_SCREEN_POS
 	call	EK_LOAD_EDIT
 	ret
@@ -77,17 +73,17 @@ PreviousChar	proc	near
 	inc	al
 	jmp	@@leave
 @@lineBefore:
-	cmp	win.line, 1
+	cmp	ds:win.line, 1
 	jbe	@@none
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
-	dec	win.line
-	mov	ax, win.line
-	mov	paintLine, ax
-	mov	win.column, -1		; behind the end; EK_FIND_CURSOR says how far
+	dec	ds:win.line
+	mov	ax, ds:win.line
+	mov	ds:paintLine, ax
+	mov	ds:win.column, -1		; behind the end; EK_FIND_CURSOR says how far
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
-	sub	win.column, ax
+	sub	ds:win.column, ax
 	mov	al, 0ffh
 	clc
 	jmp	@@leave
@@ -121,10 +117,10 @@ NextChar	proc	near
 	jb	@@none
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
-	inc	win.line
-	mov	win.column, 1
-	mov	ax, win.line
-	mov	paintLine, ax
+	inc	ds:win.line
+	mov	ds:win.column, 1
+	mov	ax, ds:win.line
+	mov	ds:paintLine, ax
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
 	mov	al, 1
@@ -136,7 +132,7 @@ NextChar	proc	near
 	ret
 NextChar	endp
 
-; command: to the begin of the word, or of the word before
+; command: to the beginning of the word, or of the word before
 MCMD_WORD_LEFT	proc	far
 	EDITPROC
 	call	BeginMove
@@ -162,7 +158,7 @@ MCMD_WORD_LEFT	proc	far
 	LEAVEPROC
 MCMD_WORD_LEFT	endp
 
-; command: to the begin of the next word
+; command: to the beginning of the next word
 MCMD_WORD_RIGHT	proc	far
 	EDITPROC
 	call	BeginMove
@@ -269,7 +265,7 @@ EK_IS_WORD_CHARACTER	proc	far
 	add	ax, LINE_HEAD
 	add	ax, di
 	cmp	bx, ax
-	mov	al, byte ptr es:[bx].lineLength
+	mov	al, byte ptr es:[bx]
 	jb	@@haveChar		; the end of the line: CR
 	mov	al, 13
 @@haveChar:
@@ -284,9 +280,9 @@ EK_IS_WORD_CHARACTER	proc	far
 	shr	ch, cl
 	push	es
 	push	bx
-	les	bx, win.keyTable
+	les	bx, ds:win.keyTable
 	mov	es, es:[bx]
-	and	ch, es:[si+4]		; KEYTABLE.wordChars
+	and	ch, es:[si].wordChars
 	pop	bx
 	pop	es
 	xchg	si, ax
@@ -307,13 +303,13 @@ EK_CHECK_WHITESPACE	proc	far
 	add	ax, LINE_HEAD
 	add	ax, di
 	cmp	bx, ax
-	mov	al, byte ptr es:[bx].lineLength
+	mov	al, byte ptr es:[bx]
 	jb	@@check
 	or	al, 1
 	stc
 	jmp	@@leave
 @@check:
-	cmp	al, 20h
+	cmp	al, ' '
 	je	@@inLine
 	cmp	al, 9
 @@inLine:
@@ -326,11 +322,11 @@ EK_CHECK_WHITESPACE	proc	far
 EK_CHECK_WHITESPACE	endp
 
 ColumnRight	proc	near
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	inc	ax
-	cmp	ax, 4000h
+	cmp	ax, MOST_COLUMNS
 	jae	@@leave
-	mov	win.column, ax
+	mov	ds:win.column, ax
 	call	EK_FIX_SCREEN_POS
 @@leave:
 	ret
@@ -353,10 +349,10 @@ EK_CURSOR_RIGHT	proc	far
 EK_CURSOR_RIGHT	endp
 
 ColumnLeft	proc	near
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	dec	ax
 	jbe	@@leave
-	mov	win.column, ax
+	mov	ds:win.column, ax
 	call	EK_FIX_SCREEN_POS
 @@leave:
 	ret
@@ -376,19 +372,19 @@ EK_CURSOR_LEFT	proc	far
 	LEAVEPROC
 EK_CURSOR_LEFT	endp
 
-; a column to the left, but without CURSOR_IN_TABS to the begin of a tab
+; a column to the left, but without CURSOR_IN_TABS to the beginning of a tab
 SwitchedLeft	proc	near
-	test	win.options, CURSOR_IN_TABS
+	test	ds:win.options, CURSOR_IN_TABS
 	je	@@wholeTabs
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	dec	ax
 	jbe	@@leave
-	mov	win.column, ax
+	mov	ds:win.column, ax
 	jmp	@@fix
 @@wholeTabs:
-	cmp	win.column, 1
+	cmp	ds:win.column, 1
 	jle	@@fix
-	dec	win.column
+	dec	ds:win.column
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
 	test	di, di
@@ -403,7 +399,7 @@ SwitchedLeft	proc	near
 	sub	dx, LINE_HEAD
 	cmp	dx, cx			; not when it is behind the end of the line
 	jae	@@fix
-	sub	win.column, ax
+	sub	ds:win.column, ax
 @@fix:
 	call	EK_FIX_SCREEN_POS
 @@leave:
@@ -429,8 +425,8 @@ ToEndOfLine	proc	near
 	call	EK_WIDTH_OF_LINE
 	call	EK_LOAD_EDIT
 	inc	ax
-	mov	win.column, ax
-	test	win.options, KEEP_PLACES
+	mov	ds:win.column, ax
+	test	ds:win.options, KEEP_PLACES
 	jne	@@fix
 	push	ax
 	call	EK_FIND_CURSOR
@@ -446,7 +442,7 @@ ToEndOfLine	proc	near
 @@found:
 	call	EK_GET_COLUMN
 	call	EK_LOAD_EDIT
-	mov	win.column, ax
+	mov	ds:win.column, ax
 @@fix:
 	call	EK_FIX_SCREEN_POS
 	ret
@@ -467,7 +463,7 @@ MCMD_RIGHT_OF_LINE	proc	far
 MCMD_RIGHT_OF_LINE	endp
 
 ToBeginOfLine	proc	near
-	mov	win.column, 1
+	mov	ds:win.column, 1
 	call	EK_FIX_SCREEN_POS
 	ret
 ToBeginOfLine	endp
@@ -488,7 +484,7 @@ MCMD_LEFT_OF_LINE	endp
 
 ; moves the window so that it shows the cursor. Without CURSOR_IN_TABS a cursor inside a tab goes behind it
 MakeVisible	proc	near
-	test	win.options, CURSOR_IN_TABS
+	test	ds:win.options, CURSOR_IN_TABS
 	jne	@@column
 	call	EK_FIND_CURSOR
 	call	EK_LOAD_SEGMENT
@@ -500,8 +496,8 @@ MakeVisible	proc	near
 	sub	dx, LINE_HEAD
 	cmp	dx, cx
 	jae	@@column
-	mov	ax, win.column
-	mov	cx, win.tabSize
+	mov	ax, ds:win.column
+	mov	cx, ds:win.tabSize
 	cmp	cx, 1
 	jg	@@tabStop
 	inc	ax
@@ -515,30 +511,30 @@ MakeVisible	proc	near
 	pop	ax
 	sub	ax, dx
 @@setColumn:
-	mov	win.column, ax
+	mov	ds:win.column, ax
 @@column:
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	cmp	ax, 1
 	adc	ax, 0
-	mov	win.column, ax
-	sub	ax, win.leftColumn
+	mov	ds:win.column, ax
+	sub	ax, ds:win.leftColumn
 	jb	@@scroll
-	sub	ax, win.columns
+	sub	ax, ds:win.columns
 	jb	@@lines
 	inc	ax
 @@scroll:
-	add	win.leftColumn, ax
+	add	ds:win.leftColumn, ax
 @@lines:
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
-	mov	ax, win.line
-	sub	ax, win.topLine
+	mov	ax, ds:win.line
+	sub	ax, ds:win.topLine
 	jb	@@scrollLines
-	sub	ax, win.rows
+	sub	ax, ds:win.rows
 	jb	@@leave
 	inc	ax
 @@scrollLines:
-	add	win.topLine, ax
+	add	ds:win.topLine, ax
 @@leave:
 	clc
 	ret
@@ -566,8 +562,8 @@ ToLine	proc	near
 	pop	ax
 	cmp	ax, 1
 	adc	ax, 0
-	mov	win.line, ax
-	mov	paintLine, ax
+	mov	ds:win.line, ax
+	mov	ds:paintLine, ax
 	call	EK_FIX_SCREEN_POS
 	call	EK_LOAD_EDIT
 	ret
@@ -577,7 +573,7 @@ ToLine	endp
 MCMD_TOP_OF_SCREEN	proc	far
 	EDITPROC
 	call	BeginMove
-	mov	ax, win.topLine
+	mov	ax, ds:win.topLine
 	call	ToLine
 	LEAVEPROC
 MCMD_TOP_OF_SCREEN	endp
@@ -586,8 +582,8 @@ MCMD_TOP_OF_SCREEN	endp
 MCMD_BOTTOM_OF_SCREEN	proc	far
 	EDITPROC
 	call	BeginMove
-	mov	ax, win.topLine
-	add	ax, win.rows
+	mov	ax, ds:win.topLine
+	add	ax, ds:win.rows
 	dec	ax
 	call	ToLine
 	LEAVEPROC
@@ -597,12 +593,12 @@ ToHome	proc	near
 	call	EK_GOTO_FIRST_SEGMENT
 	call	EK_LOAD_EDIT
 	mov	ax, 1
-	mov	win.column, ax
+	mov	ds:win.column, ax
 	call	ToLine
 	ret
 ToHome	endp
 
-; command: to the begin of the text
+; command: to the beginning of the text
 MCMD_HOME_CURSOR	proc	far
 	EDITPROC
 	call	BeginMove
@@ -638,7 +634,7 @@ EK_END_CURSOR	proc	far
 EK_END_CURSOR	endp
 
 LineUp	proc	near
-	mov	ax, win.line
+	mov	ax, ds:win.line
 	cmp	ax, 1
 	je	@@go
 	dec	ax
@@ -662,7 +658,7 @@ MCMD_CURSOR_UP	proc	far
 MCMD_CURSOR_UP	endp
 
 LineDown	proc	near
-	mov	ax, win.line
+	mov	ax, ds:win.line
 	cmp	ax, -1
 	jae	@@go
 	inc	ax
@@ -693,22 +689,22 @@ ScrollTo	proc	near
 	call	EK_FIND_LINE_SEGMENT
 	call	EK_LOAD_EDIT
 	pop	ax
-	mov	cx, firstLine
+	mov	cx, ds:firstLine
 	add	cx, [bx].textLines
 	cmp	ax, cx
 	jae	@@leave
 	mov	cx, ax
-	mov	win.topLine, ax
+	mov	ds:win.topLine, ax
 @@leave:
-	mov	ax, win.line
-	mov	paintLine, ax
+	mov	ax, ds:win.line
+	mov	ds:paintLine, ax
 	ret
 ScrollTo	endp
 
 ; command: the text moves down by a line; the cursor stays where it is in the text
 MCMD_SCROLL_DOWN	proc	far
 	EDITPROC
-	mov	ax, win.topLine
+	mov	ax, ds:win.topLine
 	test	ax, ax
 	je	@@go
 	dec	ax
@@ -720,7 +716,7 @@ MCMD_SCROLL_DOWN	endp
 ; command: the text moves up
 MCMD_SCROLL_UP	proc	far
 	EDITPROC
-	mov	ax, win.topLine
+	mov	ax, ds:win.topLine
 	cmp	ax, -1
 	jae	@@go
 	inc	ax
@@ -732,8 +728,8 @@ MCMD_SCROLL_UP	endp
 ; command: a page back, without the cursor
 MCMD_SCROLL_PRIOR_PAGE	proc	far
 	EDITPROC
-	mov	ax, win.topLine
-	sub	ax, win.rows
+	mov	ax, ds:win.topLine
+	sub	ax, ds:win.rows
 	jae	@@go
 	sub	ax, ax
 @@go:
@@ -745,9 +741,9 @@ MCMD_SCROLL_PRIOR_PAGE	endp
 ; command: a page forward, without the cursor
 MCMD_SCROLL_FORWARD_PAGE	proc	far
 	EDITPROC
-	mov	ax, win.topLine
+	mov	ax, ds:win.topLine
 	dec	ax
-	add	ax, win.rows
+	add	ax, ds:win.rows
 	cmp	ax, -1
 	jbe	@@go
 	mov	ax, -1
@@ -762,22 +758,22 @@ MCMD_PAGE_UP	proc	far
 	call	BeginMove
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
-	mov	bx, win.rows
+	mov	bx, ds:win.rows
 	dec	bx
-	mov	ax, win.topLine
+	mov	ax, ds:win.topLine
 	sub	ax, bx
 	ja	@@haveTop
 	mov	ax, 1
 @@haveTop:
 	mov	bx, ax
-	sub	bx, win.topLine		; as many lines as the window goes
-	add	win.line, bx
+	sub	bx, ds:win.topLine		; as many lines as the window goes
+	add	ds:win.line, bx
 	jb	@@checkLine
-	mov	win.line, 1
+	mov	ds:win.line, 1
 @@checkLine:
-	cmp	win.line, 1
+	cmp	ds:win.line, 1
 	jae	@@go
-	inc	win.line
+	inc	ds:win.line
 @@go:
 	call	ScrollTo
 	LEAVEPROC
@@ -789,22 +785,22 @@ MCMD_PAGE_DOWN	proc	far
 	call	BeginMove
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
-	mov	bx, win.rows
+	mov	bx, ds:win.rows
 	dec	bx
-	mov	ax, win.topLine
+	mov	ax, ds:win.topLine
 	add	ax, bx
-	add	win.line, bx
+	add	ds:win.line, bx
 	jae	@@check
 	mov	ax, -1
-	mov	win.line, ax
+	mov	ds:win.line, ax
 @@check:
 	push	ax
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
 	pop	ax
-	cmp	ax, win.line
+	cmp	ax, ds:win.line
 	jbe	@@go
-	mov	ax, win.line
+	mov	ax, ds:win.line
 @@go:
 	call	ScrollTo
 	LEAVEPROC
@@ -814,24 +810,24 @@ MCMD_PAGE_DOWN	endp
 MCMD_FIX_CURSOR_POS	proc	far
 	EDITPROC
 	call	BeginMove
-	mov	ax, win.column
+	mov	ax, ds:win.column
 	cmp	ax, 1
 	adc	ax, 0
-	mov	win.column, ax
-	sub	ax, win.leftColumn
+	mov	ds:win.column, ax
+	sub	ax, ds:win.leftColumn
 	jb	@@setColumn
-	sub	ax, win.columns
+	sub	ax, ds:win.columns
 	jb	@@lines
 	inc	ax
 @@setColumn:
-	sub	win.column, ax
+	sub	ds:win.column, ax
 @@lines:
 	call	EK_CHECK_PLACE
 	call	EK_LOAD_EDIT
-	mov	ax, win.line
-	sub	ax, win.topLine
+	mov	ax, ds:win.line
+	sub	ax, ds:win.topLine
 	jb	@@setLine
-	sub	ax, win.rows
+	sub	ax, ds:win.rows
 	jb	@@leave
 	inc	ax
 @@setLine:
@@ -840,25 +836,32 @@ MCMD_FIX_CURSOR_POS	proc	far
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
 	pop	ax
-	sub	win.line, ax
-	sub	paintLine, ax
+	sub	ds:win.line, ax
+	sub	ds:paintLine, ax
 @@leave:
 	LEAVEPROC
 MCMD_FIX_CURSOR_POS	endp
+
+EDIT2_TEXT	ends
+
+; declared here, not at the end, for the order of the relocations: see EDIT.INC
+	extrn	EK_CHECK_PLACE:far
+
+EDIT2_TEXT	segment	byte public 'CODE'
 
 ; The cursor leaves its line. If the text was changed the line is tidied up: tabs instead of the blanks at its
 ; begin (OPTIMAL_FILL), and none at its end
 EK_CLEAN_LINE_UP	proc	far
 	EDITPROC
-	test	status, MODIFIED
+	test	ds:status, MODIFIED
 	je	@@leave
 	call	EK_OPTIMAL_FILL
 	call	EK_TRIM_END_OF_LINE
 	call	EK_LOAD_EDIT
-	test	win.redraw, DRAW_ANY	; what was to paint is not one line any more
+	test	ds:win.redraw, DRAW_ANY	; what was to paint is not one line any more
 	je	@@leave
-	and	win.redraw, not DRAW_ANY
-	or	win.redraw, DRAW_ALL
+	and	ds:win.redraw, not DRAW_ANY
+	or	ds:win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
 EK_CLEAN_LINE_UP	endp
@@ -875,7 +878,7 @@ MCMD_GET_CURSOR	proc	far
 	jg	@@set
 	mov	ax, 1
 @@set:
-	mov	result, ax
+	mov	ds:result, ax
 	LEAVEPROC
 MCMD_GET_CURSOR	endp
 
@@ -883,20 +886,25 @@ MCMD_GET_CURSOR	endp
 MCMD_GO_TO_POSITION	proc	far
 	EDITPROC
 	call	BeginMove
-	mov	ax, argument
-	cmp	ax, win.line
+	mov	ax, ds:argument
+	cmp	ax, ds:win.line
 	je	@@column
 	push	ax
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
 	pop	ax
-	mov	win.line, ax
+	mov	ds:win.line, ax
 @@column:
-	mov	ax, argument+2
-	mov	win.column, ax
+	mov	ax, ds:argument+2
+	mov	ds:win.column, ax
 	call	EK_CHECK_PLACE
 	LEAVEPROC
 MCMD_GO_TO_POSITION	endp
 
 EDIT2_TEXT	ends
+
+	extrn	EK_BLOCK_VISIBLE:far, EK_CHECK_LAST_LINE:far, EK_FIND_CURSOR:far, EK_FIND_LINE_SEGMENT:far
+	extrn	EK_GET_COLUMN:far, EK_GOTO_FIRST_SEGMENT:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far
+	extrn	EK_NOTE_PLACE:far, EK_WIDTH_OF_LINE:far
+
 	end

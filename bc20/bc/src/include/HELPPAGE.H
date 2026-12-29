@@ -52,10 +52,12 @@ struct helpPage {
 #define INDEX_TOPIC	4
 
 /* ---- HELPREAD.C */
+#define GIVE_UP()	LONG_JUMP(&catches[catchDepth], 1)	/* back to the place that waits for an error (CATCH.H) */
+#define HISTORY_SIZE	20
+
 extern int openHelpFile(int keepMenus);		/* 061F: 1, or 0 after a message */
 extern void closeHelpFile(void);		/* 0611 */
 extern int sideMargin(void);			/* 0607 */
-extern unsigned readIndex(void);		/* 0056: a handle, for HELPFILE.C */
 extern int loadHelpText(struct helpPage *page, int *line);	/* 04F9: 0 without memory; the line where the topic begins */
 
 /* ---- HELPPAGE.C */
@@ -75,7 +77,6 @@ extern void wrapPage(struct helpPage *page, int moving);		/* 108F: moving 1: for
 extern char letterAt(struct helpPage *page, int line, int column);	/* 12F4 */
 extern int insideWord(struct helpPage *page, int line, int column);		/* 1326: 1, 0, or -1 behind the end of the line */
 extern void pickWord(struct helpPage *page, char far *word, int size);	/* 1351 */
-extern char helpWordLetters[];	/* DS:0F2A: the characters of a word: "..#", then as in wordLetters */
 
 /* ---- HELPHIST.C.  HISTORY is a handle */
 extern unsigned allocHistory(int size);					/* 0000 */
@@ -88,7 +89,7 @@ extern void previousTopic(struct helpPage *page, unsigned history);	/* 036E */
 extern void goToLink(struct helpPage *page, unsigned history);	/* 03A6: the one that is chosen */
 
 /* ---- HELPWIN.C */
-extern int chooseHere(void);					/* 0794: the link there; 0 is none */
+extern int chooseHere(void);					/* 0794: 1: there is a link, which is now the chosen one */
 extern int useHelp(struct helpPage *page, unsigned history, int isInDialog, int firstKey, int typeWord);	/* 0B0A: until a key
 										that does not belong to it. TYPEWORD: helpWord is typed first */
 extern void drawHelpText(struct helpPage *page);			/* 1089 */

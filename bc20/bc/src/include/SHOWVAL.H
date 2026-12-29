@@ -2,23 +2,27 @@
    move, or stops at its end with an error for SET_JUMP */
 #ifndef SHOWVAL_H
 #define SHOWVAL_H
+#include "CATCH.H"
+#include "DEBUGTAB.H"
+#include "LONGDBL.H"
 
-extern unsigned nearSegment;			/* DS:A956: DS, for a text in DGROUP */
-extern int (far *moreRoom)(void);		/* DS:A95A: called when the text is full: gives the number of bytes more, or 0. Or 0 */
+/* names that give the place in _BSS: see DEBUGTAB.H */
+#define outputSegment		outputSegmentSet
+#define digitsWanted		ownDigitsWanted
+#define resultIsError		ownResultIsError
+#define resultText		ideResultText
+
+extern unsigned dsOfIde;			/* DS:A956: DS, for a text in DGROUP */
+extern int (far *growOutput)(void);		/* DS:A95A: called when the text is full: gives the number of bytes more, or 0. Or 0 */
 extern unsigned far *outputSegment;		/* DS:A95E: where the segment of the text is */
-extern char far *outputEnd;			/* DS:A962: only the offset counts */
+extern char far *endOfOutput;			/* DS:A962: only the offset counts */
 extern char near *outputAt;			/* DS:A966: the next character goes here */
 extern char valueText[256];			/* DS:B962 */
-
-extern unsigned char ERROR_JUMP_BUFFER[];
-extern int far pascal SET_JUMP(void far *frame);
-
-typedef struct { unsigned m0, m1, m2, m3, signAndExponent; } extended;	/* 80 bits, as in LONGDBL.H of td/src */
 
 extern signed char digitsWanted;			/* DS:A94B: from the format behind the expression: 2 to 18, or another number */
 extern int resultIsError;				/* DS:A94C: -1 before, 1: resultText is a message */
 extern char far *resultText;				/* DS:A94E: where the evaluator writes */
-extern unsigned repeatCount;				/* DS:A954: from the format; 0: one value */
+extern unsigned numberOfValues;				/* DS:A954: from the format; 0: one value */
 
 /* ---- SHOWVAL.C */
 extern void far *findAddress(unsigned node);

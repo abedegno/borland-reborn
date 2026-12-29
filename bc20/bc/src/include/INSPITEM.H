@@ -1,8 +1,11 @@
-/* INSPITEM.H: what an Inspector window shows: a value of the debugged program, and its parts line by line. The windows themselves are
-   in ovr164; they hold a block of memory for each value */
+/* INSPITEM.H: what an Inspector window shows: a value of the debugged program, and its parts line by line. A window has
+   a block of memory for each value */
 #ifndef INSPITEM_H
 #define INSPITEM_H
 #include "DEBUGTAB.H"
+#include "CATCH.H"
+#include "COMPILER.H"
+#include "HEAPPOOL.H"
 
 /* the program's type as a whole: in the table it takes one record or two (typeRecord of DEBUGTAB.H) */
 typedef struct {
@@ -45,9 +48,6 @@ typedef struct { unsigned offset, bit; } memberPlace;
 typedef struct { unsigned char shift, width; } bitPlace;		/* width 0: no bit field */
 typedef struct { sourceLine line; int column; } textPlace;		/* line.file 0: where the program stands */
 
-/* currentModule and what follows it, as a whole */
-typedef struct { moduleRecord *module; unsigned scopeNumber, function; unsigned char flags; } debugPlace;
-#define CURRENT_PLACE	(*(debugPlace *)&currentModule)
 
 /* A member of a class or of its base classes, in a list in the item's block */
 typedef struct classMember {
@@ -75,7 +75,7 @@ typedef struct {
 } foundName;
 #define FOUND_STATIC	0
 #define FOUND_IN_FRAME	1
-#define FOUND_NOWHERE	2		/* the symbol has no value here: noFrame */
+#define FOUND_NOWHERE	2		/* the symbol has no value here: outOfScope */
 
 /* The record at the start of an item's block; the texts and lists lie behind it. The near pointers are offsets in the block */
 typedef struct {
@@ -131,10 +131,17 @@ typedef struct {
 #define ITEM_WRONG	1		/* there is a message in TOKEN_TEXT_BUFFER */
 #define ITEM_NO_ROOM	2
 
+/* names that give the place in _BSS: see DEBUGTAB.H */
+#define itemBlock		debugItemBlockCurrent
+#define namesAreSaved		namesAreSavedVar
+#define objectAt		objectAtKnown
 extern unsigned far *itemBlock;		/* DS:A8EC: the word with the segment of the item's block */
-extern unsigned itemUsed, itemSize;	/* DS:A8DA, A8DC: of the block */
+extern unsigned itemUsed, itemRoom;	/* DS:A8DA, A8DC: of the block */
 #define ITEM(field)	(((inspectedItem _seg *)*itemBlock + item)->field)	/* ITEM is a near pointer that is 0 */
 #define IN_ITEM(offset)	MK_FP(*itemBlock, offset)
+/* the two words of a far pointer */
+#define SEGMENT_OF(p)	(((unsigned *)&(p))[1])
+#define OFFSET_OF(p)	(*(unsigned *)&(p))
 #define TEXT_LINE	80		/* the most characters of a name, a type and a title */
 
 extern signed char showInherited, showFunctions, showDecimal, showHex;	/* DS:2F4A to 2F4D: setFormat() */
@@ -144,15 +151,10 @@ extern unsigned shownSize;		/* DS:A8F2: how many bytes showParts() has shown */
 extern void far *objectAt;		/* DS:A920: the object of which the functions of CLASSES.C work out something */
 extern unsigned USE_STATE;		/* DS:2F4E */
 extern unsigned EVALUATION_JUMP_BUFFER[];	/* DS:A8DE: for running out of memory */
-extern void LONG_JUMP(void far *frame, int value);
-extern unsigned HEAPBLOCKSIZE(unsigned far *block);
-extern void far * far pascal RTL_STRNCPY(char far *to, char far *from, unsigned count);
-extern void STRING_APPEND_N(char far *to, char far *from, unsigned size);
-extern char near TOKEN_TEXT_BUFFER[];
-extern unsigned mainSegment;		/* DS:A8D8 */
-extern unsigned errnoSegment;		/* DS:A8F4 */
+extern unsigned codeOfMain;		/* DS:A8D8 */
+extern unsigned errnoIsIn;		/* DS:A8F4 */
 
-/* ---- INSPITEM.C, ovr196 */
+/* ---- INSPITEM.C */
 extern int isOld(unsigned far *block);
 extern int setPartValue(unsigned far *block, unsigned line, char far *text);
 extern unsigned segmentRegister(char kind);
@@ -178,7 +180,7 @@ extern void declaration(unsigned type, char _ss *to, char far *name, unsigned si
 extern int getTextRoom(void);
 extern unsigned reserveRoom(unsigned size);
 
-/* ---- CLASSES.C, ovr197 */
+/* ---- CLASSES.C */
 extern int targetOfThunk(char far *code, int far *adjust, void far * far *target);
 extern int memberOfClass(int class, char far *name, void far *object, void far * far *at, unsigned far *type, bitPlace far *bits);
 extern void copyBases(unsigned class, unsigned type);
@@ -194,7 +196,7 @@ extern char getMethod(unsigned far *block, unsigned line, unsigned class, int is
 extern classMember *listClass(unsigned class, void far *object, unsigned _ss *members, unsigned _ss *functions);
 extern void countMembersShown(unsigned far *block, unsigned _ss *members, unsigned _ss *functions);
 
-/* ---- EVALUATE.C, ovr198 */
+/* ---- EVALUATE.C */
 /* TEXT is an expression, with a format behind a comma; the names are those of PLACE. RESULT: its value, or a message. *ISCHANGEABLE:
    modifyExpressionValue() can give it another value. Both return 0, or how far the text was read when an error was found, from 1 on */
 extern int expressionAsText(char far *text, char far *result, int far *isChangeable, int sideEffects, textPlace place, int unused);

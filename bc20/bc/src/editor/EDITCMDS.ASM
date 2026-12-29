@@ -9,70 +9,17 @@
 
 	locals
 	include EDIT.INC
+	include KEYTABLE.INC
 
 _DATA	segment	word public 'DATA'
 	extrn	editData:dword
 _DATA	ends
 
-	extrn	EK_END_UNDO_GROUP:far, EK_INSERT_LITERAL:far, EK_LOAD_EDIT:far, EK_TYPE_CHAR:far
-	extrn	MCMD_BACKSPACE_DELETE:far, MCMD_BLOCK_WRITE:far, MCMD_BOTTOM_OF_SCREEN:far
-	extrn	MCMD_CLEAR_TEXT:far, MCMD_COPY_BLOCK:far, MCMD_CURSOR_CHAR_LEFT:far
-	extrn	MCMD_CURSOR_CHAR_RIGHT:far, MCMD_CURSOR_DOWN:far, MCMD_CURSOR_LEFT:far
-	extrn	MCMD_CURSOR_RIGHT:far, MCMD_CURSOR_SWITCHED_LEFT:far
-	extrn	MCMD_CURSOR_SWITCHED_RIGHT:far, MCMD_CURSOR_UP:far, MCMD_DELETE_BLOCK:far
-	extrn	MCMD_DELETE_CHARACTER:far, MCMD_DELETE_LINE:far, MCMD_DELETE_TO_END_OF_LINE:far
-	extrn	MCMD_DELETE_WORD:far, MCMD_END_CURSOR:far, MCMD_FIX_CURSOR_POS:far
-	extrn	MCMD_FIX_SCREEN_POS:far, MCMD_GET_CURSOR:far, MCMD_GO_TO_POSITION:far
-	extrn	MCMD_GOTO_OLD_LINE:far, MCMD_HIDE_BLOCK:far, MCMD_HOME_CURSOR:far
-	extrn	MCMD_INDENT_BLOCK:far, MCMD_INSERT_STRING:far, MCMD_INSERT_TEXT:far
-	extrn	MCMD_LEFT_OF_LINE:far, MCMD_MARK_BUF_MODIFIED:far, MCMD_MARK_BUF_UNMODIFIED:far
-	extrn	MCMD_MATCH_PAIR_LEFT:far, MCMD_MATCH_PAIR_RIGHT:far, MCMD_MOVE_BLOCK:far
-	extrn	MCMD_MOVE_TO_BLOCK_BEG:far, MCMD_MOVE_TO_BLOCK_END:far, MCMD_MOVE_TO_MARK:far
-	extrn	MCMD_MOVE_TO_PREV_POS:far, MCMD_MOVE_TO_TEMP_POS:far, MCMD_NUMBER_LINES:far
-	extrn	MCMD_OLD_LINE_NUMBER:far, MCMD_OUTDENT_BLOCK:far, MCMD_PAGE_DOWN:far
-	extrn	MCMD_PAGE_UP:far, MCMD_READ_BLOCK:far, MCMD_READ_CHAR_AT_TEMP:far
-	extrn	MCMD_READ_FILE:far, MCMD_REDO:far, MCMD_REPLACE_FOUND:far
-	extrn	MCMD_RIGHT_OF_LINE:far, MCMD_RIGHT_OF_WORD:far, MCMD_SCROLL_DOWN:far
-	extrn	MCMD_SCROLL_FORWARD_PAGE:far, MCMD_SCROLL_PRIOR_PAGE:far, MCMD_SCROLL_UP:far
-	extrn	MCMD_SEARCH:far, MCMD_SET_AUTO_INDENT:far, MCMD_SET_AUTO_OUTDENT:far
-	extrn	MCMD_SET_BLOCK_BEG:far, MCMD_SET_BLOCK_END:far, MCMD_SET_CURSOR_THROUGH_TABS:far
-	extrn	MCMD_SET_INSERT_MODE:far, MCMD_SET_MARK:far, MCMD_SET_OPTIMAL_FILL_MODE:far
-	extrn	MCMD_SET_PREV_POS:far, MCMD_SET_TABBING_MODE:far, MCMD_SET_TEMP_POS:far
-	extrn	MCMD_SHOW_BLOCK:far, MCMD_SMART_TAB:far, MCMD_SWAP_PREV_POS:far
-	extrn	MCMD_TOGGLE_AUTO_INDENT:far, MCMD_TOGGLE_AUTO_OUTDENT:far
-	extrn	MCMD_TOGGLE_CURSOR_THROUGH_TABS:far, MCMD_TOGGLE_HIDE_BLOCK:far
-	extrn	MCMD_TOGGLE_INSERT:far, MCMD_TOGGLE_OPTIMAL_FILL_MODE:far
-	extrn	MCMD_TOGGLE_TABBING_MODE:far, MCMD_TOP_OF_SCREEN:far, MCMD_UNDO:far
-	extrn	MCMD_WORD_LEFT:far, MCMD_WORD_RIGHT:far, MCMD_WRITE_FILE:far
-
 COMMANDS	equ	98
-KEYTABLE	struc
-keySize		dw	?
-keyPairs	dw	?		; what MCMD_MATCH_PAIR_RIGHT knows
-wordChars	db	32 dup (?)	; a set of characters
-commandKeys	db	32 dup (?)	; and of the keys in the first list
-keyOffset	dw	?		; the lists: this and the next word for each
-keyCount	dw	?
-KEYTABLE	ends
-
-KEYENTRY	struc
-keyChar		db	?
-keyShift	db	?		; SAME_
-keyMacro	dw	?		; offset
-KEYENTRY	ends
-SAME_CTRL	equ	1		; of the keys after the first: Ctrl and the letter is the same as the letter
-SAME_CASE	equ	2
-
 LITERAL		equ	80h		; keyList: MCMD_INSERT_LITERAL was the last command
 
 EDIT0_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT0_TEXT, ds:EDITDATA, ss:DGROUP
-; the other modules of this segment
-	extrn	EK_CENTER_FIX_SCREEN_POS:far, EK_COMBINE_TWO_SEGMENTS:far
-	extrn	EK_PAINT_IF_NO_KEY:far, MCMD_CENTER_FIX_SCREEN_POS:far, MCMD_COUNT_LINES:far
-	extrn	MCMD_FILE_CLOSE:far, MCMD_FULL_PAINT_SCREEN:far, MCMD_OPEN_TEXT:far
-	extrn	MCMD_PACK_SEGMENTS:far, MCMD_PAINT_SCREEN:far, MCMD_READ_TEXT:far, MCMD_SEEK:far
-	extrn	MCMD_SMART_REFRESH_SCREEN:far
+	assume	cs:EDIT0_TEXT, ds:nothing, ss:DGROUP
 	public	EK_DO_KEY, EK_NEXT_COMMAND_BYTE, EK_RUN_CMD, MCMD_INSERT_LITERAL, MCMD_MACRO_END
 	public	MCMD_NEXT_KEY_TABLE, MCMD_NOP, MCMD_RETURN
 
@@ -182,11 +129,11 @@ commands	label	dword
 EK_DO_KEY	proc	far
 	EDITPROC
 	sub	ax, ax
-	mov	result, ax
-	mov	failures, al
-	les	bx, win.keyTable
+	mov	ds:result, ax
+	mov	ds:failures, al
+	les	bx, ds:win.keyTable
 	mov	es, es:[bx]
-	mov	ax, key
+	mov	ax, ds:key
 	cmp	ax, 0effh		; Ctrl-Backspace, as some BIOSes give it
 	jne	@@notCtrlBack
 	mov	ah, 1bh
@@ -205,11 +152,11 @@ EK_DO_KEY	proc	far
 	mov	ah, al
 @@noScan:
 	sub	al, al
-	mov	key, ax
+	mov	ds:key, ax
 @@haveKey:
 	sub	bx, bx
-	xchg	keyList, bl
-	mov	blockBreaks, bl
+	xchg	ds:keyList, bl
+	mov	ds:blockBreaks, bl
 @@search:
 	shl	bl, 1
 	jne	@@list
@@ -218,7 +165,7 @@ EK_DO_KEY	proc	far
 @@firstKey:
 	test	al, al
 	jne	@@inSet
-	mov	al, byte ptr key+1
+	mov	al, byte ptr ds:key+1
 	mov	bx, 2
 	jmp	@@list
 @@inSet:
@@ -319,18 +266,18 @@ EK_DO_KEY	proc	far
 @@greyKey:
 	mov	al, ah
 	sub	ah, ah
-	mov	key, ax
+	mov	ds:key, ax
 	sub	bh, bh
-	mov	bl, blockBreaks
+	mov	bl, ds:blockBreaks
 	jmp	@@search
 @@unknown:
 	call	EK_COMBINE_TWO_SEGMENTS	; a key of a list after the first, or without a character
 	call	EK_LOAD_EDIT
-	mov	ax, -1
-	mov	result, ax
+	mov	ax, NOT_DONE
+	mov	ds:result, ax
 	jmp	@@leave
 @@insert:
-	cmp	blockBreaks, 0
+	cmp	ds:blockBreaks, 0
 	jne	@@notFound
 	call	EK_END_UNDO_GROUP
 	call	EK_TYPE_CHAR
@@ -350,25 +297,25 @@ EK_DO_KEY	proc	far
 	jmp	@@finish
 @@found:
 	mov	al, es:[bx].keyShift
-	mov	keyModifier, al
+	mov	ds:keyModifier, al
 	mov	ax, es:[bx].keyMacro
-	mov	macroPlace, ax
+	mov	ds:macroPlace, ax
 	call	EK_END_UNDO_GROUP
 	call	EK_LOAD_EDIT
 @@nextCommand:
-	les	bx, win.keyTable	; the macro
+	les	bx, ds:win.keyTable	; the macro
 	mov	es, es:[bx]
-	mov	bx, macroPlace
+	mov	bx, ds:macroPlace
 	mov	al, es:[bx]
-	inc	macroPlace
+	inc	ds:macroPlace
 	mov	ah, 0
 	cmp	al, 1
 	jbe	@@command
 ; after MCMD_INSERT_LITERAL the next byte is a character
-	test	keyList, LITERAL
+	test	ds:keyList, LITERAL
 	je	@@command
-	and	keyList, low (not LITERAL)
-	mov	byte ptr key, al
+	and	ds:keyList, low (not LITERAL)
+	mov	byte ptr ds:key, al
 	call	EK_INSERT_LITERAL
 	jmp	@@done
 @@command:
@@ -387,13 +334,13 @@ EK_DO_KEY	proc	far
 	assume	ds:DGROUP
 	lds	bx, editData
 	mov	ds, [bx]
-	assume	ds:EDITDATA
-	mov	ax, result
+	assume	ds:nothing
+	mov	ax, ds:result
 	test	ax, ax
 	je	@@nextCommand
 @@finish:
 	sub	ax, ax
-	mov	al, failures
+	mov	al, ds:failures
 	test	al, al
 	je	@@noFailure
 	push	ax
@@ -402,13 +349,13 @@ EK_DO_KEY	proc	far
 	call	MCMD_FULL_PAINT_SCREEN
 	call	EK_LOAD_EDIT
 	pop	ax
-	mov	result, ax
-	mov	failures, al
-	mov	ax, -2
+	mov	ds:result, ax
+	mov	ds:failures, al
+	mov	ax, ENGINE_ERROR
 	jmp	@@leave
 @@noFailure:
-	mov	ax, result
-	cmp	ax, -2
+	mov	ax, ds:result
+	cmp	ax, MACRO_DONE
 	jne	@@leave
 	sub	ax, ax
 @@leave:
@@ -423,7 +370,7 @@ MCMD_RETURN	proc	far
 	call	EK_NEXT_COMMAND_BYTE
 	call	EK_LOAD_EDIT
 	xchg	ah, al
-	mov	result, ax
+	mov	ds:result, ax
 	LEAVEPROC
 MCMD_RETURN	endp
 
@@ -434,7 +381,7 @@ MCMD_MACRO_END	proc	far
 	call	EK_END_UNDO_GROUP
 	call	EK_PAINT_IF_NO_KEY
 	call	EK_LOAD_EDIT
-	mov	result, -2
+	mov	ds:result, MACRO_DONE
 	LEAVEPROC
 MCMD_MACRO_END	endp
 
@@ -442,13 +389,13 @@ MCMD_MACRO_END	endp
 EK_RUN_CMD	proc	far
 	EDITPROC
 	sub	ax, ax
-	mov	result, ax
-	mov	failures, al
-	mov	al, byte ptr key
+	mov	ds:result, ax
+	mov	ds:failures, al
+	mov	al, byte ptr ds:key
 	mov	ah, 0
 	cmp	ax, COMMANDS
 	jb	@@known
-	mov	ax, -1
+	mov	ax, NOT_DONE
 	jmp	@@leave
 @@known:
 	shl	ax, 1
@@ -461,9 +408,9 @@ EK_RUN_CMD	proc	far
 	assume	ds:DGROUP
 	lds	bx, editData
 	mov	ds, [bx]
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	sub	ax, ax
-	mov	al, failures
+	mov	al, ds:failures
 	test	al, al
 	je	@@noFailure
 	push	ax
@@ -471,13 +418,13 @@ EK_RUN_CMD	proc	far
 	call	MCMD_FULL_PAINT_SCREEN
 	call	EK_LOAD_EDIT
 	pop	ax
-	mov	result, ax
-	mov	failures, al
-	mov	ax, -2
+	mov	ds:result, ax
+	mov	ds:failures, al
+	mov	ax, ENGINE_ERROR
 	jmp	@@leave
 @@noFailure:
-	mov	ax, result
-	cmp	ax, -2
+	mov	ax, ds:result
+	cmp	ax, MACRO_DONE
 	jne	@@leave
 	sub	ax, ax
 @@leave:
@@ -489,14 +436,14 @@ MCMD_NEXT_KEY_TABLE	proc	far
 	EDITPROC
 	call	EK_NEXT_COMMAND_BYTE
 	call	EK_LOAD_EDIT
-	mov	keyList, al
+	mov	ds:keyList, al
 	LEAVEPROC
 MCMD_NEXT_KEY_TABLE	endp
 
 ; command: the next key is a character
 MCMD_INSERT_LITERAL	proc	far
 	EDITPROC
-	mov	keyList, LITERAL
+	mov	ds:keyList, LITERAL
 	LEAVEPROC
 MCMD_INSERT_LITERAL	endp
 
@@ -510,14 +457,48 @@ MCMD_NOP	endp
 EK_NEXT_COMMAND_BYTE	proc	far
 	EDITPROC
 	push	es
-	les	bx, win.keyTable
+	les	bx, ds:win.keyTable
 	mov	es, es:[bx]
-	mov	bx, macroPlace
+	mov	bx, ds:macroPlace
 	mov	al, es:[bx]
 	pop	es
-	inc	macroPlace
+	inc	ds:macroPlace
 	LEAVEPROC
 EK_NEXT_COMMAND_BYTE	endp
 
+; the other modules of this segment
+	extrn	EK_CENTER_FIX_SCREEN_POS:far, EK_COMBINE_TWO_SEGMENTS:far, EK_PAINT_IF_NO_KEY:far
+	extrn	MCMD_CENTER_FIX_SCREEN_POS:far, MCMD_COUNT_LINES:far, MCMD_FILE_CLOSE:far
+	extrn	MCMD_FULL_PAINT_SCREEN:far, MCMD_OPEN_TEXT:far, MCMD_PACK_SEGMENTS:far, MCMD_PAINT_SCREEN:far
+	extrn	MCMD_READ_TEXT:far, MCMD_SEEK:far, MCMD_SMART_REFRESH_SCREEN:far
+
 EDIT0_TEXT	ends
+
+	extrn	EK_END_UNDO_GROUP:far, EK_INSERT_LITERAL:far, EK_LOAD_EDIT:far, EK_TYPE_CHAR:far
+	extrn	MCMD_BACKSPACE_DELETE:far, MCMD_BLOCK_WRITE:far, MCMD_BOTTOM_OF_SCREEN:far
+	extrn	MCMD_CLEAR_TEXT:far, MCMD_COPY_BLOCK:far, MCMD_CURSOR_CHAR_LEFT:far
+	extrn	MCMD_CURSOR_CHAR_RIGHT:far, MCMD_CURSOR_DOWN:far, MCMD_CURSOR_LEFT:far, MCMD_CURSOR_RIGHT:far
+	extrn	MCMD_CURSOR_SWITCHED_LEFT:far, MCMD_CURSOR_SWITCHED_RIGHT:far, MCMD_CURSOR_UP:far
+	extrn	MCMD_DELETE_BLOCK:far, MCMD_DELETE_CHARACTER:far, MCMD_DELETE_LINE:far
+	extrn	MCMD_DELETE_TO_END_OF_LINE:far, MCMD_DELETE_WORD:far, MCMD_END_CURSOR:far
+	extrn	MCMD_FIX_CURSOR_POS:far, MCMD_FIX_SCREEN_POS:far, MCMD_GET_CURSOR:far
+	extrn	MCMD_GO_TO_POSITION:far, MCMD_GOTO_OLD_LINE:far, MCMD_HIDE_BLOCK:far, MCMD_HOME_CURSOR:far
+	extrn	MCMD_INDENT_BLOCK:far, MCMD_INSERT_STRING:far, MCMD_INSERT_TEXT:far, MCMD_LEFT_OF_LINE:far
+	extrn	MCMD_MARK_BUF_MODIFIED:far, MCMD_MARK_BUF_UNMODIFIED:far, MCMD_MATCH_PAIR_LEFT:far
+	extrn	MCMD_MATCH_PAIR_RIGHT:far, MCMD_MOVE_BLOCK:far, MCMD_MOVE_TO_BLOCK_BEG:far
+	extrn	MCMD_MOVE_TO_BLOCK_END:far, MCMD_MOVE_TO_MARK:far, MCMD_MOVE_TO_PREV_POS:far
+	extrn	MCMD_MOVE_TO_TEMP_POS:far, MCMD_NUMBER_LINES:far, MCMD_OLD_LINE_NUMBER:far
+	extrn	MCMD_OUTDENT_BLOCK:far, MCMD_PAGE_DOWN:far, MCMD_PAGE_UP:far, MCMD_READ_BLOCK:far
+	extrn	MCMD_READ_CHAR_AT_TEMP:far, MCMD_READ_FILE:far, MCMD_REDO:far, MCMD_REPLACE_FOUND:far
+	extrn	MCMD_RIGHT_OF_LINE:far, MCMD_RIGHT_OF_WORD:far, MCMD_SCROLL_DOWN:far
+	extrn	MCMD_SCROLL_FORWARD_PAGE:far, MCMD_SCROLL_PRIOR_PAGE:far, MCMD_SCROLL_UP:far, MCMD_SEARCH:far
+	extrn	MCMD_SET_AUTO_INDENT:far, MCMD_SET_AUTO_OUTDENT:far, MCMD_SET_BLOCK_BEG:far
+	extrn	MCMD_SET_BLOCK_END:far, MCMD_SET_CURSOR_THROUGH_TABS:far, MCMD_SET_INSERT_MODE:far
+	extrn	MCMD_SET_MARK:far, MCMD_SET_OPTIMAL_FILL_MODE:far, MCMD_SET_PREV_POS:far
+	extrn	MCMD_SET_TABBING_MODE:far, MCMD_SET_TEMP_POS:far, MCMD_SHOW_BLOCK:far, MCMD_SMART_TAB:far
+	extrn	MCMD_SWAP_PREV_POS:far, MCMD_TOGGLE_AUTO_INDENT:far, MCMD_TOGGLE_AUTO_OUTDENT:far
+	extrn	MCMD_TOGGLE_CURSOR_THROUGH_TABS:far, MCMD_TOGGLE_HIDE_BLOCK:far, MCMD_TOGGLE_INSERT:far
+	extrn	MCMD_TOGGLE_OPTIMAL_FILL_MODE:far, MCMD_TOGGLE_TABBING_MODE:far, MCMD_TOP_OF_SCREEN:far
+	extrn	MCMD_UNDO:far, MCMD_WORD_LEFT:far, MCMD_WORD_RIGHT:far, MCMD_WRITE_FILE:far
+
 	end

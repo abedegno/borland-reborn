@@ -1,13 +1,15 @@
 ; LINKER.INC: what every module of the linker includes.
 ;
-; The linker is Turbo Link 4.0 (Borland C++ 2.0). Three programs have it, and these files are the source of all three:
+; The linker is Turbo Link 4.0 (Borland C++ 2.0). Four programs have it, and these files are the source of all four:
 ;   TLINK.EXE;
 ;   TLINKX.OVY, the linker in protected mode: IFDEF TLINKX (../../../xloader/src/ovy/tlinkx);
-;   the linker inside the IDE, BC.EXE: IFDEF IDE, a segment of its own with other places for the variables (TLVARS.INC).
+;   the linker inside the IDE, BC.EXE: IFDEF IDE, a segment of its own with other places for the variables (TLVARS.INC);
+;   the same in the protected-mode IDE, BCX.OVY: IFDEF BCX besides IDE.
 ; It is hand-written 286 assembler. The C++ name demangler (UNMANGLE.C), the run-time routines and the far-memory heap (heap/) are
 ; separate.
 ;
 ; Each line has its address: ;@nnnnn in the image of TLINK.EXE, ;=nnnnn in TLINKX.OVY, ;+nnnn in the segment of BC.EXE.
+; The few lines that only BCX.OVY has are without one.
 ; tools/asmcheck.py compares every line with TLINK.EXE.
 ;
 ; The modules, in TLINK.EXE's order: TLSTART, CMDLINE, PASS1, PASS2, EXTDICT, DEBUGINF, POOLS, LINK, SUPPORT, TEXTOUT, NEWEXE, DEFFILE,
@@ -92,11 +94,15 @@ ifdef	IDE
 	extrn	LONG_JUMP:far
 	extrn	LOCK_HEAP_NODE:far
 	extrn	UNLOCK_HEAP_NODE:far
-	extrn	OVR_ENSURE_IMAGE_LOADED:far
+	global	OVR_ENSURE_IMAGE_LOADED:far
 endif
 
 DGROUP	group	_DATA
+ifdef	IDE	; as the C modules around it: a paragraph would move the data behind it
+_DATA	segment word public 'DATA'
+else
 _DATA	segment para public 'DATA'
+endif
 	extrn	ACTIVE_HEAP:word
 _DATA	ends
 endif
@@ -113,13 +119,16 @@ ifdef	IDE
 	extrn	IDE_OWNER_TAG:word
 	extrn	OUTPUT_STARTED:byte
 	extrn	LINK_PARAMETERS:byte
-	extrn	LINKMODULE:word
+	extrn	DEBUGLINKMODULESAVED:word
 	extrn	CURRENT_FILE_NAME:word
-	extrn	LINKLIMITNUMBER:word
+	extrn	IDELINKLIMITNUMBER:word
 	extrn	COMPILER_USE:byte
 	extrn	FILEERROR:word
 	extrn	ERROR_JUMP_BUFFER:byte
 	extrn	CTRL_BREAK_SEEN:word
+; linkModule and linkLimitNumber of bc/src/include/MESSAGE.H, which has the reason for the longer names
+LINKMODULE	equ	<DEBUGLINKMODULESAVED>
+LINKLIMITNUMBER	equ	<IDELINKLIMITNUMBER>
 TABLES_SEGMENT	equ	<ss:LINKER_TABLES_SEGMENT>	; paragraph of the linker's tables
 else
 TABLES_SEGMENT	equ	<cs:DATA_SEGMENT>
@@ -144,6 +153,39 @@ ifdef	IDE
 	pop	si
 else
 	mov	SREG, word ptr ds:[WHERE]
+endif
+	endm
+; A pool's free pointer is loaded with LES. The block can be out of memory then. In real mode the segment that LES loads is only wrong,
+; and it is loaded again after the block is there (RELOADSEG, RELOADTAB). In protected mode the selector of such a block is no longer
+; valid, and LES would be stopped by the processor; so BCX.OVY fetches the block first (TOUCHSEG, TOUCHTAB). (The reason is inferred.)
+TOUCHSEG	macro	WHERE
+ifdef	BCX
+	push	si
+	lea	si, [WHERE]
+	call	TOUCH_HEAP_BLOCK
+	pop	si
+endif
+	endm
+TOUCHTAB	macro	WHERE
+ifdef	BCX
+	push	si
+	mov	si, WHERE
+	call	TOUCH_HEAP_BLOCK
+	pop	si
+endif
+	endm
+RELOADSEG	macro	SREG, WHERE
+ifdef	IDE
+ifndef	BCX
+	LOADSEG	SREG, <WHERE>
+endif
+endif
+	endm
+RELOADTAB	macro	SREG, WHERE
+ifdef	IDE
+ifndef	BCX
+	LOADTAB	SREG, <WHERE>
+endif
 endif
 	endm
 OUTCALL	macro	PROCEDURE		; a call out of the linker
@@ -182,7 +224,45 @@ endif
 	endm
 
 
-	global	MESSAGE_TABLE:word	; TLDATA.ASM
+; The linker's own names (BUILTIN_SYMBOLS in LINK.ASM) are among the code in real mode. In both protected-mode programs they are a segment
+; of their own. Why is not known: code can be read there too.
+; NAMES_BEGIN, NAMES_END: around the names, in the code segment. NAMES_SEGMENT: their segment. NAMES_TO_ES: ES = their segment.
+ifdef	TLINKX
+NAMES_APART	equ	1
+NAMES_SEGMENT	equ	197h	; its selector in TLINKX.OVY
+BUILTIN_NAME_TEXT	segment para public 'CODE'
+BUILTIN_NAME_TEXT	ends
+endif
+ifdef	BCX
+NAMES_APART	equ	1
+NAMES_SEGMENT	equ	<seg BUILTIN_SYMBOLS>
+BUILTIN_NAME_TEXT	segment para public 'FAR_DATA'
+BUILTIN_NAME_TEXT	ends
+endif
+ifndef	NAMES_APART
+NAMES_SEGMENT	equ	<cs>
+endif
+NAMES_BEGIN	macro
+ifdef	NAMES_APART
+	CODE_END
+BUILTIN_NAME_TEXT	segment
+endif
+	endm
+NAMES_END	macro
+ifdef	NAMES_APART
+BUILTIN_NAME_TEXT	ends
+	CODE_BEGIN
+endif
+	endm
+NAMES_TO_ES	macro
+ifdef	NAMES_APART
+	mov	ax, NAMES_SEGMENT
+	mov	es, ax
+else
+	push	cs
+	pop	es
+endif
+	endm
 
 ; The code segment. TLINK's modules start at a paragraph, the IDE's do not. TLDATA.ASM has nothing in it, but this include file opens
 ; it there too, and so the code of TLINKX.OVY goes on to the next paragraph.

@@ -15,8 +15,8 @@
 #include "MENUS.H"
 #include "IDEMAIN.H"
 #include "EDBUFFER.H"
+#include "IDETEXT.H"
 
-#define HISTORY_SIZE	20
 #define MARKED_COLOURS	12		/* in the colours of the window: four for the marked block */
 
 struct helpPage helpPage = { 0 };		/* DS:2BFE: that of the help window */

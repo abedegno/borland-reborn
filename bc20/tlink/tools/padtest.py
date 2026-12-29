@@ -15,8 +15,8 @@ session of its own. The programs, maps and console logs must be the same, byte f
     p300       299 or 301 bytes at every point, and TLINK's tables (TLBSS) 7BD2h bytes
                instead of 7AC0h (TLBSS_SIZE in TABLES.INC and the reserve in TLDATA.ASM)
     tlbss      only the tables made 7BD2h bytes
-    negative   3 bytes inside BUILTIN_NAMES, which PREDEFINED_NAMES addresses as
-               BUILTIN_NAMES+k: the linker's own segment and class names come out wrong (it
+    negative   3 bytes inside BUILTIN_SYMBOLS, which PREDEFINED_NAMES addresses as
+               BUILTIN_SYMBOLS+k: the linker's own segment and class names come out wrong (it
                passes when the outputs differ)
 
 The link jobs: TASM's modules (bc20/tasm/src, assembled with TASM /ml) with /m /s /l, their
@@ -53,8 +53,8 @@ POINTS = {
     'DEF_CHAR_CLASSES':  Pad('core/DEFFILE.ASM', r';@0A7DA$'),
     'FIND_DEF_KEYWORD':  Pad('core/DEFFILE.ASM', r';@0AC53$'),
     'TLDATA start':      Pad('core/TLDATA.ASM', r"^TLDATA\tsegment .*'TLDATA'", 'data', 'after'),
-    # negative control: inside BUILTIN_NAMES, after its first line
-    'inside BUILTIN_NAMES': Pad('core/LINK.ASM', r';@05780$', 'data', 'after'),
+    # negative control: inside BUILTIN_SYMBOLS, after its first line
+    'inside BUILTIN_SYMBOLS': Pad('core/LINK.ASM', r'^BUILTIN_SYMBOLS\tdb\b', 'data', 'after'),
 }
 CODE = ['code start', 'EXTENSIONS', 'BUILTIN_NAMES', 'READ_MODULE', 'DEFAULT_STUB', 'DEF_CHAR_CLASSES',
         'FIND_DEF_KEYWORD']
@@ -73,7 +73,7 @@ CONFIGS = [
     Config('p300', cycle(CODE, [299, 301]) + [('TLDATA start', 301)], TLBSS,
            note='about 300 bytes everywhere, tables 7BD2h bytes'),
     Config('tlbss', [], TLBSS, note='tables 7BD2h bytes'),
-    Config('negative', [('inside BUILTIN_NAMES', 3)], expect='differ',
+    Config('negative', [('inside BUILTIN_SYMBOLS', 3)], expect='differ',
            note='3 bytes inside an item addressed as NAME+k: must differ'),
     Config('corestart', [('core start', 301)], note='301 bytes before CORE_START and DATA_SEGMENT'),
 ]

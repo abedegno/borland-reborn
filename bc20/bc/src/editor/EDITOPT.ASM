@@ -9,7 +9,7 @@
 	extrn	EK_LOAD_EDIT:far
 
 EDIT2_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 	public	MCMD_SET_AUTO_INDENT, MCMD_SET_AUTO_OUTDENT, MCMD_SET_CURSOR_THROUGH_TABS
 	public	MCMD_SET_INSERT_MODE, MCMD_SET_OPTIMAL_FILL_MODE, MCMD_SET_TABBING_MODE
 	public	MCMD_TOGGLE_AUTO_INDENT, MCMD_TOGGLE_AUTO_OUTDENT
@@ -18,74 +18,74 @@ EDIT2_TEXT	segment	byte public 'CODE'
 
 MCMD_TOGGLE_INSERT	proc	far
 	EDITPROC
-	xor	win.options, INSERT_MODE
+	xor	ds:win.options, OVERWRITE_MODE
 	LEAVEPROC
 MCMD_TOGGLE_INSERT	endp
 
-; What it does is to clear it
+; characters are inserted from now on
 MCMD_SET_INSERT_MODE	proc	far
 	EDITPROC
-	and	win.options, not INSERT_MODE
+	and	ds:win.options, not OVERWRITE_MODE
 	LEAVEPROC
 MCMD_SET_INSERT_MODE	endp
 
 MCMD_TOGGLE_AUTO_INDENT	proc	far
 	EDITPROC
-	xor	win.options, AUTO_INDENT
+	xor	ds:win.options, AUTO_INDENT
 	LEAVEPROC
 MCMD_TOGGLE_AUTO_INDENT	endp
 
 MCMD_SET_AUTO_INDENT	proc	far
 	EDITPROC
-	or	win.options, AUTO_INDENT
+	or	ds:win.options, AUTO_INDENT
 	LEAVEPROC
 MCMD_SET_AUTO_INDENT	endp
 
 MCMD_TOGGLE_AUTO_OUTDENT	proc	far
 	EDITPROC
-	xor	win.options, AUTO_OUTDENT
+	xor	ds:win.options, AUTO_OUTDENT
 	LEAVEPROC
 MCMD_TOGGLE_AUTO_OUTDENT	endp
 
 MCMD_SET_AUTO_OUTDENT	proc	far
 	EDITPROC
-	or	win.options, AUTO_OUTDENT
+	or	ds:win.options, AUTO_OUTDENT
 	LEAVEPROC
 MCMD_SET_AUTO_OUTDENT	endp
 
 MCMD_TOGGLE_TABBING_MODE	proc	far
 	EDITPROC
-	xor	win.options, TAB_MODE
+	xor	ds:win.options, TAB_MODE
 	LEAVEPROC
 MCMD_TOGGLE_TABBING_MODE	endp
 
 MCMD_SET_TABBING_MODE	proc	far
 	EDITPROC
-	or	win.options, TAB_MODE
+	or	ds:win.options, TAB_MODE
 	LEAVEPROC
 MCMD_SET_TABBING_MODE	endp
 
 MCMD_TOGGLE_OPTIMAL_FILL_MODE	proc	far
 	EDITPROC
-	xor	win.options, OPTIMAL_FILL
+	xor	ds:win.options, OPTIMAL_FILL
 	LEAVEPROC
 MCMD_TOGGLE_OPTIMAL_FILL_MODE	endp
 
 MCMD_SET_OPTIMAL_FILL_MODE	proc	far
 	EDITPROC
-	or	win.options, OPTIMAL_FILL
+	or	ds:win.options, OPTIMAL_FILL
 	LEAVEPROC
 MCMD_SET_OPTIMAL_FILL_MODE	endp
 
 MCMD_TOGGLE_CURSOR_THROUGH_TABS	proc	far
 	EDITPROC
-	xor	win.options, CURSOR_IN_TABS
+	xor	ds:win.options, CURSOR_IN_TABS
 	LEAVEPROC
 MCMD_TOGGLE_CURSOR_THROUGH_TABS	endp
 
 MCMD_SET_CURSOR_THROUGH_TABS	proc	far
 	EDITPROC
-	or	win.options, CURSOR_IN_TABS
+	or	ds:win.options, CURSOR_IN_TABS
 	LEAVEPROC
 MCMD_SET_CURSOR_THROUGH_TABS	endp
 

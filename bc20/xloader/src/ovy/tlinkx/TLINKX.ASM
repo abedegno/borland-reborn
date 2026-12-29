@@ -179,82 +179,9 @@ SELECTOR_TABLE_4	segment para public 'CODE'
 	db	0, 0, 0, 0, 0, 0, 0, 0, 0
 SELECTOR_TABLE_4	ends
 
-; BUILTIN_NAME_TEXT: image 10F30h: BUILTIN_NAMES from DGROUP on (in TLINK.EXE they follow in the code)
+; BUILTIN_NAME_TEXT: image 10F30h: the linker's own names (BUILTIN_SYMBOLS in core/LINK.ASM; in TLINK.EXE they are among the code)
 BUILTIN_NAME_TEXT	segment para public 'CODE'
-	assume	cs:BUILTIN_NAME_TEXT
-FAR_BUILTIN_NAMES	label	byte	; selector 197h:0, TLINK.EXE's BUILTIN_NAMES+18h. The core reaches these names by number (mov si, 0B6h ...: TASM's one pass cannot take a forward reference to this segment)
-	db	6, 'DGROUP', 7, 'BEGDATA', 7, 'ENDCODE', 3, 'BSS', 7, 'FAR_BSS'	;@10F30
-	db	9, '__GHOST__', 6, 'DEBSYM', 6, 'DEBTYP', 8, '_COMDEF_', 5, 'STACK'
-	db	4, 'CODE', 4, '????', 8, '@OVYDATA', 7, 'STUBSEG', 9, '_EXEINFO_'
-	db	7, 'OVRINFO', 0Ch, '__SEGTABLE__', 0Dh, '__SEGTABEND__', 0Bh, '__OVRTRAP__'
-	db	0Bh, '__EXENAME__', 0Bh, '__EXEDATE__', 0Ch, '__OvrPrepare', 5
-	db	'_TEXT', 6, '_edata', 4, '_end', 6, 'FIARQQ', 6, 'FISRQQ', 6, 'FICRQQ'
-	db	6, 'FIERQQ', 6, 'FIDRQQ', 6, 'FIWRQQ', 6
 BUILTIN_NAME_TEXT	ends
-
-; BUILTIN_NAME_TABLE: image 11030h: the last built-in names, then the table of predefined names (PREDEFINED_NAME_REC)
-BUILTIN_NAME_TABLE	segment para public 'CODE'
-	assume	cs:BUILTIN_NAME_TABLE
-	db	'FJARQQ', 6, 'FJSRQQ', 6, 'FJCRQQ', 5, '__WEP', 3, 'WEP'	;@11030
-PREDEFINED_NAMES	label	byte	; selector 197h:11Eh, PREDEFINE_NAMES (PREDEFINED_NAME_REC)
-	dw	offset FAR_BUILTIN_NAMES+4Ah, CODE_NAME	; CODE
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+65h, EXEINFO_NAME	; _EXEINFO_
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+6Fh, OVRINFO_NAME	; OVRINFO
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+5Dh, STUBSEG_NAME	; STUBSEG
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+0, DGROUP_NAME	; DGROUP
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+7, BEGDATA_NAME	; BEGDATA
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+0Fh, ENDCODE_NAME	; ENDCODE
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+17h, BSS_NAME	; BSS
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+1Bh, FAR_BSS_NAME	; FAR_BSS
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+3Bh, COMDEF_NAME	; _COMDEF_
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+44h, STACK_NAME	; STACK
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+23h, GHOST_NAME	; __GHOST__
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+0C3h, TEXT_NAME	; _TEXT
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+2Dh, DEBSYM_NAME	; DEBSYM
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+34h, DEBTYP_NAME	; DEBTYP
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+4Fh, OVERLAY_CLASS_NAME	; ????
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+54h, OVYDATA_NAME	; @OVYDATA
-	db	80h
-	dw	offset FAR_BUILTIN_NAMES+0D5h, 460h	; FIARQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+0DCh, 462h	; FISRQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+0E3h, 464h	; FICRQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+0EAh, 466h	; FIERQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+0F1h, 468h	; FIDRQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+0F8h, 46Ah	; FIWRQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+0FFh, 46Ch	; FJARQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+106h, 46Eh	; FJSRQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+10Dh, 470h	; FJCRQQ
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+11Ah, WEP_NAME	; WEP
-	db	0
-	dw	offset FAR_BUILTIN_NAMES+114h, UNDERSCORE_WEP_NAME	; __WEP
-	db	0
-	db	0, 0, 0, 0, 0, 0
-BUILTIN_NAME_TABLE	ends
 
 ; DGROUP (selector 1A7h, image 110E0h..11702h), as in TLINK.EXE: ACTIVE_HEAP (../../../../tlink/
 ; src/data/HEAPHEAD.ASM), UNMANGLE.C's data, __ctype (../../../../tlink/src/data/CTYPE.ASM) and the

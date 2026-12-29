@@ -12,15 +12,10 @@ _DATA	segment	word public 'DATA'
 	extrn	editorWindow:dword
 _DATA	ends
 
-	extrn	EK_BLOCK_NOT_EMPTY:far, EK_ERROR:far, EK_FIND_CURSOR:far
-	extrn	EK_FIND_CURSOR_LINE:far, EK_GET_COLUMN:far, EK_LOAD_EDIT:far
-	extrn	EK_LOAD_SEGMENT:far, EK_NEXT_COMMAND_BYTE:far, EK_NOTE_PLACE:far
-	extrn	HANDLEADDRESS:far
-
 thisWindow	equ	word ptr [bp+6]	; of the frame that is made for one instruction
 
 EDIT2_TEXT	segment	byte public 'CODE'
-	assume	cs:EDIT2_TEXT, ds:EDITDATA, ss:DGROUP
+	assume	cs:EDIT2_TEXT, ds:nothing, ss:DGROUP
 ; the other modules of this segment
 	extrn	EK_CLEAN_LINE_UP:far
 	public	EK_MOVE_TO_BLOCK_BEG, EK_MOVE_TO_BLOCK_END, EK_MOVE_TO_TEMP_POS, EK_SET_TEMP_POS
@@ -33,13 +28,13 @@ EDIT2_TEXT	segment	byte public 'CODE'
 ; command: the block is not shown any more
 MCMD_HIDE_BLOCK	proc	far
 	EDITPROC
-	test	win.options, HIDE_BLOCK
+	test	ds:win.options, HIDE_BLOCK
 	jne	@@leave
-	or	win.options, HIDE_BLOCK
+	or	ds:win.options, HIDE_BLOCK
 	call	EK_BLOCK_NOT_EMPTY
 	call	EK_LOAD_EDIT
 	je	@@leave
-	or	win.redraw, DRAW_ALL
+	or	ds:win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
 MCMD_HIDE_BLOCK	endp
@@ -47,11 +42,11 @@ MCMD_HIDE_BLOCK	endp
 ; command
 MCMD_TOGGLE_HIDE_BLOCK	proc	far
 	EDITPROC
-	xor	win.options, HIDE_BLOCK
+	xor	ds:win.options, HIDE_BLOCK
 	call	EK_BLOCK_NOT_EMPTY
 	call	EK_LOAD_EDIT
 	je	@@leave
-	or	win.redraw, DRAW_ALL
+	or	ds:win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
 MCMD_TOGGLE_HIDE_BLOCK	endp
@@ -59,13 +54,13 @@ MCMD_TOGGLE_HIDE_BLOCK	endp
 ; command: the block is shown again
 MCMD_SHOW_BLOCK	proc	far
 	EDITPROC
-	test	win.options, HIDE_BLOCK
+	test	ds:win.options, HIDE_BLOCK
 	je	@@leave
-	and	win.options, not HIDE_BLOCK
+	and	ds:win.options, not HIDE_BLOCK
 	call	EK_BLOCK_NOT_EMPTY
 	call	EK_LOAD_EDIT
 	je	@@leave
-	or	win.redraw, DRAW_ALL
+	or	ds:win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
 MCMD_SHOW_BLOCK	endp
@@ -84,7 +79,7 @@ PutPlace	proc	near
 	pop	di
 	je	@@leave			; no text
 	mov	[di].posColumn, ax
-	mov	ax, win.line
+	mov	ax, ds:win.line
 	mov	[di].posLine, ax
 @@leave:
 	ret
@@ -98,7 +93,7 @@ MCMD_SET_BLOCK_BEG	proc	far
 	call	EK_BLOCK_NOT_EMPTY
 	call	EK_LOAD_EDIT
 	je	@@leave
-	or	win.redraw, DRAW_ALL
+	or	ds:win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
 MCMD_SET_BLOCK_BEG	endp
@@ -111,7 +106,7 @@ MCMD_SET_BLOCK_END	proc	far
 	call	EK_BLOCK_NOT_EMPTY
 	call	EK_LOAD_EDIT
 	je	@@leave
-	or	win.redraw, DRAW_ALL
+	or	ds:win.redraw, DRAW_ALL
 @@leave:
 	LEAVEPROC
 MCMD_SET_BLOCK_END	endp
@@ -171,15 +166,15 @@ GoToPlace	proc	near
 	test	ax, ax
 	je	@@leave
 	push	si
-	cmp	ax, win.line
+	cmp	ax, ds:win.line
 	je	@@sameLine
 	push	ax
 	call	EK_CLEAN_LINE_UP
 	call	EK_LOAD_EDIT
 	pop	ax
 @@sameLine:
-	mov	win.line, ax
-	mov	paintLine, ax
+	mov	ds:win.line, ax
+	mov	ds:paintLine, ax
 	call	EK_FIND_CURSOR_LINE
 	call	EK_LOAD_SEGMENT
 	pop	si
@@ -199,7 +194,7 @@ GoToPlace	proc	near
 	call	EK_GET_COLUMN
 	call	EK_LOAD_EDIT
 @@setColumn:
-	mov	win.column, ax
+	mov	ds:win.column, ax
 @@leave:
 	ret
 GoToPlace	endp
@@ -300,7 +295,7 @@ MCMD_MOVE_TO_MARK	endp
 
 ; The lines from DI to DX-1 are moved before line BX: changes CX entries of a list at DS:SI, BP = the size of one
 MoveEntries	proc	near
-@@1:
+@@nextEntry:
 	mov	ax, [si].posLine
 	cmp	ax, dx
 	jb	@@before
@@ -336,26 +331,26 @@ MoveEntries	proc	near
 	mov	[si].posLine, ax
 @@next:
 	add	si, bp
-	loop	@@1
+	loop	@@nextEntry
 	ret
 MoveEntries	endp
 
 ; all lists, when the block was moved before tempLine. AX = how many lines it has
 EK_UPDATE_AFTER_MOVE	proc	far
 	EDITPROC
-	mov	bx, win.tempLine
-	mov	di, win.blockLine
-	mov	dx, win.endLine
-	mov	si, offset runLine-2	; a list of one
+	mov	bx, ds:win.tempLine
+	mov	di, ds:win.blockLine
+	mov	dx, ds:win.endLine
+	mov	si, offset runLine-posLine	; a list of one
 	mov	cx, 1
 	push	bp
 	call	MoveEntries
 	pop	bp
-	les	si, trackedLines
+	les	si, ds:trackedLines
 	mov	ax, es
 	or	ax, si
 	je	@@coloured
-	mov	ax, es:[si].lineLength
+	mov	ax, es:[si]
 	test	ax, ax
 	je	@@coloured
 	push	ds
@@ -373,7 +368,7 @@ EK_UPDATE_AFTER_MOVE	proc	far
 @@trackedDone:
 	pop	ds
 @@coloured:
-	les	si, colouredLines
+	les	si, ds:colouredLines
 	mov	ax, es
 	or	ax, si
 	je	@@own
@@ -416,7 +411,7 @@ EK_UPDATE_AFTER_MOVE	proc	far
 	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	pop	dx
 	pop	di
 	pop	bx
@@ -462,7 +457,7 @@ EK_UPDATE_AFTER_MOVE	endp
 
 ; the lines from DI to DX-1 are deleted
 DeleteEntries	proc	near
-@@1:
+@@nextEntry:
 	mov	ax, [si].posLine
 	cmp	ax, dx
 	jb	@@before
@@ -474,7 +469,7 @@ DeleteEntries	proc	near
 	jb	@@next
 	cmp	bp, size POS
 	je	@@place
-	mov	[si].posColumn, -2	; a MARK
+	mov	[si].posColumn, DELETED	; a MARK
 	jmp	@@next
 @@place:
 	mov	ax, di
@@ -483,25 +478,25 @@ DeleteEntries	proc	near
 	mov	[si].posLine, ax
 @@next:
 	add	si, bp
-	loop	@@1
+	loop	@@nextEntry
 	ret
 DeleteEntries	endp
 
 ; all lists, when the block was deleted. AX = how many lines it had
 EK_UPDATE_ON_DELETE	proc	far
 	EDITPROC
-	mov	di, win.blockLine
-	mov	dx, win.endLine
-	mov	si, offset runLine-2
+	mov	di, ds:win.blockLine
+	mov	dx, ds:win.endLine
+	mov	si, offset runLine-posLine
 	mov	cx, 1
 	push	bp
 	call	DeleteEntries
 	pop	bp
-	les	si, trackedLines
+	les	si, ds:trackedLines
 	mov	ax, es
 	or	ax, si
 	je	@@coloured
-	mov	ax, es:[si].lineLength
+	mov	ax, es:[si]
 	test	ax, ax
 	je	@@coloured
 	push	ds
@@ -519,7 +514,7 @@ EK_UPDATE_ON_DELETE	proc	far
 @@trackedDone:
 	pop	ds
 @@coloured:
-	les	si, colouredLines
+	les	si, ds:colouredLines
 	mov	ax, es
 	or	ax, si
 	je	@@own
@@ -560,14 +555,14 @@ EK_UPDATE_ON_DELETE	proc	far
 	jmp	EK_ERROR
 @@loaded:
 	mov	ds, dx
-	assume	ds:EDITDATA
+	assume	ds:nothing
 	pop	dx
 	pop	di
 	sub	si, si
 @@nextWindow:
 	push	bp
 	mov	bp, sp
-	cmp	si, [bp+6]
+	cmp	si, thisWindow
 	pop	bp
 	je	@@notSame
 	cmp	[si].pageNumber, -1
@@ -604,4 +599,9 @@ EK_UPDATE_ON_DELETE	proc	far
 EK_UPDATE_ON_DELETE	endp
 
 EDIT2_TEXT	ends
+
+	extrn	EK_BLOCK_NOT_EMPTY:far, EK_ERROR:far, EK_FIND_CURSOR:far, EK_FIND_CURSOR_LINE:far
+	extrn	EK_GET_COLUMN:far, EK_LOAD_EDIT:far, EK_LOAD_SEGMENT:far, EK_NEXT_COMMAND_BYTE:far
+	extrn	EK_NOTE_PLACE:far, HANDLEADDRESS:far
+
 	end

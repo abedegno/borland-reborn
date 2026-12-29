@@ -1687,4 +1687,13 @@ OVR_IMAGE_SIZE:
 		ret	4		; 5060
 
 CODE2		ends
+ifdef IDE
+; the manager's own part of __OVRGROUP; the EQUs above have its offsets there
+_OVRDATA_	segment para public 'OVRINFO'
+		dw	0			; OVR_FIXUP_BUFFER
+		dd	OVR_TRAP_HANDLER	; OVR_TRAP_VECTOR
+		dw	OVR_EVENT_DISCARD, OVR_EVENT_LOAD, OVR_EVENT_MOVED, OVR_EVENT_DISCARD	; OVR_EVENT_HANDLERS
+		dw	OVR_EVENT_SET_ADDRESS, OVR_UNPATCH_TRAPS, OVR_PATCH_TRAPS
+_OVRDATA_	ends
+endif
 		end

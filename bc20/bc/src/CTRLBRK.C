@@ -5,6 +5,7 @@
 #include <dos.h>
 #include "KEYS.H"
 #include "VECTORS.H"
+#include "VIDEO.H"
 
 #define GET_BREAK	0x3300		/* DOS functions: whether every call of DOS looks for Ctrl-C, */
 #define SET_BREAK	0x3301		/* and whether it is to */
@@ -13,10 +14,6 @@
 
 #define KEY_CTRL_C	3
 #define HELP_BREAK	11		/* helpNumber */
-
-extern statusItem far *statusForState(void);	/* 03FF:0288: the line that suits what the IDE does */
-extern int READ_KEY(void);			/* 03FF:0960 */
-extern int VIDEO_CALL(void);			/* 02C3:0091: INT 10h */
 
 int abortPending = 0;			/* 1: the user stopped a DOS call that failed; 2: DOSVIDEO.ASM goes back for it */
 int abortError = 0;			/* and its error */

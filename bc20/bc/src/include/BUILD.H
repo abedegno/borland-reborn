@@ -10,8 +10,8 @@ extern char resText[];		/* the project's compiled resources */
 
 extern void objectNameOf(char *to, char *name);
 extern void resourceNameOf(char *to, char *name);
+extern void outputName(char *to, char *name, char *suffix);	/* 0074:01DC: NAME with SUFFIX, in the output directory */
 extern int buildProject(void);
 extern int makeExe(int purpose);
-extern int commandApplication(void);
 
 #endif

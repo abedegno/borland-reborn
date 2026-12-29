@@ -38,14 +38,14 @@
 #include "FILEBOX.H"
 #include "DLGVARS.H"
 #include "DLGFUNCS.H"
+#include "MENUCMDS.H"
 #include "PROJWIN.H"
 #include "SCRCOLRS.H"
 #include "EDBUFFER.H"
+#include "BUILD.H"
+#include "PROJFILE.H"
 
 /* the colour of a line */
-#define PLAIN		0
-#define SELECTED	1
-#define SELECTED_ACTIVE	2		/* the window has the keyboard */
 
 #define MOST_FILES	130
 #define TEXT_WIDTH	77		/* of the longest line, projectHeading */
@@ -55,10 +55,6 @@
 
 #define NAME_IN_TITLE	(projectTitleStart + 9)
 extern control far *theControl;			/* DS:9274: the one that gets the keys, in the dialog that runs */
-
-extern long timeNow(void);					/* 118C:0103: as DOS has it for a file */
-extern void outputName(char *to, char *name, char *extension);	/* 0074:01DC */
-extern void redrawUppermost(windowHandle window);			/* 11F4:2A0D */
 
 int firstShown = 1;				/* the file on the first line of the window */
 
@@ -169,14 +165,13 @@ void showProjectAgain(void)
 }
 
 /* ---- Project|Project notes */
-#define NOT_SHOWN	0xFFFE		/* page of an editor without a window */
 
 int commandNotes(void)
 {
 	unsigned page;
 
 	EDITED_WINDOW = projectNotes;
-	if (EDITOR_RECORD(projectNotes)->page == NOT_SHOWN) {
+	if (EDITOR_RECORD(projectNotes)->page == HAS_NO_WINDOW) {
 		makeInactive(activeWindow);
 		specialText = SAVED_NOTES;
 		page = putOnScreen(addWindow(EDITOR_WINDOW));
@@ -322,7 +317,7 @@ static void near usualOutputName(register char *to)
 static void near showUsualOutput(void far *list)
 {
 	struct window near *window;
-	char name[80];
+	char name[PATH_SIZE];
 
 	usualOutputName(name);
 	STRING_COPY(FAR(inputField, outputPathField)->text, name);
@@ -348,7 +343,7 @@ void drawProjectTranslators(void far *list, register int line, register int even
 /* when the user leaves the field Output path: it must have a name and an extension. An empty field gets the usual name */
 int checkOutput(void far *field, register int key, int event)
 {
-	char name[80], usual[80];
+	char name[PATH_SIZE], usual[PATH_SIZE];
 
 	if (event & CD_END) {
 		STRING_COPY(name, ((inputField far *)farAddress(field))->text);
@@ -412,10 +407,10 @@ static int near addFile(register char *name)
 
 /* ---- Project|Include files */
 
-/* bug: a line without a name shows what DIRECTORY has by chance (only read) */
+/* bug (read, not run): a line without a name shows what DIRECTORY has by chance */
 void listInclude(void far *list, register int line, int event)
 {
-	char text[80], directory[70], name[80];
+	char text[80], directory[70], name[PATH_SIZE];
 	register int length;
 
 	text[0] = 0;
@@ -516,7 +511,7 @@ int leaveAddItem(register int answer)
 int commandAddItem(void)
 {
 	int before, after;
-	char name[80];
+	char name[PATH_SIZE];
 	register struct window near *window;
 	register int lines;
 
@@ -550,7 +545,7 @@ static int near showIncludesOf(register int item)
 {
 	int count;
 	struct projectFile file;
-	char name[80];
+	char name[PATH_SIZE];
 
 	if (item == -1) showFatal(noIncludeInformation, 0L);
 	else if (nthShownItem(&file, item) != -1) {
@@ -584,7 +579,7 @@ int visitProject(void)
 {
 	int lines, count, oldLine, oldFirst, oldLeft;
 	struct projectFile file;
-	char name[80];
+	char name[PATH_SIZE];
 	register int key, first;
 
 	first = 1;

@@ -32,20 +32,15 @@
 #include "VECTORS.H"
 #include "WATCH.H"
 #include "EDBUFFER.H"
+#include "COMPILER.H"
+#include "ERRORBOX.H"
+#include "PROJFILE.H"
+#include "MENUCMDS.H"
+#include "BREAKS.H"
+#include "TRANSFER.H"
 
-extern void cdecl C0_TERMINATE(int);
-extern void restoreErrorHandler(void);		/* 0496:050D */
 extern int screenMode;				/* DS:009C: the video mode that the user wants, or ANY_MODE */
 #define ANY_MODE	0xFF
-extern char anyProjectLoaded;				/* DS:8D8C: from the configuration (inferred) */
-extern int loadProjectByName(char *name);		/* 11A7:190C: a command */
-extern int commandCloseProject(void);		/* 11A7:1961 */
-extern void applyNewValues(void);		/* 11A7:12AB */
-extern int readConfigurationFromFile(void);		/* 11A7:13CA: 0 when there is no file */
-extern void openClipboardText(void);		/* 11F4:0C29 */
-extern void makeBreakpoints(void);
-extern void readTransfers(void);		/* 12AB:0300 */
-extern void drawDesktop(void);			/* 0C25:0A12 */
 
 static int creditsShown;	/* the second page of the dialog About */
 int lcdColours;			/* the switch /L: grey instead of colours */
@@ -88,7 +83,7 @@ static int near chooseMode(void)
 	ideScreen.realMode = _DL;
 	ideScreen.modeRegister = _DH;
 	ideScreen.palette = ideScreen.pageStart = ideScreen.page = 0;
-	ideScreen.columns = 80;
+	ideScreen.columns = SCREEN_COLUMNS;
 	if (dualMonitor && ideScreen.otherAdapter) {
 		if (!secondChosen) {
 			screenMode = ideScreen.realMode == MONO_MODE ? COLOUR_MODE : MONO_MODE;
@@ -189,7 +184,7 @@ static int near openFirstFiles(register int command)
 {
 	unsigned size;
 	int opened = 0;
-	char name[80];
+	char name[PATH_SIZE];
 	register int at;
 
 	if (commandArguments) {
@@ -212,7 +207,7 @@ static int near openFirstFiles(register int command)
 static int near openFirstProject(void)
 {
 	void far *dta;
-	char pattern[80];
+	char pattern[PATH_SIZE];
 	struct ffblk found;
 	register int command;
 

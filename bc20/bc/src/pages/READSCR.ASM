@@ -71,7 +71,7 @@ exchangeScreen	label	far
 	cmp	ch, dh
 	jb	@@good
 @@bad:
-	mov	lastError, 3
+	mov	lastError, BAD_PLACE
 	jmp	@@leave
 @@good:
 	mov	bl, cl

@@ -1,4 +1,4 @@
-; /* target: ovr323 */ /* place: CODE0 ovr323:B5F2 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py)
+; /* target: ovr323 */ /* place: CODE0 ovr323:B5F2 */ /* bcx place: CODE0 ovr323:B465 */ /* opts: /ml /m2 /dIDE */ (for BC.EXE: bc20/bc/tools/ideasm.py, for BCX.OVY: bc20/bcx/tools/ovycheck.py)
 ; LASTERR.ASM: the number of the last error message. The IDE compares it with the numbers it gets; a warning has a higher one.
 	include	LINKER.INC
 
