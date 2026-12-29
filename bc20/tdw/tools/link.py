@@ -102,16 +102,31 @@ def link(objects):
     stub(); open(os.path.join(B, 'TDW.ICO'), 'wb').write(icon.icon(open(os.path.join(R, 'src', 'TDW.PIC')).read()))
     for name, text in (('TDW.DEF', DEF), ('TDW.RC', open(os.path.join(R, 'src', 'TDW.RC')).read()), ('LINK.RSP', '/Tw/c/m/s ' + ' +\n'.join('O\\' + n for n in order) + '\nTDW.EXE\nTDW.MAP\nCWINM CM IMPORT\nTDW.DEF\n')):
         open(os.path.join(B, name), 'w', newline='\r\n').write(text)
+    named = lambda *n: [(os.path.join(B, f), f) for f in n]
     files = [(windows.tool('TLINK.EXE'), 'TLINK.EXE'), (windows.tool('IMPORT.LIB', 'LIB'), 'IMPORT.LIB'), (os.path.join(B, 'O'), 'O')] + \
-            [(os.path.join(library.OUT, f), f) for f in ('CWINM.LIB', 'CM.LIB')] + [(os.path.join(B, f), f) for f in ('TDW.DEF', 'LINK.RSP', 'TDW.RC', 'TDW.ICO', 'WINSTUB.EXE')] + \
-            [(windows.tool('RC.EXE', 'IDE'), 'RC.EXE'), (windows.tool('RCPP.EXE', 'IDE'), 'RCPP.EXE'), (windows.windows_file('RCPP.ERR'), 'RCPP.ERR')]
-    code, log = padlib.dosrun(OUT, files, ['TLINK @LINK.RSP', 'RC -r TDW.RC', 'RC -k TDW.RES'], ['TDW.EXE', 'TDW.MAP'], timeout=300)
-    path = os.path.join(OUT, 'RUN.LOG')
-    log = (open(path, encoding='latin1').read() if os.path.exists(path) else '') + log
+            [(os.path.join(library.OUT, f), f) for f in ('CWINM.LIB', 'CM.LIB')] + named('TDW.DEF', 'LINK.RSP', 'WINSTUB.EXE')
+    log = run(files, ['TLINK @LINK.RSP'], ['TDW.EXE', 'TDW.MAP'])
     errors = sorted(set(re.findall(r'(?:Error|Fatal|Warning): ([^\r\n]+)', log)))
-    if not os.path.exists(os.path.join(OUT, 'TDW.EXE')):
-        sys.exit(log)
+    if not errors:                                          # -k: the segments stay where they are, without an area for fast loading
+        files = [(windows.tool('RC.EXE', 'IDE'), 'RC.EXE'), (windows.tool('RCPP.EXE', 'IDE'), 'RCPP.EXE'),
+                 (windows.windows_file('RCPP.ERR'), 'RCPP.ERR'), (os.path.join(OUT, 'TDW.EXE'), 'TDW.EXE')] + named('TDW.RC', 'TDW.ICO')
+        log = run(files, ['RC -r TDW.RC', 'RC -k TDW.RES'], ['TDW.EXE'])
+        errors = re.findall(r'(RC: [^\r\n]+)', log)
     return errors
+
+
+def run(files, lines, outputs):
+    """one DOS session in OUT; what it said. The program ends when there is no TDW.EXE"""
+    _, log = padlib.dosrun(OUT + '.new', files, lines, outputs, timeout=300)
+    path = os.path.join(OUT + '.new', 'RUN.LOG')
+    log = (open(path, encoding='latin1').read() if os.path.exists(path) else '') + log
+    if not os.path.exists(os.path.join(OUT + '.new', 'TDW.EXE')):
+        sys.exit(log)
+    os.makedirs(OUT, exist_ok=True)
+    for f in outputs:
+        shutil.move(os.path.join(OUT + '.new', f), os.path.join(OUT, f))
+    shutil.rmtree(OUT + '.new')
+    return log
 
 
 def compare(verbose):

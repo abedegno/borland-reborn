@@ -1,4 +1,5 @@
 src/dialogs/ASKTEXT.C
+src/dialogs/DIALOG.C
 src/dialogs/MSGBOX.C
 src/dialogs/PICKLIST.C
 src/dialogs/YESNO.C

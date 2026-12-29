@@ -514,7 +514,7 @@ _destructorText	DS:3865	provisional
 _detailsPane	DS:3AC4	provisional
 _detectCpu	135E:07F6	provisional
 _detectFpu	135E:08A5	provisional
-_dialogState	DS:95B0	provisional
+_boxState	DS:95B0	provisional
 _dialogToKey	1812:0089	provisional
 _dialogWindow	DS:9DBE	provisional
 _differsPrefixes	17F9:0025	provisional

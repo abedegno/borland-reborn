@@ -1,10 +1,13 @@
 /* target: seg017 */
+/* tdw: seg039_0B6C */
+/* tdw opts: -mm -2 -WS -O -d -Z -v -Fc -B -Tm5 */
 /* opts: -mm -O -d -Z -r- -k- -Tm5 */
-/* also at: 0064 0155 */
+/* also at: 0155 */
 /* KEYHOOK.C: takes the program's calls of INT 16h, to record its keys and to play them back. Both run on a stack
    of their own, because the program's may be small.
    -Tm5 lets TASM go over the file again, which takes out the NOPs that it leaves behind short jumps forwards: the
-   original has none */
+   original has none.
+   Turbo Debugger for Windows has the hook, but installKeyboardHook() is empty there, so nothing reaches it */
 #include <dos.h>
 #include "VECTORS.H"
 #include "KEYLOG.H"
@@ -60,7 +63,10 @@ void far handleKeyFiles(void)
 }
 
 /* the flags go into those that the caller's interrupt has pushed: above BP, AX, this return address and the
-   interrupt's */
+   interrupt's.
+   The old handler's address lies behind the function's own ret, and is no function of its own: Turbo Debugger for Windows is
+   compiled with a stack frame for every function, and has one frame around both (inferred from its code).
+   bug (read, not run): with that frame the flags go into the word below, the caller's CS. Nothing calls the hook there */
 static void near setCallersFlags(void)
 {
 	asm	push	ax
@@ -71,11 +77,8 @@ static void near setCallersFlags(void)
 	asm	mov	[bp + 10], ax
 	asm	pop	bp
 	asm	pop	ax
-}
-
-/* not a function: the old handler's address, in the code segment */
-static void near oldHandler(void)
-{
+	asm	ret
+	asm	oldHandler label dword
 	asm	dd	0
 }
 
@@ -201,6 +204,7 @@ leave:
 	asm	iret
 }
 
+#ifndef TDW
 /* INT 16h with the monitor, which calls it and wants to be told of the end */
 void far monitorKeyboardHook(void)
 {
@@ -308,20 +312,28 @@ leave:
 	asm	int	MONITOR
 }
 
+#endif
+
 void far installKeyboardHook(void)
 {
-	unsigned old = (unsigned)oldHandler;
+#ifndef TDW
+	unsigned old;
+
+	asm	mov	old, offset oldHandler
 
 	farMemmove(MK_FP(_CS, old), MK_FP(0, KEYBOARD * 4), 4);
 	if (monitorRuns != 0)
 		setMonitorVector(KEYBOARD, (handler)monitorKeyboardHook);
 	else
 		programVectors[KEYBOARD] = (handler)keyboardHook;
+#endif
 }
 
 /* after the program's vectors have been set anew */
 void far hookProgramKeyboard(void)
 {
+#ifndef TDW
 	if (!monitorRuns && hookKeyboard != 0)
 		programVectors[KEYBOARD] = (handler)keyboardHook;
+#endif
 }

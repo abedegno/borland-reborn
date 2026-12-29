@@ -1,11 +1,13 @@
 """Check the sources that have no code: the far texts, and the tables of DGROUP that no code file defines.
 
-    ../../.venv/bin/python tools/datacheck.py [--tprof] [-q] [--new] [--control] [src/FILE.C ...]
+    ../../.venv/bin/python tools/datacheck.py [--tprof|--tdw] [-q] [--new] [--control] [src/FILE.C ...]
 
 Such a source says in its first line where its data lies: `data: seg191-seg304` for far variables, each of which has a
 segment of its own, or `data: DS:5700` for near data that starts there. With no file named, every source of src/ with
 such a line is checked. --tprof does it for TPROF.EXE: there the line is `tprof data: ...', in the first lines of a source of
-src/ that both programs have or of ../tprof/src.
+src/ that both programs have or of ../tprof/src. --tdw does it for TDW.EXE, with the line `tdw data: ...' and the sources of
+../tdw/src. There the far variables of a source lie one behind the other in one segment, and `seg044_0010' says where they begin (`seg046': at 0).
+A source that has code as well is multiseg.py's.
 
 Each is compiled, its segments are put where the program has them, and every fixup is applied as TLINK does. Then all bytes
 and the relocations have to be equal, no segment may be missing or left over, and every public name must have the address
@@ -22,6 +24,7 @@ from build import build
 from fixups import fixups
 
 LINE = r'/\* %s: (?:DS:([0-9A-F]{4})|seg(\d{3})-seg(\d{3})) \*/'
+WINDOWS_LINE = r'/\* tdw data: (?:DS:([0-9A-F]{4})|seg(\d{3})(?:_([0-9A-F]{4}))?) \*/'
 
 
 def where(path, program):
@@ -29,9 +32,25 @@ def where(path, program):
     with open(path, encoding='latin1') as f:
         if program.key == 'td':
             m = re.match(LINE % 'data', f.readline())
+        elif program.windows:
+            lines = [f.readline() for _ in range(5)]
+            m = next(filter(None, (re.match(WINDOWS_LINE, l) for l in lines)), None)
+            if any(l.startswith('/* tdw: ') for l in lines):
+                return None                             # it has code, too: multiseg.py
+            if m and m.group(2):
+                return 'behind', int(m.group(2)), int(m.group(3) or '0', 16)
         else:
             m = next(filter(None, (re.match(LINE % 'tprof data', f.readline()) for _ in range(3))), None)
     return m and (('DS', int(m.group(1), 16)) if m.group(1) else ('far', int(m.group(2)), int(m.group(3))))
+
+
+def flat(im):
+    """a New Executable as if its segments lay one behind the other in the file, with every address in place, and the places of segment words"""
+    d, segs, rel = bytearray(), [], []
+    for s in im.segs:
+        segs.append(s._replace(base=len(d))); rel += [len(d) + r for r in s.relocs]; d += s.code
+    im.d, im.segs, im.rel, im.dgroup = bytes(d), segs, sorted(rel), segs[im.dgroup.index]
+    return im
 
 
 def symbols(program):
@@ -56,6 +75,13 @@ class Source:
             for i in used:
                 if segs[i][0] == '_DATA':
                     self.place[i] = (im.dgroup.para, w[1], im.dgroup.base + w[1], segs[i][2])
+                elif segs[i][0] != '_BSS':
+                    self.problems.append('%s has %d bytes' % segs[i][::2])
+        elif w[0] == 'behind':
+            s, at = im.segs[w[1]], w[2]
+            for i in used:
+                if segs[i][1] == 'FAR_DATA':
+                    self.place[i] = (s.para, at, s.base + at, segs[i][2]); at += segs[i][2]
                 elif segs[i][0] != '_BSS':
                     self.problems.append('%s has %d bytes' % segs[i][::2])
         else:
@@ -173,6 +199,8 @@ def main(a):
     every += [f for f in chosen if f not in every]      # the others are needed for the addresses of their names
     done = build(cfg, every)
     im, known, derived, src, new = image.Image(program), symbols(program), {}, {}, {}
+    if program.windows:
+        im = flat(im)
     for f in every:
         ok, said = done[cfg.stem(f)]
         if ok:
@@ -198,7 +226,7 @@ def main(a):
         good += ok; total += n
         if not quiet or not ok:
             w = where(f, program)
-            print('%-18s %-13s %5d bytes  %s' % (os.path.relpath(f, R), 'DS:%04X' % w[1] if w[0] == 'DS' else 'seg%03d-seg%03d' % w[1:], n, 'equal' if ok else 'DIFFERS') + ('   control: ' + ', '.join(found) if found else ''))
+            print('%-18s %-13s %5d bytes  %s' % (os.path.relpath(f, R), 'DS:%04X' % w[1] if w[0] == 'DS' else 'seg%03d_%04X' % w[1:] if w[0] == 'behind' else 'seg%03d-seg%03d' % w[1:], n, 'equal' if ok else 'DIFFERS') + ('   control: ' + ', '.join(found) if found else ''))
             for l in bad:
                 print('    ' + l)
     line = lambda n, v: '%s\t%s:%04X\tprovisional' % (n, 'DS' if v[0] == im.dgroup.para else '%04X' % v[0], v[1])

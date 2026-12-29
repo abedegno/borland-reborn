@@ -130,8 +130,6 @@ void far refreshItem(dialog *d, int item);				/* draw it again, after a change *
 void far setItemString(dialog *d, int item, char *format, ...);	/* the text of any item but a list or an input line */
 void far enterNumber(dialog *d, int item, int n);		/* into an input line */
 int far inputNumber(dialog *d, int item);			/* from an input line; -1 when it does not fit an int */
-void far rememberInput(dialog *d, int item, char *text, int flags);	/* as setInputString(), but with KEEP_TEXT the text
-									   becomes the newest line of the history in any case */
 void far selectRadioButton(dialog *d, int first, int which);	/* of the group that begins with FIRST; from 0 on */
 int far whichIsOn(dialog *d, int first);
 void far setItemOff(dialog *d, int item);			/* it cannot be reached */
@@ -150,6 +148,7 @@ typedef struct {
 } idleState;
 void far paneAreas(window *w, rectangle *vertical, rectangle *horizontal, idleState *s);	/* as barAreas(), for the
 									   current item; MOUSE.C calls it */
+#define dialogState	boxState	/* the linker's name: it gives the variables of DIALOG.C their order in all programs */
 extern char dialogState;		/* DIALOG_ */
 #define DIALOG_NONE	0
 #define DIALOG_OPEN	1

@@ -39,6 +39,38 @@ def own_data(program,stem,segs,base,update):
     return out
 
 
+def far_data(im,path,segs):
+    """{segment of the object: (segment of TDW.EXE, offset)} for data outside DGROUP: the source's line `tdw data: seg046', or seg046_0010"""
+    m=im.program.windows and re.search(r'/\* tdw data: seg(\d{3})(?:_([0-9A-F]{4}))? \*/',open(path,encoding='latin1').read(1000))
+    if not m: return {}
+    out={}; at=int(m[2] or '0',16)
+    for i,(n,c,z) in enumerate((x[:3] for x in segs),1):
+        if z and not c.endswith('CODE') and n not in ('_DATA','_BSS'): out[i]=(im.segs[int(m[1])],at); at+=z
+    return out
+
+
+def compare_far_data(im,o,si,data,seg,start,far,names,prob):
+    """the bytes of such a segment, with each address in it. What leads to another file's name goes into NAMES"""
+    b=bytearray(data[si]); want=bytes(seg.code[start:start+len(b)])
+    if len(want)<len(b): prob.append('far data: %d bytes, there are %d'%(len(b),len(want))); return
+    for f in o['fixups']:
+        if f['seg']!=si: continue
+        at,loc,(tm,ti)=f['off'],f['loc'],f['target']; size=4 if loc==3 else 2
+        w=struct.unpack_from('<H',want,at)[0]; add=(struct.unpack_from('<H',b,at)[0]+f['disp'])&0xffff
+        if tm==2 and o['ext'][ti] in o['pubs']: ti,off=o['pubs'][o['ext'][ti]]; tm=0; add+=off
+        if tm==0 and ti in far:
+            t,o2=far[ti]
+            if loc!=2: struct.pack_into('<H',b,at,(add+o2)&0xffff)
+            if loc in (2,3): struct.pack_into('<H',b,at+size-2,t.index)
+        elif tm==2 and loc in (1,3,5):
+            v=im.resolve(struct.unpack_from('<H',want,at+2)[0],(w-add)&0xffff,False) if loc==3 else None
+            names.setdefault(o['ext'][ti],set()).add(('F',)+tuple(v[:2]) if v else ('D',(w-add)&0xffff)); b[at:at+size]=want[at:at+size]
+        else: prob.append('far data: address at %04X of a kind that is not known here'%(start+at))
+    n=[i for i in range(len(b)) if b[i]!=want[i]]
+    print('%s %04X-%04X, data: %s'%(im.name(seg.index),start,start+len(b)-1,'equal' if not n else '%d bytes DIFFER, first at %04X'%(len(n),start+n[0])))
+    if n: prob.append('far data')
+
+
 def code_sizes(program,path):
     """the sizes of the code segments in a source's last object"""
     cfg=program.config(); segs=module_masked(open(cfg.obj(cfg.stem(path)),'rb').read())[1]
@@ -58,7 +90,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     codes=[i+1 for i,s in enumerate(segs) if s[1].endswith('CODE')]
     if len(codes)!=len(targets): print('PROBLEM %d code segments in the object, %d in the line %s:'%(len(codes),len(targets),program.keyword)); return False
     T=dict(zip(codes,[source.place(im,t,len(data[c])) if im.program.windows else source.part(im,path)[0] if '_' in t else im.segs[im.index(t)] for c,t in zip(codes,targets)]))
-    pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
+    far=far_data(im,path,segs); pubs=o['pubs']; bad=0; names={}; bases=collections.defaultdict(collections.Counter)
     prob=[]; raw={}
     dg=im.dgroup
     funcs={}
@@ -137,6 +169,8 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                     names.setdefault(o['ext'][ti],set()).add(('F',s.index,v)); raw[o['ext'][ti]]='%04X:%04X'%(s.para,v)
                 elif tm==2:
                     names.setdefault(o['ext'][ti],set()).add(('D',(w-add)&0xffff))
+                elif tm==0 and ti in far:
+                    if w!=(far[ti][1]+add)&0xffff: prob.append('far data at %04X: %04X, not %04X'%(at,w,far[ti][1]+add))
                 elif tm==0:
                     if ti in T and not f['rel']:
                         if w!=(T[ti].start+add-s.start-at-2)&0xffff: prob.append('near call at %04X'%(s.start+at))
@@ -147,6 +181,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
             elif loc==2:
                 w=struct.unpack_from('<H',want,at)[0]
                 if tm==0 and ti in T: k=8*T[ti].index if ov else T[ti].para
+                elif tm==0 and ti in far: k=far[ti][0].index
                 elif tm in(0,1): k=8*dg.index if ov else dg.para
                 else: k=w
                 if w!=k: prob.append('segment at %04X: %04X, not %04X'%(at,w,k))
@@ -162,6 +197,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
         for i,(n,_,z) in enumerate(segs):
             at={there[k]-off for k,(si,off) in pubs.items() if si==i+1 and k in there}
             if n in ('_DATA','_BSS') and z and n not in base and len(at)==1: base[n]=at.pop()
+    for si,(seg,start) in far.items(): compare_far_data(im,o,si,data,seg,start,far,names,prob)
     if '_DATA' in base:
         di=[i+1 for i,s in enumerate(segs) if s[0]=='_DATA'][0]; b=bytearray(data[di]); B=base['_DATA']; want=bytes(dg.code[B:B+len(b)])
         for f in o['fixups']:
@@ -198,6 +234,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
     for n,(si,off) in pubs.items():
         sn=segs[si-1][0]
         if si in T: out[n]=('F',T[si].index,T[si].start+off)
+        elif si in far: out[n]=('F',far[si][0].index,far[si][1]+off)
         elif sn in base: out[n]=('D',base[sn]+off)
     # known names: resolve symbols.tsv addresses to bodies
     def body(a):
@@ -255,6 +292,7 @@ def run(path,targets,show=(),nobuild=False,quiet=False,im=None,update=False):
                 if not T[si].stubs: raw[n]='%04X:%04X'%(T[si].para,T[si].start+off)
                 for e,x in getattr(T[si],'stubs',{}).items():
                     if x==T[si].start+off: raw[n]='%04X:%04X'%(T[si].para,e)
+            elif si in far: raw[n]='%04X:%04X'%(far[si][0].index,far[si][1]+off)
             elif segs[si-1][0] in base: raw[n]='DS:%04X'%(base[segs[si-1][0]]+off)
         for n,v in out.items():
             if v[0]=='D' and program.windows: raw[n]='DS:%04X'%v[1]     # also when only a far pointer has led to it

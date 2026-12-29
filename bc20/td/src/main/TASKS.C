@@ -1,24 +1,36 @@
 /* target: seg027 */
 /* tprof: seg038 */
+/* tdw: seg004_182C */
 /* opts: -mm -O -d -Y -Z */
 /* TASKS.C: tasks that work while the debugger waits for a key. The only one is the sorting of the symbol table. The overlay
-   manager makes the switches: its task 0 is the debugger itself, and each other one has a stack in the near heap */
+   manager makes the switches: its task 0 is the debugger itself, and each other one has a stack in the near heap.
+   Turbo Debugger for Windows has no overlay manager, and switches with setjmp() and longjmp() between the debugger's stack and
+   the task's */
+#ifdef TDW
+#include <dos.h>
+#endif
 #include "MEMORY.H"
 #include "LISTS.H"
 #include "TASKS.H"
 
 typedef struct {
-	int unused[7];			/* no code uses them */
+	taskState state;		/* where it goes on. Only Turbo Debugger for Windows uses it: the overlay manager keeps its own */
 	void *stack;
-	int number;			/* the overlay manager's */
+	int number;			/* the overlay manager's; Turbo Debugger for Windows counts them itself */
 } task;
 
 #define MOST_TASKS	8
 
 static int turn = 0;			/* the task in the list that ran last */
 static list *tasks = 0;
-static char inTask = 0;			/* only set here */
+static char inTask = 0;			/* a task runs. Only Turbo Debugger for Windows asks */
+#ifdef TDW
+static int nextNumber = 1;		/* for the next new task */
+
+static taskState debugger;		/* where the debugger goes on when a task pauses or ends */
+#else
 static int ending = 0;			/* the number of a task that is to be removed */
+#endif
 
 void far startTasks(void)
 {
@@ -40,8 +52,27 @@ int far newTask(void (far *run)(void), int stackSize)
 	}
 	addItem(tasks, t);
 	turn = taskCount();
+#ifdef TDW
+	t->number = nextNumber++;
+	/* as if the task had called setjmp() at its first instruction, on its own stack */
+	t->state.sp = (unsigned)t->stack + stackSize;
+	t->state.ss = _DS;
+	t->state.flags = _FLAGS;
+	t->state.es = _ES;
+	t->state.bp = _BP;
+	t->state.ip = FP_OFF(run);
+	t->state.cs = FP_SEG(run);
+	t->state.di = 0;
+	t->state.si = 0;
+	t->state.ds = _DS;
+	if (setjmp(&debugger) == 0) {
+		inTask++;
+		longjmp(&t->state, 1);
+	}
+#else
 	t->number = taskCreate(run, t->stack, stackSize);
 	taskSwitch(t->number);
+#endif
 	inTask = 0;
 	return t->number;
 }
@@ -56,6 +87,46 @@ int far findTask(task *t, int *number, int place)
 	return 1;
 }
 
+#ifdef TDW
+/* end a task; 0 is for the task that calls this.
+   bug (read, not run): a task that ends itself gives its own stack back, and runs on it until longjmp() has left it */
+void far endTask(int number)
+{
+	if (number == 0)
+		number = ((task *)listItem(tasks, turn))->number;
+	if (!forEach(tasks, (visitor)findTask, &number)) {
+		dispose(((task *)listItem(tasks, number))->stack);
+		removeRange(tasks, number, 1, 1);
+	}
+	if (inTask)
+		longjmp(&debugger, 1);
+}
+
+/* let the next task run until it pauses */
+void far nextTask(void)
+{
+	int n;
+
+	if ((n = taskCount()) > 0) {
+		if (++turn > n)
+			turn = 1;
+		if (setjmp(&debugger) == 0) {
+			inTask++;
+			longjmp(&((task *)listItem(tasks, turn))->state, 1);
+		}
+		inTask = 0;
+	}
+}
+
+/* called by a task: back to the debugger */
+void far pauseTask(void)
+{
+	task *t = listItem(tasks, turn);
+
+	if (setjmp(&t->state) == 0)
+		longjmp(&debugger, 1);
+}
+#else
 /* end a task; 0 is for the task that calls this. It cannot free the stack that it runs on, so nextTask() does */
 void far endTask(int number)
 {
@@ -93,6 +164,7 @@ void far pauseTask(void)
 {
 	taskSwitch(0);
 }
+#endif
 
 int far taskCount(void)
 {

@@ -118,7 +118,7 @@ _defaultConfiguration	DS:1DC6	provisional
 _delayed	DS:42B1	provisional
 _depthTotal	DS:440E	provisional
 _desktopCharacter	DS:23D6	provisional
-_dialogState	DS:42A2	provisional
+_boxState	DS:42A2	provisional
 _dialogItems	DS:06B2	provisional
 _dialogMonoItems	DS:07BA	provisional
 _dialogToKey	0704:0736	provisional

@@ -1,4 +1,5 @@
 /* target: seg016 */
+/* tdw: seg041_0D30 */
 /* opts: -mm -O -d -Y -Z -B -Tm5 */
 /* also at: 05FB 0686 0692 */
 /* match: -B, though nothing here needs TASM: the relocations of TD.EXE are in the order that TASM gives them */
@@ -22,7 +23,7 @@ char far *dosActive;
 char inHook;
 unsigned biosRequest, waitingAnswer;
 
-int rename(char *from, char *to);
+int rename(const char *from, const char *to);
 
 /* a recording is a list of words: keys as the BIOS gives them, and these */
 #define LOG_SHIFTS	-1		/* the state of the shift keys follows (SHIFT_STATE) */
@@ -63,23 +64,30 @@ int far nextKey(void);
 
 /* These calls of DOS can come while the program itself is in one. So the files are used with the PSP of the debugger, and the
    number of the program's function is kept over them */
+#ifdef TDW				/* Turbo Debugger for Windows leaves the PSP as it is */
+#define useOwnPsp(psp)
+#define usePspAgain(psp)
+#else
+#define useOwnPsp(psp)		if ((psp = getPsp()) != ourPsp) setPsp(ourPsp)
+#define usePspAgain(psp)	if (psp != ourPsp) setPsp(psp)
+#endif
 
 /* fill the buffer from the file */
 static void near readKeys(void)
 {
+#ifndef TDW
 	register int psp;	/* match: register */
+#endif
 	register int function = getDosFunction();	/* match: register */
 	int n;
 
-	if ((psp = getPsp()) != ourPsp)
-		setPsp(ourPsp);
+	useOwnPsp(psp);
 	*keyMemory = LOG_END;
 	currentKey = keyMemory;
 	partStart = lseek(keyFile, 0L, SEEK_CUR);
 	n = smallerLong((long)(KEYS * sizeof(int)), fileEnd - partStart);
 	farRead(keyFile, keyMemory, n);
-	if (psp != ourPsp)
-		setPsp(psp);
+	usePspAgain(psp);
 	setDosFunction(function);
 }
 
@@ -174,17 +182,17 @@ void far startRecording(void)
 
 static void near writeKeys(void)
 {
+#ifndef TDW
 	int psp;
+#endif
 	int function;
 
 	if (currentKey != keyMemory) {
 		function = getDosFunction();
-		if ((psp = getPsp()) != ourPsp)
-			setPsp(ourPsp);
+		useOwnPsp(psp);
 		farWrite(keyFile, keyMemory, (currentKey - keyMemory) * sizeof(int));
 		currentKey = keyMemory;
-		if (psp != ourPsp)
-			setPsp(psp);
+		usePspAgain(psp);
 		setDosFunction(function);
 	}
 }
@@ -238,22 +246,24 @@ int far playsBack(void)
 /* what is recorded from now on is written over the rest of the file */
 void far recordAgain(void)
 {
+#ifndef TDW
 	int psp;
+#endif
 
-	if ((psp = getPsp()) != ourPsp)
-		setPsp(ourPsp);
+	useOwnPsp(psp);
 	partStart = lseek(keyFile, partStart + (currentKey - keyMemory) * 2, SEEK_SET);
 	playsKeys = 0;
 	recordsKeys = 1;
 	currentKey = keyMemory;
-	if (psp != ourPsp)
-		setPsp(psp);
+	usePspAgain(psp);
 }
 
 void far fillKeysIfNeeded(void)
 {
 	int read;
+#ifndef TDW
 	int psp;
+#endif
 	int function;
 
 	if (keyMemory + KEYS / 2 > currentKey)
@@ -265,13 +275,11 @@ void far fillKeysIfNeeded(void)
 	}
 	read = KEYS;
 	function = getDosFunction();
-	if ((psp = getPsp()) != ourPsp)
-		setPsp(ourPsp);
+	useOwnPsp(psp);
 	if (lseek(keyFile, 0L, SEEK_CUR) == fileEnd)
 		read = (fileEnd - partStart) / 2;
 	lseek(keyFile, ((currentKey - keyMemory) - read) * 2, SEEK_CUR);
-	if (psp != ourPsp)
-		setPsp(psp);
+	usePspAgain(psp);
 	setDosFunction(function);
 	readKeys();
 }
@@ -460,7 +468,11 @@ void far startKeyLog(void)
 	geninterrupt(0x21);
 	FP_SEG(dosActive) = _ES;
 	FP_OFF(dosActive) = _BX;
-	if (!linkOpen && allowKeyLog != 0
+	if (
+#ifndef TDW				/* Turbo Debugger for Windows does not ask whether the program is on another machine */
+	    !linkOpen &&
+#endif
+	    allowKeyLog != 0
 	 && (keyMemory = farmalloc((unsigned long)(KEYS * sizeof(int)))) != 0
 	 && (stops = farmalloc((unsigned long)(STOPS * sizeof(keyStop)))) != 0) {
 		hookKeyboard++;

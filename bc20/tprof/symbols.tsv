@@ -438,7 +438,7 @@ _desktopCharacter	DS:5F3A	provisional
 _detailed	DS:2B8E	provisional
 _detailSetting	06AE:0970	provisional
 _detectCpu	091B:0887	provisional
-_dialogState	DS:94DE	provisional
+_boxState	DS:94DE	provisional
 _dialogToKey	1AFC:0089	provisional
 _dialogWindow	DS:93FE	provisional
 _differsPrefixes	1A39:0020	provisional
