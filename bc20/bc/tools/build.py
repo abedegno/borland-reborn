@@ -70,7 +70,7 @@ def for_ide(path):
 def own(path):
     """heap/ and rtl/: compiled with BCC's switches in the IDE too; a copy elsewhere counts as its original"""
     r = os.path.relpath(path, SRC)
-    if r.startswith('..'): r = os.path.relpath(find(os.path.basename(path)), SRC)
+    if r.startswith('..'): r = next((os.path.relpath(p, SRC) for p in sources() if os.path.basename(p) == os.path.basename(path)), r)
     return OWN.match(r)
 
 

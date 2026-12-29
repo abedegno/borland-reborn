@@ -164,7 +164,7 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 TLINK: one agent should first try to assemble tlink/src with an `IFDEF IDE` against one part of ovr323. If that holds, K1-K4 are edits in finished
 sources; if not, they are 47 KB of new assembler work.
 
-Done: A1; of B 02EE, 0503, 1173, 12B5; M; S1, S2. At work on 29 December: the rest of B; C; K1-K4; W1, W2; O1, O2, O3, T4 and the other data overlays; S3; P3, then P1, P2.
+Done: A1; B; M; S1, S2. At work on 29 December: A2; A3, then A4, H1, H2; E1 to E3; C; K1-K4; W1, W2; O1, O2, O3, T4 and the other data overlays; S3; P3, then P1, P2.
 
 ## Order
 

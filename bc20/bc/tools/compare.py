@@ -6,7 +6,7 @@
         [--opts "-O -G-"]           other switches (added) for a trial;  [--drop "-Y"]  switches left out
         [-C N]                      with N lines of source around it
         [--with FILE]               compile FILE in place of the source (a trial copy)
-    compare.py --symbols            check the addresses in every exact source against each other
+    compare.py --symbols            check the addresses in every exact source and gathered segment against each other
                                     (each name must have one address) and write symbols.tsv
 
 How a source is judged. Its object's code is laid beside each code segment of BC.EXE:
@@ -404,7 +404,10 @@ def main():
         if objs.get(p) is None: print('does not compile:', p, B.errors.get(p, '')[-300:]); continue
         res.append(compare(p, objs[p], I, F))
     by_order(res, I)
-    m, bad, odd = symbols(res, I, a.symbols)
+    import gather                               # the segments made of single functions count for the addresses too
+    pieces, _ = gather.build(I)
+    for e in gather.errors: print('gathered segments:', e)
+    m, bad, odd = symbols(res + pieces, I, a.symbols)
     if a.symbols:
         for b in bad: print('TWO ADDRESSES', *b)
         for b in odd: print('ODD', *b)

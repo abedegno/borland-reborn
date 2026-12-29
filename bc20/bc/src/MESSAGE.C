@@ -29,6 +29,7 @@
 #include "LINKER.H"
 #include "EVALUATE.H"
 #include "MESSAGE.H"
+#include "IDEMAIN.H"
 
 #define TEXT(at)	((char far *)MK_FP(messages.segment, at))
 /* match: the same address; with (char huge *) the offset is worked out before the segment is pushed */
@@ -575,7 +576,7 @@ void far putMessage(char far *arguments, unsigned number, char far *function, un
 	length = 10;
 	newFile = 0;
 	newFunction = 0;
-	if (!COMPILING) debuggerError(arguments, number);
+	if (JOB == EVALUATE_JOB) debuggerError(arguments, number);
 	if (messagesFull) return;
 	if (CURRENT_FILE_NAME) {
 		STRING_COPY(file, MK_FP(*CURRENT_FILE_POOL, CURRENT_FILE_NAME));
@@ -706,7 +707,7 @@ int far checkErrors(char far *arguments)
 	 || OPTION_WARNING_LIMIT && OPTION_WARNING_LIMIT <= DIAGNOSTIC_COUNT - (int)ERROR_TOTAL) {
 		++ERROR_TOTAL;
 		++DIAGNOSTIC_COUNT;
-		putMessage(arguments, COMPILER_USE == 2 ? linkLimitNumber : 61, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
+		putMessage(arguments, JOB == LINK_JOB ? linkLimitNumber : 61, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
 		return 1;
 	}
 	return 0;
@@ -745,7 +746,7 @@ void far cdecl ADD_WARNING_LINE(unsigned error, ...)
 	register unsigned number = error;
 
 	if (!warningsOn) return;
-	if (COMPILER_USE != 2 && !WARNING_ENABLED_TABLE[number]) return;
+	if (JOB != LINK_JOB && !WARNING_ENABLED_TABLE[number]) return;
 	arguments = (char far *)&error + sizeof(error);
 	putMessage(arguments, number, FUNCTION_NAME_TEXT, LOGICAL_LINE, LOGICAL_COLUMN);
 	++DIAGNOSTIC_COUNT;

@@ -229,7 +229,7 @@ static void near trackBar(void)
 /* before a compilation: the counts go to 0 and, unless KEEP is set, the messages are removed */
 void far startMessages(register int keep)
 {
-	linesDone = (int)(ERROR_TOTAL = DIAGNOSTIC_COUNT = errorsDone = diagnosticsDone = 0);
+	linesDone = (int)(ERROR_TOTAL = DIAGNOSTIC_COUNT = mistakesMade = messagesMade = 0);
 	if (messageCount) {
 		barActive = 0;
 		copyText(firstFile, " ");

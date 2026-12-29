@@ -9,13 +9,20 @@ extern int batchMode;			/* the command line's /m or /b, or 0 */
 #define MAKE_ONLY	1
 #define BUILD_ONLY	2
 extern int dualMonitor;			/* /d */
-extern char firstFile[];		/* " ", or the first file of the project */
-extern char exeFile[], objectFile[];	/* names for the Compile menu, with the drive */
-extern char askedProject[];		/* the command line's */
-extern unsigned askedFiles;		/* handle of the command line's files, one text behind the other, or 0 */
-extern char sourceFile[];		/* the file being compiled */
-extern char ideDirectory[];		/* where BC.EXE is */
-extern long extendedMemory, expandedMemory;	/* what the heap got */
+extern char firstFile[];		/* " ", or the first file that was compiled */
+extern unsigned commandArguments;	/* handle of the command line's files, one text behind the other, or 0 */
+extern char givenFile[];		/* the command line's project; later, a project name that has no items */
+extern char targetMade[], objName[];	/* the .EXE and .OBJ files that the commands make, with the drive; or empty */
+extern int runningJob;			/* DS:8C04, the compiler's COMPILER_USE: 0 none, or one of these */
+#define COMPILE_JOB	1
+#define LINK_JOB	2
+#define EVALUATE_JOB	3		/* one expression, for the debugger */
+#define JOB	(*(unsigned char *)&runningJob)	/* as the compiler's files see it. MEMORY.C compares the whole word */
+extern char currentFile[];		/* the file that is being compiled */
+extern char systemPath[];		/* where BC.EXE is */
+
+/* DS:8AFA 8AFE: what the heap got; not IDEMAIN.C's own: the linker would have put them elsewhere */
+extern long extendedMemory, expandedMemory;
 
 extern int showMessageWindow(void);
 extern void takeOptions(void);

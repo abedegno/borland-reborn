@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """segments.py: writes ../segments.tsv, every code segment of BC.EXE with the BCC source it is compiled from, and a
-guess of what it is where BCC has no source for it. Uses the result of the last full run of compare.py (build/state.json)."""
+guess of what it is where BCC has no source for it. Uses the result of the last full run of compare.py (build/state.json) and of gather.py (build/gather.json)."""
 import collections, json, os
 from image import Image
 
@@ -29,7 +29,6 @@ for line in '''
 0528 C screen output in assembler
 053C C memory manager
 056B C memory manager
-0AAB S overlay manager
 0AC8 C handles of the memory manager
 0AF3 C directory list
 0B03 S file names and paths; critical disk errors
@@ -124,13 +123,9 @@ for line in '''
 130B S debugger: types and values as text
 1314 S debugger: values as text
 131A S debugger: evaluation of expressions
-1322 C start and end of the compiler's pools for the debugger
 1326 C releases the debugger's pool
 1329 S debugger: format of values
 1330 C debugger: format of values
-1333 S debugger: names of types and operators
-13E8 C compiler: code that BCC.EXE does not have, or has elsewhere
-1569 S defines passed to TASM or the resource compiler
 157A S TLINK
 15B0 S messages of the linker and IMPLIB
 15B6 C screen and window primitives in assembler
@@ -150,14 +145,23 @@ for line in '''
 HOW = {'S': 'from its text', 'C': 'from its calls', '?': 'weak'}
 
 
+def x_part(source):
+    """does gather.tsv name single functions of SOURCE?"""
+    return any(l.split('\t')[1] == source and len(l.rstrip('\n').split('\t')) > 2 and l.split('\t')[2].strip() for l in open(HERE + '/gather.tsv') if l[0] != '#')
+
+
 def main():
     I = Image(); state = json.load(open(HERE + '/build/state.json')); by = collections.defaultdict(list)
     for r in state:
         if r.get('seg'): by[int(r['seg'], 16)].append(r)
+    made = json.load(open(HERE + '/build/gather.json'))        # segments made of single functions of several sources
     out = ['paragraph\tkind\tbytes\tstate\tsource or guess\tbasis\n']; n = collections.Counter(); size = collections.Counter()
     for g in I.code:
         length = len(g.code); rs = sorted((r for r in by[g.para] if r['ratio'] >= .3 or r['exact']), key=lambda r: (r['at'] or 0, r['file']))
         if not length: st, what, how = 'empty', 'only the header of the overlay', ''
+        elif made.get('%04X' % g.para, {}).get('exact'):
+            src = made['%04X' % g.para]['sources']; st, how = 'exact', 'compiled'
+            what = ' '.join(x.replace('../../', 'bc20/') for x in src) + (' (some functions of it)' if len(src) == 1 and x_part(src[0]) else ' (some functions of each)' if len(src) > 1 else '')
         elif rs and all(r['exact'] for r in rs) and sum(r['size'] for r in rs) >= length - 2: st, what, how = 'exact', ' '.join(r['file'] for r in rs), 'compiled'
         elif rs and (sum(r['size'] for r in rs) > length * .5 or g.para not in GUESS):
             st, what, how = 'partial', ' '.join(r['file'] + ('' if r['exact'] else ' (%.1f%%)' % min(100 * r['ratio'], 99.9)) for r in rs), 'compiled'

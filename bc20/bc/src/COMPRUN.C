@@ -145,11 +145,11 @@ void updateStatusWindow(int pass, int withMessages)
 	}
 	if (withMessages) {
 		diagnosticsShown = DIAGNOSTIC_COUNT;
-		unsignedText(diagnosticsDone - errorsDone + (DIAGNOSTIC_COUNT - ERROR_TOTAL), number);
+		unsignedText(messagesMade - mistakesMade + (DIAGNOSTIC_COUNT - ERROR_TOTAL), number);
 		writeAt(SUM_COLUMN, WARNINGS_LINE, number);
 		unsignedText(DIAGNOSTIC_COUNT - ERROR_TOTAL, number);
 		writeAt(THIS_COLUMN, WARNINGS_LINE, number);
-		unsignedText(errorsDone + ERROR_TOTAL, number);
+		unsignedText(mistakesMade + ERROR_TOTAL, number);
 		writeAt(SUM_COLUMN, ERRORS_LINE, number);
 		unsignedText(ERROR_TOTAL, number);
 		writeAt(THIS_COLUMN, ERRORS_LINE, number);

@@ -109,7 +109,6 @@ extern char howToReturn[];				/* DS:0D26: "Type EXIT to return" */
 extern char internalError[], exitError[], windowError[];	/* DS:0EEA 0F0E 0F1C */
 
 /* the compiler, the linker, the debugger, the windows */
-extern int COMPILER_USE;				/* DS:8C04: compared as a word here, elsewhere a byte */
 extern int far HEAP_STATUS;
 extern int beginEvaluation(void);			/* 1322:0000 */
 extern void outOfMemoryInLinker(void);			/* 157A:B473 */
@@ -248,7 +247,7 @@ void heapTrouble(int domain, int status)
 			message = text;
 			break;
 		case SWAP_DISK_FULL:
-			if (COMPILER_USE || !savingRoom[0]) {
+			if (runningJob || !savingRoom[0]) {
 				HEAP_STATUS = NO_MEMORY;
 				return;
 			}
@@ -269,7 +268,7 @@ void heapTrouble(int domain, int status)
 			message = text;
 			break;
 		case NO_MEMORY: case NO_NODE_LEFT: case NO_HANDLE:
-			if (!COMPILER_USE) {
+			if (!runningJob) {
 				switch (noMemoryMode) {
 					case 1:
 						showBox(okButton, "Out of memory");
@@ -281,7 +280,7 @@ void heapTrouble(int domain, int status)
 					case 2:
 						return;
 				}
-			} else if (COMPILER_USE == 2) outOfMemoryInLinker();
+			} else if (runningJob == LINK_JOB) outOfMemoryInLinker();
 			else outOfMemoryInCompiler();
 			break;
 	}

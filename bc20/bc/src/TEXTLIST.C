@@ -52,8 +52,9 @@ int appendOutputList(int *list, unsigned far *pool, unsigned size)
     return size;
 }
 
-/* what is taken leaves the list. The rest from a second block comes to the offset SIZE OF THE FIRST PART, not after it: right only
-   when OFFSET is 0, as in all calls */
+/* what is taken leaves the list. The only callers are takeOutput(), with the offset 0, and this function itself for the rest from
+   the next block. A slip of the original: that call passes PART, not OFFSET + PART. The two are the same for the second block, but
+   text from a third one is put too low, over that of the second. (Read in the code, not tried in the running program) */
 int takeOutputAt(int *list, unsigned far *to, unsigned size, unsigned offset)
 {
     struct textBlock far *p;
