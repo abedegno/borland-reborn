@@ -153,7 +153,7 @@ def setup_bc20(path, work):
         joined = work / (parts[0].split('.')[0] + '-joined.ZIP')
         joined.write_bytes(b''.join(find(disks, p).read_bytes()[4:] for p in parts))
         unzip(joined, ide, IDE_FILES)
-    for name in ('IDE.ZIP', 'TDW.ZIP', 'TPROF.ZIP', 'TDUTIL.ZIP'):
+    for name in ('IDE.ZIP', 'TDW.ZIP', 'TPROF.ZIP', 'TDUTIL.ZIP', 'BGI.ZIP'):
         unzip(find(disks, name), ide, IDE_FILES)
     for name in ('INSTALL.EXE', 'UNZIP.EXE', 'README.COM', 'TDH386.SYS'):
         shutil.copy(find(disks, name), ide / name)
