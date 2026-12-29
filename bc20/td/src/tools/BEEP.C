@@ -21,7 +21,7 @@ extern char soundOn;
 #define TONE_HIGH	1331			/* 896 Hz */
 
 /* sounds for DURATION ticks of the clock */
-static void near pascal tone(int divisor, register int duration)
+static void near pascal tone(int divisor, int duration)
 {
 	char wasOn;
 

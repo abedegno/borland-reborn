@@ -90,8 +90,8 @@ static int far pascal compareSymbols(int a, int b)
 {
 	struct SYMBOL first;
 	struct SYMBOL second;
-	register int difference;
-	register int order;
+	int difference;
+	int order;
 
 	cachedRead(outFile, RECORD(places.symbols, sortFrom + a, first), &first, sizeof first);
 	cachedRead(outFile, RECORD(places.symbols, sortFrom + b, second), &second, sizeof second);
@@ -116,7 +116,7 @@ static int far pascal compareSymbols(int a, int b)
 }
 
 /* for sort() */
-static void far pascal swapSymbols(register int a, register int b)
+static void far pascal swapSymbols(int a, int b)
 {
 	struct SYMBOL first;
 	struct SYMBOL second;
@@ -128,9 +128,9 @@ static void far pascal swapSymbols(register int a, register int b)
 }
 
 /* quicksort: N records from FIRST on */
-void pascal sort(register int first, unsigned n, int far pascal (*compare)(int, int), void far pascal (*swap)(int, int))
+void pascal sort(int first, unsigned n, int far pascal (*compare)(int, int), void far pascal (*swap)(int, int))
 {
-	register unsigned i;
+	unsigned i;
 	unsigned last;
 	unsigned left;
 
@@ -194,7 +194,7 @@ void initHeader(void)
 /* finds the place of each table in the output, and moves there what READER.C has put in the temporary file */
 void placeTables(void)
 {
-	register unsigned i;
+	unsigned i;
 	struct SOURCE_FILE file;
 	struct CORRELATION correlation;
 	long at;
@@ -263,7 +263,7 @@ void placeTemp(void)
 /* writes the simple types, and near, far and huge pointers to them */
 void writeSimpleTypes(void)
 {
-	register int i;
+	int i;
 	struct LONG_TYPE type;
 
 	for (i = 0; i < SIMPLE_TYPES; i++)
@@ -290,7 +290,7 @@ void writeSimpleTypes(void)
 /* the number of the name at AT in the input, or 0 when it is empty */
 unsigned nameAt(long at)
 {
-	register unsigned number;
+	unsigned number;
 	unsigned char length;
 	char far *name;
 
@@ -307,7 +307,7 @@ unsigned nameAt(long at)
 /* the same for the name of a module, which loses its extension */
 unsigned moduleNameAt(long at)
 {
-	register unsigned number;
+	unsigned number;
 	unsigned char length;
 	char far *name;
 	char far *p;
@@ -333,9 +333,9 @@ unsigned moduleNameAt(long at)
 }
 
 /* where the next symbol of LIST in SEGMENT is written. The list's first symbol has the number FIRST. */
-static long near pascal nextSymbol(register int first, struct LIST *list, unsigned segment)
+static long near pascal nextSymbol(int first, struct LIST *list, unsigned segment)
 {
-	register struct COUNT *count;
+	struct COUNT *count;
 	int n;
 
 	n = list->n;
@@ -353,7 +353,7 @@ static long near pascal nextSymbol(register int first, struct LIST *list, unsign
 }
 
 /* the number for CodeView's type TYPE. MAP has the module's numbers, after how many there are. */
-unsigned typeNumber(int far *map, register unsigned type)
+unsigned typeNumber(int far *map, unsigned type)
 {
 	int i;
 
@@ -379,9 +379,9 @@ unsigned typeNumber(int far *map, register unsigned type)
 }
 
 /* the public symbols of a module, which are global. map is as in typeNumber() */
-void convertPublics(long at, register unsigned length, int far *map)
+void convertPublics(long at, unsigned length, int far *map)
 {
-	register unsigned done;
+	unsigned done;
 	struct CV_PUBLIC public;
 	struct SYMBOL symbol;
 	long out;
@@ -406,7 +406,7 @@ void convertPublics(long at, register unsigned length, int far *map)
 int symbolsUsed(void)
 {
 	register struct COUNT *count;
-	register int used;
+	int used;
 	unsigned n;
 
 	count = moduleList->counts;
@@ -423,8 +423,8 @@ int symbolsUsed(void)
 /* writes the scopes of a module, and its procedures and static variables */
 void convertStatics(long at, unsigned length, struct SEGMENT far *segment, int far *map)
 {
-	register int depth;
-	register int count;		/* symbols in this scope */
+	int depth;
+	int count;		/* symbols in this scope */
 	struct SYMBOL symbol;
 	struct CV_SYMBOL record;
 	unsigned done;
@@ -531,8 +531,8 @@ void convertStatics(long at, unsigned length, struct SEGMENT far *segment, int f
 /* writes the symbols inside the scopes */
 void convertLocals(long at, unsigned length, unsigned segment, int far *map)
 {
-	register int depth;
-	register int count;		/* parameters in this scope */
+	int depth;
+	int count;		/* parameters in this scope */
 	struct SYMBOL symbol;
 	struct CV_SYMBOL record;
 	unsigned done;
@@ -684,8 +684,8 @@ void convertLocals(long at, unsigned length, unsigned segment, int far *map)
 /* finds, for each scope of a segment, the scope that it is in */
 void findParents(struct SEGMENT far *segment)
 {
-	register int n;
-	register int found;
+	int n;
+	int found;
 	long start;
 	long before;
 	long at;
@@ -719,8 +719,8 @@ void findParents(struct SEGMENT far *segment)
 }
 
 /* a module's symbols: first those that belong to all of it, then those in its scopes */
-void convertSymbols(long at, unsigned length, unsigned codeSegment, register struct MODULE *module,
-	register struct SEGMENT *segment, int far *map)
+void convertSymbols(long at, unsigned length, unsigned codeSegment, struct MODULE *module,
+	struct SEGMENT *segment, int far *map)
 {
 	convertStatics(at, length, segment, map);
 	module->symbolCount = symbolsUsed();
@@ -729,7 +729,7 @@ void convertSymbols(long at, unsigned length, unsigned codeSegment, register str
 }
 
 /* the number that starts at *AT, which goes on to what follows it */
-unsigned long readNumber(register long *at)
+unsigned long readNumber(long *at)
 {
 	unsigned long number;
 	unsigned char leaf;
@@ -756,7 +756,7 @@ unsigned long readNumber(register long *at)
 }
 
 /* adds the tag of a struct or union; returns the number of its name */
-unsigned addTag(long name, register unsigned type)
+unsigned addTag(long name, unsigned type)
 {
 	struct SYMBOL symbol;
 	long out;
@@ -771,7 +771,7 @@ unsigned addTag(long name, register unsigned type)
 }
 
 /* a typedef is a symbol here. name is where its name is in the input */
-void addTypedef(long name, register unsigned type)
+void addTypedef(long name, unsigned type)
 {
 	struct SYMBOL symbol;
 	long out;
@@ -788,8 +788,8 @@ void addTypedef(long name, register unsigned type)
    and of their names and offsets. Returns whether it is a union: CodeView does not say. */
 static int near pascal convertMembers(unsigned types, unsigned names, long base, int far *map)
 {
-	register int count;
-	register unsigned namesDone;
+	int count;
+	unsigned namesDone;
 	int isUnion;
 	int size;
 	int bits;			/* used in a word of bit fields, or 0 */
@@ -908,8 +908,8 @@ static int near pascal convertMembers(unsigned types, unsigned names, long base,
 /* completes the types from OUT on, now that all have their numbers */
 void finishTypes(long at, unsigned length, long out, int far *map)
 {
-	register unsigned done;
-	register int size;		/* of a type, in records */
+	unsigned done;
+	int size;		/* of a type, in records */
 	long field;
 	long base;
 	struct CV_TYPE record;
@@ -1001,7 +1001,7 @@ void finishTypes(long at, unsigned length, long out, int far *map)
 /* gives the types of a module their numbers, in MAP */
 void numberTypes(long at, unsigned length, int far *map)
 {
-	register unsigned done;
+	unsigned done;
 	struct CV_TYPE record;
 
 	done = 0;
@@ -1035,7 +1035,7 @@ void numberTypes(long at, unsigned length, int far *map)
 /* the type at *AT, which goes on to what follows it */
 static unsigned near pascal typeAt(register long *at)
 {
-	register unsigned type;
+	unsigned type;
 	unsigned number;
 	unsigned char leaf;
 
@@ -1169,7 +1169,7 @@ int startTypes(long at, unsigned length, long out)
 }
 
 /* converts a module's types; returns the map from CodeView's numbers to the new ones */
-int far *convertTypes(long at, register unsigned length)
+int far *convertTypes(long at, unsigned length)
 {
 	int n;
 	long out;
@@ -1185,7 +1185,7 @@ int far *convertTypes(long at, register unsigned length)
 }
 
 /* where MODULE's entry of KIND is in the directory, from AT on, or 0 */
-static long near pascal findEntry(long at, register int module, char kind)
+static long near pascal findEntry(long at, int module, char kind)
 {
 	struct CV_ENTRY entry;
 
@@ -1203,8 +1203,8 @@ static long near pascal findEntry(long at, register int module, char kind)
 /* the types and the symbols of each module. Types come first, because the symbols need their numbers */
 static void near convertModules(void)
 {
-	register int i;
-	register int number;
+	int i;
+	int number;
 	long entryAt;
 	long found;
 	int far *map;
@@ -1275,9 +1275,9 @@ static void near convertModules(void)
 }
 
 /* converts the lines at AT, and the name of their file; returns the language, by the file's name */
-int convertLines(long at, long fileAt, long correlationAt, register int kind)
+int convertLines(long at, long fileAt, long correlationAt, int kind)
 {
-	register int language;
+	int language;
 	long out;
 	int count;
 	struct SOURCE_FILE file;
@@ -1321,8 +1321,8 @@ int convertLines(long at, long fileAt, long correlationAt, register int kind)
 /* writes the names of the modules, and the files and their lines */
 static void near convertFiles(void)
 {
-	register int modules;
-	register int i;
+	int modules;
+	int i;
 	struct CV_ENTRY entry;
 	long fileAt;
 	long correlationAt;
@@ -1357,9 +1357,9 @@ static void near convertFiles(void)
 }
 
 /* n bytes from one file to the other, from where they are */
-void copyFile(int in, register int out, unsigned long n)
+void copyFile(int in, int out, unsigned long n)
 {
-	register int result;
+	int result;
 	char buffer[COPY_SIZE];
 
 	result = 1;
@@ -1377,7 +1377,7 @@ void copyFile(int in, register int out, unsigned long n)
 /* writes what is not in the cache: the program, the header and the names */
 void writeOutput(void)
 {
-	register int result;
+	int result;
 	long size;
 
 	result = -1;

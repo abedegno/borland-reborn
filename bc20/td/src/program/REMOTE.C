@@ -144,7 +144,7 @@ void far awaitHello(void)
 			fatal("Wrong version of TDREMOTE");
 }
 
-char far pascal getByteFromRemote(register address *from)
+char far pascal getByteFromRemote(address *from)
 {
 	send.length = 6;
 	COMMAND = R_READMEMORY;
@@ -155,7 +155,7 @@ char far pascal getByteFromRemote(register address *from)
 	return ANSWER(char);
 }
 
-void far pascal writeRemoteByteTo(register address *to, char c)
+void far pascal writeRemoteByteTo(address *to, char c)
 {
 	send.length = 7;
 	COMMAND = R_WRITEMEMORY;
@@ -202,7 +202,7 @@ void far sendProgramState(void)
 #endif
 }
 
-long far pascal remoteStampOfFile(register char *path)
+long far pascal remoteStampOfFile(char *path)
 {
 	send.length = strlen(path) + 3;
 	COMMAND = R_FILETIME;
@@ -262,11 +262,11 @@ void far emptyRemoteProgram(void)
 	waitReplyInOneSecond();
 }
 
-int far pascal upload(register char *path)
+int far pascal upload(char *path)
 {
 	long left;
 	int n;
-	register int file;
+	int file;
 
 	if ((file = open(path, O_RDONLY | O_BINARY)) < 0)
 		return 0;
@@ -295,10 +295,10 @@ int far pascal upload(register char *path)
 }
 
 #ifdef PROFILER
-int far pascal loadProgramRemote(char *path, char *arguments, register unsigned *psp)
+int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp)
 {
 	int result;
-	register char *name;
+	char *name;
 
 	name = nameIn(path);
 	COMMAND = R_LOAD;
@@ -316,8 +316,8 @@ int far pascal loadProgramRemote(char *path, char *arguments, register unsigned 
 int far pascal loadProgramRemote(char *path, char *arguments, unsigned *psp)
 {
 	int users;
-	register int result;
-	register char *name;
+	int result;
+	char *name;
 
 	name = nameIn(path);
 	if (isWindows())
@@ -382,7 +382,7 @@ void far remoteStop(void)
 	commandRemote(R_STOP);
 }
 
-static void far pascal writePort(register int port, register int value, char isWord)
+static void far pascal writePort(int port, int value, char isWord)
 {
 	COMMAND = R_WRITEPORT;
 	ARGUMENTS(struct portArguments)->isWord = isWord;
@@ -393,17 +393,17 @@ static void far pascal writePort(register int port, register int value, char isW
 	waitReplyInOneSecond();
 }
 
-void far outputRemoteByte(register int port, unsigned char value)
+void far outputRemoteByte(int port, unsigned char value)
 {
 	writePort(port, value, 0);
 }
 
-void far outRemotePortInt(register int port, register int value)
+void far outRemotePortInt(int port, int value)
 {
 	writePort(port, value, 1);
 }
 
-static int far pascal readPort(register int port, char isWord)
+static int far pascal readPort(int port, char isWord)
 {
 	COMMAND = R_READPORT;
 	ARGUMENTS(struct portArguments)->isWord = isWord;
@@ -416,17 +416,17 @@ static int far pascal readPort(register int port, char isWord)
 	return ANSWER(int);
 }
 
-int far inPortByte(register int port)
+int far inPortByte(int port)
 {
 	return readPort(port, 0);
 }
 
-int far readRemotePort(register int port)
+int far readRemotePort(int port)
 {
 	return readPort(port, 1);
 }
 
-void far pascal fillRemote(address to, char c, register int n)
+void far pascal fillRemote(address to, char c, int n)
 {
 	ARGUMENTS(struct fillArguments)->at = to;
 	ARGUMENTS(struct fillArguments)->length = n;
@@ -437,7 +437,7 @@ void far pascal fillRemote(address to, char c, register int n)
 	waitForReply();
 }
 
-void far pascal remoteMoveBytes(address to, address from, register int n)
+void far pascal remoteMoveBytes(address to, address from, int n)
 {
 	ARGUMENTS(struct moveArguments)->from = from;
 	ARGUMENTS(struct moveArguments)->to = to;
@@ -449,7 +449,7 @@ void far pascal remoteMoveBytes(address to, address from, register int n)
 }
 
 /* TDREMOTE's answer is a memoryInfo. WREMOTE's has only 18 bytes with another meaning */
-void far pascal readMemoryInfo(register memoryInfo *to)
+void far pascal readMemoryInfo(memoryInfo *to)
 {
 	commandRemote(R_MEMORYINFO);
 	waitReplyInOneSecond();
@@ -458,7 +458,7 @@ void far pascal readMemoryInfo(register memoryInfo *to)
 
 /* bug (read, not run): a packet has 122 bytes, but the address goes on by 7 paragraphs, which are 112. So each part is
    written over the last 10 bytes of the one before, and everything behind it lies too low */
-int far pascal sendRemoteBytes(register int file, address to, long n)
+int far pascal sendRemoteBytes(int file, address to, long n)
 {
 	int part;
 
@@ -479,7 +479,7 @@ int far pascal sendRemoteBytes(register int file, address to, long n)
 }
 
 /* bug (read, not run): as in sendRemoteBytes(): the file gets 10 bytes twice after each 122 */
-int far pascal copyToDisk(register int file, address from, long n)
+int far pascal copyToDisk(int file, address from, long n)
 {
 	int part;
 
@@ -511,7 +511,7 @@ void far makeResidentRemote(void)
 
 #ifdef PROFILER
 /* the requests that only TFREMOTE knows. It sets its timer to so many ticks a second */
-void far askTicks(register int rate)
+void far askTicks(int rate)
 {
 	send.length = 4;
 	COMMAND = R_TIMER;
@@ -586,7 +586,7 @@ int far whatArrived(void)
 	return result;
 }
 
-void far * far blockOfHandle(register int handle, int isLocal)
+void far * far blockOfHandle(int handle, int isLocal)
 {
 	COMMAND = R_TRANSLATE;
 	ARGUMENTS(struct handleArguments)->handle = handle;
@@ -597,7 +597,7 @@ void far * far blockOfHandle(register int handle, int isLocal)
 	return ANSWER(void far *);
 }
 
-void far procedureOfWindow(register int window, register address *to)
+void far procedureOfWindow(int window, address *to)
 {
 	COMMAND = R_WINDOWPROC;
 	*ARGUMENTS(int) = window;
@@ -607,7 +607,7 @@ void far procedureOfWindow(register int window, register address *to)
 	*to = ANSWER(address);
 }
 
-void far procedureThere(int module, register int number, register address *to)
+void far procedureThere(int module, int number, address *to)
 {
 	COMMAND = R_PROCADDRESS;
 	ARGUMENTS(struct moduleArguments)->module = module;
@@ -619,7 +619,7 @@ void far procedureThere(int module, register int number, register address *to)
 }
 
 /* calls VISIT for each line of a list. HANDLE is only used with LIST_GLOBAL */
-void far getLines(int what, register int handle, void (far *visit)(char *line))
+void far getLines(int what, int handle, void (far *visit)(char *line))
 {
 	COMMAND = R_LIST;
 	ARGUMENTS(struct listArguments)->what = what;
@@ -645,7 +645,7 @@ void far answerChoice(char key)
 	readRemoteState();
 }
 
-int far moduleSegment(register int number, register int module)
+int far moduleSegment(int number, int module)
 {
 	COMMAND = R_SELECTOR;
 	ARGUMENTS(struct segmentArguments)->number = number;
@@ -658,7 +658,7 @@ int far moduleSegment(register int number, register int module)
 
 /* emulatorUses() compares the answers before and after a program is loaded, as if they said how many use the module. But
    WREMOTE sends what GetModuleHandle() gives for it (its function for the count is not called) */
-int far usersOfModule(register int module)
+int far usersOfModule(int module)
 {
 	COMMAND = R_MODULE;
 	*ARGUMENTS(int) = module;
@@ -668,7 +668,7 @@ int far usersOfModule(register int module)
 	return ANSWER(int);
 }
 
-int far dllFromPath(register char *path)
+int far dllFromPath(char *path)
 {
 	send.length = strlen(path) + 3;
 	COMMAND = R_MODULENAME;

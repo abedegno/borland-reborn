@@ -7,30 +7,30 @@
 #include "CLIB.H"
 #include "LISTS.H"
 
-void * far pascal secondOf(register pairs *l, register int n)
+void * far pascal secondOf(pairs *l, int n)
 {
 	if (n < 1 || l->count < n)
 		return 0;
 	return l->items[n - 1].second;
 }
 
-void * far pascal firstOfPair(register pairs *l, register int n)
+void * far pascal firstOfPair(pairs *l, int n)
 {
 	if (n < 1 || l->count < n)
 		return 0;
 	return l->items[n - 1].first;
 }
 
-void far sortPairList(register pairs *l, int (far *compare)(void *a, void *b))
+void far sortPairList(pairs *l, int (far *compare)(void *a, void *b))
 {
 	quickSort(l->items, l->count, sizeof(pair), compare);
 }
 
 /* take N pairs out, from number FIRST on; what they point to stays.
    bug (read, not run): L is used before the test whether it is 0. This only reads the word at address 4 then */
-void far pascal cutPairs(register pairs *l, int first, int n)
+void far pascal cutPairs(pairs *l, int first, int n)
 {
-	register pair *place;
+	pair *place;
 
 	place = l->items + first - 1;
 	if (l && (l->count -= n) > 0)

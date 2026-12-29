@@ -75,14 +75,14 @@ void far pascal setCursorShown(int show)
 		moveCursor(&cursorPosition);
 }
 
-void far pascal placeCursor(register place *p)
+void far pascal placeCursor(place *p)
 {
 	if (cursorShown && cursorVisible)
 		moveCursor(p);
 	cursorPosition = *p;
 }
 
-void far pascal getPlace(register place *p)
+void far pascal getPlace(place *p)
 {
 	*p = cursorPosition;
 }
@@ -101,7 +101,7 @@ void far advanceCursorPlace(void)
 }
 #endif
 
-void far pascal cellToScreen(int cell, register place *at)
+void far pascal cellToScreen(int cell, place *at)
 {
 	rectangle r;
 
@@ -111,7 +111,7 @@ void far pascal cellToScreen(int cell, register place *at)
 
 /* only the edges of AREA, with its corner AT: CELLS has the top, the bottom, the left edge and the right one. With SAVE
    the cells are read from the screen */
-void far pascal borderToScreen(register int *cells, register rectangle *area, place *at, int save)
+void far pascal borderToScreen(int *cells, rectangle *area, place *at, int save)
 {
 	void (far pascal *copy)(int far *cells, rectangle *r);
 	rectangle r;

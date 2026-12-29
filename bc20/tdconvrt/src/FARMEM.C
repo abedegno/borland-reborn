@@ -135,9 +135,9 @@ failed:
 }
 
 /* 1, or -1 when there are fewer than N bytes */
-int farRead(register int file, void far *to, long n)
+int farRead(int file, void far *to, long n)
 {
-	register int count;
+	int count;
 
 	while (n > 0) {
 		count = n < PIECE ? n : PIECE;
@@ -168,9 +168,9 @@ failed:
 }
 
 /* 1, or -1 when not all could be written */
-int farWrite(register int file, void far *from, long n)
+int farWrite(int file, void far *from, long n)
 {
-	register int count;
+	int count;
 
 	while (n > 0) {
 		count = n < PIECE ? n : PIECE;

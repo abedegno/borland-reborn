@@ -42,7 +42,7 @@ char runningShell;
 /* gives DOS the program's memory, or as much of it as shellSwapSize says. 0 when the disk fails */
 static int near swapOut(void)
 {
-	register int ok = 1;
+	int ok = 1;
 	int largest;
 
 	if (pspNow == 0 || monitorRuns || programState == PS_ENDED || linkOpen)
@@ -79,7 +79,7 @@ static int near swapOut(void)
 /* takes the memory back. 0 when it is not all there again */
 static int near swapIn(void)
 {
-	register int ok = 1;
+	int ok = 1;
 
 	if (swappedOut) {
 		swappedOut = 0;
@@ -94,7 +94,7 @@ static int near swapIn(void)
 }
 
 /* bug (read, not run): the editor's command (up to 81 characters) and the name together can be longer than the line */
-int far pascal editFile(register char *name)
+int far pascal editFile(char *name)
 {
 	char line[DOS_LINE];
 
@@ -118,7 +118,7 @@ int far pascal runInShell(char *command, int showHint)
 	int page = firstVideo.page;
 	videoState kept;
 	int result;
-	register int ok;
+	int ok;
 
 	runningShell = 1;
 #ifndef PROFILER

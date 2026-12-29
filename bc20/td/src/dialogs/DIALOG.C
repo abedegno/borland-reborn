@@ -91,15 +91,15 @@ static int near canType(void)
 }
 
 /* does the current pane have an arrow that opens the history? It needs more than one line there */
-static int near pascal hasArrow(register window *w)
+static int near pascal hasArrow(window *w)
 {
 	return insideHeight(w) == 1 && getSizeOfList(dialogFocus->lines) > 1;
 }
 
 /* the pane without the place of the arrow; gives back whether it was so before */
-static int near reserveRight(register window *w)
+static int near reserveRight(window *w)
 {
-	register int was = rightReserved;
+	int was = rightReserved;
 
 	if (dialogFocus->isInput && !rightReserved) {
 		w->inside.right -= 2;
@@ -108,7 +108,7 @@ static int near reserveRight(register window *w)
 	return was;
 }
 
-static void near releaseRight(register window *w, register int was)
+static void near releaseRight(window *w, int was)
 {
 	if (was == 0 && dialogFocus->isInput && rightReserved != 0) {
 		w->inside.right += 2;
@@ -118,7 +118,7 @@ static void near releaseRight(register window *w, register int was)
 
 /* the show function of the panes: draws the current list, or the open history. WHAT is SL_. On a screen without colours, marks beside
    the line show which one is selected */
-void far showPane(register window *w, register int what)
+void far showPane(window *w, int what)
 {
 	place at;
 	int background = w->colours->background;
@@ -170,14 +170,14 @@ void far showPane(register window *w, register int what)
 }
 
 /* the click function of the panes: the line stays coloured */
-int far lineWasClicked(window *w, register int row, int line)
+int far lineWasClicked(window *w, int row, int line)
 {
 	return dialogFocus->lines->marked = row;
 }
 
 /* the mark function of the panes: the scroll bars of a list, the arrow of an input line, or a click on the ends of a text that is too long for its line.
    WHAT is as for useBars() */
-int far scrollListPane(register window *w, register int what)
+int far scrollListPane(window *w, int what)
 {
 	rectangle vertical;
 	rectangle horizontal;
@@ -269,7 +269,7 @@ int far scrollListPane(register window *w, register int what)
 		else {
 			height -= 2;
 			if (height > 1) {
-				register int range;
+				int range;
 
 				position = ((range = count - height - 2) != 0 ? (dialogFocus->lines->top - 1) * (height - 1) / range : 0) + 1;
 			} else
@@ -298,7 +298,7 @@ int far scrollListPane(register window *w, register int what)
 }
 
 /* write TEXT, with another colour for the letter that selects the item */
-static void near pascal putLabel(register window *w, place *where, register dialogItem *i, char *text)
+static void near pascal putLabel(window *w, place *where, dialogItem *i, char *text)
 {
 	place at;
 	char *rest;
@@ -333,7 +333,7 @@ static void near pascal putLabel(register window *w, place *where, register dial
 }
 
 /* the key function of a list; 0 when KEY is one of the dialog, -1 when the list says that it is like Enter */
-int far dialogToKey(register window *w, register int key)
+int far dialogToKey(window *w, int key)
 {
 	if (key != 0) {
 		int result;
@@ -370,7 +370,7 @@ static int near currentRow(void)
 }
 
 /* in the columns on both sides of the text, show whether it goes on there */
-static void near pascal showSides(register window *w, char *text, int shift, int row, int width, register int colour)
+static void near pascal showSides(window *w, char *text, int shift, int row, int width, int colour)
 {
 	int far *cell = (int far *)areaAt(w->image) + widthOf(&w->frame) * (row + w->inside.top - w->frame.top)
 		+ w->inside.left - w->frame.left;
@@ -387,7 +387,7 @@ static void near pascal showSides(register window *w, char *text, int shift, int
 	}
 }
 
-static void near pascal clearSides(register window *w, int row, int width, register int colour)
+static void near pascal clearSides(window *w, int row, int width, int colour)
 {
 	int far *cell = (int far *)areaAt(w->image) + widthOf(&w->frame) * (row + w->inside.top - w->frame.top)
 		+ w->inside.left - w->frame.left;
@@ -403,7 +403,7 @@ static void near pascal clearSides(register window *w, int row, int width, regis
 
 #ifndef INSTALLER
 /* for pickFromList(): the names that can complete what is typed */
-char * far completionName(register int n, register list *names)
+char * far completionName(int n, list *names)
 {
 	if (n == 0)
 		return "---List truncated---";
@@ -411,14 +411,14 @@ char * far completionName(register int n, register list *names)
 	return scratch;
 }
 
-int far listNamesCount(register list *names)
+int far listNamesCount(list *names)
 {
 	return listCount(names);
 }
 
-static int near pascal underscores(register char *name)
+static int near pascal underscores(char *name)
 {
-	register char *s;
+	char *s;
 
 	for (s = name; *s != 0 && *s == '_'; s++)
 		;
@@ -426,7 +426,7 @@ static int near pascal underscores(register char *name)
 }
 
 /* how many underscores NAME has at its beginning that were not typed */
-static int near pascal extraUnderscores(register char *name, register char *typed)
+static int near pascal extraUnderscores(char *name, char *typed)
 {
 	return underscores(name) - underscores(typed);
 }
@@ -434,7 +434,7 @@ static int near pascal extraUnderscores(register char *name, register char *type
 #endif
 /* do what KEY says to the text of the current input line, and draw it; with 0, only draw it. Gives back a key for the
    dialog, or 0. Ctrl-N completes the name before the cursor, or shows a list of the names that would complete it */
-static int near pascal editKey(register window *w, int key)
+static int near pascal editKey(window *w, int key)
 {
 	int position;
 	int width;
@@ -447,7 +447,7 @@ static int near pascal editKey(register window *w, int key)
 	place at;
 	int rest;				/* characters from the cursor on, with the 0 */
 	int colour;
-	register char *text;
+	char *text;
 
 	width = insideWidth(w) - 2 - hasArrow(w);
 	shift = dialogFocus->shift;
@@ -644,9 +644,9 @@ toColumn:
 	return 0;
 }
 
-static int near pascal isEditingKey(register int key)
+static int near pascal isEditingKey(int key)
 {
-	register int *k = editingKeys;
+	int *k = editingKeys;
 
 	while (*k)
 		if (*k++ == key)
@@ -655,7 +655,7 @@ static int near pascal isEditingKey(register int key)
 }
 
 /* the key function of an input line */
-int far inputKey(register window *w, register int key)
+int far inputKey(window *w, int key)
 {
 	int result = 1;
 	int background = w->colours->background;
@@ -723,8 +723,8 @@ int far inputKey(register window *w, register int key)
 /* the number of the item at a place of the dialog, or NO_ITEM */
 static int near pascal itemAt(dialog *d, place *at)
 {
-	register int n;
-	register dialogItem *i;
+	int n;
+	dialogItem *i;
 
 	for (n = 0; (i = &d->items[n])->kind != DI_END; n++) {
 		rectangle r;
@@ -758,7 +758,7 @@ static int near pascal itemAt(dialog *d, place *at)
 	return NO_ITEM;
 }
 
-static void near pascal clearBox(register window *w, register rectangle *r, int colour)
+static void near pascal clearBox(window *w, rectangle *r, int colour)
 {
 	w->attribute = colour;
 	placePane(w, r);
@@ -766,7 +766,7 @@ static void near pascal clearBox(register window *w, register rectangle *r, int 
 }
 
 /* draw item I in the image; STATE is DS_. An input line or a list is the current one from then on */
-static void near pascal drawItem(register dialogItem *i, int state, register window *w)
+static void near pascal drawItem(dialogItem *i, int state, window *w)
 {
 	int flat = w->colours->flat;
 	int framed;
@@ -1012,25 +1012,25 @@ drawBox:
 }
 
 /* ---- the groups of items, and which item can be reached */
-static int near pascal beginsGroup(register dialog *d, register int item)
+static int near pascal beginsGroup(dialog *d, int item)
 {
 	return d->items[item].flags & DF_GROUP;
 }
 
-static int near pascal canStop(register dialog *d, register int item)
+static int near pascal canStop(dialog *d, int item)
 {
 	return (d->items[item].flags & (DF_STOP | DF_HIDDEN)) == DF_STOP;
 }
 
-static int near pascal isRadioButton(register dialogItem *i)
+static int near pascal isRadioButton(dialogItem *i)
 {
 	return i->kind == DI_RADIO;
 }
 
 /* the item is no longer the current one; of a group, no longer the one that is on */
-static void near pascal leaveItem(register dialog *d, int item, window *w)
+static void near pascal leaveItem(dialog *d, int item, window *w)
 {
-	register dialogItem *i;
+	dialogItem *i;
 
 	i = &d->items[item];
 	if (isRadioButton(i))
@@ -1038,9 +1038,9 @@ static void near pascal leaveItem(register dialog *d, int item, window *w)
 	drawItem(i, DS_PLAIN, w);
 }
 
-static void near pascal enterItem(register dialog *d, int item)
+static void near pascal enterItem(dialog *d, int item)
 {
-	register dialogItem *i;
+	dialogItem *i;
 
 	i = &d->items[item];
 	if (isRadioButton(i))
@@ -1048,7 +1048,7 @@ static void near pascal enterItem(register dialog *d, int item)
 }
 
 /* for forEach(): if ITEM is the same text as TEXT, take it out of the history; 0 then, which ends the search */
-int far removeCopy(char *item, register char *text, register int number)
+int far removeCopy(char *item, char *text, int number)
 {
 	if (strcmp(item, text) == 0) {
 		removeRange(dialogFocus->history, number, 1, 1);
@@ -1057,13 +1057,13 @@ int far removeCopy(char *item, register char *text, register int number)
 	return 1;
 }
 
-static int near pascal hasLines(register dialogItem *i)
+static int near pascal hasLines(dialogItem *i)
 {
 	return i->kind == DI_INPUT || i->kind == DI_LIST;
 }
 
 /* the first item of the group that ITEM is in; before the first group begins, the last item of the dialog */
-static int near pascal groupStart(register dialog *d, register int item)
+static int near pascal groupStart(dialog *d, int item)
 {
 	while (!beginsGroup(d, item))
 		if (--item < 0) {
@@ -1076,13 +1076,13 @@ static int near pascal groupStart(register dialog *d, register int item)
 }
 
 /* for waitDialogKey(), while no key waits: tells the handler, and draws what it has changed */
-void far onNoKey(window *w, register idleState *s)
+void far onNoKey(window *w, register idleState *s)	/* match: register */
 {
 	int n;
 	int k;
 
 	if (letterShown == LS_REDRAW) {
-		register dialogItem *i;
+		dialogItem *i;
 
 		for (i = s->d->items, n = 0; i->kind != DI_END; i++, n++)
 			if (s->item != n && i->kind != DI_TEXT)
@@ -1092,7 +1092,7 @@ void far onNoKey(window *w, register idleState *s)
 		showWindow(w);
 	}
 	if ((n = s->handler(s->d, s->item, DE_IDLE, s->context, 0)) != 0) {
-		register dialogItem *i;
+		register dialogItem *i;	/* match: register */
 
 		n--;
 		for (k = 0; (i = &s->d->items[k])->kind != DI_END; k++)
@@ -1110,8 +1110,8 @@ void far onNoKey(window *w, register idleState *s)
 /* a button is the default one while it is the current item; when none is, the one that was so at the start */
 static void near pascal chooseDefault(dialog *d, int item, window *w)
 {
-	register dialogItem *i = &d->items[item];
-	register int n;
+	register dialogItem *i = &d->items[item];	/* match: register */
+	int n;
 	int isButton = i->kind == DI_BUTTON;
 
 	for (n = 0; (i = &d->items[n])->kind != DI_END; n++)
@@ -1124,7 +1124,7 @@ static void near pascal chooseDefault(dialog *d, int item, window *w)
 		}
 }
 
-static void near showDialogTitle(register window *w, char far *title)
+static void near showDialogTitle(window *w, char far *title)
 {
 	farStrcpy(scratch, title);
 	setCurrentTitle(w, scratch);
@@ -1132,9 +1132,9 @@ static void near showDialogTitle(register window *w, char far *title)
 }
 
 /* closes the history below an input line, and draws all that it covered */
-static void near pascal closeHistory(register window *w, dialog *d, int item)
+static void near pascal closeHistory(register window *w, dialog *d, int item)	/* match: register */
 {
-	register dialogItem *i;
+	dialogItem *i;
 	int n;
 	rectangle r;
 	itemState *state;
@@ -1164,16 +1164,16 @@ static void near pascal closeHistory(register window *w, dialog *d, int item)
 	}
 }
 
-static int near pascal keyToInput(window *w, register itemState *state, register int key)
+static int near pascal keyToInput(window *w, itemState *state, int key)
 {
 	dialogFocus = state;
 	return inputKey(w, key);
 }
 
 /* draw the title of ITEM's group anew */
-static void near pascal drawGroupTitle(window *w, register dialog *d, int item)
+static void near pascal drawGroupTitle(window *w, dialog *d, int item)
 {
-	register dialogItem *i;
+	dialogItem *i;
 	int first;
 
 	if (isRadioButton(&d->items[item]) && (first = groupStart(d, item)) > 0) {
@@ -1187,8 +1187,8 @@ static void near pascal drawGroupTitle(window *w, register dialog *d, int item)
    as current. Gives back whether there was one */
 static int near pascal drawChanged(dialog *d, window *w, dialogItem *current, int count)
 {
-	register dialogItem *i;
-	register dialogItem *first;
+	register dialogItem *i;	/* match: register */
+	dialogItem *first;
 	int n;
 	int any = 0;
 
@@ -1215,7 +1215,7 @@ static int near pascal drawChanged(dialog *d, window *w, dialogItem *current, in
 #define MOST_SHOWN	5			/* lines of an open history */
 
 /* if the user wants to see the history of input line I, make room for it */
-static void near pascal openHistory(register dialog *d, register dialogItem *i)
+static void near pascal openHistory(dialog *d, dialogItem *i)
 {
 	if (historyWanted != 0 && !(i->flags & DF_OPEN)) {
 		historyWanted = 0;
@@ -1224,7 +1224,7 @@ static void near pascal openHistory(register dialog *d, register dialogItem *i)
 	}
 }
 
-static void near pascal saveState(register savedState *s)
+static void near pascal saveState(savedState *s)
 {
 	s->dialogFocus = dialogFocus;
 	s->listFunction = listFunction;
@@ -1235,7 +1235,7 @@ static void near pascal saveState(register savedState *s)
 	s->rightReserved = rightReserved;
 }
 
-static void near pascal restoreState(register savedState *s)
+static void near pascal restoreState(savedState *s)
 {
 	dialogFocus = s->dialogFocus;
 	listFunction = s->listFunction;
@@ -1247,9 +1247,9 @@ static void near pascal restoreState(register savedState *s)
 }
 
 /* show the dialog, and let the user work with it until a button or HANDLER closes it: 0 when it was Esc */
-int far runDialogBox(register dialog *d, dialogHandler handler, void *context)
+int far runDialogBox(dialog *d, dialogHandler handler, void *context)
 {
-	register dialogItem *i;
+	dialogItem *i;
 	int result = 1;
 	int repeats = 0;
 	int helpLine;
@@ -1775,9 +1775,9 @@ finish:
 
 /* ---- for the handlers of dialogs */
 
-void far switchBoxOn(register dialog *d, register int item, register int on)
+void far switchBoxOn(dialog *d, int item, int on)
 {
-	register dialogItem *i = &d->items[item];
+	dialogItem *i = &d->items[item];
 
 	if (on)
 		i->flags |= DF_AT_START | DF_ON;
@@ -1785,10 +1785,10 @@ void far switchBoxOn(register dialog *d, register int item, register int on)
 		i->flags &= ~(DF_AT_START | DF_ON);
 }
 
-void far selectRadioButton(register dialog *d, int first, int which)
+void far selectRadioButton(dialog *d, int first, int which)
 {
 	int n = first;
-	register dialogItem *i;
+	dialogItem *i;
 
 	do {
 		i = &d->items[n];
@@ -1800,7 +1800,7 @@ void far selectRadioButton(register dialog *d, int first, int which)
 	d->items[first + which].flags |= DF_AT_START | DF_ON;
 }
 
-void far enterNumber(dialog *d, register int item, register int n)
+void far enterNumber(dialog *d, int item, int n)
 {
 	char text[10];
 
@@ -1808,16 +1808,16 @@ void far enterNumber(dialog *d, register int item, register int n)
 	setInputString(d, item, text, 0);
 }
 
-int far isChecked(register dialog *d, register int item)
+int far isChecked(dialog *d, int item)
 {
 	return d->items[item].flags & DF_ON ? 1 : 0;
 }
 
 #define MOST_INT	0x7FFF
 
-int far inputNumber(dialog *d, register int item)
+int far inputNumber(dialog *d, int item)
 {
-	register char *text;
+	char *text;
 	long number;
 
 	number = atol(text = itemText(d, item));
@@ -1825,17 +1825,17 @@ int far inputNumber(dialog *d, register int item)
 	return number >= 0 && number <= MOST_INT ? (int)number : -1;
 }
 
-int far chosenNumber(register dialog *d, int item)
+int far chosenNumber(dialog *d, int item)
 {
-	register listPane *l = STATEOF(&d->items[item])->lines;
+	listPane *l = STATEOF(&d->items[item])->lines;
 
 	return getSizeOfList(l) > 0 ? l->line : 0;
 }
 
 char * far itemText(dialog *d, int item)
 {
-	register dialogItem *i = &d->items[item];
-	register itemState *s = STATEOF(i);
+	dialogItem *i = &d->items[item];
+	itemState *s = STATEOF(i);
 
 	if (i->kind == DI_INPUT)
 		return copyText(s->untouched != 0 ? listItem(s->lines->from.items.lines, s->lines->line) : s->text);
@@ -1844,20 +1844,20 @@ char * far itemText(dialog *d, int item)
 	return 0;
 }
 
-int far whichIsOn(register dialog *d, register int first)
+int far whichIsOn(dialog *d, int first)
 {
-	register int n;
+	int n;
 
 	for (n = first; !(d->items[n].flags & DF_ON); n++)
 		;
 	return n - first;
 }
 
-void far setItemString(register dialog *d, int item, char *format, ...)
+void far setItemString(dialog *d, int item, char *format, ...)
 {
 	void *arguments = &format + 1;
 	char text[120];
-	register dialogItem *i;
+	dialogItem *i;
 
 	vsprintf(text, format, arguments);
 	if ((i = &d->items[item])->flags & DF_OWN_TEXT)
@@ -1868,8 +1868,8 @@ void far setItemString(register dialog *d, int item, char *format, ...)
 
 void far changeList(dialog *d, int item)
 {
-	register dialogItem *i = &d->items[item];
-	register itemState *s = STATEOF(i);
+	dialogItem *i = &d->items[item];
+	itemState *s = STATEOF(i);
 
 	i->flags |= DF_CHANGED;
 	selectFirst(s->lines);
@@ -1877,41 +1877,41 @@ void far changeList(dialog *d, int item)
 	s->lines->from.items.lines = *LISTOF(i);
 }
 
-static void far changeFlags(register dialog *d, register int item, register int flags)
+static void far changeFlags(dialog *d, int item, int flags)
 {
-	register dialogItem *i = &d->items[item];
+	dialogItem *i = &d->items[item];
 
 	i->flags &= ~(DF_HIDDEN | DF_ERASED | DF_FROM_HISTORY);
 	i->flags |= flags | DF_CHANGED;
 }
 
 /* the item is drawn again, and can be reached, if there is any use in that */
-void far refreshItem(register dialog *d, int item)
+void far refreshItem(dialog *d, int item)
 {
 	int kind = d->items[item].kind;
 
 	changeFlags(d, item, kind == DI_TEXT || kind == DI_LINE ? DF_HIDDEN : 0);
 }
 
-void far hideTheItem(register dialog *d, register int item)
+void far hideTheItem(dialog *d, int item)
 {
 	changeFlags(d, item, DF_ERASED | DF_HIDDEN);
 }
 
-void far setItemOff(register dialog *d, register int item)
+void far setItemOff(dialog *d, int item)
 {
 	changeFlags(d, item, DF_HIDDEN);
 }
 
 #ifdef INSTALLER
 /* the same for the items FROM to TO */
-void far hideItems(dialog *d, register int from, register int to)
+void far hideItems(dialog *d, int from, int to)
 {
 	while (from <= to)
 		hideTheItem(d, from++);
 }
 
-void far refreshItems(dialog *d, register int from, register int to)
+void far refreshItems(dialog *d, int from, int to)
 {
 	while (from <= to)
 		refreshItem(d, from++);
@@ -1922,8 +1922,8 @@ void far refreshItems(dialog *d, register int from, register int to)
    that would change nothing and ALWAYS is 0 */
 static void far putInput(dialog *d, int item, char *text, int flags, int always)
 {
-	register dialogItem *i = &d->items[item];
-	register itemState *s = STATEOF(i);
+	dialogItem *i = &d->items[item];
+	itemState *s = STATEOF(i);
 	char *new;
 	list *history;
 	int line;
@@ -1971,20 +1971,20 @@ static void far putInput(dialog *d, int item, char *text, int flags, int always)
 		}
 }
 
-void far setInputString(dialog *d, int item, register char *text, register int flags)
+void far setInputString(dialog *d, int item, char *text, int flags)
 {
 	putInput(d, item, text, flags, 0);
 }
 
-void far rememberInput(dialog *d, int item, register char *text, register int flags)
+void far rememberInput(dialog *d, int item, char *text, int flags)
 {
 	putInput(d, item, text, flags, 1);
 }
 
-void far resetChoice(dialog *d, register int item)
+void far resetChoice(dialog *d, int item)
 {
-	register dialogItem *i = &d->items[item];
-	register itemState *s;
+	dialogItem *i = &d->items[item];
+	itemState *s;
 
 	if (i->kind == DI_LIST) {
 		s = STATEOF(i);
@@ -2006,7 +2006,7 @@ void far redrawLetters(void)
 		letterShown = LS_REDRAW;
 }
 
-void far paneAreas(window *w, register rectangle *vertical, register rectangle *horizontal, idleState *s)
+void far paneAreas(window *w, rectangle *vertical, rectangle *horizontal, idleState *s)
 {
 	dialogItem *i = &s->d->items[s->item];
 	int arrow;

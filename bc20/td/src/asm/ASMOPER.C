@@ -50,7 +50,7 @@ static addressRegister *nextRegister;		/* behind the last one */
 static void near pascal foldNode(char number);
 
 /* when P is a register, adds it to registers[] and makes a plain number out of the node */
-static void near pascal noteRegister(register node *p)
+static void near pascal noteRegister(node *p)
 {
 	char number = p->op;
 	char isLong;
@@ -69,8 +69,8 @@ static void near pascal noteRegister(register node *p)
 /* an operator with one operand */
 static void near pascal foldUnary(char number)
 {
-	register node *p = &nodeList[number];
-	register node *right = &nodeList[p->right];
+	node *p = &nodeList[number];
+	node *right = &nodeList[p->right];
 	char op = p->op;
 
 	switch (op) {
@@ -112,8 +112,8 @@ static void near pascal foldUnary(char number)
 /* an operator with two operands. Registers can be added, and multiplied by a number */
 static void near pascal foldBinary(char number)
 {
-	register node *left = &nodeList[nodeList[number].left];
-	register node *right = &nodeList[nodeList[number].right];
+	node *left = &nodeList[nodeList[number].left];
+	node *right = &nodeList[nodeList[number].right];
 	node *p = &nodeList[number];
 	int leftClass = classOfType(left->type);
 	int rightClass = classOfType(right->type);
@@ -202,8 +202,8 @@ static void near pascal foldBinary(char number)
 /* || and &&, which the assembler's scanner does not have */
 static void near pascal foldLogical(unsigned char number)
 {
-	register node *p = &nodeList[number];
-	register node *left = &nodeList[p->left];
+	node *p = &nodeList[number];
+	node *left = &nodeList[p->left];
 	node *right = &nodeList[p->right];
 	int leftClass = classOfType(left->type);
 	int rightClass = classOfType(right->type);
@@ -228,8 +228,8 @@ static void near pascal foldLogical(unsigned char number)
 /* a member of a structure: the parser has left its offset in the node */
 static void near pascal foldMember(char number)
 {
-	register node *p = &nodeList[number];
-	register node *left = &nodeList[p->left];
+	node *p = &nodeList[number];
+	node *left = &nodeList[p->left];
 
 	switch (p->op) {
 	case OP_DOT:
@@ -246,7 +246,7 @@ static void near pascal foldMember(char number)
 /* works out node NUMBER and what is below it. The value of something in memory is its address */
 static void near pascal foldNode(char number)
 {
-	register node *p;
+	node *p;
 
 	if (number == NO_NODE || expressionError != NO_ERROR)
 		return;
@@ -292,7 +292,7 @@ static void near pascal foldNode(char number)
 }
 
 /* when P is a pointer, the size of O becomes that of what it points to, if there is a word for it */
-static void near pascal takeSize(register operand *o, register node *p)
+static void near pascal takeSize(operand *o, node *p)
 {
 	int type = p->type;
 	typeRecord far *t;
@@ -308,7 +308,7 @@ static void near pascal takeSize(register operand *o, register node *p)
 }
 
 /* an error unless the register is multiplied by 1, 2, 4 or 8. ESP cannot be multiplied */
-static void near pascal checkScale(register addressRegister *r)
+static void near pascal checkScale(addressRegister *r)
 {
 	char scale = r->scale;
 
@@ -322,10 +322,10 @@ static void near pascal checkScale(register addressRegister *r)
    [bx], and [bx+dx] becomes [si] (read, not run).
    bug: [eax*4] has no base register, which the processor takes from the first two bits of the second byte. With a number behind it
    these bits are changed for the number's size, and then ebp is the base: [eax*4+10h] becomes [ebp+eax*4+10h] (read, not run) */
-void far pascal readInstructionOperand(register operand *o)
+void far pascal readInstructionOperand(operand *o)
 {
 	char number;
-	register node *p;
+	node *p;
 
 	o->number = 0;
 	o->size = 0;
@@ -356,7 +356,7 @@ void far pascal readInstructionOperand(register operand *o)
 			if (registers[0].scale != 1 && registers[1].scale != 1)
 				setError(ERROR_REGISTERS);
 			if (registers[1].number > 0) {
-				register unsigned char both;
+				unsigned char both;
 
 				registers[1].number -= FIRST_LONG_REGISTER;
 				both = registers[1].number << 3 | registers[0].number;

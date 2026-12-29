@@ -61,42 +61,42 @@ windowType historyWindow = { &leastHistory, SET_OTHER, WB_SINGLE, arrangeHistory
 #ifndef TDW
 #pragma codeseg HISTPANE_TEXT
 #endif
-int far instructionPaneKey(register window *w, register int key)
+int far instructionPaneKey(window *w, int key)
 {
 	return listKey(w, DATA(w)->steps, key);
 }
 
-void far showStepPane(register window *w, register int what)
+void far showStepPane(window *w, int what)
 {
 	selectPane(w, 1);
 	showList(w, DATA(w)->steps, what);
 }
 
-int far markSteps(register window *w, register int what)
+int far markSteps(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->steps, what, 0);
 }
 
 #ifndef TDW
-int far stopsPaneKey(register window *w, register int key)
+int far stopsPaneKey(window *w, int key)
 {
 	return listKey(w, DATA(w)->stops, key);
 }
 
-void far showKeystrokes(register window *w, register int what)
+void far showKeystrokes(window *w, int what)
 {
 	selectPane(w, 2);
 	showList(w, DATA(w)->stops, what);
 }
 
-int far markStopLine(register window *w, register int what)
+int far markStopLine(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->stops, what, 0);
 }
 #endif
 
 /* the keys have the lower half */
-void far arrangeHistory(register window *w)
+void far arrangeHistory(window *w)
 {
 #ifndef TDW
 	place size;
@@ -108,9 +108,9 @@ void far arrangeHistory(register window *w)
 	addPane(w, 0, 0, &stepsPane);
 }
 
-void far disposeHistoryLists(register window *w)
+void far disposeHistoryLists(window *w)
 {
-	register historyData *d;
+	historyData *d;
 
 	if (w && (d = w->data) != 0) {
 		dispose(d->steps);
@@ -121,7 +121,7 @@ void far disposeHistoryLists(register window *w)
 }
 
 /* these two make the lines, in the window's TEXT */
-char * far instructionText(register int n, register char *to)
+char * far instructionText(int n, char *to)
 {
 	address at;
 
@@ -132,7 +132,7 @@ char * far instructionText(register int n, register char *to)
 
 #ifndef TDW
 /* why the program had stopped, and where */
-char * far keystrokeLine(int n, register char *to)
+char * far keystrokeLine(int n, char *to)
 {
 	address at;
 	char state;
@@ -163,8 +163,8 @@ int far pascal newHistoryWindow(place *size)
 	int done = 1;
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register historyData *d;
+	window *w;
+	historyData *d;
 
 	if (!showKind(W_HISTORY)) {
 		wanted = size ? size : &historyWindowSize;
@@ -193,7 +193,7 @@ int far showRecordedSteps(void)
 	return newHistoryWindow(0);
 }
 
-int far showInstruction(register window *w)
+int far showInstruction(window *w)
 {
 	address at;
 
@@ -205,7 +205,7 @@ int far showInstruction(register window *w)
 }
 
 #ifndef TDW
-int far showKeystrokeCode(register window *w)
+int far showKeystrokeCode(window *w)
 {
 	address at;
 
@@ -217,7 +217,7 @@ int far showKeystrokeCode(register window *w)
 }
 
 /* loads the program again and lets it run with the recorded keys, up to the selected one */
-int far restoreKeystroke(register window *w)
+int far restoreKeystroke(window *w)
 {
 	int result;
 
@@ -247,9 +247,9 @@ int far restoreKeystroke(register window *w)
 #endif
 
 /* takes back all instructions down to the selected one */
-int far reverseExecute(register window *w)
+int far reverseExecute(window *w)
 {
-	register int n;
+	int n;
 
 	n = numberOfSteps() - DATA(w)->steps->line + 1;
 	if (numberOfSteps()) {
@@ -276,8 +276,8 @@ char * far wholeHistorySetting(void)
 
 void far updateHistoryCounts(void)
 {
-	register historyData *d;
-	register window *w;
+	historyData *d;
+	window *w;
 
 	if ((w = findKind(W_HISTORY)) != 0) {
 		d = w->data;

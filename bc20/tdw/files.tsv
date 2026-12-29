@@ -6,3 +6,6 @@ expr/MEMBNODE.C	expr/PARSER.C	its functions stand in two parts between those of 
 expr/CASTS.C	expr/PARSER.C	its functions stand between two of PARSER.C, and call them without the nop
 expr/CCASTS.C	expr/CPARSE.C	its functions stand in three parts between those of CPARSE.C, and call them without the nop
 expr/EXPRTEXT.C	expr/EVALUATE.C	its functions stand in five parts between those of EVALUATE.C
+expr/CALLNODE.C	expr/OPERATE.C	its functions stand in two parts between those of OPERATE.C, and call them without the nop
+expr/EVALNODE.C	expr/OPERATE.C	its functions stand between two of OPERATE.C, and call them without the nop
+symbols/VIRTBASE.C	symbols/CLASSES.C	its functions stand in three parts between those of CLASSES.C, and call them without the nop

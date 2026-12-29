@@ -61,12 +61,9 @@ dialogItem plainItems[] = {
 
 /* the handler of all three: puts the text in and the buttons in the middle; and when a key is the answer, it is kept, and the dialog
    ends */
-int far messageEvent(dialog *d, int item, int event, register messageText *m, int key)
+int far messageEvent(dialog *d, int item, int event, messageText *m, int key)
 {
-#ifndef INSTALLER
-	register
-#endif
-		dialogItem *i;
+	dialogItem *i;
 	unsigned width;
 
 	switch (event) {
@@ -99,7 +96,7 @@ int far messageEvent(dialog *d, int item, int event, register messageText *m, in
 
 /* M is a format for vsprintf(). bug (read, not run): the text of a file name or an expression that is longer than TEXT_ROOM is written over the
    stack (read) */
-static void near pascal showBox(message far *m, register int beep, register va_list arguments)
+static void near pascal showBox(message far *m, int beep, va_list arguments)
 {
 	messageText t;
 	char oldBox, oldAsks;
@@ -125,7 +122,7 @@ static void near pascal showBox(message far *m, register int beep, register va_l
 /* the box, with a beep, until the user closes it */
 void far showMessage(message far *m, ...)
 {
-	register va_list arguments;
+	va_list arguments;
 
 	va_start(arguments, m);
 	showBox(m, 1, arguments);
@@ -133,7 +130,7 @@ void far showMessage(message far *m, ...)
 
 void far showWithoutBeep(message far *m, ...)
 {
-	register va_list arguments;
+	va_list arguments;
 
 	va_start(arguments, m);
 	showBox(m, 0, arguments);
@@ -142,7 +139,7 @@ void far showWithoutBeep(message far *m, ...)
 /* the box stays until a key is pressed, which is the answer; 0 for Esc and the button */
 int far askForKey(message far *m, ...)
 {
-	register va_list arguments;
+	va_list arguments;
 	messageText t;
 	char oldBox;
 	char text[TEXT_ROOM];
@@ -163,7 +160,7 @@ int far askForKey(message far *m, ...)
 }
 
 /* "Value must be between ...". The message gets the help text HELP for good */
-void far pascal outOfRange(int least, register int most, register int help)
+void far pascal outOfRange(int least, int most, int help)
 {
 	messages[VALUE_RANGE].help = help;
 	showMessage(&messages[VALUE_RANGE], least, most);

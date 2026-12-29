@@ -32,7 +32,7 @@ unsigned overlayInstruction = INT_3F;
 
 #define inCase(exact, small)	(!nameCase ? exact : small)
 
-int far pascal inStub(register unsigned segment)
+int far pascal inStub(unsigned segment)
 {
 	address at;
 
@@ -46,7 +46,7 @@ int far pascal inStub(register unsigned segment)
 }
 
 /* from the stub to the segment the overlay is in; 0 when it is not loaded */
-static int far pascal loadedSegment(register unsigned *segment)
+static int far pascal loadedSegment(unsigned *segment)
 {
 	address at;
 
@@ -56,16 +56,16 @@ static int far pascal loadedSegment(register unsigned *segment)
 }
 
 /* the same for any segment; 0 only for an overlay that is not loaded */
-int far pascal adjustSegment(register unsigned *segment)
+int far pascal adjustSegment(unsigned *segment)
 {
 	return inStub(*segment) ? loadedSegment(segment) : 1;
 }
 
 /* comparison for findFirst(): code of S, which is an overlay that is loaded, is AT; AT gets the segment of ... */
-int far pascal compareInOverlayCode(register address *at, segmentRecord far *s)
+int far pascal compareInOverlayCode(address *at, segmentRecord far *s)
 {
 	address limit;
-	register int order = 1;
+	int order = 1;
 
 	limit.segment = s->segment;
 	limit.offset = s->offset;
@@ -82,7 +82,7 @@ int far pascal compareInOverlayCode(register address *at, segmentRecord far *s)
 }
 
 /* from the segment that an overlay is in to its stub; the others are left as they are */
-void far pascal codeToStubSegment(register address *at)
+void far pascal codeToStubSegment(address *at)
 {
 	if (withOverlays == 0)
 		return;
@@ -144,7 +144,7 @@ void far pascal codeToStubSegment(register address *at)
 }
 
 /* the address with the segment of the stub, unless the overlay is not loaded */
-void far pascal toStubAddress(register address *at)
+void far pascal toStubAddress(address *at)
 {
 	address a;
 
@@ -156,7 +156,7 @@ void far pascal toStubAddress(register address *at)
 }
 
 /* HOOK is the address of the overlay manager's pointer for debuggers */
-static void near pascal hookManager(register address *hook)
+static void near pascal hookManager(address *hook)
 {
 	withOverlays = 1;
 	target->hookOverlays(headerOfSymbols.hook = *(void far **)hook);
@@ -236,7 +236,7 @@ void far findOverlays(void)
 #endif
 
 /* the offset that the stub of AT keeps at STUB_RETURN */
-void far stubCodeOffset(register address *at)
+void far stubCodeOffset(address *at)
 {
 	at->offset = STUB_RETURN;
 	at->offset = readWord(at);
@@ -244,7 +244,7 @@ void far stubCodeOffset(register address *at)
 
 #ifndef PROFILER
 /* AT is in the entry table of a Windows module, at an entry for a segment that can be moved */
-int far atMovableEntry(register address *at)
+int far atMovableEntry(address *at)
 {
 	return windowsProgram && wordAt(at->segment, 0) == NE_SIGNATURE && readByte(at) == CS_PREFIX;
 }
@@ -252,12 +252,12 @@ int far atMovableEntry(register address *at)
 
 /* AT is where a call goes to: change it to the function itself when that is only a stub or an entry */
 #ifdef PROFILER
-void far pascal behindStub(register address *at, register int flow)
+void far pascal behindStub(address *at, int flow)
 {
 #else
-void far pascal behindStub(register address *at, int flow)
+void far pascal behindStub(address *at, int flow)
 {
-	register unsigned entry;
+	unsigned entry;
 
 	if (flow == FLOW_CALL && atMovableEntry(at)) {
 		entry = at->offset;

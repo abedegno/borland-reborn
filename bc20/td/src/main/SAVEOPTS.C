@@ -29,7 +29,7 @@ dialogItem saveItems[] = {
 #define OK_BUTTON	5
 
 /* the handler of the dialog. It stays open when nothing is checked, or when the file could not be written */
-int far saveDialogEvent(register dialog *d, int item, int event)
+int far saveDialogEvent(dialog *d, int item, int event)
 {
 	switch (event) {
 	case DE_PREPARE:
@@ -40,7 +40,7 @@ int far saveDialogEvent(register dialog *d, int item, int event)
 		return 1;
 	case DE_DONE:
 		if (item == OK_BUTTON) {
-			register int what = 0;
+			int what = 0;
 
 			if (isChecked(d, OPTIONS_BOX))
 				what |= SAVE_OPTIONS;

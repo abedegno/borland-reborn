@@ -8,9 +8,9 @@
 
 static savedTable *current = 0;
 
-void far putTableAway(register savedTable **to, char *program)
+void far putTableAway(savedTable **to, char *program)
 {
-	register savedTable *t;
+	savedTable *t;
 
 	current = t = *to = newZeroed(sizeof(savedTable));
 	t->tables = *symbolTable;
@@ -19,7 +19,7 @@ void far putTableAway(register savedTable **to, char *program)
 	t->program = copyText(program);
 }
 
-void far useSavedTable(register savedTable *t)
+void far useSavedTable(savedTable *t)
 {
 	*symbolTable = t->tables;
 	headerOfSymbols = t->info;
@@ -28,7 +28,7 @@ void far useSavedTable(register savedTable *t)
 	fetchSelectors(t->program);
 }
 
-void far forgetSavedTable(register savedTable *t)
+void far forgetSavedTable(savedTable *t)
 {
 	dispose(t->program);
 	dispose(t);

@@ -62,9 +62,9 @@ char * far collectingSetting(void)
 #endif
 
 /* add each of the directories in NAMES to those where the source is looked for. Blanks or semicolons stand between them */
-void far pascal useSourceDirectories(register char *names)
+void far pascal useSourceDirectories(char *names)
 {
-	register char *p;
+	char *p;
 
 	for (p = names; *p; p++)
 		if (*p == ';')
@@ -78,7 +78,7 @@ void far pascal useSourceDirectories(register char *names)
 /* "Path for source": the new directories take the place of the old ones */
 int far askSourcePath(void)
 {
-	register char *names;
+	char *names;
 
 	if ((names = askMaybeEmpty(&headings[TITLE_SOURCE_PATH], sourcePath)) != 0) {
 		toCapitals(names);
@@ -99,8 +99,8 @@ void far askArguments(void)
 {
 	char *arguments;
 	char line[128];
-	register char **command;
-	register char *p;
+	char **command;
+	char *p;
 
 	command = commandLineAt();
 	if (!hasProgramName())
@@ -147,7 +147,7 @@ int far buttonForChosenLanguage(void)
 }
 
 /* the handler of the dialog "Expression Language" */
-int far languageAnswer(register dialog *d, int item, register int event)
+int far languageAnswer(dialog *d, int item, int event)
 {
 	switch (event) {
 	case DE_PREPARE:
@@ -166,7 +166,7 @@ int far languageAnswer(register dialog *d, int item, register int event)
 
 int far selectExpressionLanguage(void)
 {
-	register int answer;
+	int answer;
 
 	answer = runDialogBox(&languageDialog, (dialogHandler)languageAnswer, 0);
 	updateScreen(1);

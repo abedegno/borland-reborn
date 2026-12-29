@@ -160,10 +160,10 @@ static namedMessage names[] = {
 #define FIRST_NAME	((namedMessage _cs *)(unsigned)names)
 
 /* is it a message of that class? MC_OTHER also has all that are not in the table */
-int far isOfClass(register int message, register char class)
+int far isOfClass(int message, char class)
 {
 	namedMessage *m;
-	register int n;
+	int n;
 
 	m = FIRST_NAME;
 	for (n = 0; n < NAMES; n++, m++)
@@ -176,7 +176,7 @@ int far isOfClass(register int message, register char class)
 int far findNumberNamed(char *name)
 {
 	namedMessage *m;
-	register int n;
+	int n;
 
 	m = FIRST_NAME;
 	for (n = 0; n < NAMES; n++, m++)
@@ -190,8 +190,8 @@ void far messageName(char *to, int message)
 {
 	namedMessage *m;
 	char *name;
-	register int n;
-	register int length;
+	int n;
+	int length;
 
 	m = FIRST_NAME;
 	length = 0;

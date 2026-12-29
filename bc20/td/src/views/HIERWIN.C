@@ -89,7 +89,7 @@ windowType hierarchyWindow = { &leastHierarchy, 3, WB_SINGLE, arrangeHierarchy, 
 #ifndef TDW
 #pragma codeseg HIERPANE_TEXT
 #endif
-void far showClassList(register window *w, int what)
+void far showClassList(window *w, int what)
 {
 	hierarchy *h = w->data;
 
@@ -97,7 +97,7 @@ void far showClassList(register window *w, int what)
 	showListAndCursor(w, h->classes, what);
 }
 
-int far classesKey(register window *w, int key)
+int far classesKey(window *w, int key)
 {
 	hierarchy *h = w->data;
 
@@ -108,12 +108,12 @@ int far classesKey(register window *w, int key)
 	return findSortedLine(w, h->classes, key);
 }
 
-int far selectClass(register window *w, register int what)
+int far selectClass(window *w, int what)
 {
 	return markCurrentItem(w, ((hierarchy *)w->data)->classes, what, 0);
 }
 
-void far showTheTreeLines(register window *w, int what)
+void far showTheTreeLines(window *w, int what)
 {
 	hierarchy *h = w->data;
 
@@ -122,9 +122,9 @@ void far showTheTreeLines(register window *w, int what)
 }
 
 /* the tree becomes the current pane */
-void far pascal goToTreeLine(register window *w, int line)
+void far pascal goToTreeLine(window *w, int line)
 {
-	register hierarchy *h = w->data;
+	hierarchy *h = w->data;
 
 	h->tree->line = line;
 	h->tree->top = 1;
@@ -134,10 +134,10 @@ void far pascal goToTreeLine(register window *w, int line)
 	refreshParentPane(w);
 }
 
-int far treeKeyIn(register window *w, int key)
+int far treeKeyIn(window *w, int key)
 {
 	hierarchy *h = w->data;
-	register int result = 1;
+	int result = 1;
 
 	switch (key) {
 	case K_ENTER:
@@ -150,12 +150,12 @@ int far treeKeyIn(register window *w, int key)
 	return result;
 }
 
-int far markTreeLine(register window *w, register int what)
+int far markTreeLine(window *w, int what)
 {
 	return markCurrentItem(w, ((hierarchy *)w->data)->tree, what, 0);
 }
 
-int far parentsKey(register window *w, int key)
+int far parentsKey(window *w, int key)
 {
 	hierarchy *h = w->data;
 	int result = 1;
@@ -170,12 +170,12 @@ int far parentsKey(register window *w, int key)
 	return result;
 }
 
-int far selectParent(register window *w, register int what)
+int far selectParent(window *w, int what)
 {
 	return markCurrentItem(w, ((hierarchy *)w->data)->parents, what, 0);
 }
 
-void far showParentsPane(register window *w, int what)
+void far showParentsPane(window *w, int what)
 {
 	hierarchy *h = w->data;
 
@@ -184,9 +184,9 @@ void far showParentsPane(register window *w, int what)
 }
 
 /* bug (read, not run): openHierarchyWindow() calls it with 0 when there is no memory, and W->data is read before the test */
-void far hierarchyClosed(register window *w)
+void far hierarchyClosed(window *w)
 {
-	register hierarchy *h = w->data;
+	hierarchy *h = w->data;
 
 	if (w && h) {
 		dispose(h->classes);
@@ -196,13 +196,13 @@ void far hierarchyClosed(register window *w)
 	forgetClassTree();
 }
 
-char * far nameLineText(register int n)
+char * far nameLineText(int n)
 {
 	classNameTo(classFromList(n), scratch);
 	return scratch;
 }
 
-char * far treeLine(register int n)
+char * far treeLine(int n)
 {
 	classLineText(n, treeText);
 	return treeText;
@@ -213,7 +213,7 @@ int far countTree(void)
 	return heightInLines();
 }
 
-char * far parentsLineText(register int n)
+char * far parentsLineText(int n)
 {
 	parentLineText(n, ancestorText);
 	return ancestorText;
@@ -229,9 +229,9 @@ int far linesOfParentPane(void)
 #pragma codeseg
 #endif
 /* the third pane shows the parents of the class that is selected in the tree */
-void far pascal refreshParentPane(register window *w)
+void far pascal refreshParentPane(window *w)
 {
-	register hierarchy *h = w->data;
+	hierarchy *h = w->data;
 
 	if (multipleParents && !h->parentsHidden) {
 		listParentsOfClass(classLineText(h->tree->line, 0));
@@ -241,10 +241,10 @@ void far pascal refreshParentPane(register window *w)
 	}
 }
 
-void far arrangeHierarchy(register window *w)
+void far arrangeHierarchy(window *w)
 {
 	place size;
-	register hierarchy *h = w->data;
+	hierarchy *h = w->data;
 
 	WHOLE(size) = (insideWidth(w) - 30) / 4 + 8;
 	addPane(w, 1, &size, &treePane);
@@ -268,8 +268,8 @@ int far pascal openHierarchyWindow(place *size, int class)
 	rectangle frame;
 	place *wanted;
 	int count;
-	register window *w;
-	register hierarchy *h;
+	window *w;
+	hierarchy *h;
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
@@ -325,17 +325,18 @@ int far pascal openHierarchyWindow(place *size, int class)
 int far inspectListedClass(window *w)
 {
 	hierarchy *h = w->data;
-	register int class;
+	int class;
 
-	if ((class = classFromList(h->classes->line)) != 0)
+	class = classFromList(h->classes->line);
+	if (class)
 		openClassInspector(class);
 	return 0;
 }
 
 /* the command "Tree": select the class of the first pane in the tree */
-int far goToClassInTree(register window *w)
+int far goToClassInTree(window *w)
 {
-	register int n;
+	int n;
 	hierarchy *h = w->data;
 
 	if ((n = classFromList(h->classes->line)) != 0 && (n = treeLineOfClass(n)) != 0)
@@ -346,17 +347,18 @@ int far goToClassInTree(register window *w)
 int far openTreeClass(window *w)
 {
 	hierarchy *h = w->data;
-	register int class;
+	int class;
 
-	if ((class = classLineText(h->tree->line, 0)) != 0)
+	class = classLineText(h->tree->line, 0);
+	if (class)
 		openClassInspector(class);
 	return 0;
 }
 
-int far openParentLine(register window *w)
+int far openParentLine(window *w)
 {
 	int class;
-	register hierarchy *h = w->data;
+	hierarchy *h = w->data;
 
 	if ((class = parentOfParentLine(h->parents->line)) != 0)
 		openClassInspector(class);
@@ -367,8 +369,8 @@ int far openParentLine(register window *w)
    bug (read, not run): when the memory is not enough for the new tree, the window becomes empty without a message */
 void far refreshTheHierarchy(void)
 {
-	register window *w;
-	register int several;
+	window *w;
+	int several;
 
 	if ((w = findKind(W_HIERARCHY)) != 0) {
 		several = multipleParents;
@@ -383,7 +385,7 @@ void far refreshTheHierarchy(void)
 /* the command "Parents": the third pane goes or comes back */
 int far hideOrShowParents(void)
 {
-	register hierarchy *h = frontWindow->data;
+	hierarchy *h = frontWindow->data;
 
 	h->parentsHidden = 1 - h->parentsHidden;
 	bringToFront(frontWindow);

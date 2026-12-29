@@ -54,17 +54,17 @@ int macroKey;			/* the key of the macro that is recorded */
 unsigned char keysInUse;		/* of macroKeys */
 char macroCount;
 
-static int near pascal isAltLetter(register int key)
+static int near pascal isAltLetter(int key)
 {
 	return key >= K_ALT_Q && key <= K_ALT_M;
 }
 
-static int near pascal isAltDigit(register int key)
+static int near pascal isAltDigit(int key)
 {
 	return key >= K_ALT_1 && key <= K_ALT_0;
 }
 
-int far pascal altCharacter(register int key)
+int far pascal altCharacter(int key)
 {
 	if (isAltLetter(key))
 		return altLetters[key - K_ALT_Q];
@@ -85,9 +85,9 @@ void far askLeave(void)
 }
 
 /* the keys that work everywhere: 0 when KEY was one and is done with, K_MENU when it opens a menu, else KEY */
-static int near pascal everywhereKey(register int key)
+static int near pascal everywhereKey(int key)
 {
-	register int c;
+	int c;
 	window *w;
 
 	if (!errorBoxRuns && macroState != MACRO_ASKS && macroState != MACRO_DELETES) {
@@ -158,7 +158,7 @@ static int near pascal everywhereKey(register int key)
 /* Also what goes on while the debugger waits: tasks, hints, the first drawing of the screen, a status that was put off */
 int far keyWaits(void)
 {
-	register int key;
+	int key;
 
 #ifdef TDW
 	if (programShown) {
@@ -198,7 +198,7 @@ int far keyWaits(void)
 
 int far readKey(void)
 {
-	register int key = 0;
+	int key = 0;
 
 	while (key == 0 && !menuIsWanted()) {
 		while ((key = keyWaits()) == 0)
@@ -214,10 +214,11 @@ int far readKey(void)
 /* readMacros() and readMacroKeys() have to come in this order, as in the file: the end of the keys is found from the last macro */
 int far pascal readMacros(int file, int size)
 {
-	register macro *m = macros;
-	register int ok;
+	macro *m = macros;
+	int ok;
 
-	if ((ok = readRecordFromFile(file, size = smaller(size, sizeof macros), macros)) != 0) {
+	ok = readRecordFromFile(file, size = smaller(size, sizeof macros), macros);
+	if (ok) {
 		ok = size;
 		macroCount = 0;
 		while (m->key) {
@@ -229,7 +230,7 @@ int far pascal readMacros(int file, int size)
 	return ok;
 }
 
-int far pascal readMacroKeys(int file, register int size)
+int far pascal readMacroKeys(int file, int size)
 {
 	int ok;
 
@@ -240,7 +241,7 @@ int far pascal readMacroKeys(int file, register int size)
 	return ok ? size : 0;
 }
 
-int far pascal writeMacros(register int file)
+int far pascal writeMacros(int file)
 {
 	return writeRecordToFile(file, CR_MACROS, sizeof macros, macros)
 		? writeRecordToFile(file, CR_MACRO_KEYS, sizeof macroKeys, macroKeys) : 0;
@@ -250,7 +251,7 @@ int far pascal writeMacros(register int file)
 /* bug (read, not run): the length for movmem() is a number of macros, not of their bytes, so that of many macros the last ones are not moved.
    bug (read, not run): the keys of the later macros stay where they are in macroKeys, although FIRST and keysInUse are lowered: these macros
    play other keys from then on */
-static void near pascal removeMacro(register macro *m)
+static void near pascal removeMacro(macro *m)
 {
 	int n;
 
@@ -273,8 +274,8 @@ static void near pascal removeMacro(register macro *m)
 /* 0: the key has no macro. 1: it has one, and with FM_PLAY it is being played. 2: it had one, which has been removed */
 static int near pascal findMacro(int key, int what)
 {
-	register macro *m = macros;
-	register int n = 0;
+	macro *m = macros;
+	int n = 0;
 
 	for (; n < MACROS && m->key; n++, m++) {
 		if (m->key == key) {
@@ -306,7 +307,7 @@ static int near biosGetKey(void)
 
 #ifndef INSTALLER
 /* FULL: because there is no room for more keys */
-static void near pascal endRecording(register int full)
+static void near pascal endRecording(int full)
 {
 	macroState = MACRO_NONE;
 	if (full == 1)
@@ -318,7 +319,7 @@ static void near pascal endRecording(register int full)
 #endif
 int far fetchKey(void)
 {
-	register int key;
+	int key;
 
 	if (waitingKey) {
 		key = waitingKey;
@@ -345,7 +346,7 @@ int far fetchKey(void)
 
 #ifndef INSTALLER
 /* adds KEY to the macro. The macro's own key ends it, and the answer is 0 then */
-static int near pascal recordMacroKey(register int key)
+static int near pascal recordMacroKey(int key)
 {
 	if (key == macroKey)
 		endRecording(0);
@@ -360,7 +361,7 @@ static int near pascal recordMacroKey(register int key)
 int far takeKey(void)
 {
 	int given = waitingKey;
-	register int key;
+	int key;
 
 	showState();
 	key = fetchKey();
@@ -394,7 +395,7 @@ int far takeKey(void)
 int far createMacro(void)
 {
 	char waits;
-	register int ok = 1;
+	int ok = 1;
 
 	if (keysInUse >= MACRO_KEYS - 1 || macroCount == MACROS)
 		showMessage(&messages[SPACE_FOR_MACROS]);
@@ -447,7 +448,7 @@ int far deleteAllMacros(void)
 /* the next key, or 0. It stays where it is, but a key that has a macro is taken, and the first key of the macro comes in its place */
 static int near waitingBiosKey(void)
 {
-	register int key;
+	int key;
 
 	if (waitingKey) {
 		key = waitingKey;
@@ -482,7 +483,7 @@ static int near waitingBiosKey(void)
 
 int far peekKey(void)
 {
-	register int key;
+	int key;
 
 	if ((key = waitingBiosKey()) != 0)
 		cursorOff();
@@ -512,7 +513,7 @@ int far pascal ownCode(int key)
 #ifdef TDW
 	return key;			/* biosKey() gives such numbers itself */
 #else
-	register int c;
+	int c;
 
 	if ((char)key == (char)BIOS_EXTENDED)
 		key &= 0xFF00;
@@ -546,7 +547,7 @@ int far pascal ownCode(int key)
 #endif
 }
 
-int far pascal isDeleteKey(register int key)
+int far pascal isDeleteKey(int key)
 {
 	return key == K_DEL || key == K_CTRL_Y;
 }

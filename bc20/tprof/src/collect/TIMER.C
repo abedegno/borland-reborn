@@ -814,8 +814,8 @@ int far pascal exec(char *name, void *block)
 	asm	mov	cx, DGROUP:_psp
 	asm	mov	ax, ds
 	asm	mov	es, ax
-	_BX = (unsigned)block;
-	_DX = (unsigned)name;
+	asm	mov	bx, block
+	asm	mov	dx, name
 	asm	mov	ah, 4Bh
 	asm	mov	al, 1
 	asm	mov	ss, cx

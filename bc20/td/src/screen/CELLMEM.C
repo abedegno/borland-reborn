@@ -35,7 +35,7 @@ int numberOfAreas;
 void far outOfMemory(void)
 {
 	char oldRedraw = redraw;
-	register int oldHelp = helpId;
+	int oldHelp = helpId;
 
 	if (memoryMessageShows == 0 && resizing == 0 && programShown == 0) {
 		redraw = 0;
@@ -54,9 +54,9 @@ void far outOfMemory(void)
 }
 
 /* an area of SIZE bytes behind the others, or 0. While the message about memory shows, it gets the area that is kept for it */
-static int near pascal newArea(register int size)
+static int near pascal newArea(int size)
 {
-	register unsigned char n = 0;
+	unsigned char n = 0;
 
 	if (memoryMessageShows)
 		return areaInReserve;
@@ -72,7 +72,7 @@ static int near pascal newArea(register int size)
 }
 
 /* an area for CELLS cells, or 0. If there is no room, the window that "Undo close" could bring back is given up */
-unsigned char far pascal takeArea(register int cells)
+unsigned char far pascal takeArea(int cells)
 {
 	unsigned char area;
 
@@ -85,10 +85,10 @@ unsigned char far pascal takeArea(register int cells)
 }
 
 /* gives an area back and closes the gap */
-void far pascal freeArea(unsigned char area, register int cells)
+void far pascal freeArea(unsigned char area, int cells)
 {
 	char far *p;
-	register int i;
+	int i;
 
 	if (area && area != areaInReserve) {
 		cells *= 2;
@@ -105,7 +105,7 @@ void far pascal freeArea(unsigned char area, register int cells)
 }
 
 /* where an area is now. In expanded memory all pages of the block are brought in first */
-void far * far pascal areaAt(register unsigned char area)
+void far * far pascal areaAt(unsigned char area)
 {
 #ifndef INSTALLER
 	int i;

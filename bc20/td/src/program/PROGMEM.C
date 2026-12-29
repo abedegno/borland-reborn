@@ -54,7 +54,7 @@ static char defaultName[] = "td";
 static address lowMemory = { 0x500, 0 };	/* where DOS begins. Before it are the vectors and the BIOS's variables */
 
 /* how much memory the program has */
-void far pascal programSize(register int *kilobytes)
+void far pascal programSize(int *kilobytes)
 {
 	address at;
 
@@ -63,7 +63,7 @@ void far pascal programSize(register int *kilobytes)
 	*kilobytes = (unsigned)(readWord(&at) - programPsp) >> 6;
 }
 
-void far pascal setEditor(register char *command)
+void far pascal setEditor(char *command)
 {
 	strcpy(editor, command);
 }
@@ -101,7 +101,7 @@ int far hasProgramName(void)
 
 char * far pascal newNameWith(char *extension)
 {
-	register char *from, *name;
+	char *from, *name;
 
 	if (hasProgramName())
 		from = nameIn(path);
@@ -117,8 +117,8 @@ char * far pascal newNameWith(char *extension)
 /* do what DOS would at the program's end: give back its memory and close its files */
 void far freeProgram(void)
 {
-	register int file;
-	register unsigned environment;
+	int file;
+	unsigned environment;
 
 	environment = *(unsigned far *)MK_FP(programPsp, PSP_ENVIRONMENT);
 	if (headerOfSymbols.flags & DF_OVERLAYS)
@@ -162,14 +162,14 @@ void far unloadProgram(void)
 	programState = PS_NONE;
 }
 
-static int near pascal isInEmsFrame(register unsigned segment)
+static int near pascal isInEmsFrame(unsigned segment)
 {
 	return emsSegment && segment >= emsSegment && emsSegment + EMS_FRAME > segment;
 }
 
 /* is any of the N bytes in the screen's memory, whose contents are in program.cells now? Only the segment of FROM as it
    is written counts */
-static int near pascal overlapsScreen(register address *from, register int n)
+static int near pascal overlapsScreen(address *from, int n)
 {
 	address edge;
 	address at;
@@ -189,7 +189,7 @@ static int near pascal overlapsScreen(register address *from, register int n)
 }
 
 /* bytes that may not be what they seem are read one by one */
-void far pascal readBlock(register void *to, register address *from, int n)
+void far pascal readBlock(void *to, address *from, int n)
 {
 	address at;
 	char inEms;
@@ -209,7 +209,7 @@ void far pascal readBlock(register void *to, register address *from, int n)
 	}
 }
 
-void far pascal writeBlock(void *from, register address *to, register int n)
+void far pascal writeBlock(void *from, address *to, int n)
 {
 	address at;
 	char inEms;
@@ -229,7 +229,7 @@ void far pascal writeBlock(void *from, register address *to, register int n)
 	}
 }
 
-int far pascal peekMonitor(register address *from)
+int far pascal peekMonitor(address *from)
 {
 	_DI = from->offset;
 	_ES = from->segment;
@@ -238,7 +238,7 @@ int far pascal peekMonitor(register address *from)
 	return _AL;
 }
 
-void far pascal pokeMonitor(register address *to, register char c)
+void far pascal pokeMonitor(address *to, char c)
 {
 	_DI = to->offset;
 	_ES = to->segment;
@@ -247,7 +247,7 @@ void far pascal pokeMonitor(register address *to, register char c)
 	geninterrupt(MONITOR);
 }
 
-char far pascal readByte(register address *from)
+char far pascal readByte(address *from)
 {
 	return (*target->readByte)(from);
 }
@@ -255,7 +255,7 @@ char far pascal readByte(register address *from)
 /* a byte that the debugger has changed for itself; the program's is in a copy.
    bug (read, not run): the first byte of each of the two parts, 0000:0449 (the video mode) and 0000:0484 (the last row), is
    left out, here and in writeHidden(). It is read and written where the debugger has its own */
-static int near pascal readHidden(register address *from, register char *to)
+static int near pascal readHidden(address *from, char *to)
 {
 	long at;
 
@@ -274,11 +274,11 @@ static int near pascal readHidden(register address *from, register char *to)
 	return 0;
 }
 
-char far pascal readHere(register address *from)
+char far pascal readHere(address *from)
 {
 	char c;
 	char inEms;
-	register int at;
+	int at;
 
 	if ((inEms = isInEmsFrame(from->segment)) != 0)
 		restoreEmsMap();
@@ -298,7 +298,7 @@ char far pascal readHere(register address *from)
 
 /* bug (read, not run): nothing checks for BIOS_EGA_END, so that what is meant for an address from 0000:0490 on, with a
    segment below 50h, is written into the debugger's own data, and the program's memory stays as it was */
-static int near pascal writeHidden(register address *to, char c)
+static int near pascal writeHidden(address *to, char c)
 {
 	long at;
 
@@ -317,10 +317,10 @@ static int near pascal writeHidden(register address *to, char c)
 	return 0;
 }
 
-void far pascal writeHere(register address *to, char c)
+void far pascal writeHere(address *to, char c)
 {
 	char inEms;
-	register int at;
+	int at;
 
 	if ((inEms = isInEmsFrame(to->segment)) != 0)
 		restoreEmsMap();
@@ -337,7 +337,7 @@ void far pascal writeHere(register address *to, char c)
 		saveEmsMap();
 }
 
-int far pascal readWord(register address *from)
+int far pascal readWord(address *from)
 {
 	int word;
 
@@ -345,14 +345,14 @@ int far pascal readWord(register address *from)
 	return word;
 }
 
-void far pascal writeByte(register address *to, char c)
+void far pascal writeByte(address *to, char c)
 {
 	(*target->writeByte)(to, c);
 }
 
 #ifdef PROFILER
 /* the same place written in two ways is one place. -1, 0 or 1 */
-int far pascal compareAddresses(register address *a, register address *b)
+int far pascal compareAddresses(address *a, address *b)
 {
 	long d;
 
@@ -363,7 +363,7 @@ int far pascal compareAddresses(register address *a, register address *b)
 }
 #else
 /* by segment first, and then by offset: the same place written in two ways is two places. -1, 0 or 1 */
-int far pascal compareAddresses(register address *a, register address *b)
+int far pascal compareAddresses(address *a, address *b)
 {
 	int d;
 

@@ -67,7 +67,7 @@ char *textOfToken;
 /* 1 when a name can begin with C, in the language of the chosen module */
 int far pascal isNameStart(char c)
 {
-	register int ok;
+	int ok;
 
 	if ((ok = isLetter(c)) == 0) {
 		if (language == LANGUAGE_C || language == LANGUAGE_PASCAL)
@@ -81,7 +81,7 @@ int far pascal isNameStart(char c)
 /* 1 when it can go on with C */
 int far pascal isNameCharacter(char c)
 {
-	register int ok;
+	int ok;
 
 	if ((ok = c == '_' || isLetter(c) || isDigit(c)) == 0) {
 		if (language == LANGUAGE_ASM)
@@ -91,7 +91,7 @@ int far pascal isNameCharacter(char c)
 }
 
 /* changes NAME to how the symbols are written: cut, and in small letters or capitals */
-static void near pascal adaptCase(register char *name)
+static void near pascal adaptCase(char *name)
 {
 	if (nameLength && strlen(name) > nameLength)
 		name[nameLength] = 0;
@@ -111,7 +111,7 @@ int far scanNextWord(void)
 	if ((c = *exprText) == 0)
 		return kindOfToken = TK_END;
 	if (isDigit(c)) {
-		register int n = 0;
+		int n = 0;
 
 		while (c) {
 			if (!isDigit(c))
@@ -124,7 +124,7 @@ int far scanNextWord(void)
 		return kindOfToken = TK_NUMBER;
 	}
 	if (isNameStart(c)) {
-		register char *to = spelledWord;
+		char *to = spelledWord;
 
 		do {
 			*to++ = c;
@@ -133,8 +133,8 @@ int far scanNextWord(void)
 		adaptCase(to = spelledWord);
 		return kindOfToken = TK_NAME;
 	} else {
-		register char **op;
-		register char *p;
+		char **op;
+		char *p;
 		char *s;
 
 		for (op = operators; op < operators + 3; op++) {
@@ -152,7 +152,7 @@ int far scanNextWord(void)
 }
 
 /* looks for the name that was read, first in MODULE, unless that is 0 */
-static void near pascal lookName(register int module, register namedPlace *p)
+static void near pascal lookName(int module, namedPlace *p)
 {
 	int old = chosenModule;
 
@@ -165,7 +165,7 @@ static void near pascal lookName(register int module, register namedPlace *p)
 }
 
 /* a # or a dot, and a name behind it: looks for that. 0 when there is none */
-static int near pascal nameFollows(register int module, register namedPlace *p, tokenReader next)
+static int near pascal nameFollows(int module, namedPlace *p, tokenReader next)
 {
 	if (*exprText == '#' || *exprText == '.') {
 		exprText++;
@@ -180,9 +180,9 @@ static int near pascal nameFollows(register int module, register namedPlace *p, 
 }
 
 /* the name is that of a module: P gets it, and the file, if one is named; what follows is the next token. 0 when it is none */
-static int near pascal moduleFollows(register sourcePlace *p, tokenReader next)
+static int near pascal moduleFollows(sourcePlace *p, tokenReader next)
 {
-	register unsigned n;
+	unsigned n;
 
 	if (kindOfToken == TK_NAME && (n = moduleNamed(spelledWord)) != 0) {
 		p->module = n;
@@ -211,14 +211,14 @@ static int near pascal moduleFollows(register sourcePlace *p, tokenReader next)
 }
 
 /* P is a function, or an address: names in it may follow */
-static void near pascal goInto(register namedPlace *p, int module, tokenReader next)
+static void near pascal goInto(namedPlace *p, int module, tokenReader next)
 {
 	sourcePlace from;
 
 	while (placeError == ERROR_NONE) {
 		from.module = module;
 		if (p->type) {
-			register int kind = typeKind(p->type);
+			int kind = typeKind(p->type);
 
 			if (isLabelKind(kind)) {
 				placeOf(&p->at, &from);
@@ -236,10 +236,10 @@ static void near pascal goInto(register namedPlace *p, int module, tokenReader n
 }
 
 /* a whole place, whose first token has been read. 0 when it is wrong */
-static int near pascal parsePlace(tokenReader next, register namedPlace *p)
+static int near pascal parsePlace(tokenReader next, namedPlace *p)
 {
 	sourcePlace from = usualPlace;
-	register int done = 0;
+	int done = 0;
 
 	if (kindOfToken != TK_OPERATOR) {
 		lookName(from.module, p);
@@ -276,7 +276,7 @@ static int near pascal parsePlace(tokenReader next, register namedPlace *p)
 }
 
 /* the same, but only for lines */
-static int near pascal parseLine(tokenReader next, register namedPlace *p)
+static int near pascal parseLine(tokenReader next, namedPlace *p)
 {
 	sourcePlace from = usualPlace;
 
@@ -298,7 +298,7 @@ static int near pascal parseLine(tokenReader next, register namedPlace *p)
 }
 
 /* a number or a name alone belongs to MODULE, or with 0 to what the Module window shows */
-static void near startIn(register int module)
+static void near startIn(int module)
 {
 	window *w;
 
@@ -311,10 +311,10 @@ static void near startIn(register int module)
 	}
 }
 
-int far pascal evaluateLocation(char *text, int module, register address *to, char complain)
+int far pascal evaluateLocation(char *text, int module, address *to, char complain)
 {
 	char name[82];
-	register namedPlace *p = &foundPlace;
+	namedPlace *p = &foundPlace;
 
 	p->at.segment = p->at.offset = 0;
 	placeError = ERROR_NONE;
@@ -353,9 +353,9 @@ int far pascal evaluateLocation(char *text, int module, register address *to, ch
 	return 0;
 }
 
-int far pascal evaluateCodeLine(char *text, int module, register address *to)
+int far pascal evaluateCodeLine(char *text, int module, address *to)
 {
-	register namedPlace *p = &foundPlace;
+	namedPlace *p = &foundPlace;
 
 	placeError = ERROR_NONE;
 	startIn(module);
@@ -379,7 +379,7 @@ int far pascal evaluateCodeLine(char *text, int module, register address *to)
 	return 0;
 }
 
-int far getHex(register char *text)
+int far getHex(char *text)
 {
 	int n = 0;
 	int digit;
@@ -394,10 +394,10 @@ int far getHex(register char *text)
 }
 
 /* the name of a class has been read. Without a static member of it the tokens stay as they were */
-int far pascal tryQualifiedName(int class, register address *to, int *flags)
+int far pascal tryQualifiedName(int class, address *to, int *flags)
 {
 	char *start;
-	register int type = 0;
+	int type = 0;
 
 	start = textOfToken;
 	scanNextWord();

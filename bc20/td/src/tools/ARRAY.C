@@ -11,7 +11,7 @@
 /* a new array with room for ROOM elements of ITEMSIZE bytes, under a header of HEADERSIZE; 0 without memory */
 void * far pascal newArray(int room, int headerSize, int itemSize)
 {
-	register array *a;
+	array *a;
 
 	a = newZeroed(headerSize);
 	if (a && room) {

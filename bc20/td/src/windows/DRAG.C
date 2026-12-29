@@ -44,7 +44,7 @@ hint sizeKeys[] = {
 struct hints sizeHints = { sizeKeys, altKeys };
 
 /* the outline of a window of that size with its first corner at AT, straight on the screen */
-static void near pascal drawOutline(int width, int height, register place *at)
+static void near pascal drawOutline(int width, int height, place *at)
 {
 	rectangle r;
 	unsigned char colour;
@@ -74,7 +74,7 @@ static void near pascal drawOutline(int width, int height, register place *at)
 /* change FRAME until Enter, Esc or the release of the button; 1 when the change is to be made. The arrows move it.
    With Shift they move only the last corner, which makes it larger or smaller; so does the mouse when "dragging"
    is DR_KEYS */
-static int near pascal dragFrame(register rectangle *frame, place *least, char shadowed)
+static int near pascal dragFrame(rectangle *frame, place *least, char shadowed)
 {
 	unsigned char colour;
 	hintTable hints;
@@ -85,7 +85,7 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 	place mouse;
 	int moved;			/* how far limitPlace() has moved the corner back */
 	mouseEvent *e;
-	register place *corner;
+	place *corner;
 
 	colour = colourSets->symbol | colourSets->background2;
 	cursor = hideCursor();
@@ -272,7 +272,7 @@ static int near pascal dragFrame(register rectangle *frame, place *least, char s
 
 /* move or size a window: TO becomes its new frame, FRAME is the old one. No smaller than LEAST; HELP is the help
    text for the time. 0 when it was given up */
-int far pascal dragWindow(register rectangle *to, register rectangle *frame, place *least, int help, char hasShadow)
+int far pascal dragWindow(rectangle *to, rectangle *frame, place *least, int help, char hasShadow)
 {
 	*to = *frame;
 	helpId = help;

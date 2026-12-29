@@ -3,7 +3,7 @@
     ../../.venv/bin/python tools/check286.py [-q] [--update] [--src DIR] [FILE.C ...]
     ../../.venv/bin/python tools/check286.py --controls
 
-A source names its segments in a line `td286: segNNN ...`, and only those are taken. With no file named, matched.txt must list
+A source names its segments in a line `td286: segNNN ...`, and only those are taken; `td286 opts:` adds switches. With no file named, matched.txt must list
 exactly the sources that are equal; --update writes it, and the addresses found into symbols.tsv and dgroup.tsv. --src takes the
 sources from a directory other than ../td/src, for a changed copy. --controls makes deliberate mistakes in copies of equal sources,
 and each must be found. The keyword `register` is defined away: PLAN.md says why. Two DOS boxes run at once.
@@ -21,6 +21,49 @@ import image, multiseg
 PROGRAM = image.PROGRAMS['td286']
 OPTIONS = '-mm -O -Z -d -Dregister= -DTD286'
 BOXES = 2
+
+
+def switches(f):
+    """OPTIONS and those of a line `td286 opts:'"""
+    m = re.search(r'/\* td286 opts: (.*?) \*/', open(f, encoding='latin1').read(4000))
+    return OPTIONS + (' ' + m[1] if m else '')
+
+
+def join(read_segments, read_fixups):
+    """the same two readers of an object, but code segments of one name are one segment, as TLINK makes them. HINTTEXT.C has its data
+    (-zR) in such a second segment behind its code"""
+    def places(d):
+        """{number of a segment: (number of the first one with its name, where it begins there)}"""
+        first, end, r = {}, {}, {}
+        for i, (name, kind, size) in enumerate(read_segments(d)[1], 1):
+            k = first.setdefault(name, i) if kind.endswith('CODE') else i
+            at = end.get(k, 0); at += at & 1 if k != i else 0           # on an even address
+            r[i] = (k, at); end[k] = at + size
+        return r
+
+    def segments(d):
+        name, segs, data, mask, rest = read_segments(d)
+        for i, (k, at) in places(d).items():
+            if k != i:
+                pad = bytes(at - len(data[k]))
+                data[k] = bytes(data[k]) + pad + bytes(data[i]); mask[k] = bytes(mask[k]) + pad + bytes(mask[i])
+                segs[k - 1] = (*segs[k - 1][:2], len(data[k])); segs[i - 1] = (segs[i - 1][0], 'joined', 0)
+        return name, segs, data, mask, rest
+
+    def fixups(d):
+        o, where = read_fixups(d), places(d)
+        for f in o['fixups']:
+            f['seg'], at = where[f['seg']]; f['off'] += at
+            if f['target'][0] == 0:
+                k, at = where[f['target'][1]]
+                f['target'] = (0, k)
+                if f['loc'] != 2: f['disp'] += at
+        o['pubs'] = {n: (where[i][0], at + where[i][1]) if i in where else (i, at) for n, (i, at) in o['pubs'].items()}
+        return o
+    return segments, fixups
+
+
+multiseg.module_masked, multiseg.fixups = join(multiseg.module_masked, multiseg.fixups)
 
 
 def compile(files, src, out):
@@ -45,7 +88,7 @@ def compile(files, src, out):
             c += given(h)
         for f in files[k::BOXES]:
             o = name(f)[:-2]
-            c += given(f) + ['-c', 'TCC -c %s -IC:\\ %s > %s.LOG' % (OPTIONS, name(f), o), '-O', o + '.OBJ', '-O', o + '.LOG']
+            c += given(f) + ['-c', 'TCC -c %s -IC:\\ %s > %s.LOG' % (switches(f), name(f), o), '-O', o + '.OBJ', '-O', o + '.LOG']
         subprocess.run(c, capture_output=True, text=True)
         for f in files[k::BOXES]:
             for x in ('.OBJ', '.LOG'):
@@ -124,7 +167,7 @@ def main():
     result = check(files, src, os.path.join(R, 'build', 'check'), im, ('all',) if named and not quiet else (), update)
     size = 0
     for f, (equal, said, segments) in result.items():
-        size += equal * sum(len(im.segs[im.index(s)].code) for s in segments)
+        size += equal * sum(len(im.segs[im.index(s.split('_')[0])].code) for s in segments)
         if not equal or not quiet:
             print(os.path.basename(f), 'equal' if equal else 'DIFFERENT', *segments)
         if not equal and not quiet or 'PROBLEM' in said:

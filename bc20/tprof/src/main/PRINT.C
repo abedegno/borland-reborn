@@ -99,7 +99,7 @@ static int near printerFails(void)
 /* all windows that are open */
 static void near printAll(void)
 {
-	register window *w;
+	window *w;
 
 	setState(STATE_WAIT);
 	printLine("Program: %s", programPath());
@@ -146,7 +146,7 @@ static void near newLine(void)
 void far printLine(char *format, ...)
 {
 	char line[PRINTED_LINE];
-	register char *arguments;
+	register char *arguments;	/* match: register */
 	int length;
 
 	if (!printFailed) {
@@ -161,7 +161,7 @@ void far printLine(char *format, ...)
 	}
 }
 
-void far putALine(register char *line)
+void far putALine(char *line)
 {
 	if (pageLine > paperLength)
 		newLine();
@@ -188,7 +188,7 @@ void far endPrinting(void)
 
 int far openPrinter(void)
 {
-	register int how;
+	int how;
 
 	if (toPrinter) {
 		if (printerFails() || (printTo = fopen("prn", "w")) == 0) {
@@ -219,7 +219,7 @@ int far openPrinter(void)
 	return 1;
 }
 
-static int near pascal print(register int modules)
+static int near pascal print(int modules)
 {
 	time_t now;
 
@@ -261,7 +261,7 @@ int far choosePrn(window *w)
 
 int far choosePrintToFile(window *w)
 {
-	register char *name;
+	char *name;
 
 	if ((name = chooseFileName(&headings[PRINT_FILE_NAME], 0, 0, &typedFiles)) != 0 && *name) {
 		toPrinter = 0;
@@ -323,11 +323,11 @@ dialogItem printOptionItems[] = {
 #define LEAST_WIDTH	32
 #define LEAST_LENGTH	8
 
-int far printingOptionsDialog(register dialog *d, int item, int event, void *context, int key)
+int far printingOptionsDialog(dialog *d, int item, int event, void *context, int key)
 {
 	int width, length;
 	int printerChosen, graphics;
-	register char *text;
+	char *text;
 
 	switch (event) {
 	case DE_PREPARE:

@@ -94,7 +94,7 @@ windowType filesWindowType = { &leastFilesWindow, SET_DATA, WB_SINGLE, arrangeFi
 
 /* ---- the panes */
 
-void far showFilesPane(register window *w, register int what)
+void far showFilesPane(window *w, int what)
 {
 	selectPane(w, FILES_PANE);
 	showList(w, DATA(w)->files, what);
@@ -102,7 +102,7 @@ void far showFilesPane(register window *w, register int what)
 
 void far listEvents(filesData *d);
 
-void far showEventsPane(register window *w, int what)
+void far showEventsPane(window *w, int what)
 {
 	filesData *d = w->data;
 
@@ -112,17 +112,17 @@ void far showEventsPane(register window *w, int what)
 	showList(w, d->events, what);
 }
 
-fileRecord * far selectedFile(register window *w)
+fileRecord * far selectedFile(window *w)
 {
 	return listItem(fileRecords, DATA(w)->files->line);
 }
 
-void far describeFile(register window *w)
+void far describeFile(window *w)
 {
 	place at;
 	char line[100];
 	char time[16];
-	register fileRecord *f;
+	fileRecord *f;
 
 	WHOLE(at) = 1;
 	selectPane(w, DETAILS_PANE);
@@ -154,17 +154,17 @@ void far describeFile(register window *w)
 	showLines(w);
 }
 
-static void near pascal showSelectedFile(register window *w)
+static void near pascal showSelectedFile(window *w)
 {
 	describeFile(w);
 	selectPane(w, FILES_PANE);
 }
 
-int far markFile(register window *w, int what)
+int far markFile(window *w, int what)
 {
 	int before;
 	int answer;
-	register filesData *d = w->data;
+	filesData *d = w->data;
 
 	before = d->files->line;
 	answer = markCurrentItem(w, d->files, what, 0);
@@ -173,27 +173,27 @@ int far markFile(register window *w, int what)
 	return answer;
 }
 
-int far markEvent(register window *w, register int what)
+int far markEvent(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->events, what, 0);
 }
 
-int far filesPaneKey(register window *w, int key)
+int far filesPaneKey(window *w, int key)
 {
-	register int answer;
+	int answer;
 
 	answer = listKey(w, DATA(w)->files, key);
 	showSelectedFile(w);
 	return answer;
 }
 
-int far eventsPaneKey(register window *w, register int key)
+int far eventsPaneKey(window *w, int key)
 {
 	return listKey(w, DATA(w)->events, key);
 }
 
 /* the files have the upper six lines, the first 13 columns are theirs and the file's own pane has the rest */
-void far arrangeFilesWindow(register window *w)
+void far arrangeFilesWindow(window *w)
 {
 	place size;
 
@@ -205,9 +205,9 @@ void far arrangeFilesWindow(register window *w)
 	addPane(w, 0, 0, &filesPane);
 }
 
-void far disposeFilesLists(register window *w)
+void far disposeFilesLists(window *w)
 {
-	register filesData *d = w->data;
+	filesData *d = w->data;
 
 	if (w && d) {
 		dispose(d->files);
@@ -223,9 +223,9 @@ void far noteDuration(unsigned long time)
 		longestEvent = time;
 }
 
-static void near pascal addEvent(fileRecord *f, register transfer *t)
+static void near pascal addEvent(fileRecord *f, transfer *t)
 {
-	register int hasRoom = 1;
+	int hasRoom = 1;
 
 	if (fileEvents->count > MOST_EVENTS)
 		if (wraps)
@@ -236,7 +236,7 @@ static void near pascal addEvent(fileRecord *f, register transfer *t)
 		addPair(fileEvents, f, t);
 }
 
-int far addTransferEvent(register transfer *t, register fileRecord *f)
+int far addTransferEvent(transfer *t, fileRecord *f)
 {
 	addEvent(f, t);
 	if (t != EV_OPENED && t != EV_CLOSED)
@@ -244,7 +244,7 @@ int far addTransferEvent(register transfer *t, register fileRecord *f)
 	return 1;
 }
 
-int far addFileEvents(register fileRecord *f)
+int far addFileEvents(fileRecord *f)
 {
 	if (enoughMemory(FREE_FOR_EVENTS)) {
 		addEvent(f, EV_OPENED);
@@ -263,7 +263,7 @@ int far addFileEvents(register fileRecord *f)
 #define TRANSFER_OF(p)	((transfer *)(p)->second)
 #define HIGH_WORD(n)	(((int *)&(n))[1])
 
-int far compareStarts(register pair *a, register pair *b)
+int far compareStarts(pair *a, pair *b)
 {
 	unsigned long startA, startB;
 	unsigned char orderA, orderB;
@@ -303,7 +303,7 @@ int far compareStarts(register pair *a, register pair *b)
 }
 
 /* the longest first */
-int far compareDurations(register pair *a, register pair *b)
+int far compareDurations(pair *a, pair *b)
 {
 	unsigned long timeA, timeB;
 	int difference;
@@ -344,7 +344,7 @@ void far sortEvents(void)
 void far listEvents(filesData *d)
 {
 	int count;
-	register int n, room;
+	int n, room;
 
 	count = listCount(fileRecords);
 	freeListOfPairs(fileEvents);
@@ -358,7 +358,7 @@ void far listEvents(filesData *d)
 	staleFiles = 0;
 }
 
-void far showFilesWindow(register window *w)
+void far showFilesWindow(window *w)
 {
 	filesData *d = w->data;
 
@@ -378,12 +378,12 @@ void far showFilesWindow(register window *w)
 
 /* ---- the lines of the two lists */
 
-void far fileLine(register char *to, register fileRecord *f)
+void far fileLine(char *to, fileRecord *f)
 {
 	strcpy(to, nameIn(f->name));
 }
 
-void far eventLine(char *to, register fileRecord *f, register transfer *t)
+void far eventLine(char *to, fileRecord *f, transfer *t)
 {
 	char *what;
 	unsigned long start, time;
@@ -425,8 +425,8 @@ int far pascal openFilesWindow(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register filesData *d;
+	window *w;
+	filesData *d;
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
@@ -496,7 +496,7 @@ void far startFileLists(void)
 	fileEvents = newPairList(0);
 }
 
-int far disposeFile(register fileRecord *f)
+int far disposeFile(fileRecord *f)
 {
 	disposeListAndItems(f->transfers);
 	dispose(f->name);
@@ -505,7 +505,7 @@ int far disposeFile(register fileRecord *f)
 
 void far forgetFiles(void)
 {
-	register window *w;
+	window *w;
 
 	forEach(fileRecords, (visitor)disposeFile, 0);
 	disposeItems(fileRecords);
@@ -520,7 +520,7 @@ void far forgetFiles(void)
 }
 
 /* 0 when too little memory is left */
-void * far newRecord(register int size)
+void * far newRecord(int size)
 {
 	return freeMemory() >= FREE_FOR_RECORD ? newZeroed(size) : 0;
 }
@@ -531,11 +531,11 @@ char *standardNames[] = { "*STDIN", "*STDOUT", "*STDERR", "*STDAUX", "*STDPRN" }
 /* the file that has HANDLE now, or 0. The five standard ones are put into the list when they are used first.
    bug (seen by running): an open that failed is in the list too, with the error code of DOS as its handle. After one with
    "File not found", which is 2, all that goes to *STDERR counts for the file that is not there */
-fileRecord * far fileWithHandle(register int handle)
+fileRecord * far fileWithHandle(int handle)
 {
 	fileRecord *f;
 	fileRecord *added;
-	register int n;
+	int n;
 
 	for (n = listCount(fileRecords); n > 0; n--) {
 		if ((f = listItem(fileRecords, n))->handle == handle)
@@ -557,10 +557,10 @@ void far fileOpens(void)
 }
 
 /* without memory for another file, the first one goes or nothing is recorded, as `wraps' says */
-void far fileOpened(int handle, register char *name, char how)
+void far fileOpened(int handle, char *name, char how)
 {
 	unsigned long now;
-	register fileRecord *f;
+	fileRecord *f;
 
 	if ((f = newRecord(sizeof(fileRecord))) == 0) {
 		if (wraps) {
@@ -588,7 +588,7 @@ void far fileOpened(int handle, register char *name, char how)
 	addItem(fileRecords, f);
 }
 
-void far fileCloses(register int handle)
+void far fileCloses(int handle)
 {
 	callStart = *clockTarget;
 	waitingHandle = handle;
@@ -597,7 +597,7 @@ void far fileCloses(register int handle)
 void far fileClosed(int went)
 {
 	unsigned long now;
-	register fileRecord *f;
+	fileRecord *f;
 
 	if ((f = fileWithHandle(waitingHandle)) != 0) {
 		f->closed = callStart;
@@ -612,7 +612,7 @@ void far fileClosed(int went)
 	}
 }
 
-void far fileReads(register int handle)
+void far fileReads(int handle)
 {
 	callStart = *clockTarget;
 	waitingHandle = handle;
@@ -625,8 +625,8 @@ void far addTransfer(int bytes, char went, char writes)
 	unsigned long now;
 	unsigned long took;
 	fileTotals *totals;
-	register fileRecord *f;
-	register transfer *t;
+	fileRecord *f;
+	transfer *t;
 
 	if ((f = fileWithHandle(waitingHandle)) != 0) {
 		totals = writes == 0 ? &f->reads : &f->writes;
@@ -659,18 +659,18 @@ void far addTransfer(int bytes, char went, char writes)
 	}
 }
 
-void far fileWasRead(register int bytes, int went)
+void far fileWasRead(int bytes, int went)
 {
 	addTransfer(bytes, went, 0);
 }
 
-void far fileWrites(register int handle)
+void far fileWrites(int handle)
 {
 	callStart = *clockTarget;
 	waitingHandle = handle;
 }
 
-void far fileWasWritten(register int bytes, int went)
+void far fileWasWritten(int bytes, int went)
 {
 	addTransfer(bytes, went, 1);
 }
@@ -692,8 +692,8 @@ int far printEvent(int n)
 	unsigned long start, time;
 	int room;
 	char startText[20];
-	register fileRecord *f;
-	register transfer *t;
+	fileRecord *f;
+	transfer *t;
 
 	width = paperWide();
 	f = firstOfPair(fileEvents, n);
@@ -733,8 +733,8 @@ void far pascal printFiles(window *w)
 {
 	int count;
 	int fileCount;
-	register int n;
-	register filesData *d = w->data;
+	int n;
+	filesData *d = w->data;
 
 	if ((fileCount = count = getSizeOfList(d->files)) != 0) {
 		printLine("File access statistics");
@@ -760,14 +760,14 @@ void far pascal printFiles(window *w)
 #define FR_END		0x8006
 #define LONGEST_NAME	81
 
-void far pascal writeFiles(register int file)
+void far pascal writeFiles(int file)
 {
 	transfer *t;
 	int n;
 	int count;
 	int k;
 	int transferCount;
-	register fileRecord *f;
+	fileRecord *f;
 
 	count = listCount(fileRecords);
 	writeRecordToFile(file, FILES_BEGIN, 0, 0);
@@ -785,7 +785,7 @@ void far pascal writeFiles(register int file)
 }
 
 /* bug (read, not run): when there was no memory for a file, its name goes through F, which is 0 then */
-int far pascal readFiles(register int file)
+int far pascal readFiles(register int file)	/* match: register */
 {
 	window *w;
 	fileRecord *f = 0;
@@ -867,10 +867,10 @@ dialogItem optionItems[] = {
 	{ DI_END }
 };
 
-int far displayOptionsEvent(register dialog *d, int item, int event)
+int far displayOptionsEvent(dialog *d, int item, int event)
 {
 	int which;
-	register int changed;
+	int changed;
 
 	switch (event) {
 	case DE_PREPARE:

@@ -16,16 +16,16 @@ static int runKeys[] = {		/* those that let the program run */
 
 int hotKey;				/* waits for doHotKey(); 0: none */
 
-static int near pascal isWindowKey(register int key)
+static int near pascal isWindowKey(int key)
 {
 	return key >= K_ALT_1 && key <= K_ALT_9;
 }
 
 /* Some commands use the cursor of the pane: those of F3, F5, F6 and a few more, and the change to another window. Before
    them (PUT 1) the cursor goes to AT; after them (PUT 0) AT gets the place where it is then */
-static void near pascal keepCursor(int key, register place *at, char put)
+static void near pascal keepCursor(int key, place *at, char put)
 {
-	register int needed;
+	int needed;
 
 	if (at) {
 		needed = key >= K_ALT_1 && key <= K_ALT_9;
@@ -49,9 +49,9 @@ static void near pascal keepCursor(int key, register place *at, char put)
 
 void far pascal doHotKey(place *at)
 {
-	register int key = hotKey;
+	register int key = hotKey;	/* match: register */
 	int done = 1;
-	register window *w;
+	window *w;
 	int shown;
 
 	hotKey = 0;
@@ -141,8 +141,8 @@ void far pascal doHotKey(place *at)
    another window that is no dialog it gives up */
 static void near pascal moveToPane(int across, int down)
 {
-	register window *w = activeWindow();
-	register window *there;
+	register window *w = activeWindow();	/* match: register */
+	register window *there;	/* match: register */
 	rectangle area;
 	place at;
 	int pane;
@@ -189,7 +189,7 @@ int far pascal moveFreely(int key)
 /* 0: none waits; 2: one that lets the program run; 1: another */
 int far kindOfHotKey(void)
 {
-	register int *p;
+	int *p;
 
 	if (hotKey) {
 		for (p = runKeys; *p; )
@@ -201,7 +201,7 @@ int far kindOfHotKey(void)
 }
 
 /* when KEY is a hot key it waits from now on. Gives back KEY, or 0 */
-int far pascal takeHotKey(register int key)
+int far pascal takeHotKey(int key)
 {
 	if (key >= K_F2 && key <= K_F9 || key >= K_ALT_F2 && key <= K_ALT_F9 || key == K_CTRL_F2 || key == K_CTRL_F4
 	 || key == K_CTRL_F5 || key >= K_CTRL_F7 && key <= K_CTRL_F9 || isWindowKey(key) || key == K_SHIFT_F6)

@@ -14,40 +14,40 @@
 #include "TOOLS.H"
 #include "TEXTS.H"
 
-moduleRecord far * far pascal moduleRecordAt(register int number)
+moduleRecord far * far pascal moduleRecordAt(int number)
 {
 	return recordAt(number, T_MODULES);
 }
 
-lineRecord far * far pascal lineRecordAt(register int number)
+lineRecord far * far pascal lineRecordAt(int number)
 {
 	return recordAt(number, T_LINES);
 }
 
-sourceFile far * far pascal getFileAt(register int number)
+sourceFile far * far pascal getFileAt(int number)
 {
 	return recordAt(number, T_FILES);
 }
 
 #ifndef PROFILER
-segmentRecord far * far pascal codeSegmentNumber(register int number)
+segmentRecord far * far pascal codeSegmentNumber(int number)
 {
 	return recordAt(number, T_SEGMENTS);
 }
 #endif
 
-correlation far * far pascal correlationRecord(register int number)
+correlation far * far pascal correlationRecord(int number)
 {
 	return recordAt(number, T_CORRELATIONS);
 }
 
-char far * far pascal nameBytes(register int number)
+char far * far pascal nameBytes(int number)
 {
 	return recordAt(number, T_NAMES);
 }
 
 /* file NUMBER of MODULE, from 1 on: its number among all files, or 0 */
-int far moduleFile(register int number, register int module)
+int far moduleFile(int number, int module)
 {
 	moduleRecord far *m;
 
@@ -58,9 +58,9 @@ int far moduleFile(register int number, register int module)
 }
 
 /* the name of file NUMBER of MODULE, or "" */
-char * far fileNameFor(int number, register int module)
+char * far fileNameFor(int number, int module)
 {
-	register int file;
+	int file;
 
 	if ((file = moduleFile(number, module)) != 0)
 		nameText(getFileAt(file)->name, spelledName);
@@ -69,14 +69,14 @@ char * far fileNameFor(int number, register int module)
 	return spelledName;
 }
 
-char * far pascal moduleNameAt(register int number)
+char * far pascal moduleNameAt(int number)
 {
 	nameText(moduleRecordAt(number)->name, spelledName);
 	return spelledName;
 }
 
 /* the name of the module that sourceModule(NUMBER) finds, or 0 */
-char * far moduleNameNumber(register int number)
+char * far moduleNameNumber(int number)
 {
 	if ((number = sourceModule(number)) != 0)
 		return moduleNameAt(number);
@@ -84,7 +84,7 @@ char * far moduleNameNumber(register int number)
 }
 
 /* the number of the module that comes at PLACE, from 1 on, when they are sorted by name */
-int far pascal sortedNameNumber(register int place)
+int far pascal sortedNameNumber(int place)
 {
 	return *(symbolTable->modulesByName + place - 1);
 }
@@ -92,7 +92,7 @@ int far pascal sortedNameNumber(register int place)
 /* the module that comes as number NUMBER, by name, among those that have source files; or 0 */
 int far pascal sourceModule(int number)
 {
-	register int place, found;
+	int place, found;
 
 	for (place = 1, found = 0; place <= headerOfSymbols.modules; place++) {
 		if (moduleRecordAt(sortedNameNumber(place))->fileCount)
@@ -107,7 +107,7 @@ int far pascal sourceModule(int number)
 int far sourceModules(void)
 {
 	moduleRecord far *m;
-	register int i, found;
+	int i, found;
 
 	m = moduleRecordAt(1);
 	for (i = found = 0; i < headerOfSymbols.modules; i++, m++)
@@ -116,23 +116,23 @@ int far sourceModules(void)
 	return found;
 }
 
-int far filesCount(register int module)
+int far filesCount(int module)
 {
 	return moduleRecordAt(module)->fileCount;
 }
 
-symbol far * far pascal symbolEntryAt(register int number)
+symbol far * far pascal symbolEntryAt(int number)
 {
 	return recordAt(number, T_SYMBOLS);
 }
 
-typeRecord far * far pascal rawTypeAt(register int number)
+typeRecord far * far pascal rawTypeAt(int number)
 {
 	return recordAt(number, T_TYPES);
 }
 
 /* put the address of S into TO; the result is its type */
-int far pascal symbolPlace(symbol far *s, register address *to)
+int far pascal symbolPlace(symbol far *s, address *to)
 {
 #ifndef PROFILER
 	char name[NAME_SIZE];
@@ -150,13 +150,13 @@ int far pascal symbolPlace(symbol far *s, register address *to)
 }
 
 /* the same for symbol NUMBER */
-int far pascal addressOfNumbered(register int number, register address *to)
+int far pascal addressOfNumbered(int number, address *to)
 {
 	return symbolPlace(symbolEntryAt(number), to);
 }
 
 /* type NUMBER: of the symbol table, or one that the debugger has made */
-typeRecord far * far pascal typeNumbered(register int number)
+typeRecord far * far pascal typeNumbered(int number)
 {
 	if (number >= FIRST_OWN_TYPE)
 		return &parserTypes[number - FIRST_OWN_TYPE].type;
@@ -176,12 +176,12 @@ int far isImports(symbol far *s)
 #ifdef PROFILER
 static
 #endif
-void far pascal putFullSymbolName(symbol far *s, register char *to, int inFull)
+void far pascal putFullSymbolName(symbol far *s, char *to, int inFull)
 {
 	int page;
 	typeRecord far *type;
 	char name[NAME_SIZE];
-	register int used;
+	int used;
 
 	page = holdPageOrMark();
 	used = 0;
@@ -205,27 +205,27 @@ void far pascal putFullSymbolName(symbol far *s, register char *to, int inFull)
 }
 
 /* the full name of symbol NUMBER */
-char * far fullNameOfNumber(register int number)
+char * far fullNameOfNumber(int number)
 {
 	putFullSymbolName(symbolEntryAt(number), spelledName, 1);
 	return spelledName;
 }
 
 /* the address of the symbol that comes as number NUMBER by address in MODULE; the result is its type */
-int far pascal addressInModule(int number, register address *to, register int module)
+int far pascal addressInModule(int number, address *to, int module)
 {
 	return symbolPlace(symbolByAddress(number, module), to);
 }
 
 /* the name of the same symbol */
-char * far nameInModule(register int number, register int module)
+char * far nameInModule(int number, int module)
 {
 	putFullSymbolName(symbolByAddress(number, module), spelledName, 1);
 	return spelledName;
 }
 
 /* a visitor of directoriesToSearch: 0, and the whole path in NAME, when the file is in DIRECTORY */
-int far searchPlace(register char *directory, register char *name)
+int far searchPlace(char *directory, char *name)
 {
 	char path[80];
 
@@ -240,7 +240,7 @@ int far searchPlace(register char *directory, register char *name)
 
 /* where the source file of PLACE is now: under the name that the compiler noted, in the directories for source
    files, in the current directory, or beside the program. 1 when it is there; the name is in TO */
-int far pascal findSourceFile(register char *to, register sourcePlace *place)
+int far pascal findSourceFile(char *to, sourcePlace *place)
 {
 	char *p;
 	char path[128];
@@ -272,14 +272,14 @@ int far pascal findSourceFile(register char *to, register sourcePlace *place)
 }
 
 /* for findSorted(): the order of NAME and the name of module *NUMBER */
-int far pascal compareNamesEntry(register char *name, unsigned far *number)
+int far pascal compareNamesEntry(char *name, unsigned far *number)
 {
 	nameText(moduleRecordAt(*number)->name, spelledName);
 	return strcmp(name, spelledName);
 }
 
 /* the number of the module NAME, or 0. NAME itself is changed to the case of the symbol table */
-int far pascal moduleNamed(register char *name)
+int far pascal moduleNamed(char *name)
 {
 	unsigned far *found;
 
@@ -298,7 +298,7 @@ int far pascal moduleNamed(register char *name)
 /* which file of MODULE is called NAME: its number from 1, or 0 */
 int far pascal whichFile(char *name, int module)
 {
-	register int i, left;
+	int i, left;
 
 	left = moduleRecordAt(module)->fileCount;
 	i = 0;
@@ -308,7 +308,7 @@ int far pascal whichFile(char *name, int module)
 	return 0;
 }
 
-int far pascal languageOf(register int module)
+int far pascal languageOf(int module)
 {
 	return moduleRecordAt(module)->language;
 }
@@ -316,7 +316,7 @@ int far pascal languageOf(register int module)
 /* take the language that was chosen, or that of the current module; without a module assembler */
 void far followLanguage(void)
 {
-	register int page;
+	int page;
 
 #ifndef PROFILER
 	if (chosenLanguage == 0) {
@@ -336,14 +336,14 @@ void far followLanguage(void)
 }
 
 /* make module NUMBER the current one, with its language */
-void far pascal switchToModule(register int number)
+void far pascal switchToModule(int number)
 {
 	if (chosenModule != number && (chosenModule = number) != 0)
 		followLanguage();
 }
 
 /* the same, but the language stays */
-void far pascal assumeModuleNumber(register int number)
+void far pascal assumeModuleNumber(int number)
 {
 	chosenModule = number;
 }
@@ -353,8 +353,8 @@ void far pascal assumeModuleNumber(register int number)
    A module without a file for them is not tried again */
 int far loadSymbolsFor(unsigned segment)
 {
-	register int number;
-	register char *name;
+	int number;
+	char *name;
 
 	if (isWindows() && (number = moduleOfSegment(segment)) > 0 && moduleHasSymbols(number)
 			&& !moduleRejected(number) && moduleHandle(number) != symbolsModuleHandle) {

@@ -116,10 +116,10 @@ window *moduleWhenTiled;
 /* ---- loading the source, the pane, and choosing a module */
 #pragma codeseg SRCPANE_TEXT
 
-area far * far pascal areaSelectedAtLine(register window *w)
+area far * far pascal areaSelectedAtLine(window *w)
 {
 	address at;
-	register int found;
+	int found;
 
 	found = codeAtCursor(w, &at);
 	if (found > 0 && found < 4)
@@ -127,11 +127,11 @@ area far * far pascal areaSelectedAtLine(register window *w)
 	return 0;
 }
 
-int far moduleWindowKey(register window *w, int key)
+int far moduleWindowKey(window *w, int key)
 {
 	int done;
 	int line;
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	line = cursorLine(d->view);
 	done = viewKey(w, d->view, key);
@@ -140,7 +140,7 @@ int far moduleWindowKey(register window *w, int key)
 	return done;
 }
 
-void far showModulePane(register window *w, register int what)
+void far showModulePane(window *w, int what)
 {
 	selectPane(w, 1);
 	showView(w, DATA(w)->view, what);
@@ -148,11 +148,11 @@ void far showModulePane(register window *w, register int what)
 		selectAreaInProfile(areaSelectedAtLine(w));
 }
 
-int far markInModule(register window *w, int what)
+int far markInModule(window *w, int what)
 {
 	int done;
 	int line;
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	line = cursorLine(d->view);
 	done = markView(w, d->view, what);
@@ -161,9 +161,9 @@ int far markInModule(register window *w, int what)
 	return done;
 }
 
-void far pascal dropTextLines(register window *w)
+void far pascal dropTextLines(window *w)
 {
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	if (d && d->view) {
 		forgetLines(d->view);
@@ -173,7 +173,7 @@ void far pascal dropTextLines(register window *w)
 
 void far arrangeSource(window *w)
 {
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	if (d && d->view)
 		forgetLines(d->view);
@@ -183,7 +183,7 @@ void far arrangeSource(window *w)
 /* bug (read, not run): the list LABELS is not given back */
 void far freeModule(window *w)
 {
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	if (w && d) {
 		disposeView(d->view);
@@ -197,7 +197,7 @@ void far freeModule(window *w)
 static void near pascal openSource(window *w, int line)
 {
 	char name[80];
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	closeView(d->view);
 	if (findSourceFile(name, &d->place)) {
@@ -211,7 +211,7 @@ static void near pascal openSource(window *w, int line)
 }
 
 /* the title says when the file is newer than the program */
-void far pascal loadSource(register window *w, register sourcePlace *place, int toFront)
+void far pascal loadSource(window *w, sourcePlace *place, int toFront)
 {
 	moduleData *d;
 	unsigned long time;
@@ -238,13 +238,13 @@ void far pascal loadSource(register window *w, register sourcePlace *place, int 
 
 /* besides the colour, it sets the arrow, as showView() begins at the line that it is on, and the marks that showView() and the
    printing put before the line: startMark, when an area begins there, and areaCharacter */
-int far chooseLineColour(register window *w, int line)
+int far chooseLineColour(window *w, int line)
 {
 	moduleData *d;
 	sourcePlace at;
 	address code;
 	area far *a;
-	register int found;
+	int found;
 
 	d = w->data;
 	at = d->place;
@@ -265,7 +265,7 @@ int far chooseLineColour(register window *w, int line)
 int far pickWithSource(void)
 {
 	sourcePlace at;
-	register int n;
+	int n;
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
@@ -282,7 +282,7 @@ int far pickWithSource(void)
 
 int far pickModuleToUse(void)
 {
-	register int n;
+	int n;
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
@@ -296,14 +296,14 @@ int far pickModuleToUse(void)
 
 int far moduleShown(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = findKind(W_MODULE)) != 0)
 		return DATA(w)->place.module;
 	return 0;
 }
 
-int far pascal sourceLanguage(register window *w)
+int far pascal sourceLanguage(window *w)
 {
 	return languageOf(DATA(w)->place.module);
 }
@@ -311,9 +311,9 @@ int far pascal sourceLanguage(register window *w)
 /* ---- the commands */
 #pragma codeseg
 
-int far editModuleFile(register window *w)
+int far editModuleFile(window *w)
 {
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	if (editFile(d->name)) {
 		closeFile(d->view->handle);
@@ -323,7 +323,7 @@ int far editModuleFile(register window *w)
 	return 0;
 }
 
-int far jumpAnyLine(register window *w)
+int far jumpAnyLine(window *w)
 {
 	moduleData *d = w->data;
 	int moved;
@@ -333,9 +333,9 @@ int far jumpAnyLine(register window *w)
 	return moved;
 }
 
-char * far pascal copyNameHere(register window *w)
+char * far pascal copyNameHere(window *w)
 {
-	register char *text;
+	char *text;
 
 	if (w && w->kind == W_MODULE) {
 		text = textAtCursor(DATA(w)->view);
@@ -347,13 +347,13 @@ char * far pascal copyNameHere(register window *w)
 /* bug (read, not run): evaluateLocation() gives 0 for a wrong text, never -1. So the window goes to the cursor's
    line then, behind the message. When this was tried with the cursor on a line that has code, nothing changed on the
    screen */
-int far showAnyRoutine(register window *w)
+int far showAnyRoutine(window *w)
 {
 	address at;
 	char *proposal;
 	char *text;
 	int module;
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	proposal = copyNameHere(frontWindow);
 	text = editWithHistory(&headings[ENTER_LABEL], &d->labels, proposal);
@@ -371,14 +371,14 @@ int far showAnyRoutine(register window *w)
 	return 0;
 }
 
-int far searchSource(register window *w)
+int far searchSource(window *w)
 {
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	return searchFileView(w, d->view, 0, &d->searches);
 }
 
-int far searchNext(register window *w)
+int far searchNext(window *w)
 {
 	return searchFileView(w, DATA(w)->view, 1, 0);
 }
@@ -387,7 +387,7 @@ int far changeSourceFileOf(window *w)
 {
 	int done = 0;
 	sourcePlace at;
-	register int file;
+	register int file;	/* match: register */
 	moduleData *d = w->data;
 
 	at = d->place;
@@ -411,7 +411,7 @@ int far showOther(void)
 	return viewModuleNumber(pickWithSource());
 }
 
-int far pascal checkFileFound(register sourcePlace *place, char tell)
+int far pascal checkFileFound(sourcePlace *place, char tell)
 {
 	char name[80];
 
@@ -424,7 +424,7 @@ int far pascal checkFileFound(register sourcePlace *place, char tell)
 	return 0;
 }
 
-int far pascal buildModuleWindow(int tile, register sourcePlace *at, place *size)
+int far pascal buildModuleWindow(int tile, sourcePlace *at, place *size)
 {
 	rectangle frame;
 	place *wanted = &usualSource;
@@ -461,7 +461,7 @@ int far pascal buildModuleWindow(int tile, register sourcePlace *at, place *size
 	return 0;
 }
 
-int far isModule(register window *w, register int module)
+int far isModule(window *w, int module)
 {
 	return w->kind == W_MODULE && DATA(w)->place.module == module;
 }
@@ -484,8 +484,8 @@ int far everyWithSources(window *w)
 /* when areas are removed, what was asked for before in this module is not needed any more; then all has to be made anew */
 int far takeModuleRoutinesOf(window *w)
 {
-	register moduleData *d = w->data;
-	register int all = 0;
+	moduleData *d = w->data;
+	int all = 0;
 
 	if (addWanted == CH_REMOVE)
 		all = dropRequestsForModule(d->place.module);
@@ -497,8 +497,8 @@ int far takeModuleRoutinesOf(window *w)
 int far everyLinesModule(window *w)
 {
 	address at;
-	register moduleData *d = w->data;
-	register int all = 0;
+	moduleData *d = w->data;
+	int all = 0;
 
 	if (addWanted == CH_REMOVE)
 		all = dropRequestsForModule(d->place.module);
@@ -512,17 +512,17 @@ int far everyLinesModule(window *w)
 	return 1;
 }
 
-int far setTheRoutine(register window *w)
+int far setTheRoutine(window *w)
 {
 	changeAtLine(w, 0, addWanted);
 	return 1;
 }
 
-int far changeLineRoutineLines(register window *w)
+int far changeLineRoutineLines(window *w)
 {
 	address at;
 	char name[82];
-	register int all;
+	int all;
 
 	if (codeAtCursor(w, &at) && backToRoutine(&at) && nameAddress(&at, name, NAME_ANY)) {
 		all = cancelChangeOfArea(&at, AREAS_ROUTINE_LINES, CH_ANY);
@@ -532,7 +532,7 @@ int far changeLineRoutineLines(register window *w)
 	return 1;
 }
 
-int far useTheLine(register window *w)
+int far useTheLine(window *w)
 {
 	changeAtLine(w, 1, addWanted);
 	return 1;
@@ -540,7 +540,7 @@ int far useTheLine(register window *w)
 
 static int near runChangeMenu(void)
 {
-	register int done;
+	int done;
 
 	if ((done = runMenu(&changeMenu)) != 0)
 		redraw = 1;
@@ -562,7 +562,7 @@ int far removeWhat(window *w)
 }
 
 /* ---- "Callers": how many callers the areas note */
-static int far setStackOption(register window *w)
+static int far setStackOption(window *w)
 {
 	switch (stackAreas) {
 	case FOR_ALL:
@@ -579,37 +579,37 @@ static int far setStackOption(register window *w)
 	return 1;
 }
 
-static int far noCallersFor(register window *w)
+static int far noCallersFor(window *w)
 {
 	wantNoStack();
 	return setStackOption(w);
 }
 
-static int far oneCallerFor(register window *w)
+static int far oneCallerFor(window *w)
 {
 	setCaller();
 	return setStackOption(w);
 }
 
-static int far allCallersFor(register window *w)
+static int far allCallersFor(window *w)
 {
 	noteWholeStack();
 	return setStackOption(w);
 }
 
-void far pascal shownPlace(window *w, register sourcePlace *to)
+void far pascal shownPlace(window *w, sourcePlace *to)
 {
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	to->module = d->place.module;
 	to->file = d->place.file;
 	to->line = cursorLine(d->view);
 }
 
-int far pascal chooseFileIn(register int module)
+int far pascal chooseFileIn(int module)
 {
 	sourcePlace at;
-	register int n;
+	register int n;	/* match: register */
 
 	if ((n = pickFromList(&headings[PICK_FILE], (lineText)fileNameFor, 0, (lineCounter)filesCount, 0,
 	    (void far *)(unsigned long)(unsigned)module, FIND_NOTHING)) != 0) {
@@ -621,12 +621,12 @@ int far pascal chooseFileIn(register int module)
 	return -1;
 }
 
-void far pascal arrangeTwoProfile(register rectangle *screen)
+void far pascal arrangeTwoProfile(rectangle *screen)
 {
 	window *old;
 	rectangle frame;
 	place at;
-	register window *w;
+	window *w;
 
 	if (tiled) {
 		old = frontWindow;
@@ -658,8 +658,8 @@ int far printTheSource(int module)
 	area far *a;
 	counter far *c;
 	char name[80];
-	register fileView *v;
-	register char *time;
+	fileView *v;
+	char *time;
 
 	at.file = 0;
 	files = filesCount(at.module = module);
@@ -690,7 +690,7 @@ int far printTheSource(int module)
 }
 
 /* the list that the user picks from */
-char * far moduleNameToPrint(register int n)
+char * far moduleNameToPrint(int n)
 {
 	if ((n = (int)listItem(printedModules, n)) == -1)
 		return "All modules";
@@ -707,8 +707,8 @@ int far chooseModuleList(void)
 	int n;
 	area far *a;
 	counter far *c;
-	register int module;
-	register int done = 0;
+	int module;
+	int done = 0;
 
 	printedModules = newList(0);
 	addItem(printedModules, (void *)-1);
@@ -784,10 +784,10 @@ typedef struct {
 	areaOptions was;
 } optionChoice;
 
-int far operationDialog(register dialog *d, int item, int event, void *context, int key)
+int far operationDialog(dialog *d, int item, int event, void *context, int key)
 {
 	int which;
-	register optionChoice *c = context;
+	optionChoice *c = context;
 
 	switch (event) {
 	case DE_PREPARE:
@@ -827,11 +827,11 @@ int far operationDialog(register dialog *d, int item, int event, void *context, 
 }
 
 /* the area that begins at the cursor's line; it is made when there is none */
-static area far * near pascal areaToChange(register window *w)
+static area far * near pascal areaToChange(window *w)
 {
 	address at;
 	area far *a;
-	register int number;
+	int number;
 
 	if (codeAtCursor(w, &at)) {
 		if ((a = findArea(&at)) == 0) {
@@ -844,7 +844,7 @@ static area far * near pascal areaToChange(register window *w)
 	return 0;
 }
 
-int far editHere(register window *w)
+int far editHere(window *w)
 {
 	optionChoice choice;
 
@@ -857,7 +857,7 @@ int far editHere(register window *w)
 	return 0;
 }
 
-int far handleStackCallers(register dialog *d, int item, register int event, void *context, int key)
+int far handleStackCallers(dialog *d, int item, int event, void *context, int key)
 {
 	switch (event) {
 	case DE_PREPARE:
@@ -892,7 +892,7 @@ int far changeCallers(window *w)
 /* ---- finding the window */
 #pragma codeseg SRCFIND_TEXT
 
-static int near pascal goToSourceLine(window *w, register fileView *v, register int line)
+static int near pascal goToSourceLine(window *w, fileView *v, int line)
 {
 	int moved;
 
@@ -907,7 +907,7 @@ static int near pascal goToSourceLine(window *w, register fileView *v, register 
 int far pascal showLineInModule(window *w, sourcePlace *place, int toFront)
 {
 	sourcePlace at;
-	register moduleData *d;
+	moduleData *d;
 
 	at = *place;
 	d = w->data;
@@ -942,10 +942,10 @@ int far pascal showLineInModule(window *w, sourcePlace *place, int toFront)
 	return 1;
 }
 
-int far pascal bringSourceLine(register sourcePlace *place, char toFront)
+int far pascal bringSourceLine(sourcePlace *place, char toFront)
 {
 	window *old = frontWindow;
-	register window *w;
+	window *w;
 
 	if ((w = findWindow((windowTest)isModule, (void *)place->module)) != 0) {
 		if (showLineInModule(w, place, toFront)) {
@@ -967,7 +967,7 @@ int far pascal bringSourceLine(register sourcePlace *place, char toFront)
 	return 0;
 }
 
-int far pascal showSourceAt(register sourcePlace *at, register place *size)
+int far pascal showSourceAt(sourcePlace *at, place *size)
 {
 	if (!findKind(W_MODULE))
 		return buildModuleWindow(1, at, size);
@@ -975,7 +975,7 @@ int far pascal showSourceAt(register sourcePlace *at, register place *size)
 }
 
 /* at the program's place, if that is in it, or at its beginning */
-static int near pascal viewModule(register int module, register int another)
+static int near pascal viewModule(int module, int another)
 {
 	sourcePlace at;
 
@@ -993,28 +993,28 @@ static int near pascal viewModule(register int module, register int another)
 	return 0;
 }
 
-int far pascal viewModuleNumber(register int module)
+int far pascal viewModuleNumber(int module)
 {
 	return viewModule(module, 0);
 }
 
-int far pascal anotherModule(register int module)
+int far pascal anotherModule(int module)
 {
 	return viewModule(module, 1);
 }
 
-int far pascal codeAtCursor(register window *w, address *to)
+int far pascal codeAtCursor(window *w, address *to)
 {
-	register moduleData *d = w->data;
+	moduleData *d = w->data;
 
 	d->place.line = cursorLine(d->view);
 	return positionOfLine(to, &d->place);
 }
 
-int far pascal changeAtLine(window *w, int isAddress, register int what)
+int far pascal changeAtLine(window *w, int isAddress, int what)
 {
 	address at;
-	register int number = -1;
+	int number = -1;
 
 	if (codeAtCursor(w, &at)) {
 		if ((number = setArea(&at, isAddress, what)) != -1)
@@ -1024,7 +1024,7 @@ int far pascal changeAtLine(window *w, int isAddress, register int what)
 	return number != -1;
 }
 
-int far pascal showSourceCode(register address *at)
+int far pascal showSourceCode(address *at)
 {
 	sourcePlace place;
 	address code;

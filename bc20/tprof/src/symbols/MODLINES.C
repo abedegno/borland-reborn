@@ -8,7 +8,7 @@
 /* the offset where the next scope begins that is a function's. *NUMBER is the scope before it, and then its own: 0 if there
    is none before the scope END. In a program with units a scope without a function and without a parent does, too, and any
    will do that is not behind *OFFSET, unless that is 0xFFFF */
-static unsigned near pascal nextFunctionScope(register unsigned *offset, register unsigned *number, unsigned end)
+static unsigned near pascal nextFunctionScope(unsigned *offset, unsigned *number, unsigned end)
 {
 	scope far *s;
 
@@ -41,7 +41,7 @@ int far pascal everyLineOfModule(int module, int add)
 	unsigned char page;
 	int kind, lineNumber;
 	moduleRecord m;
-	register int j, i;
+	int j, i;
 
 	ok = 1;
 	m = *moduleRecordAt(module);

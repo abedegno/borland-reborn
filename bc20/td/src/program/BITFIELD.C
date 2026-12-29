@@ -7,7 +7,7 @@
 #include "TYPES.H"
 
 /* put VALUE into the bits of MASK of the word at WHERE */
-void far pascal writeBitField(register unsigned mask, register unsigned value, address *where)
+void far pascal writeBitField(unsigned mask, unsigned value, address *where)
 {
 	unsigned word, allBits;
 	char shift;
@@ -25,9 +25,9 @@ void far pascal writeBitField(register unsigned mask, register unsigned value, a
 }
 
 /* the bits of MASK in WORD, as a number of the type TYPE */
-int far pascal extractBitFieldValue(register unsigned mask, register unsigned word, register int type)
+int far pascal extractBitFieldValue(unsigned mask, unsigned word, int type)
 {
-	register char width = 0;
+	char width = 0;
 
 	word &= mask;
 	while (!(mask & 1)) {
@@ -43,7 +43,7 @@ int far pascal extractBitFieldValue(register unsigned mask, register unsigned wo
 	return word;
 }
 
-int far pascal readBitField(int width, int shift, register address *where, register int type)
+int far pascal readBitField(int width, int shift, address *where, int type)
 {
 	unsigned mask;
 

@@ -56,7 +56,7 @@ menuItem breakpointCommands[] = {
 /* writes "At PLACE EXPRESSION = VALUE" to the log.
    bug (read, not run): there is room for 127 characters, but the name of the place, the expression and the value can each
    have 80 */
-void far pascal logAction(register breakpoint *b)
+void far pascal logAction(breakpoint *b)
 {
 	char line[128];
 	char text[82];
@@ -86,12 +86,12 @@ void far breaksClosed(window *w);
 windowType breakpointsWindow = { &leastBreakpoints, SET_OTHER, WB_SINGLE, splitBreakpointPane, breaksClosed, W_BREAKPOINTS,
 	sizeof(listPane *), BREAKPOINTS_HELP };
 
-breakpoint * far pascal selectedBreakpoint(register window *w)
+breakpoint * far pascal selectedBreakpoint(window *w)
 {
 	return breakpointNumbered((*(listPane **)w->data)->line);
 }
 
-void far breaksClosed(register window *w)
+void far breaksClosed(window *w)
 {
 	listPane **l;
 
@@ -104,13 +104,13 @@ void far breaksClosed(register window *w)
 #endif
 /* describes the breakpoint, or `draft' while the dialog for hardware breakpoints is at work.
    bug (read, not run): a line of it is made in 100 bytes, but "Data changed" with an expression of 80 characters can have 117 */
-void far describeBreakpoint(register window *w)
+void far describeBreakpoint(window *w)
 {
 	breakpoint *selected;
 	char where[10];
 	place at;
 	char text[100];
-	register breakpoint *b;
+	breakpoint *b;
 
 	selectPane(w, DETAILS_PANE);
 	w->attribute = w->colours->text | w->colours->background;
@@ -160,7 +160,7 @@ void far describeBreakpoint(register window *w)
 	showLines(w);
 }
 
-void far pascal drawDetails(register window *w)
+void far pascal drawDetails(window *w)
 {
 	describeBreakpoint(w);
 	selectPane(w, 1);
@@ -168,10 +168,10 @@ void far pascal drawDetails(register window *w)
 
 /* ---- the first pane: the list */
 
-int far breakpointKey(register window *w, int key)
+int far breakpointKey(window *w, int key)
 {
 	int answer;
-	register listPane **l = w->data;
+	listPane **l = w->data;
 
 	answer = 1;
 	if (isDeleteKey(key))
@@ -188,7 +188,7 @@ int far breakpointKey(register window *w, int key)
 
 void far drawBreakpoints(window *w, int what)
 {
-	register listPane **l = w->data;
+	listPane **l = w->data;
 
 	selectPane(w, 1);
 	if (what == PS_LEAVE)
@@ -202,7 +202,7 @@ int far markSelectedBreakpoint(window *w, int what)
 {
 	int before;
 	int answer;
-	register listPane **l = w->data;
+	listPane **l = w->data;
 
 	before = (*l)->line;
 	answer = markCurrentItem(w, *l, what, 0);
@@ -221,7 +221,7 @@ int far allowBreakpointClicks(window *w, int row, int line)
 
 /* ---- the window */
 
-void far splitBreakpointPane(register window *w)
+void far splitBreakpointPane(window *w)
 {
 	int width;
 
@@ -230,16 +230,16 @@ void far splitBreakpointPane(register window *w)
 	addPane(w, 0, 0, &breakpointsPane);
 }
 
-static void near pascal redrawPanes(register window *w)
+static void near pascal redrawPanes(window *w)
 {
 	drawBreakpoints(w, PS_DRAW);
 	drawDetails(w);
 	drawBreakpoints(w, PS_ENTER);
 }
 
-static void near pascal selectNumber(register window *w, int n)
+static void near pascal selectNumber(window *w, int n)
 {
-	register listPane *l = *(listPane **)w->data;
+	listPane *l = *(listPane **)w->data;
 
 	selectPane(w, 1);
 	changeOfKind(w, W_BREAKPOINTS);
@@ -252,8 +252,8 @@ int far pascal openBreakpointWindow(int n, place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register listPane **l;
+	window *w;
+	listPane **l;
 
 	if (!showKind(W_BREAKPOINTS)) {
 		wanted = size ? size : &breakpointsSize;
@@ -283,7 +283,7 @@ int far pascal openBreakpointWindow(int n, place *size)
 void far showBreakpointList(void)
 {
 	address at;
-	register int n;
+	int n;
 
 	scopeOfNames(&at);
 	if ((n = breakpointAt(&at)) == 0)
@@ -291,9 +291,9 @@ void far showBreakpointList(void)
 	openBreakpointWindow(n, 0);
 }
 
-int far removeThisBreak(register window *w)
+int far removeThisBreak(window *w)
 {
-	register breakpoint *b;
+	breakpoint *b;
 
 	b = selectedBreakpoint(w);
 	if (b) {
@@ -305,16 +305,16 @@ int far removeThisBreak(register window *w)
 	return 1;
 }
 
-int far removeAllBreakpoints(register window *w)
+int far removeAllBreakpoints(window *w)
 {
 	clearAllBreakpoints();
 	redrawPanes(w);
 	return 1;
 }
 
-int far pascal addressOfCurrentEntry(window *w, register address *to)
+int far pascal addressOfCurrentEntry(window *w, address *to)
 {
-	register breakpoint *b;
+	breakpoint *b;
 
 	if ((b = selectedBreakpoint(w)) != 0 && !b->isGlobal) {
 		*to = b->at;
@@ -323,7 +323,7 @@ int far pascal addressOfCurrentEntry(window *w, register address *to)
 	return 0;
 }
 
-int far inspectBreakpoint(register window *w)
+int far inspectBreakpoint(window *w)
 {
 	address at;
 
@@ -337,13 +337,13 @@ int far inspectBreakpoint(register window *w)
 /* ---- the texts of the dialog become parts of a breakpoint. All dispose of TEXT, or keep it; 0 when it is wrong */
 
 /* for BA_EXECUTE and BA_LOG */
-static int near pascal setAction(char *text, register breakpoint *b)
+static int near pascal setAction(char *text, breakpoint *b)
 {
 	char *copy;
 	void *code;
 	typeBuffer *types;
 	int done;
-	register char *format;
+	char *format;
 
 	format = lastComma(text);
 	copy = copyText(text);
@@ -363,7 +363,7 @@ static int near pascal setAction(char *text, register breakpoint *b)
 
 #define MOST_BYTES	255
 
-int far breakOnMemory(char *text, register breakpoint *b)
+int far breakOnMemory(char *text, breakpoint *b)
 {
 	address at;
 	int count;
@@ -372,7 +372,7 @@ int far breakOnMemory(char *text, register breakpoint *b)
 	char *contents;
 	unsigned long number;
 	char *behind;
-	register char *typed = text;
+	char *typed = text;
 
 	where = 0;
 	if ((size = nextAddress(&text, &at, programDs, &where)) != 0) {
@@ -408,7 +408,7 @@ wrong:
 	return 0;
 }
 
-int far setConditionTrue(register char *text, register breakpoint *b)
+int far setConditionTrue(char *text, breakpoint *b)
 {
 	typeBuffer *types;
 	void *code;
@@ -424,7 +424,7 @@ int far setConditionTrue(register char *text, register breakpoint *b)
 	return 0;
 }
 
-static void near pascal takeBack(register breakpoint *b)
+static void near pascal takeBack(breakpoint *b)
 {
 	clearBreakpoint(&b->at);
 	redraw = 1;
@@ -432,7 +432,7 @@ static void near pascal takeBack(register breakpoint *b)
 	updateScreen(0);
 }
 
-void far pascal codeAtHere(register address *to)
+void far pascal codeAtHere(address *to)
 {
 	to->offset = to->segment = 0;
 	if (frontWindow)
@@ -512,7 +512,7 @@ dialogItem optionsItems[] = {
 /* bugs (read, not run): DE_DONE compares the address that was typed with `text', which DE_PREPARE has filled in; but that
    was another call, and `text' is what lies on the stack now. And when a breakpoint is made a global one, b->isGlobal is
    read after the memory of B was given back */
-int far breakpointAnswer(register dialog *d, int item, int event, register request *r, int key)
+int far breakpointAnswer(dialog *d, int item, int event, request *r, int key)
 {
 	char text[81];
 
@@ -707,7 +707,7 @@ int far breakpointAnswer(register dialog *d, int item, int event, register reque
 int far editBreakpointOptions(void)
 {
 	request r;
-	register breakpoint *b;
+	breakpoint *b;
 
 	if ((b = selectedBreakpoint(frontWindow)) != 0) {
 		r.isNew = 0;
@@ -717,11 +717,11 @@ int far editBreakpointOptions(void)
 	return 0;
 }
 
-void far changeBreakpointDialog(register int n)
+void far changeBreakpointDialog(int n)
 {
 	request r;
 	breakpoint model;
-	register breakpoint *b;
+	breakpoint *b;
 
 	if (n) {
 		b = breakpointNumbered(n);

@@ -130,12 +130,12 @@ static void near pascal switchMonitor(int toProgram)
 #endif
 
 #endif
-static void near pascal saveVectors(register handler *to)
+static void near pascal saveVectors(handler *to)
 {
 	farMemmove(to, (void far *)0L, TABLE_BYTES);
 }
 
-static void near pascal restoreVectors(register handler *from)
+static void near pascal restoreVectors(handler *from)
 {
 	farMemmove((void far *)0L, from, TABLE_BYTES);
 }
@@ -286,14 +286,14 @@ void far hookTimer(void)
 #endif
 
 #endif
-void interrupt (far * far programVector(register unsigned number))()
+void interrupt (far * far programVector(unsigned number))()
 {
 	return number < VECTORS ? programVectors[number] : vectorOf(number);
 }
 
 #ifndef PROFILER
 /* the library's functions call this one, too */
-void far setvect(register int number, handler to)
+void far setvect(int number, handler to)
 {
 	if (monitorRuns != 0)
 		setMonitorVector2(number, to);

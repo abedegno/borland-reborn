@@ -91,8 +91,8 @@ void far startProgram(void)
 /* the program has stopped: keeps what it has set in the computer, and sets what the debugger needs */
 void far keepState(void)
 {
-	register breakpoint *temporary;
-	register int keepCount;
+	breakpoint *temporary;
+	int keepCount;
 
 	if (programState != PS_OVERLAY) {
 		asm	in	al, SPEAKER		/* the loudspeaker off */
@@ -281,7 +281,7 @@ void far waitForRemote(void)
 		remoteHasFpu = arrived.fpuType;
 		stoppedBySysreq = arrived.sysreq;
 		{
-			register int answer = whatArrived();
+			int answer = whatArrived();
 
 			stopped = answer == 1;
 			ended = answer == 0;
@@ -299,8 +299,8 @@ void far waitForRemote(void)
 			asm	push	bp
 			asm	mov	bp, sp
 			if (programState != PS_OVERLAY && !callRuns) {
-				register breakpoint *temporary;
-				register int keepCount;
+				breakpoint *temporary;
+				int keepCount;
 
 				LIFT_BREAKPOINTS()
 			}
@@ -337,7 +337,7 @@ char breakWanted = 0;
 unsigned debugDriver = 0;
 
 /* DOS's function to load a program without running it; -1 when it cannot, and errno is DOS's error then */
-int far pascal exec(register char *name, register void *block)
+int far pascal exec(char *name, void *block)
 {
 	asm	mov	DGROUP:keptSP, sp
 	asm	mov	DGROUP:savedSS, ss
@@ -485,7 +485,7 @@ int far hasFpu(void)
 /* the monitor saves or restores savedFpu; the operation is in AL */
 static void near monitorFpu(void)
 {
-	register int operation = _AX;
+	int operation = _AX;
 
 	_DX = regsOfDebuggee.ss;
 	asm	.386

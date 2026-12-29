@@ -51,7 +51,7 @@ static int near readPort(void)
 	return inportb(port);
 }
 
-static void near pascal writePort(register char c)
+static void near pascal writePort(char c)
 {
 	while (!(inportb(port + STATUS) & SENT))
 		;
@@ -61,8 +61,8 @@ static void near pascal writePort(register char c)
 /* the port's interrupt: the first byte of a packet has come. Takes the rest here and now */
 void interrupt receive(void)
 {
-	register unsigned char *p;
-	register unsigned n;
+	unsigned char *p;
+	unsigned n;
 
 	p = (unsigned char *)&reply;
 	if (!linkOpen)
@@ -96,7 +96,7 @@ static void near startReceiving(void)
 }
 
 /* COMPORT is 0 or 1 for COM1 or COM2, SPEED 0 to 3 for 9600 to 115200 bits a second */
-int far pascal openLink(register int comPort, register int speed)
+int far pascal openLink(int comPort, int speed)
 {
 	if (comPort == 1) {
 		irq = 3;
@@ -151,7 +151,7 @@ void far transmitWholePacket(void)
 {
 	unsigned n;
 	long start;
-	register char *p;
+	char *p;
 
 	p = send.data;
 	n = send.length;

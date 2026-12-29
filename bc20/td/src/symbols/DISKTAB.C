@@ -52,7 +52,7 @@ static void near pascal moveToFront(block far *b)
 }
 
 /* the block, or 0; then the first of the list is the one to read it into */
-static block far * far findBlock(register int file, register int number)
+static block far * far findBlock(int file, int number)
 {
 	block far *b, far *before;
 
@@ -74,7 +74,7 @@ static block far * far findBlock(register int file, register int number)
 
 #ifndef TDW
 /* get memory for COUNT blocks. 1 when there was enough */
-static int near pascal newBlocks(register int count)
+static int near pascal newBlocks(int count)
 {
 	block far *b;
 
@@ -91,7 +91,7 @@ static int near pascal newBlocks(register int count)
 #endif
 
 /* make the block the first of the list */
-static void near pascal fillBlock(register int file, register int number)
+static void near pascal fillBlock(int file, int number)
 {
 	if (!findBlock(file, number)) {
 		lseek(blocks->file, (long)blocks->number << 9, 0);
@@ -100,10 +100,10 @@ static void near pascal fillBlock(register int file, register int number)
 }
 
 /* SIZE bytes, no more than a block has */
-void near pascal readBytes(int file, long position, char *to, register int size)
+void near pascal readBytes(int file, long position, char *to, int size)
 {
 	int number, offset, two;
-	register int first;
+	int first;
 
 	number = position / BLOCK_SIZE;
 	offset = position % BLOCK_SIZE;
@@ -117,7 +117,7 @@ void near pascal readBytes(int file, long position, char *to, register int size)
 }
 
 /* the record of TABLE that is at POSITION in the tables */
-void far * far pascal diskRecord(long position, register int size, register int table)
+void far * far pascal diskRecord(long position, int size, int table)
 {
 	lastQuery.position = position;
 	lastQuery.size = size;
@@ -142,7 +142,7 @@ void far * far pascal diskRecord(long position, register int size, register int 
 }
 
 #ifndef TDW
-static int near pascal readTable(register int file, long position, long size, char far *to)
+static int near pascal readTable(int file, long position, long size, char far *to)
 {
 	lseek(file, tableStart + position, 0);
 	return farRead(file, to, size) == -1 ? 0 : 1;
@@ -152,12 +152,7 @@ static int near pascal readTable(register int file, long position, long size, ch
 /* the tables begin where FILE is now. Read the ones that must be in memory, and leave the others on the disk.
    NAMEOFFSETS is where the names end, and END where the tables that the debugger makes will end. 1 when it worked.
    Turbo Debugger for Windows has all tables in memory, and this only clears what is left of the other way; nothing calls it there */
-#ifdef TDW
-#define IN_REGISTER			/* match: it is not used */
-#else
-#define IN_REGISTER	register
-#endif
-int far openTables(IN_REGISTER int file, unsigned long nameOffsets, unsigned long end)
+int far openTables(int file, unsigned long nameOffsets, unsigned long end)
 {
 	int done = 0;
 
@@ -219,7 +214,7 @@ int far openTables(IN_REGISTER int file, unsigned long nameOffsets, unsigned lon
 }
 
 /* the number of the record that pageBuffer has, when it is of TABLE; otherwise 0. START is where the table begins */
-int far pascal numberInFile(register int table, long start, register int size)
+int far pascal numberInFile(int table, long start, int size)
 {
 	if (table == lastQuery.table && table != T_NAMES)
 		return (unsigned long)(lastQuery.position - start) / size + 1;
@@ -228,7 +223,7 @@ int far pascal numberInFile(register int table, long start, register int size)
 
 int far saveMark(void)
 {
-	register mark *m;
+	mark *m;
 
 	if ((m = newBlock(sizeof(mark))) != 0) {
 		m->request = lastQuery;
@@ -241,8 +236,8 @@ int far saveMark(void)
 /* get the record of MARK back, and dispose of it and the marks after it */
 void far pascal restoreRecord(int mark)
 {
-	register int found = 0;
-	register struct mark *m;
+	int found = 0;
+	struct mark *m;
 
 	while (savedMarks && !found) {
 		m = savedMarks;
@@ -258,8 +253,8 @@ void far pascal restoreRecord(int mark)
 /* only dispose of them */
 void far pascal forgetMark(int mark)
 {
-	register int found = 0;
-	register struct mark *m;
+	int found = 0;
+	struct mark *m;
 
 	while (savedMarks && !found) {
 		m = savedMarks;

@@ -58,7 +58,7 @@ hint * far textHints(void)
 }
 
 /* for forEach(): make *WIDTH as large as TEXT needs */
-int far widestText(char *text, register int *width)
+int far widestText(char *text, int *width)
 {
 	int n;
 
@@ -67,7 +67,7 @@ int far widestText(char *text, register int *width)
 	return 1;
 }
 
-int far textDialogEvent(register dialog *d, int item, int event, register request *r)
+int far textDialogEvent(dialog *d, int item, int event, request *r)
 {
 	int width;
 	dialogItem *i;
@@ -109,7 +109,7 @@ int far textDialogEvent(register dialog *d, int item, int event, register reques
 }
 
 /* ---- a new block with the text, or 0 after Esc; and 0 for an empty text, too, unless EMPTYTOO */
-char * far pascal askTextDialog(message far *title, register list **history, register char *initial, char emptyToo)
+char * far pascal askTextDialog(message far *title, list **history, char *initial, char emptyToo)
 {
 	request r;
 
@@ -124,22 +124,22 @@ char * far pascal askTextDialog(message far *title, register list **history, reg
 	return r.answer;
 }
 
-char * far pascal editWithHistory(message far *title, register list **history, register char *initial)
+char * far pascal editWithHistory(message far *title, list **history, char *initial)
 {
 	return askTextDialog(title, history, initial, 0);
 }
 
-char * far pascal askMaybeEmpty(message far *title, register char *initial)
+char * far pascal askMaybeEmpty(message far *title, char *initial)
 {
 	return askTextDialog(title, 0, initial, 1);
 }
 
-char * far pascal askLine(message far *title, register char *initial)
+char * far pascal askLine(message far *title, char *initial)
 {
 	return askTextDialog(title, 0, initial, 0);
 }
 
-char * far pascal askText(message far *title, register list **history)
+char * far pascal askText(message far *title, list **history)
 {
 	return askTextDialog(title, history, 0, 0);
 }

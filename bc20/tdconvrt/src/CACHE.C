@@ -58,7 +58,7 @@ static void near pascal writeBlock(struct BLOCK far *block)
 }
 
 /* NULL when it is not in memory. The first block is then the one to read it into. */
-struct BLOCK far *findBlock(register int file, register int number)
+struct BLOCK far *findBlock(int file, int number)
 {
 	struct BLOCK far *b;
 	struct BLOCK far *before;
@@ -76,7 +76,7 @@ struct BLOCK far *findBlock(register int file, register int number)
 }
 
 /* n more empty blocks, or as many as there is memory for */
-static void near pascal addBlocks(register unsigned n)
+static void near pascal addBlocks(unsigned n)
 {
 	struct BLOCK far *b;
 
@@ -103,7 +103,7 @@ void endCache(void)
 }
 
 /* writes what is changed of a file, and forgets its blocks */
-void flushFile(register int file)
+void flushFile(int file)
 {
 	struct BLOCK far *b;
 
@@ -115,7 +115,7 @@ void flushFile(register int file)
 }
 
 /* its name, for a message */
-char *pascal fileName(register int file)
+char *pascal fileName(int file)
 {
 	if (file == inFile)
 		return inName;
@@ -125,9 +125,9 @@ char *pascal fileName(register int file)
 }
 
 /* makes a block the first, and reads it when it is not in memory */
-static void near pascal readBlock(register int file, int number)
+static void near pascal readBlock(int file, int number)
 {
-	register int n;
+	int n;
 
 	if (findBlock(file, number) == 0) {
 		lseek(first->id.s.file, (long)first->id.s.number << BLOCK_SHIFT, SEEK_SET);
@@ -141,9 +141,9 @@ static void near pascal readBlock(register int file, int number)
 }
 
 /* N is at most BLOCK_SIZE */
-void cachedRead(int file, unsigned long offset, void *to, register int n)
+void cachedRead(int file, unsigned long offset, void *to, int n)
 {
-	register int left;		/* in the block, from the offset on */
+	int left;		/* in the block, from the offset on */
 	int number;
 	int at;
 	int twoBlocks;
@@ -164,9 +164,9 @@ void cachedRead(int file, unsigned long offset, void *to, register int n)
 }
 
 /* n is at most the size of a block, so that no more than two are touched */
-void cachedWrite(int file, long offset, void *from, register int n)
+void cachedWrite(int file, long offset, void *from, int n)
 {
-	register int left;
+	int left;
 	int number;
 	int at;
 	int twoBlocks;
@@ -187,7 +187,7 @@ void cachedWrite(int file, long offset, void *from, register int n)
 /* takes the memory that is free now */
 void initCache(void)
 {
-	register unsigned size;		/* in paragraphs */
+	unsigned size;		/* in paragraphs */
 
 	/* so much cannot be had: DOS returns the size of the largest free block */
 	if ((size = allocmem(0xFFFF, 0)) > FEWEST_PARAGRAPHS)
@@ -201,7 +201,7 @@ void giveUpBlock(void)
 {
 	struct BLOCK far *b;
 	struct BLOCK far *before;
-	register unsigned n;
+	unsigned n;
 
 	b = first;
 	before = 0;

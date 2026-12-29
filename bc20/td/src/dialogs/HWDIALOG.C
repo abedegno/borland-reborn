@@ -87,7 +87,7 @@ dialogItem hardwareItems[] = {
 /* give DRAFT to the driver, and make B the same; 0 when the driver does not take it.
    bug (read, not run): the driver answers HS_NO_MORE when it has no breakpoint left, but this looks for 2, a number that the
    driver does not give; so the user reads that this kind of breakpoint is not possible */
-static int near pascal useDraft(register breakpoint *b)
+static int near pascal useDraft(breakpoint *b)
 {
 	draft.condition = BC_HARDWARE;
 	useHardware(&draft);
@@ -119,7 +119,7 @@ static int near pascal useValue(char *text)
 {
 	int where = 0;
 	address at;
-	register char *typed = text;
+	char *typed = text;
 
 	if (nextAddress(&text, &at, 0, &where)) {
 		if (where > BW_MEMORY)
@@ -139,7 +139,7 @@ static int near pascal useValue(char *text)
 
 /* the same for HM_INSIDE and HM_OUTSIDE: "address, count".
    bug (read, not run): the text that *stringAt had before is not given back, as the second test of WHERE is never true */
-static int near pascal useRange(register char *text)
+static int near pascal useRange(char *text)
 {
 	int where = 0;
 	long count = 1;
@@ -149,7 +149,7 @@ static int near pascal useRange(register char *text)
 		unsigned long n;
 	} u;
 	char *copy;
-	register char *number;
+	char *number;
 
 	copy = copyText(text);
 	if ((number = strchr(text, ',')) != 0) {
@@ -181,7 +181,7 @@ wrong:
 
 /* bug (read, not run): showsDraft stays on when an address was right, something else wrong, and the user gives up then. The
    Breakpoints window describes DRAFT from there on, whichever breakpoint is selected */
-int far hardwareBreakAnswer(register dialog *d, int item, int event, register breakpoint *b, int key)
+int far hardwareBreakAnswer(dialog *d, int item, int event, breakpoint *b, int key)
 {
 	switch (event) {
 	case DE_PREPARE:
@@ -274,7 +274,7 @@ int far hardwareBreakAnswer(register dialog *d, int item, int event, register br
 
 int far setHardwareOptions(void)
 {
-	register breakpoint *b;
+	breakpoint *b;
 
 	if ((b = selectedBreakpoint(frontWindow)) != 0) {
 		if (!hasHardware)
@@ -289,7 +289,7 @@ int far setHardwareOptions(void)
 
 void far addHardwareBreakpoint(void)
 {
-	register breakpoint *b;
+	breakpoint *b;
 
 	if (!hasHardware)
 		showMessage(&errors[NO_HARDWARE_DEBUGGING]);

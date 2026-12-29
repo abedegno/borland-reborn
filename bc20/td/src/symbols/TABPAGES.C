@@ -43,7 +43,7 @@ int far pascal pageOfPosition(long position)
 
 /* how far record NUMBER of TABLE is from the start of the tables, or -1. For a name NUMBER says which name,
    and 0 is the start of them all */
-long far recordPositionInFile(register int number, register int table)
+long far recordPositionInFile(int number, int table)
 {
 	long position;
 	int field;
@@ -67,7 +67,7 @@ long far recordPositionInFile(register int number, register int table)
 }
 
 /* record NUMBER of TABLE, or 0 */
-void far * far pascal recordAt(register int number, register int table)
+void far * far pascal recordAt(int number, int table)
 {
 	long position;
 	unsigned char page, wanted;
@@ -129,7 +129,7 @@ void far startPages(void)
    next page has become the first */
 void far * far pascal followingPage(void far *p)
 {
-	register int up;
+	int up;
 
 	if (symbolsInEms) {
 		up = 0;

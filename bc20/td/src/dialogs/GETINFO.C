@@ -64,13 +64,13 @@ dialogItem systemLines[] = {
 
 /* the handler of the dialog for a program of DOS. The numbers are those of the moment when it opens; only the time goes on:
    formatTime() gives 1 and 0 in turn, and when its answer is another one, the line is written again */
-int far infoAnswer(register dialog *d, int item, int event)
+int far infoAnswer(dialog *d, int item, int event)
 {
 	int width;
 	int n;
 	memoryInfo info;
 	char text[122];
-	register char *p;
+	char *p;
 
 	switch (event) {
 	case DE_PREPARE:
@@ -168,7 +168,7 @@ typedef union {
 } anyMemory;
 
 /* the same for a program of Windows, whose numbers come from WREMOTE on the other machine */
-int far windowsAnswer(register dialog *d, int item, register int event)
+int far windowsAnswer(dialog *d, int item, int event)
 {
 	int width;
 	int n;
@@ -237,7 +237,7 @@ dialogItem aboutItems[] = {
 #define ITEM_AUTHORS	4
 
 /* Alt-I shows who wrote it */
-int far aboutBoxAnswer(register dialog *d, int item, int event, void *context, register int key)
+int far aboutBoxAnswer(dialog *d, int item, int event, void *context, int key)
 {
 	switch (event) {
 	case DE_PREPARE:
@@ -262,7 +262,7 @@ list *directories = 0;			/* what was typed for "Change dir" */
 #define ASK_DIRECTORY	31		/* headings: "Enter new directory" */
 
 /* make NAME the current directory, and its drive the current one. 0 when it worked; the drive is the old one again otherwise */
-int far changeToDirectory(register char *name)
+int far changeToDirectory(char *name)
 {
 	char failed = 0;
 	char oldDrive = getdisk();
@@ -289,7 +289,7 @@ int far changeToDirectory(register char *name)
 int far askForDir(void)
 {
 	char *current;
-	register char *name;
+	char *name;
 
 	current = 0;
 	currentPathName(&current);

@@ -30,8 +30,8 @@ static void near pascal drawHints(rectangle *area, hint *h, int pressed)
 	int left, n = 0;
 	int *cells;
 	int text, key, textPressed, keyPressed;
-	register int *p;
-	register unsigned char *s;
+	int *p;
+	unsigned char *s;
 
 	left = widthOf(area);
 	p = cells = newZeroed(left * sizeof(int));
@@ -66,7 +66,7 @@ static void near pascal drawHints(rectangle *area, hint *h, int pressed)
 	}
 }
 
-static void near pascal drawLastLine(register hint *h, register int pressed)
+static void near pascal drawLastLine(hint *h, int pressed)
 {
 	rectangle r;
 
@@ -76,9 +76,9 @@ static void near pascal drawLastLine(register hint *h, register int pressed)
 }
 
 /* the hints for the shift keys that are down, or 0 */
-static hint * near pascal hintsFor(register int shifts)
+static hint * near pascal hintsFor(int shifts)
 {
-	register hint *h;
+	hint *h;
 
 	if (!shifts || dialogState) {
 		if (current->plain)
@@ -99,9 +99,9 @@ static hint * near pascal hintsFor(register int shifts)
 	return 0;
 }
 
-void far showHints(register int shifts)
+void far showHints(int shifts)
 {
-	register hint *h;
+	hint *h;
 
 	if ((h = hintsFor(shifts)) != 0)
 		drawLastLine(h, NOTHING_PRESSED);
@@ -115,7 +115,7 @@ void far showHints(register int shifts)
 void far updateHints(void)
 {
 	char old = shiftsNow;
-	register int delay;
+	int delay;
 
 	shiftsNow = shiftKeys() & SHIFT_ALL;
 	delay = dialogState && (shiftsNow & SHIFT_ALT) ? 0 : DELAY;
@@ -144,7 +144,7 @@ void far drawHintLine(void)
 }
 
 /* the hints that show from now on; gives back the ones before, for the caller to put back */
-hintTable far pascal setHints(register hintTable new)
+hintTable far pascal setHints(hintTable new)
 {
 	hintTable old = current;
 
@@ -170,8 +170,8 @@ void far drawState(void)
 	rectangle r;
 	int blank, colour;
 	int cells[STATE_WIDTH];
-	register unsigned char *s;
-	register int *p;
+	unsigned char *s;
+	int *p;
 
 	r = ownScreen;
 	blank = C_MENU;
@@ -193,11 +193,11 @@ void far drawState(void)
    draws the hint like a button that is down, or none when there is none; the answer is 0 */
 int far pressHint(int column, int press)
 {
-	register int x = 0;
+	int x = 0;
 	int code = 0;
 	hint *first;
 	int width;
-	register hint *h;
+	hint *h;
 
 	if ((h = first = hintsFor(shiftKeys() & SHIFT_ALL)) != 0) {
 		while (h->key) {

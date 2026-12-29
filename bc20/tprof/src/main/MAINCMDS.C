@@ -249,7 +249,7 @@ dialogItem aboutItems[] = {
 };
 
 /* Alt-I shows who wrote it */
-int far useAboutEvent(register dialog *d, int item, int event, void *context, register int key)
+int far useAboutEvent(dialog *d, int item, int event, void *context, int key)
 {
 	switch (event) {
 	case DE_PREPARE:
@@ -283,7 +283,7 @@ void far openShell(void)
 
 int far chooseFromList(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = pickWindow()) != 0) {
 		bringToFront(w);
@@ -302,8 +302,8 @@ int far viewAreaAtCursor(void)
 {
 	address at;
 	area far *a;
-	register int opened;
-	register int found;
+	int opened;
+	int found;
 
 	found = addressOfThisWindow(frontWindow, &at);
 	if ((opened = makeAreasWindow(0)) != 0 && found && (a = findArea(&at)) != 0)
@@ -373,8 +373,8 @@ int far showProgramFiles(void)
 /* a source file shows as its module; for another the File window is used that is there */
 int far viewAnyFile(void)
 {
-	register char *name;
-	register int module;
+	char *name;
+	int module;
 
 	if ((name = askFileToView()) != 0) {
 		if ((module = moduleNamed(name)) != 0) {
@@ -412,7 +412,7 @@ int far showAgain(void)
 /* ---- "Change dir" */
 
 /* 0 when it worked; the drive is the old one again otherwise */
-int far changeToDirectory(register char *name)
+int far changeToDirectory(char *name)
 {
 	char failed = 0;
 	char oldDrive = getdisk();
@@ -438,7 +438,7 @@ int far changeToDirectory(register char *name)
 int far enterDirectoryNow(void)
 {
 	char *current;
-	register char *name;
+	char *name;
 
 	current = 0;
 	currentPathName(&current);
@@ -465,8 +465,8 @@ int keyWaiting;				/* the key for doHotKey(); 0: none. COMMANDS.H of Turbo Debug
 /* moves the cursor by ACROSS and DOWN until it is in another pane of the active window; not out of the window */
 static void near pascal moveToPane(int across, int down)
 {
-	register window *w = activeWindow();
-	register window *there;
+	register window *w = activeWindow();	/* match: register */
+	register window *there;	/* match: register */
 	rectangle area;
 	place at;
 	int pane;
@@ -510,7 +510,7 @@ int far pascal moveFreely(int key)
 	return 1;
 }
 
-static int near pascal isWindowKey(register int key)
+static int near pascal isWindowKey(int key)
 {
 	return key >= K_ALT_1 && key <= K_ALT_9;
 }
@@ -518,7 +518,7 @@ static int near pascal isWindowKey(register int key)
 /* 0: none waits; 2: one that lets the program run; 1: another */
 int far kindOfHotKey(void)
 {
-	register int *p;
+	int *p;
 
 	if (keyWaiting) {
 		for (p = runKeys; *p; )
@@ -530,7 +530,7 @@ int far kindOfHotKey(void)
 }
 
 /* when KEY is a hot key it waits from now on, and the answer is 1 */
-int far pascal takeHotKey(register int key)
+int far pascal takeHotKey(int key)
 {
 	if (key >= K_F2 && key <= K_F6 && key != K_F4 || key == K_F9 || key >= K_ALT_F2 && key <= K_ALT_F6 && key != K_ALT_F4
 	 || key == K_CTRL_F2 || key == K_CTRL_F5 || key == K_CTRL_F9 || key == K_SHIFT_F6 || isWindowKey(key) || key == K_SHIFT_F10) {
@@ -542,7 +542,7 @@ int far pascal takeHotKey(register int key)
 
 /* before (PUT 1) and after the command of KEY. The commands that stay in the window, or change it, use the cursor of
    the pane, so it goes to AT, and what it is afterwards goes back there */
-static void near pascal keepCursor(int key, register place *at, char put)
+static void near pascal keepCursor(int key, place *at, char put)
 {
 	if (at)
 		switch (key) {
@@ -559,7 +559,7 @@ static void near pascal keepCursor(int key, register place *at, char put)
 }
 
 /* the address of what is selected in W; 0 when there is none */
-int far pascal addressOfThisWindow(register window *w, register address *to)
+int far pascal addressOfThisWindow(window *w, address *to)
 {
 	switch (w->kind) {
 	case W_VARIABLES:			/* here the Routines window */
@@ -583,8 +583,8 @@ int far pascal addressOfThisWindow(register window *w, register address *to)
 /* the area at the place that the current window shows comes or goes. ISADDRESS: as setArea() has it */
 static void near pascal toggleArea(int isAddress)
 {
-	register int done = 0;
-	register int number;
+	int done = 0;
+	int number;
 	address at;
 	area far *a;
 
@@ -617,9 +617,9 @@ int far toggleAnAreaAtThisLine(void)
 
 void far pascal doHotKey(place *at)
 {
-	register int key = keyWaiting;
+	int key = keyWaiting;
 	int done = 1;
-	register window *w;
+	window *w;
 
 	keyWaiting = 0;
 	if (key != K_F3)
@@ -687,8 +687,8 @@ void far closeCurrentWindow(void)
 /* everything that was collected goes away; the areas stay */
 void far resetTheCounters(void)
 {
-	register window *w;
-	register int i;
+	window *w;
+	int i;
 	counter far *c;
 
 	clearTotalTime();
@@ -756,8 +756,8 @@ int far saveStatistics(void)
 	int count;
 	long all;
 	long calls, time, longest, longestCall;
-	register int file;
-	register char *path;
+	int file;
+	char *path;
 
 	if (!hasProgramName()) {
 		showMessage(&errors[NO_PROGRAM]);
@@ -814,8 +814,8 @@ int far restoreStatistics(void)
 {
 	place cursor;
 	char *path;
-	register int file;
-	register int failed = 1;
+	int file;
+	int failed = 1;
 
 	if ((path = chooseFileName(&headings[TITLE_LOAD], "*.tfs", FILE_EXISTS, &savedFiles)) != 0) {
 		failed = 0;
@@ -1028,7 +1028,7 @@ dialogItem systemLines[] = {
 	{ DI_END }
 };
 
-int far infoAnswer(register dialog *d, int item, register int event)
+int far infoAnswer(dialog *d, int item, int event)
 {
 	int width;
 	int n;
@@ -1117,7 +1117,7 @@ dialogItem screenItems[] = {
 #define MOST_NAME	40
 
 /* a windowTest which is not a test: every source text gets the new tabs */
-int far setTabs(register window *w)
+int far setTabs(window *w)
 {
 	if (w->kind == W_MODULE)
 		dropTextLines(w);
@@ -1126,12 +1126,12 @@ int far setTabs(register window *w)
 	return 0;
 }
 
-int far displayBoxHandler(register dialog *d, int item, int event)
+int far displayBoxHandler(dialog *d, int item, int event)
 {
 	int size;
 	int swapping;
 	window *w;
-	register int width;
+	int width;
 
 	switch (event) {
 	case DE_PREPARE:
@@ -1186,11 +1186,11 @@ int far editScreenSettings(void)
 }
 
 /* ---- "Disassembly": a CPU window at the place that W shows */
-void far showACpu(register window *w)
+void far showACpu(window *w)
 {
 	address code;
 	address at;
-	register int kind;
+	int kind;
 
 	code = programCounter;
 	kind = MIX_YES;
@@ -1293,13 +1293,13 @@ dialogItem profilingItems[] = {
 #define FASTEST_CLOCK	1000
 
 /* BEFORE is maxAreas as it was */
-int far profilingHandler(register dialog *d, int item, int event, int *before)
+int far profilingHandler(dialog *d, int item, int event, int *before)
 {
 	int runs;
 	int speed;
 	int mode;
 	int changed;			/* the number of areas */
-	register int most;
+	int most;
 
 	switch (event) {
 	case DE_PREPARE:

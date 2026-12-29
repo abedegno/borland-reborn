@@ -96,9 +96,9 @@ list *programNames;			/* typed for "Open" */
 #define GLOBAL_PANE	1
 #define LOCAL_PANE	2
 
-void far disposeRoutines(register window *w)
+void far disposeRoutines(window *w)
 {
-	register routinesData *d = w->data;
+	routinesData *d = w->data;
 
 	if (w && d) {
 		dispose(d->globals);
@@ -106,9 +106,9 @@ void far disposeRoutines(register window *w)
 	}
 }
 
-void far showProgramNames(register window *w, int what)
+void far showProgramNames(window *w, int what)
 {
-	register routinesData *d = w->data;
+	routinesData *d = w->data;
 
 	selectPane(w, GLOBAL_PANE);
 	if (d->units)
@@ -117,39 +117,39 @@ void far showProgramNames(register window *w, int what)
 		showListAndCursor(w, d->globals, what);
 }
 
-void far showRoutinesLocal(register window *w, register int what)
+void far showRoutinesLocal(window *w, int what)
 {
 	selectPane(w, LOCAL_PANE);
 	showList(w, ((routinesData *)w->data)->locals, what);
 }
 
-int far keyInProgram(register window *w, int key)
+int far keyInProgram(window *w, int key)
 {
-	register routinesData *d = w->data;
+	routinesData *d = w->data;
 
 	if (d->units)
 		return listKey(w, d->globals, key);
 	return findSortedLine(w, d->globals, key);
 }
 
-int far keyInModule(register window *w, register int key)
+int far keyInModule(window *w, int key)
 {
 	return listKey(w, ((routinesData *)w->data)->locals, key);
 }
 
-int far markAllList(register window *w, int what)
+int far markAllList(window *w, int what)
 {
-	register routinesData *d = w->data;
+	routinesData *d = w->data;
 
 	return markCurrentItem(w, d->globals, what, d->units ? 0 : 1);
 }
 
-int far markInLocals(register window *w, register int what)
+int far markInLocals(window *w, int what)
 {
 	return markCurrentItem(w, ((routinesData *)w->data)->locals, what, 0);
 }
 
-void far addRoutineLists(register window *w)
+void far addRoutineLists(window *w)
 {
 	place size;
 
@@ -161,8 +161,8 @@ void far addRoutineLists(register window *w)
 /* the number of the symbol in line N of the left pane */
 static int far pascal symbolOfGlobal(unsigned n, window *w)
 {
-	register int distance;
-	register routinesData *d = w->data;
+	int distance;
+	routinesData *d = w->data;
 
 	if (routineGlobals)
 		if (!d->units) {
@@ -192,8 +192,8 @@ static int far pascal symbolOfGlobal(unsigned n, window *w)
 /* the same for the right pane */
 static int far pascal symbolOfLocal(unsigned n, window *w)
 {
-	register int distance;
-	register routinesData *d = w->data;
+	int distance;
+	routinesData *d = w->data;
 
 	if (d->inModule)
 		if ((distance = n - d->localLine) > 0)
@@ -220,13 +220,13 @@ int far countLinesInProgram(window *w)
 	return routineGlobals;
 }
 
-static int far numberOfGlobal(register int n, register window *w)
+static int far numberOfGlobal(int n, window *w)
 {
 	n = symbolOfGlobal(n, w);
 	return symbolTable->globalCount ? numberOfGlobalByName(n) : n;
 }
 
-char * far globalOfLine(register int n, register window *w)
+char * far globalOfLine(int n, window *w)
 {
 	if (symbolTable->globalCount)
 		return routineNameOf(numberOfGlobal(n, w), (int)w);
@@ -234,7 +234,7 @@ char * far globalOfLine(register int n, register window *w)
 }
 
 /* routines that are areas have another colour */
-static int near pascal colourOfSymbol(register window *w, register int number)
+static int near pascal colourOfSymbol(window *w, int number)
 {
 	address at;
 
@@ -242,32 +242,32 @@ static int near pascal colourOfSymbol(register window *w, register int number)
 	return findArea(&at) ? w->colours->markedText | w->colours->background : w->colours->text | w->colours->background;
 }
 
-int far colourRoutineLine(register int n, register window *w)
+int far colourRoutineLine(int n, window *w)
 {
 	return colourOfSymbol(w, numberOfGlobal(n, w));
 }
 
-int far localColour(register int n, register window *w)
+int far localColour(int n, window *w)
 {
 	return colourOfSymbol(w, symbolOfLocal(n, w));
 }
 
-int far countInModule(register window *w)
+int far countInModule(window *w)
 {
-	register routinesData *d = w->data;
+	routinesData *d = w->data;
 
 	return d->inModule;
 }
 
-char * far localOfLine(register int n, register window *w)
+char * far localOfLine(int n, window *w)
 {
 	return routineNameOf(symbolOfLocal(n, w), (int)w);
 }
 
 /* ---- the window */
-void far pascal listRoutinesOfModule(register window *w, int module)
+void far pascal listRoutinesOfModule(window *w, int module)
 {
-	register routinesData *d = w->data;
+	routinesData *d = w->data;
 
 	d->module = module;
 	if (d->module)
@@ -284,7 +284,7 @@ void far pascal listRoutinesOfModule(register window *w, int module)
 
 void far refreshRoutines(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = findKind(W_ROUTINES)) != 0)
 		listRoutinesOfModule(w, programPlace.module);
@@ -294,8 +294,8 @@ int far pascal openRoutineWindow(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register routinesData *d;
+	window *w;
+	routinesData *d;
 
 	if (!hasProgramName()) {
 		showMessage(&errors[NO_PROGRAM]);
@@ -326,7 +326,7 @@ int far pascal openRoutineWindow(place *size)
 	return 1;
 }
 
-int far pascal selectedRoutineAddress(register window *w, address *to)
+int far pascal selectedRoutineAddress(window *w, address *to)
 {
 	routinesData *d = w->data;		/* match: D comes first, and NUMBER is not `register' */
 	int number;
@@ -340,7 +340,7 @@ int far pascal selectedRoutineAddress(register window *w, address *to)
 	return number;
 }
 
-static area far * near pascal selectedArea(register window *w)
+static area far * near pascal selectedArea(window *w)
 {
 	address at;
 
@@ -349,7 +349,7 @@ static area far * near pascal selectedArea(register window *w)
 
 /* ---- the commands of the local menus. They go to the area of the selected routine.
    match: the first four have no answer, as AX has what the last call left */
-int far viewRoutineProfile(register window *w)
+int far viewRoutineProfile(window *w)
 {
 	area far *a;
 
@@ -357,7 +357,7 @@ int far viewRoutineProfile(register window *w)
 	newProfileWindow(0, a ? areaNumber(a) : 0, 0);
 }
 
-int far showCallersOf(register window *w)
+int far showCallersOf(window *w)
 {
 	area far *a;
 
@@ -365,7 +365,7 @@ int far showCallersOf(register window *w)
 	showTheCallersOfArea(0, a ? areaNumber(a) : 0);
 }
 
-int far inspectItsSource(register window *w)
+int far inspectItsSource(window *w)
 {
 	area far *a;
 
@@ -374,7 +374,7 @@ int far inspectItsSource(register window *w)
 		inspectAreaCode(a);
 }
 
-int far viewSelectedArea(register window *w)
+int far viewSelectedArea(window *w)
 {
 	area far *a;
 	address at;
@@ -394,7 +394,7 @@ int far viewSelectedArea(register window *w)
 	makeAreasWindow(0);
 }
 
-int far showOtherModule(register window *w)
+int far showOtherModule(window *w)
 {
 	int module;
 
@@ -407,9 +407,9 @@ int far showOtherModule(register window *w)
 }
 
 /* ---- loading a program */
-int far loadOther(register char *command)
+int far loadOther(char *command)
 {
-	register int answer;
+	int answer;
 
 	saveAreasNow();
 	resetTheCounters();
@@ -424,9 +424,9 @@ int far loadOther(register char *command)
 	return answer;
 }
 
-void far loadProgramNamed(register char *name)
+void far loadProgramNamed(char *name)
 {
-	register int answer;
+	int answer;
 
 	answer = loadOther(name);
 	dispose(name);
@@ -439,7 +439,7 @@ void far loadProgramNamed(register char *name)
 
 void far askProgram(void)
 {
-	register char *name;
+	char *name;
 
 	if ((name = chooseFileName(&headings[ENTER_PROGRAM], "*.exe", FILE_ANY, &programNames)) != 0)
 		loadProgramNamed(name);
@@ -450,8 +450,8 @@ static int far loadOnceMore(int withTable)
 {
 	int module = chosenModule;
 	int unused;
-	register int answer;
-	register int done = 0;
+	int answer;
+	int done = 0;
 
 	forgetRun();
 	if ((answer = withTable ? loadCommandLine(0) : reloadProgram()) == LOADED) {
@@ -480,7 +480,7 @@ int far restartProgramNow(void)
 
 int far reloadTheProgram(void)
 {
-	register int done = 0;
+	int done = 0;
 
 	if (hasProgramName()) {
 		if (!headerOfSymbols.symbols) {
@@ -497,7 +497,7 @@ int far reloadTheProgram(void)
 	return done;
 }
 
-void far pascal explainWhyFailed(register int number)
+void far pascal explainWhyFailed(int number)
 {
 	place cursor;
 

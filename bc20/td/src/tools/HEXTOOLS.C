@@ -17,7 +17,7 @@
 #define LONGEST_GROUP5	4
 
 
-char far pascal byteAt(register unsigned segment, register unsigned offset)
+char far pascal byteAt(unsigned segment, unsigned offset)
 {
 	address at;
 
@@ -28,7 +28,7 @@ char far pascal byteAt(register unsigned segment, register unsigned offset)
 
 #ifdef TDW
 /* nothing calls it */
-void far setByteAt(register unsigned segment, register unsigned offset, char value)
+void far setByteAt(unsigned segment, unsigned offset, char value)
 {
 	address at;
 
@@ -38,7 +38,7 @@ void far setByteAt(register unsigned segment, register unsigned offset, char val
 }
 #endif
 
-int far pascal wordAt(register unsigned segment, register unsigned offset)
+int far pascal wordAt(unsigned segment, unsigned offset)
 {
 	address at;
 
@@ -48,9 +48,9 @@ int far pascal wordAt(register unsigned segment, register unsigned offset)
 }
 
 /* the offset of an indirect call that ends at OFFSET, or 0 */
-static int near pascal indirectCallBefore(unsigned segment, register unsigned offset, char isFar)
+static int near pascal indirectCallBefore(unsigned segment, unsigned offset, char isFar)
 {
-	register int length;
+	int length;
 
 	for (length = 2; length <= LONGEST_GROUP5; length++)
 		if (byteAt(segment, offset - length) == (char)I_GROUP5
@@ -61,9 +61,9 @@ static int near pascal indirectCallBefore(unsigned segment, register unsigned of
 
 /* what called CALLEE, when the word at STACK is where it returns to. The target is compared for direct calls only; any indirect
    call or INT in the right place is taken for the one */
-int far pascal findCaller(register address *from, unsigned stack, address *callee)
+int far pascal findCaller(address *from, unsigned stack, address *callee)
 {
-	register unsigned offset;
+	unsigned offset;
 	unsigned segment;
 	int found = 1;
 
@@ -90,14 +90,14 @@ int far pascal findCaller(register address *from, unsigned stack, address *calle
 	return found;
 }
 
-void far pascal hexByte(register char *to, char c)
+void far pascal hexByte(char *to, char c)
 {
 	to[0] = hexDigit((unsigned char)c >> 4);
 	to[1] = hexDigit((unsigned char)c & 0xF);
 	to[2] = 0;
 }
 
-void far pascal hexWord(register char *to, unsigned n)
+void far pascal hexWord(char *to, unsigned n)
 {
 	hexByte(to, n >> 8);
 	hexByte(to + 2, n);
@@ -111,7 +111,7 @@ char far pascal hexDigit(int n)
 }
 
 /* the first byte of PAIRS is their number */
-int far pascal lookUp(unsigned char *pairs, register unsigned char key)
+int far pascal lookUp(unsigned char *pairs, unsigned char key)
 {
 	register int n = *pairs;
 
@@ -125,10 +125,10 @@ int far pascal lookUp(unsigned char *pairs, register unsigned char key)
 }
 
 #ifndef PROFILER
-int far pascal twoNumbers(char *text, int *first, register int *second)
+int far pascal twoNumbers(char *text, int *first, int *second)
 {
 	address number;
-	register int found = 0;
+	int found = 0;
 
 	number.segment = 0;
 	if (parseTypedAddressOrValue(&text, &number, A_NUMBER, 0)) {
@@ -148,7 +148,7 @@ int far pascal twoNumbers(char *text, int *first, register int *second)
 #endif
 
 /* a comparison for sorting: 1, 0 or -1 */
-int far pascal compareNumbers(register unsigned a, register unsigned b)
+int far pascal compareNumbers(unsigned a, unsigned b)
 {
 	if (a > b)
 		return 1;

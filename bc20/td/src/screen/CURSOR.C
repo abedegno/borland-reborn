@@ -1,7 +1,7 @@
 /* target: seg025 */
 /* tprof: seg049 */
 /* td286: seg021 */
-/* opts: -mm -O -d -Y -Z */
+/* opts: -mm -O -d -Y -Z -r- */
 /* CURSOR.C: the cursor and the pages of the screen, by the video BIOS */
 #include <dos.h>
 #include "VIDEO.H"

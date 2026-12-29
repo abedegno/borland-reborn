@@ -27,20 +27,20 @@ int spareHistoryWord;		/* nothing was found that uses it */
 #define NEAR_BYTES	0x1000		/* without expanded memory */
 
 /* 1 when the N bytes from RECORD on do not go over the place where the newest bytes meet the oldest */
-int far pascal isInHistory(char far *record, register int n)
+int far pascal isInHistory(char far *record, int n)
 {
 	return record && (FP_OFF(record) > endOfSteps || FP_OFF(record) + n - 1 <= endOfSteps);
 }
 
 /* the byte AT bytes behind RECORD, which may be at the start of the ring again */
-static void near pascal putByte(char far *record, register unsigned at, char c)
+static void near pascal putByte(char far *record, unsigned at, char c)
 {
 	FP_OFF(record) = ((long)FP_OFF(record) + at - oldestStep) % (long)roomForSteps + oldestStep;
 	*record = c;
 }
 
 /* write N bytes at *AT, and move *AT behind them */
-static void near pascal putBytes(char far *record, register unsigned *at, register int n, char *from)
+static void near pascal putBytes(char far *record, unsigned *at, int n, char *from)
 {
 	int wraps;
 
@@ -55,8 +55,8 @@ static void near pascal putBytes(char far *record, register unsigned *at, regist
 
 static void near pascal putRegister(unsigned number, int set, char far *record, unsigned *at)
 {
-	register int n;
-	register char *from;
+	int n;
+	char *from;
 
 	switch (set) {
 	case SR_FPU:
@@ -83,7 +83,7 @@ static void near pascal putRegister(unsigned number, int set, char far *record, 
 	putBytes(record, at, n, from);
 }
 
-static void near pascal putSegmentRegister(register int number, char far *record, register unsigned *at)
+static void near pascal putSegmentRegister(int number, char far *record, unsigned *at)
 {
 	putBytes(record, at, 2, segmentRegisters[number]);
 }
@@ -101,7 +101,7 @@ void far mapHistoryInFrame(void)
 }
 
 /* an address, a length and the bytes that are there */
-static void near pascal putMemory(char far *record, unsigned *at, register address *place, register int *n)
+static void near pascal putMemory(char far *record, unsigned *at, address *place, int *n)
 {
 	address from;
 	int left;
@@ -120,7 +120,7 @@ static void near pascal putMemory(char far *record, unsigned *at, register addre
 
 /* write a record for the instruction that is going to run. WHAT are its registers, for F2; TO and N are the memory that it
    writes. With SR_TWO_BLOCKS N bytes of the stack are written, too: below SP, or from SP on when N is negative */
-void far logStep(register stepChanges *what, address *to, int n)
+void far logStep(stepChanges *what, address *to, int n)
 {
 	address from;
 	stepRecord step;
@@ -131,7 +131,7 @@ void far logStep(register stepChanges *what, address *to, int n)
 	unsigned changes;
 	char segments;
 	int page;
-	register int i;
+	int i;
 
 	meetsOldest = historyLast <= endOfSteps;
 	at = 0;
@@ -173,7 +173,7 @@ void far logStep(register stepChanges *what, address *to, int n)
 	}
 	historyLast += at;
 	if (oldestStep + roomForSteps <= historyLast) {
-		register int passed;
+		int passed;
 
 		passed = 0;
 		if (meetsOldest && historyLast > endOfSteps)
@@ -191,7 +191,7 @@ void far logStep(register stepChanges *what, address *to, int n)
 }
 
 /* SHOW: the History window shows that there is nothing any more */
-void far pascal clearHistory(register int show)
+void far pascal clearHistory(int show)
 {
 	historyLast = endOfSteps = FP_OFF(historyBlock) + roomForSteps - 1;
 	lastStep = 0;
@@ -217,7 +217,7 @@ void far startHistory(void)
 }
 
 /* the address of an instruction in the history; number 1 is the oldest */
-void far pascal stepAddress(register address *to, register int number)
+void far pascal stepAddress(address *to, int number)
 {
 	char far *record;
 	stepRecord step;
@@ -243,7 +243,7 @@ int far numberOfSteps(void)
 	char far *record;
 	unsigned at;
 	unsigned previous;
-	register unsigned last;
+	unsigned last;
 
 	if (historyRecords == -1) {
 		last = historyLast;
@@ -275,8 +275,8 @@ int far distanceToSource(void)
 	unsigned at;
 	address place;
 	sourcePlace line;
-	register int left;
-	register int n;
+	int left;
+	int n;
 
 	left = 0;
 	if (numberOfSteps()) {

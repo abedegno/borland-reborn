@@ -13,7 +13,7 @@
 #define TO_THE_END	999			/* more elements than such a list has */
 
 /* only the list, not what the elements point to */
-void far pascal disposeList(register list *l)
+void far pascal disposeList(list *l)
 {
 	if (l) {
 		dispose(l->items);
@@ -21,14 +21,14 @@ void far pascal disposeList(register list *l)
 	}
 }
 
-void far disposeItem(register void *item)
+void far disposeItem(void *item)
 {
 	dispose(item);
 }
 
 /* dispose of what the elements point to, and leave the list empty. disposeItem returns nothing, but
    the 1 of dispose is still in AX, so forEach goes on */
-void far pascal disposeItems(register list *l)
+void far pascal disposeItems(list *l)
 {
 	if (l) {
 		forEach(l, (visitor)disposeItem, 0);
@@ -38,7 +38,7 @@ void far pascal disposeItems(register list *l)
 	}
 }
 
-void far pascal disposeListAndItems(register list *l)
+void far pascal disposeListAndItems(list *l)
 {
 	if (l) {
 		disposeItems(l);
@@ -47,13 +47,13 @@ void far pascal disposeListAndItems(register list *l)
 }
 
 /* with memory for ROOM elements at first; or 0 */
-list * far pascal newList(register int room)
+list * far pascal newList(int room)
 {
 	return newArray(room, sizeof(list), sizeof(void *));
 }
 
 /* element N, or 0 when there is none */
-void * far pascal listItem(register list *l, register int n)
+void * far pascal listItem(list *l, int n)
 {
 	if (l == 0 || n < 1 || l->count < n)
 		return 0;
@@ -61,9 +61,9 @@ void * far pascal listItem(register list *l, register int n)
 }
 
 /* take ITEM out; the number it had */
-int far pascal removeItem(register list *l, register void *item)
+int far pascal removeItem(list *l, void *item)
 {
-	register int n;
+	int n;
 
 	if ((n = findItem(l, item)) != 0) {
 		movmem(l->items + n, l->items + n - 1, (l->count - n) * sizeof(void *));
@@ -73,9 +73,9 @@ int far pascal removeItem(register list *l, register void *item)
 }
 
 /* put a copy of S at the end; 0 without memory */
-int far pascal addString(register list *l, register char *s)
+int far pascal addString(list *l, char *s)
 {
-	register char *copy;
+	char *copy;
 
 	if ((copy = copyText(s)) != 0) {
 		if (addItem(l, copy))
@@ -86,7 +86,7 @@ int far pascal addString(register list *l, register char *s)
 }
 
 /* put ITEM at the end; its number */
-int far pascal addItem(register list *l, register void *item)
+int far pascal addItem(list *l, void *item)
 {
 	if (l && item && growArray((array *)l, 1, sizeof(void *))) {
 		l->items[l->count++] = item;
@@ -96,10 +96,10 @@ int far pascal addItem(register list *l, register void *item)
 }
 
 /* the number of ITEM, or 0 */
-int far pascal findItem(register list *l, register void *item)
+int far pascal findItem(list *l, void *item)
 {
-	register void **p;
-	register int n;
+	void **p;
+	int n;
 
 	p = l->items;
 	for (n = 1; l->count >= n; n++, p++)
@@ -109,7 +109,7 @@ int far pascal findItem(register list *l, register void *item)
 }
 
 /* call VISIT for every element until it gives back 0; 1 when it never did */
-int far pascal forEach(register list *l, visitor visit, void *context)
+int far pascal forEach(list *l, visitor visit, void *context)
 {
 	void **p;
 	int n;
@@ -123,13 +123,13 @@ int far pascal forEach(register list *l, visitor visit, void *context)
 	return 1;
 }
 
-int far pascal listCount(register list *l)
+int far pascal listCount(list *l)
 {
 	return l ? l->count : 0;
 }
 
 /* move the elements of FROM into L behind element AT, or in front of all with 0, and dispose of FROM */
-int far pascal insertList(register list *l, register list *from, register unsigned at)
+int far pascal insertList(list *l, list *from, unsigned at)
 {
 	void **place;
 
@@ -148,9 +148,9 @@ int far pascal insertList(register list *l, register list *from, register unsign
 }
 
 /* put ITEM in behind element AT, or in front of all with 0 */
-int far pascal insertItem(register list *l, void *item, unsigned at)
+int far pascal insertItem(list *l, void *item, unsigned at)
 {
-	register void **place;
+	void **place;
 
 	if (growArray((array *)l, 1, sizeof(void *))) {
 		place = l->items + at;
@@ -164,7 +164,7 @@ int far pascal insertItem(register list *l, void *item, unsigned at)
 }
 
 /* take N elements out, from number FIRST on, or as many as there are; with DISPOSETHEM, dispose of them, too */
-void far pascal removeRange(register list *l, register int first, int n, int disposeThem)
+void far pascal removeRange(list *l, int first, int n, int disposeThem)
 {
 	void **place, **p;
 
@@ -186,26 +186,26 @@ void far pascal removeRange(register list *l, register int first, int n, int dis
 }
 
 /* put ITEM in front; a full list loses its last element */
-static void near pascal pushItem(register list *l, register void *item, register int limit, register int disposeLast)
+static void near pascal pushItem(list *l, void *item, int limit, int disposeLast)
 {
 	if (l->count == limit)
 		removeRange(l, l->count, 1, disposeLast);
 	insertItem(l, item, 0);
 }
 
-void far pascal pushAndDispose(register list *l, register void *item, register int limit)
+void far pascal pushAndDispose(list *l, void *item, int limit)
 {
 	pushItem(l, item, limit, 1);
 }
 
-void far pascal pushAndForget(register list *l, register void *item, register int limit)
+void far pascal pushAndForget(list *l, void *item, int limit)
 {
 	pushItem(l, item, limit, 0);
 }
 
 /* put MORE into L. With DROP above 0 it goes to the end, and the first DROP elements are disposed of; else it goes in front, and those
    beyond LIMIT are disposed of */
-void far pascal joinLists(register list *l, register list *more, int drop, int limit)
+void far pascal joinLists(list *l, list *more, int drop, int limit)
 {
 	if (drop > 0) {
 		removeRange(l, 1, drop, 1);
@@ -217,7 +217,7 @@ void far pascal joinLists(register list *l, register list *more, int drop, int l
 }
 
 /* sort by COMPARE, which gets pointers to two elements */
-void far sortList(register list *l, int (far *compare)(void *a, void *b))
+void far sortList(list *l, int (far *compare)(void *a, void *b))
 {
 	quickSort(l->items, l->count, sizeof(void *), compare);
 }

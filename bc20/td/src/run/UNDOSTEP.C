@@ -220,14 +220,14 @@ unsigned byteRegisterBits[8] = {
 char segmentBits[6] = { SR_ES, SR_CS, SR_SS, SR_DS, SR_FS, SR_GS };
 
 /* the byte AT bytes behind RECORD, which may be at the start of the ring again */
-static char near pascal byteOfRecord(char far *record, register unsigned at)
+static char near pascal byteOfRecord(char far *record, unsigned at)
 {
 	FP_OFF(record) = ((long)FP_OFF(record) - oldestStep + at) % (long)roomForSteps + oldestStep;
 	return *record;
 }
 
 /* copy N bytes from *AT on, and move *AT behind them. WRAPS: they may go over the end of the ring */
-void far pascal takeBytes(char far *record, register unsigned *at, int n, register void *to, int wraps)
+void far pascal takeBytes(char far *record, unsigned *at, int n, void *to, int wraps)
 {
 	if (!wraps) {
 		farMemmove(to, record + *at, n);
@@ -239,8 +239,8 @@ void far pascal takeBytes(char far *record, register unsigned *at, int n, regist
 
 static void near pascal takeRegister(unsigned number, int set, char far *record, unsigned *at, int wraps)
 {
-	register int n;
-	register char *to;
+	int n;
+	char *to;
 
 	switch (set) {
 	case SR_FPU:
@@ -267,13 +267,13 @@ static void near pascal takeRegister(unsigned number, int set, char far *record,
 	takeBytes(record, at, n, to, wraps);
 }
 
-static void near pascal takeSegmentRegister(int number, char far *record, register unsigned *at, register int wraps)
+static void near pascal takeSegmentRegister(int number, char far *record, unsigned *at, int wraps)
 {
 	takeBytes(record, at, 2, segmentRegisters[number], wraps);
 }
 
 /* an address, a length and the bytes that were there */
-static void near pascal takeMemory(char far *record, register unsigned *at, register int wraps)
+static void near pascal takeMemory(char far *record, unsigned *at, int wraps)
 {
 	address to;
 	int n;
@@ -295,7 +295,7 @@ int far undoInstruction(void)
 	unsigned changes, at;
 	char segments;
 	int set;
-	register int i, wraps;
+	int i, wraps;
 
 	mapHistory();
 	if (isInHistory(lastStep, historyLast - FP_OFF(lastStep) + 1)) {

@@ -16,9 +16,9 @@
 /* ---- the numbers 1 to 9, with which Alt goes to a window */
 
 /* the Nth of the windows that have a number, from 0 on; 0 when there are not so many */
-window * far pascal nthNumberSlot(register int n)
+window * far pascal nthNumberSlot(int n)
 {
-	register int k;
+	int k;
 
 	for (k = 0; k < ALT_WINDOWS; k++)
 		if (altWindows[k] && n-- == 0)
@@ -27,9 +27,9 @@ window * far pascal nthNumberSlot(register int n)
 }
 
 /* the number of W, which gets the first free one if it has none; 0 when all are taken */
-int far pascal takeNumber(register window *w)
+int far pascal takeNumber(window *w)
 {
-	register int k;
+	int k;
 
 	for (k = 0; k < ALT_WINDOWS; k++) {
 		if (altWindows[k] == 0) {
@@ -43,7 +43,7 @@ int far pascal takeNumber(register window *w)
 }
 
 /* for findWindow: is W the last of so many windows without a number? */
-int far lacksNumber(register window *w, register int *left)
+int far lacksNumber(window *w, int *left)
 {
 	if (windowNumber(w) == 0)
 		return --*left == 0;
@@ -61,9 +61,9 @@ window * far pascal nthBeyondNine(int n)
 
 /* take the number from W, and give it to the first window that has none.
    bug (read, not run): the last of the nine is drawn anew then, and not the window that got the number */
-void far pascal yieldNumber(register window *w)
+void far pascal yieldNumber(window *w)
 {
-	register int n;
+	int n;
 
 	if ((n = windowNumber(w)) != 0 && (altWindows[n - 1] = nthBeyondNine(ALT_WINDOWS + 1)) != 0)
 		changeOfKind(altWindows[ALT_WINDOWS - 1], W_EVERY);
@@ -75,7 +75,7 @@ void far pascal yieldNumber(register window *w)
 /* put the current window behind all others; the next one that is not closed comes to the front */
 void far rotateWindows(void)
 {
-	register window *w;
+	window *w;
 
 	if (frontWindow) {
 		w = frontWindow;
@@ -89,12 +89,12 @@ void far rotateWindows(void)
 }
 
 /* draw the frame of W in its image, and make the panes; 0 when there was no memory for all */
-int far pascal frameWindow(register window *w)
+int far pascal frameWindow(window *w)
 {
 	int colour;
 	unsigned char *from;
 	boxCells cells;
-	register int *to;
+	int *to;
 
 	framesDrawn = 1;
 	if (w->border) {
@@ -120,10 +120,10 @@ static pane * near newPane(void)
 
 #if !defined(FRAME_PART) || FRAME_PART == 3
 /* get memory for the picture of W in its present size, with one empty pane or what "arrange" makes */
-static int far pascal makeImage(register window *w, int help)
+static int far pascal makeImage(window *w, int help)
 {
 	pane *p;
-	register int cells;
+	int cells;
 
 	cells = cellsOf(&w->frame);
 	if (!w->image && (w->image = takeArea(cells)) == 0)
@@ -152,10 +152,10 @@ static int far pascal makeImage(register window *w, int help)
 /* open a window; it does not show before addWindow() or showNewWindow(). 0, after a message, without memory.
    bug (read, not run): when memory runs out after "covered" is there (for the panes or the data), "shadowed" is disposed of here,
    and then disposeWindow() uses it and disposes of it again */
-window * far pascal buildWindow(rectangle *frame, register windowType *type)
+window * far pascal buildWindow(rectangle *frame, windowType *type)
 {
 	int flat;
-	register window *w;
+	window *w;
 
 	if ((w = newZeroed(sizeof(window))) != 0) {
 		if (type->border) {
@@ -196,7 +196,7 @@ window * far pascal buildWindow(rectangle *frame, register windowType *type)
 }
 
 /* let the line at AT also go the way WAY, unless the frame is blank */
-static void near pascal joinLine(register window *w, register place *at, int way, int colour)
+static void near pascal joinLine(window *w, place *at, int way, int colour)
 {
 	int far *cells;
 
@@ -209,13 +209,13 @@ static void near pascal joinLine(register window *w, register place *at, int way
 
 /* make a pane of TYPE. With SPLIT 0 it is the first, which is there already, and the result means nothing. Else it is
    cut off from pane number SPLIT, which keeps SIZE columns or, when that is 0, rows. The new pane's number, or 0 */
-int far pascal addPane(register window *w, int split, place *size, paneType *type)
+int far pascal addPane(window *w, int split, place *size, paneType *type)
 {
 	int n;
 	int far *cells;
 	pane *old;
 	int colour;
-	register pane *p;
+	pane *p;
 
 	p = listItem(w->panes, 1);
 	if (split && (p = newPane()) != 0) {
@@ -261,7 +261,7 @@ int far pascal addPane(register window *w, int split, place *size, paneType *typ
 
 #if !defined(FRAME_PART) || FRAME_PART == 4
 /* give W the frame TO. Without memory it keeps the old one, and the result is 0 */
-int far pascal useRectangle(register window *w, register rectangle *to)
+int far pascal useRectangle(window *w, rectangle *to)
 {
 	int more;
 	rectangle old;
@@ -287,10 +287,10 @@ int far pascal useRectangle(register window *w, register rectangle *to)
 }
 
 /* the same, but the window also comes to the front with the same pane as before, and is not zoomed */
-int far pascal changeRectangle(register window *w, rectangle *to)
+int far pascal changeRectangle(window *w, rectangle *to)
 {
 	int n;
-	register int done;
+	int done;
 
 	n = w->pane;
 	done = useRectangle(w, to);
@@ -301,7 +301,7 @@ int far pascal changeRectangle(register window *w, rectangle *to)
 }
 
 /* move W without a change of its size */
-void far pascal moveTo(register window *w, register place *to)
+void far pascal moveTo(window *w, place *to)
 {
 	int by;
 
@@ -317,7 +317,7 @@ void far pascal moveTo(register window *w, register place *to)
 
 #if !defined(FRAME_PART) || FRAME_PART == 5
 /* make W as large again as it was before it was zoomed */
-void far pascal restoreWindow(register window *w)
+void far pascal restoreWindow(window *w)
 {
 	if (w->flags & WF_ZOOMED)
 		changeRectangle(w, &w->restored);
@@ -327,7 +327,7 @@ void far pascal restoreWindow(register window *w)
 void far fullOrNormal(void)
 {
 	rectangle area;
-	register window *w;
+	window *w;
 
 	if ((w = frontWindow) != 0 && !(w->flags & WF_NOZOOM)) {
 #ifndef INSTALLER
@@ -358,7 +358,7 @@ void far eraseAllWindows(void)
 }
 
 /* after a change of the screen's size: bring W into AREA */
-static void near pascal fitWindow(register window *w, register rectangle *area)
+static void near pascal fitWindow(window *w, rectangle *area)
 {
 	rectangle old, new;
 
@@ -369,7 +369,7 @@ static void near pascal fitWindow(register window *w, register rectangle *area)
 	new.bottom = new.top + smaller(heightOf(&old), heightOf(area)) - 1;
 	new.right = old.right;
 	if (area->bottom < new.bottom) {
-		register int over;
+		int over;
 
 		new.top -= over = new.bottom - area->bottom;
 		new.bottom -= over;
@@ -388,8 +388,8 @@ static void near pascal fitWindow(register window *w, register rectangle *area)
 void far fitAllWindows(void)
 {
 	rectangle area;
-	register window *front = frontWindow;
-	register int n;
+	window *front = frontWindow;
+	int n;
 
 	windowsArea(&area);
 	for (n = listCount(windows); n > 0; n--)
@@ -399,7 +399,7 @@ void far fitAllWindows(void)
 
 #ifndef PROFILER
 /* write the title and the lines of the current pane into the Log window, but no empty lines */
-int far logContents(register window *w)
+int far logContents(window *w)
 {
 	int row, height, width, frameWidth;
 	int far *from;
@@ -408,7 +408,7 @@ int far logContents(register window *w)
 	int left;
 	int hasText;
 	char line[82];
-	register pane *p;
+	pane *p;
 
 	if (w) {
 		height = insideHeight(w);
@@ -438,7 +438,7 @@ int far logContents(register window *w)
 #endif
 
 /* the size of W is changed by hand: the Module window and the Watches window no longer share the screen */
-void far pascal leaveTiling(register window *w)
+void far pascal leaveTiling(window *w)
 {
 	if (tiled && (w == moduleWhenTiled || w->kind == W_WATCHES)) {
 		tiled = 0;
@@ -460,8 +460,8 @@ int far moveOrResize(int size)
 	place least;
 	int help;
 	rectangle inside;
-	register window *w;
-	register int done;
+	window *w;
+	int done;
 
 	w = activeWindow();
 	background = colourSets->background2;

@@ -12,7 +12,7 @@
 #define MOST_ARGUMENTS	124		/* bytes */
 
 /* writes a set, which is at FROM, where P says. Only the bytes that its type has are in the program */
-void far pascal putSetBack(register node *p, register char *from)
+void far pascal putSetBack(node *p, char *from)
 {
 	long first, count;
 	typeRecord far *t;
@@ -24,7 +24,7 @@ void far pascal putSetBack(register node *p, register char *from)
 /* ? : in node NUMBER. The condition, on its left, has been worked out; on its right is the node with both values */
 void far pascal chooseOperator(char number)
 {
-	register node *p, *values;
+	node *p, *values;
 
 	p = &nodeList[number];
 	values = &nodeList[p->right];
@@ -41,7 +41,7 @@ void far pascal chooseOperator(char number)
    node's scope. In the second case, an index, the value is counted from the first one of the type */
 void far pascal checkRange(char number)
 {
-	register node *p, *q;
+	node *p, *q;
 	int type, class;
 
 	p = &nodeList[number];
@@ -70,11 +70,11 @@ void far pascal checkRange(char number)
 
 /* the next argument of CALL in the order in which they are pushed, after P, or the first one when P is 0. 0 at the end.
    The nodes of the arguments hang on each other's right; for C they are taken from the last one on */
-static node * near pascal nextArgument(char forC, register node *p, register node *call)
+static node * near pascal nextArgument(char forC, node *p, node *call)
 {
 	if (forC) {
-		register int n;
-		register node *next;
+		int n;
+		node *next;
 
 		for (n = 0; call->right != NO_NODE; n++) {
 			if ((next = &nodeList[call->right]) != p)
@@ -111,7 +111,7 @@ void far pascal callNode(char number)
 	typeBuffer type;
 	struct regs registers;
 	fpuState fpu;
-	register node *p, *q;
+	node *p, *q;
 	static char toggle = 0;
 
 	call = &nodeList[number];

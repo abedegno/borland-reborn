@@ -1,17 +1,24 @@
 """What TDSTRIP and TDRF are both built with: the compiler, the start-up module and the library.
 
-compiler(out)   writes OUT/TCC.EXE, Turbo C++ 1.00's compiler with two rules changed. Borland compiled the
+compiler(out)   writes OUT/TCC.EXE, Turbo C++ 1.00's compiler with three rules changed. Borland compiled the
                 two programs, and Turbo Debugger itself, with a build of the compiler that was never sold.
-                Every instruction it made is one Turbo C++ 1.00 makes too, but for two things. It stores the high word of a
+                Every instruction it made is one Turbo C++ 1.00 makes too, but for three things. It stores the high word of a
                 long or a far pointer first, as Turbo C 2.01 and Borland C++ 2.0 do, and Turbo C++ 1.00
                 and 1.01 store the low word first. The rule that makes the store builds two MOVs one
                 after the other; the change swaps their operands. No switch and no way of writing the C
                 gives that order. That is six bytes.
-                The other rule is for joining equal ends of two branches (-O). In 1.00 and 1.01 two variables
+                The second rule is for joining equal ends of two branches (-O). In 1.00 and 1.01 two variables
                 are the same only when it is one variable; here, as in Borland C++ 2.0 (OPERAND_TREES_EQUAL
                 in ../bcc/src/codegen/CROSSJMP.C), also when both are in the same register. TAILS.ASM has the
                 routine. Only quickSortNumbers() in ../td/src/symbols/SYMLOAD.C shows it so far, at two places, and
-                nothing in the other sources is against it. The library's modules need the compiler as it was sold.
+                nothing in the other sources is against it.
+                The third chooses the variables that get SI and DI. Turbo C++ 1.00 counts the uses of each variable, and
+                takes 1 off for a local one and 2 for a parameter, which has to be loaded first. Here nothing comes
+                off for a parameter, as in Borland C++ 2.0 (REGISTER_VARIABLE_SCORE in ../bcc/src/codegen/REGVARS.C), so
+                a parameter that is used once gets a register, too. That is one byte. Without it the sources of TD.EXE, TPROF.EXE,
+                TDINST.EXE and TFINST.EXE need the keyword `register` in 3,972 places, with it in 79.
+                (2.0 still takes 2 off when the parameter's preferred register is AX. No source shows whether that was so here.)
+                The library's modules need the compiler as it was sold.
 prepare(out)    writes everything that DOS needs to build the library, and gives the file arguments for
                 dosrun.mjs and the commands that make C0M.OBJ and CM.LIB: Turbo C++ 1.01's CM.LIB with the
                 modules in REPLACED instead, from rtl/ or, where Borland C++ 2.0's source is the same, from
@@ -35,6 +42,7 @@ TAILS = {0x6BF30: bytes.fromhex(
     '06f6c32074169d7509b80100eb060bff74f733c05f5e8be55dca04009d26ff3426ff350ee865ff0bc074e78e06648026ff740226ff75020ee851'
     'ffebd78e066480268b1c268b4c02268b05263b4d029c938e064280268b570e268a4f07932622770ff6c60274069d263a4f07c39d75023bd8c3'), 0x6C1EB: bytes.fromhex(
     '56578b76fe8b7efce8ebfd5f5eeb14')}
+PARAMETER_AT = 0x3AA38       # mov ax, 2: what a parameter costs
 REPLACED = ['ACCESS', 'BIOSKEY', 'FINDFIRS', 'FSEEK', 'IOERROR', 'MKTEMP', 'NEARHEAP', 'PUTC', 'READ', 'SETUPIO', 'STRRCHR',
             'VPRINTER', 'WRITE']
 
@@ -47,9 +55,10 @@ def compiler(out):
     d = open(tool('TC100', 'TCC.EXE'), 'rb').read()
     if hashlib.sha256(d).hexdigest() != TCC_SHA or d[PATCH_AT:PATCH_AT + len(OLD)] != OLD:
         sys.exit('toolchains/TC100/BIN/TCC.EXE is not the expected file')
+    assert d[PARAMETER_AT - 1:PARAMETER_AT + 2] == b'\xB8\x02\x00'
     path = os.path.join(out, 'TCC.EXE')
     d = bytearray(d)
-    for at, new in {PATCH_AT: NEW, **TAILS}.items():
+    for at, new in {PATCH_AT: NEW, PARAMETER_AT: b'\x00', **TAILS}.items():
         d[at:at + len(new)] = new
     open(path, 'wb').write(d)
     return path

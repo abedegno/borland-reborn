@@ -6,13 +6,13 @@
 #include "ROUTINES.H"
 
 /* symbol NUMBER of MODULE, in the order of addresses */
-symbol far * far pascal symbolInModule(register int number, register int module)
+symbol far * far pascal symbolInModule(int number, int module)
 {
 	return symbolByAddress(number, module);
 }
 
 /* symbol NUMBER of a unit of Turbo Pascal, in the order of its symbols */
-symbol far * far pascal localSymbolInUnit(register int number, register int unit)
+symbol far * far pascal localSymbolInUnit(int number, int unit)
 {
 	scope s;
 
@@ -21,7 +21,7 @@ symbol far * far pascal localSymbolInUnit(register int number, register int unit
 }
 
 /* the global symbol at AT, or before it, if it is a routine */
-symbol far * far pascal globalRoutineAt(register address *at)
+symbol far * far pascal globalRoutineAt(address *at)
 {
 	symbol far *s;
 
@@ -34,12 +34,12 @@ symbol far * far pascal globalRoutineAt(register address *at)
 }
 
 /* the routine whose scope AT is in. With NEXT, the one of the scope behind that */
-symbol far * far pascal procedureAt(register address *at, int next)
+symbol far * far pascal procedureAt(address *at, int next)
 {
 	segmentRecord far *segment;
 	unsigned end;
 	scope s;
-	register unsigned n;
+	unsigned n;
 
 	segment = whichSegment(at);
 	if (segment) {
@@ -63,7 +63,7 @@ symbol far * far pascal procedureAt(register address *at, int next)
 	return 0;
 }
 
-symbol far * far pascal routineInModuleAt(register address *at)
+symbol far * far pascal routineInModuleAt(address *at)
 {
 	segmentRecord far *segment;
 
@@ -74,7 +74,7 @@ symbol far * far pascal routineInModuleAt(register address *at)
 	return searchSymbolAt(at, segment->module);
 }
 
-symbol far * far pascal routineInUnitAt(register address *at)
+symbol far * far pascal routineInUnitAt(address *at)
 {
 	segmentRecord far *segment;
 

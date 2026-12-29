@@ -67,7 +67,7 @@ char hintHeld;
 void *stateOfProgram;
 mouseEvent events[EVENTS];
 
-void far pascal readMouseState(register void *to)
+void far pascal readMouseState(void *to)
 {
 	if (mousePresent && stateSize) {
 		_BX = stateSize;
@@ -78,7 +78,7 @@ void far pascal readMouseState(register void *to)
 	}
 }
 
-void far pascal writeMouseState(register void *from)
+void far pascal writeMouseState(void *from)
 {
 	if (mousePresent && stateSize) {
 		_BX = stateSize;
@@ -97,8 +97,8 @@ void far mouseHandler(void)
 	unsigned since;
 	unsigned char changed;
 	char buttons;
-	register mouseEvent *e;
-	register int now;
+	mouseEvent *e;
+	int now;
 
 	changed = _AL;
 	buttons = _BL;
@@ -149,7 +149,7 @@ static void near installHandler(void)
 }
 
 /* where the mouse is and which buttons are down, without the queue */
-void far pascal readMouse(register mouseEvent *to)
+void far pascal readMouse(mouseEvent *to)
 {
 	char buttons;
 	place at;
@@ -172,7 +172,7 @@ void far pascal readMouse(register mouseEvent *to)
 /* finds out whether there is a driver: its interrupt leads neither to nothing, nor to the BIOS, nor to an IRET */
 void far initMouse(void)
 {
-	register int segment;
+	int segment;
 
 	lastEvent = events;
 	if (useMouse && !mouseReady && (segment = VECTOR_SEGMENT) != (int)IN_BIOS && segment != 0
@@ -206,7 +206,7 @@ void far initMouse(void)
 	}
 }
 
-void far setPointer(register int character)
+void far setPointer(int character)
 {
 	if (mousePresent) {
 		if (character) {
@@ -239,7 +239,7 @@ void far hidePointer(void)
 }
 
 /* not when a scroll bar was used: the pointer would jump away from it */
-void far pascal moveMouse(register place *to)
+void far pascal moveMouse(place *to)
 {
 	if (mousePresent && !barUsed) {
 		_CX = to->column << CELL_SHIFT;
@@ -262,16 +262,16 @@ void far setMouseLimits(void)
 /* until no button is down */
 void far waitForRelease(void)
 {
-	register mouseEvent *e;
+	mouseEvent *e;
 
 	while ((e = nextMouseEvent()) == 0 || e->buttons)
 		;
 }
 
 /* E goes to the end of the queue: it is taken again after those that wait */
-void far pascal putBackEvent(register mouseEvent *e)
+void far pascal putBackEvent(mouseEvent *e)
 {
-	register mouseEvent *to;
+	mouseEvent *to;
 
 	disable();
 	to = newestEvent = &events[putAt];
@@ -286,7 +286,7 @@ void far pascal putBackEvent(register mouseEvent *e)
 /* the next event, which is in EVENT, too; or 0 */
 static mouseEvent * near takeEvent(void)
 {
-	register mouseEvent *e;
+	mouseEvent *e;
 
 	if (eventsQueued > 0) {
 		if (--eventsQueued == 0)
@@ -319,11 +319,12 @@ mouseEvent * far nextMouseEvent(void)
 	mouseEvent *e;
 	int isKey;
 	int was;
-	register int onHints;
-	register int key;
+	int onHints;
+	int key;
 
 	showMouseAgain();
-	if ((e = takeEvent()) != 0) {
+	e = takeEvent();
+	if (e) {
 		isKey = 0;
 		was = onLastLine;
 		onHints = theEvent.at.row == ownScreen.bottom;
@@ -331,7 +332,8 @@ mouseEvent * far nextMouseEvent(void)
 			onLastLine = 1;
 		if (isRelease(&theEvent)) {
 			if (onHints && onLastLine) {
-				if ((key = pressHint(theEvent.at.column, 0)) != 0) {
+				key = pressHint(theEvent.at.column, 0);
+				if (key) {
 					waitingKey = key;
 					isKey = 1;
 				}
@@ -365,29 +367,29 @@ void far dropMouseEvents(void)
 	enable();
 }
 
-int far pascal isRelease(register mouseEvent *e)
+int far pascal isRelease(mouseEvent *e)
 {
-	register char changed = e->changed;
+	char changed = e->changed;
 
 	return (changed & ME_LEFT_UP) || (changed & ME_RIGHT_UP);
 }
 
-int far pascal isPress(register mouseEvent *e)
+int far pascal isPress(mouseEvent *e)
 {
-	register char changed = e->changed;
+	char changed = e->changed;
 
 	return (changed & ME_LEFT_DOWN) || (changed & ME_RIGHT_DOWN);
 }
 
-int far pascal isDoubleClick(register mouseEvent *e)
+int far pascal isDoubleClick(mouseEvent *e)
 {
-	register char changed = e->changed;
+	char changed = e->changed;
 
 	return (changed & ME_LEFT_DOWN) && (changed & ME_DOUBLE);
 }
 
 /* is E on the symbol that closes W? */
-static int near pascal onCloseBox(register mouseEvent *e, register window *w)
+static int near pascal onCloseBox(mouseEvent *e, window *w)
 {
 	return (w->flags & WF_CLOSEBOX) && e->at.row == w->frame.top && between(e->at.column, w->frame.left + 2, w->frame.left + 4);
 }
@@ -396,10 +398,10 @@ static int near pascal onCloseBox(register mouseEvent *e, register window *w)
    by markLine(), one on the frame moves the window or changes its size, and one outside of W ends the wait with K_ESC when
    the button is released, after the event was put back for the window that is there. In a dialog, which has CONTEXT for
    paneAreas(), a button that is held outside of the pane scrolls it again and again */
-static int near pascal waitWindowKey(register window *w, idler idle, void *context)
+static int near pascal waitWindowKey(window *w, idler idle, void *context)
 {
 	int key = 0;
-	register mouseEvent *e;
+	mouseEvent *e;
 
 	while (!keyWaits()) {
 		if (idle)
@@ -496,12 +498,12 @@ static int near pascal waitWindowKey(register window *w, idler idle, void *conte
 	return key;
 }
 
-int far pascal waitPaneKey(register window *w)
+int far pascal waitPaneKey(window *w)
 {
 	return waitWindowKey(w, 0L, 0);
 }
 
-int far pascal waitDialogKey(register window *w, idler idle, register void *context)
+int far pascal waitDialogKey(window *w, idler idle, void *context)
 {
 	return waitWindowKey(w, idle, context);
 }
@@ -514,7 +516,7 @@ void far mouseToCursor(void)
 	moveMouse(&p);
 }
 
-void far clickPlace(register place *p)
+void far clickPlace(place *p)
 {
 	int at;
 
@@ -572,9 +574,9 @@ void far restoreStartMouse(void)
 		writeMouseState(startState);
 }
 
-int far pascal stillPressed(int action, register int again)
+int far pascal stillPressed(int action, int again)
 {
-	register mouseEvent *e;
+	mouseEvent *e;
 
 	if (((unsigned)action & PM_VALUE) <= PM_LINE) {
 		waitTicks(again ? NEXT_DELAY : FIRST_DELAY);
@@ -591,7 +593,7 @@ int far pascal stillPressed(int action, register int again)
 }
 
 /* the event is put back, so that the key comes again while the button is held */
-int far pascal keyAboveBelow(register mouseEvent *e, register window *w)
+int far pascal keyAboveBelow(mouseEvent *e, window *w)
 {
 	int key = 0;
 
@@ -611,7 +613,7 @@ int far pascal keyAboveBelow(register mouseEvent *e, register window *w)
 	return key;
 }
 
-int far pascal keyLeftRight(register mouseEvent *e, register window *w)
+int far pascal keyLeftRight(mouseEvent *e, window *w)
 {
 	int key = 0;
 
@@ -631,12 +633,12 @@ int far pascal keyLeftRight(register mouseEvent *e, register window *w)
 }
 
 /* the command works on the selected line, so *LINE is the line of the click while it runs */
-void far pascal clickBreakpoint(window *w, register char *line)
+void far pascal clickBreakpoint(window *w, char *line)
 {
 	place at;
 	int found;
 	char old = *line;
-	register mouseEvent *e;
+	mouseEvent *e;
 
 	waitForRelease();
 	at = (e = lastMouseEvent())->at;

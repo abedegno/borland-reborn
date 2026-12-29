@@ -48,9 +48,9 @@ static taskState failed;		/* where a name goes that has another form */
 static void near pascal decodeArguments(char **source, char **destination, unsigned *roomLeft);
 
 /* the C++ form of the operator NAME, which is without its "$b" */
-static char * near pascal operatorName(register char *name)
+static char * near pascal operatorName(char *name)
 {
-	register struct operator *o;
+	struct operator *o;
 
 	for (o = operators; o->mangled && strcmp(o->mangled, name); o++)
 		;
@@ -63,8 +63,8 @@ static char * near pascal operatorName(register char *name)
    room for a 0, and *AT is then its start */
 static void near pascal readLength(char **at, unsigned *length)
 {
-	register char *p;
-	register int n;
+	register char *p;	/* match: register */
+	int n;
 
 	p = *at;
 	n = 0;
@@ -83,7 +83,7 @@ static void near pascal readLength(char **at, unsigned *length)
 
 /* put the type at *SOURCE at *DESTINATION, in at most *ROOM characters. PREFIX, " far" or 0, goes into the brackets of a
    pointer to a function */
-static void near pascal decodeType(char **source, char **destination, register unsigned *room, char *prefix)
+static void near pascal decodeType(char **source, char **destination, register unsigned *room, char *prefix)	/* match: register */
 {
 	char *word;
 	char *s;
@@ -182,7 +182,7 @@ compound:
 	} else if (*s == 'p' || *s == 'r' || *s == 'm' || *s == 'n') {
 		int isFunction;
 		int isReference;
-		register unsigned n;
+		unsigned n;
 
 		isReference = 0;
 		if (qualifier == 0) {
@@ -201,7 +201,7 @@ compound:
 			*room -= n + 1;
 		}
 	} else if (*s == 'a') {			/* the type of the elements goes before the dimensions */
-		register unsigned n;
+		unsigned n;
 		char dimensions[90];
 
 		n = 0;
@@ -230,7 +230,7 @@ compound:
 		} else
 			*room = 0;
 	} else if (*s == 'q') {			/* a function. The type that it returns comes last, and is moved to the front */
-		register char *front;
+		register char *front;	/* match: register */
 		unsigned n;
 		char *start;
 		char returned[64];
@@ -285,8 +285,8 @@ static void near pascal decodeArguments(char **source, char **destination, unsig
 	char *start;
 	unsigned size;
 	char *arguments[MOST_ARGUMENTS + 1];
-	register int n;
-	register int count;
+	int n;
+	int count;
 
 	s = *source;
 	d = *destination;
@@ -360,7 +360,7 @@ static void near pascal decodeArguments(char **source, char **destination, unsig
 /* put the readable form of NAME into TO, which has SIZE bytes; with the class before it and, when WITHARGUMENTS, the
    arguments behind it. CLASSNAME gets the class and MEMBER the member alone. Each of the three may be 0, but a name
    that is not mangled is always copied to TO. The result is one of RN_ */
-int far pascal readableName(char *name, register char *to, int size, char *className, char *member, int withArguments)
+int far pascal readableName(char *name, char *to, int size, char *className, char *member, int withArguments)
 {
 	char *p;
 	char *out;
@@ -371,7 +371,7 @@ int far pascal readableName(char *name, register char *to, int size, char *class
 	unsigned room;
 	char arena[ARENA_SIZE];
 	char copy[64];
-	register int kind;
+	int kind;
 
 	if (name == 0)
 		return RN_PLAIN;

@@ -9,9 +9,9 @@
 
 #if !defined(MEMBER_PART) || MEMBER_PART == 1
 /* makes the type of a pointer to TYPE, as the context has them, but never a near one when IS_FAR. Gives its number */
-int far pascal makePointerTo(int type, register int isFar)
+int far pascal makePointerTo(int type, int isFar)
 {
-	register int kind;
+	int kind;
 	typeBuffer t;
 
 	kind = programModelType();
@@ -25,7 +25,7 @@ int far pascal makePointerTo(int type, register int isFar)
 
 /* P is a pointer to a reference: follows the pointer, and puts a node above node NUMBER that follows the reference. Gives the
    number of the new node */
-char far pascal derefPointer(register node *p, char number)
+char far pascal derefPointer(node *p, char number)
 {
 	followPointer(p);
 	number = makeNode(NK_OPERATOR, OP_MULTIPLY, p->type, NO_NODE, number, 0);
@@ -35,9 +35,9 @@ char far pascal derefPointer(register node *p, char number)
 }
 
 /* 1 when TYPE is a pointer to a function */
-int far pascal isPointerToFunction(register int type)
+int far pascal isPointerToFunction(int type)
 {
-	register int kind;
+	int kind;
 	typeRecord far *t;
 
 	t = typeNumbered(type);
@@ -54,9 +54,9 @@ int far pascal isPointerToFunction(register int type)
 /* behind the name of a class there may be :: (or a dot in Pascal) and the name of a member: gives the type of that, and TO gets
    its address. Without them the result is UNKNOWN_TYPE, and the token behind the class is the next one again. CLASS is
    the number of the class */
-int far pascal addressOfMember(int class, address *to, register int *flags)
+int far pascal addressOfMember(int class, address *to, int *flags)
 {
-	register int type = 0;
+	int type = 0;
 	parserMark mark;
 
 	holdParserPlace(&mark);
@@ -84,8 +84,8 @@ int far pascal addressOfMember(int class, address *to, register int *flags)
    address (of the type CLASS_TYPE) is in the last node */
 void far pascal memberNode(unsigned offset, int classType, int type, int scope, unsigned mask, char bits)
 {
-	register int number = treeSize - 1;
-	register node *p = &nodeList[number];
+	int number = treeSize - 1;
+	node *p = &nodeList[number];
 	int new;
 	node room;
 
@@ -107,9 +107,9 @@ void far pascal memberNode(unsigned offset, int classType, int type, int scope, 
 
 /* puts a node above the active one that goes from the object to a virtual parent: STEP bytes from the object's start is a word
    with the parent's offset */
-void far putStepNode(register int step)
+void far putStepNode(int step)
 {
-	register node *p;
+	node *p;
 
 	p = &nodeList[*activeNode = makeNode(NK_OPERATOR, OP_THROUGH, 0, *activeNode, NO_NODE, 0)];
 	p->v.i[0] = step;
@@ -118,9 +118,9 @@ void far putStepNode(register int step)
 /* behind a name there may be :: and the name of a member of CLASS: gives the type of that, and OFFSET, MASK and BITS get what
    findClassMember() finds out about it. The result is 0 when there is none, and then the token behind the first name is the
    next one again */
-int far pascal memberName(int class, unsigned *offset, unsigned *mask, register char *bits)
+int far pascal memberName(int class, unsigned *offset, unsigned *mask, char *bits)
 {
-	register int found = 0;
+	int found = 0;
 	parserMark mark;
 
 	holdParserPlace(&mark);

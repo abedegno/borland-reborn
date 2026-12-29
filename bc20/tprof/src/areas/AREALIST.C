@@ -34,7 +34,7 @@ unsigned probeStep;
 
 int far newAreas(void)
 {
-	register int answer = 0;
+	int answer = 0;
 
 	if (!maxAreas)
 		countRoutines();
@@ -55,7 +55,7 @@ int far newAreas(void)
 
 void far clearHash(void)
 {
-	register unsigned size;
+	unsigned size;
 
 	if (hashSize) {
 		farMemset(hashTable, 0, hashSize * sizeof(int));
@@ -67,10 +67,10 @@ void far clearHash(void)
 
 /* where to look when the slot is taken. probeStep runs through all numbers below 4 * probeSlots that leave the rest 1, so
    that the distances from FIRST reach every slot once */
-static int near pascal tryNext(register unsigned first)
+static int near pascal tryNext(unsigned first)
 {
-	register unsigned distance = 0;
-	register int mask;
+	unsigned distance = 0;
+	int mask;
 
 	while (!distance || distance >= hashSize) {
 		mask = probeSlots * 4 - 1;
@@ -80,24 +80,24 @@ static int near pascal tryNext(register unsigned first)
 	return (distance + first) % hashSize;
 }
 
-static int near pascal firstSlot(register address *at)
+static int near pascal firstSlot(address *at)
 {
 	probeStep = 1;
 	return (at->offset ^ at->segment) % hashSize;
 }
 
-static void near pascal enterArea(address *at, register int number)
+static void near pascal enterArea(address *at, int number)
 {
-	register int slot;
+	int slot;
 
 	for (slot = firstSlot(at); hashTable[slot]; slot = tryNext(slot))
 		;
 	hashTable[slot] = number + 1;
 }
 
-area far * far pascal areaFrom(register address *at)
+area far * far pascal areaFrom(address *at)
 {
-	register int slot;
+	int slot;
 	int number;
 
 	if (areaTotal)
@@ -108,17 +108,17 @@ area far * far pascal areaFrom(register address *at)
 }
 
 /* for findSorted() */
-static int far pascal compareWithArea(register address *at, area far *a)
+static int far pascal compareWithArea(address *at, area far *a)
 {
 	return compareFarAddresses(at, &a->at);
 }
 
-area far * far pascal findArea(register address *at)
+area far * far pascal findArea(address *at)
 {
 	return findSorted(at, (char far *)areasByAddress, orderedCount, sizeof(area), (comparison)compareWithArea);
 }
 
-void far pascal paddedAreaName(register char *to, area far *a)
+void far pascal paddedAreaName(char *to, area far *a)
 {
 	char name[82];
 
@@ -126,14 +126,14 @@ void far pascal paddedAreaName(register char *to, area far *a)
 	sprintf(to, "%-*.*s", nameWidth, nameWidth, name);
 }
 
-void far pascal areaName(register char *to, area far *a)
+void far pascal areaName(char *to, area far *a)
 {
 	addressText(a, to, a->kind);
 }
 
 #define OUTSIDE(at, a, end)	(compareFarAddresses(at, &end) >= 0 || compareFarAddresses(at, &(a)->at) < 0)
 
-area far * far pascal areaAround(register address *at)
+area far * far pascal areaAround(address *at)
 {
 	area far *a;
 	address end;
@@ -161,7 +161,7 @@ area far * far pascal areaAround(register address *at)
 
 void far plantAreas(void)
 {
-	register int i;
+	int i;
 	area far *a = areasByAddress;
 	char instruction;
 	address at;
@@ -185,9 +185,9 @@ void far plantAreas(void)
 	validCounters = COUNTERS_MATCHED;
 }
 
-void far pascal plantAreasIn(register unsigned segment)
+void far pascal plantAreasIn(unsigned segment)
 {
-	register int i;
+	int i;
 	area far *a = areasByAddress;
 	address at;
 	char instruction;
@@ -205,7 +205,7 @@ void far pascal plantAreasIn(register unsigned segment)
 
 void far liftAreas(void)
 {
-	register int i;
+	int i;
 	area far *a = areasByAddress;
 	address at;
 
@@ -217,9 +217,9 @@ void far liftAreas(void)
 	exchangeReturns(LIFT_RETURNS);
 }
 
-void far pascal liftAreasIn(register unsigned segment)
+void far pascal liftAreasIn(unsigned segment)
 {
-	register int i;
+	int i;
 	area far *a = areasByAddress;
 	address at;
 
@@ -236,12 +236,12 @@ void far pascal liftAreasIn(register unsigned segment)
 /* asks for the area at AT to be added or removed (SA_). ISADDRESS 0: for the area of the routine that AT is in; AT becomes where
    that begins. Nothing is done to the areas yet: the answer is for doTheChanges(). 0: the wish is the last one in the list; 1: an
    earlier wish was taken out of the list instead, so that all have to be carried out anew; -1: there is nothing to do */
-int far pascal setArea(register address *at, int isAddress, int what)
+int far pascal setArea(address *at, int isAddress, int what)
 {
 	char changed = 0;
 	int kind;
 	int toggled = 0;
-	register int done = 0;
+	int done = 0;
 	char name[82];
 
 	if (!isAddress && !backToRoutine(at)) {
@@ -272,7 +272,7 @@ int far pascal setArea(register address *at, int isAddress, int what)
 	return changed;
 }
 
-area far * far pascal areaNotBefore(register address *at)
+area far * far pascal areaNotBefore(address *at)
 {
 	area far *a;
 
@@ -287,9 +287,9 @@ area far * far pascal areaNotBefore(register address *at)
 	return a;
 }
 
-int far pascal setMostAreas(register int most)
+int far pascal setMostAreas(int most)
 {
-	register int old = maxAreas;
+	int old = maxAreas;
 
 	maxAreas = smaller(most, MOST_AREAS);
 	return old != maxAreas ? 1 : 0;

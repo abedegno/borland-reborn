@@ -24,7 +24,7 @@ static unsigned residentPsp = 0;	/* of a program that DOS runs and that is not t
 void (far *_exitopen)(void) = noFiles;	/* the library puts the routine that closes the files here */
 
 /* DOS gets back what is after PARAGRAPHS */
-static void near pascal keepMemory(register char code, register int paragraphs)
+static void near pascal keepMemory(char code, int paragraphs)
 {
 	_DX = paragraphs;
 	_AL = code;
@@ -95,7 +95,7 @@ void far noFiles(void)
 {
 }
 
-void far quit(register int code)
+void far quit(int code)
 {
 	(*_exitopen)();
 	_exit(code);

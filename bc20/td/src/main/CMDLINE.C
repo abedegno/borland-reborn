@@ -147,7 +147,7 @@ static char usage[] =
 extern char copyrightText[];		/* " Copyright (c) 1988,91" */
 
 /* the options that have to be known before the configuration is read and the screen is looked at */
-static void near pascal readEarlyOptions(register int argc, register char **argv)
+static void near pascal readEarlyOptions(int argc, char **argv)
 {
 	while (--argc && (**++argv == '-' || **argv == '/')) {
 		lowerCase(*argv);
@@ -301,7 +301,7 @@ void far runDebugger(int argc, char **argv)
 	mainLoop();
 }
 
-static void near pascal setSwitch(register char *to, register char sign)
+static void near pascal setSwitch(char *to, char sign)
 {
 	if (sign == '-')
 		*to = 0;
@@ -309,14 +309,14 @@ static void near pascal setSwitch(register char *to, register char sign)
 		*to = 1;
 }
 
-static void near pascal invalidSwitch(register char *option)
+static void near pascal invalidSwitch(char *option)
 {
 	fatal("Invalid switch: %s", option);
 }
 
 void far setOption(char *option)
 {
-	register char *p = option + 2;
+	char *p = option + 2;
 #if !defined(PROFILER) && !defined(TDW)
 	int n;
 #endif
@@ -449,9 +449,9 @@ void far setOption(char *option)
 	}
 }
 
-void far earlySwitch(register char *option)
+void far earlySwitch(char *option)
 {
-	register char *p = option + 2;
+	char *p = option + 2;
 
 	switch (option[1]) {
 	case 'c':

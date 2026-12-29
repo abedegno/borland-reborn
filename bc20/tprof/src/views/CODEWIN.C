@@ -114,10 +114,10 @@ list *codePlaces;			/* what was typed in the box of "Goto" */
 char lineOfPane[82];			/* a line, until it is copied to its place in the list */
 
 /* are the SIZE bytes that the pane shows other ones than the last time? Always, when that is not known */
-int far shownBytesDiffer(register codePane *p, int size)
+int far shownBytesDiffer(codePane *p, int size)
 {
 	int sum1, sum2;
-	register int differs = 1;
+	int differs = 1;
 
 	if (!p->changed && codeSums(&p->at, size, &sum1, &sum2)) {
 		if (p->summed && p->sum1 == sum1 && p->sum2 == sum2)
@@ -132,9 +132,9 @@ int far shownBytesDiffer(register codePane *p, int size)
 	return differs;
 }
 
-void far showProgramCode(register window *w, int what)
+void far showProgramCode(window *w, int what)
 {
-	register codeData *d = CODE(w);
+	codeData *d = CODE(w);
 
 	selectPane(w, CODE_PANE);
 	if (what == PS_DRAW) {
@@ -145,17 +145,17 @@ void far showProgramCode(register window *w, int what)
 	redrawLinesOfMemory(w, &d->code, what);
 }
 
-int far codePaneGetsKey(register window *w, register int key)
+int far codePaneGetsKey(window *w, int key)
 {
 	return obeyMemoryPaneKey(w, &CODE(w)->code, key);
 }
 
-int far selectInCode(register window *w, register int what)
+int far selectInCode(window *w, int what)
 {
 	return trackMemoryBars(w, &CODE(w)->code, what);
 }
 
-static void far disposeMemoryPane(register codePane *p)
+static void far disposeMemoryPane(codePane *p)
 {
 	if (p) {
 		dispose(p->wanted);
@@ -163,7 +163,7 @@ static void far disposeMemoryPane(register codePane *p)
 	}
 }
 
-void far disposeCpuPanes(register window *w)
+void far disposeCpuPanes(window *w)
 {
 	codeData *d;
 
@@ -172,13 +172,13 @@ void far disposeCpuPanes(register window *w)
 }
 
 /* make the lines of the pane again */
-void far dropCodeLines(register codeData *d)
+void far dropCodeLines(codeData *d)
 {
 	d->code.changed = 1;
 	d->programLine = 0;
 }
 
-void far arrangeCpuPanes(register window *w)
+void far arrangeCpuPanes(window *w)
 {
 	codeData *d = CODE(w);
 
@@ -187,7 +187,7 @@ void far arrangeCpuPanes(register window *w)
 	addPane(w, 0, 0, &codeKind);
 }
 
-static void far putAddressInHex(register char *to, register address *at)
+static void far putAddressInHex(char *to, address *at)
 {
 	hexWord(to, at->segment);
 	to[4] = ':';
@@ -195,10 +195,10 @@ static void far putAddressInHex(register char *to, register address *at)
 }
 
 /* how far line N is from the first one */
-int far countBytesBefore(window *w, register int n)
+int far countBytesBefore(window *w, int n)
 {
-	register unsigned char *p = CODE(w)->lengths;
-	register int sum, i;
+	unsigned char *p = CODE(w)->lengths;
+	int sum, i;
 
 	for (sum = i = 0; i < n; i++)
 		sum += *p++;
@@ -213,12 +213,12 @@ void far codeLine(char *to, unsigned line, window *w)
 {
 	address at, named;
 	char kind;
-	register char *s;
+	char *s;
 	int found;
 	unsigned loaded;
 	sourcePlace from;
 	char text[LINE_ROOM];
-	register codeData *d = CODE(w);
+	codeData *d = CODE(w);
 
 	at = d->code.at;
 	kind = 0;
@@ -237,7 +237,7 @@ void far codeLine(char *to, unsigned line, window *w)
 	*s++ = ' ';
 	*s++ = ' ';
 	if (kind && (d->mixed == MIX_YES || kind != NAME_LINE) && (line <= 0 || d->lengths[line - 1]) && !nameOnLineAbove) {
-		register int n = strlen(s);
+		int n = strlen(s);
 
 		if (d->mixed == MIX_YES && found > 0 && n < LINE_ROOM - 3) {
 			s += strlen(s);
@@ -296,7 +296,7 @@ void far codeLine(char *to, unsigned line, window *w)
 			}
 		}
 		if (insideWidth(w) > WIDE_CODE) {
-			register int i;
+			int i;
 
 			for (i = 0; d->lengths[line] > i && i < HEX_COLUMNS / 2; i++) {
 				hexByte(s, readByte(&at));
@@ -315,7 +315,7 @@ void far codeLine(char *to, unsigned line, window *w)
 /* the scroll function of the pane. Backwards: instructions cannot be read from their ends. So this begins some way before,
    and goes on from there until an instruction ends where the pane begins; if none does, it begins one byte further away.
    bug (read, not run): 12 bytes for an instruction only with a 386, but not with a 486; Turbo Debugger has >= */
-void far scrollCodePaneBy(window *w, register int *lines)
+void far scrollCodePaneBy(window *w, int *lines)
 {
 	int total;
 	int distance;
@@ -329,7 +329,7 @@ void far scrollCodePaneBy(window *w, register int *lines)
 	char kept;
 	char lengths[MOST_LINES];
 	char text[LINE_ROOM];
-	register codeData *d = CODE(w);
+	codeData *d = CODE(w);
 
 	if (*lines > 0) {
 		if (*lines == 1 && d->lengths[0] == 0)
@@ -389,7 +389,7 @@ done:
 }
 
 /* one line of the pane anew. LINE may be -1 */
-static void near pascal remakeCodeLine(register int line, register window *w)
+static void near pascal remakeCodeLine(int line, window *w)
 {
 	codeData *d;
 	int old;
@@ -404,9 +404,9 @@ static void near pascal remakeCodeLine(register int line, register window *w)
 }
 
 /* make COUNT lines anew, from FIRST on */
-static void far prepareLineTexts(window *w, register codePane *p, int first, int count)
+static void far prepareLineTexts(window *w, codePane *p, int first, int count)
 {
-	register int i;
+	int i;
 
 	nameOnLineAbove = 0;
 	if (p->lines) {
@@ -420,12 +420,12 @@ static void far prepareLineTexts(window *w, register codePane *p, int first, int
 }
 
 /* the pane was scrolled BY lines: keep the texts that are still there, and make the others */
-static void far shiftLines(window *w, register codePane *p, int by)
+static void far shiftLines(window *w, codePane *p, int by)
 {
 	int height;
 	int first;
 	int n;
-	register int i;
+	int i;
 
 	height = insideHeight(w);
 	if (p->changed)
@@ -441,7 +441,7 @@ static void far shiftLines(window *w, register codePane *p, int by)
 	}
 }
 
-static void near pascal drawMemoryLine(register window *w, register codePane *p, int line)
+static void near pascal drawMemoryLine(window *w, codePane *p, int line)
 {
 	place at;
 	char colour;
@@ -465,13 +465,13 @@ static void near pascal drawMemoryLine(register window *w, register codePane *p,
 }
 
 /* the last column that the cursor can go to */
-static int near pascal lastColumn(register window *w, codePane *p, int height)
+static int near pascal lastColumn(window *w, codePane *p, int height)
 {
 	return larger(0, LINE_ROOM - insideWidth(w)) + TEXT_COLUMN;
 }
 
 /* the cursor goes to ROW and COLUMN, and LINES further, and the pane is scrolled when it has to be */
-static void near pascal moveMemoryCursor(register window *w, register codePane *p, int row, int column, int lines, int widest)
+static void near pascal moveMemoryCursor(window *w, codePane *p, int row, int column, int lines, int widest)
 {
 	int last;
 	char all;
@@ -514,7 +514,7 @@ static void near pascal moveMemoryCursor(register window *w, register codePane *
 }
 
 /* the scroll bars. The vertical one stands for the whole segment. For the horizontal one Turbo Debugger has (to - 1) */
-int far trackMemoryBars(register window *w, register codePane *p, int what)
+int far trackMemoryBars(window *w, codePane *p, int what)
 {
 	int key;
 	int lineAt;
@@ -595,7 +595,7 @@ int far trackMemoryBars(register window *w, register codePane *p, int what)
 }
 
 /* the show function of the pane. It has no cursor, but a coloured line */
-void far redrawLinesOfMemory(register window *w, register codePane *p, int what)
+void far redrawLinesOfMemory(window *w, codePane *p, int what)
 {
 	place at;
 	int height;
@@ -641,14 +641,14 @@ void far redrawLinesOfMemory(register window *w, register codePane *p, int what)
 	}
 }
 
-static void near pascal remakePane(register window *w, register codePane *p)
+static void near pascal remakePane(window *w, codePane *p)
 {
 	p->changed = 1;
 	redrawLinesOfMemory(w, p, PS_DRAW);
 }
 
 /* the key function of the pane */
-int far obeyMemoryPaneKey(register window *w, register codePane *p, unsigned key)
+int far obeyMemoryPaneKey(window *w, codePane *p, unsigned key)
 {
 	codeData *d;
 	int last, width;
@@ -709,7 +709,7 @@ static void near sayNotLoaded(void)
 	showMessage(&errors[NOT_LOADED]);
 }
 
-static void near pascal drawCodePaneAgain(register window *w)
+static void near pascal drawCodePaneAgain(window *w)
 {
 	if (!(w->flags & WF_CHANGED)) {
 		showProgramCode(w, PS_DRAW);
@@ -718,9 +718,9 @@ static void near pascal drawCodePaneAgain(register window *w)
 }
 
 /* of the selected line */
-int far pascal instructionAddress(window *w, register address *to)
+int far pascal instructionAddress(window *w, address *to)
 {
-	register codeData *d = CODE(w);
+	codeData *d = CODE(w);
 
 	*to = d->code.at;
 	to->offset += countBytesBefore(w, d->code.row);
@@ -728,11 +728,11 @@ int far pascal instructionAddress(window *w, register address *to)
 }
 
 /* HOW 0: only the cursor goes there, if AT shows already. Otherwise AT becomes the first line */
-static void far goToCode(register window *w, address *at, char how)
+static void far goToCode(window *w, address *at, char how)
 {
 	address to;
 	int i;
-	register codeData *d = CODE(w);
+	codeData *d = CODE(w);
 
 	to = *at;
 	instructionAddress(w, &d->previousCode);
@@ -777,8 +777,8 @@ void far showLineOfProgram(window *w)
 	int i;
 	int height;
 	unsigned offset;
-	register codeData *d = CODE(w);
-	register char *s;
+	codeData *d = CODE(w);
+	char *s;
 
 	i = 0;
 	height = insideHeight(w);
@@ -802,7 +802,7 @@ void far showLineOfProgram(window *w)
 
 /* bug (seen by running): evaluateLocation() gives 0 for a wrong text, not -1. So after its message this goes on with the
    address that was there before: the first line of the pane, which becomes the selected one */
-void far getCodePlace(register window *w)
+void far getCodePlace(window *w)
 {
 	char *text;
 	address to;
@@ -822,20 +822,20 @@ void far getCodePlace(register window *w)
 	}
 }
 
-void far cpuToOrigin(register window *w)
+void far cpuToOrigin(window *w)
 {
 	goToCode(w, &programCounter, 0);
 }
 
 void far moveToPreviousCode(window *w)
 {
-	register codeData *d;
+	codeData *d;
 
 	if ((d = CODE(w))->previousCode.segment || d->previousCode.offset)
 		goToCode(w, &d->previousCode, 1);
 }
 
-void far followToTargetOfJump(register window *w)
+void far followToTargetOfJump(window *w)
 {
 	address at;
 
@@ -846,7 +846,7 @@ void far followToTargetOfJump(register window *w)
 
 int far toggleMixedCode(void)
 {
-	register codeData *d = CODE(frontWindow);
+	codeData *d = CODE(frontWindow);
 
 	d->mixed = ++d->mixed % 3;
 	if (menuWindow)
@@ -862,7 +862,7 @@ char * far mixingSetting(void)
 	return noYesBothTexts[CODE(frontWindow)->mixed];
 }
 
-int far showSourceHere(register window *w)
+int far showSourceHere(window *w)
 {
 	sourcePlace from;
 	address at;
@@ -875,14 +875,14 @@ int far showSourceHere(register window *w)
 	return 0;
 }
 
-int far pascal showCodeAt(register window *w, register address *at)
+int far pascal showCodeAt(window *w, address *at)
 {
 	goToCode(w, at, 0);
 	showProgramCode(w, PS_LEAVE);
 	return 1;
 }
 
-static void near pascal titleCpu(register window *w)
+static void near pascal titleCpu(window *w)
 {
 	char title[82];
 
@@ -897,7 +897,7 @@ static void near pascal titleCpu(register window *w)
 	setTitle(w, title);
 }
 
-int far pascal displayProgramInCpu(register window *w)
+int far pascal displayProgramInCpu(window *w)
 {
 	int shown;
 	codeData *d = CODE(w);
@@ -919,8 +919,8 @@ void far revealCpuWindow(void)
 
 void far followProgram(int always)
 {
-	register window *w;
-	register codeData *d;
+	window *w;
+	codeData *d;
 
 	if ((w = findKind(W_CPU)) != 0) {
 		d = CODE(w);
@@ -934,7 +934,7 @@ void far followProgram(int always)
 
 void far dropCpuTexts(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = findKind(W_CPU)) != 0)
 		dropCodeLines(CODE(w));
@@ -943,7 +943,7 @@ void far dropCpuTexts(void)
 /* memory for N lines.
    bug (read, not run): only a failure at the last line gives 0. When there is no memory for the list or for an earlier line,
    this gives 1 */
-static int near pascal newLines(register codePane *p, register int n, int size)
+static int near pascal newLines(codePane *p, int n, int size)
 {
 	char *s;
 
@@ -956,8 +956,8 @@ static int near pascal newLines(register codePane *p, register int n, int size)
 static int near pascal newCodeLines(window *w)
 {
 	codeData *d;
-	register int height;
-	register int i;
+	int height;
+	int i;
 
 	d = CODE(w);
 	height = heightOf(&largestScreen);
@@ -979,8 +979,8 @@ int far pascal makeCpuWindow(address *code, place *size, int mixed)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register codeData *d;
+	window *w;
+	codeData *d;
 
 	if (!hasProgramName()) {
 		showMessage(&errors[NO_PROGRAM]);
@@ -1025,14 +1025,14 @@ int far pascal makeCpuWindow(address *code, place *size, int mixed)
 }
 
 /* how source and instructions are mixed: MIX_ */
-int far pascal howCpuIsMixed(register window *w)
+int far pascal howCpuIsMixed(window *w)
 {
 	return CODE(w)->mixed;
 }
 
-void far moveCpuWindowTo(register address *at)
+void far moveCpuWindowTo(address *at)
 {
-	register window *w;
+	window *w;
 
 	if ((w = findKind(W_CPU)) != 0) {
 		changeOfKind(w, W_CPU);

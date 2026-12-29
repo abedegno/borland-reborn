@@ -121,7 +121,7 @@ int far waitsForOverlay(void)
 	return waits;
 }
 
-long far pascal startOfLine(register unsigned segment, register unsigned offset, address far *to)
+long far pascal startOfLine(unsigned segment, unsigned offset, address far *to)
 {
 	sourcePlace place;
 	address at;
@@ -137,7 +137,7 @@ long far pascal startOfLine(register unsigned segment, register unsigned offset,
 	return (long)MK_FP(0, place.line);
 }
 
-long far pascal lineOfCall(register unsigned segment, register unsigned offset, address far *to)
+long far pascal lineOfCall(unsigned segment, unsigned offset, address far *to)
 {
 	sourcePlace place;
 	address at;

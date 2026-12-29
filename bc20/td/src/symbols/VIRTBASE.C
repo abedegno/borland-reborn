@@ -6,10 +6,10 @@
 #include "EXPR.H"
 
 /* the number of the module that has CLASS, or 0 */
-int far pascal moduleOfClass(register unsigned class)
+int far pascal moduleOfClass(unsigned class)
 {
 	moduleClasses far *m;
-	register unsigned i;
+	unsigned i;
 
 	for (i = 1, m = moduleClassExtent(1); i <= debugExtra.moduleClasses; i++,
 			m = tablesInFile ? moduleClassExtent(i) : m + 1)
@@ -21,7 +21,7 @@ int far pascal moduleOfClass(register unsigned class)
 /* a walk through an object comes to CLASS, or a parent's number with VIRTUAL_PARENT. Was that virtual parent visited
    already? A new one is noted in virtualList, and AT goes to it: the object has only a pointer there. When the walk has
    left the parents of the last one, it goes back behind that pointer */
-int far pascal visitInParent(register address *at, unsigned *offset, int class)
+int far pascal visitInParent(register address *at, unsigned *offset, int class)	/* match: register */
 {
 	int last;
 	virtualParent *p;
@@ -72,14 +72,14 @@ int far pascal visitInParent(register address *at, unsigned *offset, int class)
 
 #ifndef PROFILER
 /* a visitor of virtualList: puts a node into the expression that goes to this virtual parent */
-int far noteParentOffset(register virtualParent *p)
+int far noteParentOffset(virtualParent *p)
 {
 	putStepNode(p->at.offset);
 	return 1;
 }
 
 /* put the pointer to a member at AT, whose type is T, into TO as text */
-void far pascal writePointerValue(register address *at, typeRecord far *t, register char *to)
+void far pascal writePointerValue(register address *at, typeRecord far *t, char *to)	/* match: register */
 {
 	struct {
 		int added;		/* to `this` */
@@ -111,7 +111,7 @@ static int near pascal ownSize(int class, int start)
 	int number;
 	int first;
 	member far *m;
-	register int bits;
+	int bits;
 	int end;
 
 	c = classRecordAt(class);
@@ -142,11 +142,11 @@ static int near pascal ownSize(int class, int start)
 }
 
 /* the place of CLASS in L, from 1 on, or 0 */
-static int near pascal placeInList(register list *l, int class)
+static int near pascal placeInList(list *l, int class)
 {
-	register int *p;
-	register int i;
-	register int found = 0;
+	register int *p;	/* match: register */
+	register int i;	/* match: register */
+	int found = 0;
 
 	p = (int *)l->items;
 	for (i = 1; l->count >= i; i++, p++)
@@ -158,7 +158,7 @@ static int near pascal placeInList(register list *l, int class)
 }
 
 /* go through CLASS and its parents up to the class WANTED, whose place is added to OFFSET. Was it there? */
-static int near pascal walkTo(list *l, int class, int wanted, register unsigned *offset, address *at)
+static int near pascal walkTo(list *l, int class, int wanted, unsigned *offset, address *at)
 {
 	classRecord far *c;
 	int count;
@@ -204,7 +204,7 @@ int far offsetOfParent(int parent, int type, address *at)
 	int offset;
 	address where;
 	list *own;
-	register list *l;
+	register list *l;	/* match: register */
 	int n;
 
 	n = 0;
@@ -242,7 +242,7 @@ int far offsetOfParent(int parent, int type, address *at)
 }
 
 /* the same for the types of pointers to objects */
-int far pointedOffset(int parent, register int type, register address *at)
+int far pointedOffset(int parent, int type, address *at)
 {
 	return offsetOfParent(typeNumbered(parent)->to, typeNumbered(type)->to, at);
 }

@@ -84,9 +84,9 @@ char brokenEnd[COLUMNS_SHOWN + 2];		/* the end of a line that was too long, for 
 /* ---- the topics that were shown */
 
 /* go to TOPIC, and remember the one that shows */
-static void near pascal rememberTopic(register int topic)
+static void near pascal rememberTopic(int topic)
 {
-	register visit *v;
+	visit *v;
 
 	if (helpId != topic) {
 		if (trailLength < VISITS) {
@@ -105,7 +105,7 @@ static void near pascal rememberTopic(register int topic)
 
 static void near previousTopic(void)
 {
-	register visit *v;
+	visit *v;
 
 	if (trailLength) {
 		if (trailLength > endOfHistory && endOfHistory < VISITS - 1) {
@@ -128,9 +128,9 @@ static void near forgetLinks(void)
 	}
 }
 
-static void near pascal addLink(int topic, int column, int row, register int length)
+static void near pascal addLink(int topic, int column, int row, int length)
 {
-	register helpLink *l;
+	helpLink *l;
 
 	if ((l = newZeroed(sizeof(helpLink))) != 0) {
 		l->topic = topic;
@@ -144,7 +144,7 @@ static void near pascal addLink(int topic, int column, int row, register int len
 }
 
 /* for forEach(): is AT, a place in the window, on the link? */
-int far linkClicked(register helpLink *l, register place *at, register int number)
+int far linkClicked(helpLink *l, place *at, int number)
 {
 	if (l->at.row - 1 == at->row && l->at.column <= at->column + 1 && l->at.column + l->length > at->column) {
 		markedLinkNumber = number;
@@ -168,7 +168,7 @@ static char near nextHalf(void)
 	return packedByte >> 4 & 0xF;
 }
 
-static void near pascal readAgain(register char c)
+static void near pascal readAgain(char c)
 {
 	pushedBack = c;
 }
@@ -176,7 +176,7 @@ static void near pascal readAgain(register char c)
 static char near nextCharacter(void)
 {
 	if (pushedBack != -1) {
-		register char c = pushedBack;
+		char c = pushedBack;
 
 		pushedBack = -1;
 		return c;
@@ -191,13 +191,13 @@ static char near nextCharacter(void)
 }
 
 /* read the next line of the topic into LINE, and make its links; 0 at the end. A line that is too long is broken at a blank */
-static int near pascal readHelpLine(register char *line, int row)
+static int near pascal readHelpLine(char *line, int row)
 {
 	char *s = brokenEnd;
 	int c;
 	int length;
 	int topic;
-	register int n = 0;
+	int n = 0;
 
 	line[n] = ' ';
 	while (n++, *s)
@@ -270,12 +270,12 @@ static int near pascal readHelpLine(register char *line, int row)
 /* ---- showing it */
 
 /* colour the links, and SELECTED, if it is not 0, in another way */
-static void near pascal showLinks(register window *w, int selected)
+static void near pascal showLinks(window *w, int selected)
 {
 	int n;
 	rectangle r;
 	place at;
-	register helpLink *l;
+	helpLink *l;
 
 	if (selected) {
 		for (n = 1; (l = listItem(links, n)) != 0; n++) {
@@ -304,7 +304,7 @@ static void near pascal otherLine(int up)
 	int start;
 	int best;			/* number of the best link until now, and its place */
 	int bestColumn;
-	register helpLink *l;
+	helpLink *l;
 	int bestRow;
 
 	bestRow = -1;
@@ -356,7 +356,7 @@ static void near pascal otherLine(int up)
 static long near topicPosition(void)
 {
 	long at = 0;
-	register int n;
+	int n;
 
 	for (n = 0; n < helpId; n++)
 		at += topicLengths[n];
@@ -369,7 +369,7 @@ static void near helpBeep(void)
 }
 
 /* which of the buttons PgUp and PgDn the topic has: PB_ */
-static void near pascal findButtons(register char *to)
+static void near pascal findButtons(char *to)
 {
 	if (trailLength)
 		*to = PB_PREVIOUS;
@@ -380,7 +380,7 @@ static void near pascal findButtons(register char *to)
 }
 
 /* show the topic helpId; 0 when there is none */
-static int near pascal showTopic(register window *w)
+static int near pascal showTopic(window *w)
 {
 	place at;
 	int line;
@@ -408,7 +408,7 @@ static int near pascal showTopic(register window *w)
 	fillLine(w, LINES_SHOWN, 0xCD);
 	findButtons(&pageButtonsShown);
 	if (pageButtonsShown) {
-		register int n = pageButtonsShown - 1;
+		int n = pageButtonsShown - 1;
 
 		w->attribute = w->colours->symbol | w->colours->background;
 		at.column = insideWidth(w) - buttonWidths[n] - 1;
@@ -427,7 +427,7 @@ static int near pascal showTopic(register window *w)
 }
 
 /* follow a link or go to the next page; back again when there is no such topic */
-static void far goToTopic(register int topic)
+static void far goToTopic(int topic)
 {
 	rememberTopic(topic);
 	shownLink = -1;
@@ -436,7 +436,7 @@ static void far goToTopic(register int topic)
 		previousTopic();
 }
 
-static void near pascal showSelected(register window *w)
+static void near pascal showSelected(window *w)
 {
 	if (markedLinkNumber != shownLink) {
 		showLinks(w, markedLinkNumber);
@@ -451,7 +451,7 @@ static void near pascal showSelected(register window *w)
 int far helpButtons(window *w, int key)
 {
 	rectangle r;
-	register mouseEvent *e;
+	register mouseEvent *e;	/* match: register */
 	int page = 0;
 
 	e = lastMouseEvent();
@@ -488,7 +488,7 @@ int far helpButtons(window *w, int key)
 }
 
 /* 0 when the window is to be closed */
-int far helpKey(register window *w, int key)
+int far helpKey(window *w, int key)
 {
 	place at;
 
@@ -570,14 +570,14 @@ int far helpKey(register window *w, int key)
 }
 
 /* Opens the Help window and stays in it until Esc. It works like a dialog: dialogWindow is the window that updateScreen() keeps in front */
-void far pascal showHelp(register int back)
+void far pascal showHelp(int back)
 {
 	hintTable oldHints;
 	place oldPlace;
 	rectangle r;
 	char hadCursor;
 	int key;
-	register window *oldDialog;
+	window *oldDialog;
 
 	shownLink = -1;
 	if (helpLoaded == -1)
@@ -649,7 +649,7 @@ void far pascal showHelp(register int back)
 
 int far helpIndexPage(void)
 {
-	register int old = helpId;
+	int old = helpId;
 
 	helpId = INDEX_TOPIC;
 	showHelp(0);
@@ -663,7 +663,7 @@ int far previousHelpTopic(void)
 
 int far helpOnHelp(void)
 {
-	register int old = helpId;
+	int old = helpId;
 
 	helpId = HELP_TOPIC;
 	showHelp(0);

@@ -22,7 +22,7 @@ void far release(void)
 }
 
 /* ends the program */
-void far writeFailed(register char *message)
+void far writeFailed(char *message)
 {
 	release();
 	fatal(message);
@@ -30,7 +30,7 @@ void far writeFailed(register char *message)
 
 /* reads a line of input.
    bug: at the end of the input nothing is read, and the byte before line is changed */
-static void near pascal readLine(register char *line)
+static void near pascal readLine(char *line)
 {
 	int length;
 
@@ -40,14 +40,14 @@ static void near pascal readLine(register char *line)
 
 /* asks for a file and writes the options into it. If it does not exist it becomes a copy of this
    program first. */
-void far pascal writeOptions(register char *program)
+void far pascal writeOptions(char *program)
 {
 	char matched;
 	char *p;
 	int length;
 	int old;
 	char name[128];
-	register int file;
+	int file;
 
 	length = strlen(options.signature) + 1;
 	if (allocmem(MAXPROGRAM / 16, (unsigned *)&old) != -1 || (unsigned)old + MAXPROGRAM / 16 > _DS + PARAS_64K)	/* ds must reach it all */

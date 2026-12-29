@@ -125,9 +125,9 @@ static void near pascal findSums(window *w);
 
 /* ---- the panes */
 
-void far drawWatchedInterrupts(register window *w, int what)
+void far drawWatchedInterrupts(window *w, int what)
 {
-	register interruptsData *d = w->data;
+	interruptsData *d = w->data;
 
 	if (what == PS_LEAVE)
 		d->interrupts->marked = d->interrupts->line;
@@ -137,7 +137,7 @@ void far drawWatchedInterrupts(register window *w, int what)
 	showList(w, d->interrupts, what);
 }
 
-void far showCountList(register window *w, register int what)
+void far showCountList(window *w, int what)
 {
 	if (staleSums)
 		findSums(w);
@@ -145,11 +145,11 @@ void far showCountList(register window *w, register int what)
 	showList(w, DATA(w)->counts, what);
 }
 
-void far explainSettings(register window *w)
+void far explainSettings(window *w)
 {
 	interruptsData *d = w->data;
 	place at;
-	register int slot;
+	int slot;
 
 	at = origin;
 	slot = d->interrupts->line - 1;
@@ -173,7 +173,7 @@ void far explainSettings(register window *w)
 	showLines(w);
 }
 
-static void near pascal showSelected(register window *w)
+static void near pascal showSelected(window *w)
 {
 	showCountList(w, PS_DRAW);
 	explainSettings(w);
@@ -184,7 +184,7 @@ int far markSelected(window *w, int what)
 {
 	int before;
 	int answer;
-	register interruptsData *d = w->data;
+	interruptsData *d = w->data;
 
 	before = d->interrupts->line;
 	answer = markCurrentItem(w, d->interrupts, what, 0);
@@ -193,12 +193,12 @@ int far markSelected(window *w, int what)
 	return answer;
 }
 
-int far selectCount(register window *w, register int what)
+int far selectCount(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->counts, what, 0);
 }
 
-int far interruptKeyPressed(register window *w, int key)
+int far interruptKeyPressed(window *w, int key)
 {
 	int answer;
 	interruptsData *d = w->data;
@@ -213,7 +213,7 @@ int far interruptKeyPressed(register window *w, int key)
 	return answer;
 }
 
-int far lowerKeyPressed(register window *w, register int key)
+int far lowerKeyPressed(window *w, int key)
 {
 	return listKey(w, DATA(w)->counts, key);
 }
@@ -224,7 +224,7 @@ int far allowClicks(window *w, int row, int line)
 }
 
 /* the counts have all but the upper four lines; the interrupts have the left half of those */
-void far arrangeInterruptsPanes(register window *w)
+void far arrangeInterruptsPanes(window *w)
 {
 	int size;
 
@@ -235,9 +235,9 @@ void far arrangeInterruptsPanes(register window *w)
 	addPane(w, 0, 0, &interruptsPane);
 }
 
-void far closeInterruptLists(register window *w)
+void far closeInterruptLists(window *w)
 {
-	register interruptsData *d = w->data;
+	interruptsData *d = w->data;
 
 	if (w && d) {
 		dispose(d->interrupts);
@@ -247,7 +247,7 @@ void far closeInterruptLists(register window *w)
 
 /* ---- the lines of the two lists */
 
-char * far watchedLine(register int n)
+char * far watchedLine(int n)
 {
 	interruptName(scratch, n);
 	return scratch;
@@ -257,8 +257,8 @@ char * far watchedLine(register int n)
 static void near pascal addCount(char *to, window *w, unsigned long time, unsigned long calls, int kind)
 {
 	int room;
-	register char *end;
-	register interruptsData *d = w->data;
+	char *end;
+	interruptsData *d = w->data;
 
 	room = insideWidth(w) - 1;
 	end = to + strlen(to);
@@ -285,8 +285,8 @@ static void near pascal addCount(char *to, window *w, unsigned long time, unsign
 char * far subfunctionLineText(unsigned n, window far *w)
 {
 	unsigned long time, calls;
-	register interruptEvent *e;
-	register interruptsData *d = ((window *)w)->data;
+	interruptEvent *e;
+	interruptsData *d = ((window *)w)->data;
 
 	switch (d->shows) {
 	case SHOW_EVENTS:
@@ -311,8 +311,8 @@ char * far subfunctionLineText(unsigned n, window far *w)
 /* how many lines the second pane has */
 int far secondSize(window *w)
 {
-	register interruptsData *d = w->data;
-	register int count;
+	interruptsData *d = w->data;
+	int count;
 
 	if (d->shows == SHOW_EVENTS)
 		return eventCount;
@@ -323,7 +323,7 @@ int far secondSize(window *w)
 /* no interrupt is counted any more, but all stay in the list. Nothing calls it */
 void far suspendAllInterrupts(void)
 {
-	register int i;
+	int i;
 
 	for (i = 0; i < SLOTS; i++)
 		interrupts[i].collects = 0;
@@ -336,8 +336,8 @@ int far pascal openInterruptWindow(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register interruptsData *d;
+	window *w;
+	interruptsData *d;
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
@@ -365,15 +365,15 @@ int far pascal openInterruptWindow(place *size)
 	return 1;
 }
 
-void far toggleCollects(register window *w)
+void far toggleCollects(window *w)
 {
-	register int slot = SELECTED(w);
+	int slot = SELECTED(w);
 
 	interrupts[slot].collects = 1 - interrupts[slot].collects;
 	collectionToggled = 1;
 }
 
-static void near pascal showChanges(register window *w)
+static void near pascal showChanges(window *w)
 {
 	if (w == frontWindow && !menusOpen && !dialogState) {
 		drawWatchedInterrupts(w, PS_DRAW);
@@ -387,8 +387,8 @@ static void near pascal showChanges(register window *w)
 static void near pascal findSums(window *w)
 {
 	unsigned long time, calls;
-	register interruptsData *d = w->data;
-	register int n;
+	interruptsData *d = w->data;
+	int n;
 
 	if (getSizeOfList(d->counts) < d->counts->line)
 		selectFirst(d->counts);
@@ -411,7 +411,7 @@ static void near pascal findSums(window *w)
 	staleSums = 0;
 }
 
-void far pascal renewInterruptCounts(register window *w)
+void far pascal renewInterruptCounts(window *w)
 {
 	findSums(w);
 	showChanges(w);
@@ -419,7 +419,7 @@ void far pascal renewInterruptCounts(register window *w)
 
 /* ---- the menu of the interrupts */
 
-int far toggleInterruptCollection(register window *w)
+int far toggleInterruptCollection(window *w)
 {
 	toggleCollects(w);
 	changeOfKind(w, W_INTERRUPTS);
@@ -427,7 +427,7 @@ int far toggleInterruptCollection(register window *w)
 	return 0;
 }
 
-int far removeSelected(register window *w)
+int far removeSelected(window *w)
 {
 	removeInterrupt(SELECTED(w));
 	renewInterruptCounts(w);
@@ -436,7 +436,7 @@ int far removeSelected(register window *w)
 	return 0;
 }
 
-int far deleteAll(register window *w)
+int far deleteAll(window *w)
 {
 	removeAllInterrupts();
 	explainSettings(w);
@@ -446,9 +446,9 @@ int far deleteAll(register window *w)
 	return 0;
 }
 
-static int far canBeWatched(register int number)
+static int far canBeWatched(int number)
 {
-	register int *p = forbiddenNumbers;
+	int *p = forbiddenNumbers;
 
 	do {
 		if (*p == number)
@@ -460,9 +460,9 @@ static int far canBeWatched(register int number)
 /* 0 when the number is wrong.
    bug (seen by running): four hexadecimal digits from 8000 on are a negative number, which is taken; its low byte is watched
    then */
-static int near pascal watchNumber(int number, register window *w)
+static int near pascal watchNumber(int number, window *w)
 {
-	register interruptsData *d;
+	interruptsData *d;
 
 	if (number <= 0xFF && canBeWatched(number)) {
 		d = w->data;
@@ -477,9 +477,9 @@ static int near pascal watchNumber(int number, register window *w)
 	return 0;
 }
 
-int far enterInterruptToAdd(register window *w)
+int far enterInterruptToAdd(window *w)
 {
-	register char *text;
+	char *text;
 
 	if (interruptsWatched() == SLOTS)
 		showMessage(&errors[TOO_MANY_INTERRUPTS]);
@@ -491,7 +491,7 @@ int far enterInterruptToAdd(register window *w)
 	return 0;
 }
 
-char * far offeredInterrupt(register int n, void far *context)
+char * far offeredInterrupt(int n, void far *context)
 {
 	return commonInterrupts[n - 1].name;
 }
@@ -503,7 +503,7 @@ int far countUsualOnes(void far *context)
 
 void far watchUsualInterrupts(void)
 {
-	register window *w;
+	window *w;
 
 	if (!interruptsWatched()) {
 		addInterrupt(INT_VIDEO);
@@ -517,9 +517,9 @@ void far watchUsualInterrupts(void)
 }
 
 /* one after the other, until Esc is pressed or there are five */
-int far selectCommonInterrupts(register window *w)
+int far selectCommonInterrupts(window *w)
 {
-	register int n;
+	int n;
 
 	for (;;) {
 		if (interruptsWatched() == SLOTS) {
@@ -535,7 +535,7 @@ int far selectCommonInterrupts(register window *w)
 
 /* ---- the menu of the counts: what they show */
 
-static void near pascal showOther(register window *w)
+static void near pascal showOther(window *w)
 {
 	renewInterruptCounts(w);
 	showCountList(w, PS_ENTER);
@@ -570,15 +570,15 @@ int far displayRecentCalls(window *w)
 	return 1;
 }
 
-int far whatIsSelected(register window *w)
+int far whatIsSelected(window *w)
 {
 	return DATA(w)->shows;
 }
 
-int far selectDisplayMenu(register window *w)
+int far selectDisplayMenu(window *w)
 {
 	menuCommand command;
-	register window *before = menuWindow;
+	window *before = menuWindow;
 
 	if ((command = pickItem(&shownMenu, 0)) != 0) {
 		menuWindow = before;
@@ -592,7 +592,7 @@ char * far shownKindText(void)
 	return shownTexts[DATA(frontWindow)->shows];
 }
 
-int far changeSubfunctions(register window *w)
+int far changeSubfunctions(window *w)
 {
 	interruptsData *d = w->data;
 	int slot = d->interrupts->line - 1;
@@ -612,8 +612,8 @@ static int far printCount(int n, window *w)
 	unsigned long time, calls;
 	interruptEvent *e;
 	int room;
-	register char *end;
-	register interruptsData *d = w->data;
+	char *end;
+	interruptsData *d = w->data;
 
 	room = paperWide();
 	switch (d->shows) {
@@ -663,8 +663,8 @@ void far printInterrupts(window *w)
 {
 	int count;
 	int numbers;
-	register int i;
-	register interruptsData *d = w->data;
+	int i;
+	interruptsData *d = w->data;
 
 	count = getSizeOfList(d->counts);
 	numbers = getSizeOfList(d->interrupts);

@@ -9,7 +9,7 @@
 int far pascal isRoutine(symbol far *s)
 {
 	int page;
-	register int found = 0;
+	int found = 0;
 
 	if (classOf(s) == SC_STATIC) {
 		page = holdPageOrMark();
@@ -21,7 +21,7 @@ int far pascal isRoutine(symbol far *s)
 			unsigned segment = s->segment;
 			unsigned offset = s->offset;
 			segmentRecord far *r = codeSegmentNumber(1);
-			register int i;
+			int i;
 
 			for (i = 1; i <= (int)headerOfSymbols.segments; i++, r++)
 				if (r->segment == segment && r->offset <= offset && r->offset + r->length > offset) {
@@ -35,7 +35,7 @@ int far pascal isRoutine(symbol far *s)
 }
 
 /* the same, and TO gets the address of S. What is not static is none */
-int far pascal routineAddress(symbol far *s, register address *to)
+int far pascal routineAddress(symbol far *s, address *to)
 {
 	if (classOf(s) == SC_STATIC) {
 		symbolPlace(s, to);

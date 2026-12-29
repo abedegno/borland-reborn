@@ -16,7 +16,7 @@ list *openFiles;			/* of readFile */
 char searches;			/* look for the file in the program's directories, too */
 
 /* fill the buffer from the place where its next byte belongs. When reading fails, open the file anew and try again */
-static void far loadBuffer(register readFile *f)
+static void far loadBuffer(readFile *f)
 {
 	long at;
 
@@ -35,7 +35,7 @@ static void far loadBuffer(register readFile *f)
 }
 
 /* for forEach(): open a suspended file again; 1 when it was one */
-int far openIfClosed(register readFile *f)
+int far openIfClosed(readFile *f)
 {
 	if (f->suspended) {
 		f->suspended = 0;
@@ -50,7 +50,7 @@ int far openIfClosed(register readFile *f)
 }
 
 /* open a suspended file again and count it as used; 1 when it was one */
-static int far useAgain(register readFile *f)
+static int far useAgain(readFile *f)
 {
 	if (openIfClosed(f)) {
 		f->flags &= ~RF_IDLE;
@@ -60,7 +60,7 @@ static int far useAgain(register readFile *f)
 }
 
 /* close the file and forget it; one that is to be kept is only suspended */
-static void near pascal dropFile(register readFile *f)
+static void near pascal dropFile(readFile *f)
 {
 	if (!(f->flags & RF_KEEP)) {
 		close(f->handle);
@@ -73,7 +73,7 @@ static void near pascal dropFile(register readFile *f)
 }
 
 /* for forEach(): give up a file that nobody uses, and stop there */
-int far dropIfIdle(register readFile *f)
+int far dropIfIdle(readFile *f)
 {
 	if ((f->flags & RF_IDLE) == RF_IDLE) {
 		dropFile(f);
@@ -82,9 +82,9 @@ int far dropIfIdle(register readFile *f)
 	return 1;
 }
 
-readFile * far pascal openAnywhere(char *name, register int access)
+readFile * far pascal openAnywhere(char *name, int access)
 {
-	register readFile *f;
+	readFile *f;
 
 	searches = 1;
 	f = openBufferedFile(name, access);
@@ -93,10 +93,10 @@ readFile * far pascal openAnywhere(char *name, register int access)
 }
 
 /* open NAME. When memory is short, or many files are open, one that nobody uses is given up for it */
-static readFile * near pascal newFile(char *name, register int access)
+static readFile * near pascal newFile(char *name, int access)
 {
 	char path[128];
-	register readFile *f;
+	readFile *f;
 
 	if (!enoughMemory(2048) && forEach(openFiles, (visitor)dropIfIdle, 0)) {
 		outOfMemory();
@@ -138,8 +138,8 @@ static readFile * near pascal newFile(char *name, register int access)
 /* the open file NAME, if it was opened in the same way; else it is closed */
 static readFile * near pascal findOpenFile(char *name, int access)
 {
-	register readFile **f;
-	register int n;
+	readFile **f;
+	int n;
 
 	if (openFiles) {
 		f = (readFile **)openFiles->items;
@@ -157,9 +157,9 @@ static readFile * near pascal findOpenFile(char *name, int access)
 	return 0;
 }
 
-readFile * far pascal openBufferedFile(char *name, register int access)
+readFile * far pascal openBufferedFile(char *name, int access)
 {
-	register readFile *f;
+	readFile *f;
 
 	if ((f = findOpenFile(name, access)) != 0) {
 		f->flags &= ~RF_IDLE;
@@ -168,9 +168,9 @@ readFile * far pascal openBufferedFile(char *name, register int access)
 	return newFile(name, access);
 }
 
-readFile * far pascal fileOfHandle(register int *handle)
+readFile * far pascal fileOfHandle(int *handle)
 {
-	register readFile **f;
+	readFile **f;
 	int n;
 
 	if (openFiles && *handle) {
@@ -191,7 +191,7 @@ readFile * far pascal fileOfHandle(register int *handle)
 /* the file is not needed now, but it may stay open */
 void far pascal releaseFileHandle(int handle)
 {
-	register readFile *f;
+	readFile *f;
 
 	if (handle) {
 		if ((f = fileOfHandle(&handle)) == 0)
@@ -205,19 +205,19 @@ void far pascal releaseFileHandle(int handle)
 
 void far pascal closeFile(int handle)
 {
-	register readFile *f;
+	readFile *f;
 
 	if ((f = fileOfHandle(&handle)) != 0 && f->handle == handle)
 		dropFile(f);
 }
 
 /* bug (read, not run): when the new place is outside the buffer, SEEK_CUR counts from the end of the buffer and not from the next byte */
-long far pascal seekPosition(register readFile *f, long to, int from)
+long far pascal seekPosition(readFile *f, long to, int from)
 {
 	long at;
 
 	if (from == SEEK_CUR) {
-		register int used = f->next - f->buffer;
+		int used = f->next - f->buffer;
 
 		at = lseek(f->handle, 0L, SEEK_CUR) - f->got + used;
 		if (to == 0)
@@ -234,7 +234,7 @@ long far pascal seekPosition(register readFile *f, long to, int from)
 	return at;
 }
 
-int far pascal nextByteFromFile(register readFile *f)
+int far pascal nextByteFromFile(readFile *f)
 {
 	unsigned char c;
 
@@ -249,7 +249,7 @@ int far pascal nextByteFromFile(register readFile *f)
 }
 
 /* the high byte comes first */
-int far pascal readIntegerFromFile(register readFile *f)
+int far pascal readIntegerFromFile(readFile *f)
 {
 	int high;
 
@@ -258,7 +258,7 @@ int far pascal readIntegerFromFile(register readFile *f)
 }
 
 /* reads up to the next line feed. What is longer than ROOM is lost, and so are carriage returns; a 0 becomes a blank */
-int far pascal readLineFromFile(register char *to, int room, readFile *f)
+int far pascal readLineFromFile(char *to, int room, readFile *f)
 {
 	int n = 1;
 	int c;
@@ -281,12 +281,12 @@ int far pascal readLineFromFile(register char *to, int room, readFile *f)
 }
 
 /* the byte before the place, which goes back by one. At the start of the buffer, read the part of the file before it */
-int far pascal previousByteFrom(register readFile *f)
+int far pascal previousByteFrom(readFile *f)
 {
 	long at;
 
 	if (f->next == f->buffer) {
-		register int n;
+		int n;
 
 		if ((at = seekPosition(f, 0L, SEEK_CUR)) == 0)
 			return END_OF_TEXT;
@@ -300,7 +300,7 @@ int far pascal previousByteFrom(register readFile *f)
 	return (unsigned char)*--f->next;
 }
 
-int far pascal readFileBlock(char *to, register int n, readFile *f)
+int far pascal readFileBlock(char *to, int n, readFile *f)
 {
 	int c;
 	int wanted = n;
@@ -315,15 +315,15 @@ int far pascal readFileBlock(char *to, register int n, readFile *f)
 #ifndef PROFILER
 /* ---- all files, when the program ends: DOS closes them then. The windows forget their handles, and get new ones afterwards */
 
-int far markFile(register readFile *f)
+int far markFile(readFile *f)
 {
 	f->suspended++;
 	return 1;
 }
 
-int far forgetWindowFile(register window *w)
+int far forgetWindowFile(window *w)
 {
-	register fileView *v = 0;
+	fileView *v = 0;
 
 	if (w->kind == W_MODULE)
 		v = viewOfModuleWindow(w);
@@ -342,7 +342,7 @@ void far suspendFiles(void)
 	findWindow((windowTest)forgetWindowFile, 0);
 }
 
-int far reopenItsFile(register window *w)
+int far reopenItsFile(window *w)
 {
 	if (w->kind == W_MODULE)
 		openItsAgain(w);
@@ -358,7 +358,7 @@ void far reopenFiles(void)
 }
 #endif
 
-int far closeFileQuietly(register readFile *f)
+int far closeFileQuietly(readFile *f)
 {
 	close(f->handle);
 	return 1;

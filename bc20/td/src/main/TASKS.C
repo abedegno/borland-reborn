@@ -27,9 +27,9 @@ void far startTasks(void)
 
 /* begin a task: it runs RUN at once until it calls pauseTask(). The result is its number, or -2 with too many tasks or
    -1 without memory for its stack */
-int far newTask(void (far *run)(void), register int stackSize)
+int far newTask(void (far *run)(void), int stackSize)
 {
-	register task *t;
+	task *t;
 
 	if (taskCount() >= MOST_TASKS)
 		return -2;
@@ -47,7 +47,7 @@ int far newTask(void (far *run)(void), register int stackSize)
 }
 
 /* replaces the number of a task in *NUMBER by its place in the list */
-int far findTask(register task *t, register int *number, register int place)
+int far findTask(task *t, int *number, int place)
 {
 	if (t->number == *number) {
 		*number = place;
@@ -57,7 +57,7 @@ int far findTask(register task *t, register int *number, register int place)
 }
 
 /* end a task; 0 is for the task that calls this. It cannot free the stack that it runs on, so nextTask() does */
-void far endTask(register int number)
+void far endTask(int number)
 {
 	if (number == 0) {
 		ending = ((task *)listItem(tasks, turn))->number;
@@ -71,7 +71,7 @@ void far endTask(register int number)
 /* remove the task that has ended, and let the next one run until it pauses */
 void far nextTask(void)
 {
-	register int n, number;
+	int n, number;
 
 	if ((number = ending) != 0 && !forEach(tasks, (visitor)findTask, &ending)) {
 		dispose(((task *)listItem(tasks, ending))->stack);

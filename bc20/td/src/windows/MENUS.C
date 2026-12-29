@@ -74,7 +74,7 @@ static int near pascal drawMenu(menu *m, char gap)
 	int colour;
 	char *text;
 	int disabled;
-	register menuItem *item;
+	menuItem *item;
 
 	width = widthOf(&menuWindow->frame);
 	colour = C_MENU;
@@ -162,7 +162,7 @@ static int near pascal drawMenu(menu *m, char gap)
 /* select the item before, or the last one after the first; those that are disabled are passed over */
 int far pascal previousItem(menu *m)
 {
-	register int n;
+	int n;
 
 	n = m->selected;
 	do {
@@ -178,9 +178,9 @@ int far pascal previousItem(menu *m)
 	return m->selected;
 }
 
-int far pascal nextItem(register menu *m)
+int far pascal nextItem(menu *m)
 {
-	register int n;
+	int n;
 
 	n = m->selected;
 	do {
@@ -200,8 +200,8 @@ int far pascal itemSpacing(menu *m, int width)
 {
 	int used;
 	char length;
-	register menuItem *item;
-	register int count;
+	menuItem *item;
+	int count;
 
 	used = count = 1;
 	for (item = m->items; item->text; item++, count++) {
@@ -229,14 +229,14 @@ int far menuIsWanted(void)
 	return requests & (MR_NUMBERED | MR_BAR | MR_LOCAL) || kindOfHotKey();
 }
 
-void far pascal openNumbered(register int n)
+void far pascal openNumbered(int n)
 {
 	requests = MR_NUMBERED;
 	wantedItem = n;
 }
 
 /* explains an item, a dialog's item or a pane in the last line of the screen: text number N, HT_ */
-void far setItemHint(register int n)
+void far setItemHint(int n)
 {
 	textShown = n;
 	hintText(lineHintText, n);
@@ -254,7 +254,7 @@ int far itemHint(void)
 
 /* LINE is only used for the menu line: the part of the screen that it takes. A menu that hangs from it gets the place of the
    cursor. Gives 0 when no command was chosen, and onlyClose when the menus go away for another reason */
-menuCommand far pickItem(register menu *m, rectangle *line)
+menuCommand far pickItem(menu *m, rectangle *line)
 {
 	hintTable oldHints;
 	menuItem *item;
@@ -272,7 +272,7 @@ menuCommand far pickItem(register menu *m, rectangle *line)
 	int round = 0;			/* 1 before anything was done in the menu, then 2 */
 	int waits = 0;			/* for the button to be released, at the end */
 	mouseEvent last;
-	register mouseEvent *e;
+	mouseEvent *e;
 
 #ifndef INSTALLER
 	if (m == windowMenu)
@@ -732,7 +732,7 @@ void far openPopup(void)
 }
 
 /* show M at the cursor and run the command that is chosen; its answer, or 0. Without a menu, nothing is wanted any more */
-int far pascal runMenu(register menu *m)
+int far pascal runMenu(menu *m)
 {
 	menuCommand command;
 	int answer;
@@ -751,7 +751,7 @@ int far pascal runMenu(register menu *m)
 int far pascal runCommand(menuCommand command)
 {
 #ifdef INSTALLER
-	register int answer = 0;
+	int answer = 0;
 
 	if (command)
 		if (worksOn) {
@@ -763,8 +763,8 @@ int far pascal runCommand(menuCommand command)
 	place before;
 	place now;
 	place was;
-	register int answer = 0;
-	register int shown;
+	int answer = 0;
+	int shown;
 
 	if (command) {
 		shown = hideCursor();
@@ -798,8 +798,8 @@ hint * far ctrlHints(void)
 	char *key;
 	char *to;
 	char text[20];
-	register int i;
-	register char *s;
+	int i;
+	char *s;
 
 	if (ctrlShortcuts) {
 		if ((w = frontWindow) != 0) {
@@ -837,7 +837,7 @@ hint * far ctrlHints(void)
 /* after the colours have changed: the desktop and the open menus again */
 void far redrawMenus(void)
 {
-	register int i;
+	int i;
 
 	clearDesktop();
 	showWindowsArea();

@@ -44,7 +44,7 @@ static void near readScreen(void)
 /* memory for the characters of both screens, for the colours and for the characters' shapes */
 static void near takeMemory(void)
 {
-	register unsigned colourBytes, planeBytes;
+	unsigned colourBytes, planeBytes;
 
 	screenBytes = planeBytes = colourBytes = 0;
 	switch (ourScreen.adapter & (VA_MDA | VA_CGA | VA_NEWER)) {
@@ -263,9 +263,9 @@ void far useOtherPage(void)
 		ourScreen.page = screenOfProgram.page + 2;
 }
 
-static void near pascal setCursorLines(register videoState *v)
+static void near pascal setCursorLines(videoState *v)
 {
-	register int shape = COLOUR_CURSOR;
+	int shape = COLOUR_CURSOR;
 
 	if (v->rows != ROWS)
 		shape = SMALL_CURSOR;
@@ -277,7 +277,7 @@ static void near pascal setCursorLines(register videoState *v)
 /* puts displayMode, the configuration and the adapter together: which mode, page and number of lines the debugger's screen gets */
 void far beginOwnScreen(void)
 {
-	register colourSet *other;
+	colourSet *other;
 
 	if (ourScreen.colours != 0)
 		pagesFlip = 1;

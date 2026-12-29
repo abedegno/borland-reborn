@@ -20,15 +20,15 @@
 
 static char forInput;			/* keyForHistory() is at work: Home, End, and the like belong to the text */
 
-void far pascal selectFirst(register listPane *l)
+void far pascal selectFirst(listPane *l)
 {
 	l->top = l->line = 1;
 	l->marked = 0;
 }
 
-listPane * far pascal buildListPane(lineFormatter format, register void *lines, int kind)
+listPane * far pascal buildListPane(lineFormatter format, void *lines, int kind)
 {
-	register listPane *l;
+	listPane *l;
 
 	if ((l = newZeroed(sizeof(listPane))) != 0) {
 		l->top = l->line = 1;
@@ -41,7 +41,7 @@ listPane * far pascal buildListPane(lineFormatter format, register void *lines, 
 
 listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounter count, void far *context)
 {
-	register listPane *l;
+	listPane *l;
 
 	if ((l = newZeroed(sizeof(listPane))) != 0) {
 		l->top = l->line = 1;
@@ -54,7 +54,7 @@ listPane * far pascal newFunctionPane(lineText text, lineValue value, lineCounte
 	return l;
 }
 
-int far pascal getSizeOfList(register listPane *l)
+int far pascal getSizeOfList(listPane *l)
 {
 	switch (l->kind) {
 	case LP_PAIRS:
@@ -67,7 +67,7 @@ int far pascal getSizeOfList(register listPane *l)
 }
 
 /* the text of line N, or what the format function makes one of; 0 when there is no such line */
-static char * near pascal lineItem(register listPane *l, register int n)
+static char * near pascal lineItem(listPane *l, int n)
 {
 	if (getSizeOfList(l) >= n)
 		switch (l->kind) {
@@ -81,12 +81,12 @@ static char * near pascal lineItem(register listPane *l, register int n)
 	return 0;
 }
 
-char * far pascal selectedItem(register listPane *l)
+char * far pascal selectedItem(listPane *l)
 {
 	return lineItem(l, l->line);
 }
 
-void * far pascal selectedValue(register listPane *l)
+void * far pascal selectedValue(listPane *l)
 {
 	switch (l->kind) {
 	case LP_PAIRS:
@@ -99,9 +99,9 @@ void * far pascal selectedValue(register listPane *l)
 }
 
 /* the text of line N as it shows; BUFFER is where a format function may put it */
-static char * near pascal textOfLine(register listPane *l, int n, char *buffer)
+static char * near pascal textOfLine(listPane *l, int n, char *buffer)
 {
-	register char *text;
+	char *text;
 
 	text = lineItem(l, n);
 	if (l->from.items.format != 0) {
@@ -116,7 +116,7 @@ static char * near pascal textOfLine(register listPane *l, int n, char *buffer)
 	return text;
 }
 
-static int near pascal colourOfLine(register window *w, register listPane *l, int n, int count)
+static int near pascal colourOfLine(window *w, listPane *l, int n, int count)
 {
 	if (l->kind == LP_FUNCTIONS && l->from.functions.colour != 0 && n <= count)
 		return l->from.functions.colour(n, l->from.functions.context);
@@ -125,7 +125,7 @@ static int near pascal colourOfLine(register window *w, register listPane *l, in
 }
 
 /* draw a line of the pane, counted from 0, in the window's image; behind the last line of the list it is empty */
-static void near pascal drawLine(register window *w, register listPane *l, int row, int count)
+static void near pascal drawLine(window *w, listPane *l, int row, int count)
 {
 	place at;
 	int line;
@@ -146,7 +146,7 @@ static void near pascal drawLine(register window *w, register listPane *l, int r
 }
 
 /* WHAT is SL_. With CURSOR the cursor shows at the selected line, behind the characters that were typed */
-static void near pascal showSome(register window *w, register listPane *l, int what, char cursor)
+static void near pascal showSome(window *w, listPane *l, int what, char cursor)
 {
 	int count = getSizeOfList(l);
 	int height = insideHeight(w);
@@ -199,19 +199,19 @@ static void near pascal showSome(register window *w, register listPane *l, int w
 	}
 }
 
-void far pascal showListAndCursor(window *w, register listPane *l, register int what)
+void far pascal showListAndCursor(window *w, listPane *l, int what)
 {
 	showSome(w, l, what, 1);
 }
 
-void far pascal showList(window *w, register listPane *l, register int what)
+void far pascal showList(window *w, listPane *l, int what)
 {
 	showSome(w, l, what, 0);
 }
 
 /* after a change of the first line, which was OLDTOP, or of the columns out of sight, which are to be SHIFT:
    draw what is new */
-static void near pascal scrollList(register window *w, register listPane *l, int oldTop, int shift, int count, int cursor)
+static void near pascal scrollList(window *w, listPane *l, int oldTop, int shift, int count, int cursor)
 {
 	char *text;
 	int moved;
@@ -238,7 +238,7 @@ static void near pascal scrollList(register window *w, register listPane *l, int
    what was typed and KEY, as a letter of either case; "typed" counts how much that is, until another key makes it 0.
    bug (read, not run): without memory for the copy of the selected line, the letters are written into the line itself, which is then
    given back as if it were the copy */
-static int near pascal useKey(register window *w, register listPane *l, int key, char find)
+static int near pascal useKey(window *w, listPane *l, int key, char find)
 {
 	int height;
 	int page;
@@ -259,7 +259,7 @@ static int near pascal useKey(register window *w, register listPane *l, int key,
 		page++;
 	top = l->top;
 	if (key & K_MOUSE) {
-		register int line;
+		int line;
 
 		line = (key & 0xFF) + l->top;
 		if (line > count)
@@ -385,7 +385,7 @@ static int near pascal useKey(register window *w, register listPane *l, int key,
 					int half;
 					int order;
 					int n;
-					register int found;
+					int found;
 
 					if ((copy = newBlock(strlen(wanted) + 2)) != 0) {
 						strcpy(copy, wanted);
@@ -462,25 +462,25 @@ static int near pascal useKey(register window *w, register listPane *l, int key,
 }
 
 /* ---- the key functions of panes */
-int far pascal findSortedLine(window *w, register listPane *l, register int key)
+int far pascal findSortedLine(window *w, listPane *l, int key)
 {
 	return useKey(w, l, key, FIND_SORTED);
 }
 
-int far pascal listKey(window *w, register listPane *l, register int key)
+int far pascal listKey(window *w, listPane *l, int key)
 {
 	return useKey(w, l, key, FIND_NOTHING);
 }
 
-int far pascal findAnyLine(window *w, register listPane *l, register int key)
+int far pascal findAnyLine(window *w, listPane *l, int key)
 {
 	return useKey(w, l, key, FIND_ANY);
 }
 
 /* the keys that belong to the text of the input line give back 0 */
-int far pascal keyForHistory(window *w, listPane *l, register int key)
+int far pascal keyForHistory(window *w, listPane *l, int key)
 {
-	register int result;
+	int result;
 
 	forInput++;
 	result = useKey(w, l, key, FIND_NOTHING);
@@ -488,7 +488,7 @@ int far pascal keyForHistory(window *w, listPane *l, register int key)
 	return result;
 }
 
-void far pascal highlightALine(register listPane *l, register int line)
+void far pascal highlightALine(listPane *l, int line)
 {
 	l->marked = l->line = line;
 	l->top = 0;
@@ -496,7 +496,7 @@ void far pascal highlightALine(register listPane *l, register int line)
 
 /* the mark function of these panes: draws the scroll bars, or does what the mouse wants of them, again and again while its button is
    down. WHAT is BA_, or PM_LINE and more to go to a place. The answer is not 0 when it was for this pane. CURSOR is as in showSome() */
-int far pascal markCurrentItem(window *w, register listPane *l, register int what, int cursor)
+int far pascal markCurrentItem(window *w, listPane *l, int what, int cursor)
 {
 	if (l != 0) {
 		int count = getSizeOfList(l);

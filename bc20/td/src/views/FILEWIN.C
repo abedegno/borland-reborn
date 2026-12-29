@@ -82,9 +82,9 @@ windowType fileWindow = { &leastFile, SET_TEXT, WB_SINGLE, arrangeFile, fileWind
 #ifndef TDW
 #pragma codeseg FILEPANE_TEXT
 #endif
-void far closeFileView(register window *w)
+void far closeFileView(window *w)
 {
-	register fileData *d = DATA(w);
+	fileData *d = DATA(w);
 
 	if (d->view) {
 		disposeView(d->view);
@@ -92,23 +92,23 @@ void far closeFileView(register window *w)
 	}
 }
 
-void far drawFile(register window *w, register int what)
+void far drawFile(window *w, int what)
 {
 	selectPane(w, 1);
 	showView(w, DATA(w)->view, what);
 }
 
-int far useFileKey(register window *w, register int key)
+int far useFileKey(window *w, int key)
 {
 	return viewKey(w, DATA(w)->view, key);
 }
 
-int far markFileLine(register window *w, register int what)
+int far markFileLine(window *w, int what)
 {
 	return markView(w, DATA(w)->view, what);
 }
 
-void far fileWindowClosed(register window *w)
+void far fileWindowClosed(window *w)
 {
 	fileData *d;
 
@@ -120,7 +120,7 @@ void far fileWindowClosed(register window *w)
 
 #ifdef PROFILER
 /* no areas are marked here */
-int far chooseFileColour(register window *w, int line)
+int far chooseFileColour(window *w, int line)
 {
 	startMark = ' ';
 	areaCharacter = ' ';
@@ -129,9 +129,9 @@ int far chooseFileColour(register window *w, int line)
 #endif
 
 /* the lines are read again, from the first column on */
-void far pascal dropFileLines(register window *w)
+void far pascal dropFileLines(window *w)
 {
-	register fileData *d = DATA(w);
+	fileData *d = DATA(w);
 
 	if (d->view) {
 		d->view->shift = 0;
@@ -143,7 +143,7 @@ void far pascal dropFileLines(register window *w)
 #ifndef TDW
 #pragma codeseg
 #endif
-void far arrangeFile(register window *w)
+void far arrangeFile(window *w)
 {
 	dropFileLines(w);
 	addPane(w, 0, 0, &filePane);
@@ -156,9 +156,9 @@ char * far askFileToView(void)
 
 #ifndef PROFILER
 /* the handle, or 0 */
-static int far openForView(register fileData *d)
+static int far openForView(fileData *d)
 {
-	register int handle;
+	int handle;
 
 	if ((handle = openView(d->view, d->name, O_RDWR | O_BINARY)) == 0)
 		handle = openView(d->view, d->name, O_RDONLY | O_BINARY);
@@ -169,12 +169,12 @@ static int far openForView(register fileData *d)
 /* open the file that the window's data names, and show it; 0 when that fails. Until the user has chosen, Turbo Debugger shows a file
    as bytes when one of its first ones is above 7Fh */
 #ifdef PROFILER
-static int near pascal showFile(register window *w)
+static int near pascal showFile(window *w)
 {
 	int handle;
 	readFile *f;
 	char title[90];
-	register fileData *d = DATA(w);
+	fileData *d = DATA(w);
 
 	closeFileView(w);
 	d->view = newFileView(chooseFileColour);
@@ -201,8 +201,8 @@ static int near pascal showFile(window *w)
 	int n;
 	char title[90];
 	char start[FIRST_BYTES];
-	register fileData *d = DATA(w);
-	register char *mode;
+	fileData *d = DATA(w);
+	char *mode;
 
 	closeFileView(w);
 	d->view = newFileView(0);
@@ -234,18 +234,18 @@ static int near pascal showFile(window *w)
 
 /* bug (read, not run), in Turbo Debugger only: this says "Error writing log file". It is the message before that one, "Error opening file
    %s", that belongs here, and LOGWIN.C shows that when it cannot write */
-static void near pascal sayCannotOpen(register char *name)
+static void near pascal sayCannotOpen(char *name)
 {
 	if (!rectanglesGiven)
 		showMessage(&errors[CANNOT_OPEN], name);
 }
 
 /* NAME is a new block, which the window keeps */
-int far pascal newFileWindow(char *name, register place *size)
+int far pascal newFileWindow(char *name, place *size)
 {
 	place *wanted;
 	rectangle frame;
-	register window *w;
+	window *w;
 
 	wanted = size ? size : &usualFileSize;
 	placeAtCursor(&frame, wanted);
@@ -267,8 +267,8 @@ int far pascal newFileWindow(char *name, register place *size)
    is not given back */
 void far viewAnotherFile(char *name)
 {
-	register fileData *d = DATA(frontWindow);
-	register char *old = d->name;
+	fileData *d = DATA(frontWindow);
+	char *old = d->name;
 
 	d->name = name;
 #ifndef PROFILER
@@ -287,7 +287,7 @@ void far viewAnotherFile(char *name)
 /* "File" */
 int far chooseOtherFile(void)
 {
-	register char *name;
+	char *name;
 
 	if ((name = askFileToView()) != 0)
 		viewAnotherFile(name);
@@ -298,7 +298,7 @@ int far chooseOtherFile(void)
 /* "Display as" */
 int far changeDisplayMode(void)
 {
-	register fileData *d = DATA(frontWindow);
+	fileData *d = DATA(frontWindow);
 
 	d->mode = d->mode == FM_BYTES ? FM_TEXT : FM_BYTES;
 	redraw = 1;
@@ -320,19 +320,19 @@ char * far displayAs(void)
 /* "Goto": a line, or in a file of bytes an offset */
 int far jumpToLine(window *w)
 {
-	register fileData *d = DATA(w);
+	fileData *d = DATA(w);
 
 	return askWhereTo(w, d->view, &d->places);
 }
 
 int far findText(window *w)
 {
-	register fileData *d = DATA(w);
+	fileData *d = DATA(w);
 
 	return searchFileView(w, d->view, 0, &d->searches);
 }
 
-int far repeatSearch(register window *w)
+int far repeatSearch(window *w)
 {
 	return searchFileView(w, DATA(w)->view, 1, 0);
 }
@@ -341,7 +341,7 @@ int far repeatSearch(register window *w)
 /* "Edit": bytes are changed here, and text by the user's editor */
 void far editThisFile(window *w)
 {
-	register fileData *d = DATA(w);
+	fileData *d = DATA(w);
 
 #ifndef PROFILER
 	if (d->mode == FM_BYTES)
@@ -355,12 +355,12 @@ void far editThisFile(window *w)
 }
 #endif
 
-char * far pascal shownFile(register window *w)
+char * far pascal shownFile(window *w)
 {
 	return DATA(w)->name;
 }
 
-fileView * far viewOfFileWindow(register window *w)
+fileView * far viewOfFileWindow(window *w)
 {
 	return DATA(w)->view;
 }
@@ -369,8 +369,8 @@ fileView * far viewOfFileWindow(register window *w)
 /* READFILE.C calls it after the program has run, for DOS may have closed the file */
 void far openItsFile(window *w)
 {
-	register fileData *d = DATA(w);
-	register readFile *f;
+	fileData *d = DATA(w);
+	readFile *f;
 
 	if (d->view->handle == 0) {
 		if ((f = openBufferedFile(d->name, O_RDWR | O_BINARY)) == 0)

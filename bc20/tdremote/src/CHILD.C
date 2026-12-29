@@ -140,7 +140,7 @@ int far emsPagesUsed(void)
 	int handles;
 	int total;
 	struct handle table[255];
-	register struct handle *p;
+	struct handle *p;
 
 	p = table;
 	total = 0;
@@ -200,7 +200,7 @@ unsigned far getPsp(void)
 
 #ifndef TFREMOTE
 /* makes psp the current one */
-void far setPsp(register unsigned psp)
+void far setPsp(unsigned psp)
 {
 	union REGS r;
 
@@ -210,7 +210,7 @@ void far setPsp(register unsigned psp)
 }
 
 /* the same, when it is not the current one yet; dosPsp keeps it */
-void far pascal switchPsp(register unsigned psp)
+void far pascal switchPsp(unsigned psp)
 {
 	if (psp != dosPsp) {
 		dosPsp = psp;
@@ -219,7 +219,7 @@ void far pascal switchPsp(register unsigned psp)
 }
 #else
 /* makes psp DOS's current PSP, when it is not yet; dosPsp keeps it */
-void far pascal switchPsp(register unsigned psp)
+void far pascal switchPsp(unsigned psp)
 {
 	union REGS r;
 
@@ -243,7 +243,7 @@ void far initFlags(void)
 void far newProgram(void)
 {
 	union REGS r;
-	register unsigned size;
+	unsigned size;
 
 	size = allocmem(ALLMEMORY, 0);
 	if (size > PARAS_64K)
@@ -270,8 +270,8 @@ void far newProgram(void)
 /* removes the program */
 void far endProgram(void)
 {
-	register unsigned environment;
-	register int file;
+	unsigned environment;
+	int file;
 
 	if (programSegment) {
 		environment = PSPWORD(programSegment, PSP_ENVIRONMENT);
@@ -317,13 +317,13 @@ struct execBlock {
 };
 
 /* loads a program; gives 0, or -1 or 6 when it cannot be done. arguments must have two bytes behind it */
-int far loadProgram(char *name, register char *arguments, unsigned *segment)
+int far loadProgram(char *name, char *arguments, unsigned *segment)
 {
 	int length;
 	char *rest;
 	struct execBlock block;
 	struct xfcb fcb1, fcb2;
-	register int file;
+	int file;
 
 	ourPsp = getPsp();
 	length = strlen(arguments);
@@ -386,7 +386,7 @@ int far emulator(void)
 #else
 
 /* does an overlay's stub begin at segment? */
-static int far pascal isStub(register unsigned segment)
+static int far pascal isStub(unsigned segment)
 {
 	if (hasStubs && segment < SCREEN && segment >= ourPsp && *(int far *)MK_FP(segment, 0) == overlayCall)
 		return 1;
@@ -394,7 +394,7 @@ static int far pascal isStub(register unsigned segment)
 }
 
 /* replaces the segment of a stub by that of its overlay; 0 when that is not in memory */
-static int far pascal overlaySegment(register unsigned *segment)
+static int far pascal overlaySegment(unsigned *segment)
 {
 	if ((*segment = *(unsigned far *)MK_FP(*segment, STUB_SEGMENT)) == 0)
 		return 0;
@@ -402,7 +402,7 @@ static int far pascal overlaySegment(register unsigned *segment)
 }
 
 /* replaces the segment of an overlay stub, if it is one, by where its code is; 0 when that is not in memory */
-static int far pascal realSegment(register unsigned *segment)
+static int far pascal realSegment(unsigned *segment)
 {
 	if (isStub(*segment))
 		return overlaySegment(segment);
@@ -410,9 +410,9 @@ static int far pascal realSegment(register unsigned *segment)
 }
 
 /* is an indirect call, FF /2 or FF /3, just before segment:offset? */
-static int near pascal isIndirectCall(register unsigned segment, register unsigned offset, register int isFar)
+static int near pascal isIndirectCall(unsigned segment, unsigned offset, int isFar)
 {
-	register int length;
+	int length;
 
 	offset -= 2;
 	for (length = 2; length <= 4; length++, offset--)
@@ -427,9 +427,9 @@ static int near pascal isIndirectCall(register unsigned segment, register unsign
 
 /* sets callKind: how the function at address, whose first instruction is next, was called. It looks at
    the instruction before the return address */
-static void near pascal findCall(register void far **address)
+static void near pascal findCall(void far **address)
 {
-	register unsigned offset;
+	unsigned offset;
 	void far *target;
 	unsigned segment;
 	unsigned char opcode;
@@ -568,7 +568,7 @@ void far waitAcknowledge(void)
 
 /* the program's overlay manager has loaded an overlay: tells the debugger, and carries out requests
    until it sends an acknowledgement */
-void far pascal overlayLoaded(int function, register unsigned segment, register unsigned offset)
+void far pascal overlayLoaded(int function, unsigned segment, unsigned offset)
 {
 #ifndef TFREMOTE
 	answer.length = 9;
@@ -622,8 +622,8 @@ void far memoryInfo(void)
 {
 	unsigned free;
 	char *p;
-	register struct memoryAnswer *info;
-	register int n;
+	struct memoryAnswer *info;
+	int n;
 
 	info = (struct memoryAnswer *)answer.data;
 	free = allocmem(ALLMEMORY, 0);

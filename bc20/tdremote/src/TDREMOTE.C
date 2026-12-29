@@ -90,9 +90,8 @@ int far getMode(void)
 /* the mode the screen shall have */
 void far setMode(int mode)
 {
-	_DX = mode;
 	_AH = 0;
-	_AL = _DL;
+	_AL = mode;
 	geninterrupt(0x10);
 }
 
@@ -117,19 +116,19 @@ static void near acknowledge(void)
 }
 
 /* puts a handler in the place of the one that is there */
-static void near pascal install(register struct handler *h)
+static void near pascal install(struct handler *h)
 {
 	h->old = getvect(h->number);
 	setvect(h->number, (vector)h->new);
 }
 
-static void near pascal uninstall(register struct handler *h)
+static void near pascal uninstall(struct handler *h)
 {
 	setvect(h->number, h->old);
 }
 
 /* ends the program under test and TDREMOTE, with everything as it was before */
-void far quit(register int code)
+void far quit(int code)
 {
 	endProgram();
 	restoreMode();
@@ -157,8 +156,8 @@ void far quit(register int code)
 void far screenPrintf(char *format, ...)
 {
 	char line[80];
-	register char *p;
-	register va_list args;
+	char *p;
+	va_list args;
 
 	p = line;
 	args = _va_ptr;
@@ -172,9 +171,9 @@ void far screenPrintf(char *format, ...)
 #endif
 
 /* prints a message and ends the program */
-void far fatal(register char *format, ...)
+void far fatal(char *format, ...)
 {
-	register va_list args;
+	va_list args;
 
 	args = _va_ptr;
 	vprintf(format, args);
@@ -182,7 +181,7 @@ void far fatal(register char *format, ...)
 }
 
 /* an option that is wrong ends the program */
-static void near pascal badOption(register char *arg)
+static void near pascal badOption(char *arg)
 {
 	fatal("Invalid command line option: %s (" PROGRAM " -? for help)\n", arg);
 }
@@ -190,7 +189,7 @@ static void near pascal badOption(register char *arg)
 char *speeds[] = { "9600 ", "19 K", "38 K", "115 K" };
 
 /* does what one option says */
-static void near pascal option(register char *arg)
+static void near pascal option(char *arg)
 {
 	char *p;
 
@@ -341,8 +340,8 @@ static void near receiveFile(void)
 	char failed;
 	long time;
 	char name[PATHSIZE];
-	register int file;
-	register char *p;
+	int file;
+	char *p;
 
 	count = 0;
 	failed = 0;
@@ -389,7 +388,7 @@ static void near receiveFile(void)
 /* R_FILETIME: the time of a file; 0 if there is none, or if it is empty */
 static void near fileTime(void)
 {
-	register int file;
+	int file;
 
 	file = open(request.data + 1, O_RDONLY | O_BINARY);
 	*(long *)answer.data = 0;
@@ -466,9 +465,9 @@ void far sendResult(char result)
 /* is path a directory or only a drive? 1 yes, 0 no, -1 there is no such drive.
    bug: a directory on another drive becomes the current one there, for only the current drive's
    directory is put back. */
-int far localDir(register char *path)
+int far localDir(char *path)
 {
-	register int result;
+	int result;
 	char oldDrive;
 	char drive;
 	char cwd[PATHSIZE];
@@ -507,7 +506,7 @@ void far isDirectory(void)
 void far sendFile(void)
 {
 	int n;
-	register int file;
+	int file;
 
 	if ((file = open(request.data + 1, O_RDONLY | O_BINARY)) >= 0) {
 		sendResult(1);
@@ -544,7 +543,7 @@ void far deleteFile(void)
 /* R_GETCWD: the current directory, with its drive */
 static void near currentDirectory(void)
 {
-	register char *path;
+	char *path;
 
 	path = answer.data;
 	path[0] = getdisk() + 'A';
@@ -562,7 +561,7 @@ static void near changeDirectory(void)
 	char oldDrive;
 	char onlyDrive;
 	char drive;
-	register char *path;
+	char *path;
 
 	path = request.data + 1;
 	failed = 0;
@@ -598,7 +597,7 @@ void far directory(void)
 	char drive;
 	struct ffblk ff;
 	struct dfree space;
-	register int count;
+	int count;
 
 	count = 0;
 	drive = 0;
@@ -824,7 +823,7 @@ void far dispatch(void)
 }
 
 /* the options are first, then it waits for the debugger. serve() does not return */
-void far main(register int argc, register char **argv)
+void far main(int argc, char **argv)
 {
 	char *program;
 
@@ -873,13 +872,13 @@ long far ticks(void)
 }
 
 /* the same as the library's, which is linked too, for setvect(); but SERIAL.C calls this one */
-void interrupt (far *getvect(register int number))()
+void interrupt (far *getvect(int number))()
 {
 	return *(vector far *)MK_FP(0, number * 4);
 }
 
 #ifdef TFREMOTE
-void setvect(register int number, vector handler)
+void setvect(int number, vector handler)
 {
 	*(vector far *)MK_FP(0, number * 4) = handler;
 }

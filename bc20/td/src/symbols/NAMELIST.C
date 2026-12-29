@@ -9,7 +9,7 @@
 #define KEPT_FREE	0x800			/* bytes that the list leaves for the rest */
 
 /* for findSorted(): the order of PREFIX and the beginning of name *NUMBER */
-int far pascal comparePrefix(register char *prefix, unsigned far *number)
+int far pascal comparePrefix(char *prefix, unsigned far *number)
 {
 	int result;
 	int page;
@@ -23,7 +23,7 @@ int far pascal comparePrefix(register char *prefix, unsigned far *number)
 }
 
 /* the place, in the order of the alphabet, of the first name with PREFIX, or 0 */
-static int near pascal firstName(register char *prefix)
+static int near pascal firstName(char *prefix)
 {
 	unsigned far *names, far *found;
 
@@ -51,8 +51,8 @@ static void far addNames(list *l, char *prefix)
 	int number;
 	unsigned far *p;
 	int page;
-	register int added;
-	register int first;
+	int added;
+	int first;
 
 	if ((number = firstName(prefix)) != 0) {
 		p = recordAt(number, T_SORTED_NAMES);
@@ -78,7 +78,7 @@ static void far addNames(list *l, char *prefix)
 }
 
 /* the numbers of the names that begin with WITH, or with _ and WITH, which come first unless WITH is a capital */
-list * far namesBeginning(register char *with)
+list * far namesBeginning(char *with)
 {
 	list *l;
 	list *underscored;

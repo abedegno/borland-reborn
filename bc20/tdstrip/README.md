@@ -4,7 +4,8 @@ TDSTRIP takes Turbo Debugger's symbols out of an `.EXE` or `.OBJ` file. With `-s
 `.EXE` in a `.TDS` file of their own, and with `-c` it makes a `.COM` file. It shipped with Borland C++ 2.0
 as a 13,788-byte `.EXE`, written in C with one assembler module. The files in [src/](src/) rebuild it
 byte for byte, with a Turbo C++ 1.00 compiler in which six bytes are changed (below). The build changes a second rule too,
-which only Turbo Debugger itself shows; this program is the same with it and without it.
+which only Turbo Debugger itself shows; this program is the same with it and without it. A third one, which makes most `register`
+keywords unnecessary, is explained in `library.py`.
 
 ## Status
 

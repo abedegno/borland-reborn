@@ -26,9 +26,9 @@ paneType callsPane = { showActiveCalls, callStackKey, 0, markCallLine, &callMenu
 place leastStack = { 18, 6 }, usualStackSize = { 33, 7 };
 windowType stackWindow = { &leastStack, SET_DATA, WB_SINGLE, addStackPane, disposeCallPane, W_STACK, sizeof(listPane *), STACK_HELP };
 
-int far pascal callInStack(window *w, register activation **to)
+int far pascal callInStack(window *w, activation **to)
 {
-	register listPane *l = *(listPane **)w->data;
+	listPane *l = *(listPane **)w->data;
 
 	if (getSizeOfList(l) > 0) {
 		*to = selectedValue(l);
@@ -37,7 +37,7 @@ int far pascal callInStack(window *w, register activation **to)
 	return 0;
 }
 
-int far showCodeOfCall(register window *w)
+int far showCodeOfCall(window *w)
 {
 	activation *call;
 	address at;
@@ -55,8 +55,8 @@ int far pascal openStack(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register listPane **l;
+	window *w;
+	listPane **l;
 
 	if (!showKind(W_STACK)) {
 		wanted = size ? size : &usualStackSize;
@@ -78,19 +78,19 @@ int far pascal openStack(place *size)
 /* ---- the pane */
 #pragma codeseg CALLPANE_TEXT
 
-void far showActiveCalls(register window *w, register int what)
+void far showActiveCalls(window *w, int what)
 {
 	if (what == PS_DRAW)
 		updateCalls();
 	showList(w, *(listPane **)w->data, what);
 }
 
-int far markCallLine(register window *w, register int what)
+int far markCallLine(window *w, int what)
 {
 	return markCurrentItem(w, *(listPane **)w->data, what, 0);
 }
 
-int far callStackKey(register window *w, int key)
+int far callStackKey(window *w, int key)
 {
 	listPane **l = w->data;
 
@@ -103,13 +103,13 @@ int far callStackKey(register window *w, int key)
 
 void far disposeCallPane(window *w)
 {
-	register listPane **l = w->data;
+	listPane **l = w->data;
 
 	if (w && l)
 		dispose(*l);
 }
 
-void far addStackPane(register window *w)
+void far addStackPane(window *w)
 {
 	addPane(w, 0, 0, &callsPane);
 }
@@ -118,7 +118,7 @@ void far addStackPane(register window *w)
 #pragma codeseg
 #endif
 /* a windowTest: the first Stack window is drawn again */
-int far renewStack(register window *w)
+int far renewStack(window *w)
 {
 	if (w->kind == W_STACK) {
 		updateCalls();
@@ -161,7 +161,7 @@ void far dropHistory(void)
 #ifndef TDW
 #pragma codeseg
 #endif
-int far pascal placeOfCall(register window *w, register address *to)
+int far pascal placeOfCall(window *w, address *to)
 {
 	activation *call;
 
@@ -172,7 +172,7 @@ int far pascal placeOfCall(register window *w, register address *to)
 	return 0;
 }
 
-int far showLocalsOfCall(register window *w)
+int far showLocalsOfCall(window *w)
 {
 	activation *call;
 

@@ -7,12 +7,12 @@
    counted */
 #include "SCREEN.H"
 
-void far pascal fillBuffer(int far *buffer, register rectangle *area, register int cell)
+void far pascal fillBuffer(int far *buffer, rectangle *area, int cell)
 {
 	farFillWords(buffer, cell, cellsOf(area));
 }
 
-void far pascal fillPart(int far *buffer, register rectangle *area, register rectangle *part, int cell)
+void far pascal fillPart(int far *buffer, rectangle *area, rectangle *part, int cell)
 {
 	int row, width, line, left, first, last;
 
@@ -26,7 +26,7 @@ void far pascal fillPart(int far *buffer, register rectangle *area, register rec
 }
 
 /* changes only the colour of the cells */
-void far pascal colourPart(int far *buffer, register rectangle *area, register rectangle *part, int colour)
+void far pascal colourPart(int far *buffer, rectangle *area, rectangle *part, int colour)
 {
 	int row, width;
 
@@ -45,7 +45,7 @@ void far pascal colourPart(int far *buffer, register rectangle *area, register r
 }
 
 /* FROM has the cells of PART only */
-void far pascal copyPart(int far *buffer, register rectangle *area, int far *from, register rectangle *part)
+void far pascal copyPart(int far *buffer, rectangle *area, int far *from, rectangle *part)
 {
 	int row, width, line, left, first, last;
 
@@ -58,24 +58,24 @@ void far pascal copyPart(int far *buffer, register rectangle *area, int far *fro
 		farMemmove(buffer + row * line + left, from, width * sizeof(int));
 }
 
-int far pascal widthOf(register rectangle *r)
+int far pascal widthOf(rectangle *r)
 {
 	return r->right - r->left + 1;
 }
 
-int far pascal heightOf(register rectangle *r)
+int far pascal heightOf(rectangle *r)
 {
 	return r->bottom - r->top + 1;
 }
 
 /* how many cells it has */
-int far pascal cellsOf(register rectangle *r)
+int far pascal cellsOf(rectangle *r)
 {
 	return widthOf(r) * heightOf(r);
 }
 
 /* N cells downwards. AT is measured from the corner of AREA, here and in the next three */
-void far pascal putColumn(int far *buffer, rectangle *area, register place *at, int cell, int n)
+void far pascal putColumn(int far *buffer, rectangle *area, place *at, int cell, int n)
 {
 	int width;
 
@@ -87,7 +87,7 @@ void far pascal putColumn(int far *buffer, rectangle *area, register place *at, 
 	}
 }
 
-void far pascal putRow(int far *buffer, rectangle *area, register place *at, int cell, register int n)
+void far pascal putRow(int far *buffer, rectangle *area, place *at, int cell, int n)
 {
 	buffer += at->column + at->row * widthOf(area);
 	while (n--) {
@@ -96,18 +96,18 @@ void far pascal putRow(int far *buffer, rectangle *area, register place *at, int
 	}
 }
 
-void far pascal putCell(int far *buffer, rectangle *area, register place *at, register int cell)
+void far pascal putCell(int far *buffer, rectangle *area, place *at, int cell)
 {
 	buffer[at->column + at->row * widthOf(area)] = cell;
 }
 
-int far pascal getCell(int far *buffer, register rectangle *area, register place *at)
+int far pascal getCell(int far *buffer, rectangle *area, place *at)
 {
 	return buffer[at->column + at->row * widthOf(area)];
 }
 
 /* a box along the edges of AREA */
-void far pascal drawBox(int far *buffer, register rectangle *area, register boxCells *cells)
+void far pascal drawBox(int far *buffer, rectangle *area, boxCells *cells)
 {
 	int width, height;
 	place at;
@@ -133,7 +133,7 @@ void far pascal drawBox(int far *buffer, register rectangle *area, register boxC
 }
 
 /* moves R so that it lies between the menu and the last line, and not beyond the right edge */
-void far pascal keepInside(register rectangle *r)
+void far pascal keepInside(rectangle *r)
 {
 	int over;
 	rectangle screen;
@@ -154,20 +154,20 @@ void far pascal keepInside(register rectangle *r)
 }
 
 /* TO becomes R, but measured from ORIGIN; and the reverse */
-void far pascal subtractPlace(register rectangle *to, register rectangle *r, register place *origin)
+void far pascal subtractPlace(rectangle *to, rectangle *r, place *origin)
 {
 	FIRST(to) = FIRST(r) - WHOLE(*origin);
 	LAST(to) = LAST(r) - WHOLE(*origin);
 }
 
-void far pascal addPlace(register rectangle *to, register rectangle *r, register place *origin)
+void far pascal addPlace(rectangle *to, rectangle *r, place *origin)
 {
 	FIRST(to) = FIRST(r) + WHOLE(*origin);
 	LAST(to) = LAST(r) + WHOLE(*origin);
 }
 
 /* moves P into R, and gives back how far it was moved, as a place */
-int far pascal limitPlace(register place *p, register rectangle *r)
+int far pascal limitPlace(place *p, rectangle *r)
 {
 	place moved;
 
@@ -184,19 +184,19 @@ int far pascal limitPlace(register place *p, register rectangle *r)
 }
 
 /* moves R, whose size stays, so that it begins at TO */
-void far pascal moveRectangle(register rectangle *r, register place *to)
+void far pascal moveRectangle(rectangle *r, place *to)
 {
 	LAST(r) += WHOLE(*to) - FIRST(r);
 	FIRST(r) = WHOLE(*to);
 }
 
-int far pascal isInside(register rectangle *r, register place *p)
+int far pascal isInside(rectangle *r, place *p)
 {
 	return r->left <= p->column && p->column <= r->right && r->top <= p->row && p->row <= r->bottom;
 }
 
 /* R becomes a rectangle around WIDTH columns and HEIGHT rows, in the middle of the screen */
-void far pascal centreRectangle(register rectangle *r, int width, int height)
+void far pascal centreRectangle(rectangle *r, int width, int height)
 {
 	int margin;
 
@@ -208,7 +208,7 @@ void far pascal centreRectangle(register rectangle *r, int width, int height)
 }
 
 /* R begins where the cursor is */
-void far pascal placeAtCursor(register rectangle *r, register place *size)
+void far pascal placeAtCursor(rectangle *r, place *size)
 {
 	getPlace((place *)r);
 	LAST(r) = FIRST(r) + WHOLE(*size);

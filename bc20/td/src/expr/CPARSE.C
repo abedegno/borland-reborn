@@ -126,8 +126,8 @@ static char questionDepth;		/* a ? has been read, and a : belongs to it */
 static char near pascal escapedCharacter(char c)
 {
 	char value;
-	register int i;
-	register char *letter;
+	int i;
+	char *letter;
 
 	if (c == '\\') {
 		exprText++;
@@ -174,11 +174,11 @@ int far scanCToken(void)
 			long n;
 			extended all;
 		} number;
-		register int base = 10;
+		int base = 10;
 
 		setmem(&number, sizeof(number), 0);
 		if (c == '0') {
-			register int isWrong = 0;
+			int isWrong = 0;
 
 			exprText++;
 			if ((c = *exprText) == '.')
@@ -239,7 +239,7 @@ int far scanCToken(void)
 		return currentKind = TK_INTEGER;
 	}
 	if (isNameStart(c)) {
-		register char *p = nameOfToken;
+		char *p = nameOfToken;
 
 		do {
 			*p++ = c;
@@ -255,7 +255,7 @@ int far scanCToken(void)
 		return currentKind = TK_NAME;
 	}
 	if (c == '"') {
-		register char *p = nameOfToken;
+		char *p = nameOfToken;
 
 		tokenLength = 0;
 		while ((c = *++exprText) != 0 && c != '"' && expressionError == NO_ERROR && tokenLength < LONGEST_STRING) {
@@ -291,9 +291,9 @@ int far scanCToken(void)
 }
 
 /* the type of whole numbers that have SIZE bytes, or 0 when that is 0 */
-int far pascal integerTypeForSize(register int size, register int isUnsigned)
+int far pascal integerTypeForSize(int size, int isUnsigned)
 {
-	register int type = 0;
+	int type = 0;
 
 	if (size) {
 		if (size-- > 2)
@@ -313,7 +313,7 @@ int far pascal integerTypeForSize(register int size, register int isUnsigned)
 char far cOperand(void)
 {
 	char number;
-	register node *p;
+	node *p;
 
 	number = makeNode(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
 	p = &nodeList[number];
@@ -334,7 +334,7 @@ char far cOperand(void)
 		p->v.real = tokenNumber.real;
 		break;
 	case TK_REAL: {
-		register int type = TYPE_DOUBLE;
+		int type = TYPE_DOUBLE;
 		extended rounded;
 		char suffix;
 
@@ -401,9 +401,9 @@ char far cOperand(void)
 /* behind . or ->: finds the member of TYPE that the token names, or that PARENT::NAME names, and gives its type and what
    lookAmong() finds out. Behind a * comes a pointer to a member: then OTHER gets the number of its node. 0 when there is
    none */
-static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask, register char *bits, char *other)
+static int near pascal memberOperand(int type, unsigned *offset, unsigned *mask, char *bits, char *other)
 {
-	register int found = 0;
+	int found = 0;
 
 	if (currentKind == TK_NAME) {
 		int parent;
@@ -462,7 +462,7 @@ static char near postfixLevel(void)
 		unsigned offset, mask;
 		char bits, other, object;
 		node old;
-		register node *p;
+		node *p;
 
 		p = &nodeList[number];
 		old = *p;
@@ -489,7 +489,7 @@ static char near postfixLevel(void)
 				noteMistakeOnce(ERROR_COMBINATION);
 			break;
 		case OP_INDEX: {
-			register int index = readCExpression();
+			int index = readCExpression();
 
 			if (expressionError == NO_ERROR) {
 				followPointer(&old);
@@ -580,7 +580,7 @@ static char near unaryLevel(void)
 	} else if (currentKind == TK_OPERATOR && operatorFlags & OF_UNARY) {
 		char op, right;
 		node old;
-		register int type;
+		int type;
 
 		op = operatorOfToken;
 		scanCToken();
@@ -628,14 +628,14 @@ static char near unaryLevel(void)
 }
 
 /* 1 when an operand of OP may be a pointer */
-static int near pascal takesPointer(register int op)
+static int near pascal takesPointer(int op)
 {
 	return isOneOf(op, pointerOperators, COUNT(pointerOperators));
 }
 
 /* looks whether OP takes the nodes *LEFT and *RIGHT, and puts casts above them: to long double when one of them is real,
    and to the larger one of two whole numbers */
-static void near pascal matchOperands(register char *left, register char *right, char op)
+static void near pascal matchOperands(char *left, char *right, char op)
 {
 	if (!onlyParse) {
 		node *l = &nodeList[*left], *r = &nodeList[*right];
@@ -679,7 +679,7 @@ static void near pascal matchOperands(register char *left, register char *right,
 
 /* node *RESULT has been made for OP: gives it the right type where that is not the one of the left operand. What compares
    gets & 1 and a cast to int above it. RIGHT is the right operand */
-static void near pascal typeOfResult(register char *result, char right, char op)
+static void near pascal typeOfResult(char *result, char right, char op)
 {
 	if (makesComparisonResult(op) || isOneOf(op, logicalOperators, COUNT(logicalOperators))) {
 		char one;
@@ -690,7 +690,7 @@ static void near pascal typeOfResult(register char *result, char right, char op)
 		*result = makeNode(NK_CAST, 0, TYPE_INT, NO_NODE, *result, 0);
 	} else {
 		int class;
-		register int rightClass;
+		int rightClass;
 
 		class = classOfType(nodeList[*result].type);
 		rightClass = classOfType(nodeList[right].type);
@@ -702,7 +702,7 @@ static void near pascal typeOfResult(register char *result, char right, char op)
 }
 
 /* operands that OPERAND reads, with any of the COUNT operators in LIST between them; they belong together from the left */
-static char near pascal operatorLevel(register level operand, int *list, register int count)
+static char near pascal operatorLevel(level operand, int *list, int count)
 {
 	char left, op, right;
 
@@ -808,7 +808,7 @@ char far readCExpression(void)
 		int target;
 		parserMark mark;
 		char value;
-		register int op;
+		register int op;	/* match: register */
 
 		holdParserPlace(&mark);
 		target = unaryLevel();
@@ -822,7 +822,7 @@ char far readCExpression(void)
 			value = readCExpression();
 			if (expressionError == NO_ERROR) {
 				if (op != OP_ASSIGN) {
-					register char *entry;
+					register char *entry;	/* match: register */
 					char old;
 					node *p;
 
@@ -847,7 +847,7 @@ char far readCExpression(void)
 }
 
 /* parses TEXT and gives the number of the tree's top */
-char far pascal parseC(register char *text)
+char far pascal parseC(char *text)
 {
 	char number;
 
@@ -875,8 +875,8 @@ int far typeInC(void)
 {
 	int type = UNKNOWN_TYPE;
 	int length;
-	register char *text;
-	register char *copy = 0;
+	char *text;
+	char *copy = 0;
 
 	if (*exprText != '(') {
 		length = strlen(exprText);

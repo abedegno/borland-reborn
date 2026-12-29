@@ -100,8 +100,8 @@ int far scanPascalToken(void)
 				unsigned char bytes[10];
 				extended real;
 			} number;
-			register int base;
-			register char *start;
+			int base;
+			char *start;
 
 			start = exprText;
 			setmem(&number, sizeof(number), 0);
@@ -132,7 +132,7 @@ int far scanPascalToken(void)
 			return currentKind = TK_INTEGER;
 		}
 		if (isNameStart(c)) {
-			register char *to = nameOfToken;
+			char *to = nameOfToken;
 
 			do {			/* bug (read, not run): a name of more than 81 letters runs over the end of
 						   nameOfToken */
@@ -142,7 +142,7 @@ int far scanPascalToken(void)
 			if ((operatorOfToken = findTextIgnoringCase(keywords, nameOfToken)) >= 0)
 				currentKind = TK_KEYWORD;
 			else if ((operatorOfToken = findTextIgnoringCase(operatorWords, nameOfToken)) >= 0) {
-				register struct wordOperator *word = &wordOperators[operatorOfToken];
+				struct wordOperator *word = &wordOperators[operatorOfToken];
 
 				operatorOfToken = word->op;
 				operatorFlags = word->flags;
@@ -155,7 +155,7 @@ int far scanPascalToken(void)
 		}
 		if (c == '\'' || c == '#' || caretIsControl && c == '^') {
 			char part;			/* what comes next: PART_ */
-			register char *to = nameOfToken;
+			char *to = nameOfToken;
 #define PART_TEXT	0			/* between two ' */
 #define PART_NUMBER	1			/* #65 */
 #define PART_CONTROL	2			/* ^A */
@@ -239,7 +239,7 @@ int far scanPascalToken(void)
 char inSetConstant;
 
 /* puts the elements from *FIRST to LAST into the set, and forgets the first one */
-static void near pascal addRange(register unsigned *first, register unsigned last)
+static void near pascal addRange(unsigned *first, unsigned last)
 {
 	unsigned n;
 
@@ -249,9 +249,9 @@ static void near pascal addRange(register unsigned *first, register unsigned las
 }
 
 /* P becomes the set whose [ is the current token: [1, 3..5] or ['a'..'z']. The ] is the current one afterwards */
-void far pascal parseConstantSet(register node *p)
+void far pascal parseConstantSet(node *p)
 {
-	register int elements = 0;		/* the type of the elements */
+	int elements = 0;		/* the type of the elements */
 	unsigned first = NO_ELEMENT;		/* of a range, or the last one that was read */
 	char done = 0;
 	char isRange = 0;			/* two dots were read */
@@ -346,7 +346,7 @@ void far pascal parseConstantSet(register node *p)
 #endif
 
 /* makes the type of a far pointer to TYPE and gives its number */
-int far pascal farPointerType(register int type)
+int far pascal farPointerType(int type)
 {
 	typeBuffer t;
 
@@ -361,12 +361,12 @@ int far pascal farPointerType(register int type)
 #endif
 /* the token may be the name of a type, with ^ behind it: TYPE gets its number, or UNKNOWN_TYPE. 0 when it is not one, and
    then it is the next token again */
-int far pascal readTypeName(register int *type)
+int far pascal readTypeName(int *type)
 {
 	typeRecord far *p;
 	parserMark mark;
 	typeBuffer t;
-	register int isOther = 0;
+	int isOther = 0;
 
 	holdParserPlace(&mark);
 	if (currentKind == TK_NAME) {
@@ -454,7 +454,7 @@ static int near prefixOperator(void)
 	char op = operatorOfToken;
 	char number;
 	node operand;
-	register int type;
+	int type;
 
 	scanPascalToken();
 	operand = nodeList[number = unaryOperand()];
@@ -498,10 +498,10 @@ static int near operatorFunction(void)
 
 /* the token is the name of FUNCTION (FN_), and node NUMBER was taken for it. Reads the argument in brackets, but not the
    token behind the ). Gives the number of the node, or 0 */
-static int near pascal functionNode(int function, register int number)
+static int near pascal functionNode(int function, int number)
 {
 	int type;
-	register node *p;
+	node *p;
 
 	scanPascalToken();
 	if (currentKind == TK_OPERATOR && operatorOfToken == OP_OPEN) {
@@ -623,9 +623,9 @@ static int near pascal functionNode(int function, register int number)
 }
 
 /* the same for Mem, MemW and MemL, with [ ] */
-static int near pascal memoryArray(int function, register int number)
+static int near pascal memoryArray(int function, int number)
 {
-	register int type;
+	int type;
 
 	scanPascalToken();
 	if (currentKind == TK_OPERATOR && operatorOfToken == OP_INDEX) {
@@ -652,11 +652,11 @@ static int near pascal memoryArray(int function, register int number)
 
 /* the token is a name that the program does not have: it may be one of `functions'. Gives the number of the node that has
    it then; it was NUMBER. The error stays when it is not */
-static int near pascal builtInName(register int number)
+static int near pascal builtInName(int number)
 {
 	int oldError;
 	int n;
-	register node *p;
+	node *p;
 
 	p = &nodeList[number];
 	oldError = expressionError;
@@ -723,7 +723,7 @@ char far readPascalOperand(void)
 	int nameError;
 	int size;
 	typeBuffer t;
-	register node *p, *q;
+	node *p, *q;
 
 	number = makeNode(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
 	p = &nodeList[number];
@@ -864,7 +864,7 @@ char far pascal callArguments(char function)
 	char count = 0;
 	char oldList = commaIsOperator;
 	char value;
-	register node *p, *last;
+	node *p, *last;
 
 	commaIsOperator = 1;
 	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
@@ -916,8 +916,8 @@ static char near operandWithParts(void)
 	char active;
 	typeRecord far *array;
 	node before;
-	register node *p;
-	register int class;
+	node *p;
+	int class;
 
 	number = followReference(parseSegmentedValue(scanPascalToken, readPascalOperand));
 	while (currentKind == TK_OPERATOR && operatorFlags & OF_POSTFIX && expressionError == NO_ERROR) {
@@ -1048,13 +1048,13 @@ static char near unaryOperand(void)
 }
 
 /* 1 for = and <>, all that Pascal can do with two pointers */
-static int near pascal isEquality(register int op)
+static int near pascal isEquality(int op)
 {
 	return isOneOf(op, equalities, COUNT(equalities));
 }
 
 /* the operand *NUMBER, whose class is CLASS, has to be a real: puts a cast above a whole number */
-static void near pascal castToReal(register int class, register char *number)
+static void near pascal castToReal(int class, char *number)
 {
 	if (class != TC_REAL) {
 		if (class == TC_INTEGER)
@@ -1065,7 +1065,7 @@ static void near pascal castToReal(register int class, register char *number)
 }
 
 /* checks the operands of OP, and puts casts above them when their types are different */
-static void near pascal adaptOperands(char *left, register char *right, char op)
+static void near pascal adaptOperands(char *left, char *right, char op)
 {
 	node *p, *q;
 	int rightClass;
@@ -1073,7 +1073,7 @@ static void near pascal adaptOperands(char *left, register char *right, char op)
 	int kind, rightKind;
 	int type;
 	int isUnsigned, rightIsUnsigned;
-	register int class;
+	int class;
 
 	if (!onlyParse) {
 		p = &nodeList[*left];
@@ -1117,7 +1117,7 @@ static void near pascal adaptOperands(char *left, register char *right, char op)
 }
 
 /* gives the result of OP, node *NUMBER, its type: a truth value or a long double */
-static void near pascal adaptResult(register char *number, char op)
+static void near pascal adaptResult(char *number, char op)
 {
 	if (makesComparisonResult(op) || isOneOf(op, truthOperators, COUNT(truthOperators))) {
 		char one;
@@ -1131,7 +1131,7 @@ static void near pascal adaptResult(register char *number, char op)
 }
 
 /* parses operands with scanPascalToken, and between them the operators that LIST has */
-static char near pascal operatorLevel(register level next, int *list, register int count)
+static char near pascal operatorLevel(level next, int *list, int count)
 {
 	char left, op, right;
 
@@ -1167,7 +1167,7 @@ static char near relation(void)
 #pragma codeseg PASPARSE2_TEXT
 #endif
 /* 1 for the kinds of truth values: Boolean, WordBool and LongBool */
-static int near isTruthValue(register int kind)
+static int near isTruthValue(int kind)
 {
 	return kind == TID_BOOL || kind == TID_WORD_BOOL || kind == TID_LONG_BOOL;
 }
@@ -1181,8 +1181,8 @@ void far pascal checkAssignment(char target, char *number)
 	node *q;
 	int valueClass;
 	int type, valueType;
-	register node *p;
-	register int class;
+	node *p;
+	int class;
 
 	p = &nodeList[target];
 	if (isMemory(p) && !onlyParse) {
@@ -1258,7 +1258,7 @@ char far pascalExpression(void)
 }
 
 /* parses all of TEXT and gives the number of the tree's top */
-char far pascal wholePascalTree(register char *text)
+char far pascal wholePascalTree(char *text)
 {
 	char number;
 
@@ -1297,7 +1297,7 @@ typedef void (near pascal *blockVisitor)(address *at);
 static address memoryFound;			/* not an address but a size: paragraphs, and bytes up to 15 */
 
 /* adds the size of the free block at *AT to `memoryFound' */
-static void near pascal addBlock(register address *at)
+static void near pascal addBlock(address *at)
 {
 	memoryFound.segment += wordAt(at->segment, at->offset + 6) - wordAt(at->segment, at->offset + 2);
 	if ((int)(memoryFound.offset += wordAt(at->segment, at->offset + 4)) > 16) {
@@ -1311,7 +1311,7 @@ static void near pascal addBlock(register address *at)
 }
 
 /* `memoryFound' becomes the size of the free block at *AT when that is larger */
-static void near pascal keepLargest(register address *at)
+static void near pascal keepLargest(address *at)
 {
 	address size;
 
@@ -1329,10 +1329,10 @@ static void near pascal keepLargest(register address *at)
 
 /* takes the room between the end of the heap and the list of free blocks as `memoryFound', and then calls VISIT for each
    block of the list. Gives `memoryFound' in bytes, or 0 when the program is not one of Turbo Pascal */
-static long near pascal visitHeap(register blockVisitor visit)
+static long near pascal visitHeap(blockVisitor visit)
 {
 	address at, heapEnd, free, blocks;
-	register unsigned least;		/* bytes that the program wants to keep between the two */
+	unsigned least;		/* bytes that the program wants to keep between the two */
 
 	memoryFound.segment = memoryFound.offset = 0;
 	if (lookInSystemUnit(&at, "FREEMIN") != UNKNOWN_TYPE) {
@@ -1388,7 +1388,7 @@ long far largestFreeBlock(void)
 
 /* 1 when N is a value of TYPE.
    bug (read, not run): when rangeValues() does not know the type, N is compared with variables that have no value */
-int far pascal isInRange(register int type, long n)
+int far pascal isInRange(int type, long n)
 {
 	long first, count;
 
@@ -1399,7 +1399,7 @@ int far pascal isInRange(register int type, long n)
 }
 
 /* Succ and Pred, by OP: P gets the next or the previous value */
-void far pascal stepValue(register node *p, register int op)
+void far pascal stepValue(node *p, int op)
 {
 	long count, first;
 

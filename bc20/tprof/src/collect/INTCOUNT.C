@@ -66,7 +66,7 @@ unsigned handlerError;			/* what measureHooks() has found: ticks to take off fro
 /* findSorted() of SEARCH.C, here a second time, perhaps because this one is always in memory */
 void far * far pascal findCount(void *key, char far *array, int count, int size, comparison compare)
 {
-	register int left = count, half;
+	int left = count, half;
 	char far *base, far *probe;
 	int order;
 
@@ -400,9 +400,9 @@ SLOT_HANDLER(interrupt4, 4)
 
 /* ---- the last calls */
 
-int far pascal eventIndex(register int n)
+int far pascal eventIndex(int n)
 {
-	register int index = nextFree - eventCount + n - 1;
+	int index = nextFree - eventCount + n - 1;
 
 	return index < 0 ? index + MOST_CALLS : index;
 }
@@ -411,7 +411,7 @@ int far pascal eventIndex(register int n)
    order of the beginnings: when the innermost ends, places are kept for all that it is inside of. 0: the ring is full */
 interruptEvent * far newEvent(void)
 {
-	register int index = nextFree;
+	int index = nextFree;
 
 	if (!outerUnused) {
 		if (*interruptNesting > 1) {
@@ -434,7 +434,7 @@ interruptEvent * far newEvent(void)
 
 static void near pascal addEvent(int number, unsigned long at, unsigned long took, char function)
 {
-	register interruptEvent *e;
+	interruptEvent *e;
 
 	if ((e = newEvent()) != 0) {
 		e->number = number;
@@ -449,9 +449,9 @@ static void near pascal addEvent(int number, unsigned long at, unsigned long too
 
 /* ---- the counts */
 
-int far pascal compareSubfunctions(register subfunctionCount *a, subfunctionCount * far *element)
+int far pascal compareSubfunctions(subfunctionCount *a, subfunctionCount * far *element)
 {
-	register subfunctionCount *b = *element;
+	subfunctionCount *b = *element;
 	int difference;
 
 	if ((difference = a->number - b->number) == 0)
@@ -460,7 +460,7 @@ int far pascal compareSubfunctions(register subfunctionCount *a, subfunctionCoun
 }
 
 /* 0 when too little memory is left */
-void * far newCount(register int size)
+void * far newCount(int size)
 {
 	return freeMemory() >= FREE_FOR_COUNT ? newZeroed(size) : 0;
 }
@@ -472,8 +472,8 @@ subfunctionCount * far countOf(char number, char function)
 	subfunctionCount key;
 	void **found;
 	list *one;
-	register subfunctionCount *s = 0;
-	register int at;
+	subfunctionCount *s = 0;
+	int at;
 
 	found = functionCounts->items;
 	at = listCount(functionCounts);
@@ -500,7 +500,7 @@ subfunctionCount * far countOf(char number, char function)
 
 /* DOS has done its work: tells FILESWIN.C.
    bug (read, not run): for a close it is an error when AX is not 0, but DOS leaves AX as it likes. Nothing looks at it */
-static void near pascal fileCallEnds(register int slot, register int function)
+static void near pascal fileCallEnds(int slot, int function)
 {
 	char name[LONGEST_NAME];
 
@@ -523,11 +523,11 @@ static void near pascal fileCallEnds(register int slot, register int function)
 }
 
 /* counts a call that has ended, on the profiler's stack */
-static void near pascal interruptDone(register int slot)
+static void near pascal interruptDone(int slot)
 {
 	unsigned long took;
 	char function;
-	register subfunctionCount *s;
+	subfunctionCount *s;
 
 	if (!collectingOff) {
 		if (!profileMode) {
@@ -560,8 +560,8 @@ static void near pascal interruptDone(register int slot)
 
 void far clearInterruptCounts(void)
 {
-	register int i;
-	register window *w;
+	int i;
+	window *w;
 
 	for (i = 0; i < SLOTS; i++)
 		interrupts[i].calls = interrupts[i].time = 0;
@@ -574,7 +574,7 @@ void far clearInterruptCounts(void)
 }
 
 /* the number of the interrupt that is to be hooked for a slot, or 0 */
-static int near pascal wantedNumber(register int slot)
+static int near pascal wantedNumber(int slot)
 {
 	return interrupts[slot].collects ? interrupts[slot].number : 0;
 }
@@ -599,7 +599,7 @@ void far startInterruptLists(void)
 
 /* ---- hooking them, each time when the program goes on */
 
-static void near pascal hookInterrupt(register int slot, register int number)
+static void near pascal hookInterrupt(int slot, int number)
 {
 	if (!linkOpen) {
 		if (monitorRuns)
@@ -615,7 +615,7 @@ static void near pascal hookInterrupt(register int slot, register int number)
 void far startInterruptCounts(void)
 {
 	int slot;
-	register int number, wantsDos;
+	int number, wantsDos;
 
 	wantsDos = wantedKinds.files;
 	*dosSlot = DOS_SLOT;
@@ -632,7 +632,7 @@ void far startInterruptCounts(void)
 }
 
 /* the program may have a handler of its own there now; then it stays */
-static void near pascal unhookInterrupt(register int slot, register int number)
+static void near pascal unhookInterrupt(int slot, int number)
 {
 	if (!linkOpen) {
 		if (monitorRuns)
@@ -646,7 +646,7 @@ static void near pascal unhookInterrupt(register int slot, register int number)
 void far stopInterruptCounts(void)
 {
 	int number;
-	register int slot, wantsDos;
+	int slot, wantsDos;
 
 	wantsDos = wantedKinds.files;
 	if (wantedKinds.interrupts)
@@ -667,10 +667,10 @@ int far subfunctionsSeen(void)
 	return listCount(functionCounts);
 }
 
-void far pascal interruptName(char *to, register int n)
+void far pascal interruptName(char *to, int n)
 {
 	unsigned char number;
-	register numberName *p = commonInterrupts;
+	numberName *p = commonInterrupts;
 
 	number = interrupts[n - 1].number;
 	while (p->name) {
@@ -693,10 +693,10 @@ numberName dosFunctions[] = {
 	{ 0 }
 };
 
-void far pascal callName(char *to, int number, register int function)
+void far pascal callName(char *to, int number, int function)
 {
 	int found = 0;
-	register numberName *p;
+	numberName *p;
 
 	if (number == INT_DOS)
 		for (p = dosFunctions; p->name; p++) {
@@ -712,10 +712,10 @@ void far pascal callName(char *to, int number, register int function)
 		sprintf(to, "INT %.2XH/%.2XH", number, function);
 }
 
-void far pascal subfunctionLine(register char *to, int n, unsigned long *time, unsigned long *calls)
+void far pascal subfunctionLine(char *to, int n, unsigned long *time, unsigned long *calls)
 {
 	char name[12];
-	register subfunctionCount *s;
+	subfunctionCount *s;
 
 	if ((s = listItem(functionCounts, n)) != 0) {
 		callName(name, s->number, s->function);
@@ -729,10 +729,10 @@ void far pascal subfunctionLine(register char *to, int n, unsigned long *time, u
 /* ---- from TDREMOTE */
 
 /* bug (read, not run): a NUMBER from 80h on is a negative int, which watchedBy() does not find */
-void far pascal interruptPacket(register remoteCall *p)
+void far pascal interruptPacket(remoteCall *p)
 {
 	subfunctionCount *s;
-	register int slot;
+	int slot;
 
 	slot = watchedBy(p->number) - 1;
 	if (slot == -1 && p->number == INT_DOS)
@@ -757,7 +757,7 @@ void far pascal interruptPacket(register remoteCall *p)
 	}
 }
 
-void far pascal filePacket(register int ax, register int bx)
+void far pascal filePacket(int ax, int bx)
 {
 	programAx = ax;
 	REG16(ebx) = bx;
@@ -770,9 +770,9 @@ void far pascal filePacket(register int ax, register int bx)
 #define WI_INTERRUPT	0x7001		/* a watchedInterrupt */
 #define WI_END		0x7002
 
-int far pascal writeInterrupts(register int file)
+int far pascal writeInterrupts(int file)
 {
-	register int i;
+	int i;
 
 	writeRecordToFile(file, WATCHED_BEGIN, 0, 0);
 	for (i = 0; i < interruptCount; i++)
@@ -786,7 +786,7 @@ int far pascal readInterrupts(int file)
 	unsigned id;
 	int length;
 	watchedInterrupt record;
-	register int failed = 0, n;
+	int failed = 0, n;
 
 	clearInterruptCounts();
 	interruptCount = 0;
@@ -819,10 +819,10 @@ int far pascal readInterrupts(int file)
 #define IC_EVENT	0x5005
 #define IC_END		0x5006
 
-void far pascal writeInterruptCounts(register int file)
+void far pascal writeInterruptCounts(int file)
 {
 	int count;
-	register int i;
+	int i;
 
 	count = listCount(functionCounts);
 	writeRecordToFile(file, COUNTS_BEGIN, 0, 0);
@@ -849,7 +849,7 @@ void far pascal writeInterruptCounts(register int file)
 
 /* bugs (read, not run): as in interruptPacket(), the counts of a NUMBER from 80h on are lost; and nothing is done against no
    memory for a subfunction, whose counts go to address 0 then */
-int far pascal readInterruptCounts(register int file)
+int far pascal readInterruptCounts(int file)
 {
 	window *w;
 	int failed = 0;
@@ -922,9 +922,9 @@ int far pascal readInterruptCounts(register int file)
 
 /* bug (read, not run): the numbers for the monitor, hookedInterrupts[], stay where they were: with TD386 a slot then calls
    the old handler of another interrupt */
-void far pascal removeInterrupt(register int slot)
+void far pascal removeInterrupt(int slot)
 {
-	register int i;
+	int i;
 	void (far *own)(void);
 
 	if (interruptCount != 0) {
@@ -940,7 +940,7 @@ void far pascal removeInterrupt(register int slot)
 
 void far pascal addInterrupt(int number)
 {
-	register watchedInterrupt *p;
+	watchedInterrupt *p;
 
 	if (!watchedBy(number)) {
 		p = &interrupts[interruptCount];
@@ -952,9 +952,9 @@ void far pascal addInterrupt(int number)
 	}
 }
 
-int far watchedBy(register int number)
+int far watchedBy(int number)
 {
-	register int i;
+	int i;
 
 	for (i = 0; i < interruptCount; i++)
 		if (interrupts[i].number == number)

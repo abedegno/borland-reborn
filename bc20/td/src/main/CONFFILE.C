@@ -27,7 +27,7 @@ extern char forWindows;			/* the settings are those of TDW */
 #endif
 
 /* or -1 at the end of the file */
-static int near pascal readOneByte(register int file)
+static int near pascal readOneByte(int file)
 {
 	unsigned char c;
 
@@ -35,7 +35,7 @@ static int near pascal readOneByte(register int file)
 }
 
 /* pass over the text at the start, which ends with a Ctrl-Z, and look at the mark and the format */
-int far pascal findMark(register int file)
+int far pascal findMark(int file)
 {
 	int length;
 	int c;
@@ -55,7 +55,7 @@ int far pascal findMark(register int file)
 	return 0;
 }
 
-int far pascal putStart(register int file, register char *title)
+int far pascal putStart(int file, char *title)
 {
 	char c;
 
@@ -67,7 +67,7 @@ int far pascal putStart(register int file, register char *title)
 	return write(file, &c, 1) != 1 ? 0 : 1;
 }
 
-unsigned far pascal readHeader(register int file, register int *length)
+unsigned far pascal readHeader(int file, int *length)
 {
 	unsigned id = CR_END;
 
@@ -76,20 +76,20 @@ unsigned far pascal readHeader(register int file, register int *length)
 	return id;
 }
 
-int far pascal readRecordFromFile(int file, register int length, register void *to)
+int far pascal readRecordFromFile(int file, int length, void *to)
 {
 	if (length && read(file, to, length) != length)
 		return 0;
 	return 1;
 }
 
-int far pascal skipRecord(register int file, register int length)
+int far pascal skipRecord(int file, int length)
 {
 	return lseek(file, (long)length, SEEK_CUR) != -1L;
 }
 
 /* bug (read, not run): only the data is checked, so a full disk goes unnoticed when it ends within a header */
-int far pascal writeRecordToFile(register int file, int id, int length, register void *from)
+int far pascal writeRecordToFile(int file, int id, int length, void *from)
 {
 	write(file, &id, 2);
 	write(file, &length, 2);

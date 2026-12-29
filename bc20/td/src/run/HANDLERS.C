@@ -102,14 +102,14 @@ int far dosDepth(void)
 /* DOS cannot be called now: it is at work, and not in one of the functions for the console, which let others in */
 int far dosBusy(void)
 {
-	register unsigned function;
+	unsigned function;
 
 	asm	mov	ax, word ptr cs:dosFunction
 	function = _AH;
 	return *dosActive != 0 && (function == 0 || function >= 13);
 }
 
-void far setDosFunction(register int ax)
+void far setDosFunction(int ax)
 {
 	_AX = ax;
 	asm	mov	word ptr cs:dosFunction, ax

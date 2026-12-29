@@ -26,10 +26,8 @@
 
 /* `register' depends on what is left of a function */
 #ifdef PROFILER
-#define WITH_BYTES
 #define ONLY_TEXT	register
 #else
-#define WITH_BYTES	register
 #define ONLY_TEXT
 #endif
 
@@ -55,16 +53,16 @@ int textAtColumn;			/* from textAtCursor(): where the text begins in its line. -
 
 fileView * far pascal newFileView(viewColourer colour)
 {
-	register fileView *v;
+	fileView *v;
 
 	if ((v = newZeroed(sizeof(fileView))) != 0)
 		v->colour = colour;
 	return v;
 }
 
-int far pascal openView(register fileView *v, char *name, int access)
+int far pascal openView(fileView *v, char *name, int access)
 {
-	register readFile *f;
+	readFile *f;
 
 	closeView(v);
 	f = openBufferedFile(name, access);
@@ -79,9 +77,9 @@ int far pascal openView(register fileView *v, char *name, int access)
 }
 
 /* when another view has moved the file, move it back to the line that this one left it at */
-void far pascal followFile(register fileView *v)
+void far pascal followFile(fileView *v)
 {
-	register readFile *f;
+	readFile *f;
 
 	if (v && (f = fileOfHandle(&v->handle)) != 0 && v->atLine != f->line && v->kind != FV_BYTES) {
 		long line = v->atLine;
@@ -95,7 +93,7 @@ void far pascal followFile(register fileView *v)
 	}
 }
 
-void far pascal closeView(register fileView *v)
+void far pascal closeView(fileView *v)
 {
 	if (v) {
 		if (v->handle) {
@@ -106,7 +104,7 @@ void far pascal closeView(register fileView *v)
 	}
 }
 
-void far pascal disposeView(register fileView *v)
+void far pascal disposeView(fileView *v)
 {
 	if (v) {
 		releaseFileHandle(v->handle);
@@ -118,7 +116,7 @@ void far pascal disposeView(register fileView *v)
 }
 
 /* in the frame, behind the title */
-static void near pascal showLineNumber(register window *w, register fileView *v, long line)
+static void near pascal showLineNumber(window *w, fileView *v, long line)
 {
 	char text[10];
 
@@ -128,7 +126,7 @@ static void near pascal showLineNumber(register window *w, register fileView *v,
 		readLines(v, &v->lines, v->top, insideHeight(w));
 }
 
-static void near pascal showCursorPlace(register window *w, register fileView *v)
+static void near pascal showCursorPlace(window *w, fileView *v)
 {
 	place at;
 
@@ -145,7 +143,7 @@ static void near pascal showCursorPlace(register window *w, register fileView *v
 	}
 }
 
-long far pascal cursorLine(register fileView *v)
+long far pascal cursorLine(fileView *v)
 {
 	return v->top + v->row + 1;
 }
@@ -153,7 +151,7 @@ long far pascal cursorLine(register fileView *v)
 /* colour the marked text.
    bug (read, not run): a mark of more than 80 characters does not show. The part next to where it was begun should, but the wrong one of the
    two ends is moved */
-static void near pascal showMark(register window *w, register fileView *v, int height)
+static void near pascal showMark(window *w, fileView *v, int height)
 {
 	rectangle area = w->inside;
 	int from = v->markFrom - v->shift + ARROW_COLUMNS - 1;
@@ -184,16 +182,16 @@ static void near pascal showMark(register window *w, register fileView *v, int h
 	}
 }
 
-static void near pascal unmark(register window *w, register fileView *v)
+static void near pascal unmark(window *w, fileView *v)
 {
 	v->markFrom = 0;
 	showView(w, v, PS_DRAW);
 }
 
 /* columns for text */
-int far pascal viewWidth(window *w, register fileView *v)
+int far pascal viewWidth(window *w, fileView *v)
 {
-	register int width;
+	int width;
 
 	width = insideWidth(w);
 	if (v->kind & FV_ARROWS)
@@ -201,7 +199,7 @@ int far pascal viewWidth(window *w, register fileView *v)
 	return width;
 }
 
-void far pascal showView(register window *w, register fileView *v, int what)
+void far pascal showView(window *w, fileView *v, int what)
 {
 	int height;
 	int beyond;
@@ -264,10 +262,10 @@ void far pascal showView(register window *w, register fileView *v, int what)
 }
 
 /* the cursor's column is counted from SHIFT and may be out of the pane. Changes both so that it is inside; the new shift */
-int far pascal shiftInto(register fileView *v, int shift, int width)
+int far pascal shiftInto(fileView *v, int shift, int width)
 {
 	int n;
-	register int most = LINE_SIZE - width;
+	int most = LINE_SIZE - width;
 
 	if (v->column < 0) {
 		n = smaller(v->column, -tabSize);
@@ -288,7 +286,7 @@ int far pascal shiftInto(register fileView *v, int shift, int width)
 
 /* the keys that move the cursor in this pane and in that of a dump. Changes the place, which may be outside the pane then;
    0 when KEY is another */
-int far pascal moveByKey(int key, register char *column, register char *row, long *line, int page, int across)
+int far pascal moveByKey(int key, char *column, char *row, long *line, int page, int across)
 {
 	int direction = 1;
 
@@ -336,7 +334,7 @@ int far pascal moveByKey(int key, register char *column, register char *row, lon
 }
 
 /* show the file from LINE and column SHIFT on, but so that the cursor is in the pane; 1 when it was not there yet */
-static int near pascal scrollTo(window *w, register fileView *v, long line, int shift)
+static int near pascal scrollTo(window *w, fileView *v, long line, int shift)
 {
 	int width;
 	int n;
@@ -345,7 +343,7 @@ static int near pascal scrollTo(window *w, register fileView *v, long line, int 
 	long mark;
 	list *more;
 	int count;
-	register int height;
+	int height;
 
 	width = viewWidth(w, v);
 	height = insideHeight(w);
@@ -397,7 +395,7 @@ static int near pascal scrollTo(window *w, register fileView *v, long line, int 
 /* 0 when the key does nothing here.
    bug (read, not run): Ctrl-Left at the start of the first line that shows takes line 0 of the list. There is none, so the length is that of
    what lies at the start of DGROUP */
-int far pascal viewKey(register window *w, register fileView *v, int key)
+int far pascal viewKey(window *w, fileView *v, int key)
 {
 	int shift = v->shift;
 	long line = v->top;
@@ -562,11 +560,11 @@ end:			if ((shift = strlen(text)) >= width) {
 
 /* go back over the line before the place in F. The line is put into BUFFER, but nobody uses it; 0 at the start of the file.
    bug (read, not run): the line in BUFFER lacks its first character */
-static char * near pascal lineBefore(register char *buffer, int room, readFile *f)
+static char * near pascal lineBefore(char *buffer, int room, readFile *f)
 {
 	int c;
 	int done = 0;
-	register char *p;
+	char *p;
 
 	p = buffer + room;
 	*--p = 0;
@@ -597,9 +595,9 @@ static char * near pascal lineBefore(register char *buffer, int room, readFile *
 	return buffer;
 }
 
-long far pascal seekLine(register fileView *v, long line)
+long far pascal seekLine(fileView *v, long line)
 {
-	register readFile *f;
+	readFile *f;
 
 	f = fileOfHandle(&v->handle);
 	if (v->atLine / 2 > line) {
@@ -616,14 +614,14 @@ long far pascal seekLine(register fileView *v, long line)
 
 /* put blanks for the tabs in LINE. The answer is where character number COLUMN of the file's line is now. *SHOWN is a column
    of the new line, and gets the number of the file's character there */
-int far pascal expandTabs(register char *line, int column, int *shown)
+int far pascal expandTabs(char *line, int column, int *shown)
 {
 	int last;
 	int n;
 	int place;
 	int room;
 	int blanks;
-	register char *p = line;
+	char *p = line;
 
 	last = strlen(line) - 1;
 	if (line[last] == '\n') {
@@ -659,9 +657,9 @@ int far pascal expandTabs(register char *line, int column, int *shown)
 }
 
 /* all of the file; a file of text is read to its end */
-long far pascal countLines(register fileView *v)
+long far pascal countLines(fileView *v)
 {
-	register readFile *f;
+	readFile *f;
 
 	if ((f = fileOfHandle(&v->handle)) == 0)
 		return 0;
@@ -678,7 +676,7 @@ long far pascal countLines(register fileView *v)
 }
 
 /* a new list of the texts of N lines from FIRST on; how many there are */
-int far pascal readLines(register fileView *v, WITH_BYTES list **to, long first, ONLY_TEXT int n)
+int far pascal readLines(register fileView *v, list **to, long first, ONLY_TEXT int n)	/* match: register */
 {
 	int got;
 	int wanted = n;
@@ -731,7 +729,7 @@ int far pascal readLines(register fileView *v, WITH_BYTES list **to, long first,
 	return n;
 }
 
-void far pascal forgetLines(register fileView *v)
+void far pascal forgetLines(fileView *v)
 {
 	if (v && v->lines) {
 		disposeListAndItems(v->lines);
@@ -740,10 +738,10 @@ void far pascal forgetLines(register fileView *v)
 }
 
 /* put the cursor on line atLine, counted from 1. When the pane does not show it, it comes into the upper part; 1 then */
-int far pascal showCentred(window *w, register fileView *v)
+int far pascal showCentred(window *w, fileView *v)
 {
 	long old = v->top;
-	register int height;
+	int height;
 
 	height = insideHeight(w);
 	if (v->top + height - 1 < v->atLine || v->atLine <= v->top) {
@@ -763,14 +761,14 @@ int far pascal showCentred(window *w, register fileView *v)
 }
 
 /* draws or uses the scroll bars, as markCurrentItem() of LISTPANE.C does */
-int far pascal markView(window *w, register fileView *v, int what)
+int far pascal markView(window *w, fileView *v, int what)
 {
 	if (v) {
 		int key;
 		int result = 1;
 		int barHeight;
 		int barWidth;
-		register int shift = v->shift;
+		int shift = v->shift;
 		int done = 0;
 		int first = 0;			/* the key that the bars gave for the first time */
 		int most;			/* the largest shift */
@@ -850,7 +848,7 @@ again:
 }
 
 /* LINE is counted from 1; 1 when it did not show yet */
-int far pascal goToLine(register window *w, register fileView *v, long line)
+int far pascal goToLine(window *w, fileView *v, long line)
 {
 	setState(STATE_WAIT);
 	followFile(v);
@@ -900,7 +898,7 @@ void far forgetSourceFile(void)
 
 /* the text of a line of the source, without the blanks that indent it; empty when there is no such file.
    TO needs ROOM characters and one more for the 0 */
-void far pascal sourceLine(register sourcePlace *place, register char *to, int room)
+void far pascal sourceLine(sourcePlace *place, char *to, int room)
 {
 	char path[80];
 
@@ -925,9 +923,9 @@ void far pascal sourceLine(register sourcePlace *place, register char *to, int r
 }
 
 /* which character of line LINE shows at COLUMN: the tabs count as one. -1 for a file of bytes */
-int far pascal placeInLine(register fileView *v, unsigned line, int column)
+int far pascal placeInLine(fileView *v, unsigned line, int column)
 {
-	register readFile *f;
+	readFile *f;
 
 	if (!(v->kind & FV_BYTES)) {
 		f = fileOfHandle(&v->handle);
@@ -962,7 +960,7 @@ int far columnFound(void)
 #define WRITE_ERROR	37		/* errors: "Error writing to file" */
 
 /* asks for a line, or an offset in a file of bytes, and goes there; 1 when it did */
-int far pascal askWhereTo(WITH_BYTES window *w, register fileView *v, list **history)
+int far pascal askWhereTo(window *w, fileView *v, list **history)
 {
 	char *line;
 	union {
@@ -1004,11 +1002,11 @@ int far pascal askWhereTo(WITH_BYTES window *w, register fileView *v, list **his
 
 #ifndef PROFILER
 /* put the readFile at the byte that the cursor is on; the cursor's column */
-static int far pascal seekToCursor(register fileView *v)
+static int far pascal seekToCursor(fileView *v)
 {
 	long at;
 	readFile *f;
-	register int column;
+	int column;
 
 	at = (v->top + v->row) * BYTES_IN_LINE;
 	if ((f = fileOfHandle(&v->handle)) == 0)
@@ -1028,11 +1026,11 @@ static int far pascal seekToCursor(register fileView *v)
    bug (read, not run): when bytes are asked for, the old ones are not given back.
    bug (read, not run): when bytes differ in the middle, the search goes on behind them and not one byte after the start, so 01 01 02 is not
    found in 01 01 01 02 */
-int far pascal searchFileView(window *w, register fileView *v, int again, list **history)
+int far pascal searchFileView(window *w, fileView *v, int again, list **history)
 {
 	char *wanted = 0;
 	int size;
-	WITH_BYTES readFile *f;
+	readFile *f;
 
 	if ((f = fileOfHandle(&v->handle)) == 0)
 		return 0;
@@ -1127,9 +1125,9 @@ int far pascal searchFileView(window *w, register fileView *v, int again, list *
 
 #ifdef PROFILER
 /* prints a line, counted from 0, behind TEXT; 0 at the end of the file */
-int far pascal printFileLine(register fileView *v, unsigned line, char *text)
+int far pascal printFileLine(fileView *v, unsigned line, char *text)
 {
-	register readFile *f;
+	readFile *f;
 
 	f = fileOfHandle(&v->handle);
 	seekLine(v, (long)line);
@@ -1148,12 +1146,12 @@ int far pascal printFileLine(register fileView *v, unsigned line, char *text)
 }
 #else
 /* asks for bytes, and writes them into the file from the cursor on */
-void far pascal changeBytes(window *w, register fileView *v, list **history)
+void far pascal changeBytes(window *w, fileView *v, list **history)
 {
 	char *bytes = 0;
 	int size;
 	long at;
-	register readFile *f;
+	readFile *f;
 
 	if ((size = askBytes(&bytes, &listTitles[ASK_NEW_BYTES], history)) > 0 && (f = fileOfHandle(&v->handle)) != 0) {
 		seekToCursor(v);

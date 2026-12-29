@@ -26,7 +26,7 @@ void far startBreakpoints(void)
 static int near pascal findBreakpoint(breakpointTest test, void *context)
 {
 	int count;
-	register int n, result;
+	int n, result;
 
 	count = listCount(breakpoints);
 	for (n = 1; n <= count; n++) {
@@ -38,53 +38,53 @@ static int near pascal findBreakpoint(breakpointTest test, void *context)
 	return 0;
 }
 
-static int near pascal isOff(register breakpoint *b)
+static int near pascal isOff(breakpoint *b)
 {
 	return b->disabled || b->condition == BC_NOT_SET;
 }
 
-int far isAt(register breakpoint *b, register address *at)
+int far isAt(breakpoint *b, address *at)
 {
 	return !isOff(b) && !b->isGlobal && compareAddresses(&b->at, at) == 0;
 }
 
-int far pascal breakpointAt(register address *at)
+int far pascal breakpointAt(address *at)
 {
 	return findBreakpoint((breakpointTest)isAt, at);
 }
 
-int far pascal isTemporary(register address *at)
+int far pascal isTemporary(address *at)
 {
 	if (temporary.passCount == 0)
 		return 0;
 	return isAt(&temporary, at);
 }
 
-int far isAtPlace(register breakpoint *b, register sourcePlace *place)
+int far isAtPlace(breakpoint *b, sourcePlace *place)
 {
 	return !isOff(b) && !b->isGlobal && memcmp(&b->u.place, place, sizeof(sourcePlace)) == 0
 		&& (!isWindows() || moduleNumberOfCode(&b->at) == place->module);
 }
 
-int far pascal breakpointAtPlace(register sourcePlace *place)
+int far pascal breakpointAtPlace(sourcePlace *place)
 {
 	return findBreakpoint((breakpointTest)isAtPlace, place);
 }
 
 /* the global ones are the first in the list */
-int far hasNumber(register breakpoint *b, register int hardware)
+int far hasNumber(breakpoint *b, int hardware)
 {
 	if (!b->isGlobal)
 		return -1;
 	return !isOff(b) && b->u.hardware == hardware;
 }
 
-int far pascal breakpointOfHardware(register int hardware)
+int far pascal breakpointOfHardware(int hardware)
 {
 	return findBreakpoint((breakpointTest)hasNumber, (void *)hardware);
 }
 
-void far pascal toggleBreakpoint(register address *at)
+void far pascal toggleBreakpoint(address *at)
 {
 	if (breakpointAt(at))
 		clearBreakpoint(at);
@@ -92,15 +92,15 @@ void far pascal toggleBreakpoint(register address *at)
 		setBreakpoint(at);
 }
 
-int far isBehind(register breakpoint *b, register address *at)
+int far isBehind(breakpoint *b, address *at)
 {
 	return compareAddresses(&b->at, at) > 0;
 }
 
 /* put a new breakpoint into the list; its number */
-static int near pascal insertBreakpoint(register breakpoint *b)
+static int near pascal insertBreakpoint(breakpoint *b)
 {
-	register int n;
+	int n;
 
 	b->nameKind = NAME_ANY;
 	b->passCount = 1;
@@ -115,7 +115,7 @@ static int near pascal insertBreakpoint(register breakpoint *b)
 	return 0;
 }
 
-int far pascal canBreakAt(register address *at)
+int far pascal canBreakAt(address *at)
 {
 	if (!isWritable(at)) {
 		showMessage(&errors[CANNOT_BREAK_HERE]);
@@ -134,9 +134,9 @@ int far memoryForBreakpoint(void)
 }
 
 /* a new breakpoint at an address, in the place of one that is there */
-int far pascal setBreakpoint(register address *at)
+int far pascal setBreakpoint(address *at)
 {
-	register breakpoint *b;
+	breakpoint *b;
 
 	if (!canBreakAt(at))
 		return 0;
@@ -152,7 +152,7 @@ int far pascal setBreakpoint(register address *at)
 	return 0;
 }
 
-int far passNumber(register breakpoint *b, register int *n)
+int far passNumber(breakpoint *b, int *n)
 {
 	if (b->isGlobal && b->at.offset <= *n) {
 		(*n)++;
@@ -173,7 +173,7 @@ static int near freeNumber(void)
 
 int far newGlobalBreakpoint(void)
 {
-	register breakpoint *b;
+	breakpoint *b;
 
 	if (memoryForBreakpoint() && (b = newZeroed(sizeof(breakpoint))) != 0) {
 		b->isGlobal = 1;
@@ -185,13 +185,13 @@ int far newGlobalBreakpoint(void)
 	return 0;
 }
 
-static int near pascal isInHardware(register breakpoint *b)
+static int near pascal isInHardware(breakpoint *b)
 {
 	return b->isGlobal && b->u.hardware != NO_HARDWARE;
 }
 
 /* the old parts are disposed of. The caller sets the two counts */
-void far pascal setExpression(register expression *e, char *text, void *code, register void *types)
+void far pascal setExpression(expression *e, char *text, void *code, void *types)
 {
 	dispose(e->text);
 	dispose(e->code);
@@ -204,7 +204,7 @@ void far pascal setExpression(register expression *e, char *text, void *code, re
 /* dispose of what a breakpoint points to, and of its hardware; the record itself is left.
    bug (read, not run): format is never given back. And a BC_CHANGED that the hardware watches is taken for a BC_HARDWARE, so
    the text and the contents of it are not given back either */
-int far disposeBreakpoint(register breakpoint *b)
+int far disposeBreakpoint(breakpoint *b)
 {
 	setExpression(&b->action, 0, 0, 0);
 	if (isInHardware(b)) {
@@ -218,7 +218,7 @@ int far disposeBreakpoint(register breakpoint *b)
 	return 1;
 }
 
-int far clearIfAt(register breakpoint *b, address *at, register int n)
+int far clearIfAt(breakpoint *b, address *at, int n)
 {
 	if (compareAddresses(&b->at, at) == 0) {
 		disposeBreakpoint(b);
@@ -229,7 +229,7 @@ int far clearIfAt(register breakpoint *b, address *at, register int n)
 	return 1;
 }
 
-void far pascal clearBreakpoint(register address *at)
+void far pascal clearBreakpoint(address *at)
 {
 	forEach(breakpoints, (visitor)clearIfAt, at);
 }
@@ -250,7 +250,7 @@ int far clearAllBreakpoints(void)
 }
 
 /* write the INT3. Where the program stands there is none, or it could not go on; its byte is kept all the same */
-int far plantBreakpoint(register breakpoint *b)
+int far plantBreakpoint(breakpoint *b)
 {
 	address at;
 
@@ -265,7 +265,7 @@ int far plantBreakpoint(register breakpoint *b)
 
 void far plantBreakpoints(void)
 {
-	register int n;
+	int n;
 
 	forEach(breakpoints, (visitor)plantBreakpoint, 0);
 	if (temporary.passCount) {
@@ -279,7 +279,7 @@ void far plantBreakpoints(void)
 	plantMessageBreaks();
 }
 
-int far liftBreakpoint(register breakpoint *b)
+int far liftBreakpoint(breakpoint *b)
 {
 	address at;
 
@@ -306,7 +306,7 @@ void far liftBreakpoints(void)
 	temporary.passCount = 0;
 }
 
-void far pascal setTemporary(register address *at)
+void far pascal setTemporary(address *at)
 {
 	temporary.passCount = 1;
 	temporary.at = *at;
@@ -322,13 +322,13 @@ list * far breakpointList(void)
 	return breakpoints;
 }
 
-breakpoint * far pascal breakpointNumbered(register int n)
+breakpoint * far pascal breakpointNumbered(int n)
 {
 	return listItem(breakpoints, n);
 }
 
 /* its line in the list of breakpoints */
-void far breakpointText(register char *to, register breakpoint *b)
+void far breakpointText(char *to, breakpoint *b)
 {
 	if (!b->isGlobal)
 		b->nameKind = symbolicAddress(&b->at, to, b->nameKind);
@@ -336,7 +336,7 @@ void far breakpointText(register char *to, register breakpoint *b)
 		sprintf(to, "Global_%d%c", b->at.offset, b->u.hardware == NO_HARDWARE ? ' ' : '*');
 }
 
-int far isStepped(register breakpoint *b)
+int far isStepped(breakpoint *b)
 {
 	if (!isOff(b) && b->isGlobal && b->u.hardware == NO_HARDWARE)
 		return 1;
@@ -350,7 +350,7 @@ int far needsStepping(void)
 	return findBreakpoint((breakpointTest)isStepped, 0);
 }
 
-void far pascal dropHardware(register breakpoint *b)
+void far pascal dropHardware(breakpoint *b)
 {
 	if (isInHardware(b)) {
 		dropHardwareBreak(b->u.hardware);
@@ -358,7 +358,7 @@ void far pascal dropHardware(register breakpoint *b)
 	}
 }
 
-void far pascal useHardware(register breakpoint *b)
+void far pascal useHardware(breakpoint *b)
 {
 	if (hasHardware && b->isGlobal && b->condition != BC_NOT_SET && b->disabled != 1) {
 		dropHardware(b);
@@ -370,41 +370,41 @@ void far pascal useHardware(register breakpoint *b)
 }
 
 /* these are for findBreakpoint(), and give 0 so that it goes through all */
-int far plantIfIn(register breakpoint *b, register unsigned segment)
+int far plantIfIn(breakpoint *b, unsigned segment)
 {
 	if (b->at.segment == segment)
 		plantBreakpoint(b);
 	return 0;
 }
 
-void far pascal plantTemporaryIn(register unsigned segment)
+void far pascal plantTemporaryIn(unsigned segment)
 {
 	if (temporary.passCount)
 		plantIfIn(&temporary, segment);
 }
 
 /* without a CS the program stands nowhere, and all INT3s are written */
-void far pascal plantIn(register unsigned segment)
+void far pascal plantIn(unsigned segment)
 {
 	programCounter.segment = 0;
 	findBreakpoint((breakpointTest)plantIfIn, (void *)segment);
 	plantTemporaryIn(segment);
 }
 
-int far liftIfIn(register breakpoint *b, register unsigned segment)
+int far liftIfIn(breakpoint *b, unsigned segment)
 {
 	if (b->at.segment == segment)
 		liftBreakpoint(b);
 	return 0;
 }
 
-void far pascal liftTemporaryIn(register unsigned segment)
+void far pascal liftTemporaryIn(unsigned segment)
 {
 	if (temporary.passCount)
 		liftIfIn(&temporary, segment);
 }
 
-void far pascal liftFrom(register unsigned segment)
+void far pascal liftFrom(unsigned segment)
 {
 	programCounter.segment = 0;
 	findBreakpoint((breakpointTest)liftIfIn, (void *)segment);
@@ -412,7 +412,7 @@ void far pascal liftFrom(register unsigned segment)
 }
 
 /* remember what the memory of a BC_CHANGED holds now */
-void far keepContents(register breakpoint *b)
+void far keepContents(breakpoint *b)
 {
 	if (b->when.memory.where > BW_MEMORY)
 		movmem((void *)b->when.memory.at.offset, b->when.memory.contents, b->when.memory.size);
@@ -420,7 +420,7 @@ void far keepContents(register breakpoint *b)
 		readBlock(b->when.memory.contents, &b->when.memory.at, b->when.memory.size);
 }
 
-int far keepIfWatched(register breakpoint *b)
+int far keepIfWatched(breakpoint *b)
 {
 	if (b->condition == BC_CHANGED)
 		keepContents(b);
@@ -432,7 +432,7 @@ int far keepAllContents(void)
 	return findBreakpoint((breakpointTest)keepIfWatched, 0);
 }
 
-int far relocate(register breakpoint *b, register segmentMove *move)
+int far relocate(breakpoint *b, segmentMove *move)
 {
 	if (b->at.segment == move->from)
 		b->at.segment = move->to;
@@ -445,7 +445,7 @@ int far relocate(register breakpoint *b, register segmentMove *move)
 	return 1;
 }
 
-void far breakpointsMoved(register int segment, register int number, int back)
+void far breakpointsMoved(int segment, int number, int back)
 {
 	segmentMove move;
 

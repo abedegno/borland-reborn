@@ -15,7 +15,7 @@ static char driverName[] = "TDHDEBUG";
 static int driver = -1;			/* the open file */
 static hardwareReply replyOfDriver;	/* the answer to HC_STATUS */
 
-static int near pascal ask(register hardwareRequest *request, register hardwareReply *reply)
+static int near pascal ask(hardwareRequest *request, hardwareReply *reply)
 {
 	if (_write(driver, request, sizeof(hardwareRequest)) != -1 && _read(driver, reply, sizeof(hardwareReply)) != -1)
 		return reply->status;
@@ -39,11 +39,11 @@ void far pascal openHardwareDebugger(void far *whenItStops)
 	}
 }
 
-int far pascal setInHardware(register breakpoint *b)
+int far pascal setInHardware(breakpoint *b)
 {
 	hardwareRequest request;
 	hardwareReply reply;
-	register int status;
+	int status;
 
 	request.command = HC_SET;
 	request.u.breaks.access = b->when.hardware.access;
@@ -61,7 +61,7 @@ int far pascal setInHardware(register breakpoint *b)
 	return -status;
 }
 
-int far pascal watchMemoryBreak(register breakpoint *b)
+int far pascal watchMemoryBreak(breakpoint *b)
 {
 	hardwareRequest request;
 	hardwareReply reply;

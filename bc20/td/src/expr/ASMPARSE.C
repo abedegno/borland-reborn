@@ -95,7 +95,7 @@ int onlyType;			/* the text is a type and nothing else: near, far and ptr make p
 static char near readExpression(void);
 
 /* 1 when DIGIT is one of a number with BASE */
-static int near pascal isDigitOf(register char digit, register char base)
+static int near pascal isDigitOf(char digit, char base)
 {
 	return digit >= 0 && digit < base;
 }
@@ -104,7 +104,7 @@ static int near pascal isDigitOf(register char digit, register char base)
 static void near pascal readString(char quote)
 {
 	char c;
-	register char *p = nameOfToken;
+	char *p = nameOfToken;
 
 	tokenLength = 0;
 	for (;;) {
@@ -150,8 +150,8 @@ int far scanAssemblerToken(void)
 			long n;
 			extended all;
 		} number;
-		register int base;
-		register int isWrong = 0;
+		int base;
+		int isWrong = 0;
 
 		base = 0;
 		hasRadixR = 0;
@@ -230,7 +230,7 @@ int far scanAssemblerToken(void)
 		tokenNumber.real = number.all;
 		currentKind = TK_INTEGER;
 	} else if (isNameStart(c)) {
-		register char *p = nameOfToken;
+		char *p = nameOfToken;
 
 		do {
 			*p++ = c;
@@ -242,7 +242,7 @@ int far scanAssemblerToken(void)
 		else if ((operatorOfToken = registerName()) >= 0)
 			currentKind = TK_REGISTER;
 		else if (!wordsAreNames && (operatorOfToken = findTextIgnoringCase(wordOperators, nameOfToken)) >= 0) {
-			register operatorMeaning *meaning = &wordMeanings[operatorOfToken];
+			operatorMeaning *meaning = &wordMeanings[operatorOfToken];
 
 			operatorOfToken = meaning->op;
 			operatorFlags = meaning->flags;
@@ -270,7 +270,7 @@ done:
 }
 
 /* makes P a far pointer to TYPE */
-static void near pascal makeFarPointer(register node *p, register int type)
+static void near pascal makeFarPointer(node *p, int type)
 {
 	typeBuffer t;
 
@@ -283,7 +283,7 @@ static void near pascal makeFarPointer(register node *p, register int type)
 }
 
 /* when a segment was given, puts segment:offset above node NUMBER, which makes it a far pointer to TYPE. Gives the top */
-static char near pascal withSegment(char number, register int type)
+static char near pascal withSegment(char number, int type)
 {
 	if (segmentNode != NO_NODE && expressionError == NO_ERROR) {
 		number = makeNode(NK_OPERATOR, OP_COLON, type, segmentNode, number, 0);
@@ -298,7 +298,7 @@ static char near pascal withSegment(char number, register int type)
 static char far readOperand(void)
 {
 	char number, n, segment;
-	register node *p;
+	node *p;
 
 	number = makeNode(NK_OPERAND, 0, 0, NO_NODE, NO_NODE, 0);
 	p = &nodeList[number];
@@ -332,7 +332,7 @@ static char far readOperand(void)
 		p = &nodeList[number];
 		if (expressionError == NO_ERROR && classOfType(p->type) != TC_FUNCTION
 		    && (bracketDepth || wantsAddress || *exprText == '[')) {
-			register int type = makePointerTo(p->type, DATA_FAR);
+			int type = makePointerTo(p->type, DATA_FAR);
 
 			number = makeNode(NK_OPERATOR, OP_AND, type, NO_NODE, number, 0);
 		}
@@ -401,7 +401,7 @@ static char far readOperand(void)
 static char near bracketLevel(void)
 {
 	char number, segment, index;
-	register int hasBrackets = 0;
+	int hasBrackets = 0;
 
 	segment = segmentNode;
 	if (currentKind == TK_OPERATOR && operatorOfToken == OP_INDEX) {
@@ -469,7 +469,7 @@ static char near byteLevel(void)
 	if (currentKind == TK_OPERATOR && isOneOf(operatorOfToken, byteOperators, COUNT(byteOperators))) {
 		char op, right;
 		node old;
-		register int type;
+		int type;
 
 		op = operatorOfToken;
 		scanAssemblerToken();
@@ -489,7 +489,7 @@ static char near signLevel(void)
 	if (currentKind == TK_OPERATOR && isOneOf(operatorOfToken, signs, COUNT(signs))) {
 		char op, right;
 		node old;
-		register int type;
+		int type;
 
 		op = operatorOfToken;
 		scanAssemblerToken();
@@ -508,7 +508,7 @@ static char near memberLevel(void)
 	unsigned offset, mask;
 	char bits, object;
 	node old;
-	register node *p;
+	node *p;
 
 	number = signLevel();
 	p = &nodeList[number];
@@ -541,7 +541,7 @@ static char near memberLevel(void)
 				p->flags |= NF_UNSCALED;
 				takeRoomForKind(p, typeKind(p->type));
 				if (wantsAddress || bracketDepth) {
-					register int type = makePointerTo(p->type, DATA_FAR);
+					int type = makePointerTo(p->type, DATA_FAR);
 
 					number = makeNode(NK_OPERATOR, OP_AND, type, NO_NODE, number, 0);
 					nodeList[number].flags |= NF_UNSCALED;
@@ -556,15 +556,15 @@ static char near memberLevel(void)
 }
 
 /* 1 when an operand of OP may be a pointer */
-static int near pascal takesPointer(register int op)
+static int near pascal takesPointer(int op)
 {
 	return isOneOf(op, pointerOperators, COUNT(pointerOperators));
 }
 
 /* the type of whole numbers that have SIZE bytes, or 0 when that is 0 */
-static int near pascal integerTypeOf(register int size, register int isUnsigned)
+static int near pascal integerTypeOf(int size, int isUnsigned)
 {
-	register int type = 0;
+	int type = 0;
 
 	if (size) {
 		if (size-- > 2)
@@ -576,7 +576,7 @@ static int near pascal integerTypeOf(register int size, register int isUnsigned)
 
 /* looks whether OP takes the nodes *LEFT and *RIGHT, and puts casts above them: to long double when one of them is real,
    and to the larger one of two whole numbers */
-static void near pascal matchOperands(register char *left, register char *right, char op)
+static void near pascal matchOperands(char *left, char *right, char op)
 {
 	if (!onlyParse) {
 		node *l = &nodeList[*left], *r = &nodeList[*right];
@@ -615,7 +615,7 @@ static void near pascal matchOperands(register char *left, register char *right,
 }
 
 /* operands that OPERAND reads, with any of the COUNT operators in LIST between them; they belong together from the left */
-static char near pascal operatorLevel(register level operand, int *list, register int count)
+static char near pascal operatorLevel(level operand, int *list, int count)
 {
 	char left, op, right;
 
@@ -654,7 +654,7 @@ static char near notLevel(void)
 	if (currentKind == TK_OPERATOR && operatorOfToken == OP_COMPLEMENT) {
 		char op, right;
 		node old;
-		register int type;
+		int type;
 
 		op = operatorOfToken;
 		scanAssemblerToken();
@@ -692,7 +692,7 @@ static char near segmentLevel(void)
 
 /* reads the name of a type or a size, and a ptr behind it. *TYPE becomes UNKNOWN_TYPE for another name or keyword
    (0 for a keyword while onlyType is set), and stays as it is for another token */
-static void near pascal readAssemblerType(register int *type)
+static void near pascal readAssemblerType(int *type)
 {
 	typeBuffer t;
 
@@ -789,7 +789,7 @@ static char near offsetLevel(void)
 
 	if (currentKind == TK_KEYWORD && (operatorOfToken == AK_OFFSET || operatorOfToken == AK_SEG)) {
 		char segment = segmentNode;
-		register int word = operatorOfToken;
+		int word = operatorOfToken;
 
 		wantsAddress++;
 		scanAssemblerToken();
@@ -808,9 +808,9 @@ static char near offsetLevel(void)
    for every value but one of the type 1Ah. So structures and all others get a cast, too, and no message */
 void far pascal adaptAsmValue(char target, char *number)
 {
-	register node *to = &nodeList[target];
+	node *to = &nodeList[target];
 	node *from;
-	register int toClass;
+	int toClass;
 	int class;
 
 	if (isMemory(to) && !onlyParse) {
@@ -858,7 +858,7 @@ static char near readExpression(void)
 }
 
 /* gets the scanner and the parser ready for TEXT */
-void far pascal startAssemblerText(register char *text)
+void far pascal startAssemblerText(char *text)
 {
 	exprText = text;
 	nextOwnType = parserTypes;
@@ -898,7 +898,7 @@ char far parseInstructionOperand(void)
 }
 
 /* the tree for the expression TEXT; $ is where the program stands. Gives the number of its top */
-char far pascal translateAssemblerText(register char *text)
+char far pascal translateAssemblerText(char *text)
 {
 	startAssemblerText(text);
 	dollarAt = &programCounter;

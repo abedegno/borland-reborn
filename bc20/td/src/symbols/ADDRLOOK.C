@@ -64,12 +64,12 @@ unsigned far pascal segmentHoldingTheSymbol(symbol far *s)
 
 /* comparisons for findSorted() and findFirst(): is what is looked for before the entry of the table (-1), at it (0), or
    behind it (1)? */
-int far pascal compareLineOffset(register unsigned offset, lineRecord far *line)
+int far pascal compareLineOffset(unsigned offset, lineRecord far *line)
 {
 	return compareNumbers(offset, line->offset);
 }
 
-int far pascal compareWithSymbol(register address *at, symbol far *s)
+int far pascal compareWithSymbol(address *at, symbol far *s)
 {
 	address place;
 
@@ -88,10 +88,10 @@ int far pascal compareWithSymbol(register address *at, symbol far *s)
 #pragma codeseg SEGMENT_TEXT "CODE"
 #endif
 /* the same for a segment: 0 when AT is in S */
-int far pascal compareWithSegment(register address *at, segmentRecord far *s)
+int far pascal compareWithSegment(address *at, segmentRecord far *s)
 {
 	address limit;
-	register int order;
+	int order;
 
 	limit.segment = s->segment;
 	limit.offset = s->offset;
@@ -110,7 +110,7 @@ int far pascal compareWithSegment(register address *at, segmentRecord far *s)
 }
 
 /* the record of the segment that AT is in, or 0 */
-segmentRecord far * far pascal whichSegment(register address *at)
+segmentRecord far * far pascal whichSegment(address *at)
 {
 #ifndef PROFILER
 	address place;
@@ -127,7 +127,7 @@ segmentRecord far * far pascal whichSegment(register address *at)
 
 #ifdef PROFILER
 /* the timer found the program at AT: count it for the module */
-void far countAtAddress(register address *at)
+void far countAtAddress(address *at)
 {
 	segmentRecord far *s;
 
@@ -140,7 +140,7 @@ void far countAtAddress(register address *at)
 #endif
 
 /* leaves the segment that AT is in in segmentBefore and segmentFoundNumber */
-FOR_FILE void far findTheSegmentAt(register address *at)
+FOR_FILE void far findTheSegmentAt(address *at)
 {
 #ifdef PROFILER
 	segmentRecord far *s;
@@ -163,14 +163,14 @@ FOR_FILE void far findTheSegmentAt(register address *at)
 }
 
 /* the record of the module that AT is in, or 0 */
-moduleRecord far * far pascal moduleOfAddress(register address *at)
+moduleRecord far * far pascal moduleOfAddress(address *at)
 {
 	findTheSegmentAt(at);
 	return segmentFoundNumber ? moduleRecordAt(segmentBefore.module) : 0;
 }
 
 /* the number of the module that AT is in, or 0 */
-int far pascal moduleNumberOfCode(register address *at)
+int far pascal moduleNumberOfCode(address *at)
 {
 	findTheSegmentAt(at);
 	return segmentFoundNumber ? segmentBefore.module : 0;
@@ -178,7 +178,7 @@ int far pascal moduleNumberOfCode(register address *at)
 
 #ifdef PROFILER
 /* the number of the segment that AT is in, or 0 */
-int far pascal segmentNumberFromAddress(register address *at)
+int far pascal segmentNumberFromAddress(address *at)
 {
 	findTheSegmentAt(at);
 	return segmentFoundNumber;
@@ -186,7 +186,7 @@ int far pascal segmentNumberFromAddress(register address *at)
 #endif
 
 /* the number of the line of AT among the COUNT ones from LINES on. INSIDE gets 1 when the line begins before AT */
-static int near pascal findLine(register address *at, lineRecord far *lines, unsigned count, int *inside)
+static int near pascal findLine(address *at, lineRecord far *lines, unsigned count, int *inside)
 {
 	if (tablesInFile) {
 		int first, middle;
@@ -225,7 +225,7 @@ static int near pascal findLine(register address *at, lineRecord far *lines, uns
 }
 
 /* where the lines of the file that comes as number I in S end */
-static unsigned near pascal endOfLines(segmentRecord far *s, register unsigned i)
+static unsigned near pascal endOfLines(segmentRecord far *s, unsigned i)
 {
 	if (s->correlationCount - 1 > i)
 		return lineRecordAt(correlationRecord(s->correlations + i + 1)->lines)->offset;
@@ -233,7 +233,7 @@ static unsigned near pascal endOfLines(segmentRecord far *s, register unsigned i
 }
 
 /* the line of AT, which is in S, and its file; negative when the line begins before AT; or 0 */
-FOR_FILE int far pascal lineOfAddress(register address *at, segmentRecord far *s, int *file)
+FOR_FILE int far pascal lineOfAddress(address *at, segmentRecord far *s, int *file)
 {
 	int i;
 	unsigned end;
@@ -241,7 +241,7 @@ FOR_FILE int far pascal lineOfAddress(register address *at, segmentRecord far *s
 	lineRecord far *line;
 	correlation c;
 	int inside;
-	register int number;
+	int number;
 
 #ifndef PROFILER
 	if (!windowsProgram)
@@ -280,13 +280,13 @@ FOR_FILE int far pascal lineOfAddress(register address *at, segmentRecord far *s
 	return 0;
 }
 
-int far pascal compareIndexEntry(register unsigned offset, unsigned far *entry)
+int far pascal compareIndexEntry(unsigned offset, unsigned far *entry)
 {
 	return compareNumbers(offset, *entry);
 }
 
 /* the symbol at AT by the index S; without one lastProbe is the symbol that comes near */
-symbol far * far pascal findSymbolThroughOffsets(register address *at, segmentIndex far *s)
+symbol far * far pascal findSymbolThroughOffsets(address *at, segmentIndex far *s)
 {
 	unsigned far *found;
 
@@ -307,7 +307,7 @@ symbol far * far pascal findSymbolThroughOffsets(register address *at, segmentIn
 }
 
 /* the symbol of MODULE at AT, or 0 */
-symbol far * far pascal searchSymbolAt(register address *at, register int module)
+symbol far * far pascal searchSymbolAt(address *at, int module)
 {
 	sortedSymbols far *symbols;
 
@@ -322,7 +322,7 @@ symbol far * far pascal searchSymbolAt(register address *at, register int module
 
 /* the symbol at AT in the scopes of S: first the innermost scope of the function there, then the ones around it.
    In front of its name, for TO, come the names of the functions that it is in */
-FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, register address *at, char *to)
+FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, address *at, char *to)
 {
 	unsigned end;
 	int inner;
@@ -331,7 +331,7 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, registe
 	char functions[NAME_SIZE];
 	scope around;
 	char name[NAME_SIZE];
-	register unsigned number;
+	unsigned number;
 
 	number = s->scopes;
 	end = number + s->scopeCount;
@@ -375,7 +375,7 @@ FOR_FILE symbol far * far pascal lookThroughScopes(segmentRecord far *s, registe
 }
 
 /* the global symbol at AT, or 0 */
-symbol far * far pascal globalSymbolOf(register address *at)
+symbol far * far pascal globalSymbolOf(address *at)
 {
 	if (tablesInFile)
 		return findSymbolThroughOffsets(at, symbolTable->globalIndex);
@@ -385,14 +385,14 @@ symbol far * far pascal globalSymbolOf(register address *at)
 
 /* a name for AT, which WHAT may limit to one of the kinds NAME_; the result is the kind. In TO comes "name",
    "#module#name", "#module#line" or "#module#file#line", in Pascal with . and without the first */
-int far pascal nameAddress(register address *at, register char *to, char what)
+int far pascal nameAddress(address *at, char *to, char what)
 {
 	char known;
 #ifdef PROFILER
 	char *p;
 #else
 	address place;
-	register char *p;
+	char *p;
 #endif
 	int file;
 	int line;
@@ -458,7 +458,7 @@ int far pascal nameAddress(register address *at, register char *to, char what)
 }
 
 /* the same; the address as a number when it has no name */
-char far pascal symbolicAddress(register address *at, register char *to, char what)
+char far pascal symbolicAddress(address *at, char *to, char what)
 {
 	address copy;
 
@@ -476,13 +476,13 @@ char far pascal symbolicAddress(register address *at, register char *to, char wh
 	1	a later line, and the line before it has the same address
 	2	the line P or a later one
 	3	the line P, and the line before it has the same address */
-static int near pascal lineAddress(register address *to, sourcePlace *p, correlation far *c, int *distance)
+static int near pascal lineAddress(address *to, sourcePlace *p, correlation far *c, int *distance)
 {
 	lineRecord far *line;
 	int buffered = BUFFERED_LINES;
 	int left, more, result, first;
 	segmentRecord s;
-	register int number;
+	int number;
 
 	number = c->lines;
 	left = c->lineCount;
@@ -545,7 +545,7 @@ static int near pascal lineAddress(register address *to, sourcePlace *p, correla
 	2	the line itself, and the line before it has the same address
 	3	a later line, and the line before it has the same address
 	4	a later line */
-int far pascal positionOfLine(address *to, register sourcePlace *p)
+int far pascal positionOfLine(address *to, sourcePlace *p)
 {
 	address at;
 	int distance;
@@ -584,7 +584,7 @@ int far pascal positionOfLine(address *to, register sourcePlace *p)
 }
 
 /* the line of AT, or 0; negative when it begins before AT. P gets it too, with the module and the file */
-int far pascal placeOf(register address *at, register sourcePlace *p)
+int far pascal placeOf(address *at, sourcePlace *p)
 {
 	address copy;
 
@@ -602,7 +602,7 @@ int far pascal placeOf(register address *at, register sourcePlace *p)
 
 /* where the line that AT is in begins and how long it is. What comes behind it goes into lineAfter and nextLinePlace,
    and the result is 1 when that is a line of the same function, or the function ends there (inferred) */
-int far pascal rangeForLineAddress(register address *at, unsigned *start, int *length)
+int far pascal rangeForLineAddress(address *at, unsigned *start, int *length)
 {
 	int i;
 	int scopeNumber;
@@ -677,7 +677,7 @@ int far pascal rangeForLineAddress(register address *at, unsigned *start, int *l
 
 #ifdef PROFILER
 /* what countAtAddress() has counted for MODULE */
-unsigned long far ticksForAModule(register int module)
+unsigned long far ticksForAModule(int module)
 {
 	return *(symbolTable->moduleTicks + (module - 1));
 }

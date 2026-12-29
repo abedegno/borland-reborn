@@ -1,6 +1,6 @@
 /* target: seg005 */
 /* tprof: seg025 */
-/* opts: -mm -O -d -Y -Z */
+/* opts: -mm -O -d -Y -Z -r- */
 /* EMS.C: expanded memory for the symbol table, for what windows cover and for the execution history */
 #include <dos.h>
 #include "EMS.H"

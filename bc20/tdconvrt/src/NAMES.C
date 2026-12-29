@@ -19,7 +19,7 @@ unsigned hashSize;			/* a power of 2 */
 /* SIZE is how many bytes of names to expect */
 void initNames(long size)
 {
-	register unsigned n;
+	unsigned n;
 	long left;
 	char huge *p;
 
@@ -43,8 +43,8 @@ void initNames(long size)
 /* the sum of the words of the name */
 unsigned hash(char far *name)
 {
-	register unsigned sum;
-	register unsigned n;
+	unsigned sum;
+	unsigned n;
 
 	sum = 0;
 	for (n = farStrlen(name); n > 1; n -= 2)
@@ -57,7 +57,7 @@ unsigned hash(char far *name)
 /* the number of a name plus 1, or 0 when it was not added */
 unsigned nameNumber(char far *name)
 {
-	register unsigned h;
+	unsigned h;
 	struct NAME far *entry;
 
 	h = hash(name);
@@ -70,7 +70,7 @@ unsigned nameNumber(char far *name)
 /* NAME is from farAllocate() and is given up */
 void addName(char far *name)
 {
-	register unsigned h;
+	unsigned h;
 	struct NAME far *new;
 	struct NAME far *entry;
 
@@ -93,8 +93,8 @@ void addName(char far *name)
 /* gives the names their numbers; returns how many there are */
 unsigned numberNames(void)
 {
-	register unsigned h;
-	register unsigned n;
+	unsigned h;
+	unsigned n;
 	struct NAME far *entry;
 
 	n = 0;
@@ -105,9 +105,9 @@ unsigned numberNames(void)
 }
 
 /* 1, or -1 when not all could be written */
-int writeNames(register int file)
+int writeNames(int file)
 {
-	register unsigned h;
+	unsigned h;
 	struct NAME far *entry;
 
 	for (h = 0; h < hashSize; h++)

@@ -90,23 +90,23 @@ dialogItem showItems[] = {
 };
 
 /* the number of the selected global symbol */
-static int near pascal selectedGlobal(register window *w)
+static int near pascal selectedGlobal(window *w)
 {
 	int number;
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	number = v->globals->line;
 	return symbolTable->globalCount ? number : symbolNumberInUnit(0, (unsigned *)&number);
 }
 
-int far changeGlobal(register window *w)
+int far changeGlobal(window *w)
 {
 	if (countGlobals(w))
 		return assignSymbol(selectedGlobal(w), 0);
 	return 0;
 }
 
-int far inspectSelectedGlobal(register window *w)
+int far inspectSelectedGlobal(window *w)
 {
 	if (countGlobals(w))
 		return inspectTheSymbol(selectedGlobal(w), 0);
@@ -119,7 +119,7 @@ int far watchSelectedGlobal(window *w)
 	address at;
 	char *name;
 	variables *v = w->data;
-	register int number;
+	int number;
 
 	if ((number = v->globals->line) != 0) {
 		if (symbolTable->globalCount)
@@ -134,8 +134,8 @@ int far watchSelectedGlobal(window *w)
 
 int far changeSelectedLocalVariable(window *w)
 {
-	register int n;
-	register variables *v = w->data;
+	int n;
+	variables *v = w->data;
 
 	n = v->locals->line;
 	if (v->shown != SHOW_AUTO) {
@@ -148,8 +148,8 @@ int far changeSelectedLocalVariable(window *w)
 
 int far inspectLocalVariable(window *w)
 {
-	register int n;
-	register variables *v = w->data;
+	int n;
+	variables *v = w->data;
 
 	if ((n = v->locals->line) != 0) {
 		if (v->shown != SHOW_AUTO) {
@@ -165,8 +165,8 @@ int far inspectLocalVariable(window *w)
 int far watchLocalVariable(window *w)
 {
 	char *name;
-	register int n;
-	register variables *v = w->data;
+	int n;
+	variables *v = w->data;
 
 	if ((n = v->locals->line) != 0) {
 		name = 0;
@@ -188,9 +188,9 @@ int far watchLocalVariable(window *w)
 /* ---- the panes */
 #pragma codeseg VARPANES_TEXT
 
-void far variablesClosed(register window *w)
+void far variablesClosed(window *w)
 {
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	if (w && v) {
 		dispose(v->globals);
@@ -200,9 +200,9 @@ void far variablesClosed(register window *w)
 	}
 }
 
-void far showGlobals(register window *w, int what)
+void far showGlobals(window *w, int what)
 {
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	selectPane(w, 1);
 	if (v->unitSymbols)
@@ -211,15 +211,15 @@ void far showGlobals(register window *w, int what)
 		showListAndCursor(w, v->globals, what);
 }
 
-void far showLocalList(register window *w, register int what)
+void far showLocalList(window *w, int what)
 {
 	selectPane(w, 2);
 	showList(w, ((variables *)w->data)->locals, what);
 }
 
-int far globalsKey(register window *w, int key)
+int far globalsKey(window *w, int key)
 {
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	if (key == K_ENTER)
 		inspectSelectedGlobal(w);
@@ -230,7 +230,7 @@ int far globalsKey(register window *w, int key)
 	return 1;
 }
 
-int far useKeyOfLocals(register window *w, register int key)
+int far useKeyOfLocals(window *w, int key)
 {
 	if (key == K_ENTER)
 		inspectLocalVariable(w);
@@ -239,19 +239,19 @@ int far useKeyOfLocals(register window *w, register int key)
 	return 1;
 }
 
-int far markGlobals(register window *w, int what)
+int far markGlobals(window *w, int what)
 {
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	return markCurrentItem(w, v->globals, what, v->unitSymbols ? 0 : 1);
 }
 
-int far markInLocals(register window *w, register int what)
+int far markInLocals(window *w, int what)
 {
 	return markCurrentItem(w, ((variables *)w->data)->locals, what, 0);
 }
 
-void far addVariablePanes(register window *w)
+void far addVariablePanes(window *w)
 {
 	place size;
 
@@ -264,23 +264,23 @@ void far addVariablePanes(register window *w)
 #ifdef TDW
 #pragma codeseg
 #endif
-int far countGlobals(register window *w)
+int far countGlobals(window *w)
 {
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	return symbolTable->globalCount + v->unitSymbols;
 }
 
-char * far globalsLineAt(register int n, register window *w)
+char * far globalsLineAt(int n, window *w)
 {
 	if (symbolTable->globalCount)
 		return lineForGlobalSymbol(n, w);
 	return lineForUnitSymbol(n, w);
 }
 
-int far countLocals(register window *w)
+int far countLocals(window *w)
 {
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	if (v->shown == SHOW_AUTO)
 		return v->stack->count;
@@ -289,9 +289,9 @@ int far countLocals(register window *w)
 	return v->statics;
 }
 
-char * far localLine(register unsigned n, window *w)
+char * far localLine(unsigned n, window *w)
 {
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	if (v->shown != SHOW_AUTO) {
 		if (v->statics >= n)
@@ -303,10 +303,10 @@ char * far localLine(register unsigned n, window *w)
 	return 0;
 }
 
-void far pascal showLocalsAt(register window *w, address *at, unsigned bp, char toLocals)
+void far pascal showLocalsAt(window *w, address *at, unsigned bp, char toLocals)
 {
 	sourcePlace place;
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	if (v->shown != SHOW_MODULE)
 		if (placeOf(at, &place))
@@ -331,7 +331,7 @@ void far pascal showLocalsAt(register window *w, address *at, unsigned bp, char 
 
 void far refreshVariables(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = findKind(W_VARIABLES)) != 0)
 		showLocalsAt(w, &programAt, 0, 0);
@@ -340,18 +340,18 @@ void far refreshVariables(void)
 #ifndef TDW
 #pragma codeseg
 #endif
-int far pascal scopeOfVariablesWindow(register window *w, address *to)
+int far pascal scopeOfVariablesWindow(window *w, address *to)
 {
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	scopeAddress(to, v->scope);
 	return 1;
 }
 
-int far pascal selectedVariable(register window *w, address *at, int *type)
+int far pascal selectedVariable(window *w, address *at, int *type)
 {
 	int n;
-	register variables *v = w->data;
+	variables *v = w->data;
 
 	if (w->pane == 1) {
 		if (symbolAddressAndType(at, v->globals->line, 0, type))
@@ -366,7 +366,7 @@ int far pascal selectedVariable(register window *w, address *at, int *type)
 	return 0;
 }
 
-int far pascal hasFunctionLine(register window *w, register address *at)
+int far pascal hasFunctionLine(window *w, address *at)
 {
 	int type;
 
@@ -377,8 +377,8 @@ int far pascal openVariableWindow(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register variables *v;
+	window *w;
+	variables *v;
 
 	if (!hasProgramName() && !hasSymbolTable) {
 		showMessage(&errors[NO_PROGRAM_HERE]);
@@ -408,11 +408,11 @@ int far pascal openVariableWindow(place *size)
 	return 1;
 }
 
-int far showEvent(dialog *d, int item, int event, register window **context)
+int far showEvent(dialog *d, int item, int event, window **context)
 {
 	char chosen;
 	int module;
-	register variables *v = (*context)->data;
+	variables *v = (*context)->data;
 
 	switch (event) {
 	case DE_PREPARE:
@@ -439,7 +439,7 @@ int far showEvent(dialog *d, int item, int event, register window **context)
 	return 0;
 }
 
-int far askWhatToShow(register window *w)
+int far askWhatToShow(window *w)
 {
 	window *context = w;
 

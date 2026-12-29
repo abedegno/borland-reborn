@@ -28,7 +28,7 @@ static char combinations[TC_NONE - 1][TC_NONE - 1] = {
 };
 
 /* 1 when P can be changed: it is in memory or in a register. 0 after an error */
-int far pascal isMemory(register node *p)
+int far pascal isMemory(node *p)
 {
 	if (p->flags & (NF_MEMORY | NF_REGISTER | NF_BITS))
 		return 1;
@@ -37,20 +37,20 @@ int far pascal isMemory(register node *p)
 }
 
 /* P is the result of a comparison, or the difference of two pointers: an int */
-static void near pascal makeInt(register node *p)
+static void near pascal makeInt(node *p)
 {
 	p->kind = NK_OPERAND;
 	p->type = TYPE_INT;
 }
 
 /* puts the value of P into the program, where P has it from. A register of the coprocessor is marked as used */
-static void near pascal storeNode(register node *p)
+static void near pascal storeNode(node *p)
 {
 	union {
 		extended real;
 		char *space;
 	} x;
-	register int kind;
+	int kind;
 
 	if (p->flags & NF_BITS) {
 		writeBitField(p->v.w[2], p->v.w[0], &p->at);
@@ -70,14 +70,14 @@ static void near pascal storeNode(register node *p)
 }
 
 /* the same, but nothing changes while an expression is only parsed */
-static void near pascal storeUnlessParsing(register node *p)
+static void near pascal storeUnlessParsing(node *p)
 {
 	if (!onlyParse)
 		storeNode(p);
 }
 
 /* how many bytes further the pointer P leads when 1 is added to it */
-int far pascal unitForPointer(register node *p)
+int far pascal unitForPointer(node *p)
 {
 	if (p->flags & NF_UNSCALED)
 		return 1;
@@ -85,7 +85,7 @@ int far pascal unitForPointer(register node *p)
 }
 
 /* 1 for the kinds of truth values of Pascal */
-static int near pascal isBoolean(register int kind)
+static int near pascal isBoolean(int kind)
 {
 	return kind == TID_BOOL || kind == TID_WORD_BOOL || kind == TID_LONG_BOOL;
 }
@@ -93,7 +93,7 @@ static int near pascal isBoolean(register int kind)
 /* works out the operator NUMBER, which has only an operand on the right */
 void far pascal doUnaryOperation(char number)
 {
-	register node *q, *p;
+	node *q, *p;
 	char op, keepsPlace;
 
 	p = &nodeList[number];
@@ -173,7 +173,7 @@ void far pascal doUnaryOperation(char number)
 				q->v.n = (unsigned char)(q->v.w[0] >> 8);
 				break;
 			case OP_SWAP: {
-				register unsigned swapped;
+				unsigned swapped;
 
 				swapped = ((unsigned char)q->v.c[0] << 8) + (unsigned char)(q->v.w[0] >> 8);
 				q->v.n = swapped;
@@ -351,7 +351,7 @@ void far pascal doUnaryOperation(char number)
 }
 
 /* a variable without a type is taken as a word */
-void far pascal loadWordValue(register node *p)
+void far pascal loadWordValue(node *p)
 {
 	if (p->type == TYPE_VOID && p->flags & NF_MEMORY) {
 		p->type = TYPE_UINT;
@@ -360,10 +360,10 @@ void far pascal loadWordValue(register node *p)
 }
 
 /* P is an array: makes it a pointer to the first element */
-void far pascal arrayToPointer(register node *p)
+void far pascal arrayToPointer(node *p)
 {
 	typeRecord far *t;
-	register int kind;
+	int kind;
 	typeBuffer own;
 
 	t = typeNumbered(p->type);
@@ -390,7 +390,7 @@ void far pascal arrayToPointer(register node *p)
 /* works out the operator NUMBER between two operands */
 void far pascal applyTwoOperands(char number)
 {
-	register node *q, *r;
+	node *q, *r;
 	node *p;
 	int left, right;
 	int op;
@@ -643,7 +643,7 @@ void far pascal applyTwoOperands(char number)
 /* works out node NUMBER, an && or ||. The right side is only looked at when the left one does not decide */
 void far pascal logicalOperator(int number)
 {
-	register node *q, *p;
+	node *q, *p;
 	node *r;
 	int left, right;
 	int op;
@@ -676,7 +676,7 @@ void far pascal logicalOperator(int number)
 /* works out node NUMBER, an assignment */
 void far pascal applyAssignment(char number)
 {
-	register node *q, *r;
+	node *q, *r;
 	int left, right;
 	int longest;
 
@@ -708,10 +708,10 @@ void far pascal applyAssignment(char number)
 /* does the ++ or -- behind an operand whose old value the expression has used */
 void far finishPendingSteps(void)
 {
-	register node *p;
+	node *p;
 	extended old;
 	char flags;
-	register int class;
+	int class;
 
 	p = &nodeList[pendingNode];
 	flags = p->flags;
@@ -753,7 +753,7 @@ void far finishPendingSteps(void)
 /* works out the operator NUMBER, which comes behind its operand: ++, --, a member or a pointer to a member */
 void far pascal postfixOperatorStep(char number)
 {
-	register node *q, *p;
+	node *q, *p;
 	address at;
 	char step = 1;
 
@@ -818,7 +818,7 @@ void far pascal postfixOperatorStep(char number)
 /* node NUMBER is a member that the pointer to a member on its right gives: finds out which one */
 void far pascal useMemberPointer(char number)
 {
-	register node *p, *q;
+	node *p, *q;
 	typeRecord far *t;
 	struct {
 		int offset;		/* of the class that has the function, in the object */
@@ -859,9 +859,9 @@ void far pascal useMemberPointer(char number)
 /* a segment of the program has moved: changes it in COUNT nodes from P on.
    match: `move = move' makes no code. It gives MOVE one use more than FLAGS, and so DI; without it FLAGS gets DI. The
    original had something else there that made no code, and it is not known what */
-void far pascal moveSegment(register node *p, register int count, register segmentMove *move)
+void far pascal moveSegment(node *p, int count, segmentMove *move)
 {
-	register int flags;
+	int flags;
 
 	move = move;
 	while (count--) {

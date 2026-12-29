@@ -25,9 +25,9 @@ char resultText[LONGEST_TEXT + 1];
 /* puts the value P, of the class CLASS, behind TO as FORMAT says: a count, a letter, and the digits behind the point.
    The letters: c characters, d decimal, x or h hexadecimal, f real, m bytes of memory (behind it c, d, s or nothing for
    hexadecimal), p pointer, s string, r as always. WHERE is what the values of VALUETXT.H have */
-static void near pascal formatValue(register node *p, char *to, char *format, int class, int where)
+static void near pascal formatValue(node *p, char *to, char *format, int class, int where)
 {
-	register char *s;
+	char *s;
 	char letter;
 	char *start;
 	unsigned char oldFormat;
@@ -207,7 +207,7 @@ plain:
 }
 
 /* puts the value at AT, which has TYPE, into TO with its type: Pascal has the type behind it, the others in front of it */
-static void near pascal typeAndValue(register int type, address *at, register char *to, int where)
+static void near pascal typeAndValue(int type, address *at, char *to, int where)
 {
 	char text[LONGEST_TEXT + 1];
 
@@ -222,9 +222,9 @@ static void near pascal typeAndValue(register int type, address *at, register ch
 }
 
 /* the value of node NUMBER as text, with its type when FORMAT is 0 */
-static int far pascal nodeText(char number, register char *to, char *format)
+static int far pascal nodeText(char number, char *to, char *format)
 {
-	register node *p;
+	node *p;
 	int class, where;
 	address at;
 
@@ -259,8 +259,8 @@ static int far pascal nodeText(char number, register char *to, char *format)
 }
 
 /* the value of a tree that keepExpression() has kept, as text */
-int far pascal savedAsString(node *from, char count, typeBuffer *types, char typeCount, register char *to,
-	register char *format)
+int far pascal savedAsString(node *from, char count, typeBuffer *types, char typeCount, char *to,
+	char *format)
 {
 	forgetFrameAddress();
 	runCompiledExpression(from, count, types, typeCount);
@@ -272,7 +272,7 @@ int far pascal savedAsString(node *from, char count, typeBuffer *types, char typ
 #if !defined(TEXT_PART) || TEXT_PART == 2
 /* works out TEXT and puts the result into TO as its format says. The names are those that are visible at the cursor when
    INWINDOW is not 0, and otherwise where the program stands. Gives NO_ERROR or the number of a message */
-int far pascal evaluateAs(register char *text, register char *to, char inWindow)
+int far pascal evaluateAs(char *text, char *to, char inWindow)
 {
 	char number;
 	char *format;
@@ -300,7 +300,7 @@ int far pascal evaluateAs(register char *text, register char *to, char inWindow)
 /* works out TEXT for the Evaluate dialog and leaves the result, or the message about an error, in shownResult. When
    COMPLETE is 0 the text is only parsed, and a message is shown at once. 0 after an error, 1 when there is a
    result, RESULT_IS_VARIABLE when it can be changed */
-int far pascal evaluateText(char *text, register int complete)
+int far pascal evaluateText(char *text, int complete)
 {
 	node *p;
 
@@ -331,9 +331,9 @@ int far pascal evaluateText(char *text, register int complete)
 #if !defined(TEXT_PART) || TEXT_PART == 3
 /* works out TEXT and assigns it to what is AT there, which has TYPE: a register when REGISTER_NUMBER is not 0 (one more
    than its number), a bit field when MASK is not 0. 0 after a message */
-int far pascal assignValueText(address *at, register int type, char *text, int registerNumber, unsigned mask)
+int far pascal assignValueText(address *at, int type, char *text, int registerNumber, unsigned mask)
 {
-	register node *p;
+	node *p;
 	char number, target;
 	int kind;
 
@@ -384,7 +384,7 @@ int far pascal assignValueText(address *at, register int type, char *text, int r
 #if !defined(TEXT_PART) || TEXT_PART == 4
 /* parses TEXT, with the names that are visible at CONTEXT, and gives a copy of the tree and of the types that were made
    for it. savedAsString(), testIsTrue() and runCompiledExpression() take them. 0 after a message */
-node * far pascal keepExpression(char *text, char *count, register typeBuffer **types, register char *typeCount,
+node * far pascal keepExpression(char *text, char *count, typeBuffer **types, char *typeCount,
 	address *context)
 {
 	char number;
@@ -421,9 +421,9 @@ node * far pascal keepExpression(char *text, char *count, register typeBuffer **
 #if !defined(TEXT_PART) || TEXT_PART == 5
 /* TEXT is a list of numbers, characters and strings: puts their bytes into its place and gives their number. 0 after a
    message */
-int far pascal textToBytes(register char *text)
+int far pascal textToBytes(register char *text)	/* match: register */
 {
-	register int kind;
+	register int kind;	/* match: register */
 	char *start;
 	tokenReader next;
 
@@ -484,9 +484,9 @@ dword:
 }
 
 /* the number of the type that TEXT names. 0 after a message */
-int far pascal typeNamed(register char *text)
+int far pascal typeNamed(char *text)
 {
-	register int type;
+	int type;
 
 	nextOwnType = parserTypes;
 	exprText = text;

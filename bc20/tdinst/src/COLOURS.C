@@ -271,12 +271,12 @@ static window *dialogSample;
 static window *firstExample;
 
 /* ARRANGE is 0 in all calls */
-window *openExample(char *title, int column, int row, void (far *arrange)(window *w), int width, register int height, int kind,
+window *openExample(char *title, int column, int row, void (far *arrange)(window *w), int width, int height, int kind,
 	int set)
 {
 	rectangle r;
 	static windowType type = { 0, 0, WB_SINGLE };
-	register window *w;
+	window *w;
 
 	r.left = column;
 	r.top = row;
@@ -304,7 +304,7 @@ static int near pascal reversed(int colour)
 	return colour;
 }
 
-static void near pascal frameExampleAs(register window *w, register int current)
+static void near pascal frameExampleAs(window *w, int current)
 {
 	window *front = frontWindow;
 
@@ -410,7 +410,7 @@ void far showLastLine(void)
 		pressHint(16, 1);
 }
 
-static void near pascal fillBox(register window *w, register rectangle *r, int colour)
+static void near pascal fillBox(window *w, rectangle *r, int colour)
 {
 	w->attribute = colour;
 	placePane(w, r);
@@ -418,7 +418,7 @@ static void near pascal fillBox(register window *w, register rectangle *r, int c
 }
 
 /* the place of a button is counted from the window's frame here, not from its inside */
-static void near pascal shadowUnder(register window *w, register rectangle *button)
+static void near pascal shadowUnder(window *w, rectangle *button)
 {
 	rectangle r = *button;
 
@@ -440,7 +440,7 @@ static void near pascal putBrackets(int width)
 }
 
 /* the scroll bar of a list or an input line. FIELD is the number of its background in colourSet */
-static void near pascal drawListBar(register rectangle *area, register int field)
+static void near pascal drawListBar(rectangle *area, int field)
 {
 	rectangle bar;
 	place at;
@@ -684,7 +684,7 @@ static char *titles[] = {
 #endif
 };
 
-void far openExamples(register int kind)
+void far openExamples(int kind)
 {
 	colours = &colourSets[kind];
 	firstExample = openExample(titles[kind], 37, 2, 0, 40, 5, W_MODULE, kind);
@@ -961,7 +961,7 @@ done:
 	return 1;
 }
 
-static void far pick(register unsigned char *colour, register int isForeground)
+static void far pick(unsigned char *colour, int isForeground)
 {
 	pickColour(colour, showExample, isForeground, kindOfPalette == PALETTE_MONO || kindOfPalette == PALETTE_GREY ? 1 : 0);
 }

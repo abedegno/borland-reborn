@@ -59,28 +59,28 @@ char logBanner[] = "Turbo Debugger Log\r\n";
 #ifndef TDW
 #pragma codeseg LOGPANE_TEXT
 #endif
-int far passLogKey(register window *w, register int key)
+int far passLogKey(window *w, int key)
 {
 	return listKey(w, *(listPane **)w->data, key);
 }
 
-void far drawLog(register window *w, register int what)
+void far drawLog(window *w, int what)
 {
 	selectPane(w, 1);
 	showList(w, *(listPane **)w->data, what);
 }
 
-int far markLogLine(register window *w, register int what)
+int far markLogLine(window *w, int what)
 {
 	return markCurrentItem(w, *(listPane **)w->data, what, 0);
 }
 
-void far arrangeLogPane(register window *w)
+void far arrangeLogPane(window *w)
 {
 	addPane(w, 0, 0, &logPane);
 }
 
-void far disposeLogList(register window *w)
+void far disposeLogList(window *w)
 {
 	listPane **l;
 
@@ -93,7 +93,7 @@ void far disposeLogList(register window *w)
 #pragma codeseg
 #endif
 /* the title has the name of the file, and says when the log is paused */
-static void near pascal showLogTitle(register window *w)
+static void near pascal showLogTitle(window *w)
 {
 	char title[82];
 
@@ -120,8 +120,8 @@ int far pascal openSizedLog(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register listPane **l;
+	window *w;
+	listPane **l;
 
 	if (!showKind(W_LOG)) {
 		wanted = size ? size : &logSize;
@@ -156,8 +156,8 @@ void far showNewestLine(void)
 static int near pascal writeToFile(char *text)
 {
 	char line[122];
-	register int n;
-	register int written = 1;
+	int n;
+	int written = 1;
 
 	openIfClosed(logFile);
 	seekPosition(logFile, 0L, SEEK_END);
@@ -176,8 +176,8 @@ int far openLogOutput(window *w)
 	char *text;
 	int n;
 	int length;
-	register char *name;
-	register char *proposal;
+	char *name;
+	char *proposal;
 
 	if (!logFile) {
 		if ((proposal = newNameWith("LOG")) != 0
@@ -213,7 +213,7 @@ failed:						showMessage(&errors[LOG_ERROR], logFile->name);
 }
 
 /* "Close log file" */
-int far closeLogFile(register window *w)
+int far closeLogFile(window *w)
 {
 	if (logFile) {
 		logFile->flags &= ~RF_KEEP;
@@ -234,9 +234,9 @@ int far dropLogContents(void)
 }
 
 /* 0 when it could not be written to the file */
-static int near pascal addLine(register char *text)
+static int near pascal addLine(char *text)
 {
-	register int written = 1;
+	int written = 1;
 
 	if (enoughMemory(FREE_FOR_LINE)) {
 		if (!logLines)
@@ -253,7 +253,7 @@ static int near pascal addLine(register char *text)
 	return written;
 }
 
-void far pascal recordLine(register char *text)
+void far pascal recordLine(char *text)
 {
 	if (logging)
 		addLine(text);
@@ -262,7 +262,7 @@ void far pascal recordLine(register char *text)
 /* "Add comment" */
 int far putComment(void)
 {
-	register char *text;
+	char *text;
 
 	if ((text = askMaybeEmpty(&headings[ASK_COMMENT], noText)) != 0) {
 		if (logging && !addLine(text))
@@ -290,10 +290,10 @@ char * far pauseSetting(void)
 
 /* a line for the log. FORMAT and what follows are as for printf().
    bug (read, not run): a text of more than 79 characters runs over the stack */
-void far reportLog(register char *format, ...)
+void far reportLog(char *format, ...)
 {
 	char line[80];
-	register void *arguments;
+	void *arguments;
 
 	arguments = ...;
 	vsprintf(line, format, arguments);
@@ -301,7 +301,7 @@ void far reportLog(register char *format, ...)
 }
 
 /* recordLine() for a pointer to a function */
-void far putString(register char *s)
+void far putString(char *s)
 {
 	recordLine(s);
 }
@@ -345,7 +345,7 @@ dialogItem infoItems[] = {
 };
 
 /* the handler of the dialog. Only the global heap has a place to start at, so the items for it are off for the other lists */
-int far windowsInfoBoxChange(register dialog *d, int item, int event, register infoChoice *choice)
+int far windowsInfoBoxChange(dialog *d, int item, int event, infoChoice *choice)
 {
 	union {
 		unsigned long number;

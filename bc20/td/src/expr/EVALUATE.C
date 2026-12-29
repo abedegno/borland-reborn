@@ -12,7 +12,7 @@ char keepAddress;
 /* while an expression is worked out its reals are long doubles: brings the one in node NUMBER into its own format */
 void far pascal narrowReal(char number)
 {
-	register node *p;
+	node *p;
 	extended x;
 
 	if (expressionError == NO_ERROR) {
@@ -24,9 +24,9 @@ void far pascal narrowReal(char number)
 
 /* works out TEXT and gives the node with the result, which always has a type: without one it is an address when keepAddress is set, and an int
    otherwise */
-static node * near pascal evaluateHere(register char *text)
+static node * near pascal evaluateHere(char *text)
 {
-	register node *p;
+	node *p;
 	char number;
 
 	number = translateWholeTree(text);
@@ -50,7 +50,7 @@ void far forgetFrameAddress(void)
 }
 
 /* works out a tree that was kept: COUNT nodes from FROM on, the last one of them its top, and TYPE_COUNT types */
-void far pascal runCompiledExpression(register node *from, char count, register typeBuffer *types, char typeCount)
+void far pascal runCompiledExpression(node *from, char count, typeBuffer *types, char typeCount)
 {
 	movmem(from, nodeList, count * sizeof(node));
 	movmem(types, parserTypes, typeCount * sizeof(typeBuffer));
@@ -78,9 +78,9 @@ int far tellError(void)
 }
 
 /* the text behind the last comma of TEXT, a format or a count, or 0. A comma inside of brackets does not count */
-char * far lastComma(register char *text)
+char * far lastComma(char *text)
 {
-	register char *s;
+	char *s;
 
 	if ((s = strrchr(text, ',')) != 0)
 		s++;
@@ -96,9 +96,9 @@ char * far lastComma(register char *text)
 #endif
 
 /* where the result is that evaluateText() has left, and its type. OWN gets NF_OWN when that is the debugger's memory, MASK the one of a bit field or 0 */
-void far pascal placeOfResult(address *at, int *type, register int *own, register unsigned *mask)
+void far pascal placeOfResult(address *at, int *type, int *own, unsigned *mask)
 {
-	register node *p;
+	node *p;
 
 	p = &nodeList[treeSize];
 	*type = p->type;
@@ -115,9 +115,9 @@ void far pascal placeOfResult(address *at, int *type, register int *own, registe
 
 /* works out TEXT for the names that are visible at CONTEXT, or where the program stands when that is 0. Gives what AT is:
    AT_. It is AT_NOWHERE after an error, whose message is shown when REPORT is not 0 */
-static int near pascal evaluateAt(char *text, address *context, register address *at, int *type, unsigned *mask, char report)
+static int near pascal evaluateAt(char *text, address *context, address *at, int *type, unsigned *mask, char report)
 {
-	register node *p;
+	node *p;
 
 	forgetFrameAddress();
 	if (context)
@@ -151,7 +151,7 @@ static int near pascal evaluateAt(char *text, address *context, register address
 }
 
 /* the same for other files */
-int far pascal valueAtPlace(char *text, address *context, address *at, register int *type, register unsigned *mask, char report)
+int far pascal valueAtPlace(char *text, address *context, address *at, int *type, unsigned *mask, char report)
 {
 	return evaluateAt(text, context, at, type, mask, report);
 }
@@ -160,9 +160,9 @@ int far pascal valueAtPlace(char *text, address *context, address *at, register 
    AN_ADDRESS the address of something in memory, or where a pointer leads; with A_PLACE also a register's; with A_NUMBER
    the number.
    SCOPE gets 1 when the address depends on a frame. Gives the size of what is there, or 0 after an error */
-int far pascal parseTypedAddressOrValue(char **text, register address *to, int what, int *scope)
+int far pascal parseTypedAddressOrValue(char **text, address *to, int what, int *scope)
 {
-	register node *p;
+	node *p;
 	int class, size;
 
 	forgetFrameAddress();
@@ -215,7 +215,7 @@ int far pascal parseTypedAddressOrValue(char **text, register address *to, int w
 }
 
 /* 1 when the kept condition (see runCompiledExpression()) is true. 0 after an error, too */
-int far pascal testIsTrue(register node *from, char count, register typeBuffer *types, char typeCount)
+int far pascal testIsTrue(node *from, char count, typeBuffer *types, char typeCount)
 {
 	forgetFrameAddress();
 	runCompiledExpression(from, count, types, typeCount);
@@ -226,9 +226,9 @@ int far pascal testIsTrue(register node *from, char count, register typeBuffer *
 
 /* asks for an expression, which only knows the names visible in the current window, and works it out. Gives the text, a
    block of its own, or 0 */
-char * far pascal askForValue(message far *title, list **history, int *type, address *to, register char *where)
+char * far pascal askForValue(message far *title, list **history, int *type, address *to, char *where)
 {
-	register char *text;
+	char *text;
 	unsigned mask;
 
 	if (!scopeOfNames(&evalAddress))

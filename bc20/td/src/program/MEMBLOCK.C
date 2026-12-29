@@ -9,7 +9,7 @@
 
 /* bug (read, not run): goes upwards always, so a block that is copied to a higher address inside itself is damaged when it
    is longer than PART */
-void far pascal copyMemory(address to, address from, register int n)
+void far pascal copyMemory(address to, address from, int n)
 {
 	int part;
 	char buffer[PART];
@@ -24,9 +24,9 @@ void far pascal copyMemory(address to, address from, register int n)
 	}
 }
 
-void far pascal fillProgramMemory(address to, char c, register int n)
+void far pascal fillProgramMemory(address to, char c, int n)
 {
-	register int part;
+	int part;
 	char buffer[PART];
 
 	memset(buffer, c, PART);
@@ -38,9 +38,9 @@ void far pascal fillProgramMemory(address to, char c, register int n)
 	}
 }
 
-int far pascal loadMemory(register int file, address to, long n)
+int far pascal loadMemory(int file, address to, long n)
 {
-	register int part;
+	int part;
 	char buffer[PART];
 
 	while (n > 0) {
@@ -54,9 +54,9 @@ int far pascal loadMemory(register int file, address to, long n)
 	return 1;
 }
 
-int far pascal storeMemory(register int file, address from, long n)
+int far pascal storeMemory(int file, address from, long n)
 {
-	register int part;
+	int part;
 	char buffer[PART];
 
 	while (n > 0) {

@@ -172,9 +172,9 @@ void far forgetPaths(void)
 	freePath = pathSpace;
 }
 
-callerRecord * far pascal newPath(register int size)
+callerRecord * far pascal newPath(int size)
 {
-	register char *p = freePath;
+	char *p = freePath;
 
 	freePath += size;
 	if (freePath > pathSpace + PATH_BYTES)
@@ -185,14 +185,14 @@ callerRecord * far pascal newPath(register int size)
 /* ---- the program's memory. Where the program shares it with the profiler this is quicker than readByte() */
 #define ELSEWHERE	(linkOpen != 0 || monitorRuns != 0)
 
-static char near pascal byteOf(register address *a)
+static char near pascal byteOf(address *a)
 {
 	if (ELSEWHERE)
 		return readByte(a);
 	return *(char far *)POINTER(*a);
 }
 
-static void near pascal setByte(register address *a, char c)
+static void near pascal setByte(address *a, char c)
 {
 	if (ELSEWHERE)
 		writeByte(a, c);
@@ -200,7 +200,7 @@ static void near pascal setByte(register address *a, char c)
 		*(char far *)POINTER(*a) = c;
 }
 
-static char near pascal peekByte(register unsigned segment, register unsigned offset)
+static char near pascal peekByte(unsigned segment, unsigned offset)
 {
 	address a;
 
@@ -212,7 +212,7 @@ static char near pascal peekByte(register unsigned segment, register unsigned of
 	return *(char far *)MK_FP(segment, offset);
 }
 
-static int near pascal peekWord(register unsigned segment, register unsigned offset)
+static int near pascal peekWord(unsigned segment, unsigned offset)
 {
 	address a;
 
@@ -257,7 +257,7 @@ void far runMeasured(void)
 }
 
 /* writes to an address that has the segment of an overlay's stub; not when the overlay is out of memory */
-static void near pascal setCodeByte(register address *a, char c)
+static void near pascal setCodeByte(address *a, char c)
 {
 	address at;
 
@@ -332,9 +332,9 @@ static void near goOnAfterReturn(void)
 }
 
 /* an INT 3 that is no area: if one of the areas returns there, those above it have ended without returning */
-static void near pascal unwindTo(register address *a)
+static void near pascal unwindTo(address *a)
 {
-	register callFrame *f;
+	callFrame *f;
 
 	for (f = callsNext; f > callsBottom; f--)
 		if (a->segment == f[-1].returnTo.segment && a->offset == f[-1].returnTo.offset) {
@@ -345,9 +345,9 @@ static void near pascal unwindTo(register address *a)
 }
 
 /* the true byte where an INT 3 is because an area returns there; 0: none does */
-static char near pascal byteUnderReturn(register address *a)
+static char near pascal byteUnderReturn(address *a)
 {
-	register callFrame *f;
+	callFrame *f;
 
 	for (f = callsNext; f > callsBottom; f--)
 		if (a->segment == f[-1].returnTo.segment && a->offset == f[-1].returnTo.offset)
@@ -401,9 +401,9 @@ static void near pushFlags(void)
 }
 
 /* is a call through memory or a register before the address? Two to four bytes long */
-static int near pascal afterIndirectCall(unsigned segment, register unsigned offset, int isFar)
+static int near pascal afterIndirectCall(unsigned segment, unsigned offset, int isFar)
 {
-	register int i;
+	int i;
 
 	for (i = 2; i <= 4; i++)
 		if (peekByte(segment, offset - i) == (char)I_GROUP
@@ -418,7 +418,7 @@ static void near pascal findReturn(area far *a)
 	char c;
 	address target;
 	char isFar, isNear;
-	register unsigned offset, segment;
+	unsigned offset, segment;
 
 	if (linkOpen != 0) {
 		if (reportedFlow == -1)
@@ -536,7 +536,7 @@ again:
 	} else {
 		switch (returns) {
 		case RETURNS_FAR: {
-			register unsigned offset, segment;
+			unsigned offset, segment;
 
 			callsNext->instruction = peekByte(segment = callsNext->returnTo.segment = peekWord(programStack, programSp + 2),
 				offset = peekWord(programStack, programSp));
@@ -572,8 +572,8 @@ again:
 	if (!collectingOff && wantedKinds.callers != 0 && options.returns != RETURNS_NEVER && callsNext != callsBottom) {
 		callerRecord * far *link;
 		area far **from;
-		register callerRecord *path;
-		register callFrame *f;
+		callerRecord *path;
+		callFrame *f;
 
 		switch (options.callers) {
 		case CALLERS_ONE:
@@ -698,8 +698,8 @@ void far pascal listCallers(pairs *list, area far *a)
 {
 	int number, i;
 	char text[LONGEST_CALLERS + 40];
-	register callerRecord *path;
-	register char *to;
+	callerRecord *path;
+	char *to;
 
 	path = runCounters[a->counter].callers;
 	for (number = 1; path != 0; number++) {
@@ -729,10 +729,10 @@ void far pascal listCallers(pairs *list, area far *a)
 }
 
 /* paths are counted from 1. 0: there are not so many */
-area far ** far pascal callersOfPath(area far *a, register int number)
+area far ** far pascal callersOfPath(area far *a, int number)
 {
-	register callerRecord *path;
-	register int i = 0;
+	callerRecord *path;
+	int i = 0;
 
 	for (path = runCounters[a->counter].callers; path != 0; path = path->next) {
 		i++;
@@ -742,10 +742,10 @@ area far ** far pascal callersOfPath(area far *a, register int number)
 	return 0;
 }
 
-int far pascal depthOfPath(area far *a, register int number)
+int far pascal depthOfPath(area far *a, int number)
 {
-	register callerRecord *path;
-	register int i = 0;
+	callerRecord *path;
+	int i = 0;
 
 	for (path = runCounters[a->counter].callers; path != 0; path = path->next) {
 		i++;
@@ -759,10 +759,10 @@ int far pascal depthOfPath(area far *a, register int number)
 
 /* the program's overlay manager has moved the overlay with this stub: INT 3 is not to be left in memory that gets
    something else, and has to be put into the code that has come */
-void far pascal overlayMoved(int kind, register unsigned segment, unsigned offset)
+void far pascal overlayMoved(int kind, unsigned segment, unsigned offset)
 {
 	address at;
-	register callFrame *f;
+	callFrame *f;
 
 	if (!linkOpen) {
 		pspNow = getPsp();
@@ -796,8 +796,8 @@ void far pascal overlayMoved(int kind, register unsigned segment, unsigned offse
 void far exchangeReturns(int how)
 {
 	address at;
-	register callFrame *f;
-	register int isThere;
+	callFrame *f;
+	int isThere;
 
 	if (callsNext != 0 && callsNext != callsBottom)
 		for (f = callsNext - 1; f >= callsBottom; f--) {

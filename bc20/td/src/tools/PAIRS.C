@@ -7,12 +7,12 @@
 #include "MEMORY.H"
 #include "LISTS.H"
 
-pairs * far pascal newPairList(register int room)
+pairs * far pascal newPairList(int room)
 {
 	return newArray(room, sizeof(pairs), sizeof(pair));
 }
 
-void far pascal freeListOfPairs(register pairs *l)
+void far pascal freeListOfPairs(pairs *l)
 {
 	if (l) {
 		dispose(l->items);
@@ -20,7 +20,7 @@ void far pascal freeListOfPairs(register pairs *l)
 	}
 }
 
-int far disposePairMembers(register pair *p)
+int far disposePairMembers(pair *p)
 {
 	dispose(p->first);
 	dispose(p->second);
@@ -28,7 +28,7 @@ int far disposePairMembers(register pair *p)
 }
 
 /* dispose of what the pairs point to, and leave the list empty */
-void far pascal emptyPairList(register pairs *l)
+void far pascal emptyPairList(pairs *l)
 {
 	if (l) {
 		visitPairs(l, (pairVisitor)disposePairMembers, 0);
@@ -39,7 +39,7 @@ void far pascal emptyPairList(register pairs *l)
 }
 
 /* put FIRST and SECOND at the end; the pair's number, or 0 */
-int far pascal addPair(register pairs *l, void *first, register void *second)
+int far pascal addPair(pairs *l, void *first, void *second)
 {
 	if (l && first && second && growArray((array *)l, 1, sizeof(pair))) {
 		l->items[l->count].first = first;
@@ -50,7 +50,7 @@ int far pascal addPair(register pairs *l, void *first, register void *second)
 }
 
 /* call VISIT for every pair until it gives back 0; 1 when it never did */
-int far pascal visitPairs(register pairs *l, pairVisitor visit, void *context)
+int far pascal visitPairs(pairs *l, pairVisitor visit, void *context)
 {
 	pair *p;
 	unsigned n;

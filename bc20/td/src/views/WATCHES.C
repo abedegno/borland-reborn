@@ -57,9 +57,9 @@ windowType watchesWindow = { &leastWatches, SET_DATA, WB_SINGLE, arrangeWatches,
 #ifndef TDW
 #pragma codeseg WATCHPAN_TEXT
 #endif
-void far showWatchList(register window *w, int what)
+void far showWatchList(window *w, int what)
 {
-	register listPane **l = w->data;
+	listPane **l = w->data;
 
 	drawnWatches = w;
 	if (what == PS_LEAVE)
@@ -70,11 +70,11 @@ void far showWatchList(register window *w, int what)
 	showList(w, *l, what);
 }
 
-int far doWatchesKey(register window *w, int key)
+int far doWatchesKey(window *w, int key)
 {
 	int result = 1;
 	char *text;
-	register listPane **l = w->data;
+	listPane **l = w->data;
 
 	if (key == K_INS || key == K_ENTER && getSizeOfList(*l) == (*l)->line) {
 		if ((text = askForWatch()) != 0)
@@ -94,30 +94,30 @@ int far clickWatches(void)
 	return 1;
 }
 
-int far markWatches(register window *w, int what)
+int far markWatches(window *w, int what)
 {
-	register listPane **l = w->data;
+	listPane **l = w->data;
 
 	if (getSizeOfList(*l) == 1)
 		return 0;
 	return markCurrentItem(w, *(listPane **)w->data, what, 0);
 }
 
-void far arrangeWatches(register window *w)
+void far arrangeWatches(window *w)
 {
 	addPane(w, 0, 0, &watchesPane);
 }
 
-void far disposeWatches(register window *w)
+void far disposeWatches(window *w)
 {
-	register listPane **l = w->data;
+	listPane **l = w->data;
 
 	if (w && l)
 		dispose(*l);
 }
 
 /* a watch is worked out in the language that was the current one when it was typed */
-void far useWatchLanguage(register char *watch)
+void far useWatchLanguage(char *watch)
 {
 	oldLanguage = language;
 	language = watch[strlen(watch) + 1];
@@ -132,8 +132,8 @@ void far resetLanguage(void)
 char * far pascal makeWatchText(char *text)
 {
 	char line[82];
-	register char *watch;
-	register int last;
+	char *watch;
+	int last;
 
 	strcpy(line, text);
 	strcat(line, blankText);	/* room for the language */
@@ -144,7 +144,7 @@ char * far pascal makeWatchText(char *text)
 }
 
 /* the expression at the left and its value at the right */
-void far buildWatch(register char *to, register char *watch)
+void far buildWatch(char *to, char *watch)
 {
 	char drawn = windowsDrawn;
 	char value[82];
@@ -175,8 +175,8 @@ int far pascal openWatchesWindow(place *size)
 	int lines;
 	rectangle frame;
 	place at;
-	register window *w;
-	register place *wanted;
+	window *w;
+	place *wanted;
 
 	if (!showKind(W_WATCHES)) {
 		lines = listCount(watches) - 1;
@@ -215,7 +215,7 @@ int far pascal openWatchesWindow(place *size)
 }
 
 /* after a change of the list */
-static void near pascal refreshWatches(register window *w)
+static void near pascal refreshWatches(window *w)
 {
 	listPane *l;
 
@@ -231,7 +231,7 @@ static void near pascal refreshWatches(register window *w)
 }
 
 /* a tiled window gets so many lines more, which the Module window loses */
-static void near pascal growWatches(register window *w, int lines)
+static void near pascal growWatches(window *w, int lines)
 {
 	rectangle frame;
 
@@ -250,8 +250,8 @@ int far storeWatchLine(char *text)
 {
 	window *w;
 	int count;
-	register listPane **l;
-	register int n;
+	listPane **l;
+	int n;
 
 	if (text) {
 		if (enoughMemory(FREE_FOR_WATCH)) {
@@ -287,8 +287,8 @@ failed:		dispose(text);
 
 char * far pascal askExpressionAt(window *w, message far *title, list **history)
 {
-	register char *proposal;
-	register char *text;
+	char *proposal;
+	char *text;
 
 	proposal = wordAtCursor(w, 0);
 	text = editWithHistory(title, history, proposal);
@@ -298,9 +298,10 @@ char * far pascal askExpressionAt(window *w, message far *title, list **history)
 
 char * far askForWatch(void)
 {
-	register char *text;
+	char *text;
 
-	if ((text = askExpressionAt(frontWindow, &headings[ASK_WATCH], &typedWatches)) != 0) {
+	text = askExpressionAt(frontWindow, &headings[ASK_WATCH], &typedWatches);
+	if (text) {
 		if (evaluateText(text, 0))
 			return text;
 		dispose(text);
@@ -311,11 +312,13 @@ char * far askForWatch(void)
 /* the selected watch as the user has changed it, or 0 */
 static char * far askChangedWatch(window *w)
 {
-	register char *text;
-	register char *old;
+	char *text;
+	char *old;
 
-	if ((old = listItem(watches, (*(listPane **)w->data)->line)) != 0) {
-		if ((text = editWithHistory(&headings[EDIT_WATCH], &typedWatches, old)) != 0) {
+	old = listItem(watches, (*(listPane **)w->data)->line);
+	if (old) {
+		text = editWithHistory(&headings[EDIT_WATCH], &typedWatches, old);
+		if (text) {
 			if (evaluateText(text, 0))
 				return text;
 			dispose(text);
@@ -327,14 +330,14 @@ static char * far askChangedWatch(window *w)
 
 int far addWatch(void)
 {
-	register char *text;
+	char *text;
 
 	if ((text = askForWatch()) != 0)
 		storeWatchLine(text);
 	return 0;
 }
 
-int far dropCurrentWatch(register window *w)
+int far dropCurrentWatch(window *w)
 {
 	listPane **l = w->data;
 
@@ -352,8 +355,8 @@ int far dropCurrentWatch(register window *w)
 int far editWatch(window *w)
 {
 	char *text;
-	register listPane **l;
-	register char *old;
+	listPane **l;
+	char *old;
 
 	if ((text = askChangedWatch(w)) != 0) {
 		l = w->data;
@@ -378,7 +381,7 @@ void far emptyWatchList(void)
 	addItem(watches, newZeroed(1));
 }
 
-int far dropAllWatchLines(register window *w)
+int far dropAllWatchLines(window *w)
 {
 	int lines;
 
@@ -395,7 +398,7 @@ int far dropAllWatchLines(register window *w)
 	return 1;
 }
 
-int far pascal valueOfSelectedWatch(window *w, address *at, int *type, register char **text, unsigned *mask)
+int far pascal valueOfSelectedWatch(window *w, address *at, int *type, char **text, unsigned *mask)
 {
 	int where;
 	char *watch;
@@ -416,7 +419,7 @@ void far createWatches(void)
 	addItem(watches = newList(5), newZeroed(1));
 }
 
-int far inspectWatchedVariable(register window *w)
+int far inspectWatchedVariable(window *w)
 {
 	int where;
 	address at;
@@ -429,13 +432,13 @@ int far inspectWatchedVariable(register window *w)
 	return 1;
 }
 
-int far changeWatched(register window *w)
+int far changeWatched(window *w)
 {
 	address at;
 	int type;
 	unsigned mask;
 	char *text;
-	register int where;
+	int where;
 
 	where = valueOfSelectedWatch(w, &at, &type, &text, &mask);
 	if (where == AT_MEMORY || where == AT_REGISTER || where == AT_BITS) {

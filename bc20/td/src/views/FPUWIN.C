@@ -94,10 +94,10 @@ paneType registersPane = { showRegister, useRegistersKey, 0, markRegister, &regi
 unsigned lineBits[CONTROL_LINES] = { 1, 2, 4, 8, 0x10, 0x20, 0x80, 0, 0, 0x1000 };
 
 /* the title: which coprocessor, and its last instruction */
-void far showCoprocessorInstruction(register window *w)
+void far showCoprocessorInstruction(window *w)
 {
 	char text[70];
-	register int kind;
+	int kind;
 
 #ifdef TDW					/* no other machine */
 	kind = patchedFpu ? _8087 : 0;
@@ -119,7 +119,7 @@ windowType coprocessorWindow = { &leastCoprocessor, SET_CODE, WB_SINGLE, addCopr
 #ifndef TDW
 #pragma codeseg FPUPANES_TEXT
 #endif
-void far showRegister(register window *w, register int what)
+void far showRegister(window *w, int what)
 {
 	if (what == PS_DRAW)
 		showCoprocessorInstruction(w);
@@ -127,45 +127,45 @@ void far showRegister(register window *w, register int what)
 	showList(w, LISTS(w)->registers, what);
 }
 
-void far showControl(register window *w, register int what)
+void far showControl(window *w, int what)
 {
 	selectPane(w, CONTROL_PANE);
 	showList(w, LISTS(w)->control, what);
 }
 
-void far showStatusPane(register window *w, register int what)
+void far showStatusPane(window *w, int what)
 {
 	selectPane(w, STATUS_PANE);
 	showList(w, LISTS(w)->status, what);
 }
 
-int far useRegistersKey(register window *w, register int key)
+int far useRegistersKey(window *w, int key)
 {
 	return listKey(w, LISTS(w)->registers, key);
 }
 
 /* Enter and the space bar change the bit */
-int far useControlPane(register window *w, register int key)
+int far useControlPane(window *w, int key)
 {
 	if (key == K_ENTER || (key & 0xFF) == ' ')
 		return toggleControlItem(w);
 	return listKey(w, LISTS(w)->control, key);
 }
 
-int far doInStatusList(register window *w, register int key)
+int far doInStatusList(window *w, int key)
 {
 	if (key == K_ENTER || (key & 0xFF) == ' ')
 		return toggleStatusWord(w);
 	return listKey(w, LISTS(w)->status, key);
 }
 
-int far markRegister(register window *w, register int what)
+int far markRegister(window *w, int what)
 {
 	return markCurrentItem(w, LISTS(w)->registers, what, 0);
 }
 
 /* these two panes have no horizontal bar */
-int far markControl(register window *w, register int what)
+int far markControl(window *w, int what)
 {
 	if (what == PM_SHOW)
 		what |= BA_DRAW_VERTICAL;
@@ -174,7 +174,7 @@ int far markControl(register window *w, register int what)
 	return markCurrentItem(w, LISTS(w)->control, what, 0);
 }
 
-int far markStatusBar(register window *w, register int what)
+int far markStatusBar(window *w, int what)
 {
 	if (what == PM_SHOW)
 		what |= BA_DRAW_VERTICAL;
@@ -184,7 +184,7 @@ int far markStatusBar(register window *w, register int what)
 }
 
 /* the control bits and the status bits get 7 columns each, at the right */
-void far addCoprocessorPanes(register window *w)
+void far addCoprocessorPanes(window *w)
 {
 	place size;
 
@@ -196,9 +196,9 @@ void far addCoprocessorPanes(register window *w)
 }
 
 /* the value of line N, from 0 on. With CHANGE it becomes the next one */
-int far pascal readControlField(register int n, register int change)
+int far pascal readControlField(int n, int change)
 {
-	register char value;
+	char value;
 
 	switch (n) {
 	case PRECISION_LINE:
@@ -227,7 +227,7 @@ int far pascal readControlField(register int n, register int change)
 
 /* the same for the status. When the top changes, the numbers go round, so that each stays in its register; the tags are not
    counted from the top */
-int far pascal readStatusField(register int n, register int change)
+int far pascal readStatusField(int n, int change)
 {
 	char value;
 
@@ -271,8 +271,8 @@ char * far registerLineText(int n, void far *context)
 	int i;
 	char tag;
 	number80 number;
-	register char *at = line + 5;
-	register int *word;
+	char *at = line + 5;
+	int *word;
 
 	setmem(line, 69, ' ');
 	n--;
@@ -300,11 +300,11 @@ char * far registerLineText(int n, void far *context)
 	return line;
 }
 
-char * far describeControlValue(register int n, void far *context)
+char * far describeControlValue(int n, void far *context)
 {
 	static char text[7];
 	char value;
-	register char *at;
+	char *at;
 
 	value = readControlField(--n, 0);
 	text[0] = ' ';
@@ -316,11 +316,11 @@ char * far describeControlValue(register int n, void far *context)
 	return text;
 }
 
-char * far describeStatusValue(register int n, void far *context)
+char * far describeStatusValue(int n, void far *context)
 {
 	static char text[7];
 	char value;
-	register char *at;
+	char *at;
 
 	value = readStatusField(--n, 0);
 	text[0] = ' ';
@@ -347,9 +347,9 @@ int far mostStatusLines(void far *context)
 	return STATUS_LINES;
 }
 
-void far disposeLists(register window *w)
+void far disposeLists(window *w)
 {
-	register fpuLists *l;
+	fpuLists *l;
 
 	if (w && (l = w->data) != 0) {
 		dispose(l->registers);
@@ -366,8 +366,8 @@ int far pascal openCoprocessorWindow(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register fpuLists *l;
+	window *w;
+	fpuLists *l;
 
 	if (!hasFpu()) {
 		if (!rectanglesGiven)
@@ -395,7 +395,7 @@ int far pascal openCoprocessorWindow(place *size)
 
 /* ---- the commands of the local menus.
    match: four of them have no return statement, and give back whatever is in AX */
-int far clearRegister(register window *w)
+int far clearRegister(window *w)
 {
 	int n;
 
@@ -406,7 +406,7 @@ int far clearRegister(register window *w)
 	showRegister(w, PS_ENTER);
 }
 
-int far emptyRegister(register window *w)
+int far emptyRegister(window *w)
 {
 	setTag(LISTS(w)->registers->line - 1, TS_EMPTY);
 	showRegister(w, PS_DRAW);
@@ -415,7 +415,7 @@ int far emptyRegister(register window *w)
 
 static list *typedNumbers;
 
-int far changeRegister(register window *w)
+int far changeRegister(window *w)
 {
 	int done = 0;
 	char *text;
@@ -439,14 +439,14 @@ int far changeRegister(register window *w)
 	return done;
 }
 
-int far toggleControlItem(register window *w)
+int far toggleControlItem(window *w)
 {
 	readControlField(LISTS(w)->control->line - 1, 1);
 	showControl(w, PS_DRAW);
 	showControl(w, PS_ENTER);
 }
 
-int far toggleStatusWord(register window *w)
+int far toggleStatusWord(window *w)
 {
 	readStatusField(LISTS(w)->status->line - 1, 1);
 	showRegister(w, PS_DRAW);		/* another register may be the top */
@@ -454,7 +454,7 @@ int far toggleStatusWord(register window *w)
 	showStatusPane(w, PS_ENTER);
 }
 
-int far pascal setTag(int n, register int what)
+int far pascal setTag(int n, int what)
 {
 	char tag = 0;
 

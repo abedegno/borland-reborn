@@ -102,10 +102,10 @@ void far calledLine(char *to, int n);
 
 /* ---- the lists */
 
-static area far * near pascal selectedArea(register window *w)
+static area far * near pascal selectedArea(window *w)
 {
 	int number;
-	register callersData *d = w->data;
+	callersData *d = w->data;
 
 	return (number = (int)listItem(d->called, d->areaLines->line)) != 0 ? areaAtPlace(number - 1) : 0;
 }
@@ -119,8 +119,8 @@ static area far * near pascal selectedArea(register window *w)
 int far compareCallFrequency(pair *a, pair *b)
 {
 	int number = 0;
-	register callerRecord *path;
-	register int callsB;
+	register callerRecord *path;	/* match: register */
+	register int callsB;	/* match: register */
 	int callsA;
 
 	callsA = 0;
@@ -138,9 +138,9 @@ int far compareCallFrequency(pair *a, pair *b)
 /* makes the list of the second pane anew.
    bug (read, not run): calledArea is that of the front window, which can be another one than W, and need not be a
    Callers window. In memory it was seen to be 0 then */
-void far pascal listPaths(register window *w)
+void far pascal listPaths(window *w)
 {
-	register callersData *d = w->data;
+	callersData *d = w->data;
 
 	disposePathTexts(d->paths);
 	freeListOfPairs(d->paths);
@@ -156,10 +156,10 @@ void far pascal listPaths(register window *w)
 	showCallPaths(w, PS_DRAW);
 }
 
-void far pascal collectCalled(register callersData *d)
+void far pascal collectCalled(callersData *d)
 {
 	area far *a;
-	register int i;
+	int i;
 
 	disposeList(d->called);
 	d->areaLines->from.items.lines = d->called = newList(0);
@@ -177,8 +177,8 @@ int far pascal showTheCallersOfArea(place *size, int number)
 	rectangle frame;
 	place *wanted;
 	int at;
-	register window *w;
-	register callersData *d;
+	window *w;
+	callersData *d;
 
 	if (!hasProgramName()) {
 		showMessage(&errors[NO_PROGRAM]);
@@ -206,21 +206,21 @@ int far pascal showTheCallersOfArea(place *size, int number)
 	return 1;
 }
 
-int far openACallersWindow(register place *size)
+int far openACallersWindow(place *size)
 {
 	return showTheCallersOfArea(size, 0);
 }
 
 /* ---- printing */
 
-int far printCallersPath(register pair *p, void *context)
+int far printCallersPath(pair *p, void *context)
 {
 	printLine(p->first);
 	dispose(p->first);
 	return 1;
 }
 
-int far printCallersOf(register int number)
+int far printCallersOf(int number)
 {
 	pairs *paths = newPairList(0);
 
@@ -234,9 +234,9 @@ int far printCallersOf(register int number)
 	return 1;
 }
 
-void far pascal printCallers(register window *w)
+void far pascal printCallers(window *w)
 {
-	register callersData *d = w->data;
+	callersData *d = w->data;
 
 	if (listCount(d->called)) {
 		printLine("Routine caller statistics");
@@ -249,7 +249,7 @@ void far pascal printCallers(register window *w)
 
 /* ---- the menus */
 
-int far inspectCalledArea(register window *w)
+int far inspectCalledArea(window *w)
 {
 	area far *a;
 
@@ -259,7 +259,7 @@ int far inspectCalledArea(register window *w)
 }
 
 /* the lines of the list in pickCaller(): the callers of a path, whose number is CONTEXT */
-char * far callerLine(register int n, register int path)
+char * far callerLine(int n, int path)
 {
 	area far *a;
 
@@ -268,7 +268,7 @@ char * far callerLine(register int n, register int path)
 	return scratch;
 }
 
-int far callerCount(register int path)
+int far callerCount(int path)
 {
 	return depthOfPath(calledArea, path);
 }
@@ -277,8 +277,8 @@ int far callerCount(register int path)
 static area far * far pickCaller(window *w)
 {
 	int n;
-	register callersData *d = w->data;
-	register int path;
+	callersData *d = w->data;
+	int path;
 
 	path = (int)secondOf(d->paths, d->pathLines->line);
 	if ((calledArea = selectedArea(w)) != 0 && callerCount(path)
@@ -288,14 +288,14 @@ static area far * far pickCaller(window *w)
 	return 0;
 }
 
-int far showCallerProfile(register window *w)
+int far showCallerProfile(window *w)
 {
 	area far *a;
 
 	return (a = pickCaller(w)) != 0 ? newProfileWindow(0, areaNumber(a), 0) : 0;
 }
 
-int far showCallerAreas(register window *w)
+int far showCallerAreas(window *w)
 {
 	area far *a;
 	address at;
@@ -308,7 +308,7 @@ int far showCallerAreas(register window *w)
 	return 0;
 }
 
-int far showCallerInModule(register window *w)
+int far showCallerInModule(window *w)
 {
 	area far *a;
 
@@ -320,7 +320,7 @@ char * far sortCallersText(void)
 	return orderTexts[DATA(frontWindow)->order];
 }
 
-static void near pascal showNewOrder(register window *w)
+static void near pascal showNewOrder(window *w)
 {
 	listPaths(w);
 	if (menusOpen || dialogState) {
@@ -330,21 +330,21 @@ static void near pascal showNewOrder(register window *w)
 		showCallPaths(w, PS_ENTER);
 }
 
-int far orderPathsByCalls(register window *w)
+int far orderPathsByCalls(window *w)
 {
 	DATA(w)->order = BY_CALL;
 	showNewOrder(w);
 	return 0;
 }
 
-int far orderByFrequency(register window *w)
+int far orderByFrequency(window *w)
 {
 	DATA(w)->order = BY_FREQUENCY;
 	showNewOrder(w);
 	return 0;
 }
 
-int far chosenPathOrder(register window *w)
+int far chosenPathOrder(window *w)
 {
 	return DATA(w)->order;
 }
@@ -369,7 +369,7 @@ void far noteAllCallers(void)
 	}
 }
 
-void far refreshCallersWindow(register window *w)
+void far refreshCallersWindow(window *w)
 {
 	collectCalled(w->data);
 	showNewOrder(w);
@@ -379,7 +379,7 @@ void far refreshCallersWindow(register window *w)
 
 /* ---- the panes */
 
-int far calledKey(register window *w, int key)
+int far calledKey(window *w, int key)
 {
 	int line;
 	int answer;
@@ -394,15 +394,15 @@ int far calledKey(register window *w, int key)
 	return answer;
 }
 
-int far pathToKey(register window *w, register int key)
+int far pathToKey(window *w, int key)
 {
 	return listKey(w, DATA(w)->pathLines, key);
 }
 
 /* bug (read, not run): staleCallers stays 1, once it is set: both lists are made anew each time from then on */
-void far showTheCalled(register window *w, int what)
+void far showTheCalled(window *w, int what)
 {
-	register callersData *d = w->data;
+	callersData *d = w->data;
 
 	if (staleCallers) {
 		collectCalled(d);
@@ -416,24 +416,24 @@ void far showTheCalled(register window *w, int what)
 	showList(w, d->areaLines, what);
 }
 
-void far showCallPaths(register window *w, register int what)
+void far showCallPaths(window *w, int what)
 {
 	selectPane(w, PATHS_PANE);
 	showList(w, DATA(w)->pathLines, what);
 }
 
-int far markTheArea(register window *w, register int what)
+int far markTheArea(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->areaLines, what, 0);
 }
 
-int far markThePath(register window *w, register int what)
+int far markThePath(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->pathLines, what, 0);
 }
 
 /* the areas have a third of the width, but not more than a name needs */
-void far arrangeCallersWindow(register window *w)
+void far arrangeCallersWindow(window *w)
 {
 	place size;
 
@@ -445,20 +445,20 @@ void far arrangeCallersWindow(register window *w)
 	addPane(w, 0, 0, &calledPane);
 }
 
-int far disposeAPathText(register pair *p, void *context)
+int far disposeAPathText(pair *p, void *context)
 {
 	dispose(p->first);
 	return 1;
 }
 
-void far pascal disposePathTexts(register pairs *l)
+void far pascal disposePathTexts(pairs *l)
 {
 	visitPairs(l, disposeAPathText, 0);
 }
 
-void far closeCallersWindow(register window *w)
+void far closeCallersWindow(window *w)
 {
-	register callersData *d = w->data;
+	callersData *d = w->data;
 
 	if (w && d) {
 		dispose(d->areaLines);
@@ -469,7 +469,7 @@ void far closeCallersWindow(register window *w)
 	}
 }
 
-void far calledLine(register char *to, register int n)
+void far calledLine(char *to, int n)
 {
 	areaName(to, areaAtPlace(n - 1));
 }

@@ -167,7 +167,7 @@ windowType inspectorWindow = { &leastInspector, 3, WB_SINGLE, 0, closeInspectorD
 char * far partLineAt(int n, window *w)
 {
 	address at;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	if (i->members && n != 1) {
 		at = i->at;
@@ -176,21 +176,21 @@ char * far partLineAt(int n, window *w)
 	return partLine(w, i->type, &i->at, i->first, i->count, n, i->where, i->mask);
 }
 
-int far countPartLines(register window *w)
+int far countPartLines(window *w)
 {
 	return ((inspector *)w->data)->lineCount;
 }
 
-char * far methodsLineText(int n, register window *w)
+char * far methodsLineText(int n, window *w)
 {
 	address at;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	at = i->at;
 	return formatLineInPane(w, &at, i->methods, n, i->type, WANT_FUNCTIONS);
 }
 
-int far countMethods(register window *w)
+int far countMethods(window *w)
 {
 	return listCount(((inspector *)w->data)->methods);
 }
@@ -207,8 +207,8 @@ void far showPartType(window *w, int what)
 	int bits;
 	char where;
 	char text[82];
-	register inspector *i = w->data;
-	register int type;
+	inspector *i = w->data;
+	int type;
 
 	showInherited = i->inherited;
 	if (what == PS_DRAW && i->kind) {
@@ -249,13 +249,13 @@ void far showPartType(window *w, int what)
 }
 
 /* IK_; COUNT is how many elements the user has asked for */
-int far pascal classifyType(register int type, unsigned count, char where)
+int far pascal classifyType(int type, unsigned count, char where)
 {
 	int class;
 	int pointer;
 	address at;
 	int target;
-	register int isClass;
+	int isClass;
 
 	isClass = isClassType(type, &class);
 	if (class == TC_POINTER && count <= 1) {
@@ -280,7 +280,7 @@ int far pascal classifyType(register int type, unsigned count, char where)
 	return IK_SCALAR;
 }
 
-void far pascal forgetMembers(register inspector *i)
+void far pascal forgetMembers(inspector *i)
 {
 	disposeListAndItems(i->members);
 	disposeListAndItems(i->methods);
@@ -290,11 +290,11 @@ void far pascal forgetMembers(register inspector *i)
 	i->methods = 0;
 }
 
-void far pascal collectLists(register inspector *i)
+void far pascal collectLists(inspector *i)
 {
 	address at;
 	char where;
-	register int target;
+	int target;
 
 	at = i->at;
 	where = i->where;
@@ -309,16 +309,16 @@ void far pascal collectLists(register inspector *i)
 }
 
 /* a class, or a pointer to one that is not taken for an array */
-int far hasClassMembers(register int kind, register int count)
+int far hasClassMembers(int kind, int count)
 {
 	return kind == IK_CLASS || kind == IK_TO_CLASS && count < 2;
 }
 
-void far showPartList(register window *w, int what)
+void far showPartList(window *w, int what)
 {
 	int where;
 	int kind;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	showInherited = i->inherited;
 	if (what == PS_ENTER)
@@ -350,7 +350,7 @@ void far showPartList(register window *w, int what)
 	showInherited = 1;
 }
 
-int far partsKey(register window *w, int key)
+int far partsKey(window *w, int key)
 {
 	int result = 1;
 	inspector *i = w->data;
@@ -369,10 +369,10 @@ int far partsKey(register window *w, int key)
 	return result;
 }
 
-int far markParts(register window *w, int what)
+int far markParts(window *w, int what)
 {
 	int result;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	showInherited = i->inherited;
 	result = markCurrentItem(w, i->parts, what, 0);
@@ -380,9 +380,9 @@ int far markParts(register window *w, int what)
 	return result;
 }
 
-void far showTheMethods(register window *w, int what)
+void far showTheMethods(window *w, int what)
 {
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	showInherited = i->inherited;
 	if (what == PS_ENTER)
@@ -399,7 +399,7 @@ void far showTheMethods(register window *w, int what)
 	showInherited = 1;
 }
 
-int far methodKey(register window *w, int key)
+int far methodKey(window *w, int key)
 {
 	int result = 1;
 	inspector *i = w->data;
@@ -418,10 +418,10 @@ int far methodKey(register window *w, int key)
 	return result;
 }
 
-int far selectMethods(register window *w, int what)
+int far selectMethods(window *w, int what)
 {
 	int result;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	showInherited = i->inherited;
 	result = markCurrentItem(w, i->methodLines, what, 0);
@@ -430,16 +430,16 @@ int far selectMethods(register window *w, int what)
 }
 
 /* a value without parts: one pane, which shows its type as well */
-void far arrangeSimpleValue(register window *w)
+void far arrangeSimpleValue(window *w)
 {
 	partsPane.localMenu = &valueMenu;
 	addPane(w, 0, 0, &partsPane);
 }
 
-void far placeWithType(register window *w)
+void far placeWithType(window *w)
 {
 	place size;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	if (i && hasClassMembers(i->kind, i->count))
 		partsPane.localMenu = &classMenu;
@@ -451,7 +451,7 @@ void far placeWithType(register window *w)
 	addPane(w, 0, 0, &partsPane);
 }
 
-void far addMethodsPanes(register window *w)
+void far addMethodsPanes(window *w)
 {
 	int rows;
 	place size;
@@ -467,9 +467,9 @@ void far addMethodsPanes(register window *w)
 }
 
 /* bug: ownTypes is not given back */
-void far closeInspectorData(register window *w)
+void far closeInspectorData(window *w)
 {
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	if (w && i) {
 		dispose(i->parts);
@@ -485,7 +485,7 @@ void far closeInspectorData(register window *w)
 #pragma codeseg
 #endif
 /* type and place of what the selected line shows. Gives an AT_, but AT_CONSTANT for AT_MEMORY, too; 0 when it has no place */
-int far pascal findSelectedPartValue(window *w, register address *at, register int *type, unsigned *mask)
+int far pascal findSelectedPartValue(window *w, address *at, int *type, unsigned *mask)
 {
 	char where;
 	classMember *m;
@@ -494,7 +494,7 @@ int far pascal findSelectedPartValue(window *w, register address *at, register i
 	int line;
 	int target;
 	int flags;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	where = i->where;
 	*type = i->type;
@@ -534,7 +534,7 @@ int far pascal findSelectedPartValue(window *w, register address *at, register i
 	return where == AT_MEMORY ? 1 : where;
 }
 
-static int near pascal placeOfInspector(register window *w, register address *to)
+static int near pascal placeOfInspector(window *w, address *to)
 {
 	*to = ((inspector *)w->data)->context;
 	return 1;
@@ -542,10 +542,10 @@ static int near pascal placeOfInspector(register window *w, register address *to
 
 /* the place in the program that the current window shows, in which names are looked up; 0 when it has none: then the place
    where the program stands */
-int far pascal scopeOfNames(register address *to)
+int far pascal scopeOfNames(address *to)
 {
 	window *w;
-	register int found = 0;
+	int found = 0;
 
 	w = frontWindow;
 	*to = programAt;
@@ -576,13 +576,13 @@ int far pascal scopeOfNames(register address *to)
 }
 
 /* asks for a new value of a variable. 0 when nothing was changed */
-int far pascal assignValueAt(address *at, register int type, char *title, int inRegister, unsigned mask)
+int far pascal assignValueAt(address *at, int type, char *title, int inRegister, unsigned mask)
 {
 	int length;
 	int changed = 0;
 	message prompt;
 	char text[80];
-	register char *answer;
+	char *answer;
 
 	if (isScalarType(type)) {
 		strcpy(text, "Enter new value for ");
@@ -611,8 +611,8 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 	int class;
 	char text[82];
 	LAYOUTS
-	register window *w;
-	register inspector *i;
+	window *w;
+	inspector *i;
 
 	inspectorWindow.last.top = 0;
 	kind = classifyType(type, rangeCount, where);
@@ -690,11 +690,11 @@ int far pascal showInspectorWindow(address *at, int type, char *title, char wher
 }
 
 /* the expression for the selected part, as the language writes it. CLASS is the TC_ of what the window shows */
-static void near pascal partName(window *w, register char *to, int class)
+static void near pascal partName(window *w, char *to, int class)
 {
 	int line;
 	int pane;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	pane = w->entered;
 	line = pane == METHODS_PANE ? i->methodLines->line : i->parts->line - 1;
@@ -761,9 +761,9 @@ static void near pascal partName(window *w, register char *to, int class)
 		}
 }
 
-int far changePart(register window *w)
+int far changePart(window *w)
 {
-	register inspector *i = w->data;
+	inspector *i = w->data;
 	address at;
 	int type;
 	unsigned mask;
@@ -784,9 +784,9 @@ int far changePart(register window *w)
 }
 
 /* another Inspector window for the selected part; for a function, its source */
-int far inspectSelectedPart(register window *w)
+int far inspectSelectedPart(window *w)
 {
-	register inspector *i = w->data;
+	inspector *i = w->data;
 	address at;
 	int type;
 	unsigned mask;
@@ -818,13 +818,13 @@ int far inspectSelectedPart(register window *w)
 }
 
 /* asks which elements are to show. bug: gives no value back */
-int far changeRange(register window *w)
+int far changeRange(window *w)
 {
 	int type;
 	char resize;
 	char members;
 	LAYOUTS
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	type = i->type;
 	if (askElements(type)) {
@@ -859,7 +859,7 @@ int far changeRange(register window *w)
 }
 
 /* TEXT is disposed of */
-static int near pascal inspectResult(register char *text)
+static int near pascal inspectResult(char *text)
 {
 	int opened = 0;
 
@@ -871,7 +871,7 @@ static int near pascal inspectResult(register char *text)
 }
 
 /* the same for an expression that has to be worked out */
-int far pascal inspectExpression(register char *text)
+int far pascal inspectExpression(char *text)
 {
 	unsigned mask;
 	address context;
@@ -891,21 +891,21 @@ char * far getInspectedVariable(void)
 	return askExpressionAt(frontWindow, &headings[ASK_VARIABLE], &inspectHistory);
 }
 
-int far pascal assignSymbol(int number, register int module)
+int far pascal assignSymbol(int number, int module)
 {
 	address at;
 	int type;
-	register char *name;
+	char *name;
 
 	name = symbolAddressAndType(&at, number, module, &type);
 	return assignValueAt(&at, type, name, 0, 0);
 }
 
-int far pascal inspectTheSymbol(int number, register int module)
+int far pascal inspectTheSymbol(int number, int module)
 {
 	address at;
 	int type;
-	register char *name;
+	char *name;
 
 	name = symbolAddressAndType(&at, number, module, &type);
 	if (classOfType(type) == TC_FUNCTION)
@@ -914,7 +914,7 @@ int far pascal inspectTheSymbol(int number, register int module)
 }
 
 /* the current window takes the place of OLD, and is as large, unless it is larger already */
-static void near pascal replaceWindow(register window *old)
+static void near pascal replaceWindow(window *old)
 {
 	rectangle frame;
 
@@ -934,7 +934,7 @@ static void near pascal replaceWindow(register window *old)
 	}
 }
 
-int far newExpression(register window *w)
+int far newExpression(window *w)
 {
 	place at;
 	char *text;
@@ -953,9 +953,9 @@ int far newExpression(register window *w)
 
 /* the selected part takes the place of the window. bug: when the value has parts, partName() gets CLASS without a value;
    it only looks at it when there are none. And the window's data is written after it was disposed of */
-int far descendThePart(register window *w)
+int far descendThePart(window *w)
 {
-	register inspector *i = w->data;
+	inspector *i = w->data;
 	address at;
 	int type;
 	unsigned mask;
@@ -984,7 +984,7 @@ int far descendThePart(register window *w)
 }
 
 /* shows the value as one of another type; an empty line brings the real type back */
-int far changeType(register window *w)
+int far changeType(window *w)
 {
 	char *text;
 	int rows;
@@ -992,7 +992,7 @@ int far changeType(register window *w)
 	int zoomed;
 	rectangle frame;
 	LAYOUTS
-	register inspector *i;
+	inspector *i;
 
 	if ((text = askTextDialog(&headings[ASK_CAST], &typedHistory, 0, 1)) != 0) {
 		i = w->data;
@@ -1044,7 +1044,7 @@ int far changeType(register window *w)
 
 void far removeInspectors(void)
 {
-	register window *w;
+	window *w;
 
 	while ((w = findKind(W_INSPECTOR)) != 0) {
 		bringToFront(w);
@@ -1054,11 +1054,11 @@ void far removeInspectors(void)
 
 /* for findWindow(), after methodsShow has changed: gives W the pane with the methods, or takes it away. 1 when memory
    runs out */
-int far setInspectorPanes(register window *w)
+int far setInspectorPanes(window *w)
 {
 	int zoomed;
 	rectangle frame;
-	register inspector *i = w->data;
+	inspector *i = w->data;
 
 	if (w->kind == W_INSPECTOR && hasClassMembers(i->kind, i->count)) {
 		zoomed = w->flags & WF_ZOOMED;
@@ -1114,8 +1114,8 @@ int far hierarchyOfType(window *w)
 {
 	char where;
 	address at;
-	register inspector *i = w->data;
-	register int type;
+	inspector *i = w->data;
+	int type;
 
 	type = i->type;
 	if (i->kind == IK_TO_CLASS)
@@ -1125,7 +1125,7 @@ int far hierarchyOfType(window *w)
 
 int far toggleInheritedMembers(void)
 {
-	register inspector *i = frontWindow->data;
+	inspector *i = frontWindow->data;
 
 	showInherited = i->inherited = 1 - i->inherited;
 	forgetMembers(i);
@@ -1146,7 +1146,7 @@ char * far parentsYesOrNo(void)
 #pragma codeseg INSPANES_TEXT
 #endif
 /* for forEach(), after the program has run: the values are read again when the window is drawn */
-int far refreshInspectorValue(register window *w)
+int far refreshInspectorValue(window *w)
 {
 	if (w->kind == W_INSPECTOR) {
 		((inspector *)w->data)->stale = 1;

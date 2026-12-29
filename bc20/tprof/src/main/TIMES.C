@@ -27,7 +27,7 @@ farComparison whichFirst;
 static place newWindows = { 0, 1 };	/* the first window goes under the menu */
 
 /* the windows when there is no configuration that has some: the source at AT, or a CPU window, and under it the profile */
-static void far showUsualWindows(register address *at)
+static void far showUsualWindows(address *at)
 {
 	sourcePlace line;
 	place half;
@@ -47,7 +47,7 @@ static void far showUsualWindows(register address *at)
 }
 
 /* the windows for the program, after it has been loaded or for "Restore standard" */
-void far pascal showNewProgram(register int isNew)
+void far pascal showNewProgram(int isNew)
 {
 	place cursor;
 	address start;
@@ -77,8 +77,8 @@ void far pascal showNewProgram(register int isNew)
 
 static void far pascal swapElements(char far *a, char far *b)
 {
-	register int left = elementBytes;
-	register int c;
+	int left = elementBytes;
+	int c;
 
 	while (left > 0) {
 		c = *a;
@@ -92,11 +92,11 @@ static void far pascal swapElements(char far *a, char far *b)
 
 /* as qsort() of the library. bug (read, not run): the case of two elements is never reached, as `< 2' should be `<= 2'; they
    go the long way */
-static void near pascal sortPart(char far *array, register unsigned count)
+static void near pascal sortPart(char far *array, unsigned count)
 {
 	char far *middle;
 	char far *last;
-	register unsigned below;
+	unsigned below;
 
 again:
 	if (count < 2) {
@@ -146,7 +146,7 @@ divided:
 	goto again;
 }
 
-void far pascal farQuickSort(void far *array, register int count, register int size, farComparison compare)
+void far pascal farQuickSort(void far *array, int count, int size, farComparison compare)
 {
 	if ((elementBytes = size) != 0) {
 		whichFirst = compare;
@@ -156,15 +156,15 @@ void far pascal farQuickSort(void far *array, register int count, register int s
 
 int far pascal compareFarAddresses(address far *a, address far *b)
 {
-	register int difference;
+	int difference;
 
 	return (difference = a->segment - b->segment) != 0 ? difference : a->offset - b->offset;
 }
 
 char * far pascal newNameWith(char *extension)
 {
-	register char *name;
-	register char *new;
+	char *name;
+	char *new;
 
 	if (hasProgramName())
 		name = nameIn(programPath());
@@ -181,7 +181,7 @@ char * far pascal newNameWith(char *extension)
 
 char * far percentage(unsigned long part, unsigned long whole)
 {
-	register unsigned percent;
+	unsigned percent;
 
 	percentString[0] = ' ';
 	percentString[1] = ' ';
@@ -202,7 +202,7 @@ char * far percentage(unsigned long part, unsigned long whole)
 	return percentString;
 }
 
-void far fillText(register char *to, register char c, register int n)
+void far fillText(char *to, char c, int n)
 {
 	if (n > 0)
 		while (n--)
@@ -215,8 +215,8 @@ char * far longTimeText(unsigned long time, int places)
 	unsigned long second;
 	unsigned number;
 	unsigned long smallest;		/* a time below half of the last digit is not worth another one */
-	register unsigned digits;
-	register char *p;
+	unsigned digits;
+	char *p;
 
 	second = profileMode ? (unsigned)ticksPerSecond : TIMER_HERTZ;
 	number = time / second;

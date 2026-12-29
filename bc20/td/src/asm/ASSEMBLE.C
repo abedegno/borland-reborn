@@ -304,7 +304,7 @@ static int far readToken(void)
 }
 
 /* one more byte of the instruction */
-static void near pascal emitByte(register char b)
+static void near pascal emitByte(char b)
 {
 	*endAt++ = b;
 }
@@ -332,7 +332,7 @@ static int near pascal emitFloat(char reg)
 }
 
 /* only the first error stays */
-void far pascal setError(register int error)
+void far pascal setError(int error)
 {
 	if (inputError < 0)
 		inputError = error;
@@ -341,9 +341,9 @@ void far pascal setError(register int error)
 typedef int (far pascal *encoder)(int n);
 
 /* when NAME is in NAMES, ENCODE gets its number. Gives the result, or less than 0 */
-static int near pascal encodeName(char **names, register char *name, encoder encode)
+static int near pascal encodeName(char **names, char *name, encoder encode)
 {
-	register int n = findTextIgnoringCase(names, name);
+	int n = findTextIgnoringCase(names, name);
 
 	if (n < 0)
 		return n;
@@ -353,7 +353,7 @@ static int near pascal encodeName(char **names, register char *name, encoder enc
 /* the second byte of an instruction, with REG in the middle, and what belongs to it: the third byte and the displacement.
    bug: 6 in the last bits is an address without registers only when it has 16 bits. With 32 bits it is [esi], and gets two
    bytes more than it should have (read, not run) */
-void far pascal emitModrmBytes(register operand *o, int reg)
+void far pascal emitModrmBytes(operand *o, int reg)
 {
 	emitByte(o->modrm | reg << 3);
 	if (longAddress && RM(o->modrm) == RM_SIB) {
@@ -395,7 +395,7 @@ int far pascal encodeCoprocessor(int n)
 {
 	int i;
 	unsigned char form, name;
-	register unsigned char *names;
+	unsigned char *names;
 
 	n++;
 	endAt = assembledBytes;
@@ -408,7 +408,7 @@ int far pascal encodeCoprocessor(int n)
 		form = HALF(floatForms, i);
 		name = floatTable[i];
 		if (name >= F87_END && name != F87_INVALID) {
-			register unsigned char code;
+			unsigned char code;
 
 			switch (name) {
 			case F87_D9E0:
@@ -495,9 +495,9 @@ static void near swapOperands(void)
 }
 
 /* instruction N of names186[]. Like the other encoders it gives how many bytes the instruction has, or 0 after an error */
-int far pascal encode186(register int n)
+int far pascal encode186(int n)
 {
-	register simpleForm *f = &forms186[n];
+	simpleForm *f = &forms186[n];
 
 	if (f->first == operand1.kind && f->second == operand2.kind) {
 		emitByte(f->opcode);
@@ -516,9 +516,9 @@ int far pascal encode186(register int n)
 }
 
 /* lookUp() the other way: the key of the first pair with this value, or -1 */
-int far pascal findKeyByValue(unsigned char *pairs, register unsigned char value)
+int far pascal findKeyByValue(unsigned char *pairs, unsigned char value)
 {
-	register int n;
+	register int n;	/* match: register */
 
 	pairIndex = 0;
 	n = *pairs++;
@@ -532,7 +532,7 @@ int far pascal findKeyByValue(unsigned char *pairs, register unsigned char value
 }
 
 /* 1 when O can be used where an instruction takes KIND, OK_ */
-int far pascal servesAs(register operand *o, register unsigned char kind)
+int far pascal servesAs(operand *o, unsigned char kind)
 {
 	if (o->kind == kind)
 		return 1;
@@ -577,13 +577,13 @@ static void near emitFar(void)
 }
 
 /* 1 when O is memory at a number, without registers */
-static int near pascal isDirect(register operand *o)
+static int near pascal isDirect(operand *o)
 {
 	return o->kind == OK_MEMORY && o->modrm == RM_NUMBER16 && !longAddress;
 }
 
 /* 1 when O is AL, AX or EAX */
-static int near pascal isAccumulator(register operand *o)
+static int near pascal isAccumulator(operand *o)
 {
 	return (o->kind == OK_REG8 || o->kind == OK_REG16) && o->number == 0;
 }
@@ -641,8 +641,8 @@ int far pascal encode8086(int n)
 {
 	operand *address = &operand1;
 	int opcode;
-	register int form;
-	register operand *other;
+	int form;
+	operand *other;
 
 	if (operand2.kind == OK_MEMORY) {
 		address = &operand2;
@@ -943,13 +943,13 @@ found:
 }
 
 /* number N of setAliases[] */
-int far pascal encodeSetAlias(register int n)
+int far pascal encodeSetAlias(int n)
 {
 	return encode386(setNumbers[n]);
 }
 
 /* number N of synonyms[] */
-int far pascal encodeJumpSynonym(register int n)
+int far pascal encodeJumpSynonym(int n)
 {
 	return encode8086(synonymNumbers[n]);
 }
@@ -960,13 +960,13 @@ int far pascal encodeJumpSynonym(register int n)
 #endif
 
 /* emitByte() again: that one is near, and cannot be called from here */
-static void near pascal emitNewByte(register char b)
+static void near pascal emitNewByte(char b)
 {
 	*endAt++ = b;
 }
 
 /* instruction N of names486[] */
-int far pascal encode486(register int n)
+int far pascal encode486(int n)
 {
 	unsigned char code = opcodes486[n];
 	char wrong = 0;
@@ -1022,7 +1022,7 @@ int far pascal encode386(int n)
 
 	n += FIRST_386;
 	if ((old = findKeyByValue(longForms, n)) != -1) {	/* one of the 8086, with a prefix */
-		register unsigned char *p;
+		unsigned char *p;
 
 		for (p = opcodeTable; *p != old; p++)
 			;
@@ -1104,7 +1104,7 @@ int far pascal encode386(int n)
 }
 
 /* 1 when an operand of KIND can be used where an instruction takes WANTED */
-static int near pascal kindServes(register char kind, register char wanted)
+static int near pascal kindServes(char kind, char wanted)
 {
 	return kind == wanted || wanted == OK_RM16_286 && (kind == OK_REG16 || kind == OK_MEMORY || kind == OK_RM16);
 }
@@ -1112,7 +1112,7 @@ static int near pascal kindServes(register char kind, register char wanted)
 /* instruction N of names286[] */
 int far pascal encode286(int n)
 {
-	register simpleForm *f = &forms286[n];
+	simpleForm *f = &forms286[n];
 	unsigned char code = f->opcode;
 
 	emitPrefixes();
@@ -1149,7 +1149,7 @@ int far pascal encode286(int n)
 #endif
 
 /* reads a comma and an operand. 0 when there is none */
-static int near pascal nextOperand(register operand *o)
+static int near pascal nextOperand(operand *o)
 {
 	if (currentKind != TK_END) {
 		if (currentKind == TK_OPERATOR && operatorOfToken == OP_COMMA) {
@@ -1168,8 +1168,8 @@ static int near encodeLine(void)
 	char *start;
 	char isSegment, segment;
 	char name[NAME_SIZE + 1];
-	register int n;
-	register int length;
+	int n;
+	int length;
 
 	operand1.kind = OK_NONE;
 	operand2.kind = OK_NONE;

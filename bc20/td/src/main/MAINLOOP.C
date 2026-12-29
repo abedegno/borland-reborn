@@ -31,7 +31,7 @@ static int near openMainMenu(void)
 {
 	menuCommand command;
 	rectangle line;
-	register int result;
+	int result;
 
 	line.left = line.top = line.bottom = 0;
 	line.right = BAR_WIDTH;
@@ -46,14 +46,14 @@ static int near openMainMenu(void)
 }
 
 /* the number of the menu, from 1 on, whose title is at E; else 0 */
-static int near pascal menuUnder(register mouseEvent *e)
+static int near pascal menuUnder(mouseEvent *e)
 {
 	int width;
 	int length;
 	int n;
 	int at;
 	int gap;
-	register menuItem *item;
+	menuItem *item;
 
 	if (e->at.row == 0) {
 		width = BAR_WIDTH - 1;
@@ -72,7 +72,7 @@ static int near pascal menuUnder(register mouseEvent *e)
 /* the local menu, for the right button */
 static void near openPopupNow(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = frontWindow) != 0 && !(w->flags & WF_ICON))
 		runLocalMenu();
@@ -81,9 +81,9 @@ static void near openPopupNow(void)
 }
 
 /* the item of M with the letter C, which is a capital; or -1 */
-static int near pascal itemWithLetter(register menu *m, int c)
+static int near pascal itemWithLetter(menu *m, int c)
 {
-	register int n;
+	int n;
 
 	for (n = 0; m->items[n].text; n++)
 		if (upperCase(m->items[n].key) == c && !(m->items[n].flags & MF_DISABLED))
@@ -91,7 +91,7 @@ static int near pascal itemWithLetter(register menu *m, int c)
 	return -1;
 }
 
-static int near pascal isCtrlLetter(register int key)
+static int near pascal isCtrlLetter(int key)
 {
 	return key >= 1 && key <= 26;
 }
@@ -106,7 +106,7 @@ static int near pascal isCtrlLetter(register int key)
 #define EDGE		2
 #define HAS_EDGE(w)	((w)->kind == W_MODULE || (w)->kind == W_CPU && (w)->pane == 1)
 #endif
-static int near pascal isOnEdge(register mouseEvent *e)
+static int near pascal isOnEdge(mouseEvent *e)
 {
 	if (frontWindow && !(frontWindow->flags & WF_ICON)
 	&& HAS_EDGE(frontWindow)
@@ -155,7 +155,7 @@ void far mainLoop(void)
 #endif
 	}
 	if (!configurationRead) {
-		register int shown;
+		int shown;
 
 		redrawOrShow();
 		shown = hideCursor();
@@ -198,8 +198,8 @@ void far mainLoop(void)
 		flushKeysIfNeeded();
 #endif
 		while ((key = keyWaits()) == 0) {
-			register mouseEvent *e;
-			register window *w;
+			mouseEvent *e;
+			window *w;
 
 			if (mousePresent && (e = nextMouseEvent()) != 0) {
 				int hit;
@@ -351,7 +351,7 @@ void far mainLoop(void)
 			typed++;
 		}
 		if (local && (typed || isCtrlLetter(key) && ctrlShortcuts)) {
-			register int n;
+			int n;
 
 			redrawOrShow();
 			readKey();
@@ -381,11 +381,11 @@ void far mainLoop(void)
 /* ---- the screen and the menu line */
 
 /* if something has changed, draws everything anew, with the open menu and the open dialog. With HIDE the pane has lost the cursor */
-void far pascal updateScreen(register int hide)
+void far pascal updateScreen(int hide)
 {
 	place at;
 	int menus;
-	register int shown;
+	int shown;
 
 	if (redraw && menusOpen < 3) {
 		shown = cursorIsShown();
@@ -409,7 +409,7 @@ void far pascal updateScreen(register int hide)
 	}
 }
 
-int far pascal lookUpMenu(register int letter)
+int far pascal lookUpMenu(int letter)
 {
 	return itemWithLetter(menuBar, letter);
 }
@@ -419,7 +419,7 @@ int far mainMenuNumber(void)
 	return menuBar->selected;
 }
 
-void far pascal chooseMenu(register int n)
+void far pascal chooseMenu(int n)
 {
 	menuBar->selected = n;
 }
@@ -444,8 +444,8 @@ void far drawTopLine(void)
 	int gap;
 	int colour;
 	int length;
-	register int *p;
-	register unsigned char *s;
+	int *p;
+	unsigned char *s;
 
 	line = ownScreen;
 	line.bottom = line.top;

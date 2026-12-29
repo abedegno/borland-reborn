@@ -39,7 +39,7 @@ dialogItem evaluateItems[] = {
 char *languageTitles[] = { cText, cText, pascalText, 0, assemblerText, "C++" };	/* by LANGUAGE_ */
 
 /* the button Modify: gives the variable the new value, and shows what the expression is then */
-static void near pascal modify(register dialog *d)
+static void near pascal modify(dialog *d)
 {
 	char *text;
 	char *expression;
@@ -59,10 +59,10 @@ static void near pascal modify(register dialog *d)
 
 /* the button Eval: works out the expression and shows the result, or the message about an error. A new value can only be
    typed when the expression is a variable and holds a single value */
-static void near pascal evaluate(register dialog *d)
+static void near pascal evaluate(dialog *d)
 {
 	char *text;
-	register int answer;
+	int answer;
 
 	text = itemText(d, EXPRESSION);
 	answer = evaluateText(text, 1);
@@ -85,7 +85,7 @@ static void near pascal evaluate(register dialog *d)
 }
 
 /* the events of the dialog. At the start it offers the word at the cursor of window W, and only the first item shows */
-int far evaluateDialogEvent(register dialog *d, register int item, int event, window *w)
+int far evaluateDialogEvent(dialog *d, int item, int event, window *w)
 {
 	switch (event) {
 	case DE_PREPARE:

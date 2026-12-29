@@ -21,12 +21,12 @@
 
 /* make a full name of it, with drive and directory and without "." and ".."; 0 when the drive does not exist or there are
    too many ".." */
-int far pascal absolutePath(register char *name)
+int far pascal absolutePath(char *name)
 {
 	char *to;
 	char *start;
 	char full[130];
-	register char *p;
+	char *p;
 
 	toCapitals(name);
 	if (name[1] == ':')
@@ -78,7 +78,7 @@ int far pascal absolutePath(register char *name)
 
 /* open a file in the current directory, in searchDirectory or, since DOS 3, where the debugger's own program is; -1 when it is
    in none. HERELAST tries the current directory last and not first. FOUND gets the name */
-int far pascal searchDirectories(char *name, register char *found, int mode, int hereLast)
+int far pascal searchDirectories(char *name, char *found, int mode, int hereLast)
 {
 	char *slash;
 #ifndef TDW
@@ -120,7 +120,7 @@ int far pascal searchDirectories(char *name, register char *found, int mode, int
 }
 
 /* the current directory of a drive, without the first backslash */
-int far pascal readDirectory(register char *to, char drive)
+int far pascal readDirectory(char *to, char drive)
 {
 	int error;
 
@@ -140,9 +140,9 @@ char far currentDriveName(void)
 }
 
 /* add a name to a directory, with one backslash between them */
-char * far pascal pathAndName(register char *directory, char *name)
+char * far pascal pathAndName(char *directory, char *name)
 {
-	register int n;
+	int n;
 
 	n = strlen(directory);
 	directory[n] = '\\';
@@ -153,9 +153,9 @@ char * far pascal pathAndName(register char *directory, char *name)
 }
 
 /* the extension may begin with its dot or not */
-char * far pascal addExt(register char *name, char *extension)
+char * far pascal addExt(char *name, char *extension)
 {
-	register int n;
+	int n;
 
 	n = strlen(name);
 	if (n > 0) {
@@ -166,22 +166,22 @@ char * far pascal addExt(register char *name, char *extension)
 	return name;
 }
 
-void far pascal cutExt(register char *name)
+void far pascal cutExt(char *name)
 {
 	if (extensionIn(name))
 		*strrchr(name, '.') = 0;
 }
 
-void far pascal changeExt(register char *name, register char *extension)
+void far pascal changeExt(char *name, char *extension)
 {
 	cutExt(name);
 	addExt(name, extension);
 }
 
 /* is there an extension in the name? */
-int far pascal extensionIn(register char *name)
+int far pascal extensionIn(char *name)
 {
-	register char *dot;
+	char *dot;
 	char *slash;
 
 	dot = strrchr(name, '.');
@@ -192,9 +192,9 @@ int far pascal extensionIn(register char *name)
 	return 0;
 }
 
-int far pascal fileFound(register char *name)
+int far pascal fileFound(char *name)
 {
-	register int file;
+	int file;
 
 	if ((file = open(name, O_RDONLY)) >= 0) {
 		close(file);
@@ -204,9 +204,9 @@ int far pascal fileFound(register char *name)
 }
 
 /* a pointer into PATH: the name without drive and directory */
-char * far pascal nameIn(register char *path)
+char * far pascal nameIn(char *path)
 {
-	register char *name;
+	char *name;
 	char *slash;
 
 	name = (name = strchr(path, ':')) == 0 ? path : name + 1;
@@ -215,7 +215,7 @@ char * far pascal nameIn(register char *path)
 }
 
 /* the size; leaves the file at its start */
-long far pascal bytesOfOpenFile(register int file)
+long far pascal bytesOfOpenFile(int file)
 {
 	long size;
 
@@ -225,7 +225,7 @@ long far pascal bytesOfOpenFile(register int file)
 }
 
 /* is it "\" or like "C:\"? */
-int far pascal isRoot(register char *path)
+int far pascal isRoot(char *path)
 {
 	int n;
 
@@ -233,7 +233,7 @@ int far pascal isRoot(register char *path)
 }
 
 /* cut the last backslash off, but not from a root */
-void far pascal dropBackslash(register char *path)
+void far pascal dropBackslash(char *path)
 {
 	int last;
 
@@ -242,9 +242,9 @@ void far pascal dropBackslash(register char *path)
 }
 
 /* make an empty file, also of one that is there; 1 when that was possible */
-int far pascal canCreate(register char *name)
+int far pascal canCreate(char *name)
 {
-	register int file;
+	int file;
 
 	if ((file = creat(name, S_IREAD | S_IWRITE)) >= 0) {
 		close(file);

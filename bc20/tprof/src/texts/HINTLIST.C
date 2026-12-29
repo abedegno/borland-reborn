@@ -225,11 +225,11 @@ static char *hintTexts[] = {
 };
 
 /* copies text N, HT_, to TO, which needs room for a whole line. Nothing here uses the DS that _loadds sets */
-void far _loadds hintText(char far *to, register int n)
+void far _loadds hintText(char far *to, int n)
 {
 	char * far *table = (char * far *)((void _seg *)_CS + (void near *)hintTexts);
 	char far *text = (char far *)((void _seg *)_CS + (void near *)table[n]);
-	register int length;
+	int length;
 
 	farMemmove(to, text, length = farStrlen(text));
 	to[length] = 0;

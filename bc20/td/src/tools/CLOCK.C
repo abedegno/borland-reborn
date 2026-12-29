@@ -16,7 +16,7 @@ long far ticks(void)
 
 /* bug (read, not run): at midnight the BIOS's count goes back from 1800AFh to 0. A wait over midnight never ends, because the
    count never reaches END */
-void far pascal waitTicks(register int n)
+void far pascal waitTicks(int n)
 {
 	long end = ticks() + n;
 

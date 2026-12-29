@@ -47,7 +47,7 @@ extern unsigned _envseg;
 char stoppedInDll;
 
 /* target->load for a program on the other machine: sends the file first when the copy there has another time */
-int far loadRemote(register char *name, char *arguments, unsigned *psp)
+int far loadRemote(char *name, char *arguments, unsigned *psp)
 {
 	int answer;
 	char overlay[82];
@@ -80,13 +80,13 @@ int far loadRemote(register char *name, char *arguments, unsigned *psp)
 }
 
 /* target->load for a program here. ARGUMENTS has room for one character more, and is changed to what DOS wants */
-int far execProgram(char *name, register char *arguments, unsigned *psp)
+int far execProgram(char *name, char *arguments, unsigned *psp)
 {
 	int length;
 	char *rest;
 	struct xfcb first, second;
 	loadBlock block;
-	register int file;
+	int file;
 
 	if (!startingUp)
 		setState(STATE_WAIT);
@@ -144,10 +144,10 @@ static int near pascal load(int isNew)
 #ifndef PROFILER
 	char keepsSymbols = 0;		/* the current symbol table is the program's, and not that of a DLL */
 #endif
-	register int answer = 0;
+	int answer = 0;
 	int symbols = 0;
 	char *command;
-	register char *arguments;
+	char *arguments;
 	char name[130];
 	char line[128];
 
@@ -250,8 +250,8 @@ static int near pascal load(int isNew)
 /* LOADED or the number of a message */
 int far reloadProgram(void)
 {
-	register int moved;
-	register int answer;
+	int moved;
+	int answer;
 
 	moved = programPsp;
 #ifndef PROFILER
@@ -271,9 +271,9 @@ int far reloadProgram(void)
 }
 
 /* load the program of COMMAND, or that of commandLine when it is 0. LOADED or the number of a message */
-int far pascal loadCommandLine(register char *command)
+int far pascal loadCommandLine(char *command)
 {
-	register int answer;
+	int answer;
 
 #ifdef PROFILER
 	if (command) {

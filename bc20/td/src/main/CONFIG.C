@@ -79,13 +79,13 @@ static char fileName[FILE_NAME_ROOM];
 #define ICON		2
 
 /* what follows CR_LAYOUT. FAILED and ENDED become 1 when the file is wrong, or at its end */
-static void near pascal readLayout(int file, register int *failed, int *ended, int wanted)
+static void near pascal readLayout(int file, int *failed, int *ended, int wanted)
 {
 	int done = 0;
 	char tall = 0;
 	char lastRow = ownScreen.bottom;
 	window *current = 0;
-	register int taken;		/* bytes of the record that were read */
+	int taken;		/* bytes of the record that were read */
 
 	if (wanted & LOAD_LAYOUT)
 		eraseAllWindows();
@@ -276,16 +276,11 @@ static void near pascal readLayout(int file, register int *failed, int *ended, i
 }
 
 /* what follows CR_OPTIONS */
-#ifdef PROFILER
-static void near pascal readOptions(int file, int *failed, int *ended, register int wanted)
+static void near pascal readOptions(int file, int *failed, int *ended, int wanted)
 {
-#else
-static void near pascal readOptions(register int file, int *failed, int *ended, int wanted)
-{
-#endif
 	int done = 0;
 	int textsCleared = 0;
-	register int taken;
+	int taken;
 
 	do {
 		unsigned id;
@@ -363,7 +358,7 @@ static void near pascal readOptions(register int file, int *failed, int *ended, 
 }
 
 /* reads an open configuration file, and closes it. Gives back which LOAD_ were in it, 0 when it is wrong */
-static int near pascal readConfiguration(register int file, int wanted)
+static int near pascal readConfiguration(int file, int wanted)
 {
 	int failed = 0;
 	int ended = 0;
@@ -410,9 +405,9 @@ static int near pascal readConfiguration(register int file, int wanted)
 
 /* What the file sets, the command line can set anew afterwards. Then the palettes are chosen: colourSets for the debugger's screen, and
    secondColours for the other adapter */
-int far pascal loadInitialSetup(register int colours)
+int far pascal loadInitialSetup(int colours)
 {
-	register int found = 1;
+	int found = 1;
 	int file;
 	char path[TEXT_ROOM];
 	char directories[84];
@@ -457,7 +452,7 @@ int far pascal loadInitialSetup(register int colours)
 	return found;
 }
 
-void far pascal nameConfigurationFile(register char *name)
+void far pascal nameConfigurationFile(char *name)
 {
 	fileName[0] = 0;
 	if (name) {
@@ -473,7 +468,7 @@ void far pascal nameConfigurationFile(register char *name)
 }
 
 /* ask for the name of a configuration file. MODE is FILE_ANY; MASK is the proposal */
-static char * near pascal askFileName(int mode, register char *mask)
+static char * near pascal askFileName(int mode, char *mask)
 {
 	if (!fileName[0])
 		nameConfigurationFile(0);
@@ -482,7 +477,7 @@ static char * near pascal askFileName(int mode, register char *mask)
 
 char * far askForFileToSave(void)
 {
-	register char *name;
+	char *name;
 	char copy[FILE_NAME_ROOM];
 
 	if ((name = askFileName(FILE_ANY, fileName)) != 0) {
@@ -499,8 +494,8 @@ char * far askForFileToSave(void)
 
 char * far pickExistingConfiguration(void)
 {
-	register char *name = 0;
-	register char *longer;
+	register char *name = 0;	/* match: register */
+	register char *longer;	/* match: register */
 	int again = 1;
 
 	while (name == 0 && again) {
@@ -524,7 +519,7 @@ char * far pickExistingConfiguration(void)
 }
 
 /* the records of a window that all kinds have. The frame of one that is zoomed or an icon is the one that it goes back to */
-static int far writeFrame(register window *w, register int file)
+static int far writeFrame(register window *w, int file)	/* match: register */
 {
 	writeRecordToFile(file, CR_KIND, sizeof(w->kind), &w->kind);
 	if (w->flags & (WF_ZOOMED | WF_ICON)) {
@@ -541,7 +536,7 @@ static int far writeFrame(register window *w, register int file)
 }
 
 /* one window, unless it is only kept for "Undo close" */
-static int far saveWindow(register window *w, register int file)
+static int far saveWindow(register window *w, int file)	/* match: register */
 {
 	char *name;
 	int mode;
@@ -580,7 +575,7 @@ static int far saveWindow(register window *w, register int file)
 	return 0;
 }
 
-int far storePathName(register char *name, int file)
+int far storePathName(char *name, int file)
 {
 	int length;
 
@@ -595,7 +590,7 @@ int far saveConfiguration(char *name, int what)
 	int length;
 	window *w;
 	char tall = isTall();
-	register int file, number;
+	int file, number;
 
 	nameConfigurationFile(name);
 	dispose(name);
@@ -636,9 +631,9 @@ int far saveConfiguration(char *name, int what)
 }
 
 /* reads the file NAME, which is disposed of; 0: the one that is in use. Gives back which of WANTED were in it */
-static int near pascal loadConfiguration(char *name, register int wanted)
+static int near pascal loadConfiguration(char *name, int wanted)
 {
-	register int found = 0;
+	int found = 0;
 	int file;
 
 	if (name) {
@@ -661,14 +656,14 @@ static int near pascal loadConfiguration(char *name, register int wanted)
 
 int far restoreConfiguration(void)
 {
-	register char *name;
+	char *name;
 
 	if ((name = pickExistingConfiguration()) != 0)
 		loadConfiguration(name, LOAD_DIRECTORIES | LOAD_MACROS | LOAD_LAYOUT | LOAD_SWITCHES);
 	return 0;
 }
 
-int far pascal loadWindowsFromFile(register char *name)
+int far pascal loadWindowsFromFile(char *name)
 {
 	return loadConfiguration(name, LOAD_LAYOUT);
 }

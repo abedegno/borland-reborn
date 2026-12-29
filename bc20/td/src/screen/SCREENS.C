@@ -70,16 +70,16 @@ int far isTall(void)
 }
 
 /* from now on the page that V shows is drawn on */
-void far pascal usePage(register videoState *v)
+void far pascal usePage(videoState *v)
 {
 	screenSegment = v->segment + ((unsigned)(v->page * v->pageSize) >> 4);
 }
 
 /* from one screen to the other by changing the page or the adapter. 1 when the mode had to be set */
-static int near pascal flipTo(videoState *from, register videoState *to)
+static int near pascal flipTo(videoState *from, videoState *to)
 {
 	int modeSet = 0;
-	register place *cursor;
+	place *cursor;
 
 	cursor = &to->cursors[to->page];
 	BIOS_EQUIPMENT = BIOS_EQUIPMENT & ~EQ_DISPLAY | (to->colours == 0 ? EQ_MONO : EQ_COLOUR80);
@@ -96,7 +96,7 @@ static int near pascal flipTo(videoState *from, register videoState *to)
 
 #ifndef INSTALLER
 /* Can the program's memory AT be changed? It tries */
-int far pascal isWritable(register address *at)
+int far pascal isWritable(address *at)
 {
 	char was, now;
 
@@ -117,13 +117,13 @@ int far ownColours(void)
 }
 
 /* the BIOS moves the cursor of a page, and does not tell V */
-static void near pascal keepCursor(register videoState *v)
+static void near pascal keepCursor(videoState *v)
 {
 	WHOLE(v->cursors[v->page]) = getCursor(v->page);
 }
 
 /* the screen without the menu line and the last line */
-void far pascal windowsArea(register rectangle *r)
+void far pascal windowsArea(rectangle *r)
 {
 	*r = ownScreen;
 	r->top++;
@@ -138,9 +138,9 @@ void far clearDesktop(void)
 }
 
 /* the debugger's screen on. SAVE: the state of the program's is kept */
-void far pascal takeScreen(register int save)
+void far pascal takeScreen(int save)
 {
-	register int modeSet = 0;
+	int modeSet = 0;
 
 	if (save == 0 || screenSwapping) {
 		if (displayMode != DISPLAY_FLIP || !sameAdapter())
@@ -158,7 +158,7 @@ void far pascal takeScreen(register int save)
 /* the debugger's screen, drawn anew where that is needed */
 void far showOwnScreen(void)
 {
-	register place *cursor;
+	place *cursor;
 
 	cursor = &screenOfProgram.cursors[screenOfProgram.page];
 	keepCursor(&screenOfProgram);
@@ -184,7 +184,7 @@ void far showStartScreen(void)
 	unsigned char state = egaPlanes;
 	char mode = displayMode;
 	char swapping = screenSwapping;
-	register int adapter = ourScreen.adapter;
+	int adapter = ourScreen.adapter;
 
 	egaPlanes = egaPlanes & 0xF0;
 	usePage(&firstVideo);
@@ -233,12 +233,12 @@ void far parkCursor(void)
 	setCursor(ourScreen.page, ownScreen.bottom + 1, 0);
 }
 
-void far pascal moveCursor(register place *p)
+void far pascal moveCursor(place *p)
 {
 	setCursor(ourScreen.page, p->row, p->column);
 }
 
-void far pascal readCursor(register place *p)
+void far pascal readCursor(place *p)
 {
 	int at;
 
@@ -261,7 +261,7 @@ void far unmaskKeyboard(void)
 }
 
 /* puts CELLS into the buffer, not on the screen */
-void far pascal drawPart(int far *cells, register rectangle *r)
+void far pascal drawPart(int far *cells, rectangle *r)
 {
 	copyPart(ourScreen.cells, &ownScreen, cells, r);
 }
@@ -281,14 +281,14 @@ void far showScreen(void)
 }
 
 /* for findWindow(), which goes on because of the 0 */
-static int far unzoom(register window *w, void *context)
+static int far unzoom(window *w, void *context)
 {
 	w->flags &= ~WF_ZOOMED;
 	return 0;
 }
 
 /* sets the mode again and draws everything, after ownScreen has changed. SMALL: with characters of 8 lines */
-void far setLines(register int small)
+void far setLines(int small)
 {
 	int menus = menusOpen;
 	int page = ourScreen.page;

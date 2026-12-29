@@ -84,7 +84,7 @@ static windowType messagesType = { &leastMessages, 5, WB_SINGLE, createMessagePa
 	sizeof(messagePanes) };
 
 /* the line of the selected filter */
-static int far filterLine(register window *w)
+static int far filterLine(window *w)
 {
 	return ((messagePanes *)w->data)->filters->line;
 }
@@ -98,13 +98,13 @@ static int far targetLine(void)
 /* the filters of the selected target, or 0 */
 static list * far targetFilters(void)
 {
-	register int line;
+	int line;
 
 	return (line = targetLine()) > 0 ? ((messageBreak *)listItem(messageBreaks, line))->choices : 0;
 }
 
 /* another target was selected */
-static void far targetChanged(register window *w)
+static void far targetChanged(window *w)
 {
 	updateFilters(w, SL_ALL);
 	selectPane(w, TARGETS_PANE);
@@ -112,7 +112,7 @@ static void far targetChanged(register window *w)
 
 void far showTargetLines(window *w, int what)
 {
-	register messagePanes *panes = w->data;
+	messagePanes *panes = w->data;
 
 	selectPane(w, TARGETS_PANE);
 	if (what == SL_PLAIN)
@@ -122,7 +122,7 @@ void far showTargetLines(window *w, int what)
 	showList(w, panes->targets, what);
 }
 
-static void far targetsChanged(register window *w)
+static void far targetsChanged(window *w)
 {
 	if (w) {
 		updateFilters(w, SL_ALL);
@@ -131,9 +131,9 @@ static void far targetsChanged(register window *w)
 	}
 }
 
-int far dropTarget(register window *w)
+int far dropTarget(window *w)
 {
-	register int line;
+	int line;
 
 	if ((line = targetLine()) > 0) {
 		disposeListAndItems(targetFilters());
@@ -143,7 +143,7 @@ int far dropTarget(register window *w)
 	return 0;
 }
 
-int far useForTargets(register window *w, int key)
+int far useForTargets(window *w, int key)
 {
 	int result;
 	messagePanes *panes = w->data;
@@ -158,7 +158,7 @@ int far useForTargets(register window *w, int key)
 	return result;
 }
 
-int far markTargets(register window *w, int what)
+int far markTargets(window *w, int what)
 {
 	int result;
 	messagePanes *panes = w->data;
@@ -174,14 +174,14 @@ int far noTargetClicked(window *w, int row, int line)
 	return 1;
 }
 
-int far useMessagesLog(register window *w, int key)
+int far useMessagesLog(window *w, int key)
 {
 	messagePanes *panes = w->data;
 
 	return listKey(w, panes->log, key);
 }
 
-void far displayLog(register window *w, int what)
+void far displayLog(window *w, int what)
 {
 	messagePanes *panes = w->data;
 
@@ -189,28 +189,28 @@ void far displayLog(register window *w, int what)
 	showList(w, panes->log, what);
 }
 
-int far highlightLog(register window *w, int what)
+int far highlightLog(window *w, int what)
 {
 	messagePanes *panes = w->data;
 
 	return markCurrentItem(w, panes->log, what, 0);
 }
 
-static void far filtersChanged(register window *w)
+static void far filtersChanged(window *w)
 {
 	updateFilters(w, SL_ALL);
 	updateFilters(w, SL_SELECTED);
 	markLine(w, PM_SHOW);
 }
 
-int far removeOneFilter(register window *w)
+int far removeOneFilter(window *w)
 {
 	removeRange(targetFilters(), filterLine(w), 1, 1);
 	filtersChanged(w);
 	return 0;
 }
 
-int far useFiltersList(register window *w, int key)
+int far useFiltersList(window *w, int key)
 {
 	messagePanes *panes = w->data;
 	int result = 1;
@@ -223,7 +223,7 @@ int far useFiltersList(register window *w, int key)
 }
 
 /* shows the filters of the target that is selected now. A target without any gets all messages */
-void far updateFilters(register window *w, int what)
+void far updateFilters(window *w, int what)
 {
 	messagePanes *panes = w->data;
 
@@ -246,7 +246,7 @@ void far updateFilters(register window *w, int what)
 show:	showList(w, panes->filters, what);
 }
 
-int far markFiltersBar(register window *w, int what)
+int far markFiltersBar(window *w, int what)
 {
 	messagePanes *panes = w->data;
 
@@ -254,7 +254,7 @@ int far markFiltersBar(register window *w, int what)
 }
 
 /* the lines of the three panes */
-void far putTargetText(register char *to, register messageBreak *m)
+void far putTargetText(char *to, messageBreak *m)
 {
 	char name[82];
 
@@ -265,7 +265,7 @@ void far putTargetText(register char *to, register messageBreak *m)
 		sprintf(to, "Windowproc %s", name);
 }
 
-void far messageLine(register char *to, register messageRecord *m)
+void far messageLine(char *to, messageRecord *m)
 {
 	char name[40];
 
@@ -273,10 +273,10 @@ void far messageLine(register char *to, register messageRecord *m)
 	sprintf(to, "Hwnd:%4.4x wParam:%4.4x lParam:%8.8lx (%4.4x) %s", m->window, m->wParam, m->lParam, m->message, name);
 }
 
-void far describeTheFilter(char *to, register messageChoice *c)
+void far describeTheFilter(char *to, messageChoice *c)
 {
 	char name[40];
-	register char *end;
+	char *end;
 
 	strcpy(to, c->breaks ? "Break on" : "Log");
 	end = to + strlen(to);
@@ -290,9 +290,9 @@ void far describeTheFilter(char *to, register messageChoice *c)
 	}
 }
 
-void far closeMessageWindow(register window *w)
+void far closeMessageWindow(window *w)
 {
-	register messagePanes *panes;
+	messagePanes *panes;
 
 	if (w && (panes = w->data) != 0) {
 		dispose(panes->targets);
@@ -301,7 +301,7 @@ void far closeMessageWindow(register window *w)
 	}
 }
 
-void far createMessagePanes(register window *w)
+void far createMessagePanes(window *w)
 {
 	int size;			/* match: a place that is set as one int: the column is the low byte */
 
@@ -317,8 +317,8 @@ int far pascal openMessagesWindowSized(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register messagePanes *panes;
+	window *w;
+	messagePanes *panes;
 
 	if (debugsWindows() && !showKind(W_MESSAGES)) {
 		wanted = size ? size : &messagesSize;
@@ -350,7 +350,7 @@ int far openMessagesWindow(void)
 }
 
 /* 0 when they are the same */
-int far isOtherFilter(register messageChoice *a, register messageChoice *b)
+int far isOtherFilter(messageChoice *a, messageChoice *b)
 {
 	return memcmp(a, b, sizeof(messageChoice));
 }
@@ -396,7 +396,7 @@ static dialogItem filterDialogItems[] = {
 /* FILTERS: of the selected target.
    bug: with "Other" the name of the message can still be typed; the test should go to ITEM_SINGLE - 1.
    bug: the text is only disposed of when it is not a name (readNumber() does it), and the filter is not when the list has it already */
-int far handleFilterDialog(register dialog *d, int item, int event, list **filters)
+int far handleFilterDialog(dialog *d, int item, int event, list **filters)
 {
 	switch (event) {
 	case DE_PREPARE:
@@ -417,7 +417,7 @@ int far handleFilterDialog(register dialog *d, int item, int event, list **filte
 			int message;
 			char *text;
 			long number;
-			register messageChoice *c;
+			messageChoice *c;
 
 			byClass = 0;
 			message = 0;
@@ -448,10 +448,10 @@ int far handleFilterDialog(register dialog *d, int item, int event, list **filte
 	return 0;
 }
 
-int far enterFilterMessages(register window *w)
+int far enterFilterMessages(window *w)
 {
 	list *filters;
-	register int done;
+	int done;
 
 	if (!targetLine())
 		return 0;
@@ -461,14 +461,14 @@ int far enterFilterMessages(register window *w)
 	return done;
 }
 
-int far clearFilters(register window *w)
+int far clearFilters(window *w)
 {
 	disposeItems(targetFilters());
 	filtersChanged(w);
 	return 0;
 }
 
-int far wipeMessages(register window *w)
+int far wipeMessages(window *w)
 {
 	disposeItems(messageLog);
 	displayLog(w, SL_ALL);
@@ -504,8 +504,8 @@ int far targetWindowDialog(dialog *d, int item, int event)
 		if (item == ITEM_TARGET_OK) {
 			address at;
 			char *text;
-			register messageBreak *m;
-			register int handle;
+			messageBreak *m;
+			int handle;
 
 			text = itemText(d, ITEM_TARGET);
 			handle = 0;
@@ -534,7 +534,7 @@ int far targetWindowDialog(dialog *d, int item, int event)
 	return 0;
 }
 
-int far enterTargetWindow(register window *w)
+int far enterTargetWindow(window *w)
 {
 	listPane *targets;
 	int done;
@@ -546,13 +546,13 @@ int far enterTargetWindow(register window *w)
 	return done;
 }
 
-int far freeFilters(register messageBreak *m)
+int far freeFilters(messageBreak *m)
 {
 	disposeListAndItems(m->choices);
 	return 1;
 }
 
-int far forgetEveryTarget(register window *w)
+int far forgetEveryTarget(window *w)
 {
 	forEach(messageBreaks, (visitor)freeFilters, 0);
 	disposeItems(messageBreaks);

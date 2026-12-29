@@ -43,11 +43,17 @@ On a sample of 12 files Turbo C 1.5 and Turbo C++ 1.01 were far worse, too. Borl
 
 ### `register`
 
-This program must be compiled without nearly all of the 3,973 `register` keywords in the shared sources (proved). They were never
+This program must be compiled without nearly all of the 3,973 `register` keywords in the shared sources (proved). They were hardly ever
 Borland's: they stood for a third changed rule of TD.EXE's compiler. Turbo C++ 1.00 takes 2 off a parameter's score for SI and DI,
-TD.EXE's compiler nothing, as Borland C++ 2.0 (one byte, `../tdstrip/tools/library.py`). With that rule 78 keywords are left, and TD.EXE and
+TD.EXE's compiler nothing, as Borland C++ 2.0 (one byte, `../tdstrip/tools/library.py`). With that rule 81 lines with the keyword are left, and TD.EXE and
 TPROF.EXE, built in a copy of the tree, are still byte-identical (proved). In a few functions the uses decide between
 `if ((x = f()) != 0)` and `x = f(); if (x)`.
+
+### `-Z` is not for all modules
+
+Modules were compiled with `-Z` or without it. Proved without (the whole segment is equal only so): PICKLIST (seg003), ASKTEXT (seg100), MSGBOX (seg102), YESNO
+(seg103). Inferred without, from single functions: WINDOWS with WINOPEN (seg016, 12 functions against 2) and HISTORY (seg105, 2 against 1). In all other
+segments 219 functions are found only with `-Z` and none only without. A source says it in a line `td286 opts:`.
 
 ## What TD's sources give (proved)
 
@@ -55,6 +61,7 @@ TPROF.EXE, built in a copy of the tree, are still byte-identical (proved). In a 
 |---|---|
 | Unchanged | 12 files, 3,296 bytes |
 | After package 0 (below) | 19 files, 8,480 bytes |
+| After H1 | 25 files, 19,378 bytes |
 | Single functions of the unchanged sources, equal but for addresses | 652 of 1,514; 38,555 bytes |
 
 [map/segments.tsv](map/segments.tsv) has every segment with the TD sources whose functions it has. Of the 129 segments before the library
@@ -73,9 +80,11 @@ hint text's `_loadds`.
 4. **Real-mode interrupts** go through the kernel: `int 21h` with AH = E3h, the interrupt's number in AL and a block of registers. Seen for 10h (seg114), 33h (seg090) and 67h (seg076).
 5. **Real addresses** need a selector: a function gives one for 0040h and the like (`usePage`, seg082).
 6. **Far memory** is DOS's own, a selector for each block (`MEMORY.C`, equal).
-7. **Names.** Turbo C 2.01 places uninitialised variables by (first letter + 4 * last letter + 32 * length) mod 1024 of the name. So this program limits
+7. **Segments may end in data.** HINTTEXT.C has its texts in the segment of its code (`-zRHINTTEXT_TEXT`), as in TD.EXE, but `hintText` is `huge`: Turbo C 2.01
+   has no `_loadds`. It reads the texts through `_CS & ~8`, the data selector of the same segment.
+8. **Names.** Turbo C 2.01 places uninitialised variables by (first letter + 4 * last letter + 32 * length) mod 1024 of the name. So this program limits
    the names, as the overlay stubs do in TD.EXE. `cursorPlace` had to become `cursorPosition`.
-8. **Own code**, about 5,500 bytes: exception entries (seg110, assembler), seg117, seg118, and `dragWindow`'s module seg101, larger than TD's.
+9. **Own code**, about 5,500 bytes: exception entries (seg110, assembler), seg117, seg118, and `dragWindow`'s module seg101, larger than TD's.
 
 ## Packages
 
@@ -84,7 +93,7 @@ the same segment shared by two packages.
 
 | | What | Segments | Bytes |
 |---|---|---|---|
-| H1 | Messages and hint texts as near texts: TD.H, MESSAGES.H, TEXTS.H, HINTTEXT.H, ERRTEXT.C, MSGTEXT.C; first users | seg089, seg102, seg103, seg100, seg003, seg028 | 10,897 |
+| H1, done | Messages and hint texts as near texts: TD.H, MESSAGES.H, TEXTS.H, HINTTEXT.H, ERRTEXT.C, MSGTEXT.C; first users | seg089, seg102, seg103, seg100, seg003, seg028 | 10,897 |
 | H2 | Calls of real-mode interrupts through a register block, selectors for real addresses, far memory | seg019, seg076, seg014, seg078, seg004, seg005, seg015, seg022, seg039, seg077 (empty), seg106 (empty) | 4,764 |
 | H3 | UNDOCLOS with ICONS, small windows tools | seg010, seg009, seg011, seg017, seg018, seg027, seg065 | 6,323 |
 | W1 | WINDOWS with WINFRAME | seg016 | 12,357 |

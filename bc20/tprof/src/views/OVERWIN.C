@@ -82,10 +82,10 @@ static void near pascal listOverlays(window *w);
 
 /* ---- the panes */
 
-void far showTotals(register window *w)
+void far showTotals(window *w)
 {
 	char line[81];
-	register overlaysData *d = w->data;
+	overlaysData *d = w->data;
 
 	selectPane(w, TOTALS_PANE);
 	w->attribute = w->colours->text | w->colours->background;
@@ -95,7 +95,7 @@ void far showTotals(register window *w)
 	showLines(w);
 }
 
-void far displayLoadedOverlays(register window *w, register int what)
+void far displayLoadedOverlays(window *w, int what)
 {
 	if (staleOverlays)
 		listOverlays(w);
@@ -103,18 +103,18 @@ void far displayLoadedOverlays(register window *w, register int what)
 	showList(w, DATA(w)->lines, what);
 }
 
-int far overlaysListKeys(register window *w, register int key)
+int far overlaysListKeys(window *w, int key)
 {
 	return listKey(w, DATA(w)->lines, key);
 }
 
-int far markOverlay(register window *w, register int what)
+int far markOverlay(window *w, int what)
 {
 	return markCurrentItem(w, DATA(w)->lines, what, 0);
 }
 
 /* the first line is for the totals */
-void far arrangeOverlayPanes(register window *w)
+void far arrangeOverlayPanes(window *w)
 {
 	int size;
 
@@ -123,9 +123,9 @@ void far arrangeOverlayPanes(register window *w)
 	addPane(w, 0, 0, &overlayTotalsPane);
 }
 
-void far closeTheOverlays(register window *w)
+void far closeTheOverlays(window *w)
 {
-	register overlaysData *d = w->data;
+	overlaysData *d = w->data;
 
 	if (w && d) {
 		dispose(d->overlays);
@@ -136,9 +136,9 @@ void far closeTheOverlays(register window *w)
 /* ---- the lines */
 
 /* of the Nth load, from 1, in overlayLog[] */
-static int near pascal loadIndex(register int n)
+static int near pascal loadIndex(int n)
 {
-	register int index;
+	int index;
 
 	return (index = freePlace - filledSize + n - 1) < 0 ? index + MOST_LOADS : index;
 }
@@ -153,10 +153,10 @@ char * far textOfLine(int n, window far *w)
 	char *name;
 	int length;
 	int room;
-	register overlaysData *d = ((window *)w)->data;
+	overlaysData *d = ((window *)w)->data;
 
 	if (d->shows == SHOW_COUNTS) {
-		register char *end;
+		char *end;
 
 		segment = (d->overlays + n - 1)->segment;
 		n = (d->overlays + n - 1)->module;
@@ -177,7 +177,7 @@ char * far textOfLine(int n, window far *w)
 		}
 		return name;
 	} else {
-		register overlayLoad *l = &overlayLog[loadIndex(n)];
+		overlayLoad *l = &overlayLog[loadIndex(n)];
 
 		sprintf(scratch, "Overlay %s at %s", moduleNameAt(l->module), timeText(l->at));
 		return scratch;
@@ -186,7 +186,7 @@ char * far textOfLine(int n, window far *w)
 
 int far alternateOverlayDisplay(window *w)
 {
-	register overlaysData *d = DATA(frontWindow);
+	overlaysData *d = DATA(frontWindow);
 
 	d->shows = 1 - d->shows;
 	refreshTheOverlays(frontWindow);
@@ -200,10 +200,10 @@ char * far shownText(void)
 }
 
 /* shows the source of the overlay */
-int far inspectTheSource(register window *w)
+int far inspectTheSource(window *w)
 {
 	sourcePlace at;
-	register overlaysData *d = w->data;
+	overlaysData *d = w->data;
 
 	at.file = 0;
 	at.line = 1;
@@ -216,9 +216,9 @@ int far inspectTheSource(register window *w)
 	return 1;
 }
 
-int far countOfLines(register window *w)
+int far countOfLines(window *w)
 {
-	register overlaysData *d = w->data;
+	overlaysData *d = w->data;
 
 	return d->shows == SHOW_COUNTS ? numberFound : filledSize;
 }
@@ -229,8 +229,8 @@ int far pascal openOverlayWindow(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register overlaysData *d;
+	window *w;
+	overlaysData *d;
 
 	if ((numberFound = numberOfOverlays()) == 0) {
 		showMessage(&errors[NO_OVERLAYS]);
@@ -264,10 +264,10 @@ int far pascal openOverlayWindow(place *size)
 
 /* ---- the counts */
 
-static void near pascal noteLoad(register int module)
+static void near pascal noteLoad(int module)
 {
 	long since;
-	register overlayLoad *l = &overlayLog[freePlace++];
+	overlayLoad *l = &overlayLog[freePlace++];
 
 	if (filledSize < MOST_LOADS)
 		filledSize++;
@@ -287,9 +287,9 @@ static void near pascal noteLoad(register int module)
 	}
 }
 
-void far pascal noteTheOverlay(register unsigned segment)
+void far pascal noteTheOverlay(unsigned segment)
 {
-	register int module = whichModuleHoldingSegment(segment);
+	int module = whichModuleHoldingSegment(segment);
 
 	if (wantedKinds.overlays && module) {
 		(*(overlayLoads + module - 1))++;
@@ -308,14 +308,14 @@ void far zeroTheOverlayCounts(void)
 
 void far resetOverlays(void)
 {
-	register window *w;
+	window *w;
 
 	zeroTheOverlayCounts();
 	if ((w = findKind(W_OVERLAYS)) != 0)
 		disposeWindow(w);
 }
 
-int far compareOverlay(register overlay *a, register overlay *b)
+int far compareOverlay(overlay *a, overlay *b)
 {
 	strcpy(scratch, moduleNameAt(a->module));
 	return strcmp(scratch, moduleNameAt(b->module));
@@ -327,14 +327,14 @@ static void near pascal listOverlays(window *w)
 {
 	int n, i;
 	segmentRecord far *s;
-	register overlaysData *d = w->data;
-	register overlay *o = d->overlays;
+	overlaysData *d = w->data;
+	overlay *o = d->overlays;
 
 	s = codeSegmentNumber(1);
 	n = d->loads = d->mostLoads = 0;
 	for (i = 1; i <= (int)headerOfSymbols.segments; i++, s = tablesInFile ? codeSegmentNumber(i) : s + 1)
 		if (inStub(s->segment)) {
-			register int count = overlayLoads[n];
+			int count = overlayLoads[n];
 
 			if (count > d->mostLoads)
 				d->mostLoads = count;
@@ -348,7 +348,7 @@ static void near pascal listOverlays(window *w)
 	staleOverlays = 0;
 }
 
-void far pascal refreshTheOverlays(register window *w)
+void far pascal refreshTheOverlays(window *w)
 {
 	if (w == frontWindow && !menusOpen) {
 		showTotals(w);
@@ -366,9 +366,9 @@ void far pascal refreshTheOverlays(register window *w)
 
 /* bugs (read, not run): numberFound is 0 when the window was not opened yet: nothing is saved then. And the counts are taken
    by the place among the overlays, as in listOverlays(): those of the later modules are lost */
-void far pascal writeOverlayLoads(register int file)
+void far pascal writeOverlayLoads(int file)
 {
-	register int i;
+	int i;
 
 	writeRecordToFile(file, LOADS_BEGIN, 0, 0);
 	writeRecordToFile(file, OR_COUNT, sizeof(int), &numberFound);
@@ -377,14 +377,14 @@ void far pascal writeOverlayLoads(register int file)
 	writeRecordToFile(file, OR_END, 0, 0);
 }
 
-int far pascal readTheOverlayCounts(register int file)
+int far pascal readTheOverlayCounts(int file)
 {
 	int length;
 	int n;
 	int value;
 	int *to = overlayLoads;
 	int id;
-	register int failed;
+	int failed;
 
 	id = readHeader(file, &length);
 	failed = 0;
@@ -415,8 +415,8 @@ static void near pascal printOverlay(int n, window *w)
 	int length;
 	int room;
 	char line[PRINTED_LINE];
-	register overlaysData *d = w->data;
-	register char *end;
+	overlaysData *d = w->data;
+	char *end;
 
 	segment = (d->overlays + n - 1)->segment;
 	n = (d->overlays + n - 1)->module;
@@ -439,17 +439,17 @@ static void near pascal printOverlay(int n, window *w)
 	putALine(line);
 }
 
-static void near pascal printLoad(register int n)
+static void near pascal printLoad(int n)
 {
-	register overlayLoad *l = &overlayLog[loadIndex(n)];
+	overlayLoad *l = &overlayLog[loadIndex(n)];
 
 	sprintf(scratch, "Overlay %s at %s", moduleNameAt(l->module), timeText(l->at));
 	putALine(scratch);
 }
 
-void far pascal printOverlays(register window *w)
+void far pascal printOverlays(window *w)
 {
-	register int i;
+	int i;
 
 	if (numberFound) {
 		printLine("Overlay load statistics");

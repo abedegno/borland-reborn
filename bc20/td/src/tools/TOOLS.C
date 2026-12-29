@@ -219,10 +219,10 @@ static int (far *compareElements)(void *a, void *b);
 /* ---- files, and the end of the debugger */
 
 /* date and time of a file, as DOS has them */
-long far pascal fileTime(register char *name)
+long far pascal fileTime(char *name)
 {
 	long time;
-	register int file;
+	int file;
 
 	file = open(name, O_RDONLY);
 	getftime(file, (struct ftime *)&time);
@@ -231,7 +231,7 @@ long far pascal fileTime(register char *name)
 }
 
 /* copy N characters with blanks for zeros, and end them with a 0 */
-void far pascal printable(register char *to, register char *from, register int n)
+void far pascal printable(char *to, char *from, int n)
 {
 	while (n--) {
 		*to = *from ? *from : ' ';
@@ -310,9 +310,9 @@ void far cleanUp(void)
 }
 
 /* end the program with a message */
-void far fatal(register char *format, ...)
+void far fatal(char *format, ...)
 {
-	register va_list args;
+	va_list args;
 #ifdef TDW
 	char text[128];
 #endif
@@ -336,12 +336,12 @@ void far fatal(register char *format, ...)
 #endif
 }
 
-int far pascal isLetter(register char c)
+int far pascal isLetter(char c)
 {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z';
 }
 
-int far pascal isDigit(register char c)
+int far pascal isDigit(char c)
 {
 	return c >= '0' && c <= '9';
 }
@@ -352,7 +352,7 @@ int far askYesOrNo(void)
 #if !defined(PROFILER) && !defined(INSTALLER)
 	char hooked;
 #endif
-	register int answer = 0, key;
+	int answer = 0, key;
 
 #if !defined(PROFILER) && !defined(INSTALLER)
 	hooked = hookKeyboard;
@@ -390,8 +390,8 @@ int far askRetry(int ax)
 	place at;
 	place where;
 	char text[82];
-	register int device = 0;
-	register window *w;
+	int device = 0;
+	window *w;
 
 	errorBoxRuns = 1;
 	if (ax < 0)
@@ -441,7 +441,7 @@ int far keepRunning(void)
 
 #ifndef TDW
 /* COMMAND.COM, for one command or, with 0, until EXIT; -1 when it cannot be started */
-int far runShell(register char *command)
+int far runShell(char *command)
 {
 	char *shell;
 	char *option;
@@ -479,7 +479,7 @@ void far dropNumberedCalls(void)
 }
 #endif
 
-void far pascal setSearchDirectory(register char *name)
+void far pascal setSearchDirectory(char *name)
 {
 	dropBackslash(name);
 	strcpy(searchDirectory, name);
@@ -489,8 +489,8 @@ void far pascal setSearchDirectory(register char *name)
 /* where this version of DOS keeps the segment of its first memory block; 0 when that is not known */
 static unsigned near firstBlockAt(void)
 {
-	register unsigned version;
-	register struct dosVersion *v;
+	unsigned version;
+	struct dosVersion *v;
 
 	version = bdos(DOS_VERSION, 0, 0);
 	for (v = dosVersions; v->version; v++)
@@ -499,7 +499,7 @@ static unsigned near firstBlockAt(void)
 	return 0;
 }
 
-static void near pascal readBlockHead(register struct block *to, register unsigned segment)
+static void near pascal readBlockHead(struct block *to, unsigned segment)
 {
 	address from;
 
@@ -514,8 +514,8 @@ void far freeLostMemory(void)
 	unsigned first;
 	unsigned at;
 	struct block b;
-	register int afterOurs;
-	register unsigned segment;
+	int afterOurs;
+	unsigned segment;
 
 	at = firstBlockAt();
 	if (!linkOpen && at != 0) {
@@ -548,13 +548,13 @@ again:
 }
 
 #endif
-int far pascal isHexValue(register char c)
+int far pascal isHexValue(char c)
 {
 	return c >= 0 && c <= 15;
 }
 
 /* the value of a hexadecimal digit, or -1 */
-int far pascal hexValue(register char c)
+int far pascal hexValue(char c)
 {
 	if (c >= '0' && c <= '9')
 		c -= '0';
@@ -567,16 +567,16 @@ int far pascal hexValue(register char c)
 	return c;
 }
 
-int far upperCase(register int c)
+int far upperCase(int c)
 {
 	return c >= 'a' && c <= 'z' ? c - ('a' - 'A') : c;
 }
 
 /* ---- the sort of Borland's library (QSORT.C), with other names */
 
-static void far pascal exchange(register char *a, register char *b)
+static void far pascal exchange(char *a, char *b)
 {
-	register int n;
+	int n;
 	int c;
 
 	for (n = sizeOfElement; n > 0; n--, a++, b++) {
@@ -586,9 +586,9 @@ static void far pascal exchange(register char *a, register char *b)
 	}
 }
 
-static void near pascal sortPart(register char *first, unsigned n)
+static void near pascal sortPart(char *first, unsigned n)
 {
-	register char *left;
+	char *left;
 	char *right;
 	unsigned below;
 
@@ -639,7 +639,7 @@ stop:
 	goto again;
 }
 
-void far pascal quickSort(void *array, register int count, register int size, int (far *compare)(void *a, void *b))
+void far pascal quickSort(void *array, int count, int size, int (far *compare)(void *a, void *b))
 {
 	if ((sizeOfElement = size) != 0) {
 		compareElements = compare;
@@ -662,9 +662,9 @@ int far debugsWindows(void)
 #endif
 
 /* the place that a module had in rememberDlls(), or 0 */
-int far dllNumber(register char *name)
+int far dllNumber(char *name)
 {
-	register int i;
+	int i;
 
 	name = nameIn(name);
 	for (i = 1; listCount(dlls) >= i; i++)
@@ -676,8 +676,8 @@ int far dllNumber(register char *name)
 /* before the program is loaded again: keep the names of its modules, and have the breakpoints name segments by number */
 void far rememberDlls(void)
 {
-	register char *name;
-	register int i;
+	char *name;
+	int i;
 
 	if (isWindows()) {
 		dlls = newList(0);
@@ -709,14 +709,14 @@ int far isWindows(void)
 }
 
 /* for forEachSegment() */
-void far compareSegment(register int segment, int number, register int wanted)
+void far compareSegment(int segment, int number, int wanted)
 {
 	if (segment == wanted)
 		isKnown++;
 }
 
 /* does the segment belong to the Windows program? */
-int far isLoadedSegment(register int segment)
+int far isLoadedSegment(int segment)
 {
 	isKnown = 0;
 	forEachSegment(compareSegment, segment);
@@ -749,8 +749,8 @@ int far remoteConsole(int what)
 {
 	char c;
 	char text[80];
-	register char *p;
-	register int key;
+	char *p;
+	int key;
 
 	switch (what) {
 	case 0:

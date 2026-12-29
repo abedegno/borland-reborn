@@ -6,16 +6,16 @@
 #include "SYMTAB.H"
 
 /* the number of RECORD in TABLE; the reverse of recordAt() */
-int far pascal numberOfRecord(void far *record, register int table)
+int far pascal numberOfRecord(void far *record, int table)
 {
 	long position = 0, start;
-	register unsigned size;
+	unsigned size;
 
 	if (tablesInFile && tableKinds[table].onDisk) {
 		if (table == T_SYMBOLS || table == T_NAMES)
 			start = 0;
 		else {
-			register int field = tableKinds[table].position;
+			int field = tableKinds[table].position;
 
 			start = *(long *)((char *)symbolTable + field);
 		}
@@ -31,7 +31,7 @@ int far pascal numberOfRecord(void far *record, register int table)
 		size = 1;
 		position = 0;
 	} else {
-		register int field;
+		int field;
 
 		size = tableKinds[table].size;
 		field = tableKinds[table].position;

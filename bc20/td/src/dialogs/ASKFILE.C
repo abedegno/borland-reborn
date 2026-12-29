@@ -60,7 +60,7 @@ list *fileList;
 #define MOST_FILES	100
 
 /* put the current drive and directory in *TO */
-int far pascal currentPathName(register char **to)
+int far pascal currentPathName(char **to)
 {
 	char path[128];
 
@@ -75,7 +75,7 @@ int far pascal currentPathName(register char **to)
 }
 
 /* is NAME new, or does the user agree to write over it? */
-static int near pascal mayWrite(register char *name)
+static int near pascal mayWrite(char *name)
 {
 	struct ffblk b;
 
@@ -87,16 +87,16 @@ static int near pascal mayWrite(register char *name)
 }
 
 /* put fileMask in PATH, behind the directory, unless it has one */
-static void near pascal fullName(register char *path)
+static void near pascal fullName(char *path)
 {
 	if (*fileMask != '\\' && strchr(fileMask, ':') == 0)
 		strcpy(path, directory);
 	pathAndName(path, fileMask);
 }
 
-static void near pascal appendName(register char **to, char *more)
+static void near pascal appendName(char **to, char *more)
 {
-	register char *s;
+	char *s;
 
 	if ((s = newBlock(strlen(*to) + strlen(more) + 1)) != 0) {
 		strcpy(s, *to);
@@ -107,15 +107,15 @@ static void near pascal appendName(register char **to, char *more)
 		badName = 1;
 }
 
-static int near pascal hasWildcard(register char *name)
+static int near pascal hasWildcard(char *name)
 {
 	return strchr(name, '*') || strchr(name, '?');
 }
 
 /* FA_DIREC, or 0; -1 when there is no such file */
-static int near pascal directoryAttribute(register char *name)
+static int near pascal directoryAttribute(char *name)
 {
-	register int attribute = 0;
+	int attribute = 0;
 
 	if (!hasWildcard(name))
 		if ((attribute = _chmod(name, 0)) != -1)
@@ -123,7 +123,7 @@ static int near pascal directoryAttribute(register char *name)
 	return attribute;
 }
 
-static int near pascal isDrive(register char *name)
+static int near pascal isDrive(char *name)
 {
 	return strlen(name) == 2 && name[1] == ':';
 }
@@ -132,7 +132,7 @@ static int near pascal isDrive(register char *name)
 static void near splitMask(void)
 {
 	char path[128];
-	register char *last;
+	char *last;
 
 	if (fileMask[1] == ':')
 		strcpy(path, fileMask);
@@ -152,18 +152,18 @@ static void near splitMask(void)
 }
 
 /* for quickSort() */
-int far compareNames(register char **a, register char **b)
+int far compareNames(char **a, char **b)
 {
 	return strcmp(*a, *b);
 }
 
 /* make a mask of *NAME when it is a directory. 0 when there is such a file, else a message was shown.
    bug (read, not run): `attribute' has no value when *NAME is a drive or a root */
-static int near pascal checkPath(register char **name)
+static int near pascal checkPath(char **name)
 {
 	int attribute;
 	struct ffblk b;
-	register int bad = 0;
+	int bad = 0;
 
 	dropBackslash(*name);
 	if (isDrive(*name) || isRoot(*name))
@@ -186,7 +186,7 @@ static void near pascal readFiles(dialog *d, request *r)
 	char path[90];
 	struct ffblk b;
 	char name[80];
-	register list *l;
+	list *l;
 
 	if (r->reread) {
 		tooMany = 0;
@@ -255,14 +255,14 @@ static void near pascal readFiles(dialog *d, request *r)
 
 /* NAME is a new block, and is disposed of. Without FULL, the answer is the full name. Else it is a line about the file, or 0
    when *FULL is this file already; and the full name goes to *FULL */
-static char * near pascal describeFile(char *name, register char **full)
+static char * near pascal describeFile(char *name, char **full)
 {
 	char *oldMask;
 	fileStamp t;
 	int half;
 	char path[128];
 	struct ffblk b;
-	register char *line;
+	char *line;
 
 	oldMask = fileMask;
 	line = 0;
@@ -310,7 +310,7 @@ static void near forgetLists(void)
 
 /* OK, with what is in the input line. The answer is the handler's: 0 when it is a file, and else the item to go to, plus 1;
    that is the list of files when it was a mask */
-static int far takeName(register dialog *d, register request *r)
+static int far takeName(dialog *d, request *r)
 {
 	int attribute = 0;
 	char *name;
@@ -362,7 +362,7 @@ static int far takeName(register dialog *d, register request *r)
 }
 
 /* the handler */
-int far fileDialogEvent(register dialog *d, int item, int event, register request *r, int key)
+int far fileDialogEvent(dialog *d, int item, int event, request *r, int key)
 {
 	char *text;
 	int stay = 0;
@@ -486,7 +486,7 @@ int far fileDialogEvent(register dialog *d, int item, int event, register reques
 }
 
 /* the name with its directory, a new block; or 0. MASK is what the input line has at the start; MODE is FILE_ */
-char * far pascal askFile(message far *title, register char *mask, char mode, register list **history)
+char * far pascal askFile(message far *title, char *mask, char mode, list **history)
 {
 	request r;
 
@@ -500,7 +500,7 @@ char * far pascal askFile(message far *title, register char *mask, char mode, re
 	return r.result;
 }
 
-char * far pascal chooseFileName(message far *title, register char *mask, char mode, register list **history)
+char * far pascal chooseFileName(message far *title, char *mask, char mode, list **history)
 {
 	return askFile(title, mask, mode, history);
 }

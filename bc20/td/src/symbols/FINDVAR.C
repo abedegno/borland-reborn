@@ -19,7 +19,7 @@ char returnValue[10];
 /* ---- the first overlay: finds the variable that a name means; numbers as long doubles */
 
 /* copy N bytes of the symbol table's data, from number FIRST on, or as many as there are */
-void far pascal readTableDataBytes(void *to, register int first, register int n)
+void far pascal readTableDataBytes(void *to, int first, int n)
 {
 	if ((unsigned)(first + n) > headerOfSymbols.dataCount + 1)
 		n = headerOfSymbols.dataCount + 1 - first;
@@ -27,13 +27,13 @@ void far pascal readTableDataBytes(void *to, register int first, register int n)
 }
 
 /* is CLASS, a TC_, one whose values are numbers? */
-int far pascal isNumber(register int class)
+int far pascal isNumber(int class)
 {
 	return class == TC_INTEGER || class == TC_REAL || class == TC_CHOICE;
 }
 
 /* how many symbols of MODULE have an address */
-unsigned far pascal countWithAddress(register int module)
+unsigned far pascal countWithAddress(int module)
 {
 	return *(symbolTable->moduleSymbols + module - 1) ? (*(symbolTable->moduleSymbols + module - 1))->byAddress : 0;
 }
@@ -41,7 +41,7 @@ unsigned far pascal countWithAddress(register int module)
 /* how many symbols with an address all units of a Turbo Pascal program have */
 int far unitCount(void)
 {
-	register int n = 0;
+	int n = 0;
 
 	if (symbolTable->units)
 		n = symbolNumberInUnit(0, 0);
@@ -54,7 +54,7 @@ int far unitCount(void)
 /* ---- the second overlay: entries of the lists of variables, and the choice between several symbols */
 
 /* the first value of a TYPE that can number an array or a set, and how many there are; 0 if it cannot */
-int far pascal rangeValues(int type, register long *first, register long *count)
+int far pascal rangeValues(int type, long *first, long *count)
 {
 	int known = 1;
 	int page;
@@ -101,7 +101,7 @@ int far inspectReturnValue(void)
 	sourcePlace p;
 	typeRecord far *t;
 	char name[NAME_SIZE];
-	register int type, n;
+	int type, n;
 
 	if ((n = scopeOfAddress(&programAt)) != 0) {
 		at = programAt;
@@ -136,7 +136,7 @@ char *thisNames[] = { "self", "this" };
 #endif
 /* ---- the first overlay goes on */
 /* the symbol "this" or "self" among COUNT symbols from NUMBER on, or 0 */
-symbol far * far pascal findThis(register int number, register int count)
+symbol far * far pascal findThis(int number, int count)
 {
 	symbol far *s;
 	char class;
@@ -166,7 +166,7 @@ symbol far * far pascal findThis(register int number, register int count)
 /* find the symbol NAME that the function at AT can see: in its blocks from the inside out, then among the members of its
    class. The result is its type or UNKNOWN_TYPE. AT gets its address, and SCOPEFOUND its scope if it is on the stack.
    CLASS is 0 for a variable, or SC_TYPEDEF or SC_TAG; SEGMENT is the one that AT is in, or 0 */
-int far pascal findVisible(register address *at, int *flags, char *name, int *scopeFound, char class, segmentRecord far *segment)
+int far pascal findVisible(address *at, int *flags, char *name, int *scopeFound, char class, segmentRecord far *segment)
 {
 	unsigned last;
 	unsigned codeSegment;
@@ -177,7 +177,7 @@ int far pascal findVisible(register address *at, int *flags, char *name, int *sc
 	int type;
 	symbol far *s;
 	scope block;
-	register unsigned n;
+	unsigned n;
 
 	if (!segment)
 		return UNKNOWN_TYPE;
@@ -312,7 +312,7 @@ int far pascal isElementaryValue(unsigned char id)
 /* find the symbol NAME: if INSCOPE among what can be seen from AT, then in the current module, the units, the global symbols, and
    if EVERYWHERE in the other modules. The result is its type or UNKNOWN_TYPE, and AT gets its address. SCOPEFOUND is -1 for a
    symbol of a module that is on the stack */
-static int near pascal lookUpVariable(register address *at, int *flags, register char *name, int *scopeFound, char everywhere, int inScope)
+static int near pascal lookUpVariable(address *at, int *flags, char *name, int *scopeFound, char everywhere, int inScope)
 {
 	int type;
 	unsigned module;
@@ -396,18 +396,18 @@ found:
 }
 
 /* the two ways in: first what can be seen from AT, or without that */
-int far pascal findNamed(address *at, int *flags, register char *name, register int *scopeFound, char everywhere)
+int far pascal findNamed(address *at, int *flags, char *name, int *scopeFound, char everywhere)
 {
 	return lookUpVariable(at, flags, name, scopeFound, everywhere, 1);
 }
 
-int far pascal findAnywhereName(address *at, int *flags, register char *name, register int *scopeFound, char everywhere)
+int far pascal findAnywhereName(address *at, int *flags, char *name, int *scopeFound, char everywhere)
 {
 	return lookUpVariable(at, flags, name, scopeFound, everywhere, 0);
 }
 
 /* the number of the type ID at FROM as a long double */
-void far pascal toLongDouble(void *from, register extended *to, register int id)
+void far pascal toLongDouble(void *from, extended *to, int id)
 {
 	if (id == TID_SQUAD || id == TID_UQUAD)
 		int64ToExtended((int64 *)from, to);
@@ -422,7 +422,7 @@ void far pascal toLongDouble(void *from, register extended *to, register int id)
 }
 
 /* the same, but it becomes a double where it is */
-void far pascal numberToDoubleValue(register void *x, register int id)
+void far pascal numberToDoubleValue(void *x, int id)
 {
 	extended number;
 
@@ -440,9 +440,9 @@ unsigned far pascal frameForScope(int number)
 		while (!s->function && s->parent)
 			s = scopeRecordAt(number = s->parent);
 		if (!isNotFunction(s) && (calls = callList()) != 0) {
-			register pair *p;
-			register activation *a;
-			register int n;
+			pair *p;
+			activation *a;
+			int n;
 
 			for (p = calls->items, n = 0; calls->count > n; n++, p++) {
 				a = p->second;
@@ -455,7 +455,7 @@ unsigned far pascal frameForScope(int number)
 }
 
 /* does the program stand in the function that begins where scope NUMBER does? */
-int far pascal inCurrentScope(register int number)
+int far pascal inCurrentScope(int number)
 {
 	address at;
 
@@ -468,7 +468,7 @@ int far pascal inCurrentScope(register int number)
 #endif
 /* ---- the second overlay goes on */
 /* is TYPE a number, a pointer, a choice or a string? */
-int far pascal isScalarType(register int type)
+int far pascal isScalarType(int type)
 {
 	char id;
 
@@ -478,9 +478,9 @@ int far pascal isScalarType(register int type)
 }
 
 /* assign the value of the expression TEXT, and show the windows anew when that went well */
-int far pascal assignValueRefresh(address *at, int type, char *text, int registerNumber, register unsigned mask)
+int far pascal assignValueRefresh(address *at, int type, char *text, int registerNumber, unsigned mask)
 {
-	register int result;
+	int result;
 
 	if ((result = assignValueText(at, type, text, registerNumber, mask)) != 0)
 		changedKind(W_EVERY);
@@ -488,11 +488,11 @@ int far pascal assignValueRefresh(address *at, int type, char *text, int registe
 }
 
 /* the type of the symbol NAME of the class CLASS, an SC_, that can be seen from AT; or 0 */
-static int near pascal classInScope(char *name, register address *at, int class)
+static int near pascal classInScope(char *name, address *at, int class)
 {
 	int scope;
 	address place;
-	register int type;
+	int type;
 
 	if ((type = findVisible(at, 0, name, &scope, class, whichSegment(at))) != UNKNOWN_TYPE)
 		return type;
@@ -504,13 +504,13 @@ static int near pascal classInScope(char *name, register address *at, int class)
 }
 
 /* the type with the tag NAME that can be seen from AT, or 0 */
-int far pascal lookByTagName(register char *name, register address *at)
+int far pascal lookByTagName(char *name, address *at)
 {
 	return classInScope(name, at, SC_TAG);
 }
 
 /* the same for a typedef */
-int far pascal lookForTypeName(register char *name, register address *at)
+int far pascal lookForTypeName(char *name, address *at)
 {
 	return classInScope(name, at, SC_TYPEDEF);
 }
@@ -518,7 +518,7 @@ int far pascal lookForTypeName(register char *name, register address *at)
 typedef char * (far *lineSource)(int n, void far *context);	/* as pickFromList() wants it; matchName() ignores CONTEXT */
 
 /* the name of the Nth match, for the list to choose from */
-char * far matchName(register int n)
+char * far matchName(int n)
 {
 	n = (int)listItem(matchingNames, n);
 	nameText(symbolEntryAt(n)->name, spelledName);
@@ -530,8 +530,8 @@ char * far matchName(register int n)
    gets its address */
 int far pascal chooseMatchSymbol(address *to, int *flags)
 {
-	register int number = 0;
-	register int type = UNKNOWN_TYPE;
+	int number = 0;
+	int type = UNKNOWN_TYPE;
 
 	if (listCount(matchingNames) == 1)
 		number = (int)listItem(matchingNames, 1);
@@ -551,9 +551,9 @@ int far pascal chooseMatchSymbol(address *to, int *flags)
 }
 
 /* open an Inspector window for the Nth entry of L */
-int far pascal inspectEntry(int n, register pairs *l)
+int far pascal inspectEntry(int n, pairs *l)
 {
-	register value *v;
+	value *v;
 
 	if ((v = secondOf(l, n)) != 0) {
 		if (v->type || !v->where)
@@ -564,9 +564,9 @@ int far pascal inspectEntry(int n, register pairs *l)
 }
 
 /* assign a new value, which the user types, to the Nth entry of L */
-int far pascal changeEntryValue(int n, register pairs *l)
+int far pascal changeEntryValue(int n, pairs *l)
 {
-	register value *v;
+	value *v;
 
 	if ((v = secondOf(l, n)) != 0)
 		return assignValueAt(&v->at, v->type, firstOfPair(l, n), v->where, 0);
@@ -574,9 +574,9 @@ int far pascal changeEntryValue(int n, register pairs *l)
 }
 
 /* the address and the type of the Nth entry of L; 0 when there is none */
-int far pascal entryPlaceAndType(int n, pairs *l, address *to, register int *type)
+int far pascal entryPlaceAndType(int n, pairs *l, address *to, int *type)
 {
-	register value *v;
+	value *v;
 
 	if ((v = secondOf(l, n)) != 0) {
 		*to = v->at;
@@ -587,13 +587,13 @@ int far pascal entryPlaceAndType(int n, pairs *l, address *to, register int *typ
 }
 
 /* the type of the object whose member function scope NUMBER belongs to, or UNKNOWN_TYPE; AT gets the address of the object */
-int far pascal typeOfObject(register address *at, int number)
+int far pascal typeOfObject(address *at, int number)
 {
 	scope far *s;
 	int page;
 	symbol far *function;
 	symbol far *this;
-	register int type;
+	int type;
 
 	if (number)
 		for (s = scopeRecordAt(number); !isNotFunction(s); s = scopeRecordAt(number = s->parent)) {

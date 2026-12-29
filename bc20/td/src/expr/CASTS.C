@@ -8,9 +8,9 @@
 #include "STACKWIN.H"
 
 /* makes the value of P a long: until now it has only the byte or word of its type */
-void far pascal widenValue(register node *p)
+void far pascal widenValue(node *p)
 {
-	register int size;
+	int size;
 
 	size = typeSize(p->type);
 	if (isUnsignedType(p->type)) {
@@ -28,7 +28,7 @@ void far pascal widenValue(register node *p)
 
 /* 1 when A and B are pointers to classes that are related. In a program with C++ all are taken for that (inferred: the
    distance is asked for next). For two others notes the error */
-static int near pascal areRelated(register int a, register int b)
+static int near pascal areRelated(int a, int b)
 {
 	int classA, classB;
 
@@ -42,7 +42,7 @@ static int near pascal areRelated(register int a, register int b)
 }
 
 /* makes the value of P, which is a long, a long double */
-void far pascal realValue(register node *p)
+void far pascal realValue(node *p)
 {
 	if (isUnsignedType(p->type))
 		unsignedToExtended(p->v.n, &p->v.real);
@@ -53,7 +53,7 @@ void far pascal realValue(register node *p)
 /* works out the cast in node NUMBER: the value of the node on its right with its own type */
 void far pascal castValue(char number)
 {
-	register node *to, *p;
+	node *to, *p;
 	int class, size, oldClass, oldSize;
 	int changed;			/* it is not what the program has in memory any more */
 	char kind;
@@ -140,7 +140,7 @@ done:
 
 /* for a cast of a pointer from the type FROM to TO: OFFSET gets what has to be added to the pointer, 0 between unrelated types.
    The result is 0 when the cast is an error; its message has been shown then */
-int far pascal castOffset(int to, register int from, register int *offset)
+int far pascal castOffset(int to, int from, int *offset)
 {
 	expressionError = NO_ERROR;
 	if (headerOfSymbols.flags & DF_CPP && areRelated(to, from))
@@ -156,7 +156,7 @@ int far pascal castOffset(int to, register int from, register int *offset)
 }
 
 /* P is a local variable: adds BP of its function's innermost call to the offset */
-void far pascal addFrame(register node *p)
+void far pascal addFrame(node *p)
 {
 	if (p->scope && !onlyParse) {
 		if (p->flags & NF_OWN) {
@@ -166,7 +166,7 @@ void far pascal addFrame(register node *p)
 			if (p->scope == -1)
 				frameAddress = programBp;
 			else if (p->scope != localsOfFrame) {
-				register int isCurrent = 0;
+				int isCurrent = 0;
 
 				if (staleStack && !(isCurrent = inCurrentScope(p->scope))) {
 					if (enoughMemory(0x800))
@@ -186,7 +186,7 @@ void far pascal addFrame(register node *p)
 }
 
 /* A gets the result of the comparison OP of A and B: -1 for true, as BASIC has it (inferred), or 0 */
-void far pascal compareLongs(register node *a, register node *b, int op, register char isUnsigned)
+void far pascal compareLongs(node *a, node *b, int op, char isUnsigned)
 {
 	switch (op) {
 	case OP_UNEQUAL:
@@ -226,7 +226,7 @@ void far pascal compareLongs(register node *a, register node *b, int op, registe
 }
 
 /* A and B are what classAndRecord() gives for two operands: 1 when both have types. Otherwise notes the error */
-int far pascal bothKnownTypes(register int a, register int b)
+int far pascal bothKnownTypes(int a, int b)
 {
 	if (a == TC_NONE || b == TC_NONE)
 		noteMistakeOnce(ERROR_NO_TYPE);

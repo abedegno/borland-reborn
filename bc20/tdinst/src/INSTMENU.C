@@ -194,7 +194,7 @@ static historyOptions lastHistory;
 char paletteStale;
 
 /* ---- the directories of the source files. The list is what is written; sourcePath has them in one line, for the dialog */
-int far appendDirectory(register char *name, register char *to)
+int far appendDirectory(char *name, char *to)
 {
 	strcat(to, name);
 	strcat(to, blankText);
@@ -270,7 +270,7 @@ void far runInstaller(void)
 	}
 }
 
-int far storeDirectory(register char *name, int file)
+int far storeDirectory(char *name, int file)
 {
 	int length;
 
@@ -424,7 +424,7 @@ int far nextDisplayMode(void)
 }
 #endif
 
-void far pascal addSourceDirectory(register char *name)
+void far pascal addSourceDirectory(char *name)
 {
 	addString(directories, name);
 	if (strlen(sourcePath) < sizeof(sourcePath) - strlen(name) - 1) {
@@ -549,7 +549,7 @@ dialogItem acceptItems[] = {
 #define ACCEPT_OK	0
 #define FIRST_EXAMPLE	3
 
-int far acceptEvent(dialog *d, register int item, register int event)
+int far acceptEvent(dialog *d, int item, int event)
 {
 	int which;
 
@@ -633,7 +633,7 @@ int far useDefaultColours(void)
 	return offerPalettes(defaultPalettes);
 }
 
-void far pascal setEditor(register char *command)
+void far pascal setEditor(char *command)
 {
 	strcpy(editor, command);
 }
@@ -686,7 +686,7 @@ dialogItem displayItems[] = {
 #define UPDATING	11
 #define DISPLAY_OK	14
 
-int far displayEvent(register dialog *d, int item, register int event)
+int far displayEvent(dialog *d, int item, int event)
 {
 	int number;
 
@@ -768,7 +768,7 @@ dialogItem displayItems[] = {
 #define USUAL_LENGTH	25
 #define DISPLAY_OK	26
 
-int far displayEvent(register dialog *d, int item, register int event)
+int far displayEvent(dialog *d, int item, int event)
 {
 	int number;
 
@@ -869,7 +869,7 @@ dialogItem directoryItems[] = {
 #define TURBO_DIRECTORY	2
 #define DIRECTORIES_OK	3
 
-int far directoryEvent(register dialog *d, int item, int event)
+int far directoryEvent(register dialog *d, int item, int event)	/* match: register */
 {
 	char *text;
 
@@ -985,7 +985,7 @@ dialogItem inputItems[] = {
 #define INPUT_OK	11
 #endif
 
-int far inputEvent(register dialog *d, register int item, register int event)
+int far inputEvent(dialog *d, int item, int event)
 {
 	int button;
 	int number;
@@ -1099,7 +1099,7 @@ dialogItem languageItems[] = {
 #define IGNORE_CASE	5
 #define LANGUAGE_OK	6
 
-int far languageEvent(register dialog *d, int item, register int event)
+int far languageEvent(dialog *d, int item, int event)
 {
 	switch (event) {
 	case DE_PREPARE:
@@ -1161,7 +1161,7 @@ dialogItem miscellaneousItems[] = {
 #define SPEED		12
 #define MISCELLANEOUS_OK 16
 
-int far miscellaneousEvent(register dialog *d, int item, int event)
+int far miscellaneousEvent(dialog *d, int item, int event)
 {
 	int size;
 
@@ -1229,7 +1229,7 @@ dialogItem miscellaneousItems[] = {
 #define SPEED		11
 #define MISCELLANEOUS_OK 15
 
-int far miscellaneousEvent(register dialog *d, int item, int event)
+int far miscellaneousEvent(dialog *d, int item, int event)
 {
 	int size;
 

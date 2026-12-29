@@ -10,16 +10,16 @@ char noMemory[] = "Not enough memory to perform conversion";
 char noFarMemory[] = "Not enough memory to perform conversion";
 
 /* NULL is allowed */
-void release(register void *p)
+void release(void *p)
 {
 	if (p)
 		free(p);
 }
 
 /* N bytes of zeros; NULL when N is 0 */
-void *allocate(register unsigned n)
+void *allocate(unsigned n)
 {
-	register void *p;
+	void *p;
 
 	p = 0;
 	if (n) {
@@ -64,9 +64,9 @@ void farRelease(void far *p)
 }
 
 /* a new place for old, which is released */
-void *resize(register void *old, unsigned oldSize, unsigned newSize)
+void *resize(void *old, unsigned oldSize, unsigned newSize)
 {
-	register void *new;
+	void *new;
 
 	new = allocate(newSize);
 	movmem(old, new, oldSize);

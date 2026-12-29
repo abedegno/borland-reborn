@@ -292,7 +292,7 @@ list *symbolFileHistory;
 void far setBreakpointAt(void)
 {
 	address at;
-	register int n = 0;
+	int n = 0;
 
 	codeAtHere(&at);
 	n = breakpointAt(&at);
@@ -314,7 +314,7 @@ void far disableMenuCommands(void)
 int far toggleBreakpointAtCursor(void)
 {
 	address at;
-	register int kind;
+	int kind;
 
 	if (frontWindow)
 		if (((kind = frontWindow->kind) == W_MODULE || kind == W_CPU) && scopeOfNames(&at)
@@ -337,7 +337,7 @@ void far openShell(void)
 /* "Inspect": 0 when there is nothing to inspect */
 int far inspectNow(void)
 {
-	register char *name;
+	char *name;
 
 	if ((name = getInspectedVariable()) != 0)
 		return inspectExpression(name);
@@ -373,8 +373,8 @@ void far openHierarchy(void)
    into the File window that is there, or with ANOTHER into a new one */
 static int far viewFile(int another)
 {
-	register char *name;
-	register int module;
+	char *name;
+	int module;
 
 	if ((name = askFileToView()) != 0) {
 		if ((module = moduleNamed(name)) != 0) {
@@ -403,7 +403,7 @@ int far openFile(void)
 
 int far openAnotherModuleWindow(void)
 {
-	register int module;
+	int module;
 
 	if ((module = pickModule()) == 0)
 		return 0;
@@ -433,7 +433,7 @@ void far restoreClosedWindow(void)
 /* "Window pick", the last item of the Window menu when more than nine windows are open */
 int far chooseFromList(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = pickWindow()) != 0) {
 		bringToFront(w);
@@ -442,7 +442,7 @@ int far chooseFromList(void)
 	return 0;
 }
 
-int far pascal pointerOfData(register window *w, address *at, register int *type)
+int far pascal pointerOfData(window *w, address *at, int *type)
 {
 	unsigned mask;			/* not used */
 
@@ -465,7 +465,7 @@ int far pascal pointerOfData(register window *w, address *at, register int *type
 
 /* The CPU window opens where W stands: at its code, and for data in the pane for data; else where the program has stopped. For a module
    in assembler the code pane shows the lines of the source instead of instructions */
-void far showACpu(register window *w)
+void far showACpu(window *w)
 {
 	unsigned sp;
 	address code;
@@ -474,7 +474,7 @@ void far showACpu(register window *w)
 	int type;
 	activation *call;
 	address at;
-	register int pane;
+	int pane;
 
 	sp = programSp;
 	code = programCounter;
@@ -533,7 +533,7 @@ int far showAgain(void)
 
 int far askWatch(void)
 {
-	register char *name;
+	char *name;
 
 	if ((name = askForWatch()) != 0) {
 		storeWatchLine(name);
@@ -549,8 +549,8 @@ static int near pascal addGlobal(int title, int (far *fill)(char *text, breakpoi
 	int done = 0;
 	char *proposal;
 	int n;
-	register char *text;
-	register breakpoint *b;
+	char *text;
+	breakpoint *b;
 
 	proposal = wordAtCursor(frontWindow, 1);
 	text = editWithHistory(&headings[title], history, proposal);
@@ -582,7 +582,7 @@ int far breakIfExpressionIsTrue(void)
 }
 
 /* a windowTest which is not a test: every source text gets the new tabs */
-int far updateNewTabs(register window *w)
+int far updateNewTabs(window *w)
 {
 	if (w->kind == W_MODULE)
 		dropTextLines(w);
@@ -595,7 +595,7 @@ int far updateNewTabs(register window *w)
 #define HELP_TAB_SIZE	115		/* number of a help text */
 
 /* the handler of "Display options". All takes effect with OK, and the windows are drawn anew */
-int far displayDialogHandler(register dialog *d, int item, register int event)
+int far displayDialogHandler(dialog *d, int item, int event)
 {
 	int size;
 	char newFormat;
@@ -648,7 +648,7 @@ int far displayDialogHandler(register dialog *d, int item, register int event)
 
 int far changeDisplayOptions(void)
 {
-	register int answer;
+	register int answer;	/* match: register */
 
 	answer = runDialogBox((dialog *)&displayDialog, (dialogHandler)displayDialogHandler, 0);
 	/* match: no return; the answer is still in AX */
@@ -680,7 +680,7 @@ void far stepOverThis(void)
 
 void far executeTo(void)
 {
-	register char *address;
+	char *address;
 
 	if ((address = askRunAddress()) != 0)
 		runToText(address);
@@ -723,8 +723,8 @@ void far afterNewSymbolTable(void)
 void far tableRelocate(void)
 {
 	address at;
-	register window *w;
-	register char *text;
+	window *w;
+	char *text;
 
 	if ((text = askLine(&headings[TITLE_SEGMENT], noText)) != 0 && readNumber(text, (unsigned long *)&at)) {
 		w = findKind(W_CPU);
@@ -741,8 +741,8 @@ void far tableRelocate(void)
 void far loadNewTable(char *name, char tell)
 {
 	char wasExe;
-	register int message = 0;
-	register int result;
+	int message = 0;
+	int result;
 
 	wasExe = exeProgram;
 	result = loadTheTable(name);
@@ -789,8 +789,8 @@ void far loadNewTable(char *name, char tell)
 /* "Symbol load": a table of symbols from a file .TDS */
 void far getSymbols(void)
 {
-	register char *name;
-	register char *longer;
+	char *name;
+	char *longer;
 
 	if ((name = chooseFileName(&headings[TITLE_TABLE], "*.tds", 0, &symbolFileHistory)) != 0) {
 		if (!extensionIn(name)) {
@@ -822,8 +822,8 @@ char *languageNames[] = { "Source", cText, pascalText, basicText, assemblerText 
 void far writeLanguage(void)
 {
 	int length;
-	register char *to;
-	register char *name;
+	char *to;
+	char *name;
 
 	name = languageNames[(unsigned char)chosenLanguage];
 	to = strrchr(optionsMenu.items->text, ' ');

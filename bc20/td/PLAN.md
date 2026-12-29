@@ -58,9 +58,10 @@ With emu2 a file takes under a second.
    A `cdecl` function ends in a plain `retf`, and its first argument is at `[bp+6]` (`[bp+4]` when it is near).
 2. **`inc bp` at the start is a near function** under `-Y`, so the arguments begin at `[bp+4]`. Such functions are
    `static ... near`. In the listing they have no stub.
-3. **Registers.** SI and DI go to the first `register` variables, then DX, CX and BX. A parameter that is used twice or less needs
-   `register` to get one. The order of the declarations decides which is SI. A parameter without `register` can still
-   take DI after a local variable. When SI and DI are the wrong way round, change the declarations first.
+3. **Registers.** SI and DI go to the two variables with the most uses, locals and parameters alike, without any keyword
+   (the compiler's third changed rule, `../tdstrip/tools/library.py`); then DX, CX and BX. With equal numbers of uses the
+   order of the declarations decides which is SI, so change that first when the two are the wrong way round. A few places
+   need `register`; they say `/* match: register */`.
 4. **Locals** are laid out in the order in which they are declared. An address taken with `lea` shows the size of a structure.
 5. **One assignment inside another.** `mov [x], ax; push ax` is `f(x = y)`. `(l->count -= n) > 0` keeps the value in AX,
    and two statements would load it again. `if ((p = f()) != 0)` gives `or ax, ax`.

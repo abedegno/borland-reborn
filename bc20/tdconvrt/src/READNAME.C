@@ -2,7 +2,7 @@
 #include "TDCONVRT.H"
 
 /* the string of LENGTH characters at OFFSET in the input, in memory from farAllocate() */
-char far *readName(register int length, long offset)
+char far *readName(int length, long offset)
 {
 	register char *from;
 	char far *name;

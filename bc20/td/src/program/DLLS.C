@@ -24,19 +24,19 @@ char emulatorInUse = 0;			/* set by ovr162 when the program's start made one mor
 
 static int found;			/* the number of the module that a search has found */
 
-int far disposeModule(register module *m)
+int far disposeModule(module *m)
 {
 	dispose(m->name);
 	disposeList(m->segments);
 	return 1;
 }
 
-int far handleOfName(register char *name)
+int far handleOfName(char *name)
 {
 	return dllFromPath(name);
 }
 
-int far dropIfHandle(register module *m, int handle, register int number)
+int far dropIfHandle(module *m, int handle, int number)
 {
 	if (m->handle == handle) {
 		if (!m->stopsAtStart && !handleOfName(m->name)) {
@@ -51,8 +51,8 @@ int far dropIfHandle(register module *m, int handle, register int number)
 /* forget every module but those that are to be stopped at the next time */
 void far programEnded(void)
 {
-	register module *m;
-	register int n;
+	module *m;
+	int n;
 
 	n = 1;
 	while (listCount(modules) >= n) {
@@ -70,21 +70,21 @@ void far programEnded(void)
 }
 
 /* Windows has dropped a module */
-void far moduleDropped(register int handle)
+void far moduleDropped(int handle)
 {
 	forEach(modules, (visitor)dropIfHandle, (void *)handle);
 }
 
-int far hasName(register module *m, char *name, register int number)
+int far hasName(module *m, char *name, int number)
 {
 	found = number;
 	return stricmp(nameIn(m->name), name) ? 1 : 0;
 }
 
 /* Windows has loaded a module, or the user names one that is not loaded yet (HANDLE 0). 1 when it was not known */
-int far moduleAdded(char *path, register int handle, char hasSymbols)
+int far moduleAdded(char *path, int handle, char hasSymbols)
 {
-	register module *m;
+	module *m;
 	char *name;
 
 	name = nameIn(path);
@@ -114,7 +114,7 @@ int far emulatorUses(void)
 	return usersOfModule(dllFromPath(emulator));
 }
 
-void far importAddress(char *name, register int number, register address *to)
+void far importAddress(char *name, int number, address *to)
 {
 	procedureThere(dllFromPath(name), number, to);
 }
@@ -125,26 +125,26 @@ int far windowsModules(void)
 }
 
 /* what a handle of a block of memory points to */
-void far * far lockedHandle(register int handle, register int isLocal)
+void far * far lockedHandle(int handle, int isLocal)
 {
 	return blockOfHandle(handle, isLocal);
 }
 
-void far setHasSymbols(register int number, register int on)
+void far setHasSymbols(int number, int on)
 {
 	((module *)listItem(modules, number))->hasSymbols = on;
 }
 
 /* segment NUMBER of the module with HANDLE, counted from 1; 0 when there are no more. Handle 0 is the program itself (inferred) */
-int far segmentOfModule(register int number, register int handle)
+int far segmentOfModule(int number, int handle)
 {
 	return moduleSegment(number, handle);
 }
 
-void far findSegments(register module *m)
+void far findSegments(module *m)
 {
 	int segment;
-	register int n;
+	int n;
 
 	if (!m->segments && m->handle) {
 		m->segments = newList(0);
@@ -156,10 +156,10 @@ void far findSegments(register module *m)
 /* the segments of the module in the file PATH, whose extension does not matter; 0 when it is not known */
 list * far segmentsOf(char *path)
 {
-	register module *m;
+	module *m;
 	char name[20];
 	char other[80];
-	register int n;
+	int n;
 
 	strcpy(name, nameIn(path));
 	cutExt(name);
@@ -175,48 +175,48 @@ list * far segmentsOf(char *path)
 	return 0;
 }
 
-int far moduleHasSymbols(register int number)
+int far moduleHasSymbols(int number)
 {
 	return ((module *)listItem(modules, number))->hasSymbols;
 }
 
-int far moduleRejected(register int number)
+int far moduleRejected(int number)
 {
 	return ((module *)listItem(modules, number))->rejected;
 }
 
-void far rejectModule(register int number)
+void far rejectModule(int number)
 {
 	((module *)listItem(modules, number))->rejected = 1;
 }
 
-int far stopsAtStart(register int number)
+int far stopsAtStart(int number)
 {
 	return ((module *)listItem(modules, number))->stopsAtStart;
 }
 
 /* the handle of the module in the file PATH, or 0 */
-int far handleOfPath(register char *path)
+int far handleOfPath(char *path)
 {
 	return !forEach(modules, (visitor)hasName, nameIn(path)) ? moduleHandle(found) : 0;
 }
 
-int far moduleHandle(register int number)
+int far moduleHandle(int number)
 {
 	return ((module *)listItem(modules, number))->handle;
 }
 
-char * far dllName(register int number)
+char * far dllName(int number)
 {
 	return listCount(modules) < number ? 0 : nameIn(((module *)listItem(modules, number))->name);
 }
 
-void far setStopsAtStart(register int number, register int on)
+void far setStopsAtStart(int number, int on)
 {
 	((module *)listItem(modules, number))->stopsAtStart = on;
 }
 
-int far hasSegment(register module *m, void *segment, register int number)
+int far hasSegment(module *m, void *segment, int number)
 {
 	if (m->hasSymbols) {
 		findSegments(m);
@@ -229,20 +229,20 @@ int far hasSegment(register module *m, void *segment, register int number)
 }
 
 /* the number of the module that has SEGMENT and may have symbols, or 0 */
-int far moduleOfSegment(register unsigned segment)
+int far moduleOfSegment(unsigned segment)
 {
 	found = 0;
 	forEach(modules, (visitor)hasSegment, (void *)segment);
 	return found;
 }
 
-int far segmentOfProgram(register int number)
+int far segmentOfProgram(int number)
 {
 	return segmentOfModule(number, 0);
 }
 
 /* where the window procedure of WINDOW is */
-void far windowProcedure(register int window, register address *to)
+void far windowProcedure(int window, address *to)
 {
 	procedureOfWindow(window, to);
 }
@@ -256,10 +256,10 @@ int far usesEmulator(void)
    the library, from dllNumber(), in the high byte and the segment's own in the low one */
 void far forEachSegment(segmentVisitor visit, int context)
 {
-	register module *m;
+	module *m;
 	int number;
 	int library;
-	register int n;
+	int n;
 
 	if (isWindows()) {
 		for (number = 1; listCount(modules) >= number; number++) {

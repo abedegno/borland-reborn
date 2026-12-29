@@ -14,16 +14,16 @@ char enterConditionText[] = "Enter expression for conditional breakpoint";	/* fo
 #define LINEWIDTH	80		/* the longest name, and the longest line that changeName() changes */
 
 /* *TO becomes a copy of S; its old string is disposed of */
-void far pascal assignString(register char **to, register char *s)
+void far pascal assignString(char **to, char *s)
 {
 	dispose(*to);
 	*to = copyText(s);
 }
 
 /* a copy of S on the heap */
-char * far pascal copyText(register char *s)
+char * far pascal copyText(char *s)
 {
-	register char *copy;
+	char *copy;
 
 	if (s) {
 		copy = newBlock(strlen(s) + 1);
@@ -35,9 +35,9 @@ char * far pascal copyText(register char *s)
 }
 
 /* the same for any block */
-void * far pascal cloneBlock(void *from, register unsigned size)
+void * far pascal cloneBlock(void *from, unsigned size)
 {
-	register void *copy;
+	void *copy;
 
 	copy = newBlock(size);
 	if (copy)
@@ -45,14 +45,14 @@ void * far pascal cloneBlock(void *from, register unsigned size)
 	return copy;
 }
 
-void far pascal lowerCase(register char *s)
+void far pascal lowerCase(char *s)
 {
 	for (; *s; s++)
 		if (*s >= 'A' && *s <= 'Z')
 			*s += 'a' - 'A';
 }
 
-void far pascal toCapitals(register char *s)
+void far pascal toCapitals(char *s)
 {
 	for (; *s; s++)
 		if (*s >= 'a' && *s <= 'z')
@@ -61,7 +61,7 @@ void far pascal toCapitals(register char *s)
 
 /* does S fit PATTERN, with its '*', '?' and '\' before a character that stands for itself?
    With PREFIXWILLDO the pattern may end before S does; behind a '*' it always may */
-int far pascal matchWithWildcard(register char *pattern, register char *s, int prefixWillDo)
+int far pascal matchWithWildcard(char *pattern, char *s, int prefixWillDo)
 {
 	if (strcmp(pattern, starText) == 0)
 		return 1;
@@ -85,9 +85,9 @@ int far pascal matchWithWildcard(register char *pattern, register char *s, int p
 }
 
 /* move *AT to the start of the word before it, not beyond START */
-void far pascal nameLeft(register char **at, char *start)
+void far pascal nameLeft(char **at, char *start)
 {
-	register char *p = *at;
+	char *p = *at;
 
 	while (p > start && !isNameCharacter(p[-1]))
 		p--;
@@ -97,9 +97,9 @@ void far pascal nameLeft(register char **at, char *start)
 }
 
 /* move *AT behind this word, to the next one */
-void far pascal nameRight(register char **at)
+void far pascal nameRight(char **at)
 {
-	register char *p = *at;
+	char *p = *at;
 
 	while (*p && isNameCharacter(*p))
 		p++;
@@ -109,7 +109,7 @@ void far pascal nameRight(register char **at)
 }
 
 /* the first character of S that is no blank */
-char * far pascal passBlanks(register char *s)
+char * far pascal passBlanks(char *s)
 {
 	while (*s && *s == ' ')
 		s++;
@@ -117,7 +117,7 @@ char * far pascal passBlanks(register char *s)
 }
 
 /* keep the last WIDTH characters, and begin them with "..." when some were lost */
-void far pascal shortenText(register char *s, register int width)
+void far pascal shortenText(char *s, int width)
 {
 	int length;
 
@@ -130,7 +130,7 @@ void far pascal shortenText(register char *s, register int width)
 }
 
 /* the number that S says in decimal digits; -1 when there is anything else in it */
-long far numberOf(register char *s)
+long far numberOf(char *s)
 {
 	long n;
 	char c;
@@ -144,9 +144,9 @@ long far numberOf(register char *s)
 
 #ifndef INSTALLER
 /* the start of the name at COLUMN of LINE, or of the one that ends before it */
-static char * near pascal startOfName(register char *line, int column)
+static char * near pascal startOfName(char *line, int column)
 {
-	register char *p;
+	char *p;
 
 	p = line + column;
 	if (*p == 0)
@@ -174,10 +174,10 @@ char * far findName(char *line, int *column)
 	register char *p, *to;
 #define register
 #else
-char * far findName(char *line, register int *column)
+char * far findName(char *line, int *column)
 {
 	int length;
-	register char *p;
+	char *p;
 	char *to;
 	int n;
 #endif
@@ -202,8 +202,8 @@ char * far findName(char *line, register int *column)
    bug (read, not run): memcpy copies upwards, so when the line grows its rest is overwritten before it is moved */
 int far changeName(char *line, int column, int removed, char *with)
 {
-	register char *p;
-	register int length;
+	char *p;
+	int length;
 
 	p = startOfName(line, column);
 	length = strlen(with);

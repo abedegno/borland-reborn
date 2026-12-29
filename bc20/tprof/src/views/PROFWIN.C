@@ -79,9 +79,9 @@ char lastModeUsed;			/* profileMode of the run whose counts there are (MODE_) */
 /* ---- the panes */
 #pragma codeseg PROFPANE_TEXT
 
-void far disposeProfile(register window *w)
+void far disposeProfile(window *w)
 {
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	if (w && d) {
 		dispose(d->lines);
@@ -90,10 +90,10 @@ void far disposeProfile(register window *w)
 	}
 }
 
-void far drawProfileTotals(register window *w)
+void far drawProfileTotals(window *w)
 {
 	char line[82];
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	if (staleProfile)
 		collectAreas(w);
@@ -118,7 +118,7 @@ void far drawProfileTotals(register window *w)
 	showLines(w);
 }
 
-void far showTheAreas(register window *w, register int what)
+void far showTheAreas(window *w, int what)
 {
 	if (staleProfile)
 		collectAreas(w);
@@ -126,7 +126,7 @@ void far showTheAreas(register window *w, register int what)
 	showList(w, DATA(w)->lines, what);
 }
 
-int far profileKeyPressed(register window *w, register int key)
+int far profileKeyPressed(window *w, int key)
 {
 	int answer = 1;
 
@@ -139,7 +139,7 @@ int far profileKeyPressed(register window *w, register int key)
 	return answer;
 }
 
-int far markArea(register window *w, register int what)
+int far markArea(window *w, int what)
 {
 	if (what == PM_SHOW)
 		what |= BA_DRAW_VERTICAL;	/* the list pane sees only the vertical bar */
@@ -148,7 +148,7 @@ int far markArea(register window *w, register int what)
 	return markCurrentItem(w, DATA(w)->lines, what, 0);
 }
 
-void far placeThePanes(register window *w)
+void far placeThePanes(window *w)
 {
 	place size;
 
@@ -175,8 +175,8 @@ static void near pascal areaLine(char *to, window *w, area far *a, int shownAs, 
 	unsigned long most;
 	counter far *c;
 	unsigned long average;
-	register char *end;
-	register profileData *d = w->data;
+	char *end;
+	profileData *d = w->data;
 
 	room = insideWidth(w) - 1;
 	c = COUNTER_OF(a);
@@ -228,7 +228,7 @@ char * far profileLine(int line, window *w)
 	int module;
 	unsigned long time;
 	int room;
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	secondLine = 0;
 	switch (d->shownAs) {
@@ -249,7 +249,7 @@ char * far profileLine(int line, window *w)
 		nameWidth = width;
 		break;
 	case SHOW_MODULES: {
-		register char *end;
+		char *end;
 
 		module = (int)listItem(d->shown, line);
 		time = ticksForAModule(module);
@@ -271,14 +271,14 @@ char * far profileLine(int line, window *w)
 
 int far countLines(window *w)
 {
-	register profileData *d = w->data;
-	register int count;
+	profileData *d = w->data;
+	int count;
 
 	count = listCount(d->shown);
 	return d->shownAs == SHOW_BOTH ? count * 2 : count;
 }
 
-void far pascal drawProfilePane(register window *w)
+void far pascal drawProfilePane(window *w)
 {
 	if (w == frontWindow && !dialogState && !menusOpen) {
 		showTheAreas(w, PS_DRAW);
@@ -289,9 +289,9 @@ void far pascal drawProfilePane(register window *w)
 	}
 }
 
-void far pascal selectTheAreaNumber(window *w, register int number)
+void far pascal selectTheAreaNumber(window *w, int number)
 {
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	if (number && d->shownAs != SHOW_MODULES) {
 		if (staleProfile)
@@ -310,7 +310,7 @@ void far pascal selectTheAreaNumber(window *w, register int number)
 void far pascal selectAreaInProfile(area far *a)
 {
 	counter far *c;
-	register window *w;
+	window *w;
 
 	if (a) {
 		c = COUNTER_OF(a);
@@ -330,8 +330,8 @@ int far pascal newProfileWindow(place *size, int areaNumber, int height)
 	place *wanted;
 	place half;
 	int rows;
-	register window *w;
-	register profileData *d;
+	window *w;
+	profileData *d;
 
 	if (!hasProgramName()) {
 		showMessage(&errors[NO_PROGRAM]);
@@ -365,14 +365,14 @@ int far pascal newProfileWindow(place *size, int areaNumber, int height)
 	return 1;
 }
 
-int far openProfileWindow(register place *size)
+int far openProfileWindow(place *size)
 {
 	return newProfileWindow(size, 0, 0);
 }
 
 /* ---- "Filter" */
 
-int far showAllFilter(register window *w)
+int far showAllFilter(window *w)
 {
 	profileData *d = w->data;		/* match: with `register' the two get each other's register */
 
@@ -381,10 +381,10 @@ int far showAllFilter(register window *w)
 	return 1;
 }
 
-int far pickOneModule(register window *w)
+int far pickOneModule(window *w)
 {
 	int module;
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	if ((module = pickModuleToUse()) > 0) {
 		d->filter = FILTER_MODULE;
@@ -397,10 +397,10 @@ int far pickOneModule(register window *w)
 }
 
 /* SHOW_BOTH: the kind of bar that would be shorter gets a scale, so that both can be compared */
-static void near pascal findScales(register profileData *d)
+static void near pascal findScales(profileData *d)
 {
 	int time;
-	register int calls;
+	int calls;
 
 	d->timeScale = 100;
 	d->callScale = 100;
@@ -415,11 +415,11 @@ static void near pascal findScales(register profileData *d)
 	}
 }
 
-int far keepMaxima(int number, register window *w)
+int far keepMaxima(int number, window *w)
 {
 	area far *a;
 	counter far *c;
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	a = areaAtPlace(number - 1);
 	if (a) {
@@ -432,9 +432,9 @@ int far keepMaxima(int number, register window *w)
 	return 1;
 }
 
-static area far * far selectedArea(register window *w)
+static area far * far selectedArea(window *w)
 {
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	if (listCount(d->shown) && d->shownAs != SHOW_MODULES) {
 		if (d->shownAs == SHOW_BOTH)
@@ -448,12 +448,12 @@ static area far * far selectedArea(register window *w)
    bug (seen by running): with SHOW_BOTH there are two lines for each area, but the line's number is used as that of the
    item, so another area goes.
    bugs (read, not run): it can also be none; and mostPerCall and longest stay as they were */
-int far hideSelectedArea(register window *w)
+int far hideSelectedArea(window *w)
 {
 	area far *a;
 	counter far *c;
 	void *item;
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	if ((a = selectedArea(w)) != 0) {
 		c = COUNTER_OF(a);
@@ -474,10 +474,10 @@ int far hideSelectedArea(register window *w)
 }
 
 /* runs a menu that belongs to an item of the local menu */
-int far doLocalMenu(register menu *m)
+int far doLocalMenu(menu *m)
 {
 	menuCommand command;
-	register window *before = menuWindow;
+	window *before = menuWindow;
 
 	if ((command = pickItem(m, 0)) != 0) {
 		menuWindow = before;
@@ -499,7 +499,7 @@ char * far filterName(void)
 
 /* ---- the selected area */
 
-int far removeTheLine(register window *w)
+int far removeTheLine(window *w)
 {
 	area far *a;
 	address at;
@@ -516,7 +516,7 @@ int far removeTheLine(register window *w)
 	return 0;
 }
 
-int far pascal selectedAreaAddress(register window *w, register address *to)
+int far pascal selectedAreaAddress(window *w, address *to)
 {
 	area far *a;
 
@@ -529,7 +529,7 @@ int far pascal selectedAreaAddress(register window *w, register address *to)
 }
 
 /* "Module": shows the source of the area */
-int far gotoSelected(register window *w)
+int far gotoSelected(window *w)
 {
 	area far *a;
 
@@ -546,17 +546,17 @@ typedef int (far *comparer)(void *a, void *b);
 #define AREA(n)		areaAtPlace(*(n) - 1)
 #define GREATEST_FIRST(a, b)	((a) == (b) ? 0 : (a) > (b) ? -1 : 1)
 
-int far compareTheByName(register int *a, register int *b)
+int far compareTheByName(int *a, int *b)
 {
 	return compareTwoNames(AREA(a), AREA(b));
 }
 
-int far compareThePlaces(register int *a, register int *b)
+int far compareThePlaces(int *a, int *b)
 {
 	return compareFarAddresses((address far *)AREA(a), (address far *)AREA(b));
 }
 
-int far orderTheTimes(register int *a, register int *b)
+int far orderTheTimes(int *a, int *b)
 {
 	unsigned long timeA, timeB;
 
@@ -565,7 +565,7 @@ int far orderTheTimes(register int *a, register int *b)
 	return GREATEST_FIRST(timeA, timeB);
 }
 
-int far compareLongestCalls(register int *a, register int *b)
+int far compareLongestCalls(int *a, int *b)
 {
 	unsigned long timeA, timeB;
 
@@ -574,7 +574,7 @@ int far compareLongestCalls(register int *a, register int *b)
 	return GREATEST_FIRST(timeA, timeB);
 }
 
-int far compareAveragePerCall(register int *a, register int *b)
+int far compareAveragePerCall(int *a, int *b)
 {
 	area far *x;
 	unsigned long timeA, timeB;
@@ -604,7 +604,7 @@ int far compareAveragePerCall(register int *a, register int *b)
 	return GREATEST_FIRST(timeA, timeB);
 }
 
-int far orderByCalls(register int *a, register int *b)
+int far orderByCalls(int *a, int *b)
 {
 	unsigned long callsA, callsB;
 
@@ -613,17 +613,17 @@ int far orderByCalls(register int *a, register int *b)
 	return GREATEST_FIRST(callsA, callsB);
 }
 
-int far compareByName(register int *a, register int *b)
+int far compareByName(int *a, int *b)
 {
 	return compareModule(a, b);
 }
 
-int far compareByNumber(register int *a, register int *b)
+int far compareByNumber(int *a, int *b)
 {
 	return *a - *b;
 }
 
-int far sortModulesTimes(register int *a, register int *b)
+int far sortModulesTimes(int *a, int *b)
 {
 	long difference;
 
@@ -645,8 +645,8 @@ void far pascal collectAreas(window *w)
 	unsigned long allTime = 0;		/* nothing uses it */
 	comparer compare;
 	area far *selected;
-	register profileData *d = w->data;
-	register int i;
+	profileData *d = w->data;
+	int i;
 
 	compare = 0;
 	selected = selectedArea(w);
@@ -748,7 +748,7 @@ void far pascal collectAreas(window *w)
 		selectFirst(d->lines);
 }
 
-void far refreshWholeProfile(register window *w)
+void far refreshWholeProfile(window *w)
 {
 	collectAreas(w);
 	if (w == frontWindow && !dialogState && !menusOpen)
@@ -775,8 +775,8 @@ int far printOneArea(int number, window *w)
 	unsigned long average;
 	counter far *c;
 	char line[PRINTED_LINE];
-	register char *end;
-	register profileData *d = w->data;
+	char *end;
+	profileData *d = w->data;
 
 	room = paperWide();
 	a = areaAtPlace(number - 1);
@@ -847,10 +847,10 @@ int far printOneArea(int number, window *w)
 }
 
 /* bug (read, not run): with FILTER_PARTIAL moduleName is printed, too, which is 0 or the name of a module chosen before */
-void far printTheWindow(register window *w)
+void far printTheWindow(window *w)
 {
 	char timeBar, countBar;
-	register profileData *d = w->data;
+	profileData *d = w->data;
 
 	timeBar = printedTimeBars[printsGraphics];
 	countBar = printedBars[printsGraphics];
@@ -876,7 +876,7 @@ void far printTheWindow(register window *w)
 }
 
 /* the item that the menu "Filter" begins with */
-int far selectedFilter(register window *w)
+int far selectedFilter(window *w)
 {
 	return DATA(w)->filter;
 }
@@ -906,11 +906,11 @@ dialogItem profileOptionItems[] = {
 	{ DI_END }
 };
 
-int far displayOrderEvent(register dialog *d, int item, int event)
+int far displayOrderEvent(dialog *d, int item, int event)
 {
 	int which;
 	int changed;
-	register profileData *p = DATA(frontWindow);
+	profileData *p = DATA(frontWindow);
 
 	switch (event) {
 	case DE_PREPARE:

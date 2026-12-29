@@ -14,9 +14,9 @@ void far *startOfHeap;
 list *farBlocks;			/* segments and offsets in turn */
 
 /* a block of zeros, or 0 */
-void * far pascal newZeroed(register unsigned size)
+void * far pascal newZeroed(unsigned size)
 {
-	register void *block;
+	void *block;
 
 	block = newBlock(size);
 	if (block)
@@ -26,9 +26,9 @@ void * far pascal newZeroed(register unsigned size)
 
 /* a block. When memory is out, first the last closed window goes, then, when no Stack window shows it, the
    list of the active functions */
-void * far pascal newBlock(register unsigned size)
+void * far pascal newBlock(unsigned size)
 {
-	register void *block;
+	void *block;
 
 	if ((block = malloc(size)) == 0) {
 		forgetClosed();
@@ -41,7 +41,7 @@ void * far pascal newBlock(register unsigned size)
 	return block;
 }
 
-int far pascal dispose(register void *block)
+int far pascal dispose(void *block)
 {
 	if (block)
 		free(block);
@@ -49,9 +49,9 @@ int far pascal dispose(register void *block)
 }
 
 /* can SIZE bytes, and some to spare, still be had? */
-int far pascal enoughMemory(register int size)
+int far pascal enoughMemory(int size)
 {
-	register unsigned needed;
+	unsigned needed;
 
 	needed = menusOpen ? boxShows ? size * 2 : size * 3 / 2 + 512 : size + 1024;
 	if (needed && freeMemory() < needed) {

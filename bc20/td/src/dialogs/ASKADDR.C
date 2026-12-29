@@ -7,9 +7,9 @@
 #include "EXPR.H"
 
 /* ask with TITLE for an address, and put it into *TO. SEGMENT is for an offset alone. 0 when there is none */
-int far pascal askAddress(address *to, unsigned segment, message far *title, register list **history)
+int far pascal askAddress(address *to, unsigned segment, message far *title, list **history)
 {
-	register char *text;
+	char *text;
 
 	text = askText(title, history);
 	return evaluateAddress(text, to, segment);
@@ -17,9 +17,9 @@ int far pascal askAddress(address *to, unsigned segment, message far *title, reg
 
 /* put the value of TEXT, which is disposed of, into *TO; *WHERE gets an AT_ then. The size of what is there, or 0 when the
    text is empty or wrong */
-static int near pascal evaluate(register char *text, address *to, int kind, int *where)
+static int near pascal evaluate(char *text, address *to, int kind, int *where)
 {
-	register int done = 0;
+	int done = 0;
 
 	if (text) {
 		if (*text) {
@@ -32,14 +32,14 @@ static int near pascal evaluate(register char *text, address *to, int kind, int 
 	return done;
 }
 
-int far pascal evaluateAddress(char *text, register address *to, register unsigned segment)
+int far pascal evaluateAddress(char *text, address *to, unsigned segment)
 {
 	to->segment = segment;
 	return evaluate(text, to, AN_ADDRESS, 0);
 }
 
 /* the next one of several addresses with commas between them: *TEXT goes on behind it */
-int far pascal nextAddress(register char **text, register address *to, unsigned segment, int *where)
+int far pascal nextAddress(char **text, address *to, unsigned segment, int *where)
 {
 	int done = 0;
 
@@ -49,13 +49,13 @@ int far pascal nextAddress(register char **text, register address *to, unsigned 
 	return done;
 }
 
-int far pascal placeAndSize(char *text, register address *to, unsigned segment, register int *where)
+int far pascal placeAndSize(char *text, address *to, unsigned segment, int *where)
 {
 	to->segment = segment;
 	return evaluate(text, to, AN_ADDRESS, where);
 }
 
-int far pascal readNumber(register char *text, register unsigned long *to)
+int far pascal readNumber(char *text, unsigned long *to)
 {
 	return evaluate(text, (address *)to, A_NUMBER, 0);
 }

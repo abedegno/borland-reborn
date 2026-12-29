@@ -95,9 +95,9 @@ void far usage(void)
 }
 
 /* the part of a path after its drive and directory */
-char *far baseName(register char *path)
+char *far baseName(char *path)
 {
-	register char *name;
+	char *name;
 	char *slash;
 
 	name = (name = strchr(path, ':')) == NULL ? path : name + 1;
@@ -105,9 +105,9 @@ char *far baseName(register char *path)
 }
 
 /* leaves only the drive or directory of a path */
-static void near pascal stripName(register char *path)
+static void near pascal stripName(char *path)
 {
-	register char *p;
+	char *p;
 
 	if ((p = strrchr(path, '\\')) != NULL)
 		*p = 0;
@@ -140,7 +140,7 @@ static void near pascal sendByte(char c)
 }
 
 /* breaks the link, which TDREMOTE is told of, and ends the program */
-void far quit(register int code)
+void far quit(int code)
 {
 	if (connected)
 		sendByte(R_QUIT);
@@ -149,9 +149,9 @@ void far quit(register int code)
 }
 
 /* prints a message and ends the program */
-void far fatal(register char *format, ...)
+void far fatal(char *format, ...)
 {
-	register va_list args;
+	va_list args;
 
 	args = _va_ptr;
 	vprintf(format, args);
@@ -160,13 +160,13 @@ void far fatal(register char *format, ...)
 }
 
 /* an option that is wrong ends the program */
-static void near pascal badOption(register char *arg)
+static void near pascal badOption(char *arg)
 {
 	fatal("Invalid command line option: %s", arg);
 }
 
 /* does what one option says */
-static void near pascal option(register char *arg)
+static void near pascal option(char *arg)
 {
 	char *p;
 
@@ -209,7 +209,7 @@ long far ticks(void)
 }
 
 /* waits for n ticks of the BIOS's clock */
-void far waitTicks(register int n)
+void far waitTicks(int n)
 {
 	long end;
 
@@ -260,7 +260,7 @@ void far main(int argc, register char **argv)
 	char **arg;
 	int n;
 	char *p;
-	register struct command *command;
+	struct command *command;
 
 	program = argv[0];
 	if (argc == 1)
@@ -296,9 +296,9 @@ void far main(int argc, register char **argv)
 }
 
 /* path = the directory or drive dir, and name in it */
-void far makePath(register char *path, char *dir, char *name)
+void far makePath(char *path, char *dir, char *name)
 {
-	register char *end;
+	char *end;
 
 	strcpy(path, dir);
 	end = path + strlen(path);
@@ -308,10 +308,10 @@ void far makePath(register char *path, char *dir, char *name)
 }
 
 /* the time of a file on this machine */
-long far fileTime(register char *name)
+long far fileTime(char *name)
 {
 	long time;
-	register int file;
+	int file;
 
 	file = open(name, O_RDONLY);
 	getftime(file, (struct ftime *)&time);
@@ -320,7 +320,7 @@ long far fileTime(register char *name)
 }
 
 /* sends a command with a name, and gives the result TDREMOTE answers */
-int far command(int code, register char *name)
+int far command(int code, char *name)
 {
 	send.length = strlen(name) + 2;
 	send.data[0] = code;
@@ -335,7 +335,7 @@ int far command(int code, register char *name)
    directory is put back. */
 int far localDir(register char *path)
 {
-	register int result;
+	int result;
 	char oldDrive;
 	char drive;
 	char cwd[80];
@@ -365,13 +365,13 @@ int far localDir(register char *path)
 }
 
 /* the same on the other machine */
-int far remoteDir(register char *path)
+int far remoteDir(char *path)
 {
 	return command(R_ISDIR, path);
 }
 
 /* copies one file to the other machine */
-static void near pascal sendFile(register char *from, register char *to)
+static void near pascal sendFile(char *from, char *to)
 {
 	int file;
 	int n;
@@ -393,7 +393,7 @@ static void near pascal sendFile(register char *from, register char *to)
 }
 
 /* Is name more than one file? Then dir becomes its directory, and pattern the name to look for. */
-static int near pascal localFiles(register char *name, char *dir, register char *pattern)
+static int near pascal localFiles(register char *name, char *dir, char *pattern)
 {
 	strcpy(dir, name);
 	strcpy(pattern, name);
@@ -421,7 +421,7 @@ void far copyTo(int argc, register char **argv)
 		char isDir;
 		struct ffblk ff;
 		char from[82];
-		register int count;
+		int count;
 
 		count = 0;
 		toDir = "";
@@ -462,14 +462,14 @@ void far copyTo(int argc, register char **argv)
 }
 
 /* ends the program with the message if a command has given 0 */
-void far check(register int result, register char *message)
+void far check(int result, char *message)
 {
 	if (!result)
 		fatal(message);
 }
 
 /* the time of a file on the other machine; 0 when there is none */
-long far remoteTime(register char *name)
+long far remoteTime(char *name)
 {
 	send.length = strlen(name) + 3;
 	send.data[0] = R_GETTIME;
@@ -519,7 +519,7 @@ static void near pascal receiveFile(char *from, char *to)
 }
 
 /* 0 when there is a file; it is in reply then */
-static int near pascal remoteFirst(register char *pattern)
+static int near pascal remoteFirst(char *pattern)
 {
 	command(R_FINDFIRST, pattern);
 	return reply.data[0];
@@ -534,7 +534,7 @@ static int near remoteNext(void)
 }
 
 /* localFiles for a name on the other machine */
-static int near pascal remoteFiles(register char *name, char *dir, register char *pattern)
+static int near pascal remoteFiles(register char *name, char *dir, char *pattern)
 {
 	strcpy(dir, name);
 	strcpy(pattern, name);
@@ -560,7 +560,7 @@ void far copyFrom(int argc, register char **argv)
 		char *toDir;
 		char isDir;
 		char from[82];
-		register int count;
+		int count;
 
 		count = 0;
 		toDir = "";
@@ -601,7 +601,7 @@ void far copyFrom(int argc, register char **argv)
 }
 
 /* del files */
-void far delete(int argc, register char **argv)
+void far delete(int argc, char **argv)
 {
 	char dir[82];
 	char pattern[82];
@@ -626,7 +626,7 @@ void far delete(int argc, register char **argv)
 }
 
 /* ren old new */
-void far renameFile(int argc, register char **argv)
+void far renameFile(int argc, char **argv)
 {
 	send.length = strlen(argv[0]) + 2;
 	send.data[0] = R_RENAME;
@@ -637,7 +637,7 @@ void far renameFile(int argc, register char **argv)
 }
 
 /* md directory */
-void far makeDir(int argc, register char **argv)
+void far makeDir(int argc, char **argv)
 {
 	check(command(R_MKDIR, argv[0]), "Can't make directory on remote");
 }
@@ -651,7 +651,7 @@ static char *near remoteCwd(void)
 }
 
 /* cd [directory]: without an argument shows where it is */
-void far changeDir(register int argc, register char **argv)
+void far changeDir(int argc, char **argv)
 {
 	if (argc == 1)
 		check(command(R_CHDIR, argv[0]), "Can't change to drive or directory on remote");
@@ -660,7 +660,7 @@ void far changeDir(register int argc, register char **argv)
 }
 
 /* rd directory */
-void far removeDir(int argc, register char **argv)
+void far removeDir(int argc, char **argv)
 {
 	check(command(R_RMDIR, argv[0]), "Can't remove directory on remote");
 }
@@ -669,7 +669,7 @@ void far removeDir(int argc, register char **argv)
 void far directory(int argc, char **argv)
 {
 	register char *name;
-	register int count;
+	int count;
 	char amPm;
 	char path[82];
 	char title[80];

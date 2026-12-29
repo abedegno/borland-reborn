@@ -7,14 +7,14 @@
 
 void far redrawCpu(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = findKind(W_CPU)) != 0)
 		refreshWholeCpu(w);
 }
 
 /* for findWindow(), which goes on because of the 0 */
-int far redrawIfDump(register window *w)
+int far redrawIfDump(window *w)
 {
 	if (w->kind == W_DUMP)
 		dumpFollowsDs(w);

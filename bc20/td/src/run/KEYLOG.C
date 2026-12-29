@@ -67,8 +67,8 @@ int far nextKey(void);
 /* fill the buffer from the file */
 static void near readKeys(void)
 {
-	register int psp;
-	register int function = getDosFunction();
+	register int psp;	/* match: register */
+	register int function = getDosFunction();	/* match: register */
 	int n;
 
 	if ((psp = getPsp()) != ourPsp)
@@ -107,7 +107,7 @@ void far startPlayback(void)
 /* one word of the recording */
 int far nextKey(void)
 {
-	register int key;
+	int key;
 
 	if (keyMemory + KEYS <= currentKey)
 		readKeys();
@@ -120,7 +120,7 @@ int far nextKey(void)
 /* fill stops[] from the old recording */
 static void near readStops(void)
 {
-	register int key, file;
+	int key, file;
 
 	if (oldFile != 0) {
 		file = keyFile;
@@ -174,8 +174,8 @@ void far startRecording(void)
 
 static void near writeKeys(void)
 {
-	register int psp;
-	register int function;
+	int psp;
+	int function;
 
 	if (currentKey != keyMemory) {
 		function = getDosFunction();
@@ -216,7 +216,7 @@ void far closeKeyLog(void)
 		replaceOld();
 }
 
-void far recordKey(register int key)
+void far recordKey(int key)
 {
 	if (recordsKeys != 0 && keyMemory + KEYS > currentKey) {
 		*currentKey++ = key;
@@ -238,7 +238,7 @@ int far playsBack(void)
 /* what is recorded from now on is written over the rest of the file */
 void far recordAgain(void)
 {
-	register int psp;
+	int psp;
 
 	if ((psp = getPsp()) != ourPsp)
 		setPsp(ourPsp);
@@ -252,8 +252,8 @@ void far recordAgain(void)
 
 void far fillKeysIfNeeded(void)
 {
-	register int read;
-	register int psp;
+	int read;
+	int psp;
 	int function;
 
 	if (keyMemory + KEYS / 2 > currentKey)
@@ -277,9 +277,9 @@ void far fillKeysIfNeeded(void)
 }
 
 /* the next word of the recording, or 0 at its end, where recording begins again. TAKE: go on behind it */
-int far playWord(register int take)
+int far playWord(int take)
 {
-	register int key;
+	int key;
 
 	if (!playsKeys)
 		return 0;
@@ -300,9 +300,9 @@ int far playWord(register int take)
 }
 
 /* the next key; passes over stops, and takes the state of the shift keys on the way */
-static int near playNext(register int take)
+static int near playNext(int take)
 {
-	register int key = playWord(0);
+	int key = playWord(0);
 
 	if (playsKeys != 0) {
 		if (key == LOG_END) {
@@ -341,7 +341,7 @@ int far readPlayed(void)
 }
 
 /* the program has stopped */
-void far logStop(register address *at)
+void far logStop(address *at)
 {
 	if (!reloadingPart) {
 		if (recordsKeys != 0 && oldFile != 0) {
@@ -373,7 +373,7 @@ void far logStop(register address *at)
 }
 
 /* the n-th, from 1; the oldest is the first */
-static keyStop far * near pascal stopNumbered(register int n)
+static keyStop far * near pascal stopNumbered(int n)
 {
 	n--;
 	if (stopsWrap != 0) {
@@ -383,7 +383,7 @@ static keyStop far * near pascal stopNumbered(register int n)
 	return &stops[n];
 }
 
-char far getStop(register int n, register address *at)
+char far getStop(int n, address *at)
 {
 	keyStop far *s = stopNumbered(n);
 
@@ -392,7 +392,7 @@ char far getStop(register int n, register address *at)
 	return s->state;
 }
 
-int far keysAtStop(register int n)
+int far keysAtStop(int n)
 {
 	return stopNumbered(n)->keys;
 }
@@ -402,7 +402,7 @@ int far stopCount(void)
 	return stopsWrap != 0 ? STOPS : nextStopEntry - stops;
 }
 
-void far playUntil(register int n)
+void far playUntil(int n)
 {
 	stopRecording();
 	playEnd = keysAtStop(n);

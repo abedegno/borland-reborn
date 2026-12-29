@@ -13,7 +13,7 @@
 #define ARG_MESSAGE	10
 #define ARG_WINDOW	12
 
-int far plantMessageBreak(register messageBreak *m)
+int far plantMessageBreak(messageBreak *m)
 {
 	m->savedByte = readByte(&m->at);
 	if (compareAddresses(&m->at, &programCounter))
@@ -26,7 +26,7 @@ void far plantMessageBreaks(void)
 	forEach(messageBreaks, (visitor)plantMessageBreak, 0);
 }
 
-int far liftMessageBreak(register messageBreak *m)
+int far liftMessageBreak(messageBreak *m)
 {
 	if (readByte(&m->at) == (char)INT3)
 		writeByte(&m->at, m->savedByte);
@@ -40,7 +40,7 @@ void far liftMessageBreaks(void)
 
 /* the program stands at a window procedure: is the message one that was chosen? *RESULT gets 1 to stop, or -1.
    bug (read, not run): newZeroed() may give 0, and then the message is written over the start of the debugger's data */
-int far testMessage(register messageBreak *m, char *result)
+int far testMessage(messageBreak *m, char *result)
 {
 	char wanted = 0;
 	int message, handle;
@@ -114,14 +114,14 @@ int far messageArrived(void)
 	return result;
 }
 
-int far relocateMessageBreak(register messageBreak *m, register segmentMove *move)
+int far relocateMessageBreak(messageBreak *m, segmentMove *move)
 {
 	if (m->at.segment == move->from)
 		m->at.segment = move->to;
 	return 1;
 }
 
-void far messageBreaksMoved(register int segment, register int number, int back)
+void far messageBreaksMoved(int segment, int number, int back)
 {
 	segmentMove move;
 
@@ -135,12 +135,12 @@ void far messageBreaksMoved(register int segment, register int number, int back)
 	forEach(messageBreaks, (visitor)relocateMessageBreak, &move);
 }
 
-int far isElsewhere(register messageBreak *m, register address *at)
+int far isElsewhere(messageBreak *m, address *at)
 {
 	return compareAddresses(&m->at, at);
 }
 
-int far isMessageBreak(register address *at)
+int far isMessageBreak(address *at)
 {
 	return !forEach(messageBreaks, (visitor)isElsewhere, at);
 }

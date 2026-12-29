@@ -31,9 +31,9 @@ struct block ovrHeader;
 void far pascal fullPath(char far *name, char far *path);	/* FULLPATH.ASM */
 
 /* prints a message and ends the program */
-static void near fatal(register char *fmt, ...)
+static void near fatal(char *fmt, ...)
 {
-	register va_list args;
+	va_list args;
 
 	args = _va_ptr;
 	vprintf(fmt, args);
@@ -67,7 +67,7 @@ static void near usage(void)
 }
 
 /* takes one switch */
-static void near pascal option(register char *arg)
+static void near pascal option(char *arg)
 {
 	switch (arg[1]) {
 	case '?':
@@ -88,9 +88,9 @@ static void near pascal option(register char *arg)
 }
 
 /* adds an extension, given with or without its dot */
-static void near pascal addExt(char *name, register char *ext)
+static void near pascal addExt(char *name, char *ext)
 {
-	register int len;
+	int len;
 
 	len = strlen(name);
 	if (*ext != '.')
@@ -99,9 +99,9 @@ static void near pascal addExt(char *name, register char *ext)
 }
 
 /* takes the extension off a name */
-static void near pascal dropExt(register char *name)
+static void near pascal dropExt(char *name)
 {
-	register char *dot;
+	char *dot;
 	char *slash;
 
 	if ((dot = strrchr(name, '.')) != NULL) {
@@ -111,7 +111,7 @@ static void near pascal dropExt(register char *name)
 	}
 }
 
-static int near pascal hasExt(register char *name)
+static int near pascal hasExt(char *name)
 {
 	register char *dot;
 	char *slash;
@@ -123,9 +123,9 @@ static int near pascal hasExt(register char *name)
 	return 0;
 }
 
-static int near pascal isExt(register char *name, char *ext)
+static int near pascal isExt(char *name, char *ext)
 {
-	register char *dot;
+	char *dot;
 	char *slash;
 
 	if ((dot = strrchr(name, '.')) != NULL) {
@@ -137,7 +137,7 @@ static int near pascal isExt(register char *name, char *ext)
 }
 
 /* adds the extension to a name that has none */
-static void near pascal defaultExt(register char *name, register char *ext)
+static void near pascal defaultExt(register char *name, char *ext)
 {
 	if (!hasExt(name))
 		addExt(name, ext);
@@ -147,7 +147,7 @@ static void near pascal defaultExt(register char *name, register char *ext)
    stripped program ends instead, and sets bssSize when that is earlier.
    bug: when a Windows program's last block is good but no block NB is at the start it points to, the
    position given is still 16 bytes after that start. */
-static long near pascal findTable(register int file, register int split)
+static long near pascal findTable(register int file, int split)
 {
 	long pos;
 	struct block tail;
@@ -208,7 +208,7 @@ next:
 /* gives the size of the COM file an EXE file makes, or -1 if it cannot be one.
    bug: takes the header for 512 bytes long, whatever header.headerSize says, and does not look at cs or
    ask that ip is 100h. */
-static long near pascal comSize(register int file)
+static long near pascal comSize(int file)
 {
 	long size;
 
@@ -224,7 +224,7 @@ static long near pascal comSize(register int file)
 }
 
 /* opens a file to read it; name gets the extension ext if it has none */
-static int near pascal openFile(register char *name, char *ext)
+static int near pascal openFile(char *name, char *ext)
 {
 	int file;
 
@@ -234,7 +234,7 @@ static int near pascal openFile(register char *name, char *ext)
 	return file;
 }
 
-static int near pascal createFile(register char *name)
+static int near pascal createFile(char *name)
 {
 	int file;
 
@@ -251,8 +251,8 @@ static void near pascal copyFile(int in, long start, long size, char *name, char
 	char *buffer;
 	unsigned count;
 	unsigned word;
-	register unsigned bufSize;
-	register int out;
+	unsigned bufSize;
+	int out;
 
 	bufSize = coreleft() - 256;
 	total = size;
@@ -291,11 +291,11 @@ static void near pascal copyFile(int in, long start, long size, char *name, char
 }
 
 /* writes the symbols of the EXE file name to the file outName */
-static void near pascal saveTable(char *name, register char *outName)
+static void near pascal saveTable(char *name, char *outName)
 {
 	long pos;
 	char path[80];
-	register int file;
+	int file;
 
 	strcpy(path, name);
 	file = openFile(path, "exe");
@@ -307,14 +307,14 @@ static void near pascal saveTable(char *name, register char *outName)
 
 /* writes the EXE file name without symbols to outName, or over itself when that is NULL.
    bug: only a file written over itself keeps its date. */
-static void near pascal stripExe(register char *name, char *outName)
+static void near pascal stripExe(char *name, char *outName)
 {
 	char *temp;
 	unsigned start;
 	long size;
 	struct ftime time;
 	char path[80], outPath[80];
-	register int file;
+	int file;
 
 	strcpy(path, name);
 	if (outName)
@@ -355,7 +355,7 @@ static void near pascal stripExe(register char *name, char *outName)
 void copyObj(int in, char *name)
 {
 	register unsigned char *buffer;
-	register int out;
+	int out;
 
 	out = createFile(name);
 	buffer = (unsigned char *)malloc(coreleft() - 256);
@@ -376,7 +376,7 @@ void copyObj(int in, char *name)
 }
 
 /* does the same for an object file as stripExe for an EXE file */
-void stripObj(register char *name, register char *outName)
+void stripObj(register char *name, char *outName)
 {
 	char *temp;
 	int file;
@@ -398,7 +398,7 @@ void stripObj(register char *name, register char *outName)
 	}
 }
 
-int main(register int argc, register char **argv)
+int main(int argc, char **argv)
 {
 	char path[82], outPath[82], symPath[80];
 

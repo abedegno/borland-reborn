@@ -37,7 +37,7 @@ dialogItem listItems[] = {
 #define CANCEL_BUTTON	2
 #define HELP_BUTTON	3
 
-int far listDialogEvent(register dialog *d, int item, int event, register request *r)
+int far listDialogEvent(dialog *d, int item, int event, request *r)
 {
 	int n;
 	int width;

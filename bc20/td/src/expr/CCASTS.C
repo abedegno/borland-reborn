@@ -9,7 +9,7 @@
 
 #if !defined(CASTS_PART) || CASTS_PART == 1
 /* makes T a reference, near, far or huge as KIND has it: DATA_ */
-void far pascal chooseReference(register typeBuffer *t, register int kind)
+void far pascal chooseReference(typeBuffer *t, int kind)
 {
 	if (kind >= DATA_FAR) {
 		if (kind == DATA_HUGE)
@@ -25,10 +25,10 @@ void far pascal chooseReference(register typeBuffer *t, register int kind)
 /* the current token is a ( and may begin a cast: reads the type behind it, up to the ), and goes on behind that. When no type
    follows, TYPE stays as it is or gets UNKNOWN_TYPE, and the token behind the ( is the current one. Pointers and references
    are all that can stand behind the name: no arrays, and no functions */
-void far pascal readCType(register int *type)
+void far pascal readCType(int *type)
 {
 	parserMark mark;
-	register int isNone = 0;
+	int isNone = 0;
 
 	holdParserPlace(&mark);
 	scanCToken();
@@ -171,9 +171,9 @@ void far pascal readCType(register int *type)
 
 /* the token is a name behind ::, which is looked for outside of the function and its class: makes it the node P and gives its
    type */
-int far pascal globalName(register node *p)
+int far pascal globalName(node *p)
 {
-	register int type;
+	int type;
 
 	p->at = evalAddress;
 	if ((type = findAnywhereName(&p->at, &p->flags, nameOfToken, &p->scope, 1)) == UNKNOWN_TYPE)
@@ -189,11 +189,11 @@ int far pascal globalName(register node *p)
 char far pascal readArguments(char function)
 {
 	char first = NO_NODE, number, count = 0, argument;
-	register node *p;
+	node *p;
 
 	commaIsOperator = 1;		/* a comma is an operator now */
 	while (!(currentKind == TK_OPERATOR && operatorOfToken == OP_CLOSE) && expressionError == NO_ERROR) {
-		register node *last;
+		node *last;
 
 		argument = readCExpression();
 		last = &nodeList[number];		/* before the first argument that is not set, and not used */
@@ -226,9 +226,9 @@ char far pascal readArguments(char function)
    cannot be assigned */
 void far pascal convertAssigned(char target, char *number)
 {
-	register node *to = &nodeList[target];
+	node *to = &nodeList[target];
 	node *from;
-	register int toClass;
+	int toClass;
 	int class;
 
 	if (isMemory(to) && !onlyParse) {
@@ -252,7 +252,7 @@ void far pascal convertAssigned(char target, char *number)
 char far pascal copyTree(char number)
 {
 	char copy = NO_NODE;
-	register node *to, *from;
+	node *to, *from;
 
 	if (number != NO_NODE && (copy = treeSize++) < NODES - 1) {
 		from = &nodeList[number];

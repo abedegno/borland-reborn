@@ -45,7 +45,7 @@ void showBanner(void)
 }
 
 /* one switch; letter is what follows the - */
-void option(register char *letter)
+void option(char *letter)
 {
 	switch (*letter) {
 	case 'C':
@@ -82,7 +82,7 @@ void closeFiles(void)
 /* the output has a temporary name until it is complete, unless there is an OutFile */
 int main(int argc, register char **argv)
 {
-	register char *name;
+	char *name;
 	char *slash;
 
 	while (--argc && **++argv == '-')
@@ -131,9 +131,9 @@ int main(int argc, register char **argv)
 }
 
 /* not used */
-char *addExtension(register char *name, char *extension)
+char *addExtension(char *name, char *extension)
 {
-	register int length;
+	int length;
 
 	length = strlen(name);
 	if (*extension != '.')
@@ -143,9 +143,9 @@ char *addExtension(register char *name, char *extension)
 }
 
 /* the dot of a name's extension, or NULL */
-char *findExtension(register char *name)
+char *findExtension(char *name)
 {
-	register char *dot;
+	char *dot;
 	char *slash;
 
 	if ((dot = strrchr(name, '.')) != 0) {
@@ -157,7 +157,7 @@ char *findExtension(register char *name)
 }
 
 /* name, with the extension added when it has none */
-char *defaultExtension(register char *name, register char *extension)
+char *defaultExtension(register char *name, char *extension)
 {
 	if (findExtension(name) == 0)
 		return replaceExtension(name, extension);
@@ -181,9 +181,9 @@ char *replaceExtension(char *name, char *extension)
 }
 
 /* as printf(); too many warnings end the program */
-void warning(register char *format, ...)
+void warning(char *format, ...)
 {
-	register va_list arguments;
+	va_list arguments;
 
 	if (!silent) {
 		arguments = _va_ptr;
@@ -194,9 +194,9 @@ void warning(register char *format, ...)
 }
 
 /* as printf(). Ends the program, and deletes the output and the temporary file */
-void fatal(register char *format, ...)
+void fatal(char *format, ...)
 {
-	register va_list arguments;
+	va_list arguments;
 
 	if (!silent) {
 		arguments = _va_ptr;
@@ -212,9 +212,9 @@ void fatal(register char *format, ...)
 }
 
 /* as printf(), unless -s is used */
-void message(register char *format, ...)
+void message(char *format, ...)
 {
-	register va_list arguments;
+	va_list arguments;
 
 	if (!silent) {
 		arguments = _va_ptr;

@@ -6,8 +6,8 @@
 /* works out node NUMBER and all below it. Nothing happens after an error */
 void far pascal evaluateNode(char number)
 {
-	register node *p;
-	register int flags;
+	node *p;
+	int flags;
 
 	if (number == NO_NODE || expressionError != NO_ERROR)
 		return;

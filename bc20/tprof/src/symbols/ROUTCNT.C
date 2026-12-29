@@ -18,7 +18,7 @@ unsigned far *globalModules;
 static void near pascal countGlobalRoutines(void)
 {
 	symbol far *s;
-	register int n, last;
+	int n, last;
 
 	last = symbolTable->globalCount;
 	s = symbolEntryAt(1);
@@ -38,7 +38,7 @@ int far pascal routinesInModule(int module)
 	int end;
 	symbol far *s;
 	moduleRecord m;
-	register int n, count;
+	int n, count;
 
 	m = *moduleRecordAt(module);
 	end = m.symbolCount;
@@ -62,7 +62,7 @@ int far pascal countRoutinesInUnit(int unit)
 	int end;
 	symbol far *s;
 	scope u;
-	register int n, count;
+	int n, count;
 
 	u = *scopeRecordAt(unit);
 	end = u.symbolCount;
@@ -92,7 +92,7 @@ void far findProgramEnd(void)
 void far countRoutines(void)
 {
 	int modules, inUnit;
-	register int n, count;
+	int n, count;
 
 	modules = countModuleRecords();
 	countGlobalRoutines();
@@ -119,7 +119,7 @@ void far findModules(void)
 	int last;
 	symbol far *s;
 	address at;
-	register int n, page;
+	int n, page;
 
 	to = globalModules;
 	last = numberOfGlobalNames();

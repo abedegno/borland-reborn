@@ -259,7 +259,7 @@ int far opcode386(void);
 
 #ifndef PROFILER
 /* the instruction has the changes of kind N, CH_. With prefix 66 words become dwords */
-void far pascal noteChanges(register int n)
+void far pascal noteChanges(int n)
 {
 	changesOf.changes |= changeTable[n].changes;
 	changesOf.segments |= changeTable[n].segments;
@@ -271,9 +271,9 @@ void far pascal noteChanges(register int n)
 #endif
 
 /* the name of the segment register in bits 3 to 5 of CODE. When it is to be changed, that is noted */
-char * far pascal segmentText(register int code)
+char * far pascal segmentText(int code)
 {
-	register int n = REG(code);
+	int n = REG(code);
 
 #ifndef PROFILER
 	if (recordEffects == RECORD_CHANGES && changesOf.segments & SR_SEGMENT_IN_REG) {
@@ -286,14 +286,14 @@ char * far pascal segmentText(register int code)
 
 /* adds S to the text TO, which has room for SIZE characters in all. Like the functions below it does nothing while no text is
    wanted */
-void far pascal appendTo(register char *to, char *s, register int size)
+void far pascal appendTo(char *to, char *s, int size)
 {
 	if (!noString)
 		strncat(to, s, size - 1 - strlen(to));
 }
 
 /* the name of what is at an address, in scratch, or 0 */
-static char * far symbolName(register address *at)
+static char * far symbolName(address *at)
 {
 	static char name[NAME_SIZE];
 
@@ -304,13 +304,13 @@ static char * far symbolName(register address *at)
 }
 
 /* the same for the first operand */
-void far pascal appendFirst(register char *s)
+void far pascal appendFirst(char *s)
 {
 	appendTo(first, s, sizeof(first));
 }
 
 /* NAME is the name of the instruction. Behind a prefix, which has a name too, it is added to that one */
-void far pascal addName(register char *name)
+void far pascal addName(char *name)
 {
 	if (!mnemonicSeen)
 		operation[0] = 0;
@@ -319,20 +319,20 @@ void far pascal addName(register char *name)
 }
 
 /* the same for an instruction of the 8087: F87_ */
-void far pascal addNameOfFloat(register int n)
+void far pascal addNameOfFloat(int n)
 {
 	addName(floatNames[n]);
 }
 
 /* adds "word ptr", or another size, ST_, to the first operand */
-void far pascal appendMemorySize(register int size)
+void far pascal appendMemorySize(int size)
 {
 	appendFirst(sizeNames[size]);
 	appendFirst(" ptr");
 }
 
 /* TO becomes the register of the 8087 that the second byte names */
-void far pascal stackRegisterOperand(register char *to)
+void far pascal stackRegisterOperand(char *to)
 {
 	if (!noString) {
 		strcpy(to, "st(0)");
@@ -350,7 +350,7 @@ void far appendTbyteOperand(void)
 /* the next byte of the instruction */
 int far nextByte(void)
 {
-	register int b = (unsigned char)readByte(&nextAt);
+	register int b = (unsigned char)readByte(&nextAt);	/* match: register */
 
 	nextAt.offset++;
 #ifndef PROFILER
@@ -364,7 +364,7 @@ int far nextByte(void)
 /* and the next word */
 static int far nextWord(void)
 {
-	register int n = readWord(&nextAt);
+	register int n = readWord(&nextAt);	/* match: register */
 
 	nextAt.offset += 2;
 #ifndef PROFILER
@@ -375,21 +375,21 @@ static int far nextWord(void)
 }
 
 /* adds B with two digits to TO */
-void far pascal appendHex(register char *to, unsigned char b)
+void far pascal appendHex(char *to, unsigned char b)
 {
 	if (!noString)
 		hexByte(to + strlen(to), b);
 }
 
 /* adds N with four digits to TO */
-static void near pascal appendHexWord(register char *to, register unsigned n)
+static void near pascal appendHexWord(char *to, unsigned n)
 {
 	if (!noString)
 		hexWord(to + strlen(to), n);
 }
 
 /* the name of register N, with the size that the operands have */
-char * far pascal generalRegisterText(register int n)
+char * far pascal generalRegisterText(int n)
 {
 	if (bigRegisters)
 		return longNames[n];
@@ -398,7 +398,7 @@ char * far pascal generalRegisterText(register int n)
 
 #ifndef PROFILER
 /* the instruction changes this register, which its second byte names */
-void far changesIn(register int n)
+void far changesIn(int n)
 {
 	if (recordEffects == RECORD_CHANGES && changesOf.changes & SR_IN_REG) {
 		changesOf.changes &= ~(SR_IN_REG | SR_SET);
@@ -410,7 +410,7 @@ void far changesIn(register int n)
 /* the second byte: the first operand is what it addresses, the second one its register */
 void far registerOfModrm(void)
 {
-	register int n;
+	int n;
 
 	n = REG(nextModrmOperand());
 	RECORD(changesIn(n);)
@@ -418,15 +418,15 @@ void far registerOfModrm(void)
 }
 
 /* B as a number with a sign */
-static int near withSign(register unsigned char b)
+static int near withSign(unsigned char b)
 {
 	return b & 0x80 ? b | 0xFF00 : b;
 }
 
 /* adds the constant that comes next in the instruction to TO */
-void far pascal valueTo(register char *to)
+void far pascal valueTo(char *to)
 {
-	register int n;
+	int n;
 
 	if (wideData && !signByte) {
 		n = nextWord();
@@ -440,7 +440,7 @@ void far pascal valueTo(register char *to)
 }
 
 /* adds C to the text TO */
-void far pascal addChar(register char *to, char c)
+void far pascal addChar(char *to, char c)
 {
 	if (!noString) {
 		to += strlen(to);
@@ -463,7 +463,7 @@ int far pascal sizedOperand(unsigned char modrm)
 void far relativeTarget(void)
 {
 	address a;
-	register char *name;
+	char *name;
 
 	target.segment = nextAt.segment;
 	target.offset = nextAt.offset + nextWord();
@@ -485,7 +485,7 @@ void far relativeTarget(void)
 /* a register of the 8087, after "st" if WITH_TOP, or memory */
 static void near pascal floatOperand(char withTop)
 {
-	register int format;
+	int format;
 
 	if ((fpuModrm & MOD) == MOD) {
 		if (withTop) {
@@ -502,11 +502,7 @@ static void near pascal floatOperand(char withTop)
 }
 
 /* one of the instructions without an operand. 0 when there is none with this code */
-#ifdef PROFILER
-static char far noOperand(register unsigned char *names, unsigned char *effects)
-#else
-static char far noOperand(register unsigned char *names, register unsigned char *effects)
-#endif
+static char far noOperand(unsigned char *names, unsigned char *effects)
 {
 	char n;
 	char which;
@@ -668,7 +664,7 @@ char far escapeOperands(unsigned char opcode)
 #endif
 
 /* the name of an instruction of names186[] or names286[] */
-static void near pascal addNewName(register int n, register char **names)
+static void near pascal addNewName(int n, char **names)
 {
 	addName(names[n - (names == names186 ? FIRST_186 : FIRST_286)]);
 }
@@ -711,7 +707,7 @@ int far opcode286(unsigned char opcode)
 	};
 	unsigned char code;
 	unsigned char modrm;
-	register int n;
+	int n;
 
 	switch (opcodeTable[opcode]) {
 	case OP286_ARPL:
@@ -765,7 +761,7 @@ int far opcode286(unsigned char opcode)
 int far opcode486(void)
 {
 	unsigned char code;
-	register unsigned n;
+	unsigned n;
 
 	code = nextByte();
 	wideData = code & 1;
@@ -814,8 +810,8 @@ int far opcode386(void)
 {
 	unsigned char code;
 	char wasBig;
-	register unsigned n;
-	register int reg;
+	register unsigned n;	/* match: register */
+	register int reg;	/* match: register */
 
 	code = nextByte();
 	{						/* match: the array is laid out behind the variables of the function */
@@ -955,7 +951,7 @@ static char * far operandSegment(void)
 		6,
 		INS_ES, SP_ES, INS_SS, SP_SS, INS_CS, SP_CS, INS_DS, SP_DS, INS_FS, SP_FS, INS_GS, SP_GS
 	};
-	register segmentPrefix *p = &segmentPrefixes[lookUp(prefixes, segmentOverride)];
+	segmentPrefix *p = &segmentPrefixes[lookUp(prefixes, segmentOverride)];
 
 	operandAddress.segment = *p->segment;
 	return p->text;
@@ -977,7 +973,7 @@ static void near pascal unknownOpcode(char opcode)
 static void near shortTarget(void)
 {
 	address a;
-	register char *name;
+	char *name;
 
 	target.segment = nextAt.segment;
 	target.offset = nextAt.offset + withSign(nextByte());
@@ -995,7 +991,7 @@ static void near shortTarget(void)
 }
 
 /* what is in register N of the program, by the number that the processor gives it */
-static int far registerValue(register char n, register char isWord)
+static int far registerValue(register char n, char isWord)	/* match: register */
 {
 	if (isWord)
 		return WORD_REGISTER(n);
@@ -1012,9 +1008,9 @@ static void near pascal groupInstruction(unsigned char opcode)
 	};
 	unsigned char modrm;
 	unsigned char n;
-	register int group;
+	register int group;	/* match: register */
 #ifndef PROFILER
-	register int index;
+	int index;
 #endif
 
 	modrm = nextByte();
@@ -1125,8 +1121,8 @@ constant:
 static void near pascal putTogether(char *to, int size)
 {
 	char *s;
-	register char *at;
-	register int n;
+	register char *at;	/* match: register */
+	int n;
 
 	at = to;
 	n = at - to;
@@ -1164,7 +1160,7 @@ static void near pascal putTogether(char *to, int size)
 }
 
 /* the segment that is used when no prefix has said otherwise */
-static void near pascal defaultSegment(register int prefix)
+static void near pascal defaultSegment(int prefix)
 {
 	if (segmentOverride == NO_OVERRIDE)
 		segmentOverride = prefix;
@@ -1185,7 +1181,7 @@ static void near closeAddress(void)
 static void near directAddress(char inBrackets)
 {
 	address a;
-	register int high;
+	register int high;	/* match: register */
 	char *name;
 
 	switch (segmentOverride) {
@@ -1258,7 +1254,7 @@ static void near pascal addLongRegister(char n)
 }
 
 /* the number that is added to the registers of an address, with its sign */
-static void near pascal displacement(register char *to, char isWord)
+static void near pascal displacement(char *to, char isWord)
 {
 	long n;
 
@@ -1287,7 +1283,7 @@ static void near appendLowRegister(void)
 
 /* The instruction at AT as text, which has room for SIZE characters. Gives the bytes it has. With TO = 0 only the variables
    are set. With size = 0 there is no text either, but contentValue is */
-int far pascal disassemble(register address *at, char *to, register int size)
+int far pascal disassemble(address *at, char *to, int size)
 {
 	static char emulated[4] = { 0, 2, 1, 3 };	/* es, ss, cs, ds, by SP_: the middle bits of their prefixes */
 	unsigned char opcode;
@@ -1790,7 +1786,7 @@ char far pascal rmText(unsigned char modrm)
 	char mod;
 	unsigned char sib;
 	char scale, index, hasBase, base;
-	register unsigned scaled;
+	unsigned scaled;
 
 	mod = modrm >> 6;
 	rm = RM(modrm);
@@ -1929,7 +1925,7 @@ char far nextModrmOperand(void)
 }
 
 /* 1 when the instruction at *A is a jump, a call or an interrupt. *A becomes its target, or the operand in memory */
-int far pascal targetOf(register address *a)
+int far pascal targetOf(address *a)
 {
 	char kind;
 
@@ -1940,7 +1936,7 @@ int far pascal targetOf(register address *a)
 }
 
 /* the length of the instruction at *A. *TO gets its FLOW_, and *A the target, in the code itself when that is a stub */
-int far findFlow(register address *a, register int *to)
+int far findFlow(address *a, int *to)
 {
 	int length;
 
@@ -1981,7 +1977,7 @@ void far saveStep(void)
 }
 
 /* when the instruction at *A is a call: its length, and *A becomes the target. Else 0, but *A is changed, too */
-int far pascal followCall(register address *a)
+int far pascal followCall(address *a)
 {
 	int length;
 

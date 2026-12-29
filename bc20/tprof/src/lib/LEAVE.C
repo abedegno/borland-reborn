@@ -20,7 +20,7 @@ void far noFiles(void)
 {
 }
 
-void far quit(register int code)
+void far quit(int code)
 {
 	(*_exitopen)();
 	_exit(code);

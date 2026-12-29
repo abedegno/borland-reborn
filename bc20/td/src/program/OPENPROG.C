@@ -27,7 +27,7 @@ static place newWindows = { 0, 1 };	/* the first window goes under the menu */
 
 /* show the program after it has been loaded: its first line in a Module window, or a CPU window when there is no source.
    IS_NEW: it has just been loaded, so let it run up to that line */
-void far pascal showNewProgram(register int isNew)
+void far pascal showNewProgram(int isNew)
 {
 	place cursor;
 	address start;
@@ -96,7 +96,7 @@ void far runToStart(void)
 }
 
 /* say why a program was not loaded: the number of a message */
-void far pascal sayWhatFailed(register int number)
+void far pascal sayWhatFailed(int number)
 {
 	place cursor;
 
@@ -123,9 +123,9 @@ static void near forgetProgram(void)
 }
 
 /* LOADED or the number of a message */
-int far loadOther(register char *command)
+int far loadOther(char *command)
 {
-	register int answer;
+	int answer;
 
 	placeCursor(&origin);
 	redraw = 1;
@@ -138,8 +138,8 @@ int far loadOther(register char *command)
 /* "Open": 0 when it cannot be done. match: the last return is missing, for AX has what the last call left */
 int far askForProgram(void)
 {
-	register int answer;
-	register char *name;
+	int answer;
+	char *name;
 
 	if (!mayLeaveWindows())
 		return 0;
@@ -166,7 +166,7 @@ int far askForProgram(void)
 /* load the program again; STAGE is for reloadingPart: RELOAD_. 1 when it is loaded */
 int far pascal reloadAndRun(int stage)
 {
-	register int answer;
+	int answer;
 
 	if (!mayLeaveWindows())
 		return 0;

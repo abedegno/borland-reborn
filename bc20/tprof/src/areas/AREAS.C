@@ -40,7 +40,7 @@ int far pascal compareTwoNames(area far *a, area far *b)
 {
 	int kindB;
 	char nameA[NAME_SIZE + 1], nameB[NAME_SIZE + 1];
-	register int d, kind;
+	int d, kind;
 
 	kind = a->kind;
 	kindB = b->kind;
@@ -70,10 +70,10 @@ int far pascal compareTwoNames(area far *a, area far *b)
 }
 
 /* for findSorted() in areasByName. lastProbe is kept, in case nameText() changes it */
-int far pascal compareWithNumbered(register area *a, int far *number)
+int far pascal compareWithNumbered(area *a, int far *number)
 {
 	void far *probe;
-	register int order;
+	int order;
 
 	probe = lastProbe;
 	order = compareTwoNames(a, &areasByAddress[*number]);
@@ -98,7 +98,7 @@ int far compareAreasByNumbers(int far *a, int far *b)
 static void near pascal sortNames(void)
 {
 	int far *p;
-	register int n;
+	int n;
 
 	n = 0;
 	for (p = areasByName; p < areasByName + areaTotal; p++)
@@ -117,7 +117,7 @@ void far sortAreas(void)
 	area far *a;
 	area far *next;
 	address behind;
-	register int n;
+	int n;
 
 	if (areasUnordered == 0)
 		return;
@@ -143,7 +143,7 @@ int far compareCounters(counter far *a, counter far *b)
 	return compareFarAddresses(&a->at, &b->at);
 }
 
-int far pascal compareToCounters(register address *at, counter far *c)
+int far pascal compareToCounters(address *at, counter far *c)
 {
 	return compareFarAddresses(at, &c->at);
 }
@@ -156,7 +156,7 @@ void far assignCounters(void)
 	area far *a;
 	counter far *c;
 	address at;
-	register int last, n;
+	int last, n;
 
 	if (validCounters != COUNTERS_OLD)
 		return;
@@ -178,13 +178,13 @@ void far assignCounters(void)
 	countedAreas = areaTotal;
 }
 
-area far * far pascal areaByName(register int number)
+area far * far pascal areaByName(int number)
 {
 	sortAreas();
 	return &areasByAddress[areasByName[number]];
 }
 
-area far * far pascal areaAtPlace(register int number)
+area far * far pascal areaAtPlace(int number)
 {
 	sortAreas();
 	return &areasByAddress[number];
@@ -209,11 +209,11 @@ static void near pascal setAreaOption(area far *a, char option, char value)
 }
 
 /* WHICH: AREAS_, but nothing happens for AREAS_LINES and AREAS_ROUTINE_LINES */
-void far pascal setAreaOptions(char which, register address *at, char option, char value)
+void far pascal setAreaOptions(char which, address *at, char option, char value)
 {
 	area far *a;
 	int module;
-	register int n;
+	int n;
 
 	switch (which) {
 	case AREAS_ALL:
@@ -244,7 +244,7 @@ void far pascal setAreaOptions(char which, register address *at, char option, ch
 
 /* adds the area that begins at AT: at its place, or at the end while areasUnordered. KIND NAME_ANY or NAME 0: nameOrLineFor()
    finds what it is. MODULE 0: it is looked up. For NAME_LINE, NAME is the line */
-static void near pascal insertArea(register address *at, int returns, int module, int kind, int name, int file)
+static void near pascal insertArea(address *at, int returns, int module, int kind, int name, int file)
 {
 	area far *next;
 	unsigned length;
@@ -319,7 +319,7 @@ static int far noRoom(void)
 
 /* the next nested function of a unit: the offset where its scope begins. *NUMBER is the scope before it, and then its own, or
    0. A nested scope is one whose parent is among the scopes from FIRST up to END of this segment */
-static unsigned near pascal nextNestedFunction(register unsigned *number, unsigned first, unsigned end, register int *name)
+static unsigned near pascal nextNestedFunction(unsigned *number, unsigned first, unsigned end, int *name)
 {
 	scope far *s;
 	unsigned offset;
@@ -348,7 +348,7 @@ int far pascal createAreas(char which, address *at, int file, int line)
 	int module;
 	int modules;
 	symbol far *s;
-	register int n, unit;
+	int n, unit;
 
 	switch (which) {
 	case AREAS_ALL:
@@ -524,8 +524,8 @@ void far pascal dropArea(area far *a)
 	int far *entry;
 	int far *p;
 	area old;
-	register int n;
-	register unsigned itsCounter;
+	int n;
+	unsigned itsCounter;
 
 	place = --areaTotal;
 	if (--orderedCount != place)
@@ -557,11 +557,11 @@ void far pascal dropArea(area far *a)
 }
 
 /* WHICH: AREAS_ */
-void far pascal discardTheAreas(char which, register address *at)
+void far pascal discardTheAreas(char which, address *at)
 {
 	area far *a;
 	int module;
-	register int n;
+	int n;
 
 	switch (which) {
 	case AREAS_ALL:
@@ -597,11 +597,11 @@ void far pascal discardTheAreas(char which, register address *at)
 }
 
 /* adds an area for each line of the routine that AT is in, or removes them. AT is moved. 0: there was no room for all */
-int far pascal routineLines(register address *at, int add)
+int far pascal routineLines(address *at, int add)
 {
 	sourcePlace where;
 	unsigned before, end;
-	register int ok;
+	int ok;
 
 	ok = 1;
 	if (!backToRoutine(at))
@@ -635,7 +635,7 @@ int far pascal routineLines(register address *at, int add)
 }
 
 /* what was counted for an area */
-void far pascal readCountsOfArea(long *calls, long *time, register long *longest, register long *longestCall, register int ofArea)
+void far pascal readCountsOfArea(long *calls, long *time, long *longest, long *longestCall, int ofArea)
 {
 	ofArea = areasByAddress[ofArea].counter;
 	*calls = runCounters[ofArea].calls;
@@ -644,7 +644,7 @@ void far pascal readCountsOfArea(long *calls, long *time, register long *longest
 	*longestCall = runCounters[ofArea].longestCall;
 }
 
-void far pascal setCounterOfArea(long calls, long time, long longest, long longestCall, register int ofArea)
+void far pascal setCounterOfArea(long calls, long time, long longest, long longestCall, int ofArea)
 {
 	ofArea = areasByAddress[ofArea].counter;
 	runCounters[ofArea].calls = calls;
@@ -655,11 +655,11 @@ void far pascal setCounterOfArea(long calls, long time, long longest, long longe
 
 /* writes the callers of an area, for readCallersOf().
    bug (read, not run): for a chain of depth 0 the record AR_CALLER has whatever was in number */
-int far pascal saveCallersOf(register int file, int ofArea)	/* match: it gives back what the last writeRecordToFile() gave */
+int far pascal saveCallersOf(int file, int ofArea)	/* match: it gives back what the last writeRecordToFile() gave */
 {
 	char depth, n;
 	int number;
-	register callerRecord *c;
+	callerRecord *c;
 
 	c = runCounters[areasByAddress[ofArea].counter].callers;
 	if (c) {
@@ -684,7 +684,7 @@ int far pascal saveCallersOf(register int file, int ofArea)	/* match: it gives b
 
 /* reads what saveCallersOf() has written behind AR_CALLERS.
    bug (read, not run): a caller whose number was saved as 0 becomes an area before the first one */
-void far pascal readCallersOf(register int file, int ofArea)
+void far pascal readCallersOf(int file, int ofArea)
 {
 	int id;
 	int length;
@@ -694,7 +694,7 @@ void far pascal readCallersOf(register int file, int ofArea)
 	callerRecord *last;
 	char n, depth;
 	int number;
-	register callerRecord *c;
+	callerRecord *c;
 
 	failed = 0;
 	done = 0;

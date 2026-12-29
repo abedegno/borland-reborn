@@ -14,10 +14,10 @@
 #define KB(paragraphs)	((paragraphs) >> 6)	/* 64 of 16 bytes */
 #define EMS_PAGE	16		/* KB */
 
-void far pascal getMemoryInfo(register memoryInfo *to)
+void far pascal getMemoryInfo(memoryInfo *to)
 {
 	unsigned largest, end;
-	register int n;
+	int n;
 
 	end = *(unsigned far *)MK_FP(_psp, PSP_END);
 	if (monitorRuns) {
@@ -65,7 +65,7 @@ void far pascal getMemoryInfo(register memoryInfo *to)
 	to->hardware = hasHardware;
 #endif
 	{
-		register char *changed;
+		char *changed;
 
 		changed = to->vectorChanged;
 		for (n = 0; n < VECTORS; n++)

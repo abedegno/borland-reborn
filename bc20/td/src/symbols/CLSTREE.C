@@ -52,7 +52,7 @@ unsigned numberOfLine;			/* the lines of the tree that a walk has passed */
 #define DRAWN_BELOW(entry)	(!((entry) & SHOWN_ABOVE))
 
 /* give COUNT classes, from number CLASS on, to their parents */
-static void near pascal addClasses(register int class, int count)
+static void near pascal addClasses(int class, int count)
 {
 	classRecord far *c;
 	unsigned parentCount;
@@ -107,7 +107,7 @@ static void near emptyParentLines(void)
 
 void far forgetClassTree(void)
 {
-	register unsigned n;
+	unsigned n;
 
 	for (n = 0; n < debugExtra.classes; n++)
 		if (childLists[n]) {
@@ -125,9 +125,9 @@ void far forgetClassTree(void)
 }
 
 /* go back to the last entry of WALK and take it off; CHILDREN becomes 0 when there is none */
-static void near pascal goBack(int *place, list **children, list *walk, register int *depth)
+static void near pascal goBack(int *place, list **children, list *walk, int *depth)
 {
-	register visited *v;
+	visited *v;
 
 	if ((v = listItem(walk, *depth)) != 0) {
 		removeItem(walk, v);
@@ -140,12 +140,12 @@ static void near pascal goBack(int *place, list **children, list *walk, register
 }
 
 /* one step of countChildren(): as far as the next class that has children */
-static void near pascal countStep(register list **children, int *place)
+static void near pascal countStep(register list **children, int *place)	/* match: register */
 {
 	unsigned n;
 	unsigned *entry;
 	list *below;
-	register visited *v;
+	register visited *v;	/* match: register */
 
 	n = *place;
 	entry = (unsigned *)((*children)->items + n - 1);
@@ -168,7 +168,7 @@ static void near pascal countStep(register list **children, int *place)
 }
 
 /* how many lines the part of the tree has that begins with these classes */
-static int near pascal countChildren(register list *children)
+static int near pascal countChildren(list *children)
 {
 	int place = 1;
 	list *now = children;
@@ -182,12 +182,12 @@ static int near pascal countChildren(register list *children)
 }
 
 /* one step of measureTree(). addItem() does not add a 0, so that branchSizes gets one number for each line */
-static void near pascal measureStep(register list **children, int *place)
+static void near pascal measureStep(register list **children, int *place)	/* match: register */
 {
 	unsigned n;
 	unsigned *entry;
 	list *below;
-	register visited *v;
+	register visited *v;	/* match: register */
 
 	n = *place;
 	entry = (unsigned *)((*children)->items + n - 1);
@@ -227,7 +227,7 @@ static void near measureTree(void)
 }
 
 /* for sortList(): the order of two entries, which are numbers of classes, by name */
-int far compareClassNames(register void *a, register void *b)
+int far compareClassNames(void *a, void *b)
 {
 	classNameTo(*(int *)a, spelledName);
 	classNameTo(*(int *)b, scratch);
@@ -239,8 +239,8 @@ int far pascal makeClassTree(int module)
 {
 	moduleClasses far *m;
 	scopeClasses far *s;
-	register int made = 0;
-	register unsigned n;
+	int made = 0;
+	unsigned n;
 
 	forgetClassTree();
 	if (debugExtra.classes) {
@@ -278,7 +278,7 @@ int far heightInLines(void)
 
 int far allocateClassTree(void)
 {
-	register int size;
+	int size;
 
 	if (debugExtra.classes) {
 		size = debugExtra.classes * sizeof(int);
@@ -291,7 +291,7 @@ int far allocateClassTree(void)
 
 /* one step of classLineText(): the line that is looked for is one of these brothers, or below one of them. Then CHILDREN
    becomes the children of that one, and the answer is 0; else the answer is the class, and CHILDREN becomes 0 */
-static int near pascal drawStep(register list **children)
+static int near pascal drawStep(list **children)
 {
 	unsigned column;		/* also: how many lines are below a class */
 	unsigned entry;
@@ -352,10 +352,10 @@ static int near pascal drawStep(register list **children)
 }
 
 /* bug (read, not run): TO may be 0, and then the byte at DS:0 is written. It is 0 anyway */
-int far pascal classLineText(int line, register char *to)
+int far pascal classLineText(int line, char *to)
 {
 	list *now = firstClasses;
-	register int class;
+	int class;
 
 	*(outTo = to) = 0;
 	levelOfLineDrawn = 0;
@@ -366,18 +366,18 @@ int far pascal classLineText(int line, register char *to)
 	return class;
 }
 
-int far pascal classFromList(register int n)
+int far pascal classFromList(int n)
 {
 	return (int)listItem(sortedClasses, n);
 }
 
 /* one step of treeLineOfClass(): the line, or 0 */
-static int near pascal findStep(register list **children, int *place)
+static int near pascal findStep(list **children, int *place)
 {
 	unsigned n;
 	list *below;
 	visited *v;
-	register unsigned *entry;
+	unsigned *entry;
 
 	n = *place;
 	entry = (unsigned *)((*children)->items + n - 1);
@@ -401,11 +401,11 @@ static int near pascal findStep(register list **children, int *place)
 	return 0;
 }
 
-int far pascal treeLineOfClass(register int class)
+int far pascal treeLineOfClass(int class)
 {
 	int place = 1;
 	list *now = firstClasses;
-	register int line;
+	int line;
 
 	soughtNumber = class;
 	countingDepth = numberOfLine = 0;
@@ -416,18 +416,18 @@ int far pascal treeLineOfClass(register int class)
 	return line;
 }
 
-int far pascal parentOfParentLine(register int line)
+int far pascal parentOfParentLine(int line)
 {
-	register ancestor *a;
+	ancestor *a;
 
 	a = listItem(parentLineList, line);
 	return a->class;
 }
 
 /* no other parent of the same class comes below LINE of L: the line downwards ends there */
-static int near pascal isLastOfLevel(register list *l, unsigned level, unsigned line)
+static int near pascal isLastOfLevel(list *l, unsigned level, unsigned line)
 {
-	register ancestor **a;
+	ancestor **a;
 	unsigned n;
 
 	n = line + 1;
@@ -449,8 +449,8 @@ void far pascal parentLineText(int line, char *to)
 	unsigned distance;
 	ancestor *above;
 	ancestor *below;
-	register char *at = to;
-	register ancestor *a;
+	char *at = to;
+	ancestor *a;
 
 	a = listItem(parentLineList, line);
 	distance = WIDEST_LEVEL;
@@ -492,13 +492,13 @@ void far pascal parentLineText(int line, char *to)
 
 /* add the parents of CLASS and theirs to parentLineList.
    bug (read, not run): when there is no memory for a line, its class is written to DS:0 */
-static void near pascal listParents(register int class)
+static void near pascal listParents(int class)
 {
 	classRecord far *c;
 	int count;
 	unsigned parents;
 	unsigned far *parent;
-	register ancestor *a;
+	ancestor *a;
 
 	c = classRecordAt(class);
 	count = c->parentCount;
@@ -517,9 +517,9 @@ static void near pascal listParents(register int class)
 }
 
 /* the same, with CLASS itself before them */
-static void near pascal listWithParents(register int class)
+static void near pascal listWithParents(int class)
 {
-	register ancestor *a;
+	ancestor *a;
 
 	a = newZeroed(sizeof(ancestor));
 	levelOfLineDrawn = 0;
@@ -531,7 +531,7 @@ static void near pascal listWithParents(register int class)
 	}
 }
 
-int far pascal listParentsOfClass(register int class)
+int far pascal listParentsOfClass(int class)
 {
 	emptyParentLines();
 	if (debugExtra.classes)
@@ -544,10 +544,10 @@ int far numberOfParentLines(void)
 	return listCount(parentLineList);
 }
 
-int far pascal lineOfParent(register int class)
+int far pascal lineOfParent(int class)
 {
-	register ancestor **a;
-	register int n;
+	ancestor **a;
+	int n;
 
 	if (parentLineList)
 		for (a = (ancestor **)parentLineList->items, n = 1; parentLineList->count >= n; n++, a++)

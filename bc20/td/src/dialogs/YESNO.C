@@ -37,13 +37,8 @@ dialogItem questionItems[] = {
 	{ DI_END }
 };
 
-#ifdef INSTALLER
-int far questionDialogEvent(dialog *d, int item, int event, register question *q)
+int far questionDialogEvent(dialog *d, int item, int event, question *q)
 {
-#else
-int far questionDialogEvent(register dialog *d, int item, int event, question *q)
-{
-#endif
 	switch (event) {
 	case DE_PREPARE:
 		d->size.column = larger(strlen(q->text) + 2, LEAST_WIDTH);
@@ -64,7 +59,7 @@ int far questionDialogEvent(register dialog *d, int item, int event, question *q
 /* 1 for Yes; 0 for No and Esc. M is a format for vsprintf() */
 int far askQuestion(message far *m, ...)
 {
-	register va_list arguments;
+	va_list arguments;
 	question q;
 	char text[TEXT_ROOM];
 

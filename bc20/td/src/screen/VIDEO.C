@@ -59,7 +59,7 @@ videoState *videoNow;		/* nothing sets it, so it is always 0 */
 #endif
 
 /* shows the page of V, with its cursor */
-static void near pascal restorePage(register videoState *v)
+static void near pascal restorePage(videoState *v)
 {
 	int page, start;
 
@@ -91,7 +91,7 @@ static void near pascal restorePage(register videoState *v)
 	int10();
 }
 
-void far pascal setBiosData(register videoState *v)
+void far pascal setBiosData(videoState *v)
 {
 	*(int far *)(biosData + BD_EQUIPMENT) = v->equipment;
 	farMemmove(biosData + BD_MODE, &v->mode, 30);
@@ -99,13 +99,13 @@ void far pascal setBiosData(register videoState *v)
 	restorePage(v);
 }
 
-void far pascal readVideo(register videoState *v)
+void far pascal readVideo(videoState *v)
 {
 	identifyVideo(v);
 }
 
 /* from the mode of FROM to that of TO, and its number of lines */
-void far pascal changeMode(register videoState *from, register videoState *to)
+void far pascal changeMode(videoState *from, videoState *to)
 {
 	setBiosData(to);
 	setMode(from, to);
@@ -148,7 +148,7 @@ void far pascal changeMode(register videoState *from, register videoState *to)
 }
 
 /* from one screen to the other. FROM is 0 when it is not known. Gives 1 when the modes differ */
-int far pascal switchVideo(register videoState *from, register videoState *to)
+int far pascal switchVideo(register videoState *from, register videoState *to)	/* match: register */
 {
 	int changed;
 	videoState now;
@@ -181,7 +181,7 @@ void far dropPalettes(void)
    mode again; if it does not write its palette there, the colours cannot be kept */
 void far keepEgaPalette(void)
 {
-	register int n;
+	int n;
 	char far *p;
 
 	kept->ega.oldTable = *biosSaveTable;
@@ -224,7 +224,7 @@ static void near keepFont(void)
    by the compiler */
 static void near keepColours(void)
 {
-	register int adapter;
+	int adapter;
 
 	adapter = coloursKept & screenOfProgram.adapter;
 	if (adapter & VA_CGA)
@@ -238,7 +238,7 @@ static void near keepColours(void)
 }
 
 /* back to V on the other adapter: only the BIOS's data, the page and the cursor */
-void far pascal restoreVideo(register videoState *v)
+void far pascal restoreVideo(videoState *v)
 {
 	setBiosData(v);
 	restorePage(v);
@@ -280,7 +280,7 @@ static void near setOwnColours(void)
 }
 
 /* from the program's screen to the debugger's. SAVE: the state of the program's is kept */
-void far pascal videoToOwn(register int save)
+void far pascal videoToOwn(int save)
 {
 	int same;
 
@@ -304,7 +304,7 @@ void far pascal videoToOwn(register int save)
 /* the same for the program */
 static void near setProgramColours(void)
 {
-	register int adapter;
+	int adapter;
 	char far *p;
 
 	adapter = coloursKept & screenOfProgram.adapter;
@@ -339,7 +339,7 @@ static void near setProgramColours(void)
 /* from the debugger's screen to the program's */
 void far videoToProgram(void)
 {
-	register int isOwn;
+	int isOwn;
 
 	isOwn = videoNow == &ourScreen;
 	if (isOwn)

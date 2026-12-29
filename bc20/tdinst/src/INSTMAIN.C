@@ -77,8 +77,8 @@ void far drawTopLine(void)
 	rectangle area;
 	int width;
 	int colour;
-	register int *to;
-	register char *from;
+	int *to;
+	char *from;
 
 	area = ownScreen;
 	width = widthOf(&area);
@@ -94,7 +94,7 @@ void far drawTopLine(void)
 	}
 }
 
-static void near pascal setSwitch(register char *flag, register char c)
+static void near pascal setSwitch(char *flag, char c)
 {
 	if (c == '-')
 		*flag = 0;
@@ -102,9 +102,9 @@ static void near pascal setSwitch(register char *flag, register char c)
 		*flag = 1;
 }
 
-void far readOption(register char *option)
+void far readOption(char *option)
 {
-	register char *rest = option + 2;
+	char *rest = option + 2;
 
 	switch (option[1]) {
 	case 'c':
@@ -364,7 +364,7 @@ other:
 	asm	iret					/* to the handler before; the flags are for its own iret */
 }
 
-handler far programVectorOf(register int number)
+handler far programVectorOf(int number)
 {
 	return *(handler far *)MK_FP(0, number * 4);
 }

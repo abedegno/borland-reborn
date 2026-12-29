@@ -22,7 +22,7 @@ address endOfCode;
 
 /* the symbol NAME that the function at AT can see: in its blocks from the inside out. Gives back the type or UNKNOWN_TYPE,
    and the address in AT */
-static int near pascal findVisibleHere(register address *at, char *name)
+static int near pascal findVisibleHere(address *at, char *name)
 {
 	segmentRecord far *segment;
 	unsigned last;
@@ -32,7 +32,7 @@ static int near pascal findVisibleHere(register address *at, char *name)
 	char kind;
 	int page, differs;
 	scope block;
-	register unsigned n;
+	unsigned n;
 
 	segment = whichSegment(at);
 	if (!segment)
@@ -59,7 +59,7 @@ static int near pascal findVisibleHere(register address *at, char *name)
 					differs = farStrcmp(name, nameBytes(s->name));
 					switchToPage(page);
 					if (!differs) {
-						register int type = s->type;
+						int type = s->type;
 
 						*at = *(address far *)&s->offset;
 						return type;
@@ -87,13 +87,13 @@ static int near pascal findVisibleHere(register address *at, char *name)
 
 /* the symbol NAME: what can be seen from AT when that is in the chosen module, then this module, the units, the global
    symbols, and the other modules. Its type or UNKNOWN_TYPE, and its address in AT */
-int far pascal findSymbolAnywhere(register address *at, char *name)
+int far pascal findSymbolAnywhere(address *at, char *name)
 {
 	int flags;
 	unsigned i;
 	segmentRecord far *segment;
 	segmentRecord far *first;
-	register int type;
+	int type;
 
 	segment = whichSegment(at);
 	setState(STATE_WAIT);
@@ -120,9 +120,9 @@ int far pascal findSymbolAnywhere(register address *at, char *name)
 }
 
 /* where the routine or line TEXT is. NAME_, or 0 when there is none; COMPLAIN: a message then */
-int far pascal evaluateRoutine(address *to, register char *text, char complain)
+int far pascal evaluateRoutine(address *to, char *text, char complain)
 {
-	register int kind;
+	int kind;
 
 	if ((kind = evaluateLocation(text, 0, to, complain)) != 0) {
 		if (kind == NAME_LINE || isRoutine(foundSymbol))
@@ -134,16 +134,16 @@ int far pascal evaluateRoutine(address *to, register char *text, char complain)
 }
 
 /* the same for the text of a line, without a message */
-int far pascal evaluateLineOnly(register address *to, register char *text)
+int far pascal evaluateLineOnly(address *to, char *text)
 {
 	return evaluateCodeLine(text, 0, to) ? NAME_LINE : 0;
 }
 
 /* the size of TYPE, 0 without one */
-int far pascal knownTypeSize(register int type)
+int far pascal knownTypeSize(int type)
 {
 	int page;
-	register int size;
+	int size;
 
 	page = holdPageOrMark();
 	size = 0;
@@ -153,27 +153,27 @@ int far pascal knownTypeSize(register int type)
 	return size;
 }
 
-int far pascal isSubroutine(register int kind)
+int far pascal isSubroutine(int kind)
 {
 	return kind == TID_FUNCTION || kind == TID_SPECIAL || kind == TID_PROTOTYPE;
 }
 
-int far pascal isLabelKind(register int kind)
+int far pascal isLabelKind(int kind)
 {
 	return kind == TID_LABEL;
 }
 
-member far * far pascal memberAt(register int number)
+member far * far pascal memberAt(int number)
 {
 	return recordAt(number, T_MEMBERS);
 }
 
-static int near pascal isMember(register int bits)
+static int near pascal isMember(int bits)
 {
 	return (bits & ~LAST_MEMBER) != IS_FLAGGED;
 }
 
-static int near pascal isLast(register unsigned char bits)
+static int near pascal isLast(unsigned char bits)
 {
 	return bits & LAST_MEMBER;
 }
@@ -181,9 +181,9 @@ static int near pascal isLast(register unsigned char bits)
 /* go on over the member M: OFFSET is the place in the structure, SLOT that in the virtual table.
    bug (read, not run): & WIDTH_MASK leaves the kind of a function in BITS (8 of 48h), so a function counts as a bit field:
    SLOT never moves. And a bit field does not move OFFSET, so what comes behind one is found too early */
-static void far pascal skipOver(member far *m, register unsigned *offset, int *slot)
+static void far pascal skipOver(member far *m, unsigned *offset, int *slot)
 {
-	register int bits;
+	int bits;
 
 	bits = m->bits;
 	if ((bits & ~LAST_MEMBER) == IS_FLAGGED)
@@ -199,7 +199,7 @@ static void far pascal skipOver(member far *m, register unsigned *offset, int *s
 
 /* look for the member NAME among those from NUMBER on. Its type or 0; AT is moved on to it. KIND is that of the structure;
    BITS gets the flags of a function or static member */
-int far pascal lookAmong(register int number, char *name, unsigned *at, int *slot, unsigned *mask, char *bits,
+int far pascal lookAmong(int number, char *name, unsigned *at, int *slot, unsigned *mask, char *bits,
 	char kind)
 {
 	unsigned offset, base;
@@ -208,7 +208,7 @@ int far pascal lookAmong(register int number, char *name, unsigned *at, int *slo
 	int its;
 	char text[MEMBER_NAME];		/* bug (read, not run): nameText() does not know the size; a
 					   longer name overwrites ITS, M and the others */
-	register int found = 0;
+	int found = 0;
 
 	*mask = 0;
 	if (number) {

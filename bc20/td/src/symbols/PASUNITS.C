@@ -17,7 +17,7 @@
 
 #ifndef PROFILER
 /* the set AT, as "[a,b,d..f]". ELEMENTTYPE 0: that of the set's TYPE */
-void far pascal putValueAsSet(address *at, register char *to, int type, int elementType)
+void far pascal putValueAsSet(address *at, char *to, int type, int elementType)
 {
 	char *start;
 	unsigned char bits;
@@ -26,7 +26,7 @@ void far pascal putValueAsSet(address *at, register char *to, int type, int elem
 	int bit;
 	long first, count;
 	typeRecord far *t;
-	register unsigned n;
+	unsigned n;
 
 	start = to;
 	bits = readByte(at);
@@ -75,7 +75,7 @@ void far pascal putValueAsSet(address *at, register char *to, int type, int elem
 
 /* put the index of part N of an array into TO, in brackets, and into VALUE without them. T is the type of the array, which
    is shown from element FIRST on. Parts are numbered from 2 on, as in VALUES.C */
-void far pascal elementBrackets(typeRecord far *t, register char *value, char *to, unsigned first, register unsigned n)
+void far pascal elementBrackets(typeRecord far *t, char *value, char *to, unsigned first, unsigned n)
 {
 	long low, count;
 
@@ -86,7 +86,7 @@ void far pascal elementBrackets(typeRecord far *t, register char *value, char *t
 #endif
 
 /* the symbol at AT in unit number UNIT, or 0 */
-static symbol far * near pascal symbolInOneUnit(register address *at, register int unit)
+static symbol far * near pascal symbolInOneUnit(address *at, int unit)
 {
 	sortedSymbols far *symbols;
 
@@ -104,8 +104,8 @@ symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to)
 {
 	symbol far *found;
 	scope here;
-	register int number;
-	register int page;
+	int number;
+	int page;
 
 	if (s) for (;;) {
 		here = *s;
@@ -125,10 +125,10 @@ symbol far * far pascal symbolInUnit(address *at, scope far *s, char *to)
 
 #ifdef PROFILER
 /* the same, only in the unit of S itself and without its name */
-symbol far * far pascal symbolInThisUnitAt(register address *at, scope far *s)
+symbol far * far pascal symbolInThisUnitAt(address *at, scope far *s)
 {
 	symbol far *found;
-	register int number;
+	int number;
 
 	if (s) {
 		number = numberOfRecord(s = scopeOfAlias(s), T_SCOPES);
@@ -140,7 +140,7 @@ symbol far * far pascal symbolInThisUnitAt(register address *at, scope far *s)
 #endif
 
 /* symbol N of a scope, from 1 on */
-symbol far * far pascal localSymbolInScope(register int n, register int scopeNumber)
+symbol far * far pascal localSymbolInScope(int n, int scopeNumber)
 {
 	return symbolEntryAt(scopeRecordAt(scopeNumber)->symbols + n - 1);
 }
@@ -171,8 +171,8 @@ scope far * far pascal unitScopeFor(segmentRecord far *s)
 /* the type of NAME in the scope S, or UNKNOWN_TYPE. CLASS 0: anything but typedefs and tags; otherwise only this SC_ */
 static int near pascal lookInScope(scope far *s, address *to, char *name, char class, int *flags)
 {
-	register int number;
-	register int type;
+	int number;
+	int type;
 
 	if (s->symbolCount) {
 		if (class == 0) {
@@ -216,8 +216,8 @@ int far pascal lookInUnits(address *to, char *name, char class, int *flags)
 {
 	scope far *s;
 	scope here;
-	register int type;
-	register int unit;
+	int type;
+	int unit;
 
 	s = unitScopeFor(whichSegment(to));
 	if (s) {
@@ -242,7 +242,7 @@ int far pascal lookInUnits(address *to, char *name, char class, int *flags)
 /* the number of the symbol that comes as number *N in UNIT and those that it uses, or in all units when UNIT is 0; *N gets the
    unit it is in. When N is 0, how many symbols there are.
    match: *N is read then, too: the word at DGROUP:0, which is 0 */
-int far pascal symbolNumberInUnit(register int unit, register unsigned *n)
+int far pascal symbolNumberInUnit(int unit, unsigned *n)
 {
 	int one;
 	scope far *s;
@@ -288,12 +288,12 @@ int far pascal symbolNumberInUnit(register int unit, register unsigned *n)
 
 #ifdef PROFILER
 /* the module that has symbol NUMBER, or 0. It looks at the scopes from the first one on, until one has no parent */
-int far pascal moduleWithSymbolNumber(register unsigned number)
+int far pascal moduleWithSymbolNumber(unsigned number)
 {
 	scope far *s;
 	int module;
 	scope here;
-	register int i = 1;
+	int i = 1;
 
 	s = scopeRecordAt(i);
 	if (s) for (;;) {
@@ -313,14 +313,14 @@ int far pascal moduleWithSymbolNumber(register unsigned number)
 void far freeUnitEms(void)
 {
 	address at;
-	register int handle;
+	int handle;
 
 	if (lookInSystemUnit(&at, "OVREMSHANDLE") != UNKNOWN_TYPE && (handle = readWord(&at)) != 0)
 		freeEms(handle, 1);
 }
 
 /* the address of the run-time error that ended the program; 0 when there was none */
-int far pascal whereError(register address *to)
+int far pascal whereError(address *to)
 {
 	address at;
 
@@ -354,7 +354,7 @@ int far pascal inspectObjectSymbol(symbol far *s)
 }
 
 /* a file variable, as "(OUTPUT,'NAME.TXT')", or "()" when it has not been assigned */
-void far pascal fileVariableAsText(register address *at, register char *to)
+void far pascal fileVariableAsText(address *at, char *to)
 {
 	static char *modes[] = { "CLOSED", "INPUT", "OUTPUT", "OPEN" };
 	address a;
@@ -383,9 +383,9 @@ void far pascal fileVariableAsText(register address *at, register char *to)
 }
 
 /* is TYPE one whose values can be compared with a pointer, or cast to one (inferred)? */
-int far mayBePointer(register int type)
+int far mayBePointer(int type)
 {
-	register int class;
+	int class;
 
 	class = classOfType(type);
 	return class == TC_INTEGER || class == TC_POINTER || class == TC_CHOICE;

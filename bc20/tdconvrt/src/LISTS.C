@@ -22,7 +22,7 @@ static void growLists(void)
 }
 
 /* an empty list, which has only the record that ends it */
-void initList(register struct LIST *list)
+void initList(struct LIST *list)
 {
 	release(list->counts);
 	list->counts = allocate(MORE * sizeof *list->counts);
@@ -33,7 +33,7 @@ void initList(register struct LIST *list)
 /* one more list. All lists may move, so a pointer to an older one is not valid after this */
 struct LIST *newList(void)
 {
-	register struct LIST *list;
+	struct LIST *list;
 
 	if (numberOfLists % MORE == 0)
 		growLists();
@@ -42,16 +42,16 @@ struct LIST *newList(void)
 }
 
 /* room for MORE counts in a list */
-static void growList(register struct LIST *list)
+static void growList(struct LIST *list)
 {
 	list->counts = resize(list->counts, list->n * sizeof *list->counts,
 		(list->n + MORE) * sizeof *list->counts);
 }
 
 /* one more record in SEGMENT. The list is in the order of the segments. */
-void countRecord(register struct LIST *list, unsigned segment)
+void countRecord(struct LIST *list, unsigned segment)
 {
-	register struct COUNT *count;
+	struct COUNT *count;
 	int i;
 
 	i = 0;
@@ -70,9 +70,9 @@ void countRecord(register struct LIST *list, unsigned segment)
 }
 
 /* the records in all segments of a list */
-int totalOf(register struct LIST *list)
+int totalOf(struct LIST *list)
 {
-	register struct COUNT *count;
+	struct COUNT *count;
 	int i;
 	int total;
 

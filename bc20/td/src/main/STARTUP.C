@@ -23,7 +23,7 @@ extern unsigned far interruptCode[];	/* a table of the start-up module; NOPs whe
 #ifndef INSTALLER
 void far openHelpFile(void)
 {
-	register int n;
+	int n;
 
 	if ((helpFile = openAnywhere(helpFileName, O_RDONLY | O_BINARY)) != 0) {
 		helpFile->flags |= RF_KEEP;
@@ -70,7 +70,7 @@ void far startWindows(void)
 #ifndef TDW
 void far checkNumberedCalls(void)
 {
-	register int n;
+	int n;
 
 	for (n = 0; n < NUMBERED_CALLS; n++)
 		if (interruptCode[n] != TWO_NOPS)

@@ -6,7 +6,7 @@
 #include "CPUWIN.H"
 
 /* the first byte that shows */
-int far pascal placeOfDump(register window *w, register address *to)
+int far pascal placeOfDump(window *w, address *to)
 {
 	*to = CPU(w)->data.at;
 	return 1;
@@ -15,7 +15,7 @@ int far pascal placeOfDump(register window *w, register address *to)
 /* the program has changed */
 void far dumpFollowsDs(window *w)
 {
-	register cpuData *d = CPU(w);
+	cpuData *d = CPU(w);
 
 	if (d->data.segment != programDs) {
 		d->data.segment = programDs;
@@ -30,7 +30,7 @@ void far openRegisters(void)
 }
 
 /* what the selected line of W stands for, or else the program's data */
-static void near pascal dumpFor(register window *w, char another)
+static void near pascal dumpFor(window *w, char another)
 {
 	address at;
 	int type;
@@ -42,12 +42,12 @@ static void near pascal dumpFor(register window *w, char another)
 	makeDumpWindow(&at, 0, another);
 }
 
-void far dumpSelected(register window *w)
+void far dumpSelected(window *w)
 {
 	dumpFor(w, 0);
 }
 
-void far openAnotherDump(register window *w)
+void far openAnotherDump(window *w)
 {
 	dumpFor(w, 1);
 }

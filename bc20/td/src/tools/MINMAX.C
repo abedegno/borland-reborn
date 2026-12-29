@@ -20,7 +20,7 @@ int far pascal clamp(int *n, int least, int most)
 	return 1;
 }
 
-int far pascal larger(register int a, register int b)
+int far pascal larger(int a, int b)
 {
 	return a > b ? a : b;
 }
@@ -31,7 +31,7 @@ unsigned long far pascal largerLong(long a, long b)
 	return a > b ? a : b;
 }
 
-int far pascal smaller(register int a, register int b)
+int far pascal smaller(int a, int b)
 {
 	return a < b ? a : b;
 }
@@ -41,7 +41,7 @@ unsigned long far pascal smallerLong(long a, long b)
 	return a < b ? a : b;
 }
 
-int far pascal between(register int n, register int least, register int most)
+int far pascal between(int n, int least, int most)
 {
 	return n >= least && n <= most;
 }

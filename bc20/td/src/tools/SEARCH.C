@@ -10,9 +10,9 @@ void far *lastProbe;
 long unusedLong;			/* nothing was found that uses it */
 
 /* the first of COUNT elements that compare() finds equal to KEY, or 0 */
-void far * far pascal findFirst(void *key, char far *element, int count, register int size, comparison compare)
+void far * far pascal findFirst(void *key, char far *element, int count, int size, comparison compare)
 {
-	register int i;
+	int i;
 
 	for (i = 0; i < count; i++, element += size)
 		if (compare(key, element) == 0)
@@ -23,7 +23,7 @@ void far * far pascal findFirst(void *key, char far *element, int count, registe
 /* the same in a sorted array. lastProbe is left at the last element it looked at */
 void far * far pascal findSorted(void *key, char far *array, int count, int size, comparison compare)
 {
-	register int left = count, half;
+	int left = count, half;
 	char far *base, far *probe;
 	int order;
 
@@ -51,7 +51,7 @@ void far * far pascal findSorted(void *key, char far *array, int count, int size
 #include "SYMTAB.H"
 
 /* the record of a segment in the symbol table; nothing of a search, but it is in this segment */
-segmentRecord far * far pascal codeSegmentNumber(register int number)
+segmentRecord far * far pascal codeSegmentNumber(int number)
 {
 	return recordAt(number, T_SEGMENTS);
 }

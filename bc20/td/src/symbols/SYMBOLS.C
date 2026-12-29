@@ -19,14 +19,14 @@
 
 /* the order of NAME and the name of symbol *NUMBER. When charsToCompare is not 0, only so many characters count; then a
    longer name without a $ behind them, and a member function, do not count as found */
-int far pascal compareSymbolName(register char *name, unsigned far *number)
+int far pascal compareSymbolName(char *name, unsigned far *number)
 {
 	int page;
 	symbol far *s;
 	int type;
 	char far *text;
 	char copy[LONGEST_SYMBOL];
-	register int order;
+	int order;
 
 	page = holdPageOrMark();
 	s = symbolEntryAt(*number);
@@ -56,8 +56,8 @@ int far pascal compareSymbol(char *name, symbol far *s)
 	int page, type;
 	char far *text;
 	char copy[LONGEST_SYMBOL];
-	register int order;
-	register int length;
+	int order;
+	int length;
 
 	order = 1;
 	if ((!classWanted && classOf(s) < SC_TYPEDEF) || classOf(s) == classWanted) {
@@ -88,8 +88,8 @@ int far pascal compareSymbol(char *name, symbol far *s)
 /* a new string: _ and NAME. No longer than nameLength, as NAME may have been cut there */
 char * far pascal prependUnderscoreName(char *name)
 {
-	register char *with;
-	register int length;
+	char *with;
+	int length;
 
 	length = strlen(name);
 	if ((with = newZeroed(length + 2)) != 0) {
@@ -104,8 +104,8 @@ char * far pascal prependUnderscoreName(char *name)
 /* a new string: NAME and _ */
 char * far pascal appendUnderbar(char *name)
 {
-	register char *with;
-	register int length;
+	char *with;
+	int length;
 
 	length = strlen(name);
 	if ((with = newZeroed(length + 2)) != 0) {
@@ -118,7 +118,7 @@ char * far pascal appendUnderbar(char *name)
 }
 
 /* put into TO where foundSymbol is; its type, or UNKNOWN_TYPE without one */
-static int near pascal resolveFound(register address *to, register int *flags)
+static int near pascal resolveFound(address *to, int *flags)
 {
 	if (foundSymbol) {
 		resolveSymbol(foundSymbol, to, flags);
@@ -129,12 +129,12 @@ static int near pascal resolveFound(register address *to, register int *flags)
 
 /* the type of the symbol NAME of MODULE, or UNKNOWN_TYPE; its address goes into TO. When charsToCompare is not 0, all symbols that
    begin like NAME are added to matchingNames instead, and the result is UNKNOWN_TYPE */
-int far pascal symbolNamedInModule(address *to, char *name, int module, char class, register int *flags)
+int far pascal symbolNamedInModule(address *to, char *name, int module, char class, int *flags)
 {
 	int end;
 	symbol far *s;
 	moduleRecord m;
-	register int number;
+	int number;
 
 	m = *moduleRecordAt(module);
 	if (m.symbolCount) {
@@ -172,9 +172,9 @@ int far pascal symbolNamedInModule(address *to, char *name, int module, char cla
 }
 
 /* FOUND is one of several names in INDEX that begin alike: add all of them to matchingNames */
-static void near pascal addMatches(unsigned far *found, unsigned far *index, unsigned count, register char *name)
+static void near pascal addMatches(unsigned far *found, unsigned far *index, unsigned count, char *name)
 {
-	register int number;
+	int number;
 
 	number = found - index;
 	for (;;) {
@@ -198,10 +198,10 @@ static void near pascal addMatches(unsigned far *found, unsigned far *index, uns
 /* look for NAME in INDEX, which has COUNT numbers of symbols by name; also as _NAME (when UNDERSCORE), NAME_ and in
    capitals. The result is as that of symbolNamedInModule().
    bug (read, not run): the string for the other spelling is not disposed of when that finds the symbol */
-static int near pascal findInIndex(char *name, unsigned far *index, register int count, address *to, int *flags, char underscore)
+static int near pascal findInIndex(char *name, unsigned far *index, int count, address *to, int *flags, char underscore)
 {
 	unsigned far *found;
-	register char *other = 0;
+	char *other = 0;
 
 	found = findSorted(name, (char far *)index, count, sizeof(int), (comparison)compareSymbolName);
 	if (!found && underscore && !charsToCompare) {
@@ -241,19 +241,19 @@ static int near pascal findInIndex(char *name, unsigned far *index, register int
 	return UNKNOWN_TYPE;
 }
 
-int far pascal findGlobalSymbolNamed(address *to, register char *name, register int *flags)
+int far pascal findGlobalSymbolNamed(address *to, char *name, int *flags)
 {
 	return findInIndex(name, recordAt(1, T_GLOBALS_BY_NAME), symbolTable->globalCount, to, flags, 1);
 }
 
 /* the symbol of MODULE that comes as number NUMBER by address */
-symbol far * far pascal symbolByAddress(register int number, register int module)
+symbol far * far pascal symbolByAddress(int number, int module)
 {
 	return symbolEntryAt(*((*(symbolTable->moduleSymbols + module - 1))->symbols + number - 1));
 }
 
 /* the same as findGlobalSymbolNamed() in a unit of Turbo Pascal */
-int far pascal symbolInScopeByName(address *to, char *name, register int scope, register int *flags)
+int far pascal symbolInScopeByName(address *to, char *name, int scope, int *flags)
 {
 	if (!*(symbolTable->unitSymbols + scope - 1))
 		return UNKNOWN_TYPE;
@@ -262,7 +262,7 @@ int far pascal symbolInScopeByName(address *to, char *name, register int scope, 
 }
 
 /* put the text of name NUMBER into TO; that of 0 is "" */
-void far pascal nameText(register int number, register char *to)
+void far pascal nameText(int number, char *to)
 {
 	int page;
 
@@ -274,7 +274,7 @@ void far pascal nameText(register int number, register char *to)
 	switchToPage(page);
 }
 
-scope far * far pascal scopeRecordAt(register int number)
+scope far * far pascal scopeRecordAt(int number)
 {
 	return recordAt(number, T_SCOPES);
 }
@@ -290,7 +290,7 @@ scope far * far pascal scopeOfAlias(scope far *s)
 }
 
 /* does the scope S, or the one that it stands for, contain OFFSET? */
-int far pascal isInScope(register unsigned offset, scope far *s)
+int far pascal isInScope(unsigned offset, scope far *s)
 {
 	int page;
 	int result;
@@ -312,8 +312,8 @@ int far pascal searchScopeOfAddress(address *at, segmentRecord far *segment)
 	unsigned first, count;
 	int page;
 	scope far *s;
-	register unsigned i;
-	register int result = 0;
+	unsigned i;
+	int result = 0;
 
 	first = segment->scopes;
 	count = segment->scopeCount;
@@ -334,7 +334,7 @@ int far pascal searchScopeOfAddress(address *at, segmentRecord far *segment)
 }
 
 /* the time that the source file had when it was compiled */
-long far pascal fileTimeAtLink(register sourcePlace *p)
+long far pascal fileTimeAtLink(sourcePlace *p)
 {
 	return getFileAt(moduleRecordAt(p->module)->files + p->file)->time;
 }
@@ -348,11 +348,11 @@ void far forgetLastFound(void)
 }
 
 /* look for NAME in the last unit, which is System in a Turbo Pascal program (inferred) */
-int far pascal lookInSystemUnit(address *to, register char *name)
+int far pascal lookInSystemUnit(address *to, char *name)
 {
 	int flags;
 	scope far *s;
-	register int result = UNKNOWN_TYPE;
+	int result = UNKNOWN_TYPE;
 
 	s = scopeRecordAt(symbolTable->units);
 	if (s && s->symbolCount)
@@ -364,7 +364,7 @@ int far pascal lookInSystemUnit(address *to, register char *name)
 /* does the current symbol table belong to the program itself, and not to one of its libraries? */
 int far isTableOfProgram(void)
 {
-	register int number;
+	int number;
 
 	if (isWindows()) {
 		for (number = 1; windowsModules() >= number && moduleHandle(number) != symbolsModuleHandle; number++)
@@ -381,12 +381,12 @@ char *separators[] = { hashText, dotText, hashText, hashText, hashText };
 
 /* where to go first: to main(), or whatever the program calls it, when the program begins where no line is known.
    main() of an assembler module does not count */
-void far pascal programStartPlace(register address *to)
+void far pascal programStartPlace(address *to)
 {
 	sourcePlace place;
 	moduleRecord far *m;
 	int moduleLanguage;
-	register int type;
+	int type;
 
 	if (placeOf(to, &place) > 0)
 		return;
@@ -418,11 +418,11 @@ void far pascal programStartPlace(register address *to)
 
 /* the number of the last scope from FIRST to LAST that OFFSET is in, as long as they begin inside FIRST; or 0.
    An inner scope comes behind the outer one */
-int far pascal innerScopeAt(register unsigned first, unsigned last, unsigned offset)
+int far pascal innerScopeAt(unsigned first, unsigned last, unsigned offset)
 {
 	unsigned end, start;
 	scope far *s;
-	register int result = 0;
+	int result = 0;
 
 	s = scopeRecordAt(first);
 	end = s->offset + s->length - 1;
@@ -438,7 +438,7 @@ int far pascal innerScopeAt(register unsigned first, unsigned last, unsigned off
 
 /* the address of S into TO: for a register its number and the segment 0xFFFF. A constant's value is put there as if
    it were an address. FLAGS, when there are any, get VF_. The profiler does not say which register */
-void far pascal resolveSymbol(symbol far *s, register address *to, register int *flags)
+void far pascal resolveSymbol(symbol far *s, address *to, int *flags)
 {
 	switch (classOf(s)) {
 	case SC_AUTO:
@@ -473,7 +473,7 @@ void far pascal resolveSymbol(symbol far *s, register address *to, register int 
 }
 
 /* the TID_ of a type */
-int far pascal typeKind(register int type)
+int far pascal typeKind(int type)
 {
 	if (!type || type == UNKNOWN_TYPE)
 		return TID_NONE;
@@ -483,7 +483,7 @@ int far pascal typeKind(register int type)
 #ifdef PROFILER
 /* what nameAddress() would make a name of for AT, in numbers: NAME is the number of the symbol's name, or the line and
    FILE its file, from 0 in the module. WHAT and the result are NAME_ */
-int far pascal nameOrLineFor(register address *at, register int *name, unsigned char *file, char what)
+int far pascal nameOrLineFor(address *at, int *name, unsigned char *file, char what)
 {
 	char known;
 	int fileNumber;

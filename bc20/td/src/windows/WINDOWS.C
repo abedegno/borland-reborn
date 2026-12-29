@@ -56,19 +56,19 @@ paneType emptyPane = { 0 };
 static void near pascal leavePane(window *w);
 static void near pascal enterPane(window *w);
 
-pane * far pascal currentPane(register window *w)
+pane * far pascal currentPane(window *w)
 {
 	return listItem(w->panes, w->pane);
 }
 
-window * far pascal numberedWindow(register int n)
+window * far pascal numberedWindow(int n)
 {
 	return between(n, 0, ALT_WINDOWS - 1) ? altWindows[n] : 0;
 }
 
-int far pascal windowNumber(register window *w)
+int far pascal windowNumber(window *w)
 {
-	register int n;
+	int n;
 
 	for (n = 0; n < ALT_WINDOWS; n++)
 		if (altWindows[n] == w)
@@ -91,17 +91,17 @@ int far pascal windowNumber(register window *w)
 #endif
 
 /* of the frame of W, when it is the current window (CURRENT 1) or not */
-int far pascal frameColour(register window *w, register int current)
+int far pascal frameColour(window *w, int current)
 {
 	return current ? w->colours->frame | w->colours->background : w->colours->text | w->colours->background;
 }
 
 /* put the symbol that closes a window, a small square in brackets, into the frame. Its middle has the colour of what the mouse can press */
-void far pascal addCloseBox(register window *w)
+void far pascal addCloseBox(window *w)
 {
 	int far *cell;
 	int symbol;
-	register int colour;
+	int colour;
 
 	cell = (int far *)areaAt(w->image) + 2;
 	colour = frameColour(w, 1);
@@ -113,14 +113,14 @@ void far pascal addCloseBox(register window *w)
 }
 
 /* the symbols and the number in the frame, and the corner that the mouse can pull */
-static void near pascal drawSymbols(register window *w)
+static void near pascal drawSymbols(window *w)
 {
 	int n;
 	int current;
 	unsigned char line;
 	int far *cell;
 	int symbol;
-	register int colour;
+	int colour;
 
 	line = (current = w == frontWindow) ? DOUBLE_LINE : SINGLE_LINE;
 	cell = (int far *)areaAt(w->image) + 2;
@@ -171,7 +171,7 @@ static void near pascal drawSymbols(register window *w)
 }
 
 /* "inside" becomes all that is within the frame */
-void far pascal setInside(register window *w)
+void far pascal setInside(window *w)
 {
 	w->inside = w->frame;
 	if (w->border) {
@@ -181,7 +181,7 @@ void far pascal setInside(register window *w)
 }
 
 /* make one pane of all */
-void far pascal joinPanes(register window *w)
+void far pascal joinPanes(window *w)
 {
 	if (w->panes && w->panes->count > 1) {
 		setInside(w);
@@ -194,7 +194,7 @@ void far pascal joinPanes(register window *w)
 /* now there is no current window */
 static void near leaveCurrent(void)
 {
-	register window *w;
+	window *w;
 
 	if ((w = frontWindow) != 0) {
 		frontWindow = 0;
@@ -204,7 +204,7 @@ static void near leaveCurrent(void)
 	}
 }
 
-int far pascal isWithin(register window *w, register place *at)
+int far pascal isWithin(window *w, place *at)
 {
 	rectangle r;
 
@@ -217,12 +217,12 @@ int far pascal isWithin(register window *w, register place *at)
 }
 
 /* for findWindow */
-int far coversPlace(register window *w, register place *at)
+int far coversPlace(window *w, place *at)
 {
 	return !(w->flags & WF_CLOSED) && isInside(&w->frame, at);
 }
 
-window * far pascal windowAtPlace(register place *at)
+window * far pascal windowAtPlace(place *at)
 {
 	return findWindow((windowTest)coversPlace, at);
 }
@@ -230,8 +230,8 @@ window * far pascal windowAtPlace(register place *at)
 /* the first window from the front for which TEST says yes */
 window * far pascal findWindow(windowTest test, void *context)
 {
-	register int n;
-	register window *w;
+	int n;
+	window *w;
 
 	for (n = listCount(windows); n > 0; n--) {
 		w = listItem(windows, n);
@@ -242,7 +242,7 @@ window * far pascal findWindow(windowTest test, void *context)
 }
 
 /* make W the current window */
-void far pascal bringToFront(register window *w)
+void far pascal bringToFront(window *w)
 {
 	redraw = 1;
 	if (w) {
@@ -257,20 +257,20 @@ void far pascal bringToFront(register window *w)
 	}
 }
 
-window * far pascal windowAt(register int number)
+window * far pascal windowAt(int number)
 {
 	return listItem(windows, number);
 }
 
 int far drawOnePane(pane *p, window *w);	/* TDW needs the declaration: without it the address below is taken with cs */
 
-int far drawOnePane(register pane *p, register window *w)
+int far drawOnePane(pane *p, window *w)
 {
 	drawPane(w, findItem(w->panes, p));
 	return 1;
 }
 
-static void near pascal drawPanes(register window *w)
+static void near pascal drawPanes(window *w)
 {
 	int n;
 
@@ -290,7 +290,7 @@ static void near pascal drawPanes(register window *w)
 }
 
 /* put W into the list, if it is not there yet, and in front */
-void far pascal addWindow(register window *w)
+void far pascal addWindow(window *w)
 {
 	redraw = 1;
 	if (!findItem(windows, w)) {
@@ -306,9 +306,9 @@ void far pascal addWindow(register window *w)
 }
 
 /* take W out of the list; the next window behind it that is not closed becomes the current one */
-static void near pascal forgetWindow(register window *w)
+static void near pascal forgetWindow(window *w)
 {
-	register int n;
+	int n;
 
 	removeItem(windows, w);
 	yieldNumber(w);
@@ -328,8 +328,8 @@ static void near pascal forgetWindow(register window *w)
 /* bring the last window to the front */
 void far bringSomeToFront(void)
 {
-	register int n = 1;
-	register window *w;
+	int n = 1;
+	window *w;
 
 	do
 		w = windowAt(n);
@@ -353,7 +353,7 @@ void far bringSomeToFront(void)
 #endif
 
 /* only a window without a kind has one: a dialog, a message, a menu */
-int far pascal hasShadow(register window *w)
+int far pascal hasShadow(window *w)
 {
 	return w->type->kind == W_NONE && w->border && !w->colours->flat;
 }
@@ -366,8 +366,8 @@ static void near pascal swapShadow(window *w, int save)
 	int width, height;
 	int i, j;
 	int cells[SHADOW_ROOM];
-	register int *cell;
-	register char *saved;
+	int *cell;
+	char *saved;
 
 	if (hasShadow(w)) {
 		width = widthOf(&w->frame);
@@ -415,13 +415,13 @@ static void near pascal swapShadow(window *w, int save)
 }
 
 /* put back what a window without kind covers */
-void far pascal uncover(register window *w)
+void far pascal uncover(window *w)
 {
 	toScreen(w->covered, &w->frame);
 	swapShadow(w, 0);
 }
 
-void far pascal cover(register window *w)
+void far pascal cover(window *w)
 {
 	fromScreen(w->covered, &w->frame);
 	swapShadow(w, 1);
@@ -439,9 +439,9 @@ void far pascal cover(register window *w)
 #endif
 #endif
 
-static void near pascal changeTitle(register window *w, char *title)
+static void near pascal changeTitle(window *w, char *title)
 {
-	register int old = 0;
+	int old = 0;
 
 	if (w->title) {
 		old = strlen(w->title);
@@ -457,7 +457,7 @@ static void near pascal changeTitle(register window *w, char *title)
 	}
 }
 
-void far pascal setTitle(register window *w, register char *title)
+void far pascal setTitle(window *w, char *title)
 {
 	if (!(w->flags & WF_ICON)) {
 		if (w == frontWindow)
@@ -469,7 +469,7 @@ void far pascal setTitle(register window *w, register char *title)
 
 /* keep the title but for its last part, which becomes NOTE; 0 takes that away.
    bug (read, not run): with 0 it measures the string at address 0 */
-void far pascal setTitleNote(register window *w, char *note)
+void far pascal setTitleNote(window *w, char *note)
 {
 	int n;
 	rectangle inside;
@@ -493,22 +493,22 @@ void far pascal setTitleNote(register window *w, char *note)
 	w->inside = inside;
 }
 
-void far pascal setCurrentTitle(register window *w, register char *title)
+void far pascal setCurrentTitle(window *w, char *title)
 {
 	changeTitle(w, title);
 	drawTitle(w, 1);
 }
 
-void far pascal setOtherTitle(register window *w, register char *title)
+void far pascal setOtherTitle(window *w, char *title)
 {
 	changeTitle(w, title);
 	drawTitle(w, 0);
 }
 
 /* a line character at AT gets COLOUR, and becomes double if it was single, or the reverse. Other characters stay as they are */
-static void near pascal changeLine(int far *cells, window *w, register place *at, int colour)
+static void near pascal changeLine(int far *cells, window *w, place *at, int colour)
 {
-	register int cell;
+	int cell;
 
 	cell = getCell(cells, &w->frame, at);
 	if ((cell & 0xFF) - FIRST_LINE >= 0) {
@@ -518,12 +518,12 @@ static void near pascal changeLine(int far *cells, window *w, register place *at
 }
 
 /* draw the title, and the frame if CURRENT has changed since the last time */
-void far pascal drawTitle(register window *w, int current)
+void far pascal drawTitle(window *w, int current)
 {
 	int far *cells;
 #ifdef INSTALLER
 	char *title;
-	register int colour;
+	int colour;
 #endif
 	place at;
 	int last;
@@ -533,7 +533,7 @@ void far pascal drawTitle(register window *w, int current)
 	int width, height;
 	place edge;
 #ifndef INSTALLER
-	register char *title;
+	char *title;
 #endif
 
 	title = w->title;
@@ -569,7 +569,7 @@ void far pascal drawTitle(register window *w, int current)
 
 /* close W and give back all that belongs to it. A window that is not in the list is taken off the screen at once; after one that
    is, all has to be drawn */
-void far pascal disposeWindow(register window *w)
+void far pascal disposeWindow(window *w)
 {
 	if (w) {
 		if (!findItem(windows, w)) {
@@ -592,17 +592,17 @@ void far pascal disposeWindow(register window *w)
 }
 
 /* bring all lines of the current pane to the screen */
-void far pascal showLines(register window *w)
+void far pascal showLines(window *w)
 {
 	int height;
-	register int line;
+	int line;
 
 	height = insideHeight(w);
 	for (line = 0; line < height; line++)
 		showLine(w, line);
 }
 
-void far pascal showLine(register window *w, int line)
+void far pascal showLine(window *w, int line)
 {
 	rectangle r;
 
@@ -616,7 +616,7 @@ void far pascal showLine(register window *w, int line)
 #define SHADOW_COLOUR	8			/* dark grey on black */
 
 /* swapShadow() has saved the colours before */
-static void near pascal drawShadow(register window *w)
+static void near pascal drawShadow(window *w)
 {
 	rectangle r;
 	int width, height;
@@ -655,7 +655,7 @@ static void near pascal drawShadow(register window *w)
 }
 
 /* bring W to the screen; if others may cover it, only note that all has to be drawn */
-int far pascal showWindow(register window *w)
+int far pascal showWindow(window *w)
 {
 	if (!(w->flags & WF_CLOSED)) {
 		if (findItem(windows, w) && (w != frontWindow || redraw))
@@ -669,7 +669,7 @@ int far pascal showWindow(register window *w)
 	return 1;
 }
 
-void far pascal showTitle(register window *w)
+void far pascal showTitle(window *w)
 {
 	drawTitle(w, w == frontWindow);
 }
@@ -686,19 +686,19 @@ void far pascal showTitle(register window *w)
 #endif
 #endif
 
-int far pascal insideWidth(register window *w)
+int far pascal insideWidth(window *w)
 {
 	return widthOf(&w->inside);
 }
 
-int far pascal insideHeight(register window *w)
+int far pascal insideHeight(window *w)
 {
 	return heightOf(&w->inside);
 }
 
 /* match: declared in the old style, so callers push ints and the function uses bytes */
 void far pascal fillLine(w, line, c)
-register window *w;
+window *w;
 char line;
 unsigned char c;
 {
@@ -713,7 +713,7 @@ unsigned char c;
 }
 
 /* write TEXT at a place in the current pane, up to the pane's edge */
-void far pascal putText(register window *w, register place *at, char *text)
+void far pascal putText(window *w, place *at, char *text)
 {
 	int far *cell;
 	int n;
@@ -726,17 +726,17 @@ void far pascal putText(register window *w, register place *at, char *text)
 }
 
 /* do the frames of A and B have a cell in common? */
-static int near pascal overlap(register window *a, register window *b)
+static int near pascal overlap(window *a, window *b)
 {
 	return a->frame.left <= b->frame.right && a->frame.top <= b->frame.bottom
 		&& a->frame.right >= b->frame.left && a->frame.bottom >= b->frame.top;
 }
 
 /* is there a window in front of W? */
-int far pascal isCovered(register window *w)
+int far pascal isCovered(window *w)
 {
 	window *other;
-	register int n;
+	int n;
 
 	n = findItem(windows, w) + 1;
 	if (menusOpen > 1)
@@ -748,7 +748,7 @@ int far pascal isCovered(register window *w)
 }
 
 /* for forEach(): draw W anew if it is of KIND. It is done now when W can be seen whole, else with all other windows later */
-int far changeOfKind(register window *w, register int kind)
+int far changeOfKind(window *w, int kind)
 {
 	place cursor;
 	int shown;
@@ -770,15 +770,15 @@ int far changeOfKind(register window *w, register int kind)
 	return 1;
 }
 
-void far pascal changedKind(register int kind)
+void far pascal changedKind(int kind)
 {
 	forEach(windows, (visitor)changeOfKind, (void *)kind);
 }
 
 /* go to the next pane that takes keys, or with STEP -1 the one before */
-static void near pascal stepPane(register window *w, int step)
+static void near pascal stepPane(window *w, int step)
 {
-	register int n;
+	int n;
 
 	if (w && !(w->flags & WF_ICON)) {
 		n = w->pane;
@@ -796,13 +796,13 @@ static void near pascal stepPane(register window *w, int step)
 	}
 }
 
-void far nextPane(register window *w)
+void far nextPane(window *w)
 {
 	stepPane(w, 1);
 }
 
 /* a key that goes to another pane: 0 when it is none */
-int far pascal paneKey(register window *w, register int key)
+int far pascal paneKey(window *w, int key)
 {
 	if (key == K_TAB)
 		stepPane(w, 1);
@@ -813,10 +813,10 @@ int far pascal paneKey(register window *w, register int key)
 	return 1;
 }
 
-int far pascal keyToPane(window *w, register int key)
+int far pascal keyToPane(window *w, int key)
 {
 	paneKeys f;
-	register pane *p;
+	pane *p;
 
 	if ((p = currentPane(w)) != 0 && (f = p->type.key) != 0 && key != K_NONE)
 		return f(w, key);
@@ -824,7 +824,7 @@ int far pascal keyToPane(window *w, register int key)
 }
 
 /* give KEY to the current window; 0 when it had no use for it */
-int far pascal keyToWindow(register int key)
+int far pascal keyToWindow(int key)
 {
 	if (frontWindow) {
 		if (!paneKey(frontWindow, key))
@@ -835,12 +835,12 @@ int far pascal keyToWindow(register int key)
 }
 
 /* move the lines of the current pane by one, in the image */
-void far pascal scrollLines(register window *w, int up)
+void far pascal scrollLines(window *w, int up)
 {
 	int i;
 	int lines, width;
 	int far *cell;
-	register int line;
+	int line;
 
 	lines = insideHeight(w) - 1;
 	line = widthOf(&w->frame);
@@ -863,12 +863,12 @@ int far runLocalMenu(void)
 	return !(frontWindow->flags & WF_ICON) ? runMenu(currentPane(frontWindow)->type.localMenu) : 0;
 }
 
-int far pascal takesClick(register window *w)
+int far pascal takesClick(window *w)
 {
 	return currentPane(w)->type.click != 0;
 }
 
-int far pascal clickPane(register window *w, int row, register int line)
+int far pascal clickPane(window *w, int row, int line)
 {
 	paneClick f;
 
@@ -877,12 +877,12 @@ int far pascal clickPane(register window *w, int row, register int line)
 	return f(w, row, line);
 }
 
-void far pascal clearInside(register window *w)
+void far pascal clearInside(window *w)
 {
 	fillPart(areaAt(w->image), &w->frame, &w->inside, CELL(w->attribute, ' '));
 }
 
-void far pascal colourLine(register window *w, int line, register int colour)
+void far pascal colourLine(window *w, int line, int colour)
 {
 	rectangle r;
 
@@ -892,7 +892,7 @@ void far pascal colourLine(register window *w, int line, register int colour)
 }
 
 /* put the cursor on the first line of the current pane or, unless ACROSS, into its first column */
-int far pascal putCursor(register window *w, int distance, char across)
+int far pascal putCursor(window *w, int distance, char across)
 {
 	place at;
 
@@ -907,11 +907,11 @@ int far pascal putCursor(register window *w, int distance, char across)
 
 /* the place in the pane at a place of the screen: the line, and the column in the high byte. -1 when there is no pane.
    With CHANGE that pane becomes the current one, else it has to be the current one already */
-int far pascal paneAt(register window *w, place *at, int change)
+int far pascal paneAt(window *w, place *at, int change)
 {
 	int n;
 	place p;
-	register pane *q;
+	pane *q;
 
 	WHOLE(p) = WHOLE(*at) - FIRST(&w->frame);
 	for (n = 1; listCount(w->panes) >= n; n++) {
@@ -929,7 +929,7 @@ int far pascal paneAt(register window *w, place *at, int change)
 	return -1;
 }
 
-void far pascal changePane(register window *w, int n)
+void far pascal changePane(window *w, int n)
 {
 	if (w && n && !(w->flags & WF_ICON)) {
 		if (w->pane != n && w != dialogWindow)
@@ -941,7 +941,7 @@ void far pascal changePane(register window *w, int n)
 	}
 }
 
-static void near pascal leavePane(register window *w)
+static void near pascal leavePane(window *w)
 {
 	paneShow f;
 
@@ -954,7 +954,7 @@ static void near pascal leavePane(register window *w)
 	}
 }
 
-static void near pascal enterPane(register window *w)
+static void near pascal enterPane(window *w)
 {
 	paneShow f;
 
@@ -973,16 +973,16 @@ static void near pascal enterPane(register window *w)
 }
 
 /* AREA, which is counted from the window's corner, becomes "inside" */
-void far placePane(register window *w, register rectangle *area)
+void far placePane(window *w, rectangle *area)
 {
 	addPlace(&w->inside, area, (place *)&w->frame);
 }
 
 /* "inside" becomes pane N. With -1 the current pane becomes as large as the window, and takes no keys; so a dialog draws between its
    lists and input lines */
-void far pascal selectPane(register window *w, int n)
+void far pascal selectPane(window *w, int n)
 {
-	register pane *p;
+	pane *p;
 
 	if (n > 0) {
 		w->pane = n;
@@ -997,7 +997,7 @@ void far pascal selectPane(register window *w, int n)
 	}
 }
 
-int far pascal drawPane(register window *w, register int n)
+int far pascal drawPane(window *w, int n)
 {
 	paneShow f;
 
@@ -1012,7 +1012,7 @@ int far pascal drawPane(register window *w, register int n)
 }
 
 /* call "show" of the current pane */
-void far pascal tellPane(register int what)
+void far pascal tellPane(int what)
 {
 	paneShow f;
 
@@ -1024,7 +1024,7 @@ void far pascal tellPane(register int what)
 	}
 }
 
-int far drawWindow(register window *w)
+int far drawWindow(window *w)
 {
 	if (!(w->flags & WF_CLOSED)) {
 		if ((w->flags & WF_CHANGED) && !dragging)
@@ -1068,7 +1068,7 @@ void far redrawOrShow(void)
 }
 
 /* CURSOR gets the place of the cursor, and R one cell, the one below it. Nothing calls it */
-void far pascal lineBelowCursor(register place *cursor, register rectangle *r)
+void far pascal lineBelowCursor(place *cursor, rectangle *r)
 {
 	getPlace(cursor);
 	FIRST(r) = WHOLE(*cursor);
@@ -1117,7 +1117,7 @@ void far programChanged(void)
 #endif
 }
 
-int far markLine(register window *w, register int what)
+int far markLine(window *w, int what)
 {
 	paneMark f;
 
@@ -1127,7 +1127,7 @@ int far markLine(register window *w, register int what)
 }
 
 /* where the scroll bars of the current pane are: in the frame, to the right of it and below */
-void far barAreas(window *w, register rectangle *vertical, register rectangle *horizontal)
+void far barAreas(window *w, rectangle *vertical, rectangle *horizontal)
 {
 	int height, width;
 
@@ -1146,7 +1146,7 @@ void far barAreas(window *w, register rectangle *vertical, register rectangle *h
 		vertical->bottom--;
 }
 
-static void near pascal showCell(register place *at, int far *cell)
+static void near pascal showCell(place *at, int far *cell)
 {
 	rectangle r;
 
@@ -1158,7 +1158,7 @@ static void near pascal showCell(register place *at, int far *cell)
 }
 
 /* bring a scroll bar from the image to the screen */
-static void near pascal showBar(register window *w, register rectangle *bar, int horizontal)
+static void near pascal showBar(window *w, rectangle *bar, int horizontal)
 {
 	int width, length, step, i;
 	place at;
@@ -1185,9 +1185,9 @@ static void near pascal showBar(register window *w, register rectangle *bar, int
 
 /* COLOUR with foreground and background exchanged, but the bits for bright and blinking stay. If both would be the same colour, the
    background becomes black; if nothing has changed then, light grey */
-static int near pascal reversed(register int colour)
+static int near pascal reversed(int colour)
 {
-	register int old = colour;
+	int old = colour;
 
 	colour = colour & 0x88 | colour << 4 & 0x70 | colour >> 4 & 7;
 	colour = (colour & 0x70) >> 4 == (colour & 7) ? colour & 0xF : colour;
@@ -1196,7 +1196,7 @@ static int near pascal reversed(register int colour)
 	return colour;
 }
 
-static void near pascal putSymbol(register place *at, unsigned char c, register int colour)
+static void near pascal putSymbol(place *at, unsigned char c, int colour)
 {
 	rectangle r;
 	int cell;
@@ -1209,14 +1209,14 @@ static void near pascal putSymbol(register place *at, unsigned char c, register 
 		drawPart(&cell, &r);
 }
 
-static int near pascal barColour(register window *w)
+static int near pascal barColour(window *w)
 {
 	return dialogState && w != frontWindow ? w->colours->bar | w->colours->barBackground
 		: w->colours->bar | w->colours->background;
 }
 
 /* draw a scroll bar on the screen; THUMB is the place of the sliding part from 1 on, and -1 draws nothing */
-static void near pascal drawBar(register window *w, register rectangle *bar, int thumb, int horizontal)
+static void near pascal drawBar(window *w, rectangle *bar, int thumb, int horizontal)
 {
 	int width;
 	int i;
@@ -1259,7 +1259,7 @@ static void near pascal drawBar(register window *w, register rectangle *bar, int
 
 /* the mouse was pressed at AT on a scroll bar: the key that does the same. When it pulls the thumb, the pane goes to
    the new place at the end. AT becomes the place in the bar */
-static int near pascal barKey(window *w, register rectangle *bar, register place *at, int action, int thumb)
+static int near pascal barKey(window *w, rectangle *bar, place *at, int action, int thumb)
 {
 	place p;
 	int colour;
@@ -1346,7 +1346,7 @@ static int near pascal barKey(window *w, register rectangle *bar, register place
 }
 
 /* ACTION is BA_. AT gets the place of the mouse, for the pane's own use; LINE and COLUMN are the places of the thumbs, or -1 */
-int far pascal useBars(register window *w, int action, register place *at, rectangle *vertical, rectangle *horizontal,
+int far pascal useBars(window *w, int action, place *at, rectangle *vertical, rectangle *horizontal,
 	int line, int column)
 {
 	int key = 0;
@@ -1376,7 +1376,7 @@ int far pascal useBars(register window *w, int action, register place *at, recta
 }
 
 /* draw a box of the kind BORDER, a WB_, in the image; R is counted from the window's corner */
-void far pascal drawInnerBox(register window *w, register rectangle *r, int border, int colour)
+void far pascal drawInnerBox(window *w, rectangle *r, int border, int colour)
 {
 	int *to;
 	int far *cells;
@@ -1413,7 +1413,7 @@ void far pascal drawInnerBox(register window *w, register rectangle *r, int bord
 }
 
 /* show a window without kind */
-void far pascal showNewWindow(register window *w)
+void far pascal showNewWindow(window *w)
 {
 	if (w) {
 		cover(w);
@@ -1422,7 +1422,7 @@ void far pascal showNewWindow(register window *w)
 }
 
 /* the shadow of a button at R in the current pane, half a line below it and one column to the right */
-void far pascal shadowButton(register window *w, register rectangle *r)
+void far pascal shadowButton(window *w, rectangle *r)
 {
 	int far *cell;
 	int width, frameWidth, height;
@@ -1447,7 +1447,7 @@ void far pascal shadowButton(register window *w, register rectangle *r)
 	}
 }
 
-void far pascal putCharacter(register window *w, register place *at, unsigned char c)
+void far pascal putCharacter(window *w, place *at, unsigned char c)
 {
 	int far *cell;
 

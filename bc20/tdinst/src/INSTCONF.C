@@ -27,7 +27,7 @@ static char configurationExtension[] = "td";
 #endif
 
 /* The installer cannot change the windows, but it writes the whole file anew: it keeps their records as they are */
-static void near pascal readLayout(int file, register int *failed, int *ended)
+static void near pascal readLayout(int file, int *failed, int *ended)
 {
 	int done = 0;
 	long start;
@@ -60,7 +60,7 @@ static void near pascal readLayout(int file, register int *failed, int *ended)
 }
 
 /* 0 when it went well. bug: the history is not among the records, so "Full history" gets lost when the file is written (read) */
-int far pascal readConfiguration(register int file)
+int far pascal readConfiguration(int file)
 {
 	int failed = 0;
 	int ended = 0;
@@ -131,7 +131,7 @@ int far pascal readConfiguration(register int file)
 	return failed;
 }
 
-void far usePalette(register int n)
+void far usePalette(int n)
 {
 	switch (n) {
 	case PALETTE_MONO:
@@ -153,8 +153,8 @@ int far pascal loadInitialSetup(int colours)
 {
 	char far *environment;
 	char program[128];
-	register char *name;
-	register int length;
+	char *name;
+	int length;
 
 	if (nameOfConfiguration[0]) {
 		if ((openedConfiguration = open(nameOfConfiguration, ANY_READER)) < 0) {
@@ -185,7 +185,7 @@ int far pascal loadInitialSetup(int colours)
 }
 
 /* the option -c and "Save configuration file" */
-void far pascal nameConfigurationFile(register char *name)
+void far pascal nameConfigurationFile(char *name)
 {
 	char whole[82];
 

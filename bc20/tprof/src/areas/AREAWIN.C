@@ -96,9 +96,9 @@ char *actionTexts[] = { normalText, stopText, enableText, disableText };
 
 /* ---- the pane */
 
-void far showAreas(register window *w, int what)
+void far showAreas(window *w, int what)
 {
-	register areasData *d = w->data;
+	areasData *d = w->data;
 
 	selectPane(w, 1);
 	if (d->sorting == BY_ADDRESS)
@@ -107,10 +107,10 @@ void far showAreas(register window *w, int what)
 		showListAndCursor(w, d->lines, what);
 }
 
-int far areasWindowKey(register window *w, int key)
+int far areasWindowKey(window *w, int key)
 {
 	int answer;
-	register areasData *d = w->data;
+	areasData *d = w->data;
 
 	answer = 1;
 	if (isDeleteKey(key))
@@ -122,16 +122,16 @@ int far areasWindowKey(register window *w, int key)
 	return answer;
 }
 
-int far markAreaLine(register window *w, int what)
+int far markAreaLine(window *w, int what)
 {
-	register areasData *d = w->data;
+	areasData *d = w->data;
 
 	return markCurrentItem(w, d->lines, what, d->sorting != BY_ADDRESS);
 }
 
-void far disposeAreaList(register window *w)
+void far disposeAreaList(window *w)
 {
-	register areasData *d = w->data;
+	areasData *d = w->data;
 
 	if (w && d)
 		dispose(d->lines);
@@ -141,7 +141,7 @@ void far disposeAreaList(register window *w)
 void far writeHeading(void)
 {
 	place at;
-	register window *w;
+	window *w;
 
 	if ((w = openWindowOfKind(W_AREAS)) != 0) {
 		at.column = 0;
@@ -153,7 +153,7 @@ void far writeHeading(void)
 	}
 }
 
-void far arrangeAreasWindow(register window *w)
+void far arrangeAreasWindow(window *w)
 {
 	addPane(w, 0, 0, &areaListPane);
 	((pane *)listItem(w->panes, 1))->area.top++;
@@ -163,7 +163,7 @@ void far arrangeAreasWindow(register window *w)
 
 char *callerTexts[] = { "", "Caller", "Stack" };
 
-char * far describeAreaLine(register int n, register void *data)
+char * far describeAreaLine(int n, void *data)
 {
 	area far *a;
 
@@ -185,7 +185,7 @@ place leastAreasWindow = { 40, 7 }, areasWindowSize = { 60, 8 };
 windowType areasWindowType = { &leastAreasWindow, SET_DATA, WB_SINGLE, arrangeAreasWindow, disposeAreaList, W_AREAS, sizeof(areasData),
 	AREAS_HELP };
 
-int far applyOne(register areaChange *c)
+int far applyOne(areaChange *c)
 {
 	address at;
 
@@ -205,9 +205,9 @@ int far applyOne(register areaChange *c)
 	return 1;
 }
 
-void far pascal carryOutChanges(register int all)
+void far pascal carryOutChanges(int all)
 {
-	register window *w;
+	window *w;
 
 	areasTooMany = 0;
 	setState(STATE_WAIT);
@@ -228,7 +228,7 @@ void far pascal carryOutChanges(register int all)
 		refreshWholeProfile(w);
 }
 
-void far renewAreaWindow(register window *w)
+void far renewAreaWindow(window *w)
 {
 	if (w == frontWindow && !menusOpen && !dialogState) {
 		showAreas(w, PS_DRAW);
@@ -247,8 +247,8 @@ void far renewAreaWindow(register window *w)
 void far pascal newAreaChange(address *at, char which, char *text)
 {
 	list *l;
-	register areaChange *c;
-	register int size;
+	areaChange *c;
+	int size;
 
 	if (haveMemory()) {
 		size = sizeof(areaChange);
@@ -287,8 +287,8 @@ int far pascal makeAreasWindow(place *size)
 {
 	rectangle frame;
 	place *wanted;
-	register window *w;
-	register areasData *d;
+	window *w;
+	areasData *d;
 
 	if (!hasProgramName()) {
 		showMessage(&errors[NO_PROGRAM]);
@@ -314,8 +314,8 @@ int far pascal makeAreasWindow(place *size)
 void far pascal addAreasOfModules(int what)
 {
 	int count;
-	register int n;
-	register int module;
+	int n;
+	int module;
 
 	count = sourceModules();
 	for (n = 1; n <= count; n++) {
@@ -328,10 +328,10 @@ void far pascal addAreasOfModules(int what)
 
 /* bug (read, not run): placeByName() counts from 0, but areaNumber() from 1: in the order of addresses the line below the
    area is selected */
-void far pascal selectArea(register window *w, area far *a)
+void far pascal selectArea(window *w, area far *a)
 {
 	int n;
-	register areasData *d = w->data;
+	areasData *d = w->data;
 
 	if (d->sorting == BY_ADDRESS)
 		n = areaNumber(a);
@@ -341,10 +341,10 @@ void far pascal selectArea(register window *w, area far *a)
 	renewAreaWindow(w);
 }
 
-int far pascal showInAreas(register address *at)
+int far pascal showInAreas(address *at)
 {
 	area far *a;
-	register window *w;
+	window *w;
 
 	a = areaAround(at);
 	if (a) {
@@ -387,8 +387,8 @@ int far pascal cancelChangeOfArea(address *at, char which, char what)
 {
 	int count;
 	int place;
-	register int n;
-	register areaChange *c;
+	int n;
+	areaChange *c;
 
 	count = listCount(areasRequests);
 	place = 0;
@@ -418,8 +418,8 @@ int far pascal dropRequestsForModule(int module)
 {
 	int count;
 	int found;
-	register int n;
-	register areaChange *c;
+	int n;
+	areaChange *c;
 
 	count = listCount(areasRequests);
 	found = 0;
@@ -432,7 +432,7 @@ int far pascal dropRequestsForModule(int module)
 	return found;
 }
 
-void far pascal requestAreasChange(register char *text, register address *at, char which, char what)
+void far pascal requestAreasChange(char *text, address *at, char which, char what)
 {
 	if (which == AREAS_ALL && what == CH_REMOVE)
 		disposeOfAllAreas();
@@ -442,9 +442,9 @@ void far pascal requestAreasChange(register char *text, register address *at, ch
 	}
 }
 
-void far doTheChanges(register int all)
+void far doTheChanges(int all)
 {
-	register window *w;
+	window *w;
 
 	carryOutChanges(all);
 	if ((w = openWindowOfKind(W_AREAS)) != 0)
@@ -454,8 +454,8 @@ void far doTheChanges(register int all)
 /* the areas and their counters are allocated anew, which needs the program loaded again */
 int far useAreaLimit(int most)
 {
-	register int done = 1;
-	register int before = maxAreas;
+	int done = 1;
+	int before = maxAreas;
 
 	if (setMostAreas(most))
 		if (hasProgramName()) {
@@ -479,8 +479,8 @@ static int near pascal cancelOldOption(area far *a)
 {
 	address at;
 	char value;
-	register int isSet;
-	register int place;
+	int isSet;
+	int place;
 
 	at = a->at;
 	value = newValue;
@@ -501,7 +501,7 @@ static int near pascal cancelOldOption(area far *a)
 }
 
 /* newOption of the area A is set to newValue. What the callers give for ALL is not used */
-void far pascal setNewOption(area far *a, register int all)
+void far pascal setNewOption(area far *a, int all)
 {
 	address at;
 
@@ -522,8 +522,8 @@ void far pascal areaNormalAction(area far *a)
 /* this and the next ones are the commands: the action that the area has already goes back to the normal one */
 void far pascal toggleStops(area far *a)
 {
-	register int place;
-	register int action;
+	int place;
+	int action;
 
 	if (a) {
 		place = 0;
@@ -539,7 +539,7 @@ void far pascal toggleStops(area far *a)
 
 void far pascal toggleTimingOfArea(area far *a)
 {
-	register int place;
+	int place;
 
 	if (a) {
 		place = 0;
@@ -566,8 +566,8 @@ void far pascal makeCombined(area far *a)
 
 void far pascal toggleAreaEnable(area far *a)
 {
-	register int place;
-	register int action;
+	int place;
+	int action;
 
 	if (a) {
 		place = 0;
@@ -583,8 +583,8 @@ void far pascal toggleAreaEnable(area far *a)
 
 void far pascal toggleDisableAtArea(area far *a)
 {
-	register int place;
-	register int action;
+	int place;
+	int action;
 
 	if (a) {
 		place = 0;
@@ -598,7 +598,7 @@ void far pascal toggleDisableAtArea(area far *a)
 	}
 }
 
-int far pascal findSelected(register window *w, register address *to)
+int far pascal findSelected(window *w, address *to)
 {
 	area far *a;
 
@@ -628,7 +628,7 @@ char *orderNames[] = { "Name", "Address" };
 
 int far orderByName(void)
 {
-	register areasData *d = frontWindow->data;
+	areasData *d = frontWindow->data;
 
 	d->sorting = BY_NAME;
 	renewAreaWindow(frontWindow);
@@ -637,14 +637,14 @@ int far orderByName(void)
 
 int far arrangeByPlace(void)
 {
-	register areasData *d = frontWindow->data;
+	areasData *d = frontWindow->data;
 
 	d->sorting = BY_ADDRESS;
 	renewAreaWindow(frontWindow);
 	return 0;
 }
 
-int far currentSort(register window *w)
+int far currentSort(window *w)
 {
 	return DATA(w)->sorting;
 }
@@ -717,8 +717,8 @@ int far setNormal(void)
 void far pascal printAreaList(window *w)
 {
 	char line[PRINTED_LINE];
-	register areasData *d;
-	register int n;
+	areasData *d;
+	int n;
 
 	if (areaTotal) {
 		d = w->data;
@@ -733,7 +733,7 @@ void far pascal printAreaList(window *w)
 	}
 }
 
-int far pascal compareTwoPlaces(register address *a, register address *b)
+int far pascal compareTwoPlaces(address *a, address *b)
 {
 	int difference;
 
@@ -744,8 +744,8 @@ int far pascal compareTwoPlaces(register address *a, register address *b)
 
 area far * far currentArea(window *w)
 {
-	register areasData *d;
-	register int n;
+	areasData *d;
+	int n;
 
 	if (countAreas()) {
 		d = w->data;
@@ -755,7 +755,7 @@ area far * far currentArea(window *w)
 	return 0;
 }
 
-int far removeThisArea(register window *w)
+int far removeThisArea(window *w)
 {
 	area far *a;
 	address at;
@@ -767,7 +767,7 @@ int far removeThisArea(register window *w)
 	return 0;
 }
 
-int far inspectAreaText(register window *w)
+int far inspectAreaText(window *w)
 {
 	area far *a;
 
@@ -786,8 +786,8 @@ int far doAll(void)
 
 int far useAModule(void)
 {
-	register int module;
-	register int all;
+	int module;
+	int all;
 
 	if (!hasProgramName())
 		showMessage(&errors[NO_PROGRAM]);
@@ -806,8 +806,8 @@ int far askARoutine(void)
 {
 	char *name;
 	address at;
-	register int answer;
-	register window *w;
+	register int answer;	/* match: register */
+	register window *w;	/* match: register */
 
 	if (menuAdds == CH_ADD) {
 		answer = 0;
@@ -830,7 +830,7 @@ int far askARoutine(void)
 
 static int near runWhatMenu(void)
 {
-	register int answer;
+	int answer;
 
 	if ((answer = runMenu(&whatMenu)) != 0)
 		redraw = 1;
@@ -882,7 +882,7 @@ dialogItem areaOptionItems[] = {
 };
 #define AREA		(*(area far **)context)
 
-int far optionsBoxEvent(register dialog *d, int item, int event, register void *context, int key)
+int far optionsBoxEvent(dialog *d, int item, int event, void *context, int key)
 {
 	int chosen;
 
@@ -938,7 +938,7 @@ int far optionsBoxEvent(register dialog *d, int item, int event, register void *
 	return 0;
 }
 
-int far setOptions(register window *w)
+int far setOptions(window *w)
 {
 	struct {
 		area far *of;
@@ -982,8 +982,8 @@ int far setOptions(register window *w)
 void far chooseFirstAreas(void)
 {
 	address at;
-	register int module;
-	register window *w;
+	int module;
+	window *w;
 
 	if (hasProgramName() && !loadAreas()) {
 		at = programAt;
@@ -1009,7 +1009,7 @@ void far chooseFirstAreas(void)
 }
 
 /* an area at a mere address cannot be found again, and is left out */
-int far writeChange(register areaChange *c, register int file)
+int far writeChange(areaChange *c, int file)
 {
 	char length;
 
@@ -1020,11 +1020,11 @@ int far writeChange(register areaChange *c, register int file)
 	return writeRecordToFile(file, AF_CHANGE, length, c);
 }
 
-static int near pascal writeAreaPart(register int file)
+static int near pascal writeAreaPart(int file)
 {
 	int most;
 	int done;
-	register char *name;
+	char *name;
 
 	name = programPath();
 	most = maxAreas;
@@ -1039,9 +1039,9 @@ static int near pascal writeAreaPart(register int file)
 	return done;
 }
 
-int far pascal writeAreaRecords(register int file)
+int far pascal writeAreaRecords(int file)
 {
-	register int done = 1;
+	int done = 1;
 
 	if ((done = writeAreaPart(file)) != 0)
 		done = writeInterrupts(file);
@@ -1053,8 +1053,8 @@ int far pascal writeAreaRecords(register int file)
    is written even when there is nothing to keep */
 void far saveAreasNow(void)
 {
-	register int file;
-	register char *name;
+	int file;
+	char *name;
 
 	if ((listCount(areasRequests) > 0 || interruptsWatched) && hasProgramName() && (name = newNameWith(areasExtension)) != 0) {
 		file = open(name, O_CREAT | O_TRUNC | O_RDWR | O_BINARY, S_IREAD | S_IWRITE);
@@ -1081,8 +1081,8 @@ static int near pascal readAreaPart(int file)
 	char *text;
 	int found;
 	char name[128];
-	register int used;
-	register int failed;
+	int used;
+	int failed;
 
 	failed = 0;
 	ended = 0;
@@ -1160,12 +1160,12 @@ static int near pascal readAreaPart(int file)
 	return failed;
 }
 
-int far pascal readAreasAndSettings(register int file)
+int far pascal readAreasAndSettings(int file)
 {
 	int first;
 	int length;
 	int id;
-	register int failed;
+	int failed;
 
 	failed = 0;
 	first = 1;
@@ -1188,8 +1188,8 @@ int far pascal readAreasAndSettings(register int file)
 int far loadAreas(void)
 {
 	char *name;
-	register int file;
-	register int found;
+	int file;
+	int found;
 
 	found = 0;
 	if ((name = newNameWith(areasExtension)) != 0) {

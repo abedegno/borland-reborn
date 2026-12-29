@@ -135,7 +135,7 @@ static void near goOn(void);
 static void near findPlace(void);
 
 /* the text for programState */
-void far pascal stateText(register char *to)
+void far pascal stateText(char *to)
 {
 	stoppedAt[STOPPED_AT - 1 - strlen(stateTexts[programState])] = 0;
 	sprintf(to, stateTexts[programState], stoppedAt);
@@ -177,7 +177,7 @@ unsigned far getPsp(void)
 	return r.x.bx;
 }
 
-void far pascal setPsp(register unsigned psp)
+void far pascal setPsp(unsigned psp)
 {
 	union REGS r;
 
@@ -188,7 +188,7 @@ void far pascal setPsp(register unsigned psp)
 	}
 }
 
-void far pascal switchPsp(register unsigned psp)
+void far pascal switchPsp(unsigned psp)
 {
 	if (allowPspSwitch != 0)
 		setPsp(psp);
@@ -214,7 +214,7 @@ static void near pushFlags(void)
 
 /* the length of an instruction that can be run as a whole, behind its prefixes; 0 for others. LOOP is one, but not
    where a line is recorded */
-static int near lengthOfCall(register int prefixBytes)
+static int near lengthOfCall(int prefixBytes)
 {
 	unsigned char c;
 	address at;
@@ -248,7 +248,7 @@ static int near lengthOfCall(register int prefixBytes)
 	return 0;
 }
 
-static int near pascal isPrefix(register address *at)
+static int near pascal isPrefix(address *at)
 {
 	return lookUp(prefixes, readByte(at)) == -1 ? 0 : 1;
 }
@@ -257,8 +257,8 @@ static int near pascal isPrefix(register address *at)
 static int near lengthToStepOver(void)
 {
 	address at;
-	register int prefixBytes;
-	register int length;
+	int prefixBytes;
+	int length;
 
 	at = programCounter;
 	for (prefixBytes = 0; ; prefixBytes++, at.offset++)
@@ -275,7 +275,7 @@ int far runsByLines(void)
 static int near stepOverLibrary(void)
 {
 	address at;
-	register int c;
+	int c;
 
 	if (isWindows()) {
 		c = (unsigned char)readByte(&programCounter);
@@ -283,7 +283,7 @@ static int near stepOverLibrary(void)
 		if ((resumeManner == RUN_TRACE_SLOWLY || resumeManner == RUN_CHECK) && (c == I_CALL_FAR || c == I_GROUP)
 		 && followCall(&at) && !isLoadedSegment(at.segment)) {
 			address after;
-			register int length = lengthToStepOver();
+			int length = lengthToStepOver();
 
 			after = programAt;
 			after.offset += length;
@@ -316,7 +316,7 @@ static int far waitsForReturn(void)
 static void near goOn(void)
 {
 	if (resumeManner == RUN_STEP || resumeManner == RUN_STEP_SLOWLY && !waitsForReturn()) {
-		register int length = lengthToStepOver();
+		int length = lengthToStepOver();
 
 		if (length) {
 			address after;
@@ -431,7 +431,7 @@ static void near goOn(void)
 			saveStep();
 			if (resumeFrom.segment == 0) {
 				address at;
-				register int length;
+				int length;
 
 				at = programCounter;
 				if ((length = followCall(&at)) != 0) {
@@ -453,7 +453,7 @@ static void near goOn(void)
 /* puts the points into the line where the program stands. 0 when it has to be run by instructions */
 static int near watchLine(void)
 {
-	register int hasNext;
+	int hasNext;
 
 	if (resumeManner != RUN_TO_SOURCE) {
 		currentLineBegin = programAt;
@@ -513,7 +513,7 @@ static int near isAtBreakpoint(void)
 static void near go(void)
 {
 	char isInt3;
-	register window *w;
+	window *w;
 
 	resumeFrom.segment = onStopPoint = 0;
 	if (programCanRun() || mayRun()) {
@@ -560,8 +560,8 @@ static void near go(void)
 
 void far runToReturn(void)
 {
-	register activation *caller;
-	register pairs *calls;
+	activation *caller;
+	pairs *calls;
 	address at;
 
 	calls = callList();
@@ -575,7 +575,7 @@ void far runToReturn(void)
 		shortBeep();
 }
 
-void far pascal runToAddress(register address *a)
+void far pascal runToAddress(address *a)
 {
 	if (canBreakAt(a)) {
 		typeOfStop = UNTIL_ADDRESS;
@@ -588,7 +588,7 @@ void far pascal runToAddress(register address *a)
 /* 0, or the text of an address */
 char * far askRunAddress(void)
 {
-	register char *answer, *proposal;
+	char *answer, *proposal;
 
 	if (!programCanRun()) {
 		if (!mayRun())
@@ -600,10 +600,10 @@ char * far askRunAddress(void)
 	return answer;
 }
 
-int far runToText(register char *text)
+int far runToText(char *text)
 {
 	address at;
-	register int found;
+	int found;
 
 	if ((found = evaluateAddress(text, &at, programCs)) != 0)
 		runToAddress(&at);
@@ -635,7 +635,7 @@ void far runProgram(void)
 #define DOS_SEGMENTS	0x500		/* below this DOS is taken to be */
 
 /* SEGMENT is the screen's, or DOS's, whose functions may write to the screen */
-int far pascal isScreenSegment(register unsigned segment)
+int far pascal isScreenSegment(unsigned segment)
 {
 	return segment >= SCREEN_MEMORY && segment < SCREEN_MEMORY_END || segment < DOS_SEGMENTS;
 }
@@ -674,7 +674,7 @@ void far animateStep(void)
 int far canRun(char mode)
 {
 	char kept = resumeManner;
-	register int can = 0;
+	int can = 0;
 
 	resumeManner = mode;
 	if (programCanRun() || mayRun())
@@ -685,8 +685,8 @@ int far canRun(char mode)
 
 int far askAnimate(void)
 {
-	register int can = 0;
-	register char *text;
+	int can = 0;
+	char *text;
 	int tenths;
 
 	sprintf(tenthsDigits, "%d", animateDelay);
@@ -749,12 +749,12 @@ static void near afterEvaluating(void)
 }
 
 /* does what a breakpoint has to do when the program is there. 1 when the program is to stop */
-static int near tryBreakpoint(register breakpoint *b)
+static int near tryBreakpoint(breakpoint *b)
 {
 	char happened = 0;
 	char stops = 0;
 	address at;
-	register int i;
+	int i;
 
 	switch (b->condition) {
 	case BC_ALWAYS:
@@ -825,8 +825,8 @@ static int near tryBreakpoint(register breakpoint *b)
 static int near pascal tryGlobals(breakpoint **which)
 {
 	char stops = 0;
-	register breakpoint *b;
-	register int n = 1;
+	breakpoint *b;
+	int n = 1;
 
 	while ((b = breakpointNumbered(n++)) != 0 && b->isGlobal != 0)
 		if (!b->disabled && b->u.hardware == NO_HARDWARE && (stops = tryBreakpoint(b)) != 0) {
@@ -840,7 +840,7 @@ static int near pascal tryGlobals(breakpoint **which)
 
 /* goes on as STEPDONE.C has said. Returns only when a line is done: -1, or, when the program runs freely, whether there is
    a breakpoint here */
-static int near pascal decide(register int how, register breakpoint **which)
+static int near pascal decide(int how, breakpoint **which)
 {
 	switch (how) {
 	case GO_STOP:
@@ -871,8 +871,8 @@ static void near programHasEnded(void)
 {
 	char *text;
 	union REGS r;
-	register int file;
-	register int code;
+	int file;
+	int code;
 
 	for (file = 0; file < 5; file++) {	/* its standard files: "not at the end" again, after a Ctrl-Z */
 		_AX = DOS_GET_DEVICE;
@@ -903,8 +903,8 @@ static void near programHasEnded(void)
 /* brings all windows up to date, and shows the place in a Module window or the CPU window */
 void far showWhereStopped(void)
 {
-	register window *cpu;
-	register int shown;
+	window *cpu;
+	int shown;
 
 	reopenFiles();
 	redraw = 1;
@@ -955,8 +955,8 @@ void far programStopped(void)
 	breakpoint *b;
 	char stops;
 	char text[80];
-	register int how;
-	register int n;
+	int how;
+	int n;
 
 	if (programState == PS_ENDED) {
 		if (!allowPspSwitch) {
@@ -1229,15 +1229,16 @@ int far showStatus(void)
 /* runs a function of the program. It returns to its own first instruction: there an INT 3 waits after that has run once,
    and SP shows whether it has returned. HOW: CALL_.
    match: it is an int, but gives no value */
-int far pascal callProgram(address *function, register int how, int ownStack)
+int far pascal callProgram(address *function, int how, int ownStack)
 {
 	int keptSP = savedStackPointer;
 	int wasShown = programShown;
 	int saveBP;
-	register char *stack;
+	char *stack;
 
 	callRuns = 1;
-	if ((stack = newZeroed(CALL_STACK)) != 0) {
+	stack = newZeroed(CALL_STACK);
+	if (stack) {
 		if (ownStack != 0)
 			savedStackPointer = (int)(stack + CALL_STACK);
 		if (!saveFrame(&jumpBack)) {
@@ -1296,7 +1297,7 @@ int far mayRun(void)
 
 void far keepEmulatorVectors(void)
 {
-	register int n;
+	int n;
 
 	for (n = EMULATOR_FIRST; n <= EMULATOR_VECTORS; n++)
 		vectorsOfEmulator[n - EMULATOR_FIRST] = vectorOf(n);
@@ -1304,7 +1305,7 @@ void far keepEmulatorVectors(void)
 
 void far restoreEmulatorVectors(void)
 {
-	register int n;
+	int n;
 
 	if (vectorsOfEmulator[0] != 0)
 		for (n = EMULATOR_FIRST; n <= EMULATOR_VECTORS; n++)
@@ -1336,7 +1337,7 @@ int far isAtStart(void)
 
 /* the overlay manager has done something with the overlay whose stub is SEGMENT. KIND: OVERLAY_CALLED, OVERLAY_GONE, or it
    was loaded for a return. OFFSET: where the program goes on in it, or 0FFFFh when it does not go there now */
-void far pascal overlayEvent(register int kind, register unsigned segment, unsigned offset)
+void far pascal overlayEvent(int kind, unsigned segment, unsigned offset)
 {
 	int waits = 0;
 	address at;
@@ -1393,8 +1394,8 @@ void far findPlaceOnce(void)
 /* goes back one instruction or line in the history of execution */
 void far stepBack(void)
 {
-	register int steps;
-	register int byInstruction;
+	int steps;
+	int byInstruction;
 
 	if (historyExists != 0) {
 		byInstruction = stepsInstructions();

@@ -8,7 +8,7 @@ static listPane *oldList;
 static int oldChosen;
 static char oldCursor;			/* the cursor stands in the line, as when text can be typed there */
 
-void far oldShowLines(register window *w, register int what)
+void far oldShowLines(window *w, int what)
 {
 	if (oldCursor)
 		showListAndCursor(w, oldList, what);
@@ -16,7 +16,7 @@ void far oldShowLines(register window *w, register int what)
 		showList(w, oldList, what);
 }
 
-void far oldMarkLine(window *w, register int line)
+void far oldMarkLine(window *w, int line)
 {
 	oldList->marked = oldChosen = line;
 }

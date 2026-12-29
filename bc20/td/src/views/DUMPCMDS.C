@@ -43,7 +43,7 @@ list *oldBlocks;				/* ... addresses of blocks ... */
 list *blockFiles;			/* ... and files */
 char screenGiven = 0;			/* giveScreenFor() has done it */
 
-static void near pascal giveScreenFor(register int port)
+static void near pascal giveScreenFor(int port)
 {
 	screenGiven = 0;
 	if (!linkOpen && port >= FIRST_VIDEO_PORT && port <= LAST_VIDEO_PORT) {
@@ -60,7 +60,7 @@ static void near returnScreen(void)
 
 /* the address and the length of a block, out of *TEXT; 0 after a message. An offset alone is one of the program's DS: the
    segment that the callers have put in AT is lost */
-static int far pascal blockIn(char **text, register address *at, register long *count)
+static int far pascal blockIn(char **text, address *at, long *count)
 {
 	at->segment = programDs;
 	if (parseTypedAddressOrValue(text, at, AN_ADDRESS, 0)) {
@@ -77,8 +77,8 @@ static int far pascal blockIn(char **text, register address *at, register long *
 static int far pascal askBlock(int title, address *at, long *count)
 {
 	char *s;
-	register int answered = 0;
-	register char *text;
+	int answered = 0;
+	char *text;
 
 	if ((text = askText(&headings[title], &oldBlocks)) != 0) {
 		s = text;
@@ -88,7 +88,7 @@ static int far pascal askBlock(int title, address *at, long *count)
 	return answered;
 }
 
-static void near pascal fill(register address *to, unsigned long count, char c)
+static void near pascal fill(address *to, unsigned long count, char c)
 {
 	address at;
 
@@ -102,11 +102,11 @@ static void near pascal fill(register address *to, unsigned long count, char c)
 	target->fillMemory(at, c, count);
 }
 
-int far clearBlock(register window *w)
+int far clearBlock(window *w)
 {
 	address at;
 	long count;
-	register cpuData *d = CPU(w);
+	cpuData *d = CPU(w);
 
 	at.segment = d->data.at.segment;
 	if (askBlock(ASK_CLEAR, &at, &count)) {
@@ -125,8 +125,8 @@ int far fillMemoryBlock(window *w)
 	address value;
 	long count;
 	char *s;
-	register char *text;
-	register cpuData *d = CPU(w);
+	char *text;
+	cpuData *d = CPU(w);
 
 	done = 0;
 	if ((text = askText(&headings[ASK_FILL], &oldBlocks)) != 0) {
@@ -149,8 +149,8 @@ int far moveMemoryBlock(window *w)
 	address from, to;
 	unsigned long count;
 	char *s;
-	register char *text;
-	register cpuData *d = CPU(w);
+	char *text;
+	cpuData *d = CPU(w);
 
 	done = 0;
 	if ((text = askText(&headings[ASK_MOVE], &oldBlocks)) != 0) {
@@ -183,8 +183,8 @@ int far loadBlock(window *w)
 	address at;
 	long count;
 	char *name;
-	register cpuData *d = CPU(w);
-	register int file;
+	cpuData *d = CPU(w);
+	int file;
 
 	done = 0;
 	if ((name = chooseFileName(&headings[ASK_READ_FILE], anyFile, FILE_EXISTS, &blockFiles)) != 0) {
@@ -212,8 +212,8 @@ int far storeToFile(window *w)
 	int done;
 	address at;
 	long count;
-	register char *name;
-	register int file;
+	char *name;
+	int file;
 
 	done = 0;
 	if ((name = chooseFileName(&headings[ASK_WRITE_FILE], noText, FILE_NEW, &blockFiles)) != 0) {
@@ -231,7 +231,7 @@ int far storeToFile(window *w)
 	return done;
 }
 
-static int near pascal askPort(register int *port)
+static int near pascal askPort(int *port)
 {
 	address at;
 
@@ -242,13 +242,14 @@ static int near pascal askPort(register int *port)
 	return 0;
 }
 
-static int near pascal askPortValue(register int *port, int *value)
+static int near pascal askPortValue(int *port, int *value)
 {
 	int answered;
-	register char *text;
+	char *text;
 
 	answered = 0;
-	if ((text = askText(&headings[ASK_PORT_VALUE], &portValues)) != 0) {
+	text = askText(&headings[ASK_PORT_VALUE], &portValues);
+	if (text) {
 		if (twoNumbers(text, port, value) == 2) {
 			giveScreenFor(*port);
 			answered = 1;
@@ -258,11 +259,11 @@ static int near pascal askPortValue(register int *port, int *value)
 	return answered;
 }
 
-static void near pascal showPort(register int port, int value, char isWord)
+static void near pascal showPort(int port, int value, char isWord)
 {
 	message m;
 	char text[82];
-	register char *s;
+	char *s;
 
 	returnScreen();
 	sprintf(text, "Port: %u 0x%x, value: %d 0x", port, port, value);

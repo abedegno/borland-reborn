@@ -37,7 +37,7 @@ long symbolsAt;				/* in the input */
 unsigned entryCount;			/* in the directory */
 
 /* where type NUMBER is. BASE is the module's first type. */
-long typeAddress(long base, register int number)
+long typeAddress(long base, int number)
 {
 	struct CV_TYPE type;
 
@@ -52,7 +52,7 @@ long typeAddress(long base, register int number)
 /* The two next are for sort(). The segments are put in the order of their addresses. */
 
 /* for sort(): by address, with a and b the numbers of two segments */
-static int far pascal compareSegments(register int a, register int b)
+static int far pascal compareSegments(int a, int b)
 {
 	long difference;
 	struct SEGMENT first;
@@ -71,7 +71,7 @@ static int far pascal compareSegments(register int a, register int b)
 }
 
 /* for sort() */
-static void far pascal swapSegments(register int a, register int b)
+static void far pascal swapSegments(int a, int b)
 {
 	struct SEGMENT first;
 	struct SEGMENT second;
@@ -167,9 +167,9 @@ static void near readModules(void)
 }
 
 /* how many members an enumeration has. Adds their names. */
-static int near pascal countValues(long base, register unsigned number)
+static int near pascal countValues(long base, unsigned number)
 {
-	register int n;
+	int n;
 	struct CV_TYPE type;
 	long start;
 	unsigned char c;
@@ -210,7 +210,7 @@ static int near pascal countValues(long base, register unsigned number)
 
 /* adds what a module's types become to symbols, types and members: a typedef is a symbol, the others are
    types. Names go to addName() */
-static void near pascal countTypeRecords(long at, unsigned length, register int *symbols, register int *types,
+static void near pascal countTypeRecords(long at, unsigned length, int *symbols, int *types,
 	int *members, struct LIST *list)
 {
 	long base;
@@ -296,7 +296,7 @@ static void near pascal countTypeRecords(long at, unsigned length, register int 
 static void near countTypes(void)
 {
 	register int i;
-	register int number;
+	int number;
 	struct CV_ENTRY entry;
 	int symbols;
 	int types;
@@ -408,8 +408,8 @@ static int near pascal countSymbols(long at, unsigned length, register struct LI
 /* the symbols and scopes of all modules. Their scopes go into their segments in the temporary file */
 static void near countScopes(void)
 {
-	register int i;
-	register int number;
+	int i;
+	int number;
 	int scopes;
 	struct CV_ENTRY entry;
 	struct LIST *list;
@@ -499,7 +499,7 @@ static void near countModules(void)
 static void near countPublics(long at, unsigned length, struct LIST *list)
 {
 	register unsigned done;
-	register unsigned size;
+	unsigned size;
 	struct CV_PUBLIC public;
 
 	done = 0;
@@ -516,7 +516,7 @@ static void near countPublics(long at, unsigned length, struct LIST *list)
 void countGlobals(void)
 {
 	register int i;
-	register struct LIST *list;
+	struct LIST *list;
 	struct CV_ENTRY entry;
 
 	list = newList();
@@ -546,7 +546,7 @@ static void near countAll(void)
 }
 
 /* TAIL is the end of the file */
-void readDirectory(register struct CV_HEADER *tail)
+void readDirectory(struct CV_HEADER *tail)
 {
 	long size;
 	long length;

@@ -9,7 +9,7 @@
 /* take the current window off the screen, and make the next one that is on it the current one */
 void far closeCurrent(void)
 {
-	register int n = 1;
+	int n = 1;
 
 	frontWindow->flags |= WF_CLOSED;
 	forgetClosed();
@@ -24,7 +24,7 @@ void far closeCurrent(void)
 /* open the window that was closed last again; 0 when there is none */
 int far undoClose(void)
 {
-	register window *w;
+	window *w;
 
 	if (closedWindow) {
 		w = closedWindow;
@@ -50,8 +50,8 @@ void far forgetClosed(void)
    caller opens a new one */
 int far pascal showKind(int kind)
 {
-	register window *w;
-	register int n;
+	window *w;
+	int n;
 
 	for (n = listCount(windows); n > 0; n--) {
 		w = listItem(windows, n);
@@ -70,26 +70,26 @@ int far pascal showKind(int kind)
 }
 
 /* for findWindow */
-int far isOpenOfKind(register window *w, register int kind)
+int far isOpenOfKind(window *w, int kind)
 {
 	return w->kind == kind && !(w->flags & WF_CLOSED);
 }
 
 /* the first window of KIND from the front, or 0 */
-window * far pascal findKind(register int kind)
+window * far pascal findKind(int kind)
 {
 	return findWindow((windowTest)isOpenOfKind, (void *)kind);
 }
 
 #ifdef PROFILER
 /* for findWindow */
-int far isShownOfKind(register window *w, register int kind)
+int far isShownOfKind(window *w, int kind)
 {
 	return w->kind == kind && !(w->flags & WF_CLOSED) && !(w->flags & WF_ICON);
 }
 
 /* as findKind(), but no window that is an icon */
-window * far pascal openWindowOfKind(register int kind)
+window * far pascal openWindowOfKind(int kind)
 {
 	return findWindow((windowTest)isShownOfKind, (void *)kind);
 }

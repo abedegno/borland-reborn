@@ -60,21 +60,15 @@ struct kind {
 char drawnLine[81];			/* what numberedName() has made */
 
 /* what to do when there is no memory for a new window's data; the result is for the caller to pass on */
-int far pascal noRoomForWindow(register void *block)
+int far pascal noRoomForWindow(void *block)
 {
 	dispose(block);
 	outOfMemory();
 	return 0;
 }
 
-#ifdef PROFILER
-#define KIND_REGISTER			/* K gets the register, as less is done with W */
-#else
-#define KIND_REGISTER	register
-#endif
-
 /* put the name of W into TO: the kind, and which module, file or address it shows; 0 for a window without kind */
-int far kindName(KIND_REGISTER window *w, register char *to)
+int far kindName(window *w, char *to)
 {
 	struct kind *k;
 
@@ -106,8 +100,8 @@ int far kindName(KIND_REGISTER window *w, register char *to)
 /* line N of the list of windows */
 char * far numberedName(int n)
 {
-	register char *p = drawnLine;
-	register window *w;
+	char *p = drawnLine;
+	window *w;
 
 	if (n <= ALT_WINDOWS) {
 		n = windowNumber(w = nthNumberSlot(n - 1));
@@ -130,19 +124,19 @@ int far countOpen(void)
 }
 
 /* the window in line N of the list or of the menu */
-window * far pascal findNumber(register int n)
+window * far pascal findNumber(int n)
 {
 	return n <= ALT_WINDOWS ? nthNumberSlot(n - 1) : nthBeyondNine(n);
 }
 
 /* the keys that the list of windows does not know: a digit chooses the window with that number, Del closes the selected one */
-int far windowPickKey(register listPane *l, int key)
+int far windowPickKey(listPane *l, int key)
 {
 	window *w;
 
 	if (HAS_CHARACTER(key) && isDigit(key & 0xFF)) {
 		if ((w = numberedWindow((key & 0xFF) - '1')) != 0) {
-			register int n;
+			int n;
 
 			for (n = 0; nthNumberSlot(n) != w; n++)
 				;
@@ -150,7 +144,7 @@ int far windowPickKey(register listPane *l, int key)
 			return -1;
 		}
 	} else if (isDeleteKey(key)) {
-		register window *chosen;
+		window *chosen;
 
 		if ((chosen = findNumber(l->line)) != 0) {
 			bringToFront(chosen);
@@ -165,7 +159,7 @@ int far windowPickKey(register listPane *l, int key)
 /* "Window pick": 0 when none was chosen */
 window * far pickWindow(void)
 {
-	register int n;
+	int n;
 
 	if (listCount(windows) > (closedWindow ? 1 : 0)
 	&& (n = pickFromList(&listTitles[PICK_A_WINDOW], (lineText)numberedName, 0L, (lineCounter)countOpen, windowPickKey, 0L,
@@ -181,14 +175,14 @@ window * far pickWindow(void)
 
 /* make W an icon, or an icon a window again. The places for icons begin at the lower right corner and go up; the next column is to the
    left. An icon goes to the first place where none is, and behind all windows */
-void far toggleIcon(register window *w)
+void far toggleIcon(window *w)
 {
 	rectangle frame, screen;
 	window *old;
 	int column;
 	char *title;
 	window *other;
-	register int n;
+	int n;
 
 	if (w) {
 		if (w->flags & WF_ZOOMED)
@@ -234,7 +228,7 @@ void far toggleIcon(register window *w)
 }
 
 /* W is never to be zoomed: its frame gets no symbol for it, and F5 does nothing */
-void far noZoom(register window *w)
+void far noZoom(window *w)
 {
 	if (w)
 		w->flags |= WF_NOZOOM;
@@ -247,10 +241,10 @@ void far noZoom(register window *w)
 #endif
 
 /* put the first nine windows into the Window menu, behind its commands, and "Window pick..." when there are more */
-void far addWindows(register menuItem *items)
+void far addWindows(menuItem *items)
 {
 	int count;
-	register int n;
+	int n;
 
 	count = OPEN_WINDOWS;
 	items += FIXED_ITEMS;

@@ -65,7 +65,7 @@ unsigned far getPsp(void)
 	return r.x.bx;
 }
 
-void far pascal setPsp(register unsigned psp)
+void far pascal setPsp(unsigned psp)
 {
 	union REGS r;
 
@@ -76,7 +76,7 @@ void far pascal setPsp(register unsigned psp)
 	}
 }
 
-void far pascal switchPsp(register unsigned psp)
+void far pascal switchPsp(unsigned psp)
 {
 	if (allowPspSwitch)
 		setPsp(psp);
@@ -138,7 +138,7 @@ void far runProgram(void)
 	startRunning();
 }
 
-void far pascal stateText(register char *to)
+void far pascal stateText(char *to)
 {
 	sprintf(to, stateTexts[programState], stoppedAt);
 }
@@ -166,8 +166,8 @@ void far pascal stopForUser(int state)
 {
 	address at;
 	union REGS r;
-	register window *front = 0;
-	register window *profile;
+	window *front = 0;
+	window *profile;
 
 	if (!linkOpen)
 		pspNow = getPsp();

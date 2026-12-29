@@ -54,7 +54,7 @@ static int near readByte(void)
 }
 
 /* waits until there is room, and sends a byte */
-static void near pascal writeByte(register char c)
+static void near pascal writeByte(char c)
 {
 	while (!(inportb(port + STATUS) & SENT))
 		;
@@ -64,8 +64,8 @@ static void near pascal writeByte(register char c)
 /* the port's interrupt: the first byte of a packet has come. Takes the rest here and now. */
 static void interrupt receive(void)
 {
-	register unsigned char *p;
-	register unsigned n;
+	unsigned char *p;
+	unsigned n;
 
 	p = (unsigned char *)&reply;
 	if (!linkOpen)
@@ -100,7 +100,7 @@ static void near startReceiving(void)
 }
 
 /* opens the serial port: comPort is 0 for COM1, 1 for COM2, speed 0 to 3. Always returns 1 */
-int far pascal openLink(register int comPort, register int speed)
+int far pascal openLink(int comPort, int speed)
 {
 	if (comPort == 1) {
 		irq = 3;
@@ -155,7 +155,7 @@ void far sendPacket(void)
 {
 	unsigned n;
 	long start;
-	register char *p;
+	char *p;
 
 	p = send.data;
 	n = send.length;
