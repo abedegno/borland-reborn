@@ -32,7 +32,7 @@ dontDraw:
 	ret
 
 ; writes the character AL at BX, CX, if it is inside the clipping rectangle. Only the right and lower
-; edges count, and for the size of 8 pixels. bug: larger characters are drawn over them (only read)
+; edges count, and for the size of 8 pixels. bug: larger characters are drawn over them
 drawChar:
 	and	bx, bx
 	js	dontDraw

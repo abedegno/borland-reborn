@@ -29,7 +29,7 @@ findChar:
 	sub	bp, 80h*8
 	mov	ax, es:[bx]
 	and	ax, ax
-	jz	@@blank			; bug: a font at offset 0 of its segment is taken for none (only read)
+	jz	@@blank			; bug: a font at offset 0 of its segment is taken for none
 	add	bp, ax
 	mov	ax, es:[bx+2]
 	mov	es, ax

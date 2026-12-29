@@ -62,23 +62,23 @@ def requirements():
     return None
 
 
-# Where the pads go (the README's points). The anchors are ;@ address comments where there is
-# one; the uninitialized data has none, so its points are names.
+# Where the pads go (the README's points): before or after the line that begins with the name
+# given. A routine or table that is renamed in src/ needs its new name here.
 POINTS = {
-    'SEG1 start':              Pad('TASMX1.ASM', r';@00000$'),
-    'SEG1 PARSE_HEX_LONG':     Pad('TASMX1.ASM', r';@04F91$'),
-    'SEG1 DIR_INCLUDE':        Pad('TASMX2.ASM', r';@0DB21$'),
-    'SEG2 HEADING_SYMBOLS':    Pad('TASMX2B.ASM', r';@114FC$'),
-    'SEG3 start':              Pad('TASMX2B.ASM', r';@14F20$'),
-    'SEG4 FIND_OPTION':        Pad('TASMX2B.ASM', r';@16399$'),
-    'data start':              Pad('TASMX3.ASM', r';@1672B$', 'data'),        # EXIT_CODE
-    'data middle':             Pad('TASMX3.ASM', r';@186B6$', 'data'),        # MEMBER_VALUE_ROUTINES
-    'uninit start':            Pad('TASMX3.ASM', r';@19DB0$', 'bss', 'after'),  # after DATA_END
+    'SEG1 start':              Pad('TASMX1.ASM', r'^WRITE_OUT_LINE_NEAR:'),
+    'SEG1 PARSE_HEX_LONG':     Pad('TASMX1.ASM', r'^PARSE_HEX_LONG:'),
+    'SEG1 DIR_INCLUDE':        Pad('TASMX2.ASM', r'^DIR_INCLUDE:'),
+    'SEG2 HEADING_SYMBOLS':    Pad('TASMX2B.ASM', r'^HEADING_SYMBOLS:'),
+    'SEG3 start':              Pad('TASMX2B.ASM', r'^EXPAND_MESSAGE:'),
+    'SEG4 FIND_OPTION':        Pad('TASMX2B.ASM', r'^FIND_OPTION:'),
+    'data start':              Pad('TASMX3.ASM', r'^EXIT_CODE\b', 'data'),
+    'data middle':             Pad('TASMX3.ASM', r'^MEMBER_VALUE_ROUTINES\b', 'data'),
+    'uninit start':            Pad('TASMX3.ASM', r'^DATA_END\b', 'bss', 'after'),
     'before LINE_BUFFER':      Pad('TASMX3.ASM', r'^LINE_BUFFER\b', 'bss'),
     'before the stack':        Pad('TASMX3.ASM', r'^STACK_BOTTOM\b', 'bss'),
     'stub messages':           Pad('STUB.ASM', r"\t'tasm\.exe', 0$", 'data'),
     # negative control: inside the dispatch table of the directives
-    'inside STATEMENT_HANDLER_TABLE': Pad('TASMX3.ASM', r';@18852$', 'data', 'after'),
+    'inside STATEMENT_HANDLER_TABLE': Pad('TASMX3.ASM', r'^STATEMENT_HANDLER_TABLE\b', 'data', 'after'),
 }
 SEG1 = ['SEG1 start', 'SEG1 PARSE_HEX_LONG', 'SEG1 DIR_INCLUDE']
 OTHER_CODE = ['SEG2 HEADING_SYMBOLS', 'SEG3 start', 'SEG4 FIND_OPTION']

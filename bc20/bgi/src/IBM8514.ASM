@@ -160,8 +160,8 @@ writeX		dw	0
 writeY		dw	0
 
 ; 34h: read the image at CX, DX into ES:BX, which starts with its width and height, less 1.
-; bug: these go to the adapter as its counts, so the last column and row are left out. Only read, and
-; the definition of the interface was not at hand
+; It asks for these, 40 x 30 for an image of 41 x 31. bug, if the adapter interface takes them as counts: the
+; last column and row are left out. The definition of the interface was not at hand
 saveBitmap:
 	mov	readX, cx
 	mov	readY, dx
@@ -439,7 +439,7 @@ install:
 	mov	modes, ax
 	and	cl, 1
 	mov	screenMode, cl
-	call	findAI			; bug: that there is none is not reported: dsError stays 0 (only read)
+	call	findAI			; bug: that there is none is not reported: dsError stays 0
 	push	cs
 	pop	es
 	mov	bl, screenMode
@@ -685,7 +685,8 @@ fillGiven:
 	pop	bx
 	pop	es
 	mov	al, HLINE
-	push	bp			; callAI's work, but with the block in ES
+	push	bp			; callAI's work, but with the block in ES. bug: it does not look whether there is
+					; an interface, and calls the address in interrupt 0's vector
 	mov	bp, sp
 	push	di
 	push	si

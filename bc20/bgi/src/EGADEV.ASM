@@ -102,7 +102,8 @@ bmuShowPage:
 
 pixelsReady	db	0			; FFh: the card is set for putPixel
 
-; to graphics: sets the card for many calls of putPixel. getPixel ends that, but leaves the flag (only read)
+; to graphics: sets the card for many calls of putPixel. bug: getPixel ends that,
+; but leaves the flag, so the next putPixel does not set the card again: it writes black (seen in a run)
 bmuGraphics:
 	mov	cs:pixelsReady, 0FFh
 	call	startColor

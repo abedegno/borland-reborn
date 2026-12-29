@@ -64,20 +64,44 @@ character a table of strokes. There is no source to recover for them.
   2.00 that are 79 bytes shorter (EGAVGA: 191). Turbo C++ 1.00 and 1.01 and Turbo Pascal 6.0 have the same six
   files as Borland C++ 2.0. Turbo C 1.5 has version 1.00 of "31 September 1987".
 
+## The padded builds
+
+`make padtest` (a bit more than a minute; needs DOSBox-X) builds the drivers with 3, 16 and 21 bytes put in at the start of
+each module, and with a byte behind every procedure. [tests/PICTURES.C](tests/PICTURES.C), compiled with Borland C++ 2.0, draws
+about 20 pictures with each and with Borland's drivers: lines, bars, fills, arcs, characters, images, palettes, pages. The
+screen's memory after each picture, the calls of the video BIOS and what the functions return are the same in all 19 runs.
+So no address in the sources is written as a number, as far as the pictures reach the code. With one wrong byte in a fill
+pattern, the pictures with that pattern differ, and only those.
+
+| Driver | Modes | |
+|---|---|---|
+| CGA | all six, with the MCGA's 640 x 480 | on an emulated VGA |
+| HERC | its one | on an emulated Hercules card |
+| EGAVGA | EGA 0 and 1, EGA64 1, VGA 0 to 2 | on an emulated VGA, all four planes. Not EGAMONO |
+| ATT | 0, and 5 (640 x 400) | 5 only as bytes in memory: the emulator has no such card |
+| PC3270 | its one | only as bytes in memory, for the same reason |
+| IBM8514 | both | the test program plays IBM's adapter interface and writes down its calls. No adapter draws them |
+
 ## What the code shows
+
+Seen in the runs of `make padtest`, which prints most of it:
+
+- A user's font for the characters 80h to FFh (interrupt 1Fh) is not found if it lies at offset 0 of its segment. The characters
+  stay blank.
+- The digit 0 is drawn as the letter O.
+- In PC3270, characters are not clipped at the left and upper side of the viewport.
+- EGAVGA: the driver has a call that prepares the card for many pixels. After it, one getPixel sets the card back, and the
+  next putPixel does not prepare it again: it writes a black pixel. The library in this repository never uses that call.
+- IBM8514 asks for 40 x 30 pixels to save an image of 41 x 31. If the adapter interface takes these numbers as counts, the last
+  column and row are missing. The other drivers use the same numbers as distances to the last ones.
+- IBM8514 draws characters larger than 8 pixels over the right and lower edge.
+- INSTALL in IBM8514 does not report that the adapter interface is missing: `graphresult` gives 0. Lines and bars then do nothing,
+  but `fillpoly` makes a far call to the address in interrupt 0's vector.
 
 Read in the code, not run:
 
-- A user's font for the characters 80h to FFh (interrupt 1Fh) is not found if it lies at offset 0 of its segment.
-- In PC3270, characters are not clipped at the left and upper side of the viewport.
-- The digit 0 is drawn as the letter O.
 - CGA, ATT, HERC and EGAVGA have a procedure for whole characters that nothing calls (`drawPacked`).
 - EGAVGA can start a mode of 320 x 200 and has pixel procedures for it, but offers no such mode.
-- EGAVGA: after the library's call for many pixels, one call of getPixel sets the card back, and the next putPixel
-  does not set it again.
-- IBM8514 saves an image without its last column and row, if the adapter interface takes the numbers it gets as
-  counts. The other drivers use the same numbers as distances to the last ones.
-- INSTALL in IBM8514 does not report that the adapter interface is missing. Its drawing functions then do nothing.
 - IBM8514 has unused tables for memory of 1 and 2 bits to a pixel, from the CGA family.
 - The flood fill of the CGA family takes the whole stack segment below its stack pointer as its list of
   places to look at. The library gives it the graphics buffer for a stack.

@@ -16,7 +16,7 @@ import interim_rtl as rtl
 TC = rtl.toolchains(R)
 B = os.path.join(R, 'build', 'link')
 ORIGINAL = os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE')
-MODULES = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7']
+MODULES = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M6B', 'M7']
 
 
 def main():
@@ -27,7 +27,7 @@ def main():
     cmd = ['node', os.path.join(rtl.EXHUME, 'tools', 'dosrun.mjs'), os.path.join(B, 'out'), '-t', '600',
            '-f', os.path.join(TC, 'BC20', 'BIN', 'TASM.EXE') + '=TASM251.EXE',
            '-f', os.path.join(TC, 'TC201', 'BIN', 'TLINK.EXE') + '=TLINK20.EXE']
-    # include files the modules share (DGROUP.INC: the names of TASM's variables)
+    # include files the modules share (the fields of TASM's records, flags and other constants, error numbers)
     for f in sorted(os.listdir(os.path.join(R, 'src'))):
         if f.upper().endswith('.INC'): cmd += ['-f', os.path.join(R, 'src', f)]
     for m in MODULES:

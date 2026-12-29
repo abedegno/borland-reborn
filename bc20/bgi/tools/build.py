@@ -44,7 +44,8 @@ def original(name):
              '--bc20 (docs/SETUP.md)')
 
 
-def build(name):
+def build(name, quiet=False):
+    """build one driver; True if it is identical. quiet: a changed build, no comparison"""
     number, modules, expected = DRIVERS[name]
     out = os.path.join(B, name)
     shutil.rmtree(out, ignore_errors=True)
@@ -74,6 +75,8 @@ def build(name):
     file = os.path.join(out, name + '.BGI')
     with open(file, 'wb') as f:
         f.write(data)
+    if quiet:
+        return False
     if sha(data) == expected:
         print(f'{name}.BGI: byte-identical to the original (SHA-256 {expected})')
         return True

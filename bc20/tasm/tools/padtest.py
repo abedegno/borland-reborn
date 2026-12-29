@@ -13,9 +13,10 @@ the same, with dates, times and the memory left masked.
     control    no pads: the comparison itself (and whether the build is byte-identical)
     odd        1, 2, 3 or 5 bytes at every point, odd sizes in the data
     p16        16 bytes at every point
-    p300       about 300 bytes at every point (CODE0 has room for about 1.6 KB in all)
-    negative   3 bytes inside the listing texts after TXT_COMMON, which the code addresses as
-               TXT_COMMON+k: the listings must come out wrong (it passes when they differ)
+    p300       about 300 bytes at every point, 250 in CODE0 (it has room for about 1.6 KB in all)
+    negative   2 bytes inside STATEMENT_HANDLER_TABLE, which the code indexes as a whole: the
+               directives after its first line go to the wrong handlers (it passes when the
+               outputs differ)
 
 The tests (tests/): T1 macros, structures, records, an include file, a cross-reference, /zi
 and .386, once plainly and once with /dEXTRA /m2 /w2; T2 errors, warnings and false
@@ -33,30 +34,31 @@ BIN = os.path.join(R, '..', '..', 'toolchains', 'BC20', 'BIN')
 if os.path.isdir(os.path.join(R, 'toolchain', 'BC20')):
     BIN = os.path.join(R, 'toolchain', 'BC20', 'BIN')
 
-# Where the pads go. The anchors are the ;@ address comments of Borland's layout, which a
-# rename does not touch. Code pads go at the start of a module's part of a segment (no short
+# Where the pads go: before the line that begins with the name given. A routine or table that
+# is renamed in src/ needs its new name here (padtest says which one it cannot find). Code pads go at the start of a module's part of a segment (no short
 # jump crosses them); not after PARSE_THREE_OPERANDS in CODE0, nor before the start of M1's
 # C0F9B (README: what is not position-independent).
 POINTS = {
-    'M1 CODE0':  Pad('M1.ASM', r';@00000$'),            # the first byte of the program
-    'M1 C1455':  Pad('M1.ASM', r';@14551$'),            # after C1455's lone RET
-    'M1 C1459':  Pad('M1.ASM', r';@1459C$'),            # the start-up code segment
-    'M2 C0F9B':  Pad('M2.ASM', r';@0FA44$'),
-    'M3 C0F9B':  Pad('M3.ASM', r';@1119A$'),
+    'M1 CODE0':  Pad('M1.ASM', r'^WRITE_OUT_LINE_NEAR:'),   # the first byte of the program
+    'M1 C1455':  Pad('M1.ASM', r'^OMF_BEGIN_RECORD:'),      # after C1455's lone RET
+    'M1 C1459':  Pad('M1.ASM', r'^PRINT_TOTALS:'),          # the start-up code segment
+    'M2 C0F9B':  Pad('M2.ASM', r'^ALLOC_EXACT:'),
+    'M3 C0F9B':  Pad('M3.ASM', r'^FREE_HASH_TABLE:'),
     'M3 CODE0':  Pad('M3.ASM', r'^\tassume\tcs:CODE0', where='after'),
-    'M4 CODE0':  Pad('M4.ASM', r';@03208$'),
-    'M4 C0F9B':  Pad('M4.ASM', r';@121FD$'),
-    'M5 CODE0':  Pad('M5.ASM', r';@03226$'),
-    'M5 C0F9B':  Pad('M5.ASM', r';@13ADA$'),
-    'M6 CODE0':  Pad('M6.ASM', r';@033D6$'),            # before 0F944h, as it must be
-    'DATA start':         Pad('M7.ASM', r';@15F61$', 'data'),   # DATA_START
-    'layout records':     Pad('M7.ASM', r';@162EC$', 'data'),   # among the listing layouts
-    'after SYMTAB_SECTIONS': Pad('M7.ASM', r';@1635E$', 'data'),
-    'before TXT_ORG_100H':   Pad('M7.ASM', r';@17D77$', 'data'),
-    'before STATEMENT_KEYWORDS': Pad('M7.ASM', r';@184C8$', 'data'),
-    'BSS start':          Pad('M7.ASM', r';@19819$', 'bss'),
-    # negative control: inside the run of texts after TXT_COMMON (TXT_COMMON+9 and on)
-    'inside TXT_COMMON run': Pad('M7.ASM', r';@16417$', 'data', where='after'),
+    'M4 CODE0':  Pad('M4.ASM', r'^ERROR_REPORT:'),
+    'M4 C0F9B':  Pad('M4.ASM', r'^APPEND_SOURCE_PLACE:'),
+    'M5 CODE0':  Pad('M5.ASM', r'^NEAR_PTR_TYPE:'),
+    'M5 C0F9B':  Pad('M5.ASM', r'^OBJ_FILE_INIT:'),
+    'M6 CODE0':  Pad('M6.ASM', r'^FREE_PENDING_LISTS:'),
+    'M6B CODE0': Pad('M6B.ASM', r'^SEGREG_REACHES_OPERAND:'),   # before PARSE_SECOND_OPERAND, as it must be
+    'DATA start':         Pad('M7.ASM', r'^DATA_START\b', 'data'),
+    'layout records':     Pad('M7.ASM', r'^LAYOUT_SYMBOL_TABLE\b', 'data'),   # among the listing layouts
+    'after SYMTAB_SECTIONS': Pad('M7.ASM', r'^SEGMENT_ALIGN_NAMES\b', 'data'),
+    'before TXT_ORG_100H':   Pad('M7.ASM', r'^TXT_ORG_100H\b', 'data'),
+    'before STATEMENT_KEYWORDS': Pad('M7.ASM', r'^STATEMENT_KEYWORDS\b', 'data'),
+    'BSS start':          Pad('M7.ASM', r'^FATAL_EXIT_SP\b', 'bss'),
+    # negative control: inside the dispatch table of the directives
+    'inside STATEMENT_HANDLER_TABLE': Pad('M7.ASM', r'^STATEMENT_HANDLER_TABLE\b', 'data', 'after'),
 }
 CODE = [p for p in POINTS if POINTS[p].kind == 'code']
 DATA = ['DATA start', 'layout records', 'after SYMTAB_SECTIONS', 'before TXT_ORG_100H',
@@ -72,12 +74,12 @@ CONFIGS = [
     Config('odd', cycle(CODE, [1, 3, 5, 2]) + cycle(DATA, [3, 5, 9, 11, 7]) + [('BSS start', 7)],
            note='1-11 bytes everywhere'),
     Config('p16', [(p, 16) for p in CODE + DATA + ['BSS start']], note='16 bytes everywhere'),
-    Config('p300', [('M1 CODE0', 301), ('M6 CODE0', 299), ('M3 CODE0', 301), ('M4 CODE0', 299),
-                    ('M5 CODE0', 301)] +
+    Config('p300', [('M1 CODE0', 251), ('M6 CODE0', 249), ('M6B CODE0', 251), ('M3 CODE0', 249),
+                    ('M4 CODE0', 251), ('M5 CODE0', 249)] +
            cycle([p for p in CODE if 'CODE0' not in p], [299, 301]) +
            cycle(DATA, [301, 299]) + [('BSS start', 301)], note='about 300 bytes everywhere'),
-    Config('negative', [('inside TXT_COMMON run', 3)], expect='differ',
-           note='3 bytes inside an item addressed as NAME+k: must differ'),
+    Config('negative', [('inside STATEMENT_HANDLER_TABLE', 2)], expect='differ',
+           note='2 bytes inside a dispatch table: must differ'),
 ]
 
 # (name, options with {o} for the output prefix, outputs)

@@ -4,4 +4,8 @@ PYTHON ?= $(if $(wildcard ../../.venv/bin/python),../../.venv/bin/python,python3
 check:
 	$(PYTHON) tools/build.py
 
-.PHONY: check
+# Borland's drivers and builds of ours with pads in them draw the same pictures in DOSBox-X
+padtest:
+	$(PYTHON) tools/padtest.py
+
+.PHONY: check padtest
