@@ -26,16 +26,13 @@ char * far pascal wordAtCursor(window *w, int full);	/* of a Module or File wind
 							   overloaded function with its arguments (inferred) */
 void far pascal shownPlace(window *w, sourcePlace *to);
 int far pascal sourceLanguage(window *w);		/* LANGUAGE_ */
-char * far dllListLine(int n);				/* for the list of DLLs, in scratch */
 void far openItsAgain(window *w);			/* its file, after DOS has closed it */
 void far forgetCursorPlace(void);			/* wordAtCursor() has been used */
-int far updateModule(window *w, char *close);		/* a windowTest that every window fails */
 int far askForModuleOrDll(void);			/* "Module..." of the View menu */
 void far viewPicked(int n);				/* the N-th module in the order of their names */
 int far editModuleFile(window *w);
 int far watchWord(window *w);
 int far pascal checkFileFound(sourcePlace *place, char tell);	/* 1 when there is the source; TELL: a message if not */
-int far moduleDialogHandler(dialog *d, int item, int event, void *context, int key);
 int far showAnyRoutine(window *w);			/* "Goto" */
 int far searchSource(window *w);
 int far previousTo(window *w);
@@ -51,10 +48,8 @@ void far pascal shrinkModuleLines(int lines);		/* the tiled Module window become
 int far switchSourceInWindow(window *w);		/* "File" of the local menu */
 
 /* ---- MODWIN.C: the window's pane, and finding the window */
-int far chooseLineColour(window *w, int line);		/* the pane's viewColourer */
 void far freeModule(window *w);				/* the window is closed */
 void far arrangeSource(window *w);
-int far isModule(window *w, int module);		/* a windowTest: W shows that module */
 void far pascal dropTextLines(window *w);		/* its lines are read again, as when tabs have another width */
 void far pascal loadSource(window *w, sourcePlace *place, int toFront);	/* another file, or the same one again */
 #ifdef PROFILER
@@ -69,7 +64,6 @@ void far pascal updateArrowsIn(sourcePlace *place);	/* the program has come to P
 void far pascal showModule(window *w);			/* draws it */
 int far moduleWindowKey(window *w, int key);
 void far showModulePane(window *w, int what);		/* PS_ */
-int far redrawArrow(window *w, sourcePlace *place);	/* a windowTest that every window fails */
 int far markInModule(window *w, int what);		/* PM_ */
 int far pascal showLineInModule(window *w, sourcePlace *place, int toFront);	/* in W. 0 when the source is not found */
 void far forgetSourceFile(void);			/* forgets the file of the Module window */

@@ -52,7 +52,6 @@ typedef struct {
 #define MIX_BOTH	2		/* the line of the source instead of the instruction */
 
 /* ---- REDRAW.C */
-int far redrawIfDump(window *w);
 
 /* ---- DUMPWIN.C */
 int far pascal placeOfDump(window *w, address *to);

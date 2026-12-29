@@ -38,10 +38,6 @@ int far useFunctionsKey(window *w, int key);
 int far markFunction(window *w, int what);
 void far arrangeClassPanes(window *w);
 void far freeClass(window *w);
-char * far dataMemberLine(int n, window *w);
-int far countData(window *w);
-char * far functionLineText(int n, window *w);
-int far numberFunctionLines(window *w);
 
 extern menuItem memberItems[];
 menu memberMenu = { memberItems, 0, 0, 0, ML_BAR, 0 };

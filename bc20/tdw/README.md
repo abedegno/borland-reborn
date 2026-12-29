@@ -6,7 +6,7 @@ as Turbo Profiler is. Where Windows needs something else, a source has `#ifdef T
 | | |
 |---|---|
 | Code | 43 segments, 323,936 bytes |
-| Equal and checked | **47 sources, 724 functions, 60,266 bytes** (matched.txt) |
+| Equal and checked | **47 sources, 629 functions, 60,266 bytes** (matched.txt) |
 | Same shape only | 1,884 of the 2,320 functions of the sources that compile, 196,741 bytes, addresses left out: a search, no proof |
 | Not linked yet | there is no build of the whole program |
 
@@ -32,6 +32,12 @@ It checks every source against the new tables, and keeps the old ones when somet
 ## The compiler
 
 Borland C++ 2.0's, `-mm -2 -WS -O -d -Z -v -Fc`, but not the one that was sold. It has the three changes that WRSETUP and WREMOTE
-need (../wrsetup/tools/windows.py) and a fourth: `|=`, `&=` and `^=` on a byte with a constant go by way of al. tools/setup.py makes
-it. That Borland's build had this rule is inferred from the code: with it all of these places are right with `|=` in the source, and
+need (../wrsetup/tools/windows.py) and two more; tools/setup.py makes it.
+
+The fourth: `|=`, `&=` and `^=` on a byte with a constant go by way of al. That Borland's build had this rule is inferred from the code: with it all of these places are right with `|=` in the source, and
 TD286.EXE, by Turbo C 2.01, shows that `|=` is what the source has. Two places are still wrong (HELP, ASMOPER; see PLAN.md).
+
+The fifth: when a source takes the address of a far function of its own, the segment is cs, but with a prototype before the definition
+the linker fills it in. Turbo C++ 1.00 and 1.01 do so, and the test can be read in their code; Borland C++ 2.0 has it only for data.
+That the build of TDW.EXE had it is inferred. All 47 sources agree with it, and `countGlobals` and `openIfClosed` only so. WRSETUP.EXE and
+WREMOTE.EXE come out byte-identical with it as well, so one build of the compiler can have made all three.

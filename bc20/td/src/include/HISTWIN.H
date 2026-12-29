@@ -19,7 +19,6 @@ int far showKeystrokeCode(window *w);			/* of the second */
 char * far keystrokeLine(int n, char *to);
 void far arrangeHistory(window *w);
 void far disposeHistoryLists(window *w);
-char * far instructionText(int n, char *to);
 int far instructionPaneKey(window *w, int key);
 int far stopsPaneKey(window *w, int key);
 void far showStepPane(window *w, int what);

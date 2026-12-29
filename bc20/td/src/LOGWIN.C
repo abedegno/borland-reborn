@@ -300,6 +300,7 @@ void far reportLog(register char *format, ...)
 	recordLine(line);
 }
 
+/* recordLine() for a pointer to a function */
 void far putString(register char *s)
 {
 	recordLine(s);

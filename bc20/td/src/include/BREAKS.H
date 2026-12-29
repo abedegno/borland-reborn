@@ -98,13 +98,10 @@ int far memoryForBreakpoint(void);
 int far pascal setBreakpoint(address *at);		/* its number, or 0 */
 int far newGlobalBreakpoint(void);
 void far pascal setExpression(expression *e, char *text, void *code, void *types);
-int far disposeBreakpoint(breakpoint *b);
 void far pascal clearBreakpoint(address *at);
 void far showBreakpoints(void);				/* in the Module and CPU windows */
 int far clearAllBreakpoints(void);
-int far plantBreakpoint(breakpoint *b);
 void far plantBreakpoints(void);			/* writes the INT3s before the program runs ... */
-int far liftBreakpoint(breakpoint *b);
 void far liftTemporary(void);
 void far liftBreakpoints(void);				/* ... and takes them away. The temporary one is gone then */
 void far pascal setTemporary(address *at);
@@ -121,7 +118,6 @@ void far pascal liftTemporaryIn(unsigned segment);
 void far pascal liftFrom(unsigned segment);		/* a segment goes away */
 void far keepContents(breakpoint *b);
 int far keepAllContents(void);				/* what is there now has not "changed" */
-int far relocate(breakpoint *b, segmentMove *move);
 void far breakpointsMoved(int segment, int number, int back);	/* for forEachSegment() */
 
 #define INT3		0xCC

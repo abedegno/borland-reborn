@@ -42,6 +42,14 @@ and compares the whole file with `IDE/TD.EXE`; if anything differs, it says what
 `make check` compares the sources one by one. It makes a copy of TD.EXE in `build/` the first time, and compiles and
 compares every source in `src/`. Both commands must stay green.
 
+`tools/check.py` is not enough where the order of the overlays depends on the source. That order is the one in which the source first
+names them, and only the link shows it: a source can be equal by itself and still change TD.EXE. After a change to a source with
+`#pragma codeseg`, link too: `tools/link.py`, and `tools/link.py --tprof` when Turbo Profiler has the source.
+
+Turbo Debugger for Windows is built from these sources, too ([../tdw](../tdw/)), and it shows something that TD.EXE hides. A far
+function whose address is taken in its own source has a prototype before its definition only if TDW needs it. A superfluous one leaves
+TD.EXE as it is, but changes TDW.EXE; `tools/check.py --tdw` finds it.
+
 In the copy of TD.EXE the 1,437 `INT 0FEh` in the overlay stubs are `INT 3Fh`, because Exhume looks for that number. The
 comparison is with this copy; nothing else in it is changed.
 

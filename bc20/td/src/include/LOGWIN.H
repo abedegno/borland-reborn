@@ -14,7 +14,6 @@ int far putComment(void);
 int far toggleLogging(void);
 char * far pauseSetting(void);
 void far reportLog(char *format, ...);
-void far putString(char *s);						/* recordLine() for a pointer to a function */
 int far showWindowsHeaps(void);
 void far showNewestLine(void);						/* opens the Log window, with the newest line selected */
 

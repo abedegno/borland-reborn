@@ -47,11 +47,6 @@ void far showParentsPane(window *w, int what);
 int far parentsKey(window *w, int key);
 int far selectParent(window *w, int what);
 void far hierarchyClosed(window *w);
-char * far nameLineText(int n);
-char * far treeLine(int n);
-int far countTree(void);
-char * far parentsLineText(int n);
-int far linesOfParentPane(void);
 void far pascal goToTreeLine(window *w, int line);
 
 char treeText[TREE_LINE];

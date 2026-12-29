@@ -194,7 +194,7 @@ void far pascal loadSource(register window *w, register sourcePlace *place, int 
 	showWindow(w);
 }
 
-/* sets the arrow, too: showView() begins at the line that it is on */
+/* the pane's viewColourer. It sets the arrow, too: showView() begins at the line that it is on */
 int far chooseLineColour(register window *w, int line)
 {
 	int number;
@@ -532,6 +532,7 @@ int far pascal codeAtCursor(register window *w, address *to)
 	return positionOfLine(to, &d->place);
 }
 
+/* a windowTest: W shows that module */
 int far isModule(register window *w, register int module)
 {
 	return w->kind == W_MODULE && DATA(w)->place.module == module;
@@ -562,6 +563,7 @@ int far pascal findPlaceInModule(register sourcePlace *place, char toFront)
 	return 0;
 }
 
+/* a windowTest that every window fails, so that findWindow() goes through all */
 int far redrawArrow(register window *w, register sourcePlace *place)
 {
 	if (w->kind == W_MODULE && (isModule(w, place->module) || DATA(w)->view->arrowLine))

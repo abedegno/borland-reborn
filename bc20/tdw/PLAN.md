@@ -64,6 +64,9 @@ Next is 3. What package 2 taught:
   them (MODWIN.C), and only tools/link.py of TD sees it, not check.py.
 - TDW is compiled with -v: at the end of a block with variables the compiler does not join equal tails. Its code shows the inner blocks.
 - `b = f(); if (b)` and `if ((b = f()) != 0)` give the registers another order in TDW, and the same in TD.
+- Addresses: a function whose address is taken with cs in its own source had no prototype before its definition; one whose segment
+  comes from the linker had. No function that is taken with cs is used before its definition. So a prototype that only the
+  function's own source could need must go when check.py --tdw shows `push cs` against a number.
 - Messages have other numbers in TDW from somewhere between 34 and 87 on: "DLL already in list" is 87 there and 90 in TD.
 - ASMPARSE: all code and _DATA are equal; the references to _BSS show two bases (7A5B, 7A60).
 - HEXTOOLS probably begins at 086E and not at 08CE.

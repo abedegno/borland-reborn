@@ -117,6 +117,7 @@ void far addStackPane(register window *w)
 #ifdef TDW
 #pragma codeseg
 #endif
+/* a windowTest: the first Stack window is drawn again */
 int far renewStack(register window *w)
 {
 	if (w->kind == W_STACK) {

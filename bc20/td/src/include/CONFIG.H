@@ -187,7 +187,6 @@ int far askSaveConfiguration(void);		/* asks what to save, and in which file */
 int far pascal loadWindowsFromFile(char *name);	/* only the windows from a configuration file; 0 for the one in use */
 
 /* ---- a few options (OPTIONS.C) */
-int far languageAnswer(dialog *d, int item, int event);
 void far askArguments(void);
 #ifdef PROFILER
 int far toggleCollecting(void);		/* "Accumulation": switches collectingOff */

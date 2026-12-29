@@ -2,7 +2,7 @@
 
     ../../.venv/bin/python tools/setup.py
 
-BCC.EXE     Borland C++ 2.0's with the three changes that ../../wrsetup/tools/windows.py makes and explains, and a fourth (OR_RULE below): WRSETUP, WREMOTE and
+BCC.EXE     Borland C++ 2.0's with the three changes that ../../wrsetup/tools/windows.py makes and explains, and two more (OR_RULE and ADDRESS_RULE below): WRSETUP, WREMOTE and
             TDW were compiled by the same build of it
 TASM.EXE    Borland C++ 2.0's
 the headers of Borland C++ 2.0, but for those whose names the debugger's own headers have (../../td/src/include)"""
@@ -30,9 +30,20 @@ OR_RULE = [
     (0x12ACB, '1919', '3434'), (0x12AE0, '1919', '3434'), (0x12AF5, '1919', '3434')]
 
 
-def or_rule(path):
+# A fifth change, only for TDW.EXE: the address of a far function of the same source has the segment from the linker if a prototype stood before
+# the definition, and cs only if none did. BC 2.0's MAP_SEGMENTS_MARK_OPERANDS (bc20/bcc/src/codegen/CODEPASS.C) takes cs for both. It still
+# asks for the flag that a far prototype gives (VAR_FLAGS & 1), but only for data; Turbo C++ 1.00 and 1.01 ask first, for functions and
+# data, and this puts the test back there. TD.EXE cannot show it: with -Y every address has its segment from the linker.
+ADDRESS_RULE = [
+    (0x6B20F, '268b4509' '3b066486' '7512' '803e091700' '7546' '8e069886' '26c7040e00' 'eb33' '8e066e86' '268a450e' 'b400' 'a90100' '752c',
+     '26f6450e01' '7550'                                                # test byte ptr es:[di+0Eh], 1; jne to the next operand
+     '268b4509' '3b066486' '7512' '803e091700' '753f' '8e069886' '26c7040e00' 'eb2c'        # as before
+     'eb06' '909090909090')]                                            # where the test was
+
+
+def more_rules(path):
     d = bytearray(open(path, 'rb').read())
-    for at, old, new in OR_RULE:
+    for at, old, new in OR_RULE + ADDRESS_RULE:
         old, new = bytes.fromhex(old), bytes.fromhex(new)
         assert d[at:at + len(old)] == old
         d[at:at + len(new)] = new
@@ -43,7 +54,7 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)
     windows.compiler(OUT)
-    or_rule(os.path.join(OUT, 'BCC.EXE'))
+    more_rules(os.path.join(OUT, 'BCC.EXE'))
     shutil.copy(windows.tool('TASM.EXE'), OUT)
     ours = {f.upper() for f in os.listdir(os.path.join(R, '..', 'td', 'src', 'include'))}
     include = windows.tool('', 'INCLUDE')

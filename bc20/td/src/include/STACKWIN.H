@@ -20,7 +20,6 @@ void far refreshStackWindows(void);			/* the program has stopped */
 void far updateCalls(void);				/* finds the active functions, if staleStack is set */
 void far addStackPane(window *w);
 pairs * far callList(void);				/* stackCalls, up to date */
-int far renewStack(window *w);				/* a windowTest: the first Stack window is drawn again */
 int far callStackKey(window *w, int key);
 void far showActiveCalls(window *w, int what);		/* PS_ */
 int far markCallLine(window *w, int what);		/* PM_ */

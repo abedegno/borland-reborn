@@ -1,5 +1,5 @@
 /* target: ovr180 */
-/* tdw: seg019_1815 seg019_1642 seg019_1A48 */
+/* tdw: seg019_1815 seg019_1642 */
 /* opts: -mm -O -d -Y -Z */
 /* also target: ovr181 */
 /* VARWIN.C: the Variables window: the global symbols, and below them those of a module or function. The functions of
@@ -48,9 +48,6 @@ int far markGlobals(window *w, int what);
 void far addVariablePanes(window *w);
 void far variablesClosed(window *w);
 int far countGlobals(window *w);
-char * far globalsLineAt(int n, window *w);
-int far countLocals(window *w);
-char * far localLine(unsigned n, window *w);
 
 extern menuItem globalItems[], localItems[];
 menu globalsMenu = { globalItems, 0, 0, 0, ML_FIRST, 0 };
@@ -274,9 +271,6 @@ int far countGlobals(register window *w)
 	return symbolTable->globalCount + v->unitSymbols;
 }
 
-#ifdef TDW
-#pragma codeseg VARSHOW_TEXT	/* a piece of its own there: it calls countGlobals() as a function of another segment */
-#endif
 char * far globalsLineAt(register int n, register window *w)
 {
 	if (symbolTable->globalCount)

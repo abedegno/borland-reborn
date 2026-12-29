@@ -33,7 +33,6 @@ int far markWatches(window *w, int what);
 void far arrangeWatches(window *w);
 void far disposeWatches(window *w);
 char * far pascal makeWatchText(char *text);
-void far buildWatch(char *to, char *item);
 void far useWatchLanguage(char *watch);
 void far resetLanguage(void);
 int far mostLinesOfWatches(void);

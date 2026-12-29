@@ -94,7 +94,8 @@ def main(a):
                     s = im.segs[im.index(t)] if td or '_' not in t else targets.part(im, os.path.join(R, f))[0]
                 n = len(im.functions(s)) if len(segs) > 1 and not program.windows else len(targets.names(os.path.join(R, f), program)[1])
                 if ok:
-                    size += len(s.code); funcs += n
+                    size += len(s.code)
+                    funcs += 0 if program.windows and t != segs[0] else n        # there n is the number of the whole source
                 if not quiet or not ok:
                     print('%-18s %-7s %5d bytes %3d functions  %s' % (f, t, len(s.code), n, 'equal and verified' if ok else 'DIFFERS'))
             if not ok:
