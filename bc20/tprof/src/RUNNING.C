@@ -31,7 +31,7 @@ int intdos(union REGS *in, union REGS *out);
 
 
 /* of other packages */
-int far ovr071_082C(void);		/* "Program reset": 1 when it is loaded */
+int far restartProgramNow(void);		/* "Program reset": 1 when it is loaded */
 void far openProfileWindow(place *size);	/* opens the Execution Profile window */
 
 char *stateTexts[] = {			/* by PS_ */
@@ -70,7 +70,7 @@ void far pascal switchPsp(register unsigned psp)
 int far askToReload(void)
 {
 	if (programState == PS_ENDED)
-		return ovr071_082C();
+		return restartProgramNow();
 	showMessage(&messages[NO_PROGRAM_TO_RUN]);
 	return 0;
 }
@@ -198,7 +198,7 @@ void far pascal stopForUser(int state)
 	if (state == PS_ENDED && runsDone < runsWanted)
 		reloadProgram();
 	redraw = 1;
-	findPlaceInModule(&currentPlace, 0);
+	bringSourceLine(&currentPlace, 0);
 	moveCpuWindowTo(&programAt);
 	changedKind(W_INTERRUPTS);
 	changedKind(W_OVERLAYS);

@@ -220,7 +220,7 @@ static int near pascal print(register int modules)
 		printFailed = 0;
 		pageLine = 257;		/* a page begins */
 		if (modules)
-			return printModuleList();
+			return chooseModuleList();
 		if (openPrinter())
 			printAll();
 		return 1;

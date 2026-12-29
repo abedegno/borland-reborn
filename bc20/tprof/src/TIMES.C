@@ -66,7 +66,7 @@ void far pascal showNewProgram(register int isNew)
 		programStartPlace(&start);
 		if (!loadWindowsFromFile(0))
 			showUsualWindows(&start);
-		else if (findKind(W_MODULE) && placeOf(&start, &line) > 0 && !findPlaceInModule(&line, 0) && option2D25 == 1)
+		else if (findKind(W_MODULE) && placeOf(&start, &line) > 0 && !bringSourceLine(&line, 0) && option2D25 == 1)
 			readKey();
 	} else
 		hideCursor();

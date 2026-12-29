@@ -245,7 +245,7 @@ int far inspectCalledArea(register window *w)
 	area far *a;
 
 	if ((a = selectedArea(w)) != 0)
-		showAreaInSource(a);
+		inspectAreaCode(a);
 	/* match: no return; the answer is what that function has left in AX */
 }
 
@@ -302,7 +302,7 @@ int far showCallerInModule(register window *w)
 {
 	area far *a;
 
-	return (a = pickCaller(w)) != 0 ? showAreaInSource(a) : 0;
+	return (a = pickCaller(w)) != 0 ? inspectAreaCode(a) : 0;
 }
 
 char * far sortCallersText(void)

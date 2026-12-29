@@ -442,9 +442,9 @@ int far useAreaLimit(int most)
 
 	if (setMostAreas(most))
 		if (hasProgramName()) {
-			if ((done = loadItAgain()) == 0) {
+			if ((done = reloadTheProgram()) == 0) {
 				setMostAreas(before);
-				loadItAgain();
+				reloadTheProgram();
 			}
 		} else {
 			disposeFarBlocks();
@@ -753,7 +753,7 @@ int far inspectAreaText(register window *w)
 	area far *a;
 
 	if ((a = currentArea(w)) != 0)
-		showAreaInSource(a);
+		inspectAreaCode(a);
 	else
 		shortBeep();
 }
@@ -1082,7 +1082,7 @@ static int near pascal readAreaPart(int file)
 				if (strncmp(savedName, ourName, strlen(ourName)) != 0)
 					failed = 1;
 			} else {
-				loadThisProgram(copyText(name));
+				loadProgramNamed(copyText(name));
 				if (!hasProgramName())
 					failed = 1;
 			}

@@ -53,6 +53,9 @@ void far arrangeSource(window *w);			/* 0092 */
 int far isModule(window *w, int module);		/* 04C0: a windowTest: W shows that module */
 void far pascal dropTextLines(window *w);		/* 006A: its lines are read again, as when tabs have another width */
 void far pascal loadSource(window *w, sourcePlace *place, int toFront);	/* 0173: another file, or the same one again */
+#ifdef PROFILER
+#define findPlaceInModule bringSourceLine	/* its name there has to fit another order of the stubs */
+#endif
 int far pascal findPlaceInModule(sourcePlace *place, char toFront);	/* 04E4: 0 when there is no Module window for it */
 int far pascal showCode(address *at, char inside);	/* 05EA: the source of the code at AT, or a CPU window. INSIDE: also when AT is
 							   inside a line; 0 when nothing can be shown */

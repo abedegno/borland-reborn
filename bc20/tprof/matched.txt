@@ -17,7 +17,9 @@
 ../tprof/src/ROUTCNT.C
 ../tprof/src/ROUTINES.C
 ../tprof/src/ROUTSYM.C
+../tprof/src/ROUTWIN.C
 ../tprof/src/RUNNING.C
+../tprof/src/SRCWIN.C
 ../tprof/src/TIMER.C
 ../tprof/src/TIMES.C
 src/ADAPTER.C

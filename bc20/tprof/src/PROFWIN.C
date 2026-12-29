@@ -379,7 +379,7 @@ int far pickOneModule(register window *w)
 	int module;
 	register profileData *d = w->data;
 
-	if ((module = chooseModule()) > 0) {
+	if ((module = pickModuleToUse()) > 0) {
 		d->filter = FILTER_MODULE;
 		d->module = module;
 		assignString(&d->moduleName, moduleNameAt(module));
@@ -527,7 +527,7 @@ int far gotoSelected(register window *w)
 
 	a = selectedArea(w);
 	if (a)
-		showAreaInSource(a);
+		inspectAreaCode(a);
 	else
 		shortBeep();
 	return 0;

@@ -18,7 +18,6 @@
 #include "TEXTS.H"
 #include "TOOLS.H"
 #include "VECTORS.H"
-#define showSourceAt	ovr074_020C	/* of another package: a placeholder */
 #include "MODWIN.H"
 
 #define CODE_PANE	1

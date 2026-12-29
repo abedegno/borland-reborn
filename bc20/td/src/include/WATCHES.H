@@ -26,6 +26,9 @@ int far pascal scopeOfVariablesWindow(window *w, address *to);		/* 01E2: of the 
 void far pascal showLocalsAt(window *w, address *at, unsigned bp, char toLocals);	/* ovr181_0245: of the function at AT.
 							   BP: its frame, or 0. TOLOCALS: the second pane becomes the current one */
 void far refreshVariables(void);				/* 0305: the same for the place where the program stands */
+#ifdef PROFILER
+#define resizeWatches arrangeTwoProfile	/* its name there has to fit another order of the stubs */
+#endif
 void far pascal resizeWatches(rectangle *screen);	/* ovr176_01AE: tiled windows for another number of lines */
 
 #endif

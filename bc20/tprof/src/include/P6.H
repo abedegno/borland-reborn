@@ -5,12 +5,10 @@
 
 #include "ACTIVITY.H"
 #include "P3.H"
-/* the placeholders of ACTIVITY.H and P5.H for functions that have their names here */
-#undef showSourceAt
-#undef showAreaInSource
-#undef printModuleList
-#undef chooseModule
+/* the placeholders of ACTIVITY.H for functions that have their names here */
+#define chooseFileIn	tdChooseFileIn		/* TD's is not `pascal' */
 #include "MODWIN.H"
+#undef chooseFileIn
 
 /* ---- the Routines window: ROUTWIN.C (ovr071) */
 #define W_ROUTINES	W_VARIABLES	/* TD's Variables window became this one */
@@ -31,6 +29,7 @@ void far pascal explainWhyFailed(int number);		/* 08A6: the number of a message 
 void far pascal arrangeTwoProfile(rectangle *screen);	/* 065F: tiled windows: the Module window gets the upper half of the
 							   screen, and the Execution Profile window the lower one */
 char * far pascal copyNameHere(window *w);		/* 0073: the text at the cursor of a Module window, a new block, or 0 */
+int far pascal chooseFileIn(int module);			/* 05FC: the user picks a file of the module: its number, or -1 */
 int far chooseModuleList(void);				/* 0885: "Module" of the Print menu: asks which, and prints. 1 when it did */
 
 /* ovr073: loading the source, and the pane */
@@ -38,7 +37,7 @@ int far pickWithSource(void);				/* 03DD: the user picks a module whose source i
 int far pickModuleToUse(void);				/* 046C: picks any module: its number, or 0 */
 int far moduleShown(void);				/* 050D: of the Module window, or 0; nothing calls it */
 area far * far pascal areaSelectedAtLine(window *w);	/* 0000: the area that the cursor's line is in, or 0 */
-extern char sourceMark;					/* 6E2Ah: what stands before the line that is drawn: see chooseLineColour() */
+extern char beginMark;					/* 6E2Ah: what stands before the line that is drawn: see chooseLineColour() */
 
 /* ovr074: finding the window, and showing a place in it */
 int far pascal bringSourceLine(sourcePlace *place, char toFront);	/* 0159: 0 when there is no Module window for it. This is TD's
@@ -48,11 +47,7 @@ int far pascal showSourceCode(address *at);		/* 034F: the source at AT, or a CPU
 int far pascal inspectAreaCode(area far *a);		/* 03CE: the same for an area */
 
 /* ---- of other packages. The names in the object files are placeholders */
-#define openCpuAt	ovr085_1524
-#define findLabelIn	ovr086_0556
 #define printFileLine	ovr108_027F
-int far pascal openCpuAt(address *at, place *size, int how);
-int far pascal findLabelIn(char *text, int module, address *at, char complain);	/* -1: nothing was found; AT: where to begin (inferred) */
 int far pascal printFileLine(fileView *v, int line, char *text);	/* a line from 0, behind TEXT; 0 at the end of the file */
 
 #endif

@@ -133,11 +133,11 @@ extern char statisticsMark[];		/* DS:16FE: "Turbo Profiler statistics file\x1A" 
 void far ovr069_0000(void), far ovr069_0010(void);	/* "Accumulation": switches collectingOff, and its text */
 int far ovr069_006A(void);		/* "Path for source" */
 int far ovr069_00B0(void);		/* "Arguments" */
-int far pascal ovr071_0438(place *size);		/* the Routines window */
-int far pascal ovr071_0565(window *w, address *to);	/* the routine that it shows */
-int far ovr071_0774(void);		/* "Open": a program */
-int far ovr071_082C(void);		/* "Program reset" */
-int far ovr072_01F1(void);		/* "Module...": 1 when one was chosen */
+int far pascal openRoutineWindow(place *size);		/* the Routines window */
+int far pascal selectedRoutineAddress(window *w, address *to);	/* the routine that it shows */
+int far askProgram(void);		/* "Open": a program */
+int far restartProgramNow(void);		/* "Program reset" */
+int far showOther(void);		/* "Module...": 1 when one was chosen */
 void far writeHeading(void);		/* the Areas window gets columns of another width */
 int far pascal makeAreasWindow(place *size);		/* the Areas window; 0 when there is no memory for it */
 void far pascal selectArea(window *w, area far *a);	/* selects A in it */
@@ -208,7 +208,7 @@ menuItem settingItems[] = {
 
 menu viewMenu = PULLED(viewItems);
 menuItem viewItems[] = {
-	{ "Module...         F3", 'M', DO(ovr072_01F1), 69, 0, 0, MI_CLOSES, HT_VIEW_MODULE },
+	{ "Module...         F3", 'M', DO(showOther), 69, 0, 0, MI_CLOSES, HT_VIEW_MODULE },
 	{ profileWindowTitle, 'E', DO(openResult), 71, 0, 0, MI_CLOSES, HT_VIEW_PROFILE },
 	{ callersTitle, 'C', DO(openCallerList), 68, 0, 0, MI_CLOSES, HT_VIEW_CALLERS },
 	{ overlaysTitle, 'O', DO(openOverlayStatistics), 73, 0, 0, MI_CLOSES, HT_VIEW_OVERLAYS },
@@ -247,14 +247,14 @@ menuItem printItems[] = {
 menu programMenu = PULLED(runItems);
 menuItem runItems[] = {
 	{ "Run                 F9", 'R', DO(beginIfPossibleCommand), 65, 0, 0, MI_CLOSES, HT_RUN_RUN },
-	{ "Program reset  Ctrl-F2", 'P', DO(ovr071_082C), 66, 0, 0, MI_CLOSES, HT_RUN_RESET },
+	{ "Program reset  Ctrl-F2", 'P', DO(restartProgramNow), 66, 0, 0, MI_CLOSES, HT_RUN_RESET },
 	{ "Arguments", 'A', DO_ASKS(ovr069_00B0), 238, 0, 0, MI_CLOSES, HT_RUN_ARGUMENTS },
 	{ 0 }
 };
 
 menu diskMenu = PULLED(diskItems);
 menuItem diskItems[] = {
-	{ "Open", 'O', DO_ASKS(ovr071_0774), 61, 0, 0, MI_CLOSES, HT_FILE_OPEN },
+	{ "Open", 'O', DO_ASKS(askProgram), 61, 0, 0, MI_CLOSES, HT_FILE_OPEN },
 	{ "Change dir", 'C', DO_ASKS(enterDirectoryNow), 240, 0, 0, MI_CLOSES, HT_FILE_CHANGE_DIR },
 	{ "Get info", 'G', DO_ASKS(viewSystemInformation), 241, 0, 0, MI_CLOSES, HT_FILE_GET_INFO },
 	{ "DOS shell", 'D', DO(openShell), 63, 0, 0, MI_CLOSES, HT_FILE_DOS_SHELL },
@@ -404,7 +404,7 @@ int far chooseFromList(void)
 
 int far viewRoutineWindow(void)
 {
-	ovr071_0438(0);
+	openRoutineWindow(0);
 }
 
 /* these three begin at the area of the place that the current window shows */
@@ -682,7 +682,7 @@ int far pascal addressOfThisWindow(register window *w, register address *to)
 {
 	switch (w->kind) {
 	case W_VARIABLES:			/* here the Routines window */
-		return ovr071_0565(w, to);
+		return selectedRoutineAddress(w, to);
 	case W_CPU:
 		instructionAddress(w, to);
 		codeToStubSegment(to);
@@ -754,7 +754,7 @@ void far pascal doHotKey(place *at)
 			toggleArea(1);
 			break;
 		case K_F3:
-			done = ovr072_01F1();
+			done = showOther();
 			break;
 		case K_F5:
 			fullOrNormal();
@@ -779,7 +779,7 @@ void far pascal doHotKey(place *at)
 			restoreClosed();
 			break;
 		case K_CTRL_F2:
-			ovr071_082C();
+			restartProgramNow();
 			break;
 		case K_SHIFT_F6:
 			rotateWindows();

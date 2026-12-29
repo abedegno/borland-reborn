@@ -205,16 +205,13 @@ void far countRemotely(int number);			/* TDREMOTE hooks an interrupt */
 void far stopRemotely(int number);
 void far pascal clearMonitorVector(int number);		/* for setMonitorVector() */
 void far readClockHere(void);				/* TIMER.C: as readClock(), but AL bit 0 is 1 when a tick of the timer waits */
-#define printModuleList	ovr072_0885
 void far printTheWindow(window *w);
 void far pascal printAreaList(window *w);		/* AREAWIN.C, as the next four; P3.H has them, too */
-int far printModuleList(void);
+int far chooseModuleList(void);
 extern char productText[], versionText[];	/* DS:09D2, DS:09E2: "Turbo Profiler ", "Version 1.11" */
 extern char areasTitle[], profileTitle[], callersTitle[], overlaysTitle[];	/* DS:197D, DS:1975 ("Profile"), DS:1983, DS:198B */
-#define showSourceAt	ovr074_020C
-#define showAreaInSource	ovr074_03CE
-void far pascal showSourceAt(sourcePlace *at, int flag);
-int far pascal showAreaInSource(area far *a);
+int far pascal showSourceAt(sourcePlace *at, place *size);
+int far pascal inspectAreaCode(area far *a);
 int far pascal newProfileWindow(place *size, int areaNumber, int height);	/* PROFWIN.C, as the next */
 int far pascal showInAreas(address *at);
 void far noteWholeStack(void);
