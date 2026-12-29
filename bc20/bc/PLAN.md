@@ -78,14 +78,16 @@ extension, 410 full menus, 415 display mode, 419 search flags. Option names are 
 
 - **Compiler: Borland C++ 2.0's own BCC** (`compilers.py`). All ten IDE files are equal with it. HELPFILE, SAVENAME and SCREENS are equal with no
   other compiler. Turbo C++ 1.00 and 1.01 fail in seven of the ten, TD's changed compiler in those three.
-- **User interface: `-mm -p -Y -O -d`. Debugger's evaluator and the message window: `-mm -p -Y -d`, without `-O`** (`tools/ideopts.py`). Without `-O` seven of the eight files of the first
+- **User interface: `-mm -p -Y -O -d -y`. Debugger's evaluator and the message window: `-mm -p -Y -d -y`, without `-O`** (`tools/ideopts.py`). Without `-O` seven of the eight files of the first
   kind fail (BREAKTAB does not tell); with `-O` EVALEND and SHOWCHAR fail.
 - Which segment is which, measured: `jmp $+0`, which `-O` removes, is absent in nearly all UI segments and occurs in ovr191-199, 201 and 203, in seg042 and in the compiler. So start
   these without `-O`. One stray case each in seg011, ovr136, 143, 149, 163, 174: start with `-O`.
 - `-p`: functions are pascal by default. `-Y`: near functions have `inc bp`; SHOWCHAR fails without it. Excluded by at least one file each: `-G`, `-r-`, `-1`, `-N`,
   `-K`, `-a`.
 - `-d` is proved by the message window (12EC): without it `_DATA` is 2 bytes longer, because `""` is no longer the end of another text.
-- **Undecided:** `-Z` changes nothing in the matched files, nor do `-y` and `-v`.
+- `-y` (line numbers) is proved by FILENAME.C (0B03, 3,989 bytes): with it BCC joins equal ends of two branches only when they are whole statements, and without it the segment is 8 bytes
+  shorter. The other 21 C files are equal with `-y` as well, so all of them have it now.
+- **Undecided:** `-Z` changes nothing in the matched files, nor does `-v`.
 - No Turbo Pascal and no C++ was found (read). Objects are C records with function pointers and message numbers.
 
 Assembler (read, from frames and registers): seg001, 037, 041; ovr141 mostly, ovr190, 323, 339, 352, 356, and the segments 103 to 111. ovr380, 381 and 382, the editor
@@ -111,7 +113,7 @@ Sizes measured, roles mostly read. "/ n" is the part in data overlays. Large seg
 
 | | What | Segments | Bytes | Nearest source | Needs |
 |---|---|---|---|---|---|
-| A1 | Handles, lists, DOS files, names, file input | seg019 030 040* 048 049 051 052 054 063, ovr133 184 | 8,194 | INSTALL | tools |
+| A1 (left: seg019 030 048) | Handles, lists, DOS files, names, file input | seg019 030 040* 048 049 051 052 054 063, ovr133 184 | 8,194 | INSTALL | tools |
 | A2 | Keys, mouse, time, status line, video | seg001 020 021 033 041 042 043 058, ovr339; 103 104 108 | 9,724 (+1,286) | TD VIDEO, ADAPTER; KEYS.ASM | A1 |
 | A3 | Text windows of the screen library | seg056, ovr327 337 344 352 356 358 372; 106 107 110 | 6,742 (+2,707) | none | A1 |
 | A4 | Critical errors, vectors, library rests | seg006 025 035 037 055 076 084 085 097* 101 | 3,384 | INSTALL, TD | A1, A2 |

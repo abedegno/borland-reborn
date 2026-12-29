@@ -1,5 +1,5 @@
 /* target: ovr135 */
-/* opts: -mm -p -Y -O -d */
+/* opts: -mm -p -Y -O -d -y */
 /* reads a decimal number, as the input fields of the dialogs need it */
 #include "PARSENUM.H"
 

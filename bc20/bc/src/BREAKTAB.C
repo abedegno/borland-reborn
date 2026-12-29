@@ -1,6 +1,6 @@
 /* target: ovr136_0000 */
 /* part: 0000-0054 */
-/* opts: -mm -p -Y -O -d */
+/* opts: -mm -p -Y -O -d -y */
 /* breakpoints: the table is made when it is first needed. Begin of ovr136 */
 #include <dos.h>
 #include "RTL.H"

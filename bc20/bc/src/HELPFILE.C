@@ -1,5 +1,5 @@
 /* target: ovr160 */
-/* opts: -mm -p -Y -O -d */
+/* opts: -mm -p -Y -O -d -y */
 /* Finds a word in the index of the help file. Each entry: a byte with the number of new letters (5 bits) and of the
    letters shared with the entry before (3 bits), the new letters, and the number of the text. */
 #include "RTL.H"
@@ -46,11 +46,11 @@ int findInIndex(char far *word)
     char found[40];
 
     length = STRING_LENGTH(word);
-    oldMode = errorMode;
-    errorMode = 1;
+    oldMode = noMemoryMode;
+    noMemoryMode = 1;
     if (CATCH_ERROR()) {
         catchDepth--;
-        errorMode = oldMode;
+        noMemoryMode = oldMode;
         return 0;
     }
     index = readIndex();
@@ -59,6 +59,6 @@ int findInIndex(char far *word)
         if (n == length && compareLetters(word, found, n) == 0) break;
     freeHandle(index);
     catchDepth--;
-    errorMode = oldMode;
+    noMemoryMode = oldMode;
     return n < 0 ? 0 : entryText;
 }

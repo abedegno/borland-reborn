@@ -1,0 +1,1097 @@
+/* target: ovr192 */
+/* opts: -mm -p -Y -d -y -DIDE */
+/* SYMBOLS.C: the debugger: the symbol table of the program: its records, names, lines and files, and the search for a name */
+#include "RTL.H"
+#include "DATA.H"
+#include "IDE.H"
+#include "HEAPPOOL.H"
+#include "FILENAME.H"
+#include "HELPFILE.H"
+#include "EVALUATE.H"
+#include "DEBUGTAB.H"
+
+extern char far *RTL_STRCHR(char far *text, int c);		/* not `char c', as its source has it: a word is pushed */
+extern void RTL_STRLWR(char far *text);
+extern void copyProgram(void far *to, void far *from, unsigned n);	/* seg104_0014 */
+extern int memberOfClass(unsigned class, char far *name, long zero, void far *a, void far *b, void far *c);	/* ovr197_11F5 */
+
+/* The types of plain expressions, for when no program is loaded: readEntry() takes the numbers 1 to 23 from here. An integer type has
+   its smallest and largest value in the next record; its last field is the number of that record, counted from 0 */
+typedef struct { long low, high; } valueRange;
+static struct {
+	typeRecord none;
+	typeRecord signedChar;		valueRange signedCharRange;
+	typeRecord signedInt;		valueRange signedIntRange;
+	typeRecord signedLong;		valueRange signedLongRange;
+	typeRecord unsignedChar;	valueRange unsignedCharRange;
+	typeRecord unsignedInt;		valueRange unsignedIntRange;
+	typeRecord unsignedLong;	valueRange unsignedLongRange;
+	typeRecord real4, real8, real10, real6;
+	typeRecord boolean;
+	typeRecord character;		valueRange characterRange;
+	typeRecord signedQuad, unsignedQuad, tenBytes;
+} builtInTypes = {
+	{ TID_VOID, 0, 0, 0, 0, 0 },
+	{ TID_SCHAR, 0, 1, 0, 0, 2 },		{ -128L, 127L },
+	{ TID_SINT, 0, 2, 0, 0, 4 },		{ -32768L, 32767L },
+	{ TID_SLONG, 0, 4, 0, 0, 6 },		{ 0x80000000L, 0x7FFFFFFFL },
+	{ TID_UCHAR, 0, 1, 0, 0, 8 },		{ 0L, 255L },
+	{ TID_UINT, 0, 2, 0, 0, 10 },		{ 0L, 65535L },
+	{ TID_ULONG, 0, 4, 0, 0, 12 },		{ 0L, 0xFFFFFFFFL },
+	{ TID_FLOAT, 0, 4, 0, 0, 0 },
+	{ TID_DOUBLE, 0, 8, 0, 0, 0 },
+	{ TID_EXTENDED, 0, 10, 0, 0, 0 },
+	{ TID_REAL48, 0, 6, 0, 0, 0 },
+	{ TID_BOOL, 0, 1, 0, 0, 0 },
+	{ TID_PCHAR, 0, 1, 0, 0, 19 },		{ 0L, 255L },
+	{ TID_SQUAD, 0, 8, 0, 0, 0 },
+	{ TID_UQUAD, 0, 8, 0, 0, 0 },
+	{ TID_TBYTE, 0, 10, 0, 0, 0 }
+};
+int symbolFile = -1;
+
+/* The line where a function begins. Of a function of a class, as class::name, the name is made that the compiler gives it, up to
+   the parameters */
+sourceLine startLineOf(char far *name)
+{
+	sourceLine line;
+	char far *member;
+	void far *start;
+	unsigned length;
+	char text[64];
+	symbol *s;
+
+	member = RTL_STRCHR(name, ':');
+	if (member && member[1] == ':' && STRING_LENGTH(name) < 64) {
+		text[0] = '@';
+		*member = 0;
+		STRING_COPY(text + 1, name);
+		STRING_APPEND(text, "@");
+		member += 2;
+		if (*member == '~') {
+			if (!COMPARE_NAME(name, member + 1))
+				member = "$bdtr";
+		} else if (!COMPARE_NAME(name, member))
+			member = "$bctr";
+		STRING_APPEND(text, member);
+		STRING_APPEND(text, "$");
+		name = text;
+	}
+	s = findSymbol(name, 0, 1, 0, 0);
+	line.file = 0;
+	line.line = 0;
+	if (!s)
+		return line;
+	line = lookUpLine(FAR_POINTER(s->segment, s->offset), &start, &length);
+	return line;
+}
+
+/* does the program have lines in this segment? */
+int hasLines(unsigned segment)
+{
+	segmentRecord *p;
+	unsigned i;
+
+	for (p = 0, i = 0; i < headerOfSymbols.segments; i++, p++)
+		if (FIELD(segments, p, segment) == segment && FIELD(segments, p, correlationCount))
+			return 1;
+	return 0;
+}
+
+/* The last of COUNT symbols from FIRST at or before an address, if it is not before LOW. Its number, or 0. The global symbols, and
+   those of one module, are in the order of their addresses */
+unsigned nearestAt(unsigned first, unsigned count, unsigned segment, unsigned offset, unsigned low, symbol far *to)
+{
+	symbol far *p;
+
+	if (count < headerOfSymbols.symbols || count == headerOfSymbols.globals) {
+		unsigned middle, there, from, last, at;
+
+		if (!count)
+			return 0;
+		if (overlaid)
+			segment = mapOverlay(segment);
+		from = first;
+		last = from + count - 1;
+		while (from <= last) {
+			middle = (from + last) >> 1;
+			p = readEntry(T_SYMBOLS, middle, 0);
+			if ((p->class & 7) > SC_ABSOLUTE)
+				goto below;
+			there = p->segment;
+			if (there == segment) {
+				at = p->offset;
+				if (at < offset) {
+			below:
+					from = middle + 1;
+					continue;
+				} else if (at > offset) {
+			above:
+					last = middle - 1;
+					continue;
+				}
+				low = at;
+				*to = *p;
+				return middle;
+			} else if (there < segment)
+				goto below;
+			else
+				goto above;
+		}
+		if (last < first)
+			return 0;
+		p = readEntry(T_SYMBOLS, last, 0);
+		if ((p->class & 7) > SC_ABSOLUTE || p->segment != segment)
+			return 0;
+		at = p->offset;
+		if (at < offset && at >= low) {
+			low = at;
+			*to = *p;
+			return last;
+		}
+		return 0;
+	}
+	{
+		unsigned i, best, number;
+
+		if (overlaid)
+			segment = mapOverlay(segment);
+		best = 0;
+		number = first;
+		for (i = 0; i < count; i++, number++) {
+			p = readEntry(T_SYMBOLS, number, 0);
+			if (p->segment == segment) {
+				if (p->offset > offset)
+					continue;
+				if (p->offset == offset) {
+					*to = *p;
+					return number;
+				}
+				if (p->offset >= low) {
+					low = p->offset;
+					*to = *p;
+					best = number;
+				}
+			}
+		}
+		return best;
+	}
+}
+
+/* the smallest block of a function that OFFSET is in, or 0 */
+unsigned blockWithOffset(segmentRecord far *where, unsigned offset, scope _ss *to)
+{
+	int count;
+	scope far *p;
+	unsigned best;
+	scope s;
+	unsigned number;
+
+	best = 0;
+	count = where->scopeCount;
+	for (number = where->scopes; count > 0; number++, count--) {
+		p = readEntry(T_SCOPES, number, 0);
+		if (p->offset <= offset && p->length + p->offset > offset) {
+			s = *p;
+			best = number;
+		} else if (p->offset > offset)
+			break;
+	}
+	if (best && to)
+		*to = s;
+	return best;
+}
+
+/* the line itself, when FILE has it, or the last one with code before it */
+unsigned near nearestLineOf(unsigned file, unsigned line)
+{
+	sourceLine at;
+	void far *address;
+
+	at.file = file;
+	at.line = line;
+	if (addressOfStart(at, &address))
+		return line;
+	else
+		return nearestLine;
+}
+
+/* The number of a source file, or 0. When several have the name (a header with code), the one with this line or the nearest before it */
+int lookUpFile(char far *name, unsigned line)
+{
+	unsigned best, matches, nearest;
+	sourceFile *p;
+	unsigned other;
+	unsigned i;
+
+	for (i = best = matches = 0; i < headerOfSymbols.files; i++) {
+		p = (sourceFile *)0 + i;
+		if (FIELD(files, p, name)) {
+			STRING_COPY(TOKEN_TEXT_BUFFER, TEXT_AT(fileNames, FIELD(files, p, name)));
+			if (sameFile(TOKEN_TEXT_BUFFER, name)) {
+				if (matches++) {
+					if (matches == 2) {
+						nearest = nearestLineOf(best, line);
+						if (nearest == line)
+							return best;
+					}
+					other = nearestLineOf(i + 1, line);
+					if (other == line)
+						return i + 1;
+					if (other <= line && other >= nearest) {
+						nearest = other;
+						best = i + 1;
+					}
+				} else
+					best = i + 1;
+			}
+		}
+	}
+	return best;
+}
+
+int filesCount(void)
+{
+	return headerOfSymbols.files;
+}
+
+/* gives a source file another name; with an empty one it has none */
+void setFileName(unsigned number, char far *name)
+{
+	sourceFile *q;
+	int change, grow;
+	unsigned oldLength, rest, place, i, old;
+	sourceFile *p;
+	unsigned length;
+
+	if (number > headerOfSymbols.files || number == 0)
+		return;
+	p = RECORD(sourceFile, number);
+	if (*name)
+		length = STRING_LENGTH(name) + 1;
+	else
+		length = 0;
+	if (FIELD(files, p, name)) {
+		old = FIELD(files, p, name);
+		oldLength = STRING_LENGTH(TEXT_AT(fileNames, old)) + 1;
+		if (length == oldLength) {
+			STRING_COPY(TEXT_AT(fileNames, old), name);
+			return;
+		}
+		place = FIELD(files, p, name);
+		change = grow = length - oldLength;
+		rest = fileNamesUsed - (old + oldLength);
+		grow++;
+		grow &= ~1;
+		if (grow > 0) {
+			if (RESIZE_POOL_BLOCK((unsigned far *)&fileNames, fileNamesUsed + grow)) {
+				FIELD(files, p, name) = 0;
+				return;
+			}
+			fileNamesUsed += grow;
+		}
+		RTL_MEMMOVE(TEXT_AT(fileNames, old + length), TEXT_AT(fileNames, old + oldLength), rest);
+		RTL_MEMMOVE(TEXT_AT(fileNames, old), name, length);
+		if (grow < 0) {
+			fileNamesUsed += grow;
+			RESIZE_POOL_BLOCK((unsigned far *)&fileNames, fileNamesUsed);
+		}
+		for (q = 0, i = 0; i < headerOfSymbols.files; i++, q++)
+			if (FIELD(files, q, name) > place)
+				FIELD(files, q, name) += change;
+	} else if (length) {
+		RESIZE_POOL_BLOCK((unsigned far *)&fileNames, fileNamesUsed + length);
+		place = fileNamesUsed;
+		fileNamesUsed += length;
+		FIELD(files, p, name) = place;
+		RTL_MEMMOVE(TEXT_AT(fileNames, place), name, length);
+	}
+	if (!length)
+		FIELD(files, p, name) = 0;
+	return;				/* match: the jump of this return is in the code */
+}
+
+/* the name of a source file, or 0 */
+char far * getFileName(unsigned number)
+{
+	sourceFile *p;
+
+	if (number > headerOfSymbols.files || !number)
+		return 0;
+	p = RECORD(sourceFile, number);
+	if (!FIELD(files, p, name))
+		return 0;
+	STRING_COPY(TOKEN_TEXT_BUFFER, TEXT_AT(fileNames, FIELD(files, p, name)));
+	return TOKEN_TEXT_BUFFER;
+}
+
+/* a record of a table. With TO it is copied there, too */
+void far * readEntry(int table, unsigned number, void _ss *to)
+{
+	char far *p;
+	unsigned size;
+	int wasRead;
+	tableKind *k;
+	pageHead *page;
+
+	wasRead = 0;
+	k = &tableKinds[table];
+	size = k->size;
+	if (table == T_TYPES) {
+		size >>= 1;
+		if (!symbolsLoaded) {
+			p = (char far *)((typeRecord *)&builtInTypes + (number - 1));
+			goto copy;
+		}
+	}
+	if (tablesInFile) {
+		page = k->first;
+		do {
+			if (FIELD(pagePool.segment, page, number) == number) {
+				FIELD(pagePool.segment, FIELD(pagePool.segment, page, next), previous) = FIELD(pagePool.segment, page, previous);
+				FIELD(pagePool.segment, FIELD(pagePool.segment, page, previous), next) = FIELD(pagePool.segment, page, next);
+				if (k->first == page)
+					k->first = FIELD(pagePool.segment, page, next);
+				FIELD(pagePool.segment, page, previous) = FIELD(pagePool.segment, k->first, previous);
+				FIELD(pagePool.segment, page, next) = k->first;
+				FIELD(pagePool.segment, FIELD(pagePool.segment, k->first, previous), next) = page;
+				FIELD(pagePool.segment, k->first, previous) = page;
+				p = pagePool.segment + FIELD(pagePool.segment, page, data);
+				goto copy;
+			}
+			page = FIELD(pagePool.segment, page, previous);
+		} while (k->first != page);
+		page = k->first;
+		k->first = FIELD(pagePool.segment, page, next);
+		FIELD(pagePool.segment, page, number) = number;
+		IDE_LSEEK(symbolFile, k->position + (unsigned long)(number - 1) * size, 0);
+		IDE_READ(symbolFile, (unsigned far *)&pagePool, (unsigned)FIELD(pagePool.segment, page, data), k->size);
+		wasRead++;
+		p = pagePool.segment + FIELD(pagePool.segment, page, data);
+	} else
+		p = (char _seg *)*k->records + (number - 1) * size;
+copy:
+	if (wasRead && table == T_SYMBOLS) {
+		symbol far *s;
+
+		s = (symbol far *)p;
+		if (s->class == SC_STATIC)
+			s->segment += loadSegment;
+	}
+	if (to)
+		RTL_MEMMOVE(to, p, k->size);
+	return p;
+}
+
+/* the same, for the other files */
+void far * readRecord(int table, unsigned number, void _ss *to)
+{
+	return readEntry(table, number, to);
+}
+
+/* The address of a line. When the line has no code, the result is 0, *TO is that of the last line before it that has some, and
+   nearestLine is its number */
+int addressOfStart(sourceLine line, void far * far *to)
+{
+	lineRecord far *p;
+	lineRecord this, next;
+	segmentRecord *s;
+	unsigned i, count, n, number, best;
+	moduleRecord *m;
+	correlation *c;
+
+	best = 0;
+	for (m = 0, i = 0; i < headerOfSymbols.modules; i++, m++) {
+		if (FIELD(modules, m, files) <= line.file && FIELD(modules, m, files) + FIELD(modules, m, fileCount) > line.file) {
+			moduleOfLine = modules + m;
+			c = RECORD(correlation, FIELD(modules, m, correlations));
+			n = FIELD(modules, m, correlationCount);
+			c += n - 1;
+			for (; n > 0; c--, n--) {
+				if (FIELD(correlations, c, file) == line.file) {
+					number = FIELD(correlations, c, lines) - 1;
+					count = FIELD(correlations, c, lineCount);
+					p = readEntry(T_LINES, (number >> 4) + 1, 0);
+					next = p[number & 15];
+					segmentOfLine = segments + (s = RECORD(segmentRecord, FIELD(correlations, c, segment)));
+					for (; count > 0; number++, count--) {
+						this = next;
+						if (count > 1) {
+							p = readEntry(T_LINES, ((number + 1) >> 4) + 1, 0);
+							next = p[(number + 1) & 15];
+						}
+						if (this.number > line.line)
+							continue;
+						if (next.offset == this.offset && count > 1) {
+							if (next.number < line.line)
+								continue;
+						} else if (this.number < line.line) {
+							if (this.number > best) {
+								*to = FAR_POINTER(FIELD(segments, s, segment), this.offset);
+								best = this.number;
+							}
+							continue;
+						}
+						if (this.number < best)
+							continue;
+						best = this.number;
+						*to = FAR_POINTER(FIELD(segments, s, segment), this.offset);
+						if (this.number == line.line || !DEBUG_LANGUAGE)
+							return 1;
+					}
+				}
+			}
+		}
+	}
+	nearestLine = best;
+	return 0;
+}
+
+/* the source line of an address, with the address where its code begins and the length of that code */
+sourceLine lookUpLine(void far *address, void far * far *start, unsigned far *length)
+{
+	lineRecord line;
+	segmentRecord far *p;
+	unsigned number, files_, count, isLast, end, begin, best;
+	pageHead *first;
+	unsigned page, at;
+	lineRecord far *q;
+	unsigned firstPage, lastPage, nearPage, size;
+	correlation *c;
+	pageHead *h;
+
+	foundLine.file = foundLine.line = best = 0;
+	p = findSegment(FP_SEG(address), FP_OFF(address));
+	if (!p)
+		return foundLine;
+	c = RECORD(correlation, p->correlations);
+	if (!files[FIELD(correlations, c, file) - 1].name)
+		return foundLine;
+	isLast = 1;
+	files_ = p->correlationCount;
+	c += files_ - 1;
+	for (;;) {
+		line.number = -1;
+		number = FIELD(correlations, c, lines) - 1;
+		count = FIELD(correlations, c, lineCount);
+		firstPage = (number >> 4) + 1;
+		lastPage = ((number + count - 1) >> 4) + 1;
+		nearPage = firstPage;
+		if (tablesInFile) {
+			/* begins with a page that is in memory, when there is one that is nearer */
+			h = first = tableKinds[T_LINES].first;
+			do {
+				if (FIELD(pagePool.segment, h, number) > nearPage && FIELD(pagePool.segment, h, number) <= lastPage &&
+				    ((lineRecord _seg *)pagePool.segment + (lineRecord *)FIELD(pagePool.segment, h, data))->offset <= FP_OFF(address))
+					nearPage = FIELD(pagePool.segment, h, number);
+				h = FIELD(pagePool.segment, h, previous);
+			} while (h != first);
+			if (nearPage != firstPage) {
+				count -= ((nearPage - 1) << 4) - number;
+				number = (nearPage - 1) << 4;
+			}
+		}
+		page = (number >> 4) + 1;
+		at = number & 15;
+		q = (lineRecord far *)readEntry(T_LINES, page, 0) + at;
+		if (files_ > 1 && nearPage == firstPage)
+			begin = q->offset;
+		else
+			begin = -1;
+		while (q->offset < FP_OFF(address)) {
+			if (!--count)
+				break;
+			line = *q;
+			q++;
+			if (++at == 16 && count > 1) {
+				at = 0;
+				page++;
+				q = readEntry(T_LINES, page, 0);
+			}
+		}
+		if (q->offset <= FP_OFF(address))
+			line = *q;
+		else if (line.number == -1)
+			goto next;
+		if (line.offset >= best) {
+			best = line.offset;
+			foundLine.line = line.number;
+			foundLine.file = FIELD(correlations, c, file);
+			*start = FAR_POINTER(p->segment, best);
+			for (;;) {
+				size = q->offset - line.offset;
+				if (size)
+					break;
+				line = *q;
+				if (count <= 1) {
+					if (isLast)
+						end = p->offset + p->length;
+					size = end - line.offset;
+					break;
+				}
+				q++;
+				count--;
+				if (++at == 16) {
+					at = 0;
+					page++;
+					q = readEntry(T_LINES, page, 0);
+				}
+			}
+			*length = size;
+			if (q->offset == FP_OFF(address) || files_ == 1)
+				return foundLine;
+		}
+	next:
+		if (!--files_)
+			break;
+		if (begin == -1) {
+			q = (lineRecord far *)readEntry(T_LINES, firstPage, 0) + ((FIELD(correlations, c, lines) - 1) & 15);
+			end = q->offset;
+		} else
+			end = begin;
+		isLast = 0;
+		c--;
+	}
+	return foundLine;
+}
+
+/* ---- the texts of names, when they are not all in memory: blocks in pagePool, used ones and free ones, each kind in a ring */
+#define AFTER(b, n)	((nameBlock *)((char *)(b) + (n)))
+
+static void near addFree(nameBlock *b, unsigned size)
+{
+	FIELD(pagePool.segment, b, name) = -1;
+	FIELD(pagePool.segment, b, size) = size;
+	if (!firstFree) {
+		firstFree = b;
+		FIELD(pagePool.segment, b, next) = FIELD(pagePool.segment, b, previous) = b;
+	} else {
+		FIELD(pagePool.segment, b, next) = firstFree;
+		FIELD(pagePool.segment, b, previous) = FIELD(pagePool.segment, firstFree, previous);
+		FIELD(pagePool.segment, FIELD(pagePool.segment, b, previous), next) = b;
+		FIELD(pagePool.segment, FIELD(pagePool.segment, b, next), previous) = b;
+	}
+}
+
+static void near removeFree(nameBlock *b)
+{
+	if (FIELD(pagePool.segment, b, next) == b)
+		firstFree = 0;
+	else {
+		FIELD(pagePool.segment, FIELD(pagePool.segment, b, previous), next) = FIELD(pagePool.segment, b, next);
+		FIELD(pagePool.segment, FIELD(pagePool.segment, b, next), previous) = FIELD(pagePool.segment, b, previous);
+		if (b == firstFree)
+			firstFree = FIELD(pagePool.segment, b, next);
+	}
+}
+
+/* B, when SIZE bytes fit into it or into it and the free blocks behind it, which are joined to it; or 0 */
+static nameBlock * near hasRoom(nameBlock *b, unsigned size)
+{
+	unsigned total;
+	nameBlock *following;
+
+	total = FIELD(pagePool.segment, b, size);
+	while (total < size) {
+		following = AFTER(b, total);
+		if ((unsigned)following < pagePool.used && FIELD(pagePool.segment, following, name) == -1) {
+			FIELD(pagePool.segment, b, size) = total = total + FIELD(pagePool.segment, following, size);
+			removeFree(following);
+		} else
+			return 0;
+	}
+	return b;
+}
+
+/* takes SIZE bytes from the end of a free block, for a name; it becomes the last of the used ones */
+static nameBlock * near takeBlock(nameBlock *b, unsigned size)
+{
+	unsigned rest;
+	nameBlock *taken;
+
+	rest = FIELD(pagePool.segment, b, size) - size;
+	if (!rest) {
+		removeFree(b);
+		taken = b;
+	} else {
+		taken = AFTER(b, rest);
+		FIELD(pagePool.segment, b, size) = rest;
+	}
+	FIELD(pagePool.segment, taken, previous) = FIELD(pagePool.segment, firstName, previous);
+	FIELD(pagePool.segment, taken, next) = firstName;
+	FIELD(pagePool.segment, taken, size) = size;
+	FIELD(pagePool.segment, FIELD(pagePool.segment, firstName, previous), next) = taken;
+	FIELD(pagePool.segment, firstName, previous) = taken;
+	return taken;
+}
+
+/* a block for a text of LENGTH bytes; when there is no room, the names that were read first go */
+static nameBlock * near newBlock(unsigned length)
+{
+	nameBlock *b;
+	nameBlock *found;
+
+	length = BLOCK_SIZE(length);
+	for (;;) {
+		b = firstFree;
+		if (b)
+			do {
+				found = hasRoom(b, length);
+				if (found)
+					return takeBlock(b, length);
+				b = FIELD(pagePool.segment, b, next);
+			} while (b != firstFree);
+		b = firstName;
+		firstName = FIELD(pagePool.segment, b, next);
+		FIELD(pagePool.segment, FIELD(pagePool.segment, b, next), previous) = FIELD(pagePool.segment, b, previous);
+		FIELD(pagePool.segment, FIELD(pagePool.segment, b, previous), next) = FIELD(pagePool.segment, b, next);
+		addFree(b, FIELD(pagePool.segment, b, size));
+		found = hasRoom(b, length);
+		if (found)
+			return takeBlock(found, length);
+	}
+}
+
+/* the text of a name */
+char far * loadName(unsigned number)
+{
+	unsigned length;
+	nameBlock *b;
+
+	if (!tablesInFile)
+		return names + nameOffsets[number - 1];
+	b = firstName;
+	do {
+		if (FIELD(pagePool.segment, b, name) == number)
+			return (char far *)(pagePool.segment + (char *)(b + 1));
+		b = FIELD(pagePool.segment, b, next);
+	} while (b != firstName);
+#define NAME_POSITIONS	((long _seg *)nameOffsets)
+	length = (unsigned)NAME_POSITIONS[number] - (unsigned)NAME_POSITIONS[number - 1];
+	b = newBlock(length);
+	IDE_LSEEK(symbolFile, NAME_POSITIONS[number - 1], 0);
+	IDE_READ(symbolFile, (unsigned far *)&pagePool, (unsigned)(b + 1), length);
+	FIELD(pagePool.segment, b, name) = number;
+	if ((headerOfSymbols.flags & DF_CASE) == 0)
+		RTL_STRLWR(pagePool.segment + (char *)(b + 1));
+	return pagePool.segment + (char *)(b + 1);
+}
+
+/* the same, for the other files */
+char far * nameOf(unsigned number)
+{
+	return loadName(number);
+}
+
+/* The place of a name in nameHash. Of a function of a class only the part before the parameters counts */
+unsigned hashName(char far *name)
+{
+	unsigned key;
+	char far *parameters;
+
+	key = STRING_LENGTH(name);
+	if (*name == '@') {
+		parameters = RTL_STRCHR(name, '$');
+		if (parameters)
+			key = parameters - name;
+	}
+	nameLength = key;
+	if (key > 1)
+		key = (key << 6) + *(unsigned far *)name + (*(unsigned far *)(name + (key - 2)) << 3);
+	else
+		key = *name;
+	return key & (HASH_KEYS - 1);
+}
+
+
+/* a name in the hash table, or 0. It comes to the front of its chain */
+static hashedName * near findName(char *name)
+{
+	unsigned key;
+	hashedName *e, *last;
+
+	key = hashName(name);
+	e = nameHash[key];
+	last = 0;
+	while (e) {
+		if (!compareLetters(name, loadName(FIELD(hashedNames.segment, e, name)), nameLength + 1)) {
+			if (last) {
+				FIELD(hashedNames.segment, last, next) = FIELD(hashedNames.segment, e, next);
+				FIELD(hashedNames.segment, e, next) = nameHash[key];
+				nameHash[key] = e;
+			}
+			return e;
+		}
+		last = e;
+		e = FIELD(hashedNames.segment, e, next);
+	}
+	return 0;
+}
+
+/* Looks for a name among COUNT symbols from FIRST: foundSymbol and foundNumber, and a copy in *TO. TAGS: 0 no names of structures, 1
+   only these, 2 other names first, then these. A name @class@function$parameters is compared only up to the $; when it fits several
+   functions, the result is 0 and foundNumber is 1. HASHED may have the name's place in the hash table */
+symbol * searchScope(unsigned first, unsigned count, char *name, hashedName *hashed, int tags, symbol _ss *to)
+{
+	symbol far *p;
+	int mangled, matches;
+
+	mangled = *name == '@' && RTL_STRCHR(name, '$');
+	matches = 0;
+	if (!symbolsLoaded) {
+		foundNumber = 0;
+		return 0;
+	}
+	if (tablesInFile) {
+		register hashedName *h;
+		unsigned *at, n;
+
+		h = hashed;
+		if (!h) {
+			h = findName(name);
+			if (!h) {
+				foundNumber = 0;
+				return 0;
+			}
+		}
+		if (tags > 1) {
+			symbol *s;
+
+			s = searchScope(first, count, name, h, 0, to);
+			if (s)
+				return s;
+			tags = 1;
+		}
+		at = FIELD(hashedNames.segment, h, symbols);
+		n = FIELD(hashedNames.segment, h, count);
+		do {
+			unsigned number;
+
+			number = *((unsigned _seg *)symbolNumbers.segment + at);
+			if (number >= first && first + count > number) {
+				foundNumber = number;
+				p = readEntry(T_SYMBOLS, number, 0);
+				if (tags) {
+					if (p->class == SC_TAG)
+						goto found;
+				} else if (p->class != SC_TAG)
+					goto found;
+			}
+			at++;
+		} while (--n);
+	} else {
+		symbol *best;
+		char far *text;
+		symbol *s;
+
+		if (tags > 1) {
+			symbol *t;
+
+			t = searchScope(first, count, name, 0, 0, to);
+			if (t)
+				return t;
+			tags = 1;
+		}
+		for (s = RECORD(symbol, first); count > 0; count--, s++, first++) {
+			text = names + nameOffsets[FIELD(symbols, s, name) - 1];
+			asm	les	bx, text
+			asm	mov	si, name
+			_DL = 0;
+			asm	cld
+			do {
+				asm	lodsb
+				if (_AL != *(char _es *)_BX)
+					goto next;
+				if (_AL == '$' && mangled && _DL != '@')
+					break;
+				asm	mov	dl, al
+				asm	inc	bx
+			} while (_AL);
+			if (tags) {
+				if ((symbols + s)->class != SC_TAG)
+					goto next;
+			} else if ((symbols + s)->class == SC_TAG)
+				goto next;
+			if (!mangled) {
+				foundNumber = first;
+				p = symbols + s;
+				goto found;
+			}
+			if (matches) {
+				foundNumber = 1;
+				return 0;
+			}
+			matches++;
+			foundNumber = first;
+			best = s;
+		next:	;
+		}
+		if (matches) {
+			p = symbols + best;
+			goto found;
+		}
+	}
+	foundNumber = 0;
+	return 0;
+found:
+	RTL_MEMMOVE(&foundSymbol, p, sizeof(symbol));
+	if (to)
+		RTL_MEMMOVE(to, p, sizeof(symbol));
+	return &foundSymbol;
+}
+
+/* the same, for the other files */
+symbol * lookInRange(unsigned first, unsigned count, char *name, hashedName *hashed, int tags, symbol _ss *to)
+{
+	return searchScope(first, count, name, hashed, tags, to);
+}
+
+extern char thisText[];						/* DS:2E80: "this" */
+
+/* When the scope is in a function of a class: the symbol of its parameter `this', if the function is on the stack; if not, noFrame is
+   set. With a scope of its own, memberName must be a member of the class */
+symbol * getInstance(unsigned scopeNumber)
+{
+	scope far *p;
+	unsigned last;
+	symbol far *s;
+	typeRecord far *t;
+	unsigned class;
+	unsigned number, function;
+
+	noFrame = 0;
+	number = scopeNumber;
+	if (!number) {
+		number = outerScope;
+		if (!number)
+			return 0;
+	}
+	last = 0;
+	while (number) {
+		p = readEntry(T_SCOPES, number, 0);
+		if (!p->parent)
+			break;
+		last = number;
+		number = p->parent;
+	}
+	function = p->function;
+	if (!function || !last)
+		return 0;
+	if (function == NO_FUNCTION) {
+		symbol nearest;
+		moduleRecord *m;
+
+		if (!placeFlags.hasModule)
+			return 0;
+		m = currentModule;
+		function = nearestAt(FIELD(modules, m, symbols), FIELD(modules, m, symbolCount), frameCs, p->offset, 0, &nearest);
+		if (!function)
+			return 0;
+	}
+	s = readEntry(T_SYMBOLS, function, 0);
+	t = readEntry(T_TYPES, s->type, 0);
+	if (t->id != TID_SPECIAL)
+		return 0;
+	t = readEntry(T_TYPES, CLASS_OF(t), 0);
+	class = t->to;
+	p = readEntry(T_SCOPES, last, 0);
+	s = searchScope(p->symbols, p->symbolCount, thisText, 0, 0, 0);
+	if (!FP_OFF(s))
+		return 0;
+	if (scopeNumber) {
+		long a;
+		int b, c, saved;
+
+		saved = foundNumber;
+		if (memberOfClass(class, memberName, 0L, &a, &b, &c))
+			return 0;
+		foundNumber = saved;
+	}
+	firstFrame();
+	while (nextFrame())
+		if (functionNumber == function) {
+			RTL_MEMMOVE(&foundThis, s, sizeof(symbol));
+			return &foundThis;
+		}
+	noFrame = 1;
+	return 0;
+}
+
+/* Looks for a name as the program means it at the current place: with LOCALS in the scopes around it and among the members of the
+   function's class, with OTHERS in the module and among the global symbols, as C, Pascal and C++ write them */
+symbol * findSymbol(char far *name, int locals, int others, int tags, symbol _ss *to)
+{
+	hashedName *hashed;
+	scope far *p;
+	unsigned last;
+	symbol *s;
+
+	foundScope = 0;
+	noFrame = 0;
+	if (!symbolsLoaded) {
+		foundNumber = 0;
+		return 0;
+	}
+	STRING_COPY(TOKEN_TEXT_BUFFER, name);
+	if ((headerOfSymbols.flags & DF_CASE) == 0)
+		RTL_STRLWR(TOKEN_TEXT_BUFFER);
+	if (tablesInFile) {
+		hashed = findName(TOKEN_TEXT_BUFFER);
+		if (!hashed)
+			goto global;
+	}
+	if (locals && currentScope) {
+		unsigned number;
+
+		number = currentScope;
+		last = 0;
+		if (placeFlags.inFrame && scopeFunction != functionNumber) {
+			firstFrame();
+			while (nextFrame())
+				if (functionNumber == scopeFunction)
+					break;
+		}
+		while (number) {
+			p = readEntry(T_SCOPES, number, 0);
+			s = searchScope(p->symbols, p->symbolCount, TOKEN_TEXT_BUFFER, hashed, tags, to);
+			if (s || foundNumber) {
+				foundScope = number;
+				if (!s && foundNumber && !noFrame)
+					return s;
+				if (placeFlags.inFrame)
+					return s;
+				if (s->class == SC_STATIC || s->class == SC_ABSOLUTE)
+					return s;
+				foundNumber = -1;
+				noFrame = 0;
+				return 0;
+			}
+			p = readEntry(T_SCOPES, number, 0);
+			if (!p->parent)
+				break;
+			last = number;
+			number = p->parent;
+		}
+		if (p->function) {
+			memberName = name;
+			s = getInstance(last);
+			if (s) {
+				noFrame = 1;
+				return 0;
+			}
+			if (noFrame) {
+				foundNumber = -1;
+				noFrame = 0;
+				return 0;
+			}
+		}
+	}
+	if (!others)
+		return 0;
+	if (placeFlags.hasModule) {
+		moduleRecord *m;
+
+		m = currentModule;
+		s = searchScope(FIELD(modules, m, symbols), FIELD(modules, m, symbolCount), TOKEN_TEXT_BUFFER, hashed, tags, to);
+		if (s || foundNumber)
+			return s;
+		if (DEBUG_LANGUAGE) {
+			nameText[0] = '@';
+			STRING_COPY(nameText + 1, name);
+			STRING_APPEND(nameText + 1, "$");
+			if ((headerOfSymbols.flags & DF_CASE) == 0)
+				RTL_STRLWR(nameText + 1);
+			s = searchScope(FIELD(modules, m, symbols), FIELD(modules, m, symbolCount), nameText, hashed, tags, to);
+			if (s || foundNumber)
+				return s;
+		}
+	}
+global:
+	nameText[0] = '_';
+	STRING_COPY(nameText + 1, name);
+	if ((headerOfSymbols.flags & DF_CASE) == 0)
+		RTL_STRLWR(nameText + 1);
+	s = searchScope(1, headerOfSymbols.globals, nameText, 0, tags, to);
+	if (s || foundNumber)
+		return s;
+	if (headerOfSymbols.flags & DF_CASE) {
+		if (*name != '@')
+			RTL_STRUPR(TOKEN_TEXT_BUFFER);
+	} else
+		RTL_STRLWR(TOKEN_TEXT_BUFFER);
+	s = searchScope(1, headerOfSymbols.globals, TOKEN_TEXT_BUFFER, 0, tags, to);
+	if (s || foundNumber)
+		return s;
+	if (DEBUG_LANGUAGE) {
+		nameText[0] = '@';
+		STRING_COPY(nameText + 1, name);
+		STRING_APPEND(nameText + 1, "$");
+		if ((headerOfSymbols.flags & DF_CASE) == 0)
+			RTL_STRLWR(nameText + 1);
+		s = searchScope(1, headerOfSymbols.globals, nameText, 0, tags, to);
+	}
+	return s;
+}
+
+/* in a program with overlays: the segment that the symbol table has for a segment of an overlay in memory */
+unsigned mapOverlay(unsigned segment)
+{
+	unsigned there;
+
+	if (overlaid) {
+		_AX = segment;
+		there = overlayAt();
+		if (there)
+			segment = there;
+	}
+	return segment;
+}
+
+/* ---- the memory of the program */
+char loadByte(char far *at)
+{
+	char value;
+
+	copyProgram(&value, at, 1);
+	return value;
+}
+
+void storeByte(char far *at, char value)
+{
+	copyProgram(at, &value, 1);
+}
+
+unsigned loadWord(void far *at)
+{
+	unsigned value;
+
+	copyProgram(&value, at, 2);
+	return value;
+}
+
+void storeWord(void far *at, unsigned value)
+{
+	copyProgram(at, &value, 2);
+}
+
+long loadLong(void far *at)
+{
+	long value;
+
+	copyProgram(&value, at, 4);
+	return value;
+}
+
+void storeLong(void far *at, long value)
+{
+	copyProgram(at, &value, 4);
+}
+
+int textSize(char far *text)
+{
+	int n;
+
+	for (n = 0; *text++; n++)
+		;
+	return n;
+}

@@ -1,5 +1,5 @@
 /* target: ovr191 */
-/* opts: -mm -p -Y -d -DIDE */
+/* opts: -mm -p -Y -d -y -DIDE */
 /* MESSAGE.C: the messages of the Message window: storing, finding, showing and removing them.
 
    All messages lie one behind another in the pool "messages".  A record begins with a byte or a word:

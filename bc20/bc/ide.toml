@@ -18,7 +18,7 @@ overlay_segment = "ovr(\\d{3})"
 profile = "borland-bc20"
 stage = ["../../toolchains/BC20/BIN", "../../toolchains/BC20/INCLUDE"]
 # the user interface; the debugger's evaluator and the message window were compiled without -O
-c_opts = "-mm -p -Y -O -d"
+c_opts = "-mm -p -Y -O -d -y"
 asm_opts = "/ml"
 dos = "auto"
 

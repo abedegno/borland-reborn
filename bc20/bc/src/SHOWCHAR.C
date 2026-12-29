@@ -1,7 +1,8 @@
 /* target: ovr202 */
-/* opts: -mm -p -Y -d */
+/* opts: -mm -p -Y -d -y */
 /* the debugger shows a character or a string: escape sequences, or blanks for control characters */
 #include "EVALUATE.H"
+#include "DEBUGTAB.H"
 
 extern char escapeLetters[];                    /* DS:3388 */
 
@@ -27,7 +28,7 @@ void literalString(char far *at, int length)
 {
     putChar('"');
     while (length) {
-        putEscaped(peekByte(at), '"');
+        putEscaped(loadByte(at), '"');
         at++;
         length--;
     }

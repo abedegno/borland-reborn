@@ -4,7 +4,7 @@
 from ideimage import *
 import contextlib, io
 
-SETS = [b + x for b in ('-mm -p -Y', '-mm -p -Y -O') for x in ('', ' -d', ' -Z', ' -d -Z', ' -y')] + ['-mm -p -O -d'] + ['-mm -p -Y -O -d ' + x for x in ('-G', '-r-', '-a', '-1', '-K', '-N')]
+SETS = [b + x for b in ('-mm -p -Y', '-mm -p -Y -O') for x in ('', ' -d', ' -Z', ' -d -Z', ' -y', ' -d -y')] + ['-mm -p -O -d -y'] + ['-mm -p -Y -O -d -y ' + x for x in ('-G', '-r-', '-a', '-1', '-K', '-N')]
 
 
 def main(a):

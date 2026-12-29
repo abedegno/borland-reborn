@@ -1,5 +1,5 @@
 /* target: ovr128 */
-/* opts: -mm -p -Y -O -d -DIDE */
+/* opts: -mm -p -Y -O -d -y -DIDE */
 /* MSGWIN.C: the Message window: drawing its lines, moving the bar through them, showing the place of a
    message in an editor window, and the texts of the messages.
 
@@ -22,9 +22,11 @@
 #include "IDEWIN.H"
 #include "LISTKEY.H"
 #include "EDITOR.H"
+#include "TEXTLIST.H"
 #include "TRANSFER.H"
 #include "LINKER.H"
 #include "MESSAGE.H"
+#include "COMPRUN.H"
 
 /* keys as the window's loop gets them */
 #define NO_KEY		(-1)
@@ -50,9 +52,7 @@ struct trackEntry {			/* see MESSAGE.C */
 extern char messageColours[];			/* DS:1425 */
 extern unsigned char markColours[];		/* DS:1429 */
 extern int tracking;				/* DS:06A4 */
-extern int errorsAsked, stopAsked;		/* DS:8C86, 8C88 */
 extern int DIAGNOSTIC_COUNT;
-extern long linesDone;				/* DS:8BF0 */
 
 extern unsigned far BCC_MESSAGE_IMAGE[];	/* 1435:0000: offsets of the compiler's messages, by number */
 
@@ -229,7 +229,7 @@ static void near trackBar(void)
 /* before a compilation: the counts go to 0 and, unless KEEP is set, the messages are removed */
 void far startMessages(register int keep)
 {
-	linesDone = (int)(ERROR_TOTAL = DIAGNOSTIC_COUNT = stopAsked = errorsAsked = 0);
+	linesDone = (int)(ERROR_TOTAL = DIAGNOSTIC_COUNT = errorsDone = diagnosticsDone = 0);
 	if (messageCount) {
 		barActive = 0;
 		copyText(firstFile, " ");
@@ -389,13 +389,13 @@ void far sendMessages(register int where)
 			return;
 		}
 		outputText = 0;
-		appendOutput(&outputText, &text, 0);
+		appendOutputList(&outputText, &text, 0);
 	}
 	for (line = 1; line <= messageCount; ++line) {
 		writeMessageAsText(line);
 		if (!where) {
 			formatInto(FAR(text, 0), "%s\n", (char far *)TOKEN_TEXT_BUFFER);
-			appendOutput(&outputText, &text, STRING_LENGTH(TOKEN_TEXT_BUFFER) + 1);
+			appendOutputList(&outputText, &text, STRING_LENGTH(TOKEN_TEXT_BUFFER) + 1);
 		} else if (where == 1) {
 			writeFile(PRINTER, TOKEN_TEXT_BUFFER, STRING_LENGTH(TOKEN_TEXT_BUFFER));
 			writeFile(PRINTER, "\r\n", 2);

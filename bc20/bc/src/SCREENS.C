@@ -1,6 +1,6 @@
 /* target: ovr146_0000 */
 /* part: 0000-02A3 */
-/* opts: -mm -p -Y -O -d */
+/* opts: -mm -p -Y -O -d -y */
 /* The saved windows: for each of the lists one block, in which the records of the windows stand one after another.
    Begin of ovr146 */
 #include <dos.h>

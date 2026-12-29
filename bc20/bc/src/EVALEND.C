@@ -1,5 +1,5 @@
 /* target: ovr200 */
-/* opts: -mm -p -Y -d -DIDE */
+/* opts: -mm -p -Y -d -y -DIDE */
 /* the debugger's evaluator is done with the compiler: give back its pool when the last use ends */
 #include "IDE.H"
 #include "EVALUATE.H"
